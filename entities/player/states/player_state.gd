@@ -1,0 +1,72 @@
+class_name PlayerState
+extends FSMState
+
+func _enter() -> void:
+	pass
+
+func _exit() -> void:
+	pass
+
+func _update(delta: float) -> void:
+	pass
+
+func input_dir() -> Vector3:
+	var i = Input.get_vector("left", "right", "up", "down")
+	return Vector3(i.x, 0.0, i.y)
+
+#Control moving and changing state to run
+#Return true if moving
+func control_moving() -> bool:
+	var input: Vector2 = Input.get_vector("left", "right", "up", "down")	
+	#speed_up()
+	
+	var is_moving: bool = input.length() > 0.1
+	if is_moving:
+		obj.change_direction(BaseCharacter.direction_from_input(input))
+		obj.velocity.x = obj.movement_speed * input.x
+		obj.velocity.z = obj.movement_speed * input.y
+		if obj.is_on_floor():
+			change_state(fsm.states.run)
+		return true
+	else:
+		obj.stop_horizontal()
+	return false
+
+func control_jump() -> bool:
+	if obj.jump_buffer_timer <= 0.0:
+		return false
+	
+	if obj.coyote_timer > 0.0:
+		obj.jump()                        # nhảy từ đất / coyote
+	elif obj.wall_coyote_timer > 0.0:
+		obj.wall_jump(obj.last_wall_normal)
+	else:
+		return false
+
+	change_state(fsm.states.jump)
+	return true
+	
+func control_wall_cling() -> bool:
+	if obj.is_on_floor() or obj.velocity.y > 0.0 or obj.wall_jump_lock > 0.0:
+		return false
+	
+	var wall_normal: Vector3 = obj.get_climbable_wall_normal()
+	if wall_normal == Vector3.ZERO:
+		return false
+		
+	wall_normal.y = 0
+	if input_dir().dot(-wall_normal.normalized()) < 0.5:
+		return false 
+
+	change_state(fsm.states.wallcling)
+	return true
+	
+#func speed_up() -> bool:
+	#if Input.is_action_pressed("speed_up"):
+		#obj.movement_speed = obj.base_movement_speed * 1.6
+		#obj.anim_player.speed_scale = 1.6
+		#return true
+	#else:
+		#obj.movement_speed = obj.base_movement_speed
+		#obj.anim_player.speed_scale = 1.0
+		#return false

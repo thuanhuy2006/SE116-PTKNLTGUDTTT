@@ -1,0 +1,38 @@
+@tool
+extends EditorScript
+
+# Tên action: danh sách phím (physical keycode)
+const ACTIONS := {
+	"right":    [KEY_RIGHT, KEY_D],
+	"left":     [KEY_LEFT, KEY_A],
+	"up":       [KEY_W, KEY_UP],
+	"down":     [KEY_S, KEY_DOWN],
+	"jump":     [KEY_SPACE],
+	"attack":   [KEY_J],
+	"shoot":	[KEY_K],
+	"dash": [KEY_SHIFT],
+	"echo":        [KEY_Q],
+	"time_switch": [KEY_U],
+	"interact":  [KEY_E]
+}
+const DEADZONE := 0.2
+
+
+func _run() -> void:
+	for action: String in ACTIONS:
+		var events: Array[InputEvent] = []
+		for key: Key in ACTIONS[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key
+			events.append(ev)
+
+		ProjectSettings.set_setting("input/" + action, {
+			"deadzone": DEADZONE,
+			"events": events,
+		})
+
+	var err := ProjectSettings.save()
+	if err == OK:
+		print("Đã ghi %d action vào Input Map." % ACTIONS.size())
+	else:
+		push_error("Lỗi khi lưu project.godot: %s" % error_string(err))

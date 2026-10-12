@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://b0wnlslcm2ku0"]
+
+[ext_resource type="Texture2D" uid="uid://d21lhhfuf7d52" path="res://assets/meshes/textures/grass_block.png" id="1_timvb"]
+[ext_resource type="Texture2D" uid="uid://b2jw7fc2ynn6k" path="res://assets/meshes/textures/dirt_block.png" id="2_ho6nb"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nmd57"]
+specular_mode = 2
+albedo_texture = ExtResource("1_timvb")
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_5bdln"]
+material = SubResource("StandardMaterial3D_nmd57")
+size = Vector3(2, 2, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_u1qui"]
+size = Vector3(2, 2, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ks5ff"]
+specular_mode = 2
+albedo_texture = ExtResource("2_ho6nb")
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_dv1s0"]
+material = SubResource("StandardMaterial3D_ks5ff")
+size = Vector3(2, 2, 2)
+
+[node name="BlockLibrary" type="Node3D" unique_id=1962637816]
+
+[node name="GrassBlock" type="MeshInstance3D" parent="." unique_id=471679219]
+mesh = SubResource("BoxMesh_5bdln")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="GrassBlock" unique_id=937265477]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrassBlock/StaticBody3D" unique_id=405179275]
+shape = SubResource("BoxShape3D_u1qui")
+
+[node name="DirtBlock" type="MeshInstance3D" parent="." unique_id=225191531]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0271018, 0, 0)
+mesh = SubResource("BoxMesh_dv1s0")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="DirtBlock" unique_id=695807786]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DirtBlock/StaticBody3D" unique_id=1931528742]
+shape = SubResource("BoxShape3D_u1qui")
