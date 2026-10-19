@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brctogesaoun2"
-path.s3tc="res://.godot/imported/tree_bark.png-e15e15d690b171f58e0444c6764bbcb2.s3tc.ctex"
+path.s3tc="res://.godot/imported/tree_bark.png-443c084e061e93f935bddd7c31a4bec5.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://Assets/Textures/tree_bark.png"
-dest_files=["res://.godot/imported/tree_bark.png-e15e15d690b171f58e0444c6764bbcb2.s3tc.ctex"]
+source_file="res://assets/textures/tree_bark.png"
+dest_files=["res://.godot/imported/tree_bark.png-443c084e061e93f935bddd7c31a4bec5.s3tc.ctex"]
 
 [params]
 

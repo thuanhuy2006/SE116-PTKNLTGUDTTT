@@ -61,12 +61,30 @@ func control_wall_cling() -> bool:
 	change_state(fsm.states.wallcling)
 	return true
 	
-#func speed_up() -> bool:
-	#if Input.is_action_pressed("speed_up"):
-		#obj.movement_speed = obj.base_movement_speed * 1.6
-		#obj.anim_player.speed_scale = 1.6
-		#return true
-	#else:
-		#obj.movement_speed = obj.base_movement_speed
-		#obj.anim_player.speed_scale = 1.0
-		#return false
+func move_by_input(speed_scale: float = 1.0) -> bool:
+	var input: Vector2 = Input.get_vector("left", "right", "up", "down")
+	if input.length() <= 0.1:
+		obj.stop_horizontal()
+		return false
+	obj.change_direction(BaseCharacter.direction_from_input(input))
+	obj.velocity.x = obj.movement_speed * speed_scale * input.x
+	obj.velocity.z = obj.movement_speed * speed_scale * input.y
+	return true
+#Control attack
+#Return true if attacking
+func control_attack() -> bool:
+	#If the "attack" key is pressed, switch to state Attack and return true
+	if Input.is_action_just_pressed("attack"):
+		change_state(fsm.states.attack)
+		return true
+	if Input.is_action_just_pressed("attack2"):
+		change_state(fsm.states.attack2)
+		return true
+	return false
+
+func take_damage(damage: int = 1) -> void:
+	obj.take_damage(damage)
+	if  obj.health <= 0:
+		change_state(fsm.states.dead)
+	else:
+		change_state(fsm.states.hurt)
