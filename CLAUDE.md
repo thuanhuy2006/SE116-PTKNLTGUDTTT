@@ -25,10 +25,15 @@ autoload/           day_night.gd (autoload DayNight)
 entities/
   player/           player.tscn, player.gd, player_anims.tres, states/
   objects/          palm_tree.tscn, sea_water.tscn
-levels/level_1/     stage_1.tscn
+levels/
+  level_1/          stage_1.tscn (màn thử nghiệm ban đầu, main scene)
+  forest/           forest_1.tscn (khung màn Rừng, sinh bằng tools/build_forest_map.gd)
 scripts/            Code dùng chung: base_character, fsm/, camera_rig, day_night_*, edge_detection_compositor
-tools/              EditorScript chạy tay (File → Run / Ctrl+Shift+X): init_input_map, build_forest_library
-components/ resources/ ui/ tests/   Đã tạo, hiện còn trống
+components/         Thành phần gắn vào màn chơi: checkpoint, kill_zone, level_goal
+tools/              EditorScript chạy tay (File → Run / Ctrl+Shift+X): init_input_map, build_forest_library,
+                    build_forest_map (+ forest_map_builder.gd chứa bản đồ độ cao của màn Rừng)
+resources/ ui/      Đã tạo, hiện còn trống
+tests/              Scene thử nghiệm của nhóm
 ```
 
 Quy ước: scene và script riêng của nó nằm cùng thư mục trong `entities/`; code dùng chung ở `scripts/`; tên file và thư mục `snake_case`.
@@ -57,6 +62,18 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 - `scripts/day_night_cylce.gd` gắn vào `DirectionalLight3D` của màn: xử lý phím `time_switch`, tween góc / màu / năng lượng mặt trời, và đặt `warning_time`, `cooldown` của DayNight theo `cycle_duration`. Màn chơi thiếu node này thì bấm phím không có tác dụng.
 - **`DayNightObject`** (scripts/day_night_object.gd) là lớp cha cho mọi vật thể đổi theo thời gian. Yêu cầu: node con `Visual` chứa mesh, các `CollisionShape3D` nằm bên trong. Chọn `active_time` (DAY/NIGHT); vật thể không hoạt động hiện mờ (`ghost_alpha`) và tắt va chạm; nếu player đang đứng chồng lên thì chờ player rời đi mới bật va chạm. Hiệu ứng riêng: ghi đè `_on_state_changed(active, instant)`.
 - Vật thể mới thay đổi theo thời gian phải kế thừa `DayNightObject`, không tự nối signal `DayNight` theo cách khác.
+- **Mực nước** (`entities/objects/sea_water.gd`, gắn sẵn trong `sea_water.tscn`): ban đêm nước dâng thêm `rise_height` (mặc định 0.7 m) so với vị trí y đặt trong scene, ban ngày hạ về, chạy cùng lúc với mặt trời. Node cần nổi theo mặt nước (hoa súng, KillZone) thì thêm vào group `floating`.
+
+### Màn chơi: `Level` (scripts/level.gd) và components/
+- Node gốc của mỗi màn gắn `level.gd`: gán `player` và `spawn_point` trong Inspector. Level tự thêm player vào group `player`, tìm mọi node trong group `checkpoint`, `kill_zone`, `level_goal` và nối signal.
+- `Checkpoint` (Area3D): player chạm vào thì thành điểm hồi sinh. `KillZone` (Area3D đặt dưới mặt nước / đáy vực): đưa player về điểm hồi sinh. `LevelGoal` (Area3D): phát `reached`, Level phát `level_completed`.
+- Node `EditorNotes` chứa nhãn Label3D ghi chú từng khu, chỉ hiện trong editor (bật `show_notes_in_game` để hiện khi chạy).
+
+### Dựng màn Rừng bằng bản đồ độ cao
+- Bản đồ nằm trong `tools/forest_map_builder.gd`: `HEIGHT_MAP` (mỗi ký tự 1 ô 2×2 m, `0..9` = độ cao, `~` = hố nước), `PATHS`, `STAIRS`, `TREES`, `CHECKPOINTS`, `GOAL`. Chạy `tools/build_forest_map.gd` để sinh `levels/forest/forest_1.tscn`.
+- Vách đá, góc vách, mép bản đồ được tính tự động. Quy tắc xoay tile (lấy từ stage_1): vách quay về nam = 0, bắc = 10, tây = 22, đông = 16. Chỉ dùng khối chữ nhật – góc lõm (chữ L) chưa hỗ trợ.
+- Foxy nhảy cao khoảng 3 m: vượt được chênh 1 bậc (2 m), không vượt được 2 bậc (4 m).
+- Mặc định không ghi đè file đã có (`OVERWRITE = false`), vì chỉnh tay trong scene sẽ mất khi sinh lại.
 
 ### Camera
 - `CameraRig` (scripts/camera_rig.gd): offset mặc định `(0, 30, 30)`, FOV 30, `look_at` tự tính góc. Hàm `_follow()` **chưa viết** (chỉ có comment hướng dẫn). Hiện player.tscn đang dùng `Camera3D` gắn trực tiếp làm con của Player.
@@ -91,7 +108,7 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 ## Các vấn đề đã biết
 
 - `entities/player/states/run.gd`: khi hết input lại gọi `change_state(fsm.states.run)` – có lẽ phải là `idle`.
-- Player **chưa nằm trong group `player`**, nên `DayNightObject._overlaps_player()` không nhận ra player (cơ chế chống kẹt khi vật thể hiện ra không hoạt động).
+- `player.tscn` **chưa đặt group `player`**: màn dùng `Level` sẽ tự thêm lúc chạy, còn `stage_1` thì chưa, nên ở đó `DayNightObject._overlaps_player()` không nhận ra player.
 - `scripts/edge_detection_compositor.gd` dùng `CompositorEffect` / `RenderingDevice` (không chạy trên GL Compatibility) và load file shader `assets/shaders/PostProcessing/edge_detection_shader.glsl` không tồn tại.
 - `tools/build_forest_library.gd` ghi ra `res://assets/meshes/forest_library.tscn`, trong khi thư viện thực tế nằm ở `assets/meshlib/`.
 - `day_night_cylce.gd` (tên file sai chính tả "cylce"): trong `_on_time_changing`, dòng `_tween = create_tween().set_trans(...)` cuối hàm ghi đè tham chiếu tween đang chạy, nên lần đổi sau `_tween.kill()` không dừng được tween cũ.
@@ -99,6 +116,9 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 - Player đang bật debug FSM (`FSM.new(..., true)`) → in log mỗi lần đổi state.
 - Có các file rác `*.tscn<số>.tmp` trong `entities/player/` và `levels/level_1/` – nên xóa và thêm `*.tmp` vào `.gitignore`.
 - Chưa đặt tên physics layer trong Project Settings → Layer Names.
+- `lily_pad.tscn` trỏ script tới đường dẫn cũ `res://day_night/lily_pad.gd`; Godot vẫn tìm được nhờ uid nhưng nên mở scene và lưu lại để sửa đường dẫn.
+- `forest_object_library.meshlib` chứa Tree / LilyPad / Vine: đặt bằng GridMap sẽ **mất script** (chỉ còn mesh + collision), nên vật thể ngày/đêm phải được instance từ scene `.tscn`.
+- Trong `levels/forest/forest_1.tscn`, khối cam `Placeholders/TODO_EchoStep` là bậc tạm để lên vách 2 tầng; xóa khi cơ chế Echo hoàn thành.
 
 ## Git
 

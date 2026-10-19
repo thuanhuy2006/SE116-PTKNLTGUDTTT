@@ -18,7 +18,6 @@ func _ready() -> void:
 
 
 func _on_state_changed(active: bool, instant: bool) -> void:
-	# Group "climbable" là thứ player kiểm tra để biết có được bám không
 	if active:
 		_body.add_to_group("climbable")
 	else:
