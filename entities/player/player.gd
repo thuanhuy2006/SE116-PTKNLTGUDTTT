@@ -31,3 +31,12 @@ func _on_start_jump() -> void:
 
 func _on_jump_effect_animation_finished() -> void:
 	jump_effect.hide()
+
+@onready var bullet_factory: Node3D = $Direction/BulletFactory
+
+func fire() -> void:
+	var bullet := bullet_factory.create() as RigidBody3D
+	if bullet == null:
+		return
+	var direction_vector := forward()
+	bullet.apply_central_impulse(direction_vector * 25.0)

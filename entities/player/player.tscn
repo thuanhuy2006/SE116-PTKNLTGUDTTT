@@ -1,14 +1,17 @@
 [gd_scene format=3 uid="uid://bdxjduova28d8"]
 
 [ext_resource type="Script" uid="uid://chg0evcp15ksk" path="res://entities/player/player.gd" id="1_qek5x"]
-[ext_resource type="Texture2D" uid="uid://cwkkl08airpta" path="res://assets/sprites/foxy/fox_hat/foxy_hat_sprite_sheet.png" id="2_gmlin"]
+[ext_resource type="Texture2D" uid="uid://cg7gd0p1bm8sp" path="res://assets/sprites/foxy/fox_hat/foxy_hat_full_sheet.png" id="2_afbqv"]
 [ext_resource type="AnimationLibrary" uid="uid://bxn6hb7ky7gfi" path="res://entities/player/player_anims.tres" id="3_lvxji"]
 [ext_resource type="Script" uid="uid://cvxl4x2hqupvs" path="res://entities/player/states/player_state.gd" id="4_qek5x"]
+[ext_resource type="Script" uid="uid://cadee5d0ru01n" path="res://scripts/node3d_factory.gd" id="4_yqrof"]
+[ext_resource type="PackedScene" uid="uid://v3wcnnfj2tiu" path="res://entities/player/bullet/PlayerBullet.tscn" id="5_3wlsy"]
 [ext_resource type="Script" uid="uid://bytwgpxy1wbb3" path="res://entities/player/states/idle.gd" id="5_5gtgg"]
 [ext_resource type="Script" uid="uid://kx1fr4p8vy0f" path="res://entities/player/states/run.gd" id="6_h17s1"]
 [ext_resource type="Script" uid="uid://dpcr7kcoh7xdh" path="res://entities/player/states/jump.gd" id="7_je7p5"]
 [ext_resource type="Script" uid="uid://cqn00yvsknulb" path="res://entities/player/states/fall.gd" id="8_fm80t"]
 [ext_resource type="Script" uid="uid://bprseuwl7yflq" path="res://entities/player/states/wall_cling.gd" id="9_5gtgg"]
+[ext_resource type="Script" uid="uid://dwdycmw2b8pmd" path="res://entities/player/states/attack_2.gd" id="10_gx6sm"]
 [ext_resource type="Texture2D" uid="uid://bvpevvhiied60" path="res://assets/sprites/smoke/jump_smoke_1.png" id="10_j3ovn"]
 [ext_resource type="Texture2D" uid="uid://dscfmk07sstk8" path="res://assets/sprites/smoke/jump_smoke_2.png" id="11_afbqv"]
 [ext_resource type="Texture2D" uid="uid://dd0sqkm8gqnjg" path="res://assets/sprites/smoke/jump_smoke_3.png" id="12_gx6sm"]
@@ -48,13 +51,22 @@ billboard = 1
 shaded = true
 alpha_cut = 1
 texture_filter = 0
-texture = ExtResource("2_gmlin")
+texture = ExtResource("2_afbqv")
 hframes = 4
-vframes = 15
+vframes = 19
 frame = 16
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=74456628]
 libraries/ = ExtResource("3_lvxji")
+
+[node name="Direction" type="Node3D" parent="." unique_id=533214400]
+
+[node name="BulletFactory" type="Marker3D" parent="Direction" unique_id=115146204]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1.6)
+script = ExtResource("4_yqrof")
+product_packed_scene = ExtResource("5_3wlsy")
+target_container_name = &"Bullets"
+metadata/_custom_type_script = "uid://cadee5d0ru01n"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1560543326]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -77,6 +89,9 @@ script = ExtResource("8_fm80t")
 
 [node name="WallCling" type="Node" parent="States" unique_id=73142336]
 script = ExtResource("9_5gtgg")
+
+[node name="attack2" type="Node" parent="States" unique_id=2030494888]
+script = ExtResource("10_gx6sm")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=872500155]
 transform = Transform3D(1, 0, 0, 0, 0.7071067, 0.7071067, 0, -0.7071067, 0.7071067, 0, 30, 30)

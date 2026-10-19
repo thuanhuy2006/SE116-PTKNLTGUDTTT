@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvkxcq8guqctn"
-path.s3tc="res://.godot/imported/leaf_particle.png-73cdfa51b25f5858d082290ddd4cc88f.s3tc.ctex"
+path.s3tc="res://.godot/imported/leaf_particle.png-af4e6689be39a2f91104f8a0c6a67ef2.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://Assets/Textures/leaf_particle.png"
-dest_files=["res://.godot/imported/leaf_particle.png-73cdfa51b25f5858d082290ddd4cc88f.s3tc.ctex"]
+source_file="res://assets/textures/leaf_particle.png"
+dest_files=["res://.godot/imported/leaf_particle.png-af4e6689be39a2f91104f8a0c6a67ef2.s3tc.ctex"]
 
 [params]
 
