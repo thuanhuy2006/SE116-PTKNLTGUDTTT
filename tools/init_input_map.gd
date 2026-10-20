@@ -11,7 +11,7 @@ const ACTIONS := {
 	"attack":   [KEY_J],
 	"shoot":	[KEY_K],
 	"dash": [KEY_SHIFT],
-	"echo":        [KEY_Q],
+	"echo":        [KEY_Q, KEY_O],
 	"time_switch": [KEY_U],
 	"interact":  [KEY_E]
 }

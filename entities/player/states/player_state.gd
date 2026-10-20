@@ -11,13 +11,23 @@ func _update(delta: float) -> void:
 	pass
 
 func input_dir() -> Vector3:
-	var i = Input.get_vector("left", "right", "up", "down")
+	var i := get_movement_input()
 	return Vector3(i.x, 0.0, i.y)
+
+func get_movement_input() -> Vector2:
+	if obj != null and obj.has_method("get_movement_input"):
+		return obj.get_movement_input()
+	return Input.get_vector("left", "right", "up", "down")
+
+func is_action_pressed(action_name: String) -> bool:
+	if obj != null and obj.has_method("is_action_just_pressed"):
+		return obj.is_action_just_pressed(action_name)
+	return Input.is_action_just_pressed(action_name)
 
 #Control moving and changing state to run
 #Return true if moving
 func control_moving() -> bool:
-	var input: Vector2 = Input.get_vector("left", "right", "up", "down")	
+	var input: Vector2 = get_movement_input()	
 	#speed_up()
 	
 	var is_moving: bool = input.length() > 0.1
@@ -62,7 +72,7 @@ func control_wall_cling() -> bool:
 	return true
 	
 func move_by_input(speed_scale: float = 1.0) -> bool:
-	var input: Vector2 = Input.get_vector("left", "right", "up", "down")
+	var input: Vector2 = get_movement_input()
 	if input.length() <= 0.1:
 		obj.stop_horizontal()
 		return false
@@ -74,10 +84,10 @@ func move_by_input(speed_scale: float = 1.0) -> bool:
 #Return true if attacking
 func control_attack() -> bool:
 	#If the "attack" key is pressed, switch to state Attack and return true
-	if Input.is_action_just_pressed("attack"):
+	if is_action_pressed("attack"):
 		change_state(fsm.states.attack)
 		return true
-	if Input.is_action_just_pressed("attack2"):
+	if is_action_pressed("attack2"):
 		change_state(fsm.states.attack2)
 		return true
 	return false
