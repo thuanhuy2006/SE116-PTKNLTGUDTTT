@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://y107hfkv6t7o"]
+
+[ext_resource type="PackedScene" uid="uid://l6y8ucbru8iy" path="res://assets/models/bell/Bell.glb" id="1_qrrwv"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ln5fw"]
+albedo_color = Color(1, 1, 0, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_75t5t"]
+albedo_color = Color(1, 1, 0, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gubwl"]
+albedo_color = Color(1, 1, 0, 1)
+
+[node name="Bell" unique_id=318516388 instance=ExtResource("1_qrrwv")]
+
+[node name="Ring" parent="." index="0" unique_id=2033043430]
+surface_material_override/0 = SubResource("StandardMaterial3D_ln5fw")
+
+[node name="Waist" parent="." index="1" unique_id=1395600442]
+surface_material_override/0 = SubResource("StandardMaterial3D_75t5t")
+
+[node name="Clapper" parent="Waist" index="0" unique_id=1975476370]
+surface_material_override/0 = SubResource("StandardMaterial3D_gubwl")
