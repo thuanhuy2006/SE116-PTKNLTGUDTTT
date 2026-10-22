@@ -1,0 +1,70 @@
+class_name PressureSwitch
+extends Area3D
+
+## Công tắc đá. Bị đè bởi Foxy, Echo hoặc vật trong group "switch_weight".
+## - HOLD:  bật khi có vật đè, tắt khi không còn gì.
+## - PULSE: mỗi lần có vật mới bước lên, bật trong `pulse_time` giây.
+##   (Echo tĩnh đứng yên trên công tắc chỉ kích hoạt 1 lần, lúc vừa xuất hiện.)
+
+signal toggled(on: bool)
+
+enum Mode { HOLD, PULSE }
+
+@export var mode: Mode = Mode.HOLD
+@export var pulse_time := 2.0
+## Mesh mặt công tắc (đổi màu khi bật)
+@export var plate: MeshInstance3D
+
+var is_on := false
+var _bodies: Array[Node3D] = []
+var _pulse_left := 0.0
+var _mat: StandardMaterial3D
+
+
+func _ready() -> void:
+	collision_mask = 0xFFFF
+	monitoring = true
+	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+	if plate:
+		_mat = StandardMaterial3D.new()
+		plate.material_override = _mat
+	_update_visual()
+
+
+func _physics_process(delta: float) -> void:
+	_bodies = _bodies.filter(func(b): return is_instance_valid(b) and _counts(b))
+	var on := false
+	if mode == Mode.HOLD:
+		on = not _bodies.is_empty()
+	else:
+		_pulse_left = maxf(_pulse_left - delta, 0.0)
+		on = _pulse_left > 0.0
+	if on != is_on:
+		is_on = on
+		_update_visual()
+		toggled.emit(is_on)
+
+
+func _counts(b: Node) -> bool:
+	return b.is_in_group("player") or b.is_in_group("echo") or b.is_in_group("switch_weight")
+
+
+func _on_body_entered(b: Node3D) -> void:
+	if not _counts(b):
+		return
+	if not _bodies.has(b):
+		_bodies.append(b)
+	if mode == Mode.PULSE:
+		_pulse_left = pulse_time
+
+
+func _on_body_exited(b: Node3D) -> void:
+	_bodies.erase(b)
+
+
+func _update_visual() -> void:
+	if _mat:
+		_mat.albedo_color = Color(0.45, 1.0, 0.55) if is_on else Color(0.55, 0.5, 0.42)
+		_mat.emission_enabled = is_on
+		_mat.emission = Color(0.3, 0.9, 0.4)

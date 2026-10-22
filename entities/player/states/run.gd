@@ -4,6 +4,8 @@ func _enter() -> void:
 	obj.change_animation("run")
 
 func _update(delta: float):
+	if control_dash():
+		return
 
 	if control_attack():
 		return

@@ -38,9 +38,8 @@ func _on_time_changing(to_night: bool) -> void:
 		end += 1.0
 	if _tween:
 		_tween.kill()
-	_tween = create_tween()
-	_tween.tween_method(_set_time, current_time, end, cycle_duration)
 	_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_method(_set_time, current_time, end, cycle_duration)
 
 func _set_time(t: float) -> void:
 	current_time = fposmod(t, 1.0)
