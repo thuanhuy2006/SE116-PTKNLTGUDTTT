@@ -27,12 +27,15 @@ func is_action_pressed(action_name: String) -> bool:
 #Control moving and changing state to run
 #Return true if moving
 func control_moving() -> bool:
+	if obj.knockback_timer > 0.0:
+		return false              # đang bị đẩy lùi: giữ nguyên vận tốc
 	var input: Vector2 = get_movement_input()	
 	#speed_up()
 	
 	var is_moving: bool = input.length() > 0.1
 	if is_moving:
 		obj.change_direction(BaseCharacter.direction_from_input(input))
+		obj.last_move_dir = Vector3(input.x, 0.0, input.y).normalized()
 		obj.velocity.x = obj.movement_speed * input.x
 		obj.velocity.z = obj.movement_speed * input.y
 		if obj.is_on_floor():
@@ -72,11 +75,14 @@ func control_wall_cling() -> bool:
 	return true
 	
 func move_by_input(speed_scale: float = 1.0) -> bool:
+	if obj.knockback_timer > 0.0:
+		return false
 	var input: Vector2 = get_movement_input()
 	if input.length() <= 0.1:
 		obj.stop_horizontal()
 		return false
 	obj.change_direction(BaseCharacter.direction_from_input(input))
+	obj.last_move_dir = Vector3(input.x, 0.0, input.y).normalized()
 	obj.velocity.x = obj.movement_speed * speed_scale * input.x
 	obj.velocity.z = obj.movement_speed * speed_scale * input.y
 	return true
@@ -94,7 +100,18 @@ func control_attack() -> bool:
 
 func take_damage(damage: int = 1) -> void:
 	obj.take_damage(damage)
-	if  obj.health <= 0:
-		change_state(fsm.states.dead)
-	else:
-		change_state(fsm.states.hurt)
+	# Chỉ chuyển state khi state đó đã được tạo (Hurt / Dead chưa có trong player.tscn)
+	var next: String = "dead" if obj.health <= 0 else "hurt"
+	if fsm.states.has(next):
+		change_state(fsm.states[next])
+
+
+## Bấm lướt (action "dash"): lướt nếu còn lượt. Trả về true nếu bắt đầu lướt.
+func control_dash() -> bool:
+	if not fsm.states.has("dash") or not is_action_pressed("dash"):
+		return false
+	if obj.knockback_timer > 0.0 or not obj.can_dash():
+		return false
+	obj.consume_dash()
+	change_state(fsm.states.dash)
+	return true

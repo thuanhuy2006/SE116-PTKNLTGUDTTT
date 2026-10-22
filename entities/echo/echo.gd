@@ -13,6 +13,7 @@ var virtual_input: Vector2 = Vector2.ZERO
 var virtual_jump: bool = false
 var virtual_attack: bool = false
 var virtual_attack2: bool = false
+var virtual_dash: bool = false
 
 var _start_data: Dictionary = {}
 var _frames: Array[Dictionary] = []
@@ -38,6 +39,9 @@ func _get_body_collision() -> CollisionShape3D:
 
 
 func _ready() -> void:
+	add_to_group("echo")   # quái, công tắc, bẫy của màn Rừng nhận ra Echo qua group này
+	add_state_node("Attack", preload("res://entities/player/states/attack.gd"))
+	add_state_node("Dash", preload("res://entities/player/states/dash.gd"))
 	fsm = FSM.new(self, $States, $States/Idle, false)
 	if jump_effect != null:
 		jump_effect.hide()
@@ -136,6 +140,8 @@ func _physics_process(delta: float) -> void:
 		virtual_jump = frame.get("jump", false)
 		virtual_attack = frame.get("attack", false)
 		virtual_attack2 = frame.get("attack2", false)
+		virtual_dash = frame.get("dash", false)
+		tick_abilities(delta)
 		
 		# Cập nhật buffer & coyote timer tương tự Player
 		wall_jump_lock = maxf(wall_jump_lock - delta, 0.0)
@@ -192,6 +198,8 @@ func is_action_just_pressed(action_name: String) -> bool:
 			return virtual_attack
 		"attack2":
 			return virtual_attack2
+		"dash":
+			return virtual_dash
 	return false
 
 
@@ -209,8 +217,17 @@ func _on_jump_effect_animation_finished() -> void:
 func fire() -> void:
 	if bullet_factory == null:
 		return
-	var bullet := bullet_factory.create() as RigidBody3D
+	var bullet: Node3D = bullet_factory.create()
 	if bullet == null:
 		return
-	var direction_vector := forward()
-	bullet.apply_central_impulse(direction_vector * 25.0)
+	if bullet.has_method("launch"):
+		bullet.launch(forward())
+
+
+## Bị quái / bẫy đánh trúng: Echo biến mất
+func hit() -> void:
+	queue_free()
+
+
+func is_gone() -> bool:
+	return is_queued_for_deletion()

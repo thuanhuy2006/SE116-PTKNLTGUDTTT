@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/puzzle/echo_stone.gd" id="1_es"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_es"]
+size = Vector3(1.4, 1.2, 1.4)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+top_radius = 0.8
+bottom_radius = 0.9
+height = 0.2
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_base"]
+albedo_color = Color(0.42, 0.42, 0.46, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_plate"]
+top_radius = 0.6
+bottom_radius = 0.65
+height = 0.12
+radial_segments = 8
+rings = 1
+
+[node name="EchoStone" type="Area3D"]
+collision_layer = 0
+script = ExtResource("1_es")
+plate = NodePath("Plate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("BoxShape3D_es")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("CylinderMesh_base")
+surface_material_override/0 = SubResource("StandardMaterial3D_base")
+
+[node name="Plate" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+mesh = SubResource("CylinderMesh_plate")
+
+[node name="Number" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+billboard = 1
+modulate = Color(0.75, 0.92, 1, 1)
+outline_modulate = Color(0.05, 0.1, 0.2, 1)
+pixel_size = 0.01
+text = "1"
+font_size = 64
+outline_size = 12

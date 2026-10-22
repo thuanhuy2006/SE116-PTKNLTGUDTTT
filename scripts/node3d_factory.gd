@@ -16,18 +16,22 @@ signal created(product: Node3D)
 @export var target_container_name: StringName
 
 func create(_product_packed_scene := product_packed_scene) -> Node3D:
-	var stage := find_parent("Stage")
+	var stage: Node = find_parent("Stage")
 	if stage == null:
-		push_error("%s is not under any node named 'Stage'" % name)
+		# Màn không có node "Stage" (vd. forest_1): dùng node gốc của scene đang chạy
+		stage = get_tree().current_scene
+	if stage == null:
+		push_error("%s: không tìm được màn chơi để sinh vật thể" % name)
 		return null
 	# owned = false as the third argument: by default find_child only finds nodes SAVED in the
 	# scene, so a container node created by code at runtime would never be found — a very
 	# hard-to-guess bug.
 	var container := stage.find_child(target_container_name, true, false)
 	if container == null:
-		push_error("No container node named '%s' found in Stage — add a Node3D with exactly that name"
-			% target_container_name)
-		return null
+		# Chưa có node chứa (vd. "Bullets") thì tạo ngay dưới gốc màn
+		container = Node3D.new()
+		container.name = target_container_name
+		stage.add_child(container)
 
 	var product: Node3D = _product_packed_scene.instantiate()
 	container.add_child(product)

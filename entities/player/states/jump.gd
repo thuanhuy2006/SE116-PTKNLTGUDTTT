@@ -4,6 +4,8 @@ func _enter() -> void:
 	obj.change_animation("jump")
 
 func _update(_delta: float):
+	if control_dash():
+		return
 	obj.try_ceiling_correction(_delta)
 	control_jump()
 	

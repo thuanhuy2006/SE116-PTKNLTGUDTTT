@@ -20,6 +20,9 @@ func _ready() -> void:
 	if player:
 		player.add_to_group("player")
 		player.global_position = respawn_position
+		var health := player.get_node_or_null("Health")
+		if health:
+			health.died.connect(func(): _on_player_fell(player))
 	for cp in get_tree().get_nodes_in_group("checkpoint"):
 		cp.reached.connect(_on_checkpoint_reached)
 	for kz in get_tree().get_nodes_in_group("kill_zone"):
@@ -51,10 +54,14 @@ func _on_player_fell(body: Node3D) -> void:
 		return
 		
 	body.global_position = respawn_position
+	var health := body.get_node_or_null("Health")
+	if health:
+		health.heal_full()
 	body.show()
 	body.set_physics_process(true)
 	is_respawning = false
 
 func _on_goal_reached() -> void:
 	print("Hoàn thành màn: ", name)
+	get_tree().call_group("hud", "flash_message", "Hoàn thành khu Rừng! Hệ sinh thái đã hồi sinh.", 6.0)
 	level_completed.emit()

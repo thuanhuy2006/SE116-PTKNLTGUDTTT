@@ -5,7 +5,7 @@
 [ext_resource type="MeshLibrary" uid="uid://b5fe0kjosmo7d" path="res://assets/meshlib/block_library.meshlib" id="2_r8ovp"]
 [ext_resource type="PackedScene" uid="uid://dcf57mvultqd8" path="res://entities/objects/palm_tree.tscn" id="2_vfkyk"]
 [ext_resource type="MeshLibrary" uid="uid://bq7djra5o7euk" path="res://assets/meshlib/object_library.meshlib" id="5_rptxx"]
-[ext_resource type="PackedScene" path="res://entities/objects/sea_water.tscn" id="6_vfkyk"]
+[ext_resource type="PackedScene" uid="uid://dmlitvb3e7hdr" path="res://entities/objects/sea_water.tscn" id="6_vfkyk"]
 [ext_resource type="Script" uid="uid://dvfilvtkh4x3t" path="res://scripts/day_night_cylce.gd" id="7_r2ab4"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_u1qui"]

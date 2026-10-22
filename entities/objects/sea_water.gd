@@ -38,7 +38,7 @@ func _on_time_changing(to_night: bool) -> void:
 func _move_to(height: float) -> void:
 	if _tween:
 		_tween.kill()
-	var time := duration if duration > 0.0 else DayNight.warning_time * 2.0
+	var time: float = duration if duration > 0.0 else DayNight.warning_time * 2.0
 	_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_method(_set_height, position.y, height, maxf(time, 0.05))
 
