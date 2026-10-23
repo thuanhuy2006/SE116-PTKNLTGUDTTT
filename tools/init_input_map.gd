@@ -14,6 +14,7 @@ const ACTIONS := {
 	"echo":        [KEY_Q, KEY_O],
 	"echo_cancel": [KEY_R],
 	"time_switch": [KEY_U],
+	"lantern": [KEY_F],
 	"interact":  [KEY_E]
 }
 const DEADZONE := 0.2
