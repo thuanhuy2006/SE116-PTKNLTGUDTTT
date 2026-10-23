@@ -59,9 +59,11 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 
 ### Ngày – đêm
 - Autoload **`DayNight`** (autoload/day_night.gd) giữ `is_night`, phát `time_changing(to_night)` (trước khi đổi, để cảnh báo) rồi `time_changed(is_night)`. Gọi `DayNight.toggle()` hoặc `DayNight.set_night(bool)`.
-- `scripts/day_night_cylce.gd` gắn vào `DirectionalLight3D` của màn: xử lý phím `time_switch`, tween góc / màu / năng lượng mặt trời, và đặt `warning_time`, `cooldown` của DayNight theo `cycle_duration`. Màn chơi thiếu node này thì bấm phím không có tác dụng.
+- `scripts/day_night_cylce.gd` gắn vào `DirectionalLight3D` của màn: xử lý phím `time_switch`, tween góc / màu / năng lượng mặt trời, và đặt `warning_time`, `cooldown` của DayNight theo `cycle_duration`. Màn chơi thiếu node này thì bấm phím không có tác dụng. Ban đêm chính đèn này làm **mặt trăng** (`moon_energy` 0,3, `moon_color` xanh lam, luôn ở trên trời; tắt dần khi qua đường chân trời lúc chuyển giờ).
 - **`DayNightObject`** (scripts/day_night_object.gd) là lớp cha cho mọi vật thể đổi theo thời gian. Yêu cầu: node con `Visual` chứa mesh, các `CollisionShape3D` nằm bên trong. Chọn `active_time` (DAY/NIGHT); vật thể không hoạt động hiện mờ (`ghost_alpha`) và tắt va chạm; nếu player đang đứng chồng lên thì chờ player rời đi mới bật va chạm. Hiệu ứng riêng: ghi đè `_on_state_changed(active, instant)`.
 - Vật thể mới thay đổi theo thời gian phải kế thừa `DayNightObject`, không tự nối signal `DayNight` theo cách khác.
+- **Đèn đảo nghịch** (`entities/player/inversion_lantern.gd`, class `InversionLantern`, gắn làm con của Player; phím `lantern` = F): khi thắp, trong bán kính `radius` (3,5 m, mặt phẳng XZ) quanh Foxy giờ bị ĐẢO (đêm → ngày, ngày → đêm). Dầu `max_fuel` 8 s, tắt thì nạp lại (`recharge_rate`), cạn phải nạp ≥ `min_fuel_to_light` mới thắp lại. Giờ tại một chỗ: **`DayNight.is_night_at(pos)`** (hỏi các node group `time_lantern` qua `inverts(pos)`); vật thể / quái mới nên dùng hàm này thay vì đọc `is_night`. `DayNightObject` đã hỗ trợ: tự vào group `day_night_object`, đèn gọi `refresh_local_time()` cho vật ở gần mỗi 0,05 s. Vật được xét tại **gốc node** → vật dài (cầu, thảm gai) nên chia mảnh ~2 m. Chưa hỗ trợ: quái, `root_gate` theo giờ, `hazard_zone`, mực nước (vẫn đọc `DayNight.is_night`).
+- Màn thử đèn: `levels/test/lantern_test.tscn` (F6), dựng bằng `tools/build_lantern_test.gd` (bố cục trong `tools/lantern_test_builder.gd`, ghi đè file), khối `components/puzzle/time_tile.gd` (`TimeTile.make`). Kiểm tra: `godot --headless --fixed-fps 60 --script res://tests/lantern_autotest.gd -- all`.
 - **Mực nước** (`entities/objects/sea_water.gd`, gắn sẵn trong `sea_water.tscn`): ban đêm nước dâng thêm `rise_height` (mặc định 0.7 m) so với vị trí y đặt trong scene, ban ngày hạ về, chạy cùng lúc với mặt trời. Node cần nổi theo mặt nước (hoa súng, KillZone) thì thêm vào group `floating`.
 
 ### Màn chơi: `Level` (scripts/level.gd) và components/
@@ -104,7 +106,7 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 
 ## Input Map
 
-`right` (D, →), `left` (A, ←), `up` (W, ↑), `down` (S, ↓), `jump` (Space), `attack` (J), `shoot` (K), `dash` (Shift), `echo` (Q), `time_switch` (U), `interact` (E). Deadzone 0.2, physical keycode.
+`right` (D, →), `left` (A, ←), `up` (W, ↑), `down` (S, ↓), `jump` (Space), `attack` (J), `shoot` (K), `dash` (Shift), `echo` (Q), `time_switch` (U), `lantern` (F – đèn đảo nghịch), `interact` (E). Deadzone 0.2, physical keycode.
 - Sửa Input Map bằng `tools/init_input_map.gd` (sửa `ACTIONS` rồi chạy) để giữ đồng bộ giữa script và project.godot.
 - Đọc input qua tên action; di chuyển dùng `Input.get_vector("left", "right", "up", "down")`.
 

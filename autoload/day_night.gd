@@ -25,6 +25,16 @@ func _process(delta: float) -> void:
 		toggle()
 
 
+## Giờ tại một vị trí cụ thể: giờ toàn màn, nhưng bị ĐẢO nếu vị trí nằm trong vùng của một
+## đèn đảo nghịch đang thắp (node thuộc group "time_lantern", có hàm inverts(pos)).
+## Vật thể / quái nên hỏi giờ qua hàm này thay vì đọc is_night trực tiếp.
+func is_night_at(pos: Vector3) -> bool:
+	for l in get_tree().get_nodes_in_group("time_lantern"):
+		if l.has_method("inverts") and l.inverts(pos):
+			return not is_night
+	return is_night
+
+
 func toggle() -> void:
 	set_night(not is_night)
 
