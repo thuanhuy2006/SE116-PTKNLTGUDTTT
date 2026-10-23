@@ -31,7 +31,7 @@ levels/
 scripts/            Code dùng chung: base_character, fsm/, camera_rig, day_night_*, edge_detection_compositor
 components/         Thành phần gắn vào màn chơi: checkpoint, kill_zone, level_goal
 tools/              EditorScript chạy tay (File → Run / Ctrl+Shift+X): init_input_map, build_forest_library,
-                    build_forest_map (+ forest_map_builder.gd chứa bản đồ độ cao của màn Rừng)
+					build_forest_map (+ forest_map_builder.gd chứa bản đồ độ cao của màn Rừng)
 resources/ ui/      Đã tạo, hiện còn trống
 tests/              Scene thử nghiệm của nhóm
 ```

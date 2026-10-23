@@ -12,6 +12,8 @@ render_priority = 0
 shader = ExtResource("2_nvp55")
 shader_parameter/color = Color(0.12156863, 0.70980394, 0.22745098, 1)
 shader_parameter/shade_color = Color(0, 0.42745098, 0.28235295, 1)
+shader_parameter/shade_bottom = 4.0
+shader_parameter/shade_top = 22.0
 shader_parameter/alpha = ExtResource("3_7kgm1")
 shader_parameter/leaves_scale = 1.0
 shader_parameter/leaf_bend_amount = 0.7
@@ -21,8 +23,8 @@ shader_parameter/tint_variation = 0.15
 
 [node name="Tree" unique_id=359025853 instance=ExtResource("1_c6qja")]
 
-[node name="Cylinder" parent="." index="0" unique_id=1692640943]
+[node name="Cylinder" parent="." index="0" unique_id=1368930661]
 surface_material_override/0 = SubResource("StandardMaterial3D_3y140")
 
-[node name="Icosphere" parent="." index="1" unique_id=1482779812]
+[node name="Icosphere" parent="." index="1" unique_id=914740291]
 surface_material_override/0 = SubResource("ShaderMaterial_8gsno")
