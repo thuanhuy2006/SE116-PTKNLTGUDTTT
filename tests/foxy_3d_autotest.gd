@@ -141,7 +141,7 @@ func _run() -> void:
 	Input.action_release("attack")
 	check(monotonic, "giữ phím: clip không bị phát lại từ đầu")
 	check(max_index == 0, "giữ phím: không tự nối đòn")
-	check(n >= 28 and n <= 34, "đánh hết clip 0.5 s rồi mới thoát (%d frame)" % n)
+	check(n >= 20 and n <= 26, "đòn 1 (bỏ đoạn đứng yên đầu clip) dài ~0,38 s rồi thoát (%d frame)" % n)
 	await frames(2)
 	check(state() == "idle", "hết đòn → idle (thực tế: %s)" % state())
 	check(dummy.strike_hits == 1, "on_tail_hit gọi đúng 1 lần (%d)" % dummy.strike_hits)
@@ -149,9 +149,9 @@ func _run() -> void:
 	var hitbox_shape := foxy.get_node("VisualRoot/SwordHitbox/CollisionShape3D") as CollisionShape3D
 	check(hitbox_shape.disabled, "hitbox kiếm tắt khi không chém")
 
-	print("[6] Spam phím sớm chỉ ra 1 đòn")
+	print("[6] Bấm dồn sớm: được đệm, chỉ nối đúng 1 đòn")
 	await reset_at(Vector3(0, 0, 2), Vector3.FORWARD)
-	for i in 3:      # bấm dồn trong ~0.12 s đầu (trước mốc combo_input_from = 0.15 s)
+	for i in 3:      # bấm dồn trong ~0.12 s đầu: đệm phím, chỉ tính 1 lần cho đòn kế
 		await tap("attack")
 	var spam_max := 0
 	n = 0
@@ -159,7 +159,7 @@ func _run() -> void:
 		spam_max = maxi(spam_max, foxy.fsm.states.attack.combo_index)
 		await physics_frame
 		n += 1
-	check(spam_max == 0, "bấm dồn trước cửa sổ combo không nối đòn")
+	check(spam_max == 1, "bấm dồn sớm được đệm và chỉ nối 1 đòn (combo_index tối đa %d)" % spam_max)
 
 	print("[7] Combo 3 đòn")
 	await reset_at(Vector3(0, 0, 2), Vector3.FORWARD)
