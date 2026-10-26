@@ -110,6 +110,8 @@ func _collect_materials(node: Node) -> void:
 				# Nhân bản material để mỗi vật thể mờ/rõ độc lập
 				var copy := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 				copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				# Vẽ sau mặt nước (sea_water dùng render_priority 20), nếu không nước sẽ phủ lên vật thể
+				copy.render_priority = 21
 				mi.set_surface_override_material(i, copy)
 				_materials.append(copy)
 	for c in node.get_children():

@@ -47,10 +47,11 @@ floor_max_angle = 0.87266463
 script = ExtResource("1_echo")
 
 [node name="Sprite3D" type="Sprite3D" parent="." unique_id=200100201]
+transform = Transform3D(1, 0, 0, 0, 1.41421, 0, 0, 0, 1, 0, 0, 0)
 modulate = Color(0.65, 0.85, 1, 0.65)
 offset = Vector2(0, 22)
 pixel_size = 0.0625
-billboard = 1
+billboard = 2
 shaded = true
 alpha_cut = 1
 texture_filter = 0
@@ -101,10 +102,10 @@ script = ExtResource("9_5gtgg")
 script = ExtResource("10_gx6sm")
 
 [node name="Jump_Effect" type="AnimatedSprite3D" parent="." unique_id=200100214]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07357478, 0)
+transform = Transform3D(1, 0, 0, 0, 1.41421, 0, 0, 0, 1, 0, -0.07357478, 0)
 modulate = Color(0.65, 0.85, 1, 0.65)
 pixel_size = 0.0625
-billboard = 1
+billboard = 2
 alpha_cut = 1
 texture_filter = 0
 sprite_frames = SubResource("SpriteFrames_smoke")

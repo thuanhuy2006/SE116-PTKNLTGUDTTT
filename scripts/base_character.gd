@@ -32,6 +32,22 @@ var movement_speed: float = base_movement_speed
 @export var direction: String = "down"
 var jump_speed: float = 12.0
 var movement_enabled: bool = true
+var last_move_dir := Vector3.BACK
+
+# --- Lướt (dash) – dùng chung cho Foxy và Echo động (Echo phát lại cú lướt đã ghi) ---
+@export_group("Dash")
+@export var dash_speed: float = 20.0
+@export var dash_time: float = 0.2
+## Thời gian hồi giữa 2 lần lướt (giây)
+@export var dash_cooldown: float = 0.5
+@export_group("")
+var _dash_cd: float = 0.0
+## Trên không chỉ được lướt 1 lần, chạm đất thì hồi lại
+var air_dash_ready: bool = true
+## Tắt trọng lực tạm thời (trong lúc lướt)
+var ignore_gravity: bool = false
+## > 0: đang bị đẩy lùi sau khi trúng đòn – các state không ghi đè vận tốc ngang
+var knockback_timer: float = 0.0
 
 # --- Coyote time & Jump buffer ---
 var coyote_timer: float = 0.0
@@ -61,8 +77,10 @@ var _next_animation = null
 var _next_direction: String = "down"
 var _played_direction: String = ""
 
-@onready var sprite: Sprite3D = $Sprite3D
-@onready var anim_player: AnimationPlayer = $AnimationPlayer
+# get_node_or_null: nhân vật 3D (Foxy3D) không có Sprite3D và AnimationPlayer nằm trong model,
+# nên hai node này là tùy chọn. Player sprite vẫn có đủ nên hành vi không đổi.
+@onready var sprite: Sprite3D = get_node_or_null("Sprite3D")
+@onready var anim_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
 @onready var direction_node: Node3D = get_node_or_null("Direction")
 
 
@@ -72,6 +90,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	tick_abilities(delta)
 	_check_changed_animation()
 
 	if fsm != null:
@@ -85,10 +104,70 @@ func _update_movement(delta: float) -> void:
 	if not movement_enabled:
 		return
 
-	if not is_on_floor():
+	if not is_on_floor() and not ignore_gravity:
 		velocity.y -= gravity * delta
 
 	move_and_slide()
+
+
+## Đếm lùi hồi chiêu lướt / đẩy lùi. Echo động gọi hàm này trong vòng phát lại của nó.
+func tick_abilities(delta: float) -> void:
+	_dash_cd = maxf(_dash_cd - delta, 0.0)
+	knockback_timer = maxf(knockback_timer - delta, 0.0)
+	if is_on_floor():
+		air_dash_ready = true
+
+
+func can_dash() -> bool:
+	if _dash_cd > 0.0:
+		return false
+	return is_on_floor() or air_dash_ready
+
+
+func consume_dash() -> void:
+	_dash_cd = dash_cooldown
+	if not is_on_floor():
+		air_dash_ready = false
+
+
+## Hướng đang nhìn trên mặt phẳng XZ (dùng khi lướt mà không nhấn hướng)
+func facing_vector() -> Vector3:
+	return forward()
+
+
+## Bóng mờ để lại trong lúc lướt
+func spawn_dash_ghost() -> void:
+	var spr := get_node_or_null("Sprite3D") as Sprite3D
+	if spr == null or get_parent() == null:
+		return
+	var g := Sprite3D.new()
+	g.texture = spr.texture
+	g.hframes = spr.hframes
+	g.vframes = spr.vframes
+	g.frame = spr.frame
+	g.flip_h = spr.flip_h
+	g.pixel_size = spr.pixel_size
+	g.offset = spr.offset
+	g.billboard = spr.billboard
+	g.texture_filter = spr.texture_filter
+	g.shaded = false
+	g.modulate = Color(0.6, 0.9, 1.0, 0.5)
+	get_parent().add_child(g)
+	g.global_transform = spr.global_transform
+	var t := g.create_tween()
+	t.tween_property(g, "modulate:a", 0.0, 0.2)
+	t.tween_callback(g.queue_free)
+
+
+## Thêm một state tạo bằng code vào node States (gọi TRƯỚC FSM.new)
+func add_state_node(state_name: String, script: Script) -> void:
+	var states := get_node_or_null("States")
+	if states == null or states.has_node(state_name):
+		return
+	var st := Node.new()
+	st.name = state_name
+	st.set_script(script)
+	states.add_child(st)
 
 
 # --- Điều khiển xoay hướng & Animation ---

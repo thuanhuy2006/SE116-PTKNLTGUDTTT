@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://7vyw330c6gm"]
+
+[ext_resource type="PackedScene" uid="uid://dxlvjvbnfxyv3" path="res://entities/bosses/Eldeross/Elderroot_Boss.glb" id="1_f2s6t"]
+
+[node name="Elderroot" type="Node3D" unique_id=155389084]
+
+[node name="Elderroot_Boss" parent="." unique_id=253456157 instance=ExtResource("1_f2s6t")]
