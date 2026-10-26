@@ -1,0 +1,124 @@
+[gd_scene format=3 uid="uid://bmx8hojxeb5y6"]
+
+[ext_resource type="Script" uid="uid://cly2rvdk3glf" path="res://entities/player_3d/foxy_3d.gd" id="1_417se"]
+[ext_resource type="PackedScene" uid="uid://bo4abta0783gd" path="res://assets/models/foxy/Foxy.glb" id="2_eec4f"]
+[ext_resource type="Script" uid="uid://cpdr1c2v0pfh2" path="res://entities/player_3d/weapon_holder.gd" id="3_cnags"]
+[ext_resource type="PackedScene" uid="uid://cbsosnhs54yal" path="res://assets/models/weapon/sword/legendsword.tscn" id="4_s4eyj"]
+[ext_resource type="Script" uid="uid://tk87dt4fo5b0" path="res://scripts/scriptsHeapler/hit_area_3d.gd" id="5_nsa3o"]
+[ext_resource type="Script" uid="uid://cbdtvr3wha8y4" path="res://scripts/scriptsHeapler/hurt_area_3d.gd" id="6_3fpm3"]
+[ext_resource type="Script" uid="uid://cp37os7rihojp" path="res://entities/player/player_health.gd" id="7_abdka"]
+[ext_resource type="Script" uid="uid://dyrm3ijg7bwex" path="res://entities/player_3d/foxy_3d_animator.gd" id="8_ouayc"]
+[ext_resource type="Script" uid="uid://j1bdw1ndaeny" path="res://entities/player_3d/states/idle.gd" id="9_jldi6"]
+[ext_resource type="Script" uid="uid://bsy1fvcd5ck21" path="res://entities/player_3d/states/move.gd" id="10_jt4uh"]
+[ext_resource type="Script" uid="uid://bl43yta43uws1" path="res://entities/player_3d/states/jump.gd" id="11_s3jpl"]
+[ext_resource type="Script" uid="uid://bv474mghdrgjs" path="res://entities/player_3d/states/fall.gd" id="12_abbby"]
+[ext_resource type="Script" uid="uid://bq1atjtd74d2a" path="res://entities/player_3d/states/attack.gd" id="13_cwkk6"]
+[ext_resource type="Script" uid="uid://bwhjytsyd42rm" path="res://entities/player_3d/states/hurt.gd" id="14_xsstj"]
+[ext_resource type="Script" uid="uid://bg17leuck737h" path="res://entities/player_3d/states/dead.gd" id="15_sek24"]
+[ext_resource type="Script" uid="uid://bwub5phdcnohy" path="res://entities/player_3d/states/ultimate.gd" id="16_ultmt"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_wkgpq"]
+radius = 0.45
+height = 1.9
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xybxt"]
+size = Vector3(2.4, 1.4, 1.6)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_d017t"]
+height = 1.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_ult01"]
+radius = 18.0
+
+[node name="Foxy3D" type="CharacterBody3D" unique_id=380979789]
+collision_mask = 9
+floor_max_angle = 0.87266463
+script = ExtResource("1_417se")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=606899044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("CapsuleShape3D_wkgpq")
+
+[node name="VisualRoot" type="Node3D" parent="." unique_id=826368435]
+
+[node name="Model" parent="VisualRoot" unique_id=673480647 instance=ExtResource("2_eec4f")]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0, 0)
+
+[node name="RightHandAttachment" type="BoneAttachment3D" parent="VisualRoot" unique_id=1413531056]
+transform = Transform3D(0.4988527, -0.34412882, 0.35031593, 0.4909408, 0.3607745, -0.3447012, -0.01109061, 0.4913422, 0.4984575, -0.4344483, 0.5592127, -0.079505004)
+bone_name = "WeaponHolder"
+bone_idx = 10
+use_external_skeleton = true
+external_skeleton = NodePath("../Model/Armature/Skeleton3D")
+
+[node name="WeaponHolder" type="Node3D" parent="VisualRoot/RightHandAttachment" unique_id=1491616467]
+script = ExtResource("3_cnags")
+
+[node name="Sword" parent="VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014457 instance=ExtResource("4_s4eyj")]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -0.03, 0.16, 0)
+
+[node name="SwordHitbox" type="Area3D" parent="VisualRoot" unique_id=1846384518]
+collision_layer = 0
+collision_mask = 16
+script = ExtResource("5_nsa3o")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VisualRoot/SwordHitbox" unique_id=399044968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 1)
+shape = SubResource("BoxShape3D_xybxt")
+disabled = true
+
+[node name="HurtArea3D" type="Area3D" parent="." unique_id=1580902167]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("6_3fpm3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HurtArea3D" unique_id=2001461126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_d017t")
+
+[node name="UltimateRangeArea" type="Area3D" parent="." unique_id=1948273645]
+collision_layer = 0
+collision_mask = 25
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="UltimateRangeArea" unique_id=1948273646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("SphereShape3D_ult01")
+
+[node name="Health" type="Node" parent="." unique_id=377832579]
+script = ExtResource("7_abdka")
+
+[node name="Animator" type="Node" parent="." unique_id=454245712]
+script = ExtResource("8_ouayc")
+
+[node name="States" type="Node" parent="." unique_id=1865426688]
+
+[node name="Idle" type="Node" parent="States" unique_id=1552790123]
+script = ExtResource("9_jldi6")
+
+[node name="Move" type="Node" parent="States" unique_id=1791111726]
+script = ExtResource("10_jt4uh")
+
+[node name="Jump" type="Node" parent="States" unique_id=1226882864]
+script = ExtResource("11_s3jpl")
+
+[node name="Fall" type="Node" parent="States" unique_id=2070376444]
+script = ExtResource("12_abbby")
+
+[node name="Attack" type="Node" parent="States" unique_id=2027090457]
+script = ExtResource("13_cwkk6")
+
+[node name="Hurt" type="Node" parent="States" unique_id=651279329]
+script = ExtResource("14_xsstj")
+
+[node name="Dead" type="Node" parent="States" unique_id=1361883729]
+script = ExtResource("15_sek24")
+
+[node name="Ultimate" type="Node" parent="States" unique_id=1746382910]
+script = ExtResource("16_ultmt")
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=2023528340]
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot" unique_id=1023643107]
+transform = Transform3D(1, 0, 0, 0, 0.7592566, 0.65079135, 0, -0.65079135, 0.7592566, 0, 7, 7)
+current = true
+fov = 45.0

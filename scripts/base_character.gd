@@ -77,8 +77,10 @@ var _next_animation = null
 var _next_direction: String = "down"
 var _played_direction: String = ""
 
-@onready var sprite: Sprite3D = $Sprite3D
-@onready var anim_player: AnimationPlayer = $AnimationPlayer
+# get_node_or_null: nhân vật 3D (Foxy3D) không có Sprite3D và AnimationPlayer nằm trong model,
+# nên hai node này là tùy chọn. Player sprite vẫn có đủ nên hành vi không đổi.
+@onready var sprite: Sprite3D = get_node_or_null("Sprite3D")
+@onready var anim_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
 @onready var direction_node: Node3D = get_node_or_null("Direction")
 
 

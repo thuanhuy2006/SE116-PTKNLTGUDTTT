@@ -13,8 +13,12 @@ const ACTIONS := {
 	"dash": [KEY_SHIFT],
 	"echo":        [KEY_Q, KEY_O],
 	"echo_cancel": [KEY_R],
+	"ultimate":    [KEY_Q],
 	"time_switch": [KEY_U],
-	"interact":  [KEY_E]
+	"interact":  [KEY_E],
+	"skill_e":   [KEY_E],
+	"weapon_sword":  [KEY_1, KEY_KP_1],
+	"weapon_hammer": [KEY_4, KEY_KP_4],
 }
 const DEADZONE := 0.2
 

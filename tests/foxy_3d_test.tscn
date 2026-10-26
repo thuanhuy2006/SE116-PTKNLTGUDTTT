@@ -1,0 +1,172 @@
+[gd_scene format=3 uid="uid://d2beuq1pmps53"]
+
+[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="1_4utvh"]
+[ext_resource type="Script" uid="uid://d16jbvga0rklc" path="res://tests/training_dummy.gd" id="2_ydts2"]
+[ext_resource type="Script" uid="uid://cbdtvr3wha8y4" path="res://scripts/scriptsHeapler/hurt_area_3d.gd" id="3_nauaf"]
+[ext_resource type="Script" path="res://tests/wave_spawner.gd" id="4_waves"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_b62bi"]
+
+[sub_resource type="Sky" id="Sky_61jkc"]
+sky_material = SubResource("ProceduralSkyMaterial_b62bi")
+
+[sub_resource type="Environment" id="Environment_kk01i"]
+background_mode = 2
+sky = SubResource("Sky_61jkc")
+ambient_light_source = 3
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_auegl"]
+albedo_color = Color(0.42, 0.62, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_w31x1"]
+material = SubResource("StandardMaterial3D_auegl")
+size = Vector3(40, 1, 40)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s7akd"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_og4wx"]
+albedo_color = Color(0.55, 0.45, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ojeb8"]
+material = SubResource("StandardMaterial3D_og4wx")
+size = Vector3(1, 2, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ftva2"]
+size = Vector3(1, 2, 8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2tvel"]
+material = SubResource("StandardMaterial3D_og4wx")
+size = Vector3(4, 1, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_g13gi"]
+size = Vector3(4, 1, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8hr45"]
+material = SubResource("StandardMaterial3D_og4wx")
+size = Vector3(4, 1, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wlkt3"]
+size = Vector3(4, 1, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cj7ef"]
+material = SubResource("StandardMaterial3D_og4wx")
+size = Vector3(1, 3, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mdg5i"]
+size = Vector3(1, 3, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hhsyq"]
+albedo_color = Color(0.85, 0.75, 0.45, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_xskx6"]
+material = SubResource("StandardMaterial3D_hhsyq")
+top_radius = 0.35
+bottom_radius = 0.45
+height = 1.6
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_tya2a"]
+height = 1.6
+radius = 0.45
+
+[node name="Foxy3DTest" type="Node3D" unique_id=1079433786]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=298026556]
+environment = SubResource("Environment_kk01i")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=985158209]
+transform = Transform3D(0.8660254, 0.40957603, -0.28678823, 0, 0.57357645, 0.81915206, 0.5, -0.7094065, 0.49673176, 0, 10, 0)
+light_energy = 0.142
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="." unique_id=189522083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground" unique_id=1067825107]
+mesh = SubResource("BoxMesh_w31x1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=513547159]
+shape = SubResource("BoxShape3D_s7akd")
+
+[node name="Wall" type="StaticBody3D" parent="." unique_id=1553387872]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall" unique_id=1186117542]
+mesh = SubResource("BoxMesh_ojeb8")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Wall" unique_id=1501194649]
+shape = SubResource("BoxShape3D_ftva2")
+
+[node name="Platform" type="StaticBody3D" parent="." unique_id=1239097073]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.5, -3)
+
+[node name="Mesh" type="MeshInstance3D" parent="Platform" unique_id=1486897156]
+mesh = SubResource("BoxMesh_2tvel")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Platform" unique_id=1103910228]
+shape = SubResource("BoxShape3D_g13gi")
+
+[node name="HighPlatform" type="StaticBody3D" parent="." unique_id=1586624968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.5, -7)
+
+[node name="Mesh" type="MeshInstance3D" parent="HighPlatform" unique_id=1780436239]
+mesh = SubResource("BoxMesh_8hr45")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HighPlatform" unique_id=467888432]
+shape = SubResource("BoxShape3D_wlkt3")
+
+[node name="Pillar" type="StaticBody3D" parent="." unique_id=562425589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.5, -6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pillar" unique_id=1347609229]
+mesh = SubResource("BoxMesh_cj7ef")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pillar" unique_id=37118758]
+shape = SubResource("BoxShape3D_mdg5i")
+
+[node name="Foxy3D" parent="." unique_id=380979789 instance=ExtResource("1_4utvh")]
+
+[node name="TrainingDummy" type="StaticBody3D" parent="." unique_id=803318077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+script = ExtResource("2_ydts2")
+
+[node name="Visual" type="Node3D" parent="TrainingDummy" unique_id=878094439]
+
+[node name="Mesh" type="MeshInstance3D" parent="TrainingDummy/Visual" unique_id=261324784]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("CylinderMesh_xskx6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TrainingDummy" unique_id=788928976]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CylinderShape3D_tya2a")
+
+[node name="HurtArea3D" type="Area3D" parent="TrainingDummy" unique_id=174844313]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("3_nauaf")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TrainingDummy/HurtArea3D" unique_id=1335059537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CylinderShape3D_tya2a")
+
+[node name="WaveSpawner" type="Node3D" parent="." unique_id=912837465]
+script = ExtResource("4_waves")
+status_label_path = NodePath("../HUD/WaveStatus")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=565371766]
+
+[node name="Controls" type="Label" parent="HUD" unique_id=624272273]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 16.0
+offset_bottom = 12.0
+text = "WASD / mũi tên: di chuyển   Space: nhảy   J: chém (nối 3 đòn)   Q: Ultimate   N: Đợt kế   R: Reset đợt"
+
+[node name="WaveStatus" type="Label" parent="HUD" unique_id=723491823]
+offset_left = 16.0
+offset_top = 40.0
+offset_right = 920.0
+offset_bottom = 68.0
+theme_override_colors/font_color = Color(1, 0.92, 0.55, 1)
+text = "ĐỢT QUÁI: 1 / 10"

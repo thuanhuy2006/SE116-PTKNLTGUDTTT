@@ -931,4 +931,3 @@ func t_mech() -> bool:
 	say("dash dx=%.2f" % (p.global_position.x - x0))
 	ok = ok and p.global_position.x - x0 > 3.5
 	return ok
-
