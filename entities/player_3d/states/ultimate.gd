@@ -1,0 +1,834 @@
+extends Foxy3DState
+
+## Kỹ năng Ultimate (phím Q) của Foxy3D:
+## 1. Tìm quái gần nhất trong vùng `UltimateRangeArea` làm tâm đòn đánh (`_center_pos`).
+## 2. Phát video cutscene (`Cuscene_Sword.ogv`), toàn map bất động trong lúc chiếu;
+##    Foxy nhảy vọt lên cao phía trên tâm đòn đánh, Camera khóa tạm vào tâm đòn đánh.
+## 3. Cutscene kết thúc: tạo vùng sát thương hình cầu tại tâm; quái trong phạm vi bị giữ đứng yên
+##    và nhận sát thương / hiệu ứng hurt liên tục.
+##    Hai tàu hải tặc (`tz_pirate_ship.glb`) bán trong suốt xuất hiện từ 2 hướng đối diện ở 2 bên tâm,
+##    bắn đạn từ 5 nòng đại bác bay vào tâm đòn đánh kèm hiệu ứng nổ liên tục trong 3 giây rồi chạy đi mất.
+## 4. Foxy đứng trên chiếc tàu hải tặc thứ 3 lao thẳng từ trên cao xuống tâm đòn đánh,
+##    gây thêm 1 lần bùng nổ sát thương lớn + cảnh nổ.
+## 5. Tàu dừng trên mặt đất, Foxy nhảy xuống rời tàu, tàu tan biến, quái còn sống được trả lại
+##    di chuyển và người chơi điều khiển lại Foxy.
+
+enum Phase {
+	CUTSCENE,
+	SHIPS_ENTER,
+	BOMBARD,
+	SHIPS_EXIT,
+	DIVE,
+	DISMOUNT,
+}
+
+const CANNON_NODE_NAMES: Array[String] = [
+	"polySurface1",
+	"polySurface2",
+	"polySurface3",
+	"polySurface4",
+	"polySurface5",
+]
+
+@export_group("Assets")
+@export var cutscene_stream: VideoStream = preload("res://assets/cuscene/Cuscene_Sword.ogv")
+@export var pirate_ship_scene: PackedScene = preload("res://assets/models/private_ship/tz_pirate_ship.glb")
+
+@export_group("Range & Damage")
+## Bán kính vùng sát thương hình cầu tại tâm đòn đánh (m)
+@export var aoe_radius: float = 4.5
+## Chu kỳ gây sát thương liên tục trong lúc 2 tàu bắn pháo (giây)
+@export var tick_damage_interval: float = 0.25
+## Sát thương mỗi nhịp bắn liên tục
+@export var tick_damage: int = 1
+## Sát thương bùng nổ cuối khi Foxy cưỡi tàu thứ 3 lao xuống tâm
+@export var final_burst_damage: int = 3
+
+@export_group("Timing & Motion")
+## Độ cao Foxy nhảy lên phía trên tâm đòn đánh (m)
+@export var sky_wait_height: float = 12.0
+## Tỉ lệ model tz_pirate_ship.glb (gốc đơn vị cm → 0.01 = kích thước thật ~8.6 m)
+@export var ship_scale: float = 0.01
+## Độ trong suốt của 2 tàu bắn đại bác (nhìn xuyên qua)
+@export_range(0.05, 1.0, 0.05) var ghost_ship_alpha: float = 0.42
+## Khoảng cách mỗi tàu bắn pháo so với tâm đòn đánh theo trục Z (m)
+@export var ship_side_distance: float = 5.2
+## Nửa quãng đường tàu di chuyển từ lúc xuất hiện đến tâm và từ tâm chạy đi mất (m)
+@export var ship_travel_half_distance: float = 10.0
+## Thời gian 2 tàu chạy vào vị trí bắn (giây)
+@export var ship_enter_duration: float = 0.45
+## Thời gian 2 tàu bắn đạn liên tục (giây)
+@export var bombard_duration: float = 3.0
+## Thời gian 2 tàu chạy đi mất sau khi bắn xong (giây)
+@export var ship_exit_duration: float = 0.55
+## Chu kỳ bắn đạn đại bác từ các nòng pháo (giây)
+@export var cannon_fire_interval: float = 0.12
+## Thời gian viên đạn đại bác bay từ nòng pháo tới vùng tâm (giây)
+@export var cannonball_flight_time: float = 0.24
+## Thời gian tàu thứ 3 chở Foxy lao thẳng từ trên cao xuống tâm (giây)
+@export var dive_duration: float = 0.5
+## Thời gian Foxy nhảy khỏi tàu xuống đất và tàu tan biến (giây)
+@export var dismount_duration: float = 0.45
+## Nếu > 0 thì ghi đè thời lượng phát cutscene (dùng khi muốn rút ngắn cutscene để test)
+@export var cutscene_duration_override: float = -1.0
+
+var _phase: Phase = Phase.CUTSCENE
+var _phase_elapsed: float = 0.0
+var _center_pos: Vector3 = Vector3.ZERO
+var _start_pos: Vector3 = Vector3.ZERO
+var _sky_pos: Vector3 = Vector3.ZERO
+var _dismount_start_pos: Vector3 = Vector3.ZERO
+var _dismount_land_pos: Vector3 = Vector3.ZERO
+
+var _cutscene_layer: CanvasLayer = null
+var _video_player: VideoStreamPlayer = null
+var _cutscene_finished_flag: bool = false
+var _cutscene_max_time: float = 9.5
+var _paused_tree: bool = false
+
+var _fx_root: Node3D = null
+var _aoe_hit_area: HitArea3D = null
+var _aoe_visual_sphere: MeshInstance3D = null
+var _aoe_visual_ring: MeshInstance3D = null
+
+var _ship_north: Node3D = null
+var _ship_south: Node3D = null
+var _ship_dive: Node3D = null
+
+var _cannon_timer: float = 0.0
+var _damage_tick_timer: float = 0.0
+var _ambient_explosion_timer: float = 0.0
+var _cannon_shot_index: int = 0
+
+## Danh sách các viên đạn đại bác đang bay: { node, from, to, elapsed, duration }
+var _projectiles: Array[Dictionary] = []
+## Danh sách các khối nổ tạm thời đang phóng to rồi biến mất: { node, mat, elapsed, duration, max_scale }
+var _explosions: Array[Dictionary] = []
+## Quái bị giữ đứng yên trong vùng Ultimate: instance_id -> { node, pos, physics_proc, proc, base_scale }
+var _trapped_enemies: Dictionary = {}
+
+## Số đòn sát thương liên tục và số lần nổ tổng kết đã thực hiện (phục vụ kiểm tra / debug)
+var continuous_damage_ticks: int = 0
+var final_burst_triggered: bool = false
+var spawned_cannonballs_count: int = 0
+var spawned_explosions_count: int = 0
+
+
+func _enter() -> void:
+	foxy.set_sword_active(false)
+	continuous_damage_ticks = 0
+	final_burst_triggered = false
+	spawned_cannonballs_count = 0
+	spawned_explosions_count = 0
+	_projectiles.clear()
+	_explosions.clear()
+	_trapped_enemies.clear()
+
+	_start_pos = foxy.global_position
+	_center_pos = foxy.select_ultimate_target_center()
+	_sky_pos = _center_pos + Vector3(0.0, sky_wait_height, 0.0)
+
+	var to_center := _center_pos - _start_pos
+	to_center.y = 0.0
+	if to_center.length_squared() > 0.001:
+		foxy.face_direction(to_center, true)
+
+	# Tắt trọng lực và di chuyển vật lý thường trong suốt Ultimate
+	foxy.movement_enabled = false
+	foxy.ignore_gravity = true
+	foxy.velocity = Vector3.ZERO
+	foxy.animator.play(&"jump", 0.05, 1.0, true)
+
+	# Khóa tạm camera vào tâm đòn đánh
+	foxy.lock_camera_to(_center_pos)
+
+	# Bắt đầu pha 0: chiếu cutscene và đóng băng toàn map
+	_phase = Phase.CUTSCENE
+	_phase_elapsed = 0.0
+	_start_cutscene()
+
+
+func _exit() -> void:
+	_cleanup_cutscene()
+	_release_trapped_enemies()
+	if _fx_root != null and is_instance_valid(_fx_root):
+		_fx_root.queue_free()
+	_fx_root = null
+	_ship_north = null
+	_ship_south = null
+	_ship_dive = null
+	_aoe_hit_area = null
+	_aoe_visual_sphere = null
+	_aoe_visual_ring = null
+	_projectiles.clear()
+	_explosions.clear()
+	foxy.last_ultimate_target = null
+
+	foxy.unlock_camera()
+	foxy.movement_enabled = true
+	foxy.ignore_gravity = false
+	foxy.velocity = Vector3.ZERO
+
+
+func _update(delta: float) -> void:
+	_phase_elapsed += delta
+	_update_projectiles(delta)
+	_update_explosions(delta)
+
+	match _phase:
+		Phase.CUTSCENE:
+			_update_cutscene_phase(delta)
+		Phase.SHIPS_ENTER:
+			_update_ships_enter_phase(delta)
+		Phase.BOMBARD:
+			_update_bombard_phase(delta)
+		Phase.SHIPS_EXIT:
+			_update_ships_exit_phase(delta)
+		Phase.DIVE:
+			_update_dive_phase(delta)
+		Phase.DISMOUNT:
+			_update_dismount_phase(delta)
+
+
+# --- Pha 0: Cutscene & Nhảy lên cao trên tâm đòn đánh ---
+
+func _start_cutscene() -> void:
+	_cutscene_finished_flag = false
+	_cutscene_max_time = 9.5
+
+	# Đóng băng toàn map trong lúc phát cutscene (chỉ Foxy và CanvasLayer cutscene chạy)
+	foxy.process_mode = Node.PROCESS_MODE_ALWAYS
+	if foxy.get_tree() != null:
+		foxy.get_tree().paused = true
+		_paused_tree = true
+
+	_cutscene_layer = CanvasLayer.new()
+	_cutscene_layer.name = "UltimateCutsceneLayer"
+	_cutscene_layer.layer = 100
+	_cutscene_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+
+	var bg := ColorRect.new()
+	bg.color = Color(0.0, 0.0, 0.0, 1.0)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cutscene_layer.add_child(bg)
+
+	_video_player = VideoStreamPlayer.new()
+	_video_player.name = "VideoStreamPlayer"
+	_video_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	_video_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_video_player.expand = true
+	_video_player.buffering_msec = 500
+	_video_player.stream = cutscene_stream
+	_video_player.finished.connect(_on_video_finished)
+	_cutscene_layer.add_child(_video_player)
+
+	if foxy.get_tree() != null and foxy.get_tree().root != null:
+		foxy.get_tree().root.add_child(_cutscene_layer)
+	else:
+		foxy.add_child(_cutscene_layer)
+
+	if cutscene_stream != null:
+		_video_player.play()
+		var stream_len := _video_player.get_stream_length()
+		if stream_len > 0.1:
+			_cutscene_max_time = stream_len + 0.5
+		if DisplayServer.get_name() == "headless" and cutscene_duration_override < 0.0:
+			# Trong chế độ headless không có audio output nên VideoStreamTheora có thể không tự phát hết 9s
+			_cutscene_max_time = minf(_cutscene_max_time, 0.4)
+	else:
+		_cutscene_finished_flag = true
+
+
+func _on_video_finished() -> void:
+	_cutscene_finished_flag = true
+
+
+func _cleanup_cutscene() -> void:
+	if _cutscene_layer != null and is_instance_valid(_cutscene_layer):
+		_cutscene_layer.queue_free()
+	_cutscene_layer = null
+	_video_player = null
+	if _paused_tree and foxy != null and foxy.get_tree() != null:
+		foxy.get_tree().paused = false
+	_paused_tree = false
+	if foxy != null:
+		foxy.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _update_cutscene_phase(_delta: float) -> void:
+	# Trong lúc chiếu cutscene, Foxy nhảy vọt lên cao ngay phía trên tâm đòn đánh
+	var jump_t := clampf(_phase_elapsed / 0.35, 0.0, 1.0)
+	var eased := 1.0 - pow(1.0 - jump_t, 3.0)
+	foxy.global_position = _start_pos.lerp(_sky_pos, eased)
+
+	var max_wait := cutscene_duration_override if cutscene_duration_override > 0.0 else _cutscene_max_time
+	if _cutscene_finished_flag or _phase_elapsed >= max_wait:
+		foxy.global_position = _sky_pos
+		_cleanup_cutscene()
+		_begin_ships_enter_phase()
+
+
+# --- Pha 1: 2 tàu hải tặc mờ xuất hiện 2 bên tâm đòn đánh ---
+
+func _begin_ships_enter_phase() -> void:
+	_phase = Phase.SHIPS_ENTER
+	_phase_elapsed = 0.0
+
+	_fx_root = Node3D.new()
+	_fx_root.name = "UltimateArenaFX"
+	var parent_node := foxy.get_parent() if foxy.get_parent() != null else foxy
+	parent_node.add_child(_fx_root)
+	_fx_root.global_position = _center_pos
+
+	_setup_spherical_aoe()
+	_capture_and_pin_enemies_in_aoe()
+
+	# Tàu 1 (phía Bắc tâm đòn đánh, -Z): chạy từ Trái (-X) sang Phải (+X), mạn đại bác quay về +Z (vào tâm)
+	_ship_north = _create_pirate_ship_node(true, ghost_ship_alpha, true)
+	_ship_north.name = "GhostShipNorth"
+	_fx_root.add_child(_ship_north)
+	_ship_north.rotation = Vector3(0.0, PI * 0.5, 0.0)
+	_ship_north.global_position = _center_pos + Vector3(-ship_travel_half_distance, 0.0, -ship_side_distance)
+
+	# Tàu 2 (phía Nam tâm đòn đánh, +Z): chạy từ Phải (+X) sang Trái (-X), mạn đại bác quay về -Z (vào tâm)
+	_ship_south = _create_pirate_ship_node(true, ghost_ship_alpha, true)
+	_ship_south.name = "GhostShipSouth"
+	_fx_root.add_child(_ship_south)
+	_ship_south.rotation = Vector3(0.0, -PI * 0.5, 0.0)
+	_ship_south.global_position = _center_pos + Vector3(ship_travel_half_distance, 0.0, ship_side_distance)
+
+
+func _update_ships_enter_phase(_delta: float) -> void:
+	_capture_and_pin_enemies_in_aoe()
+	var t := clampf(_phase_elapsed / maxf(ship_enter_duration, 0.01), 0.0, 1.0)
+	var eased := 1.0 - pow(1.0 - t, 2.5)
+	if _ship_north != null:
+		var x_n := lerpf(-ship_travel_half_distance, 0.0, eased)
+		_ship_north.global_position = _center_pos + Vector3(x_n, 0.0, -ship_side_distance)
+	if _ship_south != null:
+		var x_s := lerpf(ship_travel_half_distance, 0.0, eased)
+		_ship_south.global_position = _center_pos + Vector3(x_s, 0.0, ship_side_distance)
+
+	if t >= 1.0:
+		_phase = Phase.BOMBARD
+		_phase_elapsed = 0.0
+		_cannon_timer = 0.0
+		_damage_tick_timer = 0.0
+		_ambient_explosion_timer = 0.0
+		# Mở nhịp sát thương đầu tiên ngay khi 2 tàu vào vị trí
+		_deal_aoe_damage(tick_damage, false)
+
+
+# --- Pha 2: 2 tàu bắn đạn đại bác liên tục 3 giây & gây sát thương liên tục trong hình cầu ---
+
+func _update_bombard_phase(delta: float) -> void:
+	_capture_and_pin_enemies_in_aoe()
+	_keep_ship_cannons_open(_ship_north)
+	_keep_ship_cannons_open(_ship_south)
+
+	# Bắn đạn liên tục từ các nòng đại bác trên 2 tàu vào tâm đòn đánh
+	_cannon_timer += delta
+	while _cannon_timer >= cannon_fire_interval:
+		_cannon_timer -= cannon_fire_interval
+		_fire_cannon_volley()
+
+	# Cảnh nổ liên tục trong phạm vi hình cầu của Ultimate
+	_ambient_explosion_timer += delta
+	while _ambient_explosion_timer >= 0.14:
+		_ambient_explosion_timer -= 0.14
+		var offset := Vector3(
+			randf_range(-aoe_radius * 0.65, aoe_radius * 0.65),
+			randf_range(0.2, 1.8),
+			randf_range(-aoe_radius * 0.65, aoe_radius * 0.65)
+		)
+		_spawn_explosion_block(_center_pos + offset, randf_range(1.1, 2.0), 0.28)
+
+	# Gây sát thương liên tục cho quái trong phạm vi hình cầu
+	_damage_tick_timer += delta
+	while _damage_tick_timer >= tick_damage_interval:
+		_damage_tick_timer -= tick_damage_interval
+		_deal_aoe_damage(tick_damage, false)
+
+	if _phase_elapsed >= bombard_duration:
+		_phase = Phase.SHIPS_EXIT
+		_phase_elapsed = 0.0
+
+
+# --- Pha 3: Sau 3 giây, 2 tàu bắn đại bác chạy đi mất ---
+
+func _update_ships_exit_phase(_delta: float) -> void:
+	_capture_and_pin_enemies_in_aoe()
+	var t := clampf(_phase_elapsed / maxf(ship_exit_duration, 0.01), 0.0, 1.0)
+	var eased := t * t
+	var alpha := lerpf(ghost_ship_alpha, 0.0, t)
+
+	if _ship_north != null:
+		var x_n := lerpf(0.0, ship_travel_half_distance, eased)
+		_ship_north.global_position = _center_pos + Vector3(x_n, 0.0, -ship_side_distance)
+		_set_ship_alpha(_ship_north, alpha)
+	if _ship_south != null:
+		var x_s := lerpf(0.0, -ship_travel_half_distance, eased)
+		_ship_south.global_position = _center_pos + Vector3(x_s, 0.0, ship_side_distance)
+		_set_ship_alpha(_ship_south, alpha)
+
+	if t >= 1.0:
+		if _ship_north != null and is_instance_valid(_ship_north):
+			_ship_north.queue_free()
+		if _ship_south != null and is_instance_valid(_ship_south):
+			_ship_south.queue_free()
+		_ship_north = null
+		_ship_south = null
+		_begin_dive_phase()
+
+
+# --- Pha 4: Foxy đứng trên chiếc tàu thứ 3 lao thẳng xuống tâm đòn đánh ---
+
+func _begin_dive_phase() -> void:
+	_phase = Phase.DIVE
+	_phase_elapsed = 0.0
+
+	_ship_dive = _create_pirate_ship_node(false, 1.0, false)
+	_ship_dive.name = "DiveShip"
+	_fx_root.add_child(_ship_dive)
+	_ship_dive.global_position = _sky_pos
+	# Chúc mũi tàu xuống khi đang lao từ trên cao vào tâm đòn đánh
+	_ship_dive.rotation = Vector3(deg_to_rad(28.0), 0.0, 0.0)
+
+	foxy.animator.play(&"attack_3", 0.05, 1.5, true)
+	foxy.global_position = _ship_dive.global_position + _get_ship_deck_offset()
+
+
+func _update_dive_phase(_delta: float) -> void:
+	_capture_and_pin_enemies_in_aoe()
+	var t := clampf(_phase_elapsed / maxf(dive_duration, 0.01), 0.0, 1.0)
+	var eased := t * t
+
+	if _ship_dive != null:
+		_ship_dive.global_position = _sky_pos.lerp(_center_pos, eased)
+		# Khi chạm đất tại tâm đòn đánh thì tàu cân bằng dừng trên mặt đất
+		var pitch := lerpf(deg_to_rad(28.0), 0.0, eased)
+		_ship_dive.rotation = Vector3(pitch, 0.0, 0.0)
+		foxy.global_position = _ship_dive.global_position + _get_ship_deck_offset()
+
+	if t >= 1.0:
+		if _ship_dive != null:
+			_ship_dive.global_position = _center_pos
+			_ship_dive.rotation = Vector3.ZERO
+		# Bùng nổ sát thương cuối cùng và chiếu cảnh nổ lớn tại tâm đòn đánh
+		final_burst_triggered = true
+		_deal_aoe_damage(final_burst_damage, true)
+		_spawn_big_explosion_burst(_center_pos)
+		_begin_dismount_phase()
+
+
+# --- Pha 5: Tàu dừng trên mặt đất, Foxy nhảy xuống rời tàu, tàu tan biến, trả điều khiển ---
+
+func _begin_dismount_phase() -> void:
+	_phase = Phase.DISMOUNT
+	_phase_elapsed = 0.0
+	_dismount_start_pos = foxy.global_position
+	var land_offset := Vector3(0.0, 0.0, 2.2)
+	_dismount_land_pos = foxy.project_to_ground(_center_pos + land_offset)
+	foxy.face_direction(Vector3.MODEL_FRONT, true)
+	foxy.animator.play(&"jump", 0.05, 1.2, true)
+
+
+func _update_dismount_phase(_delta: float) -> void:
+	var t := clampf(_phase_elapsed / maxf(dismount_duration, 0.01), 0.0, 1.0)
+	# Quỹ đạo parabol nhảy từ boong tàu xuống mặt đất
+	var horiz := _dismount_start_pos.lerp(_dismount_land_pos, t)
+	var arc_y := sin(t * PI) * 1.4
+	foxy.global_position = Vector3(horiz.x, lerpf(_dismount_start_pos.y, _dismount_land_pos.y, t) + arc_y, horiz.z)
+
+	# Tàu thứ 3 và vùng hiển thị AoE tan biến dần
+	var fade := 1.0 - t
+	if _ship_dive != null:
+		_set_ship_alpha(_ship_dive, fade)
+	if _aoe_visual_sphere != null:
+		var smat := _aoe_visual_sphere.material_override as StandardMaterial3D
+		if smat != null:
+			smat.albedo_color.a = 0.14 * fade
+	if _aoe_visual_ring != null:
+		var rmat := _aoe_visual_ring.material_override as StandardMaterial3D
+		if rmat != null:
+			rmat.albedo_color.a = 0.32 * fade
+
+	if t >= 1.0:
+		foxy.global_position = _dismount_land_pos
+		_release_trapped_enemies()
+		change_state(next_grounded_state())
+
+
+# --- Khởi tạo & Điều khiển Tàu Hải Tặc (tz_pirate_ship.glb) ---
+
+func _create_pirate_ship_node(is_ghost: bool, alpha: float, flip_x: bool) -> Node3D:
+	var wrapper := Node3D.new()
+	if pirate_ship_scene == null:
+		return wrapper
+
+	var model := pirate_ship_scene.instantiate() as Node3D
+	model.name = "ShipModel"
+	wrapper.add_child(model)
+
+	var sx := (-1.0 if flip_x else 1.0) * ship_scale
+	model.scale = Vector3(sx, ship_scale, ship_scale)
+	# Căn đáy thân tàu về y = 0 và tâm dải 5 đại bác về z = 0 trong hệ tọa độ của wrapper
+	model.position = Vector3(-12.4 * sx, 227.0 * ship_scale, 180.0 * ship_scale)
+
+	var materials: Array[StandardMaterial3D] = []
+	_prepare_ship_meshes(model, is_ghost, alpha, materials)
+	wrapper.set_meta("ship_materials", materials)
+
+	var cannons: Array[Node3D] = []
+	for cname: String in CANNON_NODE_NAMES:
+		var cnode := model.find_child(cname, true, false) as Node3D
+		if cnode != null:
+			cannons.append(cnode)
+	wrapper.set_meta("cannons", cannons)
+
+	var ap := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null and ap.has_animation("Take 001"):
+		ap.get_animation("Take 001").loop_mode = Animation.LOOP_LINEAR
+		ap.play("Take 001")
+		wrapper.set_meta("anim_player", ap)
+
+	return wrapper
+
+
+func _prepare_ship_meshes(node: Node, is_ghost: bool, alpha: float, out_mats: Array[StandardMaterial3D]) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		# Mở rộng custom_aabb vì Object_7 / Object_8 được skin với tỉ lệ 100x trong Skeleton3D
+		mi.custom_aabb = AABB(Vector3(-250.0, -300.0, -600.0), Vector3(500.0, 800.0, 1000.0))
+		if mi.mesh != null:
+			for si in mi.mesh.get_surface_count():
+				var base_mat := mi.get_active_material(si)
+				var copy: StandardMaterial3D
+				if base_mat is StandardMaterial3D:
+					copy = (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+				else:
+					copy = StandardMaterial3D.new()
+				copy.cull_mode = BaseMaterial3D.CULL_DISABLED
+				copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				if is_ghost:
+					copy.albedo_color = Color(0.82, 0.95, 1.0, alpha)
+				else:
+					copy.albedo_color = Color(1.0, 1.0, 1.0, alpha)
+				mi.set_surface_override_material(si, copy)
+				out_mats.append(copy)
+	for child in node.get_children():
+		_prepare_ship_meshes(child, is_ghost, alpha, out_mats)
+
+
+func _set_ship_alpha(ship: Node3D, alpha: float) -> void:
+	if ship == null or not ship.has_meta("ship_materials"):
+		return
+	var mats: Array = ship.get_meta("ship_materials")
+	for m in mats:
+		if m is StandardMaterial3D:
+			(m as StandardMaterial3D).albedo_color.a = clampf(alpha, 0.0, 1.0)
+
+
+func _keep_ship_cannons_open(ship: Node3D) -> void:
+	if ship == null or not ship.has_meta("anim_player"):
+		return
+	var ap := ship.get_meta("anim_player") as AnimationPlayer
+	if ap != null and ap.is_playing():
+		# Trong khoảng 1.7s..3.5s của Take 001, 5 nắp pháo mở hoàn toàn và 5 nòng đại bác thò ra ngoài
+		if ap.current_animation_position > 3.5 or ap.current_animation_position < 0.8:
+			ap.seek(1.7, true)
+
+
+func _get_ship_deck_offset() -> Vector3:
+	return Vector3(0.0, 1.85 * (ship_scale / 0.01), 0.9 * (ship_scale / 0.01))
+
+
+# --- Bắn đạn đại bác & Hiệu ứng nổ ---
+
+func _fire_cannon_volley() -> void:
+	for ship in [_ship_north, _ship_south]:
+		if ship == null or not is_instance_valid(ship):
+			continue
+		var muzzle_pos := _get_cannon_muzzle_position(ship, _cannon_shot_index)
+		_cannon_shot_index += 1
+		var jitter := Vector3(
+			randf_range(-aoe_radius * 0.45, aoe_radius * 0.45),
+			randf_range(0.15, 0.6),
+			randf_range(-aoe_radius * 0.45, aoe_radius * 0.45)
+		)
+		_spawn_cannonball(muzzle_pos, _center_pos + jitter)
+
+
+func _get_cannon_muzzle_position(ship: Node3D, idx: int) -> Vector3:
+	if ship.has_meta("cannons"):
+		var cannons: Array = ship.get_meta("cannons")
+		if not cannons.is_empty():
+			var cnode := cannons[idx % cannons.size()] as Node3D
+			if cnode != null and is_instance_valid(cnode):
+				return cnode.global_position
+	return ship.global_position + Vector3(0.0, 1.0, 0.0)
+
+
+func _spawn_cannonball(from_pos: Vector3, to_pos: Vector3) -> void:
+	if _fx_root == null or not is_instance_valid(_fx_root):
+		return
+	var ball := MeshInstance3D.new()
+	var smesh := SphereMesh.new()
+	smesh.radius = 0.22
+	smesh.height = 0.44
+	ball.mesh = smesh
+
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.72, 0.2, 1.0)
+	ball.material_override = mat
+
+	_fx_root.add_child(ball)
+	ball.global_position = from_pos
+	spawned_cannonballs_count += 1
+
+	_projectiles.append({
+		"node": ball,
+		"from": from_pos,
+		"to": to_pos,
+		"elapsed": 0.0,
+		"duration": maxf(cannonball_flight_time, 0.05),
+	})
+
+
+func _update_projectiles(delta: float) -> void:
+	var i := _projectiles.size() - 1
+	while i >= 0:
+		var p: Dictionary = _projectiles[i]
+		var node := p["node"] as Node3D
+		if node == null or not is_instance_valid(node):
+			_projectiles.remove_at(i)
+			i -= 1
+			continue
+		var elapsed: float = float(p["elapsed"]) + delta
+		var duration: float = float(p["duration"])
+		p["elapsed"] = elapsed
+		var t := clampf(elapsed / duration, 0.0, 1.0)
+		var from_pos: Vector3 = p["from"]
+		var to_pos: Vector3 = p["to"]
+		var pos := from_pos.lerp(to_pos, t)
+		pos.y += sin(t * PI) * 0.65
+		node.global_position = pos
+
+		if t >= 1.0:
+			# Bay vào tâm đòn đánh → phát nổ rồi biến mất
+			_spawn_explosion_block(to_pos, randf_range(1.3, 2.1), 0.26)
+			node.queue_free()
+			_projectiles.remove_at(i)
+		i -= 1
+
+
+func _spawn_explosion_block(world_pos: Vector3, max_scale: float = 1.8, duration: float = 0.3) -> void:
+	if _fx_root == null or not is_instance_valid(_fx_root):
+		return
+	var cube := MeshInstance3D.new()
+	var bmesh := BoxMesh.new()
+	bmesh.size = Vector3.ONE * 0.6
+	cube.mesh = bmesh
+
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, randf_range(0.32, 0.78), 0.12, 0.9)
+	cube.material_override = mat
+
+	_fx_root.add_child(cube)
+	cube.global_position = world_pos
+	cube.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
+	cube.scale = Vector3.ONE * 0.2
+	spawned_explosions_count += 1
+
+	_explosions.append({
+		"node": cube,
+		"mat": mat,
+		"elapsed": 0.0,
+		"duration": maxf(duration, 0.05),
+		"max_scale": max_scale,
+	})
+
+
+func _spawn_big_explosion_burst(center: Vector3) -> void:
+	_spawn_explosion_block(center + Vector3(0.0, 0.8, 0.0), 4.2, 0.45)
+	for i in 16:
+		var angle := (TAU * float(i)) / 16.0
+		var dist := randf_range(0.5, aoe_radius * 0.85)
+		var pos := center + Vector3(cos(angle) * dist, randf_range(0.3, 2.4), sin(angle) * dist)
+		_spawn_explosion_block(pos, randf_range(1.8, 3.4), randf_range(0.3, 0.48))
+
+
+func _update_explosions(delta: float) -> void:
+	var i := _explosions.size() - 1
+	while i >= 0:
+		var e: Dictionary = _explosions[i]
+		var node := e["node"] as Node3D
+		if node == null or not is_instance_valid(node):
+			_explosions.remove_at(i)
+			i -= 1
+			continue
+		var elapsed: float = float(e["elapsed"]) + delta
+		var duration: float = float(e["duration"])
+		e["elapsed"] = elapsed
+		var t := clampf(elapsed / duration, 0.0, 1.0)
+		var max_s: float = float(e["max_scale"])
+		var eased := 1.0 - pow(1.0 - t, 3.0)
+		node.scale = Vector3.ONE * lerpf(0.2, max_s, eased)
+		var mat := e["mat"] as StandardMaterial3D
+		if mat != null:
+			mat.albedo_color.a = 0.9 * (1.0 - t)
+		if t >= 1.0:
+			node.queue_free()
+			_explosions.remove_at(i)
+		i -= 1
+
+
+# --- Vùng sát thương hình cầu (Spherical AoE) & Khống chế quái trong phạm vi ---
+
+func _setup_spherical_aoe() -> void:
+	_aoe_hit_area = HitArea3D.new()
+	_aoe_hit_area.name = "UltimateSphericalHitArea"
+	_aoe_hit_area.collision_layer = 0
+	_aoe_hit_area.collision_mask = 16
+	_aoe_hit_area.damage = tick_damage
+	_fx_root.add_child(_aoe_hit_area)
+
+	var shape_node := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = aoe_radius
+	shape_node.shape = sphere
+	_aoe_hit_area.add_child(shape_node)
+
+	# Khối cầu bán trong suốt hiển thị phạm vi gây sát thương hình cầu
+	_aoe_visual_sphere = MeshInstance3D.new()
+	var vis_sphere := SphereMesh.new()
+	vis_sphere.radius = aoe_radius
+	vis_sphere.height = aoe_radius * 2.0
+	_aoe_visual_sphere.mesh = vis_sphere
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	smat.albedo_color = Color(1.0, 0.45, 0.15, 0.14)
+	_aoe_visual_sphere.material_override = smat
+	_fx_root.add_child(_aoe_visual_sphere)
+
+	# Vòng tròn dưới mặt đất đánh dấu tâm đòn đánh
+	_aoe_visual_ring = MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = aoe_radius
+	cyl.bottom_radius = aoe_radius
+	cyl.height = 0.06
+	_aoe_visual_ring.mesh = cyl
+	_aoe_visual_ring.position = Vector3(0.0, 0.04, 0.0)
+	var rmat := StandardMaterial3D.new()
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.albedo_color = Color(1.0, 0.35, 0.1, 0.32)
+	_aoe_visual_ring.material_override = rmat
+	_fx_root.add_child(_aoe_visual_ring)
+
+
+func _capture_and_pin_enemies_in_aoe() -> void:
+	var enemies := foxy.find_enemies_in_sphere(_center_pos, aoe_radius)
+	for enemy: Node3D in enemies:
+		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+			continue
+		var id := enemy.get_instance_id()
+		if not _trapped_enemies.has(id):
+			_trapped_enemies[id] = {
+				"pos": enemy.global_position,
+				"physics_proc": enemy.is_physics_processing(),
+				"proc": enemy.is_processing(),
+			}
+			enemy.set_physics_process(false)
+			enemy.set_process(false)
+
+	# Giữ mọi quái đã bị hút/dính trong vùng đứng yên tại chỗ cho tới khi tổng kết xong sát thương
+	for id: int in _trapped_enemies.keys():
+		if not is_instance_id_valid(id):
+			continue
+		var raw_obj := instance_from_id(id)
+		if raw_obj == null or not is_instance_valid(raw_obj):
+			continue
+		var enemy := raw_obj as Node3D
+		if enemy == null or enemy.is_queued_for_deletion():
+			continue
+		var info: Dictionary = _trapped_enemies[id]
+		enemy.global_position = info["pos"]
+		if enemy is CharacterBody3D:
+			(enemy as CharacterBody3D).velocity = Vector3.ZERO
+
+
+func _deal_aoe_damage(amount: int, is_final_burst: bool) -> void:
+	if not is_final_burst:
+		continuous_damage_ticks += 1
+	_capture_and_pin_enemies_in_aoe()
+
+	for id: int in _trapped_enemies.keys():
+		if not is_instance_id_valid(id):
+			continue
+		var raw_obj := instance_from_id(id)
+		if raw_obj == null or not is_instance_valid(raw_obj):
+			continue
+		var enemy := raw_obj as Node3D
+		if enemy == null or enemy.is_queued_for_deletion():
+			continue
+		var info: Dictionary = _trapped_enemies[id]
+		var pinned_pos: Vector3 = info["pos"]
+
+		# 1. Gây sát thương qua HurtArea3D (nếu có) như HitArea3D chuẩn
+		var hurt_area := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+		if hurt_area != null:
+			var dir := (enemy.global_position - _center_pos)
+			dir.y = 0.0
+			hurt_area.take_damage(dir.normalized() if dir.length_squared() > 0.001 else Vector3.MODEL_FRONT, float(amount))
+
+		# 2. Gọi on_tail_hit cho quái thuộc hệ rừng (TrainingDummy, ChaserEnemy, EchoBat...)
+		if is_instance_id_valid(id) and not enemy.is_queued_for_deletion():
+			if enemy.is_in_group("tail_hittable") and enemy.has_method("on_tail_hit"):
+				enemy.on_tail_hit(_center_pos, false)
+
+		# 3. Gọi take_damage trực tiếp nếu quái kế thừa BaseCharacter
+		if is_instance_id_valid(id) and not enemy.is_queued_for_deletion():
+			if enemy.has_method("take_damage") and hurt_area == null:
+				enemy.take_damage(amount)
+
+		# Giữ nguyên vị trí đứng yên trong suốt thời gian bị dính Ultimate (nếu chưa bị xóa)
+		if is_instance_id_valid(id) and not enemy.is_queued_for_deletion():
+			enemy.global_position = pinned_pos
+			if enemy is CharacterBody3D:
+				(enemy as CharacterBody3D).velocity = Vector3.ZERO
+			foxy.attack_landed.emit(enemy)
+
+
+func _release_trapped_enemies() -> void:
+	for id: int in _trapped_enemies.keys():
+		if not is_instance_id_valid(id):
+			continue
+		var raw_obj := instance_from_id(id)
+		if raw_obj == null or not is_instance_valid(raw_obj):
+			continue
+		var enemy := raw_obj as Node3D
+		if enemy == null or enemy.is_queued_for_deletion():
+			continue
+		var info: Dictionary = _trapped_enemies[id]
+		var still_alive := true
+		if enemy.has_method("is_dead") and enemy.is_dead():
+			still_alive = false
+		elif "_dead" in enemy and bool(enemy.get("_dead")):
+			still_alive = false
+		elif "health" in enemy and int(enemy.get("health")) <= 0:
+			still_alive = false
+		elif "hp" in enemy and float(enemy.get("hp")) <= 0.0:
+			still_alive = false
+
+		if enemy.has_method("on_ultimate_released"):
+			enemy.on_ultimate_released()
+		if is_instance_id_valid(id) and still_alive and not enemy.is_queued_for_deletion():
+			enemy.set_physics_process(bool(info["physics_proc"]))
+			enemy.set_process(bool(info["proc"]))
+	_trapped_enemies.clear()

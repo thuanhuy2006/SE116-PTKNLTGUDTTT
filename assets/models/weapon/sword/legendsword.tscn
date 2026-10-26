@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://cbsosnhs54yal"]
+
+[ext_resource type="PackedScene" uid="uid://dr7u7manpc8lf" path="res://assets/models/weapon/sword/legendsword.glb" id="1_62buh"]
+
+[node name="legendsword" unique_id=532014457 instance=ExtResource("1_62buh")]
+
+[node name="Sword" parent="." index="0" unique_id=1980347411]
+transform = Transform3D(0.2, 0, 0, 0, 0.2, 0, 0, 0, 0.2, 0, 0, 0)
