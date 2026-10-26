@@ -1,0 +1,19 @@
+[gd_resource type="ArrayMesh" format=4]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shgoo"]
+vertex_color_use_as_albedo = true
+emission_enabled = true
+emission = Color(1, 0.58, 0.15, 1)
+emission_energy_multiplier = 1.6
+
+[resource]
+_surfaces = [{
+"aabb": AABB(-0.2342519, 0, -0.25348127, 0.4942519, 0.72, 0.50696254),
+"attribute_data": PackedByteArray("/2sZ//9rGf//axn/6mIX/+piF//qYhf//2sZ//9rGf//axn/6mIX/+piF//qYhf//2sZ//9rGf//axn/6mIX/+piF//qYhf//2sZ//9rGf//axn//9s////bP///2z//6sk6/+rJOv/qyTr//9s////bP///2z//6sk6/+rJOv/qyTr//9s////bP///2z//6sk6/+rJOv/qyTr//9s////bP///2z//6sk6/+rJOv/qyTr//9s////bP///2z//6sk6/+rJOv/qyTr//9s////bP///2z//6sk6/+rJOv/qyTr/"),
+"format": 34359738383,
+"material": SubResource("StandardMaterial3D_shgoo"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 57,
+"vertex_data": PackedByteArray("uB6FPgAAAAAAAAAAAAAAAOxROD8AAAAAeP8lPgAAAACiJ1A+eP8lPgAAAACiJ1A+AAAAAOxROD8AAAAA1PlsvQAAAABMyIE+1PlsvQAAAABMyIE+AAAAAOxROD8AAAAAu99vvgAAAADPCOc9u99vvgAAAADPCOc9AAAAAOxROD8AAAAAu99vvgAAAADPCOe9u99vvgAAAADPCOe9AAAAAOxROD8AAAAA1PlsvQAAAABMyIG+1PlsvQAAAABMyIG+AAAAAOxROD8AAAAAeP8lPgAAAACiJ1C+eP8lPgAAAACiJ1C+AAAAAOxROD8AAAAAuB6FPgAAAADD1ZKkj8J1PgrXIz3NzEw9CtejPSlcDz/NzEw9CtcjPgrXIz3wFkE+CtcjPgrXIz3wFkE+CtejPSlcDz/NzEw9AAAAAArXIz3wFkE+AAAAAArXIz3wFkE+CtejPSlcDz/NzEw9CtejvQrXIz3NzEw9CtejvQrXIz3NzEw9CtejPSlcDz/NzEw9AAAAAArXIz0UYbW9AAAAAArXIz0UYbW9CtejPSlcDz/NzEw9CtcjPgrXIz0UYbW9CtcjPgrXIz0UYbW9CtejPSlcDz/NzEw9j8J1PgrXIz3NzEw9C9ejPQrXIz2PwnW9KVyPvbgeBT+PwnW9ENejOwrXIz26KY89ENejOwrXIz26KY89KVyPvbgeBT+PwnW94noUvgrXIz26KY894noUvgrXIz26KY89KVyPvbgeBT+PwnW9rkdhvgrXIz2PwnW9rkdhvgrXIz2PwnW9KVyPvbgeBT+PwnW94noUvgrXIz0ldkK+4noUvgrXIz0ldkK+KVyPvbgeBT+PwnW9ENejOwrXIz0ldkK+ENejOwrXIz0ldkK+KVyPvbgeBT+PwnW9C9ejPQrXIz2PwnW9FRl2RRhXUMT/fwAAAAD/vyoaLS3IUD6xKhotLchQPrH/fwAAAAD/v1biRhJKh5CUVuJGEkqHkJT/fwAAAAD/v77k/0MikyKtvuT/QyKTIq3/fwAAAAD/v//DvmSDWIys/8O+ZINYjKz/fwAAAAD/v0WSV2KBTjmNRZJXYoFOOY3/fwAAAAD/v9FS1GXKtemi0VLUZcq16aL/fwAAAAD/v4k66mZnolPGHh7hYVt3Cc7/fwAAAAD/v4cXPCbSVryohxc8JtJWvKj/fwAAAAD/v3foPCafmBqfd+g8Jp+YGp//fwAAAAD/v+Hh4WFbd/Sx4eHhYVt39LH/fwAAAAD/vzymd2jlT1KXPKZ3aOVPUpf/fwAAAAD/v8JZd2jBr8SWwll3aMGvxJb/fwAAAAD/vx4e4WFbdwnOeR6FYSJ3Ls7/fwAAAAD/v9QXICa1VuWo1BcgJrVW5aj/fwAAAAD/vyroICZbmBWfKuggJluYFZ//fwAAAAD/v4XhhWEid9CxheGFYSJ30LH/fwAAAAD/vyCmK2iVT0yXIKYraJVPTJf/fwAAAAD/v95ZK2j5r5iW3lkraPmvmJb/fwAAAAD/v3kehWEidy7O")
+}]

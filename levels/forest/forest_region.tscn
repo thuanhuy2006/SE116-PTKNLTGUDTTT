@@ -15017,11 +15017,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 5, 71)
 size = 4
 
 [node name="Tree_31_35" parent="Forest" unique_id=1545022873 instance=ExtResource("5_vsli4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 5, 71)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 5, 73.64948)
 size = 4
 
 [node name="Tree_32_35" parent="Forest" unique_id=519221531 instance=ExtResource("5_vsli4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 5, 71)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 5, 73.120605)
 size = 4
 
 [node name="Tree_33_35" parent="Forest" unique_id=1174718675 instance=ExtResource("5_vsli4")]
@@ -15290,18 +15290,6 @@ size = 2
 
 [node name="Tree_30_36" parent="Forest" unique_id=1544772388 instance=ExtResource("5_vsli4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 5, 73)
-size = 0
-
-[node name="Tree_31_36" parent="Forest" unique_id=245273903 instance=ExtResource("5_vsli4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 5, 73)
-size = 0
-
-[node name="Tree_32_36" parent="Forest" unique_id=1717444860 instance=ExtResource("5_vsli4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 5, 73)
-size = 0
-
-[node name="Tree_33_36" parent="Forest" unique_id=1625991666 instance=ExtResource("5_vsli4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67, 5, 73)
 size = 0
 
 [node name="Tree_34_36" parent="Forest" unique_id=1632912558 instance=ExtResource("5_vsli4")]
@@ -18710,7 +18698,7 @@ size = 0
 [node name="Gameplay" type="Node3D" parent="." unique_id=268676864]
 
 [node name="SpawnPoint" type="Marker3D" parent="Gameplay" unique_id=993049824]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73.86496, 13.9657345, 79.36763)
+transform = Transform3D(1, 0, 0, 0, 0.9999998, -0.0005886524, 0, 0.0005886524, 0.9999998, 12.497696, 7.9093876, 83.248566)
 
 [node name="Checkpoint01" type="Area3D" parent="Gameplay" unique_id=2133918626 node_paths=PackedStringArray("stone")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 3, 82)
