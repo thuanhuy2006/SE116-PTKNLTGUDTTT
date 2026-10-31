@@ -398,6 +398,68 @@ static func _build_models_and_scenes() -> Error:
 	var campfire_mesh := _mesh_desert_extinguished_campfire(mat_rigid)
 	ResourceSaver.save(campfire_mesh, MODELS_DIR + "/desert_extinguished_campfire_mesh.tres")
 
+	# 30..44: 15 Assets mới cho Bản Đồ Hoang Mạc & Cổ Tích (Địa danh mới + Cơ quan giải đố mới)
+	var watchtower_mesh := _mesh_ancient_watchtower(mat_rigid)
+	ResourceSaver.save(watchtower_mesh, MODELS_DIR + "/ancient_watchtower_mesh.tres")
+
+	var bridge_mesh := _mesh_suspension_bridge(mat_rigid)
+	ResourceSaver.save(bridge_mesh, MODELS_DIR + "/suspension_bridge_mesh.tres")
+
+	var cyan_stone_mesh := _mesh_stepping_stone_cyan(mat_rigid)
+	ResourceSaver.save(cyan_stone_mesh, MODELS_DIR + "/stepping_stone_cyan_mesh.tres")
+
+	var purple_gate_mesh := _mesh_purple_ancient_gate(mat_rigid)
+	ResourceSaver.save(purple_gate_mesh, MODELS_DIR + "/purple_ancient_gate_mesh.tres")
+
+	var temple_mesh := _mesh_sandstone_temple(mat_rigid)
+	ResourceSaver.save(temple_mesh, MODELS_DIR + "/sandstone_temple_mesh.tres")
+
+	var zip_pole_mesh := _mesh_zipline_pole(mat_rigid)
+	var zip_trolley_mesh := _mesh_zipline_trolley(mat_rigid)
+	ResourceSaver.save(zip_pole_mesh, MODELS_DIR + "/zipline_pole_mesh.tres")
+	ResourceSaver.save(zip_trolley_mesh, MODELS_DIR + "/zipline_trolley_mesh.tres")
+
+	var waterfall_mesh := _mesh_desert_waterfall()
+	ResourceSaver.save(waterfall_mesh, MODELS_DIR + "/desert_waterfall_mesh.tres")
+
+	var pier_mesh := _mesh_broken_wooden_pier(mat_rigid)
+	ResourceSaver.save(pier_mesh, MODELS_DIR + "/broken_wooden_pier_mesh.tres")
+
+	var totem_base_mesh := _mesh_sun_moon_totem_base(mat_rigid)
+	var totem_ring_mesh := _mesh_sun_moon_totem_ring(mat_rigid)
+	var totem_orb_mesh := _mesh_sun_moon_totem_orb()
+	ResourceSaver.save(totem_base_mesh, MODELS_DIR + "/sun_moon_totem_base_mesh.tres")
+	ResourceSaver.save(totem_ring_mesh, MODELS_DIR + "/sun_moon_totem_ring_mesh.tres")
+	ResourceSaver.save(totem_orb_mesh, MODELS_DIR + "/sun_moon_totem_orb_mesh.tres")
+
+	var mirror_base_mesh := _mesh_solar_mirror_base(mat_rigid)
+	var mirror_frame_mesh := _mesh_solar_mirror_frame(mat_rigid)
+	ResourceSaver.save(mirror_base_mesh, MODELS_DIR + "/solar_mirror_base_mesh.tres")
+	ResourceSaver.save(mirror_frame_mesh, MODELS_DIR + "/solar_mirror_frame_mesh.tres")
+
+	var obelisk_base_mesh := _mesh_light_obelisk_base(mat_rigid)
+	var obelisk_crystal_mesh := _mesh_light_obelisk_crystal()
+	ResourceSaver.save(obelisk_base_mesh, MODELS_DIR + "/light_obelisk_base_mesh.tres")
+	ResourceSaver.save(obelisk_crystal_mesh, MODELS_DIR + "/light_obelisk_crystal_mesh.tres")
+
+	var quicksand_mesh := _mesh_quicksand_pit()
+	ResourceSaver.save(quicksand_mesh, MODELS_DIR + "/quicksand_pit_mesh.tres")
+
+	var geyser_base_mesh := _mesh_sand_geyser_base(mat_rigid)
+	var geyser_plume_mesh := _mesh_sand_geyser_plume()
+	ResourceSaver.save(geyser_base_mesh, MODELS_DIR + "/sand_geyser_base_mesh.tres")
+	ResourceSaver.save(geyser_plume_mesh, MODELS_DIR + "/sand_geyser_plume_mesh.tres")
+
+	var chime_base_mesh := _mesh_wind_chime_base(mat_rigid)
+	var chime_tubes_mesh := _mesh_wind_chime_tubes(mat_rigid)
+	ResourceSaver.save(chime_base_mesh, MODELS_DIR + "/wind_chime_base_mesh.tres")
+	ResourceSaver.save(chime_tubes_mesh, MODELS_DIR + "/wind_chime_tubes_mesh.tres")
+
+	var dial_base_mesh := _mesh_hieroglyph_dial_base(mat_rigid)
+	var dial_drum_mesh := _mesh_hieroglyph_dial_drum(mat_rigid)
+	ResourceSaver.save(dial_base_mesh, MODELS_DIR + "/hieroglyph_dial_base_mesh.tres")
+	ResourceSaver.save(dial_drum_mesh, MODELS_DIR + "/hieroglyph_dial_drum_mesh.tres")
+
 	# Lưu các scene (.tscn) trong entities/objects/desert/
 	_save_desert_tree_scene(palm_mesh, saguaro_mesh, dead_tree_mesh, border_bush_mesh)
 	_save_static_prop_scene("PalmTree3D", OBJECTS_DIR + "/palm_tree_3d.tscn", palm_mesh, _cyl_shape(0.42, 4.5), Vector3(0, 2.25, 0))
@@ -433,6 +495,23 @@ static func _build_models_and_scenes() -> Error:
 	_save_static_prop_scene("DesertRuinedCrates", OBJECTS_DIR + "/desert_ruined_crates.tscn", ruined_crates_mesh, _box_shape(Vector3(2.3, 1.3, 2.0)), Vector3(0, 0.65, 0))
 	_save_static_prop_scene("DesertBrokenFence", OBJECTS_DIR + "/desert_broken_fence.tscn", broken_fence_mesh, _box_shape(Vector3(3.8, 2.0, 0.65)), Vector3(0, 1.0, 0))
 	_save_static_prop_scene("DesertExtinguishedCampfire", OBJECTS_DIR + "/desert_extinguished_campfire.tscn", campfire_mesh, _cyl_shape(0.95, 1.7), Vector3(0, 0.85, 0))
+
+	# Lưu 15 scene mới (.tscn) cho Bản Đồ Hoang Mạc & Cổ Tích
+	_save_static_prop_scene("AncientWatchtower", OBJECTS_DIR + "/ancient_watchtower.tscn", watchtower_mesh, _box_shape(Vector3(5.6, 9.8, 5.6)), Vector3(0, 4.9, 0))
+	_save_static_prop_scene("SuspensionBridge", OBJECTS_DIR + "/suspension_bridge.tscn", bridge_mesh, _box_shape(Vector3(2.8, 0.36, 8.0)), Vector3(0, 0.18, 0))
+	_save_stepping_stone_cyan_scene(cyan_stone_mesh)
+	_save_purple_ancient_gate_scene(purple_gate_mesh)
+	_save_sandstone_temple_scene(temple_mesh)
+	_save_ancient_zipline_scene(zip_pole_mesh, zip_trolley_mesh)
+	_save_decor_scene("DesertWaterfall", OBJECTS_DIR + "/desert_waterfall.tscn", waterfall_mesh)
+	_save_static_prop_scene("BrokenWoodenPier", OBJECTS_DIR + "/broken_wooden_pier.tscn", pier_mesh, _box_shape(Vector3(2.6, 0.45, 6.4)), Vector3(0, 0.72, 0))
+	_save_sun_moon_totem_scene(totem_base_mesh, totem_ring_mesh, totem_orb_mesh)
+	_save_solar_mirror_scene(mirror_base_mesh, mirror_frame_mesh)
+	_save_light_obelisk_scene(obelisk_base_mesh, obelisk_crystal_mesh)
+	_save_quicksand_pit_scene(quicksand_mesh)
+	_save_sand_geyser_scene(geyser_base_mesh, geyser_plume_mesh)
+	_save_wind_chime_totem_scene(chime_base_mesh, chime_tubes_mesh)
+	_save_hieroglyph_dial_scene(dial_base_mesh, dial_drum_mesh)
 
 	return OK
 
@@ -1662,6 +1741,869 @@ static func _mesh_desert_extinguished_campfire(mat: Material) -> ArrayMesh:
 	_add_octa_sphere(st, Vector3(0.06, 0.68, 0.0), Vector3(0.36, 0.30, 0.36), pot_col)
 
 	return _commit_mesh(st, mat)
+
+
+# =====================================================================
+# 30..44: 15 Assets Mới cho Bản Đồ Hoang Mạc & Cổ Tích
+# =====================================================================
+
+## 30. Tháp Canh Cổ Đại (Ancient Watchtower - cao 10.2 m, rộng 5.6 m)
+static func _mesh_ancient_watchtower(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var adobe := Color(0.83, 0.54, 0.30)
+	var adobe_dark := Color(0.66, 0.40, 0.21)
+	var stone_trim := Color(0.90, 0.74, 0.45)
+	var wood := Color(0.44, 0.26, 0.13)
+	var void_dark := Color(0.14, 0.10, 0.08)
+	var fire_gold := Color(1.0, 0.78, 0.22)
+	var banner_red := Color(0.82, 0.24, 0.20)
+
+	# Chân đế bậc thang đá + Thân tháp thuôn 3 tầng cao 9.2 m
+	_add_tapered_block(st, Vector3(0, 0.0, 0), 1.2, Vector2(6.0, 6.0), Vector2(5.4, 5.4), adobe_dark, stone_trim)
+	_add_tapered_block(st, Vector3(0, 1.2, 0), 3.6, Vector2(5.2, 5.2), Vector2(4.6, 4.6), adobe, adobe_dark)
+	_add_tapered_block(st, Vector3(0, 4.8, 0), 0.35, Vector2(4.9, 4.9), Vector2(4.8, 4.8), stone_trim, stone_trim)
+	_add_tapered_block(st, Vector3(0, 5.15, 0), 3.4, Vector2(4.5, 4.5), Vector2(4.0, 4.0), adobe, adobe_dark)
+	_add_tapered_block(st, Vector3(0, 8.55, 0), 0.45, Vector2(4.6, 4.6), Vector2(4.6, 4.6), stone_trim, adobe_dark)
+
+	# Lỗ châu mai trên đỉnh tháp & Đài lửa báo hiệu
+	for sx in [-1.6, 0.0, 1.6]:
+		for sz in [-1.95, 1.95]:
+			_add_tapered_block(st, Vector3(sx, 9.0, sz), 0.75, Vector2(0.85, 0.55), Vector2(0.80, 0.50), adobe_dark, stone_trim)
+			_add_tapered_block(st, Vector3(sz, 9.0, sx), 0.75, Vector2(0.55, 0.85), Vector2(0.50, 0.80), adobe_dark, stone_trim)
+
+	# Chảo lửa báo hiệu trên đỉnh tháp
+	_add_frustum_ring(st, Vector3(0, 9.0, 0), Vector3(0, 9.65, 0), 0.65, 1.05, 8, adobe_dark.darkened(0.25))
+	_add_cone_simple(st, Vector3(0, 9.6, 0), 0.82, 1.25, 7, fire_gold)
+
+	# Cửa vòm mặt Nam (+Z) & Dải cờ đỏ treo dọc thân tháp
+	_add_tapered_block(st, Vector3(0, 1.2, 2.35), 2.5, Vector2(1.6, 0.5), Vector2(1.4, 0.5), void_dark, void_dark)
+	_add_tapered_block(st, Vector3(0, 5.8, 2.12), 2.1, Vector2(0.95, 0.12), Vector2(1.1, 0.12), banner_red, banner_red)
+	_add_frustum_ring(st, Vector3(-0.7, 7.95, 2.22), Vector3(0.7, 7.95, 2.22), 0.08, 0.08, 6, wood)
+
+	return _commit_mesh(st, mat)
+
+
+## 31. Cầu Treo Gỗ Dây Thừng (Suspension Bridge - dài 8.0 m, rộng 2.8 m)
+static func _mesh_suspension_bridge(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var wood := Color(0.52, 0.33, 0.17)
+	var wood_dark := Color(0.38, 0.23, 0.11)
+	var rope := Color(0.78, 0.65, 0.40)
+
+	# 4 cột trụ gỗ ở 2 đầu cầu (-Z và +Z)
+	for x in [-1.32, 1.32]:
+		for z in [-3.85, 3.85]:
+			_add_frustum_ring(st, Vector3(x, -0.4, z), Vector3(x, 1.85, z), 0.18, 0.15, 7, wood_dark)
+			_add_octa_sphere(st, Vector3(x, 1.92, z), Vector3(0.19, 0.14, 0.19), rope)
+
+	# 2 dây cáp/thừng chịu lực võng hình parabol hai bên thành cầu + dây treo dọc
+	var segs := 8
+	for s in segs:
+		var t0 := float(s) / float(segs)
+		var t1 := float(s + 1) / float(segs)
+		var z0 := lerpf(-3.85, 3.85, t0)
+		var z1 := lerpf(-3.85, 3.85, t1)
+		var y0 := 1.72 - sin(t0 * PI) * 0.58
+		var y1 := 1.72 - sin(t1 * PI) * 0.58
+		for x in [-1.32, 1.32]:
+			_add_frustum_ring(st, Vector3(x, y0, z0), Vector3(x, y1, z1), 0.055, 0.055, 5, rope)
+			_add_frustum_ring(st, Vector3(x, 0.18, z0), Vector3(x, y0, z0), 0.035, 0.035, 4, rope.darkened(0.08))
+
+	# 11 tấm ván gỗ lát mặt cầu + 2 thanh đà dọc dưới đáy
+	_add_tapered_block(st, Vector3(-1.05, 0.0, 0.0), 0.14, Vector2(0.22, 7.9), Vector2(0.22, 7.9), wood_dark, wood_dark)
+	_add_tapered_block(st, Vector3(1.05, 0.0, 0.0), 0.14, Vector2(0.22, 7.9), Vector2(0.22, 7.9), wood_dark, wood_dark)
+	for i in 11:
+		var pz := -3.5 + float(i) * 0.70
+		var col := wood if i % 2 == 0 else wood.darkened(0.08)
+		_add_tapered_block(st, Vector3(0.0, 0.12, pz), 0.14, Vector2(2.68, 0.56), Vector2(2.64, 0.54), wood_dark, col)
+
+	return _commit_mesh(st, mat)
+
+
+## 32. Đá Nhảy Ngọc Lam Cổ Đại (Stepping Stone Cyan - 2.3 × 0.55 × 2.3 m)
+static func _mesh_stepping_stone_cyan(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var cyan_top := Color(0.45, 0.90, 0.94)
+	var cyan_side := Color(0.26, 0.72, 0.80)
+	var cyan_glow := Color(0.68, 0.98, 1.0)
+
+	_add_tapered_block(st, Vector3(0, -0.35, 0), 0.45, Vector2(2.35, 2.35), Vector2(2.15, 2.15), cyan_side.darkened(0.15), cyan_side)
+	_add_tapered_block(st, Vector3(0, 0.10, 0), 0.24, Vector2(2.15, 2.15), Vector2(1.92, 1.92), cyan_side, cyan_top)
+	_add_tapered_block(st, Vector3(0, 0.34, 0), 0.05, Vector2(1.18, 1.18), Vector2(1.05, 1.05), cyan_glow, cyan_glow)
+
+	return _commit_mesh(st, mat)
+
+
+## 33. Cổng Đá Cổ Màu Tím (Purple Ancient Gate - rộng 6.4 m, cao 6.2 m đúng như hình 3D)
+static func _mesh_purple_ancient_gate(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var purp_main := Color(0.66, 0.24, 0.86)
+	var purp_dark := Color(0.45, 0.14, 0.62)
+	var purp_light := Color(0.82, 0.42, 0.96)
+	var rune_gold := Color(1.0, 0.78, 0.28)
+
+	# 2 cột trụ lớn hai bên cổng + chân đế đá
+	for sx in [-2.2, 2.2]:
+		_add_tapered_block(st, Vector3(sx, 0.0, 0.0), 0.65, Vector2(1.55, 1.55), Vector2(1.32, 1.32), purp_dark, purp_main)
+		_add_tapered_block(st, Vector3(sx, 0.65, 0.0), 4.65, Vector2(1.22, 1.22), Vector2(1.05, 1.05), purp_main, purp_light)
+		_add_tapered_block(st, Vector3(sx, 2.6, 0.0), 0.35, Vector2(1.30, 1.30), Vector2(1.30, 1.30), rune_gold, rune_gold)
+
+	# Xà ngang kép trên đỉnh cổng (Torii / Archway style) + Ngọc đỏ/vàng ở tâm
+	_add_tapered_block(st, Vector3(0.0, 4.85, 0.0), 0.55, Vector2(6.2, 1.28), Vector2(6.0, 1.22), purp_dark, purp_main)
+	_add_tapered_block(st, Vector3(0.0, 5.40, 0.0), 0.68, Vector2(6.8, 1.48), Vector2(7.2, 1.56), purp_main, purp_light)
+	_add_octa_sphere(st, Vector3(0.0, 4.55, 0.0), Vector3(0.55, 0.55, 0.55), rune_gold)
+
+	return _commit_mesh(st, mat)
+
+
+## 34. Đền Cổ 4 Cột Lớn (Sandstone Temple - 12.0 × 10.0 m, cao 7.8 m cho Núi Đền)
+static func _mesh_sandstone_temple(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var gold_stone := Color(0.95, 0.84, 0.46)
+	var mid_stone := Color(0.84, 0.70, 0.35)
+	var dark_stone := Color(0.68, 0.54, 0.25)
+	var cyan_trim := Color(0.28, 0.86, 0.82)
+
+	# Thềm tam cấp đế đền rộng 12 × 10 m
+	_add_tapered_block(st, Vector3(0, 0.0, 0), 0.45, Vector2(12.2, 10.2), Vector2(11.8, 9.8), dark_stone, mid_stone)
+	_add_tapered_block(st, Vector3(0, 0.45, 0), 0.45, Vector2(11.2, 9.2), Vector2(10.8, 8.8), mid_stone, gold_stone)
+
+	# 4 đại trụ đá ở 4 góc + 2 trụ trung tâm phía Bắc
+	for p in [
+		Vector3(-4.4, 0.9, -3.4), Vector3(4.4, 0.9, -3.4),
+		Vector3(-4.4, 0.9, 3.4), Vector3(4.4, 0.9, 3.4),
+		Vector3(-1.6, 0.9, -3.4), Vector3(1.6, 0.9, -3.4),
+	]:
+		_add_tapered_block(st, p, 0.45, Vector2(1.45, 1.45), Vector2(1.25, 1.25), dark_stone, mid_stone)
+		_add_fluted_column(st, p + Vector3(0, 0.45, 0), 4.6, 0.56, 0.50, 8, gold_stone, mid_stone)
+		_add_tapered_block(st, p + Vector3(0, 5.05, 0), 0.45, Vector2(1.25, 1.25), Vector2(1.55, 1.55), dark_stone, gold_stone)
+
+	# Mái đền phẳng nhiều tầng + phù điêu ngọc lam
+	_add_tapered_block(st, Vector3(0, 6.4, 0), 0.75, Vector2(11.6, 9.6), Vector2(12.0, 10.0), mid_stone, gold_stone)
+	_add_tapered_block(st, Vector3(0, 7.15, 0), 0.25, Vector2(12.1, 10.1), Vector2(12.1, 10.1), cyan_trim, cyan_trim)
+	_add_tapered_block(st, Vector3(0, 7.40, 0), 0.55, Vector2(10.4, 8.4), Vector2(9.6, 7.6), dark_stone, gold_stone)
+
+	return _commit_mesh(st, mat)
+
+
+## 35. Trụ & Con Lăn Cáp Trượt Cổ Đại (Ancient Zipline Pole & Trolley)
+static func _mesh_zipline_pole(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var stone := Color(0.76, 0.58, 0.34)
+	var wood := Color(0.46, 0.27, 0.13)
+	var gold := Color(0.94, 0.76, 0.24)
+	var red_orb := Color(0.92, 0.24, 0.22)
+
+	_add_tapered_block(st, Vector3.ZERO, 0.85, Vector2(1.65, 1.65), Vector2(1.25, 1.25), stone.darkened(0.15), stone)
+	_add_frustum_ring(st, Vector3(0, 0.85, 0), Vector3(0, 4.15, 0), 0.26, 0.20, 8, wood)
+	_add_tapered_block(st, Vector3(0, 3.70, 0), 0.32, Vector2(0.85, 0.85), Vector2(0.85, 0.85), gold, gold)
+	_add_octa_sphere(st, Vector3(0, 4.45, 0), Vector3(0.38, 0.38, 0.38), red_orb)
+
+	return _commit_mesh(st, mat)
+
+
+static func _mesh_zipline_trolley(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var gold := Color(0.94, 0.76, 0.24)
+	var wood := Color(0.44, 0.25, 0.12)
+	_add_tapered_block(st, Vector3(0, -0.15, 0), 0.32, Vector2(0.42, 0.65), Vector2(0.42, 0.65), gold.darkened(0.15), gold)
+	_add_frustum_ring(st, Vector3(0, -0.95, 0), Vector3(0, -0.15, 0), 0.05, 0.05, 6, gold)
+	_add_frustum_ring(st, Vector3(-0.45, -0.95, 0), Vector3(0.45, -0.95, 0), 0.07, 0.07, 6, wood)
+
+	return _commit_mesh(st, mat)
+
+
+## 36. Thác Nước Sa Mạc (Desert Waterfall - rộng 4.2 m, cao 6.0 m)
+static func _mesh_desert_waterfall() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var water_bright := Color(0.42, 0.88, 0.96, 0.88)
+	var water_mid := Color(0.24, 0.74, 0.88, 0.88)
+	var foam := Color(0.92, 0.98, 1.0, 0.95)
+
+	_add_tapered_block(st, Vector3(0, 0.0, 0), 6.0, Vector2(4.0, 0.65), Vector2(3.8, 0.55), water_mid, water_bright)
+	for x in [-1.4, -0.45, 0.45, 1.4]:
+		_add_octa_sphere(st, Vector3(x, 0.32, 0.42), Vector3(0.62, 0.38, 0.52), foam)
+		_add_octa_sphere(st, Vector3(x * 0.9, 5.85, 0.25), Vector3(0.50, 0.28, 0.42), foam)
+
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.2
+	return _commit_mesh(st, m)
+
+
+## 37. Bến Tàu / Cầu Cảng Gỗ Gãy (Broken Wooden Pier - 2.6 × 6.4 m)
+static func _mesh_broken_wooden_pier(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var wood := Color(0.48, 0.30, 0.15)
+	var wood_dark := Color(0.34, 0.20, 0.10)
+	var rope := Color(0.75, 0.62, 0.38)
+
+	for x in [-1.1, 1.1]:
+		for z in [-2.8, -0.8, 1.2, 2.8]:
+			var h := 1.35 if z < 2.5 else 0.95
+			_add_frustum_ring(st, Vector3(x, -0.8, z), Vector3(x, h, z), 0.15, 0.13, 6, wood_dark)
+	_add_octa_sphere(st, Vector3(-1.1, 1.42, -2.8), Vector3(0.20, 0.12, 0.20), rope)
+
+	for i in 9:
+		var pz := -2.8 + float(i) * 0.68
+		var yaw := 0.0 if i < 7 else (0.18 if i == 7 else -0.24)
+		_add_oriented_box(st, Vector3(0.0, 0.82, pz), Vector3(2.55, 0.14, 0.52), Vector3(0, yaw, 0), wood_dark, wood)
+
+	return _commit_mesh(st, mat)
+
+
+## 38. Trụ Nhật Nguyệt Chuyển Ngày/Đêm (Sun/Moon Totem)
+static func _mesh_sun_moon_totem_base(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var stone := Color(0.82, 0.66, 0.38)
+	var stone_dark := Color(0.58, 0.44, 0.24)
+	var gold := Color(0.98, 0.78, 0.24)
+	var cyan := Color(0.28, 0.82, 0.96)
+
+	_add_tapered_block(st, Vector3.ZERO, 0.45, Vector2(2.2, 2.2), Vector2(1.8, 1.8), stone_dark, stone)
+	_add_tapered_block(st, Vector3(0, 0.45, 0), 1.65, Vector2(1.25, 1.25), Vector2(0.95, 0.95), stone, stone_dark)
+	_add_tapered_block(st, Vector3(0, 1.15, 0), 0.24, Vector2(1.32, 1.32), Vector2(1.32, 1.32), gold, gold)
+	_add_tapered_block(st, Vector3(0, 1.65, 0), 0.20, Vector2(1.18, 1.18), Vector2(1.18, 1.18), cyan, cyan)
+	_add_tapered_block(st, Vector3(0, 2.10, 0), 0.28, Vector2(1.35, 1.35), Vector2(1.55, 1.55), stone_dark, gold)
+
+	return _commit_mesh(st, mat)
+
+
+static func _mesh_sun_moon_totem_ring(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gold := Color(0.98, 0.80, 0.25)
+	var segs := 8
+	var r := 0.78
+	for i in segs:
+		var a0 := TAU * float(i) / float(segs)
+		var a1 := TAU * float(i + 1) / float(segs)
+		var p0 := Vector3(cos(a0) * r, sin(a0) * r, 0.0)
+		var p1 := Vector3(cos(a1) * r, sin(a1) * r, 0.0)
+		_add_frustum_ring(st, p0, p1, 0.075, 0.075, 5, gold)
+	return _commit_mesh(st, mat)
+
+
+static func _mesh_sun_moon_totem_orb() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_octa_sphere(st, Vector3.ZERO, Vector3(0.42, 0.42, 0.42), Color(1.0, 0.85, 0.28))
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.85, 0.28)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.82, 0.22)
+	m.emission_energy_multiplier = 1.8
+	return _commit_mesh(st, m)
+
+
+## 39. Gương Phản Chiếu Nhật Nguyệt (Solar/Lunar Mirror)
+static func _mesh_solar_mirror_base(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stone := Color(0.78, 0.62, 0.36)
+	var dark := Color(0.56, 0.42, 0.22)
+	var gold := Color(0.95, 0.76, 0.24)
+	_add_frustum_ring(st, Vector3.ZERO, Vector3(0, 0.35, 0), 0.95, 0.78, 8, dark)
+	_add_frustum_ring(st, Vector3(0, 0.35, 0), Vector3(0, 0.85, 0), 0.48, 0.42, 8, stone)
+	_add_frustum_ring(st, Vector3(0, 0.85, 0), Vector3(0, 0.98, 0), 0.55, 0.52, 8, gold)
+	return _commit_mesh(st, mat)
+
+
+static func _mesh_solar_mirror_frame(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gold := Color(0.96, 0.78, 0.22)
+	var mirror_glass := Color(0.75, 0.96, 1.0)
+	_add_frustum_ring(st, Vector3(-0.62, 0.98, 0), Vector3(-0.62, 1.65, 0), 0.08, 0.07, 6, gold)
+	_add_frustum_ring(st, Vector3(0.62, 0.98, 0), Vector3(0.62, 1.65, 0), 0.08, 0.07, 6, gold)
+	_add_tapered_block(st, Vector3(0, 1.02, 0), 1.05, Vector2(1.18, 0.22), Vector2(1.18, 0.22), gold, gold)
+	_add_tapered_block(st, Vector3(0, 1.12, 0.06), 0.85, Vector2(0.96, 0.14), Vector2(0.96, 0.14), mirror_glass, mirror_glass)
+	return _commit_mesh(st, mat)
+
+
+## 40. Cột Đá Thu Sáng (Light Obelisk)
+static func _mesh_light_obelisk_base(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stone := Color(0.80, 0.64, 0.36)
+	var dark := Color(0.58, 0.44, 0.24)
+	var gold := Color(0.96, 0.78, 0.24)
+	_add_tapered_block(st, Vector3.ZERO, 0.50, Vector2(1.65, 1.65), Vector2(1.35, 1.35), dark, stone)
+	_add_tapered_block(st, Vector3(0, 0.50, 0), 2.35, Vector2(1.10, 1.10), Vector2(0.68, 0.68), stone, gold)
+	return _commit_mesh(st, mat)
+
+
+static func _mesh_light_obelisk_crystal() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col := Color(1.0, 0.85, 0.26)
+	_add_cone_simple(st, Vector3(0, 2.85, 0), 0.46, 0.75, 4, col)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 1.2
+	return _commit_mesh(st, m)
+
+
+## 41. Hố Cát Lún Xoáy (Quicksand Pit - đường kính 5.2 m)
+static func _mesh_quicksand_pit() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring_cols := [
+		Color(0.84, 0.68, 0.42),
+		Color(0.74, 0.56, 0.32),
+		Color(0.60, 0.43, 0.22),
+		Color(0.42, 0.28, 0.14),
+	]
+	var radii := [2.6, 2.0, 1.35, 0.70]
+	for i in 4:
+		_add_frustum_ring(st, Vector3(0, 0.02 + float(i) * 0.015, 0), Vector3(0, 0.05 + float(i) * 0.015, 0), radii[i], radii[i] * 0.65, 12, ring_cols[i])
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	return _commit_mesh(st, m)
+
+
+## 42. Mạch Phun Cát / Cột Gió Nhiệt (Thermal Sand Geyser)
+static func _mesh_sand_geyser_base(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rock := Color(0.72, 0.52, 0.28)
+	var dark := Color(0.36, 0.24, 0.12)
+	_add_frustum_ring(st, Vector3.ZERO, Vector3(0, 0.38, 0), 1.35, 0.85, 8, rock)
+	_add_frustum_ring(st, Vector3(0, 0.05, 0), Vector3(0, 0.40, 0), 0.62, 0.55, 8, dark)
+	return _commit_mesh(st, mat)
+
+
+static func _mesh_sand_geyser_plume() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sand_wind := Color(0.96, 0.84, 0.55, 0.52)
+	_add_frustum_ring(st, Vector3(0, 0.2, 0), Vector3(0, 2.8, 0), 0.55, 1.05, 8, sand_wind)
+	_add_frustum_ring(st, Vector3(0, 2.8, 0), Vector3(0, 5.5, 0), 1.05, 1.45, 8, sand_wind.lightened(0.1))
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return _commit_mesh(st, m)
+
+
+## 43. Trụ Phong Linh Sa Mạc (Wind Chime Totem)
+static func _mesh_wind_chime_base(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stone := Color(0.76, 0.58, 0.34)
+	var wood := Color(0.46, 0.28, 0.14)
+	_add_tapered_block(st, Vector3.ZERO, 0.55, Vector2(1.35, 1.35), Vector2(1.05, 1.05), stone.darkened(0.15), stone)
+	_add_frustum_ring(st, Vector3(0, 0.55, 0), Vector3(0, 3.25, 0), 0.16, 0.13, 7, wood)
+	_add_frustum_ring(st, Vector3(-0.85, 3.05, 0), Vector3(0.85, 3.05, 0), 0.09, 0.09, 6, wood)
+	return _commit_mesh(st, mat)
+
+
+static func _mesh_wind_chime_tubes(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var brass := Color(0.95, 0.78, 0.28)
+	var teal := Color(0.28, 0.85, 0.78)
+	for x in [-0.62, -0.22, 0.22, 0.62]:
+		var len := 0.95 + absf(x) * 0.45
+		_add_frustum_ring(st, Vector3(x, 0.0, 0), Vector3(x, -len, 0), 0.065, 0.065, 6, brass)
+	_add_octa_sphere(st, Vector3(0, -0.45, 0), Vector3(0.18, 0.18, 0.18), teal)
+	return _commit_mesh(st, mat)
+
+
+## 44. Trụ Xoay Phù Điêu 4 Mặt (Hieroglyph Dial)
+static func _mesh_hieroglyph_dial_base(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stone := Color(0.76, 0.58, 0.32)
+	var dark := Color(0.54, 0.38, 0.20)
+	_add_tapered_block(st, Vector3.ZERO, 0.55, Vector2(1.65, 1.65), Vector2(1.38, 1.38), dark, stone)
+	_add_tapered_block(st, Vector3(0, 2.35, 0), 0.35, Vector2(1.38, 1.38), Vector2(1.52, 1.52), dark, stone)
+	return _commit_mesh(st, mat)
+
+
+static func _mesh_hieroglyph_dial_drum(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stone := Color(0.84, 0.68, 0.38)
+	var gold := Color(0.98, 0.80, 0.24)
+	var cyan := Color(0.25, 0.88, 0.84)
+	var red := Color(0.88, 0.28, 0.24)
+	var purp := Color(0.72, 0.32, 0.92)
+	_add_tapered_block(st, Vector3(0, -0.90, 0), 1.80, Vector2(1.18, 1.18), Vector2(1.18, 1.18), stone, stone.darkened(0.1))
+	# 4 biểu tượng nổi trên 4 mặt (+Z: Mặt trời vàng, +X: Trăng xanh, -Z: Hồng ngọc, -X: Tím cổ đại)
+	_add_tapered_block(st, Vector3(0, -0.35, 0.60), 0.70, Vector2(0.55, 0.12), Vector2(0.55, 0.12), gold, gold)
+	_add_tapered_block(st, Vector3(0.60, -0.35, 0), 0.70, Vector2(0.12, 0.55), Vector2(0.12, 0.55), cyan, cyan)
+	_add_tapered_block(st, Vector3(0, -0.35, -0.60), 0.70, Vector2(0.55, 0.12), Vector2(0.55, 0.12), red, red)
+	_add_tapered_block(st, Vector3(-0.60, -0.35, 0), 0.70, Vector2(0.12, 0.55), Vector2(0.12, 0.55), purp, purp)
+	return _commit_mesh(st, mat)
+
+
+# =====================================================================
+# Hàm đóng gói Scene (.tscn) cho các Assets & Cơ quan Giải đố Mới
+# =====================================================================
+
+static func _save_stepping_stone_cyan_scene(mesh: ArrayMesh) -> void:
+	var root := AnimatableBody3D.new()
+	root.name = "SteppingStoneCyan"
+	root.set_script(load("res://components/puzzle/tidal_stepping_stone.gd"))
+
+	var mi := MeshInstance3D.new()
+	mi.name = "Visual"
+	mi.mesh = mesh
+	root.add_child(mi)
+	mi.owner = root
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	cs.shape = _box_shape(Vector3(2.15, 0.65, 2.15))
+	cs.position = Vector3(0, 0.02, 0)
+	root.add_child(cs)
+	cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/stepping_stone_cyan.tscn")
+	root.free()
+
+
+static func _save_purple_ancient_gate_scene(mesh: ArrayMesh) -> void:
+	var root := StaticBody3D.new()
+	root.name = "PurpleAncientGate"
+
+	var mi := MeshInstance3D.new()
+	mi.name = "Visual"
+	mi.mesh = mesh
+	root.add_child(mi)
+	mi.owner = root
+
+	for sx in [-2.2, 2.2]:
+		var cs := CollisionShape3D.new()
+		cs.name = "PillarColW" if sx < 0 else "PillarColE"
+		cs.shape = _box_shape(Vector3(1.3, 5.4, 1.3))
+		cs.position = Vector3(sx, 2.7, 0.0)
+		root.add_child(cs)
+		cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/purple_ancient_gate.tscn")
+	root.free()
+
+
+static func _save_sandstone_temple_scene(mesh: ArrayMesh) -> void:
+	var root := StaticBody3D.new()
+	root.name = "SandstoneTemple"
+
+	var mi := MeshInstance3D.new()
+	mi.name = "Visual"
+	mi.mesh = mesh
+	root.add_child(mi)
+	mi.owner = root
+
+	var base_cs := CollisionShape3D.new()
+	base_cs.name = "BaseCol"
+	base_cs.shape = _box_shape(Vector3(11.6, 0.9, 9.6))
+	base_cs.position = Vector3(0, 0.45, 0)
+	root.add_child(base_cs)
+	base_cs.owner = root
+
+	var idx := 1
+	for p in [
+		Vector3(-4.4, 3.4, -3.4), Vector3(4.4, 3.4, -3.4),
+		Vector3(-4.4, 3.4, 3.4), Vector3(4.4, 3.4, 3.4),
+	]:
+		var pcs := CollisionShape3D.new()
+		pcs.name = "PillarCol_%d" % idx
+		idx += 1
+		pcs.shape = _cyl_shape(0.65, 5.2)
+		pcs.position = p
+		root.add_child(pcs)
+		pcs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/sandstone_temple.tscn")
+	root.free()
+
+
+static func _save_ancient_zipline_scene(pole_mesh: ArrayMesh, trolley_mesh: ArrayMesh) -> void:
+	var root := Node3D.new()
+	root.name = "AncientZipline"
+	root.set_script(load("res://components/puzzle/ancient_zipline.gd"))
+
+	var start_pole := MeshInstance3D.new()
+	start_pole.name = "StartPole"
+	start_pole.mesh = pole_mesh
+	root.add_child(start_pole)
+	start_pole.owner = root
+
+	var end_pole := MeshInstance3D.new()
+	end_pole.name = "EndPole"
+	end_pole.mesh = pole_mesh
+	end_pole.position = Vector3(0, -24.0, 72.0)
+	root.add_child(end_pole)
+	end_pole.owner = root
+
+	var cable := MeshInstance3D.new()
+	cable.name = "CableMesh"
+	root.add_child(cable)
+	cable.owner = root
+
+	var trolley := MeshInstance3D.new()
+	trolley.name = "Trolley"
+	trolley.mesh = trolley_mesh
+	trolley.position = Vector3(0, 3.8, 0)
+	root.add_child(trolley)
+	trolley.owner = root
+
+	var grab := Area3D.new()
+	grab.name = "GrabArea"
+	grab.collision_layer = 0
+	grab.collision_mask = 15
+	grab.position = Vector3(0, 2.2, 0)
+	root.add_child(grab)
+	grab.owner = root
+
+	var gcs := CollisionShape3D.new()
+	gcs.name = "CollisionShape3D"
+	gcs.shape = _box_shape(Vector3(3.2, 3.6, 3.2))
+	grab.add_child(gcs)
+	gcs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/ancient_zipline.tscn")
+	root.free()
+
+
+static func _save_sun_moon_totem_scene(base_mesh: ArrayMesh, ring_mesh: ArrayMesh, orb_mesh: ArrayMesh) -> void:
+	var root := StaticBody3D.new()
+	root.name = "SunMoonTotem"
+	root.set_script(load("res://components/puzzle/sun_moon_totem.gd"))
+
+	var vis := Node3D.new()
+	vis.name = "Visual"
+	root.add_child(vis)
+	vis.owner = root
+
+	var base := MeshInstance3D.new()
+	base.name = "BasePillar"
+	base.mesh = base_mesh
+	vis.add_child(base)
+	base.owner = root
+
+	var ring := MeshInstance3D.new()
+	ring.name = "HaloRing"
+	ring.mesh = ring_mesh
+	ring.position = Vector3(0, 2.75, 0)
+	vis.add_child(ring)
+	ring.owner = root
+
+	var orb := MeshInstance3D.new()
+	orb.name = "SunMoonOrb"
+	orb.mesh = orb_mesh
+	orb.position = Vector3(0, 2.75, 0)
+	vis.add_child(orb)
+	orb.owner = root
+
+	var light := OmniLight3D.new()
+	light.name = "OmniLight3D"
+	light.position = Vector3(0, 3.1, 0)
+	light.light_color = Color(1.0, 0.82, 0.24)
+	light.light_energy = 1.8
+	light.omni_range = 10.0
+	root.add_child(light)
+	light.owner = root
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	cs.shape = _cyl_shape(0.85, 2.8)
+	cs.position = Vector3(0, 1.4, 0)
+	root.add_child(cs)
+	cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/sun_moon_totem.tscn")
+	root.free()
+
+
+static func _save_solar_mirror_scene(base_mesh: ArrayMesh, frame_mesh: ArrayMesh) -> void:
+	var root := StaticBody3D.new()
+	root.name = "SolarMirror"
+	root.set_script(load("res://components/puzzle/solar_mirror.gd"))
+
+	var vis := Node3D.new()
+	vis.name = "Visual"
+	root.add_child(vis)
+	vis.owner = root
+
+	var base := MeshInstance3D.new()
+	base.name = "Pedestal"
+	base.mesh = base_mesh
+	vis.add_child(base)
+	base.owner = root
+
+	var frame := MeshInstance3D.new()
+	frame.name = "MirrorFrame"
+	frame.mesh = frame_mesh
+	vis.add_child(frame)
+	frame.owner = root
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	cs.shape = _cyl_shape(0.75, 2.1)
+	cs.position = Vector3(0, 1.05, 0)
+	root.add_child(cs)
+	cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/solar_mirror.tscn")
+	root.free()
+
+
+static func _save_light_obelisk_scene(base_mesh: ArrayMesh, crystal_mesh: ArrayMesh) -> void:
+	var root := StaticBody3D.new()
+	root.name = "LightObelisk"
+	root.set_script(load("res://components/puzzle/light_obelisk.gd"))
+
+	var vis := Node3D.new()
+	vis.name = "Visual"
+	root.add_child(vis)
+	vis.owner = root
+
+	var base := MeshInstance3D.new()
+	base.name = "Shaft"
+	base.mesh = base_mesh
+	vis.add_child(base)
+	base.owner = root
+
+	var crys := MeshInstance3D.new()
+	crys.name = "TopCrystal"
+	crys.mesh = crystal_mesh
+	vis.add_child(crys)
+	crys.owner = root
+
+	var light := OmniLight3D.new()
+	light.name = "OmniLight3D"
+	light.position = Vector3(0, 3.4, 0)
+	light.light_color = Color(1.0, 0.82, 0.24)
+	light.light_energy = 0.4
+	light.omni_range = 8.0
+	root.add_child(light)
+	light.owner = root
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	cs.shape = _box_shape(Vector3(1.3, 3.5, 1.3))
+	cs.position = Vector3(0, 1.75, 0)
+	root.add_child(cs)
+	cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/light_obelisk.tscn")
+	root.free()
+
+
+static func _save_quicksand_pit_scene(mesh: ArrayMesh) -> void:
+	var root := Node3D.new()
+	root.name = "QuicksandPit"
+	root.set_script(load("res://components/hazards/quicksand_pit.gd"))
+
+	var vis := MeshInstance3D.new()
+	vis.name = "Visual"
+	vis.mesh = mesh
+	root.add_child(vis)
+	vis.owner = root
+
+	var area := Area3D.new()
+	area.name = "SinkArea"
+	area.collision_layer = 0
+	area.collision_mask = 15
+	root.add_child(area)
+	area.owner = root
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	cs.shape = _cyl_shape(2.45, 1.2)
+	cs.position = Vector3(0, 0.4, 0)
+	area.add_child(cs)
+	cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/quicksand_pit.tscn")
+	root.free()
+
+
+static func _save_sand_geyser_scene(base_mesh: ArrayMesh, plume_mesh: ArrayMesh) -> void:
+	var root := Node3D.new()
+	root.name = "SandGeyser"
+	root.set_script(load("res://components/puzzle/sand_geyser.gd"))
+
+	var base := MeshInstance3D.new()
+	base.name = "VentBase"
+	base.mesh = base_mesh
+	root.add_child(base)
+	base.owner = root
+
+	var plume := MeshInstance3D.new()
+	plume.name = "Plume"
+	plume.mesh = plume_mesh
+	root.add_child(plume)
+	plume.owner = root
+
+	var area := Area3D.new()
+	area.name = "UpdraftArea"
+	area.collision_layer = 0
+	area.collision_mask = 15
+	root.add_child(area)
+	area.owner = root
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	cs.shape = _cyl_shape(1.35, 8.8)
+	cs.position = Vector3(0, 4.4, 0)
+	area.add_child(cs)
+	cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/sand_geyser.tscn")
+	root.free()
+
+
+static func _save_wind_chime_totem_scene(base_mesh: ArrayMesh, tubes_mesh: ArrayMesh) -> void:
+	var root := StaticBody3D.new()
+	root.name = "WindChimeTotem"
+	root.set_script(load("res://components/puzzle/wind_chime_totem.gd"))
+
+	var vis := Node3D.new()
+	vis.name = "Visual"
+	root.add_child(vis)
+	vis.owner = root
+
+	var base := MeshInstance3D.new()
+	base.name = "BasePost"
+	base.mesh = base_mesh
+	vis.add_child(base)
+	base.owner = root
+
+	var tubes := MeshInstance3D.new()
+	tubes.name = "ChimeTubes"
+	tubes.mesh = tubes_mesh
+	tubes.position = Vector3(0, 3.05, 0)
+	vis.add_child(tubes)
+	tubes.owner = root
+
+	var orb := MeshInstance3D.new()
+	orb.name = "AuraOrb"
+	var sm := SphereMesh.new()
+	sm.radius = 0.24
+	sm.height = 0.48
+	orb.mesh = sm
+	orb.position = Vector3(0, 3.45, 0)
+	vis.add_child(orb)
+	orb.owner = root
+
+	var barea := Area3D.new()
+	barea.name = "BulletCatchArea"
+	barea.collision_layer = 0
+	barea.collision_mask = 15
+	barea.position = Vector3(0, 2.3, 0)
+	root.add_child(barea)
+	barea.owner = root
+
+	var bcs := CollisionShape3D.new()
+	bcs.name = "CollisionShape3D"
+	bcs.shape = _box_shape(Vector3(1.8, 2.2, 1.2))
+	barea.add_child(bcs)
+	bcs.owner = root
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	cs.shape = _cyl_shape(0.65, 3.3)
+	cs.position = Vector3(0, 1.65, 0)
+	root.add_child(cs)
+	cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/wind_chime_totem.tscn")
+	root.free()
+
+
+static func _save_hieroglyph_dial_scene(base_mesh: ArrayMesh, drum_mesh: ArrayMesh) -> void:
+	var root := StaticBody3D.new()
+	root.name = "HieroglyphDial"
+	root.set_script(load("res://components/puzzle/hieroglyph_dial.gd"))
+
+	var vis := Node3D.new()
+	vis.name = "Visual"
+	root.add_child(vis)
+	vis.owner = root
+
+	var base := MeshInstance3D.new()
+	base.name = "BasePedestal"
+	base.mesh = base_mesh
+	vis.add_child(base)
+	base.owner = root
+
+	var drum := MeshInstance3D.new()
+	drum.name = "DialDrum"
+	drum.mesh = drum_mesh
+	drum.position = Vector3(0, 1.45, 0)
+	vis.add_child(drum)
+	drum.owner = root
+
+	var crest := MeshInstance3D.new()
+	crest.name = "TopCrest"
+	var sm := SphereMesh.new()
+	sm.radius = 0.28
+	sm.height = 0.56
+	crest.mesh = sm
+	crest.position = Vector3(0, 2.95, 0)
+	vis.add_child(crest)
+	crest.owner = root
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	cs.shape = _box_shape(Vector3(1.4, 2.9, 1.4))
+	cs.position = Vector3(0, 1.45, 0)
+	root.add_child(cs)
+	cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/hieroglyph_dial.tscn")
+	root.free()
 
 
 # =====================================================================

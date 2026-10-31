@@ -5,10 +5,10 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_o02kg"]
 render_priority = 0
 shader = ExtResource("1_0f8gc")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
-shader_parameter/tint_variation = 0.1
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
+shader_parameter/tint_variation = null
 shader_parameter/wind_sway = 0.09
 shader_parameter/sway_start_y = 0.35
 
@@ -28,11 +28,11 @@ _surfaces = [{
 height = 4.5
 radius = 0.42
 
-[node name="PalmTree3D" type="StaticBody3D" unique_id=464386478]
+[node name="PalmTree3D" type="StaticBody3D" unique_id=842713374]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=104111037]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=806883582]
 mesh = SubResource("ArrayMesh_orco3")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1816421686]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2049432869]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 0)
 shape = SubResource("CylinderShape3D_xjuq2")

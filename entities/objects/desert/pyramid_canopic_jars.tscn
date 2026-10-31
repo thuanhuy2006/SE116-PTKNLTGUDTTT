@@ -5,12 +5,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0
 shader = ExtResource("1_y36qw")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = 0.4
+shader_parameter/sway_start_y = null
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_8obd8"]
 _surfaces = [{
@@ -28,11 +28,11 @@ _surfaces = [{
 height = 0.85
 radius = 0.55
 
-[node name="PyramidCanopicJars" type="StaticBody3D" unique_id=104462694]
+[node name="PyramidCanopicJars" type="StaticBody3D" unique_id=1963415770]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=279593414]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=192290575]
 mesh = SubResource("ArrayMesh_8obd8")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=199681064]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=53216171]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
 shape = SubResource("CylinderShape3D_20xg4")

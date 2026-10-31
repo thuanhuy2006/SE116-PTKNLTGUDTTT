@@ -43,10 +43,7 @@ static var _mesh_cache: Dictionary = {}
 
 
 func _ready() -> void:
-	if get_node_or_null("Blocks") == null or get_node("Blocks").get_child_count() == 0:
-		rebuild_blocks()
-	else:
-		_update_collision()
+	rebuild_blocks()
 
 
 func rebuild_blocks() -> void:

@@ -5,10 +5,10 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_o02kg"]
 render_priority = 0
 shader = ExtResource("1_1y5ls")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
-shader_parameter/tint_variation = 0.1
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
+shader_parameter/tint_variation = null
 shader_parameter/wind_sway = 0.09
 shader_parameter/sway_start_y = 0.35
 
@@ -27,11 +27,11 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_775k5"]
 size = Vector3(6, 4.2, 4.4)
 
-[node name="TornTentLarge" type="StaticBody3D" unique_id=912221961]
+[node name="TornTentLarge" type="StaticBody3D" unique_id=255644035]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=705661503]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=862200783]
 mesh = SubResource("ArrayMesh_klq2p")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1934658379]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1038678416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
 shape = SubResource("BoxShape3D_775k5")
