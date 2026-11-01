@@ -1,0 +1,180 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/objects/water/waterfall.gd" id="1_script"]
+[ext_resource type="Shader" path="res://assets/shaders/waterfall.gdshader" id="2_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/waterfall_pool.gdshader" id="3_pool_shader"]
+
+[sub_resource type="FastNoiseLite" id="Noise_streaks"]
+noise_type = 3
+seed = 11
+frequency = 0.03
+
+[sub_resource type="NoiseTexture2D" id="NoiseTex_streaks"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("Noise_streaks")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fall"]
+resource_local_to_scene = true
+shader = ExtResource("2_shader")
+shader_parameter/width = 3.0
+shader_parameter/height = 6.0
+shader_parameter/lip_length = 1.0
+shader_parameter/bend_radius = 0.4
+shader_parameter/pixel_size = 0.125
+shader_parameter/color_deep = Color(0.333, 0.537, 0.827, 1)
+shader_parameter/color_mid = Color(0.384, 0.604, 0.835, 1)
+shader_parameter/color_light = Color(0.62, 0.8, 0.95, 1)
+shader_parameter/color_foam = Color(0.976, 0.996, 1, 1)
+shader_parameter/emission_strength = 0.15
+shader_parameter/up_normal_blend = 0.7
+shader_parameter/flow_speed = 1.5
+shader_parameter/gravity = 3.5
+shader_parameter/streak_across = 0.3
+shader_parameter/streak_along = 0.22
+shader_parameter/band_mid = 0.42
+shader_parameter/band_light = 0.55
+shader_parameter/band_foam = 0.64
+shader_parameter/aeration = 0.13
+shader_parameter/lip_highlight = 0.35
+shader_parameter/base_foam = 0.9
+shader_parameter/edge_ragged = 0.12
+shader_parameter/noise_sampler = SubResource("NoiseTex_streaks")
+
+[sub_resource type="QuadMesh" id="QuadMesh_fall"]
+resource_local_to_scene = true
+material = SubResource("ShaderMaterial_fall")
+size = Vector2(3, 7.228)
+subdivide_depth = 44
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pool"]
+resource_local_to_scene = true
+shader = ExtResource("3_pool_shader")
+shader_parameter/sheet_width = 3.0
+shader_parameter/spread = 2.0
+shader_parameter/back = 0.4
+shader_parameter/pixel_size = 0.125
+shader_parameter/color_deep = Color(0.333, 0.537, 0.827, 1)
+shader_parameter/color_mid = Color(0.384, 0.604, 0.835, 1)
+shader_parameter/color_light = Color(0.62, 0.8, 0.95, 1)
+shader_parameter/color_foam = Color(0.976, 0.996, 1, 1)
+shader_parameter/emission_strength = 0.12
+shader_parameter/wave_spacing = 0.55
+shader_parameter/wave_speed = 0.6
+shader_parameter/wave_thickness = 0.32
+shader_parameter/wave_height = 0.035
+shader_parameter/impact_foam = 0.45
+shader_parameter/pool_fill = false
+shader_parameter/noise_sampler = SubResource("NoiseTex_streaks")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_pool"]
+resource_local_to_scene = true
+material = SubResource("ShaderMaterial_pool")
+size = Vector2(7, 2.4)
+center_offset = Vector3(0, 0, 0.8)
+subdivide_width = 28
+subdivide_depth = 10
+
+[sub_resource type="StandardMaterial3D" id="Mat_particle"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_droplet"]
+material = SubResource("Mat_particle")
+size = Vector2(0.125, 0.125)
+
+[sub_resource type="QuadMesh" id="QuadMesh_mist"]
+material = SubResource("Mat_particle")
+size = Vector2(0.5, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_splash"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(0.976, 0.996, 1, 1, 0.62, 0.8, 0.95, 0.9, 0.62, 0.8, 0.95, 0)
+
+[sub_resource type="Curve" id="Curve_splash_scale"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.4), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_mist"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0.976, 0.996, 1, 0, 0.976, 0.996, 1, 0.35, 0.976, 0.996, 1, 0)
+
+[sub_resource type="Curve" id="Curve_mist_scale"]
+_data = [Vector2(0, 0.4), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="Waterfall" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Water" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+custom_aabb = AABB(-1.6, -6.1, -1.1, 3.2, 6.3, 1.7)
+mesh = SubResource("QuadMesh_fall")
+
+[node name="Pool" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.92, 0.4)
+cast_shadow = 0
+extra_cull_margin = 0.5
+mesh = SubResource("PlaneMesh_pool")
+
+[node name="Splash" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 0.4)
+cast_shadow = 0
+amount = 42
+lifetime = 0.8
+randomness = 0.5
+mesh = SubResource("QuadMesh_droplet")
+emission_shape = 3
+emission_box_extents = Vector3(1.35, 0.05, 0.15)
+direction = Vector3(0, 1, 0.6)
+spread = 35.0
+gravity = Vector3(0, -9.8, 0)
+initial_velocity_min = 1.5
+initial_velocity_max = 3.5
+scale_amount_min = 0.6
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("Curve_splash_scale")
+color_ramp = SubResource("Gradient_splash")
+
+[node name="Mist" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 0.4)
+cast_shadow = 0
+amount = 15
+lifetime = 2.0
+randomness = 0.5
+mesh = SubResource("QuadMesh_mist")
+emission_shape = 3
+emission_box_extents = Vector3(1.35, 0.05, 0.15)
+direction = Vector3(0, 1, 0.4)
+spread = 60.0
+gravity = Vector3(0, 0.3, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+damping_min = 0.2
+damping_max = 0.4
+scale_amount_min = 0.7
+scale_amount_max = 1.4
+scale_amount_curve = SubResource("Curve_mist_scale")
+color_ramp = SubResource("Gradient_mist")
+
+[node name="LipSpray" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0.36)
+cast_shadow = 0
+amount = 9
+lifetime = 0.7
+randomness = 0.6
+mesh = SubResource("QuadMesh_droplet")
+emission_shape = 3
+emission_box_extents = Vector3(1.35, 0.02, 0.02)
+direction = Vector3(0, 0.3, 1)
+spread = 20.0
+gravity = Vector3(0, -9.8, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 1.4
+scale_amount_min = 0.5
+scale_amount_max = 1.0
+scale_amount_curve = SubResource("Curve_splash_scale")
+color_ramp = SubResource("Gradient_splash")
