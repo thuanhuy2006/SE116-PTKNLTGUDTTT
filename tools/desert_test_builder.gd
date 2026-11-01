@@ -58,7 +58,6 @@ const S_HINT := "res://components/puzzle/hint_stone.gd"
 const S_SEED := "res://components/collectible_seed.gd"
 const S_HUD := "res://ui/forest_hud.gd"
 const S_DNBLOCK := "res://components/puzzle/day_night_block.gd"
-const S_LANTERN := "res://entities/player/inversion_lantern.gd"
 const S_PYRAMID_ZONE := "res://components/pyramid_interior_zone.gd"
 const ASSET_BUILDER := preload("res://tools/desert_asset_builder.gd")
 const DESERT_TREE_SCRIPT := preload("res://entities/objects/desert/desert_tree.gd")
@@ -164,12 +163,6 @@ func build(output := OUTPUT) -> Error:
 	player.name = "Player"
 	player.position = spawn.position
 	_add(_root, player)
-
-	var lantern := Node3D.new()
-	lantern.name = "InversionLantern"
-	lantern.set_script(load(S_LANTERN))
-	player.add_child(lantern)
-	lantern.owner = _root
 
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)

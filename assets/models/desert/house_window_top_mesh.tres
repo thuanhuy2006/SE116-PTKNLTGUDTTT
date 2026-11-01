@@ -1,6 +1,6 @@
-[gd_resource type="ArrayMesh" format=4]
+[gd_resource type="ArrayMesh" format=4 uid="uid://bdqqxhgn6p88c"]
 
-[ext_resource type="Shader" path="res://assets/shaders/desert_foliage.gdshader" id="1_jgoo8"]
+[ext_resource type="Shader" uid="uid://blsflyf7uyi7m" path="res://assets/shaders/desert_foliage.gdshader" id="1_jgoo8"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0

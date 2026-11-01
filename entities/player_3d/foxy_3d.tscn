@@ -45,7 +45,7 @@ shape = SubResource("CapsuleShape3D_wkgpq")
 transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0, 0)
 
 [node name="RightHandAttachment" type="BoneAttachment3D" parent="VisualRoot" unique_id=1413531056]
-transform = Transform3D(0.4988527, -0.34412882, 0.35031593, 0.4909408, 0.3607745, -0.3447012, -0.01109061, 0.4913422, 0.4984575, -0.4344483, 0.5592127, -0.079505004)
+transform = Transform3D(0.5982798, -0.008095417, 0.36331213, 0.0042999974, 0.6999351, 0.008515005, -0.363377, -0.005045859, 0.5982738, -0.48700663, 0.50467104, -0.0031466738)
 bone_name = "WeaponHolder"
 bone_idx = 10
 use_external_skeleton = true
@@ -119,6 +119,8 @@ script = ExtResource("16_ultmt")
 [node name="CameraPivot" type="Node3D" parent="." unique_id=2023528340]
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot" unique_id=1023643107]
-transform = Transform3D(1, 0, 0, 0, 0.7592566, 0.65079135, 0, -0.65079135, 0.7592566, 0, 7, 7)
+transform = Transform3D(1, 0, 0, 0, 0.64278764, 0.76604444, 0, -0.76604444, 0.64278764, 0, 16.2, 12.9)
 current = true
-fov = 45.0
+fov = 40.0
+near = 0.5
+far = 200.0
