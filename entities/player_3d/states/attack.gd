@@ -16,14 +16,56 @@ extends Foxy3DState
 	Vector4(0.45, 0.62, 0.90, 0.90),
 	Vector4(0.30, 0.68, 0.92, 1.00),
 ]
-## Bảng thời gian theo đòn khi cầm BÚA (đòn 3 dùng lại clip đòn 1)
+## Bảng thời gian theo đòn khi cầm BÚA (2 đòn: Attack_hammer1 quét vòng tròn → Attack_hammer2 đập búa xuống đất)
 @export var hammer_timings: Array[Vector4] = [
-	Vector4(0.10, 0.30, 0.58, 0.65),
-	Vector4(0.00, 0.12, 0.90, 0.90),
-	Vector4(0.10, 0.30, 0.58, 1.00),
+	Vector4(0.10, 0.35, 0.85, 0.72),
+	Vector4(0.05, 0.82, 0.98, 1.00),
 ]
-## Tốc độ phát clip (clip trong Foxy.glb dài 2.5 s → 5x ≈ 0,3–0,4 s/đòn sau khi cắt đầu)
+## Bảng thời gian theo đòn khi cầm QUẠT (Attack_fan1 → Attack_fan2 bay 1 vòng → Attack_fan3)
+@export var fan_timings: Array[Vector4] = [
+	Vector4(0.15, 0.42, 0.90, 0.85),
+	Vector4(0.15, 0.42, 0.94, 0.90),
+	Vector4(0.10, 0.35, 0.88, 0.95),
+]
+@export_group("Tốc độ từng đòn đánh (Attack Speeds)")
+## Tốc độ phát animation KIẾM: Đòn 1, Đòn 2, Đòn 3
+@export var sword_atk1_speed: float = 5.0
+@export var sword_atk2_speed: float = 5.0
+@export var sword_atk3_speed: float = 5.0
+## Tốc độ phát animation QUẠT: Đòn 1, Đòn 2 (quạt bay 1 vòng), Đòn 3
+@export var fan_atk1_speed: float = 5.0
+@export var fan_atk2_speed: float = 3.5
+@export var fan_atk3_speed: float = 4.5
+## Tốc độ phát animation BÚA: Đòn 1, Đòn 2
+@export var hammer_atk1_speed: float = 1.8
+@export var hammer_atk2_speed: float = 1.8
+@export_group("Làn Gió Đòn 3 Quạt (Attack_fan3 Wind)")
+## Quãng đường bay của làn gió trắng mờ ở đòn đánh thứ 3 của Quạt (m)
+@export var fan_atk3_wind_distance: float = 5.2
+## Lực cuốn/đẩy nhẹ của làn gió ở đòn thứ 3 của Quạt (nhẹ hơn nhiều so với Hold)
+@export var fan_atk3_wind_push_speed: float = 6.5
+## Tỉ lệ clip `Attack_fan3` khi quạt vung ra trước để thổi làn gió trắng mờ
+@export_range(0.2, 0.9, 0.02) var fan_atk3_wind_ratio: float = 0.56
+@export_group("Phạm Vi Tròn & Đẩy Lùi Của Búa (Attack_hammer1 & 2)")
+## [Attack_hammer1] Độ lệch tâm vòng tròn về phía trước mặt Foxy (m)
+@export var hammer_atk1_forward_offset: float = 0.65
+## [Attack_hammer1] Bán kính collider hình tròn bao quanh / trước mặt Foxy (m)
+@export var hammer_atk1_radius: float = 2.25
+## [Attack_hammer1] Lực đẩy lùi nhẹ (m/s)
+@export var hammer_atk1_push_force: float = 7.5
+## [Attack_hammer2] Độ lệch tâm điểm búa đập xuống đất về phía trước mặt Foxy (m)
+@export var hammer_atk2_forward_offset: float = 1.15
+## [Attack_hammer2] Bán kính hình tròn gây sát thương khi búa đập xuống đất (m)
+@export var hammer_atk2_radius: float = 2.45
+## [Attack_hammer2] Lực đẩy lùi nhẹ khi búa đập xuống (m/s)
+@export var hammer_atk2_push_force: float = 8.5
+@export_group("")
+## Tốc độ phát clip mặc định (giữ tương thích)
 @export var animation_speed: float = 5.0
+## Tốc độ phát clip mặc định khi cầm BÚA (giữ tương thích)
+@export var hammer_animation_speed: float = 1.8
+## Ngưỡng giữ chuột trái (giây) ở đòn 1 để chuyển sang tụ lực (Hold)
+@export var mouse_hold_threshold: float = 0.14
 ## Thời gian trộn giữa hai đòn (giây)
 @export var chain_blend: float = 0.05
 ## Lướt tới đầu đòn (m/s): lấy max(lunge_speed, tốc độ đang chạy × carry_momentum), giảm về 0 trong lunge_time
@@ -40,13 +82,19 @@ var _elapsed: float = 0.0
 var _duration: float = 0.4
 var _timing := Vector4(0.0, 0.35, 0.85, 1.0)
 var _clip_len: float = 2.5
+var _speed: float = 5.0
 var _queued: bool = false
 var _struck: bool = false
+var _fan3_wind_spawned: bool = false
+var last_fan3_wind_wave: Node3D = null
 var _lunge0: float = 0.0
+var _held_from_start: bool = false
 
 
 func _enter() -> void:
 	combo_index = 0
+	foxy._pending_hold_time = 0.0
+	_held_from_start = foxy.is_attack_held()
 	_start_swing(true)
 
 
@@ -55,8 +103,40 @@ func _exit() -> void:
 	_queued = false
 
 
+func _current_anim_speed() -> float:
+	if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+		match combo_index:
+			0: return hammer_atk1_speed
+			1: return hammer_atk2_speed
+			_: return hammer_animation_speed
+	elif foxy.current_weapon == Foxy3D.WEAPON_FAN:
+		match combo_index:
+			0: return fan_atk1_speed
+			1: return fan_atk2_speed
+			2: return fan_atk3_speed
+			_: return animation_speed
+	else:
+		match combo_index:
+			0: return sword_atk1_speed
+			1: return sword_atk2_speed
+			2: return sword_atk3_speed
+			_: return animation_speed
+
+
+func _combo_table() -> Array[Vector4]:
+	if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+		return hammer_timings
+	elif foxy.current_weapon == Foxy3D.WEAPON_FAN:
+		return fan_timings
+	return sword_timings
+
+
+func _max_combo_count() -> int:
+	return mini(combo_clips.size(), _combo_table().size())
+
+
 func _timing_for(i: int) -> Vector4:
-	var table := hammer_timings if foxy.current_weapon == Foxy3D.WEAPON_HAMMER else sword_timings
+	var table := _combo_table()
 	if i < table.size():
 		return table[i]
 	return Vector4(0.0, 0.35, 0.85, 1.0)
@@ -66,7 +146,10 @@ func _start_swing(first: bool) -> void:
 	_elapsed = 0.0
 	_queued = false
 	_struck = false
+	_fan3_wind_spawned = false
 	foxy.set_sword_active(false)
+	foxy.clear_fan_sweep_hits()
+	foxy.clear_hammer_swing_hits()
 	# Chém theo hướng đang nhấn (nếu có), quay ngay không nội suy
 	var dir := foxy.get_move_direction()
 	if dir != Vector3.ZERO:
@@ -74,8 +157,9 @@ func _start_swing(first: bool) -> void:
 	var clip: StringName = combo_clips[combo_index]
 	_timing = _timing_for(combo_index)
 	_clip_len = foxy.animator.get_length(clip)
-	foxy.animator.play_from(clip, _timing.x, 0.06 if first else chain_blend, animation_speed)
-	_duration = (1.0 - _timing.x) * _clip_len / maxf(animation_speed, 0.01)
+	_speed = _current_anim_speed()
+	foxy.animator.play_from(clip, _timing.x, 0.06 if first else chain_blend, _speed)
+	_duration = (1.0 - _timing.x) * _clip_len / maxf(_speed, 0.01)
 	# Giữ đà đang chạy cho cú lướt
 	var run_speed := Vector2(obj.velocity.x, obj.velocity.z).length()
 	_lunge0 = maxf(lunge_speed, run_speed * carry_momentum)
@@ -83,15 +167,27 @@ func _start_swing(first: bool) -> void:
 
 ## Tỉ lệ clip hiện tại (0..1)
 func _t() -> float:
-	return _timing.x + _elapsed * animation_speed / maxf(_clip_len, 0.01)
+	return _timing.x + _elapsed * _speed / maxf(_clip_len, 0.01)
 
 
 func _update(delta: float) -> void:
 	_elapsed += delta
+	if not foxy.is_attack_held():
+		_held_from_start = false
+
+	# Nếu đang giữ chuột trái từ đầu đòn 1 vượt ngưỡng ngắn → chuyển sang Hold (tụ lực) trước khi chém trúng
+	var hold_trigger := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or (foxy.current_weapon == Foxy3D.WEAPON_HAMMER and foxy.is_attack_held())
+	if combo_index == 0 and _held_from_start and hold_trigger and _elapsed >= mouse_hold_threshold:
+		if fsm.states.has("hold"):
+			var hold_st: FSMState = fsm.states.hold
+			hold_st.set("initial_hold_time", _elapsed)
+			change_state(hold_st)
+			return
+
 	var t := _t()
 
-	# Đệm phím: bấm lúc nào trong đòn cũng được tính cho đòn kế
-	if not _queued and combo_index < combo_clips.size() - 1 and is_action_pressed("attack"):
+	# Đệm phím: bấm lúc nào trong đòn cũng được tính cho đòn kế (theo số đòn của vũ khí hiện tại)
+	if not _queued and combo_index < _max_combo_count() - 1 and is_action_pressed("attack"):
 		_queued = true
 
 	# Di chuyển: lướt tới (giảm dần) + một phần điều khiển của người chơi
@@ -107,14 +203,35 @@ func _update(delta: float) -> void:
 
 	# Vùng sát thương
 	var active := t >= _timing.y and t < _timing.z
-	foxy.set_sword_active(active)
-	if active and not _struck:
-		_struck = true
-		foxy.strike_objects()
+	if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+		# Búa dùng collider hình tròn riêng (Attack_hammer1 tròn quanh/trước mặt Foxy; Attack_hammer2 tròn tại điểm đập búa xuống đất)
+		foxy.set_sword_active(false)
+		if active:
+			if combo_index == 0:
+				foxy.hammer_circle_strike(hammer_atk1_forward_offset, hammer_atk1_radius, hammer_atk1_push_force, false)
+				if not _struck:
+					_struck = true
+					foxy.strike_objects()
+			elif combo_index == 1 and not _struck:
+				_struck = true
+				foxy.hammer_circle_strike(hammer_atk2_forward_offset, hammer_atk2_radius, hammer_atk2_push_force, true)
+				foxy.strike_objects()
+	else:
+		foxy.set_sword_active(active)
+		if active:
+			if not _struck:
+				_struck = true
+				foxy.strike_objects()
+			if foxy.current_weapon == Foxy3D.WEAPON_FAN:
+				foxy.sweep_fan_hitbox()
+				if combo_index == 2 and not _fan3_wind_spawned and t >= fan_atk3_wind_ratio:
+					_fan3_wind_spawned = true
+					last_fan3_wind_wave = foxy.spawn_fan_wind_wave(false, fan_atk3_wind_distance, fan_atk3_wind_push_speed)
 
 	# Nối đòn kế
 	if _queued and t >= _timing.w and obj.is_on_floor():
 		combo_index += 1
+		_held_from_start = false
 		_start_swing(false)
 		return
 
@@ -122,9 +239,11 @@ func _update(delta: float) -> void:
 	if t >= _timing.z and not _queued:
 		if control_jump():
 			return
-		if dir != Vector3.ZERO and t >= _timing.w:
+		if dir != Vector3.ZERO and t >= _timing.w and not _held_from_start:
 			change_state(fsm.states.move)
 			return
 
 	if _elapsed >= _duration:
+		if combo_index == 0 and _held_from_start and foxy.is_attack_held():
+			foxy._pending_hold_time = _elapsed
 		change_state(next_grounded_state())

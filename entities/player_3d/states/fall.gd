@@ -9,6 +9,8 @@ func _enter() -> void:
 func _update(_delta: float) -> void:
 	if control_ultimate():
 		return
+	if control_dash():
+		return
 	if control_jump():
 		return
 	var moving := control_moving()

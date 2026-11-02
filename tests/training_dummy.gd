@@ -8,6 +8,7 @@ extends StaticBody3D
 ## Số lần trúng qua on_tail_hit (quét vật thể) và qua HurtArea3D (hitbox kiếm)
 var strike_hits: int = 0
 var sword_hits: int = 0
+var last_damage: float = 0.0
 
 @onready var _visual: Node3D = $Visual
 
@@ -16,8 +17,9 @@ func _ready() -> void:
 	add_to_group("tail_hittable")
 	var hurt := get_node_or_null("HurtArea3D") as HurtArea3D
 	if hurt:
-		hurt.hurt.connect(func(_dir: Vector3, _damage: float) -> void:
+		hurt.hurt.connect(func(_dir: Vector3, damage: float) -> void:
 			sword_hits += 1
+			last_damage = damage
 			_bump())
 
 

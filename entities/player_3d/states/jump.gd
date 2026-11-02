@@ -9,6 +9,8 @@ func _enter() -> void:
 func _update(_delta: float) -> void:
 	if control_ultimate():
 		return
+	if control_dash():
+		return
 	control_moving()
 	if obj.velocity.y <= 0.0:
 		change_state(fsm.states.fall)
