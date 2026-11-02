@@ -6,12 +6,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0
 shader = ExtResource("2_dkywx")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = 0.4
+shader_parameter/sway_start_y = null
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_14ebg"]
 _surfaces = [{
@@ -51,23 +51,23 @@ height = 0.35
 [sub_resource type="BoxShape3D" id="BoxShape3D_47uag"]
 size = Vector3(1.4, 0.95, 0.95)
 
-[node name="PyramidChest" type="StaticBody3D" unique_id=1131945161]
+[node name="PyramidChest" type="StaticBody3D" unique_id=1563727042]
 script = ExtResource("1_llu5k")
 
-[node name="Base" type="MeshInstance3D" parent="." unique_id=2085291008]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=737135390]
 mesh = SubResource("ArrayMesh_14ebg")
 
-[node name="LidPivot" type="Node3D" parent="." unique_id=712495181]
+[node name="LidPivot" type="Node3D" parent="." unique_id=1012957837]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, -0.45)
 
-[node name="Lid" type="MeshInstance3D" parent="LidPivot" unique_id=818972795]
+[node name="Lid" type="MeshInstance3D" parent="LidPivot" unique_id=1178620712]
 mesh = SubResource("ArrayMesh_y0xvd")
 
-[node name="TreasureGlow" type="MeshInstance3D" parent="." unique_id=870989409]
+[node name="TreasureGlow" type="MeshInstance3D" parent="." unique_id=767317927]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
 visible = false
 mesh = SubResource("SphereMesh_nse7m")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1663290523]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1320627422]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
 shape = SubResource("BoxShape3D_47uag")

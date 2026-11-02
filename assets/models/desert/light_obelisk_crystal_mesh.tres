@@ -1,0 +1,19 @@
+[gd_resource type="ArrayMesh" format=4]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nt38f"]
+albedo_color = Color(1, 0.85, 0.26, 1)
+emission_enabled = true
+emission = Color(1, 0.85, 0.26, 1)
+emission_energy_multiplier = 1.2
+
+[resource]
+_surfaces = [{
+"aabb": AABB(-0.46, 2.85, -0.46, 0.92, 0.75, 0.92),
+"attribute_data": PackedByteArray("/9hC///YQv//2EL/6sc8/+rHPP/qxzz//9hC///YQv//2EL/6sc8/+rHPP/qxzz/"),
+"format": 34359738383,
+"material": SubResource("StandardMaterial3D_nt38f"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 12,
+"vertex_data": PackedByteArray("H4XrPmZmNkAAAAAAAAAAAGZmZkAAAAAAe+QBJGZmNkAfhes+e+QBJGZmNkAfhes+AAAAAGZmZkAAAAAAH4XrvmZmNkB75IEkH4XrvmZmNkB75IEkAAAAAGZmZkAAAAAAuNbCpGZmNkAfheu+uNbCpGZmNkAfheu+AAAAAGZmZkAAAAAAH4XrPmZmNkB75AGlCh76MNNLqrj/fwAAAAD/v1XPAADLZ9SfVc8AAMtn1J//fwAAAAD/v1XPVk/LZ0SsVc9WT8tnRKz/fwAAAAD/v/9/Vk9WQBmM/39WT1ZAGYz/fwAAAAD/vwRP9WEmuUmu")
+}]

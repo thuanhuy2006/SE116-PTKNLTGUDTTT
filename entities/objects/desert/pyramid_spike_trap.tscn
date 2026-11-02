@@ -6,12 +6,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0
 shader = ExtResource("2_1hvjn")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = 0.4
+shader_parameter/sway_start_y = null
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_0f308"]
 _surfaces = [{
@@ -40,19 +40,19 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_07ccl"]
 size = Vector3(1.55, 0.9, 1.55)
 
-[node name="PyramidSpikeTrap" type="Node3D" unique_id=651741135]
+[node name="PyramidSpikeTrap" type="Node3D" unique_id=79777762]
 script = ExtResource("1_5aclu")
 
-[node name="BasePlate" type="MeshInstance3D" parent="." unique_id=1444812633]
+[node name="BasePlate" type="MeshInstance3D" parent="." unique_id=128680098]
 mesh = SubResource("ArrayMesh_0f308")
 
-[node name="Spikes" type="MeshInstance3D" parent="." unique_id=351918920]
+[node name="Spikes" type="MeshInstance3D" parent="." unique_id=458944393]
 mesh = SubResource("ArrayMesh_1chqh")
 
-[node name="HurtArea" type="Area3D" parent="." unique_id=2059253815]
+[node name="HurtArea" type="Area3D" parent="." unique_id=2033263340]
 collision_layer = 0
 collision_mask = 15
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="HurtArea" unique_id=2027288170]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HurtArea" unique_id=1706342332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_07ccl")

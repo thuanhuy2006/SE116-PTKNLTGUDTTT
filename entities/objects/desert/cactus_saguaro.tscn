@@ -5,12 +5,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0
 shader = ExtResource("1_jcyhf")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = 0.4
+shader_parameter/sway_start_y = null
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_fgy78"]
 _surfaces = [{
@@ -28,11 +28,11 @@ _surfaces = [{
 height = 4.2
 radius = 0.45
 
-[node name="CactusSaguaro" type="StaticBody3D" unique_id=654207908]
+[node name="CactusSaguaro" type="StaticBody3D" unique_id=1941358450]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=360338866]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=447292378]
 mesh = SubResource("ArrayMesh_fgy78")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=189292205]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1722438633]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
 shape = SubResource("CylinderShape3D_4e3gf")

@@ -5,10 +5,10 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_o02kg"]
 render_priority = 0
 shader = ExtResource("1_3xoi3")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
-shader_parameter/tint_variation = 0.1
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
+shader_parameter/tint_variation = null
 shader_parameter/wind_sway = 0.09
 shader_parameter/sway_start_y = 0.35
 
@@ -28,11 +28,11 @@ _surfaces = [{
 height = 1.1
 radius = 0.75
 
-[node name="AgavePlant" type="StaticBody3D" unique_id=1296397384]
+[node name="AgavePlant" type="StaticBody3D" unique_id=1634174900]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=387372089]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1769944384]
 mesh = SubResource("ArrayMesh_c571o")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=527244833]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=455050636]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("CylinderShape3D_6ltx1")

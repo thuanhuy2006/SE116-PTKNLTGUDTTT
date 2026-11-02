@@ -5,12 +5,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0
 shader = ExtResource("1_7m6y5")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = 0.4
+shader_parameter/sway_start_y = null
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_yhiw4"]
 _surfaces = [{
@@ -28,11 +28,11 @@ _surfaces = [{
 height = 1.7
 radius = 0.95
 
-[node name="DesertExtinguishedCampfire" type="StaticBody3D" unique_id=22048469]
+[node name="DesertExtinguishedCampfire" type="StaticBody3D" unique_id=141560785]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1233425516]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=874847978]
 mesh = SubResource("ArrayMesh_yhiw4")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1160566506]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1266291083]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 shape = SubResource("CylinderShape3D_ohrv4")

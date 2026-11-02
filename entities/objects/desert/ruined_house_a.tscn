@@ -12,59 +12,59 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_npo5g"]
 size = Vector3(6, 4, 4)
 
-[node name="RuinedHouseA" type="StaticBody3D" unique_id=1657284132]
+[node name="RuinedHouseA" type="StaticBody3D" unique_id=521811749]
 script = ExtResource("1_p4m6w")
 
-[node name="Blocks" type="Node3D" parent="." unique_id=555620876]
+[node name="Blocks" type="Node3D" parent="." unique_id=350554363]
 
-[node name="B_0_0_0" type="MeshInstance3D" parent="Blocks" unique_id=479554800]
+[node name="B_0_0_0" type="MeshInstance3D" parent="Blocks" unique_id=561420843]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2, 0, -1)
 mesh = ExtResource("2_174f0")
 
-[node name="B_1_0_0" type="MeshInstance3D" parent="Blocks" unique_id=1211462003]
+[node name="B_1_0_0" type="MeshInstance3D" parent="Blocks" unique_id=1822915795]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -1)
 mesh = ExtResource("3_5bfia")
 
-[node name="B_2_0_0" type="MeshInstance3D" parent="Blocks" unique_id=916229186]
+[node name="B_2_0_0" type="MeshInstance3D" parent="Blocks" unique_id=1979808326]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2, 0, -1)
 mesh = ExtResource("2_174f0")
 
-[node name="B_0_0_1" type="MeshInstance3D" parent="Blocks" unique_id=1929104966]
+[node name="B_0_0_1" type="MeshInstance3D" parent="Blocks" unique_id=1769723798]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1)
 mesh = ExtResource("2_174f0")
 
-[node name="B_1_0_1" type="MeshInstance3D" parent="Blocks" unique_id=1691070292]
+[node name="B_1_0_1" type="MeshInstance3D" parent="Blocks" unique_id=419752638]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
 mesh = ExtResource("4_4bco0")
 
-[node name="B_2_0_1" type="MeshInstance3D" parent="Blocks" unique_id=648748383]
+[node name="B_2_0_1" type="MeshInstance3D" parent="Blocks" unique_id=1918473794]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, 1)
 mesh = ExtResource("2_174f0")
 
-[node name="B_0_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1074190992]
+[node name="B_0_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1806292885]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2, 2, -1)
 mesh = ExtResource("5_voke2")
 
-[node name="B_1_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1418817073]
+[node name="B_1_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1697130694]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 2, -1)
 mesh = ExtResource("6_y0fyw")
 
-[node name="B_2_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1104820406]
+[node name="B_2_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1045370294]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 2, -1)
 mesh = ExtResource("7_v5wbi")
 
-[node name="B_0_1_1" type="MeshInstance3D" parent="Blocks" unique_id=1936412341]
+[node name="B_0_1_1" type="MeshInstance3D" parent="Blocks" unique_id=2023331726]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2, 1)
 mesh = ExtResource("5_voke2")
 
-[node name="B_1_1_1" type="MeshInstance3D" parent="Blocks" unique_id=1084960958]
+[node name="B_1_1_1" type="MeshInstance3D" parent="Blocks" unique_id=2063880122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 1)
 mesh = ExtResource("8_orw4m")
 
-[node name="B_2_1_1" type="MeshInstance3D" parent="Blocks" unique_id=2134645789]
+[node name="B_2_1_1" type="MeshInstance3D" parent="Blocks" unique_id=1348092171]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 2, 1)
 mesh = ExtResource("5_voke2")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=4288996]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=464812109]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("BoxShape3D_npo5g")

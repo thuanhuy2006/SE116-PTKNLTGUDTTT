@@ -5,12 +5,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0
 shader = ExtResource("1_wja2a")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = 0.4
+shader_parameter/sway_start_y = null
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_lvtuu"]
 _surfaces = [{
@@ -27,11 +27,11 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_dv735"]
 size = Vector3(1.5, 1.2, 2.5)
 
-[node name="PyramidSarcophagus" type="StaticBody3D" unique_id=718463136]
+[node name="PyramidSarcophagus" type="StaticBody3D" unique_id=986575068]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1348663870]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1553652362]
 mesh = SubResource("ArrayMesh_lvtuu")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1565055216]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2146841383]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("BoxShape3D_dv735")

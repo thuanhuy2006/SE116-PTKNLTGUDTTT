@@ -5,12 +5,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0
 shader = ExtResource("1_d27r3")
-shader_parameter/tint = Color(1, 1, 1, 1)
-shader_parameter/light_steps = 3.0
-shader_parameter/rim_strength = 0.28
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = 0.4
+shader_parameter/sway_start_y = null
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_x80qt"]
 _surfaces = [{
@@ -27,11 +27,11 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_3v80j"]
 size = Vector3(1.2, 0.7, 1.2)
 
-[node name="DesertSkull" type="StaticBody3D" unique_id=680603810]
+[node name="DesertSkull" type="StaticBody3D" unique_id=1361331683]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1151657446]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=2018358049]
 mesh = SubResource("ArrayMesh_x80qt")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1189612965]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2046146190]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("BoxShape3D_3v80j")
