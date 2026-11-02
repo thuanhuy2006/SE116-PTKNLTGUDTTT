@@ -55,6 +55,9 @@
 [ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="53_6outy"]
 [ext_resource type="Script" uid="uid://dbelvhw6os04o" path="res://ui/forest_hud.gd" id="54_85v5j"]
 [ext_resource type="PackedScene" uid="uid://bdxjduova28d8" path="res://entities/player/player.tscn" id="55_e74en"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/ancient_rope_bridge.tscn" id="56_7edw8"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/blast_rock_pile.tscn" id="57_5iasi"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/tnt_barrel.tscn" id="58_mv4uo"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ps4na"]
 sky_top_color = Color(0.26, 0.56, 0.88, 1)
@@ -807,9 +810,6 @@ size = Vector3(2, 85, 90)
 [sub_resource type="BoxShape3D" id="BoxShape3D_v2fs2"]
 size = Vector3(2, 85, 14)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_xufk5"]
-size = Vector3(2, 85, 62)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_ad4ji"]
 size = Vector3(2, 85, 48)
 
@@ -1432,7 +1432,6 @@ shadow_enabled = true
 directional_shadow_max_distance = 135.0
 script = ExtResource("2_7edw8")
 sun = NodePath(".")
-allow_manual_switch = false
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="Environment" unique_id=7333990]
 environment = SubResource("Environment_kps3x")
@@ -2438,10 +2437,6 @@ shape = SubResource("BoxShape3D_kt7ou")
 [node name="SideWall_Dunes_EastLower" type="CollisionShape3D" parent="DesertBorder/InvisibleBoundaryWalls" unique_id=828328639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97, 42.5, 81)
 shape = SubResource("BoxShape3D_v2fs2")
-
-[node name="SideWall_Dunes_EastUpper" type="CollisionShape3D" parent="DesertBorder/InvisibleBoundaryWalls" unique_id=1626553117]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93, 42.5, 43)
-shape = SubResource("BoxShape3D_xufk5")
 
 [node name="SideWall_NorthRiver_West" type="CollisionShape3D" parent="DesertBorder/InvisibleBoundaryWalls" unique_id=455713163]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 144, 42.5, 52)
@@ -4563,3 +4558,26 @@ script = ExtResource("54_85v5j")
 
 [node name="Player" parent="." unique_id=1031472584 instance=ExtResource("55_e74en")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 162.07797, 16.113026, 61.647095)
+
+[node name="AncientRopeBridge" parent="." unique_id=685189318 instance=ExtResource("56_7edw8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.081726, 25.105783, 25.96849)
+span_length = 45.0
+height_difference = 12.0
+deck_width = 3.2
+sag = 2.6
+landing_length = 2.8
+post_depth = 6.0
+tower_height = 4.9
+handrail_height = 1.75
+tower_lean = 18.0
+broken_plank_chance = 0.23
+broken_rope_chance = 0.11
+weathering = 0.0
+
+[node name="BlastRockPile" parent="." unique_id=1925442114 instance=ExtResource("57_5iasi")]
+transform = Transform3D(-4.3711385e-08, 0, -0.99999994, 0, 1, 0, 0.99999994, 0, -4.3711385e-08, 141.6681, 37, 25.972324)
+rock_count = 34
+extra_block_height = 3.3
+
+[node name="TntBarrel" parent="." unique_id=1122233556 instance=ExtResource("58_mv4uo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 139.72813, 37.22959, 25.97261)

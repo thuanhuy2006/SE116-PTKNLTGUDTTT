@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/objects/desert/ancient_rope_bridge.gd" id="1_fvxax"]
+
+[node name="AncientRopeBridge" type="Node3D" unique_id=685189318]
+script = ExtResource("1_fvxax")
