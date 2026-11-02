@@ -74,25 +74,25 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_oxl4d"]
 size = Vector3(2, 16, 2)
 
-[node name="DesertTree" type="StaticBody3D" unique_id=1327806885]
+[node name="DesertTree" type="StaticBody3D" unique_id=797185826]
 collision_mask = 0
 script = ExtResource("1_sqqpk")
 
-[node name="Palm" type="MeshInstance3D" parent="." unique_id=937263049]
+[node name="Palm" type="MeshInstance3D" parent="." unique_id=1963094628]
 mesh = SubResource("ArrayMesh_orco3")
 
-[node name="Saguaro" type="MeshInstance3D" parent="." unique_id=2097339310]
+[node name="Saguaro" type="MeshInstance3D" parent="." unique_id=881064309]
 visible = false
 mesh = SubResource("ArrayMesh_fgy78")
 
-[node name="DeadTree" type="MeshInstance3D" parent="." unique_id=475034247]
+[node name="DeadTree" type="MeshInstance3D" parent="." unique_id=203562475]
 visible = false
 mesh = SubResource("ArrayMesh_qioyb")
 
-[node name="Bush" type="MeshInstance3D" parent="." unique_id=296398655]
+[node name="Bush" type="MeshInstance3D" parent="." unique_id=571366586]
 visible = false
 mesh = SubResource("ArrayMesh_bm31p")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=14585907]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1700062809]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
 shape = SubResource("BoxShape3D_oxl4d")

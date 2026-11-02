@@ -48,30 +48,30 @@ size = Vector3(1.8, 2.2, 1.2)
 height = 3.3
 radius = 0.65
 
-[node name="WindChimeTotem" type="StaticBody3D" unique_id=1431247599]
+[node name="WindChimeTotem" type="StaticBody3D" unique_id=1810840566]
 script = ExtResource("1_thrrk")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1633823825]
+[node name="Visual" type="Node3D" parent="." unique_id=849725670]
 
-[node name="BasePost" type="MeshInstance3D" parent="Visual" unique_id=1791184307]
+[node name="BasePost" type="MeshInstance3D" parent="Visual" unique_id=605510696]
 mesh = SubResource("ArrayMesh_mgkt8")
 
-[node name="ChimeTubes" type="MeshInstance3D" parent="Visual" unique_id=871240269]
+[node name="ChimeTubes" type="MeshInstance3D" parent="Visual" unique_id=1226089281]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.05, 0)
 mesh = SubResource("ArrayMesh_kyy1w")
 
-[node name="AuraOrb" type="MeshInstance3D" parent="Visual" unique_id=1060026288]
+[node name="AuraOrb" type="MeshInstance3D" parent="Visual" unique_id=816384107]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.45, 0)
 mesh = SubResource("SphereMesh_fjba1")
 
-[node name="BulletCatchArea" type="Area3D" parent="." unique_id=1084495008]
+[node name="BulletCatchArea" type="Area3D" parent="." unique_id=1243891701]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
 collision_layer = 0
 collision_mask = 15
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BulletCatchArea" unique_id=70677640]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BulletCatchArea" unique_id=1470763496]
 shape = SubResource("BoxShape3D_eir1y")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1378268570]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1902176359]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0)
 shape = SubResource("CylinderShape3D_fe3p6")

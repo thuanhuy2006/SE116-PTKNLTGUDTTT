@@ -27,11 +27,11 @@ _surfaces = [{
 [sub_resource type="SphereShape3D" id="SphereShape3D_t42lf"]
 radius = 0.95
 
-[node name="SandstoneBoulder" type="StaticBody3D" unique_id=1201872079]
+[node name="SandstoneBoulder" type="StaticBody3D" unique_id=979101888]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=684554657]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1529963547]
 mesh = SubResource("ArrayMesh_eh6b7")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1301308983]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1550946683]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("SphereShape3D_t42lf")

@@ -40,19 +40,19 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_07ccl"]
 size = Vector3(1.55, 0.9, 1.55)
 
-[node name="PyramidSpikeTrap" type="Node3D" unique_id=79777762]
+[node name="PyramidSpikeTrap" type="Node3D" unique_id=365233151]
 script = ExtResource("1_5aclu")
 
-[node name="BasePlate" type="MeshInstance3D" parent="." unique_id=128680098]
+[node name="BasePlate" type="MeshInstance3D" parent="." unique_id=1105881637]
 mesh = SubResource("ArrayMesh_0f308")
 
-[node name="Spikes" type="MeshInstance3D" parent="." unique_id=458944393]
+[node name="Spikes" type="MeshInstance3D" parent="." unique_id=1242132634]
 mesh = SubResource("ArrayMesh_1chqh")
 
-[node name="HurtArea" type="Area3D" parent="." unique_id=2033263340]
+[node name="HurtArea" type="Area3D" parent="." unique_id=711068774]
 collision_layer = 0
 collision_mask = 15
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="HurtArea" unique_id=1706342332]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HurtArea" unique_id=872321780]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_07ccl")

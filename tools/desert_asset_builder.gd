@@ -1434,13 +1434,26 @@ static func _mesh_house_block(mat: Material, kind: String) -> ArrayMesh:
 				_add_frustum_ring(st, Vector3(xv, 1.48, 0.65), Vector3(xv, 1.48, 1.24), 0.09, 0.08, 6, wood)
 			_add_oriented_box(st, Vector3(0.42, 0.72, 1.00), Vector3(0.44, 0.20, 0.06), Vector3.ZERO, brick, brick_dark)
 		"wall_broken":
-			# Khối góc/tường tầng trên bị sập vỡ nham nhở (2×2×2 m) lộ gạch nung và xà gỗ gãy nghiêng
-			_add_tapered_block(st, Vector3(0, 0, 0), 0.82, Vector2(2.00, 2.00), Vector2(1.94, 1.94), adobe_dark, brick_dark)
-			_add_tapered_block(st, Vector3(-0.35, 0.82, -0.25), 0.56, Vector2(1.22, 1.38), Vector2(1.08, 1.22), brick, brick_dark)
-			_add_tapered_block(st, Vector3(-0.55, 1.38, -0.45), 0.34, Vector2(0.76, 0.86), Vector2(0.66, 0.76), adobe, brick)
-			_add_frustum_ring(st, Vector3(-0.55, 1.32, 0.15), Vector3(0.95, 0.48, 0.55), 0.09, 0.08, 6, wood_dark)
-			_add_frustum_ring(st, Vector3(-0.35, 1.15, -0.45), Vector3(0.88, 0.55, -0.62), 0.08, 0.07, 6, wood)
-			_add_octa_sphere(st, Vector3(0.42, 0.92, 0.32), Vector3(0.36, 0.22, 0.32), adobe_dark)
+			# Khối góc/tường tầng trên bị sập dạng cầu thang sa mạc (2×2×2 m):
+			# Bậc thấp (0.72m) -> Bậc cao (1.38m) -> Sàn mái phẳng (2.0m) giúp người chơi leo lên mái nhà!
+			# 1. Bậc 1: Thềm móng đá & gạch nung sa mạc cao 0.72m (mặt trên phẳng ở y=0.72m, kích thước 2.0×2.0m)
+			_add_tapered_block(st, Vector3(0, 0, 0), 0.72, Vector2(2.00, 2.00), Vector2(1.96, 1.96), adobe_dark, brick_dark)
+			_add_oriented_box(st, Vector3(0.0, 0.72, 0.48), Vector3(1.92, 0.04, 0.96), Vector3.ZERO, brick, adobe)
+
+			# 2. Bậc 2: Thềm gạch nung sa mạc tầng giữa cao 1.38m (mặt trên phẳng ở y=1.38m, chiếm nửa trong z < 0)
+			_add_tapered_block(st, Vector3(0, 0.72, -0.48), 0.66, Vector2(1.96, 1.04), Vector2(1.92, 0.98), brick, brick_dark)
+			_add_oriented_box(st, Vector3(0.0, 1.38, -0.48), Vector3(1.88, 0.04, 0.92), Vector3.ZERO, brick.lightened(0.08), brick)
+
+			# 3. Mảng tường vỡ góc ngoài nhô cao 1.85m tạo hình sứt mẻ tự nhiên
+			_add_tapered_block(st, Vector3(-0.72, 1.38, -0.72), 0.48, Vector2(0.52, 0.52), Vector2(0.42, 0.42), adobe, brick_dark)
+
+			# 4. Xà gỗ gãy nghiêng nối từ tường vỡ xuống bậc thang như tay vịn dầm nhà sập
+			_add_frustum_ring(st, Vector3(-0.68, 1.82, -0.68), Vector3(0.65, 1.38, -0.22), 0.08, 0.07, 6, wood)
+			_add_frustum_ring(st, Vector3(-0.45, 1.38, 0.15), Vector3(0.85, 0.72, 0.55), 0.07, 0.06, 6, wood_dark)
+
+			# 5. Đá sa thạch và gạch vụn nhỏ dẹp rải ở mép bậc
+			_add_octa_sphere(st, Vector3(0.65, 0.78, 0.62), Vector3(0.24, 0.12, 0.20), stone_base)
+			_add_octa_sphere(st, Vector3(-0.62, 0.76, 0.68), Vector3(0.26, 0.11, 0.22), brick_dark)
 		"corner_base":
 			# Khối trụ góc tầng dưới 2×2×2 m có đá tảng bo góc
 			_add_tapered_block(st, Vector3(0, 0, 0), 0.40, Vector2(2.04, 2.04), Vector2(2.00, 2.00), stone_base, adobe_dark)

@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_4j6rq"]
 [ext_resource type="Script" uid="uid://dvfilvtkh4x3t" path="res://scripts/day_night_cylce.gd" id="2_7edw8"]
 [ext_resource type="PackedScene" uid="uid://dmlitvb3e7hdr" path="res://entities/objects/sea_water.tscn" id="3_7fptw"]
-[ext_resource type="MeshLibrary" uid="uid://cdnldngyojk0r" path="res://assets/meshlib/desert_library.meshlib" id="4_5iasi"]
+[ext_resource type="MeshLibrary" uid="uid://clfnbxnm05r3c" path="res://assets/meshlib/desert_library.meshlib" id="4_5iasi"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/broken_wooden_pier.tscn" id="6_okybq"]
 [ext_resource type="PackedScene" uid="uid://d3jxc1ojqihny" path="res://entities/objects/day_night_objects/lotus.tscn" id="7_oqh8a"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_chest.tscn" id="8_x5r60"]
@@ -54,10 +54,12 @@
 [ext_resource type="Script" uid="uid://bih0fxf0akw42" path="res://components/level_goal.gd" id="52_o3lkr"]
 [ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="53_6outy"]
 [ext_resource type="Script" uid="uid://dbelvhw6os04o" path="res://ui/forest_hud.gd" id="54_85v5j"]
-[ext_resource type="PackedScene" uid="uid://bdxjduova28d8" path="res://entities/player/player.tscn" id="55_e74en"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/ancient_rope_bridge.tscn" id="56_7edw8"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/blast_rock_pile.tscn" id="57_5iasi"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="57_7fptw"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/tnt_barrel.tscn" id="58_mv4uo"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/destructible_container.tscn" id="59_destructible_container"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/desert_battle_remains.tscn" id="60_desert_battle_remains"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ps4na"]
 sky_top_color = Color(0.26, 0.56, 0.88, 1)
@@ -892,6 +894,9 @@ size = Vector3(1.8, 0.22, 1.8)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6a15w"]
 albedo_color = Color(0.75, 0.58, 0.32, 1)
+emission_enabled = true
+emission = Color(0.96, 0.96, 0.98, 1)
+emission_energy_multiplier = 0.65
 
 [sub_resource type="SphereMesh" id="SphereMesh_hrd4y"]
 radius = 0.9
@@ -1407,6 +1412,8 @@ size = Vector3(5.5, 5.5, 5.5)
 [sub_resource type="SphereMesh" id="SphereMesh_octtu"]
 radius = 1.1
 height = 2.2
+radial_segments = 10
+rings = 5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7o0hp"]
 albedo_color = Color(0.75, 0.32, 1, 1)
@@ -1419,7 +1426,7 @@ size = Vector3(476, 2, 356)
 
 [node name="DesertRegion" type="Node3D" unique_id=421803120 node_paths=PackedStringArray("player", "spawn_point")]
 script = ExtResource("1_4j6rq")
-player = NodePath("Player")
+player = NodePath("")
 spawn_point = NodePath("Gameplay/SpawnPoint")
 
 [node name="Environment" type="Node3D" parent="." unique_id=880928420]
@@ -2734,11 +2741,6 @@ house_style = 0
 [node name="House_MidNorth_Bazaar" parent="Regions/R02_ThungLungLang" unique_id=320727096 instance=ExtResource("12_13fo1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 5, 130)
 
-[node name="House_MidCenter_1F" parent="Regions/R02_ThungLungLang" unique_id=1723418486 instance=ExtResource("12_13fo1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 5, 136)
-length_cells = 3
-house_style = 0
-
 [node name="House_EastGate_Tower" parent="Regions/R02_ThungLungLang" unique_id=235531774 instance=ExtResource("12_13fo1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 5, 148.3347)
 length_cells = 2
@@ -2843,6 +2845,54 @@ surface_material_override/0 = SubResource("StandardMaterial3D_k5jsc")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
 shape = SubResource("BoxShape3D_ixmgw")
 
+[node name="VillageRoofSecretChest" parent="Regions/R02_ThungLungLang" unique_id=310000001 instance=ExtResource("8_x5r60")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 42.8767, 12.719524, 118.21882)
+
+[node name="Pot_VillageRoof" parent="Regions/R02_ThungLungLang" unique_id=310000002 instance=ExtResource("59_destructible_container")]
+transform = Transform3D(0.9800666, 0, 0.1986693, 0, 1, 0, -0.1986693, 0, 0.9800666, 44.076702, 12.719524, 117.818825)
+
+[node name="WestCliffJumpOutcrop" parent="Regions/R02_ThungLungLang" unique_id=310000003 instance=ExtResource("11_3m7nh")]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 33, 5.010524, 141)
+
+[node name="Crate_LowerVillage" parent="Regions/R02_ThungLungLang" unique_id=310000004 instance=ExtResource("59_destructible_container")]
+transform = Transform3D(1.0381666, 0, 0.1569085, 0, 1.05, 0, -0.1569085, 0, 1.0381666, 65, 3, 167)
+kind = 1
+
+[node name="Pot_LowerVillage" parent="Regions/R02_ThungLungLang" unique_id=310000005 instance=ExtResource("59_destructible_container")]
+transform = Transform3D(0.907575, 0, -0.280744, 0, 0.95, 0, 0.280744, 0, 0.907575, 66.4, 3, 167.6)
+
+[node name="Pot_Bazaar_A" parent="Regions/R02_ThungLungLang" unique_id=310000006 instance=ExtResource("59_destructible_container")]
+transform = Transform3D(0.921061, 0, 0.3894183, 0, 1, 0, -0.3894183, 0, 0.921061, 49, 5, 131)
+
+[node name="Pot_Bazaar_B" parent="Regions/R02_ThungLungLang" unique_id=310000007 instance=ExtResource("59_destructible_container")]
+transform = Transform3D(0.9653428, 0, -0.5273703, 0, 1.1, 0, 0.5273703, 0, 0.9653428, 50, 5, 129.6)
+
+[node name="Crate_PlazaEast" parent="Regions/R02_ThungLungLang" unique_id=310000008 instance=ExtResource("59_destructible_container")]
+transform = Transform3D(1.0331464, 0, 0.3771966, 0, 1.1, 0, -0.3771966, 0, 1.0331464, 101, 5, 128)
+kind = 1
+
+[node name="Pot_PlazaEast" parent="Regions/R02_ThungLungLang" unique_id=310000009 instance=ExtResource("59_destructible_container")]
+transform = Transform3D(0.8820612, 0, -0.1788029, 0, 0.9, 0, 0.1788029, 0, 0.8820612, 102.4, 5, 129)
+
+[node name="VillagePlazaCampfire" parent="Regions/R02_ThungLungLang" unique_id=310000010 instance=ExtResource("10_5ar0r")]
+transform = Transform3D(1.0945084, 0, 0.109817, 0, 1.1, 0, -0.109817, 0, 1.0945084, 84, 5, 148)
+
+[node name="BattleRemains_PlazaEast" parent="Regions/R02_ThungLungLang" unique_id=310000011 instance=ExtResource("60_desert_battle_remains")]
+transform = Transform3D(1.013149, 0, -0.428362, 0, 1.1, 0, 0.428362, 0, 1.013149, 101, 5, 147)
+
+[node name="BattleRemains_PlazaSW" parent="Regions/R02_ThungLungLang" unique_id=310000012 instance=ExtResource("60_desert_battle_remains")]
+transform = Transform3D(0.949103, 0, 0.649344, 0, 1.15, 0, -0.649344, 0, 0.949103, 70, 5, 149)
+style = 1
+random_seed = 202
+
+[node name="BattleRemains_PlazaNorth" parent="Regions/R02_ThungLungLang" unique_id=310000013 instance=ExtResource("60_desert_battle_remains")]
+transform = Transform3D(0.9800666, 0, 0.1986693, 0, 1, 0, -0.1986693, 0, 0.9800666, 92, 5, 129)
+style = 2
+random_seed = 303
+
+[node name="WellRuinedBoulder" parent="Regions/R02_ThungLungLang" unique_id=310000014 instance=ExtResource("11_3m7nh")]
+transform = Transform3D(1.096979, 0, 0.599278, 0, 1.25, 0, -0.599278, 0, 1.096979, 81, 5, 129.6)
+
 [node name="R03_ConCat" type="Node3D" parent="Regions" unique_id=1168243394]
 
 [node name="DuneQuicksand_1" parent="Regions/R03_ConCat" unique_id=1032759694 instance=ExtResource("20_7et22")]
@@ -2890,7 +2940,7 @@ transform = Transform3D(0.8358602, 0, 0.83290917, 0, 1.18, 0, -0.83290917, 0, 0.
 transform = Transform3D(0.9957476, 0, -0.63315606, 0, 1.18, 0, 0.63315606, 0, 0.9957476, 67, 17, 80)
 
 [node name="SpineDivideRock_12" parent="Regions/R03_ConCat" unique_id=1883402568 instance=ExtResource("22_kpxd6")]
-transform = Transform3D(-0.39971015, 0, -1.1102395, 0, 1.18, 0, 1.1102395, 0, -0.39971015, 67, 17, 71)
+transform = Transform3D(-0.39971015, 0, -1.1102395, 0, 1.18, 0, 1.1102395, 0, -0.39971015, 67, 17, 72.67037)
 
 [node name="SpineDivideRock_13" parent="Regions/R03_ConCat" unique_id=1788192492 instance=ExtResource("22_kpxd6")]
 transform = Transform3D(-1.1708258, 0, 0.146856, 0, 1.18, 0, -0.146856, 0, -1.1708258, 67, 21, 62)
@@ -4556,9 +4606,6 @@ script = ExtResource("54_85v5j")
 
 [node name="Bullets" type="Node3D" parent="." unique_id=35423076]
 
-[node name="Player" parent="." unique_id=1031472584 instance=ExtResource("55_e74en")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 162.07797, 16.113026, 61.647095)
-
 [node name="AncientRopeBridge" parent="." unique_id=685189318 instance=ExtResource("56_7edw8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.081726, 25.105783, 25.96849)
 span_length = 45.0
@@ -4581,3 +4628,6 @@ extra_block_height = 3.3
 
 [node name="TntBarrel" parent="." unique_id=1122233556 instance=ExtResource("58_mv4uo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 139.72813, 37.22959, 25.97261)
+
+[node name="Player" parent="." unique_id=380979789 instance=ExtResource("57_7fptw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.542744, 15.275322, 110.28606)

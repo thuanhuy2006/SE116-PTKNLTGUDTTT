@@ -43,27 +43,27 @@ radius = 0.65
 height = 5.2
 radius = 0.65
 
-[node name="SandstoneTemple" type="StaticBody3D" unique_id=1729982259]
+[node name="SandstoneTemple" type="StaticBody3D" unique_id=501166703]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=2039398080]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=2107908417]
 mesh = SubResource("ArrayMesh_0jmf7")
 
-[node name="BaseCol" type="CollisionShape3D" parent="." unique_id=133555028]
+[node name="BaseCol" type="CollisionShape3D" parent="." unique_id=1021500261]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_ju1k1")
 
-[node name="PillarCol_1" type="CollisionShape3D" parent="." unique_id=1252782957]
+[node name="PillarCol_1" type="CollisionShape3D" parent="." unique_id=1051197032]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 3.4, -3.4)
 shape = SubResource("CylinderShape3D_2dfud")
 
-[node name="PillarCol_2" type="CollisionShape3D" parent="." unique_id=27523385]
+[node name="PillarCol_2" type="CollisionShape3D" parent="." unique_id=2141555781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 3.4, -3.4)
 shape = SubResource("CylinderShape3D_3xnbi")
 
-[node name="PillarCol_3" type="CollisionShape3D" parent="." unique_id=895756560]
+[node name="PillarCol_3" type="CollisionShape3D" parent="." unique_id=33135218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 3.4, 3.4)
 shape = SubResource("CylinderShape3D_owc4d")
 
-[node name="PillarCol_4" type="CollisionShape3D" parent="." unique_id=1976937957]
+[node name="PillarCol_4" type="CollisionShape3D" parent="." unique_id=1494375474]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 3.4, 3.4)
 shape = SubResource("CylinderShape3D_3nqiw")

@@ -40,26 +40,26 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_ne6o1"]
 size = Vector3(3.2, 3.6, 3.2)
 
-[node name="AncientZipline" type="Node3D" unique_id=1933302687]
+[node name="AncientZipline" type="Node3D" unique_id=1080347067]
 script = ExtResource("1_a5501")
 
-[node name="StartPole" type="MeshInstance3D" parent="." unique_id=1644181484]
+[node name="StartPole" type="MeshInstance3D" parent="." unique_id=1881013015]
 mesh = SubResource("ArrayMesh_cfltf")
 
-[node name="EndPole" type="MeshInstance3D" parent="." unique_id=16729634]
+[node name="EndPole" type="MeshInstance3D" parent="." unique_id=969014061]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -24, 72)
 mesh = SubResource("ArrayMesh_cfltf")
 
-[node name="CableMesh" type="MeshInstance3D" parent="." unique_id=289961828]
+[node name="CableMesh" type="MeshInstance3D" parent="." unique_id=1403422014]
 
-[node name="Trolley" type="MeshInstance3D" parent="." unique_id=947659340]
+[node name="Trolley" type="MeshInstance3D" parent="." unique_id=1714883385]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 0)
 mesh = SubResource("ArrayMesh_f5nop")
 
-[node name="GrabArea" type="Area3D" parent="." unique_id=549500889]
+[node name="GrabArea" type="Area3D" parent="." unique_id=1944719591]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 collision_layer = 0
 collision_mask = 15
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GrabArea" unique_id=750359333]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrabArea" unique_id=1000255944]
 shape = SubResource("BoxShape3D_ne6o1")

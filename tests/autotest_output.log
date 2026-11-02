@@ -1,0 +1,18 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== [1/3] Đang sinh toàn bộ Assets 3D & Dựng Map Sa Mạc 192×132 ô ===
+DesertAssetBuilder: Đã tạo xong toàn bộ assets sa mạc & kim tự tháp 3D!
+Đã dựng hoàn chỉnh Bản Đồ Hoang Mạc & Cổ Tích: res://levels/desert/desert_region.tscn (192 × 132 ô = 384 × 264 m)
+=== [2/3] Đang nạp và kiểm tra cấu trúc res://levels/desert/desert_region.tscn ===
+=== [3/3] Kiểm tra hoạt động của các Cơ quan Giải đố Mới ===
+  + SunMoonTotem kích hoạt thành công (totems=2, was_night=false)
+  + SolarMirror xoay thành công (180.0° -> 225.0°)
+  + WindChimeTotem (6) & HieroglyphDial (5) hoạt động tốt!
+  + Cụm 1: Thung Lũng Làng (9 nhà đất nung 1-3 tầng, House_UpperNorth_3F_Tower có 33 khối 3D)
+  + Tường địa hình 1 block rìa map + InvisibleBoundaryWalls (252 vùng chặn vô hình chống nhảy từ núi cao) hoạt động tốt!
+=== [4/4] Kiểm tra các Vật Thể Mới tại Khu Vực 2 (Thung Lũng Làng) ===
+  + Rương ẩn nóc nhà VillageRoofSecretChest đặt chuẩn xác tại y=9.00m (Parkour sườn Tây -> nóc nhà 2F -> nóc 1F)
+  + Tìm thấy 7 Thùng gỗ / Bình gốm (DestructibleContainer) bố trí quanh Khu 2
+  + Cơ chế phá hủy DestructibleContainer bằng quất đuôi (on_tail_hit) hoạt động hoàn hảo!
+  + 3 Cụm phế tích chiến trường cổ DesertBattleRemains (giáo cắm nghiêng, đôi giáo chéo, khiên vỡ) bố trí chuẩn viền ngoài quảng trường!
+=== PASS: Toàn bộ 15 Assets mới, 7 hệ thống giải đố và Map Sa Mạc 192×132 ô hoạt động hoàn hảo! ===
