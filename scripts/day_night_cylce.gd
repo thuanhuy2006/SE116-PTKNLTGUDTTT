@@ -9,8 +9,8 @@ extends Node
 ## Ban đêm chính đèn này làm mặt trăng (luôn ở trên trời, ánh xanh lam) để cảnh không tối đen
 @export var moon_energy: float = 0.3
 @export var moon_color: Color = Color(0.55, 0.65, 1.0)
-## Cho phép người chơi bấm phím time_switch (U) mọi lúc; đặt false ở màn dùng Trụ Nhật Nguyệt
-@export var allow_manual_switch: bool = true
+## Tự xử lý phím `time_switch` (đổi giờ ở bất cứ đâu). Tắt ở màn có DayNightZone – khi đó khu tự xử lý phím.
+@export var handle_input: bool = true
 
 const DAY := 0.5
 const NIGHT := 0.0
@@ -32,9 +32,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not allow_manual_switch:
-		return
-	if InputMap.has_action("time_switch") and event.is_action_pressed("time_switch"):
+	if handle_input and InputMap.has_action("time_switch") and event.is_action_pressed("time_switch"):
 		DayNight.toggle()
 
 

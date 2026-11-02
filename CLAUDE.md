@@ -1,39 +1,81 @@
-# CLAUDE.md – Foxy: Echo of the Wild
+# CLAUDE.md – Foxy Adventure (tên tạm)
 
 Hướng dẫn cho Claude (và thành viên mới) khi làm việc trong project này. Trả lời và viết comment bằng tiếng Việt, giữ tên biến / hàm / node bằng tiếng Anh.
 
+Tài liệu thiết kế gốc: **GDD v2 (24/10/2026)** – `GDD_Foxy_Adventure.docx`. Khi CLAUDE.md và GDD khác nhau về *thiết kế*, theo GDD; khi khác nhau về *code hiện có*, CLAUDE.md mô tả đúng hiện trạng.
+
 ## Tổng quan
 
-- Game platformer **2.5D** về chú cáo Foxy bảo vệ hệ sinh thái khỏi thực thể ngoài hành tinh. Đồ án cuối khóa môn SE116.
-- **Godot 4.7**, GDScript. Renderer **GL Compatibility**. Physics 3D: **Jolt**.
-- Phong cách hình ảnh: nhân vật là **pixel art 2D trên `Sprite3D` (billboard)**, môi trường dựng bằng **GridMap 3D** (model low-poly .glb).
-- Góc nhìn **3/4 từ trên xuống**: nhân vật di chuyển trên mặt phẳng **X–Z** (lên/xuống/trái/phải) và nhảy theo trục **Y**. Không khóa trục Z.
-- Main scene: `levels/forest/forest_region.tscn` – màn khu Rừng hoàn chỉnh (13 câu đố + boss), lấy từ project `foxy-echo-forest-demo` và chạy với Foxy của nhóm. Hai màn cũ `levels/level_1/stage_1.tscn`, `levels/forest/forest_1.tscn` vẫn giữ.
-- Cơ chế cốt lõi theo GDD: **Echo** (tạo bản sao đứng yên làm bệ đỡ / đè công tắc / mồi nhử) và **dịch chuyển ngày – đêm**. Ngày/đêm đã có khung; Echo, attack, shoot, dash **chưa được triển khai** (mới có action trong Input Map).
+- Game **action-adventure 3D**, camera top-down nghiêng khóa góc, **thiên về chiến đấu** (combat "sướng tay"), giải đố chỉ là phần nhẹ. Đồ án cuối khóa môn SE116.
+- Foxy (chú cáo) giải cứu các vùng đất khỏi thực thể ngoài hành tinh bám vào các Lõi Sự sống. Mỗi khu vực: 1 màn khám phá + 1 màn boss; hạ boss → mở vũ khí mới + khu vực mới.
+- **Cơ chế cốt lõi**: 4 vũ khí mở khóa dần (Kiếm – Rừng, Quạt – Sa mạc, Súng – Đầm lầy, Búa – Núi đá), nâng cấp skill bằng nguyên liệu rơi từ quái; **ngày – đêm chỉ có trong "khu ngày đêm"** của mỗi map (điểm nhấn, dùng ít).
+- **Cơ chế Echo đã bị bỏ hoàn toàn** khỏi thiết kế. Code Echo còn sót trong project là di sản – không phát triển thêm, không dùng cho nội dung mới (xem mục "Code di sản").
+- **Godot 4.7**, GDScript. Renderer **GL Compatibility** (GDD ghi Forward+ / Mobile nhưng project đang dùng Compatibility – giữ nguyên trừ khi cả nhóm quyết đổi). Physics 3D: **Jolt**.
+- MVP theo GDD: Foxy, Kiếm + Quạt, 2 khu vực (Rừng rậm, Sa mạc) mỗi khu 1 màn khám phá + 1 boss, skill Mốc 1–2, mỗi map 1 khu ngày đêm, lửa trại, HUD và menu cơ bản.
+
+## Trụ cột thiết kế (GDD 1.2) – dùng để quyết định khi phân vân
+
+1. **Combat sướng tay**: sức mạnh nằm ở tay người chơi, không ở chỉ số. Game feel (hitstop, rung, âm thanh, đẩy lùi, nháy trắng) là ưu tiên.
+2. **Vũ khí là chìa khóa**: mỗi vũ khí mở cách đánh mới và vùng đất mới, kể cả ở map cũ.
+3. **Quay lại có lý do**: map cũ luôn còn khu ẩn, nguyên liệu, thử thách chờ vũ khí sau.
+4. **Ngày đêm là khoảnh khắc đặc biệt**: dùng ít, mỗi lần dùng phải đáng nhớ.
+
+## Nguyên tắc thiết kế màn (level design)
+
+Hướng đi hiện tại của nhóm: **map rộng, cho người chơi tự khám phá và có nhiều không gian đánh quái**, không bắt người chơi đi tuyến tính qua chuỗi câu đố. Khi dựng / sửa màn:
+
+- **Cấu trúc hub & nhánh** (GDD 6.1): hub trung tâm có lửa trại → 2 nhánh tỏa ra, mỗi nhánh 2–3 trận đánh + 1 đoạn khám phá bằng vũ khí của map → đường tắt về hub ở cuối nhánh → cổng boss. Thêm 1 khu ngày đêm và 1–2 khu ẩn (cần vũ khí map sau).
+- **Không gian mở, nhiều lối**: vùng chơi là các "phòng" rộng nối nhau bằng nhiều đường (vòng lặp, lối phụ, đường tắt mở từ phía trong), không phải một hành lang dài. Người chơi được chọn đi đâu trước; vùng chưa đi tới được vẫn nhìn thấy (gợi tò mò, gợi khu ẩn).
+- **Đấu trường đủ rộng để đánh**: khu đánh quái là mặt bằng phẳng, thoáng, tối thiểu khoảng **16 × 16 m** (đấu trường lớn / cao trào 24 × 24 m trở lên), ít vật cản ở giữa, có vài vật để tận dụng (cây cho Lợn rừng đâm vào, gờ thấp để nhảy chém). Camera thấy bán kính ~10 m quanh Foxy → đấu trường phải nằm gọn trong khung hình khi đứng giữa.
+- **Hành lang nối** rộng ≥ 4 m (2 ô); lối 1 ô chỉ dùng cho lối phụ / khu ẩn ngắn. Không đặt trận đánh lớn trong lối hẹp (trừ khi cố ý, ví dụ lối hẹp có Lợn rừng để dạy né).
+- **Nhịp màn**: xen kẽ *đánh – khám phá – nghỉ*. Trước khu đánh lớn có điểm đổi vũ khí an toàn / lửa trại. Mỗi loại quái mới được giới thiệu riêng (1–2 con) trước khi trộn vào bầy (GDD 6.4: giới thiệu → luyện tập → thử thách → kết hợp).
+- **Câu đố vẫn nằm trên đường chính, nhưng giải bằng vũ khí**: câu đố là cách để người chơi *dùng vũ khí tương tác với map* mà vượt qua (kiếm chém dây leo / dây leo gai / khúc gỗ, quạt thổi đống lá – cát và hút vật ở xa, súng bắn công tắc xa / dây treo cầu, búa đập đá – sàn nứt – cọc; GDD 3.7, 5.4). Mỗi câu đố trên đường chính chỉ cần vũ khí của map hiện tại (hoặc map trước), giải nhanh, đọc được ngay trong khung hình; tránh chuỗi câu đố dài liên tiếp làm đứt nhịp đánh. Có thể kết hợp với quái (ví dụ chém đứt dây treo để thả khúc gỗ đè quái, bắn túi khí giữa bầy).
+- **Câu đố phụ / khó hơn và chướng ngại cần vũ khí map sau** đặt ở nhánh phụ / khu ẩn (người chơi nhìn thấy từ lần đầu, quay lại sau), phần thưởng là rương, nguyên liệu, đường tắt. Không đặt chướng ngại cần đổi vũ khí ngay giữa khu đánh quái.
+- **Thưởng cho khám phá**: góc khuất có rương, nguyên liệu, bình máu, khúc gỗ chém ra đồ; khu ẩn có trận đánh với quái mạnh hơn và rương 25–30 nguyên liệu.
+- **Khu ngày đêm**: mỗi map 1 khu (Area3D giới hạn), có câu đố ngày đêm nhẹ + **quái tinh anh chỉ xuất hiện ban đêm**. Ngoài khu này không đổi được giờ.
+- **Không để vật che Foxy**: camera nhìn từ phía nam → vật cao đặt ở phía bắc lối đi / đấu trường hoặc chỗ không đi được; phía nam giữ thấp (≤ 2 m).
+- Số lượt quái tham khảo: Rừng ~18, Sa mạc ~22, Đầm lầy ~24, Núi ~28 (GDD 6.2). Tối đa 2 quái tấn công Foxy cùng lúc (AttackToken).
+
+## Hiện trạng project (cuối 10/2026)
+
+Project đang **chuyển giao** từ bản 2.5D cũ (Foxy sprite + Echo + màn rừng giải đố tuyến tính) sang thiết kế GDD v2. Hiện có song song:
+
+| Phần | Bản mới (theo GDD v2) | Bản cũ (di sản) |
+|---|---|---|
+| Nhân vật | `entities/player_3d/` – **`Foxy3D`** (model 3D `Foxy.glb`, xoay 360°, kiếm + búa, skill E, ultimate) | `entities/player/` – Foxy sprite `player.tscn` (pixel art billboard, Echo, bắn đạn) |
+| Quái | `entities/enemies/forest/` – quái Rừng theo GDD (`ForestEnemy`: Thỏ, Ong, Lợn rừng, Bọ giáp tím, Sói đêm); `low_poly_mob.gd` (`LowPolyMob`) + `tests/wave_spawner.gd` cho phòng thử | `chaser_enemy`, `hedgehog`, `hanging_spider`, `thorn_beetle`, `echo_bat` |
+| Boss | `entities/bosses/Eldeross/elderroot.tscn` (model boss rừng, chưa có AI) | `entities/bosses/thorn_parasite.gd` |
+| Màn | **`levels/forest/jungle.tscn`** (main scene – màn 1-1 Rừng rậm, Foxy3D), `levels/test/desert_test.tscn` (sa mạc + kim tự tháp, hiện vẫn dùng Foxy sprite), `tests/foxy_3d_test.tscn` (phòng thử Foxy3D + đợt quái) | `levels/forest/forest_region.tscn` (13 câu đố + boss, xoay quanh Echo), `levels/forest/forest_1.tscn`, `tests/tutorial.tscn` |
+
+- Nội dung mới **dùng `Foxy3D`**. Màn rừng mới là `jungle.tscn` (xem mục "Màn Rừng rậm"); `forest_region.tscn` chỉ còn để tham khảo.
+- Chưa có: hệ thống nguyên liệu (Hổ phách rừng) / nâng cấp skill, chức năng lửa trại (mới có mô hình), rương (mới có mô hình `chest_spot`), Quạt và Súng (theo GDD), lướt / né hoàn hảo cho Foxy3D, boss 1-B, các autoload GameManager / ProgressionManager / SaveManager / AudioManager, camera rig theo GDD.
 
 ## Cấu trúc thư mục
 
 ```
 assets/
-  grid_map/forest/  Model .glb + texture của tile rừng (nguồn cho MeshLibrary)
-  meshlib/          MeshLibrary (.meshlib) + scene nguồn: block_, forest_, object_library
-  models/           Model 3D khác (bush/tree)
-  shaders/          sea_water.gdshader
-  sprites/          Pixel art: foxy/ (sprite sheet + README quy tắc), palm/, smoke/
-  textures/         Texture dùng chung, noise.tres (dùng cho gió)
+  grid_map/forest|desert/  Model .glb + texture tile (nguồn cho MeshLibrary)
+  meshlib/          MeshLibrary (.meshlib): block_, forest_, object_, desert_library
+  models/           foxy/ (Foxy.glb), weapon/sword|hammer, tree/, bush/, bushwall/, desert/, lotusleaf/, bell/, BeDo/, private_ship/
+  shaders/          sea_water, tree.gdshader, bushwall.gdshader…
+  cuscene/          Video cutscene (Cuscene_Sword.ogv cho ultimate kiếm)
+  sprites/          Pixel art của bản 2.5D cũ (foxy/, enemies/, palm/, smoke/)
+  audio/ fonts/ ui/ textures/ particles/ materials/ backgrounds/
 autoload/           day_night.gd (autoload DayNight)
 entities/
-  player/           player.tscn, player.gd, player_anims.tres, states/
-  objects/          palm_tree.tscn, sea_water.tscn
-levels/
-  level_1/          stage_1.tscn (màn thử nghiệm ban đầu, main scene)
-  forest/           forest_1.tscn (khung màn Rừng, sinh bằng tools/build_forest_map.gd)
-scripts/            Code dùng chung: base_character, fsm/, camera_rig, day_night_*, edge_detection_compositor
-components/         Thành phần gắn vào màn chơi: checkpoint, kill_zone, level_goal
-tools/              EditorScript chạy tay (File → Run / Ctrl+Shift+X): init_input_map, build_forest_library,
-					build_forest_map (+ forest_map_builder.gd chứa bản đồ độ cao của màn Rừng)
-resources/ ui/      Đã tạo, hiện còn trống
-tests/              Scene thử nghiệm của nhóm
+  player_3d/        Foxy3D: foxy_3d.tscn/.gd, foxy_3d_animator.gd, weapon_holder.gd, states/
+  player/           Foxy sprite (di sản) + player_health.gd (dùng chung)
+  enemies/forest/   Quái Rừng theo GDD (ForestEnemy + rabbit, bee, boar, armored_beetle, night_wolf)
+  enemies/ bosses/  Quái cũ, boss
+  objects/          trees/ (forest_tree), hedge/ (HedgeWall – tường bụi từ bushwall), desert/ (đồ trang trí sa mạc, rương, bẫy chông, đuốc), day_night_objects/, sea_water
+  echo/             Echo (di sản)
+levels/             forest/ (jungle.tscn – màn Rừng rậm mới; forest_region, forest_1 – màn cũ), test/ (desert_test)
+scripts/            Code dùng chung: base_character, fsm/, level, camera_rig, day_night_cylce, day_night_object, node3d_factory, scriptsHeapler/ (HitArea3D, HurtArea3D)
+components/         checkpoint, kill_zone, level_goal, day_night_zone, night_spawner, arena_encounter, pickups/ (health_pickup),
+                    collectible_seed, fireflies, pyramid_interior_zone, puzzle/, hazards/
+tools/              EditorScript / builder chạy tay (File → Run / Ctrl+Shift+X)
+tests/              Scene + autotest
+ui/                 jungle_hud.gd (màn Rừng rậm), forest_hud.gd (màn cũ)
 ```
 
 Quy ước: scene và script riêng của nó nằm cùng thư mục trong `entities/`; code dùng chung ở `scripts/`; tên file và thư mục `snake_case`.
@@ -41,85 +83,99 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 ## Kiến trúc chính
 
 ### Nhân vật: `BaseCharacter` (scripts/base_character.gd)
-- Kế thừa `CharacterBody3D`. Cần node con `Sprite3D` và `AnimationPlayer`.
-- `_physics_process`: đổi animation → `fsm._update(delta)` → trọng lực + `move_and_slide()` → đổi hướng.
-- **Trục**: Y hướng lên (nhảy là `velocity.y` dương, rơi là âm). Di chuyển ngang dùng `velocity.x` và `velocity.z`.
-- **Hướng là chuỗi**: `"up" | "down" | "left" | "right"`. Dùng `change_direction()`, `turn_*()`, `BaseCharacter.direction_from_input(input)`. Không tự xoay node.
-- **Animation**: gọi `change_animation("run")`; thực tế phát `"<tên>_<hướng>"` trên AnimationPlayer (ví dụ `run_left`). Mỗi animation mới phải có đủ 4 bản `_up`, `_down`, `_left`, `_right`. Hướng trái dùng cột "ngang" và lật bằng khóa `flip_h` trong animation `_left`, không lật bằng code.
-- Có sẵn: coyote time, jump buffer, wall cling / wall jump (chỉ với vật thể thuộc group `climbable`), ceiling correction (`try_ceiling_correction`, dùng trong Jump) và ledge correction (`try_ledge_correction`, dùng trong Fall). Thông số là `@export`.
-- Signal: `start_jump`.
+- Kế thừa `CharacterBody3D`; là lớp cha của cả Foxy sprite và `Foxy3D`. Trọng lực + `move_and_slide()`, coyote time, jump buffer, `jump()`, knockback (`knockback_timer` > 0 thì không ghi đè vận tốc), lướt (`can_dash`, `consume_dash`, `tick_abilities`; `dash_speed` 20, `dash_time` 0,2 s, `dash_cooldown` 0,5 s).
+- **Trục**: Y hướng lên. Di chuyển ngang dùng `velocity.x`, `velocity.z`.
+- Foxy nhảy cao khoảng 3 m (`jump_speed` 12, `gravity` 24): vượt được bậc 2 m, không vượt được 4 m. GDD đề xuất 2,5 m – chỉnh khi cân lại di chuyển.
+- Bản sprite dùng hướng chuỗi `"up" | "down" | "left" | "right"` + animation `"<tên>_<hướng>"`; wall cling / wall jump chỉ với group `climbable`.
+
+### `Foxy3D` (entities/player_3d/foxy_3d.gd)
+- Hướng nhìn là góc quay 360° của `VisualRoot` (model, kiếm, hitbox); collider capsule không xoay. Di chuyển có gia tốc / giảm tốc (`acceleration` 45, `deceleration` 60, `air_control` 0,6).
+- Animation qua `Foxy3DAnimator` (node `Animator`), không dùng hậu tố hướng.
+- Vũ khí: `WeaponHolder` (con của BoneAttachment3D xương tay phải) giữ nhiều vũ khí, ẩn vũ khí không dùng; `switch_weapon(WEAPON_SWORD | WEAPON_HAMMER)`, phím 1 = kiếm, 4 = búa (action `weapon_sword` / `weapon_hammer` nếu có, không thì phím mặc định).
+- States: Idle, Move, Jump, Fall, Attack, Hurt, Dead, SkillE, Ultimate (ultimate tìm quái gần nhất trong `ultimate_search_radius`, khóa camera, có cutscene video).
+- Camera: `CameraPivot/Camera3D` con của Foxy3D (chúc ~40°, cách ~10 m, FOV 45). **Mục tiêu GDD**: chúc ~50°, cách ~14 m, FOV 40, bám có smoothing theo X/Z, look-ahead 1,5 m, giới hạn theo Area3D từng khu, zoom out 20% ở đấu trường / boss, vật che chuyển dither.
+- **Chuỗi chém** (`states/attack.gd`): mỗi đòn có bảng thời gian riêng `sword_timings` / `hammer_timings` (Vector4: phát từ – sát thương từ – sát thương đến – nối đòn từ, theo tỉ lệ clip), đo từ chuyển động tay cầm vũ khí trong `Foxy.glb` để bỏ đoạn đứng yên đầu clip. Bấm chém lúc nào trong đòn cũng được đệm; tới mốc nối thì sang đòn kế ngay. Lướt tới giữ đà đang chạy (`carry_momentum`), trong lúc chém vẫn đi được `move_control` (35%) tốc độ; sau vùng sát thương nhảy / đi để hủy đoạn thu vũ khí. Đổi clip / model thì đo lại bảng thời gian. `Foxy3DAnimator.play_from(clip, tỉ_lệ)` phát clip từ giữa; phát lại cùng clip dùng `seek(0)` (không `stop()`).
+- Kiểm tra: `godot --headless --fixed-fps 60 --path . --script res://tests/foxy_3d_autotest.gd`.
 
 ### Máy trạng thái: `FSM` / `FSMState` (scripts/fsm/)
-- Node con `States` chứa các node state; khởi tạo `fsm = FSM.new(self, $States, $States/Idle, debug)`.
-- Tên state được **chuyển thành chữ thường**: `fsm.states.idle`, `fsm.states.wallcling`... Đổi tên node state sẽ làm hỏng lời gọi.
-- State có `_enter()`, `_exit()`, `_update(delta)`; `obj` là nhân vật; `timer` + `update_timer(delta)`.
-- `change_state(...)` có hiệu lực ở lần update kế tiếp.
-- State của player `extends PlayerState` và dùng các hàm chung: `input_dir()`, `control_moving()`, `control_jump()`, `control_wall_cling()`.
-- Player hiện có: Idle, Run, Jump, Fall, WallCling.
+- Node con `States` chứa các node state; `fsm = FSM.new(self, $States, $States/Idle, debug)`. State thêm bằng code qua `add_state_node()` trước `FSM.new`.
+- Tên state được **chuyển thành chữ thường**: `fsm.states.idle`… Đổi tên node state sẽ làm hỏng lời gọi.
+- State có `_enter()`, `_exit()`, `_update(delta)`; `obj` là nhân vật. `change_state(...)` có hiệu lực ở lần update kế tiếp.
+
+### Chiến đấu (hiện có)
+- Máu Foxy: node con **`Health`** (`entities/player/player_health.gd`: `damage(amount, from_pos)`, `heal_full()`, signal `changed`, `died`) – dùng chung cho cả hai bản Foxy. GDD: máu tối đa 100, 1 nhát kiếm cơ bản = 10 sát thương, bất tử 1 s sau khi trúng đòn.
+- Hitbox / hurtbox: `scripts/scriptsHeapler/hit_area_3d.gd`, `hurt_area_3d.gd`.
+- Vật thể nhận đòn (giải đố): group `tail_hittable` + `on_tail_hit(attacker_pos, from_echo)` (tham số `from_echo` là di sản, luôn `false` với nội dung mới).
+- **Quái Rừng – `ForestEnemy`** (`entities/enemies/forest/forest_enemy.gd`, `@tool` để thấy hình trong editor): CharacterBody3D layer 3, nhận đòn qua `HurtArea3D` con (layer 5 – `SwordHitbox` và ultimate của Foxy3D quét layer này), group `enemy`, `is_dead()`. **Không** cho quái vào group `tail_hittable` (kiếm sẽ trừ máu 2 lần).
+  - Vòng trạng thái: IDLE/PATROL → CHASE (`detect_radius`) → WINDUP (nháy đỏ + vòng đỏ trên sàn, `windup_time`) → ATTACK → RECOVER; mất dấu quá `leash_radius` trong `leash_time` s thì về nhà hồi máu; STUN; DEAD = **thanh tẩy** (tinh thể tan, đổi màu, chạy đi rồi biến mất; 15% rơi bình máu).
+  - Token tấn công: tối đa `MAX_ATTACKERS` = 2 quái đánh Foxy cùng lúc, con khác đứng vây.
+  - Cảm giác đánh: hitstop phía quái (đứng hình 0,04–0,07 s), nháy trắng, đẩy lùi, rung camera (`h_offset` / `v_offset`), mảnh vụn bắn ra. Chưa có hitstop phía Foxy, âm thanh.
+  - Lớp con chỉ ghi đè `_build_visual()` (dựng hình bằng `add_part`, `add_crystal`), `_attack_start()` / `_attack_update()`, và các hook (`damage_multiplier`, `_on_hit_reaction`, `stun_duration`...). Gây sát thương bằng `try_hit_player(reach)` / `hurt_player(dmg)`.
+  - Thông số (1 nhát kiếm = 1 sát thương, Foxy3D ở màn Rừng có 20 máu): Thỏ 2 máu / 1 ST, Ong 2 / 1 (bay, bổ nhào rồi ở sát đất 0,8 s), Lợn rừng 6 / 3 (lao thẳng, đâm cây / vách thì choáng 2 s, nhận x1,5 ST khi choáng), Bọ giáp tím 7 / 2 (mai phía trước chỉ nhận 30%; đòn khi Foxy cầm búa luôn đủ ST), Sói nhiễm 20 / 4 (tinh anh, vồ 2 lần liền, dưới 50% máu tru gọi 2 thỏ).
+- Theo GDD (chưa làm): hitstop phía Foxy (dừng AnimationPlayer), né hoàn hảo, giáp hồi lại, dữ liệu sát thương / máu để trong Resource.
 
 ### Ngày – đêm
-- Autoload **`DayNight`** (autoload/day_night.gd) giữ `is_night`, phát `time_changing(to_night)` (trước khi đổi, để cảnh báo) rồi `time_changed(is_night)`. Gọi `DayNight.toggle()` hoặc `DayNight.set_night(bool)`.
-- `scripts/day_night_cylce.gd` gắn vào `DirectionalLight3D` của màn: xử lý phím `time_switch`, tween góc / màu / năng lượng mặt trời, và đặt `warning_time`, `cooldown` của DayNight theo `cycle_duration`. Màn chơi thiếu node này thì bấm phím không có tác dụng. Ban đêm chính đèn này làm **mặt trăng** (`moon_energy` 0,3, `moon_color` xanh lam, luôn ở trên trời; tắt dần khi qua đường chân trời lúc chuyển giờ).
-- **`DayNightObject`** (scripts/day_night_object.gd) là lớp cha cho mọi vật thể đổi theo thời gian. Yêu cầu: node con `Visual` chứa mesh, các `CollisionShape3D` nằm bên trong. Chọn `active_time` (DAY/NIGHT); vật thể không hoạt động hiện mờ (`ghost_alpha`) và tắt va chạm; nếu player đang đứng chồng lên thì chờ player rời đi mới bật va chạm. Hiệu ứng riêng: ghi đè `_on_state_changed(active, instant)`.
-- Vật thể mới thay đổi theo thời gian phải kế thừa `DayNightObject`, không tự nối signal `DayNight` theo cách khác.
-- **Đèn đảo nghịch** (`entities/player/inversion_lantern.gd`, class `InversionLantern`, gắn làm con của Player; phím `lantern` = F): khi thắp, trong bán kính `radius` (3,5 m, mặt phẳng XZ) quanh Foxy giờ bị ĐẢO (đêm → ngày, ngày → đêm). Dầu `max_fuel` 8 s, tắt thì nạp lại (`recharge_rate`), cạn phải nạp ≥ `min_fuel_to_light` mới thắp lại. Giờ tại một chỗ: **`DayNight.is_night_at(pos)`** (hỏi các node group `time_lantern` qua `inverts(pos)`); vật thể / quái mới nên dùng hàm này thay vì đọc `is_night`. `DayNightObject` đã hỗ trợ: tự vào group `day_night_object`, đèn gọi `refresh_local_time()` cho vật ở gần mỗi 0,05 s. Vật được xét tại **gốc node** → vật dài (cầu, thảm gai) nên chia mảnh ~2 m. Chưa hỗ trợ: quái, `root_gate` theo giờ, `hazard_zone`, mực nước (vẫn đọc `DayNight.is_night`).
-- Màn thử đèn: `levels/test/lantern_test.tscn` (F6), dựng bằng `tools/build_lantern_test.gd` (bố cục trong `tools/lantern_test_builder.gd`, ghi đè file), khối `components/puzzle/time_tile.gd` (`TimeTile.make`). Kiểm tra: `godot --headless --fixed-fps 60 --script res://tests/lantern_autotest.gd -- all`.
-- **Mực nước** (`entities/objects/sea_water.gd`, gắn sẵn trong `sea_water.tscn`): ban đêm nước dâng thêm `rise_height` (mặc định 0.7 m) so với vị trí y đặt trong scene, ban ngày hạ về, chạy cùng lúc với mặt trời. Node cần nổi theo mặt nước (hoa súng, KillZone) thì thêm vào group `floating`.
+- Autoload **`DayNight`** (autoload/day_night.gd; GDD gọi là TimeManager) giữ `is_night`, phát `time_changing(to_night)` rồi `time_changed(is_night)`. Gọi `DayNight.toggle()` / `DayNight.set_night(bool)`.
+- `scripts/day_night_cylce.gd` gắn vào `DirectionalLight3D`: xử lý phím `time_switch`, tween mặt trời / mặt trăng (`moon_energy` 0,3), đặt `warning_time`, `cooldown`. Màn thiếu node này thì bấm phím không có tác dụng.
+- **`DayNightObject`** (scripts/day_night_object.gd): lớp cha cho vật đổi theo giờ (node con `Visual` + các `CollisionShape3D`; `active_time` DAY/NIGHT; không hoạt động thì mờ + tắt va chạm; chờ player rời đi mới bật va chạm; ghi đè `_on_state_changed`). Vật mới đổi theo giờ phải kế thừa lớp này.
+- **`DayNightZone`** (`components/day_night_zone.gd`, Area3D): phím `time_switch` (đang là U – GDD muốn Q nhưng Q đang là ultimate) CHỈ đổi giờ khi Foxy đứng trong khu. Rời khu → cả màn về ngày nhưng khu nhớ trạng thái; quay lại → khôi phục. Màn có khu phải đặt `handle_input = false` cho `day_night_cylce.gd` (đèn mặt trời). HUD (`jungle_hud.gd`) chỉ hiện biểu tượng ngày/đêm khi ở trong khu.
+- **`NightSpawner`** (`components/night_spawner.gd`): các ForestEnemy con (đặt `start_active = false`) chỉ hiện ban đêm; trời sáng thì lui về chỗ cũ, hồi máu.
+- Chưa theo GDD: thời gian chuyển / hồi (đang theo `cycle_duration` 2 s của đèn mặt trời: chuyển 1 s, hồi 1 s).
+- **Mực nước** (`sea_water.gd`): ban đêm dâng `rise_height` (0,7 m). Node cần nổi theo nước thêm vào group `floating`.
 
 ### Màn chơi: `Level` (scripts/level.gd) và components/
-- Node gốc của mỗi màn gắn `level.gd`: gán `player` và `spawn_point` trong Inspector. Level tự thêm player vào group `player`, tìm mọi node trong group `checkpoint`, `kill_zone`, `level_goal` và nối signal.
-- `Checkpoint` (Area3D): player chạm vào thì thành điểm hồi sinh. `KillZone` (Area3D đặt dưới mặt nước / đáy vực): đưa player về điểm hồi sinh. `LevelGoal` (Area3D): phát `reached`, Level phát `level_completed`.
-- Node `EditorNotes` chứa nhãn Label3D ghi chú từng khu, chỉ hiện trong editor (bật `show_notes_in_game` để hiện khi chạy).
+- Node gốc mỗi màn gắn `level.gd`: gán `player`, `spawn_point`. Level tự thêm player vào group `player`, nối signal của group `checkpoint`, `kill_zone`, `level_goal`, và `Health.died` để hồi sinh.
+- `Checkpoint`, `KillZone` (rơi vực → về checkpoint; GDD: chỉ trừ một lượng máu), `LevelGoal`. Node `EditorNotes` chứa Label3D ghi chú, chỉ hiện trong editor.
+- Màn dựng bằng code: builder trong `tools/` (`jungle_builder.gd`, `desert_test_builder.gd`, `forest_region_builder.gd`…) **ghi đè** file .tscn – scene đã chỉnh tay thì không chạy lại builder.
+- `ArenaEncounter` (`components/arena_encounter.gd`): Foxy vào vùng → đóng `lock_gates`, quái ra theo từng node con "Wave…" (ForestEnemy `start_active = false`); hết đợt → mở lại cổng + `reward_gates`, phát `cleared`.
+- Câu đố dùng vũ khí (`components/puzzle/`, group `tail_hittable` + `on_tail_hit`, Foxy3D gọi qua `strike_objects()` – tầm ~2 m trước mặt):
+  - `CuttableVine` – mành dây leo chắn lối, chém 2 nhát thì đứt hẳn.
+  - `ThornHedge` (DayNightObject DAY) – dây leo gai: ban ngày chắn + đâm (2 ST), ban đêm cuộn lại; chém 1 nhát rút xuống 10 s rồi mọc lại. Tạo bằng `ThornHedge.make(...)`.
+  - `ChoppableLog` – khúc gỗ, 3 nhát vỡ, rơi bình máu.
+  - `WeaponObstacle` – chướng ngại khu ẩn cần vũ khí map sau: BOULDER (Búa – Foxy3D cầm búa chém là vỡ), LEAF_PILE (Quạt), EYE_SWITCH (Súng); gọi `clear_obstacle()` khi vũ khí đó làm xong.
+  - `VineGate` – cổng rễ `open()` / `close()` (cửa đấu trường, đường tắt, cổng boss).
+- `HealthPickup` (`components/pickups/`) – bình máu, hồi 25% máu tối đa. Thêm vào cây bằng `add_child.call_deferred` nếu đang trong callback va chạm.
 
-### Dựng màn Rừng bằng bản đồ độ cao
-- Bản đồ nằm trong `tools/forest_map_builder.gd`: `HEIGHT_MAP` (mỗi ký tự 1 ô 2×2 m, `0..9` = độ cao, `~` = hố nước), `PATHS`, `STAIRS`, `TREES`, `CHECKPOINTS`, `GOAL`. Chạy `tools/build_forest_map.gd` để sinh `levels/forest/forest_1.tscn`.
-- Vách đá, góc vách, mép bản đồ được tính tự động. Quy tắc xoay tile (lấy từ stage_1): vách quay về nam = 0, bắc = 10, tây = 22, đông = 16. Chỉ dùng khối chữ nhật – góc lõm (chữ L) chưa hỗ trợ.
-- Foxy nhảy cao khoảng 3 m: vượt được chênh 1 bậc (2 m), không vượt được 2 bậc (4 m).
-- Mặc định không ghi đè file đã có (`OVERWRITE = false`), vì chỉnh tay trong scene sẽ mất khi sinh lại.
+### Màn Rừng rậm (levels/forest/jungle.tscn) – màn 1-1 theo GDD v2
+- **Main scene.** Dựng bằng `tools/jungle_builder.gd` (chạy `tools/build_jungle.gd`, File → Run) – builder **ghi đè** scene; nếu đã chỉnh tay trong editor thì sửa tiếp bằng tay, đừng chạy lại builder (hoặc sửa bố cục trong builder rồi dựng lại từ đầu).
+- Bố cục (lưới ô 2 m, `AREAS` / `RAVINES` / `STAIRS` / `HEDGES` / `PILLAR_TREES` trong builder; xem `EditorNotes` trong scene):
+  - A Bìa rừng (xuất phát, dây leo chắn lối) → B Bãi thỏ (2 Thỏ) → C Bãi cỏ ong (3 Ong) → bậc lên **D Hub lửa trại**.
+  - Tây: E **Rừng trăng** (khu ngày đêm, dây gai lối vào, đá trăng qua vực chỉ có ban đêm) → F Lùm sói (2 Sói đêm canh rương).
+  - Đông: G Lối lợn rừng (cây giữa lối cho lợn đâm) → H Bãi bọ giáp (Bọ giáp + 2 Thỏ, khúc gỗ) → bậc lên **J Đấu trường rễ** (đợt 1: 3 Thỏ + 3 Ong; đợt 2: Lợn rừng + 2 Thỏ). Thắng → mở đường tắt về Hub (phía tây) và cổng boss (phía bắc, `LevelGoal` = sang màn 1-B).
+  - Khu ẩn: hang lá khô (Quạt) cạnh A, gò xa bên kia vực có mắt công tắc (Súng) cạnh C, hang sau tảng đá (Búa, có Bọ giáp canh) ở H.
+- Cây: `forest_tree.tscn` trồng trong 6 ô quanh chỗ đi được; cỡ chọn theo khoảng cách tới lối đi ở phía bắc (gần phía nam lối đi → bụi / cây thấp). Tường bụi `HedgeWall` chỉ đặt ở mép bắc / đông / tây.
+- Kiểm tra: `godot --headless --fixed-fps 60 --path . --script res://tests/jungle_autotest.gd -- all` (hp vine rabbit bee boar beetle log thorn zone boulder arena; chạy ~5 phút).
 
-### Màn khu Rừng (levels/forest/forest_region.tscn)
-- **Scene này giờ được chỉnh tay** – KHÔNG chạy lại builder (sẽ mất mọi chỉnh sửa). Ban đầu sinh bằng `tools/forest_region_builder.gd` (bản đồ `MAP` 72 × 48 ô, các hàm `_section_*`); chạy `tools/build_forest_region.gd` để dựng lại (cần renderer; chỉnh tay trong scene sẽ mất). Gợi ý trong scene đã đổi theo phím của nhóm.
-- Vật thể / quái mang theo: `components/puzzle/` (công tắc, cổng rễ, chuông, cối xay, tia pha lê, bệ nâng, khối ngày/đêm…), `components/hazards/` (bụi gai, đá đẩy, nấm nhún, nấm bào tử, cầu mục, khúc gỗ lăn), `entities/enemies/` (thỏ / cú `ChaserEnemy`, nhím, nhện, bọ giáp), boss `entities/bosses/thorn_parasite.gd`, HUD `ui/forest_hud.gd`.
-- Giao tiếp với Foxy:
-  - Vật thể nhận đòn có group `tail_hittable` + hàm `on_tail_hit(attacker_pos, from_echo)`. Nhát chém J (state Attack) gọi hàm này cho vật ở trước mặt; Echo chém thì `from_echo = true` (không gây sát thương).
-  - Quái / bẫy gây sát thương qua node con **`Health`** của Foxy (`entities/player/player_health.gd`: `damage(amount, from_pos)`, `heal_full()`, signal `died`) – player.gd tạo node này lúc chạy; `HurtArea3D` cũng đi qua nó. Level nối `died` để hồi sinh và hồi máu.
-  - Echo phải ở group `echo` và có `hit()` (bị đánh thì biến mất). HUD đọc `player.echo_status_text()`, đá thu hồi gọi `player.clear_echo()`.
-- **Cây rừng** là scene dùng chung `entities/objects/trees/forest_tree.tscn` (StaticBody3D + hình là model cây của nhóm `assets/models/tree/tree.tscn` + hộp va chạm 2 × 16 × 2 m, đúng 1 ô). Muốn thêm cây: kéo scene vào node `Forest`, đặt ở **tâm ô** (tọa độ x, z lẻ: 1, 3, 5…), không xoay / scale, chọn `size` trong Inspector (BUSH = mesh bụi `assets/models/bush/tree.tres` ~2 × 1,3 m, SMALL 3,5 m, MEDIUM 4,6 m, NORMAL 5,8 m, TALL 6,7 m). Độ lệch và góc xoay của hình tự tính theo vị trí. Sửa màu / chất liệu trong `tree.tscn` thì cả rừng đổi theo. Shader lá `tree.gdshader` (thư mục gốc): `color` (ngọn) → `shade_color` (đáy tán) theo chiều cao, `light_steps`, `rim_strength`, `tint_variation` – đang chỉnh cho đồng tông với mesh bụi.
-- Rừng dùng **tán lá rút gọn** `assets/models/tree/tree_canopy_lite.tres` (1/3 số lá của model, lá to hơn) cho nhẹ máy – sửa `Tree.glb` thì chạy lại `tools/build_tree_lite.gd` (File → Run). Muốn dùng nguyên model: `USE_LITE_CANOPY = false` trong `forest_tree.gd`.
-- **Không để vật che Foxy** (camera chéo 45° nhìn từ phía nam): cây ở mép nam lối đi phải nhỏ. Sau khi đổi model cây / thêm cây / sửa địa hình, chạy `godot --script res://tools/fit_tree_sizes.gd -- res://levels/forest/forest_region.tscn` (cần renderer, đóng scene trong editor trước): tool tự chọn cỡ lớn nhất cho từng cây mà thân Foxy (cao 1 m) ở mọi chỗ đứng được vẫn thấy được, chỉ sửa dòng `size` trong file. Khi thêm vách / vật cao khác, đặt ở phía bắc hoặc chỗ không đi được, hoặc giữ phía nam thấp (≤ 2 m).
-- **Hẻm gió (thay Cầu Ánh trăng, khe vực thứ hai của Câu 3, node `S1_1_BiaRung/EchoGorge3`)**: 4 `EchoStone` (đá cộng hưởng, chỉ Echo bật được) trên cột đá điều khiển 4 `RootStep` (bệ rễ; trồi khi đá bật, còn đứng `linger` 3 s sau khi tắt rồi rút xuống vực). `BatNest` thả 3 `EchoBat` (dơi nhiễm, bay dọc hẻm lao vào Echo, chết sau 1 viên đạn / 1 nhát chém) mỗi lần Echo bước lên đá 1. `WindGorge` làm tan Echo tĩnh lơ lửng trong hẻm (chặn mẹo bắc cầu bằng Echo trên không). Cách giải: ghi Echo động đi qua đá 1 → 4, nhảy theo bệ và bắn dơi. Scene ở `components/puzzle/` và `entities/enemies/echo_bat.tscn`.
-- Dây leo (`climb_vine.gd`) không trèo: ban ngày mọc thành các bậc lá so le (vật rắn) để nhảy lên vách, ban đêm cuộn lại.
-- Kiểm tra tự động: `godot --headless --fixed-fps 60 --script res://tests/forest_region_autotest.gd -- p5` (p1…p13, boss, các test "n…" kiểm tra không có Echo / ngày–đêm thì không qua, `mech` kiểm tra R hủy Echo, giới hạn ghi 8 s, lướt).
-
-### Echo, lướt (luật đang dùng)
-- Q/O: nhấn nhanh 2 lần (< 0,3 s) = Echo tĩnh, nhấn – đi – nhấn = Echo động, ghi tối đa **8 s**. **R** (`echo_cancel`): đang ghi thì bỏ bản ghi, đang có Echo thì thu hồi.
-- Echo tĩnh tạo trên không hiện ngay dưới chân. Mỗi lần rời mặt đất thật chỉ tạo được 1 Echo tĩnh (kể cả Echo tạo dưới đất nhấc Foxy lên) – không chồng Echo leo vách được.
-- Lướt (`dash`, phím L): `dash_speed` 20, `dash_time` 0,2 s, `dash_cooldown` 0,5 s, trên không 1 lần; tham số và hàm (`can_dash`, `consume_dash`, `tick_abilities`) nằm trong `BaseCharacter` để Echo động phát lại được. State `Dash` (và `Attack` cho Echo) được thêm bằng code qua `add_state_node()` trước `FSM.new`.
-- `knockback_timer` (BaseCharacter) > 0 thì `control_moving` không ghi đè vận tốc – Foxy bị đẩy lùi thật khi trúng đòn.
-
-### Camera
-- Sprite Foxy và Echo (cả `Jump_Effect`) dùng **Y-billboard** (`billboard = 2`) để sprite đứng thẳng, không ngả vào tường phía bắc; `scale.y = 1.41421` (= 1/cos 45°) bù phần bị ép thấp do camera nhìn xuống 45°. Đổi góc camera thì đổi lại hệ số này (1/cos góc nghiêng). Quái 2D vẫn đang dùng billboard thường.
-- `CameraRig` (scripts/camera_rig.gd): offset mặc định `(0, 30, 30)`, FOV 30, `look_at` tự tính góc. Hàm `_follow()` **chưa viết** (chỉ có comment hướng dẫn). Hiện player.tscn đang dùng `Camera3D` gắn trực tiếp làm con của Player.
+### Màn rừng cũ (levels/forest/forest_region.tscn) – di sản, sẽ thiết kế lại
+- Scene đã **chỉnh tay** – KHÔNG chạy lại `tools/build_forest_region.gd` (mất chỉnh sửa). Phần lớn câu đố xoay quanh Echo (hẻm gió `EchoGorge3`, đá cộng hưởng, công tắc đè…), không còn hợp thiết kế mới.
+- Phần tái dùng được: địa hình GridMap, **cây rừng** `entities/objects/trees/forest_tree.tscn` (StaticBody3D + model `assets/models/tree/tree.tscn`, hộp va chạm 2 × 16 × 2 m; đặt ở tâm ô – tọa độ x, z lẻ; chọn `size`: BUSH 1,3 m, SMALL 3,5, MEDIUM 4,6, NORMAL 5,8, TALL 6,7; tán lá rút gọn `tree_canopy_lite.tres`, dựng lại bằng `tools/build_tree_lite.gd`), dây leo / dây leo gai ngày đêm (`ThornVine`, `climb_vine`), hazards (bụi gai, nấm nhún, cầu mục, khúc gỗ lăn…).
+- Sau khi đổi cây / địa hình: `godot --script res://tools/fit_tree_sizes.gd -- res://levels/forest/forest_region.tscn` (cần renderer) để tự chọn cỡ cây không che Foxy.
+- Shader lá `assets/shaders/tree.gdshader`: `color` → `shade_color` theo chiều cao, `light_steps`, `rim_strength`, `tint_variation`.
 
 ### Shader global (Project Settings → Shader Globals)
-`wind_direction`, `wind_noise`, `wind_scale`, `wind_speed`, `wind_strength` – dùng cho hiệu ứng gió của cây cỏ. Không dùng shader khoét lỗ theo vị trí Foxy (đã bỏ global `player_pos`).
+`wind_direction`, `wind_noise`, `wind_scale`, `wind_speed`, `wind_strength` – hiệu ứng gió cây cỏ. Không dùng shader khoét lỗ theo vị trí Foxy.
 
 ## Input Map
 
-`right` (D, →), `left` (A, ←), `up` (W, ↑), `down` (S, ↓), `jump` (Space), `attack` (J), `shoot` (K), `dash` (Shift), `echo` (Q), `time_switch` (U), `lantern` (F – đèn đảo nghịch), `interact` (E). Deadzone 0.2, physical keycode.
-- Sửa Input Map bằng `tools/init_input_map.gd` (sửa `ACTIONS` rồi chạy) để giữ đồng bộ giữa script và project.godot.
+**Mục tiêu theo GDD (3.3)**: WASD di chuyển · Space nhảy · **Chuột trái** đánh thường · **Chuột phải** lướt / né · **1–5 hoặc cuộn chuột** đổi vũ khí · **Q** đổi ngày đêm (chỉ trong khu ngày đêm) · **E** skill · **R** ultimate.
+
+**Hiện có trong project.godot** (chưa chuyển sang GDD): `right/left/up/down` (WASD + mũi tên), `jump` (Space, K), `attack` (J), `attack2` (I), `dash` (L), `echo` (Q, O – di sản), `echo_cancel` (R – di sản), `ultimate` (Q – **trùng phím với `echo`**), `time_switch` (U), `interact` (E). Foxy3D đổi vũ khí bằng phím 1 / 4 (không qua action).
+- Khi chuyển sang bộ phím GDD: bỏ `echo`, `echo_cancel`; thêm action chuột và `skill`, `weapon_1..5`; sửa qua `tools/init_input_map.gd` (sửa `ACTIONS` rồi chạy) để script và project.godot đồng bộ.
 - Đọc input qua tên action; di chuyển dùng `Input.get_vector("left", "right", "up", "down")`.
 
-## Art pixel và import
+## Code di sản (Echo và bản 2.5D)
 
-Đọc `assets/sprites/foxy/fox_hat/README.md` trước khi thêm hoặc sửa sprite. Tóm tắt: ô 64×64, cột = hướng (0 xuống, 1 ngang, 2 lên, cột 4 bỏ trống), hàng = khung hình, `frame = hàng × 4 + cột`; `texture_filter = NEAREST`, `alpha_cut = DISCARD`; import **không nén, không mipmap**.
+Không thêm tính năng mới dựa trên các phần sau; khi gỡ phải kiểm tra tham chiếu trong scene trước:
+- Echo: `entities/echo/`, logic Echo trong `entities/player/player.gd` + `states/attack.gd`, `components/puzzle/echo_stone`, `bat_nest`, `wind_gorge`, `reset_stone` (`pressure_switch` còn dùng được: nhận player / vật nặng), `entities/enemies/echo_bat`, các nhánh `echo` trong hazards / quái / boss cũ, `tests/test_echo_mechanism.gd`, các test "n…" và `mech` trong `tests/forest_region_autotest.gd`.
+- Foxy sprite (`entities/player/`), quy tắc art pixel (`assets/sprites/foxy/fox_hat/README.md`), Y-billboard + `scale.y = 1.41421` – chỉ còn ý nghĩa với màn cũ.
 
 ## Quy ước code
 
 - GDScript có kiểu tĩnh (`var hp: int`, `-> void`, `:=`). Thụt lề bằng tab.
 - `class_name` cho lớp dùng lại; comment tài liệu bằng `##`.
-- Thông số gameplay để `@export` hoặc hằng số đầu file.
+- Thông số gameplay để `@export` hoặc hằng số đầu file; số liệu cân bằng (máu, sát thương, giá skill) nên gom vào Resource (GDD 9.4).
 - Giao tiếp giữa scene bằng signal (con báo lên cha / autoload phát sự kiện); cha gọi hàm xuống con. Tránh `get_node` đường dẫn dài xuyên scene.
+- Physics layer theo GDD 9.7 (chưa đặt tên trong Project Settings): 1 World, 2 Player, 3 Enemy, 4 PlayerHitbox, 5 EnemyHitbox, 6 Pickup, 7 Hazard, 8 TimeObject, 9 Obstacle.
 
 ## Lưu ý khi sửa project
 
@@ -130,18 +186,14 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 
 ## Các vấn đề đã biết
 
+- Camera của Foxy3D gần (cách ~10 m, FOV 45 → thấy ~14 m bề ngang) so với GDD (~14 m, FOV 40) – đấu trường Rừng rậm (36 × 24 m) chưa lọt hết khung hình.
+- Phím `Q` vừa là `echo` vừa là `ultimate`.
 - `entities/player/states/run.gd`: khi hết input lại gọi `change_state(fsm.states.run)` – có lẽ phải là `idle`.
-- `player.tscn` **chưa đặt group `player`**: màn dùng `Level` sẽ tự thêm lúc chạy, còn `stage_1` thì chưa, nên ở đó `DayNightObject._overlaps_player()` không nhận ra player.
-- `scripts/edge_detection_compositor.gd` dùng `CompositorEffect` / `RenderingDevice` (không chạy trên GL Compatibility) và load file shader `assets/shaders/PostProcessing/edge_detection_shader.glsl` không tồn tại.
-- `tools/build_forest_library.gd` ghi ra `res://assets/meshes/forest_library.tscn`, trong khi thư viện thực tế nằm ở `assets/meshlib/`.
-- `day_night_cylce.gd` (tên file sai chính tả "cylce"): trong `_on_time_changing`, dòng `_tween = create_tween().set_trans(...)` cuối hàm ghi đè tham chiếu tween đang chạy, nên lần đổi sau `_tween.kill()` không dừng được tween cũ.
-- `CameraRig._follow()` chưa triển khai.
-- Player đang bật debug FSM (`FSM.new(..., true)`) → in log mỗi lần đổi state.
-- Có các file rác `*.tscn<số>.tmp` trong `entities/player/` và `levels/level_1/` – nên xóa và thêm `*.tmp` vào `.gitignore`.
-- Chưa đặt tên physics layer trong Project Settings → Layer Names.
-- `lily_pad.tscn` trỏ script tới đường dẫn cũ `res://day_night/lily_pad.gd`; Godot vẫn tìm được nhờ uid nhưng nên mở scene và lưu lại để sửa đường dẫn.
-- `forest_object_library.meshlib` chứa Tree / LilyPad / Vine: đặt bằng GridMap sẽ **mất script** (chỉ còn mesh + collision), nên vật thể ngày/đêm phải được instance từ scene `.tscn`.
-- Trong `levels/forest/forest_1.tscn`, khối cam `Placeholders/TODO_EchoStep` là bậc tạm để lên vách 2 tầng; xóa khi cơ chế Echo hoàn thành.
+- `day_night_cylce.gd` (sai chính tả "cylce"): `_tween` bị ghi đè cuối `_on_time_changing`, lần đổi sau `_tween.kill()` không dừng tween cũ.
+- `CameraRig._follow()` (scripts/camera_rig.gd) chưa triển khai.
+- `forest_object_library.meshlib` chứa Tree / LilyPad / Vine: đặt bằng GridMap sẽ **mất script** → vật ngày/đêm phải instance từ `.tscn`.
+- `tools/build_forest_library.gd` ghi ra `res://assets/meshes/…`, trong khi thư viện thực tế ở `assets/meshlib/`.
+- `assets/cuscene/` (sai chính tả "cutscene") chứa video ~20 MB và `temp_frames/` – nên cân nhắc Git LFS / bỏ file tạm.
 
 ## Git
 

@@ -124,9 +124,20 @@ func play(logical: StringName, blend: float = -1.0, speed: float = 1.0, restart:
 		return true
 	current = logical
 	var b := default_blend if blend < 0.0 else blend
-	if restart and anim_player.current_animation == clip_name:
-		anim_player.stop()
 	anim_player.play(clip_name, b, speed)
+	# Phát lại cùng clip: tua về đầu thay vì stop() (stop() đưa model về tư thế mặc định 1 khung → giật)
+	if restart:
+		anim_player.seek(0.0, true)
+	return true
+
+
+## Phát clip từ mốc `from_ratio` (0..1 của độ dài clip) – dùng để bỏ đoạn đứng yên đầu clip.
+## Luôn phát lại (kể cả khi đang phát đúng clip này).
+func play_from(logical: StringName, from_ratio: float, blend: float = -1.0, speed: float = 1.0) -> bool:
+	if not play(logical, blend, speed, true):
+		return false
+	var clip_name := get_clip_name(logical)
+	anim_player.seek(anim_player.get_animation(clip_name).length * clampf(from_ratio, 0.0, 1.0), true)
 	return true
 
 

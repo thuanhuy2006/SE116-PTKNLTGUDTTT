@@ -101,6 +101,7 @@ func _ready() -> void:
 	add_state_node("Skill_E", SKILL_E_STATE)
 
 	health_node.max_hp = max_health
+	health_node.hp = max_health   # Health._ready chạy trước nên phải đặt lại máu theo max_health của màn
 	health_node.changed.connect(_on_health_changed)
 	health_node.died.connect(_on_died)
 	hurt_area.hurt.connect(_on_hurt)
@@ -138,11 +139,9 @@ func get_movement_input() -> Vector2:
 
 func is_action_just_pressed(action_name: String) -> bool:
 	if action_name == "ultimate":
-		return (InputMap.has_action("ultimate") and Input.is_action_just_pressed("ultimate")) \
-				or Input.is_action_just_pressed("echo")
+		return (InputMap.has_action("ultimate") and Input.is_action_just_pressed("ultimate"))
 	if action_name == "skill_e":
-		return (InputMap.has_action("skill_e") and Input.is_action_just_pressed("skill_e")) \
-				or (InputMap.has_action("interact") and Input.is_action_just_pressed("interact"))
+		return (InputMap.has_action("skill_e") and Input.is_action_just_pressed("skill_e"))
 	return Input.is_action_just_pressed(action_name)
 
 

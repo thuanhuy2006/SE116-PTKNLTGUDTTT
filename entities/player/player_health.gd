@@ -18,7 +18,12 @@ var _invuln := 0.0
 
 func _ready() -> void:
 	hp = max_hp
-	changed.emit.call_deferred(hp, max_hp)
+	# Phát trễ 1 khung, đọc giá trị lúc phát (cha có thể đổi max_hp / hp trong _ready của nó)
+	_emit_changed.call_deferred()
+
+
+func _emit_changed() -> void:
+	changed.emit(hp, max_hp)
 
 
 func _physics_process(delta: float) -> void:

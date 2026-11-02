@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://ctfhnbkjd30qx"]
+
+[ext_resource type="PackedScene" uid="uid://bk1noym8yn521" path="res://Assets/TelePlatform.glb" id="1_a5tn7"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_30sdv"]
+albedo_color = Color(0.2765065, 0.28092313, 0.27209052, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8klbj"]
+albedo_color = Color(0.18245667, 0.18541592, 0.17357162, 1)
+
+[node name="TelePlatform" unique_id=1116084366 instance=ExtResource("1_a5tn7")]
+
+[node name="Button" parent="." index="0" unique_id=156822417]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4237822e-09, 0.22032131, 0)
+surface_material_override/0 = SubResource("StandardMaterial3D_30sdv")
+
+[node name="TelePlatform" parent="." index="1" unique_id=1573741941]
+surface_material_override/0 = SubResource("StandardMaterial3D_8klbj")

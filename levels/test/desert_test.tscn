@@ -42,7 +42,6 @@
 [ext_resource type="Script" path="res://components/kill_zone.gd" id="40_q8jqy"]
 [ext_resource type="Script" path="res://ui/forest_hud.gd" id="41_pjv6p"]
 [ext_resource type="PackedScene" path="res://entities/player/player.tscn" id="42_a7cix"]
-[ext_resource type="Script" path="res://entities/player/inversion_lantern.gd" id="43_3jevx"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_58b5v"]
 sky_top_color = Color(0.28, 0.58, 0.88, 1)
@@ -4562,6 +4561,3 @@ script = ExtResource("41_pjv6p")
 
 [node name="Player" parent="." unique_id=1031472584 instance=ExtResource("42_a7cix")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 3.5, 22)
-
-[node name="InversionLantern" type="Node3D" parent="Player" unique_id=604360057]
-script = ExtResource("43_3jevx")
