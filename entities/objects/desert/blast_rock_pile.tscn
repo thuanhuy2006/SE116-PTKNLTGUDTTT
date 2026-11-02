@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/objects/desert/blast_rock_pile.gd" id="1_ik5m7"]
+
+[node name="BlastRockPile" type="StaticBody3D" unique_id=1925442114]
+script = ExtResource("1_ik5m7")

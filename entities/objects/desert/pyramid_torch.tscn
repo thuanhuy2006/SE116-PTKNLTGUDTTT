@@ -47,22 +47,22 @@ _surfaces = [{
 height = 1.9
 radius = 0.4
 
-[node name="PyramidTorch" type="StaticBody3D" unique_id=381484637]
+[node name="PyramidTorch" type="StaticBody3D" unique_id=813607973]
 script = ExtResource("1_6w1u0")
 
-[node name="Brazier" type="MeshInstance3D" parent="." unique_id=571162782]
+[node name="Brazier" type="MeshInstance3D" parent="." unique_id=606617397]
 mesh = SubResource("ArrayMesh_vbwk4")
 
-[node name="Flame" type="MeshInstance3D" parent="." unique_id=212434358]
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=337687675]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, 0)
 mesh = SubResource("ArrayMesh_06fpk")
 
-[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=267596139]
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=1628039250]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 0)
 light_color = Color(1, 0.68, 0.28, 1)
 light_energy = 1.45
 omni_range = 9.5
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=173252763]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1519006195]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("CylinderShape3D_l0c30")

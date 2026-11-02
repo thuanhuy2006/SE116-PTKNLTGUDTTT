@@ -47,6 +47,8 @@ const DRY_WELL_SCENE := "res://entities/objects/desert/desert_dry_well.tscn"
 const RUINED_CRATES_SCENE := "res://entities/objects/desert/desert_ruined_crates.tscn"
 const BROKEN_FENCE_SCENE := "res://entities/objects/desert/desert_broken_fence.tscn"
 const CAMPFIRE_SCENE := "res://entities/objects/desert/desert_extinguished_campfire.tscn"
+const DESTRUCTIBLE_CONTAINER_SCENE := "res://entities/objects/desert/destructible_container.tscn"
+const BATTLE_REMAINS_SCENE := "res://entities/objects/desert/desert_battle_remains.tscn"
 
 # 15 Assets mới của Bản Đồ Hoang Mạc & Cổ Tích
 const WATCHTOWER_SCENE := "res://entities/objects/desert/ancient_watchtower.tscn"
@@ -210,6 +212,13 @@ func _design_elevation_map() -> void:
 	#   + Phía Đông (x: 33..56) là Quảng Trường Làng & Đấu Trường Quái rộng thoáng
 	_fill_rect(15, 63, 56, 75, KIND_GROUND, 2)
 	_add_stairs_row(34, 39, 75, 1) # Bậc thang đá rộng 6 ô (12m) từ Hạ Làng (h=1) lên Quảng Trường (h=2)
+
+	# - Thềm đá sườn Tây nhô ra (x: 10..15, z: 68..73, h = 5 = 10m):
+	#   Tạo điểm tựa vách núi tự nhiên để xuất phát chuỗi nhảy parkour sang nóc nhà 2 tầng House_MidWest_2F!
+	_fill_rect(10, 68, 15, 73, KIND_GROUND, 5)
+	_fill_rect(11, 74, 15, 75, KIND_GROUND, 3)
+	_add_stairs_row(11, 15, 76, 1) # Bậc thang đá từ Hạ Làng (h=1) lên thềm dốc (h=3)
+	_add_stairs_row(11, 15, 74, 3) # Bậc thang đá từ thềm dốc (h=3) lên Thềm Parkour Tây (h=5)
 
 	# - Thượng Làng (z: 52..62, h = 3 = 6m):
 	_fill_rect(16, 52, 50, 62, KIND_GROUND, 3)
@@ -981,9 +990,9 @@ func _build_17_regions_and_puzzles() -> void:
 		["House_SouthWest_1F", 20.0, 83.0, 0.0, 4, 3, 2, 0],     # 8×6×4 m
 		["House_SouthEast_1F", 28.5, 84.0, 0.0, 3, 2, 2, 0],     # 6×4×4 m
 		# 2. Cụm Trung Tâm (Sườn Tây Quảng Trường Giếng Cạn, h = 2, z: 63..75):
-		["House_MidWest_2F", 20.0, 70.5, 0.0, 4, 3, 3, 0],       # 8×6×6 m (Nhà lớn 2 tầng tựa sườn núi Tây)
+		["House_MidWest_2F", 20.0, 70.5, 0.0, 4, 3, 3, 0],       # 8×6×6 m (Nhà lớn 2 tầng tựa sườn núi Tây, nóc y=11m)
 		["House_MidNorth_Bazaar", 20.5, 65.0, 0.0, 4, 2, 2, 2],  # 8×4×4 m (Dãy phố chợ cổ)
-		["House_MidCenter_1F", 28.0, 68.0, 0.0, 3, 2, 2, 0],     # 6×4×4 m
+		["House_MidCenter_1F", 25.0, 69.0, 0.0, 3, 2, 2, 0],     # 6×4×4 m (Nhà 1 tầng chứa Rương Ẩn, nóc y=9m)
 		["House_EastGate_Tower", 31.5, 72.5, 0.0, 2, 2, 3, 0],   # 4×4×6 m (Tháp hẹp cao đứng đầu Đại lộ Cam đúng như hình 3D!)
 		# 3. Cụm Bắc (Thượng Làng, h = 3, z: 52..62):
 		["House_UpperWest_2F", 20.5, 59.5, 0.0, 4, 2, 3, 2],     # 8×4×6 m
@@ -995,6 +1004,53 @@ func _build_17_regions_and_puzzles() -> void:
 
 	# Giếng Cạn Cổ đặt ở phía Bắc Quảng Trường Làng (x=43.0, z=65.5, h=2) để chừa trọn lòng quảng trường & Đại lộ Cam thông thoáng
 	_place_scene(r2, DRY_WELL_SCENE, "VillagePlazaWell", _p(43.0, 65.5), 0.15, 1.15)
+
+	# 1. Rương Kho Báu Ẩn trên nóc nhà 1 tầng House_MidCenter_1F (Parkour từ sườn Tây -> nóc nhà 2 tầng -> nóc 1 tầng)
+	_place_scene(r2, PYRAMID_CHEST_SCENE, "VillageRoofSecretChest", _p(25.0, 69.0, 4.0), 0.0, 1.15)
+	var pot_roof := _place_scene(r2, DESTRUCTIBLE_CONTAINER_SCENE, "Pot_VillageRoof", _p(25.6, 68.8, 4.0), 0.2, 1.0)
+	pot_roof.set("kind", 0) # Kind.CLAY_POT
+
+	# Mõm đá sa thạch gờ nhảy sườn Tây vươn ra nóc nhà 2 tầng House_MidWest_2F (h=5 -> y=11m)
+	_place_scene(r2, BOULDER_SCENE, "WestCliffJumpOutcrop", _p(15.5, 70.5), 0.0, 1.25)
+
+	# 2. Hệ thống 4 Cụm Thùng Gỗ & Bình Gốm phá hủy được (DestructibleContainer):
+	# Cụm 1 (Hạ Làng): Nép chân bậc thang đá sang bờ Bắc Ao Làng
+	var crate_lower := _place_scene(r2, DESTRUCTIBLE_CONTAINER_SCENE, "Crate_LowerVillage", _p(32.5, 83.5), 0.15, 1.05)
+	crate_lower.set("kind", 1) # Kind.WOODEN_CRATE
+	var pot_lower := _place_scene(r2, DESTRUCTIBLE_CONTAINER_SCENE, "Pot_LowerVillage", _p(33.2, 83.8), -0.3, 0.95)
+	pot_lower.set("kind", 0)
+
+	# Cụm 2 (Phố Chợ Cổ Bazaar): Dưới chân hiên chợ sát tường nhà
+	var pot_bazaar1 := _place_scene(r2, DESTRUCTIBLE_CONTAINER_SCENE, "Pot_Bazaar_A", _p(24.5, 65.5), 0.4, 1.0)
+	pot_bazaar1.set("kind", 0)
+	var pot_bazaar2 := _place_scene(r2, DESTRUCTIBLE_CONTAINER_SCENE, "Pot_Bazaar_B", _p(25.0, 64.8), -0.5, 1.1)
+	pot_bazaar2.set("kind", 0)
+
+	# Cụm 3 (Rìa Đông Bắc Quảng Trường): Góc tường đá dẫn lên Thượng Làng
+	var crate_plaza := _place_scene(r2, DESTRUCTIBLE_CONTAINER_SCENE, "Crate_PlazaEast", _p(50.5, 64.0), 0.35, 1.1)
+	crate_plaza.set("kind", 1)
+	var pot_plaza := _place_scene(r2, DESTRUCTIBLE_CONTAINER_SCENE, "Pot_PlazaEast", _p(51.2, 64.5), -0.2, 0.9)
+	pot_plaza.set("kind", 0)
+
+	# 3. Phế tích chiến trường quanh viền Quảng Trường Làng (DesertBattleRemains + Lửa trại tàn + Đá sụp):
+	# Lửa trại tàn ở góc Nam Quảng Trường
+	_place_scene(r2, CAMPFIRE_SCENE, "VillagePlazaCampfire", _p(42.0, 74.0), 0.1, 1.1)
+
+	# 3 Cụm di tích vũ khí/khiên cắm cát sa mạc kể chuyện chiến trường cổ
+	var remains_east := _place_scene(r2, BATTLE_REMAINS_SCENE, "BattleRemains_PlazaEast", _p(50.5, 73.5), -0.4, 1.1)
+	remains_east.set("style", 0) # Style.SPEAR_AND_SHIELD
+	remains_east.set("random_seed", 101)
+
+	var remains_sw := _place_scene(r2, BATTLE_REMAINS_SCENE, "BattleRemains_PlazaSW", _p(35.0, 74.5), 0.6, 1.15)
+	remains_sw.set("style", 1) # Style.TWIN_SPEARS
+	remains_sw.set("random_seed", 202)
+
+	var remains_north := _place_scene(r2, BATTLE_REMAINS_SCENE, "BattleRemains_PlazaNorth", _p(46.0, 64.5), 0.2, 1.0)
+	remains_north.set("style", 2) # Style.FALLEN_SHIELD
+	remains_north.set("random_seed", 303)
+
+	# Khối đá sa thạch sụp đổ cạnh Giếng Cạn Cổ
+	_place_scene(r2, BOULDER_SCENE, "WellRuinedBoulder", _p(40.5, 64.8), 0.5, 1.25)
 
 	# Thùng gỗ vỡ & Hàng rào gỗ gãy chỉ đặt gọn gàng sát vách nhà, không cản đường đi hay bãi đánh quái
 	for cr in [[24.8, 72.2, 0.3], [24.8, 84.2, -0.2], [31.8, 67.5, 0.4], [24.2, 55.2, 0.1]]:

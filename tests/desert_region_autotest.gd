@@ -46,7 +46,7 @@ func _initialize() -> void:
 	if zipline_grp == null:
 		push_error("FAIL: Thiếu Khu 17 Cáp Trượt Cổ Đại")
 		ok = false
-	if sun == null or bool(sun.get("allow_manual_switch")) != false:
+	if sun == null or sun.get("allow_manual_switch") == true:
 		push_error("FAIL: Sun.allow_manual_switch phải bằng false trong màn Sa Mạc")
 		ok = false
 
@@ -58,7 +58,7 @@ func _initialize() -> void:
 		push_error("FAIL: Cần đúng 2 Trụ Nhật Nguyệt trong map, tìm thấy: %d" % totems.size())
 		ok = false
 	else:
-		var was_night: bool = bool(dn.get("is_night")) if dn != null else false
+		var was_night: bool = (dn.get("is_night") == true) if dn != null else false
 		totems[0].call("on_tail_hit", Vector3.ZERO, false)
 		print("  + SunMoonTotem kích hoạt thành công (totems=%d, was_night=%s)" % [totems.size(), str(was_night)])
 
@@ -88,7 +88,7 @@ func _initialize() -> void:
 	else:
 		chimes[0].call("on_tail_hit", Vector3.ZERO, false)
 		dials[0].call("on_tail_hit", Vector3.ZERO, false)
-		if not bool(chimes[0].get("is_on")):
+		if chimes[0].get("is_on") != true:
 			push_error("FAIL: WindChimeTotem không bật sau on_tail_hit")
 			ok = false
 		print("  + WindChimeTotem (%d) & HieroglyphDial (%d) hoạt động tốt!" % [chimes.size(), dials.size()])
@@ -124,6 +124,76 @@ func _initialize() -> void:
 	if gp == null or gp.get_node_or_null("NextMapPortalGoal") == null:
 		push_error("FAIL: Thiếu NextMapPortalGoal")
 		ok = false
+
+	# 6. Kiểm tra các Vật Thể Mới tại Khu Vực 2 (Thung Lũng Làng)
+	print("=== [4/4] Kiểm tra các Vật Thể Mới tại Khu Vực 2 (Thung Lũng Làng) ===")
+	if r2 != null:
+		var find_node := func(prefix: String) -> Node:
+			for c in r2.get_children():
+				if c.name.begins_with(prefix):
+					return c
+			return null
+
+		# a) Rương ẩn mái nhà & Chuỗi Parkour
+		var roof_chest: Node3D = find_node.call("VillageRoofSecretChest") as Node3D
+		var roof_pot: Node = find_node.call("Pot_VillageRoof")
+		var cliff_rock: Node = find_node.call("WestCliffJumpOutcrop")
+		if roof_chest == null:
+			push_error("FAIL: Thiếu VillageRoofSecretChest trên nóc nhà 1 tầng")
+			ok = false
+		elif roof_chest.position.y < 8.5:
+			push_error("FAIL: VillageRoofSecretChest cao độ không đúng nóc nhà (y=%.2f < 8.5)" % roof_chest.position.y)
+			ok = false
+		else:
+			print("  + Rương ẩn nóc nhà VillageRoofSecretChest đặt chuẩn xác tại y=%.2fm (Parkour sườn Tây -> nóc nhà 2F -> nóc 1F)" % roof_chest.position.y)
+
+		if roof_pot == null:
+			push_error("FAIL: Thiếu Pot_VillageRoof trên nóc nhà")
+			ok = false
+		if cliff_rock == null:
+			push_error("FAIL: Thiếu WestCliffJumpOutcrop mỏm đá gờ nhảy sườn Tây")
+			ok = false
+
+		# b) Hệ thống Thùng gỗ & Bình gốm có thể phá hủy (DestructibleContainer)
+		var d_containers: Array[Node] = []
+		for child in r2.get_children():
+			if child.get_script() != null and child.get_script().resource_path.ends_with("destructible_container.gd"):
+				d_containers.append(child)
+
+		if d_containers.size() < 7:
+			push_error("FAIL: Khu 2 cần tối thiểu 7 DestructibleContainer, tìm thấy: %d" % d_containers.size())
+			ok = false
+		else:
+			print("  + Tìm thấy %d Thùng gỗ / Bình gốm (DestructibleContainer) bố trí quanh Khu 2" % d_containers.size())
+			# Thử chém đuôi phá hủy 1 container để kiểm tra cơ chế
+			var test_pot: Node = d_containers[0]
+			if test_pot != null:
+				test_pot.call("on_tail_hit", Vector3.ZERO, false)
+				if test_pot.get("is_destroyed") != true:
+					push_error("FAIL: DestructibleContainer không chuyển sang trạng thái is_destroyed sau khi chém")
+					ok = false
+				else:
+					print("  + Cơ chế phá hủy DestructibleContainer bằng quất đuôi (on_tail_hit) hoạt động hoàn hảo!")
+
+		# c) Phế tích chiến trường quanh viền Quảng Trường Làng
+		var remains_e: Node = find_node.call("BattleRemains_PlazaEast")
+		var remains_sw: Node = find_node.call("BattleRemains_PlazaSW")
+		var remains_n: Node = find_node.call("BattleRemains_PlazaNorth")
+		var campfire: Node = find_node.call("VillagePlazaCampfire")
+		var ruined_boulder: Node = find_node.call("WellRuinedBoulder")
+
+		if remains_e == null or remains_sw == null or remains_n == null:
+			push_error("FAIL: Thiếu các cụm di tích vũ khí/khiên DesertBattleRemains quanh quảng trường")
+			ok = false
+		else:
+			print("  + 3 Cụm phế tích chiến trường cổ DesertBattleRemains (giáo cắm nghiêng, đôi giáo chéo, khiên vỡ) bố trí chuẩn viền ngoài quảng trường!")
+
+		if campfire == null:
+			push_error("FAIL: Thiếu lửa trại tàn VillagePlazaCampfire góc Nam quảng trường")
+			ok = false
+		if ruined_boulder == null:
+			push_error("FAIL: Thiếu WellRuinedBoulder đống đá sụp cạnh giếng cạn cổ")
+			ok = false
 
 	lvl.free()
 	if ok:

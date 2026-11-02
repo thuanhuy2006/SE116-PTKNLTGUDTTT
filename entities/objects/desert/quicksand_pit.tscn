@@ -22,16 +22,16 @@ _surfaces = [{
 height = 1.2
 radius = 2.45
 
-[node name="QuicksandPit" type="Node3D" unique_id=1032759694]
+[node name="QuicksandPit" type="Node3D" unique_id=386096054]
 script = ExtResource("1_165hl")
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1149815257]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1427619291]
 mesh = SubResource("ArrayMesh_g0a35")
 
-[node name="SinkArea" type="Area3D" parent="." unique_id=1735548572]
+[node name="SinkArea" type="Area3D" parent="." unique_id=796613828]
 collision_layer = 0
 collision_mask = 15
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SinkArea" unique_id=1120230018]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SinkArea" unique_id=1923177957]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 shape = SubResource("CylinderShape3D_e237k")
