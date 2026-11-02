@@ -1,7 +1,14 @@
 extends SceneTree
 
-## Kiểm tra tự động chấp nhận UI (ticket T3 của brain/UI_plan.md) — đi đủ 16 acceptance checks.
-## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --path . --script res://tests/ui_acceptance_autotest.gd
+## Kiểm tra tự động chấp nhận UI — đi đủ 16 acceptance checks.
+## Đặc tả nguồn: brain/UI_plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
+## teammate không thấy file); hợp đồng ràng buộc được diễn giải trực tiếp trong 16 check bên
+## dưới: UI sở hữu bố cục chứ không sở hữu nội dung hay luồng game (không change_scene / quit /
+## mouse_mode / pause / save / localization, không set disabled, không connect pressed), cây
+## scene là đặc tả (không tool script), nút 16:9 theo chiều cao canvas với minimum thắng khi
+## canvas thấp, texture kéo dãn một mảnh, xoá texture → flat trở lại, host tự connect qua
+## get_button.
+## Chạy: godot --headless --path . --script res://tests/ui_acceptance_autotest.gd
 ##
 ## Phần còn MANUAL (cần editor viewport hoặc chuột thật — không tự động được headless):
 ## - Check 1: mở main_menu.tscn trong editor và quan sát bằng mắt: bốn nút xám có nhãn,
@@ -29,9 +36,12 @@ var flat_focus: StyleBox
 const NAMES: Array[StringName] = [&"NewGameButton", &"ContinueButton", &"SettingsButton", &"ExitButton"]
 const TEXTS: Array[String] = ["New Game", "Continue", "Settings", "Exit"]
 
-## Kỳ vọng chiều cao cột theo bảng worked-values SAU làm tròn của spec: engine làm tròn từng
-## hàng container lên số nguyên pixel (64.8 → 65, 86.4 → 87), cột 4 hàng + 3×12 spacing.
-## Lệnh sửa bảng chưa-làm-tròn của spec đã được ticket T2 ghi nhận; giữ nguyên ở đây.
+## Chiều cao cột: bảng worked-values của spec ghi cả giá trị CHƯA làm tròn (295.2 / 294.75 /
+## 381.6) lẫn mốc đã làm tròn (296 / 296 / —). Quy tắc làm tròn của spec (đoạn "Godot rounds
+## control sizes to whole pixels inside containers" ngay sau bảng): engine làm tròn kích thước
+## từng control về số nguyên pixel bên trong container, nên hàng 64.8 / 64.6875 / 86.4 đo được
+## 65 / 65 / 87 → cột 4 hàng + 3×12 spacing đo được 296 / 296 / 384. Kỳ vọng dưới đây neo vào
+## giá trị của spec: các mốc 296 đối chiếu ±1 px, còn canvas 864 neo 381.6 chưa làm tròn ±3 px.
 
 
 func check(cond: bool, label: String) -> void:
@@ -238,14 +248,18 @@ func _run() -> void:
 		"disabled bg = Color(0.18, 0.18, 0.18)")
 
 	print("[Check 3] Chạy ở 1152 x 648 — nút ~116 x 65, spacing 12, cột căn giữa y ≈ 176")
+	# 296 = giá trị 295.2 của spec sau khi làm tròn (4×65 + 3×12); quy tắc làm tròn xem đầu file.
 	await check_height(648, Vector2(115.2, 64.8), 296.0)
 	check(column.get_theme_constant("separation") == 12, "spacing override của cột là 12")
 
 	print("[Check 4] Resize canvas cao hơn — nút lớn theo tỉ lệ, vẫn 16:9, spacing 12")
-	await check_height(864, Vector2(153.6, 86.4), 384.0)
+	# spec ghi cột 381.6 CHƯA làm tròn (hàng này không có mốc "rounded to" trong bảng); hàng
+	# 86.4 được engine làm tròn thành 87 → cột đo được 4×87 + 3×12 = 384, lệch 2.4 px từ spec.
+	await check_height(864, Vector2(153.6, 86.4), 381.6, 3.0)
 	await check_height(720, Vector2(128.0, 72.0), 324.0)
 
 	print("[Check 5] Dưới chiều cao 646.875 — minimum thắng, 300 còn vừa, 280 tràn 16 px")
+	# 296 = giá trị 294.75 của spec sau khi làm tròn (hàng 64.6875 đo được 65); biên giữ ±1 px.
 	await check_height(400, Vector2(115.0, 64.6875), 296.0)
 	await check_height(300, Vector2(115.0, 64.6875), 296.0)
 	await check_height(280, Vector2(115.0, 64.6875), 296.0)
@@ -387,6 +401,7 @@ func _run() -> void:
 	check(reorder_size_ok, "sau khi đổi thứ tự bốn nút vẫn ~115.2 x 64.8")
 	check(reorder_ratio_ok, "sau khi đổi thứ tự vẫn 16:9 trong một pixel")
 	check(reorder_gap_ok, "sau khi đổi thứ tự spacing giữa các hàng vẫn 12")
+	# 296 và 176 là mốc đã làm tròn của 295.2 và y căn giữa ở canvas 648 (quy tắc làm tròn xem đầu file).
 	check(absf(column.size.y - 296.0) <= 1.0, "cột vẫn cao ~296 sau khi đổi thứ tự")
 	check(absf(column.position.y - 176.0) <= 1.0, "cột vẫn căn giữa y ≈ 176")
 	column.move_child(buttons[3], 3)
@@ -483,8 +498,12 @@ func _run() -> void:
 
 ## Đặt canvas về 1152 x `height`, chờ layout xong rồi đối chiếu bảng worked-values của spec:
 ## kích thước nút đúng công thức (±1 px làm tròn), 16:9 trong một pixel, spacing đúng,
-## cột cao đúng mốc và được căn giữa (trừ canvas 280 — cột tràn, bám đỉnh theo spec).
-func check_height(height: int, expected_button: Vector2, expected_column: float) -> void:
+## cột cao đúng mốc và được căn giữa (trừ canvas 280 — cột tràn, bám đỉnh theo spec). Chiều
+## cao cột đối chiếu qua đạo thức từ hàng đo được (tổng hàng sau làm tròn + spacing) rồi so
+## với mốc `expected_column` của spec theo biên `column_tolerance` (±1 px mặc định; canvas
+## 864 neo 381.6 chưa làm tròn của spec với biên 3 px — xem quy tắc làm tròn ở đầu file).
+func check_height(height: int, expected_button: Vector2, expected_column: float,
+		column_tolerance: float = 1.0) -> void:
 	root.size = Vector2i(1152, height)
 	await frames(2)
 	check(menu.get_viewport_rect().size == Vector2(1152.0, float(height)),
@@ -516,8 +535,18 @@ func check_height(height: int, expected_button: Vector2, expected_column: float)
 	check(size_ok, "canvas %d: bốn nút được đặt ~%s sau làm tròn (thực tế %s)" % [height, expected_button, buttons[0].size])
 	check(ratio_ok, "canvas %d: bốn nút 16:9 trong một pixel" % height)
 	check(gap_ok, "canvas %d: khoảng cách giữa các nút = %d" % [height, menu.button_spacing])
-	check(absf(column.size.y - expected_column) <= 1.0,
-		"canvas %d: chiều cao cột ~%.1f (thực tế %.1f)" % [height, expected_column, column.size.y])
+	# Đạo thức từ hàng đo được: chiều cao cột bằng tổng chiều cao từng hàng SAU khi engine
+	# làm tròn về số nguyên pixel, cộng spacing giữa các hàng (quy tắc làm tròn của spec).
+	var measured_rows := 0.0
+	var measured_count := 0
+	for row in buttons:
+		if row != null:
+			measured_rows += row.size.y
+			measured_count += 1
+	var derived_column := measured_rows + float(maxi(measured_count - 1, 0)) * float(menu.button_spacing)
+	check(absf(column.size.y - derived_column) <= 1.0
+		and absf(column.size.y - expected_column) <= column_tolerance,
+		"canvas %d: chiều cao cột ~%.1f (tổng %d hàng đo được + spacing = %.1f, thực tế %.1f)" % [height, expected_column, measured_count, derived_column, column.size.y])
 	if height == 280:
 		var bottom := column.position.y + column.size.y
 		check(absf(column.position.y) <= 1.0,
@@ -525,7 +554,9 @@ func check_height(height: int, expected_button: Vector2, expected_column: float)
 		check(absf(bottom - (280.0 + 16.0)) <= 1.0,
 			"canvas 280: cột tràn ~16 px dưới đáy viewport (đáy thực tế %.1f)" % bottom)
 	else:
-		var expected_y := (float(height) - expected_column) / 2.0
+		# Căn giữa theo chiều cao cột THỰC TẾ (tổng hàng đã làm tròn + spacing), không theo
+		# mốc spec: CenterContainer căn theo kích thước cột đo được.
+		var expected_y := (float(height) - derived_column) / 2.0
 		check(absf(column.position.y - expected_y) <= 1.0,
 			"canvas %d: cột căn giữa, y ≈ %.1f (thực tế %.1f)" % [height, expected_y, column.position.y])
 

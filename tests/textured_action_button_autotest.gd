@@ -1,6 +1,11 @@
 extends SceneTree
 
-## Kiểm tra tự động TexturedActionButton (ticket T1 của brain/UI_plan.md).
+## Kiểm tra tự động TexturedActionButton.
+## Đặc tả nguồn: brain/UI_plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
+## teammate không thấy file); hợp đồng ràng buộc của component được diễn giải trực tiếp trong
+## các nhóm check bên dưới: một node Button duy nhất với text native, texture chỉ áp dụng lúc
+## chạy (không tool script), texture kéo dãn một mảnh (margin 0, stretch, không nine-patch),
+## pressed tối qua pressed_modulate, xoá hết texture → flat của scene trở lại đúng object.
 ## Chạy: godot --headless --path . --script res://tests/textured_action_button_autotest.gd
 ## Tự động được phần headless của acceptance 2, 6, 7, 8, 9, 11, 15, 16; phần cần editor
 ## viewport hoặc chuột thật (thấy texture trong editor, cảm giác nhấn bằng chuột) để lại kiểm tra tay.
