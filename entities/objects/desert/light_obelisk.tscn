@@ -1,0 +1,68 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://components/puzzle/light_obelisk.gd" id="1_dleau"]
+[ext_resource type="Shader" path="res://assets/shaders/desert_foliage.gdshader" id="2_p3u4n"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
+render_priority = 0
+shader = ExtResource("2_p3u4n")
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
+shader_parameter/tint_variation = 0.08
+shader_parameter/wind_sway = 0.0
+shader_parameter/sway_start_y = null
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_3c7ya"]
+_surfaces = [{
+"aabb": AABB(-0.825, 0, -0.825, 1.65, 2.85, 1.65),
+"attribute_data": PackedByteArray("gmI1/4JiNf+CYjX/gmI1/4JiNf+CYjX/k3A9/5NwPf+TcD3/k3A9/5NwPf+TcD3/mXdG/5l3Rv+Zd0b/mXdG/5l3Rv+Zd0b/iGc4/4hnOP+IZzj/iGc4/4hnOP+IZzj/zKNb/8yjW//Mo1v/zKNb/8yjW//Mo1v/s49Q/7OPUP+zj1D/s49Q/7OPUP+zj1D/zKNb/8yjW//Mo1v/zKNb/8yjW//Mo1v/zqdj/86nY//Op2P/zqdj/86nY//Op2P/u5ZU/7uWVP+7llT/u5ZU/7uWVP+7llT/9MY9//TGPf/0xj3/9MY9//TGPf/0xj3/"),
+"format": 34359738383,
+"material": SubResource("ShaderMaterial_qniel"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 60,
+"vertex_data": PackedByteArray("MzNTvwAAAAAzM1O/zcwsvwAAAD/NzCy/zcwsPwAAAD/NzCy/MzNTvwAAAAAzM1O/zcwsPwAAAD/NzCy/MzNTPwAAAAAzM1O/MzNTPwAAAAAzM1O/zcwsPwAAAD/NzCy/zcwsPwAAAD/NzCw/MzNTPwAAAAAzM1O/zcwsPwAAAD/NzCw/MzNTPwAAAAAzM1M/MzNTPwAAAAAzM1M/zcwsPwAAAD/NzCw/zcwsvwAAAD/NzCw/MzNTPwAAAAAzM1M/zcwsvwAAAD/NzCw/MzNTvwAAAAAzM1M/MzNTvwAAAAAzM1M/zcwsvwAAAD/NzCw/zcwsvwAAAD/NzCy/MzNTvwAAAAAzM1M/zcwsvwAAAD/NzCy/MzNTvwAAAAAzM1O/zcwsvwAAAD/NzCy/zcwsvwAAAD/NzCw/zcwsPwAAAD/NzCw/zcwsvwAAAD/NzCy/zcwsPwAAAD/NzCw/zcwsPwAAAD/NzCy/zcwMvwAAAD/NzAy/exSuvmZmNkB7FK6+exSuPmZmNkB7FK6+zcwMvwAAAD/NzAy/exSuPmZmNkB7FK6+zcwMPwAAAD/NzAy/zcwMPwAAAD/NzAy/exSuPmZmNkB7FK6+exSuPmZmNkB7FK4+zcwMPwAAAD/NzAy/exSuPmZmNkB7FK4+zcwMPwAAAD/NzAw/zcwMPwAAAD/NzAw/exSuPmZmNkB7FK4+exSuvmZmNkB7FK4+zcwMPwAAAD/NzAw/exSuvmZmNkB7FK4+zcwMvwAAAD/NzAw/zcwMvwAAAD/NzAw/exSuvmZmNkB7FK4+exSuvmZmNkB7FK6+zcwMvwAAAD/NzAw/exSuvmZmNkB7FK6+zcwMvwAAAD/NzAy/exSuvmZmNkB7FK6+exSuvmZmNkB7FK4+exSuPmZmNkB7FK4+exSuvmZmNkB7FK6+exSuPmZmNkB7FK4+exSuPmZmNkB7FK6+0aB1YrNJIZW/qiBADTZlqBtmq00kJ++Q0aB1YrNJIZUbZqtNJCfvkFs+dWLsnQ7KWz51YuydDsobZqtNJCfvkN8/wCrkQujNWz51YuydDsrfP8Aq5ELozYkd0SC0VjipiR3RILRWOKnfP8Aq5ELozarN4xnwbdWhiR3RILRWOKmqzeMZ8G3VoXXio0EhkderdeKjQSGR16uqzeMZ8G3Vob+qIEANNmWodeKjQSGR16u/qiBADTZlqNGgdWKzSSGVv6ogQA02ZaiqzeMZ8G3Vod8/wCrkQujNv6ogQA02ZajfP8Aq5ELozRtmq00kJ++QKqd/dQVZ2ZeEsMdIbEBqpwli4ln4tD+FKqd/dQVZ2ZcJYuJZ+LQ/haoxf3VMqCa7qjF/dUyoJrsJYuJZ+LQ/hTc3hTD2SVzNqjF/dUyoJrs3N4Uw9klczX8KKifeW3WffwoqJ95bdZ83N4Uw9klczeLZ9h1PhVCbfwoqJ95bdZ/i2fYdT4VQm3/1VU7qn0izf/VVTuqfSLPi2fYdT4VQm4Swx0hsQGqnf/VVTuqfSLOEsMdIbEBqpyqnf3UFWdmXhLDHSGxAaqfi2fYdT4VQmzc3hTD2SVzNhLDHSGxAaqc3N4Uw9klczQli4ln4tD+F")
+}]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nt38f"]
+albedo_color = Color(1, 0.85, 0.26, 1)
+emission_enabled = true
+emission = Color(1, 0.85, 0.26, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_s0wir"]
+_surfaces = [{
+"aabb": AABB(-0.46, 2.85, -0.46, 0.92, 0.75, 0.92),
+"attribute_data": PackedByteArray("/9hC///YQv//2EL/6sc8/+rHPP/qxzz//9hC///YQv//2EL/6sc8/+rHPP/qxzz/"),
+"format": 34359738383,
+"material": SubResource("StandardMaterial3D_nt38f"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 12,
+"vertex_data": PackedByteArray("H4XrPmZmNkAAAAAAAAAAAGZmZkAAAAAAe+QBJGZmNkAfhes+e+QBJGZmNkAfhes+AAAAAGZmZkAAAAAAH4XrvmZmNkB75IEkH4XrvmZmNkB75IEkAAAAAGZmZkAAAAAAuNbCpGZmNkAfheu+uNbCpGZmNkAfheu+AAAAAGZmZkAAAAAAH4XrPmZmNkB75AGlCh76MNNLqrj/fwAAAAD/v1XPAADLZ9SfVc8AAMtn1J//fwAAAAD/v1XPVk/LZ0SsVc9WT8tnRKz/fwAAAAD/v/9/Vk9WQBmM/39WT1ZAGYz/fwAAAAD/vwRP9WEmuUmu")
+}]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4r71t"]
+size = Vector3(1.3, 3.5, 1.3)
+
+[node name="LightObelisk" type="StaticBody3D" unique_id=1811784815]
+script = ExtResource("1_dleau")
+
+[node name="Visual" type="Node3D" parent="." unique_id=2032004948]
+
+[node name="Shaft" type="MeshInstance3D" parent="Visual" unique_id=285653788]
+mesh = SubResource("ArrayMesh_3c7ya")
+
+[node name="TopCrystal" type="MeshInstance3D" parent="Visual" unique_id=1456775651]
+mesh = SubResource("ArrayMesh_s0wir")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=1239735510]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+light_color = Color(1, 0.82, 0.24, 1)
+light_energy = 0.4
+omni_range = 8.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1191536103]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+shape = SubResource("BoxShape3D_4r71t")

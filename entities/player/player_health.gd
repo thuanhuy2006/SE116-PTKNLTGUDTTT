@@ -18,13 +18,21 @@ var _invuln := 0.0
 
 func _ready() -> void:
 	hp = max_hp
-	changed.emit.call_deferred(hp, max_hp)
+	# Phát trễ 1 khung, đọc giá trị lúc phát (cha có thể đổi max_hp / hp trong _ready của nó)
+	_emit_changed.call_deferred()
+
+
+func _emit_changed() -> void:
+	changed.emit(hp, max_hp)
 
 
 func _physics_process(delta: float) -> void:
 	if _invuln > 0.0:
 		_invuln -= delta
-		var spr := _body.get_node_or_null("Sprite3D") as Sprite3D
+		# Foxy sprite nhấp nháy Sprite3D; Foxy3D (model 3D) nhấp nháy VisualRoot
+		var spr := _body.get_node_or_null("Sprite3D") as Node3D
+		if spr == null:
+			spr = _body.get_node_or_null("VisualRoot") as Node3D
 		if spr:
 			spr.visible = _invuln <= 0.0 or int(_invuln * 12.0) % 2 == 0
 

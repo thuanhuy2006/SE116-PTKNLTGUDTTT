@@ -28,10 +28,9 @@ func _ready() -> void:
 	if _visual:
 		_collect_materials(_visual)
 	_collect_shapes(self)
-	add_to_group("day_night_object")
 	DayNight.time_changing.connect(_on_time_changing)
 	DayNight.time_changed.connect(_on_time_changed)
-	_apply(_should_be_active(DayNight.is_night_at(global_position)), true)
+	_apply(_should_be_active(DayNight.is_night), true)
 
 func _physics_process(_delta: float) -> void:
 	if _pending_solid and not _overlaps_player():
@@ -45,23 +44,12 @@ func _should_be_active(night: bool) -> bool:
 
 
 func _on_time_changing(to_night: bool) -> void:
-	# Vật nằm trong vùng đèn đảo nghịch thì giờ của nó ngược với giờ toàn màn
-	var local_night := to_night != (DayNight.is_night_at(global_position) != DayNight.is_night)
-	if is_active and not _should_be_active(local_night):
+	if is_active and not _should_be_active(to_night):
 		_shake()
 
 
-func _on_time_changed(_night: bool) -> void:
-	_apply(_should_be_active(DayNight.is_night_at(global_position)), false)
-
-
-## Gọi lại khi giờ tại chỗ có thể đã đổi mà giờ toàn màn không đổi (đèn đảo nghịch bật / tắt / di chuyển)
-func refresh_local_time() -> void:
-	if not is_inside_tree() or DayNight.is_switching:
-		return
-	var want := _should_be_active(DayNight.is_night_at(global_position))
-	if want != is_active:
-		_apply(want, false)
+func _on_time_changed(night: bool) -> void:
+	_apply(_should_be_active(night), false)
 
 
 func _apply(active: bool, instant: bool) -> void:

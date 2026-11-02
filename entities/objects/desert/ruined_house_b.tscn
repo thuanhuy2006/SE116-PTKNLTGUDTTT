@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/objects/desert/desert_modular_house.gd" id="1_hscwl"]
+[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_corner_base_mesh.tres" id="2_veckp"]
+[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_wall_base_mesh.tres" id="3_erjk1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_door_bottom_mesh.tres" id="4_nhbv7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_corner_top_mesh.tres" id="5_jpodt"]
+[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_wall_top_mesh.tres" id="6_xec7h"]
+[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_wall_broken_mesh.tres" id="7_8klsq"]
+[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_door_top_mesh.tres" id="8_e35qu"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5wo86"]
+size = Vector3(6, 4, 4)
+
+[node name="RuinedHouseB" type="StaticBody3D" unique_id=611269538]
+script = ExtResource("1_hscwl")
+house_style = 1
+
+[node name="Blocks" type="Node3D" parent="." unique_id=1623945456]
+
+[node name="B_0_0_0" type="MeshInstance3D" parent="Blocks" unique_id=726591557]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2, 0, -1)
+mesh = ExtResource("2_veckp")
+
+[node name="B_1_0_0" type="MeshInstance3D" parent="Blocks" unique_id=526571234]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -1)
+mesh = ExtResource("3_erjk1")
+
+[node name="B_2_0_0" type="MeshInstance3D" parent="Blocks" unique_id=1592872616]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2, 0, -1)
+mesh = ExtResource("2_veckp")
+
+[node name="B_0_0_1" type="MeshInstance3D" parent="Blocks" unique_id=512333746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1)
+mesh = ExtResource("2_veckp")
+
+[node name="B_1_0_1" type="MeshInstance3D" parent="Blocks" unique_id=649209409]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+mesh = ExtResource("4_nhbv7")
+
+[node name="B_2_0_1" type="MeshInstance3D" parent="Blocks" unique_id=1260049053]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, 1)
+mesh = ExtResource("2_veckp")
+
+[node name="B_0_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1443839881]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2, 2, -1)
+mesh = ExtResource("5_jpodt")
+
+[node name="B_1_1_0" type="MeshInstance3D" parent="Blocks" unique_id=2021811688]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 2, -1)
+mesh = ExtResource("6_xec7h")
+
+[node name="B_2_1_0" type="MeshInstance3D" parent="Blocks" unique_id=2030823858]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 2, -1)
+mesh = ExtResource("7_8klsq")
+
+[node name="B_0_1_1" type="MeshInstance3D" parent="Blocks" unique_id=299923363]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2, 1)
+mesh = ExtResource("5_jpodt")
+
+[node name="B_1_1_1" type="MeshInstance3D" parent="Blocks" unique_id=1323810281]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 1)
+mesh = ExtResource("8_e35qu")
+
+[node name="B_2_1_1" type="MeshInstance3D" parent="Blocks" unique_id=1481989151]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 2, 1)
+mesh = ExtResource("7_8klsq")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=643252589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("BoxShape3D_5wo86")
