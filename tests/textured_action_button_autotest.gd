@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/ui_autotest_base.gd"
 
 ## Kiểm tra tự động TexturedActionButton.
 ## Đặc tả nguồn: brain/UI_plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
@@ -9,27 +9,6 @@ extends SceneTree
 ## Chạy: godot --headless --path . --script res://tests/textured_action_button_autotest.gd
 ## Tự động được phần headless của acceptance 2, 6, 7, 8, 9, 11, 15, 16; phần cần editor
 ## viewport hoặc chuột thật (thấy texture trong editor, cảm giác nhấn bằng chuột) để lại kiểm tra tay.
-
-var failures: Array[String] = []
-var passes: int = 0
-
-
-func check(cond: bool, label: String) -> void:
-	if cond:
-		passes += 1
-		print("  PASS  ", label)
-	else:
-		failures.append(label)
-		print("  FAIL  ", label)
-
-
-func frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func make_texture(width: int, height: int) -> ImageTexture:
-	return ImageTexture.create_from_image(Image.create_empty(width, height, false, Image.FORMAT_RGBA8))
 
 
 func _initialize() -> void:
@@ -173,10 +152,3 @@ func _run() -> void:
 
 	btn.free()
 	_report_and_quit()
-
-
-func _report_and_quit() -> void:
-	print("\nKẾT QUẢ: %d PASS, %d FAIL" % [passes, failures.size()])
-	for f in failures:
-		print("  - ", f)
-	quit(1 if failures.size() > 0 else 0)

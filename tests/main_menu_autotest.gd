@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/ui_autotest_base.gd"
 
 ## Kiểm tra tự động MainMenu.
 ## Đặc tả nguồn: brain/UI_plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
@@ -10,30 +10,6 @@ extends SceneTree
 ## Chạy: godot --headless --path . --script res://tests/main_menu_autotest.gd
 ## Tự động được phần headless của menu-side acceptance 1, 3, 4, 5, 13; phần cần editor
 ## viewport thật (preview 296 px khi mở scene trong editor) để lại kiểm tra tay.
-
-var failures: Array[String] = []
-var passes: int = 0
-
-var menu: MainMenu
-var column: VBoxContainer
-var buttons: Array[TexturedActionButton] = []
-
-const NAMES: Array[StringName] = [&"NewGameButton", &"ContinueButton", &"SettingsButton", &"ExitButton"]
-const TEXTS: Array[String] = ["New Game", "Continue", "Settings", "Exit"]
-
-
-func check(cond: bool, label: String) -> void:
-	if cond:
-		passes += 1
-		print("  PASS  ", label)
-	else:
-		failures.append(label)
-		print("  FAIL  ", label)
-
-
-func frames(n: int) -> void:
-	for i in n:
-		await process_frame
 
 
 func _initialize() -> void:
@@ -81,12 +57,10 @@ func _run() -> void:
 	check(menu.get_node("%ButtonColumn") == column, "ButtonColumn đăng ký unique name (%ButtonColumn)")
 	check(column.get_theme_constant("separation") == 12, "separation mặc định của cột là 12")
 	check(buttons.size() == 4, "cột chứa đúng bốn nút (thực tế %d)" % buttons.size())
-	var all_buttons := true
+	var all_buttons := all_valid(buttons)
 	var names_ok := buttons.size() == 4
 	var texts_ok := buttons.size() == 4
 	for i in buttons.size():
-		if buttons[i] == null:
-			all_buttons = false
 		if buttons[i] == null or buttons[i].name != NAMES[i]:
 			names_ok = false
 		if buttons[i] == null or buttons[i].text != TEXTS[i]:
@@ -112,12 +86,9 @@ func _run() -> void:
 	check(menu.button_spacing == 12, "button_spacing mặc định 12")
 
 	print("[3] Kích thước theo chiều cao canvas — bảng worked-values (acceptance 3, 4, 5)")
-	# Chiều cao cột: bảng worked-values của spec ghi cả giá trị CHƯA làm tròn (295.2 / 294.75 /
-	# 381.6) lẫn mốc đã làm tròn; quy tắc làm tròn của spec (đoạn "Godot rounds control sizes to
-	# whole pixels inside containers" ngay sau bảng): engine làm tròn từng control về số nguyên
-	# pixel trong container → hàng 64.8 / 64.6875 / 86.4 đo được 65 / 65 / 87 → cột 4 hàng +
-	# 3×12 spacing đo được 296 / 296 / 384. Các mốc 296 giữ ±1 px; canvas 864 neo giá trị chưa
-	# làm tròn 381.6 của spec với biên 3 px (lệch làm tròn tích lũy 2.4 px).
+	# Chiều cao cột: mốc 296 / 324 là giá trị ĐÃ làm tròn, canvas 864 neo giá trị CHƯA làm
+	# tròn 381.6 của spec với biên 3 px — quy tắc làm tròn của spec xem trong doc của
+	# `check_height` (tests/ui_autotest_base.gd).
 	await check_height(648, Vector2(115.2, 64.8), 296.0)
 	await check_height(720, Vector2(128.0, 72.0), 324.0)
 	await check_height(864, Vector2(153.6, 86.4), 381.6, 3.0)
@@ -149,63 +120,3 @@ func _run() -> void:
 
 	menu.free()
 	_report_and_quit()
-
-
-## Đặt canvas về 1152 x `height`, chờ layout xong rồi đối chiếu bảng worked-values của spec:
-## kích thước nút đúng công thức (±1 px làm tròn), 16:9 trong một pixel, cột cao đúng mốc,
-## và cột được căn giữa (trừ canvas 280 — cột tràn, bám đỉnh theo spec). Chiều cao cột đối
-## chiếu qua đạo thức từ hàng đo được (tổng hàng sau làm tròn + spacing) rồi so với mốc
-## `expected_column` của spec theo biên `column_tolerance` (±1 px mặc định; canvas 864 neo
-## 381.6 chưa làm tròn của spec với biên 3 px — xem quy tắc làm tròn ở comment của [3]).
-func check_height(height: int, expected_button: Vector2, expected_column: float,
-		column_tolerance: float = 1.0) -> void:
-	root.size = Vector2i(1152, height)
-	await frames(2)
-	check(menu.get_viewport_rect().size == Vector2(1152.0, float(height)),
-		"canvas %d: viewport đúng 1152x%d (thực tế %s)" % [height, height, menu.get_viewport_rect().size])
-	var cms_ok := true
-	var size_ok := true
-	var ratio_ok := true
-	for b in buttons:
-		if b == null:
-			continue
-		if not b.custom_minimum_size.is_equal_approx(expected_button):
-			cms_ok = false
-		if absf(b.size.x - expected_button.x) > 1.0 or absf(b.size.y - expected_button.y) > 1.0:
-			size_ok = false
-		if absf(b.size.y - b.size.x * 9.0 / 16.0) > 1.0:
-			ratio_ok = false
-	check(cms_ok, "canvas %d: custom_minimum_size bốn nút = %s (công thức 16:9)" % [height, expected_button])
-	check(size_ok, "canvas %d: bốn nút được đặt ~%s sau làm tròn (thực tế %s)" % [height, expected_button, buttons[0].size])
-	check(ratio_ok, "canvas %d: bốn nút 16:9 trong một pixel" % height)
-	# Đạo thức từ hàng đo được: chiều cao cột bằng tổng chiều cao từng hàng SAU khi engine
-	# làm tròn về số nguyên pixel, cộng spacing giữa các hàng (quy tắc làm tròn của spec).
-	var measured_rows := 0.0
-	var measured_count := 0
-	for row in buttons:
-		if row != null:
-			measured_rows += row.size.y
-			measured_count += 1
-	var derived_column := measured_rows + float(maxi(measured_count - 1, 0)) * float(menu.button_spacing)
-	check(absf(column.size.y - derived_column) <= 1.0
-		and absf(column.size.y - expected_column) <= column_tolerance,
-		"canvas %d: chiều cao cột ~%.1f (tổng %d hàng đo được + spacing = %.1f, thực tế %.1f)" % [height, expected_column, measured_count, derived_column, column.size.y])
-	if height == 280:
-		var bottom := column.position.y + column.size.y
-		check(absf(column.position.y) <= 1.0,
-			"canvas 280: cột tràn chiều cao, bám đỉnh không re-center (y = %.1f)" % column.position.y)
-		check(absf(bottom - (280.0 + 16.0)) <= 1.0,
-			"canvas 280: cột tràn ~16 px dưới đáy viewport (đáy thực tế %.1f)" % bottom)
-	else:
-		# Căn giữa theo chiều cao cột THỰC TẾ (tổng hàng đã làm tròn + spacing), không theo
-		# mốc spec: CenterContainer căn theo kích thước cột đo được.
-		var expected_y := (float(height) - derived_column) / 2.0
-		check(absf(column.position.y - expected_y) <= 1.0,
-			"canvas %d: cột căn giữa, y ≈ %.1f (thực tế %.1f)" % [height, expected_y, column.position.y])
-
-
-func _report_and_quit() -> void:
-	print("\nKẾT QUẢ: %d PASS, %d FAIL" % [passes, failures.size()])
-	for f in failures:
-		print("  - ", f)
-	quit(1 if failures.size() > 0 else 0)
