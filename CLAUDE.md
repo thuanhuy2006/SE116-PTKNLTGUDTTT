@@ -72,7 +72,7 @@ entities/
 levels/             forest/ (jungle.tscn – màn Rừng rậm mới; forest_region, forest_1 – màn cũ), test/ (desert_test)
 scripts/            Code dùng chung: base_character, fsm/, level, camera_rig, day_night_cylce, day_night_object, node3d_factory, scriptsHeapler/ (HitArea3D, HurtArea3D)
 components/         checkpoint, kill_zone, level_goal, day_night_zone, night_spawner, arena_encounter, pickups/ (health_pickup),
-                    collectible_seed, fireflies, pyramid_interior_zone, puzzle/, hazards/
+					collectible_seed, fireflies, pyramid_interior_zone, puzzle/, hazards/
 tools/              EditorScript / builder chạy tay (File → Run / Ctrl+Shift+X)
 tests/              Scene + autotest
 ui/                 jungle_hud.gd (màn Rừng rậm), forest_hud.gd (màn cũ)

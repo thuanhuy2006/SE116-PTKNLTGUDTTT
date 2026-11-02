@@ -9,6 +9,8 @@ extends Node
 ## Phát khi một clip không lặp chạy hết (tên logic)
 signal finished(logical_name: StringName)
 
+const DEFAULT_EXTRA_LIBRARY_PATH := "res://entities/player_3d/foxy_extra_anims.tres"
+
 ## AnimationPlayer nằm trong model đã import
 @export var animation_player_path: NodePath = ^"../VisualRoot/Model/AnimationPlayer"
 ## Tên logic → tên clip thật trong Foxy.glb (đã kiểm tra danh sách clip của file)
@@ -17,28 +19,53 @@ signal finished(logical_name: StringName)
 	&"run": &"Run",
 	&"jump": &"Jump",
 	&"fall": &"Fall",
+	&"dash": &"Dash",
+	&"attack_dash": &"Attack_Dash",
+	&"hold": &"Hold",
+	&"knockup": &"Knockup",
+	&"block": &"Block",
 	&"attack_1": &"Attack_sword1",
 	&"attack_2": &"Attack_sword2",
 	&"attack_3": &"Attack_sword3",
-	&"skill_e": &"Skill_e_sword",
+	&"skill_e": &"Skill_e_sword1",
+	&"skill_e_1": &"Skill_e_sword1",
+	&"skill_e_2": &"Skill_e_sword2",
 	&"hurt": &"Hurt",
 	&"dead": &"Dead",
 }
 ## Clip cần lặp. Foxy.glb xuất mọi clip ở chế độ không lặp nên bật lặp lúc chạy.
 @export var looping: Array[StringName] = [&"idle", &"run"]
-## Bảng ghi đè clip theo từng loại vũ khí (ví dụ &"Hammer").
+## Bảng ghi đè clip theo từng loại vũ khí (ví dụ &"Hammer", &"Fan").
 ## Chỉ cần khai báo các clip muốn khác; clip nào không có trong bảng sẽ tự động dùng clip chung trong `clips`.
-## Ví dụ nếu chỉ muốn Idle khác: { &"Hammer": { &"idle": &"Idle_hammer" } }
 @export var weapon_overrides: Dictionary[StringName, Dictionary] = {
 	&"Hammer": {
 		&"idle": &"Idle_hammer",
 		&"run": &"Run_hammer",
 		&"jump": &"Jump_hammer",
 		&"fall": &"Fall_hammer",
+		&"dash": &"Dash_hammer",
+		&"attack_dash": &"Hammer_dash",
+		&"hold": &"Hold_hammer",
+		&"knockup": &"Knockup_hammer",
+		&"hurt": &"Hurt_hammer",
+		&"skill_e": &"Skill_e_hammer",
 		&"attack_1": &"Attack_hammer1",
 		&"attack_2": &"Attack_hammer2",
-		&"attack_3": &"Attack_hammer1",
-	}
+	},
+	&"Fan": {
+		&"idle": &"Idle_fan",
+		&"run": &"Run_fan",
+		&"jump": &"Jump_fan",
+		&"fall": &"Fall_fan",
+		&"dash": &"Dash_fan",
+		&"hold": &"Hold_fan",
+		&"knockup": &"Knockup_fan",
+		&"hurt": &"Hurt_fan",
+		&"skill_e": &"Skill_e_fan",
+		&"attack_1": &"Attack_fan1",
+		&"attack_2": &"Attack_fan2",
+		&"attack_3": &"Attack_fan3",
+	},
 }
 ## Thư viện animation bổ sung cho vũ khí (nếu có thư viện rời)
 @export var extra_libraries: Array[AnimationLibrary] = []
@@ -50,6 +77,7 @@ var anim_player: AnimationPlayer
 var current: StringName = &""
 ## Tên vũ khí hiện tại để tra cứu ghi đè clip
 var current_weapon: StringName = &""
+var _current_speed: float = 1.0
 
 
 func _ready() -> void:
@@ -57,6 +85,11 @@ func _ready() -> void:
 	if anim_player == null:
 		push_error("Foxy3DAnimator: không tìm thấy AnimationPlayer tại %s" % animation_player_path)
 		return
+
+	if ResourceLoader.exists(DEFAULT_EXTRA_LIBRARY_PATH):
+		var default_extra := load(DEFAULT_EXTRA_LIBRARY_PATH) as AnimationLibrary
+		if default_extra != null:
+			_register_library(default_extra)
 
 	for lib: AnimationLibrary in extra_libraries:
 		_register_library(lib)
@@ -111,7 +144,7 @@ func set_weapon(weapon_name: StringName) -> void:
 	if not current.is_empty() and has_clip(current):
 		var new_clip := get_clip_name(current)
 		if anim_player != null and anim_player.current_animation != new_clip:
-			anim_player.play(new_clip, default_blend)
+			anim_player.play(new_clip, default_blend, _current_speed)
 
 
 ## Phát clip theo tên logic. `blend < 0` = dùng `default_blend`.
@@ -123,6 +156,7 @@ func play(logical: StringName, blend: float = -1.0, speed: float = 1.0, restart:
 	if logical == current and not restart and anim_player.current_animation == clip_name:
 		return true
 	current = logical
+	_current_speed = speed
 	var b := default_blend if blend < 0.0 else blend
 	anim_player.play(clip_name, b, speed)
 	# Phát lại cùng clip: tua về đầu thay vì stop() (stop() đưa model về tư thế mặc định 1 khung → giật)

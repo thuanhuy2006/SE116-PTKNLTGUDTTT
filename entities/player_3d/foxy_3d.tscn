@@ -16,10 +16,21 @@
 [ext_resource type="Script" uid="uid://bwhjytsyd42rm" path="res://entities/player_3d/states/hurt.gd" id="14_xsstj"]
 [ext_resource type="Script" uid="uid://bg17leuck737h" path="res://entities/player_3d/states/dead.gd" id="15_sek24"]
 [ext_resource type="Script" uid="uid://bwub5phdcnohy" path="res://entities/player_3d/states/ultimate.gd" id="16_ultmt"]
+[ext_resource type="PackedScene" path="res://assets/models/weapon/fan/fan.tscn" id="17_fansc"]
+[ext_resource type="PackedScene" uid="uid://x6gc2t0bcj4s" path="res://assets/models/weapon/hammer/Hammer.glb" id="18_hmglb"]
+[ext_resource type="Script" uid="uid://cwcktiqtx8ade" path="res://entities/player_3d/states/skill_e.gd" id="19_sklle"]
+[ext_resource type="Script" uid="uid://byrhkox2ddnw4" path="res://entities/player_3d/states/dash.gd" id="20_dashs"]
+[ext_resource type="Script" uid="uid://b5lvjmggctakh" path="res://entities/player_3d/states/attack_dash.gd" id="21_atdsh"]
+[ext_resource type="Script" uid="uid://qc7uolwh43us" path="res://entities/player_3d/states/hold.gd" id="22_holds"]
+[ext_resource type="Script" uid="uid://dem2h6ccqvvjq" path="res://entities/player_3d/states/knockup.gd" id="23_knkup"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_wkgpq"]
 radius = 0.45
 height = 1.9
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_fanhb"]
+height = 1.6
+radius = 1.35
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_xybxt"]
 size = Vector3(2.4, 1.4, 1.6)
@@ -55,7 +66,25 @@ external_skeleton = NodePath("../Model/Armature/Skeleton3D")
 script = ExtResource("3_cnags")
 
 [node name="Sword" parent="VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014457 instance=ExtResource("4_s4eyj")]
-transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -0.03, 0.16, 0)
+transform = Transform3D(0.50001884, -0.007463444, 0.86598253, 0.013605729, 0.99990726, 0.0007617152, -0.8659077, 0.011401448, 0.5000741, -0.029999971, 0.16000009, -2.9802322e-08)
+visible = false
+
+[node name="Fan" parent="VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014458 instance=ExtResource("17_fansc")]
+transform = Transform3D(1.3448141, 0.00201821, -2.1074798, 0.0020179942, -2.499999, -0.0011063905, -2.1074798, -0.001105997, -1.344815, -0.030156374, 0.23022538, -0.016374528)
+
+[node name="Hammer" parent="VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014459 instance=ExtResource("18_hmglb")]
+transform = Transform3D(0.86602557, 0, -0.5000002, 0, 1.0000004, 0, 0.5000001, 0, 0.8660257, 0.001, 0.2, 0.003)
+visible = false
+
+[node name="FanHitbox" type="Area3D" parent="VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014460]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
+collision_layer = 0
+collision_mask = 16
+script = ExtResource("5_nsa3o")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VisualRoot/RightHandAttachment/WeaponHolder/FanHitbox" unique_id=532014461]
+shape = SubResource("CylinderShape3D_fanhb")
+disabled = true
 
 [node name="SwordHitbox" type="Area3D" parent="VisualRoot" unique_id=1846384518]
 collision_layer = 0
@@ -106,6 +135,8 @@ script = ExtResource("12_abbby")
 
 [node name="Attack" type="Node" parent="States" unique_id=2027090457]
 script = ExtResource("13_cwkk6")
+hammer_atk1_speed = 2.4
+hammer_atk2_speed = 2.8
 
 [node name="Hurt" type="Node" parent="States" unique_id=651279329]
 script = ExtResource("14_xsstj")
@@ -115,6 +146,21 @@ script = ExtResource("15_sek24")
 
 [node name="Ultimate" type="Node" parent="States" unique_id=1746382910]
 script = ExtResource("16_ultmt")
+
+[node name="Skill_E" type="Node" parent="States" unique_id=1746382911]
+script = ExtResource("19_sklle")
+
+[node name="Dash" type="Node" parent="States" unique_id=1746382912]
+script = ExtResource("20_dashs")
+
+[node name="Attack_Dash" type="Node" parent="States" unique_id=1746382913]
+script = ExtResource("21_atdsh")
+
+[node name="Hold" type="Node" parent="States" unique_id=1746382914]
+script = ExtResource("22_holds")
+
+[node name="Knockup" type="Node" parent="States" unique_id=1746382915]
+script = ExtResource("23_knkup")
 
 [node name="CameraPivot" type="Node3D" parent="." unique_id=2023528340]
 

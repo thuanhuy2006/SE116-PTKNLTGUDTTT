@@ -28,11 +28,17 @@ var _pending_ultimate_death: bool = false
 var _anim_time: float = 0.0
 var _knockback_vel: Vector3 = Vector3.ZERO
 var _hurt_stun: float = 0.0
+var stun_timer: float = 0.0
+var knockdown_timer: float = 0.0
+var slow_timer: float = 0.0
+var slow_multiplier: float = 0.45
 var _last_hit_msec: int = -1000
 var _attack_cd: float = 0.0
 
 var _visual_root: Node3D
 var _body_pivot: Node3D
+var _stun_stars_pivot: Node3D = null
+var _slow_ring: MeshInstance3D = null
 var _hurt_area: HurtArea3D
 var _hp_bar_fill: MeshInstance3D
 var _hp_bar_mat: StandardMaterial3D
@@ -357,17 +363,33 @@ func _physics_process(delta: float) -> void:
 	_anim_time += delta
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
 	_hurt_stun = maxf(_hurt_stun - delta, 0.0)
+	stun_timer = maxf(stun_timer - delta, 0.0)
+	knockdown_timer = maxf(knockdown_timer - delta, 0.0)
+	if stun_timer > 0.0:
+		_hurt_stun = maxf(_hurt_stun, stun_timer)
+	if _stun_stars_pivot != null:
+		_stun_stars_pivot.visible = stun_timer > 0.0
+		if stun_timer > 0.0:
+			_stun_stars_pivot.rotation.y += 6.5 * delta
+
+	# Làm chậm 1s sau khi bị dính đòn (chỉ trừ dần thời gian làm chậm sau khi hết bị đẩy lùi / choáng)
+	if _hurt_stun <= 0.0 and stun_timer <= 0.0 and knockdown_timer <= 0.0:
+		slow_timer = maxf(slow_timer - delta, 0.0)
+	if _slow_ring != null:
+		_slow_ring.visible = slow_timer > 0.0
+		if slow_timer > 0.0:
+			_slow_ring.rotation.y -= 3.2 * delta
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	else:
+	elif velocity.y < 0.0:
 		velocity.y = 0.0
 
 	var player := _find_player()
 	var move_dir := Vector3.ZERO
 	var dist_to_player := INF
 
-	if player != null:
+	if player != null and stun_timer <= 0.0 and knockdown_timer <= 0.0:
 		var to_player := player.global_position - global_position
 		to_player.y = 0.0
 		dist_to_player = to_player.length()
@@ -377,12 +399,13 @@ func _physics_process(delta: float) -> void:
 			if dist_to_player > stop_distance:
 				move_dir = to_player / dist_to_player
 
-	if _hurt_stun > 0.0:
+	if _hurt_stun > 0.0 or stun_timer > 0.0 or knockdown_timer > 0.0:
 		_knockback_vel = _knockback_vel.move_toward(Vector3.ZERO, 18.0 * delta)
 		velocity.x = _knockback_vel.x
 		velocity.z = _knockback_vel.z
 	else:
-		var desired_vel := move_dir * speed
+		var eff_speed := speed * (slow_multiplier if slow_timer > 0.0 else 1.0)
+		var desired_vel := move_dir * eff_speed
 		# Tách nhẹ khỏi các quái khác để không chồng khít lên nhau khi đông tới 20 con
 		var sep := _compute_separation()
 		velocity.x = desired_vel.x + sep.x
@@ -391,7 +414,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_animate_procedural(delta, move_dir.length() > 0.1)
 
-	if player != null and dist_to_player <= stop_distance + 0.25 and _attack_cd <= 0.0 and _hurt_stun <= 0.0:
+	if player != null and dist_to_player <= stop_distance + 0.25 and _attack_cd <= 0.0 and _hurt_stun <= 0.0 and stun_timer <= 0.0:
 		_perform_melee_bump(player)
 
 
@@ -410,9 +433,17 @@ func _compute_separation() -> Vector3:
 	return push
 
 
-func _animate_procedural(_delta: float, is_moving: bool) -> void:
+func _animate_procedural(delta: float, is_moving: bool) -> void:
 	if _body_pivot == null:
 		return
+	if knockdown_timer > 0.0:
+		# Đang bị đánh ngã nằm rạp xuống mặt đất
+		_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, deg_to_rad(-82.0), minf(1.0, 18.0 * delta))
+		_body_pivot.position.y = 0.12
+		return
+	else:
+		_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.0, minf(1.0, 12.0 * delta))
+
 	var rate := 8.0 if is_moving else 3.0
 	var s := sin(_anim_time * rate)
 	match mob_type:
@@ -456,17 +487,27 @@ func _find_player() -> Node3D:
 
 
 func _on_hurt_area_damaged(direction: Vector3, amount: float) -> void:
+	_last_hit_msec = Engine.get_physics_frames()
 	_apply_damage(amount, direction)
 
 
 func on_tail_hit(from_pos: Vector3, _from_echo: bool) -> void:
+	# Chống tính đúp sát thương trong cùng 1 đòn đánh khi cả Hitbox và on_tail_hit cùng gọi
+	if Engine.get_physics_frames() - _last_hit_msec <= 3:
+		return
+	_last_hit_msec = Engine.get_physics_frames()
 	var dir := global_position - from_pos
 	dir.y = 0.0
 	if dir.length_squared() > 0.001:
 		dir = dir.normalized()
 	else:
 		dir = Vector3.BACK
-	_apply_damage(1.0, dir)
+	var dmg := 1.0
+	if not _from_echo and get_tree() != null:
+		var p := get_tree().get_first_node_in_group("player")
+		if p != null and "attack_damage" in p:
+			dmg = float(p.attack_damage)
+	_apply_damage(dmg, dir)
 
 
 func take_damage(amount: float) -> void:
@@ -476,11 +517,6 @@ func take_damage(amount: float) -> void:
 func _apply_damage(amount: float, knock_dir: Vector3) -> void:
 	if _dead:
 		return
-	var now_msec := Time.get_ticks_msec()
-	# Chống tính đúp sát thương trong cùng 1 frame khi cả SwordHitbox và on_tail_hit cùng gọi
-	if now_msec - _last_hit_msec < 45:
-		return
-	_last_hit_msec = now_msec
 
 	var pinned_in_ultimate := not is_physics_processing()
 	hp = maxf(0.0, hp - maxf(amount, 1.0))
@@ -489,8 +525,9 @@ func _apply_damage(amount: float, knock_dir: Vector3) -> void:
 
 	if not pinned_in_ultimate:
 		var kb_strength := 5.5 if mob_type != MobType.THORN_BRUTE else 2.2
-		_knockback_vel = knock_dir.normalized() * kb_strength
-		_hurt_stun = 0.22
+		if knock_dir.length_squared() > 0.001 and _knockback_vel.length() < kb_strength:
+			_knockback_vel = knock_dir.normalized() * kb_strength
+		_hurt_stun = maxf(_hurt_stun, 0.22)
 		if hp <= 0.0:
 			_die()
 	else:
@@ -540,6 +577,91 @@ func _restore_base_colors() -> void:
 
 func is_dead() -> bool:
 	return _dead
+
+
+func is_stunned() -> bool:
+	return stun_timer > 0.0
+
+
+func is_knocked_down() -> bool:
+	return knockdown_timer > 0.0
+
+
+func is_slowed() -> bool:
+	return slow_timer > 0.0
+
+
+## Áp dụng hiệu ứng Làm Chậm (Slow) trong `duration` giây sau khi bị dính đòn Búa
+func apply_slow(duration: float = 1.0, multiplier: float = 0.45) -> void:
+	if _dead or duration <= 0.0:
+		return
+	slow_timer = maxf(slow_timer, duration)
+	slow_multiplier = clampf(multiplier, 0.1, 0.95)
+	if _slow_ring == null and _visual_root != null:
+		_slow_ring = MeshInstance3D.new()
+		_slow_ring.name = "SlowRing"
+		var cyl := CylinderMesh.new()
+		var r := 0.58 if mob_type != MobType.THORN_BRUTE else 0.85
+		cyl.top_radius = r
+		cyl.bottom_radius = r
+		cyl.height = 0.06
+		cyl.radial_segments = 16
+		_slow_ring.mesh = cyl
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(0.25, 0.78, 1.0, 0.48)
+		mat.emission_enabled = true
+		mat.emission = Color(0.2, 0.72, 1.0)
+		mat.emission_energy_multiplier = 2.0
+		_slow_ring.material_override = mat
+		_slow_ring.position = Vector3(0.0, 0.04, 0.0)
+		_visual_root.add_child(_slow_ring)
+	if _slow_ring != null:
+		_slow_ring.visible = true
+
+
+## Áp dụng hiệu ứng Choáng (Stun) và Ngã (Knockdown) lên quái
+func apply_stun(duration: float, knockdown: bool = false) -> void:
+	if _dead or duration <= 0.0:
+		return
+	stun_timer = maxf(stun_timer, duration)
+	_hurt_stun = maxf(_hurt_stun, duration)
+	if knockdown:
+		knockdown_timer = maxf(knockdown_timer, duration)
+		if _body_pivot != null:
+			_body_pivot.rotation.x = deg_to_rad(-82.0)
+
+	if _stun_stars_pivot == null and _visual_root != null:
+		_stun_stars_pivot = Node3D.new()
+		_stun_stars_pivot.name = "StunStarsPivot"
+		var star_h := 1.45
+		if mob_type == MobType.THORN_BRUTE:
+			star_h = 2.45
+		elif mob_type == MobType.CRYSTAL_HOPPER:
+			star_h = 1.65
+		_stun_stars_pivot.position = Vector3(0.0, star_h, 0.0)
+		_visual_root.add_child(_stun_stars_pivot)
+
+		var star_mat := StandardMaterial3D.new()
+		star_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		star_mat.albedo_color = Color(1.0, 0.88, 0.18)
+		star_mat.emission_enabled = true
+		star_mat.emission = Color(1.0, 0.82, 0.12)
+		star_mat.emission_energy_multiplier = 2.2
+		var star_mesh := BoxMesh.new()
+		star_mesh.size = Vector3(0.14, 0.14, 0.14)
+		for i in range(4):
+			var ang := TAU * float(i) / 4.0
+			var st := MeshInstance3D.new()
+			st.mesh = star_mesh
+			st.material_override = star_mat
+			st.position = Vector3(cos(ang) * 0.45, 0.0, sin(ang) * 0.45)
+			st.rotation = Vector3(0.7, ang, 0.7)
+			_stun_stars_pivot.add_child(st)
+	if _stun_stars_pivot != null:
+		_stun_stars_pivot.visible = true
 
 
 func _die() -> void:

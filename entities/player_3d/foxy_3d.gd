@@ -20,6 +20,14 @@ signal attack_landed(target: Node)
 
 const ULTIMATE_STATE := preload("res://entities/player_3d/states/ultimate.gd")
 const SKILL_E_STATE := preload("res://entities/player_3d/states/skill_e.gd")
+const DASH_STATE := preload("res://entities/player_3d/states/dash.gd")
+const ATTACK_DASH_STATE := preload("res://entities/player_3d/states/attack_dash.gd")
+const HOLD_STATE := preload("res://entities/player_3d/states/hold.gd")
+const KNOCKUP_STATE := preload("res://entities/player_3d/states/knockup.gd")
+const FAN_TORNADO_SCRIPT := preload("res://entities/player_3d/fan_tornado.gd")
+const FAN_WIND_WAVE_SCRIPT := preload("res://entities/player_3d/fan_wind_wave.gd")
+const SWORD_STORM_SCRIPT := preload("res://entities/player_3d/sword_storm.gd")
+const HAMMER_SHOCKWAVE_CHAIN_SCRIPT := preload("res://entities/player_3d/hammer_shockwave_chain.gd")
 
 @export_group("Movement 3D")
 ## Gia tốc khi có input (m/s²)
@@ -35,13 +43,25 @@ const SKILL_E_STATE := preload("res://entities/player_3d/states/skill_e.gd")
 @export var strike_distance: float = 1.0
 @export var strike_height: float = 0.8
 @export var strike_radius: float = 1.0
+## Sát thương đòn đánh theo từng loại vũ khí (búa gấp 3 lần kiếm)
+@export var sword_damage: int = 1
+@export var fan_damage: int = 1
+@export var hammer_damage: int = 3
+## Thời gian làm chậm quái sau khi trúng bất kỳ đòn tấn công nào của Búa (giây)
+@export var hammer_slow_duration: float = 1.0
+## Tỉ lệ tốc độ di chuyển còn lại của quái khi bị Búa làm chậm (0.45 = 45% tốc độ gốc)
+@export_range(0.1, 0.95, 0.05) var hammer_slow_multiplier: float = 0.45
 @export_group("Weapons 3D")
 ## Scene búa (kéo file .glb/.tscn của búa vào đây). Để trống → tự tìm file .tscn/.glb đầu tiên trong `hammer_folder`.
 @export var hammer_scene: PackedScene
 @export_dir var hammer_folder: String = "res://assets/models/weapon/hammer"
-## Transform cục bộ của búa trong WeaponHolder (chỉnh để cán búa nằm đúng nắm tay).
-## Bỏ qua nếu đã đặt sẵn node `Hammer` dưới WeaponHolder trong foxy_3d.tscn.
-@export var hammer_transform: Transform3D = Transform3D(Basis.from_scale(Vector3.ONE * 0.42), Vector3(0.0, 0.315, 0.0))
+## Transform cục bộ của búa trong WeaponHolder (scale = 1).
+@export var hammer_transform: Transform3D = Transform3D.IDENTITY
+## Scene quạt (kéo file .tscn/.glb của quạt vào đây). Để trống → tự tìm file .tscn/.glb đầu tiên trong `fan_folder`.
+@export var fan_scene: PackedScene
+@export_dir var fan_folder: String = "res://assets/models/weapon/fan"
+## Transform cục bộ của quạt trong WeaponHolder (scale = 1).
+@export var fan_transform: Transform3D = Transform3D.IDENTITY
 @export_group("Ultimate 3D")
 ## Bán kính collision rộng quanh Foxy3D để tìm quái gần nhất khi bấm Q (m)
 @export var ultimate_search_radius: float = 18.0
@@ -71,10 +91,23 @@ var last_ultimate_target: Node3D:
 			_last_ultimate_target_id = 0
 var is_camera_locked: bool = false
 var locked_camera_pos: Vector3 = Vector3.ZERO
-## Tên vũ khí đang cầm: &"Sword" (phím 1, mặc định) hoặc &"Hammer" (phím 4)
+## Tên vũ khí đang cầm: &"Sword" (phím 1, mặc định), &"Fan" (phím 2/3), hoặc &"Hammer" (phím 4)
 var current_weapon: StringName = WEAPON_SWORD
+var _pending_hold_time: float = 0.0
+var _fan_sweep_hit_ids: Dictionary = {}
+var _hammer_swing_hit_ids: Dictionary = {}
+
+## Trạng thái rung màn hình (Screen Shake)
+var screen_shake_timer: float = 0.0
+var screen_shake_duration: float = 0.0
+var screen_shake_intensity: float = 0.0
+var screen_shake_frequency: float = 45.0
+var current_screen_shake_offset: Vector2 = Vector2.ZERO
+var last_screen_shake_intensity: float = 0.0
+var last_screen_shake_duration: float = 0.0
 
 const WEAPON_SWORD := &"Sword"
+const WEAPON_FAN := &"Fan"
 const WEAPON_HAMMER := &"Hammer"
 
 @onready var visual_root: Node3D = $VisualRoot
@@ -82,6 +115,8 @@ const WEAPON_HAMMER := &"Hammer"
 @onready var weapon_holder: WeaponHolder = $VisualRoot/RightHandAttachment/WeaponHolder
 @onready var sword_hitbox: HitArea3D = $VisualRoot/SwordHitbox
 @onready var sword_hitbox_shape: CollisionShape3D = $VisualRoot/SwordHitbox/CollisionShape3D
+@onready var fan_hitbox: HitArea3D = get_node_or_null("VisualRoot/RightHandAttachment/WeaponHolder/FanHitbox")
+@onready var fan_hitbox_shape: CollisionShape3D = get_node_or_null("VisualRoot/RightHandAttachment/WeaponHolder/FanHitbox/CollisionShape3D")
 @onready var hurt_area: HurtArea3D = $HurtArea3D
 @onready var health_node: PlayerHealth = $Health
 @onready var ultimate_range_area: Area3D = get_node_or_null("UltimateRangeArea")
@@ -99,6 +134,10 @@ func _ready() -> void:
 	_setup_ultimate_range_area()
 	add_state_node("Ultimate", ULTIMATE_STATE)
 	add_state_node("Skill_E", SKILL_E_STATE)
+	add_state_node("Dash", DASH_STATE)
+	add_state_node("Attack_Dash", ATTACK_DASH_STATE)
+	add_state_node("Hold", HOLD_STATE)
+	add_state_node("Knockup", KNOCKUP_STATE)
 
 	health_node.max_hp = max_health
 	health_node.hp = max_health   # Health._ready chạy trước nên phải đặt lại máu theo max_health của màn
@@ -106,6 +145,8 @@ func _ready() -> void:
 	health_node.died.connect(_on_died)
 	hurt_area.hurt.connect(_on_hurt)
 	sword_hitbox.hitted.connect(func(area: Area3D) -> void: attack_landed.emit(area))
+	if fan_hitbox != null:
+		fan_hitbox.hitted.connect(func(area: Area3D) -> void: attack_landed.emit(area))
 
 	fsm = FSM.new(self, $States, $States/Idle, debug_fsm)
 	super._ready()
@@ -129,6 +170,7 @@ func _physics_process(delta: float) -> void:
 
 	super._physics_process(delta)
 	_update_facing(delta)
+	_update_screen_shake(delta)
 
 
 # --- Input (cùng tên hàm với player.gd để PlayerState dùng chung được) ---
@@ -143,6 +185,16 @@ func is_action_just_pressed(action_name: String) -> bool:
 	if action_name == "skill_e":
 		return (InputMap.has_action("skill_e") and Input.is_action_just_pressed("skill_e"))
 	return Input.is_action_just_pressed(action_name)
+
+
+## Kiểm tra nút tấn công (chuột trái / action "attack") có đang được nhấn giữ hay không
+func is_attack_held() -> bool:
+	return Input.is_action_pressed("attack") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
+## Kiểm tra nút kỹ năng E (action "skill_e" hoặc phím E) có đang được nhấn giữ hay không
+func is_skill_e_held() -> bool:
+	return (InputMap.has_action("skill_e") and Input.is_action_pressed("skill_e")) or Input.is_key_pressed(KEY_E)
 
 
 ## Hướng di chuyển trong thế giới (mặt phẳng XZ), tính theo camera đang dùng.
@@ -212,10 +264,245 @@ func _check_changed_animation() -> void:
 
 # --- Chiến đấu ---
 
-## Bật / tắt vùng gây sát thương của kiếm (HitArea3D → HurtArea3D của quái)
+## Bật / tắt vùng gây sát thương của vũ khí (HitArea3D → HurtArea3D của quái)
 func set_sword_active(active: bool) -> void:
 	if sword_hitbox_shape != null:
 		sword_hitbox_shape.set_deferred("disabled", not active)
+	if fan_hitbox_shape != null:
+		fan_hitbox_shape.set_deferred("disabled", not (active and current_weapon == WEAPON_FAN))
+
+
+func clear_fan_sweep_hits() -> void:
+	_fan_sweep_hit_ids.clear()
+
+
+func clear_hammer_swing_hits() -> void:
+	_hammer_swing_hit_ids.clear()
+
+
+## Áp dụng hiệu ứng làm chậm (`hammer_slow_duration` giây) lên quái khi trúng bất kỳ đòn nào của Búa
+func apply_enemy_slow(enemy: Node3D, duration: float = -1.0, multiplier: float = -1.0) -> void:
+	if enemy == null or not is_instance_valid(enemy):
+		return
+	var dur := hammer_slow_duration if duration < 0.0 else duration
+	var mult := hammer_slow_multiplier if multiplier < 0.0 else multiplier
+	if enemy.has_method("apply_slow"):
+		enemy.call("apply_slow", dur, mult)
+	elif "slow_timer" in enemy:
+		enemy.set("slow_timer", maxf(float(enemy.get("slow_timer")), dur))
+
+
+## Đòn đánh phạm vi hình tròn của Búa (dùng cho `Attack_hammer1`, `Attack_hammer2`, `Hammer_dash`):
+## - `center_offset_forward`: độ lệch tâm vòng tròn về phía trước mặt Foxy (m).
+## - `radius`: bán kính hình tròn gây sát thương (m).
+## - `push_speed`: lực đẩy lùi nhẹ (m/s).
+## - Tự động gây làm chậm `hammer_slow_duration` (1 giây) cho mọi mục tiêu trúng đòn.
+func hammer_circle_strike(
+	center_offset_forward: float,
+	radius: float,
+	push_speed: float,
+	show_ring: bool = true,
+	ring_color: Color = Color(1.0, 0.62, 0.18)
+) -> int:
+	if not is_inside_tree() or get_world_3d() == null:
+		return 0
+	var fwd := forward()
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.0001:
+		fwd = Vector3.BACK
+	else:
+		fwd = fwd.normalized()
+
+	var strike_center := Vector3(
+		global_position.x + fwd.x * center_offset_forward,
+		global_position.y,
+		global_position.z + fwd.z * center_offset_forward
+	)
+
+	if show_ring:
+		var host := get_parent() if get_parent() != null else self
+		var ring_holder := Node3D.new()
+		ring_holder.name = "HammerCircleRing"
+		ring_holder.top_level = true
+		host.add_child(ring_holder)
+		ring_holder.global_position = strike_center + Vector3(0.0, 0.05, 0.0)
+
+		var ring_mat := StandardMaterial3D.new()
+		ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ring_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ring_mat.albedo_color = Color(ring_color.r, ring_color.g, ring_color.b, 0.62)
+		ring_mat.emission_enabled = true
+		ring_mat.emission = ring_color
+		ring_mat.emission_energy_multiplier = 2.6
+
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = radius
+		cyl.bottom_radius = radius
+		cyl.height = 0.10
+		cyl.radial_segments = 28
+		var mi := MeshInstance3D.new()
+		mi.mesh = cyl
+		mi.material_override = ring_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring_holder.add_child(mi)
+
+		var tw := ring_holder.create_tween()
+		tw.tween_property(ring_mat, "albedo_color:a", 0.0, 0.26)
+		tw.tween_callback(ring_holder.queue_free)
+
+	var hits := 0
+	var enemies := find_enemies_in_sphere(strike_center + Vector3.UP * 0.65, radius)
+	for enemy in enemies:
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		var iid := enemy.get_instance_id()
+		if _hammer_swing_hit_ids.has(iid):
+			continue
+		_hammer_swing_hit_ids[iid] = true
+		hits += 1
+
+		var diff := enemy.global_position - global_position
+		diff.y = 0.0
+		var radial_dir := diff.normalized() if diff.length_squared() > 0.001 else fwd
+		var push_dir := (radial_dir * 0.65 + fwd * 0.35).normalized()
+		var vel := push_dir * push_speed + Vector3(0.0, 1.0, 0.0)
+
+		apply_enemy_displacement(enemy, vel, 0.34)
+		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+		if hurt != null:
+			hurt.take_damage(push_dir, float(hammer_damage))
+			apply_enemy_displacement(enemy, vel, 0.34)
+		elif enemy.has_method("take_damage"):
+			enemy.call("take_damage", float(hammer_damage))
+			apply_enemy_displacement(enemy, vel, 0.34)
+
+		if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
+			enemy.call("on_tail_hit", strike_center, false)
+
+		apply_enemy_slow(enemy, hammer_slow_duration, hammer_slow_multiplier)
+		attack_landed.emit(enemy)
+
+	return hits
+
+
+## Tạo một luồng gió tròn trắng mờ quanh Foxy và hất văng mọi quái xung quanh ra xa (dùng khi `Dash_fan` và khi `Knockup_fan` nhảy xoay 1 vòng)
+func spawn_fan_circle_wind_burst(
+	radius: float = 2.8,
+	push_speed: float = 14.5,
+	deal_hit_damage: bool = false
+) -> int:
+	if not is_inside_tree() or get_world_3d() == null:
+		return 0
+	var center := global_position
+	var host := get_parent() if get_parent() != null else self
+
+	var burst_holder := Node3D.new()
+	burst_holder.name = "FanCircleWindBurst"
+	burst_holder.top_level = true
+	host.add_child(burst_holder)
+	burst_holder.global_position = Vector3(center.x, center.y + 0.15, center.z)
+
+	var wind_mat := StandardMaterial3D.new()
+	wind_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wind_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	wind_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	wind_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wind_mat.albedo_color = Color(0.92, 0.98, 1.0, 0.46)
+	wind_mat.emission_enabled = true
+	wind_mat.emission = Color(0.85, 0.96, 1.0)
+	wind_mat.emission_energy_multiplier = 1.8
+
+	# Vòng gió tròn mở rộng nhanh quanh người chơi
+	for layer in range(2):
+		var cyl := CylinderMesh.new()
+		var r_base := radius * (0.42 if layer == 0 else 0.28)
+		cyl.top_radius = r_base * 1.12
+		cyl.bottom_radius = r_base * 0.88
+		cyl.height = 0.45 + float(layer) * 0.35
+		cyl.radial_segments = 24
+		cyl.cap_top = false
+		cyl.cap_bottom = false
+		var mi := MeshInstance3D.new()
+		mi.mesh = cyl
+		mi.material_override = wind_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(0.0, 0.25 + float(layer) * 0.22, 0.0)
+		burst_holder.add_child(mi)
+
+	burst_holder.scale = Vector3(0.45, 0.85, 0.45)
+	var tw := burst_holder.create_tween()
+	tw.tween_property(burst_holder, "scale", Vector3(2.25, 1.15, 2.25), 0.26)
+	tw.parallel().tween_property(wind_mat, "albedo_color:a", 0.0, 0.26)
+	tw.tween_callback(burst_holder.queue_free)
+
+	var pushed := 0
+	var fwd := forward()
+	var enemies := find_enemies_in_sphere(center + Vector3.UP * 0.7, radius)
+	for enemy in enemies:
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		var diff := enemy.global_position - center
+		diff.y = 0.0
+		var push_dir := diff.normalized() if diff.length_squared() > 0.001 else fwd
+		var vel := push_dir * push_speed + Vector3(0.0, 1.2, 0.0)
+		apply_enemy_displacement(enemy, vel, 0.32)
+		if deal_hit_damage:
+			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+			if hurt != null:
+				hurt.take_damage(push_dir, float(fan_damage))
+				apply_enemy_displacement(enemy, vel, 0.32)
+			elif enemy.has_method("take_damage"):
+				enemy.call("take_damage", float(fan_damage))
+				apply_enemy_displacement(enemy, vel, 0.32)
+		pushed += 1
+
+	return pushed
+
+
+## Quét sát thương theo vị trí cây quạt đang bay (đặc biệt cho Attack_fan2 khi quạt bay 1 vòng rộng quanh trước mặt)
+func sweep_fan_hitbox(radius: float = 1.45) -> void:
+	if weapon_holder == null or not is_inside_tree() or get_world_3d() == null:
+		return
+	var fan_pos := weapon_holder.global_position
+	var sweep_center := Vector3(fan_pos.x, global_position.y + strike_height, fan_pos.z)
+	var query := PhysicsShapeQueryParameters3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = radius
+	query.shape = sphere
+	query.transform = Transform3D(Basis.IDENTITY, sweep_center)
+	var ex: Array[RID] = [get_rid()]
+	if hurt_area != null:
+		ex.append(hurt_area.get_rid())
+	query.exclude = ex
+	query.collision_mask = 25
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	for hit in get_world_3d().direct_space_state.intersect_shape(query, 24):
+		if not hit.has("collider"):
+			continue
+		var col: Node = hit["collider"]
+		if col == null or not is_instance_valid(col) or col == hurt_area or col.get_parent() == self:
+			continue
+		if col is Area3D and (col as Area3D).has_method("take_damage"):
+			var iid := col.get_instance_id()
+			if not _fan_sweep_hit_ids.has(iid):
+				_fan_sweep_hit_ids[iid] = true
+				if fan_hitbox != null:
+					fan_hitbox.hit(col)
+				elif sword_hitbox != null:
+					sword_hitbox.hit(col)
+				attack_landed.emit(col)
+		var n: Node = col
+		while n != null and not n.is_in_group("tail_hittable"):
+			n = n.get_parent()
+		if n != null and n.has_method("on_tail_hit"):
+			var tiid := n.get_instance_id()
+			if not _fan_sweep_hit_ids.has(tiid):
+				_fan_sweep_hit_ids[tiid] = true
+				n.on_tail_hit(fan_pos, false)
+				attack_landed.emit(n)
 
 
 ## Nhát chém tác động lên vật giải đố / quái của màn Rừng (group `tail_hittable`,
@@ -245,7 +532,7 @@ func equip_weapon(weapon_scene: PackedScene, local_transform: Transform3D = Tran
 	return weapon_holder.equip(weapon_scene, local_transform)
 
 
-# --- Đổi vũ khí: phím 1 = kiếm (mặc định), phím 4 = búa ---
+# --- Đổi vũ khí: phím 1 = kiếm (mặc định), phím 2/3 = quạt, phím 4 = búa ---
 
 func _setup_weapons() -> void:
 	# Búa được tạo sẵn và cất (ẩn) trong WeaponHolder; nếu đã đặt node `Hammer` trong scene thì dùng luôn node đó
@@ -256,6 +543,14 @@ func _setup_weapons() -> void:
 			push_warning("Foxy3D: chưa có model búa (đặt hammer_scene hoặc thêm .glb/.tscn vào %s)" % hammer_folder)
 		else:
 			weapon_holder.add_stored(WEAPON_HAMMER, scene, hammer_transform)
+
+	# Quạt được tạo sẵn và cất (ẩn) trong WeaponHolder
+	var fan := weapon_holder.get_node_or_null(NodePath(WEAPON_FAN)) as Node3D
+	if fan == null:
+		var f_scene := fan_scene if fan_scene != null else _find_scene_in(fan_folder)
+		if f_scene != null:
+			weapon_holder.add_stored(WEAPON_FAN, f_scene, fan_transform)
+
 	switch_weapon(WEAPON_SWORD)
 
 
@@ -279,6 +574,8 @@ func _find_scene_in(folder: String) -> PackedScene:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_weapon_key(event, &"weapon_sword", [KEY_1, KEY_KP_1]):
 		switch_weapon(WEAPON_SWORD)
+	elif _is_weapon_key(event, &"weapon_fan", [KEY_2, KEY_KP_2, KEY_3, KEY_KP_3]):
+		switch_weapon(WEAPON_FAN)
 	elif _is_weapon_key(event, &"weapon_hammer", [KEY_4, KEY_KP_4]):
 		switch_weapon(WEAPON_HAMMER)
 	else:
@@ -288,22 +585,328 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Dùng action trong Input Map (tools/init_input_map.gd) nếu có, không thì dùng phím mặc định
 func _is_weapon_key(event: InputEvent, action: StringName, fallback_keys: Array) -> bool:
-	if InputMap.has_action(action):
-		return event.is_action_pressed(action, false, true)
+	if InputMap.has_action(action) and event.is_action_pressed(action, false, true):
+		return true
 	var key := event as InputEventKey
 	return key != null and key.pressed and not key.echo and key.physical_keycode in fallback_keys
 
 
-## Đổi sang vũ khí `weapon_name` (WEAPON_SWORD / WEAPON_HAMMER). Trả về false nếu không có vũ khí đó hoặc đã chết.
+## Đổi sang vũ khí `weapon_name` (WEAPON_SWORD / WEAPON_FAN / WEAPON_HAMMER). Trả về false nếu không có vũ khí đó hoặc đã chết.
 func switch_weapon(weapon_name: StringName) -> bool:
 	if health_node != null and is_dead():
 		return false
 	if weapon_holder.switch_to(weapon_name) == null:
 		return false
 	current_weapon = weapon_name
+	var dmg := sword_damage
+	if weapon_name == WEAPON_HAMMER:
+		dmg = hammer_damage
+	elif weapon_name == WEAPON_FAN:
+		dmg = fan_damage
+	attack_damage = dmg
+	if sword_hitbox != null:
+		sword_hitbox.damage = dmg
+	if fan_hitbox != null:
+		fan_hitbox.damage = dmg
 	if animator != null:
 		animator.set_weapon(weapon_name)
 	return true
+
+
+## Tác động vận tốc cưỡng bức (đẩy lùi hoặc hút vào lốc xoáy) lên mọi loại quái
+func apply_enemy_displacement(enemy: Node3D, vel: Vector3, stun_duration: float = 0.45) -> void:
+	if enemy == null or not is_instance_valid(enemy):
+		return
+	var horiz := Vector3(vel.x, 0.0, vel.z)
+	if "_knockback_vel" in enemy:
+		enemy.set("_knockback_vel", horiz)
+	if "_hurt_stun" in enemy:
+		var cur_stun := float(enemy.get("_hurt_stun"))
+		enemy.set("_hurt_stun", maxf(cur_stun, stun_duration))
+	if "_knock" in enemy:
+		enemy.set("_knock", horiz)
+	if "knockback_timer" in enemy:
+		var cur_kb := float(enemy.get("knockback_timer"))
+		enemy.set("knockback_timer", maxf(cur_kb, stun_duration))
+	if enemy is CharacterBody3D:
+		var cb := enemy as CharacterBody3D
+		cb.velocity.x = horiz.x
+		cb.velocity.z = horiz.z
+		if vel.y > 0.0:
+			cb.velocity.y = maxf(cb.velocity.y, vel.y)
+
+
+## Hất tung các quái phía trước mặt lên không trung (dùng cho state Knockup khi cầm Kiếm / Búa)
+func knockup_enemies_in_front(up_speed: float = 9.0) -> void:
+	var center := global_position + Vector3.UP * strike_height + forward() * strike_distance
+	var enemies := find_enemies_in_sphere(center, strike_radius * 1.6)
+	for enemy in enemies:
+		if enemy is CharacterBody3D:
+			(enemy as CharacterBody3D).velocity.y = maxf((enemy as CharacterBody3D).velocity.y, up_speed)
+		elif enemy.has_method("launch_up"):
+			enemy.call("launch_up", up_speed)
+
+
+## Đẩy lùi các quái phía trước mặt bay ra xa (dùng cho state Knockup khi cầm Quạt - Knockup_fan)
+func pushback_enemies_in_front(push_speed: float = 24.0, radius: float = 4.8) -> void:
+	var fwd := forward()
+	var center := global_position + Vector3.UP * strike_height + fwd * (strike_distance + 1.2)
+	var enemies := find_enemies_in_sphere(center, radius)
+	for enemy in enemies:
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		var diff := enemy.global_position - global_position
+		diff.y = 0.0
+		var push_dir := diff.normalized() if diff.length_squared() > 0.001 else fwd
+		# Trộn hướng đẩy thẳng phía trước mặt với hướng tâm để đẩy văng xa dứt khoát
+		push_dir = (push_dir * 0.65 + fwd * 0.35).normalized()
+		var vel := push_dir * push_speed + Vector3(0.0, 2.2, 0.0)
+		apply_enemy_displacement(enemy, vel, 0.65)
+		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+		if hurt != null:
+			hurt.take_damage(push_dir, float(attack_damage))
+			# Ghi đè lại vận tốc đẩy xa sau khi HurtArea3D xử lý knockback mặc định
+			apply_enemy_displacement(enemy, vel, 0.65)
+
+
+## Triệu hồi Lốc Xoáy (`FanTornado`) bắn ra từ người chơi, to dần về vị trí mục tiêu rồi trôi chậm về phía trước
+func spawn_fan_tornado(
+	spawn_dist: float = 5.5,
+	pull_radius: float = 6.5,
+	duration: float = 3.0,
+	pull_speed: float = 11.5,
+	push_from_player_speed: float = 14.5,
+	slow_drift_speed: float = 1.25
+) -> Node3D:
+	var tornado: Node3D = FAN_TORNADO_SCRIPT.new()
+	tornado.name = "FanTornado"
+	var fwd := forward()
+	tornado.caster = self
+	tornado.cast_origin = global_position
+	tornado.cast_forward = fwd
+	tornado.target_distance = spawn_dist
+	tornado.pull_radius = pull_radius
+	tornado.duration = duration
+	tornado.pull_speed = pull_speed
+	tornado.push_from_player_speed = push_from_player_speed
+	tornado.slow_drift_speed = slow_drift_speed
+
+	var start_pos := project_to_ground(global_position + fwd * 0.55)
+	var target_pos := project_to_ground(global_position + fwd * spawn_dist)
+	tornado.start_position = start_pos
+	tornado.target_position = target_pos
+
+	var host := get_parent() if get_parent() != null else self
+	host.add_child(tornado)
+	tornado.global_position = start_pos
+	tornado._pull_enemies(0.016, true)
+	return tornado
+
+
+## Thổi ra một làn gió trắng mờ (`FanWindWave`) cuốn quái trên đường đi về phía trước, lan rộng và tan dần
+func spawn_fan_wind_wave(
+	is_heavy_gust: bool = true,
+	max_dist: float = -1.0,
+	carry_spd: float = -1.0
+) -> Node3D:
+	var wave: Node3D = FAN_WIND_WAVE_SCRIPT.new()
+	wave.name = "FanWindWave_Heavy" if is_heavy_gust else "FanWindWave_Light"
+	var fwd := forward()
+	wave.caster = self
+	wave.cast_forward = fwd
+	wave.is_heavy_gust = is_heavy_gust
+	wave.damage = float(fan_damage)
+
+	if is_heavy_gust:
+		wave.max_distance = max_dist if max_dist > 0.0 else 10.5
+		wave.travel_speed = 19.5
+		wave.carry_speed = carry_spd if carry_spd > 0.0 else 22.0
+		wave.base_half_width = 1.9
+		wave.start_width_scale = 1.0
+		wave.end_width_scale = 1.85
+		wave.base_alpha = 0.52
+	else:
+		# Làn gió của đòn thứ 3 (Attack_fan3): vẫn nhìn thấy rõ màu trắng mờ, lan rộng nhẹ và tan dần nhưng đẩy nhẹ hơn nhiều
+		wave.max_distance = max_dist if max_dist > 0.0 else 5.2
+		wave.travel_speed = 13.5
+		wave.carry_speed = carry_spd if carry_spd > 0.0 else 6.5
+		wave.base_half_width = 1.35
+		wave.start_width_scale = 0.78
+		wave.end_width_scale = 1.28
+		wave.base_alpha = 0.40
+
+	var host := get_parent() if get_parent() != null else self
+	host.add_child(wave)
+	var start_pos := project_to_ground(global_position + fwd * 0.75)
+	wave.global_position = start_pos
+	wave.rotation.y = atan2(fwd.x, fwd.z)
+	wave._sweep_enemies_along_path(fwd, 0.0)
+	return wave
+
+
+## Triệu hồi Bão Kiếm (`SwordStorm`) bao quanh người chơi (dùng cho Skill E của Kiếm)
+func spawn_sword_storm(
+	layers: int = 3,
+	swords_per_layer_count: int = 10,
+	orbit_speed: float = 8.2,
+	ring_radius: float = 2.85,
+	explode_mult: float = 3.0
+) -> Node3D:
+	var storm: Node3D = SWORD_STORM_SCRIPT.new()
+	storm.name = "SwordStorm"
+	storm.caster = self
+	storm.base_sword_damage = float(sword_damage)
+	storm.layer_count = layers
+	storm.swords_per_layer = swords_per_layer_count
+	storm.orbit_angular_speed = orbit_speed
+	storm.impact_ring_radius = ring_radius
+	storm.explosion_damage_multiplier = explode_mult
+
+	var host := get_parent() if get_parent() != null else self
+	host.add_child(storm)
+	storm.global_position = project_to_ground(global_position)
+	return storm
+
+
+## Kích hoạt rung màn hình (Screen Shake) với cường độ, thời gian và tần số tùy chỉnh
+func trigger_screen_shake(intensity: float, duration: float, frequency: float = 45.0) -> void:
+	if intensity <= 0.0 or duration <= 0.0:
+		return
+	screen_shake_intensity = intensity
+	screen_shake_duration = duration
+	screen_shake_timer = duration
+	screen_shake_frequency = frequency
+	last_screen_shake_intensity = intensity
+	last_screen_shake_duration = duration
+	_update_screen_shake(0.016)
+
+
+func _update_screen_shake(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	if screen_shake_timer > 0.0:
+		screen_shake_timer = maxf(screen_shake_timer - delta, 0.0)
+		var ratio := screen_shake_timer / maxf(screen_shake_duration, 0.001)
+		var phase := (screen_shake_duration - screen_shake_timer) * screen_shake_frequency
+		current_screen_shake_offset = Vector2(
+			sin(phase * 1.13 + 0.4) * screen_shake_intensity * ratio,
+			cos(phase * 1.47 + 0.9) * screen_shake_intensity * ratio
+		)
+		if cam != null:
+			cam.h_offset = current_screen_shake_offset.x
+			cam.v_offset = current_screen_shake_offset.y
+		if camera_pivot != null and not is_camera_locked:
+			camera_pivot.position = Vector3(current_screen_shake_offset.x, current_screen_shake_offset.y, 0.0)
+	elif current_screen_shake_offset != Vector2.ZERO:
+		current_screen_shake_offset = Vector2.ZERO
+		if cam != null:
+			cam.h_offset = 0.0
+			cam.v_offset = 0.0
+		if camera_pivot != null and not is_camera_locked:
+			camera_pivot.position = Vector3.ZERO
+
+
+## Cú đập vòng tròn của `Knockup_hammer` theo mốc tụ lực (1s Xanh / 3s Vàng / 5s Đỏ)
+func hammer_knockup_slam(
+	radius: float,
+	push_speed: float,
+	stun_duration: float = 0.0,
+	knockdown: bool = false,
+	ring_color: Color = Color(0.25, 0.95, 0.45)
+) -> void:
+	var fwd := forward()
+	var slam_center := project_to_ground(global_position + fwd * 1.1)
+
+	# Hiệu ứng vòng chấn động mặt đất theo màu Aura và bán kính tương ứng
+	var host := get_parent() if get_parent() != null else self
+	var ring_holder := Node3D.new()
+	ring_holder.name = "HammerSlamRing"
+	host.add_child(ring_holder)
+	ring_holder.global_position = slam_center + Vector3(0.0, 0.05, 0.0)
+
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring_mat.albedo_color = Color(ring_color.r, ring_color.g, ring_color.b, 0.72)
+	ring_mat.emission_enabled = true
+	ring_mat.emission = ring_color
+	ring_mat.emission_energy_multiplier = 3.2
+
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius
+	cyl.bottom_radius = radius
+	cyl.height = 0.14
+	cyl.radial_segments = 32
+	var mi := MeshInstance3D.new()
+	mi.mesh = cyl
+	mi.material_override = ring_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring_holder.add_child(mi)
+
+	var tw := ring_holder.create_tween()
+	tw.tween_property(ring_mat, "albedo_color:a", 0.0, 0.38)
+	tw.tween_callback(ring_holder.queue_free)
+
+	var enemies := find_enemies_in_sphere(slam_center + Vector3.UP * 0.7, radius)
+	for enemy in enemies:
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		var diff := enemy.global_position - slam_center
+		diff.y = 0.0
+		var push_dir := diff.normalized() if diff.length_squared() > 0.001 else fwd
+		var vel := push_dir * push_speed + Vector3(0.0, 2.4 if knockdown else 1.4, 0.0)
+		var eff_stun := maxf(0.45, stun_duration)
+
+		apply_enemy_displacement(enemy, vel, eff_stun)
+		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+		if hurt != null:
+			hurt.take_damage(push_dir, float(hammer_damage))
+			apply_enemy_displacement(enemy, vel, eff_stun)
+		elif enemy.has_method("take_damage"):
+			enemy.call("take_damage", float(hammer_damage))
+			apply_enemy_displacement(enemy, vel, eff_stun)
+
+		if (stun_duration > 0.0 or knockdown) and enemy.has_method("apply_stun"):
+			enemy.call("apply_stun", stun_duration, knockdown)
+		apply_enemy_slow(enemy, hammer_slow_duration, hammer_slow_multiplier)
+
+
+## Triệu hồi chuỗi 7 vụ nổ hình tròn tiến về phía trước (`HammerShockwaveChain`) cho `Skill_e_hammer`
+func spawn_hammer_shockwave_chain(
+	count: int = 7,
+	first_dist: float = 1.6,
+	step_dist: float = 1.45,
+	step_interval_sec: float = 0.08,
+	base_rad: float = 1.6,
+	final_ratio: float = 1.5,
+	push_spd: float = 13.5,
+	override_forward: Vector3 = Vector3.ZERO
+) -> Node3D:
+	var chain: Node3D = HAMMER_SHOCKWAVE_CHAIN_SCRIPT.new()
+	chain.name = "HammerShockwaveChain"
+	chain.caster = self
+	var fwd := override_forward if override_forward.length_squared() > 0.001 else forward()
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.0001:
+		fwd = Vector3.BACK
+	else:
+		fwd = fwd.normalized()
+	chain.cast_origin = Vector3(global_position.x, global_position.y, global_position.z)
+	chain.cast_forward = fwd
+	chain.explosion_count = count
+	chain.first_explosion_distance = first_dist
+	chain.step_distance = step_dist
+	chain.step_interval = step_interval_sec
+	chain.base_radius = base_rad
+	chain.final_scale_ratio = final_ratio
+	chain.pushback_speed = push_spd
+	chain.damage_per_explosion = float(hammer_damage)
+
+	var host := get_parent() if get_parent() != null else self
+	chain.position = Vector3.ZERO
+	host.add_child(chain)
+	return chain
 
 
 func is_dead() -> bool:

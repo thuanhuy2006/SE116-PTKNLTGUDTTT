@@ -6,10 +6,14 @@ func _enter() -> void:
 	foxy.animator.play(&"idle")
 
 
-func _update(_delta: float) -> void:
+func _update(delta: float) -> void:
+	if control_hold_continuation(delta):
+		return
 	if control_ultimate():
 		return
 	if control_skill_e():
+		return
+	if control_dash():
 		return
 	if control_attack():
 		return

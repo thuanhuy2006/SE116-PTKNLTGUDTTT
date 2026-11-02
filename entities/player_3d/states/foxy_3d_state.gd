@@ -23,10 +23,33 @@ func control_moving() -> bool:
 	return true
 
 
-## Bấm "attack" (J) → state Attack (chuỗi chém kiếm). Trả về true nếu chuyển.
+## Bấm "attack" (chuột trái / J) → state Attack (chuỗi chém). Trả về true nếu chuyển.
 func control_attack() -> bool:
 	if fsm.states.has("attack") and is_action_pressed("attack"):
 		change_state(fsm.states.attack)
+		return true
+	return false
+
+
+## Nếu người chơi vẫn đang giữ phím tấn công liên tục sau đòn đầu → chuyển sang state Hold (tụ lực).
+func control_hold_continuation(delta: float) -> bool:
+	if foxy._pending_hold_time > 0.0:
+		if foxy.is_attack_held():
+			if fsm.states.has("hold"):
+				var hold_st: FSMState = fsm.states.hold
+				hold_st.set("initial_hold_time", foxy._pending_hold_time + delta)
+				foxy._pending_hold_time = 0.0
+				change_state(hold_st)
+				return true
+		else:
+			foxy._pending_hold_time = 0.0
+	return false
+
+
+## Bấm "dash" (chuột phải / Shift) → state Dash. Trả về true nếu chuyển.
+func control_dash() -> bool:
+	if fsm.states.has("dash") and is_action_pressed("dash") and foxy.can_dash():
+		change_state(fsm.states.dash)
 		return true
 	return false
 
