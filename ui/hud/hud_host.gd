@@ -4,8 +4,9 @@ extends Node
 ## Máy chủ HUD — phía GAME (plan §"Host integration", giao T5): nối signal gameplay vào các
 ## setter của GameHud. Đây là file duy nhất trong bộ HUD được miễn quét passivity (plan check
 ## 12) vì nó PHẢI tham chiếu gameplay (Health / DayNight / WeaponHolder); KHÔNG phải UI
-## component — không add nó vào scene UI component nào. Không nối vào levels/forest/jungle.tscn
-## (quyết định riêng: jungle_hud.gd vẫn phục vụ màn đó tới bước đổi level sau).
+## component — không add nó vào scene UI component nào. levels/forest/jungle.tscn hiện mang
+## trực tiếp GameHud + HudHost (không còn HUD legacy); cầu group "hud" sang các call site
+## gameplay cũ là phương tiện vận chuyển ghi trong ADR 0003.
 ##
 ## KHÔNG nối ultimate charge / boss health: chưa có nguồn gameplay nào tồn tại (không có biến
 ## tích lũy charge, không có node Health của boss — plan §"Current project facts"). Các setter
@@ -85,7 +86,7 @@ func hide_hint(text: String) -> void:
 
 
 ## Counter (GLOSSARY — spec §Step 2): poll group "arena" mỗi khung, cùng nhịp legacy
-## jungle_hud._process: đấu trường nào `running` thì đẩy chuỗi compose sẵn (nhiều arena đang
+## (_process): đấu trường nào `running` thì đẩy chuỗi compose sẵn (nhiều arena đang
 ## chạy thì bản khớp CUỐI cùng thắng — parity vòng lặp legacy); không có → đẩy rỗng (GameHud
 ## tự ẩn). Duck-type get()/call() vì poll phải hoạt động với mọi node trong group, không phụ
 ## thuộc class ArenaEncounter.

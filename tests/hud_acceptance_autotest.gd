@@ -887,8 +887,13 @@ func _section_hygiene_host_scene() -> void:
 		"host scene: có Foxy3D")
 	check(_find_node(host_scene, func(n: Node) -> bool: return _script_ends(n, "training_dummy.gd")) != null,
 		"host scene: có TrainingDummy")
-	check(_find_node(host_scene, func(n: Node) -> bool: return _script_ends(n, "hud_host.gd")) != null,
-		"host scene: có HudHost (script hud_host.gd)")
+	var host := _find_node(host_scene, func(n: Node) -> bool: return _script_ends(n, "hud_host.gd"))
+	check(host != null, "host scene: có HudHost (script hud_host.gd)")
+	# JR4: runtime-resolve — export kiểu Node chỉ resolve khi dòng node mang marker
+	# node_paths=PackedStringArray(...) (finding JR3: thiếu marker, Godot 4.7.2 để CẢ HAI ref
+	# null sau _ready dù .tscn ghi đủ hai dòng NodePath).
+	check(host != null and host.get("hud") != null and host.get("player") != null,
+		"host scene: HudHost resolve cả hud lẫn player sau _ready (marker node_paths)")
 	host_scene.free()
 
 
@@ -1018,7 +1023,7 @@ func _section_host_wiring() -> void:
 
 ## ── [11] JR3 — S4: jungle.tscn đã đổi sang bộ HUD mới (cắt surgical) ───────────
 ## Assert cấp VĂN BẢN trên levels/forest/jungle.tscn (scene ~11k dòng, ticket JR3 — brain/
-## jungle_tickets.md): không còn tham chiếu jungle_hud; CanvasLayer HUD mang instance
+## jungle_tickets.md): không còn tham chiếu HUD legacy; CanvasLayer HUD mang instance
 ## game_hud.tscn; HudHost ở gốc màn có đủ hai NodePath (hud → ../HUD/GameHud,
 ## player → ../Player) như tests/hud_host_test.tscn. Text-level để bắt CẢ drift builder LẪN
 ## sửa tay mà không phải nạp cả scene 3D vào suite UI.
@@ -1029,7 +1034,7 @@ func _section_jungle_swap() -> void:
 		return
 
 	check(not text.contains("jungle_hud"),
-		"jungle.tscn: không còn tham chiếu jungle_hud (script legacy lẫn ext_resource)")
+		"jungle.tscn: không còn tham chiếu HUD legacy (script legacy lẫn ext_resource)")
 
 	# Hai ext_resource mới: game_hud.tscn (PackedScene) + hud_host.gd (Script).
 	var hud_line := _ext_resource_line(text, "res://ui/hud/game_hud.tscn")
