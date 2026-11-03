@@ -97,14 +97,13 @@ func _enter() -> void:
 	foxy.animator.play(&"attack_dash", 0.05, _speed, true)
 	_lunge = lunge_speed * (air_lunge_scale if not obj.is_on_floor() else 1.0)
 	if obj.knockback_timer <= 0.0:
-<<<<<<< HEAD
 		obj.velocity.x = _lunge_dir.x * _lunge
 		obj.velocity.z = _lunge_dir.z * _lunge
-=======
+
 		var spd := gun_dash_slide_speed if foxy.current_weapon == Foxy3D.WEAPON_GUN else lunge_speed
 		obj.velocity.x = _lunge_dir.x * spd
 		obj.velocity.z = _lunge_dir.z * spd
->>>>>>> aa9106bcc55318b9b8b1d72618a3ee948c910529
+
 
 
 func _exit() -> void:
