@@ -145,7 +145,7 @@ func _update_collision() -> void:
 	var has_collapsed := (house_style != Style.LONG_BAZAAR and height_cells >= 2)
 	if not has_collapsed:
 		var cs := CollisionShape3D.new()
-		cs.name = "CollisionShape3D"
+		cs.name = "Col_Solid"
 		var box := BoxShape3D.new()
 		box.size = Vector3(total_w, total_h, total_d)
 		cs.shape = box
