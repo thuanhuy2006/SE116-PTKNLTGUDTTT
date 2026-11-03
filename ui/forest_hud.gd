@@ -3,7 +3,6 @@ extends CanvasLayer
 
 ## HUD đơn giản: máu, trạng thái Echo, ngày/đêm, gợi ý của Tinh linh và thông báo.
 
-var _hearts: Label
 var _echo: Label
 var _time: Label
 var _seeds: Label
@@ -17,9 +16,8 @@ var _msg_left := 0.0
 func _ready() -> void:
 	add_to_group("hud")
 	var box := VBoxContainer.new()
-	box.position = Vector2(16, 12)
+	box.position = Vector2(16, 70)  # phía trên là trái tim của GameHud chung (ui/hud/game_hud.gd)
 	add_child(box)
-	_hearts = _label(box, 30, Color(1, 0.45, 0.5))
 	_echo = _label(box, 20, Color(0.6, 0.9, 1))
 	_time = _label(box, 20, Color(1, 0.95, 0.7))
 	_seeds = _label(box, 18, Color(0.6, 1, 0.7))
@@ -53,9 +51,6 @@ func _process(delta: float) -> void:
 		if ps.is_empty():
 			return
 		_player = ps[0]
-	var h = _player.get_node_or_null("Health")
-	if h:
-		_hearts.text = "♥".repeat(h.hp) + "♡".repeat(h.max_hp - h.hp)
 	var ea = _player.get_node_or_null("EchoAbility")
 	if ea:
 		_echo.text = ea.status_text()

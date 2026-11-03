@@ -61,6 +61,12 @@ func _on_player_fell(body: Node3D) -> void:
 	body.set_physics_process(true)
 	is_respawning = false
 
+## Đưa Foxy về checkpoint mới nhất và hồi đầy máu (menu tạm dừng → "Chơi lại từ checkpoint").
+func respawn_player() -> void:
+	if player:
+		_on_player_fell(player)
+
+
 func _on_goal_reached() -> void:
 	print("Hoàn thành màn: ", name)
 	get_tree().call_group("hud", "flash_message", "Hoàn thành khu Rừng! Hệ sinh thái đã hồi sinh.", 6.0)

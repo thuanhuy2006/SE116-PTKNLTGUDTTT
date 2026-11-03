@@ -11,12 +11,16 @@ config_version=5
 [application]
 
 config/name="Foxy_Echo of the wild"
-run/main_scene="res://levels/forest/jungle.tscn"
+run/main_scene="res://ui/title/title_screen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
 DayNight="*uid://cy23657b66q34"
+SaveManager="*res://autoload/save_manager.gd"
+AudioManager="*res://autoload/audio_manager.gd"
+SettingsManager="*res://autoload/settings_manager.gd"
+GameManager="*res://autoload/game_manager.gd"
 
 [display]
 
