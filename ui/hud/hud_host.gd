@@ -20,6 +20,9 @@ var _bound := false
 
 
 func _ready() -> void:
+	# Cầu nối legacy (ADR 0003): tham gia group "hud" VÔ ĐIỀU KIỆN — 16 call site gameplay
+	# call_group("hud", ...) phải tới được host kể cả khi chưa đủ hai tham chiếu để bind.
+	add_to_group("hud")
 	# Scene gán sẵn hai tham chiếu export → tự nối một lần khi vào cây (scene F6 không cần glue).
 	if hud != null and player != null:
 		bind()
@@ -54,3 +57,43 @@ func bind() -> void:
 
 func _on_weapon_changed(weapon: Node3D) -> void:
 	hud.set_active_weapon(GameHud.weapon_index(weapon.name) if weapon != null else -1)
+
+
+## Cầu nối legacy (ADR 0003): bề mặt `call_group("hud", ...)` cũ, forward thẳng sang setter
+## của HUD (passive). Mặc định `seconds := 2.5` giữ nguyên — nhiều call site chỉ truyền text.
+## Guard `hud == null`: host nằm trong group có thể chưa gán HUD (test, level chưa đổi) —
+## lời gọi tới host thiếu HUD phải im lặng thay vì nổ lỗi.
+
+## Notification (GLOSSARY): một đối số → duration mặc định 2.5 s (parity legacy).
+func flash_message(text: String, seconds := 2.5) -> void:
+	if hud == null:
+		return
+	hud.set_message(text, seconds)
+
+
+func show_hint(text: String) -> void:
+	if hud == null:
+		return
+	hud.show_hint(text)
+
+
+## Owner-match legacy xử lý phía GameHud: chỉ xóa khi `text` khớp lần show gần nhất.
+func hide_hint(text: String) -> void:
+	if hud == null:
+		return
+	hud.hide_hint(text)
+
+
+## Counter (GLOSSARY — spec §Step 2): poll group "arena" mỗi khung, cùng nhịp legacy
+## jungle_hud._process: đấu trường nào `running` thì đẩy chuỗi compose sẵn (nhiều arena đang
+## chạy thì bản khớp CUỐI cùng thắng — parity vòng lặp legacy); không có → đẩy rỗng (GameHud
+## tự ẩn). Duck-type get()/call() vì poll phải hoạt động với mọi node trong group, không phụ
+## thuộc class ArenaEncounter.
+func _process(_delta: float) -> void:
+	if hud == null:
+		return
+	var text := ""
+	for a in get_tree().get_nodes_in_group("arena"):
+		if a.get("running") == true:
+			text = "%s – còn %d quái" % [a.get("title"), a.call("remaining")]
+	hud.set_counter(text)
