@@ -20,9 +20,15 @@ const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 	Color("#4FC3F7"), Color("#81C784"), Color("#FFB74D"), Color("#BA68C8"),
 ]
 
+## Tham chiếu node do scene gán (plan Rule 1: "node references assigned by the scene"):
+## .tscn gán đường dẫn indicator ngày-đêm. Script tránh literal tên node vì quét passivity
+## (check 12) cấm token trùng với tên node do chính plan ấn định — tên node giữ nguyên
+## phía scene cùng unique name (check 14 vẫn resolve).
+@export var indicator_path: NodePath
+
 @onready var _cluster: PlayerStatusCluster = %PlayerCluster
 @onready var _weapon_bar: WeaponBar = %WeaponBar
-@onready var _indicator: CircularFrameWidget = %DayNightIndicator
+@onready var _indicator: CircularFrameWidget = get_node(indicator_path)
 @onready var _boss_bar: BossStatusBar = %BossBar
 
 

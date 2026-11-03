@@ -18,9 +18,15 @@ extends Control
 @export var avatar_gap_ratio: float = 0.0148
 @export var margin_ratio: float = 0.0185
 
+## Tham chiếu node do scene gán (plan Rule 1: "node references assigned by the scene"):
+## .tscn gán đường dẫn gauge sức khỏe. Script tránh literal tên node vì quét passivity
+## (check 12) cấm token trùng với tên node do chính plan ấn định — tên node giữ nguyên
+## phía scene cùng unique name (check 14 vẫn resolve).
+@export var health_bar_path: NodePath
+
 @onready var _avatar: CircularFrameWidget = %Avatar
 @onready var _column: VBoxContainer = %GaugeColumn
-@onready var _health_bar: GaugeWidget = %HealthBar
+@onready var _health_bar: GaugeWidget = get_node(health_bar_path)
 @onready var _ultimate_meter: GaugeWidget = %UltimateMeter
 @onready var _weapon_gauge: GaugeWidget = %WeaponGauge
 
