@@ -17,6 +17,10 @@ extends "res://tests/ui_autotest_base.gd"
 ##   [8] check 12 (quét passivity)   [9] check 14 (cấu trúc: unique names + hygiene + scene host)
 ##   [10] T5 — Seam D: host wiring headless qua signal thật (Health/DayNight/WeaponHolder)
 ##
+## JR1 (jungle HUD swap) mở rộng: [1d] authored của bốn bề mặt chữ (Counter ẩn, banner/hint
+## rỗng, script banner, chuỗi footer); [1e]/[8] quét passivity thêm message_banner.gd;
+## [9] unique names bốn bề mặt chữ + script banner + chuỗi footer.
+##
 ## Phần THỦ CÔNG không automation được — ghi nhận tại đây, không phải check:
 ## - Check 1 (nhìn mắt trong editor): mở ui/hud/game_hud.tscn — cluster trên-trái (avatar hồng
 ##   caption "Foxy", ba thanh có nhãn), weapon bar trái-giữa bốn ô (Sword sáng), vòng vàng
@@ -51,9 +55,12 @@ const CONTRACT_GD := "res://ui/hud/hud_contract.gd"
 const HOST_TEST_SCENE := "res://tests/hud_host_test.tscn"
 const FOXY_SCENE := "res://entities/player_3d/foxy_3d.tscn"
 const HOST_GD := "res://ui/hud/hud_host.gd"
+const KEY_FOOTER_TEXT := "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
 
 ## Đúng danh sách plan check 12 — ui/hud/hud_host.gd là file host-side (giao T5) MIỄN quét:
 ## không nằm trong danh sách này dù file tồn tại hay chưa (bỏ qua im lặng cả hai trường hợp).
+## JR1: message_banner.gd (script Notification) gia nhập danh sách — bề mặt chữ cũng phải
+## THỤ ĐỘNG (không connect, không token gameplay).
 const COMPONENT_SCRIPTS: Array[String] = [
 	"res://ui/components/gauge_widget.gd",
 	"res://ui/components/circular_frame_widget.gd",
@@ -62,6 +69,7 @@ const COMPONENT_SCRIPTS: Array[String] = [
 	"res://ui/hud/weapon_bar.gd",
 	"res://ui/hud/boss_status_bar.gd",
 	"res://ui/hud/game_hud.gd",
+	"res://ui/hud/message_banner.gd",
 	"res://ui/hud/hud_contract.gd",
 ]
 
@@ -320,6 +328,22 @@ func _section_authored_preview() -> void:
 				others_normal = false
 		check(others_normal,
 			"game_hud khởi tạo: SlotFan/Gun/Hammer normal (panel == normal_style export)")
+	# JR1: bốn bề mặt chữ authored — Counter ẩn (text rỗng), banner/hint rỗng, footer chuỗi tĩnh.
+	var counter_label := hud.get_node_or_null("%Counter") as Label
+	var banner_label := hud.get_node_or_null("%MessageBanner") as Label
+	var hint_label := hud.get_node_or_null("%Hint") as Label
+	var footer_label := hud.get_node_or_null("%KeyFooter") as Label
+	check(all_valid([counter_label, banner_label, hint_label, footer_label]),
+		"game_hud: bốn bề mặt chữ Counter/MessageBanner/Hint/KeyFooter resolve")
+	if all_valid([counter_label, banner_label, hint_label, footer_label]):
+		check(not counter_label.visible and counter_label.text == "",
+			"Counter authored rỗng → ẩn")
+		check(banner_label.text == "" and hint_label.text == "",
+			"MessageBanner/Hint authored rỗng")
+		var b_script: Script = banner_label.get_script()
+		check(b_script != null and String(b_script.resource_path).ends_with("message_banner.gd"),
+			"MessageBanner mang script message_banner.gd")
+		check(footer_label.text == KEY_FOOTER_TEXT, "KeyFooter authored đúng chuỗi tĩnh")
 	hud.free()
 
 	print("    [1e] script thành phần không phải tool script")
@@ -329,7 +353,7 @@ func _section_authored_preview() -> void:
 		if text == "" or text.contains("@tool"):
 			tool_ok = false
 			print("    - %s không đọc được hoặc chứa '@tool'" % path)
-	check(tool_ok, "8 script thành phần đều không chứa '@tool'")
+	check(tool_ok, "%d script thành phần đều không chứa '@tool'" % COMPONENT_SCRIPTS.size())
 
 
 ## ── [2] check 2 + 13: tỷ lệ sizing + neo ở bốn canvas ──────────────────────────
@@ -752,7 +776,7 @@ func _section_passivity() -> void:
 			if not ok_line:
 				token_ok = false
 				print("    - connect sai hình dạng: %s :: '%s'" % [path, line])
-	check(token_ok, "%d script thành phần: sạch %d token cấm; connect: 7 script trình bày chỉ resized.connect, contract chỉ source.connect"
+	check(token_ok, "%d script thành phần: sạch %d token cấm; connect: các script trình bày chỉ resized.connect, contract chỉ source.connect"
 		% [COMPONENT_SCRIPTS.size(), FORBIDDEN_TOKENS.size()])
 
 	var connection_ok := true
@@ -799,7 +823,8 @@ func _section_hygiene_host_scene() -> void:
 	var boss := hud.get_node("BossBar") as Control
 
 	var unique_ok := true
-	for unique_path in ["%PlayerCluster", "%WeaponBar", "%DayNightIndicator", "%BossBar"]:
+	for unique_path in ["%PlayerCluster", "%WeaponBar", "%DayNightIndicator", "%BossBar",
+			"%Counter", "%MessageBanner", "%Hint", "%KeyFooter"]:
 		if hud.get_node_or_null(unique_path) == null:
 			unique_ok = false
 			print("    - game_hud: %s không resolve" % unique_path)
@@ -813,7 +838,16 @@ func _section_hygiene_host_scene() -> void:
 	if boss.get_node_or_null("%Gauge") == null:
 		unique_ok = false
 		print("    - boss: %Gauge không resolve")
-	check(unique_ok, "unique names resolve từ scene root của từng scene (%PlayerCluster … %Gauge)")
+	check(unique_ok, "unique names resolve từ scene root của từng scene (%PlayerCluster … %KeyFooter)")
+
+	# JR1: MessageBanner mang script riêng (passive); KeyFooter giữ chuỗi tĩnh scene-authored.
+	var banner_hygiene := hud.get_node_or_null("%MessageBanner") as Label
+	var banner_script: Script = banner_hygiene.get_script() if banner_hygiene != null else null
+	check(banner_script != null and String(banner_script.resource_path).ends_with("message_banner.gd"),
+		"MessageBanner mang script message_banner.gd")
+	var footer_hygiene := hud.get_node_or_null("%KeyFooter") as Label
+	check(footer_hygiene != null and footer_hygiene.text == KEY_FOOTER_TEXT,
+		"KeyFooter authored đúng chuỗi tĩnh")
 
 	var instance_ok := true
 	if (cluster.get_node("%Avatar") as Control).scene_file_path != FRAME_SCENE:

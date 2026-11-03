@@ -13,6 +13,11 @@ extends "res://tests/ui_autotest_base.gd"
 ## 1080/648/864 + resize tính lại; [14] weapon bar hình học + nhãn + active index; [15] bảy
 ## setter; [16] ngày-đêm; [17] boss + chuỗi mất máu + xếp hàng khi ẩn; [18] hợp đồng bind
 ## (đủ / con / idempotent / sai arity / ủy quyền); [19] neo và resize giữ mép, tăng vào trong.
+## JR1 bổ sung: [20] bề mặt chữ — Counter/MessageBanner/Hint/KeyFooter cấu trúc + setter
+## counter (rỗng ẩn) + hint owner-match; [21] banner giữ/mờ (CẦN --fixed-fps 60: duration
+## 2.5 s giữ alpha đầy ≥ 2.1 s rồi mờ 0.4 s, gọi lại giữa pha mờ restart, duration 0.3 s khởi
+## điểm dưới alpha đầy); [22] layout chữ (S3): counter căn giữa nở hai chiều + lề trên, footer
+## bám đáy-trái, banner đỉnh 0.72h, hint đỉnh 0.82h, font theo tỷ lệ ở 648/864/1080.
 
 const FRAME_SCENE := "res://ui/components/circular_frame_widget.tscn"
 const SLOT_SCENE := "res://ui/hud/weapon_slot.tscn"
@@ -24,6 +29,8 @@ const CLUSTER_SCENE := "res://ui/hud/player_status_cluster.tscn"
 const BAR_SCENE := "res://ui/hud/weapon_bar.tscn"
 const BOSS_SCENE := "res://ui/hud/boss_status_bar.tscn"
 const CONTRACT_GD := "res://ui/hud/hud_contract.gd"
+const BANNER_GD := "res://ui/hud/message_banner.gd"
+const KEY_FOOTER_TEXT := "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
 
 
 ## ── Stub nguồn cho test hợp đồng [18] (RefCounted thuần, khai báo signal chuẩn) ──
@@ -177,6 +184,21 @@ func _run() -> void:
 
 	print("[19] Neo và resize: giữ mép, tăng vào trong")
 	await _section_anchors()
+
+	print("[20] Bề mặt chữ (JR1): cấu trúc + Counter/Hint setter")
+	await _section_text_surfaces()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[21] Banner (JR1): timing giữ/mờ + gọi lại + duration ngắn")
+	await _section_banner_timing()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[22] Layout bề mặt chữ (JR1 / S3): 648 / 864 / 1080")
+	await _section_text_layout()
 
 	_report_and_quit()
 
@@ -992,4 +1014,181 @@ func _section_anchors() -> void:
 			"canvas %s: avatar ≈ %.1f (theo chiều cao viewport)" % [canvas, 0.1111 * h])
 
 	hud.free()
+	await _set_canvas(1152, 648)
+
+
+## ── [20] JR1: bề mặt chữ — cấu trúc + Counter/Hint setter ──────────────────────
+func _section_text_surfaces() -> void:
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	var hud := await _make_hud(packed)
+	if hud == null:
+		_report_and_quit()
+		return
+	var counter := hud.get_node_or_null("%Counter") as Label
+	var banner := hud.get_node_or_null("%MessageBanner") as Label
+	var hint := hud.get_node_or_null("%Hint") as Label
+	var footer := hud.get_node_or_null("%KeyFooter") as Label
+	check(all_valid([counter, banner, hint, footer]),
+		"bốn bề mặt chữ %Counter/%MessageBanner/%Hint/%KeyFooter resolve")
+	if not all_valid([counter, banner, hint, footer]):
+		hud.free()
+		return
+	check(counter.mouse_filter + banner.mouse_filter + hint.mouse_filter + footer.mouse_filter
+		== 4 * Control.MOUSE_FILTER_IGNORE, "bốn label mouse_filter = IGNORE")
+	var banner_script: Script = banner.get_script()
+	check(banner_script != null and String(banner_script.resource_path).ends_with("message_banner.gd"),
+		"MessageBanner mang script message_banner.gd")
+	check(counter.text == "" and not counter.visible, "Counter authored rỗng → ẩn")
+	check(banner.text == "" and hint.text == "", "MessageBanner/Hint authored rỗng")
+	check(footer.text == KEY_FOOTER_TEXT, "KeyFooter authored đúng chuỗi tĩnh scene-authored")
+
+	# Counter: text hiện, rỗng ẩn (kể cả sau khi đã hiện).
+	hud.call("set_counter", "Còn 12 quái")
+	check(counter.visible and counter.text == "Còn 12 quái", "set_counter → hiện + text đúng")
+	hud.call("set_counter", "")
+	check(not counter.visible, "set_counter(\"\") → ẩn")
+
+	# Hint: owner-match legacy — hide_hint chỉ xóa khi text khớp lần show gần nhất.
+	hud.call("show_hint", "Chém dây leo 2 lần để qua")
+	check(hint.text == "Chém dây leo 2 lần để qua", "show_hint → text hiện")
+	hud.call("hide_hint", "text khác")
+	check(hint.text == "Chém dây leo 2 lần để qua", "hide_hint text KHÁC → giữ nguyên")
+	hud.call("hide_hint", "Chém dây leo 2 lần để qua")
+	check(hint.text == "", "hide_hint ĐÚNG text → xóa trắng")
+
+	hud.free()
+
+
+## ── [21] JR1: banner giữ/mờ (đòi --fixed-fps 60) ───────────────────────────────
+func _section_banner_timing() -> void:
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	var hud := await _make_hud(packed)
+	if hud == null:
+		_report_and_quit()
+		return
+	var banner := hud.get_node_or_null("%MessageBanner") as Label
+	var ready_ok := banner != null and banner.has_method("set_message")
+	check(ready_ok, "MessageBanner resolve + có set_message (script gắn)")
+	if not ready_ok:
+		hud.free()
+		return
+
+	# 2.5 s: giữ alpha đầy ≥ 2.1 s rồi mờ 0.4 s — parity đếm ngược legacy
+	# (alpha = clampf(msg_left / 0.4)).
+	hud.call("set_message", "Bình máu +25%", 2.5)
+	check(banner.text == "Bình máu +25%", "set_message → text ngay")
+	check(absf(banner.modulate.a - 1.0) <= 0.001, "alpha khởi điểm đầy (duration 2.5)")
+	await frames(126)
+	check(banner.modulate.a >= 0.95,
+		"126 khung (2.1 s): vẫn alpha đầy — pha giữ đủ dài (thực tế %.3f)" % banner.modulate.a)
+	await frames(24)
+	check(banner.modulate.a <= 0.1,
+		"150 khung (2.5 s): đã mờ gần xong (thực tế %.3f)" % banner.modulate.a)
+	await frames(6)
+	check(banner.modulate.a == 0.0, "sau fade: alpha 0 hẳn")
+
+	# Gọi lại GIỮA pha mờ: kill tween cũ, thay text, alpha đầy trở lại, timeline tính lại.
+	hud.call("set_message", "đợt một", 2.5)
+	await frames(146)
+	check(banner.modulate.a < 0.3,
+		"đã vào pha mờ (alpha < 0.3, thực tế %.3f) — tiền đề cho restart" % banner.modulate.a)
+	hud.call("set_message", "đợt hai", 2.5)
+	check(banner.text == "đợt hai", "gọi lại giữa pha mờ → text thay ngay")
+	check(banner.modulate.a >= 0.99, "gọi lại → alpha đầy trở lại (tween cũ bị kill)")
+	await frames(126)
+	check(banner.modulate.a >= 0.95,
+		"restart: 2.1 s sau gọi lại VẪN giữ alpha đầy (thực tế %.3f)" % banner.modulate.a)
+	await frames(30)
+	check(banner.modulate.a <= 0.05, "restart: 2.6 s sau gọi lại → mờ xong")
+
+	# Duration ngắn 0.3 s: khởi điểm dưới alpha đầy (parity minf của legacy clamp), mờ nhanh.
+	hud.call("set_message", "ngắn", 0.3)
+	check(absf(banner.modulate.a - 0.75) <= 0.01,
+		"duration 0.3 → alpha khởi điểm 0.75 < 1 (thực tế %.3f)" % banner.modulate.a)
+	await frames(20)
+	check(banner.modulate.a <= 0.05, "duration 0.3 → mờ xong trong ~0.33 s")
+
+	hud.free()
+
+
+## ── [22] JR1 / S3: layout bề mặt chữ ở 648 / 864 / 1080 ────────────────────────
+func _section_text_layout() -> void:
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	for canvas in [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1920, 1080)]:
+		await _set_canvas(canvas.x, canvas.y)
+		var hud := await _make_hud(packed)
+		if hud == null:
+			_report_and_quit()
+			return
+		var w := float(canvas.x)
+		var h := float(canvas.y)
+		var counter := hud.get_node_or_null("%Counter") as Label
+		var banner := hud.get_node_or_null("%MessageBanner") as Label
+		var hint := hud.get_node_or_null("%Hint") as Label
+		var footer := hud.get_node_or_null("%KeyFooter") as Label
+		if not all_valid([counter, banner, hint, footer]):
+			check(false, "canvas %s: đủ bốn bề mặt chữ" % canvas)
+			hud.free()
+			continue
+
+		# Font theo tỷ lệ chiều cao (refresh_layout đọc ratio export).
+		var counter_ratio: float = hud.get("counter_font_ratio")
+		var message_ratio: float = hud.get("message_font_ratio")
+		var hint_ratio: float = hud.get("hint_font_ratio")
+		var footer_ratio: float = hud.get("footer_font_ratio")
+		check(counter.get_theme_font_size("font_size") == maxi(1, roundi(counter_ratio * h)),
+			"canvas %s: counter font = roundi(ratio × h) = %d"
+				% [canvas, maxi(1, roundi(counter_ratio * h))])
+		check(banner.get_theme_font_size("font_size") == maxi(1, roundi(message_ratio * h)),
+			"canvas %s: banner font = roundi(ratio × h) = %d"
+				% [canvas, maxi(1, roundi(message_ratio * h))])
+		check(hint.get_theme_font_size("font_size") == maxi(1, roundi(hint_ratio * h)),
+			"canvas %s: hint font = roundi(ratio × h) = %d"
+				% [canvas, maxi(1, roundi(hint_ratio * h))])
+		check(footer.get_theme_font_size("font_size") == maxi(1, roundi(footer_ratio * h)),
+			"canvas %s: footer font = roundi(ratio × h) = %d"
+				% [canvas, maxi(1, roundi(footer_ratio * h))])
+
+		# Counter: tâm ngang đứng yên khi text nở (anchor 0.5, grow cả hai chiều).
+		hud.call("set_counter", "12")
+		await frames(2)
+		var center_short := counter.position.x + counter.size.x / 2.0
+		var width_short := counter.size.x
+		hud.call("set_counter", "Còn 12 quái trong đấu trường")
+		await frames(2)
+		var center_long := counter.position.x + counter.size.x / 2.0
+		check(absf(center_short - w / 2.0) <= 1.0 and absf(center_long - w / 2.0) <= 1.0,
+			"canvas %s: counter tâm x ≈ %.0f với text ngắn lẫn dài (thực tế %.1f → %.1f)"
+				% [canvas, w / 2.0, center_short, center_long])
+		check(counter.size.x > width_short + 10.0,
+			"canvas %s: counter nở theo text (%.1f → %.1f)"
+				% [canvas, width_short, counter.size.x])
+		check(absf(counter.position.y - 0.0185 * h) <= 1.0,
+			"canvas %s: counter lề trên ≈ %.1f (thực tế %.1f)"
+				% [canvas, 0.0185 * h, counter.position.y])
+
+		# Banner/hint: đỉnh theo anchor legacy 0.72h / 0.82h.
+		check(absf(banner.position.y - 0.72 * h) <= 1.0,
+			"canvas %s: banner đỉnh ≈ %.1f (0.72 × h, thực tế %.1f)"
+				% [canvas, 0.72 * h, banner.position.y])
+		check(absf(hint.position.y - 0.82 * h) <= 1.0,
+			"canvas %s: hint đỉnh ≈ %.1f (0.82 × h, thực tế %.1f)"
+				% [canvas, 0.82 * h, hint.position.y])
+
+		# Footer: bám đáy-trái theo lề tỷ lệ.
+		check(absf(footer.position.x - 0.0185 * h) <= 1.0
+			and absf(footer.position.y + footer.size.y - (h - 0.0185 * h)) <= 1.0,
+			"canvas %s: footer bám đáy-trái, lề ≈ %.1f (thực tế %s)"
+				% [canvas, 0.0185 * h, footer.position + footer.size])
+
+		hud.free()
 	await _set_canvas(1152, 648)

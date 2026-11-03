@@ -2,16 +2,28 @@ class_name GameHud
 extends Control
 
 ## HUD gốc: bố cục bốn cụm (cluster trái-trên, weapon bar trái-giữa, ngày-đêm phải-trên,
-## boss phải-dưới) theo tỷ lệ chiều cao viewport (ADR 0001). THỤ ĐỘNG: bảy setter + một
+## boss phải-dưới) theo tỷ lệ chiều cao viewport (ADR 0001). THỤ ĐỘNG: mười một setter + một
 ## helper đăng ký nguồn (bind_event_source → HudContract.bind, ADR 0002); không group,
 ## không autoload, không input, không phát signal — bản trình bày là toàn bộ output.
+## Bốn bề mặt chữ (Counter / MessageBanner / Hint / KeyFooter — JR1) cũng thuộc nhóm setter:
+## máy chủ (hud_host.gd) đẩy chuỗi compose sẵn, HUD chỉ hiển thị.
 ## Máy chủ (hud_host.gd, giao T5) là phía game: nó nối signal gameplay vào các setter này.
 ## Đặc tả nguồn: brain/HUD_plan.md §"GameHud" + §"Setter contract".
 
 const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 
+## Lề chung cho bề mặt chữ: Counter lề trên, KeyFooter lề trái + đáy
+## (cùng tỷ lệ margin với các cụm khác: 0.0185 ≈ 20 px @ 1080p).
+const TEXT_MARGIN_RATIO := 0.0185
+
 @export var day_night_diameter_ratio: float = 0.1111
 @export var day_night_margin_ratio: float = 0.0185
+## Cỡ chữ bề mặt chữ theo tỷ lệ chiều cao viewport (legacy @1080p: counter 20, thông báo 24,
+## hint 20, footer 13 → JR1).
+@export var counter_font_ratio: float = 0.0185
+@export var message_font_ratio: float = 0.0222
+@export var hint_font_ratio: float = 0.0185
+@export var footer_font_ratio: float = 0.012
 @export var day_texture: Texture2D = null
 @export var night_texture: Texture2D = null
 @export var day_color: Color = Color("#F5A623")
@@ -30,6 +42,14 @@ const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 @onready var _weapon_bar: WeaponBar = %WeaponBar
 @onready var _indicator: CircularFrameWidget = get_node(indicator_path)
 @onready var _boss_bar: BossStatusBar = %BossBar
+@onready var _counter: Label = %Counter
+@onready var _banner: MessageBanner = %MessageBanner
+@onready var _hint: Label = %Hint
+@onready var _footer: Label = %KeyFooter
+
+## Chủ sở hữu Hint hiện tại (owner-match legacy: hide_hint chỉ xóa khi text khớp lần show
+## gần nhất).
+var _hint_owner := ""
 
 
 func _ready() -> void:
@@ -61,6 +81,16 @@ func refresh_layout() -> void:
 	var boss_size: Vector2 = _boss_bar.apply_viewport_height(h)
 	var boss_margin := _boss_bar.margin_ratio * h
 	_boss_bar.position = Vector2(vp.x - boss_margin - boss_size.x, h - boss_margin - boss_size.y)
+	# Bề mặt chữ (JR1): cỡ chữ theo tỷ lệ chiều cao; Counter lề trên và KeyFooter lề trái/đáy
+	# theo tỷ lệ margin. Banner/Hint đặt dọc bằng anchor 0.72/0.82 trong scene (legacy) —
+	# tự theo viewport, refresh_layout chỉ nạp cỡ chữ.
+	_counter.add_theme_font_size_override("font_size", maxi(1, roundi(counter_font_ratio * h)))
+	_counter.offset_top = TEXT_MARGIN_RATIO * h
+	_banner.add_theme_font_size_override("font_size", maxi(1, roundi(message_font_ratio * h)))
+	_hint.add_theme_font_size_override("font_size", maxi(1, roundi(hint_font_ratio * h)))
+	_footer.add_theme_font_size_override("font_size", maxi(1, roundi(footer_font_ratio * h)))
+	_footer.offset_left = TEXT_MARGIN_RATIO * h
+	_footer.offset_bottom = -TEXT_MARGIN_RATIO * h
 
 
 ## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).
@@ -105,6 +135,30 @@ func set_boss_health(current: float, max_val: float) -> void:
 
 func set_boss_active(active: bool) -> void:
 	_boss_bar.set_active(active)
+
+
+## Counter (JR1): một slot string do máy chủ compose và đẩy; rỗng → ẩn (parity legacy `_arena`).
+func set_counter(text: String) -> void:
+	_counter.text = text
+	_counter.visible = text != ""
+
+
+## Notification (JR1): forwards sang banner; mặc định 2.5 s — parity `flash_message` legacy.
+func set_message(text: String, duration := 2.5) -> void:
+	_banner.set_message(text, duration)
+
+
+## Hint (JR1): owner-match legacy — lưu text lần show gần nhất.
+func show_hint(text: String) -> void:
+	_hint_owner = text
+	_hint.text = text
+
+
+## Chỉ xóa khi `text` khớp lần show gần nhất (hint của nguồn khác không bị nguồn này tắt).
+func hide_hint(text: String) -> void:
+	if _hint_owner == text:
+		_hint_owner = ""
+		_hint.text = ""
 
 
 ## Đăng ký nguồn theo bảng hợp đồng (ủy quyền cho HudContract.bind — ADR 0002).
