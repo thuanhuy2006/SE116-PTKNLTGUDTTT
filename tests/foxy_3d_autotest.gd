@@ -910,6 +910,8 @@ func _run() -> void:
 	foxy.revive()
 	await frames(4)
 
+	await _test_gun()
+
 	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
 
 	release_all()
@@ -918,3 +920,190 @@ func _run() -> void:
 		print("  - ", f)
 	scene.free()
 	quit(1 if failures.size() > 0 else 0)
+
+
+func _make_mob(pos: Vector3, hp_val: float = 60.0) -> LowPolyMob:
+	var mob := LowPolyMob.new()
+	mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
+	scene.add_child(mob)
+	mob.speed = 0.0
+	mob.hp = hp_val
+	mob.max_hp = hp_val
+	mob.global_position = pos
+	return mob
+
+
+func _count_bullets() -> int:
+	var c := 0
+	for n in get_nodes_in_group("player_bullet"):
+		if n is GunBullet and not n.is_queued_for_deletion():
+			c += 1
+	return c
+
+
+func _test_gun() -> void:
+	print("[14] Súng (Gun): đổi vũ khí, Skill E cường hóa, combo bắn tự nhắm, Hold → Kameha, Gun_dash kiểu Billy")
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	check(foxy.switch_weapon(Foxy3D.WEAPON_GUN), "switch_weapon(Gun) thành công")
+	var gun_node := foxy.get_gun_node()
+	check(gun_node != null and gun_node.visible, "WeaponHolder có node Gun và đang hiện")
+	check(gun_node != null and gun_node.find_child("MuzzlePoint", true, false) != null, "Gun có MuzzlePoint ở đầu nòng")
+	await frames(6)
+	check(ap.current_animation == "Idle_gun", "cầm Gun đứng yên phát Idle_gun (anim=%s)" % ap.current_animation)
+
+	# --- Skill E: bật / tắt cường hóa ---
+	foxy.set_gun_enhanced(false)
+	await tap("skill_e")
+	check(foxy.is_gun_enhanced and foxy.gun_enhance_aura_node != null and foxy.gun_enhance_aura_node.visible, "bấm E lần 1 → bật cường hóa, quanh súng phát sáng")
+	check(state() != "skill_e", "E khi cầm Gun không khóa nhân vật (state=%s)" % state())
+	await frames(4)
+	check(foxy.is_gun_enhanced, "giữ nguyên trạng thái bật (không tự đảo mỗi frame)")
+	await tap("skill_e")
+	check(not foxy.is_gun_enhanced and not foxy.gun_enhance_aura_node.visible, "bấm E lần 2 → tắt cường hóa và tắt phát sáng")
+
+	# --- Combo bắn tự nhắm ---
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	var aim_mob := _make_mob(Vector3(6.0, 0.05, 4.0), 200.0)   # đứng bên phải (+X), Foxy đang nhìn +Z
+	await frames(3)
+	var hp0 := aim_mob.hp
+	var atk_st = foxy.fsm.states.attack
+	await tap("attack")
+	await frames(1)
+	check(state() == "attack" and ap.current_animation == "Attack_gun1", "bấm chuột trái phát Attack_gun1 (anim=%s)" % ap.current_animation)
+	check(foxy.forward().x > 0.95, "bấm chuột trái tự quay về mục tiêu gần nhất (forward=%s)" % foxy.forward())
+	check(atk_st.gun_shots_fired_in_swing == 0, "Attack_gun1 chưa bắn khi súng chưa giật lên")
+	var seen: Array[String] = []
+	var bullet_speed_ok := false
+	var n := 0
+	while state() == "attack" and n < 360:
+		var cur := ap.current_animation
+		if not cur.is_empty() and (seen.is_empty() or seen[-1] != cur):
+			seen.append(cur)
+		if is_instance_valid(atk_st.last_gun_bullet):
+			var b: GunBullet = atk_st.last_gun_bullet
+			if b.speed >= 30.0 and b._traveled > 0.0 and b._traveled < 5.0:
+				bullet_speed_ok = true
+		if atk_st.combo_index < 2 and not atk_st._queued and atk_st._t() > atk_st._timing.y + 0.02:
+			await tap("attack")
+		else:
+			await physics_frame
+		n += 1
+	check(seen == ["Attack_gun1", "Attack_gun2", "Attack_gun3"], "combo 3 đòn của Súng: %s" % [seen])
+	check(atk_st.total_gun_shots_in_combo == 5, "Attack_gun1 1 viên + Attack_gun2 1 viên + Attack_gun3 3 viên = 5 (thực tế %d)" % atk_st.total_gun_shots_in_combo)
+	var r: Array[float] = atk_st.gun_shot_ratios_fired
+	var sync_ok := r.size() == 5 and absf(r[0] - 0.70) < 0.04 and absf(r[1] - 0.717) < 0.04 and absf(r[2] - 0.333) < 0.04 and absf(r[3] - 0.50) < 0.04 and absf(r[4] - 0.65) < 0.04
+	check(sync_ok, "đạn bay ra khớp frame súng giật (ratios=%s)" % [r])
+	check(bullet_speed_ok, "đạn là đạn bay tốc độ cao (không hitscan)")
+	await frames(20)
+	check(aim_mob.hp < hp0, "đạn tự nhắm trúng quái bên hông (hp %.1f → %.1f)" % [hp0, aim_mob.hp])
+
+	# --- Đạn cường hóa đẩy lùi ---
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	aim_mob.global_position = Vector3(0.0, 0.05, 9.0)
+	aim_mob.velocity = Vector3.ZERO
+	await frames(3)
+	foxy.set_gun_enhanced(true)
+	var d0 := aim_mob.global_position.distance_to(foxy.global_position)
+	var eb: GunBullet = foxy.spawn_gun_bullet(Vector3.BACK)
+	check(eb.is_enhanced, "đạn bắn khi cường hóa có cờ is_enhanced")
+	await frames(30)
+	var d1 := aim_mob.global_position.distance_to(foxy.global_position)
+	check(d1 > d0 + 0.8, "đạn cường hóa đẩy lùi quái (%.2fm → %.2fm)" % [d0, d1])
+	foxy.set_gun_enhanced(false)
+	aim_mob.queue_free()
+
+	# --- Hold_gun → nòng sáng → Knockup_gun Kameha xuyên thấu ---
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	var line_mobs: Array[LowPolyMob] = []
+	var line_hp: Array[float] = []
+	for z in [7.0, 10.0, 13.0]:
+		var m := _make_mob(Vector3(0.0, 0.05, z), 200.0)
+		line_mobs.append(m)
+		line_hp.append(m.hp)
+	await frames(3)
+	Input.action_press("attack")
+	await frames(36)
+	check(state() == "hold" and ap.current_animation == "Hold_gun", "cầm Gun giữ chuột trái phát Hold_gun (anim=%s)" % ap.current_animation)
+	check(not foxy.is_gun_barrel_glowing, "giữ chưa đủ 1s nòng súng chưa sáng")
+	await frames(36)
+	check(foxy.is_gun_barrel_glowing and foxy.gun_barrel_glow_node != null and foxy.gun_barrel_glow_node.visible, "giữ quá 1s nòng súng phát sáng nhẹ")
+	Input.action_release("attack")
+	await frames(2)
+	check(state() == "knockup" and ap.current_animation == "Knockup_gun", "thả sau 1s phát Knockup_gun (anim=%s)" % ap.current_animation)
+	check(not foxy.is_gun_barrel_glowing, "thả chuột tắt sáng nòng súng")
+	var ku_st = foxy.fsm.states.knockup
+	n = 0
+	while state() == "knockup" and n < 90:
+		await physics_frame
+		n += 1
+	await frames(5)
+	var all_hit := true
+	for i in range(line_mobs.size()):
+		if not (line_mobs[i].hp < line_hp[i]):
+			all_hit = false
+	check(ku_st._kameha_spawned, "Knockup_gun bắn luồng Kameha")
+	check(all_hit, "Kameha xuyên thấu trúng cả 3 quái trên một đường thẳng")
+	for m in line_mobs:
+		m.queue_free()
+
+	# --- Dash_gun → Gun_dash xoay tròn spam đạn ---
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	var ring_mobs: Array[LowPolyMob] = []
+	var ring_hp: Array[float] = []
+	for p in [Vector3(-4.0, 0.05, 8.0), Vector3(4.0, 0.05, 8.0), Vector3(0.0, 0.05, -1.0)]:
+		var m := _make_mob(p, 200.0)
+		ring_mobs.append(m)
+		ring_hp.append(m.hp)
+	await frames(3)
+	foxy._dash_cd = 0.0
+	await tap("dash")
+	check(state() == "dash" and ap.current_animation == "Dash_gun", "cầm Gun bấm chuột phải phát Dash_gun (anim=%s)" % ap.current_animation)
+	await tap("attack")
+	check(state() == "attack_dash" and ap.current_animation == "Gun_dash", "đang Dash_gun bấm chuột trái → Gun_dash (anim=%s)" % ap.current_animation)
+	var ad_st = foxy.fsm.states.attack_dash
+	var min_speed_mid := 99.0
+	n = 0
+	while state() == "attack_dash" and n < 120:
+		var tt: float = ad_st._elapsed / maxf(ad_st._duration, 0.01)
+		if tt > 0.2 and tt < 0.7:
+			min_speed_mid = minf(min_speed_mid, foxy.horizontal_speed())
+		await physics_frame
+		n += 1
+	check(min_speed_mid > 4.0, "đang xoay vẫn giữ đà lướt (tốc độ tối thiểu giữa đòn %.2f m/s)" % min_speed_mid)
+	check(ad_st.gun_dash_bullet_count >= 15, "Gun_dash spam nhiều đạn (%d viên)" % ad_st.gun_dash_bullet_count)
+	var quads := {}
+	for d: Vector3 in ad_st.gun_dash_bullet_dirs:
+		quads[int(floor(fposmod(atan2(d.x, d.z), TAU) / (PI * 0.5)))] = true
+	check(quads.size() == 4, "đạn Gun_dash bắn ra đủ 4 phía (vòng tròn 360°)")
+	await frames(20)
+	var ring_hits := 0
+	for i in range(ring_mobs.size()):
+		if ring_mobs[i].hp < ring_hp[i]:
+			ring_hits += 1
+	check(ring_hits >= 2, "đạn xoay tròn trúng quái ở nhiều hướng (%d/3)" % ring_hits)
+	for m in ring_mobs:
+		m.queue_free()
+
+	# --- Các animation di chuyển còn lại ---
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	Input.action_press("right")
+	await frames(4)
+	check(state() == "move" and ap.current_animation == "Run_gun", "cầm Gun di chuyển phát Run_gun (anim=%s)" % ap.current_animation)
+	Input.action_release("right")
+	await frames(6)
+	await tap("jump")
+	check(state() == "jump" and ap.current_animation == "Jump_gun", "cầm Gun nhảy phát Jump_gun (anim=%s)" % ap.current_animation)
+	n = 0
+	var saw_fall := false
+	while not foxy.is_on_floor() and n < 90:
+		if state() == "fall" and ap.current_animation == "Fall_gun":
+			saw_fall = true
+		await physics_frame
+		n += 1
+	check(saw_fall, "cầm Gun rơi xuống phát Fall_gun")
+	await frames(5)
+	foxy.hurt_area.take_damage(Vector3.ZERO, 1.0)
+	await frames(2)
+	check(state() == "hurt" and ap.current_animation == "Hurt_gun", "cầm Gun trúng đòn phát Hurt_gun (anim=%s)" % ap.current_animation)
+	foxy.revive()
+	await frames(4)
