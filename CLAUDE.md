@@ -7,7 +7,7 @@ Tài liệu thiết kế gốc: **GDD v2 (24/10/2026)** – `GDD_Foxy_Adventure.
 ## Tổng quan
 
 - Game **action-adventure 3D**, camera top-down nghiêng khóa góc, **thiên về chiến đấu** (combat "sướng tay"), giải đố chỉ là phần nhẹ. Đồ án cuối khóa môn SE116.
-- Foxy (chú cáo) giải cứu các vùng đất khỏi thực thể ngoài hành tinh bám vào các Lõi Sự sống. Mỗi khu vực: 1 màn khám phá + 1 màn boss; hạ boss → mở vũ khí mới + khu vực mới.
+- Foxy (chú cáo) giải cứu các vùng đất khỏi thực thể ngoài hành tinh bám vào các Lõi Sự sống. Mỗi khu vực: 1 màn khám phá + 1 màn boss; hạ boss → mở vũ khí mới + khu vực mới. GDD hiện tại **đã bỏ chủ đề động thực vật bị ký sinh** – không dùng ký sinh / tinh thể bám cây cho câu đố hay vật thể mới.
 - **Cơ chế cốt lõi**: 4 vũ khí mở khóa dần (Kiếm – Rừng, Quạt – Sa mạc, Súng – Đầm lầy, Búa – Núi đá), nâng cấp skill bằng nguyên liệu rơi từ quái; **ngày – đêm chỉ có trong "khu ngày đêm"** của mỗi map (điểm nhấn, dùng ít).
 - **Cơ chế Echo đã bị bỏ hoàn toàn** khỏi thiết kế. Code Echo còn sót trong project là di sản – không phát triển thêm, không dùng cho nội dung mới (xem mục "Code di sản").
 - **Godot 4.7**, GDScript. Renderer **GL Compatibility** (GDD ghi Forward+ / Mobile nhưng project đang dùng Compatibility – giữ nguyên trừ khi cả nhóm quyết đổi). Physics 3D: **Jolt**.
@@ -33,7 +33,9 @@ Hướng đi hiện tại của nhóm: **map rộng, cho người chơi tự kh�
 - **Câu đố phụ / khó hơn và chướng ngại cần vũ khí map sau** đặt ở nhánh phụ / khu ẩn (người chơi nhìn thấy từ lần đầu, quay lại sau), phần thưởng là rương, nguyên liệu, đường tắt. Không đặt chướng ngại cần đổi vũ khí ngay giữa khu đánh quái.
 - **Thưởng cho khám phá**: góc khuất có rương, nguyên liệu, bình máu, khúc gỗ chém ra đồ; khu ẩn có trận đánh với quái mạnh hơn và rương 25–30 nguyên liệu.
 - **Khu ngày đêm**: mỗi map 1 khu (Area3D giới hạn), có câu đố ngày đêm nhẹ + **quái tinh anh chỉ xuất hiện ban đêm**. Ngoài khu này không đổi được giờ.
-- **Không để vật che Foxy**: camera nhìn từ phía nam → vật cao đặt ở phía bắc lối đi / đấu trường hoặc chỗ không đi được; phía nam giữ thấp (≤ 2 m).
+- **Không để vật che Foxy**: camera nhìn từ phía nam → vật cao đặt ở phía bắc lối đi / đấu trường hoặc chỗ không đi được; phía nam giữ thấp (≤ 2 m). Vách cao phía nam một bãi phải lùi ra ≥ 10 m khỏi chỗ đi được (camera cách ~7,7 m về phía nam, cao hơn Foxy ~6,4 m).
+- **Khe vực**: khe ≤ 8 m vượt được bằng nhảy + lướt; khe ≥ 10 m không vượt được (cần cầu / câu đố). Tầm bay tối đa trên nền phẳng (chạy + nhảy + lướt trên không) ~10,3 m.
+- **Mép vách**: chỗ không muốn người chơi nhảy xuống thì chặn bằng gờ đá thấp + tường vô hình (xem `_rim_edges` trong `tools/forest_main_builder.gd`). Rơi ≥ 6 m mất máu (Foxy3D).
 - Số lượt quái tham khảo: Rừng ~18, Sa mạc ~22, Đầm lầy ~24, Núi ~28 (GDD 6.2). Tối đa 2 quái tấn công Foxy cùng lúc (AttackToken).
 
 ## Hiện trạng project (cuối 10/2026)
@@ -56,7 +58,7 @@ Project đang **chuyển giao** từ bản 2.5D cũ (Foxy sprite + Echo + màn r
 assets/
   grid_map/forest|desert/  Model .glb + texture tile (nguồn cho MeshLibrary)
   meshlib/          MeshLibrary (.meshlib): block_, forest_, object_, desert_library
-  models/           foxy/ (Foxy.glb), weapon/sword|hammer, tree/, bush/, bushwall/, desert/, lotusleaf/, bell/, BeDo/, private_ship/
+  models/           foxy/ (Foxy.glb), weapon/sword|hammer, jungle/ (tree, bush, bushwall, lotusleaf, bell, wood – bệ BeDo), desert/, private_ship/
   shaders/          sea_water, tree.gdshader, bushwall.gdshader…
   cuscene/          Video cutscene (Cuscene_Sword.ogv cho ultimate kiếm)
   sprites/          Pixel art của bản 2.5D cũ (foxy/, enemies/, palm/, smoke/)
@@ -94,6 +96,9 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 - Vũ khí: `WeaponHolder` (con của BoneAttachment3D xương tay phải) giữ nhiều vũ khí, ẩn vũ khí không dùng; `switch_weapon(WEAPON_SWORD | WEAPON_HAMMER)`, phím 1 = kiếm, 4 = búa (action `weapon_sword` / `weapon_hammer` nếu có, không thì phím mặc định).
 - States: Idle, Move, Jump, Fall, Attack, Hurt, Dead, SkillE, Ultimate (ultimate tìm quái gần nhất trong `ultimate_search_radius`, khóa camera, có cutscene video).
 - Camera: `CameraPivot/Camera3D` con của Foxy3D (chúc ~40°, cách ~10 m, FOV 45). **Mục tiêu GDD**: chúc ~50°, cách ~14 m, FOV 40, bám có smoothing theo X/Z, look-ahead 1,5 m, giới hạn theo Area3D từng khu, zoom out 20% ở đấu trường / boss, vật che chuyển dither.
+- **Lướt**: trên đất `dash_duration` 0,28 s (~5,6 m, để né trong combat); trên không ngắn hơn `air_dash_duration` 0,12 s (~2,4 m, `states/dash.gd`), chém lướt trên không chỉ lướt tới `air_lunge_scale` 40% (`states/attack_dash.gd`).
+- **Rơi cao mất máu**: đo từ điểm cao nhất lúc ở trên không; rơi ≥ `fall_damage_height` 6 m mất `fall_damage_base` 2 máu, cứ thêm 4 m mất thêm 1. Bị dịch chuyển (hồi sinh) thì đo lại.
+- `InteractHighlight` (`components/interact_highlight.gd`, Foxy3D tự thêm): vật trong group `tail_hittable` cách Foxy ≤ 3,5 m sáng viền nhẹ (shader `interact_highlight.gdshader` qua `material_overlay`). Vật khai báo `can_highlight()` / `highlight_point(from)` nếu cần; bỏ qua quái và sóc.
 - **Chuỗi chém** (`states/attack.gd`): mỗi đòn có bảng thời gian riêng `sword_timings` / `hammer_timings` (Vector4: phát từ – sát thương từ – sát thương đến – nối đòn từ, theo tỉ lệ clip), đo từ chuyển động tay cầm vũ khí trong `Foxy.glb` để bỏ đoạn đứng yên đầu clip. Bấm chém lúc nào trong đòn cũng được đệm; tới mốc nối thì sang đòn kế ngay. Lướt tới giữ đà đang chạy (`carry_momentum`), trong lúc chém vẫn đi được `move_control` (35%) tốc độ; sau vùng sát thương nhảy / đi để hủy đoạn thu vũ khí. Đổi clip / model thì đo lại bảng thời gian. `Foxy3DAnimator.play_from(clip, tỉ_lệ)` phát clip từ giữa; phát lại cùng clip dùng `seek(0)` (không `stop()`).
 - Kiểm tra: `godot --headless --fixed-fps 60 --path . --script res://tests/foxy_3d_autotest.gd`.
 
@@ -134,6 +139,9 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
   - `ChoppableLog` – khúc gỗ, 3 nhát vỡ, rơi bình máu.
   - `WeaponObstacle` – chướng ngại khu ẩn cần vũ khí map sau: BOULDER (Búa – Foxy3D cầm búa chém là vỡ), LEAF_PILE (Quạt), EYE_SWITCH (Súng); gọi `clear_obstacle()` khi vũ khí đó làm xong.
   - `VineGate` – cổng rễ `open()` / `close()` (cửa đấu trường, đường tắt, cổng boss).
+  - `VineWall` – mành dây leo (model `vine_curtain_large_*`) chắn lối, chém 1 nhát là đứt, mở hẳn.
+  - `RootKnot` + `RootNetwork` – củ rễ (3 nhát) nối bằng gân rễ (đường XZ, độ cao dò địa hình lúc chạy) về một bụi gai; đứt hết củ thì gân rễ khô dần, tới bụi gai thì `is_on` (nguồn cho RootGate).
+  - `HangingLog` – khúc gỗ treo trên giá: chém cọc buộc dây (hoặc Lợn rừng đâm cột giá – hook `on_boar_crash`) → gỗ rơi đè công tắc nặng / quái.
 - `HealthPickup` (`components/pickups/`) – bình máu, hồi 25% máu tối đa. Thêm vào cây bằng `add_child.call_deferred` nếu đang trong callback va chạm.
 
 ### Màn Rừng rậm (levels/forest/jungle.tscn) – màn 1-1 theo GDD v2
@@ -148,7 +156,7 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 
 ### Màn rừng cũ (levels/forest/forest_region.tscn) – di sản, sẽ thiết kế lại
 - Scene đã **chỉnh tay** – KHÔNG chạy lại `tools/build_forest_region.gd` (mất chỉnh sửa). Phần lớn câu đố xoay quanh Echo (hẻm gió `EchoGorge3`, đá cộng hưởng, công tắc đè…), không còn hợp thiết kế mới.
-- Phần tái dùng được: địa hình GridMap, **cây rừng** `entities/objects/trees/forest_tree.tscn` (StaticBody3D + model `assets/models/tree/tree.tscn`, hộp va chạm 2 × 16 × 2 m; đặt ở tâm ô – tọa độ x, z lẻ; chọn `size`: BUSH 1,3 m, SMALL 3,5, MEDIUM 4,6, NORMAL 5,8, TALL 6,7; tán lá rút gọn `tree_canopy_lite.tres`, dựng lại bằng `tools/build_tree_lite.gd`), dây leo / dây leo gai ngày đêm (`ThornVine`, `climb_vine`), hazards (bụi gai, nấm nhún, cầu mục, khúc gỗ lăn…).
+- Phần tái dùng được: địa hình GridMap, **cây rừng** `entities/objects/trees/forest_tree.tscn` (StaticBody3D + model `assets/models/jungle/tree/tree.tscn`, hộp va chạm 2 × 16 × 2 m; đặt ở tâm ô – tọa độ x, z lẻ; chọn `size`: BUSH 1,3 m, SMALL 3,5, MEDIUM 4,6, NORMAL 5,8, TALL 6,7; tán lá rút gọn `tree_canopy_lite.tres`, dựng lại bằng `tools/build_tree_lite.gd`), dây leo / dây leo gai ngày đêm (`ThornVine`, `climb_vine`), hazards (bụi gai, nấm nhún, cầu mục, khúc gỗ lăn…).
 - Sau khi đổi cây / địa hình: `godot --script res://tools/fit_tree_sizes.gd -- res://levels/forest/forest_region.tscn` (cần renderer) để tự chọn cỡ cây không che Foxy.
 - Shader lá `assets/shaders/tree.gdshader`: `color` → `shade_color` theo chiều cao, `light_steps`, `rim_strength`, `tint_variation`.
 

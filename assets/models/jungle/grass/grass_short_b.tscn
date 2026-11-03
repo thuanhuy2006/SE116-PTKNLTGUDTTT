@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/grass/grass_short_b_mesh.tres" id="1_qxulc"]
+
+[node name="GrassShortB" type="Node3D" unique_id=905021044]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1567590845]
+mesh = ExtResource("1_qxulc")

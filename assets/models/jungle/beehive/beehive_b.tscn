@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/beehive/beehive_b_mesh.tres" id="1_yr57x"]
+
+[node name="BeehiveB" type="Node3D" unique_id=388472806]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=651978]
+mesh = ExtResource("1_yr57x")

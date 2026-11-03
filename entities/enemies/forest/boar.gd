@@ -35,6 +35,8 @@ func _init() -> void:
 	knockback_immune = true
 	detect_radius = 9.0
 	patrol_radius = 2.0
+	# Đè được công tắc chỉ nhận vật nặng (PressureSwitch.heavy_only) khi lao qua
+	add_to_group("switch_weight")
 
 
 func body_radius() -> float:
@@ -141,6 +143,14 @@ func _attack_update(delta: float) -> Vector3:
 
 func _crash() -> void:
 	_crashed = true
+	# Vật bị lợn đâm có thể phản ứng (ví dụ cột giá treo khúc gỗ – HangingLog)
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i).get_collider() as Node
+		while c != null and not c.has_method("on_boar_crash"):
+			c = c.get_parent() if not (c is Window) else null
+		if c != null:
+			c.call("on_boar_crash", self)
+			break
 	velocity = Vector3(-_dir.x * 3.0, 3.0, -_dir.z * 3.0)
 	shake_camera(0.25)
 	_burst(Color(0.55, 0.45, 0.3), 10)

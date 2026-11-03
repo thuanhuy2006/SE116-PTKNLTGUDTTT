@@ -37,6 +37,9 @@ func _ready() -> void:
 func _on_checkpoint_reached(checkpoint: Node3D) -> void:
 	#Đánh dấu checkpoint
 	respawn_position = Vector3(checkpoint.global_position.x, checkpoint.global_position.y + 0.5, checkpoint.global_position.z)
+	# Checkpoint có trụ đá (va chạm) thì hồi sinh ở điểm riêng cạnh trụ
+	if checkpoint.has_method("get_respawn_position"):
+		respawn_position = checkpoint.get_respawn_position()
 
 
 func _on_player_fell(body: Node3D) -> void:

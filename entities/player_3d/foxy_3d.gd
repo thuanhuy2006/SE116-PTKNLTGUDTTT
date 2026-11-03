@@ -51,6 +51,12 @@ const HAMMER_SHOCKWAVE_CHAIN_SCRIPT := preload("res://entities/player_3d/hammer_
 @export var hammer_slow_duration: float = 1.0
 ## Tỉ lệ tốc độ di chuyển còn lại của quái khi bị Búa làm chậm (0.45 = 45% tốc độ gốc)
 @export_range(0.1, 0.95, 0.05) var hammer_slow_multiplier: float = 0.45
+@export_group("Fall damage")
+## Rơi từ độ cao này (m, tính từ điểm cao nhất lúc ở trên không tới chỗ đáp) trở lên thì mất máu
+@export var fall_damage_height: float = 6.0
+## Máu mất khi rơi đúng `fall_damage_height`; cứ thêm `fall_damage_step` m thì mất thêm 1
+@export var fall_damage_base: int = 2
+@export var fall_damage_step: float = 4.0
 @export_group("Weapons 3D")
 ## Scene búa (kéo file .glb/.tscn của búa vào đây). Để trống → tự tìm file .tscn/.glb đầu tiên trong `hammer_folder`.
 @export var hammer_scene: PackedScene
@@ -75,6 +81,10 @@ const HAMMER_SHOCKWAVE_CHAIN_SCRIPT := preload("res://entities/player_3d/hammer_
 
 var _target_yaw: float = 0.0
 var _spawn_transform: Transform3D
+## Điểm cao nhất trong lần ở trên không hiện tại (tính sát thương rơi)
+var _air_top_y: float = 0.0
+var _was_on_floor: bool = true
+var _last_pos: Vector3 = Vector3.ZERO
 var _last_ultimate_target_id: int = 0
 ## Quái mục tiêu gần nhất vừa được chọn khi kích hoạt Ultimate (lưu qua instance_id để an toàn khi quái bị xóa)
 var last_ultimate_target: Node3D:
@@ -132,6 +142,10 @@ func _ready() -> void:
 	set_sword_active(false)
 	_setup_weapons()
 	_setup_ultimate_range_area()
+	# Vật tương tác được (group tail_hittable) sáng nhẹ khi Foxy đứng gần
+	var hl := InteractHighlight.new()
+	hl.name = "InteractHighlight"
+	add_child(hl)
 	add_state_node("Ultimate", ULTIMATE_STATE)
 	add_state_node("Skill_E", SKILL_E_STATE)
 	add_state_node("Dash", DASH_STATE)
@@ -169,8 +183,31 @@ func _physics_process(delta: float) -> void:
 		jump_buffer_timer = maxf(jump_buffer_timer - delta, 0.0)
 
 	super._physics_process(delta)
+	_update_fall_damage()
 	_update_facing(delta)
 	_update_screen_shake(delta)
+
+
+## Rơi cao thì mất máu (GDD: rơi không về checkpoint, chỉ trừ một lượng máu).
+## Đo từ điểm cao nhất lúc ở trên không → nhảy thường trên mặt phẳng không tính. Bị dịch chuyển (hồi sinh, cutscene)
+## thì đo lại từ chỗ mới.
+func _update_fall_damage() -> void:
+	var pos := global_position
+	var on_floor := is_on_floor()
+	if pos.distance_to(_last_pos) > 3.0 or ignore_gravity:
+		_air_top_y = pos.y
+	_last_pos = pos
+	if on_floor:
+		if not _was_on_floor:
+			var drop := _air_top_y - pos.y
+			if drop >= fall_damage_height and health_node.hp > 0:
+				var dmg := fall_damage_base + int((drop - fall_damage_height) / maxf(fall_damage_step, 0.1))
+				health_node.damage(dmg, pos + forward() * 0.5)
+				trigger_screen_shake(0.25, 0.2, 40.0)
+		_air_top_y = pos.y
+	else:
+		_air_top_y = maxf(_air_top_y, pos.y)
+	_was_on_floor = on_floor
 
 
 # --- Input (cùng tên hàm với player.gd để PlayerState dùng chung được) ---

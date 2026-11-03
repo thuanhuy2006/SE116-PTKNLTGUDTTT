@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/wood.gdshader" id="1_rm16r"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_texture.png" id="2_ea0xr"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_rm16r")
+shader_parameter/wood_texture = ExtResource("2_ea0xr")
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/uv_offset = null
+shader_parameter/rotate_uv_90 = true
+shader_parameter/simplify_blur = 1.5
+shader_parameter/saturation = 0.9
+shader_parameter/brightness = 0.95

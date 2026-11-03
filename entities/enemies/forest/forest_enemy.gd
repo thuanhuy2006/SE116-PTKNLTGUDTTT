@@ -53,6 +53,9 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export var knockback_strength := 6.0
 ## Chưa kích hoạt: ẩn, không xử lý (đợt quái của đấu trường, quái ban đêm)
 @export var start_active := true
+## Tối ưu: Foxy ở xa hơn bấy nhiêu mét và quái đang đứng / tuần tra thì quái "ngủ" (bỏ qua vật lý, AI).
+## 0 = không bao giờ ngủ
+@export var sleep_distance := 40.0
 
 @export_group("Rơi đồ")
 ## Tỉ lệ rơi bình máu (GDD: 15% với quái thường)
@@ -61,6 +64,8 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 var hp := 2.0
 var state: State = State.IDLE
 var home := Vector3.ZERO
+var _asleep := false
+var _sleep_check := 0.0
 var active := true
 
 var _state_time := 0.0
@@ -326,6 +331,16 @@ func is_dead() -> bool:
 
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
+		return
+	# Ngủ khi Foxy ở xa (kiểm tra ~2,5 lần / giây cho nhẹ)
+	_sleep_check -= delta
+	if _sleep_check <= 0.0:
+		_sleep_check = randf_range(0.3, 0.5)
+		_asleep = false
+		if sleep_distance > 0.0 and (state == State.IDLE or state == State.PATROL):
+			var p := _find_player()
+			_asleep = p != null and global_position.distance_squared_to(p.global_position) > sleep_distance * sleep_distance
+	if _asleep:
 		return
 	if _freeze > 0.0:
 		_freeze -= delta
@@ -645,6 +660,18 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 
 func _on_hit_reaction(_heavy: bool) -> void:
 	pass
+
+
+## Sát thương từ bẫy môi trường (gai ngày đêm…): trừ máu như trúng đòn rồi choáng `stun_duration()` giây
+func trap_hit(amount: float, from_pos: Vector3) -> void:
+	if state == State.DEAD or not active:
+		return
+	var d := global_position - from_pos
+	d.y = 0.0
+	take_hit(amount, d)
+	if state != State.DEAD:
+		_release_token()
+		_set_state(State.STUN)
 
 
 func _die(hit_dir: Vector3) -> void:

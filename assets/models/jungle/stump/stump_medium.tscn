@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/stump/stump_medium_mesh.tres" id="1_xm7x3"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_4newf"]
+height = 0.63
+radius = 0.486
+
+[node name="StumpMedium" type="Node3D" unique_id=512444352]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=409266292]
+mesh = ExtResource("1_xm7x3")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=1673720519]
+
+[node name="Shape" type="CollisionShape3D" parent="Body" unique_id=1627525995]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.315, 0)
+shape = SubResource("CylinderShape3D_4newf")

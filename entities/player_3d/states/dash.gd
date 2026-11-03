@@ -11,6 +11,10 @@ extends Foxy3DState
 @export var fan_dash_duration: float = 0.42
 ## Thời lượng thực hiện cú lướt khi cầm Búa (clip Dash_hammer)
 @export var hammer_dash_duration: float = 0.28
+## Lướt trên không ngắn hơn lướt trên đất (mọi vũ khí): 0,12 s × dash_speed 20 ≈ 2,4 m.
+## Lướt trên đất giữ dài để né trong combat; lướt trên không ngắn để không nhảy + lướt vượt được khe ≥ 10 m
+## (quy ước làm màn: khe ≤ 8 m vượt được bằng nhảy + lướt, khe ≥ 10 m cần cầu / câu đố).
+@export var air_dash_duration: float = 0.12
 
 @export_group("Gió Tròn Trên Đường Dash Của Quạt (Dash_fan Wind Spam)")
 ## Chu kỳ spam vòng gió tròn hất quái trên đường dash khi cầm Quạt (giây)
@@ -41,6 +45,7 @@ func _enter() -> void:
 		_dash_dir = dir.normalized()
 	else:
 		_dash_dir = foxy.forward().normalized()
+	var in_air := not obj.is_on_floor()
 	obj.ignore_gravity = true
 	obj.velocity.y = 0.0
 	if foxy.current_weapon == Foxy3D.WEAPON_FAN:
@@ -49,6 +54,8 @@ func _enter() -> void:
 		_active_duration = hammer_dash_duration
 	else:
 		_active_duration = dash_duration
+	if in_air:
+		_active_duration = minf(_active_duration, air_dash_duration)
 	var clip_len := foxy.animator.get_length(&"dash", 1.0)
 	var speed := clip_len / maxf(_active_duration, 0.05)
 	foxy.animator.play(&"dash", 0.05, speed, true)

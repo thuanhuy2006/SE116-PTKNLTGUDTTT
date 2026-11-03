@@ -26,7 +26,7 @@
 [ext_resource type="PackedScene" uid="uid://d3jxc1ojqihny" path="res://entities/objects/day_night_objects/lotus.tscn" id="24_xxf2o"]
 [ext_resource type="Script" uid="uid://c7j8fly3i4syb" path="res://components/hazards/spore_mushroom.gd" id="25_d82g2"]
 [ext_resource type="Script" uid="uid://cfa6xqewyovbf" path="res://components/hazards/rolling_log_spawner.gd" id="26_elj24"]
-[ext_resource type="PackedScene" uid="uid://tyohe72fuke1" path="res://assets/models/lotusleaf/lotus_leaf.tscn" id="27_3irrm"]
+[ext_resource type="PackedScene" uid="uid://tyohe72fuke1" path="res://assets/models/jungle/lotusleaf/lotus_leaf.tscn" id="27_3irrm"]
 [ext_resource type="Script" uid="uid://cjs5d8bf3y0k6" path="res://components/puzzle/crystal_beam.gd" id="27_qjeko"]
 [ext_resource type="Script" uid="uid://cdotkpi2b6p7b" path="res://components/hazards/crumble_bridge.gd" id="28_50qqf"]
 [ext_resource type="Script" uid="uid://dlma860yqe28g" path="res://components/puzzle/water_wheel.gd" id="29_c75ii"]
