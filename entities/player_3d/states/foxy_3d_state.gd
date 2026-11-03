@@ -54,11 +54,15 @@ func control_dash() -> bool:
 	return false
 
 
-## Bấm "skill_e" (E) → state Skill_E. Trả về true nếu chuyển.
+## Bấm "skill_e" (E) → state Skill_E (hoặc bật/tắt trạng thái cường hóa phát sáng nếu đang cầm Súng). Trả về true nếu chuyển state.
 func control_skill_e() -> bool:
-	if fsm.states.has("skill_e") and (is_action_pressed("skill_e") or is_action_pressed("interact")):
-		change_state(fsm.states.skill_e)
-		return true
+	if is_action_pressed("skill_e") or is_action_pressed("interact"):
+		if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+			foxy.toggle_gun_enhancement()
+			return false
+		if fsm.states.has("skill_e"):
+			change_state(fsm.states.skill_e)
+			return true
 	return false
 
 

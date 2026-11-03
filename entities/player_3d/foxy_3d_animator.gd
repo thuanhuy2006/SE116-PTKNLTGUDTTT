@@ -66,6 +66,20 @@ const DEFAULT_EXTRA_LIBRARY_PATH := "res://entities/player_3d/foxy_extra_anims.t
 		&"attack_2": &"Attack_fan2",
 		&"attack_3": &"Attack_fan3",
 	},
+	&"Gun": {
+		&"idle": &"Idle_gun",
+		&"run": &"Run_gun",
+		&"jump": &"Jump_gun",
+		&"fall": &"Fall_gun",
+		&"dash": &"Dash_gun",
+		&"attack_dash": &"Gun_dash",
+		&"hold": &"Hold_gun",
+		&"knockup": &"Knockup_gun",
+		&"hurt": &"Hurt_gun",
+		&"attack_1": &"Attack_gun1",
+		&"attack_2": &"Attack_gun2",
+		&"attack_3": &"Attack_gun3",
+	},
 }
 ## Thư viện animation bổ sung cho vũ khí (nếu có thư viện rời)
 @export var extra_libraries: Array[AnimationLibrary] = []

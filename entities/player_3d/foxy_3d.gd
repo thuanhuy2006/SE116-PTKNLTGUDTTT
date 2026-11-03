@@ -28,6 +28,8 @@ const FAN_TORNADO_SCRIPT := preload("res://entities/player_3d/fan_tornado.gd")
 const FAN_WIND_WAVE_SCRIPT := preload("res://entities/player_3d/fan_wind_wave.gd")
 const SWORD_STORM_SCRIPT := preload("res://entities/player_3d/sword_storm.gd")
 const HAMMER_SHOCKWAVE_CHAIN_SCRIPT := preload("res://entities/player_3d/hammer_shockwave_chain.gd")
+const GUN_BULLET_SCRIPT := preload("res://entities/player_3d/gun_bullet.gd")
+const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_beam.gd")
 
 @export_group("Movement 3D")
 ## Gia tốc khi có input (m/s²)
@@ -46,7 +48,14 @@ const HAMMER_SHOCKWAVE_CHAIN_SCRIPT := preload("res://entities/player_3d/hammer_
 ## Sát thương đòn đánh theo từng loại vũ khí (búa gấp 3 lần kiếm)
 @export var sword_damage: int = 1
 @export var fan_damage: int = 1
+@export var gun_damage: int = 1
 @export var hammer_damage: int = 3
+## Tốc độ bay của đạn Súng (m/s)
+@export var gun_bullet_speed: float = 38.0
+## Tốc độ đẩy lùi của đạn Súng khi bật trạng thái cường hóa (Skill E) (m/s)
+@export var gun_enhanced_push_speed: float = 16.0
+## Bán kính tự động tìm và nhắm mục tiêu gần nhất khi bắn Súng (m)
+@export var gun_auto_aim_radius: float = 18.0
 ## Thời gian làm chậm quái sau khi trúng bất kỳ đòn tấn công nào của Búa (giây)
 @export var hammer_slow_duration: float = 1.0
 ## Tỉ lệ tốc độ di chuyển còn lại của quái khi bị Búa làm chậm (0.45 = 45% tốc độ gốc)
@@ -62,6 +71,11 @@ const HAMMER_SHOCKWAVE_CHAIN_SCRIPT := preload("res://entities/player_3d/hammer_
 @export_dir var fan_folder: String = "res://assets/models/weapon/fan"
 ## Transform cục bộ của quạt trong WeaponHolder (scale = 1).
 @export var fan_transform: Transform3D = Transform3D.IDENTITY
+## Scene súng (kéo file .tscn/.glb của súng vào đây). Để trống → tự tìm file .tscn/.glb đầu tiên trong `gun_folder`.
+@export var gun_scene: PackedScene
+@export_dir var gun_folder: String = "res://assets/models/weapon/gun"
+## Transform cục bộ của súng trong WeaponHolder (scale = 1).
+@export var gun_transform: Transform3D = Transform3D.IDENTITY
 @export_group("Ultimate 3D")
 ## Bán kính collision rộng quanh Foxy3D để tìm quái gần nhất khi bấm Q (m)
 @export var ultimate_search_radius: float = 18.0
@@ -108,7 +122,29 @@ var last_screen_shake_duration: float = 0.0
 
 const WEAPON_SWORD := &"Sword"
 const WEAPON_FAN := &"Fan"
+const WEAPON_GUN := &"Gun"
 const WEAPON_HAMMER := &"Hammer"
+
+## Trạng thái cường hóa của Súng (bật/tắt bằng phím E): xung quanh cây súng phát sáng, đạn bắn ra có tác dụng đẩy lùi
+var is_gun_enhanced: bool = false
+## Trạng thái phát sáng nhẹ ở đầu nòng súng khi giữ chuột trái (`Hold_gun`) đủ >= 1.0 giây
+var is_gun_barrel_glowing: bool = false
+var gun_enhance_aura_node: Node3D = null
+var gun_barrel_glow_node: Node3D = null
+var _gun_enhance_overlay_mat: StandardMaterial3D = null
+var _last_gun_target_id: int = 0
+var last_gun_target: Node3D:
+	get:
+		if _last_gun_target_id != 0 and is_instance_id_valid(_last_gun_target_id):
+			var obj_ref := instance_from_id(_last_gun_target_id)
+			if obj_ref != null and is_instance_valid(obj_ref):
+				return obj_ref as Node3D
+		return null
+	set(value):
+		if value != null and is_instance_valid(value):
+			_last_gun_target_id = value.get_instance_id()
+		else:
+			_last_gun_target_id = 0
 
 @onready var visual_root: Node3D = $VisualRoot
 @onready var animator: Foxy3DAnimator = $Animator
@@ -551,6 +587,13 @@ func _setup_weapons() -> void:
 		if f_scene != null:
 			weapon_holder.add_stored(WEAPON_FAN, f_scene, fan_transform)
 
+	# Súng được tạo sẵn và cất (ẩn) trong WeaponHolder
+	var gun := weapon_holder.get_node_or_null(NodePath(WEAPON_GUN)) as Node3D
+	if gun == null:
+		var g_scene := gun_scene if gun_scene != null else _find_scene_in(gun_folder)
+		if g_scene != null:
+			weapon_holder.add_stored(WEAPON_GUN, g_scene, gun_transform)
+
 	switch_weapon(WEAPON_SWORD)
 
 
@@ -574,8 +617,10 @@ func _find_scene_in(folder: String) -> PackedScene:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_weapon_key(event, &"weapon_sword", [KEY_1, KEY_KP_1]):
 		switch_weapon(WEAPON_SWORD)
-	elif _is_weapon_key(event, &"weapon_fan", [KEY_2, KEY_KP_2, KEY_3, KEY_KP_3]):
+	elif _is_weapon_key(event, &"weapon_fan", [KEY_2, KEY_KP_2]):
 		switch_weapon(WEAPON_FAN)
+	elif _is_weapon_key(event, &"weapon_gun", [KEY_3, KEY_KP_3]):
+		switch_weapon(WEAPON_GUN)
 	elif _is_weapon_key(event, &"weapon_hammer", [KEY_4, KEY_KP_4]):
 		switch_weapon(WEAPON_HAMMER)
 	else:
@@ -591,7 +636,7 @@ func _is_weapon_key(event: InputEvent, action: StringName, fallback_keys: Array)
 	return key != null and key.pressed and not key.echo and key.physical_keycode in fallback_keys
 
 
-## Đổi sang vũ khí `weapon_name` (WEAPON_SWORD / WEAPON_FAN / WEAPON_HAMMER). Trả về false nếu không có vũ khí đó hoặc đã chết.
+## Đổi sang vũ khí `weapon_name` (WEAPON_SWORD / WEAPON_FAN / WEAPON_GUN / WEAPON_HAMMER). Trả về false nếu không có vũ khí đó hoặc đã chết.
 func switch_weapon(weapon_name: StringName) -> bool:
 	if health_node != null and is_dead():
 		return false
@@ -603,6 +648,8 @@ func switch_weapon(weapon_name: StringName) -> bool:
 		dmg = hammer_damage
 	elif weapon_name == WEAPON_FAN:
 		dmg = fan_damage
+	elif weapon_name == WEAPON_GUN:
+		dmg = gun_damage
 	attack_damage = dmg
 	if sword_hitbox != null:
 		sword_hitbox.damage = dmg
@@ -907,6 +954,302 @@ func spawn_hammer_shockwave_chain(
 	chain.position = Vector3.ZERO
 	host.add_child(chain)
 	return chain
+
+
+# --- Hệ thống Súng (Gun: Cường hóa Skill E, Tự nhắm mục tiêu, Đạn tốc độ cao & Kameha xuyên thấu) ---
+
+## Lấy node `Gun` bên trong `WeaponHolder`
+func get_gun_node() -> Node3D:
+	if weapon_holder == null:
+		return null
+	return weapon_holder.get_node_or_null(NodePath(WEAPON_GUN)) as Node3D
+
+
+## Lấy vị trí đầu nòng súng (`MuzzlePoint`) trong không gian thế giới
+func get_gun_muzzle_position() -> Vector3:
+	var gun_node := get_gun_node()
+	if gun_node != null and is_instance_valid(gun_node):
+		var muzzle := gun_node.find_child("MuzzlePoint", true, false) as Node3D
+		if muzzle != null and is_instance_valid(muzzle):
+			return muzzle.global_position
+		return gun_node.global_position
+	return global_position + Vector3(0.0, strike_height, 0.0) + forward() * 0.65
+
+
+## Bật / tắt trạng thái cường hóa của Súng (nhấn E lần 1 bật phát sáng quanh súng + đẩy lùi, nhấn E lần 2 tắt)
+func toggle_gun_enhancement() -> bool:
+	set_gun_enhanced(not is_gun_enhanced)
+	return is_gun_enhanced
+
+
+## Đặt trạng thái cường hóa (`is_gun_enhanced`) và hiển thị/ẩn hào quang phát sáng xung quanh cây súng
+func set_gun_enhanced(active: bool) -> void:
+	is_gun_enhanced = active
+	var gun_node := get_gun_node()
+	if gun_node == null or not is_instance_valid(gun_node):
+		return
+
+	if active:
+		if gun_enhance_aura_node == null or not is_instance_valid(gun_enhance_aura_node):
+			gun_enhance_aura_node = _create_gun_enhance_aura(gun_node)
+		gun_enhance_aura_node.visible = true
+
+		if _gun_enhance_overlay_mat == null:
+			_gun_enhance_overlay_mat = StandardMaterial3D.new()
+			_gun_enhance_overlay_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_gun_enhance_overlay_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			_gun_enhance_overlay_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_gun_enhance_overlay_mat.albedo_color = Color(1.0, 0.45, 0.15, 0.42)
+			_gun_enhance_overlay_mat.emission_enabled = true
+			_gun_enhance_overlay_mat.emission = Color(1.0, 0.42, 0.12)
+			_gun_enhance_overlay_mat.emission_energy_multiplier = 2.6
+		_apply_gun_mesh_overlay(gun_node, _gun_enhance_overlay_mat)
+	else:
+		if gun_enhance_aura_node != null and is_instance_valid(gun_enhance_aura_node):
+			gun_enhance_aura_node.visible = false
+		_apply_gun_mesh_overlay(gun_node, null)
+
+
+func _create_gun_enhance_aura(gun_node: Node3D) -> Node3D:
+	var pivot := gun_node.get_node_or_null("GunPivot") as Node3D
+	var parent_target: Node3D = pivot if pivot != null else gun_node
+	var aura := Node3D.new()
+	aura.name = "GunEnhanceAura"
+	parent_target.add_child(aura)
+	aura.position = Vector3(0.0, 0.22, -0.06)
+
+	var aura_mat := StandardMaterial3D.new()
+	aura_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	aura_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	aura_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	aura_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	aura_mat.albedo_color = Color(1.0, 0.48, 0.16, 0.48)
+	aura_mat.emission_enabled = true
+	aura_mat.emission = Color(1.0, 0.42, 0.12)
+	aura_mat.emission_energy_multiplier = 3.4
+
+	# Lớp vỏ hào quang bao quanh thân và nòng súng
+	var shell := CylinderMesh.new()
+	shell.top_radius = 0.085
+	shell.bottom_radius = 0.095
+	shell.height = 0.56
+	shell.radial_segments = 16
+	var shell_mi := MeshInstance3D.new()
+	shell_mi.name = "AuraShell"
+	shell_mi.mesh = shell
+	shell_mi.material_override = aura_mat
+	shell_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	aura.add_child(shell_mi)
+
+	# Nguồn sáng thực chiếu quanh cây súng
+	var light := OmniLight3D.new()
+	light.name = "EnhanceLight"
+	light.light_color = Color(1.0, 0.48, 0.18)
+	light.light_energy = 2.0
+	light.omni_range = 2.2
+	aura.add_child(light)
+
+	return aura
+
+
+func _apply_gun_mesh_overlay(root_node: Node, overlay: Material) -> void:
+	for child in root_node.get_children():
+		if child.name == "GunEnhanceAura" or child.name == "GunBarrelGlow":
+			continue
+		if child is MeshInstance3D:
+			(child as MeshInstance3D).material_overlay = overlay
+		_apply_gun_mesh_overlay(child, overlay)
+
+
+## Bật / tắt hiệu ứng phát sáng nhẹ ở đầu nòng súng khi giữ chuột trái (`Hold_gun`) đủ >= 1.0 giây
+func set_gun_barrel_glow(active: bool, intensity: float = 1.0) -> void:
+	is_gun_barrel_glowing = active
+	var gun_node := get_gun_node()
+	if gun_node == null or not is_instance_valid(gun_node):
+		return
+
+	if active:
+		if gun_barrel_glow_node == null or not is_instance_valid(gun_barrel_glow_node):
+			var muzzle := gun_node.find_child("MuzzlePoint", true, false) as Node3D
+			var attach_parent: Node3D = muzzle if muzzle != null else gun_node
+			gun_barrel_glow_node = Node3D.new()
+			gun_barrel_glow_node.name = "GunBarrelGlow"
+			attach_parent.add_child(gun_barrel_glow_node)
+
+			var glow_mat := StandardMaterial3D.new()
+			glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			glow_mat.albedo_color = Color(0.35, 0.92, 1.0, 0.72)
+			glow_mat.emission_enabled = true
+			glow_mat.emission = Color(0.28, 0.88, 1.0)
+			glow_mat.emission_energy_multiplier = 3.2
+
+			var sph := SphereMesh.new()
+			sph.radius = 0.085
+			sph.height = 0.17
+			sph.radial_segments = 14
+			sph.rings = 7
+			var mi := MeshInstance3D.new()
+			mi.name = "BarrelGlowMesh"
+			mi.mesh = sph
+			mi.material_override = glow_mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			gun_barrel_glow_node.add_child(mi)
+
+			var light := OmniLight3D.new()
+			light.name = "BarrelLight"
+			light.light_color = Color(0.35, 0.92, 1.0)
+			light.light_energy = 1.4
+			light.omni_range = 1.8
+			gun_barrel_glow_node.add_child(light)
+
+		gun_barrel_glow_node.visible = true
+		var s := clampf(intensity, 0.7, 1.5)
+		gun_barrel_glow_node.scale = Vector3.ONE * s
+	else:
+		if gun_barrel_glow_node != null and is_instance_valid(gun_barrel_glow_node):
+			gun_barrel_glow_node.visible = false
+
+
+## Tự động tìm mục tiêu gần nhất trong phạm vi và xoay mặt Foxy về hướng mục tiêu đó ngay lập tức
+func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
+	var search_rad := gun_auto_aim_radius if max_range <= 0.0 else max_range
+	var candidates := find_enemies_in_sphere(global_position, search_rad)
+	# Ưu tiên quái sống (group "enemy" hoặc có HurtArea3D) trước các vật thể phụ
+	var best_target: Node3D = null
+	for c in candidates:
+		if c != null and is_instance_valid(c):
+			if c.is_in_group("enemy") or c.get_node_or_null("HurtArea3D") != null:
+				best_target = c
+				break
+	if best_target == null and not candidates.is_empty():
+		best_target = candidates[0]
+
+	last_gun_target = best_target
+	if best_target != null and is_instance_valid(best_target):
+		var to_target := best_target.global_position - global_position
+		to_target.y = 0.0
+		if to_target.length_squared() > 0.0001:
+			face_direction(to_target.normalized(), true)
+		return best_target
+
+	# Nếu không có mục tiêu trong tầm, ưu tiên xoay theo hướng di chuyển hiện tại
+	var move_dir := get_move_direction()
+	if move_dir != Vector3.ZERO:
+		face_direction(move_dir, true)
+	return null
+
+
+## Bắn ra 1 viên đạn tốc độ cao (`GunBullet`) theo hướng `dir` (mặc định là hướng nhìn hiện tại của Foxy)
+func spawn_gun_bullet(
+	dir: Vector3 = Vector3.ZERO,
+	spd: float = -1.0,
+	damage_mult: float = 1.0,
+	spawn_offset_forward: float = 0.60
+) -> Node3D:
+	var bullet: Area3D = GUN_BULLET_SCRIPT.new()
+	bullet.name = "GunBullet"
+	var shoot_dir := dir if dir.length_squared() > 0.0001 else forward()
+	shoot_dir.y = 0.0
+	if shoot_dir.length_squared() < 0.0001:
+		shoot_dir = Vector3.BACK
+	else:
+		shoot_dir = shoot_dir.normalized()
+
+	bullet.caster = self
+	bullet.direction = shoot_dir
+	bullet.speed = gun_bullet_speed if spd <= 0.0 else spd
+	bullet.damage = float(gun_damage) * damage_mult
+	bullet.is_enhanced = is_gun_enhanced
+	bullet.enhanced_push_speed = gun_enhanced_push_speed
+
+	var host := get_parent() if get_parent() != null else self
+	host.add_child(bullet)
+
+	var muzzle_pos := get_gun_muzzle_position()
+	var spawn_pos := Vector3(
+		global_position.x + shoot_dir.x * spawn_offset_forward,
+		clampf(muzzle_pos.y, global_position.y + 0.55, global_position.y + 1.15),
+		global_position.z + shoot_dir.z * spawn_offset_forward
+	)
+	bullet.global_position = spawn_pos
+	_spawn_gun_muzzle_flash(muzzle_pos)
+	return bullet
+
+
+## Bắn ra luồng đạn năng lượng xuyên thấu kiểu Kamehameha (`GunKamehaBeam`) khi buông chuột sau `Hold_gun` >= 1s
+func spawn_gun_kameha_beam(
+	dir: Vector3 = Vector3.ZERO,
+	max_len: float = 18.0,
+	radius: float = 1.15
+) -> Node3D:
+	var beam: Node3D = GUN_KAMEHA_BEAM_SCRIPT.new()
+	beam.name = "GunKamehaBeam"
+	var shoot_dir := dir if dir.length_squared() > 0.0001 else forward()
+	shoot_dir.y = 0.0
+	if shoot_dir.length_squared() < 0.0001:
+		shoot_dir = Vector3.BACK
+	else:
+		shoot_dir = shoot_dir.normalized()
+
+	beam.caster = self
+	beam.direction = shoot_dir
+	beam.max_length = max_len
+	beam.beam_radius = radius
+	beam.damage = float(gun_damage) * 3.0
+	beam.is_enhanced = is_gun_enhanced
+	beam.enhanced_push_speed = gun_enhanced_push_speed * 1.35
+	beam.piercing = true
+
+	var host := get_parent() if get_parent() != null else self
+	host.add_child(beam)
+
+	var start_pos := Vector3(
+		global_position.x + shoot_dir.x * 0.65,
+		global_position.y + 0.85,
+		global_position.z + shoot_dir.z * 0.65
+	)
+	beam.global_position = start_pos
+	return beam
+
+
+func _spawn_gun_muzzle_flash(pos: Vector3) -> void:
+	if not is_inside_tree():
+		return
+	var host := get_parent() if get_parent() != null else self
+	var flash := Node3D.new()
+	flash.name = "GunMuzzleFlash"
+	host.add_child(flash)
+	flash.global_position = pos
+
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var col := Color(1.0, 0.48, 0.18, 0.85) if is_gun_enhanced else Color(0.45, 0.92, 1.0, 0.80)
+	mat.albedo_color = col
+	mat.emission_enabled = true
+	mat.emission = Color(col.r, col.g, col.b)
+	mat.emission_energy_multiplier = 3.6
+
+	var sph := SphereMesh.new()
+	sph.radius = 0.14
+	sph.height = 0.28
+	sph.radial_segments = 10
+	sph.rings = 5
+	var mi := MeshInstance3D.new()
+	mi.mesh = sph
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flash.add_child(mi)
+
+	var tw := flash.create_tween()
+	tw.tween_property(flash, "scale", Vector3.ONE * 1.8, 0.09)
+	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.09)
+	tw.tween_callback(flash.queue_free)
 
 
 func is_dead() -> bool:

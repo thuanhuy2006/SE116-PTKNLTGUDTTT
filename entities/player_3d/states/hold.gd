@@ -58,7 +58,10 @@ func _enter() -> void:
 	current_aura_color = Color.TRANSPARENT
 	last_shake_offset = Vector3.ZERO
 	foxy.set_sword_active(false)
+	foxy.set_gun_barrel_glow(false)
 	_cleanup_aura()
+	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+		foxy.aim_at_nearest_enemy()
 
 	_model = foxy.get_node_or_null("VisualRoot/Model") as Node3D
 	if _model != null:
@@ -75,6 +78,7 @@ func _enter() -> void:
 func _exit() -> void:
 	if _model != null:
 		_model.position = _base_model_pos
+	foxy.set_gun_barrel_glow(false)
 	_cleanup_aura()
 	last_shake_offset = Vector3.ZERO
 	initial_hold_time = 0.0
@@ -97,7 +101,9 @@ func _update(delta: float) -> void:
 	foxy.apply_horizontal_velocity(Vector3.ZERO, delta)
 
 	var dir := foxy.get_move_direction()
-	if dir != Vector3.ZERO:
+	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+		foxy.aim_at_nearest_enemy()
+	elif dir != Vector3.ZERO:
 		foxy.face_direction(dir)
 
 	var ap := foxy.animator.anim_player
@@ -122,8 +128,14 @@ func _update(delta: float) -> void:
 			_model.position = _base_model_pos + last_shake_offset
 		if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
 			_update_hammer_charge_aura()
+		elif foxy.current_weapon == Foxy3D.WEAPON_GUN:
+			# Giữ lâu hơn 1s khi cầm Súng → đầu nòng súng phát sáng nhẹ
+			var barrel_pulse := 0.85 + 0.25 * (0.5 + 0.5 * sin(hold_time * 12.0))
+			foxy.set_gun_barrel_glow(true, barrel_pulse)
 	elif ap != null and not clip_name.is_empty():
 		charge_tier = 0
+		if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+			foxy.set_gun_barrel_glow(false)
 		var ratio := clampf(hold_time / maxf(req_time, 0.05), 0.0, 0.998)
 		if ap.current_animation != clip_name:
 			ap.play(clip_name, 0.0, 0.0)
