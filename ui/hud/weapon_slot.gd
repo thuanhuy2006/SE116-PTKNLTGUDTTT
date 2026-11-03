@@ -20,9 +20,19 @@ extends Panel
 		icon = v
 		_apply_appearance()
 
+## StyleBoxFlat "normal" do scene authored và gán qua export (sub_resource của scene — cùng
+## object với override "panel" của scene bare). Capture bằng tham chiếu; không dựng lại,
+## không đột biến — giống TexturedActionButton.
+@export var normal_style: StyleBoxFlat = null
+
 ## StyleBoxFlat "active" do scene authored và gán qua export (sub_resource của scene).
 ## Capture bằng tham chiếu; không dựng lại, không đột biến — giống TexturedActionButton.
 @export var active_style: StyleBoxFlat = null
+
+## Trạng thái sáng authored trong scene (weapon_bar.tscn gán SlotSword active = true — trạng thái
+## mặc định "Sword highlighted" của check 1); _ready() seed _is_active từ đây, runtime đi qua
+## set_active(bool).
+@export var active: bool = false
 
 ## Hai stylebox scene-authored captured lúc _ready (tham chiếu giữ nguyên object).
 var _normal_style: StyleBox = null
@@ -35,8 +45,9 @@ var _is_active := false
 
 func _ready() -> void:
 	resized.connect(_refresh)
-	_normal_style = get_theme_stylebox("panel")
+	_normal_style = normal_style
 	_active_style = active_style
+	_is_active = active
 	_refresh_styles()
 	_refresh()
 

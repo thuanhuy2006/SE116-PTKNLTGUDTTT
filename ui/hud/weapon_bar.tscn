@@ -3,6 +3,22 @@
 [ext_resource type="Script" uid="uid://dpxy2x4gr5lk4" path="res://ui/hud/weapon_bar.gd" id="1_bar"]
 [ext_resource type="PackedScene" path="res://ui/hud/weapon_slot.tscn" id="2_slot"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_normal"]
+bg_color = Color(0, 0, 0, 0.5)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.25)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_active"]
+bg_color = Color(0, 0, 0, 0.5)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+
 [node name="WeaponBar" type="Control"]
 layout_mode = 3
 anchors_preset = 0
@@ -25,18 +41,28 @@ theme_override_constants/separation = 12
 [node name="SlotSword" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
 custom_minimum_size = Vector2(64, 64)
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar_active")
+normal_style = SubResource("StyleBoxFlat_bar_normal")
+active_style = SubResource("StyleBoxFlat_bar_active")
+active = true
 
 [node name="SlotFan" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
 custom_minimum_size = Vector2(64, 64)
 weapon_name = "Fan"
+normal_style = SubResource("StyleBoxFlat_bar_normal")
+active_style = SubResource("StyleBoxFlat_bar_active")
 
 [node name="SlotGun" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
 custom_minimum_size = Vector2(64, 64)
 weapon_name = "Gun"
+normal_style = SubResource("StyleBoxFlat_bar_normal")
+active_style = SubResource("StyleBoxFlat_bar_active")
 
 [node name="SlotHammer" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
 custom_minimum_size = Vector2(64, 64)
 weapon_name = "Hammer"
+normal_style = SubResource("StyleBoxFlat_bar_normal")
+active_style = SubResource("StyleBoxFlat_bar_active")

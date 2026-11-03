@@ -9,7 +9,7 @@ extends "res://tests/ui_autotest_base.gd"
 ## (--fixed-fps 60 chạy đều cả bộ HUD theo hud_test_brief; suite này không có ledger frame.)
 ##
 ## Ánh xạ nhóm → check của plan:
-##   [1] check 1 (phần tự động: cấu trúc authored số 1080p + không @tool)
+##   [1] check 1 (phần tự động: cấu trúc authored số 1080p + Sword sáng sẵn + không @tool)
 ##   [2] check 2 + 13 (tỷ lệ sizing 4 canvas + neo giữ mép, tăng vào trong)
 ##   [3] check 3 + 4 (harmony cluster + overflow chạm sàn)
 ##   [4] check 7 + 8 (gauge vũ khí + active weapon + hình học thanh vũ khí)
@@ -287,7 +287,7 @@ func _section_authored_preview() -> void:
 		"boss gauge chiếm 420x24 (thực tế %s)" % boss_gauge.size)
 	boss.free()
 
-	print("    [1d] game_hud: bốn con giữ đúng scene + ngày authored + boss ẩn")
+	print("    [1d] game_hud: bốn con giữ đúng scene + ngày authored + boss ẩn + Sword sáng sẵn")
 	var hud := hud_packed.instantiate() as Control
 	root.add_child(hud)
 	await frames(2)
@@ -307,6 +307,19 @@ func _section_authored_preview() -> void:
 		check(indicator.get("caption") == "" and not (indicator.get_node("Caption") as Label).visible,
 			"DayNightIndicator caption rỗng → Caption ẩn")
 		check(not boss_child.visible, "BossBar ẩn trong game_hud")
+		# Trạng thái sáng ban đầu authored trong scene (check 1: "Sword highlighted"):
+		# game_hud khởi tạo xong (_ready đã chạy) — SlotSword sáng, ba ô còn lại normal.
+		var slots_box := bar_child.get_node("Slots") as VBoxContainer
+		var sword := slots_box.get_child(0) as Panel
+		check(_is_slot_active(sword),
+			"game_hud khởi tạo: SlotSword sáng sẵn (panel == active_style export)")
+		var others_normal := true
+		for i in [1, 2, 3]:
+			var slot := slots_box.get_child(i) as Panel
+			if (slot.get_theme_stylebox("panel") as StyleBox) != (slot.get("normal_style") as StyleBox):
+				others_normal = false
+		check(others_normal,
+			"game_hud khởi tạo: SlotFan/Gun/Hammer normal (panel == normal_style export)")
 	hud.free()
 
 	print("    [1e] script thành phần không phải tool script")
