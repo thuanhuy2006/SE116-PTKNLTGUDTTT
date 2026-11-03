@@ -14,7 +14,8 @@ extends "res://tests/ui_autotest_base.gd"
 ##   [3] check 3 + 4 (harmony cluster + overflow chạm sàn)
 ##   [4] check 7 + 8 (gauge vũ khí + active weapon + hình học thanh vũ khí)
 ##   [5] check 9 (ngày-đêm)   [6] check 10 (boss)   [7] check 11 (hợp đồng bind)
-##   [8] check 12 (quét passivity)   [9] check 14 (phần tự động: unique names + hygiene)
+##   [8] check 12 (quét passivity)   [9] check 14 (cấu trúc: unique names + hygiene + scene host)
+##   [10] T5 — Seam D: host wiring headless qua signal thật (Health/DayNight/WeaponHolder)
 ##
 ## Phần THỦ CÔNG không automation được — ghi nhận tại đây, không phải check:
 ## - Check 1 (nhìn mắt trong editor): mở ui/hud/game_hud.tscn — cluster trên-trái (avatar hồng
@@ -25,10 +26,11 @@ extends "res://tests/ui_autotest_base.gd"
 ##   tests/gauge_widget_autotest.gd (ledger frame chi tiết, nhóm [3]–[7] + [9] viền/chữ) và
 ##   chuỗi boss của tests/hud_autotest.gd [17] — suite này CHỈ THAM CHIẾU, không nhân bản
 ##   ledger frame (một lần set_boss_health ở [6] đủ chứng minh đường dữ liệu).
-## - Check 14 (nửa thủ công): tests/hud_host_test.tscn chạy F6 + danh sách verify thủ công
-##   (trúng đòn → ghost + readout; phím 1/2/4 → sáng ô + màu gauge; phím ngày-đêm → màu
-##   indicator; scratch call boss/ultimate ready) — do ticket T5 giao; [9] in NOTE khi file
-##   chưa có, tự validate cấu trúc khi file đã đổ.
+## - Check 14 (nửa thủ công): tests/hud_host_test.tscn chạy F6; danh sách verify thủ công nằm
+##   trong comment của script debug kèm scene (trúng đòn → ghost + readout; phím 1/2/4 → sáng
+##   ô + màu gauge; phím ngày-đêm → màu indicator; scratch call boss/ultimate vàng). [9]
+##   validate cấu trúc scene host; [10] drive đường nối host headless qua signal thật (Seam D
+##   — kiểm chứng chính thức của T5; scene F6 chỉ là công cụ nhìn mắt phụ).
 ##
 ## Hai chỗ các check của plan tự va nhau (cách giải ghi rõ, không nới lỏng check nào):
 ## - Token cấm "Health"/"DayNight" (check 12) trúng substring của đúng tên node plan BẮT có
@@ -47,6 +49,8 @@ const BOSS_SCENE := "res://ui/hud/boss_status_bar.tscn"
 const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const CONTRACT_GD := "res://ui/hud/hud_contract.gd"
 const HOST_TEST_SCENE := "res://tests/hud_host_test.tscn"
+const FOXY_SCENE := "res://entities/player_3d/foxy_3d.tscn"
+const HOST_GD := "res://ui/hud/hud_host.gd"
 
 ## Đúng danh sách plan check 12 — ui/hud/hud_host.gd là file host-side (giao T5) MIỄN quét:
 ## không nằm trong danh sách này dù file tồn tại hay chưa (bỏ qua im lặng cả hai trường hợp).
@@ -160,6 +164,12 @@ func _run() -> void:
 		return
 	print("[9] Check 14: unique names + scene_file_path + host scene (T5)")
 	await _section_hygiene_host_scene()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[10] T5 — Seam D: host wiring headless (nguồn thật qua HudHost)")
+	await _section_host_wiring()
 
 	_report_and_quit()
 
@@ -807,11 +817,8 @@ func _section_hygiene_host_scene() -> void:
 
 	hud.free()
 
-	# Host scene (T5): chưa có trong giao này → NOTE, KHÔNG phải check. Khi T5 đổ file, khối
-	# validation dưới tự chạy: Foxy3D + TrainingDummy + GameHud dưới CanvasLayer + HudHost.
-	if not FileAccess.file_exists(HOST_TEST_SCENE):
-		print("NOTE (T5): tests/hud_host_test.tscn chưa tồn tại — nửa thủ công của check 14 (F6 + danh sách verify) do ticket T5 giao.")
-		return
+	# Host scene (T5) đã đổ: validate cấu trúc bắt buộc — Foxy3D + TrainingDummy + GameHud dưới
+	# CanvasLayer + HudHost. Phần drive signal thật qua host chạy ở [10] (Seam D).
 	var host_packed: PackedScene = load(HOST_TEST_SCENE)
 	check(host_packed != null, "load được " + HOST_TEST_SCENE)
 	if host_packed == null:
@@ -848,3 +855,110 @@ func _find_node(from: Node, predicate: Callable) -> Node:
 func _script_ends(node: Node, suffix: String) -> bool:
 	var script: Script = node.get_script()
 	return script != null and String(script.resource_path).ends_with(suffix)
+
+
+## ── [10] T5 — Seam D: đường nối host headless qua nguồn thật ───────────────────
+## Giao T5: wiring host được kiểm chứng headless, không chỉ nhìn mắt F6. Duck-typed suốt phần
+## này: hud_host.gd nạp bằng load() + new() + set() hai export — KHÔNG tham chiếu class_name
+## HudHost (suite không thêm class_name mới → không phụ thuộc class cache / --import).
+## Compose thật: foxy_3d.tscn + game_hud.tscn + host; mọi giá trị đi qua signal THẬT của
+## Health.changed / DayNight.time_changed / WeaponHolder.weapon_changed (không stub).
+func _section_host_wiring() -> void:
+	await _set_canvas(1152, 648)
+	var host_script: Script = load(HOST_GD)
+	var foxy_packed := _checked_load(FOXY_SCENE)
+	var hud_packed := _checked_load(HUD_SCENE)
+	if host_script == null or foxy_packed == null or hud_packed == null:
+		_report_and_quit()
+		return
+
+	var hud := hud_packed.instantiate() as Control
+	var foxy := foxy_packed.instantiate() as Node3D
+	var host: Node = host_script.new()
+	host.set("hud", hud)
+	host.set("player", foxy)
+	# Cùng một khung, không await xen vào: add foxy (Health._ready xếp phát `changed` ĐẦU TIÊN
+	# vào hàng đợi deferred) → add host → bind(). Hàng đợi xả sau khi bind nối xong → HUD nhận
+	# giá trị khởi tạo qua host (plan §"Current project facts", kiểm chứng probe C1–C2).
+	root.add_child(hud)
+	root.add_child(foxy)
+	root.add_child(host)
+	host.call("bind")
+	await frames(5)
+
+	var cluster := hud.get_node("PlayerCluster") as Control
+	var health_gauge := cluster.get("health_bar") as Control
+	var ultimate_gauge := cluster.get("ultimate_meter") as Control
+	var weapon_gauge := cluster.get("weapon_gauge") as Control
+	var boss := hud.get_node("BossBar") as Control
+	var health_node := foxy.get_node("Health")
+
+	print("    [10a] phát `changed` đầu tiên (trễ 1 khung) tới HUD qua host")
+	var hp := float(health_node.get("hp"))
+	var max_hp := float(health_node.get("max_hp"))
+	check(health_gauge.get("value") == hp and health_gauge.get("max_value") == max_hp,
+		"gauge máu = HP thật của Foxy3D qua phát trễ (%s/%s, thực tế %s/%s)"
+			% [hp, max_hp, health_gauge.get("value"), health_gauge.get("max_value")])
+	check((health_gauge.get_node("Value") as Label).text == "%d / %d" % [int(hp), int(max_hp)],
+		"readout gauge máu = '%d / %d' (thực tế '%s')"
+			% [int(hp), int(max_hp), (health_gauge.get_node("Value") as Label).text])
+
+	print("    [10b] host để ultimate/boss NGUYÊN (chưa có nguồn gameplay — plan §facts)")
+	check(not boss.visible, "sau bind: boss bar vẫn ẨN (host không nối boss)")
+	check(ultimate_gauge.get("value") == 0.0 and ultimate_gauge.get("max_value") == 100.0,
+		"sau bind: ultimate giữ authored 0/100 (host không nối ultimate)")
+	check(weapon_gauge.get("value") == 0.0,
+		"sau bind: weapon gauge giữ authored 0 (host không đẩy resource)")
+
+	print("    [10c] weapon_changed thật → ô sáng + màu gauge theo weapon_colors")
+	var bar := hud.get_node("WeaponBar") as Control
+	var slots := bar.get_node("%Slots") as Container
+	var slot_nodes: Array[Control] = []
+	for i in 4:
+		slot_nodes.append(slots.get_child(i) as Control)
+	var colors: Array = hud.get("weapon_colors")
+	var fill := weapon_gauge.get_node("Fill") as ColorRect
+	check(foxy.call("switch_weapon", &"Hammer"), "switch_weapon(&\"Hammer\") thành công (API Foxy3D)")
+	await frames(2)
+	check(_is_slot_active(slot_nodes[3]) and not _is_slot_active(slot_nodes[0])
+		and not _is_slot_active(slot_nodes[1]) and not _is_slot_active(slot_nodes[2]),
+		"weapon_changed(Hammer) → chỉ SlotHammer sáng")
+	check(fill.color.is_equal_approx(colors[3]), "gauge fill = weapon_colors[3] (#BA68C8)")
+	check(foxy.call("switch_weapon", &"Sword"), "switch_weapon(&\"Sword\") đổi về kiếm")
+	await frames(2)
+	check(_is_slot_active(slot_nodes[0]) and not _is_slot_active(slot_nodes[3]),
+		"weapon_changed(Sword) → SlotSword sáng lại")
+	check(fill.color.is_equal_approx(colors[0]), "gauge fill = weapon_colors[0] (#4FC3F7)")
+
+	print("    [10d] Health.damage thật → gauge theo sau qua host")
+	health_node.call("damage", 1, (foxy.get("global_position") as Vector3) + Vector3(1.0, 0.0, 0.0))
+	await frames(2)
+	hp = float(health_node.get("hp"))
+	check(health_gauge.get("value") == hp,
+		"damage(1) → gauge máu = HP còn lại %s (thực tế %s)" % [hp, health_gauge.get("value")])
+	check((health_gauge.get_node("Value") as Label).text == "%d / %d" % [int(hp), int(max_hp)],
+		"readout cập nhật '%d / %d'" % [int(hp), int(max_hp)])
+
+	print("    [10e] DayNight.set_night thật → host ĐẢO CỰC → indicator đổi màu")
+	var dn := root.get_node("DayNight")
+	var circle := (hud.get_node("DayNightIndicator") as Control).get_node("Circle") as Panel
+	dn.call("set_night", true)
+	await frames(50)  # warning_time 0.5s (~30 khung) + cooldown 0.2s (~12 khung) + biên
+	check(dn.get("is_night") == true, "DayNight.is_night == true sau set_night(true)")
+	var night_style := circle.get_theme_stylebox("panel") as StyleBoxFlat
+	check(night_style != null and night_style.bg_color.is_equal_approx(Color("#1A2B4C")),
+		"host đảo cực: is_night=true → set_day_phase(false) → #1A2B4C (thực tế %s)"
+			% [night_style.bg_color if night_style != null else Color()])
+	dn.call("set_night", false)
+	await frames(50)  # hoàn tác: trả autoload về NGÀY — trạng thái toàn cục dùng chung
+	check(dn.get("is_night") == false, "DayNight.is_night == false — trạng thái ngày đã khôi phục")
+	var day_style := circle.get_theme_stylebox("panel") as StyleBoxFlat
+	check(day_style != null and day_style.bg_color.is_equal_approx(Color("#F5A623")),
+		"host đảo cực: is_night=false → set_day_phase(true) → #F5A623 (thực tế %s)"
+			% [day_style.bg_color if day_style != null else Color()])
+
+	check(not boss.visible, "boss vẫn ẩn tới cuối — không nguồn nào chạm boss")
+
+	host.free()
+	foxy.free()
+	hud.free()
