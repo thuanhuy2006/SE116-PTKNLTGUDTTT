@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://dwbar8hud5gam"]
+
+[ext_resource type="Script" uid="uid://dpxy2x4gr5lk4" path="res://ui/hud/weapon_bar.gd" id="1_bar"]
+[ext_resource type="PackedScene" path="res://ui/hud/weapon_slot.tscn" id="2_slot"]
+
+[node name="WeaponBar" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 64.0
+offset_bottom = 292.0
+mouse_filter = 2
+script = ExtResource("1_bar")
+
+[node name="Slots" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="SlotSword" parent="Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 64)
+
+[node name="SlotFan" parent="Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 64)
+weapon_name = "Fan"
+
+[node name="SlotGun" parent="Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 64)
+weapon_name = "Gun"
+
+[node name="SlotHammer" parent="Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 64)
+weapon_name = "Hammer"

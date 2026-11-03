@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://cclus4er6hud1"]
+
+[ext_resource type="Script" uid="uid://dk4sarbtr6arb" path="res://ui/hud/player_status_cluster.gd" id="1_cluster"]
+[ext_resource type="PackedScene" path="res://ui/components/circular_frame_widget.tscn" id="2_avatar"]
+[ext_resource type="PackedScene" path="res://ui/components/gauge_widget.tscn" id="3_gauge"]
+
+[node name="PlayerStatusCluster" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 436.0
+offset_bottom = 120.0
+mouse_filter = 2
+script = ExtResource("1_cluster")
+
+[node name="Avatar" parent="." instance=ExtResource("2_avatar")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 0
+offset_right = 120.0
+offset_bottom = 120.0
+fallback_color = Color(0.909804, 0.627451, 0.74902, 1)
+caption = "Foxy"
+
+[node name="GaugeColumn" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 0
+offset_left = 136.0
+offset_right = 436.0
+offset_bottom = 120.0
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="HealthBar" parent="GaugeColumn" instance=ExtResource("3_gauge")]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(300, 24)
+
+[node name="UltimateMeter" parent="GaugeColumn" instance=ExtResource("3_gauge")]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(300, 24)
+value = 0.0
+highlight_full = true
+
+[node name="WeaponGauge" parent="GaugeColumn" instance=ExtResource("3_gauge")]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(300, 24)
+value = 0.0
