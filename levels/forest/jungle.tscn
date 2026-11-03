@@ -24,7 +24,8 @@
 [ext_resource type="Script" uid="uid://cb4wj2twojgl0" path="res://components/puzzle/vine_gate.gd" id="22_704h0"]
 [ext_resource type="Script" uid="uid://duix6qyhexako" path="res://components/arena_encounter.gd" id="23_e33pj"]
 [ext_resource type="Script" uid="uid://bih0fxf0akw42" path="res://components/level_goal.gd" id="24_6wcby"]
-[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="25_hmy2t"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="25_hmy2t"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="27_hudhst"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="26_jvhqr"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_587nc"]
@@ -11833,7 +11834,13 @@ cast_shadow = 0
 mesh = SubResource("SphereMesh_1sxll")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=820866866]
-script = ExtResource("25_hmy2t")
+
+[node name="GameHud" parent="HUD" instance=ExtResource("25_hmy2t")]
+
+[node name="HudHost" type="Node" parent="." node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("27_hudhst")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("26_jvhqr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 1.3, 87)

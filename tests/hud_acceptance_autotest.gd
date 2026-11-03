@@ -54,6 +54,8 @@ const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const CONTRACT_GD := "res://ui/hud/hud_contract.gd"
 const HOST_TEST_SCENE := "res://tests/hud_host_test.tscn"
 const FOXY_SCENE := "res://entities/player_3d/foxy_3d.tscn"
+## JR3 (S4): màn jungle — assert cấp văn bản trên .tscn (scene ~11k dòng, không nạp vào suite UI).
+const JUNGLE_SCENE := "res://levels/forest/jungle.tscn"
 const HOST_GD := "res://ui/hud/hud_host.gd"
 const KEY_FOOTER_TEXT := "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
 
@@ -178,6 +180,9 @@ func _run() -> void:
 
 	print("[10] T5 — Seam D: host wiring headless (nguồn thật qua HudHost)")
 	await _section_host_wiring()
+
+	print("[11] JR3 — S4: jungle.tscn surgical HUD swap (assert text-level)")
+	await _section_jungle_swap()
 
 	_report_and_quit()
 
@@ -1009,3 +1014,76 @@ func _section_host_wiring() -> void:
 	host.free()
 	foxy.free()
 	hud.free()
+
+
+## ── [11] JR3 — S4: jungle.tscn đã đổi sang bộ HUD mới (cắt surgical) ───────────
+## Assert cấp VĂN BẢN trên levels/forest/jungle.tscn (scene ~11k dòng, ticket JR3 — brain/
+## jungle_tickets.md): không còn tham chiếu jungle_hud; CanvasLayer HUD mang instance
+## game_hud.tscn; HudHost ở gốc màn có đủ hai NodePath (hud → ../HUD/GameHud,
+## player → ../Player) như tests/hud_host_test.tscn. Text-level để bắt CẢ drift builder LẪN
+## sửa tay mà không phải nạp cả scene 3D vào suite UI.
+func _section_jungle_swap() -> void:
+	var text := FileAccess.get_file_as_string(JUNGLE_SCENE)
+	check(text != "", "đọc được " + JUNGLE_SCENE)
+	if text == "":
+		return
+
+	check(not text.contains("jungle_hud"),
+		"jungle.tscn: không còn tham chiếu jungle_hud (script legacy lẫn ext_resource)")
+
+	# Hai ext_resource mới: game_hud.tscn (PackedScene) + hud_host.gd (Script).
+	var hud_line := _ext_resource_line(text, "res://ui/hud/game_hud.tscn")
+	var host_line := _ext_resource_line(text, "res://ui/hud/hud_host.gd")
+	check(hud_line != "" and hud_line.contains('type="PackedScene"'),
+		"jungle.tscn: ext_resource game_hud.tscn kiểu PackedScene")
+	check(host_line != "" and host_line.contains('type="Script"'),
+		"jungle.tscn: ext_resource hud_host.gd kiểu Script")
+	var hud_id := _ext_resource_id(hud_line)
+	var host_id := _ext_resource_id(host_line)
+
+	var game_hud_ok := hud_id != "" and text.contains(
+		'[node name="GameHud" parent="HUD" instance=ExtResource("%s")]' % hud_id)
+	check(game_hud_ok, "jungle.tscn: node GameHud instance game_hud.tscn dưới CanvasLayer HUD")
+
+	var host_block := _node_block(text, '[node name="HudHost" type="Node" parent="."')
+	check(host_block.contains("script = ExtResource(\"%s\")" % host_id),
+		"jungle.tscn: HudHost mang script hud_host.gd")
+	check(host_block.contains('hud = NodePath("../HUD/GameHud")'),
+		"jungle.tscn: HudHost.hud → ../HUD/GameHud")
+	check(host_block.contains('player = NodePath("../Player")'),
+		"jungle.tscn: HudHost.player → ../Player")
+
+	# CanvasLayer HUD đã bỏ script legacy (khối node không còn dòng `script =` nào).
+	var hud_block := _node_block(text, '[node name="HUD" type="CanvasLayer"')
+	check(hud_block != "" and not hud_block.contains("script = "),
+		"jungle.tscn: CanvasLayer HUD không còn gắn script legacy nào")
+
+
+## Dòng ext_resource chứa `path` (một dòng đầy đủ; rỗng khi không có).
+func _ext_resource_line(text: String, path: String) -> String:
+	for raw_line in text.split("\n"):
+		var line := raw_line.strip_edges()
+		if line.begins_with("[ext_resource ") and line.contains(path):
+			return line
+	return ""
+
+
+## Phần id="..." trong một dòng ext_resource. Tìm ` id="` (rfind) — `find('id="')` TRÚNG
+## `uid="..."` trước (tiền tố "uid" chứa "id") và trả nhầm uid thay vì id.
+func _ext_resource_id(line: String) -> String:
+	var from := line.rfind(' id="')
+	if from < 0:
+		return ""
+	from += 5
+	var to := line.find('"', from)
+	return line.substr(from, to - from)
+
+
+## Khối node kể từ dòng header (tìm theo tiền tố) tới header '[' kế tiếp (không gồm header sau).
+func _node_block(text: String, header: String) -> String:
+	var from := text.find(header)
+	if from < 0:
+		return ""
+	var next := text.find("\n[", from + 1)
+	var to := next if next >= 0 else text.length()
+	return text.substr(from, to - from)
