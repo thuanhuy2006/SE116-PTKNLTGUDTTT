@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/vine/vine_curtain_large_green_mesh.tres" id="1_igj2j"]
+
+[node name="VineCurtainLargeGreen" type="Node3D" unique_id=1971970902]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1494350028]
+mesh = ExtResource("1_igj2j")

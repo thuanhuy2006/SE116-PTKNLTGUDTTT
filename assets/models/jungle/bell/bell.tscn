@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://y107hfkv6t7o"]
+
+[ext_resource type="PackedScene" uid="uid://l6y8ucbru8iy" path="res://assets/models/jungle/bell/Bell.glb" id="1_qrrwv"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_75t5t"]
+albedo_color = Color(1, 1, 0, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gubwl"]
+albedo_color = Color(1, 1, 0, 1)
+
+[node name="Bell" unique_id=318516388 instance=ExtResource("1_qrrwv")]
+
+[node name="Waist" parent="." index="0" unique_id=846980160]
+transform = Transform3D(0.98967826, -0.1433071, 0, 0.1433071, 0.98967826, 0, 0, 0, 1, 0, 1.1242464, 0)
+surface_material_override/0 = SubResource("StandardMaterial3D_75t5t")
+
+[node name="Clapper" parent="Waist" index="0" unique_id=186662970]
+surface_material_override/0 = SubResource("StandardMaterial3D_gubwl")

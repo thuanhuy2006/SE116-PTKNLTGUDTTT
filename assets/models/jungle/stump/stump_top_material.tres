@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/stump_top.gdshader" id="1_q2428"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_q2428")
+shader_parameter/wood_light = null
+shader_parameter/wood_dark = null
+shader_parameter/pith_color = null
+shader_parameter/bark_color = null
+shader_parameter/ring_count = null
+shader_parameter/wobble = null
+shader_parameter/bark_width = null
+shader_parameter/color_steps = null
+shader_parameter/seed = null

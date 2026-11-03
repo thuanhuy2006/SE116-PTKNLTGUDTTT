@@ -53,7 +53,7 @@ func _on_enter(b: Node3D) -> void:
 	player_entered.emit()
 	if zone_night != DayNight.is_night:
 		_set_when_ready(zone_night)
-	get_tree().call_group("hud", "flash_message", "%s – bấm U để đổi ngày / đêm" % zone_name, 2.2)
+	get_tree().call_group("hud", "flash_message", "%s – bấm Q để đổi ngày / đêm" % zone_name, 2.2)
 
 
 func _on_exit(b: Node3D) -> void:

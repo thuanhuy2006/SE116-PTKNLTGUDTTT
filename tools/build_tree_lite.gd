@@ -1,13 +1,13 @@
 @tool
 extends EditorScript
 
-## Tạo tán lá rút gọn cho rừng từ model cây của nhóm (assets/models/tree/Tree.glb, mesh "Icosphere"):
+## Tạo tán lá rút gọn cho rừng từ model cây của nhóm (assets/models/jungle/tree/Tree.glb, mesh "Icosphere"):
 ## giữ lại 1/KEEP_EVERY số lá (mỗi lá là một quad 4 đỉnh), phóng to mỗi lá giữ lại quanh tâm của nó để tán vẫn dày.
 ## Rừng dùng bản rút gọn để nhẹ máy (model gốc ~7.800 tam giác lá mỗi cây × hơn 2.800 cây).
 ## Chạy lại script này (File → Run) mỗi khi sửa Tree.glb.
 
-const SOURCE := "res://assets/models/tree/tree.tscn"
-const OUTPUT := "res://assets/models/tree/tree_canopy_lite.tres"
+const SOURCE := "res://assets/models/jungle/tree/tree.tscn"
+const OUTPUT := "res://assets/models/jungle/tree/tree_canopy_lite.tres"
 const KEEP_EVERY := 3
 const LEAF_GROW := 1.5
 

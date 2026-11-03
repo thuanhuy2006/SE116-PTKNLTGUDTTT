@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/forest_ground.gdshader" id="1_qhkaw"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_dirt.png" id="2_4qp2t"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_leaves.png" id="3_6jhm4"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_moss.png" id="4_kiosp"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_33nhv"]
+seed = 7
+frequency = 0.012
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_uom7k"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_33nhv")
+seamless = true
+
+[resource]
+resource_name = "ForestGroundOverlay"
+render_priority = 1
+shader = ExtResource("1_qhkaw")
+shader_parameter/moss_tex = ExtResource("4_kiosp")
+shader_parameter/dirt_tex = ExtResource("2_4qp2t")
+shader_parameter/leaves_tex = ExtResource("3_6jhm4")
+shader_parameter/mask_noise = SubResource("NoiseTexture2D_uom7k")

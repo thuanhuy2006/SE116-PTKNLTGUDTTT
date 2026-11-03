@@ -2,12 +2,12 @@
 class_name HedgeWall
 extends StaticBody3D
 
-## Tường bụi cây (model `assets/models/bushwall/bushwall.tscn` của nhóm, gốc ~10 × 2,5 × 4,6 m) có va chạm.
+## Tường bụi cây (model `assets/models/jungle/bushwall/bushwall.tscn` của nhóm, gốc ~10 × 2,5 × 4,6 m) có va chạm.
 ## Kéo dài / thu ngắn bằng `length`, `height`, `depth` – hình tự co giãn theo, hộp va chạm khớp hình.
 ## Gốc node ở tâm mặt đất; tường chạy theo trục X cục bộ. Dùng làm vách phía BẮC / ĐÔNG / TÂY của đấu trường
 ## (tường cao ở phía nam sẽ che Foxy – phía nam dùng `height` ≤ 2 m hoặc cây bụi).
 
-const MODEL := preload("res://assets/models/bushwall/bushwall.tscn")
+const MODEL := preload("res://assets/models/jungle/bushwall/bushwall.tscn")
 ## Kích thước model gốc (đo từ Bush.glb trong bushwall.tscn)
 const MODEL_SIZE := Vector3(9.97, 5.03, 2.5)
 const MODEL_BOTTOM := -0.42
