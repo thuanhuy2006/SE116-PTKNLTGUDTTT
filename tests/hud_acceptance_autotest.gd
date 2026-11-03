@@ -1057,6 +1057,12 @@ func _section_jungle_swap() -> void:
 		"jungle.tscn: HudHost.hud → ../HUD/GameHud")
 	check(host_block.contains('player = NodePath("../Player")'),
 		"jungle.tscn: HudHost.player → ../Player")
+	# Guard S4: dòng node HudHost phải mang marker node_paths=PackedStringArray(...) —
+	# điều kiện để export NodePath resolve trên Godot 4.7.2 (đã chứng minh ở JR3 qua
+	# tests/hud_host_test.tscn). Check này PASS ngay (scene đang đúng), thêm không có
+	# pha đỏ — chỉ là chặn drift marker sau này.
+	check(host_block.contains('node_paths=PackedStringArray("hud", "player")'),
+		"jungle.tscn: node HudHost mang marker node_paths (\"hud\", \"player\")")
 
 	# CanvasLayer HUD đã bỏ script legacy (khối node không còn dòng `script =` nào).
 	var hud_block := _node_block(text, '[node name="HUD" type="CanvasLayer"')

@@ -13,8 +13,9 @@ extends Control
 const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 
 ## Lề chung cho bề mặt chữ: Counter lề trên, KeyFooter lề trái + đáy
-## (cùng tỷ lệ margin với các cụm khác: 0.0185 ≈ 20 px @ 1080p).
-const TEXT_MARGIN_RATIO := 0.0185
+## (cùng tỷ lệ margin với các cụm khác: 0.0185 ≈ 20 px @ 1080p; export để khớp
+## giá trị preview dựng sẵn trong scene, như mọi tỷ lệ margin khác).
+@export var text_margin_ratio: float = 0.0185
 
 @export var day_night_diameter_ratio: float = 0.1111
 @export var day_night_margin_ratio: float = 0.0185
@@ -85,12 +86,12 @@ func refresh_layout() -> void:
 	# theo tỷ lệ margin. Banner/Hint đặt dọc bằng anchor 0.72/0.82 trong scene (legacy) —
 	# tự theo viewport, refresh_layout chỉ nạp cỡ chữ.
 	_counter.add_theme_font_size_override("font_size", maxi(1, roundi(counter_font_ratio * h)))
-	_counter.offset_top = TEXT_MARGIN_RATIO * h
+	_counter.offset_top = text_margin_ratio * h
 	_banner.add_theme_font_size_override("font_size", maxi(1, roundi(message_font_ratio * h)))
 	_hint.add_theme_font_size_override("font_size", maxi(1, roundi(hint_font_ratio * h)))
 	_footer.add_theme_font_size_override("font_size", maxi(1, roundi(footer_font_ratio * h)))
-	_footer.offset_left = TEXT_MARGIN_RATIO * h
-	_footer.offset_bottom = -TEXT_MARGIN_RATIO * h
+	_footer.offset_left = text_margin_ratio * h
+	_footer.offset_bottom = -text_margin_ratio * h
 
 
 ## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).

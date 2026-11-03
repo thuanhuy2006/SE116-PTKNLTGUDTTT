@@ -75,7 +75,7 @@ components/         checkpoint, kill_zone, level_goal, day_night_zone, night_spa
 					collectible_seed, fireflies, pyramid_interior_zone, puzzle/, hazards/
 tools/              EditorScript / builder chạy tay (File → Run / Ctrl+Shift+X)
 tests/              Scene + autotest
-ui/                 jungle_hud.gd (màn Rừng rậm), forest_hud.gd (màn cũ)
+ui/                 hud/ (bộ HUD mới: game_hud.tscn + widget + hud_host.gd), forest_hud.gd (màn cũ)
 ```
 
 Quy ước: scene và script riêng của nó nằm cùng thư mục trong `entities/`; code dùng chung ở `scripts/`; tên file và thư mục `snake_case`.
@@ -118,7 +118,7 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 - Autoload **`DayNight`** (autoload/day_night.gd; GDD gọi là TimeManager) giữ `is_night`, phát `time_changing(to_night)` rồi `time_changed(is_night)`. Gọi `DayNight.toggle()` / `DayNight.set_night(bool)`.
 - `scripts/day_night_cylce.gd` gắn vào `DirectionalLight3D`: xử lý phím `time_switch`, tween mặt trời / mặt trăng (`moon_energy` 0,3), đặt `warning_time`, `cooldown`. Màn thiếu node này thì bấm phím không có tác dụng.
 - **`DayNightObject`** (scripts/day_night_object.gd): lớp cha cho vật đổi theo giờ (node con `Visual` + các `CollisionShape3D`; `active_time` DAY/NIGHT; không hoạt động thì mờ + tắt va chạm; chờ player rời đi mới bật va chạm; ghi đè `_on_state_changed`). Vật mới đổi theo giờ phải kế thừa lớp này.
-- **`DayNightZone`** (`components/day_night_zone.gd`, Area3D): phím `time_switch` (đang là U – GDD muốn Q nhưng Q đang là ultimate) CHỈ đổi giờ khi Foxy đứng trong khu. Rời khu → cả màn về ngày nhưng khu nhớ trạng thái; quay lại → khôi phục. Màn có khu phải đặt `handle_input = false` cho `day_night_cylce.gd` (đèn mặt trời). HUD (`jungle_hud.gd`) chỉ hiện biểu tượng ngày/đêm khi ở trong khu.
+- **`DayNightZone`** (`components/day_night_zone.gd`, Area3D): phím `time_switch` (đang là U – GDD muốn Q nhưng Q đang là ultimate) CHỈ đổi giờ khi Foxy đứng trong khu. Rời khu → cả màn về ngày nhưng khu nhớ trạng thái; quay lại → khôi phục. Màn có khu phải đặt `handle_input = false` cho `day_night_cylce.gd` (đèn mặt trời). HUD màn Rừng (CanvasLayer gắn `ui/hud/game_hud.tscn` + `HudHost` ở gốc màn, `ui/hud/hud_host.gd`) hiển thị biểu tượng ngày/đêm **luôn luôn, bất kể vị trí**: host đảo `is_night` rồi đẩy qua `GameHud.set_day_phase` (ADR 0003 ghi cách chuyển các lời gọi HUD kiểu legacy).
 - **`NightSpawner`** (`components/night_spawner.gd`): các ForestEnemy con (đặt `start_active = false`) chỉ hiện ban đêm; trời sáng thì lui về chỗ cũ, hồi máu.
 - Chưa theo GDD: thời gian chuyển / hồi (đang theo `cycle_duration` 2 s của đèn mặt trời: chuyển 1 s, hồi 1 s).
 - **Mực nước** (`sea_water.gd`): ban đêm dâng `rise_height` (0,7 m). Node cần nổi theo nước thêm vào group `floating`.
