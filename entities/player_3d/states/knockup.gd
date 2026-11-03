@@ -18,6 +18,16 @@ extends Foxy3DState
 @export var fan_animation_speed: float = 2.5
 ## Tốc độ phát clip Knockup_hammer khi cầm búa (clip gốc dài 2.5 s)
 @export var hammer_animation_speed: float = 2.2
+## Tốc độ phát clip Knockup_gun khi cầm súng (clip gốc dài 1.5 s)
+@export var gun_animation_speed: float = 2.0
+
+@export_group("Knockup Súng - Kameha Xuyên Thấu (Gun Kameha Beam)")
+## Mốc tỉ lệ clip `Knockup_gun` khi súng giật lên bắn luồng đạn Kameha xuyên thấu (F02-F03 ≈ 0.08)
+@export_range(0.02, 0.6, 0.01) var gun_kameha_fire_ratio: float = 0.08
+## Chiều dài luồng đạn Kameha xuyên thấu (m)
+@export var gun_kameha_length: float = 18.0
+## Bán kính luồng đạn Kameha xuyên thấu (m)
+@export var gun_kameha_radius: float = 1.15
 
 @export_group("Knockup Búa 3 Mốc (Hammer 3-Tier Slam)")
 ## Tỉ lệ clip `Knockup_hammer` khi búa đập mạnh xuống đất
@@ -95,8 +105,10 @@ var _speed: float = 1.25
 var _struck: bool = false
 var _spin_wind_spawned: bool = false
 var _wind_spawned: bool = false
+var _kameha_spawned: bool = false
 var fan_spin_wind_triggered: bool = false
 var last_wind_wave: Node3D = null
+var last_kameha_beam: Node3D = null
 
 
 func _enter() -> void:
@@ -104,17 +116,26 @@ func _enter() -> void:
 	_struck = false
 	_spin_wind_spawned = false
 	_wind_spawned = false
+	_kameha_spawned = false
 	fan_spin_wind_triggered = false
 	last_wind_wave = null
+	last_kameha_beam = null
 	foxy.set_sword_active(false)
 	var dir := foxy.get_move_direction()
-	if dir != Vector3.ZERO:
-		foxy.face_direction(dir, true)
-	if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+		foxy.aim_at_nearest_enemy()
+		_speed = gun_animation_speed
+	elif foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+		if dir != Vector3.ZERO:
+			foxy.face_direction(dir, true)
 		_speed = hammer_animation_speed
 	elif foxy.current_weapon == Foxy3D.WEAPON_FAN:
+		if dir != Vector3.ZERO:
+			foxy.face_direction(dir, true)
 		_speed = fan_animation_speed
 	else:
+		if dir != Vector3.ZERO:
+			foxy.face_direction(dir, true)
 		_speed = animation_speed
 	_clip_len = foxy.animator.get_length(&"knockup", 0.5)
 	_duration = _clip_len / maxf(_speed, 0.05)
@@ -132,10 +153,20 @@ func _update(delta: float) -> void:
 	if obj.knockback_timer <= 0.0:
 		var k := clampf(1.0 - _elapsed / maxf(lunge_time, 0.01), 0.0, 1.0)
 		var v := foxy.forward() * lunge_speed * k
+		if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+			# Knockup_gun giật lùi nhẹ khi khai hỏa tia Kameha
+			v = -foxy.forward() * (lunge_speed * 0.35) * k
 		obj.velocity.x = v.x
 		obj.velocity.z = v.z
 
-	if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+		if not _kameha_spawned and t >= gun_kameha_fire_ratio:
+			_kameha_spawned = true
+			_struck = true
+			foxy.aim_at_nearest_enemy()
+			foxy.trigger_screen_shake(default_knockup_shake_intensity * 1.6, default_knockup_shake_duration * 1.4, screen_shake_frequency)
+			last_kameha_beam = foxy.spawn_gun_kameha_beam(foxy.forward(), gun_kameha_length, gun_kameha_radius)
+	elif foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
 		if not _struck and t >= hammer_slam_ratio:
 			_struck = true
 			foxy.strike_objects()
