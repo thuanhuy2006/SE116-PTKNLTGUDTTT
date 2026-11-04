@@ -18,6 +18,7 @@ const OUTPUT := "res://levels/forest/jungle.tscn"
 const TERRAIN_LIB := "res://assets/meshlib/forest_library.meshlib"
 const PLAYER_SCENE := "res://entities/player_3d/foxy_3d.tscn"
 const TREE_SCENE := "res://entities/objects/trees/forest_tree.tscn"
+const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 
 const S_LEVEL := "res://scripts/level.gd"
 const S_CYCLE := "res://scripts/day_night_cylce.gd"
@@ -30,7 +31,7 @@ const S_NIGHT := "res://components/night_spawner.gd"
 const S_ARENA := "res://components/arena_encounter.gd"
 const S_DNBLOCK := "res://components/puzzle/day_night_block.gd"
 const S_FIREFLY := "res://components/fireflies.gd"
-const S_HUD := "res://ui/jungle_hud.gd"
+const S_HOST := "res://ui/hud/hud_host.gd"
 const S_RABBIT := "res://entities/enemies/forest/rabbit.gd"
 const S_BEE := "res://entities/enemies/forest/bee.gd"
 const S_BOAR := "res://entities/enemies/forest/boar.gd"
@@ -133,8 +134,15 @@ func build(output := OUTPUT) -> Error:
 
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(load(S_HUD))
 	_add(_root, hud)
+	var game_hud: Control = load(HUD_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	game_hud.name = "GameHud"
+	_add(hud, game_hud)
+	var host := Node.new()
+	host.name = "HudHost"
+	host.set_script(load(S_HOST))
+	host.set("hud", game_hud)
+	_add(_root, host)
 
 	var spawn := Marker3D.new()
 	spawn.name = "SpawnPoint"
@@ -147,6 +155,9 @@ func build(output := OUTPUT) -> Error:
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
+	# HudHost.player gán SAU khi player được tạo — Node export sẽ pack thành NodePath
+	# (cùng cơ chế với _root.set("player", ...) ngay trên).
+	host.set("player", player)
 
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output.get_base_dir()))
 	var packed := PackedScene.new()

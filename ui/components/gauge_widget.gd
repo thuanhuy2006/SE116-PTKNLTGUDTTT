@@ -13,6 +13,12 @@ extends Control
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
 ##        --path . --script res://tests/gauge_widget_autotest.gd
 
+## Sàn alpha của phase nhấp nháy trong thời gian ân hạn: DamageFill chớp 1.0 ↔ giá trị này
+## (plan §"Damage animation contract": blink 1.0 ↔ 0.35).
+const BLINK_ALPHA_LOW := 0.35
+## Nửa chu kỳ nhấp nháy (giây): mỗi bước 1.0 → 0.35 hoặc 0.35 → 1.0 kéo dài đúng thời lượng này.
+const BLINK_HALF_PERIOD := 0.08
+
 @export var fill_color: Color = Color("#E53935"):
 	set(v):
 		fill_color = v
@@ -214,10 +220,10 @@ func _cut_indicator() -> void:
 func _restart_grace() -> void:
 	_kill_tweens()
 	_damage_fill.modulate.a = 1.0
-	# Blink lặp: 1.0 ↔ 0.35, nửa chu kỳ 0.08 s.
+	# Blink lặp: 1.0 ↔ BLINK_ALPHA_LOW, nửa chu kỳ BLINK_HALF_PERIOD giây.
 	_blink_tween = create_tween().set_loops()
-	_blink_tween.tween_property(_damage_fill, "modulate:a", 0.35, 0.08)
-	_blink_tween.tween_property(_damage_fill, "modulate:a", 1.0, 0.08)
+	_blink_tween.tween_property(_damage_fill, "modulate:a", BLINK_ALPHA_LOW, BLINK_HALF_PERIOD)
+	_blink_tween.tween_property(_damage_fill, "modulate:a", 1.0, BLINK_HALF_PERIOD)
 	if damage_animation_delay_ms > 0:
 		_phase_tween = create_tween()
 		_phase_tween.tween_interval(float(damage_animation_delay_ms) / 1000.0)

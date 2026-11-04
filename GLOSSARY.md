@@ -41,3 +41,45 @@ _Avoid_: Default skin, placeholder
 **Button aspect**:
 The fixed ratio of button width to height shared by every action button in a menu.
 _Avoid_: Aspect ratio, button shape
+
+## HUD
+
+**HUD**:
+The in-game display layer that shows player status and world state without receiving input: player avatar, the three player gauges, weapon bar, day and night indicator, and boss health bar.
+_Avoid_: overlay, GUI, interface
+
+**Counter**:
+The single-line HUD readout whose text is composed and pushed by the host, such as the live tally of enemies left in an encounter.
+_Avoid_: ticker, status label
+
+**Notification**:
+The transient centered HUD message that fades out on its own after a short duration.
+_Avoid_: flash message, toast, popup
+
+**Hint**:
+The persistent contextual HUD line shown while a condition holds, cleared only by the same text that set it.
+_Avoid_: tip, help text
+
+**Gauge**:
+A progress readout of a current value against a maximum. The player health bar, ultimate meter, weapon gauge, and boss health bar are gauges.
+_Avoid_: bar, meter (as the umbrella term)
+
+**Damage indicator**:
+The part of a gauge that keeps a recently lost value visible before draining away.
+_Avoid_: ghost bar, damage segment
+
+**Player avatar**:
+The circular frame showing the active character, Foxy.
+_Avoid_: portrait, icon
+
+**Weapon slot**:
+A square cell in the weapon bar showing one weapon option.
+_Avoid_: weapon icon, weapon button
+
+**Active weapon**:
+The weapon the player currently has equipped; the weapon bar highlights its slot.
+_Avoid_: selected weapon, displayed weapon
+
+**Day and night indicator**:
+The circular instrument showing whether the world is in its day or night state.
+_Avoid_: clock, time icon
