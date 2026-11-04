@@ -109,10 +109,15 @@ var _lunge0: float = 0.0
 var _held_from_start: bool = false
 
 var _jump_queued := false
+## Mục tiêu soft-lock của đòn hiện tại (giữ qua các đòn trong combo)
+var _target: Node3D = null
+var _pull_left := 0.0
+var _pull_speed := 0.0
 var _dash_queued := false
 
 
 func _enter() -> void:
+	_target = null
 	_jump_queued = false
 	_dash_queued = false
 	combo_index = 0
@@ -190,10 +195,20 @@ func _start_swing(first: bool) -> void:
 		# Khi cầm Súng: bấm chuột trái tự định hướng mục tiêu gần nhất rồi quay qua đó bắn
 		foxy.aim_at_nearest_enemy()
 	else:
-		# Chém theo hướng đang nhấn (nếu có), quay ngay không nội suy
+		# Soft-lock: quay về quái hợp lý nhất (trong góc quanh hướng đang nhấn, hoặc mọi hướng nếu không nhấn);
+		# không có mục tiêu thì chém theo hướng đang nhấn như cũ
 		var dir := foxy.get_move_direction()
-		if dir != Vector3.ZERO:
+		_target = foxy.find_melee_target(dir.normalized() if dir != Vector3.ZERO else Vector3.ZERO, null if first else _target)
+		# Vật tương tác (dây leo, bụi gai… có thể dài): hướng đang nhìn / đang bấm đã chém trúng thì giữ nguyên
+		if _target != null and not foxy.is_melee_creature(_target):
+			var look := dir if dir != Vector3.ZERO else foxy.forward()
+			if foxy.strike_would_hit(_target, look):
+				foxy.face_direction(look, true)
+				_target = null
+		if _target == null and dir != Vector3.ZERO:
 			foxy.face_direction(dir, true)
+	_pull_left = 0.0
+	_pull_speed = 0.0
 	var clip: StringName = combo_clips[combo_index]
 	_timing = _timing_for(combo_index)
 	_clip_len = foxy.animator.get_length(clip)
@@ -204,6 +219,19 @@ func _start_swing(first: bool) -> void:
 	var run_speed := Vector2(obj.velocity.x, obj.velocity.z).length()
 	var base_lunge := lunge_speed * (0.25 if foxy.current_weapon == Foxy3D.WEAPON_GUN else 1.0)
 	_lunge0 = maxf(base_lunge, run_speed * carry_momentum)
+	# Hút nhẹ về phía mục tiêu: đi nốt khoảng trống (tối đa melee_pull_max) trước lúc vũ khí quét;
+	# đã sát mục tiêu thì bỏ cú lướt tới để không đẩy / xuyên qua quái
+	if _target != null:
+		var to := foxy.melee_target_point(_target) - obj.global_position
+		to.y = 0.0
+		foxy.face_direction(to, false)
+		# Chỉ hút về phía quái; vật tương tác thì chỉ quay mặt
+		var gap := to.length() - foxy.melee_stop_distance(_target) if foxy.is_melee_creature(_target) else 0.0
+		var t_hit := maxf((_timing.y - _timing.x) * _clip_len / maxf(_speed, 0.01), 0.05)
+		if gap > 0.0:
+			_pull_left = minf(gap, foxy.melee_pull_max)
+			_pull_speed = minf(_pull_left / t_hit, foxy.melee_pull_max_speed)
+		_lunge0 = 0.0
 
 
 ## Tỉ lệ clip hiện tại (0..1)
@@ -237,12 +265,28 @@ func _update(delta: float) -> void:
 		var k := clampf(1.0 - _elapsed / maxf(lunge_time, 0.01), 0.0, 1.0)
 		var fwd := foxy.forward()
 		var v := fwd * _lunge0 * k * k + dir * obj.movement_speed * move_control
+		if _target != null and is_instance_valid(_target) and _pull_left > 0.0 and t < _timing.y:
+			var to := foxy.melee_target_point(_target) - obj.global_position
+			to.y = 0.0
+			var gap := to.length() - foxy.melee_stop_distance(_target)
+			if gap > 0.02:
+				var step := minf(minf(_pull_speed * delta, _pull_left), gap)
+				_pull_left -= step
+				v = to.normalized() * (step / maxf(delta, 0.0001))
+			else:
+				_pull_left = 0.0
 		obj.velocity.x = v.x
 		obj.velocity.z = v.z
 	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
 		# Khi cầm Súng: trước lúc súng giật lên bắn đạn, tự động giữ hướng nhắm về mục tiêu gần nhất
 		if t < _timing.y:
 			foxy.aim_at_nearest_enemy()
+	elif _target != null and is_instance_valid(_target) and t < _timing.y:
+		# Xoay mượt theo mục tiêu (bám cả khi nó di chuyển); tới lúc quét thì quay đúng hẳn
+		var to := foxy.melee_target_point(_target) - obj.global_position
+		to.y = 0.0
+		var swing_soon := t >= _timing.y - 0.08
+		foxy.face_direction(to, swing_soon)
 	elif aim_turn and t < _timing.y and dir != Vector3.ZERO:
 		foxy.face_direction(dir)
 

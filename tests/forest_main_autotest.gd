@@ -11,7 +11,7 @@ var p: CharacterBody3D
 var dn
 
 const ALL := ["stairs_go", "stairs_hub", "stairs_suoi", "stairs_z4", "gate_z1", "vines_go", "boulder", "log_chest",
-	"root_network", "rim_edge", "south_bank", "channel_jump", "fall_damage", "river_bank", "dash_gap", "enemy_models", "spider", "shrine", "maze_gates", "maze_walk", "vine", "mushroom", "wolf_gate", "bridge", "t3",
+	"root_network", "rim_edge", "south_bank", "channel_jump", "fall_damage", "river_bank", "dash_gap", "soft_lock", "enemy_models", "spider", "shrine", "maze_gates", "maze_walk", "vine", "mushroom", "wolf_dodge", "wolf_gate", "bridge", "t3",
 	"chest", "zone2_chain", "lantern", "squirrel", "h1", "h2", "h3", "h4", "arena_gates", "checkpoint"]
 
 
@@ -363,6 +363,34 @@ func t_channel_jump() -> bool:
 	print("  channel_jump reached_x=", reached, " y=", y, " flat_reach=", reach)
 	return y < -3.2 or reached < 170.0
 
+## Hỗ trợ nhắm khi chém: không giữ phím → quay về quái gần nhất (kể cả sau lưng); quái cách ~3 m → hút lại gần
+## rồi chém trúng; giữ phím hướng ngược phía quái → không nhắm (chém theo hướng bấm)
+func t_soft_lock() -> bool:
+	var r := node("Gameplay/Z1_BiaRung/Rabbit1") as Node3D
+	var home := r.global_position
+	var cases := [[Vector3(90, 0, 81.3), Vector3(0, 0, -1), ""], [Vector3(93, 0, 80), Vector3(-1, 0, 0), ""], [Vector3(91.4, 0, 80), Vector3(-1, 0, 0), "left"]]
+	var res: Array = []
+	for c in cases:
+		await tp(90, 80)
+		r.set_physics_process(false)
+		r.set("hp", 10.0)
+		r.global_position = ground(c[0].x, c[0].z) - Vector3(0, 0.05, 0)
+		face(c[1])
+		await frames(10)
+		if c[2] != "":
+			Input.action_press(c[2])
+			await frames(2)
+		var x0 := p.global_position.x
+		await attack(1)
+		release_all()
+		await frames(20)
+		res.append([float(r.get("hp")), p.global_position.x - x0])
+	r.global_position = home
+	r.set("hp", 2.0)
+	r.set_physics_process(true)
+	print("  soft_lock behind=", res[0], " pull=", res[1], " input_away=", res[2])
+	return res[0][0] < 10.0 and res[1][0] < 10.0 and res[1][1] > 0.8 and res[2][0] == 10.0
+
 ## Lướt không để lại quán tính: chạy tới mép suối đỉnh thác (rộng ~12 m), nhảy + lướt trên không ở nhiều thời điểm
 ## → không sang được bờ đông; lướt trên đất dừng gọn (không trượt thêm)
 func t_dash_gap() -> bool:
@@ -614,6 +642,56 @@ func t_maze_walk() -> bool:
 	var end := p.global_position
 	print("  maze_walk points=", path.size(), " stuck_at=", stuck, " end=", end.snapped(Vector3.ONE * 0.1))
 	return stuck < 0 and end.z < 38.0 and end.x < 20.0
+
+## Sói tinh anh: thấy vệt hướng vồ khóa lại thì lướt ngang → né được cả 2 cú vồ; đứng yên thì dính đòn
+func t_wolf_dodge() -> bool:
+	var wolves := node("Gameplay/Z4_RungTrang/CanopyWolves").get_children()
+	var w := wolves[0] as Node3D
+	(wolves[1] as Node).call("set_active", false)
+	var res: Array = []
+	for dodge in [true, false]:
+		await tp(60, 16)
+		w.global_position = ground(56, 16)
+		w.set("velocity", Vector3.ZERO)
+		w.set("hp", 20.0)
+		w.call("_set_state", 2)   # CHASE
+		var hp0: int = p.get_node("Health").hp
+		var locks := 0
+		var was_locked := false
+		var saw_attack := false
+		var mind := 99.0
+		var g := 0
+		while g < 60 * 6:
+			await physics_frame
+			g += 1
+			var st: int = w.get("state")
+			if st == 4:   # ATTACK
+				saw_attack = true
+				var dd := w.global_position - p.global_position
+				dd.y = 0.0
+				mind = minf(mind, dd.length())
+			if saw_attack and st == 5:   # RECOVER
+				break
+			var lk: bool = w.call("is_aim_locked")
+			var new_lock := lk and not was_locked
+			was_locked = lk
+			if dodge and new_lock:
+				locks += 1
+				var f: Vector3 = w.call("forward")
+				var a := ("up" if p.global_position.z < w.global_position.z - 0.5 else "down") if absf(f.x) > absf(f.z) else ("right" if p.global_position.x > w.global_position.x else "left")
+				Input.action_press(a)
+				Input.action_press("dash")
+				await frames(3)
+				Input.action_release("dash")
+				await frames(14)
+				Input.action_release(a)
+		release_all()
+		res.append([hp0 - int(p.get_node("Health").hp), locks, saw_attack, snappedf(mind, 0.01)])
+		await secs(1.5)
+		p.get_node("Health").heal_full()
+	(wolves[1] as Node).call("set_active", true)
+	print("  wolf_dodge dodge(dmg,locks)=", res[0], " stand(dmg)=", res[1])
+	return res[0][2] and res[0][0] == 0 and res[0][1] >= 1 and res[1][0] > 0
 
 ## Cổng bụi đầu cầu treo: đóng khi còn sói, hạ hết 2 sói thì mở
 func t_wolf_gate() -> bool:
