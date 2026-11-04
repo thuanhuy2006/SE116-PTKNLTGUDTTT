@@ -6,7 +6,9 @@ extends Foxy3DState
 ##   w = từ mốc này được nối sang đòn kế (nếu đã bấm), không phải chờ hết clip.
 ## - Bấm "attack" LÚC NÀO trong đòn cũng được ghi nhận (đệm phím), tới mốc nối thì sang đòn kế ngay.
 ## - Lướt tới đầu đòn giữ đà đang chạy rồi giảm dần; trong lúc chém vẫn đi / đổi hướng được `move_control` tốc độ.
-## - Sau vùng sát thương: nhảy (hoặc đi tiếp khi không bấm chém) thì hủy đoạn thu vũ khí.
+## - Ngắt chiêu: LƯỚT ngắt được mọi lúc; NHẢY ngắt được mọi lúc trừ lúc vũ khí đang quét (bấm lúc đó thì nhảy ngay
+##   khi quét xong). Búa nặng: chỉ ngắt (lướt / nhảy) được sau khi đập xong. Ngắt xong chém lại thì combo về đòn 1.
+## - Sau vùng sát thương: đi tiếp khi không bấm chém thì hủy đoạn thu vũ khí.
 
 ## Tên logic các đòn trong Foxy3DAnimator, theo thứ tự combo
 @export var combo_clips: Array[StringName] = [&"attack_1", &"attack_2", &"attack_3"]
@@ -106,8 +108,13 @@ var last_gun_bullet: Node3D = null
 var _lunge0: float = 0.0
 var _held_from_start: bool = false
 
+var _jump_queued := false
+var _dash_queued := false
+
 
 func _enter() -> void:
+	_jump_queued = false
+	_dash_queued = false
 	combo_index = 0
 	total_gun_shots_in_combo = 0
 	gun_shot_ratios_fired.clear()
@@ -117,6 +124,8 @@ func _enter() -> void:
 
 
 func _exit() -> void:
+	_jump_queued = false
+	_dash_queued = false
 	foxy.set_sword_active(false)
 	_queued = false
 
@@ -282,6 +291,10 @@ func _update(delta: float) -> void:
 					_fan3_wind_spawned = true
 					last_fan3_wind_wave = foxy.spawn_fan_wind_wave(false, fan_atk3_wind_distance, fan_atk3_wind_push_speed)
 
+	# Ngắt chiêu bằng lướt / nhảy
+	if _cancel_into_dash_or_jump(t):
+		return
+
 	# Nối đòn kế
 	if _queued and t >= _timing.w and obj.is_on_floor():
 		combo_index += 1
@@ -289,10 +302,8 @@ func _update(delta: float) -> void:
 		_start_swing(false)
 		return
 
-	# Sau vùng sát thương: hủy đoạn thu vũ khí bằng nhảy, hoặc bằng di chuyển nếu không chém tiếp
+	# Sau vùng sát thương: hủy đoạn thu vũ khí bằng di chuyển nếu không chém tiếp
 	if t >= _timing.z and not _queued:
-		if control_jump():
-			return
 		if dir != Vector3.ZERO and t >= _timing.w and not _held_from_start:
 			change_state(fsm.states.move)
 			return
@@ -301,3 +312,25 @@ func _update(delta: float) -> void:
 		if combo_index == 0 and _held_from_start and foxy.is_attack_held():
 			foxy._pending_hold_time = _elapsed
 		change_state(next_grounded_state())
+
+
+## Lướt: mọi lúc (kiếm / quạt / súng). Nhảy: mọi lúc trừ trong vùng sát thương – bấm lúc đang quét thì giữ lệnh,
+## quét xong nhảy ngay. Búa: cả lướt lẫn nhảy chỉ sau khi đập xong (hết vùng sát thương của đòn).
+func _cancel_into_dash_or_jump(t: float) -> bool:
+	var heavy := foxy.current_weapon == Foxy3D.WEAPON_HAMMER
+	var swinging := t >= _timing.y and t < _timing.z
+	if is_action_pressed("jump"):
+		_jump_queued = true
+	if is_action_pressed("dash"):
+		_dash_queued = true
+	var allowed := (t >= _timing.z) if heavy else true
+	if _dash_queued and allowed and foxy.can_dash() and fsm.states.has("dash"):
+		_dash_queued = false
+		change_state(fsm.states.dash)
+		return true
+	if _jump_queued and allowed and not swinging and obj.is_on_floor():
+		_jump_queued = false
+		obj.jump()
+		change_state(fsm.states.jump)
+		return true
+	return false

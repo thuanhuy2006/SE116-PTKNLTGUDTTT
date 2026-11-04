@@ -19,6 +19,8 @@ var _clang_cd := 0.0
 
 func _init() -> void:
 	display_name = "Bọ giáp tím"
+	model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
+	model_scale = 1.15
 	size_class = SizeClass.MEDIUM
 	max_hp = 7.0
 	damage = 2
@@ -36,7 +38,11 @@ func body_radius() -> float:
 	return 0.6
 
 func body_height() -> float:
-	return 0.9
+	return 0.95
+
+
+func attack_anim_time() -> float:
+	return 0.5
 
 
 func _build_visual() -> void:

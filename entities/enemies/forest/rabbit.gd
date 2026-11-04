@@ -2,7 +2,7 @@
 class_name InfectedRabbit
 extends ForestEnemy
 
-## Thỏ nhiễm (GDD 5.1.3) – Nhỏ · Cận chiến cơ bản. Đi qua lại, thấy Foxy thì nhảy vồ cắn.
+## Thỏ rừng (GDD 5.1.3) – Nhỏ · Cận chiến cơ bản. Đi qua lại, thấy Foxy thì nhảy vồ cắn.
 ## Dạy combo kiếm cơ bản: máu 2 nhát, bị chém thì ngắt đòn và văng ra.
 
 @export var lunge_speed := 7.5
@@ -13,7 +13,8 @@ var _bit := false
 
 
 func _init() -> void:
-	display_name = "Thỏ nhiễm"
+	display_name = "Thỏ rừng"
+	model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 	size_class = SizeClass.SMALL
 	max_hp = 2.0
 	damage = 1
@@ -28,7 +29,11 @@ func body_radius() -> float:
 	return 0.32
 
 func body_height() -> float:
-	return 0.7
+	return 0.8
+
+
+func attack_anim_time() -> float:
+	return 0.42
 
 
 func _build_visual() -> void:

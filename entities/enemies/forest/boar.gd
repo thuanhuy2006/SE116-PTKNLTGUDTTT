@@ -2,7 +2,7 @@
 class_name InfectedBoar
 extends ForestEnemy
 
-## Lợn rừng nhiễm (GDD 5.1.3) – Vừa · Lao húc. Gồng `windup_time` (cào đất, vệt đỏ báo hướng lao) rồi lao thẳng,
+## Lợn rừng (GDD 5.1.3) – Vừa · Lao húc. Gồng `windup_time` (cào đất, vệt đỏ báo hướng lao) rồi lao thẳng,
 ## trượt dài nếu hụt. Đâm vào cây / vách → choáng `crash_stun` giây (nhận thêm sát thương) – né đúng lúc để nó đâm cây.
 ## Không bị đẩy lùi, không bị ngắt đòn khi đang lao.
 
@@ -22,7 +22,9 @@ var _stars: Node3D
 
 
 func _init() -> void:
-	display_name = "Lợn rừng nhiễm"
+	display_name = "Lợn rừng"
+	model_path = "res://assets/models/enemies/forest/boar/boar.glb"
+	model_scale = 1.35
 	size_class = SizeClass.MEDIUM
 	max_hp = 6.0
 	damage = 3
@@ -43,7 +45,12 @@ func body_radius() -> float:
 	return 0.55
 
 func body_height() -> float:
-	return 1.1
+	return 1.25
+
+
+## Clip Attack của lợn rừng lặp (phi nước đại) – chạy nhanh hơn khi lao
+func attack_anim_time() -> float:
+	return 0.36
 
 
 func _build_visual() -> void:
@@ -60,6 +67,9 @@ func _build_visual() -> void:
 	# Bờm tinh thể dọc sống lưng
 	for i in 4:
 		add_crystal(Vector3(0, 1.0 - i * 0.03, 0.4 - i * 0.28), 0.32 - i * 0.04, Vector3(-0.5, 0, 0))
+
+
+func _build_fx() -> void:
 	_line = MeshInstance3D.new()
 	_line.name = "ChargeLine"
 	_line.mesh = box(Vector3(0.9, 0.02, 1.0))
@@ -71,6 +81,8 @@ func _build_visual() -> void:
 	_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_line.visible = false
 	add_child(_line)
+	if model:
+		return   # model có sao choáng trong clip Stun
 	_stars = Node3D.new()
 	_stars.position.y = 1.5
 	_stars.visible = false
@@ -155,7 +167,8 @@ func _crash() -> void:
 	shake_camera(0.25)
 	_burst(Color(0.55, 0.45, 0.3), 10)
 	_set_state(State.STUN)
-	_stars.visible = true
+	if _stars:
+		_stars.visible = true
 	get_tree().call_group("hud", "flash_message", "Lợn rừng đâm vào cây – choáng!", 1.2)
 
 
@@ -165,9 +178,10 @@ func stun_duration() -> float:
 
 func _stun_update(delta: float) -> void:
 	super(delta)
-	_stars.rotation.y += delta * 6.0
-	if _state_time >= crash_stun - 0.05:
-		_stars.visible = false
+	if _stars:
+		_stars.rotation.y += delta * 6.0
+		if _state_time >= crash_stun - 0.05:
+			_stars.visible = false
 
 
 ## Đang choáng nhận gấp rưỡi sát thương

@@ -18,7 +18,7 @@ signal arrived
 ## Tới cuối đường thì đàn lượn tại chỗ bấy nhiêu giây rồi tan
 @export var linger := 10.0
 ## Vệt đã bay qua còn sáng bấy nhiêu giây
-@export var trail_life := 30.0
+@export var trail_life := 45.0
 
 var _swarm: Node3D
 var _dots: Array[Node3D] = []
@@ -194,7 +194,7 @@ func _process(delta: float) -> void:
 func fog_clear_points() -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	if _swarm:
-		out.append(Vector4(_swarm.global_position.x, _swarm.global_position.z, 4.0, 1.0))
+		out.append(Vector4(_swarm.global_position.x, _swarm.global_position.z, 3.0, 1.0))
 	out.append_array(_trail)
 	# Lồng đang sáng soi một khoảng nhỏ
 	if DayNight.is_night:

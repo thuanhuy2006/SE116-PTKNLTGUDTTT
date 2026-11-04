@@ -8,6 +8,8 @@ extends DayNightObject
 
 @export var damage := 2
 @export var regrow_time := 10.0
+## Chém được (rút xuống `regrow_time` giây). false: chỉ đổi giờ mới qua được (cổng gai mê cung Rừng trăng)
+@export var cuttable := true
 
 var _hurt: Area3D
 var _cut_left := 0.0
@@ -46,6 +48,9 @@ func _process(delta: float) -> void:
 
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if not is_active:
+		return
+	if not cuttable:
+		get_tree().call_group("hud", "flash_message", "Gai cứng như sắt, chém không đứt – đêm xuống gai mới cuộn lại.", 1.8)
 		return
 	_cut_left = regrow_time
 	_apply(false, false)

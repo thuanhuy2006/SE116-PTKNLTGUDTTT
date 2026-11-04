@@ -2,7 +2,7 @@
 class_name NightWolf
 extends ForestEnemy
 
-## Sói nhiễm (GDD 5.1.3) – Tinh anh, chỉ có ban đêm trong khu ngày đêm (bật / tắt bằng NightSpawner).
+## Sói đêm (GDD 5.1.3) – Tinh anh, chỉ có ban đêm trong khu ngày đêm (bật / tắt bằng NightSpawner).
 ## Đi theo cặp, vồ liên tục (`combo` lần), dưới 50% máu thì tru gọi `howl_rabbits` Thỏ nhiễm tới.
 ## Không bị đẩy lùi, không bị ngắt đòn.
 
@@ -21,7 +21,9 @@ var _head: MeshInstance3D
 
 
 func _init() -> void:
-	display_name = "Sói nhiễm"
+	display_name = "Sói đêm"
+	model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
+	model_scale = 1.3
 	size_class = SizeClass.ELITE
 	max_hp = 20.0
 	damage = 4
@@ -42,7 +44,11 @@ func body_radius() -> float:
 	return 0.5
 
 func body_height() -> float:
-	return 1.2
+	return 1.45
+
+
+func attack_anim_time() -> float:
+	return 0.45
 
 
 func _build_visual() -> void:
@@ -75,6 +81,9 @@ func _pounce() -> void:
 	var f := forward()
 	velocity = Vector3(f.x * pounce_speed, 5.0, f.z * pounce_speed)
 	_pounces += 1
+	if anim and anim.has_animation(&"Attack"):
+		anim.play(&"Attack")
+		anim.seek(0.0, true)
 
 
 func _attack_update(_delta: float) -> Vector3:
@@ -98,7 +107,8 @@ func _on_hit_reaction(_heavy: bool) -> void:
 
 ## Tru gọi thỏ tới (GDD: tru gọi thỏ)
 func _howl() -> void:
-	get_tree().call_group("hud", "flash_message", "Sói nhiễm tru gọi bầy thỏ!", 1.6)
+	get_tree().call_group("hud", "flash_message", "Sói đêm tru gọi bầy thỏ!", 1.6)
+	play_once(&"Howl", 1.2)
 	_burst(Color(1.0, 0.7, 0.2), 8)
 	var script: Script = load("res://entities/enemies/forest/rabbit.gd")
 	for i in howl_rabbits:
