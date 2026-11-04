@@ -53,6 +53,18 @@ const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_bea
 ## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) là kỹ năng MỞ KHÓA sau này.
 ## Chưa mở khóa: bấm chém trong lúc lướt → hết lướt mới ra đòn chém thường (đòn 1).
 @export var dash_attack_unlocked: bool = false
+@export_group("Hỗ trợ nhắm khi chém (soft-lock)")
+## Tầm tìm quái khi bắt đầu đòn chém (m, tính từ tâm Foxy)
+@export var melee_aim_radius: float = 3.5
+## Đang giữ phím hướng: chỉ xét quái lệch khỏi hướng đó tối đa bấy nhiêu độ
+@export var melee_aim_cone_deg: float = 60.0
+## Tầm nhắm vật tương tác (dây leo, khúc gỗ, củ rễ…) khi không có quái
+@export var melee_aim_object_radius: float = 2.6
+## Hút về phía mục tiêu trước lúc vũ khí quét: dừng cách mặt quái bấy nhiêu mét, hút xa nhất bấy nhiêu mét
+@export var melee_pull_gap: float = 0.75
+@export var melee_pull_max: float = 2.0
+@export var melee_pull_max_speed: float = 11.0
+@export_group("")
 ## Tốc độ bay của đạn Súng (m/s)
 @export var gun_bullet_speed: float = 38.0
 ## Tốc độ đẩy lùi của đạn Súng khi bật trạng thái cường hóa (Skill E) (m/s)
@@ -1478,3 +1490,128 @@ func unlock_camera() -> void:
 		camera_pivot.top_level = false
 		camera_pivot.position = Vector3.ZERO
 		camera_pivot.rotation = Vector3.ZERO
+
+
+# --- Hỗ trợ nhắm khi chém (soft-lock) ---
+
+## Chọn mục tiêu cho đòn chém cận chiến. `pref_dir` = hướng phím đang giữ (ZERO = không giữ → xét mọi hướng).
+## `keep` = mục tiêu của đòn trước trong combo (giữ nếu còn hợp lệ). Ưu tiên quái / sóc; không có thì vật tương tác
+## đang sáng viền. Bỏ qua quái đã hạ, đang ẩn, hoặc bị vách / cây che.
+func find_melee_target(pref_dir: Vector3, keep: Node3D = null) -> Node3D:
+	if keep != null and _melee_valid(keep, melee_aim_radius + 1.0, Vector3.ZERO):
+		return keep
+	var best: Node3D = null
+	var best_score := INF
+	var cands: Array = get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("squirrel")
+	for n in cands:
+		var e := n as Node3D
+		if e == null or not _melee_valid(e, melee_aim_radius, pref_dir):
+			continue
+		var to := e.global_position - global_position
+		to.y = 0.0
+		var score := to.length()
+		if pref_dir != Vector3.ZERO:
+			# Ưu tiên quái gần hướng bấm (mỗi 10° lệch ~ 0,5 m)
+			score += rad_to_deg(pref_dir.angle_to(to)) * 0.05
+		if score < best_score:
+			best_score = score
+			best = e
+	# Vật tương tác (dây leo, khúc gỗ, củ rễ…): chọn khi không có quái, hoặc khi vật nằm ngay phía trước
+	# (trong ±45° hướng bấm / hướng đang nhìn) và gần hơn quái – đang đứng chém cọc thì không bị quay sang quái bên cạnh
+	var enemy_d := INF
+	if best != null:
+		var te := best.global_position - global_position
+		te.y = 0.0
+		enemy_d = te.length()
+	var look := pref_dir if pref_dir != Vector3.ZERO else forward()
+	var obj_best: Node3D = null
+	var obj_d := INF
+	var hl := get_node_or_null("InteractHighlight")
+	if hl and hl.has_method("aim_candidates"):
+		for c: Array in hl.call("aim_candidates"):
+			var p: Vector3 = c[1]
+			var to2 := p - global_position
+			to2.y = 0.0
+			var d := to2.length()
+			if d > melee_aim_object_radius or d < 0.05:
+				continue
+			var ang := rad_to_deg(look.angle_to(to2))
+			if pref_dir != Vector3.ZERO and ang > melee_aim_cone_deg:
+				continue
+			if best != null and (ang > 45.0 or d >= enemy_d):
+				continue
+			if d < obj_d:
+				obj_d = d
+				obj_best = c[0]
+	return obj_best if obj_best != null else best
+
+
+## Vật `n` (tail_hittable) có nằm trong vùng chém nếu Foxy nhìn theo `dir` không (cùng phép dò của strike_objects)
+func strike_would_hit(n: Node, dir: Vector3) -> bool:
+	dir.y = 0.0
+	if dir.length_squared() < 0.0001:
+		return false
+	var center := global_position + Vector3.UP * strike_height + dir.normalized() * strike_distance
+	var query := PhysicsShapeQueryParameters3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = strike_radius
+	query.shape = sphere
+	query.transform = Transform3D(Basis(), center)
+	query.exclude = [get_rid()]
+	query.collide_with_areas = true
+	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
+		var c: Node = hit.collider
+		while c != null and c != n:
+			c = c.get_parent()
+		if c == n:
+			return true
+	return false
+
+
+## Mục tiêu là quái / sóc (khác vật tương tác)
+func is_melee_creature(n: Node) -> bool:
+	return n.is_in_group("enemy") or n.is_in_group("squirrel")
+
+
+## Điểm nhắm của mục tiêu (vật tương tác có thể khai báo `highlight_point`)
+func melee_target_point(n: Node3D) -> Vector3:
+	if n.has_method("highlight_point") and not n.is_in_group("enemy"):
+		return n.call("highlight_point", global_position)
+	return n.global_position
+
+
+## Khoảng hở tới mặt mục tiêu: bán kính thân quái (nếu có) + `melee_pull_gap`
+func melee_stop_distance(n: Node3D) -> float:
+	var r := 0.4
+	if n.has_method("body_radius"):
+		r = float(n.call("body_radius"))
+	return r + melee_pull_gap
+
+
+func _melee_valid(e: Node3D, radius: float, pref_dir: Vector3) -> bool:
+	if not is_instance_valid(e) or not e.is_inside_tree() or not e.is_visible_in_tree():
+		return false
+	if e.has_method("is_dead") and bool(e.call("is_dead")):
+		return false
+	if e.is_in_group("squirrel") and e.has_method("is_hittable") and not bool(e.call("is_hittable")):
+		return false
+	var to := melee_target_point(e) - global_position
+	if absf(to.y) > 2.5:
+		return false
+	to.y = 0.0
+	var d := to.length()
+	if d > radius:
+		return false
+	if pref_dir != Vector3.ZERO and d > 0.3 and rad_to_deg(pref_dir.angle_to(to)) > melee_aim_cone_deg:
+		return false
+	# Bị vách / cây che (chỉ xét lớp World)
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.8, melee_target_point(e) + Vector3.UP * 0.5, 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		var c: Node = hit.collider
+		while c != null and c != e:
+			c = c.get_parent()
+		if c != e:
+			return false
+	return true

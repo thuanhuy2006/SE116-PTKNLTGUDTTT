@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Foxy_Echo of the wild"
-run/main_scene="res://levels/forest/jungle.tscn"
+run/main_scene="uid://csy1kgvm3r0dj"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]

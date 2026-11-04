@@ -132,3 +132,15 @@ func _sway_of(mi: MeshInstance3D) -> float:
 		var v = (mat as ShaderMaterial).get_shader_parameter("sway")
 		return float(v) if v != null else 1.0
 	return 0.0
+
+
+## Vật tương tác bằng chém (group `tail_hittable`) đang sáng viền trong tầm – cho hỗ trợ nhắm khi chém (Foxy3D).
+## Trả về [[node, điểm nhắm], ...]
+func aim_candidates() -> Array:
+	var out: Array = []
+	var from := _player.global_position if _player else Vector3.ZERO
+	for n: Node in _items.keys():
+		if is_instance_valid(n) and _items[n].on and n.is_in_group("tail_hittable"):
+			var p: Vector3 = n.call("highlight_point", from) if n.has_method("highlight_point") else (n as Node3D).global_position
+			out.append([n, p])
+	return out

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://dboss2bar9hud"]
+[gd_scene format=3 uid="uid://dboss2basahud"]
 
 [ext_resource type="Script" uid="uid://etpd6d0bnadb" path="res://ui/hud/boss_status_bar.gd" id="1_boss"]
 [ext_resource type="PackedScene" path="res://ui/components/gauge_widget.tscn" id="2_gauge"]
