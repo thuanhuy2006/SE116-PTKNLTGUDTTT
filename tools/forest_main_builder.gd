@@ -70,6 +70,10 @@ const S_BEE := "res://entities/enemies/forest/bee.gd"
 const S_BOAR := "res://entities/enemies/forest/boar.gd"
 const S_BEETLE := "res://entities/enemies/forest/armored_beetle.gd"
 const S_WOLF := "res://entities/enemies/forest/night_wolf.gd"
+const S_SPIDER := "res://entities/enemies/forest/spider.gd"
+const S_SHRINE := "res://components/puzzle/sun_moon_shrine.gd"
+const S_CLEAR := "res://components/puzzle/enemy_clear_source.gd"
+const SPIDER_HINT := "Nhện rừng rung người là sắp phun tơ – trúng tơ thì chạy chậm. Né sang ngang, hoặc lướt áp sát mà chém!"
 
 const CELL := 2.0
 ## Gốc lưới: ô (0, 0) bắt đầu ở mét (−OX, −OZ)
@@ -115,6 +119,8 @@ const AREAS := [
 	["Z4", 10, 8, 76, 64, 0],
 	["CorrW", 72, 24, 106, 36, 2],
 	["Z4_Ledge", 14, 12, 48, 34, 2],
+	# Hõm cuối mê cung khoét vào gờ (đền Nhật Nguyệt + dây leo lên gờ)
+	["Z4_Nook", 14, 28, 24, 34, 0],
 	["Z4_Canopy", 48, 10, 72, 30, 4],
 	["Z4_Pillar", 56, 40, 62, 46, 4],
 	# 5 Đấu trường tán cổ thụ (78×56, tầng 2) + cổng boss
@@ -148,14 +154,12 @@ const RAVINES := [
 	[72, 10, 118, 22],      # vực dưới cầu treo
 	[194, 100, 206, 144],   # vực giữa vành thung lũng và quần đảo H2 (lòng vực ~10 m – không nhảy qua được)
 	[214, 104, 226, 140],
-	[16, 50, 28, 60],       # hồ sen
 ]
 
 ## Đảo trong vực: [x0, z0, x1, z1, h]
 const ISLANDS := [
 	[162, 140, 166, 144, -2],   # đảo nhỏ cuối kênh (cầu mục)
 	[158, 104, 166, 106, -2],   # hốc sau thác (chân thác, sau màn nước)
-	[20, 54, 24, 58, 0],        # đảo giữa hồ sen
 ]
 
 ## Bậc thang: [x0, z0, x1, z1, hướng đi lên "N" | "S" | "E" | "W", h thấp nhất]
@@ -186,13 +190,23 @@ const NO_TREES := [[124, 148, 196, 158]]
 const ROOFS := [[174, 98, 180, 104, 2]]
 
 ## Tâm ô có cây đứng giữa bãi (cột cho Lợn rừng đâm) – tọa độ m (số lẻ)
-## Mê cung bụi cây trong sương (Rừng trăng): lưới 3 × 4 ô lớn, mỗi ô lớn 6 m (lối 4 m + vách bụi 2 m)
-const MAZE_X0 := 30
+## Mê cung bụi cây trong sương (Rừng trăng): lưới 6 × 4 ô lớn, mỗi ô lớn 6 m (lối 4 m + vách bụi 2 m)
+## Hạt 4412: đường giải 16 ô lớn, 14 lần rẽ, 7 ngõ cụt (chọn bằng cách thử hạt)
+const MAZE_X0 := 12
 const MAZE_Z0 := 40
-const MAZE_COLS := 3
+const MAZE_COLS := 6
 const MAZE_ROWS := 4
-const MAZE_ENTRY_ROW := 1    # cửa vào ở vách ĐÔNG, hàng này
+const MAZE_ENTRY_ROW := 2    # cửa vào ở vách ĐÔNG, hàng này
 const MAZE_EXIT_COL := 0     # cửa ra ở vách BẮC, cột này
+const MAZE_SEED := 4412
+## Vùng sương đêm phủ mê cung (cũng là vùng khóa đổi giờ): x0, z0, x1, z1 (m)
+const MAZE_FOG_RECT := Vector4(10, 38, 50, 64)
+## Chuông tầng nền (chuông 3 tầng) – dải hõm cuối mê cung
+const BELL_TIER0_POS := Vector3(42, 0, 36.5)
+const Z4_NOTE := "4 · RỪNG TRĂNG (66×56) – khu ngày đêm · nền / gờ / tán cây · đổi giờ tốn 1 nấc (nạp ở đền)"
+const Z4_HINT := "Rừng trăng: đứng lên Đền Nhật Nguyệt để nạp năng lượng rồi bấm Q đổi ngày / đêm. Mỗi lần nạp chỉ đổi được 1 lần."
+## Hõm cuối mê cung bị bịt phía đông (chỉ vào được qua mê cung / nhảy từ gờ xuống): ô cây (m, tâm ô)
+const MAZE_POCKET_WALL := [[49, 33], [49, 35], [49, 37]]
 
 const PILLAR_TREES := [
 	[25, 97], [37, 79],
@@ -220,6 +234,8 @@ var _roof := {}
 var _no_flood := {}
 var _maze_cells := {}
 var _maze_path: Array[Vector2i] = []
+## Cạnh mở giữa 2 ô lớn của mê cung (key _edge_key)
+var _maze_open := {}
 var _rng := RandomNumberGenerator.new()
 var _terrain: GridMap
 var _terrain2: GridMap
@@ -371,7 +387,7 @@ func _parse() -> void:
 ## Sinh mê cung (DFS, hạt cố định) → các ô vách thành cây bụi; lưu lời giải (ô lớn) cho đom đóm / sóc
 func _build_maze_cells() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 4242
+	rng.seed = MAZE_SEED
 	var open := {}   # cạnh mở giữa 2 ô lớn: key "c1,r1|c2,r2"
 	var seen := {}
 	var stack: Array[Vector2i] = [Vector2i(MAZE_COLS - 1, MAZE_ENTRY_ROW)]
@@ -390,6 +406,7 @@ func _build_maze_cells() -> void:
 		open[_edge_key(cur, nx)] = true
 		seen[nx] = true
 		stack.append(nx)
+	_maze_open = open
 	# Ô vách: vách đông / nam của mỗi ô lớn + vách tây, bắc bao ngoài
 	var walls := {}
 	for r in MAZE_ROWS:
@@ -411,6 +428,8 @@ func _build_maze_cells() -> void:
 		for k in [1, 3, 5]:
 			if not (c == MAZE_EXIT_COL and k != 5):
 				walls[_cell(MAZE_X0 + c * 6 + k, MAZE_Z0 - 1)] = true
+	for pw in MAZE_POCKET_WALL:
+		walls[_cell(pw[0], pw[1])] = true
 	for w in walls:
 		_kind[w] = K_TREE
 		_maze_cells[w] = true
@@ -433,6 +452,46 @@ func _build_maze_cells() -> void:
 	while cur2 != start:
 		cur2 = prev[cur2]
 		_maze_path.push_front(cur2)
+
+
+## Ngõ cụt của mê cung (ô lớn chỉ có 1 cạnh mở, không phải ô vào / ra), xếp theo khoảng cách xa đường giải
+func _maze_dead_ends() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var start := Vector2i(MAZE_COLS - 1, MAZE_ENTRY_ROW)
+	var goal := Vector2i(MAZE_EXIT_COL, 0)
+	for r in MAZE_ROWS:
+		for c in MAZE_COLS:
+			var m := Vector2i(c, r)
+			if m == start or m == goal:
+				continue
+			var deg := 0
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if _maze_open.has(_edge_key(m, m + d)):
+					deg += 1
+			if deg == 1:
+				out.append(m)
+	var far := func(m: Vector2i) -> int:
+		var best := 99
+		for p in _maze_path:
+			best = mini(best, absi(p.x - m.x) + absi(p.y - m.y))
+		return best
+	out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var fa: int = far.call(a)
+		var fb: int = far.call(b)
+		return fa > fb or (fa == fb and (a.y < b.y or (a.y == b.y and a.x < b.x))))
+	return out
+
+
+## Đền Nhật Nguyệt (SunMoonShrine) – đứng lên để nạp năng lượng đổi ngày đêm; bậc thang quay về +Z cục bộ
+func _shrine(parent: Node, n: String, pos: Vector3, yaw: float, radius := 1.8) -> Node3D:
+	var sh: Node3D = load(S_SHRINE).new()
+	sh.name = n
+	sh.position = pos - _offset(parent)
+	sh.rotation.y = yaw
+	sh.set("radius", radius)
+	_add(parent, sh)
+	_note_at(pos + Vector3(0, 3.2, 0), "Đền Nhật Nguyệt (nạp đổi ngày đêm)")
+	return sh
 
 
 func _edge_key(a: Vector2i, b: Vector2i) -> String:
@@ -612,6 +671,9 @@ func _build_trees() -> void:
 		t.name = "Tree_%d_%d" % [c.x, c.y]
 		t.position = Vector3(c.x * CELL + 1 - OX, _y(_h[c]), c.y * CELL + 1 - OZ)
 		var sz: int = _tree_size(c)
+		# Vách mê cung: bụi thấp (1,3 m) – không che Foxy, nhìn thấy đỉnh vách trong sương
+		if _maze_cells.has(c):
+			sz = 0
 		# Cây thưa ở xa: dùng cỡ to để tán che kín nền
 		if _walk_dist(c, 2) > 2 and sz >= 3:
 			sz = 4
@@ -694,7 +756,6 @@ func _build_water() -> void:
 	# Kênh + hồ cuối kênh (mặt nước thấp hơn lòng suối 0,5 m)
 	for r in [[158, 104, 170, 136], [154, 136, 172, 148]]:
 		_water_box(g, "Water_%d_%d" % [r[0], r[1]], r, _y(-2) - 0.5, water)
-	_water_box(g, "Water_Pond", [16, 50, 28, 60], _y(0) - 0.4, water)
 	# Thác từ vành phía bắc đổ thẳng xuống đầu kênh suối (mép thác = mặt vách z = 105, rộng bằng dòng sông;
 	# gốc sông phía dưới ≈ (0, -height, bend_radius) so với thác)
 	var fall: Node3D = load(WATERFALL_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
@@ -1166,17 +1227,22 @@ func _corridor() -> void:
 	_hint(g, 100, 72, HUB_NORTH_HINT)
 	_enemy(g, S_RABBIT, 99, 41)
 	_enemy(g, S_RABBIT, 85, 29)
+	# Giới thiệu Nhện rừng: 1 con đứng riêng giữa hành lang
+	_enemy(g, S_SPIDER, 100, 52, PI)
+	_hint(g, 100, 58, SPIDER_HINT)
 
 
-## 4 Rừng trăng – khu ngày đêm 3 tầng
+## 4 Rừng trăng – khu ngày đêm 3 tầng. Đổi ngày / đêm tốn 1 nấc năng lượng, nạp ở Đền Nhật Nguyệt (đứng lên đền):
+## đền cửa mê cung → (đêm) mê cung trong sương → đền hõm cuối mê cung → (ngày) dây leo lên gờ → đền trên gờ →
+## (đêm) nấm nhún lên tán cây → hạ 2 Sói tinh anh mở cổng đầu cầu treo.
 func _zone4() -> void:
 	var g := _group(_gp, "Z4_RungTrang")
-	_note(43, 4, "4 · RỪNG TRĂNG (66×56) – khu ngày đêm · nền / gờ / tán cây")
+	_note(43, 4, Z4_NOTE)
 	var zone := _area("DayNightZone", S_ZONE, Vector3(66, 24, 56))
 	zone.position = Vector3(43, 8, 36)
-	zone.set("zone_name", "Rừng trăng")
+	_zone4_config(zone)
 	_add(g, zone)
-	_hint(g, 63, 41, "Rừng trăng: bấm Q để đổi ngày / đêm. Ban ngày dây leo mọc bậc lá, ban đêm nấm phát sáng bật cao…")
+	_hint(g, 63, 41, Z4_HINT)
 	# Quái ban ngày trên nền
 	for i in 3:
 		var a := i * TAU / 3.0
@@ -1185,32 +1251,16 @@ func _zone4() -> void:
 	_enemy(g, S_BEETLE, 55, 61, 0.0)
 	_enemy(g, S_RABBIT, 71, 59)
 	_enemy(g, S_RABBIT, 69, 41)
-	# (9) Dây leo (ngày) trên vách nam của gờ
-	# Mép vách thật nằm lùi ra 1 m so với ranh ô (mảnh tường GridMap chiếm nửa ô thấp hơn); bậc rộng cho Foxy3D
-	var vine := ClimbVine.make("ClimbVine_Ledge", Vector3(31, _y(2), 35.0), Vector3(0, 0, 1), _y(2) - _y(0), 2.4)
-	vine.step_width = 1.6
-	vine.step_offset = 0.35
-	_add(g, vine)
-	_hint(g, 37, 36.5, "Ban ngày dây leo mọc bậc lá – nhảy lên từng bậc để lên gờ đá.")
-	# (10) Nấm nhún (đêm) trên gờ, sát tán cây
+	_enemy(g, S_SPIDER, 54, 45, PI)
+	_enemy(g, S_SPIDER, 64, 37, PI)
+	_zone4_maze(g)
+	_zone4_nook(g)
+	# (10) Nấm nhún (đêm) trên gờ, sát tán cây + đền nạp trên gờ
 	_add(g, BounceMushroom.make("BounceMushroom_Canopy", _p(45, 21)))
 	_add(g, BounceMushroom.make("BounceMushroom_Canopy2", _p(45, 15)))
-	_hint(g, 41, 18, "Đêm xuống, nấm phát sáng – đáp lên mũ nấm để bật lên tán cây.")
-	# Tán cây: sói đêm canh rương 3 + gai ngày đêm
-	var night := Node3D.new()
-	night.name = "NightWolves"
-	night.set_script(load(S_NIGHT))
-	_add(g, night)
-	_enemy(night, S_WOLF, 55, 21, 0.0, false)
-	_enemy(night, S_WOLF, 65, 23, 0.0, false)
+	_zone4_ledge(g)
+	_zone4_wolves(g)
 	_chest(g, 65, 13, "Rương 3 (sói canh)", 10)
-	# (11) Gai ngày đêm: dụ sói đứng lên thảm gai (đang cuộn ban đêm) rồi đổi sang ngày → gai đâm sói
-	var patches := [[53, 15], [61, 19], [55, 27], [67, 27]]
-	for i in patches.size():
-		var tv := ThornVine.make_ground("ThornPatch%d" % i, _p(patches[i][0], patches[i][1], 0.02), Vector2(3.6, 3.6), Vector3(0, 0, 1))
-		tv.set("enemy_damage", 5.0)
-		_add(g, tv)
-	_hint(g, 51, 22, "Thảm gai cuộn lại ban đêm. Dụ sói đứng lên đó rồi đổi sang ngày (Q) – gai mọc lên đâm nó!")
 	var ff := Node3D.new()
 	ff.name = "Fireflies"
 	ff.set_script(load(S_FIREFLY))
@@ -1219,10 +1269,10 @@ func _zone4() -> void:
 	ff.set("spread", 8.0)
 	_add(g, ff)
 
-	# (12) Chuông 3 tầng (phụ): tán → gờ → nền trong 8 s → bậc rễ ra trụ cao có Hổ phách
+	# (12) Chuông 3 tầng (phụ): tán → gờ → nền (dải hõm cuối mê cung) trong 8 s → bậc rễ ra trụ cao có Hổ phách
 	var b1 := _bell(g, "Bell_Tier2", _p(51, 11), Color(0.6, 0.7, 1.0), 1)
 	var b2 := _bell(g, "Bell_Tier1", _p(39, 31), Color(0.6, 0.7, 1.0), 2)
-	var b3 := _bell(g, "Bell_Tier0", _p(51, 39), Color(0.6, 0.7, 1.0), 3)
+	var b3 := _bell(g, "Bell_Tier0", _p(BELL_TIER0_POS.x, BELL_TIER0_POS.z), Color(0.6, 0.7, 1.0), 3)
 	var bp := Node3D.new()
 	bp.name = "BellPuzzle_Tiers"
 	bp.set_script(load(S_BELLS))
@@ -1241,61 +1291,111 @@ func _zone4() -> void:
 		st.set("linger", 1.0e9)
 	_amber(g, 59, 43, "(12) Trụ cao – chuông 3 tầng (tán → gờ → nền trong 8 s)", 10)
 
-	# (13) Hồ sen (phụ): lá sen (lotus_leaf.tscn của nhóm) chỉ nổi ban ngày (hoa vàng) hoặc ban đêm (hoa trăng)
-	# xen kẽ → phải đổi ngày / đêm khi đang đứng trên lá để đi tiếp ra đảo giữa hồ
-	var leaf_scene: PackedScene = load(LOTUS_LEAF_SCENE)
-	var pads := [[17, 55, 0], [19, 57, 1], [25, 55, 1], [27, 53, 0]]
-	for i in pads.size():
-		var pad := Node3D.new()
-		pad.name = "LotusPad%d" % i
-		pad.set_script(load(S_DNBLOCK))
-		pad.position = Vector3(pads[i][0], _y(0) - 0.4, pads[i][1])
-		pad.set("active_time", pads[i][2])
-		pad.set("ghost_alpha", 0.35)
-		pad.add_to_group("floating", true)
-		_add(g, pad)
-		var vis := Node3D.new()
-		vis.name = "Visual"
-		_add(pad, vis)
-		var leaf: Node3D = leaf_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-		leaf.name = "LotusLeaf"
-		leaf.scale = Vector3.ONE * 1.4
-		leaf.rotation.y = _rng.randf() * TAU
-		_add(vis, leaf)
-		var moon: bool = pads[i][2] == 1
-		var fm := StandardMaterial3D.new()
-		fm.albedo_color = Color(0.7, 0.75, 1.0) if moon else Color(1.0, 0.85, 0.3)
-		fm.emission_enabled = true
-		fm.emission = Color(0.5, 0.6, 1.0) if moon else Color(1.0, 0.7, 0.2)
-		fm.emission_energy_multiplier = 0.8
-		# Vật liệu gán theo surface để DayNightObject làm mờ được (lá sen dùng shader riêng nên không mờ)
-		var flower := _mesh("Flower", _sphere(0.28), null, Vector3(0.35, 0.22, 0.2))
-		flower.set_surface_override_material(0, fm)
-		_add(vis, flower)
-	_amber(g, 22, 56, "(13) Đảo hồ sen", 5)
 
-	# (14) Mê cung bụi trong sương đêm + lồng đom đóm dẫn đường (lời giải mê cung)
+## Khu 4: đổi giờ tốn năng lượng (1 nấc), mê cung trong sương là vùng khóa
+func _zone4_config(zone: Node) -> void:
+	zone.set("zone_name", "Rừng trăng")
+	zone.set("use_charges", true)
+	zone.set("max_charges", 1)
+	var locks: Array[Vector4] = [MAZE_FOG_RECT]
+	zone.set("lock_rects", locks)
+
+
+## (14) Mê cung bụi trong sương đêm: cửa đông / cửa bắc chắn bằng gai sắt (ngày chắn, đêm cuộn lại, không chém được),
+## đền nạp trước cửa, 3 lồng đom đóm, 2 nhện đêm + Hổ phách ở ngõ cụt
+func _zone4_maze(g: Node3D) -> void:
+	_shrine(g, "Shrine_MazeEntry", _p(55, 54), -PI / 2)
+	var ent_z := MAZE_Z0 + MAZE_ENTRY_ROW * 6 + 2.0
+	var gate_in := ThornHedge.make("ThornGate_MazeIn", _p(MAZE_X0 + MAZE_COLS * 6 - 1, ent_z) - _offset(g), 4.6, PI / 2, 2.6, 1.6)
+	gate_in.set("cuttable", false)
+	_add(g, gate_in)
+	var gate_out := ThornHedge.make("ThornGate_MazeOut", _p(MAZE_X0 + MAZE_EXIT_COL * 6 + 2, MAZE_Z0 - 1) - _offset(g), 4.6, 0.0, 2.6, 1.6)
+	gate_out.set("cuttable", false)
+	_add(g, gate_out)
+	_hint(g, 52, 58, "Gai sắt chắn cửa mê cung – chỉ cuộn lại khi đêm xuống. Trong sương không thấy trời để đổi giờ: chém lồng đom đóm, đàn đom đóm dẫn đường tới đền ở cuối mê cung.")
 	var fog: Node3D = load(S_FOG).new()
 	fog.name = "NightFog"
-	fog.set("rect", Vector4(12, 34, 54, 64))
+	fog.set("rect", MAZE_FOG_RECT)
 	fog.set("floor_y", _y(0))
+	fog.set("player_radius", 1.2)
+	fog.set("density", 1.15)
 	_add(g, fog)
 	var path := _maze_world_path()
 	var lan_in: Node3D = load(S_LANTERN).new()
 	lan_in.name = "FireflyLantern_Entry"
-	lan_in.position = _p(MAZE_X0 + MAZE_COLS * 6 + 3, MAZE_Z0 + MAZE_ENTRY_ROW * 6 - 1)
+	lan_in.position = _p(MAZE_X0 + MAZE_COLS * 6 + 3, MAZE_Z0 + MAZE_ENTRY_ROW * 6 - 1) - _offset(g)
 	lan_in.set("path", path)
 	_add(g, lan_in)
+	# Lồng giữa mê cung (trên đường giải): dẫn tiếp từ đó tới cửa ra
+	var mid := _maze_path.size() / 2
+	var mc: Vector2i = _maze_path[mid]
+	var lan_mid: Node3D = load(S_LANTERN).new()
+	lan_mid.name = "FireflyLantern_Mid"
+	lan_mid.position = _p(MAZE_X0 + mc.x * 6 + 0.7, MAZE_Z0 + mc.y * 6 + 0.7) - _offset(g)
+	var mid_path := PackedVector3Array()
+	for i in range(mid + 1, path.size()):
+		mid_path.append(path[i])
+	lan_mid.set("path", mid_path)
+	_add(g, lan_mid)
 	var back := PackedVector3Array()
 	for i in range(path.size() - 1, -1, -1):
 		back.append(path[i])
 	var lan_out: Node3D = load(S_LANTERN).new()
 	lan_out.name = "FireflyLantern_Exit"
-	lan_out.position = _p(MAZE_X0 + MAZE_EXIT_COL * 6 + 6, MAZE_Z0 - 3)
+	lan_out.position = _p(11, 35) - _offset(g)
 	lan_out.set("path", back)
 	_add(g, lan_out)
-	_hint(g, MAZE_X0 + MAZE_COLS * 6 + 4, MAZE_Z0 + MAZE_ENTRY_ROW * 6 + 5, "Ban đêm sương phủ kín mê cung bụi. Chém lồng đom đóm – đàn đom đóm sẽ bay trước dẫn đường. Đừng để lạc đàn!")
-	_note(39, 52, "(14) Mê cung bụi 3×4 – sương đêm + 2 lồng đom đóm")
+	var dead := _maze_dead_ends()
+	var spiders := Node3D.new()
+	spiders.name = "MazeSpiders"
+	spiders.set_script(load(S_NIGHT))
+	_add(g, spiders)
+	for i in dead.size():
+		var d: Vector2i = dead[i]
+		var cx := MAZE_X0 + d.x * 6 + 2.0
+		var cz := MAZE_Z0 + d.y * 6 + 2.0
+		if i < 2:
+			_enemy(spiders, S_SPIDER, cx, cz, 0.0, false)
+		elif i < 5:
+			_amber(g, cx, cz, "(14) Ngõ cụt mê cung", 3)
+	_note(30, 52, "(14) Mê cung bụi 6×4 – sương đêm, 3 lồng đom đóm, 2 nhện đêm ở ngõ cụt")
+
+
+## (9) Hõm cuối mê cung: đền nạp + dây leo (ngày) trên vách bắc lên gờ
+func _zone4_nook(g: Node3D) -> void:
+	_shrine(g, "Shrine_MazeEnd", _p(18, 35), -PI / 2, 1.5)
+	# Mép vách thật nằm lùi ra 1 m so với ranh ô (mảnh tường GridMap chiếm nửa ô thấp hơn); bậc rộng cho Foxy3D
+	var vine := ClimbVine.make("ClimbVine_Ledge", Vector3(21, _y(2), 29.0) - _offset(g), Vector3(0, 0, 1), _y(2) - _y(0), 2.4)
+	vine.step_width = 1.6
+	vine.step_offset = 0.35
+	_add(g, vine)
+	_hint(g, 23, 32, "Ban ngày dây leo mọc bậc lá – nhảy lên từng bậc để lên gờ đá. Nạp năng lượng ở đền rồi đổi sang ngày.")
+	_note(18, 30, "(9) Hõm cuối mê cung – đền nạp + dây leo (ngày) lên gờ")
+
+
+## (10) Đền nạp trên gờ (đổi sang đêm để nấm nhún phát sáng)
+func _zone4_ledge(g: Node3D) -> void:
+	_shrine(g, "Shrine_Ledge", _p(37, 19), 0.0)
+	_hint(g, 41, 25, "Đêm xuống, nấm phát sáng – đáp lên mũ nấm để bật lên tán cây. Nạp năng lượng ở đền rồi đổi sang đêm.")
+
+
+## (11) Tán cây: 2 Sói tinh anh (luôn có mặt) + cổng bụi đầu cầu treo – hạ cả hai thì mở
+func _zone4_wolves(g: Node3D) -> void:
+	var wolves := Node3D.new()
+	wolves.name = "CanopyWolves"
+	_add(g, wolves)
+	var w1 := _enemy(wolves, S_WOLF, 55, 21, 0.0)
+	var w2 := _enemy(wolves, S_WOLF, 65, 23, 0.0)
+	var clear := Node3D.new()
+	clear.name = "WolfClear"
+	clear.set_script(load(S_CLEAR))
+	clear.position = _p(68, 16) - _offset(g)
+	_add(g, clear)
+	var wp: Array[NodePath] = [clear.get_path_to(w1), clear.get_path_to(w2)]
+	clear.set("enemies", wp)
+	_gate_line(g, "Gate_WolfBridge", _p(71, 11.5) - _offset(g), _p(71, 20.5) - _offset(g), [clear], true, true)
+	_hint(g, 59, 15, "Hai Sói tinh anh chặn đầu cầu treo – hạ cả hai thì cổng bụi mới mở.")
+	_note(63, 19, "(11) Tán cây – 2 Sói tinh anh, cổng bụi đầu cầu mở khi hạ hết sói")
 
 	# Khu ẩn H3 – vách đá nứt chắn bậc xuống hầm rễ (Búa)
 	var rock: Node3D = load(S_OBSTACLE).new()
@@ -1379,6 +1479,7 @@ func _zone5() -> void:
 	_enemy(w2, S_BOAR, 167, 35, PI, false)
 	_enemy(w2, S_RABBIT, 147, 47, 0.0, false)
 	_enemy(w2, S_RABBIT, 171, 47, 0.0, false)
+	_enemy(w2, S_SPIDER, 159, 31, 0.0, false)
 	var w3 := _group(arena, "Wave3")
 	_enemy(w3, S_BEETLE, 151, 29, 0.0, false)
 	_enemy(w3, S_BEETLE, 167, 29, 0.0, false)
@@ -1565,10 +1666,7 @@ func _squirrel_routes() -> void:
 	var s2 := _squirrel(g, "Squirrel_S2", s2_pts, s1, 2, false)
 	s2.set("intro_text", "Lại là con sóc đó! Nó chạy đường vòng – tìm lối tắt chặn đầu nó.")
 	# S3: theo lời giải mê cung trong sương → leo gờ → tán cây → tổ
-	var s3_pts: Array = []
-	for v in _maze_world_path():
-		s3_pts.append([v.x, v.z])
-	s3_pts.append_array([[31, 31], [43, 21], [53, 14], [63, 17]])
+	var s3_pts := _s3_points()
 	var s3 := _squirrel(g, "Squirrel_S3", s3_pts, s2, 3, true)
 	s3.set("night_only", true)
 	s3.set("final_encounter", true)
@@ -1580,6 +1678,15 @@ func _squirrel_routes() -> void:
 	_note(139, 114, "S2 · Sóc rượt (2 nhát)")
 	_note(55, 50, "S3 · Sóc bắt – ban đêm trong sương (3 nhát)")
 	_note(69, 8, "★ Tổ sóc")
+
+
+## Đường sóc S3: lời giải mê cung → hõm cuối mê cung → leo dây leo lên gờ → nấm → tán cây → tổ
+func _s3_points() -> Array:
+	var pts: Array = []
+	for v in _maze_world_path():
+		pts.append([v.x, v.z])
+	pts.append_array([[18, 31], [21, 26], [33, 22], [43, 21], [53, 14], [63, 17]])
+	return pts
 
 
 func _squirrel(parent: Node, n: String, pts: Array, req: Node, hits: int, night: bool) -> Node3D:

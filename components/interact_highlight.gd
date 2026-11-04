@@ -1,7 +1,7 @@
 class_name InteractHighlight
 extends Node
 
-## Làm vật tương tác được (group `tail_hittable`) phát sáng nhẹ khi Foxy đứng gần – dễ phân biệt với đồ trang trí.
+## Làm vật tương tác được (group `tail_hittable`, hoặc `highlightable` cho vật tương tác không cần chém) phát sáng nhẹ khi Foxy đứng gần – dễ phân biệt với đồ trang trí.
 ## Gắn làm con của Foxy (Foxy3D tự thêm trong `_ready`). Cứ `scan_interval` giây quét vật trong `radius` quanh Foxy,
 ## đặt `material_overlay` (shader interact_highlight) cho các MeshInstance3D của vật, sáng / tắt dần theo `fade_speed`.
 ## Vật có thể khai báo:
@@ -56,7 +56,7 @@ func _scan() -> void:
 	for n: Node in _items.keys():
 		if is_instance_valid(n):
 			_items[n].on = false
-	for n in get_tree().get_nodes_in_group("tail_hittable"):
+	for n in get_tree().get_nodes_in_group("tail_hittable") + get_tree().get_nodes_in_group("highlightable"):
 		if not _eligible(n, from):
 			continue
 		if _items.has(n):

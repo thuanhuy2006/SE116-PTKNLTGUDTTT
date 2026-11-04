@@ -6,6 +6,8 @@ extends Area3D
 ## Vật đổi theo giờ (DayNightObject) và quái đêm (NightSpawner) đặt bên trong khu.
 ## Màn có khu này phải tắt `handle_input` của `day_night_cylce.gd` (đèn mặt trời).
 ## Hình khối khu: CollisionShape3D con (thường là BoxShape3D cao để phủ hết chiều cao).
+## Năng lượng đổi giờ (`use_charges`): mỗi lần đổi tốn 1 nấc; hết nấc thì phải đứng lên Đền Nhật Nguyệt
+## (SunMoonShrine) để nạp lại (`recharge()`). Vùng khóa (`lock_rects`, ví dụ mê cung trong sương) không đổi giờ được.
 
 signal player_entered
 signal player_exited
@@ -15,9 +17,20 @@ signal zone_time_changed(night: bool)
 @export var zone_name := "Khu ngày đêm"
 ## Trạng thái ban đầu của khu
 @export var start_night := false
+## Đổi giờ tốn năng lượng (nạp ở Đền Nhật Nguyệt)
+@export var use_charges := false
+@export var max_charges := 1
+@export_multiline var empty_text := "Hết năng lượng đổi ngày đêm – đứng lên Đền Nhật Nguyệt để nạp."
+## Vùng không đổi giờ được: (x0, z0, x1, z1) mét thế giới
+@export var lock_rects: Array[Vector4] = []
+@export_multiline var lock_text := "Sương quá dày – không thấy trời để đổi ngày đêm."
+
+signal charges_changed(charges: int)
 
 var player_inside := false
 var zone_night := false
+var charges := 0
+var _player: Node3D
 
 
 func _ready() -> void:
@@ -41,6 +54,15 @@ func _unhandled_input(event: InputEvent) -> void:
 func toggle() -> void:
 	if DayNight.is_switching:
 		return
+	if _player and is_locked(_player.global_position):
+		get_tree().call_group("hud", "flash_message", lock_text, 2.0)
+		return
+	if use_charges:
+		if charges <= 0:
+			get_tree().call_group("hud", "flash_message", empty_text, 2.2)
+			return
+		charges -= 1
+		charges_changed.emit(charges)
 	zone_night = not DayNight.is_night
 	DayNight.set_night(zone_night)
 	zone_time_changed.emit(zone_night)
@@ -50,10 +72,14 @@ func _on_enter(b: Node3D) -> void:
 	if not b.is_in_group("player"):
 		return
 	player_inside = true
+	_player = b
 	player_entered.emit()
 	if zone_night != DayNight.is_night:
 		_set_when_ready(zone_night)
-	get_tree().call_group("hud", "flash_message", "%s – bấm Q để đổi ngày / đêm" % zone_name, 2.2)
+	if use_charges:
+		get_tree().call_group("hud", "flash_message", "%s – đứng lên Đền Nhật Nguyệt để nạp năng lượng, rồi bấm Q đổi ngày / đêm" % zone_name, 2.6)
+	else:
+		get_tree().call_group("hud", "flash_message", "%s – bấm Q để đổi ngày / đêm" % zone_name, 2.2)
 
 
 func _on_exit(b: Node3D) -> void:
@@ -72,6 +98,23 @@ func _set_when_ready(night: bool) -> void:
 	if (player_inside and night != zone_night) or (not player_inside and night):
 		return
 	DayNight.set_night(night)
+
+
+## Nạp đầy năng lượng đổi giờ (Đền Nhật Nguyệt). Trả về true nếu có nạp thêm.
+func recharge() -> bool:
+	if charges >= max_charges:
+		return false
+	charges = max_charges
+	charges_changed.emit(charges)
+	return true
+
+
+## Vị trí nằm trong vùng khóa đổi giờ
+func is_locked(pos: Vector3) -> bool:
+	for r in lock_rects:
+		if pos.x >= r.x and pos.x <= r.z and pos.z >= r.y and pos.z <= r.w:
+			return true
+	return false
 
 
 ## Vị trí `pos` có nằm trong khu không

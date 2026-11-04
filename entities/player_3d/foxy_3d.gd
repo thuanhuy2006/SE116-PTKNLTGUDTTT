@@ -50,6 +50,9 @@ const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_bea
 @export var fan_damage: int = 1
 @export var gun_damage: int = 1
 @export var hammer_damage: int = 3
+## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) là kỹ năng MỞ KHÓA sau này.
+## Chưa mở khóa: bấm chém trong lúc lướt → hết lướt mới ra đòn chém thường (đòn 1).
+@export var dash_attack_unlocked: bool = false
 ## Tốc độ bay của đạn Súng (m/s)
 @export var gun_bullet_speed: float = 38.0
 ## Tốc độ đẩy lùi của đạn Súng khi bật trạng thái cường hóa (Skill E) (m/s)
@@ -99,6 +102,8 @@ var _spawn_transform: Transform3D
 var _air_top_y: float = 0.0
 var _was_on_floor: bool = true
 var _last_pos: Vector3 = Vector3.ZERO
+## Bị làm chậm (tơ nhện…): còn bao nhiêu giây
+var _player_slow_t: float = 0.0
 var _last_ultimate_target_id: int = 0
 ## Quái mục tiêu gần nhất vừa được chọn khi kích hoạt Ultimate (lưu qua instance_id để an toàn khi quái bị xóa)
 var last_ultimate_target: Node3D:
@@ -220,8 +225,22 @@ func _physics_process(delta: float) -> void:
 
 	super._physics_process(delta)
 	_update_fall_damage()
+	if _player_slow_t > 0.0:
+		_player_slow_t -= delta
+		if _player_slow_t <= 0.0:
+			movement_speed = base_movement_speed
 	_update_facing(delta)
 	_update_screen_shake(delta)
+
+
+## Làm chậm Foxy `secs` giây (tơ nhện quấn chân): tốc độ chạy = base × `mult`
+func apply_player_slow(mult: float, secs: float) -> void:
+	movement_speed = base_movement_speed * clampf(mult, 0.1, 1.0)
+	_player_slow_t = maxf(_player_slow_t, secs)
+
+
+func is_slowed() -> bool:
+	return _player_slow_t > 0.0
 
 
 ## Rơi cao thì mất máu (GDD: rơi không về checkpoint, chỉ trừ một lượng máu).

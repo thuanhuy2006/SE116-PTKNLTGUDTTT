@@ -1,7 +1,7 @@
 class_name ForestHud
 extends CanvasLayer
 
-## HUD đơn giản: máu, trạng thái Echo, ngày/đêm, gợi ý của Tinh linh và thông báo.
+## HUD đơn giản: máu, ngày/đêm, gợi ý của Tinh linh và thông báo.
 
 var _hearts: Label
 var _echo: Label

@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3 uid="uid://bbq321l5jxnvp"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dbkgntshqc5px"]
 
 [ext_resource type="Shader" uid="uid://5ruldot2rmgs" path="res://assets/shaders/forest_terrain.gdshader" id="1_r0hke"]
 [ext_resource type="Texture2D" uid="uid://cxfk45r0nbqcu" path="res://assets/textures/ground_dirt_rd.jpg" id="2_bqjrn"]

@@ -11,7 +11,7 @@ var p: CharacterBody3D
 var dn
 
 const ALL := ["stairs_go", "stairs_hub", "stairs_suoi", "stairs_z4", "gate_z1", "vines_go", "boulder", "log_chest",
-	"root_network", "rim_edge", "south_bank", "channel_jump", "fall_damage", "river_bank", "vine", "mushroom", "thorn", "lotus", "bridge", "t3",
+	"root_network", "rim_edge", "south_bank", "channel_jump", "fall_damage", "river_bank", "dash_gap", "enemy_models", "spider", "shrine", "maze_gates", "maze_walk", "vine", "mushroom", "wolf_gate", "bridge", "t3",
 	"chest", "zone2_chain", "lantern", "squirrel", "h1", "h2", "h3", "h4", "arena_gates", "checkpoint"]
 
 
@@ -134,6 +134,7 @@ func reset_zone2() -> void:
 		node(z2 + g).set("_locked_open", false)
 
 func t_stairs_suoi() -> bool:
+	t_log_drop_quiet()   # tắt quái thung lũng: thỏ chân cầu thang hay húc lệch đường đo
 	await tp(143, 107)
 	await hold(["up"], 4.0)
 	var up_ok: bool = p.global_position.y > 4.5 and p.global_position.z < 96
@@ -362,6 +363,48 @@ func t_channel_jump() -> bool:
 	print("  channel_jump reached_x=", reached, " y=", y, " flat_reach=", reach)
 	return y < -3.2 or reached < 170.0
 
+## Lướt không để lại quán tính: chạy tới mép suối đỉnh thác (rộng ~12 m), nhảy + lướt trên không ở nhiều thời điểm
+## → không sang được bờ đông; lướt trên đất dừng gọn (không trượt thêm)
+func t_dash_gap() -> bool:
+	var best := 0.0
+	for ad in [16, 24, 32, 40]:
+		await tp(150, 95)
+		face(Vector3(1, 0, 0))
+		Input.action_press("right")
+		var g := 0
+		while g < 300:
+			await physics_frame
+			g += 1
+			var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0.2, 1.0, 0), p.global_position + Vector3(0.2, -1.5, 0), 1)
+			q.exclude = [p.get_rid()]
+			if lvl.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+				break
+		Input.action_press("jump")
+		await frames(3)
+		Input.action_release("jump")
+		for i in 200:
+			await physics_frame
+			if i == ad:
+				Input.action_press("dash")
+				await frames(2)
+				Input.action_release("dash")
+			if i > 5 and (p.is_on_floor() or p.global_position.y < 1.0):
+				break
+		Input.action_release("right")
+		best = maxf(best, p.global_position.x)
+		await frames(10)
+	# Lướt trên đất rồi thả phím: đứng lại gọn
+	await tp(90, 80)
+	face(Vector3(1, 0, 0))
+	var x0 := p.global_position.x
+	Input.action_press("dash")
+	await frames(2)
+	Input.action_release("dash")
+	await secs(1.0)
+	var ground_dash := p.global_position.x - x0
+	print("  dash_gap best_x=", best, " ground_dash=", ground_dash)
+	return best < 170.0 and ground_dash > 4.0 and ground_dash < 6.0
+
 ## Suối đỉnh thác: lòng suối trũng – đứng sát mép bờ không bị về checkpoint; đi qua đá kê được; rơi xuống lòng suối thì về
 func t_river_bank() -> bool:
 	t_log_drop_quiet()
@@ -383,6 +426,57 @@ func t_river_bank() -> bool:
 	var reset: bool = p.global_position.distance_to(Vector3(164, 3, 90)) > 5.0
 	print("  river_bank edge_ok=", edge_ok, " on_stone=", on_stone, " reset=", reset, " pos=", p.global_position.snapped(Vector3.ONE * 0.1))
 	return edge_ok and on_stone and reset
+
+## Quái rừng dùng model .glb + AnimationPlayer (thỏ, ong, lợn rừng, bọ giáp, sói, nhện)
+func enemy_models_check() -> Dictionary:
+	var seen := {}
+	for e in get_nodes_in_group_safe("forest_enemy"):
+		var sc := (e.get_script() as Script).resource_path.get_file()
+		if not seen.has(sc):
+			seen[sc] = e.get("model") != null and e.get("anim") != null
+	return seen
+
+func t_enemy_models() -> bool:
+	var seen := enemy_models_check()
+	# Sói chỉ hiện ban đêm nhưng vẫn có trong cây (ẩn)
+	var ok := true
+	for sc in ["rabbit.gd", "bee.gd", "boar.gd", "armored_beetle.gd", "night_wolf.gd", "spider.gd"]:
+		ok = ok and seen.get(sc, false)
+	# Clip đổi theo trạng thái: thỏ đuổi Foxy → Move / Telegraph / Attack
+	var r := node("Gameplay/Z1_BiaRung/Rabbit2") as Node3D
+	await tp(r.global_position.x + 4.0, r.global_position.z)
+	var clips := {}
+	for i in 120:
+		await physics_frame
+		var a: AnimationPlayer = r.get("anim")
+		if a and a.current_animation != "":
+			clips[a.current_animation] = true
+	print("  enemy_models ", seen, " clips=", clips.keys())
+	r.call("trap_hit", 10.0, p.global_position)
+	await secs(3.0)
+	return ok and clips.size() >= 2 and not is_instance_valid(r)
+
+## Nhện rừng: phun tơ trúng → Foxy chậm; chém chết → ngất rồi chạy đi biến mất
+func t_spider() -> bool:
+	var sp := node("Gameplay/Corridor/Spider4") as Node3D
+	await tp(sp.global_position.x, sp.global_position.z + 5.0)
+	var slowed := false
+	var hp0: int = p.get_node("Health").hp
+	for i in 60 * 8:
+		await physics_frame
+		if p.call("is_slowed"):
+			slowed = true
+			break
+	var snare := p.get_node_or_null("WebSnare") != null
+	var speed_slow: float = p.get("movement_speed")
+	var hp1: int = p.get_node("Health").hp
+	await secs(2.5)
+	var speed_back: float = p.get("movement_speed")
+	sp.call("trap_hit", 10.0, p.global_position)
+	await secs(3.0)
+	print("  spider slowed=", slowed, " snare=", snare, " speed ", speed_slow, "->", speed_back, " hp ", hp0, "->", hp1, " gone=", not is_instance_valid(sp))
+	p.get_node("Health").heal_full()
+	return slowed and snare and speed_slow < speed_back and hp1 < hp0 and not is_instance_valid(sp)
 
 ## Rơi cao mất máu (≥ 6 m), nhảy thường / rơi thấp thì không
 func t_fall_damage() -> bool:
@@ -411,10 +505,11 @@ func t_fall_damage() -> bool:
 	return hp_jump == hp0 and hp_low == hp0 and hp_high == hp0 - 3
 
 func t_vine() -> bool:
-	await tp(31, 36)
+	# Dây leo ở hõm cuối mê cung (vách bắc, x 21)
+	await tp(21, 31)
 	await hold(["up"], 4.0, 24)
 	print("  vine y=", p.global_position.y, " z=", p.global_position.z)
-	return p.global_position.y > 4.5 and p.global_position.z < 34
+	return p.global_position.y > 4.5 and p.global_position.z < 28
 
 func t_mushroom() -> bool:
 	await tp(41, 21)
@@ -425,40 +520,122 @@ func t_mushroom() -> bool:
 	print("  mushroom y=", p.global_position.y, " x=", p.global_position.x)
 	return p.global_position.y > 8.5 and p.global_position.x > 48
 
-func t_thorn() -> bool:
-	await tp(60, 20)
-	await set_night(true)
-	var wolf: Node3D = node("Gameplay/Z4_RungTrang/NightWolves").get_child(0)
-	var patch := node("Gameplay/Z4_RungTrang/ThornPatch0") as Node3D
-	await tp(70, 14)
-	wolf.global_position = patch.global_position + Vector3(0, 0.2, 0)
-	wolf.set("velocity", Vector3.ZERO)
-	await frames(2)
-	var hp0: float = wolf.get("hp")
-	wolf.global_position = patch.global_position + Vector3(0, 0.2, 0)
-	await set_night(false)
-	var hp1: float = wolf.get("hp")
-	print("  wolf hp ", hp0, " -> ", hp1)
-	return hp1 < hp0 and hp1 > 0.0
+## Đền Nhật Nguyệt: chưa nạp thì Q không đổi giờ; đứng lên đền → nạp 1 nấc; Q tiêu nấc; hết nấc thì chặn;
+## trong mê cung (sương) khóa đổi giờ
+func t_shrine() -> bool:
+	var zone := node("Gameplay/Z4_RungTrang/DayNightZone")
+	var shrine := node("Gameplay/Z4_RungTrang/Shrine_MazeEntry") as Node3D
+	zone.set("charges", 0)
+	await tp(58, 58)
+	zone.call("toggle")
+	await secs(2.5)
+	var empty_blocks: bool = not dn.is_night
+	await tp(shrine.global_position.x, shrine.global_position.z)
+	await secs(0.6)
+	var on_top: bool = p.global_position.y > shrine.global_position.y + 0.4
+	var charged: bool = int(zone.get("charges")) == 1
+	await tp(58, 58)
+	zone.call("toggle")
+	await secs(2.5)
+	var to_night: bool = dn.is_night and int(zone.get("charges")) == 0
+	zone.call("toggle")
+	await secs(2.5)
+	var still_night: bool = dn.is_night
+	# Mê cung: có nấc cũng không đổi được
+	await tp(20, 42)
+	zone.call("recharge")
+	zone.call("toggle")
+	await secs(2.5)
+	var locked: bool = dn.is_night and int(zone.get("charges")) == 1
+	await tp(58, 58)
+	zone.call("toggle")
+	await secs(2.5)
+	var back_day: bool = not dn.is_night
+	print("  shrine empty_blocks=", empty_blocks, " on_top=", on_top, " charged=", charged, " to_night=", to_night,
+		" still_night=", still_night, " locked=", locked, " back_day=", back_day)
+	return empty_blocks and on_top and charged and to_night and still_night and locked and back_day
 
-func t_lotus() -> bool:
-	# Ban ngày: lá hoa vàng (0) đứng được, lá hoa trăng (1) chìm; ban đêm ngược lại
-	var p0 := node("Gameplay/Z4_RungTrang/LotusPad0")
-	var p1 := node("Gameplay/Z4_RungTrang/LotusPad1")
-	await tp(14, 55)
-	var day_ok: bool = p0.get("is_active") and not p1.get("is_active")
-	p.global_position = (p0 as Node3D).global_position + Vector3(0, 1.0, 0)
-	await secs(1.0)
-	var stand_day: bool = p.is_on_floor() and p.global_position.y > 0.5
+## Gai sắt ở 2 cửa mê cung: ngày chắn (chém không đứt), đêm cuộn lại cho đi qua
+func t_maze_gates() -> bool:
+	var gin := node("Gameplay/Z4_RungTrang/ThornGate_MazeIn") as Node3D
+	await tp(gin.global_position.x + 2.5, gin.global_position.z)
+	face(Vector3(-1, 0, 0))
+	await attack(1)
+	await secs(0.5)
+	var day_block: bool = gin.get("is_active")
+	await hold(["left"], 1.5)
+	var stopped: bool = p.global_position.x > gin.global_position.x
 	await set_night(true)
-	var night_ok: bool = p1.get("is_active") and not p0.get("is_active")
-	p.global_position = (p1 as Node3D).global_position + Vector3(0, 1.0, 0)
+	await tp(gin.global_position.x + 2.5, gin.global_position.z)
+	await hold(["left"], 1.2)
+	var passed: bool = p.global_position.x < gin.global_position.x - 1.0
+	var gout := node("Gameplay/Z4_RungTrang/ThornGate_MazeOut") as Node3D
+	var out_open: bool = not gout.get("is_active")
+	print("  maze_gates day_block=", day_block, " stopped=", stopped, " passed_night=", passed, " out_open_night=", out_open)
+	return day_block and stopped and passed and out_open
+
+## Đi bộ hết mê cung theo lời giải (đường lồng đom đóm) ban đêm: từ cửa đông ra tới hõm cuối mê cung
+func t_maze_walk() -> bool:
+	var lan := node("Gameplay/Z4_RungTrang/FireflyLantern_Entry")
+	var path: PackedVector3Array = lan.get("path")
+	await set_night(true)
+	# Chỉ kiểm tra đường đi được: tạm tắt nhện đêm trong mê cung
+	for sp in node("Gameplay/Z4_RungTrang/MazeSpiders").get_children():
+		sp.call("set_active", false)
+	await tp(path[0].x + 1.0, path[0].z)
+	var stuck := -1
+	for i in range(1, path.size()):
+		var t := path[i]
+		var guard := 0
+		while guard < 60 * 4:
+			var d := t - p.global_position
+			d.y = 0.0
+			if d.length() < 0.7:
+				break
+			release_all()
+			if absf(d.x) > 0.3:
+				Input.action_press("right" if d.x > 0 else "left", clampf(absf(d.x), 0.3, 1.0))
+			if absf(d.z) > 0.3:
+				Input.action_press("down" if d.z > 0 else "up", clampf(absf(d.z), 0.3, 1.0))
+			await physics_frame
+			guard += 1
+		if guard >= 60 * 4:
+			stuck = i
+			var q := PhysicsShapeQueryParameters3D.new()
+			var sph := SphereShape3D.new()
+			sph.radius = 0.9
+			q.shape = sph
+			q.transform = Transform3D(Basis(), p.global_position + Vector3(0, 0.8, 0))
+			q.exclude = [p.get_rid()]
+			for h in lvl.get_world_3d().direct_space_state.intersect_shape(q, 8):
+				print("    blocker ", (h.collider as Node).get_path(), " ", (h.collider as Node3D).global_position)
+			break
+	release_all()
+	var end := p.global_position
+	print("  maze_walk points=", path.size(), " stuck_at=", stuck, " end=", end.snapped(Vector3.ONE * 0.1))
+	return stuck < 0 and end.z < 38.0 and end.x < 20.0
+
+## Cổng bụi đầu cầu treo: đóng khi còn sói, hạ hết 2 sói thì mở
+func t_wolf_gate() -> bool:
+	var gate := node("Gameplay/Z4_RungTrang/Gate_WolfBridge")
+	var wolves := node("Gameplay/Z4_RungTrang/CanopyWolves").get_children()
+	await tp(68, 16)
+	var closed0: bool = not gate.get("is_open")
+	await hold(["right"], 1.5)
+	var blocked: bool = p.global_position.x < 71.0
+	await tp(60, 20)
+	(wolves[0] as Node).call("take_hit", 100.0, Vector3(0, 0, 1))
 	await secs(1.0)
-	var stand_night: bool = p.is_on_floor() and p.global_position.y > 0.5
-	print("  lotus day_ok=", day_ok, " stand_day=", stand_day, " night_ok=", night_ok, " stand_night=", stand_night)
-	return day_ok and stand_day and night_ok and stand_night
+	var closed1: bool = not gate.get("is_open")
+	(wolves[1] as Node).call("take_hit", 100.0, Vector3(0, 0, 1))
+	await secs(3.0)
+	var open_now: bool = gate.get("is_open")
+	print("  wolf_gate closed0=", closed0, " blocked=", blocked, " closed_after_one=", closed1, " open=", open_now)
+	return closed0 and blocked and closed1 and open_now
 
 func t_bridge() -> bool:
+	node("Gameplay/Z4_RungTrang/WolfClear").set("is_on", true)
+	await secs(2.0)
 	await tp(70, 16)
 	await hold(["right"], 14.0, 50)
 	print("  bridge x=", p.global_position.x, " y=", p.global_position.y)
@@ -632,9 +809,9 @@ func t_squirrel() -> bool:
 	await chase(s2, 80)
 	var ok2: bool = s2.call("is_finished") and int(s2.get("hits")) == 2
 	var day_hidden: bool = not s3.visible
-	await tp(55, 46)
+	await tp(52, 50)
 	await set_night(true)
-	await tp(55, 46)
+	await tp(52, 50)
 	await secs(0.5)
 	var before := AmberPickup.total
 	await chase(s3, 120)

@@ -110,7 +110,13 @@ func _process(delta: float) -> void:
 			zone = z
 	if zone:
 		var night: bool = DayNight.is_night
-		_time.text = "%s  %s%s" % [zone.get("zone_name"), "☾ Đêm" if night else "☀ Ngày", "  …" if DayNight.is_switching else "  [Q]"]
+		var q := "  …" if DayNight.is_switching else "  [Q]"
+		if zone.get("use_charges") and not DayNight.is_switching:
+			var c: int = zone.get("charges")
+			q = "  [Q] %s" % ("◆" if c > 0 else "◇ cần nạp ở đền")
+			if zone.call("is_locked", _player_pos()):
+				q = "  [Q khóa trong sương]"
+		_time.text = "%s  %s%s" % [zone.get("zone_name"), "☾ Đêm" if night else "☀ Ngày", q]
 		_time.visible = true
 	else:
 		_time.visible = false
@@ -156,3 +162,8 @@ func hide_hint(text: String) -> void:
 	if _hint_owner == text:
 		_hint_owner = ""
 		_hint.text = ""
+
+
+func _player_pos() -> Vector3:
+	var ps := get_tree().get_nodes_in_group("player")
+	return (ps[0] as Node3D).global_position if ps.size() > 0 else Vector3.INF

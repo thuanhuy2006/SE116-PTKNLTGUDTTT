@@ -43,6 +43,8 @@ var items: Array = []
 var _blocked: Array[Vector3] = []
 ## Vùng có nước (x0, z0, x1, z1, y mặt nước): không đặt đồ trang trí lên trên
 var _water: Array = []
+## Vùng không đặt đồ có va chạm (x0, z0, x1, z1, y tối đa): mê cung bụi + hõm cuối mê cung ở Rừng trăng (lối 4 m)
+const NO_SOLID := [[10, 26, 50, 64, 3.0]]
 
 
 func scatter(level: Node) -> Array:
@@ -103,7 +105,7 @@ func scatter(level: Node) -> Array:
 		var n := _noise.get_noise_2d(pos.x, pos.z) * 0.5 + 0.5
 		if _in_water(pos, 0.3):
 			continue
-		var solid_ok := _free(pos, 3.5)
+		var solid_ok := _free(pos, 3.5) and not _no_solid(pos)
 		var soft_ok := _free(pos, 1.2)
 		if not soft_ok:
 			continue
@@ -185,6 +187,13 @@ func _collect_water(level: Node) -> void:
 func _in_water(pos: Vector3, pad: float) -> bool:
 	for r in _water:
 		if absf(pos.y - float(r[4])) < 2.5 and pos.x > r[0] - pad and pos.x < r[2] + pad and pos.z > r[1] - pad and pos.z < r[3] + pad:
+			return true
+	return false
+
+
+func _no_solid(pos: Vector3) -> bool:
+	for r in NO_SOLID:
+		if pos.y < r[4] and pos.x > r[0] and pos.x < r[2] and pos.z > r[1] and pos.z < r[3]:
 			return true
 	return false
 
