@@ -41,17 +41,17 @@ _surfaces = [{
 height = 2.1
 radius = 0.75
 
-[node name="SolarMirror" type="StaticBody3D" unique_id=1407860959]
+[node name="SolarMirror" type="StaticBody3D" unique_id=1556947262]
 script = ExtResource("1_m26fn")
 
-[node name="Visual" type="Node3D" parent="." unique_id=2053745716]
+[node name="Visual" type="Node3D" parent="." unique_id=52045391]
 
-[node name="Pedestal" type="MeshInstance3D" parent="Visual" unique_id=1206199913]
+[node name="Pedestal" type="MeshInstance3D" parent="Visual" unique_id=60675908]
 mesh = SubResource("ArrayMesh_w3thd")
 
-[node name="MirrorFrame" type="MeshInstance3D" parent="Visual" unique_id=896977630]
+[node name="MirrorFrame" type="MeshInstance3D" parent="Visual" unique_id=1828176413]
 mesh = SubResource("ArrayMesh_f6xmo")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2042170307]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=746820824]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 shape = SubResource("CylinderShape3D_cpvlw")
