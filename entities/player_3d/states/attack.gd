@@ -6,7 +6,9 @@ extends Foxy3DState
 ##   w = từ mốc này được nối sang đòn kế (nếu đã bấm), không phải chờ hết clip.
 ## - Bấm "attack" LÚC NÀO trong đòn cũng được ghi nhận (đệm phím), tới mốc nối thì sang đòn kế ngay.
 ## - Lướt tới đầu đòn giữ đà đang chạy rồi giảm dần; trong lúc chém vẫn đi / đổi hướng được `move_control` tốc độ.
-## - Sau vùng sát thương: nhảy (hoặc đi tiếp khi không bấm chém) thì hủy đoạn thu vũ khí.
+## - Ngắt chiêu: LƯỚT ngắt được mọi lúc; NHẢY ngắt được mọi lúc trừ lúc vũ khí đang quét (bấm lúc đó thì nhảy ngay
+##   khi quét xong). Búa nặng: chỉ ngắt (lướt / nhảy) được sau khi đập xong. Ngắt xong chém lại thì combo về đòn 1.
+## - Sau vùng sát thương: đi tiếp khi không bấm chém thì hủy đoạn thu vũ khí.
 
 ## Tên logic các đòn trong Foxy3DAnimator, theo thứ tự combo
 @export var combo_clips: Array[StringName] = [&"attack_1", &"attack_2", &"attack_3"]
@@ -106,8 +108,18 @@ var last_gun_bullet: Node3D = null
 var _lunge0: float = 0.0
 var _held_from_start: bool = false
 
+var _jump_queued := false
+## Mục tiêu soft-lock của đòn hiện tại (giữ qua các đòn trong combo)
+var _target: Node3D = null
+var _pull_left := 0.0
+var _pull_speed := 0.0
+var _dash_queued := false
+
 
 func _enter() -> void:
+	_target = null
+	_jump_queued = false
+	_dash_queued = false
 	combo_index = 0
 	total_gun_shots_in_combo = 0
 	gun_shot_ratios_fired.clear()
@@ -117,6 +129,8 @@ func _enter() -> void:
 
 
 func _exit() -> void:
+	_jump_queued = false
+	_dash_queued = false
 	foxy.set_sword_active(false)
 	_queued = false
 
@@ -181,10 +195,20 @@ func _start_swing(first: bool) -> void:
 		# Khi cầm Súng: bấm chuột trái tự định hướng mục tiêu gần nhất rồi quay qua đó bắn
 		foxy.aim_at_nearest_enemy()
 	else:
-		# Chém theo hướng đang nhấn (nếu có), quay ngay không nội suy
+		# Soft-lock: quay về quái hợp lý nhất (trong góc quanh hướng đang nhấn, hoặc mọi hướng nếu không nhấn);
+		# không có mục tiêu thì chém theo hướng đang nhấn như cũ
 		var dir := foxy.get_move_direction()
-		if dir != Vector3.ZERO:
+		_target = foxy.find_melee_target(dir.normalized() if dir != Vector3.ZERO else Vector3.ZERO, null if first else _target)
+		# Vật tương tác (dây leo, bụi gai… có thể dài): hướng đang nhìn / đang bấm đã chém trúng thì giữ nguyên
+		if _target != null and not foxy.is_melee_creature(_target):
+			var look := dir if dir != Vector3.ZERO else foxy.forward()
+			if foxy.strike_would_hit(_target, look):
+				foxy.face_direction(look, true)
+				_target = null
+		if _target == null and dir != Vector3.ZERO:
 			foxy.face_direction(dir, true)
+	_pull_left = 0.0
+	_pull_speed = 0.0
 	var clip: StringName = combo_clips[combo_index]
 	_timing = _timing_for(combo_index)
 	_clip_len = foxy.animator.get_length(clip)
@@ -195,6 +219,19 @@ func _start_swing(first: bool) -> void:
 	var run_speed := Vector2(obj.velocity.x, obj.velocity.z).length()
 	var base_lunge := lunge_speed * (0.25 if foxy.current_weapon == Foxy3D.WEAPON_GUN else 1.0)
 	_lunge0 = maxf(base_lunge, run_speed * carry_momentum)
+	# Hút nhẹ về phía mục tiêu: đi nốt khoảng trống (tối đa melee_pull_max) trước lúc vũ khí quét;
+	# đã sát mục tiêu thì bỏ cú lướt tới để không đẩy / xuyên qua quái
+	if _target != null:
+		var to := foxy.melee_target_point(_target) - obj.global_position
+		to.y = 0.0
+		foxy.face_direction(to, false)
+		# Chỉ hút về phía quái; vật tương tác thì chỉ quay mặt
+		var gap := to.length() - foxy.melee_stop_distance(_target) if foxy.is_melee_creature(_target) else 0.0
+		var t_hit := maxf((_timing.y - _timing.x) * _clip_len / maxf(_speed, 0.01), 0.05)
+		if gap > 0.0:
+			_pull_left = minf(gap, foxy.melee_pull_max)
+			_pull_speed = minf(_pull_left / t_hit, foxy.melee_pull_max_speed)
+		_lunge0 = 0.0
 
 
 ## Tỉ lệ clip hiện tại (0..1)
@@ -228,12 +265,28 @@ func _update(delta: float) -> void:
 		var k := clampf(1.0 - _elapsed / maxf(lunge_time, 0.01), 0.0, 1.0)
 		var fwd := foxy.forward()
 		var v := fwd * _lunge0 * k * k + dir * obj.movement_speed * move_control
+		if _target != null and is_instance_valid(_target) and _pull_left > 0.0 and t < _timing.y:
+			var to := foxy.melee_target_point(_target) - obj.global_position
+			to.y = 0.0
+			var gap := to.length() - foxy.melee_stop_distance(_target)
+			if gap > 0.02:
+				var step := minf(minf(_pull_speed * delta, _pull_left), gap)
+				_pull_left -= step
+				v = to.normalized() * (step / maxf(delta, 0.0001))
+			else:
+				_pull_left = 0.0
 		obj.velocity.x = v.x
 		obj.velocity.z = v.z
 	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
 		# Khi cầm Súng: trước lúc súng giật lên bắn đạn, tự động giữ hướng nhắm về mục tiêu gần nhất
 		if t < _timing.y:
 			foxy.aim_at_nearest_enemy()
+	elif _target != null and is_instance_valid(_target) and t < _timing.y:
+		# Xoay mượt theo mục tiêu (bám cả khi nó di chuyển); tới lúc quét thì quay đúng hẳn
+		var to := foxy.melee_target_point(_target) - obj.global_position
+		to.y = 0.0
+		var swing_soon := t >= _timing.y - 0.08
+		foxy.face_direction(to, swing_soon)
 	elif aim_turn and t < _timing.y and dir != Vector3.ZERO:
 		foxy.face_direction(dir)
 
@@ -282,6 +335,10 @@ func _update(delta: float) -> void:
 					_fan3_wind_spawned = true
 					last_fan3_wind_wave = foxy.spawn_fan_wind_wave(false, fan_atk3_wind_distance, fan_atk3_wind_push_speed)
 
+	# Ngắt chiêu bằng lướt / nhảy
+	if _cancel_into_dash_or_jump(t):
+		return
+
 	# Nối đòn kế
 	if _queued and t >= _timing.w and obj.is_on_floor():
 		combo_index += 1
@@ -289,10 +346,8 @@ func _update(delta: float) -> void:
 		_start_swing(false)
 		return
 
-	# Sau vùng sát thương: hủy đoạn thu vũ khí bằng nhảy, hoặc bằng di chuyển nếu không chém tiếp
+	# Sau vùng sát thương: hủy đoạn thu vũ khí bằng di chuyển nếu không chém tiếp
 	if t >= _timing.z and not _queued:
-		if control_jump():
-			return
 		if dir != Vector3.ZERO and t >= _timing.w and not _held_from_start:
 			change_state(fsm.states.move)
 			return
@@ -301,3 +356,25 @@ func _update(delta: float) -> void:
 		if combo_index == 0 and _held_from_start and foxy.is_attack_held():
 			foxy._pending_hold_time = _elapsed
 		change_state(next_grounded_state())
+
+
+## Lướt: mọi lúc (kiếm / quạt / súng). Nhảy: mọi lúc trừ trong vùng sát thương – bấm lúc đang quét thì giữ lệnh,
+## quét xong nhảy ngay. Búa: cả lướt lẫn nhảy chỉ sau khi đập xong (hết vùng sát thương của đòn).
+func _cancel_into_dash_or_jump(t: float) -> bool:
+	var heavy := foxy.current_weapon == Foxy3D.WEAPON_HAMMER
+	var swinging := t >= _timing.y and t < _timing.z
+	if is_action_pressed("jump"):
+		_jump_queued = true
+	if is_action_pressed("dash"):
+		_dash_queued = true
+	var allowed := (t >= _timing.z) if heavy else true
+	if _dash_queued and allowed and foxy.can_dash() and fsm.states.has("dash"):
+		_dash_queued = false
+		change_state(fsm.states.dash)
+		return true
+	if _jump_queued and allowed and not swinging and obj.is_on_floor():
+		_jump_queued = false
+		obj.jump()
+		change_state(fsm.states.jump)
+		return true
+	return false

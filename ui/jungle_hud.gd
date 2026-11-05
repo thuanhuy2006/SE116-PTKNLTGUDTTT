@@ -11,6 +11,7 @@ var _weapon: Label
 var _time: Label
 var _arena: Label
 var _msg: Label
+var _amber: Label
 var _hint: Label
 var _msg_left := 0.0
 var _hint_owner := ""
@@ -48,6 +49,9 @@ func _ready() -> void:
 	_time.offset_right = -16
 	_time.offset_top = 14
 	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_amber = _label(root, 17, Color(1.0, 0.78, 0.35))
+	_amber.position = Vector2(18, 72)
+	_amber.text = "Hổ phách rừng: %d" % AmberPickup.total
 	_arena = _label(root, 20, Color(1, 0.7, 0.6))
 	_arena.anchor_left = 0.5
 	_arena.anchor_right = 0.5
@@ -73,7 +77,7 @@ func _ready() -> void:
 	keys.anchor_bottom = 1.0
 	keys.offset_top = -28
 	keys.offset_left = 16
-	keys.text = "WASD: di chuyển · Space: nhảy · J: chém (combo 3 nhát) · E: skill · Q: ultimate · 1 / 4: kiếm / búa · U: ngày ↔ đêm (trong khu ngày đêm)"
+	keys.text = "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · E: skill · R: tuyệt kỹ · 1 / 2 / 4: kiếm / quạt / búa · Q: ngày ↔ đêm (trong khu ngày đêm)"
 
 
 func _label(parent: Node, font_size: int, color: Color) -> Label:
@@ -98,7 +102,7 @@ func _process(delta: float) -> void:
 				_on_hp(_health.hp, _health.max_hp)
 	if _player:
 		var w = _player.get("current_weapon")
-		_weapon.text = "Vũ khí: %s" % ("Búa" if w == &"Hammer" else "Kiếm")
+		_weapon.text = "Vũ khí: %s" % ("Búa" if w == &"Hammer" else ("Quạt" if w == &"Fan" else "Kiếm"))
 	# Ngày / đêm: chỉ hiện trong khu ngày đêm
 	var zone: Node = null
 	for z in get_tree().get_nodes_in_group("day_night_zone"):
@@ -106,7 +110,13 @@ func _process(delta: float) -> void:
 			zone = z
 	if zone:
 		var night: bool = DayNight.is_night
-		_time.text = "%s  %s%s" % [zone.get("zone_name"), "☾ Đêm" if night else "☀ Ngày", "  …" if DayNight.is_switching else "  [U]"]
+		var q := "  …" if DayNight.is_switching else "  [Q]"
+		if zone.get("use_charges") and not DayNight.is_switching:
+			var c: int = zone.get("charges")
+			q = "  [Q] %s" % ("◆" if c > 0 else "◇ cần nạp ở đền")
+			if zone.call("is_locked", _player_pos()):
+				q = "  [Q khóa trong sương]"
+		_time.text = "%s  %s%s" % [zone.get("zone_name"), "☾ Đêm" if night else "☀ Ngày", q]
 		_time.visible = true
 	else:
 		_time.visible = false
@@ -116,6 +126,10 @@ func _process(delta: float) -> void:
 		if a.get("running"):
 			_arena.visible = true
 			_arena.text = "%s – còn %d quái" % [a.get("title"), a.call("remaining")]
+	for c in get_tree().get_nodes_in_group("challenge"):
+		if c.get("running"):
+			_arena.visible = true
+			_arena.text = c.call("status_text")
 	if _msg_left > 0.0:
 		_msg_left -= delta
 		_msg.modulate.a = clampf(_msg_left / 0.4, 0.0, 1.0)
@@ -126,6 +140,11 @@ func _on_hp(hp: int, max_hp: int) -> void:
 	_hp_fill.size.x = BAR_W * k
 	_hp_fill.color = Color(0.92, 0.3, 0.42) if k > 0.3 else Color(1.0, 0.15, 0.15)
 	_hp_label.text = "%d / %d" % [hp, max_hp]
+
+
+func add_amber(amount: int, total: int) -> void:
+	_amber.text = "Hổ phách rừng: %d" % total
+	flash_message("+%d Hổ phách rừng" % amount, 1.2)
 
 
 func flash_message(text: String, seconds := 2.5) -> void:
@@ -143,3 +162,8 @@ func hide_hint(text: String) -> void:
 	if _hint_owner == text:
 		_hint_owner = ""
 		_hint.text = ""
+
+
+func _player_pos() -> Vector3:
+	var ps := get_tree().get_nodes_in_group("player")
+	return (ps[0] as Node3D).global_position if ps.size() > 0 else Vector3.INF

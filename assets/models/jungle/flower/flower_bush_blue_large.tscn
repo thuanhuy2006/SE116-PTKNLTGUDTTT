@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/flower/flower_bush_blue_large_mesh.tres" id="1_1pu64"]
+
+[node name="FlowerBushBlueLarge" type="Node3D" unique_id=884239799]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1411011502]
+mesh = ExtResource("1_1pu64")

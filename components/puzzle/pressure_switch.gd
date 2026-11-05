@@ -14,11 +14,16 @@ enum Mode { HOLD, PULSE }
 @export var pulse_time := 2.0
 ## Mesh mặt công tắc (đổi màu khi bật)
 @export var plate: MeshInstance3D
+## Chỉ vật nặng (group "switch_weight": đá đẩy, Lợn rừng…) mới đè được – Foxy đứng lên không có tác dụng
+@export var heavy_only := false
 
 var is_on := false
 var _bodies: Array[Node3D] = []
 var _pulse_left := 0.0
 var _mat: StandardMaterial3D
+var _plate_y := 0.0
+## Nút lún xuống bấy nhiêu mét khi được đè (model tele_platform: nút cao 0,22 m)
+@export var press_depth := 0.08
 
 
 func _ready() -> void:
@@ -29,6 +34,7 @@ func _ready() -> void:
 	if plate:
 		_mat = StandardMaterial3D.new()
 		plate.material_override = _mat
+		_plate_y = plate.position.y
 	_update_visual()
 
 
@@ -47,6 +53,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _counts(b: Node) -> bool:
+	if heavy_only:
+		return b.is_in_group("switch_weight")
 	return b.is_in_group("player") or b.is_in_group("echo") or b.is_in_group("switch_weight")
 
 
@@ -64,6 +72,8 @@ func _on_body_exited(b: Node3D) -> void:
 
 
 func _update_visual() -> void:
+	if plate:
+		plate.position.y = _plate_y - (press_depth if is_on else 0.0)
 	if _mat:
 		_mat.albedo_color = Color(0.45, 1.0, 0.55) if is_on else Color(0.55, 0.5, 0.42)
 		_mat.emission_enabled = is_on

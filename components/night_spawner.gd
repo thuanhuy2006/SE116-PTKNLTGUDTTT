@@ -2,7 +2,12 @@ class_name NightSpawner
 extends Node3D
 
 ## Quái chỉ xuất hiện ban đêm (GDD 5.1.2 – tinh anh ban đêm). Các ForestEnemy con hiện ra khi trời tối,
-## trời sáng thì lui đi (ẩn, về chỗ cũ, hồi máu). Quái đã bị thanh tẩy thì không quay lại.
+## trời sáng thì lui đi (ẩn, về chỗ cũ). Quái đã bị hạ thì không quay lại.
+
+## Trời sáng thì quái hồi đầy máu (tắt = giữ nguyên máu, để bẫy gai ngày đêm có ý nghĩa)
+@export var heal_on_day := false
+## Chờ bấy nhiêu giây sau khi trời sáng mới cho quái lui (để thấy quái trúng bẫy / choáng)
+@export var hide_delay := 1.2
 
 
 func _ready() -> void:
@@ -11,6 +16,10 @@ func _ready() -> void:
 
 
 func _on_time_changed(night: bool) -> void:
+	if not night and hide_delay > 0.0:
+		await get_tree().create_timer(hide_delay).timeout
+		if DayNight.is_night:
+			return
 	_apply(night, false)
 
 
@@ -27,7 +36,8 @@ func _apply(night: bool, instant: bool) -> void:
 		elif not night and e.active:
 			e.global_position = e.home
 			e.velocity = Vector3.ZERO
-			e.hp = e.max_hp
+			if heal_on_day:
+				e.hp = e.max_hp
 			e.set_active(false)
 
 
