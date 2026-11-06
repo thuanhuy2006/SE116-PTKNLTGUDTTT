@@ -5,22 +5,14 @@ extends SceneTree
 ## Chạy bằng:
 ##   godot --headless --fixed-fps 60 --script res://tests/desert_region_autotest.gd
 
-const REGION_BUILDER := preload("res://tools/desert_region_builder.gd")
+const MAP_PATH := "res://levels/desert/desert_region.tscn"
 
 
 func _initialize() -> void:
-	print("=== [1/3] Đang sinh toàn bộ Assets 3D & Dựng Map Sa Mạc 192×132 ô ===")
-	var builder := REGION_BUILDER.new()
-	var err := builder.build(REGION_BUILDER.OUTPUT, true)
-	if err != OK:
-		push_error("FAIL: Không dựng được desert_region.tscn (err=%d)" % err)
-		quit(1)
-		return
-
-	print("=== [2/3] Đang nạp và kiểm tra cấu trúc res://levels/desert/desert_region.tscn ===")
-	var packed: PackedScene = load(REGION_BUILDER.OUTPUT)
+	print("=== [1/2] Đang nạp và kiểm tra trực tiếp res://levels/desert/desert_region.tscn ===")
+	var packed: PackedScene = load(MAP_PATH)
 	if packed == null:
-		push_error("FAIL: Không load được PackedScene %s" % REGION_BUILDER.OUTPUT)
+		push_error("FAIL: Không load được PackedScene %s" % MAP_PATH)
 		quit(1)
 		return
 
@@ -239,6 +231,77 @@ func _initialize() -> void:
 		ok = false
 	else:
 		print("  + Caravan xe nước ven Ao Làng (Khu 1) & Đội thám hiểm bỏ hoang (Khu 15) kiểm tra PASS!")
+
+	# [5/5] Kiểm tra Cơ chế Giải đố SÚNG & BÚA tại Khu 2 & Khu 3
+	print("=== [5/5] Kiểm tra Cơ chế Giải đố SÚNG & BÚA tại Khu 2 & Khu 3 ===")
+	var gate := lvl.get_node_or_null("Regions/R02_ThungLungLang/VillageNorthGate")
+	var plate_target := lvl.get_node_or_null("Regions/R02_ThungLungLang/VillageNorthGatePlateTarget")
+	if gate == null or plate_target == null:
+		push_error("FAIL: Thiếu VillageNorthGate hoặc VillageNorthGatePlateTarget trong Khu 2")
+		ok = false
+	else:
+		var srcs: Array = gate.get("sources")
+		var linked := false
+		for p in srcs:
+			if str(p).contains("VillageNorthGatePlateTarget"):
+				linked = true
+				break
+		if not linked:
+			push_error("FAIL: VillageNorthGate chưa được liên kết với VillageNorthGatePlateTarget")
+			ok = false
+		else:
+			print("  + VillageNorthGate liên kết thành công với PlatePopupTarget (%s)" % str(srcs[0]))
+
+		# Thử bắn súng vào target
+		plate_target.set("_player_on_plate", true)
+		if plate_target.has_method("on_shot"):
+			plate_target.call("on_shot")
+			if plate_target.get("is_on") == true:
+				print("  + PlatePopupTarget kích hoạt thành công bằng Súng (is_on = true)!")
+			else:
+				push_error("FAIL: PlatePopupTarget không kích hoạt sau on_shot")
+				ok = false
+
+	# Kiểm tra Khu 3 Cồn Cát (Quái vật) & Cơ chế Búa tại BlastRockPile
+	var r3 := lvl.get_node_or_null("Regions/R03_ConCat")
+	if r3 == null:
+		push_error("FAIL: Thiếu Regions/R03_ConCat")
+		ok = false
+	else:
+		var t1_spawns := 0
+		var t3_spawns := 0
+		for c in r3.get_children():
+			if c.name.begins_with("MobSpawn_DuneTerrace1"):
+				t1_spawns += 1
+			elif c.name.begins_with("MobSpawn_DuneTerrace3"):
+				t3_spawns += 1
+		if t1_spawns < 3 or t3_spawns < 3:
+			push_error("FAIL: Chưa đủ Marker spawn quái tại Khu 3 (Thềm 1: %d, Thềm 3: %d)" % [t1_spawns, t3_spawns])
+			ok = false
+		else:
+			print("  + Bố trí đầy đủ Marker3D spawn quái tại Thềm 1/3 và Thềm 3/3 Cồn Cát!")
+
+	# Kiểm tra BlastRockPile: chỉ vỡ bằng Búa, không nổ bởi bom
+	var blast_rock := lvl.get_node_or_null("BlastRockPile")
+	if blast_rock == null:
+		push_error("FAIL: Thiếu BlastRockPile trong map desert_region.tscn")
+		ok = false
+	else:
+		blast_rock.explode(Vector3.ZERO, 2.0)
+		if blast_rock.get("is_destroyed") == true:
+			push_error("FAIL: BlastRockPile không được nổ bởi bom!")
+			ok = false
+		else:
+			print("  + BlastRockPile không bị nổ bởi bom/TNT!")
+		var player := lvl.get_node_or_null("Player")
+		if player != null:
+			player.set("current_weapon", &"Hammer")
+			blast_rock.on_tail_hit(player.global_position)
+			if blast_rock.get("is_destroyed") == true:
+				print("  + BlastRockPile đập vỡ thành công bằng BÚA (Hammer)!")
+			else:
+				push_error("FAIL: BlastRockPile không vỡ khi đập bằng Búa")
+				ok = false
 
 	lvl.free()
 	if ok:

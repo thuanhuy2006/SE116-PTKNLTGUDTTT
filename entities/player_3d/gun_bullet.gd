@@ -215,6 +215,13 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 			caster.emit_signal("attack_landed", enemy)
 		return
 
+	if enemy.has_method("on_shot"):
+		enemy.call("on_shot", impact_pos)
+		_spawn_hit_spark(impact_pos)
+		if caster != null and is_instance_valid(caster) and caster.has_signal("attack_landed"):
+			caster.emit_signal("attack_landed", enemy)
+		return
+
 	var push_dir := Vector3(direction.x, 0.0, direction.z)
 	if push_dir.length_squared() < 0.0001:
 		push_dir = Vector3.BACK
@@ -256,6 +263,11 @@ func _try_trigger_puzzle_object(col: Node, impact_pos: Vector3) -> bool:
 		if cur.is_in_group("wind_chime_totem") and cur.has_method("trigger"):
 			_hit_ids[iid] = true
 			cur.call("trigger")
+			_spawn_hit_spark(impact_pos)
+			return true
+		if cur.has_method("on_shot"):
+			_hit_ids[iid] = true
+			cur.call("on_shot", impact_pos)
 			_spawn_hit_spark(impact_pos)
 			return true
 		cur = cur.get_parent()
