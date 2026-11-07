@@ -278,6 +278,244 @@ func _run() -> void:
 	_check(socket1.is_satisfied() == false, "Socket1 không còn thỏa mãn sau khi reset khối")
 	_check(socket2.is_satisfied() == false, "Socket2 không còn thỏa mãn sau khi reset khối")
 
+	# ========================================================
+	# [6/8] Kiểm tra đụn cát thổi bay BlowableSandPile
+	# ========================================================
+	print("\n[6/8] Kiểm tra BlowableSandPile...")
+	var sand_pile_script = load("res://components/puzzle/blowable_sand_pile.gd")
+	var reflector_script = load("res://components/puzzle/desert_reflector_block.gd")
+	var gun_bullet_script = load("res://entities/player_3d/gun_bullet.gd")
+	var plate_target_script = load("res://components/puzzle/plate_popup_target.gd")
+
+	_check(sand_pile_script != null, "Phải tải được script blowable_sand_pile.gd")
+	_check(reflector_script != null, "Phải tải được script desert_reflector_block.gd")
+	if sand_pile_script == null or reflector_script == null:
+		test_root.free()
+		print("=== CÓ %d KIỂM THỬ THẤT BẠI! ===" % _failures)
+		quit(1)
+		return
+
+	var sand_pile = sand_pile_script.new()
+	sand_pile.name = "BlowableSandPile"
+	sand_pile.position = Vector3(2.0, 0.0, 0.0)
+	test_root.add_child(sand_pile)
+
+	_check(sand_pile.is_in_group(&"tail_hittable"), "BlowableSandPile phải thuộc group 'tail_hittable'")
+	_check(sand_pile.is_in_group(&"wind_pushable"), "BlowableSandPile phải thuộc group 'wind_pushable'")
+	_check(sand_pile.is_in_group(&"no_gun_auto_aim"), "BlowableSandPile phải thuộc group 'no_gun_auto_aim'")
+	_check(sand_pile.collision_layer == (1 | 4), "BlowableSandPile collision_layer ban đầu phải là 1 | 4")
+	_check(sand_pile.get_node_or_null("Visuals") != null, "BlowableSandPile phải có Visuals LowPolyKit")
+
+	# Đặt khối phản xạ ở (0, 0, 0), đụn cát ở (2, 0, 0) chặn đường trượt sang +X
+	var sand_test_block = reflector_script.new()
+	sand_test_block.name = "SandTestReflectorBlock"
+	sand_test_block.position = Vector3(0.0, 0.0, 0.0)
+	test_root.add_child(sand_test_block)
+
+	attacker.position = Vector3(-1.5, 0.0, 0.0)
+	sand_test_block.on_tail_hit(attacker)
+	sand_test_block.complete_slide_instantly()
+	_check(sand_test_block.global_position.is_equal_approx(Vector3(0.0, 0.0, 0.0)),
+		"BlowableSandPile chưa thổi phải chặn đường trượt của khối đá (khối vẫn ở: %s)" % str(sand_test_block.global_position))
+
+	# Đánh bằng vũ khí khác Quạt -> chỉ rung nhẹ, không bay mất
+	var sword_user := Node3D.new()
+	var sword_script := GDScript.new()
+	sword_script.source_code = "extends Node3D\nvar current_weapon: StringName = &\"Sword\"\n"
+	sword_script.reload()
+	sword_user.set_script(sword_script)
+	test_root.add_child(sword_user)
+	sand_pile.on_tail_hit(sword_user)
+	_check(sand_pile.collision_layer == (1 | 4), "BlowableSandPile không bị thổi bay khi đánh bằng Kiếm")
+	sword_user.free()
+
+	# Thổi gió từ Quạt qua apply_wind_impulse() -> tắt va chạm ngay lập tức
+	sand_pile.apply_wind_impulse(Vector3(12.0, 0.0, 0.0))
+	_check(sand_pile.collision_layer == 0, "BlowableSandPile phải tắt collision_layer = 0 sau khi nhận apply_wind_impulse()")
+
+	# Đẩy lại khối đá từ (-1.5, 0, 0) -> trượt qua ô (2, 0, 0) thành công!
+	sand_test_block.on_tail_hit(attacker)
+	sand_test_block.complete_slide_instantly()
+	_check(sand_test_block.global_position.is_equal_approx(Vector3(2.0, 0.0, 0.0)),
+		"Sau khi thổi bay BlowableSandPile, khối đá trượt vào được ô (2, 0, 0) (thực tế: %s)" % str(sand_test_block.global_position))
+	sand_test_block.free()
+
+	# ========================================================
+	# [7/8] Kiểm tra khối gương phản xạ DesertReflectorBlock
+	# ========================================================
+	print("\n[7/8] Kiểm tra DesertReflectorBlock (SW & ES)...")
+	var ref_sw = reflector_script.new()
+	ref_sw.name = "TestReflectorSW"
+	ref_sw.mirror_variant = "SW"
+	ref_sw.position = Vector3(-6.0, 0.0, 0.0)
+	test_root.add_child(ref_sw)
+
+	var ref_es = reflector_script.new()
+	ref_es.name = "TestReflectorES"
+	ref_es.mirror_variant = "ES"
+	ref_es.position = Vector3(-10.0, 0.0, 0.0)
+	test_root.add_child(ref_es)
+
+	_check(ref_sw.is_in_group(&"tail_hittable"), "DesertReflectorBlock phải thuộc group 'tail_hittable'")
+	_check(ref_sw.is_in_group(&"no_gun_auto_aim"), "DesertReflectorBlock phải thuộc group 'no_gun_auto_aim'")
+	_check(ref_sw.get_node_or_null("Visuals") != null, "DesertReflectorBlock phải có Visuals LowPolyKit")
+
+	# Kiểm tra vector phản xạ 90 độ trên biến thể SW (Nam +Z <-> Tây -X)
+	_check(ref_sw.try_reflect_bullet(Vector3(0.0, 0.0, -1.0)).is_equal_approx(Vector3(-1.0, 0.0, 0.0)),
+		"Reflector SW: đạn bay hướng Bắc (0,0,-1) vào cổng Nam phải dội sang Tây (-1,0,0)")
+	_check(ref_sw.try_reflect_bullet(Vector3(1.0, 0.0, 0.0)).is_equal_approx(Vector3(0.0, 0.0, 1.0)),
+		"Reflector SW: đạn bay hướng Đông (1,0,0) vào cổng Tây phải dội sang Nam (0,0,1)")
+	_check(ref_sw.try_reflect_bullet(Vector3(0.0, 0.0, 1.0)) == Vector3.ZERO,
+		"Reflector SW: đạn bắn vào mặt lưng Bắc phải trả về Vector3.ZERO")
+	_check(ref_sw.try_reflect_bullet(Vector3(-1.0, 0.0, 0.0)) == Vector3.ZERO,
+		"Reflector SW: đạn bắn vào mặt lưng Đông phải trả về Vector3.ZERO")
+
+	# Kiểm tra vector phản xạ 90 độ trên biến thể ES (Đông +X <-> Nam +Z)
+	_check(ref_es.try_reflect_bullet(Vector3(-1.0, 0.0, 0.0)).is_equal_approx(Vector3(0.0, 0.0, 1.0)),
+		"Reflector ES: đạn bay hướng Tây (-1,0,0) vào cổng Đông phải dội sang Nam (0,0,1)")
+	_check(ref_es.try_reflect_bullet(Vector3(0.0, 0.0, -1.0)).is_equal_approx(Vector3(1.0, 0.0, 0.0)),
+		"Reflector ES: đạn bay hướng Bắc (0,0,-1) vào cổng Nam phải dội sang Đông (1,0,0)")
+	_check(ref_es.try_reflect_bullet(Vector3(1.0, 0.0, 0.0)) == Vector3.ZERO,
+		"Reflector ES: đạn bắn vào mặt lưng Tây phải trả về Vector3.ZERO")
+	_check(ref_es.try_reflect_bullet(Vector3(0.0, 0.0, 1.0)) == Vector3.ZERO,
+		"Reflector ES: đạn bắn vào mặt lưng Bắc phải trả về Vector3.ZERO")
+
+	# ========================================================
+	# [8/8] Mô phỏng trọn vẹn bài toán Tầng 3 (Bục + Bia + Vật chắn + 2 Gương phản xạ)
+	# ========================================================
+	print("\n[8/8] Mô phỏng trọn vẹn bài toán Tầng 3...")
+	var t3_floor := StaticBody3D.new()
+	t3_floor.name = "Terrace3Floor"
+	t3_floor.collision_layer = 1
+	var t3_floor_col := CollisionShape3D.new()
+	var t3_floor_box := BoxShape3D.new()
+	t3_floor_box.size = Vector3(60.0, 1.0, 60.0)
+	t3_floor_col.shape = t3_floor_box
+	t3_floor_col.position = Vector3(50.0, 16.5, 60.0)
+	t3_floor.add_child(t3_floor_col)
+	test_root.add_child(t3_floor)
+
+	var t3_plate = plate_target_script.new()
+	t3_plate.name = "Terrace3PlateTarget"
+	t3_plate.position = Vector3(57.0, 17.0, 65.0)
+	test_root.add_child(t3_plate)
+
+	var plate_area := Area3D.new()
+	plate_area.name = "PlateArea"
+	var plate_col := CollisionShape3D.new()
+	var plate_cyl := CylinderShape3D.new()
+	plate_cyl.radius = 1.2
+	plate_cyl.height = 0.3
+	plate_col.shape = plate_cyl
+	plate_col.position = Vector3(0.0, 0.15, 0.0)
+	plate_area.add_child(plate_col)
+	t3_plate.add_child(plate_area)
+
+	var target_pillar := StaticBody3D.new()
+	target_pillar.name = "TargetPillar"
+	target_pillar.position = Vector3(-12.0, 0.0, 0.0) # Thế giới: (45, 17, 65)
+	var target_body := AnimatableBody3D.new()
+	target_body.name = "TargetBody"
+	target_body.collision_layer = 1
+	var target_col := CollisionShape3D.new()
+	var target_sph := SphereShape3D.new()
+	target_sph.radius = 0.65
+	target_col.shape = target_sph
+	target_col.position = Vector3(0.0, 1.25, 0.0)
+	target_body.add_child(target_col)
+	target_pillar.add_child(target_body)
+	t3_plate.add_child(target_pillar)
+	t3_plate._ready()
+
+	var t3_gate = root_gate_script.new()
+	t3_gate.name = "Terrace3Gate"
+	var t3_bars := Node3D.new()
+	t3_bars.name = "Bars"
+	t3_gate.add_child(t3_bars)
+	var t3_body := StaticBody3D.new()
+	t3_body.name = "Body"
+	var t3_gcol := CollisionShape3D.new()
+	t3_gcol.shape = BoxShape3D.new()
+	t3_body.add_child(t3_gcol)
+	t3_gate.add_child(t3_body)
+	var t3_sources: Array[NodePath] = [t3_plate.get_path()]
+	t3_gate.sources = t3_sources
+	t3_gate.stay_open = true
+	test_root.add_child(t3_gate)
+
+	# Khối đá chặn đường bắn thẳng tại (51, 17, 65)
+	var shot_blocker := StaticBody3D.new()
+	shot_blocker.name = "DuneShotBlocker"
+	shot_blocker.collision_layer = 1
+	shot_blocker.add_to_group(&"bullet_blocker")
+	shot_blocker.position = Vector3(51.0, 17.0, 65.0)
+	var sb_col := CollisionShape3D.new()
+	var sb_box := BoxShape3D.new()
+	sb_box.size = Vector3(2.0, 3.0, 2.0)
+	sb_col.shape = sb_box
+	sb_col.position = Vector3(0.0, 1.5, 0.0)
+	shot_blocker.add_child(sb_col)
+	test_root.add_child(shot_blocker)
+
+	# Người chơi bước lên bục (57, 17, 65)
+	var player_dummy := CharacterBody3D.new()
+	player_dummy.name = "Player"
+	player_dummy.add_to_group(&"player")
+	player_dummy.position = Vector3(57.0, 17.0, 65.0)
+	test_root.add_child(player_dummy)
+	t3_plate._on_plate_body_entered(player_dummy)
+
+	# 1. Bắn thẳng từ (57, 17, 65) sang Tây (-1, 0, 0) -> bị DuneShotBlocker chặn lại
+	var bullet_direct = gun_bullet_script.new()
+	bullet_direct.caster = player_dummy
+	bullet_direct.direction = Vector3(-1.0, 0.0, 0.0)
+	test_root.add_child(bullet_direct)
+	bullet_direct.global_position = Vector3(57.0, 18.25, 65.0)
+
+	for step in 80:
+		if not is_instance_valid(bullet_direct) or bullet_direct.is_queued_for_deletion():
+			break
+		bullet_direct._physics_process(0.016)
+	t3_gate._physics_process(0.016)
+
+	_check(t3_plate.is_on == false, "Bắn thẳng sang Tây phải bị DuneShotBlocker chặn, bia không kích hoạt")
+	_check(t3_gate.is_open == false, "Cổng Tầng 3 không được mở khi đạn bị DuneShotBlocker chặn")
+
+	# 2. Đặt Reflector_SW tại (57, 17, 59) và Reflector_ES tại (45, 17, 59)
+	var reflector_sw = reflector_script.new()
+	reflector_sw.name = "Reflector_SW"
+	reflector_sw.mirror_variant = "SW"
+	reflector_sw.position = Vector3(57.0, 17.0, 59.0)
+	test_root.add_child(reflector_sw)
+
+	var reflector_es = reflector_script.new()
+	reflector_es.name = "Reflector_ES"
+	reflector_es.mirror_variant = "ES"
+	reflector_es.position = Vector3(45.0, 17.0, 59.0)
+	test_root.add_child(reflector_es)
+
+	# Bắn về hướng Bắc (0, 0, -1) từ bục (57, 17, 65)
+	var bullet_ricochet = gun_bullet_script.new()
+	bullet_ricochet.caster = player_dummy
+	bullet_ricochet.direction = Vector3(0.0, 0.0, -1.0)
+	test_root.add_child(bullet_ricochet)
+	bullet_ricochet.global_position = Vector3(57.0, 18.25, 65.0)
+
+	for step in 120:
+		if not is_instance_valid(bullet_ricochet) or bullet_ricochet.is_queued_for_deletion():
+			break
+		bullet_ricochet._physics_process(0.016)
+	t3_gate._physics_process(0.016)
+
+	_check(reflector_sw.global_position.is_equal_approx(Vector3(57.0, 17.0, 59.0)),
+		"Reflector_SW không bị đạn đẩy lệch khỏi vị trí (57, 17, 59)")
+	_check(reflector_es.global_position.is_equal_approx(Vector3(45.0, 17.0, 59.0)),
+		"Reflector_ES không bị đạn đẩy lệch khỏi vị trí (45, 17, 59)")
+	_check(t3_plate.is_on == true,
+		"Đạn bắn hướng Bắc -> dội Reflector_SW sang Tây -> dội Reflector_ES sang Nam phải trúng TargetBody tại (45, 17, 65)")
+	_check(t3_gate.is_open == true,
+		"Cổng Tầng 3 phải mở sau khi đạn dội qua 2 gương trúng bia ngắm")
+
 	test_root.free()
 	if _failures > 0:
 		print("=== CÓ %d KIỂM THỬ THẤT BẠI! ===" % _failures)
