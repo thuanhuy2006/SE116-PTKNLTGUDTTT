@@ -7,8 +7,20 @@ extends SceneTree
 ## Chạy:
 ##   cmd /c '""C:\Users\thuan_fr3ixwx\OneDrive\Desktop\Godot_v4.7.2-stable_win64.exe"" --headless --fixed-fps 60 --path . --script res://tests/test_gun_gate_and_hammer_geyser.gd'
 
+var _failures: int = 0
+
+
 func _initialize() -> void:
 	_run.call_deferred()
+
+
+func _check(cond: bool, msg: String) -> void:
+	if not cond:
+		_failures += 1
+		push_error("FAIL: %s" % msg)
+		print("FAIL: %s" % msg)
+	else:
+		print("PASS: %s" % msg)
 
 
 func _run() -> void:
@@ -92,6 +104,17 @@ func _run() -> void:
 	assert(plate_target.is_on == true, "PlatePopupTarget phải bật is_on = true khi bị bắn trúng")
 	print("  -> TEST 1 PASS: Plate trồi sụt đúng và chỉ Súng mới kích hoạt được!")
 
+	# Kiểm tra đồ họa sa mạc chỉnh chu đã được tạo trên PlatePopupTarget
+	var puzzle: Node3D = plate_target
+	var desert_plate_vis: Node3D = puzzle.get_node_or_null("PlateArea/DesertPlateVisuals")
+	var desert_target_vis: Node3D = puzzle.get_node_or_null("TargetBody/DesertTargetVisuals")
+	if desert_target_vis == null:
+		desert_target_vis = puzzle.get_node_or_null("TargetPillar/TargetBody/DesertTargetVisuals")
+	_check(desert_plate_vis != null and desert_plate_vis.get_child_count() >= 4,
+		"PlatePopupTarget tạo cụm đồ họa bệ đá sa mạc chi tiết (DesertPlateVisuals)")
+	_check(desert_target_vis != null and desert_target_vis.get_child_count() >= 4,
+		"PlatePopupTarget tạo cụm đồ họa trụ bia ngắm obelisk sa mạc (DesertTargetVisuals)")
+
 	# ========================================================
 	# [2/3] Test RootGate nhận nguồn từ PlatePopupTarget
 	# ========================================================
@@ -111,7 +134,8 @@ func _run() -> void:
 	gate_bars.name = "Bars"
 	root_gate.add_child(gate_bars)
 
-	root_gate.sources = [NodePath("../PlatePopupTarget")]
+	var gate_sources: Array[NodePath] = [NodePath("../PlatePopupTarget")]
+	root_gate.sources = gate_sources
 	root_gate.stay_open = true
 
 	# Cho physics chạy 1 frame để RootGate cập nhật
@@ -143,5 +167,9 @@ func _run() -> void:
 	print("  -> TEST 3 PASS: BlastRockPile không nổ bởi bom và chỉ vỡ khi dùng Búa!")
 
 	test_root.free()
-	print("=== TẤT CẢ UNIT TESTS ĐỀU PASS! ===")
-	quit(0)
+	if _failures > 0:
+		print("=== CÓ %d KIỂM THỬ THẤT BẠI! ===" % _failures)
+		quit(1)
+	else:
+		print("=== TẤT CẢ UNIT TESTS ĐỀU PASS (0 thất bại)! ===")
+		quit(0)
