@@ -23,6 +23,8 @@ const gold_col := Color(0.95, 0.78, 0.22)
 
 @export var stay_active: bool = true
 @export var popup_height: float = 2.4
+@export var hidden_y: float = 0.0
+@export var popped_y: float = 2.4
 @export var plate_depth: float = 0.12
 
 var is_on: bool = false
@@ -48,6 +50,9 @@ func _ready() -> void:
 			plate_area.body_entered.connect(_on_plate_body_entered)
 		if not plate_area.body_exited.is_connected(_on_plate_body_exited):
 			plate_area.body_exited.connect(_on_plate_body_exited)
+	var tb := _find_target_body()
+	if tb and (hidden_y != 0.0 or popped_y != 2.4):
+		tb.position.y = hidden_y
 	ensure_desert_visuals()
 	update_visual_state()
 
@@ -247,7 +252,7 @@ func _animate_target(popped: bool) -> void:
 	if _tween and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween()
-	var target_y := popup_height if popped else 0.0
+	var target_y := popped_y if popped else hidden_y
 	_tween.tween_property(tb, "position:y", target_y, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT if popped else Tween.EASE_IN)
 
 
@@ -257,7 +262,7 @@ func on_shot(_bullet_or_pos = null) -> void:
 		return
 	var tb := _find_target_body()
 	# Chỉ kích hoạt khi người chơi đang đứng trên bệ dẫm hoặc bia ngắm đang trồi lên
-	if not _player_on_plate and (tb == null or tb.position.y < popup_height * 0.5):
+	if not _player_on_plate and (tb == null or tb.position.y < lerpf(hidden_y, popped_y, 0.5)):
 		return
 
 	is_on = true
@@ -268,7 +273,7 @@ func on_shot(_bullet_or_pos = null) -> void:
 	if tb:
 		if _tween and _tween.is_valid():
 			_tween.kill()
-		tb.position.y = popup_height
+		tb.position.y = popped_y
 		var punch_node: Node3D = _desert_target_vis if _desert_target_vis != null else tb
 		var punch := create_tween()
 		punch.tween_property(punch_node, "scale", Vector3(1.25, 0.8, 1.25), 0.08)

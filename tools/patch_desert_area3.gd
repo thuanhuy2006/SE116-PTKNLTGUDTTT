@@ -328,6 +328,8 @@ func _initialize() -> void:
 	var gun_puzzle = PLATE_TARGET_SCRIPT.new()
 	gun_puzzle.name = "DuneGunPuzzle_T3"
 	gun_puzzle.position = Vector3(57.0, 17.0, 65.0)
+	gun_puzzle.hidden_y = -2.4
+	gun_puzzle.popped_y = 0.0
 
 	var plate_area := Area3D.new()
 	plate_area.name = "PlateArea"
@@ -356,6 +358,7 @@ func _initialize() -> void:
 	var target_body := AnimatableBody3D.new()
 	target_body.name = "TargetBody"
 	target_body.collision_layer = 1
+	target_body.position.y = -2.4
 	var tb_col := CollisionShape3D.new()
 	tb_col.name = "CollisionShape3D"
 	var tb_sph := SphereShape3D.new()
@@ -513,7 +516,7 @@ func _make_shot_blocker(parent: Node, n: String, pos: Vector3) -> StaticBody3D:
 	sb.name = n
 	sb.position = pos
 	sb.collision_layer = 1
-	sb.add_to_group(&"bullet_blocker")
+	sb.add_to_group(&"bullet_blocker", true)
 
 	var col := CollisionShape3D.new()
 	col.name = "CollisionShape3D"

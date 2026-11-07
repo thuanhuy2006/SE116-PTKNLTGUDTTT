@@ -398,6 +398,8 @@ func _run() -> void:
 	var t3_plate = plate_target_script.new()
 	t3_plate.name = "Terrace3PlateTarget"
 	t3_plate.position = Vector3(57.0, 17.0, 65.0)
+	t3_plate.hidden_y = -2.4
+	t3_plate.popped_y = 0.0
 	test_root.add_child(t3_plate)
 
 	var plate_area := Area3D.new()
@@ -417,6 +419,7 @@ func _run() -> void:
 	var target_body := AnimatableBody3D.new()
 	target_body.name = "TargetBody"
 	target_body.collision_layer = 1
+	target_body.position.y = -2.4
 	var target_col := CollisionShape3D.new()
 	var target_sph := SphereShape3D.new()
 	target_sph.radius = 0.65
@@ -464,6 +467,11 @@ func _run() -> void:
 	player_dummy.position = Vector3(57.0, 17.0, 65.0)
 	test_root.add_child(player_dummy)
 	t3_plate._on_plate_body_entered(player_dummy)
+	if t3_plate._tween and t3_plate._tween.is_valid():
+		t3_plate._tween.kill()
+	target_body.position.y = t3_plate.popped_y
+	await physics_frame
+	await physics_frame
 
 	# 1. Bắn thẳng từ (57, 17, 65) sang Tây (-1, 0, 0) -> bị DuneShotBlocker chặn lại
 	var bullet_direct = gun_bullet_script.new()
@@ -493,6 +501,7 @@ func _run() -> void:
 	reflector_es.mirror_variant = "ES"
 	reflector_es.position = Vector3(45.0, 17.0, 59.0)
 	test_root.add_child(reflector_es)
+	await physics_frame
 
 	# Bắn về hướng Bắc (0, 0, -1) từ bục (57, 17, 65)
 	var bullet_ricochet = gun_bullet_script.new()
