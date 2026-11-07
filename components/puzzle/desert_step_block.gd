@@ -115,6 +115,11 @@ func _build_visuals() -> void:
 		_KIT.add_mesh(vis, _KIT.box(Vector3(1.84, 0.14, 1.84), _KIT.C_RUNE, 0.0, 207), Vector3(0.0, 2.925, 0.0), Vector3.ZERO, rune_glow_mat)
 
 
+## Kháng đạn súng (GunBullet gọi on_shot nếu có, không kích hoạt on_tail_hit)
+func on_shot(_impact_pos: Variant = null) -> void:
+	pass
+
+
 ## Nhận đòn đánh (quật đuôi)
 func on_tail_hit(source: Variant = null, _from_echo: bool = false) -> void:
 	if _is_moving:
@@ -206,11 +211,19 @@ func _can_move_to(target: Vector3, _dir: Vector3) -> bool:
 
 ## Hiệu ứng nảy nhẹ khi đụng vật cản không thể đi tiếp
 func _shake_bump(dir: Vector3) -> void:
+	if _is_moving:
+		return
+	_is_moving = true
+	var base_pos := global_position
 	if _tween and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(self, "global_position", global_position + dir * 0.12, 0.05)
-	_tween.tween_property(self, "global_position", global_position, 0.07)
+	_tween.tween_property(self, "global_position", base_pos + dir * 0.12, 0.05)
+	_tween.tween_property(self, "global_position", base_pos, 0.07)
+	_tween.tween_callback(func():
+		global_position = base_pos
+		_is_moving = false
+	)
 
 
 ## Bắt đầu trượt sang vị trí đích

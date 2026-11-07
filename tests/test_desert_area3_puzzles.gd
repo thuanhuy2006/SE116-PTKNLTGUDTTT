@@ -2,9 +2,9 @@ extends SceneTree
 
 ## Unit test độc lập kiểm tra Puzzle Tầng 1 (Area 3):
 ## 1. DesertStepBlock: Kích thước va chạm & đồ họa LowPolyKit cho khối 1 ô (2m) và 2 ô (4m).
-## 2. DesertStepBlock: Đẩy bằng on_tail_hit(), di chuyển 2m theo trục lưới, bị chặn bởi vật cản / không có sàn, bỏ qua đạn súng.
-## 3. DesertSocketPlate: Nhận diện đúng chiều cao khối (1 ô vs 2 ô), cập nhật is_satisfied & is_on.
-## 4. RootGate: Mở khi cả 2 ổ (ổ 1 ô và ổ 2 ô) đều thỏa mãn.
+## 2. DesertStepBlock: Đẩy bằng on_tail_hit(), di chuyển 2m theo trục lưới, bị chặn bởi vật cản / không có sàn, chống trôi lưới khi quất liên tiếp, bỏ qua đạn súng qua on_shot.
+## 3. DesertSocketPlate: Nhận diện đúng chiều cao khối (1 ô vs 2 ô), cao độ Y, đổi required_height_cells lúc runtime an toàn.
+## 4. RootGate: Mở khi cả 2 ổ thỏa mãn, hàm open() guard chống gọi lặp gây kill tween liên tục.
 ## 5. DesertResetPedestal: Quật đuôi kích hoạt reset_to_spawn() đưa cả 2 khối về vị trí ban đầu.
 
 var _failures: int = 0
@@ -60,6 +60,7 @@ func _run() -> void:
 	_check(block1.is_in_group(&"tail_hittable"), "Block1 phải thuộc group 'tail_hittable'")
 	_check(block1.is_in_group(&"desert_step_block"), "Block1 phải thuộc group 'desert_step_block'")
 	_check(block1.is_in_group(&"no_gun_auto_aim"), "Block1 phải thuộc group 'no_gun_auto_aim'")
+	_check(block1.has_method("on_shot"), "Block1 phải có hàm on_shot() để kháng đạn súng")
 	_check(block1.collision_layer == (1 | 4), "Block1 collision_layer phải là 1 | 4 (5)")
 
 	var col1 := block1.get_node_or_null("CollisionShape3D") as CollisionShape3D
@@ -119,9 +120,11 @@ func _run() -> void:
 	# Đánh tiếp từ vị trí x=0.5 -> Khối cố đi vào x=4.0 nhưng bị cản -> Phải giữ nguyên ở x=2.0
 	attacker.position = Vector3(0.5, 0.0, 0.0)
 	block1.on_tail_hit(attacker)
+	# Kiểm tra quất liên tiếp vào khối bị cản không gây lệch lưới tọa độ
+	block1.on_tail_hit(attacker)
 	block1.complete_slide_instantly()
 	_check(block1.global_position.is_equal_approx(Vector3(2.0, 0.0, 0.0)),
-		"Block1 không được đi xuyên qua vật cản (vẫn ở: %s)" % str(block1.global_position))
+		"Block1 không bị trôi lệch khỏi lưới tọa độ khi quất đuôi liên tiếp vào vật cản (vẫn ở: %s)" % str(block1.global_position))
 
 	# Xóa vật cản
 	obstacle.free()
@@ -133,6 +136,7 @@ func _run() -> void:
 	bullet_dummy.position = Vector3(0.5, 1.0, 0.0)
 	test_root.add_child(bullet_dummy)
 
+	block1.on_shot(bullet_dummy.global_position)
 	block1.on_tail_hit(bullet_dummy)
 	block1.complete_slide_instantly()
 	_check(block1.global_position.is_equal_approx(Vector3(2.0, 0.0, 0.0)),
@@ -163,10 +167,25 @@ func _run() -> void:
 	_check(socket1.is_satisfied() == true, "Socket1 (cần khối 1 ô) phải nhận diện được Block1")
 	_check(socket1.is_on == true, "Socket1.is_on phải là true khi thỏa mãn")
 
+	# Kiểm tra cao độ Y: nếu khối ở độ cao khác (> 1.0m), ổ không kích hoạt
+	block1.global_position = Vector3(2.0, 2.5, 0.0)
+	socket1.evaluate_socket()
+	_check(socket1.is_satisfied() == false, "Socket1 không kích hoạt nếu khối cách ổ quá 1.0m theo trục Y")
+	block1.global_position = Vector3(2.0, 0.0, 0.0)
+	socket1.evaluate_socket()
+
 	# Nếu chuyển Block1 sang socket2 (cần khối 2 ô): Socket2 KHÔNG được thỏa mãn
 	block1.global_position = Vector3(10.0, 0.0, 0.0)
 	socket2.evaluate_socket()
 	_check(socket2.is_satisfied() == false, "Socket2 (cần khối 2 ô) không chấp nhận khối 1 ô")
+
+	# Kiểm tra thay đổi required_height_cells lúc runtime không gây lỗi freed instance
+	socket2.required_height_cells = 1
+	socket2.evaluate_socket()
+	_check(socket2.is_satisfied() == true, "Socket2 sau khi đổi required_height_cells = 1 nhận khối 1 ô")
+	socket2.required_height_cells = 2
+	socket2.evaluate_socket()
+	_check(socket2.is_satisfied() == false, "Socket2 đổi lại 2 ô không nhận khối 1 ô")
 
 	# Đưa block1 về lại socket1 (2, 0, 0), block2 đặt đúng vào socket2 (10, 0, 0)
 	block1.global_position = Vector3(2.0, 0.0, 0.0)
@@ -218,6 +237,11 @@ func _run() -> void:
 	gate._physics_process(0.016)
 	_check(gate.is_open == true, "RootGate phải mở khi cả 2 ổ socket đều thỏa mãn")
 
+	# Gọi lặp gate.open() khi đã mở không gây lỗi và không reset trạng thái
+	gate.open()
+	gate.open()
+	_check(gate.is_open == true, "gate.open() an toàn và giữ nguyên trạng thái khi gọi lặp lại")
+
 	# ========================================================
 	# [5/5] Kiểm tra trụ reset DesertResetPedestal
 	# ========================================================
@@ -231,6 +255,7 @@ func _run() -> void:
 
 	_check(pedestal.is_in_group(&"tail_hittable"), "ResetPedestal phải thuộc group 'tail_hittable'")
 	_check(pedestal.is_in_group(&"no_gun_auto_aim"), "ResetPedestal phải thuộc group 'no_gun_auto_aim'")
+	_check(pedestal.has_method("on_shot"), "ResetPedestal phải có hàm on_shot() để kháng đạn súng")
 	_check(pedestal.collision_layer == (1 | 4), "ResetPedestal collision_layer phải là 1 | 4 (5)")
 	_check(pedestal.get_node_or_null("Visuals") != null, "ResetPedestal phải có Visuals LowPolyKit")
 

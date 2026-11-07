@@ -77,6 +77,11 @@ func _build_visuals() -> void:
 	_KIT.add_mesh(vis, _KIT.cone(0.28, 0.35, 6, AMBER_COLOR, 0.0, 405), Vector3(0.0, 1.25, 0.0), Vector3(PI, 0.0, 0.0), _crystal_mat)
 
 
+## Kháng đạn súng (GunBullet gọi on_shot nếu có, không kích hoạt on_tail_hit)
+func on_shot(_impact_pos: Variant = null) -> void:
+	pass
+
+
 ## Nhận đòn quất đuôi để reset câu đố
 func on_tail_hit(_source: Variant = null, _from_echo: bool = false) -> void:
 	# Gọi reset_to_spawn trên tất cả các node mục tiêu

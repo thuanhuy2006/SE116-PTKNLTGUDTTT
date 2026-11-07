@@ -71,12 +71,19 @@ func _set_open(open: bool) -> void:
 
 ## Mở cổng bằng mã lệnh / cơ chế giải đố bên ngoài
 func open() -> void:
+	if _locked_open and is_open:
+		return
 	_locked_open = true
-	_set_open(true)
+	if not is_open:
+		_set_open(true)
 
 
 ## Đóng cổng lại
 func close() -> void:
+	if not _locked_open and not is_open:
+		return
 	_locked_open = false
-	_set_open(false)
+	if is_open:
+		_set_open(false)
+
 

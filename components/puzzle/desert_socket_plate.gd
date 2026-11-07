@@ -63,6 +63,9 @@ func _ensure_collision_shape() -> void:
 
 ## Dựng đồ họa ổ đá sa mạc LowPolyKit
 func _build_visuals() -> void:
+	_active_glow_mesh = null
+	_active_glow_mesh_inner = null
+
 	var vis := get_node_or_null("Visuals") as Node3D
 	if vis == null:
 		vis = Node3D.new()
@@ -113,6 +116,9 @@ func is_satisfied() -> bool:
 		if step_block.is_moving():
 			continue
 
+		if absf(step_block.global_position.y - global_position.y) > 1.0:
+			continue
+
 		var dist_xz := Vector2(step_block.global_position.x - global_position.x, step_block.global_position.z - global_position.z).length()
 		if dist_xz <= max_horizontal_dist:
 			return true
@@ -148,5 +154,8 @@ func _open_linked_gate() -> void:
 	if linked_gate.is_empty():
 		return
 	var gate := get_node_or_null(linked_gate)
-	if gate != null and gate.has_method("open"):
-		gate.open()
+	if gate != null:
+		if gate.get("is_open") == true:
+			return
+		if gate.has_method("open"):
+			gate.open()
