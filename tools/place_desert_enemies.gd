@@ -23,6 +23,9 @@ const SCORPION := DIR + "desert_scorpion.gd"
 const LIZARD := DIR + "desert_sand_lizard.gd"
 const GOLEM := DIR + "desert_sandstone_golem.gd"
 const WRAITH := DIR + "desert_sandstorm_wraith.gd"
+const VIPER := DIR + "desert_sand_viper.gd"
+const ADDER := DIR + "desert_ash_adder.gd"
+const COBRA := DIR + "desert_dune_cobra.gd"
 
 ## Bố cục theo nhịp GDD 6.4 (giới thiệu → luyện tập → thử thách → kết hợp), đi từ xuất phát (Ao Làng, tây nam)
 ## qua làng → cồn cát → tháp canh → ốc đảo (hub) → sông bắc → sườn núi → hồ núi → núi đền → cao nguyên → kim tự tháp.
@@ -34,16 +37,16 @@ const PLAN := [
 	["Arena03_SandDunesMid", "Giới thiệu Kền kền", [[VULTURE, 2, 0.0, -2.0, 3.0]], false],
 	["Arena04_WatchtowerCourtyard", "Giới thiệu Thằn lằn phun cát + bầy nhỏ", [[LIZARD, 2, 0.0, -3.0, 6.0], [SCARAB, 3, 0.0, 2.5, 1.8]], false],
 	["Arena05_SouthMountainPass", "Giới thiệu Bọ cạp (ẩn dưới cát)", [[SCORPION, 1, 0.0, -2.0, 0.0]], false],
-	["Arena06_SouthRiverBank", "Kết hợp: Bọ cạp + bầy Bọ hung", [[SCORPION, 1, 0.0, -5.0, 0.0], [SCARAB, 4, 0.0, 3.0, 2.0]], false],
+	["Arena06_SouthRiverBank", "Giới thiệu Rắn cát (mổ lao theo vệt đỏ)", [[VIPER, 2, 0.0, -2.0, 4.0]], false],
 	["Arena07_OasisWestCamp", "Rìa ốc đảo: Lợn rừng tái xuất (nhắc kỹ năng né map 1)", [[S_BOAR, 1, -6.0, -5.0, 0.0]], false],
-	["Arena09_NorthRiverTerrace", "Kền kền + Thằn lằn", [[VULTURE, 2, -2.0, 0.0, 3.0], [LIZARD, 1, 4.0, -4.0, 0.0]], false],
+	["Arena09_NorthRiverTerrace", "Giới thiệu Rắn tro (phun nọc vòng cung, vũng độc)", [[ADDER, 2, 0.0, -3.0, 4.5]], false],
 	["Arena10_NorthRidgePlaza", "Giới thiệu Golem sa thạch (đứng riêng)", [[GOLEM, 1, 0.0, -3.0, 0.0]], false],
-	["Arena11_MountainLakeNorth", "Thử thách: Bọ cạp + Thằn lằn + bầy", [[SCORPION, 1, -4.0, 0.0, 0.0], [LIZARD, 1, 5.0, -5.0, 0.0], [SCARAB, 4, 0.0, 3.0, 2.0]], false],
+	["Arena11_MountainLakeNorth", "Thử thách: Bọ cạp + Thằn lằn + bầy", [[SCORPION, 1, -4.0, 0.0, 0.0], [LIZARD, 1, 5.0, -5.0, 0.0], [VIPER, 1, 4.0, 3.0, 0.0], [SCARAB, 4, -2.0, 4.0, 2.0]], false],
 	["Arena12_TempleFallsTerrace", "Kền kền + Golem", [[VULTURE, 2, 0.0, 0.0, 3.5], [GOLEM, 1, 0.0, -5.0, 0.0]], false],
 	["Arena13_MountainTemplePlaza", "Núi đền (ban ngày): Thằn lằn trên gờ + bầy", [[LIZARD, 2, 0.0, -9.0, 8.0], [SCARAB, 5, 0.0, 2.0, 2.5]], false],
 	["Arena13_MountainTemplePlaza", "Núi đền (BAN ĐÊM): Linh thể bão cát – tinh anh", [[WRAITH, 1, 0.0, -2.0, 0.0]], true],
-	["Arena14_LookoutSummit", "Đỉnh vọng cảnh (nhánh phụ, khó): Golem + 2 Bọ cạp", [[GOLEM, 1, 0.0, -4.0, 0.0], [SCORPION, 2, 0.0, 4.0, 5.0]], false],
-	["Arena15_RuinsPlateau", "Cao trào trước kim tự tháp: kết hợp mọi loại", [[GOLEM, 1, 0.0, -6.0, 0.0], [LIZARD, 2, 0.0, -11.0, 12.0], [VULTURE, 2, 0.0, 0.0, 6.0], [SCARAB, 6, 0.0, 5.0, 3.0]], false],
+	["Arena14_LookoutSummit", "Đỉnh vọng cảnh (nhánh phụ, khó): Hổ mang cồn cát – tinh anh ban ngày, canh hạt giống", [[COBRA, 1, 0.0, -3.0, 0.0]], false],
+	["Arena15_RuinsPlateau", "Cao trào trước kim tự tháp: kết hợp mọi loại", [[GOLEM, 1, 0.0, -6.0, 0.0], [LIZARD, 2, 0.0, -11.0, 12.0], [VULTURE, 2, 0.0, 0.0, 6.0], [ADDER, 1, -12.0, -4.0, 0.0], [VIPER, 1, 10.0, 2.0, 0.0], [SCARAB, 6, 0.0, 5.0, 3.0]], false],
 ]
 
 var _probe: Node3D
@@ -99,7 +102,15 @@ func _run() -> void:
 				if p == Vector3.INF:
 					push_warning("%s: không tìm được chỗ đứng gần %s" % [row[0], want])
 					continue
-				var e: Node3D = load(spec[0]).new()
+				var scr := load(spec[0]) as Script
+				if scr == null or not scr.can_instantiate():
+					# Script lỗi: dừng hẳn (không để Godot headless treo)
+					push_error("Không tạo được quái từ " + spec[0])
+					_probe.queue_free()
+					_root.free()
+					quit(1)
+					return
+				var e: Node3D = scr.new()
 				e.name = "%s%d" % [String(spec[0]).get_file().get_basename().trim_prefix("desert_").to_pascal_case(), grp.get_child_count() + 1]
 				e.position = p - grp.position
 				# Quay mặt về phía nam (phía camera / phía Foxy thường tới)

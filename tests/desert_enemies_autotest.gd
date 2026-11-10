@@ -1,7 +1,7 @@
 extends SceneTree
 # Kiểm tra tự động quái Sa mạc trên map 2 (levels/desert/desert_region.tscn → DesertEnemies).
 # Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/desert_enemies_autotest.gd -- all
-# Test: load scarab vulture scorpion lizard golem boar night_wraith
+# Test: load scarab vulture scorpion lizard golem boar night_wraith viper adder cobra
 # In "RESULT <tên> PASS/FAIL"; cuối cùng "DONE fails=<n>".
 
 var lvl: Node3D
@@ -9,7 +9,7 @@ var p: CharacterBody3D
 var dn
 var root_enemies: Node3D
 
-const ALL := ["load", "scarab", "vulture", "scorpion", "lizard", "golem", "boar", "night_wraith"]
+const ALL := ["load", "scarab", "vulture", "scorpion", "lizard", "golem", "boar", "night_wraith", "viper", "adder", "cobra"]
 
 
 func _initialize() -> void:
@@ -213,3 +213,68 @@ func t_night_wraith() -> bool:
 	print("   ban ngày ẩn=", hidden_day, " ban đêm hiện=", shown, " tấn công=", attacked, " hồn bão=", wisps)
 	dn.set_night(false)
 	return hidden_day and shown and attacked and wisps >= 3
+
+
+func t_viper() -> bool:
+	# Mổ lao: Foxy đứng yên trong tầm thì trúng; sau cú mổ nhận x1,5 sát thương
+	var e := first("DesertSandViper")
+	await near(e, 3.5)
+	var attacked := await await_attack(e, 6.0)
+	var exposed := false
+	for i in 40:
+		await frames(3)
+		if is_instance_valid(e) and e.state == ForestEnemy.State.ATTACK and e.damage_multiplier(Vector3.FORWARD) > 1.0:
+			exposed = true
+			break
+	print("   mổ trúng / gồng: ", attacked, " nằm sõng: ", exposed)
+	return attacked and exposed and await kill(e)
+
+
+func t_adder() -> bool:
+	var e := first("DesertAshAdder")
+	await near(e, 6.0)
+	var puddle := false
+	var hp0: int = p.get_node("Health").hp
+	for i in 80:
+		await frames(6)
+		if lvl.find_child("PoisonPuddle", true, false):
+			puddle = true
+			break
+	await secs(1.0)
+	var hurt: bool = p.get_node("Health").hp < hp0
+	print("   vũng độc: ", puddle, " Foxy mất máu: ", hurt)
+	return puddle and hurt and await kill(e)
+
+
+func t_cobra() -> bool:
+	var e := first("DesertDuneCobra")
+	await near(e, 6.0)
+	var spit := false
+	var burrowed := false
+	var erupted := false
+	var hp0: int = p.get_node("Health").hp
+	for i in 300:
+		await frames(3)
+		if not is_instance_valid(e):
+			break
+		if lvl.find_child("VenomGlob", true, false) or lvl.find_child("PoisonPuddle", true, false):
+			spit = true
+		if e._burrowing:
+			burrowed = true
+		elif burrowed and e._hurt_area.collision_layer != 0:
+			erupted = true
+		if spit and erupted:
+			break
+	var hurt: bool = p.get_node("Health").hp < hp0
+	# Dưới 50% máu gọi rắn
+	for i in 16:
+		if e.is_dead() or e._burrowing:
+			break
+		e.take_hit(1.0, e.forward())
+		await frames(4)
+	await secs(1.0)
+	var vipers := 0
+	for v in lvl.find_children("SummonViper*", "CharacterBody3D", true, false):
+		vipers += 1
+	print("   phun: ", spit, " độn thổ: ", burrowed, " trồi lên: ", erupted, " Foxy mất máu: ", hurt, " rắn gọi: ", vipers)
+	return spit and burrowed and erupted and hurt and vipers == 2 and await kill(e, 80)
