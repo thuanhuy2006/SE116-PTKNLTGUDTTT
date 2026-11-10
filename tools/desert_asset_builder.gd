@@ -460,6 +460,37 @@ static func _build_models_and_scenes() -> Error:
 	ResourceSaver.save(dial_base_mesh, MODELS_DIR + "/hieroglyph_dial_base_mesh.tres")
 	ResourceSaver.save(dial_drum_mesh, MODELS_DIR + "/hieroglyph_dial_drum_mesh.tres")
 
+	# 45..54: 10 Assets Xe Kéo & Sạp Chợ Sa Mạc (Bazaar & Trading Post)
+	var cart_barrel_mesh := _mesh_desert_cart_barrel(mat_rigid)
+	ResourceSaver.save(cart_barrel_mesh, MODELS_DIR + "/desert_cart_barrel_mesh.tres")
+
+	var cart_supplies_mesh := _mesh_desert_cart_supplies(mat_rigid)
+	ResourceSaver.save(cart_supplies_mesh, MODELS_DIR + "/desert_cart_supplies_mesh.tres")
+
+	var cart_empty_mesh := _mesh_desert_cart_empty(mat_rigid)
+	ResourceSaver.save(cart_empty_mesh, MODELS_DIR + "/desert_cart_empty_mesh.tres")
+
+	var barrel_stack_mesh := _mesh_desert_barrel_stack(mat_rigid)
+	ResourceSaver.save(barrel_stack_mesh, MODELS_DIR + "/desert_barrel_stack_mesh.tres")
+
+	var supply_pile_mesh := _mesh_desert_supply_pile(mat_rigid)
+	ResourceSaver.save(supply_pile_mesh, MODELS_DIR + "/desert_supply_pile_mesh.tres")
+
+	var pottery_group_mesh := _mesh_desert_pottery_group(mat_rigid)
+	ResourceSaver.save(pottery_group_mesh, MODELS_DIR + "/desert_pottery_group_mesh.tres")
+
+	var stall_mesh := _mesh_desert_market_stall(mat_rigid, mat_sway)
+	ResourceSaver.save(stall_mesh, MODELS_DIR + "/desert_market_stall_mesh.tres")
+
+	var stall_stocked_mesh := _mesh_desert_market_stall_stocked(mat_rigid, mat_sway)
+	ResourceSaver.save(stall_stocked_mesh, MODELS_DIR + "/desert_market_stall_stocked_mesh.tres")
+
+	var stall_single_mesh := _mesh_desert_market_stall_single(mat_rigid, mat_sway)
+	ResourceSaver.save(stall_single_mesh, MODELS_DIR + "/desert_market_stall_single_mesh.tres")
+
+	var canopy_mesh := _mesh_desert_market_canopy(mat_rigid, mat_sway)
+	ResourceSaver.save(canopy_mesh, MODELS_DIR + "/desert_market_canopy_mesh.tres")
+
 	# Lưu các scene (.tscn) trong entities/objects/desert/
 	_save_desert_tree_scene(palm_mesh, saguaro_mesh, dead_tree_mesh, border_bush_mesh)
 	_save_static_prop_scene("PalmTree3D", OBJECTS_DIR + "/palm_tree_3d.tscn", palm_mesh, _cyl_shape(0.42, 4.5), Vector3(0, 2.25, 0))
@@ -512,6 +543,18 @@ static func _build_models_and_scenes() -> Error:
 	_save_sand_geyser_scene(geyser_base_mesh, geyser_plume_mesh)
 	_save_wind_chime_totem_scene(chime_base_mesh, chime_tubes_mesh)
 	_save_hieroglyph_dial_scene(dial_base_mesh, dial_drum_mesh)
+
+	# Lưu 10 scene Xe Kéo & Sạp Chợ Sa Mạc (.tscn)
+	_save_static_prop_scene("DesertCartBarrel", OBJECTS_DIR + "/desert_cart_barrel.tscn", cart_barrel_mesh, _box_shape(Vector3(1.8, 1.45, 3.2)), Vector3(0, 0.72, -0.2))
+	_save_static_prop_scene("DesertCartSupplies", OBJECTS_DIR + "/desert_cart_supplies.tscn", cart_supplies_mesh, _box_shape(Vector3(1.8, 1.45, 3.2)), Vector3(0, 0.72, -0.2))
+	_save_static_prop_scene("DesertCartEmpty", OBJECTS_DIR + "/desert_cart_empty.tscn", cart_empty_mesh, _box_shape(Vector3(1.8, 1.15, 3.2)), Vector3(0, 0.58, -0.2))
+	_save_static_prop_scene("DesertBarrelStack", OBJECTS_DIR + "/desert_barrel_stack.tscn", barrel_stack_mesh, _box_shape(Vector3(2.35, 1.40, 1.35)), Vector3(0, 0.70, 0))
+	_save_static_prop_scene("DesertSupplyPile", OBJECTS_DIR + "/desert_supply_pile.tscn", supply_pile_mesh, _box_shape(Vector3(1.85, 0.90, 1.40)), Vector3(0, 0.45, 0))
+	_save_static_prop_scene("DesertPotteryGroup", OBJECTS_DIR + "/desert_pottery_group.tscn", pottery_group_mesh, _cyl_shape(0.65, 0.90), Vector3(0, 0.45, 0))
+	_save_static_prop_scene("DesertMarketStall", OBJECTS_DIR + "/desert_market_stall.tscn", stall_mesh, _box_shape(Vector3(2.9, 2.7, 1.8)), Vector3(0, 1.35, 0))
+	_save_static_prop_scene("DesertMarketStallStocked", OBJECTS_DIR + "/desert_market_stall_stocked.tscn", stall_stocked_mesh, _box_shape(Vector3(3.2, 2.7, 1.9)), Vector3(0, 1.35, 0))
+	_save_static_prop_scene("DesertMarketStallSingle", OBJECTS_DIR + "/desert_market_stall_single.tscn", stall_single_mesh, _box_shape(Vector3(2.9, 2.7, 1.8)), Vector3(0, 1.35, 0))
+	_save_market_canopy_scene(canopy_mesh)
 
 	return OK
 
@@ -1379,6 +1422,8 @@ static func _save_modular_house_scene(node_name: String, path: String, len_c: in
 	root.set("house_style", style_idx)
 	root.call("rebuild_blocks")
 	for c in root.get_children():
+		if c is CollisionShape3D:
+			continue
 		c.owner = root
 		for gc in c.get_children():
 			gc.owner = root
@@ -2764,3 +2809,811 @@ static func _sphere_shape(r: float) -> SphereShape3D:
 	var s := SphereShape3D.new()
 	s.radius = r
 	return s
+
+
+# =====================================================================
+# HÌNH HỌC VÀ SCENE CHO 10 ASSETS XE KÉO & SẠP CHỢ SA MẠC (CHI TIẾT & SÁNG)
+# =====================================================================
+
+# Bảng màu sa mạc ấm áp, sáng và rực rỡ dưới ánh nắng (Sunlit Desert Acacia & Sandstone)
+const BZ_WOOD := Color(0.86, 0.60, 0.32)
+const BZ_WOOD_LIGHT := Color(0.92, 0.68, 0.38)
+const BZ_WOOD_DARK := Color(0.70, 0.46, 0.22)
+const BZ_WOOD_POLE := Color(0.84, 0.56, 0.26)
+
+const BZ_IRON := Color(0.70, 0.72, 0.76)
+const BZ_IRON_DARK := Color(0.52, 0.54, 0.58)
+const BZ_ROPE := Color(0.90, 0.80, 0.56)
+
+const BZ_CLAY := Color(0.92, 0.62, 0.40)
+const BZ_CLAY_DARK := Color(0.76, 0.46, 0.26)
+const BZ_CLAY_BAND := Color(0.98, 0.84, 0.66)
+
+const BZ_CANVAS := Color(0.98, 0.96, 0.88)
+const BZ_CANVAS_UNDER := Color(0.90, 0.85, 0.74)
+const BZ_SACK := Color(0.88, 0.78, 0.58)
+const BZ_GRAIN := Color(0.96, 0.84, 0.48)
+
+
+static func _add_disc(st: SurfaceTool, center: Vector3, normal: Vector3, r: float, seg: int, col: Color) -> void:
+	var norm := normal.normalized()
+	var up := Vector3.UP if absf(norm.dot(Vector3.UP)) < 0.90 else Vector3.RIGHT
+	var side := norm.cross(up).normalized()
+	var fwd := side.cross(norm).normalized()
+	for i in seg:
+		var a0 := TAU * float(i) / float(seg)
+		var a1 := TAU * float(i + 1) / float(seg)
+		var p0 := center + (side * cos(a0) + fwd * sin(a0)) * r
+		var p1 := center + (side * cos(a1) + fwd * sin(a1)) * r
+		_add_tri(st, center, p0, p1, col)
+
+
+static func _add_barrel(st: SurfaceTool, center: Vector3, axis: Vector3, length: float,
+		r_mid: float, r_end: float, seg: int, col_wood: Color, col_iron: Color) -> void:
+	var ax := axis.normalized()
+	var p_start := center - ax * (length * 0.5)
+	var p_end := center + ax * (length * 0.5)
+	var p_mid := center
+	var p_q1 := center - ax * (length * 0.25)
+	var p_q2 := center + ax * (length * 0.25)
+	var r_quarter: float = lerp(r_end, r_mid, 0.72)
+
+	_add_frustum_ring(st, p_start, p_q1, r_end, r_quarter, seg, col_wood)
+	_add_frustum_ring(st, p_q1, p_mid, r_quarter, r_mid, seg, col_wood.lightened(0.04))
+	_add_frustum_ring(st, p_mid, p_q2, r_mid, r_quarter, seg, col_wood.darkened(0.04))
+	_add_frustum_ring(st, p_q2, p_end, r_quarter, r_end, seg, col_wood.darkened(0.08))
+
+	# Nắp thùng thụt vào nhẹ bên trong vành (chime rim)
+	_add_disc(st, p_start + ax * 0.02, -ax, r_end * 0.96, seg, col_wood.darkened(0.14))
+	_add_disc(st, p_end - ax * 0.02, ax, r_end * 0.96, seg, col_wood.darkened(0.10))
+
+	# 4 Đai sắt sáng bóng (2 đai mép + 2 đai bụng)
+	var hoop_w := length * 0.045
+	var r_h_mid := r_mid + 0.012
+	var r_h_end: float = lerp(r_end, r_mid, 0.35) + 0.012
+
+	var h_pos_q1 := center - ax * (length * 0.18)
+	var h_pos_q2 := center + ax * (length * 0.18)
+	var h_pos_e1 := center - ax * (length * 0.40)
+	var h_pos_e2 := center + ax * (length * 0.40)
+
+	_add_frustum_ring(st, h_pos_q1 - ax * (hoop_w * 0.5), h_pos_q1 + ax * (hoop_w * 0.5), r_h_mid, r_h_mid, seg, col_iron)
+	_add_frustum_ring(st, h_pos_q2 - ax * (hoop_w * 0.5), h_pos_q2 + ax * (hoop_w * 0.5), r_h_mid, r_h_mid, seg, col_iron)
+	_add_frustum_ring(st, h_pos_e1 - ax * (hoop_w * 0.5), h_pos_e1 + ax * (hoop_w * 0.5), r_h_end, r_h_end, seg, col_iron)
+	_add_frustum_ring(st, h_pos_e2 - ax * (hoop_w * 0.5), h_pos_e2 + ax * (hoop_w * 0.5), r_h_end, r_h_end, seg, col_iron)
+
+	# Lỗ xả bung-hole với vành kim loại & nút gỗ/đồng
+	var up_dir := Vector3.UP if absf(ax.dot(Vector3.UP)) < 0.85 else Vector3.FORWARD
+	var plug_pos := center + up_dir * (r_mid + 0.012)
+	_add_frustum_ring(st, plug_pos, plug_pos + up_dir * 0.025, 0.042, 0.038, 7, col_iron)
+	_add_cone_simple(st, plug_pos + up_dir * 0.02, 0.032, 0.035, 6, col_wood.lightened(0.12))
+
+
+static func _add_cart_wheel(st: SurfaceTool, center: Vector3, radius: float, is_left: bool,
+		col_wood: Color, col_iron: Color) -> void:
+	var width := 0.085
+	var h_len := 0.20
+	var hub_x0 := center.x - (h_len * 0.5 if is_left else -h_len * 0.5)
+	var hub_x1 := center.x + (h_len * 0.5 if is_left else -h_len * 0.5)
+	var hub_p0 := Vector3(hub_x0, center.y, center.z)
+	var hub_p1 := Vector3(hub_x1, center.y, center.z)
+
+	# Trục moay-ơ gỗ bậc kép
+	_add_frustum_ring(st, hub_p0, hub_p1, 0.09, 0.08, 8, col_wood.darkened(0.08))
+	_add_disc(st, hub_p1, Vector3.LEFT if is_left else Vector3.RIGHT, 0.08, 8, col_iron)
+
+	# Chốt hãm nan hoa (linchpin) nhô ra ngoài trục
+	var pin_x := hub_x1 + (0.04 if is_left else -0.04)
+	_add_oriented_box(st, Vector3(pin_x, center.y, center.z), Vector3(0.025, 0.14, 0.025), Vector3.ZERO, col_wood.lightened(0.10), col_wood.lightened(0.15))
+
+	var r_in := radius - 0.075
+	var r_out := radius
+	var r_iron := radius + 0.014
+	var seg := 16
+	var x_in := center.x - width * 0.5
+	var x_out := center.x + width * 0.5
+
+	for i in seg:
+		var a0 := TAU * float(i) / float(seg)
+		var a1 := TAU * float(i + 1) / float(seg)
+		var c0 := cos(a0)
+		var s0 := sin(a0)
+		var c1 := cos(a1)
+		var s1 := sin(a1)
+
+		var p_in0_a := Vector3(x_in, center.y + s0 * r_in, center.z + c0 * r_in)
+		var p_in0_b := Vector3(x_out, center.y + s0 * r_in, center.z + c0 * r_in)
+		var p_in1_a := Vector3(x_in, center.y + s1 * r_in, center.z + c1 * r_in)
+		var p_in1_b := Vector3(x_out, center.y + s1 * r_in, center.z + c1 * r_in)
+
+		var p_out0_a := Vector3(x_in, center.y + s0 * r_out, center.z + c0 * r_out)
+		var p_out0_b := Vector3(x_out, center.y + s0 * r_out, center.z + c0 * r_out)
+		var p_out1_a := Vector3(x_in, center.y + s1 * r_out, center.z + c1 * r_out)
+		var p_out1_b := Vector3(x_out, center.y + s1 * r_out, center.z + c1 * r_out)
+
+		var p_ir0_a := Vector3(x_in, center.y + s0 * r_iron, center.z + c0 * r_iron)
+		var p_ir0_b := Vector3(x_out, center.y + s0 * r_iron, center.z + c0 * r_iron)
+		var p_ir1_a := Vector3(x_in, center.y + s1 * r_iron, center.z + c1 * r_iron)
+		var p_ir1_b := Vector3(x_out, center.y + s1 * r_iron, center.z + c1 * r_iron)
+
+		var wood_shade := col_wood if i % 2 == 0 else col_wood.lightened(0.04)
+		_add_quad(st, p_in0_a, p_in1_a, p_out1_a, p_out0_a, wood_shade)
+		_add_quad(st, p_in0_b, p_out0_b, p_out1_b, p_in1_b, wood_shade)
+		_add_quad(st, p_in0_a, p_in0_b, p_in1_b, p_in1_a, col_wood.darkened(0.12))
+		# Vành thép sáng bên ngoài
+		_add_quad(st, p_ir0_a, p_ir1_a, p_ir1_b, p_ir0_b, col_iron)
+
+	# 8 Nan hoa căm gỗ có tán và vát côn
+	for k in 8:
+		var ang := TAU * float(k) / 8.0
+		var dir := Vector3(0, sin(ang), cos(ang))
+		var spk_start := center + dir * 0.08
+		var spk_end := center + dir * r_in
+		_add_frustum_ring(st, spk_start, spk_end, 0.026, 0.022, 6, col_wood.lightened(0.06))
+		# Đinh tán vành sắt tại chân nan hoa
+		var rivet_pos := center + dir * r_out
+		_add_oriented_box(st, Vector3(center.x + (0.045 if is_left else -0.045), rivet_pos.y, rivet_pos.z),
+				Vector3(0.015, 0.02, 0.02), Vector3.ZERO, col_iron.darkened(0.2), col_iron)
+
+
+static func _add_cart_chassis(st: SurfaceTool, axle_y: float, tilt_rad: float,
+		col_wood: Color, col_dark: Color, col_iron: Color) -> void:
+	var wheel_r := 0.46
+	_add_cart_wheel(st, Vector3(-0.78, axle_y, 0.0), wheel_r, true, col_wood, col_iron)
+	_add_cart_wheel(st, Vector3(0.78, axle_y, 0.0), wheel_r, false, col_wood, col_iron)
+
+	# Cụm dầm trục thép & đế giữ gỗ
+	_add_oriented_box(st, Vector3(0.0, axle_y, 0.0), Vector3(1.52, 0.09, 0.09), Vector3.ZERO, col_dark, col_wood)
+	_add_oriented_box(st, Vector3(-0.52, axle_y + 0.05, 0.0), Vector3(0.12, 0.06, 0.12), Vector3.ZERO, col_iron, col_iron.lightened(0.1))
+	_add_oriented_box(st, Vector3(0.52, axle_y + 0.05, 0.0), Vector3(0.12, 0.06, 0.12), Vector3.ZERO, col_iron, col_iron.lightened(0.1))
+
+	var basis := Basis.from_euler(Vector3(tilt_rad, 0, 0))
+	var cart_center := Vector3(0, axle_y + 0.06, 0)
+	var rot_euler := Vector3(tilt_rad, 0, 0)
+
+	# 2 Càng xe kéo dọc dài
+	var beam_len := 2.75
+	var beam_z_mid := -0.30
+	var beam_size := Vector3(0.085, 0.095, beam_len)
+	_add_oriented_box(st, cart_center + basis * Vector3(-0.52, 0.0, beam_z_mid), beam_size, rot_euler, col_wood, col_wood.lightened(0.06))
+	_add_oriented_box(st, cart_center + basis * Vector3(0.52, 0.0, beam_z_mid), beam_size, rot_euler, col_wood, col_wood.lightened(0.06))
+
+	# Tay nắm kéo ngang phía đầu càng xe (Crossbar Handle)
+	_add_oriented_box(st, cart_center + basis * Vector3(0.0, 0.0, -1.60), Vector3(1.12, 0.07, 0.07), rot_euler, col_wood.lightened(0.05), col_wood.lightened(0.10))
+
+	# 2 Chân chống đỡ phụ dưới đầu càng
+	_add_oriented_box(st, cart_center + basis * Vector3(-0.52, -0.16, -1.35), Vector3(0.065, 0.30, 0.065), rot_euler, col_dark, col_wood)
+	_add_oriented_box(st, cart_center + basis * Vector3(0.52, -0.16, -1.35), Vector3(0.065, 0.30, 0.065), rot_euler, col_dark, col_wood)
+
+	# 4 Dầm ngang chịu lực sàn xe
+	var cross_z: Array[float] = [-0.60, -0.10, 0.45, 0.98]
+	for cz: float in cross_z:
+		_add_oriented_box(st, cart_center + basis * Vector3(0.0, 0.0, cz), Vector3(0.98, 0.075, 0.08), rot_euler, col_dark, col_wood)
+
+	# 6 Ván lót sàn xe có khe và vân so le
+	var plank_len := 1.60
+	var plank_z := 0.20
+	var plank_x: Array[float] = [-0.44, -0.26, -0.09, 0.09, 0.26, 0.44]
+	for px: float in plank_x:
+		var p_col: Color = col_wood.lightened(0.05) if int(absf(px * 100)) % 2 == 0 else col_wood
+		_add_oriented_box(st, cart_center + basis * Vector3(px, 0.06, plank_z), Vector3(0.16, 0.04, plank_len), rot_euler, p_col.darkened(0.06), p_col)
+
+	# 3 Cặp trụ cọc thành xe mỗi bên
+	var stake_z: Array[float] = [-0.55, 0.20, 0.95]
+	for sz: float in stake_z:
+		_add_oriented_box(st, cart_center + basis * Vector3(-0.54, 0.24, sz), Vector3(0.065, 0.40, 0.065), rot_euler, col_wood, col_wood.lightened(0.06))
+		_add_oriented_box(st, cart_center + basis * Vector3(0.54, 0.24, sz), Vector3(0.065, 0.40, 0.065), rot_euler, col_wood, col_wood.lightened(0.06))
+
+	# Thanh tay vịn trên thành xe
+	var rail_len := 1.56
+	_add_oriented_box(st, cart_center + basis * Vector3(-0.54, 0.42, 0.20), Vector3(0.06, 0.07, rail_len), rot_euler, col_dark, col_wood.lightened(0.06))
+	_add_oriented_box(st, cart_center + basis * Vector3(0.54, 0.42, 0.20), Vector3(0.06, 0.07, rail_len), rot_euler, col_dark, col_wood.lightened(0.06))
+
+	# CHI TIẾT ĐẶC TRƯNG TỪ HÌNH 1: Giằng chéo chữ X trên thành xe (Diagonal Cross-Braces)
+	var x_bays: Array[Vector2] = [Vector2(-0.55, 0.20), Vector2(0.20, 0.95)]
+	for bay: Vector2 in x_bays:
+		var z_mid := (bay.x + bay.y) * 0.5
+		var bay_len := bay.y - bay.x
+		_add_oriented_box(st, cart_center + basis * Vector3(-0.54, 0.22, z_mid), Vector3(0.035, 0.045, bay_len * 1.05), rot_euler + Vector3(0.38, 0, 0), col_wood.lightened(0.08), col_wood)
+		_add_oriented_box(st, cart_center + basis * Vector3(-0.54, 0.22, z_mid), Vector3(0.035, 0.045, bay_len * 1.05), rot_euler - Vector3(0.38, 0, 0), col_wood.lightened(0.08), col_wood)
+		_add_oriented_box(st, cart_center + basis * Vector3(0.54, 0.22, z_mid), Vector3(0.035, 0.045, bay_len * 1.05), rot_euler + Vector3(0.38, 0, 0), col_wood.lightened(0.08), col_wood)
+		_add_oriented_box(st, cart_center + basis * Vector3(0.54, 0.22, z_mid), Vector3(0.035, 0.045, bay_len * 1.05), rot_euler - Vector3(0.38, 0, 0), col_wood.lightened(0.08), col_wood)
+
+	# Ván chắn trước & sau thành xe
+	_add_oriented_box(st, cart_center + basis * Vector3(0.0, 0.24, -0.55), Vector3(1.04, 0.18, 0.045), rot_euler, col_wood, col_wood.lightened(0.05))
+	_add_oriented_box(st, cart_center + basis * Vector3(0.0, 0.20, 0.98), Vector3(1.04, 0.14, 0.045), rot_euler, col_wood, col_wood.lightened(0.05))
+
+	# Bản mã bọc góc bằng sắt (Iron Corner Brackets) ở 4 góc thùng xe
+	var corner_corners: Array[Vector2] = [
+		Vector2(-0.54, -0.55), Vector2(0.54, -0.55),
+		Vector2(-0.54, 0.98), Vector2(0.54, 0.98)
+	]
+	for cc: Vector2 in corner_corners:
+		_add_oriented_box(st, cart_center + basis * Vector3(cc.x, 0.16, cc.y), Vector3(0.08, 0.16, 0.08), rot_euler, col_iron.darkened(0.15), col_iron)
+
+
+static func _add_sack(st: SurfaceTool, center: Vector3, radii: Vector3, rot: Vector3, col: Color) -> void:
+	_add_oriented_ellipsoid(st, center, radii, rot, col)
+	var basis := Basis.from_euler(rot)
+	var neck_pos := center + basis * Vector3(0, radii.y * 0.92, 0)
+	var rope_col := BZ_ROPE
+	_add_frustum_ring(st, neck_pos, neck_pos + basis * Vector3(0, 0.045, 0), radii.x * 0.30, radii.x * 0.28, 7, rope_col)
+	var tuft_base := neck_pos + basis * Vector3(0, 0.04, 0)
+	_add_cone_simple(st, tuft_base, radii.x * 0.38, 0.09, 7, col.lightened(0.10))
+
+
+static func _add_open_sack(st: SurfaceTool, center: Vector3, radii: Vector3, rot: Vector3, col: Color, col_grain: Color) -> void:
+	_add_oriented_ellipsoid(st, center, radii, rot, col)
+	var basis := Basis.from_euler(rot)
+	var rim_pos := center + basis * Vector3(0, radii.y * 0.70, 0)
+	_add_frustum_ring(st, rim_pos, rim_pos + basis * Vector3(0, 0.06, 0), radii.x * 0.85, radii.x * 0.88, 8, col.darkened(0.06))
+	_add_disc(st, rim_pos + basis * Vector3(0, 0.05, 0), basis * Vector3.UP, radii.x * 0.80, 8, col_grain)
+
+
+static func _add_amphora(st: SurfaceTool, base: Vector3, h: float, r_max: float, col: Color, col_dark: Color) -> void:
+	var r_pedestal := r_max * 0.44
+	var r_belly := r_max
+	var r_shoulder := r_max * 0.60
+	var r_neck := r_max * 0.38
+	var r_rim := r_max * 0.56
+
+	var y0 := base
+	var y1 := base + Vector3(0, h * 0.10, 0)
+	var y2 := base + Vector3(0, h * 0.48, 0)
+	var y3 := base + Vector3(0, h * 0.72, 0)
+	var y4 := base + Vector3(0, h * 0.92, 0)
+	var y5 := base + Vector3(0, h, 0)
+
+	_add_frustum_ring(st, y0, y1, r_pedestal * 0.85, r_pedestal, 8, col_dark)
+	_add_frustum_ring(st, y1, y2, r_pedestal, r_belly, 8, col)
+	_add_frustum_ring(st, y2, y3, r_belly, r_shoulder, 8, col.lightened(0.06))
+	# Vành hoa văn trang trí kẻ chỉ quanh vai bình
+	_add_frustum_ring(st, y3 - Vector3(0, h * 0.04, 0), y3, r_shoulder * 1.02, r_shoulder, 8, BZ_CLAY_BAND)
+	_add_frustum_ring(st, y3, y4, r_shoulder, r_neck, 8, col_dark)
+	# Vành trang trí quanh cổ bình
+	_add_frustum_ring(st, y4 - Vector3(0, h * 0.03, 0), y4, r_neck * 1.04, r_neck, 8, BZ_CLAY_BAND)
+	_add_frustum_ring(st, y4, y5, r_neck, r_rim, 8, col.lightened(0.08))
+	_add_disc(st, y0, Vector3.DOWN, r_pedestal * 0.85, 8, col_dark)
+	_add_disc(st, y5, Vector3.UP, r_rim * 0.82, 8, Color(0.24, 0.14, 0.08))
+
+	# 2 Quai cong thanh thoát phong cách amphora cổ
+	for sign_x: float in [-1.0, 1.0]:
+		var h0 := base + Vector3(sign_x * r_belly * 0.85, h * 0.58, 0)
+		var h1 := base + Vector3(sign_x * (r_belly + 0.11), h * 0.78, 0)
+		var h2 := base + Vector3(sign_x * r_neck * 1.15, h * 0.90, 0)
+		_add_frustum_ring(st, h0, h1, 0.024, 0.022, 5, col)
+		_add_frustum_ring(st, h1, h2, 0.022, 0.020, 5, col)
+
+
+static func _add_round_pot(st: SurfaceTool, base: Vector3, h: float, r_max: float, col: Color) -> void:
+	var y0 := base
+	var y1 := base + Vector3(0, h * 0.15, 0)
+	var y2 := base + Vector3(0, h * 0.60, 0)
+	var y3 := base + Vector3(0, h * 0.85, 0)
+	var y4 := base + Vector3(0, h, 0)
+	_add_frustum_ring(st, y0, y1, r_max * 0.55, r_max * 0.75, 8, col.darkened(0.12))
+	_add_frustum_ring(st, y1, y2, r_max * 0.75, r_max, 8, col)
+	# Vành hoa văn sáng quanh thân
+	_add_frustum_ring(st, y2 - Vector3(0, h * 0.05, 0), y2, r_max * 1.02, r_max, 8, BZ_CLAY_BAND)
+	_add_frustum_ring(st, y2, y3, r_max, r_max * 0.72, 8, col.lightened(0.05))
+	_add_frustum_ring(st, y3, y4, r_max * 0.72, r_max * 0.82, 8, col.darkened(0.08))
+	_add_disc(st, y0, Vector3.DOWN, r_max * 0.55, 8, col.darkened(0.15))
+	_add_disc(st, y4, Vector3.UP, r_max * 0.72, 8, Color(0.20, 0.12, 0.07))
+	# Nắp đậy gốm có núm tròn trên đỉnh
+	var lid_base := y4 + Vector3(0, 0.01, 0)
+	_add_frustum_ring(st, lid_base, lid_base + Vector3(0, h * 0.12, 0), r_max * 0.74, r_max * 0.20, 8, col.lightened(0.08))
+	_add_octa_sphere(st, lid_base + Vector3(0, h * 0.15, 0), Vector3(0.035, 0.035, 0.035), BZ_CLAY_BAND)
+
+
+static func _add_bottle(st: SurfaceTool, base: Vector3, h: float, r: float, col: Color, col_cork: Color) -> void:
+	var y0 := base
+	var y1 := base + Vector3(0, h * 0.62, 0)
+	var y2 := base + Vector3(0, h * 0.78, 0)
+	var y3 := base + Vector3(0, h * 0.92, 0)
+	var y4 := base + Vector3(0, h, 0)
+	_add_frustum_ring(st, y0, y1, r, r, 7, col)
+	_add_frustum_ring(st, y1, y2, r, r * 0.40, 7, col.lightened(0.12))
+	_add_frustum_ring(st, y2, y3, r * 0.40, r * 0.35, 7, col)
+	_add_frustum_ring(st, y3, y4, r * 0.34, r * 0.30, 6, col_cork)
+	_add_disc(st, y0, Vector3.DOWN, r, 7, col.darkened(0.15))
+	_add_disc(st, y4, Vector3.UP, r * 0.30, 6, col_cork.lightened(0.12))
+
+
+static func _add_market_timber_frame(st: SurfaceTool, col_wood: Color, col_dark: Color, col_rope: Color) -> void:
+	# 4 Cột trụ đứng (cao hơn ở phía sau: 2.75m, phía trước: 2.30m)
+	# Cột nhô cao quá điểm nối giao điểm mái ~0.20m đúng phong cách rustic timber trong hình
+	var posts := [
+		[Vector3(-1.30, 0, -0.80), Vector3(-1.30, 2.80, -0.80), 0.07],
+		[Vector3(1.30, 0, -0.80), Vector3(1.30, 2.80, -0.80), 0.07],
+		[Vector3(-1.30, 0, 0.80), Vector3(-1.30, 2.45, 0.80), 0.07],
+		[Vector3(1.30, 0, 0.80), Vector3(1.30, 2.45, 0.80), 0.07],
+	]
+	for pl in posts:
+		var p0: Vector3 = pl[0]
+		var p1: Vector3 = pl[1]
+		var r: float = pl[2]
+		_add_frustum_ring(st, p0, p1, r, r * 0.86, 7, col_wood)
+
+	# Xà ngang nóc & xà ngang trước/sau vươn dài ra ngoài 2 bên đầu hồi (Overhanging Beam Tips)
+	_add_frustum_ring(st, Vector3(-1.55, 2.58, -0.80), Vector3(1.55, 2.58, -0.80), 0.055, 0.055, 7, col_dark)
+	_add_frustum_ring(st, Vector3(-1.55, 2.18, 0.80), Vector3(1.55, 2.18, 0.80), 0.055, 0.055, 7, col_dark)
+	_add_frustum_ring(st, Vector3(-1.30, 2.58, -1.02), Vector3(-1.30, 2.18, 1.02), 0.055, 0.055, 7, col_wood)
+	_add_frustum_ring(st, Vector3(1.30, 2.58, -1.02), Vector3(1.30, 2.18, 1.02), 0.055, 0.055, 7, col_wood)
+	_add_frustum_ring(st, Vector3(0.0, 2.58, -0.98), Vector3(0.0, 2.18, 0.98), 0.050, 0.050, 7, col_dark)
+
+	# CHI TIẾT TỪ HÌNH 2: Thanh giằng chéo 2 bên hông (Side Diagonal Bracing Poles)
+	_add_frustum_ring(st, Vector3(-1.30, 0.40, -0.78), Vector3(-1.30, 2.10, 0.78), 0.040, 0.036, 6, col_wood.darkened(0.06))
+	_add_frustum_ring(st, Vector3(-1.30, 0.40, 0.78), Vector3(-1.30, 2.48, -0.78), 0.040, 0.036, 6, col_wood.darkened(0.06))
+	_add_frustum_ring(st, Vector3(1.30, 0.40, -0.78), Vector3(1.30, 2.10, 0.78), 0.040, 0.036, 6, col_wood.darkened(0.06))
+	_add_frustum_ring(st, Vector3(1.30, 0.40, 0.78), Vector3(1.30, 2.48, -0.78), 0.040, 0.036, 6, col_wood.darkened(0.06))
+
+	# Dây thừng bện sáng màu quấn chặt quanh tất cả các điểm giao mộng gỗ (Rope Lashings)
+	var rope_nodes: Array[Vector3] = [
+		Vector3(-1.30, 2.58, -0.80), Vector3(1.30, 2.58, -0.80),
+		Vector3(-1.30, 2.18, 0.80), Vector3(1.30, 2.18, 0.80),
+		Vector3(0.0, 2.58, -0.80), Vector3(0.0, 2.18, 0.80),
+		Vector3(-1.30, 1.25, 0.0), Vector3(1.30, 1.25, 0.0)
+	]
+	for rn: Vector3 in rope_nodes:
+		_add_frustum_ring(st, rn - Vector3(0, 0.05, 0), rn + Vector3(0, 0.05, 0), 0.085, 0.085, 7, col_rope)
+
+
+static func _add_market_counter_steps(st: SurfaceTool, col_wood: Color, col_dark: Color) -> void:
+	# Bậc quầy thấp (y=0.82m) & Bậc quầy cao (y=1.12m)
+	_add_oriented_box(st, Vector3(0.0, 0.82, 0.48), Vector3(2.36, 0.06, 0.48), Vector3.ZERO, col_dark, col_wood.lightened(0.06))
+	_add_oriented_box(st, Vector3(0.0, 1.12, 0.02), Vector3(2.36, 0.06, 0.48), Vector3.ZERO, col_dark, col_wood.lightened(0.08))
+
+	# Ván ốp mặt trước (Front Clapboards) 3 thanh gỗ xếp lớp chồng mí tạo vân nổi
+	_add_oriented_box(st, Vector3(0.0, 0.20, 0.71), Vector3(2.36, 0.36, 0.04), Vector3.ZERO, col_wood, col_dark)
+	_add_oriented_box(st, Vector3(0.0, 0.52, 0.72), Vector3(2.36, 0.36, 0.04), Vector3.ZERO, col_wood.lightened(0.04), col_wood)
+	_add_oriented_box(st, Vector3(0.0, 0.97, 0.25), Vector3(2.36, 0.28, 0.04), Vector3.ZERO, col_wood, col_wood.lightened(0.05))
+
+	# 2 Tấm ốp thành bên hông quầy
+	_add_oriented_box(st, Vector3(-1.16, 0.55, 0.25), Vector3(0.05, 1.10, 0.94), Vector3.ZERO, col_dark, col_wood)
+	_add_oriented_box(st, Vector3(1.16, 0.55, 0.25), Vector3(0.05, 1.10, 0.94), Vector3.ZERO, col_dark, col_wood)
+
+
+static func _add_canvas_awning(st: SurfaceTool, x0: float, x1: float,
+		col_canvas: Color, col_underside: Color) -> void:
+	# Đường cong võng tự nhiên của vải bạt (Catinary Sag) + Rủ trước che nắng (Front Valance)
+	var pts: Array[Vector2] = [
+		Vector2(-0.82, 2.60), # Neo phía sau
+		Vector2(-0.30, 2.44), # Võng nhẹ giữa nhịp
+		Vector2(0.28, 2.30),  # Dốc về phía trước
+		Vector2(0.82, 2.20),  # Vắt qua xà trước
+		Vector2(0.84, 1.82),  # Tà rủ xuống chắn nắng sa mạc
+	]
+	for idx in pts.size() - 1:
+		var pt_a: Vector2 = pts[idx]
+		var pt_b: Vector2 = pts[idx + 1]
+		var z_a: float = pt_a.x
+		var y_a: float = pt_a.y
+		var z_b: float = pt_b.x
+		var y_b: float = pt_b.y
+
+		var p0 := Vector3(x0, y_a, z_a)
+		var p1 := Vector3(x1, y_a, z_a)
+		var p2 := Vector3(x1, y_b, z_b)
+		var p3 := Vector3(x0, y_b, z_b)
+
+		_add_quad(st, p0, p1, p2, p3, col_canvas)
+		_add_quad(st, p0, p3, p2, p1, col_underside)
+
+	# 4 Dây chằng góc giữ mép bạt căng vào cột
+	var cord_col := BZ_ROPE
+	_add_frustum_ring(st, Vector3(x0, 2.60, -0.82), Vector3(x0, 2.75, -0.82), 0.015, 0.015, 4, cord_col)
+	_add_frustum_ring(st, Vector3(x1, 2.60, -0.82), Vector3(x1, 2.75, -0.82), 0.015, 0.015, 4, cord_col)
+	_add_frustum_ring(st, Vector3(x0, 2.20, 0.82), Vector3(x0, 2.35, 0.82), 0.015, 0.015, 4, cord_col)
+	_add_frustum_ring(st, Vector3(x1, 2.20, 0.82), Vector3(x1, 2.35, 0.82), 0.015, 0.015, 4, cord_col)
+
+
+static func _add_market_goods(st: SurfaceTool) -> void:
+	var wood_plate := Color(0.68, 0.44, 0.22)
+	var meat_crust := Color(0.78, 0.28, 0.18)
+	var meat_cut := Color(0.88, 0.38, 0.28)
+	var bone_col := Color(0.96, 0.94, 0.88)
+	var cheese_col := Color(0.98, 0.86, 0.32)
+	var bread_col := Color(0.90, 0.66, 0.36)
+	var clay := BZ_CLAY
+	var sack := BZ_SACK
+	var cork := Color(0.84, 0.68, 0.45)
+	var brass := Color(0.92, 0.78, 0.32)
+
+	# 1. TREO TRÊN XÀ NHÀ (Ceiling Rafter Hangings - Hình 2)
+	# Lồng đèn dầu bằng đồng treo móc xích
+	_add_cone_simple(st, Vector3(-0.45, 2.36, 0.15), 0.09, 0.08, 6, brass)
+	_add_frustum_ring(st, Vector3(-0.45, 2.28, 0.15), Vector3(-0.45, 2.36, 0.15), 0.07, 0.08, 6, Color(0.98, 0.90, 0.60))
+	_add_cone_simple(st, Vector3(-0.45, 2.28, 0.15), 0.07, -0.06, 6, brass.darkened(0.15))
+	_add_frustum_ring(st, Vector3(-0.45, 2.36, 0.15), Vector3(-0.45, 2.50, 0.15), 0.012, 0.012, 4, BZ_IRON)
+
+	# Chuỗi 4 củ tỏi ngà treo bện dây
+	var garlic_y := 2.45
+	for gi in 4:
+		var g_pos := Vector3(0.40, garlic_y - float(gi) * 0.065, 0.15)
+		_add_octa_sphere(st, g_pos, Vector3(0.032, 0.035, 0.032), Color(0.96, 0.94, 0.88))
+	_add_frustum_ring(st, Vector3(0.40, garlic_y, 0.15), Vector3(0.40, 2.55, 0.15), 0.012, 0.012, 4, BZ_ROPE)
+
+	# Chuỗi 4 quả ớt đỏ / xúc xích khô treo
+	var pepper_y := 2.45
+	for pi in 4:
+		var p_pos := Vector3(0.58, pepper_y - float(pi) * 0.07, 0.15)
+		_add_oriented_ellipsoid(st, p_pos, Vector3(0.024, 0.045, 0.024), Vector3(0.1, 0, 0.2), Color(0.85, 0.18, 0.15))
+	_add_frustum_ring(st, Vector3(0.58, pepper_y, 0.15), Vector3(0.58, 2.55, 0.15), 0.012, 0.012, 4, BZ_ROPE)
+
+	# 2. QUẦY DƯỚI (Main Counter Level, y = 0.82m)
+	# Mâm gỗ đựng đùi cừu nướng với vết cắt thịt hồng và ống xương trắng
+	_add_oriented_box(st, Vector3(-0.62, 0.86, 0.48), Vector3(0.44, 0.03, 0.34), Vector3.ZERO, wood_plate, wood_plate.lightened(0.08))
+	_add_oriented_ellipsoid(st, Vector3(-0.65, 0.94, 0.48), Vector3(0.18, 0.09, 0.12), Vector3(0, 0.2, 0), meat_crust)
+	_add_disc(st, Vector3(-0.52, 0.94, 0.48), Vector3.RIGHT, 0.08, 7, meat_cut)
+	_add_frustum_ring(st, Vector3(-0.50, 0.94, 0.45), Vector3(-0.36, 1.00, 0.42), 0.026, 0.018, 5, bone_col)
+
+	# Bánh phô mai lớn vàng ươm bị khuyết 1 lát cắt (wedge)
+	_add_frustum_ring(st, Vector3(-0.16, 0.85, 0.48), Vector3(-0.16, 0.96, 0.48), 0.16, 0.16, 8, cheese_col)
+	_add_disc(st, Vector3(-0.16, 0.96, 0.48), Vector3.UP, 0.16, 8, cheese_col.lightened(0.08))
+	# Miếng phô mai cắt rời để bên cạnh
+	_add_cone_simple(st, Vector3(0.04, 0.85, 0.40), 0.09, 0.08, 4, cheese_col.lightened(0.05))
+
+	# 2 Ổ bánh mì vàng giòn trên đĩa
+	_add_octa_sphere(st, Vector3(0.22, 0.90, 0.40), Vector3(0.13, 0.055, 0.11), bread_col)
+	_add_octa_sphere(st, Vector3(0.32, 0.90, 0.50), Vector3(0.12, 0.050, 0.10), bread_col.darkened(0.06))
+
+	# 3 Bát gia vị thơm lừng sắc màu (ớt đỏ paprika, nghệ vàng saffron, muối biển)
+	_add_round_pot(st, Vector3(0.58, 0.85, 0.48), 0.14, 0.11, clay)
+	_add_disc(st, Vector3(0.58, 0.98, 0.48), Vector3.UP, 0.09, 7, Color(0.94, 0.22, 0.16)) # Paprika đỏ
+
+	_add_round_pot(st, Vector3(0.84, 0.85, 0.48), 0.14, 0.11, clay.lightened(0.06))
+	_add_disc(st, Vector3(0.84, 0.98, 0.48), Vector3.UP, 0.09, 7, Color(0.98, 0.78, 0.18)) # Saffron vàng
+
+	_add_round_pot(st, Vector3(1.05, 0.85, 0.48), 0.12, 0.09, clay.darkened(0.10))
+	_add_disc(st, Vector3(1.05, 0.96, 0.48), Vector3.UP, 0.075, 7, Color(0.96, 0.96, 0.94)) # Muối biển
+
+	# 3. QUẦY TRÊN (Upper Shelf Level, y = 1.12m)
+	# Dãy 4 chai thủy tinh màu sắc tươi sáng có nút bấc bần
+	_add_bottle(st, Vector3(-0.85, 1.15, 0.02), 0.32, 0.055, Color(0.30, 0.62, 0.35), cork) # Dầu ô liu xanh
+	_add_bottle(st, Vector3(-0.70, 1.15, 0.02), 0.35, 0.060, Color(0.78, 0.18, 0.22), cork) # Rượu vang đỏ
+	_add_bottle(st, Vector3(-0.55, 1.15, 0.02), 0.28, 0.050, Color(0.90, 0.65, 0.20), cork) # Giấm táo hổ phách
+	_add_bottle(st, Vector3(-0.40, 1.15, 0.02), 0.26, 0.045, Color(0.28, 0.58, 0.82), cork) # Nước thần xanh lam
+
+	# Hộp tráp đựng tiền/gia vị quý bằng gỗ viền đồng
+	_add_oriented_box(st, Vector3(0.78, 1.22, 0.02), Vector3(0.34, 0.15, 0.22), Vector3(0, 0.15, 0), wood_plate, brass)
+	_add_oriented_box(st, Vector3(0.78, 1.25, 0.13), Vector3(0.04, 0.05, 0.02), Vector3(0, 0.15, 0), brass, brass.lightened(0.2))
+
+	# 2 Chén uống nước đất nung
+	_add_round_pot(st, Vector3(0.18, 1.15, 0.02), 0.12, 0.08, clay.lightened(0.08))
+	_add_round_pot(st, Vector3(0.38, 1.15, 0.02), 0.11, 0.075, clay)
+
+	# 4. BÊN HÔNG & DƯỚI ĐẤT (Sides & Ground)
+	# Vò amphora lớn có hoa văn & bình vò có nắp bên trái
+	_add_amphora(st, Vector3(-1.46, 0.0, 0.65), 0.88, 0.30, clay, BZ_CLAY_DARK)
+	_add_round_pot(st, Vector3(-1.46, 0.0, 0.15), 0.48, 0.26, clay.lightened(0.06))
+
+	# Bao tải ngũ cốc mở miệng lộ hạt vàng ươm & bao thắt miệng bên phải
+	_add_open_sack(st, Vector3(1.48, 0.24, 0.42), Vector3(0.34, 0.24, 0.30), Vector3(0, 0.25, 0), sack, BZ_GRAIN)
+	_add_sack(st, Vector3(1.48, 0.54, 0.38), Vector3(0.28, 0.18, 0.24), Vector3(0.1, -0.2, 0.15), sack.lightened(0.06))
+
+
+# =====================================================================
+# SINH MESH CHO 10 ASSETS XE KÉO & SẠP CHỢ SA MẠC
+# =====================================================================
+
+static func _mesh_desert_cart_empty(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_wood := BZ_WOOD
+	var col_dark := BZ_WOOD_DARK
+	var col_iron := BZ_IRON
+	_add_cart_chassis(st, 0.46, -0.13, col_wood, col_dark, col_iron)
+
+	# Dây thừng cuộn & vò gốm để trên sàn xe rỗng
+	var basis := Basis.from_euler(Vector3(-0.13, 0, 0))
+	var cart_center := Vector3(0, 0.52, 0)
+	_add_frustum_ring(st, cart_center + basis * Vector3(0.20, 0.10, 0.10), cart_center + basis * Vector3(0.20, 0.16, 0.10), 0.14, 0.13, 7, BZ_ROPE)
+	_add_round_pot(st, cart_center + basis * Vector3(-0.22, 0.08, 0.35), 0.28, 0.15, BZ_CLAY)
+
+	var m := st.commit()
+	if mat != null:
+		m.surface_set_material(0, mat)
+	return m
+
+
+static func _mesh_desert_cart_barrel(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_wood := BZ_WOOD
+	var col_dark := BZ_WOOD_DARK
+	var col_iron := BZ_IRON
+	var clay := BZ_CLAY
+	var tilt := -0.06
+	_add_cart_chassis(st, 0.46, tilt, col_wood, col_dark, col_iron)
+
+	var basis := Basis.from_euler(Vector3(tilt, 0, 0))
+	var cart_center := Vector3(0, 0.52, 0)
+
+	# 2 Khối nêm gỗ chữ V chèn thùng (Cradle Support Chocks)
+	_add_oriented_box(st, cart_center + basis * Vector3(0.0, 0.12, -0.15), Vector3(0.78, 0.13, 0.14), Vector3(tilt, 0, 0), col_dark, col_wood)
+	_add_oriented_box(st, cart_center + basis * Vector3(0.0, 0.12, 0.55), Vector3(0.78, 0.13, 0.14), Vector3(tilt, 0, 0), col_dark, col_wood)
+
+	# Thùng bồn nước lớn với 4 đai thép sáng
+	var b_center := cart_center + basis * Vector3(0.0, 0.46, 0.20)
+	_add_barrel(st, b_center, basis * Vector3.FORWARD, 1.28, 0.40, 0.31, 10, col_wood.lightened(0.04), col_iron)
+
+	# 2 Dây thừng/đai sắt chằng chặt thùng vào sàn xe (Tie-down Straps)
+	_add_frustum_ring(st, b_center - basis * Vector3(0, 0, 0.30), b_center - basis * Vector3(0, 0, 0.26), 0.41, 0.41, 8, BZ_ROPE)
+	_add_frustum_ring(st, b_center + basis * Vector3(0, 0, 0.30), b_center + basis * Vector3(0, 0, 0.34), 0.41, 0.41, 8, BZ_ROPE)
+
+	# Vòi đồng rót nước/rượu ở đuôi thùng (Bronze Spigot / Valve)
+	var spigot_pos := b_center + basis * Vector3(0.0, -0.12, 0.65)
+	_add_frustum_ring(st, spigot_pos, spigot_pos + basis * Vector3(0, 0, 0.08), 0.024, 0.020, 5, Color(0.92, 0.78, 0.32))
+	_add_oriented_box(st, spigot_pos + basis * Vector3(0, 0.03, 0.06), Vector3(0.06, 0.015, 0.015), Vector3(tilt, 0, 0), Color(0.92, 0.78, 0.32), Color(0.96, 0.85, 0.40))
+
+	# Chum amphora hoa văn & bình gốm có nắp đặt bên xe dưới đất
+	_add_amphora(st, Vector3(-0.95, 0.0, 0.45), 0.62, 0.24, clay, BZ_CLAY_DARK)
+	_add_round_pot(st, Vector3(-0.95, 0.0, 0.05), 0.38, 0.20, clay.lightened(0.06))
+
+	var m := st.commit()
+	if mat != null:
+		m.surface_set_material(0, mat)
+	return m
+
+
+static func _mesh_desert_cart_supplies(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_wood := BZ_WOOD
+	var col_dark := BZ_WOOD_DARK
+	var col_iron := BZ_IRON
+	var sack := BZ_SACK
+	var clay := BZ_CLAY
+	var tilt := -0.06
+	_add_cart_chassis(st, 0.46, tilt, col_wood, col_dark, col_iron)
+
+	var basis := Basis.from_euler(Vector3(tilt, 0, 0))
+	var cart_center := Vector3(0, 0.52, 0)
+
+	# Hòm rương gỗ chở hàng nẹp góc sắt đặt ở đuôi xe
+	_add_oriented_box(st, cart_center + basis * Vector3(0.0, 0.24, 0.62), Vector3(0.68, 0.32, 0.42), Vector3(tilt, 0, 0), col_dark, col_wood.lightened(0.08))
+	_add_oriented_box(st, cart_center + basis * Vector3(0.0, 0.25, 0.62), Vector3(0.70, 0.06, 0.44), Vector3(tilt, 0, 0), col_iron, col_iron.lightened(0.12))
+
+	# 4 Bao tải hàng xếp so le trên sàn xe
+	_add_sack(st, cart_center + basis * Vector3(-0.20, 0.24, -0.15), Vector3(0.26, 0.18, 0.22), Vector3(tilt, 0.2, 0.0), sack)
+	_add_sack(st, cart_center + basis * Vector3(0.20, 0.24, 0.15), Vector3(0.25, 0.17, 0.23), Vector3(tilt, -0.15, 0.0), sack.lightened(0.06))
+	_add_sack(st, cart_center + basis * Vector3(-0.16, 0.24, 0.22), Vector3(0.27, 0.18, 0.24), Vector3(tilt, 0.1, 0.0), sack.darkened(0.05))
+	_add_sack(st, cart_center + basis * Vector3(0.02, 0.46, 0.05), Vector3(0.25, 0.17, 0.22), Vector3(tilt, -0.1, 0.0), sack.lightened(0.04))
+
+	# Chum gốm amphora & bình vò chèn cùng hàng
+	_add_amphora(st, cart_center + basis * Vector3(0.26, 0.08, -0.32), 0.50, 0.19, clay, BZ_CLAY_DARK)
+	_add_round_pot(st, cart_center + basis * Vector3(-0.25, 0.08, -0.32), 0.34, 0.17, clay.lightened(0.08))
+
+	# Đèn dầu đồng nhỏ treo trên cọc thành xe phía sau
+	var l_pos := cart_center + basis * Vector3(-0.58, 0.48, 0.20)
+	_add_cone_simple(st, l_pos, 0.065, 0.06, 5, Color(0.92, 0.78, 0.32))
+	_add_frustum_ring(st, l_pos - basis * Vector3(0, 0.06, 0), l_pos, 0.05, 0.06, 5, Color(0.98, 0.90, 0.60))
+
+	# Dưới đất: Chum amphora đứng & 2 chai rượu
+	_add_amphora(st, Vector3(0.98, 0.0, 0.30), 0.56, 0.22, clay, BZ_CLAY_DARK)
+	_add_bottle(st, Vector3(0.98, 0.0, 0.65), 0.28, 0.05, Color(0.30, 0.62, 0.35), Color(0.84, 0.68, 0.45))
+	_add_bottle(st, Vector3(1.10, 0.0, 0.60), 0.24, 0.045, Color(0.78, 0.18, 0.22), Color(0.84, 0.68, 0.45))
+
+	var m := st.commit()
+	if mat != null:
+		m.surface_set_material(0, mat)
+	return m
+
+
+static func _mesh_desert_barrel_stack(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col_wood := BZ_WOOD
+	var col_dark := BZ_WOOD_DARK
+	var col_iron := BZ_IRON
+	var clay := BZ_CLAY
+
+	# 2 Thanh dầm gỗ lót đáy (Foundation Runner Beams)
+	_add_oriented_box(st, Vector3(0.0, 0.05, -0.40), Vector3(2.20, 0.10, 0.12), Vector3.ZERO, col_dark, col_wood)
+	_add_oriented_box(st, Vector3(0.0, 0.05, 0.40), Vector3(2.20, 0.10, 0.12), Vector3.ZERO, col_dark, col_wood)
+
+	# 3 Thùng tầng đáy
+	_add_barrel(st, Vector3(-0.70, 0.42, 0.0), Vector3.FORWARD, 1.22, 0.38, 0.30, 10, col_wood, col_iron)
+	_add_barrel(st, Vector3(0.0, 0.42, 0.0), Vector3.FORWARD, 1.22, 0.38, 0.30, 10, col_wood.lightened(0.05), col_iron)
+	_add_barrel(st, Vector3(0.70, 0.42, 0.0), Vector3.FORWARD, 1.22, 0.38, 0.30, 10, col_wood.darkened(0.04), col_iron)
+
+	# 2 Thùng tầng trên đỉnh (Pyramid Tier)
+	_add_barrel(st, Vector3(-0.35, 1.06, 0.0), Vector3.FORWARD, 1.22, 0.38, 0.30, 10, col_wood.lightened(0.03), col_iron)
+	_add_barrel(st, Vector3(0.35, 1.06, 0.0), Vector3.FORWARD, 1.22, 0.38, 0.30, 10, col_wood, col_iron)
+
+	# 4 Khối nêm gỗ hình tam giác chống lăn 2 bên
+	_add_cone_simple(st, Vector3(-1.12, 0.08, -0.30), 0.12, 0.18, 4, col_dark)
+	_add_cone_simple(st, Vector3(-1.12, 0.08, 0.30), 0.12, 0.18, 4, col_dark)
+	_add_cone_simple(st, Vector3(1.12, 0.08, -0.30), 0.12, 0.18, 4, col_dark)
+	_add_cone_simple(st, Vector3(1.12, 0.08, 0.30), 0.12, 0.18, 4, col_dark)
+
+	# Dây thừng thắt chằng ngang 2 thùng đỉnh
+	_add_frustum_ring(st, Vector3(0.0, 1.44, -0.25), Vector3(0.0, 1.44, -0.21), 0.40, 0.40, 7, BZ_ROPE)
+
+	# Xô gỗ múc nước & chum gốm bên đống thùng
+	_add_frustum_ring(st, Vector3(-1.22, 0.0, 0.55), Vector3(-1.22, 0.34, 0.55), 0.15, 0.18, 8, col_wood.darkened(0.06))
+	_add_frustum_ring(st, Vector3(-1.22, 0.08, 0.55), Vector3(-1.22, 0.12, 0.55), 0.165, 0.165, 8, col_iron)
+	_add_amphora(st, Vector3(1.22, 0.0, 0.48), 0.54, 0.22, clay, BZ_CLAY_DARK)
+
+	var m := st.commit()
+	if mat != null:
+		m.surface_set_material(0, mat)
+	return m
+
+
+static func _mesh_desert_supply_pile(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sack := BZ_SACK
+	var clay := BZ_CLAY
+	var cork := Color(0.84, 0.68, 0.45)
+
+	# Hòm gỗ nhỏ đựng đồ quý có nắp thanh ván
+	_add_oriented_box(st, Vector3(-0.62, 0.16, -0.15), Vector3(0.48, 0.32, 0.34), Vector3(0, 0.25, 0), BZ_WOOD_DARK, BZ_WOOD.lightened(0.08))
+	_add_oriented_box(st, Vector3(-0.62, 0.17, -0.15), Vector3(0.50, 0.05, 0.36), Vector3(0, 0.25, 0), BZ_IRON, BZ_IRON.lightened(0.12))
+
+	# 5 Bao tải xếp chồng: bao trước mở miệng thấy hạt vàng óng
+	_add_open_sack(st, Vector3(0.12, 0.20, -0.20), Vector3(0.32, 0.22, 0.28), Vector3(0, -0.15, 0), sack.lightened(0.05), BZ_GRAIN)
+	_add_sack(st, Vector3(-0.16, 0.20, -0.12), Vector3(0.30, 0.20, 0.26), Vector3(0, 0.25, 0), sack)
+	_add_sack(st, Vector3(0.52, 0.20, 0.08), Vector3(0.28, 0.19, 0.25), Vector3(0, 0.35, 0), sack.darkened(0.05))
+	_add_sack(st, Vector3(-0.05, 0.50, -0.05), Vector3(0.28, 0.18, 0.24), Vector3(0.1, -0.1, 0.05), sack.lightened(0.04))
+	_add_sack(st, Vector3(0.32, 0.48, 0.08), Vector3(0.26, 0.17, 0.22), Vector3(-0.1, 0.2, -0.05), sack)
+
+	# Chum amphora hoa văn kẻ chỉ, 2 vò gốm & 2 chai thủy tinh
+	_add_amphora(st, Vector3(-0.58, 0.0, 0.38), 0.68, 0.25, clay, BZ_CLAY_DARK)
+	_add_round_pot(st, Vector3(0.06, 0.0, 0.36), 0.44, 0.23, clay.lightened(0.06))
+	_add_round_pot(st, Vector3(0.72, 0.0, -0.18), 0.36, 0.18, clay)
+
+	_add_bottle(st, Vector3(-0.18, 0.0, 0.44), 0.26, 0.045, Color(0.30, 0.62, 0.35), cork)
+	_add_bottle(st, Vector3(-0.06, 0.0, 0.46), 0.22, 0.040, Color(0.78, 0.18, 0.22), cork)
+
+	var m := st.commit()
+	if mat != null:
+		m.surface_set_material(0, mat)
+	return m
+
+
+static func _mesh_desert_pottery_group(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var clay := BZ_CLAY
+	var clay_dark := BZ_CLAY_DARK
+
+	# Đại vò amphora cao lớn 2 quai kiêu hãnh với vành trang trí & dây thừng cổ
+	_add_amphora(st, Vector3(-0.25, 0.0, -0.08), 0.88, 0.30, clay, clay_dark)
+	_add_frustum_ring(st, Vector3(-0.25, 0.76, -0.08), Vector3(-0.25, 0.79, -0.08), 0.13, 0.13, 8, BZ_ROPE)
+
+	# Vò tròn có nắp đậy tinh xảo núm tròn đồng
+	_add_round_pot(st, Vector3(0.28, 0.0, 0.12), 0.56, 0.28, clay.lightened(0.06))
+
+	# Cối/bát đất nung miệng rộng có chày gỗ
+	_add_frustum_ring(st, Vector3(-0.06, 0.0, 0.34), Vector3(-0.06, 0.22, 0.34), 0.14, 0.22, 8, clay)
+	_add_disc(st, Vector3(-0.06, 0.0, 0.34), Vector3.DOWN, 0.14, 8, clay_dark)
+	_add_disc(st, Vector3(-0.06, 0.18, 0.34), Vector3.UP, 0.19, 8, clay.lightened(0.05))
+	_add_frustum_ring(st, Vector3(-0.08, 0.12, 0.34), Vector3(0.04, 0.28, 0.34), 0.024, 0.020, 5, BZ_WOOD_LIGHT)
+
+	# Bình chiết dầu ô-liu thon cao nắp bấc bần
+	_add_bottle(st, Vector3(0.36, 0.0, -0.20), 0.36, 0.07, clay.lightened(0.08), Color(0.84, 0.68, 0.45))
+
+	var m := st.commit()
+	if mat != null:
+		m.surface_set_material(0, mat)
+	return m
+
+
+static func _mesh_desert_market_stall(mat_rigid: Material, mat_sway: Material) -> ArrayMesh:
+	var st_rigid := SurfaceTool.new()
+	st_rigid.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_market_timber_frame(st_rigid, BZ_WOOD_POLE, BZ_WOOD_DARK, BZ_ROPE)
+	_add_market_counter_steps(st_rigid, BZ_WOOD, BZ_WOOD_DARK)
+
+	var mesh := st_rigid.commit()
+	if mat_rigid != null and mesh.get_surface_count() > 0:
+		mesh.surface_set_material(0, mat_rigid)
+
+	var st_sway := SurfaceTool.new()
+	st_sway.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_canvas_awning(st_sway, -1.25, -0.06, BZ_CANVAS, BZ_CANVAS_UNDER)
+	_add_canvas_awning(st_sway, 0.06, 1.25, BZ_CANVAS, BZ_CANVAS_UNDER)
+
+	mesh = st_sway.commit(mesh)
+	if mat_sway != null and mesh.get_surface_count() > 1:
+		mesh.surface_set_material(1, mat_sway)
+
+	return mesh
+
+
+static func _mesh_desert_market_stall_stocked(mat_rigid: Material, mat_sway: Material) -> ArrayMesh:
+	var st_rigid := SurfaceTool.new()
+	st_rigid.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_market_timber_frame(st_rigid, BZ_WOOD_POLE, BZ_WOOD_DARK, BZ_ROPE)
+	_add_market_counter_steps(st_rigid, BZ_WOOD, BZ_WOOD_DARK)
+	_add_market_goods(st_rigid)
+
+	var mesh := st_rigid.commit()
+	if mat_rigid != null and mesh.get_surface_count() > 0:
+		mesh.surface_set_material(0, mat_rigid)
+
+	var st_sway := SurfaceTool.new()
+	st_sway.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_canvas_awning(st_sway, -1.25, -0.06, BZ_CANVAS, BZ_CANVAS_UNDER)
+	_add_canvas_awning(st_sway, 0.06, 1.25, BZ_CANVAS, BZ_CANVAS_UNDER)
+
+	mesh = st_sway.commit(mesh)
+	if mat_sway != null and mesh.get_surface_count() > 1:
+		mesh.surface_set_material(1, mat_sway)
+
+	return mesh
+
+
+static func _mesh_desert_market_stall_single(mat_rigid: Material, mat_sway: Material) -> ArrayMesh:
+	var st_rigid := SurfaceTool.new()
+	st_rigid.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_market_timber_frame(st_rigid, BZ_WOOD_POLE, BZ_WOOD_DARK, BZ_ROPE)
+	_add_market_counter_steps(st_rigid, BZ_WOOD, BZ_WOOD_DARK)
+
+	var mesh := st_rigid.commit()
+	if mat_rigid != null and mesh.get_surface_count() > 0:
+		mesh.surface_set_material(0, mat_rigid)
+
+	var st_sway := SurfaceTool.new()
+	st_sway.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_canvas_awning(st_sway, 0.06, 1.25, BZ_CANVAS, BZ_CANVAS_UNDER)
+
+	mesh = st_sway.commit(mesh)
+	if mat_sway != null and mesh.get_surface_count() > 1:
+		mesh.surface_set_material(1, mat_sway)
+
+	return mesh
+
+
+static func _mesh_desert_market_canopy(mat_rigid: Material, mat_sway: Material) -> ArrayMesh:
+	var st_rigid := SurfaceTool.new()
+	st_rigid.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_market_timber_frame(st_rigid, BZ_WOOD_POLE, BZ_WOOD_DARK, BZ_ROPE)
+
+	var mesh := st_rigid.commit()
+	if mat_rigid != null and mesh.get_surface_count() > 0:
+		mesh.surface_set_material(0, mat_rigid)
+
+	var st_sway := SurfaceTool.new()
+	st_sway.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_canvas_awning(st_sway, -1.25, -0.06, BZ_CANVAS, BZ_CANVAS_UNDER)
+	_add_canvas_awning(st_sway, 0.06, 1.25, BZ_CANVAS, BZ_CANVAS_UNDER)
+
+	mesh = st_sway.commit(mesh)
+	if mat_sway != null and mesh.get_surface_count() > 1:
+		mesh.surface_set_material(1, mat_sway)
+
+	return mesh
+
+
+static func _save_market_canopy_scene(mesh: ArrayMesh) -> void:
+	var root := StaticBody3D.new()
+	root.name = "DesertMarketCanopy"
+
+	var mi := MeshInstance3D.new()
+	mi.name = "Visual"
+	mi.mesh = mesh
+	root.add_child(mi)
+	mi.owner = root
+
+	var posts: Array[Vector3] = [
+		Vector3(-1.30, 1.35, -0.80),
+		Vector3(1.30, 1.35, -0.80),
+		Vector3(-1.30, 1.15, 0.80),
+		Vector3(1.30, 1.15, 0.80),
+	]
+	for idx in posts.size():
+		var cs := CollisionShape3D.new()
+		cs.name = "PostCol_%d" % idx
+		var h: float = 2.70 if idx < 2 else 2.30
+		cs.shape = _cyl_shape(0.12, h)
+		cs.position = posts[idx]
+		root.add_child(cs)
+		cs.owner = root
+
+	var packed := PackedScene.new()
+	if packed.pack(root) == OK:
+		ResourceSaver.save(packed, OBJECTS_DIR + "/desert_market_canopy.tscn")
+	root.free()

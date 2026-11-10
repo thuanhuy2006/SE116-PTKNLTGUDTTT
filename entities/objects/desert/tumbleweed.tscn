@@ -27,11 +27,11 @@ _surfaces = [{
 [sub_resource type="SphereShape3D" id="SphereShape3D_103mj"]
 radius = 0.55
 
-[node name="Tumbleweed" type="StaticBody3D" unique_id=441955072]
+[node name="Tumbleweed" type="StaticBody3D" unique_id=1653247857]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1819654410]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1505006051]
 mesh = SubResource("ArrayMesh_akqvc")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1900853480]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2049642318]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("SphereShape3D_103mj")
