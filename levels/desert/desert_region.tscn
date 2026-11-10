@@ -61,6 +61,7 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/tnt_barrel.tscn" id="58_mv4uo"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/destructible_container.tscn" id="59_destructible_container"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_battle_remains.tscn" id="60_desert_battle_remains"]
+[ext_resource type="PackedScene" path="res://levels/desert/desert_enemies.tscn" id="desert_enemies"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ps4na"]
 sky_top_color = Color(0.26, 0.56, 0.88, 1)
@@ -1531,8 +1532,9 @@ emission_energy_multiplier = 0.65
 [sub_resource type="BoxShape3D" id="BoxShape3D_74vn3"]
 size = Vector3(476, 2, 356)
 
-[node name="DesertRegion" type="Node3D" unique_id=421803120 node_paths=PackedStringArray("spawn_point")]
+[node name="DesertRegion" type="Node3D" unique_id=421803120 node_paths=PackedStringArray("player", "spawn_point")]
 script = ExtResource("1_4j6rq")
+player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
 
 [node name="Environment" type="Node3D" parent="." unique_id=880928420]
@@ -4865,9 +4867,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 139.72813, 37.22959, 25.97261
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("57_7fptw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.542744, 15.275322, 110.28606)
+max_health = 20
 
 [node name="DesertBarrelStack" parent="." unique_id=1298572116 instance=ExtResource("12_6jf2d")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82.28307, 5, 137.31676)
 
 [node name="DesertBattleRemains" parent="." unique_id=807597618 instance=ExtResource("60_desert_battle_remains")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.750755, 5, 138.66713)
+
+[node name="DesertEnemies" parent="." instance=ExtResource("desert_enemies")]
