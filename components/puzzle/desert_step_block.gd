@@ -8,6 +8,8 @@ extends AnimatableBody3D
 ## - Kháng đạn súng (thuộc nhóm no_gun_auto_aim, không bị đẩy bởi đạn súng).
 
 const _KIT := preload("res://entities/objects/desert/low_poly_kit.gd")
+const GLB_1CELL_PATH := "res://assets/models/puzzles/desert/desert_step_block_1cell.glb"
+const GLB_2CELL_PATH := "res://assets/models/puzzles/desert/desert_step_block_2cell.glb"
 
 @export var height_cells: int = 1:
 	set(val):
@@ -75,7 +77,7 @@ func _rebuild_collision_and_visuals() -> void:
 	_build_visuals()
 
 
-## Xây dựng hình ảnh khối đá sa thạch low-poly
+## Xây dựng hình ảnh khối đá sa thạch (Ưu tiên mô hình 3D Blender GLB)
 func _build_visuals() -> void:
 	var vis := get_node_or_null("Visuals") as Node3D
 	if vis == null:
@@ -86,6 +88,16 @@ func _build_visuals() -> void:
 		for child in vis.get_children():
 			child.queue_free()
 
+	# 1. Thử tải mô hình 3D chất lượng cao từ Blender (.glb)
+	var glb_path := GLB_1CELL_PATH if height_cells == 1 else GLB_2CELL_PATH
+	if ResourceLoader.exists(glb_path):
+		var model_scene := load(glb_path) as PackedScene
+		if model_scene:
+			var instance := model_scene.instantiate()
+			vis.add_child(instance)
+			return
+
+	# 2. Fallback: Dựng mô hình đồ họa LowPolyKit dự phòng nếu chưa có GLB
 	var total_h := float(height_cells) * 2.0
 	var rune_glow_mat := _KIT.mat(_KIT.C_RUNE, true)
 

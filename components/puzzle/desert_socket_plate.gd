@@ -10,6 +10,8 @@ extends Area3D
 signal state_changed(occupied: bool)
 
 const _KIT := preload("res://entities/objects/desert/low_poly_kit.gd")
+const GLB_1CELL_PATH := "res://assets/models/puzzles/desert/desert_socket_plate_1cell.glb"
+const GLB_2CELL_PATH := "res://assets/models/puzzles/desert/desert_socket_plate_2cell.glb"
 
 @export var required_height_cells: int = 1:
 	set(val):
@@ -24,6 +26,7 @@ const _KIT := preload("res://entities/objects/desert/low_poly_kit.gd")
 var is_on: bool = false
 var _active_glow_mesh: MeshInstance3D
 var _active_glow_mesh_inner: MeshInstance3D
+var _rune_materials: Array[StandardMaterial3D] = []
 
 
 func _ready() -> void:
@@ -61,10 +64,11 @@ func _ensure_collision_shape() -> void:
 	col.position = Vector3(0.0, 0.3, 0.0)
 
 
-## Dựng đồ họa ổ đá sa mạc LowPolyKit
+## Dựng đồ họa ổ đá sa mạc (Ưu tiên mô hình 3D Blender GLB)
 func _build_visuals() -> void:
 	_active_glow_mesh = null
 	_active_glow_mesh_inner = null
+	_rune_materials.clear()
 
 	var vis := get_node_or_null("Visuals") as Node3D
 	if vis == null:
@@ -75,6 +79,18 @@ func _build_visuals() -> void:
 		for child in vis.get_children():
 			child.queue_free()
 
+	# 1. Thử nạp mô hình 3D chất lượng cao từ Blender (.glb)
+	var glb_path := GLB_1CELL_PATH if required_height_cells == 1 else GLB_2CELL_PATH
+	if ResourceLoader.exists(glb_path):
+		var model_scene := load(glb_path) as PackedScene
+		if model_scene:
+			var instance := model_scene.instantiate()
+			vis.add_child(instance)
+			_collect_rune_materials(instance)
+			_update_visual_state()
+			return
+
+	# 2. Fallback: Dựng đồ họa LowPolyKit dự phòng
 	# Khung viền đá sa thạch âm sàn
 	_KIT.add_mesh(vis, _KIT.box(Vector3(2.15, 0.12, 2.15), _KIT.C_ROCK_DARK, 0.02, 301), Vector3(0.0, 0.06, 0.0))
 	# Lòng ổ đá sẫm màu
@@ -92,8 +108,29 @@ func _build_visuals() -> void:
 	_update_visual_state()
 
 
+func _collect_rune_materials(root: Node) -> void:
+	_rune_materials.clear()
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if mi.mesh:
+				for i in mi.mesh.get_surface_count():
+					var mat := mi.mesh.surface_get_material(i)
+					if mat is StandardMaterial3D and (mat.resource_name.contains("Runic") or mat.emission_enabled):
+						var unique_mat := mat.duplicate() as StandardMaterial3D
+						mi.set_surface_override_material(i, unique_mat)
+						_rune_materials.append(unique_mat)
+		for child in cur.get_children():
+			stack.append(child)
+
+
 ## Cập nhật hiệu ứng phát sáng khi có khối đá đặt đúng vị trí
 func _update_visual_state() -> void:
+	for mat in _rune_materials:
+		mat.emission_energy_multiplier = 4.5 if is_on else 0.5
+
 	var energy: float = 3.5 if is_on else 1.0
 	if _active_glow_mesh and _active_glow_mesh.material_override is ShaderMaterial:
 		(_active_glow_mesh.material_override as ShaderMaterial).set_shader_parameter("emission_energy", energy)

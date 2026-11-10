@@ -9,10 +9,12 @@ extends StaticBody3D
 ## - Khi bị đánh bằng vũ khí khác (Tay không, Kiếm, Búa, Súng): chỉ rung nhẹ, không tan biến.
 
 const _KIT := preload("res://entities/objects/desert/low_poly_kit.gd")
+const GLB_SAND_PILE_PATH := "res://assets/models/puzzles/desert/desert_blowable_sand_pile.glb"
 
 @export var restore_on_reset: bool = false
 
 var is_blown: bool = false
+var _anim_player: AnimationPlayer
 var _tween: Tween
 
 
@@ -57,8 +59,10 @@ func _ensure_collision_shape() -> void:
 	col.disabled = is_blown
 
 
-## Dựng đồ họa LowPolyKit: 3 lớp cồn cát xếp tầng mềm mại + các viên sỏi sa thạch nhỏ xung quanh
+## Dựng đồ họa cồn cát (Ưu tiên mô hình 3D Blender GLB kèm Animation)
 func _build_visuals() -> void:
+	_anim_player = null
+
 	var vis := get_node_or_null("Visuals") as Node3D
 	if vis == null:
 		vis = Node3D.new()
@@ -68,6 +72,20 @@ func _build_visuals() -> void:
 		for child in vis.get_children():
 			child.queue_free()
 
+	# 1. Thử nạp mô hình 3D chất lượng cao từ Blender (.glb)
+	if ResourceLoader.exists(GLB_SAND_PILE_PATH):
+		var model_scene := load(GLB_SAND_PILE_PATH) as PackedScene
+		if model_scene:
+			var instance := model_scene.instantiate()
+			vis.add_child(instance)
+			_anim_player = _find_animation_player(instance)
+			if _anim_player and _anim_player.has_animation(&"blow_away"):
+				_anim_player.play(&"blow_away")
+				_anim_player.seek(0.0, true)
+				_anim_player.pause()
+			return
+
+	# 2. Fallback: Dựng đồ họa LowPolyKit dự phòng
 	# Lớp 1: Chân cồn cát rộng trải sát mặt đất
 	_KIT.add_mesh(
 		vis,
@@ -109,6 +127,17 @@ func _build_visuals() -> void:
 		)
 
 
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is AnimationPlayer:
+			return cur as AnimationPlayer
+		for child in cur.get_children():
+			stack.append(child)
+	return null
+
+
 ## Được gọi tự động bởi FanWindWave hoặc FanTornado khi luồng gió Quạt chạm vào
 func apply_wind_impulse(_velocity: Vector3 = Vector3.ZERO) -> void:
 	blow_away()
@@ -145,7 +174,7 @@ func on_tail_hit(source: Variant = null, _from_echo: bool = false) -> void:
 	_shake()
 
 
-## Thổi bay đụn cát: tắt ngay va chạm để giải phóng ô lưới, bung hạt cát và thu nhỏ biến mất
+## Thổi bay đụn cát: tắt ngay va chạm để giải phóng ô lưới, phát animation thổi bay và thu nhỏ biến mất
 func blow_away() -> void:
 	if is_blown:
 		return
@@ -162,7 +191,18 @@ func blow_away() -> void:
 	_spawn_sand_burst()
 
 	var vis := get_node_or_null("Visuals") as Node3D
-	if vis != null:
+	if _anim_player != null and _anim_player.has_animation(&"blow_away"):
+		_anim_player.play(&"blow_away")
+		var anim_len: float = _anim_player.current_animation_length
+		if _tween and _tween.is_valid():
+			_tween.kill()
+		_tween = create_tween()
+		_tween.tween_interval(maxf(anim_len, 0.4))
+		_tween.tween_callback(func():
+			if is_instance_valid(vis):
+				vis.visible = false
+		)
+	elif vis != null:
 		if _tween and _tween.is_valid():
 			_tween.kill()
 		_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -192,6 +232,11 @@ func reset_to_spawn() -> void:
 		vis.position = Vector3.ZERO
 		vis.scale = Vector3.ONE
 		vis.visible = true
+
+	if _anim_player != null and _anim_player.has_animation(&"blow_away"):
+		_anim_player.play(&"blow_away")
+		_anim_player.seek(0.0, true)
+		_anim_player.pause()
 
 
 ## Rung nhẹ khi bị đánh bằng vũ khí khác ngoài Quạt

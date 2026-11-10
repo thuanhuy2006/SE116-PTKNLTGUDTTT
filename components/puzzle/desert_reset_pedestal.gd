@@ -8,11 +8,13 @@ extends StaticBody3D
 ## - Thuộc nhóm tail_hittable và no_gun_auto_aim, collision_layer = 1 | 4.
 
 const _KIT := preload("res://entities/objects/desert/low_poly_kit.gd")
+const GLB_PEDESTAL_PATH := "res://assets/models/puzzles/desert/desert_reset_pedestal.glb"
 const AMBER_COLOR := Color(1.0, 0.65, 0.12)
 
 @export var target_nodes: Array[NodePath] = []
 
 var _crystal_mat: ShaderMaterial
+var _crystal_mat_pbr: StandardMaterial3D
 var _flash_tween: Tween
 
 
@@ -49,8 +51,11 @@ func _ensure_collision_shape() -> void:
 	col.position = Vector3(0.0, 0.75, 0.0)
 
 
-## Dựng đồ họa trụ đá và viên ngọc hổ phách LowPolyKit
+## Dựng đồ họa trụ đá và viên ngọc hổ phách (Ưu tiên mô hình 3D Blender GLB)
 func _build_visuals() -> void:
+	_crystal_mat = null
+	_crystal_mat_pbr = null
+
 	var vis := get_node_or_null("Visuals") as Node3D
 	if vis == null:
 		vis = Node3D.new()
@@ -60,6 +65,16 @@ func _build_visuals() -> void:
 		for child in vis.get_children():
 			child.queue_free()
 
+	# 1. Ưu tiên nạp mô hình 3D chất lượng cao từ Blender (.glb)
+	if ResourceLoader.exists(GLB_PEDESTAL_PATH):
+		var model_scene := load(GLB_PEDESTAL_PATH) as PackedScene
+		if model_scene:
+			var instance := model_scene.instantiate()
+			vis.add_child(instance)
+			_setup_crystal_material(instance)
+			return
+
+	# 2. Fallback: Dựng đồ họa LowPolyKit dự phòng
 	# Chân đế bát giác sa thạch
 	_KIT.add_mesh(vis, _KIT.cyl(0.65, 0.75, 0.3, 8, _KIT.C_ROCK_DARK, 0.02, 401), Vector3(0.0, 0.15, 0.0))
 	# Cột đá khía rãnh
@@ -75,6 +90,25 @@ func _build_visuals() -> void:
 	_KIT.add_mesh(vis, _KIT.cone(0.28, 0.35, 6, AMBER_COLOR, 0.0, 404), Vector3(0.0, 1.45, 0.0), Vector3.ZERO, _crystal_mat)
 	# Chóp dưới hướng xuống (xoay 180 độ)
 	_KIT.add_mesh(vis, _KIT.cone(0.28, 0.35, 6, AMBER_COLOR, 0.0, 405), Vector3(0.0, 1.25, 0.0), Vector3(PI, 0.0, 0.0), _crystal_mat)
+
+
+func _setup_crystal_material(root: Node) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if mi.mesh:
+				for i in mi.mesh.get_surface_count():
+					var mat := mi.mesh.surface_get_material(i)
+					if mat is StandardMaterial3D and (mat.resource_name.contains("Amber") or cur.name.contains("Amber") or cur.name.contains("Crystal")):
+						var unique_mat := mat.duplicate() as StandardMaterial3D
+						unique_mat.emission_enabled = true
+						unique_mat.emission_energy_multiplier = 1.2
+						mi.set_surface_override_material(i, unique_mat)
+						_crystal_mat_pbr = unique_mat
+		for child in cur.get_children():
+			stack.append(child)
 
 
 ## Kháng đạn súng (GunBullet gọi on_shot nếu có, không kích hoạt on_tail_hit)
@@ -96,14 +130,17 @@ func on_tail_hit(_source: Variant = null, _from_echo: bool = false) -> void:
 
 ## Hiệu ứng nháy sáng viên ngọc hổ phách đỉnh trụ
 func _flash_crystal() -> void:
-	if _crystal_mat == null:
-		return
 	if _flash_tween and _flash_tween.is_valid():
 		_flash_tween.kill()
 
 	_flash_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_crystal_mat.set_shader_parameter("emission_energy", 6.0)
-	_flash_tween.tween_method(func(val: float):
-		if _crystal_mat:
-			_crystal_mat.set_shader_parameter("emission_energy", val)
-	, 6.0, 2.0, 0.4)
+
+	if _crystal_mat_pbr:
+		_crystal_mat_pbr.emission_energy_multiplier = 5.5
+		_flash_tween.tween_property(_crystal_mat_pbr, "emission_energy_multiplier", 1.2, 0.45)
+	elif _crystal_mat:
+		_crystal_mat.set_shader_parameter("emission_energy", 6.0)
+		_flash_tween.tween_method(func(val: float):
+			if _crystal_mat:
+				_crystal_mat.set_shader_parameter("emission_energy", val)
+		, 6.0, 2.0, 0.4)

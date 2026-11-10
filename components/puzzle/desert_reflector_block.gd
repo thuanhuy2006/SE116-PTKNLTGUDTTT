@@ -9,6 +9,8 @@ extends DesertStepBlock
 ## - Khi đạn bắn vào mặt lưng đá, trả về Vector3.ZERO (đạn bị chặn).
 ## - Không bị dịch chuyển khi trúng đạn súng; chỉ trượt 1 ô khi bị đánh cận chiến.
 
+const GLB_REFLECTOR_PATH := "res://assets/models/puzzles/desert/desert_reflector_block.glb"
+
 @export_enum("SW", "ES", "NE", "WN") var mirror_variant: String = "SW":
 	set(val):
 		mirror_variant = val
@@ -109,6 +111,15 @@ func _build_visuals() -> void:
 		"WN":
 			pivot.rotation.y = -PI * 0.5
 
+	# 1. Thử nạp mô hình 3D Blender GLB chất lượng cao
+	if ResourceLoader.exists(GLB_REFLECTOR_PATH):
+		var glb_scene := load(GLB_REFLECTOR_PATH) as PackedScene
+		if glb_scene:
+			var model_inst := glb_scene.instantiate()
+			pivot.add_child(model_inst)
+			return
+
+	# 2. Fallback LowPolyKit dự phòng nếu chưa có GLB
 	var crystal_mat := _KIT.mat(_KIT.C_RUNE, true)
 	crystal_mat.set_shader_parameter("emission_energy", 2.8)
 
