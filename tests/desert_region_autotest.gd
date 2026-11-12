@@ -195,6 +195,51 @@ func _initialize() -> void:
 			push_error("FAIL: Thiếu WellRuinedBoulder đống đá sụp cạnh giếng cạn cổ")
 			ok = false
 
+		# d) Bộ 10 Assets Xe Kéo & Sạp Chợ Sa Mạc (Bazaar & Trading Caravan)
+		var bazaar_stocked: Node = find_node.call("BazaarStall_Stocked")
+		var bazaar_counter: Node = find_node.call("BazaarStall_Counter")
+		var bazaar_single: Node = find_node.call("BazaarStall_Single")
+		var bazaar_canopy: Node = find_node.call("BazaarCanopy_Shade")
+		var bazaar_cart: Node = find_node.call("BazaarCart_Resting")
+		var depot_cart: Node = find_node.call("DepotSupplyCart")
+		var depot_pile: Node = find_node.call("DepotSupplyPile")
+
+		if bazaar_stocked == null or bazaar_counter == null or bazaar_single == null:
+			push_error("FAIL: Thiếu các sạp chợ BazaarStall trong Khu 2")
+			ok = false
+		elif bazaar_canopy == null or bazaar_cart == null:
+			push_error("FAIL: Thiếu BazaarCanopy_Shade hoặc BazaarCart_Resting trong Khu 2")
+			ok = false
+		elif depot_cart == null or depot_pile == null:
+			push_error("FAIL: Thiếu xe hàng DepotSupplyCart hoặc đống đồ DepotSupplyPile")
+			ok = false
+		else:
+			print("  + Bộ Xe Kéo & Sạp Chợ Cổ Bazaar (BazaarStall_Stocked, Counter, Single, Canopy, Carts, Supplies) kiểm tra PASS trong Khu 2!")
+
+	# e) Kiểm tra xe kéo và thùng hàng tại Khu 1 (Ao Làng) & Khu 15 (Cao Nguyên Tàn Tích)
+	var find_child_prefix := func(parent: Node, prefix: String) -> Node:
+		if parent == null:
+			return null
+		for c in parent.get_children():
+			if c.name.begins_with(prefix):
+				return c
+		return null
+
+	var r15_node: Node = lvl.get_node_or_null("Regions/R15_CaoNguyenTanTich")
+	var r1_cart: Node = find_child_prefix.call(r1, "NomadPondWaterCart")
+	var r1_stack: Node = find_child_prefix.call(r1, "NomadPondBarrelStack")
+	var r15_cart: Node = find_child_prefix.call(r15_node, "RuinsExpeditionCart")
+	var r15_stack: Node = find_child_prefix.call(r15_node, "RuinsBarrelStack")
+
+	if r1_cart == null or r1_stack == null:
+		push_error("FAIL: Thiếu NomadPondWaterCart hoặc NomadPondBarrelStack tại Khu 1 Ao Làng")
+		ok = false
+	elif r15_cart == null or r15_stack == null:
+		push_error("FAIL: Thiếu RuinsExpeditionCart hoặc RuinsBarrelStack tại Khu 15 Cao Nguyên Tàn Tích")
+		ok = false
+	else:
+		print("  + Caravan xe nước ven Ao Làng (Khu 1) & Đội thám hiểm bỏ hoang (Khu 15) kiểm tra PASS!")
+
 	lvl.free()
 	if ok:
 		print("=== PASS: Toàn bộ 15 Assets mới, 7 hệ thống giải đố và Map Sa Mạc 192×132 ô hoạt động hoàn hảo! ===")

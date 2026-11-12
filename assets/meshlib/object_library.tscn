@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bmjp1hw7n2wdf"]
 
-[ext_resource type="ArrayMesh" uid="uid://x3iqjjxr43w6" path="res://assets/models/bush/tree.tres" id="1_rdh73"]
+[ext_resource type="ArrayMesh" uid="uid://x3iqjjxr43w6" path="res://assets/models/jungle/bush/tree.tres" id="1_rdh73"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_5bdln"]
 height = 1.3

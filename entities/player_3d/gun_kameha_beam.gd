@@ -1,0 +1,240 @@
+class_name GunKamehaBeam
+extends Node3D
+
+## Luồng đạn năng lượng xuyên thấu kiểu Kamehameha (`GunKamehaBeam`) của vũ khí Súng:
+## - Kích hoạt ở `Knockup_gun` sau khi giữ chuột trái (`Hold_gun`) đủ >= 1.0 giây rồi buông ra.
+## - Phóng luồng tia năng lượng khổng lồ xuyên thấu mọi mục tiêu trên đường thẳng (`piercing = true`).
+## - Khi súng đang bật trạng thái cường hóa (`is_enhanced == true`), luồng Kameha đẩy lùi mạnh mọi mục tiêu trúng đòn.
+
+var caster: Node3D = null
+var direction: Vector3 = Vector3.BACK
+var max_length: float = 18.0
+var beam_radius: float = 1.15
+var duration: float = 0.45
+var expand_time: float = 0.08
+var damage: float = 3.0
+var is_enhanced: bool = false
+var enhanced_push_speed: float = 20.0
+var base_push_speed: float = 6.0
+var piercing: bool = true
+
+var _elapsed: float = 0.0
+var _current_length: float = 0.0
+var _hit_ids: Dictionary = {}
+
+var _beam_pivot: Node3D
+var _core_cyl: MeshInstance3D
+var _outer_cyl: MeshInstance3D
+var _muzzle_sphere: MeshInstance3D
+var _tip_sphere: MeshInstance3D
+var _core_mat: StandardMaterial3D
+var _outer_mat: StandardMaterial3D
+
+
+func _ready() -> void:
+	if not is_in_group("player_bullet"):
+		add_to_group("player_bullet")
+	if not is_in_group("gun_kameha_beam"):
+		add_to_group("gun_kameha_beam")
+
+	direction.y = 0.0
+	if direction.length_squared() < 0.0001:
+		direction = Vector3.BACK
+	else:
+		direction = direction.normalized()
+
+	_build_visuals()
+	_update_beam_geometry(max_length * 0.35)
+	_sweep_beam_targets(max_length)
+
+
+func _build_visuals() -> void:
+	_beam_pivot = Node3D.new()
+	_beam_pivot.name = "BeamPivot"
+	add_child(_beam_pivot)
+	_beam_pivot.rotation.y = atan2(direction.x, direction.z)
+
+	var core_col := Color(1.0, 0.96, 0.88, 0.96)
+	var outer_col := Color(1.0, 0.42, 0.16, 0.68) if is_enhanced else Color(0.22, 0.86, 1.0, 0.68)
+	var emit_col := Color(1.0, 0.38, 0.12) if is_enhanced else Color(0.18, 0.82, 1.0)
+
+	_core_mat = StandardMaterial3D.new()
+	_core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_core_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_core_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_core_mat.albedo_color = core_col
+	_core_mat.emission_enabled = true
+	_core_mat.emission = Color(0.9, 0.98, 1.0)
+	_core_mat.emission_energy_multiplier = 4.8
+
+	_outer_mat = StandardMaterial3D.new()
+	_outer_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_outer_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_outer_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_outer_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_outer_mat.albedo_color = outer_col
+	_outer_mat.emission_enabled = true
+	_outer_mat.emission = emit_col
+	_outer_mat.emission_energy_multiplier = 3.8
+
+	# Quả cầu tụ lực ở đầu nòng súng
+	var muz_mesh := SphereMesh.new()
+	muz_mesh.radius = beam_radius * 0.52
+	muz_mesh.height = beam_radius * 1.04
+	muz_mesh.radial_segments = 16
+	muz_mesh.rings = 8
+	_muzzle_sphere = MeshInstance3D.new()
+	_muzzle_sphere.mesh = muz_mesh
+	_muzzle_sphere.material_override = _outer_mat
+	_muzzle_sphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beam_pivot.add_child(_muzzle_sphere)
+
+	# Lõi tia năng lượng bên trong
+	var core_mesh := CylinderMesh.new()
+	core_mesh.top_radius = beam_radius * 0.24
+	core_mesh.bottom_radius = beam_radius * 0.24
+	core_mesh.height = 1.0
+	core_mesh.radial_segments = 16
+	_core_cyl = MeshInstance3D.new()
+	_core_cyl.mesh = core_mesh
+	_core_cyl.material_override = _core_mat
+	_core_cyl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_core_cyl.rotation.x = PI * 0.5
+	_beam_pivot.add_child(_core_cyl)
+
+	# Vỏ hào quang Kameha bên ngoài
+	var outer_mesh := CylinderMesh.new()
+	outer_mesh.top_radius = beam_radius * 0.55
+	outer_mesh.bottom_radius = beam_radius * 0.48
+	outer_mesh.height = 1.0
+	outer_mesh.radial_segments = 20
+	_outer_cyl = MeshInstance3D.new()
+	_outer_cyl.mesh = outer_mesh
+	_outer_cyl.material_override = _outer_mat
+	_outer_cyl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_outer_cyl.rotation.x = PI * 0.5
+	_beam_pivot.add_child(_outer_cyl)
+
+	# Đầu luồng chưởng Kameha phía trước
+	var tip_mesh := SphereMesh.new()
+	tip_mesh.radius = beam_radius * 0.58
+	tip_mesh.height = beam_radius * 1.16
+	tip_mesh.radial_segments = 16
+	tip_mesh.rings = 8
+	_tip_sphere = MeshInstance3D.new()
+	_tip_sphere.mesh = tip_mesh
+	_tip_sphere.material_override = _core_mat
+	_tip_sphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beam_pivot.add_child(_tip_sphere)
+
+
+func _update_beam_geometry(length: float) -> void:
+	_current_length = maxf(length, 0.5)
+	if _core_cyl != null:
+		_core_cyl.scale = Vector3(1.0, _current_length, 1.0)
+		_core_cyl.position = Vector3(0.0, 0.0, _current_length * 0.5)
+	if _outer_cyl != null:
+		_outer_cyl.scale = Vector3(1.0, _current_length, 1.0)
+		_outer_cyl.position = Vector3(0.0, 0.0, _current_length * 0.5)
+	if _tip_sphere != null:
+		_tip_sphere.position = Vector3(0.0, 0.0, _current_length)
+
+
+func _physics_process(delta: float) -> void:
+	_elapsed += delta
+	var expand_ratio := clampf(_elapsed / maxf(expand_time, 0.01), 0.0, 1.0)
+	var cur_len := lerpf(max_length * 0.35, max_length, expand_ratio)
+	_update_beam_geometry(cur_len)
+	_sweep_beam_targets(cur_len)
+
+	# Hiệu ứng co giãn và mờ dần ở nửa cuối thời gian tồn tại
+	if _elapsed > duration * 0.45:
+		var fade_t := clampf((_elapsed - duration * 0.45) / maxf(duration * 0.55, 0.01), 0.0, 1.0)
+		var width_scale := lerpf(1.15, 0.15, fade_t)
+		if _core_cyl != null:
+			_core_cyl.scale.x = width_scale
+			_core_cyl.scale.z = width_scale
+		if _outer_cyl != null:
+			_outer_cyl.scale.x = width_scale
+			_outer_cyl.scale.z = width_scale
+		if _core_mat != null:
+			_core_mat.albedo_color.a = lerpf(0.96, 0.0, fade_t)
+		if _outer_mat != null:
+			_outer_mat.albedo_color.a = lerpf(0.68, 0.0, fade_t)
+
+	if _elapsed >= duration:
+		queue_free()
+
+
+## Quét xuyên thấu toàn bộ mục tiêu dọc theo đường thẳng của tia Kameha (không dừng lại ở mục tiêu đầu tiên)
+func _sweep_beam_targets(beam_len: float) -> int:
+	if not is_inside_tree():
+		return 0
+	var hits := 0
+	var origin := global_position
+	var step_size := maxf(beam_radius * 0.7, 0.65)
+	var steps := maxi(2, int(ceil(beam_len / step_size)))
+
+	for i in range(steps + 1):
+		var dist := minf(float(i) * step_size, beam_len)
+		var sample_pos := origin + direction * dist
+
+		if caster != null and is_instance_valid(caster) and caster.has_method("find_enemies_in_sphere"):
+			var search_center := Vector3(sample_pos.x, caster.global_position.y + 0.75, sample_pos.z)
+			var enemies: Array = caster.call("find_enemies_in_sphere", search_center, beam_radius + 0.45)
+			for enemy_variant in enemies:
+				var enemy := enemy_variant as Node3D
+				if enemy == null or not is_instance_valid(enemy):
+					continue
+				# Kiểm tra khoảng cách vuông góc tới trục tia Kameha và khoảng cách dọc tia
+				var to_enemy := enemy.global_position - origin
+				to_enemy.y = 0.0
+				var along := to_enemy.dot(direction)
+				if along < -0.6 or along > beam_len + 0.8:
+					continue
+				var perp := (to_enemy - direction * along).length()
+				if perp > beam_radius + 0.55:
+					continue
+
+				var iid := enemy.get_instance_id()
+				if _hit_ids.has(iid):
+					continue
+				_hit_ids[iid] = true
+				_apply_beam_hit(enemy, sample_pos)
+				hits += 1
+
+	return hits
+
+
+func _apply_beam_hit(enemy: Node3D, impact_pos: Vector3) -> void:
+	if enemy == null or not is_instance_valid(enemy):
+		return
+
+	if enemy.is_in_group("weapon_obstacle") and "kind" in enemy and int(enemy.get("kind")) == 2 and enemy.has_method("clear_obstacle"):
+		enemy.call("clear_obstacle")
+		if caster != null and is_instance_valid(caster) and caster.has_signal("attack_landed"):
+			caster.emit_signal("attack_landed", enemy)
+		return
+
+	var push_spd := enhanced_push_speed if is_enhanced else base_push_speed
+	var vel := direction * push_spd + Vector3(0.0, 1.8 if is_enhanced else 0.9, 0.0)
+	var stun_dur := 0.55 if is_enhanced else 0.30
+
+	if caster != null and is_instance_valid(caster) and caster.has_method("apply_enemy_displacement"):
+		caster.call("apply_enemy_displacement", enemy, vel, stun_dur)
+
+	var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+	if hurt != null:
+		hurt.take_damage(direction, damage)
+	elif enemy.has_method("take_damage"):
+		enemy.call("take_damage", damage)
+
+	if caster != null and is_instance_valid(caster) and caster.has_method("apply_enemy_displacement"):
+		caster.call("apply_enemy_displacement", enemy, vel, stun_dur)
+
+	if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
+		enemy.call("on_tail_hit", impact_pos, false)
+
+	if caster != null and is_instance_valid(caster) and caster.has_signal("attack_landed"):
+		caster.emit_signal("attack_landed", enemy)

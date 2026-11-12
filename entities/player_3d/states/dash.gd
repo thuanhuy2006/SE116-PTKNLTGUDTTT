@@ -11,6 +11,17 @@ extends Foxy3DState
 @export var fan_dash_duration: float = 0.42
 ## Thời lượng thực hiện cú lướt khi cầm Búa (clip Dash_hammer)
 @export var hammer_dash_duration: float = 0.28
+## Lướt trên không ngắn hơn lướt trên đất (mọi vũ khí): 0,2 s (~3,5 m). Trong lúc lướt trên không vẫn rơi nhẹ
+## (`air_dash_gravity_scale` 75% trọng lực, không lơ lửng) để nhảy + lướt không vượt được khe ≥ 10 m
+## (quy ước làm màn: khe ≤ 8 m vượt được bằng nhảy + lướt, khe ≥ 10 m cần cầu / câu đố).
+@export var air_dash_duration: float = 0.2
+## Tỉ lệ trọng lực trong lúc lướt trên không (0 = lơ lửng như lướt đất)
+@export_range(0.0, 1.0, 0.05) var air_dash_gravity_scale: float = 0.75
+## Tốc độ ngang còn lại khi hết lướt (m/s) – xấp xỉ tốc độ chạy, để lướt không để lại quán tính trượt dài
+## (trên đất: không trượt thêm ~3 m; trên không: không bay tiếp với 20 m/s → nhảy + lướt không vượt được khe ≥ 10 m)
+@export var exit_speed: float = 6.5
+## Khoảng cuối cú lướt (giây) giảm dần từ dash_speed về exit_speed (mượt, không khựng)
+@export var ease_out_time: float = 0.07
 
 @export_group("Gió Tròn Trên Đường Dash Của Quạt (Dash_fan Wind Spam)")
 ## Chu kỳ spam vòng gió tròn hất quái trên đường dash khi cầm Quạt (giây)
@@ -27,6 +38,7 @@ var _active_duration: float = 0.28
 var _dash_dir: Vector3 = Vector3.BACK
 var _queued_attack: bool = false
 var _next_fan_wind_time: float = 0.0
+var _in_air := false
 
 
 func _enter() -> void:
@@ -41,6 +53,8 @@ func _enter() -> void:
 		_dash_dir = dir.normalized()
 	else:
 		_dash_dir = foxy.forward().normalized()
+	var in_air := not obj.is_on_floor()
+	_in_air = in_air
 	obj.ignore_gravity = true
 	obj.velocity.y = 0.0
 	if foxy.current_weapon == Foxy3D.WEAPON_FAN:
@@ -49,6 +63,8 @@ func _enter() -> void:
 		_active_duration = hammer_dash_duration
 	else:
 		_active_duration = dash_duration
+	if in_air:
+		_active_duration = minf(_active_duration, air_dash_duration)
 	var clip_len := foxy.animator.get_length(&"dash", 1.0)
 	var speed := clip_len / maxf(_active_duration, 0.05)
 	foxy.animator.play(&"dash", 0.05, speed, true)
@@ -77,14 +93,38 @@ func _update(delta: float) -> void:
 		if is_action_pressed("attack") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 			_queued_attack = true
 
-		if _queued_attack and fsm.states.has("attack_dash"):
+		# Chém lướt là kỹ năng mở khóa sau; chưa mở thì giữ lệnh chém tới khi hết lướt (ra đòn chém thường)
+		if _queued_attack and foxy.dash_attack_unlocked and fsm.states.has("attack_dash"):
 			change_state(fsm.states.attack_dash)
 			return
 
 	if obj.knockback_timer <= 0.0:
-		obj.velocity.x = _dash_dir.x * foxy.dash_speed
-		obj.velocity.z = _dash_dir.z * foxy.dash_speed
-		obj.velocity.y = 0.0
+		var spd := _speed_at(_elapsed)
+		obj.velocity.x = _dash_dir.x * spd
+		obj.velocity.z = _dash_dir.z * spd
+		if _in_air and air_dash_gravity_scale > 0.0:
+			obj.velocity.y -= obj.gravity * air_dash_gravity_scale * delta
+		else:
+			obj.velocity.y = 0.0
 
+	if _in_air and obj.is_on_floor() and _elapsed > 0.05:
+		_active_duration = minf(_active_duration, _elapsed)   # chạm đất giữa cú lướt trên không → dừng lướt
 	if _elapsed >= _active_duration:
+		if obj.knockback_timer <= 0.0:
+			var h := Vector3(obj.velocity.x, 0.0, obj.velocity.z).limit_length(exit_speed)
+			obj.velocity.x = h.x
+			obj.velocity.z = h.z
+		if _queued_attack and obj.is_on_floor() and fsm.states.has("attack") and foxy.current_weapon != Foxy3D.WEAPON_FAN:
+			change_state(fsm.states.attack)
+			return
 		change_state(next_grounded_state())
+
+
+## Tốc độ lướt theo thời gian: giữ dash_speed, khoảng cuối (ease_out_time) giảm mượt về exit_speed
+func _speed_at(t: float) -> float:
+	var ease_t := minf(ease_out_time, _active_duration * 0.5)
+	var start := _active_duration - ease_t
+	if t <= start or ease_t <= 0.0:
+		return foxy.dash_speed
+	var k := clampf((t - start) / ease_t, 0.0, 1.0)
+	return lerpf(foxy.dash_speed, exit_speed, k * k * (3.0 - 2.0 * k))

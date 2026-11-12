@@ -18,7 +18,8 @@ const ACTIONS := {
 	"interact":  [KEY_E],
 	"skill_e":   [KEY_E],
 	"weapon_sword":  [KEY_1, KEY_KP_1],
-	"weapon_fan":    [KEY_2, KEY_KP_2, KEY_3, KEY_KP_3],
+	"weapon_fan":    [KEY_2, KEY_KP_2],
+	"weapon_gun":    [KEY_3, KEY_KP_3],
 	"weapon_hammer": [KEY_4, KEY_KP_4],
 }
 const MOUSE_ACTIONS := {

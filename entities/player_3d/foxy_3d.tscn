@@ -23,6 +23,7 @@
 [ext_resource type="Script" uid="uid://b5lvjmggctakh" path="res://entities/player_3d/states/attack_dash.gd" id="21_atdsh"]
 [ext_resource type="Script" uid="uid://qc7uolwh43us" path="res://entities/player_3d/states/hold.gd" id="22_holds"]
 [ext_resource type="Script" uid="uid://dem2h6ccqvvjq" path="res://entities/player_3d/states/knockup.gd" id="23_knkup"]
+[ext_resource type="PackedScene" path="res://assets/models/weapon/gun/gun.tscn" id="24_gunsc"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_wkgpq"]
 radius = 0.45
@@ -74,6 +75,9 @@ transform = Transform3D(1.3448141, 0.00201821, -2.1074798, 0.0020179942, -2.4999
 
 [node name="Hammer" parent="VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014459 instance=ExtResource("18_hmglb")]
 transform = Transform3D(0.86602557, 0, -0.5000002, 0, 1.0000004, 0, 0.5000001, 0, 0.8660257, 0.001, 0.2, 0.003)
+visible = false
+
+[node name="Gun" parent="VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014462 instance=ExtResource("24_gunsc")]
 visible = false
 
 [node name="FanHitbox" type="Area3D" parent="VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014460]

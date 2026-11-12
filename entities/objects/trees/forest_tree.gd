@@ -3,9 +3,9 @@ class_name ForestTree
 extends StaticBody3D
 
 ## Cây rừng dùng chung: kéo scene `forest_tree.tscn` vào màn rồi chọn `size` trong Inspector.
-## - Hình: model cây của nhóm (`assets/models/tree/tree.tscn`, node con "Visual"), thu nhỏ theo cỡ.
+## - Hình: model cây của nhóm (`assets/models/jungle/tree/tree.tscn`, node con "Visual"), thu nhỏ theo cỡ.
 ##   Sửa màu / chất liệu trong tree.tscn thì cả rừng đổi theo.
-##   Cỡ BUSH dùng mesh bụi của nhóm (`assets/models/bush/tree.tres`, node con "Bush", ~2 × 1,3 m) thay cho cây.
+##   Cỡ BUSH dùng mesh bụi của nhóm (`assets/models/jungle/bush/tree.tres`, node con "Bush", ~2 × 1,3 m) thay cho cây.
 ## - Va chạm: hộp 2 × 16 × 2 m (đúng 1 ô bản đồ, cao để không nhảy qua được), KHÔNG đổi theo cỡ cây,
 ##   nên đặt cây sát nhau theo lưới 2 m là kín đường. Đặt node gốc ở TÂM ô, không xoay, không scale.
 ## - Độ lệch nhẹ và góc xoay của hình tính từ vị trí cây (cố định, mỗi lần mở scene đều giống nhau).
@@ -21,7 +21,7 @@ const MAX_OFFSET := 0.35
 ## Rừng dùng tán lá rút gọn (1/3 số lá, tạo bằng tools/build_tree_lite.gd) để nhẹ máy.
 ## Đặt false để dùng nguyên tán lá của model gốc (nặng gấp ~2,5 lần).
 const USE_LITE_CANOPY := true
-const LITE_CANOPY := preload("res://assets/models/tree/tree_canopy_lite.tres")
+const LITE_CANOPY := preload("res://assets/models/jungle/tree/tree_canopy_lite.tres")
 ## Bù kích thước lá khi dùng tán rút gọn (ít lá hơn nên mỗi lá to hơn một chút)
 const LITE_LEAF_SCALE := 1.3
 

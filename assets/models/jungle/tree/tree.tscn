@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://cdrodknewbdeh"]
+
+[ext_resource type="PackedScene" uid="uid://wdbr0mnt7df3" path="res://assets/models/jungle/tree/Tree.glb" id="1_c6qja"]
+[ext_resource type="Shader" uid="uid://cqcgkcwral8kb" path="res://assets/shaders/tree.gdshader" id="2_nvp55"]
+[ext_resource type="Texture2D" uid="uid://c3dlogaetqe1v" path="res://assets/textures/leaf_alpha.png" id="3_7kgm1"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3y140"]
+albedo_color = Color(0.41960785, 0.2901961, 0.16862746, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8gsno"]
+render_priority = 0
+shader = ExtResource("2_nvp55")
+shader_parameter/color = Color(0.12156863, 0.70980394, 0.22745098, 1)
+shader_parameter/shade_color = Color(0, 0.42745098, 0.28235295, 1)
+shader_parameter/shade_bottom = 4.0
+shader_parameter/shade_top = 22.0
+shader_parameter/alpha = ExtResource("3_7kgm1")
+shader_parameter/leaves_scale = 1.0
+shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.35
+shader_parameter/tint_variation = 0.15
+
+[node name="Tree" unique_id=359025853 instance=ExtResource("1_c6qja")]
+
+[node name="Cylinder" parent="." index="0" unique_id=1368930661]
+surface_material_override/0 = SubResource("StandardMaterial3D_3y140")
+
+[node name="Icosphere" parent="." index="1" unique_id=914740291]
+surface_material_override/0 = SubResource("ShaderMaterial_8gsno")

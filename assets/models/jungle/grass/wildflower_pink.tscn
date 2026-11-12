@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/grass/wildflower_pink_mesh.tres" id="1_fhks2"]
+
+[node name="WildflowerPink" type="Node3D" unique_id=458767976]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=316126976]
+mesh = ExtResource("1_fhks2")

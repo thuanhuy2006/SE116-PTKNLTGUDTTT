@@ -135,6 +135,11 @@ func _enter() -> void:
 	if dir != Vector3.ZERO:
 		foxy.face_direction(dir, true)
 
+	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+		foxy.toggle_gun_enhancement()
+		change_state(next_grounded_state())
+		return
+
 	_is_fan_mode = (foxy.current_weapon == Foxy3D.WEAPON_FAN)
 	_is_hammer_mode = (foxy.current_weapon == Foxy3D.WEAPON_HAMMER)
 	is_holding_e1_last_frame = false

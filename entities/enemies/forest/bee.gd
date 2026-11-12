@@ -2,7 +2,7 @@
 class_name InfectedBee
 extends ForestEnemy
 
-## Ong nhiễm (GDD 5.1.3) – Nhỏ · Bay, Bầy. Bay lượn quanh tổ theo đàn 3 – 4 con, báo đòn (rung, bay vọt lên)
+## Ong rừng (GDD 5.1.3) – Nhỏ · Bay, Bầy. Bay lượn quanh tổ theo đàn 3 – 4 con, báo đòn (rung, bay vọt lên)
 ## rồi bổ nhào chích xuống chỗ Foxy đứng. Sau cú bổ nhào ở sát đất ~0,8 s → thời điểm chém dễ nhất.
 ## Bay ở độ cao `hover_height` → nhát chém thường vừa với tới; nhảy chém trúng chắc.
 
@@ -19,7 +19,9 @@ var _alt := 0.0           # độ cao hiện tại so với mặt đất ở nh�
 
 
 func _init() -> void:
-	display_name = "Ong nhiễm"
+	display_name = "Ong rừng"
+	model_path = "res://assets/models/enemies/forest/bee/bee.glb"
+	model_offset = Vector3(0, -0.38, 0)
 	size_class = SizeClass.SMALL
 	max_hp = 2.0
 	damage = 1
@@ -179,9 +181,25 @@ func _physics_process(delta: float) -> void:
 		if _phase != 0:
 			global_position.y = move_toward(global_position.y, _ground_y() + _alt, 6.0 * delta)
 		_update_facing(delta)
-		_animate(delta, 0.0)
+		if model:
+			_anim_update(delta, 0.0)
+		else:
+			_animate(delta, 0.0)
 		return
 	super(delta)
+
+
+## Clip Stun của ong rơi xuống đất – ong tự giữ độ cao nên dùng Hurt; lúc ở sát đất / bay lên dùng Idle / Move
+func anim_for_state(speed: float) -> StringName:
+	if state == State.STUN:
+		return &"Hurt"
+	if state == State.ATTACK:
+		return &"Attack" if _phase == 0 else (&"Idle" if _phase == 1 else &"Move")
+	return &"Move" if speed > 0.6 else &"Idle"
+
+
+func attack_anim_time() -> float:
+	return 0.6
 
 
 func _animate(delta: float, speed: float) -> void:
