@@ -20,8 +20,8 @@ enum TimeRule { ANY, DAY_ONLY, NIGHT_ONLY }
 
 var is_open := false
 var _locked_open := false
-@onready var _bars: Node3D = $Bars
-@onready var _body: StaticBody3D = $Body
+@onready var _bars: Node3D = get_node_or_null("Bars")
+@onready var _body: StaticBody3D = get_node_or_null("Body")
 var _tween: Tween
 
 
@@ -57,10 +57,33 @@ func _condition() -> bool:
 
 func _set_open(open: bool) -> void:
 	is_open = open
-	for c in _body.get_children():
-		if c is CollisionShape3D:
-			c.set_deferred("disabled", open)
+	if _body != null:
+		for c in _body.get_children():
+			if c is CollisionShape3D:
+				c.set_deferred("disabled", open)
+	if not is_inside_tree() or _bars == null:
+		return
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_QUAD)
 	_tween.tween_property(_bars, "position:y", -open_depth if open else 0.0, 0.35)
+
+
+## Mở cổng bằng mã lệnh / cơ chế giải đố bên ngoài
+func open() -> void:
+	if _locked_open and is_open:
+		return
+	_locked_open = true
+	if not is_open:
+		_set_open(true)
+
+
+## Đóng cổng lại
+func close() -> void:
+	if not _locked_open and not is_open:
+		return
+	_locked_open = false
+	if is_open:
+		_set_open(false)
+
+

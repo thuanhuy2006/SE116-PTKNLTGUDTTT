@@ -10,7 +10,9 @@ shader_parameter/light_steps = null
 shader_parameter/rim_strength = null
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = null
+shader_parameter/sway_start_y = 0.4
+shader_parameter/emission = Color(0, 0, 0, 1)
+shader_parameter/emission_energy = 0.0
 
 [resource]
 _surfaces = [{

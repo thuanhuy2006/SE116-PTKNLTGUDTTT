@@ -732,6 +732,13 @@ func switch_weapon(weapon_name: StringName) -> bool:
 func apply_enemy_displacement(enemy: Node3D, vel: Vector3, stun_duration: float = 0.45) -> void:
 	if enemy == null or not is_instance_valid(enemy):
 		return
+	if enemy.has_method("apply_wind_impulse"):
+		var has_wind_proj := get_tree() != null and (
+			not get_tree().get_nodes_in_group("fan_wind_wave").is_empty()
+			or not get_tree().get_nodes_in_group("fan_tornado").is_empty()
+		)
+		if current_weapon == WEAPON_FAN or has_wind_proj:
+			enemy.call("apply_wind_impulse", vel)
 	var horiz := Vector3(vel.x, 0.0, vel.z)
 	if "_knockback_vel" in enemy:
 		enemy.set("_knockback_vel", horiz)
@@ -1185,15 +1192,24 @@ func set_gun_barrel_glow(active: bool, intensity: float = 1.0) -> void:
 func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	var search_rad := gun_auto_aim_radius if max_range <= 0.0 else max_range
 	var candidates := find_enemies_in_sphere(global_position, search_rad)
-	# Ưu tiên quái sống (group "enemy" hoặc có HurtArea3D) trước các vật thể phụ
+	# Ưu tiên quái sống (group "enemy" hoặc có HurtArea3D) trước các vật thể phụ,
+	# bỏ qua các khối đẩy/đụn cát/gương phản xạ (no_gun_auto_aim) và mục tiêu bị tường chặn.
 	var best_target: Node3D = null
 	for c in candidates:
 		if c != null and is_instance_valid(c):
+			if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
+				continue
 			if c.is_in_group("enemy") or c.get_node_or_null("HurtArea3D") != null:
 				best_target = c
 				break
-	if best_target == null and not candidates.is_empty():
-		best_target = candidates[0]
+	if best_target == null:
+		for c in candidates:
+			if c != null and is_instance_valid(c):
+				if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
+					continue
+				if _has_gun_line_of_sight(c):
+					best_target = c
+					break
 
 	last_gun_target = best_target
 	if best_target != null and is_instance_valid(best_target):
@@ -1208,6 +1224,30 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	if move_dir != Vector3.ZERO:
 		face_direction(move_dir, true)
 	return null
+
+
+## Kiểm tra đường ngắm từ Foxy tới mục tiêu không bị tường hoặc vật cản (layer 1 / bullet_blocker) chặn
+func _has_gun_line_of_sight(target: Node3D) -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	if not is_inside_tree() or get_world_3d() == null:
+		return true
+	var from_pos := global_position + Vector3(0.0, 1.0, 0.0)
+	var to_pos := Vector3(target.global_position.x, global_position.y + 1.0, target.global_position.z)
+	var q := PhysicsRayQueryParameters3D.create(from_pos, to_pos, 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	var col := hit.get("collider") as Node
+	if col == null:
+		return true
+	var cur := col
+	while cur != null:
+		if cur == target or target.is_ancestor_of(cur):
+			return true
+		cur = cur.get_parent()
+	return false
 
 
 ## Bắn ra 1 viên đạn tốc độ cao (`GunBullet`) theo hướng `dir` (mặc định là hướng nhìn hiện tại của Foxy)
@@ -1455,6 +1495,15 @@ func _resolve_enemy_node(node: Node) -> Node3D:
 		if cur == self or cur.is_in_group("player") or cur.is_in_group("echo"):
 			return null
 		if cur.has_method("is_dead") and cur.is_dead():
+			return null
+		if cur.is_in_group("no_gun_auto_aim"):
+			if cur is Node3D and cur.is_in_group("wind_pushable"):
+				var has_wind_proj := get_tree() != null and (
+					not get_tree().get_nodes_in_group("fan_wind_wave").is_empty()
+					or not get_tree().get_nodes_in_group("fan_tornado").is_empty()
+				)
+				if current_weapon == WEAPON_FAN or has_wind_proj:
+					return cur as Node3D
 			return null
 		if cur is Node3D and (cur.is_in_group("enemy") or cur.is_in_group("tail_hittable") or cur.get_node_or_null("HurtArea3D") != null):
 			return cur as Node3D
