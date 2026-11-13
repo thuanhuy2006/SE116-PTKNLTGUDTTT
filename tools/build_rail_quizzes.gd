@@ -35,10 +35,7 @@ func _build_and_save_quiz(lvl: int, target_path: String) -> bool:
 	root_node.puzzle_level = lvl
 	root_node.embedded_mode = false
 
-	# Thêm tạm vào tree để một số logic / AABB hoạt động nếu cần
-	root.add_child(root_node)
-
-	# Dựng toàn bộ cây node 3D
+	# Không đưa root_node vào SceneTree để tránh chạy _ready() trước khi dựng scene nodes
 	root_node.build_scene_nodes(root_node)
 
 	# Đóng gói PackedScene
@@ -46,15 +43,15 @@ func _build_and_save_quiz(lvl: int, target_path: String) -> bool:
 	var pack_err := scene.pack(root_node)
 	if pack_err != OK:
 		push_error("Lỗi đóng gói PackedScene Quiz %d: %d" % [lvl, pack_err])
-		root_node.queue_free()
+		root_node.free()
 		return false
 
 	var save_err := ResourceSaver.save(scene, target_path)
 	if save_err != OK:
 		push_error("Lỗi lưu file scene Quiz %d tại %s: %d" % [lvl, target_path, save_err])
-		root_node.queue_free()
+		root_node.free()
 		return false
 
 	print("  -> Lưu thành công %s!" % target_path)
-	root_node.queue_free()
+	root_node.free()
 	return true

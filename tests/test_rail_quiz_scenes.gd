@@ -4,7 +4,9 @@ extends SceneTree
 # Kiểm thử toàn diện Scenes Rail Puzzle (quiz_1.tscn & quiz_2.tscn)
 # TDD Step 1: Kiểm chứng cấu trúc scene, pad models .glb, ball radius 0.55m,
 # spam protection khi rolling, collider height <= 0.16m, loại bỏ KEY_E/KEY_R,
-# và chế độ kép embedded_mode (standalone vs embedded).
+# chế độ kép embedded_mode (standalone vs embedded trên cả file .tscn thực tế),
+# chuyển động bóng lăn thật đến đích kích hoạt puzzle_solved & is_on,
+# và tính năng đặt lại bóng thực tế của ResetPedestal.
 # ==============================================================================
 
 const QUIZ_1_PATH := "res://levels/desert/rail_puzzle/quiz_1.tscn"
@@ -39,7 +41,9 @@ func _run_all_tests() -> void:
 	_test_quiz_2_scene_structure()
 	_test_puzzle_ball_properties_and_spam()
 	_test_collider_heights_and_input_keys()
-	_test_embedded_mode()
+	await _test_embedded_mode()
+	await _test_real_ball_roll_to_goal()
+	await _test_functional_reset_pedestal()
 
 	print("==================================================================")
 	print("  KẾT QUẢ KIỂM THỬ: %d Passed, %d Failed" % [_tests_passed, _tests_failed])
@@ -223,7 +227,7 @@ func _test_puzzle_ball_properties_and_spam() -> void:
 
 
 # ------------------------------------------------------------------------------
-# 4. REVIEW FOCUS #3: Low walkable collider height <= 0.16m, loại bỏ KEY_E/KEY_R
+# 4. REVIEW FOCUS #3: Low walkable collider height <= 0.16m, loại bỏ KEY_E và KEY_R
 # ------------------------------------------------------------------------------
 func _test_collider_heights_and_input_keys() -> void:
 	print("[Test 4] Review Focus #3: Collider surface <= 0.16m tại Y=0, không dùng KEY_E và KEY_R...")
@@ -246,7 +250,8 @@ func _test_collider_heights_and_input_keys() -> void:
 		var max_surface_y := _find_max_board_collider_top(inst)
 		_assert_true(max_surface_y <= 0.165,
 			"Độ cao đỉnh collider mặt bàn/ray/bệ phải <= 0.16m (thực tế: %f)" % max_surface_y)
-		inst.queue_free()
+		root.remove_child(inst)
+		inst.free()
 
 
 func _find_max_board_collider_top(node: Node) -> float:
@@ -271,38 +276,147 @@ func _find_max_board_collider_top(node: Node) -> float:
 
 
 # ------------------------------------------------------------------------------
-# 5. DUAL MODE: embedded_mode = true không sinh thừa Foxy, Light, Env, Floor, HUD
-#    và phát puzzle_solved + is_on = true khi bóng về Đích.
+# 5. DUAL MODE & SCENE INSTANCING CHECK (Important #1):
+#    embedded_mode = true trên file .tscn thực tế loại bỏ triệt để nodes thừa,
+#    file .tscn gọn gàng không chứa ArrayMesh hay Foxy3D internal nodes inlined.
 # ------------------------------------------------------------------------------
 func _test_embedded_mode() -> void:
-	print("[Test 5] Dual Mode: embedded_mode = true không sinh thừa nodes, kích hoạt is_on và signal puzzle_solved...")
+	print("[Test 5] Dual Mode (Important #1): embedded_mode = true trên .tscn thực tế & kích thước file gọn...")
 
-	var demo := DEMO_SCRIPT.new()
-	demo.set("embedded_mode", true)
-	demo.set("level_index", 1)
-	root.add_child(demo)
+	# 1. Kiểm tra kích thước file và kiểm tra không có bloat ArrayMesh / Foxy_Head trong .tscn
+	var txt1 := FileAccess.get_file_as_string(QUIZ_1_PATH)
+	_assert_true(not txt1.contains("ArrayMesh"), "quiz_1.tscn KHÔNG ĐƯỢC chứa ArrayMesh buffers inlined")
+	_assert_true(not txt1.contains("Foxy_Head"), "quiz_1.tscn KHÔNG ĐƯỢC chứa Foxy3D internal sub-nodes")
+	_assert_true(txt1.length() < 100000, "quiz_1.tscn phải gọn nhẹ < 100 KB (thực tế: %d bytes)" % txt1.length())
 
-	# Kiểm tra các node bị loại trừ trong embedded_mode
-	_assert_true(demo.get_node_or_null("Foxy3D") == null, "embedded_mode = true KHÔNG ĐƯỢC sinh Foxy3D")
-	_assert_true(demo.get_node_or_null("SunLight") == null, "embedded_mode = true KHÔNG ĐƯỢC sinh SunLight")
-	_assert_true(demo.get_node_or_null("WorldEnvironment") == null, "embedded_mode = true KHÔNG ĐƯỢC sinh WorldEnvironment")
-	_assert_true(demo.get_node_or_null("SandFloor") == null, "embedded_mode = true KHÔNG ĐƯỢC sinh SandFloor")
-	_assert_true(demo.get_node_or_null("PuzzleHUD") == null, "embedded_mode = true KHÔNG ĐƯỢC sinh PuzzleHUD")
+	var txt2 := FileAccess.get_file_as_string(QUIZ_2_PATH)
+	_assert_true(not txt2.contains("ArrayMesh"), "quiz_2.tscn KHÔNG ĐƯỢC chứa ArrayMesh buffers inlined")
+	_assert_true(not txt2.contains("Foxy_Head"), "quiz_2.tscn KHÔNG ĐƯỢC chứa Foxy3D internal sub-nodes")
+	_assert_true(txt2.length() < 100000, "quiz_2.tscn phải gọn nhẹ < 100 KB (thực tế: %d bytes)" % txt2.length())
 
-	# Nhưng phải có các node cốt lõi
-	_assert_true(demo.get_node_or_null("RailManager") != null, "embedded_mode = true phải giữ RailManager")
-	_assert_true(demo.get_node_or_null("PuzzleBall") != null, "embedded_mode = true phải giữ PuzzleBall")
-	_assert_true(demo.has_signal("puzzle_solved"), "rail_puzzle_demo phải có signal puzzle_solved")
-	_assert_true("is_on" in demo, "rail_puzzle_demo phải có biến is_on (tương thích RootGate)")
-	_assert_true(demo.is_on == false, "is_on ban đầu phải là false")
+	# 2. Kiểm tra nạp file thực tế quiz_1.tscn với embedded_mode = true
+	var pck1 := load(QUIZ_1_PATH) as PackedScene
+	var inst1 := pck1.instantiate() as RailPuzzleController
+	inst1.embedded_mode = true
+	root.add_child(inst1)
+	await process_frame
 
-	# Kiểm tra khi giải xong câu đố
+	for forbidden in ["SunLight", "WorldEnvironment", "SandFloor", "GridLines", "DayNightZone", "Foxy3D", "PuzzleHUD"]:
+		_assert_true(inst1.get_node_or_null(forbidden) == null, "quiz_1.tscn embedded_mode = true KHÔNG ĐƯỢC có %s" % forbidden)
+	_assert_true(inst1.get_node_or_null("RailManager") != null, "quiz_1.tscn embedded_mode = true phải giữ RailManager")
+	_assert_true(inst1.get_node_or_null("PuzzleBall") != null, "quiz_1.tscn embedded_mode = true phải giữ PuzzleBall")
+	_assert_true(inst1.get_node_or_null("StartPad") != null, "quiz_1.tscn embedded_mode = true phải giữ StartPad")
+	_assert_true(inst1.get_node_or_null("GoalPad") != null, "quiz_1.tscn embedded_mode = true phải giữ GoalPad")
+	_assert_true(inst1.get_node_or_null("GrayStations") != null, "quiz_1.tscn embedded_mode = true phải giữ GrayStations")
+	_assert_true(inst1.get_node_or_null("SunMoonTotem") != null, "quiz_1.tscn embedded_mode = true phải giữ SunMoonTotem")
+	_assert_true(inst1.get_node_or_null("ResetPedestal") != null, "quiz_1.tscn embedded_mode = true phải giữ ResetPedestal")
+	_assert_true(inst1.is_on == false, "quiz_1.tscn is_on ban đầu phải là false")
+
+	root.remove_child(inst1)
+	inst1.free()
+
+	# 3. Kiểm tra nạp file thực tế quiz_2.tscn với embedded_mode = true
+	var pck2 := load(QUIZ_2_PATH) as PackedScene
+	var inst2 := pck2.instantiate() as RailPuzzleController
+	inst2.embedded_mode = true
+	root.add_child(inst2)
+	await process_frame
+
+	for forbidden in ["SunLight", "WorldEnvironment", "SandFloor", "GridLines", "DayNightZone", "Foxy3D", "PuzzleHUD"]:
+		_assert_true(inst2.get_node_or_null(forbidden) == null, "quiz_2.tscn embedded_mode = true KHÔNG ĐƯỢC có %s" % forbidden)
+	_assert_true(inst2.get_node_or_null("RailManager") != null, "quiz_2.tscn embedded_mode = true phải giữ RailManager")
+	_assert_true(inst2.get_node_or_null("PuzzleBall") != null, "quiz_2.tscn embedded_mode = true phải giữ PuzzleBall")
+
+	root.remove_child(inst2)
+	inst2.free()
+
+
+# ------------------------------------------------------------------------------
+# 6. REAL BALL ROLLING TO GOAL (Important #2):
+#    Lăn bóng thật qua tween -> reached_goal -> puzzle_solved + is_on = true
+# ------------------------------------------------------------------------------
+func _test_real_ball_roll_to_goal() -> void:
+	print("[Test 6] Real Ball Rolling (Important #2): Lăn bóng thật về đích kích hoạt puzzle_solved...")
+
+	var pck := load(QUIZ_1_PATH) as PackedScene
+	var inst := pck.instantiate() as RailPuzzleController
+	inst.embedded_mode = true
+	root.add_child(inst)
+	await process_frame
+
+	var mgr := inst.rail_manager
+	var ball := inst.ball
+	_assert_true(mgr != null and ball != null, "Controller phải có rail_manager và ball hợp lệ")
+
+	# Chuyển sang Ban ngày (Ray Cam nối Trạm (6,9) về Đích (5,5))
+	mgr.set_night_state(false, false)
+
+	# Đặt bóng tại Trạm (6, 9)
+	var st_pos := mgr.grid_to_world(Vector2i(6, 9), mgr.ball_y_offset)
+	ball.global_position = st_pos
+	ball._update_current_grid()
+	_assert_true(ball.current_grid == Vector2i(6, 9), "Bóng phải ở ô (6, 9)")
+
+	# Tăng tốc độ lăn để test hoàn thành nhanh gọn
+	ball.roll_speed = 60.0
+
 	var solved_box := [false]
-	demo.puzzle_solved.connect(func(): solved_box[0] = true)
-	demo._on_puzzle_solved()
+	inst.puzzle_solved.connect(func(): solved_box[0] = true)
 
-	_assert_true(demo.is_on == true, "Khi giải xong, is_on phải thành true")
-	_assert_true(solved_box[0] == true, "Khi giải xong, signal puzzle_solved phải được phát ra")
+	# Đẩy bóng sang Trái (-1, 0) về phía Đích (5, 5) bằng cách đứng bên Phải bóng
+	var player_virtual_pos := ball.global_position + Vector3(1.0, 0.0, 0.0)
+	var pushed := ball.try_push_from_player(player_virtual_pos)
+	_assert_true(pushed, "Lệnh đẩy bóng từ (6, 9) sang Trái (-1, 0) phải thành công")
+	_assert_true(ball.is_rolling == true, "Sau khi đẩy, bóng phải ở trạng thái is_rolling == true")
 
-	root.remove_child(demo)
-	demo.free()
+	# Chờ tín hiệu reached_goal thực sự phát ra khi tween lăn kết thúc
+	await ball.reached_goal
+	await process_frame
+
+	_assert_true(ball.is_rolling == false, "Sau khi tới đích, bóng phải dừng lăn")
+	_assert_true(ball.current_grid == Vector2i(5, 5), "Bóng phải dừng đúng tại ô Đích (5, 5)")
+	_assert_true(inst.is_on == true, "Khi bóng tới đích thật, controller.is_on phải là true")
+	_assert_true(solved_box[0] == true, "Khi bóng tới đích thật, signal puzzle_solved phải được phát ra")
+
+	root.remove_child(inst)
+	inst.free()
+
+
+# ------------------------------------------------------------------------------
+# 7. FUNCTIONAL RESET PEDESTAL (Important #3):
+#    Quất đuôi vào Bệ Reset thực tế dịch chuyển bóng về start_cell
+# ------------------------------------------------------------------------------
+func _test_functional_reset_pedestal() -> void:
+	print("[Test 7] Functional ResetPedestal (Important #3): Quất đuôi ResetPedestal đưa bóng về start_cell...")
+
+	var pck := load(QUIZ_1_PATH) as PackedScene
+	var inst := pck.instantiate() as RailPuzzleController
+	inst.embedded_mode = true
+	root.add_child(inst)
+	await process_frame
+
+	var mgr := inst.rail_manager
+	var ball := inst.ball
+	var pedestal := inst.get_node_or_null("ResetPedestal") as StaticBody3D
+
+	_assert_true(pedestal != null, "Phải tìm thấy node ResetPedestal")
+	_assert_true(pedestal.has_method("on_tail_hit"), "ResetPedestal phải có method on_tail_hit")
+
+	var start_pos := mgr.grid_to_world(mgr.get_start_cell(), mgr.ball_y_offset)
+
+	# Dời bóng đi xa ra Trạm (7, 3)
+	ball.global_position = mgr.grid_to_world(Vector2i(7, 3), mgr.ball_y_offset)
+	ball._update_current_grid()
+	_assert_true(ball.global_position.distance_to(start_pos) > 1.0, "Bóng đã được dời khỏi vạch xuất phát")
+
+	# Kích hoạt ResetPedestal bằng cú đánh quất đuôi
+	pedestal.call("on_tail_hit", pedestal.global_position + Vector3(0, 0, 1.0), false)
+
+	# Xác nhận bóng được đưa về đúng start_cell
+	_assert_true(ball.global_position.distance_to(start_pos) < 0.05,
+		"Sau khi đánh ResetPedestal, bóng phải trở về start_cell (8,1) -> %s, thực tế: %s" % [start_pos, ball.global_position])
+	_assert_true(ball.current_grid == mgr.get_start_cell(), "current_grid phải là start_cell (8, 1)")
+	_assert_true(ball.is_rolling == false, "is_rolling phải là false")
+
+	root.remove_child(inst)
+	inst.free()
