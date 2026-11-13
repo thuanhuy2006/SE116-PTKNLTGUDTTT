@@ -22,6 +22,8 @@ extends Foxy3DState
 @export var exit_speed: float = 6.5
 ## Khoảng cuối cú lướt (giây) giảm dần từ dash_speed về exit_speed (mượt, không khựng)
 @export var ease_out_time: float = 0.07
+## Tỉ lệ thời gian đầu để animation lướt chạy tới frame cuối (0.3 đầu đi hết clip, phần còn lại giữ pose cuối)
+@export_range(0.02, 1.0, 0.02) var anim_reach_end_ratio: float = 0.3
 
 @export_group("Gió Tròn Trên Đường Dash Của Quạt (Dash_fan Wind Spam)")
 ## Chu kỳ spam vòng gió tròn hất quái trên đường dash khi cầm Quạt (giây)
@@ -33,6 +35,8 @@ extends Foxy3DState
 @export_group("")
 
 var fan_dash_burst_count: int = 0
+var last_dash_vfx: Node3D = null
+var dash_vfx_count: int = 0
 var _elapsed: float = 0.0
 var _active_duration: float = 0.28
 var _dash_dir: Vector3 = Vector3.BACK
@@ -47,6 +51,7 @@ func _enter() -> void:
 	_next_fan_wind_time = 0.0
 	fan_dash_burst_count = 0
 	foxy.consume_dash()
+	foxy.set_sprinting(foxy.stamina > 0.0)
 	var dir := foxy.get_move_direction()
 	if dir != Vector3.ZERO:
 		foxy.face_direction(dir, true)
@@ -65,11 +70,19 @@ func _enter() -> void:
 		_active_duration = dash_duration
 	if in_air:
 		_active_duration = minf(_active_duration, air_dash_duration)
-	var clip_len := foxy.animator.get_length(&"dash", 1.0)
-	var speed := clip_len / maxf(_active_duration, 0.05)
-	foxy.animator.play(&"dash", 0.05, speed, true)
+	if foxy.current_weapon == Foxy3D.WEAPON_FAN:
+		var clip_len := foxy.animator.get_length(&"dash", 1.0)
+		var speed := clip_len / maxf(_active_duration, 0.05)
+		foxy.animator.play(&"dash", 0.05, speed, true)
+	else:
+		foxy.animator.play_quick_hold(&"dash", _active_duration * anim_reach_end_ratio, -1.0, true)
+
+	last_dash_vfx = foxy.spawn_dash_vfx(_dash_dir, _active_duration, in_air)
+	if last_dash_vfx != null:
+		dash_vfx_count += 1
 
 	if foxy.current_weapon == Foxy3D.WEAPON_FAN:
+		foxy.set_weapon_trail_active(true, true)
 		foxy.spawn_fan_circle_wind_burst(fan_dash_wind_radius, fan_dash_wind_push_force, false)
 		fan_dash_burst_count += 1
 		_next_fan_wind_time = fan_dash_wind_interval
@@ -78,6 +91,9 @@ func _enter() -> void:
 func _exit() -> void:
 	obj.ignore_gravity = false
 	_queued_attack = false
+	foxy.set_weapon_trail_active(false)
+	if is_instance_valid(last_dash_vfx) and last_dash_vfx.has_method("stop_emitting"):
+		last_dash_vfx.call("stop_emitting")
 
 
 func _update(delta: float) -> void:

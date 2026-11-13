@@ -3,6 +3,7 @@ extends Foxy3DState
 ## Đứng yên: giảm tốc về 0. Có input → Move, nhảy → Jump, chém → Attack, rời mặt đất → Fall.
 
 func _enter() -> void:
+	foxy.set_sprinting(false)
 	foxy.animator.play(&"idle")
 
 

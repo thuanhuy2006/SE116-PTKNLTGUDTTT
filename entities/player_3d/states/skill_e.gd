@@ -1,6 +1,9 @@
 class_name Foxy3DSkillE
 extends Foxy3DState
 
+const KI_AURA_SHADER: Shader = preload("res://assets/shaders/ki_aura.gdshader")
+const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_circle.gdshader")
+
 ## State thi triển Skill E:
 ## 1. Khi cầm Kiếm (hoặc Búa):
 ##    - Chia làm 2 giai đoạn (`Skill_e_sword1` và `Skill_e_sword2`):
@@ -42,6 +45,10 @@ extends Foxy3DState
 @export_range(0.1, 0.95, 0.05) var sword_raise_ratio: float = 0.55
 ## Thời gian tối thiểu ở giai đoạn 1 trước khi cho phép nối sang giai đoạn 2 (để kiếm kịp xuất hiện khi bấm nhả nhanh)
 @export var min_phase1_duration: float = 0.16
+## Chu kỳ tiêu hao nội tại khi nhấn giữ E Kiếm (giây)
+@export var sword_e_hold_passive_interval: float = 0.2
+## Lượng nội tại tiêu hao mỗi chu kỳ giữ E Kiếm (hết nội tại sẽ tự chuyển sang nhả E nổ vòng kiếm)
+@export var sword_e_hold_passive_cost: int = 1
 
 @export_group("Aura Phát Sáng Foxy")
 ## Cường độ phát sáng tối thiểu của Aura
@@ -84,6 +91,8 @@ extends Foxy3DState
 @export var hammer_explosion_push_speed: float = 13.5
 ## Mốc tỉ lệ clip `Skill_e_hammer` khi búa đập xuống đất kích hoạt chuỗi nổ
 @export_range(0.4, 0.98, 0.02) var hammer_slam_ratio: float = 0.85
+## Bán kính phát hiện mục tiêu cho chiêu E của Quạt và Búa
+@export var skill_e_detect_radius: float = 18.5
 @export_group("")
 
 var _is_fan_mode: bool = false
@@ -91,6 +100,7 @@ var _is_hammer_mode: bool = false
 var _in_phase_2: bool = false
 var _phase1_elapsed: float = 0.0
 var _phase2_elapsed: float = 0.0
+var _hold_passive_timer: float = 0.0
 var _clip1_len: float = 1.5
 var _clip1_duration: float = 0.6
 var _clip2_len: float = 0.833333
@@ -107,8 +117,9 @@ var current_aura_intensity: float = 0.0
 var aura_min_seen: float = 999.0
 var aura_max_seen: float = 0.0
 var _aura_time: float = 0.0
-var _aura_shell_mat: StandardMaterial3D = null
-var _aura_outer_mat: StandardMaterial3D = null
+var _aura_shell_mat: ShaderMaterial = null
+var _aura_outer_mat: ShaderMaterial = null
+var _aura_circle_mat: ShaderMaterial = null
 var _aura_overlay_mat: StandardMaterial3D = null
 var _aura_light: OmniLight3D = null
 var _aura_inner_mesh: MeshInstance3D = null
@@ -127,6 +138,9 @@ var _hammer_elapsed: float = 0.0
 var _hammer_duration: float = 1.0
 var _hammer_chain_spawned: bool = false
 var _hammer_cast_dir: Vector3 = Vector3.BACK
+var _fan_target_dist: float = 0.0
+var _hammer_target_dist: float = 0.0
+var last_skill_target: Node3D = null
 
 
 func _enter() -> void:
@@ -140,6 +154,8 @@ func _enter() -> void:
 		change_state(next_grounded_state())
 		return
 
+	foxy.spend_passive(foxy.get_passive_e_cost())
+
 	_is_fan_mode = (foxy.current_weapon == Foxy3D.WEAPON_FAN)
 	_is_hammer_mode = (foxy.current_weapon == Foxy3D.WEAPON_HAMMER)
 	is_holding_e1_last_frame = false
@@ -147,9 +163,28 @@ func _enter() -> void:
 	_in_phase_2 = false
 	_phase1_elapsed = 0.0
 	_phase2_elapsed = 0.0
+	_hold_passive_timer = 0.0
 	_swords_ascended = false
 	_tornado_spawned = false
 	_hammer_chain_spawned = false
+	_fan_target_dist = 0.0
+	_hammer_target_dist = 0.0
+	last_skill_target = null
+	foxy.set_weapon_trail_active(false, true)
+
+	if _is_fan_mode or _is_hammer_mode:
+		var detect_r := maxf(skill_e_detect_radius, foxy.skill_e_detect_radius)
+		var detected := foxy.find_nearest_enemy_in_range(detect_r, dir)
+		if detected != null and is_instance_valid(detected):
+			last_skill_target = detected
+			var to_e := foxy.melee_target_point(detected) - foxy.global_position
+			to_e.y = 0.0
+			if to_e.length_squared() > 0.0001:
+				foxy.face_direction(to_e, true)
+				if _is_fan_mode:
+					_fan_target_dist = to_e.length()
+				else:
+					_hammer_target_dist = to_e.length()
 
 	if _is_fan_mode:
 		_fan_elapsed = 0.0
@@ -186,6 +221,7 @@ func _enter() -> void:
 
 func _exit() -> void:
 	foxy.set_sword_active(false)
+	foxy.set_weapon_trail_active(false)
 	_cleanup_aura()
 	if last_sword_storm != null and is_instance_valid(last_sword_storm):
 		if not last_sword_storm.call("is_finished"):
@@ -218,6 +254,17 @@ func _update(delta: float) -> void:
 				var r1 := clampf(_phase1_elapsed / maxf(_clip1_duration, 0.01), 0.0, 0.998)
 				ap.seek(_clip1_len * r1, true)
 
+		_hold_passive_timer += delta
+		var p_interval := maxf(sword_e_hold_passive_interval, 0.05)
+		if _hold_passive_timer >= p_interval:
+			_hold_passive_timer -= p_interval
+			if sword_e_hold_passive_cost > 0:
+				if foxy.get_passive() >= sword_e_hold_passive_cost:
+					foxy.spend_passive(sword_e_hold_passive_cost)
+				else:
+					_start_phase_2()
+					return
+
 		# Khi người chơi nhả phím E → nối sang animation E 2 (Skill_e_sword2)
 		if not foxy.is_skill_e_held() and _phase1_elapsed >= min_phase1_duration:
 			_start_phase_2()
@@ -225,6 +272,7 @@ func _update(delta: float) -> void:
 		_phase2_elapsed += delta
 		var clip2_name := foxy.animator.get_clip_name(&"skill_e_2")
 		var r2 := clampf(_phase2_elapsed / maxf(_clip2_duration, 0.01), 0.0, 1.0)
+		foxy.set_weapon_trail_active(r2 >= 0.05 and r2 <= 0.88)
 
 		if ap != null and not clip2_name.is_empty():
 			if ap.current_animation != clip2_name:
@@ -253,6 +301,7 @@ func _start_phase_2() -> void:
 	_in_phase_2 = true
 	_phase2_elapsed = 0.0
 	is_holding_e1_last_frame = false
+	foxy.set_weapon_trail_active(false, true)
 	foxy.animator.play(&"skill_e_2", 0.05, 0.0, true)
 	if foxy.animator.anim_player != null:
 		foxy.animator.anim_player.seek(0.0, true)
@@ -261,12 +310,14 @@ func _start_phase_2() -> void:
 func _update_fan_skill_e(delta: float) -> void:
 	_fan_elapsed += delta
 	var t := _fan_elapsed / maxf(_fan_duration, 0.01)
+	foxy.set_weapon_trail_active(t >= 0.10 and t <= 0.90)
 	foxy.apply_horizontal_velocity(Vector3.ZERO, delta)
 
 	if not _tornado_spawned and t >= tornado_spawn_ratio:
 		_tornado_spawned = true
+		var eff_spawn_dist := maxf(tornado_spawn_distance, _fan_target_dist) if _fan_target_dist > 0.0 else tornado_spawn_distance
 		last_tornado = foxy.spawn_fan_tornado(
-			tornado_spawn_distance,
+			eff_spawn_dist,
 			tornado_pull_radius,
 			tornado_duration,
 			tornado_pull_speed,
@@ -281,15 +332,20 @@ func _update_fan_skill_e(delta: float) -> void:
 func _update_hammer_skill_e(delta: float) -> void:
 	_hammer_elapsed += delta
 	var t := _hammer_elapsed / maxf(_hammer_duration, 0.01)
+	foxy.set_weapon_trail_active(t >= 0.10 and t <= 0.90)
 	foxy.apply_horizontal_velocity(Vector3.ZERO, delta)
 
 	if not _hammer_chain_spawned and t >= hammer_slam_ratio:
 		_hammer_chain_spawned = true
 		foxy.trigger_screen_shake(0.28, 0.34, 45.0)
+		var eff_step_dist := hammer_step_distance
+		var default_reach := hammer_first_explosion_dist + hammer_step_distance * float(maxi(hammer_explosion_count - 1, 1))
+		if _hammer_target_dist > default_reach:
+			eff_step_dist = (_hammer_target_dist - hammer_first_explosion_dist) / float(maxi(hammer_explosion_count - 1, 1))
 		last_hammer_chain = foxy.spawn_hammer_shockwave_chain(
 			hammer_explosion_count,
 			hammer_first_explosion_dist,
-			hammer_step_distance,
+			eff_step_dist,
 			hammer_step_interval,
 			hammer_base_radius,
 			hammer_final_scale_ratio,
@@ -312,59 +368,72 @@ func _setup_aura() -> void:
 	var attach_parent: Node3D = foxy.visual_root if foxy.visual_root != null else foxy
 	attach_parent.add_child(aura_node)
 
-	_aura_shell_mat = StandardMaterial3D.new()
-	_aura_shell_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_aura_shell_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_aura_shell_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_aura_shell_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_aura_shell_mat.albedo_color = Color(1.0, 0.72, 0.22, 0.32)
-	_aura_shell_mat.emission_enabled = true
-	_aura_shell_mat.emission = Color(1.0, 0.65, 0.18)
-	_aura_shell_mat.emission_energy_multiplier = aura_min_intensity
+	_aura_shell_mat = ShaderMaterial.new()
+	_aura_shell_mat.shader = KI_AURA_SHADER
+	_aura_shell_mat.set_shader_parameter("ki_outer_color", Color(1.0, 0.72, 0.18, 1.0))
+	_aura_shell_mat.set_shader_parameter("ki_core_color", Color(1.0, 0.96, 0.72, 1.0))
+	_aura_shell_mat.set_shader_parameter("emission_boost", 1.65)
+	_aura_shell_mat.set_shader_parameter("alpha_strength", 0.78)
+	_aura_shell_mat.set_shader_parameter("rise_speed", 3.6)
 
-	_aura_outer_mat = StandardMaterial3D.new()
-	_aura_outer_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_aura_outer_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_aura_outer_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_aura_outer_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_aura_outer_mat.albedo_color = Color(1.0, 0.48, 0.14, 0.18)
-	_aura_outer_mat.emission_enabled = true
-	_aura_outer_mat.emission = Color(1.0, 0.45, 0.12)
-	_aura_outer_mat.emission_energy_multiplier = aura_min_intensity
+	_aura_outer_mat = ShaderMaterial.new()
+	_aura_outer_mat.shader = KI_AURA_SHADER
+	_aura_outer_mat.set_shader_parameter("ki_outer_color", Color(1.0, 0.45, 0.10, 1.0))
+	_aura_outer_mat.set_shader_parameter("ki_core_color", Color(1.0, 0.85, 0.38, 1.0))
+	_aura_outer_mat.set_shader_parameter("emission_boost", 1.25)
+	_aura_outer_mat.set_shader_parameter("alpha_strength", 0.48)
+	_aura_outer_mat.set_shader_parameter("rise_speed", 2.8)
+	_aura_outer_mat.set_shader_parameter("phase_offset", 1.7)
 
-	var inner_cap := CapsuleMesh.new()
-	inner_cap.radius = 0.56
-	inner_cap.height = 1.85
+	_aura_circle_mat = ShaderMaterial.new()
+	_aura_circle_mat.shader = STORM_CIRCLE_SHADER
+	_aura_circle_mat.set_shader_parameter("primary_color", Color(0.10, 0.86, 0.98, 1.0))
+	_aura_circle_mat.set_shader_parameter("core_color", Color(0.90, 1.0, 1.0, 1.0))
+	_aura_circle_mat.set_shader_parameter("backdrop_color", Color(0.02, 0.14, 0.24, 0.68))
+	_aura_circle_mat.set_shader_parameter("spin_speed", -1.6)
+	_aura_circle_mat.set_shader_parameter("fade_alpha", 0.90)
+	_aura_circle_mat.set_shader_parameter("intensity", 1.1)
+
+	var inner_shell := CylinderMesh.new()
+	inner_shell.top_radius = 0.62
+	inner_shell.bottom_radius = 0.78
+	inner_shell.height = 1.85
+	inner_shell.radial_segments = 20
+	inner_shell.rings = 8
+	inner_shell.cap_top = false
+	inner_shell.cap_bottom = false
 	_aura_inner_mesh = MeshInstance3D.new()
 	_aura_inner_mesh.name = "AuraInnerShell"
-	_aura_inner_mesh.mesh = inner_cap
+	_aura_inner_mesh.mesh = inner_shell
 	_aura_inner_mesh.material_override = _aura_shell_mat
 	_aura_inner_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_aura_inner_mesh.position = Vector3(0.0, 0.92, 0.0)
 	aura_node.add_child(_aura_inner_mesh)
 
-	var outer_cap := CapsuleMesh.new()
-	outer_cap.radius = 0.78
-	outer_cap.height = 2.15
+	var outer_shell := CylinderMesh.new()
+	outer_shell.top_radius = 0.88
+	outer_shell.bottom_radius = 1.08
+	outer_shell.height = 2.25
+	outer_shell.radial_segments = 24
+	outer_shell.rings = 8
+	outer_shell.cap_top = false
+	outer_shell.cap_bottom = false
 	_aura_outer_mesh = MeshInstance3D.new()
 	_aura_outer_mesh.name = "AuraOuterShell"
-	_aura_outer_mesh.mesh = outer_cap
+	_aura_outer_mesh.mesh = outer_shell
 	_aura_outer_mesh.material_override = _aura_outer_mat
 	_aura_outer_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_aura_outer_mesh.position = Vector3(0.0, 0.96, 0.0)
+	_aura_outer_mesh.position = Vector3(0.0, 1.05, 0.0)
 	aura_node.add_child(_aura_outer_mesh)
 
-	var ring_cyl := CylinderMesh.new()
-	ring_cyl.top_radius = 1.05
-	ring_cyl.bottom_radius = 1.15
-	ring_cyl.height = 0.08
-	ring_cyl.radial_segments = 24
+	var circle_plane := PlaneMesh.new()
+	circle_plane.size = Vector2(2.4, 2.4)
 	_aura_ring_mesh = MeshInstance3D.new()
 	_aura_ring_mesh.name = "AuraGroundRing"
-	_aura_ring_mesh.mesh = ring_cyl
-	_aura_ring_mesh.material_override = _aura_shell_mat
+	_aura_ring_mesh.mesh = circle_plane
+	_aura_ring_mesh.material_override = _aura_circle_mat
 	_aura_ring_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_aura_ring_mesh.position = Vector3(0.0, 0.05, 0.0)
+	_aura_ring_mesh.position = Vector3(0.0, 0.055, 0.0)
 	aura_node.add_child(_aura_ring_mesh)
 
 	_aura_light = OmniLight3D.new()
@@ -406,11 +475,13 @@ func _update_aura(delta: float) -> void:
 	aura_max_seen = maxf(aura_max_seen, current_aura_intensity)
 
 	if _aura_shell_mat != null:
-		_aura_shell_mat.emission_energy_multiplier = current_aura_intensity
-		_aura_shell_mat.albedo_color.a = lerpf(0.18, 0.42, pulse)
+		_aura_shell_mat.set_shader_parameter("emission_boost", lerpf(1.15, 2.25, pulse))
+		_aura_shell_mat.set_shader_parameter("alpha_strength", lerpf(0.55, 0.92, pulse))
 	if _aura_outer_mat != null:
-		_aura_outer_mat.emission_energy_multiplier = current_aura_intensity * 0.85
-		_aura_outer_mat.albedo_color.a = lerpf(0.08, 0.26, pulse)
+		_aura_outer_mat.set_shader_parameter("emission_boost", lerpf(0.95, 1.85, pulse))
+		_aura_outer_mat.set_shader_parameter("alpha_strength", lerpf(0.32, 0.65, pulse))
+	if _aura_circle_mat != null:
+		_aura_circle_mat.set_shader_parameter("intensity", lerpf(0.85, 1.45, pulse))
 	if _aura_overlay_mat != null:
 		_aura_overlay_mat.emission_energy_multiplier = current_aura_intensity
 		_aura_overlay_mat.albedo_color.a = lerpf(0.10, 0.30, pulse)

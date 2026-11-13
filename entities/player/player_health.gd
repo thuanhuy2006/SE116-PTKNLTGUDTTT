@@ -43,13 +43,15 @@ func damage(amount: int, from_pos: Vector3) -> void:
 	hp = maxi(hp - amount, 0)
 	_invuln = invulnerable_time
 	changed.emit(hp, max_hp)
-	var away := _body.global_position - from_pos
-	away.y = 0
-	if away.length() < 0.01:
-		away = Vector3.LEFT
-	away = away.normalized() * knockback_speed
-	_body.velocity = Vector3(away.x, 5.0, away.z)
-	_body.set("knockback_timer", 0.3)
+	var skip_knockback := hp > 0 and _body != null and _body.has_method("is_interrupt_immune") and bool(_body.call("is_interrupt_immune"))
+	if not skip_knockback:
+		var away := _body.global_position - from_pos
+		away.y = 0
+		if away.length() < 0.01:
+			away = Vector3.LEFT
+		away = away.normalized() * knockback_speed
+		_body.velocity = Vector3(away.x, 5.0, away.z)
+		_body.set("knockback_timer", 0.3)
 	if hp == 0:
 		died.emit()
 
