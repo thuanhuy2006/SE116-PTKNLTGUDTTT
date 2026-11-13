@@ -14190,33 +14190,33 @@ height = 1.8
 [sub_resource type="SphereShape3D" id="SphereShape3D_ult01"]
 radius = 18.0
 
-[node name="Quiz1" type="Node3D" unique_id=1118623310]
+[node name="Quiz1" type="Node3D" unique_id=986467415]
 script = ExtResource("1_45fk5")
 
-[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=729742625]
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=379144873]
 transform = Transform3D(0.81915206, 0.4055798, -0.4055798, 0, 0.70710677, 0.70710677, 0.57357645, -0.579228, 0.579228, 0, 0, 0)
 light_color = Color(1, 0.95, 0.82, 1)
 light_energy = 1.25
 shadow_enabled = true
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=852870051]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=470826028]
 environment = SubResource("Environment_m71ro")
 
-[node name="SandFloor" type="StaticBody3D" parent="." unique_id=259829863]
+[node name="SandFloor" type="StaticBody3D" parent="." unique_id=1889972929]
 
-[node name="@CollisionShape3D@2" type="CollisionShape3D" parent="SandFloor" unique_id=699652876]
+[node name="@CollisionShape3D@2" type="CollisionShape3D" parent="SandFloor" unique_id=2104907952]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.5, 10)
 shape = SubResource("BoxShape3D_pytee")
 
-[node name="@MeshInstance3D@3" type="MeshInstance3D" parent="SandFloor" unique_id=103875580]
+[node name="@MeshInstance3D@3" type="MeshInstance3D" parent="SandFloor" unique_id=32490199]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.5, 10)
 material_override = SubResource("StandardMaterial3D_c74r2")
 mesh = SubResource("BoxMesh_ub6us")
 
-[node name="RailManager" type="Node3D" parent="." unique_id=1933792610]
+[node name="RailManager" type="Node3D" parent="." unique_id=744846561]
 script = ExtResource("2_a2yqy")
 
-[node name="FixedRails" type="Node3D" parent="RailManager" unique_id=1824400577]
+[node name="FixedRails" type="Node3D" parent="RailManager" unique_id=2145316259]
 
 [node name="rail_fixed_straight" type="Node3D" parent="RailManager/FixedRails" unique_id=9008572 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14, 0, 2)
@@ -14260,67 +14260,67 @@ mesh = SubResource("ArrayMesh_cgv8d")
 [node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/rail_fixed_corner" unique_id=1020173223]
 mesh = SubResource("ArrayMesh_y0vhj")
 
-[node name="@Node3D@4" type="Node3D" parent="RailManager/FixedRails" unique_id=1324586005 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@4" type="Node3D" parent="RailManager/FixedRails" unique_id=964468555 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12, 0, 2)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(6, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=328162423]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=713200562]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=397908176]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=1876378583]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=1127683403]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=1718314308]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=1233967219]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=1824715648]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=999946580]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@4" unique_id=252657602]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@5" type="Node3D" parent="RailManager/FixedRails" unique_id=713655955 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@5" type="Node3D" parent="RailManager/FixedRails" unique_id=1224093187 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 2)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(5, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=7499072]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=987033411]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=1690486125]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=706520819]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=317136334]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=810941759]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=1382793091]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=1581132143]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=893892585]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@5" unique_id=1234874099]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@6" type="Node3D" parent="RailManager/FixedRails" unique_id=875153623 instance=ExtResource("7_4mial")]
+[node name="@Node3D@6" type="Node3D" parent="RailManager/FixedRails" unique_id=1907209209 instance=ExtResource("7_4mial")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 8, 0, 2)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(4, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=897672825]
+[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=6543449]
 mesh = SubResource("ArrayMesh_s3dgn")
 
-[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=1523015336]
+[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=1463246842]
 mesh = SubResource("ArrayMesh_t3cii")
 
-[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=110554451]
+[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=1800923187]
 mesh = SubResource("ArrayMesh_v56he")
 
-[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=435060148]
+[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=185713380]
 mesh = SubResource("ArrayMesh_cgv8d")
 
-[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=475473412]
+[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@6" unique_id=369400876]
 mesh = SubResource("ArrayMesh_y0vhj")
 
 [node name="rail_fixed_half" type="Node3D" parent="RailManager/FixedRails" unique_id=142483651 instance=ExtResource("11_ike0r")]
@@ -14347,844 +14347,844 @@ mesh = SubResource("ArrayMesh_yvbd7")
 [node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/rail_fixed_half" unique_id=1419761694]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@7" type="Node3D" parent="RailManager/FixedRails" unique_id=1184980665 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@7" type="Node3D" parent="RailManager/FixedRails" unique_id=1556513591 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 4)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(8, 2)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=1693483874]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=1184110530]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=674482830]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=1692677093]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=1963316657]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=324659049]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=519130130]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=547129095]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=1091840012]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@7" unique_id=2059913604]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@8" type="Node3D" parent="RailManager/FixedRails" unique_id=733969639 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@8" type="Node3D" parent="RailManager/FixedRails" unique_id=103093450 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 6)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(8, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=1690816326]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=1200603986]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=546852611]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=947129412]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=1003595564]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=1201789806]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=2083575305]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=4475457]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=1509413488]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@8" unique_id=2119236831]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@9" type="Node3D" parent="RailManager/FixedRails" unique_id=1410074077 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@9" type="Node3D" parent="RailManager/FixedRails" unique_id=347057738 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 8)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(8, 4)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=249073476]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=282483291]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=252237661]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=386494907]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=982907735]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=447924787]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=2112032544]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=1130923030]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=303696814]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@9" unique_id=668797506]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@10" type="Node3D" parent="RailManager/FixedRails" unique_id=262374517 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@10" type="Node3D" parent="RailManager/FixedRails" unique_id=1719889398 instance=ExtResource("11_ike0r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 10)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(8, 5)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=2065799952]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=204629780]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=2017583312]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=1260804333]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=2009701339]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=1965035992]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=832502279]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=1821323375]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=1128764600]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=1498272153]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=737023134]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@10" unique_id=42260481]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@11" type="Node3D" parent="RailManager/FixedRails" unique_id=1649760740 instance=ExtResource("7_4mial")]
+[node name="@Node3D@11" type="Node3D" parent="RailManager/FixedRails" unique_id=1915830784 instance=ExtResource("7_4mial")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 2, 0, 6)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(1, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=1920580719]
+[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=1564041802]
 mesh = SubResource("ArrayMesh_s3dgn")
 
-[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=211139810]
+[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=1466533119]
 mesh = SubResource("ArrayMesh_t3cii")
 
-[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=333743903]
+[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=1026129852]
 mesh = SubResource("ArrayMesh_v56he")
 
-[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=1199503478]
+[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=1615952689]
 mesh = SubResource("ArrayMesh_cgv8d")
 
-[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=927336462]
+[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@11" unique_id=1690076750]
 mesh = SubResource("ArrayMesh_y0vhj")
 
-[node name="@Node3D@12" type="Node3D" parent="RailManager/FixedRails" unique_id=2087051136 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@12" type="Node3D" parent="RailManager/FixedRails" unique_id=136034964 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 8)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(1, 4)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=573175978]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=1227461729]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=285832783]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=1139176634]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=115341592]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=1187976656]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=277690351]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=1019672814]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=135076065]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@12" unique_id=1858581476]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@13" type="Node3D" parent="RailManager/FixedRails" unique_id=1940073917 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@13" type="Node3D" parent="RailManager/FixedRails" unique_id=779989765 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 4, 0, 6)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(2, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=971911619]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=1087653525]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=1357593630]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=714044412]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=363672516]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=941390542]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=849434134]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=1231617204]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=1141221725]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@13" unique_id=470335637]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@14" type="Node3D" parent="RailManager/FixedRails" unique_id=352348633 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@14" type="Node3D" parent="RailManager/FixedRails" unique_id=1149530983 instance=ExtResource("11_ike0r")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6, 0, 6)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(3, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=494747173]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=252723731]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=1894783349]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=1493100522]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=334375294]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=1350395228]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=2073919095]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=1975606912]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=616773050]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=796986498]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=1826404622]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@14" unique_id=200902442]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@15" type="Node3D" parent="RailManager/FixedRails" unique_id=1066477209 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@15" type="Node3D" parent="RailManager/FixedRails" unique_id=967817028 instance=ExtResource("11_ike0r")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 10, 0, 6)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(5, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=969417790]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=1630457257]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=41287970]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=1899612167]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=1708060849]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=1412012209]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=540207224]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=297932857]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=1974282761]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=1892246228]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=1035286961]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@15" unique_id=882375431]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@16" type="Node3D" parent="RailManager/FixedRails" unique_id=1048735565 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@16" type="Node3D" parent="RailManager/FixedRails" unique_id=1892885749 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12, 0, 6)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(6, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=378156056]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=344164289]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=512680983]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=1441186031]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=170137766]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=492181357]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=1386935961]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=1169509496]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=570316677]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@16" unique_id=925279511]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@17" type="Node3D" parent="RailManager/FixedRails" unique_id=763543785 instance=ExtResource("7_4mial")]
+[node name="@Node3D@17" type="Node3D" parent="RailManager/FixedRails" unique_id=1025582196 instance=ExtResource("7_4mial")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 14, 0, 6)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(7, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=1693365371]
+[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=352176972]
 mesh = SubResource("ArrayMesh_s3dgn")
 
-[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=1177378368]
+[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=693124844]
 mesh = SubResource("ArrayMesh_t3cii")
 
-[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=1483070829]
+[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=1317496880]
 mesh = SubResource("ArrayMesh_v56he")
 
-[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=795292106]
+[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=833590174]
 mesh = SubResource("ArrayMesh_cgv8d")
 
-[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=1598031799]
+[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@17" unique_id=692951125]
 mesh = SubResource("ArrayMesh_y0vhj")
 
-[node name="@Node3D@18" type="Node3D" parent="RailManager/FixedRails" unique_id=1930135083 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@18" type="Node3D" parent="RailManager/FixedRails" unique_id=263476757 instance=ExtResource("11_ike0r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 8)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(7, 4)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=1040068454]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=415550143]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=1733131828]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=1853115006]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=108373202]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=1837380483]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=2100096648]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=23469661]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=996271580]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=871157002]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=660482400]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@18" unique_id=1268274736]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@19" type="Node3D" parent="RailManager/FixedRails" unique_id=1295628164 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@19" type="Node3D" parent="RailManager/FixedRails" unique_id=667261428 instance=ExtResource("11_ike0r")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 14, 0, 12)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(7, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=1546744127]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=1172958680]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=1822187984]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=1744432746]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=2126291505]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=296515725]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=2082950447]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=199987828]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=1252457773]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=1317956868]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=82590091]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@19" unique_id=791849991]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@20" type="Node3D" parent="RailManager/FixedRails" unique_id=909221373 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@20" type="Node3D" parent="RailManager/FixedRails" unique_id=1980498682 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 14)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(7, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=2008144752]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=546019081]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=731915887]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=539899015]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=1950878207]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=340099104]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=1422481347]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=1986426619]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=706269226]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@20" unique_id=1852498627]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@21" type="Node3D" parent="RailManager/FixedRails" unique_id=643519904 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@21" type="Node3D" parent="RailManager/FixedRails" unique_id=1671779990 instance=ExtResource("11_ike0r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 16)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(7, 8)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=2117255873]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=426248088]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=1787373793]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=590290117]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=1747459377]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=1489417738]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=678013179]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=681201089]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=188759403]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=302367157]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=1086722549]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@21" unique_id=1894372911]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@22" type="Node3D" parent="RailManager/FixedRails" unique_id=2019314302 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@22" type="Node3D" parent="RailManager/FixedRails" unique_id=862865517 instance=ExtResource("11_ike0r")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 12, 0, 10)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(6, 5)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=1026344440]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=1801146770]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=1624832752]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=404199810]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=374936313]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=1800097452]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=1792513837]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=846383592]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=1068458546]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=1185722084]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=664276518]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@22" unique_id=159873801]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@23" type="Node3D" parent="RailManager/FixedRails" unique_id=4415896 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@23" type="Node3D" parent="RailManager/FixedRails" unique_id=1522614690 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(6, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=385860487]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=974934500]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=2026577589]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=300160642]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=1470220678]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=2005934727]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=2018957671]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=2050681329]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=197924447]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@23" unique_id=1226945171]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@24" type="Node3D" parent="RailManager/FixedRails" unique_id=791037610 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@24" type="Node3D" parent="RailManager/FixedRails" unique_id=1964623463 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 14)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(6, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=1390964408]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=2091267093]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=668596019]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=1638072240]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=247371149]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=1625423059]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=1746901595]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=1232452896]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=309059081]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@24" unique_id=5466846]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@25" type="Node3D" parent="RailManager/FixedRails" unique_id=1013498776 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@25" type="Node3D" parent="RailManager/FixedRails" unique_id=509914628 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 16)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(6, 8)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=1896117642]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=793289432]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=1406882505]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=322484841]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=1255101608]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=279935004]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=99128829]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=1919611371]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=1770350255]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@25" unique_id=771304245]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@26" type="Node3D" parent="RailManager/FixedRails" unique_id=93053928 instance=ExtResource("7_4mial")]
+[node name="@Node3D@26" type="Node3D" parent="RailManager/FixedRails" unique_id=416607402 instance=ExtResource("7_4mial")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12, 0, 18)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(6, 9)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=849817149]
+[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=1247408527]
 mesh = SubResource("ArrayMesh_s3dgn")
 
-[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=580150407]
+[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=1422053822]
 mesh = SubResource("ArrayMesh_t3cii")
 
-[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=1803919564]
+[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=640114527]
 mesh = SubResource("ArrayMesh_v56he")
 
-[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=1797766409]
+[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=1689747710]
 mesh = SubResource("ArrayMesh_cgv8d")
 
-[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=2098552010]
+[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@26" unique_id=1106936531]
 mesh = SubResource("ArrayMesh_y0vhj")
 
-[node name="@Node3D@27" type="Node3D" parent="RailManager/FixedRails" unique_id=1247934066 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@27" type="Node3D" parent="RailManager/FixedRails" unique_id=783111067 instance=ExtResource("11_ike0r")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 8, 0, 16)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(4, 8)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=752341276]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=1497768995]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=1332490824]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=2004472899]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=563815171]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=1695118125]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=1541727493]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=783522971]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=2077099635]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=20042183]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=1296533389]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@27" unique_id=618397489]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@28" type="Node3D" parent="RailManager/FixedRails" unique_id=1383697159 instance=ExtResource("7_4mial")]
+[node name="@Node3D@28" type="Node3D" parent="RailManager/FixedRails" unique_id=1889463416 instance=ExtResource("7_4mial")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 16)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(5, 8)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=650228444]
+[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=1323180124]
 mesh = SubResource("ArrayMesh_s3dgn")
 
-[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=1920134240]
+[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=1866992493]
 mesh = SubResource("ArrayMesh_t3cii")
 
-[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=1691663576]
+[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=1734598613]
 mesh = SubResource("ArrayMesh_v56he")
 
-[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=1501661839]
+[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=389640765]
 mesh = SubResource("ArrayMesh_cgv8d")
 
-[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=19242705]
+[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@28" unique_id=192300955]
 mesh = SubResource("ArrayMesh_y0vhj")
 
-[node name="@Node3D@29" type="Node3D" parent="RailManager/FixedRails" unique_id=1867103111 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@29" type="Node3D" parent="RailManager/FixedRails" unique_id=2033386280 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 14)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(5, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=1279300158]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=812694644]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=6652874]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=1882536386]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=1024457563]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=2019891650]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=4231668]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=1000857]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=1829912411]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@29" unique_id=2063450464]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@30" type="Node3D" parent="RailManager/FixedRails" unique_id=2066460897 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@30" type="Node3D" parent="RailManager/FixedRails" unique_id=753865174 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(5, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=728723714]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=1714289895]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=890835878]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=1709819873]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=214646825]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=1019189179]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=1573802131]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=731536862]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=576945283]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@30" unique_id=950457052]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@31" type="Node3D" parent="RailManager/FixedRails" unique_id=1898529782 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@31" type="Node3D" parent="RailManager/FixedRails" unique_id=1545564487 instance=ExtResource("11_ike0r")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 10, 0, 10)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(5, 5)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=920218918]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=2058863032]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=96269316]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=2125571945]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=259544038]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=1971841612]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=1207298948]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=1023068416]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=1895851196]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=769080260]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=196459930]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@31" unique_id=1220333862]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@32" type="Node3D" parent="RailManager/FixedRails" unique_id=504512760 instance=ExtResource("7_4mial")]
+[node name="@Node3D@32" type="Node3D" parent="RailManager/FixedRails" unique_id=1076208111 instance=ExtResource("7_4mial")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6, 0, 10)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(3, 5)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=2003825837]
+[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=1681413785]
 mesh = SubResource("ArrayMesh_s3dgn")
 
-[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=1773307469]
+[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=366936241]
 mesh = SubResource("ArrayMesh_t3cii")
 
-[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=942535353]
+[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=803287787]
 mesh = SubResource("ArrayMesh_v56he")
 
-[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=321910112]
+[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=2105107900]
 mesh = SubResource("ArrayMesh_cgv8d")
 
-[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=168006562]
+[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@32" unique_id=353654135]
 mesh = SubResource("ArrayMesh_y0vhj")
 
-[node name="@Node3D@33" type="Node3D" parent="RailManager/FixedRails" unique_id=1154839622 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@33" type="Node3D" parent="RailManager/FixedRails" unique_id=1252064930 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(3, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=1944455223]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=797602560]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=624578441]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=1707462255]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=1573017497]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=1497217850]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=954065496]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=1623163057]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=848157859]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@33" unique_id=1933525393]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@34" type="Node3D" parent="RailManager/FixedRails" unique_id=442593890 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@34" type="Node3D" parent="RailManager/FixedRails" unique_id=87832089 instance=ExtResource("11_ike0r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 14)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(3, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=1705875962]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=804857793]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=1756072623]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=1315986319]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=894643011]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=1949110997]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=1739228038]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=1579338065]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=345931096]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=923210783]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=943823534]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@34" unique_id=750416753]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@35" type="Node3D" parent="RailManager/FixedRails" unique_id=683151569 instance=ExtResource("7_4mial")]
+[node name="@Node3D@35" type="Node3D" parent="RailManager/FixedRails" unique_id=1973477443 instance=ExtResource("7_4mial")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 4, 0, 10)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(2, 5)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=1431975153]
+[node name="Rail_Fixed_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=2133250622]
 mesh = SubResource("ArrayMesh_s3dgn")
 
-[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=902626362]
+[node name="Rail_Fixed_Corner_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=1093107213]
 mesh = SubResource("ArrayMesh_t3cii")
 
-[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=962673433]
+[node name="Rail_Fixed_Corner_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=1291474486]
 mesh = SubResource("ArrayMesh_v56he")
 
-[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=1002717440]
+[node name="Rail_Fixed_Corner_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=815339718]
 mesh = SubResource("ArrayMesh_cgv8d")
 
-[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=429468546]
+[node name="Rail_Fixed_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@35" unique_id=1244664802]
 mesh = SubResource("ArrayMesh_y0vhj")
 
-[node name="@Node3D@36" type="Node3D" parent="RailManager/FixedRails" unique_id=773012728 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@36" type="Node3D" parent="RailManager/FixedRails" unique_id=2027425963 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 10)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(1, 5)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=1395056655]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=213772944]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=879630006]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=1281711049]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=908753016]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=2079644024]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=891246386]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=211372270]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=332603027]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@36" unique_id=1649498126]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@37" type="Node3D" parent="RailManager/FixedRails" unique_id=1477486756 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@37" type="Node3D" parent="RailManager/FixedRails" unique_id=926276710 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(1, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=2140666558]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=77578284]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=793642968]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=413841375]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=1643732655]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=1864691890]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=1745997309]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=826519188]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=1712633978]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@37" unique_id=642085601]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@38" type="Node3D" parent="RailManager/FixedRails" unique_id=1530858619 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@38" type="Node3D" parent="RailManager/FixedRails" unique_id=1682609742 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 14)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(1, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=967322650]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=1062001026]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=1926791682]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=2135969366]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=1144305243]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=1904978270]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=1531241608]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=1033980428]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=771864052]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@38" unique_id=49212680]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@39" type="Node3D" parent="RailManager/FixedRails" unique_id=1977795551 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@39" type="Node3D" parent="RailManager/FixedRails" unique_id=2006410863 instance=ExtResource("11_ike0r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 16)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(1, 8)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=1399187137]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=801593697]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=668242447]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=2128480138]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=1750938880]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=1591535302]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=1151312118]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=175061741]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=1952037175]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=893703408]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=1294421039]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@39" unique_id=926695205]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@40" type="Node3D" parent="RailManager/FixedRails" unique_id=1522499967 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@40" type="Node3D" parent="RailManager/FixedRails" unique_id=1812643875 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(2, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=1250352535]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=1514497754]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=372230738]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=1994262928]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=1505647596]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=954356938]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=691995459]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=1731808493]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=781948729]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@40" unique_id=1932426610]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@41" type="Node3D" parent="RailManager/FixedRails" unique_id=405551872 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@41" type="Node3D" parent="RailManager/FixedRails" unique_id=2118475883 instance=ExtResource("11_ike0r")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 14)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(2, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=673245523]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=1240146410]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=1267599025]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=946243096]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=1633953921]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=1279795191]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=2104294597]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=109361014]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=1893746422]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=706468981]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=2005602545]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@41" unique_id=1939377276]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@42" type="Node3D" parent="RailManager/FixedRails" unique_id=362746798 instance=ExtResource("11_ike0r")]
+[node name="@Node3D@42" type="Node3D" parent="RailManager/FixedRails" unique_id=727880154 instance=ExtResource("11_ike0r")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 6, 0, 18)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(3, 9)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=1431414004]
+[node name="Rail_Fixed_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=670348221]
 mesh = SubResource("ArrayMesh_bsdew")
 
-[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=1069829700]
+[node name="Rail_Fixed_Half_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=1252750403]
 mesh = SubResource("ArrayMesh_mfpsa")
 
-[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=878001260]
+[node name="Rail_Fixed_Half_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=807980872]
 mesh = SubResource("ArrayMesh_qw18b")
 
-[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=1279800083]
+[node name="Rail_Fixed_Half_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=1897167622]
 mesh = SubResource("ArrayMesh_rjkfk")
 
-[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=1166137006]
+[node name="Rail_Fixed_Half_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=315866003]
 mesh = SubResource("ArrayMesh_yvbd7")
 
-[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=1872854867]
+[node name="Rail_Fixed_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@42" unique_id=197162762]
 mesh = SubResource("ArrayMesh_guqnp")
 
-[node name="@Node3D@43" type="Node3D" parent="RailManager/FixedRails" unique_id=582924805 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@43" type="Node3D" parent="RailManager/FixedRails" unique_id=1658996528 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 18)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(4, 9)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=1143854921]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=2136712235]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=138616877]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=189970265]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=281980031]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=735273736]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=380252673]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=1856581599]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=1380321911]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@43" unique_id=1194374885]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="@Node3D@44" type="Node3D" parent="RailManager/FixedRails" unique_id=2087152510 instance=ExtResource("3_lhvcd")]
+[node name="@Node3D@44" type="Node3D" parent="RailManager/FixedRails" unique_id=590428094 instance=ExtResource("3_lhvcd")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 18)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(5, 9)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=162921980]
+[node name="Rail_Fixed_Straight_BaseSlab" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=1623886779]
 mesh = SubResource("ArrayMesh_k6qwa")
 
-[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=2000631620]
+[node name="Rail_Fixed_Straight_Clamps" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=1911095820]
 mesh = SubResource("ArrayMesh_i1drn")
 
-[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=1577879719]
+[node name="Rail_Fixed_Straight_Groove" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=1183814917]
 mesh = SubResource("ArrayMesh_bimsu")
 
-[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=37356787]
+[node name="Rail_Fixed_Straight_Rails" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=1980869597]
 mesh = SubResource("ArrayMesh_cxom1")
 
-[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=2025036971]
+[node name="Rail_Fixed_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/FixedRails/@Node3D@44" unique_id=397703579]
 mesh = SubResource("ArrayMesh_shoou")
 
-[node name="OrangeSwitchRails" type="Node3D" parent="RailManager" unique_id=1059456942]
+[node name="OrangeSwitchRails" type="Node3D" parent="RailManager" unique_id=1382454020]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, 0)
 
 [node name="rail_switch_day_half" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1656125851 instance=ExtResource("15_h5jq0")]
@@ -15244,298 +15244,298 @@ mesh = SubResource("ArrayMesh_k3iq3")
 [node name="Rail_Switch_Day_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/rail_switch_day_corner" unique_id=1655209758]
 mesh = SubResource("ArrayMesh_sp7rc")
 
-[node name="@Node3D@45" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1531630887 instance=ExtResource("15_h5jq0")]
+[node name="@Node3D@45" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1175251841 instance=ExtResource("15_h5jq0")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 6)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(5, 3)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=1307314686]
+[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=1834314738]
 mesh = SubResource("ArrayMesh_1styk")
 
-[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=1994276490]
+[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=1011152294]
 mesh = SubResource("ArrayMesh_v7vly")
 
-[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=177645454]
+[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=1922953195]
 mesh = SubResource("ArrayMesh_fu44k")
 
-[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=961541345]
+[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=652772044]
 mesh = SubResource("ArrayMesh_00mt0")
 
-[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=1120750057]
+[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=932892197]
 mesh = SubResource("ArrayMesh_28hrg")
 
-[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=333368022]
+[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=1441211258]
 mesh = SubResource("ArrayMesh_xmeb1")
 
-[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=625686848]
+[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=2123553752]
 mesh = SubResource("ArrayMesh_eqlhv")
 
-[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=408020159]
+[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@45" unique_id=2022769352]
 mesh = SubResource("ArrayMesh_mqd86")
 
-[node name="@Node3D@46" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=553500151 instance=ExtResource("19_oeb0a")]
+[node name="@Node3D@46" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1374906783 instance=ExtResource("19_oeb0a")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 14, 0, 10)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(7, 5)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=489439013]
+[node name="Rail_Switch_Day_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=1921737375]
 mesh = SubResource("ArrayMesh_xl0t2")
 
-[node name="Rail_Switch_Day_Corner_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=974553274]
+[node name="Rail_Switch_Day_Corner_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=1606046086]
 mesh = SubResource("ArrayMesh_851da")
 
-[node name="Rail_Switch_Day_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=2114940104]
+[node name="Rail_Switch_Day_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=2064988500]
 mesh = SubResource("ArrayMesh_28t6r")
 
-[node name="Rail_Switch_Day_Corner_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=338726734]
+[node name="Rail_Switch_Day_Corner_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=535620663]
 mesh = SubResource("ArrayMesh_w8oqf")
 
-[node name="Rail_Switch_Day_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=1636461124]
+[node name="Rail_Switch_Day_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=1291289593]
 mesh = SubResource("ArrayMesh_xat4h")
 
-[node name="Rail_Switch_Day_Corner_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=1050573911]
+[node name="Rail_Switch_Day_Corner_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=1013774600]
 mesh = SubResource("ArrayMesh_k3iq3")
 
-[node name="Rail_Switch_Day_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=821810784]
+[node name="Rail_Switch_Day_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@46" unique_id=2040268210]
 mesh = SubResource("ArrayMesh_sp7rc")
 
-[node name="@Node3D@47" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1488950066 instance=ExtResource("15_h5jq0")]
+[node name="@Node3D@47" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=21033533 instance=ExtResource("15_h5jq0")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16, 0, 10)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(8, 5)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=1810888567]
+[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=1257826343]
 mesh = SubResource("ArrayMesh_1styk")
 
-[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=1562953767]
+[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=352320276]
 mesh = SubResource("ArrayMesh_v7vly")
 
-[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=895053102]
+[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=509025945]
 mesh = SubResource("ArrayMesh_fu44k")
 
-[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=1840759457]
+[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=191192904]
 mesh = SubResource("ArrayMesh_00mt0")
 
-[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=2103150404]
+[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=1041943003]
 mesh = SubResource("ArrayMesh_28hrg")
 
-[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=605969077]
+[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=65687702]
 mesh = SubResource("ArrayMesh_xmeb1")
 
-[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=1386191171]
+[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=879950936]
 mesh = SubResource("ArrayMesh_eqlhv")
 
-[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=566201341]
+[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@47" unique_id=1361110748]
 mesh = SubResource("ArrayMesh_mqd86")
 
-[node name="@Node3D@48" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=815249820 instance=ExtResource("15_h5jq0")]
+[node name="@Node3D@48" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=777938682 instance=ExtResource("15_h5jq0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 12)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(7, 6)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=668616533]
+[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=875917832]
 mesh = SubResource("ArrayMesh_1styk")
 
-[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=345665050]
+[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=124213527]
 mesh = SubResource("ArrayMesh_v7vly")
 
-[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=2048517481]
+[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=520356292]
 mesh = SubResource("ArrayMesh_fu44k")
 
-[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=1481226829]
+[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=555472856]
 mesh = SubResource("ArrayMesh_00mt0")
 
-[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=1287544842]
+[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=71437687]
 mesh = SubResource("ArrayMesh_28hrg")
 
-[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=1538874659]
+[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=229945257]
 mesh = SubResource("ArrayMesh_xmeb1")
 
-[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=1121983986]
+[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=2039231965]
 mesh = SubResource("ArrayMesh_eqlhv")
 
-[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=530237350]
+[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@48" unique_id=1217325291]
 mesh = SubResource("ArrayMesh_mqd86")
 
-[node name="@Node3D@49" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=794192842 instance=ExtResource("15_h5jq0")]
+[node name="@Node3D@49" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1519976243 instance=ExtResource("15_h5jq0")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 2, 0, 16)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(1, 8)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=1216152662]
+[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=837317398]
 mesh = SubResource("ArrayMesh_1styk")
 
-[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=1035430748]
+[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=1745911370]
 mesh = SubResource("ArrayMesh_v7vly")
 
-[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=317069115]
+[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=998913064]
 mesh = SubResource("ArrayMesh_fu44k")
 
-[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=521713606]
+[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=1563688729]
 mesh = SubResource("ArrayMesh_00mt0")
 
-[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=710872876]
+[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=809245223]
 mesh = SubResource("ArrayMesh_28hrg")
 
-[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=278088724]
+[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=929455799]
 mesh = SubResource("ArrayMesh_xmeb1")
 
-[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=1165805894]
+[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=2127552626]
 mesh = SubResource("ArrayMesh_eqlhv")
 
-[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=1933674120]
+[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@49" unique_id=1254452601]
 mesh = SubResource("ArrayMesh_mqd86")
 
-[node name="@Node3D@50" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=2139962559 instance=ExtResource("19_oeb0a")]
+[node name="@Node3D@50" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=949799321 instance=ExtResource("19_oeb0a")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4, 0, 16)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(2, 8)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=2030248644]
+[node name="Rail_Switch_Day_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=118634458]
 mesh = SubResource("ArrayMesh_xl0t2")
 
-[node name="Rail_Switch_Day_Corner_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=683695230]
+[node name="Rail_Switch_Day_Corner_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=1241295137]
 mesh = SubResource("ArrayMesh_851da")
 
-[node name="Rail_Switch_Day_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=1997883888]
+[node name="Rail_Switch_Day_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=1664453340]
 mesh = SubResource("ArrayMesh_28t6r")
 
-[node name="Rail_Switch_Day_Corner_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=110234436]
+[node name="Rail_Switch_Day_Corner_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=1255820906]
 mesh = SubResource("ArrayMesh_w8oqf")
 
-[node name="Rail_Switch_Day_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=1090339254]
+[node name="Rail_Switch_Day_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=1914630546]
 mesh = SubResource("ArrayMesh_xat4h")
 
-[node name="Rail_Switch_Day_Corner_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=746023970]
+[node name="Rail_Switch_Day_Corner_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=1003339297]
 mesh = SubResource("ArrayMesh_k3iq3")
 
-[node name="Rail_Switch_Day_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=486307194]
+[node name="Rail_Switch_Day_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@50" unique_id=1755432161]
 mesh = SubResource("ArrayMesh_sp7rc")
 
-[node name="@Node3D@51" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=389962211 instance=ExtResource("15_h5jq0")]
+[node name="@Node3D@51" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1578249179 instance=ExtResource("15_h5jq0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 18)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(2, 9)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=1249499396]
+[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=2040875041]
 mesh = SubResource("ArrayMesh_1styk")
 
-[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=781651301]
+[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=1417863676]
 mesh = SubResource("ArrayMesh_v7vly")
 
-[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=983283020]
+[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=1614674080]
 mesh = SubResource("ArrayMesh_fu44k")
 
-[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=91755844]
+[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=76174419]
 mesh = SubResource("ArrayMesh_00mt0")
 
-[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=258630710]
+[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=607224717]
 mesh = SubResource("ArrayMesh_28hrg")
 
-[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=609615837]
+[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=127407599]
 mesh = SubResource("ArrayMesh_xmeb1")
 
-[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=341705330]
+[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=900496664]
 mesh = SubResource("ArrayMesh_eqlhv")
 
-[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=2096171136]
+[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@51" unique_id=1128970671]
 mesh = SubResource("ArrayMesh_mqd86")
 
-[node name="@Node3D@52" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1945259113 instance=ExtResource("19_oeb0a")]
+[node name="@Node3D@52" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1031927892 instance=ExtResource("19_oeb0a")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 6, 0, 16)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(3, 8)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=704212152]
+[node name="Rail_Switch_Day_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1883127058]
 mesh = SubResource("ArrayMesh_xl0t2")
 
-[node name="Rail_Switch_Day_Corner_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1525944112]
+[node name="Rail_Switch_Day_Corner_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=540583668]
 mesh = SubResource("ArrayMesh_851da")
 
-[node name="Rail_Switch_Day_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=55691327]
+[node name="Rail_Switch_Day_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=373859751]
 mesh = SubResource("ArrayMesh_28t6r")
 
-[node name="Rail_Switch_Day_Corner_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1194792706]
+[node name="Rail_Switch_Day_Corner_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1663468585]
 mesh = SubResource("ArrayMesh_w8oqf")
 
-[node name="Rail_Switch_Day_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1766136174]
+[node name="Rail_Switch_Day_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1776906034]
 mesh = SubResource("ArrayMesh_xat4h")
 
-[node name="Rail_Switch_Day_Corner_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1533540527]
+[node name="Rail_Switch_Day_Corner_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1568399381]
 mesh = SubResource("ArrayMesh_k3iq3")
 
-[node name="Rail_Switch_Day_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1274062852]
+[node name="Rail_Switch_Day_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@52" unique_id=1841317656]
 mesh = SubResource("ArrayMesh_sp7rc")
 
-[node name="@Node3D@53" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1033959517 instance=ExtResource("15_h5jq0")]
+[node name="@Node3D@53" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=1051003174 instance=ExtResource("15_h5jq0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 18)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(3, 9)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=411788115]
+[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=63516396]
 mesh = SubResource("ArrayMesh_1styk")
 
-[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=3087954]
+[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=1539335244]
 mesh = SubResource("ArrayMesh_v7vly")
 
-[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=1145503031]
+[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=1775539876]
 mesh = SubResource("ArrayMesh_fu44k")
 
-[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=559155627]
+[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=1271587325]
 mesh = SubResource("ArrayMesh_00mt0")
 
-[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=1720821235]
+[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=12487216]
 mesh = SubResource("ArrayMesh_28hrg")
 
-[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=727706746]
+[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=480168643]
 mesh = SubResource("ArrayMesh_xmeb1")
 
-[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=236246669]
+[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=1925496938]
 mesh = SubResource("ArrayMesh_eqlhv")
 
-[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=261036445]
+[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@53" unique_id=1172789724]
 mesh = SubResource("ArrayMesh_mqd86")
 
-[node name="@Node3D@54" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=88530386 instance=ExtResource("15_h5jq0")]
+[node name="@Node3D@54" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=185068366 instance=ExtResource("15_h5jq0")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 16)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(4, 8)
 metadata/kit_prefix = "rail_switch_day_"
 
-[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=1008621724]
+[node name="Rail_Switch_Day_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=1737242505]
 mesh = SubResource("ArrayMesh_1styk")
 
-[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=819004906]
+[node name="Rail_Switch_Day_Half_Clamps" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=1861308273]
 mesh = SubResource("ArrayMesh_v7vly")
 
-[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=671562104]
+[node name="Rail_Switch_Day_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=1715653169]
 mesh = SubResource("ArrayMesh_fu44k")
 
-[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=1653982029]
+[node name="Rail_Switch_Day_Half_Groove" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=286129480]
 mesh = SubResource("ArrayMesh_00mt0")
 
-[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=872909584]
+[node name="Rail_Switch_Day_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=1174356744]
 mesh = SubResource("ArrayMesh_28hrg")
 
-[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=1424838648]
+[node name="Rail_Switch_Day_Half_Rails" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=716827192]
 mesh = SubResource("ArrayMesh_xmeb1")
 
-[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=1578407953]
+[node name="Rail_Switch_Day_Half_Sleepers" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=458753470]
 mesh = SubResource("ArrayMesh_eqlhv")
 
-[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=1865280914]
+[node name="Rail_Switch_Day_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/OrangeSwitchRails/@Node3D@54" unique_id=2012444459]
 mesh = SubResource("ArrayMesh_mqd86")
 
-[node name="InactiveSwitchRails" type="Node3D" parent="RailManager" unique_id=331766973]
+[node name="InactiveSwitchRails" type="Node3D" parent="RailManager" unique_id=876318727]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 
 [node name="rail_switch_night_half" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1532261333 instance=ExtResource("23_qhtyh")]
@@ -15595,238 +15595,238 @@ mesh = SubResource("ArrayMesh_j4f18")
 [node name="Rail_Switch_Night_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/rail_switch_night_corner" unique_id=191640674]
 mesh = SubResource("ArrayMesh_58aqr")
 
-[node name="@Node3D@55" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=996912818 instance=ExtResource("23_qhtyh")]
+[node name="@Node3D@55" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1186078309 instance=ExtResource("23_qhtyh")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 6, 0, 6)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(3, 3)
 metadata/kit_prefix = "rail_switch_night_"
 
-[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=1805637048]
+[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=1266622141]
 mesh = SubResource("ArrayMesh_dq14f")
 
-[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=911024119]
+[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=1617460213]
 mesh = SubResource("ArrayMesh_ywfwc")
 
-[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=1418521305]
+[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=475452942]
 mesh = SubResource("ArrayMesh_np4ht")
 
-[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=215098785]
+[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=839190488]
 mesh = SubResource("ArrayMesh_74ai3")
 
-[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=648456176]
+[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=1308467210]
 mesh = SubResource("ArrayMesh_dg20r")
 
-[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=755566291]
+[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=1070631232]
 mesh = SubResource("ArrayMesh_xj1k8")
 
-[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=697884454]
+[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=722858604]
 mesh = SubResource("ArrayMesh_ceohd")
 
-[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=1604773627]
+[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@55" unique_id=1948698205]
 mesh = SubResource("ArrayMesh_wxnwg")
 
-[node name="@Node3D@56" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=678664942 instance=ExtResource("23_qhtyh")]
+[node name="@Node3D@56" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=704808998 instance=ExtResource("23_qhtyh")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 14, 0, 8)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(7, 4)
 metadata/kit_prefix = "rail_switch_night_"
 
-[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=906246969]
+[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=819044985]
 mesh = SubResource("ArrayMesh_dq14f")
 
-[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=448624574]
+[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=1770121197]
 mesh = SubResource("ArrayMesh_ywfwc")
 
-[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=616891488]
+[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=1417990394]
 mesh = SubResource("ArrayMesh_np4ht")
 
-[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=1963084244]
+[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=104553782]
 mesh = SubResource("ArrayMesh_74ai3")
 
-[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=1245484048]
+[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=485415423]
 mesh = SubResource("ArrayMesh_dg20r")
 
-[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=191685595]
+[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=1621319410]
 mesh = SubResource("ArrayMesh_xj1k8")
 
-[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=478616863]
+[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=33555090]
 mesh = SubResource("ArrayMesh_ceohd")
 
-[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=286089161]
+[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@56" unique_id=925688417]
 mesh = SubResource("ArrayMesh_wxnwg")
 
-[node name="@Node3D@57" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=472366735 instance=ExtResource("26_lolsw")]
+[node name="@Node3D@57" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=745169203 instance=ExtResource("26_lolsw")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14, 0, 10)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(7, 5)
 metadata/kit_prefix = "rail_switch_night_"
 
-[node name="Rail_Switch_Night_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=2037531293]
+[node name="Rail_Switch_Night_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=1449241449]
 mesh = SubResource("ArrayMesh_r4fqu")
 
-[node name="Rail_Switch_Night_Corner_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=2071623649]
+[node name="Rail_Switch_Night_Corner_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=453278448]
 mesh = SubResource("ArrayMesh_1wlpx")
 
-[node name="Rail_Switch_Night_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=986407408]
+[node name="Rail_Switch_Night_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=922022260]
 mesh = SubResource("ArrayMesh_4qo7f")
 
-[node name="Rail_Switch_Night_Corner_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=1655503295]
+[node name="Rail_Switch_Night_Corner_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=1159123869]
 mesh = SubResource("ArrayMesh_6tgo4")
 
-[node name="Rail_Switch_Night_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=44859633]
+[node name="Rail_Switch_Night_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=633741099]
 mesh = SubResource("ArrayMesh_tfla8")
 
-[node name="Rail_Switch_Night_Corner_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=213103322]
+[node name="Rail_Switch_Night_Corner_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=346382909]
 mesh = SubResource("ArrayMesh_j4f18")
 
-[node name="Rail_Switch_Night_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=1937087114]
+[node name="Rail_Switch_Night_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@57" unique_id=1065468749]
 mesh = SubResource("ArrayMesh_58aqr")
 
-[node name="@Node3D@58" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1279551826 instance=ExtResource("23_qhtyh")]
+[node name="@Node3D@58" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1000632735 instance=ExtResource("23_qhtyh")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 12, 0, 10)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(6, 5)
 metadata/kit_prefix = "rail_switch_night_"
 
-[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1003882026]
+[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=859105005]
 mesh = SubResource("ArrayMesh_dq14f")
 
-[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=712883386]
+[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=658061362]
 mesh = SubResource("ArrayMesh_ywfwc")
 
-[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1474121261]
+[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1402028973]
 mesh = SubResource("ArrayMesh_np4ht")
 
-[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1804946311]
+[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1818446165]
 mesh = SubResource("ArrayMesh_74ai3")
 
-[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1915489183]
+[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=420171486]
 mesh = SubResource("ArrayMesh_dg20r")
 
-[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=964430992]
+[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1076097704]
 mesh = SubResource("ArrayMesh_xj1k8")
 
-[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=2008911558]
+[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1853093614]
 mesh = SubResource("ArrayMesh_ceohd")
 
-[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1859339219]
+[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@58" unique_id=1863347310]
 mesh = SubResource("ArrayMesh_wxnwg")
 
-[node name="@Node3D@59" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1817984525 instance=ExtResource("23_qhtyh")]
+[node name="@Node3D@59" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=80500510 instance=ExtResource("23_qhtyh")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 2, 0, 16)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(1, 8)
 metadata/kit_prefix = "rail_switch_night_"
 
-[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=1754414609]
+[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=513374240]
 mesh = SubResource("ArrayMesh_dq14f")
 
-[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=401197172]
+[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=2111529766]
 mesh = SubResource("ArrayMesh_ywfwc")
 
-[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=703479578]
+[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=1758950598]
 mesh = SubResource("ArrayMesh_np4ht")
 
-[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=982327952]
+[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=1438318740]
 mesh = SubResource("ArrayMesh_74ai3")
 
-[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=500698241]
+[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=415781915]
 mesh = SubResource("ArrayMesh_dg20r")
 
-[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=2030557034]
+[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=1314250311]
 mesh = SubResource("ArrayMesh_xj1k8")
 
-[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=2078024123]
+[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=1468891525]
 mesh = SubResource("ArrayMesh_ceohd")
 
-[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=453226130]
+[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@59" unique_id=736092582]
 mesh = SubResource("ArrayMesh_wxnwg")
 
-[node name="@Node3D@60" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=459590859 instance=ExtResource("26_lolsw")]
+[node name="@Node3D@60" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1390546682 instance=ExtResource("26_lolsw")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 4, 0, 16)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(2, 8)
 metadata/kit_prefix = "rail_switch_night_"
 
-[node name="Rail_Switch_Night_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=1407881904]
+[node name="Rail_Switch_Night_Corner_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=347797855]
 mesh = SubResource("ArrayMesh_r4fqu")
 
-[node name="Rail_Switch_Night_Corner_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=1795275750]
+[node name="Rail_Switch_Night_Corner_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=1320177425]
 mesh = SubResource("ArrayMesh_1wlpx")
 
-[node name="Rail_Switch_Night_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=1044883292]
+[node name="Rail_Switch_Night_Corner_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=1148118657]
 mesh = SubResource("ArrayMesh_4qo7f")
 
-[node name="Rail_Switch_Night_Corner_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=1594976958]
+[node name="Rail_Switch_Night_Corner_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=902419273]
 mesh = SubResource("ArrayMesh_6tgo4")
 
-[node name="Rail_Switch_Night_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=1495273492]
+[node name="Rail_Switch_Night_Corner_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=2111849268]
 mesh = SubResource("ArrayMesh_tfla8")
 
-[node name="Rail_Switch_Night_Corner_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=886716587]
+[node name="Rail_Switch_Night_Corner_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=737067051]
 mesh = SubResource("ArrayMesh_j4f18")
 
-[node name="Rail_Switch_Night_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=2127383174]
+[node name="Rail_Switch_Night_Corner_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@60" unique_id=293712487]
 mesh = SubResource("ArrayMesh_58aqr")
 
-[node name="@Node3D@61" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1477395325 instance=ExtResource("23_qhtyh")]
+[node name="@Node3D@61" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=2024179628 instance=ExtResource("23_qhtyh")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4, 0, 14)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(2, 7)
 metadata/kit_prefix = "rail_switch_night_"
 
-[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=154001164]
+[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=1843581103]
 mesh = SubResource("ArrayMesh_dq14f")
 
-[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=1617961011]
+[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=1737125504]
 mesh = SubResource("ArrayMesh_ywfwc")
 
-[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=527148374]
+[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=717861994]
 mesh = SubResource("ArrayMesh_np4ht")
 
-[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=679346314]
+[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=214395652]
 mesh = SubResource("ArrayMesh_74ai3")
 
-[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=1297869858]
+[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=1780876436]
 mesh = SubResource("ArrayMesh_dg20r")
 
-[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=1016772403]
+[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=189899199]
 mesh = SubResource("ArrayMesh_xj1k8")
 
-[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=1409577553]
+[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=99032285]
 mesh = SubResource("ArrayMesh_ceohd")
 
-[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=1115674021]
+[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@61" unique_id=2136479242]
 mesh = SubResource("ArrayMesh_wxnwg")
 
-[node name="@Node3D@62" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1402003207 instance=ExtResource("23_qhtyh")]
+[node name="@Node3D@62" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1975572937 instance=ExtResource("23_qhtyh")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6, 0, 14)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(3, 7)
 metadata/kit_prefix = "rail_switch_night_"
 
-[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=527366895]
+[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=540420158]
 mesh = SubResource("ArrayMesh_dq14f")
 
-[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=124372110]
+[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=149117393]
 mesh = SubResource("ArrayMesh_ywfwc")
 
-[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=618831884]
+[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=94179863]
 mesh = SubResource("ArrayMesh_np4ht")
 
-[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=1725460621]
+[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=866586019]
 mesh = SubResource("ArrayMesh_74ai3")
 
-[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=1153420817]
+[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=242253186]
 mesh = SubResource("ArrayMesh_dg20r")
 
-[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=650234745]
+[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=556240877]
 mesh = SubResource("ArrayMesh_xj1k8")
 
-[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=2125116370]
+[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=350983218]
 mesh = SubResource("ArrayMesh_ceohd")
 
-[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=1463312384]
+[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@62" unique_id=1888484676]
 mesh = SubResource("ArrayMesh_wxnwg")
 
 [node name="rail_switch_night_straight" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=587891340 instance=ExtResource("29_ukqa6")]
@@ -15856,37 +15856,37 @@ mesh = SubResource("ArrayMesh_jl82f")
 [node name="Rail_Switch_Night_Straight_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/rail_switch_night_straight" unique_id=446845394]
 mesh = SubResource("ArrayMesh_6otvb")
 
-[node name="@Node3D@63" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1576027508 instance=ExtResource("23_qhtyh")]
+[node name="@Node3D@63" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=173468419 instance=ExtResource("23_qhtyh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 18)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(3, 9)
 metadata/kit_prefix = "rail_switch_night_"
 
-[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1861950600]
+[node name="Rail_Switch_Night_Half_BaseSlab" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1348224504]
 mesh = SubResource("ArrayMesh_dq14f")
 
-[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1696060192]
+[node name="Rail_Switch_Night_Half_Clamps" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=524830520]
 mesh = SubResource("ArrayMesh_ywfwc")
 
-[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1305810235]
+[node name="Rail_Switch_Night_Half_CrystalConduit" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=2117884229]
 mesh = SubResource("ArrayMesh_np4ht")
 
-[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=656220907]
+[node name="Rail_Switch_Night_Half_Groove" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=893171618]
 mesh = SubResource("ArrayMesh_74ai3")
 
-[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1361967018]
+[node name="Rail_Switch_Night_Half_RailCrowns" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1583664226]
 mesh = SubResource("ArrayMesh_dg20r")
 
-[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1398429063]
+[node name="Rail_Switch_Night_Half_Rails" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1220667311]
 mesh = SubResource("ArrayMesh_xj1k8")
 
-[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1681558149]
+[node name="Rail_Switch_Night_Half_Sleepers" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=373563176]
 mesh = SubResource("ArrayMesh_ceohd")
 
-[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=278136480]
+[node name="Rail_Switch_Night_Half_TerminalBuffer" type="MeshInstance3D" parent="RailManager/InactiveSwitchRails/@Node3D@63" unique_id=1044093061]
 mesh = SubResource("ArrayMesh_wxnwg")
 
-[node name="StartPad" type="StaticBody3D" parent="." unique_id=1183784916]
+[node name="StartPad" type="StaticBody3D" parent="." unique_id=1172548420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 2)
 
 [node name="Model" type="Node3D" parent="StartPad" unique_id=783785905 instance=ExtResource("32_21ssq")]
@@ -15906,11 +15906,11 @@ mesh = SubResource("ArrayMesh_joy1t")
 [node name="Pad_Start_Blue_RuneRing" type="MeshInstance3D" parent="StartPad/Model" unique_id=1334612184]
 mesh = SubResource("ArrayMesh_2k420")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="StartPad" unique_id=1657346049]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StartPad" unique_id=2088416124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
 shape = SubResource("BoxShape3D_f8bgi")
 
-[node name="GoalPad" type="StaticBody3D" parent="." unique_id=967979292]
+[node name="GoalPad" type="StaticBody3D" parent="." unique_id=2060936165]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 10)
 
 [node name="Model" type="Node3D" parent="GoalPad" unique_id=1719832779 instance=ExtResource("37_kfks5")]
@@ -15927,19 +15927,19 @@ mesh = SubResource("ArrayMesh_luif8")
 [node name="Pad_Goal_Red_RubyGlyph" type="MeshInstance3D" parent="GoalPad/Model" unique_id=1579209163]
 mesh = SubResource("ArrayMesh_x30fk")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GoalPad" unique_id=933358070]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GoalPad" unique_id=1551264171]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
 shape = SubResource("BoxShape3D_3ycc4")
 
-[node name="GoalAuraLight" type="OmniLight3D" parent="GoalPad" unique_id=1908149213]
+[node name="GoalAuraLight" type="OmniLight3D" parent="GoalPad" unique_id=1950176554]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 light_color = Color(0.95, 0.25, 0.2, 1)
 light_energy = 2.0
 omni_range = 3.5
 
-[node name="GrayStations" type="Node3D" parent="." unique_id=1245250943]
+[node name="GrayStations" type="Node3D" parent="." unique_id=90587569]
 
-[node name="Station_7_3" type="StaticBody3D" parent="GrayStations" unique_id=266749604]
+[node name="Station_7_3" type="StaticBody3D" parent="GrayStations" unique_id=1959899453]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 6)
 
 [node name="Model" type="Node3D" parent="GrayStations/Station_7_3" unique_id=1444544141 instance=ExtResource("41_1csgc")]
@@ -15959,87 +15959,87 @@ mesh = SubResource("ArrayMesh_jfobv")
 [node name="Pad_Station_Grey_StopPegs" type="MeshInstance3D" parent="GrayStations/Station_7_3/Model" unique_id=1737008855]
 mesh = SubResource("ArrayMesh_l47bq")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_7_3" unique_id=198246807]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_7_3" unique_id=1287953038]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
 shape = SubResource("BoxShape3D_63cvy")
 
-[node name="Station_1_4" type="StaticBody3D" parent="GrayStations" unique_id=908887420]
+[node name="Station_1_4" type="StaticBody3D" parent="GrayStations" unique_id=1695203825]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 8)
 
-[node name="Model" type="Node3D" parent="GrayStations/Station_1_4" unique_id=394251943 instance=ExtResource("41_1csgc")]
+[node name="Model" type="Node3D" parent="GrayStations/Station_1_4" unique_id=1577165082 instance=ExtResource("41_1csgc")]
 
-[node name="Pad_Station_Grey_BronzeGuides" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=1537162120]
+[node name="Pad_Station_Grey_BronzeGuides" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=1058716562]
 mesh = SubResource("ArrayMesh_yfgnn")
 
-[node name="Pad_Station_Grey_DockingDish" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=1764372175]
+[node name="Pad_Station_Grey_DockingDish" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=68035345]
 mesh = SubResource("ArrayMesh_baidy")
 
-[node name="Pad_Station_Grey_Plinth" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=82629111]
+[node name="Pad_Station_Grey_Plinth" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=1004521475]
 mesh = SubResource("ArrayMesh_ge66j")
 
-[node name="Pad_Station_Grey_StopCaps" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=1625294543]
+[node name="Pad_Station_Grey_StopCaps" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=2131240730]
 mesh = SubResource("ArrayMesh_jfobv")
 
-[node name="Pad_Station_Grey_StopPegs" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=845835807]
+[node name="Pad_Station_Grey_StopPegs" type="MeshInstance3D" parent="GrayStations/Station_1_4/Model" unique_id=2102815102]
 mesh = SubResource("ArrayMesh_l47bq")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_1_4" unique_id=1261266407]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_1_4" unique_id=1919220123]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
 shape = SubResource("BoxShape3D_gaa3l")
 
-[node name="Station_3_5" type="StaticBody3D" parent="GrayStations" unique_id=765316721]
+[node name="Station_3_5" type="StaticBody3D" parent="GrayStations" unique_id=1006908282]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 10)
 
-[node name="Model" type="Node3D" parent="GrayStations/Station_3_5" unique_id=1670394695 instance=ExtResource("41_1csgc")]
+[node name="Model" type="Node3D" parent="GrayStations/Station_3_5" unique_id=1411544161 instance=ExtResource("41_1csgc")]
 
-[node name="Pad_Station_Grey_BronzeGuides" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=19763966]
+[node name="Pad_Station_Grey_BronzeGuides" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=1494366329]
 mesh = SubResource("ArrayMesh_yfgnn")
 
-[node name="Pad_Station_Grey_DockingDish" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=1477528720]
+[node name="Pad_Station_Grey_DockingDish" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=53908676]
 mesh = SubResource("ArrayMesh_baidy")
 
-[node name="Pad_Station_Grey_Plinth" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=2122063614]
+[node name="Pad_Station_Grey_Plinth" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=1116459932]
 mesh = SubResource("ArrayMesh_ge66j")
 
-[node name="Pad_Station_Grey_StopCaps" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=711996989]
+[node name="Pad_Station_Grey_StopCaps" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=223361256]
 mesh = SubResource("ArrayMesh_jfobv")
 
-[node name="Pad_Station_Grey_StopPegs" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=1217560268]
+[node name="Pad_Station_Grey_StopPegs" type="MeshInstance3D" parent="GrayStations/Station_3_5/Model" unique_id=1809797633]
 mesh = SubResource("ArrayMesh_l47bq")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_3_5" unique_id=297027814]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_3_5" unique_id=1056256791]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
 shape = SubResource("BoxShape3D_bajcu")
 
-[node name="Station_6_9" type="StaticBody3D" parent="GrayStations" unique_id=1053945790]
+[node name="Station_6_9" type="StaticBody3D" parent="GrayStations" unique_id=939819939]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 18)
 
-[node name="Model" type="Node3D" parent="GrayStations/Station_6_9" unique_id=969903684 instance=ExtResource("41_1csgc")]
+[node name="Model" type="Node3D" parent="GrayStations/Station_6_9" unique_id=1837139207 instance=ExtResource("41_1csgc")]
 
-[node name="Pad_Station_Grey_BronzeGuides" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=415335622]
+[node name="Pad_Station_Grey_BronzeGuides" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=1896199693]
 mesh = SubResource("ArrayMesh_yfgnn")
 
-[node name="Pad_Station_Grey_DockingDish" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=1544267140]
+[node name="Pad_Station_Grey_DockingDish" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=547950802]
 mesh = SubResource("ArrayMesh_baidy")
 
-[node name="Pad_Station_Grey_Plinth" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=1979605511]
+[node name="Pad_Station_Grey_Plinth" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=1902568404]
 mesh = SubResource("ArrayMesh_ge66j")
 
-[node name="Pad_Station_Grey_StopCaps" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=538631111]
+[node name="Pad_Station_Grey_StopCaps" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=538557468]
 mesh = SubResource("ArrayMesh_jfobv")
 
-[node name="Pad_Station_Grey_StopPegs" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=1667745378]
+[node name="Pad_Station_Grey_StopPegs" type="MeshInstance3D" parent="GrayStations/Station_6_9/Model" unique_id=1974055115]
 mesh = SubResource("ArrayMesh_l47bq")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_6_9" unique_id=248414137]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_6_9" unique_id=1248154491]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
 shape = SubResource("BoxShape3D_j2fsi")
 
-[node name="SunMoonTotem" type="StaticBody3D" parent="." unique_id=632355744]
+[node name="SunMoonTotem" type="StaticBody3D" parent="." unique_id=1762165973]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 8)
 script = ExtResource("44_uqeyq")
 
-[node name="Visual" type="Node3D" parent="SunMoonTotem" unique_id=1022854720]
+[node name="Visual" type="Node3D" parent="SunMoonTotem" unique_id=957574656]
 
 [node name="TotemModel" type="Node3D" parent="SunMoonTotem/Visual" unique_id=29425444 instance=ExtResource("45_4di4d")]
 
@@ -16076,16 +16076,16 @@ mesh = SubResource("ArrayMesh_cf0yy")
 [node name="Rail_Day_Night_Totem_SunOrb" type="MeshInstance3D" parent="SunMoonTotem/Visual/TotemModel" unique_id=877078734]
 mesh = SubResource("ArrayMesh_k0evi")
 
-[node name="OmniLight3D" type="OmniLight3D" parent="SunMoonTotem" unique_id=1344648264]
+[node name="OmniLight3D" type="OmniLight3D" parent="SunMoonTotem" unique_id=819682737]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 light_color = Color(0.32, 0.78, 1, 1)
 light_energy = 2.0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SunMoonTotem" unique_id=1768258757]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SunMoonTotem" unique_id=854882620]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("CylinderShape3D_n6s6d")
 
-[node name="ResetPedestal" type="StaticBody3D" parent="." unique_id=855141481]
+[node name="ResetPedestal" type="StaticBody3D" parent="." unique_id=1105104321]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0, 2)
 script = ExtResource("50_arvqs")
 metadata/controller = Object(Node3D,"unique_name_in_owner":false,"process_mode":0,"process_priority":0,"process_physics_priority":0,"process_thread_group":0,"physics_interpolation_mode":0,"auto_translate_mode":0,"editor_description":"","transform":Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),"rotation_edit_mode":0,"rotation_order":2,"top_level":false,"visible":true,"visibility_parent":NodePath(""),"script":ExtResource("1_45fk5"),"embedded_mode":false,"puzzle_level":1,"level_index":1,"is_on":false,"rail_manager":Object(Node3D,"unique_name_in_owner":false,"process_mode":0,"process_priority":0,"process_physics_priority":0,"process_thread_group":0,"physics_interpolation_mode":0,"auto_translate_mode":0,"editor_description":"","transform":Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),"rotation_edit_mode":0,"rotation_order":2,"top_level":false,"visible":true,"visibility_parent":NodePath(""),"script":ExtResource("2_a2yqy"),"cell_size":2.0,"ball_y_offset":0.65,"_level_index":1,"puzzle_level":1,"level_index":1,"is_orange_mode":false,"_fixed_rails_group":Object(Node3D,"unique_name_in_owner":false,"process_mode":0,"process_priority":0,"process_physics_priority":0,"process_thread_group":0,"physics_interpolation_mode":0,"auto_translate_mode":0,"editor_description":"","transform":Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),"rotation_edit_mode":0,"rotation_order":2,"top_level":false,"visible":true,"visibility_parent":NodePath(""),"script":null)
@@ -16337,15 +16337,15 @@ mesh = SubResource("ArrayMesh_dtcm4")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.625, 0)
 mesh = SubResource("ArrayMesh_ppu3e")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ResetPedestal" unique_id=954712723]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ResetPedestal" unique_id=1904241594]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("BoxShape3D_xkn20")
 
-[node name="PuzzleBall" type="AnimatableBody3D" parent="." unique_id=316579973]
+[node name="PuzzleBall" type="AnimatableBody3D" parent="." unique_id=2049127313]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.65, 2)
 script = ExtResource("57_dhpux")
 
-[node name="Visual" type="Node3D" parent="PuzzleBall" unique_id=374455653]
+[node name="Visual" type="Node3D" parent="PuzzleBall" unique_id=1819844249]
 
 [node name="OrbModel" type="Node3D" parent="PuzzleBall/Visual" unique_id=550553132 instance=ExtResource("58_yg8s4")]
 
@@ -16358,24 +16358,24 @@ mesh = SubResource("ArrayMesh_puwnf")
 [node name="Puzzle_Ball_Orb_SphereBody" type="MeshInstance3D" parent="PuzzleBall/Visual/OrbModel" unique_id=670933884]
 mesh = SubResource("ArrayMesh_e64ga")
 
-[node name="HintArrow" type="Node3D" parent="PuzzleBall" unique_id=324024441]
+[node name="HintArrow" type="Node3D" parent="PuzzleBall" unique_id=1113088854]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 visible = false
 
-[node name="@MeshInstance3D@64" type="MeshInstance3D" parent="PuzzleBall/HintArrow" unique_id=1116397332]
+[node name="@MeshInstance3D@64" type="MeshInstance3D" parent="PuzzleBall/HintArrow" unique_id=724116601]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_looay")
 mesh = SubResource("CylinderMesh_67iy3")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PuzzleBall" unique_id=26305420]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PuzzleBall" unique_id=45371385]
 shape = SubResource("SphereShape3D_xube1")
 
-[node name="DayNightZone" type="Area3D" parent="." unique_id=614574467]
+[node name="DayNightZone" type="Area3D" parent="." unique_id=1774999505]
 script = ExtResource("61_n87rl")
 zone_name = "Khu Giải Đố Ray Sa Mạc"
 start_night = true
 
-[node name="ZoneCollision" type="CollisionShape3D" parent="DayNightZone" unique_id=1504260722]
+[node name="ZoneCollision" type="CollisionShape3D" parent="DayNightZone" unique_id=1330691859]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 8, 10)
 shape = SubResource("BoxShape3D_mowag")
 
@@ -16579,10 +16579,10 @@ mesh = SubResource("ArrayMesh_208oj")
 [node name="Gun" type="Node3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014462 instance=ExtResource("79_h7r7m")]
 visible = false
 
-[node name="GunPivot" type="Node3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder/Gun" unique_id=1125677986]
+[node name="GunPivot" type="Node3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder/Gun" unique_id=1506915453]
 transform = Transform3D(1, 0, 0, 0, 0.94, -0.34, 0, 0.34, 0.94, 0, 0.06, 0)
 
-[node name="Model" type="Node3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder/Gun/GunPivot" unique_id=995939968 instance=ExtResource("80_0oagv")]
+[node name="Model" type="Node3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder/Gun/GunPivot" unique_id=1271667665 instance=ExtResource("80_0oagv")]
 transform = Transform3D(-0.0025, 0, 0, 0, -0.00119485, -0.00219595, 0, -0.00219595, 0.00119485, -0.11, 0.205, 0.0925)
 
 [node name="Sketchfab_model" type="Node3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder/Gun/GunPivot/Model" unique_id=974070561]
@@ -16661,7 +16661,7 @@ visible = false
 [node name="Plane001_Plane_0" type="MeshInstance3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder/Gun/GunPivot/Model/Sketchfab_model/9802e292a2ae42f48e80a378550dae7e_fbx/RootNode/Plane001" unique_id=539339708]
 mesh = SubResource("ArrayMesh_nsoou")
 
-[node name="MuzzlePoint" type="Node3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder/Gun/GunPivot" unique_id=968775208]
+[node name="MuzzlePoint" type="Node3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder/Gun/GunPivot" unique_id=562431452]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, -0.1)
 
 [node name="FanHitbox" type="Area3D" parent="Foxy3D/VisualRoot/RightHandAttachment/WeaponHolder" unique_id=532014460]
@@ -16759,29 +16759,29 @@ fov = 40.0
 near = 0.5
 far = 200.0
 
-[node name="PuzzleHUD" type="CanvasLayer" parent="." unique_id=1474369377]
+[node name="PuzzleHUD" type="CanvasLayer" parent="." unique_id=1575360372]
 
-[node name="TopPanel" type="PanelContainer" parent="PuzzleHUD" unique_id=665757434]
+[node name="TopPanel" type="PanelContainer" parent="PuzzleHUD" unique_id=441982865]
 offset_left = 24.0
 offset_top = 24.0
 offset_right = 24.0
 offset_bottom = 24.0
 
-[node name="@VBoxContainer@65" type="VBoxContainer" parent="PuzzleHUD/TopPanel" unique_id=1755409699]
+[node name="@VBoxContainer@65" type="VBoxContainer" parent="PuzzleHUD/TopPanel" unique_id=34022306]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="@Label@66" type="Label" parent="PuzzleHUD/TopPanel/@VBoxContainer@65" unique_id=2053963174]
+[node name="@Label@66" type="Label" parent="PuzzleHUD/TopPanel/@VBoxContainer@65" unique_id=662893582]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
 text = "🏜️ QUIZ 1: BỐN TRẠM DỪNG & KHÚC CUA TÍM / CAM"
 
-[node name="StatusLabel" type="Label" parent="PuzzleHUD/TopPanel/@VBoxContainer@65" unique_id=1743346484]
+[node name="StatusLabel" type="Label" parent="PuzzleHUD/TopPanel/@VBoxContainer@65" unique_id=1947349146]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 
-[node name="@Label@67" type="Label" parent="PuzzleHUD/TopPanel/@VBoxContainer@65" unique_id=1889700896]
+[node name="@Label@67" type="Label" parent="PuzzleHUD/TopPanel/@VBoxContainer@65" unique_id=1395788170]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.92, 0.92, 0.92, 0.95)
@@ -16789,7 +16789,7 @@ text = "• T / Chuột trái: Đẩy cầu
 • Q / Trụ giữa: Ngày ↔ Đêm
 • F / Bệ Reset: Đặt lại"
 
-[node name="WinPanel" type="PanelContainer" parent="PuzzleHUD" unique_id=2090526454]
+[node name="WinPanel" type="PanelContainer" parent="PuzzleHUD" unique_id=1321641633]
 visible = false
 anchors_preset = 8
 anchor_left = 0.5
@@ -16797,11 +16797,11 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 
-[node name="@VBoxContainer@68" type="VBoxContainer" parent="PuzzleHUD/WinPanel" unique_id=160579546]
+[node name="@VBoxContainer@68" type="VBoxContainer" parent="PuzzleHUD/WinPanel" unique_id=893825570]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="@Label@69" type="Label" parent="PuzzleHUD/WinPanel/@VBoxContainer@68" unique_id=1607551348]
+[node name="@Label@69" type="Label" parent="PuzzleHUD/WinPanel/@VBoxContainer@68" unique_id=40457934]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 0.9, 0.2, 1)
@@ -16809,7 +16809,7 @@ text = "🎉 CHÚC MỪNG! HOÀN THÀNH QUIZ 1! 🎉
 Quả cầu năng lượng đã lăn an toàn về đích!"
 horizontal_alignment = 1
 
-[node name="@Label@70" type="Label" parent="PuzzleHUD/WinPanel/@VBoxContainer@68" unique_id=1748939367]
+[node name="@Label@70" type="Label" parent="PuzzleHUD/WinPanel/@VBoxContainer@68" unique_id=1393967139]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Bấm phím [F] nếu bạn muốn thử chơi lại."
