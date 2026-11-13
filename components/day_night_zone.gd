@@ -51,8 +51,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _get_day_night() -> Node:
+	if is_inside_tree():
+		return get_node_or_null("/root/DayNight")
+	return null
+
+
 func toggle() -> void:
-	if DayNight.is_switching:
+	var dn := _get_day_night()
+	if dn != null and bool(dn.get("is_switching")):
 		return
 	if _player and is_locked(_player.global_position):
 		get_tree().call_group("hud", "flash_message", lock_text, 2.0)
@@ -63,8 +70,10 @@ func toggle() -> void:
 			return
 		charges -= 1
 		charges_changed.emit(charges)
-	zone_night = not DayNight.is_night
-	DayNight.set_night(zone_night)
+	var current_night := bool(dn.get("is_night")) if dn != null else zone_night
+	zone_night = not current_night
+	if dn != null:
+		dn.call("set_night", zone_night)
 	zone_time_changed.emit(zone_night)
 
 
@@ -74,7 +83,9 @@ func _on_enter(b: Node3D) -> void:
 	player_inside = true
 	_player = b
 	player_entered.emit()
-	if zone_night != DayNight.is_night:
+	var dn := _get_day_night()
+	var dn_night := bool(dn.get("is_night")) if dn != null else false
+	if zone_night != dn_night:
 		_set_when_ready(zone_night)
 	if use_charges:
 		get_tree().call_group("hud", "flash_message", "%s – đứng lên Đền Nhật Nguyệt để nạp năng lượng, rồi bấm Q đổi ngày / đêm" % zone_name, 2.6)
@@ -87,17 +98,21 @@ func _on_exit(b: Node3D) -> void:
 		return
 	player_inside = false
 	player_exited.emit()
-	if DayNight.is_night:
+	var dn := _get_day_night()
+	var dn_night := bool(dn.get("is_night")) if dn != null else false
+	if dn_night:
 		_set_when_ready(false)
 
 
 ## Đang đổi giờ dở thì chờ xong rồi mới đổi
 func _set_when_ready(night: bool) -> void:
-	while DayNight.is_switching:
+	var dn := _get_day_night()
+	while dn != null and bool(dn.get("is_switching")):
 		await get_tree().process_frame
 	if (player_inside and night != zone_night) or (not player_inside and night):
 		return
-	DayNight.set_night(night)
+	if dn != null:
+		dn.call("set_night", night)
 
 
 ## Nạp đầy năng lượng đổi giờ (Đền Nhật Nguyệt). Trả về true nếu có nạp thêm.

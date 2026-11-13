@@ -1,20 +1,42 @@
+class_name RailPuzzleController
 extends Node3D
 
-## Scene Controller dùng chung cho 3 màn Mini-Game Đẩy Bóng Qua Ray theo GDD:
-## - Quiz 1 (level_index = 1): 10x11, 4 Trạm xám, Ray Tím (TẮT) <-> Ray Cam (BẬT)
-## - Quiz 2 (level_index = 2): 10x11, 5 Trạm xám, Ray Hồng (TẮT) <-> Ray Cam (BẬT)
-## - Quiz 3 (level_index = 3): 13x12, 8 Trạm xám đối xứng, Ray Hồng (TẮT) <-> Ray Cam (BẬT)
+## Scene Controller dùng chung cho các màn Mini-Game Đẩy Bóng Qua Ray theo GDD:
+## - Quiz 1 (puzzle_level = 1): 10x11, 4 Trạm xám, Ray Tím (TẮT) <-> Ray Cam (BẬT), CELL_SIZE = 2.0m
+## - Quiz 2 (puzzle_level = 2): 11x12, 5 Trạm xám, Ray Hồng (TẮT) <-> Ray Cam (BẬT), CELL_SIZE = 2.0m
+##
+## Chế độ kép (Dual Mode):
+## - embedded_mode == false (Standalone / F6): Tạo Environment, SandFloor, DayNightZone, Foxy3D, HUD
+## - embedded_mode == true (Nhúng vào desert_region_2.tscn): Bỏ qua các node trùng lặp,
+##   chỉ giữ RailManager, bệ ray, bệ đích/trạm/totem, ResetPedestal, bóng, và phát signal puzzle_solved.
 
-const CELL_SIZE := 4.0
+signal puzzle_solved
+
 const BALL_SCRIPT := preload("res://levels/desert/rail_puzzle/puzzle_ball.gd")
 const RAIL_MGR_SCRIPT := preload("res://levels/desert/rail_puzzle/puzzle_rail_manager.gd")
-const TOTEM_SCENE := preload("res://entities/objects/desert/sun_moon_totem.tscn")
+const TOTEM_SCRIPT := preload("res://components/puzzle/sun_moon_totem.gd")
 const FOXY_SCENE := preload("res://entities/player_3d/foxy_3d.tscn")
+const DAY_NIGHT_ZONE_SCRIPT := preload("res://components/day_night_zone.gd")
+
+const PAD_START_PATH := "res://assets/models/puzzles/desert/rail_kit/pad_start_blue.glb"
+const PAD_STATION_PATH := "res://assets/models/puzzles/desert/rail_kit/pad_station_grey.glb"
+const PAD_GOAL_PATH := "res://assets/models/puzzles/desert/rail_kit/pad_goal_red.glb"
+const TOTEM_MODEL_PATH := "res://assets/models/puzzles/desert/rail_kit/rail_day_night_totem.glb"
+const RESET_PEDESTAL_PATH := "res://assets/models/puzzles/desert/desert_reset_pedestal.glb"
+
+@export var embedded_mode: bool = false
+@export var puzzle_level: int = 1:
+	get:
+		return level_index
+	set(v):
+		level_index = clampi(v, 1, 3)
 
 @export_range(1, 3) var level_index: int = 1
 
-var rail_manager: RAIL_MGR_SCRIPT
-var ball: BALL_SCRIPT
+var is_on: bool = false
+
+var rail_manager: PuzzleRailManager
+var ball: PuzzleBall
 var totem: Node3D
 var foxy: CharacterBody3D
 
@@ -22,101 +44,41 @@ var _hud_status_label: Label
 var _hud_win_panel: PanelContainer
 var _sun_light: DirectionalLight3D
 var _world_env: WorldEnvironment
+var _day_night_zone: Area3D
 
 
 func _ready() -> void:
-	if get_node_or_null("SunLight") != null:
-		_sun_light = get_node("SunLight") as DirectionalLight3D
-		_world_env = get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if embedded_mode:
+		_cleanup_standalone_nodes()
 	else:
 		_setup_environment()
-
-	if get_node_or_null("RailManager") != null:
-		rail_manager = get_node("RailManager") as RAIL_MGR_SCRIPT
-		rail_manager.level_index = level_index
-		if not rail_manager.puzzle_solved.is_connected(_on_puzzle_solved):
-			rail_manager.puzzle_solved.connect(_on_puzzle_solved)
-	else:
-		_setup_rail_manager()
-
-	if get_node_or_null("SandFloor") == null:
-		_setup_floor_and_grid()
-	if get_node_or_null("GrayStations") == null:
-		_setup_stations()
-
-	if get_node_or_null("GoalPlatform") != null:
-		totem = get_node_or_null("MiniSunMoonTotem") as Node3D
-		if totem != null and totem.has_signal("activated") and not totem.is_connected("activated", Callable(self, "_on_totem_activated")):
-			totem.connect("activated", Callable(self, "_on_totem_activated"))
-	else:
-		_setup_goal_and_totem()
-
-	if get_node_or_null("PuzzleBall") != null:
-		ball = get_node("PuzzleBall") as BALL_SCRIPT
-		ball.set_rail_manager(rail_manager)
-		if not ball.reached_goal.is_connected(_on_puzzle_solved):
-			ball.reached_goal.connect(_on_puzzle_solved)
-	else:
-		_setup_ball()
-
-	if get_node_or_null("Foxy3D") != null:
-		foxy = get_node("Foxy3D") as CharacterBody3D
-	else:
+		_setup_day_night_zone()
+		_setup_hud()
 		_setup_player()
 
-	_setup_hud()
-
-	# Khởi tạo trạng thái mặc định là TẮT (is_night = true -> Ray Tím ở Màn 1, Ray Hồng ở Màn 2 & 3)
-	var dn: Node = get_node_or_null("/root/DayNight") if is_inside_tree() else null
-	if dn != null:
-		if not bool(dn.get("is_night")):
-			if dn.has_method("toggle"):
-				dn.call("toggle")
-		if dn.has_signal("time_changed"):
-			dn.connect("time_changed", Callable(self, "_on_day_night_changed"))
-		_on_day_night_changed(bool(dn.get("is_night")))
-	else:
-		rail_manager.is_orange_mode = false
-		_update_sky_and_light(true)
-		_update_hud_status(true)
-
-
-## Dựng toàn bộ cây Node 3D sẵn vào scene để mở trong Godot Editor nhìn thấy trực tiếp!
-func bake_scene_nodes(owner_root: Node) -> void:
-	_setup_environment()
 	_setup_rail_manager()
-	rail_manager.build_for_editor()
-	_setup_floor_and_grid()
-	_setup_stations()
-	_setup_goal_and_totem()
+	_setup_pads_and_totem()
+	_setup_reset_pedestal()
 	_setup_ball()
-	ball._build_visuals()
-	_setup_player()
-	_assign_owner_recursive(self, owner_root)
+
+	if not embedded_mode:
+		_init_standalone_day_night()
 
 
-func _assign_owner_recursive(node: Node, owner_root: Node) -> void:
-	for ch: Node in node.get_children():
-		ch.owner = owner_root
-		if ch.scene_file_path.is_empty():
-			_assign_owner_recursive(ch, owner_root)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
-		reset_ball_position()
-
-
-func reset_ball_position() -> void:
-	if ball != null and rail_manager != null:
-		ball.global_position = rail_manager.grid_to_world(rail_manager.get_start_cell(), 0.75)
-		ball.is_rolling = false
-		ball._update_current_grid()
-		if _hud_win_panel != null:
-			_hud_win_panel.visible = false
+func _cleanup_standalone_nodes() -> void:
+	for node_name in ["SunLight", "WorldEnvironment", "SandFloor", "GridLines", "DayNightZone", "Foxy3D", "PuzzleHUD"]:
+		var n := get_node_or_null(node_name)
+		if n != null:
+			remove_child(n)
+			n.queue_free()
 
 
 func _setup_environment() -> void:
+	if get_node_or_null("SunLight") != null:
+		_sun_light = get_node("SunLight") as DirectionalLight3D
+		_world_env = get_node_or_null("WorldEnvironment") as WorldEnvironment
+		return
+
 	_sun_light = DirectionalLight3D.new()
 	_sun_light.name = "SunLight"
 	_sun_light.rotation_degrees = Vector3(-45, -35, 0)
@@ -144,42 +106,245 @@ func _setup_environment() -> void:
 	add_child(_world_env)
 
 
-func _on_day_night_changed(is_night: bool) -> void:
-	if rail_manager != null:
-		rail_manager.is_orange_mode = not is_night
-	_update_sky_and_light(is_night)
-	_update_hud_status(is_night)
-
-
-func _update_sky_and_light(is_night: bool) -> void:
-	if _sun_light == null or not is_inside_tree():
-		return
-	var t := create_tween()
-	t.set_parallel(true)
-	if is_night:
-		t.tween_property(_sun_light, "light_energy", 0.55, 0.6)
-		t.tween_property(_sun_light, "light_color", Color(0.55, 0.62, 0.90), 0.6)
-		t.tween_property(_sun_light, "rotation_degrees", Vector3(-60, 45, 0), 0.6)
-	else:
-		t.tween_property(_sun_light, "light_energy", 1.35, 0.6)
-		t.tween_property(_sun_light, "light_color", Color(1.0, 0.95, 0.82), 0.6)
-		t.tween_property(_sun_light, "rotation_degrees", Vector3(-45, -35, 0), 0.6)
-
-
 func _setup_rail_manager() -> void:
-	rail_manager = RAIL_MGR_SCRIPT.new()
-	rail_manager.name = "RailManager"
-	rail_manager.level_index = level_index
-	add_child(rail_manager)
-	rail_manager.puzzle_solved.connect(_on_puzzle_solved)
+	if get_node_or_null("RailManager") != null:
+		rail_manager = get_node("RailManager") as PuzzleRailManager
+	else:
+		rail_manager = RAIL_MGR_SCRIPT.new()
+		rail_manager.name = "RailManager"
+		add_child(rail_manager)
+
+	rail_manager.puzzle_level = level_index
+	rail_manager.cell_size = 2.0
+	if not rail_manager.puzzle_solved.is_connected(_on_puzzle_solved):
+		rail_manager.puzzle_solved.connect(_on_puzzle_solved)
+
+
+func _setup_pads_and_totem() -> void:
+	if rail_manager == null:
+		return
+
+	# 1. Bệ Start (pad_start_blue.glb)
+	var start_pos := rail_manager.grid_to_world(rail_manager.get_start_cell(), 0.0)
+	var start_pad := get_node_or_null("StartPad")
+	if start_pad == null:
+		start_pad = _create_pad_node("StartPad", PAD_START_PATH, start_pos, Vector3(1.86, 0.12, 1.86))
+		add_child(start_pad)
+	else:
+		start_pad.position = start_pos
+
+	# 2. Bệ Đích (pad_goal_red.glb) - Mặt trên sạch, KHÔNG đặt totem đè lên!
+	var goal_pos := rail_manager.grid_to_world(rail_manager.get_goal_cell(), 0.0)
+	var goal_pad := get_node_or_null("GoalPad")
+	if goal_pad == null:
+		goal_pad = get_node_or_null("GoalPlatform")
+	if goal_pad == null:
+		goal_pad = _create_pad_node("GoalPad", PAD_GOAL_PATH, goal_pos, Vector3(1.88, 0.12, 1.88))
+		# Thêm hào quang Đích
+		var aura := OmniLight3D.new()
+		aura.name = "GoalAuraLight"
+		aura.light_color = Color(0.95, 0.25, 0.2)
+		aura.light_energy = 2.0
+		aura.omni_range = 3.5
+		aura.position = Vector3(0, 0.3, 0)
+		goal_pad.add_child(aura)
+		add_child(goal_pad)
+	else:
+		goal_pad.position = goal_pos
+
+	# 3. Các bệ trạm xám (pad_station_grey.glb)
+	var stations_group := get_node_or_null("GrayStations")
+	if stations_group == null:
+		stations_group = Node3D.new()
+		stations_group.name = "GrayStations"
+		add_child(stations_group)
+		for st in rail_manager.get_station_cells():
+			var st_pos := rail_manager.grid_to_world(st, 0.0)
+			var pad := _create_pad_node("Station_%d_%d" % [st.x, st.y], PAD_STATION_PATH, st_pos, Vector3(1.80, 0.12, 1.80))
+			stations_group.add_child(pad)
+
+	# 4. Trụ Nhật Nguyệt (rail_day_night_totem.glb) đặt tại totem_cell giữa sân
+	var totem_pos := rail_manager.grid_to_world(rail_manager.get_totem_cell(), 0.0)
+	totem = get_node_or_null("SunMoonTotem")
+	if totem == null:
+		totem = get_node_or_null("MiniSunMoonTotem")
+	if totem == null:
+		totem = _create_totem_node("SunMoonTotem", totem_pos)
+		add_child(totem)
+	else:
+		totem.position = totem_pos
+
+	if totem != null and totem.has_signal("activated"):
+		if not totem.is_connected("activated", Callable(self, "_on_totem_activated")):
+			totem.connect("activated", Callable(self, "_on_totem_activated"))
+
+
+func _create_pad_node(node_name: String, glb_path: String, pos: Vector3, col_size: Vector3) -> StaticBody3D:
+	var pad := StaticBody3D.new()
+	pad.name = node_name
+	pad.position = pos
+
+	# Nạp model .glb
+	if ResourceLoader.exists(glb_path):
+		var pck := load(glb_path) as PackedScene
+		if pck != null:
+			var inst := pck.instantiate()
+			inst.name = "Model"
+			pad.add_child(inst)
+
+	# Collider mỏng dẹt khớp Y=0 (Review Focus #3: chiều cao bề mặt <= 0.16m)
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var box := BoxShape3D.new()
+	box.size = col_size
+	cs.shape = box
+	cs.position = Vector3(0.0, col_size.y * 0.5, 0.0)
+	pad.add_child(cs)
+
+	return pad
+
+
+func _create_totem_node(node_name: String, pos: Vector3) -> StaticBody3D:
+	var tot := TOTEM_SCRIPT.new()
+	tot.name = node_name
+	tot.position = pos
+
+	# Visual model rail_day_night_totem.glb
+	var vis := Node3D.new()
+	vis.name = "Visual"
+	tot.add_child(vis)
+
+	if ResourceLoader.exists(TOTEM_MODEL_PATH):
+		var pck := load(TOTEM_MODEL_PATH) as PackedScene
+		if pck != null:
+			var inst := pck.instantiate()
+			inst.name = "TotemModel"
+			vis.add_child(inst)
+
+	# OmniLight chiếu sáng trụ
+	var light := OmniLight3D.new()
+	light.name = "OmniLight3D"
+	light.position = Vector3(0, 1.8, 0)
+	light.light_color = Color(0.32, 0.78, 1.0)
+	light.light_energy = 2.0
+	light.omni_range = 5.0
+	tot.add_child(light)
+
+	# Collider hình trụ cao 2.4m
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var cyl := CylinderShape3D.new()
+	cyl.height = 2.4
+	cyl.radius = 0.5
+	cs.shape = cyl
+	cs.position = Vector3(0, 1.2, 0)
+	tot.add_child(cs)
+
+	return tot
+
+
+func _setup_reset_pedestal() -> void:
+	var reset_node := get_node_or_null("ResetPedestal")
+	if reset_node != null:
+		return
+
+	# Đặt bệ Reset ngoài rìa ray phía Start
+	var start_pos := rail_manager.grid_to_world(rail_manager.get_start_cell(), 0.0)
+	var pedestal_pos := start_pos + Vector3(2.5, 0.0, 0.0)
+
+	var pedestal := StaticBody3D.new()
+	pedestal.name = "ResetPedestal"
+	pedestal.position = pedestal_pos
+	pedestal.add_to_group("tail_hittable")
+
+	if ResourceLoader.exists(RESET_PEDESTAL_PATH):
+		var pck := load(RESET_PEDESTAL_PATH) as PackedScene
+		if pck != null:
+			var inst := pck.instantiate()
+			inst.name = "PedestalModel"
+			pedestal.add_child(inst)
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.9, 1.1, 0.9)
+	cs.shape = box
+	cs.position = Vector3(0, 0.55, 0)
+	pedestal.add_child(cs)
+
+	# Script mini cho bệ Reset nhận quất đuôi & phím tương tác
+	pedestal.set_meta("controller", self)
+	pedestal.set_script(load("res://levels/desert/rail_puzzle/reset_pedestal.gd") if ResourceLoader.exists("res://levels/desert/rail_puzzle/reset_pedestal.gd") else null)
+
+	add_child(pedestal)
+
+
+func _setup_ball() -> void:
+	if get_node_or_null("PuzzleBall") != null:
+		ball = get_node("PuzzleBall") as PuzzleBall
+	else:
+		ball = BALL_SCRIPT.new()
+		ball.name = "PuzzleBall"
+		add_child(ball)
+
+	var ball_y := rail_manager.ball_y_offset if rail_manager != null else 0.65
+	ball.position = rail_manager.grid_to_world(rail_manager.get_start_cell(), ball_y)
+	ball.set_rail_manager(rail_manager)
+	if not ball.reached_goal.is_connected(_on_puzzle_solved):
+		ball.reached_goal.connect(_on_puzzle_solved)
+
+
+func _setup_day_night_zone() -> void:
+	if get_node_or_null("DayNightZone") != null:
+		_day_night_zone = get_node("DayNightZone") as Area3D
+		return
+
+	var gs := rail_manager.get_grid_size() if rail_manager != null else Vector2i(10, 11)
+	var cs := rail_manager.get_cell_size() if rail_manager != null else 2.0
+	var width_m := float(gs.x) * cs + 8.0
+	var depth_m := float(gs.y) * cs + 8.0
+	var center_x := float(gs.x - 1) * 0.5 * cs
+	var center_z := float(gs.y - 1) * 0.5 * cs
+
+	_day_night_zone = DAY_NIGHT_ZONE_SCRIPT.new()
+	_day_night_zone.name = "DayNightZone"
+	_day_night_zone.set("zone_name", "Khu Giải Đố Ray Sa Mạc")
+	_day_night_zone.set("start_night", true)
+
+	var col := CollisionShape3D.new()
+	col.name = "ZoneCollision"
+	var box := BoxShape3D.new()
+	box.size = Vector3(width_m, 16.0, depth_m)
+	col.shape = box
+	col.position = Vector3(center_x, 8.0, center_z)
+	_day_night_zone.add_child(col)
+
+	add_child(_day_night_zone)
+
+
+func _setup_player() -> void:
+	if get_node_or_null("Foxy3D") != null:
+		foxy = get_node("Foxy3D") as CharacterBody3D
+		return
+
+	var foxy_inst := FOXY_SCENE.instantiate()
+	foxy = foxy_inst as CharacterBody3D
+	foxy.name = "Foxy3D"
+	var start_w := rail_manager.grid_to_world(rail_manager.get_start_cell()) if rail_manager != null else Vector3(16, 0, 2)
+	foxy.position = start_w + Vector3(1.8, 0.0, 0.0)
+	add_child(foxy)
 
 
 func _setup_floor_and_grid() -> void:
-	var gs: Vector2i = rail_manager.get_grid_size()
-	var width_m := float(gs.x) * CELL_SIZE + 16.0
-	var depth_m := float(gs.y) * CELL_SIZE + 16.0
-	var center_x := float(gs.x - 1) * 0.5 * CELL_SIZE
-	var center_z := float(gs.y - 1) * 0.5 * CELL_SIZE
+	if get_node_or_null("SandFloor") != null:
+		return
+
+	var gs := rail_manager.get_grid_size() if rail_manager != null else Vector2i(10, 11)
+	var cs := rail_manager.get_cell_size() if rail_manager != null else 2.0
+	var width_m := float(gs.x) * cs + 8.0
+	var depth_m := float(gs.y) * cs + 8.0
+	var center_x := float(gs.x - 1) * 0.5 * cs
+	var center_z := float(gs.y - 1) * 0.5 * cs
 
 	var floor_body := StaticBody3D.new()
 	floor_body.name = "SandFloor"
@@ -197,156 +362,28 @@ func _setup_floor_and_grid() -> void:
 	box_mesh.size = Vector3(width_m, 1.0, depth_m)
 	floor_mesh.mesh = box_mesh
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.92, 0.84, 0.52) # Nền cát vàng theo GDD
-	mat.roughness = 0.88
+	mat.albedo_color = Color(0.88, 0.78, 0.52)
+	mat.roughness = 0.92
 	floor_mesh.material_override = mat
 	floor_mesh.position = Vector3(center_x, -0.5, center_z)
 	floor_body.add_child(floor_mesh)
 
-	# Kẻ vạch lưới 4m x 4m để người chơi dễ nhìn ô theo bản thiết kế GDD
-	var grid_group := Node3D.new()
-	grid_group.name = "GridLines"
-	add_child(grid_group)
-	var line_mat := StandardMaterial3D.new()
-	line_mat.albedo_color = Color(0.68, 0.58, 0.22)
-	line_mat.roughness = 0.9
-
-	var grid_w := float(gs.x) * CELL_SIZE
-	var grid_d := float(gs.y) * CELL_SIZE
-	for cx in range(gs.x + 1):
-		var x_pos := (float(cx) - 0.5) * CELL_SIZE
-		var line := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.06, 0.02, grid_d)
-		line.mesh = bm
-		line.material_override = line_mat
-		line.position = Vector3(x_pos, 0.01, center_z)
-		grid_group.add_child(line)
-
-	for cz in range(gs.y + 1):
-		var z_pos := (float(cz) - 0.5) * CELL_SIZE
-		var line := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(grid_w, 0.02, 0.06)
-		line.mesh = bm
-		line.material_override = line_mat
-		line.position = Vector3(center_x, 0.01, z_pos)
-		grid_group.add_child(line)
-
-
-func _setup_stations() -> void:
-	var stations_group := Node3D.new()
-	stations_group.name = "GrayStations"
-	add_child(stations_group)
-
-	for st: Vector2i in rail_manager.get_stations():
-		var w_pos: Vector3 = rail_manager.grid_to_world(st, 0.05)
-		var st_node := Node3D.new()
-		st_node.name = "Station_%d_%d" % [st.y, st.x]
-		st_node.position = w_pos
-
-		var base := MeshInstance3D.new()
-		var b_mesh := BoxMesh.new()
-		b_mesh.size = Vector3(3.8, 0.15, 3.8)
-		base.mesh = b_mesh
-		var b_mat := StandardMaterial3D.new()
-		b_mat.albedo_color = Color(0.50, 0.50, 0.54)
-		b_mat.metallic = 0.35
-		b_mat.roughness = 0.6
-		base.material_override = b_mat
-		st_node.add_child(base)
-
-		var rim := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 1.0
-		cyl.bottom_radius = 1.1
-		cyl.height = 0.18
-		rim.mesh = cyl
-		var r_mat := StandardMaterial3D.new()
-		r_mat.albedo_color = Color(0.32, 0.32, 0.36)
-		rim.material_override = r_mat
-		rim.position.y = 0.02
-		st_node.add_child(rim)
-
-		stations_group.add_child(st_node)
-
-
-func _setup_goal_and_totem() -> void:
-	var goal_pos: Vector3 = rail_manager.grid_to_world(rail_manager.get_goal_cell(), 0.05)
-
-	var goal_node := Node3D.new()
-	goal_node.name = "GoalPlatform"
-	goal_node.position = goal_pos
-	add_child(goal_node)
-
-	var red_base := MeshInstance3D.new()
-	var r_mesh := BoxMesh.new()
-	r_mesh.size = Vector3(3.8, 0.20, 3.8)
-	red_base.mesh = r_mesh
-	var r_mat := StandardMaterial3D.new()
-	r_mat.albedo_color = Color(0.92, 0.20, 0.16)
-	r_mat.emission_enabled = true
-	r_mat.emission = Color(0.85, 0.16, 0.12)
-	r_mat.emission_energy_multiplier = 1.15
-	red_base.material_override = r_mat
-	goal_node.add_child(red_base)
-
-	var cup := MeshInstance3D.new()
-	var c_mesh := CylinderMesh.new()
-	c_mesh.top_radius = 1.1
-	c_mesh.bottom_radius = 1.2
-	c_mesh.height = 0.25
-	cup.mesh = c_mesh
-	var c_mat := StandardMaterial3D.new()
-	c_mat.albedo_color = Color(0.68, 0.12, 0.10)
-	cup.material_override = c_mat
-	cup.position.y = 0.03
-	goal_node.add_child(cup)
-
-	totem = TOTEM_SCENE.instantiate()
-	totem.name = "MiniSunMoonTotem"
-	totem.position = goal_pos + Vector3(1.3, 0.1, -1.3)
-	totem.scale = Vector3(0.5, 0.5, 0.5)
-	add_child(totem)
-	if totem.has_signal("activated"):
-		totem.connect("activated", Callable(self, "_on_totem_activated"))
-
-
-func _on_totem_activated(is_night: bool) -> void:
-	if rail_manager != null:
-		rail_manager.is_orange_mode = not is_night
-	_update_sky_and_light(is_night)
-	_update_hud_status(is_night)
-
-
-func _setup_ball() -> void:
-	ball = BALL_SCRIPT.new()
-	ball.name = "PuzzleBall"
-	ball.position = rail_manager.grid_to_world(rail_manager.get_start_cell(), 0.75)
-	add_child(ball)
-	ball.set_rail_manager(rail_manager)
-	ball.reached_goal.connect(_on_puzzle_solved)
-
-
-func _setup_player() -> void:
-	var foxy_inst := FOXY_SCENE.instantiate()
-	foxy = foxy_inst as CharacterBody3D
-	foxy.name = "Foxy3D"
-	# Đặt Foxy ở phía trên/phải quả bóng (hàng trống 0 hoặc cột trống) để tiếp cận dễ dàng
-	var start_w: Vector3 = rail_manager.grid_to_world(rail_manager.get_start_cell())
-	var offset: Vector3 = Vector3(0.0, 0.0, -3.4) if level_index == 3 else Vector3(3.2, 0.0, 0.0)
-	foxy.position = start_w + offset
-	add_child(foxy)
-
 
 func _setup_hud() -> void:
+	if get_node_or_null("PuzzleHUD") != null:
+		var existing_hud := get_node("PuzzleHUD")
+		_hud_status_label = existing_hud.get_node_or_null("TopPanel/VBoxContainer/StatusLabel") as Label
+		_hud_win_panel = existing_hud.get_node_or_null("WinPanel") as PanelContainer
+		return
+
 	var hud := CanvasLayer.new()
 	hud.name = "PuzzleHUD"
 	add_child(hud)
 
 	var panel := PanelContainer.new()
+	panel.name = "TopPanel"
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	panel.position = Vector2(20, 20)
+	panel.position = Vector2(24, 24)
 	hud.add_child(panel)
 
 	var vb := VBoxContainer.new()
@@ -360,16 +397,18 @@ func _setup_hud() -> void:
 	vb.add_child(title)
 
 	_hud_status_label = Label.new()
+	_hud_status_label.name = "StatusLabel"
 	_hud_status_label.add_theme_font_size_override("font_size", 14)
 	vb.add_child(_hud_status_label)
 
 	var guide := Label.new()
-	guide.text = "• [WASD / Mũi Tên]: Di chuyển con cáo Foxy\n• [Đứng sau bóng + E hoặc Chuột Trái (Quất Đuôi)]: Đẩy bóng đi\n• [Đứng tại Ô Đỏ + E hoặc Quất Đuôi]: Bật/Tắt Công tắc (Đổi %s / Ray CAM)\n• [Phím R]: Đặt lại bóng về vạch xuất phát" % rail_manager.get_inactive_mode_name()
-	guide.add_theme_font_size_override("font_size", 12)
-	guide.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92, 0.9))
+	guide.text = "• T / Chuột trái: Đẩy cầu\n• Q / Trụ giữa: Ngày ↔ Đêm\n• F / Bệ Reset: Đặt lại"
+	guide.add_theme_font_size_override("font_size", 13)
+	guide.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92, 0.95))
 	vb.add_child(guide)
 
 	_hud_win_panel = PanelContainer.new()
+	_hud_win_panel.name = "WinPanel"
 	_hud_win_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_hud_win_panel.visible = false
 	hud.add_child(_hud_win_panel)
@@ -379,29 +418,103 @@ func _setup_hud() -> void:
 	_hud_win_panel.add_child(win_vb)
 
 	var win_lbl := Label.new()
-	win_lbl.text = "🎉 CHÚC MỪNG! HOÀN THÀNH QUIZ %d! 🎉\nQuả bóng đã lăn an toàn về đích Ô Đỏ!" % level_index
+	win_lbl.text = "🎉 CHÚC MỪNG! HOÀN THÀNH QUIZ %d! 🎉\nQuả cầu năng lượng đã lăn an toàn về đích!" % level_index
 	win_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	win_lbl.add_theme_font_size_override("font_size", 20)
 	win_lbl.add_theme_color_override("font_color", Color(1.0, 0.9, 0.2))
 	win_vb.add_child(win_lbl)
 
 	var sub_lbl := Label.new()
-	sub_lbl.text = "Bấm phím [R] nếu bạn muốn thử chơi lại."
+	sub_lbl.text = "Bấm phím [F] nếu bạn muốn thử chơi lại."
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub_lbl.add_theme_font_size_override("font_size", 13)
 	win_vb.add_child(sub_lbl)
 
 
-func _get_level_title() -> String:
-	match level_index:
-		1:
-			return "🏜️ QUIZ 1 (MÀN 1): BỐN TRẠM DỪNG & KHÚC CUA TÍM/CAM"
-		2:
-			return "🏜️ QUIZ 2 (MÀN 2): MẠNG LƯỚI 5 TRẠM & CHUYỂN MẠCH HỒNG/CAM"
-		3:
-			return "🏜️ QUIZ 3 (MÀN 3): MÊ CUNG ĐỐI XỨNG 8 TRẠM DỪNG"
-		_:
-			return "🏜️ MINI GAME ĐẨY BÓNG QUA RAY"
+func _init_standalone_day_night() -> void:
+	var dn: Node = get_node_or_null("/root/DayNight") if is_inside_tree() else null
+	if dn != null:
+		if not bool(dn.get("is_night")):
+			if dn.has_method("toggle"):
+				dn.call("toggle")
+		if dn.has_signal("time_changed"):
+			if not dn.is_connected("time_changed", Callable(self, "_on_day_night_changed")):
+				dn.connect("time_changed", Callable(self, "_on_day_night_changed"))
+		_on_day_night_changed(bool(dn.get("is_night")))
+	else:
+		if rail_manager != null:
+			rail_manager.set_night_state(true, false)
+		_update_sky_and_light(true)
+		_update_hud_status(true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F:
+		reset_ball_position()
+
+
+func reset_ball_position() -> void:
+	if ball != null and rail_manager != null:
+		var ball_y := rail_manager.ball_y_offset
+		ball.global_position = rail_manager.grid_to_world(rail_manager.get_start_cell(), ball_y)
+		ball.is_rolling = false
+		ball._update_current_grid()
+		if _hud_win_panel != null:
+			_hud_win_panel.visible = false
+
+
+func _on_puzzle_solved() -> void:
+	is_on = true
+	puzzle_solved.emit()
+	if _hud_win_panel != null:
+		_hud_win_panel.visible = true
+
+	var goal_node := get_node_or_null("GoalPad")
+	if goal_node == null:
+		goal_node = get_node_or_null("GoalPlatform")
+	if goal_node != null:
+		var aura := goal_node.get_node_or_null("GoalAuraLight") as OmniLight3D
+		if aura != null:
+			aura.light_color = Color(1.0, 0.85, 0.2)
+			aura.light_energy = 5.0
+
+
+func _on_totem_activated(is_night: bool) -> void:
+	var dn: Node = get_node_or_null("/root/DayNight") if is_inside_tree() else null
+	if dn != null and bool(dn.get("is_switching")):
+		return
+
+	if rail_manager != null:
+		rail_manager.set_night_state(is_night, true)
+	if _day_night_zone != null:
+		_day_night_zone.set("zone_night", is_night)
+
+	_update_sky_and_light(is_night)
+	_update_hud_status(is_night)
+
+
+func _on_day_night_changed(is_night: bool) -> void:
+	if rail_manager != null:
+		rail_manager.set_night_state(is_night, true)
+	if _day_night_zone != null:
+		_day_night_zone.set("zone_night", is_night)
+	_update_sky_and_light(is_night)
+	_update_hud_status(is_night)
+
+
+func _update_sky_and_light(is_night: bool) -> void:
+	if _sun_light == null or not is_inside_tree():
+		return
+	var t := create_tween()
+	t.set_parallel(true)
+	if is_night:
+		t.tween_property(_sun_light, "light_energy", 0.55, 0.5)
+		t.tween_property(_sun_light, "light_color", Color(0.55, 0.62, 0.90), 0.5)
+		t.tween_property(_sun_light, "rotation_degrees", Vector3(-60, 45, 0), 0.5)
+	else:
+		t.tween_property(_sun_light, "light_energy", 1.35, 0.5)
+		t.tween_property(_sun_light, "light_color", Color(1.0, 0.95, 0.82), 0.5)
+		t.tween_property(_sun_light, "rotation_degrees", Vector3(-45, -35, 0), 0.5)
 
 
 func _update_hud_status(is_night: bool) -> void:
@@ -409,13 +522,42 @@ func _update_hud_status(is_night: bool) -> void:
 		return
 	if is_night:
 		var inactive_name := rail_manager.get_inactive_mode_name().to_upper()
-		_hud_status_label.text = "🌙 CÔNG TẮC TẮT (%s Đang Kích Hoạt)" % inactive_name
+		_hud_status_label.text = "🌙 TRẠNG THÁI ĐÊM (%s Đang Kích Hoạt)" % inactive_name
 		_hud_status_label.add_theme_color_override("font_color", rail_manager.get_inactive_color())
 	else:
-		_hud_status_label.text = "☀️ CÔNG TẮC BẬT (RAY CAM Đang Kích Hoạt)"
+		_hud_status_label.text = "☀️ TRẠNG THÁI NGÀY (RAY CAM Đang Kích Hoạt)"
 		_hud_status_label.add_theme_color_override("font_color", Color(1.0, 0.65, 0.2))
 
 
-func _on_puzzle_solved() -> void:
-	if _hud_win_panel != null:
-		_hud_win_panel.visible = true
+func _get_level_title() -> String:
+	match level_index:
+		1:
+			return "🏜️ QUIZ 1: BỐN TRẠM DỪNG & KHÚC CUA TÍM / CAM"
+		2:
+			return "🏜️ QUIZ 2: MẠNG LƯỚI 5 TRẠM & CHUYỂN MẠCH HỒNG / CAM"
+		3:
+			return "🏜️ QUIZ 3: MÊ CUNG ĐỐI XỨNG 8 TRẠM DỪNG"
+		_:
+			return "🏜️ MINI GAME ĐẨY BÓNG QUA RAY"
+
+
+## Dựng toàn bộ cây Node 3D hoàn chỉnh cho việc bake PackedScene
+func build_scene_nodes(owner_root: Node = self) -> void:
+	_setup_environment()
+	_setup_floor_and_grid()
+	_setup_rail_manager()
+	rail_manager.build_for_editor()
+	_setup_pads_and_totem()
+	_setup_reset_pedestal()
+	_setup_ball()
+	ball._build_visuals()
+	_setup_day_night_zone()
+	_setup_player()
+	_setup_hud()
+	_assign_owner_recursive(self, owner_root)
+
+
+func _assign_owner_recursive(node: Node, owner_root: Node) -> void:
+	for ch: Node in node.get_children():
+		ch.owner = owner_root
+		_assign_owner_recursive(ch, owner_root)
