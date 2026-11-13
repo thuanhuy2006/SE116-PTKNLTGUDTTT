@@ -27,11 +27,11 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_775k5"]
 size = Vector3(6, 4.2, 4.4)
 
-[node name="TornTentLarge" type="StaticBody3D" unique_id=1479892878]
+[node name="TornTentLarge" type="StaticBody3D" unique_id=1165259584]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=674561088]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=313407532]
 mesh = SubResource("ArrayMesh_klq2p")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1555075040]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=565478098]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
 shape = SubResource("BoxShape3D_775k5")

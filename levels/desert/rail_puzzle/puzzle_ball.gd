@@ -1,0 +1,280 @@
+class_name PuzzleBall
+extends AnimatableBody3D
+
+## Quả bóng màu xanh ngọc lăn dọc đường ray theo điều khiển đẩy của Foxy:
+## - Foxy đứng sau lưng quả bóng và quất đuôi (J) hoặc bấm phím tương tác (E / U)
+## - Bóng sẽ lăn theo đường ray về hướng đối diện đến trạm dừng tiếp theo hoặc về đích.
+
+signal reached_station(station_cell: Vector2i)
+signal reached_goal
+
+@export var roll_speed: float = 12.0 # Tốc độ lăn mượt mà
+@export var ball_radius: float = 0.75 # Đường kính 1.5m vừa tầm Foxy
+
+const PuzzleRailManagerClass = preload("res://levels/desert/rail_puzzle/puzzle_rail_manager.gd")
+var rail_manager: PuzzleRailManagerClass
+var is_rolling: bool = false
+var current_grid: Vector2i = Vector2i(8, 1)
+
+var _visual: Node3D
+var _ball_mesh: MeshInstance3D
+var _hint_arrow: Node3D
+var _player: Node3D
+
+
+func _ready() -> void:
+	add_to_group("tail_hittable")
+	add_to_group("puzzle_ball")
+	sync_to_physics = false
+
+	_build_visuals()
+	_update_current_grid()
+
+
+func set_rail_manager(mgr: PuzzleRailManagerClass) -> void:
+	rail_manager = mgr
+	_update_current_grid()
+
+
+func _update_current_grid() -> void:
+	if rail_manager != null:
+		var pos := global_position if is_inside_tree() else position
+		current_grid = rail_manager.world_to_grid(pos)
+
+
+func _process(_delta: float) -> void:
+	if is_rolling:
+		if _hint_arrow != null:
+			_hint_arrow.visible = false
+		return
+
+	_find_player()
+	_update_push_hint()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_rolling:
+		return
+	if (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and event.pressed and event.keycode == KEY_E):
+		if _player != null and _is_player_near():
+			try_push_from_player(_player.global_position)
+
+
+## Được gọi khi Foxy quất đuôi trúng quả bóng
+func on_tail_hit(attacker_pos: Vector3, _from_echo: bool) -> void:
+	if is_rolling:
+		return
+	try_push_from_player(attacker_pos)
+
+
+## Tính hướng đẩy từ vị trí Player ra xa quả bóng và lăn nếu có ray
+func try_push_from_player(player_pos: Vector3) -> bool:
+	if is_rolling or rail_manager == null:
+		return false
+
+	var diff := global_position - player_pos
+	diff.y = 0.0
+	if diff.length_squared() < 0.01:
+		return false
+
+	# Quy về 4 hướng chính trục (Cardinals)
+	var push_dir := Vector2i.ZERO
+	if absf(diff.x) > absf(diff.z):
+		push_dir = Vector2i(1, 0) if diff.x > 0.0 else Vector2i(-1, 0)
+	else:
+		push_dir = Vector2i(0, 1) if diff.z > 0.0 else Vector2i(0, -1)
+
+	_update_current_grid()
+	var waypoints: Array[Vector3] = []
+	if rail_manager != null:
+		waypoints = rail_manager.compute_roll_path(current_grid, push_dir)
+
+	if waypoints.is_empty():
+		_shake_reject(Vector3(float(push_dir.x), 0, float(push_dir.y)))
+		return false
+
+	_start_roll(waypoints)
+	return true
+
+
+func _start_roll(waypoints: Array[Vector3]) -> void:
+	is_rolling = true
+	if _hint_arrow != null:
+		_hint_arrow.visible = false
+
+	# Tính tổng chiều dài quãng đường để tạo thời gian lăn đều vận tốc
+	var total_dist := 0.0
+	for i in range(waypoints.size() - 1):
+		total_dist += waypoints[i].distance_to(waypoints[i+1])
+
+	var duration := maxf(total_dist / roll_speed, 0.4)
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_SINE)
+	tween.set_ease(Tween.EASE_IN_OUT)
+
+	# Lăn lần lượt qua các waypoints
+	for i in range(1, waypoints.size()):
+		var seg_dist := waypoints[i-1].distance_to(waypoints[i])
+		var seg_dur := (seg_dist / total_dist) * duration
+		tween.tween_property(self, "global_position", waypoints[i], seg_dur)
+
+	# Hiệu ứng xoay tròn quả bóng trong lúc lăn
+	var final_dir := (waypoints[-1] - waypoints[0]).normalized()
+	var rot_axis := Vector3(-final_dir.z, 0, final_dir.x).normalized()
+	var rot_angle := (total_dist / ball_radius)
+	var rot_tween := create_tween()
+	rot_tween.tween_property(_visual, "rotation", _visual.rotation + rot_axis * rot_angle, duration)
+
+	tween.finished.connect(_on_roll_finished)
+
+
+func _on_roll_finished() -> void:
+	is_rolling = false
+	_update_current_grid()
+
+	if rail_manager != null:
+		if rail_manager.is_goal(current_grid):
+			reached_goal.emit()
+			_celebrate_goal()
+		elif rail_manager.is_station(current_grid):
+			reached_station.emit(current_grid)
+			_station_feedback()
+
+
+func _shake_reject(dir: Vector3) -> void:
+	var t := create_tween()
+	var orig := position
+	t.tween_property(self, "position", orig + dir * 0.25, 0.06)
+	t.tween_property(self, "position", orig - dir * 0.15, 0.06)
+	t.tween_property(self, "position", orig, 0.08)
+
+
+func _station_feedback() -> void:
+	# Nhún nhẹ khi đáp xuống trạm dừng
+	var t := create_tween()
+	t.tween_property(_visual, "scale", Vector3(1.15, 0.85, 1.15), 0.1)
+	t.tween_property(_visual, "scale", Vector3.ONE, 0.15)
+
+
+func _celebrate_goal() -> void:
+	# Bay lên và tỏa hào quang chiến thắng
+	var t := create_tween()
+	t.tween_property(self, "position:y", position.y + 1.5, 0.5).set_trans(Tween.TRANS_BACK)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.85, 0.2)
+	light.light_energy = 4.0
+	light.omni_range = 8.0
+	add_child(light)
+
+
+func _is_player_near() -> bool:
+	if _player == null:
+		return false
+	return global_position.distance_to(_player.global_position) <= 3.2
+
+
+func _find_player() -> void:
+	if _player != null and is_instance_valid(_player):
+		return
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		_player = players[0] as Node3D
+
+
+func _update_push_hint() -> void:
+	if _hint_arrow == null:
+		return
+	if not _is_player_near() or rail_manager == null:
+		_hint_arrow.visible = false
+		return
+
+	var diff := global_position - _player.global_position
+	diff.y = 0.0
+	var push_dir := Vector2i.ZERO
+	if absf(diff.x) > absf(diff.z):
+		push_dir = Vector2i(1, 0) if diff.x > 0.0 else Vector2i(-1, 0)
+	else:
+		push_dir = Vector2i(0, 1) if diff.z > 0.0 else Vector2i(0, -1)
+
+	if rail_manager != null and rail_manager.can_roll(current_grid, push_dir):
+		_hint_arrow.visible = true
+		var target_w := Vector3(float(push_dir.x), 0, float(push_dir.y))
+		_hint_arrow.rotation.y = atan2(-target_w.x, -target_w.z)
+	else:
+		_hint_arrow.visible = false
+
+
+func _build_visuals() -> void:
+	var existing_vis := get_node_or_null("Visual") as Node3D
+	if existing_vis != null:
+		_visual = existing_vis
+		if existing_vis.get_child_count() > 0:
+			_ball_mesh = existing_vis.get_child(0) as MeshInstance3D
+		_hint_arrow = get_node_or_null("HintArrow") as Node3D
+		return
+
+	_visual = Node3D.new()
+	_visual.name = "Visual"
+	add_child(_visual)
+
+	# Quả bóng Sphere
+	_ball_mesh = MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = ball_radius
+	sph.height = ball_radius * 2.0
+	sph.radial_segments = 24
+	sph.rings = 16
+	_ball_mesh.mesh = sph
+
+	# Chất liệu xanh ngọc phát sáng lộng lẫy
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.12, 0.75, 0.95)
+	mat.roughness = 0.25
+	mat.metallic = 0.5
+	mat.emission_enabled = true
+	mat.emission = Color(0.10, 0.65, 0.90)
+	mat.emission_energy_multiplier = 1.2
+	_ball_mesh.material_override = mat
+	_visual.add_child(_ball_mesh)
+
+	# Vòng đai hoa văn vàng quanh quả bóng
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = ball_radius * 0.92
+	torus.outer_radius = ball_radius * 1.04
+	ring.mesh = torus
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(1.0, 0.85, 0.25)
+	rmat.metallic = 0.9
+	ring.material_override = rmat
+	_visual.add_child(ring)
+
+	# Mũi tên chỉ hướng đẩy
+	_hint_arrow = Node3D.new()
+	_hint_arrow.name = "HintArrow"
+	_hint_arrow.position = Vector3(0, 1.2, 0)
+	_hint_arrow.visible = false
+	add_child(_hint_arrow)
+
+	var arrow_mesh := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.35
+	cone.height = 0.8
+	arrow_mesh.mesh = cone
+	arrow_mesh.rotation.x = -PI * 0.5 # Hướng ra trước
+	var amat := StandardMaterial3D.new()
+	amat.albedo_color = Color(1.0, 0.9, 0.2)
+	amat.emission_enabled = true
+	amat.emission = Color(1.0, 0.8, 0.1)
+	amat.emission_energy_multiplier = 2.0
+	arrow_mesh.material_override = amat
+	_hint_arrow.add_child(arrow_mesh)
+
+	# Collision shape cho bóng
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var col_sph := SphereShape3D.new()
+	col_sph.radius = ball_radius
+	cs.shape = col_sph
+	add_child(cs)

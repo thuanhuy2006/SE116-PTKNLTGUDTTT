@@ -59,23 +59,23 @@ radius = 0.12
 height = 2.3
 radius = 0.12
 
-[node name="DesertMarketCanopy" type="StaticBody3D" unique_id=1679237548]
+[node name="DesertMarketCanopy" type="StaticBody3D" unique_id=692915896]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1705170997]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=29927720]
 mesh = SubResource("ArrayMesh_2vnwa")
 
-[node name="PostCol_0" type="CollisionShape3D" parent="." unique_id=1045824060]
+[node name="PostCol_0" type="CollisionShape3D" parent="." unique_id=1339687332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 1.35, -0.8)
 shape = SubResource("CylinderShape3D_utoms")
 
-[node name="PostCol_1" type="CollisionShape3D" parent="." unique_id=82540993]
+[node name="PostCol_1" type="CollisionShape3D" parent="." unique_id=1591757020]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.35, -0.8)
 shape = SubResource("CylinderShape3D_v3g6r")
 
-[node name="PostCol_2" type="CollisionShape3D" parent="." unique_id=504057754]
+[node name="PostCol_2" type="CollisionShape3D" parent="." unique_id=1428087920]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 1.15, 0.8)
 shape = SubResource("CylinderShape3D_pgi3s")
 
-[node name="PostCol_3" type="CollisionShape3D" parent="." unique_id=624718644]
+[node name="PostCol_3" type="CollisionShape3D" parent="." unique_id=1763523089]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.15, 0.8)
 shape = SubResource("CylinderShape3D_8f36w")
