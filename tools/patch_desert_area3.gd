@@ -172,11 +172,7 @@ func _initialize() -> void:
 
 	var g1_bars := Node3D.new()
 	g1_bars.name = "Bars"
-	var g1_slab := MeshInstance3D.new()
-	g1_slab.name = "GateSlab"
-	g1_slab.mesh = _KIT.box(Vector3(4.2, 3.8, 0.75), Color(0.72, 0.52, 0.26), 0.03, 801)
-	g1_slab.position = Vector3(0.0, 1.9, 0.0)
-	g1_bars.add_child(g1_slab)
+	_build_gate_bars(g1_bars)
 	gate_t1.add_child(g1_bars)
 
 	var g1_body := StaticBody3D.new()
@@ -185,7 +181,7 @@ func _initialize() -> void:
 	var g1_col := CollisionShape3D.new()
 	g1_col.name = "CollisionShape3D"
 	var g1_box := BoxShape3D.new()
-	g1_box.size = Vector3(4.2, 3.8, 0.75)
+	g1_box.size = Vector3(4.1, 3.8, 0.72)
 	g1_col.shape = g1_box
 	g1_col.position = Vector3(0.0, 1.9, 0.0)
 	g1_body.add_child(g1_col)
@@ -193,8 +189,8 @@ func _initialize() -> void:
 	t1.add_child(gate_t1)
 
 	# 2 trụ đá chắn 2 bên cổng DuneGate_T1 để không lách qua mép cầu thang
-	_make_gate_pillar(t1, "GatePillar_T1_L", Vector3(37.0, 9.0, 89.2))
-	_make_gate_pillar(t1, "GatePillar_T1_R", Vector3(43.0, 9.0, 89.2))
+	_make_gate_pillar(t1, "GatePillar_T1_L", Vector3(37.45, 9.0, 89.2), 0.0)
+	_make_gate_pillar(t1, "GatePillar_T1_R", Vector3(42.55, 9.0, 89.2), PI)
 
 	# b) 2 ổ đá đích Socket_2Cell và Socket_1Cell sát tường Nam-Tây
 	var sock2 = SOCKET_PLATE_SCRIPT.new()
@@ -255,8 +251,8 @@ func _initialize() -> void:
 	block2._ready()
 
 	# e) Vật cản cố định DuneGridBlocker tại (45.0, 9.0, 99.0) và (39.0, 9.0, 97.0)
-	_make_grid_blocker(t1, "DuneGridBlocker_1", Vector3(45.0, 9.0, 99.0), Vector3(1.9, 2.0, 1.9))
-	_make_grid_blocker(t1, "DuneGridBlocker_2", Vector3(39.0, 9.0, 97.0), Vector3(1.9, 2.0, 1.9))
+	_make_grid_blocker(t1, "DuneGridBlocker_1", Vector3(45.0, 9.0, 99.0), Vector3(1.9, 2.0, 1.9), 0.0)
+	_make_grid_blocker(t1, "DuneGridBlocker_2", Vector3(39.0, 9.0, 97.0), Vector3(1.9, 2.0, 1.9), 1.92)
 
 	# f) Đụn cát BlowableSandPile tại (41.0, 9.0, 97.0)
 	var sand_t1 = BLOWABLE_SAND_SCRIPT.new()
@@ -301,11 +297,7 @@ func _initialize() -> void:
 
 	var g3_bars := Node3D.new()
 	g3_bars.name = "Bars"
-	var g3_slab := MeshInstance3D.new()
-	g3_slab.name = "GateSlab"
-	g3_slab.mesh = _KIT.box(Vector3(4.2, 3.8, 0.75), Color(0.72, 0.52, 0.26), 0.03, 811)
-	g3_slab.position = Vector3(0.0, 1.9, 0.0)
-	g3_bars.add_child(g3_slab)
+	_build_gate_bars(g3_bars)
 	gate_t3.add_child(g3_bars)
 
 	var g3_body := StaticBody3D.new()
@@ -314,15 +306,15 @@ func _initialize() -> void:
 	var g3_col := CollisionShape3D.new()
 	g3_col.name = "CollisionShape3D"
 	var g3_box := BoxShape3D.new()
-	g3_box.size = Vector3(4.2, 3.8, 0.75)
+	g3_box.size = Vector3(4.1, 3.8, 0.72)
 	g3_col.shape = g3_box
 	g3_col.position = Vector3(0.0, 1.9, 0.0)
 	g3_body.add_child(g3_col)
 	gate_t3.add_child(g3_body)
 	t3.add_child(gate_t3)
 
-	_make_gate_pillar(t3, "GatePillar_T3_L", Vector3(37.0, 17.0, 57.2))
-	_make_gate_pillar(t3, "GatePillar_T3_R", Vector3(43.0, 17.0, 57.2))
+	_make_gate_pillar(t3, "GatePillar_T3_L", Vector3(37.45, 17.0, 57.2), 0.0)
+	_make_gate_pillar(t3, "GatePillar_T3_R", Vector3(42.55, 17.0, 57.2), PI)
 
 	# b) Cụm DuneGunPuzzle_T3 tại (57.0, 17.0, 65.0)
 	var gun_puzzle = PLATE_TARGET_SCRIPT.new()
@@ -375,12 +367,12 @@ func _initialize() -> void:
 
 	# c) Các trụ đá DuneShotBlocker và DuneGridBlocker
 	# Chặn đường bắn thẳng từ bục sang bia ngắm
-	_make_shot_blocker(t3, "DuneShotBlocker_1", Vector3(51.0, 17.0, 65.0))
-	_make_shot_blocker(t3, "DuneShotBlocker_2", Vector3(51.0, 17.0, 63.0))
+	_make_shot_blocker(t3, "DuneShotBlocker_1", Vector3(51.0, 17.0, 65.0), 0.0)
+	_make_shot_blocker(t3, "DuneShotBlocker_2", Vector3(51.0, 17.0, 63.0), 2.1)
 
 	# Trụ cản định hướng lộ trình đẩy gương
-	_make_grid_blocker(t3, "DuneGridBlocker_T3_1", Vector3(53.0, 17.0, 59.0), Vector3(1.9, 2.0, 1.9))
-	_make_grid_blocker(t3, "DuneGridBlocker_T3_2", Vector3(43.0, 17.0, 61.0), Vector3(1.9, 2.0, 1.9))
+	_make_grid_blocker(t3, "DuneGridBlocker_T3_1", Vector3(53.0, 17.0, 59.0), Vector3(1.9, 2.0, 1.9), 0.78)
+	_make_grid_blocker(t3, "DuneGridBlocker_T3_2", Vector3(43.0, 17.0, 61.0), Vector3(1.9, 2.0, 1.9), 2.35)
 
 	# d) 2 đụn cát BlowableSandPile
 	var sand_t3_1 = BLOWABLE_SAND_SCRIPT.new()
@@ -486,20 +478,44 @@ func _make_spawn(parent: Node, n: String, pos: Vector3) -> Marker3D:
 	return m
 
 
-func _make_gate_pillar(parent: Node, n: String, pos: Vector3) -> StaticBody3D:
+func _build_gate_bars(bars_node: Node3D) -> void:
+	const GLB_RUIN_GATE := "res://assets/models/puzzles/desert/desert_ruin_gate.glb"
+	if ResourceLoader.exists(GLB_RUIN_GATE):
+		var gate_scene := load(GLB_RUIN_GATE) as PackedScene
+		if gate_scene:
+			var inst := gate_scene.instantiate()
+			bars_node.add_child(inst)
+			return
+	var slab := MeshInstance3D.new()
+	slab.name = "GateSlab"
+	slab.mesh = _KIT.box(Vector3(4.1, 3.8, 0.72), Color(0.72, 0.52, 0.26), 0.03, 801)
+	slab.position = Vector3(0.0, 1.9, 0.0)
+	bars_node.add_child(slab)
+
+
+func _make_gate_pillar(parent: Node, n: String, pos: Vector3, rot_y: float = 0.0) -> StaticBody3D:
+	const GLB_RUIN_PILLAR := "res://assets/models/puzzles/desert/desert_ruin_pillar.glb"
 	var p := StaticBody3D.new()
 	p.name = n
 	p.position = pos
+	p.rotation.y = rot_y
 	p.collision_layer = 1
 
 	var col := CollisionShape3D.new()
 	col.name = "CollisionShape3D"
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.6
-	cyl.height = 4.2
-	col.shape = cyl
-	col.position = Vector3(0.0, 2.1, 0.0)
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.36, 4.25, 1.36)
+	col.shape = box
+	col.position = Vector3(0.0, 2.125, 0.0)
 	p.add_child(col)
+
+	if ResourceLoader.exists(GLB_RUIN_PILLAR):
+		var p_scene := load(GLB_RUIN_PILLAR) as PackedScene
+		if p_scene:
+			var inst := p_scene.instantiate()
+			p.add_child(inst)
+			parent.add_child(p)
+			return p
 
 	var mesh := MeshInstance3D.new()
 	mesh.name = "PillarMesh"
@@ -511,10 +527,12 @@ func _make_gate_pillar(parent: Node, n: String, pos: Vector3) -> StaticBody3D:
 	return p
 
 
-func _make_shot_blocker(parent: Node, n: String, pos: Vector3) -> StaticBody3D:
+func _make_shot_blocker(parent: Node, n: String, pos: Vector3, rot_y: float = 0.0) -> StaticBody3D:
+	const GLB_SHOT_BLOCKER := "res://assets/models/puzzles/desert/desert_shot_blocker.glb"
 	var sb := StaticBody3D.new()
 	sb.name = n
 	sb.position = pos
+	sb.rotation.y = rot_y
 	sb.collision_layer = 1
 	sb.add_to_group(&"bullet_blocker", true)
 
@@ -526,6 +544,14 @@ func _make_shot_blocker(parent: Node, n: String, pos: Vector3) -> StaticBody3D:
 	col.position = Vector3(0.0, 1.75, 0.0)
 	sb.add_child(col)
 
+	if ResourceLoader.exists(GLB_SHOT_BLOCKER):
+		var sb_scene := load(GLB_SHOT_BLOCKER) as PackedScene
+		if sb_scene:
+			var inst := sb_scene.instantiate()
+			sb.add_child(inst)
+			parent.add_child(sb)
+			return sb
+
 	var mesh := MeshInstance3D.new()
 	mesh.name = "BlockerMesh"
 	mesh.mesh = _KIT.box(Vector3(2.0, 3.5, 2.0), Color(0.68, 0.50, 0.28), 0.04, 821)
@@ -536,10 +562,12 @@ func _make_shot_blocker(parent: Node, n: String, pos: Vector3) -> StaticBody3D:
 	return sb
 
 
-func _make_grid_blocker(parent: Node, n: String, pos: Vector3, sz: Vector3) -> StaticBody3D:
+func _make_grid_blocker(parent: Node, n: String, pos: Vector3, sz: Vector3, rot_y: float = 0.0) -> StaticBody3D:
+	const GLB_OBSTACLE := "res://assets/models/puzzles/desert/desert_obstacle_block.glb"
 	var gb := StaticBody3D.new()
 	gb.name = n
 	gb.position = pos
+	gb.rotation.y = rot_y
 	gb.collision_layer = 1
 
 	var col := CollisionShape3D.new()
@@ -549,6 +577,14 @@ func _make_grid_blocker(parent: Node, n: String, pos: Vector3, sz: Vector3) -> S
 	col.shape = box
 	col.position = Vector3(0.0, sz.y * 0.5, 0.0)
 	gb.add_child(col)
+
+	if ResourceLoader.exists(GLB_OBSTACLE):
+		var obs_scene := load(GLB_OBSTACLE) as PackedScene
+		if obs_scene:
+			var inst := obs_scene.instantiate()
+			gb.add_child(inst)
+			parent.add_child(gb)
+			return gb
 
 	var mesh := MeshInstance3D.new()
 	mesh.name = "BlockerMesh"
