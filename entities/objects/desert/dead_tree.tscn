@@ -28,11 +28,11 @@ _surfaces = [{
 height = 3.2
 radius = 0.45
 
-[node name="DeadTree" type="StaticBody3D" unique_id=650245920]
+[node name="DeadTree" type="StaticBody3D" unique_id=110718255]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=621678621]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=271257184]
 mesh = SubResource("ArrayMesh_qioyb")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1126381760]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=204195678]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 shape = SubResource("CylinderShape3D_rdu88")
