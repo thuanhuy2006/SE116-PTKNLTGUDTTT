@@ -1,11 +1,12 @@
 extends Node3D
 
-## Scene Controller dùng chung cho 3 màn Mini-Game Đẩy Bóng Qua Ray theo GDD:
-## - Quiz 1 (level_index = 1): 10x11, 4 Trạm xám, Ray Tím (TẮT) <-> Ray Cam (BẬT)
-## - Quiz 2 (level_index = 2): 10x11, 5 Trạm xám, Ray Hồng (TẮT) <-> Ray Cam (BẬT)
-## - Quiz 3 (level_index = 3): 13x12, 8 Trạm xám đối xứng, Ray Hồng (TẮT) <-> Ray Cam (BẬT)
+## Scene Controller dùng chung cho 3 màn Mini-Game Đẩy Bóng Qua Ray theo đúng thiết kế Web/GDD:
+## - Quiz 1 (level_index = 1): 10x11, 4 Trạm xám, 4 Công tắc Đêm (Tím) <-> Ngày (Cam)
+## - Quiz 2 (level_index = 2): 10x11, 5 Trạm xám, 5 Công tắc Đêm (Hồng) <-> Ngày (Cam)
+## - Quiz 3 (level_index = 3): 13x12, 8 Trạm xám, 10 Công tắc Đêm (Hồng) <-> Ngày (Cam)
 
 const CELL_SIZE := 4.0
+const ASSETS_DIR := "res://levels/desert/rail_puzzle/assets"
 const BALL_SCRIPT := preload("res://levels/desert/rail_puzzle/puzzle_ball.gd")
 const RAIL_MGR_SCRIPT := preload("res://levels/desert/rail_puzzle/puzzle_rail_manager.gd")
 const TOTEM_SCENE := preload("res://entities/objects/desert/sun_moon_totem.tscn")
@@ -17,11 +18,16 @@ var rail_manager: RAIL_MGR_SCRIPT
 var ball: BALL_SCRIPT
 var totem: Node3D
 var foxy: CharacterBody3D
+var puzzle_camera: Camera3D
+var camera_zone: Area3D
 
 var _hud_status_label: Label
 var _hud_win_panel: PanelContainer
 var _sun_light: DirectionalLight3D
 var _world_env: WorldEnvironment
+var _puzzle_cam_rest_transform: Transform3D
+var _cam_tween: Tween
+var _in_puzzle_camera_mode: bool = false
 
 
 func _ready() -> void:
@@ -64,15 +70,31 @@ func _ready() -> void:
 	else:
 		_setup_player()
 
+	if get_node_or_null("PuzzleCamera") != null:
+		puzzle_camera = get_node("PuzzleCamera") as Camera3D
+		_puzzle_cam_rest_transform = puzzle_camera.transform
+	else:
+		_setup_puzzle_camera()
+
+	if get_node_or_null("PuzzleCameraZone") != null:
+		camera_zone = get_node("PuzzleCameraZone") as Area3D
+	else:
+		_setup_camera_zone()
+	_connect_camera_zone()
+
+	_activate_puzzle_camera(true)
+	call_deferred("_ensure_puzzle_camera_current")
+
 	_setup_hud()
 
-	# Khởi tạo trạng thái mặc định là TẮT (is_night = true -> Ray Tím ở Màn 1, Ray Hồng ở Màn 2 & 3)
+	# Trạng thái mặc định: Công tắc TẮT (is_night = true -> Đêm: Tím / Hồng)
 	var dn: Node = get_node_or_null("/root/DayNight") if is_inside_tree() else null
 	if dn != null:
 		if not bool(dn.get("is_night")):
-			if dn.has_method("toggle"):
-				dn.call("toggle")
-		if dn.has_signal("time_changed"):
+			dn.set("is_night", true)
+			if dn.has_signal("time_changed"):
+				dn.emit_signal("time_changed", true)
+		if dn.has_signal("time_changed") and not dn.is_connected("time_changed", Callable(self, "_on_day_night_changed")):
 			dn.connect("time_changed", Callable(self, "_on_day_night_changed"))
 		_on_day_night_changed(bool(dn.get("is_night")))
 	else:
@@ -81,17 +103,19 @@ func _ready() -> void:
 		_update_hud_status(true)
 
 
-## Dựng toàn bộ cây Node 3D sẵn vào scene để mở trong Godot Editor nhìn thấy trực tiếp!
+## Dựng sẵn toàn bộ cây Node 3D vào file .tscn (spam từ thư mục assets nên rất nhẹ)
 func bake_scene_nodes(owner_root: Node) -> void:
 	_setup_environment()
 	_setup_rail_manager()
-	rail_manager.build_for_editor()
+	rail_manager.build_for_editor(owner_root)
 	_setup_floor_and_grid()
-	_setup_stations()
-	_setup_goal_and_totem()
+	_setup_stations(owner_root)
+	_setup_goal_and_totem(owner_root)
 	_setup_ball()
 	ball._build_visuals()
-	_setup_player()
+	_setup_player(owner_root)
+	_setup_puzzle_camera()
+	_setup_camera_zone()
 	_assign_owner_recursive(self, owner_root)
 
 
@@ -157,7 +181,7 @@ func _update_sky_and_light(is_night: bool) -> void:
 	var t := create_tween()
 	t.set_parallel(true)
 	if is_night:
-		t.tween_property(_sun_light, "light_energy", 0.55, 0.6)
+		t.tween_property(_sun_light, "light_energy", 0.58, 0.6)
 		t.tween_property(_sun_light, "light_color", Color(0.55, 0.62, 0.90), 0.6)
 		t.tween_property(_sun_light, "rotation_degrees", Vector3(-60, 45, 0), 0.6)
 	else:
@@ -176,8 +200,8 @@ func _setup_rail_manager() -> void:
 
 func _setup_floor_and_grid() -> void:
 	var gs: Vector2i = rail_manager.get_grid_size()
-	var width_m := float(gs.x) * CELL_SIZE + 16.0
-	var depth_m := float(gs.y) * CELL_SIZE + 16.0
+	var width_m := float(gs.x) * CELL_SIZE + 12.0
+	var depth_m := float(gs.y) * CELL_SIZE + 12.0
 	var center_x := float(gs.x - 1) * 0.5 * CELL_SIZE
 	var center_z := float(gs.y - 1) * 0.5 * CELL_SIZE
 
@@ -197,18 +221,17 @@ func _setup_floor_and_grid() -> void:
 	box_mesh.size = Vector3(width_m, 1.0, depth_m)
 	floor_mesh.mesh = box_mesh
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.92, 0.84, 0.52) # Nền cát vàng theo GDD
+	mat.albedo_color = Color(0.95, 0.88, 0.54)
 	mat.roughness = 0.88
 	floor_mesh.material_override = mat
 	floor_mesh.position = Vector3(center_x, -0.5, center_z)
 	floor_body.add_child(floor_mesh)
 
-	# Kẻ vạch lưới 4m x 4m để người chơi dễ nhìn ô theo bản thiết kế GDD
 	var grid_group := Node3D.new()
 	grid_group.name = "GridLines"
 	add_child(grid_group)
 	var line_mat := StandardMaterial3D.new()
-	line_mat.albedo_color = Color(0.68, 0.58, 0.22)
+	line_mat.albedo_color = Color(0.75, 0.58, 0.14)
 	line_mat.roughness = 0.9
 
 	var grid_w := float(gs.x) * CELL_SIZE
@@ -234,76 +257,32 @@ func _setup_floor_and_grid() -> void:
 		grid_group.add_child(line)
 
 
-func _setup_stations() -> void:
+func _setup_stations(owner_root: Node = null) -> void:
 	var stations_group := Node3D.new()
 	stations_group.name = "GrayStations"
 	add_child(stations_group)
 
+	var st_scene: PackedScene = load(ASSETS_DIR + "/gray_station.tscn")
+	var mode := PackedScene.GEN_EDIT_STATE_INSTANCE if owner_root != null else PackedScene.GEN_EDIT_STATE_DISABLED
+
 	for st: Vector2i in rail_manager.get_stations():
-		var w_pos: Vector3 = rail_manager.grid_to_world(st, 0.05)
-		var st_node := Node3D.new()
-		st_node.name = "Station_%d_%d" % [st.y, st.x]
-		st_node.position = w_pos
-
-		var base := MeshInstance3D.new()
-		var b_mesh := BoxMesh.new()
-		b_mesh.size = Vector3(3.8, 0.15, 3.8)
-		base.mesh = b_mesh
-		var b_mat := StandardMaterial3D.new()
-		b_mat.albedo_color = Color(0.50, 0.50, 0.54)
-		b_mat.metallic = 0.35
-		b_mat.roughness = 0.6
-		base.material_override = b_mat
-		st_node.add_child(base)
-
-		var rim := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 1.0
-		cyl.bottom_radius = 1.1
-		cyl.height = 0.18
-		rim.mesh = cyl
-		var r_mat := StandardMaterial3D.new()
-		r_mat.albedo_color = Color(0.32, 0.32, 0.36)
-		rim.material_override = r_mat
-		rim.position.y = 0.02
-		st_node.add_child(rim)
-
+		var st_node: Node3D = st_scene.instantiate(mode) as Node3D
+		st_node.name = "Station_r%d_c%d" % [st.y, st.x]
+		st_node.position = rail_manager.grid_to_world(st, 0.06)
 		stations_group.add_child(st_node)
 
 
-func _setup_goal_and_totem() -> void:
-	var goal_pos: Vector3 = rail_manager.grid_to_world(rail_manager.get_goal_cell(), 0.05)
+func _setup_goal_and_totem(owner_root: Node = null) -> void:
+	var goal_pos: Vector3 = rail_manager.grid_to_world(rail_manager.get_goal_cell(), 0.06)
+	var mode := PackedScene.GEN_EDIT_STATE_INSTANCE if owner_root != null else PackedScene.GEN_EDIT_STATE_DISABLED
 
-	var goal_node := Node3D.new()
+	var goal_scene: PackedScene = load(ASSETS_DIR + "/goal_platform.tscn")
+	var goal_node: Node3D = goal_scene.instantiate(mode) as Node3D
 	goal_node.name = "GoalPlatform"
 	goal_node.position = goal_pos
 	add_child(goal_node)
 
-	var red_base := MeshInstance3D.new()
-	var r_mesh := BoxMesh.new()
-	r_mesh.size = Vector3(3.8, 0.20, 3.8)
-	red_base.mesh = r_mesh
-	var r_mat := StandardMaterial3D.new()
-	r_mat.albedo_color = Color(0.92, 0.20, 0.16)
-	r_mat.emission_enabled = true
-	r_mat.emission = Color(0.85, 0.16, 0.12)
-	r_mat.emission_energy_multiplier = 1.15
-	red_base.material_override = r_mat
-	goal_node.add_child(red_base)
-
-	var cup := MeshInstance3D.new()
-	var c_mesh := CylinderMesh.new()
-	c_mesh.top_radius = 1.1
-	c_mesh.bottom_radius = 1.2
-	c_mesh.height = 0.25
-	cup.mesh = c_mesh
-	var c_mat := StandardMaterial3D.new()
-	c_mat.albedo_color = Color(0.68, 0.12, 0.10)
-	cup.material_override = c_mat
-	cup.position.y = 0.03
-	goal_node.add_child(cup)
-
-	totem = TOTEM_SCENE.instantiate()
+	totem = TOTEM_SCENE.instantiate(mode) as Node3D
 	totem.name = "MiniSunMoonTotem"
 	totem.position = goal_pos + Vector3(1.3, 0.1, -1.3)
 	totem.scale = Vector3(0.5, 0.5, 0.5)
@@ -328,15 +307,141 @@ func _setup_ball() -> void:
 	ball.reached_goal.connect(_on_puzzle_solved)
 
 
-func _setup_player() -> void:
-	var foxy_inst := FOXY_SCENE.instantiate()
+func _setup_player(owner_root: Node = null) -> void:
+	var mode := PackedScene.GEN_EDIT_STATE_INSTANCE if owner_root != null else PackedScene.GEN_EDIT_STATE_DISABLED
+	var foxy_inst: Node = FOXY_SCENE.instantiate(mode)
 	foxy = foxy_inst as CharacterBody3D
 	foxy.name = "Foxy3D"
-	# Đặt Foxy ở phía trên/phải quả bóng (hàng trống 0 hoặc cột trống) để tiếp cận dễ dàng
-	var start_w: Vector3 = rail_manager.grid_to_world(rail_manager.get_start_cell())
-	var offset: Vector3 = Vector3(0.0, 0.0, -3.4) if level_index == 3 else Vector3(3.2, 0.0, 0.0)
-	foxy.position = start_w + offset
+	foxy.position = rail_manager.grid_to_world(rail_manager.get_player_start_cell(), 0.0)
 	add_child(foxy)
+
+
+## Tính vị trí camera bao quát toàn bộ màn chơi puzzle đặt ở trung tâm, hơi nghiêng & khóa cứng
+func _compute_puzzle_camera_transform() -> Transform3D:
+	var gs: Vector2i = rail_manager.get_grid_size()
+	var center_x := float(gs.x - 1) * 0.5 * CELL_SIZE
+	var center_z := float(gs.y - 1) * 0.5 * CELL_SIZE
+	var board_center := Vector3(center_x, 0.0, center_z)
+
+	var grid_w := float(gs.x) * CELL_SIZE
+	var grid_d := float(gs.y) * CELL_SIZE
+	var tan_half_v := tan(deg_to_rad(22.5)) # Tương ứng FOV 45°
+	var dist := maxf(grid_d * 0.65, grid_w * 0.45) / tan_half_v
+
+	var tilt_rad := deg_to_rad(20.0) # Góc hơi nghiêng 20° so với phương thẳng đứng (nhìn xuống ~70°)
+	var cam_pos := board_center + Vector3(0.0, dist * cos(tilt_rad), dist * sin(tilt_rad))
+	var look_dir := (board_center - cam_pos).normalized()
+	return Transform3D(Basis.looking_at(look_dir, Vector3.UP), cam_pos)
+
+
+func _setup_puzzle_camera() -> void:
+	puzzle_camera = Camera3D.new()
+	puzzle_camera.name = "PuzzleCamera"
+	puzzle_camera.fov = 45.0
+	puzzle_camera.near = 0.5
+	puzzle_camera.far = 250.0
+	_puzzle_cam_rest_transform = _compute_puzzle_camera_transform()
+	puzzle_camera.transform = _puzzle_cam_rest_transform
+	puzzle_camera.current = true
+	add_child(puzzle_camera)
+
+
+func _setup_camera_zone() -> void:
+	var gs: Vector2i = rail_manager.get_grid_size()
+	var center_x := float(gs.x - 1) * 0.5 * CELL_SIZE
+	var center_z := float(gs.y - 1) * 0.5 * CELL_SIZE
+	var grid_w := float(gs.x) * CELL_SIZE
+	var grid_d := float(gs.y) * CELL_SIZE
+
+	camera_zone = Area3D.new()
+	camera_zone.name = "PuzzleCameraZone"
+	camera_zone.monitoring = true
+	camera_zone.monitorable = false
+	camera_zone.position = Vector3(center_x, 4.0, center_z)
+	add_child(camera_zone)
+
+	var col := CollisionShape3D.new()
+	col.name = "CollisionShape3D"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(grid_w + 14.0, 14.0, grid_d + 14.0)
+	col.shape = shape
+	camera_zone.add_child(col)
+
+
+func _connect_camera_zone() -> void:
+	if camera_zone == null:
+		return
+	if not camera_zone.body_entered.is_connected(_on_camera_zone_entered):
+		camera_zone.body_entered.connect(_on_camera_zone_entered)
+	if not camera_zone.body_exited.is_connected(_on_camera_zone_exited):
+		camera_zone.body_exited.connect(_on_camera_zone_exited)
+
+
+func _is_player_body(body: Node) -> bool:
+	return body != null and (body == foxy or body.is_in_group("player"))
+
+
+func _on_camera_zone_entered(body: Node) -> void:
+	if _is_player_body(body) and not _in_puzzle_camera_mode:
+		_activate_puzzle_camera(false)
+
+
+func _on_camera_zone_exited(body: Node) -> void:
+	if _is_player_body(body):
+		_restore_player_camera(body)
+
+
+func _get_player_camera(player_node: Node = null) -> Camera3D:
+	var p := player_node if player_node != null else foxy
+	if p == null:
+		return null
+	return p.get_node_or_null("CameraPivot/Camera3D") as Camera3D
+
+
+func _activate_puzzle_camera(immediate: bool = false) -> void:
+	if puzzle_camera == null:
+		return
+	_in_puzzle_camera_mode = true
+
+	var player_cam := _get_player_camera()
+	var start_xform := player_cam.global_transform if (player_cam != null and player_cam.is_inside_tree()) else puzzle_camera.global_transform
+
+	if player_cam != null:
+		player_cam.current = false
+	puzzle_camera.make_current()
+
+	if _cam_tween != null and _cam_tween.is_valid():
+		_cam_tween.kill()
+
+	var target_global := global_transform * _puzzle_cam_rest_transform
+	if immediate or not is_inside_tree():
+		puzzle_camera.transform = _puzzle_cam_rest_transform
+		return
+
+	puzzle_camera.global_transform = start_xform
+	_cam_tween = create_tween()
+	_cam_tween.set_trans(Tween.TRANS_CUBIC)
+	_cam_tween.set_ease(Tween.EASE_OUT)
+	_cam_tween.tween_property(puzzle_camera, "global_transform", target_global, 0.55)
+
+
+func _ensure_puzzle_camera_current() -> void:
+	if _in_puzzle_camera_mode and puzzle_camera != null:
+		var player_cam := _get_player_camera()
+		if player_cam != null:
+			player_cam.current = false
+		puzzle_camera.make_current()
+
+
+func _restore_player_camera(player_node: Node = null) -> void:
+	_in_puzzle_camera_mode = false
+	if _cam_tween != null and _cam_tween.is_valid():
+		_cam_tween.kill()
+	if puzzle_camera != null:
+		puzzle_camera.current = false
+	var player_cam := _get_player_camera(player_node)
+	if player_cam != null:
+		player_cam.make_current()
 
 
 func _setup_hud() -> void:
@@ -364,7 +469,7 @@ func _setup_hud() -> void:
 	vb.add_child(_hud_status_label)
 
 	var guide := Label.new()
-	guide.text = "• [WASD / Mũi Tên]: Di chuyển con cáo Foxy\n• [Đứng sau bóng + E hoặc Chuột Trái (Quất Đuôi)]: Đẩy bóng đi\n• [Đứng tại Ô Đỏ + E hoặc Quất Đuôi]: Bật/Tắt Công tắc (Đổi %s / Ray CAM)\n• [Phím R]: Đặt lại bóng về vạch xuất phát" % rail_manager.get_inactive_mode_name()
+	guide.text = "• [WASD / Mũi Tên]: Di chuyển con cáo Foxy\n• [Đứng sau bóng + E hoặc Chuột Trái (Quất Đuôi)]: Đẩy bóng đi\n• [Đứng tại Ô Đỏ + E hoặc Quất Đuôi]: Bật/Tắt Công tắc (Đêm %s / Ngày Cam)\n• [Phím R]: Đặt lại bóng về vạch xuất phát" % rail_manager.get_inactive_mode_name()
 	guide.add_theme_font_size_override("font_size", 12)
 	guide.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92, 0.9))
 	vb.add_child(guide)
@@ -395,11 +500,11 @@ func _setup_hud() -> void:
 func _get_level_title() -> String:
 	match level_index:
 		1:
-			return "🏜️ QUIZ 1 (MÀN 1): BỐN TRẠM DỪNG & KHÚC CUA TÍM/CAM"
+			return "🏜️ QUIZ 1 (MÀN 1): 4 TRẠM XÁM & 4 KHÚC CUA TÍM/CAM"
 		2:
-			return "🏜️ QUIZ 2 (MÀN 2): MẠNG LƯỚI 5 TRẠM & CHUYỂN MẠCH HỒNG/CAM"
+			return "🏜️ QUIZ 2 (MÀN 2): 5 TRẠM XÁM & 5 KHÚC CUA HỒNG/CAM"
 		3:
-			return "🏜️ QUIZ 3 (MÀN 3): MÊ CUNG ĐỐI XỨNG 8 TRẠM DỪNG"
+			return "🏜️ QUIZ 3 (MÀN 3): MÊ CUNG ĐỐI XỨNG 8 TRẠM XÁM"
 		_:
 			return "🏜️ MINI GAME ĐẨY BÓNG QUA RAY"
 
@@ -409,11 +514,11 @@ func _update_hud_status(is_night: bool) -> void:
 		return
 	if is_night:
 		var inactive_name := rail_manager.get_inactive_mode_name().to_upper()
-		_hud_status_label.text = "🌙 CÔNG TẮC TẮT (%s Đang Kích Hoạt)" % inactive_name
+		_hud_status_label.text = "🌙 ĐÊM - CÔNG TẮC TẮT (%s Đang Kích Hoạt)" % inactive_name
 		_hud_status_label.add_theme_color_override("font_color", rail_manager.get_inactive_color())
 	else:
-		_hud_status_label.text = "☀️ CÔNG TẮC BẬT (RAY CAM Đang Kích Hoạt)"
-		_hud_status_label.add_theme_color_override("font_color", Color(1.0, 0.65, 0.2))
+		_hud_status_label.text = "☀️ NGÀY - CÔNG TẮC BẬT (RAY CAM Đang Kích Hoạt)"
+		_hud_status_label.add_theme_color_override("font_color", Color(0.98, 0.55, 0.14))
 
 
 func _on_puzzle_solved() -> void:

@@ -1,13 +1,13 @@
-[gd_resource type="ArrayMesh" format=4]
+[gd_resource type="ArrayMesh" format=4 uid="uid://dnug23xl32dpp"]
 
-[ext_resource type="Shader" path="res://assets/shaders/desert_foliage.gdshader" id="1_y7hei"]
+[ext_resource type="Shader" uid="uid://blsflyf7uyi7m" path="res://assets/shaders/desert_foliage.gdshader" id="1_y7hei"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0
 shader = ExtResource("1_y7hei")
-shader_parameter/tint = null
-shader_parameter/light_steps = null
-shader_parameter/rim_strength = null
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.28
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
 shader_parameter/sway_start_y = 0.4

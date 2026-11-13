@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://levels/desert/rail_puzzle/assets/mat_rail_night_purple.tres" id="1_1dlro"]
+[ext_resource type="ArrayMesh" path="res://levels/desert/rail_puzzle/assets/mesh_rail_curve_nw.res" id="2_dm72s"]
+[ext_resource type="Material" path="res://levels/desert/rail_puzzle/assets/mat_sleeper.tres" id="3_s0ckm"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_uuru5"]
+size = Vector3(1.85, 0.08, 0.36)
+
+[node name="RailNightPurpleCurve" type="Node3D" unique_id=1902968449]
+
+[node name="Rails" type="MeshInstance3D" parent="." unique_id=678626359]
+material_override = ExtResource("1_1dlro")
+mesh = ExtResource("2_dm72s")
+
+[node name="Sleeper_1" type="MeshInstance3D" parent="." unique_id=410798775]
+transform = Transform3D(0.9659258, 0, -0.25881904, 0, 1, 0, 0.25881904, 0, 0.9659258, -0.068148375, -0.05, -1.4823619)
+material_override = ExtResource("3_s0ckm")
+mesh = SubResource("BoxMesh_uuru5")
+
+[node name="Sleeper_2" type="MeshInstance3D" parent="." unique_id=1445796329]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, -0.58578646, -0.05, -0.58578646)
+material_override = ExtResource("3_s0ckm")
+mesh = SubResource("BoxMesh_uuru5")
+
+[node name="Sleeper_3" type="MeshInstance3D" parent="." unique_id=62587392]
+transform = Transform3D(0.25881907, 0, -0.9659258, 0, 1, 0, 0.9659258, 0, 0.25881907, -1.4823619, -0.05, -0.068148375)
+material_override = ExtResource("3_s0ckm")
+mesh = SubResource("BoxMesh_uuru5")
