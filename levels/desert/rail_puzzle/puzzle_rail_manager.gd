@@ -1,17 +1,17 @@
 class_name PuzzleRailManager
 extends Node3D
 
-## Quản lý toàn bộ hệ thống đường ray và logic 3 màn Mini-game Đẩy Bóng Qua Ray theo GDD:
-## - Màn 1 (quiz_1 / rail_puzzle_demo): Lưới 10x11, 4 Trạm xám, 4 Khúc cua Tím (TẮT) <-> Cam (BẬT)
-## - Màn 2 (quiz_2): Lưới 10x11, 5 Trạm xám, 5 Nút chuyển mạch Hồng (TẮT) <-> Cam (BẬT)
-## - Màn 3 (quiz_3): Lưới 13x12, 8 Trạm xám đối xứng, 7 Cụm chuyển mạch Hồng (TẮT) <-> Cam (BẬT)
+## Quản lý toàn bộ hệ thống đường ray và logic Mini-game Đẩy Bóng Qua Ray theo GDD:
+## - Màn 1 (Quiz 1): Lưới 10x11, 4 Trạm xám, 4 Cụm công tắc Cam (Ngày) <-> Tím (Đêm), CELL_SIZE = 2.0m
+## - Màn 2 (Quiz 2): Lưới 11x12, 5 Trạm xám, 4 Cụm công tắc Cam (Ngày) <-> Hồng/Tím (Đêm), CELL_SIZE = 2.0m
+## - Màn 3 (Quiz 3): Lưới 13x12, 8 Trạm xám đối xứng, CELL_SIZE = 2.0m
 
 signal mode_changed(is_orange: bool)
 signal puzzle_solved
 
-const CELL_SIZE := 4.0
+const CELL_SIZE := 2.0
 
-# Legacy constants cho tương thích ngược (Màn 1)
+# Legacy constants cho tương thích ngược
 const START_CELL := Vector2i(8, 1)
 const GOAL_CELL := Vector2i(5, 5)
 const STATIONS: Array[Vector2i] = [
@@ -21,7 +21,24 @@ const STATIONS: Array[Vector2i] = [
 	Vector2i(6, 9),
 ]
 
-@export_range(1, 3) var level_index: int = 1
+const RAIL_KIT_DIR := "res://assets/models/puzzles/desert/rail_kit/"
+
+@export var cell_size: float = 2.0
+@export var ball_y_offset: float = 0.65
+
+var _level_index: int = 1
+
+@export var puzzle_level: int = 1:
+	get:
+		return _level_index
+	set(v):
+		configure_level(v)
+
+@export_range(1, 3) var level_index: int = 1:
+	get:
+		return _level_index
+	set(v):
+		configure_level(v)
 
 @export var is_orange_mode: bool = false:
 	set(v):
@@ -33,20 +50,19 @@ var _fixed_rails_group: Node3D
 var _orange_rails_group: Node3D
 var _inactive_rails_group: Node3D
 
-var _mat_fixed: StandardMaterial3D
-var _mat_orange: StandardMaterial3D
-var _mat_inactive: StandardMaterial3D
-var _mat_sleeper: StandardMaterial3D
-
 var _fixed_edges := {}
 var _orange_edges := {}
 var _inactive_edges := {}
 var _visuals_built := false
+var _piece_scenes := {}
+
+
+func _init() -> void:
+	_load_level_layout()
 
 
 func _ready() -> void:
 	_load_level_layout()
-	_init_materials()
 	if get_node_or_null("FixedRails") != null:
 		_fixed_rails_group = get_node("FixedRails") as Node3D
 		_orange_rails_group = get_node("OrangeSwitchRails") as Node3D
@@ -60,113 +76,157 @@ func _ready() -> void:
 	if dn != null:
 		if dn.has_signal("time_changed"):
 			dn.connect("time_changed", Callable(self, "_on_day_night_changed"))
-		# TẮT công tắc (Tím/Hồng) ứng với is_night = true; BẬT (Cam) ứng với is_night = false
 		is_orange_mode = not bool(dn.get("is_night"))
 
 
 func build_for_editor() -> void:
 	_load_level_layout()
-	_init_materials()
 	if get_node_or_null("FixedRails") == null:
 		_build_rail_visuals()
+	else:
+		_fixed_rails_group = get_node("FixedRails") as Node3D
+		_orange_rails_group = get_node("OrangeSwitchRails") as Node3D
+		_inactive_rails_group = get_node("InactiveSwitchRails") as Node3D
 	_visuals_built = true
 	_update_switches_visual()
 
 
 func configure_level(idx: int) -> void:
-	level_index = clampi(idx, 1, 3)
+	_level_index = clampi(idx, 1, 3)
 	_load_level_layout()
 	if _visuals_built:
 		_rebuild_rail_visuals()
 
 
+func get_cell_size() -> float:
+	return cell_size
+
+
 func get_grid_size() -> Vector2i:
-	match level_index:
+	match _level_index:
+		1:
+			return Vector2i(10, 11) # 10 cột x 11 hàng
+		2:
+			return Vector2i(11, 12) # 11 cột x 12 hàng
 		3:
 			return Vector2i(13, 12) # 13 cột x 12 hàng
 		_:
-			return Vector2i(10, 11) # 10 cột x 11 hàng
+			return Vector2i(10, 11)
 
 
 func get_start_cell() -> Vector2i:
-	match level_index:
+	match _level_index:
+		1:
+			return Vector2i(8, 1)  # Quiz 1 Start (Xanh)
+		2:
+			return Vector2i(9, 1)  # Quiz 2 Start (Xanh)
 		3:
-			return Vector2i(6, 1)  # (Hàng 1, Cột 6)
+			return Vector2i(6, 1)  # Quiz 3 Start
 		_:
-			return Vector2i(8, 1)  # (Hàng 1, Cột 8)
+			return Vector2i(8, 1)
 
 
 func get_goal_cell() -> Vector2i:
-	match level_index:
+	match _level_index:
 		1:
-			return Vector2i(5, 5)  # (Hàng 5, Cột 5)
+			return Vector2i(5, 5)  # Quiz 1 Goal (Đỏ)
 		2:
-			return Vector2i(4, 5)  # (Hàng 5, Cột 4)
+			return Vector2i(4, 6)  # Quiz 2 Goal (Đỏ)
 		3:
-			return Vector2i(6, 8)  # (Hàng 8, Cột 6)
+			return Vector2i(6, 8)  # Quiz 3 Goal (Đỏ)
 		_:
 			return Vector2i(5, 5)
 
 
-func get_stations() -> Array[Vector2i]:
-	match level_index:
+func get_totem_cell() -> Vector2i:
+	match _level_index:
+		1:
+			return Vector2i(4, 4)  # Trụ Nhật Nguyệt Quiz 1 (khoảng trống trung tâm)
+		2:
+			return Vector2i(5, 5)  # Trụ Nhật Nguyệt Quiz 2 (vùng trống 2x2 giữa bàn)
+		3:
+			return Vector2i(6, 4)
+		_:
+			return Vector2i(4, 4)
+
+
+func get_station_cells() -> Array[Vector2i]:
+	match _level_index:
 		1:
 			return [
-				Vector2i(7, 3), # #1 (3, 7)
-				Vector2i(1, 4), # #2 (4, 1)
-				Vector2i(3, 5), # #3 (5, 3)
-				Vector2i(6, 9), # #4 (9, 6)
+				Vector2i(7, 3), # Trạm #1
+				Vector2i(1, 4), # Trạm #2
+				Vector2i(3, 5), # Trạm #3
+				Vector2i(6, 9), # Trạm #4
 			]
 		2:
 			return [
-				Vector2i(7, 2), # #1 (2, 7)
-				Vector2i(3, 3), # #2 (3, 3)
-				Vector2i(5, 3), # #3 (3, 5)
-				Vector2i(4, 7), # #4 (7, 4)
-				Vector2i(7, 7), # #5 (7, 7)
+				Vector2i(8, 2), # Trạm #1
+				Vector2i(3, 3), # Trạm #2
+				Vector2i(6, 3), # Trạm #3
+				Vector2i(4, 8), # Trạm #4
+				Vector2i(8, 8), # Trạm #5
 			]
 		3:
 			return [
-				Vector2i(2, 1),  # Trái đỉnh (1, 2)
-				Vector2i(1, 5),  # Trái rìa (5, 1)
-				Vector2i(4, 5),  # Trái nội khu (5, 4)
-				Vector2i(2, 7),  # Trái đáy (7, 2)
-				Vector2i(10, 1), # Phải đỉnh (1, 10)
-				Vector2i(8, 5),  # Phải nội khu (5, 8)
-				Vector2i(11, 5), # Phải rìa (5, 11)
-				Vector2i(10, 7), # Phải đáy (7, 10)
+				Vector2i(2, 1),
+				Vector2i(1, 5),
+				Vector2i(4, 5),
+				Vector2i(2, 7),
+				Vector2i(10, 1),
+				Vector2i(8, 5),
+				Vector2i(11, 5),
+				Vector2i(10, 7),
 			]
 		_:
 			return []
 
 
+func get_stations() -> Array[Vector2i]:
+	return get_station_cells()
+
+
 func get_inactive_mode_name() -> String:
-	return "Ray TÍM" if level_index == 1 else "Ray HỒNG"
+	return "Ray TÍM" if _level_index == 1 else "Ray HỒNG"
 
 
 func get_inactive_color() -> Color:
-	if level_index == 1:
+	if _level_index == 1:
 		return Color(0.76, 0.22, 0.96) # Tím
 	return Color(0.95, 0.20, 0.64)     # Hồng Magenta
 
 
+func set_night_state(night: bool, animate: bool = false) -> void:
+	is_orange_mode = not night
+	_update_switches_visual(animate)
+
+
 func _on_day_night_changed(is_night: bool) -> void:
 	is_orange_mode = not is_night
+	_update_switches_visual(true)
 
 
-func grid_to_world(cell: Vector2i, y: float = 0.22) -> Vector3:
-	return Vector3(float(cell.x) * CELL_SIZE, y, float(cell.y) * CELL_SIZE)
+func grid_to_world(cell: Vector2i, y: float = 0.0) -> Vector3:
+	return Vector3(float(cell.x) * cell_size, y, float(cell.y) * cell_size)
 
 
 func world_to_grid(world_pos: Vector3) -> Vector2i:
 	return Vector2i(
-		int(round(world_pos.x / CELL_SIZE)),
-		int(round(world_pos.z / CELL_SIZE))
+		int(round(world_pos.x / cell_size)),
+		int(round(world_pos.z / cell_size))
 	)
 
 
+func cell_to_world(cell: Vector2i, y: float = 0.0) -> Vector3:
+	return grid_to_world(cell, y)
+
+
+func world_to_cell(world_pos: Vector3) -> Vector2i:
+	return world_to_grid(world_pos)
+
+
 func is_station(cell: Vector2i) -> bool:
-	return cell in get_stations()
+	return cell in get_station_cells()
 
 
 func is_goal(cell: Vector2i) -> bool:
@@ -186,17 +246,18 @@ func can_roll(from_cell: Vector2i, push_dir: Vector2i) -> bool:
 	return not compute_roll_path(from_cell, push_dir).is_empty()
 
 
-## Tính toán đường đi của bóng khi đẩy theo hướng `push_dir` từ ô `from_cell`.
-func compute_roll_path(from_cell: Vector2i, push_dir: Vector2i) -> Array[Vector3]:
-	var next_cell := from_cell + push_dir
-	if not is_rail_connected(from_cell, next_cell):
-		return []
+## Tính toán chuyển động lăn của quả bóng theo hướng push_dir từ ô start_cell.
+## Trả về Dictionary đầy đủ kết quả để test logic và controller bóng sử dụng.
+func compute_roll_path(start_cell: Vector2i, push_dir: Vector2i) -> Dictionary:
+	var next_cell := start_cell + push_dir
+	if not is_rail_connected(start_cell, next_cell):
+		return {}
 
-	var path_cells: Array[Vector2i] = [from_cell]
-	var cur := from_cell
+	var path_cells: Array[Vector2i] = [start_cell]
+	var cur := start_cell
 	var cur_dir := push_dir
 
-	var max_steps := 80
+	var max_steps := 120
 	while max_steps > 0:
 		max_steps -= 1
 		cur = cur + cur_dir
@@ -228,15 +289,32 @@ func compute_roll_path(from_cell: Vector2i, push_dir: Vector2i) -> Array[Vector3
 			break
 
 	if path_cells.size() <= 1:
-		return []
+		return {}
 
-	return _build_smooth_waypoints(path_cells)
+	return {
+		"success": true,
+		"cells": path_cells,
+		"waypoints": _build_smooth_waypoints(path_cells),
+		"end_cell": cur,
+		"hit_goal": is_goal(cur),
+		"hit_station": is_station(cur),
+	}
+
+
+## Helper lấy danh sách tọa độ thế giới (waypoints) cho PuzzleBall
+func compute_roll_waypoints(start_cell: Vector2i, push_dir: Vector2i) -> Array[Vector3]:
+	var res := compute_roll_path(start_cell, push_dir)
+	var waypoints: Array[Vector3] = []
+	if res.has("waypoints"):
+		var raw: Array = res["waypoints"]
+		for pt in raw:
+			waypoints.append(pt as Vector3)
+	return waypoints
 
 
 ## Xử lý các nút gộp hướng một chiều (như nút trung tâm (6, 6) ở Màn 3 khi Hồng)
 func _get_forced_direction(cell: Vector2i, in_dir: Vector2i) -> Vector2i:
-	if level_index == 3 and not is_orange_mode:
-		# Nút (6, 6) trạng thái TẮT (Hồng): gom luồng từ trên (0, 1), phải (-1, 0), trái (1, 0) đi thẳng xuống Đích (6, 8)
+	if _level_index == 3 and not is_orange_mode:
 		if cell == Vector2i(6, 6) and in_dir != Vector2i(0, -1):
 			return Vector2i(0, 1)
 	return Vector2i.ZERO
@@ -246,10 +324,10 @@ func _build_smooth_waypoints(cells: Array[Vector2i]) -> Array[Vector3]:
 	if cells.size() <= 1:
 		return []
 	if cells.size() == 2:
-		return [grid_to_world(cells[0], 0.75), grid_to_world(cells[1], 0.75)]
+		return [grid_to_world(cells[0], ball_y_offset), grid_to_world(cells[1], ball_y_offset)]
 
 	var pts: Array[Vector3] = []
-	pts.append(grid_to_world(cells[0], 0.75))
+	pts.append(grid_to_world(cells[0], ball_y_offset))
 
 	for i in range(1, cells.size() - 1):
 		var prev_c := cells[i - 1]
@@ -258,20 +336,20 @@ func _build_smooth_waypoints(cells: Array[Vector2i]) -> Array[Vector3]:
 
 		var in_dir := Vector3(float(curr_c.x - prev_c.x), 0, float(curr_c.y - prev_c.y)).normalized()
 		var out_dir := Vector3(float(next_c.x - curr_c.x), 0, float(next_c.y - curr_c.y)).normalized()
-		var center := grid_to_world(curr_c, 0.75)
+		var center := grid_to_world(curr_c, ball_y_offset)
 
 		if in_dir.dot(out_dir) > 0.95:
 			pts.append(center)
 		else:
-			var p_enter := center - in_dir * (CELL_SIZE * 0.35)
-			var p_exit := center + out_dir * (CELL_SIZE * 0.35)
+			var p_enter := center - in_dir * (cell_size * 0.35)
+			var p_exit := center + out_dir * (cell_size * 0.35)
 			for step in range(5):
 				var t := float(step) / 4.0
 				var q0 := p_enter.lerp(center, t)
 				var q1 := center.lerp(p_exit, t)
 				pts.append(q0.lerp(q1, t))
 
-	pts.append(grid_to_world(cells[-1], 0.75))
+	pts.append(grid_to_world(cells[-1], ball_y_offset))
 	return pts
 
 
@@ -288,8 +366,7 @@ func _add_chain(dict: Dictionary, chain: Array[Vector2i]) -> void:
 
 
 # =====================================================================
-# ĐỊNH NGHĨA DỮ LIỆU ĐƯỜNG RAY CHO CẢ 3 MÀN THEO ĐÚNG GDD
-# Lưu ý: Tọa độ Grid (x = Cột, y = Hàng)
+# ĐỊNH NGHĨA DỮ LIỆU ĐƯỜNG RAY CHO CÁC MÀN THEO ĐÚNG SPEC
 # =====================================================================
 
 func _load_level_layout() -> void:
@@ -297,7 +374,7 @@ func _load_level_layout() -> void:
 	_orange_edges.clear()
 	_inactive_edges.clear()
 
-	match level_index:
+	match _level_index:
 		1:
 			_load_level_1()
 		2:
@@ -307,61 +384,70 @@ func _load_level_layout() -> void:
 
 
 func _load_level_1() -> void:
-	# Fixed rails (Màn 1)
+	# Đường ray cố định (Quiz 1: 10x11, cell 2.0m)
 	_add_chain(_fixed_edges, [Vector2i(8, 1), Vector2i(7, 1), Vector2i(6, 1), Vector2i(5, 1), Vector2i(4, 1), Vector2i(4, 2)])
 	_add_chain(_fixed_edges, [Vector2i(8, 1), Vector2i(8, 2), Vector2i(8, 3), Vector2i(8, 4), Vector2i(8, 5)])
-	_add_chain(_fixed_edges, [Vector2i(3, 3), Vector2i(2, 3), Vector2i(1, 3), Vector2i(1, 4)])
+	_add_chain(_fixed_edges, [Vector2i(1, 4), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3)])
 	_add_chain(_fixed_edges, [Vector2i(5, 3), Vector2i(6, 3), Vector2i(7, 3)])
 	_add_chain(_fixed_edges, [Vector2i(7, 3), Vector2i(7, 4)])
-	_add_chain(_fixed_edges, [Vector2i(7, 6), Vector2i(7, 7), Vector2i(7, 8)]) # Nhánh cụt (8, 7)
-	_add_chain(_fixed_edges, [Vector2i(1, 4), Vector2i(1, 5), Vector2i(1, 6), Vector2i(1, 7), Vector2i(1, 8)])
-	_add_chain(_fixed_edges, [Vector2i(3, 5), Vector2i(2, 5), Vector2i(2, 6), Vector2i(2, 7)])
+	_add_chain(_fixed_edges, [Vector2i(7, 6), Vector2i(7, 7), Vector2i(7, 8)]) # Ngõ cụt (7, 8)
+	_add_chain(_fixed_edges, [Vector2i(6, 5), Vector2i(6, 6), Vector2i(6, 7), Vector2i(6, 8), Vector2i(6, 9)]) # Cột x=6
+	_add_chain(_fixed_edges, [Vector2i(4, 8), Vector2i(5, 8), Vector2i(5, 7), Vector2i(5, 6), Vector2i(5, 5)]) # Về Đích (5, 5)
 	_add_chain(_fixed_edges, [Vector2i(3, 5), Vector2i(3, 6), Vector2i(3, 7)])
+	_add_chain(_fixed_edges, [Vector2i(2, 5), Vector2i(3, 5)])
+	_add_chain(_fixed_edges, [Vector2i(1, 4), Vector2i(1, 5), Vector2i(1, 6), Vector2i(1, 7), Vector2i(1, 8)])
+	_add_chain(_fixed_edges, [Vector2i(2, 5), Vector2i(2, 6), Vector2i(2, 7)])
+	_add_chain(_fixed_edges, [Vector2i(2, 9)]) # Đầu cụt đơn lẻ
 	_add_chain(_fixed_edges, [Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9), Vector2i(6, 9)])
-	_add_chain(_fixed_edges, [Vector2i(4, 8), Vector2i(5, 8), Vector2i(5, 7), Vector2i(5, 6), Vector2i(5, 5)])
 
-	# Công tắc TẮT — Ray Tím
-	_add_chain(_inactive_edges, [Vector2i(4, 2), Vector2i(4, 3), Vector2i(3, 3)]) # Khúc cua (3, 4) -> rẽ trái sang (4, 1)
-	_add_chain(_inactive_edges, [Vector2i(7, 4), Vector2i(7, 5), Vector2i(8, 5)]) # Khúc cua (5, 7) -> vòng lên (1, 8)
-	_add_chain(_inactive_edges, [Vector2i(1, 8), Vector2i(2, 8), Vector2i(2, 7)]) # Khúc cua (8, 2) -> vòng lên (5, 3)
-	_add_chain(_inactive_edges, [Vector2i(3, 7), Vector2i(3, 8), Vector2i(3, 9)]) # Khúc cua (8, 3) -> thẳng xuống (9, 6)
+	# Công tắc Ngày (Cam)
+	_add_chain(_orange_edges, [Vector2i(4, 2), Vector2i(4, 3), Vector2i(5, 3)])
+	_add_chain(_orange_edges, [Vector2i(8, 5), Vector2i(7, 5), Vector2i(7, 6)])
+	_add_chain(_orange_edges, [Vector2i(1, 8), Vector2i(2, 8), Vector2i(2, 9)])
+	_add_chain(_orange_edges, [Vector2i(3, 9), Vector2i(3, 8), Vector2i(4, 8)])
 
-	# Công tắc BẬT — Ray Cam
-	_add_chain(_orange_edges, [Vector2i(4, 2), Vector2i(4, 3), Vector2i(5, 3)])   # Khúc cua (3, 4) -> rẽ phải sang (3, 7)
-	_add_chain(_orange_edges, [Vector2i(8, 5), Vector2i(7, 5), Vector2i(7, 6)])   # Khúc cua (5, 7) -> rẽ xuống cụt (8, 7)
-	_add_chain(_orange_edges, [Vector2i(1, 8), Vector2i(2, 8), Vector2i(2, 9)])   # Khúc cua (8, 2) -> cụt đáy (9, 2)
-	_add_chain(_orange_edges, [Vector2i(3, 9), Vector2i(3, 8), Vector2i(4, 8)])   # Khúc cua (8, 3) -> rẽ phải về Đích Đỏ (5, 5)
+	# Công tắc Đêm (Tím)
+	_add_chain(_inactive_edges, [Vector2i(4, 2), Vector2i(4, 3), Vector2i(3, 3)])
+	_add_chain(_inactive_edges, [Vector2i(7, 4), Vector2i(7, 5), Vector2i(6, 5)])
+	_add_chain(_inactive_edges, [Vector2i(1, 8), Vector2i(2, 8), Vector2i(2, 7)])
+	_add_chain(_inactive_edges, [Vector2i(3, 7), Vector2i(3, 8), Vector2i(3, 9)])
 
 
 func _load_level_2() -> void:
-	# Fixed rails (Màn 2)
+	# Đường ray cố định (Quiz 2: 11x12, cell 2.0m)
 	_add_chain(_fixed_edges, [
-		Vector2i(8, 1), Vector2i(7, 1), Vector2i(6, 1), Vector2i(5, 1), Vector2i(4, 1),
-		Vector2i(3, 1), Vector2i(2, 1), Vector2i(1, 1), Vector2i(1, 2), Vector2i(1, 3),
-		Vector2i(2, 3), Vector2i(3, 3)
+		Vector2i(9, 1), Vector2i(8, 1), Vector2i(7, 1), Vector2i(6, 1), Vector2i(5, 1),
+		Vector2i(4, 1), Vector2i(3, 1), Vector2i(2, 1), Vector2i(1, 1), Vector2i(1, 2),
+		Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3)
 	])
-	_add_chain(_fixed_edges, [Vector2i(8, 1), Vector2i(8, 2), Vector2i(8, 3), Vector2i(8, 4), Vector2i(8, 5), Vector2i(8, 6), Vector2i(8, 7), Vector2i(7, 7)])
-	_add_chain(_fixed_edges, [Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2), Vector2i(7, 2)])
-	_add_chain(_fixed_edges, [Vector2i(3, 3), Vector2i(3, 4)])
-	_add_chain(_fixed_edges, [Vector2i(5, 3), Vector2i(5, 4), Vector2i(5, 5), Vector2i(5, 6)])
-	_add_chain(_fixed_edges, [Vector2i(7, 2), Vector2i(7, 3), Vector2i(7, 4)])
-	_add_chain(_fixed_edges, [Vector2i(7, 6), Vector2i(7, 7)])
-	_add_chain(_fixed_edges, [Vector2i(7, 7), Vector2i(6, 7)])
-	_add_chain(_fixed_edges, [Vector2i(5, 8), Vector2i(5, 9), Vector2i(4, 9), Vector2i(3, 9)]) # Nhánh cụt đáy (9, 3)
-	_add_chain(_fixed_edges, [Vector2i(4, 7), Vector2i(3, 7), Vector2i(2, 7), Vector2i(2, 6)])
+	_add_chain(_fixed_edges, [
+		Vector2i(9, 1), Vector2i(9, 2), Vector2i(9, 3), Vector2i(9, 4), Vector2i(9, 5),
+		Vector2i(9, 6), Vector2i(9, 7), Vector2i(9, 8), Vector2i(8, 8)
+	])
+	_add_chain(_fixed_edges, [Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2), Vector2i(7, 2), Vector2i(8, 2)])
+	_add_chain(_fixed_edges, [Vector2i(5, 3), Vector2i(6, 3)])
+	_add_chain(_fixed_edges, [Vector2i(3, 3), Vector2i(3, 4), Vector2i(3, 5)])
+	_add_chain(_fixed_edges, [Vector2i(4, 4), Vector2i(4, 5), Vector2i(4, 6)])
+	_add_chain(_fixed_edges, [Vector2i(6, 3), Vector2i(6, 4), Vector2i(6, 5), Vector2i(6, 6), Vector2i(6, 7)])
+	_add_chain(_fixed_edges, [Vector2i(8, 2), Vector2i(8, 3), Vector2i(8, 4)])
+	_add_chain(_fixed_edges, [Vector2i(8, 6), Vector2i(8, 7), Vector2i(8, 8)])
+	_add_chain(_fixed_edges, [Vector2i(7, 8), Vector2i(8, 8)])
+	_add_chain(_fixed_edges, [Vector2i(4, 8), Vector2i(5, 8)])
+	_add_chain(_fixed_edges, [Vector2i(2, 7), Vector2i(2, 8), Vector2i(3, 8), Vector2i(4, 8)])
+	_add_chain(_fixed_edges, [Vector2i(1, 6)]) # Đầu cụt bẫy Ngày
+	_add_chain(_fixed_edges, [Vector2i(6, 9), Vector2i(6, 10), Vector2i(5, 10), Vector2i(4, 10), Vector2i(3, 10)])
 
-	# Công tắc TẮT — Ray Hồng
-	_add_chain(_inactive_edges, [Vector2i(4, 4), Vector2i(4, 3), Vector2i(5, 3)])                 # (3, 4): xuống dưới nối phải vào (3, 5)
-	_add_chain(_inactive_edges, [Vector2i(7, 4), Vector2i(7, 5), Vector2i(7, 6)])                 # (5, 7): nối thông dọc (2, 7) <-> (7, 7)
-	_add_chain(_inactive_edges, [Vector2i(6, 7), Vector2i(5, 7), Vector2i(5, 8)])                 # (7, 5): rẽ xuống nhánh cụt đáy (9, 3)
-	_add_chain(_inactive_edges, [Vector2i(3, 4), Vector2i(3, 5), Vector2i(2, 5), Vector2i(2, 6)]) # (5, 3)-(5, 2): vòng xuống Trạm (7, 4)
+	# Công tắc Ngày (Cam)
+	_add_chain(_orange_edges, [Vector2i(3, 3), Vector2i(4, 3), Vector2i(4, 2)])
+	_add_chain(_orange_edges, [Vector2i(2, 7), Vector2i(2, 6), Vector2i(1, 6)])
+	_add_chain(_orange_edges, [Vector2i(5, 8), Vector2i(6, 8), Vector2i(6, 7)])
+	# Ngã (8, 5) bị chặn hai đầu khi Ban ngày (không nối)
 
-	# Công tắc BẬT — Ray Cam
-	_add_chain(_orange_edges, [Vector2i(3, 3), Vector2i(4, 3), Vector2i(4, 2)]) # (3, 4): nối từ Trạm (3, 3) lên hành lang Trạm (2, 7)
-	_add_chain(_orange_edges, [Vector2i(7, 6), Vector2i(7, 5), Vector2i(6, 5)]) # (5, 7): ngắt dọc, bẻ sang trái
-	_add_chain(_orange_edges, [Vector2i(4, 7), Vector2i(5, 7), Vector2i(5, 6)]) # (7, 5): rẽ lên trục cột 5 tới Trạm (3, 5)
-	_add_chain(_orange_edges, [Vector2i(3, 4), Vector2i(3, 5), Vector2i(4, 5)]) # (5, 3): mở lối ngang thẳng vào Đích Đỏ (5, 4)
-	_add_chain(_orange_edges, [Vector2i(2, 6), Vector2i(2, 5), Vector2i(1, 5)]) # (5, 2): bẻ sang trái vào ô cụt (5, 1)
+	# Công tắc Đêm (Hồng / Tím)
+	_add_chain(_inactive_edges, [Vector2i(5, 3), Vector2i(4, 3), Vector2i(4, 4)])
+	_add_chain(_inactive_edges, [Vector2i(2, 7), Vector2i(2, 6), Vector2i(3, 6), Vector2i(3, 5)])
+	_add_chain(_inactive_edges, [Vector2i(7, 8), Vector2i(6, 8), Vector2i(6, 9)])
+	_add_chain(_inactive_edges, [Vector2i(8, 4), Vector2i(8, 5), Vector2i(8, 6)])
 
 
 func _load_level_3() -> void:
@@ -387,69 +473,60 @@ func _load_level_3() -> void:
 	_add_chain(_fixed_edges, [Vector2i(6, 9), Vector2i(6, 8)])
 
 	# Công tắc TẮT — Ray Hồng
-	_add_chain(_inactive_edges, [Vector2i(6, 2), Vector2i(6, 3), Vector2i(5, 3)])  # Ngã rẽ đỉnh (3, 6) -> cánh Trái
-	_add_chain(_inactive_edges, [Vector2i(2, 3), Vector2i(2, 4), Vector2i(2, 5)])  # Cánh trên Trái (4, 2) -> dọc thẳng
-	_add_chain(_inactive_edges, [Vector2i(10, 3), Vector2i(10, 4), Vector2i(11, 4)]) # Cánh trên Phải (4, 10) -> rẽ rìa phải
-	_add_chain(_inactive_edges, [Vector2i(4, 6), Vector2i(4, 7), Vector2i(3, 7)])  # Nội khu Trái -> lên Trạm (5, 4)
-	_add_chain(_inactive_edges, [Vector2i(8, 6), Vector2i(8, 7), Vector2i(8, 8)])  # Nội khu Phải -> xuống vòng đáy phải
-	_add_chain(_inactive_edges, [Vector2i(5, 6), Vector2i(6, 6), Vector2i(7, 6)])  # Trung tâm (6, 6) ngang nối chữ S
-	_add_chain(_inactive_edges, [Vector2i(6, 5), Vector2i(6, 6), Vector2i(6, 7), Vector2i(6, 8)]) # Trung tâm mở thẳng vào Đích Đỏ
-	_add_chain(_inactive_edges, [Vector2i(5, 8), Vector2i(5, 9), Vector2i(6, 9)])  # Khúc cua đáy (9, 5) -> lên Đích Đỏ
+	_add_chain(_inactive_edges, [Vector2i(6, 2), Vector2i(6, 3), Vector2i(5, 3)])
+	_add_chain(_inactive_edges, [Vector2i(2, 3), Vector2i(2, 4), Vector2i(2, 5)])
+	_add_chain(_inactive_edges, [Vector2i(10, 3), Vector2i(10, 4), Vector2i(11, 4)])
+	_add_chain(_inactive_edges, [Vector2i(4, 6), Vector2i(4, 7), Vector2i(3, 7)])
+	_add_chain(_inactive_edges, [Vector2i(8, 6), Vector2i(8, 7), Vector2i(8, 8)])
+	_add_chain(_inactive_edges, [Vector2i(5, 6), Vector2i(6, 6), Vector2i(7, 6)])
+	_add_chain(_inactive_edges, [Vector2i(6, 5), Vector2i(6, 6), Vector2i(6, 7), Vector2i(6, 8)])
+	_add_chain(_inactive_edges, [Vector2i(5, 8), Vector2i(5, 9), Vector2i(6, 9)])
 
 	# Công tắc BẬT — Ray Cam
-	_add_chain(_orange_edges, [Vector2i(6, 2), Vector2i(6, 3), Vector2i(7, 3)])    # Ngã rẽ đỉnh (3, 6) -> cánh Phải
-	_add_chain(_orange_edges, [Vector2i(2, 3), Vector2i(2, 4), Vector2i(1, 4)])    # Cánh trên Trái (4, 2) -> rẽ rìa trái
-	_add_chain(_orange_edges, [Vector2i(10, 3), Vector2i(10, 4), Vector2i(10, 5)]) # Cánh trên Phải (4, 10) -> dọc thẳng
-	_add_chain(_orange_edges, [Vector2i(4, 6), Vector2i(4, 7), Vector2i(4, 8)])    # Nội khu Trái -> xuống vòng đáy trái
-	_add_chain(_orange_edges, [Vector2i(8, 6), Vector2i(8, 7), Vector2i(9, 7)])    # Nội khu Phải -> lên Trạm (5, 8)
-	_add_chain(_orange_edges, [Vector2i(7, 6), Vector2i(6, 6), Vector2i(6, 7), Vector2i(7, 7)]) # Khóa chữ C đóng kín Đích Đỏ
-	_add_chain(_orange_edges, [Vector2i(5, 8), Vector2i(5, 9), Vector2i(5, 10)])   # Khúc cua đáy -> xuống ô cụt (10, 5)
+	_add_chain(_orange_edges, [Vector2i(6, 2), Vector2i(6, 3), Vector2i(7, 3)])
+	_add_chain(_orange_edges, [Vector2i(2, 3), Vector2i(2, 4), Vector2i(1, 4)])
+	_add_chain(_orange_edges, [Vector2i(10, 3), Vector2i(10, 4), Vector2i(10, 5)])
+	_add_chain(_orange_edges, [Vector2i(4, 6), Vector2i(4, 7), Vector2i(4, 8)])
+	_add_chain(_orange_edges, [Vector2i(8, 6), Vector2i(8, 7), Vector2i(9, 7)])
+	_add_chain(_orange_edges, [Vector2i(7, 6), Vector2i(6, 6), Vector2i(6, 7), Vector2i(7, 7)])
+	_add_chain(_orange_edges, [Vector2i(5, 8), Vector2i(5, 9), Vector2i(5, 10)])
 
 
 # =====================================================================
-# TẠO MÔ HÌNH 3D CHO ĐƯỜNG RAY
+# LẮP GHÉP MÔ HÌNH MODULAR .GLB CHO ĐƯỜNG RAY
 # =====================================================================
 
-func _init_materials() -> void:
-	_mat_fixed = StandardMaterial3D.new()
-	_mat_fixed.albedo_color = Color(0.35, 0.40, 0.32)
-	_mat_fixed.metallic = 0.65
-	_mat_fixed.roughness = 0.35
-
-	_mat_orange = StandardMaterial3D.new()
-	_mat_orange.albedo_color = Color(1.0, 0.58, 0.12)
-	_mat_orange.emission_enabled = true
-	_mat_orange.emission = Color(1.0, 0.52, 0.08)
-	_mat_orange.emission_energy_multiplier = 2.4
-
-	_mat_inactive = StandardMaterial3D.new()
-	var ic: Color = get_inactive_color()
-	_mat_inactive.albedo_color = ic
-	_mat_inactive.emission_enabled = true
-	_mat_inactive.emission = ic * 0.92
-	_mat_inactive.emission_energy_multiplier = 2.4
-
-	_mat_sleeper = StandardMaterial3D.new()
-	_mat_sleeper.albedo_color = Color(0.38, 0.26, 0.18)
-	_mat_sleeper.roughness = 0.85
+func _load_piece_scene(kit_prefix: String, piece_type: String) -> PackedScene:
+	var key := kit_prefix + piece_type
+	if not _piece_scenes.has(key):
+		var path := "%s%s%s.glb" % [RAIL_KIT_DIR, kit_prefix, piece_type]
+		if ResourceLoader.exists(path):
+			_piece_scenes[key] = load(path)
+		else:
+			push_warning("PuzzleRailManager: Rail kit model không tìm thấy: " + path)
+			_piece_scenes[key] = null
+	return _piece_scenes[key]
 
 
 func _build_rail_visuals() -> void:
-	_fixed_rails_group = Node3D.new()
-	_fixed_rails_group.name = "FixedRails"
-	add_child(_fixed_rails_group)
+	if _fixed_rails_group == null:
+		_fixed_rails_group = Node3D.new()
+		_fixed_rails_group.name = "FixedRails"
+		add_child(_fixed_rails_group)
 
-	_orange_rails_group = Node3D.new()
-	_orange_rails_group.name = "OrangeSwitchRails"
-	add_child(_orange_rails_group)
+	if _orange_rails_group == null:
+		_orange_rails_group = Node3D.new()
+		_orange_rails_group.name = "OrangeSwitchRails"
+		add_child(_orange_rails_group)
 
-	_inactive_rails_group = Node3D.new()
-	_inactive_rails_group.name = "InactiveSwitchRails"
-	add_child(_inactive_rails_group)
+	if _inactive_rails_group == null:
+		_inactive_rails_group = Node3D.new()
+		_inactive_rails_group.name = "InactiveSwitchRails"
+		add_child(_inactive_rails_group)
 
-	_render_edge_set(_fixed_rails_group, _fixed_edges, _mat_fixed, 0.11)
-	_render_edge_set(_orange_rails_group, _orange_edges, _mat_orange, 0.13)
-	_render_edge_set(_inactive_rails_group, _inactive_edges, _mat_inactive, 0.13)
+	_build_rail_set(_fixed_rails_group, _fixed_edges, "rail_fixed_")
+	_build_rail_set(_orange_rails_group, _orange_edges, "rail_switch_day_")
+	_build_rail_set(_inactive_rails_group, _inactive_edges, "rail_switch_night_")
 
 
 func _rebuild_rail_visuals() -> void:
@@ -458,99 +535,143 @@ func _rebuild_rail_visuals() -> void:
 			for ch: Node in grp.get_children():
 				grp.remove_child(ch)
 				ch.queue_free()
-	var ic: Color = get_inactive_color()
-	_mat_inactive.albedo_color = ic
-	_mat_inactive.emission = ic * 0.92
-	_render_edge_set(_fixed_rails_group, _fixed_edges, _mat_fixed, 0.11)
-	_render_edge_set(_orange_rails_group, _orange_edges, _mat_orange, 0.13)
-	_render_edge_set(_inactive_rails_group, _inactive_edges, _mat_inactive, 0.13)
+
+	_build_rail_set(_fixed_rails_group, _fixed_edges, "rail_fixed_")
+	_build_rail_set(_orange_rails_group, _orange_edges, "rail_switch_day_")
+	_build_rail_set(_inactive_rails_group, _inactive_edges, "rail_switch_night_")
 	_update_switches_visual()
 
 
-func _render_edge_set(parent: Node3D, edges: Dictionary, mat: Material, rail_radius: float) -> void:
+## Lắp ráp tập hợp đường ray tham số hóa cho cả ray cố định, switch ngày và switch đêm
+func _build_rail_set(parent: Node3D, edges: Dictionary, kit_prefix: String) -> void:
+	var cell_dirs: Dictionary = {}
+
 	for k: String in edges:
 		var parts := k.split("-")
-		var pA_str := parts[0].split(",")
-		var pB_str := parts[1].split(",")
-		var cA := Vector2i(int(pA_str[0]), int(pA_str[1]))
-		var cB := Vector2i(int(pB_str[0]), int(pB_str[1]))
+		var pA := parts[0].split(",")
+		var pB := parts[1].split(",")
+		var cA := Vector2i(int(pA[0]), int(pA[1]))
+		var cB := Vector2i(int(pB[0]), int(pB[1]))
 
-		var wA := grid_to_world(cA, 0.15)
-		var wB := grid_to_world(cB, 0.15)
-		_create_dual_rail_segment(parent, wA, wB, mat, rail_radius)
+		var dirA := cB - cA
+		var dirB := cA - cB
 
+		if not cell_dirs.has(cA):
+			cell_dirs[cA] = []
+		var arrA: Array = cell_dirs[cA]
+		if not dirA in arrA:
+			arrA.append(dirA)
 
-func _create_dual_rail_segment(parent: Node3D, pA: Vector3, pB: Vector3, mat: Material, r: float) -> void:
-	var diff := pB - pA
-	var dist := diff.length()
-	if dist <= 0.001:
-		return
+		if not cell_dirs.has(cB):
+			cell_dirs[cB] = []
+		var arrB: Array = cell_dirs[cB]
+		if not dirB in arrB:
+			arrB.append(dirB)
 
-	var mid := (pA + pB) * 0.5
-	var dir := diff.normalized()
-	var offset_dist := 0.65
-	var perp := Vector3(-dir.z, 0, dir.x).normalized() * offset_dist
-
-	for side: float in [-1.0, 1.0]:
-		var rail := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = r
-		cyl.bottom_radius = r
-		cyl.height = dist
-		cyl.radial_segments = 12
-		rail.mesh = cyl
-		rail.material_override = mat
-
-		var side_mid: Vector3 = mid + perp * side
-		rail.position = side_mid
-
-		var up := Vector3.UP
-		if absf(dir.dot(up)) < 0.99:
-			var axis := up.cross(dir).normalized()
-			var angle := acos(clampf(up.dot(dir), -1.0, 1.0))
-			rail.transform.basis = Basis(axis, angle)
-
-		parent.add_child(rail)
-
-	for t_off in [-0.25, 0.25]:
-		var sleeper := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(1.8, 0.10, 0.45)
-		sleeper.mesh = box
-		sleeper.material_override = _mat_sleeper
-		sleeper.position = mid + dir * (dist * t_off) + Vector3(0, -0.05, 0)
-		if absf(dir.dot(Vector3.UP)) < 0.99:
-			sleeper.rotation.y = atan2(-dir.x, -dir.z) + PI * 0.5
-		parent.add_child(sleeper)
+	for cell: Vector2i in cell_dirs:
+		var raw_dirs: Array = cell_dirs[cell]
+		var typed_dirs: Array[Vector2i] = []
+		for d in raw_dirs:
+			typed_dirs.append(d as Vector2i)
+		_build_cell_track_piece(parent, cell, typed_dirs, kit_prefix)
 
 
-func _update_switches_visual() -> void:
+## Chọn module .glb chuẩn (straight, corner, half) và xoay theo tập hướng kết nối {N, S, E, W}
+func _build_cell_track_piece(parent: Node3D, cell: Vector2i, dirs: Array[Vector2i], kit_prefix: String) -> void:
+	var has_n := Vector2i(0, -1) in dirs
+	var has_s := Vector2i(0, 1) in dirs
+	var has_e := Vector2i(1, 0) in dirs
+	var has_w := Vector2i(-1, 0) in dirs
+
+	match dirs.size():
+		1:
+			# Đầu cụt: dùng half.glb với đệm hãm tại tâm ô
+			if has_n:
+				_instantiate_piece(parent, kit_prefix, "half", cell, 0.0)
+			elif has_e:
+				_instantiate_piece(parent, kit_prefix, "half", cell, 90.0)
+			elif has_s:
+				_instantiate_piece(parent, kit_prefix, "half", cell, 180.0)
+			elif has_w:
+				_instantiate_piece(parent, kit_prefix, "half", cell, 270.0)
+		2:
+			if has_n and has_s:
+				_instantiate_piece(parent, kit_prefix, "straight", cell, 0.0)
+			elif has_e and has_w:
+				_instantiate_piece(parent, kit_prefix, "straight", cell, 90.0)
+			elif has_n and has_e:
+				_instantiate_piece(parent, kit_prefix, "corner", cell, 0.0)
+			elif has_e and has_s:
+				_instantiate_piece(parent, kit_prefix, "corner", cell, 90.0)
+			elif has_s and has_w:
+				_instantiate_piece(parent, kit_prefix, "corner", cell, 180.0)
+			elif has_w and has_n:
+				_instantiate_piece(parent, kit_prefix, "corner", cell, 270.0)
+		3:
+			# Ngã 3 (T): 1 đoạn thẳng + 1 đoạn half nhánh rẽ
+			if has_n and has_s:
+				_instantiate_piece(parent, kit_prefix, "straight", cell, 0.0)
+				if has_e:
+					_instantiate_piece(parent, kit_prefix, "half", cell, 90.0)
+				elif has_w:
+					_instantiate_piece(parent, kit_prefix, "half", cell, 270.0)
+			elif has_e and has_w:
+				_instantiate_piece(parent, kit_prefix, "straight", cell, 90.0)
+				if has_n:
+					_instantiate_piece(parent, kit_prefix, "half", cell, 0.0)
+				elif has_s:
+					_instantiate_piece(parent, kit_prefix, "half", cell, 180.0)
+		4:
+			# Ngã 4: 2 thanh straight trực giao
+			_instantiate_piece(parent, kit_prefix, "straight", cell, 0.0)
+			_instantiate_piece(parent, kit_prefix, "straight", cell, 90.0)
+
+
+func _instantiate_piece(parent: Node3D, kit_prefix: String, piece_type: String, cell: Vector2i, rot_y_deg: float) -> Node3D:
+	var scene := _load_piece_scene(kit_prefix, piece_type)
+	if scene == null:
+		return null
+
+	var inst := scene.instantiate() as Node3D
+	if inst == null:
+		return null
+
+	inst.position = cell_to_world(cell, 0.0)
+	inst.rotation_degrees.y = rot_y_deg
+	parent.add_child(inst)
+	return inst
+
+
+func _update_switches_visual(animate: bool = false) -> void:
 	if _orange_rails_group == null or _inactive_rails_group == null:
 		return
 
-	if not is_inside_tree():
-		_orange_rails_group.position.y = 0.0 if is_orange_mode else -0.40
-		_inactive_rails_group.position.y = -0.40 if is_orange_mode else 0.0
-		_set_group_emission(_orange_rails_group, 2.4 if is_orange_mode else 0.0)
-		_set_group_emission(_inactive_rails_group, 0.0 if is_orange_mode else 2.4)
+	var orange_target_y: float = 0.02 if is_orange_mode else -0.04
+	var inactive_target_y: float = -0.04 if is_orange_mode else 0.02
+
+	if animate and is_inside_tree():
+		var t := create_tween()
+		t.set_parallel(true)
+		t.tween_property(_orange_rails_group, "position:y", orange_target_y, 0.25)
+		t.tween_property(_inactive_rails_group, "position:y", inactive_target_y, 0.25)
+	else:
+		_orange_rails_group.position.y = orange_target_y
+		_inactive_rails_group.position.y = inactive_target_y
+
+	_update_group_opacity(_orange_rails_group, is_orange_mode)
+	_update_group_opacity(_inactive_rails_group, not is_orange_mode)
+
+
+func _update_group_opacity(grp: Node3D, is_active: bool) -> void:
+	if grp == null:
 		return
 
-	var t := create_tween()
-	t.set_parallel(true)
-
-	if is_orange_mode:
-		t.tween_property(_orange_rails_group, "position:y", 0.0, 0.25)
-		t.tween_property(_inactive_rails_group, "position:y", -0.40, 0.25)
-		_set_group_emission(_orange_rails_group, 2.4)
-		_set_group_emission(_inactive_rails_group, 0.0)
-	else:
-		t.tween_property(_inactive_rails_group, "position:y", 0.0, 0.25)
-		t.tween_property(_orange_rails_group, "position:y", -0.40, 0.25)
-		_set_group_emission(_inactive_rails_group, 2.4)
-		_set_group_emission(_orange_rails_group, 0.0)
-
-
-func _set_group_emission(grp: Node3D, energy: float) -> void:
-	for c in grp.get_children():
-		if c is MeshInstance3D and c.material_override is StandardMaterial3D:
-			(c.material_override as StandardMaterial3D).emission_energy_multiplier = energy
+	for child in grp.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi == null:
+			continue
+		var mat: Material = mi.material_override
+		if mat == null and mi.get_surface_override_material_count() > 0:
+			mat = mi.get_surface_override_material(0)
+		if mat is StandardMaterial3D:
+			(mat as StandardMaterial3D).emission_energy_multiplier = 2.0 if is_active else 0.4
