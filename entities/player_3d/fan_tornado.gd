@@ -7,6 +7,9 @@ extends Node3D
 ##    vừa bay vừa to dần lên kích thước chuẩn và cuốn mọi quái trên đường bay về phía trước.
 ## 2. Khi tới vị trí mục tiêu (`reached_target_position = true`), lốc xoáy tiếp tục di chuyển ra xa
 ##    chầm chậm (`slow_drift_speed`) và hút mọi quái trong phạm vi tròn (`pull_radius`) về tâm lốc xoáy suốt 3 giây.
+## 3. Tạo hình tự nhiên bằng phễu xoắn kép + dải xoắn ốc 3D + hạt khí bay bốc + vòng hút mặt đất có tia xoáy.
+
+const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 
 @export var duration: float = 3.0
 @export var pull_radius: float = 6.5
@@ -37,6 +40,13 @@ var _tick_timer: float = 0.0
 var _vortex_pivot: Node3D = null
 var _ground_ring: MeshInstance3D = null
 var _pull_area: Area3D = null
+var _outer_funnel: MeshInstance3D = null
+var _inner_funnel: MeshInstance3D = null
+var _base_collar: MeshInstance3D = null
+var _ribbon_group: Node3D = null
+var _shader_mats: Array[Dictionary] = []
+var _ring_mat: ShaderMaterial = null
+var _debris_items: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -64,52 +74,184 @@ func _build_area() -> void:
 
 
 func _build_visuals() -> void:
-	# Vòng tròn phạm vi hút dưới mặt đất
+	# 1. Vòng gió hút sát mặt đất (mặt phẳng shader tia xoáy vào tâm, không còn khối đặc)
 	_ground_ring = MeshInstance3D.new()
 	_ground_ring.name = "GroundRangeRing"
-	var ring_mesh := CylinderMesh.new()
-	ring_mesh.top_radius = pull_radius
-	ring_mesh.bottom_radius = pull_radius
-	ring_mesh.height = 0.04
-	ring_mesh.radial_segments = 32
-	_ground_ring.mesh = ring_mesh
-	_ground_ring.position = Vector3(0.0, 0.03, 0.0)
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_mat.albedo_color = Color(0.55, 0.95, 1.0, 0.22)
-	_ground_ring.material_override = ring_mat
+	var ring_plane := PlaneMesh.new()
+	ring_plane.size = Vector2(pull_radius * 2.0, pull_radius * 2.0)
+	_ground_ring.mesh = ring_plane
+	_ground_ring.position = Vector3(0.0, 0.04, 0.0)
+	_ground_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring_mat = WIND_VFX.create_ground_ring_material({
+		"color_core": Color(0.95, 0.995, 1.0, 1.0),
+		"color_edge": Color(0.50, 0.94, 0.98, 1.0),
+		"alpha_strength": 0.68,
+		"emission_boost": 1.35,
+		"rot_speed": 3.4,
+		"ring_radius": 0.88,
+		"ring_width": 0.048,
+		"swirl_arms": 6.0,
+		"swirl_twist": 6.2,
+		"inward_scroll": 1.8,
+		"inner_mist": 0.42,
+	})
+	_ground_ring.material_override = _ring_mat
 	add_child(_ground_ring)
 
-	# Thân lốc xoáy nhiều tầng xoay tròn
+	# 2. Thân lốc xoáy hữu cơ nhiều lớp
 	_vortex_pivot = Node3D.new()
 	_vortex_pivot.name = "VortexPivot"
 	add_child(_vortex_pivot)
 
-	var layer_count := 6
-	for i in range(layer_count):
-		var ratio := float(i) / float(layer_count - 1)
-		var layer := MeshInstance3D.new()
-		layer.name = "WindLayer_%d" % i
-		var cyl := CylinderMesh.new()
-		cyl.bottom_radius = lerpf(0.35, 1.55, ratio)
-		cyl.top_radius = lerpf(0.55, 2.15, ratio)
-		cyl.height = 0.55
-		cyl.radial_segments = 14
-		layer.mesh = cyl
-		layer.position = Vector3(0.0, 0.35 + ratio * 2.8, 0.0)
-		layer.rotation.x = deg_to_rad(sin(float(i) * 1.3) * 6.0)
-		layer.rotation.z = deg_to_rad(cos(float(i) * 1.7) * 6.0)
+	# 2a. Phễu lõi xoáy tốc độ cao ở tâm
+	var inner_mat := _add_flow_mat({
+		"color_core": Color(0.97, 0.998, 1.0, 1.0),
+		"color_edge": Color(0.56, 0.94, 0.99, 1.0),
+		"alpha_strength": 0.88,
+		"emission_boost": 1.45,
+		"scroll_speed": Vector2(2.6, 1.45),
+		"noise_scale": Vector2(3.2, 5.5),
+		"threshold": 0.24,
+		"feather": 0.45,
+		"edge_fade_u": Vector2(0.04, 0.04),
+		"edge_fade_v": Vector2(0.14, 0.24),
+		"flutter_amp": 0.04,
+		"flutter_freq": 8.0,
+	}, 0.88)
+	_inner_funnel = MeshInstance3D.new()
+	_inner_funnel.name = "InnerVortexFunnel"
+	_inner_funnel.mesh = WIND_VFX.build_vortex_funnel_mesh(4.0, 0.24, 1.48, 1.42, 36, 18, 1.6, 0.05)
+	_inner_funnel.material_override = inner_mat
+	_inner_funnel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_inner_funnel.position = Vector3(0.0, 0.05, 0.0)
+	_vortex_pivot.add_child(_inner_funnel)
 
-		var mat := StandardMaterial3D.new()
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.albedo_color = Color(0.78, 0.97, 1.0, lerpf(0.62, 0.30, ratio))
-		mat.emission_enabled = true
-		mat.emission = Color(0.55, 0.92, 1.0)
-		mat.emission_energy_multiplier = 1.4
-		layer.material_override = mat
-		_vortex_pivot.add_child(layer)
+	# 2b. Vỏ sương gió ngoài mở loe mềm mại (hở các khe khí để nhìn xuyên vào lõi xoáy)
+	var outer_mat := _add_flow_mat({
+		"color_core": Color(0.94, 0.99, 1.0, 1.0),
+		"color_edge": Color(0.62, 0.95, 0.92, 1.0),
+		"alpha_strength": 0.56,
+		"emission_boost": 1.05,
+		"scroll_speed": Vector2(1.9, 0.95),
+		"noise_scale": Vector2(2.4, 4.2),
+		"threshold": 0.34,
+		"feather": 0.48,
+		"edge_fade_u": Vector2(0.02, 0.02),
+		"edge_fade_v": Vector2(0.18, 0.28),
+		"flutter_amp": 0.075,
+		"flutter_freq": 6.0,
+		"time_offset": 1.2,
+	}, 0.56)
+	_outer_funnel = MeshInstance3D.new()
+	_outer_funnel.name = "OuterVortexFunnel"
+	_outer_funnel.mesh = WIND_VFX.build_vortex_funnel_mesh(4.45, 0.42, 2.28, 1.50, 36, 18, 1.15, 0.09)
+	_outer_funnel.material_override = outer_mat
+	_outer_funnel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_outer_funnel.position = Vector3(0.0, 0.03, 0.0)
+	_vortex_pivot.add_child(_outer_funnel)
+
+	# 2c. Cổ gió cuộn sát mặt đất
+	var collar_mat := _add_flow_mat({
+		"color_core": Color(0.96, 0.995, 1.0, 1.0),
+		"color_edge": Color(0.64, 0.92, 0.97, 1.0),
+		"alpha_strength": 0.72,
+		"emission_boost": 1.15,
+		"scroll_speed": Vector2(3.1, 0.8),
+		"noise_scale": Vector2(3.5, 4.0),
+		"threshold": 0.26,
+		"feather": 0.46,
+		"edge_fade_u": Vector2(0.02, 0.02),
+		"edge_fade_v": Vector2(0.16, 0.34),
+		"flutter_amp": 0.05,
+	}, 0.72)
+	_base_collar = MeshInstance3D.new()
+	_base_collar.name = "BaseUpdraftCollar"
+	_base_collar.mesh = WIND_VFX.build_vortex_funnel_mesh(0.82, 0.36, 1.52, 0.75, 32, 8, 1.8, 0.06)
+	_base_collar.material_override = collar_mat
+	_base_collar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_base_collar.position = Vector3(0.0, 0.02, 0.0)
+	_vortex_pivot.add_child(_base_collar)
+
+	# 3. 6 dải lụa khí xoắn ốc quấn quanh phễu và bốc ngược lên cao
+	_ribbon_group = Node3D.new()
+	_ribbon_group.name = "HelicalWindRibbons"
+	_vortex_pivot.add_child(_ribbon_group)
+
+	var ribbon_count := 6
+	for i in range(ribbon_count):
+		var phase := TAU * float(i) / float(ribbon_count)
+		var r_mat := _add_flow_mat({
+			"color_core": Color(0.98, 1.0, 1.0, 1.0),
+			"color_edge": Color(0.52, 0.94, 0.98, 1.0) if i % 2 == 0 else Color(0.65, 0.98, 0.90, 1.0),
+			"alpha_strength": 0.95,
+			"emission_boost": 1.50,
+			"scroll_speed": Vector2(-3.2 - float(i % 2) * 0.6, 0.22),
+			"noise_scale": Vector2(2.2, 5.2),
+			"threshold": 0.22,
+			"feather": 0.42,
+			"edge_fade_u": Vector2(0.14, 0.18),
+			"edge_fade_v": Vector2(0.32, 0.32),
+			"flutter_amp": 0.035,
+			"time_offset": float(i) * 0.58,
+		}, 0.95)
+
+		var pts := PackedVector3Array()
+		var widths := PackedFloat32Array()
+		var sides := PackedVector3Array()
+		var steps := 30
+		var r_bias := 0.14 + float(i % 3) * 0.20
+		var turns := 1.45 + float(i % 2) * 0.35
+		var top_h := 3.9 + float(i % 3) * 0.28
+		for s in range(steps):
+			var k := float(s) / float(steps - 1)
+			var y := lerpf(0.08, top_h, k)
+			var r := lerpf(0.32, 1.88, pow(k, 1.42)) + r_bias
+			var ang := phase + k * TAU * turns
+			var radial := Vector3(cos(ang), 0.0, sin(ang))
+			pts.append(Vector3(radial.x * r, y, radial.z * r))
+			sides.append(Vector3.UP * 0.88 + radial * 0.47)
+			widths.append(lerpf(0.12, 0.26, sin(k * PI)))
+
+		var ribbon := MeshInstance3D.new()
+		ribbon.name = "VortexRibbon_%d" % i
+		ribbon.mesh = WIND_VFX.build_ribbon_mesh(pts, widths, sides, true)
+		ribbon.material_override = r_mat
+		ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ribbon_group.add_child(ribbon)
+
+	# 4. 18 hạt khí / mẩu lá phát sáng xoáy bốc từ mặt đất lên đỉnh phễu
+	var fleck_mesh := WIND_VFX.build_diamond_fleck_mesh(0.045, 0.16)
+	for i in range(18):
+		var f_mat := StandardMaterial3D.new()
+		f_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		f_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		f_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		f_mat.albedo_color = Color(0.86, 0.99, 1.0, 0.82) if i % 3 != 0 else Color(0.75, 0.98, 0.88, 0.82)
+		f_mat.emission_enabled = true
+		f_mat.emission = f_mat.albedo_color
+		f_mat.emission_energy_multiplier = 1.65
+		var mi := MeshInstance3D.new()
+		mi.mesh = fleck_mesh
+		mi.material_override = f_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vortex_pivot.add_child(mi)
+		_debris_items.append({
+			"node": mi,
+			"mat": f_mat,
+			"t": float(i) / 18.0,
+			"rise_speed": 0.42 + float(i % 4) * 0.10,
+			"angle": float(i) * 1.9,
+			"r_offset": 0.10 + float(i % 3) * 0.24,
+		})
+
+
+func _add_flow_mat(params: Dictionary, base_alpha_val: float) -> ShaderMaterial:
+	var mat := WIND_VFX.create_wind_flow_material(params)
+	_shader_mats.append({
+		"mat": mat,
+		"base": base_alpha_val,
+	})
+	return mat
 
 
 func _physics_process(delta: float) -> void:
@@ -124,12 +266,14 @@ func _physics_process(delta: float) -> void:
 		fwd = fwd.normalized()
 
 	# Giai đoạn 1: Bắn nhanh từ người chơi ra vị trí mục tiêu, vừa bay vừa to dần
+	var launch_tilt := 0.0
 	if elapsed < launch_duration:
 		var u := clampf(elapsed / maxf(launch_duration, 0.01), 0.0, 1.0)
 		var ease_u := 1.0 - pow(1.0 - u, 2.5)
 		global_position = start_position.lerp(target_position, ease_u)
 		current_scale_factor = lerpf(initial_scale, 1.0, ease_u)
 		scale = Vector3.ONE * current_scale_factor
+		launch_tilt = lerpf(0.28, 0.0, ease_u)
 	else:
 		# Giai đoạn 2: Tới vị trí mục tiêu → đạt kích thước tối đa và di chuyển ra xa chầm chậm
 		if not reached_target_position:
@@ -141,13 +285,7 @@ func _physics_process(delta: float) -> void:
 		global_position += fwd * drift_step
 		distance_drifted_after_target += drift_step
 
-	if _vortex_pivot != null:
-		_vortex_pivot.rotation.y += 14.0 * delta
-		for i in range(_vortex_pivot.get_child_count()):
-			var ch := _vortex_pivot.get_child(i) as Node3D
-			if ch != null:
-				ch.position.x = sin(elapsed * 10.0 + float(i) * 1.1) * 0.12
-				ch.position.z = cos(elapsed * 10.0 + float(i) * 1.1) * 0.12
+	_animate_vortex(delta, fwd, launch_tilt)
 
 	var deal_tick := false
 	if _tick_timer >= tick_interval:
@@ -161,6 +299,53 @@ func _physics_process(delta: float) -> void:
 		var tw := create_tween()
 		tw.tween_property(self, "scale", Vector3(0.05, 1.3, 0.05), 0.18)
 		tw.tween_callback(queue_free)
+
+
+func _animate_vortex(delta: float, fwd: Vector3, launch_tilt: float) -> void:
+	if _inner_funnel != null:
+		_inner_funnel.rotation.y += 11.5 * delta
+	if _outer_funnel != null:
+		_outer_funnel.rotation.y += 6.2 * delta
+		_outer_funnel.position.x = sin(elapsed * 4.5) * 0.08
+		_outer_funnel.position.z = cos(elapsed * 4.5) * 0.08
+	if _base_collar != null:
+		_base_collar.rotation.y += 14.0 * delta
+	if _ribbon_group != null:
+		_ribbon_group.rotation.y += 8.6 * delta
+	if _vortex_pivot != null:
+		# Nghiêng nhẹ theo hướng bắn lúc mới xuất hiện rồi lắc lư tự nhiên quanh trục đứng
+		var sway_x := sin(elapsed * 3.8) * 0.045
+		var sway_z := cos(elapsed * 3.1) * 0.045
+		_vortex_pivot.rotation = Vector3(
+			fwd.z * launch_tilt + sway_x,
+			0.0,
+			-fwd.x * launch_tilt + sway_z
+		)
+
+	# Hạt gió xoáy bốc lên theo hình phễu (càng gần đáy quay càng nhanh)
+	for item in _debris_items:
+		var t := fmod(float(item.t) + delta * float(item.rise_speed), 1.0)
+		item.t = t
+		var r := lerpf(0.32, 2.05, pow(t, 1.4)) + float(item.r_offset)
+		var ang_spd := lerpf(16.0, 5.5, t)
+		var ang := float(item.angle) + delta * ang_spd
+		item.angle = ang
+		var mi: MeshInstance3D = item.node
+		var fm: StandardMaterial3D = item.mat
+		if mi != null:
+			mi.position = Vector3(cos(ang) * r, 0.12 + t * 4.1, sin(ang) * r)
+			mi.rotation = Vector3(0.35, -ang, 0.4)
+		if fm != null:
+			fm.albedo_color.a = 0.85 * sin(t * PI)
+
+	# Mờ nhẹ trong 0.25s cuối trước khi thu nhỏ biến mất
+	var life_fade := clampf((duration - elapsed) / 0.25, 0.0, 1.0)
+	for entry in _shader_mats:
+		var m: ShaderMaterial = entry.mat
+		if m != null:
+			m.set_shader_parameter("alpha_strength", float(entry.base) * life_fade)
+	if _ring_mat != null:
+		_ring_mat.set_shader_parameter("alpha_strength", 0.68 * life_fade)
 
 
 func _pull_enemies(_delta: float, deal_tick: bool) -> void:
@@ -229,6 +414,6 @@ func _pull_enemies(_delta: float, deal_tick: bool) -> void:
 		if deal_tick and tick_damage > 0.0:
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 			if hurt != null:
-				hurt.take_damage( Vector3.ZERO, tick_damage)
+				hurt.take_damage(Vector3.ZERO, tick_damage)
 			elif enemy.has_method("take_damage"):
 				enemy.call("take_damage", tick_damage)
