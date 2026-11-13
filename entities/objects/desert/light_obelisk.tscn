@@ -46,23 +46,23 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_4r71t"]
 size = Vector3(1.3, 3.5, 1.3)
 
-[node name="LightObelisk" type="StaticBody3D" unique_id=582974187]
+[node name="LightObelisk" type="StaticBody3D" unique_id=1531538737]
 script = ExtResource("1_dleau")
 
-[node name="Visual" type="Node3D" parent="." unique_id=352618315]
+[node name="Visual" type="Node3D" parent="." unique_id=224237998]
 
-[node name="Shaft" type="MeshInstance3D" parent="Visual" unique_id=1125662239]
+[node name="Shaft" type="MeshInstance3D" parent="Visual" unique_id=1780104753]
 mesh = SubResource("ArrayMesh_3c7ya")
 
-[node name="TopCrystal" type="MeshInstance3D" parent="Visual" unique_id=1477296074]
+[node name="TopCrystal" type="MeshInstance3D" parent="Visual" unique_id=1209812274]
 mesh = SubResource("ArrayMesh_s0wir")
 
-[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=947862179]
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=1456636720]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
 light_color = Color(1, 0.82, 0.24, 1)
 light_energy = 0.4
 omni_range = 8.0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=648686715]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1564116763]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 shape = SubResource("BoxShape3D_4r71t")

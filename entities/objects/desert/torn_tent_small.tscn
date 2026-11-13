@@ -15,7 +15,7 @@ size = Vector3(2.5, 2.0, 0.2)
 height = 2.0
 radius = 0.16
 
-[node name="TornTentSmall" type="StaticBody3D" unique_id=1636876839]
+[node name="TornTentSmall" type="StaticBody3D" unique_id=1775197586]
 
 [node name="desert_tent_small" parent="." instance=ExtResource("1_tent_small_glb")]
 
