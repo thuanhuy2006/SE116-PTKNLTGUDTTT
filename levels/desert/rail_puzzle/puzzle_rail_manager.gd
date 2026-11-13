@@ -385,7 +385,7 @@ func _load_level_layout() -> void:
 
 func _load_level_1() -> void:
 	# Đường ray cố định (Quiz 1: 10x11, cell 2.0m)
-	_add_chain(_fixed_edges, [Vector2i(8, 1), Vector2i(7, 1), Vector2i(6, 1), Vector2i(5, 1), Vector2i(4, 1), Vector2i(4, 2)])
+	_add_chain(_fixed_edges, [Vector2i(8, 1), Vector2i(7, 1), Vector2i(6, 1), Vector2i(5, 1), Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3)])
 	_add_chain(_fixed_edges, [Vector2i(8, 1), Vector2i(8, 2), Vector2i(8, 3), Vector2i(8, 4), Vector2i(8, 5)])
 	_add_chain(_fixed_edges, [Vector2i(1, 4), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3)])
 	_add_chain(_fixed_edges, [Vector2i(5, 3), Vector2i(6, 3), Vector2i(7, 3)])
@@ -395,22 +395,21 @@ func _load_level_1() -> void:
 	_add_chain(_fixed_edges, [Vector2i(4, 8), Vector2i(5, 8), Vector2i(5, 7), Vector2i(5, 6), Vector2i(5, 5)]) # Về Đích (5, 5)
 	_add_chain(_fixed_edges, [Vector2i(3, 5), Vector2i(3, 6), Vector2i(3, 7)])
 	_add_chain(_fixed_edges, [Vector2i(2, 5), Vector2i(3, 5)])
-	_add_chain(_fixed_edges, [Vector2i(1, 4), Vector2i(1, 5), Vector2i(1, 6), Vector2i(1, 7), Vector2i(1, 8)])
+	_add_chain(_fixed_edges, [Vector2i(1, 4), Vector2i(1, 5), Vector2i(1, 6), Vector2i(1, 7), Vector2i(1, 8), Vector2i(2, 8)])
 	_add_chain(_fixed_edges, [Vector2i(2, 5), Vector2i(2, 6), Vector2i(2, 7)])
-	_add_chain(_fixed_edges, [Vector2i(2, 9)]) # Đầu cụt đơn lẻ
-	_add_chain(_fixed_edges, [Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9), Vector2i(6, 9)])
+	_add_chain(_fixed_edges, [Vector2i(3, 8), Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 9), Vector2i(6, 9)])
 
 	# Công tắc Ngày (Cam)
-	_add_chain(_orange_edges, [Vector2i(4, 2), Vector2i(4, 3), Vector2i(5, 3)])
+	_add_chain(_orange_edges, [Vector2i(4, 3), Vector2i(5, 3)])
 	_add_chain(_orange_edges, [Vector2i(8, 5), Vector2i(7, 5), Vector2i(7, 6)])
-	_add_chain(_orange_edges, [Vector2i(1, 8), Vector2i(2, 8), Vector2i(2, 9)])
-	_add_chain(_orange_edges, [Vector2i(3, 9), Vector2i(3, 8), Vector2i(4, 8)])
+	_add_chain(_orange_edges, [Vector2i(2, 8), Vector2i(2, 9)])
+	_add_chain(_orange_edges, [Vector2i(3, 8), Vector2i(4, 8)])
 
 	# Công tắc Đêm (Tím)
-	_add_chain(_inactive_edges, [Vector2i(4, 2), Vector2i(4, 3), Vector2i(3, 3)])
+	_add_chain(_inactive_edges, [Vector2i(4, 3), Vector2i(3, 3)])
 	_add_chain(_inactive_edges, [Vector2i(7, 4), Vector2i(7, 5), Vector2i(6, 5)])
-	_add_chain(_inactive_edges, [Vector2i(1, 8), Vector2i(2, 8), Vector2i(2, 7)])
-	_add_chain(_inactive_edges, [Vector2i(3, 7), Vector2i(3, 8), Vector2i(3, 9)])
+	_add_chain(_inactive_edges, [Vector2i(2, 8), Vector2i(2, 7)])
+	_add_chain(_inactive_edges, [Vector2i(3, 8), Vector2i(3, 7)])
 
 
 func _load_level_2() -> void:
@@ -433,19 +432,18 @@ func _load_level_2() -> void:
 	_add_chain(_fixed_edges, [Vector2i(8, 6), Vector2i(8, 7), Vector2i(8, 8)])
 	_add_chain(_fixed_edges, [Vector2i(7, 8), Vector2i(8, 8)])
 	_add_chain(_fixed_edges, [Vector2i(4, 8), Vector2i(5, 8)])
-	_add_chain(_fixed_edges, [Vector2i(2, 7), Vector2i(2, 8), Vector2i(3, 8), Vector2i(4, 8)])
-	_add_chain(_fixed_edges, [Vector2i(1, 6)]) # Đầu cụt bẫy Ngày
+	_add_chain(_fixed_edges, [Vector2i(2, 6), Vector2i(2, 7), Vector2i(2, 8), Vector2i(3, 8), Vector2i(4, 8)])
 	_add_chain(_fixed_edges, [Vector2i(6, 9), Vector2i(6, 10), Vector2i(5, 10), Vector2i(4, 10), Vector2i(3, 10)])
 
 	# Công tắc Ngày (Cam)
 	_add_chain(_orange_edges, [Vector2i(3, 3), Vector2i(4, 3), Vector2i(4, 2)])
-	_add_chain(_orange_edges, [Vector2i(2, 7), Vector2i(2, 6), Vector2i(1, 6)])
+	_add_chain(_orange_edges, [Vector2i(2, 6), Vector2i(1, 6)])
 	_add_chain(_orange_edges, [Vector2i(5, 8), Vector2i(6, 8), Vector2i(6, 7)])
 	# Ngã (8, 5) bị chặn hai đầu khi Ban ngày (không nối)
 
 	# Công tắc Đêm (Hồng / Tím)
 	_add_chain(_inactive_edges, [Vector2i(5, 3), Vector2i(4, 3), Vector2i(4, 4)])
-	_add_chain(_inactive_edges, [Vector2i(2, 7), Vector2i(2, 6), Vector2i(3, 6), Vector2i(3, 5)])
+	_add_chain(_inactive_edges, [Vector2i(2, 6), Vector2i(3, 6), Vector2i(3, 5)])
 	_add_chain(_inactive_edges, [Vector2i(7, 8), Vector2i(6, 8), Vector2i(6, 9)])
 	_add_chain(_inactive_edges, [Vector2i(8, 4), Vector2i(8, 5), Vector2i(8, 6)])
 
@@ -508,44 +506,8 @@ func _load_piece_scene(kit_prefix: String, piece_type: String) -> PackedScene:
 	return _piece_scenes[key]
 
 
-func _build_rail_visuals() -> void:
-	if _fixed_rails_group == null:
-		_fixed_rails_group = Node3D.new()
-		_fixed_rails_group.name = "FixedRails"
-		add_child(_fixed_rails_group)
-
-	if _orange_rails_group == null:
-		_orange_rails_group = Node3D.new()
-		_orange_rails_group.name = "OrangeSwitchRails"
-		add_child(_orange_rails_group)
-
-	if _inactive_rails_group == null:
-		_inactive_rails_group = Node3D.new()
-		_inactive_rails_group.name = "InactiveSwitchRails"
-		add_child(_inactive_rails_group)
-
-	_build_rail_set(_fixed_rails_group, _fixed_edges, "rail_fixed_")
-	_build_rail_set(_orange_rails_group, _orange_edges, "rail_switch_day_")
-	_build_rail_set(_inactive_rails_group, _inactive_edges, "rail_switch_night_")
-
-
-func _rebuild_rail_visuals() -> void:
-	for grp: Node3D in [_fixed_rails_group, _orange_rails_group, _inactive_rails_group]:
-		if grp != null:
-			for ch: Node in grp.get_children():
-				grp.remove_child(ch)
-				ch.queue_free()
-
-	_build_rail_set(_fixed_rails_group, _fixed_edges, "rail_fixed_")
-	_build_rail_set(_orange_rails_group, _orange_edges, "rail_switch_day_")
-	_build_rail_set(_inactive_rails_group, _inactive_edges, "rail_switch_night_")
-	_update_switches_visual()
-
-
-## Lắp ráp tập hợp đường ray tham số hóa cho cả ray cố định, switch ngày và switch đêm
-func _build_rail_set(parent: Node3D, edges: Dictionary, kit_prefix: String) -> void:
+func _collect_cell_dirs(edges: Dictionary) -> Dictionary:
 	var cell_dirs: Dictionary = {}
-
 	for k: String in edges:
 		var parts := k.split("-")
 		var pA := parts[0].split(",")
@@ -567,13 +529,167 @@ func _build_rail_set(parent: Node3D, edges: Dictionary, kit_prefix: String) -> v
 		var arrB: Array = cell_dirs[cB]
 		if not dirB in arrB:
 			arrB.append(dirB)
+	return cell_dirs
 
-	for cell: Vector2i in cell_dirs:
-		var raw_dirs: Array = cell_dirs[cell]
-		var typed_dirs: Array[Vector2i] = []
-		for d in raw_dirs:
-			typed_dirs.append(d as Vector2i)
-		_build_cell_track_piece(parent, cell, typed_dirs, kit_prefix)
+
+func _dirs_equal(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for d in a:
+		if not d in b:
+			return false
+	return true
+
+
+func _union_dirs(a: Array, b: Array) -> Array[Vector2i]:
+	var res: Array[Vector2i] = []
+	for d in a:
+		var vd := d as Vector2i
+		if not vd in res:
+			res.append(vd)
+	for d in b:
+		var vd := d as Vector2i
+		if not vd in res:
+			res.append(vd)
+	return res
+
+
+func get_visual_cell_dirs(group_name: String, cell: Vector2i) -> Array[Vector2i]:
+	var fixed_cell_dirs := _collect_cell_dirs(_fixed_edges)
+	var orange_cell_dirs := _collect_cell_dirs(_orange_edges)
+	var inactive_cell_dirs := _collect_cell_dirs(_inactive_edges)
+
+	var dirs_f: Array[Vector2i] = []
+	for d in fixed_cell_dirs.get(cell, []):
+		dirs_f.append(d as Vector2i)
+
+	var dirs_o: Array[Vector2i] = []
+	for d in orange_cell_dirs.get(cell, []):
+		var vd := d as Vector2i
+		if not vd in dirs_f:
+			dirs_o.append(vd)
+
+	var dirs_i: Array[Vector2i] = []
+	for d in inactive_cell_dirs.get(cell, []):
+		var vd := d as Vector2i
+		if not vd in dirs_f:
+			dirs_i.append(vd)
+
+	var is_switch: bool = (not dirs_o.is_empty() and not dirs_i.is_empty() and not _dirs_equal(dirs_o, dirs_i)) or (dirs_f.is_empty() and (dirs_o.size() >= 2 or dirs_i.size() >= 2))
+
+	match group_name:
+		"FixedRails":
+			if is_switch:
+				return []
+			return _union_dirs(dirs_f, _union_dirs(dirs_o, dirs_i))
+		"OrangeSwitchRails":
+			if is_switch and not dirs_o.is_empty():
+				return _union_dirs(dirs_f, dirs_o)
+			return []
+		"InactiveSwitchRails":
+			if is_switch and not dirs_i.is_empty():
+				return _union_dirs(dirs_f, dirs_i)
+			return []
+	return []
+
+
+func _build_rail_visuals() -> void:
+	if _fixed_rails_group == null:
+		_fixed_rails_group = Node3D.new()
+		_fixed_rails_group.name = "FixedRails"
+		add_child(_fixed_rails_group)
+
+	if _orange_rails_group == null:
+		_orange_rails_group = Node3D.new()
+		_orange_rails_group.name = "OrangeSwitchRails"
+		add_child(_orange_rails_group)
+
+	if _inactive_rails_group == null:
+		_inactive_rails_group = Node3D.new()
+		_inactive_rails_group.name = "InactiveSwitchRails"
+		add_child(_inactive_rails_group)
+
+	_build_all_rail_visuals()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_cleanup_material_overrides()
+
+
+func _exit_tree() -> void:
+	_cleanup_material_overrides()
+
+
+func _cleanup_material_overrides() -> void:
+	for grp: Node3D in [_orange_rails_group, _inactive_rails_group]:
+		if grp != null and is_instance_valid(grp):
+			for child in grp.find_children("*", "MeshInstance3D", true, false):
+				var mi := child as MeshInstance3D
+				if mi != null and mi.mesh != null:
+					for s in range(mi.mesh.get_surface_count()):
+						mi.set_surface_override_material(s, null)
+
+
+func _rebuild_rail_visuals() -> void:
+	_cleanup_material_overrides()
+	for grp: Node3D in [_fixed_rails_group, _orange_rails_group, _inactive_rails_group]:
+		if grp != null:
+			for ch: Node in grp.get_children():
+				grp.remove_child(ch)
+				ch.queue_free()
+
+	_build_all_rail_visuals()
+	_update_switches_visual()
+
+
+func _build_all_rail_visuals() -> void:
+	var fixed_cell_dirs := _collect_cell_dirs(_fixed_edges)
+	var orange_cell_dirs := _collect_cell_dirs(_orange_edges)
+	var inactive_cell_dirs := _collect_cell_dirs(_inactive_edges)
+
+	var all_cells_dict: Dictionary = {}
+	for c: Vector2i in fixed_cell_dirs:
+		all_cells_dict[c] = true
+	for c: Vector2i in orange_cell_dirs:
+		all_cells_dict[c] = true
+	for c: Vector2i in inactive_cell_dirs:
+		all_cells_dict[c] = true
+
+	for c: Vector2i in all_cells_dict:
+		var raw_f: Array = fixed_cell_dirs.get(c, [])
+		var dirs_f: Array[Vector2i] = []
+		for d in raw_f:
+			dirs_f.append(d as Vector2i)
+
+		var raw_o: Array = orange_cell_dirs.get(c, [])
+		var dirs_o: Array[Vector2i] = []
+		for d in raw_o:
+			var vd := d as Vector2i
+			if not vd in dirs_f:
+				dirs_o.append(vd)
+
+		var raw_i: Array = inactive_cell_dirs.get(c, [])
+		var dirs_i: Array[Vector2i] = []
+		for d in raw_i:
+			var vd := d as Vector2i
+			if not vd in dirs_f:
+				dirs_i.append(vd)
+
+		var is_switch: bool = (not dirs_o.is_empty() and not dirs_i.is_empty() and not _dirs_equal(dirs_o, dirs_i)) or (dirs_f.is_empty() and (dirs_o.size() >= 2 or dirs_i.size() >= 2))
+
+		if is_switch:
+			# Do NOT build a Fixed piece on c
+			if not dirs_o.is_empty():
+				var day_dirs := _union_dirs(dirs_f, dirs_o)
+				_build_cell_track_piece(_orange_rails_group, c, day_dirs, "rail_switch_day_")
+			if not dirs_i.is_empty():
+				var night_dirs := _union_dirs(dirs_f, dirs_i)
+				_build_cell_track_piece(_inactive_rails_group, c, night_dirs, "rail_switch_night_")
+		else:
+			# Pure Fixed, Fixed<->Switch boundary, or single-edge Terminal Dead-End
+			var all_dirs := _union_dirs(dirs_f, _union_dirs(dirs_o, dirs_i))
+			_build_cell_track_piece(_fixed_rails_group, c, all_dirs, "rail_fixed_")
 
 
 ## Chọn module .glb chuẩn (straight, corner, half) và xoay theo tập hướng kết nối {N, S, E, W}
@@ -653,8 +769,8 @@ func _update_switches_visual(animate: bool = false) -> void:
 	if _orange_rails_group == null or _inactive_rails_group == null:
 		return
 
-	var orange_target_y: float = 0.02 if is_orange_mode else -0.04
-	var inactive_target_y: float = -0.04 if is_orange_mode else 0.02
+	var orange_target_y: float = 0.0 if is_orange_mode else -0.085
+	var inactive_target_y: float = -0.085 if is_orange_mode else 0.0
 
 	if animate and is_inside_tree():
 		var t := create_tween()
@@ -675,10 +791,24 @@ func _update_group_opacity(grp: Node3D, is_active: bool) -> void:
 
 	for child in grp.find_children("*", "MeshInstance3D", true, false):
 		var mi := child as MeshInstance3D
-		if mi == null:
+		if mi == null or mi.mesh == null:
 			continue
-		var mat: Material = mi.material_override
-		if mat == null and mi.get_surface_override_material_count() > 0:
-			mat = mi.get_surface_override_material(0)
-		if mat is StandardMaterial3D:
-			(mat as StandardMaterial3D).emission_energy_multiplier = 2.0 if is_active else 0.4
+		var surface_count := mi.mesh.get_surface_count()
+		for s in range(surface_count):
+			var mat: Material = mi.get_surface_override_material(s)
+			if mat == null:
+				var orig := mi.mesh.surface_get_material(s)
+				if orig != null:
+					mat = orig.duplicate()
+					mi.set_surface_override_material(s, mat)
+			if mat is StandardMaterial3D:
+				var sm := mat as StandardMaterial3D
+				sm.emission_enabled = true
+				if is_active:
+					sm.emission_energy_multiplier = 2.4
+					sm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+					sm.albedo_color.a = 1.0
+				else:
+					sm.emission_energy_multiplier = 0.18
+					sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					sm.albedo_color.a = 0.35

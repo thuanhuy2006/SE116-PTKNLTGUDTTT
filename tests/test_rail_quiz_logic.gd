@@ -347,13 +347,13 @@ func _test_visual_modular_rails() -> void:
 
 		# Kiểm tra độ cao khi Ban ngày
 		mgr.set_night_state(false)
-		_assert_true(is_equal_approx(orange_grp.position.y, 0.02), "Ban ngày: Orange rails phải ở y = +0.02m (Level %d)" % lvl)
-		_assert_true(is_equal_approx(inactive_grp.position.y, -0.04), "Ban ngày: Inactive rails phải ở y = -0.04m (Level %d)" % lvl)
+		_assert_true(is_equal_approx(orange_grp.position.y, 0.0), "Ban ngày: Orange rails phải ở y = 0.0m flush với Fixed (Level %d)" % lvl)
+		_assert_true(is_equal_approx(inactive_grp.position.y, -0.085), "Ban ngày: Inactive rails phải ở y = -0.085m chìm dưới sàn (Level %d)" % lvl)
 
 		# Kiểm tra độ cao khi Ban đêm
 		mgr.set_night_state(true)
-		_assert_true(is_equal_approx(orange_grp.position.y, -0.04), "Ban đêm: Orange rails phải ở y = -0.04m (Level %d)" % lvl)
-		_assert_true(is_equal_approx(inactive_grp.position.y, 0.02), "Ban đêm: Inactive rails phải ở y = +0.02m (Level %d)" % lvl)
+		_assert_true(is_equal_approx(orange_grp.position.y, -0.085), "Ban đêm: Orange rails phải ở y = -0.085m chìm dưới sàn (Level %d)" % lvl)
+		_assert_true(is_equal_approx(inactive_grp.position.y, 0.0), "Ban đêm: Inactive rails phải ở y = 0.0m flush với Fixed (Level %d)" % lvl)
 
 		root.remove_child(mgr)
 		mgr.free()
@@ -371,15 +371,18 @@ func _test_modular_piece_orientation() -> void:
 		root.add_child(mgr)
 		mgr.build_for_editor()
 
-		var groups_and_edges: Array[Dictionary] = [
-			{ "node": mgr.get_node_or_null("FixedRails") as Node3D, "edges": mgr._fixed_edges, "name": "FixedRails" },
-			{ "node": mgr.get_node_or_null("OrangeSwitchRails") as Node3D, "edges": mgr._orange_edges, "name": "OrangeSwitchRails" },
-			{ "node": mgr.get_node_or_null("InactiveSwitchRails") as Node3D, "edges": mgr._inactive_edges, "name": "InactiveSwitchRails" },
+		var fixed_grp: Node3D = mgr.get_node_or_null("FixedRails") as Node3D
+		var orange_grp: Node3D = mgr.get_node_or_null("OrangeSwitchRails") as Node3D
+		var inactive_grp: Node3D = mgr.get_node_or_null("InactiveSwitchRails") as Node3D
+
+		var groups_and_names: Array[Dictionary] = [
+			{ "node": fixed_grp, "name": "FixedRails" },
+			{ "node": orange_grp, "name": "OrangeSwitchRails" },
+			{ "node": inactive_grp, "name": "InactiveSwitchRails" },
 		]
 
-		for item in groups_and_edges:
+		for item in groups_and_names:
 			var grp: Node3D = item["node"]
-			var edges: Dictionary = item["edges"]
 			var grp_name: String = item["name"]
 			if grp == null:
 				continue
@@ -390,13 +393,9 @@ func _test_modular_piece_orientation() -> void:
 				var piece_type: String = ch.get_meta("piece_type")
 				var cell: Vector2i = ch.get_meta("cell")
 
-				# Thu thập các hướng láng giềng kết nối thực tế của ô này trong tập cạnh
-				var active_dirs: Array[Vector2i] = []
-				for d in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0)]:
-					var neighbor: Vector2i = cell + d
-					var k: String = mgr._normalize_edge(cell, neighbor)
-					if edges.has(k):
-						active_dirs.append(d)
+				var active_dirs: Array[Vector2i] = mgr.get_visual_cell_dirs(grp_name, cell)
+				_assert_true(active_dirs.size() > 0,
+					"Lvl %d %s: Piece tại %s phải có visual dirs > 0" % [lvl, grp_name, str(cell)])
 
 				if piece_type == "half":
 					# Half base hướng về Godot -Z (North)
@@ -418,6 +417,74 @@ func _test_modular_piece_orientation() -> void:
 					var axis_grid := Vector2i(int(round(axis_3d.x)), int(round(axis_3d.z)))
 					_assert_true(axis_grid in active_dirs and (-axis_grid) in active_dirs,
 						"Lvl %d %s: Straight tại %s trục %s phải khớp active dirs %s" % [lvl, grp_name, str(cell), str(axis_grid), str(active_dirs)])
+
+		# Khẳng định tuyệt đối: KHÔNG có ô ranh giới nào trong Quiz 1 và Quiz 2 bị vỡ thành colliding half stubs
+		if lvl == 1:
+			var q1_boundary_cells: Array[Vector2i] = [
+				Vector2i(1, 8), Vector2i(3, 9), Vector2i(8, 5), Vector2i(6, 5),
+				Vector2i(4, 2), Vector2i(7, 4), Vector2i(7, 6), Vector2i(4, 8),
+				Vector2i(3, 7), Vector2i(2, 7), Vector2i(5, 3), Vector2i(3, 3)
+			]
+			for c in q1_boundary_cells:
+				var found_fixed: Array[Node3D] = []
+				for ch in fixed_grp.get_children():
+					if ch.get_meta("cell") == c:
+						found_fixed.append(ch)
+				_assert_true(found_fixed.size() == 1, "Quiz 1 FixedRails phải có đúng 1 piece tại ô ranh giới %s" % str(c))
+				if found_fixed.size() == 1:
+					var p_type: String = found_fixed[0].get_meta("piece_type")
+					_assert_true(p_type in ["corner", "straight"], "Quiz 1 ô ranh giới %s phải là corner hoặc straight, tuyệt đối không được là half (thực tế: %s)" % [str(c), p_type])
+
+				for s_grp in [orange_grp, inactive_grp]:
+					for ch in s_grp.get_children():
+						_assert_true(ch.get_meta("cell") != c, "Quiz 1 switch group không được chứa piece tại ô Fixed boundary %s" % str(c))
+
+			var q1_switch_cells: Array[Vector2i] = [Vector2i(4, 3), Vector2i(7, 5), Vector2i(2, 8), Vector2i(3, 8)]
+			for sc in q1_switch_cells:
+				for ch in fixed_grp.get_children():
+					_assert_true(ch.get_meta("cell") != sc, "Quiz 1 FixedRails KHÔNG ĐƯỢC chứa switch cell %s" % str(sc))
+
+			for tc in [Vector2i(2, 9), Vector2i(7, 8)]:
+				var term_pieces: Array[Node3D] = []
+				for ch in fixed_grp.get_children():
+					if ch.get_meta("cell") == tc:
+						term_pieces.append(ch)
+				_assert_true(term_pieces.size() == 1, "Quiz 1 Terminal pad %s phải có 1 piece Fixed" % str(tc))
+				if term_pieces.size() == 1:
+					_assert_true(term_pieces[0].get_meta("piece_type") == "half", "Quiz 1 Terminal pad %s phải là half bumper" % str(tc))
+
+		if lvl == 2:
+			var q2_boundary_cells: Array[Vector2i] = [
+				Vector2i(4, 2), Vector2i(5, 3), Vector2i(4, 4), Vector2i(2, 7),
+				Vector2i(3, 5), Vector2i(6, 7), Vector2i(5, 8), Vector2i(7, 8),
+				Vector2i(6, 9), Vector2i(8, 4), Vector2i(8, 6)
+			]
+			for c in q2_boundary_cells:
+				var found_fixed: Array[Node3D] = []
+				for ch in fixed_grp.get_children():
+					if ch.get_meta("cell") == c:
+						found_fixed.append(ch)
+				_assert_true(found_fixed.size() == 1, "Quiz 2 FixedRails phải có đúng 1 piece tại ô ranh giới %s" % str(c))
+				if found_fixed.size() == 1:
+					var p_type: String = found_fixed[0].get_meta("piece_type")
+					_assert_true(p_type in ["corner", "straight"], "Quiz 2 ô ranh giới %s phải là corner hoặc straight, tuyệt đối không được là half (thực tế: %s)" % [str(c), p_type])
+
+				for s_grp in [orange_grp, inactive_grp]:
+					for ch in s_grp.get_children():
+						_assert_true(ch.get_meta("cell") != c, "Quiz 2 switch group không được chứa piece tại ô Fixed boundary %s" % str(c))
+
+			var q2_switch_cells: Array[Vector2i] = [Vector2i(4, 3), Vector2i(2, 6), Vector2i(3, 6), Vector2i(6, 8), Vector2i(8, 5)]
+			for sc in q2_switch_cells:
+				for ch in fixed_grp.get_children():
+					_assert_true(ch.get_meta("cell") != sc, "Quiz 2 FixedRails KHÔNG ĐƯỢC chứa switch cell %s" % str(sc))
+
+			var t2_pieces: Array[Node3D] = []
+			for ch in fixed_grp.get_children():
+				if ch.get_meta("cell") == Vector2i(1, 6):
+					t2_pieces.append(ch)
+			_assert_true(t2_pieces.size() == 1, "Quiz 2 Terminal pad (1, 6) phải có 1 piece Fixed")
+			if t2_pieces.size() == 1:
+				_assert_true(t2_pieces[0].get_meta("piece_type") == "half", "Quiz 2 Terminal pad (1, 6) phải là half bumper")
 
 		root.remove_child(mgr)
 		mgr.free()
