@@ -73,3 +73,23 @@ func _set_open(open: bool) -> void:
 		_tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_QUAD)
 	_tween.tween_property(_bars, "position:y", -open_depth if open else 0.0, 0.35)
+
+
+## Mở cổng bằng mã lệnh / cơ chế giải đố bên ngoài
+func open() -> void:
+	if _locked_open and is_open:
+		return
+	_locked_open = true
+	if not is_open:
+		_set_open(true)
+
+
+## Đóng cổng lại
+func close() -> void:
+	if not _locked_open and not is_open:
+		return
+	_locked_open = false
+	if is_open:
+		_set_open(false)
+
+
