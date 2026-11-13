@@ -1,0 +1,147 @@
+// Nước chảy (sông, suối) cho FlowWater (entities/objects/water/flow_water.gd) – cùng gốc với sea_water.gdshader
+// (màu theo độ sâu thật đọc từ depth buffer, bọt trắng sát bờ) nhưng:
+//   - có HƯỚNG CHẢY: mesh là dải chạy dọc đường cong, UV.x = mét ngang dòng, UV.y = mét xuôi dòng
+//     → vệt sáng / bọt trôi theo dòng kể cả khi dòng uốn cong
+//   - mịn (lọc tuyến tính, chuyển màu mềm) cho hợp địa hình và cây vẽ tay; muốn kiểu pixel thì đặt pixel_size > 0
+//   - trong nhẹ sát bờ (thấy đáy), phản chiếu bầu trời khi nhìn xiên, gợn sóng nhỏ trôi theo dòng
+shader_type spatial;
+render_mode cull_disabled, depth_draw_always, specular_schlick_ggx;
+
+uniform float width = 6.0;                    // m (FlowWater ghi)
+uniform float length_m = 30.0;                // m (FlowWater ghi)
+uniform float flow_speed = 1.4;               // m/s ở giữa dòng
+uniform float bank_slowdown : hint_range(0.0, 1.0) = 0.45;
+uniform float pixel_size = 0.0;
+
+uniform vec4 color_shallow : source_color = vec4(0.42, 0.74, 0.78, 1.0);
+uniform vec4 color_mid : source_color = vec4(0.27, 0.56, 0.74, 1.0);
+uniform vec4 color_deep : source_color = vec4(0.16, 0.38, 0.6, 1.0);
+uniform vec4 color_light : source_color = vec4(0.72, 0.9, 0.96, 1.0);
+uniform vec4 color_foam : source_color = vec4(0.97, 0.99, 1.0, 1.0);
+uniform vec4 color_sky : source_color = vec4(0.75, 0.88, 0.95, 1.0);
+
+// Độ sâu (m) để từ màu cạn chuyển sang màu sâu; số bậc màu (cel) và độ mềm giữa các bậc
+uniform float depth_scale = 1.6;
+uniform float color_steps = 3.0;
+uniform float step_softness = 0.25;
+// Bọt bờ: độ dày nước (m) dưới mức này thì trắng
+uniform float foam_depth = 0.22;
+// Bọt đầu / cuối dải (m) – chỗ thác đổ xuống / nước sắp đổ qua thác
+uniform float start_foam = 0.0;
+uniform float end_foam = 0.0;
+// Vệt sáng trôi theo dòng
+uniform float streak_across = 0.35;           // chu kỳ / m ngang dòng
+uniform float streak_along = 0.06;            // chu kỳ / m dọc dòng (nhỏ = vệt dài)
+uniform float streak_amount = 0.42;           // tỉ lệ diện tích vệt sáng
+uniform float meander = 0.6;
+// Độ trong sát bờ (0 = đục) và phản chiếu trời khi nhìn xiên
+uniform float clarity = 0.35;
+uniform float fresnel = 0.35;
+uniform float ripple_height = 0.035;
+uniform float emission_strength = 0.06;
+
+uniform sampler2D noise_sampler : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform sampler2D depth_texture : hint_depth_texture;
+uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
+
+varying vec3 w_normal;
+
+vec2 px(vec2 v) {
+	return pixel_size > 0.0 ? floor(v / pixel_size) * pixel_size : v;
+}
+
+float linearize_depth(mat4 inv_proj, vec2 uv, float depth) {
+	vec3 ndc;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	ndc = vec3(uv, depth) * 2.0 - 1.0;
+#else
+	ndc = vec3(uv * 2.0 - 1.0, depth);
+#endif
+	vec4 view = inv_proj * vec4(ndc, 1.0);
+	view.xyz /= view.w;
+	return -view.z;
+}
+
+// Tốc độ trôi tại điểm ngang dòng x (giữa nhanh, sát bờ chậm)
+float speed_at(float x) {
+	float centre = 1.0 - abs(x / max(width, 0.01) * 2.0 - 1.0);
+	return flow_speed * (1.0 - bank_slowdown * (1.0 - smoothstep(0.0, 0.7, centre)));
+}
+
+void vertex() {
+	float along = UV.y;
+	float pin = smoothstep(0.0, 0.6, along) * smoothstep(0.0, 0.6, length_m - along);
+	float t = TIME * flow_speed;
+	float w1 = sin(along * 2.2 - t * 2.4 + UV.x * 0.9);
+	float w2 = sin(along * 3.7 - t * 3.1 - UV.x * 1.3 + 1.7);
+	VERTEX.y += (w1 * 0.6 + w2 * 0.4) * ripple_height * pin;
+	// pháp tuyến gợn (xấp xỉ) cho ánh nắng lấp lánh
+	float dx = cos(along * 2.2 - t * 2.4 + UV.x * 0.9) * 0.9 * 0.6 - cos(along * 3.7 - t * 3.1 - UV.x * 1.3 + 1.7) * 1.3 * 0.4;
+	float dz = cos(along * 2.2 - t * 2.4 + UV.x * 0.9) * 2.2 * 0.6 + cos(along * 3.7 - t * 3.1 - UV.x * 1.3 + 1.7) * 3.7 * 0.4;
+	NORMAL = normalize(vec3(-dx * ripple_height * 2.0, 1.0, -dz * ripple_height * 2.0));
+}
+
+void fragment() {
+	vec2 p = px(UV);                          // x ngang dòng, y xuôi dòng (m)
+	float t = TIME;
+	float sp = speed_at(p.x);
+
+	// --- độ dày nước nhìn theo tia camera (depth buffer) ---
+	float surface_depth = linearize_depth(INV_PROJECTION_MATRIX, SCREEN_UV, FRAGCOORD.z);
+	float wob_n = texture(noise_sampler, vec2(p.x * 0.11, (p.y - t * sp) * 0.05)).r - 0.5;
+	vec2 ref_uv = SCREEN_UV + vec2(wob_n) * 0.012;
+	float bed = linearize_depth(INV_PROJECTION_MATRIX, ref_uv, texture(depth_texture, ref_uv).r);
+	if (bed < surface_depth) {
+		ref_uv = SCREEN_UV;
+		bed = linearize_depth(INV_PROJECTION_MATRIX, SCREEN_UV, texture(depth_texture, SCREEN_UV).r);
+	}
+	float thick = max(bed - surface_depth, 0.0);
+	// đổi độ dày theo tia → độ sâu gần đúng (camera nhìn chéo ~45°)
+	float depth = thick * 0.7;
+
+	// --- màu theo độ sâu: vài bậc, chuyển mềm ---
+	float d = clamp(depth / depth_scale, 0.0, 1.0);
+	float steps = max(color_steps - 1.0, 1.0);
+	float f = d * steps;
+	float band = (floor(f) + smoothstep(0.5 - step_softness, 0.5 + step_softness, fract(f))) / steps;
+	vec3 col = band < 0.5 ? mix(color_shallow.rgb, color_mid.rgb, band * 2.0) : mix(color_mid.rgb, color_deep.rgb, band * 2.0 - 1.0);
+
+	// trong sát bờ: thấy đáy (ảnh màn hình phía dưới), nhuộm màu nước
+	vec3 under = texture(screen_texture, ref_uv).rgb;
+	float see = clarity * (1.0 - smoothstep(0.0, 0.9, depth));
+	col = mix(col, under * color_shallow.rgb * 1.4, see);
+
+	// --- vệt sáng trôi theo dòng (2 lớp lệch tốc độ + uốn ngang chậm) ---
+	float mx = (texture(noise_sampler, vec2(0.31, (p.y - t * sp * 0.5) * 0.02)).r - 0.5) * meander * 2.0;
+	float x = p.x + mx;
+	float n1 = texture(noise_sampler, vec2(x * streak_across, (p.y - t * sp) * streak_along)).r;
+	float n2 = texture(noise_sampler, vec2(x * streak_across * 1.7 + 0.37, (p.y - t * sp * 1.3) * streak_along * 1.6 + 0.19)).r;
+	float n = (n1 + n2) * 0.5;
+	float th = 1.0 - streak_amount;
+	float streak = smoothstep(th - 0.03, th + 0.03, n);
+	float sparkle = smoothstep(th + 0.12, th + 0.16, n);
+	col = mix(col, color_light.rgb, streak * 0.6);
+	col = mix(col, color_foam.rgb, sparkle * 0.7);
+
+	// --- bọt: sát bờ (nước mỏng), đầu / cuối dải ---
+	float fn = texture(noise_sampler, vec2(p.x * 0.4 + 0.5, (p.y - t * sp * 0.6) * 0.25)).r;
+	float foam_line = foam_depth * (0.6 + fn * 0.9);
+	float foam = 1.0 - smoothstep(foam_line * 0.7, foam_line, depth);
+	if (start_foam > 0.0) {
+		foam = max(foam, 1.0 - smoothstep(start_foam * (0.4 + fn), start_foam * (0.6 + fn * 1.2), p.y));
+	}
+	if (end_foam > 0.0) {
+		float de = length_m - p.y;
+		foam = max(foam, 1.0 - smoothstep(end_foam * (0.4 + fn), end_foam * (0.6 + fn * 1.2), de));
+	}
+	col = mix(col, color_foam.rgb, foam);
+
+	// --- phản chiếu trời khi nhìn xiên ---
+	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * fresnel;
+	col = mix(col, color_sky.rgb, fr);
+
+	ALBEDO = col;
+	ROUGHNESS = 0.25;
+	SPECULAR = 0.35;
+	EMISSION = col * emission_strength;
+}

@@ -1,0 +1,122 @@
+@tool
+class_name FlowWater
+extends Node3D
+
+## Dòng nước chảy theo đường cong (sông, suối) – shader flow_water.gdshader (màu theo độ sâu, bọt bờ,
+## vệt sáng trôi xuôi dòng). Không có va chạm.
+## `points`: các điểm tim dòng (cục bộ, theo thứ tự xuôi dòng, đã đủ mịn – mỗi đoạn ≤ ~2 m cho cong mượt);
+## y của điểm là độ cao mặt nước. Mesh dải dựng lúc _ready (không lưu vào scene); mỗi FlowWater
+## giữ một bản vật liệu riêng (width / length_m / tốc độ / bọt khác nhau).
+
+@export var points := PackedVector3Array():
+	set(v):
+		points = v
+		_rebuild()
+@export_range(0.5, 40.0, 0.1, "or_greater") var width := 6.0:
+	set(v):
+		width = v
+		_rebuild()
+@export_range(0.0, 10.0, 0.1) var flow_speed := 1.4:
+	set(v):
+		flow_speed = v
+		_rebuild()
+## Bọt trắng ở đầu dòng (chỗ thác đổ xuống) / cuối dòng (trước khi đổ qua thác), m. 0 = tắt
+@export_range(0.0, 6.0, 0.1) var start_foam := 0.0:
+	set(v):
+		start_foam = v
+		_rebuild()
+@export_range(0.0, 6.0, 0.1) var end_foam := 0.0:
+	set(v):
+		end_foam = v
+		_rebuild()
+## Bề rộng ở đầu / cuối dòng (m, 0 = như `width`): thu hẹp dần trong `taper_length` m cuối – dùng ở chỗ nối thác
+## (mép vách hai bên thác thấp hơn bờ, dải nước rộng hơn lòng sông sẽ lòi ra ngoài vách)
+@export var start_width := 0.0:
+	set(v):
+		start_width = v
+		_rebuild()
+@export var end_width := 0.0:
+	set(v):
+		end_width = v
+		_rebuild()
+@export var taper_length := 2.5
+## Vật liệu gốc (flow_water_material.tres) – nhân bản cho từng dòng
+@export var material: ShaderMaterial:
+	set(v):
+		material = v
+		_rebuild()
+
+var _mi: MeshInstance3D
+
+
+func _ready() -> void:
+	_rebuild()
+
+
+func _rebuild() -> void:
+	if not is_node_ready():
+		return
+	if _mi == null:
+		_mi = MeshInstance3D.new()
+		_mi.name = "Water"
+		_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_mi)   # không gán owner → không lưu vào scene
+	if points.size() < 2:
+		_mi.mesh = null
+		return
+	var res := _ribbon()
+	_mi.mesh = res[0]
+	if material:
+		var m: ShaderMaterial = material.duplicate()
+		m.set_shader_parameter(&"width", width)
+		m.set_shader_parameter(&"length_m", res[1])
+		m.set_shader_parameter(&"flow_speed", flow_speed)
+		m.set_shader_parameter(&"start_foam", start_foam)
+		m.set_shader_parameter(&"end_foam", end_foam)
+		_mi.material_override = m
+
+
+## Dải lưới dọc points: 7 đỉnh ngang dòng; UV = (mét ngang dòng, mét xuôi dòng)
+func _ribbon() -> Array:
+	var across := 7
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var norms := PackedVector3Array()
+	var n := points.size()
+	var total := 0.0
+	for i in range(1, n):
+		total += Vector2(points[i].x, points[i].z).distance_to(Vector2(points[i - 1].x, points[i - 1].z))
+	var dist := 0.0
+	for i in n:
+		if i > 0:
+			dist += Vector2(points[i].x, points[i].z).distance_to(Vector2(points[i - 1].x, points[i - 1].z))
+		var a := points[maxi(i - 1, 0)]
+		var b := points[mini(i + 1, n - 1)]
+		var tdir := Vector2(b.x - a.x, b.z - a.z).normalized()
+		var left := Vector2(tdir.y, -tdir.x)   # bên trái nhìn xuôi dòng → UV.x = 0
+		var w := width
+		if start_width > 0.0 and dist < taper_length:
+			w = lerpf(start_width, width, smoothstep(0.0, taper_length, dist))
+		if end_width > 0.0 and total - dist < taper_length:
+			w = lerpf(end_width, w, smoothstep(0.0, taper_length, total - dist))
+		for k in across:
+			var u := float(k) / (across - 1)
+			var o := left * (0.5 - u) * w
+			verts.append(Vector3(points[i].x + o.x, points[i].y, points[i].z + o.y))
+			uvs.append(Vector2(u * width, dist))   # UV.x theo bề rộng gốc để vệt sáng không bị co
+			norms.append(Vector3.UP)
+	var idx := PackedInt32Array()
+	for i in n - 1:
+		for k in across - 1:
+			var a := i * across + k
+			var c := a + across
+			idx.append_array([a, c, a + 1, a + 1, c, c + 1])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return [mesh, dist]

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/flora_card.gdshader" id="1_8j6vc"]
+[ext_resource type="Texture2D" path="res://assets/textures/flora/fern.png" id="2_01aet"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/flora/fern_tall_mesh.res" id="3_p24ix"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_n8xph"]
+render_priority = 0
+shader = ExtResource("1_8j6vc")
+shader_parameter/tex = ExtResource("2_01aet")
+shader_parameter/color = Color(0.38, 0.76, 0.3, 1)
+shader_parameter/shade_color = Color(0.05, 0.32, 0.2, 1)
+shader_parameter/shade_bottom = null
+shader_parameter/shade_top = 1.3899978
+shader_parameter/detail = null
+shader_parameter/light_steps = null
+shader_parameter/flat_normal = null
+shader_parameter/sway = 0.08
+shader_parameter/tint_variation = null
+
+[node name="FernTall" type="Node3D" unique_id=832698828]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1870017064]
+material_override = SubResource("ShaderMaterial_n8xph")
+mesh = ExtResource("3_p24ix")

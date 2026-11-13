@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/tree_variants/autumn_lite_trunk.res" id="1_88ufv"]
+[ext_resource type="Texture2D" path="res://assets/textures/tree_bark_painted.png" id="2_7v4jq"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/tree_variants/autumn_lite_canopy.res" id="3_0sivx"]
+[ext_resource type="Shader" path="res://assets/shaders/tree.gdshader" id="4_c6uqn"]
+[ext_resource type="Texture2D" path="res://assets/textures/leaf_masks/leaf_maple.png" id="5_xfum8"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qsd8k"]
+cull_mode = 2
+albedo_color = Color(0.7835, 0.7205, 0.67850006, 1)
+albedo_texture = ExtResource("2_7v4jq")
+uv1_scale = Vector3(1.4, 0.9, 1.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kchvt"]
+render_priority = 0
+shader = ExtResource("4_c6uqn")
+shader_parameter/color = Color(1, 0.72, 0.22, 1)
+shader_parameter/shade_color = Color(0.82, 0.3, 0.1, 1)
+shader_parameter/shade_bottom = 5.819705
+shader_parameter/shade_top = 25.312862
+shader_parameter/alpha = ExtResource("5_xfum8")
+shader_parameter/leaves_scale = 0.435
+shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.35
+shader_parameter/tint_variation = 0.15
+
+[node name="Tree" type="Node3D" unique_id=948820317]
+
+[node name="Cylinder" type="MeshInstance3D" parent="." unique_id=138659413]
+mesh = ExtResource("1_88ufv")
+surface_material_override/0 = SubResource("StandardMaterial3D_qsd8k")
+
+[node name="Icosphere" type="MeshInstance3D" parent="." unique_id=944954926]
+mesh = ExtResource("3_0sivx")
+surface_material_override/0 = SubResource("ShaderMaterial_kchvt")

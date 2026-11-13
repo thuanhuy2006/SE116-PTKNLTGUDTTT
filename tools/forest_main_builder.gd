@@ -897,7 +897,6 @@ func _zone1() -> void:
 	wall.set("width", 12.4)
 	wall.position = (_p(30, 115) + _p(42, 115)) / 2.0 - _offset(g)
 	_add(g, wall)
-	_hint(g, 45, 126, "Vật sáng lên khi lại gần thì tương tác được – chém mành dây leo để mở lối.")
 	# (18) Bí mật nhỏ: vách bụi giả (bụi không có va chạm) che hốc phía tây
 	for z in [139, 141, 143, 145]:
 		_fake_bush(g, Vector3(10.2, _y(0), z))
@@ -931,7 +930,7 @@ func _zone2() -> void:
 		_add(g, post)
 		posts.append(post)
 	posts[2].set("bloomed", false)
-	posts[2].set("closed_text", "Dây leo cọc 3 khép nụ, co cứng – chém không đứt. Con sóc trộm đã lấy mất nụ hoa!")
+	posts[2].set("closed_text", "Dây leo khép nụ – thiếu nụ hoa.")
 	var puzzle := Node3D.new()
 	puzzle.name = "VinePuzzle_Go"
 	puzzle.set_script(load("res://components/puzzle/vine_puzzle.gd"))
@@ -949,7 +948,6 @@ func _zone2() -> void:
 		f.position = _p(fx[i], 101.0) - _offset(g)
 		f.scale = Vector3.ONE * 1.6
 		_add(g, f)
-	_hint(g, 60.5, 98, "Hoa nở từ trái sang phải: vàng → hồng → xanh. Chém đứt dây leo cùng màu theo đúng thứ tự – sai thì dây mọc lại.")
 	_gate_line(g, "Gate_Chest1", _p(66, 92), _p(66, 98), [puzzle], true, true)
 	_chest(g, 68, 95, "Rương 1", 10)
 	# Tổ ong giữ nụ hoa (sóc S1 ném lên – xem _squirrel_routes), treo dưới cây ở góc tây bắc bãi (17, 77)
@@ -966,10 +964,9 @@ func _zone2() -> void:
 	hive.set("target", hive.get_path_to(posts[2]))
 	hive.set("ground_drop", 2.7)
 	hive.set("item_color", Color(0.4, 0.55, 1.0))
-	hive.set("picked_text", "Đã lấy lại nụ hoa – dây leo cọc 3 nở hoa xanh! Lên gò chém dây leo theo thứ tự hoa.")
+	hive.set("picked_text", "Đã lấy lại nụ hoa!")
 	# Cổng bụi gai chặn lối sang trại
 	_gate_line(g, "Gate_Trai", _p(75, 84), _p(75, 92), [puzzle], true, true)
-	_hint(g, 71, 88, "Bụi gai chặn lối sang trại – chém đứt 3 dây leo hoa trên gò theo thứ tự để mở.")
 	_note(40, 86, "(2) Chuỗi chính: sóc trộm nụ hoa → tổ ong (3 đợt ong) → 3 cọc dây leo hoa → cổng sang trại")
 
 
@@ -983,7 +980,6 @@ func _hub() -> void:
 	bedo.name = "WeaponPedestal_BeDo"
 	bedo.position = _p(89, 79)
 	_add(g, bedo)
-	_hint(g, 92, 95, "Lửa trại: nghỉ, lưu game, hồi máu. Thợ rèn chỉ nâng cấp vũ khí sau khi bạn qua màn.")
 
 
 ## 3 Thung lũng gỗ đổ – né lợn húc, đánh sau lưng bọ giáp. Kênh nước chia lòng suối làm hai.
@@ -1019,7 +1015,6 @@ func _zone3() -> void:
 		st.set("source", st.get_path_to(sw))
 		st.set("rise_height", 7.0)
 		st.set("linger", 1.0e9)
-	_hint(g, 151, 123, "Chém đá để đẩy nó lăn lên công tắc – bậc rễ sẽ trồi lên qua kênh.")
 
 	# (6) Cầu mục ra đảo nhỏ cuối kênh → củ rễ thứ 3 + Hổ phách
 	_add(g, CrumbleBridge.make("CrumbleBridge_Islet", Vector3(158, _y(-2) - 0.15, 142), Vector3(6.0, 0.3, 2.0)))
@@ -1086,7 +1081,6 @@ func _zone3_v2(g: Node3D) -> void:
 	net.set("branches", br)
 	net.set("trunk", PackedVector2Array(Z3_TRUNK))
 	_root_net = net
-	_hint(g, 147, 109, "Rễ to này chạy từ bụi gai cổng bắc trại xuống đây, tỏa ra 3 củ rễ trong thung lũng – chém đứt cả 3.")
 	_note(150, 112, "(7) Bộ rễ: 3 củ rễ (chân thác · bờ đông qua bậc rễ · đảo nhỏ) → bụi gai cổng bắc trại héo")
 
 	# (5) Khúc gỗ treo trên công tắc nặng trước hang rương 2 (vách bắc): chém cọc buộc dây
@@ -1099,7 +1093,6 @@ func _zone3_v2(g: Node3D) -> void:
 	_add(g, hl)
 	_gate_line(g, "Gate_Chest2", _p(174, 104.6), _p(180, 104.6), [bsw], true, true)
 	_chest(g, 177, 99.6, "Rương 2", 10)
-	_hint(g, 176, 108, "Khúc gỗ treo lủng lẳng trên công tắc nặng… chém đứt dây ở cọc buộc – hoặc dụ Lợn rừng đâm vào cột giá.")
 
 	# (20) Đấu trường đỉnh thác: suối trên vành chia đôi bãi, chạm nước là rơi xuống thác
 	_enemy(g, S_RABBIT, 149, 91)
@@ -1224,7 +1217,6 @@ func _corridor() -> void:
 	var g := _group(_gp, "Corridor")
 	_note(100, 50, "Hành lang bắc – bụi gai héo khi chém đứt 3 củ rễ (khu 3)")
 	_gate_line(g, "Gate_HubNorth", _p(94, 67), _p(106, 67), [_root_net], true, true)
-	_hint(g, 100, 72, HUB_NORTH_HINT)
 	_enemy(g, S_RABBIT, 99, 41)
 	_enemy(g, S_RABBIT, 85, 29)
 	# Giới thiệu Nhện rừng: 1 con đứng riêng giữa hành lang
@@ -1242,7 +1234,6 @@ func _zone4() -> void:
 	zone.position = Vector3(43, 8, 36)
 	_zone4_config(zone)
 	_add(g, zone)
-	_hint(g, 63, 41, Z4_HINT)
 	# Quái ban ngày trên nền
 	for i in 3:
 		var a := i * TAU / 3.0
@@ -1312,13 +1303,12 @@ func _zone4_maze(g: Node3D) -> void:
 	var gate_out := ThornHedge.make("ThornGate_MazeOut", _p(MAZE_X0 + MAZE_EXIT_COL * 6 + 2, MAZE_Z0 - 1) - _offset(g), 4.6, 0.0, 2.6, 1.6)
 	gate_out.set("cuttable", false)
 	_add(g, gate_out)
-	_hint(g, 52, 58, "Gai sắt chắn cửa mê cung – chỉ cuộn lại khi đêm xuống. Trong sương không thấy trời để đổi giờ: chém lồng đom đóm, đàn đom đóm dẫn đường tới đền ở cuối mê cung.")
 	var fog: Node3D = load(S_FOG).new()
 	fog.name = "NightFog"
 	fog.set("rect", MAZE_FOG_RECT)
 	fog.set("floor_y", _y(0))
-	fog.set("player_radius", 1.2)
-	fog.set("density", 1.15)
+	fog.set("player_radius", 0.0)   # sương phủ kín cả Foxy – chỉ đom đóm soi đường
+	fog.set("density", 1.4)
 	_add(g, fog)
 	var path := _maze_world_path()
 	var lan_in: Node3D = load(S_LANTERN).new()
@@ -1369,14 +1359,12 @@ func _zone4_nook(g: Node3D) -> void:
 	vine.step_width = 1.6
 	vine.step_offset = 0.35
 	_add(g, vine)
-	_hint(g, 23, 32, "Ban ngày dây leo mọc bậc lá – nhảy lên từng bậc để lên gờ đá. Nạp năng lượng ở đền rồi đổi sang ngày.")
 	_note(18, 30, "(9) Hõm cuối mê cung – đền nạp + dây leo (ngày) lên gờ")
 
 
 ## (10) Đền nạp trên gờ (đổi sang đêm để nấm nhún phát sáng)
 func _zone4_ledge(g: Node3D) -> void:
 	_shrine(g, "Shrine_Ledge", _p(37, 19), 0.0)
-	_hint(g, 41, 25, "Đêm xuống, nấm phát sáng – đáp lên mũ nấm để bật lên tán cây. Nạp năng lượng ở đền rồi đổi sang đêm.")
 
 
 ## (11) Tán cây: 2 Sói tinh anh (luôn có mặt) + cổng bụi đầu cầu treo – hạ cả hai thì mở
@@ -1394,7 +1382,6 @@ func _zone4_wolves(g: Node3D) -> void:
 	var wp: Array[NodePath] = [clear.get_path_to(w1), clear.get_path_to(w2)]
 	clear.set("enemies", wp)
 	_gate_line(g, "Gate_WolfBridge", _p(71, 11.5) - _offset(g), _p(71, 20.5) - _offset(g), [clear], true, true)
-	_hint(g, 59, 15, "Hai Sói tinh anh chặn đầu cầu treo – hạ cả hai thì cổng bụi mới mở.")
 	_note(63, 19, "(11) Tán cây – 2 Sói tinh anh, cổng bụi đầu cầu mở khi hạ hết sói")
 
 	# Khu ẩn H3 – vách đá nứt chắn bậc xuống hầm rễ (Búa)
@@ -1432,7 +1419,6 @@ func _bridge() -> void:
 	logs.set("interval", 5.0)
 	logs.set("speed", 5.0)
 	_add(g, logs)
-	_hint(g, 69, 17, "Gỗ lăn trên cầu! Nhảy qua hoặc né đúng lúc.")
 
 
 ## 5 Đấu trường tán cổ thụ – 3 đợt 16 quái. Thắng: mở cổng boss + lối tắt T3 (nhảy xuống về trại)
@@ -1491,7 +1477,6 @@ func _zone5() -> void:
 	for t in [[149, 35], [167, 41], [159, 27]]:
 		_stump(g, t[0], t[1])
 	_chest(g, 187, 13, "Rương 4", 10)
-	_hint(g, 131, 17, "Đấu trường: hạ hết 3 đợt để mở cổng boss và lối tắt về trại.")
 	var goal := _area("BossGate_Goal", S_GOAL, Vector3(12, 4, 3))
 	goal.position = _p(157, -5, 2.0)
 	_add(g, goal)
@@ -1539,8 +1524,6 @@ func _hidden_h1() -> void:
 	mill.set("on_time", 12.0)
 	_add(h1, mill)
 	_lift(h1, "Lift_H1", Vector3(-23.5, _y(0) - 0.2, 107), mill, _y(2) - _y(0))
-	_hint(h1, -3, 98, "Đá này quá nặng để chém – thử quạt nó lăn đi!")
-	_hint(h1, -17, 99, "Cối gió nối với bệ đá sau cổng rễ. Quạt cho cối quay rồi chạy lên bệ!")
 	_chest(h1, -31, 106, "Rương lớn H1", 30)
 	for i in 8:
 		var a := i * TAU / 8.0
@@ -1594,7 +1577,6 @@ func _hidden_h3() -> void:
 	_add(h3, WeaponPushBoulder.make_boulder("HammerBoulder_H3", _p(1, 31), &"Hammer", 2, Color(1.0, 0.5, 0.35)))
 	var sw := _switch(h3, "Switch_H3", _p(1, 23), 0, 0.0, false)
 	_gate_line(h3, "Gate_H3", _p(-8, 22), _p(-8, 28), [sw], true, true)
-	_hint(h3, -1, 34, "Tảng đá mắc kẹt – đập búa (sóng chấn) cho nó lăn lên công tắc.")
 	for p in [[-15, 15], [-19, 33], [-13, 27], [-21, 21]]:
 		var e := _enemy(h3, S_BEETLE, p[0], p[1], 0.0)
 		e.set("max_hp", 9.0)
@@ -1624,7 +1606,6 @@ func _hidden_h4() -> void:
 		_add(h4, st)
 		stakes.append(st)
 	_gate_line(h4, "Gate_H4Shrine", _p(218, 14.5), _p(222, 14.5), stakes, true, true)
-	_hint(h4, 211, 27, "Ba cọc gỗ giữ cổng rễ điện thờ. Đập búa cho cả ba lún xuống!")
 	var arena := _area("Arena_H4", S_ARENA, Vector3(16, 6, 10))
 	arena.position = _p(220, 7, 2.0)
 	arena.set("title", "Điện thờ ngọn cổ thụ")

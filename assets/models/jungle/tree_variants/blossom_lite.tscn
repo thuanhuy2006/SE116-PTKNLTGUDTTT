@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/tree_variants/blossom_lite_trunk.res" id="1_mkk3a"]
+[ext_resource type="Texture2D" path="res://assets/textures/tree_bark_painted.png" id="2_re6e0"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/tree_variants/blossom_lite_canopy.res" id="3_jcogy"]
+[ext_resource type="Shader" path="res://assets/shaders/tree.gdshader" id="4_24rvt"]
+[ext_resource type="Texture2D" path="res://assets/textures/leaf_masks/leaf_heart.png" id="5_4yv4o"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ab82l"]
+cull_mode = 2
+albedo_color = Color(0.80450004, 0.7345, 0.7205, 1)
+albedo_texture = ExtResource("2_re6e0")
+uv1_scale = Vector3(1.4, 0.9, 1.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_xs5xk"]
+render_priority = 0
+shader = ExtResource("4_24rvt")
+shader_parameter/color = Color(1, 0.74, 0.92, 1)
+shader_parameter/shade_color = Color(0.78, 0.36, 0.72, 1)
+shader_parameter/shade_bottom = 8.2743435
+shader_parameter/shade_top = 22.608555
+shader_parameter/alpha = ExtResource("5_4yv4o")
+shader_parameter/leaves_scale = 0.406
+shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.35
+shader_parameter/tint_variation = 0.15
+
+[node name="Tree" type="Node3D" unique_id=813430712]
+
+[node name="Cylinder" type="MeshInstance3D" parent="." unique_id=1133321004]
+mesh = ExtResource("1_mkk3a")
+surface_material_override/0 = SubResource("StandardMaterial3D_ab82l")
+
+[node name="Icosphere" type="MeshInstance3D" parent="." unique_id=1570690710]
+mesh = ExtResource("3_jcogy")
+surface_material_override/0 = SubResource("ShaderMaterial_xs5xk")

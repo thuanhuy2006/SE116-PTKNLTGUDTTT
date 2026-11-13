@@ -17,15 +17,20 @@ enum TimeRule { ANY, DAY_ONLY, NIGHT_ONLY }
 ## Mở rồi thì không đóng lại nữa
 @export var stay_open := false
 @export var open_depth := 3.2
+## Lần đầu cổng mở (do câu đố) thì lia camera tới cho người chơi thấy (CameraFocus). Cổng theo giờ thì không.
+@export var announce := true
 
 var is_open := false
 var _locked_open := false
+var _announced := false
+var _age := 0.0
 @onready var _bars: Node3D = $Bars
 @onready var _body: StaticBody3D = $Body
 var _tween: Tween
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	_age += delta
 	var want := _condition()
 	if _locked_open:
 		want = true
@@ -57,6 +62,10 @@ func _condition() -> bool:
 
 func _set_open(open: bool) -> void:
 	is_open = open
+	# Mở lúc vừa vào màn (điều kiện đã thỏa sẵn) thì không lia
+	if open and announce and not _announced and _age > 1.0 and time_rule == TimeRule.ANY:
+		_announced = true
+		CameraFocus.show(self, global_position)
 	for c in _body.get_children():
 		if c is CollisionShape3D:
 			c.set_deferred("disabled", open)

@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/tree_variants/conifer_trunk.res" id="1_yoo3u"]
+[ext_resource type="Texture2D" path="res://assets/textures/tree_bark_painted.png" id="2_4u00b"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/tree_variants/conifer_canopy.res" id="3_clv6x"]
+[ext_resource type="Shader" path="res://assets/shaders/tree.gdshader" id="4_clrgi"]
+[ext_resource type="Texture2D" path="res://assets/textures/leaf_masks/leaf_pine.png" id="5_7h26p"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sm30w"]
+cull_mode = 2
+albedo_color = Color(0.81850004, 0.7345, 0.67850006, 1)
+albedo_texture = ExtResource("2_4u00b")
+uv1_scale = Vector3(1.4, 0.9, 1.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ara14"]
+render_priority = 0
+shader = ExtResource("4_clrgi")
+shader_parameter/color = Color(0.34, 0.7, 0.5, 1)
+shader_parameter/shade_color = Color(0.06, 0.32, 0.27, 1)
+shader_parameter/shade_bottom = 2.241939
+shader_parameter/shade_top = 24.062057
+shader_parameter/alpha = ExtResource("5_7h26p")
+shader_parameter/leaves_scale = 0.4
+shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.35
+shader_parameter/tint_variation = 0.15
+
+[node name="Tree" type="Node3D" unique_id=2043974382]
+
+[node name="Cylinder" type="MeshInstance3D" parent="." unique_id=232653343]
+mesh = ExtResource("1_yoo3u")
+surface_material_override/0 = SubResource("StandardMaterial3D_sm30w")
+
+[node name="Icosphere" type="MeshInstance3D" parent="." unique_id=1666279400]
+mesh = ExtResource("3_clv6x")
+surface_material_override/0 = SubResource("ShaderMaterial_ara14")

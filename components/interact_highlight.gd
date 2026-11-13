@@ -17,7 +17,8 @@ const GRASS_WIND := "res://assets/shaders/grass_wind.gdshader"
 @export var max_height_diff := 4.0
 @export var scan_interval := 0.15
 @export var fade_speed := 5.0
-@export var glow_color := Color(1.0, 0.86, 0.5)
+## Màu xanh lơ – nổi trên nền cỏ xanh / lá vàng / đất nâu (vàng cũ bị lẫn với nền)
+@export var glow_color := Color(0.1, 0.9, 1.0)
 
 ## node → { "s": độ sáng hiện tại, "on": đang trong tầm, "mats": [[mesh, material, overlay cũ], ...] }
 var _items := {}

@@ -47,6 +47,14 @@ var _halo: MeshInstance3D
 var _icon: Node3D
 var _arrow: EdgeArrow
 var _t := 0.0
+## Món đồ bị giữ trong bọc mật giữa bầy ong (thấy rõ phần thưởng), vòng hạt sáng dần theo số ong bị hạ
+var _seal: Node3D
+var _seal_mat: StandardMaterial3D
+var _orbs: Array[MeshInstance3D] = []
+var _orb_on: StandardMaterial3D
+var _orb_off: StandardMaterial3D
+var _killed_prev := 0
+var _wave_size := 0
 
 
 func _ready() -> void:
@@ -88,7 +96,19 @@ func _ready() -> void:
 
 
 func status_text() -> String:
-	return "Bầy ong từ tổ vỡ – đợt %d/%d · còn %d ong" % [_wave, waves.size(), _remaining()]
+	return "Hạ hết bầy ong để lấy lại %s · đợt %d/%d · còn %d ong" % [item_name, _wave, waves.size(), _remaining()]
+
+
+## Tổng số ong của mọi đợt / số đã bị hạ
+func total_bees() -> int:
+	var n := 0
+	for w in waves:
+		n += w
+	return n
+
+
+func killed_bees() -> int:
+	return _killed_prev + maxi(_wave_size - _remaining(), 0) if state == State.SWARM else (total_bees() if state >= State.CLEARED else 0)
 
 
 ## Điểm sóc ném đồ tới (thân tổ)
@@ -136,10 +156,13 @@ func _process(delta: float) -> void:
 	_icon.visible = marked
 	_arrow.track(item_point(), marked)
 	if state == State.SWARM:
+		_update_seal()
 		if _remaining() == 0:
 			if _wave < waves.size():
+				_killed_prev += _wave_size
 				_spawn_wave()
 			else:
+				_killed_prev += _wave_size
 				_clear()
 
 
@@ -201,6 +224,7 @@ func _drop() -> void:
 		get_tree().call_group("hud", "flash_message", "Tổ ong vỡ – bầy ong nổi giận! Hạ hết để lấy lại %s." % item_name, 2.5)
 		running = true
 		state = State.SWARM
+		_build_seal()
 		_spawn_wave())
 
 
@@ -218,6 +242,7 @@ func _remaining() -> int:
 
 func _spawn_wave() -> void:
 	var n := waves[_wave]
+	_wave_size = n
 	_wave += 1
 	var base := _ground()
 	for i in n:
@@ -236,9 +261,60 @@ func _spawn_wave() -> void:
 		get_tree().call_group("hud", "flash_message", "Thêm ong kéo tới!", 1.2)
 
 
+## Bọc mật giữ món đồ ở chỗ nó sẽ rơi ra + vòng hạt (mỗi con ong một hạt)
+func _build_seal() -> void:
+	_seal = Node3D.new()
+	_seal.name = "SealedItem"
+	_seal.top_level = true
+	add_child(_seal)
+	_seal.global_position = _ground() + Vector3(0, 0, 1.6)
+	_seal_mat = StandardMaterial3D.new()
+	_seal_mat.albedo_color = Color(1.0, 0.72, 0.2, 0.45)
+	_seal_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_seal_mat.emission_enabled = true
+	_seal_mat.emission = Color(1.0, 0.6, 0.15)
+	_seal_mat.emission_energy_multiplier = 0.4
+	_seal_mat.roughness = 0.2
+	var bubble := Vis.node(_seal, "Honey", Vis.sphere(0.55, 1.1), _seal_mat, Vector3(0, 0.9, 0))
+	bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := Vis.mat(item_color, true).duplicate() as StandardMaterial3D
+	var bud := Vis.node(_seal, "Bud", Vis.sphere(0.2, 0.5), m, Vector3(0, 0.9, 0))
+	bud.scale = Vector3(0.9, 1.0, 0.9)
+	_orb_off = StandardMaterial3D.new()
+	_orb_off.albedo_color = Color(0.35, 0.3, 0.2)
+	_orb_on = StandardMaterial3D.new()
+	_orb_on.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_orb_on.albedo_color = Color(1.0, 0.85, 0.3)
+	var n := total_bees()
+	for i in n:
+		var a := TAU * i / n
+		var o := Vis.node(_seal, "Orb%d" % i, Vis.sphere(0.09, 0.18), _orb_off, Vector3(cos(a) * 1.25, 0.12, sin(a) * 1.25))
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_orbs.append(o)
+
+
+func _update_seal() -> void:
+	if _seal == null:
+		return
+	var k := killed_bees()
+	for i in _orbs.size():
+		_orbs[i].material_override = _orb_on if i < k else _orb_off
+	var bub := _seal.get_node("Honey") as Node3D
+	bub.scale = Vector3.ONE * (1.0 + sin(_t * 3.0) * 0.04)
+	_seal.get_node("Bud").rotation.y += get_process_delta_time() * 1.5
+
+
 func _clear() -> void:
 	running = false
 	state = State.CLEARED
+	if _seal:
+		var s := _seal
+		_seal = null
+		_orbs.clear()
+		var tw := s.create_tween().set_parallel()
+		tw.tween_property(s.get_node("Honey"), "scale", Vector3.ONE * 2.2, 0.35)
+		tw.tween_property(_seal_mat, "albedo_color:a", 0.0, 0.35)
+		tw.chain().tween_callback(s.queue_free)
 	_bees.clear()
 	cleared.emit()
 	var scene_root := get_tree().current_scene if get_tree().current_scene else get_parent()
@@ -257,11 +333,12 @@ func _clear() -> void:
 
 func _on_picked() -> void:
 	state = State.DONE
-	var b := get_node_or_null(target)
-	if b and b.has_method("restore_item"):
-		b.call("restore_item")
 	get_tree().call_group("hud", "flash_message", picked_text, 3.0)
 	item_picked.emit()
+	var b := get_node_or_null(target) as Node3D
+	if b and b.has_method("restore_item"):
+		# Lia camera tới cọc nhận món đồ – dây leo nở đúng lúc người chơi đang nhìn
+		CameraFocus.show(self, b.global_position, 2.0, func() -> void: b.call("restore_item"))
 
 
 ## Món đồ rơi trên đất (nụ hoa): Foxy chạm vào là nhặt
@@ -293,6 +370,27 @@ class ItemPickup:
 			var a := TAU * i / 3.0
 			Vis.node(_vis, "Sepal%d" % i, Vis.sphere(0.1, 0.3), g, Vector3(cos(a) * 0.1, -0.08, sin(a) * 0.1), Vector3(cos(a) * 0.6, 0, sin(a) * 0.6))
 		Vis.node(_vis, "Stem", Vis.cyl(0.03, 0.03, 0.3), g, Vector3(0, -0.3, 0))
+		# Cột sáng đánh dấu chỗ món đồ rơi (thấy được từ xa, xuyên tán lá)
+		var bm := StandardMaterial3D.new()
+		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		bm.albedo_color = Color(color.r, color.g, color.b, 0.35)
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.25
+		cm.bottom_radius = 0.45
+		cm.height = 7.0
+		cm.cap_top = false
+		cm.cap_bottom = false
+		cm.radial_segments = 10
+		var beam := MeshInstance3D.new()
+		beam.name = "Beam"
+		beam.mesh = cm
+		beam.material_override = bm
+		beam.position.y = 3.5
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(beam)
 		body_entered.connect(_on_body)
 
 	func _process(delta: float) -> void:
