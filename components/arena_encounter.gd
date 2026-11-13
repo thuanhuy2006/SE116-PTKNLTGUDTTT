@@ -88,9 +88,14 @@ func remaining() -> int:
 func _finish() -> void:
 	running = false
 	done = true
-	for p in lock_gates + reward_gates:
+	# Cổng khóa đấu trường (ngay cạnh) mở không lia; cổng thưởng (lối tắt, cổng boss) lia camera tới
+	for p in lock_gates:
 		var g := get_node_or_null(p)
 		if g and g.has_method("open"):
-			g.open()
+			g.call("open", false)
+	for p in reward_gates:
+		var g := get_node_or_null(p)
+		if g and g.has_method("open"):
+			g.call("open", true)
 	get_tree().call_group("hud", "flash_message", "%s đã được thanh tẩy! Đường tắt và cổng mới đã mở." % title, 3.0)
 	cleared.emit()

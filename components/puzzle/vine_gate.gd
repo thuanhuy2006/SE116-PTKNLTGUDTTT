@@ -94,7 +94,10 @@ func _build() -> void:
 		add_child(_label)
 
 
-func open() -> void:
+## `announce`: lia camera tới cổng cho người chơi thấy (CameraFocus; cổng đã trong khung hình thì không lia)
+func open(announce := true) -> void:
+	if announce and not is_open:
+		CameraFocus.show(self, global_position)
 	_set_open(true, false)
 
 

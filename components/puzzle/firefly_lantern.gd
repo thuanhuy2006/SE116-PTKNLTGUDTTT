@@ -12,13 +12,15 @@ signal arrived
 
 @export var path: PackedVector3Array = PackedVector3Array()
 @export var speed := 3.6
-@export var lead_distance := 5.0
+@export var lead_distance := 3.0
 @export var lost_distance := 11.0
 @export var lost_time := 4.0
 ## Tới cuối đường thì đàn lượn tại chỗ bấy nhiêu giây rồi tan
 @export var linger := 10.0
-## Vệt đã bay qua còn sáng bấy nhiêu giây
-@export var trail_life := 45.0
+## Vệt đã bay qua còn sáng bấy nhiêu giây (0 = không để lại vệt: sương phủ lại ngay sau đàn đom đóm)
+@export var trail_life := 0.0
+## Bán kính vùng sáng quanh đàn đom đóm (Foxy đi theo trong vòng này mới thấy đường)
+@export var swarm_radius := 4.0
 
 var _swarm: Node3D
 var _dots: Array[Node3D] = []
@@ -178,7 +180,7 @@ func _process(delta: float) -> void:
 			_dissolve()
 			return
 	_since_trail += delta * speed
-	if _since_trail >= 3.0:
+	if trail_life > 0.0 and _since_trail >= 3.0:
 		_since_trail = 0.0
 		_trail.append(Vector4(pos.x, pos.z, 2.6, 0.75))
 		_trail_t.append(now)
@@ -194,7 +196,7 @@ func _process(delta: float) -> void:
 func fog_clear_points() -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	if _swarm:
-		out.append(Vector4(_swarm.global_position.x, _swarm.global_position.z, 3.0, 1.0))
+		out.append(Vector4(_swarm.global_position.x, _swarm.global_position.z, swarm_radius, 1.0))
 	out.append_array(_trail)
 	# Lồng đang sáng soi một khoảng nhỏ
 	if DayNight.is_night:

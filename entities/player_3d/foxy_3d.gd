@@ -132,6 +132,12 @@ var last_ultimate_target: Node3D:
 			_last_ultimate_target_id = 0
 var is_camera_locked: bool = false
 var locked_camera_pos: Vector3 = Vector3.ZERO
+## Đang lia camera xem sự kiện (CameraFocus): khóa điều khiển, Foxy không nhận sát thương
+var cinematic_lock: bool = false
+## Tắt để bỏ qua mọi lần lia camera (autotest)
+var camera_focus_enabled := true
+var _focus_queue: Array = []
+var _focusing := false
 ## Tên vũ khí đang cầm: &"Sword" (phím 1, mặc định), &"Fan" (phím 2/3), hoặc &"Hammer" (phím 4)
 var current_weapon: StringName = WEAPON_SWORD
 var _pending_hold_time: float = 0.0
@@ -280,10 +286,14 @@ func _update_fall_damage() -> void:
 # --- Input (cùng tên hàm với player.gd để PlayerState dùng chung được) ---
 
 func get_movement_input() -> Vector2:
+	if cinematic_lock:
+		return Vector2.ZERO
 	return Input.get_vector("left", "right", "up", "down")
 
 
 func is_action_just_pressed(action_name: String) -> bool:
+	if cinematic_lock:
+		return false
 	if action_name == "ultimate":
 		return (InputMap.has_action("ultimate") and Input.is_action_just_pressed("ultimate"))
 	if action_name == "skill_e":
@@ -293,6 +303,8 @@ func is_action_just_pressed(action_name: String) -> bool:
 
 ## Kiểm tra nút tấn công (chuột trái / action "attack") có đang được nhấn giữ hay không
 func is_attack_held() -> bool:
+	if cinematic_lock:
+		return false
 	return Input.is_action_pressed("attack") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
@@ -1530,6 +1542,58 @@ func lock_camera_to(world_pos: Vector3) -> void:
 	if camera_pivot != null:
 		camera_pivot.top_level = true
 		camera_pivot.global_position = world_pos
+
+
+## Lia camera tới `world_pos` (cổng vừa mở…), giữ `hold` giây rồi về lại Foxy. Gọi qua CameraFocus.show().
+## Trong lúc lia: khóa điều khiển, Foxy bất tử. Nhiều yêu cầu thì lia lần lượt.
+func focus_camera_on(world_pos: Vector3, hold := 1.8, on_arrive := Callable()) -> void:
+	if not camera_focus_enabled:
+		if on_arrive.is_valid():
+			on_arrive.call()
+		return
+	_focus_queue.append([world_pos, hold, on_arrive])
+	if not _focusing:
+		_run_focus()
+
+
+func _run_focus() -> void:
+	if camera_pivot == null or not is_inside_tree():
+		for item in _focus_queue:
+			if (item[2] as Callable).is_valid():
+				(item[2] as Callable).call()
+		_focus_queue.clear()
+		return
+	_focusing = true
+	cinematic_lock = true
+	is_camera_locked = true
+	camera_pivot.top_level = true
+	camera_pivot.global_position = global_position
+	## Thời gian camera lướt đi / về (chậm để người chơi theo kịp hướng)
+	var travel := 1.1
+	while not _focus_queue.is_empty():
+		var item: Array = _focus_queue.pop_front()
+		var hp := get_node_or_null("Health")
+		if hp:
+			hp.set("_invuln", maxf(float(hp.get("_invuln")), travel * 2.0 + float(item[1]) + 0.3))
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(camera_pivot, "global_position", item[0], travel)
+		await tw.finished
+		if (item[2] as Callable).is_valid():
+			(item[2] as Callable).call()
+		await get_tree().create_timer(float(item[1])).timeout
+	var back := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	back.tween_method(func(k: float) -> void: camera_pivot.global_position = camera_pivot.global_position.lerp(global_position, k), 0.0, 1.0, travel)
+	await back.finished
+	camera_pivot.top_level = false
+	camera_pivot.position = Vector3.ZERO
+	camera_pivot.rotation = Vector3.ZERO
+	is_camera_locked = false
+	cinematic_lock = false
+	_focusing = false
+
+
+func is_focusing() -> bool:
+	return _focusing
 
 
 ## Mở khóa CameraPivot để camera đi theo Foxy3D như bình thường

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/tree_bark_painted.png" id="1_1kcn6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/flora/dead_small_mesh.res" id="2_sg5m0"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d7mr1"]
+albedo_color = Color(0.66, 0.6, 0.54, 1)
+albedo_texture = ExtResource("1_1kcn6")
+uv1_scale = Vector3(1.6, 1, 1.6)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[node name="DeadSmall" type="Node3D" unique_id=1264683461]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1386343991]
+material_override = SubResource("StandardMaterial3D_d7mr1")
+mesh = ExtResource("2_sg5m0")

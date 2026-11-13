@@ -17,7 +17,13 @@ const VINE_DIR := "res://assets/models/jungle/vine/"
 @export var bloomed := true
 @export_multiline var closed_text := "Dây leo khép nụ, co cứng – chém không đứt. Thiếu nụ hoa!"
 
+const FLOWER_COLORS := {"yellow": Color(1.0, 0.85, 0.25), "pink": Color(1.0, 0.5, 0.75), "blue": Color(0.45, 0.6, 1.0), "white": Color(0.95, 0.95, 0.95), "red": Color(1.0, 0.35, 0.3)}
+
 var is_cut := false
+## Hốc nụ hoa trống trên xà (khi khép nụ): bóng nụ hoa mờ nhấp nháy – báo "cọc này đang thiếu nụ hoa"
+var _socket: Node3D
+var _socket_mat: StandardMaterial3D
+var _t := 0.0
 var _vine: Node3D
 var _crown: Node3D
 var _vine_root: Node3D
@@ -42,6 +48,7 @@ func _ready() -> void:
 	_vine_root.position = Vector3(0, 3.0, 0.05)
 	add_child(_vine_root)
 	_set_vine(flower if bloomed else "green")
+	_build_socket()
 	# Vùng chém: trước mặt cọc, ngang tầm chém đứng của Foxy
 	_area = Area3D.new()
 	_area.collision_layer = 1
@@ -56,6 +63,54 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_msg_cd = maxf(_msg_cd - delta, 0.0)
+	_t += delta
+	if _socket:
+		_socket.visible = not bloomed
+	if _socket and _socket.visible:
+		_socket_mat.albedo_color.a = 0.35 + (sin(_t * 3.5) * 0.5 + 0.5) * 0.4
+		_socket.rotation.y += delta * 1.2
+		_socket.position.y = 3.65 + sin(_t * 2.0) * 0.06
+
+
+func flower_color() -> Color:
+	return FLOWER_COLORS.get(flower, Color(0.9, 0.9, 0.9))
+
+
+## Bóng nụ hoa (trong suốt, không bị tán lá che) trên đỉnh xà + vòng hốc
+func _build_socket() -> void:
+	_socket = Node3D.new()
+	_socket.name = "BudSocket"
+	_socket.position = Vector3(0, 3.65, -0.1)
+	add_child(_socket)
+	_socket_mat = StandardMaterial3D.new()
+	_socket_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_socket_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_socket_mat.no_depth_test = true
+	_socket_mat.render_priority = 8
+	var c := flower_color()
+	_socket_mat.albedo_color = Color(c.r, c.g, c.b, 0.5)
+	var bud := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.24
+	sm.height = 0.62
+	sm.radial_segments = 10
+	sm.rings = 6
+	bud.mesh = sm
+	bud.material_override = _socket_mat
+	bud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_socket.add_child(bud)
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.34
+	tm.outer_radius = 0.42
+	tm.rings = 20
+	tm.ring_segments = 4
+	ring.mesh = tm
+	ring.material_override = _socket_mat
+	ring.position.y = -0.28
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_socket.add_child(ring)
+	_socket.visible = not bloomed
 
 
 func _mesh(m: Mesh, mat: Material, pos: Vector3) -> void:
@@ -120,6 +175,8 @@ func restore_item() -> void:
 	if bloomed:
 		return
 	bloomed = true
+	if _socket:
+		_socket.visible = false
 	_set_vine(flower)
 	_vine_root.scale = Vector3(1.0, 0.3, 1.0)
 	var t := create_tween()
