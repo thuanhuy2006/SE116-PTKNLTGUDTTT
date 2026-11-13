@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ffcc0"]
+albedo_color = Color(0.45, 0.45, 0.48, 1)
+metallic = 0.35
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_b5h57"]
+size = Vector3(3.75, 0.16, 3.75)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_un4p3"]
+albedo_color = Color(0.28, 0.28, 0.32, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_82fav"]
+top_radius = 1.0
+bottom_radius = 1.12
+height = 0.19
+
+[node name="GrayStation" type="Node3D" unique_id=383499078]
+
+[node name="Base" type="MeshInstance3D" parent="." unique_id=916430443]
+material_override = SubResource("StandardMaterial3D_ffcc0")
+mesh = SubResource("BoxMesh_b5h57")
+
+[node name="Socket" type="MeshInstance3D" parent="." unique_id=1557559053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+material_override = SubResource("StandardMaterial3D_un4p3")
+mesh = SubResource("CylinderMesh_82fav")
