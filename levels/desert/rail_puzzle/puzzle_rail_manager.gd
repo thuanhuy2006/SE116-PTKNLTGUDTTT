@@ -577,6 +577,10 @@ func _build_rail_set(parent: Node3D, edges: Dictionary, kit_prefix: String) -> v
 
 
 ## Chọn module .glb chuẩn (straight, corner, half) và xoay theo tập hướng kết nối {N, S, E, W}
+## Lưu ý hệ Godot 3D right-handed (+Y up, -Z North, +X East):
+## - Xoay +90° quanh Y: -Z -> -X (West), +X -> -Z (North)
+## - Xoay +180° quanh Y: -Z -> +Z (South), +X -> -X (West)
+## - Xoay +270° quanh Y: -Z -> +X (East), +X -> +Z (South)
 func _build_cell_track_piece(parent: Node3D, cell: Vector2i, dirs: Array[Vector2i], kit_prefix: String) -> void:
 	var has_n := Vector2i(0, -1) in dirs
 	var has_s := Vector2i(0, 1) in dirs
@@ -585,14 +589,14 @@ func _build_cell_track_piece(parent: Node3D, cell: Vector2i, dirs: Array[Vector2
 
 	match dirs.size():
 		1:
-			# Đầu cụt: dùng half.glb với đệm hãm tại tâm ô
+			# Đầu cụt: dùng half.glb với đệm hãm tại tâm ô, đầu ray hướng về láng giềng
 			if has_n:
 				_instantiate_piece(parent, kit_prefix, "half", cell, 0.0)
-			elif has_e:
+			elif has_w:
 				_instantiate_piece(parent, kit_prefix, "half", cell, 90.0)
 			elif has_s:
 				_instantiate_piece(parent, kit_prefix, "half", cell, 180.0)
-			elif has_w:
+			elif has_e:
 				_instantiate_piece(parent, kit_prefix, "half", cell, 270.0)
 		2:
 			if has_n and has_s:
@@ -601,19 +605,19 @@ func _build_cell_track_piece(parent: Node3D, cell: Vector2i, dirs: Array[Vector2
 				_instantiate_piece(parent, kit_prefix, "straight", cell, 90.0)
 			elif has_n and has_e:
 				_instantiate_piece(parent, kit_prefix, "corner", cell, 0.0)
-			elif has_e and has_s:
+			elif has_w and has_n:
 				_instantiate_piece(parent, kit_prefix, "corner", cell, 90.0)
 			elif has_s and has_w:
 				_instantiate_piece(parent, kit_prefix, "corner", cell, 180.0)
-			elif has_w and has_n:
+			elif has_e and has_s:
 				_instantiate_piece(parent, kit_prefix, "corner", cell, 270.0)
 		3:
 			# Ngã 3 (T): 1 đoạn thẳng + 1 đoạn half nhánh rẽ
 			if has_n and has_s:
 				_instantiate_piece(parent, kit_prefix, "straight", cell, 0.0)
-				if has_e:
+				if has_w:
 					_instantiate_piece(parent, kit_prefix, "half", cell, 90.0)
-				elif has_w:
+				elif has_e:
 					_instantiate_piece(parent, kit_prefix, "half", cell, 270.0)
 			elif has_e and has_w:
 				_instantiate_piece(parent, kit_prefix, "straight", cell, 90.0)
@@ -638,6 +642,9 @@ func _instantiate_piece(parent: Node3D, kit_prefix: String, piece_type: String, 
 
 	inst.position = cell_to_world(cell, 0.0)
 	inst.rotation_degrees.y = rot_y_deg
+	inst.set_meta("piece_type", piece_type)
+	inst.set_meta("cell", cell)
+	inst.set_meta("kit_prefix", kit_prefix)
 	parent.add_child(inst)
 	return inst
 

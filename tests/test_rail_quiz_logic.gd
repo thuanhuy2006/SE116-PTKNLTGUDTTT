@@ -42,6 +42,7 @@ func _run_all_tests() -> void:
 	_test_bidirectional_symmetry()
 	_test_spam_day_night_state()
 	_test_visual_modular_rails()
+	_test_modular_piece_orientation()
 
 	print("==================================================================")
 	print("  KẾT QUẢ KIỂM THỬ: %d Passed, %d Failed" % [_tests_passed, _tests_failed])
@@ -353,6 +354,70 @@ func _test_visual_modular_rails() -> void:
 		mgr.set_night_state(true)
 		_assert_true(is_equal_approx(orange_grp.position.y, -0.04), "Ban đêm: Orange rails phải ở y = -0.04m (Level %d)" % lvl)
 		_assert_true(is_equal_approx(inactive_grp.position.y, 0.02), "Ban đêm: Inactive rails phải ở y = +0.02m (Level %d)" % lvl)
+
+		root.remove_child(mgr)
+		mgr.free()
+
+
+# ------------------------------------------------------------------------------
+# 11. KIỂM TRA HƯỚNG QUAY (ORIENTATION) TỪNG PIECE MODULAR .GLB (Review Finding #1)
+# ------------------------------------------------------------------------------
+func _test_modular_piece_orientation() -> void:
+	print("[Test 11] Kiểm tra góc xoay trục Y của toàn bộ các piece half, corner, straight...")
+	for lvl in [1, 2]:
+		var mgr = PuzzleRailManagerScript.new()
+		mgr.puzzle_level = lvl
+		mgr.cell_size = 2.0
+		root.add_child(mgr)
+		mgr.build_for_editor()
+
+		var groups_and_edges: Array[Dictionary] = [
+			{ "node": mgr.get_node_or_null("FixedRails") as Node3D, "edges": mgr._fixed_edges, "name": "FixedRails" },
+			{ "node": mgr.get_node_or_null("OrangeSwitchRails") as Node3D, "edges": mgr._orange_edges, "name": "OrangeSwitchRails" },
+			{ "node": mgr.get_node_or_null("InactiveSwitchRails") as Node3D, "edges": mgr._inactive_edges, "name": "InactiveSwitchRails" },
+		]
+
+		for item in groups_and_edges:
+			var grp: Node3D = item["node"]
+			var edges: Dictionary = item["edges"]
+			var grp_name: String = item["name"]
+			if grp == null:
+				continue
+
+			for ch in grp.get_children():
+				if not ch.has_meta("piece_type"):
+					continue
+				var piece_type: String = ch.get_meta("piece_type")
+				var cell: Vector2i = ch.get_meta("cell")
+
+				# Thu thập các hướng láng giềng kết nối thực tế của ô này trong tập cạnh
+				var active_dirs: Array[Vector2i] = []
+				for d in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0)]:
+					var neighbor: Vector2i = cell + d
+					var k: String = mgr._normalize_edge(cell, neighbor)
+					if edges.has(k):
+						active_dirs.append(d)
+
+				if piece_type == "half":
+					# Half base hướng về Godot -Z (North)
+					var rotated_dir_3d: Vector3 = ch.transform.basis * Vector3(0, 0, -1)
+					var rotated_grid_dir := Vector2i(int(round(rotated_dir_3d.x)), int(round(rotated_dir_3d.z)))
+					_assert_true(rotated_grid_dir in active_dirs,
+						"Lvl %d %s: Half tại %s quay hướng %s phải khớp active dirs %s" % [lvl, grp_name, str(cell), str(rotated_grid_dir), str(active_dirs)])
+				elif piece_type == "corner":
+					# Corner base kết nối -Z (North) và +X (East)
+					var d1_3d: Vector3 = ch.transform.basis * Vector3(0, 0, -1)
+					var d2_3d: Vector3 = ch.transform.basis * Vector3(1, 0, 0)
+					var d1 := Vector2i(int(round(d1_3d.x)), int(round(d1_3d.z)))
+					var d2 := Vector2i(int(round(d2_3d.x)), int(round(d2_3d.z)))
+					_assert_true(d1 in active_dirs and d2 in active_dirs,
+						"Lvl %d %s: Corner tại %s kết nối %s và %s phải khớp active dirs %s" % [lvl, grp_name, str(cell), str(d1), str(d2), str(active_dirs)])
+				elif piece_type == "straight":
+					# Straight base dọc theo trục Z: (0, 0, 1) và (0, 0, -1)
+					var axis_3d: Vector3 = ch.transform.basis * Vector3(0, 0, 1)
+					var axis_grid := Vector2i(int(round(axis_3d.x)), int(round(axis_3d.z)))
+					_assert_true(axis_grid in active_dirs and (-axis_grid) in active_dirs,
+						"Lvl %d %s: Straight tại %s trục %s phải khớp active dirs %s" % [lvl, grp_name, str(cell), str(axis_grid), str(active_dirs)])
 
 		root.remove_child(mgr)
 		mgr.free()
