@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1tfmibwsa2ny"
-path="res://.godot/imported/rail_switch_day_corner_tex_amber_crystal.png-1a53045fb16c1b2585e6ddd0abc0e1e0.ctex"
+path.s3tc="res://.godot/imported/rail_switch_day_corner_tex_amber_crystal.png-1a53045fb16c1b2585e6ddd0abc0e1e0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2c2ad33855c6ef222084ef4868557d75"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/rail_switch_day_corner_tex_amber_crystal.png"
-dest_files=["res://.godot/imported/rail_switch_day_corner_tex_amber_crystal.png-1a53045fb16c1b2585e6ddd0abc0e1e0.ctex"]
+dest_files=["res://.godot/imported/rail_switch_day_corner_tex_amber_crystal.png-1a53045fb16c1b2585e6ddd0abc0e1e0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
