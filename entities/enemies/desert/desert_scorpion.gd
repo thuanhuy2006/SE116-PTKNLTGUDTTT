@@ -118,7 +118,7 @@ func _apply_night() -> void:
 	var dn := get_node_or_null("/root/DayNight")
 	var night: bool = dn != null and dn.get("is_night")
 	move_speed = _base_speed * (night_speed_mult if night else 1.0)
-	windup_time = _base_windup * (night_windup_mult if night else 1.0)
+	windup_time = maxf(_base_windup * (night_windup_mult if night else 1.0), min_windup)
 	damage = _base_damage + (night_damage_bonus if night else 0)
 
 
@@ -217,9 +217,10 @@ func _attack_update(_delta: float) -> Vector3:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	_ring.position = forward() * 1.0 + Vector3.UP * 0.05
+	# Vòng đỏ đúng chỗ + tầm đuôi chích (tâm 1,2 m trước mặt, bán kính sting_reach × 0,6)
+	_ring.position = forward() * 1.2 + Vector3.UP * 0.05
 	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
-	_ring.scale = Vector3(1.0, 0.05, 1.0) * (0.3 + 0.95 * k)
+	_ring.scale = Vector3(1.0, 0.05, 1.0) * (sting_reach * 0.6) * (0.3 + 0.7 * k)
 
 
 func _attack_start_ring_reset() -> void:

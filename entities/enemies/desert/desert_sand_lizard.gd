@@ -119,9 +119,13 @@ func _windup_update(delta: float) -> void:
 	super(delta)
 	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
 	_ring.scale = Vector3(1.0, 0.05, 1.0) * (0.3 + 0.6 * k)
-	# Ngừng nhắm 0,15 s cuối → lướt ngang lúc này là né
-	if _player and _state_time < windup_time - 0.15:
+	# Ngừng nhắm `windup_aim_lock` giây cuối → lướt ngang lúc này là né
+	if _player and not windup_locked():
 		_aim = _player.global_position
+	# Vệt mảnh chỉ đường cầu cát sẽ bay
+	var d := _aim - global_position
+	d.y = 0.0
+	show_lane(minf(d.length(), orb_range), 0.45, 0.3 + 0.7 * k, windup_locked(), 0.5)
 
 
 func _attack_start() -> void:

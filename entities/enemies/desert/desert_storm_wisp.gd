@@ -55,6 +55,23 @@ func _ready() -> void:
 		model.position.y += float_height
 
 
+## Quãng lao thực tế + tầm húc – độ dài vệt đỏ
+func dash_reach() -> float:
+	return dash_speed * dash_time + 0.9
+
+
+func _windup_start() -> void:
+	super()
+	_ring.visible = false   # lao thẳng: dùng vệt đỏ thay vòng
+
+
+func _windup_update(delta: float) -> void:
+	super(delta)
+	_ring.visible = false
+	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	show_lane(dash_reach(), body_radius() * 2.0 + 0.5, 0.3 + 0.7 * k, windup_locked())
+
+
 func _attack_start() -> void:
 	super()
 	_hit = false

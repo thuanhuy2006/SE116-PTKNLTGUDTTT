@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_ibl1b"]
+
+[resource]
+script = ExtResource("1_ibl1b")
+display_name = "Thỏ rừng"
+move_speed = 4.2
+windup_time = 0.61
+recover_time = 1.05

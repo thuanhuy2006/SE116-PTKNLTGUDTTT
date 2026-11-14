@@ -35,6 +35,8 @@ var _target := Vector3.ZERO
 var _burrowing := false
 var _mound: MeshInstance3D
 var _summoned := false
+## Vòng đỏ báo chỗ từng cục nọc sẽ rơi (đòn PHUN), tạo lần đầu dùng
+var _spit_rings: Array[MeshInstance3D] = []
 
 
 func _init() -> void:
@@ -112,10 +114,14 @@ func _windup_update(delta: float) -> void:
 			var r := sweep_radius * (0.3 + 0.7 * k)
 			_ring.scale = Vector3(r, 0.05, r)
 		Move.SPIT:
-			_ring.scale = Vector3(1, 0.05, 1) * (0.4 + 0.8 * k)
-			if _player:
+			# Vòng đỏ ở đúng chỗ các cục nọc sẽ rơi; `windup_aim_lock` giây cuối khóa chỗ rơi
+			_ring.visible = false
+			if _player and not windup_locked():
 				face(_to_player())
 				_target = _player.global_position
+			elif windup_locked():
+				_target_facing = _facing
+			_show_spit_rings(k)
 		Move.BURROW:
 			_ring.scale = Vector3(1, 0.05, 1) * (1.2 - 0.8 * k)
 			if _player:
@@ -173,18 +179,44 @@ func _attack_update(delta: float) -> Vector3:
 	return Vector3.ZERO
 
 
-func _spit_fan() -> void:
+## Chỗ rơi của từng cục nọc trong đòn phun (tỏa hình quạt về phía `_target`)
+func _spit_landings() -> Array[Vector3]:
 	var to := _target - global_position
 	to.y = 0.0
 	var dist := clampf(to.length(), 2.5, 9.0)
 	var dir := to.normalized() if to.length() > 0.01 else forward()
-	var mouth := global_position + Vector3.UP * 1.4 + forward() * 0.7
+	var out: Array[Vector3] = []
 	for i in spit_count:
 		var a := deg_to_rad(spit_spread_deg) * (i - (spit_count - 1) * 0.5)
-		var d := dir.rotated(Vector3.UP, a)
-		var land := global_position + d * dist
+		var land := global_position + dir.rotated(Vector3.UP, a) * dist
 		land.y = _target.y
-		DesertAshAdder.VenomGlob.launch(self, mouth, land, 0.85 + 0.05 * i, 1)
+		out.append(land)
+	return out
+
+
+func _show_spit_rings(k: float) -> void:
+	var lands := _spit_landings()
+	while _spit_rings.size() < lands.size():
+		_spit_rings.append(make_ground_ring())
+	for i in _spit_rings.size():
+		var r := _spit_rings[i]
+		r.visible = i < lands.size()
+		if r.visible:
+			r.global_position = lands[i] + Vector3.UP * 0.06
+			r.scale = Vector3(1.0, 0.05, 1.0) * DesertAshAdder.PoisonPuddle.RADIUS * (0.4 + 0.6 * k)
+
+
+func _hide_spit_rings() -> void:
+	for r in _spit_rings:
+		r.visible = false
+
+
+func _spit_fan() -> void:
+	var mouth := global_position + Vector3.UP * 1.4 + forward() * 0.7
+	var lands := _spit_landings()
+	for i in lands.size():
+		DesertAshAdder.VenomGlob.launch(self, mouth, lands[i], 0.85 + 0.05 * i, 1)
+	_hide_spit_rings()
 
 
 # ---------- Độn thổ ----------
@@ -306,6 +338,8 @@ func _summon() -> void:
 
 
 func _set_state(s: State) -> void:
+	if s != State.WINDUP and s != State.ATTACK:
+		_hide_spit_rings()
 	if _ring and s != State.WINDUP and not (s == State.ATTACK and _cur_move == Move.BURROW):
 		_ring.top_level = false
 		_ring.position = Vector3(0, 0.05, 0)
@@ -316,3 +350,4 @@ func set_active(on: bool) -> void:
 	super(on)
 	if _mound:
 		_mound.visible = false
+	_hide_spit_rings()

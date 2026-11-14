@@ -1,7 +1,7 @@
 extends SceneTree
 # Kiểm tra tự động quái Sa mạc trên map 2 (levels/desert/desert_region.tscn → DesertEnemies).
 # Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/desert_enemies_autotest.gd -- all
-# Test: load scarab vulture scorpion lizard golem boar night_wraith viper adder cobra
+# Test: load scarab vulture scorpion lizard golem boar night_wraith viper adder cobra telegraph
 # In "RESULT <tên> PASS/FAIL"; cuối cùng "DONE fails=<n>".
 
 var lvl: Node3D
@@ -9,7 +9,7 @@ var p: CharacterBody3D
 var dn
 var root_enemies: Node3D
 
-const ALL := ["load", "scarab", "vulture", "scorpion", "lizard", "golem", "boar", "night_wraith", "viper", "adder", "cobra"]
+const ALL := ["load", "scarab", "vulture", "scorpion", "lizard", "golem", "boar", "night_wraith", "viper", "adder", "cobra", "telegraph", "stats"]
 
 
 func _initialize() -> void:
@@ -278,3 +278,84 @@ func t_cobra() -> bool:
 		vipers += 1
 	print("   phun: ", spit, " độn thổ: ", burrowed, " trồi lên: ", erupted, " Foxy mất máu: ", hurt, " rắn gọi: ", vipers)
 	return spit and burrowed and erupted and hurt and vipers == 2 and await kill(e, 80)
+
+
+## Báo đòn: dấu "!" hiện trong WINDUP (sáng hẳn lúc sắp ra đòn), ẩn sau khi ra đòn; hết hồi chiêu phải chờ
+## `attack_cooldown` mới báo đòn tiếp. Kiểm tra một quái cận chiến (Bọ hung) và một quái tầm xa (Thằn lằn).
+func t_telegraph() -> bool:
+	var ok := true
+	for pair in [["DesertScarab", 2.5], ["DesertSandLizard", 6.0]]:
+		var e := first(pair[0])
+		if e == null:
+			print("   không có ", pair[0])
+			return false
+		await near(e, pair[1])
+		var saw_sign := false
+		var bright := false
+		var attacked := false
+		var hidden_after := true
+		var leak := false
+		var cd_seen := false
+		var rec_end := -1.0
+		var gap := -1.0
+		var prev: int = e.state
+		var t := 0.0
+		for f in 60 * 12:
+			await physics_frame
+			t += 1.0 / 60.0
+			if f % 30 == 0:
+				p.get_node("Health").heal_full()
+			if not is_instance_valid(e):
+				break
+			var st: int = e.state
+			var vis: bool = e.is_alert_visible()
+			if st == ForestEnemy.State.WINDUP:
+				saw_sign = saw_sign or vis
+				if vis and e._alert_sign.modulate == ForestEnemy.ALERT_BRIGHT_COLOR:
+					bright = true
+				if rec_end >= 0.0 and prev != ForestEnemy.State.WINDUP:
+					gap = t - rec_end
+					break
+			elif vis:
+				leak = true
+			if st == ForestEnemy.State.ATTACK and prev == ForestEnemy.State.WINDUP:
+				attacked = true
+			if attacked and (st == ForestEnemy.State.ATTACK or st == ForestEnemy.State.RECOVER) and vis:
+				hidden_after = false
+			if prev == ForestEnemy.State.RECOVER and st != ForestEnemy.State.RECOVER and rec_end < 0.0:
+				rec_end = t
+				cd_seen = e.attack_on_cooldown()
+			prev = st
+		var cd: float = e.attack_cooldown if is_instance_valid(e) else 0.0
+		var good := saw_sign and bright and attacked and hidden_after and not leak and cd_seen and (gap < 0.0 or gap >= cd - 0.05)
+		print("   ", pair[0], " dấu!=", saw_sign, " sáng=", bright, " ra đòn=", attacked, " ẩn sau đòn=", hidden_after,
+			" lộ ngoài WINDUP=", leak, " hồi đòn=", cd_seen, " khoảng nghỉ=", snappedf(gap, 0.01), " (cd ", cd, ")",
+			" windup=", snappedf(e.windup_time, 0.01) if is_instance_valid(e) else -1.0)
+		ok = ok and good
+	return ok
+
+
+## File thông số từng loại (data/enemies/<script>.tres) điều khiển máu / sát thương / tốc độ đánh
+func t_stats() -> bool:
+	var e := first("DesertScarab")
+	var st: EnemyStats = load("res://data/enemies/desert/desert_scarab.tres")
+	var same := is_equal_approx(e.windup_time, st.real_windup()) and is_equal_approx(e.recover_time, st.real_recover()) 			and is_equal_approx(e.max_hp, st.max_hp)
+	# Con mới với attack_speed 0,5 → báo đòn / hồi đòn / chờ gấp đôi
+	var slow := st.duplicate() as EnemyStats
+	slow.attack_speed = 0.5
+	var n: ForestEnemy = load("res://entities/enemies/desert/desert_scarab.gd").new()
+	n.stats = slow
+	root_enemies.add_child(n)
+	await frames(2)
+	var doubled := is_equal_approx(n.windup_time, st.windup_time * 2.0) and is_equal_approx(n.attack_cooldown, st.attack_cooldown * 2.0)
+	# Tắt use_type_stats → giữ số của script / scene
+	var raw: ForestEnemy = load("res://entities/enemies/desert/desert_scarab.gd").new()
+	raw.use_type_stats = false
+	raw.windup_time = 0.3
+	root_enemies.add_child(raw)
+	await frames(2)
+	var kept := raw.stats == null and raw.windup_time >= 0.6 - 0.001
+	print("   theo file=", same, " windup ", e.windup_time, " | attack_speed 0,5 → ", n.windup_time, " cd ", n.attack_cooldown, " | tắt file → ", raw.windup_time)
+	n.queue_free()
+	raw.queue_free()
+	return same and doubled and kept
