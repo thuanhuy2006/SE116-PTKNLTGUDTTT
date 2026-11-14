@@ -53,73 +53,73 @@ const LAND := [
 ## Khu vực chính: [tên, h, tâm x, tâm z, bán kính x, bán kính z, seed gồ ghề]
 const ZONES := [
 	# 1. Southwest Village & South Bluff (h = 0..2)
-	["ThungLungLang", 1, -78, 36, 26, 20, 101],
+	["ThungLungLang", 1, -80, 36, 21, 20, 101],
 	["LangPlaza", 1, -78, 36, 12, 10, 102],
-	["AoLang", 0, -96, 42, 11, 10, 103],
-	["SpawnCourtyard", 1, -92, 48, 8, 7, 104],
-	["SuonNuiNam", 2, -48, 68, 24, 18, 105],
+	["AoLang", 0, -92, 41, 7, 6, 103],
+	["SpawnCourtyard", 1, -92, 49, 8, 7, 104],
+	["SuonNuiNam", 2, -48, 68, 24, 16, 105],
 	["Secret01_Alcove", 2, -58, 72, 8, 7, 106],
+	["SuonDongLang", 2, -38, 28, 18, 12, 107],
 
 	# 2. Central Crossroads, U-Loop Dunes & Watchtower Mesa (h = 2..4)
-	["Crossroads", 2, -20, 22, 16, 14, 201],
-	["ConCatULoop", 2, -20, 16, 22, 18, 202],
-	["DoiCatCao", 3, -22, 10, 15, 13, 203],
-	["ThapCanhCo", 4, -22, 4, 9, 8, 204],
+	["Crossroads", 2, -20, 22, 16, 12, 201],
+	["ConCatULoop", 2, -12, 18, 18, 12, 202],
+	["SongBacMidBank", 2, -6, -10, 18, 28, 205],
+	["DoiCatCao", 3, -22, 13, 12, 4, 203],
+	["ThapCanhCo", 4, -22, 2, 10, 6, 204],
 
 	# 3. Southeast Oasis & Bandit Camp (h = 0..1)
-	["OcDaoTrungTam", 1, 22, 42, 26, 22, 301],
-	["HoOcDao", 0, 22, 42, 18, 14, 302],
-	["TraiCuopOcDao", 1, 44, 54, 15, 13, 303],
+	["OcDaoTrungTam", 1, 18, 42, 26, 20, 301],
+	["HoOcDao", 0, 18, 42, 16, 12, 302],
+	["TraiCuopOcDao", 1, 45, 56, 16, 14, 303],
 	["Secret02_Alcove", 1, -2, 24, 8, 7, 304],
 
 	# 4. Canyon & Northern Highlands (h = 2..7)
 	["HemNuiCat_1", 2, -52, -8, 12, 10, 401],
 	["HemNuiCat_2", 2, -40, -16, 14, 10, 402],
 	["HemNuiCat_3", 2, -26, -22, 12, 10, 403],
-	["CanyonWalls_S", 4, -40, 2, 26, 9, 404],
-	["CanyonWalls_N", 4, -40, -32, 26, 9, 405],
+	["CanyonWalls_S", 4, -40, 2, 22, 8, 404],
+	["CanyonWalls_N", 4, -40, -32, 22, 8, 405],
 	["KhuVucKhoa", 3, -90, -56, 22, 18, 406],
-	["SuonNuiBac", 4, -54, -48, 20, 16, 407],
-	["HoNui_Rim", 5, -26, -62, 18, 14, 408],
-	["HoNui_Bed", 4, -26, -62, 12, 9, 409],
-	["Secret03_Island", 5, -26, -78, 9, 8, 410],
-	["NuiDen", 5, 14, -46, 18, 14, 411],
-	["DenCoSaThach", 6, 14, -64, 18, 14, 412],
-	["DinhVongCanh", 7, 14, -88, 16, 14, 413],
+	["SuonNuiBac", 3, -54, -48, 20, 16, 407],
+	["HoThuongNguon", 3, -26, -64, 24, 20, 408],
+	["HoNui_Bed", 2, -26, -64, 10, 8, 409],
+	["Secret03_Island", 3, -26, -78, 9, 8, 410],
+	["SongBacUpperBank", 3, -18, -46, 18, 18, 414],
+	["NuiDen", 5, 14, -51, 16, 6, 411],
+	["DenCoSaThach", 6, 14, -65, 18, 10, 412],
+	["DinhVongCanh", 7, 14, -88, 16, 11, 413],
 
 	# 5. East Ruins Plateau & Pyramid Terrace (h = 3)
-	["CaoNguyenTanTich", 3, 42, -4, 20, 24, 501],
+	["CaoNguyenTanTich", 3, 42, -4, 18, 18, 501],
 	["Secret04_Crypt", 3, 40, -30, 9, 8, 502],
-	["ThemKimTuThap_Center", 3, 98, -4, 36, 26, 503],
+	["ThemKimTuThap_Center", 3, 92, -4, 44, 34, 503],
+	["ThemKimTuThap_East", 3, 118, -4, 24, 24, 507],
 	["ThemKimTuThap_Quiz1Wing", 3, 74, -26, 21, 20, 505],
 	["ThemKimTuThap_Quiz2Wing", 3, 74, 18, 21, 20, 506],
 	["PyramidAvenue", 3, 76, -4, 24, 8, 504],
 ]
 
-## Gờ núi cát viền ngoài (K_TREE height seeds) bao bọc Thung lũng, Khu vực khóa & Biển cát
+## Gờ núi cát viền ngoài (K_TREE height seeds) bao bọc Khu vực khóa Tây Bắc
 const RIDGE_BLOBS := [
-	[-118, -58, 18, 28, 5, 601], # Tường núi Tây Khu Vực Khóa
-	[-90, -86, 26, 16, 5, 602],  # Tường núi Bắc Khu Vực Khóa
-	[-106, -24, 20, 14, 5, 603], # Tường núi Nam Khu Vực Khóa (chừa cổ họng (-68, -32))
-	[-62, -74, 18, 16, 5, 604],  # Vách nối Hồ Núi - Khu Vực Khóa
-	[-118, 80, 26, 22, 4, 605],  # Cồn cát cao góc Tây Nam
-	[-58, 94, 24, 14, 4, 606],   # Vách núi Nam bọc sau Secret 01
-	[68, -86, 36, 18, 5, 607],   # Dãy đụn cát Đông Bắc
-	[92, 76, 38, 22, 4, 608],    # Dãy đụn cát Đông Nam
+	[-118, -58, 18, 28, 4, 601], # Tường núi Tây Khu Vực Khóa
+	[-90, -86, 26, 16, 4, 602],  # Tường núi Bắc Khu Vực Khóa
+	[-106, -24, 20, 14, 4, 603], # Tường núi Nam Khu Vực Khóa (chừa cổ họng (-68, -32))
+	[-62, -74, 18, 16, 4, 604],  # Vách nối Hồ Núi - Khu Vực Khóa
 ]
 
 ## Vùng làm phẳng tuyệt đối (không có gợn sóng cồn cát dune wave)
 const FLAT_PADS := [
-	Rect2(-98.0, 22.0, 44.0, 32.0),   # Làng và Quảng trường
+	Rect2(-98.0, 22.0, 40.0, 32.0),   # Làng và Quảng trường
 	Rect2(-98.0, 42.0, 14.0, 14.0),   # Sân xuất phát (Spawn)
-	Rect2(-28.0, -2.0, 14.0, 14.0),   # Đỉnh Tháp Canh Cổ
-	Rect2(34.0, 46.0, 22.0, 18.0),    # Trại cướp Ốc Đảo
+	Rect2(-28.0, -3.0, 14.0, 10.0),   # Đỉnh Tháp Canh Cổ
+	Rect2(34.0, 46.0, 24.0, 20.0),    # Trại cướp Ốc Đảo
 	Rect2(-60.0, -26.0, 40.0, 24.0),  # Lòng Hẻm Núi Cát
 	Rect2(-98.0, -64.0, 22.0, 20.0),  # Khu Vực Khóa
-	Rect2(2.0, -74.0, 24.0, 22.0),    # Đền Cổ Sa Thạch
-	Rect2(4.0, -96.0, 20.0, 18.0),    # Đỉnh Vọng Cảnh
-	Rect2(28.0, -20.0, 28.0, 32.0),   # Cao Nguyên Tàn Tích
-	Rect2(56.0, -46.0, 78.0, 84.0),   # Thềm Kim Tự Tháp (gồm Quiz 1, Quiz 2, Đại lộ, Kim Tự Tháp)
+	Rect2(2.0, -73.0, 24.0, 16.0),    # Đền Cổ Sa Thạch
+	Rect2(4.0, -96.0, 20.0, 16.0),    # Đỉnh Vọng Cảnh
+	Rect2(28.0, -16.0, 28.0, 26.0),   # Cao Nguyên Tàn Tích
+	Rect2(56.0, -46.0, 74.0, 84.0),   # Thềm Kim Tự Tháp (gồm Quiz 1, Quiz 2, Đại lộ, Kim Tự Tháp)
 	Rect2(-64.0, 66.0, 14.0, 14.0),   # Secret 01 Alcove
 	Rect2(-8.0, 18.0, 14.0, 14.0),    # Secret 02 Alcove
 	Rect2(-32.0, -84.0, 14.0, 14.0),  # Secret 03 Island
@@ -129,78 +129,91 @@ const FLAT_PADS := [
 ## Đường mòn kết nối 5 khu vực: [tên, h, bề rộng (m), [tọa độ...], kiểu splat ("dirt"|"paving")]
 const PATHS := [
 	["P_Spawn", 1, 6.0, [[-92, 48], [-86, 44], [-78, 36]], "paving"],
-	["P_VillageEast", 1, 6.0, [[-78, 36], [-66, 36], [-60, 36], [-48, 32], [-34, 26], [-20, 22]], "dirt"],
-	["P_VillageSouth", 1, 5.0, [[-78, 36], [-74, 48], [-68, 54], [-60, 60], [-48, 68]], "dirt"],
-	["P_SouthStream", 1, 5.0, [[-80, 48], [-64, 52], [-45, 51], [-26, 48], [-12, 47], [-2, 46], [8, 44], [14, 43], [22, 42]], "dirt"],
-	["P_CrossroadsCanyon", 2, 6.0, [[-20, 22], [-22, 8], [-24, -6], [-24, -22]], "dirt"],
-	["P_Canyon", 2, 5.5, [[-24, -22], [-32, -20], [-40, -16], [-48, -12], [-56, -8]], "dirt"],
-	["P_CanyonNW", 3, 5.0, [[-56, -8], [-62, -16], [-68, -26], [-68, -32], [-76, -42], [-90, -56]], "dirt"],
-	["P_WatchtowerAscent", 2, 5.0, [[-20, 22], [-20, 16], [-22, 10], [-22, 4]], "dirt"],
-	["P_CrossroadsRuins", 2, 6.0, [[-20, 22], [-6, 16], [4, 10], [14, 6], [26, 2], [36, 0], [42, -4]], "dirt"],
-	["P_OasisRuins", 1, 6.0, [[22, 42], [34, 46], [42, 42], [42, 28], [42, 14], [42, -4]], "dirt"],
-	["P_CrossroadsTemple", 2, 6.0, [[-20, 22], [-10, 8], [-4, -2], [4, -14], [10, -26], [14, -38], [14, -46]], "dirt"],
-	["P_TempleAscent", 5, 6.0, [[14, -46], [14, -54], [14, -64]], "paving"],
-	["P_OverlookAscent", 6, 5.0, [[14, -68], [14, -76], [14, -88]], "dirt"],
-	["P_PyramidAvenue", 3, 7.0, [[42, -4], [56, -4], [74, -4], [92, -4], [98, -4]], "paving"],
+	["P_VillageEast_Low", 1, 6.0, [[-78, 36], [-60, 36]], "dirt"],
+	["P_VillageEast_High", 2, 6.0, [[-54, 36], [-42, 30], [-20, 22], [2, 10]], "dirt"],
+	["P_SouthFlank", 1, 5.0, [[-78, 36], [-66, 47], [-62, 58]], "dirt"],
+	["P_SouthFlank_High", 2, 5.0, [[-58, 64], [-48, 68]], "dirt"],
+	["P_EastBandit", 1, 5.0, [[18, 42], [34, 50], [45, 56]], "dirt"],
+	["P_CrossroadsOasis_High", 2, 5.5, [[2, 10], [12, 14], [18, 18]], "dirt"],
+	["P_CrossroadsOasis_Low", 1, 5.5, [[18, 24], [22, 34]], "dirt"],
+	["P_CrossroadsCanyon", 2, 6.0, [[-20, 22], [-22, 20], [-28, 12], [-28, -6], [-24, -22]], "dirt"],
+	["P_Canyon", 2, 5.5, [[-24, -22], [-32, -20], [-40, -16], [-48, -12], [-60, -14]], "dirt"],
+	["P_CanyonNW", 3, 5.0, [[-62, -20], [-68, -26], [-68, -32], [-76, -42], [-90, -56]], "dirt"],
+	["P_WatchtowerAscent_Mid", 3, 5.0, [[-22, 16], [-22, 11]], "dirt"],
+	["P_WatchtowerAscent_High", 4, 5.0, [[-22, 7], [-22, 4]], "dirt"],
+	["P_CrossroadsRuins_Low", 2, 6.0, [[-20, 22], [-6, 12], [2, 10], [18, 4]], "dirt"],
+	["P_CrossroadsRuins_High", 3, 6.0, [[24, 4], [42, -4]], "dirt"],
+	["P_OasisRuins_Low", 1, 6.0, [[28, 38], [38, 26], [42, 20]], "dirt"],
+	["P_OasisRuins_High", 3, 6.0, [[42, 12], [42, -4]], "dirt"],
+	["P_CrossroadsTemple_Low", 2, 6.0, [[2, 10], [2, -14]], "dirt"],
+	["P_CrossroadsTemple_Mid", 3, 6.0, [[2, -20], [8, -32], [14, -40]], "dirt"],
+	["P_CrossroadsTemple_High", 5, 6.0, [[14, -48], [14, -54]], "paving"],
+	["P_TempleToWatchtower", 6, 6.0, [[14, -58], [14, -72]], "paving"],
+	["P_OverlookAscent", 7, 5.0, [[14, -78], [14, -88]], "dirt"],
+	["P_WatchtowerToLocked_Low", 3, 4.5, [[-26, -78], [-22, -84]], "dirt"],
+	["P_WatchtowerToLocked_High", 7, 4.5, [[-14, -84], [4, -88]], "dirt"],
+	["P_RuinsToTerrace", 3, 7.0, [[42, -4], [56, -4], [74, -4], [92, -4], [98, -4]], "paving"],
 	["P_AvenueQuiz1", 3, 6.0, [[74, -4], [74, -11], [74, -15], [74, -28]], "paving"],
 	["P_AvenueQuiz2", 3, 6.0, [[74, -4], [74, 3], [74, 7], [74, 20]], "paving"],
 ]
 
 ## Bậc thang sa mạc: [x0, z0, x1, z1, hướng đi lên "N"|"S"|"E"|"W", h_thấp, h_cao]
 const STAIRS := [
-	[-64, 33, -58, 39, "E", 1, 2],       # Làng -> Ngã tư
-	[-72, 48, -66, 54, "S", 1, 2],       # Làng -> Sườn Núi Nam
-	[-26, 12, -18, 16, "N", 2, 3],       # Cồn cát U-Loop -> Đồi Cát Cao
-	[-26, 6, -18, 10, "N", 3, 4],        # Đồi Cát Cao -> Tháp Canh Cổ
-	[-64, -20, -58, -14, "W", 2, 3],     # Hẻm núi -> Khu vực khóa
-	[18, 2, 24, 8, "E", 2, 3],           # Ngã tư -> Cao nguyên tàn tích
-	[38, 22, 46, 28, "N", 1, 3],         # Ốc đảo -> Cao nguyên tàn tích (2 tầng)
-	[10, -50, 18, -44, "N", 3, 5],       # Tàn tích -> Lối lên đền
-	[10, -58, 18, -54, "N", 5, 6],       # Lối lên đền -> Đền Cổ Sa Thạch
-	[10, -76, 18, -72, "N", 6, 7],       # Đền -> Đỉnh Vọng Cảnh
+	[-60, 33, -54, 39, "E", 1, 2],       # Làng (h=1) -> Lối đông Ngã tư (h=2)
+	[-64, 58, -56, 64, "S", 1, 2],       # Làng phía nam cầu (h=1) -> Sườn Núi Nam (h=2)
+	[15, 18, 21, 24, "N", 1, 2],         # Ốc đảo (h=1) -> Ngã tư (h=2)
+	[-25, 16, -19, 20, "N", 2, 3],       # Cồn cát U-Loop (h=2) -> Đồi Cát Cao (h=3)
+	[-25, 7, -19, 11, "N", 3, 4],        # Đồi Cát Cao (h=3) -> Tháp Canh Cổ (h=4)
+	[-64, -20, -58, -14, "N", 2, 3],     # Hẻm núi (h=2) -> Khu vực khóa (h=3)
+	[18, 1, 24, 7, "E", 2, 3],           # Ngã tư (h=2) -> Cao nguyên tàn tích (h=3)
+	[39, 12, 45, 20, "N", 1, 3],         # Ốc đảo (h=1) -> Cao nguyên tàn tích (h=3)
+	[-1, -20, 5, -14, "N", 2, 3],        # Ngã tư (h=2) -> Lối giữa đền (h=3)
+	[11, -48, 17, -40, "N", 3, 5],       # Lối giữa đền (h=3) -> Tiền sảnh Núi Đền (h=5)
+	[11, -58, 17, -54, "N", 5, 6],       # Tiền sảnh Núi Đền (h=5) -> Đền Cổ Sa Thạch (h=6)
+	[11, -78, 17, -72, "N", 6, 7],       # Đền Cổ Sa Thạch (h=6) -> Đỉnh Vọng Cảnh (h=7)
+	[-22, -87, -14, -81, "E", 3, 7],     # Hồ Thượng Nguồn (h=3) -> Đỉnh Vọng Cảnh (h=7)
 	[70, -15, 78, -11, "S", 5.8, 7.0],   # Lối xuống Hố Quiz 1 (từ y=7.0 xuống y=5.8)
 	[70, 3, 78, 7, "N", 5.8, 7.0],       # Lối xuống Hố Quiz 2 (từ y=7.0 xuống y=5.8)
 ]
 
-## Hệ thống nước (FlowWater suối / sông / thác)
+## Hệ thống nước (FlowWater suối / sông / thác): [tên, bed, bank, width, pts]
 const WATERS := [
-	["SongNam", 0, 1, 4.0, [[-96, 42], [-80, 48], [-64, 52], [-45, 51], [-26, 48], [-12, 47], [-2, 46], [8, 44], [14, 43], [20, 42]]],
-	["SongBac_T4", 4, 5, 4.2, [[-24, -60], [-20, -54], [-16, -48]]],
-	["SongBac_T3", 3, 4, 4.2, [[-16, -48], [-14, -40], [-10, -32]]],
-	["SongBac_T2", 2, 3, 4.2, [[-10, -32], [-6, -20], [-2, -10]]],
-	["SongBac_T1", 1, 2, 4.2, [[-2, -10], [4, 4], [10, 16], [14, 28], [18, 38]]],
+	["SongNam", 0, 1, 4.4, [[-92, 42], [-80, 51], [-64, 52], [-45, 51], [-26, 48], [-12, 47], [0, 45], [10, 43], [18, 42]]],
+	["SongBac_T3", 2, 3, 4.4, [[-24, -60], [-19, -48], [-14, -36]]],
+	["SongBac_T2", 1, 2, 4.4, [[-14, -36], [-9, -22], [-4, -8], [1, 4], [6, 16]]],
+	["SongBac_T1", 0, 1, 4.4, [[6, 16], [10, 24], [14, 32], [18, 38]]],
 ]
 
-## Hồ nước
+## Hồ nước: [tên, bed, bank, poly_pts]
 const LAKES := [
-	["AoLang", 0, 1, [[-104, 38], [-96, 34], [-88, 38], [-88, 46], [-96, 50], [-104, 46]]],
-	["HoOcDao", 0, 1, [[10, 36], [22, 30], [32, 34], [36, 44], [30, 52], [18, 52], [8, 46]]],
-	["HoNui", 4, 5, [[-36, -64], [-28, -54], [-18, -56], [-18, -68], [-28, -72], [-36, -68]]],
+	["AoLang", 0, 1, [[-99, 38], [-92, 35], [-85, 38], [-85, 44], [-92, 46], [-99, 44]]],
+	["HoOcDao", 0, 1, [[2, 36], [18, 30], [32, 34], [34, 44], [28, 52], [14, 52], [2, 46]]],
+	["HoNui", 2, 3, [[-36, -64], [-28, -56], [-16, -58], [-16, -68], [-26, -72], [-36, -68]]],
 ]
 
-## Thác nước FlowWaterfall
+## Thác nước FlowWaterfall: [tên, x, z, width, h_top_bank, h_bot_bank]
 const FALLS := [
-	["Fall_SongBac_1", -16.0, -48.0, 4.2, 4, 3], # từ h=4 xuống h=3
-	["Fall_SongBac_2", -10.0, -32.0, 4.2, 3, 2], # từ h=3 xuống h=2
-	["Fall_SongBac_3", -2.0, -10.0, 4.2, 2, 1],  # từ h=2 xuống h=1
-	["Fall_SongBac_4", 18.0, 38.0, 4.0, 1, 0],   # từ h=1 xuống h=0 (vào Ốc Đảo)
+	["Fall_SongBac_1", -14.0, -36.0, 4.6, 3, 2], # từ bank 3 (y=6.72m) xuống bank 2 (y=4.72m)
+	["Fall_SongBac_2", 6.0, 16.0, 4.6, 2, 1],    # từ bank 2 (y=4.72m) xuống bank 1 (y=2.72m)
 ]
 
-## Cầu gỗ / Cầu treo
+## Cầu gỗ / Cầu treo: [tên, x0, z0, x1, z1, width, h_bank]
 const BRIDGES := [
-	["Bridge_Oasis", 12.0, 42.0, 24.0, 42.0, 3.2, 1],
-	["Bridge_SongBac_Crossroads", -6.0, 8.0, 4.0, 12.0, 3.6, 2],
-	["Bridge_SongBac_North", -8.0, -18.0, 0.0, -22.0, 3.6, 2],
+	["Bridge_Village_South", -66.0, 47.0, -62.0, 57.0, 3.4, 1],
+	["Bridge_SongBac_Crossroads", -7.0, 1.0, 5.0, 5.0, 3.6, 2],
+	["Bridge_SongBac_North", -14.0, -23.0, -4.0, -19.0, 3.6, 2],
 ]
 
 ## Vùng cấm rải chướng ngại vật cứng (Decor không được cắm đá/cây chắn đường)
 const WALK_CLEAR_CIRCLES := [
 	[-92.0, 48.0, 8.0],   # Spawn courtyard
-	[-78.0, 36.0, 12.0],  # Village plaza
-	[-60.0, 36.0, 7.0],   # Village gate tower
+	[-78.0, 36.0, 14.0],  # Village plaza
+	[-83.0, 44.0, 6.0],   # Village SW house
+	[-73.0, 44.0, 6.0],   # Village SE house
+	[-62.0, 36.0, 7.0],   # Village gate tower
 	[-20.0, 22.0, 10.0],  # Crossroads
-	[-22.0, 4.0, 8.0],    # Watchtower mesa
-	[43.0, 54.0, 10.0],   # Bandit camp
+	[-22.0, 4.0, 9.0],    # Watchtower mesa
+	[45.0, 56.0, 12.0],   # Bandit camp
 	[-40.0, -16.0, 7.0],  # Canyon arch path
 	[14.0, -64.0, 14.0],  # Temple courtyard
 	[14.0, -88.0, 10.0],  # Overlook summit
@@ -220,20 +233,20 @@ const WALK_CLEAR_CIRCLES := [
 
 ## Kiến trúc chính đặt sẵn trong builder
 const BUILDINGS := [
-	# Làng Sa Mạc
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-86, 3.0, 30), "rot_y": 0.2},
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-70, 3.0, 24), "rot_y": -0.4},
-	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-88, 3.0, 42), "rot_y": 0.0},
-	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-68, 3.0, 44), "rot_y": 0.5},
-	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-76, 3.0, 28), "rot_y": 0.0},
-	{"scene": "res://entities/objects/desert/desert_dry_well.tscn", "pos": Vector3(-82, 3.0, 38), "rot_y": 0.0},
-	{"scene": "res://entities/objects/desert/desert_gate_tower.tscn", "pos": Vector3(-60, 3.0, 36), "rot_y": 1.5708},
+	# Làng Sa Mạc (h = 1, y = 3.0m)
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-84, 3.0, 29), "rot_y": deg_to_rad(15.0)},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-83, 3.0, 44), "rot_y": deg_to_rad(80.0)},
+	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-74, 3.0, 27), "rot_y": 0.0},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-66, 3.0, 28), "rot_y": deg_to_rad(-20.0)},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-73, 3.0, 44), "rot_y": deg_to_rad(165.0)},
+	{"scene": "res://entities/objects/desert/desert_dry_well.tscn", "pos": Vector3(-75, 3.0, 36), "rot_y": 0.0},
+	{"scene": "res://entities/objects/desert/desert_gate_tower.tscn", "pos": Vector3(-62, 3.0, 36), "rot_y": deg_to_rad(90.0)},
 
-	# Trại cướp Ốc Đảo
-	{"scene": "res://entities/objects/desert/torn_tent_large.tscn", "pos": Vector3(44, 3.0, 58), "rot_y": 0.1},
-	{"scene": "res://entities/objects/desert/torn_tent_small.tscn", "pos": Vector3(38, 3.0, 52), "rot_y": -0.6},
-	{"scene": "res://entities/objects/desert/torn_tent_small.tscn", "pos": Vector3(48, 3.0, 52), "rot_y": 0.7},
-	{"scene": "res://entities/objects/desert/desert_extinguished_campfire.tscn", "pos": Vector3(43, 3.0, 54), "rot_y": 0.0},
+	# Trại cướp Ốc Đảo (h = 1, y = 3.0m)
+	{"scene": "res://entities/objects/desert/torn_tent_large.tscn", "pos": Vector3(48, 3.0, 61), "rot_y": deg_to_rad(-140.0)},
+	{"scene": "res://entities/objects/desert/torn_tent_small.tscn", "pos": Vector3(37, 3.0, 59), "rot_y": deg_to_rad(45.0)},
+	{"scene": "res://entities/objects/desert/torn_tent_small.tscn", "pos": Vector3(52, 3.0, 55), "rot_y": deg_to_rad(-60.0)},
+	{"scene": "res://entities/objects/desert/desert_extinguished_campfire.tscn", "pos": Vector3(45, 3.0, 58), "rot_y": 0.0},
 
 	# Tháp Canh Cổ
 	{"scene": "res://entities/objects/desert/ancient_watchtower.tscn", "pos": Vector3(-22, 9.0, 4), "rot_y": 0.0},

@@ -210,7 +210,7 @@ func _build_arenas() -> void:
 	_enemy(w2_04, S_BEETLE, Vector3(3.5, 0.05, -1.0), 0.0, false)
 	_enemy(w2_04, S_WOLF, Vector3(-2.0, 0.05, 3.0), PI, false)
 	_enemy(w2_04, S_WOLF, Vector3(2.0, 0.05, 3.0), PI, false)
-	var a04_gate := _root_gate(_arenas, "TempleApproachGate", BUILDER.p_at(14.0, -56.0), 0.0, 4.5, 4.0, [], true, true)
+	var a04_gate := _root_gate(_arenas, "TempleApproachGate", BUILDER.p_at(14.0, -58.8), 0.0, 4.5, 3.6, [], true, true)
 	a04.set("reward_gates", [a04.get_path_to(a04_gate)])
 
 	# 5. Arena05_RuinsPlateau ((42, -4), CaoNguyenTanTich)
@@ -411,6 +411,8 @@ func _build_secret_areas() -> void:
 	blast_pile.name = "NWBlastRockPile"
 	blast_pile.position = BUILDER.p_at(-68.0, -32.0)
 	blast_pile.set("pile_size", Vector3(6.0, 3.2, 2.6))
+	if blast_pile.has_method("_rebuild"):
+		blast_pile.call("_rebuild")
 	_add(nw, blast_pile)
 
 	# Bên trong khu vực khóa (-90, -56)
@@ -435,6 +437,8 @@ func _build_secret_areas() -> void:
 	var sand_pile02: Node3D = S_BLOWABLE_SAND.new()
 	sand_pile02.name = "BlowableSand_S02"
 	sand_pile02.position = BUILDER.p_at(-2.0, 19.5)
+	if sand_pile02.has_method("_build_visuals"):
+		sand_pile02.call("_build_visuals")
 	_add(s02, sand_pile02)
 	_weapon_obstacle(s02, "FanSeal_S02", BUILDER.p_at(-2.0, 21.5), 1, Vector3(3.5, 2.5, 2.0))
 
@@ -458,6 +462,8 @@ func _build_secret_areas() -> void:
 	var sand_pile04: Node3D = S_BLOWABLE_SAND.new()
 	sand_pile04.name = "BlowableSand_S04"
 	sand_pile04.position = BUILDER.p_at(40.0, -28.0)
+	if sand_pile04.has_method("_build_visuals"):
+		sand_pile04.call("_build_visuals")
 	_add(s04, sand_pile04)
 
 	# Công tắc cối gió quạt Fan
@@ -627,17 +633,65 @@ func _root_gate(parent: Node, gate_name: String, pos: Vector3, yaw: float, width
 	bars.name = "Bars"
 	_add(g, bars)
 
+	var stone_mat := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/desert/sandstone_paving_v3.png"):
+		stone_mat.albedo_texture = load("res://assets/textures/desert/sandstone_paving_v3.png")
+	stone_mat.albedo_color = Color(0.72, 0.56, 0.38)
+	stone_mat.uv1_triplanar = true
+	stone_mat.uv1_scale = Vector3(0.4, 0.4, 0.4)
+	stone_mat.roughness = 0.88
+
+	var pillar_mat := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/cliff_rock.png"):
+		pillar_mat.albedo_texture = load("res://assets/textures/cliff_rock.png")
+	pillar_mat.albedo_color = Color(0.56, 0.42, 0.28)
+	pillar_mat.uv1_triplanar = true
+	pillar_mat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+	pillar_mat.roughness = 0.90
+
+	var rune_mat := StandardMaterial3D.new()
+	rune_mat.albedo_color = Color(0.95, 0.68, 0.22)
+	rune_mat.emission_enabled = true
+	rune_mat.emission = Color(0.95, 0.62, 0.18)
+	rune_mat.emission_energy_multiplier = 1.6
+
 	var slab := MeshInstance3D.new()
 	slab.name = "Slab"
 	var bm := BoxMesh.new()
-	bm.size = Vector3(width, height, 0.4)
+	bm.size = Vector3(maxf(width - 0.8, 1.2), height - 0.35, 0.36)
 	slab.mesh = bm
-	slab.position.y = height * 0.5
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.72, 0.58, 0.42)
-	mat.roughness = 0.85
-	slab.material_override = mat
+	slab.position.y = (height - 0.35) * 0.5
+	slab.material_override = stone_mat
 	_add(bars, slab)
+
+	for sgn in [-1.0, 1.0]:
+		var pil := MeshInstance3D.new()
+		pil.name = "PillarL" if sgn < 0.0 else "PillarR"
+		var pbm := BoxMesh.new()
+		pbm.size = Vector3(0.55, height + 0.15, 0.62)
+		pil.mesh = pbm
+		pil.position = Vector3(sgn * (width * 0.5 - 0.22), (height + 0.15) * 0.5, 0.0)
+		pil.material_override = pillar_mat
+		_add(bars, pil)
+
+	var lintel := MeshInstance3D.new()
+	lintel.name = "Lintel"
+	var lbm := BoxMesh.new()
+	lbm.size = Vector3(width + 0.3, 0.42, 0.68)
+	lintel.mesh = lbm
+	lintel.position.y = height - 0.08
+	lintel.material_override = pillar_mat
+	_add(bars, lintel)
+
+	var rune := MeshInstance3D.new()
+	rune.name = "RuneSeal"
+	var rbm := BoxMesh.new()
+	rbm.size = Vector3(0.55, 0.55, 0.46)
+	rune.mesh = rbm
+	rune.position.y = height * 0.52
+	rune.rotation.z = PI * 0.25
+	rune.material_override = rune_mat
+	_add(bars, rune)
 
 	var body := StaticBody3D.new()
 	body.name = "Body"
@@ -783,6 +837,10 @@ func _chest(parent: Node, chest_name: String, pos: Vector3, amber: int = 10, hea
 	c.set("amber", amber)
 	c.set("heal", heal)
 	c.set("label_text", label)
+	if c.has_method("_build_visuals"):
+		c.call("_build_visuals")
+	elif c.has_method("_build"):
+		c.call("_build")
 	_add(parent, c)
 	return c
 
@@ -798,6 +856,8 @@ func _amber(parent: Node, amber_name: String, pos: Vector3, amount: int = 5) -> 
 	a.name = amber_name
 	a.position = pos
 	a.set("amount", amount)
+	if a.has_method("_build_visuals"):
+		a.call("_build_visuals")
 	_add(parent, a)
 	return a
 
@@ -854,6 +914,8 @@ func _weapon_switch(parent: Node, switch_name: String, pos: Vector3, style: int,
 	ws.set("style", style)
 	ws.set("weapon", weapon)
 	ws.set("on_time", on_time)
+	if ws.has_method("_build"):
+		ws.call("_build")
 	_add(parent, ws)
 	return ws
 
@@ -865,6 +927,8 @@ func _weapon_obstacle(parent: Node, obs_name: String, pos: Vector3, kind: int, s
 	o.rotation.y = yaw
 	o.set("kind", kind)
 	o.set("size", size)
+	if o.has_method("_build"):
+		o.call("_build")
 	_add(parent, o)
 	return o
 
@@ -908,5 +972,15 @@ func _enemy(parent: Node, script_res: Script, pos: Vector3, yaw: float = 0.0, ac
 	e.position = pos
 	e.rotation.y = yaw
 	e.set("start_active", active)
+	if e.get_node_or_null("Visual") == null and "model_path" in e and not String(e.model_path).is_empty() and ResourceLoader.exists(e.model_path):
+		var model_scene := load(e.model_path) as PackedScene
+		if model_scene:
+			var vis := model_scene.instantiate() as Node3D
+			vis.name = "Visual"
+			var m_scale: float = e.get("model_scale") if "model_scale" in e else 1.0
+			var m_offset: Vector3 = e.get("model_offset") if "model_offset" in e else Vector3.ZERO
+			vis.scale = Vector3.ONE * m_scale
+			vis.position = m_offset
+			e.add_child(vis)
 	_add(parent, e)
 	return e

@@ -1,3 +1,4 @@
+@tool
 class_name BlowableSandPile
 extends StaticBody3D
 
@@ -25,6 +26,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		if get_node_or_null("Visuals") == null:
+			_build_visuals()
+		return
 	if not is_in_group(&"tail_hittable"):
 		add_to_group(&"tail_hittable")
 	if not is_in_group(&"wind_pushable"):
@@ -36,7 +41,8 @@ func _ready() -> void:
 	collision_mask = 0
 
 	_ensure_collision_shape()
-	_build_visuals()
+	if get_node_or_null("Visuals") == null:
+		_build_visuals()
 
 
 ## Tạo hình khối va chạm chặn đường khối đá đẩy ở cả tầm thấp (0.5m) và tầm giữa (1.5m)
@@ -62,15 +68,15 @@ func _ensure_collision_shape() -> void:
 ## Dựng đồ họa cồn cát (Ưu tiên mô hình 3D Blender GLB kèm Animation)
 func _build_visuals() -> void:
 	_anim_player = null
+	for c in get_children():
+		if c.name == "_MoundRoot" or c.name == "Visuals" or c is CollisionShape3D:
+			remove_child(c)
+			c.free()
 
-	var vis := get_node_or_null("Visuals") as Node3D
-	if vis == null:
-		vis = Node3D.new()
-		vis.name = "Visuals"
-		add_child(vis)
-	else:
-		for child in vis.get_children():
-			child.queue_free()
+	_ensure_collision_shape()
+	var vis := Node3D.new()
+	vis.name = "Visuals"
+	add_child(vis)
 
 	# 1. Thử nạp mô hình 3D chất lượng cao từ Blender (.glb)
 	if ResourceLoader.exists(GLB_SAND_PILE_PATH):

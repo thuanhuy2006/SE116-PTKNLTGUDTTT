@@ -6,12 +6,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
 render_priority = 0
 shader = ExtResource("2_p3u4n")
-shader_parameter/tint = null
-shader_parameter/light_steps = null
-shader_parameter/rim_strength = null
+shader_parameter/tint = Color(0.76, 0.6, 0.42, 1)
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.08
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = null
+shader_parameter/sway_start_y = 10.0
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_3c7ya"]
 _surfaces = [{

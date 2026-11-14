@@ -146,7 +146,7 @@ func _parse_layout() -> void:
 # 2. Xây dựng địa hình mịn 0.5m (ForestTerrainData)
 # =====================================================================
 
-func _build_fine() -> void:
+func _build_fine(save_to_disk: bool = true) -> void:
 	var n := _fw * _fd
 	_fk.resize(n)
 	_fl.resize(n)
@@ -175,32 +175,33 @@ func _build_fine() -> void:
 		var rpoly := _blob(rb[0], rb[1], rb[2], rb[3], rb[5])
 		_seed_ridge_poly(rpoly, rb[4])
 
-	# 2. Đường mòn
+	# 2. Các khu vực chính
+	for zn in L.ZONES:
+		var poly := _blob(zn[2], zn[3], zn[4], zn[5], zn[6])
+		_fpoly(poly, K_GROUND, zn[1], 0)
+
+	# 3. Đường mòn (đã chia tách theo từng bậc cao độ)
 	for p in L.PATHS:
 		var pts: PackedVector2Array = paths[p[0]]
 		var is_paving: bool = (p[4] == "paving")
 		_fline(pts, p[2], K_GROUND, p[1], 0, is_paving)
 
-	# 3. Các khu vực chính
-	for zn in L.ZONES:
-		var poly := _blob(zn[2], zn[3], zn[4], zn[5], zn[6])
-		_fpoly(poly, K_GROUND, zn[1], 0)
-
 	# Bảo đảm nền h=3 phẳng cho hố Quiz & móng Kim Tự Tháp với viền Thềm hữu cơ
 	_fill_ground_rect(L.QUIZ1_PIT.position.x - 1.5, L.QUIZ1_PIT.position.y - 1.5, L.QUIZ1_PIT.end.x + 1.5, L.QUIZ1_PIT.end.y + 1.5, 3, true)
 	_fill_ground_rect(L.QUIZ2_PIT.position.x - 1.5, L.QUIZ2_PIT.position.y - 1.5, L.QUIZ2_PIT.end.x + 1.5, L.QUIZ2_PIT.end.y + 1.5, 3, true)
-	_fill_ground_rect(96.0, -22.0, 132.0, 14.0, 3, true)
+	_fill_ground_rect(96.0, -18.0, 126.0, 10.0, 3, false)
 
 	# Đánh dấu gạch lát paving hữu cơ cho các khu trung tâm kiến trúc
 	_mark_splat_blob(-78, 36, 12, 10, 102, true) # Làng
-	_mark_splat_blob(14, -64, 18, 14, 412, true) # Đền Cổ
-	_mark_splat_blob(42, -4, 20, 24, 501, true)  # Cao Nguyên Tàn Tích
-	_mark_splat_blob(98, -4, 35, 25, 503, true)  # Thềm Kim Tự Tháp - Trung tâm
+	_mark_splat_blob(14, -64, 18, 12, 412, true) # Đền Cổ
+	_mark_splat_blob(42, -4, 18, 18, 501, true)  # Cao Nguyên Tàn Tích
+	_mark_splat_blob(92, -4, 42, 32, 503, true)  # Thềm Kim Tự Tháp - Trung tâm
+	_mark_splat_blob(118, -4, 22, 22, 507, true) # Thềm Kim Tự Tháp - Phía Đông
 	_mark_splat_blob(74, -26, 20, 19, 505, true) # Thềm Kim Tự Tháp - Cánh Quiz 1
 	_mark_splat_blob(74, 18, 20, 19, 506, true)  # Thềm Kim Tự Tháp - Cánh Quiz 2
 
 	# Đánh dấu đất nứt dirt cho Trại cướp & Hẻm núi
-	_mark_splat_blob(44, 54, 15, 13, 303, false) # Trại cướp
+	_mark_splat_blob(45, 56, 15, 13, 303, false) # Trại cướp
 	_mark_splat_blob(-40, -16, 26, 10, 402, false) # Hẻm núi
 
 	# 4. Nước (suối, sông, hồ)
@@ -212,7 +213,9 @@ func _build_fine() -> void:
 		var poly: PackedVector2Array = waters[lk[0]]
 		_fpoly(poly, K_WATER, lk[1], lk[2])
 
-	# 5. Bậc thang sa mạc (Tạo dốc tuyến tính để Foxy leo mượt mà)
+	# 5. Bậc thang sa mạc (Tạo chiếu nghỉ 2 đầu & dốc tuyến tính để Foxy leo mượt mà)
+	for s in L.STAIRS:
+		_stair_band(s)
 	for s in L.STAIRS:
 		_apply_stair_ramp(s)
 
@@ -249,14 +252,92 @@ func _build_fine() -> void:
 	_tdata.depth = _fd
 	_tdata.heights = _fy
 	_tdata.splat = splat_bytes
+	_cached_terrain_data = _tdata
 
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TERRAIN_DATA_PATH.get_base_dir()))
-	var save_err := ResourceSaver.save(_tdata, TERRAIN_DATA_PATH)
-	if save_err != OK:
-		push_error("Lưu ForestTerrainData thất bại: %s" % error_string(save_err))
-	else:
-		print("✓ Đã lưu ForestTerrainData: %s (%d đỉnh)" % [TERRAIN_DATA_PATH, n])
-		_cached_terrain_data = _tdata
+	if save_to_disk:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TERRAIN_DATA_PATH.get_base_dir()))
+		var save_err := ResourceSaver.save(_tdata, TERRAIN_DATA_PATH)
+		if save_err != OK:
+			push_error("Lưu ForestTerrainData thất bại: %s" % error_string(save_err))
+		else:
+			print("✓ Đã lưu ForestTerrainData: %s (%d đỉnh)" % [TERRAIN_DATA_PATH, n])
+
+
+func _stair_band(s: Array) -> void:
+	# Bỏ qua cầu thang xuống hố Quiz (dùng tọa độ y thực, xử lý riêng bởi _carve_pit_flat)
+	if typeof(s[5]) == TYPE_FLOAT or typeof(s[6]) == TYPE_FLOAT:
+		return
+	var low_l: int = int(s[5])
+	var high_l: int = int(s[6])
+	if low_l == high_l:
+		return
+
+	var x0: float = float(s[0])
+	var z0: float = float(s[1])
+	var x1: float = float(s[2])
+	var z1: float = float(s[3])
+	var dir: String = String(s[4])
+	var margin := 1.0
+	var landing := 3.5
+
+	var bx0 := x0 - margin - (landing if (dir == "E" or dir == "W") else 0.0)
+	var bx1 := x1 + margin + (landing if (dir == "E" or dir == "W") else 0.0)
+	var bz0 := z0 - margin - (landing if (dir == "N" or dir == "S") else 0.0)
+	var bz1 := z1 + margin + (landing if (dir == "N" or dir == "S") else 0.0)
+
+	var i_min := maxi(0, floori((bx0 - L.OX) / L.FS))
+	var i_max := mini(_fw - 1, ceili((bx1 - L.OX) / L.FS))
+	var j_min := maxi(0, floori((bz0 - L.OZ) / L.FS))
+	var j_max := mini(_fd - 1, ceili((bz1 - L.OZ) / L.FS))
+
+	for j in range(j_min, j_max + 1):
+		for i in range(i_min, i_max + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_STAIR:
+				continue
+			var px := _fx(i)
+			var pz := _fz(j)
+
+			if dir == "N" or dir == "S":
+				if px < x0 - margin or px > x1 + margin:
+					continue
+				var low_z := z1 if dir == "N" else z0
+				var high_z := z0 if dir == "N" else z1
+				var step_dir := -1.0 if dir == "N" else 1.0
+				var d_low := (pz - low_z) * step_dir
+				var d_high := (pz - high_z) * step_dir
+				if d_low < 0.0 and d_low >= -landing:
+					_fk[k] = K_GROUND
+					_fl[k] = low_l
+					_fpaving[k] = maxf(_fpaving[k], 0.85)
+				elif d_high > 0.0 and d_high <= landing:
+					_fk[k] = K_GROUND
+					_fl[k] = high_l
+					_fpaving[k] = maxf(_fpaving[k], 0.85)
+				elif pz >= z0 - margin and pz <= z1 + margin:
+					var t := (z1 - pz) / maxf(0.001, z1 - z0) if dir == "N" else (pz - z0) / maxf(0.001, z1 - z0)
+					_fk[k] = K_GROUND
+					_fl[k] = roundi(lerpf(float(low_l), float(high_l), clampf(t, 0.0, 1.0)))
+			else:
+				if pz < z0 - margin or pz > z1 + margin:
+					continue
+				var low_x := x0 if dir == "E" else x1
+				var high_x := x1 if dir == "E" else x0
+				var step_dir := 1.0 if dir == "E" else -1.0
+				var d_low := (px - low_x) * step_dir
+				var d_high := (px - high_x) * step_dir
+				if d_low < 0.0 and d_low >= -landing:
+					_fk[k] = K_GROUND
+					_fl[k] = low_l
+					_fpaving[k] = maxf(_fpaving[k], 0.85)
+				elif d_high > 0.0 and d_high <= landing:
+					_fk[k] = K_GROUND
+					_fl[k] = high_l
+					_fpaving[k] = maxf(_fpaving[k], 0.85)
+				elif px >= x0 - margin and px <= x1 + margin:
+					var t := (px - x0) / maxf(0.001, x1 - x0) if dir == "E" else (x1 - px) / maxf(0.001, x1 - x0)
+					_fk[k] = K_GROUND
+					_fl[k] = roundi(lerpf(float(low_l), float(high_l), clampf(t, 0.0, 1.0)))
 
 
 func _apply_stair_ramp(s: Array) -> void:
@@ -267,6 +348,8 @@ func _apply_stair_ramp(s: Array) -> void:
 	var dir: String = s[4]
 	var y_low: float = s[5] if typeof(s[5]) == TYPE_FLOAT else _y(s[5])
 	var y_high: float = s[6] if typeof(s[6]) == TYPE_FLOAT else _y(s[6])
+	if absf(y_high - y_low) < 0.05:
+		return
 
 	var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
 	var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
@@ -335,35 +418,81 @@ func _flood_fill_tree_heights() -> void:
 
 func _smooth_outer_tree_dunes() -> void:
 	var n := _fw * _fd
-	var near_playable := PackedByteArray()
-	near_playable.resize(n)
-	for j in _fd:
-		for i in _fw:
-			var k := j * _fw + i
-			var kk := _fk[k]
-			if kk == K_GROUND or kk == K_STAIR or kk == K_WATER:
-				for dj in range(-3, 4):
-					for di in range(-3, 4):
-						var ni: int = i + di
-						var nj: int = j + dj
-						if ni >= 0 and nj >= 0 and ni < _fw and nj < _fd:
-							near_playable[nj * _fw + ni] = 1
+	var dist_playable := PackedInt32Array()
+	dist_playable.resize(n)
+	dist_playable.fill(-1)
 
+	var q := PackedInt32Array()
+	for k in n:
+		var kk := _fk[k]
+		if kk != K_TREE and kk != K_VOID:
+			dist_playable[k] = 0
+			q.append(k)
+
+	var head := 0
+	var dirs_all := [
+		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+		Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1),
+	]
+	while head < q.size():
+		var k := q[head]
+		head += 1
+		var d_cur := dist_playable[k]
+		var i := k % _fw
+		var j := k / _fw
+		for o: Vector2i in dirs_all:
+			var ni: int = i + o.x
+			var nj: int = j + o.y
+			if ni < 0 or nj < 0 or ni >= _fw or nj >= _fd:
+				continue
+			var nk := nj * _fw + ni
+			if dist_playable[nk] < 0 and _fk[nk] != K_VOID:
+				dist_playable[nk] = d_cur + 1
+				q.append(nk)
+
+	# 36 passes Laplacian smoothing (0.5 * self + 0.5 * avg_8_neighbors) cho vùng đụn cát K_TREE
 	var buf := PackedFloat32Array(_fy)
-	for _pass in 4:
+	var neighbor_offsets := [
+		-1, 1, -_fw, _fw,
+		-_fw - 1, -_fw + 1, _fw - 1, _fw + 1,
+	]
+	for _pass in 36:
 		for j in range(1, _fd - 1):
 			for i in range(1, _fw - 1):
 				var k := j * _fw + i
-				if _fk[k] != K_TREE or near_playable[k] == 1:
+				var dp := dist_playable[k]
+				if _fk[k] == K_VOID or dp < 1:
 					continue
-				var sum := _fy[k] * 2.0
-				var cnt := 2.0
-				for nk in [k - 1, k + 1, k - _fw, k + _fw]:
+				var sum_nb := 0.0
+				var cnt_nb := 0.0
+				for off: int in neighbor_offsets:
+					var nk: int = k + off
 					if _fk[nk] != K_VOID:
-						sum += _fy[nk]
-						cnt += 1.0
-				buf[k] = sum / cnt
+						sum_nb += _fy[nk]
+						cnt_nb += 1.0
+				if cnt_nb > 0.0:
+					var avg_nb := sum_nb / cnt_nb
+					var lap := 0.5 * _fy[k] + 0.5 * avg_nb
+					var w := clampf(float(dp) / 4.0, 0.0, 1.0)
+					buf[k] = lerpf(_fy[k], lap, w)
 		_fy = PackedFloat32Array(buf)
+
+	# Sóng đụn cát gió đa tầng mượt mà cho vùng cát ngoài
+	var wind_noise := FastNoiseLite.new()
+	wind_noise.seed = 9187
+	wind_noise.frequency = 0.018
+	wind_noise.fractal_octaves = 3
+	for j in _fd:
+		for i in _fw:
+			var k := j * _fw + i
+			var dp := dist_playable[k]
+			if _fk[k] == K_VOID or dp <= 3:
+				continue
+			var w_dune := clampf(float(dp - 3) / 8.0, 0.0, 1.0)
+			var x := _fx(i)
+			var z := _fz(j)
+			var wave := wind_noise.get_noise_2d(x * 0.85 + z * 0.35, -x * 0.35 + z * 0.85) * 0.85
+			_fy[k] += wave * w_dune
 
 
 func _apply_dune_waves() -> void:
@@ -372,7 +501,6 @@ func _apply_dune_waves() -> void:
 	noise.frequency = 0.024
 	noise.fractal_octaves = 2
 
-	var n := _fw * _fd
 	for j in _fd:
 		for i in _fw:
 			var k := j * _fw + i
@@ -386,8 +514,8 @@ func _apply_dune_waves() -> void:
 			if L.is_in_flat_pad(x, z):
 				continue
 
-			# Nếu gần đường mòn hoặc gần nước hoặc gần hố -> giảm/tắt sóng dune
-			if L.is_near_path(x, z, 2.5) or is_near_water(x, z, 3.5) or L.is_in_pit(x, z) > 0:
+			# Nếu gần đường mòn, gần bậc thang, gần nước hoặc gần hố -> tắt sóng dune
+			if L.is_near_path(x, z, 2.5) or L.is_in_clear_zone(x, z, 2.0) or is_near_water(x, z, 3.5) or L.is_in_pit(x, z) > 0:
 				continue
 
 			# Kiểm tra độ dốc vách đá lân cận
@@ -479,8 +607,10 @@ func _build_splat_bytes() -> PackedByteArray:
 			if kind == K_STAIR:
 				paving = maxf(paving, 0.9)
 
-			# Kiểm tra gần nước hoặc chân vách -> wet sand
-			if kind != K_WATER and kind != K_VOID:
+			# Chỉ tô wet sand (splat.b) ở lòng nước và bờ sát mặt nước K_WATER
+			if kind == K_WATER:
+				wet = 1.0
+			elif kind != K_VOID:
 				for o in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
 					var ni: int = i + o.x
 					var nj: int = j + o.y
@@ -489,8 +619,6 @@ func _build_splat_bytes() -> PackedByteArray:
 					var nk := nj * _fw + ni
 					if _fk[nk] == K_WATER:
 						wet = maxf(wet, 0.85)
-					elif _fy[nk] - _fy[k] > 1.2:
-						wet = maxf(wet, 0.75)
 
 			out[k * 3 + 0] = clampi(roundi(clampf(dirt, 0.0, 1.0) * 255.0), 0, 255)
 			out[k * 3 + 1] = clampi(roundi(clampf(paving, 0.0, 1.0) * 255.0), 0, 255)
@@ -621,8 +749,48 @@ func _fline(pts: PackedVector2Array, width: float, kind: int, h: int, bank: int,
 						_fdirt[k] = maxf(_fdirt[k], factor)
 
 
+func _beyond_cap(m: Vector2, pts: PackedVector2Array, s: int) -> bool:
+	var last := pts.size() - 2
+	if s == 0:
+		var d0 := pts[1] - pts[0]
+		if (m - pts[0]).dot(d0) < 0.0:
+			return true
+	if s == last:
+		var d1 := pts[last + 1] - pts[last]
+		if (m - pts[last + 1]).dot(d1) > 0.0:
+			return true
+	return false
+
+
 func _fwater_line(pts: PackedVector2Array, width: float, bed: int, bank: int) -> void:
 	var r := width * 0.5
+	var bank_r := r + 3.5
+
+	# 1. Hành lang bờ phẳng (r + 3.5m) ở cao độ bank để tránh cồn cát cao chèn vào lòng sông
+	for s in pts.size() - 1:
+		var p0 := pts[s]
+		var p1 := pts[s + 1]
+		var lo := p0.min(p1) - Vector2(bank_r, bank_r)
+		var hi := p0.max(p1) + Vector2(bank_r, bank_r)
+
+		var j_min := maxi(0, floori((lo.y - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((hi.y - L.OZ) / L.FS))
+		var i_min := maxi(0, floori((lo.x - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((hi.x - L.OX) / L.FS))
+
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_STAIR:
+					continue
+				var m := Vector2(_fx(i), _fz(j))
+				if _beyond_cap(m, pts, s):
+					continue
+				if m.distance_to(Geometry2D.get_closest_point_to_segment(m, p0, p1)) <= bank_r:
+					_fk[k] = K_GROUND
+					_fl[k] = bank
+
+	# 2. Lòng sông K_WATER với hai đầu cắt phẳng (_beyond_cap) tại mép thác
 	for s in pts.size() - 1:
 		var p0 := pts[s]
 		var p1 := pts[s + 1]
@@ -640,6 +808,8 @@ func _fwater_line(pts: PackedVector2Array, width: float, bed: int, bank: int) ->
 				if _fk[k] == K_VOID:
 					continue
 				var m := Vector2(_fx(i), _fz(j))
+				if _beyond_cap(m, pts, s):
+					continue
 				if m.distance_to(Geometry2D.get_closest_point_to_segment(m, p0, p1)) <= r:
 					_fk[k] = K_WATER
 					_fl[k] = bed
@@ -690,7 +860,7 @@ func _build_environment() -> void:
 	sun.light_color = Color(1.0, 0.94, 0.82)
 	sun.light_energy = 0.72
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 180.0
+	sun.directional_shadow_max_distance = 340.0
 	sun.set_script(load(S_CYCLE))
 	sun.set("sun", sun)
 	sun.set("current_time", 0.5)
@@ -734,37 +904,102 @@ func _build_terrain() -> void:
 
 func _build_stairs() -> void:
 	var g := _group(_root, "Stairs")
-	var stair_mat := StandardMaterial3D.new()
-	stair_mat.albedo_color = Color(0.88, 0.80, 0.66)
-	stair_mat.roughness = 0.85
 
+	var body_mat := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/desert/sandstone_paving_v3.png"):
+		body_mat.albedo_texture = load("res://assets/textures/desert/sandstone_paving_v3.png")
+	body_mat.albedo_color = Color(0.82, 0.66, 0.44)
+	body_mat.uv1_triplanar = true
+	body_mat.uv1_world_triplanar = true
+	body_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
+	body_mat.roughness = 0.88
+
+	var cap_mat := StandardMaterial3D.new()
+	cap_mat.albedo_texture = body_mat.albedo_texture
+	cap_mat.albedo_color = Color(0.90, 0.74, 0.50)
+	cap_mat.uv1_triplanar = true
+	cap_mat.uv1_world_triplanar = true
+	cap_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
+	cap_mat.roughness = 0.84
+
+	var n_st := 0
 	for s in L.STAIRS:
-		var x0: float = s[0]
-		var z0: float = s[1]
-		var x1: float = s[2]
-		var z1: float = s[3]
-		var dir: String = s[4]
-		var y_low: float = s[5] if typeof(s[5]) == TYPE_FLOAT else _y(s[5])
-		var y_high: float = s[6] if typeof(s[6]) == TYPE_FLOAT else _y(s[6])
+		var x0: float = float(s[0])
+		var z0: float = float(s[1])
+		var x1: float = float(s[2])
+		var z1: float = float(s[3])
+		var dir: String = String(s[4])
+		var y_low: float = float(s[5]) if typeof(s[5]) == TYPE_FLOAT else _y(int(s[5]))
+		var y_high: float = float(s[6]) if typeof(s[6]) == TYPE_FLOAT else _y(int(s[6]))
+		if absf(y_high - y_low) < 0.05:
+			continue
 
-		var length := (z1 - z0) if (dir == "N" or dir == "S") else (x1 - x0)
-		var num_steps := maxi(2, int(length / 0.6))
-		for step_i in num_steps:
-			var t := (step_i + 0.5) / float(num_steps)
-			var cur_y := lerpf(y_low, y_high, t) - 0.04
-			var mi := MeshInstance3D.new()
-			var bm := BoxMesh.new()
+		var vertical: bool = (dir == "N" or dir == "S")
+		var length: float = absf(z1 - z0) if vertical else absf(x1 - x0)
+		var width: float = absf(x1 - x0) if vertical else absf(z1 - z0)
+		var steps: int = maxi(6, int(round((y_high - y_low) / 0.32)))
+		var step_len: float = length / float(steps)
 
-			if dir == "N" or dir == "S":
-				bm.size = Vector3(absf(x1 - x0), 0.22, length / float(num_steps) * 1.05)
-				mi.position = Vector3((x0 + x1) * 0.5, cur_y, lerpf(z0, z1, t if dir == "S" else (1.0 - t)))
-			else:
-				bm.size = Vector3(length / float(num_steps) * 1.05, 0.22, absf(z1 - z0))
-				mi.position = Vector3(lerpf(x0, x1, t if dir == "E" else (1.0 - t)), cur_y, (z0 + z1) * 0.5)
+		var st_root := _group(g, "Stair_%d" % n_st)
+		n_st += 1
+		st_root.position = Vector3((x0 + x1) * 0.5, 0.0, (z0 + z1) * 0.5)
+		st_root.rotation.y = {"N": 0.0, "S": PI, "E": -PI * 0.5, "W": PI * 0.5}[dir]
 
-			mi.mesh = bm
-			mi.material_override = stair_mat
-			_add(g, mi)
+		var by: float = y_low - 0.35
+		for i in steps:
+			var t: float = float(i) / float(steps)
+			var ty: float = lerpf(y_low, y_high, t) + 0.34
+			var z_loc: float = length * 0.5 - (float(i) + 0.5) * step_len
+			var step_top: float = ty - 0.10
+			var step_h: float = maxf(0.2, step_top - by)
+
+			var step_mi := MeshInstance3D.new()
+			step_mi.name = "Step_%d" % i
+			var step_bm := BoxMesh.new()
+			step_bm.size = Vector3(width, step_h, step_len + 0.08)
+			step_mi.mesh = step_bm
+			step_mi.material_override = body_mat
+			step_mi.position = Vector3(0.0, by + step_h * 0.5, z_loc)
+			_add(st_root, step_mi)
+
+			var cap_mi := MeshInstance3D.new()
+			cap_mi.name = "Cap_%d" % i
+			var cap_bm := BoxMesh.new()
+			cap_bm.size = Vector3(width + 0.16, 0.10, step_len + 0.12)
+			cap_mi.mesh = cap_bm
+			cap_mi.material_override = cap_mat
+			cap_mi.position = Vector3(0.0, ty - 0.05, z_loc)
+			_add(st_root, cap_mi)
+
+		# Thành bậc hai bên (RailL, RailR)
+		var rise: float = y_high - y_low
+		var diag_len: float = sqrt(length * length + rise * rise)
+		var pitch: float = atan2(rise, length)
+		var rail_y: float = (y_low + y_high) * 0.5 + 0.28
+		for side_idx in 2:
+			var sgn: float = -1.0 if side_idx == 0 else 1.0
+			var rail_mi := MeshInstance3D.new()
+			rail_mi.name = "RailL" if side_idx == 0 else "RailR"
+			var rail_bm := BoxMesh.new()
+			rail_bm.size = Vector3(0.34, 0.48, diag_len + 0.3)
+			rail_mi.mesh = rail_bm
+			rail_mi.material_override = cap_mat
+			rail_mi.position = Vector3(sgn * (width * 0.5 + 0.18), rail_y, 0.0)
+			rail_mi.rotation.x = pitch
+			_add(st_root, rail_mi)
+
+		# Va chạm dốc bậc thang khớp mặt bậc nổi
+		var body := StaticBody3D.new()
+		body.name = "StairBody"
+		_add(st_root, body)
+		var cs := CollisionShape3D.new()
+		cs.name = "CollisionShape3D"
+		var cbox := BoxShape3D.new()
+		cbox.size = Vector3(width + 0.4, 0.36, diag_len + 0.25)
+		cs.shape = cbox
+		cs.position = Vector3(0.0, (y_low + y_high) * 0.5 + 0.02, 0.0)
+		cs.rotation.x = pitch
+		_add(body, cs)
 
 
 func _build_water() -> void:
@@ -773,18 +1008,34 @@ func _build_water() -> void:
 
 	# 1. Suối và nhánh sông
 	for w in L.WATERS:
-		var pts: PackedVector2Array = waters[w[0]]
+		var w_name := String(w[0])
+		var pts: PackedVector2Array = waters[w_name]
 		var y_surface: float = _y(w[2]) - 0.28
 		var fw: Node3D = scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-		fw.name = String(w[0])
+		fw.name = w_name
 		_add(g, fw)
 
+		var has_start_fall := (w_name == "SongBac_T2" or w_name == "SongBac_T1")
+		var has_end_fall := (w_name == "SongBac_T3" or w_name == "SongBac_T2")
+
+		var n_pts := pts.size()
 		var p3 := PackedVector3Array()
-		for v in pts:
+		for idx in n_pts:
+			var v := pts[idx]
+			if idx == 0 and n_pts >= 2 and has_start_fall:
+				var t0 := (pts[0] - pts[1]).normalized()
+				v += t0 * 0.6
+			elif idx == n_pts - 1 and n_pts >= 2 and has_end_fall:
+				var t1 := (pts[n_pts - 1] - pts[n_pts - 2]).normalized()
+				v += t1 * 0.6
 			p3.append(Vector3(v.x, y_surface, v.y))
+
 		fw.set("points", p3)
-		fw.set("width", w[3] + 1.2)
+		fw.set("width", float(w[3]) + 1.4)
 		fw.set("flow_speed", 1.2)
+		fw.set("start_foam", 1.8 if has_start_fall else 0.0)
+		fw.set("end_foam", 1.0 if has_end_fall else 0.0)
+		_ensure_flow_water_mesh(fw)
 
 	# 2. Hồ (Ao Làng, Hồ Ốc Đảo, Hồ Núi)
 	for lk in L.LAKES:
@@ -795,7 +1046,7 @@ func _build_water() -> void:
 			lo = lo.min(v)
 			hi = hi.max(v)
 
-		var y_surface: float = _y(lk[2]) - 0.28
+		var y_surface: float = _y(lk[2]) - 0.283
 		var lake: Node3D = scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 		lake.name = String(lk[0])
 		_add(g, lake)
@@ -808,20 +1059,117 @@ func _build_water() -> void:
 		]))
 		lake.set("width", hi.x - lo.x + 3.0)
 		lake.set("flow_speed", 0.15)
+		lake.set("start_foam", 0.0)
+		lake.set("end_foam", 0.0)
+		_ensure_flow_water_mesh(lake)
 
 	# 3. Thác nước Sông Bắc
 	var fall_scene: PackedScene = load(FLOW_FALL_SCENE)
 	for f in L.FALLS:
 		var fall: Node3D = fall_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 		fall.name = String(f[0])
-		var top_y: float = _y(f[4]) - 0.28
-		var bot_y: float = _y(f[5]) - 0.28
-		fall.position = Vector3(f[1], top_y, f[2])
-		fall.set("width", f[3])
+		var fp := Vector2(float(f[1]), float(f[2]))
+		var top_y: float = _y(int(f[4])) - 0.28
+		var bot_y: float = _y(int(f[5])) - 0.28
+		fall.position = Vector3(fp.x, top_y, fp.y)
+
+		var flow_dir := Vector2(0.0, 1.0)
+		for w in L.WATERS:
+			var r_pts: PackedVector2Array = waters[w[0]]
+			if r_pts.size() >= 2:
+				if r_pts[r_pts.size() - 1].distance_to(fp) < 2.5:
+					flow_dir = (r_pts[r_pts.size() - 1] - r_pts[r_pts.size() - 2]).normalized()
+					break
+				elif r_pts[0].distance_to(fp) < 2.5:
+					flow_dir = (r_pts[1] - r_pts[0]).normalized()
+					break
+		fall.rotation.y = atan2(flow_dir.x, flow_dir.y)
+
+		fall.set("width", float(f[3]))
+		fall.set("end_width", float(f[3]))
 		fall.set("height", top_y - bot_y)
 		fall.set("lip_length", 0.8)
 		fall.set("flow_speed", 1.4)
 		_add(g, fall)
+		_ensure_waterfall_mesh(fall)
+
+
+func _ensure_flow_water_mesh(fw: Node3D) -> void:
+	if fw.has_method("_rebuild"):
+		fw.call("_rebuild")
+	var mi := fw.get_node_or_null("Water") as MeshInstance3D
+	if mi == null and fw.has_method("_ribbon"):
+		var pts_arr: PackedVector3Array = fw.get("points")
+		if pts_arr.size() >= 2:
+			mi = MeshInstance3D.new()
+			mi.name = "Water"
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var res: Array = fw.call("_ribbon")
+			mi.mesh = res[0]
+			var base_mat: ShaderMaterial = fw.get("material")
+			if base_mat != null:
+				var m: ShaderMaterial = base_mat.duplicate()
+				m.set_shader_parameter(&"width", fw.get("width"))
+				m.set_shader_parameter(&"length_m", res[1])
+				m.set_shader_parameter(&"flow_speed", fw.get("flow_speed"))
+				m.set_shader_parameter(&"start_foam", fw.get("start_foam"))
+				m.set_shader_parameter(&"end_foam", fw.get("end_foam"))
+				mi.material_override = m
+			fw.add_child(mi)
+			fw.set("_mi", mi)
+	if mi != null and _root != null:
+		mi.owner = _root
+
+
+func _ensure_waterfall_mesh(fall: Node3D) -> void:
+	if fall.has_method("_rebuild"):
+		fall.call("_rebuild")
+	elif fall.has_method("_update"):
+		fall.call("_update")
+	var w_mi := fall.get_node_or_null("Water") as MeshInstance3D
+	var p_mi := fall.get_node_or_null("Pool") as MeshInstance3D
+	var f_width: float = float(fall.get("width"))
+	var f_height: float = float(fall.get("height"))
+	var f_lip: float = float(fall.get("lip_length"))
+	var f_bend: float = clampf(float(fall.get("bend_radius")), 0.05, f_height)
+	var f_speed: float = float(fall.get("flow_speed"))
+	var arc := PI * 0.5 * f_bend
+	var total := f_lip + arc + maxf(f_height - f_bend, 0.0)
+	if w_mi != null and w_mi.mesh is QuadMesh:
+		var qm: QuadMesh = (w_mi.mesh as QuadMesh).duplicate()
+		qm.size = Vector2(f_width, total)
+		qm.subdivide_depth = clampi(int(total * 6.0), 16, 512)
+		var mat := qm.material as ShaderMaterial
+		if mat != null:
+			mat = mat.duplicate()
+			mat.set_shader_parameter(&"width", f_width)
+			mat.set_shader_parameter(&"height", f_height)
+			mat.set_shader_parameter(&"lip_length", f_lip)
+			mat.set_shader_parameter(&"bend_radius", f_bend)
+			mat.set_shader_parameter(&"flow_speed", f_speed)
+			qm.material = mat
+		w_mi.mesh = qm
+		w_mi.custom_aabb = AABB(
+			Vector3(-f_width * 0.5 - 0.1, -f_height - 0.1, -f_lip - 0.1),
+			Vector3(f_width + 0.2, f_height + 0.3, f_lip + f_bend + 0.3)
+		)
+		if _root != null:
+			w_mi.owner = _root
+	if p_mi != null and p_mi.mesh is PlaneMesh:
+		var spread: float = float(fall.get("pool_spread"))
+		p_mi.position = Vector3(0.0, -f_height + 0.08, f_bend)
+		var pm: PlaneMesh = (p_mi.mesh as PlaneMesh).duplicate()
+		pm.size = Vector2(f_width + spread * 2.0, spread + 0.4)
+		pm.center_offset = Vector3(0.0, 0.0, (spread - 0.4) * 0.5)
+		var pmat := pm.material as ShaderMaterial
+		if pmat != null:
+			pmat = pmat.duplicate()
+			pmat.set_shader_parameter(&"sheet_width", f_width)
+			pmat.set_shader_parameter(&"spread", spread)
+			pm.material = pmat
+		p_mi.mesh = pm
+		if _root != null:
+			p_mi.owner = _root
 
 
 func _build_bridges() -> void:
@@ -853,17 +1201,37 @@ func _build_bridges() -> void:
 		bridge.set("landing_length", 1.5)
 		bridge.set("random_seed", 20261114)
 		_add(g, bridge)
+		if bridge.has_method("_rebuild"):
+			bridge.call("_rebuild")
+		var gen := bridge.get_node_or_null("_Generated")
+		if gen != null and _root != null:
+			gen.owner = _root
+			_set_owner_recursive(gen, _root)
 
 
 func _build_buildings() -> void:
 	var g := _group(_root, "Buildings")
 	for b in L.BUILDINGS:
-		var scene_path: String = b["scene"]
-		var pos: Vector3 = b["pos"]
-		var rot_y: float = b["rot_y"]
+		var scene_path: String
+		var pos: Vector3
+		var rot_y: float
+		if b is Dictionary:
+			scene_path = b["scene"]
+			pos = b["pos"]
+			rot_y = float(b["rot_y"])
+		else:
+			var b_id: String = String(b[0])
+			scene_path = b_id if b_id.begins_with("res://") else ("res://entities/objects/desert/%s.tscn" % b_id)
+			pos = b[1]
+			rot_y = deg_to_rad(float(b[2]))
+
+		var base_name := scene_path.get_file().get_basename()
+		var ty := terrain_height_at(pos.x, pos.z)
+		if base_name != "pyramid_stepped_shell" and absf(ty - pos.y) < 1.2:
+			pos.y = ty
 
 		var inst: Node3D = (load(scene_path) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-		inst.name = scene_path.get_file().get_basename()
+		inst.name = base_name
 		inst.position = pos
 		inst.rotation.y = rot_y
 		_add(g, inst)
@@ -1095,6 +1463,13 @@ func _add(parent: Node, child: Node) -> void:
 		child.owner = _root
 	elif parent == _root:
 		child.owner = _root
+
+
+func _set_owner_recursive(node: Node, owner_node: Node) -> void:
+	for c in node.get_children():
+		if c.owner == null:
+			c.owner = owner_node
+		_set_owner_recursive(c, owner_node)
 
 
 func _v2(arr: Array) -> Array[Vector2]:

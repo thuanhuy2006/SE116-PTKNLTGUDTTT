@@ -87,11 +87,32 @@ func rebuild_blocks() -> void:
 			var sz := clampf(target_d / base_d, 0.75, 1.45)
 			if visual_node is Node3D:
 				visual_node.scale = Vector3(sx, sy, sz)
+			_apply_warm_sandstone_materials(visual_node)
 			add_child(visual_node)
 			if owner != null:
 				visual_node.owner = owner
 
 	_update_collision()
+
+
+func _apply_warm_sandstone_materials(node: Node) -> void:
+	var tex: Texture2D = null
+	if ResourceLoader.exists("res://assets/textures/desert/sandstone_paving_v3.png"):
+		tex = load("res://assets/textures/desert/sandstone_paving_v3.png")
+	var stack: Array[Node] = [node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D and cur.mesh != null:
+			var m_inst := cur as MeshInstance3D
+			var mat := StandardMaterial3D.new()
+			mat.albedo_texture = tex
+			mat.albedo_color = Color(0.74, 0.58, 0.40) if house_style != Style.COLLAPSED_RUIN else Color(0.68, 0.52, 0.36)
+			mat.uv1_triplanar = true
+			mat.uv1_scale = Vector3(0.32, 0.32, 0.32)
+			mat.roughness = 0.88
+			m_inst.material_override = mat
+		for c in cur.get_children():
+			stack.append(c)
 
 
 func _update_collision() -> void:
