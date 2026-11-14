@@ -4,8 +4,9 @@ extends StaticBody3D
 
 ## Chướng ngại cần vũ khí của map SAU (GDD 5.4) – chặn lối vào khu ẩn. Người chơi thấy từ lần đầu, quay lại sau.
 ## - BOULDER (Búa): tảng đá chắn hang. Foxy3D đang cầm búa (phím 4) chém trúng thì vỡ.
-## - LEAF_PILE (Quạt): đống lá khô che miệng hang – chờ Quạt (chưa có).
-## - EYE_SWITCH (Súng): mắt công tắc bên kia vực – chờ Súng (chưa có), bắn trúng thì phát `cleared`.
+## - LEAF_PILE (Quạt): đống lá khô che miệng hang – Foxy3D cầm quạt quạt trúng thì bay hết.
+## - EYE_SWITCH (Súng): mắt công tắc bên kia vực – Súng bắn trúng (`on_shot`) thì phát `cleared`.
+## `is_on` = đã phá (dùng làm nguồn cho RootGate / RootStep, ví dụ mắt công tắc hạ cầu).
 ## Đánh bằng vũ khí khác: rung, tóe tia và HUD gợi ý vũ khí cần dùng.
 ## Gốc node ở tâm mặt đất.
 
@@ -18,6 +19,7 @@ enum Kind { BOULDER, LEAF_PILE, EYE_SWITCH }
 @export var size := Vector3(3.0, 2.6, 2.0)
 
 var _done := false
+var is_on := false
 var _visual: Node3D
 var _shape: CollisionShape3D
 var _hint_cd := 0.0
@@ -117,6 +119,9 @@ func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 	if kind == Kind.BOULDER and player and player.get("current_weapon") == &"Hammer":
 		_break()
 		return
+	if kind == Kind.LEAF_PILE and player and player.get("current_weapon") == &"Fan":
+		_break()
+		return
 	var t := create_tween()
 	t.tween_property(_visual, "position:x", 0.06, 0.04)
 	t.tween_property(_visual, "position:x", -0.06, 0.04)
@@ -124,6 +129,12 @@ func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 	if _hint_cd <= 0.0:
 		_hint_cd = 3.0
 		get_tree().call_group("hud", "flash_message", "Cần %s để mở lối này – quay lại sau!" % NEEDS[kind], 2.0)
+
+
+## Súng bắn trúng (đạn gọi hàm này) – chỉ mắt công tắc
+func on_shot(_from: Vector3) -> void:
+	if kind == Kind.EYE_SWITCH:
+		clear_obstacle()
 
 
 ## Gọi khi đúng vũ khí tác động (súng bắn mắt công tắc, quạt thổi đống lá…)
@@ -134,6 +145,7 @@ func clear_obstacle() -> void:
 
 func _break() -> void:
 	_done = true
+	is_on = true
 	_shape.set_deferred("disabled", true)
 	remove_from_group("tail_hittable")
 	var t := create_tween()

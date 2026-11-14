@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/rock_moss.gdshader" id="1_6cjv6"]
+[ext_resource type="Texture2D" path="res://assets/textures/moss_texture.jpg" id="2_k72jk"]
+
+[resource]
+resource_name = "RockMoss"
+render_priority = 0
+shader = ExtResource("1_6cjv6")
+shader_parameter/moss_texture = ExtResource("2_k72jk")
+shader_parameter/moss_scale = null
+shader_parameter/moss_coverage = null
+shader_parameter/moss_softness = null
+shader_parameter/moss_breakup = null
+shader_parameter/moss_tint = null

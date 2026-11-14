@@ -1,9 +1,8 @@
 extends SceneTree
 
 ## Kiểm tra tự động luồng UI theo GDD 8.1 – 8.3:
-##   Menu chính (Chơi mới / Tiếp tục / Cài đặt / Thoát) → Bản đồ thế giới (10 màn, mở khóa dần)
-##   → màn chơi (thanh máu, nút bánh răng) ⇄ Tạm dừng (Tiếp tục / Chơi lại từ checkpoint /
-##   Danh sách điều khiển / Cài đặt / Về bản đồ); Cài đặt: âm lượng, độ rung, toàn màn hình, đổi phím.
+##   Menu chính (Chơi mới / Tiếp tục / Cài đặt / Thoát) → Bản đồ thế giới (10 màn, mở khóa dần) → vào màn;
+##   Cài đặt: âm lượng, độ rung, toàn màn hình, đổi phím. (HUD / menu tạm dừng không thuộc nhánh này.)
 ## Chạy: godot --headless --path . --script res://tests/game_ui_autotest.gd
 ## Lưu ý: test xóa dữ liệu đã lưu (user://save.cfg) ở đầu và cuối.
 
@@ -77,7 +76,6 @@ func _run() -> void:
 	check(absf(title.new_game_button.get_global_rect().get_center().x - vp.x * 0.5) < 4.0, "cột nút ở giữa màn hình")
 	check(title.continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
 	check(title.quit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")
-	check(not gm.get_node("GameHud").visible, "menu chính không hiện HUD")
 
 	print("== Cài đặt")
 	title.settings_button.pressed.emit()
@@ -155,64 +153,8 @@ func _run() -> void:
 	await wait_frames(20)
 	var level := current_scene
 	check(level is Level and level.scene_file_path == gm.LEVELS[0]["scene"], "bấm màn 1 → màn Rừng rậm")
-	var hud := gm.get_node("GameHud")
-	check(hud.visible, "HUD trong màn hiện")
 	var player: Node = get_nodes_in_group("player")[0]
-	var health: PlayerHealth = player.get_node("Health")
-	await wait_frames(3)
-	check(hud.hp_label.text == "%d / %d" % [health.hp, health.max_hp], "thanh máu ghi Máu hiện tại / Máu tối đa (%s)" % hud.hp_label.text)
-	var bar_rect: Rect2 = hud.find_child("HealthBar", true, false).get_global_rect()
-	check(bar_rect.position.x < 40 and bar_rect.position.y < 40, "thanh máu ở góc trên trái")
-	var gear_rect: Rect2 = hud.gear_button.get_global_rect()
-	check(gear_rect.end.x > vp.x - 40 and gear_rect.position.y < 40, "nút bánh răng ở góc trên phải")
-	health.damage(3, player.global_position + Vector3(1, 0, 0))
-	await wait_frames(2)
-	check(hud.hp_label.text == "%d / %d" % [health.max_hp - 3, health.max_hp], "trúng đòn → thanh máu giảm")
-
-	print("== Tạm dừng")
-	var pm := gm.get_node("PauseMenu")
-	press_esc()
-	await wait_frames(2)
-	check(paused and pm.is_open(), "Esc → mọi thứ tạm dừng, menu hiện")
-	var pause_buttons := [pm.resume_button, pm.checkpoint_button, pm.controls_button, pm.settings_button, pm.map_button]
-	check(texts(pause_buttons) == ["Tiếp tục", "Chơi lại từ checkpoint", "Danh sách điều khiển", "Cài đặt", "Về bản đồ"],
-			"5 lựa chọn theo GDD: %s" % ", ".join(texts(pause_buttons)))
-	check(absf(pm.settings_button.get_global_rect().get_center().x - vp.x * 0.5) < 4.0, "các lựa chọn ở giữa màn hình")
-	pm.resume_button.pressed.emit()
-	await wait_frames(2)
-	check(not paused and not pm.is_open(), "Tiếp tục → chơi tiếp, menu ẩn")
-	hud.gear_button.pressed.emit()
-	await wait_frames(2)
-	check(paused and pm.is_open(), "bấm bánh răng → mở menu tạm dừng")
-	pm.controls_button.pressed.emit()
-	await wait_frames(2)
-	check(pm.controls_menu.visible and pm.controls_menu.read_only, "Danh sách điều khiển → bảng phím (chỉ xem)")
-	check(pm.controls_menu.key_buttons.is_empty() and pm.controls_menu._list.get_child_count() > 5, "liệt kê phím, không đổi được")
-	press_esc()
-	await wait_frames(2)
-	check(not pm.controls_menu.visible and pm.is_open() and paused, "Esc → đóng danh sách, vẫn tạm dừng")
-	pm.settings_button.pressed.emit()
-	await wait_frames(2)
-	check(pm.options_menu.visible, "Cài đặt trong menu tạm dừng")
-	press_esc()
-	await wait_frames(2)
-	check(not pm.options_menu.visible and pm.is_open(), "Esc → đóng Cài đặt, vẫn tạm dừng")
-	press_esc()
-	await wait_frames(2)
-	check(not paused and not pm.is_open(), "Esc lần nữa → chơi tiếp")
-
-	print("== Chơi lại từ checkpoint")
-	var lv: Level = current_scene
-	var cp_pos: Vector3 = player.global_position + Vector3(4, 0, 0)
-	lv.respawn_position = cp_pos  # giả lập vừa chạm checkpoint mới
-	gm.toggle_pause()
-	await wait_frames(2)
-	pm.checkpoint_button.pressed.emit()
-	await wait_frames(2)
-	check(not paused and not pm.is_open(), "bấm Chơi lại từ checkpoint → hết tạm dừng")
-	await wait_seconds(lv.respawn_delay + 0.3)
-	check(player.global_position.distance_to(cp_pos) < 1.5, "Foxy về checkpoint mới nhất")
-	check(health.hp == health.max_hp, "hồi đầy máu")
+	check(player != null, "màn có Foxy")
 
 	print("== Hoàn thành màn")
 	current_scene.level_completed.emit()
@@ -226,12 +168,9 @@ func _run() -> void:
 	print("== Về bản đồ / Tiếp tục")
 	current_scene.tiles[0].pressed.emit()
 	await wait_frames(20)
-	gm.toggle_pause()
-	await wait_frames(2)
-	pm.map_button.pressed.emit()
+	gm.go_to_level_select()
 	await wait_frames(5)
-	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE, "Về bản đồ → Bản đồ thế giới")
-	check(not paused and not gm.get_node("GameHud").visible, "hết tạm dừng, ẩn HUD")
+	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE, "từ màn chơi về Bản đồ thế giới")
 	current_scene.back_button.pressed.emit()
 	await wait_frames(5)
 	title = current_scene

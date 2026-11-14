@@ -24,7 +24,8 @@
 [ext_resource type="Script" uid="uid://cb4wj2twojgl0" path="res://components/puzzle/vine_gate.gd" id="22_704h0"]
 [ext_resource type="Script" uid="uid://duix6qyhexako" path="res://components/arena_encounter.gd" id="23_e33pj"]
 [ext_resource type="Script" uid="uid://bih0fxf0akw42" path="res://components/level_goal.gd" id="24_6wcby"]
-[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="25_hmy2t"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="25_hmy2t"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="27_hudhst"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="26_jvhqr"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_587nc"]
@@ -9143,7 +9144,7 @@ mesh = SubResource("CylinderMesh_hv8r0")
 [node name="Rabbit1" type="CharacterBody3D" parent="Gameplay/S2_BaiTho" unique_id=785764144]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.05, 58)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -9152,7 +9153,7 @@ recover_time = 0.7
 [node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/S2_BaiTho" unique_id=1752754831]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 1.05, 56)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -9180,7 +9181,7 @@ mesh = SubResource("CylinderMesh_vrhp5")
 [node name="Bee1" type="CharacterBody3D" parent="Gameplay/S3_BaiCo" unique_id=1237840147]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 1.05, 68)
 script = ExtResource("13_y3k4m")
-display_name = "Ong nhiễm"
+display_name = "Ong rừng"
 move_speed = 4.0
 detect_radius = 8.0
 attack_range = 4.5
@@ -9192,7 +9193,7 @@ knockback_strength = 4.0
 [node name="Bee2" type="CharacterBody3D" parent="Gameplay/S3_BaiCo" unique_id=1127090247]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5, 1.05, 70.598076)
 script = ExtResource("13_y3k4m")
-display_name = "Ong nhiễm"
+display_name = "Ong rừng"
 move_speed = 4.0
 detect_radius = 8.0
 attack_range = 4.5
@@ -9204,7 +9205,7 @@ knockback_strength = 4.0
 [node name="Bee3" type="CharacterBody3D" parent="Gameplay/S3_BaiCo" unique_id=36469561]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5, 1.05, 65.401924)
 script = ExtResource("13_y3k4m")
-display_name = "Ong nhiễm"
+display_name = "Ong rừng"
 move_speed = 4.0
 detect_radius = 8.0
 attack_range = 4.5
@@ -10636,7 +10637,7 @@ mesh = SubResource("CylinderMesh_5u5l3")
 [node name="Rabbit6" type="CharacterBody3D" parent="Gameplay/S5_RungTrang" unique_id=1969154995]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.05, 42)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -10645,7 +10646,7 @@ recover_time = 0.7
 [node name="Rabbit7" type="CharacterBody3D" parent="Gameplay/S5_RungTrang" unique_id=1681807481]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 3.05, 32)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -10795,7 +10796,7 @@ script = ExtResource("17_mdikn")
 [node name="NightWolf0" type="CharacterBody3D" parent="Gameplay/S5_RungTrang/NightWolves" unique_id=1763853515]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 3.05, 13)
 script = ExtResource("18_l6471")
-display_name = "Sói nhiễm"
+display_name = "Sói đêm"
 size_class = 3
 max_hp = 20.0
 damage = 4
@@ -10814,7 +10815,7 @@ heal_drop_chance = 1.0
 [node name="NightWolf1" type="CharacterBody3D" parent="Gameplay/S5_RungTrang/NightWolves" unique_id=813503648]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 3.05, 12)
 script = ExtResource("18_l6471")
-display_name = "Sói nhiễm"
+display_name = "Sói đêm"
 size_class = 3
 max_hp = 20.0
 damage = 4
@@ -10882,7 +10883,7 @@ mesh = SubResource("CylinderMesh_ehbmy")
 [node name="Boar1" type="CharacterBody3D" parent="Gameplay/S6_LoiLon" unique_id=312944804]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 91, 3.05, 40)
 script = ExtResource("20_mprhn")
-display_name = "Lợn rừng nhiễm"
+display_name = "Lợn rừng"
 size_class = 1
 max_hp = 6.0
 damage = 3
@@ -10930,7 +10931,7 @@ knockback_strength = 3.0
 [node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/S7_BaiBo" unique_id=2064656043]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 107, 3.05, 62)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -10939,7 +10940,7 @@ recover_time = 0.7
 [node name="Rabbit3" type="CharacterBody3D" parent="Gameplay/S7_BaiBo" unique_id=603477766]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 3.05, 63)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -11032,7 +11033,7 @@ shape = SubResource("BoxShape3D_h70bj")
 [node name="Rabbit0" type="CharacterBody3D" parent="Gameplay/S8_DauTruong/Arena/Wave1" unique_id=1794299049]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -2.9499998, -5)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -11042,7 +11043,7 @@ start_active = false
 [node name="Rabbit1" type="CharacterBody3D" parent="Gameplay/S8_DauTruong/Arena/Wave1" unique_id=1094005595]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, -2.9499998, -5)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -11052,7 +11053,7 @@ start_active = false
 [node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/S8_DauTruong/Arena/Wave1" unique_id=1757826323]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.9499998, 5)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -11062,7 +11063,7 @@ start_active = false
 [node name="Bee3" type="CharacterBody3D" parent="Gameplay/S8_DauTruong/Arena/Wave1" unique_id=489336970]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -2.9499998, -5)
 script = ExtResource("13_y3k4m")
-display_name = "Ong nhiễm"
+display_name = "Ong rừng"
 move_speed = 4.0
 detect_radius = 8.0
 attack_range = 4.5
@@ -11075,7 +11076,7 @@ start_active = false
 [node name="Bee4" type="CharacterBody3D" parent="Gameplay/S8_DauTruong/Arena/Wave1" unique_id=2071238828]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -2.9499998, -2.4019241)
 script = ExtResource("13_y3k4m")
-display_name = "Ong nhiễm"
+display_name = "Ong rừng"
 move_speed = 4.0
 detect_radius = 8.0
 attack_range = 4.5
@@ -11088,7 +11089,7 @@ start_active = false
 [node name="Bee5" type="CharacterBody3D" parent="Gameplay/S8_DauTruong/Arena/Wave1" unique_id=518526976]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -2.9499998, -7.598076)
 script = ExtResource("13_y3k4m")
-display_name = "Ong nhiễm"
+display_name = "Ong rừng"
 move_speed = 4.0
 detect_radius = 8.0
 attack_range = 4.5
@@ -11103,7 +11104,7 @@ start_active = false
 [node name="Boar0" type="CharacterBody3D" parent="Gameplay/S8_DauTruong/Arena/Wave2" unique_id=777968561]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.9499998, -7)
 script = ExtResource("20_mprhn")
-display_name = "Lợn rừng nhiễm"
+display_name = "Lợn rừng"
 size_class = 1
 max_hp = 6.0
 damage = 3
@@ -11121,7 +11122,7 @@ start_active = false
 [node name="Rabbit1" type="CharacterBody3D" parent="Gameplay/S8_DauTruong/Arena/Wave2" unique_id=1331341241]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, -2.9499998, 7)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -11131,7 +11132,7 @@ start_active = false
 [node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/S8_DauTruong/Arena/Wave2" unique_id=1826149782]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -2.9499998, 7)
 script = ExtResource("12_du351")
-display_name = "Thỏ nhiễm"
+display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
@@ -11833,7 +11834,13 @@ cast_shadow = 0
 mesh = SubResource("SphereMesh_1sxll")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=820866866]
-script = ExtResource("25_hmy2t")
+
+[node name="GameHud" parent="HUD" instance=ExtResource("25_hmy2t")]
+
+[node name="HudHost" type="Node" parent="." node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("27_hudhst")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("26_jvhqr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 1.3, 87)

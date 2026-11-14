@@ -76,7 +76,7 @@ func _all(n: Node) -> Array[Node]:
 
 ## Voxel hóa tán lá (kể cả phần lá phóng ra theo hướng camera) và thân cây trong hệ tọa độ model
 func _build_voxels() -> void:
-	var model: Node3D = load("res://assets/models/tree/tree.tscn").instantiate()
+	var model: Node3D = load("res://assets/models/jungle/tree/tree.tscn").instantiate()
 	var leaves := model.get_node("Icosphere") as MeshInstance3D
 	var mesh: Mesh = _ts.LITE_CANOPY if _ts.USE_LITE_CANOPY else leaves.mesh
 	var mat := leaves.get_surface_override_material(0) as ShaderMaterial

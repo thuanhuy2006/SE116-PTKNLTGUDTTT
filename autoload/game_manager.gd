@@ -1,24 +1,21 @@
 extends Node
 
 ## Luồng game (GDD 8.1, 9.6 – GameManager):
-##   Menu chính → Bản đồ thế giới (chọn màn) → Gameplay ⇄ Tạm dừng; hoàn thành màn → Bản đồ thế giới.
+##   Menu chính → Bản đồ thế giới (chọn màn) → Gameplay; hoàn thành màn → Bản đồ thế giới.
 ## - Danh sách 10 màn (GDD 6.2), tiến trình mở khóa / đã hoàn thành (lưu qua SaveManager).
-## - Khi màn hiện tại là một `Level`: tự hiện HUD (thanh máu + nút bánh răng) và menu tạm dừng (Esc),
-##   không cần thêm node nào vào scene màn chơi.
+## - HUD và menu tạm dừng KHÔNG nằm ở đây (HUD trong game dùng bản ui/hud/ của nhánh dev).
 
 signal progress_changed
 
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const LEVEL_SELECT_SCENE := "res://ui/level_select/level_select.tscn"
-const GAME_HUD := preload("res://ui/hud/game_hud.gd")
-const PAUSE_MENU := preload("res://ui/pause/pause_menu.gd")
 
 ## Thời gian chờ sau khi về đích rồi mới quay lại Bản đồ thế giới (đọc thông báo hoàn thành).
 const RETURN_DELAY := 3.0
 
 ## 10 màn theo GDD 6.2. `scene` rỗng = màn chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
 const LEVELS: Array[Dictionary] = [
-	{"code": "1-1", "name": "Rừng rậm", "scene": "res://levels/forest/jungle.tscn"},
+	{"code": "1-1", "name": "Rừng rậm", "scene": "res://levels/forest/forest_main.tscn"},
 	{"code": "1-B", "name": "Ký sinh Gai", "scene": ""},
 	{"code": "2-1", "name": "Sa mạc", "scene": "res://levels/desert/desert_region.tscn"},
 	{"code": "2-B", "name": "Sâu Khoan", "scene": ""},
@@ -37,8 +34,6 @@ var completed: Array = []
 ## Chỉ số màn đang chơi (-1 = không ở trong màn nào của danh sách).
 var current_level := -1
 
-var _hud: CanvasLayer
-var _pause: CanvasLayer
 var _last_scene: Node
 var _returning := false
 
@@ -46,13 +41,6 @@ var _returning := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_progress()
-	_hud = GAME_HUD.new()
-	_hud.name = "GameHud"
-	add_child(_hud)
-	_pause = PAUSE_MENU.new()
-	_pause.name = "PauseMenu"
-	add_child(_pause)
-	_set_in_level(false)
 
 
 func _process(_delta: float) -> void:
@@ -159,49 +147,21 @@ func go_to_level_select() -> void:
 	_change_scene(LEVEL_SELECT_SCENE)
 
 
-## Mở / đóng menu tạm dừng (nút bánh răng trên HUD gọi hàm này).
-func toggle_pause() -> void:
-	_pause.toggle()
-
-
-## Tạm dừng → "Chơi lại từ checkpoint": đưa Foxy về checkpoint mới nhất, hồi đầy máu.
-func restart_from_checkpoint() -> void:
-	_unpause()
-	var level := get_tree().current_scene as Level
-	if level and level.player:
-		level.respawn_player()
-
-
 func _change_scene(path: String) -> void:
-	_unpause()
+	get_tree().paused = false
 	_returning = false
 	get_tree().change_scene_to_file(path)
-
-
-func _unpause() -> void:
-	if _pause and _pause.has_method("close"):
-		_pause.close()
-	get_tree().paused = false
 
 
 # --- Khi đổi scene ----------------------------------------------------------
 
 func _on_scene_changed(scene: Node) -> void:
-	var is_level := scene is Level
-	_set_in_level(is_level)
-	if not is_level:
+	if not (scene is Level):
 		return
 	# Mở màn bằng F6 (không qua menu) thì vẫn nhận ra màn nào trong danh sách
 	if current_level == -1:
 		current_level = _index_of_scene(scene.scene_file_path)
 	scene.level_completed.connect(_on_level_completed)
-
-
-func _set_in_level(value: bool) -> void:
-	_hud.visible = value
-	_pause.set("enabled", value)
-	if not value:
-		_unpause()
 
 
 func _on_level_completed() -> void:

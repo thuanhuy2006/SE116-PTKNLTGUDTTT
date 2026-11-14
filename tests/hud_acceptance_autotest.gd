@@ -1,0 +1,1089 @@
+extends "res://tests/ui_autotest_base.gd"
+
+## Kiểm tra tự động CHẤP NHẬN HUD (ticket T4 — brain/hud_tickets.md T4; đi đủ 14 acceptance
+## checks của brain/HUD_plan.md §"Acceptance checks"). Suite xác thực code đã commit của T1–T3.
+## Gọi duck-typed (call/get/set, không tham chiếu class_name của dự án; HudContract nạp bằng
+## load().call) — suite này không thêm class_name mới nên không cần --import.
+## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
+##        --path . --script res://tests/hud_acceptance_autotest.gd
+## (--fixed-fps 60 chạy đều cả bộ HUD theo hud_test_brief; suite này không có ledger frame.)
+##
+## Ánh xạ nhóm → check của plan:
+##   [1] check 1 (phần tự động: cấu trúc authored số 1080p + Sword sáng sẵn + không @tool)
+##   [2] check 2 + 13 (tỷ lệ sizing 4 canvas + neo giữ mép, tăng vào trong)
+##   [3] check 3 + 4 (harmony cluster + overflow chạm sàn)
+##   [4] check 7 + 8 (gauge vũ khí + active weapon + hình học thanh vũ khí)
+##   [5] check 9 (ngày-đêm)   [6] check 10 (boss)   [7] check 11 (hợp đồng bind)
+##   [8] check 12 (quét passivity)   [9] check 14 (cấu trúc: unique names + hygiene + scene host)
+##   [10] T5 — Seam D: host wiring headless qua signal thật (Health/DayNight/WeaponHolder)
+##
+## JR1 (jungle HUD swap) mở rộng: [1d] authored của bốn bề mặt chữ (Counter ẩn, banner/hint
+## rỗng, script banner, chuỗi footer); [1e]/[8] quét passivity thêm message_banner.gd;
+## [9] unique names bốn bề mặt chữ + script banner + chuỗi footer.
+##
+## Phần THỦ CÔNG không automation được — ghi nhận tại đây, không phải check:
+## - Check 1 (nhìn mắt trong editor): mở ui/hud/game_hud.tscn — cluster trên-trái (avatar hồng
+##   caption "Foxy", ba thanh có nhãn), weapon bar trái-giữa bốn ô (Sword sáng), vòng vàng
+##   phải-trên; boss ẩn (bật eye để xem chỗ đặt). [1] tự động hóa cấu trúc + số authored;
+##   cảm nhận bố cục trong viewport editor là việc người xem.
+## - Check 5 + 6 (cảm giác hoạt ảnh mất máu đúng ms/frame): đã chứng minh bởi
+##   tests/gauge_widget_autotest.gd (ledger frame chi tiết, nhóm [3]–[7] + [9] viền/chữ) và
+##   chuỗi boss của tests/hud_autotest.gd [17] — suite này CHỈ THAM CHIẾU, không nhân bản
+##   ledger frame (một lần set_boss_health ở [6] đủ chứng minh đường dữ liệu).
+## - Check 14 (nửa thủ công): tests/hud_host_test.tscn chạy F6; danh sách verify thủ công nằm
+##   trong comment của script debug kèm scene (trúng đòn → ghost + readout; phím 1/2/4 → sáng
+##   ô + màu gauge; phím ngày-đêm → màu indicator; scratch call boss/ultimate vàng). [9]
+##   validate cấu trúc scene host; [10] drive đường nối host headless qua signal thật (Seam D
+##   — kiểm chứng chính thức của T5; scene F6 chỉ là công cụ nhìn mắt phụ).
+##
+## Hai chỗ các check của plan tự va nhau (cách giải ghi rõ, không nới lỏng check nào):
+## - Token cấm "Health"/"DayNight" (check 12) trúng substring của đúng tên node plan BẮT có
+##   (%HealthBar, %DayNightIndicator — check 14): hai wire đó chuyển sang tham chiếu node do
+##   scene gán (kênh input plan Rule 1 liệt kê sẵn) — sửa trong commit riêng TRƯỚC commit suite.
+## - Quy tắc connect: plan quyết định #8 giới hạn "root and composition widgets" → áp cho bảy
+##   script trình bày (chỉ resized.connect); hud_contract.gd là helper ADR 0002 nên connect
+##   của nó phải là inbound source.connect(...).
+
+const GAUGE_SCENE := "res://ui/components/gauge_widget.tscn"
+const FRAME_SCENE := "res://ui/components/circular_frame_widget.tscn"
+const SLOT_SCENE := "res://ui/hud/weapon_slot.tscn"
+const CLUSTER_SCENE := "res://ui/hud/player_status_cluster.tscn"
+const BAR_SCENE := "res://ui/hud/weapon_bar.tscn"
+const BOSS_SCENE := "res://ui/hud/boss_status_bar.tscn"
+const HUD_SCENE := "res://ui/hud/game_hud.tscn"
+const CONTRACT_GD := "res://ui/hud/hud_contract.gd"
+const HOST_TEST_SCENE := "res://tests/hud_host_test.tscn"
+const FOXY_SCENE := "res://entities/player_3d/foxy_3d.tscn"
+## JR3 (S4): màn jungle — assert cấp văn bản trên .tscn (scene ~11k dòng, không nạp vào suite UI).
+const JUNGLE_SCENE := "res://levels/forest/jungle.tscn"
+const HOST_GD := "res://ui/hud/hud_host.gd"
+const KEY_FOOTER_TEXT := "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
+
+## Đúng danh sách plan check 12 — ui/hud/hud_host.gd là file host-side (giao T5) MIỄN quét:
+## không nằm trong danh sách này dù file tồn tại hay chưa (bỏ qua im lặng cả hai trường hợp).
+## JR1: message_banner.gd (script Notification) gia nhập danh sách — bề mặt chữ cũng phải
+## THỤ ĐỘNG (không connect, không token gameplay).
+const COMPONENT_SCRIPTS: Array[String] = [
+	"res://ui/components/gauge_widget.gd",
+	"res://ui/components/circular_frame_widget.gd",
+	"res://ui/hud/weapon_slot.gd",
+	"res://ui/hud/player_status_cluster.gd",
+	"res://ui/hud/weapon_bar.gd",
+	"res://ui/hud/boss_status_bar.gd",
+	"res://ui/hud/game_hud.gd",
+	"res://ui/hud/message_banner.gd",
+	"res://ui/hud/hud_contract.gd",
+]
+
+const COMPONENT_SCENES: Array[String] = [
+	"res://ui/hud/game_hud.tscn",
+	"res://ui/hud/player_status_cluster.tscn",
+	"res://ui/hud/weapon_bar.tscn",
+	"res://ui/hud/boss_status_bar.tscn",
+	"res://ui/hud/weapon_slot.tscn",
+	"res://ui/components/gauge_widget.tscn",
+	"res://ui/components/circular_frame_widget.tscn",
+]
+
+const FORBIDDEN_TOKENS: Array[String] = [
+	"change_scene", "quit", "mouse_mode", "Input.", "save", "paused",
+	"get_nodes_in_group", "DayNight", "Health", "current_weapon", "tr(", "func _draw",
+]
+
+
+## ── Stub nguồn cho check 11 (RefCounted thuần, khai báo signal chuẩn) ──────────
+class FullSource:
+	extends RefCounted
+	signal player_health_changed(current: float, max_val: float)
+	signal ultimate_charge_changed(current: float, max_val: float)
+	signal weapon_resource_changed(current: float, max_val: float)
+	signal active_weapon_changed(weapon_index: int)
+	signal day_phase_changed(is_day: bool)
+	signal boss_health_changed(current: float, max_val: float)
+	signal boss_active_changed(active: bool)
+
+
+class SubsetSource:
+	extends RefCounted
+	signal player_health_changed(current: float, max_val: float)
+	signal day_phase_changed(is_day: bool)
+
+
+class WrongAritySource:
+	extends RefCounted
+	signal player_health_changed(current: float, max_val: float, extra: int)
+	signal day_phase_changed(is_day: bool)
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	# Harness: tắt content scale để canvas unit = pixel. Canvas giữ mặc định trong [1] —
+	# scene thành phần không tự tính lại khi vào tree nên số authored giữ nguyên.
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+
+	print("[1] Check 1: cấu trúc scene authored (số 1080p) + script không @tool")
+	await _section_authored_preview()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[2] Check 2 + 13: tỷ lệ sizing 4 canvas + neo giữ mép, tăng vào trong")
+	await _section_ratio_sizing_anchors()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[3] Check 3 + 4: harmony cluster + overflow chạm sàn")
+	await _section_cluster_harmony_overflow()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[4] Check 7 + 8: gauge vũ khí + active weapon + hình học bar")
+	await _section_weapon_gauge_bar()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[5] Check 9: ngày-đêm indicator")
+	await _section_day_night()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[6] Check 10: boss bar")
+	await _section_boss_bar()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[7] Check 11: hợp đồng bind nguồn→setter")
+	await _section_contract()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[8] Check 12: quét passivity (token / connect / [connection] / mouse_filter)")
+	await _section_passivity()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+	print("[9] Check 14: unique names + scene_file_path + host scene (T5)")
+	await _section_hygiene_host_scene()
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[10] T5 — Seam D: host wiring headless (nguồn thật qua HudHost)")
+	await _section_host_wiring()
+
+	print("[11] JR3 — S4: jungle.tscn surgical HUD swap (assert text-level)")
+	await _section_jungle_swap()
+
+	_report_and_quit()
+
+
+## Load scene kèm check; trả về null khi thất bại.
+func _checked_load(path: String) -> PackedScene:
+	var packed: PackedScene = load(path)
+	check(packed != null, "load được " + path)
+	return packed
+
+
+func _make_hud(packed: PackedScene) -> Control:
+	var hud := packed.instantiate() as Control
+	root.add_child(hud)
+	await frames(2)
+	return hud
+
+
+func _set_canvas(w: int, h: int) -> void:
+	root.size = Vector2i(w, h)
+	await frames(2)
+
+
+## inner = bề rộng hữu dụng giữa hai viền suy ra từ chiều cao gauge.
+func _gauge_inner(gauge: Control) -> float:
+	var border := float((gauge.get_node("Track") as Panel).get_theme_stylebox("panel").border_width_left)
+	return gauge.size.x - 2.0 * border
+
+
+func _is_slot_active(slot: Control) -> bool:
+	return slot.get_theme_stylebox("panel") == (slot.get("active_style") as StyleBox)
+
+
+## ── [1] check 1: cấu trúc authored của bốn scene ở số 1080p ────────────────────
+## Scene thành phần (cluster/bar/boss) KHÔNG có _ready tính lại layout — chỉ GameHud có
+## _ready → refresh_layout — nên thêm vào tree ở canvas mặc định vẫn giữ đúng số preview
+## đã authored trong .tscn (plan Rule 2: scene tree là đặc tả).
+func _section_authored_preview() -> void:
+	var cluster_packed := _checked_load(CLUSTER_SCENE)
+	var bar_packed := _checked_load(BAR_SCENE)
+	var boss_packed := _checked_load(BOSS_SCENE)
+	var hud_packed := _checked_load(HUD_SCENE)
+	if not all_valid([cluster_packed, bar_packed, boss_packed, hud_packed]):
+		_report_and_quit()
+		return
+
+	print("    [1a] cluster: avatar hồng 'Foxy' + cột ba gauge 300x24, separation 24")
+	var cluster := cluster_packed.instantiate() as Control
+	root.add_child(cluster)
+	await frames(2)
+	var avatar := cluster.get_node("Avatar") as Control
+	var column := cluster.get_node("GaugeColumn") as VBoxContainer
+	var health := cluster.get_node("GaugeColumn/HealthBar") as Control
+	var ultimate := cluster.get_node("GaugeColumn/UltimateMeter") as Control
+	var weapon_gauge := cluster.get_node("GaugeColumn/WeaponGauge") as Control
+	check(all_valid([avatar, column, health, ultimate, weapon_gauge]),
+		"cluster: Avatar + GaugeColumn + ba gauge tồn tại")
+	check(avatar.scene_file_path == FRAME_SCENE, "Avatar là instance circular_frame_widget.tscn")
+	check(avatar.size.is_equal_approx(Vector2(120.0, 120.0)),
+		"avatar preview 120x120 (thực tế %s)" % avatar.size)
+	check(avatar.get("fallback_color").is_equal_approx(Color("#E8A0BF")), "avatar fallback_color #E8A0BF")
+	var avatar_circle := avatar.get_node("Circle") as Panel
+	var avatar_style := avatar_circle.get_theme_stylebox("panel") as StyleBoxFlat
+	check(avatar_style != null and avatar_style.bg_color.is_equal_approx(Color("#E8A0BF")),
+		"avatar đĩa tròn màu #E8A0BF (stylebox dựng lại từ export)")
+	check(avatar.get("caption") == "Foxy", "avatar caption 'Foxy'")
+	var avatar_caption := avatar.get_node("Caption") as Label
+	check(avatar_caption.visible and avatar_caption.text == "Foxy", "caption 'Foxy' hiện (chưa có ảnh)")
+	check(column.get_theme_constant("separation") == 24, "GaugeColumn separation authored 24")
+	check(health.get("value") == 100.0 and health.get("max_value") == 100.0, "HealthBar authored 100/100")
+	check((health.get_node("Value") as Label).text == "100 / 100", "HealthBar readout '100 / 100'")
+	check(ultimate.get("value") == 0.0 and ultimate.get("max_value") == 100.0, "UltimateMeter authored 0/100")
+	check(ultimate.get("highlight_full") == true, "UltimateMeter authored highlight_full = true")
+	check((ultimate.get_node("Value") as Label).text == "0 / 100", "UltimateMeter readout '0 / 100'")
+	check(weapon_gauge.get("value") == 0.0 and weapon_gauge.get("max_value") == 100.0, "WeaponGauge authored 0/100")
+	check((weapon_gauge.get_node("Value") as Label).text == "0 / 100", "WeaponGauge readout '0 / 100'")
+	var cms_ok := true
+	for gauge in [health, ultimate, weapon_gauge]:
+		if not gauge.custom_minimum_size.is_equal_approx(Vector2(300.0, 24.0)):
+			cms_ok = false
+	check(cms_ok, "ba gauge authored custom_minimum_size 300x24")
+	cluster.free()
+
+	print("    [1b] weapon bar: bốn ô 64x64, separation 12, nhãn Sword/Fan/Gun/Hammer")
+	var bar := bar_packed.instantiate() as Control
+	root.add_child(bar)
+	await frames(2)
+	var slots := bar.get_node("Slots") as VBoxContainer
+	check(slots != null and slots.get_child_count() == 4, "bar có 4 slot trong Slots")
+	check(slots.get_theme_constant("separation") == 12, "Slots separation authored 12")
+	check(bar.size.is_equal_approx(Vector2(64.0, 292.0)),
+		"bar preview 64x292 (4×64 + 3×12, thực tế %s)" % bar.size)
+	var names := ["Sword", "Fan", "Gun", "Hammer"]
+	var slots_ok := true
+	for i in 4:
+		var slot := slots.get_child(i) as Control
+		if not slot.custom_minimum_size.is_equal_approx(Vector2(64.0, 64.0)):
+			slots_ok = false
+		if (slot.get_node("Name") as Label).text != names[i]:
+			slots_ok = false
+		if slot.scene_file_path != SLOT_SCENE:
+			slots_ok = false
+	check(slots_ok, "bốn slot 64x64, nhãn đủ bốn tên, instance weapon_slot.tscn")
+	bar.free()
+
+	print("    [1c] boss: gauge 420x24, root authored visible = false")
+	var boss := boss_packed.instantiate() as Control
+	root.add_child(boss)
+	await frames(2)
+	check(not boss.visible, "boss scene root authored visible = false")
+	check(boss.size.is_equal_approx(Vector2(420.0, 24.0)), "boss preview 420x24 (thực tế %s)" % boss.size)
+	var boss_gauge := boss.get_node("Gauge") as Control
+	check(boss_gauge.scene_file_path == GAUGE_SCENE, "Gauge là instance gauge_widget.tscn")
+	check(boss_gauge.size.is_equal_approx(Vector2(420.0, 24.0)),
+		"boss gauge chiếm 420x24 (thực tế %s)" % boss_gauge.size)
+	boss.free()
+
+	print("    [1d] game_hud: bốn con giữ đúng scene + ngày authored + boss ẩn + Sword sáng sẵn")
+	var hud := hud_packed.instantiate() as Control
+	root.add_child(hud)
+	await frames(2)
+	var cluster_child := hud.get_node_or_null("PlayerCluster")
+	var bar_child := hud.get_node_or_null("WeaponBar")
+	var indicator := hud.get_node_or_null("DayNightIndicator")
+	var boss_child := hud.get_node_or_null("BossBar")
+	check(all_valid([cluster_child, bar_child, indicator, boss_child]), "game_hud đủ bốn con")
+	if all_valid([cluster_child, bar_child, indicator, boss_child]):
+		check(cluster_child.scene_file_path == CLUSTER_SCENE, "PlayerCluster giữ scene player_status_cluster.tscn")
+		check(bar_child.scene_file_path == BAR_SCENE, "WeaponBar giữ scene weapon_bar.tscn")
+		check(indicator.scene_file_path == FRAME_SCENE, "DayNightIndicator giữ scene circular_frame_widget.tscn")
+		check(boss_child.scene_file_path == BOSS_SCENE, "BossBar giữ scene boss_status_bar.tscn")
+		var ind_style := (indicator.get_node("Circle") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+		check(ind_style != null and ind_style.bg_color.is_equal_approx(Color("#F5A623")),
+			"DayNightIndicator authored #F5A623 (day_color đẩy lúc _ready)")
+		check(indicator.get("caption") == "" and not (indicator.get_node("Caption") as Label).visible,
+			"DayNightIndicator caption rỗng → Caption ẩn")
+		check(not boss_child.visible, "BossBar ẩn trong game_hud")
+		# Trạng thái sáng ban đầu authored trong scene (check 1: "Sword highlighted"):
+		# game_hud khởi tạo xong (_ready đã chạy) — SlotSword sáng, ba ô còn lại normal.
+		var slots_box := bar_child.get_node("Slots") as VBoxContainer
+		var sword := slots_box.get_child(0) as Panel
+		check(_is_slot_active(sword),
+			"game_hud khởi tạo: SlotSword sáng sẵn (panel == active_style export)")
+		var others_normal := true
+		for i in [1, 2, 3]:
+			var slot := slots_box.get_child(i) as Panel
+			if (slot.get_theme_stylebox("panel") as StyleBox) != (slot.get("normal_style") as StyleBox):
+				others_normal = false
+		check(others_normal,
+			"game_hud khởi tạo: SlotFan/Gun/Hammer normal (panel == normal_style export)")
+	# JR1: bốn bề mặt chữ authored — Counter ẩn (text rỗng), banner/hint rỗng, footer chuỗi tĩnh.
+	var counter_label := hud.get_node_or_null("%Counter") as Label
+	var banner_label := hud.get_node_or_null("%MessageBanner") as Label
+	var hint_label := hud.get_node_or_null("%Hint") as Label
+	var footer_label := hud.get_node_or_null("%KeyFooter") as Label
+	check(all_valid([counter_label, banner_label, hint_label, footer_label]),
+		"game_hud: bốn bề mặt chữ Counter/MessageBanner/Hint/KeyFooter resolve")
+	if all_valid([counter_label, banner_label, hint_label, footer_label]):
+		check(not counter_label.visible and counter_label.text == "",
+			"Counter authored rỗng → ẩn")
+		check(banner_label.text == "" and hint_label.text == "",
+			"MessageBanner/Hint authored rỗng")
+		var b_script: Script = banner_label.get_script()
+		check(b_script != null and String(b_script.resource_path).ends_with("message_banner.gd"),
+			"MessageBanner mang script message_banner.gd")
+		check(footer_label.text == KEY_FOOTER_TEXT, "KeyFooter authored đúng chuỗi tĩnh")
+	hud.free()
+
+	print("    [1e] script thành phần không phải tool script")
+	var tool_ok := true
+	for path in COMPONENT_SCRIPTS:
+		var text := FileAccess.get_file_as_string(path)
+		if text == "" or text.contains("@tool"):
+			tool_ok = false
+			print("    - %s không đọc được hoặc chứa '@tool'" % path)
+	check(tool_ok, "%d script thành phần đều không chứa '@tool'" % COMPONENT_SCRIPTS.size())
+
+
+## ── [2] check 2 + 13: tỷ lệ sizing + neo ở bốn canvas ──────────────────────────
+## Quy tắc ghi nhận (ADR 0001): size = ratio × chiều cao viewport, tính lại khi resize.
+## Bốn canvas theo bảng plan: 1920x1080 (= số spec), 1152x648 (×0.6), 1152x864 (×0.8),
+## 1536x648 (21:9 — cùng chiều cao 648 nên cùng hàng giá trị, bảng mapping canvas của plan).
+func _section_ratio_sizing_anchors() -> void:
+	var spec_rows := {
+		Vector2i(1920, 1080): {"avatar": 120.0, "gauge": Vector2(300.0, 24.0), "slot": 64.0, "margin": 20.0},
+		Vector2i(1152, 648): {"avatar": 72.0, "gauge": Vector2(180.0, 14.4), "slot": 38.4, "margin": 12.0},
+		Vector2i(1152, 864): {"avatar": 96.0, "gauge": Vector2(240.0, 19.2), "slot": 51.2, "margin": 16.0},
+		Vector2i(1536, 648): {"avatar": 72.0, "gauge": Vector2(180.0, 14.4), "slot": 38.4, "margin": 12.0},
+	}
+	var measured := {}  # canvas -> số đo để đối chiếu tăng vào trong giữa hai canvas cùng bề rộng
+	for canvas: Vector2i in [Vector2i(1920, 1080), Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1536, 648)]:
+		var packed := _checked_load(HUD_SCENE)
+		if packed == null:
+			_report_and_quit()
+			return
+		await _set_canvas(canvas.x, canvas.y)
+		var hud := await _make_hud(packed)
+		if hud == null:
+			_report_and_quit()
+			return
+		await _check_canvas(hud, canvas, spec_rows[canvas], measured)
+		hud.free()
+
+	# Tăng vào trong: cùng bề rộng 1152, cao 648 → 864 — kích thước tăng theo chiều cao trong
+	# khi mép neo giữ đúng khoảng cách ratio (công thức từng canvas đã đối chiếu ở trên).
+	var low: Dictionary = measured[Vector2i(1152, 648)]
+	var high: Dictionary = measured[Vector2i(1152, 864)]
+	check(high["avatar"] > low["avatar"],
+		"avatar tăng theo chiều cao: %.1f (648) → %.1f (864)" % [low["avatar"], high["avatar"]])
+	check(high["cluster_right"] > low["cluster_right"],
+		"cluster lớn vào trong (mép phải): %.1f → %.1f, mép trái neo" % [low["cluster_right"], high["cluster_right"]])
+	check(high["indicator_left"] < low["indicator_left"],
+		"indicator lớn vào trong (mép trái chạy khỏi mép phải): %.1f → %.1f"
+			% [low["indicator_left"], high["indicator_left"]])
+	check(high["boss_height"] > low["boss_height"],
+		"boss cao tăng: %.1f → %.1f, mép dưới neo" % [low["boss_height"], high["boss_height"]])
+
+	# Resize giữa chừng: refresh_layout tính lại trên CÙNG instance (resized → refresh_layout).
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	await _set_canvas(1152, 648)
+	var hud := await _make_hud(packed)
+	if hud == null:
+		_report_and_quit()
+		return
+	var avatar := (hud.get_node("PlayerCluster") as Control).get_node("Avatar") as Control
+	check(absf(avatar.size.x - 72.0) <= 1.0,
+		"trước resize: avatar ≈ 72 (thực tế %.2f)" % avatar.size.x)
+	await _set_canvas(1920, 1080)
+	check(absf(avatar.size.x - 120.0) <= 1.0,
+		"sau resize cùng instance: avatar tính lại ≈ 120 (thực tế %.2f)" % avatar.size.x)
+	hud.free()
+	await _set_canvas(1152, 648)
+
+
+## Đối chiếu một canvas: số spec (bảng check 2), neo bốn cụm (check 13), boss width độc lập.
+func _check_canvas(hud: Control, canvas: Vector2i, spec: Dictionary, measured: Dictionary) -> void:
+	var w := float(canvas.x)
+	var h := float(canvas.y)
+	var tol := 1.0
+	check(hud.get_viewport_rect().size == Vector2(w, h),
+		"canvas %s: viewport đúng (thực tế %s)" % [canvas, hud.get_viewport_rect().size])
+	var cluster := hud.get_node("PlayerCluster") as Control
+	var bar := hud.get_node("WeaponBar") as Control
+	var indicator := hud.get_node("DayNightIndicator") as Control
+	var boss := hud.get_node("BossBar") as Control
+	var avatar := cluster.get_node("Avatar") as Control
+	var margin: float = spec["margin"]
+
+	var gauge_ok := true
+	for prop in ["health_bar", "ultimate_meter", "weapon_gauge"]:
+		var gauge := cluster.get(prop) as Control
+		var expected_gauge: Vector2 = spec["gauge"]
+		if absf(gauge.custom_minimum_size.x - expected_gauge.x) > tol or absf(gauge.custom_minimum_size.y - expected_gauge.y) > tol:
+			gauge_ok = false
+	check(gauge_ok, "canvas %s: ba gauge cms ≈ %s (thực tế %s)"
+		% [canvas, spec["gauge"], (cluster.get("health_bar") as Control).custom_minimum_size])
+	check(absf(avatar.size.x - spec["avatar"]) <= tol and absf(avatar.size.y - spec["avatar"]) <= tol,
+		"canvas %s: avatar ≈ %.1f (thực tế %s)" % [canvas, spec["avatar"], avatar.size])
+	var slot := bar.get_node("Slots/SlotSword") as Control
+	check(absf(slot.custom_minimum_size.x - spec["slot"]) <= tol,
+		"canvas %s: slot ≈ %.1f (thực tế %.2f)" % [canvas, spec["slot"], slot.custom_minimum_size.x])
+	check(absf(cluster.position.x - margin) <= tol and absf(cluster.position.y - margin) <= tol,
+		"canvas %s: cluster top-left margin ≈ %.1f (thực tế %s)" % [canvas, margin, cluster.position])
+	check(absf(indicator.position.y - margin) <= tol
+		and absf((indicator.position.x + indicator.size.x) - (w - margin)) <= tol,
+		"canvas %s: indicator top-right (mép phải cách mép %.1f)" % [canvas, margin])
+	check(absf(boss.position.y + boss.size.y - (h - margin)) <= tol
+		and absf((boss.position.x + boss.size.x) - (w - margin)) <= tol,
+		"canvas %s: boss bottom-right (mép phải/dưới cách mép %.1f)" % [canvas, margin])
+	var bar_mid := bar.position.y + bar.size.y / 2.0
+	check(absf(bar_mid - h / 2.0) <= tol and absf(bar.position.x - margin) <= tol,
+		"canvas %s: bar trái-giữa (mid %.2f vs %.1f)" % [canvas, bar_mid, h / 2.0])
+	var boss_gauge := boss.get_node("Gauge") as Control
+	var cluster_gauge := cluster.get("health_bar") as Control
+	check(absf(boss_gauge.custom_minimum_size.x - 0.3889 * h) <= tol
+		and boss_gauge.custom_minimum_size.x - cluster_gauge.custom_minimum_size.x > 20.0,
+		"canvas %s: boss width ≈ %.1f độc lập với cluster ≈ %.1f"
+			% [canvas, boss_gauge.custom_minimum_size.x, cluster_gauge.custom_minimum_size.x])
+
+	measured[canvas] = {
+		"avatar": avatar.size.x,
+		"cluster_right": cluster.position.x + cluster.size.x,
+		"indicator_left": indicator.position.x,
+		"boss_height": boss.size.y,
+	}
+
+
+## ── [3] check 3 + 4: harmony + overflow (cluster trực tiếp, chiều cao 1080) ────
+func _section_cluster_harmony_overflow() -> void:
+	var packed := _checked_load(CLUSTER_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+
+	print("    [3a] harmony: cột cao bằng đường kính avatar, ba gauge chung cỡ, spacing 24")
+	var cluster := packed.instantiate() as Control
+	root.add_child(cluster)
+	cluster.call("apply_viewport_height", 1080.0)
+	await frames(2)
+	var avatar := cluster.get_node("Avatar") as Control
+	var column := cluster.get_node("GaugeColumn") as VBoxContainer
+	var health := cluster.get("health_bar") as Control
+	var ultimate := cluster.get("ultimate_meter") as Control
+	var weapon_gauge := cluster.get("weapon_gauge") as Control
+	check(absf(column.size.y - avatar.size.y) <= 1.0,
+		"chiều cao cột (%.2f) == đường kính avatar (%.2f) ±1" % [column.size.y, avatar.size.y])
+	check(absf(health.custom_minimum_size.x - 300.0) <= 0.5
+		and health.custom_minimum_size.is_equal_approx(ultimate.custom_minimum_size)
+		and health.custom_minimum_size.is_equal_approx(weapon_gauge.custom_minimum_size),
+		"ba gauge CHUNG custom_minimum_size (x ≈ 300 — biên dọc phẳng)")
+	var avatar_mid := avatar.position.y + avatar.size.y / 2.0
+	var column_mid := column.position.y + column.size.y / 2.0
+	check(absf(avatar_mid - column_mid) <= 0.5,
+		"midpoint avatar (%.2f) == midpoint cột (%.2f)" % [avatar_mid, column_mid])
+	check(column.get_theme_constant("separation") == 24, "spacing giải = 24")
+	cluster.free()
+
+	print("    [3b] overflow: diameter ratio 0.0556 → spacing sàn 4, cột ≈ 80, căn giữa avatar")
+	var overflow := packed.instantiate() as Control
+	overflow.set("avatar_diameter_ratio", 0.0556)
+	root.add_child(overflow)
+	overflow.call("apply_viewport_height", 1080.0)
+	await frames(2)
+	var avatar2 := overflow.get_node("Avatar") as Control
+	var column2 := overflow.get_node("GaugeColumn") as VBoxContainer
+	check(column2.get_theme_constant("separation") == 4, "spacing chạm sàn = 4")
+	check(absf(column2.size.y - 80.0) <= 1.0, "chiều cao cột ≈ 80 (thực tế %.2f)" % column2.size.y)
+	avatar_mid = avatar2.position.y + avatar2.size.y / 2.0
+	column_mid = column2.position.y + column2.size.y / 2.0
+	check(absf(avatar_mid - column_mid) <= 0.5, "cột vẫn căn giữa theo midpoint avatar (tràn đối xứng)")
+	check(absf(column2.position.y + 10.0) <= 1.0,
+		"cột tràn 10 lên trên đỉnh avatar (position.y ≈ -10, thực tế %.2f)" % column2.position.y)
+	check(column2.position.x >= avatar2.size.x - 0.5, "cột nằm bên phải avatar — không chồng lấn")
+	check(absf(overflow.size.y - 80.0) <= 1.0, "cluster cao theo cột (≈80, thực tế %.2f)" % overflow.size.y)
+	overflow.free()
+
+
+## ── [4] check 7 + 8: gauge vũ khí + active weapon + hình học bar ───────────────
+func _section_weapon_gauge_bar() -> void:
+	await _set_canvas(1152, 1080)
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	var hud := await _make_hud(packed)
+	if hud == null:
+		_report_and_quit()
+		return
+	var cluster := hud.get_node("PlayerCluster") as Control
+	var bar := hud.get_node("WeaponBar") as Control
+	var slots := bar.get_node("Slots") as VBoxContainer
+	var weapon_gauge := cluster.get("weapon_gauge") as Control
+	var fill := weapon_gauge.get_node("Fill") as ColorRect
+	var slot_nodes: Array[Control] = []
+	for i in 4:
+		slot_nodes.append(slots.get_child(i) as Control)
+
+	print("    [4a] check 7: gauge 2/3 + màu theo weapon_colors[1]")
+	hud.call("set_weapon_resource", 2.0, 3.0)
+	check(weapon_gauge.get("value") == 2.0 and weapon_gauge.get("max_value") == 3.0,
+		"set_weapon_resource(2,3) → gauge 2/3")
+	check(absf(fill.size.x - (2.0 / 3.0) * _gauge_inner(weapon_gauge)) <= 1.0,
+		"fill chiếm 2/3 inner (thực tế %.2f)" % fill.size.x)
+	check((weapon_gauge.get_node("Value") as Label).text == "2 / 3", "readout '2 / 3'")
+	var colors: Array = hud.get("weapon_colors")
+	hud.call("set_active_weapon", 1)
+	check(_is_slot_active(slot_nodes[1]) and not _is_slot_active(slot_nodes[0])
+		and not _is_slot_active(slot_nodes[2]) and not _is_slot_active(slot_nodes[3]),
+		"set_active_weapon(1): chỉ slot 1 (Fan) sáng")
+	check(fill.color.is_equal_approx(colors[1]), "gauge fill = weapon_colors[1] (#81C784)")
+	hud.call("set_active_weapon", -1)
+	var any_active := false
+	for slot in slot_nodes:
+		if _is_slot_active(slot):
+			any_active = true
+	check(not any_active, "set_active_weapon(-1): không slot nào sáng")
+	check(fill.color.is_equal_approx(colors[1]), "set_active_weapon(-1): fill GIỮ nguyên màu")
+
+	print("    [4b] check 8 canvas 1080: hình học + nhãn + viền active khác normal")
+	var names := ["Sword", "Fan", "Gun", "Hammer"]
+	var labels_ok := true
+	for i in 4:
+		if (slot_nodes[i].get_node("Name") as Label).text != names[i]:
+			labels_ok = false
+	check(labels_ok, "nhãn bốn slot Sword/Fan/Gun/Hammer")
+	check(absf(slot_nodes[0].custom_minimum_size.x - 64.0) <= 1.0, "canvas 1080: slot ≈ 64")
+	check(slots.get_theme_constant("separation") == 12, "canvas 1080: spacing 12")
+	check(absf(bar.position.x - 0.0185 * 1080.0) <= 1.0, "canvas 1080: margin trái ≈ 20")
+	var bar_mid := bar.position.y + bar.size.y / 2.0
+	check(absf(bar_mid - 540.0) <= 1.0, "canvas 1080: bar căn giữa dọc (mid %.2f vs 540)" % bar_mid)
+	var normal_style := slot_nodes[0].get_theme_stylebox("panel") as StyleBoxFlat
+	var active_style := slot_nodes[0].get("active_style") as StyleBoxFlat
+	check(normal_style != null and active_style != null and normal_style != active_style
+		and not normal_style.border_color.is_equal_approx(active_style.border_color),
+		"viền active khác normal (normal alpha %.2f vs active trắng đậm %.2f)"
+			% [normal_style.border_color.a, active_style.border_color.a])
+
+	print("    [4c] check 8 canvas 648: slot 38.4, spacing 7, margin 12, font 7, offset dịch bar")
+	await _set_canvas(1152, 648)
+	check(absf(slot_nodes[0].custom_minimum_size.x - 38.4) <= 0.6,
+		"canvas 648: slot ≈ 38.4 (thực tế %.2f)" % slot_nodes[0].custom_minimum_size.x)
+	check(slots.get_theme_constant("separation") == 7, "canvas 648: spacing làm tròn 7")
+	check(absf(bar.position.x - 0.0185 * 648.0) <= 1.0, "canvas 648: margin trái ≈ 12")
+	bar_mid = bar.position.y + bar.size.y / 2.0
+	check(absf(bar_mid - 324.0) <= 1.0, "canvas 648: bar căn giữa dọc (mid %.2f vs 324)" % bar_mid)
+	var name_label := slot_nodes[0].get_node("Name") as Label
+	check(name_label.get_theme_font_size("font_size") == maxi(1, roundi(38.4 * 11.0 / 64.0)),
+		"canvas 648: font slot = roundi(38.4 × 11/64) = 7")
+	bar.set("offset_x_ratio", 0.02)
+	bar.set("offset_y_ratio", 0.05)
+	hud.call("refresh_layout")
+	check(absf(bar.position.x - (0.0185 * 648.0 + 0.02 * 648.0)) <= 1.0,
+		"offset_x_ratio 0.02 → bar dịch phải (thực tế %.2f)" % bar.position.x)
+	var expected_mid := 324.0 + 0.05 * 648.0
+	bar_mid = bar.position.y + bar.size.y / 2.0
+	check(absf(bar_mid - expected_mid) <= 1.0,
+		"offset_y_ratio 0.05 → mid ≈ %.1f (thực tế %.2f)" % [expected_mid, bar_mid])
+	bar.set("offset_x_ratio", 0.0)
+	bar.set("offset_y_ratio", 0.0)
+	hud.call("refresh_layout")
+
+	hud.free()
+	await _set_canvas(1152, 648)
+
+
+## ── [5] check 9: ngày-đêm ──────────────────────────────────────────────────────
+func _section_day_night() -> void:
+	await _set_canvas(1152, 1080)
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	var hud := await _make_hud(packed)
+	if hud == null:
+		_report_and_quit()
+		return
+	var cluster := hud.get_node("PlayerCluster") as Control
+	var indicator := hud.get_node("DayNightIndicator") as Control
+	var circle := indicator.get_node("Circle") as Panel
+	var caption := indicator.get_node("Caption") as Label
+
+	check(indicator.visible, "indicator LUÔN hiện (mặc định, zone-agnostic)")
+	check(hud.get("day_night_diameter_ratio") == cluster.get("avatar_diameter_ratio"),
+		"day_night_diameter_ratio mặc định == avatar_diameter_ratio (cả hai 0.1111)")
+	var avatar := cluster.get_node("Avatar") as Control
+	check(absf(indicator.size.x - avatar.size.x) <= 0.5,
+		"đường kính đo được bằng avatar (%.2f vs %.2f)" % [indicator.size.x, avatar.size.x])
+	hud.call("set_day_phase", true)
+	var style := circle.get_theme_stylebox("panel") as StyleBoxFlat
+	check(style != null and style.bg_color.is_equal_approx(Color("#F5A623")), "set_day_phase(true) → #F5A623")
+	hud.call("set_day_phase", false)
+	style = circle.get_theme_stylebox("panel") as StyleBoxFlat
+	check(style != null and style.bg_color.is_equal_approx(Color("#1A2B4C")), "set_day_phase(false) → #1A2B4C")
+	check(not caption.visible, "không caption hiện (indicator caption rỗng)")
+	var margin := 0.0185 * 1080.0
+	var diameter := 0.1111 * 1080.0
+	check(absf(indicator.position.x - (1152.0 - margin - diameter)) <= 1.0
+		and absf(indicator.position.y - margin) <= 1.0,
+		"indicator top-right margin ≈ %.1f (thực tế %s)" % [margin, indicator.position])
+	hud.free()
+	await _set_canvas(1152, 648)
+
+
+## ── [6] check 10: boss bar (chuỗi hoạt ảnh đầy đủ → tham chiếu header) ─────────
+func _section_boss_bar() -> void:
+	await _set_canvas(1152, 1080)
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	var hud := await _make_hud(packed)
+	if hud == null:
+		_report_and_quit()
+		return
+	var boss := hud.get_node("BossBar") as Control
+	var gauge := boss.get_node("Gauge") as Control
+	check(not boss.visible, "boss ẨN mặc định")
+	hud.call("set_boss_active", true)
+	check(boss.visible, "set_boss_active(true) → hiện")
+	var margin := 0.0185 * 1080.0
+	var bw := 0.3889 * 1080.0
+	var bh := 0.0222 * 1080.0
+	check(absf(boss.position.x - (1152.0 - margin - bw)) <= 1.0
+		and absf(boss.position.y - (1080.0 - margin - bh)) <= 1.0,
+		"boss bottom-right margin ≈ %.1f (thực tế %s)" % [margin, boss.position])
+	var cluster := hud.get_node("PlayerCluster") as Control
+	var health := cluster.get("health_bar") as Control
+	check(absf(gauge.custom_minimum_size.x - 420.0) <= 1.0
+		and absf(health.custom_minimum_size.x - 300.0) <= 1.0,
+		"boss width ≈ 420 ĐỘC LẬP với cluster gauge ≈ 300")
+	hud.call("set_boss_health", 70.0, 100.0)
+	check(gauge.get("value") == 70.0, "set_boss_health(70,100) → gauge 70")
+	check((gauge.get_node("Value") as Label).text == "70 / 100", "readout '70 / 100'")
+	hud.call("set_boss_active", false)
+	check(not boss.visible, "set_boss_active(false) → ẩn")
+	hud.free()
+	await _set_canvas(1152, 648)
+
+
+## ── [7] check 11: hợp đồng (stub RefCounted khai báo signal chuẩn) ─────────────
+func _section_contract() -> void:
+	var contract_script: Script = load(CONTRACT_GD)
+	check(contract_script != null, "load được " + CONTRACT_GD)
+	if contract_script == null:
+		_report_and_quit()
+		return
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	var hud := await _make_hud(packed)
+	if hud == null:
+		_report_and_quit()
+		return
+	var cluster := hud.get_node("PlayerCluster") as Control
+	var health := cluster.get("health_bar") as Control
+	var boss := hud.get_node("BossBar") as Control
+	var circle_of := func() -> StyleBoxFlat:
+		return (hud.get_node("DayNightIndicator").get_node("Circle") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+
+	# [7a] Stub đủ 7 signal: bind trả 7 và đẩy được hiển thị.
+	var full := FullSource.new()
+	var count: int = contract_script.call("bind", hud, full)
+	check(count == 7, "stub đủ 7 signal → bind trả 7 (thực tế %d)" % count)
+	full.player_health_changed.emit(70.0, 100.0)
+	check(health.get("value") == 70.0, "signal đẩy → health gauge 70")
+	full.day_phase_changed.emit(false)
+	var style := circle_of.call() as StyleBoxFlat
+	check(style != null and style.bg_color.is_equal_approx(Color("#1A2B4C")), "day_phase_changed(false) → màu đêm")
+	full.boss_active_changed.emit(true)
+	full.boss_health_changed.emit(80.0, 100.0)
+	check(boss.visible and (boss.get_node("Gauge") as Control).get("value") == 80.0,
+		"boss_active + boss_health signals đẩy tới display (hiện + gauge 80)")
+
+	# [7b] Idempotent: nối lại cùng nguồn không nhân đôi.
+	count = contract_script.call("bind", hud, full)
+	check(count == 0, "bind LẠI cùng nguồn → trả 0 (idempotent)")
+
+	# [7c] Stub con: chỉ bind phần khai báo.
+	var subset := SubsetSource.new()
+	count = contract_script.call("bind", hud, subset)
+	check(count == 2, "stub 2 signal → bind trả 2 (thực tế %d)" % count)
+	subset.player_health_changed.emit(55.0, 100.0)
+	check(health.get("value") == 55.0, "subset signal vẫn đẩy được (55)")
+
+	# [7d] Sai arity: bỏ qua im lặng, không lỗi; signal đúng trong cùng stub vẫn nối.
+	var wrong := WrongAritySource.new()
+	count = contract_script.call("bind", hud, wrong)
+	check(count == 1, "stub sai arity (3 tham số) + 1 đúng → bind trả 1 (thực tế %d)" % count)
+	wrong.player_health_changed.emit(50.0, 100.0, 999)
+	check(health.get("value") == 55.0, "signal sai arity KHÔNG nối (giữ 55)")
+	wrong.day_phase_changed.emit(true)
+	style = circle_of.call() as StyleBoxFlat
+	check(style != null and style.bg_color.is_equal_approx(Color("#F5A623")),
+		"signal đúng arity trong stub sai vẫn nối (#F5A623)")
+
+	# [7e] bind_event_source ủy quyền cho HudContract.bind.
+	var src2 := FullSource.new()
+	hud.call("bind_event_source", src2)
+	src2.player_health_changed.emit(65.0, 100.0)
+	check(health.get("value") == 65.0, "bind_event_source ủy quyền → signal đẩy tới setter (65)")
+
+	hud.free()
+	await _set_canvas(1152, 648)
+
+
+## ── [8] check 12: quét passivity ───────────────────────────────────────────────
+## ui/hud/hud_host.gd là file host-side (giao T5) — MIỄN theo plan: không nằm trong danh sách
+## quét, có tồn tại hay chưa cũng bỏ qua im lặng (đơn vị game được phép nhắc gameplay token).
+## Quy tắc connect theo đúng phạm vi của plan (quyết định #8: "root and composition widgets"):
+## bảy script trình bày chỉ được resized.connect; hud_contract.gd là helper đăng ký nguồn
+## (ADR 0002 — plan §"HudContract" chỉ định connect trong bind()) nên connect của nó phải là
+## inbound source.connect(...) nối signal nguồn vào setter HUD, không hình dạng khác.
+## Dòng comment không phải code — bỏ qua khi xét connect (token cấm vẫn quét cả comment).
+func _section_passivity() -> void:
+	var token_ok := true
+	for path in COMPONENT_SCRIPTS:
+		var text := FileAccess.get_file_as_string(path)
+		if text == "":
+			token_ok = false
+			print("    - %s không đọc được" % path)
+			continue
+		for token in FORBIDDEN_TOKENS:
+			if text.contains(token):
+				token_ok = false
+				print("    - token cấm '%s' trong %s" % [token, path])
+		var is_contract := path == CONTRACT_GD
+		for raw_line in text.split("\n"):
+			var line := raw_line.strip_edges()
+			if line.begins_with("#") or not line.contains("connect("):
+				continue
+			var ok_line := line.contains("source.connect(") if is_contract else line.contains("resized.connect")
+			if not ok_line:
+				token_ok = false
+				print("    - connect sai hình dạng: %s :: '%s'" % [path, line])
+	check(token_ok, "%d script thành phần: sạch %d token cấm; connect: các script trình bày chỉ resized.connect, contract chỉ source.connect"
+		% [COMPONENT_SCRIPTS.size(), FORBIDDEN_TOKENS.size()])
+
+	var connection_ok := true
+	for path in COMPONENT_SCENES:
+		var text := FileAccess.get_file_as_string(path)
+		if text == "" or text.contains("[connection]"):
+			connection_ok = false
+			print("    - %s chứa [connection] hoặc không đọc được" % path)
+	check(connection_ok, "%d scene HUD: không có [connection]" % COMPONENT_SCENES.size())
+
+	# mouse_filter walk trên game_hud vừa instantiate (instance sạch, không dùng lại).
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	var hud := await _make_hud(packed)
+	if hud == null:
+		_report_and_quit()
+		return
+	var mf_bad: Array[String] = []
+	var stack: Array[Node] = [hud]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is Control and node.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			mf_bad.append(str(node.get_path()))
+		for child in node.get_children():
+			stack.append(child)
+	check(mf_bad.is_empty(), "mọi Control trong game_hud đều mouse_filter = IGNORE (vi phạm: %s)" % [mf_bad])
+	hud.free()
+
+
+## ── [9] check 14: unique names + scene_file_path + host scene (T5) ─────────────
+func _section_hygiene_host_scene() -> void:
+	var packed := _checked_load(HUD_SCENE)
+	if packed == null:
+		_report_and_quit()
+		return
+	var hud := await _make_hud(packed)
+	if hud == null:
+		_report_and_quit()
+		return
+	var cluster := hud.get_node("PlayerCluster") as Control
+	var bar := hud.get_node("WeaponBar") as Control
+	var boss := hud.get_node("BossBar") as Control
+
+	var unique_ok := true
+	for unique_path in ["%PlayerCluster", "%WeaponBar", "%DayNightIndicator", "%BossBar",
+			"%Counter", "%MessageBanner", "%Hint", "%KeyFooter"]:
+		if hud.get_node_or_null(unique_path) == null:
+			unique_ok = false
+			print("    - game_hud: %s không resolve" % unique_path)
+	for unique_path in ["%Avatar", "%GaugeColumn", "%HealthBar", "%UltimateMeter", "%WeaponGauge"]:
+		if cluster.get_node_or_null(unique_path) == null:
+			unique_ok = false
+			print("    - cluster: %s không resolve" % unique_path)
+	if bar.get_node_or_null("%Slots") == null:
+		unique_ok = false
+		print("    - weapon bar: %Slots không resolve")
+	if boss.get_node_or_null("%Gauge") == null:
+		unique_ok = false
+		print("    - boss: %Gauge không resolve")
+	check(unique_ok, "unique names resolve từ scene root của từng scene (%PlayerCluster … %KeyFooter)")
+
+	# JR1: MessageBanner mang script riêng (passive); KeyFooter giữ chuỗi tĩnh scene-authored.
+	var banner_hygiene := hud.get_node_or_null("%MessageBanner") as Label
+	var banner_script: Script = banner_hygiene.get_script() if banner_hygiene != null else null
+	check(banner_script != null and String(banner_script.resource_path).ends_with("message_banner.gd"),
+		"MessageBanner mang script message_banner.gd")
+	var footer_hygiene := hud.get_node_or_null("%KeyFooter") as Label
+	check(footer_hygiene != null and footer_hygiene.text == KEY_FOOTER_TEXT,
+		"KeyFooter authored đúng chuỗi tĩnh")
+
+	var instance_ok := true
+	if (cluster.get_node("%Avatar") as Control).scene_file_path != FRAME_SCENE:
+		instance_ok = false
+	for prop in ["health_bar", "ultimate_meter", "weapon_gauge"]:
+		if (cluster.get(prop) as Control).scene_file_path != GAUGE_SCENE:
+			instance_ok = false
+	for i in 4:
+		if (bar.get_node("%Slots").get_child(i) as Control).scene_file_path != SLOT_SCENE:
+			instance_ok = false
+	if (boss.get_node("%Gauge") as Control).scene_file_path != GAUGE_SCENE:
+		instance_ok = false
+	check(instance_ok, "mọi instance root giữ đúng scene thành phần (không editable-children override)")
+
+	hud.free()
+
+	# Host scene (T5) đã đổ: validate cấu trúc bắt buộc — Foxy3D + TrainingDummy + GameHud dưới
+	# CanvasLayer + HudHost. Phần drive signal thật qua host chạy ở [10] (Seam D).
+	var host_packed: PackedScene = load(HOST_TEST_SCENE)
+	check(host_packed != null, "load được " + HOST_TEST_SCENE)
+	if host_packed == null:
+		return
+	var host_scene := host_packed.instantiate() as Node
+	root.add_child(host_scene)
+	await frames(2)
+	var canvas_layer := _find_node(host_scene, func(n: Node) -> bool: return n is CanvasLayer)
+	check(canvas_layer != null, "host scene: có CanvasLayer")
+	var hud_in_layer := _find_node(host_scene, func(n: Node) -> bool: return n.scene_file_path == HUD_SCENE)
+	check(hud_in_layer != null and hud_in_layer.get_parent() is CanvasLayer,
+		"host scene: GameHud nằm dưới CanvasLayer")
+	check(_find_node(host_scene, func(n: Node) -> bool: return _script_ends(n, "foxy_3d.gd")) != null,
+		"host scene: có Foxy3D")
+	check(_find_node(host_scene, func(n: Node) -> bool: return _script_ends(n, "training_dummy.gd")) != null,
+		"host scene: có TrainingDummy")
+	check(_find_node(host_scene, func(n: Node) -> bool: return _script_ends(n, "hud_host.gd")) != null,
+		"host scene: có HudHost (script hud_host.gd)")
+	host_scene.free()
+
+
+## Tìm node đầu tiên thỏa predicate (DFS, tính cả node gốc); null khi không có.
+func _find_node(from: Node, predicate: Callable) -> Node:
+	var stack: Array[Node] = [from]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if predicate.call(node):
+			return node
+		for child in node.get_children():
+			stack.append(child)
+	return null
+
+
+func _script_ends(node: Node, suffix: String) -> bool:
+	var script: Script = node.get_script()
+	return script != null and String(script.resource_path).ends_with(suffix)
+
+
+## ── [10] T5 — Seam D: đường nối host headless qua nguồn thật ───────────────────
+## Giao T5: wiring host được kiểm chứng headless, không chỉ nhìn mắt F6. Duck-typed suốt phần
+## này: hud_host.gd nạp bằng load() + new() + set() hai export — KHÔNG tham chiếu class_name
+## HudHost (suite không thêm class_name mới → không phụ thuộc class cache / --import).
+## Compose thật: foxy_3d.tscn + game_hud.tscn + host; mọi giá trị đi qua signal THẬT của
+## Health.changed / DayNight.time_changed / WeaponHolder.weapon_changed (không stub).
+func _section_host_wiring() -> void:
+	await _set_canvas(1152, 648)
+	var host_script: Script = load(HOST_GD)
+	var foxy_packed := _checked_load(FOXY_SCENE)
+	var hud_packed := _checked_load(HUD_SCENE)
+	if host_script == null or foxy_packed == null or hud_packed == null:
+		_report_and_quit()
+		return
+
+	var hud := hud_packed.instantiate() as Control
+	var foxy := foxy_packed.instantiate() as Node3D
+	var host: Node = host_script.new()
+	host.set("hud", hud)
+	host.set("player", foxy)
+	# Cùng một khung, không await xen vào: add foxy (Health._ready xếp phát `changed` ĐẦU TIÊN
+	# vào hàng đợi deferred) → add host → bind(). Hàng đợi xả sau khi bind nối xong → HUD nhận
+	# giá trị khởi tạo qua host (plan §"Current project facts", kiểm chứng probe C1–C2).
+	root.add_child(hud)
+	root.add_child(foxy)
+	root.add_child(host)
+	host.call("bind")
+	await frames(5)
+
+	var cluster := hud.get_node("PlayerCluster") as Control
+	var health_gauge := cluster.get("health_bar") as Control
+	var ultimate_gauge := cluster.get("ultimate_meter") as Control
+	var weapon_gauge := cluster.get("weapon_gauge") as Control
+	var boss := hud.get_node("BossBar") as Control
+	var health_node := foxy.get_node("Health")
+
+	print("    [10a] phát `changed` đầu tiên (trễ 1 khung) tới HUD qua host")
+	var hp := float(health_node.get("hp"))
+	var max_hp := float(health_node.get("max_hp"))
+	check(health_gauge.get("value") == hp and health_gauge.get("max_value") == max_hp,
+		"gauge máu = HP thật của Foxy3D qua phát trễ (%s/%s, thực tế %s/%s)"
+			% [hp, max_hp, health_gauge.get("value"), health_gauge.get("max_value")])
+	check((health_gauge.get_node("Value") as Label).text == "%d / %d" % [int(hp), int(max_hp)],
+		"readout gauge máu = '%d / %d' (thực tế '%s')"
+			% [int(hp), int(max_hp), (health_gauge.get_node("Value") as Label).text])
+
+	print("    [10b] host để ultimate/boss NGUYÊN (chưa có nguồn gameplay — plan §facts)")
+	check(not boss.visible, "sau bind: boss bar vẫn ẨN (host không nối boss)")
+	check(ultimate_gauge.get("value") == 0.0 and ultimate_gauge.get("max_value") == 100.0,
+		"sau bind: ultimate giữ authored 0/100 (host không nối ultimate)")
+	check(weapon_gauge.get("value") == 0.0,
+		"sau bind: weapon gauge giữ authored 0 (host không đẩy resource)")
+
+	print("    [10c] weapon_changed thật → ô sáng + màu gauge theo weapon_colors")
+	var bar := hud.get_node("WeaponBar") as Control
+	var slots := bar.get_node("%Slots") as Container
+	var slot_nodes: Array[Control] = []
+	for i in 4:
+		slot_nodes.append(slots.get_child(i) as Control)
+	var colors: Array = hud.get("weapon_colors")
+	var fill := weapon_gauge.get_node("Fill") as ColorRect
+	check(foxy.call("switch_weapon", &"Hammer"), "switch_weapon(&\"Hammer\") thành công (API Foxy3D)")
+	await frames(2)
+	check(_is_slot_active(slot_nodes[3]) and not _is_slot_active(slot_nodes[0])
+		and not _is_slot_active(slot_nodes[1]) and not _is_slot_active(slot_nodes[2]),
+		"weapon_changed(Hammer) → chỉ SlotHammer sáng")
+	check(fill.color.is_equal_approx(colors[3]), "gauge fill = weapon_colors[3] (#BA68C8)")
+	check(foxy.call("switch_weapon", &"Sword"), "switch_weapon(&\"Sword\") đổi về kiếm")
+	await frames(2)
+	check(_is_slot_active(slot_nodes[0]) and not _is_slot_active(slot_nodes[3]),
+		"weapon_changed(Sword) → SlotSword sáng lại")
+	check(fill.color.is_equal_approx(colors[0]), "gauge fill = weapon_colors[0] (#4FC3F7)")
+
+	print("    [10d] Health.damage thật → gauge theo sau qua host")
+	health_node.call("damage", 1, (foxy.get("global_position") as Vector3) + Vector3(1.0, 0.0, 0.0))
+	await frames(2)
+	hp = float(health_node.get("hp"))
+	check(health_gauge.get("value") == hp,
+		"damage(1) → gauge máu = HP còn lại %s (thực tế %s)" % [hp, health_gauge.get("value")])
+	check((health_gauge.get_node("Value") as Label).text == "%d / %d" % [int(hp), int(max_hp)],
+		"readout cập nhật '%d / %d'" % [int(hp), int(max_hp)])
+
+	print("    [10e] DayNight.set_night thật → host ĐẢO CỰC → indicator đổi màu")
+	var dn := root.get_node("DayNight")
+	var circle := (hud.get_node("DayNightIndicator") as Control).get_node("Circle") as Panel
+	dn.call("set_night", true)
+	await frames(50)  # warning_time 0.5s (~30 khung) + cooldown 0.2s (~12 khung) + biên
+	check(dn.get("is_night") == true, "DayNight.is_night == true sau set_night(true)")
+	var night_style := circle.get_theme_stylebox("panel") as StyleBoxFlat
+	check(night_style != null and night_style.bg_color.is_equal_approx(Color("#1A2B4C")),
+		"host đảo cực: is_night=true → set_day_phase(false) → #1A2B4C (thực tế %s)"
+			% [night_style.bg_color if night_style != null else Color()])
+	dn.call("set_night", false)
+	await frames(50)  # hoàn tác: trả autoload về NGÀY — trạng thái toàn cục dùng chung
+	check(dn.get("is_night") == false, "DayNight.is_night == false — trạng thái ngày đã khôi phục")
+	var day_style := circle.get_theme_stylebox("panel") as StyleBoxFlat
+	check(day_style != null and day_style.bg_color.is_equal_approx(Color("#F5A623")),
+		"host đảo cực: is_night=false → set_day_phase(true) → #F5A623 (thực tế %s)"
+			% [day_style.bg_color if day_style != null else Color()])
+
+	check(not boss.visible, "boss vẫn ẩn tới cuối — không nguồn nào chạm boss")
+
+	host.free()
+	foxy.free()
+	hud.free()
+
+
+## ── [11] JR3 — S4: jungle.tscn đã đổi sang bộ HUD mới (cắt surgical) ───────────
+## Assert cấp VĂN BẢN trên levels/forest/jungle.tscn (scene ~11k dòng, ticket JR3 — brain/
+## jungle_tickets.md): không còn tham chiếu jungle_hud; CanvasLayer HUD mang instance
+## game_hud.tscn; HudHost ở gốc màn có đủ hai NodePath (hud → ../HUD/GameHud,
+## player → ../Player) như tests/hud_host_test.tscn. Text-level để bắt CẢ drift builder LẪN
+## sửa tay mà không phải nạp cả scene 3D vào suite UI.
+func _section_jungle_swap() -> void:
+	var text := FileAccess.get_file_as_string(JUNGLE_SCENE)
+	check(text != "", "đọc được " + JUNGLE_SCENE)
+	if text == "":
+		return
+
+	check(not text.contains("jungle_hud"),
+		"jungle.tscn: không còn tham chiếu jungle_hud (script legacy lẫn ext_resource)")
+
+	# Hai ext_resource mới: game_hud.tscn (PackedScene) + hud_host.gd (Script).
+	var hud_line := _ext_resource_line(text, "res://ui/hud/game_hud.tscn")
+	var host_line := _ext_resource_line(text, "res://ui/hud/hud_host.gd")
+	check(hud_line != "" and hud_line.contains('type="PackedScene"'),
+		"jungle.tscn: ext_resource game_hud.tscn kiểu PackedScene")
+	check(host_line != "" and host_line.contains('type="Script"'),
+		"jungle.tscn: ext_resource hud_host.gd kiểu Script")
+	var hud_id := _ext_resource_id(hud_line)
+	var host_id := _ext_resource_id(host_line)
+
+	var game_hud_ok := hud_id != "" and text.contains(
+		'[node name="GameHud" parent="HUD" instance=ExtResource("%s")]' % hud_id)
+	check(game_hud_ok, "jungle.tscn: node GameHud instance game_hud.tscn dưới CanvasLayer HUD")
+
+	var host_block := _node_block(text, '[node name="HudHost" type="Node" parent="."')
+	check(host_block.contains("script = ExtResource(\"%s\")" % host_id),
+		"jungle.tscn: HudHost mang script hud_host.gd")
+	check(host_block.contains('hud = NodePath("../HUD/GameHud")'),
+		"jungle.tscn: HudHost.hud → ../HUD/GameHud")
+	check(host_block.contains('player = NodePath("../Player")'),
+		"jungle.tscn: HudHost.player → ../Player")
+
+	# CanvasLayer HUD đã bỏ script legacy (khối node không còn dòng `script =` nào).
+	var hud_block := _node_block(text, '[node name="HUD" type="CanvasLayer"')
+	check(hud_block != "" and not hud_block.contains("script = "),
+		"jungle.tscn: CanvasLayer HUD không còn gắn script legacy nào")
+
+
+## Dòng ext_resource chứa `path` (một dòng đầy đủ; rỗng khi không có).
+func _ext_resource_line(text: String, path: String) -> String:
+	for raw_line in text.split("\n"):
+		var line := raw_line.strip_edges()
+		if line.begins_with("[ext_resource ") and line.contains(path):
+			return line
+	return ""
+
+
+## Phần id="..." trong một dòng ext_resource. Tìm ` id="` (rfind) — `find('id="')` TRÚNG
+## `uid="..."` trước (tiền tố "uid" chứa "id") và trả nhầm uid thay vì id.
+func _ext_resource_id(line: String) -> String:
+	var from := line.rfind(' id="')
+	if from < 0:
+		return ""
+	from += 5
+	var to := line.find('"', from)
+	return line.substr(from, to - from)
+
+
+## Khối node kể từ dòng header (tìm theo tiền tố) tới header '[' kế tiếp (không gồm header sau).
+func _node_block(text: String, header: String) -> String:
+	var from := text.find(header)
+	if from < 0:
+		return ""
+	var next := text.find("\n[", from + 1)
+	var to := next if next >= 0 else text.length()
+	return text.substr(from, to - from)

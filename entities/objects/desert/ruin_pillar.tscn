@@ -28,11 +28,11 @@ _surfaces = [{
 height = 3.6
 radius = 0.65
 
-[node name="RuinPillar" type="StaticBody3D" unique_id=2035230957]
+[node name="RuinPillar" type="StaticBody3D" unique_id=2022196373]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=904011503]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1003198381]
 mesh = SubResource("ArrayMesh_dnwep")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1820011914]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=271578934]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 shape = SubResource("CylinderShape3D_o5t4r")

@@ -50,6 +50,21 @@ const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_bea
 @export var fan_damage: int = 1
 @export var gun_damage: int = 1
 @export var hammer_damage: int = 3
+## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) là kỹ năng MỞ KHÓA sau này.
+## Chưa mở khóa: bấm chém trong lúc lướt → hết lướt mới ra đòn chém thường (đòn 1).
+@export var dash_attack_unlocked: bool = false
+@export_group("Hỗ trợ nhắm khi chém (soft-lock)")
+## Tầm tìm quái khi bắt đầu đòn chém (m, tính từ tâm Foxy)
+@export var melee_aim_radius: float = 3.5
+## Đang giữ phím hướng: chỉ xét quái lệch khỏi hướng đó tối đa bấy nhiêu độ
+@export var melee_aim_cone_deg: float = 60.0
+## Tầm nhắm vật tương tác (dây leo, khúc gỗ, củ rễ…) khi không có quái
+@export var melee_aim_object_radius: float = 2.6
+## Hút về phía mục tiêu trước lúc vũ khí quét: dừng cách mặt quái bấy nhiêu mét, hút xa nhất bấy nhiêu mét
+@export var melee_pull_gap: float = 0.75
+@export var melee_pull_max: float = 2.0
+@export var melee_pull_max_speed: float = 11.0
+@export_group("")
 ## Tốc độ bay của đạn Súng (m/s)
 @export var gun_bullet_speed: float = 38.0
 ## Tốc độ đẩy lùi của đạn Súng khi bật trạng thái cường hóa (Skill E) (m/s)
@@ -60,6 +75,12 @@ const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_bea
 @export var hammer_slow_duration: float = 1.0
 ## Tỉ lệ tốc độ di chuyển còn lại của quái khi bị Búa làm chậm (0.45 = 45% tốc độ gốc)
 @export_range(0.1, 0.95, 0.05) var hammer_slow_multiplier: float = 0.45
+@export_group("Fall damage")
+## Rơi từ độ cao này (m, tính từ điểm cao nhất lúc ở trên không tới chỗ đáp) trở lên thì mất máu
+@export var fall_damage_height: float = 6.0
+## Máu mất khi rơi đúng `fall_damage_height`; cứ thêm `fall_damage_step` m thì mất thêm 1
+@export var fall_damage_base: int = 2
+@export var fall_damage_step: float = 4.0
 @export_group("Weapons 3D")
 ## Scene búa (kéo file .glb/.tscn của búa vào đây). Để trống → tự tìm file .tscn/.glb đầu tiên trong `hammer_folder`.
 @export var hammer_scene: PackedScene
@@ -89,6 +110,12 @@ const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_bea
 
 var _target_yaw: float = 0.0
 var _spawn_transform: Transform3D
+## Điểm cao nhất trong lần ở trên không hiện tại (tính sát thương rơi)
+var _air_top_y: float = 0.0
+var _was_on_floor: bool = true
+var _last_pos: Vector3 = Vector3.ZERO
+## Bị làm chậm (tơ nhện…): còn bao nhiêu giây
+var _player_slow_t: float = 0.0
 var _last_ultimate_target_id: int = 0
 ## Quái mục tiêu gần nhất vừa được chọn khi kích hoạt Ultimate (lưu qua instance_id để an toàn khi quái bị xóa)
 var last_ultimate_target: Node3D:
@@ -105,6 +132,12 @@ var last_ultimate_target: Node3D:
 			_last_ultimate_target_id = 0
 var is_camera_locked: bool = false
 var locked_camera_pos: Vector3 = Vector3.ZERO
+## Đang lia camera xem sự kiện (CameraFocus): khóa điều khiển, Foxy không nhận sát thương
+var cinematic_lock: bool = false
+## Tắt để bỏ qua mọi lần lia camera (autotest)
+var camera_focus_enabled := true
+var _focus_queue: Array = []
+var _focusing := false
 ## Tên vũ khí đang cầm: &"Sword" (phím 1, mặc định), &"Fan" (phím 2/3), hoặc &"Hammer" (phím 4)
 var current_weapon: StringName = WEAPON_SWORD
 var _pending_hold_time: float = 0.0
@@ -168,6 +201,10 @@ func _ready() -> void:
 	set_sword_active(false)
 	_setup_weapons()
 	_setup_ultimate_range_area()
+	# Vật tương tác được (group tail_hittable) sáng nhẹ khi Foxy đứng gần
+	var hl := InteractHighlight.new()
+	hl.name = "InteractHighlight"
+	add_child(hl)
 	add_state_node("Ultimate", ULTIMATE_STATE)
 	add_state_node("Skill_E", SKILL_E_STATE)
 	add_state_node("Dash", DASH_STATE)
@@ -205,17 +242,58 @@ func _physics_process(delta: float) -> void:
 		jump_buffer_timer = maxf(jump_buffer_timer - delta, 0.0)
 
 	super._physics_process(delta)
+	_update_fall_damage()
+	if _player_slow_t > 0.0:
+		_player_slow_t -= delta
+		if _player_slow_t <= 0.0:
+			movement_speed = base_movement_speed
 	_update_facing(delta)
 	_update_screen_shake(delta)
+
+
+## Làm chậm Foxy `secs` giây (tơ nhện quấn chân): tốc độ chạy = base × `mult`
+func apply_player_slow(mult: float, secs: float) -> void:
+	movement_speed = base_movement_speed * clampf(mult, 0.1, 1.0)
+	_player_slow_t = maxf(_player_slow_t, secs)
+
+
+func is_slowed() -> bool:
+	return _player_slow_t > 0.0
+
+
+## Rơi cao thì mất máu (GDD: rơi không về checkpoint, chỉ trừ một lượng máu).
+## Đo từ điểm cao nhất lúc ở trên không → nhảy thường trên mặt phẳng không tính. Bị dịch chuyển (hồi sinh, cutscene)
+## thì đo lại từ chỗ mới.
+func _update_fall_damage() -> void:
+	var pos := global_position
+	var on_floor := is_on_floor()
+	if pos.distance_to(_last_pos) > 3.0 or ignore_gravity:
+		_air_top_y = pos.y
+	_last_pos = pos
+	if on_floor:
+		if not _was_on_floor:
+			var drop := _air_top_y - pos.y
+			if drop >= fall_damage_height and health_node.hp > 0:
+				var dmg := fall_damage_base + int((drop - fall_damage_height) / maxf(fall_damage_step, 0.1))
+				health_node.damage(dmg, pos + forward() * 0.5)
+				trigger_screen_shake(0.25, 0.2, 40.0)
+		_air_top_y = pos.y
+	else:
+		_air_top_y = maxf(_air_top_y, pos.y)
+	_was_on_floor = on_floor
 
 
 # --- Input (cùng tên hàm với player.gd để PlayerState dùng chung được) ---
 
 func get_movement_input() -> Vector2:
+	if cinematic_lock:
+		return Vector2.ZERO
 	return Input.get_vector("left", "right", "up", "down")
 
 
 func is_action_just_pressed(action_name: String) -> bool:
+	if cinematic_lock:
+		return false
 	if action_name == "ultimate":
 		return (InputMap.has_action("ultimate") and Input.is_action_just_pressed("ultimate"))
 	if action_name == "skill_e":
@@ -225,6 +303,8 @@ func is_action_just_pressed(action_name: String) -> bool:
 
 ## Kiểm tra nút tấn công (chuột trái / action "attack") có đang được nhấn giữ hay không
 func is_attack_held() -> bool:
+	if cinematic_lock:
+		return false
 	return Input.is_action_pressed("attack") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
@@ -664,6 +744,13 @@ func switch_weapon(weapon_name: StringName) -> bool:
 func apply_enemy_displacement(enemy: Node3D, vel: Vector3, stun_duration: float = 0.45) -> void:
 	if enemy == null or not is_instance_valid(enemy):
 		return
+	if enemy.has_method("apply_wind_impulse"):
+		var has_wind_proj := get_tree() != null and (
+			not get_tree().get_nodes_in_group("fan_wind_wave").is_empty()
+			or not get_tree().get_nodes_in_group("fan_tornado").is_empty()
+		)
+		if current_weapon == WEAPON_FAN or has_wind_proj:
+			enemy.call("apply_wind_impulse", vel)
 	var horiz := Vector3(vel.x, 0.0, vel.z)
 	if "_knockback_vel" in enemy:
 		enemy.set("_knockback_vel", horiz)
@@ -1117,15 +1204,24 @@ func set_gun_barrel_glow(active: bool, intensity: float = 1.0) -> void:
 func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	var search_rad := gun_auto_aim_radius if max_range <= 0.0 else max_range
 	var candidates := find_enemies_in_sphere(global_position, search_rad)
-	# Ưu tiên quái sống (group "enemy" hoặc có HurtArea3D) trước các vật thể phụ
+	# Ưu tiên quái sống (group "enemy" hoặc có HurtArea3D) trước các vật thể phụ,
+	# bỏ qua các khối đẩy/đụn cát/gương phản xạ (no_gun_auto_aim) và mục tiêu bị tường chặn.
 	var best_target: Node3D = null
 	for c in candidates:
 		if c != null and is_instance_valid(c):
+			if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
+				continue
 			if c.is_in_group("enemy") or c.get_node_or_null("HurtArea3D") != null:
 				best_target = c
 				break
-	if best_target == null and not candidates.is_empty():
-		best_target = candidates[0]
+	if best_target == null:
+		for c in candidates:
+			if c != null and is_instance_valid(c):
+				if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
+					continue
+				if _has_gun_line_of_sight(c):
+					best_target = c
+					break
 
 	last_gun_target = best_target
 	if best_target != null and is_instance_valid(best_target):
@@ -1140,6 +1236,30 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	if move_dir != Vector3.ZERO:
 		face_direction(move_dir, true)
 	return null
+
+
+## Kiểm tra đường ngắm từ Foxy tới mục tiêu không bị tường hoặc vật cản (layer 1 / bullet_blocker) chặn
+func _has_gun_line_of_sight(target: Node3D) -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	if not is_inside_tree() or get_world_3d() == null:
+		return true
+	var from_pos := global_position + Vector3(0.0, 1.0, 0.0)
+	var to_pos := Vector3(target.global_position.x, global_position.y + 1.0, target.global_position.z)
+	var q := PhysicsRayQueryParameters3D.create(from_pos, to_pos, 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	var col := hit.get("collider") as Node
+	if col == null:
+		return true
+	var cur := col
+	while cur != null:
+		if cur == target or target.is_ancestor_of(cur):
+			return true
+		cur = cur.get_parent()
+	return false
 
 
 ## Bắn ra 1 viên đạn tốc độ cao (`GunBullet`) theo hướng `dir` (mặc định là hướng nhìn hiện tại của Foxy)
@@ -1388,6 +1508,15 @@ func _resolve_enemy_node(node: Node) -> Node3D:
 			return null
 		if cur.has_method("is_dead") and cur.is_dead():
 			return null
+		if cur.is_in_group("no_gun_auto_aim"):
+			if cur is Node3D and cur.is_in_group("wind_pushable"):
+				var has_wind_proj := get_tree() != null and (
+					not get_tree().get_nodes_in_group("fan_wind_wave").is_empty()
+					or not get_tree().get_nodes_in_group("fan_tornado").is_empty()
+				)
+				if current_weapon == WEAPON_FAN or has_wind_proj:
+					return cur as Node3D
+			return null
 		if cur is Node3D and (cur.is_in_group("enemy") or cur.is_in_group("tail_hittable") or cur.get_node_or_null("HurtArea3D") != null):
 			return cur as Node3D
 		cur = cur.get_parent()
@@ -1415,6 +1544,58 @@ func lock_camera_to(world_pos: Vector3) -> void:
 		camera_pivot.global_position = world_pos
 
 
+## Lia camera tới `world_pos` (cổng vừa mở…), giữ `hold` giây rồi về lại Foxy. Gọi qua CameraFocus.show().
+## Trong lúc lia: khóa điều khiển, Foxy bất tử. Nhiều yêu cầu thì lia lần lượt.
+func focus_camera_on(world_pos: Vector3, hold := 1.8, on_arrive := Callable()) -> void:
+	if not camera_focus_enabled:
+		if on_arrive.is_valid():
+			on_arrive.call()
+		return
+	_focus_queue.append([world_pos, hold, on_arrive])
+	if not _focusing:
+		_run_focus()
+
+
+func _run_focus() -> void:
+	if camera_pivot == null or not is_inside_tree():
+		for item in _focus_queue:
+			if (item[2] as Callable).is_valid():
+				(item[2] as Callable).call()
+		_focus_queue.clear()
+		return
+	_focusing = true
+	cinematic_lock = true
+	is_camera_locked = true
+	camera_pivot.top_level = true
+	camera_pivot.global_position = global_position
+	## Thời gian camera lướt đi / về (chậm để người chơi theo kịp hướng)
+	var travel := 1.1
+	while not _focus_queue.is_empty():
+		var item: Array = _focus_queue.pop_front()
+		var hp := get_node_or_null("Health")
+		if hp:
+			hp.set("_invuln", maxf(float(hp.get("_invuln")), travel * 2.0 + float(item[1]) + 0.3))
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(camera_pivot, "global_position", item[0], travel)
+		await tw.finished
+		if (item[2] as Callable).is_valid():
+			(item[2] as Callable).call()
+		await get_tree().create_timer(float(item[1])).timeout
+	var back := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	back.tween_method(func(k: float) -> void: camera_pivot.global_position = camera_pivot.global_position.lerp(global_position, k), 0.0, 1.0, travel)
+	await back.finished
+	camera_pivot.top_level = false
+	camera_pivot.position = Vector3.ZERO
+	camera_pivot.rotation = Vector3.ZERO
+	is_camera_locked = false
+	cinematic_lock = false
+	_focusing = false
+
+
+func is_focusing() -> bool:
+	return _focusing
+
+
 ## Mở khóa CameraPivot để camera đi theo Foxy3D như bình thường
 func unlock_camera() -> void:
 	is_camera_locked = false
@@ -1422,3 +1603,128 @@ func unlock_camera() -> void:
 		camera_pivot.top_level = false
 		camera_pivot.position = Vector3.ZERO
 		camera_pivot.rotation = Vector3.ZERO
+
+
+# --- Hỗ trợ nhắm khi chém (soft-lock) ---
+
+## Chọn mục tiêu cho đòn chém cận chiến. `pref_dir` = hướng phím đang giữ (ZERO = không giữ → xét mọi hướng).
+## `keep` = mục tiêu của đòn trước trong combo (giữ nếu còn hợp lệ). Ưu tiên quái / sóc; không có thì vật tương tác
+## đang sáng viền. Bỏ qua quái đã hạ, đang ẩn, hoặc bị vách / cây che.
+func find_melee_target(pref_dir: Vector3, keep: Node3D = null) -> Node3D:
+	if keep != null and _melee_valid(keep, melee_aim_radius + 1.0, Vector3.ZERO):
+		return keep
+	var best: Node3D = null
+	var best_score := INF
+	var cands: Array = get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("squirrel")
+	for n in cands:
+		var e := n as Node3D
+		if e == null or not _melee_valid(e, melee_aim_radius, pref_dir):
+			continue
+		var to := e.global_position - global_position
+		to.y = 0.0
+		var score := to.length()
+		if pref_dir != Vector3.ZERO:
+			# Ưu tiên quái gần hướng bấm (mỗi 10° lệch ~ 0,5 m)
+			score += rad_to_deg(pref_dir.angle_to(to)) * 0.05
+		if score < best_score:
+			best_score = score
+			best = e
+	# Vật tương tác (dây leo, khúc gỗ, củ rễ…): chọn khi không có quái, hoặc khi vật nằm ngay phía trước
+	# (trong ±45° hướng bấm / hướng đang nhìn) và gần hơn quái – đang đứng chém cọc thì không bị quay sang quái bên cạnh
+	var enemy_d := INF
+	if best != null:
+		var te := best.global_position - global_position
+		te.y = 0.0
+		enemy_d = te.length()
+	var look := pref_dir if pref_dir != Vector3.ZERO else forward()
+	var obj_best: Node3D = null
+	var obj_d := INF
+	var hl := get_node_or_null("InteractHighlight")
+	if hl and hl.has_method("aim_candidates"):
+		for c: Array in hl.call("aim_candidates"):
+			var p: Vector3 = c[1]
+			var to2 := p - global_position
+			to2.y = 0.0
+			var d := to2.length()
+			if d > melee_aim_object_radius or d < 0.05:
+				continue
+			var ang := rad_to_deg(look.angle_to(to2))
+			if pref_dir != Vector3.ZERO and ang > melee_aim_cone_deg:
+				continue
+			if best != null and (ang > 45.0 or d >= enemy_d):
+				continue
+			if d < obj_d:
+				obj_d = d
+				obj_best = c[0]
+	return obj_best if obj_best != null else best
+
+
+## Vật `n` (tail_hittable) có nằm trong vùng chém nếu Foxy nhìn theo `dir` không (cùng phép dò của strike_objects)
+func strike_would_hit(n: Node, dir: Vector3) -> bool:
+	dir.y = 0.0
+	if dir.length_squared() < 0.0001:
+		return false
+	var center := global_position + Vector3.UP * strike_height + dir.normalized() * strike_distance
+	var query := PhysicsShapeQueryParameters3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = strike_radius
+	query.shape = sphere
+	query.transform = Transform3D(Basis(), center)
+	query.exclude = [get_rid()]
+	query.collide_with_areas = true
+	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
+		var c: Node = hit.collider
+		while c != null and c != n:
+			c = c.get_parent()
+		if c == n:
+			return true
+	return false
+
+
+## Mục tiêu là quái / sóc (khác vật tương tác)
+func is_melee_creature(n: Node) -> bool:
+	return n.is_in_group("enemy") or n.is_in_group("squirrel")
+
+
+## Điểm nhắm của mục tiêu (vật tương tác có thể khai báo `highlight_point`)
+func melee_target_point(n: Node3D) -> Vector3:
+	if n.has_method("highlight_point") and not n.is_in_group("enemy"):
+		return n.call("highlight_point", global_position)
+	return n.global_position
+
+
+## Khoảng hở tới mặt mục tiêu: bán kính thân quái (nếu có) + `melee_pull_gap`
+func melee_stop_distance(n: Node3D) -> float:
+	var r := 0.4
+	if n.has_method("body_radius"):
+		r = float(n.call("body_radius"))
+	return r + melee_pull_gap
+
+
+func _melee_valid(e: Node3D, radius: float, pref_dir: Vector3) -> bool:
+	if not is_instance_valid(e) or not e.is_inside_tree() or not e.is_visible_in_tree():
+		return false
+	if e.has_method("is_dead") and bool(e.call("is_dead")):
+		return false
+	if e.is_in_group("squirrel") and e.has_method("is_hittable") and not bool(e.call("is_hittable")):
+		return false
+	var to := melee_target_point(e) - global_position
+	if absf(to.y) > 2.5:
+		return false
+	to.y = 0.0
+	var d := to.length()
+	if d > radius:
+		return false
+	if pref_dir != Vector3.ZERO and d > 0.3 and rad_to_deg(pref_dir.angle_to(to)) > melee_aim_cone_deg:
+		return false
+	# Bị vách / cây che (chỉ xét lớp World)
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.8, melee_target_point(e) + Vector3.UP * 0.5, 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		var c: Node = hit.collider
+		while c != null and c != e:
+			c = c.get_parent()
+		if c != e:
+			return false
+	return true

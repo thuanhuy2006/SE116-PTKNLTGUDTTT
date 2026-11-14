@@ -28,12 +28,12 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_7ys3f"]
 size = Vector3(2.15, 0.65, 2.15)
 
-[node name="SteppingStoneCyan" type="AnimatableBody3D" unique_id=622834161]
+[node name="SteppingStoneCyan" type="AnimatableBody3D" unique_id=414388674]
 script = ExtResource("1_0epj7")
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=294433936]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1646401502]
 mesh = SubResource("ArrayMesh_64dny")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=848961135]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1267017900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 shape = SubResource("BoxShape3D_7ys3f")

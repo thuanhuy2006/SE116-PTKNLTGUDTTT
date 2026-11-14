@@ -28,11 +28,11 @@ _surfaces = [{
 height = 1.1
 radius = 0.75
 
-[node name="AgavePlant" type="StaticBody3D" unique_id=890813007]
+[node name="AgavePlant" type="StaticBody3D" unique_id=2135771810]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1431301177]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1782188831]
 mesh = SubResource("ArrayMesh_c571o")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=671327395]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1620049593]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("CylinderShape3D_6ltx1")

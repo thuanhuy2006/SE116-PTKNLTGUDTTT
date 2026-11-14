@@ -53,6 +53,16 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export var knockback_strength := 6.0
 ## Chưa kích hoạt: ẩn, không xử lý (đợt quái của đấu trường, quái ban đêm)
 @export var start_active := true
+## Tối ưu: Foxy ở xa hơn bấy nhiêu mét và quái đang đứng / tuần tra thì quái "ngủ" (bỏ qua vật lý, AI).
+## 0 = không bao giờ ngủ
+@export var sleep_distance := 40.0
+
+@export_group("Model")
+## Model 3D (.glb có AnimationPlayer với các clip Idle, Move, Alert, Telegraph, Attack, Hurt, Stun, Faint, Flee…).
+## Để trống → dựng hình bằng code (`_build_visual`). Lớp con đặt mặc định trong `_init`.
+@export_file("*.glb", "*.tscn") var model_path := ""
+@export var model_scale := 1.0
+@export var model_offset := Vector3.ZERO
 
 @export_group("Rơi đồ")
 ## Tỉ lệ rơi bình máu (GDD: 15% với quái thường)
@@ -61,6 +71,8 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 var hp := 2.0
 var state: State = State.IDLE
 var home := Vector3.ZERO
+var _asleep := false
+var _sleep_check := 0.0
 var active := true
 
 var _state_time := 0.0
@@ -85,6 +97,12 @@ var _ring_mat: StandardMaterial3D
 var _bar: Node3D
 var _bar_fill: MeshInstance3D
 var _hurt_area: HurtArea3D
+## Model + AnimationPlayer (khi có model_path)
+var model: Node3D
+var anim: AnimationPlayer
+var _anim_lock := 0.0
+var _tint_mat: ShaderMaterial
+const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
 
 static var _attackers: Array[int] = []
 static var _rng := RandomNumberGenerator.new()
@@ -98,7 +116,8 @@ func _ready() -> void:
 		add_child(visual)
 		body_pivot = Node3D.new()
 		visual.add_child(body_pivot)
-		_build_visual()
+		if not _build_model():
+			_build_visual()
 		return
 	add_to_group("enemy")
 	add_to_group("forest_enemy")
@@ -118,7 +137,9 @@ func _ready() -> void:
 	body_pivot = Node3D.new()
 	body_pivot.name = "Body"
 	visual.add_child(body_pivot)
-	_build_visual()
+	if not _build_model():
+		_build_visual()
+	_build_fx()
 	visual.rotation.y = _facing
 	_collect_materials(visual)
 	_build_ring()
@@ -164,6 +185,38 @@ func _build_body() -> void:
 ## Độ cao thêm của vùng nhận đòn (quái bay ghi đè)
 func hurt_offset_y() -> float:
 	return 0.0
+
+
+## Nạp model .glb vào `body_pivot` (nếu có `model_path`). Trả về false nếu không có model → dựng bằng code.
+func _build_model() -> bool:
+	if model_path == "" or not ResourceLoader.exists(model_path):
+		return false
+	var ps := load(model_path) as PackedScene
+	if ps == null:
+		return false
+	model = ps.instantiate() as Node3D
+	model.name = "Model"
+	model.scale = Vector3.ONE * model_scale
+	model.position = model_offset
+	body_pivot.add_child(model)
+	var aps := model.find_children("*", "AnimationPlayer", true, false)
+	if aps.size() > 0:
+		anim = aps[0] as AnimationPlayer
+		anim.playback_default_blend_time = 0.12
+		if anim.has_animation(&"Idle"):
+			anim.play(&"Idle")
+	if not Engine.is_editor_hint():
+		# Lớp phủ màu riêng từng con (material của .glb dùng chung giữa các con cùng loại)
+		_tint_mat = ShaderMaterial.new()
+		_tint_mat.shader = TINT_SHADER
+		for m in model.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).material_overlay = _tint_mat
+	return true
+
+
+## Hiệu ứng riêng của lớp con không thuộc thân (vệt báo hướng lao…) – dựng cả khi dùng model
+func _build_fx() -> void:
+	pass
 
 
 ## Lớp con dựng hình vào `body_pivot` bằng add_part()
@@ -327,6 +380,18 @@ func is_dead() -> bool:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	# Ngủ khi Foxy ở xa (kiểm tra ~2,5 lần / giây cho nhẹ)
+	_sleep_check -= delta
+	if _sleep_check <= 0.0:
+		_sleep_check = randf_range(0.3, 0.5)
+		_asleep = false
+		if sleep_distance > 0.0 and (state == State.IDLE or state == State.PATROL):
+			var p := _find_player()
+			_asleep = p != null and global_position.distance_squared_to(p.global_position) > sleep_distance * sleep_distance
+	if anim:
+		anim.speed_scale = 0.0 if _asleep else maxf(anim.speed_scale, 0.0001)
+	if _asleep:
+		return
 	if _freeze > 0.0:
 		_freeze -= delta
 		return
@@ -373,7 +438,10 @@ func _physics_process(delta: float) -> void:
 
 	_move(want, delta)
 	_update_facing(delta)
-	_animate(delta, Vector2(velocity.x, velocity.z).length())
+	if model:
+		_anim_update(delta, Vector2(velocity.x, velocity.z).length())
+	else:
+		_animate(delta, Vector2(velocity.x, velocity.z).length())
 
 
 func _set_state(s: State) -> void:
@@ -530,7 +598,7 @@ func _can_start_attack() -> bool:
 
 
 func _on_detect() -> void:
-	pass
+	play_once(&"Alert", 0.35)
 
 
 # ---------- Báo đòn / đánh (lớp con ghi đè) ----------
@@ -570,6 +638,8 @@ func stun_duration() -> float:
 
 
 func _stun_update(_delta: float) -> void:
+	if model:
+		return   # model có clip Stun (sao choáng)
 	body_pivot.rotation.z = sin(_state_time * 12.0) * 0.15
 
 
@@ -640,11 +710,25 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 		_state_time = recover_time * 0.4
 	if state in [State.IDLE, State.PATROL, State.RETURN]:
 		_set_state(State.CHASE)
+	if state not in [State.WINDUP, State.ATTACK, State.STUN]:
+		play_once(&"Hurt", 0.3)
 	_on_hit_reaction(heavy)
 
 
 func _on_hit_reaction(_heavy: bool) -> void:
 	pass
+
+
+## Sát thương từ bẫy môi trường (gai ngày đêm…): trừ máu như trúng đòn rồi choáng `stun_duration()` giây
+func trap_hit(amount: float, from_pos: Vector3) -> void:
+	if state == State.DEAD or not active:
+		return
+	var d := global_position - from_pos
+	d.y = 0.0
+	take_hit(amount, d)
+	if state != State.DEAD:
+		_release_token()
+		_set_state(State.STUN)
 
 
 func _die(hit_dir: Vector3) -> void:
@@ -666,6 +750,9 @@ func _die(hit_dir: Vector3) -> void:
 
 ## Thanh tẩy: tinh thể tan, màu trở lại tự nhiên, chạy đi rồi biến mất
 func _purify(hit_dir: Vector3) -> void:
+	if model:
+		_purify_model(hit_dir)
+		return
 	for c in find_children("*", "MeshInstance3D", true, false):
 		if c.is_in_group("infection"):
 			var t := create_tween()
@@ -701,6 +788,35 @@ func _purify(hit_dir: Vector3) -> void:
 		queue_free())
 
 
+## Quái dùng model: ngất (Faint, sáng trắng) → tỉnh dậy chạy đi (Flee) → thu nhỏ biến mất
+func _purify_model(hit_dir: Vector3) -> void:
+	var away := hit_dir
+	away.y = 0.0
+	if away.length_squared() < 0.001:
+		away = -forward()
+	away = away.normalized()
+	var faint := 0.9
+	if anim and anim.has_animation(&"Faint"):
+		anim.speed_scale = 1.0
+		anim.play(&"Faint", 0.08)
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void: set_tint(Color(1, 1, 0.9), sin(v * PI) * 1.3), 0.0, 1.0, faint)
+	tw.tween_callback(func() -> void:
+		set_tint(Color.WHITE, 0.0)
+		face(away)
+		if anim and anim.has_animation(&"Flee"):
+			anim.play(&"Flee", 0.1)
+			anim.speed_scale = 1.3)
+	tw.tween_method(func(t: float) -> void:
+		global_position += away * 0.09
+		_facing = rotate_toward(_facing, _target_facing, 0.3)
+		visual.rotation.y = _facing, 0.0, 1.0, 1.1)
+	tw.tween_property(visual, "scale", Vector3.ZERO, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		purified.emit(self)
+		queue_free())
+
+
 func _drop_heal() -> void:
 	var p := Area3D.new()
 	p.set_script(HEALTH_PICKUP)
@@ -726,6 +842,9 @@ func _flash_update(delta: float) -> void:
 
 
 func set_tint(color: Color, amount: float) -> void:
+	if _tint_mat:
+		_tint_mat.set_shader_parameter("tint", Color(color.r, color.g, color.b, clampf(amount * 0.75, 0.0, 1.0)))
+		return
 	for m in _materials:
 		if amount <= 0.001:
 			if not m.has_meta("glow"):
@@ -791,6 +910,65 @@ func _animate(delta: float, speed: float) -> void:
 	else:
 		body_pivot.position.y = lerpf(body_pivot.position.y, sin(t * 2.0) * 0.02, minf(delta * 8.0, 1.0))
 	body_pivot.rotation.z = lerpf(body_pivot.rotation.z, 0.0, minf(delta * 8.0, 1.0))
+
+
+# ---------- Animation (quái dùng model) ----------
+
+## Clip phát theo trạng thái (lớp con ghi đè để đổi clip)
+func anim_for_state(speed: float) -> StringName:
+	match state:
+		State.WINDUP:
+			return &"Telegraph"
+		State.ATTACK:
+			return &"Attack"
+		State.STUN:
+			return &"Stun"
+		State.RECOVER:
+			return &"Idle"
+	return &"Move" if speed > 0.4 else &"Idle"
+
+
+## Thời gian (giây) muốn clip Attack kéo dài (lớp con ghi đè theo đòn của nó)
+func attack_anim_time() -> float:
+	return 0.5
+
+
+## Phát một clip một lần (Alert, Hurt, Howl…), khóa clip theo trạng thái trong `lock` giây
+func play_once(clip: StringName, lock: float, speed := 1.0) -> void:
+	if anim == null or not anim.has_animation(clip):
+		return
+	anim.speed_scale = speed
+	anim.play(clip, 0.06)
+	anim.seek(0.0, true)
+	_anim_lock = lock
+
+
+func _anim_update(delta: float, speed: float) -> void:
+	# Rung / nghiêng thân do code (báo đòn, choáng) trả về 0 khi hết
+	if state != State.WINDUP:
+		var k := minf(delta * 10.0, 1.0)
+		body_pivot.position = body_pivot.position.lerp(Vector3.ZERO, k)
+		body_pivot.rotation = body_pivot.rotation.lerp(Vector3.ZERO, k)
+	if anim == null:
+		return
+	if _anim_lock > 0.0:
+		_anim_lock -= delta
+		return
+	var clip := anim_for_state(speed)
+	if not anim.has_animation(clip):
+		clip = &"Idle"
+	var length := anim.get_animation(clip).length
+	var spd := 1.0
+	match clip:
+		&"Move":
+			spd = clampf(speed / maxf(move_speed * 0.8, 0.1), 0.6, 1.8)
+		&"Telegraph":
+			spd = length / maxf(windup_time, 0.1)
+		&"Attack":
+			spd = length / maxf(attack_anim_time(), 0.1)
+	anim.speed_scale = spd
+	if anim.current_animation != clip:
+		anim.play(clip)
 
 
 # ---------- Hỗ trợ ----------

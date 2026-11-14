@@ -17,10 +17,13 @@ enum Kind { WALL, GROUND }
 @export var push_dir := Vector3(0, 0, 1)
 @export var grown_scale := 1.0
 @export var retracted_scale := 0.12
+## Sát thương lên quái (ForestEnemy.trap_hit) khi gai mọc lên dưới chân nó. 0 = không đâm quái
+@export var enemy_damage := 0.0
 
 var _grow := 1.0
 var _grow_tween: Tween
 var _hurt: Area3D
+var _hit_enemies: Array[Node] = []
 
 
 func _ready() -> void:
@@ -38,6 +41,10 @@ func _process(_delta: float) -> void:
 	if not is_active or _grow < 0.8 or _hurt == null:
 		return
 	for b in _hurt.get_overlapping_bodies():
+		if enemy_damage > 0.0 and b.has_method("trap_hit") and not _hit_enemies.has(b):
+			_hit_enemies.append(b)
+			b.trap_hit(enemy_damage, global_position)
+			continue
 		if b.is_in_group("player"):
 			var h := b.get_node_or_null("Health")
 			if h:
@@ -47,6 +54,8 @@ func _process(_delta: float) -> void:
 
 
 func _on_state_changed(active: bool, instant: bool) -> void:
+	if not active:
+		_hit_enemies.clear()
 	var target := 1.0 if active else 0.0
 	if _grow_tween:
 		_grow_tween.kill()

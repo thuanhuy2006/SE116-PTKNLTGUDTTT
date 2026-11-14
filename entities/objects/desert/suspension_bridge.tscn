@@ -27,11 +27,11 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_pjhcq"]
 size = Vector3(2.8, 0.36, 8)
 
-[node name="SuspensionBridge" type="StaticBody3D" unique_id=1971220485]
+[node name="SuspensionBridge" type="StaticBody3D" unique_id=564210319]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1967275200]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=735125031]
 mesh = SubResource("ArrayMesh_u5auj")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1212833876]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=996048885]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
 shape = SubResource("BoxShape3D_pjhcq")

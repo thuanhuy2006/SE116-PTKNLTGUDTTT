@@ -1,0 +1,47 @@
+[gd_scene format=3 uid="uid://b6precsb4tj2m"]
+
+[ext_resource type="Script" uid="uid://fix5fkc0oxqy" path="res://ui/hud/weapon_slot.gd" id="1_slot"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_normal"]
+bg_color = Color(0, 0, 0, 0.5)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.25)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_active"]
+bg_color = Color(0, 0, 0, 0.5)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+
+[node name="WeaponSlot" type="Panel" unique_id=812604407]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 64.0
+offset_bottom = 64.0
+mouse_filter = 2
+script = ExtResource("1_slot")
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot_normal")
+normal_style = SubResource("StyleBoxFlat_slot_normal")
+active_style = SubResource("StyleBoxFlat_slot_active")
+
+[node name="Icon" type="TextureRect" parent="." unique_id=2043718416]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="." unique_id=941176320]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 11
+text = "Sword"
+horizontal_alignment = 1
+vertical_alignment = 1

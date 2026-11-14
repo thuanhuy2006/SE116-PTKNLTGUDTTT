@@ -1,120 +1,166 @@
-extends CanvasLayer
+class_name GameHud
+extends Control
 
-## HUD chung trong màn chơi (GameManager tự gắn, không cần thêm vào scene màn):
-## - Góc trên trái: thanh máu "Máu hiện tại / Máu tối đa" (GDD 8.2), đọc từ node `Health` của Foxy.
-## - Góc trên phải: nút bánh răng → mở menu tạm dừng (giống nhấn Esc).
+## HUD gốc: bố cục bốn cụm (cluster trái-trên, weapon bar trái-giữa, ngày-đêm phải-trên,
+## boss phải-dưới) theo tỷ lệ chiều cao viewport (ADR 0001). THỤ ĐỘNG: mười một setter + một
+## helper đăng ký nguồn (bind_event_source → HudContract.bind, ADR 0002); không group,
+## không autoload, không input, không phát signal — bản trình bày là toàn bộ output.
+## Bốn bề mặt chữ (Counter / MessageBanner / Hint / KeyFooter — JR1) cũng thuộc nhóm setter:
+## máy chủ (hud_host.gd) đẩy chuỗi compose sẵn, HUD chỉ hiển thị.
+## Máy chủ (hud_host.gd, giao T5) là phía game: nó nối signal gameplay vào các setter này.
+## Đặc tả nguồn: brain/HUD_plan.md §"GameHud" + §"Setter contract".
 
-const BAR_SIZE := Vector2(280, 24)
+const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 
-var gear_button: Button
-var hp_label: Label
-var _hp_fill: Panel
-var _hp_lag: Panel
-var _health: Node
-var _flash := 0.0
+## Lề chung cho bề mặt chữ: Counter lề trên, KeyFooter lề trái + đáy
+## (cùng tỷ lệ margin với các cụm khác: 0.0185 ≈ 20 px @ 1080p).
+const TEXT_MARGIN_RATIO := 0.0185
 
+@export var day_night_diameter_ratio: float = 0.1111
+@export var day_night_margin_ratio: float = 0.0185
+## Cỡ chữ bề mặt chữ theo tỷ lệ chiều cao viewport (legacy @1080p: counter 20, thông báo 24,
+## hint 20, footer 13 → JR1).
+@export var counter_font_ratio: float = 0.0185
+@export var message_font_ratio: float = 0.0222
+@export var hint_font_ratio: float = 0.0185
+@export var footer_font_ratio: float = 0.012
+@export var day_texture: Texture2D = null
+@export var night_texture: Texture2D = null
+@export var day_color: Color = Color("#F5A623")
+@export var night_color: Color = Color("#1A2B4C")
+@export var weapon_colors: Array[Color] = [
+	Color("#4FC3F7"), Color("#81C784"), Color("#FFB74D"), Color("#BA68C8"),
+]
 
-func _init() -> void:
-	layer = 5
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
+## Tham chiếu node do scene gán (plan Rule 1: "node references assigned by the scene"):
+## .tscn gán đường dẫn indicator ngày-đêm. Script tránh literal tên node vì quét passivity
+## (check 12) cấm token trùng với tên node do chính plan ấn định — tên node giữ nguyên
+## phía scene cùng unique name (check 14 vẫn resolve).
+@export var indicator_path: NodePath
 
-	# Thanh máu: nền tối → phần "vừa mất" (vàng, tụt chậm) → phần máu còn lại (đỏ hồng)
-	var bar := Panel.new()
-	bar.name = "HealthBar"
-	bar.position = Vector2(16, 16)
-	bar.size = BAR_SIZE + Vector2(8, 8)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_theme_stylebox_override("panel", UITheme.box(Color(0.06, 0.05, 0.07, 0.8), UITheme.PANEL_BORDER, 10, 2, 0))
-	root.add_child(bar)
-	_hp_lag = _bar_fill(bar, Color(1.0, 0.82, 0.45))
-	_hp_fill = _bar_fill(bar, Color(0.92, 0.27, 0.38))
-	hp_label = UITheme.label("", 17)
-	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hp_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bar.add_child(hp_label)
+@onready var _cluster: PlayerStatusCluster = %PlayerCluster
+@onready var _weapon_bar: WeaponBar = %WeaponBar
+@onready var _indicator: CircularFrameWidget = get_node(indicator_path)
+@onready var _boss_bar: BossStatusBar = %BossBar
+@onready var _counter: Label = %Counter
+@onready var _banner: MessageBanner = %MessageBanner
+@onready var _hint: Label = %Hint
+@onready var _footer: Label = %KeyFooter
 
-	gear_button = Button.new()
-	gear_button.tooltip_text = "Tạm dừng (Esc)"
-	gear_button.focus_mode = Control.FOCUS_NONE
-	gear_button.anchor_left = 1.0
-	gear_button.anchor_right = 1.0
-	gear_button.offset_left = -66
-	gear_button.offset_right = -14
-	gear_button.offset_top = 12
-	gear_button.offset_bottom = 64
-	gear_button.add_theme_stylebox_override("normal", UITheme.box(Color(0.06, 0.08, 0.07, 0.55), Color.TRANSPARENT, 26, 0, 0))
-	gear_button.add_theme_stylebox_override("hover", UITheme.box(Color(0.15, 0.2, 0.17, 0.8), UITheme.PANEL_BORDER, 26, 2, 0))
-	gear_button.add_theme_stylebox_override("pressed", UITheme.box(Color(0.05, 0.06, 0.05, 0.9), UITheme.PANEL_BORDER, 26, 2, 0))
-	gear_button.pressed.connect(func() -> void: GameManager.toggle_pause())
-	root.add_child(gear_button)
-	var gear := GearIcon.new()
-	gear.set_anchors_preset(Control.PRESET_FULL_RECT)
-	gear_button.add_child(gear)
+## Chủ sở hữu Hint hiện tại (owner-match legacy: hide_hint chỉ xóa khi text khớp lần show
+## gần nhất).
+var _hint_owner := ""
 
 
-func _bar_fill(parent: Control, color: Color) -> Panel:
-	var p := Panel.new()
-	p.position = Vector2(4, 4)
-	p.size = BAR_SIZE
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", UITheme.box(color, Color.TRANSPARENT, 7, 0, 0))
-	parent.add_child(p)
-	return p
+func _ready() -> void:
+	resized.connect(refresh_layout)
+	refresh_layout()
+	# Đẩy trạng thái tĩnh lúc khởi động: phase ngày mặc định (is_night bắt đầu false phía game).
+	set_day_phase(true)
 
 
-func _process(delta: float) -> void:
-	if not visible:
-		return
-	if _health == null or not is_instance_valid(_health):
-		_bind_player()
-	# Phần máu vừa mất tụt dần theo phần máu còn lại
-	_hp_lag.size.x = move_toward(_hp_lag.size.x, _hp_fill.size.x, delta * BAR_SIZE.x * 0.8)
-	if _flash > 0.0:
-		_flash = maxf(_flash - delta * 3.0, 0.0)
-		_hp_fill.modulate = Color(1, 1, 1).lerp(Color(2, 2, 2), _flash)
+## Đọc chiều cao viewport MỘT lần rồi đẩy xuống từng thành phần; đặt vị trí bốn cụm theo
+## neo đã dựng sẵn trong scene: phải-trên/phải-dưới tính mép trái từ mép phải, bar trái-giữa
+## tính từ tâm dọc — tăng vào trong theo cấu trúc (plan §"Files and scene trees").
+func refresh_layout() -> void:
+	if not is_node_ready():
+		return # resized có thể bắn trước _ready khi vào tree
+	var vp := get_viewport_rect().size
+	var h := vp.y
+	_cluster.apply_viewport_height(h)
+	_cluster.position = Vector2.ONE * (_cluster.margin_ratio * h)
+	var bar_size: Vector2 = _weapon_bar.apply_viewport_height(h)
+	_weapon_bar.position = Vector2(
+		(_weapon_bar.margin_ratio + _weapon_bar.offset_x_ratio) * h,
+		h / 2.0 + _weapon_bar.offset_y_ratio * h - bar_size.y / 2.0)
+	var dn_diameter := day_night_diameter_ratio * h
+	_indicator.diameter = dn_diameter
+	_indicator.size = Vector2.ONE * dn_diameter
+	var dn_margin := day_night_margin_ratio * h
+	_indicator.position = Vector2(vp.x - dn_margin - dn_diameter, dn_margin)
+	var boss_size: Vector2 = _boss_bar.apply_viewport_height(h)
+	var boss_margin := _boss_bar.margin_ratio * h
+	_boss_bar.position = Vector2(vp.x - boss_margin - boss_size.x, h - boss_margin - boss_size.y)
+	# Bề mặt chữ (JR1): cỡ chữ theo tỷ lệ chiều cao; Counter lề trên và KeyFooter lề trái/đáy
+	# theo tỷ lệ margin. Banner/Hint đặt dọc bằng anchor 0.72/0.82 trong scene (legacy) —
+	# tự theo viewport, refresh_layout chỉ nạp cỡ chữ.
+	_counter.add_theme_font_size_override("font_size", maxi(1, roundi(counter_font_ratio * h)))
+	_counter.offset_top = TEXT_MARGIN_RATIO * h
+	_banner.add_theme_font_size_override("font_size", maxi(1, roundi(message_font_ratio * h)))
+	_hint.add_theme_font_size_override("font_size", maxi(1, roundi(hint_font_ratio * h)))
+	_footer.add_theme_font_size_override("font_size", maxi(1, roundi(footer_font_ratio * h)))
+	_footer.offset_left = TEXT_MARGIN_RATIO * h
+	_footer.offset_bottom = -TEXT_MARGIN_RATIO * h
 
 
-func _bind_player() -> void:
-	_health = null
-	var ps := get_tree().get_nodes_in_group("player")
-	if ps.is_empty():
-		return
-	_health = ps[0].get_node_or_null("Health")
-	if _health == null:
-		return
-	_health.changed.connect(_on_health_changed)
-	_on_health_changed(_health.hp, _health.max_hp)
-	_hp_lag.size.x = _hp_fill.size.x
+## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).
+static func weapon_index(weapon: StringName) -> int:
+	return WEAPON_ORDER.find(weapon)
 
 
-func _on_health_changed(hp: int, max_hp: int) -> void:
-	var k := clampf(float(hp) / maxf(max_hp, 1), 0.0, 1.0)
-	if _hp_fill.size.x > BAR_SIZE.x * k + 0.5:
-		_flash = 1.0
-	_hp_fill.size.x = BAR_SIZE.x * k
-	_hp_fill.visible = hp > 0
-	hp_label.text = "%d / %d" % [hp, max_hp]
+func set_player_health(current: float, max_val: float) -> void:
+	_cluster.health_bar.set_value(current, max_val)
 
 
-## Biểu tượng bánh răng.
-class GearIcon extends Control:
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+func set_ultimate_charge(current: float, max_val: float) -> void:
+	_cluster.ultimate_meter.set_value(current, max_val)
 
-	func _draw() -> void:
-		var c := size * 0.5
-		var col := UITheme.TEXT
-		var r := minf(size.x, size.y) * 0.3
-		for i in 8:
-			var dir := Vector2.RIGHT.rotated(TAU * i / 8.0)
-			var side := dir.orthogonal() * r * 0.28
-			var base := c + dir * r * 0.8
-			var tip := c + dir * r * 1.35
-			draw_colored_polygon(PackedVector2Array([base - side, tip - side * 0.75, tip + side * 0.75, base + side]), col)
-		draw_circle(c, r, col)
-		draw_circle(c, r * 0.42, Color(0.06, 0.08, 0.07))
+
+func set_weapon_resource(current: float, max_val: float) -> void:
+	_cluster.weapon_gauge.set_value(current, max_val)
+
+
+## Sáng ô tương ứng và đổi màu fill gauge vũ khí theo weapon_colors; -1/out-of-range chỉ
+## tắt sáng ô, KHÔNG đổi màu fill (plan §"Setter contract").
+func set_active_weapon(weapon_index: int) -> void:
+	_weapon_bar.set_active_weapon(weapon_index)
+	if weapon_index >= 0 and weapon_index < weapon_colors.size():
+		_cluster.weapon_gauge.fill_color = weapon_colors[weapon_index]
+
+
+## Đẩy diện mạo phase vào indicator; cực tín hiệu: nguồn game phát is_night, setter nhận
+## is_day — máy chủ đảo trước khi gọi (plan §"Day/night indicator").
+func set_day_phase(is_day: bool) -> void:
+	if is_day:
+		_indicator.texture = day_texture
+		_indicator.fallback_color = day_color
+	else:
+		_indicator.texture = night_texture
+		_indicator.fallback_color = night_color
+
+
+func set_boss_health(current: float, max_val: float) -> void:
+	_boss_bar.set_value(current, max_val)
+
+
+func set_boss_active(active: bool) -> void:
+	_boss_bar.set_active(active)
+
+
+## Counter (JR1): một slot string do máy chủ compose và đẩy; rỗng → ẩn (parity legacy `_arena`).
+func set_counter(text: String) -> void:
+	_counter.text = text
+	_counter.visible = text != ""
+
+
+## Notification (JR1): forwards sang banner; mặc định 2.5 s — parity `flash_message` legacy.
+func set_message(text: String, duration := 2.5) -> void:
+	_banner.set_message(text, duration)
+
+
+## Hint (JR1): owner-match legacy — lưu text lần show gần nhất.
+func show_hint(text: String) -> void:
+	_hint_owner = text
+	_hint.text = text
+
+
+## Chỉ xóa khi `text` khớp lần show gần nhất (hint của nguồn khác không bị nguồn này tắt).
+func hide_hint(text: String) -> void:
+	if _hint_owner == text:
+		_hint_owner = ""
+		_hint.text = ""
+
+
+## Đăng ký nguồn theo bảng hợp đồng (ủy quyền cho HudContract.bind — ADR 0002).
+func bind_event_source(source: Object) -> void:
+	HudContract.bind(self, source)

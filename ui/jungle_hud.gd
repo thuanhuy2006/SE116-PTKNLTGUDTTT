@@ -5,17 +5,20 @@ extends CanvasLayer
 ## biểu tượng ngày/đêm góc trên phải (CHỈ hiện khi đứng trong DayNightZone), số quái còn lại khi đang trong
 ## đấu trường, thông báo ngắn ở giữa dưới. Cùng API với ForestHud: `flash_message`, `show_hint`, `hide_hint`.
 
+var _hp_fill: ColorRect
+var _hp_label: Label
 var _weapon: Label
 var _time: Label
 var _arena: Label
 var _msg: Label
+var _amber: Label
 var _hint: Label
 var _msg_left := 0.0
 var _hint_owner := ""
 var _player: Node
-var _keys: Label
+var _health: Node
 
-const WEAPON_NAMES := {&"Sword": "Kiếm", &"Fan": "Quạt", &"Gun": "Súng", &"Hammer": "Búa"}
+const BAR_W := 260.0
 
 
 func _ready() -> void:
@@ -24,16 +27,31 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	# Máu (trái tim) và nút bánh răng do GameHud chung vẽ (ui/hud/game_hud.gd) → ở đây chừa chỗ
+	# Thanh máu
+	var bg := ColorRect.new()
+	bg.color = Color(0.08, 0.05, 0.1, 0.75)
+	bg.position = Vector2(16, 16)
+	bg.size = Vector2(BAR_W + 8, 26)
+	root.add_child(bg)
+	_hp_fill = ColorRect.new()
+	_hp_fill.color = Color(0.92, 0.3, 0.42)
+	_hp_fill.position = Vector2(20, 20)
+	_hp_fill.size = Vector2(BAR_W, 18)
+	root.add_child(_hp_fill)
+	_hp_label = _label(root, 15, Color.WHITE)
+	_hp_label.position = Vector2(26, 18)
 	_weapon = _label(root, 17, Color(0.75, 0.92, 1.0))
-	_weapon.position = Vector2(18, 70)
+	_weapon.position = Vector2(18, 48)
 	_time = _label(root, 22, Color(1, 0.95, 0.7))
 	_time.anchor_left = 1.0
 	_time.anchor_right = 1.0
-	_time.offset_left = -400
-	_time.offset_right = -80
+	_time.offset_left = -330
+	_time.offset_right = -16
 	_time.offset_top = 14
 	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_amber = _label(root, 17, Color(1.0, 0.78, 0.35))
+	_amber.position = Vector2(18, 72)
+	_amber.text = "Hổ phách rừng: %d" % AmberPickup.total
 	_arena = _label(root, 20, Color(1, 0.7, 0.6))
 	_arena.anchor_left = 0.5
 	_arena.anchor_right = 0.5
@@ -59,21 +77,7 @@ func _ready() -> void:
 	keys.anchor_bottom = 1.0
 	keys.offset_top = -28
 	keys.offset_left = 16
-	_keys = keys
-	_update_keys_text()
-	var settings := get_node_or_null("/root/SettingsManager")
-	if settings:
-		settings.bindings_changed.connect(_update_keys_text)
-
-
-## Dòng hướng dẫn phím lấy theo phím đang gán (đổi phím trong Cài đặt thì cập nhật theo).
-func _update_keys_text() -> void:
-	var settings := get_node_or_null("/root/SettingsManager")
-	var k := func(action: String, fallback: String) -> String:
-		return settings.binding_text(action) if settings else fallback
-	_keys.text = "WASD: di chuyển · %s: nhảy · %s: đánh (combo 3 nhát) · %s: lướt · %s: skill · %s: ultimate · 1–4: đổi vũ khí · %s: ngày ↔ đêm (trong khu ngày đêm) · Esc: tạm dừng" % [
-		k.call("jump", "Space"), k.call("attack", "J"), k.call("dash", "L"), k.call("skill_e", "E"),
-		k.call("ultimate", "Q"), k.call("time_switch", "U")]
+	keys.text = "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · E: skill · R: tuyệt kỹ · 1 / 2 / 4: kiếm / quạt / búa · Q: ngày ↔ đêm (trong khu ngày đêm)"
 
 
 func _label(parent: Node, font_size: int, color: Color) -> Label:
@@ -92,9 +96,13 @@ func _process(delta: float) -> void:
 		var ps := get_tree().get_nodes_in_group("player")
 		if ps.size() > 0:
 			_player = ps[0]
+			_health = _player.get_node_or_null("Health")
+			if _health:
+				_health.changed.connect(_on_hp)
+				_on_hp(_health.hp, _health.max_hp)
 	if _player:
 		var w = _player.get("current_weapon")
-		_weapon.text = "Vũ khí: %s" % WEAPON_NAMES.get(w, "Kiếm")
+		_weapon.text = "Vũ khí: %s" % ("Búa" if w == &"Hammer" else ("Quạt" if w == &"Fan" else "Kiếm"))
 	# Ngày / đêm: chỉ hiện trong khu ngày đêm
 	var zone: Node = null
 	for z in get_tree().get_nodes_in_group("day_night_zone"):
@@ -102,11 +110,13 @@ func _process(delta: float) -> void:
 			zone = z
 	if zone:
 		var night: bool = DayNight.is_night
-		var key := "U"
-		var settings := get_node_or_null("/root/SettingsManager")
-		if settings:
-			key = settings.binding_text("time_switch")
-		_time.text = "%s  %s%s" % [zone.get("zone_name"), "☾ Đêm" if night else "☀ Ngày", "  …" if DayNight.is_switching else "  [%s]" % key]
+		var q := "  …" if DayNight.is_switching else "  [Q]"
+		if zone.get("use_charges") and not DayNight.is_switching:
+			var c: int = zone.get("charges")
+			q = "  [Q] %s" % ("◆" if c > 0 else "◇ cần nạp ở đền")
+			if zone.call("is_locked", _player_pos()):
+				q = "  [Q khóa trong sương]"
+		_time.text = "%s  %s%s" % [zone.get("zone_name"), "☾ Đêm" if night else "☀ Ngày", q]
 		_time.visible = true
 	else:
 		_time.visible = false
@@ -116,9 +126,25 @@ func _process(delta: float) -> void:
 		if a.get("running"):
 			_arena.visible = true
 			_arena.text = "%s – còn %d quái" % [a.get("title"), a.call("remaining")]
+	for c in get_tree().get_nodes_in_group("challenge"):
+		if c.get("running"):
+			_arena.visible = true
+			_arena.text = c.call("status_text")
 	if _msg_left > 0.0:
 		_msg_left -= delta
 		_msg.modulate.a = clampf(_msg_left / 0.4, 0.0, 1.0)
+
+
+func _on_hp(hp: int, max_hp: int) -> void:
+	var k := clampf(float(hp) / maxf(max_hp, 1), 0.0, 1.0)
+	_hp_fill.size.x = BAR_W * k
+	_hp_fill.color = Color(0.92, 0.3, 0.42) if k > 0.3 else Color(1.0, 0.15, 0.15)
+	_hp_label.text = "%d / %d" % [hp, max_hp]
+
+
+func add_amber(amount: int, total: int) -> void:
+	_amber.text = "Hổ phách rừng: %d" % total
+	flash_message("+%d Hổ phách rừng" % amount, 1.2)
 
 
 func flash_message(text: String, seconds := 2.5) -> void:
@@ -136,3 +162,8 @@ func hide_hint(text: String) -> void:
 	if _hint_owner == text:
 		_hint_owner = ""
 		_hint.text = ""
+
+
+func _player_pos() -> Vector3:
+	var ps := get_tree().get_nodes_in_group("player")
+	return (ps[0] as Node3D).global_position if ps.size() > 0 else Vector3.INF

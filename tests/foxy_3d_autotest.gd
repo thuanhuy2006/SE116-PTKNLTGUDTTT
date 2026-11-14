@@ -365,7 +365,9 @@ func _run() -> void:
 	check(hm_node != null and hm_node.scale.is_equal_approx(Vector3.ONE), "Hammer scale = 1 (%s)" % [hm_node.scale if hm_node else Vector3.ZERO])
 	check(fn_node != null and foxy.fan_hitbox != null, "Fan & FanHitbox gắn trên WeaponHolder")
 
-	# Dash & Attack_Dash
+	await _test_cancel()
+	# Dash & Attack_Dash (kỹ năng mở khóa – bật cho phần kiểm tra này)
+	foxy.dash_attack_unlocked = true
 	await reset_at(Vector3(0, 0, 0.2), Vector3.FORWARD)
 	foxy._dash_cd = 0.0
 	await tap("dash")
@@ -920,6 +922,85 @@ func _run() -> void:
 		print("  - ", f)
 	scene.free()
 	quit(1 if failures.size() > 0 else 0)
+
+
+## Ngắt chiêu bằng lướt / nhảy; chém lướt chưa mở khóa
+func _test_cancel() -> void:
+	var atk = foxy.fsm.states.attack
+	foxy.dash_attack_unlocked = false
+	# Chưa mở khóa chém lướt: đang lướt bấm chém → vẫn lướt, hết lướt ra đòn chém thường (đòn 1)
+	await reset_at(Vector3(0, 0, 0.2), Vector3.FORWARD)
+	foxy._dash_cd = 0.0
+	await tap("dash")
+	await tap("attack")
+	check(state() == "dash", "chém lướt chưa mở khóa: đang lướt bấm chém vẫn lướt (state=%s)" % state())
+	var n := 0
+	while state() == "dash" and n < 40:
+		await physics_frame
+		n += 1
+	check(state() == "attack" and atk.combo_index == 0, "hết lướt ra đòn chém thường đòn 1 (state=%s)" % state())
+	await frames(60)
+	# Kiếm: lướt ngắt ngay đầu đòn
+	await reset_at(Vector3(0, 0, 0.2), Vector3.FORWARD)
+	foxy._dash_cd = 0.0
+	await tap("attack")
+	check(state() == "attack", "bấm chém → attack")
+	await tap("dash")
+	check(state() == "dash", "kiếm: đang chém bấm lướt → ngắt sang lướt ngay (state=%s)" % state())
+	await frames(40)
+	# Kiếm: nhảy ngắt trước vùng sát thương
+	await reset_at(Vector3(0, 0, 0.2), Vector3.FORWARD)
+	await tap("attack")
+	await tap("jump")
+	check(state() == "jump", "kiếm: nhảy ngắt đầu đòn (state=%s)" % state())
+	await frames(70)
+	# Kiếm: bấm nhảy lúc đang quét → giữ lệnh, quét xong mới nhảy
+	await reset_at(Vector3(0, 0, 0.2), Vector3.FORWARD)
+	await tap("attack")
+	n = 0
+	while state() == "attack" and atk._t() < atk._timing.y and n < 60:
+		await physics_frame
+		n += 1
+	Input.action_press("jump")
+	await frames(1)
+	Input.action_release("jump")
+	var still: bool = state() == "attack"
+	n = 0
+	while state() == "attack" and n < 40:
+		await physics_frame
+		n += 1
+	check(still and state() == "jump" and n > 0, "kiếm: bấm nhảy lúc đang quét → quét xong mới nhảy (đợi %d khung)" % n)
+	await frames(70)
+	# Combo sau khi ngắt về đòn 1
+	await reset_at(Vector3(0, 0, 0.2), Vector3.FORWARD)
+	foxy._dash_cd = 0.0
+	await tap("attack")
+	await frames(14)
+	await tap("attack")
+	n = 0
+	while atk.combo_index == 0 and state() == "attack" and n < 40:
+		await physics_frame
+		n += 1
+	await tap("dash")
+	await frames(25)
+	await tap("attack")
+	check(state() == "attack" and atk.combo_index == 0, "ngắt bằng lướt rồi chém lại → combo về đòn 1 (combo=%d)" % atk.combo_index)
+	await frames(60)
+	# Búa: chỉ ngắt được sau khi đập xong
+	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+	await reset_at(Vector3(0, 0, 0.2), Vector3.FORWARD)
+	foxy._dash_cd = 0.0
+	await tap("attack")
+	await tap("dash")
+	var hammer_held: bool = state() == "attack" and atk._t() < atk._timing.z
+	n = 0
+	while state() == "attack" and n < 90:
+		await physics_frame
+		n += 1
+	check(hammer_held and state() == "dash", "búa: bấm lướt đầu đòn không ngắt, đập xong mới lướt (state=%s)" % state())
+	await frames(40)
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	await frames(10)
 
 
 func _make_mob(pos: Vector3, hp_val: float = 60.0) -> LowPolyMob:

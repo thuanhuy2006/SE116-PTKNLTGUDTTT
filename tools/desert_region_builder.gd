@@ -50,6 +50,18 @@ const CAMPFIRE_SCENE := "res://entities/objects/desert/desert_extinguished_campf
 const DESTRUCTIBLE_CONTAINER_SCENE := "res://entities/objects/desert/destructible_container.tscn"
 const BATTLE_REMAINS_SCENE := "res://entities/objects/desert/desert_battle_remains.tscn"
 
+# Bộ 10 Assets Xe Kéo & Sạp Chợ Sa Mạc (Bazaar & Trading Caravan)
+const CART_BARREL_SCENE := "res://entities/objects/desert/desert_cart_barrel.tscn"
+const CART_SUPPLIES_SCENE := "res://entities/objects/desert/desert_cart_supplies.tscn"
+const CART_EMPTY_SCENE := "res://entities/objects/desert/desert_cart_empty.tscn"
+const BARREL_STACK_SCENE := "res://entities/objects/desert/desert_barrel_stack.tscn"
+const SUPPLY_PILE_SCENE := "res://entities/objects/desert/desert_supply_pile.tscn"
+const POTTERY_GROUP_SCENE := "res://entities/objects/desert/desert_pottery_group.tscn"
+const MARKET_STALL_SCENE := "res://entities/objects/desert/desert_market_stall.tscn"
+const MARKET_STALL_STOCKED_SCENE := "res://entities/objects/desert/desert_market_stall_stocked.tscn"
+const MARKET_STALL_SINGLE_SCENE := "res://entities/objects/desert/desert_market_stall_single.tscn"
+const MARKET_CANOPY_SCENE := "res://entities/objects/desert/desert_market_canopy.tscn"
+
 # 15 Assets mới của Bản Đồ Hoang Mạc & Cổ Tích
 const WATCHTOWER_SCENE := "res://entities/objects/desert/ancient_watchtower.tscn"
 const SUSPENSION_BRIDGE_SCENE := "res://entities/objects/desert/suspension_bridge.tscn"
@@ -959,6 +971,12 @@ func _build_17_regions_and_puzzles() -> void:
 	_place_scene(r1, TORN_TENT_LARGE_SCENE, "NomadWaysideTent", _p(38.5, 86.5), -0.25, 1.12)
 	_place_scene(r1, CAMPFIRE_SCENE, "NomadWaysideCampfire", _p(35.5, 87.5), 0.2, 1.05)
 
+	# Đoàn xe kéo du mục dừng chân lấy nước ven Ao Làng (Nomad Caravan Stop):
+	_place_scene(r1, CART_BARREL_SCENE, "NomadPondWaterCart", _p(34.5, 89.2), -0.35, 1.05)
+	_place_scene(r1, BARREL_STACK_SCENE, "NomadPondBarrelStack", _p(39.5, 89.5), 0.1, 1.05)
+	_place_scene(r1, SUPPLY_PILE_SCENE, "NomadPondSupplyPile", _p(33.5, 86.5), 0.25, 1.0)
+	_place_scene(r1, POTTERY_GROUP_SCENE, "NomadPondPottery", _p(36.8, 86.0), 0.0, 1.0)
+
 	# Hệ thực vật & đá ven Ao Làng (đặt cách mép vách nước/vách núi tối thiểu 2 ô để không bao giờ xuyên tường)
 	for pp in [
 		[13.5, 96.0, 0.2, 1.12],
@@ -1004,6 +1022,9 @@ func _build_17_regions_and_puzzles() -> void:
 
 	# Giếng Cạn Cổ đặt ở phía Bắc Quảng Trường Làng (x=43.0, z=65.5, h=2) để chừa trọn lòng quảng trường & Đại lộ Cam thông thoáng
 	_place_scene(r2, DRY_WELL_SCENE, "VillagePlazaWell", _p(43.0, 65.5), 0.15, 1.15)
+	# Xe kéo nước và cụm thùng gỗ tích trữ tại Giếng Cạn Cổ:
+	_place_scene(r2, CART_BARREL_SCENE, "WellWaterCart", _p(45.5, 66.0), -0.3, 1.05)
+	_place_scene(r2, BARREL_STACK_SCENE, "WellBarrelStack", _p(45.8, 63.8), 0.0, 1.05)
 
 	# 1. Rương Kho Báu Ẩn trên nóc nhà 1 tầng House_MidCenter_1F (Parkour từ sườn Tây -> nóc nhà 2 tầng -> nóc 1 tầng)
 	_place_scene(r2, PYRAMID_CHEST_SCENE, "VillageRoofSecretChest", _p(25.0, 69.0, 4.0), 0.0, 1.15)
@@ -1025,6 +1046,18 @@ func _build_17_regions_and_puzzles() -> void:
 	pot_bazaar1.set("kind", 0)
 	var pot_bazaar2 := _place_scene(r2, DESTRUCTIBLE_CONTAINER_SCENE, "Pot_Bazaar_B", _p(25.0, 64.8), -0.5, 1.1)
 	pot_bazaar2.set("kind", 0)
+
+	# Dãy Sạp Chợ Phiên Hoang Mạc & Bến Xe Hàng (Desert Bazaar Stalls & Caravan Carts):
+	_place_scene(r2, MARKET_STALL_STOCKED_SCENE, "BazaarStall_Stocked", _p(23.5, 65.5), 0.15, 1.05)
+	_place_scene(r2, MARKET_STALL_SCENE, "BazaarStall_Counter", _p(27.2, 65.5), 0.10, 1.05)
+	_place_scene(r2, MARKET_STALL_SINGLE_SCENE, "BazaarStall_Single", _p(23.5, 62.6), 0.0, 1.05)
+	_place_scene(r2, MARKET_CANOPY_SCENE, "BazaarCanopy_Shade", _p(27.5, 62.6), 0.0, 1.05)
+	_place_scene(r2, CART_EMPTY_SCENE, "BazaarCart_Resting", _p(27.5, 62.6), 0.08, 1.0)
+	_place_scene(r2, POTTERY_GROUP_SCENE, "BazaarPotteryGroup", _p(25.5, 66.8), 0.0, 1.05)
+
+	# Bến xe hàng thương buôn (Trạm dỡ hàng bên Tháp Cổng Đông House_EastGate_Tower):
+	_place_scene(r2, CART_SUPPLIES_SCENE, "DepotSupplyCart", _p(30.2, 70.2), 0.4, 1.05)
+	_place_scene(r2, SUPPLY_PILE_SCENE, "DepotSupplyPile", _p(29.5, 72.5), -0.2, 1.05)
 
 	# Cụm 3 (Rìa Đông Bắc Quảng Trường): Góc tường đá dẫn lên Thượng Làng
 	var crate_plaza := _place_scene(r2, DESTRUCTIBLE_CONTAINER_SCENE, "Crate_PlazaEast", _p(50.5, 64.0), 0.35, 1.1)
@@ -1370,6 +1403,12 @@ func _build_17_regions_and_puzzles() -> void:
 	dial2.set("target_face", 0)
 	dial3.set("target_face", 0)
 	_make_sandstone_gate(r15, "PyramidApproachGrandGate", _p(146.5, 72.5), 10.2, [dial1, dial2, dial3], PI * 0.5)
+
+	# Đội thám hiểm bỏ hoang giữa tàn tích: xe chở đồ, thùng hàng và chum gốm cổ
+	_place_scene(r15, CART_SUPPLIES_SCENE, "RuinsExpeditionCart", _p(118.0, 93.5), 0.6, 1.05)
+	_place_scene(r15, BARREL_STACK_SCENE, "RuinsBarrelStack", _p(120.5, 94.0), -0.2, 1.05)
+	_place_scene(r15, POTTERY_GROUP_SCENE, "RuinsPottery", _p(116.5, 93.0), 0.0, 1.0)
+
 	_mark_combat_arena(arenas, "Arena15_RuinsPlateau", _p(125.0, 90.0), Vector2(42, 34))
 
 

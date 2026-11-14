@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://levels/desert/rail_puzzle/assets/mat_rail_night_pink.tres" id="1_auxjd"]
+[ext_resource type="ArrayMesh" path="res://levels/desert/rail_puzzle/assets/mesh_rail_curve_nw.res" id="2_hxskl"]
+[ext_resource type="Material" path="res://levels/desert/rail_puzzle/assets/mat_sleeper.tres" id="3_j2tsk"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_wpd26"]
+size = Vector3(1.85, 0.08, 0.36)
+
+[node name="RailNightPinkCurve" type="Node3D" unique_id=1217270383]
+
+[node name="Rails" type="MeshInstance3D" parent="." unique_id=1185231245]
+material_override = ExtResource("1_auxjd")
+mesh = ExtResource("2_hxskl")
+
+[node name="Sleeper_1" type="MeshInstance3D" parent="." unique_id=1500793447]
+transform = Transform3D(0.9659258, 0, -0.25881904, 0, 1, 0, 0.25881904, 0, 0.9659258, -0.068148375, -0.05, -1.4823619)
+material_override = ExtResource("3_j2tsk")
+mesh = SubResource("BoxMesh_wpd26")
+
+[node name="Sleeper_2" type="MeshInstance3D" parent="." unique_id=321222300]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, -0.58578646, -0.05, -0.58578646)
+material_override = ExtResource("3_j2tsk")
+mesh = SubResource("BoxMesh_wpd26")
+
+[node name="Sleeper_3" type="MeshInstance3D" parent="." unique_id=2120185612]
+transform = Transform3D(0.25881907, 0, -0.9659258, 0, 1, 0, 0.9659258, 0, 0.25881907, -1.4823619, -0.05, -0.068148375)
+material_override = ExtResource("3_j2tsk")
+mesh = SubResource("BoxMesh_wpd26")

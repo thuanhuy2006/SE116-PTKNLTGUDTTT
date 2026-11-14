@@ -30,15 +30,15 @@ size = Vector3(1.3, 5.4, 1.3)
 [sub_resource type="BoxShape3D" id="BoxShape3D_7cc5l"]
 size = Vector3(1.3, 5.4, 1.3)
 
-[node name="PurpleAncientGate" type="StaticBody3D" unique_id=716223373]
+[node name="PurpleAncientGate" type="StaticBody3D" unique_id=1935805188]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=207226942]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1054608822]
 mesh = SubResource("ArrayMesh_wcq1n")
 
-[node name="PillarColW" type="CollisionShape3D" parent="." unique_id=2020523449]
+[node name="PillarColW" type="CollisionShape3D" parent="." unique_id=1008693309]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 2.7, 0)
 shape = SubResource("BoxShape3D_4tpiq")
 
-[node name="PillarColE" type="CollisionShape3D" parent="." unique_id=179848550]
+[node name="PillarColE" type="CollisionShape3D" parent="." unique_id=2107665574]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 2.7, 0)
 shape = SubResource("BoxShape3D_7cc5l")

@@ -47,19 +47,19 @@ _surfaces = [{
 height = 8.8
 radius = 1.35
 
-[node name="SandGeyser" type="Node3D" unique_id=499479975]
+[node name="SandGeyser" type="Node3D" unique_id=329000403]
 script = ExtResource("1_qkt0p")
 
-[node name="VentBase" type="MeshInstance3D" parent="." unique_id=1489510301]
+[node name="VentBase" type="MeshInstance3D" parent="." unique_id=526180438]
 mesh = SubResource("ArrayMesh_cig4y")
 
-[node name="Plume" type="MeshInstance3D" parent="." unique_id=223802478]
+[node name="Plume" type="MeshInstance3D" parent="." unique_id=2072284228]
 mesh = SubResource("ArrayMesh_2e6xy")
 
-[node name="UpdraftArea" type="Area3D" parent="." unique_id=1332995775]
+[node name="UpdraftArea" type="Area3D" parent="." unique_id=273704821]
 collision_layer = 0
 collision_mask = 15
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="UpdraftArea" unique_id=1758380180]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="UpdraftArea" unique_id=756730025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
 shape = SubResource("CylinderShape3D_8xfsr")

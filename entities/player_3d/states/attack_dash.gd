@@ -16,6 +16,8 @@ extends Foxy3DState
 @export var lunge_speed: float = 10.5
 ## Thời gian giảm tốc cú lướt tới (giây)
 @export var lunge_time: float = 0.28
+## Đang ở trên không thì cú lướt tới chỉ còn tỉ lệ này (đi cùng lướt trên không ngắn của Dash)
+@export var air_lunge_scale: float = 0.4
 ## Mốc tỉ lệ clip bật / tắt hitbox khi cầm Kiếm
 @export var hit_start_ratio: float = 0.12
 @export var hit_end_ratio: float = 0.82
@@ -68,6 +70,7 @@ var _clip_len: float = 0.75
 var _speed: float = 1.8
 var _struck: bool = false
 var _lunge_dir: Vector3 = Vector3.BACK
+var _lunge: float = 10.5
 
 
 func _enter() -> void:
@@ -92,10 +95,15 @@ func _enter() -> void:
 	_clip_len = foxy.animator.get_length(&"attack_dash", 0.75)
 	_duration = _clip_len / maxf(_speed, 0.05)
 	foxy.animator.play(&"attack_dash", 0.05, _speed, true)
+	_lunge = lunge_speed * (air_lunge_scale if not obj.is_on_floor() else 1.0)
 	if obj.knockback_timer <= 0.0:
+		obj.velocity.x = _lunge_dir.x * _lunge
+		obj.velocity.z = _lunge_dir.z * _lunge
+
 		var spd := gun_dash_slide_speed if foxy.current_weapon == Foxy3D.WEAPON_GUN else lunge_speed
 		obj.velocity.x = _lunge_dir.x * spd
 		obj.velocity.z = _lunge_dir.z * spd
+
 
 
 func _exit() -> void:
@@ -114,7 +122,7 @@ func _update(delta: float) -> void:
 
 	if obj.knockback_timer <= 0.0:
 		var k := clampf(1.0 - _elapsed / maxf(lunge_time, 0.01), 0.0, 1.0)
-		var v := _lunge_dir * lunge_speed * k
+		var v := _lunge_dir * _lunge * k
 		obj.velocity.x = v.x
 		obj.velocity.z = v.z
 

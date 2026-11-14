@@ -37,6 +37,9 @@ func _ready() -> void:
 func _on_checkpoint_reached(checkpoint: Node3D) -> void:
 	#Đánh dấu checkpoint
 	respawn_position = Vector3(checkpoint.global_position.x, checkpoint.global_position.y + 0.5, checkpoint.global_position.z)
+	# Checkpoint có trụ đá (va chạm) thì hồi sinh ở điểm riêng cạnh trụ
+	if checkpoint.has_method("get_respawn_position"):
+		respawn_position = checkpoint.get_respawn_position()
 
 
 func _on_player_fell(body: Node3D) -> void:
@@ -60,12 +63,6 @@ func _on_player_fell(body: Node3D) -> void:
 	body.show()
 	body.set_physics_process(true)
 	is_respawning = false
-
-## Đưa Foxy về checkpoint mới nhất và hồi đầy máu (menu tạm dừng → "Chơi lại từ checkpoint").
-func respawn_player() -> void:
-	if player:
-		_on_player_fell(player)
-
 
 func _on_goal_reached() -> void:
 	print("Hoàn thành màn: ", name)
