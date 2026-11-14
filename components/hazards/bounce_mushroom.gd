@@ -7,6 +7,9 @@ extends DayNightObject
 @export var bounce_speed := 17.0
 
 var _area: Area3D
+## Đom đóm nhún nhảy trên mũ nấm khi nấm hoạt động – gợi ý "nấm này nhún được" (không cần chữ)
+var _flies: Array[MeshInstance3D] = []
+var _fly_t := 0.0
 
 
 func _ready() -> void:
@@ -15,7 +18,36 @@ func _ready() -> void:
 		_area.collision_layer = 0
 		_area.collision_mask = 0xFFFF
 		_area.body_entered.connect(_on_body)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.albedo_color = Color(0.85, 1.0, 0.55)
+	for i in 3:
+		var f := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.07
+		sm.height = 0.14
+		sm.radial_segments = 6
+		sm.rings = 3
+		f.mesh = sm
+		f.material_override = fm
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f.visible = false
+		add_child(f)
+		_flies.append(f)
 	super()
+
+
+func _process(delta: float) -> void:
+	_fly_t += delta
+	for i in _flies.size():
+		var f := _flies[i]
+		f.visible = is_active
+		if not is_active:
+			continue
+		# Mỗi con đom đóm nảy lên nảy xuống trên mũ nấm theo nhịp riêng (như đang nhún)
+		var ph := _fly_t * 2.4 + i * 2.1
+		var a := i * TAU / 3.0 + _fly_t * 0.6
+		f.position = Vector3(cos(a) * 0.45, 1.45 + absf(sin(ph)) * 1.1, sin(a) * 0.45)
 
 
 func _on_body(b: Node3D) -> void:

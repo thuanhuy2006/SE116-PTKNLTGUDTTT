@@ -33,6 +33,14 @@ static var _leaf_mats := {}
 		size = v
 		if is_node_ready():
 			_apply()
+## Kiểu cây khác (assets/models/jungle/tree_variants/*.tscn – cùng cấu trúc tree.tscn: "Cylinder" thân + "Icosphere"
+## tán, cùng đơn vị model). Để trống = cây gốc. Hình kiểu khác được tạo lúc chạy (node "Variant", không lưu vào scene),
+## va chạm và cỡ giữ nguyên.
+@export var variant: PackedScene:
+	set(v):
+		variant = v
+		if is_node_ready():
+			_apply()
 
 
 func _ready() -> void:
@@ -54,6 +62,19 @@ func _apply() -> void:
 	var v := get_node_or_null("Visual") as Node3D
 	if v == null:
 		return
+	var alt := get_node_or_null("Variant") as Node3D
+	if variant:
+		if alt == null or alt.get_meta("src", "") != variant.resource_path:
+			if alt:
+				alt.free()
+			alt = variant.instantiate() as Node3D
+			alt.name = "Variant"
+			alt.set_meta("src", variant.resource_path)
+			add_child(alt)   # không gán owner → không lưu vào scene
+		v.visible = false
+		v = alt
+	elif alt:
+		alt.free()
 	var pos := global_position if is_inside_tree() else position
 	var is_bush := size == Size.BUSH
 	var bush := get_node_or_null("Bush") as Node3D
@@ -62,6 +83,8 @@ func _apply() -> void:
 		bush.transform = Transform3D(Basis(Vector3.UP, _rand(pos, 73.1561) * TAU), Vector3.ZERO)
 	v.visible = not is_bush
 	if is_bush:
+		if variant:
+			get_node("Visual").visible = false
 		return
 	v.transform = visual_transform(pos, size)
 	var leaves := v.get_node_or_null("Icosphere") as MeshInstance3D
@@ -73,15 +96,15 @@ func _apply() -> void:
 	var base := leaves.get_meta("orig_mat") as ShaderMaterial
 	if base == null:
 		return
-	if USE_LITE_CANOPY:
+	if USE_LITE_CANOPY and variant == null:
 		leaves.mesh = LITE_CANOPY
-	var m: ShaderMaterial = _leaf_mats.get(size)
-	if m == null or m.get_meta("base") != base:
+	var key := "%d|%d" % [size, base.get_instance_id()]
+	var m: ShaderMaterial = _leaf_mats.get(key)
+	if m == null:
 		m = base.duplicate() as ShaderMaterial
 		var ls = base.get_shader_parameter("leaves_scale")
 		m.set_shader_parameter("leaves_scale", leaf_scale_factor() * (float(ls) if ls != null else 1.0) / scale_of(size))
-		m.set_meta("base", base)
-		_leaf_mats[size] = m
+		_leaf_mats[key] = m
 	leaves.set_surface_override_material(0, m)
 
 

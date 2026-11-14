@@ -46,11 +46,11 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_q6b5f"]
 size = Vector3(2.9, 2.7, 1.8)
 
-[node name="DesertMarketStall" type="StaticBody3D" unique_id=1622401]
+[node name="DesertMarketStall" type="StaticBody3D" unique_id=1303784031]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=265205550]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=218239898]
 mesh = SubResource("ArrayMesh_ntrhv")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1698999134]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1513244528]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
 shape = SubResource("BoxShape3D_q6b5f")

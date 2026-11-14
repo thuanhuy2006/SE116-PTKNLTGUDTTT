@@ -15,6 +15,7 @@ func _initialize() -> void:
 	get_root().add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Player")
+	p.set("camera_focus_enabled", false)   # lia camera khi cổng mở khóa điều khiển – tắt cho test
 	dn = get_root().get_node("DayNight")
 	await frames(10)
 	var names := ["hp", "vine", "rabbit", "bee", "boar", "beetle", "log", "thorn", "zone", "boulder", "arena"] if which == "all" else [which]

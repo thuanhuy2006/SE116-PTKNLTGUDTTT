@@ -12,6 +12,7 @@ const MAX_HOLES := 24
 @export var rect := Vector4(0, 0, 20, 20)
 @export var floor_y := 1.0
 @export var density := 0.92
+## Lỗ quanh Foxy (0 = sương phủ kín cả Foxy – chỉ có đom đóm / vật phát sáng soi đường)
 @export var player_radius := 3.2
 @export var fade_speed := 1.2
 ## Góc chúc camera (độ) – để lỗ sương nằm đúng trên đầu Foxy khi nhìn nghiêng
@@ -34,7 +35,8 @@ func _ready() -> void:
 	tex.noise = noise
 	var size := Vector2(rect.z - rect.x, rect.w - rect.y)
 	var center := Vector3((rect.x + rect.z) / 2.0, 0, (rect.y + rect.w) / 2.0)
-	var layers := [[1.9, density, 0.0], [3.3, density * 0.6, 0.37]]
+	# Lớp thấp ở 2,4 m: cao hơn vách bụi mê cung và cả đầu Foxy (che kín khi không có đom đóm)
+	var layers := [[2.4, density, 0.0], [3.6, density * 0.6, 0.37]]
 	for i in layers.size():
 		var mi := MeshInstance3D.new()
 		mi.name = "FogLayer%d" % i
@@ -72,7 +74,7 @@ func _process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		var ps := get_tree().get_nodes_in_group("player")
 		_player = ps[0] if ps.size() > 0 else null
-	if _player:
+	if _player and player_radius > 0.0:
 		holes.append(Vector4(_player.global_position.x, _player.global_position.z, player_radius, 0.95))
 	for n in get_tree().get_nodes_in_group("fog_clearer"):
 		if n.has_method("fog_clear_points"):

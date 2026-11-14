@@ -25,8 +25,14 @@ func _ready() -> void:
 	if _orb is MeshInstance3D:
 		_orb_mat = StandardMaterial3D.new()
 		(_orb as MeshInstance3D).material_override = _orb_mat
-	DayNight.time_changed.connect(_on_time_changed)
-	_update_visual(DayNight.is_night)
+
+	var dn: Node = get_node_or_null("/root/DayNight")
+	if dn != null:
+		if dn.has_signal("time_changed"):
+			dn.connect("time_changed", Callable(self, "_on_time_changed"))
+		_update_visual(bool(dn.get("is_night")))
+	else:
+		_update_visual(false)
 
 
 func _process(delta: float) -> void:
@@ -57,8 +63,13 @@ func on_tail_hit(_attacker_pos: Vector3, _from_echo: bool) -> void:
 
 func _trigger_totem() -> void:
 	_cooldown = 1.2
-	DayNight.toggle()
-	activated.emit(DayNight.is_night)
+	var dn: Node = get_node_or_null("/root/DayNight")
+	var is_night: bool = false
+	if dn != null:
+		if dn.has_method("toggle"):
+			dn.call("toggle")
+		is_night = bool(dn.get("is_night"))
+	activated.emit(is_night)
 	if _orb != null:
 		var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_orb.scale = Vector3(1.45, 1.45, 1.45)

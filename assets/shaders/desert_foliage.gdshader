@@ -11,6 +11,8 @@ uniform float rim_strength = 0.28;
 uniform float tint_variation = 0.10;
 uniform float wind_sway = 0.08;
 uniform float sway_start_y = 0.4;
+uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform float emission_energy = 0.0;
 
 varying float v_tint;
 varying vec3 v_color;
@@ -31,6 +33,7 @@ void fragment() {
 	ALBEDO = v_color;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.0;
+	EMISSION = emission.rgb * emission_energy;
 }
 
 void light() {
