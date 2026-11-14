@@ -13,6 +13,7 @@ extends RefCounted
 
 const L := preload("res://tools/desert_v3_layout.gd")
 const DECOR_BUILDER := preload("res://tools/desert_v3_decor.gd")
+const GAMEPLAY_BUILDER := preload("res://tools/desert_v3_gameplay.gd")
 const TERRAIN_SCRIPT := preload("res://components/terrain/forest_terrain.gd")
 const TERRAIN_DATA_SCRIPT := preload("res://components/terrain/forest_terrain_data.gd")
 
@@ -996,26 +997,8 @@ func _extract_decor_parts(path: String) -> Array:
 
 
 func _build_gameplay() -> void:
-	var gp := _group(_root, "Gameplay")
-
-	var spawn := Marker3D.new()
-	spawn.name = "SpawnPoint"
-	spawn.position = L.SPAWN
-	_add(gp, spawn)
-
-	var hud := CanvasLayer.new()
-	hud.name = "HUD"
-	hud.set_script(load(S_HUD))
-	_add(_root, hud)
-
-	var player: Node3D = (load(PLAYER_SCENE) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	player.name = "Player"
-	player.position = spawn.position
-	player.set("max_health", 20)
-	_add(_root, player)
-
-	_root.set("player", player)
-	_root.set("spawn_point", spawn)
+	print("--- Tiến hành dựng gameplay DesertV3Gameplay ---")
+	GAMEPLAY_BUILDER.new().build(self, _root)
 
 
 # =====================================================================
