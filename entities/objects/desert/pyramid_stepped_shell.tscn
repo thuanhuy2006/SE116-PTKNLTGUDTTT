@@ -1,0 +1,60 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/desert/v3_kit/pyramid_stepped_shell.glb" id="1_pyramid"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tier1"]
+size = Vector3(26.0, 2.7, 26.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tier2"]
+size = Vector3(19.6, 2.7, 19.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tier3"]
+size = Vector3(13.6, 2.6, 13.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ramp_w1"]
+size = Vector3(5.0, 0.5, 3.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ramp_w2"]
+size = Vector3(5.0, 0.5, 3.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ramp_w3"]
+size = Vector3(4.86, 0.5, 3.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ramp_flank"]
+size = Vector3(3.4, 0.5, 5.0)
+
+[node name="PyramidSteppedShell" type="StaticBody3D"]
+
+[node name="Visual" parent="." instance=ExtResource("1_pyramid")]
+
+[node name="ColTier1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("BoxShape3D_tier1")
+
+[node name="ColTier2" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.05, 0)
+shape = SubResource("BoxShape3D_tier2")
+
+[node name="ColTier3" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.7, 0)
+shape = SubResource("BoxShape3D_tier3")
+
+[node name="ColRampWestT1" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.8411, -0.5409, 0, 0.5409, 0.8411, 0, 0, 0, 1, -15.1, 1.35, 0)
+shape = SubResource("BoxShape3D_ramp_w1")
+
+[node name="ColRampWestT2" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.8411, -0.5409, 0, 0.5409, 0.8411, 0, 0, 0, 1, -11.9, 4.05, 0)
+shape = SubResource("BoxShape3D_ramp_w2")
+
+[node name="ColRampWestT3" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.8445, -0.5356, 0, 0.5356, 0.8445, 0, 0, 0, 1, -8.35, 6.7, 0)
+shape = SubResource("BoxShape3D_ramp_w3")
+
+[node name="ColRampSouthT1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.8411, 0.5409, 0, -0.5409, 0.8411, 0, 1.35, 15.1)
+shape = SubResource("BoxShape3D_ramp_flank")
+
+[node name="ColRampNorthT1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.8411, -0.5409, 0, 0.5409, 0.8411, 0, 1.35, -15.1)
+shape = SubResource("BoxShape3D_ramp_flank")

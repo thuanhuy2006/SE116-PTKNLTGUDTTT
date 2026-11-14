@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/desert/v3_kit/adobe_house_2f.glb" id="1_adobe_house_2f"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_base"]
+size = Vector3(7.0, 3.2, 5.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_upper"]
+size = Vector3(5.1, 2.9, 4.1)
+
+[node name="DesertHouse2F" type="StaticBody3D"]
+
+[node name="Visual" parent="." instance=ExtResource("1_adobe_house_2f")]
+
+[node name="ColBase" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+shape = SubResource("BoxShape3D_base")
+
+[node name="ColUpper" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 4.65, -0.75)
+shape = SubResource("BoxShape3D_upper")

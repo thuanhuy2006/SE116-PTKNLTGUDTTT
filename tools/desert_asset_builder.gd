@@ -35,6 +35,18 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"ruin_pillar.tscn",
 	"sandstone_arch.tscn",
 	"desert_tree.tscn",
+	"desert_dry_well.tscn",
+	"ancient_watchtower.tscn",
+	"sandstone_temple.tscn",
+	"purple_ancient_gate.tscn",
+	"desert_modular_house.tscn",
+	"ruined_house_a.tscn",
+	"ruined_house_b.tscn",
+	"desert_house_1f.tscn",
+	"desert_house_2f.tscn",
+	"desert_bazaar_shop.tscn",
+	"desert_gate_tower.tscn",
+	"pyramid_stepped_shell.tscn",
 	"res://entities/objects/desert/torn_tent_large.tscn",
 	"res://entities/objects/desert/torn_tent_small.tscn",
 	"res://entities/objects/desert/desert_extinguished_campfire.tscn",
@@ -52,6 +64,18 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"res://entities/objects/desert/ruin_pillar.tscn",
 	"res://entities/objects/desert/sandstone_arch.tscn",
 	"res://entities/objects/desert/desert_tree.tscn",
+	"res://entities/objects/desert/desert_dry_well.tscn",
+	"res://entities/objects/desert/ancient_watchtower.tscn",
+	"res://entities/objects/desert/sandstone_temple.tscn",
+	"res://entities/objects/desert/purple_ancient_gate.tscn",
+	"res://entities/objects/desert/desert_modular_house.tscn",
+	"res://entities/objects/desert/ruined_house_a.tscn",
+	"res://entities/objects/desert/ruined_house_b.tscn",
+	"res://entities/objects/desert/desert_house_1f.tscn",
+	"res://entities/objects/desert/desert_house_2f.tscn",
+	"res://entities/objects/desert/desert_bazaar_shop.tscn",
+	"res://entities/objects/desert/desert_gate_tower.tscn",
+	"res://entities/objects/desert/pyramid_stepped_shell.tscn",
 ]
 
 const C_SAND_LIGHT := Color(0.93, 0.84, 0.65)
@@ -1463,6 +1487,8 @@ static func _append_house_blocks_to_meshlib(house_blocks: Dictionary) -> void:
 
 
 static func _save_modular_house_scene(node_name: String, path: String, len_c: int, dep_c: int, h_c: int, style_idx: int) -> void:
+	if _is_preserved_scene(path):
+		return
 	var root := StaticBody3D.new()
 	root.name = node_name
 	var script: Script = load("res://entities/objects/desert/desert_modular_house.gd")
@@ -2301,6 +2327,9 @@ static func _save_stepping_stone_cyan_scene(mesh: ArrayMesh) -> void:
 
 
 static func _save_purple_ancient_gate_scene(mesh: ArrayMesh) -> void:
+	var path := OBJECTS_DIR + "/purple_ancient_gate.tscn"
+	if _is_preserved_scene(path):
+		return
 	var root := StaticBody3D.new()
 	root.name = "PurpleAncientGate"
 
@@ -2325,6 +2354,9 @@ static func _save_purple_ancient_gate_scene(mesh: ArrayMesh) -> void:
 
 
 static func _save_sandstone_temple_scene(mesh: ArrayMesh) -> void:
+	var path := OBJECTS_DIR + "/sandstone_temple.tscn"
+	if _is_preserved_scene(path):
+		return
 	var root := StaticBody3D.new()
 	root.name = "SandstoneTemple"
 

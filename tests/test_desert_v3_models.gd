@@ -4,6 +4,7 @@ const V3_KIT_DIR := "res://assets/models/desert/v3_kit"
 const OBJECTS_DIR := "res://entities/objects/desert"
 
 const EXPECTED_MODELS: Array[String] = [
+	# Flora & Geology Kit (Task 2)
 	"palm_curved.glb",
 	"palm_twin.glb",
 	"cactus_saguaro.glb",
@@ -16,9 +17,20 @@ const EXPECTED_MODELS: Array[String] = [
 	"sandstone_pillar.glb",
 	"sandstone_arch.glb",
 	"ruin_pillar.glb",
+	# Architecture Kit (Task 3)
+	"adobe_house_1f.glb",
+	"adobe_house_2f.glb",
+	"adobe_bazaar_shop.glb",
+	"adobe_gate_tower.glb",
+	"desert_dry_well.glb",
+	"ancient_watchtower.glb",
+	"sandstone_temple.glb",
+	"purple_ancient_gate.glb",
+	"pyramid_stepped_shell.glb",
 ]
 
 const EXPECTED_SCENES: Array[String] = [
+	# Flora & Geology Scenes (Task 2)
 	"palm_tree_3d.tscn",
 	"palm_twin_3d.tscn",
 	"cactus_saguaro.tscn",
@@ -36,6 +48,19 @@ const EXPECTED_SCENES: Array[String] = [
 	"torn_tent_large.tscn",
 	"torn_tent_small.tscn",
 	"desert_extinguished_campfire.tscn",
+	# Architecture Scenes (Task 3)
+	"desert_house_1f.tscn",
+	"desert_house_2f.tscn",
+	"desert_bazaar_shop.tscn",
+	"desert_gate_tower.tscn",
+	"desert_dry_well.tscn",
+	"ancient_watchtower.tscn",
+	"sandstone_temple.tscn",
+	"purple_ancient_gate.tscn",
+	"pyramid_stepped_shell.tscn",
+	"desert_modular_house.tscn",
+	"ruined_house_a.tscn",
+	"ruined_house_b.tscn",
 ]
 
 
@@ -52,8 +77,11 @@ func _init() -> void:
 	if not _test_asset_builder_preservation():
 		success = false
 
+	if not _test_legacy_mesh_independence():
+		success = false
+
 	if success:
-		print("ALL DESERT V3 FLORA AND ROCK MODELS PASSED")
+		print("ALL DESERT V3 FLORA, ROCKS AND ARCHITECTURE MODELS PASSED")
 		quit(0)
 	else:
 		printerr("DESERT V3 MODELS TEST FAILED")
@@ -61,7 +89,7 @@ func _init() -> void:
 
 
 func _test_glb_models() -> bool:
-	print("\n[1/3] Testing 12 Blender low-poly .glb models...")
+	print("\n[1/4] Testing 21 Blender low-poly .glb models...")
 	for model_name in EXPECTED_MODELS:
 		var path := V3_KIT_DIR + "/" + model_name
 		if not ResourceLoader.exists(path):
@@ -115,14 +143,41 @@ func _test_glb_models() -> bool:
 				return false
 			print("  -> sandstone_arch confirmed: span X = %.2fm, height Y = %.2fm" % [combined_aabb.size.x, combined_aabb.size.y])
 
-		print("  [OK] %-20s meshes=%d aabb_size=%s" % [model_name, meshes.size(), combined_aabb.size])
+		if model_name == "pyramid_stepped_shell.glb":
+			if combined_aabb.size.x < 22.0 or combined_aabb.size.z < 22.0:
+				printerr("ERROR: pyramid_stepped_shell footprint XZ (%.2f, %.2f) < 22m" % [combined_aabb.size.x, combined_aabb.size.z])
+				inst.free()
+				return false
+			if combined_aabb.size.y < 7.5:
+				printerr("ERROR: pyramid_stepped_shell height Y %.2f < 7.5m" % combined_aabb.size.y)
+				inst.free()
+				return false
+			print("  -> pyramid_stepped_shell confirmed: footprint XZ = (%.2fm, %.2fm), height Y = %.2fm" % [
+				combined_aabb.size.x, combined_aabb.size.z, combined_aabb.size.y
+			])
+
+		if model_name == "adobe_gate_tower.glb":
+			if combined_aabb.size.x < 6.5 or combined_aabb.size.y < 5.0:
+				printerr("ERROR: adobe_gate_tower dimensions (%.2f, %.2f) below monumental threshold" % [combined_aabb.size.x, combined_aabb.size.y])
+				inst.free()
+				return false
+			print("  -> adobe_gate_tower confirmed: outer X = %.2fm, height Y = %.2fm" % [combined_aabb.size.x, combined_aabb.size.y])
+
+		if model_name == "purple_ancient_gate.glb":
+			if combined_aabb.size.x < 6.0 or combined_aabb.size.y < 5.0:
+				printerr("ERROR: purple_ancient_gate dimensions (%.2f, %.2f) below monumental threshold" % [combined_aabb.size.x, combined_aabb.size.y])
+				inst.free()
+				return false
+			print("  -> purple_ancient_gate confirmed: outer X = %.2fm, height Y = %.2fm" % [combined_aabb.size.x, combined_aabb.size.y])
+
+		print("  [OK] %-25s meshes=%d aabb_size=%s" % [model_name, meshes.size(), combined_aabb.size])
 		inst.free()
 
 	return true
 
 
 func _test_entity_scenes() -> bool:
-	print("\n[2/3] Testing 17 Desert entity .tscn scenes...")
+	print("\n[2/4] Testing 29 Desert entity .tscn scenes...")
 	for scene_name in EXPECTED_SCENES:
 		var path := OBJECTS_DIR + "/" + scene_name
 		if not ResourceLoader.exists(path):
@@ -185,6 +240,24 @@ func _test_entity_scenes() -> bool:
 				inst.free()
 				return false
 
+		# Special check for desert_gate_tower.tscn
+		if scene_name == "desert_gate_tower.tscn":
+			var col_shapes: Array[CollisionShape3D] = []
+			_gather_nodes_of_type(inst, "CollisionShape3D", col_shapes)
+			if col_shapes.size() < 3:
+				printerr("ERROR: desert_gate_tower.tscn requires 3 collision shapes (2 bastions + 1 lintel)")
+				inst.free()
+				return false
+
+		# Special check for pyramid_stepped_shell.tscn
+		if scene_name == "pyramid_stepped_shell.tscn":
+			var col_shapes: Array[CollisionShape3D] = []
+			_gather_nodes_of_type(inst, "CollisionShape3D", col_shapes)
+			if col_shapes.size() < 3:
+				printerr("ERROR: pyramid_stepped_shell.tscn requires at least 3 collision shapes for stepped tiers")
+				inst.free()
+				return false
+
 		print("  [OK] %-30s type=%s meshes=%d" % [scene_name, inst.get_class(), meshes.size()])
 		inst.free()
 
@@ -192,7 +265,7 @@ func _test_entity_scenes() -> bool:
 
 
 func _test_asset_builder_preservation() -> bool:
-	print("\n[3/3] Testing DesertAssetBuilder.GLB_PRESERVED_SCENES protection...")
+	print("\n[3/4] Testing DesertAssetBuilder.GLB_PRESERVED_SCENES protection...")
 	var preserved_list = DesertAssetBuilder.GLB_PRESERVED_SCENES
 	if preserved_list == null or preserved_list.is_empty():
 		printerr("ERROR: DesertAssetBuilder.GLB_PRESERVED_SCENES is empty or null")
@@ -205,6 +278,30 @@ func _test_asset_builder_preservation() -> bool:
 			printerr("ERROR: Scene %s is NOT protected in DesertAssetBuilder.GLB_PRESERVED_SCENES" % scene_name)
 			return false
 		print("  [OK] Protected: %s" % scene_name)
+
+	return true
+
+
+func _test_legacy_mesh_independence() -> bool:
+	print("\n[4/4] Testing modular house legacy mesh independence...")
+	var scenes_to_check: Array[String] = [
+		"desert_modular_house.tscn",
+		"ruined_house_a.tscn",
+		"ruined_house_b.tscn",
+	]
+	for scn: String in scenes_to_check:
+		var path: String = OBJECTS_DIR + "/" + scn
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null:
+			printerr("ERROR: Cannot open scene file for inspection: ", path)
+			return false
+		var text := file.get_as_text()
+		file.close()
+
+		if text.contains("house_wall_base_mesh.tres"):
+			printerr("ERROR: Scene %s still references legacy house_wall_base_mesh.tres" % scn)
+			return false
+		print("  [OK] %-25s free of legacy block mesh references" % scn)
 
 	return true
 

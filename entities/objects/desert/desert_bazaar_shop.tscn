@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/desert/v3_kit/adobe_bazaar_shop.glb" id="1_adobe_bazaar_shop"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_shop"]
+size = Vector3(7.2, 3.6, 4.6)
+
+[node name="DesertBazaarShop" type="StaticBody3D"]
+
+[node name="Visual" parent="." instance=ExtResource("1_adobe_bazaar_shop")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+shape = SubResource("BoxShape3D_shop")

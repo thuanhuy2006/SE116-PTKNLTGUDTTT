@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/desert/v3_kit/adobe_gate_tower.glb" id="1_gate_tower"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bastion"]
+size = Vector3(2.1, 6.0, 3.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lintel"]
+size = Vector3(3.4, 2.6, 3.4)
+
+[node name="DesertGateTower" type="StaticBody3D"]
+
+[node name="Visual" parent="." instance=ExtResource("1_gate_tower")]
+
+[node name="ColBastionW" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.75, 3.0, 0)
+shape = SubResource("BoxShape3D_bastion")
+
+[node name="ColBastionE" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 3.0, 0)
+shape = SubResource("BoxShape3D_bastion")
+
+[node name="ColLintel" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.7, 0)
+shape = SubResource("BoxShape3D_lintel")
