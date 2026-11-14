@@ -25,7 +25,7 @@ const TERRAIN_MAT := "res://assets/materials/desert_v3_terrain_material.tres"
 const PLAYER_SCENE := "res://entities/player_3d/foxy_3d.tscn"
 const S_LEVEL := "res://scripts/level.gd"
 const S_CYCLE := "res://scripts/day_night_cylce.gd"
-const S_HUD := "res://ui/forest_hud.gd"
+const S_HUD := "res://ui/jungle_hud.gd"
 
 const FLOW_WATER_SCENE := "res://entities/objects/water/flow_water.tscn"
 const FLOW_FALL_SCENE := "res://entities/objects/water/flow_waterfall.tscn"
@@ -50,6 +50,7 @@ var _fb := PackedInt32Array()
 var _fdirt := PackedFloat32Array()
 var _fpaving := PackedFloat32Array()
 var _fy := PackedFloat32Array()
+var _ridge_seed := PackedByteArray()
 var _ramp := {}
 var _tdata: ForestTerrainData
 var _root: Node3D
@@ -159,14 +160,19 @@ func _build_fine() -> void:
 	_fdirt.fill(0.0)
 	_fpaving.fill(0.0)
 	_fy.fill(L.VOID_Y)
+	_ridge_seed.resize(n)
+	_ridge_seed.fill(0)
 	_ramp.clear()
 
-	# 1. Đất liền
+	# 1. Đất liền & Dãy đụn cát rìa (seeded trước đường đi & khu vực)
 	for j in _fd:
 		for i in _fw:
 			var pos := Vector2(_fx(i), _fz(j))
 			if Geometry2D.is_point_in_polygon(pos, _land):
 				_fk[j * _fw + i] = K_TREE
+	for rb in L.RIDGE_BLOBS:
+		var rpoly := _blob(rb[0], rb[1], rb[2], rb[3], rb[5])
+		_seed_ridge_poly(rpoly, rb[4])
 
 	# 2. Đường mòn
 	for p in L.PATHS:
@@ -179,15 +185,22 @@ func _build_fine() -> void:
 		var poly := _blob(zn[2], zn[3], zn[4], zn[5], zn[6])
 		_fpoly(poly, K_GROUND, zn[1], 0)
 
-	# Đánh dấu gạch lát paving cho các khu trung tâm kiến trúc
-	_mark_paving_blob(-78, 36, 12, 10, 102) # Làng
-	_mark_paving_blob(14, -64, 18, 14, 412) # Đền Cổ
-	_mark_paving_blob(42, -4, 20, 24, 501)  # Cao Nguyên Tàn Tích
-	_mark_paving_rect(56.0, -46.0, 134.0, 38.0) # Thềm Kim Tự Tháp
+	# Bảo đảm nền h=3 phẳng cho hố Quiz & móng Kim Tự Tháp với viền Thềm hữu cơ
+	_fill_ground_rect(L.QUIZ1_PIT.position.x - 1.5, L.QUIZ1_PIT.position.y - 1.5, L.QUIZ1_PIT.end.x + 1.5, L.QUIZ1_PIT.end.y + 1.5, 3, true)
+	_fill_ground_rect(L.QUIZ2_PIT.position.x - 1.5, L.QUIZ2_PIT.position.y - 1.5, L.QUIZ2_PIT.end.x + 1.5, L.QUIZ2_PIT.end.y + 1.5, 3, true)
+	_fill_ground_rect(96.0, -22.0, 132.0, 14.0, 3, true)
+
+	# Đánh dấu gạch lát paving hữu cơ cho các khu trung tâm kiến trúc
+	_mark_splat_blob(-78, 36, 12, 10, 102, true) # Làng
+	_mark_splat_blob(14, -64, 18, 14, 412, true) # Đền Cổ
+	_mark_splat_blob(42, -4, 20, 24, 501, true)  # Cao Nguyên Tàn Tích
+	_mark_splat_blob(98, -4, 35, 25, 503, true)  # Thềm Kim Tự Tháp - Trung tâm
+	_mark_splat_blob(74, -26, 20, 19, 505, true) # Thềm Kim Tự Tháp - Cánh Quiz 1
+	_mark_splat_blob(74, 18, 20, 19, 506, true)  # Thềm Kim Tự Tháp - Cánh Quiz 2
 
 	# Đánh dấu đất nứt dirt cho Trại cướp & Hẻm núi
-	_mark_dirt_blob(44, 54, 15, 13, 303) # Trại cướp
-	_mark_dirt_blob(-40, -16, 26, 10, 402) # Hẻm núi
+	_mark_splat_blob(44, 54, 15, 13, 303, false) # Trại cướp
+	_mark_splat_blob(-40, -16, 26, 10, 402, false) # Hẻm núi
 
 	# 4. Nước (suối, sông, hồ)
 	for w in L.WATERS:
@@ -217,10 +230,11 @@ func _build_fine() -> void:
 			_:
 				_fy[k] = _y(_fl[k])
 
-	# 8. Sóng cồn cát tự nhiên (Dune Waves) trên K_GROUND ngoài flat pads
+	# 8. Sóng cồn cát tự nhiên (Dune Waves) & làm mượt viền núi cát K_TREE
 	_apply_dune_waves()
+	_smooth_outer_tree_dunes()
 
-	# 9. Đào phẳng hố Quiz 1 và Quiz 2 chính xác tại y = 5.8m
+	# 9. Đào phẳng hố Quiz 1 và Quiz 2 chính xác tại y = 5.8m (sau cùng để mép cầu thang khớp tuyệt đối)
 	_apply_recess_pits()
 
 	# 10. Tạo bản đồ trộn lớp nền (Splat RGB)
@@ -281,36 +295,74 @@ func _apply_stair_ramp(s: Array) -> void:
 func _flood_fill_tree_heights() -> void:
 	var n := _fw * _fd
 	var q := PackedInt32Array()
-	var done := PackedByteArray()
-	done.resize(n)
+	var dist := PackedInt32Array()
+	dist.resize(n)
+	dist.fill(-1)
 
 	for k in n:
 		var kk := _fk[k]
-		if kk == K_GROUND or kk == K_STAIR or kk == K_WATER:
+		if kk == K_GROUND or kk == K_STAIR or kk == K_WATER or (kk == K_TREE and _ridge_seed[k] == 1):
 			q.append(k)
-			done[k] = 1
+			dist[k] = 0
 
 	var head := 0
+	var dirs_card := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs_all := [
+		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+		Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1),
+	]
 	while head < q.size():
 		var k := q[head]
 		head += 1
 		var v: int = _fb[k] if _fk[k] == K_WATER else _fl[k]
+		var d_cur := dist[k]
 		var i := k % _fw
 		var j := k / _fw
+		# Xen kẽ 4-hướng và 8-hướng để tránh sọc Voronoi chéo 45 độ
+		var dirs: Array = dirs_card if (d_cur % 3 == 0) else dirs_all
+		for o: Vector2i in dirs:
+			var ni: int = i + o.x
+			var nj: int = j + o.y
+			if ni < 0 or nj < 0 or ni >= _fw or nj >= _fd:
+				continue
+			var nk := nj * _fw + ni
+			if dist[nk] < 0 and _fk[nk] == K_TREE:
+				dist[nk] = d_cur + 1
+				_fl[nk] = v
+				q.append(nk)
 
-		for dj in [-1, 0, 1]:
-			for di in [-1, 0, 1]:
-				if di == 0 and dj == 0:
+
+func _smooth_outer_tree_dunes() -> void:
+	var n := _fw * _fd
+	var near_playable := PackedByteArray()
+	near_playable.resize(n)
+	for j in _fd:
+		for i in _fw:
+			var k := j * _fw + i
+			var kk := _fk[k]
+			if kk == K_GROUND or kk == K_STAIR or kk == K_WATER:
+				for dj in range(-3, 4):
+					for di in range(-3, 4):
+						var ni: int = i + di
+						var nj: int = j + dj
+						if ni >= 0 and nj >= 0 and ni < _fw and nj < _fd:
+							near_playable[nj * _fw + ni] = 1
+
+	var buf := PackedFloat32Array(_fy)
+	for _pass in 4:
+		for j in range(1, _fd - 1):
+			for i in range(1, _fw - 1):
+				var k := j * _fw + i
+				if _fk[k] != K_TREE or near_playable[k] == 1:
 					continue
-				var ni: int = i + di
-				var nj: int = j + dj
-				if ni < 0 or nj < 0 or ni >= _fw or nj >= _fd:
-					continue
-				var nk := nj * _fw + ni
-				if done[nk] == 0 and _fk[nk] == K_TREE:
-					done[nk] = 1
-					_fl[nk] = v
-					q.append(nk)
+				var sum := _fy[k] * 2.0
+				var cnt := 2.0
+				for nk in [k - 1, k + 1, k - _fw, k + _fw]:
+					if _fk[nk] != K_VOID:
+						sum += _fy[nk]
+						cnt += 1.0
+				buf[k] = sum / cnt
+		_fy = PackedFloat32Array(buf)
 
 
 func _apply_dune_waves() -> void:
@@ -374,30 +426,36 @@ func _carve_pit_flat(pit: Rect2, pit_y: float, stair: Array) -> void:
 	var sz0: float = stair[1]
 	var sx1: float = stair[2]
 	var sz1: float = stair[3]
+	var stair_on_south := absf(sz0 - z1) < 0.5
+	var stair_on_north := absf(sz1 - z0) < 0.5
 
 	for j in range(j_min, j_max + 1):
 		for i in range(i_min, i_max + 1):
 			var k := j * _fw + i
+			# Bảo toàn dốc cầu thang đã rải tuyến tính bởi _apply_stair_ramp
+			if _fk[k] == K_STAIR:
+				continue
 			var x := _fx(i)
 			var z := _fz(j)
 
-			# Nếu nằm trong vùng cầu thang dẫn vào hố
-			if x >= sx0 and x <= sx1 and z >= minf(sz0, sz1) and z <= maxf(sz0, sz1):
-				var t: float = (z - sz0) / maxf(0.001, sz1 - sz0)
-				t = clampf(t, 0.0, 1.0)
-				_fy[k] = lerpf(stair[5], stair[6], t)
-				_fpaving[k] = 1.0
-				_fk[k] = K_STAIR
-				continue
+			var d_side := minf(x - x0, x1 - x)
+			var d_north := z - z0
+			var d_south := z1 - z
+			# Mở thông miệng cầu thang (x in [sx0..sx1]) không dựng gờ mép 7.0m chắn cửa vào hố
+			if x >= sx0 - 0.1 and x <= sx1 + 0.1:
+				if stair_on_south and z >= z1 - 1.5:
+					d_south = 2.0
+				if stair_on_north and z <= z0 + 1.5:
+					d_north = 2.0
 
-			# Vát mép viền hố 1m
-			var d_edge := minf(minf(x - x0, x1 - x), minf(z - z0, z1 - z))
+			var d_edge := minf(d_side, minf(d_north, d_south))
 			if d_edge < 0.0:
 				continue
 			elif d_edge < 1.0:
 				var t := d_edge / 1.0
 				_fy[k] = lerpf(L.THEM_Y, pit_y, t)
 				_fpaving[k] = 1.0
+				_fk[k] = K_GROUND
 			else:
 				_fy[k] = pit_y
 				_fpaving[k] = 1.0
@@ -456,6 +514,39 @@ func _y(h: int) -> float:
 	return L.y_from_h(h)
 
 
+func _seed_ridge_poly(poly: PackedVector2Array, h: int) -> void:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for v in poly:
+		lo = lo.min(v)
+		hi = hi.max(v)
+	var j_min := maxi(0, floori((lo.y - L.OZ) / L.FS))
+	var j_max := mini(_fd - 1, ceili((hi.y - L.OZ) / L.FS))
+	var i_min := maxi(0, floori((lo.x - L.OX) / L.FS))
+	var i_max := mini(_fw - 1, ceili((hi.x - L.OX) / L.FS))
+	for j in range(j_min, j_max + 1):
+		for i in range(i_min, i_max + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_TREE and Geometry2D.is_point_in_polygon(Vector2(_fx(i), _fz(j)), poly):
+				_fl[k] = h
+				_ridge_seed[k] = 1
+
+
+func _fill_ground_rect(x0: float, z0: float, x1: float, z1: float, h: int, paved: bool) -> void:
+	var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
+	var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
+	var j_min := maxi(0, floori((z0 - L.OZ) / L.FS))
+	var j_max := mini(_fd - 1, ceili((z1 - L.OZ) / L.FS))
+	for j in range(j_min, j_max + 1):
+		for i in range(i_min, i_max + 1):
+			var k := j * _fw + i
+			if _fk[k] != K_VOID:
+				_fk[k] = K_GROUND
+				_fl[k] = h
+				if paved:
+					_fpaving[k] = 1.0
+
+
 func _fpoly(poly: PackedVector2Array, kind: int, h: int, bank: int) -> void:
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
@@ -479,35 +570,23 @@ func _fpoly(poly: PackedVector2Array, kind: int, h: int, bank: int) -> void:
 				_fb[k] = bank
 
 
-func _mark_paving_blob(cx: float, cz: float, rx: float, rz: float, seed: int) -> void:
+func _mark_splat_blob(cx: float, cz: float, rx: float, rz: float, seed: int, is_paving: bool) -> void:
 	var poly := _blob(cx, cz, rx, rz, seed)
-	for j in _fd:
-		for i in _fw:
-			var k := j * _fw + i
-			if _fk[k] != K_VOID and Geometry2D.is_point_in_polygon(Vector2(_fx(i), _fz(j)), poly):
-				_fpaving[k] = 1.0
-
-
-func _mark_dirt_blob(cx: float, cz: float, rx: float, rz: float, seed: int) -> void:
-	var poly := _blob(cx, cz, rx, rz, seed)
-	for j in _fd:
-		for i in _fw:
-			var k := j * _fw + i
-			if _fk[k] != K_VOID and Geometry2D.is_point_in_polygon(Vector2(_fx(i), _fz(j)), poly):
-				_fdirt[k] = 1.0
-
-
-func _mark_paving_rect(x0: float, z0: float, x1: float, z1: float) -> void:
-	var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
-	var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
-	var j_min := maxi(0, floori((z0 - L.OZ) / L.FS))
-	var j_max := mini(_fd - 1, ceili((z1 - L.OZ) / L.FS))
-
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for v in poly:
+		lo = lo.min(v)
+		hi = hi.max(v)
+	var j_min := maxi(0, floori((lo.y - L.OZ) / L.FS))
+	var j_max := mini(_fd - 1, ceili((hi.y - L.OZ) / L.FS))
+	var i_min := maxi(0, floori((lo.x - L.OX) / L.FS))
+	var i_max := mini(_fw - 1, ceili((hi.x - L.OX) / L.FS))
+	var target := _fpaving if is_paving else _fdirt
 	for j in range(j_min, j_max + 1):
 		for i in range(i_min, i_max + 1):
 			var k := j * _fw + i
-			if _fk[k] != K_VOID:
-				_fpaving[k] = 1.0
+			if _fk[k] != K_VOID and Geometry2D.is_point_in_polygon(Vector2(_fx(i), _fz(j)), poly):
+				target[k] = 1.0
 
 
 func _fline(pts: PackedVector2Array, width: float, kind: int, h: int, bank: int, is_paving: bool) -> void:
@@ -614,7 +693,7 @@ func _build_environment() -> void:
 	sun.set_script(load(S_CYCLE))
 	sun.set("sun", sun)
 	sun.set("current_time", 0.5)
-	sun.set("allow_manual_switch", false)
+	sun.set("handle_input", false)
 	_add(env_root, sun)
 
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -645,7 +724,8 @@ func _build_environment() -> void:
 func _build_terrain() -> void:
 	var terrain: Node3D = TERRAIN_SCRIPT.new()
 	terrain.name = "Terrain"
-	terrain.data = _tdata
+	var ext_data := ResourceLoader.load(TERRAIN_DATA_PATH, "", ResourceLoader.CACHE_MODE_REPLACE) as ForestTerrainData
+	terrain.data = ext_data if ext_data != null else _tdata
 	terrain.material = load(TERRAIN_MAT)
 	terrain.rebuild()
 	_add(_root, terrain)

@@ -90,8 +90,22 @@ const ZONES := [
 	# 5. East Ruins Plateau & Pyramid Terrace (h = 3)
 	["CaoNguyenTanTich", 3, 42, -4, 20, 24, 501],
 	["Secret04_Crypt", 3, 40, -30, 9, 8, 502],
-	["ThemKimTuThap", 3, 94, -4, 40, 42, 503],
+	["ThemKimTuThap_Center", 3, 98, -4, 36, 26, 503],
+	["ThemKimTuThap_Quiz1Wing", 3, 74, -26, 21, 20, 505],
+	["ThemKimTuThap_Quiz2Wing", 3, 74, 18, 21, 20, 506],
 	["PyramidAvenue", 3, 76, -4, 24, 8, 504],
+]
+
+## Gờ núi cát viền ngoài (K_TREE height seeds) bao bọc Thung lũng, Khu vực khóa & Biển cát
+const RIDGE_BLOBS := [
+	[-118, -58, 18, 28, 5, 601], # Tường núi Tây Khu Vực Khóa
+	[-90, -86, 26, 16, 5, 602],  # Tường núi Bắc Khu Vực Khóa
+	[-106, -24, 20, 14, 5, 603], # Tường núi Nam Khu Vực Khóa (chừa cổ họng (-68, -32))
+	[-62, -74, 18, 16, 5, 604],  # Vách nối Hồ Núi - Khu Vực Khóa
+	[-118, 80, 26, 22, 4, 605],  # Cồn cát cao góc Tây Nam
+	[-58, 94, 24, 14, 4, 606],   # Vách núi Nam bọc sau Secret 01
+	[68, -86, 36, 18, 5, 607],   # Dãy đụn cát Đông Bắc
+	[92, 76, 38, 22, 4, 608],    # Dãy đụn cát Đông Nam
 ]
 
 ## Vùng làm phẳng tuyệt đối (không có gợn sóng cồn cát dune wave)

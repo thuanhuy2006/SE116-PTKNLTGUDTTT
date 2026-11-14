@@ -6,7 +6,11 @@ extends SceneTree
 
 const BUILDER_SCRIPT := preload("res://tools/desert_v3_builder.gd")
 
-func _init() -> void:
+func _initialize() -> void:
+	call_deferred("_run_build")
+
+
+func _run_build() -> void:
 	print("=== BẮT ĐẦU DỰNG MAP DESERT REGION V3 ===")
 	var builder = BUILDER_SCRIPT.new()
 	var err: int = builder.build()

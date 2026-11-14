@@ -6,7 +6,11 @@ const TERRAIN_RES := "res://levels/desert/desert_region_v3_terrain.res"
 const DECOR_SCN := "res://levels/desert/desert_region_v3_decor.scn"
 const LEVEL_TSCN := "res://levels/desert/desert_region_v3.tscn"
 
-func _init() -> void:
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
 	print("--- BẮT ĐẦU KIỂM TRA ĐỊA HÌNH & BỐ CỤC DESERT V3 ---")
 	var success := true
 
@@ -47,6 +51,16 @@ func _init() -> void:
 		push_error("Quiz2Pit floor sai cao độ: %.2fm thay vì 5.8m" % q2_h)
 		success = false
 
+	# Kiểm tra miệng cầu thang Quiz 1 & Quiz 2 thông mượt (không có gờ 7.0m chắn lối)
+	var q1_mouth_h := tdata.height_at(74.0, -15.5)
+	var q2_mouth_h := tdata.height_at(74.0, 7.5)
+	var q1_mid_h := tdata.height_at(74.0, -13.0)
+	var q2_mid_h := tdata.height_at(74.0, 5.0)
+	print("  ✓ Miệng thang Quiz1 (-15.5)=%.2fm, giữa=%.2fm; Quiz2 (7.5)=%.2fm, giữa=%.2fm" % [q1_mouth_h, q1_mid_h, q2_mouth_h, q2_mid_h])
+	if absf(q1_mouth_h - 5.8) > 0.1 or absf(q2_mouth_h - 5.8) > 0.1 or absf(q1_mid_h - 6.4) > 0.15 or absf(q2_mid_h - 6.4) > 0.15:
+		push_error("Miệng cầu thang Quiz bị gờ chắn hoặc dốc sai!")
+		success = false
+
 	# Kiểm tra Thềm Kim Tự Tháp (~7.0m)
 	var them_h := tdata.height_at(60.0, -4.0)
 	print("  ✓ ThemKimTuThap Avenue (60, -4): %.2fm (kỳ vọng ~7.0m)" % them_h)
@@ -81,6 +95,15 @@ func _init() -> void:
 	print("  ✓ Số lượng GridMap nodes trong scene: %d (kỳ vọng 0)" % gridmaps.size())
 	if gridmaps.size() != 0:
 		push_error("Phát hiện %d node GridMap trong desert_region_v3.tscn!" % gridmaps.size())
+		success = false
+
+	var sun_node := root.get_node_or_null("Environment/Sun")
+	var hud_node := root.get_node_or_null("HUD")
+	if sun_node == null or sun_node.get_script() == null or bool(sun_node.get("handle_input")) != false:
+		push_error("Environment/Sun thiếu script day_night_cylce.gd hoặc handle_input != false!")
+		success = false
+	if hud_node == null or hud_node.get_script() == null or not String(hud_node.get_script().resource_path).ends_with("jungle_hud.gd"):
+		push_error("HUD thiếu script res://ui/jungle_hud.gd!")
 		success = false
 
 	# 4. Kiểm tra ForestTerrain trong scene
