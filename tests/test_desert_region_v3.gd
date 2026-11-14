@@ -188,19 +188,109 @@ func _run_tests() -> void:
 			await process_frame
 		_assert(goal.visible == true and goal.monitoring == true, "NextMapPortalGoal được kích hoạt khi Arena06 cleared")
 
-	# Puzzles
-	_assert(scene.get_node_or_null("Gameplay/MainPuzzles/Puzzle01_VillageWellSwitch") != null, "Có Puzzle01_VillageWellSwitch")
-	_assert(scene.get_node_or_null("Gameplay/MainPuzzles/Puzzle02_WatchtowerLightBeam") != null, "Có Puzzle02_WatchtowerLightBeam")
-	_assert(scene.get_node_or_null("Gameplay/MainPuzzles/Puzzle03_TempleTorchHieroglyph") != null, "Có Puzzle03_TempleTorchHieroglyph")
+	# Puzzles + Runtime Behavioral Checks (Puzzle02 & Puzzle03)
+	var p01 := scene.get_node_or_null("Gameplay/MainPuzzles/Puzzle01_VillageWellSwitch")
+	var p02 := scene.get_node_or_null("Gameplay/MainPuzzles/Puzzle02_WatchtowerLightBeam")
+	var p03 := scene.get_node_or_null("Gameplay/MainPuzzles/Puzzle03_TempleTorchHieroglyph")
+	_assert(p01 != null, "Có Puzzle01_VillageWellSwitch")
+	_assert(p02 != null, "Có Puzzle02_WatchtowerLightBeam")
+	_assert(p03 != null, "Có Puzzle03_TempleTorchHieroglyph")
+
+	# Chờ SolarMirror & LightObelisk & RootGate cập nhật qua physics_frame
+	for _f in range(8):
+		await physics_frame
+
+	if p02 != null:
+		var m02 := p02.get_node_or_null("WatchtowerSolarMirror")
+		var o02 := p02.get_node_or_null("WatchtowerObelisk")
+		var g02 := p02.get_node_or_null("WatchtowerCacheGate")
+		_assert(m02 != null and m02.get_node_or_null("CollisionShape3D") != null, "Puzzle02 có WatchtowerSolarMirror kèm CollisionShape3D")
+		_assert(o02 != null and o02.get_node_or_null("CollisionShape3D") != null, "Puzzle02 có WatchtowerObelisk kèm CollisionShape3D")
+		_assert(o02 != null and bool(o02.get("is_on")) == false, "Puzzle02: ban đầu WatchtowerObelisk chưa bật (gương 0°)")
+		_assert(g02 != null and bool(g02.get("is_open")) == false, "Puzzle02: ban đầu WatchtowerCacheGate còn đóng")
+
+		if m02 != null and m02.has_method("on_tail_hit"):
+			m02.call("on_tail_hit", Vector3.ZERO, false)
+			m02.call("on_tail_hit", Vector3.ZERO, false)
+		for _f in range(8):
+			await physics_frame
+
+		_assert(o02 != null and bool(o02.get("is_on")) == true, "Puzzle02: xoay gương 90° chiếu trúng WatchtowerObelisk (is_on = true)")
+		_assert(g02 != null and bool(g02.get("is_open")) == true, "Puzzle02: WatchtowerCacheGate mở (is_open = true)")
+
+	if p03 != null:
+		var m03 := p03.get_node_or_null("TempleSolarMirror")
+		var o03 := p03.get_node_or_null("TempleObelisk")
+		var d03 := p03.get_node_or_null("TempleHieroglyphDial")
+		var t03 := p03.get_node_or_null("TempleTotem")
+		var g03 := p03.get_node_or_null("TempleSanctumGate")
+		_assert(m03 != null, "Puzzle03 có TempleSolarMirror")
+		_assert(d03 != null and d03.get_node_or_null("CollisionShape3D") != null, "Puzzle03 có TempleHieroglyphDial kèm CollisionShape3D")
+		_assert(o03 != null and bool(o03.get("is_on")) == false, "Puzzle03: ban ngày TempleObelisk chưa bật (require_night = true)")
+		_assert(g03 != null and bool(g03.get("is_open")) == false, "Puzzle03: ban đầu TempleSanctumGate còn đóng")
+
+		# Kích hoạt ban đêm qua TempleTotem và xoay HieroglyphDial (1 -> 2 -> 3 -> 0)
+		var dn := scene.get_tree().root.get_node_or_null("DayNight")
+		var wait_s: float = (float(dn.get("warning_time")) + 0.25) if dn != null else 1.5
+		if t03 != null and t03.has_method("_trigger_totem"):
+			if dn == null or not bool(dn.get("is_night")):
+				t03.call("_trigger_totem")
+		if d03 != null and d03.has_method("on_tail_hit"):
+			for _hit in range(3):
+				d03.call("on_tail_hit", Vector3.ZERO, false)
+		# DayNight.set_night() chờ DayNight.warning_time (= cycle_duration * 0.5) trước khi đổi is_night
+		await create_timer(wait_s).timeout
+		for _f in range(8):
+			await physics_frame
+
+		_assert(dn != null and bool(dn.get("is_night")) == true, "Puzzle03: TempleTotem đã chuyển DayNight sang ban đêm (is_night = true)")
+		_assert(d03 != null and bool(d03.get("is_on")) == true, "Puzzle03: TempleHieroglyphDial khớp mặt target (is_on = true)")
+		_assert(o03 != null and bool(o03.get("is_on")) == true, "Puzzle03: ban đêm TempleObelisk nhận tia trăng (is_on = true)")
+		_assert(g03 != null and bool(g03.get("is_open")) == true, "Puzzle03: TempleSanctumGate mở khi Dial & Obelisk cùng bật (is_open = true)")
+
+		# Trả lại trạng thái ban ngày sạch cho DayNight (chờ hết cooldown = 0.2s)
+		await create_timer(0.3).timeout
+		if dn != null and bool(dn.get("is_night")) and dn.has_method("toggle"):
+			dn.call("toggle")
+			await create_timer(wait_s).timeout
 
 	# Secret Areas
 	_assert(scene.get_node_or_null("Gameplay/SecretAreas/NWLockedZone") != null, "Có NWLockedZone")
 	_assert(scene.get_node_or_null("Gameplay/SecretAreas/Secret01_HammerCliffGrotto") != null, "Có Secret01_HammerCliffGrotto")
-	_assert(scene.get_node_or_null("Gameplay/SecretAreas/Secret02_FanBuriedOasisVault") != null, "Có Secret02_FanBuriedOasisVault")
+	var s02 := scene.get_node_or_null("Gameplay/SecretAreas/Secret02_FanBuriedOasisVault")
+	_assert(s02 != null, "Có Secret02_FanBuriedOasisVault")
+	if s02 != null:
+		var sand02 := s02.get_node_or_null("BlowableSand_S02") as Node3D
+		var seal02 := s02.get_node_or_null("FanSeal_S02") as Node3D
+		_assert(sand02 != null and seal02 != null and sand02.global_position.distance_to(seal02.global_position) >= 1.5,
+			"Secret02: BlowableSand_S02 và FanSeal_S02 tách rời (>= 1.5m)")
 	_assert(scene.get_node_or_null("Gameplay/SecretAreas/Secret03_GunLakeTargetIsland") != null, "Có Secret03_GunLakeTargetIsland")
 	_assert(scene.get_node_or_null("Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt") != null, "Có Secret04_HammerAndFanRuinsCrypt")
 
-	# Player, HUD, Sun, Checkpoints, KillZone
+	# Kiểm tra Packed CollisionShape3D được giữ nguyên qua PackedScene.pack()
+	var collider_paths := [
+		"Gameplay/Arenas/NextMapPortalGoal/CollisionShape3D",
+		"Gameplay/Quizzes/PyramidApproachGrandGate/PyramidApproachBarrier/Body/CollisionShape3D",
+		"Gameplay/Arenas/Arena02_DunesCanyonAmbush/TriggerShape",
+		"Gameplay/Arenas/Arena03_OasisBanditCamp/TriggerShape",
+		"Gameplay/Arenas/Arena04_TempleCourtyard/TriggerShape",
+		"Gameplay/Arenas/Arena05_RuinsPlateau/TriggerShape",
+		"Gameplay/Arenas/Arena06_PyramidSummitBoss/TriggerShape",
+		"Gameplay/Quizzes/Quiz1Zone/CollisionShape3D",
+		"Gameplay/Quizzes/Quiz2Zone/CollisionShape3D",
+		"Gameplay/MainPuzzles/Puzzle02_WatchtowerLightBeam/WatchtowerZone/CollisionShape3D",
+		"Gameplay/MainPuzzles/Puzzle03_TempleTorchHieroglyph/TempleZone/CollisionShape3D",
+		"Gameplay/MainPuzzles/Puzzle01_VillageWellSwitch/WellSwitch/CollisionShape3D",
+		"Gameplay/SecretAreas/Secret02_FanBuriedOasisVault/PressureSwitch_S02/CollisionShape3D",
+		"Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt/CryptLiftPlatform/CollisionShape3D",
+		"Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt/CryptPlinth/CollisionShape3D",
+		"Gameplay/KillZone/CollisionShape3D",
+	]
+	for cp in collider_paths:
+		var col_node := scene.get_node_or_null(cp) as CollisionShape3D
+		_assert(col_node != null and col_node.shape != null, "Packed collider tồn tại: %s" % cp)
+
+	# Player, HUD, Sun, Checkpoints, HintStones, KillZone
 	var player := scene.get_node_or_null("Player")
 	_assert(player != null, "Scene có Player (Foxy3D)")
 	var hud := scene.get_node_or_null("HUD")
@@ -211,6 +301,10 @@ func _run_tests() -> void:
 	_assert(checkpoints_group != null and checkpoints_group.get_child_count() == 6, "Có đủ 6 Checkpoints trong Gameplay/Checkpoints")
 	var hint_group := scene.get_node_or_null("Gameplay/HintStones")
 	_assert(hint_group != null and hint_group.get_child_count() >= 5, "Có ít nhất 5 HintStones")
+	if hint_group != null:
+		for hs in hint_group.get_children():
+			var hs_col := hs.get_node_or_null("CollisionShape3D") as CollisionShape3D
+			_assert(hs_col != null and hs_col.shape != null, "HintStone %s có packed CollisionShape3D" % hs.name)
 	var kill_zone := scene.get_node_or_null("Gameplay/KillZone")
 	_assert(kill_zone != null, "Có Gameplay/KillZone tại y = -6m")
 

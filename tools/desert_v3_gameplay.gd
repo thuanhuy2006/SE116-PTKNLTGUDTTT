@@ -28,9 +28,9 @@ const S_ARENA := preload("res://components/arena_encounter.gd")
 const S_DAY_NIGHT_ZONE := preload("res://components/day_night_zone.gd")
 const S_PRESSURE_SWITCH := preload("res://components/puzzle/pressure_switch.gd")
 const S_PUSH_BOULDER := preload("res://components/hazards/push_boulder.gd")
-const S_SOLAR_MIRROR := preload("res://components/puzzle/solar_mirror.gd")
-const S_LIGHT_OBELISK := preload("res://components/puzzle/light_obelisk.gd")
-const S_HIEROGLYPH_DIAL := preload("res://components/puzzle/hieroglyph_dial.gd")
+const SOLAR_MIRROR_SCENE := preload("res://entities/objects/desert/solar_mirror.tscn")
+const LIGHT_OBELISK_SCENE := preload("res://entities/objects/desert/light_obelisk.tscn")
+const HIEROGLYPH_DIAL_SCENE := preload("res://entities/objects/desert/hieroglyph_dial.tscn")
 const S_WEAPON_OBSTACLE := preload("res://components/puzzle/weapon_obstacle.gd")
 const S_WEAPON_SWITCH := preload("res://components/puzzle/weapon_switch.gd")
 const S_WEAPON_PUSH_BOULDER := preload("res://components/puzzle/weapon_push_boulder.gd")
@@ -258,7 +258,7 @@ func _build_arenas() -> void:
 	goal_box.size = Vector3(3.0, 3.0, 3.0)
 	goal_cs.shape = goal_box
 	goal_cs.position.y = 1.5
-	goal.add_child(goal_cs)
+	_add(goal, goal_cs)
 
 	# Hình ảnh cổng dịch chuyển vàng óng
 	var goal_vis := MeshInstance3D.new()
@@ -304,6 +304,7 @@ func _build_main_puzzles() -> void:
 	_seed(p01, "Seed_VillageWell", Vector3(-8.0, 0.0, 2.0))
 
 	# 2. Puzzle02_WatchtowerLightBeam ((-22, 4) on ThapCanhCo, y = 9.0m)
+	# Đặt trên phần sân phẳng phía Bắc/Đông của Tháp Canh (tháp chiếm x[-2.8..2.8], z[-2.8..2.8])
 	var p02 := _group(_main_puzzles, "Puzzle02_WatchtowerLightBeam")
 	p02.position = Vector3(-22.0, 9.0, 4.0)
 	_day_night_zone(p02, "WatchtowerZone", Vector3.ZERO, Vector3(24.0, 16.0, 24.0), "Tháp Canh Cổ", false)
@@ -311,72 +312,82 @@ func _build_main_puzzles() -> void:
 	# Trụ Nhật Nguyệt
 	var totem02: Node3D = SUN_MOON_TOTEM_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	totem02.name = "WatchtowerTotem"
-	totem02.position = Vector3(-2.0, 0.0, 2.0)
+	totem02.position = Vector3(-4.5, 0.0, -1.5)
 	_add(p02, totem02)
 
-	# Gương SolarMirror phát tia
-	var mirror02: Node3D = S_SOLAR_MIRROR.new()
+	# Gương SolarMirror phát tia (mặc định 0°, xoay 2 lần bằng đuôi -> 90° chiếu về Đông +X)
+	var mirror02: Node3D = SOLAR_MIRROR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	mirror02.name = "WatchtowerSolarMirror"
-	mirror02.position = Vector3(-2.0, 0.0, -2.0)
+	mirror02.position = Vector3(-4.5, 0.0, -4.5)
 	mirror02.set("is_emitter", true)
-	mirror02.set("beam_angle_deg", 90.0) # Chiếu về hướng Đông
+	mirror02.set("beam_angle_deg", 0.0)
 	_add(p02, mirror02)
 
 	# Obelisk nhận tia
-	var obelisk02: Node3D = S_LIGHT_OBELISK.new()
+	var obelisk02: Node3D = LIGHT_OBELISK_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	obelisk02.name = "WatchtowerObelisk"
-	obelisk02.position = Vector3(4.0, 0.0, -2.0)
+	obelisk02.position = Vector3(4.5, 0.0, -4.5)
 	obelisk02.set("require_night", false)
 	obelisk02.set("latch_when_lit", true)
 	_add(p02, obelisk02)
 
 	# Cổng kho báu Tháp Canh
-	var gate02 := _root_gate(p02, "WatchtowerCacheGate", Vector3(4.0, 0.0, 1.0), PI * 0.5, 3.5, 3.0, [obelisk02], true, true)
-	_chest(p02, "Chest_Watchtower", Vector3(6.0, 0.0, 1.0), 20, false, "Rương Tháp Canh")
-	_seed(p02, "Seed_Watchtower", Vector3(6.0, 0.0, 3.0))
+	var gate02 := _root_gate(p02, "WatchtowerCacheGate", Vector3(4.8, 0.0, -1.5), PI * 0.5, 3.5, 3.0, [obelisk02], true, true)
+	_chest(p02, "Chest_Watchtower", Vector3(6.2, 0.0, 0.5), 20, false, "Rương Tháp Canh")
+	_seed(p02, "Seed_Watchtower", Vector3(6.2, 0.0, 1.8))
 
 	# 3. Puzzle03_TempleTorchHieroglyph ((14, -64) on DenCoSaThach, y = 13.0m)
+	# Sân đền phẳng [-12..12] x [-10..12], tránh SandstoneTemple/BaseCol [-5.8..5.8] x [-4.8..4.8]
 	var p03 := _group(_main_puzzles, "Puzzle03_TempleTorchHieroglyph")
 	p03.position = Vector3(14.0, 13.0, -64.0)
 	_day_night_zone(p03, "TempleZone", Vector3.ZERO, Vector3(32.0, 16.0, 32.0), "Đền Cổ Sa Thạch", false)
 
-	# Trụ Nhật Nguyệt đền
+	# Trụ Nhật Nguyệt đền (cánh Đông)
 	var totem03: Node3D = SUN_MOON_TOTEM_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	totem03.name = "TempleTotem"
-	totem03.position = Vector3(-4.0, 0.0, 4.0)
+	totem03.position = Vector3(8.5, 0.0, 6.0)
 	_add(p03, totem03)
 
-	# Trụ Phù Điêu HieroglyphDial
-	var dial03: Node3D = S_HIEROGLYPH_DIAL.new()
+	# Trụ Phù Điêu HieroglyphDial (cánh Tây)
+	var dial03: Node3D = HIEROGLYPH_DIAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	dial03.name = "TempleHieroglyphDial"
-	dial03.position = Vector3(0.0, 0.0, 2.0)
+	dial03.position = Vector3(-7.5, 0.0, 2.0)
 	dial03.set("current_face", 1)
 	dial03.set("target_face", 0)
 	_add(p03, dial03)
 
-	# 2 Đuốc Kim Tự Tháp 2 bên
+	# 2 Đuốc Kim Tự Tháp 2 bên bậc thềm phía Nam đền
 	var torch1: Node3D = PYRAMID_TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	torch1.name = "TempleTorchLeft"
-	torch1.position = Vector3(-4.0, 0.0, -2.0)
+	torch1.position = Vector3(-5.0, 0.0, 5.5)
 	_add(p03, torch1)
 
 	var torch2: Node3D = PYRAMID_TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	torch2.name = "TempleTorchRight"
-	torch2.position = Vector3(4.0, 0.0, -2.0)
+	torch2.position = Vector3(5.0, 0.0, 5.5)
 	_add(p03, torch2)
 
-	# Obelisk đền
-	var obelisk03: Node3D = S_LIGHT_OBELISK.new()
+	# Gương SolarMirror đền chiếu tia hướng Bắc (-Z, beam_angle_deg = 180.0) về TempleObelisk
+	var mirror03: Node3D = SOLAR_MIRROR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	mirror03.name = "TempleSolarMirror"
+	mirror03.position = Vector3(8.5, 0.0, 3.0)
+	mirror03.set("is_emitter", true)
+	mirror03.set("beam_angle_deg", 180.0)
+	_add(p03, mirror03)
+
+	# Obelisk đền (cần ban đêm từ TempleTotem + tia sáng từ TempleSolarMirror)
+	var obelisk03: Node3D = LIGHT_OBELISK_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	obelisk03.name = "TempleObelisk"
-	obelisk03.position = Vector3(0.0, 0.0, -2.0)
-	obelisk03.set("any_time", true)
+	obelisk03.position = Vector3(8.5, 0.0, -2.5)
+	obelisk03.set("require_night", true)
+	obelisk03.set("any_time", false)
 	obelisk03.set("latch_when_lit", true)
 	_add(p03, obelisk03)
 
-	# Cổng Thần Điện
-	var gate03 := _root_gate(p03, "TempleSanctumGate", Vector3(0.0, 0.0, -5.0), 0.0, 4.0, 3.5, [dial03, obelisk03], true, true)
-	_chest(p03, "Chest_TempleSanctum", Vector3(0.0, 0.0, -8.0), 35, true, "Di Vật Đền Cổ")
-	_seed(p03, "Seed_TempleSanctum", Vector3(0.0, 0.0, -10.0))
+	# Cổng Thần Điện (cánh Đông Bắc, tránh BaseCol và cầu thang Bắc x[-4..4])
+	var gate03 := _root_gate(p03, "TempleSanctumGate", Vector3(8.5, 0.0, -5.0), 0.0, 4.0, 3.5, [dial03, obelisk03], true, true)
+	_chest(p03, "Chest_TempleSanctum", Vector3(8.5, 0.0, -7.8), 35, true, "Di Vật Đền Cổ")
+	_seed(p03, "Seed_TempleSanctum", Vector3(10.0, 0.0, -7.8))
 
 
 # =====================================================================
@@ -423,9 +434,9 @@ func _build_secret_areas() -> void:
 	# Đụn cát + rào cản Quạt
 	var sand_pile02: Node3D = S_BLOWABLE_SAND.new()
 	sand_pile02.name = "BlowableSand_S02"
-	sand_pile02.position = BUILDER.p_at(-2.0, 20.0)
+	sand_pile02.position = BUILDER.p_at(-2.0, 19.5)
 	_add(s02, sand_pile02)
-	_weapon_obstacle(s02, "FanSeal_S02", BUILDER.p_at(-2.0, 20.0), 1, Vector3(3.5, 2.5, 2.0))
+	_weapon_obstacle(s02, "FanSeal_S02", BUILDER.p_at(-2.0, 21.5), 1, Vector3(3.5, 2.5, 2.0))
 
 	# Đá đẩy bằng Quạt + công tắc
 	_weapon_push_boulder(s02, "FanBoulder_S02", BUILDER.p_at(-2.0, 24.0), &"Fan", 3)
@@ -477,7 +488,7 @@ func _build_secret_areas() -> void:
 	var l_box := BoxShape3D.new()
 	l_box.size = Vector3(3.0, 0.4, 3.0)
 	lift_cs.shape = l_box
-	lift.add_child(lift_cs)
+	_add(lift, lift_cs)
 
 	# Bệ đá cao sandstone plinth bên cạnh
 	var plinth := StaticBody3D.new()
@@ -499,7 +510,8 @@ func _build_secret_areas() -> void:
 	plinth_shape.size = Vector3(4.0, 5.0, 4.0)
 	plinth_cs.shape = plinth_shape
 	plinth_cs.position.y = 2.5
-	plinth.add_child(plinth_cs)
+	plinth_cs.name = "CollisionShape3D"
+	_add(plinth, plinth_cs)
 
 	# Rương và hạt trên đỉnh bệ cao
 	_chest(s04, "Chest_S04", BUILDER.p_at(40.0, -34.0, 5.0), 50, true, "Kho Báu Lưỡng Khí")
@@ -552,7 +564,7 @@ func _build_kill_zone() -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(360.0, 4.0, 300.0)
 	cs.shape = box
-	kz.add_child(cs)
+	_add(kz, cs)
 
 
 func _build_player_and_hud() -> void:
@@ -637,7 +649,7 @@ func _root_gate(parent: Node, gate_name: String, pos: Vector3, yaw: float, width
 	shape.size = Vector3(width, height + 2.0, 0.6)
 	cs.shape = shape
 	cs.position.y = (height + 2.0) * 0.5
-	body.add_child(cs)
+	_add(body, cs)
 
 	var src_paths: Array[NodePath] = []
 	for s in sources:
@@ -714,7 +726,7 @@ func _brazier(parent: Node, brazier_name: String, pos: Vector3) -> StaticBody3D:
 	col_shape.height = 1.4
 	cs.shape = col_shape
 	cs.position.y = 0.7
-	b.add_child(cs)
+	_add(b, cs)
 
 	return b
 
@@ -732,7 +744,7 @@ func _day_night_zone(parent: Node, zone_name_node: String, center: Vector3, size
 	var box := BoxShape3D.new()
 	box.size = size
 	cs.shape = box
-	z.add_child(cs)
+	_add(z, cs)
 
 	return z
 
@@ -751,7 +763,7 @@ func _arena(parent: Node, arena_name: String, pos: Vector3, radius: float, title
 	cyl.height = 8.0
 	cs.shape = cyl
 	cs.position.y = 4.0
-	a.add_child(cs)
+	_add(a, cs)
 
 	var w1 := Node3D.new()
 	w1.name = "Wave1"
@@ -830,7 +842,7 @@ func _pressure_switch(parent: Node, switch_name: String, pos: Vector3, heavy: bo
 	shape.height = 0.4
 	cs.shape = shape
 	cs.position.y = 0.2
-	s.add_child(cs)
+	_add(s, cs)
 
 	return s
 
@@ -869,7 +881,7 @@ func _hint_stone(parent: Node, stone_name: String, pos: Vector3, text: String) -
 	var s := SphereShape3D.new()
 	s.radius = 3.5
 	cs.shape = s
-	h.add_child(cs)
+	_add(h, cs)
 
 	var vis := MeshInstance3D.new()
 	vis.name = "StoneMesh"
