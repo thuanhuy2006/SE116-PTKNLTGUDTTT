@@ -1,3 +1,4 @@
+@tool
 class_name WeaponSwitch
 extends StaticBody3D
 
@@ -25,15 +26,21 @@ const NAMES := {&"Fan": "Quạt", &"Hammer": "Búa", &"Gun": "Súng", &"Sword": 
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		if get_node_or_null("Visual") == null:
+			_build()
+		return
 	add_to_group("tail_hittable")
 	add_to_group("weapon_switch")
 	if get_node_or_null("Visual") == null:
 		_build()
-	_vis = get_node("Visual")
+	_vis = get_node_or_null("Visual")
 	_spin = get_node_or_null("Visual/Spin")
 
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	if _hint_cd > 0.0:
 		_hint_cd -= delta
 	if is_on and on_time > 0.0:
@@ -81,6 +88,10 @@ func _wrong() -> void:
 
 
 func _build() -> void:
+	for c in get_children():
+		if c.name in ["Pedestal", "Core", "OmniLight3D", "CollisionShape3D", "Visual"] or c is CollisionShape3D or c is MeshInstance3D:
+			remove_child(c)
+			c.free()
 	var v := Node3D.new()
 	v.name = "Visual"
 	add_child(v)

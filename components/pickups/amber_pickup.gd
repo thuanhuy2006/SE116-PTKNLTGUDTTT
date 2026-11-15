@@ -1,3 +1,4 @@
+@tool
 class_name AmberPickup
 extends Area3D
 
@@ -16,6 +17,7 @@ static var total := 0
 
 var _taken := false
 var _vis: Node3D
+var _visual_root: Node3D
 var _t := 0.0
 var _vel := Vector3.ZERO
 var _ground_y := 0.0
@@ -23,21 +25,15 @@ var _flying := false
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		_build_visuals()
+		return
 	collision_layer = 0
 	collision_mask = 0xFFFF
 	monitoring = true
 	monitorable = false
 	add_to_group("amber_pickup")
-	if get_node_or_null("Shape") == null:
-		var cs := CollisionShape3D.new()
-		cs.name = "Shape"
-		cs.shape = Vis.sphere_shape(0.75)
-		cs.position.y = 0.5
-		add_child(cs)
-	_vis = get_node_or_null("Visual")
-	if _vis == null:
-		_vis = _build_visual(amount)
-		add_child(_vis)
+	_build_visuals()
 	body_entered.connect(_on_body)
 	_t = randf() * TAU
 	if pop_out:
@@ -46,7 +42,27 @@ func _ready() -> void:
 		_vel = Vector3(randf_range(-1.5, 1.5), randf_range(5.0, 7.0), randf_range(-1.5, 1.5))
 
 
+func _build_visuals() -> void:
+	if get_node_or_null("VisualRoot") != null:
+		_visual_root = get_node_or_null("VisualRoot")
+		_vis = _visual_root
+		return
+	if get_node_or_null("Visual") != null:
+		_vis = get_node_or_null("Visual")
+		return
+	if get_node_or_null("Shape") == null and get_node_or_null("CollisionShape3D") == null:
+		var cs := CollisionShape3D.new()
+		cs.name = "Shape"
+		cs.shape = Vis.sphere_shape(0.75)
+		cs.position.y = 0.5
+		add_child(cs)
+	_vis = _build_visual(amount)
+	add_child(_vis)
+
+
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	_t += delta
 	if _flying:
 		_vel.y -= 20.0 * delta

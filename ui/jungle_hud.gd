@@ -109,9 +109,11 @@ func _process(delta: float) -> void:
 		if z.get("player_inside"):
 			zone = z
 	if zone:
-		var night: bool = DayNight.is_night
-		var q := "  …" if DayNight.is_switching else "  [Q]"
-		if zone.get("use_charges") and not DayNight.is_switching:
+		var dn: Node = get_node_or_null("/root/DayNight") if is_inside_tree() else null
+		var night: bool = bool(dn.get("is_night")) if dn != null else false
+		var switching: bool = bool(dn.get("is_switching")) if dn != null else false
+		var q := "  …" if switching else "  [Q]"
+		if zone.get("use_charges") and not switching:
 			var c: int = zone.get("charges")
 			q = "  [Q] %s" % ("◆" if c > 0 else "◇ cần nạp ở đền")
 			if zone.call("is_locked", _player_pos()):
