@@ -52,11 +52,20 @@ var _fdirt := PackedFloat32Array()
 var _fpaving := PackedFloat32Array()
 var _fy := PackedFloat32Array()
 var _ridge_seed := PackedByteArray()
+var _island_lock := PackedByteArray()
+var _cliff_lock := PackedByteArray()
 var _ramp := {}
 var _tdata: ForestTerrainData
 var _root: Node3D
 
 static var _cached_terrain_data: ForestTerrainData
+
+
+func is_cliff_locked(x: float, z: float) -> bool:
+	var i := clampi(roundi((x - L.OX) / L.FS), 0, _fw - 1)
+	var j := clampi(roundi((z - L.OZ) / L.FS), 0, _fd - 1)
+	var idx := j * _fw + i
+	return idx < _cliff_lock.size() and _cliff_lock[idx] == 1
 
 
 # =====================================================================
@@ -163,6 +172,10 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_fy.fill(L.VOID_Y)
 	_ridge_seed.resize(n)
 	_ridge_seed.fill(0)
+	_island_lock.resize(n)
+	_island_lock.fill(0)
+	_cliff_lock.resize(n)
+	_cliff_lock.fill(0)
 	_ramp.clear()
 
 	# 1. Đất liền & Dãy đụn cát rìa (seeded trước đường đi & khu vực)
@@ -213,6 +226,15 @@ func _build_fine(save_to_disk: bool = true) -> void:
 		var poly: PackedVector2Array = waters[lk[0]]
 		_fpoly(poly, K_WATER, lk[1], lk[2])
 
+	# Bảo đảm vành đai bờ hồ 5.5m đủ cao >= bank_h (chống hở mép Tây Ao Làng)
+	_ensure_lake_banks()
+
+	# 4b. Đảo giữa hồ (SAU LAKES để không bị K_WATER đè mất)
+	_build_islands()
+
+	# 4c. Vách đá 3 mặt (anti-bypass cliff_lock) bao quanh NWLockedZone & 4 Secret Zones
+	_build_enclosures()
+
 	# 5. Bậc thang sa mạc (Tạo chiếu nghỉ 2 đầu & dốc tuyến tính để Foxy leo mượt mà)
 	for s in L.STAIRS:
 		_stair_band(s)
@@ -234,9 +256,15 @@ func _build_fine(save_to_disk: bool = true) -> void:
 			_:
 				_fy[k] = _y(_fl[k])
 
+	# 7b. Áp dụng chiều cao chính xác vách hốc ẩn & chuyển tiếp mượt 6m bên ngoài
+	_apply_enclosure_heights_and_transitions()
+
 	# 8. Sóng cồn cát tự nhiên (Dune Waves) & làm mượt viền núi cát K_TREE
 	_apply_dune_waves()
 	_smooth_outer_tree_dunes()
+
+	# 8b. Giữ mép bờ hồ 5.5m không bị wind_noise làm tụt dưới mặt nước
+	_clamp_lake_banks()
 
 	# 9. Đào phẳng hố Quiz 1 và Quiz 2 chính xác tại y = 5.8m (sau cùng để mép cầu thang khớp tuyệt đối)
 	_apply_recess_pits()
@@ -261,6 +289,390 @@ func _build_fine(save_to_disk: bool = true) -> void:
 			push_error("Lưu ForestTerrainData thất bại: %s" % error_string(save_err))
 		else:
 			print("✓ Đã lưu ForestTerrainData: %s (%d đỉnh)" % [TERRAIN_DATA_PATH, n])
+
+
+func _build_islands() -> void:
+	for isl in L.ISLANDS:
+		var h: int = int(isl[1])
+		var cx: float = float(isl[2])
+		var cz: float = float(isl[3])
+		var rx: float = float(isl[4])
+		var rz: float = float(isl[5])
+		var seed_val: int = int(isl[6])
+		var poly := _blob(cx, cz, rx, rz, seed_val)
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for v in poly:
+			lo = lo.min(v)
+			hi = hi.max(v)
+		var j_min := maxi(0, floori((lo.y - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((hi.y - L.OZ) / L.FS))
+		var i_min := maxi(0, floori((lo.x - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((hi.x - L.OX) / L.FS))
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID:
+					continue
+				if Geometry2D.is_point_in_polygon(Vector2(_fx(i), _fz(j)), poly):
+					_fk[k] = K_GROUND
+					_fl[k] = h
+					_fb[k] = 0
+					_island_lock[k] = 1
+					_fdirt[k] = 0.0
+					_fpaving[k] = 0.0
+
+
+func _dist_to_rect(p: Vector2, lo: Vector2, hi: Vector2) -> float:
+	var dx := maxf(maxf(lo.x - p.x, p.x - hi.x), 0.0)
+	var dz := maxf(maxf(lo.y - p.y, p.y - hi.y), 0.0)
+	return sqrt(dx * dx + dz * dz)
+
+
+func _lake_bounds(lk_name: String) -> Array[Vector2]:
+	var poly: PackedVector2Array = waters[lk_name]
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for v in poly:
+		lo = lo.min(v)
+		hi = hi.max(v)
+	return [lo, hi]
+
+
+func _ensure_lake_banks() -> void:
+	for lk in L.LAKES:
+		var bounds := _lake_bounds(String(lk[0]))
+		var lo: Vector2 = bounds[0]
+		var hi: Vector2 = bounds[1]
+		var bank_h: int = int(lk[2])
+		var i_min := maxi(0, floori((lo.x - 6.0 - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((hi.x + 6.0 - L.OX) / L.FS))
+		var j_min := maxi(0, floori((lo.y - 6.0 - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((hi.y + 6.0 - L.OZ) / L.FS))
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID or _fk[k] == K_WATER:
+					continue
+				if _dist_to_rect(Vector2(_fx(i), _fz(j)), lo, hi) <= 5.5:
+					_fl[k] = maxi(_fl[k], bank_h)
+
+
+func _clamp_lake_banks() -> void:
+	for lk in L.LAKES:
+		var bounds := _lake_bounds(String(lk[0]))
+		var lo: Vector2 = bounds[0]
+		var hi: Vector2 = bounds[1]
+		var bank_y: float = _y(int(lk[2]))
+		var i_min := maxi(0, floori((lo.x - 8.0 - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((hi.x + 8.0 - L.OX) / L.FS))
+		var j_min := maxi(0, floori((lo.y - 8.0 - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((hi.y + 8.0 - L.OZ) / L.FS))
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_STAIR:
+					continue
+				var d := _dist_to_rect(Vector2(_fx(i), _fz(j)), lo, hi)
+				if d <= 5.5:
+					_fy[k] = maxf(_fy[k], bank_y)
+				elif d <= 7.5:
+					var target_y := lerpf(bank_y, _fy[k], smoothstep(5.5, 7.5, d))
+					_fy[k] = maxf(_fy[k], target_y)
+
+
+func _mouth_dir_vec(dir_str: String) -> Vector2:
+	match dir_str:
+		"N": return Vector2(0.0, -1.0)
+		"S": return Vector2(0.0, 1.0)
+		"E": return Vector2(1.0, 0.0)
+		"W": return Vector2(-1.0, 0.0)
+	return Vector2.ZERO
+
+
+func _enclosure_dist(rel: Vector2, rx: float, rz: float, seed_f: float) -> float:
+	var nx: float = absf(rel.x) / maxf(1.0, rx)
+	var nz: float = absf(rel.y) / maxf(1.0, rz)
+	var r_lp: float = pow(pow(nx, 2.4) + pow(nz, 2.4), 1.0 / 2.4)
+	var ref_r: float = minf(rx, rz)
+	var d_rect: float = (r_lp - 1.0) * ref_r
+	if d_rect <= 0.0:
+		return d_rect
+	# Gợn sóng hữu cơ nhẹ trên vách ngoài để phá góc cạnh hộp chữ nhật
+	var ang: float = atan2(rel.y, rel.x)
+	var w_amp: float = clampf(d_rect, 0.0, 1.0) * 0.35
+	var wobble: float = (sin(ang * 3.0 + seed_f) * 0.65 + sin(ang * 5.0 + seed_f * 1.7) * 0.35) * w_amp
+	return maxf(0.001, d_rect + wobble)
+
+
+func _enclosure_wall_y(dir_str: String, rz: float, rel: Vector2, floor_h: float, wall_h: float) -> float:
+	# Hạ thấp vách phía Nam (trừ khu mở cửa về Nam) để không che camera nhìn từ Nam
+	if dir_str != "S" and rel.y > rz * 0.2:
+		return lerpf(wall_h, floor_h + 2.2, smoothstep(rz * 0.2, rz * 0.85, rel.y))
+	return wall_h
+
+
+func _is_near_stair_landing(p: Vector2) -> bool:
+	for s in L.STAIRS:
+		var sx0: float = float(s[0])
+		var sz0: float = float(s[1])
+		var sx1: float = float(s[2])
+		var sz1: float = float(s[3])
+		var dir: String = String(s[4])
+		var pad_x: float = 3.0 if (dir == "E" or dir == "W") else 0.5
+		var pad_z: float = 3.0 if (dir == "N" or dir == "S") else 0.5
+		if p.x >= sx0 - pad_x and p.x <= sx1 + pad_x and p.y >= sz0 - pad_z and p.y <= sz1 + pad_z:
+			return true
+	return false
+
+
+func _build_enclosures() -> void:
+	# 1. 4 Secret Zones (vách đá bo tròn superellipse + 1 cửa hẹp)
+	for enc_idx in L.ENCLOSURES.size():
+		var enc: Dictionary = L.ENCLOSURES[enc_idx]
+		var enc_id: String = String(enc["id"])
+		var fc: Vector2 = enc["floor_center"]
+		var rx: float = float(enc["inner_rx"])
+		var rz: float = float(enc["inner_rz"])
+		var thick: float = float(enc["wall_thick"])
+		var h_floor: int = int(enc["h_floor"])
+		var h_wall: int = int(enc["h_wall"])
+		var floor_h: float = _y(h_floor)
+		var wall_h: float = _y(h_wall)
+		var dir_str: String = String(enc["mouth_dir"])
+		var mc: Vector2 = enc["mouth_center"]
+		var m_hw: float = float(enc["mouth_width"]) * 0.5
+		var seed_f: float = float(enc_idx) * 2.1 + 0.7
+
+		var m_dir := _mouth_dir_vec(dir_str)
+		var m_perp := Vector2(-m_dir.y, m_dir.x)
+
+		var x0 := minf(fc.x - rx - thick - 2.0, mc.x - m_hw - thick) - 1.5
+		var x1 := maxf(fc.x + rx + thick + 2.0, mc.x + m_hw + thick) + 1.5
+		var z0 := minf(fc.y - rz - thick - 2.0, mc.y - m_hw - thick) - 1.5
+		var z1 := maxf(fc.y + rz + thick + 2.0, mc.y + m_hw + thick) + 1.5
+
+		var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
+		var j_min := maxi(0, floori((z0 - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((z1 - L.OZ) / L.FS))
+
+		var outer_front_lim: float = (mc - fc).dot(m_dir) + thick + 1.0
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID:
+					continue
+				var p := Vector2(_fx(i), _fz(j))
+				var rel := p - fc
+				var along: float = rel.dot(m_dir)
+				var lat: float = absf((p - mc).dot(m_perp))
+				var d_eff: float = _enclosure_dist(rel, rx, rz, seed_f)
+
+				var in_mouth: bool = (along >= 0.0 and along <= outer_front_lim and lat <= m_hw)
+				var in_inner: bool = (d_eff <= 0.0)
+				var in_outer: bool = (d_eff > 0.0 and d_eff <= thick)
+
+				if in_mouth:
+					if _fk[k] == K_WATER:
+						continue
+					_fk[k] = K_GROUND
+					_fl[k] = h_floor
+					_fb[k] = 0
+					_island_lock[k] = 1
+					_cliff_lock[k] = 0
+				elif in_inner:
+					_fk[k] = K_GROUND
+					_fl[k] = h_floor
+					_fb[k] = 0
+					_island_lock[k] = 1
+					_cliff_lock[k] = 0
+				elif in_outer:
+					if enc_id == "Secret03_GunLakeTargetIsland" and _fk[k] == K_WATER and p.y > -71.5:
+						continue
+					var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h)
+					_fk[k] = K_TREE
+					_fl[k] = roundi(L.h_from_y(eff_wall_h))
+					_fb[k] = 0
+					_ridge_seed[k] = 1
+					_cliff_lock[k] = 1 if d_eff <= thick * 0.75 else 0
+					_island_lock[k] = 0
+					_fdirt[k] = 0.0
+					_fpaving[k] = 0.0
+
+	# 2. NWLockedZone horseshoe canyon walls (h=7 / y=15m sheer cliff + SE gate throat flanks)
+	var nw: Dictionary = L.NW_LOCKED_CANYON
+	var nw_fc: Vector2 = nw["floor_center"]
+	var nw_rx: float = float(nw["inner_rx"])
+	var nw_rz: float = float(nw["inner_rz"])
+	var nw_thick: float = float(nw["wall_thick"])
+	var nw_h_floor: int = int(nw["h_floor"])
+	var nw_h_wall: int = int(nw["h_wall"])
+	var t_a: Vector2 = nw["throat_start"]
+	var t_b: Vector2 = nw["throat_end"]
+	var t_vec := t_b - t_a
+	var t_len := t_vec.length()
+	var t_dir := t_vec.normalized()
+	var t_perp := Vector2(-t_dir.y, t_dir.x)
+	var nw_m_hw: float = float(nw["mouth_width"]) * 0.5
+
+	var nx0 := nw_fc.x - nw_rx - nw_thick - 3.0
+	var nx1 := maxf(nw_fc.x + nw_rx + nw_thick + 2.0, t_b.x + 4.0)
+	var nz0 := nw_fc.y - nw_rz - nw_thick - 3.0
+	var nz1 := maxf(nw_fc.y + nw_rz + nw_thick + 2.0, t_b.y + 4.0)
+
+	var ni_min := maxi(0, floori((nx0 - L.OX) / L.FS))
+	var ni_max := mini(_fw - 1, ceili((nx1 - L.OX) / L.FS))
+	var nj_min := maxi(0, floori((nz0 - L.OZ) / L.FS))
+	var nj_max := mini(_fd - 1, ceili((nz1 - L.OZ) / L.FS))
+
+	for j in range(nj_min, nj_max + 1):
+		for i in range(ni_min, ni_max + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID:
+				continue
+			var p := Vector2(_fx(i), _fz(j))
+			var rel := p - nw_fc
+			var u: float = (p - t_a).dot(t_dir)
+			var v: float = absf((p - t_a).dot(t_perp))
+			var d_eff: float = _enclosure_dist(rel, nw_rx, nw_rz, 9.3)
+
+			var in_throat: bool = (u >= -2.0 and u <= t_len + 2.0 and v <= nw_m_hw)
+			var in_sanctuary: bool = (d_eff <= 0.0)
+			var in_throat_flank: bool = (u >= -3.0 and u <= t_len - 0.5 and v > nw_m_hw and v <= nw_m_hw + 5.5 and p.x <= -60.5)
+			var in_ring: bool = (d_eff > 0.0 and d_eff <= nw_thick and p.x <= -60.5)
+
+			if in_throat or in_sanctuary:
+				_fk[k] = K_GROUND
+				_fl[k] = nw_h_floor
+				_fb[k] = 0
+				_island_lock[k] = 1
+				_cliff_lock[k] = 0
+				if in_throat:
+					_fdirt[k] = maxf(_fdirt[k], 0.8)
+			elif in_throat_flank or in_ring:
+				var lock_core: bool = (in_ring and d_eff <= nw_thick * 0.75) or (in_throat_flank and v <= nw_m_hw + 5.5 * 0.75)
+				_fk[k] = K_TREE
+				_fl[k] = nw_h_wall
+				_fb[k] = 0
+				_ridge_seed[k] = 1
+				_cliff_lock[k] = 1 if lock_core else 0
+				_island_lock[k] = 0
+				_fdirt[k] = 0.0
+				_fpaving[k] = 0.0
+
+
+func _apply_enclosure_heights_and_transitions() -> void:
+	var orig_fy := PackedFloat32Array(_fy)
+	const SKIRT := 6.0
+
+	# 1. 4 Secret Zones: gán độ cao mét chính xác cho vách + chuyển tiếp mượt 6m ra xung quanh
+	for enc_idx in L.ENCLOSURES.size():
+		var enc: Dictionary = L.ENCLOSURES[enc_idx]
+		var enc_id: String = String(enc["id"])
+		var fc: Vector2 = enc["floor_center"]
+		var rx: float = float(enc["inner_rx"])
+		var rz: float = float(enc["inner_rz"])
+		var thick: float = float(enc["wall_thick"])
+		var floor_h: float = _y(int(enc["h_floor"]))
+		var wall_h: float = _y(int(enc["h_wall"]))
+		var dir_str: String = String(enc["mouth_dir"])
+		var mc: Vector2 = enc["mouth_center"]
+		var m_hw: float = float(enc["mouth_width"]) * 0.5
+		var seed_f: float = float(enc_idx) * 2.1 + 0.7
+		var m_dir := _mouth_dir_vec(dir_str)
+		var m_perp := Vector2(-m_dir.y, m_dir.x)
+		var outer_front_lim: float = (mc - fc).dot(m_dir) + thick + 1.0
+
+		var x0 := minf(fc.x - rx - thick - SKIRT, mc.x - m_hw - thick - SKIRT) - 2.0
+		var x1 := maxf(fc.x + rx + thick + SKIRT, mc.x + m_hw + thick + SKIRT) + 2.0
+		var z0 := minf(fc.y - rz - thick - SKIRT, mc.y - m_hw - thick - SKIRT) - 2.0
+		var z1 := maxf(fc.y + rz + thick + SKIRT, mc.y + m_hw + thick + SKIRT) + 2.0
+
+		var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
+		var j_min := maxi(0, floori((z0 - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((z1 - L.OZ) / L.FS))
+
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_STAIR or _island_lock[k] == 1:
+					continue
+				var p := Vector2(_fx(i), _fz(j))
+				if enc_id == "Secret03_GunLakeTargetIsland" and p.y > -71.5 and _fk[k] == K_WATER:
+					continue
+				var rel := p - fc
+				var along: float = rel.dot(m_dir)
+				var lat: float = absf((p - mc).dot(m_perp))
+				if along >= 0.0 and along <= outer_front_lim + SKIRT + 1.0 and lat <= m_hw + 0.35:
+					continue
+				var d_eff: float = _enclosure_dist(rel, rx, rz, seed_f)
+				if d_eff <= 0.0 or d_eff > thick + SKIRT:
+					continue
+				var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h)
+				if d_eff <= thick:
+					_fy[k] = eff_wall_h
+				else:
+					if enc_id == "Secret03_GunLakeTargetIsland" and p.y > -71.5:
+						continue
+					if L.is_near_path(p.x, p.y, 0.25) or _is_near_stair_landing(p):
+						continue
+					_fy[k] = lerpf(eff_wall_h, orig_fy[k], smoothstep(0.0, SKIRT, d_eff - thick))
+
+	# 2. NWLockedZone: hòa mượt sườn ngoài 6m xuống địa hình lân cận
+	var nw: Dictionary = L.NW_LOCKED_CANYON
+	var nw_fc: Vector2 = nw["floor_center"]
+	var nw_rx: float = float(nw["inner_rx"])
+	var nw_rz: float = float(nw["inner_rz"])
+	var nw_thick: float = float(nw["wall_thick"])
+	var nw_wall_h: float = _y(int(nw["h_wall"]))
+	var t_a: Vector2 = nw["throat_start"]
+	var t_b: Vector2 = nw["throat_end"]
+	var t_vec := t_b - t_a
+	var t_len := t_vec.length()
+	var t_dir := t_vec.normalized()
+	var t_perp := Vector2(-t_dir.y, t_dir.x)
+	var nw_m_hw: float = float(nw["mouth_width"]) * 0.5
+
+	var nx0 := nw_fc.x - nw_rx - nw_thick - SKIRT - 2.0
+	var nx1 := maxf(nw_fc.x + nw_rx + nw_thick + SKIRT, t_b.x + 8.0)
+	var nz0 := nw_fc.y - nw_rz - nw_thick - SKIRT - 2.0
+	var nz1 := maxf(nw_fc.y + nw_rz + nw_thick + SKIRT, t_b.y + 8.0)
+
+	var ni_min := maxi(0, floori((nx0 - L.OX) / L.FS))
+	var ni_max := mini(_fw - 1, ceili((nx1 - L.OX) / L.FS))
+	var nj_min := maxi(0, floori((nz0 - L.OZ) / L.FS))
+	var nj_max := mini(_fd - 1, ceili((nz1 - L.OZ) / L.FS))
+
+	for j in range(nj_min, nj_max + 1):
+		for i in range(ni_min, ni_max + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_STAIR or _island_lock[k] == 1:
+				continue
+			var p := Vector2(_fx(i), _fz(j))
+			if p.x > -60.5:
+				continue
+			var rel := p - nw_fc
+			var u: float = (p - t_a).dot(t_dir)
+			var v: float = absf((p - t_a).dot(t_perp))
+			if u >= -2.0 and u <= t_len + SKIRT + 2.0 and v <= nw_m_hw + 0.35:
+				continue
+			var d_eff: float = _enclosure_dist(rel, nw_rx, nw_rz, 9.3)
+			var in_ring: bool = (d_eff > 0.0 and d_eff <= nw_thick)
+			var in_flank: bool = (u >= -3.0 and u <= t_len - 0.5 and v > nw_m_hw and v <= nw_m_hw + 5.5)
+			if in_ring or in_flank:
+				_fy[k] = nw_wall_h
+				continue
+			var d_ring: float = maxf(0.0, d_eff - nw_thick) if d_eff > nw_thick else INF
+			var d_flank: float = INF
+			if u >= -3.0 and v > nw_m_hw:
+				d_flank = Vector2(maxf(0.0, u - (t_len - 0.5)), maxf(0.0, v - (nw_m_hw + 5.5))).length()
+			var d_skirt: float = minf(d_ring, d_flank)
+			if d_skirt > 0.0 and d_skirt <= SKIRT:
+				if L.is_near_path(p.x, p.y, 0.25) or _is_near_stair_landing(p):
+					continue
+				_fy[k] = lerpf(nw_wall_h, orig_fy[k], smoothstep(0.0, SKIRT, d_skirt))
 
 
 func _stair_band(s: Array) -> void:
@@ -293,7 +705,7 @@ func _stair_band(s: Array) -> void:
 	for j in range(j_min, j_max + 1):
 		for i in range(i_min, i_max + 1):
 			var k := j * _fw + i
-			if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_STAIR:
+			if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_STAIR or _cliff_lock[k] == 1:
 				continue
 			var px := _fx(i)
 			var pz := _fz(j)
@@ -359,7 +771,7 @@ func _apply_stair_ramp(s: Array) -> void:
 	for j in range(j_min, j_max + 1):
 		for i in range(i_min, i_max + 1):
 			var k := j * _fw + i
-			if _fk[k] == K_VOID:
+			if _fk[k] == K_VOID or _cliff_lock[k] == 1:
 				continue
 			var cur_x := _fx(i)
 			var cur_z := _fz(j)
@@ -425,7 +837,7 @@ func _smooth_outer_tree_dunes() -> void:
 	var q := PackedInt32Array()
 	for k in n:
 		var kk := _fk[k]
-		if kk != K_TREE and kk != K_VOID:
+		if (kk != K_TREE and kk != K_VOID) or _cliff_lock[k] == 1 or _island_lock[k] == 1:
 			dist_playable[k] = 0
 			q.append(k)
 
@@ -461,7 +873,7 @@ func _smooth_outer_tree_dunes() -> void:
 			for i in range(1, _fw - 1):
 				var k := j * _fw + i
 				var dp := dist_playable[k]
-				if _fk[k] == K_VOID or dp < 1:
+				if _fk[k] == K_VOID or dp < 1 or _cliff_lock[k] == 1 or _island_lock[k] == 1:
 					continue
 				var sum_nb := 0.0
 				var cnt_nb := 0.0
@@ -486,7 +898,7 @@ func _smooth_outer_tree_dunes() -> void:
 		for i in _fw:
 			var k := j * _fw + i
 			var dp := dist_playable[k]
-			if _fk[k] == K_VOID or dp <= 3:
+			if _fk[k] == K_VOID or dp <= 3 or _cliff_lock[k] == 1 or _island_lock[k] == 1:
 				continue
 			var w_dune := clampf(float(dp - 3) / 8.0, 0.0, 1.0)
 			var x := _fx(i)
@@ -504,7 +916,7 @@ func _apply_dune_waves() -> void:
 	for j in _fd:
 		for i in _fw:
 			var k := j * _fw + i
-			if _fk[k] != K_GROUND:
+			if _fk[k] != K_GROUND or _island_lock[k] == 1 or _cliff_lock[k] == 1:
 				continue
 
 			var x := _fx(i)
@@ -691,7 +1103,7 @@ func _fpoly(poly: PackedVector2Array, kind: int, h: int, bank: int) -> void:
 	for j in range(j_min, j_max + 1):
 		for i in range(i_min, i_max + 1):
 			var k := j * _fw + i
-			if _fk[k] == K_VOID:
+			if _fk[k] == K_VOID or _cliff_lock[k] == 1:
 				continue
 			if Geometry2D.is_point_in_polygon(Vector2(_fx(i), _fz(j)), poly):
 				_fk[k] = kind
@@ -1053,11 +1465,11 @@ func _build_water() -> void:
 
 		var cx := (lo.x + hi.x) * 0.5
 		lake.set("points", PackedVector3Array([
-			Vector3(cx, y_surface, lo.y - 1.0),
+			Vector3(cx, y_surface, lo.y - 0.3),
 			Vector3(cx, y_surface, (lo.y + hi.y) * 0.5),
-			Vector3(cx, y_surface, hi.y + 1.0)
+			Vector3(cx, y_surface, hi.y + 0.3)
 		]))
-		lake.set("width", hi.x - lo.x + 3.0)
+		lake.set("width", hi.x - lo.x + 0.6)
 		lake.set("flow_speed", 0.15)
 		lake.set("start_foam", 0.0)
 		lake.set("end_foam", 0.0)
@@ -1215,10 +1627,12 @@ func _build_buildings() -> void:
 		var scene_path: String
 		var pos: Vector3
 		var rot_y: float
+		var b_scale: float = 1.0
 		if b is Dictionary:
 			scene_path = b["scene"]
 			pos = b["pos"]
 			rot_y = float(b["rot_y"])
+			b_scale = float(b.get("scale", 1.0))
 		else:
 			var b_id: String = String(b[0])
 			scene_path = b_id if b_id.begins_with("res://") else ("res://entities/objects/desert/%s.tscn" % b_id)
@@ -1234,6 +1648,8 @@ func _build_buildings() -> void:
 		inst.name = base_name
 		inst.position = pos
 		inst.rotation.y = rot_y
+		if not is_equal_approx(b_scale, 1.0):
+			inst.scale = Vector3.ONE * b_scale
 		_add(g, inst)
 
 

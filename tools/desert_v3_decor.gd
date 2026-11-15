@@ -129,10 +129,10 @@ func _is_clear_of_structures(x: float, z: float) -> bool:
 		var ar_z: float = 12.0
 		if a is Array:
 			if a.size() >= 5 and a[0] is String:
-				ac_x = a[1]
-				ac_z = a[2]
-				ar_x = a[3]
-				ar_z = a[4]
+				ac_x = float(a[1])
+				ac_z = float(a[2])
+				ar_x = float(a[3])
+				ar_z = float(a[3])
 			elif a.size() >= 4:
 				ac_x = a[0]
 				ac_z = a[1]
@@ -158,8 +158,12 @@ func _is_clear_of_structures(x: float, z: float) -> bool:
 		if dx <= ar_x + 1.5 and dz <= ar_z + 1.5:
 			return false
 
-	# 6. Clear zones & pits từ Layout
+	# 6. Clear zones, islands, zipline corridor, enclosures & pits từ Layout
 	if L.is_in_clear_zone(x, z, 1.0):
+		return false
+	if L.is_in_enclosure_interior(x, z, 1.5):
+		return false
+	if b != null and b.has_method("is_cliff_locked") and b.is_cliff_locked(x, z):
 		return false
 	if L.is_in_pit(x, z) > 0:
 		return false
@@ -187,9 +191,9 @@ func _is_on_path(x: float, z: float, margin: float = 2.5) -> bool:
 
 ## Đặt các mốc cảnh quan cố định (Cầu cảng Ốc Đảo, Nhà cổ đổ nát, Hàng cột tàn tích)
 func _place_fixed_landmarks(b_in: RefCounted) -> void:
-	# Cầu cảng gỗ gãy ở bờ Tây hồ Ốc Đảo:
-	# HoOcDao tâm (18, 42), rx = 16, bờ Tây x = 2.0..4.0, mặt nước y = 2.72m -> đặt y = 2.75m vươn ra lòng hồ
-	var xf_pier := Transform3D(Basis().rotated(Vector3.UP, deg_to_rad(90.0)), Vector3(3.5, 2.75, 42.0))
+	# Cầu cảng gỗ gãy ở bờ Tây Nam hồ Ốc Đảo (tránh đè đá bước & lệch tầm nhìn):
+	# HoOcDao tâm (18, 42), đặt lệch xuống bờ Tây Nam (6.5, 51.5), mặt nước y = 2.72m
+	var xf_pier := Transform3D(Basis().rotated(Vector3.UP, deg_to_rad(35.0)), Vector3(6.5, 2.75, 51.5))
 	_add_item(S_BROKEN_PIER, xf_pier, true)
 
 	# Nhà cổ đổ nát ở Cao Nguyên Tàn Tích (y snap chính xác theo terrain_height_at)
@@ -210,8 +214,8 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 	# Hàng cột tàn tích (colonnade) dọc rìa Đại lộ Kim Tự Tháp qua Cao Nguyên Tàn Tích
 	var colonnade_pts: Array[Vector2] = [
 		Vector2(32.0, -11.0), Vector2(36.0, -11.0), Vector2(40.0, -11.0),
-		Vector2(44.0, -11.0), Vector2(48.0, -11.0), Vector2(52.0, -11.0),
-		Vector2(32.0, -13.5), Vector2(52.0, -13.5),
+		Vector2(44.0, -11.0),
+		Vector2(32.0, -13.5),
 		Vector2(32.0, 3.5), Vector2(52.0, 3.5),
 	]
 	for cp in colonnade_pts:
