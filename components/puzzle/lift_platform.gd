@@ -8,6 +8,8 @@ extends AnimatableBody3D
 @export var rise_height := 6.0
 @export var speed := 2.0
 @export var requires_rider := true
+## Tự nâng khi đứng lên bệ mà không cần nguồn kích hoạt riêng
+@export var ride_without_source := false
 ## Kích thước mặt bệ (để kiểm tra có ai đứng trên)
 @export var top_size := Vector2(2.0, 3.0)
 @export var top_offset := 0.2
@@ -23,7 +25,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var on: bool = _src != null and bool(_src.get("is_on"))
+	var on: bool = true if (ride_without_source and _src == null) else (_src != null and bool(_src.get("is_on")))
 	if on and requires_rider:
 		on = _has_rider()
 	var target := _base_y + (rise_height if on else 0.0)

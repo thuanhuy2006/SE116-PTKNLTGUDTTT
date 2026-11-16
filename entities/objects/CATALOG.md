@@ -27,8 +27,10 @@
 | `torn_tent_large` | `entities/objects/desert/torn_tent_large.tscn` | 8.44 × 4.39 × 5.98 | Có | `.glb` | Lều rách lớn (trại cướp) |
 | `torn_tent_small` | `entities/objects/desert/torn_tent_small.tscn` | 3.54 × 2.57 × 3.52 | Có | `.glb` | Lều rách nhỏ |
 | `broken_wooden_pier` | `entities/objects/desert/broken_wooden_pier.tscn` | 2.60 × 2.34 × 6.26 | Có | `.gd/.tres` | Cầu tàu gỗ gãy |
+| `desert_log_bridge` | `entities/objects/desert/desert_log_bridge.tscn` | 4.24 × 0.42 × 9.00 | Có | `.blend/.glb` + texture riêng | Cầu gỗ dầm tròn đơn giản gác mố đá sa thạch (thay `ancient_rope_bridge` trên `desert_v3`) |
 | `suspension_bridge` | `entities/objects/desert/suspension_bridge.tscn` | 3.02 × 2.46 × 8.08 | Có | `.gd/.tres` | Cầu treo gỗ |
 | `ancient_rope_bridge` | `entities/objects/desert/ancient_rope_bridge.tscn` | (theo chiều dài) | Không* | script | Cầu dây cổ (chưa có collider tĩnh sẵn) |
+| `desert_stair` | `entities/objects/desert/desert_stair.tscn` | 6.00 × 2.00 × 5.00 (tùy chỉnh) | Có | `@tool` script | Cầu thang đá sa thạch tùy chỉnh `stair_width`, `stair_length`, `stair_height`, `step_count`, `has_rails` |
 
 ### Đá, Trụ, Thực vật & Trang trí (Props)
 | Tên scene | Đường dẫn | Kích thước (X×Y×Z m) | Va chạm | Nguồn gốc | Ghi chú |
@@ -84,13 +86,46 @@
 | `pyramid_chest` | `entities/objects/desert/pyramid_chest.tscn` | 1.36 × 0.98 × 1.01 | Có | `.gd/.tres` | Rương kho báu |
 | `pyramid_torch` | `entities/objects/desert/pyramid_torch.tscn` | (có đèn/vùng sáng)* | Có | `.gd/.tres` | Đuốc Kim Tự Tháp |
 | `pyramid_spike_trap` | `entities/objects/desert/pyramid_spike_trap.tscn` | 1.85 × 0.78 × 1.85 | Có | `.gd/.tres` | Bẫy chông |
-| `blast_rock_pile` | `entities/objects/desert/blast_rock_pile.tscn` | (sinh runtime) | Có (runtime) | script | Đống đá nổ phá được |
+| `blast_rock_pile` | `entities/objects/desert/blast_rock_pile.tscn` | (theo `pile_size`) | Có (`extra_block_height`) | script (`BlastRockPile`) | Đống đá sa thạch vỡ bằng Búa (dùng thống nhất cho mọi hẻm đá chặn) |
+| `desert_blowable_sand_pile` | `entities/objects/desert/desert_blowable_sand_pile.tscn` | 2.15 × 1.32 × 1.87 | Có | `.blend/.glb` + texture riêng | Cồn cát lưỡi liềm thực tế + anim `blow_away` thổi bay (`BlowableSandPile`) |
+| `desert_brazier` | `entities/objects/desert/desert_brazier.tscn` | 1.37 × 2.20 × 1.44 | Có | `.blend/.glb` + texture riêng | Chậu đuốc đá & đồng đền cổ (`Flame` bật/tắt) |
+| `desert_crumble_bridge` | `entities/objects/desert/desert_crumble_bridge.tscn` | 2.01 × 0.35 × 2.18 | Có | `.blend/.glb` + texture riêng | Cầu ván gỗ mục Hồ Ốc Đảo (`CrumbleBridge`) |
+| `desert_crypt_plinth` | `entities/objects/desert/desert_crypt_plinth.tscn` | 4.40 × 5.00 × 4.40 | Có | `.blend/.glb` + texture riêng | Bệ đá cao hầm cổ (`Secret04` plinth) |
+| `desert_hint_stone` | `entities/objects/desert/desert_hint_stone.tscn` | 1.04 × 1.78 × 1.20 | Có | `.blend/.glb` + texture riêng | Bia đá gợi ý tinh linh (`Area3D` + `SolidBody`) |
+| `desert_lift_platform` | `entities/objects/desert/desert_lift_platform.tscn` | 3.06 × 0.44 × 3.06 | Có | `.blend/.glb` + texture riêng | Bệ nâng đá khắc phù văn (`LiftPlatform`) |
+| `desert_lotus` | `entities/objects/desert/desert_lotus.tscn` | 1.97 × 0.51 × 1.99 | Có | `.blend/.glb` + texture riêng | Hoa sen bật nhảy sa mạc (`Visual/Pad`, `Flower`, `group "floating"`) |
+| `desert_portal_goal` | `entities/objects/desert/desert_portal_goal.tscn` | 3.80 × 3.78 × 1.60 | Có | `.blend/.glb` + texture riêng | Cổng vòm đá & xoáy dịch chuyển đích màn (`LevelGoal`) |
+| `desert_pressure_switch` | `entities/objects/desert/desert_pressure_switch.tscn` | 2.00 × 0.25 × 2.00 | Có | `.blend/.glb` + texture riêng | Công tắc dẫm bát giác (`PressureSwitch`) |
+| `desert_push_boulder` | `entities/objects/desert/desert_push_boulder.tscn` | 1.84 × 1.84 × 1.78 | Có | `.blend/.glb` + texture riêng | Đá tròn đẩy thường đai phù văn ngọc (`PushBoulder`) |
+| `desert_root_gate` | `entities/objects/desert/desert_root_gate.tscn` | 4.35 × 4.06 × 0.94 | Có | `.blend/.glb` + texture riêng | Cổng phong ấn sa thạch (`RootGate`) |
+| `desert_shot_blocker` | `entities/objects/desert/desert_shot_blocker.tscn` | 1.02 × 2.40 × 1.02 | Có | `.blend/.glb` + texture riêng | Trụ hộ vệ bát giác chắn đạn (`bullet_blocker`) |
+| `desert_treasure_chest` | `entities/objects/desert/desert_treasure_chest.tscn` | 1.56 × 1.06 × 1.02 | Có | `.blend/.glb` + texture riêng | Rương kho báu sa mạc mới có nắp bản lề `LidPivot`, vàng ngọc bên trong, anim `open`, vòng phong ấn tự tan & hỗ trợ đủ 4 vũ khí (`open_range = 3.2m`) |
+| `desert_vault_plinth` | `entities/objects/desert/desert_vault_plinth.tscn` | 2.90 × 0.09 × 2.90 | Có | `.blend/.glb` + texture riêng | Bệ đá đồng tâm gắn vòng đồng trong Hầm/Vault |
+| `desert_weapon_push_boulder` | `entities/objects/desert/desert_weapon_push_boulder.tscn` | 1.84 × 1.84 × 1.84 | Có | `.blend/.glb` + texture riêng | Đá bazan nặng đai gió đẩy bằng Quạt (`WeaponPushBoulder`) |
+| `desert_weapon_stake` | `entities/objects/desert/desert_weapon_stake.tscn` | 0.92 × 1.74 × 0.88 | Có | `.blend/.glb` + texture riêng | Cọc đóng đất đai đồng đỏ (`WeaponSwitch.STAKE`, Búa) |
+| `desert_weapon_target` | `entities/objects/desert/desert_weapon_target.tscn` | 1.48 × 2.34 × 0.56 | Có | `.blend/.glb` + texture riêng | Bia mắt đá mục tiêu (`WeaponSwitch.TARGET`, Súng) |
+| `desert_weapon_windmill` | `entities/objects/desert/desert_weapon_windmill.tscn` | 3.04 × 4.52 × 0.99 | Có | `.blend/.glb` + texture riêng | Công tắc chong chóng gió buồm dệt (`WeaponSwitch.WINDMILL`, Quạt) |
+| `song_nam_water_wheel` | `entities/objects/desert/song_nam_water_wheel.tscn` | 2.95 × 2.97 × 2.44 | Có | `.blend/.glb` + texture riêng | Bánh xe nước gỗ & trụ đá Sông Nam |
 | `destructible_container` | `entities/objects/desert/destructible_container.tscn` | (sinh runtime) | Có (runtime) | script | Vật chứa đập vỡ được |
 | `tnt_barrel` | `entities/objects/desert/tnt_barrel.tscn` | (sinh runtime) | Có (runtime) | script | Thùng thuốc nổ |
 
 ---
 
-## 2. Rừng & Dùng Chung (`entities/objects/trees/`, `day_night_objects/`, `water/`)
+## 2. Rương Kho Báu Dùng Chung (`entities/objects/chests/`)
+
+> 3 hạng rương tái chế đa map (`TreasureChest.chest_tier`: `"wood" | "silver" | "gold"`), cùng model 3D riêng, animation mở nắp `open` (`LidPivot`), `open_range = 3.2m`, hỗ trợ đủ 4 vũ khí.
+
+| Tên scene | Đường dẫn | Kích thước (X×Y×Z m) | Khóa mặc định | Hạng & Ghi chú |
+|---|---|---|---|---|
+| `wood_chest` | `entities/objects/chests/wood_chest.tscn` | 1.44 × 0.98 × 0.94 | Không (`false`) | Rương Gỗ (Thường) — đai sắt rèn, `amber = 12` |
+| `silver_chest` | `entities/objects/chests/silver_chest.tscn` | 1.56 × 1.06 × 1.02 | Không (`false`) | Rương Bạc (Quý) — ngọc sapphire, không khóa, `amber = 25` |
+| `silver_chest_locked` | `entities/objects/chests/silver_chest_locked.tscn` | 1.56 × 1.06 × 1.02 | Có (`true`) | Rương Bạc (Quý) — kèm `SealVisual` sapphire, tự tan khi `unlock()` |
+| `gold_chest` | `entities/objects/chests/gold_chest.tscn` | 1.70 × 1.16 × 1.11 | Không (`false`) | Rương Vàng (Hiếm) — vương miện vàng, không khóa, `amber = 40`, `heal = true` |
+| `gold_chest_locked` | `entities/objects/chests/gold_chest_locked.tscn` | 1.70 × 1.16 × 1.11 | Có (`true`) | Rương Vàng (Hiếm) — kèm `SealVisual` hoàng kim, `amber = 45`, `heal = true` |
+
+---
+
+## 3. Rừng & Dùng Chung (`entities/objects/trees/`, `day_night_objects/`, `water/`)
 
 | Tên scene | Đường dẫn | Kích thước (X×Y×Z m) | Va chạm | Nguồn gốc | Ghi chú |
 |---|---|---|---|---|---|

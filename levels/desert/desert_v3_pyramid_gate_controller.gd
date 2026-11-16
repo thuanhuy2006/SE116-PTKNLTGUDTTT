@@ -11,6 +11,7 @@ signal gate_opened
 @export var quiz1_path: NodePath
 @export var quiz2_path: NodePath
 @export var gate_path: NodePath
+@export var sandstorm_path: NodePath
 @export var brazier1_path: NodePath
 @export var brazier2_path: NodePath
 
@@ -22,6 +23,7 @@ var is_on: bool = false
 var _quiz1: Node
 var _quiz2: Node
 var _gate: Node
+var _sandstorm: Node
 var _brazier1: Node
 var _brazier2: Node
 
@@ -33,6 +35,8 @@ func _ready() -> void:
 		_quiz2 = get_node_or_null(quiz2_path)
 	if not gate_path.is_empty():
 		_gate = get_node_or_null(gate_path)
+	if not sandstorm_path.is_empty():
+		_sandstorm = get_node_or_null(sandstorm_path)
 	if not brazier1_path.is_empty():
 		_brazier1 = get_node_or_null(brazier1_path)
 	if not brazier2_path.is_empty():
@@ -82,6 +86,8 @@ func _on_quiz_solved(idx: int) -> void:
 			is_on = true
 			if _gate != null and _gate.has_method("open"):
 				_gate.call("open")
+			if _sandstorm != null and _sandstorm.has_method("open"):
+				_sandstorm.call("open")
 			gate_opened.emit()
 			get_tree().call_group("hud", "flash_message", "Cả 2 Quiz đã hoàn thành — Đại Cổng Kim Tự Tháp đã mở!", 3.0)
 	else:

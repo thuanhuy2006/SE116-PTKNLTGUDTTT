@@ -338,7 +338,8 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 		enemy.call("take_damage", damage)
 
 	if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
-		enemy.call("on_tail_hit", impact_pos, false)
+		var hit_from := caster.global_position if (enemy.is_in_group("chest") and caster != null and is_instance_valid(caster)) else impact_pos
+		enemy.call("on_tail_hit", hit_from, false)
 
 	# Nếu đang bật trạng thái cường hóa (Skill E) → đẩy lùi mục tiêu trúng đạn!
 	if is_enhanced and caster != null and is_instance_valid(caster) and caster.has_method("apply_enemy_displacement"):
@@ -402,6 +403,12 @@ func _try_trigger_puzzle_object(col: Node, impact_pos: Vector3) -> bool:
 		if cur.is_in_group("wind_chime_totem") and cur.has_method("trigger"):
 			_hit_ids[iid] = true
 			cur.call("trigger")
+			_spawn_hit_spark(impact_pos)
+			return true
+		if cur.is_in_group("chest") and cur.has_method("on_tail_hit"):
+			_hit_ids[iid] = true
+			var from_pos := caster.global_position if (caster != null and is_instance_valid(caster)) else impact_pos
+			cur.call("on_tail_hit", from_pos, false)
 			_spawn_hit_spark(impact_pos)
 			return true
 		if cur.has_method("on_shot"):

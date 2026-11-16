@@ -16,6 +16,7 @@ const DECOR_BUILDER := preload("res://tools/desert_v3_decor.gd")
 const GAMEPLAY_BUILDER := preload("res://tools/desert_v3_gameplay.gd")
 const TERRAIN_SCRIPT := preload("res://components/terrain/forest_terrain.gd")
 const TERRAIN_DATA_SCRIPT := preload("res://components/terrain/forest_terrain_data.gd")
+const DESERT_STAIR_SCRIPT := preload("res://entities/objects/desert/desert_stair.gd")
 
 const OUTPUT := "res://levels/desert/desert_region_v3.tscn"
 const TERRAIN_DATA_PATH := "res://levels/desert/desert_region_v3_terrain.res"
@@ -30,7 +31,8 @@ const S_HUD := "res://ui/jungle_hud.gd"
 
 const FLOW_WATER_SCENE := "res://entities/objects/water/flow_water.tscn"
 const FLOW_FALL_SCENE := "res://entities/objects/water/flow_waterfall.tscn"
-const ROPE_BRIDGE_SCENE := "res://entities/objects/desert/ancient_rope_bridge.tscn"
+const LOG_BRIDGE_SCENE := "res://entities/objects/desert/desert_log_bridge.tscn"
+const STAIR_SCENE := "res://entities/objects/desert/desert_stair.tscn"
 
 const K_GROUND := 0
 const K_TREE := 1
@@ -113,8 +115,8 @@ func build(output := OUTPUT) -> Error:
 	_build_bridges()
 	_build_buildings()
 	_build_border_walls()
-	_build_decor()
 	_build_gameplay()
+	_build_decor()
 
 	# Đóng gói và lưu scene
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output.get_base_dir()))
@@ -179,11 +181,24 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_ramp.clear()
 
 	# 1. Đất liền & Dãy đụn cát rìa (seeded trước đường đi & khu vực)
+	# Dùng thêm điểm lệch epsilon tránh lỗi ray-casting đúng đỉnh đa giác tạo lỗ thủng K_VOID
 	for j in _fd:
 		for i in _fw:
 			var pos := Vector2(_fx(i), _fz(j))
-			if Geometry2D.is_point_in_polygon(pos, _land):
+			if Geometry2D.is_point_in_polygon(pos, _land) or Geometry2D.is_point_in_polygon(pos + Vector2(0.013, 0.017), _land):
 				_fk[j * _fw + i] = K_TREE
+	for j in range(1, _fd - 1):
+		for i in range(1, _fw - 1):
+			var k := j * _fw + i
+			if _fk[k] != K_VOID:
+				continue
+			var nb_non_void := 0
+			if _fk[k - 1] != K_VOID: nb_non_void += 1
+			if _fk[k + 1] != K_VOID: nb_non_void += 1
+			if _fk[k - _fw] != K_VOID: nb_non_void += 1
+			if _fk[k + _fw] != K_VOID: nb_non_void += 1
+			if nb_non_void >= 3:
+				_fk[k] = K_TREE
 	for rb in L.RIDGE_BLOBS:
 		var rpoly := _blob(rb[0], rb[1], rb[2], rb[3], rb[5])
 		_seed_ridge_poly(rpoly, rb[4])
@@ -192,6 +207,11 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	for zn in L.ZONES:
 		var poly := _blob(zn[2], zn[3], zn[4], zn[5], zn[6])
 		_fpoly(poly, K_GROUND, zn[1], 0)
+
+	# Bảo đảm thềm phẳng đủ rộng cho các công trình cao (tránh sụt vách làm lơ lửng puzzle/chime)
+	_fill_ground_rect(-32.0, -5.0, -14.0, 9.5, 4, true)    # Thềm Tháp Canh Cổ (h=4, 9.0m) tới sát mép trên cầu thang z=9.5
+	_fill_ground_rect(-11.5, -59.0, 4.5, -43.0, 5, false) # Thềm Thác Nước Đền (h=5, 11.0m)
+	_fill_ground_rect(1.0, -78.5, 29.0, -59.5, 6, true)   # Thềm Đền Cổ Sa Thạch (h=6, 13.0m)
 
 	# 3. Đường mòn (đã chia tách theo từng bậc cao độ)
 	for p in L.PATHS:
@@ -206,8 +226,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 
 	# Đánh dấu gạch lát paving hữu cơ cho các khu trung tâm kiến trúc
 	_mark_splat_blob(-78, 36, 12, 10, 102, true) # Làng
-	_mark_splat_blob(14, -64, 18, 12, 412, true) # Đền Cổ
-	_mark_splat_blob(42, -4, 18, 18, 501, true)  # Cao Nguyên Tàn Tích
+	_mark_splat_blob(14, -68, 17, 11, 412, true) # Đền Cổ
+	_mark_splat_blob(42, -4, 17, 17, 501, true)  # Cao Nguyên Tàn Tích
 	_mark_splat_blob(92, -4, 42, 32, 503, true)  # Thềm Kim Tự Tháp - Trung tâm
 	_mark_splat_blob(118, -4, 22, 22, 507, true) # Thềm Kim Tự Tháp - Phía Đông
 	_mark_splat_blob(74, -26, 20, 19, 505, true) # Thềm Kim Tự Tháp - Cánh Quiz 1
@@ -232,8 +252,9 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	# 4b. Đảo giữa hồ (SAU LAKES để không bị K_WATER đè mất)
 	_build_islands()
 
-	# 4c. Vách đá 3 mặt (anti-bypass cliff_lock) bao quanh NWLockedZone & 4 Secret Zones
+	# 4c. Vách đá 3 mặt (anti-bypass cliff_lock) bao quanh NWLockedZone & 4 Secret Zones + 2 cánh cổng Làng
 	_build_enclosures()
+	_build_village_gate_pass(false)
 
 	# 5. Bậc thang sa mạc (Tạo chiếu nghỉ 2 đầu & dốc tuyến tính để Foxy leo mượt mà)
 	for s in L.STAIRS:
@@ -256,8 +277,9 @@ func _build_fine(save_to_disk: bool = true) -> void:
 			_:
 				_fy[k] = _y(_fl[k])
 
-	# 7b. Áp dụng chiều cao chính xác vách hốc ẩn & chuyển tiếp mượt 6m bên ngoài
+	# 7b. Áp dụng chiều cao chính xác vách hốc ẩn & chuyển tiếp mượt 6m bên ngoài + 2 cánh vách Cổng Làng
 	_apply_enclosure_heights_and_transitions()
+	_build_village_gate_pass(true)
 
 	# 8. Sóng cồn cát tự nhiên (Dune Waves) & làm mượt viền núi cát K_TREE
 	_apply_dune_waves()
@@ -675,6 +697,72 @@ func _apply_enclosure_heights_and_transitions() -> void:
 				_fy[k] = lerpf(nw_wall_h, orig_fy[k], smoothstep(0.0, SKIRT, d_skirt))
 
 
+## Dựng 2 cánh vách đồi đá tự nhiên nối khít hai bên Cổng Tháp Làng (-63.5, 36.0) để chặn đi vòng:
+## pass=false đánh dấu cliff_lock + xóa splat trước bước stair/flood-fill; pass=true áp độ cao mét + sườn dốc SKIRT.
+func _build_village_gate_pass(apply_heights: bool) -> void:
+	const GATE_X := -63.5
+	const HALF_CORE_X := 2.4
+	const SKIRT := 3.2
+	const NORTH_Z0 := 6.0
+	const NORTH_Z1 := 32.2
+	const SOUTH_Z0 := 39.8
+	const SOUTH_Z1 := 49.8
+	var h_north := _y(5) # 11.0m chặn hoàn toàn cánh Bắc
+	var h_south := _y(4) # 9.0m chặn cánh Nam tới sát bờ sông SongNam
+
+	var x0 := GATE_X - HALF_CORE_X - SKIRT
+	var x1 := GATE_X + HALF_CORE_X + SKIRT
+	var z0 := NORTH_Z0 - SKIRT
+	var z1 := SOUTH_Z1 + 1.0
+	var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
+	var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
+	var j_min := maxi(0, floori((z0 - L.OZ) / L.FS))
+	var j_max := mini(_fd - 1, ceili((z1 - L.OZ) / L.FS))
+
+	var orig_fy := PackedFloat32Array(_fy) if apply_heights else PackedFloat32Array()
+
+	for j in range(j_min, j_max + 1):
+		for i in range(i_min, i_max + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_STAIR or _island_lock[k] == 1:
+				continue
+			var px := _fx(i)
+			var pz := _fz(j)
+			# Luôn giữ thông thoáng lòng cổng vòm (z in 33.0..39.0)
+			if pz > 32.8 and pz < 39.2:
+				continue
+
+			var is_north := pz <= 36.0
+			var wz0 := NORTH_Z0 if is_north else SOUTH_Z0
+			var wz1 := NORTH_Z1 if is_north else SOUTH_Z1
+			var wall_h := h_north if is_north else h_south
+			var target_l := 5 if is_north else 4
+
+			var dx := maxf(0.0, absf(px - GATE_X) - HALF_CORE_X)
+			var dz := 0.0
+			if pz < wz0:
+				dz = wz0 - pz
+			elif pz > wz1:
+				dz = pz - wz1
+			var d := sqrt(dx * dx + dz * dz)
+
+			if not apply_heights:
+				if d <= 0.01:
+					_fk[k] = K_GROUND
+					_fl[k] = target_l
+					_cliff_lock[k] = 1
+					_fdirt[k] = 0.0
+					_fpaving[k] = 0.0
+			else:
+				if d <= 0.01:
+					_fy[k] = wall_h
+				elif d <= SKIRT:
+					if L.is_near_path(px, pz, 0.35) or _is_near_stair_landing(Vector2(px, pz)):
+						continue
+					var t := smoothstep(0.0, SKIRT, d)
+					_fy[k] = maxf(orig_fy[k], lerpf(wall_h, orig_fy[k], t))
+
+
 func _stair_band(s: Array) -> void:
 	# Bỏ qua cầu thang xuống hố Quiz (dùng tọa độ y thực, xử lý riêng bởi _carve_pit_flat)
 	if typeof(s[5]) == TYPE_FLOAT or typeof(s[6]) == TYPE_FLOAT:
@@ -689,7 +777,7 @@ func _stair_band(s: Array) -> void:
 	var x1: float = float(s[2])
 	var z1: float = float(s[3])
 	var dir: String = String(s[4])
-	var margin := 1.0
+	var margin := 0.5
 	var landing := 3.5
 
 	var bx0 := x0 - margin - (landing if (dir == "E" or dir == "W") else 0.0)
@@ -721,15 +809,9 @@ func _stair_band(s: Array) -> void:
 				if d_low < 0.0 and d_low >= -landing:
 					_fk[k] = K_GROUND
 					_fl[k] = low_l
-					_fpaving[k] = maxf(_fpaving[k], 0.85)
 				elif d_high > 0.0 and d_high <= landing:
 					_fk[k] = K_GROUND
 					_fl[k] = high_l
-					_fpaving[k] = maxf(_fpaving[k], 0.85)
-				elif pz >= z0 - margin and pz <= z1 + margin:
-					var t := (z1 - pz) / maxf(0.001, z1 - z0) if dir == "N" else (pz - z0) / maxf(0.001, z1 - z0)
-					_fk[k] = K_GROUND
-					_fl[k] = roundi(lerpf(float(low_l), float(high_l), clampf(t, 0.0, 1.0)))
 			else:
 				if pz < z0 - margin or pz > z1 + margin:
 					continue
@@ -741,15 +823,9 @@ func _stair_band(s: Array) -> void:
 				if d_low < 0.0 and d_low >= -landing:
 					_fk[k] = K_GROUND
 					_fl[k] = low_l
-					_fpaving[k] = maxf(_fpaving[k], 0.85)
 				elif d_high > 0.0 and d_high <= landing:
 					_fk[k] = K_GROUND
 					_fl[k] = high_l
-					_fpaving[k] = maxf(_fpaving[k], 0.85)
-				elif px >= x0 - margin and px <= x1 + margin:
-					var t := (px - x0) / maxf(0.001, x1 - x0) if dir == "E" else (x1 - px) / maxf(0.001, x1 - x0)
-					_fk[k] = K_GROUND
-					_fl[k] = roundi(lerpf(float(low_l), float(high_l), clampf(t, 0.0, 1.0)))
 
 
 func _apply_stair_ramp(s: Array) -> void:
@@ -758,15 +834,23 @@ func _apply_stair_ramp(s: Array) -> void:
 	var x1: float = s[2]
 	var z1: float = s[3]
 	var dir: String = s[4]
+	var is_pit_stair: bool = (typeof(s[5]) == TYPE_FLOAT or typeof(s[6]) == TYPE_FLOAT)
 	var y_low: float = s[5] if typeof(s[5]) == TYPE_FLOAT else _y(s[5])
 	var y_high: float = s[6] if typeof(s[6]) == TYPE_FLOAT else _y(s[6])
 	if absf(y_high - y_low) < 0.05:
 		return
 
-	var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
-	var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
-	var j_min := maxi(0, floori((z0 - L.OZ) / L.FS))
-	var j_max := mini(_fd - 1, ceili((z1 - L.OZ) / L.FS))
+	# Mở rộng nhẹ sang hai bên (0.4m) dưới thành vịn để địa hình dưới dầm thang dốc mượt, không gờ sắc
+	var side_pad := 0.0 if is_pit_stair else 0.4
+	var rx0 := x0 - (side_pad if (dir == "N" or dir == "S") else 0.0)
+	var rx1 := x1 + (side_pad if (dir == "N" or dir == "S") else 0.0)
+	var rz0 := z0 - (side_pad if (dir == "E" or dir == "W") else 0.0)
+	var rz1 := z1 + (side_pad if (dir == "E" or dir == "W") else 0.0)
+
+	var i_min := maxi(0, floori((rx0 - L.OX) / L.FS))
+	var i_max := mini(_fw - 1, ceili((rx1 - L.OX) / L.FS))
+	var j_min := maxi(0, floori((rz0 - L.OZ) / L.FS))
+	var j_max := mini(_fd - 1, ceili((rz1 - L.OZ) / L.FS))
 
 	for j in range(j_min, j_max + 1):
 		for i in range(i_min, i_max + 1):
@@ -785,7 +869,6 @@ func _apply_stair_ramp(s: Array) -> void:
 			_fk[k] = K_STAIR
 			_ramp[k] = lerpf(y_low, y_high, t)
 			_fl[k] = roundi(L.h_from_y(_ramp[k]))
-			_fpaving[k] = 1.0
 
 
 func _flood_fill_tree_heights() -> void:
@@ -1015,9 +1098,6 @@ func _build_splat_bytes() -> PackedByteArray:
 			var dirt := _fdirt[k]
 			var paving := _fpaving[k]
 			var wet := 0.0
-
-			if kind == K_STAIR:
-				paving = maxf(paving, 0.9)
 
 			# Chỉ tô wet sand (splat.b) ở lòng nước và bờ sát mặt nước K_WATER
 			if kind == K_WATER:
@@ -1316,23 +1396,10 @@ func _build_terrain() -> void:
 
 func _build_stairs() -> void:
 	var g := _group(_root, "Stairs")
-
-	var body_mat := StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets/textures/desert/sandstone_paving_v3.png"):
-		body_mat.albedo_texture = load("res://assets/textures/desert/sandstone_paving_v3.png")
-	body_mat.albedo_color = Color(0.82, 0.66, 0.44)
-	body_mat.uv1_triplanar = true
-	body_mat.uv1_world_triplanar = true
-	body_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
-	body_mat.roughness = 0.88
-
-	var cap_mat := StandardMaterial3D.new()
-	cap_mat.albedo_texture = body_mat.albedo_texture
-	cap_mat.albedo_color = Color(0.90, 0.74, 0.50)
-	cap_mat.uv1_triplanar = true
-	cap_mat.uv1_world_triplanar = true
-	cap_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
-	cap_mat.roughness = 0.84
+	var stair_scene := load(STAIR_SCENE) as PackedScene
+	if stair_scene == null:
+		push_error("Không tìm thấy scene cầu thang: %s" % STAIR_SCENE)
+		return
 
 	var n_st := 0
 	for s in L.STAIRS:
@@ -1343,75 +1410,28 @@ func _build_stairs() -> void:
 		var dir: String = String(s[4])
 		var y_low: float = float(s[5]) if typeof(s[5]) == TYPE_FLOAT else _y(int(s[5]))
 		var y_high: float = float(s[6]) if typeof(s[6]) == TYPE_FLOAT else _y(int(s[6]))
-		if absf(y_high - y_low) < 0.05:
+		var rise: float = y_high - y_low
+		if absf(rise) < 0.05:
 			continue
 
 		var vertical: bool = (dir == "N" or dir == "S")
 		var length: float = absf(z1 - z0) if vertical else absf(x1 - x0)
 		var width: float = absf(x1 - x0) if vertical else absf(z1 - z0)
-		var steps: int = maxi(6, int(round((y_high - y_low) / 0.32)))
-		var step_len: float = length / float(steps)
+		var steps: int = maxi(6, int(round(rise / 0.32)))
 
-		var st_root := _group(g, "Stair_%d" % n_st)
+		var st_root := stair_scene.instantiate() as DESERT_STAIR_SCRIPT
+		st_root.name = "Stair_%d" % n_st
 		n_st += 1
-		st_root.position = Vector3((x0 + x1) * 0.5, 0.0, (z0 + z1) * 0.5)
+		st_root.position = Vector3((x0 + x1) * 0.5, y_low, (z0 + z1) * 0.5)
 		st_root.rotation.y = {"N": 0.0, "S": PI, "E": -PI * 0.5, "W": PI * 0.5}[dir]
-
-		var by: float = y_low - 0.35
-		for i in steps:
-			var t: float = float(i) / float(steps)
-			var ty: float = lerpf(y_low, y_high, t) + 0.34
-			var z_loc: float = length * 0.5 - (float(i) + 0.5) * step_len
-			var step_top: float = ty - 0.10
-			var step_h: float = maxf(0.2, step_top - by)
-
-			var step_mi := MeshInstance3D.new()
-			step_mi.name = "Step_%d" % i
-			var step_bm := BoxMesh.new()
-			step_bm.size = Vector3(width, step_h, step_len + 0.08)
-			step_mi.mesh = step_bm
-			step_mi.material_override = body_mat
-			step_mi.position = Vector3(0.0, by + step_h * 0.5, z_loc)
-			_add(st_root, step_mi)
-
-			var cap_mi := MeshInstance3D.new()
-			cap_mi.name = "Cap_%d" % i
-			var cap_bm := BoxMesh.new()
-			cap_bm.size = Vector3(width + 0.16, 0.10, step_len + 0.12)
-			cap_mi.mesh = cap_bm
-			cap_mi.material_override = cap_mat
-			cap_mi.position = Vector3(0.0, ty - 0.05, z_loc)
-			_add(st_root, cap_mi)
-
-		# Thành bậc hai bên (RailL, RailR)
-		var rise: float = y_high - y_low
-		var diag_len: float = sqrt(length * length + rise * rise)
-		var pitch: float = atan2(rise, length)
-		var rail_y: float = (y_low + y_high) * 0.5 + 0.28
-		for side_idx in 2:
-			var sgn: float = -1.0 if side_idx == 0 else 1.0
-			var rail_mi := MeshInstance3D.new()
-			rail_mi.name = "RailL" if side_idx == 0 else "RailR"
-			var rail_bm := BoxMesh.new()
-			rail_bm.size = Vector3(0.34, 0.48, diag_len + 0.3)
-			rail_mi.mesh = rail_bm
-			rail_mi.material_override = cap_mat
-			rail_mi.position = Vector3(sgn * (width * 0.5 + 0.18), rail_y, 0.0)
-			rail_mi.rotation.x = pitch
-			_add(st_root, rail_mi)
-
-		# Va chạm dốc bậc thang khớp mặt bậc nổi
-		var body := StaticBody3D.new()
-		body.name = "StairBody"
-		_add(st_root, body)
-		var cs := CollisionShape3D.new()
-		cs.name = "CollisionShape3D"
-		var cbox := BoxShape3D.new()
-		cbox.size = Vector3(width + 0.4, 0.36, diag_len + 0.25)
-		cs.shape = cbox
-		cs.position = Vector3(0.0, (y_low + y_high) * 0.5 + 0.02, 0.0)
-		cs.rotation.x = pitch
-		_add(body, cs)
+		st_root.stair_width = width
+		st_root.stair_length = length
+		st_root.stair_height = rise
+		st_root.auto_step_count = false
+		st_root.step_count = steps
+		st_root.has_rails = true
+		_add(g, st_root)
+		st_root.rebuild()
 
 
 func _build_water() -> void:
@@ -1586,39 +1606,29 @@ func _ensure_waterfall_mesh(fall: Node3D) -> void:
 
 func _build_bridges() -> void:
 	var g := _group(_root, "Bridges")
-	var bridge_scene: PackedScene = load(ROPE_BRIDGE_SCENE)
+	var bridge_scene: PackedScene = load(LOG_BRIDGE_SCENE)
 
 	for b in L.BRIDGES:
-		var x0: float = b[1]
-		var z0: float = b[2]
-		var x1: float = b[3]
-		var z1: float = b[4]
-		var w: float = b[5]
-		var h_bank: int = b[6]
-		var y_deck: float = _y(h_bank) + 0.15
+		var x0: float = float(b[1])
+		var z0: float = float(b[2])
+		var x1: float = float(b[3])
+		var z1: float = float(b[4])
+		var w: float = float(b[5])
+		var h_bank: int = int(b[6])
+		var y_base: float = _y(h_bank) - 0.08
 
-		var a := Vector3(x0, y_deck, z0)
-		var e := Vector3(x1, y_deck, z1)
+		var a := Vector3(x0, y_base, z0)
+		var e := Vector3(x1, y_base, z1)
 		var delta := e - a
 		var span := delta.length()
-		var rot := atan2(delta.z, delta.x)
+		var mid := (a + e) * 0.5
 
 		var bridge: Node3D = bridge_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 		bridge.name = String(b[0])
-		bridge.position = a
-		bridge.rotation.y = -rot
-		bridge.set("span_length", span)
-		bridge.set("deck_width", w)
-		bridge.set("sag", 0.35)
-		bridge.set("landing_length", 1.5)
-		bridge.set("random_seed", 20261114)
+		bridge.position = mid
+		bridge.rotation.y = atan2(delta.x, delta.z)
+		bridge.scale = Vector3(w / 3.4, 1.0, span / 9.0)
 		_add(g, bridge)
-		if bridge.has_method("_rebuild"):
-			bridge.call("_rebuild")
-		var gen := bridge.get_node_or_null("_Generated")
-		if gen != null and _root != null:
-			gen.owner = _root
-			_set_owner_recursive(gen, _root)
 
 
 func _build_buildings() -> void:
@@ -1676,9 +1686,57 @@ func _add_wall_box(parent: StaticBody3D, n: String, center: Vector3, size: Vecto
 	parent.add_child(cs)
 
 
+func _collect_obstacle_circles_rec(node: Node, parent_xf: Transform3D, out: Array) -> void:
+	for ch in node.get_children():
+		if not (ch is Node3D):
+			continue
+		var n3 := ch as Node3D
+		var wxf := parent_xf * n3.transform
+		var nm := String(n3.name)
+		if nm.begins_with("Checkpoint_") or nm.ends_with("Zone") or nm.begins_with("Arena"):
+			if n3.get_child_count() > 0:
+				_collect_obstacle_circles_rec(n3, wxf, out)
+			continue
+		# Tính footprint thực tế theo CollisionShape3D không phải Area3D hoặc MeshInstance3D nhỏ
+		var is_leaf := (n3.get_script() != null or n3.scene_file_path != "" or nm.begins_with("FlankWall") or nm.begins_with("RockFlank") or nm == "Plinth" or nm == "AncientZipline")
+		if is_leaf:
+			var rad := 1.4
+			var sc_xz := maxf(absf(wxf.basis.x.length()), absf(wxf.basis.z.length()))
+			for c in n3.find_children("*", "CollisionShape3D", true, false):
+				var cs := c as CollisionShape3D
+				if cs.shape == null or (cs.get_parent() is Area3D):
+					continue
+				if cs.shape is BoxShape3D:
+					var bs := (cs.shape as BoxShape3D).size
+					rad = maxf(rad, maxf(bs.x, bs.z) * 0.55 * sc_xz)
+				elif cs.shape is CylinderShape3D:
+					rad = maxf(rad, ((cs.shape as CylinderShape3D).radius + 0.3) * sc_xz)
+				elif cs.shape is SphereShape3D:
+					rad = maxf(rad, ((cs.shape as SphereShape3D).radius + 0.3) * sc_xz)
+			for c in n3.find_children("*", "MeshInstance3D", true, false):
+				var mi := c as MeshInstance3D
+				if mi.mesh != null and mi.visible:
+					var ma := mi.get_aabb().size
+					if ma.x < 18.0 and ma.z < 18.0:
+						rad = maxf(rad, maxf(ma.x, ma.z) * 0.52 * sc_xz)
+			out.append([Vector2(wxf.origin.x, wxf.origin.z), minf(rad, 9.0)])
+		elif n3.get_child_count() > 0:
+			_collect_obstacle_circles_rec(n3, wxf, out)
+
+
+func _collect_placed_obstacles() -> Array:
+	var out: Array = []
+	for grp_name in ["Buildings", "Gameplay"]:
+		var grp := _root.get_node_or_null(grp_name)
+		if grp is Node3D:
+			_collect_obstacle_circles_rec(grp, (grp as Node3D).transform, out)
+	return out
+
+
 func _build_decor() -> void:
 	print("--- Tiến hành rải đồ trang trí DesertV3Decor ---")
-	var items: Array = DECOR_BUILDER.new().scatter(self)
+	var placed := _collect_placed_obstacles()
+	var items: Array = DECOR_BUILDER.new().scatter(self, placed)
 
 	var decor_root := Node3D.new()
 	decor_root.name = "Decor"
@@ -1755,9 +1813,12 @@ func _build_decor() -> void:
 	else:
 		print("✓ Đã lưu %s (%d solid, %d MultiMesh)" % [DECOR_OUTPUT, n_solid, groups.size()])
 
-	# Instance vào scene chính
+	# Instance vào scene chính (đặt trước Gameplay để giữ thứ tự cây scene sạch)
 	var decor_inst: Node3D = (load(DECOR_OUTPUT) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	_add(_root, decor_inst)
+	var gp_node := _root.get_node_or_null("Gameplay")
+	if gp_node != null:
+		_root.move_child(decor_inst, gp_node.get_index())
 
 
 func _extract_decor_parts(path: String) -> Array:

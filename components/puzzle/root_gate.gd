@@ -46,7 +46,7 @@ func _condition() -> bool:
 	var states: Array[bool] = []
 	for p in sources:
 		var n := get_node_or_null(p)
-		states.append(n != null and bool(n.get("is_on")))
+		states.append(n != null and n.get("is_on") == true)
 	var ok := true
 	if not states.is_empty():
 		ok = states.all(func(s): return s) if require_all else states.any(func(s): return s)

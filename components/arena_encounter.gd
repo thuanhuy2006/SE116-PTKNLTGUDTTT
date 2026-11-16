@@ -95,7 +95,10 @@ func _finish() -> void:
 			g.call("open", false)
 	for p in reward_gates:
 		var g := get_node_or_null(p)
-		if g and g.has_method("open"):
-			g.call("open", true)
+		if g:
+			if g.has_method("unlock"):
+				g.call("unlock")
+			elif g.has_method("open"):
+				g.call("open", true)
 	get_tree().call_group("hud", "flash_message", "%s đã được thanh tẩy! Đường tắt và cổng mới đã mở." % title, 3.0)
 	cleared.emit()

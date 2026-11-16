@@ -49,7 +49,13 @@ var _hint_cd := 0.0
 
 
 func _ready() -> void:
-	_rebuild()
+	var existing_rocks := get_node_or_null("_Rocks") as Node3D
+	var existing_shape := get_node_or_null("_Shape") as CollisionShape3D
+	if existing_rocks != null and existing_shape != null:
+		_visual = existing_rocks
+		_shape = existing_shape
+	else:
+		_rebuild()
 	if Engine.is_editor_hint():
 		return
 	add_to_group("tail_hittable")

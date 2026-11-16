@@ -33,6 +33,9 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 	if plate:
 		_mat = StandardMaterial3D.new()
+		var base_mat := plate.get_active_material(0) as StandardMaterial3D
+		if base_mat and base_mat.albedo_texture:
+			_mat.albedo_texture = base_mat.albedo_texture
 		plate.material_override = _mat
 		_plate_y = plate.position.y
 	_update_visual()
@@ -75,6 +78,9 @@ func _update_visual() -> void:
 	if plate:
 		plate.position.y = _plate_y - (press_depth if is_on else 0.0)
 	if _mat:
-		_mat.albedo_color = Color(0.45, 1.0, 0.55) if is_on else Color(0.55, 0.5, 0.42)
+		if _mat.albedo_texture:
+			_mat.albedo_color = Color(0.55, 1.0, 0.65) if is_on else Color.WHITE
+		else:
+			_mat.albedo_color = Color(0.45, 1.0, 0.55) if is_on else Color(0.55, 0.5, 0.42)
 		_mat.emission_enabled = is_on
 		_mat.emission = Color(0.3, 0.9, 0.4)

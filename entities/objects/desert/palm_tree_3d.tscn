@@ -1,7 +1,7 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://cgdws56a6kjqp"]
 
-[ext_resource type="Texture2D" path="res://assets/textures/cliff_rock.png" id="1_xjuq2"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/sand_v3.png" id="2_bvn0d"]
+[ext_resource type="Texture2D" uid="uid://cf1hnmykf4xyk" path="res://assets/textures/cliff_rock.png" id="1_xjuq2"]
+[ext_resource type="Texture2D" uid="uid://d28ijxh718dmh" path="res://assets/textures/desert/sand_v3.png" id="2_bvn0d"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_palm"]
 height = 4.5
