@@ -14,6 +14,8 @@ extends Node3D
 ##    - Tất cả kiếm đồng loạt phát nổ, gây thêm 1 lần sát thương bằng x3 sát thương cơ bản của kiếm.
 
 const SWORD_SCENE := preload("res://assets/models/weapon/sword/legendsword.tscn")
+const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_circle.gdshader")
+const FIREBALL_SHADER: Shader = preload("res://assets/shaders/explosion_fireball.gdshader")
 
 enum Phase {
 	EXPAND_AND_ORBIT,
@@ -24,6 +26,8 @@ enum Phase {
 
 var caster: Node3D = null
 var base_sword_damage: float = 1.0
+## Hệ số sát thương mỗi cây kiếm bay vòng của Skill E (giảm 1 nửa = 0.5x)
+var orbit_sword_damage_multiplier: float = 0.5
 
 ## Cấu hình số tầng và số kiếm mỗi tầng (3 tầng × 10 kiếm = 30 kiếm phủ kín)
 var layer_count: int = 3
@@ -47,6 +51,7 @@ var explosion_damage_multiplier: float = 3.0
 
 var phase: Phase = Phase.EXPAND_AND_ORBIT
 var orbit_stab_count: int = 0
+var last_orbit_stab_damage: float = 0.0
 var plunge_damage_dealt: bool = false
 var explosion_damage_dealt: bool = false
 var last_plunge_damage: float = 0.0
@@ -79,12 +84,23 @@ var _explosion_hit_enemies: Dictionary = {}
 var _shared_sword_mesh: Mesh = null
 var _shared_sword_transform: Transform3D = Transform3D.IDENTITY
 var _blade_glow_mat: StandardMaterial3D = null
+var _wing_trail_mat: StandardMaterial3D = null
+var _ground_circle_mesh: MeshInstance3D = null
+var _ground_circle_mat: ShaderMaterial = null
+var _storm_light: OmniLight3D = null
 var _explosion_ring_mesh: MeshInstance3D = null
 var _explosion_ring_mat: StandardMaterial3D = null
+var _explosion_dome_mesh: MeshInstance3D = null
+var _explosion_dome_mat: ShaderMaterial = null
+var _explosion_torus_mesh: MeshInstance3D = null
+var _explosion_torus_mat: StandardMaterial3D = null
+var _explosion_light: OmniLight3D = null
+var _explosion_shards: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	_extract_sword_mesh()
+	_build_ground_circle()
 	_build_swords()
 
 
@@ -108,22 +124,68 @@ func _extract_sword_mesh() -> void:
 		inst.free()
 
 
+func _build_ground_circle() -> void:
+	_ground_circle_mat = ShaderMaterial.new()
+	_ground_circle_mat.shader = STORM_CIRCLE_SHADER
+	_ground_circle_mat.set_shader_parameter("primary_color", Color(0.10, 0.86, 0.98, 1.0))
+	_ground_circle_mat.set_shader_parameter("core_color", Color(0.90, 1.0, 1.0, 1.0))
+	_ground_circle_mat.set_shader_parameter("backdrop_color", Color(0.02, 0.14, 0.24, 0.74))
+	_ground_circle_mat.set_shader_parameter("spin_speed", 1.25)
+	_ground_circle_mat.set_shader_parameter("fade_alpha", 0.96)
+	_ground_circle_mat.set_shader_parameter("intensity", 1.22)
+
+	var plane := PlaneMesh.new()
+	var d := impact_ring_radius * 2.55
+	plane.size = Vector2(d, d)
+	_ground_circle_mesh = MeshInstance3D.new()
+	_ground_circle_mesh.name = "SwordStormGroundCircle"
+	_ground_circle_mesh.mesh = plane
+	_ground_circle_mesh.material_override = _ground_circle_mat
+	_ground_circle_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ground_circle_mesh.position = Vector3(0.0, 0.035, 0.0)
+	_ground_circle_mesh.scale = Vector3.ONE * 0.25
+	add_child(_ground_circle_mesh)
+
+	_storm_light = OmniLight3D.new()
+	_storm_light.name = "SwordStormLight"
+	_storm_light.light_color = Color(0.28, 0.92, 1.0)
+	_storm_light.light_energy = 3.2
+	_storm_light.omni_range = impact_ring_radius * 2.6
+	_storm_light.shadow_enabled = false
+	_storm_light.position = Vector3(0.0, 1.4, 0.0)
+	add_child(_storm_light)
+
+
 func _build_swords() -> void:
 	_blade_glow_mat = StandardMaterial3D.new()
 	_blade_glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_blade_glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_blade_glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_blade_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_blade_glow_mat.albedo_color = Color(1.0, 0.78, 0.28, 0.55)
+	_blade_glow_mat.albedo_color = Color(1.0, 0.82, 0.30, 0.68)
 	_blade_glow_mat.emission_enabled = true
-	_blade_glow_mat.emission = Color(1.0, 0.68, 0.18)
-	_blade_glow_mat.emission_energy_multiplier = 2.2
+	_blade_glow_mat.emission = Color(1.0, 0.70, 0.18)
+	_blade_glow_mat.emission_energy_multiplier = 3.0
+
+	_wing_trail_mat = StandardMaterial3D.new()
+	_wing_trail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_wing_trail_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_wing_trail_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_wing_trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_wing_trail_mat.albedo_color = Color(1.0, 0.88, 0.42, 0.52)
+	_wing_trail_mat.emission_enabled = true
+	_wing_trail_mat.emission = Color(1.0, 0.76, 0.24)
+	_wing_trail_mat.emission_energy_multiplier = 3.2
 
 	var glow_cyl := CylinderMesh.new()
 	glow_cyl.top_radius = 0.015
-	glow_cyl.bottom_radius = 0.065
-	glow_cyl.height = 1.65
+	glow_cyl.bottom_radius = 0.075
+	glow_cyl.height = 1.72
 	glow_cyl.radial_segments = 6
+
+	# Vệt khí kiếm nhọn vuốt dài theo lưỡi kiếm
+	var wake_mesh := PrismMesh.new()
+	wake_mesh.size = Vector3(0.28, 1.45, 0.02)
 
 	var fallback_blade := BoxMesh.new()
 	fallback_blade.size = Vector3(0.12, 1.75, 0.04)
@@ -157,6 +219,13 @@ func _build_swords() -> void:
 		glow_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		glow_inst.position = Vector3(0.0, 0.15, 0.0)
 		pivot.add_child(glow_inst)
+
+		var wake_inst := MeshInstance3D.new()
+		wake_inst.mesh = wake_mesh
+		wake_inst.material_override = _wing_trail_mat
+		wake_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wake_inst.position = Vector3(0.0, -0.05, 0.0)
+		pivot.add_child(wake_inst)
 
 		# Đặt vị trí ban đầu sát quanh người chơi (tản ra khi bắt đầu)
 		var init_r := 0.30
@@ -245,6 +314,11 @@ func _update_expand_and_orbit(delta: float) -> void:
 	_orbit_angle += orbit_angular_speed * delta
 	var expand_t := clampf(_elapsed / maxf(expand_duration, 0.01), 0.0, 1.0)
 	var expand_ease := 1.0 - pow(1.0 - expand_t, 3.0)
+	if _ground_circle_mesh != null:
+		var gs := lerpf(0.25, 1.0 + 0.05 * sin(_elapsed * 6.0), expand_ease)
+		_ground_circle_mesh.scale = Vector3(gs, 1.0, gs)
+	if _storm_light != null:
+		_storm_light.light_energy = 3.2 + 0.8 * sin(_elapsed * 8.0)
 
 	for i in range(_swords.size()):
 		var l_idx := _sword_layer[i]
@@ -301,7 +375,9 @@ func _check_orbit_sword_stabs() -> void:
 			if dist <= sword_stab_radius:
 				if not touching.has(eid):
 					touching[eid] = true
-					_deal_damage_to_enemy(enemy, base_sword_damage, Vector3.ZERO)
+					var stab_dmg := base_sword_damage * orbit_sword_damage_multiplier
+					last_orbit_stab_damage = stab_dmg
+					_deal_damage_to_enemy(enemy, stab_dmg, Vector3.ZERO)
 					orbit_stab_count += 1
 			elif dist > sword_stab_radius * 1.22:
 				touching.erase(eid)
@@ -357,7 +433,52 @@ func _update_ascend_and_plunge(delta: float) -> void:
 			_trigger_ring_explosion()
 
 
-func _on_single_sword_impaled(_sword_idx: int) -> void:
+func _on_single_sword_impaled(sword_idx: int) -> void:
+	# Hiệu ứng tia chớp và vòng xung kích tại điểm từng thanh kiếm cắm xuống đất
+	if sword_idx >= 0 and sword_idx < _landing_pos.size() and is_inside_tree():
+		var land_local := Vector3(_landing_pos[sword_idx].x, 0.05, _landing_pos[sword_idx].z)
+		var spark := Node3D.new()
+		spark.position = land_local
+		add_child(spark)
+
+		var smat := StandardMaterial3D.new()
+		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		smat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		smat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		smat.albedo_color = Color(1.0, 0.82, 0.30, 0.86)
+		smat.emission_enabled = true
+		smat.emission = Color(1.0, 0.72, 0.18)
+		smat.emission_energy_multiplier = 4.0
+
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.22
+		ring.outer_radius = 0.36
+		ring.rings = 14
+		ring.ring_segments = 6
+		var ring_mi := MeshInstance3D.new()
+		ring_mi.mesh = ring
+		ring_mi.material_override = smat
+		ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spark.add_child(ring_mi)
+
+		var pillar := CylinderMesh.new()
+		pillar.top_radius = 0.02
+		pillar.bottom_radius = 0.16
+		pillar.height = 1.65
+		pillar.radial_segments = 8
+		var pillar_mi := MeshInstance3D.new()
+		pillar_mi.mesh = pillar
+		pillar_mi.material_override = smat
+		pillar_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pillar_mi.position = Vector3(0.0, 0.82, 0.0)
+		spark.add_child(pillar_mi)
+
+		var tw := spark.create_tween()
+		tw.tween_property(spark, "scale", Vector3(2.1, 1.35, 2.1), 0.18)
+		tw.parallel().tween_property(smat, "albedo_color:a", 0.0, 0.18)
+		tw.tween_callback(spark.queue_free)
+
 	# Khi kiếm đâm xuống đất: gây 1 lần sát thương cơ bản của kiếm cho quái trong vùng vòng tròn kiếm
 	_apply_plunge_ring_damage()
 
@@ -392,10 +513,10 @@ func _trigger_ring_explosion() -> void:
 	_explosion_ring_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_explosion_ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_explosion_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_explosion_ring_mat.albedo_color = Color(1.0, 0.55, 0.15, 0.85)
+	_explosion_ring_mat.albedo_color = Color(1.0, 0.48, 0.10, 0.42)
 	_explosion_ring_mat.emission_enabled = true
-	_explosion_ring_mat.emission = Color(1.0, 0.48, 0.12)
-	_explosion_ring_mat.emission_energy_multiplier = 4.2
+	_explosion_ring_mat.emission = Color(1.0, 0.42, 0.08)
+	_explosion_ring_mat.emission_energy_multiplier = 1.5
 
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = impact_ring_radius + 0.4
@@ -417,6 +538,76 @@ func _trigger_ring_explosion() -> void:
 		_blade_glow_mat.emission = Color(1.0, 0.40, 0.10)
 		_blade_glow_mat.emission_energy_multiplier = 5.0
 
+	if _ground_circle_mat != null:
+		_ground_circle_mat.set_shader_parameter("primary_color", Color(1.0, 0.42, 0.10, 1.0))
+		_ground_circle_mat.set_shader_parameter("intensity", 1.35)
+
+	# Quả cầu lửa năng lượng bùng nổ ở tâm vòng tròn kiếm
+	_explosion_dome_mat = ShaderMaterial.new()
+	_explosion_dome_mat.shader = FIREBALL_SHADER
+	_explosion_dome_mat.set_shader_parameter("inner_color", Color(1.0, 0.96, 0.72, 1.0))
+	_explosion_dome_mat.set_shader_parameter("mid_color", Color(1.0, 0.56, 0.14, 1.0))
+	_explosion_dome_mat.set_shader_parameter("rim_color", Color(0.95, 0.20, 0.05, 1.0))
+	_explosion_dome_mat.set_shader_parameter("progress", 0.0)
+	_explosion_dome_mat.set_shader_parameter("noise_seed", 3.1)
+
+	var dome_sph := SphereMesh.new()
+	dome_sph.radius = 1.0
+	dome_sph.height = 2.0
+	dome_sph.radial_segments = 24
+	dome_sph.rings = 14
+	_explosion_dome_mesh = MeshInstance3D.new()
+	_explosion_dome_mesh.name = "ExplosionFireballDome"
+	_explosion_dome_mesh.mesh = dome_sph
+	_explosion_dome_mesh.material_override = _explosion_dome_mat
+	_explosion_dome_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_explosion_dome_mesh.position = Vector3(0.0, 0.65, 0.0)
+	_explosion_dome_mesh.scale = Vector3.ONE * 0.6
+	add_child(_explosion_dome_mesh)
+
+	# Vòng sóng xung kích quét sát mặt đất
+	_explosion_torus_mat = _explosion_ring_mat.duplicate() as StandardMaterial3D
+	_explosion_torus_mat.albedo_color = Color(1.0, 0.68, 0.18, 0.68)
+	_explosion_torus_mat.emission = Color(1.0, 0.52, 0.12)
+	_explosion_torus_mat.emission_energy_multiplier = 1.8
+	var torus := TorusMesh.new()
+	torus.inner_radius = impact_ring_radius * 0.68
+	torus.outer_radius = impact_ring_radius * 0.98
+	torus.rings = 28
+	torus.ring_segments = 10
+	_explosion_torus_mesh = MeshInstance3D.new()
+	_explosion_torus_mesh.name = "ExplosionGroundTorus"
+	_explosion_torus_mesh.mesh = torus
+	_explosion_torus_mesh.material_override = _explosion_torus_mat
+	_explosion_torus_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_explosion_torus_mesh.position = Vector3(0.0, 0.12, 0.0)
+	add_child(_explosion_torus_mesh)
+
+	# Tia mảnh kiếm năng lượng bắn văng tỏa tròn ra ngoài
+	_explosion_shards.clear()
+	var shard_mesh := PrismMesh.new()
+	shard_mesh.size = Vector3(0.18, 0.95, 0.04)
+	for s_idx in range(12):
+		var ang := TAU * float(s_idx) / 12.0
+		var dir := Vector3(cos(ang), 0.35 + float(s_idx % 3) * 0.14, sin(ang)).normalized()
+		var shard := MeshInstance3D.new()
+		shard.mesh = shard_mesh
+		shard.material_override = _explosion_torus_mat
+		shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shard.position = Vector3(cos(ang) * impact_ring_radius * 0.45, 0.55, sin(ang) * impact_ring_radius * 0.45)
+		_orient_blade_along(shard, dir)
+		add_child(shard)
+		_explosion_shards.append({"node": shard, "dir": dir, "start": shard.position})
+
+	# Ánh sáng nổ vàng cam rọi xung quanh
+	_explosion_light = OmniLight3D.new()
+	_explosion_light.light_color = Color(1.0, 0.62, 0.18)
+	_explosion_light.light_energy = 3.6
+	_explosion_light.omni_range = impact_ring_radius * 3.8
+	_explosion_light.shadow_enabled = false
+	_explosion_light.position = Vector3(0.0, 1.5, 0.0)
+	add_child(_explosion_light)
+
 	var enemies := _find_nearby_enemies(impact_ring_radius + 2.1)
 	for enemy in enemies:
 		if enemy == null or not is_instance_valid(enemy):
@@ -434,11 +625,35 @@ func _trigger_ring_explosion() -> void:
 func _update_explosion_fade(delta: float) -> void:
 	_explode_elapsed += delta
 	var t := clampf(_explode_elapsed / maxf(explosion_fade_duration, 0.01), 0.0, 1.0)
+	var ease_t := 1.0 - pow(1.0 - t, 3.0)
 	if _explosion_ring_mesh != null:
-		var s := 1.0 + t * 0.45
-		_explosion_ring_mesh.scale = Vector3(s, 1.0 + t * 0.6, s)
+		var s := 1.0 + ease_t * 0.60
+		_explosion_ring_mesh.scale = Vector3(s, 1.0 + ease_t * 0.85, s)
 	if _explosion_ring_mat != null:
-		_explosion_ring_mat.albedo_color.a = 0.85 * (1.0 - t)
+		_explosion_ring_mat.albedo_color.a = 0.42 * (1.0 - t)
+	if _explosion_dome_mesh != null:
+		var ds := lerpf(0.55, impact_ring_radius * 1.12, ease_t)
+		_explosion_dome_mesh.scale = Vector3(ds, ds * 0.78, ds)
+	if _explosion_dome_mat != null:
+		_explosion_dome_mat.set_shader_parameter("progress", t)
+	if _explosion_torus_mesh != null:
+		var ts := lerpf(0.75, 1.85, ease_t)
+		_explosion_torus_mesh.scale = Vector3(ts, 1.0, ts)
+	if _explosion_torus_mat != null:
+		_explosion_torus_mat.albedo_color.a = 0.94 * (1.0 - t)
+	if _ground_circle_mat != null:
+		_ground_circle_mat.set_shader_parameter("fade_alpha", 0.92 * (1.0 - t))
+	if _explosion_light != null:
+		_explosion_light.light_energy = 3.6 * (1.0 - t)
+	if _storm_light != null:
+		_storm_light.light_energy = 3.2 * (1.0 - t)
+	for sh in _explosion_shards:
+		var node := sh.get("node") as MeshInstance3D
+		if node != null and is_instance_valid(node):
+			var d: Vector3 = sh.get("dir", Vector3.UP)
+			var p0: Vector3 = sh.get("start", Vector3.ZERO)
+			node.position = p0 + d * (impact_ring_radius * 1.65 * ease_t)
+			node.scale = Vector3.ONE * maxf(0.05, 1.0 - t * 0.85)
 	for sw in _swords:
 		sw.scale = Vector3.ONE * maxf(0.01, 1.0 - t * 0.95)
 	if t >= 1.0:

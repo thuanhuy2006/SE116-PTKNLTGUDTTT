@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/objects/water/flow_water.gd" id="1_script"]
+[ext_resource type="Material" path="res://assets/materials/flow_water_material.tres" id="2_mat"]
+
+[node name="FlowWater" type="Node3D"]
+script = ExtResource("1_script")
+material = ExtResource("2_mat")

@@ -10,7 +10,7 @@ var lvl: Node3D
 var p: CharacterBody3D
 var dn
 
-const ALL := ["stairs_go", "stairs_hub", "stairs_suoi", "stairs_z4", "gate_z1", "vines_go", "boulder", "log_chest",
+const ALL := ["gate_focus", "stairs_go", "stairs_hub", "stairs_suoi", "stairs_z4", "gate_z1", "vines_go", "boulder", "log_chest",
 	"root_network", "rim_edge", "south_bank", "channel_jump", "fall_damage", "river_bank", "dash_gap", "soft_lock", "enemy_models", "spider", "shrine", "maze_gates", "maze_walk", "vine", "mushroom", "wolf_dodge", "wolf_gate", "bridge", "t3",
 	"chest", "zone2_chain", "lantern", "squirrel", "h1", "h2", "h3", "h4", "arena_gates", "checkpoint"]
 
@@ -21,6 +21,8 @@ func _initialize() -> void:
 	get_root().add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Player")
+	# Lia camera khi cổng mở khóa điều khiển ~2,5 s – tắt cho các test di chuyển (bật lại trong t_gate_focus)
+	p.set("camera_focus_enabled", false)
 	dn = get_root().get_node("DayNight")
 	await frames(10)
 	var names: Array = ALL if which == "all" else which.split(",")
@@ -778,6 +780,7 @@ func t_zone2_chain() -> bool:
 	face(Vector3(0, 0, -1))
 	await attack(1)
 	var idle_ok: bool = int(hive.get("state")) == 0 and not hive.get("armed")
+	var socket_before: bool = (p3.get_node("BudSocket") as Node3D).visible
 	# 2. Đuổi sóc S1 → sóc ném nụ hoa lên tổ ong
 	await tp(60, 101, 7.0)
 	await secs(0.5)
@@ -794,11 +797,21 @@ func t_zone2_chain() -> bool:
 		await attack(1)
 	await secs(1.5)
 	var swarm: bool = hive.get("running")
+	var seal: Node3D = hive.get_node_or_null("SealedItem")
+	var orbs0: int = 0
+	if seal:
+		for o in seal.get_children():
+			if String(o.name).begins_with("Orb"):
+				orbs0 += 1
+	var killed_mid := -1
 	var guard := 0
 	while int(hive.get("state")) == 2 and guard < 60 * 50:
 		for b in get_nodes_in_group_safe("enemy"):
 			if String(b.name).begins_with("HiveBee") and b.get("active") and not b.call("is_dead"):
 				b.call("trap_hit", 5.0, b.global_position + Vector3(1, 0, 0))
+				break
+		if killed_mid < 0 and int(hive.call("killed_bees")) >= 4:
+			killed_mid = int(hive.call("killed_bees"))
 		p.get_node("Health").heal_full()
 		await frames(20)
 		guard += 20
@@ -810,9 +823,12 @@ func t_zone2_chain() -> bool:
 			await tp((c as Node3D).global_position.x, (c as Node3D).global_position.z)
 			await secs(0.5)
 	var bloom_after: bool = p3.get("bloomed")
+	var socket_after: bool = (p3.get_node("BudSocket") as Node3D).visible
 	print("  zone2 hive_idle=", idle_ok, " armed=", armed, " icon=", icon_ok, " swarm=", swarm, " waves=", hive.get("_wave"),
-		" bloom ", bloom_before, "->", bloom_after)
-	return idle_ok and armed and icon_ok and swarm and int(hive.get("_wave")) == 3 and not bloom_before and bloom_after
+		" orbs=", orbs0, "/", hive.call("total_bees"), " killed_mid=", killed_mid, " bloom ", bloom_before, "->", bloom_after,
+		" socket ", socket_before, "->", socket_after)
+	return idle_ok and armed and icon_ok and swarm and int(hive.get("_wave")) == 3 and not bloom_before and bloom_after \
+		and socket_before and not socket_after and orbs0 == int(hive.call("total_bees")) and killed_mid >= 4
 
 func jump_attack() -> void:
 	Input.action_press("jump")
@@ -842,8 +858,12 @@ func t_lantern() -> bool:
 		guard += 10
 	var reached: bool = int(lan.get("_idx")) >= path.size()
 	var holes: int = fog.get("_mats")[0].get_shader_parameter("hole_count")
-	print("  lantern released=", released, " reached_end=", reached, " foggy=", fog.call("is_foggy"), " holes=", holes)
-	return released and reached and bool(fog.call("is_foggy")) and holes >= 3
+	# Sương phủ kín Foxy (không có lỗ quanh Foxy), đàn đom đóm bay qua không để lại vệt sáng
+	var no_player_hole: bool = float(fog.get("player_radius")) <= 0.0
+	var no_trail: bool = (lan.get("_trail") as Array).is_empty()
+	print("  lantern released=", released, " reached_end=", reached, " foggy=", fog.call("is_foggy"), " holes=", holes,
+		" no_player_hole=", no_player_hole, " no_trail=", no_trail)
+	return released and reached and bool(fog.call("is_foggy")) and holes >= 1 and no_player_hole and no_trail
 
 func chase(sq: Node3D, timeout_s: float) -> void:
 	var guard := 0
@@ -1002,17 +1022,68 @@ func t_arena_gates() -> bool:
 	return open_before and locked and boss_open and hedge_y < 6.0
 
 
+## Cổng mở do câu đố: camera lia tới cổng (khóa điều khiển), rồi về lại Foxy; cổng đã trong khung hình thì không lia
+func t_gate_focus() -> bool:
+	p.set("camera_focus_enabled", true)
+	var gate := node("Gameplay/Z4_RungTrang/Gate_WolfBridge") as Node3D
+	var clear := node("Gameplay/Z4_RungTrang/WolfClear")
+	var pv := p.get_node("CameraPivot") as Node3D
+	gate.set("_locked_open", false)
+	gate.set("_announced", false)
+	clear.set("is_on", false)
+	await tp(56, 28)
+	await secs(1.2)   # cổng chỉ lia khi mở sau 1 s đầu màn
+	clear.set("is_on", true)
+	await frames(80)
+	var locked: bool = p.get("cinematic_lock")
+	var d := pv.global_position - gate.global_position
+	d.y = 0.0
+	var at_gate := d.length() < 1.0
+	var g := 0
+	while p.call("is_focusing") and g < 600:
+		await physics_frame
+		g += 1
+	var back: bool = pv.position.length() < 0.05 and not p.get("cinematic_lock")
+	# Cổng ngay cạnh Foxy (đang trong khung hình): không lia
+	clear.set("is_on", false)
+	gate.set("_locked_open", false)
+	gate.set("_announced", false)
+	await frames(10)
+	await tp(68.5, 16)
+	clear.set("is_on", true)
+	await frames(10)
+	var no_pan: bool = not p.call("is_focusing")
+	clear.set("is_on", false)
+	gate.set("_locked_open", false)
+	await frames(10)
+	p.set("camera_focus_enabled", false)
+	print("  gate_focus locked=", locked, " at_gate=", at_gate, " frames=", g, " back=", back, " no_pan_near=", no_pan, " closed_again=", not gate.get("is_open"))
+	return locked and at_gate and back and no_pan and not gate.get("is_open")
+
 func t_checkpoint() -> bool:
 	# Trụ checkpoint (model nhóm): chạm vào thì kích hoạt, viên đá trên đỉnh sáng lên; trụ có va chạm
 	var cp := node("Gameplay/Checkpoint03") as Node3D
-	await tp(cp.global_position.x + 2.2, cp.global_position.z, cp.global_position.y + 2.0)
+	var cp2 := node("Gameplay/Checkpoint02") as Node3D
+	await tp(cp2.global_position.x + 2.2, cp2.global_position.z, cp2.global_position.y + 2.0)
+	await secs(0.5)
+	p.get_node("Health").damage(5, p.global_position)
+	await tp(cp.global_position.x + 8.0, cp.global_position.z, cp.global_position.y + 2.0)
+	p.get_node("Health").set("_invuln", 0.0)
+	p.get_node("Health").damage(5, p.global_position)
+	var hp_low: int = p.get_node("Health").hp
+	p.global_position = Vector3(cp.global_position.x + 2.2, p.global_position.y, cp.global_position.z)
 	await secs(0.5)
 	var act: bool = cp.get("activated")
+	var healed: bool = int(p.get_node("Health").hp) > hp_low
+	var cur_ok: bool = cp.call("is_current") and not cp2.call("is_current") and bool(cp2.get("activated"))
+	var flame_ok: bool = (cp.get_node("Flame") as Node3D).visible and (cp2.get_node("Flame") as Node3D).visible
+	var light_ok: bool = float((cp.get_node("Glow") as OmniLight3D).light_energy) > float((cp2.get_node("Glow") as OmniLight3D).light_energy)
 	var gem := cp.get("stone") as MeshInstance3D
 	var glow: bool = gem.material_override != null and (gem.material_override as StandardMaterial3D).emission_enabled
 	await hold(["left"], 1.0)
 	var blocked: bool = p.global_position.x > cp.global_position.x + 0.5
 	var rp: Vector3 = lvl.get("respawn_position")
 	var respawn_ok: bool = rp.distance_to(cp.global_position + Vector3(0, 0.3, 2.2)) < 0.1
-	print("  checkpoint activated=", act, " glow=", glow, " blocked=", blocked, " respawn=", rp)
-	return act and glow and blocked and respawn_ok
+	print("  checkpoint activated=", act, " glow=", glow, " blocked=", blocked, " respawn=", rp, " healed=", healed,
+		" current=", cur_ok, " flames=", flame_ok, " brighter=", light_ok)
+	return act and glow and blocked and respawn_ok and healed and cur_ok and flame_ok and light_ok

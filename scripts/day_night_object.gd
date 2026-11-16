@@ -5,7 +5,7 @@
 class_name DayNightObject
 extends Node3D
 
-enum ActiveTime { DAY, NIGHT }
+enum ActiveTime { DAY, NIGHT, BOTH }
 
 ## Vật thể "tồn tại" vào ban ngày hay ban đêm
 @export var active_time: ActiveTime = ActiveTime.DAY
@@ -40,6 +40,8 @@ func _physics_process(_delta: float) -> void:
 		_set_alpha(1.0, false)
 
 func _should_be_active(night: bool) -> bool:
+	if active_time == ActiveTime.BOTH:
+		return true
 	return night == (active_time == ActiveTime.NIGHT)
 
 

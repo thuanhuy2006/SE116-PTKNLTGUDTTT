@@ -1,0 +1,44 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d1tcyst7lnxwd"]
+
+[ext_resource type="Shader" uid="uid://b1wk5jw2paot6" path="res://assets/shaders/flow_water.gdshader" id="1_shader"]
+
+[sub_resource type="FastNoiseLite" id="Noise_flow"]
+noise_type = 3
+seed = 23
+frequency = 0.03
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTex_flow"]
+noise = SubResource("Noise_flow")
+seamless = true
+
+[resource]
+resource_name = "FlowWater"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/width = 6.0
+shader_parameter/length_m = 30.0
+shader_parameter/flow_speed = 1.4
+shader_parameter/bank_slowdown = 0.45
+shader_parameter/pixel_size = 0.0
+shader_parameter/color_shallow = Color(0.42, 0.74, 0.78, 1)
+shader_parameter/color_mid = Color(0.27, 0.56, 0.74, 1)
+shader_parameter/color_deep = Color(0.16, 0.38, 0.6, 1)
+shader_parameter/color_light = Color(0.72, 0.9, 0.96, 1)
+shader_parameter/color_foam = Color(0.97, 0.99, 1, 1)
+shader_parameter/color_sky = Color(0.75, 0.88, 0.95, 1)
+shader_parameter/depth_scale = 1.6
+shader_parameter/color_steps = 3.0
+shader_parameter/step_softness = 0.25
+shader_parameter/foam_depth = 0.22
+shader_parameter/start_foam = 0.0
+shader_parameter/end_foam = 0.0
+shader_parameter/streak_across = 0.35
+shader_parameter/streak_along = 0.06
+shader_parameter/streak_amount = 0.42
+shader_parameter/meander = 0.6
+shader_parameter/clarity = 0.35
+shader_parameter/fresnel = 0.35
+shader_parameter/ripple_height = 0.035
+shader_parameter/emission_strength = 0.06
+shader_parameter/noise_sampler = SubResource("NoiseTex_flow")

@@ -3,23 +3,36 @@ extends Foxy3DState
 ## Di chuyển trên mặt đất (clip "Run"). Hết input → Idle, nhảy → Jump, chém → Attack, rời mặt đất → Fall.
 
 ## Tốc độ phát clip chạy (clip Run trong Foxy.glb dài 2.5 s / chu kỳ bước)
-@export var animation_speed: float = 2.7
-## Tốc độ phát clip chạy khi cầm quạt (clip Run_fan dài 2.5 s)
-@export var fan_animation_speed: float = 2.7
+@export var animation_speed: float = 5.4
+## Tốc độ phát clip chạy khi cầm quạt (clip Run_fan dài 2.5 s; *1.2 so với chuẩn)
+@export var fan_animation_speed: float = 6.48
 ## Tốc độ phát clip chạy khi cầm búa (chậm hơn tạo cảm giác nặng nề)
-@export var hammer_animation_speed: float = 1.8
+@export var hammer_animation_speed: float = 3.6
+
+var _active_weapon: StringName = &""
+var _active_sprint: bool = false
+
+
+func _get_run_animation_speed() -> float:
+	var base_anim := animation_speed
+	if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+		base_anim = hammer_animation_speed
+	elif foxy.current_weapon == Foxy3D.WEAPON_FAN:
+		base_anim = fan_animation_speed
+	return base_anim * foxy.get_move_speed_multiplier()
 
 
 func _enter() -> void:
-	var spd := animation_speed
-	if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
-		spd = hammer_animation_speed
-	elif foxy.current_weapon == Foxy3D.WEAPON_FAN:
-		spd = fan_animation_speed
-	foxy.animator.play(&"run", -1.0, spd)
+	_active_weapon = foxy.current_weapon
+	_active_sprint = foxy.is_sprinting
+	foxy.animator.play(&"run", -1.0, _get_run_animation_speed())
 
 
 func _update(delta: float) -> void:
+	if foxy.current_weapon != _active_weapon or foxy.is_sprinting != _active_sprint:
+		_active_weapon = foxy.current_weapon
+		_active_sprint = foxy.is_sprinting
+		foxy.animator.play(&"run", -1.0, _get_run_animation_speed())
 	if control_hold_continuation(delta):
 		return
 	if control_ultimate():

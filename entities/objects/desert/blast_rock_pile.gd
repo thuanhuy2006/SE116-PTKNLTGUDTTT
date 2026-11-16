@@ -2,11 +2,12 @@
 class_name BlastRockPile
 extends StaticBody3D
 
-## Đống đá sa thạch chặn lối – chỉ phá được bằng vụ nổ (TNT `TntBarrel`).
+## Đống đá sa thạch chặn lối – chỉ phá được bằng BÚA (Hammer).
 ## - Gốc node ở giữa chân đống đá (mặt đất y = 0). Đống đá trải theo trục X (bề ngang chắn lối),
 ##   dày theo trục Z. Hình sinh bằng code theo `random_seed` (script @tool → thấy ngay trong editor).
-## - Nằm trong group `explodable`: TNT gọi `explode(origin, power)` khi nổ trong tầm.
-##   Đá văng ra tứ phía rồi biến mất, tắt va chạm, phát `destroyed`.
+## - Nằm trong group `tail_hittable` và `weapon_obstacle`: Foxy trang bị Búa chém trúng thì vỡ vụn.
+##   Nếu dùng vũ khí khác hoặc chém thường thì rung nhẹ và hiện thông báo gợi ý cần Búa.
+##   Không còn bị nổ bởi bom/TNT (không thuộc group `explodable`).
 ## - Hộp va chạm cao hơn đống đá `extra_block_height` để Foxy không nhảy qua được.
 
 signal destroyed
@@ -44,11 +45,20 @@ var _visual: Node3D
 var _shape: CollisionShape3D
 var _debris := []   # mảng { node, vel, spin }
 var _debris_time := 0.0
+var _hint_cd := 0.0
 
 
 func _ready() -> void:
-	add_to_group("explodable")
 	_rebuild()
+	if Engine.is_editor_hint():
+		return
+	add_to_group("tail_hittable")
+	add_to_group("weapon_obstacle")
+
+
+func _process(delta: float) -> void:
+	if _hint_cd > 0.0:
+		_hint_cd -= delta
 
 
 func _queue_rebuild() -> void:
@@ -62,6 +72,22 @@ func _rebuild() -> void:
 	_rebuild_queued = false
 	if is_destroyed:
 		return
+	var old_col := get_node_or_null("Col")
+	if old_col:
+		remove_child(old_col)
+		old_col.free()
+	var old_shape := get_node_or_null("_Shape")
+	if old_shape:
+		remove_child(old_shape)
+		old_shape.free()
+	var old_gen := get_node_or_null("_Generated")
+	if old_gen:
+		remove_child(old_gen)
+		old_gen.free()
+	var old_rocks := get_node_or_null("_Rocks")
+	if old_rocks:
+		remove_child(old_rocks)
+		old_rocks.free()
 	if _visual and is_instance_valid(_visual):
 		remove_child(_visual)
 		_visual.queue_free()
@@ -135,12 +161,47 @@ func get_blast_distance(origin: Vector3) -> float:
 	return Vector3(maxf(d.x, 0.0), maxf(d.y, 0.0), maxf(d.z, 0.0)).length()
 
 
-## Gọi bởi TNT. `power` ~ 1.0 cho 1 quả TNT.
-func explode(origin: Vector3, power: float = 1.0) -> void:
-	if is_destroyed or Engine.is_editor_hint() or power < required_power:
+## Tác động từ đòn đánh cận chiến của Foxy. Chỉ vỡ khi người chơi cầm Búa (WEAPON_HAMMER).
+func on_tail_hit(from: Vector3 = Vector3.ZERO, _from_echo: bool = false) -> void:
+	if is_destroyed or Engine.is_editor_hint():
+		return
+	var player := _find_player()
+	if player and player.get("current_weapon") == &"Hammer":
+		break_pile(from if from != Vector3.ZERO else (player.global_position if player else global_position), 1.2)
+		return
+
+	# Không dùng Búa -> rung nhẹ báo hiệu và hiện thông báo trên HUD
+	_play_hit_shake()
+	if _hint_cd <= 0.0:
+		_hint_cd = 3.0
+		var tree := get_tree()
+		if tree:
+			tree.call_group("hud", "flash_message", "Cần Búa để đập vỡ đống đá này!", 2.0)
+
+
+func _play_hit_shake() -> void:
+	if _visual == null:
+		return
+	var t := create_tween()
+	t.tween_property(_visual, "position:x", 0.08, 0.04)
+	t.tween_property(_visual, "position:x", -0.08, 0.04)
+	t.tween_property(_visual, "position:x", 0.0, 0.04)
+
+
+func _find_player() -> Node3D:
+	var ps := get_tree().get_nodes_in_group("player")
+	return ps[0] if ps.size() > 0 else null
+
+
+## Phá vỡ đống đá: đá văng tứ phía, bụi mù, tắt va chạm và phát signal `destroyed`.
+func break_pile(origin: Vector3, power: float = 1.0) -> void:
+	if is_destroyed or Engine.is_editor_hint():
 		return
 	is_destroyed = true
-	_shape.set_deferred("disabled", true)
+	if _shape != null:
+		_shape.set_deferred("disabled", true)
+	remove_from_group("tail_hittable")
+	remove_from_group("weapon_obstacle")
 
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
@@ -163,6 +224,11 @@ func explode(origin: Vector3, power: float = 1.0) -> void:
 		_debris.append({"node": node, "vel": global_transform.basis.inverse() * vel, "spin": spin})
 	_spawn_dust()
 	destroyed.emit()
+
+
+## Đã vô hiệu hóa việc nổ bởi bom/TNT theo yêu cầu cơ chế mới (chỉ dùng Búa đập vỡ).
+func explode(_origin: Vector3, _power: float = 1.0) -> void:
+	pass
 
 
 func _physics_process(delta: float) -> void:

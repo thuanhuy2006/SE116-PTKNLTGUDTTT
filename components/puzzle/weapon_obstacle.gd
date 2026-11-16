@@ -41,6 +41,9 @@ func _process(delta: float) -> void:
 
 
 func _build() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.free()
 	_shape = CollisionShape3D.new()
 	var b := BoxShape3D.new()
 	b.size = size

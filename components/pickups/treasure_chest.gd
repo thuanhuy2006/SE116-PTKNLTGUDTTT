@@ -1,3 +1,4 @@
+@tool
 class_name TreasureChest
 extends StaticBody3D
 
@@ -13,17 +14,41 @@ signal opened
 
 var is_open := false
 var _lid: Node3D
+var _lid_pivot: Node3D
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		_build_visuals()
+		return
 	add_to_group("tail_hittable")
 	add_to_group("chest")
-	if get_node_or_null("Visual") == null:
-		_build()
-	_lid = get_node_or_null("Visual/Lid")
+	_build_visuals()
+	if _lid == null:
+		_lid = get_node_or_null("Visual/Lid")
+	if _lid == null and _lid_pivot != null:
+		_lid = _lid_pivot
+
+
+func _build_visuals() -> void:
+	if get_node_or_null("LidPivot") != null:
+		_lid_pivot = get_node_or_null("LidPivot")
+		_lid = _lid_pivot
+		return
+	if get_node_or_null("Visual") != null:
+		_lid = get_node_or_null("Visual/Lid")
+		return
+	_build()
 
 
 func _build() -> void:
+	if get_node_or_null("LidPivot") != null:
+		_lid_pivot = get_node_or_null("LidPivot")
+		_lid = _lid_pivot
+		return
+	if get_node_or_null("Visual") != null:
+		_lid = get_node_or_null("Visual/Lid")
+		return
 	var v := Node3D.new()
 	v.name = "Visual"
 	add_child(v)
@@ -40,7 +65,8 @@ func _build() -> void:
 	Vis.node(lid, "BandTop", Vis.box(Vector3(0.18, 0.27, 0.92)), gold, Vector3(0, 0.12, 0.43))
 	Vis.node(v, "Band", Vis.box(Vector3(0.18, 0.77, 0.87)), gold, Vector3(0, 0.375, 0))
 	Vis.node(v, "Lock", Vis.box(Vector3(0.22, 0.22, 0.08)), gold, Vector3(0, 0.62, 0.45))
-	Vis.shape(self, Vis.box_shape(Vector3(w + 0.1, 1.0, 0.9)), Vector3(0, 0.5, 0))
+	if get_node_or_null("CollisionShape3D") == null:
+		Vis.shape(self, Vis.box_shape(Vector3(w + 0.1, 1.0, 0.9)), Vector3(0, 0.5, 0))
 
 
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:

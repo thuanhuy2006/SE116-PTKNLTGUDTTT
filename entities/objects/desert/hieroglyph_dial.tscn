@@ -44,22 +44,22 @@ height = 0.56
 [sub_resource type="BoxShape3D" id="BoxShape3D_fgs57"]
 size = Vector3(1.4, 2.9, 1.4)
 
-[node name="HieroglyphDial" type="StaticBody3D" unique_id=672768302]
+[node name="HieroglyphDial" type="StaticBody3D" unique_id=40434958]
 script = ExtResource("1_jpx0i")
 
-[node name="Visual" type="Node3D" parent="." unique_id=2094111240]
+[node name="Visual" type="Node3D" parent="." unique_id=518940231]
 
-[node name="BasePedestal" type="MeshInstance3D" parent="Visual" unique_id=1558218991]
+[node name="BasePedestal" type="MeshInstance3D" parent="Visual" unique_id=1603492483]
 mesh = SubResource("ArrayMesh_rfdmv")
 
-[node name="DialDrum" type="MeshInstance3D" parent="Visual" unique_id=1147669358]
+[node name="DialDrum" type="MeshInstance3D" parent="Visual" unique_id=30424782]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 mesh = SubResource("ArrayMesh_xek4h")
 
-[node name="TopCrest" type="MeshInstance3D" parent="Visual" unique_id=1144844044]
+[node name="TopCrest" type="MeshInstance3D" parent="Visual" unique_id=140356170]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.95, 0)
 mesh = SubResource("SphereMesh_a7kmh")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=486442035]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1642463901]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 shape = SubResource("BoxShape3D_fgs57")

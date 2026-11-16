@@ -1,4 +1,4 @@
-[gd_resource type="ArrayMesh" format=4 uid="uid://deenc2skh5ffc"]
+[gd_resource type="ArrayMesh" format=4 uid="uid://d1woia8lahksu"]
 
 [ext_resource type="Shader" uid="uid://blsflyf7uyi7m" path="res://assets/shaders/desert_foliage.gdshader" id="1_jgoo8"]
 
@@ -11,6 +11,8 @@ shader_parameter/rim_strength = 0.28
 shader_parameter/tint_variation = 0.08
 shader_parameter/wind_sway = 0.0
 shader_parameter/sway_start_y = 0.4
+shader_parameter/emission = Color(0, 0, 0, 1)
+shader_parameter/emission_energy = 0.0
 
 [resource]
 _surfaces = [{

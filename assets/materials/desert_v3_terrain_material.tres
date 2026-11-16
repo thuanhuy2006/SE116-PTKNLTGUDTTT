@@ -1,0 +1,48 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dmom7x2vrqrac"]
+
+[ext_resource type="Shader" uid="uid://by3qkin0ktr8" path="res://assets/shaders/desert_terrain_mesh.gdshader" id="1_deshd"]
+[ext_resource type="Texture2D" uid="uid://d28ijxh718dmh" path="res://assets/textures/desert/sand_v3.png" id="2_sand"]
+[ext_resource type="Texture2D" uid="uid://cmv34wffl166a" path="res://assets/textures/desert/dirt_cracked_v3.png" id="3_dirt"]
+[ext_resource type="Texture2D" uid="uid://bh6y5uoh4le10" path="res://assets/textures/desert/sandstone_paving_v3.png" id="4_pav"]
+[ext_resource type="Texture2D" uid="uid://cf1hnmykf4xyk" path="res://assets/textures/cliff_rock.png" id="5_rock"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_des01"]
+seed = 13
+frequency = 0.02
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_des02"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_des01")
+seamless = true
+
+[resource]
+resource_name = "DesertV3TerrainMaterial"
+render_priority = 0
+shader = ExtResource("1_deshd")
+shader_parameter/sand_tex = ExtResource("2_sand")
+shader_parameter/dirt_tex = ExtResource("3_dirt")
+shader_parameter/paving_tex = ExtResource("4_pav")
+shader_parameter/rock_tex = ExtResource("5_rock")
+shader_parameter/mask_noise = SubResource("NoiseTexture2D_des02")
+shader_parameter/sand_scale = 0.22
+shader_parameter/sand_tint = Color(1.02, 0.96, 0.86, 1)
+shader_parameter/sand_dark = 0.86
+shader_parameter/sand_light = 1.08
+shader_parameter/region_scale = 0.022
+shader_parameter/sand_warm = Color(1.05, 0.99, 0.88, 1)
+shader_parameter/sand_cool = Color(0.94, 0.94, 0.98, 1)
+shader_parameter/wet_sand_tint = Color(0.68, 0.56, 0.4, 1)
+shader_parameter/dirt_scale = 0.28
+shader_parameter/dirt_tint = Color(0.98, 0.84, 0.68, 1)
+shader_parameter/paving_scale = 0.24
+shader_parameter/paving_tint = Color(1, 0.94, 0.82, 1)
+shader_parameter/rock_scale = Vector2(0.22, 0.28)
+shader_parameter/cliff_tint = Color(1.16, 0.88, 0.62, 1)
+shader_parameter/dirt_strength = 1.0
+shader_parameter/paving_strength = 1.0
+shader_parameter/wet_strength = 0.85
+shader_parameter/edge_breakup = 0.85
+shader_parameter/edge_softness = 0.12
+shader_parameter/sand_lip = 0.12

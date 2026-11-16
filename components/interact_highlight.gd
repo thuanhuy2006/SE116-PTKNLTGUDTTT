@@ -17,7 +17,8 @@ const GRASS_WIND := "res://assets/shaders/grass_wind.gdshader"
 @export var max_height_diff := 4.0
 @export var scan_interval := 0.15
 @export var fade_speed := 5.0
-@export var glow_color := Color(1.0, 0.86, 0.5)
+## Màu xanh lơ – nổi trên nền cỏ xanh / lá vàng / đất nâu (vàng cũ bị lẫn với nền)
+@export var glow_color := Color(0.1, 0.9, 1.0)
 
 ## node → { "s": độ sáng hiện tại, "on": đang trong tầm, "mats": [[mesh, material, overlay cũ], ...] }
 var _items := {}
@@ -29,18 +30,25 @@ func _ready() -> void:
 	_player = get_parent() as Node3D
 
 
+func _exit_tree() -> void:
+	for n in _items.keys():
+		if is_instance_valid(n):
+			_release(n, _items[n])
+	_items.clear()
+
+
 func _process(delta: float) -> void:
-	if _player == null:
+	if not is_instance_valid(_player):
 		return
 	_scan_t -= delta
 	if _scan_t <= 0.0:
 		_scan_t = scan_interval
 		_scan()
-	for n: Node in _items.keys():
-		var it: Dictionary = _items[n]
+	for n in _items.keys():
 		if not is_instance_valid(n):
 			_items.erase(n)
 			continue
+		var it: Dictionary = _items[n]
 		var target := 1.0 if it.on else 0.0
 		it.s = move_toward(it.s, target, fade_speed * delta)
 		for e: Array in it.mats:
@@ -52,10 +60,14 @@ func _process(delta: float) -> void:
 
 
 func _scan() -> void:
+	if not is_instance_valid(_player):
+		return
 	var from := _player.global_position
-	for n: Node in _items.keys():
-		if is_instance_valid(n):
-			_items[n].on = false
+	for n in _items.keys():
+		if not is_instance_valid(n):
+			_items.erase(n)
+			continue
+		_items[n].on = false
 	for n in get_tree().get_nodes_in_group("tail_hittable") + get_tree().get_nodes_in_group("highlightable"):
 		if not _eligible(n, from):
 			continue
@@ -74,32 +86,41 @@ func _scan() -> void:
 		_items[n].on = true
 
 
-func _eligible(n: Node, from: Vector3) -> bool:
-	if not (n is Node3D) or n == _player or not (n as Node3D).is_visible_in_tree():
+func _eligible(n: Variant, from: Vector3) -> bool:
+	if not is_instance_valid(n) or not (n is Node3D):
 		return false
-	if n.is_in_group("enemy") or n.is_in_group("squirrel"):
+	var node := n as Node3D
+	if node.is_queued_for_deletion() or node == _player or not node.is_visible_in_tree():
 		return false
-	if n.has_method("can_highlight"):
-		if not bool(n.call("can_highlight")):
+	if node.is_in_group("enemy") or node.is_in_group("squirrel"):
+		return false
+	if node.has_method("can_highlight"):
+		if not bool(node.call("can_highlight")):
 			return false
 	else:
 		for prop in ["_done", "is_cut", "is_open"]:
-			if n.get(prop) == true:
+			if node.get(prop) == true:
 				return false
-	var p: Vector3 = n.call("highlight_point", from) if n.has_method("highlight_point") else (n as Node3D).global_position
+	var p: Vector3 = node.call("highlight_point", from) if node.has_method("highlight_point") else node.global_position
 	if absf(p.y - from.y) > max_height_diff:
 		return false
 	return Vector2(p.x - from.x, p.z - from.z).length() <= radius
 
 
-func _apply(n: Node) -> Array:
+func _apply(n: Variant) -> Array:
 	var out: Array = []
-	var stack: Array[Node] = [n]
+	if not is_instance_valid(n) or not (n is Node):
+		return out
+	var root := n as Node
+	var stack: Array[Node] = [root]
 	while not stack.is_empty():
 		var c: Node = stack.pop_back()
+		if not is_instance_valid(c):
+			continue
 		for k in c.get_children():
-			stack.append(k)
-		if not (c is MeshInstance3D) or c == n:
+			if is_instance_valid(k):
+				stack.append(k)
+		if not (c is MeshInstance3D) or c == root:
 			continue
 		var mi := c as MeshInstance3D
 		var nm := String(mi.name)
@@ -115,7 +136,9 @@ func _apply(n: Node) -> Array:
 	return out
 
 
-func _release(_n: Node, it: Dictionary) -> void:
+func _release(_n: Variant, it: Dictionary) -> void:
+	if not it.has("mats"):
+		return
 	for e: Array in it.mats:
 		if is_instance_valid(e[0]) and (e[0] as MeshInstance3D).material_overlay == e[1]:
 			(e[0] as MeshInstance3D).material_overlay = e[2]
@@ -123,6 +146,8 @@ func _release(_n: Node, it: Dictionary) -> void:
 
 ## Mesh lay gió (shader grass_wind) → lấy hệ số `sway` để lớp sáng lay cùng
 func _sway_of(mi: MeshInstance3D) -> float:
+	if not is_instance_valid(mi) or mi.mesh == null:
+		return 0.0
 	var mat: Material = mi.material_override
 	if mat == null and mi.mesh.get_surface_count() > 0:
 		mat = mi.get_surface_override_material(0)
@@ -138,9 +163,13 @@ func _sway_of(mi: MeshInstance3D) -> float:
 ## Trả về [[node, điểm nhắm], ...]
 func aim_candidates() -> Array:
 	var out: Array = []
-	var from := _player.global_position if _player else Vector3.ZERO
-	for n: Node in _items.keys():
-		if is_instance_valid(n) and _items[n].on and n.is_in_group("tail_hittable"):
+	var from := _player.global_position if is_instance_valid(_player) else Vector3.ZERO
+	for n in _items.keys():
+		if not is_instance_valid(n):
+			_items.erase(n)
+			continue
+		var it: Dictionary = _items[n]
+		if it.on and (n is Node) and (n as Node).is_in_group("tail_hittable"):
 			var p: Vector3 = n.call("highlight_point", from) if n.has_method("highlight_point") else (n as Node3D).global_position
 			out.append([n, p])
 	return out

@@ -34,7 +34,7 @@ func control_attack() -> bool:
 ## Nếu người chơi vẫn đang giữ phím tấn công liên tục sau đòn đầu → chuyển sang state Hold (tụ lực).
 func control_hold_continuation(delta: float) -> bool:
 	if foxy._pending_hold_time > 0.0:
-		if foxy.is_attack_held():
+		if foxy.is_attack_held() and foxy.can_afford_hold_passive():
 			if fsm.states.has("hold"):
 				var hold_st: FSMState = fsm.states.hold
 				hold_st.set("initial_hold_time", foxy._pending_hold_time + delta)
@@ -48,17 +48,21 @@ func control_hold_continuation(delta: float) -> bool:
 
 ## Bấm "dash" (chuột phải / Shift) → state Dash. Trả về true nếu chuyển.
 func control_dash() -> bool:
-	if fsm.states.has("dash") and is_action_pressed("dash") and foxy.can_dash():
-		change_state(fsm.states.dash)
-		return true
+	if fsm.states.has("dash") and is_action_pressed("dash"):
+		if foxy.can_dash():
+			change_state(fsm.states.dash)
+			return true
+		foxy.notify_dash_blocked_if_low_stamina()
 	return false
 
 
-## Bấm "skill_e" (E) → state Skill_E (hoặc bật/tắt trạng thái cường hóa phát sáng nếu đang cầm Súng). Trả về true nếu chuyển state.
+## Bấm "skill_e" (E) → state Skill_E (với Súng: nhấn nhả nhanh bật/tắt cường hóa, giữ >= gun_e_hold_threshold tụ Kameha). Trả về true nếu chuyển state.
 func control_skill_e() -> bool:
 	if is_action_pressed("skill_e") or is_action_pressed("interact"):
 		if foxy.current_weapon == Foxy3D.WEAPON_GUN:
-			foxy.toggle_gun_enhancement()
+			foxy.begin_gun_e_input()
+			return false
+		if not foxy.can_afford_e_passive():
 			return false
 		if fsm.states.has("skill_e"):
 			change_state(fsm.states.skill_e)
