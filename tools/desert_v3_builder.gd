@@ -248,6 +248,7 @@ func _build_fine(save_to_disk: bool = true) -> void:
 
 	# Bảo đảm vành đai bờ hồ 5.5m đủ cao >= bank_h (chống hở mép Tây Ao Làng)
 	_ensure_lake_banks()
+	_ensure_waterfall_banks()
 
 	# 4b. Đảo giữa hồ (SAU LAKES để không bị K_WATER đè mất)
 	_build_islands()
@@ -378,6 +379,50 @@ func _ensure_lake_banks() -> void:
 					continue
 				if _dist_to_rect(Vector2(_fx(i), _fz(j)), lo, hi) <= 5.5:
 					_fl[k] = maxi(_fl[k], bank_h)
+
+
+func _fall_flow_dir(fp: Vector2) -> Vector2:
+	for w in L.WATERS:
+		var r_pts: PackedVector2Array = waters[w[0]]
+		if r_pts.size() >= 2:
+			if r_pts[r_pts.size() - 1].distance_to(fp) < 2.5:
+				return (r_pts[r_pts.size() - 1] - r_pts[r_pts.size() - 2]).normalized()
+			elif r_pts[0].distance_to(fp) < 2.5:
+				return (r_pts[1] - r_pts[0]).normalized()
+	return Vector2(0.0, 1.0)
+
+
+func _ensure_waterfall_banks() -> void:
+	# Kéo dài hai vai đất tầng trên ôm qua mép cong đầu thác (+0.75m) để triệt tiêu góc nước lơ lửng
+	for f in L.FALLS:
+		var fp := Vector2(float(f[1]), float(f[2]))
+		var w_fall := float(f[3])
+		var top_bank := int(f[4])
+		var flow_dir := _fall_flow_dir(fp)
+		var perp := Vector2(-flow_dir.y, flow_dir.x)
+		var r_chute := w_fall * 0.5 - 0.25
+		var r_shoulder := 4.0
+		var r_outer := 5.7
+		var pad := 7.0
+		var i_min := maxi(0, floori((fp.x - pad - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((fp.x + pad - L.OX) / L.FS))
+		var j_min := maxi(0, floori((fp.y - pad - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((fp.y + pad - L.OZ) / L.FS))
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID or _cliff_lock[k] == 1:
+					continue
+				var d := Vector2(_fx(i), _fz(j)) - fp
+				var along := d.dot(flow_dir)
+				var across := absf(d.dot(perp))
+				if across < r_chute or across > r_outer or along < -1.5:
+					continue
+				var along_max := 1.05 if across <= r_shoulder else lerpf(1.05, 0.0, smoothstep(r_shoulder, r_outer, across))
+				if along <= along_max:
+					_fk[k] = K_GROUND
+					_fl[k] = maxi(_fl[k], top_bank)
+					_fb[k] = top_bank
 
 
 func _clamp_lake_banks() -> void:
@@ -1459,7 +1504,7 @@ func _build_water() -> void:
 				v += t0 * 0.6
 			elif idx == n_pts - 1 and n_pts >= 2 and has_end_fall:
 				var t1 := (pts[n_pts - 1] - pts[n_pts - 2]).normalized()
-				v += t1 * 0.6
+				v -= t1 * 0.20
 			p3.append(Vector3(v.x, y_surface, v.y))
 
 		fw.set("points", p3)
@@ -1505,16 +1550,7 @@ func _build_water() -> void:
 		var bot_y: float = _y(int(f[5])) - 0.28
 		fall.position = Vector3(fp.x, top_y, fp.y)
 
-		var flow_dir := Vector2(0.0, 1.0)
-		for w in L.WATERS:
-			var r_pts: PackedVector2Array = waters[w[0]]
-			if r_pts.size() >= 2:
-				if r_pts[r_pts.size() - 1].distance_to(fp) < 2.5:
-					flow_dir = (r_pts[r_pts.size() - 1] - r_pts[r_pts.size() - 2]).normalized()
-					break
-				elif r_pts[0].distance_to(fp) < 2.5:
-					flow_dir = (r_pts[1] - r_pts[0]).normalized()
-					break
+		var flow_dir := _fall_flow_dir(fp)
 		fall.rotation.y = atan2(flow_dir.x, flow_dir.y)
 
 		fall.set("width", float(f[3]))

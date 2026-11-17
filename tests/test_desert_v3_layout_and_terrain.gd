@@ -394,6 +394,42 @@ func _run_test() -> void:
 	decor_chk.free()
 	print("  ✓ Decor Solid sạch 100%% quanh 14 Arenas, Đảo, Secret/NWLocked, Zipline & Puzzle Terraces")
 
+	# 7g. Thác nước SongBac: bờ đất tầng trên ôm hết đầu thác (không hở cánh nước lơ lửng) & FlowWater trên không thò quá mép thác
+	var fall_specs := [
+		["Fall_SongBac_1", "SongBac_T3", Vector2(-14.0, -36.0), Vector2(5.0, 12.0).normalized(), 7.0, 5.0],
+		["Fall_SongBac_2", "SongBac_T2", Vector2(6.0, 11.5), Vector2(4.0, 8.5).normalized(), 5.0, 3.0],
+	]
+	for fs in fall_specs:
+		var f_name: String = fs[0]
+		var up_name: String = fs[1]
+		var fp: Vector2 = fs[2]
+		var fdir: Vector2 = fs[3]
+		var fperp := Vector2(-fdir.y, fdir.x)
+		var top_bank_y: float = fs[4]
+		var bot_bank_y: float = fs[5]
+		var left_sh := fp + fdir * 0.45 - fperp * 2.8
+		var right_sh := fp + fdir * 0.45 + fperp * 2.8
+		var center_chute := fp + fdir * 0.55
+		var hl := tdata.height_at(left_sh.x, left_sh.y)
+		var hr := tdata.height_at(right_sh.x, right_sh.y)
+		var hc := tdata.height_at(center_chute.x, center_chute.y)
+		if hl < top_bank_y - 0.15 or hr < top_bank_y - 0.15:
+			push_error("%s bờ tầng trên chưa kéo dài ôm hết đầu thác: trái=%.2fm, phải=%.2fm (kỳ vọng >= %.2fm)" % [f_name, hl, hr, top_bank_y - 0.15])
+			success = false
+		if hc > bot_bank_y - 0.3:
+			push_error("%s hẻm giữa thác quá cao gây chắn nước: center=%.2fm (kỳ vọng <= %.2fm)" % [f_name, hc, bot_bank_y - 0.3])
+			success = false
+		var up_node := root.get_node_or_null("Water/" + up_name)
+		if up_node != null:
+			var pts3: PackedVector3Array = up_node.get("points")
+			if pts3.size() >= 2:
+				var last_p := Vector2(pts3[pts3.size() - 1].x, pts3[pts3.size() - 1].z)
+				var overrun := (last_p - fp).dot(fdir)
+				if overrun > 0.05:
+					push_error("%s (%s) đầu sông trên thò quá mép thác %.2fm (gây nước lơ lửng)" % [f_name, up_name, overrun])
+					success = false
+	print("  ✓ Bờ tầng trên và đầu sông của 2 thác SongBac ôm khít đầu thác, không hở cánh nước lơ lửng")
+
 	root.free()
 
 	if success:
