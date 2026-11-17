@@ -1,19 +1,18 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://du7wh5d32f0ud"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_la4f2"]
-[ext_resource type="Script" path="res://scripts/day_night_cylce.gd" id="2_0aepo"]
-[ext_resource type="Script" path="res://components/terrain/forest_terrain.gd" id="3_dnx0q"]
+[ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_la4f2"]
+[ext_resource type="Script" uid="uid://dvfilvtkh4x3t" path="res://scripts/day_night_cylce.gd" id="2_0aepo"]
+[ext_resource type="Script" uid="uid://bvnwjgqhjlry0" path="res://components/terrain/forest_terrain.gd" id="3_dnx0q"]
 [ext_resource type="Resource" path="res://levels/desert/desert_region_v3_terrain.res" id="4_wqifu"]
-[ext_resource type="Material" path="res://assets/materials/desert_v3_terrain_material.tres" id="5_480rj"]
+[ext_resource type="Material" uid="uid://dmom7x2vrqrac" path="res://assets/materials/desert_v3_terrain_material.tres" id="5_480rj"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_stair.tscn" id="6_mugvq"]
-[ext_resource type="Script" path="res://entities/objects/desert/desert_stair.gd" id="7_xt0ry"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_water.tscn" id="8_unap1"]
-[ext_resource type="Shader" path="res://assets/shaders/flow_water.gdshader" id="9_dvsii"]
+[ext_resource type="Shader" uid="uid://b1wk5jw2paot6" path="res://assets/shaders/flow_water.gdshader" id="9_dvsii"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_waterfall.tscn" id="10_fphxq"]
-[ext_resource type="Shader" path="res://assets/shaders/flow_waterfall.gdshader" id="11_6usw1"]
-[ext_resource type="Shader" path="res://assets/shaders/flow_waterfall_pool.gdshader" id="12_7tqyc"]
+[ext_resource type="Shader" uid="uid://b051r57pk1204" path="res://assets/shaders/flow_waterfall.gdshader" id="11_6usw1"]
+[ext_resource type="Shader" uid="uid://cydpch52d5log" path="res://assets/shaders/flow_waterfall_pool.gdshader" id="12_7tqyc"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_log_bridge.tscn" id="13_glv0s"]
-[ext_resource type="Script" path="res://components/puzzle/source_driven_bridge.gd" id="14_7tvux"]
+[ext_resource type="Script" uid="uid://bml6q1d7pe1qb" path="res://components/puzzle/source_driven_bridge.gd" id="14_7tvux"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_house_1f.tscn" id="15_5lvnn"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_house_2f.tscn" id="16_6plt8"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_bazaar_shop.tscn" id="17_fahyn"]
@@ -27,32 +26,32 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sandstone_temple.tscn" id="25_5vqay"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_stepped_shell.tscn" id="26_52aqb"]
 [ext_resource type="PackedScene" path="res://levels/desert/desert_region_v3_decor.scn" id="27_negyg"]
-[ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_1.tscn" id="28_iyb7b"]
-[ext_resource type="Script" path="res://components/day_night_zone.gd" id="29_1kd58"]
+[ext_resource type="PackedScene" uid="uid://bgovatim7h0sq" path="res://levels/desert/rail_puzzle/quiz_1.tscn" id="28_iyb7b"]
+[ext_resource type="Script" uid="uid://bgibcgtdefw0b" path="res://components/day_night_zone.gd" id="29_1kd58"]
 [ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_2.tscn" id="30_mdwne"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/purple_ancient_gate.tscn" id="31_tg6l3"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_root_gate.tscn" id="32_68htg"]
-[ext_resource type="Script" path="res://components/puzzle/sandstorm_barrier.gd" id="33_7cfgq"]
+[ext_resource type="Script" uid="uid://7aacnxqq1yu3" path="res://components/puzzle/sandstorm_barrier.gd" id="33_7cfgq"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_brazier.tscn" id="34_finv1"]
-[ext_resource type="Script" path="res://levels/desert/desert_v3_pyramid_gate_controller.gd" id="35_0ovs5"]
-[ext_resource type="Script" path="res://entities/enemies/forest/rabbit.gd" id="36_j3led"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/forest/rabbit/rabbit.glb" id="37_fgjwa"]
-[ext_resource type="Script" path="res://entities/enemies/forest/bee.gd" id="38_kfuos"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/forest/bee/bee.glb" id="39_syvgx"]
-[ext_resource type="Script" path="res://components/pickups/amber_pickup.gd" id="40_c81u8"]
+[ext_resource type="Script" uid="uid://b3iabg8uiycrn" path="res://levels/desert/desert_v3_pyramid_gate_controller.gd" id="35_0ovs5"]
+[ext_resource type="Script" uid="uid://bn6td0f0vl6d8" path="res://entities/enemies/forest/rabbit.gd" id="36_j3led"]
+[ext_resource type="PackedScene" uid="uid://dghx1edf10xru" path="res://assets/models/enemies/forest/rabbit/rabbit.glb" id="37_fgjwa"]
+[ext_resource type="Script" uid="uid://dvjnbf3ito3qd" path="res://entities/enemies/forest/bee.gd" id="38_kfuos"]
+[ext_resource type="PackedScene" uid="uid://brlqbges0his2" path="res://assets/models/enemies/forest/bee/bee.glb" id="39_syvgx"]
+[ext_resource type="Script" uid="uid://drax65m45ngu8" path="res://components/pickups/amber_pickup.gd" id="40_c81u8"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/wood_chest.tscn" id="41_5lrid"]
-[ext_resource type="Script" path="res://components/arena_encounter.gd" id="42_v5jqr"]
-[ext_resource type="Script" path="res://entities/enemies/forest/spider.gd" id="43_e2d8i"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/forest/spider/spider.glb" id="44_boak2"]
-[ext_resource type="Script" path="res://entities/enemies/forest/boar.gd" id="45_6afke"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/forest/boar/boar.glb" id="46_mn6l0"]
+[ext_resource type="Script" uid="uid://duix6qyhexako" path="res://components/arena_encounter.gd" id="42_v5jqr"]
+[ext_resource type="Script" uid="uid://bu636crdtu4i2" path="res://entities/enemies/forest/spider.gd" id="43_e2d8i"]
+[ext_resource type="PackedScene" uid="uid://buq7f2ndd8i5u" path="res://assets/models/enemies/forest/spider/spider.glb" id="44_boak2"]
+[ext_resource type="Script" uid="uid://qiegd6505yxb" path="res://entities/enemies/forest/boar.gd" id="45_6afke"]
+[ext_resource type="PackedScene" uid="uid://dvvcj1snpb3ml" path="res://assets/models/enemies/forest/boar/boar.glb" id="46_mn6l0"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_vault_plinth.tscn" id="47_0ipaj"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/silver_chest_locked.tscn" id="48_vv001"]
-[ext_resource type="Script" path="res://entities/enemies/forest/armored_beetle.gd" id="49_7bpql"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb" id="50_2dr3g"]
-[ext_resource type="Script" path="res://components/collectible_seed.gd" id="51_sei8b"]
-[ext_resource type="Script" path="res://entities/enemies/forest/night_wolf.gd" id="52_pjhvf"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/forest/wolf/wolf.glb" id="53_hqcve"]
+[ext_resource type="Script" uid="uid://bv6xpeqm14m4x" path="res://entities/enemies/forest/armored_beetle.gd" id="49_7bpql"]
+[ext_resource type="PackedScene" uid="uid://ipfai2xv6fpa" path="res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb" id="50_2dr3g"]
+[ext_resource type="Script" uid="uid://cvkempcfo4u7w" path="res://components/collectible_seed.gd" id="51_sei8b"]
+[ext_resource type="Script" uid="uid://del0qk3pbw6hi" path="res://entities/enemies/forest/night_wolf.gd" id="52_pjhvf"]
+[ext_resource type="PackedScene" uid="uid://csatn40tgswg7" path="res://assets/models/enemies/forest/wolf/wolf.glb" id="53_hqcve"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest_locked.tscn" id="54_dq17p"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_portal_goal.tscn" id="55_t5f76"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_push_boulder.tscn" id="56_rwr28"]
@@ -69,34 +68,34 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_crumble_bridge.tscn" id="67_14yio"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest.tscn" id="68_vheip"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/quicksand_pit.tscn" id="69_j0n7i"]
-[ext_resource type="Script" path="res://components/puzzle/desert_socket_plate.gd" id="70_5xxvj"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_socket_plate_1cell.glb" id="71_tyxwl"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_socket_plate_2cell.glb" id="72_ga63y"]
+[ext_resource type="Script" uid="uid://butjeibuljdgd" path="res://components/puzzle/desert_socket_plate.gd" id="70_5xxvj"]
+[ext_resource type="PackedScene" uid="uid://boebjktax2gmt" path="res://assets/models/puzzles/desert/desert_socket_plate_1cell.glb" id="71_tyxwl"]
+[ext_resource type="PackedScene" uid="uid://c2q5htf83c1yo" path="res://assets/models/puzzles/desert/desert_socket_plate_2cell.glb" id="72_ga63y"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_blowable_sand_pile.tscn" id="73_vnjay"]
-[ext_resource type="Script" path="res://components/puzzle/desert_step_block.gd" id="74_821dc"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_step_block_1cell.glb" id="75_evepd"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_step_block_2cell.glb" id="76_2m0f0"]
-[ext_resource type="Script" path="res://components/puzzle/desert_reflector_block.gd" id="77_xtpw4"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_reflector_block.glb" id="78_v3lgl"]
-[ext_resource type="Script" path="res://components/puzzle/plate_popup_target.gd" id="79_j5yhp"]
-[ext_resource type="Shader" path="res://assets/shaders/desert_foliage.gdshader" id="80_borep"]
+[ext_resource type="Script" uid="uid://b341qkc7upaqb" path="res://components/puzzle/desert_step_block.gd" id="74_821dc"]
+[ext_resource type="PackedScene" uid="uid://cjybvpujwqgwm" path="res://assets/models/puzzles/desert/desert_step_block_1cell.glb" id="75_evepd"]
+[ext_resource type="PackedScene" uid="uid://cxhuwq54lpw16" path="res://assets/models/puzzles/desert/desert_step_block_2cell.glb" id="76_2m0f0"]
+[ext_resource type="Script" uid="uid://bynf1hwxuxuu1" path="res://components/puzzle/desert_reflector_block.gd" id="77_xtpw4"]
+[ext_resource type="PackedScene" uid="uid://w1kgmpgjh3n8" path="res://assets/models/puzzles/desert/desert_reflector_block.glb" id="78_v3lgl"]
+[ext_resource type="Script" uid="uid://g2dypoau3q0w" path="res://components/puzzle/plate_popup_target.gd" id="79_j5yhp"]
+[ext_resource type="Shader" uid="uid://blsflyf7uyi7m" path="res://assets/shaders/desert_foliage.gdshader" id="80_borep"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_shot_blocker.tscn" id="81_xhsr6"]
-[ext_resource type="Script" path="res://components/puzzle/desert_reset_pedestal.gd" id="82_1vsxp"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_reset_pedestal.glb" id="83_8ssby"]
+[ext_resource type="Script" uid="uid://clwhhthu6ikj2" path="res://components/puzzle/desert_reset_pedestal.gd" id="82_1vsxp"]
+[ext_resource type="PackedScene" uid="uid://lgc8hhgkmemr" path="res://assets/models/puzzles/desert/desert_reset_pedestal.glb" id="83_8ssby"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/song_nam_water_wheel.tscn" id="84_rk4pp"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/wind_chime_totem.tscn" id="85_x0ds3"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sand_geyser.tscn" id="86_8iovx"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/ancient_zipline.tscn" id="87_rtslf"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_weapon_target.tscn" id="88_kkqly"]
-[ext_resource type="Texture2D" path="res://assets/textures/cliff_rock.png" id="89_ifkg7"]
-[ext_resource type="Script" path="res://entities/objects/desert/blast_rock_pile.gd" id="90_wifvf"]
+[ext_resource type="Texture2D" uid="uid://cf1hnmykf4xyk" path="res://assets/textures/cliff_rock.png" id="89_ifkg7"]
+[ext_resource type="Script" uid="uid://csg86mtp8bt6h" path="res://entities/objects/desert/blast_rock_pile.gd" id="90_wifvf"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_lift_platform.tscn" id="91_holvc"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_crypt_plinth.tscn" id="92_juf85"]
-[ext_resource type="PackedScene" path="res://assets/models/checkpoint/checkpoint.tscn" id="93_efm08"]
+[ext_resource type="PackedScene" uid="uid://ir8fhgaqxea7" path="res://assets/models/checkpoint/checkpoint.tscn" id="93_efm08"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_hint_stone.tscn" id="94_g7usi"]
-[ext_resource type="Script" path="res://components/kill_zone.gd" id="95_eqqix"]
-[ext_resource type="Script" path="res://ui/jungle_hud.gd" id="96_0kt2c"]
-[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="97_530nb"]
+[ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="95_eqqix"]
+[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="96_0kt2c"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="97_530nb"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_oljj1"]
 sky_top_color = Color(0.28, 0.58, 0.9, 1)
@@ -1037,14 +1036,14 @@ radius = 1.2
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_8df7r"]
 render_priority = 0
 shader = ExtResource("80_borep")
-shader_parameter/tint = null
-shader_parameter/light_steps = null
-shader_parameter/rim_strength = null
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.28
 shader_parameter/tint_variation = 0.06
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = null
-shader_parameter/emission = null
-shader_parameter/emission_energy = null
+shader_parameter/sway_start_y = 0.4
+shader_parameter/emission = Color(0, 0, 0, 1)
+shader_parameter/emission_energy = 0.0
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_3ky3n"]
 _surfaces = [{
@@ -1121,14 +1120,14 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sjhyc"]
 render_priority = 0
 shader = ExtResource("80_borep")
-shader_parameter/tint = null
-shader_parameter/light_steps = null
-shader_parameter/rim_strength = null
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.28
 shader_parameter/tint_variation = 0.0
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = null
-shader_parameter/emission = null
-shader_parameter/emission_energy = null
+shader_parameter/sway_start_y = 0.4
+shader_parameter/emission = Color(0, 0, 0, 1)
+shader_parameter/emission_energy = 0.0
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_2fm34"]
 _surfaces = [{
@@ -1223,14 +1222,14 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_s8qq5"]
 render_priority = 0
 shader = ExtResource("80_borep")
-shader_parameter/tint = null
-shader_parameter/light_steps = null
-shader_parameter/rim_strength = null
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.28
 shader_parameter/tint_variation = 0.0
 shader_parameter/wind_sway = 0.0
-shader_parameter/sway_start_y = null
-shader_parameter/emission = null
-shader_parameter/emission_energy = null
+shader_parameter/sway_start_y = 0.4
+shader_parameter/emission = Color(0, 0, 0, 1)
+shader_parameter/emission_energy = 0.0
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_a8q8u"]
 _surfaces = [{
@@ -2180,129 +2179,108 @@ material = ExtResource("5_480rj")
 
 [node name="Stairs" type="Node3D" parent="." unique_id=1634599074]
 
-[node name="Stair_0" type="Node3D" parent="Stairs" unique_id=781619231 instance=ExtResource("6_mugvq")]
+[node name="Stair_0" parent="Stairs" unique_id=781619231 instance=ExtResource("6_mugvq")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -42, 3, 70)
-script = ExtResource("7_xt0ry")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_1" type="Node3D" parent="Stairs" unique_id=1899162555 instance=ExtResource("6_mugvq")]
+[node name="Stair_1" parent="Stairs" unique_id=1899162555 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 3, 34)
-script = ExtResource("7_xt0ry")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_2" type="Node3D" parent="Stairs" unique_id=2042330762 instance=ExtResource("6_mugvq")]
+[node name="Stair_2" parent="Stairs" unique_id=2042330762 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 3, 13.5)
-script = ExtResource("7_xt0ry")
 step_count = 6
 
-[node name="Stair_3" type="Node3D" parent="Stairs" unique_id=836945029 instance=ExtResource("6_mugvq")]
+[node name="Stair_3" parent="Stairs" unique_id=836945029 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 5, 15.25)
-script = ExtResource("7_xt0ry")
 stair_length = 11.5
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_4" type="Node3D" parent="Stairs" unique_id=2135718173 instance=ExtResource("6_mugvq")]
+[node name="Stair_4" parent="Stairs" unique_id=2135718173 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61, 5, -17)
-script = ExtResource("7_xt0ry")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_5" type="Node3D" parent="Stairs" unique_id=1108824923 instance=ExtResource("6_mugvq")]
+[node name="Stair_5" parent="Stairs" unique_id=1108824923 instance=ExtResource("6_mugvq")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 21, 5, 4)
-script = ExtResource("7_xt0ry")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_6" type="Node3D" parent="Stairs" unique_id=1165520880 instance=ExtResource("6_mugvq")]
+[node name="Stair_6" parent="Stairs" unique_id=1165520880 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 3, 24.5)
-script = ExtResource("7_xt0ry")
 step_count = 6
 
-[node name="Stair_7" type="Node3D" parent="Stairs" unique_id=1465703496 instance=ExtResource("6_mugvq")]
+[node name="Stair_7" parent="Stairs" unique_id=1465703496 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 5, 12.5)
-script = ExtResource("7_xt0ry")
 step_count = 6
 
-[node name="Stair_8" type="Node3D" parent="Stairs" unique_id=755337281 instance=ExtResource("6_mugvq")]
+[node name="Stair_8" parent="Stairs" unique_id=755337281 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 5, -17)
-script = ExtResource("7_xt0ry")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_9" type="Node3D" parent="Stairs" unique_id=1230506571 instance=ExtResource("6_mugvq")]
+[node name="Stair_9" parent="Stairs" unique_id=1230506571 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 7, -32.75)
-script = ExtResource("7_xt0ry")
 stair_length = 4.5
 step_count = 6
 
-[node name="Stair_10" type="Node3D" parent="Stairs" unique_id=134906149 instance=ExtResource("6_mugvq")]
+[node name="Stair_10" parent="Stairs" unique_id=134906149 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9, -41.75)
-script = ExtResource("7_xt0ry")
 stair_length = 4.5
 step_count = 6
 
-[node name="Stair_11" type="Node3D" parent="Stairs" unique_id=1086138412 instance=ExtResource("6_mugvq")]
+[node name="Stair_11" parent="Stairs" unique_id=1086138412 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 9, -39.75)
-script = ExtResource("7_xt0ry")
 stair_length = 4.5
 step_count = 6
 
-[node name="Stair_12" type="Node3D" parent="Stairs" unique_id=1206734950 instance=ExtResource("6_mugvq")]
+[node name="Stair_12" parent="Stairs" unique_id=1206734950 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 11, -57.5)
-script = ExtResource("7_xt0ry")
 stair_length = 4.0
 step_count = 6
 
-[node name="Stair_13" type="Node3D" parent="Stairs" unique_id=763547410 instance=ExtResource("6_mugvq")]
+[node name="Stair_13" parent="Stairs" unique_id=763547410 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 13, -80)
-script = ExtResource("7_xt0ry")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_14" type="Node3D" parent="Stairs" unique_id=1005451599 instance=ExtResource("6_mugvq")]
+[node name="Stair_14" parent="Stairs" unique_id=1005451599 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 7, -74.5)
-script = ExtResource("7_xt0ry")
 stair_width = 5.0
 step_count = 6
 
-[node name="Stair_15" type="Node3D" parent="Stairs" unique_id=233998825 instance=ExtResource("6_mugvq")]
+[node name="Stair_15" parent="Stairs" unique_id=233998825 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 9, -84)
-script = ExtResource("7_xt0ry")
 stair_width = 5.0
 step_count = 6
 
-[node name="Stair_16" type="Node3D" parent="Stairs" unique_id=1604750073 instance=ExtResource("6_mugvq")]
+[node name="Stair_16" parent="Stairs" unique_id=1604750073 instance=ExtResource("6_mugvq")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -5.5, 11, -90.5)
-script = ExtResource("7_xt0ry")
 stair_width = 5.0
 step_count = 6
 
-[node name="Stair_17" type="Node3D" parent="Stairs" unique_id=865071868 instance=ExtResource("6_mugvq")]
+[node name="Stair_17" parent="Stairs" unique_id=865071868 instance=ExtResource("6_mugvq")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3, 13, -90.5)
-script = ExtResource("7_xt0ry")
 stair_width = 5.0
 step_count = 6
 
-[node name="Stair_18" type="Node3D" parent="Stairs" unique_id=434655220 instance=ExtResource("6_mugvq")]
+[node name="Stair_18" parent="Stairs" unique_id=434655220 instance=ExtResource("6_mugvq")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 65, 3, 46)
-script = ExtResource("7_xt0ry")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_19" type="Node3D" parent="Stairs" unique_id=2012290517 instance=ExtResource("6_mugvq")]
+[node name="Stair_19" parent="Stairs" unique_id=2012290517 instance=ExtResource("6_mugvq")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 74, 5.8, -13)
-script = ExtResource("7_xt0ry")
 stair_width = 8.0
 stair_length = 4.0
 stair_height = 1.2000000000000002
 step_count = 6
 
-[node name="Stair_20" type="Node3D" parent="Stairs" unique_id=1835512880 instance=ExtResource("6_mugvq")]
+[node name="Stair_20" parent="Stairs" unique_id=1835512880 instance=ExtResource("6_mugvq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 5.8, 5)
-script = ExtResource("7_xt0ry")
 stair_width = 8.0
 stair_length = 4.0
 stair_height = 1.2000000000000002
@@ -2315,7 +2293,7 @@ points = PackedVector3Array(-101, 2.72, 41, -101.06152, 2.72, 42.036133, -101.21
 width = 5.800000000000001
 flow_speed = 1.2
 
-[node name="Water" type="MeshInstance3D" parent="Water/SongNam" unique_id=467359343]
+[node name="Water2" type="MeshInstance3D" parent="Water/SongNam" unique_id=467359343]
 material_override = SubResource("ShaderMaterial_p8xmk")
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_1e370")
@@ -2326,7 +2304,7 @@ width = 5.800000000000001
 flow_speed = 1.2
 end_foam = 1.0
 
-[node name="Water" type="MeshInstance3D" parent="Water/SongBac_T3" unique_id=1737217151]
+[node name="Water2" type="MeshInstance3D" parent="Water/SongBac_T3" unique_id=1737217151]
 material_override = SubResource("ShaderMaterial_cbp4u")
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_jhtqo")
@@ -2338,7 +2316,7 @@ flow_speed = 1.2
 start_foam = 1.8
 end_foam = 1.0
 
-[node name="Water" type="MeshInstance3D" parent="Water/SongBac_T2" unique_id=1744557279]
+[node name="Water2" type="MeshInstance3D" parent="Water/SongBac_T2" unique_id=1744557279]
 material_override = SubResource("ShaderMaterial_me2jc")
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_wqohn")
@@ -2349,7 +2327,7 @@ width = 5.800000000000001
 flow_speed = 1.2
 start_foam = 1.8
 
-[node name="Water" type="MeshInstance3D" parent="Water/SongBac_T1" unique_id=47543729]
+[node name="Water2" type="MeshInstance3D" parent="Water/SongBac_T1" unique_id=47543729]
 material_override = SubResource("ShaderMaterial_5nkqp")
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_vftn8")
@@ -2359,7 +2337,7 @@ points = PackedVector3Array(-94.68887, 2.717, 30.642843, -94.68887, 2.717, 38.17
 width = 17.56238708496094
 flow_speed = 0.15
 
-[node name="Water" type="MeshInstance3D" parent="Water/AoLang" unique_id=1022145879]
+[node name="Water2" type="MeshInstance3D" parent="Water/AoLang" unique_id=1022145879]
 material_override = SubResource("ShaderMaterial_6iemq")
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_eh0om")
@@ -2369,7 +2347,7 @@ points = PackedVector3Array(19.561462, 2.717, 29.151634, 19.561462, 2.717, 41.12
 width = 30.638955688476564
 flow_speed = 0.15
 
-[node name="Water" type="MeshInstance3D" parent="Water/HoOcDao" unique_id=1278325046]
+[node name="Water2" type="MeshInstance3D" parent="Water/HoOcDao" unique_id=1278325046]
 material_override = SubResource("ShaderMaterial_crftc")
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_l4v5t")
@@ -2379,7 +2357,7 @@ points = PackedVector3Array(-26.247658, 6.717, -72.49602, -26.247658, 6.717, -63
 width = 19.993213272094728
 flow_speed = 0.15
 
-[node name="Water" type="MeshInstance3D" parent="Water/HoNui" unique_id=1839572397]
+[node name="Water2" type="MeshInstance3D" parent="Water/HoNui" unique_id=1839572397]
 material_override = SubResource("ShaderMaterial_mylrb")
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_xy66r")
@@ -2391,12 +2369,12 @@ height = 2.0
 lip_length = 0.8
 flow_speed = 1.4
 
-[node name="Water" type="MeshInstance3D" parent="Water/Fall_SongBac_1" unique_id=1086094811]
+[node name="Water2" type="MeshInstance3D" parent="Water/Fall_SongBac_1" unique_id=1086094811]
 cast_shadow = 0
 custom_aabb = AABB(-2.4, -2.1, -0.9, 4.8, 2.3, 1.5)
 mesh = SubResource("QuadMesh_5n6q2")
 
-[node name="Pool" type="MeshInstance3D" parent="Water/Fall_SongBac_1" unique_id=1507623779]
+[node name="Pool2" type="MeshInstance3D" parent="Water/Fall_SongBac_1" unique_id=1507623779]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.92, 0.4)
 cast_shadow = 0
 extra_cull_margin = 0.5
@@ -2409,12 +2387,12 @@ height = 2.0
 lip_length = 0.8
 flow_speed = 1.4
 
-[node name="Water" type="MeshInstance3D" parent="Water/Fall_SongBac_2" unique_id=515558918]
+[node name="Water2" type="MeshInstance3D" parent="Water/Fall_SongBac_2" unique_id=515558918]
 cast_shadow = 0
 custom_aabb = AABB(-2.4, -2.1, -0.9, 4.8, 2.3, 1.5)
 mesh = SubResource("QuadMesh_lupin")
 
-[node name="Pool" type="MeshInstance3D" parent="Water/Fall_SongBac_2" unique_id=1797217640]
+[node name="Pool2" type="MeshInstance3D" parent="Water/Fall_SongBac_2" unique_id=1797217640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.92, 0.4)
 cast_shadow = 0
 extra_cull_margin = 0.5
@@ -2645,7 +2623,7 @@ windup_time = 0.45
 recover_time = 0.7
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Rabbit_0" unique_id=1594798881 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Rabbit_0" unique_id=1594798881 instance=ExtResource("37_fgjwa")]
 
 [node name="Rabbit_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=434781188]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0.05, -1)
@@ -2657,7 +2635,7 @@ windup_time = 0.45
 recover_time = 0.7
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Rabbit_1" unique_id=1046518831 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Rabbit_1" unique_id=1046518831 instance=ExtResource("37_fgjwa")]
 
 [node name="Rabbit_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=1162831855]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 2)
@@ -2669,7 +2647,7 @@ windup_time = 0.45
 recover_time = 0.7
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Rabbit_2" unique_id=1813850109 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Rabbit_2" unique_id=1813850109 instance=ExtResource("37_fgjwa")]
 
 [node name="Bee_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=1489602902]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.6, 1)
@@ -2685,7 +2663,7 @@ knockback_strength = 4.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Bee_3" unique_id=283246545 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Bee_3" unique_id=283246545 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Bee_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=565191809]
@@ -2702,7 +2680,7 @@ knockback_strength = 4.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Bee_4" unique_id=1241736841 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/Bee_4" unique_id=1241736841 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="AmberReward1" type="Area3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=872721459]
@@ -2780,7 +2758,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Rabbit_0" unique_id=1175655689 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Rabbit_0" unique_id=1175655689 instance=ExtResource("37_fgjwa")]
 
 [node name="Rabbit_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1" unique_id=448615297]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4, 0.05, -2)
@@ -2793,7 +2771,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Rabbit_1" unique_id=1359899042 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Rabbit_1" unique_id=1359899042 instance=ExtResource("37_fgjwa")]
 
 [node name="Rabbit_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1" unique_id=490908528]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0.05, 4)
@@ -2806,7 +2784,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Rabbit_2" unique_id=281329276 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Rabbit_2" unique_id=281329276 instance=ExtResource("37_fgjwa")]
 
 [node name="Spider_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1" unique_id=285569216]
 transform = Transform3D(0.921061, 0, 0.38941833, 0, 1, 0, -0.38941833, 0, 0.921061, -3, 0.05, 2)
@@ -2825,7 +2803,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Spider_3" unique_id=177103615 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Spider_3" unique_id=177103615 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1" unique_id=2001708354]
@@ -2845,7 +2823,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Spider_4" unique_id=993870599 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave1/Spider_4" unique_id=993870599 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush" unique_id=1307640988]
@@ -2870,7 +2848,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2/Boar_0" unique_id=905760290 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2/Boar_0" unique_id=905760290 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Boar_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2" unique_id=1533993177]
@@ -2893,7 +2871,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2/Boar_1" unique_id=730647762 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2/Boar_1" unique_id=730647762 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Bee_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2" unique_id=1207706341]
@@ -2911,7 +2889,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2/Bee_2" unique_id=583108933 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2/Bee_2" unique_id=583108933 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Bee_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2" unique_id=546130721]
@@ -2929,7 +2907,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2/Bee_3" unique_id=1723637630 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena02_DunesCanyonAmbush/Wave2/Bee_3" unique_id=1723637630 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="CanyonReward_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=1769775902]
@@ -3005,7 +2983,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/ArmoredBeetle_0" unique_id=125716016 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/ArmoredBeetle_0" unique_id=125716016 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=320957811]
@@ -3027,7 +3005,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/ArmoredBeetle_1" unique_id=1548643303 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/ArmoredBeetle_1" unique_id=1548643303 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="Rabbit_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=1173113841]
@@ -3041,7 +3019,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/Rabbit_2" unique_id=1943376600 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/Rabbit_2" unique_id=1943376600 instance=ExtResource("37_fgjwa")]
 
 [node name="Rabbit_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=436487790]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 4)
@@ -3054,7 +3032,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/Rabbit_3" unique_id=322213178 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/Rabbit_3" unique_id=322213178 instance=ExtResource("37_fgjwa")]
 
 [node name="Rabbit_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=182790416]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4, 0.05, 2)
@@ -3067,7 +3045,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/Rabbit_4" unique_id=1158087081 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1/Rabbit_4" unique_id=1158087081 instance=ExtResource("37_fgjwa")]
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp" unique_id=1192906908]
 
@@ -3091,7 +3069,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2/Boar_0" unique_id=1933298545 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2/Boar_0" unique_id=1933298545 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Boar_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2" unique_id=1932460834]
@@ -3114,7 +3092,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2/Boar_1" unique_id=445163320 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2/Boar_1" unique_id=445163320 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2" unique_id=337310411]
@@ -3134,7 +3112,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2/Spider_2" unique_id=1443265287 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2/Spider_2" unique_id=1443265287 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2" unique_id=1776918901]
@@ -3154,7 +3132,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2/Spider_3" unique_id=1538409885 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2/Spider_3" unique_id=1538409885 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="BanditVault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=1960434538]
@@ -3216,7 +3194,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Spider_0" unique_id=1577521988 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Spider_0" unique_id=1577521988 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1" unique_id=775854611]
@@ -3236,7 +3214,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Spider_1" unique_id=315767138 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Spider_1" unique_id=315767138 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Bee_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1" unique_id=751593670]
@@ -3254,7 +3232,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Bee_2" unique_id=1317756522 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Bee_2" unique_id=1317756522 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Bee_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1" unique_id=459780541]
@@ -3272,7 +3250,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Bee_3" unique_id=1010300614 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Bee_3" unique_id=1010300614 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Bee_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1" unique_id=213261734]
@@ -3290,7 +3268,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Bee_4" unique_id=787398645 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1/Bee_4" unique_id=787398645 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard" unique_id=2135548066]
@@ -3314,7 +3292,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2/ArmoredBeetle_0" unique_id=1430814700 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2/ArmoredBeetle_0" unique_id=1430814700 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2" unique_id=902874082]
@@ -3336,7 +3314,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2/ArmoredBeetle_1" unique_id=657081148 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2/ArmoredBeetle_1" unique_id=657081148 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="NightWolf_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2" unique_id=2071106147]
@@ -3360,7 +3338,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2/NightWolf_2" unique_id=1529940904 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2/NightWolf_2" unique_id=1529940904 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="NightWolf_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2" unique_id=1381909077]
@@ -3384,7 +3362,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2/NightWolf_3" unique_id=1297494325 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave2/NightWolf_3" unique_id=1297494325 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="TempleCourtyardVault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=331336644]
@@ -3429,7 +3407,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1/Boar_0" unique_id=415966966 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1/Boar_0" unique_id=415966966 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Boar_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1" unique_id=631244244]
@@ -3452,7 +3430,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1/Boar_1" unique_id=48574624 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1/Boar_1" unique_id=48574624 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="ArmoredBeetle_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1" unique_id=462077958]
@@ -3474,7 +3452,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1/ArmoredBeetle_2" unique_id=1647703684 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1/ArmoredBeetle_2" unique_id=1647703684 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1" unique_id=998514923]
@@ -3496,7 +3474,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1/ArmoredBeetle_3" unique_id=2059273751 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1/ArmoredBeetle_3" unique_id=2059273751 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau" unique_id=939487934]
@@ -3522,7 +3500,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2/NightWolf_0" unique_id=789443441 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2/NightWolf_0" unique_id=789443441 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="NightWolf_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2" unique_id=549694576]
@@ -3546,7 +3524,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2/NightWolf_1" unique_id=2091413101 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2/NightWolf_1" unique_id=2091413101 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2" unique_id=389213992]
@@ -3566,7 +3544,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2/Spider_2" unique_id=125623604 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2/Spider_2" unique_id=125623604 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2" unique_id=578643069]
@@ -3586,7 +3564,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2/Spider_3" unique_id=247136944 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2/Spider_3" unique_id=247136944 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="RuinsArenaVault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=829148380]
@@ -3630,7 +3608,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1/ArmoredBeetle_0" unique_id=35206928 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1/ArmoredBeetle_0" unique_id=35206928 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1" unique_id=445217259]
@@ -3652,7 +3630,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1/ArmoredBeetle_1" unique_id=665378504 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1/ArmoredBeetle_1" unique_id=665378504 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="NightWolf_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1" unique_id=90141914]
@@ -3676,7 +3654,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1/NightWolf_2" unique_id=274515875 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1/NightWolf_2" unique_id=274515875 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="NightWolf_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1" unique_id=157743735]
@@ -3700,7 +3678,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1/NightWolf_3" unique_id=1633461180 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave1/NightWolf_3" unique_id=1633461180 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss" unique_id=962573297]
@@ -3726,7 +3704,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/NightWolf_0" unique_id=1229868160 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/NightWolf_0" unique_id=1229868160 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="NightWolf_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2" unique_id=1349193755]
@@ -3750,7 +3728,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/NightWolf_1" unique_id=2040373645 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/NightWolf_1" unique_id=2040373645 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Boss_DesertGuardianBoar" type="CharacterBody3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2" unique_id=1448719048]
@@ -3773,7 +3751,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/Boss_DesertGuardianBoar" unique_id=170240618 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/Boss_DesertGuardianBoar" unique_id=170240618 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Spider_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2" unique_id=936791491]
@@ -3793,7 +3771,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/Spider_3" unique_id=1429305653 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/Spider_3" unique_id=1429305653 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2" unique_id=1464741142]
@@ -3813,7 +3791,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/Spider_4" unique_id=13233169 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena06_PyramidSummitBoss/Wave2/Spider_4" unique_id=13233169 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="SummitBossVault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=1313349306]
@@ -3853,7 +3831,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave1/Rabbit_0" unique_id=44565265 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave1/Rabbit_0" unique_id=44565265 instance=ExtResource("37_fgjwa")]
 
 [node name="Rabbit_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave1" unique_id=341746740]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.5, 0.05, -2.5)
@@ -3866,7 +3844,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave1/Rabbit_1" unique_id=137620884 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave1/Rabbit_1" unique_id=137620884 instance=ExtResource("37_fgjwa")]
 
 [node name="ArmoredBeetle_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave1" unique_id=1550176990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 3)
@@ -3887,7 +3865,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave1/ArmoredBeetle_2" unique_id=63485540 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave1/ArmoredBeetle_2" unique_id=63485540 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena07_ThungLungLang" unique_id=2095240218]
@@ -3912,7 +3890,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave2/Boar_0" unique_id=705969170 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave2/Boar_0" unique_id=705969170 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Spider_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave2" unique_id=724809228]
@@ -3932,7 +3910,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave2/Spider_1" unique_id=599485675 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave2/Spider_1" unique_id=599485675 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Bee_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave2" unique_id=714698260]
@@ -3950,7 +3928,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave2/Bee_2" unique_id=939445817 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena07_ThungLungLang/Wave2/Bee_2" unique_id=939445817 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Arena07Vault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=39197002]
@@ -4014,7 +3992,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1/ArmoredBeetle_0" unique_id=788677159 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1/ArmoredBeetle_0" unique_id=788677159 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1" unique_id=12704210]
@@ -4036,7 +4014,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1/ArmoredBeetle_1" unique_id=372153969 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1/ArmoredBeetle_1" unique_id=372153969 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1" unique_id=1884034499]
@@ -4056,7 +4034,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1/Spider_2" unique_id=253451940 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1/Spider_2" unique_id=253451940 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1" unique_id=1166516564]
@@ -4076,7 +4054,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1/Spider_3" unique_id=443284510 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1/Spider_3" unique_id=443284510 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam" unique_id=1662220595]
@@ -4101,7 +4079,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2/Boar_0" unique_id=741362074 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2/Boar_0" unique_id=741362074 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Boar_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2" unique_id=1599166214]
@@ -4124,7 +4102,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2/Boar_1" unique_id=2012816416 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2/Boar_1" unique_id=2012816416 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="NightWolf_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2" unique_id=2139183770]
@@ -4148,7 +4126,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2/NightWolf_2" unique_id=657841952 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2/NightWolf_2" unique_id=657841952 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Bee_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2" unique_id=175800811]
@@ -4166,7 +4144,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2/Bee_3" unique_id=1104428500 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2/Bee_3" unique_id=1104428500 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Arena08Vault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=427489180]
@@ -4222,7 +4200,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1/Bee_0" unique_id=1035023722 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1/Bee_0" unique_id=1035023722 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Bee_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1" unique_id=1626588265]
@@ -4240,7 +4218,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1/Bee_1" unique_id=1635732559 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1/Bee_1" unique_id=1635732559 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Rabbit_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1" unique_id=1718352101]
@@ -4254,7 +4232,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1/Rabbit_2" unique_id=1610425005 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1/Rabbit_2" unique_id=1610425005 instance=ExtResource("37_fgjwa")]
 
 [node name="Rabbit_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1" unique_id=961566073]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2, 0.05, 3.5)
@@ -4267,7 +4245,7 @@ recover_time = 0.7
 start_active = false
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1/Rabbit_3" unique_id=1257337781 instance=ExtResource("37_fgjwa")]
+[node name="Visual" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1/Rabbit_3" unique_id=1257337781 instance=ExtResource("37_fgjwa")]
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow" unique_id=1958659943]
 
@@ -4288,7 +4266,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2/Spider_0" unique_id=1909158335 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2/Spider_0" unique_id=1909158335 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2" unique_id=1657630482]
@@ -4308,7 +4286,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2/Spider_1" unique_id=147580166 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2/Spider_1" unique_id=147580166 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="ArmoredBeetle_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2" unique_id=970936463]
@@ -4330,7 +4308,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2/ArmoredBeetle_2" unique_id=912567926 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2/ArmoredBeetle_2" unique_id=912567926 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2" unique_id=927928856]
@@ -4352,7 +4330,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2/ArmoredBeetle_3" unique_id=850048910 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2/ArmoredBeetle_3" unique_id=850048910 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="Arena09Vault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=2081366299]
@@ -4416,7 +4394,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1/Boar_0" unique_id=1614370 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1/Boar_0" unique_id=1614370 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Boar_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1" unique_id=1065640591]
@@ -4439,7 +4417,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1/Boar_1" unique_id=1665838904 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1/Boar_1" unique_id=1665838904 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="ArmoredBeetle_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1" unique_id=1490784385]
@@ -4461,7 +4439,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1/ArmoredBeetle_2" unique_id=1489684230 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1/ArmoredBeetle_2" unique_id=1489684230 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1" unique_id=208800699]
@@ -4483,7 +4461,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1/ArmoredBeetle_3" unique_id=1180952077 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave1/ArmoredBeetle_3" unique_id=1180952077 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena10_DapNuiBac" unique_id=925449606]
@@ -4509,7 +4487,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave2/NightWolf_0" unique_id=215309940 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave2/NightWolf_0" unique_id=215309940 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="NightWolf_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave2" unique_id=1103657601]
@@ -4533,7 +4511,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave2/NightWolf_1" unique_id=1087864671 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave2/NightWolf_1" unique_id=1087864671 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave2" unique_id=276352601]
@@ -4553,7 +4531,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave2/Spider_2" unique_id=896608087 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena10_DapNuiBac/Wave2/Spider_2" unique_id=896608087 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Arena10Vault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=1384076694]
@@ -4616,7 +4594,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1/Spider_0" unique_id=379100555 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1/Spider_0" unique_id=379100555 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1" unique_id=259275888]
@@ -4636,7 +4614,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1/Spider_1" unique_id=265317412 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1/Spider_1" unique_id=265317412 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="ArmoredBeetle_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1" unique_id=757388545]
@@ -4658,7 +4636,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1/ArmoredBeetle_2" unique_id=1417726891 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1/ArmoredBeetle_2" unique_id=1417726891 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1" unique_id=618714328]
@@ -4680,7 +4658,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1/ArmoredBeetle_3" unique_id=1581166548 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave1/ArmoredBeetle_3" unique_id=1581166548 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon" unique_id=1571350477]
@@ -4706,7 +4684,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave2/NightWolf_0" unique_id=1310020305 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave2/NightWolf_0" unique_id=1310020305 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="NightWolf_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave2" unique_id=1079974831]
@@ -4730,7 +4708,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave2/NightWolf_1" unique_id=1467804846 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave2/NightWolf_1" unique_id=1467804846 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Boar_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave2" unique_id=1637236538]
@@ -4753,7 +4731,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave2/Boar_2" unique_id=1207848493 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena11_HoThuongNguon/Wave2/Boar_2" unique_id=1207848493 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Arena11Vault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=280640862]
@@ -4825,7 +4803,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1/Bee_0" unique_id=221862728 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1/Bee_0" unique_id=221862728 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Bee_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1" unique_id=824092495]
@@ -4843,7 +4821,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1/Bee_1" unique_id=1187854554 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1/Bee_1" unique_id=1187854554 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1" unique_id=635578476]
@@ -4863,7 +4841,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1/Spider_2" unique_id=1960965388 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1/Spider_2" unique_id=1960965388 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1" unique_id=1391551854]
@@ -4883,7 +4861,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1/Spider_3" unique_id=250238031 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave1/Spider_3" unique_id=250238031 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen" unique_id=847865033]
@@ -4907,7 +4885,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave2/ArmoredBeetle_0" unique_id=1283291255 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave2/ArmoredBeetle_0" unique_id=1283291255 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave2" unique_id=1648598372]
@@ -4929,7 +4907,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave2/ArmoredBeetle_1" unique_id=570733112 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave2/ArmoredBeetle_1" unique_id=570733112 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="NightWolf_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave2" unique_id=1938618274]
@@ -4953,7 +4931,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave2/NightWolf_2" unique_id=1537368181 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena12_ThacNuocDen/Wave2/NightWolf_2" unique_id=1537368181 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Arena12Vault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=508968539]
@@ -5031,7 +5009,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1/NightWolf_0" unique_id=1185970853 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1/NightWolf_0" unique_id=1185970853 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="NightWolf_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1" unique_id=1905329747]
@@ -5055,7 +5033,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1/NightWolf_1" unique_id=1100039052 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1/NightWolf_1" unique_id=1100039052 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1" unique_id=452771626]
@@ -5075,7 +5053,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1/Spider_2" unique_id=1770691352 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1/Spider_2" unique_id=1770691352 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1" unique_id=200530858]
@@ -5095,7 +5073,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1/Spider_3" unique_id=1550003900 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave1/Spider_3" unique_id=1550003900 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh" unique_id=1082218588]
@@ -5120,7 +5098,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2/Boar_0" unique_id=859342942 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2/Boar_0" unique_id=859342942 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Boar_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2" unique_id=1758265846]
@@ -5143,7 +5121,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2/Boar_1" unique_id=452119693 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2/Boar_1" unique_id=452119693 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="ArmoredBeetle_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2" unique_id=1830992358]
@@ -5165,7 +5143,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2/ArmoredBeetle_2" unique_id=1889941336 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2/ArmoredBeetle_2" unique_id=1889941336 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="NightWolf_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2" unique_id=41182921]
@@ -5189,7 +5167,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2/NightWolf_3" unique_id=579870173 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena13_DinhVongCanh/Wave2/NightWolf_3" unique_id=579870173 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Arena13Vault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=1719629037]
@@ -5250,7 +5228,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1/Spider_0" unique_id=1979364438 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1/Spider_0" unique_id=1979364438 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="Spider_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=1987828064]
@@ -5270,7 +5248,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1/Spider_1" unique_id=1392167321 instance=ExtResource("44_boak2")]
+[node name="Visual" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1/Spider_1" unique_id=1392167321 instance=ExtResource("44_boak2")]
 transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, 0)
 
 [node name="ArmoredBeetle_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=1302865428]
@@ -5292,7 +5270,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1/ArmoredBeetle_2" unique_id=258739896 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1/ArmoredBeetle_2" unique_id=258739896 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="ArmoredBeetle_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=984100293]
@@ -5314,7 +5292,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1/ArmoredBeetle_3" unique_id=179887596 instance=ExtResource("50_2dr3g")]
+[node name="Visual" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1/ArmoredBeetle_3" unique_id=179887596 instance=ExtResource("50_2dr3g")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot" unique_id=1145422088]
@@ -5339,7 +5317,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2/Boar_0" unique_id=687846718 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2/Boar_0" unique_id=687846718 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="Boar_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2" unique_id=290847932]
@@ -5362,7 +5340,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2/Boar_1" unique_id=1503173220 instance=ExtResource("46_mn6l0")]
+[node name="Visual" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2/Boar_1" unique_id=1503173220 instance=ExtResource("46_mn6l0")]
 transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
 
 [node name="NightWolf_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2" unique_id=987782061]
@@ -5386,7 +5364,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2/NightWolf_2" unique_id=536641492 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2/NightWolf_2" unique_id=536641492 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Bee_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2" unique_id=272638781]
@@ -5404,7 +5382,7 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Visual" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2/Bee_3" unique_id=985680057 instance=ExtResource("39_syvgx")]
+[node name="Visual" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave2/Bee_3" unique_id=985680057 instance=ExtResource("39_syvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 
 [node name="ZiplineSquareVault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=35889568]
@@ -5785,7 +5763,7 @@ shape = SubResource("BoxShape3D_h5mqn")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_1Cell" unique_id=779308617]
 
-[node name="desert_socket_plate_1cell" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_1Cell/Visuals" unique_id=1745552244 instance=ExtResource("71_tyxwl")]
+[node name="desert_socket_plate_1cell" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_1Cell/Visuals" unique_id=1745552244 instance=ExtResource("71_tyxwl")]
 
 [node name="ConCatSocket_2Cell" type="Area3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=1369387842]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.5, 5, 28.5)
@@ -5799,13 +5777,13 @@ shape = SubResource("BoxShape3D_h0jx6")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_2Cell" unique_id=1893024770]
 
-[node name="desert_socket_plate_2cell" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_2Cell/Visuals" unique_id=1061314277 instance=ExtResource("72_ga63y")]
+[node name="desert_socket_plate_2cell" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_2Cell/Visuals" unique_id=1061314277 instance=ExtResource("72_ga63y")]
 
 [node name="ConCatSandPile_1" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=1670759403 instance=ExtResource("73_vnjay")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.3, 5, 26)
 restore_on_reset = true
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSandPile_1" unique_id=1356670247]
+[node name="CollisionShape3D3" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSandPile_1" unique_id=1356670247]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("BoxShape3D_rwb6g")
 
@@ -5813,7 +5791,7 @@ shape = SubResource("BoxShape3D_rwb6g")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.3, 5, 28.5)
 restore_on_reset = true
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSandPile_2" unique_id=386894899]
+[node name="CollisionShape3D3" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSandPile_2" unique_id=386894899]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("BoxShape3D_3xq60")
 
@@ -5827,7 +5805,7 @@ shape = SubResource("BoxShape3D_55vbj")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_1Cell" unique_id=1479835107]
 
-[node name="desert_step_block_1cell" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_1Cell/Visuals" unique_id=766155147 instance=ExtResource("75_evepd")]
+[node name="desert_step_block_1cell" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_1Cell/Visuals" unique_id=766155147 instance=ExtResource("75_evepd")]
 
 [node name="ConCatBlock_2Cell" type="AnimatableBody3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=1080943515]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42, 5, 28.5)
@@ -5840,7 +5818,7 @@ shape = SubResource("BoxShape3D_1ttol")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_2Cell" unique_id=682909537]
 
-[node name="desert_step_block_2cell" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_2Cell/Visuals" unique_id=1319254906 instance=ExtResource("76_2m0f0")]
+[node name="desert_step_block_2cell" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_2Cell/Visuals" unique_id=1319254906 instance=ExtResource("76_2m0f0")]
 
 [node name="ConCatReflector_SW" type="AnimatableBody3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=631474579]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.5, 5, 23.5)
@@ -5854,7 +5832,7 @@ shape = SubResource("BoxShape3D_kmwop")
 
 [node name="MirrorPivot" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatReflector_SW/Visuals" unique_id=234005472]
 
-[node name="desert_reflector_block" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatReflector_SW/Visuals/MirrorPivot" unique_id=264644019 instance=ExtResource("78_v3lgl")]
+[node name="desert_reflector_block" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatReflector_SW/Visuals/MirrorPivot" unique_id=264644019 instance=ExtResource("78_v3lgl")]
 
 [node name="ConCatGunPopup" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=2089888670]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.5, 5, 27.5)
@@ -5970,7 +5948,7 @@ shape = SubResource("CylinderShape3D_2xsak")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatResetPedestal" unique_id=343242397]
 
-[node name="desert_reset_pedestal" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatResetPedestal/Visuals" unique_id=1945425392 instance=ExtResource("83_8ssby")]
+[node name="desert_reset_pedestal" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatResetPedestal/Visuals" unique_id=1945425392 instance=ExtResource("83_8ssby")]
 
 [node name="ConCatPuzzle_Vault" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=2108744343]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.5, 5, 22)
@@ -6192,7 +6170,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/SecretAreas/NWLockedZone/Sanctuary/NightWolf_0" unique_id=1138343058 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/SecretAreas/NWLockedZone/Sanctuary/NightWolf_0" unique_id=1138343058 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="NightWolf_1" type="CharacterBody3D" parent="Gameplay/SecretAreas/NWLockedZone/Sanctuary" unique_id=153867877]
@@ -6215,7 +6193,7 @@ model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
 
-[node name="Visual" type="Node3D" parent="Gameplay/SecretAreas/NWLockedZone/Sanctuary/NightWolf_1" unique_id=1180610960 instance=ExtResource("53_hqcve")]
+[node name="Visual" parent="Gameplay/SecretAreas/NWLockedZone/Sanctuary/NightWolf_1" unique_id=1180610960 instance=ExtResource("53_hqcve")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
 
 [node name="Chest_NWLockedZone" parent="Gameplay/SecretAreas/NWLockedZone/Sanctuary" unique_id=380457719 instance=ExtResource("68_vheip")]
