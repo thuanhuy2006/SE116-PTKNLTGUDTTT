@@ -66,7 +66,7 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_03gbb")
 
-[node name="ArenaDryBones" type="Node3D" unique_id=1921083744]
+[node name="ArenaDryBones" type="Node3D" unique_id=736690886]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=762365134]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1380259239]
 mesh = SubResource("ArrayMesh_r6eur")

@@ -8,6 +8,10 @@ const GUN_BULLET_SCRIPT := preload("res://entities/player_3d/gun_bullet.gd")
 
 const GLB_PATHS := [
 	"res://assets/models/desert/v3_kit/arena_wall_curved.glb",
+	"res://assets/models/desert/v3_kit/arena_wall_curved_half.glb",
+	"res://assets/models/desert/v3_kit/arena_wall_curved_shoulder.glb",
+	"res://assets/models/desert/v3_kit/arena_wall_straight_ew.glb",
+	"res://assets/models/desert/v3_kit/arena_wall_straight_ns.glb",
 	"res://assets/models/desert/v3_kit/arena_wall_broken_corner.glb",
 	"res://assets/models/desert/v3_kit/arena_wall_gate_pillar.glb",
 	"res://assets/models/desert/v3_kit/arena_weapon_rack.glb",
@@ -18,6 +22,10 @@ const GLB_PATHS := [
 
 const TSCN_PATHS := [
 	"res://entities/objects/desert/arena_wall_curved.tscn",
+	"res://entities/objects/desert/arena_wall_curved_half.tscn",
+	"res://entities/objects/desert/arena_wall_curved_shoulder.tscn",
+	"res://entities/objects/desert/arena_wall_straight_ew.tscn",
+	"res://entities/objects/desert/arena_wall_straight_ns.tscn",
 	"res://entities/objects/desert/arena_wall_broken_corner.tscn",
 	"res://entities/objects/desert/arena_wall_gate_pillar.tscn",
 ]
@@ -170,7 +178,7 @@ func _run_tests() -> void:
 			return
 		if not _assert(absf(combined.position.y) <= 0.08, "%s grounded at y=0 (min_y=%.2f)" % [tp.get_file(), combined.position.y]):
 			return
-		if not _assert(absf(combined.size.y - 4.20) <= 0.15, "%s height matches 4.20m gate (got %.2fm)" % [tp.get_file(), combined.size.y]):
+		if not _assert(absf(combined.size.y - 5.60) <= 0.15, "%s height matches 5.60m (+1/3 taller wall; got %.2fm)" % [tp.get_file(), combined.size.y]):
 			return
 
 		var bodies: Array[StaticBody3D] = []

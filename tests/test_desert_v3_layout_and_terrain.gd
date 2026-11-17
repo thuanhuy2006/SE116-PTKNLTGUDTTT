@@ -275,29 +275,40 @@ func _run_test() -> void:
 			push_error("Secret02_FanBuriedOasisVault không được dùng mountain enclosure nữa (phải dùng tường đấu trường Blender)!")
 			success = false
 			s02_ok = false
-	var s02_c := Vector2(-4.5, 28.0)
-	if absf(tdata.height_at(s02_c.x, s02_c.y) - 3.0) > 0.10:
-		push_error("Secret02 tâm đấu trường %s sai cao độ %.2fm (kỳ vọng 3.00m)!" % [str(s02_c), tdata.height_at(s02_c.x, s02_c.y)])
-		success = false
-		s02_ok = false
-	for rad: float in [6.5, 9.5, 13.5]:
+	var s02_c := Vector2(-5.75, 27.0)
+	for floor_pt in [s02_c, Vector2(-12.5, 27.0), Vector2(0.5, 27.0), Vector2(-5.75, 21.0), Vector2(-5.75, 33.0)]:
+		var fy := tdata.height_at(floor_pt.x, floor_pt.y)
+		if absf(fy - 3.0) > 0.10:
+			push_error("Secret02 sàn đấu trường mở rộng tại %s sai cao độ %.2fm (kỳ vọng 3.00m)!" % [str(floor_pt), fy])
+			success = false
+			s02_ok = false
+	# Tường mới cao 5.60m (y_top = 8.60m): địa hình xung quanh không được vượt quá 5.10m (5.10 + 3.0m nhảy = 8.10m < 8.60m)
+	for scale_r: float in [1.0, 1.35]:
+		var rx := 8.8 * scale_r
+		var rz := 8.2 * scale_r
 		for k_ang in range(8):
 			var ang := float(k_ang) * PI * 0.25
-			var px := s02_c.x + rad * sin(ang)
-			var pz := s02_c.y + rad * cos(ang)
+			var px := s02_c.x + rx * sin(ang)
+			var pz := s02_c.y + rz * cos(ang)
 			var yh := tdata.height_at(px, pz)
-			if yh > 3.15:
-				push_error("Vành đai quanh Secret02 tại (%.1f, %.1f) r=%.1fm cao %.2fm (> 3.15m) có nguy cơ nhảy vượt tường!" % [px, pz, rad, yh])
+			if yh > 5.15:
+				push_error("Vành đai quanh Secret02 mở rộng tại (%.1f, %.1f) cao %.2fm (> 5.15m) có nguy cơ nhảy lên tường 8.60m!" % [px, pz, yh])
 				success = false
 				s02_ok = false
-	for s02_pt in [Vector2(-0.5, 33.0), Vector2(0.5, 33.5), Vector2(1.5, 34.0), Vector2(-4.5, 34.0), Vector2(-4.5, 36.5), Vector2(-8.2, 33.4)]:
+	for s02_pt in [Vector2(-0.5, 33.0), Vector2(0.5, 33.5), Vector2(1.5, 34.0), Vector2(-5.75, 34.2), Vector2(-5.75, 36.5), Vector2(-10.4, 33.8)]:
 		var sy := tdata.height_at(s02_pt.x, s02_pt.y)
 		if absf(sy - 3.0) > 0.10:
 			push_error("Sân bắn SE / cổng Nam / rương ngoài Secret02 tại %s không phẳng ở 3.00m (got %.2fm)!" % [str(s02_pt), sy])
 			success = false
 			s02_ok = false
+	for cp_pt in [Vector2(-16.0, 18.0), Vector2(-17.0, 21.0)]:
+		var cy := tdata.height_at(cp_pt.x, cp_pt.y)
+		if absf(cy - 5.0) > 0.15:
+			push_error("Thềm đường Checkpoint Crossroads tại %s bị hụt/nghiêng %.2fm (kỳ vọng ~5.00m)!" % [str(cp_pt), cy])
+			success = false
+			s02_ok = false
 	if s02_ok:
-		print("  ✓ Secret02: tâm, lối cổng Nam, góc bắn SE và vành đai h=1 r<=13.5m đều phẳng thấp an toàn (y<=3.15m)")
+		print("  ✓ Secret02 mở rộng (Tây+Bắc), cổng Nam, SE bắn súng, vành đai chống nhảy tường 5.60m & thềm Checkpoint đều chuẩn")
 
 	var nw: Dictionary = L.NW_LOCKED_CANYON
 	var nw_sanc := tdata.height_at(-90.0, -56.0)

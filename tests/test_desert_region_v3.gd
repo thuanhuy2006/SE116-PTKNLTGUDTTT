@@ -499,7 +499,11 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 	_assert(s02_arena != null, "Secret02 có ArenaWalls thay thế tường núi")
 	if s02_arena != null:
 		for req_node in [
-			"Wall_SE_BrokenCorner", "Wall_2", "Wall_3", "Wall_4", "Wall_5", "Wall_6", "Wall_7",
+			"Wall_SE_Shoulder", "Wall_SE_BrokenCorner", "Wall_SE_EastShoulder",
+			"Wall_NE_EastShoulder", "Wall_NE_Corner", "Wall_NE_NorthShoulder",
+			"Wall_NW_NorthShoulder", "Wall_NW_Corner", "Wall_NW_WestShoulder",
+			"Wall_SW_WestShoulder", "Wall_SW_Corner", "Wall_SW_Shoulder",
+			"Wall_North_Straight", "Wall_East_Straight", "Wall_West_Straight",
 			"GatePillar_W", "GatePillar_E",
 			"Prop_WeaponRack", "Prop_CrossedSpears", "Prop_HornedSkull", "Prop_DryBones_SW", "Prop_DryBones_NE",
 		]:
@@ -1248,13 +1252,13 @@ func _verify_secret02_arena_puzzle(scene: Node3D) -> void:
 	var hint_oasis := scene.get_node_or_null("Gameplay/HintStones/Hint_AoLangOasis") as Node3D
 	var player := scene.get_node_or_null("Player") as CharacterBody3D
 
-	_assert(gate != null and gate.global_position.z > 33.0 and absf(gate.global_position.x + 4.5) < 0.25 and bool(gate.get("is_open")) == false,
-		"Gate_S02 đặt tại hướng Nam đấu trường và đang đóng ban đầu (z=%.2f)" % (gate.global_position.z if gate != null else -1.0))
-	_assert(target != null and target.global_position.x < -6.5 and target.global_position.z < 26.0 and target.get("is_on") == false,
+	_assert(gate != null and gate.global_position.z > 33.5 and absf(gate.global_position.x + 5.75) < 0.25 and gate.get("is_open") == false,
+		"Gate_S02 đặt tại hướng Nam đấu trường mở rộng và đang đóng ban đầu (z=%.2f)" % (gate.global_position.z if gate != null else -1.0))
+	_assert(target != null and target.global_position.x < -8.0 and target.global_position.z < 24.5 and target.get("is_on") == false,
 		"GunTarget_S02 đặt ở Tây Bắc bên trong đấu trường (%s)" % (str(target.global_position) if target != null else "null"))
-	_assert(chest_s02 != null and chest_s02.global_position.z < 24.5 and absf(chest_s02.global_position.x + 4.5) < 0.25,
+	_assert(chest_s02 != null and chest_s02.global_position.z < 23.0 and absf(chest_s02.global_position.x + 5.75) < 0.25,
 		"Chest_S02 đặt tại phía Bắc bên trong đấu trường (%s)" % (str(chest_s02.global_position) if chest_s02 != null else "null"))
-	_assert(chest_cross != null and chest_cross.global_position.x < -7.5 and chest_cross.global_position.z > 32.5 and absf(chest_cross.global_position.x + 4.5) > 2.8,
+	_assert(chest_cross != null and chest_cross.global_position.x < -9.5 and chest_cross.global_position.z > 33.0 and absf(chest_cross.global_position.x + 5.75) > 2.8,
 		"Chest_Crossroads dời ra ngoài, bên trái cổng Nam sát tường ngoài (%s)" % (str(chest_cross.global_position) if chest_cross != null else "null"))
 	_assert(hint_oasis != null and gate != null and hint_oasis.global_position.distance_to(gate.global_position) >= 3.5,
 		"Hint_AoLangOasis né khỏi lối đi cổng Nam")

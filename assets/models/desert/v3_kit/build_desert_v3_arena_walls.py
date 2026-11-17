@@ -24,9 +24,9 @@ BRICKS_ALBEDO = os.path.join(REPO_ROOT, "assets", "textures", "desert", "bricks_
 R_MID = 6.30
 R_IN = 6.08
 R_OUT = 6.52
-WALL_H = 4.20
+WALL_H = 5.60
 PLINTH_H = 0.38
-CAP_BASE_H = 3.88
+CAP_BASE_H = 5.26
 HALF_ARC_DEG = 22.8  # +0.3 deg overlap per end so adjacent 45-deg segments seal tightly
 
 
@@ -201,12 +201,12 @@ def finalize_and_export(name, bm, mats):
     print(f"Exported {out_path} ({len(obj.data.polygons)} polys)")
 
 
-def build_curved_wall():
+def build_curved_arc(out_name, half_arc_deg, steps, rib_degs):
     clear_scene()
     mats = make_materials()
     bm = bmesh.new()
 
-    angles = [-HALF_ARC_DEG + i * (2.0 * HALF_ARC_DEG / 6.0) for i in range(7)]
+    angles = [-half_arc_deg + i * (2.0 * half_arc_deg / float(steps)) for i in range(steps + 1)]
 
     # Stepped sandstone plinth
     add_arc_band(bm, angles, R_IN - 0.05, R_OUT + 0.06, R_IN - 0.03, R_OUT + 0.03, 0.0, PLINTH_H, mat_idx=1)
@@ -214,16 +214,41 @@ def build_curved_wall():
     # Main battered masonry wall (Bricks 084)
     add_arc_band(bm, angles, R_IN, R_OUT, R_IN + 0.03, R_OUT - 0.03, PLINTH_H, CAP_BASE_H, mat_idx=0)
 
-    # Coping cap trim up to exactly 4.20m
+    # Coping cap trim up to exactly WALL_H (5.60m)
     add_arc_band(bm, angles, R_IN - 0.02, R_OUT + 0.02, R_IN - 0.01, R_OUT + 0.01, CAP_BASE_H, WALL_H, mat_idx=2)
 
-    # Subtle decorative buttress ribs at the two outer ends (-20 deg, +20 deg)
-    for rib_deg in (-19.5, 19.5):
+    # Decorative buttress ribs
+    for rib_deg in rib_degs:
         t0 = math.radians(rib_deg - 1.8)
         t1 = math.radians(rib_deg + 1.8)
         add_arc_wedge(bm, t0, t1, R_IN - 0.04, R_OUT + 0.05, R_IN - 0.01, R_OUT + 0.02, 0.0, WALL_H, mat_idx=1)
 
-    finalize_and_export("arena_wall_curved", bm, mats)
+    finalize_and_export(out_name, bm, mats)
+
+
+def build_straight_wall(out_name, length):
+    clear_scene()
+    mats = make_materials()
+    bm = bmesh.new()
+    thick = R_OUT - R_IN  # 0.44m
+    span = length + 0.08  # +4cm overlap per end for seamless curved join
+
+    # Stepped sandstone plinth
+    add_box(bm, (0.0, 0.0, PLINTH_H * 0.5), (span + 0.04, thick + 0.11, PLINTH_H), mat_idx=1, top_scale=(1.0, 0.92))
+    # Main battered masonry wall
+    wall_h = CAP_BASE_H - PLINTH_H
+    add_box(bm, (0.0, 0.0, PLINTH_H + wall_h * 0.5), (span, thick, wall_h), mat_idx=0, top_scale=(1.0, 0.87))
+    # Coping cap trim up to exactly WALL_H (5.60m)
+    cap_h = WALL_H - CAP_BASE_H
+    add_box(bm, (0.0, 0.0, CAP_BASE_H + cap_h * 0.5), (span + 0.02, thick + 0.04, cap_h), mat_idx=2, top_scale=(1.0, 0.96))
+    # Central buttress rib
+    add_box(bm, (0.0, 0.0, WALL_H * 0.5), (0.34, thick + 0.09, WALL_H), mat_idx=1, top_scale=(0.92, 0.92))
+
+    finalize_and_export(out_name, bm, mats)
+
+
+def build_curved_wall():
+    build_curved_arc("arena_wall_curved", HALF_ARC_DEG, 6, (-19.5, 19.5))
 
 
 def build_broken_corner_wall():
@@ -275,21 +300,27 @@ def build_gate_pillar():
     mats = make_materials()
     bm = bmesh.new()
 
-    # Slimmer pillar matching 0.44m wall
+    # Slimmer pillar matching 0.44m wall, scaled up to WALL_H (5.60m)
     # Base plinth (1.16 x 0.70 x 0.38)
     add_box(bm, (0.0, 0.0, 0.19), (1.16, 0.70, 0.38), mat_idx=1, top_scale=(0.95, 0.95))
-    # Main stone shaft (1.06 x 0.62 x 3.50)
-    add_box(bm, (0.0, 0.0, 2.13), (1.06, 0.62, 3.50), mat_idx=0, top_scale=(0.94, 0.94))
+    # Main stone shaft (1.06 x 0.62 x 4.90) from 0.38 to 5.28
+    shaft_h = CAP_BASE_H - PLINTH_H
+    add_box(bm, (0.0, 0.0, PLINTH_H + shaft_h * 0.5), (1.06, 0.62, shaft_h), mat_idx=0, top_scale=(0.94, 0.94))
     # Mid sandstone band
-    add_box(bm, (0.0, 0.0, 2.20), (1.08, 0.64, 0.18), mat_idx=1)
-    # Top stepped coping cap (reaching 4.20m)
-    add_box(bm, (0.0, 0.0, 4.04), (1.12, 0.66, 0.32), mat_idx=2, top_scale=(0.96, 0.96))
+    add_box(bm, (0.0, 0.0, 2.80), (1.08, 0.64, 0.18), mat_idx=1)
+    # Top stepped coping cap (reaching WALL_H = 5.60m)
+    cap_h = WALL_H - CAP_BASE_H
+    add_box(bm, (0.0, 0.0, CAP_BASE_H + cap_h * 0.5), (1.12, 0.66, cap_h), mat_idx=2, top_scale=(0.96, 0.96))
 
     finalize_and_export("arena_wall_gate_pillar", bm, mats)
 
 
 def main():
     build_curved_wall()
+    build_curved_arc("arena_wall_curved_half", 11.55, 3, (0.0,))
+    build_curved_arc("arena_wall_curved_shoulder", 6.55, 2, ())
+    build_straight_wall("arena_wall_straight_ew", 2.50)
+    build_straight_wall("arena_wall_straight_ns", 2.00)
     build_broken_corner_wall()
     build_gate_pillar()
     print("✓ Built all 3 Desert V3 curved arena wall .glb models")

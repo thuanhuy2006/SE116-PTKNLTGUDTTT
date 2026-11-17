@@ -29,6 +29,10 @@ const EXPECTED_MODELS: Array[String] = [
 	"pyramid_stepped_shell.glb",
 	# Arena Wall Kit
 	"arena_wall_curved.glb",
+	"arena_wall_curved_half.glb",
+	"arena_wall_curved_shoulder.glb",
+	"arena_wall_straight_ew.glb",
+	"arena_wall_straight_ns.glb",
 	"arena_wall_broken_corner.glb",
 	"arena_wall_gate_pillar.glb",
 	"arena_weapon_rack.glb",
@@ -71,6 +75,10 @@ const EXPECTED_SCENES: Array[String] = [
 	"ruined_house_b.tscn",
 	# Arena Wall Kit
 	"arena_wall_curved.tscn",
+	"arena_wall_curved_half.tscn",
+	"arena_wall_curved_shoulder.tscn",
+	"arena_wall_straight_ew.tscn",
+	"arena_wall_straight_ns.tscn",
 	"arena_wall_broken_corner.tscn",
 	"arena_wall_gate_pillar.tscn",
 	"arena_weapon_rack.tscn",

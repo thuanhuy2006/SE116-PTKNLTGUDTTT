@@ -88,24 +88,78 @@ func _save_scene(root_node: Node3D, out_path: String) -> void:
 		print("✓ Saved %s" % out_path)
 
 
-func _build_curved() -> void:
+const WALL_H := 5.60
+
+
+func _build_curved_segment(glb_path: String, root_name: String, out_path: String, box_angles_deg: Array[float], box_width: float) -> void:
 	var root := Node3D.new()
-	root.name = "ArenaWallCurved"
+	root.name = root_name
 
 	var vis := MeshInstance3D.new()
 	vis.name = "Visual"
-	vis.mesh = _extract_and_rebind_mesh("res://assets/models/desert/v3_kit/arena_wall_curved.glb")
+	vis.mesh = _extract_and_rebind_mesh(glb_path)
 	root.add_child(vis)
 	vis.owner = root
 
 	var idx := 0
-	for deg in [-15.0, 0.0, 15.0]:
+	for deg in box_angles_deg:
 		var th := deg_to_rad(deg)
-		var pos := Vector3(R_MID * sin(th), 2.10, R_MID * cos(th) - R_MID)
-		_add_box_body(root, "WallCol_%d" % idx, pos, th, Vector3(1.82, 4.20, 0.50), false)
+		var pos := Vector3(R_MID * sin(th), WALL_H * 0.5, R_MID * cos(th) - R_MID)
+		_add_box_body(root, "WallCol_%d" % idx, pos, th, Vector3(box_width, WALL_H, 0.50), false)
 		idx += 1
 
-	_save_scene(root, "res://entities/objects/desert/arena_wall_curved.tscn")
+	_save_scene(root, out_path)
+
+
+func _build_straight_segment(glb_path: String, root_name: String, out_path: String, length: float) -> void:
+	var root := Node3D.new()
+	root.name = root_name
+
+	var vis := MeshInstance3D.new()
+	vis.name = "Visual"
+	vis.mesh = _extract_and_rebind_mesh(glb_path)
+	root.add_child(vis)
+	vis.owner = root
+
+	_add_box_body(root, "WallCol_0", Vector3(0.0, WALL_H * 0.5, 0.0), 0.0, Vector3(length + 0.08, WALL_H, 0.50), false)
+
+	_save_scene(root, out_path)
+
+
+func _build_curved() -> void:
+	_build_curved_segment(
+		"res://assets/models/desert/v3_kit/arena_wall_curved.glb",
+		"ArenaWallCurved",
+		"res://entities/objects/desert/arena_wall_curved.tscn",
+		[-15.0, 0.0, 15.0],
+		1.82
+	)
+	_build_curved_segment(
+		"res://assets/models/desert/v3_kit/arena_wall_curved_half.glb",
+		"ArenaWallCurvedHalf",
+		"res://entities/objects/desert/arena_wall_curved_half.tscn",
+		[-5.6, 5.6],
+		1.35
+	)
+	_build_curved_segment(
+		"res://assets/models/desert/v3_kit/arena_wall_curved_shoulder.glb",
+		"ArenaWallCurvedShoulder",
+		"res://entities/objects/desert/arena_wall_curved_shoulder.tscn",
+		[0.0],
+		1.48
+	)
+	_build_straight_segment(
+		"res://assets/models/desert/v3_kit/arena_wall_straight_ew.glb",
+		"ArenaWallStraightEW",
+		"res://entities/objects/desert/arena_wall_straight_ew.tscn",
+		2.50
+	)
+	_build_straight_segment(
+		"res://assets/models/desert/v3_kit/arena_wall_straight_ns.glb",
+		"ArenaWallStraightNS",
+		"res://entities/objects/desert/arena_wall_straight_ns.tscn",
+		2.00
+	)
 
 
 func _build_broken_corner() -> void:
@@ -119,15 +173,14 @@ func _build_broken_corner() -> void:
 	vis.owner = root
 
 	# Left & Right intact pillars (theta in [-22.5..-10.0] and [10.0..22.5])
-	# Midpoint 16.6 deg -> center at |x| ~ 1.79m, width 1.36m -> inner edge at |x| ~ 1.11m (> 1.05m clearance)
 	for pair in [["LeftWingBody", -16.6], ["RightWingBody", 16.6]]:
 		var th := deg_to_rad(float(pair[1]))
-		var pos := Vector3(R_MID * sin(th), 2.10, R_MID * cos(th) - R_MID)
-		_add_box_body(root, String(pair[0]), pos, th, Vector3(1.36, 4.20, 0.50), false)
+		var pos := Vector3(R_MID * sin(th), WALL_H * 0.5, R_MID * cos(th) - R_MID)
+		_add_box_body(root, String(pair[0]), pos, th, Vector3(1.36, WALL_H, 0.50), false)
 
-	# Broken center sill & lintel (block Foxy3D on layer 1, allow GunBullet via bullet_pass_through)
+	# Broken center sill (0..0.75m) & tall upper lintel (2.20..5.60m -> height 3.40m, center 3.90m)
 	_add_box_body(root, "BreachSillBody", Vector3(0.0, 0.375, 0.0), 0.0, Vector3(2.36, 0.75, 0.50), true)
-	_add_box_body(root, "BreachLintelBody", Vector3(0.0, 3.20, 0.0), 0.0, Vector3(2.36, 2.00, 0.50), true)
+	_add_box_body(root, "BreachLintelBody", Vector3(0.0, 3.90, 0.0), 0.0, Vector3(2.36, 3.40, 0.50), true)
 
 	_save_scene(root, "res://entities/objects/desert/arena_wall_broken_corner.tscn")
 
@@ -142,7 +195,7 @@ func _build_gate_pillar() -> void:
 	root.add_child(vis)
 	vis.owner = root
 
-	_add_box_body(root, "PillarBody", Vector3(0.0, 2.10, 0.0), 0.0, Vector3(1.14, 4.20, 0.70), false)
+	_add_box_body(root, "PillarBody", Vector3(0.0, WALL_H * 0.5, 0.0), 0.0, Vector3(1.14, WALL_H, 0.70), false)
 
 	_save_scene(root, "res://entities/objects/desert/arena_wall_gate_pillar.tscn")
 

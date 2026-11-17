@@ -67,11 +67,11 @@ const ZONES := [
 	["SuonDongLang", 2, -39, 25, 13, 8, 107],
 
 	# 2. Central Crossroads, U-Loop Dunes & Watchtower Mesa (h = 2..4)
-	["Crossroads", 2, -26.5, 22, 8.5, 10, 201],
-	["ConCatULoop", 2, -27.5, 18, 9.0, 10, 202],
+	["Crossroads", 2, -23.0, 21.5, 9.0, 10.5, 201],
+	["ConCatULoop", 2, -26.5, 18.0, 9.0, 9.5, 202],
 	["ConCat_PuzzleTerrace", 2, -42, 25.5, 9.5, 7.5, 206],
 	["SongBacMidBank", 2, -6, -12, 16, 23, 205],
-	["WatchtowerSlope_Shelf", 3, -22, 13.0, 10, 5.5, 203],
+	["WatchtowerSlope_Shelf", 3, -22, 13.0, 8.5, 4.5, 203],
 	["ThapCanhCo", 4, -22, 2, 11, 7.5, 204],
 
 	# 3. Southeast Oasis & Bandit Camp (h = 0..1)
@@ -82,7 +82,7 @@ const ZONES := [
 	["RuinsApproach_Shelf", 2, 16, 5, 7, 7, 308],
 	["HoOcDao", 0, 18, 42, 16, 12, 302],
 	["TraiCuopOcDao", 1, 46, 56, 19, 16, 303],
-	["Secret02_Alcove", 1, -4.5, 28.0, 15.5, 15.5, 304],
+	["Secret02_Alcove", 1, -5.75, 27.0, 11.8, 8.5, 304],
 
 	# 4. Canyon & Northern Highlands (h = 2..7)
 	["HemNuiCat_1", 2, -52, -8, 12, 10, 401],
@@ -216,7 +216,8 @@ const FLAT_PADS := [
 	Rect2(56.0, -46.0, 74.0, 84.0),   # Thềm Kim Tự Tháp (gồm Quiz 1, Quiz 2, Đại lộ, Kim Tự Tháp)
 	Rect2(98.0, 35.0, 24.0, 20.0),    # Khu 17 Quảng Trường Cáp Trượt (Arena 14, r~11m)
 	Rect2(-67.5, 64.5, 22.5, 11.0),   # Secret 01 Alcove + thềm nhỏ trước cửa
-	Rect2(-14.5, 18.5, 21.0, 21.0),   # Secret 02 Arena + cổng Nam + góc bắn SE + vành đai phẳng
+	Rect2(-25.0, 16.5, 10.5, 14.5),  # Thềm Ngã Tư Crossroads & Checkpoint
+	Rect2(-16.0, 17.5, 21.5, 22.0),   # Secret 02 Arena mở rộng (Tây+Bắc) + cổng Nam + SE + vành đai phẳng
 	Rect2(-29.5, -82.0, 8.0, 9.5),    # Secret 03 Island
 	Rect2(34.5, -37.0, 11.0, 13.0),   # Secret 04 Crypt
 ]
@@ -259,9 +260,9 @@ const PATHS := [
 	["P_OasisRuins_Low", 1, 5.5, [[28, 21], [42, 29], [42, 27]], "dirt"],
 	["P_OasisRuins_Mid", 2, 5.5, [[42, 22], [42, 15]], "dirt"],
 	["P_OasisRuins_High", 3, 6.0, [[42, 10], [42, -4]], "paving"],
-	["P_Crossroads_BridgeWest", 2, 3.6, [[-22, 22], [-18.0, 16.6], [-14.5, 15.8], [-10.0, 13.5], [-9.2, 8.5], [-8.5, 4], [-5.0, 0]], "dirt"],
-	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-4.5, 38.0], [-4.5, 33.8]], "dirt"],
-	["P_CrossroadsCanyon", 2, 3.6, [[-22, 22], [-18.0, 16.6], [-14.5, 15.8], [-10.0, 13.5], [-10.8, 4.0], [-11.5, -5], [-16, -12], [-24, -14], [-24, -22]], "dirt"],
+	["P_Crossroads_BridgeWest", 2, 4.4, [[-22, 22], [-18.5, 20.5], [-16.0, 18.0], [-11.5, 14.0], [-9.2, 8.5], [-8.5, 4], [-5.0, 0]], "dirt"],
+	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-5.75, 38.0], [-5.75, 34.2]], "dirt"],
+	["P_CrossroadsCanyon", 2, 4.4, [[-22, 22], [-18.5, 20.5], [-16.0, 18.0], [-11.5, 14.0], [-10.8, 4.0], [-11.5, -5], [-16, -12], [-24, -14], [-24, -22]], "dirt"],
 	["P_Canyon", 2, 5.5, [[-24, -22], [-32, -20], [-40, -16], [-48, -12], [-61, -14]], "dirt"],
 	["P_BridgeNorth_West", 2, 5.5, [[-24, -22], [-18, -21], [-13.2, -20.5]], "dirt"],
 	["P_BridgeNorth_East", 2, 5.5, [[-4.8, -23.5], [-4.5, -15.5], [-2.5, -13.0], [2, -14]], "dirt"],
@@ -398,8 +399,9 @@ const WALK_CLEAR_CIRCLES := [
 	[-60.0, 70.0, 8.0],   # Secret 01 interior
 	[-52.5, 70.0, 5.0],   # Secret 01 gate throat (East)
 	[-48.0, 70.0, 5.0],   # Secret 01 landing (giữa cầu thang & cửa đá)
-	[-4.5, 28.0, 11.5],   # Secret 02 arena interior & outer wall buffer
-	[-4.5, 36.5, 4.5],    # Secret 02 South gate approach & Chest_Crossroads
+	[-5.75, 27.0, 11.8],  # Secret 02 elongated arena interior & outer wall buffer
+	[-5.75, 36.5, 5.0],   # Secret 02 South gate approach & Chest_Crossroads
+	[-16.0, 18.0, 4.0],   # Crossroads Checkpoint & stair landing
 	[-25.5, -77.5, 7.5],  # Secret 03 interior
 	[-26.0, -73.0, 4.5],  # Secret 03 mouth
 	[40.0, -30.5, 9.0],   # Secret 04 interior

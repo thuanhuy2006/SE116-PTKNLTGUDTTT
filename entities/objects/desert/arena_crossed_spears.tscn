@@ -210,11 +210,11 @@ shadow_mesh = SubResource("ArrayMesh_v5mny")
 [sub_resource type="BoxShape3D" id="BoxShape3D_klrb5"]
 size = Vector3(1.1, 1.9, 0.55)
 
-[node name="ArenaCrossedSpears" type="StaticBody3D" unique_id=460248521]
+[node name="ArenaCrossedSpears" type="StaticBody3D" unique_id=1699329108]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=920132153]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1123946292]
 mesh = SubResource("ArrayMesh_23x7b")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2009241199]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=208535284]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("BoxShape3D_klrb5")

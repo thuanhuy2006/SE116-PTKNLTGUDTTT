@@ -49,6 +49,10 @@ const DESERT_WEAPON_WINDMILL_SCENE := preload("res://entities/objects/desert/des
 const DESERT_WEAPON_STAKE_SCENE := preload("res://entities/objects/desert/desert_weapon_stake.tscn")
 const DESERT_WEAPON_TARGET_SCENE := preload("res://entities/objects/desert/desert_weapon_target.tscn")
 const ARENA_WALL_CURVED_SCENE := preload("res://entities/objects/desert/arena_wall_curved.tscn")
+const ARENA_WALL_CURVED_HALF_SCENE := preload("res://entities/objects/desert/arena_wall_curved_half.tscn")
+const ARENA_WALL_CURVED_SHOULDER_SCENE := preload("res://entities/objects/desert/arena_wall_curved_shoulder.tscn")
+const ARENA_WALL_STRAIGHT_EW_SCENE := preload("res://entities/objects/desert/arena_wall_straight_ew.tscn")
+const ARENA_WALL_STRAIGHT_NS_SCENE := preload("res://entities/objects/desert/arena_wall_straight_ns.tscn")
 const ARENA_WALL_BROKEN_SCENE := preload("res://entities/objects/desert/arena_wall_broken_corner.tscn")
 const ARENA_WALL_PILLAR_SCENE := preload("res://entities/objects/desert/arena_wall_gate_pillar.tscn")
 const ARENA_WEAPON_RACK_SCENE := preload("res://entities/objects/desert/arena_weapon_rack.tscn")
@@ -495,8 +499,8 @@ func _build_main_puzzles() -> void:
 	# 5 Rương Gỗ (rương thường, mặc định KHÔNG khóa) rải ở các điểm khám phá & tiền đồn
 	var w_bazaar := _chest(_main_puzzles, "Chest_VillageBazaar", BUILDER.p_at(-78.5, 29.0), 10, false, "Rương Gỗ Chợ Làng", false, [], "", "wood")
 	w_bazaar.rotation.y = deg_to_rad(15.0)
-	var w_cross := _chest(_main_puzzles, "Chest_Crossroads", BUILDER.p_at(-8.6, 33.9), 15, false, "Rương Gỗ Ngã Tư", false, [], "", "wood")
-	w_cross.rotation.y = deg_to_rad(-35.0)
+	var w_cross := _chest(_main_puzzles, "Chest_Crossroads", BUILDER.p_at(-10.7, 34.1), 15, false, "Rương Gỗ Ngã Tư", false, [], "", "wood")
+	w_cross.rotation.y = deg_to_rad(-32.0)
 	var w_tent := _chest(_main_puzzles, "Chest_BanditCampTent", BUILDER.p_at(38.5, 62.5), 15, false, "Rương Gỗ Trại Cướp", false, [], "", "wood")
 	w_tent.rotation.y = deg_to_rad(-45.0)
 	var w_avenue := _chest(_main_puzzles, "Chest_AvenueGuard", BUILDER.p_at(68.0, -7.5), 15, false, "Rương Gỗ Đại Lộ", false, [], "", "wood")
@@ -904,33 +908,61 @@ func _build_secret_areas() -> void:
 	s01_chest.rotation.y = PI * 0.5
 	_seed(s01, "Seed_S01", BUILDER.p_at(-62.5, 70.7))
 
-	# 3. Secret02_FanBuriedOasisVault (Đấu trường tường cong 0.44m, cổng hướng Nam, lỗ bắn góc Đông Nam)
+	# 3. Secret02_FanBuriedOasisVault (Đấu trường tường cong 0.44m cao 5.60m, kéo dài Tây+Bắc, cổng Nam, lỗ bắn SE)
 	var s02 := _group(_secret_areas, "Secret02_FanBuriedOasisVault")
-	var s02_center := BUILDER.p_at(-4.5, 28.0)
+	var s02_center := BUILDER.p_at(-5.75, 27.0)
 	var arena_walls := _group(s02, "ArenaWalls")
 	arena_walls.position = s02_center
 	const S02_R_MID := 6.30
-	for k in range(1, 8):
-		var ang := float(k) * PI * 0.25
-		var seg_scene := ARENA_WALL_BROKEN_SCENE if k == 1 else ARENA_WALL_CURVED_SCENE
-		var seg := seg_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-		seg.name = "Wall_SE_BrokenCorner" if k == 1 else "Wall_%d" % k
-		seg.position = Vector3(S02_R_MID * sin(ang), 0.0, S02_R_MID * cos(ang))
+	var c_se := Vector3(1.25, 0.0, 1.00)
+	var c_ne := Vector3(1.25, 0.0, -1.00)
+	var c_nw := Vector3(-1.25, 0.0, -1.00)
+	var c_sw := Vector3(-1.25, 0.0, 1.00)
+	var arc_specs := [
+		["Wall_SE_Shoulder", ARENA_WALL_CURVED_SHOULDER_SCENE, c_se, 16.25],
+		["Wall_SE_BrokenCorner", ARENA_WALL_BROKEN_SCENE, c_se, 45.0],
+		["Wall_SE_EastShoulder", ARENA_WALL_CURVED_HALF_SCENE, c_se, 78.75],
+		["Wall_NE_EastShoulder", ARENA_WALL_CURVED_HALF_SCENE, c_ne, 101.25],
+		["Wall_NE_Corner", ARENA_WALL_CURVED_SCENE, c_ne, 135.0],
+		["Wall_NE_NorthShoulder", ARENA_WALL_CURVED_HALF_SCENE, c_ne, 168.75],
+		["Wall_NW_NorthShoulder", ARENA_WALL_CURVED_HALF_SCENE, c_nw, 191.25],
+		["Wall_NW_Corner", ARENA_WALL_CURVED_SCENE, c_nw, 225.0],
+		["Wall_NW_WestShoulder", ARENA_WALL_CURVED_HALF_SCENE, c_nw, 258.75],
+		["Wall_SW_WestShoulder", ARENA_WALL_CURVED_HALF_SCENE, c_sw, 281.25],
+		["Wall_SW_Corner", ARENA_WALL_CURVED_SCENE, c_sw, 315.0],
+		["Wall_SW_Shoulder", ARENA_WALL_CURVED_SHOULDER_SCENE, c_sw, 343.75],
+	]
+	for spec in arc_specs:
+		var ang := deg_to_rad(float(spec[3]))
+		var cc: Vector3 = spec[2]
+		var seg := (spec[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		seg.name = spec[0]
+		seg.position = cc + Vector3(S02_R_MID * sin(ang), 0.0, S02_R_MID * cos(ang))
 		seg.rotation.y = ang
+		_add(arena_walls, seg)
+	var straight_specs := [
+		["Wall_North_Straight", ARENA_WALL_STRAIGHT_EW_SCENE, Vector3(0.0, 0.0, -1.00 - S02_R_MID), PI],
+		["Wall_East_Straight", ARENA_WALL_STRAIGHT_NS_SCENE, Vector3(1.25 + S02_R_MID, 0.0, 0.0), PI * 0.5],
+		["Wall_West_Straight", ARENA_WALL_STRAIGHT_NS_SCENE, Vector3(-1.25 - S02_R_MID, 0.0, 0.0), -PI * 0.5],
+	]
+	for st in straight_specs:
+		var seg := (st[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		seg.name = st[0]
+		seg.position = st[2]
+		seg.rotation.y = st[3]
 		_add(arena_walls, seg)
 	for sgn in [-1.0, 1.0]:
 		var pil := ARENA_WALL_PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-		var pang: float = float(sgn) * deg_to_rad(23.5)
 		pil.name = "GatePillar_W" if sgn < 0.0 else "GatePillar_E"
-		pil.position = Vector3(S02_R_MID * sin(pang), 0.0, S02_R_MID * cos(pang))
-		pil.rotation.y = pang
+		pil.position = Vector3(float(sgn) * 2.45, 0.0, 7.20)
+		pil.rotation.y = deg_to_rad(float(sgn) * 8.0)
 		_add(arena_walls, pil)
 	var s02_props := [
-		["Prop_WeaponRack", ARENA_WEAPON_RACK_SCENE, Vector3(-4.5, 0.0, 1.4), deg_to_rad(72.0)],
-		["Prop_CrossedSpears", ARENA_CROSSED_SPEARS_SCENE, Vector3(4.3, 0.0, -1.8), deg_to_rad(-115.0)],
-		["Prop_HornedSkull", ARENA_HORNED_SKULL_SCENE, Vector3(3.1, 0.0, -3.5), deg_to_rad(-145.0)],
-		["Prop_DryBones_SW", ARENA_DRY_BONES_SCENE, Vector3(-2.6, 0.0, 3.2), deg_to_rad(25.0)],
-		["Prop_DryBones_NE", ARENA_DRY_BONES_SCENE, Vector3(2.8, 0.0, -1.5), deg_to_rad(-50.0)],
+		["Prop_WeaponRack", ARENA_WEAPON_RACK_SCENE, Vector3(-5.8, 0.0, 1.2), deg_to_rad(82.0)],
+		["Prop_CrossedSpears", ARENA_CROSSED_SPEARS_SCENE, Vector3(5.6, 0.0, -0.4), deg_to_rad(-105.0)],
+		["Prop_HornedSkull", ARENA_HORNED_SKULL_SCENE, Vector3(3.8, 0.0, -4.5), deg_to_rad(-145.0)],
+		["Prop_DryBones_SW", ARENA_DRY_BONES_SCENE, Vector3(-3.8, 0.0, 4.2), deg_to_rad(25.0)],
+		["Prop_DryBones_NE", ARENA_DRY_BONES_SCENE, Vector3(4.0, 0.0, -2.5), deg_to_rad(-50.0)],
 	]
 	for pd in s02_props:
 		var pr := (pd[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
@@ -938,13 +970,13 @@ func _build_secret_areas() -> void:
 		pr.position = pd[2]
 		pr.rotation.y = pd[3]
 		_add(arena_walls, pr)
-	var s02_target := _weapon_switch(s02, "GunTarget_S02", BUILDER.p_at(-7.5, 25.0), 2, &"Gun", 0.0)
+	var s02_target := _weapon_switch(s02, "GunTarget_S02", BUILDER.p_at(-9.0, 23.5), 2, &"Gun", 0.0)
 	s02_target.rotation.y = PI * 0.25
-	var s02_gate_pos := BUILDER.p_at(-4.5, 28.0 + S02_R_MID * cos(deg_to_rad(22.5)))
-	_root_gate(s02, "Gate_S02", s02_gate_pos, 0.0, 4.8, 4.2, [s02_target], true, true)
-	var s02_chest := _chest(s02, "Chest_S02", BUILDER.p_at(-4.5, 23.6), 30, false, "Kho Báu Ốc Đảo Kín", false, [], "", "silver")
+	var s02_gate_pos := BUILDER.p_at(-5.75, 27.0 + 7.22)
+	_root_gate(s02, "Gate_S02", s02_gate_pos, 0.0, 4.8, 5.6, [s02_target], true, true)
+	var s02_chest := _chest(s02, "Chest_S02", BUILDER.p_at(-5.75, 21.8), 30, false, "Kho Báu Ốc Đảo Kín", false, [], "", "silver")
 	s02_chest.rotation.y = 0.0
-	_seed(s02, "Seed_S02", BUILDER.p_at(-3.1, 23.6))
+	_seed(s02, "Seed_S02", BUILDER.p_at(-4.35, 21.8))
 
 	# 4. Secret03_GunLakeTargetIsland (Loại 2: Cổng khóa mở bằng Súng bắn bia cơ quan)
 	var s03 := _group(_secret_areas, "Secret03_GunLakeTargetIsland")
