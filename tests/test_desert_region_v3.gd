@@ -1311,3 +1311,19 @@ func _verify_secret02_arena_puzzle(scene: Node3D) -> void:
 			bullet.queue_free()
 		player.call("switch_weapon", &"sword")
 		player.global_position = saved_p_pos
+
+	# Kiểm tra mọi quái ForestEnemy trong scene chỉ có đúng 1 nhánh Visual/Model (không bị dính 2 mô hình chồng lên nhau)
+	var dup_enemy_visuals := 0
+	var checked_enemies := 0
+	for n in scene.find_children("*", "CharacterBody3D", true, false):
+		if not (n is ForestEnemy):
+			continue
+		checked_enemies += 1
+		var model_roots := 0
+		for c in n.get_children():
+			if c.name == &"Visual" or c.get_node_or_null("Armature") != null or c.get_node_or_null("Body/Model") != null or not c.find_children("Armature", "", true, false).is_empty():
+				model_roots += 1
+		if model_roots != 1:
+			dup_enemy_visuals += 1
+	_assert(checked_enemies >= 100 and dup_enemy_visuals == 0,
+		"Mọi quái ForestEnemy (%d con) chỉ có đúng 1 mô hình hiển thị (không trùng Visual/Model; lỗi=%d)" % [checked_enemies, dup_enemy_visuals])

@@ -109,12 +109,18 @@ static var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	var old_vis := get_node_or_null("Visual")
+	if old_vis != null:
+		remove_child(old_vis)
+		old_vis.free()
 	if Engine.is_editor_hint():
 		# Trong editor chỉ dựng hình để nhìn thấy khi thiết kế màn
 		set_physics_process(false)
 		visual = Node3D.new()
+		visual.name = "Visual"
 		add_child(visual)
 		body_pivot = Node3D.new()
+		body_pivot.name = "Body"
 		visual.add_child(body_pivot)
 		if not _build_model():
 			_build_visual()

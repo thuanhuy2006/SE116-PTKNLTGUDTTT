@@ -1544,15 +1544,5 @@ func _enemy(parent: Node, script_res: Script, pos: Vector3, yaw: float = 0.0, ac
 	e.position = pos
 	e.rotation.y = yaw
 	e.set("start_active", active)
-	if e.get_node_or_null("Visual") == null and "model_path" in e and not String(e.model_path).is_empty() and ResourceLoader.exists(e.model_path):
-		var model_scene := load(e.model_path) as PackedScene
-		if model_scene:
-			var vis := model_scene.instantiate() as Node3D
-			vis.name = "Visual"
-			var m_scale: float = e.get("model_scale") if "model_scale" in e else 1.0
-			var m_offset: Vector3 = e.get("model_offset") if "model_offset" in e else Vector3.ZERO
-			vis.scale = Vector3.ONE * m_scale
-			vis.position = m_offset
-			e.add_child(vis)
 	_add(parent, e)
 	return e
