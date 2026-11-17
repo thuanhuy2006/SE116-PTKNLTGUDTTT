@@ -27,6 +27,10 @@ const EXPECTED_MODELS: Array[String] = [
 	"sandstone_temple.glb",
 	"purple_ancient_gate.glb",
 	"pyramid_stepped_shell.glb",
+	# Arena Wall Kit
+	"arena_wall_curved.glb",
+	"arena_wall_broken_corner.glb",
+	"arena_wall_gate_pillar.glb",
 ]
 
 const EXPECTED_SCENES: Array[String] = [
@@ -61,6 +65,10 @@ const EXPECTED_SCENES: Array[String] = [
 	"desert_modular_house.tscn",
 	"ruined_house_a.tscn",
 	"ruined_house_b.tscn",
+	# Arena Wall Kit
+	"arena_wall_curved.tscn",
+	"arena_wall_broken_corner.tscn",
+	"arena_wall_gate_pillar.tscn",
 ]
 
 

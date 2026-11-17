@@ -47,6 +47,9 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"desert_bazaar_shop.tscn",
 	"desert_gate_tower.tscn",
 	"pyramid_stepped_shell.tscn",
+	"arena_wall_curved.tscn",
+	"arena_wall_broken_corner.tscn",
+	"arena_wall_gate_pillar.tscn",
 	"res://entities/objects/desert/torn_tent_large.tscn",
 	"res://entities/objects/desert/torn_tent_small.tscn",
 	"res://entities/objects/desert/desert_extinguished_campfire.tscn",
@@ -76,6 +79,9 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"res://entities/objects/desert/desert_bazaar_shop.tscn",
 	"res://entities/objects/desert/desert_gate_tower.tscn",
 	"res://entities/objects/desert/pyramid_stepped_shell.tscn",
+	"res://entities/objects/desert/arena_wall_curved.tscn",
+	"res://entities/objects/desert/arena_wall_broken_corner.tscn",
+	"res://entities/objects/desert/arena_wall_gate_pillar.tscn",
 ]
 
 const C_SAND_LIGHT := Color(0.93, 0.84, 0.65)
