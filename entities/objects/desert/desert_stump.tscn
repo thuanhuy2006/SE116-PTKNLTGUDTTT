@@ -28,11 +28,11 @@ _surfaces = [{
 height = 0.9
 radius = 0.65
 
-[node name="DesertStump" type="StaticBody3D" unique_id=1869200761]
+[node name="DesertStump" type="StaticBody3D" unique_id=1964153090]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1718183196]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=127550571]
 mesh = SubResource("ArrayMesh_8t0fd")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=692919557]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1999574267]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("CylinderShape3D_4ac2c")

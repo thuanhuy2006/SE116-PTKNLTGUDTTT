@@ -21,6 +21,11 @@ const C_ROCK_DARK := Color(0.45, 0.30, 0.13)
 const C_ROCK_DEEP := Color(0.32, 0.21, 0.10)
 const C_SAND := Color(0.87, 0.75, 0.56)
 
+# Bảng màu kim loại & cổ ngữ sa mạc
+const C_BRONZE := Color(0.72, 0.52, 0.24)
+const C_GOLD := Color(0.95, 0.78, 0.22)
+const C_RUNE := Color(0.25, 0.95, 0.88)
+
 static var _shared_mat: ShaderMaterial
 
 
@@ -38,6 +43,29 @@ static func make_material(tint_variation := 0.06) -> ShaderMaterial:
 	m.set_shader_parameter("wind_sway", 0.0)
 	m.set_shader_parameter("tint_variation", tint_variation)
 	return m
+
+
+## Tạo material có tùy chỉnh màu sắc và phát sáng
+static func mat(color := Color.WHITE, glow := false, tint_var := 0.06) -> ShaderMaterial:
+	var m := make_material(tint_var)
+	m.set_shader_parameter("tint", color)
+	if glow:
+		m.set_shader_parameter("emission", color)
+		m.set_shader_parameter("emission_energy", 2.0)
+	return m
+
+
+## Thêm MeshInstance3D vào node cha
+static func add_mesh(parent: Node3D, mesh: Mesh, pos := Vector3.ZERO, rot := Vector3.ZERO, mat_override: Material = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.rotation = rot
+	if mat_override != null:
+		mi.material_override = mat_override
+	if parent != null:
+		parent.add_child(mi)
+	return mi
 
 
 static func begin() -> SurfaceTool:
@@ -68,8 +96,19 @@ static func quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3
 	tri(st, a, c, d, col)
 
 
-## Hộp xoay theo Transform3D (basis không cần trực chuẩn – dùng để vát / nghiêng).
-static func box(st: SurfaceTool, xf: Transform3D, size: Vector3, col_side: Color, col_top: Color) -> void:
+## Hộp xoay theo Transform3D hoặc tạo khối hộp ArrayMesh có vát đỉnh ngẫu nhiên
+static func box(a1, a2 = null, a3 = null, a4 = null, a5 = null):
+	if a1 is SurfaceTool:
+		_box_st(a1, a2, a3, a4, a5)
+		return null
+	var size: Vector3 = a1
+	var col: Color = a2 if a2 != null else C_ROCK_MAIN
+	var jitter: float = float(a3) if a3 != null else 0.0
+	var seed_val: int = int(a4) if a4 != null else 0
+	return _make_box_mesh(size, col, jitter, seed_val)
+
+
+static func _box_st(st: SurfaceTool, xf: Transform3D, size: Vector3, col_side: Color, col_top: Color) -> void:
 	var h := size * 0.5
 	var p := func(x: float, y: float, z: float) -> Vector3: return xf * Vector3(x * h.x, y * h.y, z * h.z)
 	var b0: Vector3 = p.call(-1, -1, -1)
@@ -86,6 +125,91 @@ static func box(st: SurfaceTool, xf: Transform3D, size: Vector3, col_side: Color
 	quad(st, b3, t3, t0, b0, col_side.darkened(0.08))
 	quad(st, t0, t3, t2, t1, col_top)
 	quad(st, b0, b1, b2, b3, col_side.darkened(0.22))
+
+
+static func _make_box_mesh(size: Vector3, col: Color, jitter := 0.0, seed_val := 0) -> ArrayMesh:
+	var st := begin()
+	var rng := RandomNumberGenerator.new()
+	if seed_val != 0:
+		rng.seed = seed_val
+	var h := size * 0.5
+	var j_scale := jitter * minf(size.x, minf(size.y, size.z))
+	var get_corner := func(x: float, y: float, z: float) -> Vector3:
+		var v := Vector3(x * h.x, y * h.y, z * h.z)
+		if jitter > 0.0001:
+			v += Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * j_scale
+		return v
+
+	var b0: Vector3 = get_corner.call(-1.0, -1.0, -1.0)
+	var b1: Vector3 = get_corner.call(1.0, -1.0, -1.0)
+	var b2: Vector3 = get_corner.call(1.0, -1.0, 1.0)
+	var b3: Vector3 = get_corner.call(-1.0, -1.0, 1.0)
+	var t0: Vector3 = get_corner.call(-1.0, 1.0, -1.0)
+	var t1: Vector3 = get_corner.call(1.0, 1.0, -1.0)
+	var t2: Vector3 = get_corner.call(1.0, 1.0, 1.0)
+	var t3: Vector3 = get_corner.call(-1.0, 1.0, 1.0)
+
+	quad(st, b0, t0, t1, b1, col.darkened(0.12))
+	quad(st, b1, t1, t2, b2, col)
+	quad(st, b2, t2, t3, b3, col.lightened(0.05))
+	quad(st, b3, t3, t0, b0, col.darkened(0.08))
+	quad(st, t0, t3, t2, t1, col.lightened(0.12))
+	quad(st, b0, b1, b2, b3, col.darkened(0.22))
+	return commit(st)
+
+
+## Trụ tròn/đa giác vát cạnh low-poly
+static func cyl(r_top: float, r_bot: float, height: float, segs: int, col: Color, jitter := 0.0, seed_val := 0) -> ArrayMesh:
+	var st := begin()
+	var rng := RandomNumberGenerator.new()
+	if seed_val != 0:
+		rng.seed = seed_val
+	var half_h := height * 0.5
+	var p_top := Vector3(0.0, half_h, 0.0)
+	var p_bot := Vector3(0.0, -half_h, 0.0)
+	var top_ring: Array[Vector3] = []
+	var bot_ring: Array[Vector3] = []
+	for i in segs:
+		var a := TAU * float(i) / float(segs)
+		var cos_a := cos(a)
+		var sin_a := sin(a)
+		var j_top := 1.0 + (rng.randf_range(-1.0, 1.0) * jitter if jitter > 0.0 else 0.0)
+		var j_bot := 1.0 + (rng.randf_range(-1.0, 1.0) * jitter if jitter > 0.0 else 0.0)
+		top_ring.append(Vector3(cos_a * r_top * j_top, half_h, sin_a * r_top * j_top))
+		bot_ring.append(Vector3(cos_a * r_bot * j_bot, -half_h, sin_a * r_bot * j_bot))
+
+	for i in segs:
+		var next := (i + 1) % segs
+		var c_side := col.darkened(0.08) if (i % 2 == 1) else col
+		quad(st, bot_ring[i], top_ring[i], top_ring[next], bot_ring[next], c_side)
+		tri(st, p_top, top_ring[next], top_ring[i], col.lightened(0.08))
+		tri(st, p_bot, bot_ring[i], bot_ring[next], col.darkened(0.15))
+
+	return commit(st)
+
+
+## Khối chóp nhọn/kim tự tháp low-poly
+static func cone(r: float, height: float, segs: int, col: Color, jitter := 0.0, seed_val := 0) -> ArrayMesh:
+	var st := begin()
+	var rng := RandomNumberGenerator.new()
+	if seed_val != 0:
+		rng.seed = seed_val
+	var half_h := height * 0.5
+	var p_tip := Vector3(0.0, half_h, 0.0)
+	var p_bot := Vector3(0.0, -half_h, 0.0)
+	var bot_ring: Array[Vector3] = []
+	for i in segs:
+		var a := TAU * float(i) / float(segs)
+		var j := 1.0 + (rng.randf_range(-1.0, 1.0) * jitter if jitter > 0.0 else 0.0)
+		bot_ring.append(Vector3(cos(a) * r * j, -half_h, sin(a) * r * j))
+
+	for i in segs:
+		var next := (i + 1) % segs
+		var c_side := col.darkened(0.08) if (i % 2 == 1) else col
+		tri(st, bot_ring[i], p_tip, bot_ring[next], c_side)
+		tri(st, p_bot, bot_ring[i], bot_ring[next], col.darkened(0.15))
+
+	return commit(st)
 
 
 ## Hộp nối 2 điểm (thanh gỗ, dầm): trục dài theo p0 -> p1, `up_hint` quyết định mặt trên.
