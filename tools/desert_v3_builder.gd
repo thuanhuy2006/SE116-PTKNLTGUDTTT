@@ -393,17 +393,17 @@ func _fall_flow_dir(fp: Vector2) -> Vector2:
 
 
 func _ensure_waterfall_banks() -> void:
-	# Kéo dài hai vai đất tầng trên ôm qua mép cong đầu thác (+0.75m) để triệt tiêu góc nước lơ lửng
+	# Kéo dài hai vai đất tầng trên ôm qua mép cong đầu thác (+0.82m), giữ thẳng mép sông 2.22m & lấp phẳng các hố bên cạnh
 	for f in L.FALLS:
+		var f_name := String(f[0])
 		var fp := Vector2(float(f[1]), float(f[2]))
 		var w_fall := float(f[3])
 		var top_bank := int(f[4])
 		var flow_dir := _fall_flow_dir(fp)
-		var perp := Vector2(-flow_dir.y, flow_dir.x)
-		var r_chute := w_fall * 0.5 - 0.25
-		var r_shoulder := 4.0
-		var r_outer := 5.7
-		var pad := 7.0
+		var right_dir := Vector2(flow_dir.y, -flow_dir.x)
+		var r_chute := w_fall * 0.5 - 0.08
+		var is_fall2 := (f_name == "Fall_SongBac_2")
+		var pad := 9.2 if is_fall2 else 7.0
 		var i_min := maxi(0, floori((fp.x - pad - L.OX) / L.FS))
 		var i_max := mini(_fw - 1, ceili((fp.x + pad - L.OX) / L.FS))
 		var j_min := maxi(0, floori((fp.y - pad - L.OZ) / L.FS))
@@ -413,15 +413,27 @@ func _ensure_waterfall_banks() -> void:
 				var k := j * _fw + i
 				if _fk[k] == K_VOID or _cliff_lock[k] == 1:
 					continue
-				var d := Vector2(_fx(i), _fz(j)) - fp
-				var along := d.dot(flow_dir)
-				var across := absf(d.dot(perp))
-				if across < r_chute or across > r_outer or along < -1.5:
+				var px := _fx(i)
+				var pz := _fz(j)
+				if is_fall2 and px > 14.5:
 					continue
-				var along_max := 1.05 if across <= r_shoulder else lerpf(1.05, 0.0, smoothstep(r_shoulder, r_outer, across))
+				var d := Vector2(px, pz) - fp
+				var along := d.dot(flow_dir)
+				var across_signed := d.dot(right_dir)
+				var across := absf(across_signed)
+				if across < r_chute or along < -5.5:
+					continue
+				var along_max := -INF
+				if is_fall2 and across_signed > 0.0 and across_signed <= 8.5:
+					var t_east := clampf((across_signed - r_chute) / 5.7, 0.0, 1.0)
+					along_max = lerpf(0.82, 3.35, t_east)
+				elif across <= 6.2:
+					var r_shoulder := 3.8
+					var along_tail := -0.2 if is_fall2 else 0.0
+					along_max = 0.82 if across <= r_shoulder else lerpf(0.82, along_tail, smoothstep(r_shoulder, 6.2, across))
 				if along <= along_max:
+					_fl[k] = top_bank if _fk[k] == K_TREE else maxi(_fl[k], top_bank)
 					_fk[k] = K_GROUND
-					_fl[k] = maxi(_fl[k], top_bank)
 					_fb[k] = top_bank
 
 
@@ -1288,13 +1300,13 @@ func _fline(pts: PackedVector2Array, width: float, kind: int, h: int, bank: int,
 
 func _beyond_cap(m: Vector2, pts: PackedVector2Array, s: int) -> bool:
 	var last := pts.size() - 2
-	if s == 0:
+	if s <= 4:
 		var d0 := pts[1] - pts[0]
-		if (m - pts[0]).dot(d0) < 0.0:
+		if m.distance_squared_to(pts[0]) <= 100.0 and (m - pts[0]).dot(d0) < 0.0:
 			return true
-	if s == last:
+	if s >= last - 4:
 		var d1 := pts[last + 1] - pts[last]
-		if (m - pts[last + 1]).dot(d1) > 0.0:
+		if m.distance_squared_to(pts[last + 1]) <= 100.0 and (m - pts[last + 1]).dot(d1) > 0.0:
 			return true
 	return false
 

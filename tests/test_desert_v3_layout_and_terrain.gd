@@ -428,7 +428,12 @@ func _run_test() -> void:
 				if overrun > 0.05:
 					push_error("%s (%s) đầu sông trên thò quá mép thác %.2fm (gây nước lơ lửng)" % [f_name, up_name, overrun])
 					success = false
-	print("  ✓ Bờ tầng trên và đầu sông của 2 thác SongBac ôm khít đầu thác, không hở cánh nước lơ lửng")
+	for crater_pt in [Vector2(2.0, 11.0), Vector2(1.5, 11.5), Vector2(10.5, 10.5), Vector2(11.5, 11.0)]:
+		var ch := tdata.height_at(crater_pt.x, crater_pt.y)
+		if ch < 4.85:
+			push_error("Hố hai bên đầu thác Fall_SongBac_2 tại (%.1f, %.1f) chưa được lấp phẳng h=2: %.2fm (kỳ vọng >= 4.85m)" % [crater_pt.x, crater_pt.y, ch])
+			success = false
+	print("  ✓ Bờ tầng trên và đầu sông của 2 thác SongBac ôm khít đầu thác, đã lấp phẳng hai hố bên cạnh")
 
 	root.free()
 
