@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cylross6x8wtg"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_yattt"]
-[ext_resource type="Script" path="res://scripts/day_night_cylce.gd" id="2_65q1k"]
-[ext_resource type="Script" path="res://components/terrain/forest_terrain.gd" id="3_g4a5c"]
+[ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_yattt"]
+[ext_resource type="Script" uid="uid://dvfilvtkh4x3t" path="res://scripts/day_night_cylce.gd" id="2_65q1k"]
+[ext_resource type="Script" uid="uid://bvnwjgqhjlry0" path="res://components/terrain/forest_terrain.gd" id="3_g4a5c"]
 [ext_resource type="Resource" path="res://levels/forest/forest_v2_terrain.res" id="4_anc07"]
-[ext_resource type="Material" path="res://assets/materials/forest_terrain_mesh_material.tres" id="5_cy47m"]
-[ext_resource type="Texture2D" path="res://assets/textures/cliff_rock.png" id="6_07l82"]
+[ext_resource type="Material" uid="uid://dgcnvwrh5aya" path="res://assets/materials/forest_terrain_mesh_material.tres" id="5_cy47m"]
+[ext_resource type="Texture2D" uid="uid://cf1hnmykf4xyk" path="res://assets/textures/cliff_rock.png" id="6_07l82"]
 [ext_resource type="PackedScene" path="res://entities/objects/trees/forest_tree.tscn" id="7_6g1e1"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/tree_variants/autumn_lite.tscn" id="8_ne2tm"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/tree_variants/conifer_lite.tscn" id="9_odjrg"]
@@ -18,10 +18,10 @@
 [ext_resource type="PackedScene" path="res://assets/models/jungle/tree_variants/gnarled.tscn" id="16_m7ftx"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_water.tscn" id="17_js2qf"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_waterfall.tscn" id="18_dpcjh"]
-[ext_resource type="Script" path="res://components/kill_zone.gd" id="19_gufw2"]
+[ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="19_gufw2"]
 [ext_resource type="PackedScene" path="res://levels/forest/forest_v2_decor.scn" id="20_ju4ca"]
-[ext_resource type="Script" path="res://ui/jungle_hud.gd" id="21_tefo6"]
-[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="22_uaivv"]
+[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="21_tefo6"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="22_uaivv"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_vtm1r"]
 
@@ -955,7 +955,7 @@ material_override = SubResource("StandardMaterial3D_r0nrn")
 mesh = SubResource("BoxMesh_rtkn2")
 
 [node name="Underground" type="MeshInstance3D" parent="." unique_id=1468197100]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, -11, 56)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95.65123, -10.678478, 58.73616)
 material_override = SubResource("StandardMaterial3D_kvl11")
 mesh = SubResource("BoxMesh_yr3sr")
 

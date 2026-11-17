@@ -299,3 +299,5 @@ func _sweep_enemies_along_path(fwd: Vector3, progress: float) -> void:
 				caster.apply_enemy_displacement(enemy, vel, stun_t)
 			if passive_swing_id > 0 and passive_gain_amount > 0 and caster.has_method("award_normal_attack_passive"):
 				caster.award_normal_attack_passive(passive_swing_id, passive_gain_amount)
+			if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
+				enemy.call("on_tail_hit", caster.global_position, false)

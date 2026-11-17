@@ -33,13 +33,17 @@ var b   # DesertV3Builder
 var rng := RandomNumberGenerator.new()
 var items: Array = []
 var _solid_positions: Array[Vector2] = []
+var _solid_obstacles: Array = [] # [Vector2(x, z), radius: float]
 
 
-func scatter(builder) -> Array:
+func scatter(builder, extra_obstacles: Array = []) -> Array:
 	b = builder
 	rng.seed = 20261114
 	items.clear()
 	_solid_positions.clear()
+	_solid_obstacles.clear()
+	for obs in extra_obstacles:
+		_solid_obstacles.append(obs)
 
 	_place_fixed_landmarks(b)
 	_scatter_oasis_flora(b, rng)
@@ -48,6 +52,22 @@ func scatter(builder) -> Array:
 	_scatter_border_ring(b, rng)
 
 	return items
+
+
+func _scene_radius(path: String, scale_f: float = 1.0) -> float:
+	if path.contains("broken_wooden_pier"):
+		return 4.3 * scale_f
+	if path.contains("ruined_house"):
+		return 4.8 * scale_f
+	if path.contains("palm_"):
+		return 2.8 * scale_f
+	if path.contains("sandstone_boulder"):
+		return 2.0 * scale_f
+	if path.contains("cactus_saguaro") or path.contains("dead_tree"):
+		return 1.8 * scale_f
+	if path.contains("pillar"):
+		return 1.3 * scale_f
+	return 1.2 * scale_f
 
 
 # =====================================================================
@@ -196,10 +216,10 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 	var xf_pier := Transform3D(Basis().rotated(Vector3.UP, deg_to_rad(35.0)), Vector3(6.5, 2.75, 51.5))
 	_add_item(S_BROKEN_PIER, xf_pier, true)
 
-	# Nhà cổ đổ nát ở Cao Nguyên Tàn Tích (y snap chính xác theo terrain_height_at)
+	# Nhà cổ đổ nát ở Cao Nguyên Tàn Tích (dãn cách rõ ràng với Dials, Cột tàn tích & Đường mòn)
 	var houses := [
-		[S_RUINED_HOUSE_A, Vector2(34.0, -14.0), 0.25],
-		[S_RUINED_HOUSE_B, Vector2(48.0, 6.0), -0.35],
+		[S_RUINED_HOUSE_A, Vector2(30.5, -14.5), 0.25],
+		[S_RUINED_HOUSE_B, Vector2(50.5, 9.5), -0.35],
 	]
 	for h in houses:
 		var h_pos: Vector2 = h[1]
@@ -207,27 +227,26 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 			continue
 		if _is_on_path(h_pos.x, h_pos.y, 2.5):
 			continue
-		if _can_place_solid(h_pos.x, h_pos.y, 4.0):
+		if _can_place_solid_scene(h[0], h_pos.x, h_pos.y, 1.0):
 			var yh: float = b_in.terrain_height_at(h_pos.x, h_pos.y)
 			_add_item(h[0], Transform3D(Basis().rotated(Vector3.UP, h[2]), Vector3(h_pos.x, yh, h_pos.y)), true)
 
 	# Hàng cột tàn tích (colonnade) dọc rìa Đại lộ Kim Tự Tháp qua Cao Nguyên Tàn Tích
 	var colonnade_pts: Array[Vector2] = [
-		Vector2(32.0, -11.0), Vector2(36.0, -11.0), Vector2(40.0, -11.0),
-		Vector2(44.0, -11.0),
-		Vector2(32.0, -13.5),
-		Vector2(32.0, 3.5), Vector2(52.0, 3.5),
+		Vector2(32.0, -10.5), Vector2(36.0, -10.5), Vector2(40.0, -10.5),
+		Vector2(44.0, -10.5),
+		Vector2(32.0, 3.5), Vector2(53.5, 1.5),
 	]
 	for cp in colonnade_pts:
 		if not _is_flat_enough(b_in, cp.x, cp.y, 0.55):
 			continue
 		if _is_on_path(cp.x, cp.y, 2.5):
 			continue
-		if not _can_place_solid(cp.x, cp.y, 2.2):
-			continue
 		var yp: float = b_in.terrain_height_at(cp.x, cp.y)
 		var rot := float(cp.x) * 1.3
 		var sc := 0.95 + 0.1 * sin(cp.x + cp.y)
+		if not _can_place_solid_scene(S_RUIN_PILLAR, cp.x, cp.y, sc):
+			continue
 		_add_item(S_RUIN_PILLAR, Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3.ONE * sc), Vector3(cp.x, yp, cp.y)), true)
 
 
@@ -273,21 +292,21 @@ func _scatter_oasis_flora(b_in: RefCounted, rng_in: RandomNumberGenerator) -> vo
 				if rng_in.randf() < 0.40:
 					_add_batched(S_SHRUB, pos + Vector3(rng_in.randf_range(-0.4, 0.4), 0, rng_in.randf_range(-0.4, 0.4)), rng_in.randf_range(0.7, 1.2))
 
-				# Cây cọ, agave và tảng đá solid
+				# Cây cọ, agave và tảng đá solid (dùng bán kính thực tránh đâm xuyên tán/thân)
 				var roll := rng_in.randf()
-				if roll < 0.24 and _can_place_solid(px, pz, 3.8):
+				if roll < 0.24:
 					var palm_scene := S_PALM if rng_in.randf() < 0.6 else S_PALM_TWIN
-					var rot := rng_in.randf() * TAU
 					var sc := rng_in.randf_range(0.85, 1.25)
-					_add_item(palm_scene, Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3.ONE * sc), pos), true)
-				elif roll < 0.40 and _can_place_solid(px, pz, 2.2):
-					var rot := rng_in.randf() * TAU
+					if _can_place_solid_scene(palm_scene, px, pz, sc):
+						_add_item(palm_scene, Transform3D(Basis().rotated(Vector3.UP, rng_in.randf() * TAU).scaled(Vector3.ONE * sc), pos), true)
+				elif roll < 0.40:
 					var sc := rng_in.randf_range(0.8, 1.2)
-					_add_item(S_AGAVE, Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3.ONE * sc), pos), true)
-				elif roll < 0.52 and _can_place_solid(px, pz, 2.8):
-					var rot := rng_in.randf() * TAU
+					if _can_place_solid_scene(S_AGAVE, px, pz, sc):
+						_add_item(S_AGAVE, Transform3D(Basis().rotated(Vector3.UP, rng_in.randf() * TAU).scaled(Vector3.ONE * sc), pos), true)
+				elif roll < 0.52:
 					var sc := rng_in.randf_range(0.75, 1.3)
-					_add_item(S_BOULDER, Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3.ONE * sc), pos), true)
+					if _can_place_solid_scene(S_BOULDER, px, pz, sc):
+						_add_item(S_BOULDER, Transform3D(Basis().rotated(Vector3.UP, rng_in.randf() * TAU).scaled(Vector3.ONE * sc), pos), true)
 
 
 # =====================================================================
@@ -481,18 +500,29 @@ func _scatter_border_ring(b_in: RefCounted, rng_in: RandomNumberGenerator) -> vo
 # Helpers rải đồ
 # =====================================================================
 
-func _can_place_solid(x: float, z: float, min_dist: float) -> bool:
+func _can_place_solid_r(x: float, z: float, radius: float) -> bool:
 	var p := Vector2(x, z)
-	for prev in _solid_positions:
-		if prev.distance_to(p) < min_dist:
+	for prev in _solid_obstacles:
+		if (prev[0] as Vector2).distance_to(p) < float(prev[1]) + radius + 0.45:
 			return false
 	return true
+
+
+func _can_place_solid_scene(path: String, x: float, z: float, scale_f: float = 1.0) -> bool:
+	return _can_place_solid_r(x, z, _scene_radius(path, scale_f))
+
+
+func _can_place_solid(x: float, z: float, min_dist: float) -> bool:
+	return _can_place_solid_r(x, z, min_dist * 0.55)
 
 
 func _add_item(path: String, xf: Transform3D, is_solid: bool) -> void:
 	items.append([path, xf, is_solid])
 	if is_solid:
-		_solid_positions.append(Vector2(xf.origin.x, xf.origin.z))
+		var p := Vector2(xf.origin.x, xf.origin.z)
+		var sc := maxf(xf.basis.x.length(), xf.basis.z.length())
+		_solid_positions.append(p)
+		_solid_obstacles.append([p, _scene_radius(path, sc)])
 
 
 func _add_batched(path: String, pos: Vector3, scale: float) -> void:

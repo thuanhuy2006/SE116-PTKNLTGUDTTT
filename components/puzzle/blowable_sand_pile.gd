@@ -13,10 +13,13 @@ const _KIT := preload("res://entities/objects/desert/low_poly_kit.gd")
 const GLB_SAND_PILE_PATH := "res://assets/models/puzzles/desert/desert_blowable_sand_pile.glb"
 
 @export var restore_on_reset: bool = false
+@export var block_size: Vector3 = Vector3(1.80, 1.80, 1.80)
+@export var visual_scale: Vector3 = Vector3.ONE
 
 var is_blown: bool = false
 var _anim_player: AnimationPlayer
 var _tween: Tween
+var _last_hint_ms: int = -10000
 
 
 func _init() -> void:
@@ -41,8 +44,16 @@ func _ready() -> void:
 	collision_mask = 0
 
 	_ensure_collision_shape()
-	if get_node_or_null("Visuals") == null:
+	var existing_vis := get_node_or_null("Visuals") as Node3D
+	if existing_vis == null:
 		_build_visuals()
+	else:
+		existing_vis.scale = visual_scale
+		_anim_player = _find_animation_player(existing_vis)
+		if _anim_player and _anim_player.has_animation(&"blow_away"):
+			_anim_player.play(&"blow_away")
+			_anim_player.seek(0.0, true)
+			_anim_player.pause()
 
 
 ## Tạo hình khối va chạm chặn đường khối đá đẩy ở cả tầm thấp (0.5m) và tầm giữa (1.5m)
@@ -60,8 +71,8 @@ func _ensure_collision_shape() -> void:
 		box = BoxShape3D.new()
 		col.shape = box
 
-	box.size = Vector3(1.80, 1.80, 1.80)
-	col.position = Vector3(0.0, 0.90, 0.0)
+	box.size = block_size
+	col.position = Vector3(0.0, block_size.y * 0.5, 0.0)
 	col.disabled = is_blown
 
 
@@ -76,6 +87,7 @@ func _build_visuals() -> void:
 	_ensure_collision_shape()
 	var vis := Node3D.new()
 	vis.name = "Visuals"
+	vis.scale = visual_scale
 	add_child(vis)
 
 	# 1. Thử nạp mô hình 3D chất lượng cao từ Blender (.glb)
@@ -236,7 +248,7 @@ func reset_to_spawn() -> void:
 		if _tween and _tween.is_valid():
 			_tween.kill()
 		vis.position = Vector3.ZERO
-		vis.scale = Vector3.ONE
+		vis.scale = visual_scale
 		vis.visible = true
 
 	if _anim_player != null and _anim_player.has_animation(&"blow_away"):
@@ -247,6 +259,11 @@ func reset_to_spawn() -> void:
 
 ## Rung nhẹ khi bị đánh bằng vũ khí khác ngoài Quạt
 func _shake() -> void:
+	if is_inside_tree():
+		var now := Time.get_ticks_msec()
+		if now - _last_hint_ms >= 2000:
+			_last_hint_ms = now
+			get_tree().call_group("hud", "flash_message", "Cần Quạt để thổi bay đụn cát này!", 2.0)
 	var vis := get_node_or_null("Visuals") as Node3D
 	if vis == null:
 		return

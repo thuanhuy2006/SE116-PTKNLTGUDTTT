@@ -1073,6 +1073,8 @@ func spawn_fan_circle_wind_burst(
 			elif enemy.has_method("take_damage"):
 				enemy.call("take_damage", float(fan_damage))
 				apply_enemy_displacement(enemy, vel, 0.32)
+		if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
+			enemy.call("on_tail_hit", center, false)
 		pushed += 1
 
 	return pushed
@@ -1125,14 +1127,21 @@ func sweep_fan_hitbox(radius: float = 1.45) -> void:
 ## Nhát chém tác động lên vật giải đố / quái của màn Rừng (group `tail_hittable`,
 ## hàm `on_tail_hit(vị_trí_người_đánh, từ_Echo)`) – cùng giao tiếp với state Attack của Foxy sprite.
 func strike_objects() -> void:
-	var center := global_position + Vector3.UP * strike_height + forward() * strike_distance
+	var fwd := forward()
+	fwd.y = 0.0
+	if fwd.length_squared() > 0.0001:
+		fwd = fwd.normalized()
+	else:
+		fwd = Vector3.BACK
+	var center := global_position + Vector3.UP * strike_height + fwd * strike_distance
 	var query := PhysicsShapeQueryParameters3D.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = strike_radius
+	sphere.radius = maxf(strike_radius, 1.35)
 	query.shape = sphere
 	query.transform = Transform3D(Basis(), center)
 	query.exclude = [get_rid()]
 	query.collide_with_areas = true
+	query.collide_with_bodies = true
 	var done := {}
 	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
 		var n: Node = hit.collider
@@ -1142,6 +1151,20 @@ func strike_objects() -> void:
 			done[n] = true
 			n.on_tail_hit(global_position, false)
 			attack_landed.emit(n)
+	if get_tree() != null:
+		for ch_var in get_tree().get_nodes_in_group("chest"):
+			var ch := ch_var as Node3D
+			if ch == null or not is_instance_valid(ch) or done.has(ch):
+				continue
+			if absf(ch.global_position.y - global_position.y) > 2.6:
+				continue
+			var to_ch := Vector3(ch.global_position.x - global_position.x, 0.0, ch.global_position.z - global_position.z)
+			var d := to_ch.length()
+			if d <= 2.6 and (d < 1.55 or fwd.dot(to_ch.normalized()) >= 0.20):
+				done[ch] = true
+				if ch.has_method("on_tail_hit"):
+					ch.on_tail_hit(global_position, false)
+					attack_landed.emit(ch)
 
 
 ## Đổi vũ khí đang cầm (ví dụ thay kiếm khác). Xem WeaponHolder.equip().
@@ -1880,6 +1903,12 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 			if c != null and is_instance_valid(c):
 				if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
 					continue
+				if c.is_in_group("chest"):
+					if c.get("is_open") == true:
+						continue
+					var max_open_d := float(c.get("open_range")) if "open_range" in c else 3.0
+					if Vector2(c.global_position.x - global_position.x, c.global_position.z - global_position.z).length() > max_open_d:
+						continue
 				if _has_gun_line_of_sight(c):
 					best_target = c
 					break

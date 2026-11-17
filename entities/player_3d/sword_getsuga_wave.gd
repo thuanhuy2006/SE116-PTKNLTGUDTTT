@@ -237,6 +237,9 @@ func _hit_enemy_target(target: Node3D) -> void:
 	if shooter != null and shooter.has_method("apply_enemy_displacement"):
 		var vel := push_dir * (push_distance * 3.0) + Vector3.UP * lift_impulse
 		shooter.apply_enemy_displacement(target, vel, 0.28)
+	if not target.is_in_group("enemy") and target.has_method("on_tail_hit"):
+		var hit_from: Vector3 = (shooter as Node3D).global_position if (shooter is Node3D and is_instance_valid(shooter)) else global_position
+		target.call("on_tail_hit", hit_from, false)
 	_spawn_slash_hit_flash(target.global_position + Vector3(0.0, 1.0, 0.0))
 
 
@@ -259,7 +262,8 @@ func _try_hit_node(node: Node) -> void:
 			return
 		_damaged_enemies[obj_key] = true
 		if node.has_method("on_tail_hit"):
-			node.on_tail_hit(global_position, false)
+			var hit_from: Vector3 = (shooter as Node3D).global_position if (shooter is Node3D and is_instance_valid(shooter)) else global_position
+			node.call("on_tail_hit", hit_from, false)
 
 
 func _start_fade() -> void:

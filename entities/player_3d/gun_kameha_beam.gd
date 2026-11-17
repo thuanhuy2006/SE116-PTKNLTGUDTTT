@@ -306,7 +306,8 @@ func _apply_beam_hit(enemy: Node3D, impact_pos: Vector3) -> void:
 		caster.call("apply_enemy_displacement", enemy, vel, stun_dur)
 
 	if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
-		enemy.call("on_tail_hit", impact_pos, false)
+		var hit_from := caster.global_position if (enemy.is_in_group("chest") and caster != null and is_instance_valid(caster)) else impact_pos
+		enemy.call("on_tail_hit", hit_from, false)
 
 	if caster != null and is_instance_valid(caster) and caster.has_signal("attack_landed"):
 		caster.emit_signal("attack_landed", enemy)

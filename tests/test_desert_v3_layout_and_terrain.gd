@@ -201,10 +201,30 @@ func _run_test() -> void:
 		else:
 			print("  ✓ %s: 2 đầu %.2f/%.2fm, lòng sông %.2fm" % [br[0], y0, y1, ym])
 
-	# 7c. Stairs: không có bước nhảy >= 2 tầng (4m) chưa tách nhịp
+	# 7c. Stairs: không có bước nhảy >= 2 tầng (4m) quá ngắn + không còn thềm gạch trắng ở đầu cầu thang đường đất
 	for st in L.STAIRS:
-		if absf(float(st[6]) - float(st[5])) > 1.5:
-			push_error("Bậc thang %s có độ chênh >= 2 tầng chưa tách nhịp!" % str(st))
+		var span := maxf(absf(float(st[2]) - float(st[0])), absf(float(st[3]) - float(st[1])))
+		if absf(float(st[6]) - float(st[5])) > 1.5 and span < 10.0:
+			push_error("Bậc thang %s có độ chênh >= 2 tầng nhưng quá ngắn (%.1fm < 10m)!" % [str(st), span])
+			success = false
+	for flank_pt in [Vector2(-29.0, 13.5), Vector2(-15.0, 13.5), Vector2(-27.0, 9.5), Vector2(-27.0, 10.5), Vector2(-18.0, 9.5), Vector2(-18.0, 10.5)]:
+		var fy := tdata.height_at(flank_pt.x, flank_pt.y)
+		if fy < 6.5:
+			push_error("Hai bên cầu thang Tháp Canh tại %s vẫn bị trũng hố (y=%.2fm < 6.5m)!" % [str(flank_pt), fy])
+			success = false
+	for pt in [Vector2(-38.0, 70.0), Vector2(-22.5, 22.0), Vector2(14.0, -29.5), Vector2(14.0, -36.5)]:
+		var si := clampi(roundi((pt.x - tdata.origin.x) / tdata.spacing), 0, tdata.width - 1)
+		var sj := clampi(roundi((pt.y - tdata.origin.y) / tdata.spacing), 0, tdata.depth - 1)
+		var sp_g := tdata.splat[tdata.index(si, sj) * 3 + 1]
+		if sp_g > 30:
+			push_error("Đầu cầu thang đường đất tại %s vẫn còn nền gạch trắng (paving=%d)!" % [str(pt), sp_g])
+			success = false
+	for pav_pt in [Vector2(-78.0, 36.0), Vector2(14.0, -68.0), Vector2(76.0, -4.0)]:
+		var pi := clampi(roundi((pav_pt.x - tdata.origin.x) / tdata.spacing), 0, tdata.width - 1)
+		var pj := clampi(roundi((pav_pt.y - tdata.origin.y) / tdata.spacing), 0, tdata.depth - 1)
+		var pv_g := tdata.splat[tdata.index(pi, pj) * 3 + 1]
+		if pv_g < 180:
+			push_error("Nền gạch Làng/Đền/Kim Tự Tháp tại %s bị mất (paving=%d)!" % [str(pav_pt), pv_g])
 			success = false
 
 	# 7d. Enclosures (Secret01..04) + NWLockedZone: vách 3 mặt + 2 cánh cổ họng >= +8m
@@ -249,6 +269,47 @@ func _run_test() -> void:
 				success = false
 		print("  ✓ %s: floor=%.2fm, vách Bắc/Đông/Tây >= %.2fm (vách Nam hạ tránh che camera)" % [enc["id"], yf, y_wall - 0.35])
 
+	var s02_ok := true
+	for enc_chk: Dictionary in L.ENCLOSURES:
+		if String(enc_chk.get("id", "")) == "Secret02_FanBuriedOasisVault":
+			push_error("Secret02_FanBuriedOasisVault không được dùng mountain enclosure nữa (phải dùng tường đấu trường Blender)!")
+			success = false
+			s02_ok = false
+	var s02_c := Vector2(-5.75, 27.0)
+	for floor_pt in [s02_c, Vector2(-12.5, 27.0), Vector2(0.5, 27.0), Vector2(-5.75, 21.0), Vector2(-5.75, 33.0)]:
+		var fy := tdata.height_at(floor_pt.x, floor_pt.y)
+		if absf(fy - 3.0) > 0.10:
+			push_error("Secret02 sàn đấu trường mở rộng tại %s sai cao độ %.2fm (kỳ vọng 3.00m)!" % [str(floor_pt), fy])
+			success = false
+			s02_ok = false
+	# Tường mới cao 5.60m (y_top = 8.60m): địa hình xung quanh không được vượt quá 5.10m (5.10 + 3.0m nhảy = 8.10m < 8.60m)
+	for scale_r: float in [1.0, 1.35]:
+		var rx := 8.8 * scale_r
+		var rz := 8.2 * scale_r
+		for k_ang in range(8):
+			var ang := float(k_ang) * PI * 0.25
+			var px := s02_c.x + rx * sin(ang)
+			var pz := s02_c.y + rz * cos(ang)
+			var yh := tdata.height_at(px, pz)
+			if yh > 5.15:
+				push_error("Vành đai quanh Secret02 mở rộng tại (%.1f, %.1f) cao %.2fm (> 5.15m) có nguy cơ nhảy lên tường 8.60m!" % [px, pz, yh])
+				success = false
+				s02_ok = false
+	for s02_pt in [Vector2(-0.5, 33.0), Vector2(0.5, 33.5), Vector2(1.5, 34.0), Vector2(-5.75, 34.2), Vector2(-5.75, 36.5), Vector2(-10.4, 33.8)]:
+		var sy := tdata.height_at(s02_pt.x, s02_pt.y)
+		if absf(sy - 3.0) > 0.10:
+			push_error("Sân bắn SE / cổng Nam / rương ngoài Secret02 tại %s không phẳng ở 3.00m (got %.2fm)!" % [str(s02_pt), sy])
+			success = false
+			s02_ok = false
+	for cp_pt in [Vector2(-28.2, 20.0), Vector2(-26.8, 21.2), Vector2(-17.0, 25.5)]:
+		var cy := tdata.height_at(cp_pt.x, cp_pt.y)
+		if absf(cy - 5.0) > 0.15:
+			push_error("Thềm đường Checkpoint Crossroads tại %s bị hụt/nghiêng %.2fm (kỳ vọng ~5.00m)!" % [str(cp_pt), cy])
+			success = false
+			s02_ok = false
+	if s02_ok:
+		print("  ✓ Secret02 mở rộng (Tây+Bắc), cổng Nam, SE bắn súng, vành đai chống nhảy tường 5.60m & thềm Checkpoint đều chuẩn")
+
 	var nw: Dictionary = L.NW_LOCKED_CANYON
 	var nw_sanc := tdata.height_at(-90.0, -56.0)
 	var nw_throat := tdata.height_at(-68.0, -32.0)
@@ -258,10 +319,10 @@ func _run_test() -> void:
 		success = false
 	for wp in nw_walls:
 		var yw := tdata.height_at(wp.x, wp.y)
-		if yw < 14.85:
-			push_error("NWLockedZone vách đá tại %s bị tụt %.2fm (< 15.0m)!" % [str(wp), yw])
+		if yw < 10.85:
+			push_error("NWLockedZone vách đá tại %s bị tụt %.2fm (< 11.0m)!" % [str(wp), yw])
 			success = false
-	print("  ✓ NWLockedZone: sàn=%.2fm, cổ họng=%.2fm, 3 vách + 2 cánh=15.0m" % [nw_sanc, nw_throat])
+	print("  ✓ NWLockedZone: sàn=%.2fm, cổ họng=%.2fm, 3 vách + 2 cánh=11.0m (đã hạ thấp tránh che camera)" % [nw_sanc, nw_throat])
 
 	# 7e. 14 Arenas + Terraces + Khu 17 QuangTruongCapTruot
 	if L.ARENAS.size() != 14:

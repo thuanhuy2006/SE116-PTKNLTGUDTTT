@@ -1,0 +1,103 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://components/puzzle/pressure_switch.gd" id="1_qvhie"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_pressure_switch/desert_pressure_switch_tex_switch_frame.png" id="2_b3v8a"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_pressure_switch/desert_pressure_switch_tex_switch_plate.png" id="3_jomlx"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pr7lp"]
+resource_name = "mat_switch_frame"
+cull_mode = 2
+albedo_texture = ExtResource("2_b3v8a")
+roughness = 0.88
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_88rpl"]
+_surfaces = [{
+"aabb": AABB(-0.99779, 0, -0.99779, 1.99558, 0.14, 1.99558),
+"format": 34896613377,
+"index_count": 84,
+"index_data": PackedByteArray("AAABAAIAAAADAAEABAACAAEAAwAEAAEABQAAAAIABQADAAAABQACAAYAAgAHAAYABAAHAAIACAAFAAYACAAGAAcAAwAJAAQACgAFAAgACgAIAAcABQALAAMACwAFAAoAAwALAAkACQAMAAQACQALAAwADQAEAAwABwAEAA0ACwANAAwACgAHAA4ABwANAA4ACwAKAA8ACwAPAA0ADwAKAA4ADwAOAA0A"),
+"name": "mat_switch_frame",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 16,
+"vertex_data": PackedByteArray("+koAAAAAAAAbsP//2gsAAONP///aCwAABLUAAAAAAAAk9P//408AAAAAAAD6SgAA2gv//+NPAADaC///G7AAAAAAAAAEtQAA//8AAPpKAAD6SgAA/v8AAP7/AAAEtQAAJPT//xuwAAAbsP//JPQAAONP//8k9AAABLUAAP//AAA=")
+}]
+blend_shape_mode = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_2nhj6"]
+resource_name = "desert_pressure_switch_Frame_mesh"
+_surfaces = [{
+"aabb": AABB(-0.99779, 0, -0.99779, 1.99558, 0.14, 1.99558),
+"attribute_data": PackedByteArray("Y1ANDTOrshfLVLIXm68NDZuvDQ1M6MtUM6uyF/HyY1Dx8mNQTOgzq0zoy1Tx8puv8fKbrzOrTOhM6DOrm6/x8puv8fLLVEzoM6tM6GNQ8fJjUPHyshczq8tUTOgNDZuvTOjLVMtUshczq7IXshczq7IXy1Qzq0zoTOgzq8tUTOgNDZuvshfLVLIXM6sNDWNQDQ1jUMtUsheyF8tUY1ANDQ0NY1Cbrw0NY1ANDfHym6/x8mNQY1Dx8g0Nm6+br/Hy"),
+"format": 34896613399,
+"index_count": 84,
+"index_data": PackedByteArray("AAABAAIAAAADAAEABAAFAAYABAAHAAUACAAJAAoACAALAAkADAANAA4ADAAPAA0AEAARABIAEAATABEAFAAVABYAFAAXABUAGAAZABoAGAAbABkAGQAbABwAGwAYAB0AHQAYAB4AGwAdAB8AIAAhACIAIAAjACEAJAAlACYAJAAnACUAKAApACoAKAArACkAKQArACwAKwAoAC0ALQAoAC4AKwAtAC8A"),
+"material": SubResource("StandardMaterial3D_pr7lp"),
+"name": "mat_switch_frame",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 48,
+"vertex_data": PackedByteArray("+koAAAAAOugbsP//2gs66ONP///aCzroBLUAAAAAOugEtQAAAAAc3ST0///jTxzdG7D//9oLHN3//wAA+koc3f//AAD6SjnJJPT//xuwOckk9P//4085yf7/AAAEtTnJ/v8AAAS197EbsP//JPT3sST0//8bsPexBLUAAP//97EEtQAA///Dl+NP//8k9MOXG7D//yT0w5f6SgAA/v/Dl/pKAAD+//ex2gv//xuw97HjT///JPT3sQAAAAAEtfexJPT//+NP/7/jT///2gv/vxuw///aC/+/2gv//xuw/7/aC///40//vxuw//8k9P+/JPT//xuw/7/jT///JPT/vwAAAAAEtTnJ2gv//+NPOcnaC///G7A5yQAAAAD6SjnJAAAAAPpKHN3jT///2gsc3doL///jTxzd+koAAAAAHN0AAAAA+kr/PwS1AAAAAP8/+koAAAAA/z/+/wAABLX/P///AAD6Sv8/+koAAP7//z8AAAAABLX/PwS1AAD///8/////f/7//3////9//v//f1TNZF5UzWReVM1kXlTNZF6kvdJepL3SXqS90l6kvdJe4Le2Z+C3tmfgt7Zn4Le2Z////3/+//9//v//f/7//3+25x7ItucdyLbnHci25x3I////f////3////9/////f/7//3////9//v//f////3/R3lnC0d5ZwtHeWcLR3lnCY96qsmPeqrJj3qqyY96qsgAA/38AAP9/AAD/fwAA/38AAP9/AAD/fwAA/38AAP9/")
+}]
+blend_shape_mode = 0
+shadow_mesh = SubResource("ArrayMesh_88rpl")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_44q7d"]
+resource_name = "mat_switch_plate"
+cull_mode = 2
+albedo_texture = ExtResource("3_jomlx")
+metallic = 0.15
+roughness = 0.65
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_dn0ye"]
+_surfaces = [{
+"aabb": AABB(-0.72062606, -0.06, -0.72062606, 1.4412521, 0.12, 1.4412521),
+"format": 34896613377,
+"index_count": 84,
+"index_data": PackedByteArray("AAABAAIAAAADAAEABAACAAEAAwAEAAEABQAAAAIABQADAAAABQACAAYAAgAHAAYABAAHAAIACAAFAAYACAAGAAcAAwAJAAQACgAFAAgACgAIAAcABQALAAMACwAFAAoAAwALAAkACQAMAAQACQALAAwADQAEAAwABwAEAA0ACwANAAwACgAHAA4ABwANAA4ACwAKAA8ACwAPAA0ADwAKAA4ADwAOAA0A"),
+"name": "mat_switch_plate",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 16,
+"vertex_data": PackedByteArray("+koAAAAAAADwsP//2AkAAA5P///YCQAABLUAAAAAAAAm9v//Dk8AAAAAAAD6SgAA2An//w5PAADYCf//8LAAAAAAAAAEtQAA//8AAPpKAAD6SgAA/v8AAP7/AAAEtQAAJvb///CwAADwsP//JvYAAA5P//8m9gAABLUAAP//AAA=")
+}]
+blend_shape_mode = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_vuhtf"]
+resource_name = "desert_pressure_switch_Plate_mesh"
+_surfaces = [{
+"aabb": AABB(-0.72062606, -0.06, -0.72062606, 1.4412521, 0.12, 1.4412521),
+"attribute_data": PackedByteArray("A0++CTat1hLIUtYS+7C+Cfuwvgko7chSNq3WEkD2A09A9gNPKO02rSjtyFJA9vuwQPb7sDatKO0o7Tat+7BA9vuwQPbIUijtNq0o7QNPQPYDT0D21hI2rchSKO2+CfuwKO3IUshS1hI2rdYS1hI2rdYSyFI2rSjtKO02rchSKO2+Cfuw1hLIUtYSNq2+CQNPvgkDT8hS1hLWEshSA0++Cb4JA0/7sL4JA0++CUD2+7BA9gNPA09A9r4J+7D7sED2"),
+"format": 34896613399,
+"index_count": 84,
+"index_data": PackedByteArray("AAABAAIAAAADAAEABAAFAAYABAAHAAUACAAJAAoACAALAAkADAANAA4ADAAPAA0AEAARABIAEAATABEAFAAVABYAFAAXABUAGAAZABoAGAAbABkAGQAbABwAGwAYAB0AHQAYAB4AGwAdAB8AIAAhACIAIAAjACEAJAAlACYAJAAnACUAKAApACoAKAArACkAKQArACwAKwAoAC0ALQAoAC4AKwAtAC8A"),
+"material": SubResource("StandardMaterial3D_44q7d"),
+"name": "mat_switch_plate",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 48,
+"vertex_data": PackedByteArray("+koAAAAAXO7wsP//2Alc7g5P///YCVzuBLUAAAAAXO4EtQAAAADs4Cb2//8OT+zg8LD//9gJ7OD//wAA+krs4P//AAD6Sv/LJvb///Cw/8sm9v//Dk//y/7/AAAEtf/L/v8AAAS13LTwsP//JvbctCb2///wsNy0BLUAAP//3LQEtQAA//+hkQ5P//8m9qGR8LD//yb2oZH6SgAA/v+hkfpKAAD+/9y02An///Cw3LQOT///JvbctAAAAAAEtdy0Jvb//w5P/78OT///2An/v/Cw///YCf+/2An///Cw/7/YCf//Dk//v/Cw//8m9v+/Jvb///Cw/78OT///Jvb/vwAAAAAEtf/L2An//w5P/8vYCf//8LD/ywAAAAD6Sv/LAAAAAPpK7OAOT///2Ans4NgJ//8OT+zg+koAAAAA7OAAAAAA+kr/PwS1AAAAAP8/+koAAAAA/z/+/wAABLX/P///AAD6Sv8/+koAAP7//z8AAAAABLX/PwS1AAD///8//v//f/7//3/+//9//v//f1nHYllZx2JZWcdiWVnHYlkouBRcKLgUXCi4FFwouBRcZ69YZmevWGZnr1hmZ69YZv7//3/+//9//v//f/7//39X5pbQV+aW0FfmltBX5pbQ////f////3////9/////f////3////9/////f////38T3NXHE9zVxxPc1ccT3NXHYdmkuGHZpLhh2aS4YdmkuAAA/38AAP9/AAD/fwAA/38AAP9/AAD/fwAA/38AAP9/")
+}]
+blend_shape_mode = 0
+shadow_mesh = SubResource("ArrayMesh_dn0ye")
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_bsgj1"]
+height = 0.4
+radius = 0.9
+
+[node name="DesertPressureSwitch" type="Area3D" unique_id=242919279 node_paths=PackedStringArray("plate")]
+script = ExtResource("1_qvhie")
+plate = NodePath("Plate")
+
+[node name="Frame" type="MeshInstance3D" parent="." unique_id=450836008]
+mesh = SubResource("ArrayMesh_2nhj6")
+
+[node name="Plate" type="MeshInstance3D" parent="." unique_id=482361109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19, 0)
+mesh = SubResource("ArrayMesh_vuhtf")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2097154523]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+shape = SubResource("CylinderShape3D_bsgj1")
