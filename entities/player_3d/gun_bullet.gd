@@ -373,6 +373,8 @@ func _is_bullet_blocker(col: Node) -> bool:
 	while cur != null:
 		if cur == caster or cur.name == "PlateArea":
 			return false
+		if cur.is_in_group("bullet_pass_through"):
+			return false
 		var lower_name := cur.name.to_lower()
 		if lower_name.contains("floor") or lower_name.contains("ground") or lower_name.contains("terrain"):
 			if not cur.is_in_group("bullet_blocker"):
