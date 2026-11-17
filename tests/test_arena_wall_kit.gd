@@ -228,7 +228,7 @@ func _run_tests() -> void:
 	if not _assert(mid_col != null and mid_col.shape is BoxShape3D, "arena_wall_curved has WallCol_1 BoxShape3D"):
 		return
 	var wall_depth := (mid_col.shape as BoxShape3D).size.z
-	if not _assert(wall_depth <= 0.78 and wall_depth >= 0.62, "arena_wall_curved is 1/3 slimmer (~0.72m collider depth, got %.2fm)" % wall_depth):
+	if not _assert(wall_depth <= 0.56 and wall_depth >= 0.44, "arena_wall_curved is another 1/3 slimmer (~0.50m collider depth, got %.2fm)" % wall_depth):
 		return
 	curved_inst.queue_free()
 
@@ -236,7 +236,7 @@ func _run_tests() -> void:
 	var pillar_inst := pillar_scene.instantiate() as Node3D
 	test_root.add_child(pillar_inst)
 	var p_col := pillar_inst.get_node_or_null("PillarBody/CollisionShape3D") as CollisionShape3D
-	if not _assert(p_col != null and p_col.shape is BoxShape3D and (p_col.shape as BoxShape3D).size.z <= 1.00, "arena_wall_gate_pillar depth slimmer <= 1.00m"):
+	if not _assert(p_col != null and p_col.shape is BoxShape3D and (p_col.shape as BoxShape3D).size.z <= 0.78, "arena_wall_gate_pillar depth slimmer <= 0.78m"):
 		return
 	pillar_inst.queue_free()
 

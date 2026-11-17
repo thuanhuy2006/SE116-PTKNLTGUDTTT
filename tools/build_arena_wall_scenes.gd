@@ -97,7 +97,7 @@ func _build_curved() -> void:
 	for deg in [-15.0, 0.0, 15.0]:
 		var th := deg_to_rad(deg)
 		var pos := Vector3(R_MID * sin(th), 2.10, R_MID * cos(th) - R_MID)
-		_add_box_body(root, "WallCol_%d" % idx, pos, th, Vector3(1.82, 4.20, 0.72), false)
+		_add_box_body(root, "WallCol_%d" % idx, pos, th, Vector3(1.82, 4.20, 0.50), false)
 		idx += 1
 
 	_save_scene(root, "res://entities/objects/desert/arena_wall_curved.tscn")
@@ -118,11 +118,11 @@ func _build_broken_corner() -> void:
 	for pair in [["LeftWingBody", -16.6], ["RightWingBody", 16.6]]:
 		var th := deg_to_rad(float(pair[1]))
 		var pos := Vector3(R_MID * sin(th), 2.10, R_MID * cos(th) - R_MID)
-		_add_box_body(root, String(pair[0]), pos, th, Vector3(1.36, 4.20, 0.72), false)
+		_add_box_body(root, String(pair[0]), pos, th, Vector3(1.36, 4.20, 0.50), false)
 
 	# Broken center sill & lintel (block Foxy3D on layer 1, allow GunBullet via bullet_pass_through)
-	_add_box_body(root, "BreachSillBody", Vector3(0.0, 0.375, 0.0), 0.0, Vector3(2.36, 0.75, 0.72), true)
-	_add_box_body(root, "BreachLintelBody", Vector3(0.0, 3.20, 0.0), 0.0, Vector3(2.36, 2.00, 0.72), true)
+	_add_box_body(root, "BreachSillBody", Vector3(0.0, 0.375, 0.0), 0.0, Vector3(2.36, 0.75, 0.50), true)
+	_add_box_body(root, "BreachLintelBody", Vector3(0.0, 3.20, 0.0), 0.0, Vector3(2.36, 2.00, 0.50), true)
 
 	_save_scene(root, "res://entities/objects/desert/arena_wall_broken_corner.tscn")
 
@@ -137,7 +137,7 @@ func _build_gate_pillar() -> void:
 	root.add_child(vis)
 	vis.owner = root
 
-	_add_box_body(root, "PillarBody", Vector3(0.0, 2.10, 0.0), 0.0, Vector3(1.24, 4.20, 0.94), false)
+	_add_box_body(root, "PillarBody", Vector3(0.0, 2.10, 0.0), 0.0, Vector3(1.14, 4.20, 0.70), false)
 
 	_save_scene(root, "res://entities/objects/desert/arena_wall_gate_pillar.tscn")
 
