@@ -97,7 +97,7 @@ func _build_curved() -> void:
 	for deg in [-15.0, 0.0, 15.0]:
 		var th := deg_to_rad(deg)
 		var pos := Vector3(R_MID * sin(th), 2.10, R_MID * cos(th) - R_MID)
-		_add_box_body(root, "WallCol_%d" % idx, pos, th, Vector3(1.82, 4.20, 1.08), false)
+		_add_box_body(root, "WallCol_%d" % idx, pos, th, Vector3(1.82, 4.20, 0.72), false)
 		idx += 1
 
 	_save_scene(root, "res://entities/objects/desert/arena_wall_curved.tscn")
@@ -114,15 +114,15 @@ func _build_broken_corner() -> void:
 	vis.owner = root
 
 	# Left & Right intact pillars (theta in [-22.5..-10.0] and [10.0..22.5])
-	# Midpoint 16.5 deg -> center at |x| ~ 1.79m, width 1.32m -> inner edge at |x| ~ 1.13m (> 1.05m clearance)
+	# Midpoint 16.6 deg -> center at |x| ~ 1.79m, width 1.36m -> inner edge at |x| ~ 1.11m (> 1.05m clearance)
 	for pair in [["LeftWingBody", -16.6], ["RightWingBody", 16.6]]:
 		var th := deg_to_rad(float(pair[1]))
 		var pos := Vector3(R_MID * sin(th), 2.10, R_MID * cos(th) - R_MID)
-		_add_box_body(root, String(pair[0]), pos, th, Vector3(1.36, 4.20, 1.08), false)
+		_add_box_body(root, String(pair[0]), pos, th, Vector3(1.36, 4.20, 0.72), false)
 
 	# Broken center sill & lintel (block Foxy3D on layer 1, allow GunBullet via bullet_pass_through)
-	_add_box_body(root, "BreachSillBody", Vector3(0.0, 0.375, 0.0), 0.0, Vector3(2.36, 0.75, 1.08), true)
-	_add_box_body(root, "BreachLintelBody", Vector3(0.0, 3.20, 0.0), 0.0, Vector3(2.36, 2.00, 1.08), true)
+	_add_box_body(root, "BreachSillBody", Vector3(0.0, 0.375, 0.0), 0.0, Vector3(2.36, 0.75, 0.72), true)
+	_add_box_body(root, "BreachLintelBody", Vector3(0.0, 3.20, 0.0), 0.0, Vector3(2.36, 2.00, 0.72), true)
 
 	_save_scene(root, "res://entities/objects/desert/arena_wall_broken_corner.tscn")
 
@@ -137,13 +137,47 @@ func _build_gate_pillar() -> void:
 	root.add_child(vis)
 	vis.owner = root
 
-	_add_box_body(root, "PillarBody", Vector3(0.0, 2.10, 0.0), 0.0, Vector3(1.36, 4.20, 1.32), false)
+	_add_box_body(root, "PillarBody", Vector3(0.0, 2.10, 0.0), 0.0, Vector3(1.24, 4.20, 0.94), false)
 
 	_save_scene(root, "res://entities/objects/desert/arena_wall_gate_pillar.tscn")
+
+
+func _update_weapon_target() -> void:
+	var target_path := "res://entities/objects/desert/desert_weapon_target.tscn"
+	var glb_path := "res://assets/models/desert/desert_weapon_target/desert_weapon_target.glb"
+	var target_packed := load(target_path) as PackedScene
+	var target_inst := target_packed.instantiate() as StaticBody3D
+
+	var glb_packed := load(glb_path) as PackedScene
+	var glb_inst := glb_packed.instantiate()
+	var new_mesh: Mesh = null
+	var q: Array[Node] = [glb_inst]
+	while not q.is_empty():
+		var c: Node = q.pop_front()
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+			new_mesh = (c as MeshInstance3D).mesh.duplicate(true) as Mesh
+			break
+		for ch in c.get_children():
+			q.append(ch)
+	glb_inst.free()
+
+	if new_mesh != null:
+		for si in new_mesh.get_surface_count():
+			var m := new_mesh.surface_get_material(si) as StandardMaterial3D
+			if m != null:
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				if m.resource_name == "mat_target_eye":
+					m.emission_energy_multiplier = 0.22
+		var tm := target_inst.get_node_or_null("Visual/TargetMesh") as MeshInstance3D
+		if tm != null:
+			tm.mesh = new_mesh
+
+	_save_scene(target_inst, target_path)
 
 
 func _run() -> void:
 	_build_curved()
 	_build_broken_corner()
 	_build_gate_pillar()
+	_update_weapon_target()
 	quit(0)

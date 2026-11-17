@@ -22,8 +22,8 @@ REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..", "..", ".."))
 BRICKS_ALBEDO = os.path.join(REPO_ROOT, "assets", "textures", "desert", "bricks_084_albedo.png")
 
 R_MID = 6.30
-R_IN = 5.80
-R_OUT = 6.80
+R_IN = 5.97
+R_OUT = 6.63
 WALL_H = 4.20
 PLINTH_H = 0.38
 CAP_BASE_H = 3.88
@@ -209,19 +209,19 @@ def build_curved_wall(mats):
     angles = [-HALF_ARC_DEG + i * (2.0 * HALF_ARC_DEG / 6.0) for i in range(7)]
 
     # Stepped sandstone plinth
-    add_arc_band(bm, angles, R_IN - 0.12, R_OUT + 0.14, R_IN - 0.06, R_OUT + 0.08, 0.0, PLINTH_H, mat_idx=1)
+    add_arc_band(bm, angles, R_IN - 0.08, R_OUT + 0.09, R_IN - 0.04, R_OUT + 0.05, 0.0, PLINTH_H, mat_idx=1)
 
     # Main battered masonry wall (Bricks 084)
-    add_arc_band(bm, angles, R_IN, R_OUT, R_IN + 0.06, R_OUT - 0.08, PLINTH_H, CAP_BASE_H, mat_idx=0)
+    add_arc_band(bm, angles, R_IN, R_OUT, R_IN + 0.04, R_OUT - 0.05, PLINTH_H, CAP_BASE_H, mat_idx=0)
 
     # Coping cap trim up to exactly 4.20m
-    add_arc_band(bm, angles, R_IN - 0.04, R_OUT + 0.04, R_IN - 0.02, R_OUT + 0.02, CAP_BASE_H, WALL_H, mat_idx=2)
+    add_arc_band(bm, angles, R_IN - 0.03, R_OUT + 0.03, R_IN - 0.01, R_OUT + 0.01, CAP_BASE_H, WALL_H, mat_idx=2)
 
     # Subtle decorative buttress ribs at the two outer ends (-20 deg, +20 deg)
     for rib_deg in (-19.5, 19.5):
-        t0 = math.radians(rib_deg - 2.2)
-        t1 = math.radians(rib_deg + 2.2)
-        add_arc_wedge(bm, t0, t1, R_IN - 0.08, R_OUT + 0.10, R_IN - 0.03, R_OUT + 0.04, 0.0, WALL_H, mat_idx=1)
+        t0 = math.radians(rib_deg - 2.0)
+        t1 = math.radians(rib_deg + 2.0)
+        add_arc_wedge(bm, t0, t1, R_IN - 0.06, R_OUT + 0.07, R_IN - 0.02, R_OUT + 0.03, 0.0, WALL_H, mat_idx=1)
 
     finalize_and_export("arena_wall_curved", bm, mats)
 
@@ -238,34 +238,34 @@ def build_broken_corner_wall(mats):
 
     # Left & right intact wall wings (full height 0..4.20m)
     for wing in (left_angles, right_angles):
-        add_arc_band(bm, wing, R_IN - 0.12, R_OUT + 0.14, R_IN - 0.06, R_OUT + 0.08, 0.0, PLINTH_H, mat_idx=1)
-        add_arc_band(bm, wing, R_IN, R_OUT, R_IN + 0.06, R_OUT - 0.08, PLINTH_H, CAP_BASE_H, mat_idx=0)
-        add_arc_band(bm, wing, R_IN - 0.04, R_OUT + 0.04, R_IN - 0.02, R_OUT + 0.02, CAP_BASE_H, WALL_H, mat_idx=2)
+        add_arc_band(bm, wing, R_IN - 0.08, R_OUT + 0.09, R_IN - 0.04, R_OUT + 0.05, 0.0, PLINTH_H, mat_idx=1)
+        add_arc_band(bm, wing, R_IN, R_OUT, R_IN + 0.04, R_OUT - 0.05, PLINTH_H, CAP_BASE_H, mat_idx=0)
+        add_arc_band(bm, wing, R_IN - 0.03, R_OUT + 0.03, R_IN - 0.01, R_OUT + 0.01, CAP_BASE_H, WALL_H, mat_idx=2)
 
     # End buttress ribs at outer edges
     for rib_deg in (-19.5, 19.5):
-        t0 = math.radians(rib_deg - 2.2)
-        t1 = math.radians(rib_deg + 2.2)
-        add_arc_wedge(bm, t0, t1, R_IN - 0.08, R_OUT + 0.10, R_IN - 0.03, R_OUT + 0.04, 0.0, WALL_H, mat_idx=1)
+        t0 = math.radians(rib_deg - 2.0)
+        t1 = math.radians(rib_deg + 2.0)
+        add_arc_wedge(bm, t0, t1, R_IN - 0.06, R_OUT + 0.07, R_IN - 0.02, R_OUT + 0.03, 0.0, WALL_H, mat_idx=1)
 
     # Center bottom broken sill (0.0..0.75m) with stepped masonry
-    add_arc_band(bm, mid_angles, R_IN - 0.12, R_OUT + 0.14, R_IN - 0.06, R_OUT + 0.08, 0.0, PLINTH_H, mat_idx=1)
-    add_arc_band(bm, [-10.0, -4.5], R_IN, R_OUT, R_IN + 0.02, R_OUT - 0.02, PLINTH_H, 0.74, mat_idx=0)
-    add_arc_band(bm, [-4.5, 4.5], R_IN + 0.04, R_OUT - 0.04, R_IN + 0.08, R_OUT - 0.08, PLINTH_H, 0.64, mat_idx=0)
-    add_arc_band(bm, [4.5, 10.0], R_IN, R_OUT, R_IN + 0.02, R_OUT - 0.02, PLINTH_H, 0.75, mat_idx=0)
+    add_arc_band(bm, mid_angles, R_IN - 0.08, R_OUT + 0.09, R_IN - 0.04, R_OUT + 0.05, 0.0, PLINTH_H, mat_idx=1)
+    add_arc_band(bm, [-10.0, -4.5], R_IN, R_OUT, R_IN + 0.01, R_OUT - 0.01, PLINTH_H, 0.74, mat_idx=0)
+    add_arc_band(bm, [-4.5, 4.5], R_IN + 0.03, R_OUT - 0.03, R_IN + 0.05, R_OUT - 0.05, PLINTH_H, 0.64, mat_idx=0)
+    add_arc_band(bm, [4.5, 10.0], R_IN, R_OUT, R_IN + 0.01, R_OUT - 0.01, PLINTH_H, 0.75, mat_idx=0)
 
     # Center top broken lintel (2.25..4.20m) — leaves y in [0.75, 2.25] completely clear for GunBullet
-    add_arc_band(bm, [-10.0, -3.5], R_IN + 0.02, R_OUT - 0.03, R_IN + 0.05, R_OUT - 0.06, 2.24, CAP_BASE_H, mat_idx=0)
-    add_arc_band(bm, [-3.5, 3.5], R_IN + 0.05, R_OUT - 0.06, R_IN + 0.06, R_OUT - 0.07, 2.42, CAP_BASE_H, mat_idx=0)
-    add_arc_band(bm, [3.5, 10.0], R_IN + 0.02, R_OUT - 0.03, R_IN + 0.05, R_OUT - 0.06, 2.26, CAP_BASE_H, mat_idx=0)
+    add_arc_band(bm, [-10.0, -3.5], R_IN + 0.01, R_OUT - 0.02, R_IN + 0.03, R_OUT - 0.04, 2.24, CAP_BASE_H, mat_idx=0)
+    add_arc_band(bm, [-3.5, 3.5], R_IN + 0.03, R_OUT - 0.04, R_IN + 0.04, R_OUT - 0.05, 2.42, CAP_BASE_H, mat_idx=0)
+    add_arc_band(bm, [3.5, 10.0], R_IN + 0.01, R_OUT - 0.02, R_IN + 0.03, R_OUT - 0.04, 2.26, CAP_BASE_H, mat_idx=0)
     # Upper coping cap continuous across the top (3.88..4.20m)
-    add_arc_band(bm, mid_angles, R_IN - 0.04, R_OUT + 0.04, R_IN - 0.02, R_OUT + 0.02, CAP_BASE_H, WALL_H, mat_idx=2)
+    add_arc_band(bm, mid_angles, R_IN - 0.03, R_OUT + 0.03, R_IN - 0.01, R_OUT + 0.01, CAP_BASE_H, WALL_H, mat_idx=2)
 
     # Stepped curved rubble blocks along the sill & outer fracture rim (keeps >= 2.15m inner gap)
-    add_arc_wedge(bm, math.radians(-10.0), math.radians(-6.5), R_IN + 0.06, R_OUT - 0.14, R_IN + 0.12, R_OUT - 0.22, 0.74, 0.92, mat_idx=1)
-    add_arc_wedge(bm, math.radians(6.5), math.radians(10.0), R_IN + 0.12, R_OUT - 0.08, R_IN + 0.18, R_OUT - 0.16, 0.75, 0.90, mat_idx=1)
-    add_arc_wedge(bm, math.radians(-10.0), math.radians(-7.8), R_IN + 0.04, R_OUT - 0.06, R_IN + 0.08, R_OUT - 0.10, 2.02, 2.24, mat_idx=1)
-    add_arc_wedge(bm, math.radians(7.8), math.radians(10.0), R_IN + 0.04, R_OUT - 0.06, R_IN + 0.08, R_OUT - 0.10, 2.06, 2.26, mat_idx=1)
+    add_arc_wedge(bm, math.radians(-10.0), math.radians(-6.5), R_IN + 0.04, R_OUT - 0.09, R_IN + 0.08, R_OUT - 0.14, 0.74, 0.92, mat_idx=1)
+    add_arc_wedge(bm, math.radians(6.5), math.radians(10.0), R_IN + 0.08, R_OUT - 0.05, R_IN + 0.12, R_OUT - 0.10, 0.75, 0.90, mat_idx=1)
+    add_arc_wedge(bm, math.radians(-10.0), math.radians(-7.8), R_IN + 0.03, R_OUT - 0.04, R_IN + 0.06, R_OUT - 0.07, 2.02, 2.24, mat_idx=1)
+    add_arc_wedge(bm, math.radians(7.8), math.radians(10.0), R_IN + 0.03, R_OUT - 0.04, R_IN + 0.06, R_OUT - 0.07, 2.06, 2.26, mat_idx=1)
 
     finalize_and_export("arena_wall_broken_corner", bm, mats)
 
@@ -275,14 +275,15 @@ def build_gate_pillar(mats):
     mats = make_materials()
     bm = bmesh.new()
 
-    # Base plinth (1.42 x 1.38 x 0.38)
-    add_box(bm, (0.0, 0.0, 0.19), (1.42, 1.38, 0.38), mat_idx=1, top_scale=(0.95, 0.95))
-    # Main stone shaft (1.28 x 1.24 x 3.50)
-    add_box(bm, (0.0, 0.0, 2.13), (1.28, 1.24, 3.50), mat_idx=0, top_scale=(0.94, 0.94))
+    # Slimmer pillar matching 0.66m wall & 0.92m gate frame
+    # Base plinth (1.30 x 0.96 x 0.38)
+    add_box(bm, (0.0, 0.0, 0.19), (1.30, 0.96, 0.38), mat_idx=1, top_scale=(0.95, 0.95))
+    # Main stone shaft (1.18 x 0.86 x 3.50)
+    add_box(bm, (0.0, 0.0, 2.13), (1.18, 0.86, 3.50), mat_idx=0, top_scale=(0.94, 0.94))
     # Mid sandstone band
-    add_box(bm, (0.0, 0.0, 2.20), (1.30, 1.26, 0.18), mat_idx=1)
+    add_box(bm, (0.0, 0.0, 2.20), (1.20, 0.88, 0.18), mat_idx=1)
     # Top stepped coping cap (reaching 4.20m)
-    add_box(bm, (0.0, 0.0, 4.04), (1.36, 1.32, 0.32), mat_idx=2, top_scale=(0.96, 0.96))
+    add_box(bm, (0.0, 0.0, 4.04), (1.26, 0.92, 0.32), mat_idx=2, top_scale=(0.96, 0.96))
 
     finalize_and_export("arena_wall_gate_pillar", bm, mats)
 

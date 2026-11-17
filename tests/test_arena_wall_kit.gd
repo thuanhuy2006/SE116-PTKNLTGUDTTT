@@ -220,6 +220,36 @@ func _run_tests() -> void:
 				return
 	test_bullet.free()
 
+	# 5. Slimmer 1/3 wall thickness & realistic desert_weapon_target assertions
+	var curved_scene := load("res://entities/objects/desert/arena_wall_curved.tscn") as PackedScene
+	var curved_inst := curved_scene.instantiate() as Node3D
+	test_root.add_child(curved_inst)
+	var mid_col := curved_inst.get_node_or_null("WallCol_1/CollisionShape3D") as CollisionShape3D
+	if not _assert(mid_col != null and mid_col.shape is BoxShape3D, "arena_wall_curved has WallCol_1 BoxShape3D"):
+		return
+	var wall_depth := (mid_col.shape as BoxShape3D).size.z
+	if not _assert(wall_depth <= 0.78 and wall_depth >= 0.62, "arena_wall_curved is 1/3 slimmer (~0.72m collider depth, got %.2fm)" % wall_depth):
+		return
+	curved_inst.queue_free()
+
+	var pillar_scene := load("res://entities/objects/desert/arena_wall_gate_pillar.tscn") as PackedScene
+	var pillar_inst := pillar_scene.instantiate() as Node3D
+	test_root.add_child(pillar_inst)
+	var p_col := pillar_inst.get_node_or_null("PillarBody/CollisionShape3D") as CollisionShape3D
+	if not _assert(p_col != null and p_col.shape is BoxShape3D and (p_col.shape as BoxShape3D).size.z <= 1.00, "arena_wall_gate_pillar depth slimmer <= 1.00m"):
+		return
+	pillar_inst.queue_free()
+
+	var target_scene := load("res://entities/objects/desert/desert_weapon_target.tscn") as PackedScene
+	var target_inst := target_scene.instantiate() as Node3D
+	test_root.add_child(target_inst)
+	var target_mi := target_inst.get_node_or_null("Visual/TargetMesh") as MeshInstance3D
+	if not _assert(target_mi != null and target_mi.mesh != null, "desert_weapon_target has Visual/TargetMesh"):
+		return
+	if not _assert(target_mi.mesh.get_surface_count() >= 4, "desert_weapon_target uses >= 4 realistic materials (wood, stone, bronze, bullseye; got %d)" % target_mi.mesh.get_surface_count()):
+		return
+	target_inst.queue_free()
+
 	test_root.queue_free()
 	print("ALL ARENA WALL KIT TESTS PASSED")
 	quit(0)

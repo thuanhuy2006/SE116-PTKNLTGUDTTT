@@ -125,5 +125,6 @@ func _run_render() -> void:
 	await _capture_view(vp, cam, Vector3(9.5, 9.8, 12.5), Vector3(0.0, 1.5, 0.0), "02_assembled_arena_se.png")
 	await _capture_view(vp, cam, Vector3(6.8, 1.6, 6.8), Vector3(-3.0, 1.5, -3.0), "03_se_breach_gun_sightline.png")
 	await _capture_view(vp, cam, Vector3(-4.5, 3.6, 12.5), Vector3(0.0, 1.8, 4.0), "04_south_gate_junction.png")
+	await _capture_view(vp, cam, Vector3(-0.6, 1.9, -0.4), Vector3(-3.0, 1.25, -3.0), "05_target_closeup.png")
 
 	quit(0)
