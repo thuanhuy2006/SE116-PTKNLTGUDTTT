@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_j0o47"]
+
+[resource]
+script = ExtResource("1_j0o47")
+display_name = "Kền kền"
+max_hp = 3.0
+move_speed = 4.6
+windup_time = 0.94
+recover_time = 2.1
+detect_radius = 9.0

@@ -69,12 +69,19 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
+	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
 	if not _bite:
-		# Phun tơ: vòng báo nhỏ quanh nhện (không phải vùng cắn)
-		var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+		# Phun tơ: vòng báo nhỏ quanh nhện (không phải vùng cắn) + vệt mảnh chỉ đường tơ bay; giây cuối khóa hướng
 		_ring.scale = Vector3(1.0, 0.05, 1.0) * (0.3 + 0.7 * k)
-		if _player:
+		if _player and not windup_locked():
 			_aim = _player.global_position
+		var d := _aim - global_position
+		d.y = 0.0
+		show_lane(minf(d.length(), web_range), 0.35, 0.3 + 0.7 * k, windup_locked(), 0.4)
+	else:
+		# Nhảy cắn: vệt đúng quãng nhảy + tầm cắn
+		_ring.visible = false
+		show_lane(bite_speed * 0.3 + 1.0, body_radius() * 2.0 + 0.4, 0.3 + 0.7 * k, windup_locked())
 	body_pivot.position.x = sin(_state_time * 50.0) * 0.03
 
 

@@ -10,6 +10,12 @@ extends CharacterBody3D
 ## thì quay về và hồi máu.
 ## Tối đa `MAX_ATTACKERS` quái cùng tấn công Foxy (token), những con khác đứng vây quanh chờ lượt.
 ##
+## Báo đòn đọc được (chung cho mọi quái): lúc WINDUP hiện dấu "!" trên đầu (bật lên, nhấp nháy, sáng hẳn
+## `ALERT_BRIGHT_TIME` giây cuối); `windup_aim_lock` giây cuối ngừng quay theo Foxy (khóa hướng). Đòn lao / húc
+## dùng `show_lane()` vẽ vệt đỏ trên đất đúng hướng + quãng lao; đòn vùng dùng vòng đỏ `_ring` đúng tầm.
+## Nhịp đánh chậm: `windup_scale` / `recover_scale` nhân vào thời gian báo đòn / hồi chiêu lúc chạy; sau mỗi
+## lượt đánh quái phải chờ `attack_cooldown` giây mới được báo đòn tiếp (trong lúc chờ vẫn đuổi / vây quanh).
+##
 ## Giao tiếp với Foxy:
 ## - Nhận đòn qua node con `HurtArea3D` (layer 5) – kiếm (`SwordHitbox`), ultimate của Foxy3D đều đi qua đây.
 ## - Gây sát thương bằng `hurt_player(damage)` → `HurtArea3D.take_damage` của Foxy (hoặc node `Health`).
@@ -57,6 +63,24 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 ## 0 = không bao giờ ngủ
 @export var sleep_distance := 40.0
 
+@export_group("Nhịp đánh")
+## Thông số cân bằng của loại quái (máu, sát thương, tốc độ đánh…). Để trống → tự nạp
+## `res://data/enemies/<vùng>/<tên script>.tres` (STATS_DIR; <vùng> = thư mục chứa script: forest, desert…). Có file thì các số trong file THẮNG số đặt trong scene
+## và bỏ qua windup_scale / recover_scale bên dưới. Chỉnh tốc độ tấn công từng loại quái: mở file .tres đó.
+@export var stats: EnemyStats
+## Tắt để con quái này giữ số đặt tay trong scene (không lấy file thông số của loại)
+@export var use_type_stats := true
+## (Chỉ dùng khi KHÔNG có file thông số) Nhân thời gian báo đòn lúc chạy – báo đòn lâu, dễ đọc hơn
+@export var windup_scale := 1.35
+## Nhân thời gian hồi chiêu sau đòn lúc chạy
+@export var recover_scale := 1.5
+## Báo đòn tối thiểu (s) sau khi nhân (GDD: 0,4 – 1,0 s → lấy đầu chậm)
+@export var min_windup := 0.6
+## Sau mỗi lượt đánh (hết RECOVER / STUN) phải chờ bấy nhiêu giây mới báo đòn tiếp; trong lúc chờ vẫn đuổi / vây
+@export var attack_cooldown := 0.8
+## Giây cuối lúc báo đòn ngừng quay theo Foxy (khóa hướng) – lướt ngang lúc này là né
+@export var windup_aim_lock := 0.15
+
 @export_group("Model")
 ## Model 3D (.glb có AnimationPlayer với các clip Idle, Move, Alert, Telegraph, Attack, Hurt, Stun, Faint, Flee…).
 ## Để trống → dựng hình bằng code (`_build_visual`). Lớp con đặt mặc định trong `_init`.
@@ -103,6 +127,18 @@ var anim: AnimationPlayer
 var _anim_lock := 0.0
 var _tint_mat: ShaderMaterial
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
+## Dấu "!" sáng hẳn bấy nhiêu giây cuối trước khi ra đòn
+const ALERT_BRIGHT_TIME := 0.2
+const ALERT_COLOR := Color(1.0, 0.35, 0.1)
+const ALERT_BRIGHT_COLOR := Color(1.0, 0.95, 0.35)
+const LANE_COLOR := Color(1, 0.15, 0.1)
+## Báo đòn: dấu "!" trên đầu, vệt đỏ đòn lao; hồi đòn
+var _alert_sign: Label3D
+var _alert_shown := false
+var _warn_lane: MeshInstance3D
+var _warn_lane_mat: StandardMaterial3D
+var _attack_cd := 0.0
+var _pace_applied := false
 
 static var _attackers: Array[int] = []
 static var _rng := RandomNumberGenerator.new()
@@ -124,6 +160,7 @@ func _ready() -> void:
 	collision_layer = 4       # layer 3: Enemy
 	collision_mask = 1        # va chạm với World
 	floor_max_angle = deg_to_rad(50)
+	_apply_pace()
 	hp = max_hp
 	home = global_position
 	_patrol_target = home
@@ -205,6 +242,7 @@ func _build_model() -> bool:
 		anim.playback_default_blend_time = 0.12
 		if anim.has_animation(&"Idle"):
 			anim.play(&"Idle")
+	_use_vertex_colors(model)
 	if not Engine.is_editor_hint():
 		# Lớp phủ màu riêng từng con (material của .glb dùng chung giữa các con cùng loại)
 		_tint_mat = ShaderMaterial.new()
@@ -212,6 +250,20 @@ func _build_model() -> bool:
 		for m in model.find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).material_overlay = _tint_mat
 	return true
+
+
+## Model quái (đại tu 11/2026) nướng bóng khe + loang sáng tối vào màu đỉnh (COLOR_0). Trình nhập glTF của
+## Godot không tự nhân màu đỉnh vào albedo → bật cờ trên material (dùng chung giữa các con cùng loại – chỉ
+## đổi một lần, cùng giá trị cho mọi con nên an toàn). Chạy cả trong editor để nhìn đúng khi dựng màn.
+static func _use_vertex_colors(root: Node) -> void:
+	for m in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (m as MeshInstance3D).mesh
+		if mesh == null:
+			continue
+		for i in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(i) as BaseMaterial3D
+			if mat and not mat.vertex_color_use_as_albedo:
+				mat.vertex_color_use_as_albedo = true
 
 
 ## Hiệu ứng riêng của lớp con không thuộc thân (vệt báo hướng lao…) – dựng cả khi dùng model
@@ -348,6 +400,176 @@ func _update_bar() -> void:
 	_bar_fill.position.x = 0.0
 
 
+## Nhân windup / recover theo `windup_scale` / `recover_scale` (một lần, chỉ lúc chạy)
+func _apply_pace() -> void:
+	if _pace_applied or Engine.is_editor_hint():
+		return
+	_pace_applied = true
+	var st := type_stats()
+	if st:
+		max_hp = st.max_hp
+		damage = st.damage
+		move_speed = st.move_speed
+		detect_radius = st.detect_radius
+		windup_time = st.real_windup()
+		recover_time = st.real_recover()
+		attack_cooldown = st.real_cooldown()
+		return
+	windup_time = maxf(windup_time * windup_scale, min_windup)
+	recover_time = recover_time * recover_scale
+
+
+const STATS_DIR := "res://data/enemies/"
+
+
+## File thông số của loại quái này: `stats` gán tay, không thì `data/enemies/<vùng>/<tên script>.tres` – <vùng> là
+## thư mục chứa script (forest / desert / swamp / mountain). Null nếu không có hoặc con này tắt `use_type_stats`.
+func type_stats() -> EnemyStats:
+	if not use_type_stats:
+		return null
+	if stats:
+		return stats
+	var sp := String(get_script().resource_path)
+	var path := STATS_DIR + sp.get_base_dir().get_file() + "/" + sp.get_file().get_basename() + ".tres"
+	if ResourceLoader.exists(path):
+		stats = load(path) as EnemyStats
+	return stats
+
+
+# ---------- Báo đòn: dấu "!" và vệt đỏ (lớp con gọi được) ----------
+
+## Độ cao dấu "!" (trên thanh máu)
+func alert_height() -> float:
+	return body_height() + hurt_offset_y() + 0.9
+
+
+func _ensure_alert() -> void:
+	if _alert_sign != null or Engine.is_editor_hint():
+		return
+	_alert_sign = Label3D.new()
+	_alert_sign.name = "AlertSign"
+	_alert_sign.text = "!"
+	_alert_sign.font_size = 128
+	_alert_sign.pixel_size = 0.0055
+	_alert_sign.outline_size = 30
+	_alert_sign.outline_modulate = Color(0.15, 0.02, 0.0)
+	_alert_sign.modulate = ALERT_COLOR
+	_alert_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_alert_sign.no_depth_test = true
+	_alert_sign.shaded = false
+	_alert_sign.double_sided = true
+	_alert_sign.render_priority = 40
+	_alert_sign.outline_render_priority = 39
+	_alert_sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_alert_sign.position.y = alert_height()
+	_alert_sign.visible = false
+	add_child(_alert_sign)
+
+
+func _alert_base_scale() -> float:
+	match size_class:
+		SizeClass.LARGE:
+			return 1.3
+		SizeClass.ELITE:
+			return 1.5
+	return 1.0
+
+
+## Hiện / cập nhật dấu "!" – `elapsed`: giây từ lúc bắt đầu báo đòn (bật lên), `remaining`: giây còn lại tới
+## lúc ra đòn (≤ ALERT_BRIGHT_TIME thì sáng hẳn, to hơn). Lớp cha tự gọi mỗi frame trong WINDUP; lớp con gọi
+## thêm khi báo đòn ngoài WINDUP (ví dụ khựng giữa 2 cú vồ của sói) rồi `hide_alert()` lúc ra đòn.
+func show_alert(elapsed: float, remaining: float) -> void:
+	_ensure_alert()
+	if _alert_sign == null:
+		return
+	_alert_sign.visible = true
+	_alert_shown = true
+	var base := _alert_base_scale()
+	var pop := clampf(elapsed / 0.12, 0.0, 1.0)
+	var s := base * pop * 1.25
+	var bright := remaining <= ALERT_BRIGHT_TIME
+	if bright:
+		_alert_sign.modulate = ALERT_BRIGHT_COLOR
+		s = base * 1.3
+	else:
+		_alert_sign.modulate = ALERT_COLOR
+		if pop >= 1.0:
+			s = base * (1.0 + 0.1 * sin(elapsed * 18.0))
+	_alert_sign.scale = Vector3.ONE * maxf(s, 0.01)
+	_alert_sign.position.y = alert_height() + (0.08 if bright else 0.0)
+
+
+func hide_alert() -> void:
+	_alert_shown = false
+	if _alert_sign:
+		_alert_sign.visible = false
+
+
+## Dấu "!" đang hiện (cho test / HUD)
+func is_alert_visible() -> bool:
+	return _alert_sign != null and _alert_sign.visible
+
+
+## Đang trong `windup_aim_lock` giây cuối của báo đòn (đã khóa hướng)
+func windup_locked() -> bool:
+	return state == State.WINDUP and _state_time >= windup_time - windup_aim_lock
+
+
+## Vệt đỏ trên đất phía trước quái (con của `visual` nên xoay theo hướng nhìn): dài `length` m tính từ `start` m
+## trước tâm, rộng `width` m. `grow` 0..1: phần vệt đã hiện (dài dần khi gồng); `locked`: sáng hẳn.
+## Dùng cho đòn lao / húc / mổ / bắn thẳng: gọi mỗi frame trong `_windup_update`; tự ẩn khi rời WINDUP
+## (hoặc gọi `hide_lane()`).
+func show_lane(length: float, width: float, grow := 1.0, locked := false, start := 0.0) -> void:
+	if Engine.is_editor_hint() or visual == null:
+		return
+	if _warn_lane == null:
+		_warn_lane = MeshInstance3D.new()
+		_warn_lane.name = "WarnLane"
+		_warn_lane.mesh = box(Vector3(1.0, 0.02, 1.0))
+		_warn_lane_mat = StandardMaterial3D.new()
+		_warn_lane_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_warn_lane_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_warn_lane_mat.albedo_color = Color(LANE_COLOR.r, LANE_COLOR.g, LANE_COLOR.b, 0.35)
+		_warn_lane.material_override = _warn_lane_mat
+		_warn_lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visual.add_child(_warn_lane)
+	var l := maxf(length * clampf(grow, 0.05, 1.0), 0.05)
+	_warn_lane.visible = true
+	_warn_lane.scale = Vector3(maxf(width, 0.05), 1.0, l)
+	_warn_lane.position = Vector3(0, 0.06, start + l * 0.5)
+	_warn_lane_mat.albedo_color.a = 0.7 if locked else 0.3 + 0.12 * sin(_state_time * 30.0)
+
+
+func hide_lane() -> void:
+	if _warn_lane:
+		_warn_lane.visible = false
+
+
+## Vòng đỏ rời trên đất (top_level, lớp con tự đặt global_position / scale) – cho đòn có nhiều điểm rơi
+## (phun quạt…). Tạo ẩn sẵn, dùng chung material với `_ring`.
+func make_ground_ring(radius := 1.0) -> MeshInstance3D:
+	var r := MeshInstance3D.new()
+	r.name = "GroundRing"
+	var t := TorusMesh.new()
+	t.inner_radius = 0.85
+	t.outer_radius = 1.0
+	t.rings = 24
+	t.ring_segments = 4
+	r.mesh = t
+	r.material_override = _ring_mat
+	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	r.top_level = true
+	r.scale = Vector3(radius, 0.05, radius)
+	r.visible = false
+	add_child(r)
+	return r
+
+
+## Còn đang chờ hồi đòn sau lượt đánh trước → chưa được báo đòn
+func attack_on_cooldown() -> bool:
+	return _attack_cd > 0.0
+
+
 # ---------- Kích hoạt ----------
 
 func set_active(on: bool) -> void:
@@ -359,6 +581,10 @@ func set_active(on: bool) -> void:
 	if not on:
 		_release_token()
 		state = State.IDLE
+		if _ring:
+			_ring.visible = false
+		hide_alert()
+		hide_lane()
 	_update_bar()
 
 
@@ -396,6 +622,8 @@ func _physics_process(delta: float) -> void:
 		_freeze -= delta
 		return
 	_state_time += delta
+	if _attack_cd > 0.0:
+		_attack_cd -= delta
 	if global_position.y < home.y - 12.0:
 		# Rơi khỏi bản đồ (bị đẩy xuống vực): về chỗ cũ
 		global_position = home
@@ -417,6 +645,7 @@ func _physics_process(delta: float) -> void:
 		State.WINDUP:
 			want = Vector3.ZERO
 			_windup_update(delta)
+			show_alert(_state_time, windup_time - _state_time)
 			if _state_time >= windup_time:
 				_set_state(State.ATTACK)
 				_attack_start()
@@ -447,6 +676,13 @@ func _physics_process(delta: float) -> void:
 func _set_state(s: State) -> void:
 	if state == State.WINDUP and s != State.WINDUP:
 		_ring.visible = false
+	if s != State.WINDUP:
+		if _alert_shown:
+			hide_alert()
+		hide_lane()
+	# Hết một lượt đánh (hồi chiêu / choáng xong) → chờ hồi đòn mới được báo đòn tiếp
+	if (state == State.RECOVER or state == State.STUN) and s != state:
+		_attack_cd = attack_cooldown
 	state = s
 	_state_time = 0.0
 
@@ -547,7 +783,7 @@ func _do_chase(delta: float) -> Vector3:
 	var to := _to_player()
 	var dist := to.length()
 	face(to)
-	if dist <= attack_range and _can_start_attack():
+	if dist <= attack_range and not attack_on_cooldown() and _can_start_attack():
 		if _take_token():
 			_set_state(State.WINDUP)
 			_windup_start()
@@ -614,7 +850,9 @@ func _windup_update(_delta: float) -> void:
 	var r := attack_range * 0.9 * k + 0.2
 	_ring.scale = Vector3(r, 0.05, r)
 	set_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
-	if _player:
+	if windup_locked():
+		_target_facing = _facing   # khóa hướng: không quay theo Foxy nữa
+	elif _player:
 		face(_to_player())
 
 
