@@ -293,6 +293,9 @@ func _run_tests() -> void:
 	print("\n--- [10/10] Kiểm tra MainPuzzles 1..3, SecretAreas, Colliders, Player & HUD ---")
 	await _verify_legacy_main_puzzles_and_core_nodes(scene)
 
+	# 12. Secret02 Arena Wall Ring, South Gate, NW Target, Relocated Chest_Crossroads & Gun-Through-Breach E2E
+	await _verify_secret02_arena_puzzle(scene)
+
 	# Tổng kết
 	print("==================================================================")
 	print("  KẾT QUẢ KIỂM THỬ: %d Passed, %d Failed" % [_tests_passed, _tests_failed])
@@ -326,11 +329,10 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 		_probe_perimeter_360(space_state, nw_chest.global_position, 38.0, probe_heights, exclude, "NWLockedZone_Chest", 1.0, false)
 	_probe_perimeter_360(space_state, Vector3(-81.5, 7.0, -45.5), 44.0, probe_heights, exclude, "NWLockedZone_Throat", 1.0, false)
 
-	# Secret01..Secret03 trước khi phá khóa (kín 360° ở độ cao đi bộ 0.8m; vách Nam hạ thấp <= 2.2m theo quy tắc camera)
+	# Secret01 & Secret03 trước khi phá khóa (kín 360° ở độ cao đi bộ 0.8m; vách Nam hạ thấp <= 2.2m theo quy tắc camera)
 	var walk_heights: Array[float] = [0.8]
 	var secret_probes := [
 		["Secret01_Chest", sa.get_node_or_null("Secret01_HammerCliffGrotto/Chest_S01") as Node3D, 14.0],
-		["Secret02_Chest", sa.get_node_or_null("Secret02_FanBuriedOasisVault/Chest_S02") as Node3D, 14.0],
 		["Secret03_Chest", sa.get_node_or_null("Secret03_GunLakeTargetIsland/Chest_S03") as Node3D, 14.0],
 	]
 	for sp in secret_probes:
@@ -338,6 +340,13 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 		_assert(node != null, "Tồn tại %s cho physics probe" % sp[0])
 		if node != null:
 			_probe_perimeter_360(space_state, node.global_position, float(sp[2]), walk_heights, exclude, sp[0], 0.8, true)
+
+	# Secret02 trước khi mở cổng: bậu dưới [0..0.78m] và dầm trên [2.18..4.20m] kín 360° (chừa khe bắn đạn SE ở y~1.0m)
+	var s02_chest_probe := sa.get_node_or_null("Secret02_FanBuriedOasisVault/Chest_S02") as Node3D if sa else null
+	_assert(s02_chest_probe != null, "Tồn tại Secret02_Chest cho physics probe")
+	if s02_chest_probe != null:
+		var s02_heights: Array[float] = [0.45, 2.45]
+		_probe_perimeter_360(space_state, s02_chest_probe.global_position, 14.0, s02_heights, exclude, "Secret02_Chest_ArenaRing", 0.8, true)
 
 	# Secret04: đáy hầm khóa kín 360° ở [0.8, 2.2], rương đặt trên bệ CryptPlinth cao >= 11.8m
 	_probe_perimeter_360(space_state, Vector3(40.0, 7.0, -30.5), 14.0, probe_heights, exclude, "Secret04_FloorCenter", 0.8, true)
@@ -469,15 +478,14 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 	for rg in removed_open_gates:
 		_assert(rg == null, "Đã gỡ bỏ cổng đứng lẻ dễ đi vòng: %s" % (rg.name if rg != null else "removed"))
 
-	# Giữ lại 5 cụm SealWalls tại miệng các khu ẩn hẻm núi kín: NWLockedZone (1) & Secret01..04 (4)
+	# Giữ lại 4 cụm SealWalls tại miệng các khu ẩn hẻm núi kín: NWLockedZone (1) & Secret01, 03, 04 (3); Secret02 dùng ArenaWalls
 	var seals := [
 		[sa.get_node_or_null("NWLockedZone/LockFinalSeal_SealWalls") if sa else null, 3.5],
 		[sa.get_node_or_null("Secret01_HammerCliffGrotto/Secret01Mouth_SealWalls") if sa else null, 1.8],
-		[sa.get_node_or_null("Secret02_FanBuriedOasisVault/Secret02Mouth_SealWalls") if sa else null, 1.8],
 		[sa.get_node_or_null("Secret03_GunLakeTargetIsland/Secret03Mouth_SealWalls") if sa else null, 1.8],
 		[sa.get_node_or_null("Secret04_HammerAndFanRuinsCrypt/Secret04Mouth_SealWalls") if sa else null, 1.8],
 	]
-	_assert(seals.size() == 5, "Kiểm tra đủ 5 cụm SealWalls hẻm núi/hầm kín")
+	_assert(seals.size() == 4, "Kiểm tra đủ 4 cụm SealWalls hẻm núi/hầm kín")
 	for sinfo in seals:
 		var sw: Node = sinfo[0]
 		var mh: float = sinfo[1]
@@ -486,6 +494,16 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 			_check_box_col(sw.get_node_or_null("FlankWallL"), mh, "%s/FlankWallL" % sw.name)
 			_check_box_col(sw.get_node_or_null("FlankWallR"), mh, "%s/FlankWallR" % sw.name)
 			_assert(sw.get_node_or_null("MouthHeader") == null, "%s không có MouthHeader che camera" % sw.name)
+
+	var s02_arena := sa.get_node_or_null("Secret02_FanBuriedOasisVault/ArenaWalls") if sa else null
+	_assert(s02_arena != null, "Secret02 có ArenaWalls thay thế tường núi")
+	if s02_arena != null:
+		for req_node in [
+			"Wall_SE_BrokenCorner", "Wall_2", "Wall_3", "Wall_4", "Wall_5", "Wall_6", "Wall_7",
+			"GatePillar_W", "GatePillar_E",
+			"Prop_WeaponRack", "Prop_CrossedSpears", "Prop_HornedSkull", "Prop_DryBones_SW", "Prop_DryBones_NE",
+		]:
+			_assert(s02_arena.get_node_or_null(req_node) != null, "Secret02/ArenaWalls có %s" % req_node)
 
 	var nw := sa.get_node_or_null("NWLockedZone") if sa else null
 	_assert(nw != null and nw.get_node_or_null("NWBlastRockPile") == null and nw.get_node_or_null("LockGate_Hammer") == null and nw.get_node_or_null("LockGate_Fan") == null,
@@ -1214,3 +1232,74 @@ func _verify_chest_visual_seal_and_all_weapons(scene: Node3D, player: Node3D) ->
 			for c in n_cp.get_children():
 				st_cp.append(c)
 		_check_chest_clearance(space_state, cp_gate, cp_exclude, "Checkpoint_VillageGate", 1.2, 1.5)
+
+
+func _verify_secret02_arena_puzzle(scene: Node3D) -> void:
+	print("\n--- [12/12] Kiểm tra Secret02 Đấu Trường Tường Cong, Cổng Nam, Rương Ngoài & Bắn Qua Lỗ Vỡ SE ---")
+	var s02 := scene.get_node_or_null("Gameplay/SecretAreas/Secret02_FanBuriedOasisVault") as Node3D
+	_assert(s02 != null, "Tồn tại Secret02_FanBuriedOasisVault")
+	if s02 == null:
+		return
+
+	var gate := s02.get_node_or_null("Gate_S02") as Node3D
+	var target := s02.get_node_or_null("GunTarget_S02") as StaticBody3D
+	var chest_s02 := s02.get_node_or_null("Chest_S02") as Node3D
+	var chest_cross := scene.get_node_or_null("Gameplay/MainPuzzles/Chest_Crossroads") as Node3D
+	var hint_oasis := scene.get_node_or_null("Gameplay/HintStones/Hint_AoLangOasis") as Node3D
+	var player := scene.get_node_or_null("Player") as CharacterBody3D
+
+	_assert(gate != null and gate.global_position.z > 33.0 and absf(gate.global_position.x + 4.5) < 0.25 and bool(gate.get("is_open")) == false,
+		"Gate_S02 đặt tại hướng Nam đấu trường và đang đóng ban đầu (z=%.2f)" % (gate.global_position.z if gate != null else -1.0))
+	_assert(target != null and target.global_position.x < -6.5 and target.global_position.z < 26.0 and target.get("is_on") == false,
+		"GunTarget_S02 đặt ở Tây Bắc bên trong đấu trường (%s)" % (str(target.global_position) if target != null else "null"))
+	_assert(chest_s02 != null and chest_s02.global_position.z < 24.5 and absf(chest_s02.global_position.x + 4.5) < 0.25,
+		"Chest_S02 đặt tại phía Bắc bên trong đấu trường (%s)" % (str(chest_s02.global_position) if chest_s02 != null else "null"))
+	_assert(chest_cross != null and chest_cross.global_position.x < -7.5 and chest_cross.global_position.z > 32.5 and absf(chest_cross.global_position.x + 4.5) > 2.8,
+		"Chest_Crossroads dời ra ngoài, bên trái cổng Nam sát tường ngoài (%s)" % (str(chest_cross.global_position) if chest_cross != null else "null"))
+	_assert(hint_oasis != null and hint_oasis.global_position.distance_to(gate.global_position) >= 3.5,
+		"Hint_AoLangOasis né khỏi lối đi cổng Nam")
+
+	# Foxy3D capsule (r=0.45, h=1.90) bị chặn tại lỗ vỡ tường Đông Nam (không chui lọt)
+	var space_state := scene.get_world_3d().direct_space_state
+	var breach_pos := Vector3(-4.5 + 6.30 * sin(PI * 0.25), 3.0, 28.0 + 6.30 * cos(PI * 0.25))
+	for foxy_y in [0.95, 1.55]:
+		var fq := PhysicsShapeQueryParameters3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.45
+		cap.height = 1.90
+		fq.shape = cap
+		fq.transform = Transform3D(Basis.IDENTITY, breach_pos + Vector3(0.0, foxy_y, 0.0))
+		fq.collision_mask = 1
+		var hits := space_state.intersect_shape(fq, 8)
+		_assert(not hits.is_empty(), "Foxy3D capsule (1.90m) bị chặn tại lỗ vỡ SE ở y=%.2fm" % foxy_y)
+
+	# Đứng ngoài góc Đông Nam: có line-of-sight và bắn đạn xuyên lỗ vỡ kích hoạt GunTarget_S02 -> mở Gate_S02
+	_assert(player != null, "Tồn tại Player để kiểm thử bắn xuyên lỗ vỡ SE")
+	if player != null and target != null and gate != null:
+		var saved_p_pos := player.global_position
+		var shoot_stand := Vector3(1.2, 3.0, 33.7)
+		player.global_position = shoot_stand
+		for _f in range(3):
+			await physics_frame
+		var has_los := bool(player.call("_has_gun_line_of_sight", target))
+		_assert(has_los, "Foxy3D từ góc ngoài Đông Nam (1.2, 3.0, 33.7) có _has_gun_line_of_sight tới GunTarget_S02")
+
+		var bullet_script := load("res://entities/player_3d/gun_bullet.gd") as Script
+		var bullet: Area3D = bullet_script.new() as Area3D
+		var muzzle := shoot_stand + Vector3(0.0, 0.95, 0.0)
+		var aim_target := target.global_position + Vector3(0.0, 1.05, 0.0)
+		bullet.set("caster", player)
+		bullet.set("direction", (aim_target - muzzle).normalized())
+		bullet.set("speed", 42.0)
+		bullet.set("max_distance", 28.0)
+		scene.add_child(bullet)
+		bullet.global_position = muzzle
+		for _f in range(35):
+			await physics_frame
+			if gate.get("is_open") == true and target.get("is_on") == true:
+				break
+		_assert(target.get("is_on") == true and gate.get("is_open") == true,
+			"Đạn súng bắn xuyên qua lỗ vỡ Đông Nam trúng GunTarget_S02 và mở Gate_S02")
+		if is_instance_valid(bullet):
+			bullet.queue_free()
+		player.global_position = saved_p_pos
