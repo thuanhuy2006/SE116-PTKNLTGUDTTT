@@ -1516,14 +1516,14 @@ func _build_water() -> void:
 				v += t0 * 0.6
 			elif idx == n_pts - 1 and n_pts >= 2 and has_end_fall:
 				var t1 := (pts[n_pts - 1] - pts[n_pts - 2]).normalized()
-				v -= t1 * 0.20
+				v -= t1 * 0.04
 			p3.append(Vector3(v.x, y_surface, v.y))
 
 		fw.set("points", p3)
 		fw.set("width", float(w[3]) + 1.4)
 		fw.set("flow_speed", 1.2)
 		fw.set("start_foam", 1.8 if has_start_fall else 0.0)
-		fw.set("end_foam", 1.0 if has_end_fall else 0.0)
+		fw.set("end_foam", 0.0)
 		_ensure_flow_water_mesh(fw)
 
 	# 2. Hồ (Ao Làng, Hồ Ốc Đảo, Hồ Núi)
@@ -1560,16 +1560,17 @@ func _build_water() -> void:
 		var fp := Vector2(float(f[1]), float(f[2]))
 		var top_y: float = _y(int(f[4])) - 0.28
 		var bot_y: float = _y(int(f[5])) - 0.28
-		fall.position = Vector3(fp.x, top_y, fp.y)
+		var fall_top_y := top_y - 0.008
+		fall.position = Vector3(fp.x, fall_top_y, fp.y)
 
 		var flow_dir := _fall_flow_dir(fp)
 		fall.rotation.y = atan2(flow_dir.x, flow_dir.y)
 
 		fall.set("width", float(f[3]))
 		fall.set("end_width", float(f[3]))
-		fall.set("height", top_y - bot_y)
-		fall.set("lip_length", 0.8)
-		fall.set("flow_speed", 1.4)
+		fall.set("height", fall_top_y - bot_y)
+		fall.set("lip_length", 0.08)
+		fall.set("flow_speed", 1.2)
 		_add(g, fall)
 		_ensure_waterfall_mesh(fall)
 
@@ -1627,6 +1628,12 @@ func _ensure_waterfall_mesh(fall: Node3D) -> void:
 			mat.set_shader_parameter(&"lip_length", f_lip)
 			mat.set_shader_parameter(&"bend_radius", f_bend)
 			mat.set_shader_parameter(&"flow_speed", f_speed)
+			mat.set_shader_parameter(&"emission_strength", 0.06)
+			mat.set_shader_parameter(&"lip_highlight", 0.14)
+			mat.set_shader_parameter(&"up_normal_blend", 0.85)
+			mat.set_shader_parameter(&"band_mid", 0.44)
+			mat.set_shader_parameter(&"band_light", 0.62)
+			mat.set_shader_parameter(&"band_foam", 0.74)
 			qm.material = mat
 		w_mi.mesh = qm
 		w_mi.custom_aabb = AABB(

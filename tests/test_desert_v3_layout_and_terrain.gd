@@ -425,8 +425,25 @@ func _run_test() -> void:
 			if pts3.size() >= 2:
 				var last_p := Vector2(pts3[pts3.size() - 1].x, pts3[pts3.size() - 1].z)
 				var overrun := (last_p - fp).dot(fdir)
-				if overrun > 0.05:
-					push_error("%s (%s) đầu sông trên thò quá mép thác %.2fm (gây nước lơ lửng)" % [f_name, up_name, overrun])
+				if overrun > 0.05 or overrun < -0.10:
+					push_error("%s (%s) điểm cuối sông trên phải khớp sát mép thác [-0.10, 0.05] (hiện tại %.2fm)" % [f_name, up_name, overrun])
+					success = false
+			if float(up_node.get("end_foam")) > 0.05:
+				push_error("%s (%s) end_foam phải <= 0.05 để không chồng 2 lớp bọt (hiện tại %.2f)" % [f_name, up_name, float(up_node.get("end_foam"))])
+				success = false
+			var fall_node := root.get_node_or_null("Water/" + f_name) as Node3D
+			if fall_node != null:
+				if float(fall_node.get("lip_length")) > 0.15:
+					push_error("%s lip_length phải <= 0.15m (hiện tại %.2fm)" % [f_name, float(fall_node.get("lip_length"))])
+					success = false
+				var up_y := float(pts3[pts3.size() - 1].y)
+				if absf((fall_node.position.y + 0.01) - up_y) > 0.005:
+					push_error("%s mặt đầu thác (y+0.01=%.3f) phải bằng phẳng với sông trên (%.3f)" % [f_name, fall_node.position.y + 0.01, up_y])
+					success = false
+				var w_mi := fall_node.get_node_or_null("Water") as MeshInstance3D
+				var fmat := (w_mi.mesh as QuadMesh).material as ShaderMaterial if (w_mi != null and w_mi.mesh is QuadMesh) else null
+				if fmat == null or float(fmat.get_shader_parameter(&"emission_strength")) > 0.08 or float(fmat.get_shader_parameter(&"lip_highlight")) > 0.18:
+					push_error("%s shader material chưa đồng bộ độ sáng/highlight với FlowWater" % f_name)
 					success = false
 	for crater_pt in [Vector2(2.0, 11.0), Vector2(1.5, 11.5), Vector2(10.5, 10.5), Vector2(11.5, 11.0)]:
 		var ch := tdata.height_at(crater_pt.x, crater_pt.y)
