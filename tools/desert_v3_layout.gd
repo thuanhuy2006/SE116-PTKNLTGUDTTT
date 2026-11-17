@@ -67,8 +67,8 @@ const ZONES := [
 	["SuonDongLang", 2, -39, 25, 13, 8, 107],
 
 	# 2. Central Crossroads, U-Loop Dunes & Watchtower Mesa (h = 2..4)
-	["Crossroads", 2, -20, 22, 16, 12, 201],
-	["ConCatULoop", 2, -16, 18, 16, 11, 202],
+	["Crossroads", 2, -26.5, 22, 8.5, 10, 201],
+	["ConCatULoop", 2, -27.5, 18, 9.0, 10, 202],
 	["ConCat_PuzzleTerrace", 2, -42, 25.5, 9.5, 7.5, 206],
 	["SongBacMidBank", 2, -6, -12, 16, 23, 205],
 	["WatchtowerSlope_Shelf", 3, -22, 13.0, 10, 5.5, 203],
@@ -76,13 +76,13 @@ const ZONES := [
 
 	# 3. Southeast Oasis & Bandit Camp (h = 0..1)
 	["OcDaoTrungTam", 1, 18, 42, 26, 20, 301],
-	["Secret02_Meadow", 1, 1, 26, 11, 11, 307],
+	["Secret02_Meadow", 1, 1.0, 26.0, 13.0, 12.0, 307],
 	["HoOcDao_NE_Meadow", 1, 26, 20, 12, 10, 305],
 	["OasisRuins_MidLanding", 2, 42, 18.5, 7, 5, 306],
 	["RuinsApproach_Shelf", 2, 16, 5, 7, 7, 308],
 	["HoOcDao", 0, 18, 42, 16, 12, 302],
 	["TraiCuopOcDao", 1, 46, 56, 19, 16, 303],
-	["Secret02_Alcove", 1, -4.0, 28.0, 8, 8, 304],
+	["Secret02_Alcove", 1, -4.5, 28.0, 15.5, 15.5, 304],
 
 	# 4. Canyon & Northern Highlands (h = 2..7)
 	["HemNuiCat_1", 2, -52, -8, 12, 10, 401],
@@ -165,18 +165,6 @@ const ENCLOSURES := [
 		"mouth_width": 4.8,
 	},
 	{
-		"id": "Secret02_FanBuriedOasisVault",
-		"floor_center": Vector2(-4.5, 28.0),
-		"inner_rx": 7.0,
-		"inner_rz": 5.0,
-		"wall_thick": 3.0,
-		"h_floor": 1,
-		"h_wall": 5,
-		"mouth_dir": "E",
-		"mouth_center": Vector2(2.5, 28.0),
-		"mouth_width": 4.8,
-	},
-	{
 		"id": "Secret03_GunLakeTargetIsland",
 		"floor_center": Vector2(-25.5, -77.5),
 		"inner_rx": 3.5,
@@ -228,7 +216,7 @@ const FLAT_PADS := [
 	Rect2(56.0, -46.0, 74.0, 84.0),   # Thềm Kim Tự Tháp (gồm Quiz 1, Quiz 2, Đại lộ, Kim Tự Tháp)
 	Rect2(98.0, 35.0, 24.0, 20.0),    # Khu 17 Quảng Trường Cáp Trượt (Arena 14, r~11m)
 	Rect2(-67.5, 64.5, 22.5, 11.0),   # Secret 01 Alcove + thềm nhỏ trước cửa
-	Rect2(-11.5, 23.0, 15.0, 10.0),   # Secret 02 Alcove
+	Rect2(-14.5, 18.5, 21.0, 21.0),   # Secret 02 Arena + cổng Nam + góc bắn SE + vành đai phẳng
 	Rect2(-29.5, -82.0, 8.0, 9.5),    # Secret 03 Island
 	Rect2(34.5, -37.0, 11.0, 13.0),   # Secret 04 Crypt
 ]
@@ -258,9 +246,9 @@ const PATHS := [
 	["P_VillageArena07", 1, 5.0, [[-78, 36], [-78.5, 25], [-84, 19], [-90, 16]], "dirt"],
 	["P_VillageEast_Low", 1, 5.5, [[-78, 36], [-63.5, 36], [-58.5, 36]], "paving"],
 	["P_VillageSouthRiver_North", 1, 5.0, [[-58.5, 36.0], [-48.0, 41.0], [-36.0, 41.5], [-24.0, 41.5], [-24.0, 43.8]], "dirt"],
-	["P_ConCat_ToCrossroads", 2, 5.5, [[-42, 26], [-30, 24], [-20, 22]], "dirt"],
+	["P_ConCat_ToCrossroads", 2, 5.5, [[-42, 26], [-30, 24], [-22, 22]], "dirt"],
 	["P_SongNam_ToCrossroads_Low", 1, 5.0, [[-24, 43.8], [-24, 37]], "dirt"],
-	["P_SongNam_ToCrossroads_High", 2, 5.0, [[-24, 31], [-23, 25], [-20, 22]], "dirt"],
+	["P_SongNam_ToCrossroads_High", 2, 5.0, [[-24, 31], [-23, 25], [-22, 22]], "dirt"],
 	["P_SouthRiver_South", 1, 5.0, [[-24, 52.8], [-24, 64], [-31, 69.5], [-39, 70]], "dirt"],
 	["P_Secret01_Mouth", 2, 5.0, [[-45, 70], [-60, 70]], "dirt"],
 	["P_SongNamNorth_Oasis", 1, 5.0, [[-24, 43.8], [-12, 41.5], [-1.5, 38.5], [2.0, 35.0], [8.5, 34.5], [8.5, 28.0], [5.8, 21.6]], "dirt"],
@@ -271,9 +259,9 @@ const PATHS := [
 	["P_OasisRuins_Low", 1, 5.5, [[28, 21], [42, 29], [42, 27]], "dirt"],
 	["P_OasisRuins_Mid", 2, 5.5, [[42, 22], [42, 15]], "dirt"],
 	["P_OasisRuins_High", 3, 6.0, [[42, 10], [42, -4]], "paving"],
-	["P_Crossroads_BridgeWest", 2, 5.5, [[-20, 22], [-11, 14], [-8.5, 4], [-5.0, 0]], "dirt"],
-	["P_Secret02_Mouth", 1, 5.0, [[8.5, 28.0], [-4.5, 28.0]], "dirt"],
-	["P_CrossroadsCanyon", 2, 5.5, [[-20, 22], [-12, 14], [-11.5, -5], [-16, -12], [-24, -14], [-24, -22]], "dirt"],
+	["P_Crossroads_BridgeWest", 2, 5.5, [[-22, 22], [-18, 15], [-10.5, 10.5], [-8.5, 4], [-5.0, 0]], "dirt"],
+	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-4.5, 38.0], [-4.5, 33.8]], "dirt"],
+	["P_CrossroadsCanyon", 2, 5.5, [[-22, 22], [-18, 15], [-10.5, 10.5], [-11.5, -5], [-16, -12], [-24, -14], [-24, -22]], "dirt"],
 	["P_Canyon", 2, 5.5, [[-24, -22], [-32, -20], [-40, -16], [-48, -12], [-61, -14]], "dirt"],
 	["P_BridgeNorth_West", 2, 5.5, [[-24, -22], [-18, -21], [-13.2, -20.5]], "dirt"],
 	["P_BridgeNorth_East", 2, 5.5, [[-4.8, -23.5], [-4.5, -15.5], [-2.5, -13.0], [2, -14]], "dirt"],
@@ -281,7 +269,7 @@ const PATHS := [
 	["P_CanyonToDam", 3, 5.0, [[-61, -20], [-56, -21.5], [-56, -32], [-46, -48], [-32, -48], [-30.5, -47.8], [-23.1, -46.3]], "dirt"],
 	["P_DamToUpperLake_West", 3, 5.0, [[-46, -48], [-46, -60], [-45, -70]], "dirt"],
 	["P_UpperRiverEast", 3, 4.5, [[-14.9, -49.7], [-14.2, -57], [-13.5, -65], [-13.5, -72]], "dirt"],
-	["P_WatchtowerAscent_Approach", 2, 5.0, [[-20, 22], [-22.5, 21]], "dirt"],
+	["P_WatchtowerAscent_Approach", 2, 5.0, [[-22, 22], [-22.5, 21]], "dirt"],
 	["P_WatchtowerAscent_High", 4, 5.5, [[-22.5, 9.5], [-22.5, 5.5]], "paving"],
 	["P_CrossroadsRuins_Low", 2, 6.0, [[3.0, -4], [18, 4]], "dirt"],
 	["P_NorthOasis_ToRuinsStair", 2, 5.0, [[18, 11], [18, 4]], "dirt"],
@@ -382,7 +370,7 @@ const WALK_CLEAR_CIRCLES := [
 	[-42.0, 25.0, 9.0],   # ConCat Puzzle Terrace
 	[-30.0, 49.0, 6.0],   # SongNam Water Wheel bank
 	[-24.0, 64.0, 9.5],   # Arena 08 Bo Song Nam
-	[-20.0, 22.0, 10.0],  # Crossroads
+	[-24.0, 22.0, 9.0],  # Crossroads
 	[-22.5, 2.0, 11.0],   # Watchtower mesa
 	[28.0, 21.0, 8.5],    # Arena 09 Ho Oc Dao NE
 	[44.0, 53.0, 14.0],   # Bandit camp / Arena 03
@@ -410,8 +398,8 @@ const WALK_CLEAR_CIRCLES := [
 	[-60.0, 70.0, 8.0],   # Secret 01 interior
 	[-52.5, 70.0, 5.0],   # Secret 01 gate throat (East)
 	[-48.0, 70.0, 5.0],   # Secret 01 landing (giữa cầu thang & cửa đá)
-	[-4.0, 28.0, 9.0],    # Secret 02 interior
-	[3.5, 28.0, 5.5],     # Secret 02 mouth (East)
+	[-4.5, 28.0, 11.5],   # Secret 02 arena interior & outer wall buffer
+	[-4.5, 36.5, 4.5],    # Secret 02 South gate approach & Chest_Crossroads
 	[-25.5, -77.5, 7.5],  # Secret 03 interior
 	[-26.0, -73.0, 4.5],  # Secret 03 mouth
 	[40.0, -30.5, 9.0],   # Secret 04 interior
