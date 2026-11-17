@@ -17,7 +17,9 @@ func _ready() -> void:
 
 
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
-	_left = spin_time_night if DayNight.is_night else spin_time_day
+	var dn := get_node_or_null("/root/DayNight") if is_inside_tree() else null
+	var is_night: bool = (dn != null and dn.get("is_night") == true)
+	_left = spin_time_night if is_night else spin_time_day
 
 
 func _physics_process(delta: float) -> void:

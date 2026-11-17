@@ -49,7 +49,13 @@ var _hint_cd := 0.0
 
 
 func _ready() -> void:
-	_rebuild()
+	var existing_rocks := get_node_or_null("_Rocks") as Node3D
+	var existing_shape := get_node_or_null("_Shape") as CollisionShape3D
+	if existing_rocks != null and existing_shape != null:
+		_visual = existing_rocks
+		_shape = existing_shape
+	else:
+		_rebuild()
 	if Engine.is_editor_hint():
 		return
 	add_to_group("tail_hittable")
@@ -72,6 +78,22 @@ func _rebuild() -> void:
 	_rebuild_queued = false
 	if is_destroyed:
 		return
+	var old_col := get_node_or_null("Col")
+	if old_col:
+		remove_child(old_col)
+		old_col.free()
+	var old_shape := get_node_or_null("_Shape")
+	if old_shape:
+		remove_child(old_shape)
+		old_shape.free()
+	var old_gen := get_node_or_null("_Generated")
+	if old_gen:
+		remove_child(old_gen)
+		old_gen.free()
+	var old_rocks := get_node_or_null("_Rocks")
+	if old_rocks:
+		remove_child(old_rocks)
+		old_rocks.free()
 	if _visual and is_instance_valid(_visual):
 		remove_child(_visual)
 		_visual.queue_free()

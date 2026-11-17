@@ -91,11 +91,13 @@ func _run() -> void:
 	await reset_at(Vector3.ZERO, Vector3.BACK)
 
 	print("[3] Move theo camera")
+	check(is_equal_approx(foxy.base_movement_speed, 9.0), "base_movement_speed = 9.0 (thực tế: %.2f)" % foxy.base_movement_speed)
 	Input.action_press("right")
 	await frames(40)
 	check(state() == "move", "giữ right → move (thực tế: %s)" % state())
 	check(ap.current_animation == "Run", "phát Run")
-	check(foxy.velocity.x > 5.0, "vận tốc +X ≈ movement_speed (%.2f)" % foxy.velocity.x)
+	check(is_equal_approx(ap.get_playing_speed(), 4.32), "Run bình thường phát với speed = 4.32 (5.4 * 0.8, thực tế: %.2f)" % ap.get_playing_speed())
+	check(foxy.velocity.x > 6.5 and foxy.velocity.x < 8.0, "vận tốc đi thường +X ≈ 7.2 m/s (0.8x, thực tế: %.2f)" % foxy.velocity.x)
 	check(foxy.forward().x > 0.95, "quay mặt về +X (forward=%s)" % foxy.forward())
 	var x_before := foxy.global_position.x
 	Input.action_release("right")
@@ -105,9 +107,10 @@ func _run() -> void:
 	check(state() == "idle", "thả phím → idle (thực tế: %s)" % state())
 	check(foxy.horizontal_speed() < 0.01, "dừng hẳn")
 	check(foxy.global_position.x >= x_before, "không giật lùi")
+	await reset_at(Vector3(-1.5, 0, 0), Vector3.BACK)
 	Input.action_press("up")
 	await frames(30)
-	check(foxy.velocity.z < -5.0, "up = hướng camera nhìn tới (-Z) (vz=%.2f)" % foxy.velocity.z)
+	check(foxy.velocity.z < -6.5 and foxy.velocity.z > -8.0, "up = hướng camera nhìn tới (-Z) với tốc độ thường 0.8x (vz=%.2f)" % foxy.velocity.z)
 	check(foxy.forward().z < -0.95, "quay mặt về -Z")
 	Input.action_release("up")
 
@@ -192,6 +195,68 @@ func _run() -> void:
 	check(state() == "move", "kết thúc đòn với input → move (thực tế: %s)" % state())
 	Input.action_release("right")
 
+	print("[8b] Khóa hướng combo kiểu Genshin / ZZZ (đòn 1 xác định mục tiêu, đòn sau giữ hướng)")
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	var lock_m1 := _make_mob(Vector3(1.5, 0.05, 4.0), 1.0)
+	var lock_m2 := _make_mob(Vector3(-2.0, 0.05, 4.0), 50.0)
+	await frames(2)
+	await tap("attack")
+	var atk_lock = foxy.fsm.states.attack
+	Input.action_press("left")
+	var locked_all_combo := true
+	var saw_hit2 := false
+	var min_fx := 999.0
+	n = 0
+	while state() == "attack" and n < 200:
+		if atk_lock.combo_index < 2 and not atk_lock._queued and atk_lock._elapsed / atk_lock._duration > 0.45:
+			await tap("attack")
+		else:
+			await physics_frame
+		if state() == "attack" and atk_lock.combo_index >= 1:
+			saw_hit2 = true
+			min_fx = minf(min_fx, foxy.forward().x)
+			if foxy.forward().x < 0.9:
+				locked_all_combo = false
+		n += 1
+	Input.action_release("left")
+	check(saw_hit2 and locked_all_combo, "đòn 1 khóa mục tiêu +X (saw_hit2=%s min_fx=%.3f locked_dir=%s)" % [saw_hit2, min_fx, atk_lock._locked_dir])
+	if is_instance_valid(lock_m1):
+		lock_m1.queue_free()
+	if is_instance_valid(lock_m2):
+		lock_m2.queue_free()
+
+	# ZZZ priority zone 360°: đang bấm S (đi xuống +Z) nhưng quái đứng sau lưng (-Z) trong vòng ưu tiên
+	# → bỏ qua hướng đang giữ, quay ngay sang quái và tự lướt tới chém trúng
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	var zzz_mob := _make_mob(Vector3(0.0, 0.05, 0.5), 50.0) # cách 3.5m về phía -Z (sau lưng khi đang giữ "down" +Z)
+	zzz_mob.speed = 0.0
+	var hp_zzz_0 := zzz_mob.hp
+	var dist_zzz_0 := foxy.global_position.distance_to(zzz_mob.global_position)
+	Input.action_press("down")
+	await frames(2)
+	await tap("attack")
+	Input.action_release("down")
+	var turned_to_mob := foxy.forward().z < -0.9
+	n = 0
+	while state() == "attack" and n < 60:
+		await physics_frame
+		n += 1
+	await frames(2)
+	var dist_zzz_1 := foxy.global_position.distance_to(zzz_mob.global_position)
+	check(turned_to_mob and dist_zzz_1 < 1.8 and zzz_mob.hp < hp_zzz_0, "ZZZ vòng ưu tiên 360°: đang bấm S vẫn quay sang quái sau lưng (%.2fm -> %.2fm) và tự lướt tới chém trúng (hp %.1f -> %.1f)" % [dist_zzz_0, dist_zzz_1, hp_zzz_0, zzz_mob.hp])
+	zzz_mob.queue_free()
+
+	# Ngoài vòng ưu tiên (7.0m sau lưng): giữ hướng xuống (+Z) thì đánh theo hướng đang bấm, không quay ngược
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	var far_mob := _make_mob(Vector3(0.0, 0.05, -3.0), 50.0) # cách 7.0m (ngoài 4.5m)
+	far_mob.speed = 0.0
+	Input.action_press("down")
+	await frames(2)
+	await tap("attack")
+	Input.action_release("down")
+	check(foxy.forward().z > 0.9, "ngoài vòng ưu tiên (7.0m) giữ S → đánh theo hướng điều khiển +Z (fz=%.2f)" % foxy.forward().z)
+	far_mob.queue_free()
+
 	print("[9] Nhảy / rơi / tiếp đất")
 	await reset_at(Vector3(0, 0, 2), Vector3.FORWARD)
 	await tap("jump")
@@ -201,16 +266,24 @@ func _run() -> void:
 	check(foxy.velocity.y > 0.0, "bay lên")
 	var peak := 0.0
 	var saw_fall := false
+	var jump_held_end := false
+	var fall_held_end := false
 	n = 0
 	while n < 120:
 		peak = maxf(peak, foxy.global_position.y)
+		if state() == "jump" and ap.current_animation == "Jump" and is_equal_approx(ap.get_playing_speed(), 0.0):
+			jump_held_end = true
 		if state() == "fall":
 			saw_fall = true
+			if ap.current_animation == "Fall" and is_equal_approx(ap.get_playing_speed(), 0.0):
+				fall_held_end = true
 		if saw_fall and foxy.is_on_floor() and state() == "idle":
 			break
 		await physics_frame
 		n += 1
+	check(jump_held_end, "Jump tới frame cuối sớm và giữ nguyên pose cuối trong phần lớn thời gian nhảy")
 	check(saw_fall, "qua state fall")
+	check(fall_held_end, "Fall tới frame cuối sớm và giữ nguyên pose cuối trong phần lớn thời gian rơi")
 	check(state() == "idle" and foxy.is_on_floor(), "tiếp đất → idle")
 	check(peak > 2.5 and peak < 3.5, "nhảy cao ~3 m như Foxy sprite (%.2f)" % peak)
 
@@ -237,6 +310,84 @@ func _run() -> void:
 	foxy.revive()
 	await frames(3)
 	check(state() == "idle" and foxy.health == 3, "revive → idle, đầy máu")
+
+	# Miễn ngắt cho các animation tấn công khác (trừ đòn đánh thường chuột trái):
+	# - Đòn thường (attack): trúng đòn vẫn bị ngắt sang `hurt`
+	# - Các skill khác (hold, knockup, attack_dash, skill_e, Dash_fan): trúng đòn chỉ mất máu, không ngắt và không đẩy lùi
+	await reset_at(Vector3(0, 0, 2), Vector3.FORWARD)
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	foxy.dash_attack_unlocked = true
+	foxy.knockback_timer = 0.0
+	health.heal_full()
+	var hp_atk_0 := foxy.health
+	Input.action_press("attack")
+	await frames(3)
+	Input.action_release("attack")
+	check(state() == "attack", "đang đánh thường (state=%s)" % state())
+	health.damage(1, foxy.global_position + Vector3(1, 0, 0))
+	await frames(1)
+	check(state() == "hurt" and foxy.health == hp_atk_0 - 1, "đòn đánh thường (chuột trái) trúng đòn vẫn bị ngắt vào hurt (state=%s, hp=%d)" % [state(), foxy.health])
+	foxy.knockback_timer = 0.0
+	foxy.revive()
+	await frames(2)
+	foxy.fsm.change_state(foxy.fsm.states.idle)
+	await frames(2)
+
+	# Hold: giữ và trúng đòn → mất máu nhưng vẫn ở `hold`, không bị đẩy lùi
+	health.heal_full()
+	Input.action_press("attack")
+	await frames(36)
+	check(state() == "hold", "đang giữ Hold (state=%s)" % state())
+	var hp_hold := foxy.health
+	health.damage(1, foxy.global_position + Vector3(1, 0, 0))
+	await frames(1)
+	check(state() == "hold" and foxy.health == hp_hold - 1 and is_equal_approx(foxy.knockback_timer, 0.0), "Hold miễn ngắt khi trúng đòn: chỉ mất máu (state=%s, hp=%d, kb=%.2f)" % [state(), foxy.health, foxy.knockback_timer])
+	Input.action_release("attack")
+	foxy.knockback_timer = 0.0
+	foxy.revive()
+	await frames(2)
+	foxy.fsm.change_state(foxy.fsm.states.idle)
+	await frames(2)
+
+	# Attack_Dash: trúng đòn giữa đòn lướt chém → mất máu nhưng vẫn ở `attack_dash`
+	foxy.fsm.change_state(foxy.fsm.states.attack_dash)
+	await frames(3)
+	health.heal_full()
+	var hp_ad := foxy.health
+	health.damage(1, foxy.global_position + Vector3(1, 0, 0))
+	await frames(1)
+	check(state() == "attack_dash" and foxy.health == hp_ad - 1 and is_equal_approx(foxy.knockback_timer, 0.0), "Attack_Dash miễn ngắt khi trúng đòn: chỉ mất máu (state=%s, hp=%d)" % [state(), foxy.health])
+	foxy.dash_attack_unlocked = false
+	foxy.revive()
+	await frames(3)
+	foxy.fsm.change_state(foxy.fsm.states.idle)
+	await frames(2)
+
+	# Knockup: trúng đòn giữa đòn Knockup → mất máu nhưng vẫn ở `knockup`
+	foxy.fsm.change_state(foxy.fsm.states.knockup)
+	await frames(3)
+	health.heal_full()
+	var hp_ku := foxy.health
+	health.damage(1, foxy.global_position + Vector3(1, 0, 0))
+	await frames(1)
+	check(state() == "knockup" and foxy.health == hp_ku - 1 and is_equal_approx(foxy.knockback_timer, 0.0), "Knockup miễn ngắt khi trúng đòn: chỉ mất máu (state=%s, hp=%d)" % [state(), foxy.health])
+	foxy.revive()
+	await frames(3)
+	foxy.fsm.change_state(foxy.fsm.states.idle)
+	await frames(2)
+
+	# Skill_E: trúng đòn khi dùng chiêu E → mất máu nhưng vẫn ở `skill_e`
+	foxy.fsm.change_state(foxy.fsm.states.skill_e)
+	await frames(3)
+	health.heal_full()
+	var hp_ske := foxy.health
+	health.damage(1, foxy.global_position + Vector3(1, 0, 0))
+	await frames(1)
+	check(state() == "skill_e" and foxy.health == hp_ske - 1 and is_equal_approx(foxy.knockback_timer, 0.0), "Skill_E miễn ngắt khi trúng đòn: chỉ mất máu (state=%s, hp=%d)" % [state(), foxy.health])
+	foxy.revive()
+	await frames(3)
+	foxy.fsm.change_state(foxy.fsm.states.idle)
+	await frames(2)
 
 	print("[11] Kỹ năng Ultimate (Phím Q)")
 	await reset_at(Vector3(0, 0, 1.5), Vector3.FORWARD)
@@ -356,12 +507,12 @@ func _run() -> void:
 	check(state() == "idle", "Ultimate tiêu diệt quái LowPolyMob và thoát về idle an toàn không lỗi freed object (state=%s, wait_f=%d)" % [state(), wait_f])
 	spawner.clear_all_enemies()
 
-	print("[13] Vũ khí (Kiếm / Quạt / Búa scale=1), Dash, Attack_Dash, Hold & Knockup")
+	print("[13] Vũ khí (Kiếm scale=1.2 / Quạt / Búa scale=1), Dash, Attack_Dash, Hold & Knockup")
 	await reset_at(Vector3(0, 0, -1.6), Vector3.FORWARD)
 	var sw_node := foxy.weapon_holder.get_node_or_null("Sword") as Node3D
 	var hm_node := foxy.weapon_holder.get_node_or_null("Hammer") as Node3D
 	var fn_node := foxy.weapon_holder.get_node_or_null("Fan") as Node3D
-	check(sw_node != null and sw_node.scale.is_equal_approx(Vector3.ONE), "Sword scale = 1 (%s)" % [sw_node.scale if sw_node else Vector3.ZERO])
+	check(sw_node != null and sw_node.scale.is_equal_approx(Vector3.ONE * 1.2), "Sword scale = 1.2 (%s)" % [sw_node.scale if sw_node else Vector3.ZERO])
 	check(hm_node != null and hm_node.scale.is_equal_approx(Vector3.ONE), "Hammer scale = 1 (%s)" % [hm_node.scale if hm_node else Vector3.ZERO])
 	check(fn_node != null and foxy.fan_hitbox != null, "Fan & FanHitbox gắn trên WeaponHolder")
 
@@ -377,10 +528,14 @@ func _run() -> void:
 	check(state() == "attack_dash" and ap.current_animation == "Attack_Dash", "đang dash bấm attack → attack_dash, phát Attack_Dash (state=%s, anim=%s)" % [state(), ap.current_animation])
 	check(foxy.horizontal_speed() > 2.0, "Attack_Dash có lướt lên phía trước (speed=%.2f)" % foxy.horizontal_speed())
 	n = 0
+	var saw_dash_wave := false
 	while state() == "attack_dash" and n < 60:
+		if foxy.last_getsuga_wave != null and is_instance_valid(foxy.last_getsuga_wave) and bool(foxy.last_getsuga_wave.get("is_dash_slash")):
+			saw_dash_wave = true
 		await physics_frame
 		n += 1
 	await frames(2)
+	check(saw_dash_wave, "Attack_Dash Kiếm chém ra luồng kiếm khí ngắn gọn nhưng bản vệt to/dày")
 	check(state() == "idle", "hết Attack_Dash → idle (state=%s)" % state())
 	check((dummy.sword_hits + dummy.strike_hits) > hits_before_ad, "Attack_Dash gây sát thương lên mục tiêu")
 
@@ -418,6 +573,7 @@ func _run() -> void:
 	# - Nhấn giữ E chạy Skill_e_sword1 và giữ ở frame cuối + Aura phát sáng tăng giảm cường độ + Bão Kiếm 3 tầng quay quanh đâm gây sát thương
 	# - Nhả E nối sang Skill_e_sword2, tới frame đưa kiếm lên thì kiếm bay lên đâm xuống không đều (1,3,5,7,9... 2,4,6,8,10...), cắm vòng tròn gây 1x dmg rồi nổ x3 dmg mới hết E2
 	await reset_at(Vector3(0, 0, 4.0), Vector3.FORWARD)
+	foxy.set_passive(20)
 	var storm_mob := LowPolyMob.new()
 	storm_mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
 	scene.add_child(storm_mob)
@@ -436,8 +592,9 @@ func _run() -> void:
 	check(sk_sword_st.is_holding_e1_last_frame and absf(ap.current_animation_position - e1_len) < 0.02, "giữ E giữ cố định tại frame cuối của Skill_e_sword1 (pos=%.3f / %.3f)" % [ap.current_animation_position, e1_len])
 	check(sk_sword_st.aura_node != null and (sk_sword_st.aura_max_seen - sk_sword_st.aura_min_seen) > 1.0, "Aura trên người Foxy phát sáng tăng giảm cường độ (min=%.2f, max=%.2f)" % [sk_sword_st.aura_min_seen, sk_sword_st.aura_max_seen])
 	var orbit_stabs := int(storm.get("orbit_stab_count"))
+	var last_stab_dmg := float(storm.get("last_orbit_stab_damage"))
 	var hp_after_orbit := storm_mob.hp
-	check(orbit_stabs >= 2 and hp_after_orbit <= hp_initial - 2.0, "kiếm bay vòng quanh đâm liên tục gây sát thương theo từng cây kiếm (stabs=%d, hp %.1f -> %.1f)" % [orbit_stabs, hp_initial, hp_after_orbit])
+	check(orbit_stabs >= 2 and is_equal_approx(last_stab_dmg, float(foxy.sword_damage) * 0.5) and hp_after_orbit <= hp_initial - float(orbit_stabs) * (float(foxy.sword_damage) * 0.5) + 0.05, "kiếm bay vòng quanh đâm liên tục với sát thương mỗi cây giảm 1 nửa = %.2f (stabs=%d, hp %.1f -> %.1f)" % [last_stab_dmg, orbit_stabs, hp_initial, hp_after_orbit])
 
 	# Nhả phím E → nối sang Skill_e_sword2
 	Input.action_release("skill_e")
@@ -498,10 +655,15 @@ func _run() -> void:
 	check(state() == "dash" and ap.current_animation == "Dash_fan", "cầm Fan bấm dash → phát Dash_fan (state=%s, anim=%s)" % [state(), ap.current_animation])
 	await tap("attack")
 	check(state() == "dash" and ap.current_animation == "Dash_fan", "đang Dash_fan bấm chuột trái vẫn chỉ Dash_fan, không có Attack_Dash (state=%s)" % state())
+	var df_held_end := false
+	var df_speed := ap.get_playing_speed()
 	n = 0
 	while state() == "dash" and n < 60:
+		if foxy.animator._holding_end_pose or (ap.current_animation == "Dash_fan" and is_equal_approx(ap.get_playing_speed(), 0.0)):
+			df_held_end = true
 		await physics_frame
 		n += 1
+	check(not df_held_end and df_speed > 3.5 and df_speed < 5.0, "Dash_fan khôi phục animation gốc (speed=%.2f, không đứng pose cuối)" % df_speed)
 	await frames(8)
 	var df_x1 := absf(dash_fan_mob.global_position.x)
 	var df_bursts: int = foxy.fsm.states.dash.fan_dash_burst_count
@@ -552,10 +714,13 @@ func _run() -> void:
 	var side_dist_before := foxy.global_position.distance_to(side_fan_mob.global_position)
 	Input.action_press("attack")
 	await frames(68)
+	var fan_hold_vfx: Node3D = foxy.fsm.states.hold.fan_hold_vfx_node
 	check(state() == "hold" and ap.current_animation == "Hold_fan", "cầm Fan giữ chuột trái phát Hold_fan (anim=%s)" % ap.current_animation)
+	check(fan_hold_vfx != null and is_instance_valid(fan_hold_vfx) and fan_hold_vfx.get_node_or_null("FanHoldGroundVortex") != null and fan_hold_vfx.get_node_or_null("FanWindSpinPivot") != null, "Hold_fan tạo VFX gió tụ lực FanHoldWindVFX (dải lụa gió xoắn + vòng xoáy chân)")
 	Input.action_release("attack")
 	await frames(2)
 	check(state() == "knockup" and ap.current_animation == "Knockup_fan", "thả chuột trái sau 1s phát Knockup_fan (anim=%s)" % ap.current_animation)
+	check(foxy.fsm.states.hold.fan_hold_vfx_node == null, "Thoát Hold_fan dọn dẹp FanHoldWindVFX sạch sẽ")
 	var hold_wave: Node3D = null
 	var saw_spin_before_wave := false
 	var saw_hold_wave := false
@@ -592,6 +757,7 @@ func _run() -> void:
 	side_fan_mob.queue_free()
 
 	# Skill_e_fan: canh frame gần cuối mới bắn lốc xoáy từ player, to dần tới vị trí cuối rồi di chuyển ra xa chầm chậm
+	foxy.set_passive(20)
 	await reset_at(Vector3(0, 0, 4.0), Vector3.FORWARD)
 	var tornado_mob := LowPolyMob.new()
 	tornado_mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
@@ -634,10 +800,14 @@ func _run() -> void:
 
 	# Kiểm tra các animation riêng của Quạt (Fan): Run_fan, Jump_fan, Fall_fan, Hurt_fan
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	check(is_equal_approx(foxy.movement_speed, 9.36), "cầm Fan tốc độ chạy thường = 9.36 (9.0 * 1.3 * 0.8, thực tế: %.2f)" % foxy.movement_speed)
 	check(ap.get_animation("Run_fan").loop_mode == Animation.LOOP_LINEAR, "Run_fan được bật lặp tự động")
 	Input.action_press("right")
 	await frames(4)
 	check(state() == "move" and ap.current_animation == "Run_fan", "cầm Fan di chuyển phát Run_fan (anim=%s)" % ap.current_animation)
+	check(is_equal_approx(ap.get_playing_speed(), 5.184), "Run_fan bình thường phát với speed = 5.184 (6.48 * 0.8, thực tế: %.3f)" % ap.get_playing_speed())
+	await frames(16)
+	check(foxy.velocity.x > 8.8 and foxy.velocity.x < 9.9, "cầm Fan chạy thường đạt vận tốc ~9.36 m/s (vx=%.2f)" % foxy.velocity.x)
 	Input.action_release("right")
 	await frames(6)
 	await tap("jump")
@@ -720,16 +890,16 @@ func _run() -> void:
 	check(atk_hm_mob.is_slowed() and is_equal_approx(foxy.hammer_slow_duration, 1.0), "đòn đánh của Búa gây làm chậm quái trong 1s sau khi trúng đòn (slow_timer=%.2fs)" % atk_hm_mob.slow_timer)
 	atk_hm_mob.queue_free()
 
-	# Hold_hammer < 1s → thả ra về Idle
+	# Hold_hammer < 0.5s → thả ra về Idle
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	Input.action_press("attack")
-	await frames(32)
+	await frames(18) # ~0.30s (> mouse_hold_threshold 0.14s, < 0.5s)
 	check(state() == "hold" and ap.current_animation == "Hold_hammer", "cầm Hammer giữ chuột trái phát Hold_hammer (anim=%s)" % ap.current_animation)
 	Input.action_release("attack")
 	await frames(2)
-	check(state() == "idle", "Hold_hammer chưa đủ 1s thả ra → về idle (state=%s)" % state())
+	check(state() == "idle", "Hold_hammer chưa đủ 0.5s thả ra → về idle (state=%s)" % state())
 
-	# Hold_hammer 3 mốc (1s Aura Xanh, 3s Aura Vàng, 5s Aura Đỏ) & Knockup_hammer + Rung màn hình
+	# Hold_hammer 3 mốc (0.5s Aura Xanh, 1.2s Aura Vàng, 2.4s Aura Đỏ) & Knockup_hammer + Rung màn hình
 	var hm_mob := LowPolyMob.new()
 	hm_mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
 	scene.add_child(hm_mob)
@@ -737,19 +907,19 @@ func _run() -> void:
 	hm_mob.max_hp = 120.0
 	hm_mob.speed = 0.0
 
-	# Mốc 1 (1s - Aura Xanh): phạm vi tròn rộng, đẩy lùi nhẹ, không choáng
+	# Mốc 1 (0.5s - Aura Xanh): phạm vi tròn rộng, đẩy lùi nhẹ, không choáng
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	hm_mob.global_position = Vector3(0.0, 0.05, 6.2)
 	hm_mob.stun_timer = 0.0
 	hm_mob.knockdown_timer = 0.0
 	var dist_t1_before := foxy.global_position.distance_to(hm_mob.global_position)
 	Input.action_press("attack")
-	await frames(70) # ~1.16s (>= 1s, < 3s)
+	await frames(38) # ~0.63s (>= 0.5s, < 1.2s)
 	var h_st = foxy.fsm.states.hold
-	check(h_st.charge_tier == 1 and h_st.current_aura_color.is_equal_approx(h_st.hammer_tier1_aura_color), "giữ Hammer 1 giây → Mốc 1 Aura Xanh (tier=%d)" % h_st.charge_tier)
+	check(h_st.charge_tier == 1 and h_st.current_aura_color.is_equal_approx(h_st.hammer_tier1_aura_color), "giữ Hammer 0.5s → Mốc 1 Aura Xanh (tier=%d)" % h_st.charge_tier)
 	Input.action_release("attack")
 	await frames(2)
-	check(state() == "knockup" and ap.current_animation == "Knockup_hammer", "thả sau 1s phát Knockup_hammer (anim=%s)" % ap.current_animation)
+	check(state() == "knockup" and ap.current_animation == "Knockup_hammer", "thả sau 0.5s phát Knockup_hammer (anim=%s)" % ap.current_animation)
 	n = 0
 	while state() == "knockup" and n < 90:
 		await physics_frame
@@ -761,7 +931,7 @@ func _run() -> void:
 	var shake_1: float = foxy.last_screen_shake_intensity
 	check(dist_t1_delta > 0.6 and not hm_mob.is_stunned(), "Knockup_hammer Mốc 1 (Xanh) đánh phạm vi tròn rộng (r=%.1fm) và đẩy lùi nhẹ (dịch %.2fm)" % [rad_1, dist_t1_delta])
 
-	# Mốc 2 (3s - Aura Vàng): phạm vi to hơn 1 tí, đẩy lùi xa hơn 1 tí và gây choáng
+	# Mốc 2 (1.2s - Aura Vàng): phạm vi to hơn 1 tí, đẩy lùi xa hơn 1 tí và gây choáng
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	hm_mob.global_position = Vector3(0.0, 0.05, 6.2)
 	hm_mob.velocity = Vector3.ZERO
@@ -770,8 +940,8 @@ func _run() -> void:
 	hm_mob.knockdown_timer = 0.0
 	var dist_t2_before := foxy.global_position.distance_to(hm_mob.global_position)
 	Input.action_press("attack")
-	await frames(190) # ~3.16s (>= 3s, < 5s)
-	check(h_st.charge_tier == 2 and h_st.current_aura_color.is_equal_approx(h_st.hammer_tier2_aura_color), "giữ Hammer 3 giây → Mốc 2 Aura Vàng (tier=%d)" % h_st.charge_tier)
+	await frames(80) # ~1.33s (>= 1.2s, < 2.4s)
+	check(h_st.charge_tier == 2 and h_st.current_aura_color.is_equal_approx(h_st.hammer_tier2_aura_color), "giữ Hammer 1.2s → Mốc 2 Aura Vàng (tier=%d)" % h_st.charge_tier)
 	Input.action_release("attack")
 	await frames(2)
 	n = 0
@@ -785,7 +955,7 @@ func _run() -> void:
 	var shake_2: float = foxy.last_screen_shake_intensity
 	check(rad_2 > rad_1 and dist_t2_delta > dist_t1_delta and hm_mob.is_stunned() and not hm_mob.is_knocked_down(), "Knockup_hammer Mốc 2 (Vàng) phạm vi to hơn (%.1fm > %.1fm), đẩy xa hơn (%.2fm > %.2fm) và gây choáng (stun=%.1fs)" % [rad_2, rad_1, dist_t2_delta, dist_t1_delta, stun_2])
 
-	# Mốc 3 (5s - Aura Đỏ): phạm vi lớn nhất, đẩy rất xa, đánh ngã và choáng lâu hơn 1s so với Aura Vàng
+	# Mốc 3 (2.4s - Aura Đỏ): phạm vi lớn nhất, đẩy rất xa, đánh ngã và choáng lâu hơn 1s so với Aura Vàng
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	hm_mob.global_position = Vector3(0.0, 0.05, 6.2)
 	hm_mob.velocity = Vector3.ZERO
@@ -794,8 +964,8 @@ func _run() -> void:
 	hm_mob.knockdown_timer = 0.0
 	var dist_t3_before := foxy.global_position.distance_to(hm_mob.global_position)
 	Input.action_press("attack")
-	await frames(310) # ~5.16s (>= 5s)
-	check(h_st.charge_tier == 3 and h_st.current_aura_color.is_equal_approx(h_st.hammer_tier3_aura_color), "giữ Hammer 5 giây → Mốc 3 Aura Đỏ (tier=%d)" % h_st.charge_tier)
+	await frames(152) # ~2.53s (>= 2.4s)
+	check(h_st.charge_tier == 3 and h_st.current_aura_color.is_equal_approx(h_st.hammer_tier3_aura_color), "giữ Hammer 2.4s → Mốc 3 Aura Đỏ (tier=%d)" % h_st.charge_tier)
 	Input.action_release("attack")
 	await frames(2)
 	n = 0
@@ -812,6 +982,7 @@ func _run() -> void:
 	check(shake_1 > 0.0 and shake_2 > shake_1 and shake_3 > shake_2, "rung màn hình khi Knockup tăng dần theo mốc 1 < 2 < 3 (%.2f < %.2f < %.2f)" % [shake_1, shake_2, shake_3])
 
 	# Skill_e_hammer: khi đập xuống tạo chuỗi 7 vụ nổ hình tròn tiến về phía trước, càng nổ càng to (cái cuối to gấp 1.5 cái đầu), mỗi cú nổ gây đẩy lùi
+	foxy.set_passive(20)
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	hm_mob.global_position = Vector3(0.0, 0.05, 5.8)
 	hm_mob.velocity = Vector3.ZERO
@@ -872,10 +1043,13 @@ func _run() -> void:
 	await tap("attack")
 	check(state() == "attack_dash" and ap.current_animation == "Hammer_dash", "đang Dash_hammer nhấn chuột trái → nối sang Hammer_dash (state=%s, anim=%s)" % [state(), ap.current_animation])
 	n = 0
+	var min_hd_spd := 999.0
 	while state() == "attack_dash" and n < 80:
+		min_hd_spd = minf(min_hd_spd, foxy.horizontal_speed())
 		await physics_frame
 		n += 1
 	await frames(8)
+	check(min_hd_spd >= 1.5, "Hammer_dash giữ đà lướt tới xuyên suốt lúc đập búa, không bị khựng (min_spd=%.2f)" % min_hd_spd)
 	var dist_hd_after := foxy.global_position.distance_to(hm_mob.global_position)
 	check(hm_mob.hp < hp_hd_0 and foxy.last_screen_shake_intensity > 0.0 and dist_hd_after > 1.8 and hm_mob.is_slowed(), "Hammer_dash tấn công hình tròn tại vị trí búa đập xuống kèm rung nhẹ (shake=%.2f), đẩy lùi và làm chậm 1s" % foxy.last_screen_shake_intensity)
 	hm_mob.queue_free()
@@ -886,6 +1060,7 @@ func _run() -> void:
 	Input.action_press("right")
 	await frames(4)
 	check(state() == "move" and ap.current_animation == "Run_hammer", "cầm Hammer di chuyển phát Run_hammer (anim=%s)" % ap.current_animation)
+	check(is_equal_approx(ap.get_playing_speed(), 2.88), "Run_hammer bình thường phát với speed = 2.88 (3.6 * 0.8, thực tế: %.2f)" % ap.get_playing_speed())
 	Input.action_release("right")
 	await frames(6)
 	await tap("jump")
@@ -914,7 +1089,443 @@ func _run() -> void:
 
 	await _test_gun()
 
+	print("[15] Vệt sáng lướt theo vũ khí (3 món Kiếm / Quạt / Búa, trừ Súng)")
+	var trail: WeaponSlashTrail = foxy.weapon_trail
+	check(trail != null and trail.top_level, "Foxy3D có WeaponSlashTrail trong không gian thế giới")
+	for w in [Foxy3D.WEAPON_SWORD, Foxy3D.WEAPON_FAN, Foxy3D.WEAPON_HAMMER]:
+		await reset_at(Vector3(0, 0, 2), Vector3.FORWARD)
+		foxy.switch_weapon(w)
+		trail.clear_trail()
+		var before_samples := trail.total_samples_recorded
+		var saw_mesh := false
+		await tap("attack")
+		n = 0
+		while state() == "attack" and n < 80:
+			if trail.mesh != null and trail.mesh.get_surface_count() > 0:
+				saw_mesh = true
+			await physics_frame
+			n += 1
+		check(trail.total_samples_recorded > before_samples and saw_mesh, "vũ khí %s khi tấn công tạo vệt sáng slash (samples=%d)" % [String(w), trail.total_samples_recorded - before_samples])
+
+	# Đợi vệt sáng tắt hết rồi kiểm tra Súng không phát vệt
+	await frames(25)
+	check(trail.get_active_point_count() == 0, "hết đòn tấn công vệt sáng tự mờ hết")
+	await reset_at(Vector3(0, 0, 2), Vector3.FORWARD)
+	foxy.switch_weapon(Foxy3D.WEAPON_GUN)
+	trail.clear_trail()
+	var gun_before := trail.total_samples_recorded
+	var gun_emitted := false
+	await tap("attack")
+	n = 0
+	while state() == "attack" and n < 60:
+		if trail.is_emitting() or (trail.mesh != null and trail.mesh.get_surface_count() > 0):
+			gun_emitted = true
+		await physics_frame
+		n += 1
+	check(not gun_emitted and trail.total_samples_recorded == gun_before, "Súng (Gun) không phát vệt sáng vũ khí")
+
 	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+
+	print("[16] Hiệu ứng gió tự nhiên (Quạt / Lốc Xoáy) và hiệu ứng Lướt (DashVFX)")
+	await reset_at(Vector3(0, 0, 2), Vector3.FORWARD)
+	foxy.switch_weapon(Foxy3D.WEAPON_FAN)
+	var nat_wave := foxy.spawn_fan_wind_wave(true)
+	var arc0 := nat_wave.get_node_or_null("WindVisualRoot/WindArc_0") as MeshInstance3D
+	check(arc0 != null and arc0.mesh is ArrayMesh and arc0.material_override is ShaderMaterial, "FanWindWave dùng mặt cong ArrayMesh + ShaderMaterial gió tự nhiên (không dùng BoxMesh)")
+	nat_wave.queue_free()
+
+	var nat_torn := foxy.spawn_fan_tornado()
+	var inner_f := nat_torn.get_node_or_null("VortexPivot/InnerVortexFunnel") as MeshInstance3D
+	var outer_f := nat_torn.get_node_or_null("VortexPivot/OuterVortexFunnel") as MeshInstance3D
+	var rib_grp := nat_torn.get_node_or_null("VortexPivot/HelicalWindRibbons")
+	var g_ring := nat_torn.get_node_or_null("GroundRangeRing") as MeshInstance3D
+	check(inner_f != null and inner_f.mesh is ArrayMesh and outer_f != null and outer_f.mesh is ArrayMesh, "FanTornado có phễu xoắn kép ArrayMesh mượt")
+	check(rib_grp != null and rib_grp.get_child_count() == 6, "FanTornado có 6 dải lụa xoắn ốc 3D (%d)" % (rib_grp.get_child_count() if rib_grp != null else 0))
+	check(g_ring != null and g_ring.material_override is ShaderMaterial, "FanTornado có vòng gió hút mặt đất dùng shader xoáy")
+	nat_torn.queue_free()
+
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	foxy._dash_cd = 0.0
+	var dash_st = foxy.fsm.states.dash
+	var dash_count_0: int = dash_st.dash_vfx_count
+	await tap("dash")
+	var dvfx: Node3D = dash_st.last_dash_vfx
+	var dvfx_valid := is_instance_valid(dvfx)
+	var has_cone := dvfx_valid and dvfx.get_node_or_null("DashSlipstream/AirSlipstreamCone") != null
+	var has_ring := dvfx_valid and dvfx.get_node_or_null("DashLaunchBurst/AirBreakRing") != null
+	check(dash_st.dash_vfx_count > dash_count_0 and dvfx_valid and has_cone and has_ring, "Dash tạo hiệu ứng DashVFX gồm vòng xung kích khởi động + nón khí rẽ gió + dải tốc độ")
+	await frames(40)
+	check(not is_instance_valid(dvfx), "DashVFX tự mờ và dọn dẹp sạch sau khi lướt xong")
+
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	await frames(2)
+
+	print("[17] Hiệu ứng nứt lún đất (Hold Búa 3 mốc) và khe nứt lan nổ cao trúng mục tiêu bay thấp (E Búa)")
+	await reset_at(Vector3(0, 0, 2), Vector3.FORWARD)
+	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+	foxy.hammer_knockup_slam(4.2, 9.5, 0.0, false, Color(0.20, 0.95, 0.42), 1)
+	var cr1 := foxy.last_hammer_crater
+	var c1_decal := cr1.get_node_or_null("CraterDecal") as MeshInstance3D if is_instance_valid(cr1) else null
+	var c1_slabs: int = int(cr1.get("slabs_count")) if is_instance_valid(cr1) else 0
+	var c1_lava: float = float(cr1.get("lava_amount")) if is_instance_valid(cr1) else -1.0
+	if is_instance_valid(cr1):
+		cr1.queue_free()
+
+	foxy.hammer_knockup_slam(5.6, 13.5, 1.5, false, Color(1.0, 0.85, 0.16), 2)
+	var cr2 := foxy.last_hammer_crater
+	var c2_slabs: int = int(cr2.get("slabs_count")) if is_instance_valid(cr2) else 0
+	var c2_lava: float = float(cr2.get("lava_amount")) if is_instance_valid(cr2) else -1.0
+	if is_instance_valid(cr2):
+		cr2.queue_free()
+
+	foxy.hammer_knockup_slam(7.5, 22.0, 2.5, true, Color(1.0, 0.20, 0.18), 3)
+	var cr3 := foxy.last_hammer_crater
+	var c3_slabs: int = int(cr3.get("slabs_count")) if is_instance_valid(cr3) else 0
+	var c3_lava: float = float(cr3.get("lava_amount")) if is_instance_valid(cr3) else -1.0
+	if is_instance_valid(cr3):
+		cr3.queue_free()
+
+	check(c1_decal != null and c1_decal.material_override is ShaderMaterial, "Hammer Knockup tạo hố nứt lún mặt đất dùng ShaderMaterial")
+	check(c1_slabs < c2_slabs and c2_slabs < c3_slabs and c1_lava < c2_lava and c2_lava < c3_lava and c3_lava >= 0.9, "Hố nứt lún tăng dần theo Mốc 1 -> 2 -> 3 và Mốc 3 có dung nham đỏ (slabs=%d/%d/%d, lava=%.2f/%.2f/%.2f)" % [c1_slabs, c2_slabs, c3_slabs, c1_lava, c2_lava, c3_lava])
+
+	# E Búa: khe nứt lan lên phía trước + cột nổ cao trúng quái bay thấp ở y = 2.8m
+	var fly_mob := LowPolyMob.new()
+	fly_mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
+	scene.add_child(fly_mob)
+	fly_mob.max_hp = 50.0
+	fly_mob.hp = 50.0
+	fly_mob.gravity = 0.0
+	fly_mob.speed = 0.0
+	fly_mob.global_position = Vector3(0.0, 2.8, -1.6 - 1.45 * 2.0 + 2.05) # đúng vị trí vụ nổ #3 về phía -Z, bay cao 2.8m
+	var fly_hp0 := fly_mob.hp
+	var hm_e := foxy.spawn_hammer_shockwave_chain(7, 1.6, 1.45, 0.06, 1.6, 1.5, 13.5, Vector3.FORWARD)
+	var fissure_n := hm_e.get_node_or_null("ForwardFissureLine") as MeshInstance3D
+	var blast1_plume := hm_e.get_node_or_null("CircularBlast_1/OuterEruptionPlume") as MeshInstance3D
+	var has_fissure := fissure_n != null and fissure_n.material_override is ShaderMaterial
+	var has_plume := blast1_plume != null and blast1_plume.mesh is ArrayMesh
+	for _i in range(36):
+		await physics_frame
+	check(has_fissure and has_plume, "Skill_e_hammer tạo khe nứt dung nham lan phía trước và cột nổ phun cao")
+	check(is_instance_valid(fly_mob) and fly_mob.hp < fly_hp0 and float(hm_e.get("last_eruption_height")) >= 5.5, "Cột nổ cao của Skill_e_hammer đánh trúng đối tượng bay thấp trên không (y=2.8m, hp %.1f -> %.1f, max_h=%.1fm)" % [fly_hp0, fly_mob.hp if is_instance_valid(fly_mob) else 0.0, float(hm_e.get("last_eruption_height"))])
+	if is_instance_valid(fly_mob):
+		fly_mob.queue_free()
+	if is_instance_valid(hm_e):
+		hm_e.queue_free()
+
+	print("[18] Hold đứng yên không lướt tới địch, buông Búa nhảy parabol & vùng phát hiện Skill E >= 3x")
+	foxy.set_passive(20)
+	# 18a. Hold không lướt tới địch dù có quái ngay trong vòng ưu tiên (3.2m)
+	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	var stay_mob := _make_mob(Vector3(3.2, 0.05, 4.0), 120.0)
+	stay_mob.speed = 0.0
+	var hold_start_pos := foxy.global_position
+	Input.action_press("attack")
+	await frames(40) # qua ngưỡng mouse_hold_threshold và vào Mốc 1 Hold_hammer
+	var hold_moved := Vector2(foxy.global_position.x - hold_start_pos.x, foxy.global_position.z - hold_start_pos.z).length()
+	check(state() == "hold" and ap.current_animation == "Hold_hammer" and hold_moved < 0.05, "Hold_hammer đứng yên tại chỗ, không tự lướt tới địch gần (dịch %.3fm)" % hold_moved)
+
+	# 18b. Buông Hold_hammer → nhảy quỹ đạo parabol tới quái gần nhất trong phạm vi và đập trúng
+	stay_mob.queue_free()
+	Input.action_release("attack")
+	await frames(2)
+	n = 0
+	while state() == "knockup" and n < 90:
+		await physics_frame
+		n += 1
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.FORWARD)
+	var start_18b := foxy.global_position
+	var leap_mob := _make_mob(Vector3(5.8, 0.05, 4.0), 120.0) # cách 5.8m về +X, ngoài vòng ưu tiên 4.5m nhưng trong tầm nhảy parabol
+	leap_mob.speed = 0.0
+	var leap_hp0 := leap_mob.hp
+	Input.action_press("attack")
+	await frames(40)
+	var hold_pos_pre_release := foxy.global_position
+	var hold_shift := Vector2(hold_pos_pre_release.x - start_18b.x, hold_pos_pre_release.z - start_18b.z).length()
+	Input.action_release("attack")
+	await frames(2)
+	var ku_leap_st = foxy.fsm.states.knockup
+	var peak_leap_y := foxy.global_position.y
+	var slam_foxy_pos := foxy.global_position
+	var captured_slam := false
+	n = 0
+	while state() == "knockup" and n < 90:
+		peak_leap_y = maxf(peak_leap_y, foxy.global_position.y)
+		if ku_leap_st._struck and not captured_slam:
+			captured_slam = true
+			slam_foxy_pos = foxy.global_position
+		await physics_frame
+		n += 1
+	await frames(6)
+	var horiz_to_leap_mob := Vector2(leap_mob.global_position.x - slam_foxy_pos.x, leap_mob.global_position.z - slam_foxy_pos.z).length()
+	check(hold_shift < 0.05 and ku_leap_st.last_hammer_leap_target == leap_mob, "Hold_hammer đứng yên trước khi thả (%.3fm) và Knockup_hammer chọn đúng quái gần nhất trong tầm nhảy parabol" % hold_shift)
+	check(peak_leap_y > 1.35 and captured_slam and slam_foxy_pos.y < 0.25 and slam_foxy_pos.x > 3.8, "buông Hold_hammer nhảy lên theo đường parabol (đỉnh y=%.2fm) và đáp xuống ngay trước quái (x=%.2fm, y=%.2fm)" % [peak_leap_y, slam_foxy_pos.x, slam_foxy_pos.y])
+	check(leap_mob.hp < leap_hp0 and horiz_to_leap_mob < 4.5, "sau cú nhảy parabol đập búa trúng đích (hp %.1f -> %.1f, cách khi đáp %.2fm)" % [leap_hp0, leap_mob.hp, horiz_to_leap_mob])
+	leap_mob.queue_free()
+
+	# 18c. Skill E của Quạt và Búa phát hiện mục tiêu rộng >= 3 lần phạm vi đánh thường (~15m vs 4.5m)
+	var sk_e_st = foxy.fsm.states.skill_e
+	check(foxy.skill_e_detect_radius >= foxy.melee_priority_radius * 3.0, "bán kính phát hiện Skill E >= 3 lần vòng đánh thường (%.1fm vs %.1fm)" % [foxy.skill_e_detect_radius, foxy.melee_priority_radius])
+
+	# Quạt E ở cự ly 12.8m (~2.84x phạm vi đánh thường) bên trái -X ở vùng thoáng (z=6.0) trong khi Foxy quay +Z
+	foxy.set_passive(20)
+	foxy.switch_weapon(Foxy3D.WEAPON_FAN)
+	await reset_at(Vector3(0.0, 0.0, 6.0), Vector3.BACK)
+	var far_fan_mob := _make_mob(Vector3(-12.8, 0.05, 6.0), 120.0)
+	far_fan_mob.speed = 0.0
+	await tap("skill_e")
+	check(sk_e_st.last_skill_target == far_fan_mob and foxy.forward().x < -0.95, "Skill_e_fan phát hiện quái ở xa 12.8m và tự quay mặt về mục tiêu (fx=%.2f)" % foxy.forward().x)
+	n = 0
+	while state() == "skill_e" and n < 90:
+		await physics_frame
+		n += 1
+	var e_fan_t: Node3D = sk_e_st.last_tornado
+	var tornado_target_x := (e_fan_t.get("target_position") as Vector3).x if e_fan_t != null and is_instance_valid(e_fan_t) else 0.0
+	check(e_fan_t != null and is_instance_valid(e_fan_t) and tornado_target_x <= -11.5, "Lốc Xoáy Skill_e_fan phóng vươn tới mục tiêu ở xa (target_x=%.2fm)" % tornado_target_x)
+	if is_instance_valid(e_fan_t):
+		e_fan_t.queue_free()
+	far_fan_mob.queue_free()
+
+	# Búa E ở cự ly 12.8m bên phải +X trong khi Foxy quay +Z
+	foxy.set_passive(20)
+	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	var far_hm_mob := _make_mob(Vector3(12.8, 0.05, 4.0), 120.0)
+	far_hm_mob.speed = 0.0
+	var far_hm_hp0 := far_hm_mob.hp
+	await tap("skill_e")
+	check(sk_e_st.last_skill_target == far_hm_mob and foxy.forward().x > 0.95, "Skill_e_hammer phát hiện quái ở xa 12.8m và tự quay mặt về mục tiêu (fx=%.2f)" % foxy.forward().x)
+	n = 0
+	while state() == "skill_e" and n < 90:
+		await physics_frame
+		n += 1
+	for _i in range(42):
+		await physics_frame
+	check(far_hm_mob.hp < far_hm_hp0, "Chuỗi nổ Skill_e_hammer lan tới đánh trúng quái phát hiện ở 12.8m (hp %.1f -> %.1f)" % [far_hm_hp0, far_hm_mob.hp])
+	if is_instance_valid(sk_e_st.last_hammer_chain):
+		sk_e_st.last_hammer_chain.queue_free()
+	far_hm_mob.queue_free()
+
+	print("[19] Attack_hammer2 nhanh dứt khoát + VFX đập búa đẹp & Hold Ki Aura kiểu Songoku 3 mốc")
+	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	foxy.last_hammer_impact_vfx = null
+	var atk_st2 = foxy.fsm.states.attack
+	await tap("attack")
+	n = 0
+	var atk2_frames := 0
+	var atk2_min_spd := 99.0
+	var atk2_max_spd := 0.0
+	var atk2_monotonic := true
+	var atk2_last_pos := -1.0
+	var triggered_atk2 := false
+	while state() == "attack" and n < 240:
+		if atk_st2.combo_index == 0 and not atk_st2._queued and atk_st2._elapsed / maxf(atk_st2._duration, 0.01) > 0.45:
+			await tap("attack")
+		elif atk_st2.combo_index == 1:
+			triggered_atk2 = true
+			atk2_frames += 1
+			var spd_now := absf(ap.get_playing_speed())
+			atk2_min_spd = minf(atk2_min_spd, spd_now)
+			atk2_max_spd = maxf(atk2_max_spd, spd_now)
+			var cur_pos := ap.current_animation_position
+			if cur_pos + 0.002 < atk2_last_pos:
+				atk2_monotonic = false
+			atk2_last_pos = cur_pos
+			await physics_frame
+		else:
+			await physics_frame
+		n += 1
+	var atk2_duration := float(atk2_frames) / 60.0
+	check(triggered_atk2 and atk2_monotonic and atk2_duration < 0.85 and atk2_max_spd > atk2_min_spd, "Attack_hammer2 mượt mà không tua lại, nâng & đập nhanh dứt khoát (%.2fs, speed %.2f..%.2f)" % [atk2_duration, atk2_min_spd, atk2_max_spd])
+	var imp_vfx := foxy.last_hammer_impact_vfx
+	var has_imp_parts := imp_vfx != null and is_instance_valid(imp_vfx) and imp_vfx.get_node_or_null("ImpactCraterDecal") != null and imp_vfx.get_node_or_null("ShockwaveRing") != null and imp_vfx.get_node_or_null("ImpactCrown") != null
+	check(has_imp_parts, "Attack_hammer2 đập xuống tạo vùng hiệu ứng mới (nứt chấn động + vòng sóng xung kích + vành khí 3D)")
+	if is_instance_valid(imp_vfx):
+		imp_vfx.queue_free()
+
+	# Hold_hammer: Ki Aura kiểu Songoku tăng nhẹ uy lực qua Mốc 1 (0.5s) -> Mốc 2 (1.2s) -> Mốc 3 (2.4s) (gọn gàng, không bùng nổ quá mức)
+	var h_ki = foxy.fsm.states.hold
+	check(is_equal_approx(h_ki.hammer_tier1_time, 0.5) and is_equal_approx(h_ki.hammer_tier2_time, 1.2) and is_equal_approx(h_ki.hammer_tier3_time, 2.4), "thời gian các mốc Hold Búa = 0.5s / 1.2s / 2.4s (thực tế: %.1f / %.1f / %.1f)" % [h_ki.hammer_tier1_time, h_ki.hammer_tier2_time, h_ki.hammer_tier3_time])
+
+	# Kiểm tra VFX Búa dùng khối khí 3D ("volume") màu cam-đồng riêng biệt so với vệt Kiếm ("ribbon")
+	var hm_cfg: Dictionary = foxy.weapon_trail.weapon_configs.get(&"Hammer", {})
+	var sw_cfg: Dictionary = foxy.weapon_trail.weapon_configs.get(&"Sword", {})
+	check(hm_cfg.get("style", &"") == &"volume" and sw_cfg.get("style", &"") == &"ribbon" and not (hm_cfg.get("color", Color.WHITE) as Color).is_equal_approx(sw_cfg.get("color", Color.WHITE) as Color), "VFX Búa dùng khối khí 3D (volume) khác hẳn vệt Kiếm (ribbon) và đổi sắc màu riêng")
+
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	foxy.set_passive(20)
+	Input.action_press("attack")
+	await frames(38) # Mốc 1 (0.5s)
+	var ki_node: Node3D = h_ki.aura_node
+	var has_ki_parts := ki_node != null and ki_node.get_node_or_null("KiInnerFlameShell") != null and ki_node.get_node_or_null("KiFlameWisps") != null and ki_node.get_node_or_null("AuraRing") != null
+	var shell_node := ki_node.get_node_or_null("KiInnerFlameShell") as MeshInstance3D if ki_node != null else null
+	var scale_t1 := shell_node.scale.x if shell_node != null else 0.0
+	await frames(42) # Tổng ~1.33s -> Mốc 2 (1.2s)
+	var scale_t2 := shell_node.scale.x if shell_node != null else 0.0
+	var tier2_ok: bool = h_ki.charge_tier == 2
+	Input.action_release("attack")
+	await frames(2)
+	var trail_override_col: Color = foxy.weapon_trail._override_color
+	var trail_override_on: bool = foxy.weapon_trail._override_active
+	check(trail_override_on and trail_override_col.is_equal_approx(h_ki.hammer_tier2_aura_color), "khi buông Hold ở Mốc 2, khối khí của Búa mang đúng màu Vàng của Mốc 2")
+	n = 0
+	while state() == "knockup" and n < 90:
+		await physics_frame
+		n += 1
+	var cr_t2: Node3D = foxy.last_hammer_crater
+	var crown_t2 := cr_t2.get_node_or_null("TierBlastCrown") as MeshInstance3D if is_instance_valid(cr_t2) else null
+	var crater_col_ok := false
+	if is_instance_valid(cr_t2):
+		var c_decal := cr_t2.get_node_or_null("CraterDecal") as MeshInstance3D
+		if c_decal != null and c_decal.material_override is ShaderMaterial:
+			var gc: Color = (c_decal.material_override as ShaderMaterial).get_shader_parameter("glow_color")
+			crater_col_ok = gc.is_equal_approx(h_ki.hammer_tier2_aura_color) and crown_t2 != null
+		cr_t2.queue_free()
+	check(crater_col_ok, "VFX va chạm khi thả Hold Mốc 2 (nứt đất + vòng sóng + vành khí 3D) mang đúng màu Vàng của Mốc 2")
+
+	# Kiểm tra Mốc 3 (2.4s)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	foxy.set_passive(20)
+	Input.action_press("attack")
+	await frames(152) # ~2.53s -> Mốc 3 (2.4s)
+	var ki_node3: Node3D = h_ki.aura_node
+	var shell_node3 := ki_node3.get_node_or_null("KiInnerFlameShell") as MeshInstance3D if ki_node3 != null else null
+	var scale_t3 := shell_node3.scale.x if shell_node3 != null else 0.0
+	check(has_ki_parts, "Hold_hammer dùng Goku Ki Aura gồm vỏ lửa khí shader + dải lửa đứng + vòng áp suất chân")
+	check(tier2_ok and h_ki.charge_tier == 3 and scale_t1 > 0.9 and scale_t2 > scale_t1 and scale_t3 > scale_t2 and scale_t3 <= 1.45, "Ki Aura tăng uy lực vừa phải, gọn gàng qua từng mốc (t1=%.2f < t2=%.2f < t3=%.2f)" % [scale_t1, scale_t2, scale_t3])
+	Input.action_release("attack")
+	await frames(2)
+	check(foxy.weapon_trail._override_active and foxy.weapon_trail._override_color.is_equal_approx(h_ki.hammer_tier3_aura_color), "khi buông Hold ở Mốc 3, khối khí của Búa mang đúng màu Đỏ của Mốc 3")
+	n = 0
+	while state() == "knockup" and n < 90:
+		await physics_frame
+		n += 1
+	if is_instance_valid(foxy.last_hammer_crater):
+		foxy.last_hammer_crater.queue_free()
+	check(not foxy.weapon_trail._override_active, "thoát Knockup_hammer tự khôi phục màu khối khí mặc định của Búa")
+
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	await frames(2)
+
+	print("[20] Hold Kiếm X-glint + Getsuga Wave + tăng tầm phát hiện + ZZZ chạy 0.8x / sau Dash 1.1x (cả 4 vũ khí)")
+	foxy.set_passive(20)
+	# 20a & 20b: Sword Hold phát dấu X lóa sáng, buông ra animation Knockup nhanh hơn, tự khóa mục tiêu ở tầm Skill E Quạt (16.2m) và chém ra Getsuga Wave
+	await reset_at(Vector3(0.0, 0.0, 6.0), Vector3.BACK) # quay +Z, quái ở -X cách 16.2m (vùng thoáng, trong tầm E Quạt 18.5m)
+	var getsuga_mob := _make_mob(Vector3(-16.2, 0.05, 6.0), 150.0)
+	getsuga_mob.speed = 0.0
+	var g_hp0 := getsuga_mob.hp
+	var hold_s = foxy.fsm.states.hold
+	var ku_s = foxy.fsm.states.knockup
+	check(ku_s.animation_speed >= 2.2, "tốc độ animation Knockup Kiếm được tăng nhanh (>= 2.2, thực tế: %.2f)" % ku_s.animation_speed)
+	Input.action_press("attack")
+	await frames(66) # ~1.1s -> đã nạp Hold Kiếm
+	var cross_node: Node3D = hold_s.sword_cross_node
+	var has_cross_parts := cross_node != null and is_instance_valid(cross_node) and cross_node.get_node_or_null("SwordCrossFlare") != null and cross_node.get_node_or_null("SwordCrossLight") != null
+	var tip_dist := cross_node.global_position.distance_to(foxy.get_sword_tip_world_position()) if has_cross_parts else 999.0
+	check(state() == "hold" and hold_s.is_charged and has_cross_parts and tip_dist < 0.08, "Hold Kiếm hiện tia lóa sáng dấu X ở mũi kiếm (has_parts=%s, dist=%.3f)" % [str(has_cross_parts), tip_dist])
+	Input.action_release("attack")
+	await frames(2)
+	check(state() == "knockup" and foxy.last_sword_knockup_target == getsuga_mob and foxy.forward().x < -0.95, "buông Hold Kiếm tự phát hiện mục tiêu trong tầm E Quạt (16.2m) và quay mặt về quái (fx=%.2f)" % foxy.forward().x)
+	var saw_getsuga := false
+	n = 0
+	while state() == "knockup" and n < 50:
+		if foxy.last_getsuga_wave != null and is_instance_valid(foxy.last_getsuga_wave):
+			saw_getsuga = true
+		await physics_frame
+		n += 1
+	check(saw_getsuga and foxy.last_getsuga_wave != null, "buông Hold Kiếm chém ra luồng kiếm khí Getsuga Tenshou")
+	for _i in range(42):
+		await physics_frame
+	check(getsuga_mob.hp < g_hp0, "luồng kiếm khí Getsuga bay thẳng trúng quái ở cự ly 16.2m (hp %.1f -> %.1f)" % [g_hp0, getsuga_mob.hp])
+	if is_instance_valid(foxy.last_getsuga_wave):
+		foxy.last_getsuga_wave.queue_free()
+	getsuga_mob.queue_free()
+
+	# 20c: Tăng tầm phát hiện Fan E (>= 18.5m) và Hammer Hold-leap (>= 13.0m)
+	check(foxy.skill_e_detect_radius >= 18.5 and foxy.hammer_knockup_leap_range >= 13.0, "tăng tầm phát hiện E Quạt (%.1fm) và tầm nhảy Hold Búa (%.1fm)" % [foxy.skill_e_detect_radius, foxy.hammer_knockup_leap_range])
+	foxy.switch_weapon(Foxy3D.WEAPON_FAN)
+	foxy.set_passive(20)
+	await reset_at(Vector3(0.0, 0.0, 6.0), Vector3.BACK)
+	var extra_fan_mob := _make_mob(Vector3(-17.0, 0.05, 6.0), 120.0)
+	extra_fan_mob.speed = 0.0
+	await tap("skill_e")
+	check(foxy.fsm.states.skill_e.last_skill_target == extra_fan_mob, "E Quạt phát hiện mục tiêu ở tầm xa mới 17.0m")
+	n = 0
+	while state() == "skill_e" and n < 90:
+		await physics_frame
+		n += 1
+	if is_instance_valid(foxy.fsm.states.skill_e.last_tornado):
+		foxy.fsm.states.skill_e.last_tornado.queue_free()
+	extra_fan_mob.queue_free()
+
+	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+	foxy.set_passive(20)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	var far_leap_mob := _make_mob(Vector3(11.2, 0.05, 4.0), 150.0)
+	far_leap_mob.speed = 0.0
+	var far_leap_hp0 := far_leap_mob.hp
+	Input.action_press("attack")
+	await frames(38)
+	Input.action_release("attack")
+	await frames(2)
+	check(ku_s.last_hammer_leap_target == far_leap_mob, "Hold Búa phát hiện quái ở tầm xa mới 11.2m để nhảy bổ tới")
+	n = 0
+	while state() == "knockup" and n < 90:
+		await physics_frame
+		n += 1
+	await frames(4)
+	check(far_leap_mob.hp < far_leap_hp0, "nhảy bổ Búa ở cự ly 11.2m đập trúng mục tiêu (hp %.1f -> %.1f)" % [far_leap_hp0, far_leap_mob.hp])
+	if is_instance_valid(foxy.last_hammer_crater):
+		foxy.last_hammer_crater.queue_free()
+	far_leap_mob.queue_free()
+
+	# 20d: ZZZ normal 0.8x vs post-Dash 1.1x -> thả phím dừng hẳn reset về 0.8x cho cả 4 vũ khí
+	var zzz_specs := [
+		[Foxy3D.WEAPON_SWORD, 5.4, 9.0],
+		[Foxy3D.WEAPON_FAN, 6.48, 11.7],
+		[Foxy3D.WEAPON_HAMMER, 2.88 / 0.8, 9.0],
+		[Foxy3D.WEAPON_GUN, 5.4, 9.0],
+	]
+	for spec in zzz_specs:
+		var w: StringName = spec[0]
+		var base_anim_spd: float = float(spec[1])
+		var base_mv_spd: float = float(spec[2])
+		foxy.switch_weapon(w)
+		await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+		foxy._dash_cd = 0.0
+		# Bình thường: 0.8x
+		Input.action_press("right")
+		await frames(16)
+		var norm_anim := absf(ap.get_playing_speed())
+		var norm_vx := foxy.velocity.x
+		check(not foxy.is_sprinting and is_equal_approx(norm_anim, base_anim_spd * 0.8) and is_equal_approx(foxy.movement_speed, base_mv_spd * 0.8), "%s bình thường: speed=%.2f (0.8x), anim=%.3f" % [w, foxy.movement_speed, norm_anim])
+		# Bấm Dash ngay khi đang giữ hướng chạy -> sau Dash chuyển sang chạy nhanh 1.1x
+		foxy._dash_cd = 0.0
+		await tap("dash")
+		n = 0
+		while state() == "dash" and n < 50:
+			await physics_frame
+			n += 1
+		await frames(14)
+		var sprint_anim := absf(ap.get_playing_speed())
+		var sprint_vx := foxy.velocity.x
+		check(state() == "move" and foxy.is_sprinting and is_equal_approx(sprint_anim, base_anim_spd * 1.1) and sprint_vx > norm_vx + 1.8, "%s sau Dash giữ phím → chạy nhanh 1.1x (anim %.3f -> %.3f, vx %.2f -> %.2f)" % [w, norm_anim, sprint_anim, norm_vx, sprint_vx])
+		# Thả phím di chuyển ra đứng yên -> bắt đầu chạy lại sẽ chậm 0.8x như cũ
+		Input.action_release("right")
+		await frames(18)
+		check(state() == "idle" and not foxy.is_sprinting, "%s thả phím đứng yên tắt sprint" % w)
+		Input.action_press("right")
+		await frames(12)
+		var reset_anim := absf(ap.get_playing_speed())
+		check(not foxy.is_sprinting and is_equal_approx(reset_anim, base_anim_spd * 0.8), "%s di chuyển lại sau khi đứng yên trở về 0.8x (anim=%.3f)" % [w, reset_anim])
+		Input.action_release("right")
+
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	await frames(2)
+
+	await _test_passive_stack()
+	await _test_stamina_genshin()
 
 	release_all()
 	print("\nKẾT QUẢ: %d PASS, %d FAIL" % [passes, failures.size()])
@@ -947,7 +1558,21 @@ func _test_cancel() -> void:
 	check(state() == "attack", "bấm chém → attack")
 	await tap("dash")
 	check(state() == "dash", "kiếm: đang chém bấm lướt → ngắt sang lướt ngay (state=%s)" % state())
-	await frames(40)
+	var dash_held_end := false
+	for _df in range(20):
+		if state() != "dash":
+			break
+		if ap.current_animation == "Dash" and is_equal_approx(ap.get_playing_speed(), 0.0):
+			dash_held_end = true
+		await physics_frame
+	check(dash_held_end, "Dash tới frame cuối trong ~1/10 đầu và giữ pose cuối ở 9/10 còn lại")
+	await frames(20)
+	# Soft-lock an toàn nếu mục tiêu cũ đã bị free giữa combo
+	var temp_target := Node3D.new()
+	scene.add_child(temp_target)
+	temp_target.free()
+	var found_after_free := foxy.find_melee_target(Vector3.ZERO, temp_target)
+	check(found_after_free == null or is_instance_valid(found_after_free), "find_melee_target an toàn khi keep đã bị free")
 	# Kiếm: nhảy ngắt trước vùng sát thương
 	await reset_at(Vector3(0, 0, 0.2), Vector3.FORWARD)
 	await tap("attack")
@@ -1022,61 +1647,287 @@ func _count_bullets() -> int:
 	return c
 
 
+func _test_passive_stack() -> void:
+	print("[21] Hệ thống Nội Tại (Max 20, UI 10 hình tròn, tích đòn thường & combo x2, tiêu hao E=6 / Hold=8)")
+	var dummy_node := scene.get_node_or_null("TrainingDummy") as Node3D
+	var saved_dummy_pos := dummy_node.global_position if dummy_node != null else Vector3.ZERO
+	if dummy_node != null:
+		dummy_node.global_position = Vector3(-500.0, 0.0, -500.0)
+
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	foxy.set_passive(0)
+	check(foxy.get_passive() == 0 and foxy.passive_hud != null, "Nội tại khởi tạo = 0 và có UI 10 hình tròn PassiveStackHUD")
+
+	# Chưa đủ nội tại: E (<6) và Hold (<8) không kích hoạt được
+	await tap("skill_e")
+	check(state() == "idle" and foxy.get_passive() == 0, "Nội tại 0 (< 6): bấm E không thể dùng kỹ năng E (state=%s)" % state())
+	Input.action_press("attack")
+	await frames(16)
+	var held_blocked := state() != "hold"
+	Input.action_release("attack")
+	await frames(25)
+	foxy.set_passive(7)
+	Input.action_press("attack")
+	await frames(16)
+	held_blocked = held_blocked and state() != "hold"
+	Input.action_release("attack")
+	await frames(25)
+	check(held_blocked, "Nội tại < 8 (0 và 7): giữ chuột trái không vào Hold")
+
+	# Kiểm tra trạng thái 10 hình tròn trên UI tại 3, 10, 15, 20
+	foxy.set_passive(3)
+	check(foxy.passive_hud.get_circle_state(0) == 1 and foxy.passive_hud.get_circle_state(2) == 1 and foxy.passive_hud.get_circle_state(3) == 0, "UI Nội tại = 3: sáng đúng 3 hình tròn đầu (0..2 = sáng, 3 = tắt)")
+	foxy.set_passive(10)
+	check(foxy.passive_hud.get_circle_state(9) == 1, "UI Nội tại = 10: đủ 10 hình tròn sáng bên trong, chưa phát sáng viền")
+	foxy.set_passive(15)
+	check(foxy.passive_hud.get_circle_state(0) == 2 and foxy.passive_hud.get_circle_state(4) == 2 and foxy.passive_hud.get_circle_state(5) == 1 and foxy.passive_hud.get_circle_state(9) == 1, "UI Nội tại = 15: toàn bộ 10 hình sáng, 5 hình đầu phát sáng viền (state=2)")
+
+	# Kiếm: 3 đòn thường trúng mục tiêu (+3, +3, đòn cuối +6 = +12)
+	foxy.set_passive(0)
+	var p_mob := _make_mob(Vector3(0.0, 0.05, 5.4), 500.0)
+	p_mob.speed = 0.0
+	await frames(2)
+	var atk = foxy.fsm.states.attack
+	await tap("attack")
+	var n := 0
+	var step1_p := -1
+	var step2_p := -1
+	while state() == "attack" and n < 180:
+		if atk.combo_index == 0 and step1_p < 0 and atk._t() > atk._timing.z:
+			step1_p = foxy.get_passive()
+			await tap("attack")
+		elif atk.combo_index == 1 and step2_p < 0 and atk._t() > atk._timing.z:
+			step2_p = foxy.get_passive()
+			await tap("attack")
+		await physics_frame
+		n += 1
+	var step3_p := foxy.get_passive()
+	check(step1_p == 3 and step2_p == 6 and step3_p == 12, "Kiếm đánh thường 3 đòn trúng mục tiêu tích 3 -> 6 -> 12 (đòn cuối x2 = +6)")
+
+	# Búa: 2 đòn thường trúng mục tiêu (+5, đòn cuối +10 = +15) và trần tối đa 20
+	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	p_mob.global_position = Vector3(0.0, 0.05, 4.95)
+	foxy.set_passive(0)
+	await tap("attack")
+	n = 0
+	var hm1_p := -1
+	while state() == "attack" and n < 180:
+		if atk.combo_index == 0 and not atk._queued and atk._elapsed / maxf(atk._duration, 0.01) > 0.45:
+			await tap("attack")
+		if atk.combo_index == 1 and hm1_p < 0:
+			hm1_p = foxy.get_passive()
+		await physics_frame
+		n += 1
+	var hm2_p := foxy.get_passive()
+	check(hm1_p == 5 and hm2_p == 15, "Búa đánh thường 2 đòn trúng mục tiêu tích 5 -> 15 (đòn cuối x2 = +10) [thực tế %d -> %d]" % [hm1_p, hm2_p])
+	# Chặn trần max = 20
+	foxy.add_passive(10)
+	check(foxy.get_passive() == 20 and foxy.passive_hud.get_circle_state(9) == 2, "Nội tại đạt trần max 20 và toàn bộ 10 hình tròn đều phát sáng viền (state=2)")
+
+	# Quạt: 3 đòn thường trúng mục tiêu (+3, +3, +6 = +12)
+	foxy.switch_weapon(Foxy3D.WEAPON_FAN)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	p_mob.global_position = Vector3(0.0, 0.05, 5.4)
+	foxy.set_passive(0)
+	await tap("attack")
+	n = 0
+	var fn1_p := -1
+	var fn2_p := -1
+	while state() == "attack" and n < 200:
+		if atk.combo_index == 0 and fn1_p < 0 and atk._t() > atk._timing.z:
+			fn1_p = foxy.get_passive()
+			await tap("attack")
+		elif atk.combo_index == 1 and fn2_p < 0 and atk._t() > atk._timing.z:
+			fn2_p = foxy.get_passive()
+			await tap("attack")
+		await physics_frame
+		n += 1
+	await frames(8)
+	var fn3_p := foxy.get_passive()
+	check(fn1_p == 3 and fn2_p == 6 and fn3_p == 12, "Quạt đánh thường 3 đòn trúng mục tiêu tích 3 -> 6 -> 12 (đòn cuối x2 = +6)")
+
+	# Súng: không có chuỗi combo -> mỗi viên đạn bắn thường trúng mục tiêu tích +3
+	foxy.switch_weapon(Foxy3D.WEAPON_GUN)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	p_mob.global_position = Vector3(0.0, 0.05, 9.5)
+	foxy.gun_ammo = foxy.gun_max_ammo
+	foxy.set_passive(0)
+	await tap("attack")
+	await frames(18)
+	var g1_p := foxy.get_passive()
+	await tap("attack")
+	await frames(18)
+	var g2_p := foxy.get_passive()
+	check(g1_p == 3 and g2_p == 6, "Súng bắn thường không chuỗi combo: mỗi phát trúng tích +3 (%d -> %d)" % [g1_p, g2_p])
+
+	# Tiêu hao nội tại: E tiêu 6 (và không tích lại từ bão kiếm), Hold tiêu 8 (hủy Hold sớm không mất)
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	p_mob.global_position = Vector3(0.0, 0.05, 5.4)
+	foxy.set_passive(16)
+	Input.action_press("skill_e")
+	await frames(8)
+	Input.action_release("skill_e")
+	n = 0
+	while state() == "skill_e" and n < 240:
+		await physics_frame
+		n += 1
+	check(foxy.get_passive() == 10, "Skill E tiêu thụ đúng 6 nội tại (16 -> %d) và chiêu E không tích thêm nội tại" % foxy.get_passive())
+
+	# Hủy Hold sớm không mất nội tại, Hold đủ lực thả ra mới tiêu 8
+	p_mob.global_position = Vector3(0.0, 0.05, 11.0)
+	p_mob.velocity = Vector3.ZERO
+	await frames(2)
+	Input.action_press("attack")
+	await frames(25)
+	Input.action_release("attack")
+	await frames(4)
+	check(foxy.get_passive() == 10, "Hủy Hold trước khi tụ xong không bị trừ nội tại (vẫn = %d)" % foxy.get_passive())
+	Input.action_press("attack")
+	await frames(66)
+	Input.action_release("attack")
+	n = 0
+	while state() == "knockup" and n < 60:
+		await physics_frame
+		n += 1
+	await frames(10)
+	check(foxy.get_passive() == 2, "Buông Hold đủ lực thành Knockup tiêu thụ đúng 8 nội tại (10 -> %d)" % foxy.get_passive())
+
+	# Súng nhấp E cường hóa tiêu 6, tắt miễn phí
+	foxy.switch_weapon(Foxy3D.WEAPON_GUN)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	foxy.set_gun_enhanced(false)
+	foxy.set_passive(6)
+	await tap("skill_e")
+	await frames(2)
+	check(foxy.is_gun_enhanced and foxy.get_passive() == 0, "Súng bật cường hóa E tiêu thụ 6 nội tại (6 -> %d)" % foxy.get_passive())
+	await tap("skill_e")
+	await frames(2)
+	check(not foxy.is_gun_enhanced and foxy.get_passive() == 0, "Súng tắt cường hóa E miễn phí")
+
+	# Tùy chỉnh mức tiêu thụ riêng theo từng vũ khí
+	foxy.switch_weapon(Foxy3D.WEAPON_FAN)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	var saved_fan_e_cost := foxy.get_passive_e_cost(Foxy3D.WEAPON_FAN)
+	foxy.passive_e_cost_per_weapon[Foxy3D.WEAPON_FAN] = 10
+	foxy.set_passive(8)
+	await tap("skill_e")
+	check(state() == "idle" and foxy.get_passive() == 8, "Cấu hình riêng mức tiêu E của Quạt = 10: có 8 không đủ để dùng E")
+	foxy.set_passive(10)
+	await tap("skill_e")
+	check(state() == "skill_e" and foxy.get_passive() == 0, "Có 10 nội tại → dùng E Quạt cấu hình riêng tiêu sạch 10 -> 0")
+	n = 0
+	while state() == "skill_e" and n < 90:
+		await physics_frame
+		n += 1
+	if is_instance_valid(foxy.fsm.states.skill_e.last_tornado):
+		foxy.fsm.states.skill_e.last_tornado.queue_free()
+	foxy.passive_e_cost_per_weapon[Foxy3D.WEAPON_FAN] = saved_fan_e_cost
+
+	p_mob.queue_free()
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	foxy.set_passive(0)
+	if dummy_node != null:
+		dummy_node.global_position = saved_dummy_pos
+
+
 func _test_gun() -> void:
-	print("[14] Súng (Gun): đổi vũ khí, Skill E cường hóa, combo bắn tự nhắm, Hold → Kameha, Gun_dash kiểu Billy")
+	print("[14] Súng (Gun): nhấp E cường hóa, bắn đơn / liên thanh vừa đi vừa bắn, tự ngắm xa, hết 20 viên reload, giữ E Kameha + ánh sáng")
+	foxy.set_passive(20)
+	var dummy_node := scene.get_node_or_null("TrainingDummy") as Node3D
+	var saved_dummy_pos := dummy_node.global_position if dummy_node != null else Vector3.ZERO
+	if dummy_node != null:
+		dummy_node.global_position = Vector3(-500.0, 0.0, -500.0)
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	check(foxy.switch_weapon(Foxy3D.WEAPON_GUN), "switch_weapon(Gun) thành công")
+	foxy.gun_ammo = foxy.gun_max_ammo
+	foxy.gun_reload_count = 0
 	var gun_node := foxy.get_gun_node()
 	check(gun_node != null and gun_node.visible, "WeaponHolder có node Gun và đang hiện")
 	check(gun_node != null and gun_node.find_child("MuzzlePoint", true, false) != null, "Gun có MuzzlePoint ở đầu nòng")
 	await frames(6)
 	check(ap.current_animation == "Idle_gun", "cầm Gun đứng yên phát Idle_gun (anim=%s)" % ap.current_animation)
 
-	# --- Skill E: bật / tắt cường hóa ---
+	# --- Skill E nhấp nhanh: bật / tắt cường hóa ---
 	foxy.set_gun_enhanced(false)
 	await tap("skill_e")
-	check(foxy.is_gun_enhanced and foxy.gun_enhance_aura_node != null and foxy.gun_enhance_aura_node.visible, "bấm E lần 1 → bật cường hóa, quanh súng phát sáng")
-	check(state() != "skill_e", "E khi cầm Gun không khóa nhân vật (state=%s)" % state())
+	await frames(2)
+	check(foxy.is_gun_enhanced and foxy.gun_enhance_aura_node != null and foxy.gun_enhance_aura_node.visible, "nhấp E lần 1 → bật cường hóa, quanh súng phát sáng")
+	check(state() != "skill_e" and state() != "hold", "nhấp E không khóa hay vào Hold (state=%s)" % state())
 	await frames(4)
 	check(foxy.is_gun_enhanced, "giữ nguyên trạng thái bật (không tự đảo mỗi frame)")
 	await tap("skill_e")
-	check(not foxy.is_gun_enhanced and not foxy.gun_enhance_aura_node.visible, "bấm E lần 2 → tắt cường hóa và tắt phát sáng")
+	await frames(2)
+	check(not foxy.is_gun_enhanced and not foxy.gun_enhance_aura_node.visible, "nhấp E lần 2 → tắt cường hóa và tắt phát sáng")
 
-	# --- Combo bắn tự nhắm ---
-	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
-	var aim_mob := _make_mob(Vector3(6.0, 0.05, 4.0), 200.0)   # đứng bên phải (+X), Foxy đang nhìn +Z
+	# --- Nhấn chuột trái: bắn 1 viên + tự ngắm tầm xa (> 20m) ---
+	await reset_at(Vector3(-4.0, 0, 4.0), Vector3.BACK)
+	foxy.gun_ammo = foxy.gun_max_ammo
+	var far_mob := _make_mob(Vector3(17.0, 0.05, 4.0), 200.0)   # đứng xa 21m bên phải (+X), nằm trong sàn [-20, 20]
 	await frames(3)
-	var hp0 := aim_mob.hp
+	var hp0 := far_mob.hp
 	var atk_st = foxy.fsm.states.attack
 	await tap("attack")
 	await frames(1)
-	check(state() == "attack" and ap.current_animation == "Attack_gun1", "bấm chuột trái phát Attack_gun1 (anim=%s)" % ap.current_animation)
-	check(foxy.forward().x > 0.95, "bấm chuột trái tự quay về mục tiêu gần nhất (forward=%s)" % foxy.forward())
-	check(atk_st.gun_shots_fired_in_swing == 0, "Attack_gun1 chưa bắn khi súng chưa giật lên")
-	var seen: Array[String] = []
-	var bullet_speed_ok := false
+	check(state() == "attack" and ap.current_animation == "Shoot_gun", "nhấn chuột trái phát Shoot_gun (anim=%s)" % ap.current_animation)
+	check(foxy.forward().x > 0.95, "nhấn chuột trái tự quay nhắm mục tiêu ở xa 21m (forward=%s)" % foxy.forward())
+	check(atk_st.total_gun_shots_in_combo == 1 and foxy.gun_ammo == 19, "nhấn chuột trái bắn đúng 1 viên (shots=%d, ammo=%d)" % [atk_st.total_gun_shots_in_combo, foxy.gun_ammo])
+	check(is_instance_valid(atk_st.last_gun_bullet) and atk_st.last_gun_bullet.speed >= 35.0, "đạn là đạn tốc độ cao (không hitscan)")
+	await frames(42)
+	check(far_mob.hp < hp0, "đạn bắn tầm xa 21m bay trúng quái (hp %.1f → %.1f)" % [hp0, far_mob.hp])
+	far_mob.queue_free()
+
+	# --- Nhấn giữ chuột trái + di chuyển ngược hướng: bắn liên thanh, vừa đi chậm vừa xoay bắn mục tiêu ---
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	foxy.gun_ammo = foxy.gun_max_ammo
+	var aim_mob := _make_mob(Vector3(10.0, 0.05, 4.0), 500.0)
+	await frames(3)
+	var hp_rapid0 := aim_mob.hp
+	Input.action_press("left")
+	Input.action_press("attack")
+	await frames(18)
+	var saw_run_shoot := (state() == "attack" and ap.current_animation == "Run_shoot_gun")
+	var faced_target_while_walking_away := foxy.forward().x > 0.90
+	var moved_left := foxy.global_position.x < -0.35
+	var slow_walk_speed := foxy.horizontal_speed() < foxy.get_weapon_movement_speed() * 0.78
+	await frames(22)
+	var fired_multi: bool = atk_st.total_gun_shots_in_combo >= 4
+	Input.action_release("attack")
+	Input.action_release("left")
+	await frames(15)
+	check(saw_run_shoot, "vừa đi vừa giữ bắn phát Run_shoot_gun")
+	check(faced_target_while_walking_away, "đi hướng khác (-X) nhưng người vẫn xoay bắn mục tiêu (+X)")
+	check(moved_left and slow_walk_speed, "vừa bắn vừa di chuyển được với tốc độ chậm (x=%.2f)" % foxy.global_position.x)
+	check(fired_multi, "giữ chuột trái xả đạn liên tục (%d viên)" % atk_st.total_gun_shots_in_combo)
+	check(aim_mob.hp < hp_rapid0, "đạn liên thanh trúng quái (hp %.1f → %.1f)" % [hp_rapid0, aim_mob.hp])
+
+	# --- Bắn hết 20 viên tự động Reload_gun và hồi lại 20 viên ---
+	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	foxy.gun_ammo = 20
+	foxy.gun_reload_count = 0
+	await frames(2)
+	Input.action_press("attack")
+	var reload_started := false
+	var reload_anim_ok := false
 	var n := 0
-	while state() == "attack" and n < 360:
-		var cur := ap.current_animation
-		if not cur.is_empty() and (seen.is_empty() or seen[-1] != cur):
-			seen.append(cur)
-		if is_instance_valid(atk_st.last_gun_bullet):
-			var b: GunBullet = atk_st.last_gun_bullet
-			if b.speed >= 30.0 and b._traveled > 0.0 and b._traveled < 5.0:
-				bullet_speed_ok = true
-		if atk_st.combo_index < 2 and not atk_st._queued and atk_st._t() > atk_st._timing.y + 0.02:
-			await tap("attack")
-		else:
-			await physics_frame
+	while n < 240:
+		await physics_frame
 		n += 1
-	check(seen == ["Attack_gun1", "Attack_gun2", "Attack_gun3"], "combo 3 đòn của Súng: %s" % [seen])
-	check(atk_st.total_gun_shots_in_combo == 5, "Attack_gun1 1 viên + Attack_gun2 1 viên + Attack_gun3 3 viên = 5 (thực tế %d)" % atk_st.total_gun_shots_in_combo)
-	var r: Array[float] = atk_st.gun_shot_ratios_fired
-	var sync_ok := r.size() == 5 and absf(r[0] - 0.70) < 0.04 and absf(r[1] - 0.717) < 0.04 and absf(r[2] - 0.333) < 0.04 and absf(r[3] - 0.50) < 0.04 and absf(r[4] - 0.65) < 0.04
-	check(sync_ok, "đạn bay ra khớp frame súng giật (ratios=%s)" % [r])
-	check(bullet_speed_ok, "đạn là đạn bay tốc độ cao (không hitscan)")
-	await frames(20)
-	check(aim_mob.hp < hp0, "đạn tự nhắm trúng quái bên hông (hp %.1f → %.1f)" % [hp0, aim_mob.hp])
+		if foxy.is_reloading_gun:
+			reload_started = true
+			reload_anim_ok = (ap.current_animation == "Reload_gun")
+			break
+	check(reload_started and foxy.gun_ammo == 0, "bắn hết 20 viên tự kích hoạt reload (ammo=%d)" % foxy.gun_ammo)
+	check(reload_anim_ok, "đang reload phát animation Reload_gun (anim=%s)" % ap.current_animation)
+	var wait_reload := 0
+	while foxy.is_reloading_gun and wait_reload < 90:
+		await physics_frame
+		wait_reload += 1
+	Input.action_release("attack")
+	await frames(6)
+	check(not foxy.is_reloading_gun and foxy.gun_ammo == 20 and foxy.gun_reload_count >= 1, "reload xong hồi lại đủ 20 viên (ammo=%d, count=%d)" % [foxy.gun_ammo, foxy.gun_reload_count])
 
 	# --- Đạn cường hóa đẩy lùi ---
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
@@ -1093,25 +1944,30 @@ func _test_gun() -> void:
 	foxy.set_gun_enhanced(false)
 	aim_mob.queue_free()
 
-	# --- Hold_gun → nòng sáng → Knockup_gun Kameha xuyên thấu ---
+	# --- Giữ E → Hold_gun (tụ Kameha + tối cảnh & sáng xanh phía trước) → buông E → Knockup_gun Kameha xuyên thấu ---
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
+	var test_dl := DirectionalLight3D.new()
+	test_dl.light_energy = 1.6
+	scene.add_child(test_dl)
 	var line_mobs: Array[LowPolyMob] = []
 	var line_hp: Array[float] = []
-	for z in [7.0, 10.0, 13.0]:
+	for z in [7.0, 11.0, 15.0]:
 		var m := _make_mob(Vector3(0.0, 0.05, z), 200.0)
 		line_mobs.append(m)
 		line_hp.append(m.hp)
 	await frames(3)
-	Input.action_press("attack")
-	await frames(36)
-	check(state() == "hold" and ap.current_animation == "Hold_gun", "cầm Gun giữ chuột trái phát Hold_gun (anim=%s)" % ap.current_animation)
-	check(not foxy.is_gun_barrel_glowing, "giữ chưa đủ 1s nòng súng chưa sáng")
-	await frames(36)
-	check(foxy.is_gun_barrel_glowing and foxy.gun_barrel_glow_node != null and foxy.gun_barrel_glow_node.visible, "giữ quá 1s nòng súng phát sáng nhẹ")
-	Input.action_release("attack")
+	Input.action_press("skill_e")
+	await frames(16)
+	check(state() == "hold" and ap.current_animation == "Hold_gun", "cầm Gun giữ E phát Hold_gun (anim=%s)" % ap.current_animation)
+	check(foxy.is_gun_barrel_glowing and foxy.gun_barrel_glow_node is GunKamehaChargeVFX and foxy.gun_barrel_glow_node.visible, "đang giữ E tụ lực cầu Kameha ở đầu nòng")
+	check(foxy.is_gun_kameha_lighting_active and test_dl.light_energy < 1.0, "Hold Súng hạ sáng môi trường xung quanh (energy=%.2f)" % test_dl.light_energy)
+	check(foxy._kameha_front_light != null and foxy._kameha_front_light.visible and foxy._kameha_front_light.position.z > 0.5, "có nguồn sáng xanh đặt phía trước mặt Foxy (sau lưng tối)")
+	await frames(56)
+	check(foxy.fsm.states.hold.is_charged, "giữ E >= 1s đạt trạng thái đầy lực Kameha")
+	Input.action_release("skill_e")
 	await frames(2)
-	check(state() == "knockup" and ap.current_animation == "Knockup_gun", "thả sau 1s phát Knockup_gun (anim=%s)" % ap.current_animation)
-	check(not foxy.is_gun_barrel_glowing, "thả chuột tắt sáng nòng súng")
+	check(state() == "knockup" and ap.current_animation == "Knockup_gun", "thả E sau >= 1s phát Knockup_gun (anim=%s)" % ap.current_animation)
+	check(not foxy.is_gun_barrel_glowing, "thả E tắt cầu tụ lực đầu nòng")
 	var ku_st = foxy.fsm.states.knockup
 	n = 0
 	while state() == "knockup" and n < 90:
@@ -1124,6 +1980,8 @@ func _test_gun() -> void:
 			all_hit = false
 	check(ku_st._kameha_spawned, "Knockup_gun bắn luồng Kameha")
 	check(all_hit, "Kameha xuyên thấu trúng cả 3 quái trên một đường thẳng")
+	check(not foxy.is_gun_kameha_lighting_active and is_equal_approx(test_dl.light_energy, 1.6), "bắn xong khôi phục độ sáng môi trường ban đầu (%.2f)" % test_dl.light_energy)
+	test_dl.queue_free()
 	for m in line_mobs:
 		m.queue_free()
 
@@ -1170,6 +2028,7 @@ func _test_gun() -> void:
 	Input.action_press("right")
 	await frames(4)
 	check(state() == "move" and ap.current_animation == "Run_gun", "cầm Gun di chuyển phát Run_gun (anim=%s)" % ap.current_animation)
+	check(is_equal_approx(ap.get_playing_speed(), 4.32), "Run_gun bình thường phát với speed = 4.32 (5.4 * 0.8, thực tế: %.2f)" % ap.get_playing_speed())
 	Input.action_release("right")
 	await frames(6)
 	await tap("jump")
@@ -1188,3 +2047,122 @@ func _test_gun() -> void:
 	check(state() == "hurt" and ap.current_animation == "Hurt_gun", "cầm Gun trúng đòn phát Hurt_gun (anim=%s)" % ap.current_animation)
 	foxy.revive()
 	await frames(4)
+	if dummy_node != null:
+		dummy_node.global_position = saved_dummy_pos
+
+
+func _test_stamina_genshin() -> void:
+	print("[22] Hệ thống Thể Lực kiểu Genshin (1 thanh mảnh, Max 60, không số, 3 màu xanh/vàng/đỏ, Dash -10, Chạy -10/s)")
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	foxy._stamina_regen_delay_timer = 0.0
+	foxy.set_stamina(foxy.max_stamina)
+	foxy._dash_cd = 0.0
+
+	check(is_equal_approx(foxy.max_stamina, 60.0) and is_equal_approx(foxy.get_stamina(), 60.0), "Thể lực tối đa và khởi đầu = 60.0 (max=%.1f, cur=%.1f)" % [foxy.max_stamina, foxy.get_stamina()])
+	check(is_equal_approx(foxy.stamina_dash_cost, 10.0) and is_equal_approx(foxy.stamina_sprint_cost_per_sec, 10.0), "Chi phí chuẩn: Dash = 10/lần, Chạy nhanh = 10/giây")
+	check(foxy.stamina_hud != null and is_instance_valid(foxy.stamina_hud) and foxy.stamina_hud.get_child_count() == 0, "StaminaBarHUD kiểu Genshin hiển thị 1 thanh duy nhất và không có chữ/số")
+	await frames(60)
+	check(not foxy.stamina_hud.visible and foxy.stamina_hud.modulate.a <= 0.01, "Khi thể lực đầy 100%% thì thanh thể lực tự ẩn đi (visible=%s, a=%.2f)" % [str(foxy.stamina_hud.visible), foxy.stamina_hud.modulate.a])
+
+	# Kiểm tra 3 ngưỡng màu: 70-100% xanh, 30-70% vàng, 0-30% đỏ
+	check(is_equal_approx(foxy.stamina_hud.get_total_ratio(), 1.0) and foxy.stamina_hud.get_stamina_color_tier() == "green", "UI 100%% (60/60) → màu xanh (tier=%s)" % foxy.stamina_hud.get_stamina_color_tier())
+	foxy._stamina_regen_delay_timer = 1.0
+	foxy.set_stamina(42.0) # đúng 70%
+	await frames(2)
+	check(foxy.stamina_hud.visible and foxy.stamina_hud.modulate.a > 0.1, "Khi thể lực tiêu hao/hồi (< 100%%) thì thanh thể lực hiện lên (visible=%s, a=%.2f)" % [str(foxy.stamina_hud.visible), foxy.stamina_hud.modulate.a])
+	check(is_equal_approx(foxy.stamina_hud.get_total_ratio(), 0.7) and foxy.stamina_hud.get_stamina_color_tier() == "green", "UI 70%% (42/60) → màu xanh (tier=%s)" % foxy.stamina_hud.get_stamina_color_tier())
+	foxy.set_stamina(30.0) # 50% (30-70%)
+	check(is_equal_approx(foxy.stamina_hud.get_total_ratio(), 0.5) and foxy.stamina_hud.get_stamina_color_tier() == "yellow", "UI 50%% (30/60) → màu vàng (tier=%s)" % foxy.stamina_hud.get_stamina_color_tier())
+	foxy.set_stamina(12.0) # 20% (0-30%)
+	check(is_equal_approx(foxy.stamina_hud.get_total_ratio(), 0.2) and foxy.stamina_hud.get_stamina_color_tier() == "red", "UI 20%% (12/60) → màu đỏ (tier=%s)" % foxy.stamina_hud.get_stamina_color_tier())
+
+	# Dash từ 60 tiêu hao đúng 10 (60 -> 50), không trừ lạm trong lúc lướt
+	foxy._stamina_regen_delay_timer = 0.0
+	foxy.set_stamina(60.0)
+	foxy._dash_cd = 0.0
+	await tap("dash")
+	var n := 0
+	while state() == "dash" and n < 50:
+		await physics_frame
+		n += 1
+	check(is_equal_approx(foxy.get_stamina(), 50.0), "Dash đơn tiêu hao đúng 10 thể lực (60 -> %.2f)" % foxy.get_stamina())
+
+	# Đi thường (0.8x, không sprint) không bị trừ thể lực
+	await reset_at(Vector3(-4.0, 0.0, 4.0), Vector3.RIGHT)
+	foxy.set_stamina(50.0)
+	foxy._stamina_regen_delay_timer = 1.5
+	Input.action_press("right")
+	await frames(30)
+	check(not foxy.is_sprinting and is_equal_approx(foxy.get_stamina(), 50.0), "Đi bộ thường (0.8x) không tiêu hao thể lực (still=%.2f)" % foxy.get_stamina())
+	Input.action_release("right")
+
+	# Chạy nhanh sau Dash tiêu hao đúng 10 thể lực mỗi giây
+	await reset_at(Vector3(-6.0, 0.0, 4.0), Vector3.RIGHT)
+	foxy.set_stamina(60.0)
+	foxy._stamina_regen_delay_timer = 0.0
+	foxy._dash_cd = 0.0
+	Input.action_press("right")
+	await tap("dash")
+	n = 0
+	while state() == "dash" and n < 50:
+		await physics_frame
+		n += 1
+	check(state() == "move" and foxy.is_sprinting, "Sau Dash giữ phím → chạy nhanh (is_sprinting=true)")
+	var stam_sprint_0 := foxy.get_stamina()
+	await frames(60) # 1.0 giây ở 60fps
+	var sprint_loss := stam_sprint_0 - foxy.get_stamina()
+	Input.action_release("right")
+	check(absf(sprint_loss - 10.0) < 0.35, "Chạy nhanh 1 giây tiêu hao ~10.0 thể lực (%.2f -> %.2f, mất %.2f)" % [stam_sprint_0, foxy.get_stamina(), sprint_loss])
+
+	# Thể lực < 10: chặn Dash hoàn toàn
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
+	foxy.set_stamina(60.0)
+	foxy.spend_stamina(52.0) # còn 8.0 và kích hoạt delay hồi phục 0.8s
+	foxy._dash_cd = 0.0
+	check(not foxy.can_dash(), "Thể lực 8 < 10 → can_dash() = false")
+	await tap("dash")
+	check(state() == "idle" and is_equal_approx(foxy.get_stamina(), 8.0), "Bấm Dash khi còn 8 thể lực bị chặn, giữ idle và không mất thêm thể lực (state=%s, stam=%.2f)" % [state(), foxy.get_stamina()])
+
+	# Chạy đến khi cạn thể lực về 0 -> tự động tắt chạy nhanh về tốc độ thường 0.8x
+	await reset_at(Vector3(-6.0, 0.0, 4.0), Vector3.RIGHT)
+	foxy.set_stamina(12.0)
+	foxy._stamina_regen_delay_timer = 0.0
+	foxy._dash_cd = 0.0
+	Input.action_press("right")
+	await tap("dash")
+	n = 0
+	while state() == "dash" and n < 50:
+		await physics_frame
+		n += 1
+	await frames(45) # > 0.4s đủ rút cạn 2.0 thể lực còn lại với mức 5/s
+	Input.action_release("right")
+	check(is_equal_approx(foxy.get_stamina(), 0.0) and not foxy.is_sprinting and is_equal_approx(foxy.movement_speed, foxy.base_movement_speed * 0.8), "Khi chạy cạn thể lực về 0 → tự tắt sprint về đi thường 0.8x (stam=%.2f, sprinting=%s, spd=%.2f)" % [foxy.get_stamina(), str(foxy.is_sprinting), foxy.movement_speed])
+
+	# Ngừng chạy -> sau delay hồi phục tăng thể lực lên và Dash lại được
+	await frames(90) # 1.5s (> delay 0.8s)
+	check(foxy.get_stamina() >= 12.0 and foxy.can_dash(), "Ngừng chạy giúp hồi thể lực (0 -> %.2f) và cho phép Dash trở lại" % foxy.get_stamina())
+	foxy.set_stamina(foxy.max_stamina)
+
+	# [22b] Giữ E Kiếm tiêu 1 nội tại mỗi 0.2 giây, hết nội tại tự chuyển sang nhả E (Skill_e_sword2 nổ vòng kiếm)
+	print("[22b] Giữ E Kiếm tiêu 1 nội tại/0.2s, Gun scale=1.5 & tự chuyển sang nhả E khi cạn nội tại")
+	var gun_node := foxy.weapon_holder.get_node_or_null("Gun") as Node3D
+	check(gun_node != null and gun_node.scale.is_equal_approx(Vector3.ONE * 1.5), "Gun scale = 1.5 (%s)" % [gun_node.scale if gun_node else Vector3.ZERO])
+	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.FORWARD)
+	foxy.set_passive(8)
+	Input.action_press("skill_e")
+	await frames(4)
+	check(state() == "skill_e" and foxy.get_passive() == 2, "Vào E Kiếm với 8 nội tại → tiêu 6 còn 2 (actual=%d)" % foxy.get_passive())
+	await frames(14) # > 0.2s (4+14 = 18f = 0.30s)
+	check(state() == "skill_e" and ap.current_animation == "Skill_e_sword1" and foxy.get_passive() == 1, "Giữ E sau 0.2s tiêu thêm 1 nội tại (2 -> %d)" % foxy.get_passive())
+	await frames(12) # > 0.4s (30f = 0.50s)
+	check(state() == "skill_e" and ap.current_animation == "Skill_e_sword1" and foxy.get_passive() == 0, "Giữ E sau 0.4s tiêu thêm 1 nội tại (1 -> %d)" % foxy.get_passive())
+	await frames(14) # > 0.6s, hết nội tại dù vẫn đang giữ E -> tự chuyển sang Skill_e_sword2
+	check(state() == "skill_e" and ap.current_animation == "Skill_e_sword2", "Hết nội tại tự động chuyển sang nhả E (Skill_e_sword2) dù vẫn giữ phím E (anim=%s)" % ap.current_animation)
+	Input.action_release("skill_e")
+	n = 0
+	while state() == "skill_e" and n < 180:
+		await physics_frame
+		n += 1
+	check(state() == "idle" and foxy.get_passive() == 0, "Sau khi vòng kiếm nổ xong tự trở về idle")

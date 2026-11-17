@@ -11,13 +11,15 @@ extends Area3D
 
 var caster: Node3D = null
 var direction: Vector3 = Vector3.BACK
-var speed: float = 38.0
+var speed: float = 42.0
 var damage: float = 1.0
-var max_distance: float = 24.0
-var hit_radius: float = 0.55
+var max_distance: float = 30.0
+var hit_radius: float = 0.58
 var is_enhanced: bool = false
 var enhanced_push_speed: float = 16.0
 var piercing: bool = false
+var passive_swing_id: int = 0
+var passive_gain_amount: int = 0
 
 const MAX_BOUNCES: int = 4
 
@@ -84,32 +86,71 @@ func _build_visuals() -> void:
 	_trail_mat.emission = glow_color
 	_trail_mat.emission_energy_multiplier = 3.2 if is_enhanced else 2.2
 
-	# Đầu đạn năng lượng
+	var r_scale := 1.38 if is_enhanced else 1.08
+
+	# Đầu đạn năng lượng phát sáng rực
 	var head_mesh := SphereMesh.new()
-	var r_scale := 1.35 if is_enhanced else 1.0
-	head_mesh.radius = 0.13 * r_scale
-	head_mesh.height = 0.26 * r_scale
+	head_mesh.radius = 0.14 * r_scale
+	head_mesh.height = 0.28 * r_scale
 	head_mesh.radial_segments = 12
 	head_mesh.rings = 6
 	var head_mi := MeshInstance3D.new()
 	head_mi.mesh = head_mesh
 	head_mi.material_override = _core_mat
 	head_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	head_mi.position = Vector3(0.0, 0.0, 0.08 * r_scale)
 	_visual_root.add_child(head_mi)
+
+	# Mũi nhọn khí động học phía trước
+	var tip_mesh := CylinderMesh.new()
+	tip_mesh.top_radius = 0.01 * r_scale
+	tip_mesh.bottom_radius = 0.11 * r_scale
+	tip_mesh.height = 0.34 * r_scale
+	tip_mesh.radial_segments = 10
+	var tip_mi := MeshInstance3D.new()
+	tip_mi.mesh = tip_mesh
+	tip_mi.material_override = _core_mat
+	tip_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tip_mi.rotation.x = PI * 0.5
+	tip_mi.position = Vector3(0.0, 0.0, 0.22 * r_scale)
+	_visual_root.add_child(tip_mi)
 
 	# Đuôi vệt đạn kéo dài theo trục Z cục bộ
 	var streak_mesh := CylinderMesh.new()
-	streak_mesh.top_radius = 0.02 * r_scale
-	streak_mesh.bottom_radius = 0.10 * r_scale
-	streak_mesh.height = 0.95 * r_scale
+	streak_mesh.top_radius = 0.015 * r_scale
+	streak_mesh.bottom_radius = 0.11 * r_scale
+	streak_mesh.height = 1.35 * r_scale
 	streak_mesh.radial_segments = 10
 	var streak_mi := MeshInstance3D.new()
 	streak_mi.mesh = streak_mesh
 	streak_mi.material_override = _trail_mat
 	streak_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	streak_mi.rotation.x = PI * 0.5
-	streak_mi.position = Vector3(0.0, 0.0, -0.45 * r_scale)
+	streak_mi.position = Vector3(0.0, 0.0, -0.62 * r_scale)
 	_visual_root.add_child(streak_mi)
+
+	# Vỏ halo ngoài nhẹ
+	var halo_mesh := CylinderMesh.new()
+	halo_mesh.top_radius = 0.04 * r_scale
+	halo_mesh.bottom_radius = 0.18 * r_scale
+	halo_mesh.height = 0.80 * r_scale
+	halo_mesh.radial_segments = 10
+	var halo_mi := MeshInstance3D.new()
+	halo_mi.mesh = halo_mesh
+	halo_mi.material_override = _trail_mat
+	halo_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	halo_mi.rotation.x = PI * 0.5
+	halo_mi.position = Vector3(0.0, 0.0, -0.25 * r_scale)
+	_visual_root.add_child(halo_mi)
+
+	# Nguồn sáng rọi mặt đất/tường khi viên đạn bay qua
+	var bullet_light := OmniLight3D.new()
+	bullet_light.name = "BulletLight"
+	bullet_light.light_color = Color(1.0, 0.55, 0.22) if is_enhanced else Color(0.28, 0.88, 1.0)
+	bullet_light.light_energy = 1.8 if is_enhanced else 1.25
+	bullet_light.omni_range = 3.8 if is_enhanced else 2.8
+	bullet_light.shadow_enabled = false
+	_visual_root.add_child(bullet_light)
 
 
 func _orient_visuals() -> void:
@@ -299,7 +340,8 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 		enemy.call("take_damage", damage)
 
 	if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
-		enemy.call("on_tail_hit", impact_pos, false)
+		var hit_from := caster.global_position if (enemy.is_in_group("chest") and caster != null and is_instance_valid(caster)) else impact_pos
+		enemy.call("on_tail_hit", hit_from, false)
 
 	# Nếu đang bật trạng thái cường hóa (Skill E) → đẩy lùi mục tiêu trúng đạn!
 	if is_enhanced and caster != null and is_instance_valid(caster) and caster.has_method("apply_enemy_displacement"):
@@ -307,6 +349,8 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 		caster.call("apply_enemy_displacement", enemy, vel, 0.42)
 
 	_spawn_hit_spark(impact_pos)
+	if passive_swing_id > 0 and passive_gain_amount > 0 and caster != null and is_instance_valid(caster) and caster.has_method("award_normal_attack_passive"):
+		caster.call("award_normal_attack_passive", passive_swing_id, passive_gain_amount)
 	if caster != null and is_instance_valid(caster) and caster.has_signal("attack_landed"):
 		caster.emit_signal("attack_landed", enemy)
 
@@ -330,6 +374,8 @@ func _is_bullet_blocker(col: Node) -> bool:
 	var cur := col
 	while cur != null:
 		if cur == caster or cur.name == "PlateArea":
+			return false
+		if cur.is_in_group("bullet_pass_through"):
 			return false
 		var lower_name := cur.name.to_lower()
 		if lower_name.contains("floor") or lower_name.contains("ground") or lower_name.contains("terrain"):
@@ -361,6 +407,12 @@ func _try_trigger_puzzle_object(col: Node, impact_pos: Vector3) -> bool:
 		if cur.is_in_group("wind_chime_totem") and cur.has_method("trigger"):
 			_hit_ids[iid] = true
 			cur.call("trigger")
+			_spawn_hit_spark(impact_pos)
+			return true
+		if cur.is_in_group("chest") and cur.has_method("on_tail_hit"):
+			_hit_ids[iid] = true
+			var from_pos := caster.global_position if (caster != null and is_instance_valid(caster)) else impact_pos
+			cur.call("on_tail_hit", from_pos, false)
 			_spawn_hit_spark(impact_pos)
 			return true
 		if cur.has_method("on_shot"):
@@ -445,7 +497,30 @@ func _spawn_hit_spark(pos: Vector3) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	spark.add_child(mi)
 
+	var ring_mat := mat.duplicate() as StandardMaterial3D
+	ring_mat.albedo_color = Color(0.55, 0.96, 1.0, 0.78)
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = r * 0.65
+	ring_mesh.outer_radius = r * 1.15
+	ring_mesh.rings = 16
+	ring_mesh.ring_segments = 8
+	var ring_mi := MeshInstance3D.new()
+	ring_mi.mesh = ring_mesh
+	ring_mi.material_override = ring_mat
+	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring_mi.rotation.x = PI * 0.5
+	spark.add_child(ring_mi)
+
+	var impact_light := OmniLight3D.new()
+	impact_light.light_color = Color(col.r, col.g, col.b)
+	impact_light.light_energy = 2.6 if is_enhanced else 1.8
+	impact_light.omni_range = 3.5
+	impact_light.shadow_enabled = false
+	spark.add_child(impact_light)
+
 	var tw := spark.create_tween()
-	tw.tween_property(spark, "scale", Vector3.ONE * (2.1 if is_enhanced else 1.6), 0.16)
+	tw.tween_property(spark, "scale", Vector3.ONE * (2.35 if is_enhanced else 1.85), 0.16)
 	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.16)
+	tw.parallel().tween_property(ring_mat, "albedo_color:a", 0.0, 0.16)
+	tw.parallel().tween_property(impact_light, "light_energy", 0.0, 0.16)
 	tw.tween_callback(spark.queue_free)

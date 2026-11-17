@@ -34,6 +34,11 @@ const CANNON_NODE_NAMES: Array[String] = [
 @export var cutscene_stream: VideoStream = preload("res://assets/cuscene/Cuscene_Sword.ogv")
 @export var pirate_ship_scene: PackedScene = preload("res://assets/models/private_ship/tz_pirate_ship.glb")
 
+const EXPLOSION_FIREBALL_SHADER := preload("res://assets/shaders/explosion_fireball.gdshader")
+const ULTIMATE_AOE_DOME_SHADER := preload("res://assets/shaders/ultimate_aoe_dome.gdshader")
+const SWORD_STORM_CIRCLE_SHADER := preload("res://assets/shaders/sword_storm_circle.gdshader")
+const KI_AURA_SHADER := preload("res://assets/shaders/ki_aura.gdshader")
+
 @export_group("Range & Damage")
 ## Bán kính vùng sát thương hình cầu tại tâm đòn đánh (m)
 @export var aoe_radius: float = 4.5
@@ -90,6 +95,11 @@ var _fx_root: Node3D = null
 var _aoe_hit_area: HitArea3D = null
 var _aoe_visual_sphere: MeshInstance3D = null
 var _aoe_visual_ring: MeshInstance3D = null
+var _aoe_dome_mat: ShaderMaterial = null
+var _aoe_circle_mat: ShaderMaterial = null
+var _aoe_rim_mat: StandardMaterial3D = null
+var _aoe_light: OmniLight3D = null
+var _dive_wake_node: Node3D = null
 
 var _ship_north: Node3D = null
 var _ship_south: Node3D = null
@@ -104,6 +114,8 @@ var _cannon_shot_index: int = 0
 var _projectiles: Array[Dictionary] = []
 ## Danh sách các khối nổ tạm thời đang phóng to rồi biến mất: { node, mat, elapsed, duration, max_scale }
 var _explosions: Array[Dictionary] = []
+## Hiệu ứng bổ sung (muzzle flash, vòng shockwave torus, cột sáng, OmniLight3D): { node, mat, light, start_scale, end_scale, start_alpha, base_energy, elapsed, duration }
+var _burst_extras: Array[Dictionary] = []
 ## Quái bị giữ đứng yên trong vùng Ultimate: instance_id -> { node, pos, physics_proc, proc, base_scale }
 var _trapped_enemies: Dictionary = {}
 
@@ -122,6 +134,7 @@ func _enter() -> void:
 	spawned_explosions_count = 0
 	_projectiles.clear()
 	_explosions.clear()
+	_burst_extras.clear()
 	_trapped_enemies.clear()
 
 	_start_pos = foxy.global_position
@@ -160,8 +173,14 @@ func _exit() -> void:
 	_aoe_hit_area = null
 	_aoe_visual_sphere = null
 	_aoe_visual_ring = null
+	_aoe_dome_mat = null
+	_aoe_circle_mat = null
+	_aoe_rim_mat = null
+	_aoe_light = null
+	_dive_wake_node = null
 	_projectiles.clear()
 	_explosions.clear()
+	_burst_extras.clear()
 	foxy.last_ultimate_target = null
 
 	foxy.unlock_camera()
@@ -393,6 +412,7 @@ func _begin_dive_phase() -> void:
 	_ship_dive.global_position = _sky_pos
 	# Chúc mũi tàu xuống khi đang lao từ trên cao vào tâm đòn đánh
 	_ship_dive.rotation = Vector3(deg_to_rad(28.0), 0.0, 0.0)
+	_attach_dive_ship_wake(_ship_dive)
 
 	foxy.animator.play(&"attack_3", 0.05, 1.5, true)
 	foxy.global_position = _ship_dive.global_position + _get_ship_deck_offset()
@@ -444,14 +464,18 @@ func _update_dismount_phase(_delta: float) -> void:
 	var fade := 1.0 - t
 	if _ship_dive != null:
 		_set_ship_alpha(_ship_dive, fade)
-	if _aoe_visual_sphere != null:
-		var smat := _aoe_visual_sphere.material_override as StandardMaterial3D
-		if smat != null:
-			smat.albedo_color.a = 0.14 * fade
-	if _aoe_visual_ring != null:
-		var rmat := _aoe_visual_ring.material_override as StandardMaterial3D
-		if rmat != null:
-			rmat.albedo_color.a = 0.32 * fade
+	if _dive_wake_node != null and is_instance_valid(_dive_wake_node):
+		_dive_wake_node.queue_free()
+		_dive_wake_node = null
+	if _aoe_dome_mat != null:
+		_aoe_dome_mat.set_shader_parameter("fade_alpha", 0.78 * fade)
+	if _aoe_circle_mat != null:
+		_aoe_circle_mat.set_shader_parameter("fade_alpha", 0.95 * fade)
+	if _aoe_rim_mat != null:
+		_aoe_rim_mat.albedo_color.a = 0.72 * fade
+		_aoe_rim_mat.emission_energy_multiplier = 2.6 * fade
+	if _aoe_light != null and is_instance_valid(_aoe_light):
+		_aoe_light.light_energy = 2.4 * fade
 
 	if t >= 1.0:
 		foxy.global_position = _dismount_land_pos
@@ -551,6 +575,7 @@ func _fire_cannon_volley() -> void:
 			continue
 		var muzzle_pos := _get_cannon_muzzle_position(ship, _cannon_shot_index)
 		_cannon_shot_index += 1
+		_spawn_cannon_muzzle_flash(muzzle_pos)
 		var jitter := Vector3(
 			randf_range(-aoe_radius * 0.45, aoe_radius * 0.45),
 			randf_range(0.15, 0.6),
@@ -569,28 +594,142 @@ func _get_cannon_muzzle_position(ship: Node3D, idx: int) -> Vector3:
 	return ship.global_position + Vector3(0.0, 1.0, 0.0)
 
 
+func _attach_dive_ship_wake(ship: Node3D) -> void:
+	if ship == null or not is_instance_valid(ship):
+		return
+	var wake := Node3D.new()
+	wake.name = "DiveShockWake"
+	ship.add_child(wake)
+	wake.position = Vector3(0.0, 0.4, 2.2)
+
+	var cone := MeshInstance3D.new()
+	var cmesh := CylinderMesh.new()
+	cmesh.top_radius = 2.9
+	cmesh.bottom_radius = 0.45
+	cmesh.height = 4.6
+	cmesh.radial_segments = 24
+	cmesh.cap_top = false
+	cmesh.cap_bottom = false
+	cone.mesh = cmesh
+	cone.rotation_degrees = Vector3(-72.0, 0.0, 0.0)
+	cone.material_override = _make_additive_mat(Color(1.0, 0.62, 0.16, 0.34), 2.8)
+	wake.add_child(cone)
+
+	var ring := MeshInstance3D.new()
+	var tmesh := TorusMesh.new()
+	tmesh.outer_radius = 2.45
+	tmesh.inner_radius = 2.15
+	tmesh.rings = 28
+	tmesh.ring_segments = 8
+	ring.mesh = tmesh
+	ring.rotation_degrees = Vector3(18.0, 0.0, 0.0)
+	ring.material_override = _make_additive_mat(Color(1.0, 0.85, 0.38, 0.55), 3.2)
+	wake.add_child(ring)
+
+	_dive_wake_node = wake
+
+
+func _make_additive_mat(color: Color, emission_energy: float = 0.0) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.albedo_color = color
+	if emission_energy > 0.0:
+		mat.emission_enabled = true
+		mat.emission = Color(color.r, color.g, color.b, 1.0)
+		mat.emission_energy_multiplier = emission_energy
+	return mat
+
+
+func _spawn_burst_extra(mesh_node: Node3D, mat: Material, light: OmniLight3D, start_scale: Vector3, end_scale: Vector3, duration: float, base_energy: float = 0.0, start_alpha_override: float = 1.0) -> void:
+	var sm := mat as StandardMaterial3D
+	var start_alpha := sm.albedo_color.a if sm != null else start_alpha_override
+	_burst_extras.append({
+		"node": mesh_node,
+		"mat": mat,
+		"light": light,
+		"start_scale": start_scale,
+		"end_scale": end_scale,
+		"start_alpha": start_alpha,
+		"base_energy": base_energy,
+		"elapsed": 0.0,
+		"duration": maxf(duration, 0.04),
+	})
+
+
+func _spawn_cannon_muzzle_flash(muzzle_pos: Vector3) -> void:
+	if _fx_root == null or not is_instance_valid(_fx_root):
+		return
+	var flash := MeshInstance3D.new()
+	var smesh := SphereMesh.new()
+	smesh.radius = 0.42
+	smesh.height = 0.84
+	smesh.radial_segments = 12
+	smesh.rings = 6
+	flash.mesh = smesh
+	var fmat := _make_additive_mat(Color(1.0, 0.76, 0.28, 0.92), 4.0)
+	flash.material_override = fmat
+	_fx_root.add_child(flash)
+	flash.global_position = muzzle_pos
+	_spawn_burst_extra(flash, fmat, null, Vector3.ONE * 0.45, Vector3.ONE * 1.9, 0.16)
+
+
 func _spawn_cannonball(from_pos: Vector3, to_pos: Vector3) -> void:
 	if _fx_root == null or not is_instance_valid(_fx_root):
 		return
-	var ball := MeshInstance3D.new()
+	var proj := Node3D.new()
+	proj.name = "MoltenCannonball"
+
+	var core := MeshInstance3D.new()
 	var smesh := SphereMesh.new()
-	smesh.radius = 0.22
-	smesh.height = 0.44
-	ball.mesh = smesh
+	smesh.radius = 0.24
+	smesh.height = 0.48
+	smesh.radial_segments = 14
+	smesh.rings = 8
+	core.mesh = smesh
+	var core_mat := StandardMaterial3D.new()
+	core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	core_mat.albedo_color = Color(1.0, 0.92, 0.55, 1.0)
+	core_mat.emission_enabled = true
+	core_mat.emission = Color(1.0, 0.55, 0.14, 1.0)
+	core_mat.emission_energy_multiplier = 4.6
+	core.material_override = core_mat
+	proj.add_child(core)
 
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.72, 0.2, 1.0)
-	ball.material_override = mat
+	var corona := MeshInstance3D.new()
+	var cmesh := SphereMesh.new()
+	cmesh.radius = 0.40
+	cmesh.height = 0.80
+	cmesh.radial_segments = 12
+	cmesh.rings = 6
+	corona.mesh = cmesh
+	corona.material_override = _make_additive_mat(Color(1.0, 0.45, 0.08, 0.52), 2.4)
+	proj.add_child(corona)
 
-	_fx_root.add_child(ball)
-	ball.global_position = from_pos
+	var tail := MeshInstance3D.new()
+	var tmesh := CylinderMesh.new()
+	tmesh.top_radius = 0.02
+	tmesh.bottom_radius = 0.26
+	tmesh.height = 1.75
+	tmesh.radial_segments = 10
+	tail.mesh = tmesh
+	tail.position = Vector3(0.0, 0.0, 0.9)
+	tail.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	tail.material_override = _make_additive_mat(Color(1.0, 0.52, 0.12, 0.58), 2.6)
+	proj.add_child(tail)
+
+	_fx_root.add_child(proj)
+	proj.global_position = from_pos
 	spawned_cannonballs_count += 1
 
 	_projectiles.append({
-		"node": ball,
+		"node": proj,
 		"from": from_pos,
 		"to": to_pos,
+		"prev_pos": from_pos,
 		"elapsed": 0.0,
 		"duration": maxf(cannonball_flight_time, 0.05),
 	})
@@ -613,11 +752,18 @@ func _update_projectiles(delta: float) -> void:
 		var to_pos: Vector3 = p["to"]
 		var pos := from_pos.lerp(to_pos, t)
 		pos.y += sin(t * PI) * 0.65
+		var prev_pos: Vector3 = p.get("prev_pos", pos)
+		var dir := pos - prev_pos
+		p["prev_pos"] = pos
 		node.global_position = pos
+		if dir.length_squared() > 0.0001:
+			var forward := dir.normalized()
+			var up_vec := Vector3.RIGHT if absf(forward.dot(Vector3.UP)) > 0.95 else Vector3.UP
+			node.look_at(pos + forward, up_vec)
 
 		if t >= 1.0:
 			# Bay vào tâm đòn đánh → phát nổ rồi biến mất
-			_spawn_explosion_block(to_pos, randf_range(1.3, 2.1), 0.26)
+			_spawn_explosion_block(to_pos, randf_range(1.45, 2.25), 0.30)
 			node.queue_free()
 			_projectiles.remove_at(i)
 		i -= 1
@@ -626,25 +772,31 @@ func _update_projectiles(delta: float) -> void:
 func _spawn_explosion_block(world_pos: Vector3, max_scale: float = 1.8, duration: float = 0.3) -> void:
 	if _fx_root == null or not is_instance_valid(_fx_root):
 		return
-	var cube := MeshInstance3D.new()
-	var bmesh := BoxMesh.new()
-	bmesh.size = Vector3.ONE * 0.6
-	cube.mesh = bmesh
+	var fireball := MeshInstance3D.new()
+	var smesh := SphereMesh.new()
+	smesh.radius = 0.48
+	smesh.height = 0.96
+	smesh.radial_segments = 16
+	smesh.rings = 10
+	fireball.mesh = smesh
 
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, randf_range(0.32, 0.78), 0.12, 0.9)
-	cube.material_override = mat
+	var mat := ShaderMaterial.new()
+	mat.shader = EXPLOSION_FIREBALL_SHADER
+	mat.set_shader_parameter("inner_color", Color(1.0, 0.96, 0.72, 1.0))
+	mat.set_shader_parameter("mid_color", Color(1.0, randf_range(0.36, 0.56), 0.08, 1.0))
+	mat.set_shader_parameter("rim_color", Color(0.86, 0.14, 0.04, 1.0))
+	mat.set_shader_parameter("noise_seed", randf_range(0.0, 40.0))
+	mat.set_shader_parameter("progress", 0.0)
+	fireball.material_override = mat
 
-	_fx_root.add_child(cube)
-	cube.global_position = world_pos
-	cube.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
-	cube.scale = Vector3.ONE * 0.2
+	_fx_root.add_child(fireball)
+	fireball.global_position = world_pos
+	fireball.rotation = Vector3(randf_range(-0.35, 0.35), randf() * TAU, randf_range(-0.35, 0.35))
+	fireball.scale = Vector3.ONE * 0.22
 	spawned_explosions_count += 1
 
 	_explosions.append({
-		"node": cube,
+		"node": fireball,
 		"mat": mat,
 		"elapsed": 0.0,
 		"duration": maxf(duration, 0.05),
@@ -653,12 +805,74 @@ func _spawn_explosion_block(world_pos: Vector3, max_scale: float = 1.8, duration
 
 
 func _spawn_big_explosion_burst(center: Vector3) -> void:
-	_spawn_explosion_block(center + Vector3(0.0, 0.8, 0.0), 4.2, 0.45)
+	_spawn_explosion_block(center + Vector3(0.0, 1.1, 0.0), 5.4, 0.56)
 	for i in 16:
 		var angle := (TAU * float(i)) / 16.0
-		var dist := randf_range(0.5, aoe_radius * 0.85)
-		var pos := center + Vector3(cos(angle) * dist, randf_range(0.3, 2.4), sin(angle) * dist)
-		_spawn_explosion_block(pos, randf_range(1.8, 3.4), randf_range(0.3, 0.48))
+		var dist := randf_range(0.8, aoe_radius * 0.9)
+		var pos := center + Vector3(cos(angle) * dist, randf_range(0.35, 2.5), sin(angle) * dist)
+		_spawn_explosion_block(pos, randf_range(2.0, 3.6), randf_range(0.34, 0.52))
+
+	if _fx_root == null or not is_instance_valid(_fx_root):
+		return
+
+	# Vòng sóng xung kích kép lan rộng mặt đất
+	for ring_idx in 2:
+		var shock := MeshInstance3D.new()
+		var tmesh := TorusMesh.new()
+		tmesh.outer_radius = 1.65
+		tmesh.inner_radius = 1.28 if ring_idx == 0 else 1.44
+		tmesh.rings = 32
+		tmesh.ring_segments = 10
+		shock.mesh = tmesh
+		var smat := _make_additive_mat(
+			Color(1.0, 0.84 if ring_idx == 0 else 0.45, 0.35 if ring_idx == 0 else 0.1, 0.95),
+			3.8
+		)
+		shock.material_override = smat
+		_fx_root.add_child(shock)
+		shock.global_position = center + Vector3(0.0, 0.25 + float(ring_idx) * 0.22, 0.0)
+		var end_r := (aoe_radius * (1.35 if ring_idx == 0 else 1.65)) / 1.65
+		_spawn_burst_extra(
+			shock, smat, null,
+			Vector3(0.35, 0.6, 0.35),
+			Vector3(end_r, 0.22, end_r),
+			0.48 if ring_idx == 0 else 0.62
+		)
+
+	# Cột lửa xoáy bùng nổ dựng đứng giữa tâm (mờ dần tự nhiên ở đỉnh và đáy nhờ ki_aura.gdshader)
+	var pillar := MeshInstance3D.new()
+	var cmesh := CylinderMesh.new()
+	cmesh.top_radius = 1.95
+	cmesh.bottom_radius = 1.55
+	cmesh.height = 8.4
+	cmesh.radial_segments = 24
+	cmesh.rings = 6
+	cmesh.cap_top = false
+	cmesh.cap_bottom = false
+	pillar.mesh = cmesh
+	var pmat := ShaderMaterial.new()
+	pmat.shader = KI_AURA_SHADER
+	pmat.set_shader_parameter("ki_outer_color", Color(1.0, 0.30, 0.04, 1.0))
+	pmat.set_shader_parameter("ki_core_color", Color(1.0, 0.86, 0.36, 1.0))
+	pmat.set_shader_parameter("alpha_strength", 0.92)
+	pmat.set_shader_parameter("emission_boost", 1.55)
+	pmat.set_shader_parameter("rise_speed", 4.2)
+	pmat.set_shader_parameter("flame_sharpness", 2.0)
+	pmat.set_shader_parameter("fresnel_power", 1.1)
+	pmat.set_shader_parameter("tier_power", 2.0)
+	pillar.material_override = pmat
+	_fx_root.add_child(pillar)
+	pillar.global_position = center + Vector3(0.0, 3.6, 0.0)
+	_spawn_burst_extra(pillar, pmat, null, Vector3(0.55, 0.65, 0.55), Vector3(1.35, 1.15, 1.35), 0.52, 0.0, 0.92)
+
+	# Ánh sáng rọi mạnh khoảnh khắc tàu đâm xuống
+	var burst_light := OmniLight3D.new()
+	burst_light.light_color = Color(1.0, 0.58, 0.18, 1.0)
+	burst_light.light_energy = 4.0
+	burst_light.omni_range = aoe_radius * 2.6
+	_fx_root.add_child(burst_light)
+	burst_light.global_position = center + Vector3(0.0, 2.2, 0.0)
+	_spawn_burst_extra(burst_light, null, burst_light, Vector3.ONE, Vector3.ONE, 0.55, 4.0)
 
 
 func _update_explosions(delta: float) -> void:
@@ -676,14 +890,45 @@ func _update_explosions(delta: float) -> void:
 		var t := clampf(elapsed / duration, 0.0, 1.0)
 		var max_s: float = float(e["max_scale"])
 		var eased := 1.0 - pow(1.0 - t, 3.0)
-		node.scale = Vector3.ONE * lerpf(0.2, max_s, eased)
-		var mat := e["mat"] as StandardMaterial3D
+		node.scale = Vector3.ONE * lerpf(0.22, max_s, eased)
+		var mat := e["mat"] as ShaderMaterial
 		if mat != null:
-			mat.albedo_color.a = 0.9 * (1.0 - t)
+			mat.set_shader_parameter("progress", t)
 		if t >= 1.0:
 			node.queue_free()
 			_explosions.remove_at(i)
 		i -= 1
+
+	var j := _burst_extras.size() - 1
+	while j >= 0:
+		var b: Dictionary = _burst_extras[j]
+		var bnode := b["node"] as Node3D
+		if bnode == null or not is_instance_valid(bnode):
+			_burst_extras.remove_at(j)
+			j -= 1
+			continue
+		var elapsed: float = float(b["elapsed"]) + delta
+		var duration: float = float(b["duration"])
+		b["elapsed"] = elapsed
+		var t := clampf(elapsed / duration, 0.0, 1.0)
+		var eased := 1.0 - pow(1.0 - t, 2.5)
+		var s0: Vector3 = b["start_scale"]
+		var s1: Vector3 = b["end_scale"]
+		bnode.scale = s0.lerp(s1, eased)
+		var mat := b["mat"] as StandardMaterial3D
+		if mat != null:
+			var a0: float = float(b["start_alpha"])
+			mat.albedo_color.a = a0 * (1.0 - t * t)
+		elif b["mat"] is ShaderMaterial:
+			var smat := b["mat"] as ShaderMaterial
+			smat.set_shader_parameter("alpha_strength", float(b["start_alpha"]) * (1.0 - t * t))
+		var light := b["light"] as OmniLight3D
+		if light != null and is_instance_valid(light):
+			light.light_energy = float(b["base_energy"]) * (1.0 - t)
+		if t >= 1.0:
+			bnode.queue_free()
+			_burst_extras.remove_at(j)
+		j -= 1
 
 
 # --- Vùng sát thương hình cầu (Spherical AoE) & Khống chế quái trong phạm vi ---
@@ -702,34 +947,58 @@ func _setup_spherical_aoe() -> void:
 	shape_node.shape = sphere
 	_aoe_hit_area.add_child(shape_node)
 
-	# Khối cầu bán trong suốt hiển thị phạm vi gây sát thương hình cầu
+	# Màn chắn năng lượng Fresnel hình cầu bao phủ vùng sát thương Ultimate
 	_aoe_visual_sphere = MeshInstance3D.new()
 	var vis_sphere := SphereMesh.new()
 	vis_sphere.radius = aoe_radius
 	vis_sphere.height = aoe_radius * 2.0
+	vis_sphere.radial_segments = 28
+	vis_sphere.rings = 16
 	_aoe_visual_sphere.mesh = vis_sphere
-	var smat := StandardMaterial3D.new()
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	smat.albedo_color = Color(1.0, 0.45, 0.15, 0.14)
-	_aoe_visual_sphere.material_override = smat
+	_aoe_dome_mat = ShaderMaterial.new()
+	_aoe_dome_mat.shader = ULTIMATE_AOE_DOME_SHADER
+	_aoe_dome_mat.set_shader_parameter("rim_color", Color(1.0, 0.46, 0.12, 1.0))
+	_aoe_dome_mat.set_shader_parameter("band_color", Color(1.0, 0.8, 0.28, 1.0))
+	_aoe_dome_mat.set_shader_parameter("fade_alpha", 0.78)
+	_aoe_visual_sphere.material_override = _aoe_dome_mat
 	_fx_root.add_child(_aoe_visual_sphere)
 
-	# Vòng tròn dưới mặt đất đánh dấu tâm đòn đánh
+	# Vòng ấn chú ma thuật xoay tròn trên mặt đất đánh dấu tâm đòn đánh
 	_aoe_visual_ring = MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = aoe_radius
-	cyl.bottom_radius = aoe_radius
-	cyl.height = 0.06
-	_aoe_visual_ring.mesh = cyl
-	_aoe_visual_ring.position = Vector3(0.0, 0.04, 0.0)
-	var rmat := StandardMaterial3D.new()
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.albedo_color = Color(1.0, 0.35, 0.1, 0.32)
-	_aoe_visual_ring.material_override = rmat
+	var circle_plane := PlaneMesh.new()
+	circle_plane.size = Vector2(aoe_radius * 2.35, aoe_radius * 2.35)
+	_aoe_visual_ring.mesh = circle_plane
+	_aoe_visual_ring.position = Vector3(0.0, 0.05, 0.0)
+	_aoe_circle_mat = ShaderMaterial.new()
+	_aoe_circle_mat.shader = SWORD_STORM_CIRCLE_SHADER
+	_aoe_circle_mat.set_shader_parameter("primary_color", Color(1.0, 0.36, 0.08, 1.0))
+	_aoe_circle_mat.set_shader_parameter("core_color", Color(1.0, 0.88, 0.44, 1.0))
+	_aoe_circle_mat.set_shader_parameter("spin_speed", 1.35)
+	_aoe_circle_mat.set_shader_parameter("fade_alpha", 0.92)
+	_aoe_circle_mat.set_shader_parameter("intensity", 1.25)
+	_aoe_visual_ring.material_override = _aoe_circle_mat
 	_fx_root.add_child(_aoe_visual_ring)
+
+	# Viền vòng lửa sáng rực bao quanh chu vi mặt đất
+	var rim := MeshInstance3D.new()
+	var rim_mesh := TorusMesh.new()
+	rim_mesh.outer_radius = aoe_radius
+	rim_mesh.inner_radius = maxf(aoe_radius - 0.18, 0.25)
+	rim_mesh.rings = 32
+	rim_mesh.ring_segments = 8
+	rim.mesh = rim_mesh
+	rim.position = Vector3(0.0, 0.08, 0.0)
+	rim.scale = Vector3(1.0, 0.25, 1.0)
+	_aoe_rim_mat = _make_additive_mat(Color(1.0, 0.48, 0.14, 0.72), 2.6)
+	rim.material_override = _aoe_rim_mat
+	_fx_root.add_child(rim)
+
+	_aoe_light = OmniLight3D.new()
+	_aoe_light.light_color = Color(1.0, 0.54, 0.18, 1.0)
+	_aoe_light.light_energy = 2.4
+	_aoe_light.omni_range = aoe_radius * 2.4
+	_aoe_light.position = Vector3(0.0, 1.4, 0.0)
+	_fx_root.add_child(_aoe_light)
 
 
 func _capture_and_pin_enemies_in_aoe() -> void:

@@ -46,7 +46,7 @@ func _condition() -> bool:
 	var states: Array[bool] = []
 	for p in sources:
 		var n := get_node_or_null(p)
-		states.append(n != null and bool(n.get("is_on")))
+		states.append(n != null and n.get("is_on") == true)
 	var ok := true
 	if not states.is_empty():
 		ok = states.all(func(s): return s) if require_all else states.any(func(s): return s)
@@ -54,9 +54,13 @@ func _condition() -> bool:
 		ok = not ok
 	match time_rule:
 		TimeRule.DAY_ONLY:
-			ok = ok and not DayNight.is_night
+			var dn: Node = get_node_or_null("/root/DayNight") if is_inside_tree() else null
+			var is_night := bool(dn.get("is_night")) if dn != null else false
+			ok = ok and not is_night
 		TimeRule.NIGHT_ONLY:
-			ok = ok and DayNight.is_night
+			var dn: Node = get_node_or_null("/root/DayNight") if is_inside_tree() else null
+			var is_night := bool(dn.get("is_night")) if dn != null else false
+			ok = ok and is_night
 	return ok
 
 
@@ -76,7 +80,7 @@ func _set_open(open: bool) -> void:
 
 
 ## Mở cổng bằng mã lệnh / cơ chế giải đố bên ngoài
-func open() -> void:
+func open(_announce: bool = false) -> void:
 	if _locked_open and is_open:
 		return
 	_locked_open = true
@@ -85,7 +89,7 @@ func open() -> void:
 
 
 ## Đóng cổng lại
-func close() -> void:
+func close(_announce: bool = false) -> void:
 	if not _locked_open and not is_open:
 		return
 	_locked_open = false

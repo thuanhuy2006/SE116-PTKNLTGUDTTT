@@ -21,7 +21,7 @@ extends Foxy3DState
 ## Bảng thời gian theo đòn khi cầm BÚA (2 đòn: Attack_hammer1 quét vòng tròn → Attack_hammer2 đập búa xuống đất)
 @export var hammer_timings: Array[Vector4] = [
 	Vector4(0.10, 0.35, 0.85, 0.72),
-	Vector4(0.05, 0.82, 0.98, 1.00),
+	Vector4(0.08, 0.80, 0.98, 1.00),
 ]
 ## Bảng thời gian theo đòn khi cầm QUẠT (Attack_fan1 → Attack_fan2 bay 1 vòng → Attack_fan3)
 @export var fan_timings: Array[Vector4] = [
@@ -52,7 +52,7 @@ extends Foxy3DState
 @export var gun_atk3_speed: float = 2.6
 ## Tốc độ phát animation BÚA: Đòn 1, Đòn 2
 @export var hammer_atk1_speed: float = 1.8
-@export var hammer_atk2_speed: float = 1.8
+@export var hammer_atk2_speed: float = 2.4
 @export_group("Làn Gió Đòn 3 Quạt (Attack_fan3 Wind)")
 ## Quãng đường bay của làn gió trắng mờ ở đòn đánh thứ 3 của Quạt (m)
 @export var fan_atk3_wind_distance: float = 5.2
@@ -109,11 +109,17 @@ var _lunge0: float = 0.0
 var _held_from_start: bool = false
 
 var _jump_queued := false
-## Mục tiêu soft-lock của đòn hiện tại (giữ qua các đòn trong combo)
+## Mục tiêu soft-lock của đòn hiện tại (chọn ở đòn 1, giữ suốt combo)
 var _target: Node3D = null
+## Hướng tấn công đã khóa ở đòn 1 (các đòn tiếp theo trong combo giữ nguyên hướng / bám mục tiêu này)
+var _locked_dir: Vector3 = Vector3.BACK
 var _pull_left := 0.0
 var _pull_speed := 0.0
 var _dash_queued := false
+var _anim_pos_elapsed := 0.0
+var _gun_cooldown_timer := 0.0
+var _gun_reload_timer := 0.0
+var _gun_tap_timer := 0.0
 
 
 func _enter() -> void:
@@ -122,16 +128,28 @@ func _enter() -> void:
 	_dash_queued = false
 	combo_index = 0
 	total_gun_shots_in_combo = 0
+	gun_shots_fired_in_swing = 0
 	gun_shot_ratios_fired.clear()
+	_gun_cooldown_timer = 0.0
+	_gun_reload_timer = 0.0
+	_gun_tap_timer = 0.0
 	foxy._pending_hold_time = 0.0
 	_held_from_start = foxy.is_attack_held()
+	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+		_enter_gun_attack()
+		return
 	_start_swing(true)
 
 
 func _exit() -> void:
+	_target = null
 	_jump_queued = false
 	_dash_queued = false
+	foxy.is_reloading_gun = false
+	if foxy.animator != null and foxy.animator.anim_player != null:
+		foxy.animator.anim_player.speed_scale = 1.0
 	foxy.set_sword_active(false)
+	foxy.set_weapon_trail_active(false)
 	_queued = false
 
 
@@ -182,71 +200,277 @@ func _timing_for(i: int) -> Vector4:
 	return Vector4(0.0, 0.35, 0.85, 1.0)
 
 
+func _is_locked_target_alive() -> bool:
+	if _target == null or not is_instance_valid(_target):
+		return false
+	if not _target.is_inside_tree() or not _target.is_visible_in_tree():
+		return false
+	if _target.has_method("is_dead") and bool(_target.call("is_dead")):
+		return false
+	if _target.is_in_group("squirrel") and _target.has_method("is_hittable") and not bool(_target.call("is_hittable")):
+		return false
+	return true
+
+
+func _dir_to_target(t_node: Node3D) -> Vector3:
+	var p := t_node.global_position if foxy.current_weapon == Foxy3D.WEAPON_GUN else foxy.melee_target_point(t_node)
+	var v := p - obj.global_position
+	v.y = 0.0
+	return v.normalized() if v.length_squared() > 0.0001 else _locked_dir
+
+
 func _start_swing(first: bool) -> void:
 	_elapsed = 0.0
 	_queued = false
 	_struck = false
 	_fan3_wind_spawned = false
 	gun_shots_fired_in_swing = 0
+	var is_finisher := (combo_index >= _max_combo_count() - 1) and (foxy.current_weapon != Foxy3D.WEAPON_GUN)
+	foxy.begin_normal_attack_swing(is_finisher)
 	foxy.set_sword_active(false)
+	foxy.set_weapon_trail_active(false, true)
 	foxy.clear_fan_sweep_hits()
 	foxy.clear_hammer_swing_hits()
-	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
-		# Khi cầm Súng: bấm chuột trái tự định hướng mục tiêu gần nhất rồi quay qua đó bắn
-		foxy.aim_at_nearest_enemy()
-	else:
-		# Soft-lock: quay về quái hợp lý nhất (trong góc quanh hướng đang nhấn, hoặc mọi hướng nếu không nhấn);
-		# không có mục tiêu thì chém theo hướng đang nhấn như cũ
-		var dir := foxy.get_move_direction()
-		_target = foxy.find_melee_target(dir.normalized() if dir != Vector3.ZERO else Vector3.ZERO, null if first else _target)
-		# Vật tương tác (dây leo, bụi gai… có thể dài): hướng đang nhìn / đang bấm đã chém trúng thì giữ nguyên
-		if _target != null and not foxy.is_melee_creature(_target):
-			var look := dir if dir != Vector3.ZERO else foxy.forward()
-			if foxy.strike_would_hit(_target, look):
-				foxy.face_direction(look, true)
+	var dir := foxy.get_move_direction()
+	if first:
+		# Đòn 1 xác định mục tiêu & khóa hướng tấn công cho cả chuỗi combo (kiểu Genshin / ZZZ)
+		if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+			_target = foxy.aim_at_nearest_enemy()
+			if _is_locked_target_alive():
+				_locked_dir = _dir_to_target(_target)
+			else:
 				_target = null
-		if _target == null and dir != Vector3.ZERO:
-			foxy.face_direction(dir, true)
+				_locked_dir = dir.normalized() if dir != Vector3.ZERO else foxy.forward().normalized()
+				foxy.face_direction(_locked_dir, true)
+		else:
+			_target = foxy.find_melee_target(dir.normalized() if dir != Vector3.ZERO else Vector3.ZERO, null)
+			# Vật tương tác (dây leo, bụi gai… có thể dài): hướng đang nhìn / đang bấm đã chém trúng thì giữ nguyên hướng đó
+			if _target != null and not foxy.is_melee_creature(_target):
+				var look := dir if dir != Vector3.ZERO else foxy.forward()
+				if foxy.strike_would_hit(_target, look):
+					_target = null
+					_locked_dir = look.normalized() if look.length_squared() > 0.0001 else foxy.forward().normalized()
+					foxy.face_direction(_locked_dir, true)
+			if _target != null:
+				_locked_dir = _dir_to_target(_target)
+				foxy.face_direction(_locked_dir, true)
+			elif dir != Vector3.ZERO:
+				_locked_dir = dir.normalized()
+				foxy.face_direction(_locked_dir, true)
+			else:
+				_locked_dir = foxy.forward().normalized()
+	else:
+		# Đòn 2, 3: tiếp tục đánh theo mục tiêu đã khóa (nếu còn sống) hoặc giữ nguyên hướng đã khóa từ đòn 1
+		if _is_locked_target_alive():
+			_locked_dir = _dir_to_target(_target)
+			foxy.face_direction(_locked_dir, foxy.current_weapon == Foxy3D.WEAPON_GUN)
+		else:
+			_target = null
+			foxy.face_direction(_locked_dir, true)
 	_pull_left = 0.0
 	_pull_speed = 0.0
 	var clip: StringName = combo_clips[combo_index]
 	_timing = _timing_for(combo_index)
 	_clip_len = foxy.animator.get_length(clip)
 	_speed = _current_anim_speed()
+	_anim_pos_elapsed = 0.0
+	var ap := foxy.animator.anim_player
+	if ap != null:
+		ap.speed_scale = _hammer2_speed_multiplier(_timing.x) if _is_hammer_atk2() else 1.0
 	foxy.animator.play_from(clip, _timing.x, 0.06 if first else chain_blend, _speed)
 	_duration = (1.0 - _timing.x) * _clip_len / maxf(_speed, 0.01)
-	# Giữ đà đang chạy cho cú lướt (Súng đứng bắn nên lướt nhẹ hơn)
+	# Giữ đà đang chạy cho cú lướt theo hướng đã khóa (Súng đứng bắn nên lướt nhẹ hơn)
 	var run_speed := Vector2(obj.velocity.x, obj.velocity.z).length()
 	var base_lunge := lunge_speed * (0.25 if foxy.current_weapon == Foxy3D.WEAPON_GUN else 1.0)
 	_lunge0 = maxf(base_lunge, run_speed * carry_momentum)
-	# Hút nhẹ về phía mục tiêu: đi nốt khoảng trống (tối đa melee_pull_max) trước lúc vũ khí quét;
+	# Hút nhẹ về phía mục tiêu đã khóa: đi nốt khoảng trống (tối đa melee_pull_max) trước lúc vũ khí quét;
 	# đã sát mục tiêu thì bỏ cú lướt tới để không đẩy / xuyên qua quái
-	if _target != null:
+	if foxy.current_weapon != Foxy3D.WEAPON_GUN and _is_locked_target_alive():
 		var to := foxy.melee_target_point(_target) - obj.global_position
 		to.y = 0.0
-		foxy.face_direction(to, false)
+		foxy.face_direction(to, true)
 		# Chỉ hút về phía quái; vật tương tác thì chỉ quay mặt
 		var gap := to.length() - foxy.melee_stop_distance(_target) if foxy.is_melee_creature(_target) else 0.0
-		var t_hit := maxf((_timing.y - _timing.x) * _clip_len / maxf(_speed, 0.01), 0.05)
+		var t_hit := maxf((_timing.y - _timing.x) * _clip_len / maxf(_speed, 0.01), 0.08)
 		if gap > 0.0:
 			_pull_left = minf(gap, foxy.melee_pull_max)
-			_pull_speed = minf(_pull_left / t_hit, foxy.melee_pull_max_speed)
+			_pull_speed = clampf(_pull_left / t_hit, 12.0, foxy.melee_pull_max_speed)
 		_lunge0 = 0.0
+
+
+func _is_hammer_atk2() -> bool:
+	return foxy.current_weapon == Foxy3D.WEAPON_HAMMER and combo_index == 1
+
+
+## Đường cong tốc độ mượt cho Attack_hammer2:
+## nâng búa nhanh mượt (t < 0.72), rút gọn độ khựng trên đỉnh, vung đập dứt khoát (0.72..0.90) và giữ đầm lúc chạm đất
+func _hammer2_speed_multiplier(t_ratio: float) -> float:
+	if t_ratio < 0.35:
+		return lerpf(1.12, 1.38, smoothstep(0.08, 0.35, t_ratio))
+	elif t_ratio < 0.74:
+		return lerpf(1.38, 1.48, smoothstep(0.35, 0.74, t_ratio))
+	elif t_ratio < 0.90:
+		return lerpf(1.48, 1.56, smoothstep(0.74, 0.86, t_ratio))
+	return lerpf(1.56, 0.88, smoothstep(0.90, 0.98, t_ratio))
 
 
 ## Tỉ lệ clip hiện tại (0..1)
 func _t() -> float:
+	if _is_hammer_atk2():
+		return clampf(_timing.x + _anim_pos_elapsed / maxf(_clip_len, 0.01), 0.0, 1.0)
 	return _timing.x + _elapsed * _speed / maxf(_clip_len, 0.01)
 
 
-func _update(delta: float) -> void:
+func _fire_locked_gun_shot(t: float) -> void:
+	gun_shots_fired_in_swing += 1
+	total_gun_shots_in_combo += 1
+	gun_shot_ratios_fired.append(t)
+	if _is_locked_target_alive():
+		_locked_dir = _dir_to_target(_target)
+	foxy.face_direction(_locked_dir, true)
+	last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir)
+
+
+func _enter_gun_attack() -> void:
+	foxy.set_sword_active(false)
+	foxy.set_weapon_trail_active(false, true)
+	_target = foxy.aim_at_nearest_enemy()
+	var move_dir := foxy.get_move_direction()
+	if _is_locked_target_alive():
+		_locked_dir = _dir_to_target(_target)
+	elif move_dir != Vector3.ZERO:
+		_locked_dir = move_dir.normalized()
+	else:
+		_locked_dir = foxy.forward().normalized()
+	foxy.face_direction(_locked_dir, true)
+
+	if foxy.gun_ammo <= 0:
+		_start_gun_reload()
+		return
+
+	_fire_gun_bullet(move_dir != Vector3.ZERO)
+	if foxy.gun_ammo <= 0:
+		_start_gun_reload()
+	else:
+		_gun_cooldown_timer = foxy.gun_fire_interval
+
+
+func _fire_gun_bullet(is_moving: bool) -> void:
+	if foxy.gun_ammo <= 0:
+		return
+	_target = foxy.aim_at_nearest_enemy()
+	if _is_locked_target_alive():
+		_locked_dir = _dir_to_target(_target)
+	foxy.face_direction(_locked_dir, true)
+	foxy.gun_ammo = maxi(0, foxy.gun_ammo - 1)
+	gun_shots_fired_in_swing += 1
+	total_gun_shots_in_combo += 1
+	gun_shot_ratios_fired.append(_elapsed)
+	var shot_id := foxy.begin_normal_attack_swing(false)
+	last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir, -1.0, 1.0, 0.60, shot_id, foxy.get_active_normal_passive_gain())
+	if is_moving:
+		foxy.animator.play(&"gun_run_shoot", 0.08, 1.35)
+	else:
+		foxy.animator.play(&"gun_shoot", 0.04, 1.25, true)
+
+
+func _start_gun_reload() -> void:
+	foxy.is_reloading_gun = true
+	_gun_reload_timer = 0.0
+	var clip_len := foxy.animator.get_length(&"gun_reload", 0.85)
+	var spd := clip_len / maxf(foxy.gun_reload_duration, 0.1)
+	foxy.animator.play(&"gun_reload", 0.06, spd, true)
+
+
+func _update_gun_attack(delta: float) -> void:
 	_elapsed += delta
+	_gun_tap_timer += delta
+	if _gun_cooldown_timer > 0.0:
+		_gun_cooldown_timer = maxf(_gun_cooldown_timer - delta, 0.0)
+
+	# Cho phép nhấp/giữ E cường hóa hoặc tụ Kameha, hoặc lướt/nhảy hủy đòn bất kỳ lúc nào
+	if control_skill_e():
+		return
+	if _cancel_into_dash_or_jump(0.0):
+		return
+
+	var move_dir := foxy.get_move_direction()
+	var new_target := foxy.aim_at_nearest_enemy()
+	if new_target != null:
+		_target = new_target
+	if _is_locked_target_alive():
+		_locked_dir = _dir_to_target(_target)
+	foxy.face_direction(_locked_dir, true)
+
+	# Di chuyển chậm theo phím hướng bất kỳ (tiến/lùi/ngang) trong khi người vẫn xoay nhắm mục tiêu
+	if obj.knockback_timer <= 0.0:
+		if move_dir != Vector3.ZERO:
+			var move_spd := foxy.get_weapon_movement_speed() * foxy.gun_shoot_move_speed_mult
+			var desired := move_dir.normalized() * move_spd
+			obj.velocity.x = desired.x
+			obj.velocity.z = desired.z
+		else:
+			obj.velocity.x = move_toward(obj.velocity.x, 0.0, foxy.deceleration * delta)
+			obj.velocity.z = move_toward(obj.velocity.z, 0.0, foxy.deceleration * delta)
+
+	if foxy.is_reloading_gun:
+		_gun_reload_timer += delta
+		if _gun_reload_timer >= foxy.gun_reload_duration:
+			foxy.is_reloading_gun = false
+			foxy.gun_ammo = foxy.gun_max_ammo
+			foxy.gun_reload_count += 1
+			_gun_cooldown_timer = 0.0
+			_gun_tap_timer = 0.0
+			if not foxy.is_attack_held():
+				change_state(next_grounded_state())
+				return
+			if move_dir != Vector3.ZERO:
+				foxy.animator.play(&"gun_run_shoot", 0.08, 1.35)
+			else:
+				foxy.animator.play(&"gun_shoot", 0.06, 1.25)
+		return
+
+	var holding_fire := foxy.is_attack_held()
+	if holding_fire:
+		if move_dir != Vector3.ZERO:
+			foxy.animator.play(&"gun_run_shoot", 0.08, 1.35)
+		if _gun_cooldown_timer <= 0.0:
+			if foxy.gun_ammo <= 0:
+				_start_gun_reload()
+				return
+			_fire_gun_bullet(move_dir != Vector3.ZERO)
+			if foxy.gun_ammo <= 0:
+				_start_gun_reload()
+				return
+			_gun_cooldown_timer = foxy.gun_fire_interval
+	else:
+		# Thả chuột trái (bắn đơn 1 viên hoặc vừa thả sau liên thanh): thoát ra Move/Idle gọn gàng
+		if move_dir != Vector3.ZERO and _gun_tap_timer >= 0.12:
+			change_state(fsm.states.move)
+			return
+		if _gun_tap_timer >= 0.22:
+			change_state(next_grounded_state())
+			return
+
+
+func _update(delta: float) -> void:
+	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+		_update_gun_attack(delta)
+		return
+	_elapsed += delta
+	if _is_hammer_atk2():
+		var mult := _hammer2_speed_multiplier(_t())
+		var ap := foxy.animator.anim_player
+		if ap != null:
+			ap.speed_scale = mult
+		_anim_pos_elapsed += delta * _speed * mult
 	if not foxy.is_attack_held():
 		_held_from_start = false
 
-	# Nếu đang giữ chuột trái từ đầu đòn 1 vượt ngưỡng ngắn → chuyển sang Hold (tụ lực) trước khi chém trúng
-	var hold_trigger := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or ((foxy.current_weapon == Foxy3D.WEAPON_HAMMER or foxy.current_weapon == Foxy3D.WEAPON_GUN) and foxy.is_attack_held())
-	if combo_index == 0 and _held_from_start and hold_trigger and _elapsed >= mouse_hold_threshold:
+	# Nếu đang giữ chuột trái từ đầu đòn 1 vượt ngưỡng ngắn → chuyển sang Hold (tụ lực) trước khi chém trúng (Súng dùng giữ E để tụ Kameha)
+	var hold_trigger := foxy.current_weapon != Foxy3D.WEAPON_GUN and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or (foxy.current_weapon == Foxy3D.WEAPON_HAMMER and foxy.is_attack_held()))
+	var can_hold := foxy.can_afford_hold_passive()
+	if combo_index == 0 and _held_from_start and hold_trigger and can_hold and _elapsed >= mouse_hold_threshold:
 		if fsm.states.has("hold"):
 			var hold_st: FSMState = fsm.states.hold
 			hold_st.set("initial_hold_time", _elapsed)
@@ -259,57 +483,53 @@ func _update(delta: float) -> void:
 	if not _queued and combo_index < _max_combo_count() - 1 and is_action_pressed("attack"):
 		_queued = true
 
-	# Di chuyển: lướt tới (giảm dần) + một phần điều khiển của người chơi
+	# Di chuyển theo hướng đã khóa (không bị phím hướng kéo lệch giữa combo)
+	# Khi đang giữ chuột ở đầu đòn 1 để chờ rẽ sang Hold: đứng yên tại chỗ, không lướt/hút tới quái
 	var dir := foxy.get_move_direction()
 	if obj.knockback_timer <= 0.0:
-		var k := clampf(1.0 - _elapsed / maxf(lunge_time, 0.01), 0.0, 1.0)
-		var fwd := foxy.forward()
-		var v := fwd * _lunge0 * k * k + dir * obj.movement_speed * move_control
-		if _target != null and is_instance_valid(_target) and _pull_left > 0.0 and t < _timing.y:
-			var to := foxy.melee_target_point(_target) - obj.global_position
-			to.y = 0.0
-			var gap := to.length() - foxy.melee_stop_distance(_target)
-			if gap > 0.02:
-				var step := minf(minf(_pull_speed * delta, _pull_left), gap)
-				_pull_left -= step
-				v = to.normalized() * (step / maxf(delta, 0.0001))
-			else:
-				_pull_left = 0.0
+		var v := Vector3.ZERO
+		var waiting_for_hold := (combo_index == 0 and _held_from_start and hold_trigger and can_hold and _elapsed < mouse_hold_threshold)
+		if not waiting_for_hold:
+			var k := clampf(1.0 - _elapsed / maxf(lunge_time, 0.01), 0.0, 1.0)
+			v = _locked_dir * _lunge0 * k * k
+			if foxy.current_weapon != Foxy3D.WEAPON_GUN and _is_locked_target_alive() and _pull_left > 0.0 and t < _timing.z:
+				var to := foxy.melee_target_point(_target) - obj.global_position
+				to.y = 0.0
+				var gap := to.length() - foxy.melee_stop_distance(_target)
+				if gap > 0.02:
+					var step := minf(minf(_pull_speed * delta, _pull_left), gap)
+					_pull_left -= step
+					v = to.normalized() * (step / maxf(delta, 0.0001))
+				else:
+					_pull_left = 0.0
 		obj.velocity.x = v.x
 		obj.velocity.z = v.z
 	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
-		# Khi cầm Súng: trước lúc súng giật lên bắn đạn, tự động giữ hướng nhắm về mục tiêu gần nhất
+		# Khi cầm Súng: bám hướng mục tiêu đã khóa ở đòn 1 (hoặc hướng khóa ban đầu)
 		if t < _timing.y:
-			foxy.aim_at_nearest_enemy()
-	elif _target != null and is_instance_valid(_target) and t < _timing.y:
-		# Xoay mượt theo mục tiêu (bám cả khi nó di chuyển); tới lúc quét thì quay đúng hẳn
-		var to := foxy.melee_target_point(_target) - obj.global_position
-		to.y = 0.0
+			if _is_locked_target_alive():
+				_locked_dir = _dir_to_target(_target)
+			foxy.face_direction(_locked_dir, true)
+	elif _is_locked_target_alive() and t < _timing.y:
+		# Xoay mượt theo mục tiêu đã khóa ở đòn 1; tới lúc quét thì quay đúng hẳn
+		_locked_dir = _dir_to_target(_target)
 		var swing_soon := t >= _timing.y - 0.08
-		foxy.face_direction(to, swing_soon)
-	elif aim_turn and t < _timing.y and dir != Vector3.ZERO:
-		foxy.face_direction(dir)
+		foxy.face_direction(_locked_dir, swing_soon)
 
-	# Vùng sát thương / bắn đạn
+	# Vùng sát thương / bắn đạn & vệt sáng vũ khí (3 món Kiếm / Quạt / Búa)
+	var trail_on := foxy.current_weapon != Foxy3D.WEAPON_GUN and t >= maxf(_timing.y - 0.14, _timing.x) and t <= minf(_timing.z + 0.06, 0.98)
+	foxy.set_weapon_trail_active(trail_on)
 	var active := t >= _timing.y and t < _timing.z
 	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
 		foxy.set_sword_active(false)
 		if combo_index == 0 or combo_index == 1:
 			# Attack_gun1 (F42, r=0.70) và Attack_gun2 (F43, r=0.717): mỗi đòn bắn đúng 1 viên đạn khớp frame súng giật lên
 			if gun_shots_fired_in_swing == 0 and t >= _timing.y:
-				gun_shots_fired_in_swing = 1
-				total_gun_shots_in_combo += 1
-				gun_shot_ratios_fired.append(t)
-				foxy.aim_at_nearest_enemy()
-				last_gun_bullet = foxy.spawn_gun_bullet(foxy.forward())
+				_fire_locked_gun_shot(t)
 		elif combo_index == 2:
 			# Attack_gun3: bắn đúng 3 viên đạn khớp 3 nhịp súng giật lên trên không (F20=0.333, F30=0.500, F39=0.650)
 			while gun_shots_fired_in_swing < gun_atk3_shot_ratios.size() and t >= gun_atk3_shot_ratios[gun_shots_fired_in_swing]:
-				gun_shots_fired_in_swing += 1
-				total_gun_shots_in_combo += 1
-				gun_shot_ratios_fired.append(t)
-				foxy.aim_at_nearest_enemy()
-				last_gun_bullet = foxy.spawn_gun_bullet(foxy.forward())
+				_fire_locked_gun_shot(t)
 	elif foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
 		# Búa dùng collider hình tròn riêng (Attack_hammer1 tròn quanh/trước mặt Foxy; Attack_hammer2 tròn tại điểm đập búa xuống đất)
 		foxy.set_sword_active(false)
@@ -321,6 +541,7 @@ func _update(delta: float) -> void:
 					foxy.strike_objects()
 			elif combo_index == 1 and not _struck:
 				_struck = true
+				foxy.trigger_screen_shake(0.09, 0.14, 42.0)
 				foxy.hammer_circle_strike(hammer_atk2_forward_offset, hammer_atk2_radius, hammer_atk2_push_force, true)
 				foxy.strike_objects()
 	else:
@@ -333,7 +554,7 @@ func _update(delta: float) -> void:
 				foxy.sweep_fan_hitbox()
 				if combo_index == 2 and not _fan3_wind_spawned and t >= fan_atk3_wind_ratio:
 					_fan3_wind_spawned = true
-					last_fan3_wind_wave = foxy.spawn_fan_wind_wave(false, fan_atk3_wind_distance, fan_atk3_wind_push_speed)
+					last_fan3_wind_wave = foxy.spawn_fan_wind_wave(false, fan_atk3_wind_distance, fan_atk3_wind_push_speed, foxy.get_active_normal_swing_id(), foxy.get_active_normal_passive_gain())
 
 	# Ngắt chiêu bằng lướt / nhảy
 	if _cancel_into_dash_or_jump(t):
@@ -352,8 +573,9 @@ func _update(delta: float) -> void:
 			change_state(fsm.states.move)
 			return
 
-	if _elapsed >= _duration:
-		if combo_index == 0 and _held_from_start and foxy.is_attack_held():
+	var finished_clip := (_t() >= 0.995) if _is_hammer_atk2() else (_elapsed >= _duration)
+	if finished_clip:
+		if combo_index == 0 and _held_from_start and foxy.is_attack_held() and foxy.can_afford_hold_passive():
 			foxy._pending_hold_time = _elapsed
 		change_state(next_grounded_state())
 
@@ -368,10 +590,12 @@ func _cancel_into_dash_or_jump(t: float) -> bool:
 	if is_action_pressed("dash"):
 		_dash_queued = true
 	var allowed := (t >= _timing.z) if heavy else true
-	if _dash_queued and allowed and foxy.can_dash() and fsm.states.has("dash"):
-		_dash_queued = false
-		change_state(fsm.states.dash)
-		return true
+	if _dash_queued and allowed and fsm.states.has("dash"):
+		if foxy.can_dash():
+			_dash_queued = false
+			change_state(fsm.states.dash)
+			return true
+		foxy.notify_dash_blocked_if_low_stamina()
 	if _jump_queued and allowed and not swinging and obj.is_on_floor():
 		_jump_queued = false
 		obj.jump()

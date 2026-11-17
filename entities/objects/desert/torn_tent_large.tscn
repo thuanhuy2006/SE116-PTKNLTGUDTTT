@@ -14,7 +14,7 @@ size = Vector3(5.2, 3.2, 0.3)
 [sub_resource type="BoxShape3D" id="BoxShape3D_roof"]
 size = Vector3(5.4, 0.4, 4.0)
 
-[node name="TornTentLarge" type="StaticBody3D" unique_id=1479892878]
+[node name="TornTentLarge" type="StaticBody3D" unique_id=1165259584]
 
 [node name="desert_tent_large" parent="." instance=ExtResource("1_tent_large_glb")]
 

@@ -1,64 +1,21 @@
-[gd_scene format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://entities/objects/desert/desert_modular_house.gd" id="1_hscwl"]
-[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_corner_base_mesh.tres" id="2_veckp"]
-[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_wall_base_mesh.tres" id="3_erjk1"]
-[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_door_bottom_mesh.tres" id="4_nhbv7"]
-[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_corner_top_mesh.tres" id="5_jpodt"]
-[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_wall_top_mesh.tres" id="6_xec7h"]
-[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_wall_broken_mesh.tres" id="7_8klsq"]
-[ext_resource type="ArrayMesh" path="res://assets/models/desert/house_door_top_mesh.tres" id="8_e35qu"]
+[ext_resource type="Script" path="res://entities/objects/desert/desert_modular_house.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/models/desert/v3_kit/adobe_house_2f.glb" id="2_house_2f"]
 
-[node name="RuinedHouseB" type="StaticBody3D" unique_id=1834265415]
-script = ExtResource("1_hscwl")
+[sub_resource type="BoxShape3D" id="BoxShape3D_ruin_b"]
+size = Vector3(6.0, 4.0, 4.0)
+
+[node name="RuinedHouseB" type="StaticBody3D"]
+script = ExtResource("1_script")
+length_cells = 3
+depth_cells = 2
+height_cells = 2
 house_style = 1
 
-[node name="Blocks" type="Node3D" parent="." unique_id=1990593457]
+[node name="Visual" parent="." instance=ExtResource("2_house_2f")]
+transform = Transform3D(0.86, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
 
-[node name="B_0_0_0" type="MeshInstance3D" parent="Blocks" unique_id=2010011922]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2, 0, -1)
-mesh = ExtResource("2_veckp")
-
-[node name="B_1_0_0" type="MeshInstance3D" parent="Blocks" unique_id=58236575]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -1)
-mesh = ExtResource("3_erjk1")
-
-[node name="B_2_0_0" type="MeshInstance3D" parent="Blocks" unique_id=1473470270]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2, 0, -1)
-mesh = ExtResource("2_veckp")
-
-[node name="B_0_0_1" type="MeshInstance3D" parent="Blocks" unique_id=1990095185]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1)
-mesh = ExtResource("2_veckp")
-
-[node name="B_1_0_1" type="MeshInstance3D" parent="Blocks" unique_id=1087883072]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
-mesh = ExtResource("4_nhbv7")
-
-[node name="B_2_0_1" type="MeshInstance3D" parent="Blocks" unique_id=785094487]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, 1)
-mesh = ExtResource("2_veckp")
-
-[node name="B_0_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1423677497]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2, 2, -1)
-mesh = ExtResource("5_jpodt")
-
-[node name="B_1_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1866612455]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 2, -1)
-mesh = ExtResource("6_xec7h")
-
-[node name="B_2_1_0" type="MeshInstance3D" parent="Blocks" unique_id=1401568599]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 2, -1)
-mesh = ExtResource("7_8klsq")
-
-[node name="B_0_1_1" type="MeshInstance3D" parent="Blocks" unique_id=914260066]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 2, 1)
-mesh = ExtResource("5_jpodt")
-
-[node name="B_1_1_1" type="MeshInstance3D" parent="Blocks" unique_id=112328329]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 1)
-mesh = ExtResource("8_e35qu")
-
-[node name="B_2_1_1" type="MeshInstance3D" parent="Blocks" unique_id=2052184244]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 2, 1)
-mesh = ExtResource("7_8klsq")
+[node name="Col_Solid" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
+shape = SubResource("BoxShape3D_ruin_b")

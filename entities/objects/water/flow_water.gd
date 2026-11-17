@@ -50,12 +50,14 @@ var _mi: MeshInstance3D
 
 
 func _ready() -> void:
+	if _mi == null:
+		_mi = get_node_or_null("Water") as MeshInstance3D
 	_rebuild()
 
 
 func _rebuild() -> void:
-	if not is_node_ready():
-		return
+	if _mi == null:
+		_mi = get_node_or_null("Water") as MeshInstance3D
 	if _mi == null:
 		_mi = MeshInstance3D.new()
 		_mi.name = "Water"

@@ -65,7 +65,8 @@ func _physics_process(delta: float) -> void:
 			_beam_mesh.visible = false
 		return
 
-	var is_night := DayNight.is_night
+	var dn: Node = get_node_or_null("/root/DayNight") if is_inside_tree() else null
+	var is_night: bool = bool(dn.get("is_night")) if dn != null else false
 	var col := Color(0.35, 0.82, 1.0, 0.78) if is_night else Color(1.0, 0.86, 0.25, 0.82)
 	if _beam_mat != null:
 		_beam_mat.albedo_color = col

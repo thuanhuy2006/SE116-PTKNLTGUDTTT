@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_barrel_stack.tscn" id="12_6jf2d"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_modular_house.tscn" id="12_13fo1"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_dry_well.tscn" id="13_mrti7"]
+[ext_resource type="PackedScene" uid="uid://c8l7yw2sep3di" path="res://assets/models/desert/v3_kit/adobe_bazaar_shop.glb" id="13_qg7pl"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_ruined_crates.tscn" id="14_akiuv"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_broken_fence.tscn" id="15_mvq1c"]
 [ext_resource type="Script" uid="uid://bkb7m4eclr6aw" path="res://components/puzzle/pressure_switch.gd" id="16_vefjw"]
@@ -45,7 +46,7 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/light_obelisk.tscn" id="34_g34kl"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/ruin_pillar.tscn" id="35_o8gsh"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/hieroglyph_dial.tscn" id="36_p8dk3"]
-[ext_resource type="PackedScene" path="res://entities/objects/desert/palm_tree_3d.tscn" id="37_qxh86"]
+[ext_resource type="PackedScene" uid="uid://cgdws56a6kjqp" path="res://entities/objects/desert/palm_tree_3d.tscn" id="37_qxh86"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/agave_plant.tscn" id="38_bte4h"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_grass.tscn" id="39_bjv0a"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/cactus_saguaro.tscn" id="40_qvx2l"]
@@ -912,28 +913,28 @@ size = Vector3(5, 90, 34)
 [sub_resource type="BoxShape3D" id="BoxShape3D_no427"]
 size = Vector3(5, 90, 44)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_lj12q"]
-size = Vector3(8, 4, 6)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_qg7pl"]
-size = Vector3(8, 4, 4)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_g34kl"]
-size = Vector3(8, 6, 6)
+size = Vector3(8, 4, 6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_o8gsh"]
 size = Vector3(8, 4, 4)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_p8dk3"]
-size = Vector3(4, 6, 4)
+size = Vector3(8, 6, 6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_qxh86"]
-size = Vector3(8, 6, 4)
+size = Vector3(8, 4, 4)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bte4h"]
-size = Vector3(8, 6, 4)
+size = Vector3(4, 6, 4)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bjv0a"]
+size = Vector3(8, 6, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qvx2l"]
+size = Vector3(8, 6, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8c1ei"]
 size = Vector3(8, 8, 6)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_plate"]
@@ -2769,66 +2770,114 @@ transform = Transform3D(-0.141729, 0, 1.0908313, 0, 1.1, 0, -1.0908313, 0, -0.14
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 3, 166)
 depth_cells = 3
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_SouthWest_1F" unique_id=1162018260]
+[node name="Visual2" parent="Regions/R02_ThungLungLang/House_SouthWest_1F" unique_id=43955311 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.1111112, 0, 0, 0, 1.3043479, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Regions/R02_ThungLungLang/House_SouthWest_1F" unique_id=929504280 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.1111112, 0, 0, 0, 1.3043479, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_SouthWest_1F" unique_id=258060798]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
-shape = SubResource("BoxShape3D_lj12q")
+shape = SubResource("BoxShape3D_g34kl")
 
 [node name="House_SouthEast_1F" parent="Regions/R02_ThungLungLang" unique_id=1733452236 instance=ExtResource("12_13fo1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 3, 168)
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_SouthEast_1F" unique_id=1391661198]
+[node name="Visual2" parent="Regions/R02_ThungLungLang/House_SouthEast_1F" unique_id=1149553984 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.1111112, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Regions/R02_ThungLungLang/House_SouthEast_1F" unique_id=983415842 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.1111112, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_SouthEast_1F" unique_id=1532389719]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
-shape = SubResource("BoxShape3D_qg7pl")
+shape = SubResource("BoxShape3D_o8gsh")
 
 [node name="House_MidWest_2F" parent="Regions/R02_ThungLungLang" unique_id=1582698359 instance=ExtResource("12_13fo1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 5, 141)
 depth_cells = 3
 height_cells = 3
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_MidWest_2F" unique_id=1279309609]
+[node name="Visual2" parent="Regions/R02_ThungLungLang/House_MidWest_2F" unique_id=1029703521 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.45, 0, 0, 0, 1.3043479, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Regions/R02_ThungLungLang/House_MidWest_2F" unique_id=1360810180 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.45, 0, 0, 0, 1.3043479, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_MidWest_2F" unique_id=84922817]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-shape = SubResource("BoxShape3D_g34kl")
+shape = SubResource("BoxShape3D_p8dk3")
 
 [node name="House_MidNorth_Bazaar" parent="Regions/R02_ThungLungLang" unique_id=320727096 instance=ExtResource("12_13fo1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 5, 130)
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_MidNorth_Bazaar" unique_id=805030553]
+[node name="Visual2" parent="Regions/R02_ThungLungLang/House_MidNorth_Bazaar" unique_id=1480275702 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.1111112, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Regions/R02_ThungLungLang/House_MidNorth_Bazaar" unique_id=192154414 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.1111112, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_MidNorth_Bazaar" unique_id=437435769]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
-shape = SubResource("BoxShape3D_o8gsh")
+shape = SubResource("BoxShape3D_qxh86")
 
 [node name="House_EastGate_Tower" parent="Regions/R02_ThungLungLang" unique_id=235531774 instance=ExtResource("12_13fo1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 5, 148.3347)
 length_cells = 2
 height_cells = 3
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_EastGate_Tower" unique_id=570263187]
+[node name="Visual2" parent="Regions/R02_ThungLungLang/House_EastGate_Tower" unique_id=1966907677 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(0.75, 0, 0, 0, 1.45, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Regions/R02_ThungLungLang/House_EastGate_Tower" unique_id=1653789429 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(0.75, 0, 0, 0, 1.45, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_EastGate_Tower" unique_id=1124959438]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-shape = SubResource("BoxShape3D_p8dk3")
+shape = SubResource("BoxShape3D_bte4h")
 
 [node name="House_UpperWest_2F" parent="Regions/R02_ThungLungLang" unique_id=1686262033 instance=ExtResource("12_13fo1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 7, 119)
 height_cells = 3
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_UpperWest_2F" unique_id=369982515]
+[node name="Visual2" parent="Regions/R02_ThungLungLang/House_UpperWest_2F" unique_id=552088584 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.45, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Regions/R02_ThungLungLang/House_UpperWest_2F" unique_id=962085088 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.45, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_UpperWest_2F" unique_id=228090714]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-shape = SubResource("BoxShape3D_qxh86")
+shape = SubResource("BoxShape3D_bjv0a")
 
 [node name="House_UpperMid_2F" parent="Regions/R02_ThungLungLang" unique_id=1731383131 instance=ExtResource("12_13fo1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 7, 118)
 height_cells = 3
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_UpperMid_2F" unique_id=955086107]
+[node name="Visual2" parent="Regions/R02_ThungLungLang/House_UpperMid_2F" unique_id=928566277 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.45, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Regions/R02_ThungLungLang/House_UpperMid_2F" unique_id=1172802273 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.45, 0, 0, 0, 0.8695652, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_UpperMid_2F" unique_id=1347231982]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-shape = SubResource("BoxShape3D_bte4h")
+shape = SubResource("BoxShape3D_qvx2l")
 
 [node name="House_UpperNorth_3F_Tower" parent="Regions/R02_ThungLungLang" unique_id=723428382 instance=ExtResource("12_13fo1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 7, 109)
 depth_cells = 3
 height_cells = 4
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_UpperNorth_3F_Tower" unique_id=1985670668]
+[node name="Visual2" parent="Regions/R02_ThungLungLang/House_UpperNorth_3F_Tower" unique_id=1272578782 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.45, 0, 0, 0, 1.3043479, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Regions/R02_ThungLungLang/House_UpperNorth_3F_Tower" unique_id=970112605 instance=ExtResource("13_qg7pl")]
+transform = Transform3D(1.1111112, 0, 0, 0, 1.45, 0, 0, 0, 1.3043479, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Regions/R02_ThungLungLang/House_UpperNorth_3F_Tower" unique_id=1705228254]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
-shape = SubResource("BoxShape3D_bjv0a")
+shape = SubResource("BoxShape3D_8c1ei")
 
 [node name="VillagePlazaWell_10" parent="Regions/R02_ThungLungLang" unique_id=321645832 instance=ExtResource("13_mrti7")]
 transform = Transform3D(1.1370867, 0, 0.17185386, 0, 1.15, 0, -0.17185386, 0, 1.1370867, 86, 5, 131)
@@ -3357,8 +3406,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 9, 97)
 collision_layer = 5
 collision_mask = 0
 script = ExtResource("47_ojmo4")
+block_size = null
+visual_scale = null
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Regions/R03_ConCat/Terrace1_BlockPuzzle/SandPile_T1" unique_id=1088331156]
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="Regions/R03_ConCat/Terrace1_BlockPuzzle/SandPile_T1" unique_id=1088331156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("BoxShape3D_xxj0f")
 
@@ -3562,8 +3613,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 17, 59)
 collision_layer = 5
 collision_mask = 0
 script = ExtResource("47_ojmo4")
+block_size = null
+visual_scale = null
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Regions/R03_ConCat/Terrace3_RicochetPuzzle/SandPile_T3_1" unique_id=331886359]
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="Regions/R03_ConCat/Terrace3_RicochetPuzzle/SandPile_T3_1" unique_id=331886359]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("BoxShape3D_btiud")
 
@@ -3576,8 +3629,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 17, 59)
 collision_layer = 5
 collision_mask = 0
 script = ExtResource("47_ojmo4")
+block_size = null
+visual_scale = null
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Regions/R03_ConCat/Terrace3_RicochetPuzzle/SandPile_T3_2" unique_id=1259907956]
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="Regions/R03_ConCat/Terrace3_RicochetPuzzle/SandPile_T3_2" unique_id=1259907956]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("BoxShape3D_m4ain")
 

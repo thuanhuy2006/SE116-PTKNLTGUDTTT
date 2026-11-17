@@ -17,6 +17,10 @@ extends BaseCharacter
 
 ## Phát khi nhát chém trúng một vật / quái (sau khi đã gây tác dụng)
 signal attack_landed(target: Node)
+## Phát khi giá trị Nội Tại (0..20) thay đổi
+signal passive_changed(current: int, max_value: int)
+## Phát khi giá trị Thể Lực (0..240) thay đổi
+signal stamina_changed(current: float, max_value: float)
 
 const ULTIMATE_STATE := preload("res://entities/player_3d/states/ultimate.gd")
 const SKILL_E_STATE := preload("res://entities/player_3d/states/skill_e.gd")
@@ -28,8 +32,17 @@ const FAN_TORNADO_SCRIPT := preload("res://entities/player_3d/fan_tornado.gd")
 const FAN_WIND_WAVE_SCRIPT := preload("res://entities/player_3d/fan_wind_wave.gd")
 const SWORD_STORM_SCRIPT := preload("res://entities/player_3d/sword_storm.gd")
 const HAMMER_SHOCKWAVE_CHAIN_SCRIPT := preload("res://entities/player_3d/hammer_shockwave_chain.gd")
+const HAMMER_CRATER_VFX_SCRIPT := preload("res://entities/player_3d/hammer_crater_vfx.gd")
+const HAMMER_SLAM_IMPACT_VFX_SCRIPT := preload("res://entities/player_3d/hammer_slam_impact_vfx.gd")
 const GUN_BULLET_SCRIPT := preload("res://entities/player_3d/gun_bullet.gd")
 const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_beam.gd")
+const GUN_KAMEHA_CHARGE_VFX_SCRIPT := preload("res://entities/player_3d/gun_kameha_charge_vfx.gd")
+const WEAPON_SLASH_TRAIL_SCRIPT := preload("res://entities/player_3d/weapon_slash_trail.gd")
+const WIND_VFX_HELPERS := preload("res://entities/player_3d/wind_vfx_helpers.gd")
+const DASH_VFX_SCRIPT := preload("res://entities/player_3d/dash_vfx.gd")
+const SWORD_GETSUGA_WAVE_SCRIPT := preload("res://entities/player_3d/sword_getsuga_wave.gd")
+const PASSIVE_STACK_HUD_SCRIPT := preload("res://entities/player_3d/passive_stack_hud.gd")
+const STAMINA_BAR_HUD_SCRIPT := preload("res://entities/player_3d/stamina_bar_hud.gd")
 
 @export_group("Movement 3D")
 ## Gia tốc khi có input (m/s²)
@@ -40,6 +53,12 @@ const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_bea
 @export_range(0.0, 1.0, 0.05) var air_control: float = 0.6
 ## Tốc độ xoay người về hướng di chuyển (càng lớn càng xoay nhanh)
 @export var turn_speed: float = 14.0
+## Hệ số tốc độ chạy khi cầm Quạt (riêng cây quạt *1.3 so với tốc độ chạy cơ bản)
+@export var fan_movement_speed_mult: float = 1.3
+## Hệ số tốc độ đi bộ thường kiểu ZZZ (0.8 tốc độ chuẩn)
+@export var normal_move_multiplier: float = 0.8
+## Hệ số tốc độ chạy nước rút sau khi Dash kiểu ZZZ (1.1 tốc độ chuẩn)
+@export var dash_sprint_multiplier: float = 1.1
 @export_group("Combat 3D")
 ## Tâm và bán kính vùng quét vật thể giải đố (group `tail_hittable`) phía trước mặt, khi chém
 @export var strike_distance: float = 1.0
@@ -50,27 +69,43 @@ const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_bea
 @export var fan_damage: int = 1
 @export var gun_damage: int = 1
 @export var hammer_damage: int = 3
-## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) là kỹ năng MỞ KHÓA sau này.
-## Chưa mở khóa: bấm chém trong lúc lướt → hết lướt mới ra đòn chém thường (đòn 1).
-@export var dash_attack_unlocked: bool = false
+## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) mặc định đã mở khóa sẵn.
+@export var dash_attack_unlocked: bool = true
 @export_group("Hỗ trợ nhắm khi chém (soft-lock)")
-## Tầm tìm quái khi bắt đầu đòn chém (m, tính từ tâm Foxy)
-@export var melee_aim_radius: float = 3.5
-## Đang giữ phím hướng: chỉ xét quái lệch khỏi hướng đó tối đa bấy nhiêu độ
+## Vòng tròn ưu tiên 360° kiểu ZZZ quanh Foxy (m): có quái trong phạm vi này thì bỏ qua hướng phím đang giữ,
+## tự quay sang quái gần nhất và lướt tới tấn công.
+@export var melee_priority_radius: float = 4.5
+## Tầm tìm quái ngoài vòng ưu tiên theo hướng bấm (m, tính từ tâm Foxy)
+@export var melee_aim_radius: float = 5.5
+## Đang giữ phím hướng (ngoài vòng ưu tiên): chỉ xét quái lệch khỏi hướng đó tối đa bấy nhiêu độ
 @export var melee_aim_cone_deg: float = 60.0
 ## Tầm nhắm vật tương tác (dây leo, khúc gỗ, củ rễ…) khi không có quái
 @export var melee_aim_object_radius: float = 2.6
 ## Hút về phía mục tiêu trước lúc vũ khí quét: dừng cách mặt quái bấy nhiêu mét, hút xa nhất bấy nhiêu mét
 @export var melee_pull_gap: float = 0.75
-@export var melee_pull_max: float = 2.0
-@export var melee_pull_max_speed: float = 11.0
+@export var melee_pull_max: float = 4.5
+@export var melee_pull_max_speed: float = 22.0
+## Tầm nhảy parabol tới quái gần nhất khi buông Hold của Búa (m)
+@export var hammer_knockup_leap_range: float = 13.0
+## Phạm vi phát hiện quái cho chiêu E của Quạt & Búa và mục tiêu Hold Kiếm
+@export var skill_e_detect_radius: float = 18.5
 @export_group("")
 ## Tốc độ bay của đạn Súng (m/s)
-@export var gun_bullet_speed: float = 38.0
+@export var gun_bullet_speed: float = 42.0
 ## Tốc độ đẩy lùi của đạn Súng khi bật trạng thái cường hóa (Skill E) (m/s)
 @export var gun_enhanced_push_speed: float = 16.0
 ## Bán kính tự động tìm và nhắm mục tiêu gần nhất khi bắn Súng (m)
-@export var gun_auto_aim_radius: float = 18.0
+@export var gun_auto_aim_radius: float = 26.0
+## Số viên đạn tối đa mỗi băng của Súng (hết sẽ tự động reload)
+@export var gun_max_ammo: int = 20
+## Khoảng thời gian giữa hai phát bắn khi giữ chuột trái bắn liên thanh (giây)
+@export var gun_fire_interval: float = 0.13
+## Thời gian thực hiện động tác nạp đạn khi bắn hết băng (giây)
+@export var gun_reload_duration: float = 0.85
+## Tỉ lệ tốc độ di chuyển khi vừa đi vừa bắn Súng
+@export var gun_shoot_move_speed_mult: float = 0.55
+## Ngưỡng giữ phím E (giây) để phân biệt nhấp E (bật/tắt cường hóa) và giữ E (tụ Kamehameha)
+@export var gun_e_hold_threshold: float = 0.18
 ## Thời gian làm chậm quái sau khi trúng bất kỳ đòn tấn công nào của Búa (giây)
 @export var hammer_slow_duration: float = 1.0
 ## Tỉ lệ tốc độ di chuyển còn lại của quái khi bị Búa làm chậm (0.45 = 45% tốc độ gốc)
@@ -116,6 +151,7 @@ var _was_on_floor: bool = true
 var _last_pos: Vector3 = Vector3.ZERO
 ## Bị làm chậm (tơ nhện…): còn bao nhiêu giây
 var _player_slow_t: float = 0.0
+var _player_slow_mult: float = 1.0
 var _last_ultimate_target_id: int = 0
 ## Quái mục tiêu gần nhất vừa được chọn khi kích hoạt Ultimate (lưu qua instance_id để an toàn khi quái bị xóa)
 var last_ultimate_target: Node3D:
@@ -143,6 +179,24 @@ var current_weapon: StringName = WEAPON_SWORD
 var _pending_hold_time: float = 0.0
 var _fan_sweep_hit_ids: Dictionary = {}
 var _hammer_swing_hit_ids: Dictionary = {}
+var weapon_trail: WeaponSlashTrail = null
+var last_hammer_crater: Node3D = null
+var last_hammer_impact_vfx: Node3D = null
+var last_getsuga_wave: Node3D = null
+var is_sprinting: bool = false
+var _last_sword_knockup_target_id: int = 0
+var last_sword_knockup_target: Node3D:
+	get:
+		if _last_sword_knockup_target_id != 0 and is_instance_id_valid(_last_sword_knockup_target_id):
+			var obj_ref := instance_from_id(_last_sword_knockup_target_id)
+			if obj_ref != null and is_instance_valid(obj_ref):
+				return obj_ref as Node3D
+		return null
+	set(value):
+		if value != null and is_instance_valid(value):
+			_last_sword_knockup_target_id = value.get_instance_id()
+		else:
+			_last_sword_knockup_target_id = 0
 
 ## Trạng thái rung màn hình (Screen Shake)
 var screen_shake_timer: float = 0.0
@@ -158,10 +212,78 @@ const WEAPON_FAN := &"Fan"
 const WEAPON_GUN := &"Gun"
 const WEAPON_HAMMER := &"Hammer"
 
-## Trạng thái cường hóa của Súng (bật/tắt bằng phím E): xung quanh cây súng phát sáng, đạn bắn ra có tác dụng đẩy lùi
+@export_group("Nội Tại (Passive Stacks)")
+## Số nội tại tối đa (UI hiển thị 10 vòng: 1..10 sáng trong, 11..20 sáng viền ngoài)
+@export var max_passive: int = 20
+## Tự động gắn UI demo 10 hình tròn Nội Tại lên CanvasLayer của người chơi
+@export var show_passive_hud: bool = true
+## Nội tại cộng mỗi đòn đánh thường trúng mục tiêu theo từng vũ khí (đòn cuối combo nhân đôi)
+@export var passive_gain_per_weapon: Dictionary = {
+	WEAPON_SWORD: 3,
+	WEAPON_FAN: 3,
+	WEAPON_GUN: 3,
+	WEAPON_HAMMER: 5,
+}
+## Chi phí nội tại tiêu thụ khi dùng Hold theo từng vũ khí
+@export var passive_hold_cost_per_weapon: Dictionary = {
+	WEAPON_SWORD: 8,
+	WEAPON_FAN: 8,
+	WEAPON_GUN: 8,
+	WEAPON_HAMMER: 8,
+}
+## Chi phí nội tại tiêu thụ khi dùng Skill E theo từng vũ khí
+@export var passive_e_cost_per_weapon: Dictionary = {
+	WEAPON_SWORD: 6,
+	WEAPON_FAN: 6,
+	WEAPON_GUN: 6,
+	WEAPON_HAMMER: 6,
+}
+@export_group("")
+
+var passive_stacks: int = 0
+var passive_hud: Control = null
+var _passive_swing_seq: int = 0
+var _active_normal_swing_id: int = 0
+var _active_normal_passive_gain: int = 0
+var _awarded_passive_swings: Dictionary = {}
+
+@export_group("Thể Lực (Stamina - Kiểu Genshin)")
+## Thể lực tối đa (mặc định 60, hiển thị 1 thanh vòng cung kiểu Genshin)
+@export var max_stamina: float = 60.0
+## Lượng thể lực tiêu hao mỗi lần Dash
+@export var stamina_dash_cost: float = 10.0
+## Lượng thể lực tiêu hao mỗi giây khi chạy nhanh (sau Dash)
+@export var stamina_sprint_cost_per_sec: float = 10.0
+## Tốc độ hồi thể lực mỗi giây khi ngừng tiêu hao
+@export var stamina_regen_per_sec: float = 25.0
+## Độ trễ (giây) sau khi tiêu hao thể lực trước khi bắt đầu hồi phục
+@export var stamina_regen_delay: float = 0.8
+## Tự động gắn thanh Thể Lực kiểu Genshin lên CanvasLayer
+@export var show_stamina_hud: bool = true
+@export_group("")
+
+var stamina: float = 60.0
+var stamina_hud: Control = null
+var _stamina_regen_delay_timer: float = 0.0
+
+## Trạng thái cường hóa của Súng (nhấp E): xung quanh cây súng phát sáng, đạn bắn ra có tác dụng đẩy lùi
 var is_gun_enhanced: bool = false
-## Trạng thái phát sáng nhẹ ở đầu nòng súng khi giữ chuột trái (`Hold_gun`) đủ >= 1.0 giây
+## Đạn còn lại trong băng (tối đa `gun_max_ammo` = 20, hết 0 sẽ reload)
+var gun_ammo: int = 20
+var is_reloading_gun: bool = false
+var gun_reload_count: int = 0
+## Trạng thái tụ lực ở đầu nòng súng khi giữ E (`Hold_gun`)
 var is_gun_barrel_glowing: bool = false
+## Trạng thái ánh sáng tương phản (hạ sáng môi trường + ánh sáng xanh rọi phía trước) khi Kameha
+var is_gun_kameha_lighting_active: bool = false
+var _gun_e_tracking: bool = false
+var _gun_e_elapsed: float = 0.0
+var _saved_dir_lights: Array = []
+var _saved_env: WorldEnvironment = null
+var _saved_ambient_energy: float = -1.0
+var _saved_bg_energy: float = -1.0
+var _kameha_front_light: OmniLight3D = null
+var _kameha_env_bounce_light: OmniLight3D = null
 var gun_enhance_aura_node: Node3D = null
 var gun_barrel_glow_node: Node3D = null
 var _gun_enhance_overlay_mat: StandardMaterial3D = null
@@ -192,13 +314,19 @@ var last_gun_target: Node3D:
 @onready var camera_pivot: Node3D = get_node_or_null("CameraPivot")
 
 
+func _init() -> void:
+	# Tốc độ chạy của Foxy3D (×1.5 so với mặc định 6.0 của BaseCharacter)
+	base_movement_speed = 9.0
+
+
 func _ready() -> void:
 	if not is_in_group("player"):
 		add_to_group("player")
-	movement_speed = base_movement_speed
+	_refresh_movement_speed()
 	_spawn_transform = global_transform
 	_target_yaw = visual_root.rotation.y
 	set_sword_active(false)
+	_setup_weapon_trail()
 	_setup_weapons()
 	_setup_ultimate_range_area()
 	# Vật tương tác được (group tail_hittable) sáng nhẹ khi Foxy đứng gần
@@ -220,14 +348,233 @@ func _ready() -> void:
 	sword_hitbox.hitted.connect(func(area: Area3D) -> void: attack_landed.emit(area))
 	if fan_hitbox != null:
 		fan_hitbox.hitted.connect(func(area: Area3D) -> void: attack_landed.emit(area))
+	attack_landed.connect(_on_attack_landed_passive)
+	_setup_passive_hud()
+	stamina = max_stamina
+	_setup_stamina_hud()
 
 	fsm = FSM.new(self, $States, $States/Idle, debug_fsm)
 	super._ready()
 
 
 func _exit_tree() -> void:
+	set_gun_kameha_lighting(false)
 	if fsm != null and is_instance_valid(fsm) and fsm.get_parent() == null:
 		fsm.free()
+
+
+# --- Hệ thống Thể Lực (Stamina - Max 240, Dash -10, Chạy -5/s) ---
+
+func _setup_stamina_hud() -> void:
+	if not show_stamina_hud:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "StaminaHUD"
+	layer.layer = 10
+	var hud := STAMINA_BAR_HUD_SCRIPT.new()
+	hud.name = "StaminaBarHUD"
+	hud.target_node = self
+	layer.add_child(hud)
+	add_child(layer)
+	stamina_hud = hud
+	hud.set_stamina(stamina, max_stamina)
+
+
+func get_stamina() -> float:
+	return stamina
+
+
+func set_stamina(value: float) -> void:
+	var clamped := clampf(value, 0.0, max_stamina)
+	var changed := not is_equal_approx(stamina, clamped)
+	stamina = clamped
+	if stamina <= 0.0 and is_sprinting:
+		set_sprinting(false)
+	if stamina_hud != null and is_instance_valid(stamina_hud):
+		stamina_hud.set_stamina(stamina, max_stamina)
+	if changed:
+		stamina_changed.emit(stamina, max_stamina)
+
+
+func add_stamina(amount: float) -> float:
+	if amount <= 0.0:
+		return 0.0
+	var before := stamina
+	set_stamina(stamina + amount)
+	return stamina - before
+
+
+func spend_stamina(amount: float) -> bool:
+	if amount <= 0.0:
+		return true
+	_stamina_regen_delay_timer = maxf(_stamina_regen_delay_timer, stamina_regen_delay)
+	if stamina + 0.0001 < amount:
+		set_stamina(0.0)
+		return false
+	set_stamina(stamina - amount)
+	return true
+
+
+func can_dash() -> bool:
+	if not super.can_dash():
+		return false
+	return stamina + 0.0001 >= stamina_dash_cost
+
+
+func consume_dash() -> void:
+	super.consume_dash()
+	spend_stamina(stamina_dash_cost)
+
+
+func notify_dash_blocked_if_low_stamina() -> void:
+	if _dash_cd <= 0.0 and (is_on_floor() or air_dash_ready) and stamina + 0.0001 < stamina_dash_cost:
+		if is_action_just_pressed("dash") and stamina_hud != null and is_instance_valid(stamina_hud):
+			stamina_hud.notify_insufficient_stamina()
+
+
+func _is_sprint_stamina_draining() -> bool:
+	if not is_sprinting:
+		return false
+	if fsm == null or fsm.current_state == null:
+		return false
+	var sname := String(fsm.current_state.name).to_lower()
+	if sname not in ["move", "jump", "fall"]:
+		return false
+	return get_move_direction() != Vector3.ZERO
+
+
+func _update_stamina(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	if is_dead():
+		if is_sprinting:
+			set_sprinting(false)
+		return
+	if _is_sprint_stamina_draining():
+		var drain := stamina_sprint_cost_per_sec * delta
+		if drain > 0.0:
+			spend_stamina(drain)
+		if stamina <= 0.0:
+			set_sprinting(false)
+		return
+	if fsm != null and fsm.current_state != null and String(fsm.current_state.name).to_lower() == "dash":
+		return
+	if _stamina_regen_delay_timer > 0.0:
+		_stamina_regen_delay_timer = maxf(_stamina_regen_delay_timer - delta, 0.0)
+		return
+	if stamina < max_stamina and stamina_regen_per_sec > 0.0:
+		set_stamina(stamina + stamina_regen_per_sec * delta)
+
+
+# --- Hệ thống Nội Tại (Max 20, UI 10 hình tròn) ---
+
+func _setup_passive_hud() -> void:
+	if not show_passive_hud:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "PassiveHUD"
+	layer.layer = 10
+	var hud := PASSIVE_STACK_HUD_SCRIPT.new()
+	hud.name = "PassiveStackHUD"
+	layer.add_child(hud)
+	add_child(layer)
+	passive_hud = hud
+	hud.set_passive(passive_stacks, max_passive)
+
+
+func get_passive() -> int:
+	return passive_stacks
+
+
+func set_passive(value: int) -> void:
+	var clamped := clampi(value, 0, max_passive)
+	if passive_stacks == clamped:
+		if passive_hud != null and is_instance_valid(passive_hud):
+			passive_hud.set_passive(passive_stacks, max_passive)
+		return
+	passive_stacks = clamped
+	if passive_hud != null and is_instance_valid(passive_hud):
+		passive_hud.set_passive(passive_stacks, max_passive)
+	passive_changed.emit(passive_stacks, max_passive)
+
+
+func add_passive(amount: int) -> int:
+	if amount <= 0:
+		return 0
+	var before := passive_stacks
+	set_passive(passive_stacks + amount)
+	return passive_stacks - before
+
+
+func spend_passive(amount: int) -> bool:
+	if amount <= 0:
+		return true
+	if passive_stacks < amount:
+		set_passive(0)
+		return false
+	set_passive(passive_stacks - amount)
+	return true
+
+
+func get_passive_gain_for_hit(weapon: StringName = current_weapon, is_combo_finisher: bool = false) -> int:
+	var base := int(passive_gain_per_weapon.get(weapon, 3))
+	return base * (2 if is_combo_finisher else 1)
+
+
+func get_passive_hold_cost(weapon: StringName = current_weapon) -> int:
+	return maxi(0, int(passive_hold_cost_per_weapon.get(weapon, 8)))
+
+
+func get_passive_e_cost(weapon: StringName = current_weapon) -> int:
+	return maxi(0, int(passive_e_cost_per_weapon.get(weapon, 6)))
+
+
+func can_afford_hold_passive(weapon: StringName = current_weapon) -> bool:
+	return passive_stacks >= get_passive_hold_cost(weapon)
+
+
+func can_afford_e_passive(weapon: StringName = current_weapon) -> bool:
+	return passive_stacks >= get_passive_e_cost(weapon)
+
+
+func begin_normal_attack_swing(is_combo_finisher: bool = false) -> int:
+	_passive_swing_seq += 1
+	_active_normal_swing_id = _passive_swing_seq
+	_active_normal_passive_gain = get_passive_gain_for_hit(current_weapon, is_combo_finisher)
+	return _active_normal_swing_id
+
+
+func get_active_normal_swing_id() -> int:
+	return _active_normal_swing_id
+
+
+func get_active_normal_passive_gain() -> int:
+	return _active_normal_passive_gain
+
+
+func award_normal_attack_passive(swing_id: int, amount: int) -> bool:
+	if swing_id <= 0 or amount <= 0:
+		return false
+	if _awarded_passive_swings.has(swing_id):
+		return false
+	_awarded_passive_swings[swing_id] = true
+	if _awarded_passive_swings.size() > 64:
+		var keys := _awarded_passive_swings.keys()
+		for k in range(keys.size() - 64):
+			_awarded_passive_swings.erase(keys[k])
+	add_passive(amount)
+	return true
+
+
+func _on_attack_landed_passive(_target: Node) -> void:
+	if current_weapon == WEAPON_GUN:
+		return
+	if fsm == null or fsm.current_state == null or not fsm.states.has("attack"):
+		return
+	if fsm.current_state != fsm.states.attack:
+		return
+	if _active_normal_swing_id > 0 and _active_normal_passive_gain > 0:
+		award_normal_attack_passive(_active_normal_swing_id, _active_normal_passive_gain)
 
 
 func _physics_process(delta: float) -> void:
@@ -242,19 +589,47 @@ func _physics_process(delta: float) -> void:
 		jump_buffer_timer = maxf(jump_buffer_timer - delta, 0.0)
 
 	super._physics_process(delta)
+	_update_stamina(delta)
 	_update_fall_damage()
 	if _player_slow_t > 0.0:
 		_player_slow_t -= delta
 		if _player_slow_t <= 0.0:
-			movement_speed = base_movement_speed
+			_player_slow_mult = 1.0
+			_refresh_movement_speed()
 	_update_facing(delta)
+	_update_gun_e_hold(delta)
 	_update_screen_shake(delta)
 
 
-## Làm chậm Foxy `secs` giây (tơ nhện quấn chân): tốc độ chạy = base × `mult`
+## Bật/tắt trạng thái chạy nước rút sau Dash (ZZZ: 0.8x bình thường, 1.1x sau Dash tới khi dừng hẳn)
+func set_sprinting(active: bool) -> void:
+	if active and stamina <= 0.0:
+		active = false
+	if is_sprinting == active:
+		return
+	is_sprinting = active
+	_refresh_movement_speed()
+
+
+func get_move_speed_multiplier() -> float:
+	return dash_sprint_multiplier if is_sprinting else normal_move_multiplier
+
+
+## Tốc độ chạy chuẩn theo vũ khí đang cầm (riêng Quạt * fan_movement_speed_mult) và hệ số ZZZ (0.8 / 1.1)
+func get_weapon_movement_speed() -> float:
+	return base_movement_speed * (fan_movement_speed_mult if current_weapon == WEAPON_FAN else 1.0) * get_move_speed_multiplier()
+
+
+func _refresh_movement_speed() -> void:
+	var slow_mult := _player_slow_mult if _player_slow_t > 0.0 else 1.0
+	movement_speed = get_weapon_movement_speed() * slow_mult
+
+
+## Làm chậm Foxy `secs` giây (tơ nhện quấn chân): tốc độ chạy = tốc độ theo vũ khí × `mult`
 func apply_player_slow(mult: float, secs: float) -> void:
-	movement_speed = base_movement_speed * clampf(mult, 0.1, 1.0)
+	_player_slow_mult = clampf(mult, 0.1, 1.0)
 	_player_slow_t = maxf(_player_slow_t, secs)
+	_refresh_movement_speed()
 
 
 func is_slowed() -> bool:
@@ -311,6 +686,62 @@ func is_attack_held() -> bool:
 ## Kiểm tra nút kỹ năng E (action "skill_e" hoặc phím E) có đang được nhấn giữ hay không
 func is_skill_e_held() -> bool:
 	return (InputMap.has_action("skill_e") and Input.is_action_pressed("skill_e")) or Input.is_key_pressed(KEY_E)
+
+
+## Kiểm tra nút giữ để tụ Kameha cho Súng (Skill E / Interact) có đang được nhấn giữ hay không
+func is_gun_hold_held() -> bool:
+	if cinematic_lock:
+		return false
+	return is_skill_e_held() or (InputMap.has_action("interact") and Input.is_action_pressed("interact"))
+
+
+## Bắt đầu theo dõi nhấn E cho Súng: thả nhanh trước ngưỡng sẽ bật/tắt cường hóa, giữ lâu sẽ tụ Kameha
+func begin_gun_e_input() -> void:
+	if current_weapon != WEAPON_GUN or cinematic_lock:
+		return
+	if fsm != null and fsm.current_state != null:
+		var sname := String(fsm.current_state.name).to_lower()
+		if sname in ["hold", "knockup", "dead", "hurt", "ultimate"]:
+			return
+	if not is_gun_enhanced and not can_afford_e_passive(WEAPON_GUN) and not can_afford_hold_passive(WEAPON_GUN):
+		return
+	_gun_e_tracking = true
+	_gun_e_elapsed = 0.0
+
+
+func _update_gun_e_hold(delta: float) -> void:
+	if current_weapon != WEAPON_GUN or (health_node != null and is_dead()):
+		_gun_e_tracking = false
+		_gun_e_elapsed = 0.0
+		if is_gun_kameha_lighting_active:
+			set_gun_kameha_lighting(false)
+		return
+	if not _gun_e_tracking:
+		return
+	if fsm != null and fsm.current_state != null:
+		var sname := String(fsm.current_state.name).to_lower()
+		if sname in ["dead", "hurt", "ultimate", "knockup"]:
+			_gun_e_tracking = false
+			_gun_e_elapsed = 0.0
+			return
+		if sname == "hold":
+			_gun_e_tracking = false
+			return
+	if is_gun_hold_held():
+		_gun_e_elapsed += delta
+		if _gun_e_elapsed >= gun_e_hold_threshold:
+			_gun_e_tracking = false
+			if can_afford_hold_passive(WEAPON_GUN) and fsm != null and fsm.states.has("hold"):
+				var hold_st: FSMState = fsm.states.hold
+				if "initial_hold_time" in hold_st:
+					hold_st.set("initial_hold_time", _gun_e_elapsed)
+				fsm.change_state(hold_st)
+			else:
+				_gun_e_elapsed = 0.0
+	else:
+		_gun_e_tracking = false
+		_gun_e_elapsed = 0.0
+		toggle_gun_enhancement()
 
 
 ## Hướng di chuyển trong thế giới (mặt phẳng XZ), tính theo camera đang dùng.
@@ -388,6 +819,34 @@ func set_sword_active(active: bool) -> void:
 		fan_hitbox_shape.set_deferred("disabled", not (active and current_weapon == WEAPON_FAN))
 
 
+func _setup_weapon_trail() -> void:
+	weapon_trail = WEAPON_SLASH_TRAIL_SCRIPT.new()
+	weapon_trail.name = "WeaponSlashTrail"
+	weapon_trail.weapon_holder = weapon_holder
+	add_child(weapon_trail)
+
+
+## Bật / tắt vệt sáng lướt theo vũ khí (3 món Kiếm / Quạt / Búa; Súng không phát vệt)
+func set_weapon_trail_active(active: bool, new_stroke: bool = false) -> void:
+	if weapon_trail == null or not is_instance_valid(weapon_trail):
+		return
+	if current_weapon == WEAPON_GUN:
+		weapon_trail.set_emitting_weapon(&"", false, false)
+		return
+	weapon_trail.set_emitting_weapon(current_weapon, active, new_stroke)
+
+
+## Ghi đè màu và độ dày khối khí cho vệt vũ khí (dùng theo mốc Hold Búa: Xanh / Vàng / Đỏ)
+func set_weapon_trail_override(
+	active: bool,
+	color: Color = Color.WHITE,
+	core: Color = Color.WHITE,
+	volume_scale: float = 1.0
+) -> void:
+	if weapon_trail != null and is_instance_valid(weapon_trail):
+		weapon_trail.set_color_override(active, color, core, volume_scale)
+
+
 func clear_fan_sweep_hits() -> void:
 	_fan_sweep_hit_ids.clear()
 
@@ -418,7 +877,7 @@ func hammer_circle_strike(
 	radius: float,
 	push_speed: float,
 	show_ring: bool = true,
-	ring_color: Color = Color(1.0, 0.62, 0.18)
+	ring_color: Color = Color(1.0, 0.44, 0.06)
 ) -> int:
 	if not is_inside_tree() or get_world_3d() == null:
 		return 0
@@ -437,36 +896,13 @@ func hammer_circle_strike(
 
 	if show_ring:
 		var host := get_parent() if get_parent() != null else self
-		var ring_holder := Node3D.new()
-		ring_holder.name = "HammerCircleRing"
-		ring_holder.top_level = true
-		host.add_child(ring_holder)
-		ring_holder.global_position = strike_center + Vector3(0.0, 0.05, 0.0)
-
-		var ring_mat := StandardMaterial3D.new()
-		ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		ring_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		ring_mat.albedo_color = Color(ring_color.r, ring_color.g, ring_color.b, 0.62)
-		ring_mat.emission_enabled = true
-		ring_mat.emission = ring_color
-		ring_mat.emission_energy_multiplier = 2.6
-
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = radius
-		cyl.bottom_radius = radius
-		cyl.height = 0.10
-		cyl.radial_segments = 28
-		var mi := MeshInstance3D.new()
-		mi.mesh = cyl
-		mi.material_override = ring_mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		ring_holder.add_child(mi)
-
-		var tw := ring_holder.create_tween()
-		tw.tween_property(ring_mat, "albedo_color:a", 0.0, 0.26)
-		tw.tween_callback(ring_holder.queue_free)
+		var impact := HAMMER_SLAM_IMPACT_VFX_SCRIPT.new()
+		impact.name = "HammerCircleRing"
+		impact.impact_radius = radius
+		impact.accent_color = ring_color
+		host.add_child(impact)
+		impact.global_position = project_to_ground(strike_center)
+		last_hammer_impact_vfx = impact
 
 	var hits := 0
 	var enemies := find_enemies_in_sphere(strike_center + Vector3.UP * 0.65, radius)
@@ -503,7 +939,35 @@ func hammer_circle_strike(
 	return hits
 
 
-## Tạo một luồng gió tròn trắng mờ quanh Foxy và hất văng mọi quái xung quanh ra xa (dùng khi `Dash_fan` và khi `Knockup_fan` nhảy xoay 1 vòng)
+## Tạo hiệu ứng lướt (`DashVFX`) bám theo Foxy và bung xung khí rẽ gió tại điểm xuất phát
+func spawn_dash_vfx(dash_dir: Vector3, duration: float = 0.28, in_air: bool = false) -> Node3D:
+	if not is_inside_tree() or get_world_3d() == null:
+		return null
+	var host := get_parent() if get_parent() != null else self
+	var vfx: Node3D = DASH_VFX_SCRIPT.new()
+	vfx.name = "DashVFX"
+	vfx.target = self
+	vfx.dash_dir = dash_dir
+	vfx.duration = duration
+	vfx.in_air = in_air
+	match current_weapon:
+		WEAPON_FAN:
+			vfx.accent_color = Color(0.45, 0.98, 0.84, 1.0)
+			vfx.core_color = Color(0.95, 1.0, 0.98, 1.0)
+		WEAPON_HAMMER:
+			vfx.accent_color = Color(1.0, 0.68, 0.24, 1.0)
+			vfx.core_color = Color(1.0, 0.96, 0.84, 1.0)
+		WEAPON_GUN:
+			vfx.accent_color = Color(0.42, 0.88, 1.0, 1.0)
+			vfx.core_color = Color(0.94, 0.99, 1.0, 1.0)
+		_:
+			vfx.accent_color = Color(0.55, 0.92, 1.0, 1.0)
+			vfx.core_color = Color(0.96, 0.995, 1.0, 1.0)
+	host.add_child(vfx)
+	return vfx
+
+
+## Tạo một luồng gió tròn tự nhiên quanh Foxy và hất văng mọi quái xung quanh ra xa (dùng khi `Dash_fan` và khi `Knockup_fan` nhảy xoay 1 vòng)
 func spawn_fan_circle_wind_burst(
 	radius: float = 2.8,
 	push_speed: float = 14.5,
@@ -518,39 +982,76 @@ func spawn_fan_circle_wind_burst(
 	burst_holder.name = "FanCircleWindBurst"
 	burst_holder.top_level = true
 	host.add_child(burst_holder)
-	burst_holder.global_position = Vector3(center.x, center.y + 0.15, center.z)
+	burst_holder.global_position = Vector3(center.x, center.y + 0.05, center.z)
 
-	var wind_mat := StandardMaterial3D.new()
-	wind_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wind_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	wind_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	wind_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	wind_mat.albedo_color = Color(0.92, 0.98, 1.0, 0.46)
-	wind_mat.emission_enabled = true
-	wind_mat.emission = Color(0.85, 0.96, 1.0)
-	wind_mat.emission_energy_multiplier = 1.8
+	# 1. Vòng gió mặt đất lan tỏa mềm bằng shader
+	var ring_plane := PlaneMesh.new()
+	ring_plane.size = Vector2(radius * 2.1, radius * 2.1)
+	var ring_mi := MeshInstance3D.new()
+	ring_mi.mesh = ring_plane
+	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ring_mat := WIND_VFX_HELPERS.create_ground_ring_material({
+		"color_core": Color(0.96, 1.0, 0.99, 1.0),
+		"color_edge": Color(0.52, 0.96, 0.90, 1.0),
+		"alpha_strength": 0.72,
+		"emission_boost": 1.35,
+		"rot_speed": 4.0,
+		"ring_radius": 0.85,
+		"ring_width": 0.06,
+		"swirl_arms": 5.0,
+		"swirl_twist": 4.8,
+		"inward_scroll": -2.2,
+		"inner_mist": 0.34,
+	})
+	ring_mi.material_override = ring_mat
+	burst_holder.add_child(ring_mi)
 
-	# Vòng gió tròn mở rộng nhanh quanh người chơi
-	for layer in range(2):
-		var cyl := CylinderMesh.new()
-		var r_base := radius * (0.42 if layer == 0 else 0.28)
-		cyl.top_radius = r_base * 1.12
-		cyl.bottom_radius = r_base * 0.88
-		cyl.height = 0.45 + float(layer) * 0.35
-		cyl.radial_segments = 24
-		cyl.cap_top = false
-		cyl.cap_bottom = false
+	# 2. Vòng khí xoáy nhiều dải lụa cong bao quanh người chơi
+	var swirl_pivot := Node3D.new()
+	burst_holder.add_child(swirl_pivot)
+	var ribbon_mat := WIND_VFX_HELPERS.create_wind_flow_material({
+		"color_core": Color(0.97, 1.0, 1.0, 1.0),
+		"color_edge": Color(0.55, 0.95, 0.92, 1.0),
+		"alpha_strength": 0.90,
+		"emission_boost": 1.40,
+		"scroll_speed": Vector2(3.6, 0.25),
+		"noise_scale": Vector2(2.0, 5.0),
+		"threshold": 0.24,
+		"feather": 0.46,
+		"edge_fade_u": Vector2(0.16, 0.22),
+		"edge_fade_v": Vector2(0.32, 0.32),
+		"flutter_amp": 0.04,
+	})
+	var ribbon_count := 3
+	for i in range(ribbon_count):
+		var start_ang := TAU * float(i) / float(ribbon_count)
+		var pts := PackedVector3Array()
+		var widths := PackedFloat32Array()
+		var sides := PackedVector3Array()
+		var segs := 18
+		for s in range(segs):
+			var k := float(s) / float(segs - 1)
+			var ang := start_ang + k * TAU * 0.62
+			var rr := radius * lerpf(0.28, 0.56, k)
+			var yy := lerpf(0.16, 0.92, sin(k * PI)) + float(i % 2) * 0.20
+			var radial := Vector3(cos(ang), 0.0, sin(ang))
+			pts.append(Vector3(radial.x * rr, yy, radial.z * rr))
+			sides.append(Vector3.UP * 0.85 + radial * 0.52)
+			widths.append(lerpf(0.14, 0.28, sin(k * PI)))
 		var mi := MeshInstance3D.new()
-		mi.mesh = cyl
-		mi.material_override = wind_mat
+		mi.mesh = WIND_VFX_HELPERS.build_ribbon_mesh(pts, widths, sides, true)
+		mi.material_override = ribbon_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = Vector3(0.0, 0.25 + float(layer) * 0.22, 0.0)
-		burst_holder.add_child(mi)
+		swirl_pivot.add_child(mi)
 
 	burst_holder.scale = Vector3(0.45, 0.85, 0.45)
 	var tw := burst_holder.create_tween()
-	tw.tween_property(burst_holder, "scale", Vector3(2.25, 1.15, 2.25), 0.26)
-	tw.parallel().tween_property(wind_mat, "albedo_color:a", 0.0, 0.26)
+	tw.tween_property(burst_holder, "scale", Vector3(1.55, 1.15, 1.55), 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(swirl_pivot, "rotation:y", PI * 0.95, 0.28)
+	tw.parallel().tween_method(func(a: float) -> void:
+		ring_mat.set_shader_parameter("alpha_strength", 0.72 * a)
+		ribbon_mat.set_shader_parameter("alpha_strength", 0.90 * a)
+	, 1.0, 0.0, 0.28)
 	tw.tween_callback(burst_holder.queue_free)
 
 	var pushed := 0
@@ -572,6 +1073,8 @@ func spawn_fan_circle_wind_burst(
 			elif enemy.has_method("take_damage"):
 				enemy.call("take_damage", float(fan_damage))
 				apply_enemy_displacement(enemy, vel, 0.32)
+		if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
+			enemy.call("on_tail_hit", center, false)
 		pushed += 1
 
 	return pushed
@@ -625,14 +1128,21 @@ func sweep_fan_hitbox(radius: float = 1.45) -> void:
 ## Nhát chém tác động lên vật giải đố / quái của màn Rừng (group `tail_hittable`,
 ## hàm `on_tail_hit(vị_trí_người_đánh, từ_Echo)`) – cùng giao tiếp với state Attack của Foxy sprite.
 func strike_objects() -> void:
-	var center := global_position + Vector3.UP * strike_height + forward() * strike_distance
+	var fwd := forward()
+	fwd.y = 0.0
+	if fwd.length_squared() > 0.0001:
+		fwd = fwd.normalized()
+	else:
+		fwd = Vector3.BACK
+	var center := global_position + Vector3.UP * strike_height + fwd * strike_distance
 	var query := PhysicsShapeQueryParameters3D.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = strike_radius
+	sphere.radius = maxf(strike_radius, 1.35)
 	query.shape = sphere
 	query.transform = Transform3D(Basis(), center)
 	query.exclude = _query_exclude()
 	query.collide_with_areas = true
+	query.collide_with_bodies = true
 	var done := {}
 	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
 		var n: Node = hit.collider
@@ -642,6 +1152,20 @@ func strike_objects() -> void:
 			done[n] = true
 			n.on_tail_hit(global_position, false)
 			attack_landed.emit(n)
+	if get_tree() != null:
+		for ch_var in get_tree().get_nodes_in_group("chest"):
+			var ch := ch_var as Node3D
+			if ch == null or not is_instance_valid(ch) or done.has(ch):
+				continue
+			if absf(ch.global_position.y - global_position.y) > 2.6:
+				continue
+			var to_ch := Vector3(ch.global_position.x - global_position.x, 0.0, ch.global_position.z - global_position.z)
+			var d := to_ch.length()
+			if d <= 2.6 and (d < 1.55 or fwd.dot(to_ch.normalized()) >= 0.20):
+				done[ch] = true
+				if ch.has_method("on_tail_hit"):
+					ch.on_tail_hit(global_position, false)
+					attack_landed.emit(ch)
 
 
 ## Đổi vũ khí đang cầm (ví dụ thay kiếm khác). Xem WeaponHolder.equip().
@@ -652,6 +1176,11 @@ func equip_weapon(weapon_scene: PackedScene, local_transform: Transform3D = Tran
 # --- Đổi vũ khí: phím 1 = kiếm (mặc định), phím 2/3 = quạt, phím 4 = búa ---
 
 func _setup_weapons() -> void:
+	var sword := weapon_holder.get_node_or_null(NodePath(WEAPON_SWORD)) as Node3D
+	if sword != null:
+		sword.scale = Vector3.ONE * 1.2
+		_brighten_sword_visual(sword)
+
 	# Búa được tạo sẵn và cất (ẩn) trong WeaponHolder; nếu đã đặt node `Hammer` trong scene thì dùng luôn node đó
 	var hammer := weapon_holder.get_node_or_null(NodePath(WEAPON_HAMMER)) as Node3D
 	if hammer == null:
@@ -674,8 +1203,58 @@ func _setup_weapons() -> void:
 		var g_scene := gun_scene if gun_scene != null else _find_scene_in(gun_folder)
 		if g_scene != null:
 			weapon_holder.add_stored(WEAPON_GUN, g_scene, gun_transform)
+			gun = weapon_holder.get_node_or_null(NodePath(WEAPON_GUN)) as Node3D
+	if gun != null:
+		gun.scale = Vector3.ONE * 1.5
 
 	switch_weapon(WEAPON_SWORD)
+
+
+func _brighten_sword_visual(sword_node: Node3D) -> void:
+	if sword_node == null:
+		return
+	for child in sword_node.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for s_idx in range(mi.mesh.get_surface_count()):
+			var base_mat: Material = mi.get_active_material(s_idx)
+			var mat: StandardMaterial3D = null
+			if base_mat is StandardMaterial3D:
+				mat = (base_mat as StandardMaterial3D).duplicate()
+			else:
+				mat = StandardMaterial3D.new()
+			mat.albedo_color = mat.albedo_color.lerp(Color(1.0, 1.0, 1.0, 1.0), 0.36)
+			mat.emission_enabled = true
+			mat.emission = Color(0.70, 0.86, 1.0)
+			mat.emission_energy_multiplier = 0.42
+			mat.metallic = maxf(mat.metallic, 0.35)
+			mat.roughness = minf(mat.roughness, 0.32)
+			mi.set_surface_override_material(s_idx, mat)
+
+
+func get_sword_tip_world_position() -> Vector3:
+	if weapon_holder != null:
+		var sword := weapon_holder.get_node_or_null(NodePath(WEAPON_SWORD)) as Node3D
+		if sword != null:
+			for child in sword.find_children("*", "MeshInstance3D", true, false):
+				var mi := child as MeshInstance3D
+				if mi != null and mi.mesh != null:
+					var aabb := mi.get_aabb()
+					var center_x := (aabb.position.x + aabb.end.x) * 0.5
+					var center_z := (aabb.position.z + aabb.end.z) * 0.5
+					var tip_pos := mi.global_transform * Vector3(center_x, aabb.end.y, center_z)
+					var min_y := global_position.y + 0.18
+					if tip_pos.y < min_y:
+						var hilt_pos := mi.global_transform * Vector3(center_x, aabb.position.y, center_z)
+						if hilt_pos.y > tip_pos.y + 0.01:
+							var t := clampf((min_y - tip_pos.y) / (hilt_pos.y - tip_pos.y), 0.0, 0.45)
+							tip_pos = tip_pos.lerp(hilt_pos, t)
+						else:
+							tip_pos.y = min_y
+					return tip_pos
+			return sword.global_transform * Vector3(0.0, 0.48, 0.0)
+	return global_position + forward() * 0.65 + Vector3(0.0, 1.0, 0.0)
 
 
 ## Tìm file scene (.tscn / .glb / .gltf) đầu tiên trong thư mục (chạy được cả bản export nhờ bỏ đuôi .import/.remap)
@@ -724,6 +1303,12 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	if weapon_holder.switch_to(weapon_name) == null:
 		return false
 	current_weapon = weapon_name
+	_gun_e_tracking = false
+	_gun_e_elapsed = 0.0
+	is_reloading_gun = false
+	set_gun_barrel_glow(false)
+	set_gun_kameha_lighting(false)
+	_refresh_movement_speed()
 	var dmg := sword_damage
 	if weapon_name == WEAPON_HAMMER:
 		dmg = hammer_damage
@@ -738,6 +1323,9 @@ func switch_weapon(weapon_name: StringName) -> bool:
 		fan_hitbox.damage = dmg
 	if animator != null:
 		animator.set_weapon(weapon_name)
+	if weapon_trail != null and is_instance_valid(weapon_trail):
+		weapon_trail.set_color_override(false)
+		weapon_trail.set_emitting_weapon(weapon_name if weapon_name != WEAPON_GUN else &"", false, false)
 	return true
 
 
@@ -842,7 +1430,9 @@ func spawn_fan_tornado(
 func spawn_fan_wind_wave(
 	is_heavy_gust: bool = true,
 	max_dist: float = -1.0,
-	carry_spd: float = -1.0
+	carry_spd: float = -1.0,
+	passive_swing_id: int = 0,
+	passive_gain: int = 0
 ) -> Node3D:
 	var wave: Node3D = FAN_WIND_WAVE_SCRIPT.new()
 	wave.name = "FanWindWave_Heavy" if is_heavy_gust else "FanWindWave_Light"
@@ -851,6 +1441,8 @@ func spawn_fan_wind_wave(
 	wave.cast_forward = fwd
 	wave.is_heavy_gust = is_heavy_gust
 	wave.damage = float(fan_damage)
+	wave.passive_swing_id = passive_swing_id
+	wave.passive_gain_amount = passive_gain
 
 	if is_heavy_gust:
 		wave.max_distance = max_dist if max_dist > 0.0 else 10.5
@@ -876,6 +1468,39 @@ func spawn_fan_wind_wave(
 	wave.global_position = start_pos
 	wave.rotation.y = atan2(fwd.x, fwd.z)
 	wave._sweep_enemies_along_path(fwd, 0.0)
+	return wave
+
+
+## Phóng ra luồng kiếm khí trăng khuyết kiểu Getsuga Tenshou (Ichigo) khi buông đòn Hold Kiếm
+func spawn_sword_getsuga_wave(
+	target_dir: Vector3 = Vector3.ZERO,
+	wave_damage: float = -1.0,
+	wave_max_dist: float = -1.0,
+	is_dash_slash: bool = false
+) -> Node3D:
+	var wave: SwordGetsugaWave = SWORD_GETSUGA_WAVE_SCRIPT.new()
+	wave.name = "SwordDashSlashWave" if is_dash_slash else "SwordGetsugaWave"
+	wave.is_dash_slash = is_dash_slash
+	if is_dash_slash:
+		wave.travel_speed = 16.5
+		wave.hit_half_width = 1.95
+		wave.wave_height = 3.0
+		wave.push_distance = 1.2
+		wave.lift_impulse = 2.4
+	var cast_dir := Vector3(target_dir.x, 0.0, target_dir.z)
+	if cast_dir.length_squared() < 0.0001:
+		cast_dir = forward()
+	else:
+		cast_dir = cast_dir.normalized()
+
+	var host := get_parent() if get_parent() != null else self
+	var dmg := wave_damage if wave_damage > 0.0 else float(sword_damage) * 1.9
+	var max_dist := wave_max_dist if wave_max_dist > 0.0 else maxf(skill_e_detect_radius + 1.5, 19.5)
+	var start_pos := project_to_ground(global_position + cast_dir * 0.9)
+	host.add_child(wave)
+	wave.setup(self, start_pos, cast_dir, dmg, max_dist)
+	wave._check_hits()
+	last_getsuga_wave = wave
 	return wave
 
 
@@ -940,48 +1565,28 @@ func _update_screen_shake(delta: float) -> void:
 			camera_pivot.position = Vector3.ZERO
 
 
-## Cú đập vòng tròn của `Knockup_hammer` theo mốc tụ lực (1s Xanh / 3s Vàng / 5s Đỏ)
+## Cú đập vòng tròn của `Knockup_hammer` theo mốc tụ lực (0.5s Xanh / 1.2s Vàng / 2.4s Đỏ)
 func hammer_knockup_slam(
 	radius: float,
 	push_speed: float,
 	stun_duration: float = 0.0,
 	knockdown: bool = false,
-	ring_color: Color = Color(0.25, 0.95, 0.45)
+	ring_color: Color = Color(0.25, 0.95, 0.45),
+	charge_tier: int = 1
 ) -> void:
 	var fwd := forward()
 	var slam_center := project_to_ground(global_position + fwd * 1.1)
 
-	# Hiệu ứng vòng chấn động mặt đất theo màu Aura và bán kính tương ứng
+	# Hiệu ứng hố nứt lún mặt đất + mảnh đất văng lên + ánh dung nham (tùy Mốc 1 / 2 / 3)
 	var host := get_parent() if get_parent() != null else self
-	var ring_holder := Node3D.new()
-	ring_holder.name = "HammerSlamRing"
-	host.add_child(ring_holder)
-	ring_holder.global_position = slam_center + Vector3(0.0, 0.05, 0.0)
-
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_mat.albedo_color = Color(ring_color.r, ring_color.g, ring_color.b, 0.72)
-	ring_mat.emission_enabled = true
-	ring_mat.emission = ring_color
-	ring_mat.emission_energy_multiplier = 3.2
-
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = radius
-	cyl.bottom_radius = radius
-	cyl.height = 0.14
-	cyl.radial_segments = 32
-	var mi := MeshInstance3D.new()
-	mi.mesh = cyl
-	mi.material_override = ring_mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring_holder.add_child(mi)
-
-	var tw := ring_holder.create_tween()
-	tw.tween_property(ring_mat, "albedo_color:a", 0.0, 0.38)
-	tw.tween_callback(ring_holder.queue_free)
+	var crater := HAMMER_CRATER_VFX_SCRIPT.new()
+	crater.name = "HammerSlamRing"
+	crater.tier = charge_tier
+	crater.crater_radius = radius
+	crater.accent_color = ring_color
+	host.add_child(crater)
+	crater.global_position = slam_center
+	last_hammer_crater = crater
 
 	var enemies := find_enemies_in_sphere(slam_center + Vector3.UP * 0.7, radius)
 	for enemy in enemies:
@@ -1066,6 +1671,10 @@ func get_gun_muzzle_position() -> Vector3:
 
 ## Bật / tắt trạng thái cường hóa của Súng (nhấn E lần 1 bật phát sáng quanh súng + đẩy lùi, nhấn E lần 2 tắt)
 func toggle_gun_enhancement() -> bool:
+	if not is_gun_enhanced:
+		if not can_afford_e_passive(WEAPON_GUN):
+			return false
+		spend_passive(get_passive_e_cost(WEAPON_GUN))
 	set_gun_enhanced(not is_gun_enhanced)
 	return is_gun_enhanced
 
@@ -1149,8 +1758,8 @@ func _apply_gun_mesh_overlay(root_node: Node, overlay: Material) -> void:
 		_apply_gun_mesh_overlay(child, overlay)
 
 
-## Bật / tắt hiệu ứng phát sáng nhẹ ở đầu nòng súng khi giữ chuột trái (`Hold_gun`) đủ >= 1.0 giây
-func set_gun_barrel_glow(active: bool, intensity: float = 1.0) -> void:
+## Bật / tắt hiệu ứng tụ lực Kameha ở đầu nòng súng (`GunKamehaChargeVFX`) khi giữ E (`Hold_gun`)
+func set_gun_barrel_glow(active: bool, intensity: float = 1.0, delta: float = 0.016) -> void:
 	is_gun_barrel_glowing = active
 	var gun_node := get_gun_node()
 	if gun_node == null or not is_instance_valid(gun_node):
@@ -1160,45 +1769,120 @@ func set_gun_barrel_glow(active: bool, intensity: float = 1.0) -> void:
 		if gun_barrel_glow_node == null or not is_instance_valid(gun_barrel_glow_node):
 			var muzzle := gun_node.find_child("MuzzlePoint", true, false) as Node3D
 			var attach_parent: Node3D = muzzle if muzzle != null else gun_node
-			gun_barrel_glow_node = Node3D.new()
-			gun_barrel_glow_node.name = "GunBarrelGlow"
-			attach_parent.add_child(gun_barrel_glow_node)
-
-			var glow_mat := StandardMaterial3D.new()
-			glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-			glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			glow_mat.albedo_color = Color(0.35, 0.92, 1.0, 0.72)
-			glow_mat.emission_enabled = true
-			glow_mat.emission = Color(0.28, 0.88, 1.0)
-			glow_mat.emission_energy_multiplier = 3.2
-
-			var sph := SphereMesh.new()
-			sph.radius = 0.085
-			sph.height = 0.17
-			sph.radial_segments = 14
-			sph.rings = 7
-			var mi := MeshInstance3D.new()
-			mi.name = "BarrelGlowMesh"
-			mi.mesh = sph
-			mi.material_override = glow_mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			gun_barrel_glow_node.add_child(mi)
-
-			var light := OmniLight3D.new()
-			light.name = "BarrelLight"
-			light.light_color = Color(0.35, 0.92, 1.0)
-			light.light_energy = 1.4
-			light.omni_range = 1.8
-			gun_barrel_glow_node.add_child(light)
+			var charge_vfx: Node3D = GUN_KAMEHA_CHARGE_VFX_SCRIPT.new()
+			charge_vfx.name = "GunBarrelGlow"
+			attach_parent.add_child(charge_vfx)
+			gun_barrel_glow_node = charge_vfx
 
 		gun_barrel_glow_node.visible = true
-		var s := clampf(intensity, 0.7, 1.5)
-		gun_barrel_glow_node.scale = Vector3.ONE * s
+		var ratio := clampf(intensity, 0.05, 1.5)
+		if gun_barrel_glow_node.has_method("update_charge"):
+			gun_barrel_glow_node.call("update_charge", maxf(delta, 0.016), minf(ratio, 1.0), is_gun_enhanced)
 	else:
 		if gun_barrel_glow_node != null and is_instance_valid(gun_barrel_glow_node):
 			gun_barrel_glow_node.visible = false
+
+
+## Bật / tắt hiệu ứng ánh sáng tương phản khi tụ / bắn Kameha Súng:
+## - Hạ độ sáng đèn chính (`DirectionalLight3D`) và ánh sáng môi trường (`WorldEnvironment`) xung quanh.
+## - Chiếu nguồn sáng xanh rực phía trước mặt/ngực Foxy để mặt trước sáng xanh còn sau lưng tối đi, đồng thời rọi xanh lên cảnh vật xung quanh.
+func set_gun_kameha_lighting(active: bool, charge_ratio: float = 1.0, firing: bool = false) -> void:
+	if active:
+		if not is_gun_kameha_lighting_active:
+			_capture_scene_lights_for_kameha()
+		is_gun_kameha_lighting_active = true
+		var c := clampf(charge_ratio, 0.0, 1.0)
+		var dim_factor := 0.14 if firing else lerpf(0.55, 0.18, c)
+		for entry: Dictionary in _saved_dir_lights:
+			var l := entry.get("light") as DirectionalLight3D
+			if l != null and is_instance_valid(l):
+				l.light_energy = float(entry.get("energy", 1.0)) * dim_factor
+		if _saved_env != null and is_instance_valid(_saved_env) and _saved_env.environment != null:
+			if _saved_ambient_energy >= 0.0:
+				_saved_env.environment.ambient_light_energy = _saved_ambient_energy * dim_factor
+			if _saved_bg_energy >= 0.0:
+				_saved_env.environment.background_energy_multiplier = _saved_bg_energy * lerpf(1.0, 0.35, 1.0 if firing else c)
+
+		_ensure_kameha_front_lights()
+		if _kameha_front_light != null and is_instance_valid(_kameha_front_light):
+			_kameha_front_light.visible = true
+			_kameha_front_light.light_energy = (9.5 * maxf(c, 0.15)) if firing else lerpf(3.2, 8.2, c)
+		if _kameha_env_bounce_light != null and is_instance_valid(_kameha_env_bounce_light):
+			_kameha_env_bounce_light.visible = true
+			_kameha_env_bounce_light.light_energy = (6.8 * maxf(c, 0.15)) if firing else lerpf(2.2, 5.2, c)
+	else:
+		if not is_gun_kameha_lighting_active and _saved_dir_lights.is_empty() and _saved_env == null:
+			if _kameha_front_light != null and is_instance_valid(_kameha_front_light):
+				_kameha_front_light.visible = false
+			if _kameha_env_bounce_light != null and is_instance_valid(_kameha_env_bounce_light):
+				_kameha_env_bounce_light.visible = false
+			return
+		is_gun_kameha_lighting_active = false
+		for entry: Dictionary in _saved_dir_lights:
+			var l := entry.get("light") as DirectionalLight3D
+			if l != null and is_instance_valid(l):
+				l.light_energy = float(entry.get("energy", l.light_energy))
+		_saved_dir_lights.clear()
+		if _saved_env != null and is_instance_valid(_saved_env) and _saved_env.environment != null:
+			if _saved_ambient_energy >= 0.0:
+				_saved_env.environment.ambient_light_energy = _saved_ambient_energy
+			if _saved_bg_energy >= 0.0:
+				_saved_env.environment.background_energy_multiplier = _saved_bg_energy
+		_saved_env = null
+		_saved_ambient_energy = -1.0
+		_saved_bg_energy = -1.0
+		if _kameha_front_light != null and is_instance_valid(_kameha_front_light):
+			_kameha_front_light.visible = false
+		if _kameha_env_bounce_light != null and is_instance_valid(_kameha_env_bounce_light):
+			_kameha_env_bounce_light.visible = false
+
+
+func _capture_scene_lights_for_kameha() -> void:
+	_saved_dir_lights.clear()
+	_saved_env = null
+	_saved_ambient_energy = -1.0
+	_saved_bg_energy = -1.0
+	if not is_inside_tree() or get_tree() == null:
+		return
+	var root := get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+	if root == null:
+		return
+	for n in root.find_children("*", "DirectionalLight3D", true, false):
+		var dl := n as DirectionalLight3D
+		if dl != null and not is_ancestor_of(dl):
+			_saved_dir_lights.append({"light": dl, "energy": dl.light_energy})
+	for n in root.find_children("*", "WorldEnvironment", true, false):
+		var we := n as WorldEnvironment
+		if we != null and we.environment != null:
+			_saved_env = we
+			_saved_ambient_energy = we.environment.ambient_light_energy
+			_saved_bg_energy = we.environment.background_energy_multiplier
+			break
+
+
+func _ensure_kameha_front_lights() -> void:
+	var attach_parent: Node3D = visual_root if visual_root != null else self
+	if _kameha_front_light == null or not is_instance_valid(_kameha_front_light):
+		_kameha_front_light = OmniLight3D.new()
+		_kameha_front_light.name = "KamehaFrontLight"
+		_kameha_front_light.light_color = Color(0.18, 0.78, 1.0)
+		_kameha_front_light.light_energy = 5.5
+		_kameha_front_light.omni_range = 6.5
+		_kameha_front_light.omni_attenuation = 1.35
+		_kameha_front_light.shadow_enabled = false
+		# Đặt phía trước mặt & nòng súng (+Z trong visual_root) để mặt trước rực xanh còn lưng tối lại
+		_kameha_front_light.position = Vector3(0.0, 1.08, 1.28)
+		attach_parent.add_child(_kameha_front_light)
+	if _kameha_env_bounce_light == null or not is_instance_valid(_kameha_env_bounce_light):
+		_kameha_env_bounce_light = OmniLight3D.new()
+		_kameha_env_bounce_light.name = "KamehaEnvBounceLight"
+		_kameha_env_bounce_light.light_color = Color(0.12, 0.70, 1.0)
+		_kameha_env_bounce_light.light_energy = 4.2
+		_kameha_env_bounce_light.omni_range = 15.0
+		_kameha_env_bounce_light.omni_attenuation = 1.15
+		_kameha_env_bounce_light.shadow_enabled = false
+		_kameha_env_bounce_light.position = Vector3(0.0, 1.35, 3.2)
+		attach_parent.add_child(_kameha_env_bounce_light)
 
 
 ## Tự động tìm mục tiêu gần nhất trong phạm vi và xoay mặt Foxy về hướng mục tiêu đó ngay lập tức
@@ -1220,6 +1904,12 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 			if c != null and is_instance_valid(c):
 				if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
 					continue
+				if c.is_in_group("chest"):
+					if c.get("is_open") == true:
+						continue
+					var max_open_d := float(c.get("open_range")) if "open_range" in c else 3.0
+					if Vector2(c.global_position.x - global_position.x, c.global_position.z - global_position.z).length() > max_open_d:
+						continue
 				if _has_gun_line_of_sight(c):
 					best_target = c
 					break
@@ -1268,7 +1958,9 @@ func spawn_gun_bullet(
 	dir: Vector3 = Vector3.ZERO,
 	spd: float = -1.0,
 	damage_mult: float = 1.0,
-	spawn_offset_forward: float = 0.60
+	spawn_offset_forward: float = 0.60,
+	passive_swing_id: int = 0,
+	passive_gain: int = 0
 ) -> Node3D:
 	var bullet: Area3D = GUN_BULLET_SCRIPT.new()
 	bullet.name = "GunBullet"
@@ -1285,6 +1977,8 @@ func spawn_gun_bullet(
 	bullet.damage = float(gun_damage) * damage_mult
 	bullet.is_enhanced = is_gun_enhanced
 	bullet.enhanced_push_speed = gun_enhanced_push_speed
+	bullet.passive_swing_id = passive_swing_id
+	bullet.passive_gain_amount = passive_gain
 
 	var host := get_parent() if get_parent() != null else self
 	host.add_child(bullet)
@@ -1344,21 +2038,24 @@ func _spawn_gun_muzzle_flash(pos: Vector3) -> void:
 	flash.name = "GunMuzzleFlash"
 	host.add_child(flash)
 	flash.global_position = pos
+	var fwd := forward()
+	if fwd.length_squared() > 0.0001:
+		flash.rotation.y = atan2(fwd.x, fwd.z)
 
 	var mat := StandardMaterial3D.new()
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var col := Color(1.0, 0.48, 0.18, 0.85) if is_gun_enhanced else Color(0.45, 0.92, 1.0, 0.80)
+	var col := Color(1.0, 0.48, 0.18, 0.92) if is_gun_enhanced else Color(0.45, 0.92, 1.0, 0.88)
 	mat.albedo_color = col
 	mat.emission_enabled = true
 	mat.emission = Color(col.r, col.g, col.b)
-	mat.emission_energy_multiplier = 3.6
+	mat.emission_energy_multiplier = 4.6
 
 	var sph := SphereMesh.new()
-	sph.radius = 0.14
-	sph.height = 0.28
+	sph.radius = 0.16
+	sph.height = 0.32
 	sph.radial_segments = 10
 	sph.rings = 5
 	var mi := MeshInstance3D.new()
@@ -1367,14 +2064,63 @@ func _spawn_gun_muzzle_flash(pos: Vector3) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	flash.add_child(mi)
 
+	# Tia chớp hình nón nhọn hướng về phía trước
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.01
+	cone.bottom_radius = 0.13
+	cone.height = 0.42
+	cone.radial_segments = 8
+	var cone_mi := MeshInstance3D.new()
+	cone_mi.mesh = cone
+	cone_mi.material_override = mat
+	cone_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cone_mi.rotation.x = PI * 0.5
+	cone_mi.position = Vector3(0.0, 0.0, 0.22)
+	flash.add_child(cone_mi)
+
+	# Vòng xung kích tỏa ra tại đầu nòng
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.12
+	ring_mesh.outer_radius = 0.20
+	ring_mesh.rings = 14
+	ring_mesh.ring_segments = 6
+	var ring_mi := MeshInstance3D.new()
+	ring_mi.mesh = ring_mesh
+	ring_mi.material_override = mat
+	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring_mi.rotation.x = PI * 0.5
+	ring_mi.position = Vector3(0.0, 0.0, 0.06)
+	flash.add_child(ring_mi)
+
+	# Chớp sáng động rọi nền & tường khi bóp cò
+	var m_light := OmniLight3D.new()
+	m_light.light_color = Color(1.0, 0.52, 0.22) if is_gun_enhanced else Color(0.32, 0.88, 1.0)
+	m_light.light_energy = 2.8 if is_gun_enhanced else 2.2
+	m_light.omni_range = 4.2
+	m_light.shadow_enabled = false
+	flash.add_child(m_light)
+
 	var tw := flash.create_tween()
-	tw.tween_property(flash, "scale", Vector3.ONE * 1.8, 0.09)
-	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.09)
+	tw.tween_property(flash, "scale", Vector3.ONE * 1.95, 0.10)
+	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.10)
+	tw.parallel().tween_property(m_light, "light_energy", 0.0, 0.10)
 	tw.tween_callback(flash.queue_free)
 
 
 func is_dead() -> bool:
 	return health_node.hp <= 0
+
+
+## Miễn ngắt (hyper-armor): trừ đòn đánh thường (state `attack`, chuột trái),
+## các animation tấn công khác (`attack_dash`, `hold`, `knockup`, `skill_e`, `ultimate`,
+## và `dash` khi cầm Quạt) chỉ nhận sát thương mà không bị đẩy lùi hay ngắt vào state `hurt`.
+func is_interrupt_immune() -> bool:
+	if fsm == null or fsm.current_state == null:
+		return false
+	var s := String(fsm.current_state.name).to_lower()
+	if s in ["attack_dash", "hold", "knockup", "skill_e", "ultimate"]:
+		return true
+	return s == "dash" and current_weapon == WEAPON_FAN
 
 
 ## Nhận đòn từ HurtArea3D → Health xử lý (trừ máu, bất tử, đẩy lùi), giống player.gd
@@ -1390,11 +2136,12 @@ func _on_health_changed(hp: int, _max_hp: int) -> void:
 	if hp > 0 and fsm.current_state == fsm.states.dead:
 		# Được hồi máu (Level hồi sinh / revive()) → đứng dậy
 		fsm.change_state(fsm.states.idle)
-	elif lost and hp > 0:
+	elif lost and hp > 0 and not is_interrupt_immune():
 		fsm.change_state(fsm.states.hurt)
 
 
 func _on_died() -> void:
+	set_gun_kameha_lighting(false)
 	if fsm != null:
 		fsm.change_state(fsm.states.dead)
 
@@ -1404,6 +2151,8 @@ func revive() -> void:
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
 	health_node.heal_full()
+	_stamina_regen_delay_timer = 0.0
+	set_stamina(max_stamina)
 
 
 # --- Ultimate (Phím Q) & Camera Lock ---
@@ -1608,28 +2357,66 @@ func unlock_camera() -> void:
 
 # --- Hỗ trợ nhắm khi chém (soft-lock) ---
 
-## Chọn mục tiêu cho đòn chém cận chiến. `pref_dir` = hướng phím đang giữ (ZERO = không giữ → xét mọi hướng).
-## `keep` = mục tiêu của đòn trước trong combo (giữ nếu còn hợp lệ). Ưu tiên quái / sóc; không có thì vật tương tác
-## đang sáng viền. Bỏ qua quái đã hạ, đang ẩn, hoặc bị vách / cây che.
-func find_melee_target(pref_dir: Vector3, keep: Node3D = null) -> Node3D:
-	if keep != null and _melee_valid(keep, melee_aim_radius + 1.0, Vector3.ZERO):
-		return keep
+## Tìm quái / sóc gần nhất trong bán kính 360° `max_radius` (dùng lại `_melee_valid`)
+func find_nearest_enemy_in_range(max_radius: float, pref_dir: Vector3 = Vector3.ZERO) -> Node3D:
 	var best: Node3D = null
 	var best_score := INF
 	var cands: Array = get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("squirrel")
 	for n in cands:
 		var e := n as Node3D
-		if e == null or not _melee_valid(e, melee_aim_radius, pref_dir):
+		if e == null or not _melee_valid(e, max_radius, Vector3.ZERO):
 			continue
-		var to := e.global_position - global_position
+		var to := melee_target_point(e) - global_position
 		to.y = 0.0
 		var score := to.length()
-		if pref_dir != Vector3.ZERO:
-			# Ưu tiên quái gần hướng bấm (mỗi 10° lệch ~ 0,5 m)
-			score += rad_to_deg(pref_dir.angle_to(to)) * 0.05
+		if pref_dir != Vector3.ZERO and to.length_squared() > 0.0001:
+			score += rad_to_deg(pref_dir.angle_to(to)) * 0.004
 		if score < best_score:
 			best_score = score
 			best = e
+	return best
+
+
+## Chọn mục tiêu cho đòn chém cận chiến (kiểu ZZZ):
+## 1. Trong vòng ưu tiên 360° (`melee_priority_radius`): bỏ qua hướng phím đang giữ (`pref_dir`),
+##    ưu tiên quay sang quái/sóc gần nhất và tự lướt tới đánh.
+## 2. Ngoài vòng ưu tiên (`melee_aim_radius`): xét theo nón hướng đang giữ (`pref_dir` ± `melee_aim_cone_deg`).
+## 3. Vật tương tác (`tail_hittable`): chọn nếu nằm ngay phía trước hoặc khi không có quái.
+func find_melee_target(pref_dir: Vector3, keep: Variant = null) -> Node3D:
+	var keep_node: Node3D = keep as Node3D if (keep != null and is_instance_valid(keep)) else null
+	if keep_node != null and _melee_valid(keep_node, melee_aim_radius + 1.0, Vector3.ZERO):
+		return keep_node
+	var best: Node3D = null
+	var best_score := INF
+	var cands: Array = get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("squirrel")
+	# 1. Vòng tròn ưu tiên 360° quanh Foxy (không lọc theo hướng phím điều khiển)
+	for n in cands:
+		var e := n as Node3D
+		if e == null or not _melee_valid(e, melee_priority_radius, Vector3.ZERO):
+			continue
+		var to := melee_target_point(e) - global_position
+		to.y = 0.0
+		var score := to.length()
+		if pref_dir != Vector3.ZERO and to.length_squared() > 0.0001:
+			# Chỉ dùng góc lệch làm tie-breaker rất nhỏ khi 2 quái đứng gần như cách đều
+			score += rad_to_deg(pref_dir.angle_to(to)) * 0.004
+		if score < best_score:
+			best_score = score
+			best = e
+	# 2. Không có quái trong vòng ưu tiên → mở rộng ra `melee_aim_radius` theo hướng bấm
+	if best == null:
+		for n in cands:
+			var e := n as Node3D
+			if e == null or not _melee_valid(e, melee_aim_radius, pref_dir):
+				continue
+			var to := melee_target_point(e) - global_position
+			to.y = 0.0
+			var score := to.length()
+			if pref_dir != Vector3.ZERO and to.length_squared() > 0.0001:
+				score += rad_to_deg(pref_dir.angle_to(to)) * 0.05
+			if score < best_score:
+				best_score = score
+				best = e
 	# Vật tương tác (dây leo, khúc gỗ, củ rễ…): chọn khi không có quái, hoặc khi vật nằm ngay phía trước
 	# (trong ±45° hướng bấm / hướng đang nhìn) và gần hơn quái – đang đứng chém cọc thì không bị quay sang quái bên cạnh
 	var enemy_d := INF

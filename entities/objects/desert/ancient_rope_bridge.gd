@@ -151,6 +151,10 @@ func max_slope_degrees() -> float:
 
 func _rebuild() -> void:
 	_rebuild_queued = false
+	var old := get_node_or_null("_Generated")
+	if old != null:
+		remove_child(old)
+		old.free()
 	if _generated and is_instance_valid(_generated):
 		_generated.queue_free()
 		remove_child(_generated)

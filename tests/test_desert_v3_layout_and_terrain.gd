@@ -1,0 +1,404 @@
+extends SceneTree
+
+## Kiểm tra tự động địa hình, bố cục và kiến trúc của Desert Region V3 (Task 4 Verification)
+
+const TERRAIN_RES := "res://levels/desert/desert_region_v3_terrain.res"
+const DECOR_SCN := "res://levels/desert/desert_region_v3_decor.scn"
+const LEVEL_TSCN := "res://levels/desert/desert_region_v3.tscn"
+const L := preload("res://tools/desert_v3_layout.gd")
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	print("--- BẮT ĐẦU KIỂM TRA ĐỊA HÌNH & BỐ CỤC DESERT V3 ---")
+	var success := true
+
+	# 1. Kiểm tra file tài nguyên tồn tại
+	print("[1/6] Kiểm tra sự tồn tại của các file xuất ra...")
+	for path in [TERRAIN_RES, DECOR_SCN, LEVEL_TSCN]:
+		if not ResourceLoader.exists(path):
+			push_error("Thiếu file: %s" % path)
+			success = false
+		else:
+			print("  ✓ Tồn tại: %s" % path)
+
+	# 2. Kiểm tra ForestTerrainData và các mốc cao độ chính xác
+	print("[2/6] Kiểm tra cao độ địa hình (ForestTerrainData)...")
+	var tdata: ForestTerrainData = ResourceLoader.load(TERRAIN_RES) as ForestTerrainData
+	if tdata == null:
+		push_error("Không load được ForestTerrainData từ %s" % TERRAIN_RES)
+		quit(1)
+		return
+
+	print("  ✓ Kích thước lưới: %d × %d, spacing = %.2f" % [tdata.width, tdata.depth, tdata.spacing])
+	assert(tdata.width == 577, "tdata.width phải là 577")
+	assert(tdata.depth == 449, "tdata.depth phải là 449")
+	assert(tdata.heights.size() == 577 * 449, "heights size phải là 577*449")
+	assert(tdata.splat.size() == 577 * 449 * 3, "splat size phải là 577*449*3")
+
+	# Kiểm tra cao độ Quiz 1 Pit floor (~5.8m)
+	var q1_h := tdata.height_at(74.0, -28.0)
+	print("  ✓ Quiz1Pit floor (74, -28): %.2fm (kỳ vọng ~5.8m)" % q1_h)
+	if absf(q1_h - 5.8) > 0.05:
+		push_error("Quiz1Pit floor sai cao độ: %.2fm thay vì 5.8m" % q1_h)
+		success = false
+
+	# Kiểm tra cao độ Quiz 2 Pit floor (~5.8m)
+	var q2_h := tdata.height_at(74.0, 20.0)
+	print("  ✓ Quiz2Pit floor (74, 20): %.2fm (kỳ vọng ~5.8m)" % q2_h)
+	if absf(q2_h - 5.8) > 0.05:
+		push_error("Quiz2Pit floor sai cao độ: %.2fm thay vì 5.8m" % q2_h)
+		success = false
+
+	# Kiểm tra miệng cầu thang Quiz 1 & Quiz 2 thông mượt (không có gờ 7.0m chắn lối)
+	var q1_mouth_h := tdata.height_at(74.0, -15.5)
+	var q2_mouth_h := tdata.height_at(74.0, 7.5)
+	var q1_mid_h := tdata.height_at(74.0, -13.0)
+	var q2_mid_h := tdata.height_at(74.0, 5.0)
+	print("  ✓ Miệng thang Quiz1 (-15.5)=%.2fm, giữa=%.2fm; Quiz2 (7.5)=%.2fm, giữa=%.2fm" % [q1_mouth_h, q1_mid_h, q2_mouth_h, q2_mid_h])
+	if absf(q1_mouth_h - 5.8) > 0.1 or absf(q2_mouth_h - 5.8) > 0.1 or absf(q1_mid_h - 6.4) > 0.15 or absf(q2_mid_h - 6.4) > 0.15:
+		push_error("Miệng cầu thang Quiz bị gờ chắn hoặc dốc sai!")
+		success = false
+
+	# Kiểm tra Thềm Kim Tự Tháp (~7.0m)
+	var them_h := tdata.height_at(60.0, -4.0)
+	print("  ✓ ThemKimTuThap Avenue (60, -4): %.2fm (kỳ vọng ~7.0m)" % them_h)
+	if absf(them_h - 7.0) > 0.15:
+		push_error("ThemKimTuThap sai cao độ: %.2fm thay vì 7.0m" % them_h)
+		success = false
+
+	# Kiểm tra Đền Cổ Sa Thạch (~13.0m)
+	var tem_h := tdata.height_at(14.0, -64.0)
+	print("  ✓ DenCoSaThach (14, -64): %.2fm (kỳ vọng ~13.0m)" % tem_h)
+	if absf(tem_h - 13.0) > 0.15:
+		push_error("DenCoSaThach sai cao độ: %.2fm thay vì 13.0m" % tem_h)
+		success = false
+
+	# Kiểm tra Đỉnh Vọng Cảnh (~15.0m)
+	var peak_h := tdata.height_at(14.0, -88.0)
+	print("  ✓ DinhVongCanh (14, -88): %.2fm (kỳ vọng ~15.0m)" % peak_h)
+	if absf(peak_h - 15.0) > 0.2:
+		push_error("DinhVongCanh sai cao độ: %.2fm thay vì 15.0m" % peak_h)
+		success = false
+
+	# 3. Kiểm tra Scene level không có GridMap nào
+	print("[3/6] Kiểm tra cấu trúc Scene desert_region_v3.tscn...")
+	var scene: PackedScene = ResourceLoader.load(LEVEL_TSCN) as PackedScene
+	if scene == null:
+		push_error("Không load được PackedScene từ %s" % LEVEL_TSCN)
+		quit(1)
+		return
+
+	var root: Node = scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	var gridmaps := root.find_children("*", "GridMap", true, false)
+	print("  ✓ Số lượng GridMap nodes trong scene: %d (kỳ vọng 0)" % gridmaps.size())
+	if gridmaps.size() != 0:
+		push_error("Phát hiện %d node GridMap trong desert_region_v3.tscn!" % gridmaps.size())
+		success = false
+
+	var sun_node := root.get_node_or_null("Environment/Sun")
+	var hud_node := root.get_node_or_null("HUD")
+	if sun_node == null or sun_node.get_script() == null or bool(sun_node.get("handle_input")) != false:
+		push_error("Environment/Sun thiếu script day_night_cylce.gd hoặc handle_input != false!")
+		success = false
+	if hud_node == null or hud_node.get_script() == null or not String(hud_node.get_script().resource_path).ends_with("jungle_hud.gd"):
+		push_error("HUD thiếu script res://ui/jungle_hud.gd!")
+		success = false
+
+	# 4. Kiểm tra ForestTerrain trong scene
+	print("[4/6] Kiểm tra ForestTerrain chunks & va chạm...")
+	var terrain: ForestTerrain = root.find_child("Terrain", true, false) as ForestTerrain
+	if terrain == null:
+		push_error("Không tìm thấy node 'Terrain' kiểu ForestTerrain trong scene!")
+		success = false
+	else:
+		terrain.rebuild()
+		var chunks := terrain.find_children("TerrainChunk_*", "MeshInstance3D", false, false)
+		print("  ✓ Số lượng TerrainChunk MeshInstance3D: %d" % chunks.size())
+		if chunks.size() == 0:
+			push_error("Không có TerrainChunk nào được dựng!")
+			success = false
+
+		var body := terrain.find_child("TerrainBody", true, false) as StaticBody3D
+		if body == null:
+			push_error("Không tìm thấy TerrainBody trong Terrain!")
+			success = false
+		else:
+			var shape_col := body.find_child("*", true, false) as CollisionShape3D
+			if shape_col == null or not (shape_col.shape is HeightMapShape3D):
+				push_error("Không tìm thấy HeightMapShape3D trong TerrainBody!")
+				success = false
+			else:
+				var hshape: HeightMapShape3D = shape_col.shape
+				print("  ✓ HeightMapShape3D hợp lệ (%d × %d)" % [hshape.map_width, hshape.map_depth])
+
+	# 5. Kiểm tra Đại Kim Tự Tháp và cao độ đỉnh
+	print("[5/6] Kiểm tra PyramidSteppedShell...")
+	var pyramid := root.find_child("pyramid_stepped_shell", true, false) as Node3D
+	if pyramid == null:
+		push_error("Không tìm thấy node pyramid_stepped_shell trong scene!")
+		success = false
+	else:
+		print("  ✓ pyramid_stepped_shell đặt tại %s" % str(pyramid.position))
+		# Base ở y = 7.0, chiều cao kim tự tháp là 8.0m -> đỉnh ở y = 15.0m
+		var summit_y: float = pyramid.position.y + 8.0
+		print("  ✓ Cao độ đỉnh Kim Tự Tháp: %.2fm (kỳ vọng 15.0m)" % summit_y)
+		if absf(summit_y - 15.0) > 0.1:
+			push_error("Đỉnh Kim Tự Tháp sai cao độ: %.2f thay vì 15.0m" % summit_y)
+			success = false
+
+	# 6. Kiểm tra MultiMeshInstance3D trong decor scene
+	print("[6/6] Kiểm tra MultiMesh trong desert_region_v3_decor.scn...")
+	var decor_scene: PackedScene = ResourceLoader.load(DECOR_SCN) as PackedScene
+	if decor_scene == null:
+		push_error("Không load được decor scene từ %s" % DECOR_SCN)
+		success = false
+	else:
+		var decor_root := decor_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+		var mmis := decor_root.find_children("*", "MultiMeshInstance3D", true, false)
+		print("  ✓ Số lượng MultiMeshInstance3D trong decor: %d" % mmis.size())
+		if mmis.size() == 0:
+			push_error("Không tìm thấy MultiMeshInstance3D nào trong decor!")
+			success = false
+		else:
+			var total_instances := 0
+			for mmi: MultiMeshInstance3D in mmis:
+				if mmi.multimesh != null:
+					total_instances += mmi.multimesh.instance_count
+			print("  ✓ Tổng số instances trong các MultiMesh: %d" % total_instances)
+			if total_instances == 0:
+				push_error("Tất cả MultiMesh đều rỗng (0 instances)!")
+				success = false
+		decor_root.free()
+
+	# 7. Kiểm tra các mở rộng Task 1 (ISLANDS, BRIDGES, STAIRS, ENCLOSURES, NWLockedZone, ARENAS x14, Clearances)
+	print("[7/7] Kiểm tra Task 1: Đảo, Cầu, Bậc thang, Vách đá 3 mặt, 14 Arenas & Clearances...")
+	# 7a. Islands trên mặt nước (y=3.0m) & Spawn khô ráo
+	var ao_isl_h := tdata.height_at(-94.5, 38.5)
+	var oc_isl_h := tdata.height_at(18.0, 42.0)
+	var spawn_h := tdata.height_at(L.SPAWN.x, L.SPAWN.z)
+	print("  ✓ AoLangIsland=%.2fm, OasisCenterIsland=%.2fm, Spawn=%.2fm" % [ao_isl_h, oc_isl_h, spawn_h])
+	if absf(ao_isl_h - 3.0) > 0.1 or absf(oc_isl_h - 3.0) > 0.1 or absf(spawn_h - 3.0) > 0.1:
+		push_error("Đảo hoặc Spawn bị sai cao độ!")
+		success = false
+	for probe in [Vector2(-100.0, 38.5), Vector2(-94.5, 33.5), Vector2(10.0, 42.0), Vector2(27.0, 42.0), Vector2(18.0, 34.0), Vector2(18.0, 49.5)]:
+		var wh := tdata.height_at(probe.x, probe.y)
+		if wh > 1.5:
+			push_error("Kênh nước quanh đảo tại %s không chìm dưới nước (h=%.2fm)!" % [str(probe), wh])
+			success = false
+
+	# 7b. Bridges: 2 đầu khớp cao độ h_bank, giữa cầu nằm trên lòng sông
+	for br in L.BRIDGES:
+		var h_bank_y := L.y_from_h(int(br[6]))
+		var y0 := tdata.height_at(float(br[1]), float(br[2]))
+		var y1 := tdata.height_at(float(br[3]), float(br[4]))
+		var ym := tdata.height_at((float(br[1]) + float(br[3])) * 0.5, (float(br[2]) + float(br[4])) * 0.5)
+		if absf(y0 - h_bank_y) > 0.15 or absf(y1 - h_bank_y) > 0.15 or ym >= h_bank_y - 0.5:
+			push_error("Cầu %s lệch bờ hoặc không qua lòng sông: y0=%.2f y1=%.2f ym=%.2f (bank=%.2f)" % [br[0], y0, y1, ym, h_bank_y])
+			success = false
+		else:
+			print("  ✓ %s: 2 đầu %.2f/%.2fm, lòng sông %.2fm" % [br[0], y0, y1, ym])
+
+	# 7c. Stairs: không có bước nhảy >= 2 tầng (4m) quá ngắn + không còn thềm gạch trắng ở đầu cầu thang đường đất
+	for st in L.STAIRS:
+		var span := maxf(absf(float(st[2]) - float(st[0])), absf(float(st[3]) - float(st[1])))
+		if absf(float(st[6]) - float(st[5])) > 1.5 and span < 10.0:
+			push_error("Bậc thang %s có độ chênh >= 2 tầng nhưng quá ngắn (%.1fm < 10m)!" % [str(st), span])
+			success = false
+	for flank_pt in [Vector2(-29.0, 13.5), Vector2(-15.0, 13.5), Vector2(-27.0, 9.5), Vector2(-27.0, 10.5), Vector2(-18.0, 9.5), Vector2(-18.0, 10.5)]:
+		var fy := tdata.height_at(flank_pt.x, flank_pt.y)
+		if fy < 6.5:
+			push_error("Hai bên cầu thang Tháp Canh tại %s vẫn bị trũng hố (y=%.2fm < 6.5m)!" % [str(flank_pt), fy])
+			success = false
+	for pt in [Vector2(-38.0, 70.0), Vector2(-22.5, 22.0), Vector2(14.0, -29.5), Vector2(14.0, -36.5)]:
+		var si := clampi(roundi((pt.x - tdata.origin.x) / tdata.spacing), 0, tdata.width - 1)
+		var sj := clampi(roundi((pt.y - tdata.origin.y) / tdata.spacing), 0, tdata.depth - 1)
+		var sp_g := tdata.splat[tdata.index(si, sj) * 3 + 1]
+		if sp_g > 30:
+			push_error("Đầu cầu thang đường đất tại %s vẫn còn nền gạch trắng (paving=%d)!" % [str(pt), sp_g])
+			success = false
+	for pav_pt in [Vector2(-78.0, 36.0), Vector2(14.0, -68.0), Vector2(76.0, -4.0)]:
+		var pi := clampi(roundi((pav_pt.x - tdata.origin.x) / tdata.spacing), 0, tdata.width - 1)
+		var pj := clampi(roundi((pav_pt.y - tdata.origin.y) / tdata.spacing), 0, tdata.depth - 1)
+		var pv_g := tdata.splat[tdata.index(pi, pj) * 3 + 1]
+		if pv_g < 180:
+			push_error("Nền gạch Làng/Đền/Kim Tự Tháp tại %s bị mất (paving=%d)!" % [str(pav_pt), pv_g])
+			success = false
+
+	# 7d. Enclosures (Secret01..04) + NWLockedZone: vách 3 mặt + 2 cánh cổ họng >= +8m
+	for enc: Dictionary in L.ENCLOSURES:
+		var fc: Vector2 = enc["floor_center"]
+		var mc: Vector2 = enc["mouth_center"]
+		var y_floor := L.y_from_h(int(enc["h_floor"]))
+		var y_wall := L.y_from_h(int(enc["h_wall"]))
+		var yf := tdata.height_at(fc.x, fc.y)
+		if absf(yf - y_floor) > 0.1:
+			push_error("%s floor_center %.2fm != %.2fm" % [enc["id"], yf, y_floor])
+			success = false
+		var m_dir := Vector2.ZERO
+		match String(enc["mouth_dir"]):
+			"N": m_dir = Vector2(0.0, -1.0)
+			"S": m_dir = Vector2(0.0, 1.0)
+			"E": m_dir = Vector2(1.0, 0.0)
+			"W": m_dir = Vector2(-1.0, 0.0)
+		var m_perp := Vector2(-m_dir.y, m_dir.x)
+		var back_pt := fc - m_dir * ((float(enc["inner_rz"]) if absf(m_dir.y) > 0.5 else float(enc["inner_rx"])) + 1.5)
+		var side_off := (float(enc["inner_rx"]) if absf(m_dir.y) > 0.5 else float(enc["inner_rz"])) + 1.5
+		var s1_pt := fc + m_perp * side_off
+		var s2_pt := fc - m_perp * side_off
+		var f_off := float(enc["mouth_width"]) * 0.5 + 1.2
+		var f1_pt := mc + m_perp * f_off
+		var f2_pt := mc - m_perp * f_off
+		var dir_str := String(enc["mouth_dir"])
+		var rz_enc := float(enc["inner_rz"])
+		for wp in [back_pt, s1_pt, s2_pt, f1_pt, f2_pt]:
+			var yw := tdata.height_at(wp.x, wp.y)
+			if dir_str != "S" and wp.y > fc.y + 1.5:
+				# Vách phía Nam (hoặc má cửa Nam) được hạ thấp tránh che camera góc nhìn từ Nam
+				if wp.y >= fc.y + rz_enc * 0.85:
+					if yw > y_floor + 3.0 or yw < y_floor + 1.5:
+						push_error("%s vách Nam tại %s = %.2fm ngoài khoảng [%.2f, %.2f]!" % [enc["id"], str(wp), yw, y_floor + 1.5, y_floor + 3.0])
+						success = false
+				elif yw > y_wall - 1.0 or yw < y_floor + 1.5:
+					push_error("%s má cửa Nam tại %s = %.2fm ngoài khoảng [%.2f, %.2f]!" % [enc["id"], str(wp), yw, y_floor + 1.5, y_wall - 1.0])
+					success = false
+			elif yw < y_wall - 0.35:
+				push_error("%s vách cliff tại %s bị hạ còn %.2fm (kỳ vọng >= %.2fm)!" % [enc["id"], str(wp), yw, y_wall - 0.35])
+				success = false
+		print("  ✓ %s: floor=%.2fm, vách Bắc/Đông/Tây >= %.2fm (vách Nam hạ tránh che camera)" % [enc["id"], yf, y_wall - 0.35])
+
+	var s02_ok := true
+	for enc_chk: Dictionary in L.ENCLOSURES:
+		if String(enc_chk.get("id", "")) == "Secret02_FanBuriedOasisVault":
+			push_error("Secret02_FanBuriedOasisVault không được dùng mountain enclosure nữa (phải dùng tường đấu trường Blender)!")
+			success = false
+			s02_ok = false
+	var s02_c := Vector2(-5.75, 27.0)
+	for floor_pt in [s02_c, Vector2(-12.5, 27.0), Vector2(0.5, 27.0), Vector2(-5.75, 21.0), Vector2(-5.75, 33.0)]:
+		var fy := tdata.height_at(floor_pt.x, floor_pt.y)
+		if absf(fy - 3.0) > 0.10:
+			push_error("Secret02 sàn đấu trường mở rộng tại %s sai cao độ %.2fm (kỳ vọng 3.00m)!" % [str(floor_pt), fy])
+			success = false
+			s02_ok = false
+	# Tường mới cao 5.60m (y_top = 8.60m): địa hình xung quanh không được vượt quá 5.10m (5.10 + 3.0m nhảy = 8.10m < 8.60m)
+	for scale_r: float in [1.0, 1.35]:
+		var rx := 8.8 * scale_r
+		var rz := 8.2 * scale_r
+		for k_ang in range(8):
+			var ang := float(k_ang) * PI * 0.25
+			var px := s02_c.x + rx * sin(ang)
+			var pz := s02_c.y + rz * cos(ang)
+			var yh := tdata.height_at(px, pz)
+			if yh > 5.15:
+				push_error("Vành đai quanh Secret02 mở rộng tại (%.1f, %.1f) cao %.2fm (> 5.15m) có nguy cơ nhảy lên tường 8.60m!" % [px, pz, yh])
+				success = false
+				s02_ok = false
+	for s02_pt in [Vector2(-0.5, 33.0), Vector2(0.5, 33.5), Vector2(1.5, 34.0), Vector2(-5.75, 34.2), Vector2(-5.75, 36.5), Vector2(-10.4, 33.8)]:
+		var sy := tdata.height_at(s02_pt.x, s02_pt.y)
+		if absf(sy - 3.0) > 0.10:
+			push_error("Sân bắn SE / cổng Nam / rương ngoài Secret02 tại %s không phẳng ở 3.00m (got %.2fm)!" % [str(s02_pt), sy])
+			success = false
+			s02_ok = false
+	for cp_pt in [Vector2(-28.2, 20.0), Vector2(-26.8, 21.2), Vector2(-17.0, 25.5)]:
+		var cy := tdata.height_at(cp_pt.x, cp_pt.y)
+		if absf(cy - 5.0) > 0.15:
+			push_error("Thềm đường Checkpoint Crossroads tại %s bị hụt/nghiêng %.2fm (kỳ vọng ~5.00m)!" % [str(cp_pt), cy])
+			success = false
+			s02_ok = false
+	if s02_ok:
+		print("  ✓ Secret02 mở rộng (Tây+Bắc), cổng Nam, SE bắn súng, vành đai chống nhảy tường 5.60m & thềm Checkpoint đều chuẩn")
+
+	var nw: Dictionary = L.NW_LOCKED_CANYON
+	var nw_sanc := tdata.height_at(-90.0, -56.0)
+	var nw_throat := tdata.height_at(-68.0, -32.0)
+	var nw_walls := [Vector2(-110.0, -56.0), Vector2(-90.0, -74.0), Vector2(-90.0, -37.0), Vector2(-69.0, -56.0), Vector2(-65.0, -35.0), Vector2(-71.0, -29.0)]
+	if absf(nw_sanc - 7.0) > 0.1 or absf(nw_throat - 7.0) > 0.1:
+		push_error("NWLockedZone sàn hoặc cổ họng sai cao độ: %.2f / %.2f" % [nw_sanc, nw_throat])
+		success = false
+	for wp in nw_walls:
+		var yw := tdata.height_at(wp.x, wp.y)
+		if yw < 10.85:
+			push_error("NWLockedZone vách đá tại %s bị tụt %.2fm (< 11.0m)!" % [str(wp), yw])
+			success = false
+	print("  ✓ NWLockedZone: sàn=%.2fm, cổ họng=%.2fm, 3 vách + 2 cánh=11.0m (đã hạ thấp tránh che camera)" % [nw_sanc, nw_throat])
+
+	# 7e. 14 Arenas + Terraces + Khu 17 QuangTruongCapTruot
+	if L.ARENAS.size() != 14:
+		push_error("ARENAS phải có đủ 14 đấu trường, hiện có %d" % L.ARENAS.size())
+		success = false
+	for ar in L.ARENAS:
+		var ar_id: String = ar[0]
+		var ax: float = float(ar[1])
+		var az: float = float(ar[2])
+		var a_rad: float = float(ar[3])
+		var exp_y := L.y_from_h(int(ar[4]))
+		if ar_id == "Arena06_PyramidSummitBoss":
+			continue
+		var yc := tdata.height_at(ax, az)
+		if absf(yc - exp_y) > 0.15:
+			push_error("%s sai cao độ %.2fm (kỳ vọng %.2fm)" % [ar_id, yc, exp_y])
+			success = false
+		for dpt in [Vector2(4.0, 0.0), Vector2(-4.0, 0.0), Vector2(0.0, 4.0), Vector2(0.0, -4.0)]:
+			var yp := tdata.height_at(ax + dpt.x, az + dpt.y)
+			if absf(yp - yc) > 0.25:
+				push_error("%s không phẳng tại +%s: %.2f vs %.2f" % [ar_id, str(dpt), yp, yc])
+				success = false
+	print("  ✓ Tất cả %d Arenas phẳng đúng cao độ thiết kế" % L.ARENAS.size())
+
+	var qcap_y := tdata.height_at(110.0, 44.0)
+	var conc_y := tdata.height_at(-42.0, 25.0)
+	var dam_y := tdata.height_at(-34.0, -48.0)
+	var thac_y := tdata.height_at(-3.5, -50.0)
+	if absf(qcap_y - 5.0) > 0.1 or absf(conc_y - 5.0) > 0.1 or absf(dam_y - 7.0) > 0.1 or absf(thac_y - 11.0) > 0.1:
+		push_error("Thềm mới sai cao độ: CapTruot=%.2f ConCat=%.2f Dam=%.2f Thac=%.2f" % [qcap_y, conc_y, dam_y, thac_y])
+		success = false
+	print("  ✓ Terraces: CapTruot=%.2fm, ConCat=%.2fm, Dam=%.2fm, Thac=%.2fm" % [qcap_y, conc_y, dam_y, thac_y])
+
+	# 7f. Decor Solid KHÔNG đè vào Arenas, Islands centers, Enclosures, Zipline corridor, hay Puzzle/Wheel Terraces
+	var decor_chk := decor_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	var solid_grp := decor_chk.get_node_or_null("Solid")
+	if solid_grp != null:
+		var z_a: Vector2 = L.ZIPLINE_CORRIDOR[0]
+		var z_b: Vector2 = L.ZIPLINE_CORRIDOR[1]
+		var z_hw: float = float(L.ZIPLINE_CORRIDOR[2])
+		var special_clears := [
+			["ConCat_PuzzleTerrace", Vector2(-42.0, 25.0), 5.0],
+			["SuonNuiBac_Dam", Vector2(-32.0, -48.0), 6.0],
+			["ThacNuocDen_Terrace", Vector2(-3.5, -50.0), 6.0],
+			["SongNam_WaterWheel", Vector2(-29.0, 48.5), 4.5],
+			["QuangTruongCapTruot", Vector2(110.0, 44.0), 9.0],
+		]
+		for ch in solid_grp.get_children():
+			if ch is Node3D:
+				var p2 := Vector2((ch as Node3D).position.x, (ch as Node3D).position.z)
+				for ar in L.ARENAS:
+					if p2.distance_to(Vector2(ar[1], ar[2])) < float(ar[3]):
+						push_error("Decor solid %s (%s) đè vào %s!" % [ch.name, str(p2), ar[0]])
+						success = false
+				for isl in L.ISLANDS:
+					if p2.distance_to(Vector2(isl[2], isl[3])) < 2.2:
+						push_error("Decor solid %s (%s) chắn tâm đảo %s!" % [ch.name, str(p2), isl[0]])
+						success = false
+				if L.is_in_enclosure_interior(p2.x, p2.y, 0.5):
+					push_error("Decor solid %s (%s) đè vào Secret/NWLocked interior!" % [ch.name, str(p2)])
+					success = false
+				if p2.distance_to(Geometry2D.get_closest_point_to_segment(p2, z_a, z_b)) < z_hw:
+					push_error("Decor solid %s (%s) chắn hành lang Zipline!" % [ch.name, str(p2)])
+					success = false
+				for sc in special_clears:
+					if p2.distance_to(sc[1]) < float(sc[2]):
+						push_error("Decor solid %s (%s) đè vào %s!" % [ch.name, str(p2), sc[0]])
+						success = false
+	decor_chk.free()
+	print("  ✓ Decor Solid sạch 100%% quanh 14 Arenas, Đảo, Secret/NWLocked, Zipline & Puzzle Terraces")
+
+	root.free()
+
+	if success:
+		print("\n=== TẤT CẢ KIỂM TRA ĐỊA HÌNH & BỐ CỤC DESERT V3 THÀNH CÔNG ===")
+		quit(0)
+	else:
+		push_error("\n=== CÓ LỖI XẢY RA TRONG KIỂM TRA ĐỊA HÌNH DESERT V3 ===")
+		quit(1)

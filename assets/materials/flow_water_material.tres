@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3 uid="uid://br4n0xxwgd7o1"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d1tcyst7lnxwd"]
 
 [ext_resource type="Shader" uid="uid://b1wk5jw2paot6" path="res://assets/shaders/flow_water.gdshader" id="1_shader"]
 

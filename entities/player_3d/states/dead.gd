@@ -5,6 +5,7 @@ extends Foxy3DState
 ## → Foxy3D._on_health_changed đưa về Idle.
 
 func _enter() -> void:
+	foxy.set_sprinting(false)
 	foxy.set_sword_active(false)
 	foxy.animator.play(&"dead", 0.05, 1.0, true)
 

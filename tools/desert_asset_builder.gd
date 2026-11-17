@@ -17,6 +17,89 @@ const MODELS_DIR := "res://assets/models/desert"
 const OBJECTS_DIR := "res://entities/objects/desert"
 const FOLIAGE_SHADER := "res://assets/shaders/desert_foliage.gdshader"
 
+const GLB_PRESERVED_SCENES: Array[String] = [
+	"torn_tent_large.tscn",
+	"torn_tent_small.tscn",
+	"desert_extinguished_campfire.tscn",
+	"palm_tree_3d.tscn",
+	"palm_twin_3d.tscn",
+	"cactus_saguaro.tscn",
+	"cactus_cluster.tscn",
+	"cactus_prickly.tscn",
+	"agave_plant.tscn",
+	"dead_tree.tscn",
+	"desert_grass.tscn",
+	"desert_shrub.tscn",
+	"sandstone_boulder.tscn",
+	"sandstone_pillar.tscn",
+	"ruin_pillar.tscn",
+	"sandstone_arch.tscn",
+	"desert_tree.tscn",
+	"desert_dry_well.tscn",
+	"ancient_watchtower.tscn",
+	"sandstone_temple.tscn",
+	"purple_ancient_gate.tscn",
+	"desert_modular_house.tscn",
+	"ruined_house_a.tscn",
+	"ruined_house_b.tscn",
+	"desert_house_1f.tscn",
+	"desert_house_2f.tscn",
+	"desert_bazaar_shop.tscn",
+	"desert_gate_tower.tscn",
+	"pyramid_stepped_shell.tscn",
+	"arena_wall_curved.tscn",
+	"arena_wall_curved_half.tscn",
+	"arena_wall_curved_shoulder.tscn",
+	"arena_wall_straight_ew.tscn",
+	"arena_wall_straight_ns.tscn",
+	"arena_wall_broken_corner.tscn",
+	"arena_wall_gate_pillar.tscn",
+	"arena_weapon_rack.tscn",
+	"arena_dry_bones.tscn",
+	"arena_horned_skull.tscn",
+	"arena_crossed_spears.tscn",
+	"res://entities/objects/desert/torn_tent_large.tscn",
+	"res://entities/objects/desert/torn_tent_small.tscn",
+	"res://entities/objects/desert/desert_extinguished_campfire.tscn",
+	"res://entities/objects/desert/palm_tree_3d.tscn",
+	"res://entities/objects/desert/palm_twin_3d.tscn",
+	"res://entities/objects/desert/cactus_saguaro.tscn",
+	"res://entities/objects/desert/cactus_cluster.tscn",
+	"res://entities/objects/desert/cactus_prickly.tscn",
+	"res://entities/objects/desert/agave_plant.tscn",
+	"res://entities/objects/desert/dead_tree.tscn",
+	"res://entities/objects/desert/desert_grass.tscn",
+	"res://entities/objects/desert/desert_shrub.tscn",
+	"res://entities/objects/desert/sandstone_boulder.tscn",
+	"res://entities/objects/desert/sandstone_pillar.tscn",
+	"res://entities/objects/desert/ruin_pillar.tscn",
+	"res://entities/objects/desert/sandstone_arch.tscn",
+	"res://entities/objects/desert/desert_tree.tscn",
+	"res://entities/objects/desert/desert_dry_well.tscn",
+	"res://entities/objects/desert/ancient_watchtower.tscn",
+	"res://entities/objects/desert/sandstone_temple.tscn",
+	"res://entities/objects/desert/purple_ancient_gate.tscn",
+	"res://entities/objects/desert/desert_modular_house.tscn",
+	"res://entities/objects/desert/ruined_house_a.tscn",
+	"res://entities/objects/desert/ruined_house_b.tscn",
+	"res://entities/objects/desert/desert_house_1f.tscn",
+	"res://entities/objects/desert/desert_house_2f.tscn",
+	"res://entities/objects/desert/desert_bazaar_shop.tscn",
+	"res://entities/objects/desert/desert_gate_tower.tscn",
+	"res://entities/objects/desert/pyramid_stepped_shell.tscn",
+	"res://entities/objects/desert/arena_wall_curved.tscn",
+	"res://entities/objects/desert/arena_wall_curved_half.tscn",
+	"res://entities/objects/desert/arena_wall_curved_shoulder.tscn",
+	"res://entities/objects/desert/arena_wall_straight_ew.tscn",
+	"res://entities/objects/desert/arena_wall_straight_ns.tscn",
+	"res://entities/objects/desert/arena_wall_broken_corner.tscn",
+	"res://entities/objects/desert/arena_wall_gate_pillar.tscn",
+	"res://entities/objects/desert/arena_weapon_rack.tscn",
+	"res://entities/objects/desert/arena_dry_bones.tscn",
+	"res://entities/objects/desert/arena_horned_skull.tscn",
+	"res://entities/objects/desert/arena_crossed_spears.tscn",
+]
+
 const C_SAND_LIGHT := Color(0.93, 0.84, 0.65)
 const C_SAND_MAIN := Color(0.87, 0.75, 0.56)
 const C_SAND_WAVE := Color(0.82, 0.69, 0.49)
@@ -559,7 +642,17 @@ static func _build_models_and_scenes() -> Error:
 	return OK
 
 
+static func _is_preserved_scene(path: String) -> bool:
+	if GLB_PRESERVED_SCENES.has(path) or GLB_PRESERVED_SCENES.has(path.get_file()):
+		return true
+	var res_path := OBJECTS_DIR + "/" + path.get_file()
+	return GLB_PRESERVED_SCENES.has(res_path)
+
+
 static func _save_desert_tree_scene(palm: ArrayMesh, saguaro: ArrayMesh, dead: ArrayMesh, bush: ArrayMesh) -> void:
+	var tree_path := OBJECTS_DIR + "/desert_tree.tscn"
+	if _is_preserved_scene(tree_path):
+		return
 	var root := StaticBody3D.new()
 	root.name = "DesertTree"
 	root.collision_mask = 0
@@ -606,6 +699,8 @@ static func _save_desert_tree_scene(palm: ArrayMesh, saguaro: ArrayMesh, dead: A
 
 
 static func _save_static_prop_scene(node_name: String, path: String, mesh: ArrayMesh, shape: Shape3D, shape_pos: Vector3) -> void:
+	if _is_preserved_scene(path):
+		return
 	var root := StaticBody3D.new()
 	root.name = node_name
 
@@ -629,6 +724,8 @@ static func _save_static_prop_scene(node_name: String, path: String, mesh: Array
 
 
 static func _save_decor_scene(node_name: String, path: String, mesh: ArrayMesh) -> void:
+	if _is_preserved_scene(path):
+		return
 	var root := Node3D.new()
 	root.name = node_name
 
@@ -1412,6 +1509,8 @@ static func _append_house_blocks_to_meshlib(house_blocks: Dictionary) -> void:
 
 
 static func _save_modular_house_scene(node_name: String, path: String, len_c: int, dep_c: int, h_c: int, style_idx: int) -> void:
+	if _is_preserved_scene(path):
+		return
 	var root := StaticBody3D.new()
 	root.name = node_name
 	var script: Script = load("res://entities/objects/desert/desert_modular_house.gd")
@@ -2250,6 +2349,9 @@ static func _save_stepping_stone_cyan_scene(mesh: ArrayMesh) -> void:
 
 
 static func _save_purple_ancient_gate_scene(mesh: ArrayMesh) -> void:
+	var path := OBJECTS_DIR + "/purple_ancient_gate.tscn"
+	if _is_preserved_scene(path):
+		return
 	var root := StaticBody3D.new()
 	root.name = "PurpleAncientGate"
 
@@ -2274,6 +2376,9 @@ static func _save_purple_ancient_gate_scene(mesh: ArrayMesh) -> void:
 
 
 static func _save_sandstone_temple_scene(mesh: ArrayMesh) -> void:
+	var path := OBJECTS_DIR + "/sandstone_temple.tscn"
+	if _is_preserved_scene(path):
+		return
 	var root := StaticBody3D.new()
 	root.name = "SandstoneTemple"
 

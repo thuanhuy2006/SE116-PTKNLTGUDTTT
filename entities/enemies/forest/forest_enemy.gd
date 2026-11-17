@@ -864,7 +864,10 @@ func set_tint(color: Color, amount: float) -> void:
 
 func shake_camera(strength: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings:
+		strength *= settings.screen_shake  # Cài đặt → Độ rung màn hình
+	if cam == null or strength <= 0.0:
 		return
 	var t := cam.create_tween()
 	for i in 4:

@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://levels/desert/rail_puzzle/assets/mat_rail_day_orange.tres" id="1_e4yix"]
+[ext_resource type="ArrayMesh" path="res://levels/desert/rail_puzzle/assets/mesh_rail_straight.res" id="2_iggqh"]
+[ext_resource type="Material" path="res://levels/desert/rail_puzzle/assets/mat_sleeper.tres" id="3_3ga8c"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_25g2g"]
+size = Vector3(1.85, 0.08, 0.36)
+
+[node name="RailDayStraight" type="Node3D" unique_id=1353600757]
+
+[node name="Rails" type="MeshInstance3D" parent="." unique_id=1455500069]
+material_override = ExtResource("1_e4yix")
+mesh = ExtResource("2_iggqh")
+
+[node name="Sleeper_1" type="MeshInstance3D" parent="." unique_id=1230805717]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, -1.5)
+material_override = ExtResource("3_3ga8c")
+mesh = SubResource("BoxMesh_25g2g")
+
+[node name="Sleeper_2" type="MeshInstance3D" parent="." unique_id=1213238255]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, -0.5)
+material_override = ExtResource("3_3ga8c")
+mesh = SubResource("BoxMesh_25g2g")
+
+[node name="Sleeper_3" type="MeshInstance3D" parent="." unique_id=1734815014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0.5)
+material_override = ExtResource("3_3ga8c")
+mesh = SubResource("BoxMesh_25g2g")
+
+[node name="Sleeper_4" type="MeshInstance3D" parent="." unique_id=560560547]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 1.5)
+material_override = ExtResource("3_3ga8c")
+mesh = SubResource("BoxMesh_25g2g")

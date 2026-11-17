@@ -12,6 +12,8 @@ extends Node3D
 @export var updraft_speed: float = 13.5
 @export var lift_height: float = 8.5
 @export var source: NodePath
+@export var unlock_sources: Array[NodePath] = []
+@export var require_all := true
 
 var is_erupting: bool = true
 var _timer: float = 0.0
@@ -23,11 +25,21 @@ func _ready() -> void:
 	_timer = phase_offset
 	_plume = get_node_or_null("Plume") as Node3D
 	_area = get_node_or_null("UpdraftArea") as Area3D
+	if not unlock_sources.is_empty() or not source.is_empty():
+		is_erupting = false
+		if _plume != null:
+			_plume.scale.y = 0.12
 
 
 func _physics_process(delta: float) -> void:
 	_timer += delta
-	if not source.is_empty():
+	if not unlock_sources.is_empty():
+		var states: Array[bool] = []
+		for p in unlock_sources:
+			var n := get_node_or_null(p)
+			states.append(n != null and n.get("is_on") == true)
+		is_erupting = states.all(func(s): return s) if require_all else states.any(func(s): return s)
+	elif not source.is_empty():
 		var src_node := get_node_or_null(source)
 		is_erupting = src_node != null and bool(src_node.get("is_on"))
 	elif always_on:

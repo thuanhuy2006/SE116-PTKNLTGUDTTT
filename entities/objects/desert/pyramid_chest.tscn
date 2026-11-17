@@ -51,23 +51,23 @@ height = 0.35
 [sub_resource type="BoxShape3D" id="BoxShape3D_47uag"]
 size = Vector3(1.4, 0.95, 0.95)
 
-[node name="PyramidChest" type="StaticBody3D" unique_id=1167880034]
+[node name="PyramidChest" type="StaticBody3D" unique_id=830924194]
 script = ExtResource("1_llu5k")
 
-[node name="Base" type="MeshInstance3D" parent="." unique_id=1959940454]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=404204314]
 mesh = SubResource("ArrayMesh_14ebg")
 
-[node name="LidPivot" type="Node3D" parent="." unique_id=1324733915]
+[node name="LidPivot" type="Node3D" parent="." unique_id=2111707094]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, -0.45)
 
-[node name="Lid" type="MeshInstance3D" parent="LidPivot" unique_id=1412559678]
+[node name="Lid" type="MeshInstance3D" parent="LidPivot" unique_id=1603181832]
 mesh = SubResource("ArrayMesh_y0xvd")
 
-[node name="TreasureGlow" type="MeshInstance3D" parent="." unique_id=1606247332]
+[node name="TreasureGlow" type="MeshInstance3D" parent="." unique_id=1302407769]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
 visible = false
 mesh = SubResource("SphereMesh_nse7m")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=306764944]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=844226112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
 shape = SubResource("BoxShape3D_47uag")
