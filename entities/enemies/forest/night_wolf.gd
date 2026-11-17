@@ -166,6 +166,7 @@ func _pounce() -> void:
 	_pausing = false
 	_state_time = 0.0
 	_hide_lane()
+	hide_alert()
 	set_tint(Color.WHITE, 0.0)
 	# Vồ theo hướng đã khóa (không quay ngoắt về Foxy)
 	_target_facing = _facing
@@ -192,6 +193,7 @@ func _attack_update(_delta: float) -> Vector3:
 		elif locked:
 			_target_facing = _facing
 		_show_lane(1.0, locked)
+		show_alert(_state_time, pounce_pause - _state_time)   # báo cú vồ sau
 		if _state_time >= pounce_pause:
 			_pounce()
 		return Vector3.ZERO

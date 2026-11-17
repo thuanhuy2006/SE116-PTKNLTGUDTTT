@@ -49,6 +49,23 @@ func _build_visual() -> void:
 	add_crystal(Vector3(0.12, 0.55, -0.2), 0.2, Vector3(-0.5, 0, 0.4))
 
 
+## Quãng vồ thực tế + tầm cắn (độ dài vệt đỏ báo hướng vồ)
+func lunge_reach() -> float:
+	return lunge_speed * lunge_time + 0.95
+
+
+func _windup_start() -> void:
+	super()
+	_ring.visible = false   # đòn vồ thẳng: dùng vệt đỏ thay vòng
+
+
+func _windup_update(delta: float) -> void:
+	super(delta)
+	_ring.visible = false
+	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	show_lane(lunge_reach(), body_radius() * 2.0 + 0.5, 0.3 + 0.7 * k, windup_locked())
+
+
 func _attack_start() -> void:
 	super()
 	_bit = false
