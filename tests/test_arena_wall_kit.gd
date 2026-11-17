@@ -10,12 +10,23 @@ const GLB_PATHS := [
 	"res://assets/models/desert/v3_kit/arena_wall_curved.glb",
 	"res://assets/models/desert/v3_kit/arena_wall_broken_corner.glb",
 	"res://assets/models/desert/v3_kit/arena_wall_gate_pillar.glb",
+	"res://assets/models/desert/v3_kit/arena_weapon_rack.glb",
+	"res://assets/models/desert/v3_kit/arena_dry_bones.glb",
+	"res://assets/models/desert/v3_kit/arena_horned_skull.glb",
+	"res://assets/models/desert/v3_kit/arena_crossed_spears.glb",
 ]
 
 const TSCN_PATHS := [
 	"res://entities/objects/desert/arena_wall_curved.tscn",
 	"res://entities/objects/desert/arena_wall_broken_corner.tscn",
 	"res://entities/objects/desert/arena_wall_gate_pillar.tscn",
+]
+
+const PROP_TSCN_PATHS := [
+	"res://entities/objects/desert/arena_weapon_rack.tscn",
+	"res://entities/objects/desert/arena_dry_bones.tscn",
+	"res://entities/objects/desert/arena_horned_skull.tscn",
+	"res://entities/objects/desert/arena_crossed_spears.tscn",
 ]
 
 
@@ -249,6 +260,23 @@ func _run_tests() -> void:
 	if not _assert(target_mi.mesh.get_surface_count() >= 4, "desert_weapon_target uses >= 4 realistic materials (wood, stone, bronze, bullseye; got %d)" % target_mi.mesh.get_surface_count()):
 		return
 	target_inst.queue_free()
+
+	# 6. Arena interior decor props (weapon rack, dry bones, horned skull, crossed spears)
+	for pp in PROP_TSCN_PATHS:
+		if not _assert(ResourceLoader.exists(pp), "Prop TSCN exists: %s" % pp):
+			return
+		var p_pck := load(pp) as PackedScene
+		if not _assert(p_pck != null, "Prop TSCN loads: %s" % pp):
+			return
+		var p_inst := p_pck.instantiate() as Node3D
+		if not _assert(p_inst != null, "Prop instantiates as Node3D: %s" % pp):
+			return
+		test_root.add_child(p_inst)
+		var p_meshes: Array[MeshInstance3D] = []
+		_collect_meshes(p_inst, p_meshes)
+		if not _assert(not p_meshes.is_empty(), "%s has visual meshes" % pp.get_file()):
+			return
+		p_inst.queue_free()
 
 	test_root.queue_free()
 	print("ALL ARENA WALL KIT TESTS PASSED")

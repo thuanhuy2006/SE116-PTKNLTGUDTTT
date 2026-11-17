@@ -50,6 +50,10 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"arena_wall_curved.tscn",
 	"arena_wall_broken_corner.tscn",
 	"arena_wall_gate_pillar.tscn",
+	"arena_weapon_rack.tscn",
+	"arena_dry_bones.tscn",
+	"arena_horned_skull.tscn",
+	"arena_crossed_spears.tscn",
 	"res://entities/objects/desert/torn_tent_large.tscn",
 	"res://entities/objects/desert/torn_tent_small.tscn",
 	"res://entities/objects/desert/desert_extinguished_campfire.tscn",
@@ -82,6 +86,10 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"res://entities/objects/desert/arena_wall_curved.tscn",
 	"res://entities/objects/desert/arena_wall_broken_corner.tscn",
 	"res://entities/objects/desert/arena_wall_gate_pillar.tscn",
+	"res://entities/objects/desert/arena_weapon_rack.tscn",
+	"res://entities/objects/desert/arena_dry_bones.tscn",
+	"res://entities/objects/desert/arena_horned_skull.tscn",
+	"res://entities/objects/desert/arena_crossed_spears.tscn",
 ]
 
 const C_SAND_LIGHT := Color(0.93, 0.84, 0.65)

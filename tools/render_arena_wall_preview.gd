@@ -122,9 +122,62 @@ func _run_render() -> void:
 	chest.position = Vector3(0.0, 0.0, -4.3)
 	ring.add_child(chest)
 
+	# Arena interior props arranged along inner perimeter (clear of SE->NW gun line-of-sight)
+	var rack_pck := load("res://entities/objects/desert/arena_weapon_rack.tscn") as PackedScene
+	var bones_pck := load("res://entities/objects/desert/arena_dry_bones.tscn") as PackedScene
+	var skull_pck := load("res://entities/objects/desert/arena_horned_skull.tscn") as PackedScene
+	var spears_pck := load("res://entities/objects/desert/arena_crossed_spears.tscn") as PackedScene
+
+	var rack := rack_pck.instantiate() as Node3D
+	rack.position = Vector3(-4.5, 0.0, 1.4)
+	rack.rotation.y = deg_to_rad(72.0)
+	ring.add_child(rack)
+
+	var spears_e := spears_pck.instantiate() as Node3D
+	spears_e.position = Vector3(4.3, 0.0, -1.8)
+	spears_e.rotation.y = deg_to_rad(-115.0)
+	ring.add_child(spears_e)
+
+	var skull := skull_pck.instantiate() as Node3D
+	skull.position = Vector3(3.1, 0.0, -3.5)
+	skull.rotation.y = deg_to_rad(-145.0)
+	ring.add_child(skull)
+
+	var bones_1 := bones_pck.instantiate() as Node3D
+	bones_1.position = Vector3(-2.6, 0.0, 3.2)
+	bones_1.rotation.y = deg_to_rad(25.0)
+	ring.add_child(bones_1)
+
+	var bones_2 := bones_pck.instantiate() as Node3D
+	bones_2.position = Vector3(2.8, 0.0, -1.5)
+	bones_2.rotation.y = deg_to_rad(-50.0)
+	ring.add_child(bones_2)
+
 	await _capture_view(vp, cam, Vector3(9.5, 9.8, 12.5), Vector3(0.0, 1.5, 0.0), "02_assembled_arena_se.png")
+	await _capture_view(vp, cam, Vector3(-1.2, 11.8, 7.8), Vector3(0.2, 0.8, -0.6), "07_arena_interior_overview.png")
 	await _capture_view(vp, cam, Vector3(6.8, 1.6, 6.8), Vector3(-3.0, 1.5, -3.0), "03_se_breach_gun_sightline.png")
 	await _capture_view(vp, cam, Vector3(-4.5, 3.6, 12.5), Vector3(0.0, 1.8, 4.0), "04_south_gate_junction.png")
 	await _capture_view(vp, cam, Vector3(-0.6, 1.9, -0.4), Vector3(-3.0, 1.25, -3.0), "05_target_closeup.png")
+
+	ring.queue_free()
+	await create_timer(0.05).timeout
+
+	# 3. Lineup of the 4 interior arena props
+	var props_lineup := Node3D.new()
+	scene.add_child(props_lineup)
+	var pr1 := rack_pck.instantiate() as Node3D
+	pr1.position = Vector3(-3.0, 0.0, 0.0)
+	props_lineup.add_child(pr1)
+	var pr2 := bones_pck.instantiate() as Node3D
+	pr2.position = Vector3(-0.8, 0.0, 0.3)
+	props_lineup.add_child(pr2)
+	var pr3 := skull_pck.instantiate() as Node3D
+	pr3.position = Vector3(1.1, 0.0, 0.2)
+	props_lineup.add_child(pr3)
+	var pr4 := spears_pck.instantiate() as Node3D
+	pr4.position = Vector3(3.0, 0.0, 0.0)
+	props_lineup.add_child(pr4)
+
+	await _capture_view(vp, cam, Vector3(0.0, 2.2, 5.8), Vector3(0.0, 0.85, 0.0), "06_arena_props_lineup.png")
 
 	quit(0)

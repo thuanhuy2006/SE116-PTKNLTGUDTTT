@@ -100,13 +100,13 @@ shadow_mesh = SubResource("ArrayMesh_wenfr")
 [sub_resource type="BoxShape3D" id="BoxShape3D_tbaf7"]
 size = Vector3(1.14, 4.2, 0.7)
 
-[node name="ArenaWallGatePillar" type="Node3D" unique_id=1959100512]
+[node name="ArenaWallGatePillar" type="Node3D" unique_id=1599791718]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=223298860]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=798457857]
 mesh = SubResource("ArrayMesh_0ri5j")
 
-[node name="PillarBody" type="StaticBody3D" parent="." unique_id=1180250140]
+[node name="PillarBody" type="StaticBody3D" parent="." unique_id=2061073727]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PillarBody" unique_id=1251909179]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PillarBody" unique_id=2104553028]
 shape = SubResource("BoxShape3D_tbaf7")

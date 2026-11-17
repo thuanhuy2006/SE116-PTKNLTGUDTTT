@@ -175,9 +175,54 @@ func _update_weapon_target() -> void:
 	_save_scene(target_inst, target_path)
 
 
+func _build_prop_scene(glb_path: String, root_name: String, out_path: String, col_size: Vector3, make_solid: bool = true) -> void:
+	var glb_packed := load(glb_path) as PackedScene
+	var glb_inst := glb_packed.instantiate()
+	var prop_mesh: Mesh = null
+	var q: Array[Node] = [glb_inst]
+	while not q.is_empty():
+		var c: Node = q.pop_front()
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+			prop_mesh = (c as MeshInstance3D).mesh.duplicate(true) as Mesh
+			break
+		for ch in c.get_children():
+			q.append(ch)
+	glb_inst.free()
+
+	var root_n: Node3D = StaticBody3D.new() if make_solid else Node3D.new()
+	root_n.name = root_name
+
+	if prop_mesh != null:
+		for si in prop_mesh.get_surface_count():
+			var m := prop_mesh.surface_get_material(si) as StandardMaterial3D
+			if m != null:
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var vis := MeshInstance3D.new()
+		vis.name = "Visual"
+		vis.mesh = prop_mesh
+		root_n.add_child(vis)
+		vis.owner = root_n
+
+	if make_solid:
+		var cs := CollisionShape3D.new()
+		cs.name = "CollisionShape3D"
+		var box := BoxShape3D.new()
+		box.size = col_size
+		cs.shape = box
+		cs.position.y = col_size.y * 0.5
+		root_n.add_child(cs)
+		cs.owner = root_n
+
+	_save_scene(root_n, out_path)
+
+
 func _run() -> void:
 	_build_curved()
 	_build_broken_corner()
 	_build_gate_pillar()
 	_update_weapon_target()
+	_build_prop_scene("res://assets/models/desert/v3_kit/arena_weapon_rack.glb", "ArenaWeaponRack", "res://entities/objects/desert/arena_weapon_rack.tscn", Vector3(1.70, 1.80, 0.75), true)
+	_build_prop_scene("res://assets/models/desert/v3_kit/arena_dry_bones.glb", "ArenaDryBones", "res://entities/objects/desert/arena_dry_bones.tscn", Vector3(1.20, 0.30, 0.80), false)
+	_build_prop_scene("res://assets/models/desert/v3_kit/arena_horned_skull.glb", "ArenaHornedSkull", "res://entities/objects/desert/arena_horned_skull.tscn", Vector3(1.25, 0.70, 1.05), true)
+	_build_prop_scene("res://assets/models/desert/v3_kit/arena_crossed_spears.glb", "ArenaCrossedSpears", "res://entities/objects/desert/arena_crossed_spears.tscn", Vector3(1.10, 1.90, 0.55), true)
 	quit(0)

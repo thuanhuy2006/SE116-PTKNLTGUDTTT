@@ -112,25 +112,25 @@ size = Vector3(1.82, 4.2, 0.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_vstmy"]
 size = Vector3(1.82, 4.2, 0.5)
 
-[node name="ArenaWallCurved" type="Node3D" unique_id=702822369]
+[node name="ArenaWallCurved" type="Node3D" unique_id=915735417]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=1031568754]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1387769993]
 mesh = SubResource("ArrayMesh_gyjk1")
 
-[node name="WallCol_0" type="StaticBody3D" parent="." unique_id=1399757693]
+[node name="WallCol_0" type="StaticBody3D" parent="." unique_id=229832206]
 transform = Transform3D(0.9659258, 0, -0.25881904, 0, 1, 0, 0.25881904, 0, 0.9659258, -1.63056, 2.1, -0.21466729)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallCol_0" unique_id=2011293866]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallCol_0" unique_id=1468812857]
 shape = SubResource("BoxShape3D_rfcfx")
 
-[node name="WallCol_1" type="StaticBody3D" parent="." unique_id=1630893843]
+[node name="WallCol_1" type="StaticBody3D" parent="." unique_id=1961052990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallCol_1" unique_id=788157920]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallCol_1" unique_id=2124403508]
 shape = SubResource("BoxShape3D_8hcbq")
 
-[node name="WallCol_2" type="StaticBody3D" parent="." unique_id=1753267791]
+[node name="WallCol_2" type="StaticBody3D" parent="." unique_id=1880545122]
 transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.9659258, 1.63056, 2.1, -0.21466729)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallCol_2" unique_id=142094738]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallCol_2" unique_id=1193650702]
 shape = SubResource("BoxShape3D_vstmy")

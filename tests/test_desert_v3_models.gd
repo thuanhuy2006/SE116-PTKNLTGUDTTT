@@ -31,6 +31,10 @@ const EXPECTED_MODELS: Array[String] = [
 	"arena_wall_curved.glb",
 	"arena_wall_broken_corner.glb",
 	"arena_wall_gate_pillar.glb",
+	"arena_weapon_rack.glb",
+	"arena_dry_bones.glb",
+	"arena_horned_skull.glb",
+	"arena_crossed_spears.glb",
 ]
 
 const EXPECTED_SCENES: Array[String] = [
@@ -69,6 +73,10 @@ const EXPECTED_SCENES: Array[String] = [
 	"arena_wall_curved.tscn",
 	"arena_wall_broken_corner.tscn",
 	"arena_wall_gate_pillar.tscn",
+	"arena_weapon_rack.tscn",
+	"arena_dry_bones.tscn",
+	"arena_horned_skull.tscn",
+	"arena_crossed_spears.tscn",
 ]
 
 
