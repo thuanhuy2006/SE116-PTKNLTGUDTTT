@@ -5,7 +5,7 @@
 //   - mịn (lọc tuyến tính, chuyển màu mềm) cho hợp địa hình và cây vẽ tay; muốn kiểu pixel thì đặt pixel_size > 0
 //   - trong nhẹ sát bờ (thấy đáy), phản chiếu bầu trời khi nhìn xiên, gợn sóng nhỏ trôi theo dòng
 shader_type spatial;
-render_mode cull_disabled, depth_draw_always, specular_schlick_ggx;
+render_mode cull_disabled, depth_draw_opaque, specular_schlick_ggx;
 
 uniform float width = 6.0;                    // m (FlowWater ghi)
 uniform float length_m = 30.0;                // m (FlowWater ghi)
@@ -29,6 +29,9 @@ uniform float foam_depth = 0.22;
 // Bọt đầu / cuối dải (m) – chỗ thác đổ xuống / nước sắp đổ qua thác
 uniform float start_foam = 0.0;
 uniform float end_foam = 0.0;
+// Hòa tan mượt đầu / cuối dải vào mặt hồ (m). 0 = không làm mờ
+uniform float start_fade = 0.0;
+uniform float end_fade = 0.0;
 // Vệt sáng trôi theo dòng
 uniform float streak_across = 0.35;           // chu kỳ / m ngang dòng
 uniform float streak_along = 0.06;            // chu kỳ / m dọc dòng (nhỏ = vệt dài)
@@ -70,7 +73,7 @@ float speed_at(float x) {
 
 void vertex() {
 	float along = UV.y;
-	float pin = smoothstep(0.0, 0.6, along) * smoothstep(0.0, 0.6, length_m - along);
+	float pin = smoothstep(0.0, max(0.6, start_fade), along) * smoothstep(0.0, max(0.6, end_fade), length_m - along);
 	float t = TIME * flow_speed;
 	float w1 = sin(along * 2.2 - t * 2.4 + UV.x * 0.9);
 	float w2 = sin(along * 3.7 - t * 3.1 - UV.x * 1.3 + 1.7);
@@ -140,7 +143,16 @@ void fragment() {
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * fresnel;
 	col = mix(col, color_sky.rgb, fr);
 
+	float alpha = 1.0;
+	if (start_fade > 0.0) {
+		alpha = min(alpha, smoothstep(0.0, start_fade, p.y));
+	}
+	if (end_fade > 0.0) {
+		alpha = min(alpha, smoothstep(0.0, end_fade, length_m - p.y));
+	}
+
 	ALBEDO = col;
+	ALPHA = alpha;
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.35;
 	EMISSION = col * emission_strength;

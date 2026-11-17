@@ -452,6 +452,34 @@ func _run_test() -> void:
 			success = false
 	print("  ✓ Bờ tầng trên và đầu sông của 2 thác SongBac ôm khít đầu thác, đã lấp phẳng hai hố bên cạnh")
 
+	# 7h. Sông chảy đều toàn bề rộng (bank_slowdown == 0.0) & giao điểm sông-hồ fade mượt không chồng gờ
+	for r_spec in [
+		["SongNam", 2.0, 2.0],
+		["SongBac_T1", 0.0, 2.0],
+		["SongBac_T2", 0.0, 0.0],
+		["SongBac_T3", 2.0, 0.0],
+	]:
+		var rn: String = r_spec[0]
+		var r_node := root.get_node_or_null("Water/" + rn)
+		var r_mi := r_node.get_node_or_null("Water") as MeshInstance3D if r_node != null else null
+		var r_mat := r_mi.material_override as ShaderMaterial if r_mi != null else null
+		if r_mat == null or absf(float(r_mat.get_shader_parameter(&"bank_slowdown"))) > 0.001:
+			push_error("Sông %s phải có bank_slowdown == 0.0 để chảy đều toàn mặt cắt" % rn)
+			success = false
+		var sf_val := -1.0 if (r_node == null or r_node.get("start_fade") == null) else float(r_node.get("start_fade"))
+		var ef_val := -1.0 if (r_node == null or r_node.get("end_fade") == null) else float(r_node.get("end_fade"))
+		if sf_val < float(r_spec[1]) or ef_val < float(r_spec[2]):
+			push_error("Sông %s thiếu start_fade/end_fade mượt khi nối hồ (got=%.2f/%.2f)" % [rn, sf_val, ef_val])
+			success = false
+	for lk_name in ["AoLang", "HoOcDao", "HoNui"]:
+		var lk_node := root.get_node_or_null("Water/" + lk_name)
+		var lk_mi := lk_node.get_node_or_null("Water") as MeshInstance3D if lk_node != null else null
+		var lk_mat := lk_mi.material_override as ShaderMaterial if lk_mi != null else null
+		if lk_mat == null or lk_mat.render_priority >= 0 or float(lk_mat.get_shader_parameter(&"ripple_height")) > 0.015:
+			push_error("Hồ %s phải có render_priority < 0 và ripple_height <= 0.015 để không chọc xuyên qua sông" % lk_name)
+			success = false
+	print("  ✓ Tất cả các sông chảy đều toàn bề rộng & giao điểm sông-hồ hòa mượt")
+
 	root.free()
 
 	if success:

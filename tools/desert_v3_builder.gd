@@ -1506,6 +1506,8 @@ func _build_water() -> void:
 
 		var has_start_fall := (w_name == "SongBac_T2" or w_name == "SongBac_T1")
 		var has_end_fall := (w_name == "SongBac_T3" or w_name == "SongBac_T2")
+		var has_start_lake := (w_name == "SongNam" or w_name == "SongBac_T3")
+		var has_end_lake := (w_name == "SongNam" or w_name == "SongBac_T1")
 
 		var n_pts := pts.size()
 		var p3 := PackedVector3Array()
@@ -1524,6 +1526,8 @@ func _build_water() -> void:
 		fw.set("flow_speed", 1.2)
 		fw.set("start_foam", 1.8 if has_start_fall else 0.0)
 		fw.set("end_foam", 0.0)
+		fw.set("start_fade", 2.4 if has_start_lake else 0.0)
+		fw.set("end_fade", 2.6 if has_end_lake else 0.0)
 		_ensure_flow_water_mesh(fw)
 
 	# 2. Hồ (Ao Làng, Hồ Ốc Đảo, Hồ Núi)
@@ -1535,7 +1539,7 @@ func _build_water() -> void:
 			lo = lo.min(v)
 			hi = hi.max(v)
 
-		var y_surface: float = _y(lk[2]) - 0.283
+		var y_surface: float = _y(lk[2]) - 0.295
 		var lake: Node3D = scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 		lake.name = String(lk[0])
 		_add(g, lake)
@@ -1550,7 +1554,9 @@ func _build_water() -> void:
 		lake.set("flow_speed", 0.15)
 		lake.set("start_foam", 0.0)
 		lake.set("end_foam", 0.0)
-		_ensure_flow_water_mesh(lake)
+		lake.set("start_fade", 0.0)
+		lake.set("end_fade", 0.0)
+		_ensure_flow_water_mesh(lake, true)
 
 	# 3. Thác nước Sông Bắc
 	var fall_scene: PackedScene = load(FLOW_FALL_SCENE)
@@ -1575,7 +1581,7 @@ func _build_water() -> void:
 		_ensure_waterfall_mesh(fall)
 
 
-func _ensure_flow_water_mesh(fw: Node3D) -> void:
+func _ensure_flow_water_mesh(fw: Node3D, is_lake: bool = false) -> void:
 	if fw.has_method("_rebuild"):
 		fw.call("_rebuild")
 	var mi := fw.get_node_or_null("Water") as MeshInstance3D
@@ -1595,11 +1601,21 @@ func _ensure_flow_water_mesh(fw: Node3D) -> void:
 				m.set_shader_parameter(&"flow_speed", fw.get("flow_speed"))
 				m.set_shader_parameter(&"start_foam", fw.get("start_foam"))
 				m.set_shader_parameter(&"end_foam", fw.get("end_foam"))
+				m.set_shader_parameter(&"start_fade", fw.get("start_fade"))
+				m.set_shader_parameter(&"end_fade", fw.get("end_fade"))
 				mi.material_override = m
 			fw.add_child(mi)
 			fw.set("_mi", mi)
-	if mi != null and _root != null:
-		mi.owner = _root
+	if mi != null:
+		var mat := mi.material_override as ShaderMaterial
+		if mat != null:
+			mat.set_shader_parameter(&"bank_slowdown", 0.0)
+			if is_lake:
+				mat.render_priority = -1
+				mat.set_shader_parameter(&"ripple_height", 0.012)
+				mat.set_shader_parameter(&"streak_amount", 0.18)
+		if _root != null:
+			mi.owner = _root
 
 
 func _ensure_waterfall_mesh(fall: Node3D) -> void:
