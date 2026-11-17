@@ -591,6 +591,7 @@ func sweep_fan_hitbox(radius: float = 1.45) -> void:
 	var ex: Array[RID] = [get_rid()]
 	if hurt_area != null:
 		ex.append(hurt_area.get_rid())
+	ex.append_array(ForestTerrain.query_exclude())
 	query.exclude = ex
 	query.collision_mask = 25
 	query.collide_with_areas = true
@@ -630,7 +631,7 @@ func strike_objects() -> void:
 	sphere.radius = strike_radius
 	query.shape = sphere
 	query.transform = Transform3D(Basis(), center)
-	query.exclude = [get_rid()]
+	query.exclude = _query_exclude()
 	query.collide_with_areas = true
 	var done := {}
 	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
@@ -1429,7 +1430,7 @@ func find_enemies_in_sphere(center: Vector3, radius: float) -> Array[Node3D]:
 		sphere.radius = radius
 		query.shape = sphere
 		query.transform = Transform3D(Basis.IDENTITY, center)
-		query.exclude = [get_rid()]
+		query.exclude = _query_exclude()
 		query.collide_with_bodies = true
 		query.collide_with_areas = true
 		for hit in get_world_3d().direct_space_state.intersect_shape(query, 32):
@@ -1611,6 +1612,13 @@ func find_melee_target(pref_dir: Vector3, keep: Node3D = null) -> Node3D:
 
 
 ## Vật `n` (tail_hittable) có nằm trong vùng chém nếu Foxy nhìn theo `dir` không (cùng phép dò của strike_objects)
+## Loại trừ cho truy vấn hình cầu: chính Foxy + địa hình liền khối (ForestTerrain – xem query_exclude)
+func _query_exclude() -> Array[RID]:
+	var ex: Array[RID] = [get_rid()]
+	ex.append_array(ForestTerrain.query_exclude())
+	return ex
+
+
 func strike_would_hit(n: Node, dir: Vector3) -> bool:
 	dir.y = 0.0
 	if dir.length_squared() < 0.0001:
@@ -1621,7 +1629,7 @@ func strike_would_hit(n: Node, dir: Vector3) -> bool:
 	sphere.radius = strike_radius
 	query.shape = sphere
 	query.transform = Transform3D(Basis(), center)
-	query.exclude = [get_rid()]
+	query.exclude = _query_exclude()
 	query.collide_with_areas = true
 	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
 		var c: Node = hit.collider

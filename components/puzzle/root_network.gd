@@ -20,6 +20,10 @@ const CHUNK := 6
 @export var trunk: PackedVector2Array = PackedVector2Array()
 @export var trunk_radius := 0.42
 @export var branch_radius := 0.3
+## Hạ cả bó rễ xuống dưới mặt đất (m) – rễ thấp hơn, đỡ vướng lối đi. Hai đầu mỗi gân (sát củ rễ / bụi gai)
+## trồi dần lên trong `sink_ease` m để rễ cắm liền vào củ rễ và cổng.
+@export var sink := 0.0
+@export var sink_ease := 2.0
 ## Mặt nước kênh / hồ: chỗ địa hình thấp hơn mức này thì rễ nằm ở đây
 @export var water_y := -3.55
 @export_multiline var knot_text := "Củ rễ đứt! Còn %d củ rễ nuôi bụi gai."
@@ -116,6 +120,14 @@ func _build_path(xz: PackedVector2Array, r0: float, r1: float, sd: int) -> Array
 		sm[i].y = (pts[i - 1].y + pts[i].y * 2.0 + pts[i + 1].y) / 4.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
+	# Độ lún theo quãng đường: 0 ở hai đầu, đủ `sink` sau `sink_ease` m
+	var along: Array[float] = [0.0]
+	for i in range(1, sm.size()):
+		along.append(along[-1] + sm[i].distance_to(sm[i - 1]))
+	var sinks: Array[float] = []
+	for i in sm.size():
+		var e := minf(along[i], along[-1] - along[i])
+		sinks.append(sink * clampf(e / maxf(sink_ease, 0.01), 0.0, 1.0))
 	var total := sm.size()
 	var s0 := 0.0
 	var i0 := 0
@@ -128,7 +140,7 @@ func _build_path(xz: PackedVector2Array, r0: float, r1: float, sd: int) -> Array
 		var rb := lerpf(r0, r1, float(i1) / (total - 1))
 		for i in range(i0, i1 + 1):
 			var r := lerpf(r0, r1, float(i) / (total - 1))
-			seg.append(sm[i] + Vector3(0, r * 0.45, 0))
+			seg.append(sm[i] + Vector3(0, r * 0.45 - sinks[i], 0))
 		# Bó 3–4 sợi rễ bện xoắn (cùng kiểu rễ vòm)
 		RootMesh.braid(st, seg, 4 if ra > 0.36 else 3, Vector3(ra, (ra + rb) * 0.5, rb) * 0.62,
 			Vector3(ra, (ra + rb) * 0.5, rb) * 0.42, 1.1, s0, 0.55, sd * 101 + out.size())
@@ -139,7 +151,7 @@ func _build_path(xz: PackedVector2Array, r0: float, r1: float, sd: int) -> Array
 		if dir.length() > 0.01 and rng.randf() < 0.8:
 			var side := dir.normalized().cross(Vector3.UP) * (1.0 if rng.randf() < 0.5 else -1.0)
 			var d := (side + dir.normalized() * rng.randf_range(-0.4, 0.6)).normalized()
-			RootMesh.finger(st, mid + Vector3(0, ra * 0.4, 0) + side * ra * 0.5, d, rng.randf_range(0.6, 1.2), ra * 0.32, mid.y, rng.randf(), 0.4)
+			RootMesh.finger(st, mid + Vector3(0, ra * 0.4 - sinks[(i0 + i1) / 2], 0) + side * ra * 0.5, d, rng.randf_range(0.6, 1.2), ra * 0.32, mid.y, rng.randf(), 0.4)
 		for i in range(i0 + 1, i1 + 1):
 			s0 += sm[i].distance_to(sm[i - 1])
 		st.generate_normals()
@@ -155,7 +167,7 @@ func _build_path(xz: PackedVector2Array, r0: float, r1: float, sd: int) -> Array
 	return out
 
 
-## Độ cao mặt địa hình (chỉ tính GridMap – bỏ qua cây, cổng, vật thể) tại điểm XZ
+## Độ cao mặt địa hình (chỉ tính GridMap / ForestTerrain – bỏ qua cây, cổng, vật thể) tại điểm XZ
 func _ground(p: Vector3) -> float:
 	var space := get_world_3d().direct_space_state
 	var exclude: Array[RID] = []
@@ -165,7 +177,8 @@ func _ground(p: Vector3) -> float:
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
 			return water_y
-		if hit.collider is GridMap:
+		# GridMap (forest_main) hoặc thân va chạm của ForestTerrain (forest_v2)
+		if hit.collider is GridMap or hit.collider.has_meta("terrain_generated"):
 			var y: float = hit.position.y
 			return water_y if y < water_y - 0.5 else y
 		exclude.append(hit.rid)

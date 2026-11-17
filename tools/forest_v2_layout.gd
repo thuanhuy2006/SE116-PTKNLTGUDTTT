@@ -140,9 +140,19 @@ const LANDMARKS := [
 	[19, 113, 0.3, 0.9],      # ① Bìa rừng – giữa bãi, phía tây lối đi
 	[20, 75, -0.2, 0.95],     # ② Bãi hoa ong – góc tây bắc bãi
 	[103, 61, 0.25, 0.85],    # Ngã ba – mép đông bắc, cạnh lối lên cổng rễ (không chắn lối rễ)
-	[170, 116, -0.3, 1.0],    # ③ Thung lũng – bờ đông
+	[167, 125, -0.3, 1.0],    # ③ Thung lũng – góc đông nam bờ đông (lùi khỏi lối hang để tán không che camera)
 	[38, 0, 0.2, 1.0],        # ④ Rừng trăng – bãi sói
 	[156, -42, 0.0, 1.3],     # Cổ thụ Mẹ – mép bắc bãi boss
+]
+
+## Cụm tia nắng xiên (components/light_shafts.gd): [x, z (chân tia), số tia, bán kính rải, hạt ngẫu nhiên]
+const SHAFTS := [
+	[24, 86, 3, 6.0, 1], [38, 78, 2, 4.0, 2], [26, 74, 2, 3.0, 3],   # ② Bãi hoa ong (nhiều tia)
+	[97, 70, 3, 4.0, 4],                                                # Ngã ba – dẫn mắt về giữa ngã ba
+	[155, -36, 3, 4.5, 5],                                              # Cổ thụ Mẹ
+	[22, 117, 2, 3.0, 6],                                               # ① cổ thụ Bìa rừng
+	[167, 112, 2, 3.0, 7],                                              # ③ cổ thụ Thung lũng
+	[40, 3, 2, 3.0, 8],                                                 # ④ bãi sói Rừng trăng
 ]
 
 ## Điểm xuất phát

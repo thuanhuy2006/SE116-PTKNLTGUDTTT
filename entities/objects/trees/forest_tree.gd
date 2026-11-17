@@ -43,8 +43,24 @@ static var _leaf_mats := {}
 			_apply()
 
 
+## Đổ bóng (tắt cho cây ở xa lối đi – builder đặt; tán lá đổ bóng rất nặng)
+@export var cast_shadows := true:
+	set(v):
+		cast_shadows = v
+		if is_node_ready():
+			_apply_shadows()
+
+
 func _ready() -> void:
 	_apply()
+	if not cast_shadows:
+		_apply_shadows()
+
+
+func _apply_shadows() -> void:
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for g in find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = mode
 
 
 func _notification(what: int) -> void:

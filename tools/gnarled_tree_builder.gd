@@ -3,7 +3,8 @@ extends RefCounted
 
 ## Sinh model CỔ THỤ XƯƠNG (cây già trụi lá, thân xoắn có hốc, rễ bạnh bò trên đất, cành ngoằn ngoèo, rêu rủ)
 ## hoàn toàn bằng code. Đơn vị: MÉT (cao ~16 m, thân Ø ~4,5 m, rễ lan ~8 m) – đặt thẳng vào map, không cần scale.
-## Ra assets/models/jungle/tree_variants/gnarled.tscn (+ gnarled_bark.res, gnarled_moss.res).
+## Ra assets/models/jungle/tree_variants/gnarled.tscn (+ gnarled_bark.res, gnarled_moss.res) – chỉ hình –
+## và entities/objects/trees/ancient_tree.tscn (StaticBody3D: hình + va chạm khớp thân, hốc, rễ) để đặt vào map.
 ## Chạy tools/build_tree_variants.gd (File → Run) – dựng cùng các kiểu cây khác.
 ## Đổi dáng: đổi SEED hoặc các hằng số dưới đây.
 
@@ -24,15 +25,23 @@ const MOSS := Color(0.55, 0.78, 0.32)
 const HOLLOW := Color(0.06, 0.04, 0.03)
 ## Hốc gốc cây (miệng vòm phía +Z): tâm x, nửa bề rộng, chiều cao, độ sâu (m)
 const ARCH_X := 0.25
-const ARCH_W := 1.15
-const ARCH_H := 3.1
-const ARCH_D := 1.7
+const ARCH_W := 1.6
+const ARCH_H := 4.0
+const ARCH_D := 2.3
 
 var _rng := RandomNumberGenerator.new()
 var _st := SurfaceTool.new()
 var _moss := SurfaceTool.new()
 ## Điểm trên cành (vị trí, bán kính, cấp) để treo rêu
 var _hang: Array = []
+## Đường rễ [[điểm, bán kính], ...] (cho va chạm)
+var _roots: Array = []
+
+const ANCIENT_SCENE := "res://entities/objects/trees/ancient_tree.tscn"
+## Va chạm thân: bán kính vòng thân dưới hốc (m, hơi trong hình để không vướng vô hình) và trụ thân trên
+const COLL_TRUNK_R := 2.6
+const COLL_HOLLOW_TOP := 3.4
+const COLL_HOLLOW_DEPTH := 0.6
 
 
 static func build() -> Error:
@@ -70,6 +79,7 @@ func _build() -> Error:
 			q.y = lerpf(2.6, -0.35, pow(t, 0.55)) + sin(t * 9.0 + a) * 0.12
 			path.append([q, r0 * lerpf(1.0, 0.18, t)])
 		_tube(path, {"lobes": 0.15, "twist": 0.6, "flat": 0.55, "level": 0})
+		_roots.append(path)
 	# Cành lớn tỏa từ ngọn thân, chẻ nhánh 3 cấp
 	var top: Vector3 = trunk[-1][0]
 	for i in LIMBS:
@@ -112,8 +122,87 @@ func _build() -> Error:
 	root.free()
 	if err == OK:
 		err = ResourceSaver.save(ps, OUT_DIR + "gnarled.tscn")
+	if err == OK:
+		err = _build_body(trunk)
 	print("Cổ thụ xương: %d tam giác vỏ, %d tam giác rêu" % [bark_mesh.surface_get_array_len(0) / 3, moss_mesh.surface_get_array_len(0) / 3])
 	return err
+
+
+## ancient_tree.tscn: StaticBody3D + hình gnarled.tscn + va chạm:
+##   - thân dưới (tới COLL_HOLLOW_TOP): 3 lăng trụ lồi cắt từ vòng thân – trái, phải, sau hốc – chừa lòng hốc trống
+##     (Foxy chui vào nấp được), thân trên: trụ tròn
+##   - rễ: chuỗi hộp thành đứng dọc mỗi rễ (cao ≥ 1,1 m – không đi xuyên / trượt lên rễ, nhảy qua được)
+func _build_body(trunk: Array) -> Error:
+	var root := StaticBody3D.new()
+	root.name = "AncientTree"
+	var model: Node3D = (load(OUT_DIR + "gnarled.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	model.name = "Model"
+	root.add_child(model)
+	model.owner = root
+	var c0: Vector3 = trunk[0][0]
+	var z_front: float = trunk[1][0].z + trunk[1][1] * 0.95
+	# Foxy chỉ vào tới chỗ lòng hốc còn đủ cao / rộng (60% độ sâu) – không chui đầu xuyên trần hốc
+	var z_back := z_front - ARCH_D * COLL_HOLLOW_DEPTH
+	var x_l := ARCH_X - ARCH_W * 0.72
+	var x_r := ARCH_X + ARCH_W * 0.72
+	var circle := PackedVector2Array()
+	for i in 28:
+		var a := TAU * i / 28.0
+		circle.append(Vector2(c0.x + cos(a) * COLL_TRUNK_R, c0.z + sin(a) * COLL_TRUNK_R))
+	var big := 10.0
+	var pieces := [
+		PackedVector2Array([Vector2(-big, -big), Vector2(x_l, -big), Vector2(x_l, big), Vector2(-big, big)]),
+		PackedVector2Array([Vector2(x_r, -big), Vector2(big, -big), Vector2(big, big), Vector2(x_r, big)]),
+		PackedVector2Array([Vector2(x_l, -big), Vector2(x_r, -big), Vector2(x_r, z_back), Vector2(x_l, z_back)]),
+	]
+	var n := 0
+	for rect in pieces:
+		for poly in Geometry2D.intersect_polygons(circle, rect):
+			var pts := PackedVector3Array()
+			for v: Vector2 in poly:
+				pts.append(Vector3(v.x, -0.6, v.y))
+				pts.append(Vector3(v.x, COLL_HOLLOW_TOP, v.y))
+			var sh := ConvexPolygonShape3D.new()
+			sh.points = pts
+			_shape(root, "TrunkLow%d" % n, sh, Transform3D.IDENTITY)
+			n += 1
+	# thân trên: trụ bám tim thân
+	var mid: Vector3 = trunk[3][0]
+	var cyl := CylinderShape3D.new()
+	cyl.radius = trunk[2][1] * 0.95
+	cyl.height = TRUNK_H - COLL_HOLLOW_TOP + 0.4
+	_shape(root, "TrunkHigh", cyl, Transform3D(Basis(), Vector3(mid.x, COLL_HOLLOW_TOP + cyl.height * 0.5 - 0.2, mid.z)))
+	# rễ: hộp thẳng đứng dọc từng đoạn rễ (thành đứng – Foxy không "trượt" lên như capsule tròn; nhảy thì qua được)
+	var ri := 0
+	for path in _roots:
+		for k in path.size() - 1:
+			var a: Vector3 = path[k][0]
+			var b: Vector3 = path[k + 1][0]
+			var r := clampf(lerpf(path[k][1], path[k + 1][1], 0.5) * 0.75, 0.3, 0.8)
+			var top := maxf(maxf(a.y, b.y) + r * 0.5, 1.1)
+			var flat := Vector3(b.x - a.x, 0, b.z - a.z)
+			var box := BoxShape3D.new()
+			box.size = Vector3(r * 2.0, top + 0.6, flat.length() + r * 0.6)
+			var basis := Basis(Vector3.UP, atan2(flat.x, flat.z))
+			var c := (a + b) * 0.5
+			_shape(root, "Root%d_%d" % [ri, k], box, Transform3D(basis, Vector3(c.x, (top - 0.6) * 0.5, c.z)))
+		ri += 1
+	var ps := PackedScene.new()
+	var err := ps.pack(root)
+	root.free()
+	if err == OK:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ANCIENT_SCENE.get_base_dir()))
+		err = ResourceSaver.save(ps, ANCIENT_SCENE)
+	return err
+
+
+func _shape(root: Node, n: String, shape: Shape3D, xf: Transform3D) -> void:
+	var cs := CollisionShape3D.new()
+	cs.name = n
+	cs.shape = shape
+	cs.transform = xf
+	root.add_child(cs)
+	cs.owner = root
 
 
 func _bark_mat() -> StandardMaterial3D:
@@ -217,9 +306,10 @@ func _tube(path: Array, opt: Dictionary) -> void:
 				var ex := (v.x - ARCH_X) / ARCH_W
 				var ey := v.y / ARCH_H
 				var inside := ex * ex + ey * ey
-				if dz > 0.2 and inside < 1.15:
-					var w := clampf((1.15 - inside) / 0.3, 0.0, 1.0)
-					v = pts[i] + off * r * lerpf(1.0, 0.35, w)
+				# chỉ khoét trong vòm (thân phía trên vòm giữ nguyên để che Foxy khi nấp)
+				if dz > 0.2 and inside < 0.8:
+					var w := clampf((0.8 - inside) / 0.15, 0.0, 1.0)
+					v = pts[i] + off * r * lerpf(1.0, 0.0, w)
 					c = c.lerp(HOLLOW, w)
 			if i == 0:
 				v.y += opt.get("base", 0.0)
@@ -241,6 +331,11 @@ func _tube(path: Array, opt: Dictionary) -> void:
 		_tri(rings[-1][k], cols[-1][k], tip, BARK_DARK, rings[-1][(k + 1) % sides], cols[-1][(k + 1) % sides])
 
 
+## Tỉ lệ mặt cắt lòng hốc theo độ sâu t (0 miệng → 1 đáy)
+static func _hollow_scale(t: float) -> float:
+	return sqrt(maxf(1.0 - pow(t, 4.0), 0.0))
+
+
 ## Lòng hốc: nửa elip lõm vào trong thân (tối dần theo độ sâu) + nền hốc + viền vỏ cây quanh miệng vòm
 func _cavity(trunk: Array) -> void:
 	# mặt trước thân ở độ cao ~1,2 m (trước khi khoét)
@@ -249,11 +344,13 @@ func _cavity(trunk: Array) -> void:
 	var cols := 14
 	var grid: Array = []
 	for j in rows + 1:
-		var phi := PI / 2.0 * j / rows   # 0 = miệng, π/2 = đáy lòng hốc
+		# lòng hốc dạng đường hầm: giữ gần đủ cao / rộng tới ~60% độ sâu rồi khép tròn ở đáy
+		var t := float(j) / rows   # 0 = miệng, 1 = đáy lòng hốc
+		var sc := _hollow_scale(t)
 		var row: Array[Vector3] = []
 		for k in cols + 1:
 			var th := PI * k / cols
-			row.append(Vector3(ARCH_X + cos(th) * ARCH_W * cos(phi) * 0.95, sin(th) * ARCH_H * cos(phi) * 0.95 - 0.2, z0 - ARCH_D * sin(phi)))
+			row.append(Vector3(ARCH_X + cos(th) * ARCH_W * sc * 0.95, sin(th) * ARCH_H * sc * 0.95 - 0.2, z0 - ARCH_D * t))
 		grid.append(row)
 	for j in rows:
 		var c0 := HOLLOW.lerp(Color(0.16, 0.11, 0.08), 1.0 - float(j) / rows)
@@ -261,14 +358,17 @@ func _cavity(trunk: Array) -> void:
 		for k in cols:
 			_tri(grid[j][k], c0, grid[j + 1][k], c1, grid[j][k + 1], c0)
 			_tri(grid[j][k + 1], c0, grid[j + 1][k], c1, grid[j + 1][k + 1], c1)
+			# mặt ngoài (2 mặt): nhìn từ trên xuống qua khe giữa viền vòm và thân vẫn thấy trần hốc, không lộ Foxy bên trong
+			_tri(grid[j][k], c0, grid[j][k + 1], c0, grid[j + 1][k], c1)
+			_tri(grid[j][k + 1], c0, grid[j + 1][k + 1], c1, grid[j + 1][k], c1)
 	# nền hốc (đất tối) – nửa elip phẳng
 	var floor_c := Color(0.12, 0.09, 0.06)
 	var fc := Vector3(ARCH_X, -0.15, z0 - ARCH_D * 0.5)
 	for k in cols:
 		var t0 := PI * k / cols
 		var t1 := PI * (k + 1) / cols
-		var a := Vector3(ARCH_X + cos(t0) * ARCH_W, -0.15, z0 - sin(t0) * ARCH_D)
-		var b := Vector3(ARCH_X + cos(t1) * ARCH_W, -0.15, z0 - sin(t1) * ARCH_D)
+		var a := Vector3(ARCH_X + cos(t0) * ARCH_W * 0.95, -0.15, z0 - sin(t0) * ARCH_D * 0.9)
+		var b := Vector3(ARCH_X + cos(t1) * ARCH_W * 0.95, -0.15, z0 - sin(t1) * ARCH_D * 0.9)
 		_tri(fc, floor_c, a, floor_c, b, floor_c)
 	# viền vỏ cây quanh miệng hốc
 	var lip: Array = []

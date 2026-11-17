@@ -55,7 +55,7 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export var start_active := true
 ## Tối ưu: Foxy ở xa hơn bấy nhiêu mét và quái đang đứng / tuần tra thì quái "ngủ" (bỏ qua vật lý, AI).
 ## 0 = không bao giờ ngủ
-@export var sleep_distance := 40.0
+@export var sleep_distance := 34.0
 
 @export_group("Model")
 ## Model 3D (.glb có AnimationPlayer với các clip Idle, Move, Alert, Telegraph, Attack, Hurt, Stun, Faint, Flee…).
@@ -388,8 +388,9 @@ func _physics_process(delta: float) -> void:
 		if sleep_distance > 0.0 and (state == State.IDLE or state == State.PATROL):
 			var p := _find_player()
 			_asleep = p != null and global_position.distance_squared_to(p.global_position) > sleep_distance * sleep_distance
-	if anim:
-		anim.speed_scale = 0.0 if _asleep else maxf(anim.speed_scale, 0.0001)
+	# Ngủ: dừng hẳn AnimationPlayer (không tính khung xương), bỏ qua AI + va chạm
+	if anim and anim.active == _asleep:
+		anim.active = not _asleep
 	if _asleep:
 		return
 	if _freeze > 0.0:
