@@ -48,6 +48,13 @@ const DESERT_VAULT_PLINTH_SCENE := preload("res://entities/objects/desert/desert
 const DESERT_WEAPON_WINDMILL_SCENE := preload("res://entities/objects/desert/desert_weapon_windmill.tscn")
 const DESERT_WEAPON_STAKE_SCENE := preload("res://entities/objects/desert/desert_weapon_stake.tscn")
 const DESERT_WEAPON_TARGET_SCENE := preload("res://entities/objects/desert/desert_weapon_target.tscn")
+const ARENA_WALL_CURVED_SCENE := preload("res://entities/objects/desert/arena_wall_curved.tscn")
+const ARENA_WALL_BROKEN_SCENE := preload("res://entities/objects/desert/arena_wall_broken_corner.tscn")
+const ARENA_WALL_PILLAR_SCENE := preload("res://entities/objects/desert/arena_wall_gate_pillar.tscn")
+const ARENA_WEAPON_RACK_SCENE := preload("res://entities/objects/desert/arena_weapon_rack.tscn")
+const ARENA_DRY_BONES_SCENE := preload("res://entities/objects/desert/arena_dry_bones.tscn")
+const ARENA_HORNED_SKULL_SCENE := preload("res://entities/objects/desert/arena_horned_skull.tscn")
+const ARENA_CROSSED_SPEARS_SCENE := preload("res://entities/objects/desert/arena_crossed_spears.tscn")
 
 const WOOD_CHEST_SCENE := preload("res://entities/objects/chests/wood_chest.tscn")
 const SILVER_CHEST_SCENE := preload("res://entities/objects/chests/silver_chest.tscn")
@@ -488,8 +495,8 @@ func _build_main_puzzles() -> void:
 	# 5 Rương Gỗ (rương thường, mặc định KHÔNG khóa) rải ở các điểm khám phá & tiền đồn
 	var w_bazaar := _chest(_main_puzzles, "Chest_VillageBazaar", BUILDER.p_at(-78.5, 29.0), 10, false, "Rương Gỗ Chợ Làng", false, [], "", "wood")
 	w_bazaar.rotation.y = deg_to_rad(15.0)
-	var w_cross := _chest(_main_puzzles, "Chest_Crossroads", BUILDER.p_at(-15.5, 25.0), 15, false, "Rương Gỗ Ngã Tư", false, [], "", "wood")
-	w_cross.rotation.y = deg_to_rad(-25.0)
+	var w_cross := _chest(_main_puzzles, "Chest_Crossroads", BUILDER.p_at(-8.6, 33.9), 15, false, "Rương Gỗ Ngã Tư", false, [], "", "wood")
+	w_cross.rotation.y = deg_to_rad(-35.0)
 	var w_tent := _chest(_main_puzzles, "Chest_BanditCampTent", BUILDER.p_at(38.5, 62.5), 15, false, "Rương Gỗ Trại Cướp", false, [], "", "wood")
 	w_tent.rotation.y = deg_to_rad(-45.0)
 	var w_avenue := _chest(_main_puzzles, "Chest_AvenueGuard", BUILDER.p_at(68.0, -7.5), 15, false, "Rương Gỗ Đại Lộ", false, [], "", "wood")
@@ -897,16 +904,47 @@ func _build_secret_areas() -> void:
 	s01_chest.rotation.y = PI * 0.5
 	_seed(s01, "Seed_S01", BUILDER.p_at(-62.5, 70.7))
 
-	# 3. Secret02_FanBuriedOasisVault (Loại 2: Cổng khóa mở bằng Súng bắn bia cơ quan)
+	# 3. Secret02_FanBuriedOasisVault (Đấu trường tường cong 0.44m, cổng hướng Nam, lỗ bắn góc Đông Nam)
 	var s02 := _group(_secret_areas, "Secret02_FanBuriedOasisVault")
-	var s02_target := _weapon_switch(s02, "GunTarget_S02", BUILDER.p_at(5.8, 26.2), 2, &"Gun", 0.0)
-	s02_target.rotation.y = PI * 0.5
-	var s02_mouth_pos := BUILDER.p_at(2.5, 28.0)
-	_root_gate(s02, "Gate_S02", s02_mouth_pos, PI * 0.5, 4.8, 4.2, [s02_target], true, true)
-	_enclose_mouth(s02, "Secret02Mouth", s02_mouth_pos, PI * 0.5, 4.8, 8.5, 5.0, 2.0, false)
-	var s02_chest := _chest(s02, "Chest_S02", BUILDER.p_at(-8.5, 27.3), 30, false, "Kho Báu Ốc Đảo Kín", false, [], "", "silver")
-	s02_chest.rotation.y = PI * 0.5
-	_seed(s02, "Seed_S02", BUILDER.p_at(-8.5, 28.7))
+	var s02_center := BUILDER.p_at(-4.5, 28.0)
+	var arena_walls := _group(s02, "ArenaWalls")
+	arena_walls.position = s02_center
+	const S02_R_MID := 6.30
+	for k in range(1, 8):
+		var ang := float(k) * PI * 0.25
+		var seg_scene := ARENA_WALL_BROKEN_SCENE if k == 1 else ARENA_WALL_CURVED_SCENE
+		var seg := seg_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		seg.name = "Wall_SE_BrokenCorner" if k == 1 else "Wall_%d" % k
+		seg.position = Vector3(S02_R_MID * sin(ang), 0.0, S02_R_MID * cos(ang))
+		seg.rotation.y = ang
+		_add(arena_walls, seg)
+	for sgn in [-1.0, 1.0]:
+		var pil := ARENA_WALL_PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		var pang: float = float(sgn) * deg_to_rad(23.5)
+		pil.name = "GatePillar_W" if sgn < 0.0 else "GatePillar_E"
+		pil.position = Vector3(S02_R_MID * sin(pang), 0.0, S02_R_MID * cos(pang))
+		pil.rotation.y = pang
+		_add(arena_walls, pil)
+	var s02_props := [
+		["Prop_WeaponRack", ARENA_WEAPON_RACK_SCENE, Vector3(-4.5, 0.0, 1.4), deg_to_rad(72.0)],
+		["Prop_CrossedSpears", ARENA_CROSSED_SPEARS_SCENE, Vector3(4.3, 0.0, -1.8), deg_to_rad(-115.0)],
+		["Prop_HornedSkull", ARENA_HORNED_SKULL_SCENE, Vector3(3.1, 0.0, -3.5), deg_to_rad(-145.0)],
+		["Prop_DryBones_SW", ARENA_DRY_BONES_SCENE, Vector3(-2.6, 0.0, 3.2), deg_to_rad(25.0)],
+		["Prop_DryBones_NE", ARENA_DRY_BONES_SCENE, Vector3(2.8, 0.0, -1.5), deg_to_rad(-50.0)],
+	]
+	for pd in s02_props:
+		var pr := (pd[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		pr.name = pd[0]
+		pr.position = pd[2]
+		pr.rotation.y = pd[3]
+		_add(arena_walls, pr)
+	var s02_target := _weapon_switch(s02, "GunTarget_S02", BUILDER.p_at(-7.5, 25.0), 2, &"Gun", 0.0)
+	s02_target.rotation.y = PI * 0.25
+	var s02_gate_pos := BUILDER.p_at(-4.5, 28.0 + S02_R_MID * cos(deg_to_rad(22.5)))
+	_root_gate(s02, "Gate_S02", s02_gate_pos, 0.0, 4.8, 4.2, [s02_target], true, true)
+	var s02_chest := _chest(s02, "Chest_S02", BUILDER.p_at(-4.5, 23.6), 30, false, "Kho Báu Ốc Đảo Kín", false, [], "", "silver")
+	s02_chest.rotation.y = 0.0
+	_seed(s02, "Seed_S02", BUILDER.p_at(-3.1, 23.6))
 
 	# 4. Secret03_GunLakeTargetIsland (Loại 2: Cổng khóa mở bằng Súng bắn bia cơ quan)
 	var s03 := _group(_secret_areas, "Secret03_GunLakeTargetIsland")
@@ -966,7 +1004,7 @@ func _build_hint_stones() -> void:
 	var g := _group(_gp, "HintStones")
 	_hint_stone(g, "Hint_Village", BUILDER.p_at(-86.5, 43.2),
 		"Phím [J] quất đuôi để tấn công / kích hoạt cơ quan, [Cách] nhảy, [Shift] lướt né.")
-	_hint_stone(g, "Hint_AoLangOasis", BUILDER.p_at(-4.0, 35.5),
+	_hint_stone(g, "Hint_AoLangOasis", BUILDER.p_at(-0.5, 36.8),
 		"Hồ Ốc Đảo: Dùng Trụ Nhật Nguyệt đổi Ngày/Đêm để đá ngọc lam nổi lên. Cầu gỗ mục sẽ sập nhanh khi dẫm lên!")
 	_hint_stone(g, "Hint_ConCat", BUILDER.p_at(-39.5, 30.8),
 		"Cồn Cát: Thổi bay đụn cát để đẩy khối đá đúng kích thước vào ổ, sau đó đứng lên bệ dẫm và bắn dội qua gương tinh thể!")
