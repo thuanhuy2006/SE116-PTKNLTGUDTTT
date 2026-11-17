@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnv0hq6mvs8ar"
-path="res://.godot/imported/arena_wall_curved_half_bricks_084_albedo.png-2d5a9a2aa52209e5caa69c288ff524ab.ctex"
+path.s3tc="res://.godot/imported/arena_wall_curved_half_bricks_084_albedo.png-2d5a9a2aa52209e5caa69c288ff524ab.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cff4ec210df54ca57170c2ca7933c837"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/v3_kit/arena_wall_curved_half_bricks_084_albedo.png"
-dest_files=["res://.godot/imported/arena_wall_curved_half_bricks_084_albedo.png-2d5a9a2aa52209e5caa69c288ff524ab.ctex"]
+dest_files=["res://.godot/imported/arena_wall_curved_half_bricks_084_albedo.png-2d5a9a2aa52209e5caa69c288ff524ab.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

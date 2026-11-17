@@ -212,6 +212,10 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_fill_ground_rect(-32.0, -5.0, -14.0, 9.5, 4, true)    # Thềm Tháp Canh Cổ (h=4, 9.0m) tới sát mép trên cầu thang z=9.5
 	_fill_ground_rect(-11.5, -59.0, 4.5, -43.0, 5, false) # Thềm Thác Nước Đền (h=5, 11.0m)
 	_fill_ground_rect(1.0, -78.5, 29.0, -59.5, 6, true)   # Thềm Đền Cổ Sa Thạch (h=6, 13.0m)
+	_fill_ground_rect(-63.5, 18.0, -27.0, 33.0, 2, false)  # Thềm trên Cồn Cát bên trái cầu thang (h=2, y=5.0m)
+	_fill_ground_rect(-27.0, 23.0, -15.5, 33.0, 2, false)  # Thềm trên bên phải cầu thang tới sát vách tường tròn (h=2, y=5.0m)
+	_fill_ground_rect(-63.5, 33.0, -11.0, 41.0, 1, false)  # Thềm dưới làm phẳng toàn bộ vùng xanh lá bên phải cầu thang (h=1, y=3.0m)
+	_fill_ground_rect(-15.5, 25.0, -11.0, 33.0, 1, false)  # Hành lang thấp sát tường tròn để nối liền vách đá lên trên (h=1, y=3.0m)
 
 	# 3. Đường mòn (đã chia tách theo từng bậc cao độ)
 	for p in L.PATHS:
@@ -260,6 +264,36 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	# 5. Bậc thang sa mạc (Tạo chiếu nghỉ 2 đầu & dốc tuyến tính để Foxy leo mượt mà)
 	for s in L.STAIRS:
 		_stair_band(s)
+	for j in _fd:
+		var pz := _fz(j)
+		if pz < 1.0 or pz > 28.0:
+			continue
+		for i in _fw:
+			var px := _fx(i)
+			if px < 6.0 or px > 46.5:
+				continue
+			if px <= 6.0 + (pz - 11.5) * 0.4:
+				continue
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_WATER:
+				continue
+			var z_cliff := 10.0
+			if px < 18.0:
+				z_cliff = lerpf(11.5, 6.4, clampf((px - 8.0) / 10.0, 0.0, 1.0))
+			elif px < 24.0:
+				z_cliff = 6.4
+			elif px < 28.0:
+				z_cliff = lerpf(6.4, 8.5, (px - 24.0) / 4.0)
+			elif px < 39.0:
+				z_cliff = lerpf(8.5, 10.0, (px - 28.0) / 11.0)
+			if px >= 18.0 and px < 24.0 and pz <= z_cliff:
+				continue
+			_fk[k] = K_GROUND
+			_fb[k] = 0
+			if pz <= z_cliff:
+				_fl[k] = 2 if px < 24.0 else 3
+			else:
+				_fl[k] = 1
 	for s in L.STAIRS:
 		_apply_stair_ramp(s)
 
@@ -898,7 +932,7 @@ func _apply_stair_ramp(s: Array) -> void:
 		return
 
 	# Mở rộng nhẹ sang hai bên (0.4m) dưới thành vịn để địa hình dưới dầm thang dốc mượt, không gờ sắc
-	var side_pad := 0.0 if is_pit_stair else 0.4
+	var side_pad := 0.0 if is_pit_stair else -0.6
 	var rx0 := x0 - (side_pad if (dir == "N" or dir == "S") else 0.0)
 	var rx1 := x1 + (side_pad if (dir == "N" or dir == "S") else 0.0)
 	var rz0 := z0 - (side_pad if (dir == "E" or dir == "W") else 0.0)

@@ -62,6 +62,7 @@ func _build_meshes() -> void:
 			var k := j * w + i
 			var h := hs[k]
 			var hi := false
+			var lo := false
 			var any := false
 			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var ni: int = i + o.x
@@ -71,6 +72,8 @@ func _build_meshes() -> void:
 				var diff := h - hs[nj * w + ni]
 				if diff > CLIFF_STEP:
 					hi = true
+				if diff < -0.25:
+					lo = true
 				if absf(diff) > CLIFF_STEP:
 					any = true
 			top[k] = 1 if hi else 0

@@ -78,7 +78,7 @@ const ZONES := [
 	["OcDaoTrungTam", 1, 18, 42, 26, 20, 301],
 	["Secret02_Meadow", 1, 1.0, 26.0, 13.0, 12.0, 307],
 	["HoOcDao_NE_Meadow", 1, 26, 20, 12, 10, 305],
-	["OasisRuins_MidLanding", 2, 42, 18.5, 7, 5, 306],
+	["OasisRuins_MidLanding", 1, 42, 18.5, 7, 5, 306],
 	["RuinsApproach_Shelf", 2, 16, 5, 7, 7, 308],
 	["HoOcDao", 0, 18, 42, 16, 12, 302],
 	["TraiCuopOcDao", 1, 46, 56, 19, 16, 303],
@@ -197,10 +197,9 @@ const FLAT_PADS := [
 	Rect2(-98.0, 45.0, 14.0, 11.0),   # Sân xuất phát (Spawn)
 	Rect2(-57.0, 33.0, 18.0, 17.0),   # Arena 01 Bờ Sông Nam Bắc
 	Rect2(-38.0, 54.0, 25.0, 22.0),   # Arena 08 Bờ Sông Nam & đường sang chân cầu thang Secret 01
-	Rect2(-49.0, 19.5, 16.5, 13.5),   # Cồn Cát Puzzle Terrace (rộng sạch cho Sokoban + Reset + Hint)
+	Rect2(-63.5, 16.0, 52.5, 25.0),   # Cồn Cát Puzzle Terrace (rộng sạch cho Sokoban + Reset + Hint)
 	Rect2(-32.5, -5.5, 20.5, 15.0),   # Đỉnh Tháp Canh Cổ (đỡ trọn Mirror + Obelisk + Totem + Watchtower tới z=9.5)
-	Rect2(17.0, 13.0, 20.0, 16.0),    # Arena 09 Bờ Đông Bắc Hồ Ốc Đảo
-	Rect2(36.0, 15.0, 12.0, 7.0),     # Chiếu nghỉ cầu thang Ốc Đảo -> Tàn Tích
+	Rect2(6.0, 0.0, 44.0, 30.0),      # Làm phẳng toàn bộ vùng thác Sông Bắc -> Ốc Đảo Bắc & chân cầu thang Tàn Tích
 	Rect2(32.0, 44.0, 30.0, 27.0),    # Trại cướp Ốc Đảo (Arena 03 + 3 lều + lửa trại)
 	Rect2(-60.0, -26.0, 44.0, 24.0),  # Lòng Hẻm Núi Cát (gồm Arena 02)
 	Rect2(-66.0, -25.0, 14.0, 8.0),   # Chiếu nghỉ đỉnh Stair_6 & cửa vào Hẻm Tây Bắc
@@ -255,10 +254,8 @@ const PATHS := [
 	["P_SongNamNorth_Oasis", 1, 5.0, [[-24, 43.8], [-12, 41.5], [-1.5, 38.5], [2.0, 35.0], [6.5, 34.0], [6.5, 28.0], [6.0, 23.4]], "dirt"],
 	["P_NorthOasis_Pier", 1, 4.5, [[-1.5, 38.5], [-1.5, 41.5], [2.0, 42.0]], "dirt"],
 	["P_NorthOasis_ToArena09", 1, 5.0, [[14.0, 20.6], [22, 20.5], [28, 21]], "dirt"],
-	["P_NorthOasis_ToStair3", 1, 5.0, [[14.0, 20.6], [17.5, 18.0], [18, 16]], "dirt"],
 	["P_EastBandit", 1, 5.0, [[28, 21], [35, 36], [38, 46], [44, 53]], "dirt"],
 	["P_OasisRuins_Low", 1, 5.5, [[28, 21], [42, 29], [42, 27]], "dirt"],
-	["P_OasisRuins_Mid", 2, 5.5, [[42, 22], [42, 15]], "dirt"],
 	["P_OasisRuins_High", 3, 6.0, [[42, 10], [42, -4]], "paving"],
 	["P_Crossroads_BridgeWest", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-9.2, 8.5], [-8.5, 4], [-5.0, 0]], "dirt"],
 	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-5.75, 38.0], [-5.75, 34.2]], "dirt"],
@@ -273,7 +270,6 @@ const PATHS := [
 	["P_WatchtowerAscent_Approach", 2, 5.0, [[-22.5, 22.8], [-22.5, 21]], "dirt"],
 	["P_WatchtowerAscent_High", 4, 5.5, [[-22.5, 9.5], [-22.5, 5.5]], "paving"],
 	["P_CrossroadsRuins_Low", 2, 6.0, [[3.0, -4], [18, 4]], "dirt"],
-	["P_NorthOasis_ToRuinsStair", 2, 5.0, [[18, 11], [18, 4]], "dirt"],
 	["P_CrossroadsRuins_High", 3, 6.0, [[24, 4], [42, -4]], "paving"],
 	["P_CrossroadsTemple_Low", 2, 6.0, [[3.0, -4], [2, -14]], "dirt"],
 	["P_CrossroadsTemple_Mid", 3, 6.0, [[2, -20], [10, -26], [14, -27.5], [14, -30.5]], "dirt"],
@@ -301,13 +297,11 @@ const PATHS := [
 ## Bậc thang sa mạc: [x0, z0, x1, z1, hướng đi lên "N"|"S"|"E"|"W", h_thấp, h_cao]
 const STAIRS := [
 	[-45, 67, -39, 73, "W", 1, 2],       # Bờ Sông Nam (h=1) -> Thềm nhỏ Secret 01 (h=2)
-	[-27, 31, -21, 37, "N", 1, 2],       # Bờ Bắc Sông Nam (h=1) -> Ngã Tư Crossroads (h=2)
-	[15, 11, 21, 16, "N", 1, 2],         # Cầu Bắc Ốc Đảo (h=1) -> Ngã tư (h=2)
+	[-27, 32, -21, 38, "N", 1, 2],       # Bờ Bắc Sông Nam (h=1) -> Ngã Tư Crossroads (h=2)
 	[-25.5, 9.5, -19.5, 21.0, "N", 2, 4],# Ngã Tư (h=2) -> Tháp Canh Cổ (h=4) — gộp dài 11.5m
 	[-64, -20, -58, -14, "N", 2, 3],     # Hẻm núi (h=2) -> Khu vực khóa / Đập (h=3)
-	[18, 1, 24, 7, "E", 2, 3],           # Ngã tư (h=2) -> Cao nguyên tàn tích (h=3)
-	[39, 22, 45, 27, "N", 1, 2],         # Ốc đảo (h=1) -> Chiếu nghỉ Tàn Tích (h=2)
-	[39, 10, 45, 15, "N", 2, 3],         # Chiếu nghỉ Tàn Tích (h=2) -> Cao nguyên tàn tích (h=3)
+	[18, -0.5, 24, 5.5, "E", 2, 3],           # Ngã tư (h=2) -> Cao nguyên tàn tích (h=3)
+	[39, 10, 45, 22, "N", 1, 3],         # Ốc đảo (h=1) -> Chiếu nghỉ Tàn Tích (h=2)
 	[-1, -20, 5, -14, "N", 2, 3],        # Ngã tư (h=2) -> Lối giữa đền (h=3)
 	[11, -35, 17, -30.5, "N", 3, 4],     # Lối giữa đền (h=3) -> Chiếu nghỉ h=4
 	[11, -44, 17, -39.5, "N", 4, 5],     # Chiếu nghỉ (h=4) -> Tiền sảnh Núi Đền (h=5)
