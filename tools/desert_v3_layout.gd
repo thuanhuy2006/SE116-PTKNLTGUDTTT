@@ -216,7 +216,7 @@ const FLAT_PADS := [
 	Rect2(56.0, -46.0, 74.0, 84.0),   # Thềm Kim Tự Tháp (gồm Quiz 1, Quiz 2, Đại lộ, Kim Tự Tháp)
 	Rect2(98.0, 35.0, 24.0, 20.0),    # Khu 17 Quảng Trường Cáp Trượt (Arena 14, r~11m)
 	Rect2(-67.5, 64.5, 22.5, 11.0),   # Secret 01 Alcove + thềm nhỏ trước cửa
-	Rect2(-25.0, 16.5, 10.5, 14.5),  # Thềm Ngã Tư Crossroads & Checkpoint
+	Rect2(-30.5, 16.5, 16.0, 14.5),  # Thềm Ngã Tư Crossroads & 2 trụ bên trái cầu thang
 	Rect2(-16.0, 17.5, 21.5, 22.0),   # Secret 02 Arena mở rộng (Tây+Bắc) + cổng Nam + SE + vành đai phẳng
 	Rect2(-29.5, -82.0, 8.0, 9.5),    # Secret 03 Island
 	Rect2(34.5, -37.0, 11.0, 13.0),   # Secret 04 Crypt
@@ -401,7 +401,7 @@ const WALK_CLEAR_CIRCLES := [
 	[-48.0, 70.0, 5.0],   # Secret 01 landing (giữa cầu thang & cửa đá)
 	[-5.75, 27.0, 11.8],  # Secret 02 elongated arena interior & outer wall buffer
 	[-5.75, 36.5, 5.0],   # Secret 02 South gate approach & Chest_Crossroads
-	[-16.0, 18.0, 4.0],   # Crossroads Checkpoint & stair landing
+	[-27.5, 20.5, 3.8],   # Crossroads Checkpoint & HintStone (trái cầu thang)
 	[-25.5, -77.5, 7.5],  # Secret 03 interior
 	[-26.0, -73.0, 4.5],  # Secret 03 mouth
 	[40.0, -30.5, 9.0],   # Secret 04 interior

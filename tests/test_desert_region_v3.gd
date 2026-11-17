@@ -1262,6 +1262,12 @@ func _verify_secret02_arena_puzzle(scene: Node3D) -> void:
 		"Chest_Crossroads dời ra ngoài, bên trái cổng Nam sát tường ngoài (%s)" % (str(chest_cross.global_position) if chest_cross != null else "null"))
 	_assert(hint_oasis != null and gate != null and hint_oasis.global_position.distance_to(gate.global_position) >= 3.5,
 		"Hint_AoLangOasis né khỏi lối đi cổng Nam")
+	var cp_cross := scene.get_node_or_null("Gameplay/Checkpoints/Checkpoint_Crossroads") as Node3D
+	var hint_cross := scene.get_node_or_null("Gameplay/HintStones/Hint_Crossroads") as Node3D
+	_assert(cp_cross != null and cp_cross.global_position.x < -25.5 and absf(cp_cross.global_position.y - 5.0) < 0.25,
+		"Checkpoint_Crossroads dời sang bên trái cầu thang trên thềm 5.0m")
+	_assert(hint_cross != null and hint_cross.global_position.x < -25.5 and absf(hint_cross.global_position.y - 5.0) < 0.25,
+		"Hint_Crossroads dời sang bên trái cầu thang trên thềm 5.0m")
 
 	# Foxy3D capsule (r=0.45, h=1.90) bị chặn tại lỗ vỡ tường Đông Nam (không chui lọt)
 	var space_state := scene.get_world_3d().direct_space_state

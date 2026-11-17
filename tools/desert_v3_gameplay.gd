@@ -1019,7 +1019,7 @@ func _build_checkpoints() -> void:
 	var g := _group(_gp, "Checkpoints")
 	var pts := [
 		["Checkpoint_VillageGate", -70.0, 39.8],
-		["Checkpoint_Crossroads", -16.0, 18.0],
+		["Checkpoint_Crossroads", -28.2, 20.0],
 		["Checkpoint_Oasis", 36.0, 48.0],
 		["Checkpoint_RuinsPlateau", 38.0, 4.0],
 		["Checkpoint_PyramidApproach", 62.0, -4.0],
@@ -1044,7 +1044,7 @@ func _build_hint_stones() -> void:
 		"Tháp Canh Cổ: Đứng trên Trụ Nhật Nguyệt đổi Ngày/Đêm. Xoay Gương để dẫn tia sáng kích hoạt Thạch Trụ!")
 	_hint_stone(g, "Hint_Avenue", BUILDER.p_at(66.0, 0.5),
 		"Đại Cổng Kim Tự Tháp bị niêm phong. Cần giải cả 2 hố câu đố ray Quiz 1 (Bắc) và Quiz 2 (Nam) để mở cổng!")
-	_hint_stone(g, "Hint_Crossroads", BUILDER.p_at(-17.0, 21.0),
+	_hint_stone(g, "Hint_Crossroads", BUILDER.p_at(-26.8, 21.2),
 		"Những hang đá nứt cần Búa, đụn cát cần Quạt, và công tắc mắt xa cần Súng. Hãy quay lại khi đã có đủ vũ khí!")
 	_hint_stone(g, "Hint_Summit", Vector3(109.4, 15.05, 0.4),
 		"Hộ Vệ Cổ Đại canh giữ cổng dịch chuyển đỉnh Kim Tự Tháp. Hạ gục toàn bộ hộ vệ để hoàn thành màn chơi! Có cáp trượt Khu 17 ở rìa Đông Nam!")

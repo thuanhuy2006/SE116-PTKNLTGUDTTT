@@ -301,7 +301,7 @@ func _run_test() -> void:
 			push_error("Sân bắn SE / cổng Nam / rương ngoài Secret02 tại %s không phẳng ở 3.00m (got %.2fm)!" % [str(s02_pt), sy])
 			success = false
 			s02_ok = false
-	for cp_pt in [Vector2(-16.0, 18.0), Vector2(-17.0, 21.0), Vector2(-17.0, 25.5)]:
+	for cp_pt in [Vector2(-28.2, 20.0), Vector2(-26.8, 21.2), Vector2(-17.0, 25.5)]:
 		var cy := tdata.height_at(cp_pt.x, cp_pt.y)
 		if absf(cy - 5.0) > 0.15:
 			push_error("Thềm đường Checkpoint Crossroads tại %s bị hụt/nghiêng %.2fm (kỳ vọng ~5.00m)!" % [str(cp_pt), cy])
