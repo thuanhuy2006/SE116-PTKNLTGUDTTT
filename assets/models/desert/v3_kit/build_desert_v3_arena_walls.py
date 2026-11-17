@@ -201,7 +201,7 @@ def finalize_and_export(name, bm, mats):
     print(f"Exported {out_path} ({len(obj.data.polygons)} polys)")
 
 
-def build_curved_wall(mats):
+def build_curved_wall():
     clear_scene()
     mats = make_materials()
     bm = bmesh.new()
@@ -226,7 +226,7 @@ def build_curved_wall(mats):
     finalize_and_export("arena_wall_curved", bm, mats)
 
 
-def build_broken_corner_wall(mats):
+def build_broken_corner_wall():
     clear_scene()
     mats = make_materials()
     bm = bmesh.new()
@@ -270,7 +270,7 @@ def build_broken_corner_wall(mats):
     finalize_and_export("arena_wall_broken_corner", bm, mats)
 
 
-def build_gate_pillar(mats):
+def build_gate_pillar():
     clear_scene()
     mats = make_materials()
     bm = bmesh.new()
@@ -289,10 +289,9 @@ def build_gate_pillar(mats):
 
 
 def main():
-    mats = make_materials()
-    build_curved_wall(mats)
-    build_broken_corner_wall(mats)
-    build_gate_pillar(mats)
+    build_curved_wall()
+    build_broken_corner_wall()
+    build_gate_pillar()
     print("✓ Built all 3 Desert V3 curved arena wall .glb models")
 
 

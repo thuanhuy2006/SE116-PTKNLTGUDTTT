@@ -22,7 +22,7 @@ func _make_trim_mat(tint: Color, mat_name: String) -> StandardMaterial3D:
 	return m
 
 
-func _extract_and_rebind_mesh(glb_path: String) -> Mesh:
+func _extract_first_mesh(glb_path: String) -> Mesh:
 	var packed := load(glb_path) as PackedScene
 	var inst := packed.instantiate()
 	var found_mesh: Mesh = null
@@ -35,6 +35,11 @@ func _extract_and_rebind_mesh(glb_path: String) -> Mesh:
 		for c in cur.get_children():
 			queue.append(c)
 	inst.free()
+	return found_mesh
+
+
+func _extract_and_rebind_mesh(glb_path: String) -> Mesh:
+	var found_mesh := _extract_first_mesh(glb_path)
 
 	if found_mesh != null:
 		var mat_trim := _make_trim_mat(Color(0.84, 0.72, 0.54), "mat_sandstone_trim")
@@ -148,18 +153,7 @@ func _update_weapon_target() -> void:
 	var target_packed := load(target_path) as PackedScene
 	var target_inst := target_packed.instantiate() as StaticBody3D
 
-	var glb_packed := load(glb_path) as PackedScene
-	var glb_inst := glb_packed.instantiate()
-	var new_mesh: Mesh = null
-	var q: Array[Node] = [glb_inst]
-	while not q.is_empty():
-		var c: Node = q.pop_front()
-		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
-			new_mesh = (c as MeshInstance3D).mesh.duplicate(true) as Mesh
-			break
-		for ch in c.get_children():
-			q.append(ch)
-	glb_inst.free()
+	var new_mesh := _extract_first_mesh(glb_path)
 
 	if new_mesh != null:
 		for si in new_mesh.get_surface_count():
@@ -176,18 +170,7 @@ func _update_weapon_target() -> void:
 
 
 func _build_prop_scene(glb_path: String, root_name: String, out_path: String, col_size: Vector3, make_solid: bool = true) -> void:
-	var glb_packed := load(glb_path) as PackedScene
-	var glb_inst := glb_packed.instantiate()
-	var prop_mesh: Mesh = null
-	var q: Array[Node] = [glb_inst]
-	while not q.is_empty():
-		var c: Node = q.pop_front()
-		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
-			prop_mesh = (c as MeshInstance3D).mesh.duplicate(true) as Mesh
-			break
-		for ch in c.get_children():
-			q.append(ch)
-	glb_inst.free()
+	var prop_mesh := _extract_first_mesh(glb_path)
 
 	var root_n: Node3D = StaticBody3D.new() if make_solid else Node3D.new()
 	root_n.name = root_name

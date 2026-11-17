@@ -19,6 +19,8 @@ var _cooldown: float = 0.0
 func _ready() -> void:
 	add_to_group("tail_hittable")
 	add_to_group("sun_moon_totem")
+	if not is_in_group(&"no_gun_auto_aim"):
+		add_to_group(&"no_gun_auto_aim")
 	_orb = get_node_or_null("Visual/SunMoonOrb") as Node3D
 	_ring = get_node_or_null("Visual/HaloRing") as Node3D
 	_light = get_node_or_null("OmniLight3D") as OmniLight3D

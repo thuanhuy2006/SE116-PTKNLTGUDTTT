@@ -1256,7 +1256,7 @@ func _verify_secret02_arena_puzzle(scene: Node3D) -> void:
 		"Chest_S02 đặt tại phía Bắc bên trong đấu trường (%s)" % (str(chest_s02.global_position) if chest_s02 != null else "null"))
 	_assert(chest_cross != null and chest_cross.global_position.x < -7.5 and chest_cross.global_position.z > 32.5 and absf(chest_cross.global_position.x + 4.5) > 2.8,
 		"Chest_Crossroads dời ra ngoài, bên trái cổng Nam sát tường ngoài (%s)" % (str(chest_cross.global_position) if chest_cross != null else "null"))
-	_assert(hint_oasis != null and hint_oasis.global_position.distance_to(gate.global_position) >= 3.5,
+	_assert(hint_oasis != null and gate != null and hint_oasis.global_position.distance_to(gate.global_position) >= 3.5,
 		"Hint_AoLangOasis né khỏi lối đi cổng Nam")
 
 	# Foxy3D capsule (r=0.45, h=1.90) bị chặn tại lỗ vỡ tường Đông Nam (không chui lọt)
@@ -1284,22 +1284,20 @@ func _verify_secret02_arena_puzzle(scene: Node3D) -> void:
 		var has_los := bool(player.call("_has_gun_line_of_sight", target))
 		_assert(has_los, "Foxy3D từ góc ngoài Đông Nam (1.2, 3.0, 33.7) có _has_gun_line_of_sight tới GunTarget_S02")
 
-		var bullet_script := load("res://entities/player_3d/gun_bullet.gd") as Script
-		var bullet: Area3D = bullet_script.new() as Area3D
-		var muzzle := shoot_stand + Vector3(0.0, 0.95, 0.0)
-		var aim_target := target.global_position + Vector3(0.0, 1.05, 0.0)
-		bullet.set("caster", player)
-		bullet.set("direction", (aim_target - muzzle).normalized())
-		bullet.set("speed", 42.0)
-		bullet.set("max_distance", 28.0)
-		scene.add_child(bullet)
-		bullet.global_position = muzzle
+		player.call("switch_weapon", &"gun")
+		var aimed := player.call("aim_at_nearest_enemy") as Node3D
+		_assert(aimed == target,
+			"Foxy3D aim_at_nearest_enemy() từ lỗ vỡ SE khóa đúng GunTarget_S02 (không bị OasisSunMoonTotem cướp ngắm; got=%s)" % (aimed.name if aimed != null else "null"))
+
+		var bullet := player.call("spawn_gun_bullet") as Node3D
+		_assert(bullet != null, "Foxy3D spawn_gun_bullet() bắn được viên đạn thật")
 		for _f in range(35):
 			await physics_frame
 			if gate.get("is_open") == true and target.get("is_on") == true:
 				break
 		_assert(target.get("is_on") == true and gate.get("is_open") == true,
-			"Đạn súng bắn xuyên qua lỗ vỡ Đông Nam trúng GunTarget_S02 và mở Gate_S02")
-		if is_instance_valid(bullet):
+			"Đạn súng của Foxy3D bắn xuyên qua lỗ vỡ Đông Nam trúng GunTarget_S02 và mở Gate_S02")
+		if bullet != null and is_instance_valid(bullet):
 			bullet.queue_free()
+		player.call("switch_weapon", &"sword")
 		player.global_position = saved_p_pos
