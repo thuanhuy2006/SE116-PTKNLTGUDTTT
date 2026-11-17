@@ -65,15 +65,21 @@ def add_xform_cyl(bm, xf, r_bot, r_top, height, segs=8, mat_idx=0):
     return faces
 
 
-def add_spear(bm, xf, length=2.05, mat_wood=0, mat_bronze=1, mat_cloth=2):
-    # Shaft
-    add_xform_cyl(bm, xf @ Matrix.Translation((0, 0, length * 0.45)), 0.032, 0.026, length * 0.90, segs=6, mat_idx=mat_wood)
-    # Cloth grip wrap near upper third
-    add_xform_cyl(bm, xf @ Matrix.Translation((0, 0, length * 0.58)), 0.038, 0.038, 0.22, segs=6, mat_idx=mat_cloth)
-    # Bronze collar
-    add_xform_cyl(bm, xf @ Matrix.Translation((0, 0, length * 0.89)), 0.045, 0.032, 0.08, segs=6, mat_idx=mat_bronze)
-    # Faceted leaf spearhead (4-sided diamond pyramid)
-    add_xform_cyl(bm, xf @ Matrix.Translation((0, 0, length * 0.96)), 0.068, 0.004, 0.28, segs=4, mat_idx=mat_bronze)
+def add_spear(bm, xf, length=2.05, mat_wood=0, mat_metal=1, mat_leather=2, mat_rust=3, mat_wood_dk=4):
+    # Aged timber shaft with darker worn base ferrule
+    add_xform_cyl(bm, xf @ Matrix.Translation((0, 0, length * 0.45)), 0.032, 0.026, length * 0.88, segs=6, mat_idx=mat_wood)
+    add_xform_cyl(bm, xf @ Matrix.Translation((0, 0, 0.08)), 0.036, 0.033, 0.14, segs=6, mat_idx=mat_wood_dk)
+    # Ragged 3-band tattered leather grip wrap
+    for idx, (dz, r_off, tw) in enumerate(((-0.075, 0.037, 0.12), (0.0, 0.041, -0.18), (0.075, 0.036, 0.22))):
+        add_xform_cyl(
+            bm,
+            xf @ Matrix.Translation((0, 0, length * 0.58 + dz)) @ Matrix.Rotation(tw, 4, 'Z'),
+            r_off, r_off - 0.002, 0.068, segs=6, mat_idx=mat_leather if idx != 1 else mat_wood_dk,
+        )
+    # Rusted iron binding collar + ring
+    add_xform_cyl(bm, xf @ Matrix.Translation((0, 0, length * 0.885)), 0.046, 0.033, 0.09, segs=6, mat_idx=mat_rust)
+    # Tarnished, dull dark bronze/iron leaf spearhead
+    add_xform_cyl(bm, xf @ Matrix.Translation((0, 0, length * 0.96)), 0.068, 0.004, 0.28, segs=4, mat_idx=mat_metal)
 
 
 def finalize_export(name, bm, mats):
@@ -111,45 +117,64 @@ def finalize_export(name, bm, mats):
 
 def build_weapon_rack():
     clear_scene()
-    m_wood = make_mat("mat_rack_wood", (0.42, 0.27, 0.15), roughness=0.82)
-    m_bronze = make_mat("mat_rack_bronze", (0.72, 0.55, 0.24), roughness=0.42, metallic=0.68)
-    m_cloth = make_mat("mat_rack_cloth", (0.68, 0.26, 0.18), roughness=0.90)
-    m_stone = make_mat("mat_rack_stone", (0.76, 0.62, 0.42), roughness=0.88)
-    mats = [m_wood, m_bronze, m_cloth, m_stone]
+    m_wood = make_mat("mat_rack_wood", (0.068, 0.038, 0.019), roughness=0.92)
+    m_metal = make_mat("mat_rack_tarnished", (0.072, 0.058, 0.042), roughness=0.78, metallic=0.38)
+    m_leather = make_mat("mat_rack_leather", (0.055, 0.020, 0.014), roughness=0.96)
+    m_stone = make_mat("mat_rack_stone", (0.088, 0.066, 0.044), roughness=0.95)
+    m_wood_dk = make_mat("mat_rack_wood_dk", (0.034, 0.019, 0.011), roughness=0.95)
+    m_rust = make_mat("mat_rack_rust", (0.046, 0.025, 0.017), roughness=0.88, metallic=0.32)
+    mats = [m_wood, m_metal, m_leather, m_stone, m_wood_dk, m_rust]
     bm = bmesh.new()
 
-    # Side A-frame timber posts + feet
-    for sgn in (-1.0, 1.0):
+    # Asymmetric chipped & weathered stone plinth feet with darker grime caps
+    for i, sgn in enumerate((-1.0, 1.0)):
         px = sgn * 0.72
-        add_xform_box(bm, Matrix.Translation((px, 0.0, 0.05)), (0.18, 0.62, 0.10), mat_idx=3)
-        add_xform_box(bm, Matrix.Translation((px, -0.14, 0.72)) @ Matrix.Rotation(-0.20, 4, 'X'), (0.10, 0.10, 1.38), mat_idx=0)
-        add_xform_box(bm, Matrix.Translation((px, 0.14, 0.72)) @ Matrix.Rotation(0.20, 4, 'X'), (0.10, 0.10, 1.38), mat_idx=0)
-    # Crossbars (lower rest & top notched rail)
-    add_xform_box(bm, Matrix.Translation((0.0, 0.0, 0.28)), (1.58, 0.14, 0.09), mat_idx=0)
-    add_xform_box(bm, Matrix.Translation((0.0, 0.0, 1.24)), (1.64, 0.12, 0.10), mat_idx=0)
-    # Bronze end caps
+        foot_rot = 0.05 if i == 0 else -0.07
+        add_xform_box(bm, Matrix.Translation((px, 0.0, 0.05)) @ Matrix.Rotation(foot_rot, 4, 'Z'), (0.20, 0.64, 0.10), mat_idx=3, top_scale=(0.86, 0.90))
+        add_xform_box(bm, Matrix.Translation((px + sgn * 0.04, -0.18, 0.09)) @ Matrix.Rotation(foot_rot * 2.0, 4, 'Z'), (0.14, 0.22, 0.06), mat_idx=4, top_scale=(0.8, 0.8))
+        # A-frame weathered timber posts + darker charred bases + rusted iron joint bands
+        add_xform_box(bm, Matrix.Translation((px, -0.14, 0.72)) @ Matrix.Rotation(-0.20, 4, 'X'), (0.10, 0.10, 1.38), mat_idx=0, top_scale=(0.90, 0.90))
+        add_xform_box(bm, Matrix.Translation((px, 0.14, 0.72)) @ Matrix.Rotation(0.20, 4, 'X'), (0.10, 0.10, 1.38), mat_idx=4, top_scale=(0.90, 0.90))
+        add_xform_box(bm, Matrix.Translation((px, 0.0, 1.24)), (0.14, 0.16, 0.13), mat_idx=5)
+
+    # Slightly sagging / crooked crossbars with iron nails/straps & worn wooden pegs
+    add_xform_box(bm, Matrix.Translation((0.0, 0.0, 0.28)) @ Matrix.Rotation(-0.02, 4, 'Y'), (1.58, 0.14, 0.09), mat_idx=4)
+    add_xform_box(bm, Matrix.Translation((0.0, 0.0, 1.24)) @ Matrix.Rotation(0.035, 4, 'Y'), (1.64, 0.12, 0.10), mat_idx=0)
+    for peg_x in (-0.54, -0.22, 0.08, 0.36):
+        add_xform_box(bm, Matrix.Translation((peg_x, -0.08, 1.24)), (0.04, 0.09, 0.04), mat_idx=4)
+
+    # Battered iron end caps (slightly skewed)
     for sgn in (-1.0, 1.0):
-        add_xform_box(bm, Matrix.Translation((sgn * 0.72, 0.0, 1.38)), (0.16, 0.18, 0.10), mat_idx=1)
+        add_xform_box(bm, Matrix.Translation((sgn * 0.72, 0.0, 1.37)) @ Matrix.Rotation(sgn * 0.04, 4, 'Y'), (0.16, 0.18, 0.10), mat_idx=5, top_scale=(0.88, 0.88))
 
-    # 3 upright spears leaning cleanly against the rack
-    for i, sx in enumerate((-0.44, -0.10, 0.24)):
-        tilt = -0.10 + i * 0.02
-        s_xf = Matrix.Translation((sx, 0.06, 0.0)) @ Matrix.Rotation(tilt, 4, 'X')
-        add_spear(bm, s_xf, length=1.95 + (i % 2) * 0.12, mat_wood=0, mat_bronze=1, mat_cloth=2)
+    # 3 old spears resting unevenly against the sagging rack
+    spear_specs = (
+        (-0.44, 0.06, -0.10, 0.03, 1.94),
+        (-0.10, 0.07, -0.14, -0.05, 2.08),
+        (0.23, 0.05, -0.08, 0.02, 1.90),
+    )
+    for sx, sy, tilt_x, tilt_y, slen in spear_specs:
+        s_xf = Matrix.Translation((sx, sy, 0.0)) @ Matrix.Rotation(tilt_x, 4, 'X') @ Matrix.Rotation(tilt_y, 4, 'Y')
+        add_spear(bm, s_xf, length=slen, mat_wood=0, mat_metal=1, mat_leather=2, mat_rust=5, mat_wood_dk=4)
 
-    # Round bronze-rimmed shield leaning on the right end
+    # Battle-worn dark wood & rusted-iron shield (planked face, iron repair straps, dull boss)
     sh_xf = Matrix.Translation((0.52, -0.26, 0.44)) @ Matrix.Rotation(0.45, 4, 'X') @ Matrix.Rotation(-0.28, 4, 'Z')
-    add_xform_cyl(bm, sh_xf @ Matrix.Rotation(math.pi * 0.5, 4, 'X'), 0.42, 0.42, 0.06, segs=12, mat_idx=0)
-    add_xform_cyl(bm, sh_xf @ Matrix.Rotation(math.pi * 0.5, 4, 'X'), 0.45, 0.45, 0.04, segs=12, mat_idx=1)
-    add_xform_cyl(bm, sh_xf @ Matrix.Translation((0, -0.04, 0)) @ Matrix.Rotation(math.pi * 0.5, 4, 'X'), 0.11, 0.05, 0.06, segs=8, mat_idx=1)
+    # Heavy rusted iron rim + darker planked wood face
+    add_xform_cyl(bm, sh_xf @ Matrix.Rotation(math.pi * 0.5, 4, 'X'), 0.44, 0.44, 0.042, segs=10, mat_idx=5)
+    add_xform_cyl(bm, sh_xf @ Matrix.Rotation(math.pi * 0.5, 4, 'X'), 0.40, 0.40, 0.062, segs=10, mat_idx=4)
+    # Recessed weathered central plank & diagonal iron repair brace
+    add_xform_box(bm, sh_xf @ Matrix.Translation((0.0, -0.015, 0.0)), (0.70, 0.045, 0.22), mat_idx=0)
+    add_xform_box(bm, sh_xf @ Matrix.Translation((0.02, -0.035, 0.0)) @ Matrix.Rotation(0.35, 4, 'Y'), (0.74, 0.022, 0.07), mat_idx=5)
+    # Tarnished center shield boss with battered dimple
+    add_xform_cyl(bm, sh_xf @ Matrix.Translation((0, -0.048, 0)) @ Matrix.Rotation(math.pi * 0.5, 4, 'X'), 0.12, 0.055, 0.065, segs=8, mat_idx=1)
 
     finalize_export("arena_weapon_rack", bm, mats)
 
 
 def build_dry_bones():
     clear_scene()
-    m_bone = make_mat("mat_bone_bleached", (0.89, 0.84, 0.71), roughness=0.86)
-    m_bone_dk = make_mat("mat_bone_aged", (0.77, 0.69, 0.54), roughness=0.90)
+    m_bone = make_mat("mat_bone_bleached", (0.50, 0.45, 0.35), roughness=0.88)
+    m_bone_dk = make_mat("mat_bone_aged", (0.31, 0.26, 0.19), roughness=0.93)
     mats = [m_bone, m_bone_dk]
     bm = bmesh.new()
 
@@ -185,9 +210,9 @@ def build_dry_bones():
 
 def build_horned_skull():
     clear_scene()
-    m_bone = make_mat("mat_skull_ivory", (0.88, 0.82, 0.68), roughness=0.85)
-    m_horn = make_mat("mat_skull_horn", (0.48, 0.39, 0.28), roughness=0.80)
-    m_dark = make_mat("mat_skull_cavity", (0.16, 0.12, 0.09), roughness=0.95)
+    m_bone = make_mat("mat_skull_ivory", (0.50, 0.44, 0.34), roughness=0.88)
+    m_horn = make_mat("mat_skull_horn", (0.16, 0.11, 0.07), roughness=0.86)
+    m_dark = make_mat("mat_skull_cavity", (0.09, 0.06, 0.045), roughness=0.96)
     mats = [m_bone, m_horn, m_dark]
     bm = bmesh.new()
 
@@ -214,21 +239,25 @@ def build_horned_skull():
 
 def build_crossed_spears():
     clear_scene()
-    m_wood = make_mat("mat_spear_wood", (0.44, 0.29, 0.16), roughness=0.82)
-    m_bronze = make_mat("mat_spear_bronze", (0.74, 0.56, 0.24), roughness=0.40, metallic=0.70)
-    m_cloth = make_mat("mat_spear_cloth", (0.70, 0.27, 0.18), roughness=0.90)
-    m_stone = make_mat("mat_spear_cairn", (0.75, 0.60, 0.40), roughness=0.90)
-    mats = [m_wood, m_bronze, m_cloth, m_stone]
+    m_wood = make_mat("mat_spear_wood", (0.065, 0.036, 0.018), roughness=0.92)
+    m_metal = make_mat("mat_spear_tarnished", (0.068, 0.056, 0.040), roughness=0.78, metallic=0.38)
+    m_leather = make_mat("mat_spear_leather", (0.055, 0.020, 0.014), roughness=0.96)
+    m_stone = make_mat("mat_spear_cairn", (0.085, 0.064, 0.042), roughness=0.95)
+    m_wood_dk = make_mat("mat_spear_wood_dk", (0.032, 0.018, 0.010), roughness=0.95)
+    m_rust = make_mat("mat_spear_rust", (0.045, 0.024, 0.017), roughness=0.88, metallic=0.32)
+    m_stone_dk = make_mat("mat_spear_cairn_dk", (0.048, 0.036, 0.024), roughness=0.96)
+    mats = [m_wood, m_metal, m_leather, m_stone, m_wood_dk, m_rust, m_stone_dk]
     bm = bmesh.new()
 
-    # Small sandstone cairn anchoring the crossed spear shafts
-    add_xform_box(bm, Matrix.Translation((0.0, 0.0, 0.10)), (0.62, 0.48, 0.20), mat_idx=3, top_scale=(0.72, 0.72))
-    add_xform_box(bm, Matrix.Translation((-0.18, 0.08, 0.14)) @ Matrix.Rotation(0.3, 4, 'Z'), (0.28, 0.24, 0.20), mat_idx=3, top_scale=(0.75, 0.75))
-    add_xform_box(bm, Matrix.Translation((0.18, -0.06, 0.13)) @ Matrix.Rotation(-0.4, 4, 'Z'), (0.26, 0.22, 0.18), mat_idx=3, top_scale=(0.75, 0.75))
+    # Dark weathered multi-rock cairn anchoring the crossed spears
+    add_xform_box(bm, Matrix.Translation((0.0, 0.0, 0.10)), (0.64, 0.50, 0.20), mat_idx=3, top_scale=(0.70, 0.72))
+    add_xform_box(bm, Matrix.Translation((-0.20, 0.09, 0.14)) @ Matrix.Rotation(0.32, 4, 'Z'), (0.28, 0.24, 0.21), mat_idx=6, top_scale=(0.74, 0.74))
+    add_xform_box(bm, Matrix.Translation((0.19, -0.07, 0.13)) @ Matrix.Rotation(-0.42, 4, 'Z'), (0.26, 0.22, 0.19), mat_idx=3, top_scale=(0.74, 0.74))
+    add_xform_box(bm, Matrix.Translation((0.04, 0.14, 0.12)) @ Matrix.Rotation(0.18, 4, 'Y'), (0.22, 0.18, 0.15), mat_idx=6, top_scale=(0.70, 0.70))
 
-    # Twin crossed spears angled symmetrically
-    add_spear(bm, Matrix.Translation((-0.34, 0.03, 0.0)) @ Matrix.Rotation(0.38, 4, 'Y'), length=2.15, mat_wood=0, mat_bronze=1, mat_cloth=2)
-    add_spear(bm, Matrix.Translation((0.34, -0.03, 0.0)) @ Matrix.Rotation(-0.38, 4, 'Y'), length=2.15, mat_wood=0, mat_bronze=1, mat_cloth=2)
+    # Twin weathered crossed spears (one slightly more skewed)
+    add_spear(bm, Matrix.Translation((-0.34, 0.03, 0.0)) @ Matrix.Rotation(0.38, 4, 'Y'), length=2.15, mat_wood=0, mat_metal=1, mat_leather=2, mat_rust=5, mat_wood_dk=4)
+    add_spear(bm, Matrix.Translation((0.35, -0.04, 0.0)) @ Matrix.Rotation(-0.41, 4, 'Y') @ Matrix.Rotation(0.04, 4, 'X'), length=2.08, mat_wood=0, mat_metal=1, mat_leather=2, mat_rust=5, mat_wood_dk=4)
 
     finalize_export("arena_crossed_spears", bm, mats)
 

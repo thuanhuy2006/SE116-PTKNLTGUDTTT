@@ -276,6 +276,18 @@ func _run_tests() -> void:
 		_collect_meshes(p_inst, p_meshes)
 		if not _assert(not p_meshes.is_empty(), "%s has visual meshes" % pp.get_file()):
 			return
+		if pp.ends_with("arena_weapon_rack.tscn") or pp.ends_with("arena_crossed_spears.tscn"):
+			for pm in p_meshes:
+				if pm.mesh == null:
+					continue
+				for si in pm.mesh.get_surface_count():
+					var sm := pm.mesh.surface_get_material(si) as StandardMaterial3D
+					if sm != null:
+						var lum := sm.albedo_color.get_luminance()
+						if not _assert(lum <= 0.32, "%s mat '%s' darkened/aged luminance <= 0.32 (got %.2f)" % [pp.get_file(), sm.resource_name, lum]):
+							return
+						if not _assert(sm.roughness >= 0.65, "%s mat '%s' weathered matte roughness >= 0.65 (got %.2f)" % [pp.get_file(), sm.resource_name, sm.roughness]):
+							return
 		p_inst.queue_free()
 
 	test_root.queue_free()

@@ -3,14 +3,14 @@
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ypoxd"]
 resource_name = "mat_bone_bleached"
 cull_mode = 2
-albedo_color = Color(0.9499975, 0.92607486, 0.859696, 1)
-roughness = 0.86
+albedo_color = Color(0.735357, 0.7014107, 0.6262097, 1)
+roughness = 0.88
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nxg0f"]
 resource_name = "mat_bone_aged"
 cull_mode = 2
-albedo_color = Color(0.89114326, 0.8488706, 0.7611122, 1)
-roughness = 0.9
+albedo_color = Color(0.59261936, 0.54685426, 0.47312066, 1)
+roughness = 0.93
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_03gbb"]
 _surfaces = [{
@@ -66,7 +66,7 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_03gbb")
 
-[node name="ArenaDryBones" type="Node3D" unique_id=1585705783]
+[node name="ArenaDryBones" type="Node3D" unique_id=1921083744]
 
-[node name="Visual" type="MeshInstance3D" parent="." unique_id=346497917]
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=762365134]
 mesh = SubResource("ArrayMesh_r6eur")
