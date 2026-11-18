@@ -58,6 +58,12 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"arena_dry_bones.tscn",
 	"arena_horned_skull.tscn",
 	"arena_crossed_spears.tscn",
+	"oasis_reed_clump.tscn",
+	"oasis_water_lily_patch.tscn",
+	"oasis_date_palm_cluster.tscn",
+	"oasis_shore_rocks.tscn",
+	"oasis_floating_crates.tscn",
+	"oasis_floating_plank.tscn",
 	"res://entities/objects/desert/torn_tent_large.tscn",
 	"res://entities/objects/desert/torn_tent_small.tscn",
 	"res://entities/objects/desert/desert_extinguished_campfire.tscn",
@@ -98,6 +104,12 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"res://entities/objects/desert/arena_dry_bones.tscn",
 	"res://entities/objects/desert/arena_horned_skull.tscn",
 	"res://entities/objects/desert/arena_crossed_spears.tscn",
+	"res://entities/objects/desert/oasis_reed_clump.tscn",
+	"res://entities/objects/desert/oasis_water_lily_patch.tscn",
+	"res://entities/objects/desert/oasis_date_palm_cluster.tscn",
+	"res://entities/objects/desert/oasis_shore_rocks.tscn",
+	"res://entities/objects/desert/oasis_floating_crates.tscn",
+	"res://entities/objects/desert/oasis_floating_plank.tscn",
 ]
 
 const C_SAND_LIGHT := Color(0.93, 0.84, 0.65)

@@ -49,6 +49,10 @@ extends Node3D
 		end_width = v
 		_rebuild()
 @export var taper_length := 2.5
+@export var is_lake := false:
+	set(v):
+		is_lake = v
+		_rebuild()
 ## Vật liệu gốc (flow_water_material.tres) – nhân bản cho từng dòng
 @export var material: ShaderMaterial:
 	set(v):
@@ -86,6 +90,12 @@ func _rebuild() -> void:
 		m.set_shader_parameter(&"end_foam", end_foam)
 		m.set_shader_parameter(&"start_fade", start_fade)
 		m.set_shader_parameter(&"end_fade", end_fade)
+		m.set_shader_parameter(&"bank_slowdown", 0.0)
+		m.set_shader_parameter(&"is_lake", is_lake)
+		if is_lake:
+			m.render_priority = -1
+			m.set_shader_parameter(&"ripple_height", 0.012)
+			m.set_shader_parameter(&"streak_amount", 0.18)
 		_mi.material_override = m
 
 

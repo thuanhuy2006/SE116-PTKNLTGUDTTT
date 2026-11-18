@@ -24,10 +24,14 @@ const S_RUIN_PILLAR := "res://entities/objects/desert/ruin_pillar.tscn"
 const S_BROKEN_PIER := "res://entities/objects/desert/broken_wooden_pier.tscn"
 const S_RUINED_HOUSE_A := "res://entities/objects/desert/ruined_house_a.tscn"
 const S_RUINED_HOUSE_B := "res://entities/objects/desert/ruined_house_b.tscn"
+const S_OASIS_PALM_CLUSTER := "res://entities/objects/desert/oasis_date_palm_cluster.tscn"
+const S_OASIS_SHORE_ROCKS := "res://entities/objects/desert/oasis_shore_rocks.tscn"
 
 # Scenes không va chạm (MultiMesh batch)
 const S_GRASS := "res://entities/objects/desert/desert_grass.tscn"
 const S_SHRUB := "res://entities/objects/desert/desert_shrub.tscn"
+const S_OASIS_REED := "res://entities/objects/desert/oasis_reed_clump.tscn"
+const S_OASIS_LILY := "res://entities/objects/desert/oasis_water_lily_patch.tscn"
 
 var b   # DesertV3Builder
 var rng := RandomNumberGenerator.new()
@@ -59,6 +63,10 @@ func _scene_radius(path: String, scale_f: float = 1.0) -> float:
 		return 4.3 * scale_f
 	if path.contains("ruined_house"):
 		return 4.8 * scale_f
+	if path.contains("oasis_date_palm_cluster"):
+		return 2.2 * scale_f
+	if path.contains("oasis_shore_rocks"):
+		return 1.5 * scale_f
 	if path.contains("palm_"):
 		return 2.8 * scale_f
 	if path.contains("sandstone_boulder"):
@@ -209,17 +217,85 @@ func _is_on_path(x: float, z: float, margin: float = 2.5) -> bool:
 # 2. Fixed Landmarks
 # =====================================================================
 
-## Đặt các mốc cảnh quan cố định (Cầu cảng Ốc Đảo, Nhà cổ đổ nát, Hàng cột tàn tích)
+## Đặt các mốc cảnh quan cố định (Cầu cảng Ốc Đảo, Đảo Trung Tâm, Cửa sông, Nhà cổ đổ nát, Hàng cột tàn tích)
 func _place_fixed_landmarks(b_in: RefCounted) -> void:
-	# Cầu cảng gỗ gãy ở bờ Tây Nam hồ Ốc Đảo (tránh đè đá bước & lệch tầm nhìn):
-	# HoOcDao tâm (18, 42), đặt lệch xuống bờ Tây Nam (6.5, 51.5), mặt nước y = 2.72m
-	var xf_pier := Transform3D(Basis().rotated(Vector3.UP, deg_to_rad(35.0)), Vector3(6.5, 2.75, 51.5))
+	# Cầu cảng gỗ gãy ở bờ Tây Nam hồ Ốc Đảo mới (tránh đè tuyến Parkour & lộ rõ trên mặt hồ):
+	var xf_pier := Transform3D(Basis().rotated(Vector3.UP, deg_to_rad(35.0)), Vector3(8.5, 2.75, 56.5))
 	_add_item(S_BROKEN_PIER, xf_pier, true)
+
+	# 1. Trang trí Đảo Trung Tâm OasisCenterIsland (27.0, 48.0) - đặt vành ngoài cách tâm đảo >= 4.7m
+	var island_palms := [
+		[Vector3(31.2, 3.0, 45.2), 0.4, 0.90],
+		[Vector3(23.2, 3.0, 50.8), 2.3, 0.85],
+	]
+	for ip in island_palms:
+		var p_pos: Vector3 = ip[0]
+		if _can_place_solid_scene(S_OASIS_PALM_CLUSTER, p_pos.x, p_pos.z, float(ip[2])):
+			var py: float = b_in.terrain_height_at(p_pos.x, p_pos.z)
+			_add_item(S_OASIS_PALM_CLUSTER, Transform3D(Basis().rotated(Vector3.UP, float(ip[1])).scaled(Vector3.ONE * float(ip[2])), Vector3(p_pos.x, py, p_pos.z)), true)
+
+	var island_rocks := [
+		[Vector3(32.6, 2.75, 49.2), 1.1, 0.90],
+		[Vector3(26.5, 2.75, 53.4), -0.5, 0.85],
+	]
+	for ir in island_rocks:
+		var r_pos: Vector3 = ir[0]
+		if _can_place_solid_scene(S_OASIS_SHORE_ROCKS, r_pos.x, r_pos.z, float(ir[2])):
+			_add_item(S_OASIS_SHORE_ROCKS, Transform3D(Basis().rotated(Vector3.UP, float(ir[1])).scaled(Vector3.ONE * float(ir[2])), r_pos), true)
+
+	var island_reeds := [
+		[Vector3(32.8, 2.85, 43.4), 0.85],
+		[Vector3(33.6, 2.85, 47.0), 0.95],
+		[Vector3(30.0, 2.85, 53.2), 0.90],
+		[Vector3(22.4, 2.85, 52.8), 0.85],
+		[Vector3(21.2, 2.85, 48.2), 0.90],
+		[Vector3(27.8, 2.85, 42.2), 0.85],
+	]
+	for rd in island_reeds:
+		var rd_pos: Vector3 = rd[0]
+		_add_batched(S_OASIS_REED, rd_pos, float(rd[1]))
+
+	var island_flora := [
+		[S_GRASS, Vector3(29.8, 3.0, 44.0), 1.0],
+		[S_SHRUB, Vector3(31.8, 3.0, 47.6), 0.85],
+		[S_GRASS, Vector3(24.4, 3.0, 52.2), 1.1],
+		[S_SHRUB, Vector3(21.8, 3.0, 49.5), 0.8],
+		[S_GRASS, Vector3(29.2, 3.0, 51.8), 0.95],
+		[S_GRASS, Vector3(25.2, 3.0, 43.2), 1.0],
+	]
+	for fl in island_flora:
+		var f_pos: Vector3 = fl[1]
+		var fy: float = b_in.terrain_height_at(f_pos.x, f_pos.z)
+		_add_batched(fl[0], Vector3(f_pos.x, fy, f_pos.z), float(fl[2]))
+
+	# 2. Thảm hoa súng nổi trên mặt hồ HoOcDao (tránh tuyến Parkour Tây Bắc)
+	var lake_lilies := [
+		[8.2, 43.5, 0.95], [9.5, 51.0, 1.05], [13.8, 56.5, 1.00], [19.5, 59.8, 0.90],
+		[26.8, 60.5, 1.10], [34.5, 59.0, 0.95], [40.8, 55.2, 1.05], [44.2, 47.5, 0.95],
+		[42.5, 39.2, 1.00], [36.0, 34.0, 0.90], [27.2, 33.5, 1.05], [19.0, 34.2, 0.90],
+		[19.8, 51.5, 0.95], [35.5, 49.0, 1.00],
+	]
+	for ll in lake_lilies:
+		_add_batched(S_OASIS_LILY, Vector3(float(ll[0]), 2.71, float(ll[1])), float(ll[2]))
+
+	# 3. Cụm đá sa thạch ngập nước ở 2 cửa sông hợp lưu & các mũi bờ hồ HoOcDao
+	var shore_rocks := [
+		[Vector3(6.2, 2.68, 48.5), 0.6, 0.95],
+		[Vector3(16.5, 2.68, 31.2), -0.4, 0.90],
+		[Vector3(36.5, 2.68, 31.5), 1.2, 1.05],
+		[Vector3(47.2, 2.68, 42.5), 2.1, 1.00],
+		[Vector3(43.0, 2.68, 60.2), -1.1, 1.10],
+		[Vector3(20.5, 2.68, 63.0), 0.3, 0.95],
+	]
+	for sr in shore_rocks:
+		var s_pos: Vector3 = sr[0]
+		var s_scale: float = float(sr[2])
+		if _can_place_solid_scene(S_OASIS_SHORE_ROCKS, s_pos.x, s_pos.z, s_scale):
+			_add_item(S_OASIS_SHORE_ROCKS, Transform3D(Basis().rotated(Vector3.UP, float(sr[1])).scaled(Vector3.ONE * s_scale), s_pos), true)
 
 	# Nhà cổ đổ nát ở Cao Nguyên Tàn Tích (dãn cách rõ ràng với Dials, Cột tàn tích & Đường mòn)
 	var houses := [
 		[S_RUINED_HOUSE_A, Vector2(30.5, -14.5), 0.25],
-		[S_RUINED_HOUSE_B, Vector2(50.5, 9.5), -0.35],
 	]
 	for h in houses:
 		var h_pos: Vector2 = h[1]
@@ -249,16 +325,81 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 			continue
 		_add_item(S_RUIN_PILLAR, Transform3D(Basis().rotated(Vector3.UP, rot).scaled(Vector3.ONE * sc), Vector3(cp.x, yp, cp.y)), true)
 
+	# 4. Cây xanh, xương rồng và bụi cỏ quanh Khu Nghỉ Chân Bắc Hồ (x in [-1, 20], z in [-24, 4], h = 2 / y = 5.0m)
+	# Lưu ý: _can_place_solid_scene chỉ kiểm tra _solid_obstacles (Buildings/Gameplay + Solid đã đặt), không bị WALK_CLEAR_CIRCLES chặn.
+	var settlement_solids := [
+		[S_OASIS_PALM_CLUSTER, 12.5, 2.0, 0.8, 0.85],   # Bờ Nam nhìn ra suối & cầu
+		[S_PALM_TWIN, 19.5, -9.2, -0.6, 0.90],          # Góc Đông Nam nhà 1F (dịch khỏi mái hiên, cách tâm nhà 6.82m)
+		[S_PALM, -0.9, -18.6, 1.2, 0.95],               # Rìa Tây Bắc sạp hàng (cách tâm sạp 7.32m)
+		[S_PALM, 19.9, -19.0, -1.1, 0.90],              # Rìa Đông Bắc giữa nhà 1F (6.51m) & lều nhỏ (5.06m)
+		[S_CACTUS_CLUSTER, 16.8, 2.5, 0.4, 0.95],       # Góc Đông Nam bờ cao
+		[S_AGAVE, 12.2, -9.8, 0.5, 0.85],               # Cụm agave sân Nam nhà 1F
+		[S_AGAVE, 3.5, -17.2, 1.9, 0.85],               # Cụm agave sau sạp hàng Bazaar
+		[S_AGAVE, 8.0, -23.0, -0.7, 0.85],              # Cụm agave rìa Bắc bên Tây lối lên North Stair
+		[S_AGAVE, 8.5, 2.2, 0.9, 0.90],                 # Cụm agave bờ Nam nhìn xuống thác SongBac_T2
+	]
+	for ss in settlement_solids:
+		var s_path: String = ss[0]
+		var sx: float = float(ss[1])
+		var sz: float = float(ss[2])
+		var s_rot: float = float(ss[3])
+		var s_scale: float = float(ss[4])
+		if _is_water(sx, sz) or (b_in != null and b_in.has_method("is_near_water") and b_in.is_near_water(sx, sz, 1.8)):
+			continue
+		var sy: float = b_in.terrain_height_at(sx, sz)
+		if sy <= L.VOID_Y + 0.5:
+			continue
+		if _can_place_solid_scene(s_path, sx, sz, s_scale):
+			_add_item(s_path, Transform3D(Basis().rotated(Vector3.UP, s_rot).scaled(Vector3.ONE * s_scale), Vector3(sx, sy, sz)), true)
+
+	var settlement_flora := [
+		# Cụm sân Nam nhà 1F (quanh ~(12.8, -11.0))
+		[S_SHRUB, 12.6, -10.5, 0.85],
+		[S_GRASS, 13.5, -9.8, 1.05],
+		[S_GRASS, 11.5, -10.3, 0.95],
+		# Cụm sau sạp hàng Bazaar (quanh ~(4.2, -15.2))
+		[S_SHRUB, 4.2, -15.8, 0.85],
+		[S_GRASS, 3.4, -16.1, 1.00],
+		[S_GRASS, 4.6, -16.6, 0.95],
+		# Cụm rìa Bắc & rìa Đông lều (tránh trục đường (9.5,-19.5)->(14,-25.5))
+		[S_SHRUB, 8.4, -23.5, 0.80],
+		[S_GRASS, 7.3, -23.3, 1.05],
+		[S_SHRUB, 18.6, -22.4, 0.80],
+		[S_GRASS, 19.1, -21.2, 0.95],
+		# Vành đai bờ Nam & chân các cây cọ (quanh ~(8.5, 2.2) .. (16.8, 2.5))
+		[S_SHRUB, 7.8, 1.7, 0.85],
+		[S_GRASS, 9.3, 2.5, 1.10],
+		[S_GRASS, 11.6, 2.5, 1.05],
+		[S_SHRUB, 13.6, 1.6, 0.85],
+		[S_GRASS, 15.8, 2.7, 1.00],
+		[S_SHRUB, 17.5, 1.8, 0.80],
+		[S_GRASS, 18.8, -8.5, 1.00],
+		[S_SHRUB, 19.8, -10.3, 0.78],
+		[S_GRASS, 19.3, -18.2, 0.95],
+		[S_SHRUB, -0.9, -17.4, 0.82],
+		[S_GRASS, -0.2, -17.9, 1.00],
+	]
+	for sf in settlement_flora:
+		var f_path: String = sf[0]
+		var fx: float = float(sf[1])
+		var fz: float = float(sf[2])
+		if _is_water(fx, fz):
+			continue
+		var fy: float = b_in.terrain_height_at(fx, fz)
+		if fy <= L.VOID_Y + 0.5:
+			continue
+		_add_batched(f_path, Vector3(fx, fy, fz), float(sf[3]))
+
 
 # =====================================================================
 # 3. Oasis Flora Scatter
 # =====================================================================
 
-## Rải thực vật Ốc Đảo: Cây cọ, agave, cỏ, bụi trong vành đai màu mỡ 2.4m .. 7.5m quanh mặt nước
+## Rải thực vật Ốc Đảo 2 tầng: Sát mép nước (0.4..2.4m: lau sậy, cỏ, đá bờ) và vành đai màu mỡ (2.4..8.5m: cọ chà là, cọ, agave)
 func _scatter_oasis_flora(b_in: RefCounted, rng_in: RandomNumberGenerator) -> void:
 	var water_zones := [
 		# [x0, x1, z0, z1]
-		[-8.0, 50.0, 16.0, 68.0],     # Hồ Ốc Đảo
+		[-8.0, 60.0, 16.0, 76.0],     # Hồ Ốc Đảo mở rộng 1.5x
 		[-102.0, -78.0, 32.0, 54.0],  # Ao Làng
 	]
 
@@ -268,17 +409,35 @@ func _scatter_oasis_flora(b_in: RefCounted, rng_in: RandomNumberGenerator) -> vo
 				var px := float(gx) + rng_in.randf_range(-0.7, 0.7)
 				var pz := float(gz) + rng_in.randf_range(-0.7, 0.7)
 
-				# Bắt buộc: KHÔNG ở trong nước, KHÔNG ở mép dốc 0..2.4m, và PHẢI gần nước 2.4..7.5m
 				if _is_water(px, pz):
 					continue
-				if b_in.is_near_water(px, pz, 2.4):
-					continue
-				if not b_in.is_near_water(px, pz, 7.5):
+				if not _is_clear_of_structures(px, pz):
 					continue
 
-				if not _is_flat_enough(b_in, px, pz, 0.38):
+				# Tầng 1: Sát mép nước (0.4m .. 2.4m) — lau sậy, cỏ & cụm đá bờ nước
+				if b_in.is_near_water(px, pz, 2.4):
+					if b_in.is_near_water(px, pz, 0.4):
+						continue
+					if _is_on_path(px, pz, 1.8):
+						continue
+					var y1: float = b_in.terrain_height_at(px, pz)
+					if y1 <= L.VOID_Y + 0.5:
+						continue
+					var pos1 := Vector3(px, y1, pz)
+					if rng_in.randf() < 0.55:
+						_add_batched(S_OASIS_REED, pos1, rng_in.randf_range(0.85, 1.25))
+					if rng_in.randf() < 0.45:
+						_add_batched(S_GRASS, pos1 + Vector3(rng_in.randf_range(-0.35, 0.35), 0, rng_in.randf_range(-0.35, 0.35)), rng_in.randf_range(0.8, 1.25))
+					if rng_in.randf() < 0.14 and _is_flat_enough(b_in, px, pz, 0.55):
+						var sr_sc := rng_in.randf_range(0.75, 1.1)
+						if _can_place_solid_scene(S_OASIS_SHORE_ROCKS, px, pz, sr_sc):
+							_add_item(S_OASIS_SHORE_ROCKS, Transform3D(Basis().rotated(Vector3.UP, rng_in.randf() * TAU).scaled(Vector3.ONE * sr_sc), pos1), true)
 					continue
-				if not _is_clear_of_structures(px, pz):
+
+				# Tầng 2: Vành đai màu mỡ (2.4m .. 8.5m)
+				if not b_in.is_near_water(px, pz, 8.5):
+					continue
+				if not _is_flat_enough(b_in, px, pz, 0.38):
 					continue
 				if _is_on_path(px, pz, 2.0):
 					continue
@@ -286,15 +445,21 @@ func _scatter_oasis_flora(b_in: RefCounted, rng_in: RandomNumberGenerator) -> vo
 				var y: float = b_in.terrain_height_at(px, pz)
 				var pos := Vector3(px, y, pz)
 
-				# Cỏ và bụi sa mạc batched
+				# Cỏ, lau sậy & bụi sa mạc batched
 				if rng_in.randf() < 0.65:
 					_add_batched(S_GRASS, pos, rng_in.randf_range(0.8, 1.3))
+				if rng_in.randf() < 0.22:
+					_add_batched(S_OASIS_REED, pos + Vector3(rng_in.randf_range(-0.4, 0.4), 0, rng_in.randf_range(-0.4, 0.4)), rng_in.randf_range(0.8, 1.15))
 				if rng_in.randf() < 0.40:
 					_add_batched(S_SHRUB, pos + Vector3(rng_in.randf_range(-0.4, 0.4), 0, rng_in.randf_range(-0.4, 0.4)), rng_in.randf_range(0.7, 1.2))
 
-				# Cây cọ, agave và tảng đá solid (dùng bán kính thực tránh đâm xuyên tán/thân)
+				# Cụm cọ chà là, cây cọ, agave và đá bờ solid
 				var roll := rng_in.randf()
-				if roll < 0.24:
+				if roll < 0.09:
+					var cl_sc := rng_in.randf_range(0.85, 1.15)
+					if _can_place_solid_scene(S_OASIS_PALM_CLUSTER, px, pz, cl_sc):
+						_add_item(S_OASIS_PALM_CLUSTER, Transform3D(Basis().rotated(Vector3.UP, rng_in.randf() * TAU).scaled(Vector3.ONE * cl_sc), pos), true)
+				elif roll < 0.24:
 					var palm_scene := S_PALM if rng_in.randf() < 0.6 else S_PALM_TWIN
 					var sc := rng_in.randf_range(0.85, 1.25)
 					if _can_place_solid_scene(palm_scene, px, pz, sc):
@@ -304,9 +469,10 @@ func _scatter_oasis_flora(b_in: RefCounted, rng_in: RandomNumberGenerator) -> vo
 					if _can_place_solid_scene(S_AGAVE, px, pz, sc):
 						_add_item(S_AGAVE, Transform3D(Basis().rotated(Vector3.UP, rng_in.randf() * TAU).scaled(Vector3.ONE * sc), pos), true)
 				elif roll < 0.52:
-					var sc := rng_in.randf_range(0.75, 1.3)
-					if _can_place_solid_scene(S_BOULDER, px, pz, sc):
-						_add_item(S_BOULDER, Transform3D(Basis().rotated(Vector3.UP, rng_in.randf() * TAU).scaled(Vector3.ONE * sc), pos), true)
+					var rock_scene := S_OASIS_SHORE_ROCKS if rng_in.randf() < 0.45 else S_BOULDER
+					var sc := rng_in.randf_range(0.75, 1.2)
+					if _can_place_solid_scene(rock_scene, px, pz, sc):
+						_add_item(rock_scene, Transform3D(Basis().rotated(Vector3.UP, rng_in.randf() * TAU).scaled(Vector3.ONE * sc), pos), true)
 
 
 # =====================================================================
@@ -404,7 +570,7 @@ func _scatter_open_dunes(b_in: RefCounted, rng_in: RandomNumberGenerator) -> voi
 
 			# Bỏ qua các khu vực đã có rải đồ riêng
 			var p2 := Vector2(px, pz)
-			if p2.distance_to(Vector2(22.0, 42.0)) <= 32.0:
+			if p2.distance_to(Vector2(27.0, 48.0)) <= 36.0:
 				continue
 			if p2.distance_to(Vector2(42.0, -4.0)) <= 24.0:
 				continue

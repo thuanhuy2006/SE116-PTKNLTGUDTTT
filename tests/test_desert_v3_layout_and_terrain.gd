@@ -173,21 +173,28 @@ func _run_test() -> void:
 				success = false
 		decor_root.free()
 
-	# 7. Kiểm tra các mở rộng Task 1 (ISLANDS, BRIDGES, STAIRS, ENCLOSURES, NWLockedZone, ARENAS x14, Clearances)
-	print("[7/7] Kiểm tra Task 1: Đảo, Cầu, Bậc thang, Vách đá 3 mặt, 14 Arenas & Clearances...")
+	# 7. Kiểm tra các mở rộng Task 1 (ISLANDS, BRIDGES, STAIRS, ENCLOSURES, Vùng Trũng Tây-Bắc Stage 1, ARENAS x11, Clearances)
+	print("[7/7] Kiểm tra Task 1 (Stage 1): Đảo, Cầu, Bậc thang, Vách đá 3 mặt, Vùng Trũng Tây-Bắc, 11 Arenas & Clearances...")
 	# 7a. Islands trên mặt nước (y=3.0m) & Spawn khô ráo
 	var ao_isl_h := tdata.height_at(-94.5, 38.5)
-	var oc_isl_h := tdata.height_at(18.0, 42.0)
+	var oc_isl_h := tdata.height_at(27.0, 48.0)
 	var spawn_h := tdata.height_at(L.SPAWN.x, L.SPAWN.z)
 	print("  ✓ AoLangIsland=%.2fm, OasisCenterIsland=%.2fm, Spawn=%.2fm" % [ao_isl_h, oc_isl_h, spawn_h])
 	if absf(ao_isl_h - 3.0) > 0.1 or absf(oc_isl_h - 3.0) > 0.1 or absf(spawn_h - 3.0) > 0.1:
 		push_error("Đảo hoặc Spawn bị sai cao độ!")
 		success = false
-	for probe in [Vector2(-100.0, 38.5), Vector2(-94.5, 33.5), Vector2(10.0, 42.0), Vector2(27.0, 42.0), Vector2(18.0, 34.0), Vector2(18.0, 49.5)]:
+	for probe in [Vector2(-100.0, 38.5), Vector2(-94.5, 33.5), Vector2(14.0, 48.0), Vector2(40.0, 48.0), Vector2(27.0, 36.0), Vector2(27.0, 59.5)]:
 		var wh := tdata.height_at(probe.x, probe.y)
 		if wh > 1.5:
 			push_error("Kênh nước quanh đảo tại %s không chìm dưới nước (h=%.2fm)!" % [str(probe), wh])
 			success = false
+	# Stage 1: Kênh nước HoThuyLoi trong Vùng Trũng Tây-Bắc phải chìm dưới nước (<= 1.5m)
+	var htl_y := tdata.height_at(-61.0, -56.5)
+	if htl_y > 1.5:
+		push_error("Kênh nước HoThuyLoi tại (-61.0, -56.5) không chìm dưới nước (h=%.2fm > 1.5m)!" % htl_y)
+		success = false
+	else:
+		print("  ✓ HoThuyLoi (-61.0, -56.5)=%.2fm (<= 1.5m)" % htl_y)
 
 	# 7b. Bridges: 2 đầu khớp cao độ h_bank, giữa cầu nằm trên lòng sông
 	for br in L.BRIDGES:
@@ -227,7 +234,7 @@ func _run_test() -> void:
 			push_error("Nền gạch Làng/Đền/Kim Tự Tháp tại %s bị mất (paving=%d)!" % [str(pav_pt), pv_g])
 			success = false
 
-	# 7d. Enclosures (Secret01..04) + NWLockedZone: vách 3 mặt + 2 cánh cổ họng >= +8m
+	# 7d. Enclosures (Secret01, 03, 04) (Stage 1: tạm bỏ NWLockedZone): vách 3 mặt + 2 cánh cổ họng >= +8m
 	for enc: Dictionary in L.ENCLOSURES:
 		var fc: Vector2 = enc["floor_center"]
 		var mc: Vector2 = enc["mouth_center"]
@@ -310,23 +317,12 @@ func _run_test() -> void:
 	if s02_ok:
 		print("  ✓ Secret02 mở rộng (Tây+Bắc), cổng Nam, SE bắn súng, vành đai chống nhảy tường 5.60m & thềm Checkpoint đều chuẩn")
 
-	var nw: Dictionary = L.NW_LOCKED_CANYON
-	var nw_sanc := tdata.height_at(-90.0, -56.0)
-	var nw_throat := tdata.height_at(-68.0, -32.0)
-	var nw_walls := [Vector2(-110.0, -56.0), Vector2(-90.0, -74.0), Vector2(-90.0, -37.0), Vector2(-69.0, -56.0), Vector2(-65.0, -35.0), Vector2(-71.0, -29.0)]
-	if absf(nw_sanc - 7.0) > 0.1 or absf(nw_throat - 7.0) > 0.1:
-		push_error("NWLockedZone sàn hoặc cổ họng sai cao độ: %.2f / %.2f" % [nw_sanc, nw_throat])
-		success = false
-	for wp in nw_walls:
-		var yw := tdata.height_at(wp.x, wp.y)
-		if yw < 10.85:
-			push_error("NWLockedZone vách đá tại %s bị tụt %.2fm (< 11.0m)!" % [str(wp), yw])
-			success = false
-	print("  ✓ NWLockedZone: sàn=%.2fm, cổ họng=%.2fm, 3 vách + 2 cánh=11.0m (đã hạ thấp tránh che camera)" % [nw_sanc, nw_throat])
+	# Stage 1: Tạm bỏ kiểm tra NW_LOCKED_CANYON trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 
-	# 7e. 14 Arenas + Terraces + Khu 17 QuangTruongCapTruot
-	if L.ARENAS.size() != 14:
-		push_error("ARENAS phải có đủ 14 đấu trường, hiện có %d" % L.ARENAS.size())
+	# 7e. 11 Arenas (Stage 1) + Terraces + Vùng Trũng Tây-Bắc (NW Basin) + Khu 17 QuangTruongCapTruot
+	# Stage 1: Tạm bỏ Arena02/10/11 trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
+	if L.ARENAS.size() != 11:
+		push_error("ARENAS phải có đủ 11 đấu trường trong Stage 1, hiện có %d" % L.ARENAS.size())
 		success = false
 	for ar in L.ARENAS:
 		var ar_id: String = ar[0]
@@ -349,12 +345,16 @@ func _run_test() -> void:
 
 	var qcap_y := tdata.height_at(110.0, 44.0)
 	var conc_y := tdata.height_at(-42.0, 25.0)
-	var dam_y := tdata.height_at(-34.0, -48.0)
 	var thac_y := tdata.height_at(-3.5, -50.0)
-	if absf(qcap_y - 5.0) > 0.1 or absf(conc_y - 5.0) > 0.1 or absf(dam_y - 7.0) > 0.1 or absf(thac_y - 11.0) > 0.1:
-		push_error("Thềm mới sai cao độ: CapTruot=%.2f ConCat=%.2f Dam=%.2f Thac=%.2f" % [qcap_y, conc_y, dam_y, thac_y])
+	# Stage 1: Tạm bỏ dam_y (-34.0, -48.0) trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3;
+	# kiểm tra các nền mới của Vùng Trũng Tây-Bắc (NW Basin) ở 3.0m
+	var basin_y := tdata.height_at(-60.0, -40.0)
+	var fan_pad_y := tdata.height_at(-72.0, -22.0)
+	var gun_pad_y := tdata.height_at(-86.0, -56.0)
+	if absf(qcap_y - 5.0) > 0.1 or absf(conc_y - 5.0) > 0.1 or absf(thac_y - 11.0) > 0.1 or absf(basin_y - 3.0) > 0.1 or absf(fan_pad_y - 3.0) > 0.1 or absf(gun_pad_y - 3.0) > 0.1:
+		push_error("Thềm mới sai cao độ: CapTruot=%.2f ConCat=%.2f Thac=%.2f NWBasin=%.2f FanPad=%.2f GunPad=%.2f" % [qcap_y, conc_y, thac_y, basin_y, fan_pad_y, gun_pad_y])
 		success = false
-	print("  ✓ Terraces: CapTruot=%.2fm, ConCat=%.2fm, Dam=%.2fm, Thac=%.2fm" % [qcap_y, conc_y, dam_y, thac_y])
+	print("  ✓ Terraces: CapTruot=%.2fm, ConCat=%.2fm, Thac=%.2fm, NWBasin=%.2fm, FanPad=%.2fm, GunPad=%.2fm" % [qcap_y, conc_y, thac_y, basin_y, fan_pad_y, gun_pad_y])
 
 	# 7f. Decor Solid KHÔNG đè vào Arenas, Islands centers, Enclosures, Zipline corridor, hay Puzzle/Wheel Terraces
 	var decor_chk := decor_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
@@ -365,7 +365,7 @@ func _run_test() -> void:
 		var z_hw: float = float(L.ZIPLINE_CORRIDOR[2])
 		var special_clears := [
 			["ConCat_PuzzleTerrace", Vector2(-42.0, 25.0), 5.0],
-			["SuonNuiBac_Dam", Vector2(-32.0, -48.0), 6.0],
+			# Stage 1: Tạm bỏ SuonNuiBac_Dam trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 			["ThacNuocDen_Terrace", Vector2(-3.5, -50.0), 6.0],
 			["SongNam_WaterWheel", Vector2(-29.0, 48.5), 4.5],
 			["QuangTruongCapTruot", Vector2(110.0, 44.0), 9.0],
@@ -382,7 +382,7 @@ func _run_test() -> void:
 						push_error("Decor solid %s (%s) chắn tâm đảo %s!" % [ch.name, str(p2), isl[0]])
 						success = false
 				if L.is_in_enclosure_interior(p2.x, p2.y, 0.5):
-					push_error("Decor solid %s (%s) đè vào Secret/NWLocked interior!" % [ch.name, str(p2)])
+					push_error("Decor solid %s (%s) đè vào Secret enclosure interior!" % [ch.name, str(p2)])
 					success = false
 				if p2.distance_to(Geometry2D.get_closest_point_to_segment(p2, z_a, z_b)) < z_hw:
 					push_error("Decor solid %s (%s) chắn hành lang Zipline!" % [ch.name, str(p2)])
@@ -392,7 +392,7 @@ func _run_test() -> void:
 						push_error("Decor solid %s (%s) đè vào %s!" % [ch.name, str(p2), sc[0]])
 						success = false
 	decor_chk.free()
-	print("  ✓ Decor Solid sạch 100%% quanh 14 Arenas, Đảo, Secret/NWLocked, Zipline & Puzzle Terraces")
+	print("  ✓ Decor Solid sạch 100%% quanh 11 Arenas (Stage 1), Đảo, Secret/NWBasin, Zipline & Puzzle Terraces")
 
 	# 7g. Thác nước SongBac: bờ đất tầng trên ôm hết đầu thác (không hở cánh nước lơ lửng) & FlowWater trên không thò quá mép thác
 	var fall_specs := [
@@ -477,6 +477,9 @@ func _run_test() -> void:
 		var lk_mat := lk_mi.material_override as ShaderMaterial if lk_mi != null else null
 		if lk_mat == null or lk_mat.render_priority >= 0 or float(lk_mat.get_shader_parameter(&"ripple_height")) > 0.015:
 			push_error("Hồ %s phải có render_priority < 0 và ripple_height <= 0.015 để không chọc xuyên qua sông" % lk_name)
+			success = false
+		if lk_node == null or not bool(lk_node.get("is_lake")) or lk_mat == null or not bool(lk_mat.get_shader_parameter(&"is_lake")):
+			push_error("Hồ %s phải bật is_lake = true trên cả node FlowWater và ShaderMaterial" % lk_name)
 			success = false
 	print("  ✓ Tất cả các sông chảy đều toàn bề rộng & giao điểm sông-hồ hòa mượt")
 

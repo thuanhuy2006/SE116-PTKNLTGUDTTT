@@ -1,10 +1,10 @@
 extends SceneTree
 
-## Automated Verification Test toàn diện cho Desert Region V3
+## Automated Verification Test toàn diện cho Desert Region V3 (Stage 1)
 ## Kiểm tra địa hình, bố cục, 2 hố quiz ray, Đại Cổng Kim Tự Tháp,
-## 14 đấu trường (Arena01..14), 3 Main Puzzles + 5 GDD Puzzle Clusters,
-## AncientZipline (Khu 17), 4 khu ẩn vũ khí + NWLockedZone 4 tầng,
-## 16 Reward Vaults, 14 SealWalls và kiểm chứng chống vượt rào 3D Physics Raycast 360°.
+## 11 đấu trường (Stage 1: tạm bỏ Arena02/10/11), 3 Main Puzzles + GDD Puzzle Clusters,
+## AncientZipline (Khu 17), 4 khu ẩn vũ khí (Stage 1: tạm bỏ NWLockedZone),
+## 17 Reward Vaults, 3 SealWalls và kiểm chứng chống vượt rào 3D Physics Raycast 360°.
 
 const SCENE_PATH := "res://levels/desert/desert_region_v3.tscn"
 const BUILDER := preload("res://tools/desert_v3_builder.gd")
@@ -277,17 +277,17 @@ func _run_tests() -> void:
 		_assert(bool(barrier.get("is_open")) == true, "Đại Cổng PyramidApproachBarrier ĐÃ MỞ!")
 		_assert(bool(sandstorm.get("is_open")) == true, "Bão cát PyramidSandstormBarrier ĐÃ TAN BIẾN!")
 
-	# 7. All 21 SealedChest Vaults, 7 Enclosed SealWalls & NWLockedZone 4-stage locks
-	print("\n--- [7/10] Kiểm tra 21 SealedChest Vaults, 7 Enclosed SealWalls & NWLockedZone ---")
+	# 7. All 17 SealedChest Vaults & 3 Enclosed SealWalls (Stage 1: tạm bỏ NWLockedZone, SuonNuiBac_Dam, Arena02/10/11)
+	print("\n--- [7/10] Kiểm tra 17 SealedChest Vaults & 3 Enclosed SealWalls (Stage 1) ---")
 	_verify_vaults_and_seals(scene)
 
 	# 8. All 5 GDD Puzzle Clusters & Ancient Zipline (Khu 17)
 	print("\n--- [8/10] Kiểm tra 5 GDD Puzzle Clusters & AncientZipline (Khu 17) ---")
 	await _verify_five_gdd_clusters(scene)
 
-	# 9. All 14 Arenas + NextMapPortalGoal + reward_gates unlock
-	print("\n--- [9/10] Kiểm tra tất cả 14 Arenas, Wave1/2, Goal & reward_gates ---")
-	await _verify_all_14_arenas(scene)
+	# 9. All 11 Arenas (Stage 1) + NextMapPortalGoal + reward_gates unlock
+	print("\n--- [9/10] Kiểm tra tất cả 11 Arenas (Stage 1), Wave1/2, Goal & reward_gates ---")
+	await _verify_all_11_arenas(scene)
 
 	# 10. Main Puzzles (Puzzle01..03), Secret Areas, Packed Colliders, Player, HUD, Checkpoints, HintStones, KillZone
 	print("\n--- [10/10] Kiểm tra MainPuzzles 1..3, SecretAreas, Colliders, Player & HUD ---")
@@ -321,13 +321,7 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 	var ar := scene.get_node_or_null("Gameplay/Arenas")
 	var probe_heights: Array[float] = [0.8, 2.2]
 
-	# NWLockedZone: từ interior (-90, 7, -56), rương, và cửa cổ họng (-78, 7, -42) -> không khe hở bên hông/sau lưng/trên cổng
-	var nw_chest := sa.get_node_or_null("NWLockedZone/Sanctuary/Chest_NWLockedZone") as Node3D if sa else null
-	_assert(nw_chest != null, "NWLockedZone có Chest_NWLockedZone để probe")
-	_probe_perimeter_360(space_state, Vector3(-90.0, 7.0, -56.0), 38.0, probe_heights, exclude, "NWLockedZone_Interior", 1.0, false)
-	if nw_chest != null:
-		_probe_perimeter_360(space_state, nw_chest.global_position, 38.0, probe_heights, exclude, "NWLockedZone_Chest", 1.0, false)
-	_probe_perimeter_360(space_state, Vector3(-81.5, 7.0, -45.5), 44.0, probe_heights, exclude, "NWLockedZone_Throat", 1.0, false)
+	# Stage 1: Tạm bỏ NWLockedZone physics raycasts trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 
 	# Secret01 & Secret03 trước khi phá khóa (kín 360° ở độ cao đi bộ 0.8m; vách Nam hạ thấp <= 2.2m theo quy tắc camera)
 	var walk_heights: Array[float] = [0.8]
@@ -383,28 +377,24 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 		))
 
 	var c3_p := mp.get_node_or_null("Cluster3_SongNam") if mp else null
-	var dam_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/SuonNuiBac_Dam") if mp else null
+	# Stage 1: Tạm bỏ SuonNuiBac_Dam, Chest_CanyonReward, Chest_Arena10/11 trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 	var falls_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/ThacNuocDenPuzzle") if mp else null
 
-	# Tất cả 21 Reward Vaults (SealedChest): rương tồn tại & thông thoáng vật lý (không bị chôn/chồng collider)
+	# Tất cả 17 Reward Vaults (SealedChest) active ở Stage 1: rương tồn tại & thông thoáng vật lý (không bị chôn/chồng collider)
 	var vault_chests := [
 		["VillageSupply_Vault", mp.get_node_or_null("Puzzle01_VillageWellSwitch/Chest_VillageWell") if mp else null],
 		["WatchtowerCache_Vault", mp.get_node_or_null("Puzzle02_WatchtowerLightBeam/Chest_Watchtower") if mp else null],
 		["TempleSanctum_Vault", mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/Chest_TempleSanctum") if mp else null],
-		["CanyonReward_Vault", ar.get_node_or_null("Chest_CanyonReward") if ar else null],
 		["BanditVault_Vault", ar.get_node_or_null("Chest_BanditVault") if ar else null],
 		["TempleCourtyard_Vault", ar.get_node_or_null("Chest_Arena04") if ar else null],
 		["RuinsArena_Vault", ar.get_node_or_null("Chest_Arena05") if ar else null],
 		["ConCatPuzzle_Vault", mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzleChest") if mp else null],
 		["SongNam_Vault", c3_p.get_node_or_null("Chest_SongNamWheel") if c3_p else null],
-		["NorthDam_Vault", dam_p.get_node_or_null("Chest_NorthDam") if dam_p else null],
 		["Falls_Vault", falls_p.get_node_or_null("Chest_FallsPuzzle") if falls_p else null],
 		["RuinsSanctum_Vault", mp.get_node_or_null("Cluster5_RuinsAndZipline/RuinsSanctumChest") if mp else null],
 		["Arena07Vault_Vault", ar.get_node_or_null("Chest_Arena07") if ar else null],
 		["Arena08Vault_Vault", ar.get_node_or_null("Chest_Arena08") if ar else null],
 		["Arena09Vault_Vault", ar.get_node_or_null("Chest_Arena09") if ar else null],
-		["Arena10Vault_Vault", ar.get_node_or_null("Chest_Arena10") if ar else null],
-		["Arena11Vault_Vault", ar.get_node_or_null("Chest_Arena11") if ar else null],
 		["Arena12Vault_Vault", ar.get_node_or_null("Chest_Arena12") if ar else null],
 		["Arena13Vault_Vault", ar.get_node_or_null("Chest_Arena13") if ar else null],
 		["ZiplineSquareVault_Vault", ar.get_node_or_null("ZiplineSquareChest") if ar else null],
@@ -422,7 +412,7 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 	var ar := scene.get_node_or_null("Gameplay/Arenas")
 	var sa := scene.get_node_or_null("Gameplay/SecretAreas")
 	var c3 := mp.get_node_or_null("Cluster3_SongNam") if mp else null
-	var dam := mp.get_node_or_null("Cluster4_NorthDamAndFalls/SuonNuiBac_Dam") if mp else null
+	# Stage 1: Tạm bỏ SuonNuiBac_Dam, CanyonReward, Arena10/11 & NWLockedZone trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 	var falls := mp.get_node_or_null("Cluster4_NorthDamAndFalls/ThacNuocDenPuzzle") if mp else null
 	var c5 := mp.get_node_or_null("Cluster5_RuinsAndZipline") if mp else null
 
@@ -430,26 +420,22 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		[mp.get_node_or_null("Puzzle01_VillageWellSwitch/VillageSupply_Vault") if mp else null, mp.get_node_or_null("Puzzle01_VillageWellSwitch/Chest_VillageWell") if mp else null],
 		[mp.get_node_or_null("Puzzle02_WatchtowerLightBeam/WatchtowerCache_Vault") if mp else null, mp.get_node_or_null("Puzzle02_WatchtowerLightBeam/Chest_Watchtower") if mp else null],
 		[mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/TempleSanctum_Vault") if mp else null, mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/Chest_TempleSanctum") if mp else null],
-		[ar.get_node_or_null("CanyonReward_Vault") if ar else null, ar.get_node_or_null("Chest_CanyonReward") if ar else null],
 		[ar.get_node_or_null("BanditVault_Vault") if ar else null, ar.get_node_or_null("Chest_BanditVault") if ar else null],
 		[ar.get_node_or_null("TempleCourtyardVault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena04") if ar else null],
 		[ar.get_node_or_null("RuinsArenaVault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena05") if ar else null],
 		[mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzle_Vault") if mp else null, mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzleChest") if mp else null],
 		[c3.get_node_or_null("SongNamVault_Vault") if c3 else null, c3.get_node_or_null("Chest_SongNamWheel") if c3 else null],
-		[dam.get_node_or_null("NorthDamVault_Vault") if dam else null, dam.get_node_or_null("Chest_NorthDam") if dam else null],
 		[falls.get_node_or_null("FallsVault_Vault") if falls else null, falls.get_node_or_null("Chest_FallsPuzzle") if falls else null],
 		[c5.get_node_or_null("RuinsSanctum_Vault") if c5 else null, c5.get_node_or_null("RuinsSanctumChest") if c5 else null],
 		[ar.get_node_or_null("Arena07Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena07") if ar else null],
 		[ar.get_node_or_null("Arena08Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena08") if ar else null],
 		[ar.get_node_or_null("Arena09Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena09") if ar else null],
-		[ar.get_node_or_null("Arena10Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena10") if ar else null],
-		[ar.get_node_or_null("Arena11Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena11") if ar else null],
 		[ar.get_node_or_null("Arena12Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena12") if ar else null],
 		[ar.get_node_or_null("Arena13Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena13") if ar else null],
 		[ar.get_node_or_null("ZiplineSquareVault_Vault") if ar else null, ar.get_node_or_null("ZiplineSquareChest") if ar else null],
 		[ar.get_node_or_null("SummitBossVault_Vault") if ar else null, ar.get_node_or_null("SummitBossChest") if ar else null],
 	]
-	_assert(sealed_vaults.size() == 21, "Kiểm tra đủ 21 SealedChest Reward Vaults")
+	_assert(sealed_vaults.size() == 17, "Stage 1: Kiểm tra đủ 17 SealedChest Reward Vaults")
 	for pair in sealed_vaults:
 		var v: Node = pair[0]
 		var ch: Node = pair[1]
@@ -469,7 +455,6 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		ar.get_node_or_null("TempleApproachGate") if ar else null,
 		ar.get_node_or_null("EastAvenueGate") if ar else null,
 		c3.get_node_or_null("SouthRiverEastGate") if c3 else null,
-		dam.get_node_or_null("NorthDamEastGate") if dam else null,
 		falls.get_node_or_null("TempleFallsSealGate") if falls else null,
 		falls.get_node_or_null("TempleFallsPurpleGate") if falls else null,
 		c5.get_node_or_null("ZiplineExitSealGate") if c5 else null,
@@ -478,14 +463,13 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 	for rg in removed_open_gates:
 		_assert(rg == null, "Đã gỡ bỏ cổng đứng lẻ dễ đi vòng: %s" % (rg.name if rg != null else "removed"))
 
-	# Giữ lại 4 cụm SealWalls tại miệng các khu ẩn hẻm núi kín: NWLockedZone (1) & Secret01, 03, 04 (3); Secret02 dùng ArenaWalls
+	# Giữ lại 3 cụm SealWalls tại miệng các khu ẩn hẻm núi kín: Secret01, 03, 04 (Stage 1: tạm bỏ NWLockedZone); Secret02 dùng ArenaWalls
 	var seals := [
-		[sa.get_node_or_null("NWLockedZone/LockFinalSeal_SealWalls") if sa else null, 3.5],
 		[sa.get_node_or_null("Secret01_HammerCliffGrotto/Secret01Mouth_SealWalls") if sa else null, 1.8],
 		[sa.get_node_or_null("Secret03_GunLakeTargetIsland/Secret03Mouth_SealWalls") if sa else null, 1.8],
 		[sa.get_node_or_null("Secret04_HammerAndFanRuinsCrypt/Secret04Mouth_SealWalls") if sa else null, 1.8],
 	]
-	_assert(seals.size() == 4, "Kiểm tra đủ 4 cụm SealWalls hẻm núi/hầm kín")
+	_assert(seals.size() == 3, "Stage 1: Kiểm tra đủ 3 cụm SealWalls hẻm núi/hầm kín")
 	for sinfo in seals:
 		var sw: Node = sinfo[0]
 		var mh: float = sinfo[1]
@@ -509,11 +493,7 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		]:
 			_assert(s02_arena.get_node_or_null(req_node) != null, "Secret02/ArenaWalls có %s" % req_node)
 
-	var nw := sa.get_node_or_null("NWLockedZone") if sa else null
-	_assert(nw != null and nw.get_node_or_null("NWBlastRockPile") == null and nw.get_node_or_null("LockGate_Hammer") == null and nw.get_node_or_null("LockGate_Fan") == null,
-		"NWLockedZone chỉ dùng 1 khóa duy nhất (Cổng Súng), đã bỏ đá/cát chồng lớp")
-	for lgn in ["LockGate_Gun", "LockGate_Final"]:
-		_assert(nw != null and nw.get_node_or_null(lgn) != null, "NWLockedZone có %s" % lgn)
+	# Stage 1: Tạm bỏ NWLockedZone (LockGate_Gun, LockGate_Final) trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 
 
 func _verify_five_gdd_clusters(scene: Node3D) -> void:
@@ -547,16 +527,19 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 			"Cluster 1: %s _should_be_active(false)==%s, _should_be_active(true)==%s" % [ln, str(exp_day), str(exp_night)]
 		)
 	var ho := c1.get_node_or_null("HoOcDaoPuzzle") if c1 else null
-	_assert(ho != null and ho.get_node_or_null("OasisSunMoonTotem") != null and ho.get_node_or_null("OasisIslandChest") != null,
-		"Cluster 1: OasisSunMoonTotem & OasisIslandChest tồn tại")
-	var st_w1 := ho.get_node_or_null("OasisStone_W1") if ho else null
-	var st_n1 := ho.get_node_or_null("OasisStone_N1") if ho else null
-	_assert(st_w1 != null and int(st_w1.get("mode")) == 0, "Cluster 1: OasisStone_W1 có mode == 0 (ALWAYS_ACTIVE)")
-	for wn: String in ["OasisStone_W2", "OasisStone_W3", "OasisStone_W4"]:
-		var st_w: Node = ho.get_node_or_null(wn) if ho else null
-		_assert(st_w != null and int(st_w.get("mode")) == 1, "Cluster 1: %s có mode == 1 (NIGHT_RISE)" % wn)
-	_assert(st_n1 != null and int(st_n1.get("mode")) == 1, "Cluster 1: OasisStone_N1 có mode == 1 (NIGHT_RISE)")
-	_assert(ho != null and ho.get_node_or_null("OasisCrumble_E1") != null, "Cluster 1: OasisCrumble_E1 tồn tại")
+	_assert(ho != null and ho.get_node_or_null("OasisIslandChest") != null and ho.get_node_or_null("OasisIslandSeed") != null,
+		"Cluster 1: OasisIslandChest & OasisIslandSeed tồn tại")
+	if ho != null:
+		var isl_chest := ho.get_node_or_null("OasisIslandChest") as Node3D
+		_assert(isl_chest.global_position.distance_to(Vector3(27.0, 3.0, 48.0)) < 0.5,
+			"Cluster 1: OasisIslandChest đặt trên đảo trung tâm mới ~(27, 3, 48)")
+		for removed_n in ["OasisSunMoonTotem", "OasisStone_W1", "OasisStone_N1", "OasisCrumble_E1", "OasisParkour_Crates2", "OasisParkour_Plank3", "OasisParkour_Crates3", "OasisParkour_Plank4"]:
+			_assert(ho.get_node_or_null(removed_n) == null, "Cluster 1: Đã gỡ bỏ node không còn dùng %s" % removed_n)
+		for pk_name in ["OasisParkour_Plank1", "OasisParkour_Crates1", "OasisParkour_Plank2"]:
+			var pk_n := ho.get_node_or_null(pk_name)
+			var pk_cs := pk_n.get_node_or_null("CollisionShape3D") as CollisionShape3D if pk_n != null else null
+			_assert(pk_n is StaticBody3D and pk_cs != null and pk_cs.shape != null,
+				"Cluster 1: Bệ parkour %s là StaticBody3D có CollisionShape3D" % pk_name)
 
 	# Cluster 2: Cồn Cát (Quicksand, Sokoban, Reflector, GunPopup, ResetPedestal, AND Gate)
 	var c2 := mp.get_node_or_null("Cluster2_ConCat") if mp else null
@@ -630,39 +613,9 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 		_assert(bool(ww.get("is_on")) and bool(bridge_sn.get("is_raised")) and not bool(sn_chest.get("is_locked")),
 			"Cluster 3: SongNamWaterWheel on_tail_hit làm Bridge_SongNam nổi lên và mở khóa Chest_SongNamWheel")
 
-	# Cluster 4: Đập Núi Bắc (Bridge_SongBac_Upper + Chest_NorthDam) & Thác Nước Đền (FallsShortcutGeyser + Chest_FallsPuzzle)
+	# Cluster 4: Thác Nước Đền (FallsShortcutGeyser + Chest_FallsPuzzle)
+	# Stage 1: Tạm bỏ SuonNuiBac_Dam & Bridge_SongBac_Upper trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 	var c4 := mp.get_node_or_null("Cluster4_NorthDamAndFalls") if mp else null
-	var dam := c4.get_node_or_null("SuonNuiBac_Dam") if c4 else null
-	var dam_sw_w := dam.get_node_or_null("NorthDamSwitchW") as Node3D if dam else null
-	var dam_boulder_e := dam.get_node_or_null("NorthDamBoulderE") if dam else null
-	var bridge_sb := scene.get_node_or_null("Bridges/Bridge_SongBac_Upper") as Node3D
-	var dam_chest := dam.get_node_or_null("Chest_NorthDam") as Node3D if dam else null
-	_assert(dam != null and dam_sw_w != null and dam_boulder_e != null and bridge_sb != null and dam_chest != null,
-		"Cluster 4: SuonNuiBac_Dam có NorthDamSwitchW, NorthDamBoulderE, Bridge_SongBac_Upper, Chest_NorthDam")
-	if dam_sw_w != null:
-		_assert(dam_sw_w.global_position.x > -37.0,
-			"Cluster 4: NorthDamSwitchW (x=%.1f) nằm phía Đông Arena10 (-46)" % dam_sw_w.global_position.x)
-	if bridge_sb != null and dam_chest != null:
-		_assert(bool(bridge_sb.get("is_raised")) == false and bool(bridge_sb.get("stay_raised")) == true,
-			"Cluster 4: Bridge_SongBac_Upper ban đầu CHÌM (stay_raised=true)")
-		_assert(bool(dam_chest.get("is_locked")) == true, "Cluster 4: Chest_NorthDam ban đầu BỊ PHONG ẤN")
-		var dam_sw_e := dam.get_node_or_null("NorthDamSwitchE") as Node3D
-		var dam_bw := dam.get_node_or_null("NorthDamBoulderW") as Node3D
-		var dam_be := dam_boulder_e as Node3D
-		if dam_bw != null:
-			dam_bw.global_position = dam_sw_w.global_position + Vector3(0.0, 0.5, 0.0)
-			dam_sw_w.call("_on_body_entered", dam_bw)
-		for _f in range(3):
-			await physics_frame
-		_assert(bool(bridge_sb.get("is_raised")) == false and bool(dam_chest.get("is_locked")) == true,
-			"Cluster 4: Bridge_SongBac_Upper & Chest_NorthDam vẫn khóa khi mới nhấn 1/2 công tắc Đập")
-		if dam_sw_e != null and dam_be != null:
-			dam_be.global_position = dam_sw_e.global_position + Vector3(0.0, 0.5, 0.0)
-			dam_sw_e.call("_on_body_entered", dam_be)
-		for _f in range(4):
-			await physics_frame
-		_assert(bool(bridge_sb.get("is_raised")) == true and bool(dam_chest.get("is_locked")) == false,
-			"Cluster 4: Bridge_SongBac_Upper nổi lên & Chest_NorthDam giải phong ấn khi nhấn đủ 2 công tắc Đập")
 
 	var falls := c4.get_node_or_null("ThacNuocDenPuzzle") if c4 else null
 	var cw := falls.get_node_or_null("FallsChimeW") if falls else null
@@ -718,15 +671,15 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 		"Cluster 5 (Khu 17): Đã gỡ ZiplineExitSealGate & ZiplineSquareChest ban đầu BỊ PHONG ẤN")
 
 
-func _verify_all_14_arenas(scene: Node3D) -> void:
+func _verify_all_11_arenas(scene: Node3D) -> void:
 	var arenas_root := scene.get_node_or_null("Gameplay/Arenas")
 	_assert(arenas_root != null, "Có Gameplay/Arenas")
 	if arenas_root == null:
 		return
 
+	# Stage 1: Tạm bỏ Arena02/10/11 trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 	var expected_arenas := [
 		"Arena01_SouthValleyPatrol",
-		"Arena02_DunesCanyonAmbush",
 		"Arena03_OasisBanditCamp",
 		"Arena04_TempleCourtyard",
 		"Arena05_RuinsPlateau",
@@ -734,12 +687,11 @@ func _verify_all_14_arenas(scene: Node3D) -> void:
 		"Arena07_ThungLungLang",
 		"Arena08_BoSongNam",
 		"Arena09_HoOcDaoMeadow",
-		"Arena10_DapNuiBac",
-		"Arena11_HoThuongNguon",
 		"Arena12_ThacNuocDen",
 		"Arena13_DinhVongCanh",
 		"Arena14_QuangTruongCapTruot",
 	]
+	_assert(expected_arenas.size() == 11, "Stage 1: Danh sách kiểm tra đủ 11 Arenas")
 	for a_name in expected_arenas:
 		var ar := arenas_root.get_node_or_null(a_name)
 		_assert(ar != null, "Đấu trường %s tồn tại" % a_name)
@@ -788,9 +740,9 @@ func _verify_all_14_arenas(scene: Node3D) -> void:
 			await process_frame
 		_assert(goal.visible == true and goal.monitoring == true, "NextMapPortalGoal được kích hoạt khi Arena06 cleared")
 
-	# Kiểm tra reward_gates (khởi đầu khóa -> _finish() mở toàn bộ) cho Arena02..14
+	# Kiểm tra reward_gates (khởi đầu khóa -> _finish() mở toàn bộ) cho Arena03..09, 12..14
+	# Stage 1: Tạm bỏ Arena02/10/11 trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 	var gated_arenas := [
-		"Arena02_DunesCanyonAmbush",
 		"Arena03_OasisBanditCamp",
 		"Arena04_TempleCourtyard",
 		"Arena05_RuinsPlateau",
@@ -798,8 +750,6 @@ func _verify_all_14_arenas(scene: Node3D) -> void:
 		"Arena07_ThungLungLang",
 		"Arena08_BoSongNam",
 		"Arena09_HoOcDaoMeadow",
-		"Arena10_DapNuiBac",
-		"Arena11_HoThuongNguon",
 		"Arena12_ThacNuocDen",
 		"Arena13_DinhVongCanh",
 		"Arena14_QuangTruongCapTruot",
@@ -921,13 +871,15 @@ func _verify_legacy_main_puzzles_and_core_nodes(scene: Node3D) -> void:
 			await create_timer(wait_s).timeout
 
 	# Secret Areas — mỗi khu ẩn chỉ dùng ĐÚNG 1 loại khóa bởi 1 vũ khí duy nhất (Đá Búa hoặc Cổng Súng)
-	_assert(scene.get_node_or_null("Gameplay/SecretAreas/NWLockedZone") != null, "Có NWLockedZone")
+	# Stage 1: Tạm bỏ NWLockedZone trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 	var s01 := scene.get_node_or_null("Gameplay/SecretAreas/Secret01_HammerCliffGrotto")
 	_assert(s01 != null, "Có Secret01_HammerCliffGrotto")
 	if s01 != null:
 		var s01_rock := s01.get_node_or_null("HammerSeal_S01")
-		_assert(s01_rock != null and s01_rock.has_method("break_pile") and s01.get_node_or_null("Gate_S01") == null,
-			"Secret01 chỉ dùng duy nhất BlastRockPile (Búa)")
+		_assert(s01_rock != null and s01_rock.has_method("break_pile") and s01_rock.scene_file_path == "res://entities/objects/desert/blast_rock_pile.tscn" and s01.get_node_or_null("Gate_S01") == null,
+			"Secret01 chỉ dùng duy nhất scene tái chế blast_rock_pile.tscn (Búa)")
+		_assert(s01.get_node_or_null("GrottoDecor/EntrancePillar_N") == null and s01.get_node_or_null("GrottoDecor/EntrancePillar_S") == null,
+			"Secret01 đã bỏ 2 cột đá 2 bên cửa hang cạnh 2 cây đuốc")
 	var s02 := scene.get_node_or_null("Gameplay/SecretAreas/Secret02_FanBuriedOasisVault")
 	_assert(s02 != null, "Có Secret02_FanBuriedOasisVault")
 	if s02 != null:
@@ -942,15 +894,15 @@ func _verify_legacy_main_puzzles_and_core_nodes(scene: Node3D) -> void:
 	_assert(s04 != null, "Có Secret04_HammerAndFanRuinsCrypt")
 	if s04 != null:
 		var s04_rock := s04.get_node_or_null("CrackedCryptSeal")
-		_assert(s04_rock != null and s04_rock.has_method("break_pile") and s04.get_node_or_null("BlowableSand_S04") == null and s04.get_node_or_null("FanWindmill_S04") == null,
-			"Secret04 chỉ dùng duy nhất BlastRockPile (Búa) ở cửa hầm")
+		_assert(s04_rock != null and s04_rock.has_method("break_pile") and s04_rock.scene_file_path == "res://entities/objects/desert/blast_rock_pile.tscn" and s04.get_node_or_null("BlowableSand_S04") == null and s04.get_node_or_null("FanWindmill_S04") == null,
+			"Secret04 chỉ dùng duy nhất scene tái chế blast_rock_pile.tscn (Búa) ở cửa hầm")
 
 	# Kiểm tra Packed CollisionShape3D được giữ nguyên qua PackedScene.pack()
 	var collider_paths := [
 		"Gameplay/Arenas/NextMapPortalGoal/CollisionShape3D",
 		"Gameplay/Quizzes/PyramidApproachGrandGate/PyramidApproachBarrier/Body/CollisionShape3D",
 		"Gameplay/Quizzes/PyramidApproachGrandGate/PyramidSandstormBarrier/Body/Col_0",
-		"Gameplay/Arenas/Arena02_DunesCanyonAmbush/TriggerShape",
+		# Stage 1: Tạm bỏ Arena02_DunesCanyonAmbush/TriggerShape trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 		"Gameplay/Arenas/Arena03_OasisBanditCamp/TriggerShape",
 		"Gameplay/Arenas/Arena04_TempleCourtyard/TriggerShape",
 		"Gameplay/Arenas/Arena05_RuinsPlateau/TriggerShape",
@@ -1038,11 +990,11 @@ func _verify_chest_visual_seal_and_all_weapons(scene: Node3D, player: Node3D) ->
 		if wc != null:
 			_check_chest_clearance(space_state, wc, exclude, wp.get_file(), 0.35, 1.0)
 
+	# Stage 1: Tạm bỏ Chest_CanyonReward & Chest_NWLockedZone trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 	var tier_map_checks := [
-		["Gameplay/Arenas/Chest_CanyonReward", "silver", true],
+		["Gameplay/Arenas/Chest_BanditVault", "silver", true],
 		["Gameplay/SecretAreas/Secret01_HammerCliffGrotto/Chest_S01", "silver", false],
 		["Gameplay/Arenas/SummitBossChest", "gold", true],
-		["Gameplay/SecretAreas/NWLockedZone/Sanctuary/Chest_NWLockedZone", "gold", false],
 		["Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt/Chest_S04", "gold", false],
 	]
 	for tchk_var in tier_map_checks:
@@ -1221,7 +1173,7 @@ func _verify_chest_visual_seal_and_all_weapons(scene: Node3D, player: Node3D) ->
 			var south_wing_y: float = float(gate_tdata.call("height_at", -63.5, 45.0))
 			var portal_y: float = float(gate_tdata.call("height_at", -63.5, 36.0))
 			var east_flat_y: float = float(gate_tdata.call("height_at", -55.0, 36.0))
-			_assert(north_wing_y >= 10.0 and south_wing_y >= 8.0 and absf(portal_y - 3.0) < 0.2 and absf(east_flat_y - 3.0) < 0.2,
+			_assert(north_wing_y >= 10.0 and south_wing_y >= 10.0 and absf(portal_y - 3.0) < 0.2 and absf(east_flat_y - 3.0) < 0.2,
 				"Cổng Làng có vách đồi chặn 2 bên (N=%.2fm, S=%.2fm), lòng cổng & đường thẳng phía Đông phẳng %.2fm/%.2fm" % [north_wing_y, south_wing_y, portal_y, east_flat_y])
 	var cp_gate := scene.get_node_or_null("Gameplay/Checkpoints/Checkpoint_VillageGate") as Node3D
 	_assert(cp_gate != null and gate_tower != null and cp_gate.global_position.distance_to(gate_tower.global_position) >= 5.0,
@@ -1325,5 +1277,6 @@ func _verify_secret02_arena_puzzle(scene: Node3D) -> void:
 				model_roots += 1
 		if model_roots != 1:
 			dup_enemy_visuals += 1
-	_assert(checked_enemies >= 100 and dup_enemy_visuals == 0,
+	# Stage 1: Tạm bỏ 25 quái ở NWLockedZone & Arena02/10/11 (còn ~85/110 con), sẽ bật lại ở Stage 3
+	_assert(checked_enemies >= 80 and dup_enemy_visuals == 0,
 		"Mọi quái ForestEnemy (%d con) chỉ có đúng 1 mô hình hiển thị (không trùng Visual/Model; lỗi=%d)" % [checked_enemies, dup_enemy_visuals])

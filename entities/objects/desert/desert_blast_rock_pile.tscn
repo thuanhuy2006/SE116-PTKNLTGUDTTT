@@ -1,9 +1,9 @@
-[gd_scene format=4 uid="uid://t7e1447dj05f"]
+[gd_scene format=4 uid="uid://burj52ckgy84t"]
 
 [ext_resource type="Script" uid="uid://csg86mtp8bt6h" path="res://entities/objects/desert/blast_rock_pile.gd" id="1_aabvu"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_blast_rock_pile/desert_blast_rock_pile_tex_blast_crack.png" id="2_yfw2h"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_blast_rock_pile/desert_blast_rock_pile_tex_blast_rock.png" id="3_tble2"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_blast_rock_pile/desert_blast_rock_pile_tex_warning_paint.png" id="4_rjtid"]
+[ext_resource type="Texture2D" uid="uid://cl0y1mefak0y2" path="res://assets/models/desert/desert_blast_rock_pile/desert_blast_rock_pile_tex_blast_crack.png" id="2_yfw2h"]
+[ext_resource type="Texture2D" uid="uid://b7mdsqir3slwo" path="res://assets/models/desert/desert_blast_rock_pile/desert_blast_rock_pile_tex_blast_rock.png" id="3_tble2"]
+[ext_resource type="Texture2D" uid="uid://bj0dwdtqucrvh" path="res://assets/models/desert/desert_blast_rock_pile/desert_blast_rock_pile_tex_warning_paint.png" id="4_rjtid"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ut1pb"]
 resource_name = "mat_blast_crack"

@@ -42,6 +42,7 @@ const DESERT_PORTAL_GOAL_SCENE := preload("res://entities/objects/desert/desert_
 const DESERT_SHOT_BLOCKER_SCENE := preload("res://entities/objects/desert/desert_shot_blocker.tscn")
 const DESERT_CRUMBLE_BRIDGE_SCENE := preload("res://entities/objects/desert/desert_crumble_bridge.tscn")
 const DESERT_BLOWABLE_SAND_PILE_SCENE := preload("res://entities/objects/desert/desert_blowable_sand_pile.tscn")
+const BLAST_ROCK_PILE_SCENE := preload("res://entities/objects/desert/blast_rock_pile.tscn")
 const DESERT_PUSH_BOULDER_SCENE := preload("res://entities/objects/desert/desert_push_boulder.tscn")
 const DESERT_WEAPON_PUSH_BOULDER_SCENE := preload("res://entities/objects/desert/desert_weapon_push_boulder.tscn")
 const DESERT_VAULT_PLINTH_SCENE := preload("res://entities/objects/desert/desert_vault_plinth.tscn")
@@ -59,6 +60,8 @@ const ARENA_WEAPON_RACK_SCENE := preload("res://entities/objects/desert/arena_we
 const ARENA_DRY_BONES_SCENE := preload("res://entities/objects/desert/arena_dry_bones.tscn")
 const ARENA_HORNED_SKULL_SCENE := preload("res://entities/objects/desert/arena_horned_skull.tscn")
 const ARENA_CROSSED_SPEARS_SCENE := preload("res://entities/objects/desert/arena_crossed_spears.tscn")
+const OASIS_FLOATING_CRATES_SCENE := preload("res://entities/objects/desert/oasis_floating_crates.tscn")
+const OASIS_FLOATING_PLANK_SCENE := preload("res://entities/objects/desert/oasis_floating_plank.tscn")
 
 const WOOD_CHEST_SCENE := preload("res://entities/objects/chests/wood_chest.tscn")
 const SILVER_CHEST_SCENE := preload("res://entities/objects/chests/silver_chest.tscn")
@@ -80,7 +83,6 @@ const HIEROGLYPH_DIAL_SCENE := preload("res://entities/objects/desert/hieroglyph
 const S_WEAPON_SWITCH := preload("res://components/puzzle/weapon_switch.gd")
 const S_WEAPON_PUSH_BOULDER := preload("res://components/puzzle/weapon_push_boulder.gd")
 const S_BLOWABLE_SAND := preload("res://components/puzzle/blowable_sand_pile.gd")
-const S_BLAST_ROCK := preload("res://entities/objects/desert/blast_rock_pile.gd")
 const S_LIFT := preload("res://components/puzzle/lift_platform.gd")
 const S_LOTUS_PATH := "res://entities/objects/day_night_objects/lotus.gd"
 const S_WATER_WHEEL_PATH := "res://components/puzzle/water_wheel.gd"
@@ -230,28 +232,10 @@ func _build_arenas() -> void:
 	var a01_wood := _chest(_arenas, "Chest_SouthValleyPatrol", BUILDER.p_at(-52.5, 46.5), 12, false, "Rương Gỗ Thung Lũng", false, [], "", "wood")
 	a01_wood.rotation.y = deg_to_rad(30.0)
 
-	# 2. Arena02_DunesCanyonAmbush ((-24, -10), radius 16m)
-	var a02 := _arena(_arenas, "Arena02_DunesCanyonAmbush", BUILDER.p_at(-24.0, -10.0), 16.0, "Hẻm Núi Cát Đỏ")
-	var w1_02 := a02.get_node("Wave1")
-	_enemy(w1_02, S_RABBIT, Vector3(-4.0, 0.05, -3.0), 0.0, false)
-	_enemy(w1_02, S_RABBIT, Vector3(4.0, 0.05, -2.0), PI, false)
-	_enemy(w1_02, S_RABBIT, Vector3(0.0, 0.05, 4.0), -PI * 0.5, false)
-	_enemy(w1_02, S_SPIDER, Vector3(-3.0, 0.05, 2.0), 0.4, false)
-	_enemy(w1_02, S_SPIDER, Vector3(3.0, 0.05, 3.0), -0.4, false)
-	var w2_02 := a02.get_node("Wave2")
-	_enemy(w2_02, S_BOAR, Vector3(-5.0, 0.05, 0.0), PI * 0.5, false)
-	_enemy(w2_02, S_BOAR, Vector3(5.0, 0.05, 0.0), -PI * 0.5, false)
-	_enemy(w2_02, S_BEE, Vector3(-2.0, 1.6, -3.0), 0.0, false)
-	_enemy(w2_02, S_BEE, Vector3(2.0, 1.6, 3.0), PI, false)
-	var a02_chest_pos := BUILDER.p_at(-33.4, -10.0)
-	_vault_plinth(_arenas, "CanyonReward", a02_chest_pos)
-	var a02_chest := _chest(_arenas, "Chest_CanyonReward", a02_chest_pos, 20, false, "Rương Hẻm Núi Cát", true, [], "", "silver")
-	_set_nodepath_array(a02, "reward_gates", [a02_chest])
-	_amber(_arenas, "Amber_Canyon1", BUILDER.p_at(-33.4, -11.8), 5)
-	_amber(_arenas, "Amber_Canyon2", BUILDER.p_at(-33.4, -8.2), 5)
+	# Stage 1: Tạm gỡ Arena02_DunesCanyonAmbush (cùng rương & hổ phách) trước khi thiết kế lại quái và phần thưởng vùng Tây Bắc ở Stage 3.
 
-	# 3. Arena03_OasisBanditCamp ((44, 53), TraiCuopOcDao)
-	var a03 := _arena(_arenas, "Arena03_OasisBanditCamp", BUILDER.p_at(44.0, 53.0), 15.0, "Trại Cướp Ốc Đảo")
+	# 3. Arena03_OasisBanditCamp ((64, 55), TraiCuopOcDao)
+	var a03 := _arena(_arenas, "Arena03_OasisBanditCamp", BUILDER.p_at(64.0, 55.0), 15.0, "Trại Cướp Ốc Đảo")
 	var w1_03 := a03.get_node("Wave1")
 	_enemy(w1_03, S_BEETLE, Vector3(-3.0, 0.05, -3.0), 0.0, false)
 	_enemy(w1_03, S_BEETLE, Vector3(3.0, 0.05, -3.0), 0.0, false)
@@ -263,11 +247,11 @@ func _build_arenas() -> void:
 	_enemy(w2_03, S_BOAR, Vector3(4.0, 0.05, -1.0), -PI * 0.5, false)
 	_enemy(w2_03, S_SPIDER, Vector3(-2.0, 0.05, 3.0), 0.0, false)
 	_enemy(w2_03, S_SPIDER, Vector3(2.0, 0.05, 3.0), 0.0, false)
-	var a03_chest_pos := BUILDER.p_at(44.0, 40.5)
+	var a03_chest_pos := BUILDER.p_at(64.0, 42.5)
 	_vault_plinth(_arenas, "BanditVault", a03_chest_pos)
 	var a03_chest := _chest(_arenas, "Chest_BanditVault", a03_chest_pos, 25, true, "Rương Trại Cướp", true, [], "", "silver")
 	_set_nodepath_array(a03, "reward_gates", [a03_chest])
-	_seed(_arenas, "Seed_BanditCamp", BUILDER.p_at(45.8, 40.5))
+	_seed(_arenas, "Seed_BanditCamp", BUILDER.p_at(65.8, 42.5))
 
 	# 4. Arena04_TempleCourtyard ((14, -49.5), NuiDen approach)
 	var a04 := _arena(_arenas, "Arena04_TempleCourtyard", BUILDER.p_at(14.0, -49.5), 12.0, "Tiền Sảnh Đền Cổ")
@@ -391,40 +375,7 @@ func _build_arenas() -> void:
 	_set_nodepath_array(a09, "reward_gates", [a09_chest])
 	_seed(_arenas, "Seed_Arena09", BUILDER.p_at(29.8, 14.8))
 
-	# 10. Arena10_DapNuiBac ((-46, -48), Tây Đập Núi Bắc)
-	var a10 := _arena(_arenas, "Arena10_DapNuiBac", BUILDER.p_at(-46.0, -48.0), 8.5, "Sườn Núi Bắc")
-	var w1_10 := a10.get_node("Wave1")
-	_enemy(w1_10, S_BOAR, Vector3(-2.0, 0.05, -3.0), 0.0, false)
-	_enemy(w1_10, S_BOAR, Vector3(2.5, 0.05, -3.0), 0.0, false)
-	_enemy(w1_10, S_BEETLE, Vector3(-2.0, 0.05, 3.0), PI, false)
-	_enemy(w1_10, S_BEETLE, Vector3(2.5, 0.05, 3.0), PI, false)
-	var w2_10 := a10.get_node("Wave2")
-	_enemy(w2_10, S_WOLF, Vector3(-2.5, 0.05, -1.5), PI * 0.5, false)
-	_enemy(w2_10, S_WOLF, Vector3(2.5, 0.05, -1.5), -PI * 0.5, false)
-	_enemy(w2_10, S_SPIDER, Vector3(0.0, 0.05, 3.0), 0.0, false)
-	var a10_chest_pos := BUILDER.p_at(-53.1, -48.0)
-	_vault_plinth(_arenas, "Arena10Vault", a10_chest_pos)
-	var a10_chest := _chest(_arenas, "Chest_Arena10", a10_chest_pos, 30, true, "Rương Đập Núi Bắc", true, [], "", "silver")
-	_set_nodepath_array(a10, "reward_gates", [a10_chest])
-	_seed(_arenas, "Seed_Arena10", BUILDER.p_at(-53.1, -46.2))
-
-	# 11. Arena11_HoThuongNguon ((-45, -70), Hồ Thượng Nguồn)
-	var a11 := _arena(_arenas, "Arena11_HoThuongNguon", BUILDER.p_at(-45.0, -70.0), 8.5, "Hồ Thượng Nguồn")
-	var w1_11 := a11.get_node("Wave1")
-	_enemy(w1_11, S_SPIDER, Vector3(-3.0, 0.05, -1.5), 0.0, false)
-	_enemy(w1_11, S_SPIDER, Vector3(3.0, 0.05, -1.5), 0.0, false)
-	_enemy(w1_11, S_BEETLE, Vector3(-2.0, 0.05, 3.0), PI, false)
-	_enemy(w1_11, S_BEETLE, Vector3(2.0, 0.05, 3.0), PI, false)
-	var w2_11 := a11.get_node("Wave2")
-	_enemy(w2_11, S_WOLF, Vector3(-3.0, 0.05, 0.5), PI * 0.5, false)
-	_enemy(w2_11, S_WOLF, Vector3(3.0, 0.05, 0.5), -PI * 0.5, false)
-	_enemy(w2_11, S_BOAR, Vector3(0.0, 0.05, 2.5), PI, false)
-	var a11_chest_pos := BUILDER.p_at(-45.0, -75.6)
-	_vault_plinth(_arenas, "Arena11Vault", a11_chest_pos)
-	var a11_chest := _chest(_arenas, "Chest_Arena11", a11_chest_pos, 30, false, "Rương Hồ Thượng Nguồn", true, [], "", "silver")
-	_set_nodepath_array(a11, "reward_gates", [a11_chest])
-	_amber(_arenas, "Amber_Arena11_1", BUILDER.p_at(-46.8, -75.6), 5)
-	_amber(_arenas, "Amber_Arena11_2", BUILDER.p_at(-43.2, -75.6), 5)
+	# Stage 1: Tạm gỡ Arena10_DapNuiBac và Arena11_HoThuongNguon (cùng rương, hạt giống, hổ phách) trước khi thiết kế lại quái và phần thưởng vùng Tây Bắc ở Stage 3.
 
 	# 12. Arena12_ThacNuocDen ((-4, -50), Thác Nước Đền Cổ)
 	var a12 := _arena(_arenas, "Arena12_ThacNuocDen", BUILDER.p_at(-4.0, -50.0), 7.5, "Thác Nước Đền Cổ")
@@ -501,7 +452,7 @@ func _build_main_puzzles() -> void:
 	w_bazaar.rotation.y = deg_to_rad(15.0)
 	var w_cross := _chest(_main_puzzles, "Chest_Crossroads", BUILDER.p_at(-10.7, 34.1), 15, false, "Rương Gỗ Ngã Tư", false, [], "", "wood")
 	w_cross.rotation.y = deg_to_rad(-32.0)
-	var w_tent := _chest(_main_puzzles, "Chest_BanditCampTent", BUILDER.p_at(38.5, 62.5), 15, false, "Rương Gỗ Trại Cướp", false, [], "", "wood")
+	var w_tent := _chest(_main_puzzles, "Chest_BanditCampTent", BUILDER.p_at(58.5, 64.5), 15, false, "Rương Gỗ Trại Cướp", false, [], "", "wood")
 	w_tent.rotation.y = deg_to_rad(-45.0)
 	var w_avenue := _chest(_main_puzzles, "Chest_AvenueGuard", BUILDER.p_at(68.0, -7.5), 15, false, "Rương Gỗ Đại Lộ", false, [], "", "wood")
 	w_avenue.rotation.y = deg_to_rad(-90.0)
@@ -611,36 +562,20 @@ func _build_main_puzzles() -> void:
 	_seed(aolang, "AoLangIslandSeed", Vector3(-95.8, 3.0, 38.5))
 
 	var hoocdao := _group(c1, "HoOcDaoPuzzle")
-	_day_night_zone(hoocdao, "HoOcDaoZone", Vector3(18.0, 3.5, 42.0), Vector3(36.0, 16.0, 28.0), "Hồ Ốc Đảo", false)
-	var oasis_totem: Node3D = SUN_MOON_TOTEM_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	oasis_totem.name = "OasisSunMoonTotem"
-	oasis_totem.position = Vector3(3.2, 3.0, 39.2)
-	_add(hoocdao, oasis_totem)
+	var parkour_specs := [
+		["OasisParkour_Plank1", OASIS_FLOATING_PLANK_SCENE, Vector3(12.4, 2.62, 38.8), deg_to_rad(-24.0)],
+		["OasisParkour_Crates1", OASIS_FLOATING_CRATES_SCENE, Vector3(16.2, 2.28, 39.2), deg_to_rad(32.0)],
+		["OasisParkour_Plank2", OASIS_FLOATING_PLANK_SCENE, Vector3(18.8, 2.62, 42.3), deg_to_rad(-58.0)],
+	]
+	for pk in parkour_specs:
+		var p_node := (pk[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+		p_node.name = pk[0]
+		p_node.position = pk[2]
+		p_node.rotation.y = float(pk[3])
+		_add(hoocdao, p_node)
 
-	# West shore -> OasisCenterIsland: W1 neo bờ (ALWAYS_ACTIVE = 0), W2..W4 chìm ban ngày và trồi lên ban đêm (NIGHT_RISE = 1)
-	var west_xs := [5.1, 7.3, 9.5, 11.7]
-	for idx in range(west_xs.size()):
-		if idx == 0:
-			_make_step_stone(hoocdao, "OasisStone_W%d" % (idx + 1), Vector3(west_xs[idx], 2.68, 42.0), 0)
-		else:
-			var w_stone := _make_step_stone(hoocdao, "OasisStone_W%d" % (idx + 1), Vector3(west_xs[idx], 1.28, 42.0), 1)
-			w_stone.set("rise_height", 1.6)
-
-	# North shore <-> OasisCenterIsland: NIGHT_RISE (mode = 1)
-	var north_zs := [31.6, 33.9, 36.2]
-	for idx in range(north_zs.size()):
-		_make_step_stone(hoocdao, "OasisStone_N%d" % (idx + 1), Vector3(18.0, 2.68, north_zs[idx]), 1)
-
-	# East shore <-> OasisCenterIsland: CrumbleBridge planks
-	var east_xs := [25.0, 27.3, 29.6, 31.9]
-	for idx in range(east_xs.size()):
-		var cb := DESERT_CRUMBLE_BRIDGE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-		cb.name = "OasisCrumble_E%d" % (idx + 1)
-		cb.position = Vector3(east_xs[idx], 2.98, 42.0)
-		_add(hoocdao, cb)
-
-	_chest(hoocdao, "OasisIslandChest", Vector3(18.0, 3.0, 42.0), 35, true, "Kho Báu Đảo Ốc Đảo", false, [], "", "gold")
-	_seed(hoocdao, "OasisIslandSeed", Vector3(19.6, 3.0, 42.0))
+	_chest(hoocdao, "OasisIslandChest", Vector3(27.0, 3.0, 48.0), 35, true, "Kho Báu Đảo Ốc Đảo", false, [], "", "gold")
+	_seed(hoocdao, "OasisIslandSeed", Vector3(28.6, 3.0, 48.0))
 
 	# -----------------------------------------------------------------
 	# GDD Cluster 2: Cồn Cát (Quicksand, Sokoban + Reflector + Gun)
@@ -787,21 +722,15 @@ func _build_main_puzzles() -> void:
 	# GDD Cluster 4: Đập Núi Bắc (Bridge_SongBac_Upper) & Thác Nước Đền (2 WindChimes)
 	# -----------------------------------------------------------------
 	var c4 := _group(_main_puzzles, "Cluster4_NorthDamAndFalls")
-	var dam := _group(c4, "SuonNuiBac_Dam")
-	var dam_sw_w := _pressure_switch(dam, "NorthDamSwitchW", Vector3(-36.5, 7.0, -49.5), true)
-	var dam_sw_e := _pressure_switch(dam, "NorthDamSwitchE", Vector3(-34.2, 7.0, -49.5), true)
-	_push_boulder(dam, "NorthDamBoulderW", Vector3(-36.5, 7.0, -45.8))
-	_push_boulder(dam, "NorthDamBoulderE", Vector3(-34.2, 7.0, -45.8))
+	# Stage 1: Tạm gỡ cụm puzzle SuonNuiBac_Dam trước khi thiết kế lại vùng Tây Bắc ở Stage 3;
+	# giữ cấu hình Bridge_SongBac_Upper với unlock_sources rỗng (cầu chìm an toàn, không lỗi).
 	var bridge_sb := _root.get_node_or_null("Bridges/Bridge_SongBac_Upper")
 	if bridge_sb != null:
 		bridge_sb.set_script(S_SOURCE_BRIDGE)
 		bridge_sb.set("stay_raised", true)
 		bridge_sb.set("submerged_offset", -1.35)
 		bridge_sb.set("raise_message", "Đập Núi Bắc đã mở — Cầu Sông Bắc đã nổi lên!")
-		_set_nodepath_array(bridge_sb, "unlock_sources", [dam_sw_w, dam_sw_e])
-	var dam_chest_pos := Vector3(-35.2, 7.0, -54.0)
-	_vault_plinth(dam, "NorthDamVault", dam_chest_pos)
-	_chest(dam, "Chest_NorthDam", dam_chest_pos, 30, true, "Kho Báu Đập Núi Bắc", true, [dam_sw_w, dam_sw_e], "Đẩy cả 2 tảng đá vào công tắc Đập để mở phong ấn!", "silver")
+		_set_nodepath_array(bridge_sb, "unlock_sources", [])
 
 	var falls := _group(c4, "ThacNuocDenPuzzle")
 	var chime_w: Node3D = WIND_CHIME_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
@@ -876,37 +805,55 @@ func _build_secret_areas() -> void:
 	#   Loại 1: Đống đá BlastRockPile phá bằng Búa
 	#   Loại 2: Cổng khóa RootGate + Bia cơ quan bắn bằng Súng
 
-	# 1. NW Locked Zone (Loại 2: Cổng khóa mở bằng Súng bắn bia cơ quan)
-	var nw := _group(_secret_areas, "NWLockedZone")
-
-	var lock_gun := _weapon_switch(nw, "LockGate_Gun", BUILDER.p_at(-73.5, -37.5), 2, &"Gun", 0.0)
-	lock_gun.rotation.y = PI * 0.25
-
-	var lock_final_pos := BUILDER.p_at(-79.6, -43.6)
-	var nw_gate: Node3D = PURPLE_GATE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	nw_gate.name = "NWGateFrame"
-	nw_gate.position = lock_final_pos
-	nw_gate.rotation.y = PI * 0.25
-	_add(nw, nw_gate)
-	_root_gate(nw, "LockGate_Final", lock_final_pos, PI * 0.25, 5.4, 4.4, [lock_gun], true, true)
-	_enclose_mouth(nw, "LockFinalSeal", lock_final_pos, PI * 0.25, 5.4, 9.0, 4.0, 2.0, false)
-
-	# Bên trong khu vực khóa (-90, -56)
-	var nw_sanctuary := _group(nw, "Sanctuary")
-	nw_sanctuary.position = BUILDER.p_at(-90.0, -56.0)
-	_enemy(nw_sanctuary, S_WOLF, Vector3(-2.0, 0.05, 0.0), PI * 0.5, true)
-	_enemy(nw_sanctuary, S_WOLF, Vector3(2.0, 0.05, 0.0), -PI * 0.5, true)
-	_chest(nw_sanctuary, "Chest_NWLockedZone", Vector3(0.0, 0.0, -2.0), 40, true, "Kho Báu Vùng Khóa", false, [], "", "gold")
-	_seed(nw_sanctuary, "Seed_NWLockedZone", Vector3(0.0, 0.0, 2.0))
+	# Stage 1: Tạm gỡ NWLockedZone (cổng khóa, Sói, rương, hạt giống) trước khi thiết kế lại vùng Tây Bắc ở Stage 3.
 
 	# 2. Secret01_HammerCliffGrotto (Loại 1: Đá chặn BlastRockPile — Búa)
 	var s01 := _group(_secret_areas, "Secret01_HammerCliffGrotto")
 	var s01_mouth_pos := BUILDER.p_at(-52.5, 70.0)
-	_blast_rock_pile(s01, "HammerSeal_S01", s01_mouth_pos, Vector3(5.2, 3.6, 2.2), PI * 0.5, 101)
-	_enclose_mouth(s01, "Secret01Mouth", s01_mouth_pos, PI * 0.5, 4.8, 8.5, 5.0, 2.0, false)
-	var s01_chest := _chest(s01, "Chest_S01", BUILDER.p_at(-62.5, 69.3), 30, true, "Bí Mật Hang Búa", false, [], "", "silver")
+	_blast_rock_pile(s01, "HammerSeal_S01", s01_mouth_pos, Vector3(5.2, 3.2, 2.2), PI * 0.5, 101)
+	_enclose_mouth(s01, "Secret01Mouth", s01_mouth_pos, PI * 0.5, 4.8, 6.0, 4.5, 2.0, false)
+	var s01_chest_pos := BUILDER.p_at(-62.0, 70.0)
+	_vault_plinth(s01, "Secret01Vault", s01_chest_pos)
+	var s01_chest := _chest(s01, "Chest_S01", s01_chest_pos, 30, true, "Bí Mật Hang Búa", false, [], "", "silver")
 	s01_chest.rotation.y = PI * 0.5
-	_seed(s01, "Seed_S01", BUILDER.p_at(-62.5, 70.7))
+	_seed(s01, "Seed_S01", BUILDER.p_at(-58.8, 70.0))
+
+	var s01_decor := _group(s01, "GrottoDecor")
+	for pd in [
+		["InnerPillar_N", -61.5, 65.6, 0.5, 0.92],
+		["InnerPillar_S", -61.5, 74.4, -0.3, 0.88],
+	]:
+		var pil := PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		pil.name = pd[0]
+		pil.position = BUILDER.p_at(float(pd[1]), float(pd[2]))
+		pil.rotation.y = float(pd[3])
+		pil.scale = Vector3.ONE * float(pd[4])
+		_add(s01_decor, pil)
+	for td in [
+		["EntranceTorch_N", -47.5, 67.9],
+		["EntranceTorch_S", -47.5, 72.1],
+		["InnerTorch_N", -62.5, 66.8],
+		["InnerTorch_S", -62.5, 73.2],
+	]:
+		var torch := PYRAMID_TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		torch.name = td[0]
+		torch.position = BUILDER.p_at(float(td[1]), float(td[2]))
+		_add(s01_decor, torch)
+	for rb in [
+		["Rubble_NW", -65.5, 66.5, Vector3(0.65, 0.55, 0.65), 0.4],
+		["Rubble_SW", -65.5, 73.5, Vector3(0.70, 0.60, 0.65), 1.9],
+		["Rubble_NE", -55.8, 65.8, Vector3(0.55, 0.45, 0.55), 2.5],
+	]:
+		_add_boulder_visual(s01_decor, rb[0], BUILDER.p_at(float(rb[1]), float(rb[2])), rb[3], float(rb[4]))
+	for prop in [
+		["MinerBones", ARENA_DRY_BONES_SCENE, -57.2, 73.6, deg_to_rad(-35.0)],
+		["RelicSpears", ARENA_CROSSED_SPEARS_SCENE, -57.2, 66.4, deg_to_rad(30.0)],
+	]:
+		var pr := (prop[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		pr.name = prop[0]
+		pr.position = BUILDER.p_at(float(prop[2]), float(prop[3]))
+		pr.rotation.y = float(prop[4])
+		_add(s01_decor, pr)
 
 	# 3. Secret02_FanBuriedOasisVault (Đấu trường tường cong 0.44m cao 5.60m, kéo dài Tây+Bắc, cổng Nam, lỗ bắn SE)
 	var s02 := _group(_secret_areas, "Secret02_FanBuriedOasisVault")
@@ -1020,7 +967,7 @@ func _build_checkpoints() -> void:
 	var pts := [
 		["Checkpoint_VillageGate", -70.0, 39.8],
 		["Checkpoint_Crossroads", -28.2, 20.0],
-		["Checkpoint_Oasis", 36.0, 48.0],
+		["Checkpoint_Oasis", 53.0, 48.0],
 		["Checkpoint_RuinsPlateau", 38.0, 4.0],
 		["Checkpoint_PyramidApproach", 62.0, -4.0],
 		["Checkpoint_PyramidFoot", 96.0, -4.0],
@@ -1037,7 +984,7 @@ func _build_hint_stones() -> void:
 	_hint_stone(g, "Hint_Village", BUILDER.p_at(-86.5, 43.2),
 		"Phím [J] quất đuôi để tấn công / kích hoạt cơ quan, [Cách] nhảy, [Shift] lướt né.")
 	_hint_stone(g, "Hint_AoLangOasis", BUILDER.p_at(-0.5, 36.8),
-		"Hồ Ốc Đảo: Dùng Trụ Nhật Nguyệt đổi Ngày/Đêm để đá ngọc lam nổi lên. Cầu gỗ mục sẽ sập nhanh khi dẫm lên!")
+		"Hồ Ốc Đảo: Nhảy qua các tấm ván bè và thùng gỗ nổi ở cửa sông Tây Bắc để ra Đảo Giữa Hồ!")
 	_hint_stone(g, "Hint_ConCat", BUILDER.p_at(-39.5, 30.8),
 		"Cồn Cát: Thổi bay đụn cát để đẩy khối đá đúng kích thước vào ổ, sau đó đứng lên bệ dẫm và bắn dội qua gương tinh thể!")
 	_hint_stone(g, "Hint_Watchtower", BUILDER.p_at(-19.0, 7.5),
@@ -1337,7 +1284,7 @@ func _blowable_sand_pile(
 
 
 func _blast_rock_pile(parent: Node, pile_name: String, pos: Vector3, size: Vector3, yaw: float = 0.0, rock_seed: int = 77) -> StaticBody3D:
-	var br: StaticBody3D = S_BLAST_ROCK.new()
+	var br := BLAST_ROCK_PILE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	br.name = pile_name
 	br.position = pos
 	br.rotation.y = yaw
@@ -1345,7 +1292,6 @@ func _blast_rock_pile(parent: Node, pile_name: String, pos: Vector3, size: Vecto
 	br.set("random_seed", rock_seed)
 	br.set("extra_block_height", 2.5)
 	br.set("rock_count", 22)
-	br.call("_rebuild")
 	_add(parent, br)
 	return br
 

@@ -76,7 +76,7 @@ func _build_meshes() -> void:
 					lo = true
 				if absf(diff) > CLIFF_STEP:
 					any = true
-			top[k] = 1 if hi else 0
+			top[k] = 1 if (hi and not lo) else 0
 			cliff[k] = 1 if any else 0
 	var cx := ceili(float(w - 1) / CHUNK)
 	var cz := ceili(float(d - 1) / CHUNK)
