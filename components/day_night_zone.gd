@@ -115,6 +115,14 @@ func _set_when_ready(night: bool) -> void:
 		dn.call("set_night", night)
 
 
+## Đặt giờ của khu từ sự kiện (không tốn nấc, bỏ qua vùng khóa) – ví dụ hạ xong bầy sói thì trời sáng
+func force_time(night: bool) -> void:
+	zone_night = night
+	if player_inside:
+		_set_when_ready(night)
+	zone_time_changed.emit(zone_night)
+
+
 ## Nạp đầy năng lượng đổi giờ (Đền Nhật Nguyệt). Trả về true nếu có nạp thêm.
 func recharge() -> bool:
 	if charges >= max_charges:

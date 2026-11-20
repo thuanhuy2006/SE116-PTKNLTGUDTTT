@@ -5048,7 +5048,7 @@ extra_block_height = 3.3
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("57_7fptw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.542744, 15.275322, 110.28606)
-max_health = 20
+max_health = 100
 
 [node name="DesertRuinedCrates" parent="." unique_id=1420775061 instance=ExtResource("14_akiuv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 99.83991, 5.0929823, 148.65025)

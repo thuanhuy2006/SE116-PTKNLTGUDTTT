@@ -19,8 +19,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 	model_scale = 0.9
 	size_class = SizeClass.SMALL
-	max_hp = 2.0
-	damage = 1
+	max_hp = 20.0
+	damage = 5
 	move_speed = 4.4
 	turn_speed = 9.0
 	attack_range = 2.0

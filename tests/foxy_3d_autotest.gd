@@ -198,7 +198,7 @@ func _run() -> void:
 	print("[8b] Khóa hướng combo kiểu Genshin / ZZZ (đòn 1 xác định mục tiêu, đòn sau giữ hướng)")
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	var lock_m1 := _make_mob(Vector3(1.5, 0.05, 4.0), 1.0)
-	var lock_m2 := _make_mob(Vector3(-2.0, 0.05, 4.0), 50.0)
+	var lock_m2 := _make_mob(Vector3(-2.0, 0.05, 4.0), 500.0)
 	await frames(2)
 	await tap("attack")
 	var atk_lock = foxy.fsm.states.attack
@@ -228,7 +228,7 @@ func _run() -> void:
 	# ZZZ priority zone 360°: đang bấm S (đi xuống +Z) nhưng quái đứng sau lưng (-Z) trong vòng ưu tiên
 	# → bỏ qua hướng đang giữ, quay ngay sang quái và tự lướt tới chém trúng
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
-	var zzz_mob := _make_mob(Vector3(0.0, 0.05, 0.5), 50.0) # cách 3.5m về phía -Z (sau lưng khi đang giữ "down" +Z)
+	var zzz_mob := _make_mob(Vector3(0.0, 0.05, 0.5), 500.0) # cách 3.5m về phía -Z (sau lưng khi đang giữ "down" +Z)
 	zzz_mob.speed = 0.0
 	var hp_zzz_0 := zzz_mob.hp
 	var dist_zzz_0 := foxy.global_position.distance_to(zzz_mob.global_position)
@@ -248,7 +248,7 @@ func _run() -> void:
 
 	# Ngoài vòng ưu tiên (7.0m sau lưng): giữ hướng xuống (+Z) thì đánh theo hướng đang bấm, không quay ngược
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
-	var far_mob := _make_mob(Vector3(0.0, 0.05, -3.0), 50.0) # cách 7.0m (ngoài 4.5m)
+	var far_mob := _make_mob(Vector3(0.0, 0.05, -3.0), 500.0) # cách 7.0m (ngoài 4.5m)
 	far_mob.speed = 0.0
 	Input.action_press("down")
 	await frames(2)
@@ -479,7 +479,7 @@ func _run() -> void:
 	await frames(2)
 	check(spawner.current_wave == 1 and spawner.active_mobs.size() == 4, "Đợt 1 spawn 4 con quái (thực tế: %d)" % spawner.active_mobs.size())
 	for mob in spawner.active_mobs.duplicate():
-		mob.take_damage(100.0)
+		mob.take_damage(1000.0)
 	await frames(15)
 	check(spawner.current_wave == 2 and spawner.active_mobs.size() == 6, "Diệt hết Đợt 1 tự động qua Đợt 2 với 6 con quái (thực tế: đợt %d, %d con)" % [spawner.current_wave, spawner.active_mobs.size()])
 
@@ -577,8 +577,8 @@ func _run() -> void:
 	var storm_mob := LowPolyMob.new()
 	storm_mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
 	scene.add_child(storm_mob)
-	storm_mob.hp = 60.0
-	storm_mob.max_hp = 60.0
+	storm_mob.hp = 600.0
+	storm_mob.max_hp = 600.0
 	storm_mob.global_position = Vector3(2.8, 0.05, 4.0) # đứng trên vòng tròn bão kiếm (cách Foxy 2.8m)
 	var hp_initial := storm_mob.hp
 	Input.action_press("skill_e")
@@ -833,7 +833,7 @@ func _run() -> void:
 	check(foxy.switch_weapon(Foxy3D.WEAPON_HAMMER), "đổi sang vũ khí Hammer thành công")
 	await frames(2)
 	check(ap.current_animation == "Idle_hammer", "cầm Hammer phát Idle_hammer (anim=%s)" % ap.current_animation)
-	check(foxy.sword_hitbox.damage == foxy.sword_damage * 3 and foxy.attack_damage == 3, "sát thương Hammer gấp 3 lần kiếm (damage=%d)" % foxy.sword_hitbox.damage)
+	check(foxy.sword_hitbox.damage == foxy.sword_damage * 3 and foxy.attack_damage == 30, "sát thương Hammer gấp 3 lần kiếm (damage=%d)" % foxy.sword_hitbox.damage)
 	check(foxy.fsm.states.attack.hammer_animation_speed < foxy.fsm.states.attack.animation_speed, "animation của Hammer chậm hơn kiếm (%.2f < %.2f)" % [foxy.fsm.states.attack.hammer_animation_speed, foxy.fsm.states.attack.animation_speed])
 	var seen_hm: Array[String] = []
 	await tap("attack")
@@ -849,15 +849,15 @@ func _run() -> void:
 			await physics_frame
 		n += 1
 	check(seen_hm == ["Attack_hammer1", "Attack_hammer2"], "chuỗi combo 2 đòn của Búa: %s" % [seen_hm])
-	check(dummy.last_damage == 3.0, "mục tiêu nhận đúng 3 sát thương từ Búa (last_damage=%.1f)" % dummy.last_damage)
+	check(dummy.last_damage == 30.0, "mục tiêu nhận đúng 30 sát thương từ Búa (last_damage=%.1f)" % dummy.last_damage)
 
 	# Kiểm tra Attack_hammer1 (collider tròn bao quanh/trước mặt Foxy + đẩy lùi nhẹ + làm chậm 1s)
 	# và Attack_hammer2 (chỉ gây sát thương tròn khi đập búa xuống đất + đẩy lùi nhẹ + làm chậm 1s)
 	var atk_hm_mob := LowPolyMob.new()
 	atk_hm_mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
 	scene.add_child(atk_hm_mob)
-	atk_hm_mob.hp = 120.0
-	atk_hm_mob.max_hp = 120.0
+	atk_hm_mob.hp = 1200.0
+	atk_hm_mob.max_hp = 1200.0
 	atk_hm_mob.speed = 0.0
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	# Đặt quái lệch sang bên hông-trước của Foxy (nằm trong bán kính tròn r=2.25m của Attack_hammer1)
@@ -886,7 +886,7 @@ func _run() -> void:
 	await frames(8)
 	var d_atk2_after := foxy.global_position.distance_to(atk_hm_mob.global_position)
 	check(hp_atk2_early < hp_atk1_0, "Attack_hammer1 dùng collider tròn bao quanh/trước mặt Foxy đánh trúng quái lệch bên và đẩy lùi nhẹ")
-	check(checked_atk2_early and is_equal_approx(hp_atk2_early, hp_atk1_0 - 3.0) and atk_hm_mob.hp < hp_atk2_early and d_atk2_after > 1.5, "Attack_hammer2 chưa gây sát thương khi giơ búa, chỉ gây sát thương tròn + đẩy lùi nhẹ khi đập búa xuống đất (hp %.1f -> %.1f)" % [hp_atk2_early, atk_hm_mob.hp])
+	check(checked_atk2_early and is_equal_approx(hp_atk2_early, hp_atk1_0 - 30.0) and atk_hm_mob.hp < hp_atk2_early and d_atk2_after > 1.5, "Attack_hammer2 chưa gây sát thương khi giơ búa, chỉ gây sát thương tròn + đẩy lùi nhẹ khi đập búa xuống đất (hp %.1f -> %.1f)" % [hp_atk2_early, atk_hm_mob.hp])
 	check(atk_hm_mob.is_slowed() and is_equal_approx(foxy.hammer_slow_duration, 1.0), "đòn đánh của Búa gây làm chậm quái trong 1s sau khi trúng đòn (slow_timer=%.2fs)" % atk_hm_mob.slow_timer)
 	atk_hm_mob.queue_free()
 
@@ -903,8 +903,8 @@ func _run() -> void:
 	var hm_mob := LowPolyMob.new()
 	hm_mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
 	scene.add_child(hm_mob)
-	hm_mob.hp = 120.0
-	hm_mob.max_hp = 120.0
+	hm_mob.hp = 1200.0
+	hm_mob.max_hp = 1200.0
 	hm_mob.speed = 0.0
 
 	# Mốc 1 (0.5s - Aura Xanh): phạm vi tròn rộng, đẩy lùi nhẹ, không choáng
@@ -1192,8 +1192,8 @@ func _run() -> void:
 	var fly_mob := LowPolyMob.new()
 	fly_mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
 	scene.add_child(fly_mob)
-	fly_mob.max_hp = 50.0
-	fly_mob.hp = 50.0
+	fly_mob.max_hp = 500.0
+	fly_mob.hp = 500.0
 	fly_mob.gravity = 0.0
 	fly_mob.speed = 0.0
 	fly_mob.global_position = Vector3(0.0, 2.8, -1.6 - 1.45 * 2.0 + 2.05) # đúng vị trí vụ nổ #3 về phía -Z, bay cao 2.8m
@@ -1217,7 +1217,7 @@ func _run() -> void:
 	# 18a. Hold không lướt tới địch dù có quái ngay trong vòng ưu tiên (3.2m)
 	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
-	var stay_mob := _make_mob(Vector3(3.2, 0.05, 4.0), 120.0)
+	var stay_mob := _make_mob(Vector3(3.2, 0.05, 4.0), 1200.0)
 	stay_mob.speed = 0.0
 	var hold_start_pos := foxy.global_position
 	Input.action_press("attack")
@@ -1235,7 +1235,7 @@ func _run() -> void:
 		n += 1
 	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.FORWARD)
 	var start_18b := foxy.global_position
-	var leap_mob := _make_mob(Vector3(5.8, 0.05, 4.0), 120.0) # cách 5.8m về +X, ngoài vòng ưu tiên 4.5m nhưng trong tầm nhảy parabol
+	var leap_mob := _make_mob(Vector3(5.8, 0.05, 4.0), 1200.0) # cách 5.8m về +X, ngoài vòng ưu tiên 4.5m nhưng trong tầm nhảy parabol
 	leap_mob.speed = 0.0
 	var leap_hp0 := leap_mob.hp
 	Input.action_press("attack")
@@ -1271,7 +1271,7 @@ func _run() -> void:
 	foxy.set_passive(20)
 	foxy.switch_weapon(Foxy3D.WEAPON_FAN)
 	await reset_at(Vector3(0.0, 0.0, 6.0), Vector3.BACK)
-	var far_fan_mob := _make_mob(Vector3(-12.8, 0.05, 6.0), 120.0)
+	var far_fan_mob := _make_mob(Vector3(-12.8, 0.05, 6.0), 1200.0)
 	far_fan_mob.speed = 0.0
 	await tap("skill_e")
 	check(sk_e_st.last_skill_target == far_fan_mob and foxy.forward().x < -0.95, "Skill_e_fan phát hiện quái ở xa 12.8m và tự quay mặt về mục tiêu (fx=%.2f)" % foxy.forward().x)
@@ -1290,7 +1290,7 @@ func _run() -> void:
 	foxy.set_passive(20)
 	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
-	var far_hm_mob := _make_mob(Vector3(12.8, 0.05, 4.0), 120.0)
+	var far_hm_mob := _make_mob(Vector3(12.8, 0.05, 4.0), 1200.0)
 	far_hm_mob.speed = 0.0
 	var far_hm_hp0 := far_hm_mob.hp
 	await tap("skill_e")
@@ -1412,7 +1412,7 @@ func _run() -> void:
 	foxy.set_passive(20)
 	# 20a & 20b: Sword Hold phát dấu X lóa sáng, buông ra animation Knockup nhanh hơn, tự khóa mục tiêu ở tầm Skill E Quạt (16.2m) và chém ra Getsuga Wave
 	await reset_at(Vector3(0.0, 0.0, 6.0), Vector3.BACK) # quay +Z, quái ở -X cách 16.2m (vùng thoáng, trong tầm E Quạt 18.5m)
-	var getsuga_mob := _make_mob(Vector3(-16.2, 0.05, 6.0), 150.0)
+	var getsuga_mob := _make_mob(Vector3(-16.2, 0.05, 6.0), 1500.0)
 	getsuga_mob.speed = 0.0
 	var g_hp0 := getsuga_mob.hp
 	var hold_s = foxy.fsm.states.hold
@@ -1447,7 +1447,7 @@ func _run() -> void:
 	foxy.switch_weapon(Foxy3D.WEAPON_FAN)
 	foxy.set_passive(20)
 	await reset_at(Vector3(0.0, 0.0, 6.0), Vector3.BACK)
-	var extra_fan_mob := _make_mob(Vector3(-17.0, 0.05, 6.0), 120.0)
+	var extra_fan_mob := _make_mob(Vector3(-17.0, 0.05, 6.0), 1200.0)
 	extra_fan_mob.speed = 0.0
 	await tap("skill_e")
 	check(foxy.fsm.states.skill_e.last_skill_target == extra_fan_mob, "E Quạt phát hiện mục tiêu ở tầm xa mới 17.0m")
@@ -1462,7 +1462,7 @@ func _run() -> void:
 	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 	foxy.set_passive(20)
 	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
-	var far_leap_mob := _make_mob(Vector3(11.2, 0.05, 4.0), 150.0)
+	var far_leap_mob := _make_mob(Vector3(11.2, 0.05, 4.0), 1500.0)
 	far_leap_mob.speed = 0.0
 	var far_leap_hp0 := far_leap_mob.hp
 	Input.action_press("attack")
@@ -1628,7 +1628,7 @@ func _test_cancel() -> void:
 	await frames(10)
 
 
-func _make_mob(pos: Vector3, hp_val: float = 60.0) -> LowPolyMob:
+func _make_mob(pos: Vector3, hp_val: float = 600.0) -> LowPolyMob:
 	var mob := LowPolyMob.new()
 	mob.mob_type = LowPolyMob.MobType.THORN_BRUTE
 	scene.add_child(mob)
@@ -1685,7 +1685,7 @@ func _test_passive_stack() -> void:
 
 	# Kiếm: 3 đòn thường trúng mục tiêu (+3, +3, đòn cuối +6 = +12)
 	foxy.set_passive(0)
-	var p_mob := _make_mob(Vector3(0.0, 0.05, 5.4), 500.0)
+	var p_mob := _make_mob(Vector3(0.0, 0.05, 5.4), 5000.0)
 	p_mob.speed = 0.0
 	await frames(2)
 	var atk = foxy.fsm.states.attack
@@ -1865,7 +1865,7 @@ func _test_gun() -> void:
 	# --- Nhấn chuột trái: bắn 1 viên + tự ngắm tầm xa (> 20m) ---
 	await reset_at(Vector3(-4.0, 0, 4.0), Vector3.BACK)
 	foxy.gun_ammo = foxy.gun_max_ammo
-	var far_mob := _make_mob(Vector3(17.0, 0.05, 4.0), 200.0)   # đứng xa 21m bên phải (+X), nằm trong sàn [-20, 20]
+	var far_mob := _make_mob(Vector3(17.0, 0.05, 4.0), 2000.0)   # đứng xa 21m bên phải (+X), nằm trong sàn [-20, 20]
 	await frames(3)
 	var hp0 := far_mob.hp
 	var atk_st = foxy.fsm.states.attack
@@ -1882,7 +1882,7 @@ func _test_gun() -> void:
 	# --- Nhấn giữ chuột trái + di chuyển ngược hướng: bắn liên thanh, vừa đi chậm vừa xoay bắn mục tiêu ---
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	foxy.gun_ammo = foxy.gun_max_ammo
-	var aim_mob := _make_mob(Vector3(10.0, 0.05, 4.0), 500.0)
+	var aim_mob := _make_mob(Vector3(10.0, 0.05, 4.0), 5000.0)
 	await frames(3)
 	var hp_rapid0 := aim_mob.hp
 	Input.action_press("left")
@@ -1952,7 +1952,7 @@ func _test_gun() -> void:
 	var line_mobs: Array[LowPolyMob] = []
 	var line_hp: Array[float] = []
 	for z in [7.0, 11.0, 15.0]:
-		var m := _make_mob(Vector3(0.0, 0.05, z), 200.0)
+		var m := _make_mob(Vector3(0.0, 0.05, z), 2000.0)
 		line_mobs.append(m)
 		line_hp.append(m.hp)
 	await frames(3)
@@ -1990,7 +1990,7 @@ func _test_gun() -> void:
 	var ring_mobs: Array[LowPolyMob] = []
 	var ring_hp: Array[float] = []
 	for p in [Vector3(-4.0, 0.05, 8.0), Vector3(4.0, 0.05, 8.0), Vector3(0.0, 0.05, -1.0)]:
-		var m := _make_mob(p, 200.0)
+		var m := _make_mob(p, 2000.0)
 		ring_mobs.append(m)
 		ring_hp.append(m.hp)
 	await frames(3)

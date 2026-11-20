@@ -15,10 +15,10 @@ extends Resource
 @export var display_name := ""
 
 @export_group("Sức chiến đấu")
-## Máu (1 nhát kiếm cơ bản = 1)
-@export var max_hp := 2.0
-## Sát thương mỗi đòn lên Foxy (Foxy có 20 máu)
-@export var damage := 1
+## Máu (thang 100: 1 nhát kiếm cơ bản = 10)
+@export var max_hp := 20.0
+## Sát thương mỗi đòn lên Foxy (Foxy có 100 máu)
+@export var damage := 5
 ## Tốc độ di chuyển (m/s)
 @export var move_speed := 3.5
 

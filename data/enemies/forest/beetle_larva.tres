@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_2yt62")
 display_name = "Ấu trùng bọ sừng"
-max_hp = 1.0
+max_hp = 10.0
 move_speed = 5.2
 recover_time = 0.75
 detect_radius = 20.0

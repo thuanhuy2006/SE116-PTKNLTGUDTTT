@@ -15,7 +15,7 @@ const RETURN_DELAY := 3.0
 
 ## 10 màn theo GDD 6.2. `scene` rỗng = màn chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
 const LEVELS: Array[Dictionary] = [
-	{"code": "1-1", "name": "Rừng rậm", "scene": "res://levels/forest/forest_main.tscn"},
+	{"code": "1-1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn"},
 	{"code": "1-B", "name": "Ký sinh Gai", "scene": ""},
 	{"code": "2-1", "name": "Sa mạc", "scene": "res://levels/desert/desert_region.tscn"},
 	{"code": "2-B", "name": "Sâu Khoan", "scene": ""},
@@ -92,6 +92,7 @@ func reset_progress() -> void:
 	unlocked_count = 1
 	completed = []
 	SaveManager.set_value("progress", "started", false)
+	SaveManager.set_value("resume", "checkpoint", null)   # điểm lưu checkpoint trước boss (Level, group "resume_checkpoint")
 	_save_progress()
 
 
@@ -150,6 +151,7 @@ func go_to_level_select() -> void:
 func _change_scene(path: String) -> void:
 	get_tree().paused = false
 	_returning = false
+	RegionTravel.clear_kept()   # bỏ các màn đang giữ để đi qua lại bằng Cổng Rễ (map rừng / màn boss)
 	get_tree().change_scene_to_file(path)
 
 
@@ -161,7 +163,9 @@ func _on_scene_changed(scene: Node) -> void:
 	# Mở màn bằng F6 (không qua menu) thì vẫn nhận ra màn nào trong danh sách
 	if current_level == -1:
 		current_level = _index_of_scene(scene.scene_file_path)
-	scene.level_completed.connect(_on_level_completed)
+	# màn boss / map rừng đi qua lại bằng Cổng Rễ (RegionTravel) → cùng một màn có thể thành current_scene nhiều lần
+	if not scene.level_completed.is_connected(_on_level_completed):
+		scene.level_completed.connect(_on_level_completed)
 
 
 func _on_level_completed() -> void:

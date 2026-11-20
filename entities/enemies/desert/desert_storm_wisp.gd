@@ -18,8 +18,8 @@ func _init() -> void:
 	model_scale = 1.2
 	model_offset = Vector3(0, -0.1, 0)
 	size_class = SizeClass.SMALL
-	max_hp = 1.0
-	damage = 1
+	max_hp = 10.0
+	damage = 5
 	move_speed = 4.8
 	turn_speed = 10.0
 	attack_range = 2.4

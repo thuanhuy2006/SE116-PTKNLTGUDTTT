@@ -1,10 +1,10 @@
 @tool
 extends EditorScript
 
-## Dựng map rừng mới (bản phác v6) ra levels/forest/forest_v2.tscn – bố cục trong tools/forest_v2_layout.gd,
+## Dựng map rừng mới (bản phác v6) ra levels/forest/forest.tscn – bố cục trong tools/forest_v2_layout.gd,
 ## cách dựng trong tools/forest_v2_builder.gd.
 ## Cách chạy: mở file này trong Script Editor → File → Run (Ctrl+Shift+X).
-## GHI ĐÈ forest_v2.tscn (forest_main.tscn không bị đụng tới).
+## GHI ĐÈ forest.tscn (forest_main.tscn không bị đụng tới).
 
 
 func _run() -> void:

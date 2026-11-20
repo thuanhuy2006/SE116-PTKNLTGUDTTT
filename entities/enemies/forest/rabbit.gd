@@ -16,8 +16,8 @@ func _init() -> void:
 	display_name = "Thỏ rừng"
 	model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 	size_class = SizeClass.SMALL
-	max_hp = 2.0
-	damage = 1
+	max_hp = 20.0
+	damage = 5
 	move_speed = 4.2
 	attack_range = 1.9
 	windup_time = 0.45

@@ -26,8 +26,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 	model_scale = 1.35
 	size_class = SizeClass.MEDIUM
-	max_hp = 6.0
-	damage = 3
+	max_hp = 60.0
+	damage = 15
 	move_speed = 3.2
 	turn_speed = 6.0
 	attack_range = 8.0

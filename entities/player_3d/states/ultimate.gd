@@ -45,9 +45,9 @@ const KI_AURA_SHADER := preload("res://assets/shaders/ki_aura.gdshader")
 ## Chu kỳ gây sát thương liên tục trong lúc 2 tàu bắn pháo (giây)
 @export var tick_damage_interval: float = 0.25
 ## Sát thương mỗi nhịp bắn liên tục
-@export var tick_damage: int = 1
+@export var tick_damage: int = 10
 ## Sát thương bùng nổ cuối khi Foxy cưỡi tàu thứ 3 lao xuống tâm
-@export var final_burst_damage: int = 3
+@export var final_burst_damage: int = 30
 
 @export_group("Timing & Motion")
 ## Độ cao Foxy nhảy lên phía trên tâm đòn đánh (m)

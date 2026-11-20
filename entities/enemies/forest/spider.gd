@@ -26,8 +26,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 	model_scale = 1.2
 	size_class = SizeClass.SMALL
-	max_hp = 3.0
-	damage = 1
+	max_hp = 30.0
+	damage = 5
 	move_speed = 3.6
 	turn_speed = 9.0
 	attack_range = 6.5

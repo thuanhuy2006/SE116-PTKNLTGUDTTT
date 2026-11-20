@@ -25,7 +25,7 @@ enum Phase {
 }
 
 var caster: Node3D = null
-var base_sword_damage: float = 1.0
+var base_sword_damage: float = 10.0
 ## Hệ số sát thương mỗi cây kiếm bay vòng của Skill E (giảm 1 nửa = 0.5x)
 var orbit_sword_damage_multiplier: float = 0.5
 

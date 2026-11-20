@@ -24,7 +24,7 @@ signal exploded(origin: Vector3)
 ## Vật luôn bị phá dù ở ngoài tầm (ví dụ đống đá đặt hơi xa).
 @export var targets: Array[NodePath] = []
 ## Sát thương lên Foxy nếu đứng gần (0 = không gây sát thương).
-@export var player_damage := 3
+@export var player_damage := 15
 @export_range(0.0, 15.0, 0.25, "suffix:m") var player_damage_radius := 3.5
 ## Lớp va chạm của đạn kích hoạt TNT (mặc định lớp 6 `bullet` = 32).
 @export_flags_3d_physics var trigger_layers := 32

@@ -36,8 +36,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/forest/rhino_beetle/rhino_beetle.glb"
 	model_scale = 1.2
 	size_class = SizeClass.ELITE
-	max_hp = 24.0
-	damage = 3
+	max_hp = 240.0
+	damage = 15
 	move_speed = 3.4
 	turn_speed = 5.0
 	attack_range = 6.5

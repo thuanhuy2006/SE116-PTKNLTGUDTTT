@@ -375,7 +375,7 @@ func t_soft_lock() -> bool:
 	for c in cases:
 		await tp(90, 80)
 		r.set_physics_process(false)
-		r.set("hp", 10.0)
+		r.set("hp", 100.0)
 		r.global_position = ground(c[0].x, c[0].z) - Vector3(0, 0.05, 0)
 		face(c[1])
 		await frames(10)
@@ -388,10 +388,10 @@ func t_soft_lock() -> bool:
 		await frames(20)
 		res.append([float(r.get("hp")), p.global_position.x - x0])
 	r.global_position = home
-	r.set("hp", 2.0)
+	r.set("hp", 20.0)
 	r.set_physics_process(true)
 	print("  soft_lock behind=", res[0], " pull=", res[1], " input_away=", res[2])
-	return res[0][0] < 10.0 and res[1][0] < 10.0 and res[1][1] > 0.8 and res[2][0] == 10.0
+	return res[0][0] < 100.0 and res[1][0] < 100.0 and res[1][1] > 0.8 and res[2][0] == 100.0
 
 ## Lướt không để lại quán tính: chạy tới mép suối đỉnh thác (rộng ~12 m), nhảy + lướt trên không ở nhiều thời điểm
 ## → không sang được bờ đông; lướt trên đất dừng gọn (không trượt thêm)
@@ -482,7 +482,7 @@ func t_enemy_models() -> bool:
 		if a and a.current_animation != "":
 			clips[a.current_animation] = true
 	print("  enemy_models ", seen, " clips=", clips.keys())
-	r.call("trap_hit", 10.0, p.global_position)
+	r.call("trap_hit", 100.0, p.global_position)
 	await secs(3.0)
 	return ok and clips.size() >= 2 and not is_instance_valid(r)
 
@@ -502,7 +502,7 @@ func t_spider() -> bool:
 	var hp1: int = p.get_node("Health").hp
 	await secs(2.5)
 	var speed_back: float = p.get("movement_speed")
-	sp.call("trap_hit", 10.0, p.global_position)
+	sp.call("trap_hit", 100.0, p.global_position)
 	await secs(3.0)
 	print("  spider slowed=", slowed, " snare=", snare, " speed ", speed_slow, "->", speed_back, " hp ", hp0, "->", hp1, " gone=", not is_instance_valid(sp))
 	p.get_node("Health").heal_full()
@@ -532,7 +532,7 @@ func t_fall_damage() -> bool:
 	var hp_high: int = p.get_node("Health").hp
 	print("  fall_damage hp ", hp0, " jump=", hp_jump, " low(4m)=", hp_low, " high(12m)=", hp_high)
 	p.get_node("Health").heal_full()
-	return hp_jump == hp0 and hp_low == hp0 and hp_high == hp0 - 3
+	return hp_jump == hp0 and hp_low == hp0 and hp_high == hp0 - 15
 
 func t_vine() -> bool:
 	# Dây leo ở hõm cuối mê cung (vách bắc, x 21)
@@ -704,10 +704,10 @@ func t_wolf_gate() -> bool:
 	await hold(["right"], 1.5)
 	var blocked: bool = p.global_position.x < 71.0
 	await tp(60, 20)
-	(wolves[0] as Node).call("take_hit", 100.0, Vector3(0, 0, 1))
+	(wolves[0] as Node).call("take_hit", 1000.0, Vector3(0, 0, 1))
 	await secs(1.0)
 	var closed1: bool = not gate.get("is_open")
-	(wolves[1] as Node).call("take_hit", 100.0, Vector3(0, 0, 1))
+	(wolves[1] as Node).call("take_hit", 1000.0, Vector3(0, 0, 1))
 	await secs(3.0)
 	var open_now: bool = gate.get("is_open")
 	print("  wolf_gate closed0=", closed0, " blocked=", blocked, " closed_after_one=", closed1, " open=", open_now)
@@ -808,7 +808,7 @@ func t_zone2_chain() -> bool:
 	while int(hive.get("state")) == 2 and guard < 60 * 50:
 		for b in get_nodes_in_group_safe("enemy"):
 			if String(b.name).begins_with("HiveBee") and b.get("active") and not b.call("is_dead"):
-				b.call("trap_hit", 5.0, b.global_position + Vector3(1, 0, 0))
+				b.call("trap_hit", 50.0, b.global_position + Vector3(1, 0, 0))
 				break
 		if killed_mid < 0 and int(hive.call("killed_bees")) >= 4:
 			killed_mid = int(hive.call("killed_bees"))
@@ -1011,7 +1011,7 @@ func t_arena_gates() -> bool:
 	while arena.get("running") and guard < 60 * 60:
 		for e in get_root().get_tree().get_nodes_in_group("enemy"):
 			if e.get("active") and (e as Node3D).global_position.distance_to(Vector3(158, 9, 37)) < 30.0:
-				e.call("trap_hit", 30.0, (e as Node3D).global_position + Vector3(1, 0, 0))
+				e.call("trap_hit", 300.0, (e as Node3D).global_position + Vector3(1, 0, 0))
 		p.get_node("Health").heal_full()
 		await frames(20)
 		guard += 20

@@ -11,7 +11,7 @@ extends AnimatableBody3D
 @export var rise_speed := 17.0
 @export var sink_speed := 9.0
 @export var linger := 3.0
-## Số hiện trên bệ (khớp với số trên đá cộng hưởng)
+## Số hiện trên bệ (khớp với số trên đá cộng hưởng); 0 = không hiện số
 @export var number := 1
 
 var _top_y := 0.0
@@ -29,6 +29,7 @@ func _ready() -> void:
 	var lbl := get_node_or_null("Visual/Number") as Label3D
 	if lbl:
 		lbl.text = str(number)
+		lbl.visible = number > 0
 
 
 func is_up() -> bool:

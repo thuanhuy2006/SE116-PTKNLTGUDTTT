@@ -22,8 +22,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 	model_scale = 1.15
 	size_class = SizeClass.MEDIUM
-	max_hp = 7.0
-	damage = 2
+	max_hp = 70.0
+	damage = 10
 	move_speed = 1.9
 	turn_speed = 1.6
 	attack_range = 2.2

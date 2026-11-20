@@ -17,12 +17,18 @@ enum Kind { BOULDER, LEAF_PILE, EYE_SWITCH }
 @export var kind: Kind = Kind.BOULDER
 ## Kích thước khối chắn (m)
 @export var size := Vector3(3.0, 2.6, 2.0)
+## Model thay cho hình dựng bằng code (gốc ở tâm mặt đất; ví dụ đống lá assets/models/jungle/leaf_pile/leaf_pile.tscn).
+## Đống lá có model: bị thổi thì lá bay tung theo hướng gió.
+@export var model: PackedScene
+## Không có hình (vật khác vẽ hình, ví dụ đối trọng của DrawBridge) – chỉ giữ va chạm làm đích bắn / chém
+@export var hidden := false
 
 var _done := false
 var is_on := false
 var _visual: Node3D
 var _shape: CollisionShape3D
 var _hint_cd := 0.0
+var _blow_dir := Vector3.ZERO
 
 const NEEDS := {Kind.BOULDER: "Búa", Kind.LEAF_PILE: "Quạt", Kind.EYE_SWITCH: "Súng"}
 
@@ -33,6 +39,10 @@ func _ready() -> void:
 		return
 	add_to_group("tail_hittable")
 	add_to_group("weapon_obstacle")
+	if kind == Kind.LEAF_PILE:
+		# Súng không tự nhắm vào đống lá; gió Quạt (sóng gió / lốc) tìm thấy và gọi apply_wind_impulse
+		add_to_group("no_gun_auto_aim")
+		add_to_group("wind_pushable")
 
 
 func _process(delta: float) -> void:
@@ -52,6 +62,11 @@ func _build() -> void:
 	add_child(_shape)
 	_visual = Node3D.new()
 	add_child(_visual)
+	if hidden:
+		return
+	if model != null:
+		_visual.add_child(model.instantiate())
+		return
 	match kind:
 		Kind.BOULDER:
 			var rock := StandardMaterial3D.new()
@@ -123,6 +138,7 @@ func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 		_break()
 		return
 	if kind == Kind.LEAF_PILE and player and player.get("current_weapon") == &"Fan":
+		_blow_dir = Vector3(global_position.x - from.x, 0.0, global_position.z - from.z).normalized()
 		_break()
 		return
 	var t := create_tween()
@@ -132,6 +148,13 @@ func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 	if _hint_cd <= 0.0:
 		_hint_cd = 3.0
 		get_tree().call_group("hud", "flash_message", "Cần %s để mở lối này – quay lại sau!" % NEEDS[kind], 2.0)
+
+
+## Gió của Quạt (sóng gió, lốc xoáy) – chỉ đống lá
+func apply_wind_impulse(vel: Vector3) -> void:
+	if kind == Kind.LEAF_PILE and not _done:
+		_blow_dir = Vector3(vel.x, 0.0, vel.z).normalized()
+		_break()
 
 
 ## Súng bắn trúng (đạn gọi hàm này) – chỉ mắt công tắc
@@ -151,10 +174,81 @@ func _break() -> void:
 	is_on = true
 	_shape.set_deferred("disabled", true)
 	remove_from_group("tail_hittable")
+	if kind == Kind.LEAF_PILE and model != null:
+		_leaf_burst()
+		var tl := create_tween().set_parallel()
+		tl.tween_property(_visual, "scale", Vector3(1.15, 0.02, 1.15), 0.7).set_trans(Tween.TRANS_SINE)
+		tl.chain().tween_callback(func() -> void: _visual.visible = false)
+		cleared.emit()
+		return
 	var t := create_tween()
 	t.tween_property(_visual, "scale", Vector3(1.3, 0.05, 1.3), 0.3).set_trans(Tween.TRANS_BACK)
 	t.tween_callback(func() -> void: _visual.visible = false)
 	cleared.emit()
+
+
+## Lá bay tung theo hướng gió (CPUParticles một lần, dùng atlas lá của đống lá)
+func _leaf_burst() -> void:
+	var dir := _blow_dir
+	if dir == Vector3.ZERO:
+		var p := _find_player()
+		dir = Vector3(global_position.x - p.global_position.x, 0.0, global_position.z - p.global_position.z).normalized() if p else Vector3.FORWARD
+	spawn_leaf_burst(self, size, dir, 240)
+
+
+## Lá khô bay tung theo hướng `dir` từ khối `box` (m, gốc ở tâm mặt đất của `parent`) – dùng chung cho đống lá
+## chắn lối và đống lá phục kích (AmbushPile)
+static func spawn_leaf_burst(parent: Node3D, box: Vector3, dir: Vector3, amount: int) -> void:
+	var ps := CPUParticles3D.new()
+	ps.name = "LeafBurst"
+	ps.one_shot = true
+	ps.explosiveness = 0.85
+	ps.amount = amount
+	ps.lifetime = 2.6
+	ps.local_coords = false
+	ps.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	ps.emission_box_extents = Vector3(box.x * 0.45, box.y * 0.4, box.z * 0.45)
+	ps.position = Vector3(0, box.y * 0.4, 0)
+	ps.direction = parent.global_basis.inverse() * (dir + Vector3(0, 0.9, 0)).normalized()
+	ps.spread = 40.0
+	ps.initial_velocity_min = 4.0
+	ps.initial_velocity_max = 9.0
+	ps.gravity = Vector3(0, -2.5, 0)
+	ps.damping_min = 1.5
+	ps.damping_max = 3.0
+	ps.angular_velocity_min = -400.0
+	ps.angular_velocity_max = 400.0
+	ps.angle_min = 0.0
+	ps.angle_max = 360.0
+	ps.scale_amount_min = 0.7
+	ps.scale_amount_max = 1.3
+	ps.particle_flag_rotate_y = false
+	var q := QuadMesh.new()
+	q.size = Vector2(0.45, 0.45)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/models/jungle/leaf_pile/leaf_atlas.png")
+	m.uv1_scale = Vector3(0.5, 0.5, 1.0)
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	q.material = m
+	ps.mesh = q
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+	g.colors = PackedColorArray([Color(0.8, 0.55, 0.17), Color(0.84, 0.4, 0.11), Color(0.58, 0.22, 0.08), Color(0.45, 0.28, 0.12), Color(0.7, 0.62, 0.45)])
+	ps.color_initial_ramp = g
+	# cuối đời lá thu nhỏ dần rồi mất (alpha scissor không mờ dần được)
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(0.75, 1.0))
+	shrink.add_point(Vector2(1.0, 0.0))
+	ps.scale_amount_curve = shrink
+	parent.add_child(ps)
+	ps.emitting = true
+	parent.get_tree().create_timer(ps.lifetime + 0.5).timeout.connect(ps.queue_free)
 
 
 func _find_player() -> Node3D:

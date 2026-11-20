@@ -9,7 +9,7 @@ extends Node3D
 @export var slow_factor: float = 0.52
 @export var pull_strength: float = 2.4
 @export var max_sink_time: float = 2.0
-@export var damage: int = 1
+@export var damage: int = 5
 
 var _area: Area3D
 var _visual: Node3D

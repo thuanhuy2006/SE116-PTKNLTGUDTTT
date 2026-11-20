@@ -90,6 +90,7 @@ func _overlaps_player() -> bool:
 		var q := PhysicsShapeQueryParameters3D.new()
 		q.shape = s.shape
 		q.transform = s.global_transform
+		q.exclude = ForestTerrain.query_exclude()
 		for hit in space.intersect_shape(q, 8):
 			if hit.collider and hit.collider.is_in_group("player"):
 				return true

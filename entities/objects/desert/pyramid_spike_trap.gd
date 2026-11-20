@@ -8,7 +8,7 @@ extends Node3D
 @export var warn_time := 0.55
 @export var up_time := 1.1
 @export var phase_offset := 0.0
-@export var damage := 1
+@export var damage := 5
 
 var _timer := 0.0
 var _spikes: Node3D

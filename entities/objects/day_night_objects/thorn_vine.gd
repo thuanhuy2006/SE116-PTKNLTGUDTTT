@@ -12,7 +12,7 @@ extends DayNightObject
 enum Kind { WALL, GROUND }
 
 @export var kind: Kind = Kind.GROUND
-@export var damage := 1
+@export var damage := 5
 ## Hướng đẩy Foxy ra khi trúng gai
 @export var push_dir := Vector3(0, 0, 1)
 @export var grown_scale := 1.0

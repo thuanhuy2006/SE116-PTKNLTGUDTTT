@@ -39,8 +39,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/desert/sandstorm_wraith/sandstorm_wraith.glb"
 	model_scale = 1.35
 	size_class = SizeClass.ELITE
-	max_hp = 25.0
-	damage = 3
+	max_hp = 250.0
+	damage = 15
 	move_speed = 3.6
 	turn_speed = 6.0
 	attack_range = 5.0
@@ -139,7 +139,7 @@ func _storm_update(delta: float) -> void:
 		if _tick <= 0.0:
 			_tick = storm_tick
 			if _to_player().length() < storm_radius and absf(_player.global_position.y - global_position.y) < 2.0:
-				hurt_player(1)
+				hurt_player(5)
 
 
 ## Bão tan (hết giờ, hoặc Quạt phẩy gió sau này) – trong `storm_off_time` giây nhận đủ sát thương

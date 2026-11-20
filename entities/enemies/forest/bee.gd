@@ -23,8 +23,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 	model_offset = Vector3(0, -0.38, 0)
 	size_class = SizeClass.SMALL
-	max_hp = 2.0
-	damage = 1
+	max_hp = 20.0
+	damage = 5
 	move_speed = 4.0
 	attack_range = 4.5
 	windup_time = 0.6
