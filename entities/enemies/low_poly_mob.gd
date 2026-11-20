@@ -15,14 +15,14 @@ enum MobType {
 }
 
 @export var mob_type: MobType = MobType.SLIME_CRAWLER
-@export var max_hp: float = 4.0
+@export var max_hp: float = 40.0
 @export var speed: float = 3.2
 @export var gravity: float = 24.0
 @export var detect_radius: float = 35.0
 @export var stop_distance: float = 1.15
 @export var deal_player_damage: bool = false
 
-var hp: float = 4.0
+var hp: float = 40.0
 var _dead: bool = false
 var _pending_ultimate_death: bool = false
 var _anim_time: float = 0.0
@@ -67,15 +67,15 @@ func _ready() -> void:
 func _apply_archetype_stats() -> void:
 	match mob_type:
 		MobType.SLIME_CRAWLER:
-			max_hp = 3.0
+			max_hp = 30.0
 			speed = 3.3
 			stop_distance = 1.05
 		MobType.CRYSTAL_HOPPER:
-			max_hp = 6.0
+			max_hp = 60.0
 			speed = 4.6
 			stop_distance = 1.15
 		MobType.THORN_BRUTE:
-			max_hp = 18.0
+			max_hp = 180.0
 			speed = 2.2
 			stop_distance = 1.45
 	hp = max_hp
@@ -473,7 +473,7 @@ func _perform_melee_bump(player: Node3D) -> void:
 	if deal_player_damage:
 		var h := player.get_node_or_null("Health")
 		if h and h.has_method("damage"):
-			h.damage(1, global_position)
+			h.damage(5, global_position)
 
 
 func _find_player() -> Node3D:
@@ -502,7 +502,7 @@ func on_tail_hit(from_pos: Vector3, _from_echo: bool) -> void:
 		dir = dir.normalized()
 	else:
 		dir = Vector3.BACK
-	var dmg := 1.0
+	var dmg := 10.0
 	if not _from_echo and get_tree() != null:
 		var p := get_tree().get_first_node_in_group("player")
 		if p != null and "attack_damage" in p:

@@ -28,12 +28,20 @@ const ZONES := [
 	["Z4_Wolves", 4, 46, 0, 19, 9, 8],
 	["Z5", 4, 150, 16, 19, 16, 9],
 	["Smith", 4, 160, -12, 9, 5, 10],
-	["Boss", 4, 156, -34, 12, 8, 12],
+	["TreeGlade", 4, 156, -33, 10, 9, 12],    # bãi Cổ thụ Mẹ cuối map: lửa trại, thợ rèn, checkpoint trước cây – hốc cây là đường hầm sang màn boss
+	["H1_Glade", 1, -6, 85, 10, 13, 13],
+	["H2_Tower", 4, 191, 2.5, 12, 12, 16],   # khu ẩn H2 (Súng) – cao nguyên bên kia vực (đầu cầu kéo ở mép nam)
+	["H2_Range", 4, 181, -3, 7, 10, 17],     # trường bắn phía tây cao nguyên (bệ gỗ ở mép nam, bia phía bắc)
+	["H2_North", 4, 195, -6, 7, 5, 18],      # nền tháp canh góc đông bắc
+	["H2_Rim", 4, 191, 26.3, 5, 2.6, 19],    # bãi nhỏ mép nam vực H2 (đầu cầu kéo bên này: mố + đèn + biểu tượng Súng)
 ]
+
+## Đảo giữa nước (tô SAU nước): [tên, h, tâm x, tâm z, bán kính x, bán kính z, hạt gồ ghề] – hiện chưa dùng
+const ISLANDS := []
 
 ## Vùng chữ nhật đi được (không gồ ghề): [tên, h, x0, z0, x1, z1] – mê cung (tường bụi do builder sinh ở bước 4)
 const RECTS := [
-	["Z4_Maze", 4, 22, 32, 58, 56],
+	["Z4_Maze", 4, 22, 30, 58, 54],   # mê cung 6 × 4 ô lớn (6 m) – tường cây do ForestV2Gameplay.apply_maze sinh
 ]
 
 ## Đường mòn: [tên, h, bề rộng (m), điểm...]. Đường qua chỗ đổi độ cao được chia làm 2 đoạn nối bằng bậc thang.
@@ -46,6 +54,8 @@ const PATHS := [
 	["P_N3_a", 2, 7.0, [[104, 76], [112, 79], [118, 84], [118, 88]]],
 	["P_N3_b", 0, 7.0, [[118, 92], [120, 98], [126, 103]]],
 	["P_3Cave", 0, 4.0, [[160, 108], [168, 102], [176, 98]]],
+	["P_ArenaTower", 4, 3.0, [[166, 22], [174, 26.5], [182, 27.5], [188, 27.5], [191, 26.0]]],   # lối mòn hẹp (lối phụ, um tùm) – khác lối chính rộng 6 m lên bãi thợ rèn
+	["P_H1", 1, 4.0, [[11, 84], [6, 84], [1, 84]]],   # khe lá khô mép tây Bãi hoa ong → bãi kín H1
 	["P_Root_a", 0, 6.0, [[162, 106], [162, 98]]],
 	["P_Root_b", 2, 6.0, [[162, 94], [162, 86], [154, 80], [140, 78], [126, 74], [114, 70], [104, 68]]],
 	["P_N4_a", 2, 7.0, [[93, 66], [90, 58], [90, 54]]],
@@ -97,6 +107,8 @@ const LAKES := [
 ## Vực (rơi xuống = về checkpoint): đa giác
 const RAVINES := [
 	[[74, -50], [114, -50], [117, -30], [115, -6], [100, 0], [84, -2], [76, -22]],
+	# Vực H2 (rộng ~10,5 m – nhảy + lướt không qua, vẫn đủ hẹp để đứng mép này thấy đầu cầu bên kia) giữa lối mép đông đấu trường và cao nguyên tháp canh
+	[[176, 13.5], [190, 13.4], [205, 13.5], [206, 24], [190, 24.2], [176, 23.5]],
 ]
 
 ## Nền dưới cây đặt tay theo vùng (ghi đè độ cao loang): [h, điểm đa giác...] – cao nguyên đấu trường
@@ -142,7 +154,7 @@ const LANDMARKS := [
 	[103, 61, 0.25, 0.85],    # Ngã ba – mép đông bắc, cạnh lối lên cổng rễ (không chắn lối rễ)
 	[167, 125, -0.3, 1.0],    # ③ Thung lũng – góc đông nam bờ đông (lùi khỏi lối hang để tán không che camera)
 	[38, 0, 0.2, 1.0],        # ④ Rừng trăng – bãi sói
-	[156, -42, 0.0, 1.3],     # Cổ thụ Mẹ – mép bắc bãi boss
+	[156, -42, 0.0, 2.0],     # Cổ thụ Mẹ (×2) – mép bắc bãi cuối, hốc quay về nam = đường hầm sang màn boss
 ]
 
 ## Cụm tia nắng xiên (components/light_shafts.gd): [x, z (chân tia), số tia, bán kính rải, hạt ngẫu nhiên]

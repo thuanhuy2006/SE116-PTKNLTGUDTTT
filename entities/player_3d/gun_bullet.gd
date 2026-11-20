@@ -12,7 +12,7 @@ extends Area3D
 var caster: Node3D = null
 var direction: Vector3 = Vector3.BACK
 var speed: float = 42.0
-var damage: float = 1.0
+var damage: float = 10.0
 var max_distance: float = 30.0
 var hit_radius: float = 0.58
 var is_enhanced: bool = false

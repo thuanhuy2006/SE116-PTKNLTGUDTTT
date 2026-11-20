@@ -40,8 +40,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 	model_scale = 1.3
 	size_class = SizeClass.ELITE
-	max_hp = 20.0
-	damage = 4
+	max_hp = 200.0
+	damage = 20
 	move_speed = 5.2
 	turn_speed = 8.0
 	attack_range = 4.0

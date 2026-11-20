@@ -34,9 +34,9 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export var display_name := "Quái"
 @export var size_class: SizeClass = SizeClass.SMALL
 ## Máu (1 nhát kiếm cơ bản = 1)
-@export var max_hp := 2.0
+@export var max_hp := 20.0
 ## Sát thương lên Foxy mỗi đòn
-@export var damage := 1
+@export var damage := 5
 @export var move_speed := 3.5
 ## Tốc độ quay người (rad/s)
 @export var turn_speed := 10.0
@@ -92,7 +92,7 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 ## Tỉ lệ rơi bình máu (GDD: 15% với quái thường)
 @export_range(0.0, 1.0) var heal_drop_chance := 0.15
 
-var hp := 2.0
+var hp := 20.0
 var state: State = State.IDLE
 var home := Vector3.ZERO
 var _asleep := false

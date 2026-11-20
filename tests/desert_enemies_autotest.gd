@@ -82,7 +82,7 @@ func await_attack(e: ForestEnemy, limit: float) -> bool:
 func kill(e: ForestEnemy, max_hits := 60) -> bool:
 	var n := 0
 	while is_instance_valid(e) and not e.is_dead() and n < max_hits:
-		e.take_hit(1.0, e.forward())
+		e.take_hit(10.0, e.forward())
 		n += 1
 		await frames(8)
 	if not is_instance_valid(e) or not e.is_dead():
@@ -161,10 +161,10 @@ func t_scorpion() -> bool:
 	# Đánh từ phía trước bị càng chặn (30%)
 	var hp0: float = e.hp
 	e._clang_cd = 99.0
-	e.take_hit(1.0, -e.forward())
+	e.take_hit(10.0, -e.forward())
 	var front_dmg: float = hp0 - e.hp
 	print("   ẩn=", hidden, " trồi=", up, " ST phía trước=", front_dmg)
-	return hidden and up and front_dmg < 0.5 and await _fight("DesertScorpion", 2.5)
+	return hidden and up and front_dmg < 5.0 and await _fight("DesertScorpion", 2.5)
 
 
 func t_lizard() -> bool:
@@ -183,10 +183,10 @@ func t_lizard() -> bool:
 func t_golem() -> bool:
 	var e := first("DesertSandstoneGolem")
 	var hp0: float = e.hp
-	e.take_hit(1.0, e.forward())
+	e.take_hit(10.0, e.forward())
 	var armored: float = hp0 - e.hp
 	print("   ST khi còn giáp: ", armored)
-	return armored < 0.5 and await _fight("DesertSandstoneGolem", 2.5, 8.0, 80)
+	return armored < 5.0 and await _fight("DesertSandstoneGolem", 2.5, 8.0, 80)
 
 
 func t_boar() -> bool:
@@ -203,7 +203,7 @@ func t_night_wraith() -> bool:
 	var attacked := await await_attack(e, 6.0)
 	e.disperse_storm()
 	for i in 10:
-		e.take_hit(1.0, e.forward())
+		e.take_hit(10.0, e.forward())
 		await frames(6)
 	await secs(1.5)
 	var wisps := 0
@@ -270,7 +270,7 @@ func t_cobra() -> bool:
 	for i in 16:
 		if e.is_dead() or e._burrowing:
 			break
-		e.take_hit(1.0, e.forward())
+		e.take_hit(10.0, e.forward())
 		await frames(4)
 	await secs(1.0)
 	var vipers := 0

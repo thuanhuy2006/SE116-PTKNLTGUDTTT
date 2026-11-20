@@ -89,7 +89,7 @@ func _initialize() -> void:
 	p.global_position = b.global_position + Vector3(0, 0.3, 20.0)
 	var n := 0
 	while is_instance_valid(b) and not b.is_dead() and n < 80:
-		b.take_hit(1.0, b.forward())
+		b.take_hit(10.0, b.forward())
 		n += 1
 		await frames(6)
 	check(is_instance_valid(b) == false or b.is_dead(), "hạ bọ sừng sau %d nhát" % n)

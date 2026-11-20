@@ -6,10 +6,17 @@ extends DayNightObject
 ## Tạo bằng ThornHedge.make(...) trong builder (hình + va chạm lưu sẵn trong scene).
 ## Gốc node ở tâm mép dưới, bụi gai trải theo trục X cục bộ.
 
-@export var damage := 2
+@export var damage := 10
 @export var regrow_time := 10.0
 ## Chém được (rút xuống `regrow_time` giây). false: chỉ đổi giờ mới qua được (cổng gai mê cung Rừng trăng)
 @export var cuttable := true
+## Nguồn mở (node có `is_on`, ví dụ EnemyClearSource). Gán thì bụi gai KHÔNG theo giờ: chắn cả ngày lẫn đêm,
+## chém không rút, tới khi nguồn bật thì rút xuống hẳn (mở luôn) – cổng gai đầu cầu treo sau bãi sói.
+@export var open_source: NodePath
+@export_multiline var locked_text := "Bụi gai dày đặc – phải hạ hết bầy sói canh lối mới qua được."
+
+var _source: Node
+var _opened := false
 
 var _hurt: Area3D
 var _cut_left := 0.0
@@ -19,6 +26,9 @@ var _grow_tween: Tween
 
 func _ready() -> void:
 	active_time = ActiveTime.DAY
+	if not open_source.is_empty():
+		_source = get_node_or_null(open_source)
+		cuttable = false
 	_hurt = get_node_or_null("Hurt")
 	if _hurt:
 		_hurt.collision_layer = 0
@@ -29,6 +39,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _source != null and not _opened and bool(_source.get("is_on")):
+		_opened = true
+		_apply(false, false)
+		CameraFocus.show(self, global_position)
 	if _cut_left > 0.0:
 		_cut_left -= delta
 		if _cut_left <= 0.0:
@@ -50,11 +64,19 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if not is_active:
 		return
 	if not cuttable:
-		get_tree().call_group("hud", "flash_message", "Gai cứng như sắt, chém không đứt – đêm xuống gai mới cuộn lại.", 1.8)
+		var msg := locked_text if _source != null else "Gai cứng như sắt, chém không đứt – đêm xuống gai mới cuộn lại."
+		get_tree().call_group("hud", "flash_message", msg, 1.8)
 		return
 	_cut_left = regrow_time
 	_apply(false, false)
 	get_tree().call_group("hud", "flash_message", "Chém dọn dây leo gai – %d giây nữa mọc lại" % int(regrow_time), 1.4)
+
+
+## Có nguồn mở: chắn tới khi nguồn bật, không theo giờ
+func _should_be_active(night: bool) -> bool:
+	if not open_source.is_empty():
+		return not _opened
+	return super(night)
 
 
 func _on_time_changed(night: bool) -> void:

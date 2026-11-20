@@ -1,18 +1,18 @@
 class_name ForestV2Builder
 extends ForestMainBuilder
 
-## Dựng MAP RỪNG MỚI (bản phác v6 – thảo luận 11/2026) ra levels/forest/forest_v2.tscn.
+## Dựng MAP RỪNG MỚI (bản phác v6 – thảo luận 11/2026) ra levels/forest/forest.tscn.
 ## Bố cục đọc từ tools/forest_v2_layout.gd (đa giác / đường mòn / nước dạng dữ liệu, không phải hình chữ nhật).
 ## Địa hình: lưới độ cao mịn 0,5 m (ForestTerrain, dữ liệu levels/forest/forest_v2_terrain.res) – mép khu, vách, bờ nước
 ## cong theo bố cục; bậc thang vẫn là ô GridMap. Lưới ô 2 m (_kind / _h) giữ cho trồng cây, đặt đồ.
 ## Dùng lại cây forest_tree và các helper của ForestMainBuilder.
-## Chạy bằng tools/build_forest_v2.gd (File → Run). GHI ĐÈ forest_v2.tscn. forest_main.tscn không bị đụng tới.
+## Chạy bằng tools/build_forest_v2.gd (File → Run). GHI ĐÈ forest.tscn. forest_main.tscn không bị đụng tới.
 ##
 ## Mạch chơi: ① Bìa rừng → ② Bãi hoa ong → Ngã ba (đốm lửa, cổng rễ bắc) → ③ Thung lũng (3 củ rễ, cứu sóc)
 ## → lối rễ về Ngã ba → cổng rễ mở → ④ Rừng trăng (mê cung sương, Hoa mặt trời, sói) → cầu treo
-## → ⑤ Đấu trường (3 đợt) → bãi thợ rèn (đốm lửa) → Boss Cổ thụ Mẹ.
+## → ⑤ Đấu trường (3 đợt) → bãi Cổ thụ Mẹ (lửa trại, thợ rèn) → hốc cây = đường hầm sang màn boss.
 
-const V2_OUTPUT := "res://levels/forest/forest_v2.tscn"
+const V2_OUTPUT := "res://levels/forest/forest.tscn"
 const L := preload("res://tools/forest_v2_layout.gd")
 
 ## Gốc lưới: ô (0, 0) bắt đầu ở mét (−V_OX, −V_OZ); lưới VW × VD ô
@@ -47,6 +47,8 @@ var _land: PackedVector2Array
 func build(output := V2_OUTPUT) -> Error:
 	_rng.seed = 2611
 	_parse_v2()
+	# Tường cây mê cung Rừng trăng (đổi ô 2 m thành ô cây trước khi trồng cây)
+	ForestV2Gameplay.apply_maze(self)
 	_build_fine()
 	_root = Node3D.new()
 	_root.name = "ForestV2"
@@ -76,7 +78,7 @@ func build(output := V2_OUTPUT) -> Error:
 	var player: Node3D = load(PLAYER_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	player.name = "Player"
 	player.position = spawn.position
-	player.set("max_health", 20)
+	player.set("max_health", 100)
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
@@ -143,6 +145,13 @@ func _parse_v2() -> void:
 		waters[lk[0]] = poly
 		for c in _poly_cells(poly):
 			_set_water(c, lk[1], lk[2])
+	# Đảo giữa hồ (đất, tô sau nước)
+	for il in L.ISLANDS:
+		for c in _poly_cells(_blob(il[2], il[3], il[4], il[5], il[6])):
+			if _kind.has(c):
+				_kind[c] = K_GROUND
+				_h[c] = il[1]
+				_bank.erase(c)
 	# 6) Vực
 	for rv in L.RAVINES:
 		for c in _poly_cells(PackedVector2Array(_rough(_smooth(_v2(rv), true), 1.0, 2))):
@@ -421,6 +430,8 @@ func _build_fine() -> void:
 		_fline(waters[w[0]], w[3], K_WATER, w[1], w[2], false)
 	for lk in L.LAKES:
 		_fpoly(waters[lk[0]], K_WATER, lk[1], lk[2])
+	for il in L.ISLANDS:
+		_fpoly(_blob(il[2], il[3], il[4], il[5], il[6]), K_GROUND, il[1], 0)
 	for rv in L.RAVINES:
 		_fpoly(PackedVector2Array(_rough(_smooth(_v2(rv), true), 1.0, 2)), K_RAVINE, RAVINE_H, 0)
 	# Bậc thang: dốc thẳng trong hình chữ nhật (va chạm), bậc đá chỉ để nhìn (_build_stairs). Loang cây hai bên lấy tầng trên.
@@ -1164,7 +1175,7 @@ func _zone_notes() -> void:
 	_note(40, 30, "④ RỪNG TRĂNG – mê cung sương · Hoa mặt trời · sói")
 	_note(150, 0, "⑤ ĐẤU TRƯỜNG – 3 đợt")
 	_note(160, -18, "Bãi thợ rèn · đốm lửa")
-	_note(156, -42, "BOSS – Cổ thụ Mẹ")
+	_note(156, -36, "Hốc Cổ thụ Mẹ → màn boss (forest_boss.tscn)")
 
 
 # =====================================================================

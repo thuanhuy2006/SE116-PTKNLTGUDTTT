@@ -97,7 +97,7 @@ static func cyl_shape(r: float, h: float) -> CylinderShape3D:
 
 
 ## Gây sát thương cho Foxy (đẩy lùi từ from_pos)
-static func hurt_player(body: Node, from_pos: Vector3, amount := 1) -> void:
+static func hurt_player(body: Node, from_pos: Vector3, amount := 5) -> void:
 	var h := body.get_node_or_null("Health")
 	if h:
 		h.damage(amount, from_pos)

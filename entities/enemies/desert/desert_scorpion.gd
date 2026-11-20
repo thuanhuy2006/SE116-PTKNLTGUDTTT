@@ -13,7 +13,7 @@ extends ForestEnemy
 @export_range(0.0, 1.0) var front_armor := 0.3
 @export var armor_half_angle := 60.0
 @export var sting_reach := 2.1
-@export var night_damage_bonus := 1
+@export var night_damage_bonus := 5
 @export var night_speed_mult := 1.35
 @export var night_windup_mult := 0.7
 
@@ -32,8 +32,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/desert/scorpion/scorpion.glb"
 	model_scale = 1.15
 	size_class = SizeClass.MEDIUM
-	max_hp = 7.0
-	damage = 2
+	max_hp = 70.0
+	damage = 10
 	move_speed = 3.2
 	turn_speed = 4.0
 	attack_range = 2.0

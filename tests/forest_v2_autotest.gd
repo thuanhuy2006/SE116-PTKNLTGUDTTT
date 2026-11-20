@@ -1,23 +1,25 @@
 extends SceneTree
-# Kiểm tra tự động quái + câu đố map rừng mới (levels/forest/forest_v2.tscn).
+# Kiểm tra tự động quái + câu đố map rừng mới (levels/forest/forest.tscn).
 # Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/forest_v2_autotest.gd -- all
-# Test: ground stones gate_z1 vines zone2_chain rescue root_network
+# Test: ground stones gate_z1 vines zone2_chain rescue root_network maze wolves bridge logs arena goal hidden_leaf hidden_tower
 # In "RESULT <tên> PASS/FAIL"; cuối cùng "DONE fails=<n>". Tọa độ là mét thế giới (giống forest_v2_layout.gd).
 
 var lvl: Node3D
 var p: CharacterBody3D
 var dn
 
-const ALL := ["ground", "stones", "gate_z1", "vines", "zone2_chain", "rescue", "root_network"]
+const ALL := ["ground", "stones", "gate_z1", "vines", "zone2_chain", "rescue", "root_network", "maze", "wolves", "bridge", "logs", "arena", "goal", "hidden_leaf", "hidden_tower"]
 
 
 func _initialize() -> void:
 	var which := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "all"
-	lvl = load("res://levels/forest/forest_v2.tscn").instantiate()
+	lvl = load("res://levels/forest/forest.tscn").instantiate()
 	get_root().add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Player")
 	p.set("camera_focus_enabled", false)
+	# không sang màn boss khi vào hốc Cổ thụ Mẹ (test goal chỉ kiểm tra vào được hốc; màn add tay nên RegionTravel cũng bỏ qua)
+	lvl.get_node("Gameplay/Smith_Boss/TreeTunnel_ToBoss").set("target_scene", "")
 	dn = get_root().get_node("DayNight")
 	await frames(10)
 	var names: Array = ALL if which == "all" else which.split(",")
@@ -161,9 +163,9 @@ func t_vines() -> bool:
 	var z2 := "Gameplay/Z2_BaiHoaOng/"
 	var puzzle := node(z2 + "VinePuzzle")
 	var p3 := node(z2 + "VinePost3")
-	await tp(64, 77)
+	await tp(52, 79)
 	await hold(["right"], 1.5)
-	var blocked: bool = p.global_position.x < 69.8
+	var blocked: bool = p.global_position.x < 57.8
 	await cut_post(3)
 	var closed_ok: bool = not p3.get("is_cut")
 	p3.call("restore_item")
@@ -174,8 +176,8 @@ func t_vines() -> bool:
 	for i in [1, 2, 3]:
 		await cut_post(i)
 	await secs(2.0)
-	await tp(64, 77)
-	await hold(["right"], 2.5)
+	await tp(52, 79)
+	await hold(["right"], 3.5)
 	var open: bool = node(z2 + "Gate_NgaBa").get("is_open")
 	print("  vines blocked=", blocked, " closed=", closed_ok, " regrow=", regrow_ok, " solved=", puzzle.get("is_on"), " gate=", open, " x=", p.global_position.x)
 	return blocked and closed_ok and regrow_ok and bool(puzzle.get("is_on")) and open and p.global_position.x > 73
@@ -298,7 +300,7 @@ func t_rescue() -> bool:
 		e.call("set_active", true)
 		var guard := 0
 		while not e.call("is_dead") and guard < 20:
-			e.call("trap_hit", 5.0, (e as Node3D).global_position + Vector3(1, 0, 0))
+			e.call("trap_hit", 50.0, (e as Node3D).global_position + Vector3(1, 0, 0))
 			await frames(10)
 			guard += 1
 	var dead := []
@@ -318,3 +320,356 @@ func t_rescue() -> bool:
 	await hold(["right", "up"], 2.0)
 	print("  rescue shown=", shown, " blocked=", blocked, " squirrel_on=", sq.get("is_on"), " gate=", gate.get("is_open"), " x=", p.global_position.x)
 	return shown and blocked and bool(sq.get("is_on")) and bool(gate.get("is_open")) and p.global_position.x > 175
+
+
+# ---------- đợt 2: Rừng trăng, cầu treo, đấu trường, đích ----------
+
+## Bấm phím hướng về điểm t (WASD theo trục x / z)
+func steer(t: Vector3) -> void:
+	var dx := t.x - p.global_position.x
+	var dz := t.z - p.global_position.z
+	for a in ["left", "right", "up", "down"]:
+		Input.action_release(a)
+	if dx > 0.3: Input.action_press("right")
+	elif dx < -0.3: Input.action_press("left")
+	if dz > 0.3: Input.action_press("down")
+	elif dz < -0.3: Input.action_press("up")
+
+func kill(e: Node) -> void:
+	e.call("set_active", true)
+	var guard := 0
+	while not e.call("is_dead") and guard < 30:
+		e.call("trap_hit", 50.0, (e as Node3D).global_position + Vector3(1, 0, 0))
+		await frames(8)
+		guard += 1
+
+## Mê cung: ban ngày gai sắt chắn cửa đông; ban đêm qua được; lồng đom đóm có đường dẫn; đường giải đi tới cửa bắc
+func t_maze() -> bool:
+	var z4 := "Gameplay/Z4_RungTrang/"
+	quiet(z4.trim_suffix("/"))
+	dn.call("set_night", false)
+	await tp(62, 44)
+	await secs(1.0)
+	await hold(["left"], 1.6)
+	var blocked_day: bool = p.global_position.x > 57.5
+	dn.call("set_night", true)
+	await secs(2.5)
+	await tp(62, 44)
+	await hold(["left"], 1.6)
+	var passed_night: bool = p.global_position.x < 56.0
+	var lan := node(z4 + "FireflyLantern_Entry")
+	var path: PackedVector3Array = lan.get("path")
+	# Đi theo đường giải (đêm): từng đoạn thẳng giữa tâm các ô
+	var reached := true
+	for i in range(1, path.size()):
+		var t := path[i]
+		var guard := 0
+		while Vector2(p.global_position.x - t.x, p.global_position.z - t.z).length() > 0.8 and guard < 240:
+			steer(t)
+			await physics_frame
+			guard += 1
+		release_all()
+		if guard >= 240:
+			reached = false
+			print("  kẹt ở đoạn ", i, " tới ", t.snapped(Vector3.ONE * 0.1), " pos=", p.global_position.snapped(Vector3.ONE * 0.1))
+			break
+	dn.call("set_night", false)
+	await secs(1.5)
+	print("  maze blocked_day=", blocked_day, " passed_night=", passed_night, " path=", path.size(), " reached=", reached)
+	return blocked_day and passed_night and path.size() > 8 and reached
+
+## Bãi sói: ra khỏi mê cung vẫn là đêm; bụi gai chắn lối xuống cầu (cả ngày lẫn đêm) tới khi hạ cả 2 Sói đêm
+## → trời tự sáng, bụi gai rút, đi xuống cầu được
+func t_wolves() -> bool:
+	var z4 := "Gameplay/Z4_RungTrang/"
+	var thorn := node(z4 + "ThornGate_WolfBridge")
+	var zone := node(z4 + "DayNightZone")
+	await tp(28, 21)
+	zone.call("force_time", true)
+	await secs(2.5)
+	await tp(61, -3)
+	var night_block: bool = thorn.get("is_active") and bool(dn.get("is_night"))
+	var guard := 0
+	while guard < 150:
+		steer(Vector3(71, 0, -11))
+		await physics_frame
+		guard += 1
+	release_all()
+	var blocked: bool = p.global_position.z > -8.0
+	var wolves := node(z4 + "NightWolves").get_children()
+	var shown := 0
+	for w in wolves:
+		if (w as Node3D).visible:
+			shown += 1
+	for w in wolves:
+		await kill(w)
+	await secs(4.0)
+	var day_now: bool = not dn.get("is_night")
+	await tp(61, -3)
+	guard = 0
+	while guard < 180 and Vector2(p.global_position.x - 71, p.global_position.z + 11).length() > 1.0:
+		steer(Vector3(71, 0, -11))
+		await physics_frame
+		guard += 1
+	release_all()
+	print("  wolves night_block=", night_block, " blocked=", blocked, " wolves_shown=", shown, " day=", day_now, " thorn_active=", thorn.get("is_active"), " pos=", p.global_position.snapped(Vector3.ONE * 0.1))
+	return night_block and blocked and shown == 2 and day_now and not thorn.get("is_active") and p.global_position.z < -9.0
+
+## Cầu treo: đi từ đầu tây sang đầu đông (tắt khúc gỗ lăn)
+func t_bridge() -> bool:
+	var logs := node("Gameplay/RopeBridge/RollingLogs_Bridge")
+	logs.process_mode = Node.PROCESS_MODE_DISABLED
+	for l in logs.get("_logs"):
+		l.queue_free()
+	logs.get("_logs").clear()
+	await tp(72, -14)
+	await hold(["right"], 9.0)
+	var ok: bool = p.global_position.x > 117.0 and p.global_position.y > 7.0 and p.get_node("Health").hp == p.get_node("Health").max_hp
+	print("  bridge pos=", p.global_position.snapped(Vector3.ONE * 0.1))
+	logs.process_mode = Node.PROCESS_MODE_INHERIT
+	return ok
+
+## Khúc gỗ lăn có xuất hiện trên cầu và đẩy / làm mất máu Foxy đứng giữa cầu
+func t_logs() -> bool:
+	var logs := node("Gameplay/RopeBridge/RollingLogs_Bridge")
+	await tp(96, -14)
+	var hp0: int = p.get_node("Health").hp
+	await secs(8.0)
+	var hp1: int = p.get_node("Health").hp
+	print("  logs count=", logs.call("log_count"), " hp ", hp0, " → ", hp1)
+	return hp1 < hp0
+
+## Đấu trường: bước vào → cổng vào đóng, 3 đợt; hạ hết → mở cổng vào + lối lên bãi thợ rèn
+func t_arena() -> bool:
+	var z5 := "Gameplay/Z5_DauTruong/"
+	var arena := node(z5 + "Arena")
+	var gin := node(z5 + "Gate_Entry")
+	# Đứng ở rìa (ngay sau cổng vào) không kích hoạt
+	await tp(134, 2)
+	await secs(2.0)
+	var rim_idle: bool = not arena.get("running") and bool(gin.get("is_open"))
+	var gout := node(z5 + "Gate_Smith")
+	var open0: bool = gin.get("is_open") and not gout.get("is_open")
+	# Đi bộ qua cổng vào lõi bãi: cổng khóa sau lưng, Foxy ở trong
+	var guard0 := 0
+	while not arena.get("running") and guard0 < 300:
+		steer(Vector3(151, 0, 15))
+		await physics_frame
+		guard0 += 1
+	release_all()
+	await secs(1.5)
+	var inside: bool = p.global_position.x > 139.0 and p.global_position.z > 6.0
+	var locked: bool = arena.get("running") and not gin.get("is_open") and inside and not node(z5 + "Gate_East").get("is_open")
+	# Foxy chết giữa trận → hồi sinh ở checkpoint: trận tạm dừng, cổng mở; quay lại lõi bãi → khóa cổng, đánh tiếp
+	await secs(1.0)
+	lvl.call("_on_player_fell", p)
+	await secs(2.0)
+	var paused: bool = arena.get("suspended") and not arena.get("running") and bool(gin.get("is_open")) and bool(node(z5 + "Gate_East").get("is_open"))
+	await tp(151, 15)
+	await secs(1.5)
+	var resumed: bool = arena.get("running") and not arena.get("suspended") and not gin.get("is_open") and arena.call("remaining") > 0
+	var waves := 0
+	var guard := 0
+	while not arena.get("done") and guard < 10:
+		guard += 1
+		await secs(1.0)
+		var w: Node = arena.get_node_or_null("Wave%d" % (int(arena.get("wave")) + 1))
+		if w == null:
+			continue
+		waves = maxi(waves, int(arena.get("wave")) + 1)
+		for e in w.get_children():
+			if e.has_method("is_dead") and not e.call("is_dead"):
+				await kill(e)
+		await secs(1.0)
+	await secs(2.0)
+	print("  arena rim_idle=", rim_idle, " inside=", inside, " open0=", open0, " locked=", locked, " paused=", paused, " resumed=", resumed, " waves=", waves, " done=", arena.get("done"), " in=", gin.get("is_open"), " out=", gout.get("is_open"))
+	return rim_idle and open0 and locked and paused and resumed and waves == 3 and bool(arena.get("done")) and bool(gin.get("is_open")) and bool(gout.get("is_open")) and node_or_null_gate_boss_gone()
+
+## Đường tới hốc Cổ thụ Mẹ (đường hầm sang màn boss): cổng boss → bãi Cổ thụ Mẹ → đi thẳng vào hốc cây
+func node_or_null_gate_boss_gone() -> bool:
+	return lvl.get_node_or_null("Gameplay/Z5_DauTruong/Gate_Boss") == null
+
+
+func t_goal() -> bool:
+	var goal := node("Gameplay/Smith_Boss/TreeTunnel_ToBoss")
+	var hit := [false]
+	goal.connect("body_entered", func(b: Node3D) -> void:
+		if b == p:
+			hit[0] = true)
+	# đã bỏ bụi rào Gate_Boss: lối từ bãi Smith lên bãi Cổ thụ Mẹ thông suốt
+	var blocked: bool = lvl.get_node_or_null("Gameplay/Z5_DauTruong/Gate_Boss") == null
+	await tp(158, -14)
+	await hold(["up"], 2.0)
+	await tp(156, -24)
+	await hold(["up"], 4.0)
+	if not hit[0]:
+		# vòng qua checkpoint / lửa trại đứng giữa bãi
+		await tp(156, -33)
+		await hold(["up"], 2.0)
+	print("  goal blocked=", blocked)
+	print("  goal reached=", hit[0], " pos=", p.global_position.snapped(Vector3.ONE * 0.1))
+	return blocked and hit[0]
+
+
+## H1: đống lá chặn khe mép tây Bãi hoa ong – Kiếm không phá được, gió Quạt (từ xa) thổi bay; vào được bãi kín
+func t_hidden_leaf() -> bool:
+	quiet("Gameplay/Z2_BaiHoaOng")
+	var pile := node("Gameplay/HiddenAreas/LeafPile_H1_Quat")
+	await tp(14, 84)
+	await hold(["left"], 1.5)
+	var blocked: bool = p.global_position.x > 9.5
+	# Nhảy + lướt trên không cũng không qua được (đống lá cao hơn tầm nhảy)
+	await tp(14, 84)
+	Input.action_press("left")
+	await frames(12)
+	Input.action_press("jump")
+	await frames(16)
+	Input.action_press("dash")
+	await frames(4)
+	Input.action_release("dash")
+	Input.action_release("jump")
+	await secs(1.5)
+	release_all()
+	blocked = blocked and p.global_position.x > 9.5
+	face(Vector3(-1, 0, 0))
+	await attack(2)
+	var sword_ok: bool = not pile.get("is_on")
+	# Quạt từ xa ~5 m (ngoài tầm chém): đòn 3 của combo thả làn gió → đống lá bay
+	p.call("switch_weapon", &"Fan")
+	await tp(13.5, 84)
+	face(Vector3(-1, 0, 0))
+	for i in 3:
+		Input.action_press("attack")
+		await frames(2)
+		Input.action_release("attack")
+		await frames(14)
+	await secs(1.5)
+	var fan_ok: bool = pile.get("is_on")
+	p.call("switch_weapon", &"Sword")
+	# Vào bãi kín → phục kích (không khóa lối vào): 2 đợt quái từ các đống lá; thắng → rương hết phong ấn
+	var hd := "Gameplay/HiddenAreas/"
+	var arena := node(hd + "Arena_H1")
+	var chest := node(hd + "Chest_H1")
+	var locked0: bool = chest.get("is_locked")
+	await hold(["left"], 3.6)
+	await secs(1.5)
+	var x_in := p.global_position.x
+	var ambush: bool = arena.get("running")
+	var waves := 0
+	var guard := 0
+	while not arena.get("done") and guard < 12:
+		guard += 1
+		var w: Node = arena.get_node_or_null("Wave%d" % (int(arena.get("wave")) + 1))
+		if w != null:
+			waves = maxi(waves, int(arena.get("wave")) + 1)
+			for e in w.get_children():
+				if e.has_method("is_dead") and not e.call("is_dead"):
+					await kill(e)
+		await secs(1.5)
+	await secs(1.0)
+	var unlocked: bool = not chest.get("is_locked")
+	print("  hidden_leaf blocked=", blocked, " sword_kept=", sword_ok, " fan_wind_cleared=", fan_ok, " x_in=", snappedf(x_in, 0.1),
+		" locked0=", locked0, " ambush=", ambush, " waves=", waves, " chest_unlocked=", unlocked)
+	return blocked and sword_ok and fan_ok and x_in < 0.0 and locked0 and ambush and waves == 2 and unlocked
+
+## H2: tháp canh – bắn đối trọng hạ cầu kéo, qua vực, bắn bia đủ 12 → cửa bậc mở, leo bậc lên sân thượng,
+## hạ 2 đợt quái → rương vàng hết phong ấn
+func t_hidden_tower() -> bool:
+	var hd := "Gameplay/HiddenAreas/H2_Tower/"
+	var bridge := node(hd + "DrawBridge_H2")
+	var weight := node(hd + "Counterweight_H2_Sung")
+	var gal := node(hd + "ShootingGallery_H2")
+	var door := node(hd + "Portcullis_Tower")
+	var tower := node(hd + "Watchtower") as Node3D
+	var chest := node(hd + "Chest_H2")
+	await tp(191, 26)
+	var up0: bool = not bridge.get("is_down")
+	p.call("switch_weapon", &"Gun")
+	await frames(10)
+	var guard := 0
+	while not weight.get("is_on") and guard < 6:
+		face(Vector3(0, 0, -1))
+		await attack(1)
+		await secs(0.4)
+		guard += 1
+	var shot: bool = weight.get("is_on")
+	await secs(3.0)
+	var down: bool = bridge.get("is_down")
+	await tp(191, 26)
+	await hold(["up"], 3.5)
+	var crossed: bool = p.global_position.z < 10.0 and p.global_position.y > 8.0
+	# Bắn bia khi chưa đứng lên bệ: không tính
+	for t in gal.get_children():
+		if t.has_method("is_aimable"):
+			t.call("on_shot", Vector3.ZERO)
+	var pre_score: int = gal.get("score")
+	# Trường bắn: đứng lên bệ gỗ → camera lùi, bắt đầu đếm giờ; bắn thật bằng Súng vài phát
+	var st := gal as Node3D
+	await tp(st.global_position.x, st.global_position.z)
+	await secs(0.9)
+	var running: bool = gal.get("running")
+	var zoomed: bool = absf(float(p.call("get_camera_zoom")) - 1.4) < 0.01
+	# bia bật lên theo đợt; Súng chỉ tự nhắm trong nón hẹp → quay mặt về bia đang dựng rồi mới bắn
+	var down0 := 0
+	for t in gal.get_children():
+		if t.has_method("is_aimable") and not bool(t.get("up")):
+			down0 += 1
+	var miss_far := true
+	for i in 14:
+		var tgt: Node3D = null
+		for t in gal.get_children():
+			if t.has_method("is_aimable") and t.call("is_aimable"):
+				tgt = t
+				break
+		if tgt:
+			# lệch hẳn khỏi bia (> nón hẹp): bắn không trúng
+			if i == 0:
+				var d0 := tgt.global_position - p.global_position
+				d0.y = 0.0
+				face(d0.normalized().rotated(Vector3.UP, deg_to_rad(40.0)))
+				var s0: int = gal.get("score")
+				await attack(1)
+				await secs(0.35)
+				miss_far = int(gal.get("score")) == s0
+			var d := tgt.global_position - p.global_position
+			d.y = 0.0
+			face(d.normalized())
+			await attack(1)
+		await secs(0.35)
+	var real_hits: int = gal.get("score")
+	var g2 := 0
+	while not gal.get("is_on") and g2 < 60 * 30:
+		for t in gal.get_children():
+			if t.has_method("is_aimable") and t.call("is_aimable"):
+				t.call("on_shot", Vector3.ZERO)
+				break
+		await frames(10)
+		g2 += 10
+	await secs(1.8)
+	var opened: bool = door.get("is_open")
+	p.call("switch_weapon", &"Sword")
+	# Vào tháp qua cửa vòm, leo 3 dốc men tường (đông → bắc → tây) lên sân thượng
+	var o := tower.global_position
+	await tp(o.x, o.z + 5.5)
+	var zoom_back: bool = absf(float(p.call("get_camera_zoom")) - 1.0) < 0.01
+	var path := [Vector3(0, 0, 2.6), Vector3(2.6, 0, 2.6), Vector3(2.6, 0, -2.6), Vector3(-2.6, 0, -2.6), Vector3(-2.6, 0, 2.7)]
+	var inside_seen := false
+	for wp in path:
+		var tgt: Vector3 = o + wp
+		var gw := 0
+		while Vector2(p.global_position.x - tgt.x, p.global_position.z - tgt.z).length() > 0.45 and gw < 300:
+			steer(tgt)
+			await physics_frame
+			gw += 1
+			if tower.call("is_player_inside"):
+				inside_seen = true
+	release_all()
+	await secs(0.5)
+	var on_roof: bool = p.global_position.y > o.y + float(tower.get("height")) - 0.3
+	print("  hidden_tower up0=", up0, " shot=", shot, " down=", down, " crossed=", crossed, " pre_score=", pre_score, " gallery_run=", running,
+		" zoom=", zoomed, " real_hits=", real_hits, " gallery_win=", gal.get("is_on"), " door=", opened, " zoom_back=", zoom_back, " inside=", inside_seen,
+		" on_roof=", on_roof, " chest_unlocked=", not chest.get("is_locked"), " pos=", p.global_position.snapped(Vector3.ONE * 0.1))
+	print("  gallery popup down0=", down0, " miss_far=", miss_far)
+	return up0 and shot and down and crossed and pre_score == 0 and running and zoomed and real_hits > 0 and bool(gal.get("is_on")) and opened \
+		and down0 >= 10 and miss_far \
+		and zoom_back and inside_seen and on_roof and not chest.get("is_locked")

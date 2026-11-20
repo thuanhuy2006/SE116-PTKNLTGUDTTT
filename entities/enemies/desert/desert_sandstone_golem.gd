@@ -8,7 +8,7 @@ extends ForestEnemy
 ## búa mài giáp gấp `hammer_armor_mult` và luôn đủ sát thương. Hết giáp → tóe đá, nhận đủ sát thương.
 ## Là điểm yếu của Quạt (không hút / đẩy được) – đổi kiếm hoặc quay lại với búa.
 
-@export var armor_max := 6.0
+@export var armor_max := 60.0
 @export_range(0.0, 1.0) var armored_mult := 0.3
 @export var hammer_armor_mult := 3.0
 @export var wave_radius := 4.5
@@ -29,8 +29,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/desert/sandstone_golem/sandstone_golem.glb"
 	model_scale = 1.1
 	size_class = SizeClass.LARGE
-	max_hp = 12.0
-	damage = 4
+	max_hp = 120.0
+	damage = 20
 	move_speed = 1.7
 	turn_speed = 2.2
 	attack_range = 3.2

@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/leaf_pile/leaf_pile_core.res" id="1_5wt60"]
+[ext_resource type="Shader" path="res://assets/shaders/leaf_pile.gdshader" id="2_6ydk5"]
+[ext_resource type="Texture2D" path="res://assets/models/jungle/leaf_pile/leaf_atlas.png" id="3_q01jl"]
+[ext_resource type="MultiMesh" path="res://assets/models/jungle/leaf_pile/leaf_pile_leaves.res" id="4_lbn8v"]
+[ext_resource type="MultiMesh" path="res://assets/models/jungle/leaf_pile/leaf_pile_twigs.res" id="5_ddu0r"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jjphc"]
+render_priority = 0
+shader = ExtResource("2_6ydk5")
+shader_parameter/atlas = ExtResource("3_q01jl")
+shader_parameter/round_normal = 0.6
+shader_parameter/light_steps = 3.0
+shader_parameter/detail = 0.7
+shader_parameter/inner_dark = 0.55
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y7bpx"]
+albedo_color = Color(0.33, 0.24, 0.16, 1)
+
+[node name="LeafPile" type="Node3D" unique_id=996734673]
+
+[node name="Core" type="MeshInstance3D" parent="." unique_id=958975722]
+mesh = ExtResource("1_5wt60")
+
+[node name="Leaves" type="MultiMeshInstance3D" parent="." unique_id=958793481]
+material_override = SubResource("ShaderMaterial_jjphc")
+multimesh = ExtResource("4_lbn8v")
+
+[node name="Twigs" type="MultiMeshInstance3D" parent="." unique_id=919377516]
+material_override = SubResource("StandardMaterial3D_y7bpx")
+multimesh = ExtResource("5_ddu0r")

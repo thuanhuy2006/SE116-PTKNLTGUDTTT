@@ -23,8 +23,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/desert/sand_snake/ash_adder.glb"
 	model_scale = 1.1
 	size_class = SizeClass.SMALL
-	max_hp = 3.0
-	damage = 1
+	max_hp = 30.0
+	damage = 5
 	move_speed = 3.3
 	turn_speed = 7.0
 	attack_range = 8.0
@@ -135,7 +135,7 @@ class VenomGlob:
 	var from := Vector3.ZERO
 	var to := Vector3.ZERO
 	var secs := 0.9
-	var damage := 1
+	var damage := 5
 	var _t := 0.0
 
 	static func launch(owner_node: Node3D, a: Vector3, b: Vector3, flight: float, dmg: int) -> VenomGlob:
@@ -183,7 +183,7 @@ class PoisonPuddle:
 	extends Node3D
 
 	const RADIUS := 1.4
-	var damage := 1
+	var damage := 5
 	var life := 3.0
 	var tick := 0.8
 	var slow_mult := 0.6

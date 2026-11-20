@@ -29,8 +29,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/desert/sand_lizard/sand_lizard.glb"
 	model_scale = 1.2
 	size_class = SizeClass.MEDIUM
-	max_hp = 5.0
-	damage = 2
+	max_hp = 50.0
+	damage = 10
 	move_speed = 3.4
 	turn_speed = 8.0
 	attack_range = 9.0
@@ -164,7 +164,7 @@ class SandOrb:
 	extends Node3D
 
 	var owner_enemy: Node
-	var damage := 2
+	var damage := 10
 	var velocity := Vector3.ZERO
 	var max_dist := 12.0
 	var deflected := false

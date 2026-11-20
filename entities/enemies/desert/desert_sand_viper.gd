@@ -24,8 +24,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 	model_scale = 1.1
 	size_class = SizeClass.SMALL
-	max_hp = 3.0
-	damage = 2
+	max_hp = 30.0
+	damage = 10
 	move_speed = 3.8
 	turn_speed = 7.0
 	attack_range = 4.2

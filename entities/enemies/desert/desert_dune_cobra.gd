@@ -21,7 +21,7 @@ enum Move { SPIT, BURROW, SWEEP }
 @export var burrow_chase_time := 2.2
 @export var burrow_lock_time := 0.65
 @export var erupt_radius := 1.9
-@export var erupt_damage := 4
+@export var erupt_damage := 20
 @export var erupt_exposed := 0.9
 @export var sweep_radius := 2.8
 @export var summon_vipers := 2
@@ -44,8 +44,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/desert/dune_cobra/dune_cobra.glb"
 	model_scale = 1.15   # model đã to gấp 1,55 lần rắn thường → trong game ~1,6 lần
 	size_class = SizeClass.ELITE
-	max_hp = 28.0
-	damage = 3
+	max_hp = 280.0
+	damage = 15
 	move_speed = 3.0
 	turn_speed = 5.0
 	attack_range = 9.0
@@ -215,7 +215,7 @@ func _spit_fan() -> void:
 	var mouth := global_position + Vector3.UP * 1.4 + forward() * 0.7
 	var lands := _spit_landings()
 	for i in lands.size():
-		DesertAshAdder.VenomGlob.launch(self, mouth, lands[i], 0.85 + 0.05 * i, 1)
+		DesertAshAdder.VenomGlob.launch(self, mouth, lands[i], 0.85 + 0.05 * i, 5)
 	_hide_spit_rings()
 
 
