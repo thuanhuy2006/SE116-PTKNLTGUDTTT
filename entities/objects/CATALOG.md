@@ -112,6 +112,10 @@
 | `song_nam_water_wheel` | `entities/objects/desert/song_nam_water_wheel.tscn` | 2.95 × 2.97 × 2.44 | Có | `.blend/.glb` + texture riêng | Bánh xe nước gỗ & trụ đá Sông Nam |
 | `oasis_floating_crates` | `entities/objects/desert/oasis_floating_crates.tscn` | 1.80 × 0.78 × 1.62 | Có | `.blend/.glb` + texture riêng | Cụm thùng gỗ & thùng rượu nổi làm bệ đáp Parkour Hồ Ốc Đảo |
 | `oasis_floating_plank` | `entities/objects/desert/oasis_floating_plank.tscn` | 1.51 × 0.44 × 2.40 | Có | `.blend/.glb` + texture riêng | Bè ván gỗ phao tròn buộc dây thừng làm bệ Parkour Hồ Ốc Đảo |
+| `wind_flame_brazier` | `entities/objects/desert/wind_flame_brazier.tscn` | 1.85 × 2.35 × 1.845 | Có | `.blend/.glb` + texture riêng | Đài Lửa Dẫn Gió (`WindFlameBrazier`, Quạt thổi truyền lửa) |
+| `aqueduct_sluice_gate` | `entities/objects/desert/aqueduct_sluice_gate.tscn` | 3.20 × 4.60 × 2.80 | Có | `.blend/.glb` + texture riêng | Cửa Đập Xích Máng Nước (`AqueductSluiceGate`, Súng bắn chốt mở cửa đập) |
+| `aqueduct_pillar_straight` | `entities/objects/desert/aqueduct_pillar_straight.tscn` | 2.10 × 3.60 × 4.00 | Có | `.blend/.glb` + texture riêng | Nhịp Trụ Máng Nước Đá Thẳng kèm vòm dưới đi xuyên qua được |
+| `aqueduct_rotatable_trough` | `entities/objects/desert/aqueduct_rotatable_trough.tscn` | 4.81 × 3.80 × 2.813 | Có | `.blend/.glb` + texture riêng | Trụ Máng Nước Xoay Chữ L 90° (`AqueductRotatableTrough`, Súng bắn bia xoay 90°) |
 | `destructible_container` | `entities/objects/desert/destructible_container.tscn` | (sinh runtime) | Có (runtime) | script | Vật chứa đập vỡ được |
 | `tnt_barrel` | `entities/objects/desert/tnt_barrel.tscn` | (sinh runtime) | Có (runtime) | script | Thùng thuốc nổ |
 

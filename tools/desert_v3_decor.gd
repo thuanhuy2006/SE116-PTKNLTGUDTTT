@@ -63,6 +63,12 @@ func _scene_radius(path: String, scale_f: float = 1.0) -> float:
 		return 4.3 * scale_f
 	if path.contains("ruined_house"):
 		return 4.8 * scale_f
+	if path.contains("aqueduct_rotatable_trough"):
+		return 2.4 * scale_f
+	if path.contains("aqueduct_sluice_gate") or path.contains("aqueduct_pillar_straight"):
+		return 2.2 * scale_f
+	if path.contains("wind_flame_brazier"):
+		return 1.2 * scale_f
 	if path.contains("oasis_date_palm_cluster"):
 		return 2.2 * scale_f
 	if path.contains("oasis_shore_rocks"):
@@ -194,6 +200,14 @@ func _is_clear_of_structures(x: float, z: float) -> bool:
 	if b != null and b.has_method("is_cliff_locked") and b.is_cliff_locked(x, z):
 		return false
 	if L.is_in_pit(x, z) > 0:
+		return false
+
+	# 7. Khoảng an toàn Vùng Trũng Tây Bắc Stage 3 (Máng nước, Đài lửa Quạt, Đấu trường trung tâm)
+	if x >= -86.0 and x <= -44.0 and z >= -67.5 and z <= -49.0:
+		return false
+	if p.distance_to(Vector2(-73.0, -22.0)) <= 11.5:
+		return false
+	if p.distance_to(Vector2(-52.0, -34.0)) <= 10.5:
 		return false
 
 	return true

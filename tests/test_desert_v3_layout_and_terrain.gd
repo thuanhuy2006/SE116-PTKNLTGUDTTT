@@ -188,13 +188,14 @@ func _run_test() -> void:
 		if wh > 1.5:
 			push_error("Kênh nước quanh đảo tại %s không chìm dưới nước (h=%.2fm)!" % [str(probe), wh])
 			success = false
-	# Stage 1: Kênh nước HoThuyLoi trong Vùng Trũng Tây-Bắc phải chìm dưới nước (<= 1.5m)
+	# Stage 3: Hồ cũ HoThuyLoi đã bị xóa, toàn bộ Vũng Trũng Tây Bắc hạ xuống h=0 (1.00m)
 	var htl_y := tdata.height_at(-61.0, -56.5)
-	if htl_y > 1.5:
-		push_error("Kênh nước HoThuyLoi tại (-61.0, -56.5) không chìm dưới nước (h=%.2fm > 1.5m)!" % htl_y)
+	var aq_west_y := tdata.height_at(-80.0, -52.4)
+	if absf(htl_y - 1.0) > 0.1 or absf(aq_west_y - 1.0) > 0.1:
+		push_error("Nền máng nước Vũng Trũng Tây Bắc sai cao độ h=0 (1.0m): mid=%.2fm, west=%.2fm" % [htl_y, aq_west_y])
 		success = false
 	else:
-		print("  ✓ HoThuyLoi (-61.0, -56.5)=%.2fm (<= 1.5m)" % htl_y)
+		print("  ✓ HoThuyLoi đã xóa; nền máng nước Tây Bắc = (%.2fm, %.2fm)" % [htl_y, aq_west_y])
 
 	# 7b. Bridges: 2 đầu khớp cao độ h_bank, giữa cầu nằm trên lòng sông
 	for br in L.BRIDGES:
@@ -232,6 +233,15 @@ func _run_test() -> void:
 		var pv_g := tdata.splat[tdata.index(pi, pj) * 3 + 1]
 		if pv_g < 180:
 			push_error("Nền gạch Làng/Đền/Kim Tự Tháp tại %s bị mất (paving=%d)!" % [str(pav_pt), pv_g])
+			success = false
+	for basin_pt in [Vector2(-60.0, -40.0), Vector2(-72.0, -22.0), Vector2(-61.0, -56.5), Vector2(-80.0, -52.4), Vector2(-52.0, -34.0)]:
+		var bi := clampi(roundi((basin_pt.x - tdata.origin.x) / tdata.spacing), 0, tdata.width - 1)
+		var bj := clampi(roundi((basin_pt.y - tdata.origin.y) / tdata.spacing), 0, tdata.depth - 1)
+		var b_idx := tdata.index(bi, bj) * 3
+		var b_r := tdata.splat[b_idx]
+		var b_g := tdata.splat[b_idx + 1]
+		if b_r < 200 or b_g != 0:
+			push_error("Vũng Trũng Tây Bắc tại %s phải phủ 100%% đất nâu (r=%d >= 200, g=%d == 0)!" % [str(basin_pt), b_r, b_g])
 			success = false
 
 	# 7d. Enclosures (Secret01, 03, 04) (Stage 1: tạm bỏ NWLockedZone): vách 3 mặt + 2 cánh cổ họng >= +8m
@@ -319,10 +329,9 @@ func _run_test() -> void:
 
 	# Stage 1: Tạm bỏ kiểm tra NW_LOCKED_CANYON trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 
-	# 7e. 11 Arenas (Stage 1) + Terraces + Vùng Trũng Tây-Bắc (NW Basin) + Khu 17 QuangTruongCapTruot
-	# Stage 1: Tạm bỏ Arena02/10/11 trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
-	if L.ARENAS.size() != 11:
-		push_error("ARENAS phải có đủ 11 đấu trường trong Stage 1, hiện có %d" % L.ARENAS.size())
+	# 7e. 12 Arenas (Stage 3: bật lại Arena02_VungTrungTayBac) + Terraces + Vùng Trũng Tây-Bắc + Khu 17 QuangTruongCapTruot
+	if L.ARENAS.size() != 12:
+		push_error("ARENAS phải có đủ 12 đấu trường trong Stage 3, hiện có %d" % L.ARENAS.size())
 		success = false
 	for ar in L.ARENAS:
 		var ar_id: String = ar[0]
@@ -346,12 +355,11 @@ func _run_test() -> void:
 	var qcap_y := tdata.height_at(110.0, 44.0)
 	var conc_y := tdata.height_at(-42.0, 25.0)
 	var thac_y := tdata.height_at(-3.5, -50.0)
-	# Stage 1: Tạm bỏ dam_y (-34.0, -48.0) trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3;
-	# kiểm tra các nền mới của Vùng Trũng Tây-Bắc (NW Basin) ở 3.0m
+	# Stage 3: Kiểm tra cao độ h=0 (1.00m) toàn bộ Vùng Trũng Tây Bắc
 	var basin_y := tdata.height_at(-60.0, -40.0)
 	var fan_pad_y := tdata.height_at(-72.0, -22.0)
 	var gun_pad_y := tdata.height_at(-86.0, -56.0)
-	if absf(qcap_y - 5.0) > 0.1 or absf(conc_y - 5.0) > 0.1 or absf(thac_y - 11.0) > 0.1 or absf(basin_y - 3.0) > 0.1 or absf(fan_pad_y - 3.0) > 0.1 or absf(gun_pad_y - 3.0) > 0.1:
+	if absf(qcap_y - 5.0) > 0.1 or absf(conc_y - 5.0) > 0.1 or absf(thac_y - 11.0) > 0.1 or absf(basin_y - 1.0) > 0.1 or absf(fan_pad_y - 1.0) > 0.1 or absf(gun_pad_y - 1.0) > 0.1:
 		push_error("Thềm mới sai cao độ: CapTruot=%.2f ConCat=%.2f Thac=%.2f NWBasin=%.2f FanPad=%.2f GunPad=%.2f" % [qcap_y, conc_y, thac_y, basin_y, fan_pad_y, gun_pad_y])
 		success = false
 	print("  ✓ Terraces: CapTruot=%.2fm, ConCat=%.2fm, Thac=%.2fm, NWBasin=%.2fm, FanPad=%.2fm, GunPad=%.2fm" % [qcap_y, conc_y, thac_y, basin_y, fan_pad_y, gun_pad_y])
@@ -365,10 +373,11 @@ func _run_test() -> void:
 		var z_hw: float = float(L.ZIPLINE_CORRIDOR[2])
 		var special_clears := [
 			["ConCat_PuzzleTerrace", Vector2(-42.0, 25.0), 5.0],
-			# Stage 1: Tạm bỏ SuonNuiBac_Dam trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 			["ThacNuocDen_Terrace", Vector2(-3.5, -50.0), 6.0],
 			["SongNam_WaterWheel", Vector2(-29.0, 48.5), 4.5],
 			["QuangTruongCapTruot", Vector2(110.0, 44.0), 9.0],
+			["BasinFanBrazierPuzzle", Vector2(-73.0, -22.0), 10.5],
+			["Arena02_VungTrungTayBac", Vector2(-52.0, -34.0), 9.5],
 		]
 		for ch in solid_grp.get_children():
 			if ch is Node3D:
@@ -387,12 +396,15 @@ func _run_test() -> void:
 				if p2.distance_to(Geometry2D.get_closest_point_to_segment(p2, z_a, z_b)) < z_hw:
 					push_error("Decor solid %s (%s) chắn hành lang Zipline!" % [ch.name, str(p2)])
 					success = false
+				if p2.x >= -85.5 and p2.x <= -44.5 and p2.y >= -63.0 and p2.y <= -49.5:
+					push_error("Decor solid %s (%s) chắn hành lang AqueductGunPuzzle!" % [ch.name, str(p2)])
+					success = false
 				for sc in special_clears:
 					if p2.distance_to(sc[1]) < float(sc[2]):
 						push_error("Decor solid %s (%s) đè vào %s!" % [ch.name, str(p2), sc[0]])
 						success = false
 	decor_chk.free()
-	print("  ✓ Decor Solid sạch 100%% quanh 11 Arenas (Stage 1), Đảo, Secret/NWBasin, Zipline & Puzzle Terraces")
+	print("  ✓ Decor Solid sạch 100%% quanh 12 Arenas (Stage 3), Đảo, Secret/NWBasin, Aqueduct, Braziers, Zipline & Puzzle Terraces")
 
 	# 7g. Thác nước SongBac: bờ đất tầng trên ôm hết đầu thác (không hở cánh nước lơ lửng) & FlowWater trên không thò quá mép thác
 	var fall_specs := [
@@ -458,6 +470,7 @@ func _run_test() -> void:
 		["SongBac_T1", 0.0, 2.0],
 		["SongBac_T2", 0.0, 0.0],
 		["SongBac_T3", 2.0, 0.0],
+		["SongBac_AqueductFeed", 2.0, 0.0],
 	]:
 		var rn: String = r_spec[0]
 		var r_node := root.get_node_or_null("Water/" + rn)
@@ -471,6 +484,12 @@ func _run_test() -> void:
 		if sf_val < float(r_spec[1]) or ef_val < float(r_spec[2]):
 			push_error("Sông %s thiếu start_fade/end_fade mượt khi nối hồ (got=%.2f/%.2f)" % [rn, sf_val, ef_val])
 			success = false
+	if root.get_node_or_null("Water/HoThuyLoi") != null:
+		push_error("Hồ cũ Water/HoThuyLoi phải bị xóa ở Stage 3!")
+		success = false
+	if root.get_node_or_null("Water/Fall_AqueductSource") == null:
+		push_error("Thiếu thác nguồn Water/Fall_AqueductSource cấp nước từ HoNui vào cửa đập!")
+		success = false
 	for lk_name in ["AoLang", "HoOcDao", "HoNui"]:
 		var lk_node := root.get_node_or_null("Water/" + lk_name)
 		var lk_mi := lk_node.get_node_or_null("Water") as MeshInstance3D if lk_node != null else null

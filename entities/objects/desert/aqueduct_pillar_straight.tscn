@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/puzzle/aqueduct_straight_pillar.gd" id="1_201j7"]
+
+[node name="AqueductPillarStraight" type="StaticBody3D" unique_id=1880031196]
+script = ExtResource("1_201j7")

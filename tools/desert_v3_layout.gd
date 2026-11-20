@@ -83,16 +83,16 @@ const ZONES := [
 	["TraiCuopOcDao", 1, 64, 56, 20, 16, 303],
 	["Secret02_Alcove", 1, -5.5, 27.2, 9.8, 9.0, 304],
 
-	# 4. Vùng Trũng Tây Bắc (h = 1) & Cao nguyên phía Bắc (h = 2..7)
-	["VungTrungTayBac_SE", 1, -36, -16, 18, 12, 401],
-	["VungTrungTayBac_SW_FanZone", 1, -68, -22, 22, 16, 402],
-	["VungTrungTayBac_Center", 1, -64, -42, 26, 18, 403],
-	["VungTrungTayBac_NW_GunAqueduct", 1, -84, -56, 22, 18, 406],
+	# 4. Vùng Trũng Tây Bắc (h = 0) & Cao nguyên phía Bắc (h = 2..7)
+	["VungTrungTayBac_SE", 0, -36, -16, 18, 12, 401],
+	["VungTrungTayBac_SW_FanZone", 0, -68, -22, 22, 16, 402],
+	["VungTrungTayBac_Center", 0, -64, -42, 26, 18, 403],
+	["VungTrungTayBac_NW_GunAqueduct", 0, -84, -56, 22, 18, 406],
 	["VungTrungTayBac_EastGateShelf", 2, -18, -16, 8, 8, 415],
 	["CanyonWalls_S", 4, -50, 2, 16, 6, 404],
 	["CanyonWalls_SW", 4, -82, 2, 20, 8, 405],
 	["HoThuongNguon", 3, -26, -64, 24, 20, 408],
-	["VungTrungTayBac_NE_Exit", 1, -46, -54, 18, 14, 407],
+	["VungTrungTayBac_NE_Exit", 0, -46, -54, 18, 14, 407],
 	["HoNui_Bed", 2, -26, -64, 10, 8, 409],
 	["Secret03_Island", 3, -25.5, -77.5, 7, 7, 410],
 	["SongBacUpperBank", 3, -18, -46, 16, 16, 414],
@@ -184,6 +184,18 @@ const ENCLOSURES := [
 		"mouth_center": Vector2(40.0, -24.0),
 		"mouth_width": 5.0,
 	},
+	{
+		"id": "AqueductNorthCave",
+		"floor_center": Vector2(-86.0, -76.5),
+		"inner_rx": 4.8,
+		"inner_rz": 4.5,
+		"wall_thick": 3.4,
+		"h_floor": 0,
+		"h_wall": 5,
+		"mouth_dir": "S",
+		"mouth_center": Vector2(-86.0, -70.5),
+		"mouth_width": 4.6,
+	},
 ]
 
 ## Vùng làm phẳng tuyệt đối (không có gợn sóng cồn cát dune wave)
@@ -199,6 +211,7 @@ const FLAT_PADS := [
 	Rect2(-5.0, -26.5, 29.0, 32.5), # Khu tram dung chan Bo Dong Song Bac (h=2)
 	Rect2(50.0, 42.0, 28.0, 28.0),    # Trại cướp Ốc Đảo mới ở phía Đông hồ (Arena 03 + 3 lều + lửa trại)
 	Rect2(-104.0, -70.0, 78.0, 62.0), # Vung Trung Tay Bac
+	Rect2(-99.0, -84.0, 29.0, 18.0),  # Hang Phia Bac mang nuoc & san tiep can cua hang
 	Rect2(-12.0, -59.5, 17.5, 17.5),  # Thác Nước Đền Terrace (Arena 12 + FallsChimeW)
 	Rect2(4.0, -57.5, 22.0, 15.0),    # Tiền Sảnh Đền Cổ (Arena 04)
 	Rect2(-4.0, -42.5, 23.0, 8.0),    # Chiếu nghỉ h=4 Lối lên Đền & Thác Nước
@@ -214,9 +227,10 @@ const FLAT_PADS := [
 	Rect2(34.5, -37.0, 11.0, 13.0),   # Secret 04 Crypt
 ]
 
-## 11 Đấu trường (Arenas): [id, x, z, radius, h]
+## 12 Đấu trường (Arenas): [id, x, z, radius, h]
 const ARENAS := [
 	["Arena01_SouthValleyPatrol", -48.0, 43.0, 7.5, 1],
+	["Arena02_VungTrungTayBac", -52.0, -34.0, 9.5, 0],
 	["Arena03_OasisBanditCamp", 64.0, 55.0, 9.0, 1],
 	["Arena04_TempleCourtyard", 14.0, -49.5, 7.8, 5],
 	["Arena05_RuinsPlateau", 42.0, -4.0, 8.5, 3],
@@ -251,9 +265,6 @@ const PATHS := [
 	["P_CrossroadsCanyon", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-10.8, 4.0], [-11.5, -5.0], [-16.0, -12.0], [-19.5, -16.0]], "dirt"],
 	["P_BridgeNorth_West", 2, 5.0, [[-19.5, -16.0], [-13.2, -20.5]], "dirt"],
 	["P_BridgeNorth_East", 2, 5.0, [[-4.8, -23.5], [2.5, -20.5], [9.5, -19.5], [14.0, -25.5]], "dirt"],
-	["P_Basin_MainSpine", 1, 5.5, [[-26.0, -16.0], [-42.0, -18.0], [-56.0, -32.0], [-48.0, -45.0], [-38.0, -45.0]], "dirt"],
-	["P_Basin_FanBranch", 1, 5.0, [[-42.0, -18.0], [-56.0, -20.0], [-72.0, -22.0]], "dirt"],
-	["P_Basin_GunBranch", 1, 5.0, [[-56.0, -32.0], [-74.0, -46.0], [-86.0, -56.0]], "dirt"],
 	["P_Basin_UpperExit", 3, 5.0, [[-27.0, -45.0], [-23.1, -46.3]], "dirt"],
 	["P_UpperRiverEast", 3, 4.5, [[-14.9, -49.7], [-14.2, -57], [-13.5, -65], [-13.5, -72]], "dirt"],
 	["P_WatchtowerAscent_Approach", 2, 5.0, [[-22.5, 22.8], [-22.5, 21]], "dirt"],
@@ -288,8 +299,8 @@ const STAIRS := [
 	[-45, 67, -39, 73, "W", 1, 2],       # Bờ Sông Nam (h=1) -> Thềm nhỏ Secret 01 (h=2)
 	[-27, 32, -21, 38, "N", 1, 2],       # Bờ Bắc Sông Nam (h=1) -> Ngã Tư Crossroads (h=2)
 	[-25.5, 9.5, -19.5, 21.0, "N", 2, 4],# Ngã Tư (h=2) -> Tháp Canh Cổ (h=4) — gộp dài 11.5m
-	[-26.0, -19.0, -20.0, -13.0, "E", 1, 2],    # Loi vao Vung Trung Tay Bac (h=1 <- h=2)
-	[-38.0, -48.0, -27.0, -42.0, "E", 1, 3],    # Loi ra Vung Trung Tay Bac (h=1) -> Ho Nui (h=3)
+	[-30.5, -19.0, -20.0, -13.0, "E", 0, 2],    # Loi vao Vung Trung Tay Bac (h=0 <- h=2)
+	[-39.5, -48.0, -27.0, -42.0, "E", 0, 3],    # Loi ra Vung Trung Tay Bac (h=0) -> Ho Nui (h=3)
 	[18.0, -6.5, 24.0, -0.5, "E", 2, 3], # Ngã tư (h=2) -> Cao nguyên tàn tích (h=3)
 	[39.5, 10.0, 45.5, 21.0, "N", 1, 3], # Ốc Đảo Bắc (h=1) -> Cao nguyên tàn tích (h=3)
 	[11.0, -35.5, 17.0, -25.5, "N", 2, 4], # Lối giữa đền (h=2) -> Chiếu nghỉ h=4
@@ -310,6 +321,7 @@ const STAIRS := [
 const WATERS := [
 	["SongNam", 0, 1, 4.4, [[-101, 41], [-101, 53.5], [-92, 55.5], [-80, 54.5], [-64, 52], [-45, 53], [-24, 48], [-12, 47], [-1, 46.5], [7, 45.5]]],
 	["SongBac_T3", 2, 3, 4.4, [[-24, -60], [-19, -48], [-14, -36]]],
+	["SongBac_AqueductFeed", 2, 3, 3.0, [[-32.0, -61.0], [-37.5, -60.0], [-42.2, -60.0]]],
 	["SongBac_T2", 1, 2, 4.4, [[-14, -36], [-9, -22], [-4, -8], [2, 3], [6.0, 11.5]]],
 	["SongBac_T1", 0, 1, 4.4, [[6.0, 11.5], [8.2, 16.2], [10.0, 22.0], [12.2, 28.0], [14.5, 33.5]]],
 ]
@@ -323,7 +335,6 @@ const LAKES := [
 		[16.0, 62.5], [6.5, 54.0], [4.6, 46.0], [4.6, 40.5]
 	]],
 	["HoNui", 2, 3, [[-36, -64], [-32, -71], [-21, -71], [-17.5, -68], [-17.5, -58], [-28, -56]]],
-	["HoThuyLoi", 0, 1, [[-68, -62], [-56, -63], [-52, -56], [-56, -50], [-67, -51], [-71, -56]]],
 ]
 
 ## Thác nước FlowWaterfall: [tên, x, z, width, h_top_bank, h_bot_bank]
@@ -368,10 +379,15 @@ const WALK_CLEAR_CIRCLES := [
 	[51.0, 24.0, 6.5],    # North Oasis cliff rim clearing
 	[64.0, 55.0, 14.0],   # Bandit camp / Arena 03
 	[64.0, 42.5, 5.0],    # BanditVault North rim
-	[-26.5, -16.0, 6.5],  # Vung Trung Tay Bac SE arch entrance
-	[-72.0, -22.0, 11.0], # Vung Trung Tay Bac SW Fan zone staging pad
-	[-86.0, -56.0, 12.0], # Vung Trung Tay Bac NW Gun Aqueduct staging pad
-	[-38.0, -45.0, 6.5],  # Vung Trung Tay Bac NE exit stair approach
+	[-34.0, -16.0, 6.0],  # Vung Trung Tay Bac SE stair foot & hint stone
+	[-52.0, -34.0, 11.0], # Arena 02 Vung Trung Tay Bac
+	[-73.0, -22.0, 12.0], # Vung Trung Tay Bac SW Fan brazier zone
+	[-64.0, -54.0, 18.5], # Aqueduct 2-tier wide network & dead-end spurs
+	[-79.0, -58.0, 11.0], # Aqueduct Low West + Corner_CaveTurn + CaveN1..Spout2 + Wheel
+	[-86.0, -66.5, 7.5],  # South-facing North Cave approach courtyard & gate
+	[-86.0, -76.5, 6.5],  # North Cave interior (Gold Chest)
+	[-64.8, -62.5, 8.5],  # Aqueduct northern side branch + SideWheel + Silver Chest
+	[-41.5, -45.0, 5.5],  # Vung Trung Tay Bac NE exit stair foot
 	[-4.0, -50.0, 9.5],   # ThacNuocDen_Terrace / Arena 12
 	[14.0, -49.5, 9.0],   # Arena 04 Temple Courtyard
 	[14.0, -68.0, 16.0],  # Temple courtyard
@@ -422,9 +438,6 @@ const BUILDINGS := [
 
 	# Tháp Canh Cổ (y = 9.0m, tránh tia Mirror->Obelisk tại z = -2.5 và đầu Stair_5 tại z = 9.5)
 	{"scene": "res://entities/objects/desert/ancient_watchtower.tscn", "pos": Vector3(-22.5, 9.0, 2.5), "rot_y": 0.0},
-
-	# Cổng vòm lối vào Vùng Trũng Tây Bắc (h = 1, y = 3.0m)
-	{"scene": "res://entities/objects/desert/sandstone_arch.tscn", "pos": Vector3(-27.8, 3.0, -16.0), "rot_y": PI * 0.5},
 
 	# Đền Cổ Sa Thạch (y = 13.0m, thoáng cách Stair_14 & các cơ quan xung quanh)
 	{"scene": "res://entities/objects/desert/sandstone_temple.tscn", "pos": Vector3(14.0, 13.0, -68.0), "rot_y": 0.0},

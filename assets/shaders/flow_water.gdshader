@@ -7,12 +7,18 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, specular_schlick_ggx;
 
+uniform float fade_alpha : hint_range(0.0, 1.0) = 1.0;
+
 uniform float width = 6.0;                    // m (FlowWater ghi)
 uniform float length_m = 30.0;                // m (FlowWater ghi)
 uniform float flow_speed = 1.4;               // m/s ở giữa dòng
 uniform float bank_slowdown : hint_range(0.0, 1.0) = 0.45;
 uniform float pixel_size = 0.0;
 uniform bool is_lake = false;
+uniform bool reverse_flow = false;
+uniform float flow_start : hint_range(0.0, 1.0) = 0.0;
+uniform float flow_end : hint_range(0.0, 1.0) = 1.0;
+uniform float flow_front_foam : hint_range(0.0, 1.0) = 0.0;
 
 uniform vec4 color_shallow : source_color = vec4(0.42, 0.74, 0.78, 1.0);
 uniform vec4 color_mid : source_color = vec4(0.27, 0.56, 0.74, 1.0);
@@ -73,7 +79,7 @@ float speed_at(float x) {
 }
 
 void vertex() {
-	float along = UV.y;
+	float along = reverse_flow ? max(length_m - UV.y, 0.0) : UV.y;
 	float pin = smoothstep(0.0, max(0.6, start_fade), along) * smoothstep(0.0, max(0.6, end_fade), length_m - along);
 	if (is_lake) {
 		float lw1 = sin(UV.x * 1.35 + TIME * 1.15) * cos(UV.y * 1.25 - TIME * 0.95);
@@ -95,7 +101,8 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = px(UV);                          // x ngang dòng, y xuôi dòng (m)
+	vec2 uv_flow = vec2(UV.x, reverse_flow ? max(length_m - UV.y, 0.0) : UV.y);
+	vec2 p = px(uv_flow);                     // x ngang dòng, y xuôi dòng (m)
 	float t = TIME;
 	float sp = speed_at(p.x);
 
@@ -157,6 +164,29 @@ void fragment() {
 	float fn = texture(noise_sampler, vec2(p.x * 0.4 + 0.5, (p.y - t * sp * 0.6) * 0.25)).r;
 	float foam_line = foam_depth * (0.6 + fn * 0.9);
 	float foam = 1.0 - smoothstep(foam_line * 0.7, foam_line, depth);
+	if (flow_end <= 0.001 || flow_start >= 0.999 || flow_start >= flow_end) {
+		discard;
+	}
+	float prog = p.y / max(length_m, 0.001);
+	if (flow_end < 0.999) {
+		float edge_wob = (fn - 0.5) * 0.055 * smoothstep(0.0, 0.05, flow_end) * smoothstep(1.0, 0.95, flow_end);
+		float front_edge = flow_end + edge_wob;
+		if (prog > front_edge) {
+			discard;
+		}
+		if (flow_front_foam > 0.0) {
+			float df = front_edge - prog;
+			float f_band = max(0.08, flow_front_foam * 0.22);
+			foam = max(foam, 1.0 - smoothstep(f_band * 0.35, f_band, df));
+		}
+	}
+	if (flow_start > 0.001) {
+		float tail_wob = (fn - 0.5) * 0.055 * smoothstep(0.0, 0.05, flow_start) * smoothstep(1.0, 0.95, flow_start);
+		float tail_edge = flow_start + tail_wob;
+		if (prog < tail_edge) {
+			discard;
+		}
+	}
 	if (start_foam > 0.0) {
 		foam = max(foam, 1.0 - smoothstep(start_foam * (0.4 + fn), start_foam * (0.6 + fn * 1.2), p.y));
 	}
@@ -179,7 +209,7 @@ void fragment() {
 	}
 
 	ALBEDO = col;
-	ALPHA = alpha;
+	ALPHA = alpha * fade_alpha;
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.35;
 	EMISSION = col * emission_strength;

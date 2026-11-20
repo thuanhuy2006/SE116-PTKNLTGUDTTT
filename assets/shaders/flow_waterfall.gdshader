@@ -1,7 +1,9 @@
 // Thác nước bản mịn cho map rừng (cùng bảng màu với flow_water.gdshader): sao từ waterfall.gdshader,
 // lọc nhiễu tuyến tính, không chia ô pixel, các bậc màu chuyển mềm. Hình dạng thác giữ nguyên (waterfall.gd).
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque;
+render_mode cull_disabled, depth_prepass_alpha;
+
+uniform float fade_alpha : hint_range(0.0, 1.0) = 1.0;
 
 // Falling sheet of water, same pixel-art look and palette as sea_water.gdshader.
 //
@@ -176,4 +178,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	ALBEDO = col;
 	EMISSION = col * emission_strength;
+	ALPHA = fade_alpha;
 }

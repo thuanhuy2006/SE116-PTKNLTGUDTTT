@@ -17,6 +17,7 @@ enum TimeRule { ANY, DAY_ONLY, NIGHT_ONLY }
 ## Mở rồi thì không đóng lại nữa
 @export var stay_open := false
 @export var open_depth := 3.2
+@export var open_upward: bool = false
 ## Lần đầu cổng mở (do câu đố) thì lia camera tới cho người chơi thấy (CameraFocus). Cổng theo giờ thì không.
 @export var announce := true
 
@@ -76,7 +77,8 @@ func _set_open(open: bool) -> void:
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_QUAD)
-	_tween.tween_property(_bars, "position:y", -open_depth if open else 0.0, 0.35)
+	var target_y := (open_depth if open_upward else -open_depth) if open else 0.0
+	_tween.tween_property(_bars, "position:y", target_y, 0.45)
 
 
 ## Mở cổng bằng mã lệnh / cơ chế giải đố bên ngoài

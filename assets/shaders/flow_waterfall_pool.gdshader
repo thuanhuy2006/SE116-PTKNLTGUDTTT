@@ -1,6 +1,8 @@
 // Sóng lan ở chân thác – bản mịn (cùng bảng màu flow_water.gdshader), sao từ waterfall_pool.gdshader.
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque;
+render_mode cull_disabled, depth_prepass_alpha;
+
+uniform float fade_alpha : hint_range(0.0, 1.0) = 1.0;
 
 // Waves spreading out from the foot of a waterfall, same pixel-art look as sea_water.gdshader.
 // A flat overlay sitting just above the river / sea surface: only the wave crests (and the foam
@@ -104,4 +106,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	ALBEDO = col;
 	EMISSION = col * emission_strength;
+	ALPHA = fade_alpha;
 }

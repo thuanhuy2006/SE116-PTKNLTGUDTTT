@@ -15,6 +15,9 @@ const S_LEVEL := preload("res://scripts/level.gd")
 const S_HUD := preload("res://ui/jungle_hud.gd")
 const S_PLAYER := preload("res://entities/player_3d/foxy_3d.tscn")
 const S_GATE_CONTROLLER := preload("res://levels/desert/desert_v3_pyramid_gate_controller.gd")
+const S_AQUEDUCT_FLOW_CTRL := preload("res://components/puzzle/aqueduct_flow_controller.gd")
+const S_AQUEDUCT_WATER_WHEEL := preload("res://components/puzzle/aqueduct_water_wheel.gd")
+const S_CAVE_ROOF_FADER := preload("res://components/puzzle/cave_roof_fader.gd")
 
 const QUIZ1_SCENE := preload("res://levels/desert/rail_puzzle/quiz_1.tscn")
 const QUIZ2_SCENE := preload("res://levels/desert/rail_puzzle/quiz_2.tscn")
@@ -62,6 +65,17 @@ const ARENA_HORNED_SKULL_SCENE := preload("res://entities/objects/desert/arena_h
 const ARENA_CROSSED_SPEARS_SCENE := preload("res://entities/objects/desert/arena_crossed_spears.tscn")
 const OASIS_FLOATING_CRATES_SCENE := preload("res://entities/objects/desert/oasis_floating_crates.tscn")
 const OASIS_FLOATING_PLANK_SCENE := preload("res://entities/objects/desert/oasis_floating_plank.tscn")
+const WIND_FLAME_BRAZIER_SCENE := preload("res://entities/objects/desert/wind_flame_brazier.tscn")
+const AQUEDUCT_MOD_SLUICE_SCENE := preload("res://entities/objects/desert/aqueduct_mod_sluice.tscn")
+const AQUEDUCT_MOD_PILLAR_SCENE := preload("res://entities/objects/desert/aqueduct_mod_pillar.tscn")
+const AQUEDUCT_MOD_HUB_SCENE := preload("res://entities/objects/desert/aqueduct_mod_hub.tscn")
+const AQUEDUCT_MOD_BASIN_SCENE := preload("res://entities/objects/desert/aqueduct_mod_basin.tscn")
+const AQUEDUCT_SLUICE_GATE_SCENE := AQUEDUCT_MOD_SLUICE_SCENE
+const AQUEDUCT_PILLAR_STRAIGHT_SCENE := AQUEDUCT_MOD_PILLAR_SCENE
+const AQUEDUCT_ROTATABLE_TROUGH_SCENE := AQUEDUCT_MOD_HUB_SCENE
+const AQUEDUCT_CORNER_FIXED_SCENE := AQUEDUCT_MOD_HUB_SCENE
+const AQUEDUCT_CATCH_BASIN_SCENE := AQUEDUCT_MOD_BASIN_SCENE
+const S_AQUEDUCT_TIER_SPEC := preload("res://components/puzzle/aqueduct_tier_spec.gd")
 
 const WOOD_CHEST_SCENE := preload("res://entities/objects/chests/wood_chest.tscn")
 const SILVER_CHEST_SCENE := preload("res://entities/objects/chests/silver_chest.tscn")
@@ -214,7 +228,7 @@ func _build_quizzes_and_grand_gate() -> void:
 
 
 # =====================================================================
-# B. 14 Đấu Trường Chiến Đấu (Arena01..Arena14)
+# B. 12 Đấu Trường Chiến Đấu (Arena01..Arena09, Arena12..Arena14)
 # =====================================================================
 
 func _build_arenas() -> void:
@@ -232,7 +246,26 @@ func _build_arenas() -> void:
 	var a01_wood := _chest(_arenas, "Chest_SouthValleyPatrol", BUILDER.p_at(-52.5, 46.5), 12, false, "Rương Gỗ Thung Lũng", false, [], "", "wood")
 	a01_wood.rotation.y = deg_to_rad(30.0)
 
-	# Stage 1: Tạm gỡ Arena02_DunesCanyonAmbush (cùng rương & hổ phách) trước khi thiết kế lại quái và phần thưởng vùng Tây Bắc ở Stage 3.
+	# 2. Arena02_VungTrungTayBac ((-52, -34), đáy lòng chảo h = 0, y = 1.0m)
+	var a02 := _arena(_arenas, "Arena02_VungTrungTayBac", BUILDER.p_at(-52.0, -34.0), 9.5, "Lòng Chảo Tây Bắc")
+	var w1_02 := a02.get_node("Wave1")
+	_enemy(w1_02, S_BEETLE, Vector3(-3.0, 0.05, -2.5), 0.0, false)
+	_enemy(w1_02, S_BEETLE, Vector3(2.5, 0.05, -2.5), 0.0, false)
+	_enemy(w1_02, S_SPIDER, Vector3(-2.5, 0.05, 2.5), PI, false)
+	_enemy(w1_02, S_SPIDER, Vector3(2.5, 0.05, 2.5), PI, false)
+	_enemy(w1_02, S_BEE, Vector3(0.0, 1.6, 0.0), 0.0, false)
+	var w2_02 := a02.get_node("Wave2")
+	_enemy(w2_02, S_BOAR, Vector3(-3.2, 0.05, -1.0), PI * 0.5, false)
+	_enemy(w2_02, S_BOAR, Vector3(3.0, 0.05, -1.0), -PI * 0.5, false)
+	_enemy(w2_02, S_WOLF, Vector3(-2.2, 0.05, 2.8), PI, false)
+	_enemy(w2_02, S_WOLF, Vector3(2.2, 0.05, 2.8), PI, false)
+	_enemy(w2_02, S_SPIDER, Vector3(0.0, 0.05, -3.2), 0.0, false)
+	var a02_chest_pos := BUILDER.p_at(-44.5, -34.0)
+	_vault_plinth(_arenas, "BasinArenaVault", a02_chest_pos)
+	var a02_chest := _chest(_arenas, "Chest_BasinArena", a02_chest_pos, 30, true, "Rương Lòng Chảo Tây Bắc", true, [], "", "silver")
+	_set_nodepath_array(a02, "reward_gates", [a02_chest])
+	_amber(_arenas, "Amber_BasinArena_1", BUILDER.p_at(-44.5, -35.8), 5)
+	_amber(_arenas, "Amber_BasinArena_2", BUILDER.p_at(-44.5, -32.2), 5)
 
 	# 3. Arena03_OasisBanditCamp ((64, 55), TraiCuopOcDao)
 	var a03 := _arena(_arenas, "Arena03_OasisBanditCamp", BUILDER.p_at(64.0, 55.0), 15.0, "Trại Cướp Ốc Đảo")
@@ -719,18 +752,230 @@ func _build_main_puzzles() -> void:
 	_chest(c3, "Chest_SongNamWheel", sn_chest_pos, 25, true, "Rương Bờ Sông Nam", true, [ww], "Đập Bánh Xe Nước để mở cầu và giải phong ấn!", "silver")
 
 	# -----------------------------------------------------------------
-	# GDD Cluster 4: Đập Núi Bắc (Bridge_SongBac_Upper) & Thác Nước Đền (2 WindChimes)
+	# GDD Cluster 4: Đập & Máng Nước Tây Bắc (Gun), Đài Lửa Quạt (Fan) & Thác Nước Đền (2 WindChimes)
 	# -----------------------------------------------------------------
 	var c4 := _group(_main_puzzles, "Cluster4_NorthDamAndFalls")
-	# Stage 1: Tạm gỡ cụm puzzle SuonNuiBac_Dam trước khi thiết kế lại vùng Tây Bắc ở Stage 3;
-	# giữ cấu hình Bridge_SongBac_Upper với unlock_sources rỗng (cầu chìm an toàn, không lỗi).
+
+	# 4a. Cụm Máng Nước 2 Tầng Đan Chéo (1.50m rộng, Tầng Cao 5.72m bằng mặt suối nguồn & Tầng Thấp 3.10m) + Vòng Lặp Phía Bắc + Hang Bắc hướng Nam
+	var aq_grp := _group(c4, "AqueductGunPuzzle")
+	var sluice := AQUEDUCT_MOD_SLUICE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	sluice.name = "AqueductSluiceGate"
+	sluice.position = Vector3(-47.00, 1.0, -60.00)
+	sluice.rotation.y = PI * 0.5
+	sluice.set("trough_height", 5.72)
+	sluice.set("trough_width", 1.50)
+	sluice.set("sluice_half_length", 1.50)
+	sluice.set("target_height", 1.65)
+	sluice.set("intake_funnel_enabled", true)
+	sluice.set("funnel_length", 3.50)
+	sluice.set("funnel_wide_width", 3.20)
+	_add(aq_grp, sluice)
+
+	# --- Tầng Cao (5.72m = world 6.72m ngang mặt SongBac_AqueductFeed) ---
+	_aq_pillar(aq_grp, "AqueductPillar_E1", Vector3(-51.10, 1.0, -60.00), PI * 0.5, 5.72, 5.20, 0, 3.10, true)
+	_aq_rot(aq_grp, "AqueductRotTrough_1", Vector3(-55.80, 1.0, -60.00), [
+		_aq_tier_spec(5.72, 1, 0, 1.50, 2.10, "rot1_t0"), # ELBOW_L
+	], 3, 1, false)
+	_aq_pillar(aq_grp, "AqueductPillar_DeadN", Vector3(-55.80, 1.0, -63.80), PI, 5.72, 3.40, 2, 0.08, false)
+	_aq_pillar(aq_grp, "AqueductPillar_MidE", Vector3(-55.80, 1.0, -55.90), 0.0, 5.72, 4.00, 0, 3.10, true)
+
+	var rot2_jam := _blast_rock_pile(aq_grp, "Rot2JamRocks", Vector3(-55.80, 1.0, -50.35), Vector3(2.0, 1.8, 1.6), 0.0, 202)
+	rot2_jam.set("extra_block_height", 0.0)
+	rot2_jam.set("rock_count", 14)
+
+	var rot2 := _aq_rot(aq_grp, "AqueductRotTrough_2", Vector3(-55.80, 1.0, -51.80), [
+		_aq_tier_spec(5.72, 1, 0, 1.50, 2.10, "rot2_t0"), # ELBOW_L
+	], 0, 3, false)
+	rot2.set("jam_hint", "Chân trụ xoay bị đá nứt chèn cứng — hãy dùng Búa đập vỡ khối đá quanh chân trụ!")
+	rot2.set("jam_blocker_path", rot2.get_path_to(rot2_jam))
+
+	_aq_pillar(aq_grp, "AqueductPillar_DeadE", Vector3(-52.00, 1.0, -51.80), PI * 0.5, 5.72, 3.40, 2, 0.08, false)
+	_aq_pillar(aq_grp, "AqueductPillar_HighCrossE", Vector3(-60.30, 1.0, -51.80), PI * 0.5, 5.72, 4.80, 0, 3.10, true)
+
+	# --- Nút Giao 2 Tầng Cầu Pont-du-Gard tại Rot3 (face 2 = BẪY: tầng cao thông nhưng tầng thấp chặn!) ---
+	_aq_rot(aq_grp, "AqueductRotTrough_3", Vector3(-64.80, 1.0, -51.80), [
+		_aq_tier_spec(3.10, 1, 3, 1.50, 2.10, "rot3_t0"), # Tier 0 Low: ELBOW_L base_rot=3 (face 2=E<->S chặn Bắc, face 0=W<->N nhận LowReturn từ Bắc!)
+		_aq_tier_spec(5.72, 0, 1, 1.50, 2.10, "rot3_t1"), # Tier 1 High: STRAIGHT base_rot=1 (face 2 & face 0 đều E<->W!)
+	], 2, 0, false)
+
+	_aq_pillar(aq_grp, "AqueductPillar_2TierBridge", Vector3(-69.10, 1.0, -51.80), PI * 0.5, 5.72, 4.40, 0, 3.10, true, true, 3.10)
+
+	_aq_rot(aq_grp, "Corner_2TierW", Vector3(-73.40, 1.0, -51.80), [
+		_aq_tier_spec(3.10, 0, 1, 1.50, 2.10, "c2w_t0"), # Tier 0 Low fixed: STRAIGHT E<->W
+		_aq_tier_spec(5.72, 1, 0, 1.50, 2.10, "c2w_t1"), # Tier 1 High fixed: ELBOW_L N<->E rẽ lên phía Bắc!
+	], 0, 0, true)
+
+	# --- Vòng Lặp Phía Bắc (lấp đầy sân trống Bắc X[-75..-59], Z[-66..-53]) ---
+	_aq_pillar(aq_grp, "AqueductPillar_HighDrop", Vector3(-73.40, 1.0, -56.15), PI, 5.72, 4.50, 1, 3.10, true)
+
+	var drop_basin := AQUEDUCT_MOD_BASIN_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	drop_basin.name = "DropBasin"
+	drop_basin.position = Vector3(-73.40, 1.0, -59.50)
+	drop_basin.rotation.y = PI * 0.5
+	drop_basin.set("basin_mode", 0) # DROP_RECEIVER
+	drop_basin.set("basin_height", 3.10)
+	drop_basin.set("pool_size", Vector2(3.00, 3.00))
+	drop_basin.set("trough_width", 1.50)
+	drop_basin.set("exit_arm_length", 2.10)
+	_add(aq_grp, drop_basin)
+
+	# --- Tầng Thấp (3.10m): Bể Hứng -> Rot4 -> Nhánh Phụ Bắc (Rương Bạc) hoặc Về Nam tới Rot3 -> Hang Bắc ---
+	_aq_pillar(aq_grp, "AqueductPillar_LowFeed", Vector3(-69.10, 1.0, -59.50), PI * 0.5, 3.10, 4.40, 0, 1.25, true)
+
+	var rot4_jam := _blowable_sand_pile(aq_grp, "Rot4JamSand", Vector3(-63.30, 1.0, -59.50), 0.0, false, Vector3(1.8, 1.6, 1.8), Vector3(1.05, 1.05, 1.05))
+	var rot4 := _aq_rot(aq_grp, "AqueductRotTrough_4", Vector3(-64.80, 1.0, -59.50), [
+		_aq_tier_spec(3.10, 1, 0, 1.50, 2.10, "rot4_t0"), # ELBOW_L: face 2=S<->W (về Rot3), face 3=W<->N (SideSpout)
+	], 1, 2, false)
+	rot4.set("jam_hint", "Bánh răng trụ xoay bị đụn cát vùi — hãy dùng Quạt thổi sạch cát quanh chân trụ!")
+	rot4.set("jam_blocker_path", rot4.get_path_to(rot4_jam))
+
+	_aq_pillar(aq_grp, "AqueductPillar_SideSpout", Vector3(-64.80, 1.0, -62.60), PI, 3.10, 2.00, 1, 1.25, false)
+
+	var side_wheel := SONG_NAM_WATER_WHEEL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	side_wheel.name = "AqueductSideWheel"
+	side_wheel.set_script(S_AQUEDUCT_WATER_WHEEL)
+	side_wheel.position = Vector3(-64.80, 0.70, -64.80)
+	side_wheel.rotation.y = PI * 0.5
+	side_wheel.scale = Vector3(0.88, 0.88, 0.88)
+	_add(aq_grp, side_wheel)
+
+	var side_pool := AQUEDUCT_MOD_BASIN_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	side_pool.name = "SideWheelPool"
+	side_pool.position = Vector3(-64.80, 1.0, -64.80)
+	side_pool.set("basin_mode", 1) # WHEEL_POOL
+	side_pool.set("basin_height", 1.25)
+	side_pool.set("pool_size", Vector2(3.00, 3.00))
+	side_pool.set("trough_width", 1.50)
+	_add(aq_grp, side_pool)
+	side_pool.set("target_wheel_path", side_pool.get_path_to(side_wheel))
+
+	var side_chest_pos := Vector3(-60.40, 1.0, -64.60)
+	_vault_plinth(aq_grp, "AqueductSideVault", side_chest_pos)
+	_chest(aq_grp, "Chest_AqueductSide", side_chest_pos, 25, false, "Rương Phụ Máng Nước", true, [side_wheel], "Dẫn dòng nước xuống nhánh phụ làm quay bánh xe để mở phong ấn!", "silver")
+
+	_aq_pillar(aq_grp, "AqueductPillar_LowReturn", Vector3(-64.80, 1.0, -55.65), 0.0, 3.10, 3.50, 0, 1.25, true)
+	_aq_pillar(aq_grp, "AqueductPillar_LowWest", Vector3(-76.80, 1.0, -51.80), PI * 0.5, 3.10, 2.60, 0, 1.25, false)
+	_aq_rot(aq_grp, "Corner_CaveTurn", Vector3(-80.20, 1.0, -51.80), [
+		_aq_tier_spec(3.10, 1, 0, 1.50, 2.10, "cave_t0"), # Fixed ELBOW_L N<->E
+	], 0, 0, true)
+	_aq_pillar(aq_grp, "AqueductPillar_CaveN1", Vector3(-80.20, 1.0, -56.40), PI, 3.10, 5.00, 0, 1.25, true)
+	_aq_pillar(aq_grp, "AqueductPillar_CaveSpout2", Vector3(-80.20, 1.0, -61.40), PI, 3.10, 5.00, 1, 1.25, false)
+
+	var cave_wheel := SONG_NAM_WATER_WHEEL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	cave_wheel.name = "AqueductCaveWaterWheel"
+	cave_wheel.set_script(S_AQUEDUCT_WATER_WHEEL)
+	cave_wheel.position = Vector3(-80.20, 0.75, -65.00)
+	cave_wheel.rotation.y = PI * 0.5
+	cave_wheel.scale = Vector3(1.05, 1.05, 1.05)
+	_add(aq_grp, cave_wheel)
+
+	var cave_pool := AQUEDUCT_MOD_BASIN_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	cave_pool.name = "CaveWheelPool"
+	cave_pool.position = Vector3(-80.20, 1.0, -65.00)
+	cave_pool.set("basin_mode", 1) # WHEEL_POOL
+	cave_pool.set("basin_height", 1.25)
+	cave_pool.set("pool_size", Vector2(3.20, 3.20))
+	cave_pool.set("trough_width", 1.50)
+	_add(aq_grp, cave_pool)
+	cave_pool.set("target_wheel_path", cave_pool.get_path_to(cave_wheel))
+
+	# Chi tiết phế tích trang trí nhẹ ven vách Bắc để góc Tây Bắc bớt trống nhưng không cản đường đi
+	var nw_ruin_p := PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	nw_ruin_p.name = "AqueductNorthRuinPillar_W"
+	nw_ruin_p.position = Vector3(-76.8, 1.0, -65.4)
+	nw_ruin_p.rotation.y = 0.45
+	nw_ruin_p.scale = Vector3(0.85, 0.90, 0.85)
+	_add(aq_grp, nw_ruin_p)
+
+	# --- Hang Phía Bắc hướng Nam (-86.0, -76.5) + Cổng Đá, Mái Đất Liền & Mờ Camera, Đuốc, Tường Chắn Anti-Softlock & Truyền Động Tời ---
+	var exit_plate := _pressure_switch(aq_grp, "CaveExitSafetyPlate", Vector3(-86.0, 1.0, -72.8), false)
+	exit_plate.set("mode", 1)
+	exit_plate.set("pulse_time", 4.0)
+
+	var cave_gate_pos := Vector3(-86.0, 1.0, -69.8)
+	var cave_gate := _root_gate(aq_grp, "AqueductCaveGate", cave_gate_pos, 0.0, 4.8, 4.8, [cave_wheel, exit_plate], false, false, 3.2)
+	cave_gate.set("open_upward", true)
+	_enclose_mouth(aq_grp, "AqueductCaveMouth", cave_gate_pos, 0.0, 4.8, 8.5, 4.2, 2.4, true)
+
+	var arch_grp := _group(aq_grp, "AqueductCaveArchway")
+	var arch_mat := AqueductMeshKit.make_sandstone_mat()
+	_add_wall_box(arch_grp, "ArchJamb_W", Vector3(-88.8, 3.8, -69.6), Vector3(1.2, 5.6, 1.4), arch_mat)
+	_add_wall_box(arch_grp, "ArchJamb_E", Vector3(-83.2, 3.8, -69.6), Vector3(1.2, 5.6, 1.4), arch_mat)
+	var arch_lintel := _add_wall_box(arch_grp, "ArchLintel", Vector3(-86.0, 6.2, -69.6), Vector3(7.2, 1.1, 1.6), arch_mat)
+	for t_spec in [
+		["CaveTorch_OutW", Vector3(-88.7, 1.0, -68.4)],
+		["CaveTorch_OutE", Vector3(-83.3, 1.0, -68.4)],
+		["CaveTorch_InW", Vector3(-88.6, 1.0, -76.0)],
+		["CaveTorch_InE", Vector3(-83.4, 1.0, -76.0)],
+	]:
+		var torch := PYRAMID_TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+		torch.name = String(t_spec[0])
+		torch.position = t_spec[1]
+		_add(arch_grp, torch)
+
+	var wing_wall := _add_wall_box(aq_grp, "CaveAntiSoftlockWingWall", Vector3(-82.4, 4.2, -66.3), Vector3(1.1, 6.4, 11.6), arch_mat)
+	wing_wall.add_to_group(&"bullet_blocker")
+
+	# Cơ cấu truyền động âm tường & ròng rọc giấu trong lanh-tô cổng (không lộ trục giữa sân)
+	var winch_grp := _group(aq_grp, "AqueductWheelWinchLink")
+	var bronze_mat := _make_sandstone_mat(Color(0.62, 0.45, 0.24), false)
+	bronze_mat.metallic = 0.55
+	bronze_mat.roughness = 0.35
+	AqueductMeshKit.add_box_mesh(winch_grp, "WheelWallSleeve", Vector3(0.28, 0.90, 0.90), Vector3(-81.82, 2.05, -65.0), arch_mat)
+	AqueductMeshKit.add_box_mesh(winch_grp, "WheelAxleStub", Vector3(1.65, 0.22, 0.22), Vector3(-81.05, 2.05, -65.0), bronze_mat)
+	AqueductMeshKit.add_box_mesh(winch_grp, "ConduitGrate_E", Vector3(0.42, 0.04, 4.40), Vector3(-83.12, 1.02, -67.2), bronze_mat)
+	var lintel_recess := AqueductMeshKit.add_box_mesh(winch_grp, "LintelWinchRecess", Vector3(3.80, 0.42, 0.44), Vector3(-86.0, 5.82, -69.75), bronze_mat)
+	var pulley_w := AqueductMeshKit.add_box_mesh(winch_grp, "PulleySlot_W", Vector3(0.46, 0.20, 0.42), Vector3(-87.35, 5.66, -69.75), arch_mat)
+	var pulley_e := AqueductMeshKit.add_box_mesh(winch_grp, "PulleySlot_E", Vector3(0.46, 0.20, 0.42), Vector3(-84.65, 5.66, -69.75), arch_mat)
+	var chain_w := AqueductMeshKit.add_box_mesh(winch_grp, "LiftChain_W", Vector3(0.10, 0.56, 0.10), Vector3(-87.35, 5.36, -69.75), bronze_mat)
+	var chain_e := AqueductMeshKit.add_box_mesh(winch_grp, "LiftChain_E", Vector3(0.10, 0.56, 0.10), Vector3(-84.65, 5.36, -69.75), bronze_mat)
+	_set_owner_recursive(winch_grp, _root)
+
+	_build_aqueduct_cave_roof(aq_grp, [arch_lintel, lintel_recess, pulley_w, pulley_e, chain_w, chain_e])
+
+	aq_grp.set_script(S_AQUEDUCT_FLOW_CTRL)
+
+	var aq_chest_pos := Vector3(-86.0, 1.0, -77.2)
+	_vault_plinth(aq_grp, "AqueductVault", aq_chest_pos)
+	var aq_chest := _chest(aq_grp, "Chest_AqueductGunPuzzle", aq_chest_pos, 50, true, "Kho Báu Hang Máng Nước", false, [], "", "gold")
+	aq_chest.rotation.y = 0.0
+	_seed(aq_grp, "Seed_Aqueduct", Vector3(-86.0, 1.0, -75.0))
+
 	var bridge_sb := _root.get_node_or_null("Bridges/Bridge_SongBac_Upper")
 	if bridge_sb != null:
 		bridge_sb.set_script(S_SOURCE_BRIDGE)
 		bridge_sb.set("stay_raised", true)
 		bridge_sb.set("submerged_offset", -1.35)
-		bridge_sb.set("raise_message", "Đập Núi Bắc đã mở — Cầu Sông Bắc đã nổi lên!")
-		_set_nodepath_array(bridge_sb, "unlock_sources", [])
+		bridge_sb.set("raise_message", "Máng nước Tây Bắc thông dòng — Cầu Sông Bắc đã nổi lên!")
+		_set_nodepath_array(bridge_sb, "unlock_sources", [cave_wheel])
+
+	# 4b. Cụm Đài Lửa Dẫn Gió Quạt (BasinFanBrazierPuzzle) tại góc Tây Nam (-72, -22, y = 1.0m)
+	var fan_grp := _group(c4, "BasinFanBrazierPuzzle")
+	var b_pts := [
+		["WindBrazier_Source", Vector3(-66.0, 1.0, -18.0), true, Vector3(-74.0, 1.0, -16.0)],
+		["WindBrazier_1", Vector3(-74.0, 1.0, -16.0), false, Vector3(-80.0, 1.0, -22.0)],
+		["WindBrazier_2", Vector3(-80.0, 1.0, -22.0), false, Vector3(-72.0, 1.0, -28.0)],
+		["WindBrazier_3", Vector3(-72.0, 1.0, -28.0), false, Vector3(-72.0, 1.0, -22.0)],
+	]
+	var braziers: Array[StaticBody3D] = []
+	for bs in b_pts:
+		var bz := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+		bz.name = String(bs[0])
+		bz.position = bs[1]
+		var look_dir: Vector3 = bs[3] - bs[1]
+		bz.rotation.y = atan2(-look_dir.x, -look_dir.z)
+		bz.set("start_lit", bool(bs[2]))
+		_add(fan_grp, bz)
+		braziers.append(bz)
+	for bi in range(braziers.size()):
+		if bi > 0:
+			braziers[bi].set("prerequisite_brazier", braziers[bi].get_path_to(braziers[bi - 1]))
+		if bi < braziers.size() - 1:
+			braziers[bi].set("linked_target", braziers[bi].get_path_to(braziers[bi + 1]))
+	var fan_chest_pos := Vector3(-72.0, 1.0, -22.0)
+	_vault_plinth(fan_grp, "BasinFanVault", fan_chest_pos)
+	_chest(fan_grp, "Chest_BasinFanPuzzle", fan_chest_pos, 45, true, "Kho Báu Đài Lửa Gió", true, [braziers[1], braziers[2], braziers[3]], "Dùng Quạt Gió thổi nối lửa từ Đài Khởi Nguồn qua cả 3 Đài Lửa để mở phong ấn!", "gold")
+	_seed(fan_grp, "Seed_BasinFan", Vector3(-70.2, 1.0, -22.0))
 
 	var falls := _group(c4, "ThacNuocDenPuzzle")
 	var chime_w: Node3D = WIND_CHIME_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
@@ -997,6 +1242,8 @@ func _build_hint_stones() -> void:
 		"Hộ Vệ Cổ Đại canh giữ cổng dịch chuyển đỉnh Kim Tự Tháp. Hạ gục toàn bộ hộ vệ để hoàn thành màn chơi! Có cáp trượt Khu 17 ở rìa Đông Nam!")
 	_hint_stone(g, "Hint_Zipline", BUILDER.p_at(102.5, 44.0),
 		"Quảng Trường Cáp Trượt: Thanh tẩy quái vật nơi đây để mở cổng trở về bờ Đông Ốc Đảo!")
+	_hint_stone(g, "Hint_NWBasin", BUILDER.p_at(-34.0, -15.5),
+		"Vũng Trũng Tây Bắc: Dùng Quạt thổi 3 đài lửa góc Tây Nam; dọn đá (Búa) & cát (Quạt) chèn trụ xoay rồi lại gần cửa đập và các trụ xoay dùng bất kỳ vũ khí nào để mở đập & xoay máng, dẫn nước qua cầu 2 tầng (chú ý góc xoay 180° ở trụ giao lộ!) sang nhánh phụ Bắc (Rương Bạc) và Hang Bắc hướng Nam để lấy Kho Báu!")
 
 
 func _build_kill_zone() -> void:
@@ -1037,6 +1284,194 @@ func _build_player_and_hud() -> void:
 # =====================================================================
 # Helpers Khởi Tạo & Quản Lý Cây Node
 # =====================================================================
+
+func _aq_tier_spec(h: float, shape_idx: int, base_rot: int, w := 1.50, arm := 2.10, uid_tag := "") -> AqueductTierSpec:
+	var spec: AqueductTierSpec = S_AQUEDUCT_TIER_SPEC.new()
+	spec.resource_local_to_scene = true
+	if not uid_tag.is_empty():
+		spec.resource_name = "AqTierV4_" + uid_tag
+		spec.set_scene_unique_id("aqv4_" + uid_tag)
+	spec.height = h
+	spec.shape = shape_idx as AqueductTierSpec.Shape
+	spec.base_rot_steps = base_rot
+	spec.trough_width = w
+	spec.arm_length = arm
+	return spec
+
+
+func _build_aqueduct_cave_roof(parent: Node, extra_fade_nodes: Array[Node]) -> Node3D:
+	var roof := Node3D.new()
+	roof.name = "AqueductCaveRoof"
+	roof.position = Vector3.ZERO
+	roof.set_script(S_CAVE_ROOF_FADER)
+	roof.set("roof_mesh_path", NodePath("RoofMesh"))
+	roof.set("cave_bounds_min", Vector3(-92.5, -1.0, -83.5))
+	roof.set("cave_bounds_max", Vector3(-79.5, 6.5, -68.8))
+	roof.set("min_alpha", 0.08)
+	roof.set("fade_speed", 4.2)
+	_add(parent, roof)
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var top_y_at := func(px: float, pz: float) -> float:
+		var ty: float = BUILDER.terrain_height_at(px, pz)
+		var y_canopy := 11.06 + 0.12 * sin(px * 0.42) * cos(pz * 0.36)
+		var d_ellipse := Vector2((px - (-86.0)) / 5.1, (pz - (-76.5)) / 4.7).length() - 1.0
+		var dx_door := maxf(0.0, absf(px - (-86.0)) - 3.0)
+		var dz_door := maxf(0.0, -75.5 - pz) + maxf(0.0, pz - (-69.4))
+		var d_door := Vector2(dx_door, dz_door).length()
+		var d_gap := minf(maxf(0.0, d_ellipse * 4.7), d_door)
+		if d_gap <= 0.02 or ty < 10.65:
+			if d_door <= 0.2 or d_ellipse <= 0.05:
+				return y_canopy
+		var skirt_t := smoothstep(0.0, 2.2, d_gap)
+		return lerpf(y_canopy, ty - 0.14, skirt_t)
+
+	# 1. Mái cát đỉnh hang & phía trên cổng (0.5m grid x in [-94.5..-77.5], z in [-84.5..-69.5])
+	const NX := 35
+	const NZ := 31
+	const X0 := -94.5
+	const Z0 := -84.5
+	const STEP := 0.5
+	var top_pts := PackedVector3Array()
+	top_pts.resize(NX * NZ)
+	for iz in range(NZ):
+		var pz := Z0 + float(iz) * STEP
+		for ix in range(NX):
+			var px := X0 + float(ix) * STEP
+			top_pts[iz * NX + ix] = Vector3(px, top_y_at.call(px, pz), pz)
+
+	var emit_quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, ua: float, ub: float, uc: float, ud: float) -> void:
+		var tris := [
+			[a, b, c, ua, ub, uc],
+			[a, c, d, ua, uc, ud],
+		]
+		for t in tris:
+			for vi in range(3):
+				var v: Vector3 = t[vi]
+				var te: float = t[vi + 3]
+				st.set_color(Color(0.0, 0.0, 0.0, 1.0))
+				st.set_uv(Vector2(v.x, v.z))
+				st.set_uv2(Vector2(te, 0.0))
+				st.add_vertex(v)
+
+	for iz in range(NZ - 1):
+		for ix in range(NX - 1):
+			var p00 := top_pts[iz * NX + ix]
+			var p10 := top_pts[iz * NX + ix + 1]
+			var p11 := top_pts[(iz + 1) * NX + ix + 1]
+			var p01 := top_pts[(iz + 1) * NX + ix]
+			emit_quad.call(p00, p10, p11, p01, 1.0, 1.0, 1.0, 1.0)
+
+	# 2. Vách đá dựng mặt Nam nối từ mép mái trên (z=-69.5) khít xuống ArchLintel (y=6.28m)
+	const F_COLS := 17 # x in [-90.0 .. -82.0], step 0.5
+	const F_ROWS := 5
+	var f_pts := PackedVector3Array()
+	var f_edge := PackedFloat32Array()
+	f_pts.resize(F_COLS * F_ROWS)
+	f_edge.resize(F_COLS * F_ROWS)
+	for r in range(F_ROWS):
+		var vt := float(r) / float(F_ROWS - 1)
+		for cx in range(F_COLS):
+			var fx := -90.0 + float(cx) * STEP
+			var y_hi: float = top_y_at.call(fx, -69.5)
+			var y_lo := 6.28
+			var fy := lerpf(y_hi, y_lo, vt)
+			var fz := -69.5 + (0.16 + 0.10 * sin(fx * 0.9 + fy * 0.55)) * sin(vt * PI)
+			f_pts[r * F_COLS + cx] = Vector3(fx, fy, fz)
+			f_edge[r * F_COLS + cx] = 1.0 - vt
+
+	for r in range(F_ROWS - 1):
+		for cx in range(F_COLS - 1):
+			var i00 := r * F_COLS + cx
+			var i10 := r * F_COLS + cx + 1
+			var i11 := (r + 1) * F_COLS + cx + 1
+			var i01 := (r + 1) * F_COLS + cx
+			emit_quad.call(
+				f_pts[i00], f_pts[i10], f_pts[i11], f_pts[i01],
+				f_edge[i00], f_edge[i10], f_edge[i11], f_edge[i01]
+			)
+
+	st.generate_normals()
+	var roof_mi := MeshInstance3D.new()
+	roof_mi.name = "RoofMesh"
+	roof_mi.mesh = st.commit()
+	var terrain_mat := ResourceLoader.load(BUILDER.TERRAIN_MAT) as ShaderMaterial
+	if terrain_mat != null:
+		roof_mi.material_override = terrain_mat
+	_add(roof, roof_mi)
+
+	# Collider nóc hang ở y=10.6..11.1m để có thể đứng trên đồi, hoàn toàn phía trên cổng & tia probe rương
+	var col_body := StaticBody3D.new()
+	col_body.name = "RoofTopCollider"
+	col_body.position = Vector3(-86.0, 10.6, -76.2)
+	_add(roof, col_body)
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var box := BoxShape3D.new()
+	box.size = Vector3(12.0, 1.0, 13.0)
+	cs.shape = box
+	_add(col_body, cs)
+
+	_set_nodepath_array(roof, "extra_fade_paths", extra_fade_nodes)
+	return roof
+
+
+func _aq_pillar(
+	parent: Node,
+	pillar_name: String,
+	pos: Vector3,
+	yaw: float,
+	h: float,
+	length_m: float,
+	end_mode := 0,
+	drop_to := 3.10,
+	open_arch := false,
+	lower_en := false,
+	lower_h := 3.10
+) -> StaticBody3D:
+	var pil := AQUEDUCT_MOD_PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	pil.name = pillar_name
+	pil.position = pos
+	pil.rotation.y = yaw
+	pil.set("trough_height", h)
+	pil.set("trough_length", length_m)
+	pil.set("trough_width", 1.50)
+	pil.set("end_mode", end_mode)
+	pil.set("drop_to_height", drop_to)
+	pil.set("open_arch_underneath", open_arch)
+	pil.set("lower_tier_enabled", lower_en)
+	pil.set("lower_tier_height", lower_h)
+	_add(parent, pil)
+	return pil
+
+
+func _aq_rot(
+	parent: Node,
+	rot_name: String,
+	pos: Vector3,
+	specs: Array,
+	cur_face: int,
+	tgt_face: int,
+	fixed := false
+) -> StaticBody3D:
+	var r := AQUEDUCT_MOD_HUB_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	r.name = rot_name
+	r.position = pos
+	var typed_specs: Array[AqueductTierSpec] = []
+	for s in specs:
+		typed_specs.append(s as AqueductTierSpec)
+	r.set("tier_count", typed_specs.size())
+	r.set("tiers", typed_specs)
+	r.set("is_fixed", fixed)
+	r.set("column_radius", 0.72)
+	r.set("gear_height", 1.35)
+	r.set("current_face", cur_face)
+	r.set("target_face", tgt_face)
+	_add(parent, r)
+	return r
+
 
 func _group(parent: Node, group_name: String) -> Node3D:
 	var g := Node3D.new()
@@ -1144,9 +1579,10 @@ func _enclose_mouth(
 	_add(parent, wrap)
 
 	var is_nw_lock := prefix.begins_with("Lock")
-	var eff_flank_len := 5.6 if is_nw_lock else (1.5 if prefix == "NorthDamEastGate" else 2.2)
-	var rock_h := 3.8 if is_nw_lock else 1.9
-	var col_y := 1.4 if is_nw_lock else 0.95
+	var is_aq_cave := (prefix == "AqueductCaveMouth")
+	var eff_flank_len := 5.6 if is_nw_lock else (4.2 if is_aq_cave else (1.5 if prefix == "NorthDamEastGate" else 2.2))
+	var rock_h := 6.2 if is_aq_cave else (3.8 if is_nw_lock else 1.9)
+	var col_y := 3.1 if is_aq_cave else (1.4 if is_nw_lock else 0.95)
 	var x_off := mouth_w * 0.5 + eff_flank_len * 0.5 + 0.08
 	var basis_rot := Basis(Vector3.UP, yaw)
 
@@ -1167,14 +1603,32 @@ func _enclose_mouth(
 		# Đặt tảng đá trang trí lùi hẳn ra ngoài rìa cổng (tránh chạm trụ cổng), và không chôn vào vách đá cao
 		var wp: Vector3 = pos + basis_rot * wall.position
 		var ty_flank: float = BUILDER.terrain_height_at(wp.x, wp.z)
-		if is_nw_lock:
-			if ty_flank < pos.y + 1.5:
+		if is_nw_lock or is_aq_cave:
+			if ty_flank < pos.y + (3.0 if is_aq_cave else 1.5):
 				_add_boulder_visual(wall, "Boulder_0", Vector3(sgn * 0.85, -0.25, 0.0), Vector3(1.0, 1.35, 1.0), 0.0 if sgn < 0.0 else PI)
 		else:
 			if ty_flank < pos.y + 2.2:
 				var bx_scale := 0.62 if prefix == "NorthDamEastGate" else 0.72
 				var bx_push := 0.85 if (prefix in ["TempleFallsSealGate", "ZiplineExitSealGate", "GrandGate"]) else (0.55 if prefix == "NorthDamEastGate" else 0.35)
 				_add_boulder_visual(wall, "Boulder", Vector3(sgn * bx_push, 0.0, 0.0), Vector3(bx_scale, 0.88, 1.05), 0.0 if sgn < 0.0 else PI)
+
+	if _add_header:
+		var header := StaticBody3D.new()
+		header.name = "HeaderWall"
+		header.position = Vector3(0.0, 6.7, 0.0)
+		_add(wrap, header)
+
+		var hcs := CollisionShape3D.new()
+		hcs.name = "CollisionShape3D"
+		var hbox := BoxShape3D.new()
+		hbox.size = Vector3(mouth_w + 1.8, 4.4, thick + 0.6)
+		hcs.shape = hbox
+		_add(header, hcs)
+
+		if not is_aq_cave:
+			for h_idx in range(3):
+				var hx := -1.6 + float(h_idx) * 1.6
+				_add_boulder_visual(wrap, "HeaderBoulder_%d" % h_idx, Vector3(hx, 5.0, 0.0), Vector3(1.25, 0.85, 1.05), float(h_idx) * 0.9)
 
 	return wrap
 

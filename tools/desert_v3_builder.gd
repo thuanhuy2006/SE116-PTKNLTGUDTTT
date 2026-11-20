@@ -222,8 +222,10 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_fill_ground_rect(-76.0, 56.0, -38.0, 84.0, 1, false)  # Nền tự nhiên h=1 (3.0m) bao quanh đồi Secret 01 tách biệt
 	_fill_ground_rect(-53.0, 64.5, -45.0, 75.5, 2, false)  # Thềm phẳng h=2 (5.0m) trước cửa Secret 01 tới đỉnh Stair_0
 	_fill_ground_rect(-1.0, -25.5, 23.5, 6.0, 2, false)    # Thềm phẳng h=2 (5.0m) phía Đông SongBac_T2 tới chân vách Cao nguyên Tàn tích
-	_fill_ground_rect(-100.0, -68.0, -38.0, -10.0, 1, false) # Đáy Lòng Chảo Tây-Bắc đồng nhất h=1 (y=3.0m)
-	_fill_ground_rect(-38.0, -24.0, -26.0, -10.0, 1, false)  # Hành lang lối vào Đông-Nam Lòng Chảo h=1 (y=3.0m)
+	_fill_ground_rect(-100.0, -68.0, -39.5, -10.0, 0, false) # Đáy Lòng Chảo Tây-Bắc đồng nhất h=0 (y=1.0m)
+	_fill_ground_rect(-95.0, -72.0, -75.0, -66.0, 0, false) # Sân tiếp cận cửa Hang Phía Bắc hướng Nam & Bánh Xe Nước (h=0, y=1.0m)
+	_fill_ground_rect(-39.5, -36.0, -30.5, -10.0, 0, false)  # Hành lang lối vào Đông-Nam Lòng Chảo h=0 (y=1.0m) tới chân thang x=-30.5
+	_fill_ground_rect(-45.5, -64.0, -34.0, -56.0, 3, false)  # Thềm vách đá Đông-Bắc (h=3, y=7.0m) đỡ suối nguồn máng nước tới x=-45.5
 	_fill_ground_rect(-27.0, -50.0, -21.0, -40.0, 3, false)  # Chiếu nghỉ đỉnh cầu thang Đông-Bắc nối phẳng Bridge_SongBac_Upper (h=3, y=7.0m)
 
 	# 3. Đường mòn (đã chia tách theo từng bậc cao độ)
@@ -247,10 +249,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_mark_splat_blob(74, 18, 20, 19, 506, true)  # Thềm Kim Tự Tháp - Cánh Quiz 2
 	_mark_splat_blob(-61.5, 70.0, 5.5, 4.2, 106, true) # Gạch lát sa thạch cổ trong hốc Secret 01
 
-	# Đánh dấu đất nứt dirt cho Trại cướp & Lòng Chảo Tây-Bắc
+	# Đánh dấu đất nứt dirt cho Trại cướp & hẻm nối
 	_mark_splat_blob(64, 56, 15, 13, 303, false) # Trại cướp
-	_mark_splat_blob(-72, -22, 10, 8, 402, false)   # Sân Khu Giải Đố Quạt Tây-Nam Lòng Chảo
-	_mark_splat_blob(-86, -56, 11, 9, 406, false)   # Sân Khu Máng Nước Súng Tây-Bắc Lòng Chảo
 	_mark_splat_blob(-51.0, 70.0, 6.5, 4.5, 112, false) # Đất nứt tại thềm trước và cửa Secret 01
 	_mark_splat_blob(42.5, 23.5, 5.0, 3.8, 309, false) # Đất nứt chân cầu thang Ốc Đảo -> Cao nguyên Tàn tích
 	_mark_splat_blob(8.0, -12.5, 5.2, 4.5, 209, false) # Đất nứt sân trung tâm phía Đông SongBac_T2
@@ -259,6 +259,34 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	for w in L.WATERS:
 		var pts: PackedVector2Array = waters[w[0]]
 		_fwater_line(pts, w[3], w[1], w[2])
+
+	# Lòng phễu thu hẹp nối từ SongBac_AqueductFeed (-42.0) vào miệng AqueductSluiceGate (-45.5), khóa bờ h=3 ôm sát vách phễu
+	var f_i0 := maxi(0, floori((-45.5 - L.OX) / L.FS))
+	var f_i1 := mini(_fw - 1, ceili((-42.0 - L.OX) / L.FS))
+	var f_j0 := maxi(0, floori((-64.0 - L.OZ) / L.FS))
+	var f_j1 := mini(_fd - 1, ceili((-56.0 - L.OZ) / L.FS))
+	for j in range(f_j0, f_j1 + 1):
+		var pz := _fz(j)
+		var dz := absf(pz - (-60.0))
+		if dz > 4.0:
+			continue
+		for i in range(f_i0, f_i1 + 1):
+			var px := _fx(i)
+			if px < -45.5 or px > -42.0:
+				continue
+			var k := j * _fw + i
+			if _fk[k] == K_VOID:
+				continue
+			var ft := clampf((px - (-45.5)) / 3.5, 0.0, 1.0)
+			var half_w := lerpf(0.62, 1.60, ft)
+			if dz <= half_w:
+				_fk[k] = K_WATER
+				_fl[k] = 2
+				_fb[k] = 3
+			else:
+				_fk[k] = K_GROUND
+				_fl[k] = 3
+				_fb[k] = 0
 
 	for lk in L.LAKES:
 		var poly: PackedVector2Array = waters[lk[0]]
@@ -368,6 +396,18 @@ func _build_fine(save_to_disk: bool = true) -> void:
 
 	# 9. Đào phẳng hố Quiz 1 và Quiz 2 chính xác tại y = 5.8m (sau cùng để mép cầu thang khớp tuyệt đối)
 	_apply_recess_pits()
+
+	# 9b. Phủ 100% đất nâu (dirt) đồng nhất cho toàn bộ đáy Vùng Trũng Tây-Bắc (h = 0, _fy <= 2.6m)
+	var nb_i0 := maxi(0, floori((-110.0 - L.OX) / L.FS))
+	var nb_i1 := mini(_fw - 1, ceili((-25.0 - L.OX) / L.FS))
+	var nb_j0 := maxi(0, floori((-85.0 - L.OZ) / L.FS))
+	var nb_j1 := mini(_fd - 1, ceili((-4.0 - L.OZ) / L.FS))
+	for j in range(nb_j0, nb_j1 + 1):
+		for i in range(nb_i0, nb_i1 + 1):
+			var k := j * _fw + i
+			if _fk[k] != K_VOID and _fy[k] <= 2.6:
+				_fdirt[k] = 1.0
+				_fpaving[k] = 0.0
 
 	# 10. Tạo bản đồ trộn lớp nền (Splat RGB)
 	var splat_bytes := _build_splat_bytes()
@@ -561,13 +601,15 @@ func _enclosure_dist(rel: Vector2, rx: float, rz: float, seed_f: float) -> float
 	return maxf(0.001, d_rect + wobble)
 
 
-func _enclosure_wall_y(dir_str: String, rz: float, rel: Vector2, floor_h: float, wall_h: float) -> float:
+func _enclosure_wall_y(dir_str: String, rz: float, rel: Vector2, floor_h: float, wall_h: float, enc_id: String = "") -> float:
 	if wall_h <= floor_h + 4.5:
 		if dir_str != "S" and rel.y > rz * 0.35:
 			return lerpf(wall_h, wall_h - 0.4, smoothstep(rz * 0.35, rz * 0.9, rel.y))
 		return wall_h
-	# Hạ thấp vách phía Nam (trừ khu mở cửa về Nam) để không che camera nhìn từ Nam
+	# Hạ thấp vách phía Nam (trừ khu mở cửa về Nam và Hang Phía Bắc giữ vách Nam cao chắn đạn)
 	if dir_str != "S" and rel.y > rz * 0.2:
+		if enc_id == "AqueductNorthCave":
+			return lerpf(wall_h, floor_h + 5.0, smoothstep(rz * 0.2, rz * 0.85, rel.y))
 		return lerpf(wall_h, floor_h + 2.2, smoothstep(rz * 0.2, rz * 0.85, rel.y))
 	return wall_h
 
@@ -650,8 +692,8 @@ func _build_enclosures() -> void:
 				elif in_outer:
 					if enc_id == "Secret03_GunLakeTargetIsland" and _fk[k] == K_WATER and p.y > -71.5:
 						continue
-					var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h)
-					if enc_id == "Secret01_HammerCliffGrotto":
+					var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h, enc_id)
+					if enc_id == "Secret01_HammerCliffGrotto" or enc_id == "AqueductNorthCave":
 						_fk[k] = K_GROUND
 						_fl[k] = roundi(L.h_from_y(eff_wall_h))
 						_fb[k] = 0
@@ -679,7 +721,8 @@ func _apply_enclosure_heights_and_transitions() -> void:
 	for enc_idx in L.ENCLOSURES.size():
 		var enc: Dictionary = L.ENCLOSURES[enc_idx]
 		var enc_id: String = String(enc["id"])
-		var enc_skirt: float = 1.5 if enc_id == "Secret01_HammerCliffGrotto" else SKIRT
+		var is_steep_cave := (enc_id == "Secret01_HammerCliffGrotto" or enc_id == "AqueductNorthCave")
+		var enc_skirt: float = 1.5 if is_steep_cave else SKIRT
 		var fc: Vector2 = enc["floor_center"]
 		var rx: float = float(enc["inner_rx"])
 		var rz: float = float(enc["inner_rz"])
@@ -720,10 +763,10 @@ func _apply_enclosure_heights_and_transitions() -> void:
 				var d_eff: float = _enclosure_dist(rel, rx, rz, seed_f)
 				if d_eff <= 0.0 or d_eff > thick + enc_skirt:
 					continue
-				var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h)
+				var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h, enc_id)
 				if d_eff <= thick:
 					_fy[k] = eff_wall_h
-					if enc_id == "Secret01_HammerCliffGrotto":
+					if is_steep_cave:
 						_cliff_lock[k] = 1
 						_fdirt[k] = 0.0
 						_fpaving[k] = 0.0
@@ -732,7 +775,7 @@ func _apply_enclosure_heights_and_transitions() -> void:
 						continue
 					if L.is_near_path(p.x, p.y, 0.25) or _is_near_stair_landing(p):
 						continue
-					if enc_id == "Secret01_HammerCliffGrotto":
+					if is_steep_cave:
 						_cliff_lock[k] = 1
 						_fdirt[k] = 0.0
 						_fpaving[k] = 0.0
@@ -1489,7 +1532,7 @@ func _build_water() -> void:
 
 		var has_start_fall := (w_name == "SongBac_T2" or w_name == "SongBac_T1")
 		var has_end_fall := (w_name == "SongBac_T3" or w_name == "SongBac_T2")
-		var has_start_lake := (w_name == "SongNam" or w_name == "SongBac_T3")
+		var has_start_lake := (w_name == "SongNam" or w_name == "SongBac_T3" or w_name == "SongBac_AqueductFeed")
 		var has_end_lake := (w_name == "SongNam" or w_name == "SongBac_T1")
 
 		var n_pts := pts.size()
@@ -1563,6 +1606,8 @@ func _build_water() -> void:
 		fall.set("flow_speed", 1.2)
 		_add(g, fall)
 		_ensure_waterfall_mesh(fall)
+
+	# Nguồn nước suối SongBac_AqueductFeed đổ ngang trực tiếp ở y=6.72m vào AqueductSluiceGate (local 5.72m)
 
 
 func _ensure_flow_water_mesh(fw: Node3D, is_lake: bool = false) -> void:
