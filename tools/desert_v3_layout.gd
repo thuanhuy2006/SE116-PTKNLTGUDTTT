@@ -1,26 +1,26 @@
 class_name DesertV3Layout
 extends RefCounted
 
-## Bố cục map Sa Mạc V3 (288m × 224m) dạng DỮ LIỆU thuần túy.
+## Bố cục map Sa Mạc V3 (368m × 224m) dạng DỮ LIỆU thuần túy.
 ## Dùng cho DesertV3Builder và DesertV3Decor để tạo ForestTerrain, nước, bậc thang, kiến trúc và rải đồ.
-## TỌA ĐỘ: mét thế giới (x: Tây → Đông, z: Bắc → Nam), tâm (0, 0) ở giữa map.
+## TỌA ĐỘ: mét thế giới (x: Tây → Đông, z: Bắc → Nam), tâm X mở rộng về Đông để đặt Đại Kim Tự Tháp 3x.
 ## Độ cao h theo ô (2m): mặt đất y = 2h + 1.0.
 
 const OX := -144.0
 const OZ := -112.0
-const VW := 144
+const VW := 184
 const VD := 112
 const CELL := 2.0
 const FS := 0.5
 const FINE := 4
-const FW := 577 # VW * FINE + 1 = 144 * 4 + 1
+const FW := 737 # VW * FINE + 1 = 184 * 4 + 1
 const FD := 449 # VD * FINE + 1 = 112 * 4 + 1
 const BASE_LEVEL := -2
 const VOID_Y := -4.0
 
 const SPAWN := Vector3(-92.0, 3.0, 48.0)
 const GRAND_GATE_POS := Vector3(92.0, 7.0, -4.0)
-const PYRAMID_POS := Vector3(114.0, 7.0, -4.0)
+const PYRAMID_POS := Vector3(156.0, 7.0, -4.0)
 
 ## Hố câu đố Quiz 1 và Quiz 2
 const QUIZ1_PIT := Rect2(61.0, -41.0, 26.0, 26.0) # tâm (74, -28), x in [61, 87], z in [-41, -15]
@@ -31,7 +31,7 @@ const QUIZ2_PIT := Rect2(61.0, 7.0, 26.0, 26.0) # tâm (74, 20), x in [61, 87], 
 const QUIZ2_PIT_Y := 5.8
 const QUIZ2_STAIR := [70.0, 3.0, 78.0, 7.0, "N", 5.8, 7.0]
 
-const THEM_KIM_TU_THAP := Rect2(56.0, -46.0, 78.0, 84.0)
+const THEM_KIM_TU_THAP := Rect2(56.0, -46.0, 148.0, 81.0)
 const THEM_Y := 7.0
 
 ## Vùng bí mật vũ khí (Metroidvania weapon-gated) cho Task 5
@@ -44,9 +44,9 @@ const SECRETS := {
 
 ## Đa giác đất liền / viền sa mạc (bao quanh toàn bộ vùng chơi, ngoài viền là vực)
 const LAND := [
-	[-136, 104], [-120, 108], [-70, 106], [-20, 108], [30, 106], [80, 108], [132, 104],
-	[140, 80], [142, 40], [140, 0], [142, -40], [140, -80], [136, -104],
-	[110, -108], [60, -106], [10, -108], [-40, -106], [-90, -108], [-134, -104],
+	[-136, 104], [-120, 108], [-70, 106], [-20, 108], [30, 106], [80, 108], [130, 106], [175, 108], [212, 104],
+	[218, 80], [220, 40], [218, 0], [220, -40], [218, -80], [214, -104],
+	[175, -108], [110, -106], [60, -108], [10, -108], [-40, -106], [-90, -108], [-134, -104],
 	[-142, -80], [-140, -40], [-142, 0], [-140, 40], [-142, 80]
 ]
 
@@ -107,10 +107,10 @@ const ZONES := [
 	["CaoNguyenTanTich", 3, 42, -4, 18, 18, 501],
 	["Secret04_Crypt", 3, 40, -30.5, 8, 9, 502],
 	["ThemKimTuThap_Center", 3, 92, -4, 44, 34, 503],
-	["ThemKimTuThap_East", 3, 118, -4, 24, 24, 507],
+	["ThemKimTuThap_East", 3, 156, -4, 52, 42, 507],
 	["ThemKimTuThap_Quiz1Wing", 3, 74, -26, 21, 20, 505],
 	["ThemKimTuThap_Quiz2Wing", 3, 74, 18, 21, 20, 506],
-	["PyramidAvenue", 3, 76, -4, 24, 8, 504],
+	["PyramidAvenue", 3, 84, -4, 32, 10, 504],
 	["ZiplineReturnRidge", 2, 90, 46, 12, 7, 509],
 	["QuangTruongCapTruot", 2, 110, 45, 14, 12, 508],
 ]
@@ -218,8 +218,8 @@ const FLAT_PADS := [
 	Rect2(0.0, -79.0, 30.0, 20.0),    # Đền Cổ Sa Thạch (đủ chỗ Torches + Dial + Mirror + Obelisk + Gate)
 	Rect2(4.0, -100.0, 22.0, 18.0),   # Đỉnh Vọng Cảnh (Arena 13)
 	Rect2(28.0, -17.0, 29.0, 30.0),   # Cao Nguyên Tàn Tích (Arena 05 + Ruins plaza + Dials + Nhà đổ)
-	Rect2(56.0, -46.0, 74.0, 84.0),   # Thềm Kim Tự Tháp (gồm Quiz 1, Quiz 2, Đại lộ, Kim Tự Tháp)
-	Rect2(98.0, 35.0, 24.0, 20.0),    # Khu 17 Quảng Trường Cáp Trượt (Arena 14, r~11m)
+	Rect2(56.0, -46.0, 148.0, 80.5),  # Thềm Kim Tự Tháp 3x (gồm Quiz 1, Quiz 2, Đại lộ, Kim Tự Tháp; tách khỏi Quảng trường z>=36.5)
+	Rect2(98.0, 35.5, 24.0, 19.5),    # Khu 17 Quảng Trường Cáp Trượt (Arena 14, r~11m)
 	Rect2(-72.0, 60.0, 28.0, 20.0),   # Secret 01 Alcove + thềm trước cửa mở rộng
 	Rect2(-30.5, 16.5, 16.0, 14.5),  # Thềm Ngã Tư Crossroads & 2 trụ bên trái cầu thang
 	Rect2(-16.0, 17.5, 21.5, 22.0),   # Secret 02 Arena mở rộng (Tây+Bắc) + cổng Nam + SE + vành đai phẳng
@@ -227,14 +227,13 @@ const FLAT_PADS := [
 	Rect2(34.5, -37.0, 11.0, 13.0),   # Secret 04 Crypt
 ]
 
-## 12 Đấu trường (Arenas): [id, x, z, radius, h]
+## 11 Đấu trường (Arenas): [id, x, z, radius, h]
 const ARENAS := [
 	["Arena01_SouthValleyPatrol", -48.0, 43.0, 7.5, 1],
 	["Arena02_VungTrungTayBac", -52.0, -34.0, 9.5, 0],
 	["Arena03_OasisBanditCamp", 64.0, 55.0, 9.0, 1],
 	["Arena04_TempleCourtyard", 14.0, -49.5, 7.8, 5],
 	["Arena05_RuinsPlateau", 42.0, -4.0, 8.5, 3],
-	["Arena06_PyramidSummitBoss", 114.0, -4.0, 8.5, 7],
 	["Arena07_ThungLungLang", -90.0, 16.0, 8.0, 1],
 	["Arena08_BoSongNam", -24.0, 64.0, 8.5, 1],
 	["Arena09_HoOcDaoMeadow", 28.0, 21.0, 7.5, 1],
@@ -286,7 +285,7 @@ const PATHS := [
 	["P_OverlookNorth_L4", 6, 5.5, [[-3, -90.5], [0.5, -90.5]], "dirt"],
 	["P_OverlookNorth_Top", 7, 5.5, [[5.5, -90.5], [14, -90]], "dirt"],
 	["P_RuinsToSecret04", 3, 5.0, [[42, -4], [40, -14], [40, -24]], "paving"],
-	["P_RuinsToTerrace", 3, 7.0, [[42, -4], [56, -4], [74, -4], [92, -4], [98, -4]], "paving"],
+	["P_RuinsToTerrace", 3, 7.5, [[42, -4], [56, -4], [74, -4], [92, -4], [118, -4]], "paving"],
 	["P_AvenueQuiz1", 3, 6.0, [[74, -4], [74, -11]], "paving"],
 	["P_AvenueQuiz2", 3, 6.0, [[74, -4], [74, 3]], "paving"],
 	["P_ZiplineReturn_High", 2, 5.5, [[110, 44], [98, 46], [84, 46]], "dirt"],
@@ -352,8 +351,8 @@ const BRIDGES := [
 	["Bridge_SongBac_Upper", -23.1, -46.3, -14.9, -49.7, 3.4, 3],
 ]
 
-## Hành lang cáp trượt Khu 17 (từ Đỉnh Kim Tự Tháp xuống Quảng Trường Cáp Trượt): [ptA, ptB, half_width]
-const ZIPLINE_CORRIDOR := [Vector2(114.0, -4.0), Vector2(110.0, 44.0), 4.5]
+## Hành lang đại lộ tiền sảnh dẫn vào cửa hầm Kim Tự Tháp Phía Tây: [ptA, ptB, half_width]
+const ZIPLINE_CORRIDOR := [Vector2(92.0, -4.0), Vector2(120.0, -4.0), 8.5]
 
 ## Vùng cấm rải chướng ngại vật cứng (Decor không được cắm đá/cây chắn đường)
 const WALK_CLEAR_CIRCLES := [
@@ -398,8 +397,8 @@ const WALK_CLEAR_CIRCLES := [
 	[60.0, -4.0, 8.0],    # Pyramid Avenue west
 	[76.0, -4.0, 8.0],    # Pyramid Avenue mid
 	[92.0, -4.0, 8.0],    # Grand Gate area
-	[100.0, -4.0, 10.0],  # Pyramid west ramp
-	[114.0, -4.0, 18.0],  # Pyramid summit / Arena 06
+	[105.0, -4.0, 12.5],  # Tiền sảnh Kim Tự Tháp 3x & 2 đài Obelisk
+	[156.0, -4.0, 46.5],  # Đế Đại Kim Tự Tháp 3x (76m x 76m + Pylon)
 	[110.0, 44.0, 12.0],  # Khu 17 QuangTruongCapTruot / Arena 14
 	[-60.0, 70.0, 8.0],   # Secret 01 interior
 	[-52.5, 70.0, 5.0],   # Secret 01 gate throat (East)
@@ -442,8 +441,8 @@ const BUILDINGS := [
 	# Đền Cổ Sa Thạch (y = 13.0m, thoáng cách Stair_14 & các cơ quan xung quanh)
 	{"scene": "res://entities/objects/desert/sandstone_temple.tscn", "pos": Vector3(14.0, 13.0, -68.0), "rot_y": 0.0},
 
-	# Đại Kim Tự Tháp
-	{"scene": "res://entities/objects/desert/pyramid_stepped_shell.tscn", "pos": Vector3(114, 7.0, -4), "rot_y": 0.0},
+	# Đại Kim Tự Tháp 3x dốc trơn (cửa hầm phía Tây)
+	{"scene": "res://entities/objects/desert/pyramid_stepped_shell.tscn", "pos": Vector3(156.0, 7.0, -4.0), "rot_y": 0.0},
 ]
 
 

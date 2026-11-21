@@ -16,6 +16,7 @@ seamless = true
 resource_name = "FlowWater"
 render_priority = 0
 shader = ExtResource("1_shader")
+shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 6.0
 shader_parameter/length_m = 30.0
 shader_parameter/flow_speed = 1.4

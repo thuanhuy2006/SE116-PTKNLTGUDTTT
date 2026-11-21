@@ -114,12 +114,16 @@ func _is_flat_enough(b_in: RefCounted, x: float, z: float, max_diff: float = 0.4
 func _is_clear_of_structures(x: float, z: float) -> bool:
 	var p := Vector2(x, z)
 
-	# 1. BUILDINGS (cách 7.0m, riêng kim tự tháp 22.0m)
+	# 1. BUILDINGS (cách 7.0m, riêng Đại Kim Tự Tháp 3x cách vùng hình vuông 46m quanh tâm + hành lang tiền sảnh)
 	for bld in L.BUILDINGS:
 		var b_pos: Vector3 = bld.get("pos", Vector3.ZERO)
 		var b_scene: String = bld.get("scene", "")
-		var clear_dist: float = 22.0 if b_scene.contains("pyramid_stepped_shell") else 7.0
-		if p.distance_to(Vector2(b_pos.x, b_pos.z)) < clear_dist:
+		if b_scene.contains("pyramid_stepped_shell"):
+			if absf(x - b_pos.x) < 46.0 and absf(z - b_pos.z) < 45.0:
+				return false
+			if x >= 90.0 and x <= b_pos.x and absf(z - b_pos.z) < 13.0:
+				return false
+		elif p.distance_to(Vector2(b_pos.x, b_pos.z)) < 7.0:
 			return false
 
 	# 2. STAIRS (hình chữ nhật mở rộng 3.5m bốn phía)

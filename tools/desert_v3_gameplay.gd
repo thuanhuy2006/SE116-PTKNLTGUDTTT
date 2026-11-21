@@ -27,6 +27,7 @@ const PILLAR_SCENE := preload("res://entities/objects/desert/sandstone_pillar.ts
 const CHECKPOINT_SCENE := preload("res://assets/models/checkpoint/checkpoint.tscn")
 const SUN_MOON_TOTEM_SCENE := preload("res://entities/objects/desert/sun_moon_totem.tscn")
 const PYRAMID_TORCH_SCENE := preload("res://entities/objects/desert/pyramid_torch.tscn")
+const PYRAMID_STATUE_SCENE := preload("res://entities/objects/desert/pyramid_statue.tscn")
 const LOTUS_SCENE_PATH := "res://entities/objects/desert/desert_lotus.tscn"
 const BROKEN_PIER_SCENE := preload("res://entities/objects/desert/broken_wooden_pier.tscn")
 const STEPPING_STONE_CYAN_PATH := "res://entities/objects/desert/stepping_stone_cyan.tscn"
@@ -111,6 +112,7 @@ const S_SEED := preload("res://components/collectible_seed.gd")
 const S_AMBER := preload("res://components/pickups/amber_pickup.gd")
 const S_HINT := preload("res://components/puzzle/hint_stone.gd")
 const S_GOAL := preload("res://components/level_goal.gd")
+const S_PYRAMID_BOSS_PORTAL := preload("res://components/pyramid_boss_portal.gd")
 const S_KILL := preload("res://components/kill_zone.gd")
 
 # Quái
@@ -199,21 +201,45 @@ func _build_quizzes_and_grand_gate() -> void:
 		4.2
 	)
 
-	# Bức màn bão cát cổ đại bao kín 2 cánh Đại Cổng và chu vi chân Kim Tự Tháp (chống đi vòng)
+	# Bức màn bão cát cổ đại bao kín 2 cánh Đại Cổng và chu vi chân Đại Kim Tự Tháp 3x (chống đi vòng)
 	var sandstorm := S_SANDSTORM_BARRIER.new() as Node3D
 	sandstorm.name = "PyramidSandstormBarrier"
 	sandstorm.call("build_perimeter", [
-		Rect2(0.0, -11.225, 1.0, 16.55),   # Cánh Tây-Bắc từ cột cổng (-2.95) tới z = -19.5 (world -23.5)
-		Rect2(0.0, 11.225, 1.0, 16.55),    # Cánh Tây-Nam từ cột cổng (+2.95) tới z = +19.5 (world +15.5)
-		Rect2(19.75, -19.5, 39.5, 1.0),    # Mặt Bắc chu vi Kim Tự Tháp
-		Rect2(19.75, 19.5, 39.5, 1.0),     # Mặt Nam chu vi Kim Tự Tháp
-		Rect2(39.5, 0.0, 1.0, 40.0),       # Mặt Đông chu vi Kim Tự Tháp
+		Rect2(0.0, -21.725, 1.0, 37.55),   # Cánh Tây-Bắc từ cột cổng (-2.95) tới z = -40.5 (world -44.5)
+		Rect2(0.0, 20.725, 1.0, 35.55),    # Cánh Tây-Nam từ cột cổng (+2.95) tới z = +38.5 (world +34.5)
+		Rect2(54.0, -40.5, 108.0, 1.0),    # Mặt Bắc chu vi Kim Tự Tháp (world x in [92..200], z = -44.5)
+		Rect2(54.0, 38.5, 108.0, 1.0),     # Mặt Nam chu vi Kim Tự Tháp (world x in [92..200], z = +34.5)
+		Rect2(108.0, -1.0, 1.0, 80.0),     # Mặt Đông chu vi Kim Tự Tháp (world x = 200)
 	])
 	_add(gate_group, sandstorm)
 
 	# 2 Ngọn đuốc Brazier đặt hai bên đại lộ
 	var brazier1 := _brazier(_quizzes, "Quiz1SolvedBrazier", BUILDER.p_at(90.0, -10.0))
 	var brazier2 := _brazier(_quizzes, "Quiz2SolvedBrazier", BUILDER.p_at(90.0, 2.0))
+
+	# Trang trí Tiền Sảnh Đại Kim Tự Tháp (tượng Pharaoh & đuốc dẫn vào cửa hầm phía Tây)
+	var forecourt := _group(_quizzes, "PyramidForecourtDecor")
+	for st_spec in [
+		["ForecourtStatue_NW", Vector3(99.0, 7.0, -10.5), 0.0],
+		["ForecourtStatue_SW", Vector3(99.0, 7.0, 2.5), PI],
+		["ForecourtStatue_NE", Vector3(105.0, 7.0, -10.5), 0.0],
+		["ForecourtStatue_SE", Vector3(105.0, 7.0, 2.5), PI],
+	]:
+		var statue := PYRAMID_STATUE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+		statue.name = String(st_spec[0])
+		statue.position = st_spec[1]
+		statue.rotation.y = float(st_spec[2])
+		_add(forecourt, statue)
+	for ft_spec in [
+		["ForecourtTorch_WN", Vector3(96.5, 7.0, -8.5)],
+		["ForecourtTorch_WS", Vector3(96.5, 7.0, 0.5)],
+		["ForecourtTorch_EN", Vector3(110.5, 7.0, -8.5)],
+		["ForecourtTorch_ES", Vector3(110.5, 7.0, 0.5)],
+	]:
+		var ftorch := PYRAMID_TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+		ftorch.name = String(ft_spec[0])
+		ftorch.position = ft_spec[1]
+		_add(forecourt, ftorch)
 
 	# Controller điều khiển mở cổng & tan bão cát
 	var ctrl: Node3D = S_GATE_CONTROLLER.new()
@@ -228,7 +254,7 @@ func _build_quizzes_and_grand_gate() -> void:
 
 
 # =====================================================================
-# B. 12 Đấu Trường Chiến Đấu (Arena01..Arena09, Arena12..Arena14)
+# B. 11 Đấu Trường Chiến Đấu (Arena01..Arena05, Arena07..Arena09, Arena12..Arena14)
 # =====================================================================
 
 func _build_arenas() -> void:
@@ -321,40 +347,16 @@ func _build_arenas() -> void:
 	var a05_chest := _chest(_arenas, "Chest_Arena05", a05_chest_pos, 35, true, "Rương Cao Nguyên Tàn Tích", true, [], "", "gold")
 	_set_nodepath_array(a05, "reward_gates", [a05_chest])
 
-	# 6. Arena06_PyramidSummitBoss ((114, -4) trên đỉnh Kim Tự Tháp y = 15.05m)
-	# Tất cả quái, Vault, Hint và Goal chia vùng tách bạch trên sàn [109..119] × [-9..+1] tại y = 15.05m
-	var a06 := _arena(_arenas, "Arena06_PyramidSummitBoss", Vector3(114.0, 15.0, -4.0), 9.0, "Đỉnh Kim Tự Tháp – Hộ Vệ Cổ Đại")
-	var w1_06 := a06.get_node("Wave1")
-	_enemy(w1_06, S_BEETLE, Vector3(-3.3, 0.05, -0.2), 0.0, false)
-	_enemy(w1_06, S_BEETLE, Vector3(-0.3, 0.05, -0.2), 0.0, false)
-	_enemy(w1_06, S_WOLF, Vector3(-3.2, 0.05, 2.5), PI, false)
-	_enemy(w1_06, S_WOLF, Vector3(-0.2, 0.05, 2.5), PI, false)
-
-	var w2_06 := a06.get_node("Wave2")
-	_enemy(w2_06, S_WOLF, Vector3(-3.4, 0.05, 1.1), 0.0, false)
-	_enemy(w2_06, S_WOLF, Vector3(-0.3, 0.05, 1.1), 0.0, false)
-	var boss_06 := _enemy(w2_06, S_BOAR, Vector3(-1.8, 0.05, 2.5), PI, false)
-	boss_06.name = "Boss_DesertGuardianBoar"
-	boss_06.scale = Vector3(1.65, 1.65, 1.65)
-	boss_06.set("max_hp", 220.0)
-	boss_06.set("hp", 220.0)
-	_enemy(w2_06, S_SPIDER, Vector3(-2.4, 0.05, 0.2), 0.0, false)
-	_enemy(w2_06, S_SPIDER, Vector3(-1.1, 0.05, 0.2), 0.0, false)
-
-	var a06_chest_pos := Vector3(111.5, 15.05, -7.8)
-	_vault_plinth(_arenas, "SummitBossVault", a06_chest_pos)
-	var a06_chest := _chest(_arenas, "SummitBossChest", a06_chest_pos, 60, true, "Kho Báu Đỉnh Kim Tự Tháp", true, [], "", "gold")
-	_set_nodepath_array(a06, "reward_gates", [a06_chest])
-
-	# Điểm đích kết thúc màn NextMapPortalGoal trên đỉnh tháp tại (117, 15.05, -4)
+	# Cổng chuyển cảnh vào phòng Boss riêng bên trong cửa hầm phía Tây của Kim Tự Tháp (122.0, 7.0, -4.0)
 	var goal := DESERT_PORTAL_GOAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Area3D
 	goal.name = "NextMapPortalGoal"
-	goal.position = Vector3(117.0, 15.05, -4.0)
-	goal.set("start_active", false)
+	goal.position = Vector3(122.0, 7.0, -4.0)
+	goal.rotation.y = PI * 0.5
+	goal.set_script(S_PYRAMID_BOSS_PORTAL)
+	goal.set("start_active", true)
+	goal.set("target_scene_path", "res://levels/desert/pyramid_boss_room.tscn")
+	goal.set("transition_message", "Bước vào Lăng Mộ Pharaoh...")
 	_add(_arenas, goal)
-
-	# Kết nối arena cleared -> kích hoạt goal
-	a06.connect("cleared", Callable(goal, "activate"), Object.CONNECT_PERSIST)
 
 	# 7. Arena07_ThungLungLang ((-90, 16), ThungLungLang)
 	var a07 := _arena(_arenas, "Arena07_ThungLungLang", BUILDER.p_at(-90.0, 16.0), 9.0, "Thung Lũng Làng Bắc")
@@ -1024,21 +1026,7 @@ func _build_main_puzzles() -> void:
 	_chest(c5, "RuinsSanctumChest", ruins_chest_pos, 45, true, "Di Vật Cao Nguyên", true, dials, "Xoay đúng 3 Đĩa Ký Tự Tàn Tích để giải phong ấn!", "gold")
 	_seed(c5, "RuinsSanctumSeed", Vector3(53.3, 7.0, -12.0))
 
-	# Ancient Zipline từ Đỉnh Kim Tự Tháp SE (113, 15, 2.2) -> Quảng Trường Cáp Trượt (110, 5, 44)
-	var zip_launch := Vector3(113.0, 15.0, 2.2)
-	var zip_land := BUILDER.p_at(110.0, 44.0)
-	var zip_offset := zip_land - zip_launch
-	var zipline: Node3D = ANCIENT_ZIPLINE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	zipline.name = "AncientZipline"
-	zipline.position = zip_launch
-	zipline.set("end_offset", zip_offset)
-	zipline.set("cable_height", 3.8)
-	zipline.set("slide_speed", 22.0)
-	zipline.set("require_source", NodePath(""))
-	var end_pole := zipline.get_node_or_null("EndPole") as Node3D
-	if end_pole != null:
-		end_pole.position = zip_offset
-	_add(c5, zipline)
+	# (AncientZipline đã được gỡ bỏ khi thiết kế lại khu vực Đại Kim Tự Tháp 3x)
 
 
 # =====================================================================
@@ -1238,10 +1226,10 @@ func _build_hint_stones() -> void:
 		"Đại Cổng Kim Tự Tháp bị niêm phong. Cần giải cả 2 hố câu đố ray Quiz 1 (Bắc) và Quiz 2 (Nam) để mở cổng!")
 	_hint_stone(g, "Hint_Crossroads", BUILDER.p_at(-26.8, 21.2),
 		"Những hang đá nứt cần Búa, đụn cát cần Quạt, và công tắc mắt xa cần Súng. Hãy quay lại khi đã có đủ vũ khí!")
-	_hint_stone(g, "Hint_Summit", Vector3(109.4, 15.05, 0.4),
-		"Hộ Vệ Cổ Đại canh giữ cổng dịch chuyển đỉnh Kim Tự Tháp. Hạ gục toàn bộ hộ vệ để hoàn thành màn chơi! Có cáp trượt Khu 17 ở rìa Đông Nam!")
+	_hint_stone(g, "Hint_Summit", Vector3(99.5, 7.0, 2.2),
+		"Đại Kim Tự Tháp Pharaoh sừng sững phía trước! Hãy bước thẳng vào cửa hầm phía Tây để đối đầu Vệ Thần Lăng Mộ.")
 	_hint_stone(g, "Hint_Zipline", BUILDER.p_at(102.5, 44.0),
-		"Quảng Trường Cáp Trượt: Thanh tẩy quái vật nơi đây để mở cổng trở về bờ Đông Ốc Đảo!")
+		"Quảng Trường Sa Mạc: Thanh tẩy quái vật nơi đây để mở cổng trở về bờ Đông Ốc Đảo!")
 	_hint_stone(g, "Hint_NWBasin", BUILDER.p_at(-34.0, -15.5),
 		"Vũng Trũng Tây Bắc: Dùng Quạt thổi 3 đài lửa góc Tây Nam; dọn đá (Búa) & cát (Quạt) chèn trụ xoay rồi lại gần cửa đập và các trụ xoay dùng bất kỳ vũ khí nào để mở đập & xoay máng, dẫn nước qua cầu 2 tầng (chú ý góc xoay 180° ở trụ giao lộ!) sang nhánh phụ Bắc (Rương Bạc) và Hang Bắc hướng Nam để lấy Kho Báu!")
 
@@ -1249,13 +1237,13 @@ func _build_hint_stones() -> void:
 func _build_kill_zone() -> void:
 	var kz: Area3D = S_KILL.new()
 	kz.name = "KillZone"
-	kz.position = Vector3(0.0, L.VOID_Y - 2.0, 0.0) # y = -6.0m
+	kz.position = Vector3(40.0, L.VOID_Y - 2.0, 0.0) # y = -6.0m, bao phủ cả phần mở rộng phía Đông
 	_add(_gp, kz)
 
 	var cs := CollisionShape3D.new()
 	cs.name = "CollisionShape3D"
 	var box := BoxShape3D.new()
-	box.size = Vector3(360.0, 4.0, 300.0)
+	box.size = Vector3(440.0, 4.0, 300.0)
 	cs.shape = box
 	_add(kz, cs)
 

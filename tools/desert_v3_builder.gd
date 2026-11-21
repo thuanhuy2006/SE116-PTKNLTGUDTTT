@@ -216,8 +216,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_fill_ground_rect(-27.0, 23.0, -15.5, 33.0, 2, false)  # Thềm trên bên phải cầu thang tới sát vách tường tròn (h=2, y=5.0m)
 	_fill_ground_rect(-63.5, 33.0, -11.0, 41.0, 1, false)  # Thềm dưới làm phẳng toàn bộ vùng xanh lá bên phải cầu thang (h=1, y=3.0m)
 	_fill_ground_rect(-15.5, 25.0, -11.0, 33.0, 1, false)  # Hành lang thấp sát tường tròn để nối liền vách đá lên trên (h=1, y=3.0m)
-	_fill_ground_rect(-72.0, 4.0, -63.5, 50.0, 1, false)   # Nền phẳng h=1 (3.0m) phía Tây 2 cánh Cổng Làng
-	_fill_ground_rect(-63.5, 4.0, -56.0, 33.0, 2, false)   # Nền phẳng h=2 (5.0m) phía Đông cánh Bắc Cổng Làng
+	_fill_ground_rect(-76.0, 2.0, -52.0, 8.5, 4, false)    # Lấp liền mạch dải vách CanyonWalls phía Bắc Cổng Làng (h=4, y=9.0m)
+	_fill_ground_rect(-72.0, 18.0, -63.5, 50.0, 1, false)  # Nền phẳng h=1 (3.0m) phía Tây 2 cánh Cổng Làng (chừa sườn dốc mượt z=8.5..18.0)
 	_fill_ground_rect(-63.5, 33.0, -45.0, 50.0, 1, false)  # Nền phẳng h=1 (3.0m) phía Đông cánh Nam Cổng Làng tới bờ sông
 	_fill_ground_rect(-76.0, 56.0, -38.0, 84.0, 1, false)  # Nền tự nhiên h=1 (3.0m) bao quanh đồi Secret 01 tách biệt
 	_fill_ground_rect(-53.0, 64.5, -45.0, 75.5, 2, false)  # Thềm phẳng h=2 (5.0m) trước cửa Secret 01 tới đỉnh Stair_0
@@ -234,17 +234,18 @@ func _build_fine(save_to_disk: bool = true) -> void:
 		var is_paving: bool = (p[4] == "paving")
 		_fline(pts, p[2], K_GROUND, p[1], 0, is_paving)
 
-	# Bảo đảm nền h=3 phẳng cho hố Quiz & móng Kim Tự Tháp với viền Thềm hữu cơ
+	# Bảo đảm nền h=3 phẳng cho hố Quiz & móng Kim Tự Tháp 3x với viền Thềm hữu cơ (tránh tràn xuống Quảng Trường h=2)
 	_fill_ground_rect(L.QUIZ1_PIT.position.x - 1.5, L.QUIZ1_PIT.position.y - 1.5, L.QUIZ1_PIT.end.x + 1.5, L.QUIZ1_PIT.end.y + 1.5, 3, true)
 	_fill_ground_rect(L.QUIZ2_PIT.position.x - 1.5, L.QUIZ2_PIT.position.y - 1.5, L.QUIZ2_PIT.end.x + 1.5, L.QUIZ2_PIT.end.y + 1.5, 3, true)
-	_fill_ground_rect(96.0, -18.0, 126.0, 10.0, 3, false)
+	_fill_ground_rect(92.0, -45.0, 202.0, 34.5, 3, false)
+	_fill_ground_rect(98.0, 36.5, 123.0, 54.0, 2, false)
 
 	# Đánh dấu gạch lát paving hữu cơ cho các khu trung tâm kiến trúc
 	_mark_splat_blob(-78, 36, 12, 10, 102, true) # Làng
 	_mark_splat_blob(14, -68, 17, 11, 412, true) # Đền Cổ
 	_mark_splat_blob(42, -4, 17, 17, 501, true)  # Cao Nguyên Tàn Tích
 	_mark_splat_blob(92, -4, 42, 32, 503, true)  # Thềm Kim Tự Tháp - Trung tâm
-	_mark_splat_blob(118, -4, 22, 22, 507, true) # Thềm Kim Tự Tháp - Phía Đông
+	_mark_splat_blob(156, -4, 48, 42, 507, true) # Thềm Kim Tự Tháp 3x - Phía Đông
 	_mark_splat_blob(74, -26, 20, 19, 505, true) # Thềm Kim Tự Tháp - Cánh Quiz 1
 	_mark_splat_blob(74, 18, 20, 19, 506, true)  # Thềm Kim Tự Tháp - Cánh Quiz 2
 	_mark_splat_blob(-61.5, 70.0, 5.5, 4.2, 106, true) # Gạch lát sa thạch cổ trong hốc Secret 01
@@ -299,9 +300,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	# 4b. Đảo giữa hồ (SAU LAKES để không bị K_WATER đè mất)
 	_build_islands()
 
-	# 4c. Vách đá 3 mặt (anti-bypass cliff_lock) bao quanh 4 Secret Zones + 2 cánh cổng Làng
+	# 4c. Vách đá 3 mặt (anti-bypass cliff_lock) bao quanh 4 Secret Zones
 	_build_enclosures()
-	_build_village_gate_pass(false)
 
 	# 5. Bậc thang sa mạc (Tạo chiếu nghỉ 2 đầu & dốc tuyến tính để Foxy leo mượt mà)
 	for s in L.STAIRS:
@@ -383,13 +383,15 @@ func _build_fine(save_to_disk: bool = true) -> void:
 			_:
 				_fy[k] = _y(_fl[k])
 
-	# 7b. Áp dụng chiều cao chính xác vách hốc ẩn & chuyển tiếp mượt 6m bên ngoài + 2 cánh vách Cổng Làng
+	# 7b. Áp dụng chiều cao chính xác vách hốc ẩn & chuyển tiếp mượt 6m bên ngoài
 	_apply_enclosure_heights_and_transitions()
-	_build_village_gate_pass(true)
 
 	# 8. Sóng cồn cát tự nhiên (Dune Waves) & làm mượt viền núi cát K_TREE
 	_apply_dune_waves()
 	_smooth_outer_tree_dunes()
+
+	# 8a. Dựng 2 cánh vách đồi đá Cổng Làng sau khi làm mượt sườn dốc xung quanh
+	_build_village_gate_pass(true)
 
 	# 8b. Giữ mép bờ hồ 5.5m không bị wind_noise làm tụt dưới mặt nước
 	_clamp_lake_banks()
@@ -839,11 +841,23 @@ func _build_village_gate_pass(apply_heights: bool) -> void:
 					_fpaving[k] = 0.0
 			else:
 				if d <= 0.01:
+					_fk[k] = K_GROUND
 					_fl[k] = target_l
 					_fy[k] = wall_h
+					_cliff_lock[k] = 1
+					_fdirt[k] = 0.0
+					_fpaving[k] = 0.0
 				elif d <= SKIRT + 0.01:
+					_fk[k] = K_GROUND
 					var t := clampf(d / SKIRT, 0.0, 1.0)
 					_fy[k] = maxf(orig_fy[k], lerpf(wall_h, orig_fy[k], t))
+					_cliff_lock[k] = 1
+					_fdirt[k] = 0.0
+					_fpaving[k] = 0.0
+				elif d <= SKIRT + 1.01:
+					_cliff_lock[k] = 1
+					_fdirt[k] = 0.0
+					_fpaving[k] = 0.0
 
 
 func _stair_band(s: Array) -> void:
@@ -1771,11 +1785,19 @@ func _build_border_walls() -> void:
 	body.name = "InvisibleBoundaryWalls"
 	_add(border, body)
 
-	# 4 bức tường vô hình bao quanh ranh giới thế giới
-	_add_wall_box(body, "Wall_North", Vector3(0, 25, -112), Vector3(290, 60, 4))
-	_add_wall_box(body, "Wall_South", Vector3(0, 25, 112), Vector3(290, 60, 4))
-	_add_wall_box(body, "Wall_West", Vector3(-144, 25, 0), Vector3(4, 60, 230))
-	_add_wall_box(body, "Wall_East", Vector3(144, 25, 0), Vector3(4, 60, 230))
+	# 4 bức tường vô hình bao quanh ranh giới thế giới (tính động theo kích thước Layout)
+	var min_x: float = L.OX
+	var max_x: float = L.OX + L.VW * L.CELL
+	var min_z: float = L.OZ
+	var max_z: float = L.OZ + L.VD * L.CELL
+	var cx: float = 0.5 * (min_x + max_x)
+	var cz: float = 0.5 * (min_z + max_z)
+	var span_x: float = (max_x - min_x) + 4.0
+	var span_z: float = (max_z - min_z) + 6.0
+	_add_wall_box(body, "Wall_North", Vector3(cx, 25, min_z), Vector3(span_x, 60, 4))
+	_add_wall_box(body, "Wall_South", Vector3(cx, 25, max_z), Vector3(span_x, 60, 4))
+	_add_wall_box(body, "Wall_West", Vector3(min_x, 25, cz), Vector3(4, 60, span_z))
+	_add_wall_box(body, "Wall_East", Vector3(max_x, 25, cz), Vector3(4, 60, span_z))
 
 
 func _add_wall_box(parent: StaticBody3D, n: String, center: Vector3, size: Vector3) -> void:
@@ -1993,8 +2015,8 @@ func _export_diagnostic_png() -> void:
 	_draw_rect_outline_on_img(img, L.QUIZ1_PIT, Color(0.1, 0.85, 1.0))
 	_draw_rect_outline_on_img(img, L.QUIZ2_PIT, Color(0.1, 0.85, 1.0))
 
-	# Vẽ vị trí Kim Tự Tháp
-	_draw_rect_outline_on_img(img, Rect2(98, -21, 32, 34), Color(1.0, 0.85, 0.1))
+	# Vẽ vị trí Đại Kim Tự Tháp 3x (76m x 76m quanh PYRAMID_POS = (156, 7, -4))
+	_draw_rect_outline_on_img(img, Rect2(118, -42, 76, 76), Color(1.0, 0.85, 0.1))
 
 	# Điểm xuất phát
 	var sp_i := clampi(roundi((L.SPAWN.x - L.OX) / L.FS), 0, _fw - 1)

@@ -464,6 +464,24 @@ func _run_test() -> void:
 			success = false
 	print("  ✓ Bờ tầng trên và đầu sông của 2 thác SongBac ôm khít đầu thác, đã lấp phẳng hai hố bên cạnh")
 
+	# Góc Đông Bắc Làng: lấp đều 2 bên cánh Bắc Cổng Làng (x in [-72..-56], z in [4..18]) & giữ nguyên dải tường giữa
+	for fill_pt in [Vector2(-69.0, 6.0), Vector2(-58.0, 6.0)]:
+		var fy_fill := tdata.height_at(fill_pt.x, fill_pt.y)
+		if fy_fill < 8.5:
+			push_error("Góc Đông Bắc Làng tại %s vẫn bị khoét lõm: %.2fm (kỳ vọng >= 8.5m)" % [str(fill_pt), fy_fill])
+			success = false
+	for ridge_pt in [Vector2(-63.5, 8.0), Vector2(-63.5, 20.0)]:
+		var fy_ridge := tdata.height_at(ridge_pt.x, ridge_pt.y)
+		if fy_ridge < 10.5:
+			push_error("Dải tường thẳng ở giữa cánh Bắc Cổng Làng tại %s bị hạ thấp: %.2fm (kỳ vọng >= 10.5m)" % [str(ridge_pt), fy_ridge])
+			success = false
+	var village_w_y := tdata.height_at(-69.0, 22.0)
+	var concat_e_y := tdata.height_at(-58.0, 22.0)
+	if absf(village_w_y - 3.0) > 0.15 or absf(concat_e_y - 5.0) > 0.15:
+		push_error("Cao độ nền Làng Tây / thềm Cồn Cát Đông bị lệch: W=%.2fm, E=%.2fm (kỳ vọng 3.0m / 5.0m)" % [village_w_y, concat_e_y])
+		success = false
+	print("  ✓ Góc Đông Bắc Làng đã được lấp đều, giữ nguyên dải tường thẳng ở giữa và nền Làng/Cồn Cát")
+
 	# 7h. Sông chảy đều toàn bề rộng (bank_slowdown == 0.0) & giao điểm sông-hồ fade mượt không chồng gờ
 	for r_spec in [
 		["SongNam", 2.0, 2.0],
