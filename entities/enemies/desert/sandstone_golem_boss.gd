@@ -31,8 +31,8 @@ func _init() -> void:
 	damage = 3
 	move_speed = 3.6
 	turn_speed = 7.5
-	detect_radius = 45.0
-	leash_radius = 50.0
+	detect_radius = 60.0
+	leash_radius = 65.0
 	leash_time = 10.0
 	attack_range = 4.0
 	windup_time = 0.72
@@ -86,7 +86,7 @@ func _build_fx() -> void:
 
 func set_dormant_in_tomb(tomb_pos: Vector3) -> void:
 	global_position = tomb_pos
-	home = Vector3(3.0, 0.0, 0.0)
+	home = Vector3(5.0, 0.0, 0.0)
 	hp = max_hp
 	boss_phase = 1
 	move_speed = 3.6
@@ -110,6 +110,7 @@ func awaken_visual_step(emerge_pos: Vector3, step_out_pos: Vector3, time_scale: 
 	if _bar != null:
 		_bar.visible = false
 	global_position = emerge_pos
+	home = step_out_pos
 	face(Vector3.LEFT)
 	_facing = _target_facing
 	if visual != null:
@@ -128,7 +129,7 @@ func awaken_visual_step(emerge_pos: Vector3, step_out_pos: Vector3, time_scale: 
 		if anim != null and anim.has_animation(&"Move"):
 			anim.play(&"Move", 0.08)
 	)
-	tw.tween_property(self, "global_position", step_out_pos, 0.55 * ts).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "global_position", step_out_pos, 0.85 * ts).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	if not is_inside_tree():
 		return
@@ -139,7 +140,7 @@ func awaken_visual_step(emerge_pos: Vector3, step_out_pos: Vector3, time_scale: 
 
 
 func begin_combat() -> void:
-	home = Vector3(2.0, 0.0, 0.0)
+	home = Vector3(5.0, 0.0, 0.0)
 	set_active(true)
 	if _bar != null:
 		# Đã có Boss HP Bar riêng trên HUD

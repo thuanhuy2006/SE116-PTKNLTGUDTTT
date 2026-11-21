@@ -42,7 +42,6 @@ const SONG_NAM_WATER_WHEEL_SCENE := preload("res://entities/objects/desert/song_
 const DESERT_LIFT_PLATFORM_SCENE := preload("res://entities/objects/desert/desert_lift_platform.tscn")
 const DESERT_CRYPT_PLINTH_SCENE := preload("res://entities/objects/desert/desert_crypt_plinth.tscn")
 const DESERT_PRESSURE_SWITCH_SCENE := preload("res://entities/objects/desert/desert_pressure_switch.tscn")
-const DESERT_PORTAL_GOAL_SCENE := preload("res://entities/objects/desert/desert_portal_goal.tscn")
 const DESERT_SHOT_BLOCKER_SCENE := preload("res://entities/objects/desert/desert_shot_blocker.tscn")
 const DESERT_CRUMBLE_BRIDGE_SCENE := preload("res://entities/objects/desert/desert_crumble_bridge.tscn")
 const DESERT_BLOWABLE_SAND_PILE_SCENE := preload("res://entities/objects/desert/desert_blowable_sand_pile.tscn")
@@ -347,16 +346,26 @@ func _build_arenas() -> void:
 	var a05_chest := _chest(_arenas, "Chest_Arena05", a05_chest_pos, 35, true, "Rương Cao Nguyên Tàn Tích", true, [], "", "gold")
 	_set_nodepath_array(a05, "reward_gates", [a05_chest])
 
-	# Cổng chuyển cảnh vào phòng Boss riêng bên trong cửa hầm phía Tây của Kim Tự Tháp (122.0, 7.0, -4.0)
-	var goal := DESERT_PORTAL_GOAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Area3D
+	# Tường vô hình chuyển cảnh vào phòng Boss riêng bên trong cửa hầm phía Tây của Kim Tự Tháp (122.0, 7.0, -4.0)
+	var goal := Area3D.new()
 	goal.name = "NextMapPortalGoal"
 	goal.position = Vector3(122.0, 7.0, -4.0)
-	goal.rotation.y = PI * 0.5
+	goal.collision_layer = 0
+	goal.collision_mask = 3
 	goal.set_script(S_PYRAMID_BOSS_PORTAL)
 	goal.set("start_active", true)
+	goal.set("invisible_trigger", true)
 	goal.set("target_scene_path", "res://levels/desert/pyramid_boss_room.tscn")
 	goal.set("transition_message", "Bước vào Lăng Mộ Pharaoh...")
 	_add(_arenas, goal)
+
+	var goal_cs := CollisionShape3D.new()
+	goal_cs.name = "CollisionShape3D"
+	var goal_box := BoxShape3D.new()
+	goal_box.size = Vector3(1.2, 6.4, 7.4)
+	goal_cs.shape = goal_box
+	goal_cs.position = Vector3(0.0, 3.2, 0.0)
+	_add(goal, goal_cs)
 
 	# 7. Arena07_ThungLungLang ((-90, 16), ThungLungLang)
 	var a07 := _arena(_arenas, "Arena07_ThungLungLang", BUILDER.p_at(-90.0, 16.0), 9.0, "Thung Lũng Làng Bắc")

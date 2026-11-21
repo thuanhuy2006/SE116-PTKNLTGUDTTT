@@ -25,6 +25,7 @@ var _mesh_obj_ids: Dictionary = {}    # int (mi id) -> int (obj_root id)
 var _object_meshes: Dictionary = {}   # int (obj_root id) -> Array (MeshInstance3D)
 var _terrain_chunks: Array = []       # Array (MeshInstance3D)
 var _template_cache: Dictionary = {}  # Vector2i(orig_mat id, variant) -> Material
+var _tri_mesh_cache: Dictionary = {}  # int (mesh instance_id) -> Variant (TriangleMesh hoặc null)
 var _active_entries: Dictionary = {}  # int (mi id) -> Dictionary
 var _pending_nodes: Array = []
 var _needs_initial_scan: bool = true
@@ -45,6 +46,7 @@ func _exit_tree() -> void:
 	for entry_id in _active_entries.keys():
 		_deactivate_entry(_active_entries[entry_id])
 	_active_entries.clear()
+	_tri_mesh_cache.clear()
 
 
 func _on_node_added(node: Node) -> void:
@@ -62,6 +64,7 @@ func rebuild_index() -> void:
 	_mesh_obj_ids.clear()
 	_object_meshes.clear()
 	_terrain_chunks.clear()
+	_tri_mesh_cache.clear()
 	_pending_nodes.clear()
 	_needs_initial_scan = false
 	var scan_root := _find_scan_root()
@@ -280,10 +283,15 @@ func _process(delta: float) -> void:
 			cam_fwd_xz = cam_fwd_xz.normalized()
 		else:
 			cam_fwd_xz = Vector3(0.0, 0.0, -1.0)
+		var cam_right_xz := Vector3(cam.global_transform.basis.x.x, 0.0, cam.global_transform.basis.x.z)
+		if cam_right_xz.length() > 0.001:
+			cam_right_xz = cam_right_xz.normalized()
+		else:
+			cam_right_xz = Vector3(1.0, 0.0, 0.0)
 
-		_collect_grid_occluders(occluding_ids, cam_pos, feet_pos, target_pos, cam_dir, cam_fwd_xz, L, scan_root)
+		_collect_grid_occluders(occluding_ids, cam_pos, feet_pos, target_pos, cam_fwd_xz, cam_right_xz, scan_root)
 		_collect_cave_fader_occluders(occluding_ids)
-		_collect_terrain_occluders(occluding_ids, cam_pos, feet_pos, target_pos, cam_dir, cam_fwd_xz, L)
+		_collect_terrain_occluders(occluding_ids, cam_pos, feet_pos, target_pos, cam_fwd_xz, cam_right_xz)
 
 	for id_v in occluding_ids.keys():
 		if not _active_entries.has(id_v):
@@ -346,14 +354,38 @@ func _mark_object_group(out: Dictionary, obj_id: int) -> void:
 			_object_meshes[obj_id] = alive
 
 
+func _get_triangle_mesh(mesh: Mesh) -> TriangleMesh:
+	if mesh == null:
+		return null
+	var mid := mesh.get_instance_id()
+	if _tri_mesh_cache.has(mid):
+		return _tri_mesh_cache[mid] as TriangleMesh
+	var tm: TriangleMesh = mesh.generate_triangle_mesh()
+	_tri_mesh_cache[mid] = tm
+	return tm
+
+
+func _build_body_samples(feet_pos: Vector3, cam_right_xz: Vector3, expanded: bool) -> Array[Vector3]:
+	var samples: Array[Vector3] = [
+		feet_pos + Vector3(0.0, 0.95, 0.0),
+		feet_pos + Vector3(0.0, 1.65, 0.0),
+		feet_pos + Vector3(0.0, 0.50, 0.0),
+		feet_pos + Vector3(0.0, 1.05, 0.0) - cam_right_xz * 0.24,
+		feet_pos + Vector3(0.0, 1.05, 0.0) + cam_right_xz * 0.24,
+	]
+	if expanded:
+		samples.append(feet_pos + Vector3(0.0, 1.05, 0.0) - cam_right_xz * 0.32)
+		samples.append(feet_pos + Vector3(0.0, 1.05, 0.0) + cam_right_xz * 0.32)
+	return samples
+
+
 func _collect_grid_occluders(
 	out: Dictionary,
 	cam_pos: Vector3,
 	feet_pos: Vector3,
 	target_pos: Vector3,
-	cam_dir: Vector3,
 	cam_fwd_xz: Vector3,
-	L: float,
+	cam_right_xz: Vector3,
 	_scan_root: Node
 ) -> void:
 	var min_x := minf(cam_pos.x, target_pos.x) - 4.0
@@ -366,6 +398,8 @@ func _collect_grid_occluders(
 	var max_cz := floori(max_z / CELL_SIZE)
 	var seen_meshes: Dictionary = {}
 	var triggered_objs: Dictionary = {}
+	var base_samples := _build_body_samples(feet_pos, cam_right_xz, false)
+	var expanded_samples := _build_body_samples(feet_pos, cam_right_xz, true)
 
 	for cx in range(min_cx, max_cx + 1):
 		for cz in range(min_cz, max_cz + 1):
@@ -390,9 +424,9 @@ func _collect_grid_occluders(
 				var obj_id := int(_mesh_obj_ids.get(id, id))
 				if triggered_objs.has(obj_id):
 					continue
-				var waabb: AABB = mi.global_transform * mi.get_aabb()
 				var already := _active_entries.has(id)
-				if _aabb_blocks_sightline(waabb, cam_pos, feet_pos, target_pos, cam_dir, cam_fwd_xz, L, already):
+				var samples := expanded_samples if already else base_samples
+				if _mesh_blocks_sightline(mi, cam_pos, feet_pos, samples, cam_fwd_xz):
 					triggered_objs[obj_id] = true
 					if _object_meshes.has(obj_id):
 						_mark_object_group(out, obj_id)
@@ -449,29 +483,27 @@ func _collect_terrain_occluders(
 	out: Dictionary,
 	cam_pos: Vector3,
 	feet_pos: Vector3,
-	target_pos: Vector3,
-	cam_dir: Vector3,
+	_target_pos: Vector3,
 	cam_fwd_xz: Vector3,
-	L: float
+	cam_right_xz: Vector3
 ) -> void:
 	if _terrain_chunks.is_empty():
 		return
+	var ray_targets := _build_body_samples(feet_pos, cam_right_xz, false)
 	var space := _player.get_world_3d().direct_space_state if _player.get_world_3d() != null else null
 	if space != null:
 		var base_exclude: Array[RID] = []
 		if _player is CollisionObject3D:
 			base_exclude.append((_player as CollisionObject3D).get_rid())
-		var ray_targets: Array[Vector3] = [
-			target_pos,
-			target_pos + Vector3(0.0, 0.7, 0.0),
-			target_pos + Vector3(-0.7, 0.0, 0.0),
-			target_pos + Vector3(0.7, 0.0, 0.0),
-			target_pos + Vector3(0.0, -0.35, 0.0),
-		]
 		for rt in ray_targets:
+			var ray_vec := rt - cam_pos
+			var seg_len := ray_vec.length()
+			if seg_len <= 0.7:
+				continue
+			var seg_end := rt - (ray_vec / seg_len) * 0.14
 			var excl := base_exclude.duplicate()
 			for _hop in range(4):
-				var q := PhysicsRayQueryParameters3D.create(cam_pos, rt, 1, excl)
+				var q := PhysicsRayQueryParameters3D.create(cam_pos, seg_end, 1, excl)
 				var res := space.intersect_ray(q)
 				if res.is_empty():
 					break
@@ -484,7 +516,7 @@ func _collect_terrain_occluders(
 				)
 				if is_terrain:
 					var hit_pos: Vector3 = res["position"]
-					if hit_pos.y > feet_pos.y + 0.45 and (target_pos - hit_pos).dot(cam_fwd_xz) > 0.10:
+					if hit_pos.y > feet_pos.y + 0.45 and (rt - hit_pos).dot(cam_fwd_xz) > 0.12:
 						_mark_chunks_near_point(out, hit_pos)
 					break
 				if col_obj is CollisionObject3D:
@@ -502,6 +534,7 @@ func _collect_terrain_occluders(
 				inside_cave = true
 				break
 	if inside_cave:
+		var exp_targets := _build_body_samples(feet_pos, cam_right_xz, true)
 		for ch_v in _terrain_chunks:
 			if not is_instance_valid(ch_v):
 				continue
@@ -513,7 +546,8 @@ func _collect_terrain_occluders(
 				continue
 			var waabb: AABB = chunk.global_transform * chunk.get_aabb()
 			if waabb.end.y > feet_pos.y + 2.5:
-				if _aabb_blocks_sightline(waabb, cam_pos, feet_pos, target_pos, cam_dir, cam_fwd_xz, L, _active_entries.has(cid)):
+				var samples := exp_targets if _active_entries.has(cid) else ray_targets
+				if _mesh_blocks_sightline(chunk, cam_pos, feet_pos, samples, cam_fwd_xz):
 					out[cid] = chunk
 
 
@@ -532,47 +566,63 @@ func _mark_chunks_near_point(out: Dictionary, pt: Vector3) -> void:
 			out[chunk.get_instance_id()] = chunk
 
 
-func _aabb_blocks_sightline(
-	waabb: AABB,
+func _mesh_blocks_sightline(
+	mi: MeshInstance3D,
 	cam_pos: Vector3,
 	feet_pos: Vector3,
-	target_pos: Vector3,
-	cam_dir: Vector3,
-	cam_fwd_xz: Vector3,
-	L: float,
-	already_active: bool
+	samples: Array[Vector3],
+	cam_fwd_xz: Vector3
 ) -> bool:
-	if waabb.end.y <= feet_pos.y + 0.55:
+	# Kiểm tra chính xác theo tia Camera -> thân Player (OBB + TriangleMesh), tránh ẩn oan khi chỉ đứng sát tường/vật thể
+	var local_aabb := mi.get_aabb()
+	var gxf := mi.global_transform
+	var waabb: AABB = gxf * local_aabb
+	if waabb.end.y <= feet_pos.y + 0.40:
 		return false
-	var t_max := maxf(0.65, L - 0.10)
-	var t := clampf(L * 0.5, 0.6, t_max)
-	var q := Vector3.ZERO
-	var aabb_min := waabb.position
-	var aabb_max := waabb.end
-	for _i in range(3):
-		var p_seg := cam_pos + cam_dir * t
-		q = Vector3(
-			clampf(p_seg.x, aabb_min.x, aabb_max.x),
-			clampf(p_seg.y, aabb_min.y, aabb_max.y),
-			clampf(p_seg.z, aabb_min.z, aabb_max.z)
-		)
-		t = clampf((q - cam_pos).dot(cam_dir), 0.6, t_max)
-	var p_final := cam_pos + cam_dir * t
-	q = Vector3(
-		clampf(p_final.x, aabb_min.x, aabb_max.x),
-		clampf(p_final.y, aabb_min.y, aabb_max.y),
-		clampf(p_final.z, aabb_min.z, aabb_max.z)
-	)
-	if (target_pos - q).dot(cam_fwd_xz) <= 0.10:
+	if absf(gxf.basis.determinant()) < 1e-6:
 		return false
-	if (feet_pos - q).dot(cam_dir) <= -0.10:
+
+	var inv_xf := gxf.affine_inverse()
+	var candidates: Array = []
+	for sp in samples:
+		var ray_vec := sp - cam_pos
+		var seg_len := ray_vec.length()
+		if seg_len <= 0.7:
+			continue
+		var ray_dir := ray_vec / seg_len
+		var seg_start := cam_pos + ray_dir * 0.50
+		var seg_end := sp - ray_dir * 0.14
+		var local_start: Vector3 = inv_xf * seg_start
+		var local_end: Vector3 = inv_xf * seg_end
+		var aabb_hit: Variant = local_aabb.intersects_segment(local_start, local_end)
+		if aabb_hit == null and not local_aabb.has_point(local_start):
+			continue
+		candidates.append([sp, local_start, local_end, aabb_hit])
+
+	if candidates.is_empty():
 		return false
-	var d_q := (q - cam_pos).dot(cam_dir)
-	if d_q <= 0.5:
+
+	var tm := _get_triangle_mesh(mi.mesh)
+	if tm != null:
+		for c_v in candidates:
+			var c: Array = c_v
+			var sp: Vector3 = c[0]
+			var hit: Dictionary = tm.intersect_segment(c[1] as Vector3, c[2] as Vector3)
+			if hit.is_empty():
+				continue
+			var hit_world: Vector3 = gxf * (hit["position"] as Vector3)
+			if hit_world.y > feet_pos.y + 0.35 and (sp - hit_world).dot(cam_fwd_xz) > 0.12:
+				return true
 		return false
-	var perp_dist := (q - (cam_pos + cam_dir * d_q)).length()
-	var eff_radius := occlude_radius + (0.20 if already_active else 0.0)
-	return perp_dist <= eff_radius
+
+	for c_v in candidates:
+		var c: Array = c_v
+		if c[3] is Vector3:
+			var sp: Vector3 = c[0]
+			var hit_world: Vector3 = gxf * (c[3] as Vector3)
+			if hit_world.y > feet_pos.y + 0.35 and (sp - hit_world).dot(cam_fwd_xz) > 0.12:
+				return true
+	return false
 
 
 func _can_convert_material(mat: Material, allow_water: bool) -> bool:

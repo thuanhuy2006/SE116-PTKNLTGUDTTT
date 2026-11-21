@@ -8,6 +8,7 @@ extends LevelGoal
 @export var transition_message: String = "Bước vào Lăng Mộ Pharaoh..."
 @export var fade_duration: float = 0.55
 @export var auto_change_scene: bool = true
+@export var invisible_trigger: bool = true
 
 var _fade_started := false
 
@@ -17,6 +18,21 @@ func _ready() -> void:
 	set_collision_mask_value(1, true)
 	set_collision_mask_value(2, true)
 	super._ready()
+	if invisible_trigger:
+		visible = true
+		monitorable = monitoring
+
+
+func set_trigger_enabled(enabled: bool) -> void:
+	set_deferred("monitoring", enabled)
+	set_deferred("monitorable", enabled)
+	if enabled:
+		visible = true
+
+
+func activate() -> void:
+	visible = true
+	set_trigger_enabled(true)
 
 
 func _on_body_entered(body: Node3D) -> void:

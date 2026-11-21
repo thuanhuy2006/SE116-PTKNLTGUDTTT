@@ -963,26 +963,11 @@ def build_pyramid_stepped_shell(filepath):
     _add_tri_outward(bm, c_ne, c_nw, p_apex, m_gold)
     _add_tri_outward(bm, c_nw, c_sw, p_apex, m_gold)
 
-    # 3 đường chỉ đá ngang rất mảnh nhô 0.10m tạo nhịp thị giác trên 4 mặt dốc lớn
+    # 2 đường chỉ đá ngang rất mảnh nhô 0.10m tạo nhịp thị giác trên 4 mặt dốc lớn (giữ 4 cạnh góc thẳng trơn mượt)
     for z_band in [16.0, 27.5]:
         hb = half_at_z(z_band - 0.16) + 0.10
         ht = half_at_z(z_band + 0.16) + 0.10
         _add_sloped_pyramid_band(bm, z_band - 0.16, z_band + 0.16, hb, ht, m_sand_trim)
-
-    # 4 sống gờ góc chạy dọc 4 cạnh chéo từ đáy lên chóp vàng
-    for sx in [-1.0, 1.0]:
-        for sy in [-1.0, 1.0]:
-            seg_count = 14
-            for si in range(seg_count):
-                t0 = si / seg_count
-                t1 = (si + 1) / seg_count
-                za = z_base + (z_cap - z_base) * t0
-                zb = z_base + (z_cap - z_base) * t1
-                zm = 0.5 * (za + zb)
-                hm = half_at_z(zm) + 0.08
-                dz_s = (zb - za) * 1.04
-                # Dùng 4 hộp nhỏ mảnh nối tiếp hoặc thanh dọc mỗi bậc
-                add_box(bm, (sx * hm, sy * hm, zm), (0.42, 0.42, dz_s), mat_idx=m_sand_dark)
 
     # -------------------------------------------------------------------------
     # 3. Hành lang Hầm Mộ tối bên trong cửa Tây (x = -38.0 .. -25.0, |y| <= 3.8, z = 0..7.4)

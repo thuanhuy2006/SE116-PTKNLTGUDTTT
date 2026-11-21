@@ -1,51 +1,74 @@
 extends SceneTree
 
 ## Builder sinh scene Phòng Đánh Boss Lăng Mộ Pharaoh: res://levels/desert/pyramid_boss_room.tscn
-## Bố cục: Sân vuông 32m x 32m, bên trái (-X) là cổng vừa bước vào, bên phải (+X) là Ngôi Mộ Pharaoh.
+## Bố cục: Sân chữ nhật 50m x 40m (kéo dài +25% về hướng Đông), bên trái (-X) là cổng vừa bước vào, bên phải (+X) là Ngôi Mộ Pharaoh.
 
 const OUT_PATH := "res://levels/desert/pyramid_boss_room.tscn"
 const TEX_PAVING := preload("res://assets/textures/desert/sandstone_paving_v3.png")
+const TEX_BRICK_ALBEDO := preload("res://assets/textures/desert/bricks_084_albedo.png")
+const TEX_BRICK_NORMAL := preload("res://assets/textures/desert/bricks_084_normal.png")
+const TEX_BRICK_ROUGH := preload("res://assets/textures/desert/bricks_084_roughness.png")
+const TEX_CRACKED := preload("res://assets/textures/desert/dirt_cracked_v3.png")
 
 const S_LEVEL := preload("res://scripts/level.gd")
 const S_HUD := preload("res://ui/jungle_hud.gd")
 const S_PLAYER := preload("res://entities/player_3d/foxy_3d.tscn")
 const S_KILL := preload("res://components/kill_zone.gd")
-const S_BOSS := preload("res://entities/enemies/desert/sandstone_golem_boss.gd")
+const S_BOSS := preload("res://entities/enemies/desert/pharaoh_mummy_boss.gd")
 const S_CTRL := preload("res://levels/desert/pyramid_boss_room_controller.gd")
 const S_BOSS_PORTAL := preload("res://components/pyramid_boss_portal.gd")
 
 const PURPLE_GATE_SCENE := preload("res://entities/objects/desert/purple_ancient_gate.tscn")
-const PORTAL_GOAL_SCENE := preload("res://entities/objects/desert/desert_portal_goal.tscn")
-const PILLAR_SCENE := preload("res://entities/objects/desert/sandstone_pillar.tscn")
 const STATUE_SCENE := preload("res://entities/objects/desert/pyramid_statue.tscn")
 const TORCH_SCENE := preload("res://entities/objects/desert/pyramid_torch.tscn")
 const BRAZIER_SCENE := preload("res://entities/objects/desert/desert_brazier.tscn")
 const GOLD_CHEST_SCENE := preload("res://entities/objects/chests/gold_chest.tscn")
+const COVER_PILLAR_SCENE := preload("res://entities/objects/desert/pyramid_cover_pillar.tscn")
 
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 
-func _make_stone_mat(tint: Color, tri_scale: float = 0.25, roughness: float = 0.86) -> StandardMaterial3D:
+func _make_stone_mat(
+	tint: Color,
+	tri_scale: float = 0.25,
+	roughness: float = 0.86,
+	world_triplanar: bool = false,
+	albedo_tex: Texture2D = TEX_PAVING,
+	with_normal: bool = false,
+	normal_strength: float = 0.9,
+	with_cracks: bool = false,
+	with_rough_tex: bool = false
+) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = tint
-	m.albedo_texture = TEX_PAVING
+	m.albedo_texture = albedo_tex
 	m.roughness = roughness
 	m.uv1_triplanar = true
-	m.uv1_world_triplanar = false
+	m.uv1_world_triplanar = world_triplanar
 	m.uv1_scale = Vector3.ONE * tri_scale
+	if with_normal:
+		m.normal_enabled = true
+		m.normal_texture = TEX_BRICK_NORMAL
+		m.normal_scale = normal_strength
+	if with_rough_tex:
+		m.roughness_texture = TEX_BRICK_ROUGH
+	if with_cracks:
+		m.detail_enabled = true
+		m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		m.detail_albedo = TEX_CRACKED
 	return m
 
 
-func _make_gold_mat(emissive: float = 0.15) -> StandardMaterial3D:
+func _make_gold_mat(emissive: float = 0.10, aged: bool = true) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.96, 0.76, 0.24)
-	m.metallic = 0.85
-	m.roughness = 0.25
+	m.albedo_color = Color(0.84, 0.65, 0.22) if aged else Color(0.96, 0.76, 0.24)
+	m.metallic = 0.72 if aged else 0.85
+	m.roughness = 0.42 if aged else 0.25
 	if emissive > 0.0:
 		m.emission_enabled = true
-		m.emission = Color(0.95, 0.72, 0.20)
+		m.emission = Color(0.92, 0.66, 0.18)
 		m.emission_energy_multiplier = emissive
 	return m
 
@@ -62,7 +85,15 @@ func _make_glow_mat(col: Color, energy: float = 2.0, alpha: float = 1.0) -> Stan
 	return m
 
 
-func _add_mesh_box(parent: Node, n: String, pos: Vector3, size: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
+func _add_mesh_box(
+	parent: Node,
+	n: String,
+	pos: Vector3,
+	size: Vector3,
+	mat: Material,
+	rot := Vector3.ZERO,
+	cast_shadow: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = n
 	var bm := BoxMesh.new()
@@ -71,11 +102,20 @@ func _add_mesh_box(parent: Node, n: String, pos: Vector3, size: Vector3, mat: Ma
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = rot
+	mi.cast_shadow = cast_shadow
 	parent.add_child(mi)
 	return mi
 
 
-func _add_static_box(parent: Node, n: String, pos: Vector3, size: Vector3, mat: Material = null, with_visual: bool = true) -> StaticBody3D:
+func _add_static_box(
+	parent: Node,
+	n: String,
+	pos: Vector3,
+	size: Vector3,
+	mat: Material = null,
+	with_visual: bool = true,
+	cast_shadow: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+) -> StaticBody3D:
 	var sb := StaticBody3D.new()
 	sb.name = n
 	sb.position = pos
@@ -88,6 +128,7 @@ func _add_static_box(parent: Node, n: String, pos: Vector3, size: Vector3, mat: 
 		bm.size = size
 		mi.mesh = bm
 		mi.material_override = mat
+		mi.cast_shadow = cast_shadow
 		sb.add_child(mi)
 
 	var cs := CollisionShape3D.new()
@@ -96,6 +137,84 @@ func _add_static_box(parent: Node, n: String, pos: Vector3, size: Vector3, mat: 
 	shape.size = size
 	cs.shape = shape
 	sb.add_child(cs)
+	return sb
+
+
+func _add_boss_door(
+	parent: Node,
+	door_name: String,
+	pos: Vector3,
+	mat_bronze: Material,
+	mat_gold: Material,
+	mat_trim: Material,
+	center_dir: float
+) -> StaticBody3D:
+	var door_size := Vector3(0.55, 5.2, 2.80)
+	var door := _add_static_box(parent, door_name, pos, door_size, mat_bronze)
+	# Viền vàng, khung dọc tiếp giáp giữa 2 cánh & phù điêu nổi bật trên cánh cửa đồng cổ
+	_add_mesh_box(door, "GoldFrameTop", Vector3(0.0, 2.48, 0.0), Vector3(0.64, 0.24, 2.82), mat_gold)
+	_add_mesh_box(door, "GoldFrameMid", Vector3(0.0, 0.0, 0.0), Vector3(0.66, 0.26, 2.74), mat_gold)
+	_add_mesh_box(door, "GoldCenterSeam", Vector3(0.0, 0.0, center_dir * 1.32), Vector3(0.68, 5.08, 0.18), mat_gold)
+	_add_mesh_box(door, "StonePanelInset", Vector3(0.0, 0.0, 0.0), Vector3(0.60, 4.30, 2.15), mat_trim)
+	return door
+
+
+func _add_wall_column(
+	parent: Node,
+	col_name: String,
+	pos: Vector3,
+	height: float,
+	mat_trim: Material,
+	mat_wall: Material,
+	mat_gold: Material,
+	footprint: Vector2 = Vector2(1.4, 1.4)
+) -> StaticBody3D:
+	var sb := StaticBody3D.new()
+	sb.name = col_name
+	sb.position = pos
+	parent.add_child(sb)
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(footprint.x, height, footprint.y)
+	cs.shape = shape
+	cs.position = Vector3(0.0, height * 0.5, 0.0)
+	sb.add_child(cs)
+
+	_add_mesh_box(sb, "BasePlinth", Vector3(0.0, 0.375, 0.0), Vector3(footprint.x + 0.35, 0.75, footprint.y + 0.35), mat_trim)
+	_add_mesh_box(sb, "Shaft", Vector3(0.0, height * 0.5, 0.0), Vector3(footprint.x, height - 1.5, footprint.y), mat_wall)
+	_add_mesh_box(sb, "GoldBandLow", Vector3(0.0, 0.85, 0.0), Vector3(footprint.x + 0.14, 0.16, footprint.y + 0.14), mat_gold)
+	_add_mesh_box(sb, "GoldBandHigh", Vector3(0.0, height - 0.90, 0.0), Vector3(footprint.x + 0.14, 0.16, footprint.y + 0.14), mat_gold)
+	_add_mesh_box(sb, "Capital", Vector3(0.0, height - 0.375, 0.0), Vector3(footprint.x + 0.42, 0.75, footprint.y + 0.42), mat_trim)
+	return sb
+
+
+func _add_south_wall_pier(
+	parent: Node,
+	pier_name: String,
+	pos: Vector3,
+	mat_trim: Material,
+	mat_wall: Material,
+	mat_gold: Material
+) -> StaticBody3D:
+	var pier_h := 2.85
+	var sb := StaticBody3D.new()
+	sb.name = pier_name
+	sb.position = pos
+	parent.add_child(sb)
+
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.55, pier_h, 1.55)
+	cs.shape = shape
+	cs.position = Vector3(0.0, pier_h * 0.5, 0.0)
+	sb.add_child(cs)
+
+	_add_mesh_box(sb, "PierBody", Vector3(0.0, pier_h * 0.5, 0.0), Vector3(1.55, pier_h, 1.55), mat_wall)
+	_add_mesh_box(sb, "PierCap", Vector3(0.0, pier_h - 0.18, 0.0), Vector3(1.72, 0.24, 1.72), mat_trim)
+	_add_mesh_box(sb, "PierGoldTrim", Vector3(0.0, pier_h - 0.01, 0.0), Vector3(1.66, 0.14, 1.66), mat_gold)
 	return sb
 
 
@@ -112,7 +231,7 @@ func _run() -> void:
 	root.set_script(S_LEVEL)
 
 	# -----------------------------------------------------------------
-	# 1. Environment & Ánh sáng hầm mộ ấm áp (tương thích GL Compatibility)
+	# 1. Environment & Ánh sáng hầm mộ tối trầm ánh lửa đuốc (GL Compatibility)
 	# -----------------------------------------------------------------
 	var env_grp := Node3D.new()
 	env_grp.name = "Environment"
@@ -120,32 +239,34 @@ func _run() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "TombSunLight"
-	sun.rotation_degrees = Vector3(-52.0, -35.0, 0.0)
-	sun.light_color = Color(1.0, 0.88, 0.68)
-	sun.light_energy = 1.15
+	sun.rotation_degrees = Vector3(-68.0, -25.0, 0.0)
+	sun.light_color = Color(0.84, 0.65, 0.44)
+	sun.light_energy = 0.50
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 75.0
+	sun.shadow_opacity = 0.55
+	sun.directional_shadow_max_distance = 100.0
 	env_grp.add_child(sun)
 
 	var fill := DirectionalLight3D.new()
 	fill.name = "TombFillLight"
-	fill.rotation_degrees = Vector3(-38.0, 140.0, 0.0)
-	fill.light_color = Color(0.88, 0.72, 0.54)
-	fill.light_energy = 0.35
+	fill.rotation_degrees = Vector3(-35.0, 145.0, 0.0)
+	fill.light_color = Color(0.66, 0.48, 0.32)
+	fill.light_energy = 0.24
 	fill.shadow_enabled = false
 	env_grp.add_child(fill)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.09, 0.06, 0.04)
+	env.background_color = Color(0.03, 0.02, 0.015)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.48, 0.32)
-	env.ambient_light_energy = 0.72
+	env.ambient_light_color = Color(0.38, 0.28, 0.18)
+	env.ambient_light_energy = 0.52
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.20, 0.14, 0.08)
-	env.fog_density = 0.006
+	env.fog_light_color = Color(0.11, 0.07, 0.04)
+	env.fog_density = 0.0085
 	env.glow_enabled = true
-	env.glow_intensity = 0.45
+	env.glow_intensity = 0.65
+	env.glow_bloom = 0.18
 
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
@@ -153,117 +274,233 @@ func _run() -> void:
 	env_grp.add_child(we)
 
 	# -----------------------------------------------------------------
-	# 2. Kiến trúc Sân Đấu Hình Vuông 32m x 32m (x, z in [-16, +16])
+	# 2. Kiến trúc Sân Đấu Hình Vuông 40m x 40m, Tường Nam thật & Vực Chìm
 	# -----------------------------------------------------------------
 	var arch := Node3D.new()
 	arch.name = "Architecture"
 	root.add_child(arch)
 
-	var mat_floor := _make_stone_mat(Color(0.84, 0.70, 0.48), 0.24, 0.88)
-	var mat_carpet := _make_stone_mat(Color(0.62, 0.26, 0.18), 0.32, 0.82)
-	var mat_wall := _make_stone_mat(Color(0.76, 0.60, 0.39), 0.20, 0.86)
-	var mat_trim := _make_stone_mat(Color(0.88, 0.74, 0.50), 0.25, 0.82)
-	var mat_dark := _make_stone_mat(Color(0.55, 0.42, 0.27), 0.25, 0.90)
-	var mat_gold := _make_gold_mat(0.18)
+	# Vật liệu đá gạch cổ hơi cũ nứt theo không gian thế giới
+	var mat_floor := _make_stone_mat(Color(0.78, 0.64, 0.45), 0.24, 0.90, false, TEX_PAVING, true, 0.65, true)
+	var mat_carpet := _make_stone_mat(Color(0.52, 0.21, 0.14), 0.32, 0.88, false, TEX_PAVING, false, 0.0, true)
+	var mat_wall := _make_stone_mat(Color(0.74, 0.60, 0.42), 0.22, 0.92, true, TEX_BRICK_ALBEDO, true, 1.25, true, true)
+	var mat_trim := _make_stone_mat(Color(0.82, 0.68, 0.48), 0.24, 0.88, true, TEX_BRICK_ALBEDO, true, 0.90, false, true)
+	var mat_dark := _make_stone_mat(Color(0.42, 0.32, 0.22), 0.22, 0.94, true, TEX_BRICK_ALBEDO, true, 0.85, false)
+	var mat_chasm_stone := _make_stone_mat(Color(0.28, 0.21, 0.14), 0.20, 0.96, true, TEX_BRICK_ALBEDO, true, 0.80, false)
+	var mat_chasm_floor := _make_stone_mat(Color(0.18, 0.13, 0.09), 0.20, 0.96, false, TEX_PAVING, false, 0.0, true)
+	var mat_crack := StandardMaterial3D.new()
+	mat_crack.albedo_color = Color(0.18, 0.12, 0.07)
+	mat_crack.roughness = 0.96
+	var mat_gold := _make_gold_mat(0.10, true)
+	var mat_door_bronze := _make_stone_mat(Color(0.28, 0.19, 0.12), 0.35, 0.68, false, TEX_PAVING, true, 0.7)
+	var mat_door_gold := _make_gold_mat(0.30, false)
 	var mat_void := StandardMaterial3D.new()
 	mat_void.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat_void.albedo_color = Color(0.02, 0.015, 0.015)
+	mat_void.albedo_color = Color(0.015, 0.01, 0.01)
 
-	# Sàn đá chính 32m x 32m (mặt đi ở y = 0.0)
-	_add_static_box(arch, "ArenaFloor", Vector3(0.0, -0.5, 0.0), Vector3(32.0, 1.0, 32.0), mat_floor)
+	# Sàn đá chính 50m x 40m (kéo dài +25% về hướng Đông: x in [-20, +30], mặt đi ở y = 0.0)
+	_add_static_box(arch, "ArenaFloor", Vector3(5.0, -0.5, 0.0), Vector3(50.0, 1.0, 40.0), mat_floor)
 
-	# Thảm đá dẫn từ cổng Trái tới bệ mộ Phải & vòng tròn nghi lễ giữa sân
-	_add_mesh_box(arch, "CeremonialRunner", Vector3(-3.0, 0.015, 0.0), Vector3(22.0, 0.03, 4.4), mat_carpet)
-	_add_mesh_box(arch, "RunnerBorderN", Vector3(-3.0, 0.018, -2.35), Vector3(22.0, 0.035, 0.3), mat_gold)
-	_add_mesh_box(arch, "RunnerBorderS", Vector3(-3.0, 0.018, 2.35), Vector3(22.0, 0.035, 0.3), mat_gold)
+	# Thảm đá nối sát mép cửa Trái (-20.0) tới bệ mộ Phải (+20.6) & vòng tròn nghi lễ
+	_add_mesh_box(arch, "CeremonialRunner", Vector3(0.3, 0.015, 0.0), Vector3(40.6, 0.03, 5.0), mat_carpet)
+	_add_mesh_box(arch, "RunnerBorderN", Vector3(0.3, 0.018, -2.65), Vector3(40.6, 0.035, 0.32), mat_gold)
+	_add_mesh_box(arch, "RunnerBorderS", Vector3(0.3, 0.018, 2.65), Vector3(40.6, 0.035, 0.32), mat_gold)
 
 	var ring_center := MeshInstance3D.new()
 	ring_center.name = "ArenaMedallion"
 	var cyl_m := CylinderMesh.new()
-	cyl_m.top_radius = 5.4
-	cyl_m.bottom_radius = 5.6
+	cyl_m.top_radius = 6.75
+	cyl_m.bottom_radius = 7.0
 	cyl_m.height = 0.04
 	cyl_m.radial_segments = 24
 	ring_center.mesh = cyl_m
 	ring_center.material_override = mat_dark
-	ring_center.position = Vector3(-1.0, 0.02, 0.0)
+	ring_center.position = Vector3(4.0, 0.02, 0.0)
 	arch.add_child(ring_center)
 
 	var ring_gold := MeshInstance3D.new()
 	ring_gold.name = "ArenaMedallionRim"
 	var torus_m := TorusMesh.new()
-	torus_m.inner_radius = 4.6
-	torus_m.outer_radius = 5.1
+	torus_m.inner_radius = 5.75
+	torus_m.outer_radius = 6.35
 	torus_m.rings = 28
 	torus_m.ring_segments = 6
 	ring_gold.mesh = torus_m
 	ring_gold.material_override = mat_gold
-	ring_gold.position = Vector3(-1.0, 0.05, 0.0)
+	ring_gold.position = Vector3(4.0, 0.05, 0.0)
 	ring_gold.scale = Vector3(1.0, 0.12, 1.0)
 	arch.add_child(ring_gold)
 
-	# Tường Bắc (z = -16.6, cao 10m) & Tường Đông (x = +16.6, cao 10m)
-	_add_static_box(arch, "WallNorth", Vector3(0.0, 5.0, -16.6), Vector3(34.4, 10.0, 1.2), mat_wall)
-	_add_static_box(arch, "WallEast", Vector3(16.6, 5.0, 0.0), Vector3(1.2, 10.0, 34.4), mat_wall)
+	# Tường Bắc (z = -21.0, dài 54m, cao 24m) & Tường Đông (x = +31.0, kéo dài tới z = +46.6m, cao 24m + chân vách vực)
+	_add_static_box(arch, "WallNorth", Vector3(5.0, 4.5, -21.0), Vector3(54.0, 9.0, 2.0), mat_wall)
+	_add_static_box(arch, "WallNorthUpper", Vector3(5.0, 16.5, -21.0), Vector3(54.0, 15.0, 2.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 
-	# Tường Tây (-X, x = -16.6) chừa cửa vào rộng 5.6m ở chính giữa z in [-2.8, +2.8]
-	_add_static_box(arch, "WallWestNorth", Vector3(-16.6, 5.0, -9.7), Vector3(1.2, 10.0, 13.8), mat_wall)
-	_add_static_box(arch, "WallWestSouth", Vector3(-16.6, 5.0, 9.7), Vector3(1.2, 10.0, 13.8), mat_wall)
-	_add_static_box(arch, "WallWestLintel", Vector3(-16.6, 7.6, 0.0), Vector3(1.2, 4.8, 6.0), mat_wall)
-	_add_mesh_box(arch, "WestDoorBackdrop", Vector3(-17.4, 2.8, 0.0), Vector3(0.3, 5.8, 6.2), mat_void)
+	_add_static_box(arch, "WallEast", Vector3(31.0, 4.5, 12.3), Vector3(2.0, 9.0, 68.6), mat_wall)
+	_add_static_box(arch, "WallEastUpper", Vector3(31.0, 16.5, 12.3), Vector3(2.0, 15.0, 68.6), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_add_static_box(arch, "WallEastChasmSkirt", Vector3(31.0, -4.5, 33.3), Vector3(2.0, 9.0, 26.6), mat_chasm_stone)
 
-	# Tường Nam (+Z): thành thấp 1.6m (<= 2.0m chuẩn camera CLAUDE.md) + collider vô hình cao 8m chặn rơi
-	_add_static_box(arch, "WallSouthLowRim", Vector3(0.0, 0.8, 16.6), Vector3(34.4, 1.6, 1.2), mat_trim)
-	_add_mesh_box(arch, "WallSouthGoldTrim", Vector3(0.0, 1.65, 16.6), Vector3(34.5, 0.12, 1.26), mat_gold)
-	_add_static_box(arch, "WallSouthInvisibleClip", Vector3(0.0, 4.8, 16.6), Vector3(34.4, 8.0, 1.2), null, false)
+	# Tường Tây (-X, x = -21.0) cao 24m chừa cửa vào rộng 6.0m (z in [-3, +3], y in [0, 5.8]) + chân vách vực
+	_add_static_box(arch, "WallWestNorth", Vector3(-21.0, 4.5, -12.5), Vector3(2.0, 9.0, 19.0), mat_wall)
+	_add_static_box(arch, "WallWestNorthUpper", Vector3(-21.0, 16.5, -12.5), Vector3(2.0, 15.0, 19.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_add_static_box(arch, "WallWestSouth", Vector3(-21.0, 4.5, 24.8), Vector3(2.0, 9.0, 43.6), mat_wall)
+	_add_static_box(arch, "WallWestSouthUpper", Vector3(-21.0, 16.5, 24.8), Vector3(2.0, 15.0, 43.6), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_add_static_box(arch, "WallWestChasmSkirt", Vector3(-21.0, -4.5, 33.3), Vector3(2.0, 9.0, 26.6), mat_chasm_stone)
+	_add_static_box(arch, "WallWestLintel", Vector3(-21.0, 7.4, 0.0), Vector3(2.0, 3.2, 6.0), mat_wall)
+	_add_static_box(arch, "WallWestLintelUpper", Vector3(-21.0, 16.5, 0.0), Vector3(2.0, 15.0, 6.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 
-	# Đường phào chỉ vàng & trụ áp tường tạo chiều sâu kiến trúc Ai Cập trên tường Bắc & Đông
-	_add_mesh_box(arch, "WallNorthFrieze", Vector3(0.0, 6.8, -15.9), Vector3(31.8, 0.45, 0.25), mat_gold)
-	_add_mesh_box(arch, "WallEastFrieze", Vector3(15.9, 6.8, 0.0), Vector3(0.25, 0.45, 31.8), mat_gold)
-	for px in [-10.0, -3.5, 3.5, 10.0]:
-		_add_mesh_box(arch, "PilasterN_%s" % str(px), Vector3(px, 4.8, -15.85), Vector3(1.2, 9.6, 0.55), mat_trim)
-	for pz in [-10.0, -4.5, 4.5, 10.0]:
-		_add_mesh_box(arch, "PilasterE_%s" % str(pz), Vector3(15.85, 4.8, pz), Vector3(0.55, 9.6, 1.2), mat_trim)
+	# Hành lang tối phía sau cửa Tây (x in [-24, -20]) chứa bức tường vô hình trở về Sa Mạc
+	_add_static_box(arch, "WestDoorFloor", Vector3(-22.0, -0.5, 0.0), Vector3(4.0, 1.0, 6.6), mat_dark)
+	_add_static_box(arch, "WestDoorSideN", Vector3(-22.0, 3.0, -3.2), Vector3(4.0, 6.0, 0.4), mat_wall)
+	_add_static_box(arch, "WestDoorSideS", Vector3(-22.0, 3.0, 3.2), Vector3(4.0, 6.0, 0.4), mat_wall)
+	_add_static_box(arch, "WestDoorCeiling", Vector3(-22.0, 6.2, 0.0), Vector3(4.0, 0.4, 6.6), mat_wall)
+	_add_mesh_box(arch, "WestDoorBackdrop", Vector3(-23.8, 3.0, 0.0), Vector3(0.3, 6.0, 6.4), mat_void)
 
-	# Bệ Ngôi Mộ Pharaoh ở phía Đông (+X, tâm x = 11.5)
-	_add_static_box(arch, "TombDaisTier1", Vector3(11.6, 0.15, 0.0), Vector3(7.4, 0.30, 10.4), mat_trim)
-	_add_static_box(arch, "TombDaisTier2", Vector3(11.9, 0.425, 0.0), Vector3(6.4, 0.25, 8.8), mat_dark)
-	_add_mesh_box(arch, "TombDaisTrim1", Vector3(7.9, 0.31, 0.0), Vector3(0.18, 0.06, 10.45), mat_gold)
-	_add_mesh_box(arch, "TombDaisTrim2", Vector3(8.7, 0.56, 0.0), Vector3(0.18, 0.06, 8.85), mat_gold)
+	# Tường Nam thật chia 5 đoạn 10m (cao 2.4m, dày 1.2m): chỉ làm mờ đúng đoạn đang che Foxy khi áp sát
+	var south_xs := [-15.0, -5.0, 5.0, 15.0, 25.0]
+	for si in range(south_xs.size()):
+		var w_south := _add_static_box(arch, "WallSouth_%d" % si, Vector3(float(south_xs[si]), 1.2, 20.6), Vector3(10.0, 2.4, 1.2), mat_wall)
+		_add_mesh_box(w_south, "WallSouthCap", Vector3(0.0, 1.12, 0.0), Vector3(10.02, 0.22, 1.34), mat_trim)
+		_add_mesh_box(w_south, "WallSouthTrim", Vector3(0.0, 1.24, 0.0), Vector3(9.96, 0.12, 1.28), mat_gold)
+	_add_static_box(arch, "WallSouthInvisibleClip", Vector3(5.0, 5.0, 20.6), Vector3(54.0, 10.0, 1.2), null, false)
 
-	# Cổng cổ đại bên trái (-X) vừa bước vào + Cửa phong ấn khóa đấu trường khi mở mộ
+	# Vực hầm mộ giật bậc chìm sâu phía ngoài tường Nam (z = +20.6..+46.6) thay cho sàn phẳng
+	var chasm := Node3D.new()
+	chasm.name = "SunkenChasm"
+	chasm.add_to_group(&"xray_ignore")
+	arch.add_child(chasm)
+	_add_mesh_box(chasm, "ChasmDropWall", Vector3(5.0, -4.5, 20.6), Vector3(50.0, 9.0, 1.2), mat_chasm_stone)
+	_add_mesh_box(chasm, "ChasmTier1", Vector3(5.0, -5.8, 23.0), Vector3(50.0, 6.4, 3.8), mat_dark)
+	_add_mesh_box(chasm, "ChasmTier1Lip", Vector3(5.0, -2.55, 24.85), Vector3(50.0, 0.16, 0.30), mat_chasm_stone)
+	_add_mesh_box(chasm, "ChasmTier2", Vector3(5.0, -7.1, 27.2), Vector3(50.0, 3.8, 4.8), mat_chasm_stone)
+	_add_mesh_box(chasm, "ChasmFloor", Vector3(5.0, -8.7, 37.8), Vector3(54.0, 1.0, 17.0), mat_chasm_floor)
+	_add_mesh_box(chasm, "ChasmFarWall", Vector3(5.0, -2.5, 45.8), Vector3(54.0, 13.0, 1.6), mat_chasm_stone)
+	for bi in range(5):
+		var bx := -15.0 + float(bi) * 10.0
+		_add_mesh_box(chasm, "ChasmButtress_%d" % bi, Vector3(bx, -5.2, 23.8), Vector3(2.4, 7.2, 2.2), mat_chasm_stone)
+		_add_mesh_box(chasm, "ChasmRuinBlock_%d" % bi, Vector3(bx + 1.8, -6.2, 28.4), Vector3(2.6, 4.8, 2.4), mat_dark)
+
+	# Hệ cột kiến trúc ốp quanh 4 cạnh tường Bắc/Tây/Đông và trụ phân đoạn tường Nam
+	var wall_cols := Node3D.new()
+	wall_cols.name = "WallColumns"
+	arch.add_child(wall_cols)
+	var north_col_xs := [-19.2, -10.0, 0.0, 10.0, 20.0, 29.2]
+	for nci in range(north_col_xs.size()):
+		_add_wall_column(wall_cols, "WallCol_North_%d" % nci, Vector3(float(north_col_xs[nci]), 0.0, -19.2), 8.2, mat_trim, mat_wall, mat_gold)
+	_add_wall_column(wall_cols, "WallCol_West_N", Vector3(-19.2, 0.0, -10.0), 8.2, mat_trim, mat_wall, mat_gold)
+	_add_wall_column(wall_cols, "WallCol_West_S", Vector3(-19.2, 0.0, 10.0), 8.2, mat_trim, mat_wall, mat_gold)
+	_add_wall_column(wall_cols, "WallCol_East_N", Vector3(29.2, 0.0, -10.0), 8.2, mat_trim, mat_wall, mat_gold)
+	_add_wall_column(wall_cols, "WallCol_East_S", Vector3(29.2, 0.0, 10.0), 8.2, mat_trim, mat_wall, mat_gold)
+	_add_wall_column(wall_cols, "WallCol_EastTomb_N", Vector3(29.55, 0.0, -4.0), 8.2, mat_trim, mat_wall, mat_gold, Vector2(0.85, 1.15))
+	_add_wall_column(wall_cols, "WallCol_EastTomb_S", Vector3(29.55, 0.0, 4.0), 8.2, mat_trim, mat_wall, mat_gold, Vector2(0.85, 1.15))
+	var south_pier_xs := [-19.4, -10.0, 0.0, 10.0, 20.0, 29.4]
+	for spi in range(south_pier_xs.size()):
+		_add_south_wall_pier(wall_cols, "WallPier_South_%d" % spi, Vector3(float(south_pier_xs[spi]), 0.0, 20.6), mat_trim, mat_wall, mat_gold)
+
+	# 2 Cột Đền Ai Cập tự nhiên bất hoại ở góc Tây Bắc & Tây Nam để nấp khỏi Quang Pháo Mặt Trời 360° (Giai đoạn 2)
+	var cover_pillars := Node3D.new()
+	cover_pillars.name = "CoverPillars"
+	arch.add_child(cover_pillars)
+	for cp_spec in [
+		["CoverPillar_NW", Vector3(-10.5, 0.0, -10.5), 0.25],
+		["CoverPillar_SW", Vector3(-10.5, 0.0, 10.5), -0.45],
+	]:
+		var cp := COVER_PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+		cp.name = String(cp_spec[0])
+		cp.position = cp_spec[1]
+		cp.rotation.y = float(cp_spec[2])
+		cp.add_to_group(&"solar_cover_pillar", true)
+		cover_pillars.add_child(cp)
+
+	# Chi tiết phong hóa cổ đại: phào vàng đứt quãng & khe nứt gạch trên sàn/tường (không che hay cản va chạm)
+	var weathering := Node3D.new()
+	weathering.name = "Weathering"
+	weathering.add_to_group(&"xray_ignore")
+	arch.add_child(weathering)
+	for f_spec in [
+		["WallNorthFrieze_W", Vector3(-14.6, 7.4, -19.9), Vector3(6.2, 0.45, 0.25)],
+		["WallNorthFrieze_MidW", Vector3(-5.0, 7.4, -19.9), Vector3(6.8, 0.45, 0.25)],
+		["WallNorthFrieze_MidE", Vector3(15.0, 7.4, -19.9), Vector3(6.8, 0.45, 0.25)],
+		["WallNorthFrieze_E", Vector3(24.6, 7.4, -19.9), Vector3(6.2, 0.45, 0.25)],
+		["WallEastFrieze_N", Vector3(29.9, 7.4, -14.8), Vector3(0.25, 0.45, 6.4)],
+		["WallEastFrieze_Mid", Vector3(29.9, 7.4, 0.0), Vector3(0.25, 0.45, 5.2)],
+		["WallEastFrieze_S", Vector3(29.9, 7.4, 14.8), Vector3(0.25, 0.45, 6.4)],
+	]:
+		_add_mesh_box(weathering, String(f_spec[0]), f_spec[1], f_spec[2], mat_gold)
+
+	# Cụm vết nứt gãy ngắn (dạng nhánh 0.7..1.1m, mảnh) và phiến đá sậm cũ rải góc sân
+	var floor_cracks := [
+		[Vector3(-10.2, 0.004, -7.2), Vector3(0.95, 0.008, 0.045), Vector3(0.0, 0.38, 0.0)],
+		[Vector3(-9.4, 0.004, -6.7), Vector3(0.75, 0.008, 0.038), Vector3(0.0, -0.45, 0.0)],
+		[Vector3(5.6, 0.004, -11.4), Vector3(1.05, 0.008, 0.045), Vector3(0.0, -0.25, 0.0)],
+		[Vector3(6.4, 0.004, -10.8), Vector3(0.72, 0.008, 0.035), Vector3(0.0, 0.52, 0.0)],
+		[Vector3(-6.2, 0.004, 12.6), Vector3(1.10, 0.008, 0.045), Vector3(0.0, -0.32, 0.0)],
+		[Vector3(-5.3, 0.004, 13.0), Vector3(0.68, 0.008, 0.035), Vector3(0.0, 0.42, 0.0)],
+		[Vector3(14.8, 0.004, 8.8), Vector3(0.90, 0.008, 0.042), Vector3(0.0, 0.50, 0.0)],
+		[Vector3(15.5, 0.004, 9.3), Vector3(0.65, 0.008, 0.032), Vector3(0.0, -0.30, 0.0)],
+		[Vector3(16.2, 0.004, -10.6), Vector3(0.98, 0.008, 0.042), Vector3(0.0, 0.28, 0.0)],
+		[Vector3(17.0, 0.004, -10.0), Vector3(0.70, 0.008, 0.034), Vector3(0.0, -0.46, 0.0)],
+	]
+	for ci in range(floor_cracks.size()):
+		_add_mesh_box(weathering, "CrackFloor_%d" % ci, floor_cracks[ci][0], floor_cracks[ci][1], mat_crack, floor_cracks[ci][2], GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+	for slab_spec in [
+		["WornFloorSlab_0", Vector3(-12.5, 0.005, -14.2), Vector3(2.4, 0.010, 1.8), mat_dark],
+		["WornFloorSlab_1", Vector3(21.8, 0.005, -14.8), Vector3(2.1, 0.010, 2.2), mat_dark],
+		["WornFloorSlab_2", Vector3(-13.2, 0.005, 13.5), Vector3(2.6, 0.010, 1.9), mat_dark],
+		["WornFloorSlab_3", Vector3(19.4, 0.005, 14.4), Vector3(2.0, 0.010, 2.4), mat_dark],
+		["WornFloorSlab_4", Vector3(11.6, 0.005, -13.6), Vector3(2.2, 0.010, 2.0), mat_dark],
+	]:
+		_add_mesh_box(weathering, String(slab_spec[0]), slab_spec[1], slab_spec[2], slab_spec[3], Vector3.ZERO, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+	# Bệ Ngôi Mộ Pharaoh ở phía Đông (+X, tâm x = 24.8)
+	_add_static_box(arch, "TombDaisTier1", Vector3(24.8, 0.15, 0.0), Vector3(8.4, 0.30, 12.0), mat_trim)
+	_add_static_box(arch, "TombDaisTier2", Vector3(25.1, 0.425, 0.0), Vector3(7.2, 0.25, 10.2), mat_dark)
+	_add_mesh_box(arch, "TombDaisTrim1", Vector3(20.6, 0.31, 0.0), Vector3(0.18, 0.06, 12.05), mat_gold)
+	_add_mesh_box(arch, "TombDaisTrim2", Vector3(21.5, 0.56, 0.0), Vector3(0.18, 0.06, 10.25), mat_gold)
+
+	# Cổng cổ đại bên trái (-X) & Cửa 2 cánh đóng chặt khi Boss thức tỉnh
 	var entry_arch := PURPLE_GATE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 	entry_arch.name = "EntranceArch"
-	entry_arch.position = Vector3(-15.7, 0.0, 0.0)
+	entry_arch.position = Vector3(-19.8, 0.0, 0.0)
 	entry_arch.rotation.y = PI * 0.5
 	arch.add_child(entry_arch)
 
-	var seal_mat := _make_glow_mat(Color(0.95, 0.62, 0.18, 0.72), 1.8, 0.72)
-	var seal_gate := _add_static_box(arch, "EntranceSealGate", Vector3(-15.2, 2.5, 0.0), Vector3(0.45, 5.0, 4.8), seal_mat)
-	seal_gate.visible = false
+	# Hộp tường đá hai bên cổng để giấu gọn 2 cánh cửa khi đang mở
+	_add_static_box(arch, "DoorPocketN", Vector3(-19.55, 2.75, -4.45), Vector3(0.90, 5.5, 3.2), mat_wall)
+	_add_static_box(arch, "DoorPocketS", Vector3(-19.55, 2.75, 4.45), Vector3(0.90, 5.5, 3.2), mat_wall)
 
-	# Trang trí cột, tượng Pharaoh, đuốc và chậu lửa
+	var doors_grp := Node3D.new()
+	doors_grp.name = "EntranceDoubleDoors"
+	doors_grp.position = Vector3(-19.55, 0.0, 0.0)
+	arch.add_child(doors_grp)
+	var door_left := _add_boss_door(doors_grp, "EntranceDoorLeft", Vector3(0.0, 2.6, -4.35), mat_door_bronze, mat_door_gold, mat_trim, 1.0)
+	var door_right := _add_boss_door(doors_grp, "EntranceDoorRight", Vector3(0.0, 2.6, 4.35), mat_door_bronze, mat_door_gold, mat_trim, -1.0)
+
+	# Tường vô hình phong ấn khu vực Ngôi Mộ tại x = +19.8 (vô hình hoàn toàn: không mesh, chỉ collider bật khi Boss thức tỉnh)
+	var tomb_seal_wall := StaticBody3D.new()
+	tomb_seal_wall.name = "TombSealWall"
+	tomb_seal_wall.position = Vector3(19.8, 0.0, 0.0)
+	tomb_seal_wall.visible = false
+	tomb_seal_wall.add_to_group(&"xray_ignore")
+	arch.add_child(tomb_seal_wall)
+
+	var ts_col := CollisionShape3D.new()
+	ts_col.name = "CollisionShape3D"
+	var ts_box := BoxShape3D.new()
+	ts_box.size = Vector3(0.6, 9.0, 40.0)
+	ts_col.shape = ts_box
+	ts_col.position = Vector3(0.0, 4.5, 0.0)
+	ts_col.disabled = true
+	tomb_seal_wall.add_child(ts_col)
+
+	# Trang trí CHỈ giữ quanh khu vực Ngôi Mộ Pharaoh (đã bỏ sạch torch/statue/pillar rải trên sân)
 	var decor := Node3D.new()
 	decor.name = "Decor"
 	root.add_child(decor)
 
-	for p_pos in [
-		["CornerPillar_NW", Vector3(-13.2, 0.0, -13.2)],
-		["CornerPillar_NE", Vector3(13.2, 0.0, -13.2)],
-		["CornerPillar_SW", Vector3(-13.2, 0.0, 12.8)],
-		["CornerPillar_SE", Vector3(13.2, 0.0, 12.8)],
-	]:
-		var pil := PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-		pil.name = p_pos[0]
-		pil.position = p_pos[1]
-		pil.scale = Vector3(1.15, 1.35, 1.15)
-		decor.add_child(pil)
-
 	for st_spec in [
-		["Statue_TombN", Vector3(8.5, 0.0, -7.2), -PI * 0.5],
-		["Statue_TombS", Vector3(8.5, 0.0, 7.2), -PI * 0.5],
-		["Statue_NorthWallW", Vector3(-4.5, 0.0, -13.6), 0.0],
-		["Statue_NorthWallE", Vector3(4.5, 0.0, -13.6), 0.0],
+		["Statue_TombN", Vector3(21.4, 0.0, -7.8), -PI * 0.5],
+		["Statue_TombS", Vector3(21.4, 0.0, 7.8), -PI * 0.5],
 	]:
 		var st := STATUE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		st.name = st_spec[0]
@@ -272,12 +509,8 @@ func _run() -> void:
 		decor.add_child(st)
 
 	for t_spec in [
-		["Torch_GateN", Vector3(-14.2, 0.0, -3.5)],
-		["Torch_GateS", Vector3(-14.2, 0.0, 3.5)],
-		["Torch_HallN", Vector3(-3.5, 0.0, -13.8)],
-		["Torch_HallE", Vector3(3.5, 0.0, -13.8)],
-		["Torch_TombN", Vector3(7.4, 0.0, -4.4)],
-		["Torch_TombS", Vector3(7.4, 0.0, 4.4)],
+		["Torch_TombN", Vector3(20.2, 0.0, -4.8)],
+		["Torch_TombS", Vector3(20.2, 0.0, 4.8)],
 	]:
 		var tr := TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		tr.name = t_spec[0]
@@ -285,19 +518,24 @@ func _run() -> void:
 		decor.add_child(tr)
 
 	for bz_spec in [
-		["Brazier_TombN", Vector3(9.6, 0.55, -3.4)],
-		["Brazier_TombS", Vector3(9.6, 0.55, 3.4)],
+		["Brazier_TombN", Vector3(22.6, 0.55, -3.6)],
+		["Brazier_TombS", Vector3(22.6, 0.55, 3.6)],
 	]:
 		var bz := BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		bz.name = bz_spec[0]
 		bz.position = bz_spec[1]
 		decor.add_child(bz)
 
-	# Ánh sáng điểm ấm quanh cổng & ngôi mộ
+	# Ánh sáng lửa đuốc hổ phách ấm vừa đủ sáng rõ đều khắp sân đấu 50m, ngôi mộ & khe vực sâu
 	for l_spec in [
-		["Light_Entrance", Vector3(-12.5, 3.8, 0.0), Color(0.55, 0.78, 1.0), 1.8, 12.0],
-		["Light_Center", Vector3(0.0, 5.8, 0.0), Color(1.0, 0.80, 0.45), 2.4, 22.0],
-		["Light_TombAmbient", Vector3(10.5, 4.2, 0.0), Color(1.0, 0.68, 0.25), 2.6, 15.0],
+		["Light_Entrance", Vector3(-16.5, 4.2, 0.0), Color(0.96, 0.58, 0.24), 3.0, 18.0, 1.2],
+		["Light_ArenaWest", Vector3(-7.0, 6.2, 0.0), Color(0.96, 0.60, 0.26), 2.2, 22.0, 1.3],
+		["Light_Center", Vector3(4.0, 7.2, 0.0), Color(0.96, 0.62, 0.28), 3.8, 34.0, 1.3],
+		["Light_ArenaEast", Vector3(14.5, 6.2, 0.0), Color(0.96, 0.60, 0.26), 2.4, 22.0, 1.3],
+		["Light_TombAmbient", Vector3(23.8, 4.4, 0.0), Color(1.0, 0.58, 0.20), 4.8, 23.0, 1.2],
+		["Light_TombTorchN", Vector3(20.2, 2.8, -4.8), Color(1.0, 0.52, 0.16), 2.9, 15.0, 1.3],
+		["Light_TombTorchS", Vector3(20.2, 2.8, 4.8), Color(1.0, 0.52, 0.16), 2.9, 15.0, 1.3],
+		["Light_ChasmGlow", Vector3(5.0, -4.2, 27.5), Color(0.50, 0.30, 0.14), 2.4, 38.0, 1.1],
 	]:
 		var l := OmniLight3D.new()
 		l.name = l_spec[0]
@@ -305,6 +543,7 @@ func _run() -> void:
 		l.light_color = l_spec[2]
 		l.light_energy = float(l_spec[3])
 		l.omni_range = float(l_spec[4])
+		l.omni_attenuation = float(l_spec[5])
 		decor.add_child(l)
 
 	# -----------------------------------------------------------------
@@ -312,7 +551,7 @@ func _run() -> void:
 	# -----------------------------------------------------------------
 	var tomb := Node3D.new()
 	tomb.name = "BossSarcophagus"
-	tomb.position = Vector3(11.6, 0.55, 0.0)
+	tomb.position = Vector3(24.8, 0.55, 0.0)
 	root.add_child(tomb)
 
 	var sarc_base := StaticBody3D.new()
@@ -372,10 +611,10 @@ func _run() -> void:
 	sw_mesh.visible = false
 	tomb.add_child(sw_mesh)
 
-	# Vùng Trigger khi Foxy tiến lại gần nửa phải sân đấu (x >= 1.5)
+	# Vùng Trigger khi Foxy tiến lại gần nửa phải sân đấu (x >= 14.0)
 	var trigger := Area3D.new()
 	trigger.name = "TombTriggerZone"
-	trigger.position = Vector3(7.0, 1.8, 0.0)
+	trigger.position = Vector3(20.0, 1.8, 0.0)
 	trigger.collision_layer = 0
 	trigger.collision_mask = 3
 	root.add_child(trigger)
@@ -383,56 +622,67 @@ func _run() -> void:
 	var t_cs := CollisionShape3D.new()
 	t_cs.name = "CollisionShape3D"
 	var t_box := BoxShape3D.new()
-	t_box.size = Vector3(11.0, 3.8, 22.0)
+	t_box.size = Vector3(12.0, 3.8, 30.0)
 	t_cs.shape = t_box
 	trigger.add_child(t_cs)
 
 	# -----------------------------------------------------------------
-	# 4. Gameplay: Boss, Victory Chest, Return Portal, SpawnPoint, Player, HUD, KillZone
+	# 4. Gameplay: Boss, Victory Chest, Tường vô hình trở về, SpawnPoint, Player, HUD, KillZone
 	# -----------------------------------------------------------------
 	var gp := Node3D.new()
 	gp.name = "Gameplay"
 	root.add_child(gp)
 
 	var boss: CharacterBody3D = S_BOSS.new()
-	boss.name = "SandstoneGolemBoss"
-	boss.position = Vector3(11.6, 0.2, 0.0)
+	boss.name = "PharaohKhafraBoss"
+	boss.position = Vector3(24.8, 0.2, 0.0)
 	boss.rotation.y = -PI * 0.5
 	gp.add_child(boss)
 
 	var chest := GOLD_CHEST_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	chest.name = "BossVictoryChest"
-	chest.position = Vector3(10.6, 0.55, -3.1)
+	chest.position = Vector3(24.8, 0.55, 3.3)
 	chest.rotation.y = -PI * 0.5
 	chest.set("amber", 100)
 	chest.set("heal", true)
 	chest.set("label_text", "Kho Báu Pharaoh")
 	gp.add_child(chest)
 
-	var ret_portal := PORTAL_GOAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Area3D
+	# Tường vô hình ở cửa hầm Tây (-X) quay về desert_region_v3 (mở sẵn ban đầu, tự khóa khi boss tỉnh dậy)
+	var ret_portal := Area3D.new()
 	ret_portal.name = "ReturnPortal"
-	ret_portal.position = Vector3(-14.2, 0.0, 0.0)
-	ret_portal.rotation.y = PI * 0.5
+	ret_portal.position = Vector3(-21.8, 0.0, 0.0)
+	ret_portal.collision_layer = 0
+	ret_portal.collision_mask = 3
 	ret_portal.set_script(S_BOSS_PORTAL)
-	ret_portal.set("start_active", false)
+	ret_portal.set("start_active", true)
+	ret_portal.set("invisible_trigger", true)
 	ret_portal.set("target_scene_path", "res://levels/desert/desert_region_v3.tscn")
 	ret_portal.set("transition_message", "Rời Lăng Mộ trở về Sa Mạc...")
 	gp.add_child(ret_portal)
 
+	var rp_cs := CollisionShape3D.new()
+	rp_cs.name = "CollisionShape3D"
+	var rp_box := BoxShape3D.new()
+	rp_box.size = Vector3(1.2, 5.8, 5.8)
+	rp_cs.shape = rp_box
+	rp_cs.position = Vector3(0.0, 2.9, 0.0)
+	ret_portal.add_child(rp_cs)
+
 	var kz: Area3D = S_KILL.new()
 	kz.name = "KillZone"
-	kz.position = Vector3(0.0, -8.0, 0.0)
+	kz.position = Vector3(5.0, -8.0, 0.0)
 	gp.add_child(kz)
 	var kz_cs := CollisionShape3D.new()
 	kz_cs.name = "CollisionShape3D"
 	var kz_box := BoxShape3D.new()
-	kz_box.size = Vector3(80.0, 4.0, 80.0)
+	kz_box.size = Vector3(120.0, 4.0, 100.0)
 	kz_cs.shape = kz_box
 	kz.add_child(kz_cs)
 
 	var spawn := Marker3D.new()
 	spawn.name = "SpawnPoint"
-	spawn.position = Vector3(-11.5, 0.25, 0.0)
+	spawn.position = Vector3(-14.5, 0.25, 0.0)
 	gp.add_child(spawn)
 
 	var hud := CanvasLayer.new()
@@ -459,7 +709,10 @@ func _run() -> void:
 	ctrl.set("tomb_glow_light_path", ctrl.get_path_to(tomb_light))
 	ctrl.set("tomb_shockwave_path", ctrl.get_path_to(sw_mesh))
 	ctrl.set("boss_path", ctrl.get_path_to(boss))
-	ctrl.set("entrance_seal_path", ctrl.get_path_to(seal_gate))
+	ctrl.set("entrance_door_left_path", ctrl.get_path_to(door_left))
+	ctrl.set("entrance_door_right_path", ctrl.get_path_to(door_right))
+	ctrl.set("tomb_seal_wall_path", ctrl.get_path_to(tomb_seal_wall))
+	ctrl.set("boss_emerge_target", Vector3(17.8, 0.0, 0.0))
 	ctrl.set("victory_chest_path", ctrl.get_path_to(chest))
 	ctrl.set("return_portal_path", ctrl.get_path_to(ret_portal))
 

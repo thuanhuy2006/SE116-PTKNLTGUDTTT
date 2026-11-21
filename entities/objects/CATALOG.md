@@ -38,7 +38,7 @@
 | `sandstone_boulder` | `entities/objects/desert/sandstone_boulder.tscn` | 2.63 × 2.02 × 1.49 | Có | `.gd/.tres` | Tảng đá sa thạch |
 | `sandstone_pillar` | `entities/objects/desert/sandstone_pillar.tscn` | 1.95 × 2.80 × 1.74 | Có | `.gd/.tres` | Trụ đá sa thạch tự nhiên |
 | `ruin_pillar` | `entities/objects/desert/ruin_pillar.tscn` | 1.26 × 3.55 × 1.26 | Có | `.gd/.tres` | Cột tàn tích |
-| `pyramid_statue` | `entities/objects/desert/pyramid_statue.tscn` | 1.40 × 3.58 × 1.55 | Có | `.gd/.tres` | Tượng Anubis Kim Tự Tháp |
+| `pyramid_statue` | `entities/objects/desert/pyramid_statue.tscn` | 1.40 × 3.56 × 1.54 | Có | `.blend/.glb` + texture riêng | Tượng Anubis Kim Tự Tháp điêu khắc lại qua Blender |
 | `palm_tree_3d` | `entities/objects/desert/palm_tree_3d.tscn` | 3.69 × 4.62 × 4.00 | Có | `.gd/.tres` | Cây cọ đơn 3D |
 | `palm_twin_3d` | `entities/objects/desert/palm_twin_3d.tscn` | 4.87 × 5.12 × 4.11 | Có | `.gd/.tres` | Cây cọ đôi 3D |
 | `desert_tree` | `entities/objects/desert/desert_tree.tscn` | 3.69 × 4.62 × 4.00 | Có | `.gd/.tres` | Cây sa mạc |

@@ -33,10 +33,10 @@ func _run_test() -> void:
 		return
 
 	print("  ✓ Kích thước lưới: %d × %d, spacing = %.2f" % [tdata.width, tdata.depth, tdata.spacing])
-	assert(tdata.width == 577, "tdata.width phải là 577")
-	assert(tdata.depth == 449, "tdata.depth phải là 449")
-	assert(tdata.heights.size() == 577 * 449, "heights size phải là 577*449")
-	assert(tdata.splat.size() == 577 * 449 * 3, "splat size phải là 577*449*3")
+	assert(tdata.width == L.FW, "tdata.width phải là %d" % L.FW)
+	assert(tdata.depth == L.FD, "tdata.depth phải là %d" % L.FD)
+	assert(tdata.heights.size() == L.FW * L.FD, "heights size phải là FW*FD")
+	assert(tdata.splat.size() == L.FW * L.FD * 3, "splat size phải là FW*FD*3")
 
 	# Kiểm tra cao độ Quiz 1 Pit floor (~5.8m)
 	var q1_h := tdata.height_at(74.0, -28.0)
@@ -134,19 +134,27 @@ func _run_test() -> void:
 				var hshape: HeightMapShape3D = shape_col.shape
 				print("  ✓ HeightMapShape3D hợp lệ (%d × %d)" % [hshape.map_width, hshape.map_depth])
 
-	# 5. Kiểm tra Đại Kim Tự Tháp và cao độ đỉnh
-	print("[5/6] Kiểm tra PyramidSteppedShell...")
+	# 5. Kiểm tra Đại Kim Tự Tháp 3x và nền thềm phẳng 7.0m
+	print("[5/6] Kiểm tra PyramidSteppedShell 3x...")
 	var pyramid := root.find_child("pyramid_stepped_shell", true, false) as Node3D
 	if pyramid == null:
 		push_error("Không tìm thấy node pyramid_stepped_shell trong scene!")
 		success = false
 	else:
 		print("  ✓ pyramid_stepped_shell đặt tại %s" % str(pyramid.position))
-		# Base ở y = 7.0, chiều cao kim tự tháp là 8.0m -> đỉnh ở y = 15.0m
-		var summit_y: float = pyramid.position.y + 8.0
-		print("  ✓ Cao độ đỉnh Kim Tự Tháp: %.2fm (kỳ vọng 15.0m)" % summit_y)
-		if absf(summit_y - 15.0) > 0.1:
-			push_error("Đỉnh Kim Tự Tháp sai cao độ: %.2f thay vì 15.0m" % summit_y)
+		if pyramid.position.distance_to(L.PYRAMID_POS) > 0.2:
+			push_error("Kim Tự Tháp sai vị trí: %s thay vì %s" % [str(pyramid.position), str(L.PYRAMID_POS)])
+			success = false
+		for pad_pt in [Vector2(105.0, -4.0), Vector2(122.0, -4.0), Vector2(156.0, -4.0), Vector2(190.0, -4.0), Vector2(156.0, -38.0), Vector2(156.0, 30.0)]:
+			var py := tdata.height_at(pad_pt.x, pad_pt.y)
+			if absf(py - 7.0) > 0.15:
+				push_error("Nền móng Kim Tự Tháp tại %s sai cao độ: %.2fm (kỳ vọng 7.0m)" % [str(pad_pt), py])
+				success = false
+		var p_vis := pyramid.get_node_or_null("Visual") as MeshInstance3D
+		var apex_y: float = pyramid.position.y + (p_vis.mesh.get_aabb().size.y if (p_vis != null and p_vis.mesh != null) else 46.0)
+		print("  ✓ Cao độ chóp Kim Tự Tháp 3x: %.2fm (kỳ vọng ~53.0m)" % apex_y)
+		if absf(apex_y - 53.0) > 0.5:
+			push_error("Chóp Kim Tự Tháp sai cao độ: %.2fm thay vì ~53.0m" % apex_y)
 			success = false
 
 	# 6. Kiểm tra MultiMeshInstance3D trong decor scene
@@ -329,9 +337,9 @@ func _run_test() -> void:
 
 	# Stage 1: Tạm bỏ kiểm tra NW_LOCKED_CANYON trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 
-	# 7e. 12 Arenas (Stage 3: bật lại Arena02_VungTrungTayBac) + Terraces + Vùng Trũng Tây-Bắc + Khu 17 QuangTruongCapTruot
-	if L.ARENAS.size() != 12:
-		push_error("ARENAS phải có đủ 12 đấu trường trong Stage 3, hiện có %d" % L.ARENAS.size())
+	# 7e. 11 Arenas (Stage 3: gỡ Arena06 đỉnh Kim Tự Tháp, đánh boss ở scene riêng) + Terraces + Vùng Trũng Tây-Bắc + Khu 17 QuangTruongCapTruot
+	if L.ARENAS.size() != 11:
+		push_error("ARENAS phải có đủ 11 đấu trường trong Stage 3, hiện có %d" % L.ARENAS.size())
 		success = false
 	for ar in L.ARENAS:
 		var ar_id: String = ar[0]
@@ -339,8 +347,6 @@ func _run_test() -> void:
 		var az: float = float(ar[2])
 		var a_rad: float = float(ar[3])
 		var exp_y := L.y_from_h(int(ar[4]))
-		if ar_id == "Arena06_PyramidSummitBoss":
-			continue
 		var yc := tdata.height_at(ax, az)
 		if absf(yc - exp_y) > 0.15:
 			push_error("%s sai cao độ %.2fm (kỳ vọng %.2fm)" % [ar_id, yc, exp_y])
@@ -394,7 +400,7 @@ func _run_test() -> void:
 					push_error("Decor solid %s (%s) đè vào Secret enclosure interior!" % [ch.name, str(p2)])
 					success = false
 				if p2.distance_to(Geometry2D.get_closest_point_to_segment(p2, z_a, z_b)) < z_hw:
-					push_error("Decor solid %s (%s) chắn hành lang Zipline!" % [ch.name, str(p2)])
+					push_error("Decor solid %s (%s) chắn tiền sảnh cửa Kim Tự Tháp!" % [ch.name, str(p2)])
 					success = false
 				if p2.x >= -85.5 and p2.x <= -44.5 and p2.y >= -63.0 and p2.y <= -49.5:
 					push_error("Decor solid %s (%s) chắn hành lang AqueductGunPuzzle!" % [ch.name, str(p2)])
@@ -404,7 +410,7 @@ func _run_test() -> void:
 						push_error("Decor solid %s (%s) đè vào %s!" % [ch.name, str(p2), sc[0]])
 						success = false
 	decor_chk.free()
-	print("  ✓ Decor Solid sạch 100%% quanh 12 Arenas (Stage 3), Đảo, Secret/NWBasin, Aqueduct, Braziers, Zipline & Puzzle Terraces")
+	print("  ✓ Decor Solid sạch 100%% quanh 11 Arenas (Stage 3), Đảo, Secret/NWBasin, Aqueduct, Braziers, Tiền sảnh Kim Tự Tháp & Puzzle Terraces")
 
 	# 7g. Thác nước SongBac: bờ đất tầng trên ôm hết đầu thác (không hở cánh nước lơ lửng) & FlowWater trên không thò quá mép thác
 	var fall_specs := [
