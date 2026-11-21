@@ -148,3 +148,7 @@ wind_strength={
 "type": "float",
 "value": 0.4
 }
+xray_player_pos={
+"type": "vec3",
+"value": Vector3(0, -1000, 0)
+}

@@ -5,6 +5,8 @@ extends Area3D
 ## Tự dựng hình khi chạy (không cần scene riêng): bình đỏ nhỏ xoay, bật lên khi rơi ra.
 
 @export_range(0.0, 1.0) var heal_ratio := 0.25
+## Nếu > 0 thì hồi chính xác số máu cố định này thay vì tính theo tỉ lệ `heal_ratio`
+@export var flat_heal_amount: int = 0
 ## Tự biến mất sau bấy nhiêu giây (0 = không biến mất)
 @export var lifetime := 20.0
 
@@ -87,7 +89,7 @@ func _on_body(b: Node3D) -> void:
 	if h == null:
 		return
 	_taken = true
-	var amount := maxi(1, roundi(float(h.max_hp) * heal_ratio))
+	var amount := flat_heal_amount if flat_heal_amount > 0 else maxi(1, roundi(float(h.max_hp) * heal_ratio))
 	h.hp = mini(h.hp + amount, h.max_hp)
 	h.changed.emit(h.hp, h.max_hp)
 	get_tree().call_group("hud", "flash_message", "+%d máu" % amount, 1.0)

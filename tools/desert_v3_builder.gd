@@ -212,6 +212,21 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_fill_ground_rect(-32.0, -5.0, -14.0, 9.5, 4, true)    # Thềm Tháp Canh Cổ (h=4, 9.0m) tới sát mép trên cầu thang z=9.5
 	_fill_ground_rect(-11.5, -59.0, 4.5, -43.0, 5, false) # Thềm Thác Nước Đền (h=5, 11.0m)
 	_fill_ground_rect(1.0, -78.5, 29.0, -59.5, 6, true)   # Thềm Đền Cổ Sa Thạch (h=6, 13.0m)
+	_fill_ground_rect(-63.5, 18.0, -27.0, 33.0, 2, false)  # Thềm trên Cồn Cát bên trái cầu thang (h=2, y=5.0m)
+	_fill_ground_rect(-27.0, 23.0, -15.5, 33.0, 2, false)  # Thềm trên bên phải cầu thang tới sát vách tường tròn (h=2, y=5.0m)
+	_fill_ground_rect(-63.5, 33.0, -11.0, 41.0, 1, false)  # Thềm dưới làm phẳng toàn bộ vùng xanh lá bên phải cầu thang (h=1, y=3.0m)
+	_fill_ground_rect(-15.5, 25.0, -11.0, 33.0, 1, false)  # Hành lang thấp sát tường tròn để nối liền vách đá lên trên (h=1, y=3.0m)
+	_fill_ground_rect(-76.0, 2.0, -52.0, 8.5, 4, false)    # Lấp liền mạch dải vách CanyonWalls phía Bắc Cổng Làng (h=4, y=9.0m)
+	_fill_ground_rect(-72.0, 18.0, -63.5, 50.0, 1, false)  # Nền phẳng h=1 (3.0m) phía Tây 2 cánh Cổng Làng (chừa sườn dốc mượt z=8.5..18.0)
+	_fill_ground_rect(-63.5, 33.0, -45.0, 50.0, 1, false)  # Nền phẳng h=1 (3.0m) phía Đông cánh Nam Cổng Làng tới bờ sông
+	_fill_ground_rect(-76.0, 56.0, -38.0, 84.0, 1, false)  # Nền tự nhiên h=1 (3.0m) bao quanh đồi Secret 01 tách biệt
+	_fill_ground_rect(-53.0, 64.5, -45.0, 75.5, 2, false)  # Thềm phẳng h=2 (5.0m) trước cửa Secret 01 tới đỉnh Stair_0
+	_fill_ground_rect(-1.0, -25.5, 23.5, 6.0, 2, false)    # Thềm phẳng h=2 (5.0m) phía Đông SongBac_T2 tới chân vách Cao nguyên Tàn tích
+	_fill_ground_rect(-100.0, -68.0, -39.5, -10.0, 0, false) # Đáy Lòng Chảo Tây-Bắc đồng nhất h=0 (y=1.0m)
+	_fill_ground_rect(-95.0, -72.0, -75.0, -66.0, 0, false) # Sân tiếp cận cửa Hang Phía Bắc hướng Nam & Bánh Xe Nước (h=0, y=1.0m)
+	_fill_ground_rect(-39.5, -36.0, -30.5, -10.0, 0, false)  # Hành lang lối vào Đông-Nam Lòng Chảo h=0 (y=1.0m) tới chân thang x=-30.5
+	_fill_ground_rect(-45.5, -64.0, -34.0, -56.0, 3, false)  # Thềm vách đá Đông-Bắc (h=3, y=7.0m) đỡ suối nguồn máng nước tới x=-45.5
+	_fill_ground_rect(-27.0, -50.0, -21.0, -40.0, 3, false)  # Chiếu nghỉ đỉnh cầu thang Đông-Bắc nối phẳng Bridge_SongBac_Upper (h=3, y=7.0m)
 
 	# 3. Đường mòn (đã chia tách theo từng bậc cao độ)
 	for p in L.PATHS:
@@ -219,28 +234,60 @@ func _build_fine(save_to_disk: bool = true) -> void:
 		var is_paving: bool = (p[4] == "paving")
 		_fline(pts, p[2], K_GROUND, p[1], 0, is_paving)
 
-	# Bảo đảm nền h=3 phẳng cho hố Quiz & móng Kim Tự Tháp với viền Thềm hữu cơ
+	# Bảo đảm nền h=3 phẳng cho hố Quiz & móng Kim Tự Tháp 3x với viền Thềm hữu cơ (tránh tràn xuống Quảng Trường h=2)
 	_fill_ground_rect(L.QUIZ1_PIT.position.x - 1.5, L.QUIZ1_PIT.position.y - 1.5, L.QUIZ1_PIT.end.x + 1.5, L.QUIZ1_PIT.end.y + 1.5, 3, true)
 	_fill_ground_rect(L.QUIZ2_PIT.position.x - 1.5, L.QUIZ2_PIT.position.y - 1.5, L.QUIZ2_PIT.end.x + 1.5, L.QUIZ2_PIT.end.y + 1.5, 3, true)
-	_fill_ground_rect(96.0, -18.0, 126.0, 10.0, 3, false)
+	_fill_ground_rect(92.0, -45.0, 202.0, 34.5, 3, false)
+	_fill_ground_rect(98.0, 36.5, 123.0, 54.0, 2, false)
 
 	# Đánh dấu gạch lát paving hữu cơ cho các khu trung tâm kiến trúc
 	_mark_splat_blob(-78, 36, 12, 10, 102, true) # Làng
 	_mark_splat_blob(14, -68, 17, 11, 412, true) # Đền Cổ
 	_mark_splat_blob(42, -4, 17, 17, 501, true)  # Cao Nguyên Tàn Tích
 	_mark_splat_blob(92, -4, 42, 32, 503, true)  # Thềm Kim Tự Tháp - Trung tâm
-	_mark_splat_blob(118, -4, 22, 22, 507, true) # Thềm Kim Tự Tháp - Phía Đông
+	_mark_splat_blob(156, -4, 48, 42, 507, true) # Thềm Kim Tự Tháp 3x - Phía Đông
 	_mark_splat_blob(74, -26, 20, 19, 505, true) # Thềm Kim Tự Tháp - Cánh Quiz 1
 	_mark_splat_blob(74, 18, 20, 19, 506, true)  # Thềm Kim Tự Tháp - Cánh Quiz 2
+	_mark_splat_blob(-61.5, 70.0, 5.5, 4.2, 106, true) # Gạch lát sa thạch cổ trong hốc Secret 01
 
-	# Đánh dấu đất nứt dirt cho Trại cướp & Hẻm núi
-	_mark_splat_blob(45, 56, 15, 13, 303, false) # Trại cướp
-	_mark_splat_blob(-40, -16, 26, 10, 402, false) # Hẻm núi
+	# Đánh dấu đất nứt dirt cho Trại cướp & hẻm nối
+	_mark_splat_blob(64, 56, 15, 13, 303, false) # Trại cướp
+	_mark_splat_blob(-51.0, 70.0, 6.5, 4.5, 112, false) # Đất nứt tại thềm trước và cửa Secret 01
+	_mark_splat_blob(42.5, 23.5, 5.0, 3.8, 309, false) # Đất nứt chân cầu thang Ốc Đảo -> Cao nguyên Tàn tích
+	_mark_splat_blob(8.0, -12.5, 5.2, 4.5, 209, false) # Đất nứt sân trung tâm phía Đông SongBac_T2
 
 	# 4. Nước (suối, sông, hồ)
 	for w in L.WATERS:
 		var pts: PackedVector2Array = waters[w[0]]
 		_fwater_line(pts, w[3], w[1], w[2])
+
+	# Lòng phễu thu hẹp nối từ SongBac_AqueductFeed (-42.0) vào miệng AqueductSluiceGate (-45.5), khóa bờ h=3 ôm sát vách phễu
+	var f_i0 := maxi(0, floori((-45.5 - L.OX) / L.FS))
+	var f_i1 := mini(_fw - 1, ceili((-42.0 - L.OX) / L.FS))
+	var f_j0 := maxi(0, floori((-64.0 - L.OZ) / L.FS))
+	var f_j1 := mini(_fd - 1, ceili((-56.0 - L.OZ) / L.FS))
+	for j in range(f_j0, f_j1 + 1):
+		var pz := _fz(j)
+		var dz := absf(pz - (-60.0))
+		if dz > 4.0:
+			continue
+		for i in range(f_i0, f_i1 + 1):
+			var px := _fx(i)
+			if px < -45.5 or px > -42.0:
+				continue
+			var k := j * _fw + i
+			if _fk[k] == K_VOID:
+				continue
+			var ft := clampf((px - (-45.5)) / 3.5, 0.0, 1.0)
+			var half_w := lerpf(0.62, 1.60, ft)
+			if dz <= half_w:
+				_fk[k] = K_WATER
+				_fl[k] = 2
+				_fb[k] = 3
+			else:
+				_fk[k] = K_GROUND
+				_fl[k] = 3
+				_fb[k] = 0
 
 	for lk in L.LAKES:
 		var poly: PackedVector2Array = waters[lk[0]]
@@ -248,17 +295,76 @@ func _build_fine(save_to_disk: bool = true) -> void:
 
 	# Bảo đảm vành đai bờ hồ 5.5m đủ cao >= bank_h (chống hở mép Tây Ao Làng)
 	_ensure_lake_banks()
+	_ensure_waterfall_banks()
 
 	# 4b. Đảo giữa hồ (SAU LAKES để không bị K_WATER đè mất)
 	_build_islands()
 
-	# 4c. Vách đá 3 mặt (anti-bypass cliff_lock) bao quanh NWLockedZone & 4 Secret Zones + 2 cánh cổng Làng
+	# 4c. Vách đá 3 mặt (anti-bypass cliff_lock) bao quanh 4 Secret Zones
 	_build_enclosures()
-	_build_village_gate_pass(false)
 
 	# 5. Bậc thang sa mạc (Tạo chiếu nghỉ 2 đầu & dốc tuyến tính để Foxy leo mượt mà)
 	for s in L.STAIRS:
 		_stair_band(s)
+	for j in _fd:
+		var pz := _fz(j)
+		if pz < 1.0 or pz > 38.0:
+			continue
+		for i in _fw:
+			var px := _fx(i)
+			if px < 6.0 or px > 60.5:
+				continue
+			if px <= 6.0 + (pz - 11.5) * 0.4:
+				continue
+			if px < 45.5 and pz > 28.0:
+				continue
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_WATER or _cliff_lock[k] == 1:
+				continue
+			var z_cliff := 10.0
+			if px < 18.0:
+				z_cliff = lerpf(11.5, 6.4, clampf((px - 8.0) / 10.0, 0.0, 1.0))
+			elif px < 24.0:
+				z_cliff = 6.4
+			elif px < 28.0:
+				z_cliff = lerpf(6.4, 8.5, (px - 24.0) / 4.0)
+			elif px < 39.0:
+				z_cliff = lerpf(8.5, 10.0, (px - 28.0) / 11.0)
+			elif px <= 45.5:
+				z_cliff = 10.0
+			else:
+				z_cliff = lerpf(10.0, 35.0, clampf((px - 45.5) / 14.5, 0.0, 1.0))
+			_fk[k] = K_GROUND
+			_fb[k] = 0
+			if pz <= z_cliff:
+				_fl[k] = 2 if px < 24.0 else 3
+				if px > 45.5:
+					_fpaving[k] = 1.0
+			else:
+				_fl[k] = 1
+	# Tạo vách đá Đông thẳng dọc x = 24.0 (z in [-18.0, 6.4]) quanh cầu thang Ngã Tư -> Cao nguyên Tàn tích
+	var east_j0 := maxi(0, floori((-18.0 - L.OZ) / L.FS))
+	var east_j1 := mini(_fd - 1, ceili((6.4 - L.OZ) / L.FS))
+	var east_i0 := maxi(0, floori((14.0 - L.OX) / L.FS))
+	var east_i1 := mini(_fw - 1, ceili((26.5 - L.OX) / L.FS))
+	for j in range(east_j0, east_j1 + 1):
+		var pz := _fz(j)
+		if pz < -18.0 or pz > 6.4:
+			continue
+		for i in range(east_i0, east_i1 + 1):
+			var px := _fx(i)
+			if px < 14.0 or px > 26.5:
+				continue
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_WATER or _cliff_lock[k] == 1:
+				continue
+			_fk[k] = K_GROUND
+			_fb[k] = 0
+			if px < 24.0:
+				_fl[k] = 2
+				_fpaving[k] = 0.0
+			else:
+				_fl[k] = 3
 	for s in L.STAIRS:
 		_apply_stair_ramp(s)
 
@@ -277,19 +383,33 @@ func _build_fine(save_to_disk: bool = true) -> void:
 			_:
 				_fy[k] = _y(_fl[k])
 
-	# 7b. Áp dụng chiều cao chính xác vách hốc ẩn & chuyển tiếp mượt 6m bên ngoài + 2 cánh vách Cổng Làng
+	# 7b. Áp dụng chiều cao chính xác vách hốc ẩn & chuyển tiếp mượt 6m bên ngoài
 	_apply_enclosure_heights_and_transitions()
-	_build_village_gate_pass(true)
 
 	# 8. Sóng cồn cát tự nhiên (Dune Waves) & làm mượt viền núi cát K_TREE
 	_apply_dune_waves()
 	_smooth_outer_tree_dunes()
+
+	# 8a. Dựng 2 cánh vách đồi đá Cổng Làng sau khi làm mượt sườn dốc xung quanh
+	_build_village_gate_pass(true)
 
 	# 8b. Giữ mép bờ hồ 5.5m không bị wind_noise làm tụt dưới mặt nước
 	_clamp_lake_banks()
 
 	# 9. Đào phẳng hố Quiz 1 và Quiz 2 chính xác tại y = 5.8m (sau cùng để mép cầu thang khớp tuyệt đối)
 	_apply_recess_pits()
+
+	# 9b. Phủ 100% đất nâu (dirt) đồng nhất cho toàn bộ đáy Vùng Trũng Tây-Bắc (h = 0, _fy <= 2.6m)
+	var nb_i0 := maxi(0, floori((-110.0 - L.OX) / L.FS))
+	var nb_i1 := mini(_fw - 1, ceili((-25.0 - L.OX) / L.FS))
+	var nb_j0 := maxi(0, floori((-85.0 - L.OZ) / L.FS))
+	var nb_j1 := mini(_fd - 1, ceili((-4.0 - L.OZ) / L.FS))
+	for j in range(nb_j0, nb_j1 + 1):
+		for i in range(nb_i0, nb_i1 + 1):
+			var k := j * _fw + i
+			if _fk[k] != K_VOID and _fy[k] <= 2.6:
+				_fdirt[k] = 1.0
+				_fpaving[k] = 0.0
 
 	# 10. Tạo bản đồ trộn lớp nền (Splat RGB)
 	var splat_bytes := _build_splat_bytes()
@@ -380,6 +500,62 @@ func _ensure_lake_banks() -> void:
 					_fl[k] = maxi(_fl[k], bank_h)
 
 
+func _fall_flow_dir(fp: Vector2) -> Vector2:
+	for w in L.WATERS:
+		var r_pts: PackedVector2Array = waters[w[0]]
+		if r_pts.size() >= 2:
+			if r_pts[r_pts.size() - 1].distance_to(fp) < 2.5:
+				return (r_pts[r_pts.size() - 1] - r_pts[r_pts.size() - 2]).normalized()
+			elif r_pts[0].distance_to(fp) < 2.5:
+				return (r_pts[1] - r_pts[0]).normalized()
+	return Vector2(0.0, 1.0)
+
+
+func _ensure_waterfall_banks() -> void:
+	# Kéo dài hai vai đất tầng trên ôm qua mép cong đầu thác (+0.82m), giữ thẳng mép sông 2.22m & lấp phẳng các hố bên cạnh
+	for f in L.FALLS:
+		var f_name := String(f[0])
+		var fp := Vector2(float(f[1]), float(f[2]))
+		var w_fall := float(f[3])
+		var top_bank := int(f[4])
+		var flow_dir := _fall_flow_dir(fp)
+		var right_dir := Vector2(flow_dir.y, -flow_dir.x)
+		var r_chute := w_fall * 0.5 - 0.08
+		var is_fall2 := (f_name == "Fall_SongBac_2")
+		var pad := 9.2 if is_fall2 else 7.0
+		var i_min := maxi(0, floori((fp.x - pad - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((fp.x + pad - L.OX) / L.FS))
+		var j_min := maxi(0, floori((fp.y - pad - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((fp.y + pad - L.OZ) / L.FS))
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID or _cliff_lock[k] == 1:
+					continue
+				var px := _fx(i)
+				var pz := _fz(j)
+				if is_fall2 and px > 14.5:
+					continue
+				var d := Vector2(px, pz) - fp
+				var along := d.dot(flow_dir)
+				var across_signed := d.dot(right_dir)
+				var across := absf(across_signed)
+				if across < r_chute or along < -5.5:
+					continue
+				var along_max := -INF
+				if is_fall2 and across_signed > 0.0 and across_signed <= 8.5:
+					var t_east := clampf((across_signed - r_chute) / 5.7, 0.0, 1.0)
+					along_max = lerpf(0.82, 3.35, t_east)
+				elif across <= 6.2:
+					var r_shoulder := 3.8
+					var along_tail := -0.2 if is_fall2 else 0.0
+					along_max = 0.82 if across <= r_shoulder else lerpf(0.82, along_tail, smoothstep(r_shoulder, 6.2, across))
+				if along <= along_max:
+					_fl[k] = top_bank if _fk[k] == K_TREE else maxi(_fl[k], top_bank)
+					_fk[k] = K_GROUND
+					_fb[k] = top_bank
+
+
 func _clamp_lake_banks() -> void:
 	for lk in L.LAKES:
 		var bounds := _lake_bounds(String(lk[0]))
@@ -427,9 +603,15 @@ func _enclosure_dist(rel: Vector2, rx: float, rz: float, seed_f: float) -> float
 	return maxf(0.001, d_rect + wobble)
 
 
-func _enclosure_wall_y(dir_str: String, rz: float, rel: Vector2, floor_h: float, wall_h: float) -> float:
-	# Hạ thấp vách phía Nam (trừ khu mở cửa về Nam) để không che camera nhìn từ Nam
+func _enclosure_wall_y(dir_str: String, rz: float, rel: Vector2, floor_h: float, wall_h: float, enc_id: String = "") -> float:
+	if wall_h <= floor_h + 4.5:
+		if dir_str != "S" and rel.y > rz * 0.35:
+			return lerpf(wall_h, wall_h - 0.4, smoothstep(rz * 0.35, rz * 0.9, rel.y))
+		return wall_h
+	# Hạ thấp vách phía Nam (trừ khu mở cửa về Nam và Hang Phía Bắc giữ vách Nam cao chắn đạn)
 	if dir_str != "S" and rel.y > rz * 0.2:
+		if enc_id == "AqueductNorthCave":
+			return lerpf(wall_h, floor_h + 5.0, smoothstep(rz * 0.2, rz * 0.85, rel.y))
 		return lerpf(wall_h, floor_h + 2.2, smoothstep(rz * 0.2, rz * 0.85, rel.y))
 	return wall_h
 
@@ -512,86 +694,37 @@ func _build_enclosures() -> void:
 				elif in_outer:
 					if enc_id == "Secret03_GunLakeTargetIsland" and _fk[k] == K_WATER and p.y > -71.5:
 						continue
-					var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h)
-					_fk[k] = K_TREE
-					_fl[k] = roundi(L.h_from_y(eff_wall_h))
-					_fb[k] = 0
-					_ridge_seed[k] = 1
-					_cliff_lock[k] = 1 if d_eff <= thick * 0.75 else 0
-					_island_lock[k] = 0
-					_fdirt[k] = 0.0
-					_fpaving[k] = 0.0
-
-	# 2. NWLockedZone horseshoe canyon walls (h=7 / y=15m sheer cliff + SE gate throat flanks)
-	var nw: Dictionary = L.NW_LOCKED_CANYON
-	var nw_fc: Vector2 = nw["floor_center"]
-	var nw_rx: float = float(nw["inner_rx"])
-	var nw_rz: float = float(nw["inner_rz"])
-	var nw_thick: float = float(nw["wall_thick"])
-	var nw_h_floor: int = int(nw["h_floor"])
-	var nw_h_wall: int = int(nw["h_wall"])
-	var t_a: Vector2 = nw["throat_start"]
-	var t_b: Vector2 = nw["throat_end"]
-	var t_vec := t_b - t_a
-	var t_len := t_vec.length()
-	var t_dir := t_vec.normalized()
-	var t_perp := Vector2(-t_dir.y, t_dir.x)
-	var nw_m_hw: float = float(nw["mouth_width"]) * 0.5
-
-	var nx0 := nw_fc.x - nw_rx - nw_thick - 3.0
-	var nx1 := maxf(nw_fc.x + nw_rx + nw_thick + 2.0, t_b.x + 4.0)
-	var nz0 := nw_fc.y - nw_rz - nw_thick - 3.0
-	var nz1 := maxf(nw_fc.y + nw_rz + nw_thick + 2.0, t_b.y + 4.0)
-
-	var ni_min := maxi(0, floori((nx0 - L.OX) / L.FS))
-	var ni_max := mini(_fw - 1, ceili((nx1 - L.OX) / L.FS))
-	var nj_min := maxi(0, floori((nz0 - L.OZ) / L.FS))
-	var nj_max := mini(_fd - 1, ceili((nz1 - L.OZ) / L.FS))
-
-	for j in range(nj_min, nj_max + 1):
-		for i in range(ni_min, ni_max + 1):
-			var k := j * _fw + i
-			if _fk[k] == K_VOID:
-				continue
-			var p := Vector2(_fx(i), _fz(j))
-			var rel := p - nw_fc
-			var u: float = (p - t_a).dot(t_dir)
-			var v: float = absf((p - t_a).dot(t_perp))
-			var d_eff: float = _enclosure_dist(rel, nw_rx, nw_rz, 9.3)
-
-			var in_throat: bool = (u >= -2.0 and u <= t_len + 2.0 and v <= nw_m_hw)
-			var in_sanctuary: bool = (d_eff <= 0.0)
-			var in_throat_flank: bool = (u >= -3.0 and u <= t_len - 0.5 and v > nw_m_hw and v <= nw_m_hw + 5.5 and p.x <= -60.5)
-			var in_ring: bool = (d_eff > 0.0 and d_eff <= nw_thick and p.x <= -60.5)
-
-			if in_throat or in_sanctuary:
-				_fk[k] = K_GROUND
-				_fl[k] = nw_h_floor
-				_fb[k] = 0
-				_island_lock[k] = 1
-				_cliff_lock[k] = 0
-				if in_throat:
-					_fdirt[k] = maxf(_fdirt[k], 0.8)
-			elif in_throat_flank or in_ring:
-				var lock_core: bool = (in_ring and d_eff <= nw_thick * 0.75) or (in_throat_flank and v <= nw_m_hw + 5.5 * 0.75)
-				_fk[k] = K_TREE
-				_fl[k] = nw_h_wall
-				_fb[k] = 0
-				_ridge_seed[k] = 1
-				_cliff_lock[k] = 1 if lock_core else 0
-				_island_lock[k] = 0
-				_fdirt[k] = 0.0
-				_fpaving[k] = 0.0
+					var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h, enc_id)
+					if enc_id == "Secret01_HammerCliffGrotto" or enc_id == "AqueductNorthCave":
+						_fk[k] = K_GROUND
+						_fl[k] = roundi(L.h_from_y(eff_wall_h))
+						_fb[k] = 0
+						_ridge_seed[k] = 0
+						_cliff_lock[k] = 1
+						_island_lock[k] = 0
+						_fdirt[k] = 0.0
+						_fpaving[k] = 0.0
+					else:
+						_fk[k] = K_TREE
+						_fl[k] = roundi(L.h_from_y(eff_wall_h))
+						_fb[k] = 0
+						_ridge_seed[k] = 1
+						_cliff_lock[k] = 1 if d_eff <= thick * 0.75 else 0
+						_island_lock[k] = 0
+						_fdirt[k] = 0.0
+						_fpaving[k] = 0.0
 
 
 func _apply_enclosure_heights_and_transitions() -> void:
 	var orig_fy := PackedFloat32Array(_fy)
 	const SKIRT := 6.0
 
-	# 1. 4 Secret Zones: gán độ cao mét chính xác cho vách + chuyển tiếp mượt 6m ra xung quanh
+	# 1. 4 Secret Zones: gán độ cao mét chính xác cho vách + chuyển tiếp mượt ra xung quanh
 	for enc_idx in L.ENCLOSURES.size():
 		var enc: Dictionary = L.ENCLOSURES[enc_idx]
 		var enc_id: String = String(enc["id"])
+		var is_steep_cave := (enc_id == "Secret01_HammerCliffGrotto" or enc_id == "AqueductNorthCave")
+		var enc_skirt: float = 1.5 if is_steep_cave else SKIRT
 		var fc: Vector2 = enc["floor_center"]
 		var rx: float = float(enc["inner_rx"])
 		var rz: float = float(enc["inner_rz"])
@@ -606,10 +739,10 @@ func _apply_enclosure_heights_and_transitions() -> void:
 		var m_perp := Vector2(-m_dir.y, m_dir.x)
 		var outer_front_lim: float = (mc - fc).dot(m_dir) + thick + 1.0
 
-		var x0 := minf(fc.x - rx - thick - SKIRT, mc.x - m_hw - thick - SKIRT) - 2.0
-		var x1 := maxf(fc.x + rx + thick + SKIRT, mc.x + m_hw + thick + SKIRT) + 2.0
-		var z0 := minf(fc.y - rz - thick - SKIRT, mc.y - m_hw - thick - SKIRT) - 2.0
-		var z1 := maxf(fc.y + rz + thick + SKIRT, mc.y + m_hw + thick + SKIRT) + 2.0
+		var x0 := minf(fc.x - rx - thick - enc_skirt, mc.x - m_hw - thick - enc_skirt) - 2.0
+		var x1 := maxf(fc.x + rx + thick + enc_skirt, mc.x + m_hw + thick + enc_skirt) + 2.0
+		var z0 := minf(fc.y - rz - thick - enc_skirt, mc.y - m_hw - thick - enc_skirt) - 2.0
+		var z1 := maxf(fc.y + rz + thick + enc_skirt, mc.y + m_hw + thick + enc_skirt) + 2.0
 
 		var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
 		var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
@@ -627,88 +760,44 @@ func _apply_enclosure_heights_and_transitions() -> void:
 				var rel := p - fc
 				var along: float = rel.dot(m_dir)
 				var lat: float = absf((p - mc).dot(m_perp))
-				if along >= 0.0 and along <= outer_front_lim + SKIRT + 1.0 and lat <= m_hw + 0.35:
+				if along >= 0.0 and along <= outer_front_lim + enc_skirt + 1.0 and lat <= m_hw + 0.35:
 					continue
 				var d_eff: float = _enclosure_dist(rel, rx, rz, seed_f)
-				if d_eff <= 0.0 or d_eff > thick + SKIRT:
+				if d_eff <= 0.0 or d_eff > thick + enc_skirt:
 					continue
-				var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h)
+				var eff_wall_h := _enclosure_wall_y(dir_str, rz, rel, floor_h, wall_h, enc_id)
 				if d_eff <= thick:
 					_fy[k] = eff_wall_h
+					if is_steep_cave:
+						_cliff_lock[k] = 1
+						_fdirt[k] = 0.0
+						_fpaving[k] = 0.0
 				else:
 					if enc_id == "Secret03_GunLakeTargetIsland" and p.y > -71.5:
 						continue
 					if L.is_near_path(p.x, p.y, 0.25) or _is_near_stair_landing(p):
 						continue
-					_fy[k] = lerpf(eff_wall_h, orig_fy[k], smoothstep(0.0, SKIRT, d_eff - thick))
-
-	# 2. NWLockedZone: hòa mượt sườn ngoài 6m xuống địa hình lân cận
-	var nw: Dictionary = L.NW_LOCKED_CANYON
-	var nw_fc: Vector2 = nw["floor_center"]
-	var nw_rx: float = float(nw["inner_rx"])
-	var nw_rz: float = float(nw["inner_rz"])
-	var nw_thick: float = float(nw["wall_thick"])
-	var nw_wall_h: float = _y(int(nw["h_wall"]))
-	var t_a: Vector2 = nw["throat_start"]
-	var t_b: Vector2 = nw["throat_end"]
-	var t_vec := t_b - t_a
-	var t_len := t_vec.length()
-	var t_dir := t_vec.normalized()
-	var t_perp := Vector2(-t_dir.y, t_dir.x)
-	var nw_m_hw: float = float(nw["mouth_width"]) * 0.5
-
-	var nx0 := nw_fc.x - nw_rx - nw_thick - SKIRT - 2.0
-	var nx1 := maxf(nw_fc.x + nw_rx + nw_thick + SKIRT, t_b.x + 8.0)
-	var nz0 := nw_fc.y - nw_rz - nw_thick - SKIRT - 2.0
-	var nz1 := maxf(nw_fc.y + nw_rz + nw_thick + SKIRT, t_b.y + 8.0)
-
-	var ni_min := maxi(0, floori((nx0 - L.OX) / L.FS))
-	var ni_max := mini(_fw - 1, ceili((nx1 - L.OX) / L.FS))
-	var nj_min := maxi(0, floori((nz0 - L.OZ) / L.FS))
-	var nj_max := mini(_fd - 1, ceili((nz1 - L.OZ) / L.FS))
-
-	for j in range(nj_min, nj_max + 1):
-		for i in range(ni_min, ni_max + 1):
-			var k := j * _fw + i
-			if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_STAIR or _island_lock[k] == 1:
-				continue
-			var p := Vector2(_fx(i), _fz(j))
-			if p.x > -60.5:
-				continue
-			var rel := p - nw_fc
-			var u: float = (p - t_a).dot(t_dir)
-			var v: float = absf((p - t_a).dot(t_perp))
-			if u >= -2.0 and u <= t_len + SKIRT + 2.0 and v <= nw_m_hw + 0.35:
-				continue
-			var d_eff: float = _enclosure_dist(rel, nw_rx, nw_rz, 9.3)
-			var in_ring: bool = (d_eff > 0.0 and d_eff <= nw_thick)
-			var in_flank: bool = (u >= -3.0 and u <= t_len - 0.5 and v > nw_m_hw and v <= nw_m_hw + 5.5)
-			if in_ring or in_flank:
-				_fy[k] = nw_wall_h
-				continue
-			var d_ring: float = maxf(0.0, d_eff - nw_thick) if d_eff > nw_thick else INF
-			var d_flank: float = INF
-			if u >= -3.0 and v > nw_m_hw:
-				d_flank = Vector2(maxf(0.0, u - (t_len - 0.5)), maxf(0.0, v - (nw_m_hw + 5.5))).length()
-			var d_skirt: float = minf(d_ring, d_flank)
-			if d_skirt > 0.0 and d_skirt <= SKIRT:
-				if L.is_near_path(p.x, p.y, 0.25) or _is_near_stair_landing(p):
-					continue
-				_fy[k] = lerpf(nw_wall_h, orig_fy[k], smoothstep(0.0, SKIRT, d_skirt))
+					if is_steep_cave:
+						_cliff_lock[k] = 1
+						_fdirt[k] = 0.0
+						_fpaving[k] = 0.0
+						_fy[k] = lerpf(eff_wall_h, orig_fy[k], clampf((d_eff - thick) / enc_skirt, 0.0, 1.0))
+					else:
+						_fy[k] = lerpf(eff_wall_h, orig_fy[k], smoothstep(0.0, SKIRT, d_eff - thick))
 
 
 ## Dựng 2 cánh vách đồi đá tự nhiên nối khít hai bên Cổng Tháp Làng (-63.5, 36.0) để chặn đi vòng:
 ## pass=false đánh dấu cliff_lock + xóa splat trước bước stair/flood-fill; pass=true áp độ cao mét + sườn dốc SKIRT.
 func _build_village_gate_pass(apply_heights: bool) -> void:
 	const GATE_X := -63.5
-	const HALF_CORE_X := 2.4
-	const SKIRT := 3.2
+	const HALF_CORE_X := 1.5
+	const SKIRT := 1.5
 	const NORTH_Z0 := 6.0
-	const NORTH_Z1 := 32.2
-	const SOUTH_Z0 := 39.8
-	const SOUTH_Z1 := 49.8
-	var h_north := _y(5) # 11.0m chặn hoàn toàn cánh Bắc
-	var h_south := _y(4) # 9.0m chặn cánh Nam tới sát bờ sông SongNam
+	const NORTH_Z1 := 32.0
+	const SOUTH_Z0 := 40.0
+	const SOUTH_Z1 := 50.0
+	var wall_h := _y(5) # 11.0m đồng bộ chiều cao cả 2 cánh Bắc và Nam
+	var target_l := 5
 
 	var x0 := GATE_X - HALF_CORE_X - SKIRT
 	var x1 := GATE_X + HALF_CORE_X + SKIRT
@@ -728,15 +817,13 @@ func _build_village_gate_pass(apply_heights: bool) -> void:
 				continue
 			var px := _fx(i)
 			var pz := _fz(j)
-			# Luôn giữ thông thoáng lòng cổng vòm (z in 33.0..39.0)
-			if pz > 32.8 and pz < 39.2:
+			# Luôn giữ thông thoáng lòng cổng vòm (z in 33.5..38.5)
+			if pz >= 33.5 and pz <= 38.5:
 				continue
 
 			var is_north := pz <= 36.0
 			var wz0 := NORTH_Z0 if is_north else SOUTH_Z0
 			var wz1 := NORTH_Z1 if is_north else SOUTH_Z1
-			var wall_h := h_north if is_north else h_south
-			var target_l := 5 if is_north else 4
 
 			var dx := maxf(0.0, absf(px - GATE_X) - HALF_CORE_X)
 			var dz := 0.0
@@ -744,23 +831,33 @@ func _build_village_gate_pass(apply_heights: bool) -> void:
 				dz = wz0 - pz
 			elif pz > wz1:
 				dz = pz - wz1
-			var d := sqrt(dx * dx + dz * dz)
+			var d := dx + dz
 
 			if not apply_heights:
-				if d <= 0.01:
+				if d <= SKIRT + 1.01:
 					_fk[k] = K_GROUND
-					_fl[k] = target_l
 					_cliff_lock[k] = 1
 					_fdirt[k] = 0.0
 					_fpaving[k] = 0.0
 			else:
 				if d <= 0.01:
+					_fk[k] = K_GROUND
+					_fl[k] = target_l
 					_fy[k] = wall_h
-				elif d <= SKIRT:
-					if L.is_near_path(px, pz, 0.35) or _is_near_stair_landing(Vector2(px, pz)):
-						continue
-					var t := smoothstep(0.0, SKIRT, d)
+					_cliff_lock[k] = 1
+					_fdirt[k] = 0.0
+					_fpaving[k] = 0.0
+				elif d <= SKIRT + 0.01:
+					_fk[k] = K_GROUND
+					var t := clampf(d / SKIRT, 0.0, 1.0)
 					_fy[k] = maxf(orig_fy[k], lerpf(wall_h, orig_fy[k], t))
+					_cliff_lock[k] = 1
+					_fdirt[k] = 0.0
+					_fpaving[k] = 0.0
+				elif d <= SKIRT + 1.01:
+					_cliff_lock[k] = 1
+					_fdirt[k] = 0.0
+					_fpaving[k] = 0.0
 
 
 func _stair_band(s: Array) -> void:
@@ -841,7 +938,7 @@ func _apply_stair_ramp(s: Array) -> void:
 		return
 
 	# Mở rộng nhẹ sang hai bên (0.4m) dưới thành vịn để địa hình dưới dầm thang dốc mượt, không gờ sắc
-	var side_pad := 0.0 if is_pit_stair else 0.4
+	var side_pad := 0.0 if is_pit_stair else -0.6
 	var rx0 := x0 - (side_pad if (dir == "N" or dir == "S") else 0.0)
 	var rx1 := x1 + (side_pad if (dir == "N" or dir == "S") else 0.0)
 	var rz0 := z0 - (side_pad if (dir == "E" or dir == "W") else 0.0)
@@ -1102,7 +1199,7 @@ func _build_splat_bytes() -> PackedByteArray:
 			# Chỉ tô wet sand (splat.b) ở lòng nước và bờ sát mặt nước K_WATER
 			if kind == K_WATER:
 				wet = 1.0
-			elif kind != K_VOID:
+			elif kind != K_VOID and not (_cliff_lock[k] == 1 and _fy[k] > 5.0):
 				for o in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
 					var ni: int = i + o.x
 					var nj: int = j + o.y
@@ -1243,13 +1340,13 @@ func _fline(pts: PackedVector2Array, width: float, kind: int, h: int, bank: int,
 
 func _beyond_cap(m: Vector2, pts: PackedVector2Array, s: int) -> bool:
 	var last := pts.size() - 2
-	if s == 0:
+	if s <= 4:
 		var d0 := pts[1] - pts[0]
-		if (m - pts[0]).dot(d0) < 0.0:
+		if m.distance_squared_to(pts[0]) <= 100.0 and (m - pts[0]).dot(d0) < 0.0:
 			return true
-	if s == last:
+	if s >= last - 4:
 		var d1 := pts[last + 1] - pts[last]
-		if (m - pts[last + 1]).dot(d1) > 0.0:
+		if m.distance_squared_to(pts[last + 1]) <= 100.0 and (m - pts[last + 1]).dot(d1) > 0.0:
 			return true
 	return false
 
@@ -1449,6 +1546,8 @@ func _build_water() -> void:
 
 		var has_start_fall := (w_name == "SongBac_T2" or w_name == "SongBac_T1")
 		var has_end_fall := (w_name == "SongBac_T3" or w_name == "SongBac_T2")
+		var has_start_lake := (w_name == "SongNam" or w_name == "SongBac_T3" or w_name == "SongBac_AqueductFeed")
+		var has_end_lake := (w_name == "SongNam" or w_name == "SongBac_T1")
 
 		var n_pts := pts.size()
 		var p3 := PackedVector3Array()
@@ -1459,14 +1558,16 @@ func _build_water() -> void:
 				v += t0 * 0.6
 			elif idx == n_pts - 1 and n_pts >= 2 and has_end_fall:
 				var t1 := (pts[n_pts - 1] - pts[n_pts - 2]).normalized()
-				v += t1 * 0.6
+				v -= t1 * 0.04
 			p3.append(Vector3(v.x, y_surface, v.y))
 
 		fw.set("points", p3)
 		fw.set("width", float(w[3]) + 1.4)
 		fw.set("flow_speed", 1.2)
 		fw.set("start_foam", 1.8 if has_start_fall else 0.0)
-		fw.set("end_foam", 1.0 if has_end_fall else 0.0)
+		fw.set("end_foam", 0.0)
+		fw.set("start_fade", 2.4 if has_start_lake else 0.0)
+		fw.set("end_fade", 2.6 if has_end_lake else 0.0)
 		_ensure_flow_water_mesh(fw)
 
 	# 2. Hồ (Ao Làng, Hồ Ốc Đảo, Hồ Núi)
@@ -1478,7 +1579,7 @@ func _build_water() -> void:
 			lo = lo.min(v)
 			hi = hi.max(v)
 
-		var y_surface: float = _y(lk[2]) - 0.283
+		var y_surface: float = _y(lk[2]) - 0.295
 		var lake: Node3D = scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 		lake.name = String(lk[0])
 		_add(g, lake)
@@ -1493,7 +1594,10 @@ func _build_water() -> void:
 		lake.set("flow_speed", 0.15)
 		lake.set("start_foam", 0.0)
 		lake.set("end_foam", 0.0)
-		_ensure_flow_water_mesh(lake)
+		lake.set("start_fade", 0.0)
+		lake.set("end_fade", 0.0)
+		lake.set("is_lake", true)
+		_ensure_flow_water_mesh(lake, true)
 
 	# 3. Thác nước Sông Bắc
 	var fall_scene: PackedScene = load(FLOW_FALL_SCENE)
@@ -1503,30 +1607,24 @@ func _build_water() -> void:
 		var fp := Vector2(float(f[1]), float(f[2]))
 		var top_y: float = _y(int(f[4])) - 0.28
 		var bot_y: float = _y(int(f[5])) - 0.28
-		fall.position = Vector3(fp.x, top_y, fp.y)
+		var fall_top_y := top_y - 0.008
+		fall.position = Vector3(fp.x, fall_top_y, fp.y)
 
-		var flow_dir := Vector2(0.0, 1.0)
-		for w in L.WATERS:
-			var r_pts: PackedVector2Array = waters[w[0]]
-			if r_pts.size() >= 2:
-				if r_pts[r_pts.size() - 1].distance_to(fp) < 2.5:
-					flow_dir = (r_pts[r_pts.size() - 1] - r_pts[r_pts.size() - 2]).normalized()
-					break
-				elif r_pts[0].distance_to(fp) < 2.5:
-					flow_dir = (r_pts[1] - r_pts[0]).normalized()
-					break
+		var flow_dir := _fall_flow_dir(fp)
 		fall.rotation.y = atan2(flow_dir.x, flow_dir.y)
 
 		fall.set("width", float(f[3]))
 		fall.set("end_width", float(f[3]))
-		fall.set("height", top_y - bot_y)
-		fall.set("lip_length", 0.8)
-		fall.set("flow_speed", 1.4)
+		fall.set("height", fall_top_y - bot_y)
+		fall.set("lip_length", 0.08)
+		fall.set("flow_speed", 1.2)
 		_add(g, fall)
 		_ensure_waterfall_mesh(fall)
 
+	# Nguồn nước suối SongBac_AqueductFeed đổ ngang trực tiếp ở y=6.72m vào AqueductSluiceGate (local 5.72m)
 
-func _ensure_flow_water_mesh(fw: Node3D) -> void:
+
+func _ensure_flow_water_mesh(fw: Node3D, is_lake: bool = false) -> void:
 	if fw.has_method("_rebuild"):
 		fw.call("_rebuild")
 	var mi := fw.get_node_or_null("Water") as MeshInstance3D
@@ -1546,11 +1644,23 @@ func _ensure_flow_water_mesh(fw: Node3D) -> void:
 				m.set_shader_parameter(&"flow_speed", fw.get("flow_speed"))
 				m.set_shader_parameter(&"start_foam", fw.get("start_foam"))
 				m.set_shader_parameter(&"end_foam", fw.get("end_foam"))
+				m.set_shader_parameter(&"start_fade", fw.get("start_fade"))
+				m.set_shader_parameter(&"end_fade", fw.get("end_fade"))
 				mi.material_override = m
 			fw.add_child(mi)
 			fw.set("_mi", mi)
-	if mi != null and _root != null:
-		mi.owner = _root
+	if mi != null:
+		var mat := mi.material_override as ShaderMaterial
+		if mat != null:
+			mat.set_shader_parameter(&"bank_slowdown", 0.0)
+			mat.set_shader_parameter(&"is_lake", is_lake)
+			if is_lake:
+				fw.set("is_lake", true)
+				mat.render_priority = -1
+				mat.set_shader_parameter(&"ripple_height", 0.012)
+				mat.set_shader_parameter(&"streak_amount", 0.18)
+		if _root != null:
+			mi.owner = _root
 
 
 func _ensure_waterfall_mesh(fall: Node3D) -> void:
@@ -1579,6 +1689,12 @@ func _ensure_waterfall_mesh(fall: Node3D) -> void:
 			mat.set_shader_parameter(&"lip_length", f_lip)
 			mat.set_shader_parameter(&"bend_radius", f_bend)
 			mat.set_shader_parameter(&"flow_speed", f_speed)
+			mat.set_shader_parameter(&"emission_strength", 0.06)
+			mat.set_shader_parameter(&"lip_highlight", 0.14)
+			mat.set_shader_parameter(&"up_normal_blend", 0.85)
+			mat.set_shader_parameter(&"band_mid", 0.44)
+			mat.set_shader_parameter(&"band_light", 0.62)
+			mat.set_shader_parameter(&"band_foam", 0.74)
 			qm.material = mat
 		w_mi.mesh = qm
 		w_mi.custom_aabb = AABB(
@@ -1669,11 +1785,19 @@ func _build_border_walls() -> void:
 	body.name = "InvisibleBoundaryWalls"
 	_add(border, body)
 
-	# 4 bức tường vô hình bao quanh ranh giới thế giới
-	_add_wall_box(body, "Wall_North", Vector3(0, 25, -112), Vector3(290, 60, 4))
-	_add_wall_box(body, "Wall_South", Vector3(0, 25, 112), Vector3(290, 60, 4))
-	_add_wall_box(body, "Wall_West", Vector3(-144, 25, 0), Vector3(4, 60, 230))
-	_add_wall_box(body, "Wall_East", Vector3(144, 25, 0), Vector3(4, 60, 230))
+	# 4 bức tường vô hình bao quanh ranh giới thế giới (tính động theo kích thước Layout)
+	var min_x: float = L.OX
+	var max_x: float = L.OX + L.VW * L.CELL
+	var min_z: float = L.OZ
+	var max_z: float = L.OZ + L.VD * L.CELL
+	var cx: float = 0.5 * (min_x + max_x)
+	var cz: float = 0.5 * (min_z + max_z)
+	var span_x: float = (max_x - min_x) + 4.0
+	var span_z: float = (max_z - min_z) + 6.0
+	_add_wall_box(body, "Wall_North", Vector3(cx, 25, min_z), Vector3(span_x, 60, 4))
+	_add_wall_box(body, "Wall_South", Vector3(cx, 25, max_z), Vector3(span_x, 60, 4))
+	_add_wall_box(body, "Wall_West", Vector3(min_x, 25, cz), Vector3(4, 60, span_z))
+	_add_wall_box(body, "Wall_East", Vector3(max_x, 25, cz), Vector3(4, 60, span_z))
 
 
 func _add_wall_box(parent: StaticBody3D, n: String, center: Vector3, size: Vector3) -> void:
@@ -1891,8 +2015,8 @@ func _export_diagnostic_png() -> void:
 	_draw_rect_outline_on_img(img, L.QUIZ1_PIT, Color(0.1, 0.85, 1.0))
 	_draw_rect_outline_on_img(img, L.QUIZ2_PIT, Color(0.1, 0.85, 1.0))
 
-	# Vẽ vị trí Kim Tự Tháp
-	_draw_rect_outline_on_img(img, Rect2(98, -21, 32, 34), Color(1.0, 0.85, 0.1))
+	# Vẽ vị trí Đại Kim Tự Tháp 3x (76m x 76m quanh PYRAMID_POS = (156, 7, -4))
+	_draw_rect_outline_on_img(img, Rect2(118, -42, 76, 76), Color(1.0, 0.85, 0.1))
 
 	# Điểm xuất phát
 	var sp_i := clampi(roundi((L.SPAWN.x - L.OX) / L.FS), 0, _fw - 1)

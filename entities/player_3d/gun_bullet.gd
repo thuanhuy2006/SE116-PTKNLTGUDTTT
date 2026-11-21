@@ -321,7 +321,8 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 		return
 
 	if enemy.has_method("on_shot"):
-		enemy.call("on_shot", impact_pos)
+		var shot_from := caster.global_position if ("interact_range" in enemy and caster != null and is_instance_valid(caster)) else impact_pos
+		enemy.call("on_shot", shot_from)
 		_spawn_hit_spark(impact_pos)
 		if caster != null and is_instance_valid(caster) and caster.has_signal("attack_landed"):
 			caster.emit_signal("attack_landed", enemy)
@@ -417,7 +418,8 @@ func _try_trigger_puzzle_object(col: Node, impact_pos: Vector3) -> bool:
 			return true
 		if cur.has_method("on_shot"):
 			_hit_ids[iid] = true
-			cur.call("on_shot", impact_pos)
+			var shot_from := caster.global_position if ("interact_range" in cur and caster != null and is_instance_valid(caster)) else impact_pos
+			cur.call("on_shot", shot_from)
 			_spawn_hit_spark(impact_pos)
 			return true
 		cur = cur.get_parent()

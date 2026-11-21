@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/puzzle/aqueduct_catch_basin.gd" id="1_wivup"]
+
+[node name="AqueductCatchBasin" type="StaticBody3D" unique_id=1861682366]
+script = ExtResource("1_wivup")

@@ -29,6 +29,15 @@ extends Node3D
 	set(v):
 		end_foam = v
 		_rebuild()
+## Làm mờ mượt đầu / cuối dải khi nối vào mặt hồ (m). 0 = tắt
+@export_range(0.0, 6.0, 0.1) var start_fade := 0.0:
+	set(v):
+		start_fade = v
+		_rebuild()
+@export_range(0.0, 6.0, 0.1) var end_fade := 0.0:
+	set(v):
+		end_fade = v
+		_rebuild()
 ## Bề rộng ở đầu / cuối dòng (m, 0 = như `width`): thu hẹp dần trong `taper_length` m cuối – dùng ở chỗ nối thác
 ## (mép vách hai bên thác thấp hơn bờ, dải nước rộng hơn lòng sông sẽ lòi ra ngoài vách)
 @export var start_width := 0.0:
@@ -40,6 +49,10 @@ extends Node3D
 		end_width = v
 		_rebuild()
 @export var taper_length := 2.5
+@export var is_lake := false:
+	set(v):
+		is_lake = v
+		_rebuild()
 ## Vật liệu gốc (flow_water_material.tres) – nhân bản cho từng dòng
 @export var material: ShaderMaterial:
 	set(v):
@@ -75,6 +88,14 @@ func _rebuild() -> void:
 		m.set_shader_parameter(&"flow_speed", flow_speed)
 		m.set_shader_parameter(&"start_foam", start_foam)
 		m.set_shader_parameter(&"end_foam", end_foam)
+		m.set_shader_parameter(&"start_fade", start_fade)
+		m.set_shader_parameter(&"end_fade", end_fade)
+		m.set_shader_parameter(&"bank_slowdown", 0.0)
+		m.set_shader_parameter(&"is_lake", is_lake)
+		if is_lake:
+			m.render_priority = -1
+			m.set_shader_parameter(&"ripple_height", 0.012)
+			m.set_shader_parameter(&"streak_amount", 0.18)
 		_mi.material_override = m
 
 

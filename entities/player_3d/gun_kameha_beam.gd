@@ -289,6 +289,13 @@ func _apply_beam_hit(enemy: Node3D, impact_pos: Vector3) -> void:
 			caster.emit_signal("attack_landed", enemy)
 		return
 
+	if enemy.has_method("on_shot"):
+		var shot_from := caster.global_position if ("interact_range" in enemy and caster != null and is_instance_valid(caster)) else impact_pos
+		enemy.call("on_shot", shot_from)
+		if caster != null and is_instance_valid(caster) and caster.has_signal("attack_landed"):
+			caster.emit_signal("attack_landed", enemy)
+		return
+
 	var push_spd := enhanced_push_speed if is_enhanced else base_push_speed
 	var vel := direction * push_spd + Vector3(0.0, 1.8 if is_enhanced else 0.9, 0.0)
 	var stun_dur := 0.55 if is_enhanced else 0.30

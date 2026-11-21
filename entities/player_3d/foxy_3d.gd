@@ -43,6 +43,7 @@ const DASH_VFX_SCRIPT := preload("res://entities/player_3d/dash_vfx.gd")
 const SWORD_GETSUGA_WAVE_SCRIPT := preload("res://entities/player_3d/sword_getsuga_wave.gd")
 const PASSIVE_STACK_HUD_SCRIPT := preload("res://entities/player_3d/passive_stack_hud.gd")
 const STAMINA_BAR_HUD_SCRIPT := preload("res://entities/player_3d/stamina_bar_hud.gd")
+const CAMERA_OCCLUSION_CONTROLLER_SCRIPT := preload("res://components/camera/camera_occlusion_controller.gd")
 
 @export_group("Movement 3D")
 ## Gia tốc khi có input (m/s²)
@@ -336,6 +337,9 @@ func _ready() -> void:
 	var hl := InteractHighlight.new()
 	hl.name = "InteractHighlight"
 	add_child(hl)
+	var occ := CAMERA_OCCLUSION_CONTROLLER_SCRIPT.new()
+	occ.name = "CameraOcclusionController"
+	add_child(occ)
 	add_state_node("Ultimate", ULTIMATE_STATE)
 	add_state_node("Skill_E", SKILL_E_STATE)
 	add_state_node("Dash", DASH_STATE)
@@ -939,7 +943,8 @@ func hammer_circle_strike(
 			apply_enemy_displacement(enemy, vel, 0.34)
 
 		if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
-			enemy.call("on_tail_hit", strike_center, false)
+			var hit_from := global_position if ("interact_range" in enemy) else strike_center
+			enemy.call("on_tail_hit", hit_from, false)
 
 		apply_enemy_slow(enemy, hammer_slow_duration, hammer_slow_multiplier)
 		attack_landed.emit(enemy)
@@ -1129,7 +1134,8 @@ func sweep_fan_hitbox(radius: float = 1.45) -> void:
 			var tiid := n.get_instance_id()
 			if not _fan_sweep_hit_ids.has(tiid):
 				_fan_sweep_hit_ids[tiid] = true
-				n.on_tail_hit(fan_pos, false)
+				var hit_from := global_position if ("interact_range" in n) else fan_pos
+				n.on_tail_hit(hit_from, false)
 				attack_landed.emit(n)
 
 
@@ -1174,6 +1180,26 @@ func strike_objects() -> void:
 				if ch.has_method("on_tail_hit"):
 					ch.on_tail_hit(global_position, false)
 					attack_landed.emit(ch)
+		for th_var in get_tree().get_nodes_in_group("tail_hittable"):
+			var th := th_var as Node3D
+			if th == null or not is_instance_valid(th) or done.has(th):
+				continue
+			if th.is_in_group("chest") or th.is_in_group("enemy"):
+				continue
+			var has_int := ("interact_range" in th)
+			var dy_ok := absf(th.global_position.y - global_position.y) <= 2.6 or (
+				has_int and global_position.y >= th.global_position.y - 2.0 and global_position.y <= th.global_position.y + 7.2
+			)
+			if not dy_ok:
+				continue
+			var to_th := Vector3(th.global_position.x - global_position.x, 0.0, th.global_position.z - global_position.z)
+			var d_th := to_th.length()
+			var max_reach := 3.85 if has_int else 2.6
+			if d_th <= max_reach and (d_th < 1.55 or fwd.dot(to_th.normalized()) >= 0.20):
+				done[th] = true
+				if th.has_method("on_tail_hit"):
+					th.on_tail_hit(global_position, false)
+					attack_landed.emit(th)
 
 
 ## Đổi vũ khí đang cầm (ví dụ thay kiếm khác). Xem WeaponHolder.equip().
@@ -1897,33 +1923,55 @@ func _ensure_kameha_front_lights() -> void:
 func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	var search_rad := gun_auto_aim_radius if max_range <= 0.0 else max_range
 	var candidates := find_enemies_in_sphere(global_position, search_rad)
-	# Công tắc câu đố (mắt công tắc chờ Súng) nằm trong hình nón trước mặt Foxy → ưu tiên hơn quái
-	var best_target: Node3D = _facing_gun_switch(candidates)
-	# Ưu tiên quái sống (group "enemy" hoặc có HurtArea3D) trước các vật thể phụ,
-	# bỏ qua các khối đẩy/đụn cát/gương phản xạ (no_gun_auto_aim) và mục tiêu bị tường chặn.
+	# Ưu tiên công tắc giải đố đang đứng sát bên (<= 8.5m, có LOS) nếu không có quái sống ở gần (<= 12m),
+	# tránh quái ở Arena xa (> 12m) cướp góc xoay của Foxy khi đang bắn máng nước.
+	var my_xz := Vector2(global_position.x, global_position.z)
+	var best_enemy_los: Node3D = null
+	var enemy_los_dist := INF
+	var best_enemy_any: Node3D = null
+	var enemy_any_dist := INF
+	var best_obj: Node3D = null
+	var obj_dist := INF
+
 	for c in candidates:
-		if best_target != null:
-			break
-		if c != null and is_instance_valid(c):
-			if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
-				continue
-			if c.is_in_group("enemy") or c.get_node_or_null("HurtArea3D") != null:
-				best_target = c
-				break
+		if c == null or not is_instance_valid(c):
+			continue
+		if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
+			continue
+		var d_xz := my_xz.distance_to(Vector2(c.global_position.x, c.global_position.z))
+		if c.is_in_group("enemy") or c.get_node_or_null("HurtArea3D") != null:
+			if d_xz < enemy_any_dist:
+				best_enemy_any = c
+				enemy_any_dist = d_xz
+			if d_xz < enemy_los_dist and _has_gun_line_of_sight(c):
+				best_enemy_los = c
+				enemy_los_dist = d_xz
+		else:
+			if c.is_in_group("chest"):
+				if c.get("is_open") == true:
+					continue
+				var max_open_d := float(c.get("open_range")) if "open_range" in c else 3.0
+				if d_xz > max_open_d:
+					continue
+			elif "interact_range" in c:
+				var max_int_d := float(c.get("interact_range"))
+				if d_xz > max_int_d:
+					continue
+			if d_xz < obj_dist and _has_gun_line_of_sight(c):
+				best_obj = c
+				obj_dist = d_xz
+
+	var best_target: Node3D = null
+	if best_obj != null and best_obj.is_in_group("weapon_switch") and obj_dist <= 8.5:
+		if best_enemy_los == null or (enemy_los_dist > 12.0 and obj_dist * 2.0 < enemy_los_dist):
+			best_target = best_obj
 	if best_target == null:
-		for c in candidates:
-			if c != null and is_instance_valid(c):
-				if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet") or c.is_in_group("gun_target"):
-					continue   # bia trường bắn chỉ được nhắm trong nón hẹp (_facing_gun_switch)
-				if c.is_in_group("chest"):
-					if c.get("is_open") == true:
-						continue
-					var max_open_d := float(c.get("open_range")) if "open_range" in c else 3.0
-					if Vector2(c.global_position.x - global_position.x, c.global_position.z - global_position.z).length() > max_open_d:
-						continue
-				if _has_gun_line_of_sight(c):
-					best_target = c
-					break
+		if best_enemy_los != null:
+			best_target = best_enemy_los
+		elif best_obj != null:
+			best_target = best_obj
+		else:
+			best_target = best_enemy_any
 
 	last_gun_target = best_target
 	if best_target != null and is_instance_valid(best_target):
@@ -1981,19 +2029,33 @@ func _has_gun_line_of_sight(target: Node3D) -> bool:
 		return true
 	var from_pos := global_position + Vector3(0.0, 1.0, 0.0)
 	var to_pos := Vector3(target.global_position.x, global_position.y + 1.0, target.global_position.z)
-	var q := PhysicsRayQueryParameters3D.create(from_pos, to_pos, 1)
-	q.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if hit.is_empty():
-		return true
-	var col := hit.get("collider") as Node
-	if col == null:
-		return true
-	var cur := col
-	while cur != null:
-		if cur == target or target.is_ancestor_of(cur):
+	var space := get_world_3d().direct_space_state
+	var exclude_rids: Array[RID] = [get_rid()]
+	for _hop in range(8):
+		var q := PhysicsRayQueryParameters3D.create(from_pos, to_pos, 1)
+		q.exclude = exclude_rids
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
 			return true
-		cur = cur.get_parent()
+		var col := hit.get("collider") as Node
+		if col == null:
+			return true
+		var hit_target := false
+		var pass_through := false
+		var cur := col
+		while cur != null:
+			if cur == target or target.is_ancestor_of(cur):
+				hit_target = true
+				break
+			if cur.is_in_group("bullet_pass_through"):
+				pass_through = true
+			cur = cur.get_parent()
+		if hit_target:
+			return true
+		if pass_through and col is CollisionObject3D:
+			exclude_rids.append((col as CollisionObject3D).get_rid())
+			continue
+		return false
 	return false
 
 

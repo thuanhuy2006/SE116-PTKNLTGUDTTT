@@ -1,10 +1,10 @@
 extends SceneTree
 
-## Automated Verification Test toàn diện cho Desert Region V3
+## Automated Verification Test toàn diện cho Desert Region V3 (Stage 1)
 ## Kiểm tra địa hình, bố cục, 2 hố quiz ray, Đại Cổng Kim Tự Tháp,
-## 14 đấu trường (Arena01..14), 3 Main Puzzles + 5 GDD Puzzle Clusters,
-## AncientZipline (Khu 17), 4 khu ẩn vũ khí + NWLockedZone 4 tầng,
-## 16 Reward Vaults, 14 SealWalls và kiểm chứng chống vượt rào 3D Physics Raycast 360°.
+## 11 đấu trường (Stage 1: tạm bỏ Arena02/10/11), 3 Main Puzzles + GDD Puzzle Clusters,
+## AncientZipline (Khu 17), 4 khu ẩn vũ khí (Stage 1: tạm bỏ NWLockedZone),
+## 17 Reward Vaults, 3 SealWalls và kiểm chứng chống vượt rào 3D Physics Raycast 360°.
 
 const SCENE_PATH := "res://levels/desert/desert_region_v3.tscn"
 const BUILDER := preload("res://tools/desert_v3_builder.gd")
@@ -202,14 +202,19 @@ func _run_tests() -> void:
 		var dinh_h := tdata.height_at(14.0, -88.0)
 		_assert(absf(dinh_h - 15.0) < 0.1, "DinhVongCanh đạt %.2fm (kỳ vọng ~15.0m)" % dinh_h)
 
-	var pyramid := scene.get_node_or_null("Buildings/pyramid_stepped_shell")
+	var pyramid := scene.get_node_or_null("Buildings/pyramid_stepped_shell") as Node3D
 	_assert(pyramid != null, "Scene có pyramid_stepped_shell trong Buildings")
 	if pyramid != null:
-		var col_tier3 := pyramid.get_node_or_null("ColTier3") as CollisionShape3D
-		_assert(col_tier3 != null, "Kim Tự Tháp có ColTier3 collider đỉnh")
-		if col_tier3 != null and col_tier3.shape is BoxShape3D:
-			var summit_top: float = pyramid.global_position.y + col_tier3.position.y + (col_tier3.shape as BoxShape3D).size.y * 0.5
-			_assert(absf(summit_top - 15.0) < 0.15, "Đỉnh sàn Kim Tự Tháp đạt %.2fm (kỳ vọng 15.0m)" % summit_top)
+		_assert(pyramid.global_position.distance_to(Vector3(156.0, 7.0, -4.0)) < 0.2,
+			"Kim Tự Tháp 3x đặt tại PYRAMID_POS = (156, 7, -4), hiện tại %s" % str(pyramid.global_position))
+		for col_name in ["ColCoreEast", "ColWingNorth", "ColWingSouth", "ColDoorLintel", "ColPylonNorth", "ColPylonSouth", "ColObeliskNorth", "ColObeliskSouth"]:
+			_assert(pyramid.get_node_or_null(col_name) != null, "Kim Tự Tháp 3x có collider %s" % col_name)
+		_assert(pyramid.get_node_or_null("ColTier3") == null, "Đã thay thế mẫu tháp bậc thang cũ (không còn ColTier3)")
+		var p_vis := pyramid.get_node_or_null("Visual") as MeshInstance3D
+		if p_vis != null and p_vis.mesh != null:
+			var aabb := p_vis.mesh.get_aabb()
+			_assert(aabb.size.x >= 76.0 and aabb.size.z >= 74.0 and aabb.size.y >= 44.0,
+				"Kim Tự Tháp 3x có kích thước AABB hoành tráng >= (76, 44, 74), thực tế %s" % str(aabb.size))
 
 	# 4. Quiz 1, Quiz 2 Embedded Mode & Initial Locked Barrier
 	print("\n--- [4/10] Kiểm tra Quiz 1, Quiz 2 & Đại Cổng khởi đầu khóa ---")
@@ -277,17 +282,17 @@ func _run_tests() -> void:
 		_assert(bool(barrier.get("is_open")) == true, "Đại Cổng PyramidApproachBarrier ĐÃ MỞ!")
 		_assert(bool(sandstorm.get("is_open")) == true, "Bão cát PyramidSandstormBarrier ĐÃ TAN BIẾN!")
 
-	# 7. All 21 SealedChest Vaults, 7 Enclosed SealWalls & NWLockedZone 4-stage locks
-	print("\n--- [7/10] Kiểm tra 21 SealedChest Vaults, 7 Enclosed SealWalls & NWLockedZone ---")
+	# 7. All 19 SealedChest Vaults & 3 Enclosed SealWalls (Stage 3: bỏ SummitBossVault trên đỉnh Kim Tự Tháp cũ)
+	print("\n--- [7/10] Kiểm tra 19 SealedChest Vaults & 3 Enclosed SealWalls (Stage 3) ---")
 	_verify_vaults_and_seals(scene)
 
-	# 8. All 5 GDD Puzzle Clusters & Ancient Zipline (Khu 17)
-	print("\n--- [8/10] Kiểm tra 5 GDD Puzzle Clusters & AncientZipline (Khu 17) ---")
+	# 8. All 5 GDD Puzzle Clusters (AncientZipline đã gỡ bỏ cùng tháp cũ)
+	print("\n--- [8/10] Kiểm tra 5 GDD Puzzle Clusters & Quảng Trường Sa Mạc ---")
 	await _verify_five_gdd_clusters(scene)
 
-	# 9. All 14 Arenas + NextMapPortalGoal + reward_gates unlock
-	print("\n--- [9/10] Kiểm tra tất cả 14 Arenas, Wave1/2, Goal & reward_gates ---")
-	await _verify_all_14_arenas(scene)
+	# 9. All 11 Arenas (Stage 3) + NextMapPortalGoal trong cửa hầm Kim Tự Tháp + reward_gates unlock
+	print("\n--- [9/10] Kiểm tra tất cả 11 Arenas (Stage 3), Wave1/2, NextMapPortalGoal & reward_gates ---")
+	await _verify_all_11_arenas(scene)
 
 	# 10. Main Puzzles (Puzzle01..03), Secret Areas, Packed Colliders, Player, HUD, Checkpoints, HintStones, KillZone
 	print("\n--- [10/10] Kiểm tra MainPuzzles 1..3, SecretAreas, Colliders, Player & HUD ---")
@@ -321,13 +326,7 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 	var ar := scene.get_node_or_null("Gameplay/Arenas")
 	var probe_heights: Array[float] = [0.8, 2.2]
 
-	# NWLockedZone: từ interior (-90, 7, -56), rương, và cửa cổ họng (-78, 7, -42) -> không khe hở bên hông/sau lưng/trên cổng
-	var nw_chest := sa.get_node_or_null("NWLockedZone/Sanctuary/Chest_NWLockedZone") as Node3D if sa else null
-	_assert(nw_chest != null, "NWLockedZone có Chest_NWLockedZone để probe")
-	_probe_perimeter_360(space_state, Vector3(-90.0, 7.0, -56.0), 38.0, probe_heights, exclude, "NWLockedZone_Interior", 1.0, false)
-	if nw_chest != null:
-		_probe_perimeter_360(space_state, nw_chest.global_position, 38.0, probe_heights, exclude, "NWLockedZone_Chest", 1.0, false)
-	_probe_perimeter_360(space_state, Vector3(-81.5, 7.0, -45.5), 44.0, probe_heights, exclude, "NWLockedZone_Throat", 1.0, false)
+	# Stage 1: Tạm bỏ NWLockedZone physics raycasts trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 
 	# Secret01 & Secret03 trước khi phá khóa (kín 360° ở độ cao đi bộ 0.8m; vách Nam hạ thấp <= 2.2m theo quy tắc camera)
 	var walk_heights: Array[float] = [0.8]
@@ -340,6 +339,12 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 		_assert(node != null, "Tồn tại %s cho physics probe" % sp[0])
 		if node != null:
 			_probe_perimeter_360(space_state, node.global_position, float(sp[2]), walk_heights, exclude, sp[0], 0.8, true)
+
+	# AqueductNorthCave trước khi mở cổng: kín 360° ở cả [0.8m, 2.2m] (0/72 tia thoát)
+	var aq_cave_chest := mp.get_node_or_null("Cluster4_NorthDamAndFalls/AqueductGunPuzzle/Chest_AqueductGunPuzzle") as Node3D if mp else null
+	_assert(aq_cave_chest != null, "Tồn tại AqueductNorthCave_Chest cho physics probe")
+	if aq_cave_chest != null:
+		_probe_perimeter_360(space_state, aq_cave_chest.global_position, 14.0, probe_heights, exclude, "AqueductNorthCave_Chest", 0.8, true)
 
 	# Secret02 trước khi mở cổng: bậu dưới [0..0.78m] và dầm trên [2.18..4.20m] kín 360° (chừa khe bắn đạn SE ở y~1.0m)
 	var s02_chest_probe := sa.get_node_or_null("Secret02_FanBuriedOasisVault/Chest_S02") as Node3D if sa else null
@@ -356,17 +361,17 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 		"Secret04_Chest nằm trên bệ CryptPlinth cao >= 11.8m (y=%.2fm)" % (s04_chest.global_position.y if s04_chest != null else -999.0)
 	)
 
-	# PyramidSandstormBarrier: probe vòng ngoài 360° chứng minh bão cát + Đại cổng bịt kín chu vi Kim Tự Tháp [92..131.5] × [-23.5..+15.5]
+	# PyramidSandstormBarrier: probe vòng ngoài 360° chứng minh bão cát + Đại cổng bịt kín chu vi Kim Tự Tháp 3x [92..200] × [-44.5..+34.5]
 	var sandstorm_body := scene.get_node_or_null("Gameplay/Quizzes/PyramidApproachGrandGate/PyramidSandstormBarrier/Body") as StaticBody3D
 	_assert(sandstorm_body != null and sandstorm_body.get_child_count() == 5,
-		"PyramidSandstormBarrier/Body có đủ 5 đoạn collider khép kín chu vi Kim Tự Tháp")
+		"PyramidSandstormBarrier/Body có đủ 5 đoạn collider khép kín chu vi Kim Tự Tháp 3x")
 	var storm_breached: Array[String] = []
-	var pyr_center := Vector3(111.75, 8.2, -4.0)
+	var pyr_center := Vector3(146.0, 8.2, -5.0)
 	for step in range(72):
 		var deg := step * 5.0
 		var rad := deg_to_rad(deg)
 		var dir := Vector3(cos(rad), 0.0, sin(rad))
-		var q_in := PhysicsRayQueryParameters3D.create(pyr_center + dir * 28.0, pyr_center)
+		var q_in := PhysicsRayQueryParameters3D.create(pyr_center + dir * 75.0, pyr_center)
 		q_in.exclude = exclude
 		q_in.hit_from_inside = true
 		q_in.hit_back_faces = true
@@ -375,40 +380,40 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 			storm_breached.append("deg=%.0f(empty)" % deg)
 		else:
 			var hp: Vector3 = res_in["position"]
-			if absf(hp.x - pyr_center.x) < 18.8 and absf(hp.z - pyr_center.z) < 18.8:
+			if absf(hp.x - pyr_center.x) < 52.5 and absf(hp.z - pyr_center.z) < 38.0:
 				storm_breached.append("deg=%.0f(inside_%.1f_%.1f)" % [deg, hp.x, hp.z])
 	_assert(storm_breached.is_empty(),
-		"Physics 360° Perimeter [PyramidSandstormBarrier + GrandGate]: 0/72 tia xuyên chu vi Kim Tự Tháp%s" % (
+		"Physics 360° Perimeter [PyramidSandstormBarrier + GrandGate]: 0/72 tia xuyên chu vi Kim Tự Tháp 3x%s" % (
 			"" if storm_breached.is_empty() else " | BREACH: %s" % str(storm_breached.slice(0, 5))
 		))
 
 	var c3_p := mp.get_node_or_null("Cluster3_SongNam") if mp else null
-	var dam_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/SuonNuiBac_Dam") if mp else null
 	var falls_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/ThacNuocDenPuzzle") if mp else null
+	var aq_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/AqueductGunPuzzle") if mp else null
+	var fan_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/BasinFanBrazierPuzzle") if mp else null
 
-	# Tất cả 21 Reward Vaults (SealedChest): rương tồn tại & thông thoáng vật lý (không bị chôn/chồng collider)
+	# Tất cả 19 Reward Vaults (bỏ SummitBossVault trên đỉnh tháp cũ) active ở Stage 3: rương tồn tại & thông thoáng vật lý (không bị chôn/chồng collider)
 	var vault_chests := [
 		["VillageSupply_Vault", mp.get_node_or_null("Puzzle01_VillageWellSwitch/Chest_VillageWell") if mp else null],
 		["WatchtowerCache_Vault", mp.get_node_or_null("Puzzle02_WatchtowerLightBeam/Chest_Watchtower") if mp else null],
 		["TempleSanctum_Vault", mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/Chest_TempleSanctum") if mp else null],
-		["CanyonReward_Vault", ar.get_node_or_null("Chest_CanyonReward") if ar else null],
+		["BasinArenaVault_Vault", ar.get_node_or_null("Chest_BasinArena") if ar else null],
 		["BanditVault_Vault", ar.get_node_or_null("Chest_BanditVault") if ar else null],
 		["TempleCourtyard_Vault", ar.get_node_or_null("Chest_Arena04") if ar else null],
 		["RuinsArena_Vault", ar.get_node_or_null("Chest_Arena05") if ar else null],
 		["ConCatPuzzle_Vault", mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzleChest") if mp else null],
 		["SongNam_Vault", c3_p.get_node_or_null("Chest_SongNamWheel") if c3_p else null],
-		["NorthDam_Vault", dam_p.get_node_or_null("Chest_NorthDam") if dam_p else null],
 		["Falls_Vault", falls_p.get_node_or_null("Chest_FallsPuzzle") if falls_p else null],
+		["AqueductVault_Vault", aq_p.get_node_or_null("Chest_AqueductGunPuzzle") if aq_p else null],
+		["AqueductSideVault_Vault", aq_p.get_node_or_null("Chest_AqueductSide") if aq_p else null],
+		["BasinFanVault_Vault", fan_p.get_node_or_null("Chest_BasinFanPuzzle") if fan_p else null],
 		["RuinsSanctum_Vault", mp.get_node_or_null("Cluster5_RuinsAndZipline/RuinsSanctumChest") if mp else null],
 		["Arena07Vault_Vault", ar.get_node_or_null("Chest_Arena07") if ar else null],
 		["Arena08Vault_Vault", ar.get_node_or_null("Chest_Arena08") if ar else null],
 		["Arena09Vault_Vault", ar.get_node_or_null("Chest_Arena09") if ar else null],
-		["Arena10Vault_Vault", ar.get_node_or_null("Chest_Arena10") if ar else null],
-		["Arena11Vault_Vault", ar.get_node_or_null("Chest_Arena11") if ar else null],
 		["Arena12Vault_Vault", ar.get_node_or_null("Chest_Arena12") if ar else null],
 		["Arena13Vault_Vault", ar.get_node_or_null("Chest_Arena13") if ar else null],
 		["ZiplineSquareVault_Vault", ar.get_node_or_null("ZiplineSquareChest") if ar else null],
-		["SummitBossVault_Vault", ar.get_node_or_null("SummitBossChest") if ar else null],
 	]
 	for vc in vault_chests:
 		var chest_node := vc[1] as Node3D
@@ -422,34 +427,33 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 	var ar := scene.get_node_or_null("Gameplay/Arenas")
 	var sa := scene.get_node_or_null("Gameplay/SecretAreas")
 	var c3 := mp.get_node_or_null("Cluster3_SongNam") if mp else null
-	var dam := mp.get_node_or_null("Cluster4_NorthDamAndFalls/SuonNuiBac_Dam") if mp else null
 	var falls := mp.get_node_or_null("Cluster4_NorthDamAndFalls/ThacNuocDenPuzzle") if mp else null
+	var aq := mp.get_node_or_null("Cluster4_NorthDamAndFalls/AqueductGunPuzzle") if mp else null
+	var fan := mp.get_node_or_null("Cluster4_NorthDamAndFalls/BasinFanBrazierPuzzle") if mp else null
 	var c5 := mp.get_node_or_null("Cluster5_RuinsAndZipline") if mp else null
 
 	var sealed_vaults := [
 		[mp.get_node_or_null("Puzzle01_VillageWellSwitch/VillageSupply_Vault") if mp else null, mp.get_node_or_null("Puzzle01_VillageWellSwitch/Chest_VillageWell") if mp else null],
 		[mp.get_node_or_null("Puzzle02_WatchtowerLightBeam/WatchtowerCache_Vault") if mp else null, mp.get_node_or_null("Puzzle02_WatchtowerLightBeam/Chest_Watchtower") if mp else null],
 		[mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/TempleSanctum_Vault") if mp else null, mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/Chest_TempleSanctum") if mp else null],
-		[ar.get_node_or_null("CanyonReward_Vault") if ar else null, ar.get_node_or_null("Chest_CanyonReward") if ar else null],
+		[ar.get_node_or_null("BasinArenaVault_Vault") if ar else null, ar.get_node_or_null("Chest_BasinArena") if ar else null],
 		[ar.get_node_or_null("BanditVault_Vault") if ar else null, ar.get_node_or_null("Chest_BanditVault") if ar else null],
 		[ar.get_node_or_null("TempleCourtyardVault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena04") if ar else null],
 		[ar.get_node_or_null("RuinsArenaVault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena05") if ar else null],
 		[mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzle_Vault") if mp else null, mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzleChest") if mp else null],
 		[c3.get_node_or_null("SongNamVault_Vault") if c3 else null, c3.get_node_or_null("Chest_SongNamWheel") if c3 else null],
-		[dam.get_node_or_null("NorthDamVault_Vault") if dam else null, dam.get_node_or_null("Chest_NorthDam") if dam else null],
 		[falls.get_node_or_null("FallsVault_Vault") if falls else null, falls.get_node_or_null("Chest_FallsPuzzle") if falls else null],
+		[aq.get_node_or_null("AqueductSideVault_Vault") if aq else null, aq.get_node_or_null("Chest_AqueductSide") if aq else null],
+		[fan.get_node_or_null("BasinFanVault_Vault") if fan else null, fan.get_node_or_null("Chest_BasinFanPuzzle") if fan else null],
 		[c5.get_node_or_null("RuinsSanctum_Vault") if c5 else null, c5.get_node_or_null("RuinsSanctumChest") if c5 else null],
 		[ar.get_node_or_null("Arena07Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena07") if ar else null],
 		[ar.get_node_or_null("Arena08Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena08") if ar else null],
 		[ar.get_node_or_null("Arena09Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena09") if ar else null],
-		[ar.get_node_or_null("Arena10Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena10") if ar else null],
-		[ar.get_node_or_null("Arena11Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena11") if ar else null],
 		[ar.get_node_or_null("Arena12Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena12") if ar else null],
 		[ar.get_node_or_null("Arena13Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena13") if ar else null],
 		[ar.get_node_or_null("ZiplineSquareVault_Vault") if ar else null, ar.get_node_or_null("ZiplineSquareChest") if ar else null],
-		[ar.get_node_or_null("SummitBossVault_Vault") if ar else null, ar.get_node_or_null("SummitBossChest") if ar else null],
 	]
-	_assert(sealed_vaults.size() == 21, "Kiểm tra đủ 21 SealedChest Reward Vaults")
+	_assert(sealed_vaults.size() == 19, "Stage 3: Kiểm tra đủ 19 SealedChest Reward Vaults (bỏ SummitBossVault cũ)")
 	for pair in sealed_vaults:
 		var v: Node = pair[0]
 		var ch: Node = pair[1]
@@ -469,7 +473,6 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		ar.get_node_or_null("TempleApproachGate") if ar else null,
 		ar.get_node_or_null("EastAvenueGate") if ar else null,
 		c3.get_node_or_null("SouthRiverEastGate") if c3 else null,
-		dam.get_node_or_null("NorthDamEastGate") if dam else null,
 		falls.get_node_or_null("TempleFallsSealGate") if falls else null,
 		falls.get_node_or_null("TempleFallsPurpleGate") if falls else null,
 		c5.get_node_or_null("ZiplineExitSealGate") if c5 else null,
@@ -478,14 +481,13 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 	for rg in removed_open_gates:
 		_assert(rg == null, "Đã gỡ bỏ cổng đứng lẻ dễ đi vòng: %s" % (rg.name if rg != null else "removed"))
 
-	# Giữ lại 4 cụm SealWalls tại miệng các khu ẩn hẻm núi kín: NWLockedZone (1) & Secret01, 03, 04 (3); Secret02 dùng ArenaWalls
+	# Giữ lại 3 cụm SealWalls tại miệng các khu ẩn hẻm núi kín: Secret01, 03, 04 (Stage 1: tạm bỏ NWLockedZone); Secret02 dùng ArenaWalls
 	var seals := [
-		[sa.get_node_or_null("NWLockedZone/LockFinalSeal_SealWalls") if sa else null, 3.5],
 		[sa.get_node_or_null("Secret01_HammerCliffGrotto/Secret01Mouth_SealWalls") if sa else null, 1.8],
 		[sa.get_node_or_null("Secret03_GunLakeTargetIsland/Secret03Mouth_SealWalls") if sa else null, 1.8],
 		[sa.get_node_or_null("Secret04_HammerAndFanRuinsCrypt/Secret04Mouth_SealWalls") if sa else null, 1.8],
 	]
-	_assert(seals.size() == 4, "Kiểm tra đủ 4 cụm SealWalls hẻm núi/hầm kín")
+	_assert(seals.size() == 3, "Stage 1: Kiểm tra đủ 3 cụm SealWalls hẻm núi/hầm kín")
 	for sinfo in seals:
 		var sw: Node = sinfo[0]
 		var mh: float = sinfo[1]
@@ -509,11 +511,7 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		]:
 			_assert(s02_arena.get_node_or_null(req_node) != null, "Secret02/ArenaWalls có %s" % req_node)
 
-	var nw := sa.get_node_or_null("NWLockedZone") if sa else null
-	_assert(nw != null and nw.get_node_or_null("NWBlastRockPile") == null and nw.get_node_or_null("LockGate_Hammer") == null and nw.get_node_or_null("LockGate_Fan") == null,
-		"NWLockedZone chỉ dùng 1 khóa duy nhất (Cổng Súng), đã bỏ đá/cát chồng lớp")
-	for lgn in ["LockGate_Gun", "LockGate_Final"]:
-		_assert(nw != null and nw.get_node_or_null(lgn) != null, "NWLockedZone có %s" % lgn)
+	# Stage 1: Tạm bỏ NWLockedZone (LockGate_Gun, LockGate_Final) trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 
 
 func _verify_five_gdd_clusters(scene: Node3D) -> void:
@@ -547,16 +545,19 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 			"Cluster 1: %s _should_be_active(false)==%s, _should_be_active(true)==%s" % [ln, str(exp_day), str(exp_night)]
 		)
 	var ho := c1.get_node_or_null("HoOcDaoPuzzle") if c1 else null
-	_assert(ho != null and ho.get_node_or_null("OasisSunMoonTotem") != null and ho.get_node_or_null("OasisIslandChest") != null,
-		"Cluster 1: OasisSunMoonTotem & OasisIslandChest tồn tại")
-	var st_w1 := ho.get_node_or_null("OasisStone_W1") if ho else null
-	var st_n1 := ho.get_node_or_null("OasisStone_N1") if ho else null
-	_assert(st_w1 != null and int(st_w1.get("mode")) == 0, "Cluster 1: OasisStone_W1 có mode == 0 (ALWAYS_ACTIVE)")
-	for wn: String in ["OasisStone_W2", "OasisStone_W3", "OasisStone_W4"]:
-		var st_w: Node = ho.get_node_or_null(wn) if ho else null
-		_assert(st_w != null and int(st_w.get("mode")) == 1, "Cluster 1: %s có mode == 1 (NIGHT_RISE)" % wn)
-	_assert(st_n1 != null and int(st_n1.get("mode")) == 1, "Cluster 1: OasisStone_N1 có mode == 1 (NIGHT_RISE)")
-	_assert(ho != null and ho.get_node_or_null("OasisCrumble_E1") != null, "Cluster 1: OasisCrumble_E1 tồn tại")
+	_assert(ho != null and ho.get_node_or_null("OasisIslandChest") != null and ho.get_node_or_null("OasisIslandSeed") != null,
+		"Cluster 1: OasisIslandChest & OasisIslandSeed tồn tại")
+	if ho != null:
+		var isl_chest := ho.get_node_or_null("OasisIslandChest") as Node3D
+		_assert(isl_chest.global_position.distance_to(Vector3(27.0, 3.0, 48.0)) < 0.5,
+			"Cluster 1: OasisIslandChest đặt trên đảo trung tâm mới ~(27, 3, 48)")
+		for removed_n in ["OasisSunMoonTotem", "OasisStone_W1", "OasisStone_N1", "OasisCrumble_E1", "OasisParkour_Crates2", "OasisParkour_Plank3", "OasisParkour_Crates3", "OasisParkour_Plank4"]:
+			_assert(ho.get_node_or_null(removed_n) == null, "Cluster 1: Đã gỡ bỏ node không còn dùng %s" % removed_n)
+		for pk_name in ["OasisParkour_Plank1", "OasisParkour_Crates1", "OasisParkour_Plank2"]:
+			var pk_n := ho.get_node_or_null(pk_name)
+			var pk_cs := pk_n.get_node_or_null("CollisionShape3D") as CollisionShape3D if pk_n != null else null
+			_assert(pk_n is StaticBody3D and pk_cs != null and pk_cs.shape != null,
+				"Cluster 1: Bệ parkour %s là StaticBody3D có CollisionShape3D" % pk_name)
 
 	# Cluster 2: Cồn Cát (Quicksand, Sokoban, Reflector, GunPopup, ResetPedestal, AND Gate)
 	var c2 := mp.get_node_or_null("Cluster2_ConCat") if mp else null
@@ -630,39 +631,828 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 		_assert(bool(ww.get("is_on")) and bool(bridge_sn.get("is_raised")) and not bool(sn_chest.get("is_locked")),
 			"Cluster 3: SongNamWaterWheel on_tail_hit làm Bridge_SongNam nổi lên và mở khóa Chest_SongNamWheel")
 
-	# Cluster 4: Đập Núi Bắc (Bridge_SongBac_Upper + Chest_NorthDam) & Thác Nước Đền (FallsShortcutGeyser + Chest_FallsPuzzle)
+	# Cluster 4: Máng Nước Cổ Súng (AqueductGunPuzzle -> Bridge_SongBac_Upper), 4 Đài Lửa Quạt (BasinFanBrazierPuzzle), Thác Nước Đền (FallsShortcutGeyser)
+	var bld := scene.get_node_or_null("Buildings")
+	var wtr := scene.get_node_or_null("Water")
+	_assert(bld != null and bld.get_node_or_null("sandstone_arch") == null,
+		"Stage 3: Đã xóa cổng đá Buildings/sandstone_arch ở cửa Đông Nam Vũng Trũng Tây Bắc")
+	_assert(
+		wtr != null and wtr.get_node_or_null("HoThuyLoi") == null
+		and wtr.get_node_or_null("Fall_AqueductSource") == null
+		and wtr.get_node_or_null("SongBac_AqueductFeed") != null
+		and wtr.get_node_or_null("Fall_AqueductOutlet") == null
+		and wtr.get_node_or_null("Fall_AqueductSideOutlet") == null
+		and wtr.get_node_or_null("SpillFall_DeadN") == null
+		and wtr.get_node_or_null("SpillFall_DeadE") == null
+		and wtr.get_node_or_null("SpillFall_DeadMid") == null,
+		"Stage 3: Đã xóa Water/HoThuyLoi & gỡ Fall_AqueductSource + 5 thác cứng cũ (nước chảy ngang từ SongBac_AqueductFeed)"
+	)
+
 	var c4 := mp.get_node_or_null("Cluster4_NorthDamAndFalls") if mp else null
-	var dam := c4.get_node_or_null("SuonNuiBac_Dam") if c4 else null
-	var dam_sw_w := dam.get_node_or_null("NorthDamSwitchW") as Node3D if dam else null
-	var dam_boulder_e := dam.get_node_or_null("NorthDamBoulderE") if dam else null
-	var bridge_sb := scene.get_node_or_null("Bridges/Bridge_SongBac_Upper") as Node3D
-	var dam_chest := dam.get_node_or_null("Chest_NorthDam") as Node3D if dam else null
-	_assert(dam != null and dam_sw_w != null and dam_boulder_e != null and bridge_sb != null and dam_chest != null,
-		"Cluster 4: SuonNuiBac_Dam có NorthDamSwitchW, NorthDamBoulderE, Bridge_SongBac_Upper, Chest_NorthDam")
-	if dam_sw_w != null:
-		_assert(dam_sw_w.global_position.x > -37.0,
-			"Cluster 4: NorthDamSwitchW (x=%.1f) nằm phía Đông Arena10 (-46)" % dam_sw_w.global_position.x)
-	if bridge_sb != null and dam_chest != null:
-		_assert(bool(bridge_sb.get("is_raised")) == false and bool(bridge_sb.get("stay_raised")) == true,
-			"Cluster 4: Bridge_SongBac_Upper ban đầu CHÌM (stay_raised=true)")
-		_assert(bool(dam_chest.get("is_locked")) == true, "Cluster 4: Chest_NorthDam ban đầu BỊ PHONG ẤN")
-		var dam_sw_e := dam.get_node_or_null("NorthDamSwitchE") as Node3D
-		var dam_bw := dam.get_node_or_null("NorthDamBoulderW") as Node3D
-		var dam_be := dam_boulder_e as Node3D
-		if dam_bw != null:
-			dam_bw.global_position = dam_sw_w.global_position + Vector3(0.0, 0.5, 0.0)
-			dam_sw_w.call("_on_body_entered", dam_bw)
-		for _f in range(3):
+
+	# 4a. AqueductGunPuzzle -> kit @tool 2 tầng đan chéo, bẫy Rot3 180°, Rương Bạc nhánh phụ, Hang Phía Bắc hướng Nam
+	var aq_puz := c4.get_node_or_null("AqueductGunPuzzle") if c4 else null
+	var sluice := aq_puz.get_node_or_null("AqueductSluiceGate") if aq_puz else null
+	var rot1 := aq_puz.get_node_or_null("AqueductRotTrough_1") if aq_puz else null
+	var rot2 := aq_puz.get_node_or_null("AqueductRotTrough_2") if aq_puz else null
+	var rot3 := aq_puz.get_node_or_null("AqueductRotTrough_3") if aq_puz else null
+	var rot4 := aq_puz.get_node_or_null("AqueductRotTrough_4") if aq_puz else null
+	var rot2_jam := aq_puz.get_node_or_null("Rot2JamRocks") as Node3D if aq_puz else null
+	var rot4_jam := aq_puz.get_node_or_null("Rot4JamSand") as Node3D if aq_puz else null
+	var corner_2tier := aq_puz.get_node_or_null("Corner_2TierW") if aq_puz else null
+	var corner_cave := aq_puz.get_node_or_null("Corner_CaveTurn") if aq_puz else null
+	var drop_basin := aq_puz.get_node_or_null("DropBasin") if aq_puz else null
+	var side_pool := aq_puz.get_node_or_null("SideWheelPool") if aq_puz else null
+	var cave_pool := aq_puz.get_node_or_null("CaveWheelPool") if aq_puz else null
+	var cave_wheel := aq_puz.get_node_or_null("AqueductCaveWaterWheel") if aq_puz else null
+	var side_wheel := aq_puz.get_node_or_null("AqueductSideWheel") if aq_puz else null
+	var cave_gate := aq_puz.get_node_or_null("AqueductCaveGate") if aq_puz else null
+	var exit_plate := aq_puz.get_node_or_null("CaveExitSafetyPlate") as Node3D if aq_puz else null
+	var cave_arch := aq_puz.get_node_or_null("AqueductCaveArchway") if aq_puz else null
+	var wing_wall := aq_puz.get_node_or_null("CaveAntiSoftlockWingWall") if aq_puz else null
+	var winch_link := aq_puz.get_node_or_null("AqueductWheelWinchLink") if aq_puz else null
+	var cave_roof := aq_puz.get_node_or_null("AqueductCaveRoof") if aq_puz else null
+	var side_chest := aq_puz.get_node_or_null("Chest_AqueductSide") if aq_puz else null
+	var aq_chest := aq_puz.get_node_or_null("Chest_AqueductGunPuzzle") if aq_puz else null
+	var bridge_sb := scene.get_node_or_null("Bridges/Bridge_SongBac_Upper")
+	_assert(
+		aq_puz != null and sluice != null and rot1 != null and rot2 != null and rot3 != null and rot4 != null
+		and rot2_jam != null and rot4_jam != null and corner_2tier != null and corner_cave != null
+		and drop_basin != null and side_pool != null and cave_pool != null
+		and cave_wheel != null and side_wheel != null and cave_gate != null and exit_plate != null
+		and cave_arch != null and wing_wall != null and winch_link != null and cave_roof != null
+		and side_chest != null and aq_chest != null and bridge_sb != null,
+		"Cluster 4a: Đủ SluiceGate, 4 trụ xoay Rot1..4, 2 vật cản Búa/Quạt, 2 góc cố định, 3 CatchBasin, 2 Bánh xe, Cổng+Vòm+Mái Hang+Cánh+Tời, Nút thoát & 2 rương"
+	)
+
+	# Kiểm tra hình dạng TEE_T trên AqueductRotatableTrough @tool tạo đủ 3 cổng & 3 mặt nước
+	var tee_probe := AqueductRotatableTrough.new()
+	var tee_spec := AqueductTierSpec.new()
+	tee_spec.height = 5.72
+	tee_spec.shape = AqueductTierSpec.Shape.TEE_T
+	tee_probe.tier_count = 1
+	tee_probe.tiers = [tee_spec]
+	tee_probe.rebuild()
+	var tee_segs := tee_probe.get_flow_segments()
+	var tee_w0 := tee_probe.get_node_or_null("Visual/Pivot/Tier_0/Water_0") as MeshInstance3D
+	var tee_w1 := tee_probe.get_node_or_null("Visual/Pivot/Tier_0/Water_1") as MeshInstance3D
+	var tee_w2 := tee_probe.get_node_or_null("Visual/Pivot/Tier_0/Water_2") as MeshInstance3D
+	_assert(
+		tee_segs.size() == 1 and (tee_segs[0]["ports"] as Array).size() == 3
+		and tee_w0 != null and tee_w1 != null and tee_w2 != null,
+		"Cluster 4a (@tool TEE_T): Tạo đủ 3 cổng kết nối & 3 dải nước nhánh T không chồng lấp"
+	)
+	tee_probe.free()
+
+	if sluice != null and rot1 != null and rot2 != null and rot3 != null and rot4 != null and corner_2tier != null and drop_basin != null and side_pool != null and cave_pool != null and cave_wheel != null and side_wheel != null and cave_gate != null and aq_chest != null and side_chest != null and bridge_sb != null:
+		var up_w := sluice.get_node_or_null("Visual/UpstreamWater") as MeshInstance3D
+		var dn_w := sluice.get_node_or_null("Visual/DownstreamWater") as MeshInstance3D
+		var pillar_water_paths := {
+			"e1": "AqueductPillar_E1/Visual/WaterUpper",
+			"dead_n": "AqueductPillar_DeadN/Visual/WaterUpper",
+			"mid_e": "AqueductPillar_MidE/Visual/WaterUpper",
+			"dead_e": "AqueductPillar_DeadE/Visual/WaterUpper",
+			"high_cross_e": "AqueductPillar_HighCrossE/Visual/WaterUpper",
+			"bridge_u": "AqueductPillar_2TierBridge/Visual/WaterUpper",
+			"bridge_l": "AqueductPillar_2TierBridge/Visual/WaterLower",
+			"high_drop": "AqueductPillar_HighDrop/Visual/WaterUpper",
+			"low_feed": "AqueductPillar_LowFeed/Visual/WaterUpper",
+			"side_spout": "AqueductPillar_SideSpout/Visual/WaterUpper",
+			"low_return": "AqueductPillar_LowReturn/Visual/WaterUpper",
+			"low_west": "AqueductPillar_LowWest/Visual/WaterUpper",
+			"cave_n1": "AqueductPillar_CaveN1/Visual/WaterUpper",
+			"cave_spout2": "AqueductPillar_CaveSpout2/Visual/WaterUpper",
+		}
+		var seg_w: Dictionary = {}
+		var pillars_ok := true
+		for p_key in pillar_water_paths:
+			var p_rel := String(pillar_water_paths[p_key])
+			var p_node := aq_puz.get_node_or_null(p_rel.get_slice("/", 0))
+			var tw := aq_puz.get_node_or_null(p_rel) as MeshInstance3D
+			if p_node == null or not p_node.is_in_group("bullet_pass_through") or tw == null or not (tw.material_override is ShaderMaterial):
+				pillars_ok = false
+				break
+			seg_w[p_key] = tw
+
+		var rot1_piv := rot1.get_node_or_null("Visual/Pivot") as Node3D
+		var rot2_piv := rot2.get_node_or_null("Visual/Pivot") as Node3D
+		var rot3_piv := rot3.get_node_or_null("Visual/Pivot") as Node3D
+		var rot4_piv := rot4.get_node_or_null("Visual/Pivot") as Node3D
+		var rot1_w := rot1.get_node_or_null("Visual/Pivot/Tier_0/Water") as MeshInstance3D
+		var rot2_w := rot2.get_node_or_null("Visual/Pivot/Tier_0/Water") as MeshInstance3D
+		var rot3_w0 := rot3.get_node_or_null("Visual/Pivot/Tier_0/Water") as MeshInstance3D
+		var rot3_w1 := rot3.get_node_or_null("Visual/Pivot/Tier_1/Water") as MeshInstance3D
+		var rot4_w := rot4.get_node_or_null("Visual/Pivot/Tier_0/Water") as MeshInstance3D
+		var c2_w0 := corner_2tier.get_node_or_null("Visual/Pivot/Tier_0/Water") as MeshInstance3D
+		var c2_w1 := corner_2tier.get_node_or_null("Visual/Pivot/Tier_1/Water") as MeshInstance3D
+		var cc_w := corner_cave.get_node_or_null("Visual/Pivot/Tier_0/Water") as MeshInstance3D
+		var db_pool_w := drop_basin.get_node_or_null("Visual/PoolWater") as MeshInstance3D
+		var db_exit_w := drop_basin.get_node_or_null("Visual/ExitWater") as MeshInstance3D
+		var sp_pool_w := side_pool.get_node_or_null("Visual/PoolWater") as MeshInstance3D
+		var cp_pool_w := cave_pool.get_node_or_null("Visual/PoolWater") as MeshInstance3D
+
+		var wf_high_drop := aq_puz.get_node_or_null("AqueductPillar_HighDrop/Visual/DropWaterfall") as Node3D
+		var wf_side_spout := aq_puz.get_node_or_null("AqueductPillar_SideSpout/Visual/DropWaterfall") as Node3D
+		var wf_cave_spout := aq_puz.get_node_or_null("AqueductPillar_CaveSpout2/Visual/DropWaterfall") as Node3D
+		var wf_dead_n := aq_puz.get_node_or_null("AqueductPillar_DeadN/Visual/BlockedSpill") as Node3D
+		var wf_dead_e := aq_puz.get_node_or_null("AqueductPillar_DeadE/Visual/BlockedSpill") as Node3D
+
+		var funnel_w := sluice.get_node_or_null("Visual/FunnelWater") as MeshInstance3D
+		var funnel_wall_l := sluice.get_node_or_null("Visual/FunnelWall_L") as MeshInstance3D
+		var funnel_wall_r := sluice.get_node_or_null("Visual/FunnelWall_R") as MeshInstance3D
+		var sb_feed := wtr.get_node_or_null("SongBac_AqueductFeed") if wtr else null
+		var sb_feed_pts: PackedVector3Array = sb_feed.get("points") if sb_feed != null else PackedVector3Array()
+		var sluice_port: Dictionary = sluice.call("get_exit_port")
+		_assert(
+			is_equal_approx(float(sluice.get("trough_height")), 5.72)
+			and is_equal_approx(float(sluice.get("trough_width")), 1.50)
+			and is_equal_approx(float(sluice_port.get("height", 0.0)), 6.72)
+			and funnel_w != null and funnel_w.visible and funnel_wall_l != null and funnel_wall_r != null
+			and sb_feed_pts.size() > 0
+			and absf(sb_feed_pts[sb_feed_pts.size() - 1].y - float(sluice_port.get("height", 0.0))) < 0.05
+			and absf(sb_feed_pts[sb_feed_pts.size() - 1].x - (-42.2)) < 0.25,
+			"Cluster 4a: AqueductSluiceGate rộng 1.50m, cao 5.72m (6.72m world) có phễu đá+nước thu gọn khít đầu sông SongBac_AqueductFeed"
+		)
+
+		var bridge_p := aq_puz.get_node_or_null("AqueductPillar_2TierBridge")
+		var rot3_tiers: Array = rot3.get("tiers")
+		_assert(
+			int(rot3.get("tier_count")) == 2 and rot3_tiers.size() == 2
+			and is_equal_approx(float(rot3_tiers[0].get("height")), 3.10)
+			and int(rot3_tiers[0].get("shape")) == 1
+			and is_equal_approx(float(rot3_tiers[0].get("trough_width")), 1.50)
+			and is_equal_approx(float(rot3_tiers[0].get("arm_length")), 2.10)
+			and is_equal_approx(float(rot3_tiers[1].get("height")), 5.72)
+			and int(rot3_tiers[1].get("shape")) == 0
+			and is_equal_approx(float(rot3_tiers[1].get("trough_width")), 1.50)
+			and bridge_p != null and bool(bridge_p.get("lower_tier_enabled")) == true
+			and is_equal_approx(float(bridge_p.get("trough_height")), 5.72)
+			and is_equal_approx(float(bridge_p.get("lower_tier_height")), 3.10)
+			and is_equal_approx(float(bridge_p.get("trough_width")), 1.50)
+			and bool(corner_2tier.get("is_fixed")) == true and int(corner_2tier.get("tier_count")) == 2
+			and corner_2tier.is_in_group("bullet_pass_through") and drop_basin.is_in_group("bullet_pass_through"),
+			"Cluster 4a: Rot3, Corner_2TierW & Cầu 2 tầng rộng 1.50m (Low 3.10m / High 5.72m, arm=2.10m) chuẩn và thuộc bullet_pass_through"
+		)
+		var rot3_shaft := rot3.get_node_or_null("Visual/ColumnShaft") as MeshInstance3D
+		var c2_shaft := corner_2tier.get_node_or_null("Visual/ColumnShaft") as MeshInstance3D
+		var cc_shaft := corner_cave.get_node_or_null("Visual/ColumnShaft") as MeshInstance3D
+		_assert(
+			rot3_shaft != null and rot3_shaft.mesh is CylinderMesh and (rot3_shaft.mesh as CylinderMesh).height <= 2.75
+			and c2_shaft != null and c2_shaft.mesh is BoxMesh and (c2_shaft.mesh as BoxMesh).size.y <= 2.75
+			and cc_shaft != null and cc_shaft.mesh is BoxMesh
+			and corner_2tier.get_node_or_null("Visual/FixedTrimRing") == null
+			and corner_cave.get_node_or_null("Visual/FixedTrimRing") == null
+			and absf(angle_difference((side_wheel as Node3D).rotation.y, PI * 0.5)) < 0.05
+			and absf(angle_difference((cave_wheel as Node3D).rotation.y, PI * 0.5)) < 0.05
+			and (drop_basin as Node3D).global_position.z < -58.0
+			and (rot4 as Node3D).global_position.z < -58.0
+			and (side_chest as Node3D).global_position.z < -63.0,
+			"Cluster 4a: Cột Rot3 (<=2.75m), Corner cố định vuông, SideLoop/Rương Phụ dời lên sân Bắc (-59..-65) & 2 bánh xe đúng chiều Bắc"
+		)
+
+		var all_hubs_ok := true
+		for hub_n in [rot1, rot2, rot3, rot4, corner_2tier, corner_cave]:
+			var h_tiers: Array = hub_n.get("tiers")
+			if h_tiers.is_empty():
+				all_hubs_ok = false
+				break
+			for hs in h_tiers:
+				if hs == null or not (hs as Resource).resource_local_to_scene or not is_equal_approx(float(hs.get("trough_width")), 1.50) or not is_equal_approx(float(hs.get("arm_length")), 2.10):
+					all_hubs_ok = false
+					break
+		var cc_tiers: Array = corner_cave.get("tiers")
+		_assert(
+			all_hubs_ok and cc_tiers.size() == 1 and int(cc_tiers[0].get("base_rot_steps")) == 0,
+			"Cluster 4a: Toàn bộ 6 khớp Rot1..4 & Corner đều bật resource_local_to_scene, rộng 1.50m, arm=2.10m; Corner_CaveTurn N<->E"
+		)
+
+		var winch_plaza_blocked := false
+		for wc in winch_link.get_children():
+			if wc is MeshInstance3D:
+				var gp := (wc as MeshInstance3D).global_position
+				if gp.x > -88.5 and gp.x < -83.4 and gp.z > -69.0 and gp.y > 1.2:
+					winch_plaza_blocked = true
+		_assert(
+			winch_link.get_node_or_null("WheelWallSleeve") != null
+			and winch_link.get_node_or_null("LintelWinchRecess") != null
+			and winch_link.get_node_or_null("GearboxHousing") == null
+			and winch_link.get_node_or_null("DriveRiser_Vert") == null
+			and winch_link.get_node_or_null("DriveRod_North") == null
+			and not winch_plaza_blocked,
+			"Cluster 4a: Ròng rọc AqueductWheelWinchLink thiết kế âm tường/lanh-tô (0 vật cản giữa sân trước cổng)"
+		)
+
+		var yaw_matches := func(rot_n: Node, piv_n: Node3D) -> bool:
+			if rot_n == null or piv_n == null:
+				return false
+			return absf(angle_difference(piv_n.rotation.y, -float(rot_n.get("current_face")) * PI * 0.5)) < 0.02
+
+		var elbow_ends_match := func(w_mi: MeshInstance3D, exp_arm0_xz: Vector2, exp_arm1_xz: Vector2) -> bool:
+			if w_mi == null or w_mi.mesh == null:
+				return false
+			var sa: Array = w_mi.mesh.surface_get_arrays(0)
+			var vs: PackedVector3Array = sa[Mesh.ARRAY_VERTEX]
+			var uvs: PackedVector2Array = sa[Mesh.ARRAY_TEX_UV]
+			if vs.size() < 4 or uvs.size() != vs.size():
+				return false
+			var min_v := INF
+			var max_v := -INF
+			for uv in uvs:
+				min_v = minf(min_v, uv.y)
+				max_v = maxf(max_v, uv.y)
+			var sum0 := Vector3.ZERO
+			var cnt0 := 0
+			var sum1 := Vector3.ZERO
+			var cnt1 := 0
+			for i in range(vs.size()):
+				if absf(uvs[i].y - min_v) < 0.01:
+					sum0 += w_mi.global_transform * vs[i]
+					cnt0 += 1
+				if absf(uvs[i].y - max_v) < 0.01:
+					sum1 += w_mi.global_transform * vs[i]
+					cnt1 += 1
+			if cnt0 == 0 or cnt1 == 0:
+				return false
+			var w0 := sum0 / float(cnt0)
+			var w1 := sum1 / float(cnt1)
+			return Vector2(w0.x, w0.z).distance_to(exp_arm0_xz) < 0.10 and Vector2(w1.x, w1.z).distance_to(exp_arm1_xz) < 0.10
+
+		_assert(
+			all_hubs_ok and elbow_ends_match.call(cc_w, Vector2(-80.20, -53.90), Vector2(-78.10, -51.80)),
+			"Cluster 4a: Đầu nối Corner_CaveTurn khớp chính xác CaveN1 (-80.2, -53.9) & LowWest (-78.1, -51.8)"
+		)
+		_assert(
+			pillars_ok and seg_w.size() == pillar_water_paths.size()
+			and rot1_w != null and rot2_w != null and rot3_w0 != null and rot3_w1 != null and rot4_w != null
+			and c2_w0 != null and c2_w1 != null and cc_w != null
+			and db_pool_w != null and db_exit_w != null and sp_pool_w != null and cp_pool_w != null
+			and wf_high_drop != null and wf_side_spout != null and wf_cave_spout != null and wf_dead_n != null and wf_dead_e != null,
+			"Cluster 4a: Đủ toàn bộ 13 trụ thẳng + góc cố định + trụ xoay + 3 CatchBasin + 5 thác nhúng"
+		)
+
+		var e1_mat := (seg_w["e1"] as MeshInstance3D).material_override as ShaderMaterial
+		_assert(
+			e1_mat != null
+			and is_zero_approx(float(e1_mat.get_shader_parameter(&"clarity")))
+			and is_zero_approx(float(e1_mat.get_shader_parameter(&"start_foam")))
+			and is_zero_approx(float(e1_mat.get_shader_parameter(&"end_foam")))
+			and absf(float(e1_mat.get_shader_parameter(&"flow_speed")) - 1.2) < 0.01
+			and String(e1_mat.shader.resource_path).ends_with("flow_water.gdshader"),
+			"Cluster 4a: Nước trong máng đồng bộ flow_water.gdshader (clarity=0, start_foam=0, end_foam=0, flow_speed=1.2)"
+		)
+		var winding_up_ok := true
+		for chk_mi in [up_w, funnel_w, seg_w["e1"], rot1_w, c2_w1, db_pool_w]:
+			var c_mi := chk_mi as MeshInstance3D
+			if c_mi == null or c_mi.mesh == null:
+				winding_up_ok = false
+				break
+			var surf_arr: Array = c_mi.mesh.surface_get_arrays(0)
+			var vs: PackedVector3Array = surf_arr[Mesh.ARRAY_VERTEX]
+			var idxs: PackedInt32Array = surf_arr[Mesh.ARRAY_INDEX]
+			if idxs.size() < 3 or (vs[idxs[2]] - vs[idxs[0]]).cross(vs[idxs[1]] - vs[idxs[0]]).y <= 0.0:
+				winding_up_ok = false
+				break
+		_assert(winding_up_ok, "Cluster 4a: Mặt lưới nước máng, góc 2 tầng & bể hứng hướng lên +Y (CW, không bị tối đen)")
+
+		var init_dry_ok := up_w.visible and not dn_w.visible and not rot1_w.visible and not rot2_w.visible and not rot3_w0.visible and not rot3_w1.visible and not rot4_w.visible and not c2_w0.visible and not c2_w1.visible and not cc_w.visible and not db_pool_w.visible and not db_exit_w.visible and not sp_pool_w.visible and not cp_pool_w.visible
+		for sw_mi in seg_w.values():
+			if (sw_mi as MeshInstance3D).visible:
+				init_dry_ok = false
+		_assert(
+			init_dry_ok
+			and not wf_high_drop.visible and not wf_side_spout.visible and not wf_cave_spout.visible
+			and not wf_dead_n.visible and not wf_dead_e.visible,
+			"Cluster 4a: Khởi đầu chỉ UpstreamWater có nước; toàn bộ máng, 3 bể hứng & 5 thác nhúng đều khô"
+		)
+		_assert(
+			not bool(cave_gate.get("is_open")) and not bool(cave_wheel.get("is_on")) and not bool(side_wheel.get("is_on"))
+			and bool(side_chest.get("is_locked")) and not bool(aq_chest.get("is_locked")) and not bool(bridge_sb.get("is_raised")),
+			"Cluster 4a: Ban đầu Cổng Hang đóng, 2 bánh xe đứng yên, Rương Phụ phong ấn, Rương Hang mở, Cầu chìm"
+		)
+
+		# Kiểm tra mái hang liền khối không boulder thừa & hiệu ứng làm mờ camera khi vào/ra Hang Bắc
+		var seal_hb0 := aq_puz.get_node_or_null("AqueductCaveMouth_SealWalls/HeaderBoulder_0")
+		var roof_mesh := cave_roof.get_node_or_null("RoofMesh") as MeshInstance3D
+		var arch_lintel_mi := cave_arch.get_node_or_null("ArchLintel/Mesh") as MeshInstance3D
+		_assert(
+			seal_hb0 == null and roof_mesh != null and arch_lintel_mi != null,
+			"Cluster 4a: Gỡ bỏ HeaderBoulder_0..2 & dựng AqueductCaveRoof/RoofMesh liền địa hình trên cổng+hang"
+		)
+		var aq_player := scene.get_node_or_null("Player")
+		if aq_player != null:
+			var saved_fade_pos: Vector3 = (aq_player as Node3D).global_position
+			var occ := aq_player.get_node_or_null("CameraOcclusionController")
+			var _collect_meshes := func(root_n: Node) -> Array[MeshInstance3D]:
+				var out: Array[MeshInstance3D] = []
+				if root_n == null:
+					return out
+				var stk: Array[Node] = [root_n]
+				while not stk.is_empty():
+					var n: Node = stk.pop_back()
+					if n is MeshInstance3D:
+						out.append(n as MeshInstance3D)
+					for ch in n.get_children():
+						stk.append(ch)
+				return out
+
+			_assert(occ != null and int(occ.call("get_active_occluder_count")) == 0,
+				"Cluster 4a (XRay): Player/CameraOcclusionController sẵn sàng & ở vùng trống không làm mờ vật thể nào")
+			_assert(float(cave_roof.get("current_fade")) >= 0.99,
+				"Cluster 4a (CaveRoofFader): Đứng ngoài hang -> mái hang đục hoàn toàn (current_fade >= 0.99)")
+
+			# 1. Nhìn xuyên đồng đều máng nước cố định, máng xoay & bể hứng trên cao
+			(aq_player as Node3D).global_position = Vector3(-69.10, 1.0, -54.80)
+			await create_timer(0.45).timeout
+			var bridge_pillar := aq_puz.get_node_or_null("AqueductPillar_2TierBridge")
+			var bridge_best_mi: MeshInstance3D = null
+			var bridge_best_fade := 0.0
+			for mi in _collect_meshes.call(bridge_pillar):
+				var f := float(occ.call("get_mesh_fade", mi))
+				if f > bridge_best_fade:
+					bridge_best_fade = f
+					bridge_best_mi = mi
+			var bridge_std_ok := false
+			if bridge_best_mi != null:
+				var check_mat := bridge_best_mi.material_override if bridge_best_mi.material_override != null else bridge_best_mi.get_surface_override_material(0)
+				if check_mat is StandardMaterial3D:
+					var cstd := check_mat as StandardMaterial3D
+					bridge_std_ok = (cstd.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and cstd.albedo_color.a < 0.25)
+			_assert(bridge_best_fade > 0.75 and bridge_std_ok,
+				"Cluster 4a (XRay): Đứng sau AqueductPillar_2TierBridge -> toàn khối máng đá mờ đồng đều (alpha < 0.25)")
+
+			(aq_player as Node3D).global_position = Vector3(-64.80, 1.0, -54.00)
+			await create_timer(0.45).timeout
+			var rot3_pivot := rot3.get_node_or_null("Visual/Pivot")
+			var rot3_best_fade := 0.0
+			for mi in _collect_meshes.call(rot3_pivot):
+				rot3_best_fade = maxf(rot3_best_fade, float(occ.call("get_mesh_fade", mi)))
+			_assert(rot3_best_fade > 0.75,
+				"Cluster 4a (XRay): Đứng sau tay máng xoay AqueductRotTrough_3 -> toàn bộ nhánh xoay mờ đồng đều (fade=%.2f)" % rot3_best_fade)
+
+			(aq_player as Node3D).global_position = Vector3(-73.40, 1.0, -61.80)
+			await create_timer(0.45).timeout
+			var basin_best_fade := 0.0
+			for mi in _collect_meshes.call(drop_basin):
+				basin_best_fade = maxf(basin_best_fade, float(occ.call("get_mesh_fade", mi)))
+			_assert(basin_best_fade > 0.75,
+				"Cluster 4a (XRay): Đứng sau DropBasin -> toàn bộ bể hứng mờ đồng đều (fade=%.2f)" % basin_best_fade)
+
+			# 2. Nhìn xuyên cổng hang (cả khi đóng lẫn khi mở nâng lên) & lanh-tô cổng
+			(aq_player as Node3D).global_position = Vector3(-86.0, 1.0, -72.0)
+			await create_timer(0.45).timeout
+			var gate_bars := cave_gate.get_node_or_null("Bars")
+			var closed_gate_alpha := 1.0
+			for mi in _collect_meshes.call(gate_bars):
+				var gmat := (mi.material_override if mi.material_override != null else mi.get_surface_override_material(0)) as StandardMaterial3D
+				if gmat != null:
+					closed_gate_alpha = minf(closed_gate_alpha, gmat.albedo_color.a)
+			var lintel_mat := (arch_lintel_mi.material_override if arch_lintel_mi.material_override != null else arch_lintel_mi.get_surface_override_material(0)) as StandardMaterial3D
+			_assert(closed_gate_alpha < 0.25 and lintel_mat != null and lintel_mat.albedo_color.a < 0.25,
+				"Cluster 4a (XRay): Đứng sau Cổng Hang đóng -> lá cổng & ArchLintel mờ đồng đều (< 0.25)")
+
+			cave_gate.call("open", false)
+			await create_timer(0.55).timeout
+			var open_gate_alpha := 1.0
+			for mi in _collect_meshes.call(gate_bars):
+				var gmat := (mi.material_override if mi.material_override != null else mi.get_surface_override_material(0)) as StandardMaterial3D
+				if gmat != null:
+					open_gate_alpha = minf(open_gate_alpha, gmat.albedo_color.a)
+			lintel_mat = (arch_lintel_mi.material_override if arch_lintel_mi.material_override != null else arch_lintel_mi.get_surface_override_material(0)) as StandardMaterial3D
+			_assert(open_gate_alpha < 0.25 and lintel_mat != null and lintel_mat.albedo_color.a < 0.25,
+				"Cluster 4a (XRay): Mở Cổng Hang nâng cao -> lá cổng & ArchLintel vẫn mờ đồng đều (< 0.25)")
+			cave_gate.call("close", false)
+			await create_timer(0.55).timeout
+
+			# 3. Nhìn xuyên Mái Hang Bắc đồng đều & tuyệt đối không làm mờ Rương kho báu
+			(aq_player as Node3D).global_position = Vector3(-86.0, 1.0, -75.0)
+			await create_timer(0.65).timeout
+			var roof_mat := roof_mesh.material_override as ShaderMaterial if roof_mesh != null else null
+			var roof_uses_uniform_fade := (
+				roof_mat != null and roof_mat.shader != null
+				and roof_mat.shader.resource_path.ends_with("desert_terrain_fade.gdshader")
+				and float(roof_mat.get_shader_parameter(&"fade_alpha")) < 0.25
+				and not bool(roof_mat.get_shader_parameter(&"clip_above_player"))
+			)
+			var chest_max_fade := 0.0
+			for mi in _collect_meshes.call(aq_chest):
+				chest_max_fade = maxf(chest_max_fade, float(occ.call("get_mesh_fade", mi)))
+			_assert(
+				float(cave_roof.get("current_fade")) < 0.20
+				and float(occ.call("get_mesh_fade", roof_mesh)) > 0.75
+				and roof_uses_uniform_fade
+				and chest_max_fade == 0.0,
+				"Cluster 4a (CaveRoofFader + XRay): Vào Hang Bắc -> RoofMesh dùng fade_alpha đồng đều (< 0.25) & Rương giữ đục 100%"
+			)
+
+			# 4. Nhìn xuyên Đại Cổng đa bề mặt (VisualArch - purple_ancient_gate 4 surfaces)
+			(aq_player as Node3D).global_position = Vector3(92.0, 7.0, -7.8)
+			await create_timer(0.45).timeout
+			var grand_arch_mi := scene.get_node_or_null("Gameplay/Quizzes/PyramidApproachGrandGate/VisualArch/Visual") as MeshInstance3D
+			var grand_surf_ok := grand_arch_mi != null and grand_arch_mi.mesh != null and grand_arch_mi.mesh.get_surface_count() > 1
+			if grand_surf_ok:
+				for si in range(grand_arch_mi.mesh.get_surface_count()):
+					var smat := grand_arch_mi.get_surface_override_material(si) as StandardMaterial3D
+					if smat == null or smat.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or smat.albedo_color.a >= 0.25:
+						grand_surf_ok = false
+						break
+			_assert(
+				grand_arch_mi != null and float(occ.call("get_mesh_fade", grand_arch_mi)) > 0.75 and grand_surf_ok,
+				"Cluster 4a (XRay): Đứng sau PyramidApproachGrandGate/VisualArch -> toàn bộ %d bề mặt mờ đồng đều (alpha < 0.25)" % (grand_arch_mi.mesh.get_surface_count() if grand_arch_mi and grand_arch_mi.mesh else 0)
+			)
+
+			# 5. Đứng sát cạnh / phía trước vật thể không che camera -> KHÔNG bị ẩn oan
+			(aq_player as Node3D).global_position = Vector3(-87.6, 1.0, -69.6)
+			await create_timer(0.45).timeout
+			var jamb_w_mi := cave_arch.get_node_or_null("ArchJamb_W/Mesh") as MeshInstance3D
+			_assert(jamb_w_mi != null and float(occ.call("get_mesh_fade", jamb_w_mi)) == 0.0,
+				"Cluster 4a (XRay No False Positive): Đứng sát cạnh ArchJamb_W không bị che -> giữ đục 100%% (fade=0.0)")
+
+			(aq_player as Node3D).global_position = Vector3(111.0, 7.0, -4.0)
+			await create_timer(0.45).timeout
+			var pyr_root := scene.get_node_or_null("Buildings/pyramid_stepped_shell")
+			var pyr_max_fade := 0.0
+			for mi in _collect_meshes.call(pyr_root):
+				pyr_max_fade = maxf(pyr_max_fade, float(occ.call("get_mesh_fade", mi)))
+			_assert(pyr_root != null and pyr_max_fade == 0.0,
+				"Cluster 4a (XRay No False Positive): Đứng ở sân tiền sảnh trước Kim Tự Tháp -> không ẩn Kim Tự Tháp (fade=0.0)")
+
+			# 6. Khôi phục hoàn toàn vật liệu gốc khi ra khoảng trống
+			(aq_player as Node3D).global_position = saved_fade_pos
+			await create_timer(0.75).timeout
+			var grand_restored := true
+			if grand_arch_mi != null and grand_arch_mi.mesh != null:
+				for si in range(grand_arch_mi.mesh.get_surface_count()):
+					if grand_arch_mi.get_surface_override_material(si) != null:
+						grand_restored = false
+						break
+			var roof_restored := roof_mesh != null and (
+				roof_mesh.material_override == null
+				or (roof_mesh.material_override is ShaderMaterial and (roof_mesh.material_override as ShaderMaterial).shader != null and (roof_mesh.material_override as ShaderMaterial).shader.resource_path.ends_with("desert_terrain_mesh.gdshader"))
+			)
+			_assert(
+				float(cave_roof.get("current_fade")) > 0.95
+				and int(occ.call("get_active_occluder_count")) == 0
+				and roof_restored
+				and grand_restored,
+				"Cluster 4a (XRay): Ra vùng trống -> khôi phục 100% vật liệu gốc & active_occluders == 0"
+			)
+
+		# Kiểm tra kẹt khớp xoay (Rot2 kẹt Đá Búa, Rot4 kẹt Cát Quạt) & dọn vật cản + thời gian trễ _unjam_cd
+		_assert(bool(rot2.call("is_jammed")) == true and bool(rot4.call("is_jammed")) == true,
+			"Cluster 4a: Rot2 (đá chèn) & Rot4 (đụn cát) khởi đầu đang bị kẹt")
+		rot2.call("on_shot", null)
+		rot4.call("on_shot", null)
+		_assert(int(rot2.get("current_face")) == 0 and int(rot4.get("current_face")) == 1,
+			"Cluster 4a: Chưa dọn vật cản -> bắn Súng vào Rot2/Rot4 không xoay được")
+		var prev_wpn = aq_player.get("current_weapon") if aq_player != null else &"None"
+		if aq_player != null:
+			aq_player.set("current_weapon", &"Hammer")
+		rot2_jam.call("on_tail_hit", rot2_jam.global_position, false)
+		if aq_player != null:
+			aq_player.set("current_weapon", prev_wpn)
+		rot4_jam.call("apply_wind_impulse", Vector3.ZERO)
+		await physics_frame
+		_assert(bool(rot2.call("is_jammed")) == false and bool(rot4.call("is_jammed")) == false,
+			"Cluster 4a: Đập đá bằng Búa (Rot2) & thổi cát bằng Quạt (Rot4) giải kẹt thành công")
+		# Đánh tiếp ngay lập tức trong frame vừa giải kẹt -> KHÔNG tự xoay do _unjam_cd bảo vệ
+		rot2.call("on_shot", rot2.global_position)
+		_assert(int(rot2.get("current_face")) == 0,
+			"Cluster 4a (_unjam_cd): Đòn vừa phá vật cản không làm Rot2 xoay nhầm cùng nhịp")
+		await create_timer(0.40).timeout
+
+		# Kiểm tra tầm gần (Far-Range Rejection) & đủ 4 vũ khí (Kiếm, Quạt, Búa, Súng) + debounce chống xoay đúp 180°
+		if aq_player != null:
+			var saved_w_pos: Vector3 = (aq_player as Node3D).global_position
+			var saved_w_wpn = aq_player.get("current_weapon")
+			aq_player.call("switch_weapon", &"gun")
+
+			(aq_player as Node3D).global_position = Vector3(-54.0, 1.0, -60.0) # cách SluiceGate 7.0m > interact_range 4.5m
+			var far_aim := aq_player.call("aim_at_nearest_enemy") as Node3D
+			_assert(far_aim != sluice,
+				"Cluster 4a (Far-Range): aim_at_nearest_enemy() bỏ qua SluiceGate khi đứng ngoài tầm 7.0m")
+			aq_player.call("face_direction", Vector3.RIGHT, true)
+			aq_player.call("spawn_gun_bullet", Vector3.RIGHT)
+			for _f in range(18):
+				await physics_frame
+			_assert(bool(sluice.get("is_on")) == false,
+				"Cluster 4a (Far-Range Gun): Bắn Súng từ xa (7.0m > 4.5m) KHÔNG mở được AqueductSluiceGate")
+
+			rot1.call("on_shot", Vector3(-62.0, 1.0, -60.0)) # cách Rot1 6.2m > interact_range 4.2m
+			_assert(int(rot1.get("current_face")) == 3,
+				"Cluster 4a (Far-Range Rot1): Kích hoạt từ xa (6.2m > 4.2m) KHÔNG xoay được Rot1")
+
+			# Lại gần Rot1 tại bãi cát trống phía Tây (-58.2, -60.0 -> 2.4m <= 4.2m) thử đủ Kiếm -> Quạt -> Búa -> Súng
+			(aq_player as Node3D).global_position = Vector3(-58.2, 1.0, -60.0)
+			aq_player.call("face_direction", Vector3.RIGHT, true)
+
+			aq_player.call("switch_weapon", &"sword")
+			aq_player.call("strike_objects")
+			rot1.call("on_tail_hit", (aq_player as Node3D).global_position, false) # test debounce chống xoay đúp cùng frame
+			_assert(int(rot1.get("current_face")) == 0,
+				"Cluster 4a (Cận chiến Kiếm + Debounce): Kiếm chém ở cự ly gần xoay Rot1 đúng 1 nấc 90° (3 -> 0)")
+
+			await create_timer(0.32).timeout
+			aq_player.call("switch_weapon", &"fan")
+			aq_player.call("strike_objects")
+			aq_player.call("sweep_fan_hitbox")
+			_assert(int(rot1.get("current_face")) == 1,
+				"Cluster 4a (Cận chiến Quạt): Quạt đánh ở cự ly gần xoay Rot1 đúng 1 nấc (0 -> 1)")
+
+			await create_timer(0.32).timeout
+			aq_player.call("switch_weapon", &"hammer")
+			aq_player.call("hammer_circle_strike", 0.8, 2.5, 7.0, false)
+			aq_player.call("strike_objects")
+			_assert(int(rot1.get("current_face")) == 2,
+				"Cluster 4a (Cận chiến Búa): Búa đập ở cự ly gần xoay Rot1 đúng 1 nấc (1 -> 2)")
+
+			aq_player.call("switch_weapon", &"gun")
+			aq_player.call("face_direction", Vector3.RIGHT, true)
+			aq_player.call("spawn_gun_bullet", Vector3.RIGHT)
+			for _f in range(18):
+				await physics_frame
+				if int(rot1.get("current_face")) == 3:
+					break
+			_assert(int(rot1.get("current_face")) == 3,
+				"Cluster 4a (Cận chiến Súng): Súng bắn ở cự ly gần xoay Rot1 đúng 1 nấc (2 -> 3)")
+
+			(aq_player as Node3D).global_position = saved_w_pos
+			if not bool(aq_player.call("switch_weapon", saved_w_wpn)):
+				aq_player.set("current_weapon", saved_w_wpn)
+			await create_timer(0.35).timeout
+
+		# Bước 1: Dùng Foxy3D ở cự ly gần mở cửa đập + xoay Rot1 -> face 0 (N<->E) -> ngõ cụt Bắc (DeadN + BlockedSpill)
+		var rot1_y_before := rot1_piv.rotation.y if rot1_piv != null else 0.0
+		if aq_player != null:
+			var saved_p_pos: Vector3 = (aq_player as Node3D).global_position
+			var saved_p_wpn = aq_player.get("current_weapon")
+			aq_player.call("switch_weapon", &"gun")
+
+			(aq_player as Node3D).global_position = Vector3(-49.4, 1.0, -57.8) # 3.26m <= interact_range 4.5m (né chân trụ E1)
+			var dir_sluice := Vector3(-47.0 - (-49.4), 0.0, -60.0 - (-57.8)).normalized()
+			aq_player.call("face_direction", dir_sluice, true)
+			aq_player.call("spawn_gun_bullet", dir_sluice)
+			for _f in range(18):
+				await physics_frame
+				if bool(sluice.get("is_on")):
+					break
+			_assert(bool(sluice.get("is_on")) == true,
+				"Cluster 4a (GunBullet gần thật): Foxy3D.spawn_gun_bullet() ở 3.26m bắn mở AqueductSluiceGate")
+
+			(aq_player as Node3D).global_position = Vector3(-58.2, 1.0, -60.0) # 2.4m <= interact_range 4.2m
+			aq_player.call("face_direction", Vector3.RIGHT, true)
+			aq_player.call("spawn_gun_bullet", Vector3.RIGHT)
+			for _f in range(18):
+				await physics_frame
+				if int(rot1.get("current_face")) == 0:
+					break
+			_assert(int(rot1.get("current_face")) == 0,
+				"Cluster 4a (GunBullet gần thật): Foxy3D.spawn_gun_bullet() ở 2.4m bắn xoay AqueductRotTrough_1 (3 -> 0)")
+
+			(aq_player as Node3D).global_position = saved_p_pos
+			if not bool(aq_player.call("switch_weapon", saved_p_wpn)):
+				aq_player.set("current_weapon", saved_p_wpn)
+		await create_timer(0.85).timeout
+		_assert(sluice.is_in_group("no_gun_auto_aim"),
+			"Cluster 4a: AqueductSluiceGate sau khi mở tự thêm vào no_gun_auto_aim")
+		_assert(rot1_piv != null and absf(rot1_piv.rotation.y - rot1_y_before) > 0.5 and yaw_matches.call(rot1, rot1_piv),
+			"Cluster 4a: Xoay Pivot của Rot1 khớp chính xác current_face=0")
+		var rot1_mat := rot1_w.material_override as ShaderMaterial
+		_assert(
+			dn_w.visible and (seg_w["e1"] as MeshInstance3D).visible and rot1_w.visible
+			and bool(rot1_mat.get_shader_parameter(&"reverse_flow")) == true
+			and (seg_w["dead_n"] as MeshInstance3D).visible and wf_dead_n.visible
+			and not (seg_w["mid_e"] as MeshInstance3D).visible,
+			"Cluster 4a (Bước 1 - Ngõ cụt Bắc): Rot1 face 0 chảy ra DeadN & bật thác BlockedSpill, MidE vẫn khô"
+		)
+
+		# Bước 2: Rot1 -> face 1 (E<->S), Rot2 đang ở face 0 (N<->E) -> ngõ cụt Đông (DeadE + BlockedSpill)
+		rot1.call("on_shot", null)
+		await create_timer(0.80).timeout
+		var rot2_mat := rot2_w.material_override as ShaderMaterial
+		_assert(
+			yaw_matches.call(rot1, rot1_piv)
+			and elbow_ends_match.call(rot1_w, Vector2(-53.70, -60.00), Vector2(-55.80, -57.90))
+			and not wf_dead_n.visible and (seg_w["mid_e"] as MeshInstance3D).visible and rot2_w.visible
+			and bool(rot2_mat.get_shader_parameter(&"reverse_flow")) == false
+			and (seg_w["dead_e"] as MeshInstance3D).visible and wf_dead_e.visible
+			and not (seg_w["high_cross_e"] as MeshInstance3D).visible,
+			"Cluster 4a (Bước 2 - Ngõ cụt Đông): Rot1 face 1 khớp khít cổng E1/MidE; nước qua MidE tới Rot2 -> DeadE & bật BlockedSpill"
+		)
+
+		# Bước 3: Rot2 -> face 3 (W<->N, 3 phát). Tầng cao vượt qua Rot3 ĐANG Ở GÓC BẪY (face 2 = E<->S)! -> đổ xuống phía Bắc vào DropBasin -> LowFeed; Rot4 quay sang nhánh Bắc -> mở Rương Bạc
+		rot2.call("on_shot", null)
+		rot2.call("on_shot", null)
+		rot2.call("on_shot", null)
+		await create_timer(1.55).timeout
+		_assert(
+			yaw_matches.call(rot2, rot2_piv)
+			and elbow_ends_match.call(rot2_w, Vector2(-57.90, -51.80), Vector2(-55.80, -53.90))
+			and elbow_ends_match.call(c2_w1, Vector2(-73.40, -53.90), Vector2(-71.30, -51.80))
+			and not wf_dead_e.visible and (seg_w["high_cross_e"] as MeshInstance3D).visible
+			and rot3_w1.visible and (seg_w["bridge_u"] as MeshInstance3D).visible
+			and c2_w1.visible and (seg_w["high_drop"] as MeshInstance3D).visible
+			and wf_high_drop.visible and db_pool_w.visible and db_exit_w.visible
+			and (seg_w["low_feed"] as MeshInstance3D).visible and not rot4_w.visible,
+			"Cluster 4a (Bước 3a - Cầu vượt 2 tầng & Thác đổ Bể Hứng Phía Bắc): Rot2/Corner_2TierW khớp khít; Tầng cao qua HighDrop Bắc -> DropBasin (-73.4, -59.5) -> LowFeed"
+		)
+		if aq_player != null:
+			var occ_w := aq_player.get_node_or_null("CameraOcclusionController")
+			var bridge_water_u := seg_w["bridge_u"] as MeshInstance3D
+			var saved_bw_pos: Vector3 = (aq_player as Node3D).global_position
+			(aq_player as Node3D).global_position = Vector3(-69.10, 1.0, -54.80)
+			await create_timer(0.45).timeout
+			var bw_mat := bridge_water_u.material_override as ShaderMaterial if bridge_water_u != null else null
+			var bw_fade := float(occ_w.call("get_mesh_fade", bridge_water_u)) if occ_w != null else 0.0
+			_assert(
+				bw_fade > 0.75 and bw_mat != null and float(bw_mat.get_shader_parameter(&"fade_alpha")) < 0.25,
+				"Cluster 4a (XRay Nước trên máng): Đứng dưới cầu máng đang chảy -> WaterUpper mờ đồng bộ cùng đá (fade_alpha=%.2f)" % (float(bw_mat.get_shader_parameter(&"fade_alpha")) if bw_mat else 1.0)
+			)
+			(aq_player as Node3D).global_position = saved_bw_pos
+			await create_timer(0.45).timeout
+			_assert(
+				bw_mat != null and float(bw_mat.get_shader_parameter(&"fade_alpha")) > 0.95,
+				"Cluster 4a (XRay Nước trên máng): Rời cầu máng -> WaterUpper khôi phục fade_alpha > 0.95"
+			)
+		if aq_player != null:
+			var saved_p_pos4: Vector3 = (aq_player as Node3D).global_position
+			var saved_p_wpn4 = aq_player.get("current_weapon")
+			aq_player.call("switch_weapon", &"gun")
+			(aq_player as Node3D).global_position = Vector3(-66.8, 1.0, -57.5) # 2.83m <= interact_range 4.2m
+			var aimed_rot4 := aq_player.call("aim_at_nearest_enemy") as Node3D
+			_assert(aimed_rot4 == rot4,
+				"Cluster 4a (Auto-Aim Rot4): Foxy3D aim_at_nearest_enemy() ở tầm gần khóa đúng Rot4 (got=%s)" % [aimed_rot4.name if aimed_rot4 != null else "null"])
+			var dir_rot4 := Vector3(rot4.global_position.x - (aq_player as Node3D).global_position.x, 0.0, rot4.global_position.z - (aq_player as Node3D).global_position.z).normalized()
+			aq_player.call("face_direction", dir_rot4)
+			aq_player.call("spawn_gun_bullet", dir_rot4)
+			for _f in range(18):
+				await physics_frame
+				if int(rot4.get("current_face")) == 2:
+					break
+			aq_player.call("spawn_gun_bullet", dir_rot4)
+			for _f in range(18):
+				await physics_frame
+				if int(rot4.get("current_face")) == 3:
+					break
+			_assert(int(rot4.get("current_face")) == 3,
+				"Cluster 4a (GunBullet thật Rot4): Foxy3D.spawn_gun_bullet() ở tầm gần bắn xoay Rot4 (1 -> 2 -> 3 = W<->N)")
+			(aq_player as Node3D).global_position = saved_p_pos4
+			if not bool(aq_player.call("switch_weapon", saved_p_wpn4)):
+				aq_player.set("current_weapon", saved_p_wpn4)
+		else:
+			rot4.call("on_shot", null)
+			rot4.call("on_shot", null) # face 1 -> 3 (W<->N -> SideSpout Bắc)
+		await create_timer(1.00).timeout
+		_assert(
+			yaw_matches.call(rot4, rot4_piv)
+			and (seg_w["side_spout"] as MeshInstance3D).visible and wf_side_spout.visible
+			and sp_pool_w.visible and bool(side_pool.get("is_filled")) == true
+			and bool(side_wheel.get("is_on")) == true and bool(side_chest.get("is_locked")) == false,
+			"Cluster 4a (Bước 3b - Nhánh phụ Bắc): Nước đổ SideSpout vào SideWheelPool quay SideWheel & mở khóa Rương Bạc"
+		)
+
+		# Bước 4: Rot4 -> face 2 (3 -> 0 -> 1 -> 2, W<->S) -> chảy về Nam vào LowReturn NHƯNG BỊ CHẶN TẠI TẦNG THẤP ROT3 (đang ở góc bẫy face 2 = E<->S)!
+		rot4.call("on_shot", null)
+		rot4.call("on_shot", null)
+		rot4.call("on_shot", null)
+		await create_timer(0.95).timeout
+		_assert(
+			yaw_matches.call(rot4, rot4_piv)
+			and int(rot4.get("current_face")) == 2
+			and not wf_side_spout.visible and bool(side_chest.get("is_locked")) == false
+			and (seg_w["low_return"] as MeshInstance3D).visible and not rot3_w0.visible
+			and not (seg_w["bridge_l"] as MeshInstance3D).visible,
+			"Cluster 4a (Bước 4 - Góc bẫy 180° Rot3): Rương Bạc giữ mở vĩnh viễn; Tầng thấp dừng tại LowReturn vì Rot3 (face 2) chặn W<->N"
+		)
+
+		# Bước 5: Foxy3D đứng gần Rot3 + dùng auto-aim + GunBullet thật xuyên qua trụ bridge (bullet_pass_through) bắn xoay Rot3 đúng 180° (face 2 -> 3 -> 0) -> Mở thông Hang Bắc!
+		if aq_player != null:
+			var saved_p_pos5: Vector3 = (aq_player as Node3D).global_position
+			var saved_p_wpn5 = aq_player.get("current_weapon")
+			aq_player.call("switch_weapon", &"gun")
+
+			(aq_player as Node3D).global_position = Vector3(-68.0, 1.0, -50.2) # 3.58m <= 4.2m, xuyên qua cột bridge
+			_assert(bool(aq_player.call("_has_gun_line_of_sight", rot3)) == true,
+				"Cluster 4a (Auto-Aim LOS): Foxy3D nhìn thấy tia bắn tới Rot3 xuyên qua trụ cầu 2 tầng (bullet_pass_through)")
+
+			(aq_player as Node3D).global_position = Vector3(-67.2, 1.0, -50.2) # 2.88m <= interact_range 4.2m
+			var aimed_rot3 := aq_player.call("aim_at_nearest_enemy") as Node3D
+			_assert(aimed_rot3 == rot3,
+				"Cluster 4a (Auto-Aim): Foxy3D aim_at_nearest_enemy() ở tầm gần khóa đúng Rot3 (got=%s)" % [aimed_rot3.name if aimed_rot3 != null else "null"])
+			var dir_rot3 := Vector3(rot3.global_position.x - (aq_player as Node3D).global_position.x, 0.0, rot3.global_position.z - (aq_player as Node3D).global_position.z).normalized()
+			aq_player.call("face_direction", dir_rot3)
+			aq_player.call("spawn_gun_bullet", dir_rot3)
+			for _f in range(18):
+				await physics_frame
+				if int(rot3.get("current_face")) == 3:
+					break
+			aq_player.call("spawn_gun_bullet", dir_rot3)
+			for _f in range(18):
+				await physics_frame
+				if int(rot3.get("current_face")) == 0:
+					break
+			_assert(int(rot3.get("current_face")) == 0,
+				"Cluster 4a (GunBullet thật): Foxy3D.spawn_gun_bullet() bắn xoay AqueductRotTrough_3 180° (2 -> 3 -> 0)")
+
+			(aq_player as Node3D).global_position = saved_p_pos5
+			if not bool(aq_player.call("switch_weapon", saved_p_wpn5)):
+				aq_player.set("current_weapon", saved_p_wpn5)
+		await create_timer(2.40).timeout
+		var main_wet := true
+		for mk in ["bridge_u", "bridge_l", "low_west", "cave_n1", "cave_spout2"]:
+			var m_mi := seg_w[mk] as MeshInstance3D
+			if not m_mi.visible or float((m_mi.material_override as ShaderMaterial).get_shader_parameter(&"flow_end")) < 0.99:
+				main_wet = false
+		var bars_node := cave_gate.get_node_or_null("Bars") as Node3D
+		_assert(
+			yaw_matches.call(rot3, rot3_piv)
+			and rot3_w1.visible and rot3_w0.visible and c2_w0.visible and cc_w.visible and main_wet
+			and wf_cave_spout.visible and cp_pool_w.visible and bool(cave_pool.get("is_filled")) == true
+			and bool(cave_wheel.get("is_on")) == true
+			and bool(cave_gate.get("is_open")) == true and bars_node != null and bars_node.position.y > 2.5
+			and bool(bridge_sb.get("is_raised")) == true,
+			"Cluster 4a (Bước 5 - AHA! Xoay Rot3 180°): Rot3 khớp góc face=0; cả Tầng Cao & Thấp cùng chảy -> CaveWheelPool nâng AqueductCaveGate (>2.5m) & Bridge_SongBac_Upper"
+		)
+
+		# Kiểm tra chống kẹt mềm (Anti-Softlock Raycast): từ bên trong Hang Phía Bắc hướng Nam không thể bắn lọt tia tới bất kỳ cơ quan máng nước nào bên ngoài
+		var cave_space := scene.get_world_3d().direct_space_state
+		var cave_ray_origins := [
+			Vector3(-86.0, 2.4, -77.2),
+			Vector3(-88.0, 2.4, -71.5),
+			Vector3(-83.5, 2.4, -71.5),
+		]
+		var aq_targets: Array[Node3D] = [sluice, rot1, rot2, rot3, rot4]
+		var los_leaks := 0
+		for orig in cave_ray_origins:
+			for tgt in aq_targets:
+				var q_los := PhysicsRayQueryParameters3D.create(orig, tgt.global_position + Vector3(0.0, 2.05, 0.0))
+				var res_los := cave_space.intersect_ray(q_los)
+				if res_los.is_empty() or res_los.collider == tgt:
+					los_leaks += 1
+		_assert(los_leaks == 0,
+			"Cluster 4a (Anti-Softlock): Từ bên trong Hang Phía Bắc hướng Nam có 0 tia bắn lọt tới Sluice/Rot1..4 (leaks=%d)" % los_leaks)
+
+		# Bước 6: Xoay Rot4 lệch đi (face 2 -> face 0) -> LowReturn rút nối đuôi liên tục trong khi LowWest..CaveSpout2 vẫn đầy, rồi dừng Wheel & hạ đóng Cổng Hang
+		rot4.call("on_shot", null)
+		rot4.call("on_shot", null)
+		await create_timer(0.08).timeout
+		var lr_m := (seg_w["low_return"] as MeshInstance3D).material_override as ShaderMaterial
+		var lw_m := (seg_w["low_west"] as MeshInstance3D).material_override as ShaderMaterial
+		var cs2_m := (seg_w["cave_spout2"] as MeshInstance3D).material_override as ShaderMaterial
+		_assert(
+			(seg_w["low_return"] as MeshInstance3D).visible and float(lr_m.get_shader_parameter(&"flow_start")) > 0.05
+			and (seg_w["low_west"] as MeshInstance3D).visible and is_zero_approx(float(lw_m.get_shader_parameter(&"flow_start")))
+			and (seg_w["cave_spout2"] as MeshInstance3D).visible and is_zero_approx(float(cs2_m.get_shader_parameter(&"flow_start")))
+			and wf_cave_spout.visible,
+			"Cluster 4a (Bước 6a): Xoay Rot4 lệch -> LowReturn rút trước trong khi LowWest..CaveSpout2 vẫn đầy liền mạch & DropWaterfall vẫn chảy"
+		)
+		await create_timer(3.0).timeout
+		var all_low_main_drained := (not wf_cave_spout.visible and not cp_pool_w.visible and not rot3_w0.visible and not c2_w0.visible and not cc_w.visible)
+		for mk in ["low_return", "bridge_l", "low_west", "cave_n1", "cave_spout2"]:
+			if (seg_w[mk] as MeshInstance3D).visible:
+				all_low_main_drained = false
+		_assert(
+			all_low_main_drained and not bool(cave_wheel.get("is_on"))
+			and not bool(cave_gate.get("is_open")) and bars_node != null and bars_node.position.y < 0.2
+			and bool(bridge_sb.get("is_raised")) == true,
+			"Cluster 4a (Bước 6b): Khi cạn hết dòng, CaveWheel dừng & AqueductCaveGate hạ đóng trở lại (Bridge_SongBac_Upper vẫn giữ nổi)"
+		)
+
+		# Kiểm tra nút thoát hiểm bên trong Hang Phía Bắc hướng Nam (z < gate.z)
+		_assert(exit_plate.global_position.z < cave_gate.global_position.z and int(exit_plate.get("mode")) == 1,
+			"Cluster 4a: CaveExitSafetyPlate đặt bên trong Hang Phía Bắc hướng Nam ở chế độ PULSE")
+		exit_plate.set("_pulse_left", 3.5)
+		await create_timer(0.55).timeout
+		_assert(bool(cave_gate.get("is_open")) == true,
+			"Cluster 4a: Kích hoạt CaveExitSafetyPlate mở lại AqueductCaveGate để không bao giờ bị kẹt trong hang")
+
+	# 4b. BasinFanBrazierPuzzle (4 Đài Lửa Quạt -> Chest_BasinFanPuzzle)
+	var fan_puz := c4.get_node_or_null("BasinFanBrazierPuzzle") if c4 else null
+	var bz0 := fan_puz.get_node_or_null("WindBrazier_Source") if fan_puz else null
+	var bz1 := fan_puz.get_node_or_null("WindBrazier_1") if fan_puz else null
+	var bz2 := fan_puz.get_node_or_null("WindBrazier_2") if fan_puz else null
+	var bz3 := fan_puz.get_node_or_null("WindBrazier_3") if fan_puz else null
+	var fan_chest := fan_puz.get_node_or_null("Chest_BasinFanPuzzle") if fan_puz else null
+	_assert(fan_puz != null and bz0 != null and bz1 != null and bz2 != null and bz3 != null and fan_chest != null,
+		"Cluster 4b: Đủ WindBrazier_Source, WindBrazier_1..3 & Chest_BasinFanPuzzle")
+	if bz0 != null and bz1 != null and bz2 != null and bz3 != null and fan_chest != null:
+		_assert(bool(bz0.get("is_on")) == true and bool(bz1.get("is_on")) == false and bool(bz2.get("is_on")) == false and bool(bz3.get("is_on")) == false and bool(fan_chest.get("is_locked")) == true,
+			"Cluster 4b: Chỉ WindBrazier_Source cháy ban đầu & Chest_BasinFanPuzzle đang bị phong ấn")
+		bz2.call("apply_wind_impulse", Vector3.ZERO)
+		for _f in range(2):
 			await physics_frame
-		_assert(bool(bridge_sb.get("is_raised")) == false and bool(dam_chest.get("is_locked")) == true,
-			"Cluster 4: Bridge_SongBac_Upper & Chest_NorthDam vẫn khóa khi mới nhấn 1/2 công tắc Đập")
-		if dam_sw_e != null and dam_be != null:
-			dam_be.global_position = dam_sw_e.global_position + Vector3(0.0, 0.5, 0.0)
-			dam_sw_e.call("_on_body_entered", dam_be)
-		for _f in range(4):
+		_assert(bool(bz2.get("is_on")) == false,
+			"Cluster 4b: Thổi nhảy cóc WindBrazier_2 khi WindBrazier_1 chưa cháy -> KHÔNG được sáng")
+		bz0.call("apply_wind_impulse", Vector3.ZERO)
+		await create_timer(0.30).timeout
+		bz1.call("apply_wind_impulse", Vector3.ZERO)
+		await create_timer(0.30).timeout
+		bz2.call("apply_wind_impulse", Vector3.ZERO)
+		for _f in range(5):
 			await physics_frame
-		_assert(bool(bridge_sb.get("is_raised")) == true and bool(dam_chest.get("is_locked")) == false,
-			"Cluster 4: Bridge_SongBac_Upper nổi lên & Chest_NorthDam giải phong ấn khi nhấn đủ 2 công tắc Đập")
+		_assert(bool(bz1.get("is_on")) and bool(bz2.get("is_on")) and bool(bz3.get("is_on")),
+			"Cluster 4b: Quạt nối lửa tuần tự từ Source -> 1 -> 2 -> 3 thành công")
+		_assert(bool(fan_chest.get("is_locked")) == false,
+			"Cluster 4b: BasinFanBrazierPuzzle mở khóa Chest_BasinFanPuzzle khi cả 4 đài cháy")
 
 	var falls := c4.get_node_or_null("ThacNuocDenPuzzle") if c4 else null
 	var cw := falls.get_node_or_null("FallsChimeW") if falls else null
@@ -704,42 +1494,38 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 		_assert(bool(r_chest.get("is_locked")) == false, "Cluster 5: RuinsSanctumChest mở phong ấn khi 3 RuinsDial khớp mặt")
 
 	var zip := c5.get_node_or_null("AncientZipline") as Node3D if c5 else null
-	_assert(
-		zip != null and zip.global_position.distance_to(Vector3(113.0, 15.0, 2.2)) < 0.5,
-		"Cluster 5 (Khu 17): AncientZipline đặt tại đỉnh Kim Tự Tháp ~ (113, 15, 2.2)"
-	)
-	if zip != null:
-		var land_pt: Vector3 = zip.global_position + (zip.get("end_offset") as Vector3)
-		_assert(land_pt.distance_to(Vector3(110.0, 5.0, 44.0)) < 0.5,
-			"Cluster 5 (Khu 17): AncientZipline hạ cánh tại QuangTruongCapTruot ~ (110, 5, 44)")
+	_assert(zip == null, "Cluster 5: Đã gỡ bỏ AncientZipline cùng Kim Tự Tháp bậc thang cũ")
 
 	var z_chest := arenas_node.get_node_or_null("ZiplineSquareChest") if arenas_node else null
 	_assert(c5.get_node_or_null("ZiplineExitSealGate") == null and z_chest != null and bool(z_chest.get("is_locked")) == true,
 		"Cluster 5 (Khu 17): Đã gỡ ZiplineExitSealGate & ZiplineSquareChest ban đầu BỊ PHONG ẤN")
 
 
-func _verify_all_14_arenas(scene: Node3D) -> void:
+func _verify_all_11_arenas(scene: Node3D) -> void:
 	var arenas_root := scene.get_node_or_null("Gameplay/Arenas")
 	_assert(arenas_root != null, "Có Gameplay/Arenas")
 	if arenas_root == null:
 		return
 
+	_assert(arenas_root.get_node_or_null("Arena06_PyramidSummitBoss") == null,
+		"Đã gỡ bỏ hoàn toàn Arena06_PyramidSummitBoss & quái trên Kim Tự Tháp cũ")
+	_assert(arenas_root.get_node_or_null("SummitBossChest") == null and arenas_root.get_node_or_null("SummitBossVault_Vault") == null,
+		"Đã gỡ bỏ SummitBossChest và SummitBossVault_Vault cũ")
+
 	var expected_arenas := [
 		"Arena01_SouthValleyPatrol",
-		"Arena02_DunesCanyonAmbush",
+		"Arena02_VungTrungTayBac",
 		"Arena03_OasisBanditCamp",
 		"Arena04_TempleCourtyard",
 		"Arena05_RuinsPlateau",
-		"Arena06_PyramidSummitBoss",
 		"Arena07_ThungLungLang",
 		"Arena08_BoSongNam",
 		"Arena09_HoOcDaoMeadow",
-		"Arena10_DapNuiBac",
-		"Arena11_HoThuongNguon",
 		"Arena12_ThacNuocDen",
 		"Arena13_DinhVongCanh",
 		"Arena14_QuangTruongCapTruot",
 	]
+	_assert(expected_arenas.size() == 11, "Stage 3: Danh sách kiểm tra đủ 11 Arenas")
 	for a_name in expected_arenas:
 		var ar := arenas_root.get_node_or_null(a_name)
 		_assert(ar != null, "Đấu trường %s tồn tại" % a_name)
@@ -754,52 +1540,36 @@ func _verify_all_14_arenas(scene: Node3D) -> void:
 				]
 			)
 
-	var a06 := arenas_root.get_node_or_null("Arena06_PyramidSummitBoss") as Area3D
 	var goal := arenas_root.get_node_or_null("NextMapPortalGoal") as Area3D
-	_assert(a06 != null, "Arena06_PyramidSummitBoss tồn tại")
-	_assert(goal != null, "NextMapPortalGoal tồn tại")
+	_assert(goal != null, "NextMapPortalGoal tồn tại trong Gameplay/Arenas")
 	if goal != null:
-		_assert(bool(goal.get("start_active")) == false, "NextMapPortalGoal khởi đầu start_active = false")
-		_assert(goal.global_position.x >= 109.0 and goal.global_position.x <= 119.0, "Goal x nằm trong [109..119]")
-		_assert(goal.global_position.z >= -9.0 and goal.global_position.z <= 1.0, "Goal z nằm trong [-9..+1]")
-		_assert(absf(goal.global_position.y - 15.05) < 0.4, "Goal y nằm trên đỉnh tháp (~15.05m)")
+		_assert(goal.find_children("*", "MeshInstance3D", true, false).is_empty(),
+			"NextMapPortalGoal là tường vô hình (0 MeshInstance3D)")
+		_assert(bool(goal.get("start_active")) == true and goal.monitoring,
+			"NextMapPortalGoal luôn sẵn sàng kích hoạt trong cửa hầm Kim Tự Tháp (start_active = true)")
+		_assert(goal.global_position.distance_to(Vector3(122.0, 7.0, -4.0)) < 0.25,
+			"NextMapPortalGoal đặt sâu trong cửa hầm phía Tây tại (122, 7, -4), hiện tại %s" % str(goal.global_position))
+		_assert(String(goal.get("target_scene_path")) == "res://levels/desert/pyramid_boss_room.tscn",
+			"NextMapPortalGoal trỏ tới res://levels/desert/pyramid_boss_room.tscn")
 
-	if a06 != null and goal != null:
-		var boss := a06.get_node_or_null("Wave2/Boss_DesertGuardianBoar") as Node3D
-		_assert(
-			boss != null and boss.scale.x > 1.5 and float(boss.get("max_hp")) >= 200.0,
-			"Arena06 có Boss_DesertGuardianBoar (scale=%.2f > 1.5, max_hp=%.0f >= 200)" % [
-				boss.scale.x if boss != null else 0.0,
-				float(boss.get("max_hp")) if boss != null else 0.0
-			]
-		)
+		# Kiểm tra tia vật lý đi bộ thẳng từ tiền sảnh (100, 8.2, -4) vào cổng (122, 8.2, -4) hoàn toàn thông thoáng (cổng đã mở sau bước 6)
+		var space_state := scene.get_world_3d().direct_space_state
+		if space_state != null:
+			var exclude := _collect_non_barrier_rids(scene)
+			var q_door := PhysicsRayQueryParameters3D.create(Vector3(100.0, 8.2, -4.0), Vector3(122.0, 8.2, -4.0))
+			q_door.exclude = exclude
+			var res_door := space_state.intersect_ray(q_door)
+			_assert(res_door.is_empty(), "Lối đi thẳng vào cửa hầm Kim Tự Tháp Tây tới NextMapPortalGoal thông thoáng 100%")
 
-		# Kiểm tra vị trí quái của Arena06
-		for w in [a06.get_node("Wave1"), a06.get_node("Wave2")]:
-			for e in w.get_children():
-				var ep: Vector3 = a06.global_position + e.position
-				_assert(ep.x >= 108.5 and ep.x <= 119.5, "Quái Arena06 x (%.1f) nằm trong [109..119]" % ep.x)
-				_assert(ep.z >= -9.5 and ep.z <= 1.5, "Quái Arena06 z (%.1f) nằm trong [-9..+1]" % ep.z)
-				_assert(absf(ep.y - 15.05) < 0.25, "Quái Arena06 y (%.1f) nằm trên sàn đỉnh tháp" % ep.y)
-
-		# Test Arena06 cleared -> goal activated
-		a06.emit_signal("cleared")
-		for _f in range(3):
-			await process_frame
-		_assert(goal.visible == true and goal.monitoring == true, "NextMapPortalGoal được kích hoạt khi Arena06 cleared")
-
-	# Kiểm tra reward_gates (khởi đầu khóa -> _finish() mở toàn bộ) cho Arena02..14
+	# Kiểm tra reward_gates (khởi đầu khóa -> _finish() mở toàn bộ) cho 10 Arena có rương
 	var gated_arenas := [
-		"Arena02_DunesCanyonAmbush",
+		"Arena02_VungTrungTayBac",
 		"Arena03_OasisBanditCamp",
 		"Arena04_TempleCourtyard",
 		"Arena05_RuinsPlateau",
-		"Arena06_PyramidSummitBoss",
 		"Arena07_ThungLungLang",
 		"Arena08_BoSongNam",
 		"Arena09_HoOcDaoMeadow",
-		"Arena10_DapNuiBac",
-		"Arena11_HoThuongNguon",
 		"Arena12_ThacNuocDen",
 		"Arena13_DinhVongCanh",
 		"Arena14_QuangTruongCapTruot",
@@ -921,13 +1691,15 @@ func _verify_legacy_main_puzzles_and_core_nodes(scene: Node3D) -> void:
 			await create_timer(wait_s).timeout
 
 	# Secret Areas — mỗi khu ẩn chỉ dùng ĐÚNG 1 loại khóa bởi 1 vũ khí duy nhất (Đá Búa hoặc Cổng Súng)
-	_assert(scene.get_node_or_null("Gameplay/SecretAreas/NWLockedZone") != null, "Có NWLockedZone")
+	# Stage 1: Tạm bỏ NWLockedZone trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 	var s01 := scene.get_node_or_null("Gameplay/SecretAreas/Secret01_HammerCliffGrotto")
 	_assert(s01 != null, "Có Secret01_HammerCliffGrotto")
 	if s01 != null:
 		var s01_rock := s01.get_node_or_null("HammerSeal_S01")
-		_assert(s01_rock != null and s01_rock.has_method("break_pile") and s01.get_node_or_null("Gate_S01") == null,
-			"Secret01 chỉ dùng duy nhất BlastRockPile (Búa)")
+		_assert(s01_rock != null and s01_rock.has_method("break_pile") and s01_rock.scene_file_path == "res://entities/objects/desert/blast_rock_pile.tscn" and s01.get_node_or_null("Gate_S01") == null,
+			"Secret01 chỉ dùng duy nhất scene tái chế blast_rock_pile.tscn (Búa)")
+		_assert(s01.get_node_or_null("GrottoDecor/EntrancePillar_N") == null and s01.get_node_or_null("GrottoDecor/EntrancePillar_S") == null,
+			"Secret01 đã bỏ 2 cột đá 2 bên cửa hang cạnh 2 cây đuốc")
 	var s02 := scene.get_node_or_null("Gameplay/SecretAreas/Secret02_FanBuriedOasisVault")
 	_assert(s02 != null, "Có Secret02_FanBuriedOasisVault")
 	if s02 != null:
@@ -942,19 +1714,18 @@ func _verify_legacy_main_puzzles_and_core_nodes(scene: Node3D) -> void:
 	_assert(s04 != null, "Có Secret04_HammerAndFanRuinsCrypt")
 	if s04 != null:
 		var s04_rock := s04.get_node_or_null("CrackedCryptSeal")
-		_assert(s04_rock != null and s04_rock.has_method("break_pile") and s04.get_node_or_null("BlowableSand_S04") == null and s04.get_node_or_null("FanWindmill_S04") == null,
-			"Secret04 chỉ dùng duy nhất BlastRockPile (Búa) ở cửa hầm")
+		_assert(s04_rock != null and s04_rock.has_method("break_pile") and s04_rock.scene_file_path == "res://entities/objects/desert/blast_rock_pile.tscn" and s04.get_node_or_null("BlowableSand_S04") == null and s04.get_node_or_null("FanWindmill_S04") == null,
+			"Secret04 chỉ dùng duy nhất scene tái chế blast_rock_pile.tscn (Búa) ở cửa hầm")
 
 	# Kiểm tra Packed CollisionShape3D được giữ nguyên qua PackedScene.pack()
 	var collider_paths := [
 		"Gameplay/Arenas/NextMapPortalGoal/CollisionShape3D",
 		"Gameplay/Quizzes/PyramidApproachGrandGate/PyramidApproachBarrier/Body/CollisionShape3D",
 		"Gameplay/Quizzes/PyramidApproachGrandGate/PyramidSandstormBarrier/Body/Col_0",
-		"Gameplay/Arenas/Arena02_DunesCanyonAmbush/TriggerShape",
+		"Gameplay/Arenas/Arena02_VungTrungTayBac/TriggerShape",
 		"Gameplay/Arenas/Arena03_OasisBanditCamp/TriggerShape",
 		"Gameplay/Arenas/Arena04_TempleCourtyard/TriggerShape",
 		"Gameplay/Arenas/Arena05_RuinsPlateau/TriggerShape",
-		"Gameplay/Arenas/Arena06_PyramidSummitBoss/TriggerShape",
 		"Gameplay/Quizzes/Quiz1Zone/CollisionShape3D",
 		"Gameplay/Quizzes/Quiz2Zone/CollisionShape3D",
 		"Gameplay/MainPuzzles/Puzzle02_WatchtowerLightBeam/WatchtowerZone/CollisionShape3D",
@@ -1039,10 +1810,13 @@ func _verify_chest_visual_seal_and_all_weapons(scene: Node3D, player: Node3D) ->
 			_check_chest_clearance(space_state, wc, exclude, wp.get_file(), 0.35, 1.0)
 
 	var tier_map_checks := [
-		["Gameplay/Arenas/Chest_CanyonReward", "silver", true],
+		["Gameplay/Arenas/Chest_BasinArena", "silver", true],
+		["Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle/Chest_AqueductGunPuzzle", "gold", false],
+		["Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle/Chest_AqueductSide", "silver", true],
+		["Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinFanBrazierPuzzle/Chest_BasinFanPuzzle", "gold", true],
+		["Gameplay/Arenas/Chest_BanditVault", "silver", true],
 		["Gameplay/SecretAreas/Secret01_HammerCliffGrotto/Chest_S01", "silver", false],
-		["Gameplay/Arenas/SummitBossChest", "gold", true],
-		["Gameplay/SecretAreas/NWLockedZone/Sanctuary/Chest_NWLockedZone", "gold", false],
+		["Gameplay/Arenas/Chest_Arena05", "gold", true],
 		["Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt/Chest_S04", "gold", false],
 	]
 	for tchk_var in tier_map_checks:
@@ -1051,8 +1825,8 @@ func _verify_chest_visual_seal_and_all_weapons(scene: Node3D, player: Node3D) ->
 		_assert(ch_n != null and String(ch_n.get("chest_tier")) == String(tchk[1]) and bool(ch_n.get("start_locked")) == bool(tchk[2]),
 			"Map chest %s đúng tier=%s, start_locked=%s" % [String(tchk[0]).get_file(), String(tchk[1]), str(tchk[2])])
 
-	var boss_chest := scene.get_node_or_null("Gameplay/Arenas/SummitBossChest") as Node3D
-	_assert(boss_chest != null, "Có SummitBossChest để kiểm tra visual 3D")
+	var boss_chest := scene.get_node_or_null("Gameplay/Arenas/Chest_Arena05") as Node3D
+	_assert(boss_chest != null, "Có Chest_Arena05 để kiểm tra visual 3D")
 	if boss_chest != null:
 		_assert(boss_chest.get_node_or_null("Visual/ChestBase") != null, "Rương mới có Visual/ChestBase")
 		_assert(boss_chest.get_node_or_null("Visual/LidPivot/ChestLid") != null, "Rương mới có Visual/LidPivot/ChestLid")
@@ -1221,7 +1995,7 @@ func _verify_chest_visual_seal_and_all_weapons(scene: Node3D, player: Node3D) ->
 			var south_wing_y: float = float(gate_tdata.call("height_at", -63.5, 45.0))
 			var portal_y: float = float(gate_tdata.call("height_at", -63.5, 36.0))
 			var east_flat_y: float = float(gate_tdata.call("height_at", -55.0, 36.0))
-			_assert(north_wing_y >= 10.0 and south_wing_y >= 8.0 and absf(portal_y - 3.0) < 0.2 and absf(east_flat_y - 3.0) < 0.2,
+			_assert(north_wing_y >= 10.0 and south_wing_y >= 10.0 and absf(portal_y - 3.0) < 0.2 and absf(east_flat_y - 3.0) < 0.2,
 				"Cổng Làng có vách đồi chặn 2 bên (N=%.2fm, S=%.2fm), lòng cổng & đường thẳng phía Đông phẳng %.2fm/%.2fm" % [north_wing_y, south_wing_y, portal_y, east_flat_y])
 	var cp_gate := scene.get_node_or_null("Gameplay/Checkpoints/Checkpoint_VillageGate") as Node3D
 	_assert(cp_gate != null and gate_tower != null and cp_gate.global_position.distance_to(gate_tower.global_position) >= 5.0,
@@ -1311,3 +2085,20 @@ func _verify_secret02_arena_puzzle(scene: Node3D) -> void:
 			bullet.queue_free()
 		player.call("switch_weapon", &"sword")
 		player.global_position = saved_p_pos
+
+	# Kiểm tra mọi quái ForestEnemy trong scene chỉ có đúng 1 nhánh Visual/Model (không bị dính 2 mô hình chồng lên nhau)
+	var dup_enemy_visuals := 0
+	var checked_enemies := 0
+	for n in scene.find_children("*", "CharacterBody3D", true, false):
+		if not (n is ForestEnemy):
+			continue
+		checked_enemies += 1
+		var model_roots := 0
+		for c in n.get_children():
+			if c.name == &"Visual" or c.get_node_or_null("Armature") != null or c.get_node_or_null("Body/Model") != null or not c.find_children("Armature", "", true, false).is_empty():
+				model_roots += 1
+		if model_roots != 1:
+			dup_enemy_visuals += 1
+	# Stage 1: Tạm bỏ 25 quái ở NWLockedZone & Arena02/10/11 (còn ~85/110 con), sẽ bật lại ở Stage 3
+	_assert(checked_enemies >= 80 and dup_enemy_visuals == 0,
+		"Mọi quái ForestEnemy (%d con) chỉ có đúng 1 mô hình hiển thị (không trùng Visual/Model; lỗi=%d)" % [checked_enemies, dup_enemy_visuals])

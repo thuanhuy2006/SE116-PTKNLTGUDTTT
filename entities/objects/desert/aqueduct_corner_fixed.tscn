@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/puzzle/aqueduct_rotatable_trough.gd" id="1_a1syl"]
+[ext_resource type="Script" path="res://components/puzzle/aqueduct_tier_spec.gd" id="2_mw2vx"]
+
+[sub_resource type="Resource" id="aqv4_mod_hub_fixed"]
+resource_local_to_scene = true
+resource_name = "AqTierV3_ModHubDefault"
+script = ExtResource("2_mw2vx")
+shape = 1
+
+[node name="AqueductCornerFixed" type="StaticBody3D" unique_id=1691737143]
+script = ExtResource("1_a1syl")
+tiers = Array[ExtResource("2_mw2vx")]([SubResource("aqv4_mod_hub_fixed")])
+is_fixed = true
