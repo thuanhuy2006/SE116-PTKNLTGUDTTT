@@ -18,7 +18,7 @@ const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 @export var start_width_scale: float = 1.0
 @export var end_width_scale: float = 1.85
 @export var base_alpha: float = 0.52
-@export var damage: float = 1.0
+@export var damage: float = 10.0
 @export var is_heavy_gust: bool = true
 
 var caster: Foxy3D = null

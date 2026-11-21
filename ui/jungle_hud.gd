@@ -15,10 +15,15 @@ var _amber: Label
 var _hint: Label
 var _msg_left := 0.0
 var _hint_owner := ""
+var _boss_box: Control
+var _boss_fill: ColorRect
+var _boss_name: Label
+var _boss_shield := false
 var _player: Node
 var _health: Node
 
 const BAR_W := 260.0
+const BOSS_W := 480.0
 
 
 func _ready() -> void:
@@ -72,6 +77,30 @@ func _ready() -> void:
 	_hint.anchor_bottom = 0.82
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Thanh máu boss (giữa trên, ẩn tới khi đánh boss – set_boss_active / set_boss_health qua HudContract)
+	_boss_box = Control.new()
+	_boss_box.anchor_left = 0.5
+	_boss_box.anchor_right = 0.5
+	_boss_box.offset_left = -BOSS_W * 0.5 - 4
+	_boss_box.offset_right = BOSS_W * 0.5 + 4
+	_boss_box.offset_top = 46
+	_boss_box.offset_bottom = 90
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_box.visible = false
+	root.add_child(_boss_box)
+	var bbg := ColorRect.new()
+	bbg.color = Color(0.08, 0.05, 0.1, 0.8)
+	bbg.position = Vector2(0, 22)
+	bbg.size = Vector2(BOSS_W + 8, 20)
+	_boss_box.add_child(bbg)
+	_boss_fill = ColorRect.new()
+	_boss_fill.color = Color(0.72, 0.3, 0.95)
+	_boss_fill.position = Vector2(4, 26)
+	_boss_fill.size = Vector2(BOSS_W, 12)
+	_boss_box.add_child(_boss_fill)
+	_boss_name = _label(_boss_box, 17, Color(0.92, 0.85, 1.0))
+	_boss_name.position = Vector2(4, 0)
+	_boss_name.text = "Elderroot – Hộ vệ Cổ thụ"
 	var keys := _label(root, 13, Color(1, 1, 1, 0.65))
 	keys.anchor_top = 1.0
 	keys.anchor_bottom = 1.0
@@ -142,6 +171,24 @@ func _on_hp(hp: int, max_hp: int) -> void:
 	_hp_fill.size.x = BAR_W * k
 	_hp_fill.color = Color(0.92, 0.3, 0.42) if k > 0.3 else Color(1.0, 0.15, 0.15)
 	_hp_label.text = "%d / %d" % [hp, max_hp]
+
+
+func set_boss_active(active: bool) -> void:
+	_boss_box.visible = active
+
+
+func set_boss_health(current: float, max_val: float) -> void:
+	_boss_fill.size.x = BOSS_W * clampf(current / maxf(max_val, 1.0), 0.0, 1.0)
+
+
+## Boss đang ở trạng thái không nhận sát thương → thanh máu xám
+func set_boss_shield(on: bool) -> void:
+	_boss_shield = on
+	_boss_fill.color = Color(0.55, 0.6, 0.65) if on else Color(0.72, 0.3, 0.95)
+
+
+func set_boss_name(text: String) -> void:
+	_boss_name.text = text
 
 
 func add_amber(amount: int, total: int) -> void:

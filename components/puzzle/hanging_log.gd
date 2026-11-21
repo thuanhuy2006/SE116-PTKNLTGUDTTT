@@ -16,7 +16,7 @@ const BARK := "res://assets/models/jungle/stump/stump_bark_material.tres"
 @export var log_radius := 0.38
 ## Cọc buộc dây cách cột giá trái (theo −X)
 @export var stake_offset := 1.6
-@export var crush_damage := 6.0
+@export var crush_damage := 60.0
 @export_multiline var drop_text := "Khúc gỗ rơi xuống!"
 
 var is_dropped := false
@@ -104,7 +104,7 @@ func _on_land() -> void:
 			n.call("trap_hit", crush_damage, _log.global_position)
 	for p in get_tree().get_nodes_in_group("player"):
 		if p is Node3D and (p as Node3D).global_position.distance_to(_log.global_position) < 1.3:
-			Vis.hurt_player(p, _log.global_position, 2)
+			Vis.hurt_player(p, _log.global_position, 10)
 	get_tree().call_group("hud", "flash_message", drop_text, 2.0)
 	dropped.emit()
 

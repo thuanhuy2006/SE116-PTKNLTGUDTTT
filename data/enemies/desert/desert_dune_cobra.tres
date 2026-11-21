@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_adnye"]
+
+[resource]
+script = ExtResource("1_adnye")
+display_name = "Hổ mang cồn cát"
+max_hp = 280.0
+damage = 15
+move_speed = 3.0
+windup_time = 1.08
+recover_time = 1.8
+detect_radius = 10.0

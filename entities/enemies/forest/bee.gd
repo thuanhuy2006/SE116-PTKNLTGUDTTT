@@ -23,8 +23,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 	model_offset = Vector3(0, -0.38, 0)
 	size_class = SizeClass.SMALL
-	max_hp = 2.0
-	damage = 1
+	max_hp = 20.0
+	damage = 5
 	move_speed = 4.0
 	attack_range = 4.5
 	windup_time = 0.6
@@ -126,7 +126,8 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	if _player:
+	# Giây cuối khóa chỗ bổ nhào (vòng đỏ đứng yên) → chạy ra khỏi vòng là né
+	if _player and not windup_locked():
 		_dive_target = _player.global_position
 	_ring.global_position = Vector3(_dive_target.x, _dive_target.y + 0.05, _dive_target.z)
 	_ring.scale = Vector3(0.9, 0.05, 0.9) * clampf(_state_time / windup_time, 0.2, 1.0)

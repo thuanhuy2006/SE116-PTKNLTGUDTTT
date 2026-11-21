@@ -1,18 +1,18 @@
 class_name ForestV2Builder
 extends ForestMainBuilder
 
-## Dựng MAP RỪNG MỚI (bản phác v6 – thảo luận 11/2026) ra levels/forest/forest_v2.tscn.
+## Dựng MAP RỪNG MỚI (bản phác v6 – thảo luận 11/2026) ra levels/forest/forest.tscn.
 ## Bố cục đọc từ tools/forest_v2_layout.gd (đa giác / đường mòn / nước dạng dữ liệu, không phải hình chữ nhật).
 ## Địa hình: lưới độ cao mịn 0,5 m (ForestTerrain, dữ liệu levels/forest/forest_v2_terrain.res) – mép khu, vách, bờ nước
 ## cong theo bố cục; bậc thang vẫn là ô GridMap. Lưới ô 2 m (_kind / _h) giữ cho trồng cây, đặt đồ.
 ## Dùng lại cây forest_tree và các helper của ForestMainBuilder.
-## Chạy bằng tools/build_forest_v2.gd (File → Run). GHI ĐÈ forest_v2.tscn. forest_main.tscn không bị đụng tới.
+## Chạy bằng tools/build_forest_v2.gd (File → Run). GHI ĐÈ forest.tscn. forest_main.tscn không bị đụng tới.
 ##
 ## Mạch chơi: ① Bìa rừng → ② Bãi hoa ong → Ngã ba (đốm lửa, cổng rễ bắc) → ③ Thung lũng (3 củ rễ, cứu sóc)
 ## → lối rễ về Ngã ba → cổng rễ mở → ④ Rừng trăng (mê cung sương, Hoa mặt trời, sói) → cầu treo
-## → ⑤ Đấu trường (3 đợt) → bãi thợ rèn (đốm lửa) → Boss Cổ thụ Mẹ.
+## → ⑤ Đấu trường (3 đợt) → bãi Cổ thụ Mẹ (lửa trại, thợ rèn) → hốc cây = đường hầm sang màn boss.
 
-const V2_OUTPUT := "res://levels/forest/forest_v2.tscn"
+const V2_OUTPUT := "res://levels/forest/forest.tscn"
 const L := preload("res://tools/forest_v2_layout.gd")
 
 ## Gốc lưới: ô (0, 0) bắt đầu ở mét (−V_OX, −V_OZ); lưới VW × VD ô
@@ -23,8 +23,8 @@ const VD := 108
 const K_WATER := 4
 ## Cây: trồng tới TREE_VIEW_V2 ô quanh chỗ đi được; xác suất giữ cây theo khoảng cách (dày hơn map cũ)
 const TREE_VIEW_V2 := 10
-const TREE_KEEP_V2 := [1.0, 1.0, 0.92, 0.8, 0.72, 0.66, 0.6, 0.55, 0.5, 0.45, 0.4]
-const FAR_KEEP := 0.3
+const TREE_KEEP_V2 := [1.0, 1.0, 0.7, 0.45, 0.25, 0.25, 0.25, 0.15, 0.15, 0.12, 0.12]
+const FAR_KEEP := 0.1
 ## Mặt nước thấp hơn mép bờ (m)
 const WATER_DROP := 0.6
 
@@ -47,6 +47,8 @@ var _land: PackedVector2Array
 func build(output := V2_OUTPUT) -> Error:
 	_rng.seed = 2611
 	_parse_v2()
+	# Tường cây mê cung Rừng trăng (đổi ô 2 m thành ô cây trước khi trồng cây)
+	ForestV2Gameplay.apply_maze(self)
 	_build_fine()
 	_root = Node3D.new()
 	_root.name = "ForestV2"
@@ -59,6 +61,8 @@ func build(output := V2_OUTPUT) -> Error:
 	_notes = _group(_root, "EditorNotes")
 	_build_checkpoints()
 	_build_bridges()
+	# Quái + câu đố (tools/forest_v2_gameplay.gd – dùng lại câu đố của map rừng cũ)
+	ForestV2Gameplay.new(self).build()
 	_build_decor()
 	_zone_notes()
 
@@ -74,7 +78,7 @@ func build(output := V2_OUTPUT) -> Error:
 	var player: Node3D = load(PLAYER_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	player.name = "Player"
 	player.position = spawn.position
-	player.set("max_health", 20)
+	player.set("max_health", 100)
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
@@ -141,6 +145,13 @@ func _parse_v2() -> void:
 		waters[lk[0]] = poly
 		for c in _poly_cells(poly):
 			_set_water(c, lk[1], lk[2])
+	# Đảo giữa hồ (đất, tô sau nước)
+	for il in L.ISLANDS:
+		for c in _poly_cells(_blob(il[2], il[3], il[4], il[5], il[6])):
+			if _kind.has(c):
+				_kind[c] = K_GROUND
+				_h[c] = il[1]
+				_bank.erase(c)
 	# 6) Vực
 	for rv in L.RAVINES:
 		for c in _poly_cells(PackedVector2Array(_rough(_smooth(_v2(rv), true), 1.0, 2))):
@@ -386,6 +397,7 @@ var _fdirt := PackedFloat32Array()
 ## Độ cao cuối cùng (m) của từng đỉnh
 var _fy := PackedFloat32Array()
 var _tdata: ForestTerrainData
+var _mood: Node
 
 
 func _build_fine() -> void:
@@ -418,6 +430,8 @@ func _build_fine() -> void:
 		_fline(waters[w[0]], w[3], K_WATER, w[1], w[2], false)
 	for lk in L.LAKES:
 		_fpoly(waters[lk[0]], K_WATER, lk[1], lk[2])
+	for il in L.ISLANDS:
+		_fpoly(_blob(il[2], il[3], il[4], il[5], il[6]), K_GROUND, il[1], 0)
 	for rv in L.RAVINES:
 		_fpoly(PackedVector2Array(_rough(_smooth(_v2(rv), true), 1.0, 2)), K_RAVINE, RAVINE_H, 0)
 	# Bậc thang: dốc thẳng trong hình chữ nhật (va chạm), bậc đá chỉ để nhìn (_build_stairs). Loang cây hai bên lấy tầng trên.
@@ -611,6 +625,8 @@ func _build_terrain() -> void:
 	t.data = _tdata
 	t.material = load(TERRAIN_MAT)
 	_add(_root, t)
+	if _mood:
+		_mood.set("terrain", t)
 	_build_stairs()
 	var under := MeshInstance3D.new()
 	under.name = "Underground"
@@ -762,6 +778,9 @@ func _build_trees() -> void:
 				variant_count[v] = variant_count.get(v, 0) + 1
 		if _walk_dist(c, 1) > 1:
 			t.process_mode = Node.PROCESS_MODE_DISABLED
+		# Cây từ hàng thứ 3 trở ra không đổ bóng (tán lá đổ bóng rất nặng; hàng gần vẫn đổ bóng nên nhìn gần như không đổi)
+		if _walk_dist(c, 3) >= 3:
+			t.set("cast_shadows", false)
 		_add(forest, t)
 		_tree_cells[c] = true
 		tree_count += 1
@@ -787,10 +806,10 @@ func _tree_variant(c: Vector2i) -> String:
 	return ""
 
 
-## Cổ thụ mốc: bỏ cây thường trong bán kính 4 m, đặt gnarled.tscn + trụ va chạm ở thân
+## Cổ thụ mốc: bỏ cây thường quanh gốc, đặt entities/objects/trees/ancient_tree.tscn (hình + va chạm thân / hốc / rễ)
 func _build_landmarks(forest: Node3D) -> void:
 	var g := _group(_root, "Landmarks")
-	var scene: PackedScene = load(VARIANT_DIR + "gnarled.tscn")
+	var scene: PackedScene = load(GnarledTreeBuilder.ANCIENT_SCENE)
 	for lm in L.LANDMARKS:
 		var pos := Vector3(lm[0], 0, lm[1])
 		var k: float = lm[3]
@@ -800,19 +819,12 @@ func _build_landmarks(forest: Node3D) -> void:
 				t.free()
 				tree_count -= 1
 		pos.y = _fine_y(pos.x, pos.z)
-		var body := StaticBody3D.new()
-		body.name = "Ancient_%d_%d" % [int(pos.x), int(pos.z)]
-		body.position = pos
-		body.rotation.y = lm[2]
-		_add(g, body)
 		var tree: Node3D = scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-		tree.name = "Model"
+		tree.name = "Ancient_%d_%d" % [int(pos.x), int(pos.z)]
+		tree.position = pos
+		tree.rotation.y = lm[2]
 		tree.scale = Vector3.ONE * k
-		_add(body, tree)
-		var cs := CylinderShape3D.new()
-		cs.radius = 2.4 * k
-		cs.height = 12.0
-		_collider(body, cs, Vector3(0, 6.0, 0))
+		_add(g, tree)
 		_landmarks.append(pos)
 
 
@@ -914,8 +926,94 @@ func _build_water() -> void:
 
 const DECOR_OUT := "res://levels/forest/forest_v2_decor.scn"
 ## Đồ nhỏ không đổ bóng cho nhẹ
-const DECOR_NO_SHADOW := ["grass/", "pebble", "mushroom/", "flora/fern", "flora/ivy", "flora/lily"]
+const DECOR_NO_SHADOW := ["grass/", "pebble", "mushroom/", "flora/fern", "flora/ivy", "flora/lily", "flora/dead_small", "_small"]
 const DECOR_CHUNK := 48.0
+
+
+## Môi trường rừng rậm âm u: nắng dịu từ trên cao + bóng cây thật, ánh sáng môi trường xanh lam lục tối (bóng sâu, mát),
+## tone mapping Filmic tối hơn, tương phản cao, bão hòa thấp, sương xa xanh lam xám (hàng cây xa chìm dần). Hạt bay quanh Foxy: ForestAmbience.
+func _build_environment() -> void:
+	var env_root := _group(_root, "Environment")
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.position = Vector3(100, 50, 80)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 35.0
+	sun.shadow_blur = 1.5
+	# độ đậm bóng 90% (chỉnh tay trong editor 11/2026)
+	sun.shadow_opacity = 0.9
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.set_script(load(S_CYCLE))
+	sun.set("sun", sun)
+	sun.set("current_time", 0.5)
+	sun.set("handle_input", false)
+	sun.set("max_sun_energy", 1.15)
+	sun.set("max_sun_elevation", 48.0)
+	sun.set("sun_yaw_degrees", 35.0)
+	_add(env_root, sun)
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.3, 0.46, 0.58)
+	sky_mat.sky_horizon_color = Color(0.5, 0.62, 0.6)
+	sky_mat.ground_horizon_color = Color(0.5, 0.6, 0.5)
+	sky_mat.ground_bottom_color = Color(0.18, 0.26, 0.18)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	# Tông ban ngày (âm u, mát). Ban đêm ForestMood chuyển dần sang tông tím xanh, sương thấp.
+	env.ambient_light_color = Color(0.36, 0.5, 0.5)
+	env.ambient_light_energy = 0.4
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.82
+	env.tonemap_white = 6.0
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 0.92
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.36, 0.5, 0.5)
+	env.fog_density = 0.7
+	env.fog_depth_begin = 20.0
+	env.fog_depth_end = 75.0
+	env.fog_depth_curve = 1.4
+	env.fog_sky_affect = 0.4
+	# Glow nhẹ: chỉ vùng rất sáng (HDR > 1: nắng gắt trên lá, nước, checkpoint, nấm phát sáng) mới lan sáng
+	env.glow_enabled = true
+	env.glow_hdr_threshold = 1.0
+	env.glow_hdr_scale = 1.5
+	env.glow_intensity = 0.55
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	var we := WorldEnvironment.new()
+	we.name = "WorldEnvironment"
+	we.environment = env
+	_add(env_root, we)
+	var amb := Node3D.new()
+	amb.name = "ForestAmbience"
+	amb.set_script(load("res://components/forest_ambience.gd"))
+	_add(env_root, amb)
+	# Tông ngày (âm u, mát) ↔ đêm (tím xanh, sương thấp bám mặt đất quanh Foxy), tia nắng ban ngày
+	var mood := Node.new()
+	mood.name = "ForestMood"
+	mood.set_script(load("res://components/forest_mood.gd"))
+	mood.set("environment", we)
+	mood.set("sun", sun)
+	_add(env_root, mood)
+	_mood = mood
+	# Tia nắng xiên ở các bãi trống / cổ thụ
+	var shafts := _group(env_root, "LightShafts")
+	for sh in L.SHAFTS:
+		var c := Node3D.new()
+		c.name = "Shafts_%d_%d" % [sh[0], sh[1]]
+		c.set_script(load("res://components/light_shafts.gd"))
+		c.position = Vector3(sh[0], _fine_y(sh[0], sh[1]), sh[1])
+		c.set("count", sh[2])
+		c.set("radius", sh[3])
+		c.set("seed", sh[4])
+		_add(shafts, c)
 
 
 ## Đồ trang trí (tools/forest_v2_decor.gd) → scene riêng levels/forest/forest_v2_decor.scn (nhị phân), instance "Decor":
@@ -1077,7 +1175,7 @@ func _zone_notes() -> void:
 	_note(40, 30, "④ RỪNG TRĂNG – mê cung sương · Hoa mặt trời · sói")
 	_note(150, 0, "⑤ ĐẤU TRƯỜNG – 3 đợt")
 	_note(160, -18, "Bãi thợ rèn · đốm lửa")
-	_note(156, -42, "BOSS – Cổ thụ Mẹ")
+	_note(156, -36, "Hốc Cổ thụ Mẹ → màn boss (forest_boss.tscn)")
 
 
 # =====================================================================

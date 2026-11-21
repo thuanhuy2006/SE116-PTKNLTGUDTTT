@@ -41,7 +41,9 @@ func _free(target: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = Vis.sphere_shape(0.8)
 	q.transform = Transform3D(Basis(), target + Vector3(0, 1.0, 0))
-	q.exclude = [get_rid()]
+	var ex: Array[RID] = [get_rid()]
+	ex.append_array(ForestTerrain.query_exclude())
+	q.exclude = ex
 	q.collision_mask = 1
 	for h in space.intersect_shape(q, 4):
 		if not (h.collider is Echo) and not h.collider.is_in_group("player"):

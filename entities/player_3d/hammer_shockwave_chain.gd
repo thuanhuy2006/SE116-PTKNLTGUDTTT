@@ -19,7 +19,7 @@ const GROUND_FISSURE_LINE_SHADER := preload("res://assets/shaders/ground_fissure
 @export var final_scale_ratio: float = 1.5
 @export var base_eruption_height: float = 4.2
 @export var pushback_speed: float = 13.5
-@export var damage_per_explosion: float = 3.0
+@export var damage_per_explosion: float = 30.0
 @export var visual_fade_duration: float = 0.44
 
 var caster: Foxy3D = null

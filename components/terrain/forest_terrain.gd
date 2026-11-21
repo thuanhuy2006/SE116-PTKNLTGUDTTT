@@ -28,6 +28,27 @@ const VOID_Y := -8.0
 					(c as MeshInstance3D).material_override = material
 @export var collision := true
 
+## RID thân va chạm của mọi ForestTerrain đang có trong cây cảnh. HeightMapShape3D trả về mỗi tam giác chạm là
+## một kết quả riêng trong intersect_shape → truy vấn hình cầu sát đất (đòn chém, đạn…) bị lấp đầy giới hạn kết quả
+## bởi địa hình và bỏ sót vật cần tìm. Các truy vấn đó thêm `ForestTerrain.query_exclude()` vào `exclude`.
+static var _body_rids: Array[RID] = []
+
+
+static func query_exclude() -> Array[RID]:
+	return _body_rids
+
+
+func _exit_tree() -> void:
+	for c in get_children():
+		if c is StaticBody3D:
+			_body_rids.erase((c as StaticBody3D).get_rid())
+
+
+func _enter_tree() -> void:
+	for c in get_children():
+		if c is StaticBody3D and not _body_rids.has((c as StaticBody3D).get_rid()):
+			_body_rids.append((c as StaticBody3D).get_rid())
+
 
 func _ready() -> void:
 	rebuild()
@@ -36,6 +57,8 @@ func _ready() -> void:
 func rebuild() -> void:
 	for c in get_children():
 		if c.has_meta("terrain_generated"):
+			if c is StaticBody3D:
+				_body_rids.erase((c as StaticBody3D).get_rid())
 			c.free()
 	if data == null or data.width < 2 or data.depth < 2:
 		return
@@ -180,6 +203,7 @@ func _build_collision() -> void:
 	cs.position = Vector3(data.origin.x + (data.width - 1) * data.spacing * 0.5, 0.0,
 		data.origin.y + (data.depth - 1) * data.spacing * 0.5)
 	body.add_child(cs)
+	_body_rids.append(body.get_rid())
 
 
 static func _hash(i: int, j: int, s: int) -> float:

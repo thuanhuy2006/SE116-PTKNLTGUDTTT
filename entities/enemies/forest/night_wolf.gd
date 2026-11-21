@@ -40,8 +40,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 	model_scale = 1.3
 	size_class = SizeClass.ELITE
-	max_hp = 20.0
-	damage = 4
+	max_hp = 200.0
+	damage = 20
 	move_speed = 5.2
 	turn_speed = 8.0
 	attack_range = 4.0
@@ -166,6 +166,7 @@ func _pounce() -> void:
 	_pausing = false
 	_state_time = 0.0
 	_hide_lane()
+	hide_alert()
 	set_tint(Color.WHITE, 0.0)
 	# Vồ theo hướng đã khóa (không quay ngoắt về Foxy)
 	_target_facing = _facing
@@ -192,6 +193,7 @@ func _attack_update(_delta: float) -> Vector3:
 		elif locked:
 			_target_facing = _facing
 		_show_lane(1.0, locked)
+		show_alert(_state_time, pounce_pause - _state_time)   # báo cú vồ sau
 		if _state_time >= pounce_pause:
 			_pounce()
 		return Vector3.ZERO

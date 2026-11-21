@@ -16,13 +16,13 @@ uv1_world_triplanar = true
 cull_mode = 2
 vertex_color_use_as_albedo = true
 
-[node name="GnarledTree" type="Node3D" unique_id=754102755]
+[node name="GnarledTree" type="Node3D" unique_id=1048354600]
 
-[node name="Bark" type="MeshInstance3D" parent="." unique_id=92308749]
+[node name="Bark" type="MeshInstance3D" parent="." unique_id=2146387427]
 material_override = SubResource("StandardMaterial3D_u8fwf")
 mesh = ExtResource("2_cdc5d")
 
-[node name="Moss" type="MeshInstance3D" parent="." unique_id=576551921]
+[node name="Moss" type="MeshInstance3D" parent="." unique_id=1685758040]
 material_override = SubResource("StandardMaterial3D_5xfri")
 cast_shadow = 0
 mesh = ExtResource("3_7kk78")

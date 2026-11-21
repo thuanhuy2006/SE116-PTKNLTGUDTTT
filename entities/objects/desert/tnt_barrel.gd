@@ -24,7 +24,7 @@ signal exploded(origin: Vector3)
 ## Vật luôn bị phá dù ở ngoài tầm (ví dụ đống đá đặt hơi xa).
 @export var targets: Array[NodePath] = []
 ## Sát thương lên Foxy nếu đứng gần (0 = không gây sát thương).
-@export var player_damage := 3
+@export var player_damage := 15
 @export_range(0.0, 15.0, 0.25, "suffix:m") var player_damage_radius := 3.5
 ## Lớp va chạm của đạn kích hoạt TNT (mặc định lớp 6 `bullet` = 32).
 @export_flags_3d_physics var trigger_layers := 32
@@ -293,14 +293,16 @@ func _damage_player(origin: Vector3) -> void:
 
 
 func _shake_camera() -> void:
-	if camera_shake <= 0.0:
+	var settings := get_node_or_null("/root/SettingsManager")
+	var amount: float = camera_shake * (settings.screen_shake if settings else 1.0)  # Cài đặt → Độ rung màn hình
+	if amount <= 0.0:
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	var tw := cam.create_tween()
 	for i in 8:
-		var k := camera_shake * (1.0 - float(i) / 8.0)
+		var k := amount * (1.0 - float(i) / 8.0)
 		tw.tween_property(cam, "h_offset", randf_range(-k, k), 0.03)
 		tw.parallel().tween_property(cam, "v_offset", randf_range(-k, k), 0.03)
 	tw.tween_property(cam, "h_offset", 0.0, 0.05)

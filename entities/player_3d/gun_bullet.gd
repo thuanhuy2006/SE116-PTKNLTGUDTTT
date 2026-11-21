@@ -12,7 +12,7 @@ extends Area3D
 var caster: Node3D = null
 var direction: Vector3 = Vector3.BACK
 var speed: float = 42.0
-var damage: float = 1.0
+var damage: float = 10.0
 var max_distance: float = 30.0
 var hit_radius: float = 0.58
 var is_enhanced: bool = false
@@ -246,8 +246,10 @@ func _check_point_hit(sample_pos: Vector3) -> bool:
 		query.collision_mask = 25
 		query.collide_with_areas = true
 		query.collide_with_bodies = true
+		var ex: Array[RID] = ForestTerrain.query_exclude().duplicate()
 		if caster is CollisionObject3D and is_instance_valid(caster):
-			query.exclude = [(caster as CollisionObject3D).get_rid()]
+			ex.append((caster as CollisionObject3D).get_rid())
+		query.exclude = ex
 		var hits := get_world_3d().direct_space_state.intersect_shape(query, 16)
 
 		# 2a. Ưu tiên xử lý khối Gương Phản Xạ 90° (DesertReflectorBlock)

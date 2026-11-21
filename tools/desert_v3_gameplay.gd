@@ -1271,7 +1271,7 @@ func _build_player_and_hud() -> void:
 	var player: Node3D = S_PLAYER.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	player.name = "Player"
 	player.position = spawn.position
-	player.set("max_health", 20)
+	player.set("max_health", 100)
 	_add(_root, player)
 
 	_root.set("player", player)

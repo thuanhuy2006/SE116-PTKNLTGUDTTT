@@ -5579,5 +5579,5 @@ script = ExtResource("112_xppwg")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("113_kxrr4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -92, 3.3, 48)
-max_health = 20
+max_health = 100
 base_movement_speed = 9.0

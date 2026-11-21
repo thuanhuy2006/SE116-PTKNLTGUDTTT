@@ -66,10 +66,10 @@ const CAMERA_OCCLUSION_CONTROLLER_SCRIPT := preload("res://components/camera/cam
 @export var strike_height: float = 0.8
 @export var strike_radius: float = 1.0
 ## Sát thương đòn đánh theo từng loại vũ khí (búa gấp 3 lần kiếm)
-@export var sword_damage: int = 1
-@export var fan_damage: int = 1
-@export var gun_damage: int = 1
-@export var hammer_damage: int = 3
+@export var sword_damage: int = 10
+@export var fan_damage: int = 10
+@export var gun_damage: int = 10
+@export var hammer_damage: int = 30
 ## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) mặc định đã mở khóa sẵn.
 @export var dash_attack_unlocked: bool = true
 @export_group("Hỗ trợ nhắm khi chém (soft-lock)")
@@ -97,6 +97,8 @@ const CAMERA_OCCLUSION_CONTROLLER_SCRIPT := preload("res://components/camera/cam
 @export var gun_enhanced_push_speed: float = 16.0
 ## Bán kính tự động tìm và nhắm mục tiêu gần nhất khi bắn Súng (m)
 @export var gun_auto_aim_radius: float = 26.0
+## Súng: mắt công tắc câu đố trong ±góc này trước mặt Foxy được nhắm trước cả quái
+@export var gun_switch_cone_deg: float = 30.0
 ## Số viên đạn tối đa mỗi băng của Súng (hết sẽ tự động reload)
 @export var gun_max_ammo: int = 20
 ## Khoảng thời gian giữa hai phát bắn khi giữ chuột trái bắn liên thanh (giây)
@@ -114,9 +116,10 @@ const CAMERA_OCCLUSION_CONTROLLER_SCRIPT := preload("res://components/camera/cam
 @export_group("Fall damage")
 ## Rơi từ độ cao này (m, tính từ điểm cao nhất lúc ở trên không tới chỗ đáp) trở lên thì mất máu
 @export var fall_damage_height: float = 6.0
-## Máu mất khi rơi đúng `fall_damage_height`; cứ thêm `fall_damage_step` m thì mất thêm 1
-@export var fall_damage_base: int = 2
+## Máu mất khi rơi đúng `fall_damage_height`; cứ thêm `fall_damage_step` m thì mất thêm `fall_damage_per_step`
+@export var fall_damage_base: int = 10
 @export var fall_damage_step: float = 4.0
+@export var fall_damage_per_step: int = 5
 @export_group("Weapons 3D")
 ## Scene búa (kéo file .glb/.tscn của búa vào đây). Để trống → tự tìm file .tscn/.glb đầu tiên trong `hammer_folder`.
 @export var hammer_scene: PackedScene
@@ -363,7 +366,12 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	set_gun_kameha_lighting(false)
-	if fsm != null and is_instance_valid(fsm) and fsm.get_parent() == null:
+
+
+## Giải phóng FSM (Node không nằm trong cây) khi Foxy bị xóa hẳn – KHÔNG làm ở _exit_tree: màn có thể chỉ tạm tách khỏi
+## cây rồi gắn lại (RegionTravel giữ map rừng trong bộ nhớ khi sang màn boss)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and fsm != null and is_instance_valid(fsm) and fsm.get_parent() == null:
 		fsm.free()
 
 
@@ -653,7 +661,7 @@ func _update_fall_damage() -> void:
 		if not _was_on_floor:
 			var drop := _air_top_y - pos.y
 			if drop >= fall_damage_height and health_node.hp > 0:
-				var dmg := fall_damage_base + int((drop - fall_damage_height) / maxf(fall_damage_step, 0.1))
+				var dmg := fall_damage_base + fall_damage_per_step * int((drop - fall_damage_height) / maxf(fall_damage_step, 0.1))
 				health_node.damage(dmg, pos + forward() * 0.5)
 				trigger_screen_shake(0.25, 0.2, 40.0)
 		_air_top_y = pos.y
@@ -1099,6 +1107,7 @@ func sweep_fan_hitbox(radius: float = 1.45) -> void:
 	var ex: Array[RID] = [get_rid()]
 	if hurt_area != null:
 		ex.append(hurt_area.get_rid())
+	ex.append_array(ForestTerrain.query_exclude())
 	query.exclude = ex
 	query.collision_mask = 25
 	query.collide_with_areas = true
@@ -1145,7 +1154,7 @@ func strike_objects() -> void:
 	sphere.radius = maxf(strike_radius, 1.35)
 	query.shape = sphere
 	query.transform = Transform3D(Basis(), center)
-	query.exclude = [get_rid()]
+	query.exclude = _query_exclude()
 	query.collide_with_areas = true
 	query.collide_with_bodies = true
 	var done := {}
@@ -1979,6 +1988,39 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	return null
 
 
+## Mắt công tắc (WeaponObstacle EYE_SWITCH chưa phá) hoặc bia bắn (group "gun_target", `is_aimable()`)
+## trong ±`gun_switch_cone_deg` quanh hướng đang giữ phím
+## (không giữ phím thì hướng đang nhìn), không bị chặn tầm ngắm – chọn cái lệch ít nhất
+func _facing_gun_switch(candidates: Array) -> Node3D:
+	var facing := get_move_direction()
+	if facing == Vector3.ZERO:
+		facing = forward()
+	var best: Node3D = null
+	var best_dot := -2.0
+	for c in candidates:
+		var n := c as Node3D
+		if n == null or not is_instance_valid(n):
+			continue
+		var cone := gun_switch_cone_deg
+		if n.is_in_group("gun_target"):
+			# bia bắn (ShootingGallery): chỉ bia đang dựng, chưa trúng; nón tự nhắm hẹp riêng (aim_cone)
+			if not (n.has_method("is_aimable") and bool(n.call("is_aimable"))):
+				continue
+			if n.has_method("aim_cone"):
+				cone = float(n.call("aim_cone"))
+		elif not n.is_in_group("weapon_obstacle") or not ("kind" in n) or int(n.get("kind")) != 2 or bool(n.get("is_on")):
+			continue
+		var to := n.global_position - global_position
+		to.y = 0.0
+		if to.length_squared() < 0.01:
+			continue
+		var d := facing.dot(to.normalized())
+		if d >= cos(deg_to_rad(cone)) and d >= best_dot and _has_gun_line_of_sight(n):
+			best_dot = d
+			best = n
+	return best
+
+
 ## Kiểm tra đường ngắm từ Foxy tới mục tiêu không bị tường hoặc vật cản (layer 1 / bullet_blocker) chặn
 func _has_gun_line_of_sight(target: Node3D) -> bool:
 	if target == null or not is_instance_valid(target):
@@ -2283,7 +2325,7 @@ func find_enemies_in_sphere(center: Vector3, radius: float) -> Array[Node3D]:
 		sphere.radius = radius
 		query.shape = sphere
 		query.transform = Transform3D(Basis.IDENTITY, center)
-		query.exclude = [get_rid()]
+		query.exclude = _query_exclude()
 		query.collide_with_bodies = true
 		query.collide_with_areas = true
 		for hit in get_world_3d().direct_space_state.intersect_shape(query, 32):
@@ -2410,6 +2452,29 @@ func is_focusing() -> bool:
 	return _focusing
 
 
+var _cam_zoom := 1.0
+var _cam_base := Vector3.INF
+var _cam_zoom_tw: Tween
+
+## Kéo camera ra xa / lại gần theo hệ số `factor` (1 = mặc định, 1,4 = xa hơn 40%) trong `time` giây –
+## nhân vị trí cục bộ của CameraPivot/Camera3D (giữ nguyên góc chúc). Dùng cho bệ trường bắn H2.
+func set_camera_zoom(factor: float, time := 0.6) -> void:
+	var cam := camera_pivot.get_node_or_null("Camera3D") as Camera3D if camera_pivot != null else null
+	if cam == null or is_equal_approx(factor, _cam_zoom):
+		return
+	if _cam_base == Vector3.INF:
+		_cam_base = cam.position
+	_cam_zoom = factor
+	if _cam_zoom_tw != null:
+		_cam_zoom_tw.kill()
+	_cam_zoom_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_zoom_tw.tween_property(cam, "position", _cam_base * factor, time)
+
+
+func get_camera_zoom() -> float:
+	return _cam_zoom
+
+
 ## Mở khóa CameraPivot để camera đi theo Foxy3D như bình thường
 func unlock_camera() -> void:
 	is_camera_locked = false
@@ -2512,6 +2577,13 @@ func find_melee_target(pref_dir: Vector3, keep: Variant = null) -> Node3D:
 
 
 ## Vật `n` (tail_hittable) có nằm trong vùng chém nếu Foxy nhìn theo `dir` không (cùng phép dò của strike_objects)
+## Loại trừ cho truy vấn hình cầu: chính Foxy + địa hình liền khối (ForestTerrain – xem query_exclude)
+func _query_exclude() -> Array[RID]:
+	var ex: Array[RID] = [get_rid()]
+	ex.append_array(ForestTerrain.query_exclude())
+	return ex
+
+
 func strike_would_hit(n: Node, dir: Vector3) -> bool:
 	dir.y = 0.0
 	if dir.length_squared() < 0.0001:
@@ -2522,7 +2594,7 @@ func strike_would_hit(n: Node, dir: Vector3) -> bool:
 	sphere.radius = strike_radius
 	query.shape = sphere
 	query.transform = Transform3D(Basis(), center)
-	query.exclude = [get_rid()]
+	query.exclude = _query_exclude()
 	query.collide_with_areas = true
 	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
 		var c: Node = hit.collider

@@ -16,8 +16,8 @@ func _init() -> void:
 	display_name = "Thỏ rừng"
 	model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 	size_class = SizeClass.SMALL
-	max_hp = 2.0
-	damage = 1
+	max_hp = 20.0
+	damage = 5
 	move_speed = 4.2
 	attack_range = 1.9
 	windup_time = 0.45
@@ -47,6 +47,23 @@ func _build_visual() -> void:
 	add_part(sphere(0.12, 6), Color(1, 1, 1), Vector3(0, 0.42, -0.4))
 	add_crystal(Vector3(0, 0.62, -0.08), 0.28, Vector3(-0.3, 0, 0))
 	add_crystal(Vector3(0.12, 0.55, -0.2), 0.2, Vector3(-0.5, 0, 0.4))
+
+
+## Quãng vồ thực tế + tầm cắn (độ dài vệt đỏ báo hướng vồ)
+func lunge_reach() -> float:
+	return lunge_speed * lunge_time + 0.95
+
+
+func _windup_start() -> void:
+	super()
+	_ring.visible = false   # đòn vồ thẳng: dùng vệt đỏ thay vòng
+
+
+func _windup_update(delta: float) -> void:
+	super(delta)
+	_ring.visible = false
+	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	show_lane(lunge_reach(), body_radius() * 2.0 + 0.5, 0.3 + 0.7 * k, windup_locked())
 
 
 func _attack_start() -> void:

@@ -71,6 +71,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/jungle/rock/stepstone_a.tscn" id="step_a"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/rock/stepstone_b.tscn" id="step_b"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/rock/stepstone_c.tscn" id="step_c"]
+[ext_resource type="Script" path="res://entities/enemies/forest/rhino_beetle.gd" id="rhino_beetle_gd"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_76x02"]
 
@@ -20118,6 +20119,13 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
+[node name="Wave4" type="Node3D" parent="Gameplay/Z5_DauTruong/Arena"]
+
+[node name="RhinoBeetle0" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.95, -4)
+script = ExtResource("rhino_beetle_gd")
+start_active = false
+
 [node name="Stump_149_35" type="StaticBody3D" parent="Gameplay/Z5_DauTruong" unique_id=1185884908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 149, 9, 35)
 
@@ -21257,7 +21265,7 @@ pixel_size = 0.01
 billboard = 1
 no_depth_test = true
 modulate = Color(1, 0.95, 0.6, 1)
-text = "5 · ĐẤU TRƯỜNG TÁN CỔ THỤ (78×56) – 3 đợt: 16 quái"
+text = "5 · ĐẤU TRƯỜNG TÁN CỔ THỤ (78×56) – 3 đợt: 16 quái + đợt 4: Bọ sừng huyết tinh (tinh anh)"
 font_size = 48
 
 [node name="Note20" type="Label3D" parent="EditorNotes" unique_id=1954278583]
@@ -21545,4 +21553,4 @@ script = ExtResource("51_0dr12")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("52_pfday")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.3, 153)
-max_health = 20
+max_health = 100

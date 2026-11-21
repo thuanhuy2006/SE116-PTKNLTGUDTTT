@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_75c7j"]
+
+[resource]
+script = ExtResource("1_75c7j")
+display_name = "Bọ sừng huyết tinh"
+max_hp = 240.0
+damage = 15
+move_speed = 3.4
+windup_time = 1.15
+recover_time = 1.5
+detect_radius = 11.0

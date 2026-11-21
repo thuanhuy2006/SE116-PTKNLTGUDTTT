@@ -151,7 +151,7 @@ func build(output := OUTPUT) -> Error:
 	var player: Node3D = load(PLAYER_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	player.name = "Player"
 	player.position = spawn.position
-	player.set("max_health", 20)
+	player.set("max_health", 100)
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)

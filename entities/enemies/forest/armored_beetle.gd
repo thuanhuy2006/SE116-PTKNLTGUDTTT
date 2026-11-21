@@ -22,8 +22,8 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 	model_scale = 1.15
 	size_class = SizeClass.MEDIUM
-	max_hp = 7.0
-	damage = 2
+	max_hp = 70.0
+	damage = 10
 	move_speed = 1.9
 	turn_speed = 1.6
 	attack_range = 2.2
@@ -82,6 +82,23 @@ func damage_multiplier(hit_dir: Vector3) -> float:
 			get_tree().call_group("hud", "flash_message", "Mai giáp chặn đòn – vòng ra sau lưng!", 1.4)
 		return front_armor
 	return 1.0
+
+
+## Quãng húc thực tế (tốc độ giảm tuyến tính về 0) + tầm húc – độ dài vệt đỏ
+func ram_reach() -> float:
+	return ram_speed * ram_time * 0.5 + 1.4
+
+
+func _windup_start() -> void:
+	super()
+	_ring.visible = false   # húc thẳng: dùng vệt đỏ thay vòng
+
+
+func _windup_update(delta: float) -> void:
+	super(delta)
+	_ring.visible = false
+	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	show_lane(ram_reach(), body_radius() * 2.0 + 0.4, 0.3 + 0.7 * k, windup_locked())
 
 
 func _attack_start() -> void:

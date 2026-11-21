@@ -299,25 +299,6 @@ start_locked = true
 
 [node name="Visual" type="Node3D" parent="." unique_id=816740116 instance=ExtResource("2_likne")]
 
-[node name="ChestBase" type="MeshInstance3D" parent="Visual" unique_id=1137973204]
-mesh = SubResource("ArrayMesh_tc2r8")
-
-[node name="LidPivot" type="Node3D" parent="Visual" unique_id=341893471]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5886, -0.4578)
-
-[node name="ChestLid" type="MeshInstance3D" parent="Visual/LidPivot" unique_id=181099378]
-mesh = SubResource("ArrayMesh_nhdg2")
-
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=847166407]
-libraries/ = SubResource("AnimationLibrary_ekp4e")
-
-[node name="TreasureGlowLight" type="OmniLight3D" parent="Visual" unique_id=1314864336]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-visible = false
-light_color = Color(1, 0.82, 0.24, 1)
-light_energy = 3.0
-omni_range = 3.6
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1402309379]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0)
 shape = SubResource("BoxShape3D_wcsel")
