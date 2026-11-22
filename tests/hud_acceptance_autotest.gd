@@ -766,7 +766,7 @@ func _section_contract() -> void:
 ## quét, có tồn tại hay chưa cũng bỏ qua im lặng (đơn vị game được phép nhắc gameplay token).
 ## Quy tắc connect theo đúng phạm vi của plan (quyết định #8: "root and composition widgets"):
 ## bảy script trình bày chỉ được resized.connect; hud_contract.gd là helper đăng ký nguồn
-## (ADR 0002 — plan §"HudContract" chỉ định connect trong bind()) nên connect của nó phải là
+## (ADR 0002 chỉ định connect trong bind()) nên connect của nó phải là
 ## inbound source.connect(...) nối signal nguồn vào setter HUD, không hình dạng khác.
 ## game_hud.gd nối layout_changed của ba composite (ADR 0004 Rule 1 đã sửa để
 ## cho phép đúng một output bố cục không payload này) — vẫn không nối signal gameplay/nút.
@@ -945,7 +945,7 @@ func _section_host_wiring() -> void:
 	host.set("player", foxy)
 	# Cùng một khung, không await xen vào: add foxy (Health._ready xếp phát `changed` ĐẦU TIÊN
 	# vào hàng đợi deferred) → add host → bind(). Hàng đợi xả sau khi bind nối xong → HUD nhận
-	# giá trị khởi tạo qua host (plan §"Current project facts", kiểm chứng probe C1–C2).
+	# giá trị khởi tạo qua host (kiểm chứng probe C1–C2).
 	root.add_child(hud)
 	root.add_child(foxy)
 	root.add_child(host)
@@ -969,7 +969,7 @@ func _section_host_wiring() -> void:
 		"readout gauge máu = '%d / %d' (thực tế '%s')"
 			% [int(hp), int(max_hp), (health_gauge.get_node("Value") as Label).text])
 
-	print("    [10b] host để ultimate/boss NGUYÊN (chưa có nguồn gameplay — plan §facts)")
+	print("    [10b] host để ultimate/boss NGUYÊN (chưa có nguồn gameplay)")
 	check(not boss.visible, "sau bind: boss bar vẫn ẨN (host không nối boss)")
 	check(ultimate_gauge.get("value") == 0.0 and ultimate_gauge.get("max_value") == 100.0,
 		"sau bind: ultimate giữ authored 0/100 (host không nối ultimate)")

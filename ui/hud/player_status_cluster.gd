@@ -72,6 +72,8 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 @export var health_bar_path: NodePath:
 	set(v):
 		health_bar_path = v
+		if not is_node_ready():
+			return # lúc nạp scene: @onready sẽ giải sau _ready
 		_health_bar = _resolve_health_bar()
 		_reapply_layout()
 
@@ -80,7 +82,7 @@ var _viewport_height := 0.0
 
 @onready var _avatar: CircularFrameWidget = %Avatar
 @onready var _column: VBoxContainer = %GaugeColumn
-@onready var _health_bar: GaugeWidget = get_node_or_null(health_bar_path) as GaugeWidget
+@onready var _health_bar: GaugeWidget = _resolve_health_bar()
 @onready var _ultimate_meter: GaugeWidget = %UltimateMeter
 @onready var _weapon_gauge: GaugeWidget = %WeaponGauge
 
@@ -131,12 +133,15 @@ func apply_viewport_height(h: float) -> void:
 	size = Vector2(d + gap + w, maxf(d, column_height))
 
 
-## Giải gauge sức khỏe từ health_bar_path do scene gán; null khi chưa vào tree hoặc đường dẫn
-## trống. get_node_or_null để đường dẫn sai không làm nổ inspector khi sửa setter.
+## Giải gauge sức khỏe từ health_bar_path do scene gán; null khi đường dẫn trống. Trong editor
+## dùng get_node_or_null để đường dẫn sai không nổ inspector; runtime dùng get_node để cấu hình
+## sai vẫn báo lỗi rõ thay vì âm thầm mất gauge.
 func _resolve_health_bar() -> GaugeWidget:
-	if health_bar_path.is_empty() or not is_node_ready():
+	if health_bar_path.is_empty():
 		return null
-	return get_node_or_null(health_bar_path) as GaugeWidget
+	if Engine.is_editor_hint():
+		return get_node_or_null(health_bar_path) as GaugeWidget
+	return get_node(health_bar_path) as GaugeWidget
 
 
 ## Nạp lại hình học từ chiều cao đã lưu (setter export gọi). Chưa có chiều cao hoặc chưa vào

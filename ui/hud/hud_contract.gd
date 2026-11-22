@@ -1,7 +1,7 @@
 class_name HudContract
 extends RefCounted
 
-## Bảng hợp đồng nguồn → setter của HUD (plan §"HudContract"; ADR 0002: không EventBus toàn cục).
+## Bảng hợp đồng nguồn → setter của HUD (ADR 0002: không EventBus toàn cục).
 ## Một "nguồn" là bất kỳ Object nào khai báo một phần signal chuẩn dưới đây; không import,
 ## không kế thừa, không đoán kiểu. bind() nối phần khai báo ĐÚNG arity vào setter tương ứng
 ## của HUD; thiếu signal hoặc sai số tham số thì bỏ qua im lặng, không lỗi.

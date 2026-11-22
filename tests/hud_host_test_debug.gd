@@ -5,7 +5,7 @@ extends Node3D
 ## Foxy); HUD (game_hud.tscn) vẫn THỤ ĐỘNG hoàn toàn — không input, không autoload, không
 ## tự đọc bất kỳ nguồn nào (plan Rule 1).
 ##
-## DANH SÁCH VERIFY THỦ CÔNG (plan §"Host integration" + acceptance check 14):
+## DANH SÁCH VERIFY THỦ CÔNG (acceptance check 14):
 ##   1. Phím H: Foxy trúng đòn → gauge máu nhấp nháy indicator đỏ tối (ghost) trượt về giá
 ##      trị mới trong ~0.5 s + readout cập nhật (3 / 3 → 2 / 3 → 1 / 3...).
 ##   2. Phím 1 / 2 / 4: Foxy3D đổi vũ khí (kiếm / quạt / búa) → ô tương ứng sáng trên weapon
