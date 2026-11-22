@@ -10,7 +10,7 @@ signal hit_boss(orb: SolarSandOrb)
 const BOSS_VFX := preload("res://entities/enemies/desert/pharaoh_boss_vfx.gd")
 const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 
-@export var homing_speed: float = 4.6
+@export var homing_speed: float = 2.5
 @export var reflected_speed: float = 24.0
 @export var orb_damage: int = 2
 @export var max_lifetime: float = 12.0

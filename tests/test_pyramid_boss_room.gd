@@ -328,8 +328,10 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	_assert(
 		boss.visible == true and boss.active == true
 		and spawn_pos_v.distance_to(Vector3(17.8, 0.0, 0.0)) < 0.8
-		and absf(boss.hp - 100.0) < 0.1 and int(boss.get("boss_stage")) == 1 and int(boss.get("boss_phase")) == 1,
-		"Pharaoh Khafra xuất hiện tại (17.8, 0, 0) ở Giai đoạn 1 (HP=%.0f)" % boss.hp
+		and absf(boss.hp - 1000.0) < 0.1 and int(boss.get("boss_stage")) == 1 and int(boss.get("boss_phase")) == 1
+		and is_equal_approx(float(boss.get("model_scale")), 1.3)
+		and is_equal_approx(float(boss.get("combat_tempo_scale")), 0.6),
+		"Pharaoh Khafra xuất hiện tại (17.8, 0, 0) ở Giai đoạn 1 (HP=%.0f, scale=%.1f, tempo=%.1f)" % [boss.hp, float(boss.get("model_scale")), float(boss.get("combat_tempo_scale"))]
 	)
 	_assert(bool(ctrl.get("tomb_seal_active")) == true and _ray_hits_tomb_seal(room) == tomb_seal,
 		"TombSealWall chặn kín lối Ngôi Mộ (vô hình hoàn toàn)")
@@ -339,8 +341,9 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	var shield_prompt := ctrl.find_child("ShieldPromptLabel", true, false) as Label
 	var gem_1 := ctrl.find_child("StageGem1", true, false) as ColorRect
 	var gem_2 := ctrl.find_child("StageGem2", true, false) as ColorRect
-	_assert(boss_hud != null and boss_hud.visible == true and gem_1 != null and gem_2 != null,
-		"BossHealthHUD & 2 Ngọc Giai Đoạn hiển thị")
+	var hp_lbl := ctrl.get("_hp_text") as Label
+	_assert(boss_hud != null and boss_hud.visible == true and gem_1 != null and gem_2 != null and (hp_lbl == null or hp_lbl.visible == false),
+		"BossHealthHUD & 2 Ngọc Giai Đoạn hiển thị (đã ẩn số máu Boss)")
 
 	print("\n[4/4] Kiểm tra Bình hồi máu 5 HP, Giai đoạn 1 (Quạt 3 Trụ), Giai đoạn 2 (Quạt phản 3 Cầu) & Chiến thắng...")
 	# 1) Bình hồi máu 5 HP sinh định kỳ
@@ -364,8 +367,8 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	ctrl.set("heal_spawn_interval", 15.0)
 	player.global_position = Vector3(-8.0, 0.05, 0.0)
 
-	# 2) Giai đoạn 1 - Mốc 50% HP -> Khiên + 3 Trụ Hồi Máu ra xa & trâu hơn + quái hộ vệ spawn + Quạt thổi tan
-	boss.take_hit(55.0, Vector3.RIGHT)
+	# 2) Giai đoạn 1 - Mốc 50% HP (500/1000) -> Khiên + 3 Trụ Hồi Máu ra xa & trâu hơn + quái hộ vệ spawn + hồi đầy máu khóa trụ
+	boss.take_hit(550.0, Vector3.RIGHT)
 	await physics_frame
 	_assert(bool(boss.call("is_shield_active")) == true and int(boss.call("get_active_pillar_count")) == 3,
 		"50%% máu Stage 1 -> Boss bật Khiên Cát & triệu hồi 3 TombHealingPillar")
@@ -389,8 +392,32 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	var hp_during_shield := boss.hp
 	boss.take_hit(20.0, Vector3.RIGHT)
 	await physics_frame
-	_assert(boss.hp >= hp_during_shield - 0.01 and boss.hp < 66.0,
+	_assert(boss.hp >= hp_during_shield - 0.01 and boss.hp < 520.0,
 		"Khi đang bật Khiên -> đòn đánh thường bị chặn, không mất máu (%.1f -> %.1f)" % [hp_during_shield, boss.hp])
+
+	# Kiểm chứng cơ chế trụ hồi đầy máu Boss -> khóa trụ, không thể đánh trụ cho tới khi Boss vào pha hồi lại
+	boss.hp = 999.8
+	for _hf in range(4):
+		await physics_frame
+	var locked_pillars := get_nodes_in_group("tomb_healing_pillar")
+	var locked_ok := locked_pillars.size() == 3 and not bool(locked_pillars[0].get("can_be_attacked"))
+	if locked_pillars.size() >= 1 and locked_pillars[0].has_method("apply_wind_impulse"):
+		locked_pillars[0].call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
+	await physics_frame
+	var hits_while_locked := int(locked_pillars[0].call("get_wind_hits_left")) if locked_pillars.size() >= 1 else -1
+	_assert(
+		absf(boss.hp - 1000.0) < 0.05 and not bool(boss.call("is_shield_active")) and locked_ok and hits_while_locked == 5,
+		"Trụ hồi đầy 1000 HP -> Boss thoát pha hồi & trụ bị khóa không thể tấn công (hp=%.1f, shield=%s, hits_left=%d)" % [boss.hp, str(boss.call("is_shield_active")), hits_while_locked]
+	)
+
+	# Đưa Boss về <= 50% HP lần nữa -> vào lại pha hồi & mở khóa trụ
+	boss.take_hit(550.0, Vector3.RIGHT)
+	await physics_frame
+	var unlocked_pillars := get_nodes_in_group("tomb_healing_pillar")
+	_assert(
+		bool(boss.call("is_shield_active")) == true and unlocked_pillars.size() == 3 and bool(unlocked_pillars[0].get("can_be_attacked")) == true,
+		"Boss vào lại pha hồi (<= 50%% HP) -> mở khóa cho phép tấn công Trụ trở lại"
+	)
 
 	# Kiểm chứng vũ khí không phải Quạt (Sword) gọi on_tail_hit không thể phá trụ
 	var pillars := get_nodes_in_group("tomb_healing_pillar")
@@ -436,15 +463,15 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		"Vỡ khiên -> toàn bộ quái hộ vệ còn lại bị tan biến sạch (active_minions=%d)" % int(boss.call("get_active_minion_count")))
 	_assert(shield_prompt == null or shield_prompt.visible == false, "Đã ẩn chỉ dẫn khiên sau khi vỡ khiên")
 
-	# 3) Kết thúc Giai đoạn 1 -> Hóa Thần Mặt Trời Giai đoạn 2 (130 HP)
-	boss.take_hit(100.0, Vector3.RIGHT)
+	# 3) Kết thúc Giai đoạn 1 -> Hóa Thần Mặt Trời Giai đoạn 2 (1500 HP)
+	boss.take_hit(700.0, Vector3.RIGHT)
 	await create_timer(0.35).timeout
 	_assert(
 		bool(ctrl.get("defeated")) == false
 		and boss.state != ForestEnemy.State.DEAD
 		and int(boss.get("boss_stage")) == 2
 		and int(boss.get("boss_phase")) == 1
-		and absf(boss.hp - 130.0) < 0.5,
+		and absf(boss.hp - 1500.0) < 0.5,
 		"Hết thanh máu Stage 1 -> Boss KHÔNG chết mà hồi sinh Stage 2 (stage=%d, HP=%.1f)" % [int(boss.get("boss_stage")), boss.hp]
 	)
 	_assert(s1_mesh.visible == false and s2_mesh.visible == true,
@@ -509,13 +536,14 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		p_health.set("hp", 20)
 	player.global_position = Vector3(-8.0, 0.05, 0.0)
 
-	# 4) Giai đoạn 2 - Mốc 50% HP -> Khiên Mặt Trời + Phản 3 Cầu Cát bằng Quạt
-	boss.take_hit(70.0, Vector3.RIGHT)
+	# 4) Giai đoạn 2 - Mốc 50% HP (750/1500) -> Khiên Mặt Trời + Phản 3 Cầu Cát bằng Quạt (tốc độ bay chậm lại)
+	boss.take_hit(800.0, Vector3.RIGHT)
 	await physics_frame
 	_assert(bool(boss.call("is_shield_active")) == true and shield_prompt != null and shield_prompt.visible == true,
 		"50%% máu Stage 2 -> Boss bật Khiên Mặt Trời & hiện chỉ dẫn phản Cầu Cát")
 
 	var s2_shield_hp := boss.hp
+	var orb_speed_checked := false
 	for _orb_i in range(3):
 		var cur_orbs := get_nodes_in_group("solar_sand_orb")
 		var orb_node: Node = null
@@ -525,6 +553,10 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 				break
 		if orb_node == null:
 			orb_node = boss.call("spawn_solar_orb") as Node
+		if orb_node != null and not orb_speed_checked:
+			orb_speed_checked = true
+			_assert(float(orb_node.get("homing_speed")) <= 2.6,
+				"Cầu Mặt Trời bay về phía người chơi chậm lại (homing_speed=%.2f)" % float(orb_node.get("homing_speed")))
 		if orb_node != null and orb_node.has_method("apply_wind_impulse"):
 			orb_node.call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
 	await create_timer(0.45).timeout
@@ -539,7 +571,7 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	)
 
 	# 5) Kết liễu Giai đoạn 2 -> Chiến thắng thật sự
-	boss.take_hit(200.0, Vector3.RIGHT)
+	boss.take_hit(1600.0, Vector3.RIGHT)
 	await create_timer(0.55).timeout
 	for _f in range(4):
 		await physics_frame

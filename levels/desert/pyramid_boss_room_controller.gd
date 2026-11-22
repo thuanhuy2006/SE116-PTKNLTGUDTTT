@@ -518,7 +518,8 @@ func _build_boss_hp_hud() -> void:
 	bg.add_child(_hp_fill)
 
 	_hp_text = Label.new()
-	_hp_text.text = "100 / 100"
+	_hp_text.text = ""
+	_hp_text.visible = false
 	_hp_text.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

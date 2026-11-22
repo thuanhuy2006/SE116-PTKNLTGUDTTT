@@ -36,7 +36,7 @@ enum BossSkill {
 }
 
 @export_group("Stage 1 — Pharaoh Xác Ướp")
-@export var stage1_max_hp: float = 100.0
+@export var stage1_max_hp: float = 1000.0
 @export var s1_speed_p1: float = 3.6
 @export var s1_speed_p2: float = 4.4
 @export var s1_slam_damage: int = 2
@@ -45,18 +45,18 @@ enum BossSkill {
 @export var s1_lunge_damage: int = 3
 @export var s1_pillar_count: int = 3
 @export var s1_pillar_wind_hits: int = 5
-@export var s1_pillar_heal_per_sec: float = 1.2
-@export var s1_heal_cap_ratio: float = 0.65
+@export var s1_pillar_heal_per_sec: float = 12.0
+@export var s1_heal_cap_ratio: float = 1.0
 @export var s1_minion_reinforce_interval: float = 9.0
 @export var s1_max_active_minions: int = 5
 
 @export_group("Stage 2 — Thần Mặt Trời Bất Tử")
-@export var stage2_max_hp: float = 130.0
+@export var stage2_max_hp: float = 1500.0
 @export var s2_speed_p1: float = 5.0
 @export var s2_speed_p2: float = 6.0
 @export var s2_supernova_charge_time: float = 5.0
 @export var s2_supernova_blast_duration: float = 2.2
-@export var s2_supernova_cooldown: float = 24.0
+@export var s2_supernova_cooldown: float = 40.0
 @export var s2_supernova_instant_kill: bool = true
 @export var s2_supernova_damage: int = 999
 @export var s2_nova_damage: int = 3
@@ -66,9 +66,11 @@ enum BossSkill {
 @export var s2_orb_spawn_interval: float = 2.6
 
 @export_group("Shield & Transition")
-@export var shield_break_damage: float = 10.0
+@export var shield_break_damage: float = 40.0
 @export var shield_stun_duration: float = 3.5
 @export var cinematic_time_scale: float = 1.0
+## Hệ số nhịp ra đòn & tần suất dùng chiêu (0.6 = chậm lại còn 60% tốc độ gốc)
+@export var combat_tempo_scale: float = 0.6
 
 var boss_stage: int = 1
 var boss_phase: int = 1
@@ -95,6 +97,14 @@ var _outer_nova_timer: float = 0.0
 var _outer_nova_center: Vector3 = Vector3.ZERO
 var _seq_pillars_left: int = 0
 var _seq_pillar_timer: float = 0.0
+var _seq_waves_left: int = 0
+var _seq_wave_timer: float = 0.0
+var _seq_wave_count: int = 1
+var _seq_wave_spread: float = 0.0
+var _seq_wave_speed: float = 14.5
+var _seq_wave_dist: float = 16.5
+var _seq_wave_dmg: int = 2
+var _seq_wave_is_solar: bool = false
 
 # 360° Solar Supernova state
 var _supernova_active: bool = false
@@ -145,7 +155,7 @@ func _init() -> void:
 	display_name = "Pharaoh Khafra"
 	size_class = SizeClass.ELITE
 	model_path = "res://assets/models/enemies/desert/pharaoh_khafra/pharaoh_khafra.glb"
-	model_scale = 1.0
+	model_scale = 1.3
 	model_offset = Vector3.ZERO
 	max_hp = stage1_max_hp
 	damage = 2
@@ -155,8 +165,8 @@ func _init() -> void:
 	leash_radius = 70.0
 	leash_time = 15.0
 	attack_range = 16.0
-	windup_time = 0.75
-	recover_time = 0.90
+	windup_time = 0.75 / maxf(combat_tempo_scale, 0.1)
+	recover_time = 0.90 / maxf(combat_tempo_scale, 0.1)
 	patrol_radius = 0.0
 	interruptible = false
 	knockback_immune = true
@@ -237,11 +247,11 @@ func _apply_stage_visuals(stage: int) -> void:
 
 
 func body_radius() -> float:
-	return 1.25
+	return 1.62
 
 
 func body_height() -> float:
-	return 3.4
+	return 4.42
 
 
 func attack_anim_time() -> float:
@@ -411,6 +421,7 @@ func set_dormant_in_tomb(tomb_pos: Vector3) -> void:
 	_is_transforming = false
 	_outer_nova_ring_pending = false
 	_seq_pillars_left = 0
+	_seq_waves_left = 0
 	_supernova_cd_timer = 7.0
 
 	max_hp = stage1_max_hp
@@ -578,12 +589,16 @@ func _process_shield(delta: float) -> void:
 		anim.play(&"Channel_Shield", 0.12)
 
 	if boss_stage == 1:
+		_prune_arrays()
 		var alive_pillars := _active_pillars.size()
 		if alive_pillars > 0:
 			var cap := stage1_max_hp * s1_heal_cap_ratio
 			if hp < cap:
 				hp = minf(cap, hp + s1_pillar_heal_per_sec * float(alive_pillars) * delta)
 				hp_changed.emit(hp, max_hp)
+			if hp >= stage1_max_hp - 0.01:
+				_on_stage1_healed_to_full()
+				return
 			_minion_reinforce_timer -= delta
 			if _minion_reinforce_timer <= 0.0:
 				_minion_reinforce_timer = s1_minion_reinforce_interval
@@ -991,6 +1006,7 @@ func _cancel_active_attacks() -> void:
 		_nova_ring_outer.visible = false
 	_outer_nova_ring_pending = false
 	_seq_pillars_left = 0
+	_seq_waves_left = 0
 
 
 func _start_stage1_shield_event() -> void:
@@ -1012,11 +1028,36 @@ func _start_stage1_shield_event() -> void:
 
 	_minion_reinforce_timer = s1_minion_reinforce_interval
 	_minion_spawn_seq = 0
-	_spawn_healing_pillars()
+	_prune_arrays()
+	if _active_pillars.is_empty():
+		_spawn_healing_pillars()
+	else:
+		for p in _active_pillars:
+			if is_instance_valid(p):
+				if p.has_method("set_attackable"):
+					p.call("set_attackable", true)
+				_spawn_shield_minion(p.global_position, TOMB_MINION_SCRIPT.MinionKind.SCARAB)
 	var total := _active_pillars.size()
 	var msg := "Dùng QUẠT thổi tan %d Trụ Hồi Máu & dọn quái Lăng Mộ! (0/%d)" % [total, total]
 	shield_state_changed.emit(true, msg, 0, total)
 	get_tree().call_group("hud", "flash_message", "Pharaoh Khafra bật Khiên Cát & triệu hồi lính hộ vệ! Dùng QUẠT thổi tan 3 Trụ Hồi Máu!", 3.8)
+
+
+func _on_stage1_healed_to_full() -> void:
+	_shield_active = false
+	_s1_shield_triggered = false
+	if _shield_sphere != null:
+		_shield_sphere.visible = false
+	if _shield_ground_ring != null:
+		_shield_ground_ring.visible = false
+	_banish_shield_minions()
+	for p in _active_pillars:
+		if is_instance_valid(p) and p.has_method("set_attackable"):
+			p.call("set_attackable", false)
+	shield_state_changed.emit(false, "", 0, 0)
+	_current_skill = _pick_next_skill()
+	_set_state(State.CHASE)
+	get_tree().call_group("hud", "flash_message", "Pharaoh Khafra đã hồi đầy máu! Trụ tạm khóa cho đến khi Boss vào pha hồi tiếp theo!", 3.5)
 
 
 func _spawn_healing_pillars() -> void:
@@ -1175,16 +1216,17 @@ func _break_shield_and_advance_phase(stage_num: int) -> void:
 	hp = maxf(1.0, hp - shield_break_damage)
 	hp_changed.emit(hp, max_hp)
 
+	var tempo := maxf(combat_tempo_scale, 0.1)
 	boss_phase = 2
 	if stage_num == 1:
 		move_speed = s1_speed_p2
-		recover_time = 0.72
-		windup_time = 0.65
+		recover_time = 0.72 / tempo
+		windup_time = 0.65 / tempo
 		damage = s1_lunge_damage
 	else:
 		move_speed = s2_speed_p2
-		recover_time = 0.54
-		windup_time = 0.54
+		recover_time = 0.54 / tempo
+		windup_time = 0.54 / tempo
 		damage = s2_nova_damage
 
 	_apply_stage_visuals(boss_stage)
@@ -1243,11 +1285,12 @@ func _start_stage2_transformation() -> void:
 	boss_stage = 2
 	boss_phase = 1
 	_supernova_cd_timer = 7.0
+	var tempo := maxf(combat_tempo_scale, 0.1)
 	max_hp = stage2_max_hp
 	hp = stage2_max_hp
 	move_speed = s2_speed_p1
-	windup_time = 0.65
-	recover_time = 0.72
+	windup_time = 0.65 / tempo
+	recover_time = 0.72 / tempo
 	damage = s2_nova_damage
 
 	_cache_stage_meshes()
@@ -1298,16 +1341,17 @@ func _pick_next_skill() -> BossSkill:
 
 
 func _skill_windup_time(s: BossSkill) -> float:
+	var tempo := maxf(combat_tempo_scale, 0.1)
 	match s:
 		BossSkill.S1_SLAM:
-			return 0.75 if boss_phase == 1 else 0.62
+			return (0.75 if boss_phase == 1 else 0.62) / tempo
 		BossSkill.S1_SAND_WAVE, BossSkill.S1_LUNGE, BossSkill.S2_BLINK_NOVA:
-			return 0.65 if boss_phase == 1 else 0.54
+			return (0.65 if boss_phase == 1 else 0.54) / tempo
 		BossSkill.S1_TOMB_PILLARS, BossSkill.S2_GOLDEN_BARRAGE:
-			return 0.58 if boss_phase == 1 else 0.48
+			return (0.58 if boss_phase == 1 else 0.48) / tempo
 		BossSkill.S2_SOLAR_PILLARS:
-			return 0.52
-	return 0.70
+			return 0.52 / tempo
+	return 0.70 / tempo
 
 
 func _windup_start() -> void:
@@ -1315,6 +1359,7 @@ func _windup_start() -> void:
 	_skill_dealt = false
 	_blink_teleported = false
 	_seq_pillars_left = 0
+	_seq_waves_left = 0
 
 	var dir := _to_player().normalized() if _player != null and _to_player().length_squared() > 0.001 else forward()
 	_lunge_dir = dir
@@ -1419,35 +1464,50 @@ func _attack_start() -> void:
 	_skill_dealt = false
 	_lunge_travel = 0.0
 
+	var tempo := maxf(combat_tempo_scale, 0.1)
+	if anim != null:
+		anim.speed_scale = tempo
 	match _current_skill:
 		BossSkill.S1_SLAM:
-			_skill_done_time = 0.65
+			_skill_done_time = 0.65 / tempo
 		BossSkill.S1_SAND_WAVE:
-			_skill_done_time = 0.55
-			var cnt := 1 if boss_phase == 1 else 3
-			var spread := 0.0 if boss_phase == 1 else 40.0
-			_spawn_sand_wave_fan(cnt, spread, 14.5, 16.5, s1_wave_damage, false)
+			_skill_done_time = 1.55 / tempo
+			_seq_waves_left = 4
+			_seq_wave_timer = 0.0
+			_seq_wave_count = 1 if boss_phase == 1 else 3
+			_seq_wave_spread = 0.0 if boss_phase == 1 else 42.0
+			_seq_wave_speed = 14.5
+			_seq_wave_dist = 18.0
+			_seq_wave_dmg = s1_wave_damage
+			_seq_wave_is_solar = false
 			_skill_dealt = true
 		BossSkill.S1_TOMB_PILLARS:
-			_skill_done_time = 0.60
-			var p_cnt := 3 if boss_phase == 1 else 4
+			_skill_done_time = 0.68 / tempo
+			var p_cnt := 7 if boss_phase == 1 else 9
 			_cast_tomb_pillars(p_cnt)
 			_skill_dealt = true
 		BossSkill.S1_LUNGE:
-			_skill_done_time = 0.72
+			_skill_done_time = 0.72 / tempo
 			face(_lunge_dir)
 			if get_parent() != null:
 				BOSS_VFX.spawn_blink_vortex(get_parent(), global_position, false)
 		BossSkill.S2_BLINK_NOVA:
-			_skill_done_time = 0.62
+			_skill_done_time = 0.62 / tempo
 		BossSkill.S2_SOLAR_PILLARS:
-			_skill_done_time = 1.65 if boss_phase == 1 else 2.00
-			_seq_pillars_left = 4 if boss_phase == 1 else 5
-			_seq_pillar_timer = 0.05
+			_skill_done_time = (1.65 if boss_phase == 1 else 2.00) / tempo
+			_seq_pillars_left = 3 if boss_phase == 1 else 4
+			_seq_pillar_timer = 0.05 / tempo
 			_skill_dealt = true
 		BossSkill.S2_GOLDEN_BARRAGE:
-			_skill_done_time = 0.58
-			_spawn_sand_wave_fan(5, 72.0, 16.5, 19.0, s2_barrage_damage, true)
+			_skill_done_time = 1.55 / tempo
+			_seq_waves_left = 4
+			_seq_wave_timer = 0.0
+			_seq_wave_count = 3 if boss_phase == 1 else 5
+			_seq_wave_spread = 54.0 if boss_phase == 1 else 76.0
+			_seq_wave_speed = 16.0
+			_seq_wave_dist = 20.0
+			_seq_wave_dmg = s2_barrage_damage
+			_seq_wave_is_solar = true
 			_skill_dealt = true
 
 
@@ -1456,11 +1516,26 @@ func _attack_update(delta: float) -> Vector3:
 		BossSkill.S1_SLAM:
 			if not _skill_dealt and _state_time >= 0.18:
 				_skill_dealt = true
-				try_hit_player(4.5, s1_slam_damage)
+				try_hit_player(6.0, s1_slam_damage)
 				var host: Node = get_parent() if get_parent() != null else self
-				BOSS_VFX.spawn_slam_or_nova_impact(host, global_position, 4.5, false, false)
+				BOSS_VFX.spawn_slam_or_nova_impact(host, global_position, 6.0, false, false)
 				shake_camera(0.22)
 			if _state_time >= _skill_done_time:
+				_finish_skill()
+
+		BossSkill.S1_SAND_WAVE, BossSkill.S2_GOLDEN_BARRAGE:
+			_seq_wave_timer -= delta
+			if _seq_waves_left > 0 and _seq_wave_timer <= 0.0:
+				_seq_waves_left -= 1
+				_seq_wave_timer = 0.36 / maxf(combat_tempo_scale, 0.1)
+				if _player != null:
+					var d := _to_player()
+					d.y = 0.0
+					if d.length_squared() > 0.001:
+						_lunge_dir = d.normalized()
+						face(_lunge_dir)
+				_spawn_sand_wave_fan(_seq_wave_count, _seq_wave_spread, _seq_wave_speed, _seq_wave_dist, _seq_wave_dmg, _seq_wave_is_solar)
+			if _seq_waves_left <= 0 and _state_time >= _skill_done_time:
 				_finish_skill()
 
 		BossSkill.S1_LUNGE:
@@ -1478,9 +1553,9 @@ func _attack_update(delta: float) -> Vector3:
 		BossSkill.S2_BLINK_NOVA:
 			if not _skill_dealt and _state_time >= 0.16:
 				_skill_dealt = true
-				try_hit_player(5.2, s2_nova_damage)
+				try_hit_player(6.5, s2_nova_damage)
 				var host: Node = get_parent() if get_parent() != null else self
-				BOSS_VFX.spawn_slam_or_nova_impact(host, global_position, 5.2, true, false)
+				BOSS_VFX.spawn_slam_or_nova_impact(host, global_position, 6.5, true, false)
 				shake_camera(0.26)
 				if boss_phase >= 2:
 					_outer_nova_ring_pending = true
@@ -1489,7 +1564,7 @@ func _attack_update(delta: float) -> Vector3:
 					if _nova_ring_outer != null:
 						_nova_ring_outer.visible = true
 						_nova_ring_outer.global_position = Vector3(_outer_nova_center.x, 0.08, _outer_nova_center.z)
-						_nova_ring_outer.scale = Vector3(4.8, 1.0, 4.8)
+						_nova_ring_outer.scale = Vector3(6.2, 1.0, 6.2)
 			if _state_time >= _skill_done_time:
 				_finish_skill()
 
@@ -1497,10 +1572,8 @@ func _attack_update(delta: float) -> Vector3:
 			_seq_pillar_timer -= delta
 			if _seq_pillars_left > 0 and _seq_pillar_timer <= 0.0:
 				_seq_pillars_left -= 1
-				_seq_pillar_timer = 0.38
-				var tgt := _clamp_arena(_player.global_position if _player != null else global_position + forward() * 5.0)
-				tgt.y = 0.0
-				_spawn_delayed_pillar(tgt, 2.0, 0.75, s2_pillar_damage, true)
+				_seq_pillar_timer = 0.52 / maxf(combat_tempo_scale, 0.1)
+				_cast_arena_explosions(3, 3.0, 1.05, s2_pillar_damage, true)
 			if _seq_pillars_left <= 0 and _state_time >= _skill_done_time:
 				_finish_skill()
 
@@ -1522,7 +1595,7 @@ func _tick_outer_nova(delta: float) -> void:
 	_outer_nova_timer -= delta
 	if _nova_ring_outer != null:
 		var prog := 1.0 - clampf(_outer_nova_timer / 0.55, 0.0, 1.0)
-		var rr := lerpf(4.8, 9.5, prog)
+		var rr := lerpf(6.2, 11.5, prog)
 		_nova_ring_outer.scale = Vector3(rr, 1.0, rr)
 	if _outer_nova_timer <= 0.0:
 		_outer_nova_ring_pending = false
@@ -1533,10 +1606,10 @@ func _tick_outer_nova(delta: float) -> void:
 			if absf(rel.y) <= 2.2:
 				rel.y = 0.0
 				var dist := rel.length()
-				if dist >= 4.6 and dist <= 9.5:
+				if dist >= 6.0 and dist <= 11.5:
 					hurt_player(s2_nova_damage)
 		var host: Node = get_parent() if get_parent() != null else self
-		BOSS_VFX.spawn_slam_or_nova_impact(host, _outer_nova_center, 9.5, true, true)
+		BOSS_VFX.spawn_slam_or_nova_impact(host, _outer_nova_center, 11.5, true, true)
 		shake_camera(0.24)
 
 
@@ -1556,7 +1629,7 @@ func _spawn_sand_wave_fan(count: int, spread_deg: float, speed_v: float, max_dis
 		wave.name = "PharaohCrescentWave_%d" % _rng.randi_range(100, 9999)
 		host.add_child(wave)
 		_register_fx(wave)
-		wave.global_position = _clamp_arena(global_position + dir * 1.6) + Vector3(0.0, 0.85, 0.0)
+		wave.global_position = _clamp_arena(global_position + dir * 1.6) + Vector3(0.0, 1.35, 0.0)
 		wave.rotation.y = atan2(dir.x, dir.z)
 		var start_pos := wave.global_position
 
@@ -1569,8 +1642,9 @@ func _spawn_sand_wave_fan(count: int, spread_deg: float, speed_v: float, max_dis
 			if not is_instance_valid(wave) or not is_inside_tree():
 				return
 			wave.global_position = start_pos.lerp(end_pos, u)
-			var scl := lerpf(0.85, 1.35, u)
-			wave.scale = Vector3(scl, lerpf(0.95, 1.15, u), scl)
+			var scl := lerpf(0.95, 1.45, u)
+			var scl_y := lerpf(2.35, 2.85, u)
+			wave.scale = Vector3(scl, scl_y, scl)
 			var fade := 1.0 - BOSS_VFX.smoothstep_f(0.72, 1.0, u)
 			if main_mat != null:
 				main_mat.set_shader_parameter("alpha_strength", (0.98 if is_solar else 0.90) * fade)
@@ -1578,7 +1652,7 @@ func _spawn_sand_wave_fan(count: int, spread_deg: float, speed_v: float, max_dis
 				crest_mat.set_shader_parameter("alpha_strength", 1.15 * fade)
 			if not wave.has_meta("hit") and _player != null:
 				var d := _player.global_position - Vector3(wave.global_position.x, _player.global_position.y, wave.global_position.z)
-				if d.length() <= 1.55 and absf(_player.global_position.y - global_position.y) <= 2.2:
+				if d.length() <= 1.75 and absf(_player.global_position.y - global_position.y) <= 4.2:
 					wave.set_meta("hit", true)
 					hurt_player(dmg_v)
 		, 0.0, 1.0, travel_t)
@@ -1586,15 +1660,29 @@ func _spawn_sand_wave_fan(count: int, spread_deg: float, speed_v: float, max_dis
 
 
 func _cast_tomb_pillars(count: int) -> void:
+	_cast_arena_explosions(count, 2.85, 1.15, s1_pillar_damage, false)
+
+
+func _cast_arena_explosions(count: int, radius: float, delay: float, dmg_v: int, is_solar: bool) -> void:
 	var p_pos := _player.global_position if _player != null else global_position + forward() * 5.0
 	p_pos.y = 0.0
 	var spots: Array[Vector3] = [_clamp_arena(p_pos)]
-	for i in range(1, count):
-		var ang := TAU * float(i - 1) / float(maxi(count - 1, 1)) + _rng.randf_range(-0.3, 0.3)
-		var pt := _clamp_arena(p_pos + Vector3(cos(ang), 0.0, sin(ang)) * _rng.randf_range(2.6, 3.8))
-		spots.append(pt)
+	var min_spacing := radius * 2.35
+	var attempts := 0
+	while spots.size() < count and attempts < count * 18:
+		attempts += 1
+		var rx := _rng.randf_range(ARENA_MIN.x + 2.5, ARENA_MAX.x - 2.5)
+		var rz := _rng.randf_range(ARENA_MIN.y + 2.5, ARENA_MAX.y - 2.5)
+		var cand := _clamp_arena(Vector3(rx, 0.0, rz))
+		var too_close := false
+		for s in spots:
+			if cand.distance_to(s) < min_spacing:
+				too_close = true
+				break
+		if not too_close:
+			spots.append(cand)
 	for pt in spots:
-		_spawn_delayed_pillar(pt, 1.9, 0.90, s1_pillar_damage, false)
+		_spawn_delayed_pillar(pt, radius, delay, dmg_v, is_solar)
 
 
 func _spawn_delayed_pillar(pos: Vector3, radius: float, delay: float, dmg_v: int, is_solar: bool) -> void:
