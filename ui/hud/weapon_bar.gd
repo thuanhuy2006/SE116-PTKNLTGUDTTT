@@ -9,27 +9,36 @@ extends Control
 ## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng).
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview bar khi mở
-## đứng riêng (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy
-## apply_viewport_height. Setter của cỡ ô/khoảng cách giải lại ngay từ chiều cao đã lưu;
-## margin_ratio và hai offset chỉ lưu và phát layout_changed để GameHud tự giải lại vị trí (D4).
+## đứng riêng; runtime không giải layout trong _ready, GameHud vẫn đẩy apply_viewport_height.
+## Setter của cỡ ô/khoảng cách giải lại hình học từ chiều cao đã lưu rồi phát layout_changed
+## để GameHud đặt lại vị trí; margin_ratio và hai offset chỉ lưu rồi phát layout_changed
+## (ADR 0004 Rule 1: composite báo chủ sở hữu bằng output bố cục không payload).
 
-## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi (D4); không mang dữ liệu.
+## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi; không mang dữ liệu
+## (ADR 0004 Rule 1).
 signal layout_changed
 
-## Khóa ProjectSettings chứa chiều cao canvas cơ sở; không phải hằng số độ phân giải — chỉ
-## dùng để seed chiều cao cho preview composite đứng riêng trong editor (D3).
+## Khóa ProjectSettings cho chiều cao viewport cơ sở. Project KHÔNG ghi đè khóa này: Godot
+## đăng ký nó với mặc định của engine (1152x648), nên seed preview composite đứng riêng dùng
+## đúng mặc định đó.
 const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
 @export var slot_size_ratio: float = 0.0593:
 	set(v):
+		if v == slot_size_ratio:
+			return
 		slot_size_ratio = v
 		_reapply_layout()
+		layout_changed.emit()
 @export var slot_spacing_ratio: float = 0.0111:
 	set(v):
+		if v == slot_spacing_ratio:
+			return
 		slot_spacing_ratio = v
 		_reapply_layout()
+		layout_changed.emit()
 ## Ba tham số dưới chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí bar, setter
-## không đụng cây cha (D4). Chỉ phát khi giá trị thực sự đổi.
+## không đụng cây cha. Chỉ phát khi giá trị thực sự đổi.
 @export var margin_ratio: float = 0.0185:
 	set(v):
 		if v == margin_ratio:
@@ -55,8 +64,8 @@ var _viewport_height := 0.0
 @onready var _slots: VBoxContainer = %Slots
 
 
-## Chỉ trong editor: seed chiều cao canvas cơ sở cho preview khi mở scene đứng riêng (D3).
-## Runtime KHÔNG giải layout trong _ready — GameHud đẩy apply_viewport_height (D8).
+## Chỉ trong editor: seed chiều cao canvas cơ sở cho preview khi mở scene đứng riêng.
+## Runtime KHÔNG giải layout trong _ready — GameHud đẩy apply_viewport_height.
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		apply_viewport_height(float(ProjectSettings.get_setting(VIEWPORT_HEIGHT_SETTING)))
@@ -85,7 +94,7 @@ func set_active_weapon(index: int) -> void:
 
 
 ## Nạp lại hình học từ chiều cao đã lưu (setter export gọi). Chưa có chiều cao hoặc chưa vào
-## tree thì không làm gì: runtime chờ GameHud đẩy apply_viewport_height (D8).
+## tree thì không làm gì: runtime chờ GameHud đẩy apply_viewport_height.
 func _reapply_layout() -> void:
 	if not is_node_ready() or _viewport_height <= 0.0:
 		return

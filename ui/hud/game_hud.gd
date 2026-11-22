@@ -8,7 +8,7 @@ extends Control
 ## không autoload, không input. Bản thân GameHud không phát signal — nó nghe `layout_changed`
 ## của ba composite để giải lại bố cục (ADR 0004 Rule 1).
 ##
-## Tool script: trong editor nguồn bố cục là rect của chính root (D1), runtime vẫn dùng
+## Tool script: trong editor nguồn bố cục là rect của chính root, runtime vẫn dùng
 ## get_viewport_rect(); setter export giải lại ngay để sửa inspector thấy liền.
 ## Bốn bề mặt chữ (Counter / MessageBanner / Hint / KeyFooter — JR1) cũng thuộc nhóm setter:
 ## máy chủ (hud_host.gd) đẩy chuỗi compose sẵn, HUD chỉ hiển thị.
@@ -111,8 +111,8 @@ func _ready() -> void:
 	set_day_phase(true)
 
 
-## Nối `layout_changed` của ba composite vào refresh_layout (D4): con báo lên bằng signal,
-## cha gọi xuống bằng hàm — không có get_parent() phía con.
+## Nối `layout_changed` của ba composite vào refresh_layout (ADR 0004 Rule 1): con báo lên
+## bằng signal, cha gọi xuống bằng hàm — không có get_parent() phía con.
 func _connect_composite_layout_signals() -> void:
 	_cluster.layout_changed.connect(refresh_layout)
 	_weapon_bar.layout_changed.connect(refresh_layout)
@@ -121,13 +121,13 @@ func _connect_composite_layout_signals() -> void:
 
 ## Đọc chiều cao viewport MỘT lần rồi đẩy xuống từng thành phần; đặt vị trí bốn cụm theo
 ## neo đã dựng sẵn trong scene: phải-trên/phải-dưới tính mép trái từ mép phải, bar trái-giữa
-## tính từ tâm dọc — tăng vào trong theo cấu trúc (plan §"Files and scene trees").
+## tính từ tâm dọc — tăng vào trong theo cấu trúc.
 func refresh_layout() -> void:
 	if not is_node_ready():
 		return # resized có thể bắn trước _ready khi vào tree
 	var vp: Vector2
 	if Engine.is_editor_hint():
-		vp = size # trong editor get_viewport_rect() là SubViewport của editor (D1)
+		vp = size # trong editor get_viewport_rect() là SubViewport của editor
 	else:
 		vp = get_viewport_rect().size
 	var h := vp.y
@@ -176,7 +176,7 @@ func set_weapon_resource(current: float, max_val: float) -> void:
 
 
 ## Sáng ô tương ứng và đổi màu fill gauge vũ khí theo weapon_colors; -1/out-of-range chỉ
-## tắt sáng ô, KHÔNG đổi màu fill (plan §"Setter contract"). Nhớ chỉ số đang hoạt động để
+## tắt sáng ô, KHÔNG đổi màu fill. Nhớ chỉ số đang hoạt động để
 ## setter weapon_colors phát lại màu khi sửa bảng màu trong inspector.
 func set_active_weapon(weapon_index: int) -> void:
 	_active_weapon_index = weapon_index
@@ -194,7 +194,7 @@ func _apply_active_weapon_color() -> void:
 
 
 ## Đẩy diện mạo phase vào indicator; cực tín hiệu: nguồn game phát is_night, setter nhận
-## is_day — máy chủ đảo trước khi gọi (plan §"Day/night indicator").
+## is_day — máy chủ đảo trước khi gọi.
 func set_day_phase(is_day: bool) -> void:
 	_is_day = is_day
 	_apply_day_phase()
@@ -214,11 +214,14 @@ func _apply_day_phase() -> void:
 
 
 ## Giải node indicator từ indicator_path do scene gán; null khi chưa vào tree hoặc đường dẫn
-## trống / không resolve (không dùng get_node() để tránh lỗi inspector).
+## trống. Trong editor dùng get_node_or_null để đường dẫn sai không nổ inspector; runtime dùng
+## get_node để cấu hình sai vẫn báo lỗi rõ.
 func _resolve_indicator() -> CircularFrameWidget:
 	if indicator_path.is_empty() or not is_node_ready():
 		return null
-	return get_node_or_null(indicator_path) as CircularFrameWidget
+	if Engine.is_editor_hint():
+		return get_node_or_null(indicator_path) as CircularFrameWidget
+	return get_node(indicator_path) as CircularFrameWidget
 
 
 func set_boss_health(current: float, max_val: float) -> void:

@@ -4,21 +4,23 @@ extends Control
 
 ## Cụm trạng thái người chơi (trên-trái): avatar tròn + cột ba gauge. Toàn bộ kích thước là
 ## tỷ lệ chiều cao viewport (ADR 0001), giải trong apply_viewport_height; GameHud gọi hàm này
-## và đặt vị trí cụm theo margin_ratio. Quan hệ chiều cao (plan §"PlayerStatusCluster"):
-## tổng cột gauge = đường kính avatar; spacing có sàn tối thiểu — khi cột vượt đường kính,
-## cột tràn ĐỐI XỨNG quanh midpoint avatar, không co nhỏ gauge (khoảng cách vẫn ≥ sàn).
+## và đặt vị trí cụm theo margin_ratio. Quan hệ chiều cao: tổng cột gauge = đường kính avatar;
+## spacing có sàn tối thiểu — khi cột vượt đường kính, cột tràn ĐỐI XỨNG quanh midpoint avatar,
+## không co nhỏ gauge (khoảng cách vẫn ≥ sàn).
 ## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview cụm khi mở
-## đứng riêng (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy
-## apply_viewport_height. Setter của tỷ lệ/hình dạng giải lại ngay từ chiều cao đã lưu;
-## margin_ratio chỉ lưu và phát layout_changed để GameHud tự giải lại vị trí (D4).
+## đứng riêng; runtime không giải layout trong _ready, GameHud vẫn đẩy apply_viewport_height.
+## Setter của tỷ lệ/hình dạng giải lại ngay từ chiều cao đã lưu; margin_ratio chỉ lưu và phát
+## layout_changed để GameHud tự giải lại vị trí.
 
-## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi (D4); không mang dữ liệu.
+## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi; không mang dữ liệu
+## (ADR 0004 Rule 1).
 signal layout_changed
 
-## Khóa ProjectSettings chứa chiều cao canvas cơ sở; không phải hằng số độ phân giải — chỉ
-## dùng để seed chiều cao cho preview composite đứng riêng trong editor (D3).
+## Khóa ProjectSettings cho chiều cao viewport cơ sở. Project KHÔNG ghi đè khóa này: Godot
+## đăng ký nó với mặc định của engine (1152x648), nên seed preview composite đứng riêng dùng
+## đúng mặc định đó.
 const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
 @export var avatar_diameter_ratio: float = 0.1111:
@@ -54,7 +56,7 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		avatar_gap_ratio = v
 		_reapply_layout()
 ## Chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí cụm, setter không đụng cây
-## cha (D4). Chỉ phát khi giá trị thực sự đổi để inspector gán lại số cũ không gây churn.
+## cha. Chỉ phát khi giá trị thực sự đổi để inspector gán lại số cũ không gây churn.
 @export var margin_ratio: float = 0.0185:
 	set(v):
 		if v == margin_ratio:
@@ -62,18 +64,23 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		margin_ratio = v
 		layout_changed.emit()
 
-## Tham chiếu node do scene gán (plan Rule 1: "node references assigned by the scene"):
+## Tham chiếu node do scene gán (ADR 0004 Rule 1: "node references assigned by the scene"):
 ## .tscn gán đường dẫn gauge sức khỏe. Script tránh literal tên node vì quét passivity
-## (check 12) cấm token trùng với tên node do chính plan ấn định — tên node giữ nguyên
-## phía scene cùng unique name (check 14 vẫn resolve).
-@export var health_bar_path: NodePath
+## (check 12) cấm token trùng với tên node do chính hợp đồng ấn định — tên node giữ nguyên
+## phía scene cùng unique name (check 14 vẫn resolve). Setter giải lại node + hình học để sửa
+## đường dẫn trong inspector thấy ngay; đường dẫn trống thì _health_bar = null và layout bỏ qua.
+@export var health_bar_path: NodePath:
+	set(v):
+		health_bar_path = v
+		_health_bar = _resolve_health_bar()
+		_reapply_layout()
 
 ## Chiều cao viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
 var _viewport_height := 0.0
 
 @onready var _avatar: CircularFrameWidget = %Avatar
 @onready var _column: VBoxContainer = %GaugeColumn
-@onready var _health_bar: GaugeWidget = get_node(health_bar_path)
+@onready var _health_bar: GaugeWidget = get_node_or_null(health_bar_path) as GaugeWidget
 @onready var _ultimate_meter: GaugeWidget = %UltimateMeter
 @onready var _weapon_gauge: GaugeWidget = %WeaponGauge
 
@@ -91,8 +98,8 @@ var weapon_gauge: GaugeWidget:
 		return _weapon_gauge
 
 
-## Chỉ trong editor: seed chiều cao canvas cơ sở cho preview khi mở scene đứng riêng (D3).
-## Runtime KHÔNG giải layout trong _ready — GameHud đẩy apply_viewport_height (D8).
+## Chỉ trong editor: seed chiều cao canvas cơ sở cho preview khi mở scene đứng riêng.
+## Runtime KHÔNG giải layout trong _ready — GameHud đẩy apply_viewport_height.
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		apply_viewport_height(float(ProjectSettings.get_setting(VIEWPORT_HEIGHT_SETTING)))
@@ -118,12 +125,22 @@ func apply_viewport_height(h: float) -> void:
 	_column.size = Vector2(w, column_height)
 	_column.position = Vector2(d + gap, (d - column_height) / 2.0)
 	for gauge: GaugeWidget in [_health_bar, _ultimate_meter, _weapon_gauge]:
+		if gauge == null:
+			continue # đường dẫn health_bar bị xóa: bỏ qua, không nổ inspector
 		gauge.custom_minimum_size = Vector2(w, hgt)
 	size = Vector2(d + gap + w, maxf(d, column_height))
 
 
+## Giải gauge sức khỏe từ health_bar_path do scene gán; null khi chưa vào tree hoặc đường dẫn
+## trống. get_node_or_null để đường dẫn sai không làm nổ inspector khi sửa setter.
+func _resolve_health_bar() -> GaugeWidget:
+	if health_bar_path.is_empty() or not is_node_ready():
+		return null
+	return get_node_or_null(health_bar_path) as GaugeWidget
+
+
 ## Nạp lại hình học từ chiều cao đã lưu (setter export gọi). Chưa có chiều cao hoặc chưa vào
-## tree thì không làm gì: runtime chờ GameHud đẩy apply_viewport_height (D8).
+## tree thì không làm gì: runtime chờ GameHud đẩy apply_viewport_height.
 func _reapply_layout() -> void:
 	if not is_node_ready() or _viewport_height <= 0.0:
 		return

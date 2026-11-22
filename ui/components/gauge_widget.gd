@@ -7,7 +7,7 @@ extends Control
 ## nhấp nháy trong thời gian ân hạn (delay_ms) rồi rút về trong damage_drain_duration giây.
 ## THỤ ĐỘNG: chỉ nhận giá trị qua `set_value(current, max_val)`, không nhóm, không gameplay,
 ## không phát signal. Kích thước do chủ sở hữu đặt; viền + cỡ chữ readout tự suy ra từ chiều
-## cao của chính widget (plan §Sizing: border = h/12, font = h/2 — 2/24 theo số 1080p).
+## cao của chính widget: border = h/12, font = h/2 — 2/24 theo số 1080p.
 ## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect) → Value(Label),
 ## thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng viền để không che viền.
 ## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
@@ -15,7 +15,7 @@ extends Control
 ##        --path . --script res://tests/gauge_widget_autotest.gd
 
 ## Sàn alpha của phase nhấp nháy trong thời gian ân hạn: DamageFill chớp 1.0 ↔ giá trị này
-## (plan §"Damage animation contract": blink 1.0 ↔ 0.35).
+## (blink 1.0 ↔ 0.35).
 const BLINK_ALPHA_LOW := 0.35
 ## Nửa chu kỳ nhấp nháy (giây): mỗi bước 1.0 → 0.35 hoặc 0.35 → 1.0 kéo dài đúng thời lượng này.
 const BLINK_HALF_PERIOD := 0.08
@@ -63,9 +63,9 @@ const BLINK_HALF_PERIOD := 0.08
 	set(v):
 		damage_drain_duration = maxf(0.0, v)
 
-## Giá trị xem trước trong editor. Runtime luôn đi qua set_value() — con đường dữ liệu duy nhất
-## (plan §"Godot idiom conflicts and decisions" #12). Setter chỉ nạp lại hình học + readout, không
-## chạy hoạt ảnh, để sửa số trong inspector thấy ngay trạng thái tĩnh.
+## Giá trị xem trước trong editor. Runtime luôn đi qua set_value() — con đường dữ liệu duy nhất.
+## Setter chỉ nạp lại hình học + readout, không chạy hoạt ảnh, để sửa số trong inspector thấy
+## ngay trạng thái tĩnh.
 @export var value: float = 100.0:
 	set(v):
 		value = v
@@ -237,7 +237,7 @@ func _font_size() -> int:
 	return maxi(1, roundi(size.y / 2.0))
 
 
-## ── Máy trạng thái hoạt ảnh mất máu (plan §"Damage animation contract") ────────
+## ── Máy trạng thái hoạt ảnh mất máu ────────────────────────────────────────────
 
 ## Tắt hoạt ảnh / hồi máu: hủy mọi tween, chỉ báo dồn về value (ẩn), alpha về 1.
 func _cut_indicator() -> void:

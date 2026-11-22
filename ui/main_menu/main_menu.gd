@@ -4,7 +4,7 @@ extends Control
 
 ## Menu chính: Control chỉ nắm bố cục và kích thước, không biết nút làm gì.
 ## Tool script: mở scene trong editor thấy ngay cột nút đã giải bố cục; nguồn chiều cao là
-## rect của chính root (D1), runtime vẫn dùng get_viewport_rect().
+## rect của chính root, runtime vẫn dùng get_viewport_rect().
 ## Cột bốn nút tỉ lệ 16:9 căn giữa: chiều cao nút tính theo chiều cao viewport nhưng không
 ## bao giờ thấp hơn `button_min_width`; spacing để int vì `separation` của VBoxContainer là int.
 ## Component không connect `pressed`, không đổi scene / quit / chuột / pause / save — host lo phần đó.
@@ -46,7 +46,7 @@ func refresh_layout() -> void:
 	_column.add_theme_constant_override("separation", button_spacing)
 	var viewport_height: float
 	if Engine.is_editor_hint():
-		viewport_height = size.y # trong editor get_viewport_rect() là SubViewport của editor (D1)
+		viewport_height = size.y # trong editor get_viewport_rect() là SubViewport của editor
 	else:
 		viewport_height = get_viewport_rect().size.y
 	# Tính theo chiều cao: cột bốn nút 16:9 bị giới hạn bởi chiều cao, không phải chiều rộng.

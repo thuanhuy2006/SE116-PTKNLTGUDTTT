@@ -38,15 +38,12 @@ extends Panel
 		_refresh_styles()
 
 ## Trạng thái sáng authored trong scene (weapon_bar.tscn gán SlotSword active = true — trạng thái
-## mặc định "Sword highlighted" của check 1); setter đi chung đường với set_active(bool) nên bật
-## trong inspector thấy viền active ngay.
+## mặc định "Sword highlighted" của check 1). Export là nguồn duy nhất của trạng thái: setter gán
+## rồi vẽ lại viền, set_active(bool) chỉ gán lại export nên cả hai đường đi chung một chỗ.
 @export var active: bool = false:
 	set(v):
 		active = v
-		set_active(v)
-
-## Trạng thái sáng hiện tại, đổi qua set_active(bool) hoặc export `active`.
-var _is_active := false
+		_refresh_styles()
 
 @onready var _icon: TextureRect = $Icon
 @onready var _name_label: Label = $Name
@@ -58,11 +55,8 @@ func _ready() -> void:
 	_refresh()
 
 
-func set_active(active: bool) -> void:
-	_is_active = active
-	if not is_node_ready():
-		return
-	_refresh_styles()
+func set_active(value: bool) -> void:
+	active = value
 
 
 ## Hoán đổi override "panel" giữa hai export. Export là nguồn duy nhất: gán null thì override bị
@@ -71,7 +65,7 @@ func set_active(active: bool) -> void:
 func _refresh_styles() -> void:
 	if not is_node_ready():
 		return
-	var style: StyleBox = active_style if _is_active else normal_style
+	var style: StyleBox = active_style if active else normal_style
 	if style == null:
 		remove_theme_stylebox_override("panel")
 		return

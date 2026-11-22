@@ -1,14 +1,14 @@
 class_name HudHost
 extends Node
 
-## Máy chủ HUD — phía GAME (plan §"Host integration", giao T5): nối signal gameplay vào các
+## Máy chủ HUD — phía GAME: nối signal gameplay vào các
 ## setter của GameHud. Đây là file duy nhất trong bộ HUD được miễn quét passivity (plan check
 ## 12) vì nó PHẢI tham chiếu gameplay (Health / DayNight / WeaponHolder); KHÔNG phải UI
 ## component — không add nó vào scene UI component nào. Không nối vào levels/forest/jungle.tscn
 ## (quyết định riêng: jungle_hud.gd vẫn phục vụ màn đó tới bước đổi level sau).
 ##
 ## KHÔNG nối ultimate charge / boss health: chưa có nguồn gameplay nào tồn tại (không có biến
-## tích lũy charge, không có node Health của boss — plan §"Current project facts"). Các setter
+## tích lũy charge, không có node Health của boss). Các setter
 ## `set_ultimate_charge` / `set_boss_health` / `set_boss_active` vẫn sẵn sàng; nguồn tới thì
 ## nối thêm tại đây (duy nhất một chỗ nhìn thấy mọi đường game → HUD).
 
@@ -33,7 +33,7 @@ func _ready() -> void:
 ##   (`_emit_changed.call_deferred` trong player_health.gd) nên nối cùng khung vẫn nhận giá
 ##   trị khởi tạo — không cần đẩy tay (int→float tự coerce, kiểm chứng trên 4.7.2).
 ## - `DayNight.time_changed(is_night)` → ĐẢO CỰC → `set_day_phase(is_day)` (autoload phát
-##   is_night, setter nhận is_day — plan §"Day/night indicator"); đẩy trạng thái hiện tại một
+##   is_night, setter nhận is_day); đẩy trạng thái hiện tại một
 ##   lần lúc bind vì HUD mặc định vẽ "ngày" lúc _ready.
 ## - `WeaponHolder.weapon_changed(weapon)` → `set_active_weapon(GameHud.weapon_index(...))`;
 ##   weapon null → -1 (chỉ tắt sáng ô, giữ nguyên màu gauge). Player không có Health /

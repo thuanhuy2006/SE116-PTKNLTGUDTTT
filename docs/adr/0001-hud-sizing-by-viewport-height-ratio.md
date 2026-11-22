@@ -9,3 +9,4 @@ The HUD spec sizes elements against a hardcoded 1920x1080 reference (`min(viewpo
 - Physical scaling continues to come from the project's stretch transform; ratios only decide canvas-unit sizes.
 - Widgets receive canvas units from their owners and derive internal text and border metrics from their own size; only `GameHud` reads the viewport.
 - Scene preview values stay authored at the spec's 1080p numbers; runtime recomputes them (0.6x in canvas units at the 16:9 base window, 1:1 at a 1080p display).
+- In the editor, a component opened standalone seeds its height from `display/window/size/viewport_height`; that seed is preview-only and is never read at runtime.

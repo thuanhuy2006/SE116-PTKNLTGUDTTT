@@ -768,7 +768,7 @@ func _section_contract() -> void:
 ## bảy script trình bày chỉ được resized.connect; hud_contract.gd là helper đăng ký nguồn
 ## (ADR 0002 — plan §"HudContract" chỉ định connect trong bind()) nên connect của nó phải là
 ## inbound source.connect(...) nối signal nguồn vào setter HUD, không hình dạng khác.
-## Ticket 03: game_hud.gd nối layout_changed của ba composite (D4; ADR 0004 Rule 1 đã sửa để
+## game_hud.gd nối layout_changed của ba composite (ADR 0004 Rule 1 đã sửa để
 ## cho phép đúng một output bố cục không payload này) — vẫn không nối signal gameplay/nút.
 ## Dòng comment không phải code — bỏ qua khi xét connect (token cấm vẫn quét cả comment).
 func _section_passivity() -> void:
@@ -791,7 +791,7 @@ func _section_passivity() -> void:
 				continue
 			var ok_line := line.contains("source.connect(") if is_contract else line.contains("resized.connect")
 			if is_hud_root and line.contains("layout_changed.connect("):
-				ok_line = true # output bố cục duy nhất được phép (D4, ADR 0004 Rule 1)
+				ok_line = true # output bố cục duy nhất được phép (ADR 0004 Rule 1)
 			if not ok_line:
 				token_ok = false
 				print("    - connect sai hình dạng: %s :: '%s'" % [path, line])
