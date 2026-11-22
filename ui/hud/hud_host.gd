@@ -119,6 +119,7 @@ func _process(_delta: float) -> void:
 	if hud == null:
 		return
 	_poll_counter()
+	_poll_zone_readout()
 
 
 ## Poll group "arena" rồi "challenge" (last-wins) → một slot counter; tách khỏi `_process`
@@ -155,3 +156,39 @@ func set_boss_shield(on: bool) -> void:
 	if hud == null:
 		return
 	hud.set_boss_shield(on)
+
+
+## ── Vùng đọc khu ngày-đêm ──────────────────────────────────────────
+## Poll group "day_night_zone" mỗi khung, cùng nhịp legacy jungle_hud._process: zone nào
+## `player_inside` (bản KHỚP CUỐI cùng thắng — parity vòng lặp legacy) thì compose chuỗi đọc
+## từ trạng thái zone + DayNight; không có zone → đẩy rỗng (GameHud tự ẩn). Duck-type get()/call()
+## vì poll phải hoạt động với mọi node trong group, không phụ thuộc class DayNightZone
+## (stub test: tests/day_night_zone_stub.gd). Chuỗi q parity legacy: "  …" đang đổi |
+## "  [Q]" thường | "  [Q] ◆"/"  [Q] ◇ cần nạp ở đền" theo charges (zone dùng charge, KHÔNG
+## đang đổi) | "  [Q khóa trong sương]" khi is_locked(pos player) đè lên hết.
+func _poll_zone_readout() -> void:
+	var zone: Node = null
+	for z in get_tree().get_nodes_in_group("day_night_zone"):
+		if z.get("player_inside"):
+			zone = z
+	if zone == null:
+		hud.set_zone_readout("")
+		return
+	var switching: bool = DayNight.is_switching
+	var q := "  …" if switching else "  [Q]"
+	if bool(zone.get("use_charges")) and not switching:
+		var c: int = int(zone.get("charges"))
+		q = "  [Q] %s" % ("◆" if c > 0 else "◇ cần nạp ở đền")
+		if zone.call("is_locked", _player_pos()):
+			q = "  [Q khóa trong sương]"
+	hud.set_zone_readout("%s  %s%s" % [zone.get("zone_name"),
+		"☾ Đêm" if DayNight.is_night else "☀ Ngày", q])
+
+
+## Vị trí player cho is_locked phía zone (parity legacy `_player_pos`); INF khi chưa có player
+## hoặc player chưa vào cây (global_position cần node trong tree) — so rect phía zone với INF
+## luôn cho kết quả "không khóa" an toàn, khớp hành vi legacy khi group player rỗng.
+func _player_pos() -> Vector3:
+	return player.global_position \
+		if player != null and is_instance_valid(player) and player.is_inside_tree() \
+		else Vector3.INF

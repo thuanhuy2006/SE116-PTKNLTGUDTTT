@@ -3,7 +3,7 @@ class_name GameHud
 extends Control
 
 ## HUD gốc: bố cục bốn cụm (cluster trái-trên, weapon bar trái-giữa, ngày-đêm phải-trên,
-## boss phải-dưới) theo tỷ lệ chiều cao viewport (ADR 0001). THỤ ĐỘNG: mười một setter + một
+## boss phải-dưới) theo tỷ lệ chiều cao viewport (ADR 0001). THỤ ĐỘNG: mười bốn setter + một
 ## helper đăng ký nguồn (bind_event_source → HudContract.bind, ADR 0002); không group,
 ## không autoload, không input. Bản thân GameHud không phát signal — nó nghe `layout_changed`
 ## của ba composite để giải lại bố cục (ADR 0004 Rule 1).
@@ -14,6 +14,7 @@ extends Control
 ## máy chủ (hud_host.gd) đẩy chuỗi compose sẵn, HUD chỉ hiển thị.
 ## Máy chủ (hud_host.gd, giao T5) là phía game: nó nối signal gameplay vào các setter này.
 ## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục; setter công khai là kênh input duy nhất).
+## T5: bề mặt chữ thứ năm — vùng đọc khu ngày-đêm %ZoneReadout, setter `set_zone_readout`.
 
 const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 
@@ -52,6 +53,11 @@ const TEXT_MARGIN_RATIO := 0.0185
 @export var amber_font_ratio: float = 0.0157:
 	set(v):
 		amber_font_ratio = v
+		refresh_layout()
+## Cỡ chữ vùng đọc khu ngày-đêm theo tỷ lệ chiều cao viewport (legacy @1080p: 22).
+@export var zone_readout_font_ratio: float = 0.0204:
+	set(v):
+		zone_readout_font_ratio = v
 		refresh_layout()
 @export var day_texture: Texture2D = null:
 	set(v):
@@ -96,6 +102,8 @@ const TEXT_MARGIN_RATIO := 0.0185
 @onready var _footer: Label = %KeyFooter
 ## Counter hổ phách: bề mặt chữ thứ năm, authored trong scene dưới cụm trái-trên.
 @onready var _amber: Label = %Amber
+## Vùng đọc khu ngày-đêm: label thuần scene-authored dưới vòng ngày-đêm.
+@onready var _zone_readout: Label = %ZoneReadout
 
 ## Indicator do `indicator_path` trỏ tới; giải lại được khi đường dẫn đổi (setter ở trên).
 var _indicator: CircularFrameWidget
@@ -169,6 +177,12 @@ func refresh_layout() -> void:
 	_amber.add_theme_font_size_override("font_size", maxi(1, roundi(amber_font_ratio * h)))
 	_amber.offset_left = TEXT_MARGIN_RATIO * h
 	_amber.offset_top = _cluster.position.y + _cluster.size.y + TEXT_MARGIN_RATIO * h
+	# Vùng đọc khu ngày-đêm: cỡ chữ theo tỷ lệ chiều cao; neo dưới vòng ngày-đêm —
+	# đỉnh = lề + đường kính indicator, mép phải = lề indicator. Scene author cùng số ở canvas
+	# cơ sở nên một lần lưu editor không sinh diff (ADR 0004).
+	_zone_readout.add_theme_font_size_override("font_size", maxi(1, roundi(zone_readout_font_ratio * h)))
+	_zone_readout.offset_top = (day_night_margin_ratio + day_night_diameter_ratio) * h
+	_zone_readout.offset_right = -day_night_margin_ratio * h
 
 
 ## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).
@@ -249,6 +263,13 @@ func set_boss_active(active: bool) -> void:
 func set_counter(text: String) -> void:
 	_counter.text = text
 	_counter.visible = text != ""
+
+
+## Vùng đọc khu ngày-đêm: một slot string do máy chủ compose MỖI KHUNG rồi đẩy;
+## rỗng → ẩn (parity legacy `_time` trong jungle_hud.gd — bề mặt thứ năm, JR1).
+func set_zone_readout(text: String) -> void:
+	_zone_readout.text = text
+	_zone_readout.visible = text != ""
 
 
 ## Notification (JR1): forwards sang banner; mặc định 2.5 s — parity `flash_message` legacy.

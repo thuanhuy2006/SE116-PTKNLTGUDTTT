@@ -25,13 +25,18 @@ extends "res://tests/ui_autotest_base.gd"
 ## [11] counter poll group "challenge": stub challenge running → counter nhận
 ## chuỗi status_text() compose sẵn; chưa running / dừng / gỡ khỏi cây → ẩn; [12] arena +
 ## challenge cùng running → bản quét CUỐI (challenge) thắng — parity last-wins legacy;
-## challenge dừng → counter quay lại text arena; cả hai dừng → ẩn.
+## challenge dừng → counter quay lại text arena; cả hai dừng → ẩn; [13] vùng đọc khu ngày-đêm
+## poll group "day_night_zone" — không zone / player_inside = false → ẩn; zone
+## vào → chuỗi legacy tên + pha ☀/☾ + [Q]; biến thể đang đổi "…", charge ◆/◇ cần nạp ở đền,
+## khóa trong sương; authored số canvas cơ sở cho label. Stub zone: tests/day_night_zone_stub.gd
+## (KHÔNG class_name); trạng thái pha điều khiển thẳng var DayNight.is_night / is_switching.
 
 const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const HOST_GD := "res://ui/hud/hud_host.gd"
 const STUB_GD := "res://tests/arena_stub.gd"
 const PASSIVE_STUB_GD := "res://tests/passive_stub.gd"
 const CHALLENGE_STUB_GD := "res://tests/challenge_stub.gd"
+const STUB_ZONE_GD := "res://tests/day_night_zone_stub.gd"
 
 const HINT_TEXT := "Chém dây leo 2 lần để qua"
 ## Chuỗi mẫu chốt cứng từ legacy (jungle_hud.gd._process) — KHÔNG compose lại trong test.
@@ -39,6 +44,15 @@ const COUNTER_3 := "Đấu trường – còn 3 quái"
 const COUNTER_1 := "Đấu trường – còn 1 quái"
 ## Chuỗi mẫu của stub challenge (tests/challenge_stub.gd) — chốt cứng trong test, KHÔNG compose lại.
 const CHALLENGE_TEXT := "Mưa ong - còn 2 giây"
+
+## Chuỗi mẫu chốt cứng từ legacy (jungle_hud.gd._process, khu ngày đêm) — KHÔNG compose lại
+## trong test; stub zone tên "Rừng cổ" nên mỗi chuỗi mở đầu bằng "Rừng cổ" + hai dấu cách.
+const ZONE_DAY := "Rừng cổ  ☀ Ngày  [Q]"
+const ZONE_NIGHT := "Rừng cổ  ☾ Đêm  [Q]"
+const ZONE_SWITCHING := "Rừng cổ  ☀ Ngày  …"
+const ZONE_CHARGED := "Rừng cổ  ☀ Ngày  [Q] ◆"
+const ZONE_EMPTY := "Rừng cổ  ☀ Ngày  [Q] ◇ cần nạp ở đền"
+const ZONE_LOCKED := "Rừng cổ  ☀ Ngày  [Q khóa trong sương]"
 
 
 func _initialize() -> void:
@@ -305,6 +319,82 @@ func _run() -> void:
 		"cả hai dừng → không còn arena/challenge chạy → counter ẩn")
 	arena2.free()
 	chal2.free()
+
+	print("[13] vùng đọc khu ngày-đêm: poll group \"day_night_zone\" → compose phía host")
+	var readout := hud.get_node_or_null("%ZoneReadout") as Label
+	var dn: Node = root.get_node_or_null("/root/DayNight")
+	check(readout != null, "%ZoneReadout resolve (label scene-authored dưới vòng ngày-đêm)")
+	check(dn != null, "autoload DayNight có mặt trong cây test")
+	if readout == null or dn == null:
+		_report_and_quit()
+		return
+	check(not readout.visible and readout.text == "",
+		"chưa có zone trong group → readout ẨN ngay từ poll đầu")
+	check(readout.get_theme_font_size("font_size") == 13
+		and absf(readout.offset_top - 83.9808) <= 0.01
+		and absf(readout.offset_right + 11.988) <= 0.01,
+		"runtime giải đúng tỷ lệ chiều cao: font 13, đỉnh dưới vòng 83.9808, mép phải -11.988")
+	# Số AUTHORED trong .tscn phải trùng số tool script tính ở canvas cơ sở (ADR 0004) — nếu
+	# author khác số tính, một lần lưu scene trong editor sinh diff layout churn.
+	var zone_section := ""
+	var capturing := false
+	for raw_line in (FileAccess.get_file_as_string(HUD_SCENE)).split("\n"):
+		if raw_line.begins_with("[node "):
+			capturing = raw_line.contains("ZoneReadout")
+		elif capturing:
+			zone_section += raw_line + "\n"
+	check(zone_section.contains("visible = false")
+		and zone_section.contains("offset_top = 83.9808")
+		and zone_section.contains("offset_right = -11.988")
+		and zone_section.contains("theme_override_font_sizes/font_size = 13"),
+		".tscn author đúng số canvas cơ sở cho ZoneReadout (ẩn sẵn, lưu editor không churn)")
+	var zone_stub: Node = (load(STUB_ZONE_GD) as Script).new()
+	root.add_child(zone_stub)
+	await frames(2)
+	check(zone_stub.is_in_group("day_night_zone"),
+		"stub zone vào group \"day_night_zone\" qua _ready của nó")
+	check(not readout.visible, "stub trong cây nhưng player_inside = false → readout vẫn ẩn")
+	zone_stub.set("player_inside", true)
+	await frames(2)
+	check(readout.visible and readout.text == ZONE_DAY,
+		"zone player_inside → readout hiện đúng chuỗi legacy ngày (thực tế \"%s\")" % readout.text)
+	dn.set("is_night", true)
+	await frames(2)
+	check(readout.text == ZONE_NIGHT,
+		"DayNight.is_night = true → pha đêm đúng chuỗi legacy (thực tế \"%s\")" % readout.text)
+	dn.set("is_night", false)
+	await frames(2)
+	# Biến thể charge / khóa / đang đổi giờ: đúng chuỗi legacy từng biến thể.
+	zone_stub.set("use_charges", true)
+	zone_stub.set("charges", 2)
+	dn.set("is_switching", true)
+	await frames(2)
+	check(readout.text == ZONE_SWITCHING,
+		"đang đổi giờ → '…' đè cả zone dùng charge (legacy: use_charges AND not switching)")
+	dn.set("is_switching", false)
+	await frames(2)
+	check(readout.text == ZONE_CHARGED,
+		"zone dùng charge còn nấc → '[Q] ◆' (thực tế \"%s\")" % readout.text)
+	zone_stub.set("charges", 0)
+	await frames(2)
+	check(readout.text == ZONE_EMPTY, "zone dùng charge hết nấc → '[Q] ◇ cần nạp ở đền'")
+	zone_stub.set("locked", true)
+	await frames(2)
+	check(readout.text == ZONE_LOCKED, "is_locked(pos player) → '[Q khóa trong sương]' đè charge")
+	zone_stub.set("locked", false)
+	zone_stub.set("use_charges", false)
+	await frames(2)
+	check(readout.text == ZONE_DAY, "trở lại zone thường → chuỗi [Q] gốc")
+	zone_stub.set("player_inside", false)
+	await frames(2)
+	check(not readout.visible and readout.text == "", "player_inside = false → poll đẩy rỗng → ẩn")
+	root.remove_child(zone_stub)
+	zone_stub.free()
+	await frames(2)
+	check(not readout.visible and is_instance_valid(host),
+		"stub zone gỡ khỏi cây → group rỗng → readout vẫn ẩn, host không crash")
+	dn.set("is_night", false)
+	dn.set("is_switching", false)
 
 	hud.free()
 	host.free()
