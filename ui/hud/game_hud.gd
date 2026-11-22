@@ -1,10 +1,15 @@
+@tool
 class_name GameHud
 extends Control
 
 ## HUD gốc: bố cục bốn cụm (cluster trái-trên, weapon bar trái-giữa, ngày-đêm phải-trên,
 ## boss phải-dưới) theo tỷ lệ chiều cao viewport (ADR 0001). THỤ ĐỘNG: mười một setter + một
 ## helper đăng ký nguồn (bind_event_source → HudContract.bind, ADR 0002); không group,
-## không autoload, không input, không phát signal — bản trình bày là toàn bộ output.
+## không autoload, không input. Bản thân GameHud không phát signal — nó nghe `layout_changed`
+## của ba composite để giải lại bố cục (ADR 0004 Rule 1).
+##
+## Tool script: trong editor nguồn bố cục là rect của chính root (D1), runtime vẫn dùng
+## get_viewport_rect(); setter export giải lại ngay để sửa inspector thấy liền.
 ## Bốn bề mặt chữ (Counter / MessageBanner / Hint / KeyFooter — JR1) cũng thuộc nhóm setter:
 ## máy chủ (hud_host.gd) đẩy chuỗi compose sẵn, HUD chỉ hiển thị.
 ## Máy chủ (hud_host.gd, giao T5) là phía game: nó nối signal gameplay vào các setter này.
@@ -16,36 +21,81 @@ const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 ## (cùng tỷ lệ margin với các cụm khác: 0.0185 ≈ 20 px @ 1080p).
 const TEXT_MARGIN_RATIO := 0.0185
 
-@export var day_night_diameter_ratio: float = 0.1111
-@export var day_night_margin_ratio: float = 0.0185
+@export var day_night_diameter_ratio: float = 0.1111:
+	set(v):
+		day_night_diameter_ratio = v
+		refresh_layout()
+@export var day_night_margin_ratio: float = 0.0185:
+	set(v):
+		day_night_margin_ratio = v
+		refresh_layout()
 ## Cỡ chữ bề mặt chữ theo tỷ lệ chiều cao viewport (legacy @1080p: counter 20, thông báo 24,
 ## hint 20, footer 13 → JR1).
-@export var counter_font_ratio: float = 0.0185
-@export var message_font_ratio: float = 0.0222
-@export var hint_font_ratio: float = 0.0185
-@export var footer_font_ratio: float = 0.012
-@export var day_texture: Texture2D = null
-@export var night_texture: Texture2D = null
-@export var day_color: Color = Color("#F5A623")
-@export var night_color: Color = Color("#1A2B4C")
+@export var counter_font_ratio: float = 0.0185:
+	set(v):
+		counter_font_ratio = v
+		refresh_layout()
+@export var message_font_ratio: float = 0.0222:
+	set(v):
+		message_font_ratio = v
+		refresh_layout()
+@export var hint_font_ratio: float = 0.0185:
+	set(v):
+		hint_font_ratio = v
+		refresh_layout()
+@export var footer_font_ratio: float = 0.012:
+	set(v):
+		footer_font_ratio = v
+		refresh_layout()
+@export var day_texture: Texture2D = null:
+	set(v):
+		day_texture = v
+		_apply_day_phase()
+@export var night_texture: Texture2D = null:
+	set(v):
+		night_texture = v
+		_apply_day_phase()
+@export var day_color: Color = Color("#F5A623"):
+	set(v):
+		day_color = v
+		_apply_day_phase()
+@export var night_color: Color = Color("#1A2B4C"):
+	set(v):
+		night_color = v
+		_apply_day_phase()
 @export var weapon_colors: Array[Color] = [
 	Color("#4FC3F7"), Color("#81C784"), Color("#FFB74D"), Color("#BA68C8"),
-]
+]:
+	set(v):
+		weapon_colors = v
+		_apply_active_weapon_color()
 
 ## Tham chiếu node do scene gán (plan Rule 1: "node references assigned by the scene"):
 ## .tscn gán đường dẫn indicator ngày-đêm. Script tránh literal tên node vì quét passivity
 ## (check 12) cấm token trùng với tên node do chính plan ấn định — tên node giữ nguyên
-## phía scene cùng unique name (check 14 vẫn resolve).
-@export var indicator_path: NodePath
+## phía scene cùng unique name (check 14 vẫn resolve). Setter giải lại node + diện mạo hiện tại
+## để sửa đường dẫn trong inspector thấy ngay.
+@export var indicator_path: NodePath:
+	set(v):
+		indicator_path = v
+		_indicator = _resolve_indicator()
+		_apply_day_phase()
 
 @onready var _cluster: PlayerStatusCluster = %PlayerCluster
 @onready var _weapon_bar: WeaponBar = %WeaponBar
-@onready var _indicator: CircularFrameWidget = get_node(indicator_path)
 @onready var _boss_bar: BossStatusBar = %BossBar
 @onready var _counter: Label = %Counter
 @onready var _banner: MessageBanner = %MessageBanner
 @onready var _hint: Label = %Hint
 @onready var _footer: Label = %KeyFooter
+
+## Indicator do `indicator_path` trỏ tới; giải lại được khi đường dẫn đổi (setter ở trên).
+var _indicator: CircularFrameWidget
+## Phase ngày-đêm đang hiển thị (true = ngày) — cần nhớ để setter màu/texture và
+## indicator_path áp lại đúng diện mạo gần nhất.
+var _is_day := true
+## Chỉ số vũ khí đang hoạt động (-1 = không có) — setter weapon_colors phát lại màu fill.
+var _active_weapon_index := -1
 
 ## Chủ sở hữu Hint hiện tại (owner-match legacy: hide_hint chỉ xóa khi text khớp lần show
 ## gần nhất).
@@ -53,10 +103,20 @@ var _hint_owner := ""
 
 
 func _ready() -> void:
+	_indicator = _resolve_indicator()
 	resized.connect(refresh_layout)
+	_connect_composite_layout_signals()
 	refresh_layout()
 	# Đẩy trạng thái tĩnh lúc khởi động: phase ngày mặc định (is_night bắt đầu false phía game).
 	set_day_phase(true)
+
+
+## Nối `layout_changed` của ba composite vào refresh_layout (D4): con báo lên bằng signal,
+## cha gọi xuống bằng hàm — không có get_parent() phía con.
+func _connect_composite_layout_signals() -> void:
+	_cluster.layout_changed.connect(refresh_layout)
+	_weapon_bar.layout_changed.connect(refresh_layout)
+	_boss_bar.layout_changed.connect(refresh_layout)
 
 
 ## Đọc chiều cao viewport MỘT lần rồi đẩy xuống từng thành phần; đặt vị trí bốn cụm theo
@@ -65,7 +125,11 @@ func _ready() -> void:
 func refresh_layout() -> void:
 	if not is_node_ready():
 		return # resized có thể bắn trước _ready khi vào tree
-	var vp := get_viewport_rect().size
+	var vp: Vector2
+	if Engine.is_editor_hint():
+		vp = size # trong editor get_viewport_rect() là SubViewport của editor (D1)
+	else:
+		vp = get_viewport_rect().size
 	var h := vp.y
 	_cluster.apply_viewport_height(h)
 	_cluster.position = Vector2.ONE * (_cluster.margin_ratio * h)
@@ -73,11 +137,12 @@ func refresh_layout() -> void:
 	_weapon_bar.position = Vector2(
 		(_weapon_bar.margin_ratio + _weapon_bar.offset_x_ratio) * h,
 		h / 2.0 + _weapon_bar.offset_y_ratio * h - bar_size.y / 2.0)
-	var dn_diameter := day_night_diameter_ratio * h
-	_indicator.diameter = dn_diameter
-	_indicator.size = Vector2.ONE * dn_diameter
-	var dn_margin := day_night_margin_ratio * h
-	_indicator.position = Vector2(vp.x - dn_margin - dn_diameter, dn_margin)
+	if _indicator != null:
+		var dn_diameter := day_night_diameter_ratio * h
+		_indicator.diameter = dn_diameter
+		_indicator.size = Vector2.ONE * dn_diameter
+		var dn_margin := day_night_margin_ratio * h
+		_indicator.position = Vector2(vp.x - dn_margin - dn_diameter, dn_margin)
 	var boss_size: Vector2 = _boss_bar.apply_viewport_height(h)
 	var boss_margin := _boss_bar.margin_ratio * h
 	_boss_bar.position = Vector2(vp.x - boss_margin - boss_size.x, h - boss_margin - boss_size.y)
@@ -111,22 +176,49 @@ func set_weapon_resource(current: float, max_val: float) -> void:
 
 
 ## Sáng ô tương ứng và đổi màu fill gauge vũ khí theo weapon_colors; -1/out-of-range chỉ
-## tắt sáng ô, KHÔNG đổi màu fill (plan §"Setter contract").
+## tắt sáng ô, KHÔNG đổi màu fill (plan §"Setter contract"). Nhớ chỉ số đang hoạt động để
+## setter weapon_colors phát lại màu khi sửa bảng màu trong inspector.
 func set_active_weapon(weapon_index: int) -> void:
+	_active_weapon_index = weapon_index
 	_weapon_bar.set_active_weapon(weapon_index)
-	if weapon_index >= 0 and weapon_index < weapon_colors.size():
-		_cluster.weapon_gauge.fill_color = weapon_colors[weapon_index]
+	_apply_active_weapon_color()
+
+
+## Phát lại màu fill của vũ khí đang hoạt động sau khi weapon_colors đổi; -1/out-of-range
+## giữ nguyên màu fill (cùng quy tắc với set_active_weapon).
+func _apply_active_weapon_color() -> void:
+	if not is_node_ready():
+		return
+	if _active_weapon_index >= 0 and _active_weapon_index < weapon_colors.size():
+		_cluster.weapon_gauge.fill_color = weapon_colors[_active_weapon_index]
 
 
 ## Đẩy diện mạo phase vào indicator; cực tín hiệu: nguồn game phát is_night, setter nhận
 ## is_day — máy chủ đảo trước khi gọi (plan §"Day/night indicator").
 func set_day_phase(is_day: bool) -> void:
-	if is_day:
+	_is_day = is_day
+	_apply_day_phase()
+
+
+## Áp diện mạo của phase đang nhớ; guard null để setter màu/texture và indicator_path chạy
+## được trước khi đường dẫn resolve (hoặc khi đường dẫn trống).
+func _apply_day_phase() -> void:
+	if _indicator == null:
+		return
+	if _is_day:
 		_indicator.texture = day_texture
 		_indicator.fallback_color = day_color
 	else:
 		_indicator.texture = night_texture
 		_indicator.fallback_color = night_color
+
+
+## Giải node indicator từ indicator_path do scene gán; null khi chưa vào tree hoặc đường dẫn
+## trống / không resolve (không dùng get_node() để tránh lỗi inspector).
+func _resolve_indicator() -> CircularFrameWidget:
+	if indicator_path.is_empty() or not is_node_ready():
+		return null
+	return get_node_or_null(indicator_path) as CircularFrameWidget
 
 
 func set_boss_health(current: float, max_val: float) -> void:

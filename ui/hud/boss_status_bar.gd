@@ -10,9 +10,13 @@ extends Control
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để giải layout của gauge
 ## (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy apply_viewport_height.
-## Setter của hai tỷ lệ kích thước giải lại ngay từ chiều cao đã lưu; margin_ratio chỉ lưu vì
-## GameHud đọc khi đặt vị trí (D4). Root giữ visible = false đã authored — KHÔNG bật visible
-## trong editor, hoặc thao tác lưu scene của editor sẽ ghi đè trạng thái ẩn (D7).
+## Setter của hai tỷ lệ kích thước giải lại ngay từ chiều cao đã lưu; margin_ratio chỉ lưu và
+## phát layout_changed để GameHud tự giải lại vị trí (D4). Root giữ visible = false đã authored
+## — KHÔNG bật visible trong editor, hoặc thao tác lưu scene của editor sẽ ghi đè trạng thái
+## ẩn (D7).
+
+## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi (D4); không mang dữ liệu.
+signal layout_changed
 
 ## Khóa ProjectSettings chứa chiều cao canvas cơ sở; không phải hằng số độ phân giải — chỉ
 ## dùng để seed chiều cao cho preview khi mở scene trong editor (D3).
@@ -26,10 +30,14 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 	set(v):
 		bar_height_ratio = v
 		_reapply_layout()
-## Chỉ lưu: GameHud đọc khi đặt vị trí thanh, setter không đụng cây cha (D4).
+## Chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí thanh, setter không đụng cây
+## cha (D4). Chỉ phát khi giá trị thực sự đổi.
 @export var margin_ratio: float = 0.0185:
 	set(v):
+		if v == margin_ratio:
+			return
 		margin_ratio = v
+		layout_changed.emit()
 
 ## Chiều cao viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
 var _viewport_height := 0.0

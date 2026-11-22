@@ -86,6 +86,7 @@ const TOOL_SCRIPTS: Array[String] = [
 	"res://ui/hud/player_status_cluster.gd",
 	"res://ui/hud/weapon_bar.gd",
 	"res://ui/hud/boss_status_bar.gd",
+	"res://ui/hud/game_hud.gd",
 ]
 
 const COMPONENT_SCENES: Array[String] = [
@@ -772,6 +773,8 @@ func _section_contract() -> void:
 ## bảy script trình bày chỉ được resized.connect; hud_contract.gd là helper đăng ký nguồn
 ## (ADR 0002 — plan §"HudContract" chỉ định connect trong bind()) nên connect của nó phải là
 ## inbound source.connect(...) nối signal nguồn vào setter HUD, không hình dạng khác.
+## Ticket 03: game_hud.gd nối layout_changed của ba composite (D4; ADR 0004 Rule 1 đã sửa để
+## cho phép đúng một output bố cục không payload này) — vẫn không nối signal gameplay/nút.
 ## Dòng comment không phải code — bỏ qua khi xét connect (token cấm vẫn quét cả comment).
 func _section_passivity() -> void:
 	var token_ok := true
@@ -786,15 +789,18 @@ func _section_passivity() -> void:
 				token_ok = false
 				print("    - token cấm '%s' trong %s" % [token, path])
 		var is_contract := path == CONTRACT_GD
+		var is_hud_root := path == "res://ui/hud/game_hud.gd"
 		for raw_line in text.split("\n"):
 			var line := raw_line.strip_edges()
 			if line.begins_with("#") or not line.contains("connect("):
 				continue
 			var ok_line := line.contains("source.connect(") if is_contract else line.contains("resized.connect")
+			if is_hud_root and line.contains("layout_changed.connect("):
+				ok_line = true # output bố cục duy nhất được phép (D4, ADR 0004 Rule 1)
 			if not ok_line:
 				token_ok = false
 				print("    - connect sai hình dạng: %s :: '%s'" % [path, line])
-	check(token_ok, "%d script thành phần: sạch %d token cấm; connect: các script trình bày chỉ resized.connect, contract chỉ source.connect"
+	check(token_ok, "%d script thành phần: sạch %d token cấm; connect: script trình bày chỉ resized.connect + layout_changed.connect của game_hud, contract chỉ source.connect"
 		% [COMPONENT_SCRIPTS.size(), FORBIDDEN_TOKENS.size()])
 
 	var connection_ok := true

@@ -12,7 +12,10 @@ extends Control
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview cụm khi mở
 ## đứng riêng (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy
 ## apply_viewport_height. Setter của tỷ lệ/hình dạng giải lại ngay từ chiều cao đã lưu;
-## margin_ratio chỉ lưu vì GameHud đọc nó khi đặt vị trí (D4).
+## margin_ratio chỉ lưu và phát layout_changed để GameHud tự giải lại vị trí (D4).
+
+## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi (D4); không mang dữ liệu.
+signal layout_changed
 
 ## Khóa ProjectSettings chứa chiều cao canvas cơ sở; không phải hằng số độ phân giải — chỉ
 ## dùng để seed chiều cao cho preview composite đứng riêng trong editor (D3).
@@ -50,10 +53,14 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 	set(v):
 		avatar_gap_ratio = v
 		_reapply_layout()
-## Chỉ lưu: GameHud đọc khi đặt vị trí cụm, setter không đụng cây cha (D4).
+## Chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí cụm, setter không đụng cây
+## cha (D4). Chỉ phát khi giá trị thực sự đổi để inspector gán lại số cũ không gây churn.
 @export var margin_ratio: float = 0.0185:
 	set(v):
+		if v == margin_ratio:
+			return
 		margin_ratio = v
+		layout_changed.emit()
 
 ## Tham chiếu node do scene gán (plan Rule 1: "node references assigned by the scene"):
 ## .tscn gán đường dẫn gauge sức khỏe. Script tránh literal tên node vì quét passivity

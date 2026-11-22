@@ -11,7 +11,10 @@ extends Control
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview bar khi mở
 ## đứng riêng (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy
 ## apply_viewport_height. Setter của cỡ ô/khoảng cách giải lại ngay từ chiều cao đã lưu;
-## margin_ratio và hai offset chỉ lưu vì GameHud đọc chúng khi đặt vị trí (D4).
+## margin_ratio và hai offset chỉ lưu và phát layout_changed để GameHud tự giải lại vị trí (D4).
+
+## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi (D4); không mang dữ liệu.
+signal layout_changed
 
 ## Khóa ProjectSettings chứa chiều cao canvas cơ sở; không phải hằng số độ phân giải — chỉ
 ## dùng để seed chiều cao cho preview composite đứng riêng trong editor (D3).
@@ -25,16 +28,26 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 	set(v):
 		slot_spacing_ratio = v
 		_reapply_layout()
-## Ba tham số dưới chỉ lưu: GameHud đọc khi đặt vị trí bar, setter không đụng cây cha (D4).
+## Ba tham số dưới chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí bar, setter
+## không đụng cây cha (D4). Chỉ phát khi giá trị thực sự đổi.
 @export var margin_ratio: float = 0.0185:
 	set(v):
+		if v == margin_ratio:
+			return
 		margin_ratio = v
+		layout_changed.emit()
 @export var offset_x_ratio: float = 0.0:
 	set(v):
+		if v == offset_x_ratio:
+			return
 		offset_x_ratio = v
+		layout_changed.emit()
 @export var offset_y_ratio: float = 0.0:
 	set(v):
+		if v == offset_y_ratio:
+			return
 		offset_y_ratio = v
+		layout_changed.emit()
 
 ## Chiều cao viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
 var _viewport_height := 0.0

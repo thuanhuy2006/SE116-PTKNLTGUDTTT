@@ -11,7 +11,7 @@ A HUD knows where an element sits, how it scales, and how it draws a value it wa
 The contract is:
 
 - Inputs: scene overrides, exported ratios and colors, node references assigned by the scene, and display values pushed through public setters (`set_player_health(current, max_val)`, ...) or the `bind_event_source(source)` subscription helper.
-- Outputs: none for display components. The HUD emits no domain gameplay events and declares no signals; presentation is the entire output. An interactive component exposes only the intrinsic signals of the control it extends (`BaseButton.pressed` for `TexturedActionButton`), never a domain event of its own.
+- Outputs: no domain gameplay events. A display component declares no gameplay signal and emits nothing the host must interpret; presentation is the entire output. The one permitted composition output is `layout_changed`, which carries no payload: a composite emits it when an owner-consumed layout parameter changes, so its owner can re-run its own layout. An interactive component exposes only the intrinsic signals of the control it extends (`BaseButton.pressed` for `TexturedActionButton`), never a domain event of its own.
 - Fixed contracts: viewport-height-ratio sizing (ADR 0001), the HP visual standard (colors, damage animation timings), the cluster height relation (gauge column total = avatar diameter), the weapon-slot square ratio, and the boss bar's one-way visibility rules.
 
 The host side (`ui/hud/hud_host.gd`) is game code, not a UI component: it may reference `Foxy3D`, `Health`, `DayNight`, and `WeaponHolder` - that is its job. The boundary applies to the components under `ui/hud/` and `ui/components/`.

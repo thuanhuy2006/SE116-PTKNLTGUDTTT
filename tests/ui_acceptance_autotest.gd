@@ -304,7 +304,7 @@ func _run() -> void:
 		if b != null and b.disabled:
 			disabled_ok = false
 	check(disabled_ok, "cả bốn nút disabled = false (không ai set disabled)")
-	check_script_clean("res://ui/main_menu/main_menu.gd", 1, false)
+	check_script_clean("res://ui/main_menu/main_menu.gd", 1, true)
 	check_script_clean("res://ui/components/textured_action_button.gd", 0, true)
 
 	print("[Check 9] Xoá hết texture → flat trở lại đúng object, pressed_modulate không còn áp dụng")
