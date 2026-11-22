@@ -27,7 +27,6 @@ const TERRAIN_MAT := "res://assets/materials/desert_v3_terrain_material.tres"
 const PLAYER_SCENE := "res://entities/player_3d/foxy_3d.tscn"
 const S_LEVEL := "res://scripts/level.gd"
 const S_CYCLE := "res://scripts/day_night_cylce.gd"
-const S_HUD := "res://ui/jungle_hud.gd"
 
 const FLOW_WATER_SCENE := "res://entities/objects/water/flow_water.tscn"
 const FLOW_FALL_SCENE := "res://entities/objects/water/flow_waterfall.tscn"

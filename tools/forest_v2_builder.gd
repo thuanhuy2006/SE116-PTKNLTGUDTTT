@@ -66,10 +66,18 @@ func build(output := V2_OUTPUT) -> Error:
 	_build_decor()
 	_zone_notes()
 
+	# HUD: GameHud (thụ động) + HudHost (phía game, ADR 0005) - HUD legacy đã xóa
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(load(S_HUD))
 	_add(_root, hud)
+	var game_hud: Control = load(HUD_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	game_hud.name = "GameHud"
+	_add(hud, game_hud)
+	var host := Node.new()
+	host.name = "HudHost"
+	host.set_script(load(S_HUD_HOST))
+	host.set("hud", game_hud)
+	_add(_root, host)
 
 	var spawn := Marker3D.new()
 	spawn.name = "SpawnPoint"
@@ -79,9 +87,13 @@ func build(output := V2_OUTPUT) -> Error:
 	player.name = "Player"
 	player.position = spawn.position
 	player.set("max_health", 100)
+	# Tắt HUD Nội Tại dựng sẵn của Foxy3D: gauge thứ hai của cluster đã hiển thị Nội Tại
+	player.set("show_passive_hud", false)
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
+	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
+	host.set("player", player)
 
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output.get_base_dir()))
 	var packed := PackedScene.new()

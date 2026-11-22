@@ -56,7 +56,8 @@ const S_KILL := "res://components/kill_zone.gd"
 const S_GOAL := "res://components/level_goal.gd"
 const S_HINT := "res://components/puzzle/hint_stone.gd"
 const S_SEED := "res://components/collectible_seed.gd"
-const S_HUD := "res://ui/forest_hud.gd"
+const S_HUD_HOST := "res://ui/hud/hud_host.gd"
+const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const S_DNBLOCK := "res://components/puzzle/day_night_block.gd"
 const S_PYRAMID_ZONE := "res://components/pyramid_interior_zone.gd"
 const ASSET_BUILDER := preload("res://tools/desert_asset_builder.gd")
@@ -149,10 +150,18 @@ func build(output := OUTPUT) -> Error:
 	_build_pyramid_complex()
 	var gp := _build_gameplay()
 
+	# HUD: GameHud (thụ động) + HudHost (phía game, ADR 0005) - HUD legacy đã xóa
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(load(S_HUD))
 	_add(_root, hud)
+	var game_hud: Control = load(HUD_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	game_hud.name = "GameHud"
+	_add(hud, game_hud)
+	var host := Node.new()
+	host.name = "HudHost"
+	host.set_script(load(S_HUD_HOST))
+	host.set("hud", game_hud)
+	_add(_root, host)
 
 	var bullets := Node3D.new()
 	bullets.name = "Bullets"
@@ -162,10 +171,14 @@ func build(output := OUTPUT) -> Error:
 	var player: Node3D = load(PLAYER_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	player.name = "Player"
 	player.position = spawn.position
+	# Tắt HUD Nội Tại dựng sẵn của Foxy3D: gauge thứ hai của cluster đã hiển thị Nội Tại
+	player.set("show_passive_hud", false)
 	_add(_root, player)
 
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
+	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
+	host.set("player", player)
 
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output.get_base_dir()))
 	var packed := PackedScene.new()
