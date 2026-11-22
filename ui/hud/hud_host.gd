@@ -111,13 +111,26 @@ func hide_hint(text: String) -> void:
 ## chạy thì bản khớp CUỐI cùng thắng — parity vòng lặp legacy); không có → đẩy rỗng (GameHud
 ## tự ẩn). Duck-type get()/call() vì poll phải hoạt động với mọi node trong group, không phụ
 ## thuộc class ArenaEncounter.
+## quét TIẾP group "challenge" NGAY SAU group "arena" — thử thách nào `running` thì
+## đẩy chuỗi `status_text()` compose sẵn phía node (parity BeeRainChallenge / BeehiveTrap; vòng
+## lặp challenge của jungle_hud._process chạy SAU vòng arena nên khi cả hai cùng chạy, bản
+## challenge thắng last-wins). Không có arena/challenge nào chạy → text rỗng, GameHud tự ẩn.
 func _process(_delta: float) -> void:
 	if hud == null:
 		return
+	_poll_counter()
+
+
+## Poll group "arena" rồi "challenge" (last-wins) → một slot counter; tách khỏi `_process`
+## để mỗi vòng poll giữ một trách nhiệm (chuỗi compose sẵn, host không tự đặt chữ).
+func _poll_counter() -> void:
 	var text := ""
 	for a in get_tree().get_nodes_in_group("arena"):
 		if a.get("running") == true:
 			text = "%s – còn %d quái" % [a.get("title"), a.call("remaining")]
+	for c in get_tree().get_nodes_in_group("challenge"):
+		if c.get("running") == true:
+			text = c.call("status_text")
 	hud.set_counter(text)
 
 

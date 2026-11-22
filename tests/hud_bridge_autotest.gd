@@ -21,17 +21,24 @@ extends "res://tests/ui_autotest_base.gd"
 ## [9] call_group add_amber: counter hổ phách cập nhật tổng, banner flash "+N Hổ phách rừng"
 ## 1.2 s CHỈ khi amount > 0 (resync region-travel truyền amount 0 → cập nhật counter, KHÔNG
 ## flash); [10] boss shield — call_group("hud", "set_boss_shield", ...) đổi/khôi
-## phục màu fill gauge boss; host thiếu hud gọi set_boss_shield → guard im lặng.
+## phục màu fill gauge boss; host thiếu hud gọi set_boss_shield → guard im lặng;
+## [11] counter poll group "challenge": stub challenge running → counter nhận
+## chuỗi status_text() compose sẵn; chưa running / dừng / gỡ khỏi cây → ẩn; [12] arena +
+## challenge cùng running → bản quét CUỐI (challenge) thắng — parity last-wins legacy;
+## challenge dừng → counter quay lại text arena; cả hai dừng → ẩn.
 
 const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const HOST_GD := "res://ui/hud/hud_host.gd"
 const STUB_GD := "res://tests/arena_stub.gd"
 const PASSIVE_STUB_GD := "res://tests/passive_stub.gd"
+const CHALLENGE_STUB_GD := "res://tests/challenge_stub.gd"
 
 const HINT_TEXT := "Chém dây leo 2 lần để qua"
 ## Chuỗi mẫu chốt cứng từ legacy (jungle_hud.gd._process) — KHÔNG compose lại trong test.
 const COUNTER_3 := "Đấu trường – còn 3 quái"
 const COUNTER_1 := "Đấu trường – còn 1 quái"
+## Chuỗi mẫu của stub challenge (tests/challenge_stub.gd) — chốt cứng trong test, KHÔNG compose lại.
+const CHALLENGE_TEXT := "Mưa ong - còn 2 giây"
 
 
 func _initialize() -> void:
@@ -242,6 +249,62 @@ func _run() -> void:
 		check(false, "call_group set_boss_shield(true) → fill = shield_color")
 		check(false, "host thiếu hud gọi set_boss_shield → guard, màu không đổi")
 		check(false, "call_group set_boss_shield(false) → khôi phục đúng màu authored")
+
+	# Nhóm [11] CHALLENGE POLL (thêm cuối, không đụng nhóm [1]-[6]): stub challenge
+	# trong group "challenge" mang `running` + `status_text()` compose sẵn (parity
+	# BeeRainChallenge / BeehiveTrap), poll host phải đẩy chuỗi đó vào cùng slot counter.
+	print("[11] counter: poll group \"challenge\" → status_text() compose sẵn; dừng / rời cây → ẩn")
+	var chal_script: Script = load(CHALLENGE_STUB_GD)
+	check(chal_script != null, "load được " + CHALLENGE_STUB_GD)
+	if chal_script == null:
+		_report_and_quit()
+		return
+	var chal: Node = chal_script.new()
+	root.add_child(chal)
+	await frames(2)
+	check(chal.is_in_group("challenge"), "stub challenge vào group \"challenge\" qua _ready của nó")
+	check(not counter.visible, "challenge chưa running → counter vẫn ẩn")
+	chal.set("running", true)
+	await frames(2)
+	check(counter.visible and counter.text == CHALLENGE_TEXT,
+		"challenge running → counter nhận chuỗi status_text() compose sẵn (thực tế \"%s\")" % counter.text)
+	chal.set("running", false)
+	await frames(2)
+	check(not counter.visible and counter.text == "", "challenge dừng → poll đẩy rỗng → counter ẩn")
+	chal.set("running", true)
+	await frames(2)
+	root.remove_child(chal)
+	await frames(2)
+	check(not counter.visible and counter.text == "",
+		"challenge gỡ khỏi cây → rời group → counter ẩn, host không crash")
+	chal.free()
+
+	# Nhóm [12] LAST-WINS (thêm cuối): arena + challenge cùng running → bản quét
+	# CUỐI thắng (vòng lặp challenge chạy SAU vòng arena trong jungle_hud._process); challenge
+	# dừng thì counter quay lại text arena; cả hai dừng → ẩn.
+	print("[12] counter: arena + challenge cùng running → last-wins parity legacy")
+	var arena2: Node = stub_script.new()
+	var chal2: Node = chal_script.new()
+	root.add_child(arena2)
+	root.add_child(chal2)
+	await frames(2)
+	check(arena2.is_in_group("arena") and chal2.is_in_group("challenge"),
+		"stub arena thứ hai + stub challenge thứ hai vào đúng group")
+	arena2.set("running", true)
+	chal2.set("running", true)
+	await frames(2)
+	check(counter.visible and counter.text == CHALLENGE_TEXT,
+		"arena + challenge cùng running → bản quét CUỐI (challenge) thắng — parity last-wins (thực tế \"%s\")" % counter.text)
+	chal2.set("running", false)
+	await frames(2)
+	check(counter.visible and counter.text == COUNTER_3,
+		"challenge dừng, arena vẫn running → counter quay lại text compose arena (thực tế \"%s\")" % counter.text)
+	arena2.set("running", false)
+	await frames(2)
+	check(not counter.visible and counter.text == "",
+		"cả hai dừng → không còn arena/challenge chạy → counter ẩn")
+	arena2.free()
+	chal2.free()
 
 	hud.free()
 	host.free()
