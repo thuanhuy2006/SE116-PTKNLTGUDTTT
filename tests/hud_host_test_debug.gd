@@ -28,14 +28,8 @@ var _passive_full := false
 
 
 func _ready() -> void:
-	# Lưu ý: export node ref của HudHost (hud/player dưới dạng NodePath trong
-	# .tscn) KHÔNG tự resolve trong 4.7 — host._ready chạy với ref null nên bind() tự gọi bị
-	# bỏ qua. Root debug scene gán ref TAY rồi gọi bind() (idempotent qua _bound, gọi lại
-	# khi ref đã resolve là no-op).
-	var host: HudHost = $HudHost
-	host.hud = $HUD/GameHud
-	host.player = $Foxy3D
-	host.bind()
+	# HudHost tự bind trong _ready() của nó: export kiểu Node trong .tscn chỉ resolve khi header
+	# node có node_paths=PackedStringArray("hud", "player") — scene này đã khai báo.
 	_scratch_demo.call_deferred()
 
 
