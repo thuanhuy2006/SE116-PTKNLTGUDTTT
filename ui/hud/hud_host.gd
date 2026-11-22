@@ -42,10 +42,17 @@ func _ready() -> void:
 ##   `set_ultimate_charge`: gauge giữa hiển thị Nội Tại. Đẩy giá trị khởi tạo
 ##   một lần lúc bind vì signal chỉ phát khi giá trị ĐỔI (không thì gauge kẹt preview 0/100
 ##   đến lần tiêu/hồi đầu). Player không khai báo signal thì bỏ qua nguồn này, không lỗi.
+## - `AmberPickup.total` (static, giữ qua các màn) → `set_amber_total` một lần lúc bind:
+##   parity legacy HUD lúc `_ready` (nhãn "Hổ phách rừng: N" hiện ngay từ đầu màn, kể cả 0;
+##   trước đây chỉ hiện sau lần nhặt đầu tiên).
 func bind() -> void:
 	if _bound or hud == null or player == null:
 		return
 	_bound = true
+
+	# Tổng hổ phách hiện hành (static, số nguyên) — đẩy trước các nguồn signal để màn hình
+	# không trống ở khung đầu; `set_amber_total` tự hiện nhãn.
+	hud.set_amber_total(AmberPickup.total)
 
 	var health := player.get_node_or_null("Health")
 	if health != null and health.has_signal("changed"):
@@ -112,3 +119,17 @@ func _process(_delta: float) -> void:
 		if a.get("running") == true:
 			text = "%s – còn %d quái" % [a.get("title"), a.call("remaining")]
 	hud.set_counter(text)
+
+
+## ── cầu nối legacy add_amber ────────────────────────────────────────
+
+## Parity legacy jungle_hud.add_amber: đẩy tổng mới sang counter hổ phách; flash băng tin
+## "+N Hổ phách rừng" 1.2 s CHỈ khi amount > 0 — call site resync region-travel
+## (components/region_travel.gd) truyền amount 0 để đồng bộ lại tổng khi về khu và KHÔNG được
+## flash. Guard `hud == null` cùng quy tắc ba phương thức cầu nối phía trên.
+func add_amber(amount: int, total: int) -> void:
+	if hud == null:
+		return
+	hud.set_amber_total(total)
+	if amount > 0:
+		hud.set_message("+%d Hổ phách rừng" % amount, 1.2)

@@ -134,3 +134,18 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 8
 text = "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
+
+[node name="Amber" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 0
+offset_left = 11.988
+offset_top = 95.9688
+offset_right = 311.988
+offset_bottom = 123.9688
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 10

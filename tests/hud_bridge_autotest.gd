@@ -17,7 +17,10 @@ extends "res://tests/ui_autotest_base.gd"
 ## → ẩn; [6] host thiếu hud ref: _ready + các lời gọi không crash (guard null); [7] passive
 ## host nối player.passive_changed → set_ultimate_charge KHI player khai báo
 ## signal và đẩy giá trị khởi tạo lúc bind (gauge 4/20 ngay trước lần đổi đầu); [8] player
-## THƯỜNG (Node3D, không khai báo signal) → gauge giữ nguyên preview 0/100, bind không lỗi.
+## THƯỜNG (Node3D, không khai báo signal) → gauge giữ nguyên preview 0/100, bind không lỗi;
+## [9] call_group add_amber: counter hổ phách cập nhật tổng, banner flash "+N Hổ phách rừng"
+## 1.2 s CHỈ khi amount > 0 (resync region-travel truyền amount 0 → cập nhật counter, KHÔNG
+## flash).
 
 const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const HOST_GD := "res://ui/hud/hud_host.gd"
@@ -189,6 +192,29 @@ func _run() -> void:
 		check(ult4.get("value") == 0.0 and ult4.get("max_value") == 100.0,
 			"player thường: gauge KHÔNG bị đụng — giữ preview 0/100 (thực tế %s/%s)"
 			% [ult4.get("value"), ult4.get("max_value")])
+	print("[9] call_group add_amber: counter cập nhật tổng, flash chỉ khi amount > 0")
+	var amber := hud.get_node_or_null("%Amber") as Label
+	check(amber != null, "bề mặt chữ %Amber resolve")
+	if amber == null:
+		_report_and_quit()
+		return
+	check(amber.visible and amber.text == "Hổ phách rừng: 0",
+		"bind đẩy tổng hiện hành → nhãn hiện 0 ngay từ đầu màn (parity legacy _ready)")
+	call_group("hud", "add_amber", 3, 17)
+	check(amber.visible and amber.text == "Hổ phách rừng: 17",
+		"add_amber(3, 17) → counter hổ phách hiện tổng 17 (thực tế \"%s\")" % amber.text)
+	check(banner.text == "+3 Hổ phách rừng" and banner.modulate.a >= 0.99,
+		"add_amber(3, 17) → banner flash '+3 Hổ phách rừng' alpha đầy (thực tế \"%s\" alpha %.3f)"
+			% [banner.text, banner.modulate.a])
+	await frames(90)
+	check(banner.modulate.a == 0.0, "90 khung (1.5 s): banner 1.2 s mờ xong hẳn (thực tế %.3f)" % banner.modulate.a)
+	call_group("hud", "add_amber", 0, 17)
+	check(amber.visible and amber.text == "Hổ phách rừng: 17",
+		"add_amber(0, 17) → counter VẪN cập nhật tổng 17 (resync region-travel)")
+	await frames(2)
+	check(banner.text == "+3 Hổ phách rừng" and banner.modulate.a == 0.0,
+		"add_amber(0, 17) → KHÔNG flash: banner giữ text cũ, alpha vẫn 0 (thực tế \"%s\" alpha %.3f)"
+			% [banner.text, banner.modulate.a])
 
 	hud.free()
 	host.free()

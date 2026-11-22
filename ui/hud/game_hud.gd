@@ -47,6 +47,12 @@ const TEXT_MARGIN_RATIO := 0.0185
 	set(v):
 		footer_font_ratio = v
 		refresh_layout()
+## Cỡ chữ counter hổ phách theo tỷ lệ chiều cao viewport
+## (legacy @1080p: 17 → parity jungle_hud `_amber`).
+@export var amber_font_ratio: float = 0.0157:
+	set(v):
+		amber_font_ratio = v
+		refresh_layout()
 @export var day_texture: Texture2D = null:
 	set(v):
 		day_texture = v
@@ -88,6 +94,8 @@ const TEXT_MARGIN_RATIO := 0.0185
 @onready var _banner: MessageBanner = %MessageBanner
 @onready var _hint: Label = %Hint
 @onready var _footer: Label = %KeyFooter
+## Counter hổ phách: bề mặt chữ thứ năm, authored trong scene dưới cụm trái-trên.
+@onready var _amber: Label = %Amber
 
 ## Indicator do `indicator_path` trỏ tới; giải lại được khi đường dẫn đổi (setter ở trên).
 var _indicator: CircularFrameWidget
@@ -156,6 +164,11 @@ func refresh_layout() -> void:
 	_footer.add_theme_font_size_override("font_size", maxi(1, roundi(footer_font_ratio * h)))
 	_footer.offset_left = TEXT_MARGIN_RATIO * h
 	_footer.offset_bottom = -TEXT_MARGIN_RATIO * h
+	# Counter hổ phách: cỡ chữ theo tỷ lệ; vị trí dưới cụm trái-trên (parity legacy
+	# "_amber" trên-trái nhưng cụm PlayerCluster chiếm chỗ) — đọc rect ĐÃ giải của cụm cùng lề.
+	_amber.add_theme_font_size_override("font_size", maxi(1, roundi(amber_font_ratio * h)))
+	_amber.offset_left = TEXT_MARGIN_RATIO * h
+	_amber.offset_top = _cluster.position.y + _cluster.size.y + TEXT_MARGIN_RATIO * h
 
 
 ## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).
@@ -259,3 +272,14 @@ func hide_hint(text: String) -> void:
 ## Đăng ký nguồn theo bảng hợp đồng (ủy quyền cho HudContract.bind — ADR 0002).
 func bind_event_source(source: Object) -> void:
 	HudContract.bind(self, source)
+
+
+## ── counter hổ phách ────────────────────────────────────────────────────────────────
+
+## Counter hổ phách (parity legacy jungle_hud `_amber`): nhận CHỈ TỔNG rồi hiển thị — component
+## THỤ ĐỘNG, không biết lượng tăng và không tự flash; máy chủ (hud_host.gd) quyết định lúc nào
+## đẩy tổng (pickup / resync qua cầu nhóm) và lúc nào flash băng tin. Mọi tổng đều hiện, kể cả 0
+## (parity legacy: nhãn luôn hiện tổng hiện hành sau lần đẩy đầu).
+func set_amber_total(total: int) -> void:
+	_amber.text = "Hổ phách rừng: %d" % total
+	_amber.visible = true
