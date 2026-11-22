@@ -84,16 +84,16 @@ func _on_player_fell(body: Node3D) -> void:
 	if is_respawning:
 		return
 	is_respawning = true
-
+	
 	if body is CharacterBody3D:
 		body.velocity = Vector3.ZERO
 	body.set_physics_process(false)
 	body.hide()
-
+		
 	await get_tree().create_timer(respawn_delay).timeout
 	if not is_inside_tree():
 		return
-
+		
 	if restart_on_death and get_tree().current_scene == self:
 		get_tree().call_group("hud", "flash_message", "Thất bại – chơi lại từ đầu màn", 1.6)
 		var sm := _save_manager()
