@@ -110,7 +110,8 @@
 [ext_resource type="PackedScene" uid="uid://ir8fhgaqxea7" path="res://assets/models/checkpoint/checkpoint.tscn" id="109_daknr"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_hint_stone.tscn" id="110_g4dx2"]
 [ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="111_fuy2p"]
-[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="112_xppwg"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="112_hudui"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="114_hudhost"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="113_kxrr4"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_dnjjy"]
@@ -5543,9 +5544,16 @@ shape = SubResource("BoxShape3D_6ocux")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -92, 3.3, 48)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1392052954]
-script = ExtResource("112_xppwg")
+
+[node name="GameHud" parent="HUD" unique_id=1142537691 instance=ExtResource("112_hudui")]
+
+[node name="HudHost" type="Node" parent="." unique_id=1907334782 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("114_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("113_kxrr4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -92, 3.3, 48)
 max_health = 100
 base_movement_speed = 9.0
+show_passive_hud = false
