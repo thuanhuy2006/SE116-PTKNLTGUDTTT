@@ -40,15 +40,20 @@ var _level_index: int = 1
 	set(v):
 		configure_level(v)
 
+var _is_orange_mode: bool = false
+
 @export var is_orange_mode: bool = false:
+	get:
+		return _is_orange_mode
 	set(v):
-		is_orange_mode = v
-		_update_switches_visual()
-		mode_changed.emit(is_orange_mode)
+		_is_orange_mode = v
+		_update_switches_visual(false)
+		mode_changed.emit(_is_orange_mode)
 
 var _fixed_rails_group: Node3D
 var _orange_rails_group: Node3D
 var _inactive_rails_group: Node3D
+var _switch_tween: Tween
 
 var _fixed_edges := {}
 var _orange_edges := {}
@@ -70,13 +75,7 @@ func _ready() -> void:
 	else:
 		_build_rail_visuals()
 	_visuals_built = true
-	_update_switches_visual()
-
-	var dn: Node = get_node_or_null("/root/DayNight") if is_inside_tree() else null
-	if dn != null:
-		if dn.has_signal("time_changed"):
-			dn.connect("time_changed", Callable(self, "_on_day_night_changed"))
-		is_orange_mode = not bool(dn.get("is_night"))
+	_update_switches_visual(false)
 
 
 func build_for_editor() -> void:
@@ -196,14 +195,19 @@ func get_inactive_color() -> Color:
 	return Color(0.95, 0.20, 0.64)     # Hồng Magenta
 
 
-func set_night_state(night: bool, animate: bool = false) -> void:
-	is_orange_mode = not night
+func set_rail_mode(orange: bool, animate: bool = false) -> void:
+	_is_orange_mode = orange
 	_update_switches_visual(animate)
+	mode_changed.emit(_is_orange_mode)
 
 
-func _on_day_night_changed(is_night: bool) -> void:
-	is_orange_mode = not is_night
-	_update_switches_visual(true)
+func toggle_rail_mode(animate: bool = true) -> bool:
+	set_rail_mode(not _is_orange_mode, animate)
+	return _is_orange_mode
+
+
+func set_night_state(night: bool, animate: bool = false) -> void:
+	set_rail_mode(not night, animate)
 
 
 func grid_to_world(cell: Vector2i, y: float = 0.0) -> Vector3:
@@ -215,6 +219,16 @@ func world_to_grid(world_pos: Vector3) -> Vector2i:
 		int(round(world_pos.x / cell_size)),
 		int(round(world_pos.z / cell_size))
 	)
+
+
+func grid_to_global(cell: Vector2i, y: float = 0.0) -> Vector3:
+	var local_pos := grid_to_world(cell, y)
+	return to_global(local_pos) if is_inside_tree() else local_pos
+
+
+func global_to_grid(world_pos: Vector3) -> Vector2i:
+	var local_pos := to_local(world_pos) if is_inside_tree() else world_pos
+	return world_to_grid(local_pos)
 
 
 func cell_to_world(cell: Vector2i, y: float = 0.0) -> Vector3:
@@ -765,24 +779,49 @@ func _instantiate_piece(parent: Node3D, kit_prefix: String, piece_type: String, 
 	return inst
 
 
+func _get_piece_base_rot_y(node: Node3D) -> float:
+	if not node.has_meta(&"base_rot_y"):
+		node.set_meta(&"base_rot_y", node.rotation_degrees.y)
+	return float(node.get_meta(&"base_rot_y"))
+
+
 func _update_switches_visual(animate: bool = false) -> void:
 	if _orange_rails_group == null or _inactive_rails_group == null:
 		return
 
-	var orange_target_y: float = 0.0 if is_orange_mode else -0.085
-	var inactive_target_y: float = -0.085 if is_orange_mode else 0.0
+	if _switch_tween != null and _switch_tween.is_valid():
+		_switch_tween.kill()
+
+	var orange_target_y: float = 0.0 if _is_orange_mode else -0.085
+	var inactive_target_y: float = -0.085 if _is_orange_mode else 0.0
 
 	if animate and is_inside_tree():
-		var t := create_tween()
-		t.set_parallel(true)
-		t.tween_property(_orange_rails_group, "position:y", orange_target_y, 0.25)
-		t.tween_property(_inactive_rails_group, "position:y", inactive_target_y, 0.25)
+		_switch_tween = create_tween().set_parallel(true)
+		_switch_tween.tween_property(_orange_rails_group, "position:y", orange_target_y, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_switch_tween.tween_property(_inactive_rails_group, "position:y", inactive_target_y, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		var active_grp := _orange_rails_group if _is_orange_mode else _inactive_rails_group
+		var passive_grp := _inactive_rails_group if _is_orange_mode else _orange_rails_group
+		for ch in active_grp.get_children():
+			if ch is Node3D:
+				var node := ch as Node3D
+				var base_y := _get_piece_base_rot_y(node)
+				node.rotation_degrees.y = base_y - 90.0
+				_switch_tween.tween_property(node, "rotation_degrees:y", base_y, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for ch in passive_grp.get_children():
+			if ch is Node3D:
+				var node := ch as Node3D
+				node.rotation_degrees.y = _get_piece_base_rot_y(node)
 	else:
 		_orange_rails_group.position.y = orange_target_y
 		_inactive_rails_group.position.y = inactive_target_y
+		for grp: Node3D in [_orange_rails_group, _inactive_rails_group]:
+			for ch in grp.get_children():
+				if ch is Node3D:
+					var node := ch as Node3D
+					node.rotation_degrees.y = _get_piece_base_rot_y(node)
 
-	_update_group_opacity(_orange_rails_group, is_orange_mode)
-	_update_group_opacity(_inactive_rails_group, not is_orange_mode)
+	_update_group_opacity(_orange_rails_group, _is_orange_mode)
+	_update_group_opacity(_inactive_rails_group, not _is_orange_mode)
 
 
 func _update_group_opacity(grp: Node3D, is_active: bool) -> void:

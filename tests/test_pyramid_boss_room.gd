@@ -67,16 +67,23 @@ func _test_desert_doorway_transition_wall() -> void:
 	if portal != null and player != null:
 		_assert(portal.find_children("*", "MeshInstance3D", true, false).is_empty(),
 			"NextMapPortalGoal là tường vô hình (không còn khối portal MeshInstance3D)")
+		_assert(portal.global_position.distance_to(Vector3(115.0, 7.0, -4.0)) < 0.25,
+			"NextMapPortalGoal đặt ngay sau cửa hầm (115, 7, -4 — rút ~80%% quãng đường), thực tế %s" % str(portal.global_position))
+		_assert(not portal.is_in_group("level_goal"),
+			"NextMapPortalGoal không thuộc group level_goal (không kích hoạt level_completed / menu chọn màn)")
 		_assert(String(portal.get("target_scene_path")) == BOSS_ROOM_SCENE,
 			"Tường vô hình trỏ đúng sang %s" % BOSS_ROOM_SCENE)
 		portal.set("auto_change_scene", false)
-		var state := {"reached": false}
+		var state := {"reached": false, "level_completed": false}
 		portal.connect("reached", func() -> void: state["reached"] = true)
+		if scene.has_signal("level_completed"):
+			scene.connect("level_completed", func() -> void: state["level_completed"] = true)
 
 		player.global_position = portal.global_position + Vector3(0.0, 0.2, 0.0)
 		for _f in range(6):
 			await physics_frame
-		_assert(state["reached"] == true, "Khi Player bước qua cửa hầm chạm tường vô hình -> phát signal reached!")
+		_assert(state["reached"] == true and state["level_completed"] == false,
+			"Khi Player bước qua cửa hầm chạm tường vô hình -> phát signal reached và KHÔNG kích hoạt level_completed!")
 
 	root.remove_child(scene)
 	scene.queue_free()

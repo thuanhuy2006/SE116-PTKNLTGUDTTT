@@ -21,13 +21,14 @@ const S_CAVE_ROOF_FADER := preload("res://components/puzzle/cave_roof_fader.gd")
 
 const QUIZ1_SCENE := preload("res://levels/desert/rail_puzzle/quiz_1.tscn")
 const QUIZ2_SCENE := preload("res://levels/desert/rail_puzzle/quiz_2.tscn")
-const PURPLE_GATE_SCENE := preload("res://entities/objects/desert/purple_ancient_gate.tscn")
 const BOULDER_SCENE := preload("res://entities/objects/desert/sandstone_boulder.tscn")
 const PILLAR_SCENE := preload("res://entities/objects/desert/sandstone_pillar.tscn")
+const RUIN_PILLAR_SCENE := preload("res://entities/objects/desert/ruin_pillar.tscn")
 const CHECKPOINT_SCENE := preload("res://assets/models/checkpoint/checkpoint.tscn")
 const SUN_MOON_TOTEM_SCENE := preload("res://entities/objects/desert/sun_moon_totem.tscn")
 const PYRAMID_TORCH_SCENE := preload("res://entities/objects/desert/pyramid_torch.tscn")
-const PYRAMID_STATUE_SCENE := preload("res://entities/objects/desert/pyramid_statue.tscn")
+const PYRAMID_SPHINX_SCENE := preload("res://entities/objects/desert/pyramid_sphinx.tscn")
+const PYRAMID_SEALED_DOOR_SCENE := preload("res://entities/objects/desert/pyramid_sealed_door.tscn")
 const LOTUS_SCENE_PATH := "res://entities/objects/desert/desert_lotus.tscn"
 const BROKEN_PIER_SCENE := preload("res://entities/objects/desert/broken_wooden_pier.tscn")
 const STEPPING_STONE_CYAN_PATH := "res://entities/objects/desert/stepping_stone_cyan.tscn"
@@ -52,6 +53,25 @@ const DESERT_VAULT_PLINTH_SCENE := preload("res://entities/objects/desert/desert
 const DESERT_WEAPON_WINDMILL_SCENE := preload("res://entities/objects/desert/desert_weapon_windmill.tscn")
 const DESERT_WEAPON_STAKE_SCENE := preload("res://entities/objects/desert/desert_weapon_stake.tscn")
 const DESERT_WEAPON_TARGET_SCENE := preload("res://entities/objects/desert/desert_weapon_target.tscn")
+const DESERT_SWORD_SEAL_SCENE := preload("res://entities/objects/desert/desert_sword_seal.tscn")
+const DESERT_QUARRY_CRANE_SCENE := preload("res://entities/objects/desert/desert_quarry_crane.tscn")
+const SANDSTONE_ARCH_SCENE := preload("res://entities/objects/desert/sandstone_arch.tscn")
+const TORN_TENT_LARGE_SCENE := preload("res://entities/objects/desert/torn_tent_large.tscn")
+const TORN_TENT_SMALL_SCENE := preload("res://entities/objects/desert/torn_tent_small.tscn")
+const CAMPFIRE_SCENE := preload("res://entities/objects/desert/desert_extinguished_campfire.tscn")
+const RUINED_HOUSE_A_SCENE := preload("res://entities/objects/desert/ruined_house_a.tscn")
+const RUINED_HOUSE_B_SCENE := preload("res://entities/objects/desert/ruined_house_b.tscn")
+const CART_EMPTY_SCENE := preload("res://entities/objects/desert/desert_cart_empty.tscn")
+const CART_BARREL_SCENE := preload("res://entities/objects/desert/desert_cart_barrel.tscn")
+const CART_SUPPLIES_SCENE := preload("res://entities/objects/desert/desert_cart_supplies.tscn")
+const BARREL_STACK_SCENE := preload("res://entities/objects/desert/desert_barrel_stack.tscn")
+const RUINED_CRATES_SCENE := preload("res://entities/objects/desert/desert_ruined_crates.tscn")
+const SUPPLY_PILE_SCENE := preload("res://entities/objects/desert/desert_supply_pile.tscn")
+const POTTERY_GROUP_SCENE := preload("res://entities/objects/desert/desert_pottery_group.tscn")
+const BROKEN_FENCE_SCENE := preload("res://entities/objects/desert/desert_broken_fence.tscn")
+const PYRAMID_SARCOPHAGUS_SCENE := preload("res://entities/objects/desert/pyramid_sarcophagus.tscn")
+const PYRAMID_CANOPIC_SCENE := preload("res://entities/objects/desert/pyramid_canopic_jars.tscn")
+const DESERT_SKULL_SCENE := preload("res://entities/objects/desert/desert_skull.tscn")
 const ARENA_WALL_CURVED_SCENE := preload("res://entities/objects/desert/arena_wall_curved.tscn")
 const ARENA_WALL_CURVED_HALF_SCENE := preload("res://entities/objects/desert/arena_wall_curved_half.tscn")
 const ARENA_WALL_CURVED_SHOULDER_SCENE := preload("res://entities/objects/desert/arena_wall_curved_shoulder.tscn")
@@ -85,7 +105,6 @@ const GOLD_CHEST_LOCKED_SCENE := preload("res://entities/objects/chests/gold_che
 
 const S_SAND_GEYSER_SOURCE := true
 const S_SOURCE_BRIDGE := preload("res://components/puzzle/source_driven_bridge.gd")
-const S_SANDSTORM_BARRIER := preload("res://components/puzzle/sandstorm_barrier.gd")
 const S_ROOT_GATE := preload("res://components/puzzle/root_gate.gd")
 const S_ARENA := preload("res://components/arena_encounter.gd")
 const S_DAY_NIGHT_ZONE := preload("res://components/day_night_zone.gd")
@@ -163,9 +182,6 @@ func _build_quizzes_and_grand_gate() -> void:
 	quiz1.set("embedded_mode", true)
 	_add(_quizzes, quiz1)
 
-	# DayNightZone cho hố Quiz 1
-	_day_night_zone(_quizzes, "Quiz1Zone", Vector3(74.0, 6.8, -28.0), Vector3(28.0, 12.0, 28.0), "Hố Câu Đố 1", false)
-
 	# 2. Quiz 2 Pit (center (74, 20), floor y = 5.8m)
 	var quiz2: Node3D = QUIZ2_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	quiz2.name = "Quiz2"
@@ -173,65 +189,16 @@ func _build_quizzes_and_grand_gate() -> void:
 	quiz2.set("embedded_mode", true)
 	_add(_quizzes, quiz2)
 
-	# DayNightZone cho hố Quiz 2
-	_day_night_zone(_quizzes, "Quiz2Zone", Vector3(74.0, 6.8, 20.0), Vector3(28.0, 12.0, 28.0), "Hố Câu Đố 2", false)
+	# 3. Cửa Đá Đôi Phong Ấn ngay lối vào Kim Tự Tháp (X=113.2, Z=-4.0, mặt chính quay Tây -X)
+	var sealed_door: Node3D = PYRAMID_SEALED_DOOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	sealed_door.name = "PyramidSealedDoor"
+	sealed_door.position = Vector3(113.2, 7.0, -4.0)
+	sealed_door.rotation.y = PI * 0.5
+	_add(_quizzes, sealed_door)
 
-	# 3. PyramidApproachGrandGate tại (92, -4), y = 7.0m
-	var gate_group := _group(_quizzes, "PyramidApproachGrandGate")
-	gate_group.position = Vector3(92.0, 7.0, -4.0)
-
-	# Cổng đá vòm tím (rotation.y = PI / 2 để trải ngang trục Z)
-	var arch: Node3D = PURPLE_GATE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	arch.name = "VisualArch"
-	arch.rotation.y = PI * 0.5
-	_add(gate_group, arch)
-
-	# Rào chắn RootGate bên trong vòm cổng
-	var barrier := _root_gate(
-		gate_group,
-		"PyramidApproachBarrier",
-		Vector3.ZERO,
-		PI * 0.5,
-		3.8,
-		4.5,
-		[quiz1, quiz2],
-		true,
-		true,
-		4.2
-	)
-
-	# Bức màn bão cát cổ đại bao kín 2 cánh Đại Cổng và chu vi chân Đại Kim Tự Tháp 3x (chống đi vòng)
-	var sandstorm := S_SANDSTORM_BARRIER.new() as Node3D
-	sandstorm.name = "PyramidSandstormBarrier"
-	sandstorm.call("build_perimeter", [
-		Rect2(0.0, -21.725, 1.0, 37.55),   # Cánh Tây-Bắc từ cột cổng (-2.95) tới z = -40.5 (world -44.5)
-		Rect2(0.0, 20.725, 1.0, 35.55),    # Cánh Tây-Nam từ cột cổng (+2.95) tới z = +38.5 (world +34.5)
-		Rect2(54.0, -40.5, 108.0, 1.0),    # Mặt Bắc chu vi Kim Tự Tháp (world x in [92..200], z = -44.5)
-		Rect2(54.0, 38.5, 108.0, 1.0),     # Mặt Nam chu vi Kim Tự Tháp (world x in [92..200], z = +34.5)
-		Rect2(108.0, -1.0, 1.0, 80.0),     # Mặt Đông chu vi Kim Tự Tháp (world x = 200)
-	])
-	_add(gate_group, sandstorm)
-
-	# 2 Ngọn đuốc Brazier đặt hai bên đại lộ
-	var brazier1 := _brazier(_quizzes, "Quiz1SolvedBrazier", BUILDER.p_at(90.0, -10.0))
-	var brazier2 := _brazier(_quizzes, "Quiz2SolvedBrazier", BUILDER.p_at(90.0, 2.0))
-
-	# Trang trí Tiền Sảnh Đại Kim Tự Tháp (tượng Pharaoh & đuốc dẫn vào cửa hầm phía Tây)
+	# Tiền sảnh Kim Tự Tháp: 2 Đuốc sát cửa hầm & 2 Tượng Đại Nhân Sư đối xứng hai cánh Bắc/Nam
 	var forecourt := _group(_quizzes, "PyramidForecourtDecor")
-	for st_spec in [
-		["ForecourtStatue_NW", Vector3(99.0, 7.0, -10.5), 0.0],
-		["ForecourtStatue_SW", Vector3(99.0, 7.0, 2.5), PI],
-		["ForecourtStatue_NE", Vector3(105.0, 7.0, -10.5), 0.0],
-		["ForecourtStatue_SE", Vector3(105.0, 7.0, 2.5), PI],
-	]:
-		var statue := PYRAMID_STATUE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-		statue.name = String(st_spec[0])
-		statue.position = st_spec[1]
-		statue.rotation.y = float(st_spec[2])
-		_add(forecourt, statue)
 	for ft_spec in [
-		["ForecourtTorch_WN", Vector3(96.5, 7.0, -8.5)],
-		["ForecourtTorch_WS", Vector3(96.5, 7.0, 0.5)],
 		["ForecourtTorch_EN", Vector3(110.5, 7.0, -8.5)],
 		["ForecourtTorch_ES", Vector3(110.5, 7.0, 0.5)],
 	]:
@@ -240,16 +207,24 @@ func _build_quizzes_and_grand_gate() -> void:
 		ftorch.position = ft_spec[1]
 		_add(forecourt, ftorch)
 
-	# Controller điều khiển mở cổng & tan bão cát
+	for sx_spec in [
+		["PyramidSphinx_North", Vector3(104.0, 7.0, -22.0), PI * 0.5],
+		["PyramidSphinx_South", Vector3(104.0, 7.0, 14.0), PI * 0.5],
+	]:
+		var sphinx := PYRAMID_SPHINX_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+		sphinx.name = String(sx_spec[0])
+		sphinx.position = sx_spec[1]
+		sphinx.rotation.y = float(sx_spec[2])
+		sphinx.scale = Vector3.ONE * 1.5
+		_add(forecourt, sphinx)
+
+	# Controller điều khiển cầu lửa & mở cửa Kim Tự Tháp khi giải Quiz 1 + Quiz 2
 	var ctrl: Node3D = S_GATE_CONTROLLER.new()
 	ctrl.name = "PyramidGateController"
 	_add(_quizzes, ctrl)
 	ctrl.set("quiz1_path", ctrl.get_path_to(quiz1))
 	ctrl.set("quiz2_path", ctrl.get_path_to(quiz2))
-	ctrl.set("gate_path", ctrl.get_path_to(barrier))
-	ctrl.set("sandstorm_path", ctrl.get_path_to(sandstorm))
-	ctrl.set("brazier1_path", ctrl.get_path_to(brazier1))
-	ctrl.set("brazier2_path", ctrl.get_path_to(brazier2))
+	ctrl.set("gate_path", ctrl.get_path_to(sealed_door))
 
 
 # =====================================================================
@@ -346,10 +321,10 @@ func _build_arenas() -> void:
 	var a05_chest := _chest(_arenas, "Chest_Arena05", a05_chest_pos, 35, true, "Rương Cao Nguyên Tàn Tích", true, [], "", "gold")
 	_set_nodepath_array(a05, "reward_gates", [a05_chest])
 
-	# Tường vô hình chuyển cảnh vào phòng Boss riêng bên trong cửa hầm phía Tây của Kim Tự Tháp (122.0, 7.0, -4.0)
+	# Tường vô hình chuyển cảnh vào phòng Boss riêng ngay sau cửa hầm phía Tây của Kim Tự Tháp (115.0, 7.0, -4.0 — rút ~80% quãng đường từ cửa 113.2)
 	var goal := Area3D.new()
 	goal.name = "NextMapPortalGoal"
-	goal.position = Vector3(122.0, 7.0, -4.0)
+	goal.position = Vector3(115.0, 7.0, -4.0)
 	goal.collision_layer = 0
 	goal.collision_mask = 3
 	goal.set_script(S_PYRAMID_BOSS_PORTAL)
@@ -421,23 +396,23 @@ func _build_arenas() -> void:
 
 	# Stage 1: Tạm gỡ Arena10_DapNuiBac và Arena11_HoThuongNguon (cùng rương, hạt giống, hổ phách) trước khi thiết kế lại quái và phần thưởng vùng Tây Bắc ở Stage 3.
 
-	# 12. Arena12_ThacNuocDen ((-4, -50), Thác Nước Đền Cổ)
-	var a12 := _arena(_arenas, "Arena12_ThacNuocDen", BUILDER.p_at(-4.0, -50.0), 7.5, "Thác Nước Đền Cổ")
+	# 12. Arena12_ThacNuocDen ((-1, -38.5), Chiếu nghỉ dưới h=4 bên trái nơi đã bỏ cầu thang cũ; rương đặt trên thềm phẳng y=9.0m tại (-6.5, -38.5))
+	var a12 := _arena(_arenas, "Arena12_ThacNuocDen", BUILDER.p_at(-1.0, -38.5), 6.5, "Thềm Dưới Thác Đền")
 	var w1_12 := a12.get_node("Wave1")
-	_enemy(w1_12, S_BEE, Vector3(-2.5, 1.6, 0.0), 0.0, false)
-	_enemy(w1_12, S_BEE, Vector3(2.5, 1.6, 0.0), PI, false)
-	_enemy(w1_12, S_SPIDER, Vector3(-2.0, 0.05, 2.5), PI, false)
-	_enemy(w1_12, S_SPIDER, Vector3(2.0, 0.05, 2.5), PI, false)
+	_enemy(w1_12, S_BEE, Vector3(-2.2, 1.6, -1.2), 0.0, false)
+	_enemy(w1_12, S_BEE, Vector3(2.2, 1.6, -1.2), PI, false)
+	_enemy(w1_12, S_SPIDER, Vector3(-1.8, 0.05, 1.8), PI, false)
+	_enemy(w1_12, S_SPIDER, Vector3(1.8, 0.05, 1.8), PI, false)
 	var w2_12 := a12.get_node("Wave2")
-	_enemy(w2_12, S_BEETLE, Vector3(-2.5, 0.05, 1.0), 0.0, false)
-	_enemy(w2_12, S_BEETLE, Vector3(2.5, 0.05, 1.0), 0.0, false)
-	_enemy(w2_12, S_WOLF, Vector3(0.0, 0.05, 2.8), PI, false)
-	var a12_chest_pos := BUILDER.p_at(-4.0, -56.2)
+	_enemy(w2_12, S_BEETLE, Vector3(-2.2, 0.05, 0.8), 0.0, false)
+	_enemy(w2_12, S_BEETLE, Vector3(2.2, 0.05, 0.8), 0.0, false)
+	_enemy(w2_12, S_WOLF, Vector3(0.0, 0.05, 2.2), PI, false)
+	var a12_chest_pos := BUILDER.p_at(-6.5, -38.5)
 	_vault_plinth(_arenas, "Arena12Vault", a12_chest_pos)
 	var a12_chest := _chest(_arenas, "Chest_Arena12", a12_chest_pos, 35, true, "Rương Thác Nước Đền", true, [], "", "gold")
 	_set_nodepath_array(a12, "reward_gates", [a12_chest])
-	_amber(_arenas, "Amber_Arena12_1", BUILDER.p_at(-5.8, -56.2), 5)
-	_amber(_arenas, "Amber_Arena12_2", BUILDER.p_at(-2.2, -56.2), 5)
+	_amber(_arenas, "Amber_Arena12_1", BUILDER.p_at(-6.5, -40.3), 5)
+	_amber(_arenas, "Amber_Arena12_2", BUILDER.p_at(-6.5, -36.7), 5)
 
 	# 13. Arena13_DinhVongCanh ((14, -90), Đỉnh Vọng Cảnh)
 	var a13 := _arena(_arenas, "Arena13_DinhVongCanh", BUILDER.p_at(14.0, -90.0), 8.5, "Đỉnh Vọng Cảnh")
@@ -500,7 +475,7 @@ func _build_main_puzzles() -> void:
 	w_tent.rotation.y = deg_to_rad(-45.0)
 	var w_avenue := _chest(_main_puzzles, "Chest_AvenueGuard", BUILDER.p_at(68.0, -7.5), 15, false, "Rương Gỗ Đại Lộ", false, [], "", "wood")
 	w_avenue.rotation.y = deg_to_rad(-90.0)
-	_chest(_main_puzzles, "Chest_TempleApproach", BUILDER.p_at(5.0, -39.5), 15, false, "Rương Gỗ Thềm Đền", false, [], "", "wood")
+	_chest(_main_puzzles, "Chest_TempleApproach", BUILDER.p_at(22.5, -44.8), 15, false, "Rương Gỗ Tiền Sảnh Đền", false, [], "", "wood")
 
 	# 2. Puzzle02_WatchtowerLightBeam ((-22.5, 2.5) trên ThapCanhCo, y = 9.0m)
 	# Mirror (-28.5, -2.5) & Obelisk (-16.0, -2.5) thẳng hàng Đông-Tây phía Bắc Tháp Canh trên nền phẳng h=4!
@@ -532,52 +507,37 @@ func _build_main_puzzles() -> void:
 	_chest(p02, "Chest_Watchtower", v02_pos, 20, false, "Rương Tháp Canh", true, [obelisk02], "Chiếu tia sáng vào Bia Ánh Sáng để mở phong ấn!", "silver")
 	_seed(p02, "Seed_Watchtower", Vector3(7.0, 0.0, 3.3))
 
-	# 3. Puzzle03_TempleTorchHieroglyph ((14, -68) trên DenCoSaThach, y = 13.0m)
+	# 3. Puzzle03_TempleTorchHieroglyph ((14, -68.5) trên DenCoSaThach, y = 13.0m):
+	#    Đền Cổ Pylon Ai Cập cỡ lớn + Câu đố Kiếm & Búa (Đập đá nứt + Chém đứt 2 Trụ Dây Bùa Kiếm -> mở Rương Di Vật trên Bệ Thờ nội điện)
 	var p03 := _group(_main_puzzles, "Puzzle03_TempleTorchHieroglyph")
-	p03.position = Vector3(14.0, 13.0, -68.0)
-	_day_night_zone(p03, "TempleZone", Vector3.ZERO, Vector3(36.0, 16.0, 32.0), "Đền Cổ Sa Thạch", false)
-
-	var totem03: Node3D = SUN_MOON_TOTEM_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	totem03.name = "TempleTotem"
-	totem03.position = Vector3(10.5, 0.0, 5.0)
-	_add(p03, totem03)
-
-	var dial03: Node3D = HIEROGLYPH_DIAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	dial03.name = "TempleHieroglyphDial"
-	dial03.position = Vector3(-9.5, 0.0, 0.5)
-	dial03.set("current_face", 1)
-	dial03.set("target_face", 0)
-	_add(p03, dial03)
+	p03.position = Vector3(14.0, 13.0, -68.5)
 
 	var torch1: Node3D = PYRAMID_TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	torch1.name = "TempleTorchLeft"
-	torch1.position = Vector3(-8.0, 0.0, 5.0)
+	torch1.position = Vector3(-4.2, 0.0, 7.2)
 	_add(p03, torch1)
 
 	var torch2: Node3D = PYRAMID_TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	torch2.name = "TempleTorchRight"
-	torch2.position = Vector3(8.0, 0.0, 5.0)
+	torch2.position = Vector3(4.2, 0.0, 7.2)
 	_add(p03, torch2)
 
-	var mirror03: Node3D = SOLAR_MIRROR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	mirror03.name = "TempleSolarMirror"
-	mirror03.position = Vector3(10.5, 0.0, 1.5)
-	mirror03.set("is_emitter", true)
-	mirror03.set("beam_angle_deg", 180.0)
-	_add(p03, mirror03)
+	var seal_w := DESERT_SWORD_SEAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	seal_w.name = "TempleSwordSeal_West"
+	seal_w.position = Vector3(-11.2, 0.0, 3.5)
+	_add(p03, seal_w)
 
-	var obelisk03: Node3D = LIGHT_OBELISK_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	obelisk03.name = "TempleObelisk"
-	obelisk03.position = Vector3(10.5, 0.0, -4.0)
-	obelisk03.set("require_night", true)
-	obelisk03.set("any_time", false)
-	obelisk03.set("latch_when_lit", true)
-	_add(p03, obelisk03)
+	var seal_e := DESERT_SWORD_SEAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	seal_e.name = "TempleSwordSeal_East"
+	seal_e.position = Vector3(11.2, 0.0, 1.0)
+	_add(p03, seal_e)
 
-	var v03_pos := Vector3(10.5, 0.0, -8.5)
+	_blast_rock_pile(p03, "TempleCrackedRock", Vector3(11.2, 0.0, 4.2), Vector3(2.4, 1.9, 2.0), 0.15, 311)
+
+	var v03_pos := Vector3(0.0, 1.40, -3.85)
 	_vault_plinth(p03, "TempleSanctum", v03_pos)
-	_chest(p03, "Chest_TempleSanctum", v03_pos, 40, true, "Di Vật Đền Cổ", true, [dial03, obelisk03], "Giải đĩa ký tự & chiếu sáng Bia Ánh Sáng (ban đêm) để mở phong ấn!", "gold")
-	_seed(p03, "Seed_TempleSanctum", Vector3(12.3, 0.0, -8.5))
+	_chest(p03, "Chest_TempleSanctum", v03_pos, 40, true, "Di Vật Đền Cổ", true, [seal_w, seal_e], "Dùng Búa phá đá chắn rồi dùng Kiếm chém đứt 2 Trụ Dây Bùa Cổ hai bên Đền để giải phong ấn!", "gold")
+	_seed(p03, "Seed_TempleSanctum", Vector3(1.25, 1.40, -3.85))
 
 	# -----------------------------------------------------------------
 	# GDD Cluster 1: Ao Làng Pier/Lotus & Hồ Ốc Đảo Tidal/Crumble/Totem
@@ -622,7 +582,7 @@ func _build_main_puzzles() -> void:
 	_seed(hoocdao, "OasisIslandSeed", Vector3(28.6, 3.0, 48.0))
 
 	# -----------------------------------------------------------------
-	# GDD Cluster 2: Cồn Cát (Quicksand, Sokoban + Reflector + Gun)
+	# GDD Cluster 2: Cồn Cát (Quicksand, Sokoban 7x5 giới hạn viền + chướng ngại đá + Quạt thổi cát)
 	# -----------------------------------------------------------------
 	var c2 := _group(_main_puzzles, "Cluster2_ConCat")
 	_make_quicksand(c2, "ConCatQuicksand_1", BUILDER.p_at(-38.0, 34.0, -0.02))
@@ -630,9 +590,49 @@ func _build_main_puzzles() -> void:
 
 	var ct := _group(c2, "ConCatTerracePuzzle")
 	var ct_y := BUILDER.terrain_height_at(-42.0, 25.0)
+
+	# Viền đá hình chữ nhật thấp (0.58m) bao trọn lưới 7x5 (x in [-49..-35], z in [20..30]):
+	# Chặn cứng ray_low (+0.50m) của DesertStepBlock không bị đẩy ra ngoài, nhưng Foxy vẫn nhảy qua thoải mái.
+	var border_frame := _group(ct, "ConCatBorderFrame")
+	var curb_mat := _make_sandstone_mat(Color(0.80, 0.65, 0.45), false)
+	var cap_mat := _make_sandstone_mat(Color(0.64, 0.49, 0.34), true)
+	for edge in [
+		["BorderNorth", Vector3(-42.0, ct_y + 0.29, 19.79), Vector3(14.84, 0.58, 0.42)],
+		["BorderSouth", Vector3(-42.0, ct_y + 0.29, 30.21), Vector3(14.84, 0.58, 0.42)],
+		["BorderWest", Vector3(-49.21, ct_y + 0.29, 25.0), Vector3(0.42, 0.58, 10.00)],
+		["BorderEast", Vector3(-34.79, ct_y + 0.29, 25.0), Vector3(0.42, 0.58, 10.00)],
+	]:
+		_add_wall_box(border_frame, edge[0], edge[1], edge[2], curb_mat)
+	for corner in [
+		["CornerNW", Vector3(-49.21, ct_y + 0.35, 19.79)],
+		["CornerNE", Vector3(-34.79, ct_y + 0.35, 19.79)],
+		["CornerSW", Vector3(-49.21, ct_y + 0.35, 30.21)],
+		["CornerSE", Vector3(-34.79, ct_y + 0.35, 30.21)],
+	]:
+		_add_wall_box(border_frame, corner[0], corner[1], Vector3(0.62, 0.70, 0.62), cap_mat)
+
+	# 8 chướng ngại vật đá & trụ sa thạch trên các ô lưới 2.0m nhằm tạo mê cung đẩy khối
+	var obs_grp := _group(ct, "ConCatObstacles")
+	for obs in [
+		["Obstacle_Boulder_0_0", BOULDER_SCENE, -48.0, 21.0, 0.78, 0.0],
+		["Obstacle_RuinPillar_2_0", RUIN_PILLAR_SCENE, -44.0, 21.0, 0.82, 0.0],
+		["Obstacle_Boulder_6_0", BOULDER_SCENE, -36.0, 21.0, 0.78, PI * 0.5],
+		["Obstacle_SandstonePillar_3_1", PILLAR_SCENE, -42.0, 23.0, 0.84, 0.0],
+		["Obstacle_RuinPillar_0_2", RUIN_PILLAR_SCENE, -48.0, 25.0, 0.82, PI * 0.5],
+		["Obstacle_Boulder_2_3", BOULDER_SCENE, -44.0, 27.0, 0.78, PI],
+		["Obstacle_SandstonePillar_4_3", PILLAR_SCENE, -40.0, 27.0, 0.84, PI * 0.5],
+		["Obstacle_Boulder_0_4", BOULDER_SCENE, -48.0, 29.0, 0.78, -PI * 0.5],
+	]:
+		var prop := (obs[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		prop.name = obs[0]
+		prop.position = Vector3(float(obs[2]), ct_y, float(obs[3]))
+		prop.scale = Vector3.ONE * float(obs[4])
+		prop.rotation.y = float(obs[5])
+		_add(obs_grp, prop)
+
 	var sock1: Area3D = S_SOCKET_PLATE.new()
 	sock1.name = "ConCatSocket_1Cell"
-	sock1.position = Vector3(-46.5, ct_y, 26.0)
+	sock1.position = Vector3(-46.0, ct_y, 23.0)
 	sock1.set("required_height_cells", 1)
 	sock1.set("max_horizontal_dist", 0.65)
 	_add(ct, sock1)
@@ -641,7 +641,7 @@ func _build_main_puzzles() -> void:
 
 	var sock2: Area3D = S_SOCKET_PLATE.new()
 	sock2.name = "ConCatSocket_2Cell"
-	sock2.position = Vector3(-46.5, ct_y, 28.5)
+	sock2.position = Vector3(-46.0, ct_y, 29.0)
 	sock2.set("required_height_cells", 2)
 	sock2.set("max_horizontal_dist", 0.65)
 	_add(ct, sock2)
@@ -651,12 +651,22 @@ func _build_main_puzzles() -> void:
 	_set_nodepath_array(sock1, "sibling_sockets", [sock2])
 	_set_nodepath_array(sock2, "sibling_sockets", [sock1])
 
-	var sand1 := _blowable_sand_pile(ct, "ConCatSandPile_1", Vector3(-44.3, ct_y, 26.0), 0.0, true)
-	var sand2 := _blowable_sand_pile(ct, "ConCatSandPile_2", Vector3(-44.3, ct_y, 28.5), 0.0, true)
+	# 4 đụn cát chỉ dùng Quạt thổi bay (bắt buộc mở đường trước khi đẩy 2 khối về ổ)
+	var sand_piles: Array = []
+	for sp_def in [
+		["ConCatSandPile_1", -44.0, 23.0],
+		["ConCatSandPile_2", -42.0, 25.0],
+		["ConCatSandPile_3", -46.0, 27.0],
+		["ConCatSandPile_4", -38.0, 29.0],
+	]:
+		sand_piles.append(_blowable_sand_pile(
+			ct, sp_def[0], Vector3(float(sp_def[1]), ct_y, float(sp_def[2])),
+			0.0, true, Vector3(1.65, 1.65, 1.65), Vector3(0.88, 0.90, 0.92)
+		))
 
 	var blk1: AnimatableBody3D = S_STEP_BLOCK.new()
 	blk1.name = "ConCatBlock_1Cell"
-	blk1.position = Vector3(-42.0, ct_y, 26.0)
+	blk1.position = Vector3(-38.0, ct_y, 23.0)
 	blk1.set("height_cells", 1)
 	blk1.set("step_size", 2.0)
 	blk1.set("spawn_global_position", blk1.position)
@@ -665,86 +675,25 @@ func _build_main_puzzles() -> void:
 
 	var blk2: AnimatableBody3D = S_STEP_BLOCK.new()
 	blk2.name = "ConCatBlock_2Cell"
-	blk2.position = Vector3(-42.0, ct_y, 28.5)
+	blk2.position = Vector3(-38.0, ct_y, 27.0)
 	blk2.set("height_cells", 2)
 	blk2.set("step_size", 2.0)
 	blk2.set("spawn_global_position", blk2.position)
 	_add(ct, blk2)
 	blk2.call("_rebuild_collision_and_visuals")
 
-	var refl: AnimatableBody3D = S_REFLECTOR_BLOCK.new()
-	refl.name = "ConCatReflector_SW"
-	refl.position = Vector3(-37.5, ct_y, 23.5)
-	refl.set("mirror_variant", "SW")
-	refl.set("step_size", 2.0)
-	refl.set("spawn_global_position", refl.position)
-	_add(ct, refl)
-	refl.call("_rebuild_collision_and_visuals")
-
-	var gun_popup: Node3D = S_PLATE_TARGET.new()
-	gun_popup.name = "ConCatGunPopup"
-	gun_popup.position = Vector3(-37.5, ct_y, 27.5)
-	gun_popup.set("hidden_y", -2.4)
-	gun_popup.set("popped_y", 0.0)
-	gun_popup.set("stay_active", true)
-	_add(ct, gun_popup)
-
-	var p_area := Area3D.new()
-	p_area.name = "PlateArea"
-	p_area.collision_layer = 0
-	p_area.collision_mask = 1 | 2
-	_add(gun_popup, p_area)
-	var p_cs := CollisionShape3D.new()
-	p_cs.name = "CollisionShape3D"
-	var p_cyl := CylinderShape3D.new()
-	p_cyl.radius = 1.2
-	p_cyl.height = 0.3
-	p_cs.shape = p_cyl
-	p_cs.position.y = 0.15
-	_add(p_area, p_cs)
-
-	var t_pillar := StaticBody3D.new()
-	t_pillar.name = "TargetPillar"
-	t_pillar.position = Vector3(-4.5, 0.0, -4.0)
-	_add(gun_popup, t_pillar)
-	var tp_cs := CollisionShape3D.new()
-	tp_cs.name = "CollisionShape3D"
-	var tp_cyl := CylinderShape3D.new()
-	tp_cyl.radius = 0.5
-	tp_cyl.height = 3.0
-	tp_cs.shape = tp_cyl
-	tp_cs.position.y = 1.5
-	_add(t_pillar, tp_cs)
-
-	var t_body := AnimatableBody3D.new()
-	t_body.name = "TargetBody"
-	t_body.collision_layer = 1
-	t_body.position.y = -2.4
-	_add(t_pillar, t_body)
-	var tb_cs := CollisionShape3D.new()
-	tb_cs.name = "CollisionShape3D"
-	var tb_sph := SphereShape3D.new()
-	tb_sph.radius = 0.65
-	tb_cs.shape = tb_sph
-	tb_cs.position.y = 1.25
-	_add(t_body, tb_cs)
-	gun_popup.call("ensure_desert_visuals")
-
-	_make_shot_blocker(ct, "ConCatShotBlocker_1", Vector3(-39.6, ct_y, 25.6), Vector3(1.1, 2.4, 1.1))
-	_make_shot_blocker(ct, "ConCatShotBlocker_2", Vector3(-40.7, ct_y, 24.9), Vector3(1.1, 2.4, 1.1))
-
 	var reset_ped: StaticBody3D = S_RESET_PEDESTAL.new()
 	reset_ped.name = "ConCatResetPedestal"
-	reset_ped.position = Vector3(-46.5, ct_y, 31.0)
+	reset_ped.position = Vector3(-33.0, ct_y, 28.0)
 	_add(ct, reset_ped)
-	_set_nodepath_array(reset_ped, "target_nodes", [blk1, blk2, sand1, sand2, refl])
+	_set_nodepath_array(reset_ped, "target_nodes", [blk1, blk2, sand_piles[0], sand_piles[1], sand_piles[2], sand_piles[3]])
 	reset_ped.call("_ensure_collision_shape")
 	reset_ped.call("_build_visuals")
 
-	var concat_chest_pos := Vector3(-47.5, ct_y, 22.0)
+	var concat_chest_pos := Vector3(-52.2, ct_y, 25.0)
 	_vault_plinth(ct, "ConCatPuzzle", concat_chest_pos)
-	_chest(ct, "ConCatPuzzleChest", concat_chest_pos, 40, true, "Rương Sân Cồn Cát", true, [sock1, sock2, gun_popup], "Hoàn thành giải đố Cồn Cát để mở khóa rương!", "gold")
-	_seed(ct, "ConCatSeed", Vector3(-45.7, ct_y, 22.0))
+	_chest(ct, "ConCatPuzzleChest", concat_chest_pos, 40, true, "Rương Sân Cồn Cát", true, [sock1, sock2], "Dùng Quạt thổi bay đụn cát và đẩy 2 khối đá vào đúng ổ để mở khóa rương!", "gold")
+	_seed(ct, "ConCatSeed", Vector3(-52.2, ct_y, 23.0))
 
 	# -----------------------------------------------------------------
 	# GDD Cluster 3: Sông Nam WaterWheel -> Bridge_SongNam nổi lên + SealedChest bờ Nam
@@ -988,54 +937,105 @@ func _build_main_puzzles() -> void:
 	_chest(fan_grp, "Chest_BasinFanPuzzle", fan_chest_pos, 45, true, "Kho Báu Đài Lửa Gió", true, [braziers[1], braziers[2], braziers[3]], "Dùng Quạt Gió thổi nối lửa từ Đài Khởi Nguồn qua cả 3 Đài Lửa để mở phong ấn!", "gold")
 	_seed(fan_grp, "Seed_BasinFan", Vector3(-70.2, 1.0, -22.0))
 
+	# 4c. Quần Thể Khai Quật & Mỏ Cổ Đại (NorthwestBasinExcavation) bao quanh lòng chảo Vùng Trũng Tây Bắc
+	_build_northwest_basin_excavation(c4)
+
 	var falls := _group(c4, "ThacNuocDenPuzzle")
-	var chime_w: Node3D = WIND_CHIME_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	chime_w.name = "FallsChimeW"
-	chime_w.position = Vector3(-9.0, 11.0, -55.0)
-	chime_w.set("chime_id", 1)
-	chime_w.set("stay_on", true)
-	_add(falls, chime_w)
+	var stake_1 := _weapon_switch(falls, "FallsHammerStake_1", Vector3(-2.5, 11.0, -55.0), 1, &"Hammer", 0.0)
+	var stake_2 := _weapon_switch(falls, "FallsHammerStake_2", Vector3(-7.5, 11.0, -55.0), 1, &"Hammer", 0.0)
+	_blast_rock_pile(falls, "FallsCrackedRock_1", Vector3(-2.5, 11.0, -52.2), Vector3(2.3, 1.8, 2.0), 0.10, 411)
+	_blast_rock_pile(falls, "FallsCrackedRock_2", Vector3(-7.5, 11.0, -52.2), Vector3(2.3, 1.8, 2.0), -0.20, 412)
 
-	var chime_e: Node3D = WIND_CHIME_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	chime_e.name = "FallsChimeE"
-	chime_e.position = Vector3(1.0, 11.0, -55.0)
-	chime_e.set("chime_id", 2)
-	chime_e.set("stay_on", true)
-	_add(falls, chime_e)
-
-	var falls_chest_pos := Vector3(-9.2, 11.0, -45.5)
+	var falls_chest_pos := Vector3(-9.2, 11.0, -48.5)
 	_vault_plinth(falls, "FallsVault", falls_chest_pos)
-	_chest(falls, "Chest_FallsPuzzle", falls_chest_pos, 30, true, "Rương Thác Nước Đền", true, [chime_w, chime_e], "Kích hoạt đủ 2 Chuông Gió để mở khóa kho báu!", "silver")
-	var falls_geyser := _make_geyser(falls, "FallsShortcutGeyser", Vector3(-1.5, 11.0, -58.5), 5.5, 13.5, false)
-	falls_geyser.set("require_all", true)
-	falls_geyser.set("hint_locked", "Kích hoạt đủ 2 Chuông Gió để khơi thông cột gió lên Đền Cổ!")
-	_set_nodepath_array(falls_geyser, "unlock_sources", [chime_w, chime_e])
+	_chest(falls, "Chest_FallsPuzzle", falls_chest_pos, 30, true, "Rương Thác Nước Đền", true, [stake_1, stake_2], "Dùng Búa đập vỡ đá tàn tích và đóng lún 2 Cọc Đồng để mở khóa kho báu!", "silver")
 
 	# -----------------------------------------------------------------
-	# GDD Cluster 5: Cao Nguyên Tàn Tích (3 HieroglyphDials) & Khu 17 Ancient Zipline
+	# GDD Cluster 5: Cao Nguyên Tàn Tích (Đã gỡ bỏ 3 RuinsDial, RuinsSanctumChest & AncientZipline)
 	# -----------------------------------------------------------------
-	var c5 := _group(_main_puzzles, "Cluster5_RuinsAndZipline")
-	var dial_pts := [
-		["RuinsDial_1", Vector3(37.5, 7.0, -13.0), 1],
-		["RuinsDial_2", Vector3(31.0, 7.0, 6.0), 2],
-		["RuinsDial_3", Vector3(48.0, 7.0, 3.0), 3],
+	_group(_main_puzzles, "Cluster5_RuinsAndZipline")
+
+
+func _build_northwest_basin_excavation(c4: Node3D) -> void:
+	var exc := _group(c4, "NorthwestBasinExcavation")
+
+	# 1. Ba Tháp Trục Cẩu Đá & Giàn Giáo Gỗ Khổng Lồ (desert_quarry_crane.tscn — 5.82 × 9.83 × 6.78m)
+	# Mặt trước cần cẩu là +Z cục bộ:
+	# - rot_y = PI * 0.5 -> cần cẩu vươn về hướng Đông (+X)
+	# - rot_y = PI       -> cần cẩu vươn về hướng Bắc (-Z)
+	for crane_spec in [
+		["QuarryCrane_West", Vector3(-92.0, 1.0, -35.5), PI * 0.5, 1.05],
+		["QuarryCrane_NorthWest", Vector3(-92.0, 1.0, -56.0), PI * 0.5, 1.00],
+		["QuarryCrane_South", Vector3(-56.0, 1.0, -14.0), PI, 1.05],
+	]:
+		var cr := DESERT_QUARRY_CRANE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		cr.name = String(crane_spec[0])
+		cr.position = crane_spec[1]
+		cr.rotation.y = float(crane_spec[2])
+		cr.scale = Vector3.ONE * float(crane_spec[3])
+		_add(exc, cr)
+
+	# 2. Cổng Vòm Khai Quật & Tuyến Xe Đẩy Tiếp Tế ở 2 đầu cầu thang Đông Nam (Stair_SE) & Đông Bắc (Stair_NE)
+	var prop_specs := [
+		# Lối vào Đông Nam (Stair_SE chân thang x=-30.5, z in [-19..-13])
+		["ExcavationArch_SE", SANDSTONE_ARCH_SCENE, Vector3(-34.8, 1.0, -16.0), PI * 0.5, 1.12],
+		["Cart_SE_Supplies", CART_SUPPLIES_SCENE, Vector3(-36.5, 1.0, -22.2), 0.35, 1.05],
+		["Cart_SE_Barrel", CART_BARREL_SCENE, Vector3(-39.8, 1.0, -23.6), -0.25, 1.05],
+		["Barrels_SE", BARREL_STACK_SCENE, Vector3(-33.5, 1.0, -21.8), 0.80, 1.05],
+		["Fence_SE_North", BROKEN_FENCE_SCENE, Vector3(-36.2, 1.0, -11.4), 0.05, 1.10],
+		["Torch_SE_N", PYRAMID_TORCH_SCENE, Vector3(-33.2, 1.0, -13.0), 0.0, 1.0],
+		["Torch_SE_S", PYRAMID_TORCH_SCENE, Vector3(-33.2, 1.0, -19.0), 0.0, 1.0],
+
+		# Lối ra Đông Bắc (Stair_NE chân thang x=-39.5, z in [-48..-42])
+		["Cart_NE_Empty", CART_EMPTY_SCENE, Vector3(-42.5, 1.0, -39.8), -0.45, 1.05],
+		["Crates_NE", RUINED_CRATES_SCENE, Vector3(-45.6, 1.0, -40.8), 0.60, 1.05],
+		["SupplyPile_NE", SUPPLY_PILE_SCENE, Vector3(-42.2, 1.0, -48.6), 0.20, 1.10],
+		["Torch_NE_S", PYRAMID_TORCH_SCENE, Vector3(-40.2, 1.0, -41.5), 0.0, 1.0],
+		["Torch_NE_N", PYRAMID_TORCH_SCENE, Vector3(-40.2, 1.0, -48.2), 0.0, 1.0],
+
+		# 3. Trại Khai Quật Trung Tâm (giữa Arena 02 [-52,-34], Đài Lửa [-72,-22] và Máng Nước [z<=-50])
+		["ExcavationTent_Command", TORN_TENT_LARGE_SCENE, Vector3(-65.0, 1.0, -38.5), deg_to_rad(35.0), 1.05],
+		["ExcavationTent_Miner1", TORN_TENT_SMALL_SCENE, Vector3(-60.5, 1.0, -44.2), deg_to_rad(-25.0), 1.05],
+		["ExcavationTent_Miner2", TORN_TENT_SMALL_SCENE, Vector3(-76.8, 1.0, -38.0), deg_to_rad(75.0), 1.05],
+		["ExcavationCampfire", CAMPFIRE_SCENE, Vector3(-70.2, 1.0, -39.5), 0.0, 1.05],
+		["CampSupplyPile", SUPPLY_PILE_SCENE, Vector3(-67.8, 1.0, -43.2), 0.50, 1.10],
+		["CampBarrels", BARREL_STACK_SCENE, Vector3(-73.8, 1.0, -42.6), -0.40, 1.05],
+		["CampPottery", POTTERY_GROUP_SCENE, Vector3(-68.5, 1.0, -36.2), 0.20, 1.15],
+
+		# 4. Khu Phế Tích Nửa Chôn Vùi & Bãi Đá Khai Quật (Tây Nam & Nam)
+		["ExcavatedRuinHouse_SW", RUINED_HOUSE_A_SCENE, Vector3(-90.0, 0.45, -21.5), deg_to_rad(65.0), 1.08],
+		["ExcavatedRuinHouse_S", RUINED_HOUSE_B_SCENE, Vector3(-45.5, 0.50, -14.2), deg_to_rad(-15.0), 1.05],
+		["ExcavatedSarcophagus_W", PYRAMID_SARCOPHAGUS_SCENE, Vector3(-85.5, 0.85, -31.0), deg_to_rad(25.0), 1.15],
+		["ExcavatedCanopicJars_W", PYRAMID_CANOPIC_SCENE, Vector3(-84.0, 1.0, -29.2), 0.40, 1.20],
+		["QuarryCart_West", CART_SUPPLIES_SCENE, Vector3(-84.5, 1.0, -42.0), deg_to_rad(110.0), 1.05],
+		["QuarryCrates_West", RUINED_CRATES_SCENE, Vector3(-86.5, 1.0, -45.5), 0.30, 1.05],
+		["QuarryFence_West", BROKEN_FENCE_SCENE, Vector3(-83.5, 1.0, -35.5), PI * 0.5, 1.10],
+		["QuarryCart_South", CART_BARREL_SCENE, Vector3(-62.5, 1.0, -13.8), deg_to_rad(-15.0), 1.05],
+
+		# Vành Đai Cột Cổ Đại Khai Quật bao quanh Arena 02 (ngoài bán kính 10.6m) & khu Đài Lửa
+		["ArenaRimPillar_NW", RUIN_PILLAR_SCENE, Vector3(-59.8, 1.0, -26.2), 0.25, 1.15],
+		["ArenaRimPillar_SW", RUIN_PILLAR_SCENE, Vector3(-59.8, 1.0, -41.8), 1.40, 1.15],
+		["ArenaRimPillar_NE", RUIN_PILLAR_SCENE, Vector3(-43.8, 1.0, -26.2), -0.60, 1.15],
+		["ArenaRimPillar_SE", RUIN_PILLAR_SCENE, Vector3(-43.8, 1.0, -41.8), 2.10, 1.15],
+		["FanRimPillar_N", RUIN_PILLAR_SCENE, Vector3(-76.5, 1.0, -12.5), 0.50, 1.15],
+		["FanRimPillar_W", RUIN_PILLAR_SCENE, Vector3(-83.8, 1.0, -25.8), -1.10, 1.15],
+		["ExcavationPillar_W1", PILLAR_SCENE, Vector3(-92.5, 1.0, -45.5), 0.40, 1.15],
+		["ExcavationPillar_S1", PILLAR_SCENE, Vector3(-68.0, 1.0, -12.5), 1.20, 1.15],
+
+		# 5. Bộ Xương & Hóa Thạch Khổng Lồ Lộ Thiên
+		["FossilHornedSkull_W", ARENA_HORNED_SKULL_SCENE, Vector3(-88.0, 1.0, -48.0), deg_to_rad(55.0), 1.65],
+		["FossilHornedSkull_S", ARENA_HORNED_SKULL_SCENE, Vector3(-79.5, 1.0, -12.5), deg_to_rad(155.0), 1.55],
+		["FossilDryBones_1", ARENA_DRY_BONES_SCENE, Vector3(-86.0, 1.0, -49.8), 0.80, 1.45],
+		["FossilDryBones_2", ARENA_DRY_BONES_SCENE, Vector3(-50.5, 1.0, -13.5), -0.50, 1.45],
+		["FossilDesertSkull_1", DESERT_SKULL_SCENE, Vector3(-60.2, 1.0, -14.2), 2.40, 1.35],
 	]
-	var dials: Array = []
-	for dinfo in dial_pts:
-		var d: Node3D = HIEROGLYPH_DIAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-		d.name = dinfo[0]
-		d.position = dinfo[1]
-		d.set("current_face", dinfo[2])
-		d.set("target_face", 0)
-		_add(c5, d)
-		dials.append(d)
-
-	var ruins_chest_pos := Vector3(51.5, 7.0, -12.0)
-	_vault_plinth(c5, "RuinsSanctum", ruins_chest_pos)
-	_chest(c5, "RuinsSanctumChest", ruins_chest_pos, 45, true, "Di Vật Cao Nguyên", true, dials, "Xoay đúng 3 Đĩa Ký Tự Tàn Tích để giải phong ấn!", "gold")
-	_seed(c5, "RuinsSanctumSeed", Vector3(53.3, 7.0, -12.0))
-
-	# (AncientZipline đã được gỡ bỏ khi thiết kế lại khu vực Đại Kim Tự Tháp 3x)
+	for ps in prop_specs:
+		var inst := (ps[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		inst.name = String(ps[0])
+		inst.position = ps[2]
+		inst.rotation.y = float(ps[3])
+		inst.scale = Vector3.ONE * float(ps[4])
+		_add(exc, inst)
 
 
 # =====================================================================
@@ -1176,11 +1176,12 @@ func _build_secret_areas() -> void:
 	_chest(s03, "Chest_S03", BUILDER.p_at(-26.2, -77.5), 35, false, "Kho Báu Hồ Núi", false, [], "", "silver")
 	_seed(s03, "Seed_S03", BUILDER.p_at(-24.6, -77.5))
 
-	# 5. Secret04_HammerAndFanRuinsCrypt (Loại 1: Đá chặn BlastRockPile — Búa; bên trong dùng bệ nâng tự chạy)
+	# 5. Secret04_HammerAndFanRuinsCrypt (Loại 1: Đá chặn BlastRockPile cỡ lớn đặt lùi ra ngoài miệng hẻm z=-21.0 — Búa; bên trong dùng bệ nâng tự chạy)
 	var s04 := _group(_secret_areas, "Secret04_HammerAndFanRuinsCrypt")
-	var s04_mouth_pos := BUILDER.p_at(40.0, -24.2)
-	_blast_rock_pile(s04, "CrackedCryptSeal", s04_mouth_pos, Vector3(5.2, 3.6, 2.2), 0.0, 104)
-	_enclose_mouth(s04, "Secret04Mouth", s04_mouth_pos, 0.0, 5.0, 8.5, 5.0, 2.0, false)
+	var s04_mouth_pos := BUILDER.p_at(40.0, -21.0)
+	var s04_rock := _blast_rock_pile(s04, "CrackedCryptSeal", s04_mouth_pos, Vector3(7.4, 4.6, 3.6), 0.0, 104)
+	s04_rock.set("rock_count", 22)
+	_enclose_mouth(s04, "Secret04Mouth", s04_mouth_pos, 0.0, 5.0, 8.5, 5.0, 2.4, false)
 
 	var lift := DESERT_LIFT_PLATFORM_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 	lift.name = "CryptLiftPlatform"
@@ -1211,7 +1212,6 @@ func _build_checkpoints() -> void:
 		["Checkpoint_Crossroads", -28.2, 20.0],
 		["Checkpoint_Oasis", 53.0, 48.0],
 		["Checkpoint_RuinsPlateau", 38.0, 4.0],
-		["Checkpoint_PyramidApproach", 62.0, -4.0],
 		["Checkpoint_PyramidFoot", 96.0, -4.0],
 	]
 	for p in pts:
@@ -1227,12 +1227,12 @@ func _build_hint_stones() -> void:
 		"Phím [J] quất đuôi để tấn công / kích hoạt cơ quan, [Cách] nhảy, [Shift] lướt né.")
 	_hint_stone(g, "Hint_AoLangOasis", BUILDER.p_at(-0.5, 36.8),
 		"Hồ Ốc Đảo: Nhảy qua các tấm ván bè và thùng gỗ nổi ở cửa sông Tây Bắc để ra Đảo Giữa Hồ!")
-	_hint_stone(g, "Hint_ConCat", BUILDER.p_at(-39.5, 30.8),
-		"Cồn Cát: Thổi bay đụn cát để đẩy khối đá đúng kích thước vào ổ, sau đó đứng lên bệ dẫm và bắn dội qua gương tinh thể!")
+	_hint_stone(g, "Hint_ConCat", BUILDER.p_at(-32.8, 22.5),
+		"Cồn Cát: Dùng Quạt thổi bay các đụn cát chắn lối rồi luồn lách đẩy 2 khối đá (1 tầng & 2 tầng) vào đúng ổ trong khung đá! Đánh trụ ngọc để đặt lại.")
 	_hint_stone(g, "Hint_Watchtower", BUILDER.p_at(-19.0, 7.5),
 		"Tháp Canh Cổ: Đứng trên Trụ Nhật Nguyệt đổi Ngày/Đêm. Xoay Gương để dẫn tia sáng kích hoạt Thạch Trụ!")
 	_hint_stone(g, "Hint_Avenue", BUILDER.p_at(66.0, 0.5),
-		"Đại Cổng Kim Tự Tháp bị niêm phong. Cần giải cả 2 hố câu đố ray Quiz 1 (Bắc) và Quiz 2 (Nam) để mở cổng!")
+		"Cửa vào Kim Tự Tháp đang bị phong ấn 2 ổ khóa. Hãy giải cả Quiz 1 (Bắc) và Quiz 2 (Nam) để thắp sáng và mở cửa!")
 	_hint_stone(g, "Hint_Crossroads", BUILDER.p_at(-26.8, 21.2),
 		"Những hang đá nứt cần Búa, đụn cát cần Quạt, và công tắc mắt xa cần Súng. Hãy quay lại khi đã có đủ vũ khí!")
 	_hint_stone(g, "Hint_Summit", Vector3(99.5, 7.0, 2.2),
