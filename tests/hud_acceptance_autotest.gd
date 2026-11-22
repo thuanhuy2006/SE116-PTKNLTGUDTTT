@@ -74,8 +74,8 @@ const COMPONENT_SCRIPTS: Array[String] = [
 ]
 
 ## Script thành phần phải là tool script (xem trước trong editor). hud_contract.gd là helper
-## RefCounted nên @tool vô nghĩa. Danh sách mở rộng theo từng ticket: 01 gói gauge / frame /
-## slot / banner; 02 thêm cluster / bar / boss; 03 thêm game_hud.
+## RefCounted nên @tool vô nghĩa. Danh sách mở rộng dần: gauge / frame / slot / banner,
+## cluster / bar / boss, rồi game_hud.
 const TOOL_SCRIPTS: Array[String] = [
 	"res://ui/components/gauge_widget.gd",
 	"res://ui/components/circular_frame_widget.gd",
@@ -971,10 +971,10 @@ func _section_host_wiring() -> void:
 		"readout gauge máu = '%d / %d' (thực tế '%s')"
 			% [int(hp), int(max_hp), (health_gauge.get_node("Value") as Label).text])
 
-	print("    [10b] host để ultimate/boss NGUYÊN (chưa có nguồn gameplay)")
+	print("    [10b] host để boss NGUYÊN (chưa có nguồn); ultimate = Nội Tại qua passive_changed")
 	check(not boss.visible, "sau bind: boss bar vẫn ẨN (host không nối boss)")
-	check(ultimate_gauge.get("value") == 0.0 and ultimate_gauge.get("max_value") == 100.0,
-		"sau bind: ultimate giữ authored 0/100 (host không nối ultimate)")
+	check(ultimate_gauge.get("value") == 0.0 and ultimate_gauge.get("max_value") == 20.0,
+		"sau bind: ultimate = passive khởi tạo 0/20 (host nối passive_changed)")
 	check(weapon_gauge.get("value") == 0.0,
 		"sau bind: weapon gauge giữ authored 0 (host không đẩy resource)")
 

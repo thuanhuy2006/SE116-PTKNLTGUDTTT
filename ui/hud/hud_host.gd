@@ -7,10 +7,10 @@ extends Node
 ## component — không add nó vào scene UI component nào. Không nối vào levels/forest/jungle.tscn
 ## (quyết định riêng: jungle_hud.gd vẫn phục vụ màn đó tới bước đổi level sau).
 ##
-## KHÔNG nối ultimate charge / boss health: chưa có nguồn gameplay nào tồn tại (không có biến
-## tích lũy charge, không có node Health của boss). Các setter
-## `set_ultimate_charge` / `set_boss_health` / `set_boss_active` vẫn sẵn sàng; nguồn tới thì
-## nối thêm tại đây (duy nhất một chỗ nhìn thấy mọi đường game → HUD).
+## Ultimate charge ĐÃ có nguồn: Nội Tại khai báo trên chính Foxy3D (passive_changed →
+## set_ultimate_charge). Boss health vẫn CHƯA có nguồn gameplay nào tồn tại
+## (không có node Health của boss) — các setter `set_boss_health` / `set_boss_active` vẫn
+## sẵn sàng; nguồn tới thì nối thêm tại đây (duy nhất một chỗ nhìn thấy mọi đường game → HUD).
 
 @export var hud: GameHud
 @export var player: Node3D
@@ -38,6 +38,10 @@ func _ready() -> void:
 ## - `WeaponHolder.weapon_changed(weapon)` → `set_active_weapon(GameHud.weapon_index(...))`;
 ##   weapon null → -1 (chỉ tắt sáng ô, giữ nguyên màu gauge). Player không có Health /
 ##   WeaponHolder (không phải Foxy3D) thì bỏ qua nguồn tương ứng, không lỗi.
+## - `passive_changed(current, max_value)` khai báo TRÊN CHÍNH player (Foxy3D) →
+##   `set_ultimate_charge`: gauge giữa hiển thị Nội Tại. Đẩy giá trị khởi tạo
+##   một lần lúc bind vì signal chỉ phát khi giá trị ĐỔI (không thì gauge kẹt preview 0/100
+##   đến lần tiêu/hồi đầu). Player không khai báo signal thì bỏ qua nguồn này, không lỗi.
 func bind() -> void:
 	if _bound or hud == null or player == null:
 		return
@@ -53,6 +57,17 @@ func bind() -> void:
 	var holder := player.get_node_or_null("VisualRoot/RightHandAttachment/WeaponHolder")
 	if holder != null and holder.has_signal("weapon_changed"):
 		holder.connect("weapon_changed", _on_weapon_changed)
+
+	# Nội Tại: nguồn nằm trên chính player, guard `has_signal` cùng mẫu với
+	# Health/WeaponHolder — player thường (Node3D trống, test case 8) bỏ qua nguồn này.
+	if player.has_signal("passive_changed"):
+		player.connect("passive_changed", hud.set_ultimate_charge)
+		# Đẩy giá trị khởi tạo một lần lúc bind: Foxy3D.set_passive chỉ phát signal khi giá
+		# trị ĐỔI, không thì gauge kẹt ở preview (0/100) đến lần tiêu/hồi đầu tiên.
+		var stacks: Variant = player.get("passive_stacks")
+		var max_stacks: Variant = player.get("max_passive")
+		if stacks != null and max_stacks != null:
+			hud.set_ultimate_charge(stacks, max_stacks)
 
 
 func _on_weapon_changed(weapon: Node3D) -> void:

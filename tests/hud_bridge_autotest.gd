@@ -14,11 +14,15 @@ extends "res://tests/ui_autotest_base.gd"
 ## ~2.5 s); [3] flash_message HAI đối số → duration truyền qua đúng (1.0 s); [4] show_hint /
 ## hide_hint qua call_group giữ owner-match legacy; [5] counter poll: arena running → text
 ## đúng định dạng, remaining() đổi → cập nhật khung kế, running = false / stub gỡ khỏi cây
-## → ẩn; [6] host thiếu hud ref: _ready + các lời gọi không crash (guard null).
+## → ẩn; [6] host thiếu hud ref: _ready + các lời gọi không crash (guard null); [7] passive
+## host nối player.passive_changed → set_ultimate_charge KHI player khai báo
+## signal và đẩy giá trị khởi tạo lúc bind (gauge 4/20 ngay trước lần đổi đầu); [8] player
+## THƯỜNG (Node3D, không khai báo signal) → gauge giữ nguyên preview 0/100, bind không lỗi.
 
 const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const HOST_GD := "res://ui/hud/hud_host.gd"
 const STUB_GD := "res://tests/arena_stub.gd"
+const PASSIVE_STUB_GD := "res://tests/passive_stub.gd"
 
 const HINT_TEXT := "Chém dây leo 2 lần để qua"
 ## Chuỗi mẫu chốt cứng từ legacy (jungle_hud.gd._process) — KHÔNG compose lại trong test.
@@ -138,10 +142,64 @@ func _run() -> void:
 	check(is_instance_valid(host2) and banner.text == "x",
 		"call_group hai host: host đủ ref đẩy banner, host thiếu hud guard im lặng")
 
+	# ── [7][8] Passive: set_ultimate_charge có nguồn thật — player tự khai báo ──
+	print("[7] passive: host nối player.passive_changed → set_ultimate_charge, đẩy giá trị lúc bind")
+	var passive_script: Script = load(PASSIVE_STUB_GD)
+	check(passive_script != null, "load được " + PASSIVE_STUB_GD)
+	if passive_script == null:
+		_report_and_quit()
+		return
+	var hud3 := packed.instantiate() as Control
+	var host3: Node = host_script.new()
+	host3.set("hud", hud3)
+	var psource: Node = passive_script.new() # khai báo passive_changed + passive_stacks/max_passive
+	host3.set("player", psource)
+	root.add_child(hud3)
+	root.add_child(host3)
+	root.add_child(psource)
+	await frames(2)
+	var cluster3: Node = hud3.get_node_or_null("%PlayerCluster")
+	var ult3: Object = cluster3.get("ultimate_meter") if cluster3 != null else null
+	check(ult3 != null, "resolve gauge 2 qua %PlayerCluster → ultimate_meter (duck-typed)")
+	if ult3 != null:
+		check(ult3.get("value") == 4.0 and ult3.get("max_value") == 20.0,
+			"bind đẩy giá trị khởi tạo 4/20 — gauge đúng TRƯỚC lần đổi đầu (thực tế %s/%s)"
+			% [ult3.get("value"), ult3.get("max_value")])
+		psource.call("set_stacks", 9) # phát passive_changed(9, 20) → host → setter
+		await frames(2)
+		check(ult3.get("value") == 9.0 and ult3.get("max_value") == 20.0,
+			"passive_changed(9, 20) → gauge đọc 9/20 (thực tế %s/%s)"
+			% [ult3.get("value"), ult3.get("max_value")])
+
+	print("[8] player THƯỜNG không khai báo passive_changed → bind bỏ qua nguồn, không lỗi")
+	var hud4 := packed.instantiate() as Control
+	var host4: Node = host_script.new()
+	host4.set("hud", hud4)
+	var plain := Node3D.new() # không có signal passive_changed
+	host4.set("player", plain)
+	root.add_child(hud4)
+	root.add_child(host4)
+	root.add_child(plain)
+	await frames(2)
+	check(is_instance_valid(host4), "bind với player thường không lỗi")
+	var cluster4: Node = hud4.get_node_or_null("%PlayerCluster")
+	var ult4: Object = cluster4.get("ultimate_meter") if cluster4 != null else null
+	check(ult4 != null, "player thường: resolve gauge 2")
+	if ult4 != null:
+		check(ult4.get("value") == 0.0 and ult4.get("max_value") == 100.0,
+			"player thường: gauge KHÔNG bị đụng — giữ preview 0/100 (thực tế %s/%s)"
+			% [ult4.get("value"), ult4.get("max_value")])
+
 	hud.free()
 	host.free()
 	host2.free()
 	stub.free()
 	player.free()
+	hud3.free()
+	host3.free()
+	psource.free()
+	hud4.free()
+	host4.free()
+	plain.free()
 
 	_report_and_quit()
