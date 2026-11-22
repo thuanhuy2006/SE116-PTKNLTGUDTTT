@@ -83,6 +83,9 @@ const TOOL_SCRIPTS: Array[String] = [
 	"res://ui/components/circular_frame_widget.gd",
 	"res://ui/hud/weapon_slot.gd",
 	"res://ui/hud/message_banner.gd",
+	"res://ui/hud/player_status_cluster.gd",
+	"res://ui/hud/weapon_bar.gd",
+	"res://ui/hud/boss_status_bar.gd",
 ]
 
 const COMPONENT_SCENES: Array[String] = [

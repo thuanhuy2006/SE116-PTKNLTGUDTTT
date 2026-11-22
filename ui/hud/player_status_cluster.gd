@@ -1,3 +1,4 @@
+@tool
 class_name PlayerStatusCluster
 extends Control
 
@@ -7,22 +8,61 @@ extends Control
 ## tổng cột gauge = đường kính avatar; spacing có sàn tối thiểu — khi cột vượt đường kính,
 ## cột tràn ĐỐI XỨNG quanh midpoint avatar, không co nhỏ gauge (khoảng cách vẫn ≥ sàn).
 ## Đặc tả nguồn: brain/tracks/hud/plan.md §"PlayerStatusCluster" + §"Sizing".
+##
+## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview cụm khi mở
+## đứng riêng (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy
+## apply_viewport_height. Setter của tỷ lệ/hình dạng giải lại ngay từ chiều cao đã lưu;
+## margin_ratio chỉ lưu vì GameHud đọc nó khi đặt vị trí (D4).
 
-@export var avatar_diameter_ratio: float = 0.1111
-@export var avatar_texture: Texture2D = null
-@export var avatar_color: Color = Color("#E8A0BF")
-@export var avatar_caption: String = "Foxy"
-@export var gauge_width_ratio: float = 0.2778
-@export var gauge_height_ratio: float = 0.0222
-@export var min_gauge_spacing_ratio: float = 0.0037
-@export var avatar_gap_ratio: float = 0.0148
-@export var margin_ratio: float = 0.0185
+## Khóa ProjectSettings chứa chiều cao canvas cơ sở; không phải hằng số độ phân giải — chỉ
+## dùng để seed chiều cao cho preview composite đứng riêng trong editor (D3).
+const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
+
+@export var avatar_diameter_ratio: float = 0.1111:
+	set(v):
+		avatar_diameter_ratio = v
+		_reapply_layout()
+@export var avatar_texture: Texture2D = null:
+	set(v):
+		avatar_texture = v
+		_reapply_layout()
+@export var avatar_color: Color = Color("#E8A0BF"):
+	set(v):
+		avatar_color = v
+		_reapply_layout()
+@export var avatar_caption: String = "Foxy":
+	set(v):
+		avatar_caption = v
+		_reapply_layout()
+@export var gauge_width_ratio: float = 0.2778:
+	set(v):
+		gauge_width_ratio = v
+		_reapply_layout()
+@export var gauge_height_ratio: float = 0.0222:
+	set(v):
+		gauge_height_ratio = v
+		_reapply_layout()
+@export var min_gauge_spacing_ratio: float = 0.0037:
+	set(v):
+		min_gauge_spacing_ratio = v
+		_reapply_layout()
+@export var avatar_gap_ratio: float = 0.0148:
+	set(v):
+		avatar_gap_ratio = v
+		_reapply_layout()
+## Chỉ lưu: GameHud đọc khi đặt vị trí cụm, setter không đụng cây cha (D4).
+@export var margin_ratio: float = 0.0185:
+	set(v):
+		margin_ratio = v
 
 ## Tham chiếu node do scene gán (plan Rule 1: "node references assigned by the scene"):
 ## .tscn gán đường dẫn gauge sức khỏe. Script tránh literal tên node vì quét passivity
 ## (check 12) cấm token trùng với tên node do chính plan ấn định — tên node giữ nguyên
 ## phía scene cùng unique name (check 14 vẫn resolve).
 @export var health_bar_path: NodePath
+
+## Chiều cao viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
+var _viewport_height := 0.0
 
 @onready var _avatar: CircularFrameWidget = %Avatar
 @onready var _column: VBoxContainer = %GaugeColumn
@@ -44,8 +84,16 @@ var weapon_gauge: GaugeWidget:
 		return _weapon_gauge
 
 
+## Chỉ trong editor: seed chiều cao canvas cơ sở cho preview khi mở scene đứng riêng (D3).
+## Runtime KHÔNG giải layout trong _ready — GameHud đẩy apply_viewport_height (D8).
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		apply_viewport_height(float(ProjectSettings.get_setting(VIEWPORT_HEIGHT_SETTING)))
+
+
 ## Giải tỷ lệ ra canvas units rồi dựng hình học: avatar + cột gauge, spacing, content rect.
 func apply_viewport_height(h: float) -> void:
+	_viewport_height = h
 	var d := avatar_diameter_ratio * h
 	var w := gauge_width_ratio * h
 	var hgt := gauge_height_ratio * h
@@ -65,3 +113,11 @@ func apply_viewport_height(h: float) -> void:
 	for gauge: GaugeWidget in [_health_bar, _ultimate_meter, _weapon_gauge]:
 		gauge.custom_minimum_size = Vector2(w, hgt)
 	size = Vector2(d + gap + w, maxf(d, column_height))
+
+
+## Nạp lại hình học từ chiều cao đã lưu (setter export gọi). Chưa có chiều cao hoặc chưa vào
+## tree thì không làm gì: runtime chờ GameHud đẩy apply_viewport_height (D8).
+func _reapply_layout() -> void:
+	if not is_node_ready() or _viewport_height <= 0.0:
+		return
+	apply_viewport_height(_viewport_height)

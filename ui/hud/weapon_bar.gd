@@ -1,3 +1,4 @@
+@tool
 class_name WeaponBar
 extends Control
 
@@ -6,18 +7,51 @@ extends Control
 ## nhãn/biểu tượng/viền sáng là việc của WeaponSlot. offset_x_ratio/offset_y_ratio dịch bar
 ## khỏi vị trí cơ sở (margin trái, căn giữa dọc) — GameHud đọc khi refresh_layout.
 ## Đặc tả nguồn: brain/tracks/hud/plan.md §"WeaponBar and WeaponSlot" (đoạn WeaponBar).
+##
+## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview bar khi mở
+## đứng riêng (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy
+## apply_viewport_height. Setter của cỡ ô/khoảng cách giải lại ngay từ chiều cao đã lưu;
+## margin_ratio và hai offset chỉ lưu vì GameHud đọc chúng khi đặt vị trí (D4).
 
-@export var slot_size_ratio: float = 0.0593
-@export var slot_spacing_ratio: float = 0.0111
-@export var margin_ratio: float = 0.0185
-@export var offset_x_ratio: float = 0.0
-@export var offset_y_ratio: float = 0.0
+## Khóa ProjectSettings chứa chiều cao canvas cơ sở; không phải hằng số độ phân giải — chỉ
+## dùng để seed chiều cao cho preview composite đứng riêng trong editor (D3).
+const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
+
+@export var slot_size_ratio: float = 0.0593:
+	set(v):
+		slot_size_ratio = v
+		_reapply_layout()
+@export var slot_spacing_ratio: float = 0.0111:
+	set(v):
+		slot_spacing_ratio = v
+		_reapply_layout()
+## Ba tham số dưới chỉ lưu: GameHud đọc khi đặt vị trí bar, setter không đụng cây cha (D4).
+@export var margin_ratio: float = 0.0185:
+	set(v):
+		margin_ratio = v
+@export var offset_x_ratio: float = 0.0:
+	set(v):
+		offset_x_ratio = v
+@export var offset_y_ratio: float = 0.0:
+	set(v):
+		offset_y_ratio = v
+
+## Chiều cao viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
+var _viewport_height := 0.0
 
 @onready var _slots: VBoxContainer = %Slots
 
 
+## Chỉ trong editor: seed chiều cao canvas cơ sở cho preview khi mở scene đứng riêng (D3).
+## Runtime KHÔNG giải layout trong _ready — GameHud đẩy apply_viewport_height (D8).
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		apply_viewport_height(float(ProjectSettings.get_setting(VIEWPORT_HEIGHT_SETTING)))
+
+
 ## Đặt cỡ ô + khoảng cách theo chiều cao viewport; trả về tổng size cho GameHud đặt vị trí.
 func apply_viewport_height(h: float) -> Vector2:
+	_viewport_height = h
 	var slot_size := slot_size_ratio * h
 	var spacing := roundi(slot_spacing_ratio * h)
 	_slots.add_theme_constant_override("separation", spacing)
@@ -35,3 +69,11 @@ func set_active_weapon(index: int) -> void:
 	for i in _slots.get_child_count():
 		var slot := _slots.get_child(i) as WeaponSlot
 		slot.set_active(i == index)
+
+
+## Nạp lại hình học từ chiều cao đã lưu (setter export gọi). Chưa có chiều cao hoặc chưa vào
+## tree thì không làm gì: runtime chờ GameHud đẩy apply_viewport_height (D8).
+func _reapply_layout() -> void:
+	if not is_node_ready() or _viewport_height <= 0.0:
+		return
+	apply_viewport_height(_viewport_height)
