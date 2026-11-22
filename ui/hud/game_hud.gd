@@ -283,3 +283,9 @@ func bind_event_source(source: Object) -> void:
 func set_amber_total(total: int) -> void:
 	_amber.text = "Hổ phách rừng: %d" % total
 	_amber.visible = true
+
+
+## Boss shield: forward thẳng sang BossStatusBar.set_shield — bề mặt setter cho
+## bridge legacy `call_group("hud", "set_boss_shield", ...)` của Elderroot (hud_host.gd).
+func set_boss_shield(on: bool) -> void:
+	_boss_bar.set_shield(on)

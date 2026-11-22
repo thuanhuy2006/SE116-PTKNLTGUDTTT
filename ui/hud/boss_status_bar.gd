@@ -7,6 +7,10 @@ extends Control
 ## chuyển tiếp thẳng; set_active bật/tắt visible. Gauge vẫn cập nhật khi thanh đang ẩn, nên
 ## giá trị xếp hàng hiện ngay lập tức khi trận gặp boss bắt đầu (story 15).
 ## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng).
+## Trạng thái khiên boss: set_shield(on) chuyển fill gauge sang shield_fill_color
+## khi boss không nhận sát thương, tắt thì khôi phục màu authored của gauge — parity legacy
+## jungle_hud.set_boss_shield. Màu shield là export authored trong scene (ADR 0004: màu là
+## scene property, không phải hằng script); màu khôi phục là export fill_color của gauge.
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để giải layout của gauge;
 ## runtime không giải layout trong _ready, GameHud vẫn đẩy apply_viewport_height. Setter của
@@ -46,8 +50,22 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		margin_ratio = v
 		layout_changed.emit()
 
+## Màu fill khi boss đang khiên (không nhận sát thương): parity legacy jungle_hud
+## `set_boss_shield` — xám Color(0.55, 0.6, 0.65). Authored trong boss_status_bar.tscn
+## (ADR 0004). Đổi khi đang khiên thì nạp lại ngay; khi tắt khiên không đụng fill.
+@export var shield_fill_color: Color = Color(0.55, 0.6, 0.65):
+	set(v):
+		shield_fill_color = v
+		if _shielded and _gauge != null:
+			_gauge.fill_color = v
+
 ## Chiều cao viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
 var _viewport_height := 0.0
+
+## Trạng thái khiên hiện tại (true = fill gauge đang mang màu shield).
+var _shielded := false
+## Màu fill authored của gauge ghi nhớ lúc bật khiên để khôi phục đúng lúc tắt.
+var _shield_restore := Color()
 
 @onready var _gauge: GaugeWidget = %Gauge
 
@@ -81,3 +99,18 @@ func set_value(current: float, max_val: float) -> void:
 
 func set_active(active: bool) -> void:
 	visible = active
+
+
+## Bật/tắt trạng thái khiên boss (parity legacy `set_boss_shield`): bật thì ghi nhớ màu fill
+## authored của gauge rồi chuyển sang shield_fill_color; tắt thì khôi phục đúng màu đã nhớ —
+## màu "thường" không phải hằng script, nguồn sự thật là export fill_color của gauge (ADR 0004).
+## Idempotent: gọi lại với cùng trạng thái không đụng gì.
+func set_shield(on: bool) -> void:
+	if on == _shielded:
+		return
+	_shielded = on
+	if on:
+		_shield_restore = _gauge.fill_color
+		_gauge.fill_color = shield_fill_color
+	else:
+		_gauge.fill_color = _shield_restore

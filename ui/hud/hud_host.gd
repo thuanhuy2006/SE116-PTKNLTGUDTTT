@@ -133,3 +133,12 @@ func add_amber(amount: int, total: int) -> void:
 	hud.set_amber_total(total)
 	if amount > 0:
 		hud.set_message("+%d Hổ phách rừng" % amount, 1.2)
+
+
+## Boss shield: bridge legacy `call_group("hud", "set_boss_shield", ...)` của
+## Elderroot (bật khi khoác vỏ, tắt khi vỡ vỏ) — forward thẳng sang setter của HUD.
+## Guard `hud == null` cùng quy tắc với ba phương thức cầu nối phía trên.
+func set_boss_shield(on: bool) -> void:
+	if hud == null:
+		return
+	hud.set_boss_shield(on)

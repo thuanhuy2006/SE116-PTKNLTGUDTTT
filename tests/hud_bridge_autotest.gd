@@ -20,7 +20,8 @@ extends "res://tests/ui_autotest_base.gd"
 ## THƯỜNG (Node3D, không khai báo signal) → gauge giữ nguyên preview 0/100, bind không lỗi;
 ## [9] call_group add_amber: counter hổ phách cập nhật tổng, banner flash "+N Hổ phách rừng"
 ## 1.2 s CHỈ khi amount > 0 (resync region-travel truyền amount 0 → cập nhật counter, KHÔNG
-## flash).
+## flash); [10] boss shield — call_group("hud", "set_boss_shield", ...) đổi/khôi
+## phục màu fill gauge boss; host thiếu hud gọi set_boss_shield → guard im lặng.
 
 const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const HOST_GD := "res://ui/hud/hud_host.gd"
@@ -215,6 +216,32 @@ func _run() -> void:
 	check(banner.text == "+3 Hổ phách rừng" and banner.modulate.a == 0.0,
 		"add_amber(0, 17) → KHÔNG flash: banner giữ text cũ, alpha vẫn 0 (thực tế \"%s\" alpha %.3f)"
 			% [banner.text, banner.modulate.a])
+
+	print("[10] boss shield: call_group set_boss_shield → gauge boss đổi/khôi phục màu")
+	var boss_bar := hud.get_node("BossBar") as Control
+	var boss_gauge := boss_bar.get_node("%Gauge") as Control
+	var boss_fill := boss_gauge.get_node("Fill") as ColorRect
+	var boss_original: Color = boss_gauge.get("fill_color")
+	var shield_variant: Variant = boss_bar.get("shield_fill_color")
+	var shield_color: Color = shield_variant if shield_variant is Color else Color()
+	# Guard has_method: call() trên method thiếu là halt error trong 4.7 — FAIL tường minh,
+	# không abort im lặng (cùng mẫu với [6]).
+	check(host.has_method("set_boss_shield"), "host mang phương thức cầu nối set_boss_shield")
+	check(host2.has_method("set_boss_shield"), "host thiếu hud vẫn mang set_boss_shield để gọi an toàn")
+	if host.has_method("set_boss_shield"):
+		call_group("hud", "set_boss_shield", true)
+		check(boss_fill.color.is_equal_approx(shield_color),
+			"call_group set_boss_shield(true) → fill = shield_color")
+		host2.call("set_boss_shield", true) # host thiếu hud: guard im lặng
+		check(is_instance_valid(host2) and boss_fill.color.is_equal_approx(shield_color),
+			"host thiếu hud gọi set_boss_shield → guard, màu không đổi")
+		call_group("hud", "set_boss_shield", false)
+		check(boss_fill.color.is_equal_approx(boss_original),
+			"call_group set_boss_shield(false) → khôi phục đúng màu authored")
+	else:
+		check(false, "call_group set_boss_shield(true) → fill = shield_color")
+		check(false, "host thiếu hud gọi set_boss_shield → guard, màu không đổi")
+		check(false, "call_group set_boss_shield(false) → khôi phục đúng màu authored")
 
 	hud.free()
 	host.free()

@@ -19,6 +19,9 @@ extends "res://tests/ui_autotest_base.gd"
 ## 2.5 s giữ alpha đầy ≥ 2.1 s rồi mờ 0.4 s, gọi lại giữa pha mờ restart, duration 0.3 s khởi
 ## điểm dưới alpha đầy); [22] layout chữ (S3): counter căn giữa nở hai chiều + lề trên, footer
 ## bám đáy-trái, banner đỉnh 0.72h, hint đỉnh 0.82h, font theo tỷ lệ ở 648/864/1080.
+## Mở rộng: [23] boss shield — set_shield bật → fill = shield_fill_color authored
+## (parity legacy jungle_hud xám 0.55/0.6/0.65), tắt → khôi phục màu gauge authored; màu
+## authored trong scene, không phải hằng script (ADR 0004).
 
 const FRAME_SCENE := "res://ui/components/circular_frame_widget.tscn"
 const SLOT_SCENE := "res://ui/hud/weapon_slot.tscn"
@@ -200,6 +203,9 @@ func _run() -> void:
 
 	print("[22] Layout bề mặt chữ (JR1 / S3): 648 / 864 / 1080")
 	await _section_text_layout()
+
+	print("[23] Boss shield: set_shield đổi/khôi phục màu fill gauge boss")
+	await _section_boss_shield()
 
 	_report_and_quit()
 
@@ -1195,4 +1201,76 @@ func _section_text_layout() -> void:
 				% [canvas, 0.0185 * h, footer.position + footer.size])
 
 		hud.free()
+	await _set_canvas(1152, 648)
+
+
+## ── [23] Boss shield: set_shield đổi/khôi phục màu fill gauge boss ──
+func _section_boss_shield() -> void:
+	var boss_packed := _checked_load(BOSS_SCENE)
+	if boss_packed == null:
+		_report_and_quit()
+		return
+	var boss := boss_packed.instantiate() as Control
+	root.add_child(boss)
+	await frames(2)
+	var gauge := boss.get_node("%Gauge") as Control
+	var fill := gauge.get_node("Fill") as ColorRect
+	var original: Color = gauge.get("fill_color")
+	check(original.is_equal_approx(Color(0.72, 0.3, 0.95)),
+		"màu gauge boss authored ban đầu là tím 0.72/0.3/0.95 (parity legacy, thực tế %s)" % original)
+
+	# Màu shield phải là export authored trong scene, không phải hằng script (ADR 0004):
+	# .tscn phải ghi thuộc tính, giá trị parity legacy jungle_hud set_boss_shield xám 0.55/0.6/0.65.
+	var scene_text := FileAccess.get_file_as_string(BOSS_SCENE)
+	check(scene_text.contains("shield_fill_color"),
+		"shield_fill_color được authored trong boss_status_bar.tscn (không chỉ mặc định script)")
+	var shield_variant: Variant = boss.get("shield_fill_color")
+	var shield_color: Color = shield_variant if shield_variant is Color else Color()
+	check(shield_color.is_equal_approx(Color(0.55, 0.6, 0.65)),
+		"shield_fill_color authored = parity legacy Color(0.55, 0.6, 0.65) (thực tế %s)" % shield_color)
+
+	boss.call("set_shield", false)
+	check(fill.color.is_equal_approx(original), "set_shield(false) khi chưa bật → giữ nguyên màu authored")
+	boss.call("set_shield", true)
+	check(fill.color.is_equal_approx(shield_color), "set_shield(true) → fill = shield_color authored")
+	boss.call("set_shield", true)
+	check(fill.color.is_equal_approx(shield_color), "set_shield(true) lặp lại → vẫn shield_color")
+	boss.call("set_shield", false)
+	check(fill.color.is_equal_approx(original), "set_shield(false) → khôi phục đúng màu gauge authored")
+	boss.call("set_shield", false)
+	check(fill.color.is_equal_approx(original), "set_shield(false) lặp lại → vẫn màu authored")
+	boss.free()
+
+	print("    [23b] GameHud.set_boss_shield forward tới gauge boss")
+	await _set_canvas(1152, 1080)
+	var hud := await _make_hud(_checked_load(HUD_SCENE))
+	if hud == null:
+		_report_and_quit()
+		return
+	var boss_bar := hud.get_node("BossBar") as Control
+	var boss_gauge := boss_bar.get_node("%Gauge") as Control
+	var boss_fill := boss_gauge.get_node("Fill") as ColorRect
+	var hud_original: Color = boss_gauge.get("fill_color")
+	var hud_shield_variant: Variant = boss_bar.get("shield_fill_color")
+	var hud_shield: Color = hud_shield_variant if hud_shield_variant is Color else Color()
+
+	# Guard has_method: call() trên method thiếu là halt error trong 4.7 — phải FAIL tường
+	# minh thay vì abort im lặng (cùng mẫu với [6] của hud_bridge_autotest).
+	check(hud.has_method("set_boss_shield"), "GameHud có set_boss_shield (forward)")
+	if hud.has_method("set_boss_shield"):
+		hud.call("set_boss_shield", true)
+		check(boss_fill.color.is_equal_approx(hud_shield),
+			"set_boss_shield(true) → fill gauge boss = shield_color")
+		# Cập nhật máu trong lúc khiên: màu KHÔNG revert về đỏ qua _commit_display của gauge.
+		hud.call("set_boss_health", 40.0, 100.0)
+		check(boss_fill.color.is_equal_approx(hud_shield),
+			"set_boss_health giữa khiên → fill vẫn shield_color")
+		hud.call("set_boss_shield", false)
+		check(boss_fill.color.is_equal_approx(hud_original),
+			"set_boss_shield(false) → khôi phục đúng màu authored")
+	else:
+		check(false, "set_boss_shield(true) → fill gauge boss = shield_color")
+		check(false, "set_boss_health giữa khiên → fill vẫn shield_color")
+		check(false, "set_boss_shield(false) → khôi phục đúng màu authored")
+	hud.free()
 	await _set_canvas(1152, 648)
