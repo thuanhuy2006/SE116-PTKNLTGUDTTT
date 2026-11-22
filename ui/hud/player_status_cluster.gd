@@ -6,7 +6,7 @@ extends Control
 ## và đặt vị trí cụm theo margin_ratio. Quan hệ chiều cao (plan §"PlayerStatusCluster"):
 ## tổng cột gauge = đường kính avatar; spacing có sàn tối thiểu — khi cột vượt đường kính,
 ## cột tràn ĐỐI XỨNG quanh midpoint avatar, không co nhỏ gauge (khoảng cách vẫn ≥ sàn).
-## Đặc tả nguồn: brain/HUD_plan.md §"PlayerStatusCluster" + §"Sizing".
+## Đặc tả nguồn: brain/tracks/hud/plan.md §"PlayerStatusCluster" + §"Sizing".
 
 @export var avatar_diameter_ratio: float = 0.1111
 @export var avatar_texture: Texture2D = null

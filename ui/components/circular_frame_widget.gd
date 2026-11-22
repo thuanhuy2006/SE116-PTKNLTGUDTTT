@@ -1,3 +1,4 @@
+@tool
 class_name CircularFrameWidget
 extends Control
 
@@ -7,8 +8,9 @@ extends Control
 ## Kích thước do chủ sở hữu đặt qua `diameter` (canvas units); các chỉ số bên trong (bán kính
 ## stylebox, cỡ chữ caption) tự suy ra từ diameter — không ghép viewport, không thêm scale.
 ## Circle stylebox DỰNG LẠI từ export khi đổi (giống Track của GaugeWidget: giá trị là dữ liệu
-## runtime); scene vẫn giữ stylebox preview cùng giá trị cho editor xem trước.
-## Đặc tả nguồn: brain/HUD_plan.md §"CircularFrameWidget" + §"Sizing".
+## runtime). Scene authored sẵn StyleBoxFlat cùng giá trị để đọc .tscn là thấy hình dạng; trong
+## editor tool script thay override bằng bản dựng lại từ export.
+## Đặc tả nguồn: brain/tracks/hud/plan.md §"CircularFrameWidget" + §"Sizing".
 
 @export var diameter: float = 120.0:
 	set(v):

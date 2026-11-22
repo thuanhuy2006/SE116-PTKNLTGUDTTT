@@ -1,3 +1,4 @@
+@tool
 class_name GaugeWidget
 extends Control
 
@@ -9,7 +10,7 @@ extends Control
 ## cao của chính widget (plan §Sizing: border = h/12, font = h/2 — 2/24 theo số 1080p).
 ## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect) → Value(Label),
 ## thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng viền để không che viền.
-## Đặc tả nguồn: brain/HUD_plan.md §"GaugeWidget" + §"Damage animation contract".
+## Đặc tả nguồn: brain/tracks/hud/plan.md §"GaugeWidget" + §"Damage animation contract".
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
 ##        --path . --script res://tests/gauge_widget_autotest.gd
 
@@ -51,14 +52,28 @@ const BLINK_HALF_PERIOD := 0.08
 		if not v:
 			_cut_indicator()
 
-@export var damage_animation_delay_ms: int = 500
-## Thời gian rút chỉ báo về giá trị thời gian hiện tại (giây): đỉnh chỉ báo thu hẹp mượt.
-@export var damage_drain_duration: float = 0.5
+## Thời gian ân hạn trước khi rút chỉ báo (ms). Setter chỉ chặn số âm — export này không có
+## hình dạng tĩnh nên không có gì để nạp lại vào preview.
+@export var damage_animation_delay_ms: int = 500:
+	set(v):
+		damage_animation_delay_ms = maxi(0, v)
+## Thời gian rút chỉ báo về giá trị thời gian hiện tại (giây): đỉnh chỉ báo thu hẹp mượt. Setter
+## chặn số âm để tween không chạy ngược.
+@export var damage_drain_duration: float = 0.5:
+	set(v):
+		damage_drain_duration = maxf(0.0, v)
 
 ## Giá trị xem trước trong editor. Runtime luôn đi qua set_value() — con đường dữ liệu duy nhất
-## (plan §"Godot idiom conflicts and decisions" #12), nên đây là export thường (không setter).
-@export var value: float = 100.0
-@export var max_value: float = 100.0
+## (plan §"Godot idiom conflicts and decisions" #12). Setter chỉ nạp lại hình học + readout, không
+## chạy hoạt ảnh, để sửa số trong inspector thấy ngay trạng thái tĩnh.
+@export var value: float = 100.0:
+	set(v):
+		value = v
+		_apply_preview_value()
+@export var max_value: float = 100.0:
+	set(v):
+		max_value = v
+		_apply_preview_value()
 
 @export var show_value: bool = true:
 	set(v):
@@ -126,6 +141,19 @@ func _refresh() -> void:
 	_update_fill_geometry()
 
 
+## Nạp value/max_value vào hình học + readout mà không chạy hoạt ảnh mất máu. Chỉ chạy trong
+## editor: đây là export xem trước, còn runtime luôn đi qua set_value(). set_value ghi trực
+## tiếp value/max_value, nên setter tương ứng bỏ qua khi không ở editor để không nạp lại
+## _damage_value và hủy tween giữa chừng.
+func _apply_preview_value() -> void:
+	if not is_node_ready() or not Engine.is_editor_hint():
+		return
+	_damage_value = value
+	_kill_tweens()
+	_commit_display()
+	_update_fill_geometry()
+
+
 func _update_fill_geometry() -> void:
 	var border := _border_width()
 	var inner := size.x - 2.0 * border
@@ -157,7 +185,8 @@ func _commit_display() -> void:
 func _apply_track_style() -> void:
 	if not is_node_ready():
 		return
-	# Track dựng lại từ export (style runtime-data); scene giữ stylebox xem trước cùng giá trị.
+	# Track dựng lại từ export (style runtime-data). Scene authored sẵn StyleBoxFlat cùng giá trị
+	# để đọc .tscn là thấy hình dạng; trong editor tool script thay override bằng bản dựng lại.
 	var style := StyleBoxFlat.new()
 	style.bg_color = background_color
 	style.border_color = border_color

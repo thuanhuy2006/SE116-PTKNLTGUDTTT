@@ -1,6 +1,6 @@
 extends "res://tests/ui_autotest_base.gd"
 
-## Kiểm tra tự động HUD (ticket T2 + T3 — brain/hud_tickets.md; hợp đồng brain/HUD_plan.md).
+## Kiểm tra tự động HUD (ticket T2 + T3 — brain/tracks/hud/tickets.md; hợp đồng brain/tracks/hud/plan.md).
 ## T2: CircularFrameWidget + WeaponSlot ([1]–[9]). T3: cấu trúc game_hud + cluster / weapon bar /
 ## ngày-đêm / boss + bảy setter + HudContract ([10]–[19]). Suite gọi duck-typed (call/get/set,
 ## không tham chiếu class_name của dự án; hợp đồng nạp bằng load().call) để bước đỏ chạy được

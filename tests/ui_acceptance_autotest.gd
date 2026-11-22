@@ -1,20 +1,20 @@
 extends "res://tests/ui_autotest_base.gd"
 
 ## Kiểm tra tự động chấp nhận UI — đi đủ 16 acceptance checks.
-## Đặc tả nguồn: brain/UI_plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
+## Đặc tả nguồn: brain/tracks/main-menu/plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
 ## teammate không thấy file); hợp đồng ràng buộc được diễn giải trực tiếp trong 16 check bên
 ## dưới: UI sở hữu bố cục chứ không sở hữu nội dung hay luồng game (không change_scene / quit /
 ## mouse_mode / pause / save / localization, không set disabled, không connect pressed), cây
-## scene là đặc tả (không tool script), nút 16:9 theo chiều cao canvas với minimum thắng khi
-## canvas thấp, texture kéo dãn một mảnh, xoá texture → flat trở lại, host tự connect qua
-## get_button.
+## scene là đặc tả và TexturedActionButton là tool script (texture thấy ngay trong editor), nút
+## 16:9 theo chiều cao canvas với minimum thắng khi canvas thấp, texture kéo dãn một mảnh,
+## xoá texture → flat trở lại, host tự connect qua get_button.
 ## Chạy: godot --headless --path . --script res://tests/ui_acceptance_autotest.gd
 ##
 ## Phần còn MANUAL (cần editor viewport hoặc chuột thật — không tự động được headless):
 ## - Check 1: mở main_menu.tscn trong editor và quan sát bằng mắt: bốn nút xám có nhãn,
 ##   backdrop tối, cột preview 296 px căn giữa. Script chỉ tự động cấu trúc + số liệu preview.
-## - Check 6: texture KHÔNG hiện trong editor viewport trước khi chạy scene (cố ý — không
-##   phải tool script, xem "Open points" của spec); hình texture đổ đầy / kéo dãn nút xem bằng mắt.
+## - Check 6: texture hiện ngay trong editor vì TexturedActionButton là tool script; hình texture
+##   đổ đầy / kéo dãn nút xem bằng mắt.
 ## - Check 7: cảm giác nhấn bằng chuột thật: giữ chuột → nền tối đi, thả ra → về màu normal/hover.
 ## - Check 14: viền focus vẽ ra nhìn thấy được và điều hướng focus bằng bàn phím tay không.
 ## Phần còn lại của cả 16 checks được tự động bên dưới.
@@ -47,13 +47,14 @@ func strip_comments(source: String) -> String:
 
 ## Quét mã nguồn UI: không game flow (scene / quit / chuột / pause / save / localization),
 ## không gán disabled, không vẽ nền bằng script, connect đúng giới hạn cho phép.
-func check_script_clean(path: String, allowed_connects: int) -> void:
+func check_script_clean(path: String, allowed_connects: int, expect_tool: bool) -> void:
 	var raw := FileAccess.get_file_as_string(path)
 	check(not raw.is_empty(), "đọc được %s" % path)
 	if raw.is_empty():
 		return
 	var src := strip_comments(raw)
-	check(not src.contains("@tool"), "%s: không phải tool script (texture chỉ áp dụng lúc chạy)" % path.get_file())
+	check(src.contains("@tool") == expect_tool,
+		"%s: %s tool script" % [path.get_file(), "là" if expect_tool else "không phải"])
 	for token: String in ["change_scene", "quit", "mouse_mode", "Input.", "save", "paused",
 			"process_mode", "set_disabled", "func _draw", "button_down", "pressed.connect"]:
 		check(not src.contains(token), "%s: không chứa '%s'" % [path.get_file(), token])
@@ -272,7 +273,7 @@ func _run() -> void:
 	var probe: TexturedActionButton = (load("res://ui/components/textured_action_button.tscn") as PackedScene).instantiate()
 	probe.texture_normal = tex169
 	check(probe.get_theme_stylebox(&"normal") is StyleBoxFlat,
-		"gắn texture trước _ready vẫn là style phẳng (texture chỉ áp dụng lúc chạy — không phải tool script)")
+		"gắn texture trước _ready vẫn là style phẳng (setter chỉ áp dụng sau _ready, tool script hay không)")
 	probe.free()
 
 	print("[Check 7] Feedback nhấn: fallback tối đi, texture thường tối qua pressed_modulate (giữ/thả chuột thật để kiểm tra tay)")
@@ -303,8 +304,8 @@ func _run() -> void:
 		if b != null and b.disabled:
 			disabled_ok = false
 	check(disabled_ok, "cả bốn nút disabled = false (không ai set disabled)")
-	check_script_clean("res://ui/main_menu/main_menu.gd", 1)
-	check_script_clean("res://ui/components/textured_action_button.gd", 0)
+	check_script_clean("res://ui/main_menu/main_menu.gd", 1, false)
+	check_script_clean("res://ui/components/textured_action_button.gd", 0, true)
 
 	print("[Check 9] Xoá hết texture → flat trở lại đúng object, pressed_modulate không còn áp dụng")
 	ngb.texture_normal = null

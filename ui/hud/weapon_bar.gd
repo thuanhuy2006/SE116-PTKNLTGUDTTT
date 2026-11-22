@@ -5,7 +5,7 @@ extends Control
 ## viewport (ADR 0001). Bar chỉ lo hình học (cỡ ô, khoảng cách, tổng size) và index sáng;
 ## nhãn/biểu tượng/viền sáng là việc của WeaponSlot. offset_x_ratio/offset_y_ratio dịch bar
 ## khỏi vị trí cơ sở (margin trái, căn giữa dọc) — GameHud đọc khi refresh_layout.
-## Đặc tả nguồn: brain/HUD_plan.md §"WeaponBar and WeaponSlot" (đoạn WeaponBar).
+## Đặc tả nguồn: brain/tracks/hud/plan.md §"WeaponBar and WeaponSlot" (đoạn WeaponBar).
 
 @export var slot_size_ratio: float = 0.0593
 @export var slot_spacing_ratio: float = 0.0111

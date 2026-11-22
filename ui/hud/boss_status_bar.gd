@@ -5,7 +5,7 @@ extends Control
 ## — cùng màu, cùng hoạt ảnh hai giai đoạn như máu người chơi (stories 10, 14). set_value
 ## chuyển tiếp thẳng; set_active bật/tắt visible. Gauge vẫn cập nhật khi thanh đang ẩn, nên
 ## giá trị xếp hàng hiện ngay lập tức khi trận gặp boss bắt đầu (story 15).
-## Đặc tả nguồn: brain/HUD_plan.md §"BossStatusBar".
+## Đặc tả nguồn: brain/tracks/hud/plan.md §"BossStatusBar".
 
 @export var bar_width_ratio: float = 0.3889
 @export var bar_height_ratio: float = 0.0222

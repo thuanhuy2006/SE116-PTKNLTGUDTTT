@@ -8,7 +8,7 @@ extends Control
 ## Bốn bề mặt chữ (Counter / MessageBanner / Hint / KeyFooter — JR1) cũng thuộc nhóm setter:
 ## máy chủ (hud_host.gd) đẩy chuỗi compose sẵn, HUD chỉ hiển thị.
 ## Máy chủ (hud_host.gd, giao T5) là phía game: nó nối signal gameplay vào các setter này.
-## Đặc tả nguồn: brain/HUD_plan.md §"GameHud" + §"Setter contract".
+## Đặc tả nguồn: brain/tracks/hud/plan.md §"GameHud" + §"Setter contract".
 
 const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 

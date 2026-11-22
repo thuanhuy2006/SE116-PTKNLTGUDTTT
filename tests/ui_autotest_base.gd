@@ -5,7 +5,7 @@ extends SceneTree
 ## `check_height` (gồm cả kiểm tra khoảng cách giữa các hàng) và phần báo cáo kết thúc. Suite
 ## con viết `extends "res://tests/ui_autotest_base.gd"` rồi tự định nghĩa `_initialize()` /
 ## `_run()` của mình.
-## Đặc tả nguồn: brain/UI_plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
+## Đặc tả nguồn: brain/tracks/main-menu/plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
 ## teammate không thấy file); hợp đồng ràng buộc nằm trong các nhóm check của từng suite con.
 
 var failures: Array[String] = []

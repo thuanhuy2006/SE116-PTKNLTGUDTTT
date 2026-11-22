@@ -1,7 +1,7 @@
 extends "res://tests/ui_autotest_base.gd"
 
-## Kiểm tra tự động CHẤP NHẬN HUD (ticket T4 — brain/hud_tickets.md T4; đi đủ 14 acceptance
-## checks của brain/HUD_plan.md §"Acceptance checks"). Suite xác thực code đã commit của T1–T3.
+## Kiểm tra tự động CHẤP NHẬN HUD (ticket T4 — brain/tracks/hud/tickets.md T4; đi đủ 14 acceptance
+## checks của brain/tracks/hud/plan.md §"Acceptance checks"). Suite xác thực code đã commit của T1–T3.
 ## Gọi duck-typed (call/get/set, không tham chiếu class_name của dự án; HudContract nạp bằng
 ## load().call) — suite này không thêm class_name mới nên không cần --import.
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
@@ -9,7 +9,7 @@ extends "res://tests/ui_autotest_base.gd"
 ## (--fixed-fps 60 chạy đều cả bộ HUD theo hud_test_brief; suite này không có ledger frame.)
 ##
 ## Ánh xạ nhóm → check của plan:
-##   [1] check 1 (phần tự động: cấu trúc authored số 1080p + Sword sáng sẵn + không @tool)
+##   [1] check 1 (phần tự động: cấu trúc authored số 1080p + Sword sáng sẵn + là tool script)
 ##   [2] check 2 + 13 (tỷ lệ sizing 4 canvas + neo giữ mép, tăng vào trong)
 ##   [3] check 3 + 4 (harmony cluster + overflow chạm sàn)
 ##   [4] check 7 + 8 (gauge vũ khí + active weapon + hình học thanh vũ khí)
@@ -75,6 +75,16 @@ const COMPONENT_SCRIPTS: Array[String] = [
 	"res://ui/hud/hud_contract.gd",
 ]
 
+## Script thành phần phải là tool script (xem trước trong editor). hud_contract.gd là helper
+## RefCounted nên @tool vô nghĩa. Danh sách mở rộng theo từng ticket: 01 gói gauge / frame /
+## slot / banner; 02 thêm cluster / bar / boss; 03 thêm game_hud.
+const TOOL_SCRIPTS: Array[String] = [
+	"res://ui/components/gauge_widget.gd",
+	"res://ui/components/circular_frame_widget.gd",
+	"res://ui/hud/weapon_slot.gd",
+	"res://ui/hud/message_banner.gd",
+]
+
 const COMPONENT_SCENES: Array[String] = [
 	"res://ui/hud/game_hud.tscn",
 	"res://ui/hud/player_status_cluster.tscn",
@@ -125,7 +135,7 @@ func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 
-	print("[1] Check 1: cấu trúc scene authored (số 1080p) + script không @tool")
+	print("[1] Check 1: cấu trúc scene authored (số 1080p) + script là tool script")
 	await _section_authored_preview()
 	if failures.size() > 0:
 		_report_and_quit()
@@ -351,14 +361,14 @@ func _section_authored_preview() -> void:
 		check(footer_label.text == KEY_FOOTER_TEXT, "KeyFooter authored đúng chuỗi tĩnh")
 	hud.free()
 
-	print("    [1e] script thành phần không phải tool script")
+	print("    [1e] script thành phần là tool script")
 	var tool_ok := true
-	for path in COMPONENT_SCRIPTS:
+	for path in TOOL_SCRIPTS:
 		var text := FileAccess.get_file_as_string(path)
-		if text == "" or text.contains("@tool"):
+		if text == "" or not text.contains("@tool"):
 			tool_ok = false
-			print("    - %s không đọc được hoặc chứa '@tool'" % path)
-	check(tool_ok, "%d script thành phần đều không chứa '@tool'" % COMPONENT_SCRIPTS.size())
+			print("    - %s không đọc được hoặc thiếu '@tool'" % path)
+	check(tool_ok, "%d script thành phần đều là tool script" % TOOL_SCRIPTS.size())
 
 
 ## ── [2] check 2 + 13: tỷ lệ sizing + neo ở bốn canvas ──────────────────────────
