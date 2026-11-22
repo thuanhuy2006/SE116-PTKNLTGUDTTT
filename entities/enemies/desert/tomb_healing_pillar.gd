@@ -14,6 +14,7 @@ const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 
 var boss_ref: Node3D = null
 var is_dispersed: bool = false
+var can_be_attacked: bool = true
 
 var _wind_hits_left: int = 5
 var _hp_bar: Node3D = null
@@ -285,7 +286,7 @@ func _process(delta: float) -> void:
 func _update_heal_beam() -> void:
 	if _beam_pivot == null or _beam_outer == null or _beam_core == null:
 		return
-	if boss_ref == null or not is_instance_valid(boss_ref) or not is_inside_tree():
+	if not can_be_attacked or boss_ref == null or not is_instance_valid(boss_ref) or not is_inside_tree():
 		_beam_pivot.visible = false
 		return
 
@@ -319,8 +320,27 @@ func _has_fan_wind_source() -> bool:
 	return false
 
 
+func set_attackable(enabled: bool) -> void:
+	if is_dispersed:
+		return
+	can_be_attacked = enabled
+	collision_layer = (1 | 16) if enabled else 0
+	if _beam_pivot != null and not enabled:
+		_beam_pivot.visible = false
+	if _hp_bar != null:
+		_hp_bar.visible = enabled and (_wind_hits_left < maxi(wind_hits_required, 1))
+	if _shroud_funnel != null:
+		_shroud_funnel.visible = enabled
+	if _ground_mat != null:
+		_ground_mat.set_shader_parameter("alpha_strength", 0.82 if enabled else 0.18)
+	if _crystal != null and _crystal.material_override is StandardMaterial3D:
+		var cm := _crystal.material_override as StandardMaterial3D
+		cm.emission_energy_multiplier = 2.8 if enabled else 0.35
+		cm.albedo_color = BOSS_VFX.S1_TURQUOISE if enabled else Color(0.32, 0.36, 0.40)
+
+
 func apply_wind_impulse(vel: Vector3 = Vector3.ZERO) -> void:
-	if is_dispersed or _hit_cd > 0.0:
+	if not can_be_attacked or is_dispersed or _hit_cd > 0.0:
 		return
 	var in_tornado := is_inside_tree() and get_tree() != null and not get_tree().get_nodes_in_group(&"fan_tornado").is_empty()
 	var heavy := in_tornado or vel.length() >= 11.5
@@ -328,7 +348,7 @@ func apply_wind_impulse(vel: Vector3 = Vector3.ZERO) -> void:
 
 
 func on_tail_hit(_from_pos: Vector3, is_heavy: bool = false) -> void:
-	if is_dispersed or _hit_cd > 0.0:
+	if not can_be_attacked or is_dispersed or _hit_cd > 0.0:
 		return
 	if not _has_fan_wind_source():
 		return
@@ -336,7 +356,7 @@ func on_tail_hit(_from_pos: Vector3, is_heavy: bool = false) -> void:
 
 
 func _apply_wind_hit(hits: int) -> void:
-	if is_dispersed or _hit_cd > 0.0:
+	if not can_be_attacked or is_dispersed or _hit_cd > 0.0:
 		return
 	_hit_cd = 0.24
 	_wind_hits_left -= maxi(hits, 1)
