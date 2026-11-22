@@ -22,7 +22,7 @@ A HUD that exists only after `_ready()` is not reviewable, not editable, and not
 
 The legacy pattern in `ui/jungle_hud.gd`, where the entire HUD is assembled in `_ready()` on a `CanvasLayer`, is explicitly not repeated. The objection is to defining UI in code, not to the `CanvasLayer` node when a host scene needs one.
 
-Scene preview values are authored at the spec's 1080p numbers (avatar 120, gauges 300x24, slot 64, margins 20, fonts 12/11). Those numbers remain the runtime baseline: the component scenes recompute no layout in `_ready` at runtime, and the acceptance suite asserts the authored sizes. The editor preview does recompute, because the components are tool scripts that seed the project viewport height in the editor, so a ratio edit shows immediately. An editor save of a composite scene can therefore persist those computed sizes into the `.tscn`; that hunk is churn to revert.
+Scene preview values are authored at the base canvas, 1152x648: avatar 71.9928, gauges 180.0144x14.3856, weapon slot 38.4264, boss bar 252.0072, margins 11.988. Those are the same numbers the tool scripts compute at that height, so the authored values and the computed values agree and an editor save of a composite scene produces no diff. They remain the runtime baseline: the component scenes recompute no layout in `_ready` at runtime, and the acceptance suite asserts the authored sizes. The editor preview does recompute, because the components are tool scripts that seed the project viewport height in the editor, so a ratio edit shows immediately. The spec's 1080p numbers survive as conversion notes (`ratio = value / 1080`) and reappear as physical pixels at a 1080p window through the 1.667 canvas scale.
 
 ## Consequences
 

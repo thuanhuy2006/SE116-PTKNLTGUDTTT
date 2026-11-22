@@ -36,17 +36,21 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="NewGameButton" parent="Center/ButtonColumn" unique_id=1689138314 instance=ExtResource("2_button")]
+custom_minimum_size = Vector2(115.2, 64.8)
 layout_mode = 2
 text = "New Game"
 
 [node name="ContinueButton" parent="Center/ButtonColumn" unique_id=2026467246 instance=ExtResource("2_button")]
+custom_minimum_size = Vector2(115.2, 64.8)
 layout_mode = 2
 text = "Continue"
 
 [node name="SettingsButton" parent="Center/ButtonColumn" unique_id=2009750874 instance=ExtResource("2_button")]
+custom_minimum_size = Vector2(115.2, 64.8)
 layout_mode = 2
 text = "Settings"
 
 [node name="ExitButton" parent="Center/ButtonColumn" unique_id=1984886680 instance=ExtResource("2_button")]
+custom_minimum_size = Vector2(115.2, 64.8)
 layout_mode = 2
 text = "Exit"

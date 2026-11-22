@@ -6,14 +6,15 @@
 [node name="BossStatusBar" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_right = 420.0
-offset_bottom = 24.0
+offset_right = 252.0072
+offset_bottom = 14.3856
 mouse_filter = 2
 visible = false
 script = ExtResource("1_boss")
 
 [node name="Gauge" parent="." instance=ExtResource("2_gauge")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(252.0072, 14.3856)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

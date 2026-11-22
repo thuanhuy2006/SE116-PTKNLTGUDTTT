@@ -22,10 +22,10 @@ indicator_path = NodePath("DayNightIndicator")
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 456.0
-offset_bottom = 140.0
+offset_left = 11.988
+offset_top = 11.988
+offset_right = 273.5856
+offset_bottom = 83.9808
 
 [node name="WeaponBar" parent="." instance=ExtResource("3_bar")]
 unique_name_in_owner = true
@@ -33,10 +33,10 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 20.0
-offset_top = -146.0
-offset_right = 84.0
-offset_bottom = 146.0
+offset_left = 11.988
+offset_top = -87.35278
+offset_right = 50.4144
+offset_bottom = 87.35278
 
 [node name="DayNightIndicator" parent="." instance=ExtResource("4_frame")]
 unique_name_in_owner = true
@@ -44,10 +44,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -140.0
-offset_top = 20.0
-offset_right = -20.0
-offset_bottom = 140.0
+offset_left = -83.980835
+offset_top = 11.988
+offset_right = -11.988037
+offset_bottom = 83.9808
 fallback_color = Color(0.960784, 0.65098, 0.137255, 1)
 
 [node name="BossBar" parent="." instance=ExtResource("5_boss")]
@@ -58,10 +58,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -440.0
-offset_top = -44.0
-offset_right = -20.0
-offset_bottom = -20.0
+offset_left = -263.99512
+offset_top = -26.373596
+offset_right = -11.988037
+offset_bottom = -11.987976
 
 [node name="Counter" type="Label" parent="."]
 unique_name_in_owner = true
@@ -69,7 +69,7 @@ visible = false
 layout_mode = 1
 anchor_left = 0.5
 anchor_right = 0.5
-offset_top = 20.0
+offset_top = 11.988
 offset_bottom = 68.0
 grow_horizontal = 2
 grow_vertical = 1
@@ -77,7 +77,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.7, 0.6, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 
 [node name="MessageBanner" type="Label" parent="."]
@@ -95,7 +95,7 @@ script = ExtResource("6_banner")
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="."]
@@ -112,7 +112,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.85, 1, 0.8, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -122,15 +122,15 @@ layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
+offset_left = 11.988
 offset_top = -40.0
 offset_right = 1100.0
-offset_bottom = -20.0
+offset_bottom = -11.988
 grow_horizontal = 1
 grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.65)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 8
 text = "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"

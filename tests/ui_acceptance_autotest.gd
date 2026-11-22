@@ -11,7 +11,7 @@ extends "res://tests/ui_autotest_base.gd"
 ##
 ## Phần còn MANUAL (cần editor viewport hoặc chuột thật — không tự động được headless):
 ## - Check 1: mở main_menu.tscn trong editor và quan sát bằng mắt: bốn nút xám có nhãn,
-##   backdrop tối, cột preview 296 px căn giữa. Script chỉ tự động cấu trúc + số liệu preview.
+##   backdrop tối, cột preview 295.2 px căn giữa. Script chỉ tự động cấu trúc + số liệu preview.
 ## - Check 6: texture hiện ngay trong editor vì TexturedActionButton là tool script; hình texture
 ##   đổ đầy / kéo dãn nút xem bằng mắt.
 ## - Check 7: cảm giác nhấn bằng chuột thật: giữ chuột → nền tối đi, thả ra → về màu normal/hover.
@@ -159,25 +159,25 @@ func _run() -> void:
 	check(texts_ok, "text theo đúng thứ tự New Game/Continue/Settings/Exit")
 	check(flags_ok, "bốn nút giữ SIZE_FILL cả hai trục")
 
-	print("[Check 2] Preview 115 x 65 — 16:9 trong một pixel, cột preview cao 296 px")
+	print("[Check 2] Preview 115.2 x 64.8 — đúng 16:9, cột preview cao 295.2 px")
 	var preview_size_ok := pre_buttons.size() == 4
 	var preview_ratio_ok := pre_buttons.size() == 4
 	for b in pre_buttons:
 		if b == null:
 			continue
-		if b.custom_minimum_size != Vector2(115, 65):
+		if b.custom_minimum_size != Vector2(115.2, 64.8):
 			preview_size_ok = false
 		if absf(b.custom_minimum_size.y - b.custom_minimum_size.x * 9.0 / 16.0) > 1.0:
 			preview_ratio_ok = false
-	check(preview_size_ok, "preview custom_minimum_size của cả bốn nút = (115, 65)")
-	check(preview_ratio_ok, "preview 16:9 trong một pixel ở kích thước 115 x 65")
+	check(preview_size_ok, "preview custom_minimum_size của cả bốn nút = (115.2, 64.8)")
+	check(preview_ratio_ok, "preview đúng 16:9 ở kích thước 115.2 x 64.8")
 	var preview_column := 0.0
 	for b in pre_buttons:
 		if b != null:
 			preview_column += b.custom_minimum_size.y
 	preview_column += 3.0 * float(column_pre.get_theme_constant("separation"))
-	check(absf(preview_column - 296.0) <= 0.001,
-		"cột preview 4 x 65 + 3 x 12 = 296 px (tính được %.1f)" % preview_column)
+	check(absf(preview_column - 295.2) <= 0.001,
+		"cột preview 4 x 64.8 + 3 x 12 = 295.2 px (tính được %.1f)" % preview_column)
 	pre.free()
 
 	print("[Check 1b] Cấu trúc sau khi vào cây — unique name + style phẳng của scene")

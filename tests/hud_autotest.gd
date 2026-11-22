@@ -221,14 +221,16 @@ func _section_frame_defaults(packed: PackedScene) -> void:
 	check(circle.mouse_filter + art.mouse_filter + caption.mouse_filter == 3 * Control.MOUSE_FILTER_IGNORE,
 		"Circle/Art/Caption đều mouse_filter = IGNORE")
 
-	check(frame.get("diameter") == 120.0, "diameter mặc định 120")
+	check(absf(float(frame.get("diameter")) - 71.9928) <= 0.001,
+		"diameter authored 71.9928 (canvas cơ sở 648)")
 	check(frame.get("texture") == null, "texture mặc định null")
 	check(frame.get("fallback_color").is_equal_approx(Color.WHITE), "fallback_color mặc định trắng")
 	check(frame.get("caption") == "", "caption mặc định rỗng")
 
-	check(frame.size.is_equal_approx(Vector2(120.0, 120.0)), "preview scene 120x120 (thực tế %s)" % frame.size)
-	check(frame.custom_minimum_size.is_equal_approx(Vector2.ONE * 120.0),
-		"custom_minimum_size = diameter (120x120, thực tế %s)" % frame.custom_minimum_size)
+	check(frame.size.is_equal_approx(Vector2(71.9928, 71.9928)),
+		"preview scene 71.9928x71.9928 (thực tế %s)" % frame.size)
+	check(frame.custom_minimum_size.is_equal_approx(Vector2.ONE * 71.9928),
+		"custom_minimum_size = diameter (71.9928x71.9928, thực tế %s)" % frame.custom_minimum_size)
 
 	check(art.texture == null and not art.visible, "texture null → Art ẩn")
 	check(not caption.visible, "caption rỗng → Caption ẩn")
@@ -238,16 +240,16 @@ func _section_frame_defaults(packed: PackedScene) -> void:
 	var style := circle.get_theme_stylebox("panel") as StyleBoxFlat
 	check(style != null, "Circle có stylebox panel là StyleBoxFlat")
 	if style != null:
-		check(style.corner_radius_top_left == roundi(120.0 / 2.0)
-			and style.corner_radius_top_right == roundi(120.0 / 2.0)
-			and style.corner_radius_bottom_right == roundi(120.0 / 2.0)
-			and style.corner_radius_bottom_left == roundi(120.0 / 2.0),
-			"bốn corner radius = roundi(diameter/2) = 60")
+		check(style.corner_radius_top_left == roundi(71.9928 / 2.0)
+			and style.corner_radius_top_right == roundi(71.9928 / 2.0)
+			and style.corner_radius_bottom_right == roundi(71.9928 / 2.0)
+			and style.corner_radius_bottom_left == roundi(71.9928 / 2.0),
+			"bốn corner radius = roundi(diameter/2) = 36")
 		check(style.bg_color.is_equal_approx(Color.WHITE),
 			"circle bg_color = fallback_color (trắng)")
 		check(style.anti_aliasing == true, "circle anti_aliasing bật (mặc định engine)")
-	check(caption.get_theme_font_size("font_size") == maxi(1, roundi(120.0 * 0.12)),
-		"caption font = roundi(120 × 0.12) = 14")
+	check(caption.get_theme_font_size("font_size") == maxi(1, roundi(71.9928 * 0.12)),
+		"caption font = roundi(71.9928 × 0.12) = 9")
 
 	frame.free()
 
@@ -262,8 +264,8 @@ func _section_frame_caption(packed: PackedScene) -> void:
 
 	frame.set("caption", "Foxy")
 	check(caption.visible and caption.text == "Foxy", "caption đặt 'Foxy' + chưa có ảnh → hiện")
-	check(caption.get_theme_font_size("font_size") == maxi(1, roundi(120.0 * 0.12)),
-		"caption font giữ roundi(diameter × 0.12) = 14")
+	check(caption.get_theme_font_size("font_size") == maxi(1, roundi(71.9928 * 0.12)),
+		"caption font giữ roundi(diameter × 0.12) = 9")
 
 	frame.set("caption", "")
 	check(not caption.visible, "caption rỗng → ẩn")
@@ -326,13 +328,14 @@ func _section_slot_defaults(packed: PackedScene) -> void:
 	check(icon.mouse_filter + name_label.mouse_filter == 2 * Control.MOUSE_FILTER_IGNORE,
 		"Icon/Name đều mouse_filter = IGNORE")
 
-	check(slot.size.is_equal_approx(Vector2(64.0, 64.0)), "preview scene 64x64 (thực tế %s)" % slot.size)
+	check(slot.size.is_equal_approx(Vector2(38.4264, 38.4264)),
+		"preview scene 38.4264x38.4264 (thực tế %s)" % slot.size)
 	check(slot.get("weapon_name") == "Sword", "weapon_name mặc định 'Sword'")
 	check(name_label.text == "Sword", "Name text = weapon_name 'Sword'")
 	check(slot.get("icon") == null, "icon mặc định null")
 	check(not icon.visible and name_label.visible, "không icon → Icon ẩn, Name hiện")
-	check(name_label.get_theme_font_size("font_size") == maxi(1, roundi(64.0 * 11.0 / 64.0)),
-		"font Label = roundi(size.x × 11/64) = 11 khi size 64")
+	check(name_label.get_theme_font_size("font_size") == maxi(1, roundi(38.4264 * 11.0 / 64.0)),
+		"font Label = roundi(size.x × 11/64) = 7 khi size 38.4264")
 
 	var normal_style := slot.get_theme_stylebox("panel") as StyleBoxFlat
 	check(normal_style != null, "slot có stylebox panel (scene authored normal)")

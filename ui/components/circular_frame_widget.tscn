@@ -4,18 +4,20 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_circle_preview"]
 bg_color = Color(1, 1, 1, 1)
-corner_radius_top_left = 60
-corner_radius_top_right = 60
-corner_radius_bottom_right = 60
-corner_radius_bottom_left = 60
+corner_radius_top_left = 36
+corner_radius_top_right = 36
+corner_radius_bottom_right = 36
+corner_radius_bottom_left = 36
 
 [node name="CircularFrameWidget" type="Control" unique_id=624857031]
+custom_minimum_size = Vector2(71.9928, 71.9928)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 120.0
-offset_bottom = 120.0
+offset_right = 71.9928
+offset_bottom = 71.9928
 mouse_filter = 2
 script = ExtResource("1_frame")
+diameter = 71.9928
 
 [node name="Circle" type="Panel" parent="." unique_id=1183742905]
 layout_mode = 0
@@ -36,6 +38,6 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 9
 horizontal_alignment = 1
 vertical_alignment = 1

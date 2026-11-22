@@ -9,7 +9,7 @@ extends "res://tests/ui_autotest_base.gd"
 ## (--fixed-fps 60 chạy đều cả bộ HUD theo hud_test_brief; suite này không có ledger frame.)
 ##
 ## Ánh xạ nhóm → check của plan:
-##   [1] check 1 (phần tự động: cấu trúc authored số 1080p + Sword sáng sẵn + là tool script)
+##   [1] check 1 (phần tự động: cấu trúc authored ở canvas cơ sở 1152x648 + Sword sáng sẵn + là tool script)
 ##   [2] check 2 + 13 (tỷ lệ sizing 4 canvas + neo giữ mép, tăng vào trong)
 ##   [3] check 3 + 4 (harmony cluster + overflow chạm sàn)
 ##   [4] check 7 + 8 (gauge vũ khí + active weapon + hình học thanh vũ khí)
@@ -137,7 +137,7 @@ func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 
-	print("[1] Check 1: cấu trúc scene authored (số 1080p) + script là tool script")
+	print("[1] Check 1: cấu trúc scene authored (canvas cơ sở 1152x648) + script là tool script")
 	await _section_authored_preview()
 	if failures.size() > 0:
 		_report_and_quit()
@@ -225,10 +225,11 @@ func _is_slot_active(slot: Control) -> bool:
 	return slot.get_theme_stylebox("panel") == (slot.get("active_style") as StyleBox)
 
 
-## ── [1] check 1: cấu trúc authored của bốn scene ở số 1080p ────────────────────
+## ── [1] check 1: cấu trúc authored của bốn scene ở canvas cơ sở 1152x648 ───────
 ## Scene thành phần (cluster/bar/boss) KHÔNG có _ready tính lại layout — chỉ GameHud có
-## _ready → refresh_layout — nên thêm vào tree ở canvas mặc định vẫn giữ đúng số preview
-## đã authored trong .tscn (plan Rule 2: scene tree là đặc tả).
+## _ready → refresh_layout — nên thêm vào tree ở canvas cơ sở vẫn giữ đúng số preview
+## đã authored trong .tscn (plan Rule 2: scene tree là đặc tả). Số authored là số tool script
+## giải ở chiều cao 648, nên một lần lưu scene trong editor không sinh diff.
 func _section_authored_preview() -> void:
 	var cluster_packed := _checked_load(CLUSTER_SCENE)
 	var bar_packed := _checked_load(BAR_SCENE)
@@ -238,7 +239,7 @@ func _section_authored_preview() -> void:
 		_report_and_quit()
 		return
 
-	print("    [1a] cluster: avatar hồng 'Foxy' + cột ba gauge 300x24, separation 24")
+	print("    [1a] cluster: avatar hồng 'Foxy' + cột ba gauge 180.0144x14.3856, separation 14")
 	var cluster := cluster_packed.instantiate() as Control
 	root.add_child(cluster)
 	await frames(2)
@@ -250,8 +251,8 @@ func _section_authored_preview() -> void:
 	check(all_valid([avatar, column, health, ultimate, weapon_gauge]),
 		"cluster: Avatar + GaugeColumn + ba gauge tồn tại")
 	check(avatar.scene_file_path == FRAME_SCENE, "Avatar là instance circular_frame_widget.tscn")
-	check(avatar.size.is_equal_approx(Vector2(120.0, 120.0)),
-		"avatar preview 120x120 (thực tế %s)" % avatar.size)
+	check(avatar.size.is_equal_approx(Vector2(71.9928, 71.9928)),
+		"avatar preview 71.9928x71.9928 (thực tế %s)" % avatar.size)
 	check(avatar.get("fallback_color").is_equal_approx(Color("#E8A0BF")), "avatar fallback_color #E8A0BF")
 	var avatar_circle := avatar.get_node("Circle") as Panel
 	var avatar_style := avatar_circle.get_theme_stylebox("panel") as StyleBoxFlat
@@ -260,7 +261,7 @@ func _section_authored_preview() -> void:
 	check(avatar.get("caption") == "Foxy", "avatar caption 'Foxy'")
 	var avatar_caption := avatar.get_node("Caption") as Label
 	check(avatar_caption.visible and avatar_caption.text == "Foxy", "caption 'Foxy' hiện (chưa có ảnh)")
-	check(column.get_theme_constant("separation") == 24, "GaugeColumn separation authored 24")
+	check(column.get_theme_constant("separation") == 14, "GaugeColumn separation authored 14")
 	check(health.get("value") == 100.0 and health.get("max_value") == 100.0, "HealthBar authored 100/100")
 	check((health.get_node("Value") as Label).text == "100 / 100", "HealthBar readout '100 / 100'")
 	check(ultimate.get("value") == 0.0 and ultimate.get("max_value") == 100.0, "UltimateMeter authored 0/100")
@@ -270,43 +271,44 @@ func _section_authored_preview() -> void:
 	check((weapon_gauge.get_node("Value") as Label).text == "0 / 100", "WeaponGauge readout '0 / 100'")
 	var cms_ok := true
 	for gauge in [health, ultimate, weapon_gauge]:
-		if not gauge.custom_minimum_size.is_equal_approx(Vector2(300.0, 24.0)):
+		if not gauge.custom_minimum_size.is_equal_approx(Vector2(180.0144, 14.3856)):
 			cms_ok = false
-	check(cms_ok, "ba gauge authored custom_minimum_size 300x24")
+	check(cms_ok, "ba gauge authored custom_minimum_size 180.0144x14.3856")
 	cluster.free()
 
-	print("    [1b] weapon bar: bốn ô 64x64, separation 12, nhãn Sword/Fan/Gun/Hammer")
+	print("    [1b] weapon bar: bốn ô 38.4264x38.4264, separation 7, nhãn Sword/Fan/Gun/Hammer")
 	var bar := bar_packed.instantiate() as Control
 	root.add_child(bar)
 	await frames(2)
 	var slots := bar.get_node("Slots") as VBoxContainer
 	check(slots != null and slots.get_child_count() == 4, "bar có 4 slot trong Slots")
-	check(slots.get_theme_constant("separation") == 12, "Slots separation authored 12")
-	check(bar.size.is_equal_approx(Vector2(64.0, 292.0)),
-		"bar preview 64x292 (4×64 + 3×12, thực tế %s)" % bar.size)
+	check(slots.get_theme_constant("separation") == 7, "Slots separation authored 7")
+	check(bar.size.is_equal_approx(Vector2(38.4264, 174.7056)),
+		"bar preview 38.4264x174.7056 (4×38.4264 + 3×7, thực tế %s)" % bar.size)
 	var names := ["Sword", "Fan", "Gun", "Hammer"]
 	var slots_ok := true
 	for i in 4:
 		var slot := slots.get_child(i) as Control
-		if not slot.custom_minimum_size.is_equal_approx(Vector2(64.0, 64.0)):
+		if not slot.custom_minimum_size.is_equal_approx(Vector2(38.4264, 38.4264)):
 			slots_ok = false
 		if (slot.get_node("Name") as Label).text != names[i]:
 			slots_ok = false
 		if slot.scene_file_path != SLOT_SCENE:
 			slots_ok = false
-	check(slots_ok, "bốn slot 64x64, nhãn đủ bốn tên, instance weapon_slot.tscn")
+	check(slots_ok, "bốn slot 38.4264x38.4264, nhãn đủ bốn tên, instance weapon_slot.tscn")
 	bar.free()
 
-	print("    [1c] boss: gauge 420x24, root authored visible = false")
+	print("    [1c] boss: gauge 252.0072x14.3856, root authored visible = false")
 	var boss := boss_packed.instantiate() as Control
 	root.add_child(boss)
 	await frames(2)
 	check(not boss.visible, "boss scene root authored visible = false")
-	check(boss.size.is_equal_approx(Vector2(420.0, 24.0)), "boss preview 420x24 (thực tế %s)" % boss.size)
+	check(boss.size.is_equal_approx(Vector2(252.0072, 14.3856)),
+		"boss preview 252.0072x14.3856 (thực tế %s)" % boss.size)
 	var boss_gauge := boss.get_node("Gauge") as Control
 	check(boss_gauge.scene_file_path == GAUGE_SCENE, "Gauge là instance gauge_widget.tscn")
-	check(boss_gauge.size.is_equal_approx(Vector2(420.0, 24.0)),
-		"boss gauge chiếm 420x24 (thực tế %s)" % boss_gauge.size)
+	check(boss_gauge.size.is_equal_approx(Vector2(252.0072, 14.3856)),
+		"boss gauge chiếm 252.0072x14.3856 (thực tế %s)" % boss_gauge.size)
 	boss.free()
 
 	print("    [1d] game_hud: bốn con giữ đúng scene + ngày authored + boss ẩn + Sword sáng sẵn")

@@ -22,8 +22,8 @@ border_color = Color(1, 1, 1, 1)
 [node name="WeaponBar" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_right = 64.0
-offset_bottom = 292.0
+offset_right = 38.4264
+offset_bottom = 174.7056
 mouse_filter = 2
 script = ExtResource("1_bar")
 
@@ -33,14 +33,16 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_right = 0.5736
+offset_bottom = 2.2944
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 7
 
 [node name="SlotSword" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(38.4264, 38.4264)
 theme_override_styles/panel = SubResource("StyleBoxFlat_bar_active")
 normal_style = SubResource("StyleBoxFlat_bar_normal")
 active_style = SubResource("StyleBoxFlat_bar_active")
@@ -48,21 +50,21 @@ active = true
 
 [node name="SlotFan" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(38.4264, 38.4264)
 weapon_name = "Fan"
 normal_style = SubResource("StyleBoxFlat_bar_normal")
 active_style = SubResource("StyleBoxFlat_bar_active")
 
 [node name="SlotGun" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(38.4264, 38.4264)
 weapon_name = "Gun"
 normal_style = SubResource("StyleBoxFlat_bar_normal")
 active_style = SubResource("StyleBoxFlat_bar_active")
 
 [node name="SlotHammer" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(38.4264, 38.4264)
 weapon_name = "Hammer"
 normal_style = SubResource("StyleBoxFlat_bar_normal")
 active_style = SubResource("StyleBoxFlat_bar_active")
