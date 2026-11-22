@@ -62,23 +62,23 @@ func _apply_resume() -> void:
 	var cp := find_child(str(r[1]), true, false) as Node3D
 	if cp == null:
 		return
+	if cp is Checkpoint:
+		(cp as Checkpoint).activated = true
+		Checkpoint._current = cp as Checkpoint
+		cp.call("_apply_look")
 	respawn_position = cp.call("get_respawn_position") if cp.has_method("get_respawn_position") else cp.global_position + Vector3.UP * 0.5
 	if player:
 		player.global_position = respawn_position
 		player.velocity = Vector3.ZERO
 
-
 func _on_checkpoint_reached(checkpoint: Node3D) -> void:
-	if checkpoint.is_in_group(RESUME_GROUP) and get_tree().current_scene == self and scene_file_path != "":
+	if get_tree().current_scene == self and scene_file_path != "":
 		var sm := _save_manager()
 		if sm:
 			sm.call("set_value", "resume", "checkpoint", [scene_file_path, String(checkpoint.name)])
-	#Đánh dấu checkpoint
 	respawn_position = Vector3(checkpoint.global_position.x, checkpoint.global_position.y + 0.5, checkpoint.global_position.z)
-	# Checkpoint có trụ đá (va chạm) thì hồi sinh ở điểm riêng cạnh trụ
 	if checkpoint.has_method("get_respawn_position"):
 		respawn_position = checkpoint.get_respawn_position()
-
 
 func _on_player_fell(body: Node3D) -> void:
 	if is_respawning:

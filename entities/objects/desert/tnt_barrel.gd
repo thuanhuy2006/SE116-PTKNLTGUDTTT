@@ -48,6 +48,10 @@ func _ready() -> void:
 	_build_visual()
 	if Engine.is_editor_hint():
 		return
+	if SaveManager.is_cleared(self):
+		state = State.EXPLODED
+		queue_free()
+		return
 	add_to_group("explodable")
 	if melee_can_trigger:
 		add_to_group("tail_hittable")
@@ -247,6 +251,7 @@ func _explode() -> void:
 	if state == State.EXPLODED:
 		return
 	state = State.EXPLODED
+	SaveManager.mark_cleared(self)
 	var origin := global_position + Vector3(0, 0.6, 0)
 
 	# Tắt va chạm, ẩn thùng

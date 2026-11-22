@@ -21,6 +21,19 @@ func _ready() -> void:
 		var n := get_node(p) as FlowerVinePost
 		_posts.append(n)
 		n.cut.connect(_on_cut)
+	if SaveManager.is_cleared(self):
+		is_on = true
+		_progress = _posts.size()
+		_restore_solved_posts.call_deferred()
+		solved.emit.call_deferred()
+
+
+func _restore_solved_posts() -> void:
+	for x in _posts:
+		if x != null:
+			x.is_cut = true
+			if x._vine_root != null:
+				x._vine_root.visible = false
 
 
 func _on_cut(post: FlowerVinePost) -> void:
@@ -30,6 +43,7 @@ func _on_cut(post: FlowerVinePost) -> void:
 		_progress += 1
 		if _progress == _posts.size():
 			is_on = true
+			SaveManager.mark_cleared(self)
 			get_tree().call_group("hud", "flash_message", "Dây leo đứt hết – lối đi đã mở!", 2.5)
 			solved.emit()
 		return

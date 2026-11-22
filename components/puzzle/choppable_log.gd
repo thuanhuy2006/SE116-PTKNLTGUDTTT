@@ -22,6 +22,12 @@ func _ready() -> void:
 	_build()
 	if Engine.is_editor_hint():
 		return
+	if SaveManager.is_cleared(self):
+		_done = true
+		_shape.set_deferred("disabled", true)
+		_visual.visible = false
+		broken.emit.call_deferred()
+		return
 	add_to_group("tail_hittable")
 
 
@@ -83,6 +89,7 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if _hits < hits_required:
 		return
 	_done = true
+	SaveManager.mark_cleared(self)
 	_shape.set_deferred("disabled", true)
 	remove_from_group("tail_hittable")
 	var tw := create_tween().set_parallel()

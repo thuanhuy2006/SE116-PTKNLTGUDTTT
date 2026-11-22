@@ -93,6 +93,13 @@ func _ready() -> void:
 	_arrow.name = "Arrow"
 	_arrow.color = glow
 	add_child(_arrow)
+	if SaveManager.is_cleared(self):
+		state = State.DONE
+		_hive.visible = false
+		_area.monitorable = false
+		var b := get_node_or_null(target) as Node3D
+		if b and b.has_method("restore_item"):
+			b.call_deferred("restore_item")
 
 
 func status_text() -> String:
@@ -333,6 +340,7 @@ func _clear() -> void:
 
 func _on_picked() -> void:
 	state = State.DONE
+	SaveManager.mark_cleared(self)
 	get_tree().call_group("hud", "flash_message", picked_text, 3.0)
 	item_picked.emit()
 	var b := get_node_or_null(target) as Node3D

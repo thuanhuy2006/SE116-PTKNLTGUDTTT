@@ -46,6 +46,14 @@ func _ready() -> void:
 	_area.monitoring = false
 	add_child(_area)
 	Vis.shape(_area, Vis.box_shape(Vector3(3.4, 1.8, 1.2) * size), Vector3(0, 0.9 * size, 0))
+	if SaveManager.is_cleared(self):
+		is_cut = true
+		_vis.scale = Vector3(size * 1.05, size * 0.35, size * 1.1)
+		_mat.set_shader_parameter("wither", 1.0)
+		for s in _shapes:
+			s.set_deferred("disabled", true)
+		_area.set_deferred("monitorable", false)
+		cut.emit.call_deferred(self)
 
 
 func _process(delta: float) -> void:
@@ -69,6 +77,7 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if _hits < hits_to_cut:
 		return
 	is_cut = true
+	SaveManager.mark_cleared(self)
 	tw.kill()
 	_burst(14)
 	# Vòm sụp xuống, khô bạc màu

@@ -1240,8 +1240,13 @@ func _setup_weapons() -> void:
 			gun = weapon_holder.get_node_or_null(NodePath(WEAPON_GUN)) as Node3D
 	if gun != null:
 		gun.scale = Vector3.ONE * 1.5
-
-	switch_weapon(WEAPON_SWORD)
+	var saved_wpn: StringName = WEAPON_SWORD
+	if is_inside_tree():
+		var sm := get_tree().root.get_node_or_null("SaveManager")
+		if sm:
+			saved_wpn = StringName(sm.call("get_value", "progress", "current_weapon", WEAPON_SWORD))
+	if not switch_weapon(saved_wpn):
+		switch_weapon(WEAPON_SWORD)
 
 
 func _brighten_sword_visual(sword_node: Node3D) -> void:
@@ -1337,6 +1342,10 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	if weapon_holder.switch_to(weapon_name) == null:
 		return false
 	current_weapon = weapon_name
+	if is_inside_tree():
+		var sm := get_tree().root.get_node_or_null("SaveManager")
+		if sm:
+			sm.call("set_value", "progress", "current_weapon", String(weapon_name))
 	_gun_e_tracking = false
 	_gun_e_elapsed = 0.0
 	is_reloading_gun = false

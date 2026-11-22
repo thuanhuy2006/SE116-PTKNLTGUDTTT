@@ -67,6 +67,8 @@ func _ready() -> void:
 		if not is_in_group(&"weapon_switch"):
 			add_to_group(&"weapon_switch")
 	_rebuild_visuals()
+	if not Engine.is_editor_hint() and SaveManager.is_cleared(self):
+		activate.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -367,6 +369,8 @@ func activate() -> void:
 	if is_on:
 		return
 	is_on = true
+	if not Engine.is_editor_hint():
+		SaveManager.mark_cleared(self)
 	add_to_group(&"no_gun_auto_aim")
 	if _lock_target == null:
 		_lock_target = get_node_or_null("Visual/ChainLockTarget") as Node3D

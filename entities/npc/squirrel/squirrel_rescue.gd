@@ -35,6 +35,16 @@ func is_finished() -> bool:
 	return _phase == 5
 
 
+func _restore_cleared_state() -> void:
+	is_on = true
+	_phase = 5
+	visible = false
+	_area.monitorable = false
+	if _arrow:
+		_arrow.visible = false
+	finished.emit.call_deferred()
+
+
 func _process(delta: float) -> void:
 	_state_t += delta
 	if _player == null or not is_instance_valid(_player):
@@ -84,6 +94,7 @@ func _process(delta: float) -> void:
 			_gnaw(delta)
 			if _state_t >= gnaw_time:
 				is_on = true
+				SaveManager.mark_cleared(self)
 				get_tree().call_group("hud", "flash_message", open_text, 2.5)
 				_say_text("Xong rồi!")
 				_phase = 5
