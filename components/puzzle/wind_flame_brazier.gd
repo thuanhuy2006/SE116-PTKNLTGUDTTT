@@ -28,7 +28,7 @@ func _ready() -> void:
 	add_to_group(&"no_gun_auto_aim")
 	_flame = get_node_or_null("Visual/FlameCore") as Node3D
 	_light = get_node_or_null("OmniLight3D") as OmniLight3D
-	is_on = start_lit
+	is_on = start_lit or SaveManager.is_cleared(self)
 	_update_visual(true)
 
 
@@ -75,6 +75,7 @@ func ignite() -> void:
 	if is_on:
 		return
 	is_on = true
+	SaveManager.mark_cleared(self)
 	_relay_lockout = 0.25
 	_update_visual(false)
 	lit.emit(self)

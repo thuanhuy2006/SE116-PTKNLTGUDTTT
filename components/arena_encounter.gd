@@ -45,6 +45,24 @@ func _ready() -> void:
 					(e as ForestEnemy).detect_radius = 40.0
 					(e as ForestEnemy).leash_radius = 60.0
 	body_entered.connect(_on_enter)
+	if SaveManager.is_cleared(self):
+		done = true
+		_restore_cleared.call_deferred()
+
+
+func _restore_cleared() -> void:
+	for p in lock_gates:
+		var g := get_node_or_null(p)
+		if g and g.has_method("open"):
+			g.call("open", false)
+	for p in reward_gates:
+		var g := get_node_or_null(p)
+		if g:
+			if g.has_method("unlock"):
+				g.call("unlock")
+			elif g.has_method("open"):
+				g.call("open", false)
+	cleared.emit()
 
 
 func _on_enter(b: Node3D) -> void:
@@ -159,6 +177,7 @@ func remaining() -> int:
 func _finish() -> void:
 	running = false
 	done = true
+	SaveManager.mark_cleared(self)
 	# Cổng khóa đấu trường (ngay cạnh) mở không lia; cổng thưởng (lối tắt, cổng boss) lia camera tới
 	for p in lock_gates:
 		var g := get_node_or_null(p)

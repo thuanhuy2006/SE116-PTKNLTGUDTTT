@@ -91,14 +91,22 @@ func complete_level(index: int) -> void:
 func reset_progress() -> void:
 	unlocked_count = 1
 	completed = []
+	AmberPickup.total = 0
+	SaveManager.set_value("progress", "amber", 0)
 	SaveManager.set_value("progress", "started", false)
-	SaveManager.set_value("resume", "checkpoint", null)   # điểm lưu checkpoint trước boss (Level, group "resume_checkpoint")
+	SaveManager.set_value("progress", "weapon_fan", null)
+	SaveManager.set_value("progress", "current_weapon", null)
+	SaveManager.set_value("progress_chests", "opened", null)
+	SaveManager.set_value("resume", "checkpoint", null)
+	SaveManager.set_value("progress_world", "cleared_nodes", null)
+	SaveManager.set_value("progress_world", "node_states", null)
 	_save_progress()
 
 
 func _load_progress() -> void:
 	unlocked_count = clampi(SaveManager.get_value("progress", "unlocked", 1), 1, LEVELS.size())
 	completed = SaveManager.get_value("progress", "completed", []).duplicate()
+	AmberPickup.total = int(SaveManager.get_value("progress", "amber", 0))
 
 
 func _save_progress() -> void:

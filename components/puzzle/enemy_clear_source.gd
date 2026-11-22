@@ -16,6 +16,16 @@ signal cleared
 var is_on := false
 
 
+func _ready() -> void:
+	if SaveManager.is_cleared(self):
+		is_on = true
+		for p in enemies:
+			var e := get_node_or_null(p)
+			if e != null and is_instance_valid(e):
+				e.queue_free()
+		cleared.emit.call_deferred()
+
+
 func _physics_process(_delta: float) -> void:
 	if is_on:
 		return
@@ -24,6 +34,7 @@ func _physics_process(_delta: float) -> void:
 		if e != null and is_instance_valid(e) and not (e.has_method("is_dead") and e.call("is_dead")):
 			return
 	is_on = true
+	SaveManager.mark_cleared(self)
 	cleared.emit()
 	var z := get_node_or_null(zone) if not zone.is_empty() else null
 	if z != null and z.has_method("force_time"):

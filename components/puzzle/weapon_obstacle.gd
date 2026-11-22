@@ -43,6 +43,13 @@ func _ready() -> void:
 		# Súng không tự nhắm vào đống lá; gió Quạt (sóng gió / lốc) tìm thấy và gọi apply_wind_impulse
 		add_to_group("no_gun_auto_aim")
 		add_to_group("wind_pushable")
+	if SaveManager.is_cleared(self):
+		_done = true
+		is_on = true
+		_shape.set_deferred("disabled", true)
+		remove_from_group("tail_hittable")
+		_visual.visible = false
+		cleared.emit.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -172,6 +179,7 @@ func clear_obstacle() -> void:
 func _break() -> void:
 	_done = true
 	is_on = true
+	SaveManager.mark_cleared(self)
 	_shape.set_deferred("disabled", true)
 	remove_from_group("tail_hittable")
 	if kind == Kind.LEAF_PILE and model != null:

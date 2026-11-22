@@ -16,6 +16,8 @@ func _ready() -> void:
 	add_to_group("tail_hittable")
 	_lid = get_node_or_null("LidPivot") as Node3D
 	_treasure = get_node_or_null("TreasureGlow") as Node3D
+	if SaveManager.is_cleared(self):
+		is_open = true
 	if is_open:
 		_set_open_instant()
 
@@ -28,6 +30,7 @@ func open_chest() -> void:
 	if is_open:
 		return
 	is_open = true
+	SaveManager.mark_cleared(self)
 	if _treasure != null:
 		_treasure.visible = true
 	if _lid != null:

@@ -38,7 +38,7 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1 | 2
 	monitorable = false
-	zone_night = start_night
+	zone_night = bool(SaveManager.get_node_state(self, start_night))
 	body_entered.connect(_on_enter)
 	body_exited.connect(_on_exit)
 
@@ -72,6 +72,7 @@ func toggle() -> void:
 		charges_changed.emit(charges)
 	var current_night := bool(dn.get("is_night")) if dn != null else zone_night
 	zone_night = not current_night
+	SaveManager.set_node_state(self, zone_night)
 	if dn != null:
 		dn.call("set_night", zone_night)
 	zone_time_changed.emit(zone_night)
