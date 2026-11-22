@@ -1,8 +1,8 @@
 extends "res://tests/ui_autotest_base.gd"
 
 ## Kiểm tra tự động MainMenu.
-## Đặc tả nguồn: brain/tracks/main-menu/plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
-## teammate không thấy file); hợp đồng ràng buộc của menu được diễn giải trực tiếp trong các
+## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao canvas) + ADR 0004 (UI sở hữu bố cục, không
+## sở hữu nội dung hay luồng); hợp đồng ràng buộc của menu được diễn giải trực tiếp trong các
 ## nhóm check bên dưới: Control modal (mouse_filter STOP) với Backdrop IGNORE, cột bốn nút
 ## TexturedActionButton đặt tên/text theo đúng thứ tự, kích thước nút tính theo chiều cao
 ## canvas (ratio 0.1, min width 115, spacing 12) luôn 16:9 trong một pixel, căn giữa trừ khi

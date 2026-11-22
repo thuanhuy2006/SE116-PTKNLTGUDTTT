@@ -7,7 +7,7 @@ extends Control
 ## và đặt vị trí cụm theo margin_ratio. Quan hệ chiều cao (plan §"PlayerStatusCluster"):
 ## tổng cột gauge = đường kính avatar; spacing có sàn tối thiểu — khi cột vượt đường kính,
 ## cột tràn ĐỐI XỨNG quanh midpoint avatar, không co nhỏ gauge (khoảng cách vẫn ≥ sàn).
-## Đặc tả nguồn: brain/tracks/hud/plan.md §"PlayerStatusCluster" + §"Sizing".
+## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview cụm khi mở
 ## đứng riêng (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy

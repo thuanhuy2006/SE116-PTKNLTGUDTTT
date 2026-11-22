@@ -9,7 +9,7 @@ extends Panel
 ## tham chiếu đó, không đột biến nội dung stylebox. Export là nguồn duy nhất — gán null thì override
 ## bị bỏ, Panel quay về theme mặc định, nên xoá được viền ngay trong editor. Font tên tự suy ra từ
 ## cỡ ô (s×11/64 — 11px theo số 1080p), tính lại khi resize.
-## Đặc tả nguồn: brain/tracks/hud/plan.md §"WeaponBar and WeaponSlot" (đoạn WeaponSlot).
+## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng).
 
 @export var weapon_name: String = "Sword":
 	set(v):

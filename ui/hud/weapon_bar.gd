@@ -6,7 +6,7 @@ extends Control
 ## viewport (ADR 0001). Bar chỉ lo hình học (cỡ ô, khoảng cách, tổng size) và index sáng;
 ## nhãn/biểu tượng/viền sáng là việc của WeaponSlot. offset_x_ratio/offset_y_ratio dịch bar
 ## khỏi vị trí cơ sở (margin trái, căn giữa dọc) — GameHud đọc khi refresh_layout.
-## Đặc tả nguồn: brain/tracks/hud/plan.md §"WeaponBar and WeaponSlot" (đoạn WeaponBar).
+## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng).
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview bar khi mở
 ## đứng riêng (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy

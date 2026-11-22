@@ -1,7 +1,7 @@
 extends "res://tests/ui_autotest_base.gd"
 
-## Kiểm tra tự động GaugeWidget (ticket T1 — brain/tracks/hud/tickets.md T1, hợp đồng brain/tracks/hud/plan.md
-## §"GaugeWidget" + §"Damage animation contract").
+## Kiểm tra tự động GaugeWidget (hợp đồng: ADR 0001 sizing theo tỷ lệ chiều cao viewport
+## + ADR 0004 component sở hữu bố cục).
 ## Suite gọi kiểu duck-typed (`call` / `get` / `set`, không tham chiếu class_name) để chạy được
 ## cả lúc scene chưa tồn tại (bước đỏ TDD) — load scene không thành công là FAIL, exit != 0.
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \

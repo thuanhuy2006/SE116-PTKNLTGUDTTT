@@ -6,7 +6,7 @@ extends Control
 ## — cùng màu, cùng hoạt ảnh hai giai đoạn như máu người chơi (stories 10, 14). set_value
 ## chuyển tiếp thẳng; set_active bật/tắt visible. Gauge vẫn cập nhật khi thanh đang ẩn, nên
 ## giá trị xếp hàng hiện ngay lập tức khi trận gặp boss bắt đầu (story 15).
-## Đặc tả nguồn: brain/tracks/hud/plan.md §"BossStatusBar".
+## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng).
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để giải layout của gauge
 ## (D3) — runtime không giải layout trong _ready (D8), GameHud vẫn đẩy apply_viewport_height.

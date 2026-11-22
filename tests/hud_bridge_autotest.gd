@@ -1,6 +1,6 @@
 extends "res://tests/ui_autotest_base.gd"
 
-## Kiểm tra tự động cầu nối HUD legacy (JR2 — brain/tracks/jungle-hud-replacement/tickets.md; ADR 0003; seam S2).
+## Kiểm tra tự động cầu nối HUD legacy (ADR 0003; seam S2).
 ## hud_host.gd tham gia group "hud" VÔ ĐIỀU KIỆN rồi chuyển tiếp ba phương thức legacy
 ## flash_message / show_hint / hide_hint sang setter của GameHud; _process poll group "arena"
 ## mỗi khung rồi đẩy chuỗi counter compose sẵn phía host, đúng định dạng legacy jungle_hud.gd

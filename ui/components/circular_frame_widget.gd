@@ -10,7 +10,7 @@ extends Control
 ## Circle stylebox DỰNG LẠI từ export khi đổi (giống Track của GaugeWidget: giá trị là dữ liệu
 ## runtime). Scene authored sẵn StyleBoxFlat cùng giá trị để đọc .tscn là thấy hình dạng; trong
 ## editor tool script thay override bằng bản dựng lại từ export.
-## Đặc tả nguồn: brain/tracks/hud/plan.md §"CircularFrameWidget" + §"Sizing".
+## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
 
 @export var diameter: float = 120.0:
 	set(v):

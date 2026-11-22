@@ -10,7 +10,7 @@ extends Control
 ## cao của chính widget (plan §Sizing: border = h/12, font = h/2 — 2/24 theo số 1080p).
 ## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect) → Value(Label),
 ## thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng viền để không che viền.
-## Đặc tả nguồn: brain/tracks/hud/plan.md §"GaugeWidget" + §"Damage animation contract".
+## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
 ##        --path . --script res://tests/gauge_widget_autotest.gd
 

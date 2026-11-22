@@ -1,8 +1,7 @@
 extends "res://tests/ui_autotest_base.gd"
 
 ## Kiểm tra tự động chấp nhận UI — đi đủ 16 acceptance checks.
-## Đặc tả nguồn: brain/tracks/main-menu/plan.md — bản nháp CHƯA commit (thư mục brain/ nằm ngoài git nên
-## teammate không thấy file); hợp đồng ràng buộc được diễn giải trực tiếp trong 16 check bên
+## Đặc tả nguồn: ADR 0004. Hợp đồng ràng buộc được diễn giải trực tiếp trong 16 check bên
 ## dưới: UI sở hữu bố cục chứ không sở hữu nội dung hay luồng game (không change_scene / quit /
 ## mouse_mode / pause / save / localization, không set disabled, không connect pressed), cây
 ## scene là đặc tả và TexturedActionButton là tool script (texture thấy ngay trong editor), nút
