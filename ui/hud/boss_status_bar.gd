@@ -9,7 +9,7 @@ extends Control
 ## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng).
 ## Trạng thái khiên boss: set_shield(on) chuyển fill gauge sang shield_fill_color
 ## khi boss không nhận sát thương, tắt thì khôi phục màu authored của gauge — parity legacy
-## jungle_hud.set_boss_shield. Màu shield là export authored trong scene (ADR 0004: màu là
+## `set_boss_shield`. Màu shield là export authored trong scene (ADR 0004: màu là
 ## scene property, không phải hằng script); màu khôi phục là export fill_color của gauge.
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để giải layout của gauge;
@@ -50,7 +50,7 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		margin_ratio = v
 		layout_changed.emit()
 
-## Màu fill khi boss đang khiên (không nhận sát thương): parity legacy jungle_hud
+## Màu fill khi boss đang khiên (không nhận sát thương): parity legacy
 ## `set_boss_shield` — xám Color(0.55, 0.6, 0.65). Authored trong boss_status_bar.tscn
 ## (ADR 0004). Đổi khi đang khiên thì nạp lại ngay; khi tắt khiên không đụng fill.
 @export var shield_fill_color: Color = Color(0.55, 0.6, 0.65):

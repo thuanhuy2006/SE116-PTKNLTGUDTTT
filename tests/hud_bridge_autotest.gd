@@ -3,7 +3,7 @@ extends "res://tests/ui_autotest_base.gd"
 ## Kiểm tra tự động cầu nối HUD legacy (ADR 0003; seam S2).
 ## hud_host.gd tham gia group "hud" VÔ ĐIỀU KIỆN rồi chuyển tiếp ba phương thức legacy
 ## flash_message / show_hint / hide_hint sang setter của GameHud; _process poll group "arena"
-## mỗi khung rồi đẩy chuỗi counter compose sẵn phía host, đúng định dạng legacy jungle_hud.gd
+## mỗi khung rồi đẩy chuỗi counter compose sẵn phía host, đúng định dạng HUD legacy
 ## ("%s – còn %d quái"). Suite gọi duck-typed qua call_group / call / get — không tham chiếu
 ## class_name của dự án. Stub arena: tests/arena_stub.gd (KHÔNG class_name).
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
@@ -39,13 +39,13 @@ const CHALLENGE_STUB_GD := "res://tests/challenge_stub.gd"
 const STUB_ZONE_GD := "res://tests/day_night_zone_stub.gd"
 
 const HINT_TEXT := "Chém dây leo 2 lần để qua"
-## Chuỗi mẫu chốt cứng từ legacy (jungle_hud.gd._process) — KHÔNG compose lại trong test.
+## Chuỗi mẫu chốt cứng từ legacy (`_process` của HUD cũ) — KHÔNG compose lại trong test.
 const COUNTER_3 := "Đấu trường – còn 3 quái"
 const COUNTER_1 := "Đấu trường – còn 1 quái"
 ## Chuỗi mẫu của stub challenge (tests/challenge_stub.gd) — chốt cứng trong test, KHÔNG compose lại.
 const CHALLENGE_TEXT := "Mưa ong - còn 2 giây"
 
-## Chuỗi mẫu chốt cứng từ legacy (jungle_hud.gd._process, khu ngày đêm) — KHÔNG compose lại
+## Chuỗi mẫu chốt cứng từ legacy (`_process` của HUD cũ, khu ngày đêm) — KHÔNG compose lại
 ## trong test; stub zone tên "Rừng cổ" nên mỗi chuỗi mở đầu bằng "Rừng cổ" + hai dấu cách.
 const ZONE_DAY := "Rừng cổ  ☀ Ngày  [Q]"
 const ZONE_NIGHT := "Rừng cổ  ☾ Đêm  [Q]"
@@ -294,7 +294,7 @@ func _run() -> void:
 	chal.free()
 
 	# Nhóm [12] LAST-WINS (thêm cuối): arena + challenge cùng running → bản quét
-	# CUỐI thắng (vòng lặp challenge chạy SAU vòng arena trong jungle_hud._process); challenge
+	# CUỐI thắng (vòng lặp challenge chạy SAU vòng arena trong `_process` của HUD cũ); challenge
 	# dừng thì counter quay lại text arena; cả hai dừng → ẩn.
 	print("[12] counter: arena + challenge cùng running → last-wins parity legacy")
 	var arena2: Node = stub_script.new()

@@ -4,13 +4,15 @@ extends Node
 ## Máy chủ HUD — phía GAME: nối signal gameplay vào các
 ## setter của GameHud. Đây là file duy nhất trong bộ HUD được miễn quét passivity (plan check
 ## 12) vì nó PHẢI tham chiếu gameplay (Health / DayNight / WeaponHolder); KHÔNG phải UI
-## component — không add nó vào scene UI component nào. Không nối vào levels/forest/jungle.tscn
-## (quyết định riêng: jungle_hud.gd vẫn phục vụ màn đó tới bước đổi level sau).
+## component — không add nó vào scene UI component nào. Mọi scene level chơi được đều nối
+## HUD CanvasLayer → GameHud instance + node HudHost này (ADR 0005). Node HudHost trong .tscn
+## PHẢI khai báo `node_paths=PackedStringArray("hud", "player")`; thiếu nó thì hai export kiểu
+## Node bị null và bind() không chạy.
 ##
-## Ultimate charge ĐÃ có nguồn: Nội Tại khai báo trên chính Foxy3D (passive_changed →
-## set_ultimate_charge). Boss health vẫn CHƯA có nguồn gameplay nào tồn tại
-## (không có node Health của boss) — các setter `set_boss_health` / `set_boss_active` vẫn
-## sẵn sàng; nguồn tới thì nối thêm tại đây (duy nhất một chỗ nhìn thấy mọi đường game → HUD).
+## Ultimate charge: Nội Tại khai báo trên chính Foxy3D (passive_changed →
+## set_ultimate_charge). Boss health: Elderroot phát `boss_health_changed` /
+## `boss_active_changed`, BossArena bind qua HudContract (`set_boss_health` / `set_boss_active`);
+## khiên boss đi qua cầu nhóm `set_boss_shield` bên dưới.
 
 @export var hud: GameHud
 @export var player: Node3D
@@ -106,14 +108,14 @@ func hide_hint(text: String) -> void:
 	hud.hide_hint(text)
 
 
-## Counter (GLOSSARY — spec §Step 2): poll group "arena" mỗi khung, cùng nhịp legacy
-## jungle_hud._process: đấu trường nào `running` thì đẩy chuỗi compose sẵn (nhiều arena đang
+## Counter (GLOSSARY — spec §Step 2): poll group "arena" mỗi khung, cùng nhịp HUD legacy:
+## đấu trường nào `running` thì đẩy chuỗi compose sẵn (nhiều arena đang
 ## chạy thì bản khớp CUỐI cùng thắng — parity vòng lặp legacy); không có → đẩy rỗng (GameHud
 ## tự ẩn). Duck-type get()/call() vì poll phải hoạt động với mọi node trong group, không phụ
 ## thuộc class ArenaEncounter.
 ## quét TIẾP group "challenge" NGAY SAU group "arena" — thử thách nào `running` thì
 ## đẩy chuỗi `status_text()` compose sẵn phía node (parity BeeRainChallenge / BeehiveTrap; vòng
-## lặp challenge của jungle_hud._process chạy SAU vòng arena nên khi cả hai cùng chạy, bản
+## lặp challenge của HUD legacy chạy SAU vòng arena nên khi cả hai cùng chạy, bản
 ## challenge thắng last-wins). Không có arena/challenge nào chạy → text rỗng, GameHud tự ẩn.
 func _process(_delta: float) -> void:
 	if hud == null:
@@ -137,7 +139,7 @@ func _poll_counter() -> void:
 
 ## ── cầu nối legacy add_amber ────────────────────────────────────────
 
-## Parity legacy jungle_hud.add_amber: đẩy tổng mới sang counter hổ phách; flash băng tin
+## Parity legacy `add_amber`: đẩy tổng mới sang counter hổ phách; flash băng tin
 ## "+N Hổ phách rừng" 1.2 s CHỈ khi amount > 0 — call site resync region-travel
 ## (components/region_travel.gd) truyền amount 0 để đồng bộ lại tổng khi về khu và KHÔNG được
 ## flash. Guard `hud == null` cùng quy tắc ba phương thức cầu nối phía trên.
@@ -159,7 +161,7 @@ func set_boss_shield(on: bool) -> void:
 
 
 ## ── Vùng đọc khu ngày-đêm ──────────────────────────────────────────
-## Poll group "day_night_zone" mỗi khung, cùng nhịp legacy jungle_hud._process: zone nào
+## Poll group "day_night_zone" mỗi khung, cùng nhịp HUD legacy: zone nào
 ## `player_inside` (bản KHỚP CUỐI cùng thắng — parity vòng lặp legacy) thì compose chuỗi đọc
 ## từ trạng thái zone + DayNight; không có zone → đẩy rỗng (GameHud tự ẩn). Duck-type get()/call()
 ## vì poll phải hoạt động với mọi node trong group, không phụ thuộc class DayNightZone

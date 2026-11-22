@@ -49,7 +49,7 @@ const TEXT_MARGIN_RATIO := 0.0185
 		footer_font_ratio = v
 		refresh_layout()
 ## Cỡ chữ counter hổ phách theo tỷ lệ chiều cao viewport
-## (legacy @1080p: 17 → parity jungle_hud `_amber`).
+## (legacy @1080p: 17 → parity counter hổ phách legacy).
 @export var amber_font_ratio: float = 0.0157:
 	set(v):
 		amber_font_ratio = v
@@ -266,7 +266,7 @@ func set_counter(text: String) -> void:
 
 
 ## Vùng đọc khu ngày-đêm: một slot string do máy chủ compose MỖI KHUNG rồi đẩy;
-## rỗng → ẩn (parity legacy `_time` trong jungle_hud.gd — bề mặt thứ năm, JR1).
+## rỗng → ẩn (parity legacy `_time` của HUD cũ — bề mặt thứ năm, JR1).
 func set_zone_readout(text: String) -> void:
 	_zone_readout.text = text
 	_zone_readout.visible = text != ""
@@ -297,7 +297,7 @@ func bind_event_source(source: Object) -> void:
 
 ## ── counter hổ phách ────────────────────────────────────────────────────────────────
 
-## Counter hổ phách (parity legacy jungle_hud `_amber`): nhận CHỈ TỔNG rồi hiển thị — component
+## Counter hổ phách (parity legacy `_amber`): nhận CHỈ TỔNG rồi hiển thị — component
 ## THỤ ĐỘNG, không biết lượng tăng và không tự flash; máy chủ (hud_host.gd) quyết định lúc nào
 ## đẩy tổng (pickup / resync qua cầu nhóm) và lúc nào flash băng tin. Mọi tổng đều hiện, kể cả 0
 ## (parity legacy: nhãn luôn hiện tổng hiện hành sau lần đẩy đầu).

@@ -20,7 +20,7 @@ extends "res://tests/ui_autotest_base.gd"
 ## điểm dưới alpha đầy); [22] layout chữ (S3): counter căn giữa nở hai chiều + lề trên, footer
 ## bám đáy-trái, banner đỉnh 0.72h, hint đỉnh 0.82h, font theo tỷ lệ ở 648/864/1080.
 ## Mở rộng: [23] boss shield — set_shield bật → fill = shield_fill_color authored
-## (parity legacy jungle_hud xám 0.55/0.6/0.65), tắt → khôi phục màu gauge authored; màu
+## (parity legacy xám 0.55/0.6/0.65), tắt → khôi phục màu gauge authored; màu
 ## authored trong scene, không phải hằng script (ADR 0004).
 
 const FRAME_SCENE := "res://ui/components/circular_frame_widget.tscn"
@@ -1220,7 +1220,7 @@ func _section_boss_shield() -> void:
 		"màu gauge boss authored ban đầu là tím 0.72/0.3/0.95 (parity legacy, thực tế %s)" % original)
 
 	# Màu shield phải là export authored trong scene, không phải hằng script (ADR 0004):
-	# .tscn phải ghi thuộc tính, giá trị parity legacy jungle_hud set_boss_shield xám 0.55/0.6/0.65.
+	# .tscn phải ghi thuộc tính, giá trị parity legacy `set_boss_shield` xám 0.55/0.6/0.65.
 	var scene_text := FileAccess.get_file_as_string(BOSS_SCENE)
 	check(scene_text.contains("shield_fill_color"),
 		"shield_fill_color được authored trong boss_status_bar.tscn (không chỉ mặc định script)")
