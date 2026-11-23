@@ -10,16 +10,16 @@ extends Control
 ## Đặc tả nguồn: ADR 0004 (host sở hữu luồng) + ADR 0006 (một host cho mỗi màn hình menu).
 
 @onready var menu: TitleMenu = $TitleMenu
-@onready var options_menu: OptionsScreen = %OptionsScreen
+@onready var options_screen: OptionsScreen = %OptionsScreen
 @onready var confirm_overlay: ConfirmOverlay = %ConfirmOverlay
 
 
 func _ready() -> void:
 	menu.get_button(&"NewGameButton").pressed.connect(_on_new_game)
 	menu.get_button(&"ContinueButton").pressed.connect(GameManager.continue_game)
-	menu.get_button(&"SettingsButton").pressed.connect(options_menu.open)
+	menu.get_button(&"SettingsButton").pressed.connect(options_screen.open)
 	menu.get_button(&"ExitButton").pressed.connect(GameManager.quit_game)
-	options_menu.closed.connect(_focus_settings)
+	options_screen.closed.connect(_focus_settings)
 	confirm_overlay.confirm_button.pressed.connect(GameManager.new_game)
 	confirm_overlay.cancel_button.pressed.connect(_cancel_confirm)
 

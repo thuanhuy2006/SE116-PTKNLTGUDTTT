@@ -27,6 +27,9 @@ const LOCKED_TEXT := "Chưa mở khóa"
 const OCCUPIED_TEXT := "Bị chiếm"
 const RESURRECTED_TEXT := "Đã hồi sinh"
 
+## TODO(defect): component đang sở hữu chữ trạng thái; host nên đẩy xuống theo ADR 0006
+## (mục Menu text). Giữ tạm theo yêu cầu.
+
 var _code_text := ""
 var _level_name := ""
 var _unlocked := true

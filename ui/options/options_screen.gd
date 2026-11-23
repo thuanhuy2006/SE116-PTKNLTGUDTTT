@@ -19,9 +19,9 @@ var _waiting_action: StringName = &""
 
 
 func _ready() -> void:
-	panel.music.slider.value_changed.connect(_on_music_changed)
-	panel.sfx.slider.value_changed.connect(_on_sfx_changed)
-	panel.shake.slider.value_changed.connect(_on_shake_changed)
+	panel.music.slider.value_changed.connect(_on_slider_changed.bind(panel.music, AudioManager.set_music_volume))
+	panel.sfx.slider.value_changed.connect(_on_slider_changed.bind(panel.sfx, AudioManager.set_sfx_volume))
+	panel.shake.slider.value_changed.connect(_on_slider_changed.bind(panel.shake, SettingsManager.set_screen_shake))
 	panel.fullscreen.button.toggled.connect(_on_fullscreen_toggled)
 	panel.keys_button.pressed.connect(_open_keybinds)
 	panel.done_button.pressed.connect(close)
@@ -112,19 +112,9 @@ func _input(event: InputEvent) -> void:
 	_refresh_bindings()
 
 
-func _on_music_changed(value: float) -> void:
-	panel.music.set_value(value)
-	AudioManager.set_music_volume(value / 100.0)
-
-
-func _on_sfx_changed(value: float) -> void:
-	panel.sfx.set_value(value)
-	AudioManager.set_sfx_volume(value / 100.0)
-
-
-func _on_shake_changed(value: float) -> void:
-	panel.shake.set_value(value)
-	SettingsManager.set_screen_shake(value / 100.0)
+func _on_slider_changed(value: float, row: LabeledSlider, setter: Callable) -> void:
+	row.set_value(value)
+	setter.call(value / 100.0)
 
 
 func _on_fullscreen_toggled(on: bool) -> void:

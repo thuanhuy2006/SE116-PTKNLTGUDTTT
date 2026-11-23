@@ -116,7 +116,7 @@ offset_right = 248.0
 offset_bottom = -24.0
 custom_minimum_size = Vector2(220, 48)
 theme_override_font_sizes/font_size = 22
-text = "Về menu chính"
+text = "Về màn hình tiêu đề"
 
 [node name="Notice" parent="." instance=ExtResource("5_notice")]
 layout_mode = 1

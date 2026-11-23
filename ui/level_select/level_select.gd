@@ -3,7 +3,7 @@ extends Control
 
 ## Bản đồ thế giới (GDD 8.1, 8.3) - bản rút gọn: 10 màn theo GDD 6.2 xếp thành lưới.
 ## Host luồng của màn chọn màn: đọc tiến trình từ GameManager, đẩy trạng thái vào từng ô,
-## nối tín hiệu của ô và nút về menu chính.
+## nối tín hiệu của ô và nút về màn hình tiêu đề.
 ## Scene tác giả lưới "Preview" để mở trong editor thấy bố cục; _ready xoá lưới đó rồi dựng
 ## lại đúng một ô cho mỗi GameManager.LEVELS. Đây là ngoại lệ dựng cây duy nhất của menu,
 ## ghi ở ADR 0006; không component nào được dựng control.
@@ -41,12 +41,10 @@ func _build_tiles() -> void:
 		child.free()
 	tiles.clear()
 	for i in GameManager.LEVELS.size():
-		var data: Dictionary = GameManager.LEVELS[i]
 		var tile: LevelTile = TILE_SCENE.instantiate()
 		tile.name = "Tile%d" % (i + 1)
 		tile.level_index = i
 		_grid.add_child(tile)
-		tile.set_level(data["code"], data["name"])
 		tile.pressed.connect(_on_tile_pressed.bind(i))
 		tiles.append(tile)
 
@@ -60,10 +58,11 @@ func _refresh() -> void:
 		tiles[i].set_state(unlocked, completed)
 		tiles[i].disabled = not unlocked
 		tiles[i].focus_mode = Control.FOCUS_ALL if unlocked else Control.FOCUS_NONE
-		tiles[i].tooltip_text = "%s – %s" % [data["code"], data["name"]]
 
 
 func _on_tile_pressed(index: int) -> void:
+	if not GameManager.is_level_unlocked(index):
+		return
 	if GameManager.start_level(index):
 		return
 	notice.set_message("Màn %s – %s: sắp ra mắt!" % [GameManager.LEVELS[index]["code"],

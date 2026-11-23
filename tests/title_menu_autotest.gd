@@ -139,7 +139,7 @@ func _run() -> void:
 	check(menu.get_button(&"NotExistButton") == null, "tên không tồn tại → null")
 	check(menu.get_button(&"ButtonColumn") == null, "node không phải TexturedActionButton → null")
 
-	print("[5] button_spacing đổi được qua apply_layout")
+	print("[5] button_spacing đổi được qua setter")
 	root.size = Vector2i(1152, 648)
 	await frames(2)
 	menu.button_spacing = 24
@@ -158,9 +158,9 @@ func _run() -> void:
 	check(gap_ok, "khoảng cách giữa các nút cập nhật theo spacing mới (24)")
 	menu.button_spacing = 14
 	await frames(2)
-	check(column.get_theme_constant("separation") == 14, "trả lại spacing 14 qua apply_layout")
+	check(column.get_theme_constant("separation") == 14, "trả lại spacing 14 qua setter")
 
-	print("[6] button_size đổi được qua apply_layout")
+	print("[6] button_size đổi được qua setter")
 	menu.button_size = Vector2(280, 54)
 	await frames(2)
 	var size_ok := buttons.size() == 4

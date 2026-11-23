@@ -93,7 +93,7 @@ func _run() -> void:
 	print("== Cài đặt")
 	settings_button.pressed.emit()
 	await wait_frames(2)
-	var om = title.options_menu
+	var om = title.options_screen
 	check(om.visible, "bấm Cài đặt → bảng Cài đặt hiện")
 	check(is_equal_approx(om.panel.music.slider.value, am.music_volume * 100.0)
 		and is_equal_approx(om.panel.sfx.slider.value, am.sfx_volume * 100.0)
@@ -193,6 +193,10 @@ func _run() -> void:
 		others_locked = others_locked and sel.tiles[i].disabled
 	check(others_locked, "các màn sau còn khóa")
 	check(sel.tiles[0].find_child("Status", true, false).text == "Bị chiếm", "màn 1: khu vực Bị chiếm")
+	check(sel.tiles[2].disabled, "màn 3 còn khóa")
+	sel.tiles[2].pressed.emit()
+	await wait_frames(1)
+	check(current_scene == sel and sel.notice.text == "", "ô khóa không báo sắp ra mắt")
 	gm.unlock_up_to(1)
 	await wait_frames(1)
 	sel.tiles[1].pressed.emit()
@@ -226,13 +230,13 @@ func _run() -> void:
 	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE, "từ màn chơi về Bản đồ thế giới")
 	press_esc()
 	await wait_frames(5)
-	check(current_scene.scene_file_path == gm.TITLE_SCENE, "Esc → về menu chính")
+	check(current_scene.scene_file_path == gm.TITLE_SCENE, "Esc → về màn hình tiêu đề")
 	gm.go_to_level_select()
 	await wait_frames(5)
 	current_scene.back_button.pressed.emit()
 	await wait_frames(5)
 	title = current_scene
-	check(title.scene_file_path == gm.TITLE_SCENE, "Về menu chính")
+	check(title.scene_file_path == gm.TITLE_SCENE, "Về màn hình tiêu đề")
 	check(not title.menu.get_button(&"ContinueButton").disabled, "đã có tiến trình → Tiếp tục bấm được")
 	title.menu.get_button(&"ContinueButton").pressed.emit()
 	await wait_frames(5)

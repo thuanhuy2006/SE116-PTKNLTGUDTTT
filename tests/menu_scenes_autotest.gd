@@ -103,6 +103,9 @@ func _check_title_screen() -> void:
 	if scene == null:
 		return
 	check(scene.visible, "title_screen.tscn mở hiện (host của màn hình tiêu đề)")
+	var backdrop := scene.get_node_or_null("Backdrop") as TextureRect
+	check(backdrop != null and backdrop.stretch_mode == TextureRect.STRETCH_SCALE,
+		"Backdrop title_screen dùng STRETCH_SCALE, không lặp gradient")
 	check(scene.get_node_or_null("TitleMenu") is TitleMenu,
 		"TitleMenu là instance component TitleMenu")
 	var options := scene.get_node_or_null("%OptionsScreen")
@@ -241,6 +244,9 @@ func _check_level_select() -> void:
 	if scene == null:
 		return
 	check(scene.get_node_or_null("Backdrop") is TextureRect, "Backdrop là TextureRect")
+	var backdrop := scene.get_node_or_null("Backdrop") as TextureRect
+	check(backdrop != null and backdrop.stretch_mode == TextureRect.STRETCH_SCALE,
+		"Backdrop level_select dùng STRETCH_SCALE, không lặp gradient")
 	check(scene.get_node_or_null("Silhouette") is Control, "Silhouette là Control")
 	check(scene.get_node_or_null("Title") is Label, "Title là Label")
 	var grid := scene.get_node_or_null("Center/Grid") as GridContainer

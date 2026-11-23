@@ -36,7 +36,7 @@ grow_vertical = 2
 mouse_filter = 2
 texture = SubResource("GradientTexture2D_backdrop")
 expand_mode = 1
-stretch_mode = 1
+stretch_mode = 0
 
 [node name="Silhouette" type="Control" parent="."]
 layout_mode = 1
