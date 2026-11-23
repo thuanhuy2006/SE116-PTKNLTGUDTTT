@@ -189,6 +189,7 @@ func _ensure_inventory_layer(scene: Node) -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "InventoryLayer"
 	layer.layer = 20
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	var inv := packed.instantiate() as Control
 	inv.name = "InventoryUI"
 	inv.visible = false

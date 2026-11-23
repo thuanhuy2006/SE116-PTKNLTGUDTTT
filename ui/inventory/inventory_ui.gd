@@ -111,6 +111,7 @@ var _is_open := true
 var _open_progress := 1.0
 var _anim_opening := true
 var _anim_tween: Tween
+var _did_pause_tree := false
 var _base_book_scale := Vector2.ONE
 var _base_book_pos := Vector2.ZERO
 
@@ -188,7 +189,7 @@ func _build_ui() -> void:
 	_left_wing.position = Vector2.ZERO
 	_left_wing.size = BOOK_SIZE
 	_left_wing.pivot_offset = Vector2(720, 400)
-	_left_wing.mouse_filter = Control.MOUSE_FILTER_PASS
+	_left_wing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_book_frame.add_child(_left_wing)
 	_left_wing.owner = self
 	_left_wing.unique_name_in_owner = true
@@ -198,7 +199,7 @@ func _build_ui() -> void:
 	_right_wing.position = Vector2.ZERO
 	_right_wing.size = BOOK_SIZE
 	_right_wing.pivot_offset = Vector2(720, 400)
-	_right_wing.mouse_filter = Control.MOUSE_FILTER_PASS
+	_right_wing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_book_frame.add_child(_right_wing)
 	_right_wing.owner = self
 	_right_wing.unique_name_in_owner = true
@@ -249,7 +250,7 @@ func _build_ui() -> void:
 	_left_content.name = "LeftContent"
 	_left_content.position = Vector2.ZERO
 	_left_content.size = BOOK_SIZE
-	_left_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	_left_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left_wing.add_child(_left_content)
 
 	var inv_title := Label.new()
@@ -291,7 +292,7 @@ func _build_ui() -> void:
 	_right_content.name = "RightContent"
 	_right_content.position = Vector2.ZERO
 	_right_content.size = BOOK_SIZE
-	_right_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	_right_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_right_wing.add_child(_right_content)
 
 	var close_btn := CloseBookButton.new()
@@ -539,8 +540,31 @@ func _start_close_tween() -> void:
 	_anim_tween.tween_callback(func() -> void:
 		if not _is_open:
 			hide()
+			_release_tree_pause()
 			closed.emit()
 	)
+
+
+func _acquire_tree_pause() -> void:
+	if not is_inside_tree():
+		return
+	if get_tree().current_scene == self:
+		return
+	if not get_tree().paused:
+		get_tree().paused = true
+		_did_pause_tree = true
+
+
+func _release_tree_pause() -> void:
+	if _is_open:
+		return
+	if _did_pause_tree and is_inside_tree():
+		get_tree().paused = false
+	_did_pause_tree = false
+
+
+func _exit_tree() -> void:
+	_release_tree_pause()
 
 
 ## Nạp danh sách nguyên liệu vào 16 ô (các ô còn lại là ô trống phẳng).
@@ -607,6 +631,7 @@ func open(amber_override: int = -1) -> void:
 	sync_from_game_state(amber_override)
 	_is_open = true
 	_anim_opening = true
+	_acquire_tree_pause()
 	if _should_animate():
 		if not visible or _open_progress >= 0.99:
 			_open_progress = 0.0
@@ -633,6 +658,8 @@ func close() -> void:
 		_kill_anim_tween()
 		_apply_open_progress(0.0)
 		hide()
+		# Nhả pause ở cuối khung hiện tại để cú click đóng nút X không lọt xuống Foxy3D
+		_release_tree_pause.call_deferred()
 		closed.emit()
 
 
@@ -641,6 +668,16 @@ func toggle(amber_override: int = -1) -> void:
 		close()
 	else:
 		open(amber_override)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not _is_open:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+		if code == KEY_TAB or code == KEY_B or event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			close()
 
 
 func _unhandled_input(event: InputEvent) -> void:

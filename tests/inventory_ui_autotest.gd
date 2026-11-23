@@ -24,6 +24,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	root.size = Vector2i(1152, 648)
 	print("== Task 1: InventorySlot")
 	var slot_script: GDScript = load("res://ui/inventory/inventory_slot.gd")
 	check(slot_script != null, "load được ui/inventory/inventory_slot.gd")
@@ -113,6 +116,69 @@ func _run() -> void:
 	check(slot0.call("get_quantity_text") == "37", "ô Hổ Phách Rừng đồng bộ đúng số lượng 37")
 	inv.call("toggle", 37)
 	check(not inv.visible, "toggle() khi đang mở -> đóng InventoryUI")
+
+	print("== Task 5: Mouse click & Pause chặn điều khiển nhân vật khi mở Inventory")
+	# Test click chuột trái thật vào Slot_01 (trang trái) và CloseButton (trang phải)
+	inv.call("open", 24)
+	await process_frame
+	await process_frame
+	var slot1 := grid.get_child(1) as Button
+	var click_pos := slot1.get_global_rect().get_center()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = click_pos
+	press.global_position = click_pos
+	root.push_input(press)
+	var release := press.duplicate() as InputEventMouseButton
+	release.pressed = false
+	root.push_input(release)
+	await process_frame
+	check(item_title.text == "Mầm Lá Cổ Thụ", "click chuột trái thật vào ô 2 chọn được Mầm Lá Cổ Thụ (không bị _right_wing chặn)")
+	check(paused, "khi mở InventoryUI thì game phải tạm dừng (get_tree().paused = true) để không điều khiển nhân vật đánh/di chuyển")
+
+	inv.call("close")
+	await process_frame
+	check(not paused, "sau khi đóng InventoryUI thì game tiếp tục bình thường (paused = false)")
+
+	# Test với Foxy3D + CanvasLayer thật: mở Inventory rồi click chuột trái vào ô vật phẩm, Foxy không được đánh
+	var foxy_packed := load("res://entities/player_3d/foxy_3d.tscn") as PackedScene
+	if foxy_packed != null:
+		var foxy := foxy_packed.instantiate() as Node3D
+		var layer := CanvasLayer.new()
+		layer.layer = 20
+		layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		root.add_child(foxy)
+		root.add_child(layer)
+		inv.get_parent().remove_child(inv)
+		layer.add_child(inv)
+		await physics_frame
+		await physics_frame
+		inv.call("open", 24)
+		await process_frame
+		await process_frame
+		var s2_pos := (grid.get_child(2) as Button).get_global_rect().get_center()
+		var p2 := InputEventMouseButton.new()
+		p2.button_index = MOUSE_BUTTON_LEFT
+		p2.pressed = true
+		p2.position = s2_pos
+		p2.global_position = s2_pos
+		root.push_input(p2)
+		var r2 := p2.duplicate() as InputEventMouseButton
+		r2.pressed = false
+		root.push_input(r2)
+		await physics_frame
+		await process_frame
+		var fsm = foxy.get("fsm")
+		var state_name := String(fsm.current_state.name).to_lower() if fsm and fsm.current_state else ""
+		check(item_title.text == "Mật Ong Rừng", "trong CanvasLayer: click chuột trái vào ô 3 chọn được Mật Ong Rừng")
+		check(state_name != "" and state_name != "attack", "trong CanvasLayer: click chuột trái khi mở Inventory không làm Foxy đánh (state = %s)" % state_name)
+		inv.call("close")
+		await process_frame
+		layer.remove_child(inv)
+		root.add_child(inv)
+		layer.free()
+		foxy.free()
 
 	print("== Task 4: Hiệu ứng hoạt ảnh Đóng / Mở sách (Book Open & Close Animation)")
 	var flip_overlay := inv.get_node_or_null("%BookFlipOverlay") as Control
