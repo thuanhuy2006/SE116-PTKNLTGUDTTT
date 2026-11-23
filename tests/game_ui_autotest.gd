@@ -175,18 +175,25 @@ func _run() -> void:
 	var sel := current_scene
 	check(sel.scene_file_path == gm.LEVEL_SELECT_SCENE, "Chơi mới → Bản đồ thế giới")
 	check(gm.has_progress(), "đã có tiến trình để Tiếp tục")
-	check(sel.tiles.size() == 10, "có 10 màn")
+	var grid: GridContainer = sel.tiles[0].get_parent()
+	var preview_left := false
+	for child in grid.get_children():
+		var code_label: Label = child.find_child("Code", true, false)
+		var name_label: Label = child.find_child("LevelName", true, false)
+		preview_left = preview_left or code_label.text == "Preview" or name_label.text == "Preview"
+	check(grid.get_child_count() == gm.LEVELS.size() and sel.tiles.size() == gm.LEVELS.size()
+			and not preview_left, "lưới runtime đúng %d ô theo LEVELS, không còn Preview" % gm.LEVELS.size())
 	check(not sel.tiles[0].disabled, "màn 1 mở sẵn")
 	var others_locked := true
-	for i in range(1, 10):
+	for i in range(1, gm.LEVELS.size()):
 		others_locked = others_locked and sel.tiles[i].disabled
-	check(others_locked, "màn 2–10 còn khóa")
+	check(others_locked, "các màn sau còn khóa")
 	check(sel.tiles[0].find_child("Status", true, false).text == "Bị chiếm", "màn 1: khu vực Bị chiếm")
 	gm.unlock_up_to(1)
 	await wait_frames(1)
 	sel.tiles[1].pressed.emit()
 	await wait_frames(2)
-	check(current_scene == sel and sel._toast.text.contains("sắp ra mắt"), "màn chưa có scene → báo sắp ra mắt")
+	check(current_scene == sel and sel.notice.text.contains("sắp ra mắt"), "màn chưa có scene → báo sắp ra mắt")
 	gm.reset_progress()
 	autoload("SaveManager").set_value("progress", "started", true)
 
@@ -213,6 +220,11 @@ func _run() -> void:
 	gm.go_to_level_select()
 	await wait_frames(5)
 	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE, "từ màn chơi về Bản đồ thế giới")
+	press_esc()
+	await wait_frames(5)
+	check(current_scene.scene_file_path == gm.TITLE_SCENE, "Esc → về menu chính")
+	gm.go_to_level_select()
+	await wait_frames(5)
 	current_scene.back_button.pressed.emit()
 	await wait_frames(5)
 	title = current_scene
