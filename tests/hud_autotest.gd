@@ -562,7 +562,11 @@ func _section_structure() -> void:
 	check(all_valid([avatar, column, health, ultimate, weapon_gauge]),
 		"cluster: %Avatar/%GaugeColumn/%HealthBar/%UltimateMeter/%WeaponGauge resolve")
 	check(bar.get_node_or_null("%Slots") != null, "%Slots resolve từ WeaponBar")
-	check(boss.get_node_or_null("%Gauge") != null, "%Gauge resolve từ BossBar")
+	var boss_gauge_node := boss.get_node_or_null("%Gauge")
+	var boss_frame_node := boss.get_node_or_null("Frame") as TextureRect
+	check(boss_gauge_node != null, "%Gauge resolve từ BossBar")
+	check(boss_frame_node != null and boss_frame_node.get_index() > boss_gauge_node.get_index(),
+		"BossBar có Frame(TextureRect) vẽ đè trên Gauge")
 
 	# Walk mọi node trong cây game_hud: mọi Control đều mouse_filter = IGNORE.
 	var mf_ok := true
@@ -691,9 +695,16 @@ func _check_ratio_values(hud: Control, h: float, scale: float, label: String) ->
 		label + ": slot ≈ %.1f (thực tế %s)" % [expected_slot, slot.custom_minimum_size])
 	check(absf(cluster.position.x - 20.0 * scale) <= tol and absf(cluster.position.y - 20.0 * scale) <= tol,
 		label + ": cluster margin ≈ %.1f (thực tế %s)" % [20.0 * scale, cluster.position])
-	var boss_gauge := hud.get_node("BossBar").get_node("%Gauge") as Control
-	check(absf(boss_gauge.custom_minimum_size.x - 420.0 * scale) <= tol,
-		label + ": boss width ≈ %.1f (độc lập cột %.1f)" % [420.0 * scale, 300.0 * scale])
+	var boss := hud.get_node("BossBar") as Control
+	var boss_gauge := boss.get_node("%Gauge") as Control
+	var expected_boss_w := 0.540123 * h
+	var expected_boss_h := 0.083333 * h
+	check(absf(boss.size.x - expected_boss_w) <= tol and absf(boss.size.y - expected_boss_h) <= tol,
+		label + ": boss outer ≈ %.1fx%.1f (thực tế %s)" % [expected_boss_w, expected_boss_h, boss.size])
+	check(absf(boss_gauge.size.x - expected_boss_w * (560.0 / 700.0)) <= tol
+		and absf(boss_gauge.size.y - expected_boss_h * (48.0 / 108.0)) <= tol,
+		label + ": boss aperture ≈ %.1fx%.1f (thực tế %s)"
+			% [expected_boss_w * (560.0 / 700.0), expected_boss_h * (48.0 / 108.0), boss_gauge.size])
 
 
 ## ── [14] Weapon bar: hình học + nhãn + active index (check 8) ──────────────────
@@ -899,11 +910,29 @@ func _section_boss_bar() -> void:
 		return
 	var boss := hud.get_node("BossBar") as Control
 	var gauge := boss.get_node("%Gauge") as Control
+	var frame := boss.get_node_or_null("Frame") as TextureRect
 	var dmg := gauge.get_node("DamageFill") as ColorRect
 	var fill := gauge.get_node("Fill") as ColorRect
 	var label := gauge.get_node("Value") as Label
 
-	check(absf(gauge.custom_minimum_size.x - 420.0) <= 1.0, "boss gauge width ≈ 420 (độc lập)")
+	var margin := 0.038580 * 1080.0
+	var bw := 0.540123 * 1080.0
+	var bh := 0.083333 * 1080.0
+	check(absf(boss.size.x - bw) <= 1.0 and absf(boss.size.y - bh) <= 1.0,
+		"boss outer ≈ %.1fx%.1f ở 1080p (thực tế %s)" % [bw, bh, boss.size])
+	check(frame != null and frame.get_index() > gauge.get_index(),
+		"boss Frame tồn tại và vẽ phía trên Gauge")
+	check(frame != null and frame.texture != null
+		and String(frame.texture.resource_path).ends_with("frame-boss-hp.svg"),
+		"boss Frame gán assets/ui/frame-boss-hp.svg")
+	check(frame != null and frame.size.is_equal_approx(boss.size),
+		"boss Frame phủ toàn khung ngoài (thực tế %s vs %s)"
+			% [frame.size if frame != null else Vector2.ZERO, boss.size])
+	check(absf(gauge.position.x - bw * (70.0 / 700.0)) <= 1.0
+		and absf(gauge.position.y - bh * (52.0 / 108.0)) <= 1.0
+		and absf(gauge.size.x - bw * (560.0 / 700.0)) <= 1.0
+		and absf(gauge.size.y - bh * (48.0 / 108.0)) <= 1.0,
+		"boss Gauge nằm khớp khẩu độ khung (pos %s, size %s)" % [gauge.position, gauge.size])
 	var cluster := hud.get_node("PlayerCluster") as Control
 	check(absf((cluster.get("health_bar") as Control).custom_minimum_size.x - 300.0) <= 1.0,
 		"cluster gauge width ≈ 300 (khác boss)")
@@ -911,9 +940,6 @@ func _section_boss_bar() -> void:
 	check(not boss.visible, "boss ẩn mặc định")
 	hud.call("set_boss_active", true)
 	check(boss.visible, "set_boss_active(true) → hiện")
-	var margin := 0.0185 * 1080.0
-	var bw := 0.3889 * 1080.0
-	var bh := 0.0222 * 1080.0
 	check(absf(boss.position.x - (1152.0 - margin - bw)) <= 1.0
 		and absf(boss.position.y - (1080.0 - margin - bh)) <= 1.0,
 		"boss bottom-right: position ≈ (%.1f, %.1f) (thực tế %s)"
@@ -1046,9 +1072,11 @@ func _section_anchors() -> void:
 		var dn_d := 0.1111 * h
 		check(absf(indicator.position.x - (w - margin - dn_d)) <= 1.0 and absf(indicator.position.y - margin) <= 1.0,
 			"canvas %s: indicator top-right (thực tế %s)" % [canvas, indicator.position])
-		var bw := 0.3889 * h
-		var bh := 0.0222 * h
-		check(absf(boss.position.x - (w - margin - bw)) <= 1.0 and absf(boss.position.y - (h - margin - bh)) <= 1.0,
+		var boss_margin := 0.038580 * h
+		var bw := 0.540123 * h
+		var bh := 0.083333 * h
+		check(absf(boss.position.x - (w - boss_margin - bw)) <= 1.0
+			and absf(boss.position.y - (h - boss_margin - bh)) <= 1.0,
 			"canvas %s: boss bottom-right (thực tế %s)" % [canvas, boss.position])
 		var bar_mid := bar.position.y + bar.size.y / 2.0
 		var expected_bar_mid := h / 2.0 + 0.007716 * h
@@ -1231,11 +1259,26 @@ func _section_text_layout() -> void:
 			"canvas %s: hint đỉnh ≈ %.1f (0.82 × h, thực tế %.1f)"
 				% [canvas, 0.82 * h, hint.position.y])
 
-		# Footer: bám đáy-trái theo lề tỷ lệ.
-		check(absf(footer.position.x - 0.0185 * h) <= 1.0
-			and absf(footer.position.y + footer.size.y - (h - 0.0185 * h)) <= 1.0,
+		# Footer: bám đáy-trái theo lề 25 px @ 648p, bọc dòng thông minh, dừng trước BossBar đúng 1 lề.
+		var boss_node := hud.get_node("BossBar") as Control
+		var footer_margin := 0.038580 * h
+		check(absf(footer_ratio - 0.018519) <= 0.0001,
+			"canvas %s: footer_font_ratio = 0.018519 (12 px @ 648p, thực tế %.6f)" % [canvas, footer_ratio])
+		check(footer.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART,
+			"canvas %s: footer autowrap_mode = AUTOWRAP_WORD_SMART" % canvas)
+		check(footer.get_theme_color("font_color").is_equal_approx(Color("#DDDDDD")),
+			"canvas %s: footer màu #DDDDDD (thực tế %s)" % [canvas, footer.get_theme_color("font_color")])
+		check(absf(footer.position.x - footer_margin) <= 1.0
+			and absf(footer.position.y + footer.size.y - (h - footer_margin)) <= 1.0,
 			"canvas %s: footer bám đáy-trái, lề ≈ %.1f (thực tế %s)"
-				% [canvas, 0.0185 * h, footer.position + footer.size])
+				% [canvas, footer_margin, footer.position + footer.size])
+		check(absf((footer.position.x + footer.size.x) - (boss_node.position.x - footer_margin)) <= 1.0
+			and (footer.position.x + footer.size.x) < boss_node.position.x,
+			"canvas %s: footer cách BossBar đúng lề %.1f không chồng (right %.1f vs boss.x %.1f)"
+				% [canvas, footer_margin, footer.position.x + footer.size.x, boss_node.position.x])
+		check(hint.position.y + float(hint.get_line_height()) < boss_node.position.y,
+			"canvas %s: Hint tách dọc phía trên BossBar (hint đáy dòng %.1f < boss.y %.1f)"
+				% [canvas, hint.position.y + float(hint.get_line_height()), boss_node.position.y])
 
 		hud.free()
 	await _set_canvas(1152, 648)
@@ -1253,8 +1296,16 @@ func _section_boss_shield() -> void:
 	var gauge := boss.get_node("%Gauge") as Control
 	var fill := gauge.get_node("Fill") as ColorRect
 	var original: Color = gauge.get("fill_color")
-	check(original.is_equal_approx(Color(0.72, 0.3, 0.95)),
-		"màu gauge boss authored ban đầu là tím 0.72/0.3/0.95 (parity legacy, thực tế %s)" % original)
+	check(original.is_equal_approx(Color("#EB3434")),
+		"màu gauge boss authored ban đầu là đỏ #EB3434 (thực tế %s)" % original)
+	check((gauge.get("background_color") as Color).is_equal_approx(Color("#1C1515")),
+		"màu nền gauge boss là #1C1515 (thực tế %s)" % gauge.get("background_color"))
+	check((gauge.get("damage_indicator_color") as Color).is_equal_approx(Color("#8B0000")),
+		"màu damage indicator gauge boss là #8B0000 (thực tế %s)" % gauge.get("damage_indicator_color"))
+	check((gauge.get("text_color") as Color).is_equal_approx(Color("#FFFFFF")),
+		"màu chữ gauge boss là #FFFFFF (thực tế %s)" % gauge.get("text_color"))
+	check((gauge.get("border_color") as Color).is_equal_approx(Color(0, 0, 0, 0)),
+		"viền trong gauge boss trong suốt (khung rồng cung cấp viền ngoài, thực tế %s)" % gauge.get("border_color"))
 
 	# Màu shield phải là export authored trong scene, không phải hằng script (ADR 0004):
 	# .tscn phải ghi thuộc tính, giá trị parity legacy `set_boss_shield` xám 0.55/0.6/0.65.

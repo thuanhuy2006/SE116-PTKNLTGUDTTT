@@ -77,10 +77,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -263.99512
-offset_top = -26.373596
-offset_right = -11.988037
-offset_bottom = -11.987976
+offset_left = -374.9995
+offset_top = -78.99963
+offset_right = -24.999756
+offset_bottom = -24.999878
 
 [node name="Counter" type="Label" parent="."]
 unique_name_in_owner = true
@@ -141,18 +141,19 @@ layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 11.988
-offset_top = -40.0
-offset_right = 1100.0
-offset_bottom = -11.988
+offset_left = 24.99984
+offset_top = -24.99984
+offset_right = 752.0007
+offset_bottom = -24.99984
 grow_horizontal = 1
 grow_vertical = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_colors/font_color = Color(0.866667, 0.866667, 0.866667, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12
 text = "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
+autowrap_mode = 3
 
 [node name="Amber" type="Label" parent="."]
 unique_name_in_owner = true

@@ -2,21 +2,23 @@
 class_name BossStatusBar
 extends Control
 
-## Thanh máu boss (phải-dưới, ẩn mặc định): host một GaugeWidget giữ nguyên mặc định component
-## — cùng màu, cùng hoạt ảnh hai giai đoạn như máu người chơi (stories 10, 14). set_value
-## chuyển tiếp thẳng; set_active bật/tắt visible. Gauge vẫn cập nhật khi thanh đang ẩn, nên
-## giá trị xếp hàng hiện ngay lập tức khi trận gặp boss bắt đầu (story 15).
-## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng).
-## Trạng thái khiên boss: set_shield(on) chuyển fill gauge sang shield_fill_color
-## khi boss không nhận sát thương, tắt thì khôi phục màu authored của gauge — parity legacy
-## `set_boss_shield`. Màu shield là export authored trong scene (ADR 0004: màu là
-## scene property, không phải hằng script); màu khôi phục là export fill_color của gauge.
+## Thanh máu boss (phải-dưới, ẩn mặc định): host một GaugeWidget nằm gọn trong khẩu độ
+## của khung rồng Frame (frame-boss-hp.svg) vẽ đè phía trên (ADR 0007). set_value chuyển
+## tiếp thẳng; set_active bật/tắt visible. Gauge vẫn cập nhật khi thanh đang ẩn, nên giá trị
+## xếp hàng hiện ngay lập tức khi trận gặp boss bắt đầu.
+## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport), ADR 0004 (component sở hữu
+## bố cục, không sở hữu nội dung hay luồng), ADR 0007 (khung rồng và khẩu độ).
+## Trạng thái khiên boss: set_shield(on) chuyển fill gauge sang shield_fill_color khi boss
+## không nhận sát thương, tắt thì khôi phục màu authored của gauge — parity legacy
+## `set_boss_shield`. Màu shield là export authored trong scene (ADR 0004); màu khôi phục
+## là export fill_color của gauge.
 ##
-## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để giải layout của gauge;
-## runtime không giải layout trong _ready, GameHud vẫn đẩy apply_viewport_height. Setter của
-## hai tỷ lệ kích thước giải lại hình học rồi phát layout_changed để GameHud đặt lại vị trí;
-## margin_ratio chỉ lưu và phát layout_changed. Root giữ visible = false đã authored — KHÔNG
-## bật visible trong editor, hoặc thao tác lưu scene của editor sẽ ghi đè trạng thái ẩn.
+## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để giải layout của khung
+## và gauge; runtime không giải layout trong _ready, GameHud vẫn đẩy apply_viewport_height.
+## Setter của hai tỷ lệ kích thước giải lại hình học rồi phát layout_changed để GameHud đặt
+## lại vị trí; margin_ratio chỉ lưu và phát layout_changed. Root giữ visible = false đã
+## authored — KHÔNG bật visible trong editor, hoặc thao tác lưu scene của editor sẽ ghi đè
+## trạng thái ẩn.
 
 ## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi; không mang dữ liệu
 ## (ADR 0004 Rule 1).
@@ -27,28 +29,42 @@ signal layout_changed
 ## dùng đúng mặc định đó.
 const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
-@export var bar_width_ratio: float = 0.3889:
+## Tỷ lệ khẩu độ lục giác trong không gian 700x108 của frame-boss-hp.svg (ADR 0007):
+## x = 70..630 (rộng 560 -> 280 px @ 648p), y = 52..100 (cao 48 -> 24 px @ 648p).
+const APERTURE_LEFT_RATIO := 70.0 / 700.0
+const APERTURE_TOP_RATIO := 52.0 / 108.0
+const APERTURE_WIDTH_RATIO := 560.0 / 700.0
+const APERTURE_HEIGHT_RATIO := 48.0 / 108.0
+
+## Tỷ lệ kích thước ngoài của khung boss theo chiều cao viewport (350x54 @ 648p).
+@export var bar_width_ratio: float = 0.540123:
 	set(v):
 		if v == bar_width_ratio:
 			return
 		bar_width_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
-@export var bar_height_ratio: float = 0.0222:
+@export var bar_height_ratio: float = 0.083333:
 	set(v):
 		if v == bar_height_ratio:
 			return
 		bar_height_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
-## Chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí thanh, setter không đụng cây
-## cha. Chỉ phát khi giá trị thực sự đổi.
-@export var margin_ratio: float = 0.0185:
+## Chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí thanh (25 px @ 648p), setter
+## không đụng cây cha. Chỉ phát khi giá trị thực sự đổi.
+@export var margin_ratio: float = 0.038580:
 	set(v):
 		if v == margin_ratio:
 			return
 		margin_ratio = v
 		layout_changed.emit()
+
+## Ảnh khung rồng phủ lên trên Gauge; gán null sẽ ẩn Frame.
+@export var frame_texture: Texture2D = null:
+	set(v):
+		frame_texture = v
+		_apply_frame_texture()
 
 ## Màu fill khi boss đang khiên (không nhận sát thương): parity legacy
 ## `set_boss_shield` — xám Color(0.55, 0.6, 0.65). Authored trong boss_status_bar.tscn
@@ -68,21 +84,44 @@ var _shielded := false
 var _shield_restore := Color()
 
 @onready var _gauge: GaugeWidget = %Gauge
+@onready var _frame: TextureRect = $Frame
 
 
-## Chỉ trong editor: seed chiều cao canvas cơ sở để giải layout gauge. Không đụng
+## Chỉ trong editor: seed chiều cao canvas cơ sở để giải layout khung và gauge. Không đụng
 ## visible — root phải giữ trạng thái ẩn đã authored.
 func _ready() -> void:
+	_apply_frame_texture()
 	if Engine.is_editor_hint():
 		apply_viewport_height(float(ProjectSettings.get_setting(VIEWPORT_HEIGHT_SETTING)))
 
 
-## Đặt cỡ gauge theo chiều cao viewport; trả về size thanh cho GameHud đặt vị trí bottom-right.
+## Đặt cỡ khung ngoài và căn gauge khớp khẩu độ theo chiều cao viewport; trả về size khung
+## ngoài cho GameHud đặt vị trí bottom-right.
 func apply_viewport_height(h: float) -> Vector2:
 	_viewport_height = h
-	_gauge.custom_minimum_size = Vector2(bar_width_ratio * h, bar_height_ratio * h)
-	size = _gauge.custom_minimum_size
-	return size
+	var outer_size := Vector2(bar_width_ratio * h, bar_height_ratio * h)
+	size = outer_size
+	var gauge_size := Vector2(
+		outer_size.x * APERTURE_WIDTH_RATIO,
+		outer_size.y * APERTURE_HEIGHT_RATIO,
+	)
+	_gauge.custom_minimum_size = gauge_size
+	_gauge.position = Vector2(
+		outer_size.x * APERTURE_LEFT_RATIO,
+		outer_size.y * APERTURE_TOP_RATIO,
+	)
+	_gauge.size = gauge_size
+	_frame.position = Vector2.ZERO
+	_frame.size = outer_size
+	return outer_size
+
+
+## Đẩy texture khung vào TextureRect Frame; null thì ẩn khung.
+func _apply_frame_texture() -> void:
+	if not is_node_ready():
+		return
+	_frame.texture = frame_texture
+	_frame.visible = frame_texture != null
 
 
 ## Nạp lại hình học từ chiều cao đã lưu (setter export gọi). Chưa có chiều cao hoặc chưa vào

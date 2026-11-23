@@ -21,6 +21,8 @@ const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 ## Lề chung cho bề mặt chữ: Counter lề trên, KeyFooter lề trái + đáy
 ## (cùng tỷ lệ margin với các cụm khác: 0.0185 ≈ 20 px @ 1080p).
 const TEXT_MARGIN_RATIO := 0.0185
+## Lề trái/đáy và khoảng cách tới thanh boss của Control footer (25 px @ 648p).
+const FOOTER_MARGIN_RATIO := 0.038580
 
 @export var day_night_diameter_ratio: float = 0.1111:
 	set(v):
@@ -44,7 +46,7 @@ const TEXT_MARGIN_RATIO := 0.0185
 	set(v):
 		hint_font_ratio = v
 		refresh_layout()
-@export var footer_font_ratio: float = 0.012:
+@export var footer_font_ratio: float = 0.018519:
 	set(v):
 		footer_font_ratio = v
 		refresh_layout()
@@ -170,8 +172,11 @@ func refresh_layout() -> void:
 	_banner.add_theme_font_size_override("font_size", maxi(1, roundi(message_font_ratio * h)))
 	_hint.add_theme_font_size_override("font_size", maxi(1, roundi(hint_font_ratio * h)))
 	_footer.add_theme_font_size_override("font_size", maxi(1, roundi(footer_font_ratio * h)))
-	_footer.offset_left = TEXT_MARGIN_RATIO * h
-	_footer.offset_bottom = -TEXT_MARGIN_RATIO * h
+	var footer_margin := FOOTER_MARGIN_RATIO * h
+	_footer.offset_left = footer_margin
+	_footer.offset_bottom = -footer_margin
+	_footer.offset_right = maxf(footer_margin + 1.0, _boss_bar.position.x - footer_margin)
+	_footer.offset_top = -footer_margin
 	# Counter hổ phách: cỡ chữ theo tỷ lệ; vị trí dưới cụm trái-trên (parity legacy
 	# "_amber" trên-trái nhưng cụm PlayerCluster chiếm chỗ) — đọc rect ĐÃ giải của cụm cùng lề.
 	_amber.add_theme_font_size_override("font_size", maxi(1, roundi(amber_font_ratio * h)))
