@@ -114,6 +114,27 @@ func _run() -> void:
 	inv.call("toggle", 37)
 	check(not inv.visible, "toggle() khi đang mở -> đóng InventoryUI")
 
+	print("== Task 4: Hiệu ứng hoạt ảnh Đóng / Mở sách (Book Open & Close Animation)")
+	var flip_overlay := inv.get_node_or_null("%BookFlipOverlay") as Control
+	var left_wing := inv.get_node_or_null("%LeftWing") as Control
+	var right_wing := inv.get_node_or_null("%RightWing") as Control
+	check(flip_overlay != null and left_wing != null and right_wing != null, "có đủ LeftWing, RightWing và BookFlipOverlay cho hiệu ứng lật mở sách")
+	inv.set("force_animate_in_headless", true)
+	inv.call("open", 24)
+	check(inv.visible and float(inv.call("get_open_progress")) < 0.5, "bắt đầu mở sách: tiến trình open_progress khởi đầu từ mức khép (< 0.5)")
+	await create_timer(0.18, true).timeout
+	var mid_open := float(inv.call("get_open_progress"))
+	check(mid_open > 0.1 and mid_open < 0.99 and left_wing.scale.x < 1.0, "giữa quá trình mở sách: cánh sách đang xòe dần (progress = %.2f)" % mid_open)
+	await create_timer(0.38, true).timeout
+	check(is_equal_approx(float(inv.call("get_open_progress")), 1.0) and left_wing.scale.is_equal_approx(Vector2.ONE) and right_wing.scale.is_equal_approx(Vector2.ONE), "mở sách hoàn tất: progress = 1.0, hai trang mở phẳng 100%")
+	inv.call("close")
+	await create_timer(0.14, true).timeout
+	var mid_close := float(inv.call("get_open_progress"))
+	check(inv.visible and mid_close > 0.01 and mid_close < 0.95, "giữa quá trình đóng sách: sách vẫn hiện để diễn hoạt khép trang (progress = %.2f)" % mid_close)
+	await create_timer(0.32, true).timeout
+	check(not inv.visible and is_equal_approx(float(inv.call("get_open_progress")), 0.0), "đóng sách hoàn tất: progress = 0.0 và tự ẩn InventoryUI")
+	inv.set("force_animate_in_headless", false)
+
 	inv.free()
 	print("\nKẾT QUẢ: %d/%d đạt" % [_checks - _fails, _checks])
 	quit(1 if _fails > 0 else 0)

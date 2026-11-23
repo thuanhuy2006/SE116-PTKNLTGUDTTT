@@ -100,7 +100,28 @@ var _materials: Array[Dictionary] = []
 var _slots: Array[Button] = []
 var _selected_index := 0
 
+const OPEN_DURATION := 0.46
+const CLOSE_DURATION := 0.36
+
+## Cho phép bật/tắt hoạt ảnh đóng mở sách (mặc định bật khi chạy game/F6; trong headless CLI tự tắt trừ khi test bật cờ này).
+var animate_transitions := true
+var force_animate_in_headless := false
+
+var _is_open := true
+var _open_progress := 1.0
+var _anim_opening := true
+var _anim_tween: Tween
+var _base_book_scale := Vector2.ONE
+var _base_book_pos := Vector2.ZERO
+
+var _dim_layer: ColorRect
 var _book_frame: Control
+var _left_wing: Control
+var _right_wing: Control
+var _left_content: Control
+var _right_content: Control
+var _spine_canvas: Control
+var _flip_overlay: BookFlipOverlayCanvas
 var _grid: GridContainer
 var _preview_box: Panel
 var _preview_artwork: PreviewArtworkCanvas
@@ -123,16 +144,33 @@ func _ready() -> void:
 	_fit_book_to_viewport()
 	if _materials.is_empty():
 		set_materials(DEFAULT_MATERIALS)
+	# Khi mở trực tiếp scene bằng F6 (visible = true ngay từ đầu), tự động chạy hiệu ứng mở sách!
+	if visible and _should_animate():
+		_is_open = true
+		_anim_opening = true
+		_apply_open_progress(0.0)
+		_start_open_tween()
+	else:
+		_is_open = visible
+		_apply_open_progress(1.0 if visible else 0.0)
+
+
+func _should_animate() -> bool:
+	return animate_transitions and (DisplayServer.get_name() != "headless" or force_animate_in_headless)
+
+
+func get_open_progress() -> float:
+	return _open_progress
 
 
 func _build_ui() -> void:
 	# Lớp phủ mờ phía sau cuốn sách
-	var dim := ColorRect.new()
-	dim.name = "DimLayer"
-	dim.color = Color(0.04, 0.07, 0.05, 0.62)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
+	_dim_layer = ColorRect.new()
+	_dim_layer.name = "DimLayer"
+	_dim_layer.color = Color(0.04, 0.07, 0.05, 0.62)
+	_dim_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dim_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_dim_layer)
 
 	# Khung sách chuẩn 1440 × 800 px
 	_book_frame = Control.new()
@@ -144,36 +182,76 @@ func _build_ui() -> void:
 	_book_frame.owner = self
 	_book_frame.unique_name_in_owner = true
 
-	# Các lớp mép giấy xếp chồng dưới đáy (trang trái & trang phải) — không có viền đen/bìa tối bao ngoài
-	_add_page_stack(Vector2(18, 14), Vector2(688, 752), true)
-	_add_page_stack(Vector2(734, 14), Vector2(688, 752), false)
+	# Hai cánh trang sách (LeftWing & RightWing) xoay/gập quanh tâm gáy sách (720, 400)
+	_left_wing = Control.new()
+	_left_wing.name = "LeftWing"
+	_left_wing.position = Vector2.ZERO
+	_left_wing.size = BOOK_SIZE
+	_left_wing.pivot_offset = Vector2(720, 400)
+	_left_wing.mouse_filter = Control.MOUSE_FILTER_PASS
+	_book_frame.add_child(_left_wing)
+	_left_wing.owner = self
+	_left_wing.unique_name_in_owner = true
 
-	# Lớp chất liệu giấy hơi sần sùi, vết ố mờ và vết sứt nhẹ ở mép trang (nhẹ nhàng theo phong cách sách cũ)
-	var rough_paper := BookRoughPaperCanvas.new()
-	rough_paper.name = "BookRoughPaper"
-	rough_paper.position = Vector2.ZERO
-	rough_paper.size = BOOK_SIZE
-	_book_frame.add_child(rough_paper)
-	rough_paper.owner = self
-	rough_paper.unique_name_in_owner = true
+	_right_wing = Control.new()
+	_right_wing.name = "RightWing"
+	_right_wing.position = Vector2.ZERO
+	_right_wing.size = BOOK_SIZE
+	_right_wing.pivot_offset = Vector2(720, 400)
+	_right_wing.mouse_filter = Control.MOUSE_FILTER_PASS
+	_book_frame.add_child(_right_wing)
+	_right_wing.owner = self
+	_right_wing.unique_name_in_owner = true
+
+	# Các lớp mép giấy xếp chồng dưới đáy (trang trái & trang phải) — không có viền đen/bìa tối bao ngoài
+	_add_page_stack(_left_wing, Vector2(18, 14), Vector2(688, 752), true)
+	_add_page_stack(_right_wing, Vector2(734, 14), Vector2(688, 752), false)
+
+	# Lớp chất liệu giấy hơi sần sùi, vết ố mờ và vết sứt nhẹ ở mép trang (tách theo từng cánh sách để gập mở tự nhiên)
+	var rough_paper_left := BookRoughPaperCanvas.new(-1)
+	rough_paper_left.name = "BookRoughPaper"
+	rough_paper_left.position = Vector2.ZERO
+	rough_paper_left.size = BOOK_SIZE
+	_left_wing.add_child(rough_paper_left)
+	rough_paper_left.owner = self
+	rough_paper_left.unique_name_in_owner = true
+
+	var rough_paper_right := BookRoughPaperCanvas.new(1)
+	rough_paper_right.name = "BookRoughPaperRight"
+	rough_paper_right.position = Vector2.ZERO
+	rough_paper_right.size = BOOK_SIZE
+	_right_wing.add_child(rough_paper_right)
 
 	# Các đường kẻ mảnh mô phỏng độ dày của các lớp trang giấy ở cạnh trái và cạnh phải của sổ
-	var page_edges := BookPageEdgesCanvas.new()
-	page_edges.name = "BookPageEdges"
-	page_edges.position = Vector2.ZERO
-	page_edges.size = BOOK_SIZE
-	_book_frame.add_child(page_edges)
-	page_edges.owner = self
-	page_edges.unique_name_in_owner = true
+	var page_edges_left := BookPageEdgesCanvas.new(-1)
+	page_edges_left.name = "BookPageEdges"
+	page_edges_left.position = Vector2.ZERO
+	page_edges_left.size = BOOK_SIZE
+	_left_wing.add_child(page_edges_left)
+	page_edges_left.owner = self
+	page_edges_left.unique_name_in_owner = true
+
+	var page_edges_right := BookPageEdgesCanvas.new(1)
+	page_edges_right.name = "BookPageEdgesRight"
+	page_edges_right.position = Vector2.ZERO
+	page_edges_right.size = BOOK_SIZE
+	_right_wing.add_child(page_edges_right)
 
 	# Gáy sách ở giữa
-	var spine := BookSpineCanvas.new()
-	spine.name = "BookSpine"
-	spine.position = Vector2(702, 16)
-	spine.size = Vector2(36, 766)
-	_book_frame.add_child(spine)
+	_spine_canvas = BookSpineCanvas.new()
+	_spine_canvas.name = "BookSpine"
+	_spine_canvas.position = Vector2(702, 16)
+	_spine_canvas.size = Vector2(36, 766)
+	_book_frame.add_child(_spine_canvas)
 
-	# --- TRANG TRÁI: Tiêu đề INVENTORY + Lưới 4×4 (600 × 600 px) ---
+	# --- NỘI DUNG TRANG TRÁI: Tiêu đề INVENTORY + Lưới 4×4 (600 × 600 px) ---
+	_left_content = Control.new()
+	_left_content.name = "LeftContent"
+	_left_content.position = Vector2.ZERO
+	_left_content.size = BOOK_SIZE
+	_left_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	_left_wing.add_child(_left_content)
+
 	var inv_title := Label.new()
 	inv_title.name = "InventoryHeader"
 	inv_title.text = "INVENTORY"
@@ -184,7 +262,7 @@ func _build_ui() -> void:
 	inv_title.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(true, true, false))
 	inv_title.add_theme_font_size_override("font_size", 44)
 	inv_title.add_theme_color_override("font_color", COLOR_HEADER)
-	_book_frame.add_child(inv_title)
+	_left_content.add_child(inv_title)
 	inv_title.owner = self
 	inv_title.unique_name_in_owner = true
 
@@ -196,7 +274,7 @@ func _build_ui() -> void:
 	_grid.size = GRID_SIZE
 	_grid.add_theme_constant_override("h_separation", 16)
 	_grid.add_theme_constant_override("v_separation", 16)
-	_book_frame.add_child(_grid)
+	_left_content.add_child(_grid)
 	_grid.owner = self
 	_grid.unique_name_in_owner = true
 
@@ -208,13 +286,20 @@ func _build_ui() -> void:
 		_grid.add_child(slot)
 		_slots.append(slot)
 
-	# --- TRANG PHẢI: Nút đóng X + Ô ảnh Preview phẳng (300 × 300 px) + Vùng mô tả không khung bo ---
+	# --- NỘI DUNG TRANG PHẢI: Nút đóng X + Ô ảnh Preview phẳng (300 × 300 px) + Vùng mô tả không khung bo ---
+	_right_content = Control.new()
+	_right_content.name = "RightContent"
+	_right_content.position = Vector2.ZERO
+	_right_content.size = BOOK_SIZE
+	_right_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	_right_wing.add_child(_right_content)
+
 	var close_btn := CloseBookButton.new()
 	close_btn.name = "CloseButton"
 	close_btn.position = Vector2(1344, 42)
 	close_btn.size = Vector2(48, 48)
 	close_btn.pressed.connect(close)
-	_book_frame.add_child(close_btn)
+	_right_content.add_child(close_btn)
 	close_btn.owner = self
 	close_btn.unique_name_in_owner = true
 
@@ -225,7 +310,7 @@ func _build_ui() -> void:
 	_preview_box.size = PREVIEW_SIZE
 	_preview_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_preview_box.add_theme_stylebox_override("panel", SLOT_SCRIPT.make_flat_style(COLOR_SLOT_FLAT, 10))
-	_book_frame.add_child(_preview_box)
+	_right_content.add_child(_preview_box)
 	_preview_box.owner = self
 	_preview_box.unique_name_in_owner = true
 
@@ -242,7 +327,7 @@ func _build_ui() -> void:
 	_desc_area.position = Vector2(788, 404)
 	_desc_area.size = Vector2(580, 290)
 	_desc_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_book_frame.add_child(_desc_area)
+	_right_content.add_child(_desc_area)
 	_desc_area.owner = self
 	_desc_area.unique_name_in_owner = true
 
@@ -326,25 +411,35 @@ func _build_ui() -> void:
 	footer_hint.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(false, false, false, 500))
 	footer_hint.add_theme_font_size_override("font_size", 16)
 	footer_hint.add_theme_color_override("font_color", COLOR_HINT_FOOTER)
-	_book_frame.add_child(footer_hint)
+	_right_content.add_child(footer_hint)
 	footer_hint.owner = self
 	footer_hint.unique_name_in_owner = true
 
+	# Lớp hiệu ứng các tờ giấy lật cong qua gáy & bóng đổ chiều sâu khi đóng/mở sách
+	_flip_overlay = BookFlipOverlayCanvas.new()
+	_flip_overlay.name = "BookFlipOverlay"
+	_flip_overlay.position = Vector2.ZERO
+	_flip_overlay.size = BOOK_SIZE
+	_flip_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_book_frame.add_child(_flip_overlay)
+	_flip_overlay.owner = self
+	_flip_overlay.unique_name_in_owner = true
 
-func _add_page_stack(pos: Vector2, page_size: Vector2, is_left: bool) -> void:
+
+func _add_page_stack(parent: Control, pos: Vector2, page_size: Vector2, is_left: bool) -> void:
 	var stack2 := Panel.new()
 	stack2.position = pos + Vector2(0, 18)
 	stack2.size = page_size
 	stack2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack2.add_theme_stylebox_override("panel", _make_page_style(COLOR_PAGE_STACK_2, is_left))
-	_book_frame.add_child(stack2)
+	parent.add_child(stack2)
 
 	var stack1 := Panel.new()
 	stack1.position = pos + Vector2(0, 9)
 	stack1.size = page_size
 	stack1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack1.add_theme_stylebox_override("panel", _make_page_style(COLOR_PAGE_STACK_1, is_left))
-	_book_frame.add_child(stack1)
+	parent.add_child(stack1)
 
 	var page := Panel.new()
 	page.name = "PageLeft" if is_left else "PageRight"
@@ -352,7 +447,7 @@ func _add_page_stack(pos: Vector2, page_size: Vector2, is_left: bool) -> void:
 	page.size = page_size
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_theme_stylebox_override("panel", _make_page_style(COLOR_PAGE, is_left))
-	_book_frame.add_child(page)
+	parent.add_child(page)
 
 
 func _make_page_style(bg: Color, is_left: bool) -> StyleBoxFlat:
@@ -381,11 +476,71 @@ func _fit_book_to_viewport() -> void:
 		return
 	_book_frame.size = BOOK_SIZE
 	_book_frame.pivot_offset = BOOK_SIZE * 0.5
-	_book_frame.position = (vp - BOOK_SIZE) * 0.5
+	_base_book_pos = (vp - BOOK_SIZE) * 0.5
 	var max_w := vp.x * 0.94
 	var max_h := vp.y * 0.92
 	var scale_factor := minf(1.0, minf(max_w / BOOK_SIZE.x, max_h / BOOK_SIZE.y))
-	_book_frame.scale = Vector2.ONE * (scale_factor * 0.8)
+	_base_book_scale = Vector2.ONE * (scale_factor * 0.8)
+	_apply_open_progress(_open_progress)
+
+
+## Cập nhật toàn bộ hình học gập 2 cánh sách, độ mờ nội dung và hiệu ứng lật trang theo tiến trình p (0.0 = đóng, 1.0 = mở hoàn toàn).
+func _apply_open_progress(p: float) -> void:
+	_open_progress = clampf(p, 0.0, 1.0)
+	if _book_frame == null:
+		return
+	if _dim_layer != null:
+		_dim_layer.modulate.a = clampf(_open_progress * 1.25, 0.0, 1.0)
+
+	var ease_book := 1.0 - pow(1.0 - _open_progress, 2.2)
+	_book_frame.scale = _base_book_scale * lerpf(0.86, 1.0, ease_book)
+	_book_frame.position = _base_book_pos + Vector2(0.0, lerpf(26.0, 0.0, ease_book))
+	_book_frame.modulate.a = clampf(_open_progress * 4.5, 0.0, 1.0)
+
+	# Tính độ mở ngang của cánh trang trái & cánh trang phải quanh trục gáy sách (x = 720)
+	var left_raw := clampf((_open_progress - 0.02) / 0.84, 0.0, 1.0) if _anim_opening else clampf(_open_progress / 0.90, 0.0, 1.0)
+	var right_raw := clampf((_open_progress - 0.10) / 0.86, 0.0, 1.0) if _anim_opening else clampf((_open_progress - 0.04) / 0.90, 0.0, 1.0)
+	var left_spread := 1.0 - pow(1.0 - left_raw, 2.5)
+	var right_spread := 1.0 - pow(1.0 - right_raw, 2.5)
+
+	if _left_wing != null:
+		_left_wing.scale = Vector2(lerpf(0.04, 1.0, left_spread), lerpf(0.94, 1.0, left_spread))
+	if _right_wing != null:
+		_right_wing.scale = Vector2(lerpf(0.04, 1.0, right_spread), lerpf(0.94, 1.0, right_spread))
+
+	# Nội dung (chữ & lưới ô) hiện rõ dần sau khi cánh giấy đã xòe ra để tránh cảm giác chữ bị bẹp khi trang đang lật
+	if _left_content != null:
+		_left_content.modulate.a = clampf((left_spread - 0.30) / 0.62, 0.0, 1.0)
+	if _right_content != null:
+		_right_content.modulate.a = clampf((right_spread - 0.34) / 0.60, 0.0, 1.0)
+
+	if _flip_overlay != null:
+		_flip_overlay.set_flip_state(_open_progress, _anim_opening, left_spread, right_spread)
+
+
+func _kill_anim_tween() -> void:
+	if _anim_tween != null and _anim_tween.is_valid():
+		_anim_tween.kill()
+	_anim_tween = null
+
+
+func _start_open_tween() -> void:
+	_kill_anim_tween()
+	_anim_tween = create_tween()
+	_anim_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_anim_tween.tween_method(_apply_open_progress, _open_progress, 1.0, OPEN_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _start_close_tween() -> void:
+	_kill_anim_tween()
+	_anim_tween = create_tween()
+	_anim_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_anim_tween.tween_method(_apply_open_progress, _open_progress, 0.0, CLOSE_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_anim_tween.tween_callback(func() -> void:
+		if not _is_open:
+			hide()
+			closed.emit()
+	)
 
 
 ## Nạp danh sách nguyên liệu vào 16 ô (các ô còn lại là ô trống phẳng).
@@ -448,29 +603,60 @@ func sync_from_game_state(amber_override: int = -1) -> void:
 
 
 func open(amber_override: int = -1) -> void:
+	var was_closed := (not visible) or (not _is_open)
 	sync_from_game_state(amber_override)
-	_fit_book_to_viewport()
-	show()
-	if _selected_index >= 0 and _selected_index < _slots.size():
+	_is_open = true
+	_anim_opening = true
+	if _should_animate():
+		if not visible or _open_progress >= 0.99:
+			_open_progress = 0.0
+		_fit_book_to_viewport()
+		show()
+		_start_open_tween()
+	else:
+		_kill_anim_tween()
+		_open_progress = 1.0
+		_fit_book_to_viewport()
+		show()
+	if was_closed and _selected_index >= 0 and _selected_index < _slots.size():
 		_slots[_selected_index].grab_focus()
 
 
 func close() -> void:
-	if not visible:
+	if not visible or not _is_open:
 		return
-	hide()
-	closed.emit()
+	_is_open = false
+	_anim_opening = false
+	if _should_animate():
+		_start_close_tween()
+	else:
+		_kill_anim_tween()
+		_apply_open_progress(0.0)
+		hide()
+		closed.emit()
 
 
 func toggle(amber_override: int = -1) -> void:
-	if visible:
+	if visible and _is_open:
 		close()
 	else:
 		open(amber_override)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	# Hỗ trợ khi chạy trực tiếp scene inventory_ui.tscn bằng F6: bấm Tab / B / Space để mở lại hoặc đóng sách xem hiệu ứng
+	if is_inside_tree() and get_tree().current_scene == self:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+			if code == KEY_TAB or code == KEY_B or (not _is_open and (code == KEY_SPACE or code == KEY_ENTER)):
+				get_viewport().set_input_as_handled()
+				toggle()
+				return
+		if not _is_open and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			get_viewport().set_input_as_handled()
+			open()
+			return
+	if not visible or not _is_open:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -548,7 +734,10 @@ class CloseBookButton extends Button:
 ## - Hạt giấy mịn (paper grain speckles) phân bố tự nhiên với độ trong suốt rất nhẹ.
 ## - Vài vết khấc/sứt giấy nhỏ dọc theo mép trang trái & trang phải.
 class BookRoughPaperCanvas extends Control:
-	func _init() -> void:
+	var _side := 0 # -1: chỉ trang trái, 1: chỉ trang phải, 0: cả hai
+
+	func _init(side := 0) -> void:
+		_side = side
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
@@ -558,48 +747,56 @@ class BookRoughPaperCanvas extends Control:
 		var nick_col := Color("#C4B79E")
 		var nick_dark := Color("#AE9F84")
 
-		# 1. Vết ố mờ ở góc dưới trái của trang phải & góc trên phải của trang phải (giống ảnh sách mẫu nhưng dịu nhẹ)
-		draw_circle(Vector2(785, 695), 54.0, stain_soft)
-		draw_circle(Vector2(825, 725), 34.0, stain_soft)
-		draw_arc(Vector2(792, 690), 46.0, 0.2, 4.8, 28, ring_col, 2.0, true)
+		if _side >= 0:
+			# Vết ố mờ ở góc dưới trái của trang phải & góc trên phải của trang phải (giống ảnh sách mẫu nhưng dịu nhẹ)
+			draw_circle(Vector2(785, 695), 54.0, stain_soft)
+			draw_circle(Vector2(825, 725), 34.0, stain_soft)
+			draw_arc(Vector2(792, 690), 46.0, 0.2, 4.8, 28, ring_col, 2.0, true)
 
-		draw_circle(Vector2(1365, 118), 38.0, stain_soft)
-		draw_circle(Vector2(1335, 86), 24.0, stain_soft)
-		draw_circle(Vector2(1312, 132), 11.0, stain_mid)
+			draw_circle(Vector2(1365, 118), 38.0, stain_soft)
+			draw_circle(Vector2(1335, 86), 24.0, stain_soft)
+			draw_circle(Vector2(1312, 132), 11.0, stain_mid)
 
-		# Vết ố nhẹ ở góc dưới trái trang trái & sát gáy sách
-		draw_circle(Vector2(56, 728), 32.0, stain_soft)
-		draw_circle(Vector2(676, 62), 26.0, stain_soft)
+			var right_nicks := [130.0, 310.0, 495.0, 640.0]
+			for ny in right_nicks:
+				var pts := PackedVector2Array([
+					Vector2(1422, ny - 5),
+					Vector2(1416, ny),
+					Vector2(1422, ny + 5),
+				])
+				draw_colored_polygon(pts, nick_col)
 
-		# 2. Vết sứt / khấc giấy nhỏ nhẹ ở mép trang (tạo cảm giác mép giấy thật, hơi sần)
-		var left_nicks := [95.0, 240.0, 415.0, 590.0, 685.0]
-		for ny in left_nicks:
-			var pts := PackedVector2Array([
-				Vector2(18, ny - 5),
-				Vector2(24, ny),
-				Vector2(18, ny + 5),
-			])
-			draw_colored_polygon(pts, nick_col)
+			for nx in [890.0, 1240.0]:
+				var pts := PackedVector2Array([
+					Vector2(nx - 6, 14),
+					Vector2(nx, 19),
+					Vector2(nx + 6, 14),
+				])
+				draw_colored_polygon(pts, nick_dark)
 
-		var right_nicks := [130.0, 310.0, 495.0, 640.0]
-		for ny in right_nicks:
-			var pts := PackedVector2Array([
-				Vector2(1422, ny - 5),
-				Vector2(1416, ny),
-				Vector2(1422, ny + 5),
-			])
-			draw_colored_polygon(pts, nick_col)
+		if _side <= 0:
+			# Vết ố nhẹ ở góc dưới trái trang trái & sát gáy sách
+			draw_circle(Vector2(56, 728), 32.0, stain_soft)
+			draw_circle(Vector2(676, 62), 26.0, stain_soft)
 
-		var top_nicks := [180.0, 520.0, 890.0, 1240.0]
-		for nx in top_nicks:
-			var pts := PackedVector2Array([
-				Vector2(nx - 6, 14),
-				Vector2(nx, 19),
-				Vector2(nx + 6, 14),
-			])
-			draw_colored_polygon(pts, nick_dark)
+			var left_nicks := [95.0, 240.0, 415.0, 590.0, 685.0]
+			for ny in left_nicks:
+				var pts := PackedVector2Array([
+					Vector2(18, ny - 5),
+					Vector2(24, ny),
+					Vector2(18, ny + 5),
+				])
+				draw_colored_polygon(pts, nick_col)
 
-		# 3. Hạt thớ giấy (paper grain) nhẹ nhàng trên cả 2 trang
+			for nx in [180.0, 520.0]:
+				var pts := PackedVector2Array([
+					Vector2(nx - 6, 14),
+					Vector2(nx, 19),
+					Vector2(nx + 6, 14),
+				])
+				draw_colored_polygon(pts, nick_dark)
+
+		# Hạt thớ giấy (paper grain) nhẹ nhàng trên từng trang
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1440800
 		var speck_dark := Color(0.48, 0.38, 0.27, 0.075)
@@ -609,33 +806,133 @@ class BookRoughPaperCanvas extends Control:
 			var px := rng.randf_range(32.0, 686.0) if is_left_page else rng.randf_range(750.0, 1404.0)
 			var py := rng.randf_range(28.0, 748.0)
 			var pr := rng.randf_range(1.1, 2.4)
-			draw_circle(Vector2(px, py), pr, speck_dark if (i % 3 != 0) else speck_light)
+			if (is_left_page and _side <= 0) or (not is_left_page and _side >= 0):
+				draw_circle(Vector2(px, py), pr, speck_dark if (i % 3 != 0) else speck_light)
 
 
 ## Vẽ các đường kẻ mảnh mô phỏng độ dày của các lớp trang giấy xếp chồng ở cạnh trái, cạnh phải và mép dưới của sổ.
 class BookPageEdgesCanvas extends Control:
-	func _init() -> void:
+	var _side := 0 # -1: trang trái, 1: trang phải, 0: cả hai
+
+	func _init(side := 0) -> void:
+		_side = side
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
 		var line_dark := Color(0.44, 0.36, 0.27, 0.55)
 		var line_light := Color(0.95, 0.90, 0.80, 0.45)
-		# Cạnh đứng bên trái của xấp trang trái (x = 10..18, y = 26..760)
-		for i in 3:
-			var lx := 11.0 + i * 2.5
-			var top_y := 26.0 + i * 3.0
-			var bot_y := 764.0 + (2 - i) * 4.0
-			draw_line(Vector2(lx, top_y), Vector2(lx, bot_y), line_dark, 1.2)
-			draw_line(Vector2(lx + 1.0, top_y), Vector2(lx + 1.0, bot_y), line_light, 1.0)
-		# Cạnh đứng bên phải của xấp trang phải (x = 1422..1430, y = 26..760)
-		for i in 3:
-			var rx := 1423.0 + i * 2.5
-			var top_y := 26.0 + (2 - i) * 3.0
-			var bot_y := 764.0 + i * 4.0
-			draw_line(Vector2(rx, top_y), Vector2(rx, bot_y), line_dark, 1.2)
-			draw_line(Vector2(rx - 1.0, top_y), Vector2(rx - 1.0, bot_y), line_light, 1.0)
-		# Các đường kẻ ngang mảnh ở mép giấy dưới đáy hai trang
-		for k in 3:
-			var by := 769.0 + k * 4.5
-			draw_line(Vector2(28, by), Vector2(698, by), line_dark, 1.1)
-			draw_line(Vector2(742, by), Vector2(1412, by), line_dark, 1.1)
+		if _side <= 0:
+			# Cạnh đứng bên trái của xấp trang trái (x = 10..18, y = 26..760)
+			for i in 3:
+				var lx := 11.0 + i * 2.5
+				var top_y := 26.0 + i * 3.0
+				var bot_y := 764.0 + (2 - i) * 4.0
+				draw_line(Vector2(lx, top_y), Vector2(lx, bot_y), line_dark, 1.2)
+				draw_line(Vector2(lx + 1.0, top_y), Vector2(lx + 1.0, bot_y), line_light, 1.0)
+			for k in 3:
+				var by := 769.0 + k * 4.5
+				draw_line(Vector2(28, by), Vector2(698, by), line_dark, 1.1)
+		if _side >= 0:
+			# Cạnh đứng bên phải của xấp trang phải (x = 1422..1430, y = 26..760)
+			for i in 3:
+				var rx := 1423.0 + i * 2.5
+				var top_y := 26.0 + (2 - i) * 3.0
+				var bot_y := 764.0 + i * 4.0
+				draw_line(Vector2(rx, top_y), Vector2(rx, bot_y), line_dark, 1.2)
+				draw_line(Vector2(rx - 1.0, top_y), Vector2(rx - 1.0, bot_y), line_light, 1.0)
+			for k in 3:
+				var by := 769.0 + k * 4.5
+				draw_line(Vector2(742, by), Vector2(1412, by), line_dark, 1.1)
+
+
+## Lớp diễn hoạt hiệu ứng lật trang giấy cong 3D & bóng đổ chiều sâu khi đóng/mở sách.
+class BookFlipOverlayCanvas extends Control:
+	var _progress := 1.0
+	var _opening := true
+	var _left_spread := 1.0
+	var _right_spread := 1.0
+
+	func set_flip_state(progress: float, opening: bool, left_spread: float, right_spread: float) -> void:
+		_progress = progress
+		_opening = opening
+		_left_spread = left_spread
+		_right_spread = right_spread
+		queue_redraw()
+
+	func _draw() -> void:
+		if _progress >= 0.995 or _progress <= 0.005:
+			return
+		var spine_x := 720.0
+		var top_y := 14.0
+		var bot_y := 766.0
+		var page_w := 688.0
+
+		# 1. Bóng đổ râm trên 2 cánh trang giấy khi đang nghiêng khép/mở
+		var fold_shade_a := (1.0 - _progress) * 0.34
+		if _left_spread > 0.02:
+			var lw := page_w * _left_spread
+			draw_rect(Rect2(spine_x - lw, top_y, lw, bot_y - top_y), Color(0.24, 0.18, 0.12, fold_shade_a * 0.65))
+			# Bóng khe gáy bên trái
+			var sw_l := minf(110.0, lw * 0.45)
+			draw_rect(Rect2(spine_x - sw_l, top_y, sw_l, bot_y - top_y), Color(0.20, 0.14, 0.09, fold_shade_a * 0.85))
+		if _right_spread > 0.02:
+			var rw := page_w * _right_spread
+			draw_rect(Rect2(spine_x, top_y, rw, bot_y - top_y), Color(0.22, 0.16, 0.11, fold_shade_a * 0.55))
+			# Bóng khe gáy bên phải
+			var sw_r := minf(110.0, rw * 0.45)
+			draw_rect(Rect2(spine_x, top_y, sw_r, bot_y - top_y), Color(0.20, 0.14, 0.09, fold_shade_a * 0.85))
+
+		# 2. Vẽ 2 tờ giấy đang lật vồng cong qua gáy sách (lệch pha nhau tạo cảm giác nhiều trang giấy lật)
+		var leaf_Windows := [Vector2(0.08, 0.82), Vector2(0.24, 0.96)]
+		for idx in leaf_Windows.size():
+			var win: Vector2 = leaf_Windows[idx]
+			var local_t := clampf((_progress - win.x) / (win.y - win.x), 0.0, 1.0)
+			if local_t <= 0.01 or local_t >= 0.99:
+				continue
+			# Khi mở: tờ giấy lật từ phải (0.0) sang trái (1.0); khi đóng: khép về giữa
+			var flip_t := local_t
+			var angle := flip_t * PI
+			var cos_a := cos(angle)
+			var sin_a := sin(angle)
+
+			# Phạm vi ngang giới hạn trong bề rộng trang hiện tại để không tràn khỏi mép sách đang mở
+			var max_reach := (page_w * _right_spread if cos_a >= 0.0 else page_w * _left_spread) * 0.96
+			var tip_dx := cos_a * max_reach
+			var tip_x := spine_x + tip_dx
+			# Độ vồng cong phối cảnh của tờ giấy khi nhấc lên khỏi mặt sách
+			var arch := sin_a * (46.0 if idx == 0 else 34.0)
+
+			# Bóng đổ mềm của tờ giấy đang lật rơi trên mặt trang bên dưới
+			var shadow_dx := tip_dx * 1.06
+			var sh_x0 := minf(spine_x, spine_x + shadow_dx)
+			var sh_w := absf(shadow_dx)
+			if sh_w > 4.0:
+				draw_rect(Rect2(sh_x0, top_y + 6.0, sh_w, bot_y - top_y - 12.0), Color(0.18, 0.13, 0.08, sin_a * 0.16))
+
+			# Đa giác mặt tờ giấy đang lật với đường cong parabol ở mép trên & mép dưới
+			var poly := PackedVector2Array()
+			var steps := 10
+			for s in range(steps + 1):
+				var u := float(s) / float(steps)
+				var px := lerpf(spine_x, tip_x, u)
+				# Công thức vồng cong: cao nhất ở giữa tờ giấy và nhấc ở đầu mép ngoài
+				var curve := sin(u * PI * 0.75) * arch
+				poly.append(Vector2(px, top_y - curve))
+			for s in range(steps, -1, -1):
+				var u := float(s) / float(steps)
+				var px := lerpf(spine_x, tip_x, u)
+				var curve := sin(u * PI * 0.75) * arch * 0.72
+				poly.append(Vector2(px, bot_y - curve))
+
+			# Màu tờ giấy sáng lên khi hướng lên đỉnh vòm, sẫm nhẹ khi áp sát gáy
+			var paper_col := Color("#E5DAC3").lightened(sin_a * 0.07).darkened((1.0 - sin_a) * 0.05)
+			paper_col.a = clampf(sin_a * 1.6, 0.0, 0.96)
+			draw_colored_polygon(poly, paper_col)
+
+			# Viền mép tờ giấy đang lật để thấy rõ từng trang tách biệt
+			var edge_col := Color(0.55, 0.45, 0.34, sin_a * 0.55)
+			for s in range(steps):
+				draw_line(poly[s], poly[s + 1], edge_col, 1.6, true)
+			var tip_top := poly[steps]
+			var tip_bot := poly[steps + 1]
+			draw_line(tip_top, tip_bot, edge_col, 2.0, true)
