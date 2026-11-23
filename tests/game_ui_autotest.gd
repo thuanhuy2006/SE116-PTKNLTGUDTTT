@@ -77,29 +77,44 @@ func _run() -> void:
 	check(title.continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
 	check(title.quit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")
 
+	print("== Cấu trúc Cài đặt")
+	var options_scene := load("res://ui/options/options_screen.tscn") as PackedScene
+	check(options_scene != null, "load được options_screen.tscn")
+	var options_probe = options_scene.instantiate() if options_scene != null else null
+	check(options_probe != null and options_probe.get_node_or_null("Center/OptionsPanel") != null,
+		"options_screen.tscn chứa panel dựng sẵn trong scene")
+	if options_probe != null:
+		options_probe.free()
+
 	print("== Cài đặt")
 	title.settings_button.pressed.emit()
 	await wait_frames(2)
 	var om = title.options_menu
 	check(om.visible, "bấm Cài đặt → bảng Cài đặt hiện")
-	om._music.value = 30
-	om._sfx.value = 0
-	om._shake.value = 50
+	check(is_equal_approx(om.panel.music.slider.value, am.music_volume * 100.0)
+		and is_equal_approx(om.panel.sfx.slider.value, am.sfx_volume * 100.0)
+		and is_equal_approx(om.panel.shake.slider.value, sm.screen_shake * 100.0),
+		"mở Cài đặt → slider nhận giá trị hiện tại từ manager")
+	check(om.panel.fullscreen.button.button_pressed == sm.fullscreen,
+		"nút Toàn màn hình nhận trạng thái hiện tại")
+	om.panel.music.slider.value = 30.0
+	om.panel.sfx.slider.value = 0.0
+	om.panel.shake.slider.value = 50.0
 	check(is_equal_approx(am.music_volume, 0.3), "kéo Nhạc nền → âm lượng nhạc 30%")
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "Hiệu ứng âm thanh 0% → tắt tiếng bus SFX")
 	check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) - linear_to_db(0.3)) < 0.01, "bus Music đổi âm lượng")
 	check(is_equal_approx(sm.screen_shake, 0.5), "Độ rung màn hình 50%")
 	var fs_before: bool = sm.fullscreen
-	om._fullscreen.button_pressed = not fs_before
+	om.panel.fullscreen.button.button_pressed = not fs_before
 	check(sm.fullscreen == not fs_before, "bật / tắt Toàn màn hình")
-	om._fullscreen.button_pressed = fs_before
+	om.panel.fullscreen.button.button_pressed = fs_before
 	var saved_shake = autoload("SaveManager").get_value("settings", "screen_shake", -1.0)
 	check(saved_shake is float and is_equal_approx(saved_shake, 0.5), "cài đặt được lưu (%s)" % str(saved_shake))
 
 	print("== Đổi phím")
-	om._keys_button.pressed.emit()
+	om.panel.keys_button.pressed.emit()
 	await wait_frames(2)
-	var km = om.keybind_menu  # không khai kiểu: tránh biên dịch lớp UI trước khi autoload sẵn sàng
+	var km = om.keybinds  # không khai kiểu: tránh biên dịch lớp UI trước khi autoload sẵn sàng
 	check(km.visible, "bấm Đổi phím → bảng Đổi phím hiện")
 	check(km.key_buttons.has("jump") and km.key_buttons.has("attack"), "có các hành động Nhảy, Đánh thường…")
 	var jump_count := InputMap.action_get_events("jump").size()
@@ -122,6 +137,12 @@ func _run() -> void:
 	press_esc()
 	await wait_frames(2)
 	check(not km.visible and om.visible, "Esc → đóng bảng Đổi phím, về Cài đặt")
+	om.panel.done_button.pressed.emit()
+	await wait_frames(2)
+	check(not om.visible, "Xong → đóng Cài đặt")
+	title.settings_button.pressed.emit()
+	await wait_frames(2)
+	check(om.visible, "mở lại Cài đặt để kiểm tra Esc")
 	press_esc()
 	await wait_frames(2)
 	check(not om.visible, "Esc → đóng Cài đặt")

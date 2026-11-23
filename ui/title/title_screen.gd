@@ -7,12 +7,14 @@ extends Control
 ## - Thoát: đóng trò chơi.
 
 const SILHOUETTE := preload("res://ui/common/forest_silhouette.gd")
+# Màn hình tiêu đề sẽ chuyển sang scene sau; nay tạm dựng OptionsScreen bằng code trong _ready.
+const OPTIONS_SCREEN := preload("res://ui/options/options_screen.tscn")
 
 var new_game_button: Button
 var continue_button: Button
 var settings_button: Button
 var quit_button: Button
-var options_menu: OptionsMenu
+var options_menu: OptionsScreen
 var confirm_panel: Control
 
 
@@ -50,9 +52,10 @@ func _ready() -> void:
 	quit_button = _add(col, "Thoát", false, GameManager.quit_game)
 	continue_button.disabled = not GameManager.has_progress()
 
-	options_menu = OptionsMenu.new()
+	options_menu = OPTIONS_SCREEN.instantiate() as OptionsScreen
 	options_menu.closed.connect(settings_button.grab_focus)
 	add_child(options_menu)
+	options_menu.hide()
 	confirm_panel = _make_confirm()
 	add_child(confirm_panel)
 
