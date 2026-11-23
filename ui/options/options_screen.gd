@@ -5,27 +5,34 @@ extends Control
 ## Đọc giá trị từ AudioManager / SettingsManager khi mở, đẩy xuống OptionsPanel, và biến
 ## thao tác của người chơi thành lời gọi manager. Đóng bằng nút "Xong" hoặc Esc → phát `closed`
 ## để nơi mở khôi phục focus.
-## KeybindMenu tạm thời còn dựng bằng code; lớp phủ phím sẽ chuyển sang scene sau.
+## KeybindOverlay là scene riêng: host đẩy chữ phím xuống từng hàng, giữ trạng thái chờ nhấn
+## phím mới và biến phím / nút chuột thành lời gọi SettingsManager.rebind().
 ## Đặc tả nguồn: ADR 0004 (host sở hữu luồng) + ADR 0006 (một host cho mỗi màn hình menu).
 
 signal closed
 
 @onready var panel: OptionsPanel = %OptionsPanel
+@onready var keybinds: KeybindOverlay = %KeybindOverlay
 
-## Danh sách phím tạm thời, dựng trong host; lớp phủ phím sẽ chuyển sang scene sau.
-var keybinds: KeybindMenu
+## Hành động đang chờ người chơi nhấn phím mới; rỗng khi không chờ.
+var _waiting_action: StringName = &""
 
 
 func _ready() -> void:
-	keybinds = KeybindMenu.new(false)
-	keybinds.closed.connect(panel.keys_button.grab_focus)
-	add_child(keybinds)
 	panel.music.slider.value_changed.connect(_on_music_changed)
 	panel.sfx.slider.value_changed.connect(_on_sfx_changed)
 	panel.shake.slider.value_changed.connect(_on_shake_changed)
 	panel.fullscreen.button.toggled.connect(_on_fullscreen_toggled)
-	panel.keys_button.pressed.connect(keybinds.open)
+	panel.keys_button.pressed.connect(_open_keybinds)
 	panel.done_button.pressed.connect(close)
+	keybinds.reset_button.pressed.connect(SettingsManager.reset_bindings)
+	keybinds.done_button.pressed.connect(_close_keybinds)
+	for child in keybinds.rows.get_children():
+		var row := child as KeybindRow
+		if row != null:
+			row.button.pressed.connect(_start_wait.bind(row.action))
+	SettingsManager.bindings_changed.connect(_refresh_bindings)
+	_refresh_bindings()
 
 
 ## Hiện bảng và đồng bộ với giá trị đang lưu trong các manager.
@@ -34,7 +41,7 @@ func open() -> void:
 	panel.sfx.set_value(AudioManager.sfx_volume * 100.0)
 	panel.shake.set_value(SettingsManager.screen_shake * 100.0)
 	panel.fullscreen.set_on(SettingsManager.fullscreen)
-	keybinds.hide()
+	_hide_keybinds()
 	show()
 	panel.music.slider.grab_focus()
 
@@ -42,9 +49,67 @@ func open() -> void:
 func close() -> void:
 	if not visible:
 		return
-	keybinds.hide()
+	_hide_keybinds()
 	hide()
 	closed.emit()
+
+
+func _open_keybinds() -> void:
+	_waiting_action = &""
+	_refresh_bindings()
+	keybinds.show()
+	keybinds.done_button.grab_focus()
+
+
+func _close_keybinds() -> void:
+	if not keybinds.visible:
+		return
+	_hide_keybinds()
+	panel.keys_button.grab_focus()
+
+
+func _hide_keybinds() -> void:
+	_waiting_action = &""
+	keybinds.hide()
+
+
+## Bắt đầu chờ phím mới cho `action`; hàng đang chờ trước đó được trả lại chữ cũ.
+func _start_wait(action: StringName) -> void:
+	if _waiting_action != &"":
+		var previous := keybinds.get_row(_waiting_action)
+		if previous != null:
+			previous.set_binding(SettingsManager.binding_text(String(_waiting_action)))
+	_waiting_action = action
+	var row := keybinds.get_row(action)
+	if row != null:
+		row.set_binding("Nhấn phím mới…")
+
+
+## Đẩy chữ phím hiện tại của mọi hành động xuống các hàng.
+func _refresh_bindings() -> void:
+	for child in keybinds.rows.get_children():
+		var row := child as KeybindRow
+		if row != null:
+			row.set_binding(SettingsManager.binding_text(String(row.action)))
+
+
+func _input(event: InputEvent) -> void:
+	if _waiting_action == &"" or not keybinds.visible:
+		return
+	var is_key: bool = event is InputEventKey and event.pressed and not event.echo
+	var is_mouse: bool = event is InputEventMouseButton and event.pressed
+	if not (is_key or is_mouse):
+		return
+	get_viewport().set_input_as_handled()
+	var action := _waiting_action
+	_waiting_action = &""
+	var row := keybinds.get_row(action)
+	if is_key and event.physical_keycode == KEY_ESCAPE:
+		if row != null:
+			row.set_binding(SettingsManager.binding_text(String(action)))  # hủy
+		return
+	SettingsManager.rebind(String(action), event)
+	_refresh_bindings()
 
 
 func _on_music_changed(value: float) -> void:
@@ -68,7 +133,10 @@ func _on_fullscreen_toggled(on: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Esc khi bảng phím đang mở để bảng phím tự xử lý.
-	if visible and not keybinds.visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
+	if not visible or not event.is_action_pressed("ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if keybinds.visible and _waiting_action == &"":
+		_close_keybinds()
+	else:
 		close()
