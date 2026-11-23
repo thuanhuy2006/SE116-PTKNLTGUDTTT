@@ -5,6 +5,9 @@ extends Area3D
 
 signal player_fell(body: Node3D)
 
+## Khi bật, rơi vào vùng này đưa player về checkpoint ngay lập tức mà không chờ delay hay hồi/trừ máu.
+@export var instant_respawn: bool = false
+
 
 func _ready() -> void:
 	add_to_group("kill_zone")

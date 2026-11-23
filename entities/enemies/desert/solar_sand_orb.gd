@@ -6,13 +6,16 @@ extends Area3D
 ## sẽ chuyển sang cầu plasma lam ngọc rực & lao ngược phá Khiên Mặt Trời của Boss.
 
 signal hit_boss(orb: SolarSandOrb)
+signal exploded(orb: SolarSandOrb)
 
 const BOSS_VFX := preload("res://entities/enemies/desert/pharaoh_boss_vfx.gd")
 const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 
-@export var homing_speed: float = 2.5
+@export var homing_speed: float = 3.25
 @export var reflected_speed: float = 24.0
 @export var orb_damage: int = 2
+@export var unreflected_explode_time: float = 6.0
+@export var explosion_radius: float = 2.8
 @export var max_lifetime: float = 12.0
 
 var target_boss: Node3D = null
@@ -125,6 +128,9 @@ func _physics_process(delta: float) -> void:
 	if _done:
 		return
 	_age += delta
+	if not reflected and _age >= unreflected_explode_time:
+		_explode_in_place()
+		return
 	if _age >= max_lifetime:
 		queue_free()
 		return
@@ -225,6 +231,23 @@ func _hurt_player(player: Node3D) -> void:
 		var h := player.get_node_or_null("Health")
 		if h != null and h.has_method("damage"):
 			h.damage(orb_damage, global_position)
+
+
+func _explode_in_place() -> void:
+	if _done:
+		return
+	_done = true
+	if is_inside_tree() and get_parent() != null:
+		var ground_pos := Vector3(global_position.x, 0.0, global_position.z)
+		BOSS_VFX.spawn_slam_or_nova_impact(get_parent(), ground_pos, explosion_radius, true, false)
+		BOSS_VFX.spawn_spark_burst(get_parent(), global_position, BOSS_VFX.S2_SOLAR_PLASMA, BOSS_VFX.S2_SOLAR_CORE, 14, explosion_radius, 3.0, 0.45)
+	var p := _find_player()
+	if p != null and is_instance_valid(p):
+		var d_flat := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
+		if d_flat <= explosion_radius:
+			_hurt_player(p)
+	exploded.emit(self)
+	queue_free()
 
 
 func _strike_boss() -> void:

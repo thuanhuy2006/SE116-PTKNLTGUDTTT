@@ -1372,6 +1372,12 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	return true
 
 
+func is_enemy_knockback_immune(enemy: Node3D) -> bool:
+	if enemy == null or not is_instance_valid(enemy):
+		return false
+	return ("knockback_immune" in enemy) and bool(enemy.get("knockback_immune"))
+
+
 ## Tác động vận tốc cưỡng bức (đẩy lùi hoặc hút vào lốc xoáy) lên mọi loại quái
 func apply_enemy_displacement(enemy: Node3D, vel: Vector3, stun_duration: float = 0.45) -> void:
 	if enemy == null or not is_instance_valid(enemy):
@@ -1383,6 +1389,8 @@ func apply_enemy_displacement(enemy: Node3D, vel: Vector3, stun_duration: float 
 		)
 		if current_weapon == WEAPON_FAN or has_wind_proj:
 			enemy.call("apply_wind_impulse", vel)
+	if is_enemy_knockback_immune(enemy):
+		return
 	var horiz := Vector3(vel.x, 0.0, vel.z)
 	if "_knockback_vel" in enemy:
 		enemy.set("_knockback_vel", horiz)
@@ -1407,6 +1415,8 @@ func knockup_enemies_in_front(up_speed: float = 9.0) -> void:
 	var center := global_position + Vector3.UP * strike_height + forward() * strike_distance
 	var enemies := find_enemies_in_sphere(center, strike_radius * 1.6)
 	for enemy in enemies:
+		if is_enemy_knockback_immune(enemy):
+			continue
 		if enemy is CharacterBody3D:
 			(enemy as CharacterBody3D).velocity.y = maxf((enemy as CharacterBody3D).velocity.y, up_speed)
 		elif enemy.has_method("launch_up"):

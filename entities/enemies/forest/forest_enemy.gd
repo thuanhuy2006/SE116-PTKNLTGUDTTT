@@ -700,6 +700,8 @@ func _move(want: Vector3, delta: float) -> void:
 			velocity.y -= gravity * delta
 		elif velocity.y < 0.0:
 			velocity.y = 0.0
+	if knockback_immune:
+		_knock = Vector3.ZERO
 	if _knock.length_squared() > 0.01:
 		velocity.x = _knock.x
 		velocity.z = _knock.z

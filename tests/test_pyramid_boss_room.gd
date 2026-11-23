@@ -180,15 +180,26 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 
 	var cov_nw := room.get_node_or_null("Architecture/CoverPillars/CoverPillar_NW") as StaticBody3D
 	var cov_sw := room.get_node_or_null("Architecture/CoverPillars/CoverPillar_SW") as StaticBody3D
-	var nw_has_neon := cov_nw != null and (cov_nw.find_child("TurquoiseGlyphX", true, false) != null or cov_nw.find_child("TurquoiseGlyphZ", true, false) != null)
-	var nw_vis := cov_nw.get_node_or_null("Visual") as MeshInstance3D if cov_nw != null else null
+	var cov_ne := room.get_node_or_null("Architecture/CoverPillars/CoverPillar_NE") as StaticBody3D
+	var cov_se := room.get_node_or_null("Architecture/CoverPillars/CoverPillar_SE") as StaticBody3D
+	var pillars_list := [cov_nw, cov_sw, cov_ne, cov_se]
+	var pillars_valid := true
+	for cp_node in pillars_list:
+		if cp_node == null or not cp_node.is_in_group(&"solar_cover_pillar") or not is_equal_approx(cp_node.rotation.y, 0.0):
+			pillars_valid = false
+			break
+		var cp_vis := cp_node.get_node_or_null("Visual") as MeshInstance3D
+		var cp_neon := cp_node.find_child("TurquoiseGlyphX", true, false) != null or cp_node.find_child("TurquoiseGlyphZ", true, false) != null
+		if cp_vis == null or cp_vis.mesh == null or cp_neon:
+			pillars_valid = false
+			break
 	_assert(
-		cov_nw != null and cov_sw != null
-		and cov_nw.is_in_group(&"solar_cover_pillar") and cov_sw.is_in_group(&"solar_cover_pillar")
-		and nw_vis != null and nw_vis.mesh != null and not nw_has_neon
+		pillars_valid
 		and cov_nw.global_position.x < -8.0 and cov_nw.global_position.z < -8.0
-		and cov_sw.global_position.x < -8.0 and cov_sw.global_position.z > 8.0,
-		"Có đủ 2 Cột Đền Cổ Đại tự nhiên Blender Tây Bắc & Tây Nam (không còn hộp xanh neon)"
+		and cov_sw.global_position.x < -8.0 and cov_sw.global_position.z > 8.0
+		and cov_ne.global_position.distance_to(Vector3(13.5, 0.0, -10.5)) < 0.25
+		and cov_se.global_position.distance_to(Vector3(13.5, 0.0, 10.5)) < 0.25,
+		"Có đủ 4 Cột Đền Cổ Đại tự nhiên Blender ở 4 góc NW / SW / NE / SE được xếp vuông góc (rot.y=0)"
 	)
 
 	var chasm_floor := room.get_node_or_null("Architecture/SunkenChasm/ChasmFloor") as MeshInstance3D
@@ -318,7 +329,7 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	)
 	ctrl.connect("boss_defeated", func() -> void: sig_state["defeated"] = true)
 
-	player.global_position = trigger.global_position if trigger != null else Vector3(20.0, 0.25, 0.0)
+	player.global_position = Vector3(4.0, 0.25, 0.0)
 	for _i in range(45):
 		await physics_frame
 		if sig_state["started"]:
@@ -326,7 +337,7 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	await create_timer(0.30).timeout
 
 	_assert(sig_state["awakening"] == true and sig_state["started"] == true and bool(ctrl.get("fight_active")) == true,
-		"Mở mộ thành công -> awakening_started & boss_fight_started")
+		"Khi Player đi tới trung tâm vòng tròn (4.0, 0, 0) -> mở mộ thành công (awakening_started & boss_fight_started)")
 	_assert(lid.position.distance_to(lid_start_pos) > 1.5, "Nắp quan tài SarcophagusLid đã bật mở")
 	_assert(bool(ctrl.get("doors_closed")) == true and (_ray_hits_doorway(room) == door_left or _ray_hits_doorway(room) == door_right),
 		"2 cánh cửa đóng sập & khóa ReturnPortal")
@@ -343,6 +354,32 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	_assert(bool(ctrl.get("tomb_seal_active")) == true and _ray_hits_tomb_seal(room) == tomb_seal,
 		"TombSealWall chặn kín lối Ngôi Mộ (vô hình hoàn toàn)")
 	_assert(player.global_position.x <= 15.5, "Player được đẩy an toàn khỏi khu vực Ngôi Mộ")
+
+	# Kiểm tra TombSealWall thu gọn chỉ bọc khu mộ (SealFlankNorth/South kín, góc NE/SE vẫn thông thoáng)
+	var seal_space := room.get_world_3d().direct_space_state
+	var seal_excl: Array[RID] = []
+	for np_s in ["Player", "Gameplay/PharaohKhafraBoss"]:
+		var col_s := room.get_node_or_null(np_s) as CollisionObject3D
+		if col_s != null:
+			seal_excl.append(col_s.get_rid())
+	var q_flank_n := PhysicsRayQueryParameters3D.create(Vector3(24.0, 1.5, -11.5), Vector3(24.0, 1.5, -6.5))
+	q_flank_n.exclude = seal_excl
+	var hit_flank_n := seal_space.intersect_ray(q_flank_n)
+	var q_flank_s := PhysicsRayQueryParameters3D.create(Vector3(24.0, 1.5, 11.5), Vector3(24.0, 1.5, 6.5))
+	q_flank_s.exclude = seal_excl
+	var hit_flank_s := seal_space.intersect_ray(q_flank_s)
+	var q_ne_open := PhysicsRayQueryParameters3D.create(Vector3(16.0, 1.5, -13.5), Vector3(27.0, 1.5, -13.5))
+	q_ne_open.exclude = seal_excl
+	var hit_ne_open := seal_space.intersect_ray(q_ne_open)
+	var q_se_open := PhysicsRayQueryParameters3D.create(Vector3(16.0, 1.5, 13.5), Vector3(27.0, 1.5, 13.5))
+	q_se_open.exclude = seal_excl
+	var hit_se_open := seal_space.intersect_ray(q_se_open)
+	_assert(
+		tomb_seal.get_node_or_null("SealFlankNorth") != null and tomb_seal.get_node_or_null("SealFlankSouth") != null
+		and hit_flank_n.get("collider", null) == tomb_seal and hit_flank_s.get("collider", null) == tomb_seal
+		and hit_ne_open.is_empty() and hit_se_open.is_empty(),
+		"TombSealWall bọc kín 3 mặt Ngôi Mộ (mặt Tây + Flank Bắc/Nam) và để thông thoáng hoàn toàn 2 góc NE / SE"
+	)
 
 	var boss_hud := ctrl.get_node_or_null("BossHealthHUD") as CanvasLayer
 	var shield_prompt := ctrl.find_child("ShieldPromptLabel", true, false) as Label
@@ -372,6 +409,176 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 			_assert(healed_hp == 17, "Nhặt bình hồi máu -> hồi CHÍNH XÁC +5 HP (12 -> %d)" % healed_hp)
 			p_health.set("hp", 20)
 	ctrl.set("heal_spawn_interval", 15.0)
+	player.global_position = Vector3(-8.0, 0.05, 0.0)
+
+	# 1b) Kiểm tra Sóng Cát (S1_SAND_WAVE): có vòng/cung báo hitbox 1.75m dưới sàn, nhảy qua (y=1.2m) an toàn, đứng mặt đất (y=0.05m) trúng đòn
+	var wave_health := player.get_node_or_null("Health")
+	var saved_boss_pos := boss.global_position
+	boss.set_physics_process(false)
+	boss.global_position = Vector3(12.0, 0.0, 0.0)
+	boss.set("_lunge_dir", Vector3.LEFT)
+	if wave_health != null:
+		wave_health.set("hp", 20)
+		wave_health.set("_invuln", 0.0)
+	if "ignore_gravity" in player:
+		player.set("ignore_gravity", true)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(7.5, 1.2, 0.0)
+	boss.call("_spawn_sand_wave_fan", 1, 0.0, 14.0, 9.0, 2, false)
+	await physics_frame
+	var wave_node: Node3D = null
+	for ch in boss.get_parent().get_children():
+		if ch.name.begins_with("PharaohCrescentWave_"):
+			wave_node = ch as Node3D
+			break
+	var has_wave_vfx := (
+		wave_node != null
+		and wave_node.get_node_or_null("WaveBody") != null
+		and wave_node.get_node_or_null("WaveEnergyCrest") != null
+		and wave_node.get_node_or_null("GroundHitboxRing") == null
+		and wave_node.get_node_or_null("GroundCrescentArc") != null
+		and wave_node.global_position.y < boss.global_position.y + 0.5
+	)
+	_assert(has_wave_vfx, "CrescentBossWave đặt sát sàn (<+0.5m), đã bỏ vòng tròn GroundHitboxRing và có đủ WaveBody, WaveEnergyCrest, GroundCrescentArc")
+	await create_timer(0.65).timeout
+	_assert(wave_health != null and int(wave_health.get("hp")) == 20,
+		"Nhảy qua Sóng Cát ở y=1.2m -> tránh đòn hoàn toàn (HP=%d/20)" % (int(wave_health.get("hp")) if wave_health else -1))
+
+	if "ignore_gravity" in player:
+		player.set("ignore_gravity", false)
+	if wave_health != null:
+		wave_health.set("hp", 20)
+		wave_health.set("_invuln", 0.0)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(7.5, 0.05, 0.0)
+	for _wf in range(2):
+		await physics_frame
+	boss.call("_spawn_sand_wave_fan", 1, 0.0, 14.0, 9.0, 2, false)
+	await create_timer(0.65).timeout
+	_assert(wave_health != null and int(wave_health.get("hp")) == 18,
+		"Đứng trên mặt đất (y=0.05m) chắn đường Sóng Cát -> trúng đòn mất 2 HP (HP=%d/20)" % (int(wave_health.get("hp")) if wave_health else -1))
+
+	# Kiểm tra Statue_TombN & Statue_TombS chặn Sóng Mặt Trời (không thể xuyên qua)
+	var st_n := room.get_node_or_null("Decor/Statue_TombN") as Node3D
+	var st_s := room.get_node_or_null("Decor/Statue_TombS") as Node3D
+	_assert(
+		st_n != null and st_n.is_in_group("solar_cover_blocker")
+		and st_s != null and st_s.is_in_group("solar_cover_blocker"),
+		"Statue_TombN & Statue_TombS thuộc group solar_cover_blocker"
+	)
+	if wave_health != null:
+		wave_health.set("hp", 20)
+		wave_health.set("_invuln", 0.0)
+	boss.global_position = Vector3(14.0, 0.0, -7.8)
+	boss.set("_lunge_dir", Vector3.RIGHT)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(25.0, 0.05, -7.8) # đứng sau Statue_TombN
+	await physics_frame
+	boss.call("_spawn_sand_wave_fan", 1, 0.0, 14.5, 18.0, 3, true)
+	await create_timer(0.85).timeout
+	_assert(
+		wave_health != null and int(wave_health.get("hp")) == 20,
+		"Sóng Mặt Trời bị chặn bởi Statue_TombN, KHÔNG xuyên qua đánh trúng Player phía sau (HP=%d/20)" % (int(wave_health.get("hp")) if wave_health else -1)
+	)
+	if wave_health != null:
+		wave_health.set("hp", 20)
+		wave_health.set("_invuln", 0.0)
+	boss.global_position = saved_boss_pos
+	boss.set_physics_process(true)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(-8.0, 0.05, 0.0)
+
+	# 1c) Kiểm tra Pharaoh Boss miễn nhiễm đẩy lùi / hất tung (knockback_immune = true) nhưng vẫn nhận sát thương bình thường
+	var kb_test_pos := Vector3(12.0, 0.0, 0.0)
+	boss.set_physics_process(false)
+	boss.global_position = kb_test_pos
+	boss.velocity = Vector3.ZERO
+	boss.set("_knock", Vector3.ZERO)
+	var hp_before_kb := float(boss.hp)
+
+	var p_vis := player.get_node_or_null("VisualRoot") as Node3D
+	var saved_vis_rot := p_vis.rotation.y if p_vis != null else 0.0
+	if p_vis != null:
+		p_vis.rotation.y = PI * 0.5
+	player.global_position = Vector3(10.0, 0.05, 0.0)
+	await physics_frame
+
+	player.call("apply_enemy_displacement", boss, Vector3(24.0, 6.0, 0.0), 0.65)
+	player.call("knockup_enemies_in_front", 9.0)
+	_assert(
+		boss.velocity.length() < 0.01 and Vector3(boss.get("_knock")).length() < 0.01,
+		"Pharaoh Boss không bị apply_enemy_displacement hoặc knockup_enemies_in_front đẩy lùi/hất tung (vel=%s, _knock=%s)" % [str(boss.velocity), str(boss.get("_knock"))]
+	)
+
+	player.call("pushback_enemies_in_front", 24.0, 6.0)
+	var hp_after_fan_push := float(boss.hp)
+	_assert(
+		hp_after_fan_push < hp_before_kb and boss.velocity.length() < 0.01 and Vector3(boss.get("_knock")).length() < 0.01,
+		"Đòn Quạt pushback_enemies_in_front vẫn trừ máu Pharaoh Boss bình thường (%.1f -> %.1f) nhưng KHÔNG đẩy lùi" % [hp_before_kb, hp_after_fan_push]
+	)
+
+	player.call("hammer_knockup_slam", 6.0, 18.0, 0.5, true)
+	var hp_after_hammer_slam := float(boss.hp)
+	_assert(
+		hp_after_hammer_slam < hp_after_fan_push and boss.velocity.length() < 0.01 and Vector3(boss.get("_knock")).length() < 0.01 and boss.global_position.distance_to(kb_test_pos) < 0.05,
+		"Đòn Búa hammer_knockup_slam vẫn trừ máu Pharaoh Boss bình thường (%.1f -> %.1f) nhưng KHÔNG đẩy lùi/hất tung" % [hp_after_fan_push, hp_after_hammer_slam]
+	)
+
+	# Kiểm tra người chơi di chuyển / lao thẳng vào người Boss: bị chặn trước mặt Boss (KHÔNG đi xuyên qua) và KHÔNG đẩy lùi Boss
+	var saved_p_phys_kb := player.is_physics_processing()
+	player.set_physics_process(false)
+	boss.global_position = kb_test_pos
+	boss.velocity = Vector3.ZERO
+	boss.call("_ensure_player_collision_exception")
+	player.global_position = Vector3(9.4, 0.05, 0.0)
+	await physics_frame
+	for _push_step in range(24):
+		player.velocity = Vector3(18.0, 0.0, 0.0)
+		player.move_and_slide()
+		boss.velocity = Vector3.ZERO
+		boss.move_and_slide()
+	var p_to_boss_x := kb_test_pos.x - player.global_position.x
+	_assert(
+		boss.global_position.distance_to(kb_test_pos) < 0.02 and player.global_position.x < kb_test_pos.x - 1.35 and p_to_boss_x <= 1.85,
+		"Người chơi lao vào Pharaoh Boss: đụng thân Boss không xuyên qua (player.x=%.2f trước boss.x=%.2f) và KHÔNG đẩy dịch Boss (boss_shift=%.4fm)" % [player.global_position.x, kb_test_pos.x, boss.global_position.distance_to(kb_test_pos)]
+	)
+	player.set_physics_process(saved_p_phys_kb)
+
+	# Kiểm tra số đợt tung Sóng Cát của Boss giảm từ 4 xuống 3 và tốc độ Sóng Cát Stage 2 giống hệt Stage 1
+	boss.set("_current_skill", 1) # BossSkill.S1_SAND_WAVE
+	boss.call("_attack_start")
+	var s1_wave_spd := float(boss.get("_seq_wave_speed"))
+	var s1_wave_dist := float(boss.get("_seq_wave_dist"))
+	var s1_wave_done := float(boss.get("_skill_done_time"))
+	var s1_wave_windup := float(boss.call("_skill_windup_time", 1))
+	_assert(
+		int(boss.get("_seq_waves_left")) == 3,
+		"Kỹ năng Sóng Cát (S1_SAND_WAVE) tung đúng 3 đợt (_seq_waves_left=%d)" % int(boss.get("_seq_waves_left"))
+	)
+	boss.set("_current_skill", 7) # BossSkill.S2_GOLDEN_BARRAGE
+	boss.call("_attack_start")
+	var s2_wave_spd := float(boss.get("_seq_wave_speed"))
+	var s2_wave_dist := float(boss.get("_seq_wave_dist"))
+	var s2_wave_done := float(boss.get("_skill_done_time"))
+	var s2_wave_windup := float(boss.call("_skill_windup_time", 7))
+	_assert(
+		int(boss.get("_seq_waves_left")) == 3
+		and is_equal_approx(s1_wave_spd, s2_wave_spd)
+		and is_equal_approx(s1_wave_dist, s2_wave_dist)
+		and is_equal_approx(s1_wave_done, s2_wave_done)
+		and is_equal_approx(s1_wave_windup, s2_wave_windup),
+		"Tốc độ và nhịp giữa các lần Sóng Cát ở Giai đoạn 2 giống hệt Giai đoạn 1 (speed=%.1f, dist=%.1f, windup=%.2f)" % [s2_wave_spd, s2_wave_dist, s2_wave_windup]
+	)
+	boss.call("_cancel_active_attacks")
+
+	if p_vis != null:
+		p_vis.rotation.y = saved_vis_rot
+	boss.hp = hp_before_kb
+	boss.global_position = saved_boss_pos
+	boss.velocity = Vector3.ZERO
+	boss.set("_knock", Vector3.ZERO)
+	boss.set_physics_process(true)
+	player.velocity = Vector3.ZERO
 	player.global_position = Vector3(-8.0, 0.05, 0.0)
 
 	# 2) Giai đoạn 1 - Mốc 50% HP (500/1000) -> Khiên + 3 Trụ Hồi Máu ra xa & trâu hơn + quái hộ vệ spawn + hồi đầy máu khóa trụ
@@ -510,9 +717,10 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	_assert(
 		bool(boss.call("is_supernova_active")) == true
 		and sn_warning != null and sn_warning.visible == true
+		and (sn_warning.text.contains("4 Trụ") or sn_warning.text.contains("Đông Bắc"))
 		and shadow_zones.is_empty()
 		and red_fields.size() == 1 and red_mat != null,
-		"Quang Pháo 360° vận chiêu -> Bỏ sạch dấu xanh, hiện Vùng Cảnh Báo Đỏ lan dần (fields=%d)" % red_fields.size()
+		"Quang Pháo 360° vận chiêu -> Bỏ sạch dấu xanh, hiện Vùng Cảnh Báo Đỏ lan dần & chỉ dẫn 4 Trụ góc (fields=%d)" % red_fields.size()
 	)
 	await create_timer(0.14).timeout
 	var mid_expand := float(red_mat.get_shader_parameter("expand_radius")) if is_instance_valid(red_mat) else 0.0
@@ -527,6 +735,19 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		and p_health != null and int(p_health.get("hp")) == 20,
 		"Nấp sau Cột Tây Bắc khi Quang Pháo 360° nổ -> an toàn tuyệt đối (HP=%d/20)" % (int(p_health.get("hp")) if p_health else -1)
 	)
+
+	# Kiểm chứng 2 cột mới phía Đông (NE / SE) cũng che bóng an toàn 100% khi Quang Pháo 360° bùng nổ
+	for east_cover in [["Đông Bắc (NE)", Vector3(16.5, 0.05, -13.5)], ["Đông Nam (SE)", Vector3(16.5, 0.05, 13.5)]]:
+		if p_health != null:
+			p_health.set("hp", 20)
+		player.global_position = east_cover[1]
+		boss.call("trigger_solar_supernova")
+		await create_timer(0.75).timeout
+		_assert(
+			bool(boss.call("is_supernova_active")) == false
+			and p_health != null and int(p_health.get("hp")) == 20,
+			"Nấp sau Cột %s khi Quang Pháo 360° nổ -> an toàn tuyệt đối (HP=%d/20)" % [east_cover[0], int(p_health.get("hp")) if p_health else -1]
+		)
 
 	# Đứng phơi mặt giữa sân khi Quang Pháo 360° nổ -> Chết ngay lập tức!
 	room.set("respawn_delay", 0.05)
@@ -562,11 +783,36 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 			orb_node = boss.call("spawn_solar_orb") as Node
 		if orb_node != null and not orb_speed_checked:
 			orb_speed_checked = true
-			_assert(float(orb_node.get("homing_speed")) <= 2.6,
-				"Cầu Mặt Trời bay về phía người chơi chậm lại (homing_speed=%.2f)" % float(orb_node.get("homing_speed")))
+			_assert(
+				is_equal_approx(float(orb_node.get("homing_speed")), 3.25)
+				and is_equal_approx(float(orb_node.get("unreflected_explode_time")), 6.0)
+				and float(orb_node.get("explosion_radius")) >= 2.0,
+				"Cầu Mặt Trời bay nhanh hơn +30%% (homing_speed=%.2f) và hẹn nổ sau 6.0s (radius=%.2fm)" % [float(orb_node.get("homing_speed")), float(orb_node.get("explosion_radius"))]
+			)
 		if orb_node != null and orb_node.has_method("apply_wind_impulse"):
 			orb_node.call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
 	await create_timer(0.45).timeout
+
+	# Kiểm tra Cầu Mặt Trời bay đủ 6 giây nếu không phản lại sẽ tự phát nổ tại chỗ và gây sát thương vùng nhỏ quanh điểm nổ
+	var exp_orb := boss.call("spawn_solar_orb") as Area3D
+	if exp_orb != null:
+		var exp_state := {"exploded": false}
+		exp_orb.connect("exploded", func(_o: Node) -> void: exp_state["exploded"] = true)
+		exp_orb.global_position = Vector3(-4.0, 1.45, 0.0)
+		player.global_position = Vector3(-2.5, 0.05, 0.0) # cách 1.5m <= explosion_radius (2.8m)
+		var p_hp_node := player.get_node_or_null("Health")
+		if p_hp_node != null:
+			p_hp_node.set("hp", 20)
+			p_hp_node.set("_invuln", 0.0)
+		exp_orb.set("_age", 5.95)
+		await create_timer(0.12).timeout
+		_assert(
+			exp_state["exploded"] == true and (p_hp_node == null or int(p_hp_node.get("hp")) == 18),
+			"Cầu Mặt Trời không phản sau 6 giây -> tự phát nổ tại chỗ và gây sát thương vùng nhỏ (HP=%d/20)" % (int(p_hp_node.get("hp")) if p_hp_node else -1)
+		)
+		if p_hp_node != null:
+			p_hp_node.set("hp", 20)
+			p_hp_node.set("_invuln", 0.0)
 
 	_assert(
 		bool(boss.call("is_shield_active")) == false

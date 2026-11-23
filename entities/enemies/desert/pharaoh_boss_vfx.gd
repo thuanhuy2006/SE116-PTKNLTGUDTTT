@@ -80,75 +80,110 @@ static func make_ground_ring_mesh(radius: float, params: Dictionary) -> MeshInst
 	return mi
 
 
-## Lưỡi liềm Bão Cát (GĐ1) hoặc Sóng Mặt Trời (GĐ2) 3D đa lớp
+## Lưỡi liềm Bão Cát (GĐ1) hoặc Sóng Mặt Trời (GĐ2) 3D đa lớp — nằm thấp sát sàn + vòng báo hitbox 1.75m rõ nét
 static func build_crescent_sand_wave(is_solar: bool) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "CrescentBossWave"
 
-	var core_col := S2_SOLAR_CORE if is_solar else S1_TURQUOISE
-	var edge_col := S2_SOLAR_PLASMA if is_solar else S1_SAND_GOLD
+	var core_col := S2_SOLAR_CORE if is_solar else Color(0.55, 1.0, 0.94, 1.0)
+	var edge_col := Color(1.0, 0.34, 0.06, 1.0) if is_solar else Color(1.0, 0.74, 0.20, 1.0)
+	var ring_edge := S2_CRIMSON if is_solar else Color(1.0, 0.42, 0.12, 1.0)
 
-	# 1. Tấm sóng lưỡi liềm chính uốn cong với shader xoáy dòng chảy
+	var main_alpha := 1.65 if is_solar else 1.50
+	var crest_alpha := 1.85 if is_solar else 1.70
+	var ground_alpha := 1.35 if is_solar else 1.25
+
+	# 1. Tấm sóng lưỡi liềm chính đậm, tương phản cao nằm gọn trong bán kính 1.75m
 	var main_mat := WIND_VFX.create_wind_flow_material({
 		"color_core": core_col,
 		"color_edge": edge_col,
-		"alpha_strength": 0.98 if is_solar else 0.90,
-		"emission_boost": 2.4 if is_solar else 1.55,
-		"scroll_speed": Vector2(4.2, 0.4) if is_solar else Vector2(3.1, 0.35),
-		"noise_scale": Vector2(2.6, 7.5),
-		"threshold": 0.18,
-		"feather": 0.48,
-		"edge_fade_u": Vector2(0.10, 0.28),
-		"edge_fade_v": Vector2(0.22, 0.22),
-		"flutter_amp": 0.055,
+		"alpha_strength": main_alpha,
+		"emission_boost": 2.8 if is_solar else 2.2,
+		"scroll_speed": Vector2(4.4, 0.45) if is_solar else Vector2(3.4, 0.35),
+		"noise_scale": Vector2(2.4, 6.8),
+		"threshold": 0.08,
+		"feather": 0.22,
+		"edge_fade_u": Vector2(0.03, 0.16),
+		"edge_fade_v": Vector2(0.08, 0.08),
+		"flutter_amp": 0.045,
 		"flutter_freq": 8.0,
 	})
 	var main_mi := MeshInstance3D.new()
-	main_mi.mesh = WIND_VFX.build_crescent_gust_mesh(66.0, 1.65, 1.05, 1.25, 0.42, 24, 5)
+	main_mi.name = "WaveBody"
+	main_mi.mesh = WIND_VFX.build_crescent_gust_mesh(70.0, 1.62, 1.20, 1.25, 0.56, 26, 5)
 	main_mi.material_override = main_mat
+	main_mi.position = Vector3(0.0, -0.04, 1.15)
 	main_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(main_mi)
 
-	# 2. Vành lõi sắc sáng ở mũi sóng (ngọc lam hoặc trắng-vàng mặt trời)
+	# 2. Sống năng lượng sáng chói trên đỉnh sóng (~0.73..0.83m thế giới) báo rõ độ cao cần nhảy qua
 	var crest_mat := WIND_VFX.create_wind_flow_material({
-		"color_core": Color(1.0, 0.99, 0.90, 1.0),
+		"color_core": Color(1.0, 1.0, 0.94, 1.0),
 		"color_edge": core_col,
-		"alpha_strength": 1.15,
-		"emission_boost": 2.8,
-		"scroll_speed": Vector2(5.2, 0.2),
-		"noise_scale": Vector2(2.0, 6.0),
-		"threshold": 0.26,
-		"feather": 0.42,
-		"edge_fade_u": Vector2(0.08, 0.42),
-		"edge_fade_v": Vector2(0.28, 0.28),
+		"alpha_strength": crest_alpha,
+		"emission_boost": 3.4 if is_solar else 2.8,
+		"scroll_speed": Vector2(5.4, 0.25),
+		"noise_scale": Vector2(2.0, 5.5),
+		"threshold": 0.10,
+		"feather": 0.22,
+		"edge_fade_u": Vector2(0.02, 0.22),
+		"edge_fade_v": Vector2(0.08, 0.08),
 		"flutter_amp": 0.025,
 	})
 	var crest_mi := MeshInstance3D.new()
-	crest_mi.mesh = WIND_VFX.build_crescent_gust_mesh(60.0, 1.48, 0.92, 0.72, 0.56, 20, 4)
+	crest_mi.name = "WaveEnergyCrest"
+	crest_mi.mesh = WIND_VFX.build_crescent_gust_mesh(68.0, 1.56, 1.12, 0.72, 0.72, 24, 4)
 	crest_mi.material_override = crest_mat
-	crest_mi.position.y = 0.08
+	crest_mi.position = Vector3(0.0, 0.10, 1.15)
 	crest_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(crest_mi)
 
-	# 3. Các hạt thoi cát/tia lửa cuốn theo dọc 2 cánh sóng
-	var fleck_mesh := WIND_VFX.build_diamond_fleck_mesh(0.08, 0.34)
+	# 3. Cung trăng năng lượng trượt sát mặt sàn (không có vòng tròn bao quanh)
+	var ground_mat := WIND_VFX.create_wind_flow_material({
+		"color_core": Color(1.0, 0.99, 0.90, 1.0),
+		"color_edge": ring_edge,
+		"alpha_strength": ground_alpha,
+		"emission_boost": 2.8 if is_solar else 2.2,
+		"scroll_speed": Vector2(4.2, 0.2),
+		"noise_scale": Vector2(2.2, 6.0),
+		"threshold": 0.08,
+		"feather": 0.22,
+		"edge_fade_u": Vector2(0.03, 0.18),
+		"edge_fade_v": Vector2(0.08, 0.08),
+		"flutter_amp": 0.0,
+	})
+	var ground_mi := MeshInstance3D.new()
+	ground_mi.name = "GroundCrescentArc"
+	ground_mi.mesh = WIND_VFX.build_crescent_gust_mesh(72.0, 1.66, 1.25, 0.62, 0.04, 24, 4)
+	ground_mi.material_override = ground_mat
+	ground_mi.position = Vector3(0.0, -0.22, 1.20)
+	ground_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(ground_mi)
+
+	# 4. Các hạt thoi cát/tia lửa cuốn theo dọc sống sóng
+	var fleck_mesh := WIND_VFX.build_diamond_fleck_mesh(0.085, 0.36)
 	var fleck_mat := StandardMaterial3D.new()
 	fleck_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fleck_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fleck_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	fleck_mat.albedo_color = core_col
-	for ang_deg in [-42.0, -18.0, 0.0, 18.0, 42.0]:
+	fleck_mat.albedo_color = Color(core_col.r, core_col.g, core_col.b, 1.0)
+	for ang_deg in [-48.0, -24.0, 0.0, 24.0, 48.0]:
 		var fmi := MeshInstance3D.new()
 		fmi.mesh = fleck_mesh
 		fmi.material_override = fleck_mat
 		var rad := deg_to_rad(float(ang_deg))
-		fmi.position = Vector3(sin(rad) * 1.42, 0.20, cos(rad) * 0.45 - 0.55)
+		fmi.position = Vector3(sin(rad) * 1.48, 0.24, 1.15 + (cos(rad) - 1.0) * 1.12 - 0.18)
 		fmi.rotation.y = rad * 0.5
 		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(fmi)
 
 	holder.set_meta("main_mat", main_mat)
+	holder.set_meta("main_alpha", main_alpha)
 	holder.set_meta("crest_mat", crest_mat)
+	holder.set_meta("crest_alpha", crest_alpha)
+	holder.set_meta("ground_mat", ground_mat)
+	holder.set_meta("ground_alpha", ground_alpha)
+	holder.set_meta("fleck_mat", fleck_mat)
 	return holder
 
 
@@ -416,7 +451,7 @@ static func spawn_blink_vortex(host: Node, pos: Vector3, is_solar: bool) -> Node
 	return vfx
 
 
-## Quét tia vật lý 360° tính đa giác tầm nhìn của Quang Pháo Mặt Trời (bị chặn bởi tường & 2 Cột Tây Bắc / Tây Nam)
+## Quét tia vật lý 360° tính đa giác tầm nhìn của Quang Pháo Mặt Trời (bị chặn bởi tường & 4 Cột góc NW / SW / NE / SE)
 static func sample_supernova_visibility(
 	space: PhysicsDirectSpaceState3D,
 	origin: Vector3,
@@ -446,7 +481,7 @@ static func sample_supernova_visibility(
 				dist_v = maxf(Vector2(hit_pos.x - origin.x, hit_pos.z - origin.z).length(), 0.5)
 				var col := res.get("collider") as Node
 				while col != null:
-					if col.is_in_group(&"solar_cover_pillar"):
+					if col.is_in_group(&"solar_cover_pillar") or col.is_in_group(&"solar_cover_blocker"):
 						is_pil = true
 						break
 					col = col.get_parent()
@@ -467,7 +502,7 @@ static func sample_supernova_visibility(
 	}
 
 
-## Vùng cảnh báo đỏ 360° lan dần từ tâm ra toàn phòng trong 5s (bị 2 cột chặn tự nhiên, không đánh dấu xanh)
+## Vùng cảnh báo đỏ 360° lan dần từ tâm ra toàn phòng trong 5s (bị 4 cột góc chặn tự nhiên, không đánh dấu xanh)
 static func build_supernova_warning_mesh(vis: Dictionary) -> MeshInstance3D:
 	var dirs: PackedVector3Array = vis["dirs"]
 	var dists: PackedFloat32Array = vis["dists"]
@@ -512,7 +547,7 @@ static func build_supernova_warning_mesh(vis: Dictionary) -> MeshInstance3D:
 	return mi
 
 
-## Khối / Khung Ánh Sáng 360° đặc liền mạch cao 4.6m (không kẽ hở tia, cắt bóng sắc nét sau 2 cột chắn)
+## Khối / Khung Ánh Sáng 360° đặc liền mạch cao 4.6m (không kẽ hở tia, cắt bóng sắc nét sau 4 cột chắn)
 static func build_supernova_light_volume(vis: Dictionary, height: float = 4.6) -> MeshInstance3D:
 	var dirs: PackedVector3Array = vis["dirs"]
 	var dists: PackedFloat32Array = vis["dists"]
@@ -557,7 +592,7 @@ static func build_supernova_light_volume(vis: Dictionary, height: float = 4.6) -
 			st.set_uv(Vector2(r1 / max_r, u1))
 			st.add_vertex(p1)
 
-	# 2. Vách ánh sáng đứng cao `height` bao quanh chu vi & dọc mép rãnh bóng tối sau 2 cột
+	# 2. Vách ánh sáng đứng cao `height` bao quanh chu vi & dọc mép rãnh bóng tối sau các cột chắn
 	var c_bot := Color(1.0, 1.0, 1.0, 0.48)
 	var c_top := Color(1.0, 1.0, 1.0, 0.26)
 	for i in range(n):

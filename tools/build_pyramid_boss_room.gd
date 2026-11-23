@@ -10,19 +10,19 @@ const TEX_BRICK_NORMAL := preload("res://assets/textures/desert/bricks_084_norma
 const TEX_BRICK_ROUGH := preload("res://assets/textures/desert/bricks_084_roughness.png")
 const TEX_CRACKED := preload("res://assets/textures/desert/dirt_cracked_v3.png")
 
-const S_LEVEL := preload("res://scripts/level.gd")
-const S_HUD := preload("res://ui/jungle_hud.gd")
-const S_PLAYER := preload("res://entities/player_3d/foxy_3d.tscn")
-const S_KILL := preload("res://components/kill_zone.gd")
-const S_BOSS := preload("res://entities/enemies/desert/pharaoh_mummy_boss.gd")
-const S_CTRL := preload("res://levels/desert/pyramid_boss_room_controller.gd")
-const S_BOSS_PORTAL := preload("res://components/pyramid_boss_portal.gd")
+const S_LEVEL_PATH := "res://scripts/level.gd"
+const S_HUD_PATH := "res://ui/jungle_hud.gd"
+const S_PLAYER_PATH := "res://entities/player_3d/foxy_3d.tscn"
+const S_KILL_PATH := "res://components/kill_zone.gd"
+const S_BOSS_PATH := "res://entities/enemies/desert/pharaoh_mummy_boss.gd"
+const S_CTRL_PATH := "res://levels/desert/pyramid_boss_room_controller.gd"
+const S_BOSS_PORTAL_PATH := "res://components/pyramid_boss_portal.gd"
 
 const PURPLE_GATE_SCENE := preload("res://entities/objects/desert/purple_ancient_gate.tscn")
 const STATUE_SCENE := preload("res://entities/objects/desert/pyramid_statue.tscn")
 const TORCH_SCENE := preload("res://entities/objects/desert/pyramid_torch.tscn")
 const BRAZIER_SCENE := preload("res://entities/objects/desert/desert_brazier.tscn")
-const GOLD_CHEST_SCENE := preload("res://entities/objects/chests/gold_chest.tscn")
+const GOLD_CHEST_PATH := "res://entities/objects/chests/gold_chest.tscn"
 const COVER_PILLAR_SCENE := preload("res://entities/objects/desert/pyramid_cover_pillar.tscn")
 
 
@@ -228,7 +228,7 @@ func _set_owner_rec(node: Node, owner_node: Node) -> void:
 func _run() -> void:
 	var root := Node3D.new()
 	root.name = "PyramidBossRoom"
-	root.set_script(S_LEVEL)
+	root.set_script(load(S_LEVEL_PATH))
 
 	# -----------------------------------------------------------------
 	# 1. Environment & Ánh sáng hầm mộ tối trầm ánh lửa đuốc (GL Compatibility)
@@ -396,13 +396,15 @@ func _run() -> void:
 	for spi in range(south_pier_xs.size()):
 		_add_south_wall_pier(wall_cols, "WallPier_South_%d" % spi, Vector3(float(south_pier_xs[spi]), 0.0, 20.6), mat_trim, mat_wall, mat_gold)
 
-	# 2 Cột Đền Ai Cập tự nhiên bất hoại ở góc Tây Bắc & Tây Nam để nấp khỏi Quang Pháo Mặt Trời 360° (Giai đoạn 2)
+	# 4 Cột Đền Ai Cập tự nhiên bất hoại ở 4 góc (NW / SW / NE / SE) để nấp khỏi Quang Pháo Mặt Trời 360° (Giai đoạn 2)
 	var cover_pillars := Node3D.new()
 	cover_pillars.name = "CoverPillars"
 	arch.add_child(cover_pillars)
 	for cp_spec in [
-		["CoverPillar_NW", Vector3(-10.5, 0.0, -10.5), 0.25],
-		["CoverPillar_SW", Vector3(-10.5, 0.0, 10.5), -0.45],
+		["CoverPillar_NW", Vector3(-10.5, 0.0, -10.5), 0.0],
+		["CoverPillar_SW", Vector3(-10.5, 0.0, 10.5), 0.0],
+		["CoverPillar_NE", Vector3(13.5, 0.0, -10.5), 0.0],
+		["CoverPillar_SE", Vector3(13.5, 0.0, 10.5), 0.0],
 	]:
 		var cp := COVER_PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 		cp.name = String(cp_spec[0])
@@ -476,7 +478,7 @@ func _run() -> void:
 	var door_left := _add_boss_door(doors_grp, "EntranceDoorLeft", Vector3(0.0, 2.6, -4.35), mat_door_bronze, mat_door_gold, mat_trim, 1.0)
 	var door_right := _add_boss_door(doors_grp, "EntranceDoorRight", Vector3(0.0, 2.6, 4.35), mat_door_bronze, mat_door_gold, mat_trim, -1.0)
 
-	# Tường vô hình phong ấn khu vực Ngôi Mộ tại x = +19.8 (vô hình hoàn toàn: không mesh, chỉ collider bật khi Boss thức tỉnh)
+	# Tường vô hình phong ấn CHỈ khu vực Bệ Ngôi Mộ & Tượng Mộ (x >= 19.8, z in [-8.6, +8.6]) để 2 góc NE/SE thông thoáng
 	var tomb_seal_wall := StaticBody3D.new()
 	tomb_seal_wall.name = "TombSealWall"
 	tomb_seal_wall.position = Vector3(19.8, 0.0, 0.0)
@@ -484,14 +486,19 @@ func _run() -> void:
 	tomb_seal_wall.add_to_group(&"xray_ignore")
 	arch.add_child(tomb_seal_wall)
 
-	var ts_col := CollisionShape3D.new()
-	ts_col.name = "CollisionShape3D"
-	var ts_box := BoxShape3D.new()
-	ts_box.size = Vector3(0.6, 9.0, 40.0)
-	ts_col.shape = ts_box
-	ts_col.position = Vector3(0.0, 4.5, 0.0)
-	ts_col.disabled = true
-	tomb_seal_wall.add_child(ts_col)
+	for seal_spec in [
+		["CollisionShape3D", Vector3(0.0, 4.5, 0.0), Vector3(0.6, 9.0, 17.2)],
+		["SealFlankNorth", Vector3(5.2, 4.5, -8.6), Vector3(10.8, 9.0, 0.6)],
+		["SealFlankSouth", Vector3(5.2, 4.5, 8.6), Vector3(10.8, 9.0, 0.6)],
+	]:
+		var ts_col := CollisionShape3D.new()
+		ts_col.name = String(seal_spec[0])
+		var ts_box := BoxShape3D.new()
+		ts_box.size = seal_spec[2]
+		ts_col.shape = ts_box
+		ts_col.position = seal_spec[1]
+		ts_col.disabled = true
+		tomb_seal_wall.add_child(ts_col)
 
 	# Trang trí CHỈ giữ quanh khu vực Ngôi Mộ Pharaoh (đã bỏ sạch torch/statue/pillar rải trên sân)
 	var decor := Node3D.new()
@@ -506,6 +513,7 @@ func _run() -> void:
 		st.name = st_spec[0]
 		st.position = st_spec[1]
 		st.rotation.y = float(st_spec[2])
+		st.add_to_group(&"solar_cover_blocker", true)
 		decor.add_child(st)
 
 	for t_spec in [
@@ -611,10 +619,10 @@ func _run() -> void:
 	sw_mesh.visible = false
 	tomb.add_child(sw_mesh)
 
-	# Vùng Trigger khi Foxy tiến lại gần nửa phải sân đấu (x >= 14.0)
+	# Vùng Trigger khi Foxy đi tới trung tâm vòng tròn nghi lễ (x >= 2.5, tâm vòng tròn ở x = 4.0)
 	var trigger := Area3D.new()
 	trigger.name = "TombTriggerZone"
-	trigger.position = Vector3(20.0, 1.8, 0.0)
+	trigger.position = Vector3(11.5, 1.8, 0.0)
 	trigger.collision_layer = 0
 	trigger.collision_mask = 3
 	root.add_child(trigger)
@@ -622,7 +630,7 @@ func _run() -> void:
 	var t_cs := CollisionShape3D.new()
 	t_cs.name = "CollisionShape3D"
 	var t_box := BoxShape3D.new()
-	t_box.size = Vector3(12.0, 3.8, 30.0)
+	t_box.size = Vector3(18.0, 3.8, 30.0)
 	t_cs.shape = t_box
 	trigger.add_child(t_cs)
 
@@ -633,13 +641,15 @@ func _run() -> void:
 	gp.name = "Gameplay"
 	root.add_child(gp)
 
-	var boss: CharacterBody3D = S_BOSS.new()
+	var s_boss_script := load(S_BOSS_PATH) as Script
+	var boss: CharacterBody3D = s_boss_script.new()
 	boss.name = "PharaohKhafraBoss"
 	boss.position = Vector3(24.8, 0.2, 0.0)
 	boss.rotation.y = -PI * 0.5
 	gp.add_child(boss)
 
-	var chest := GOLD_CHEST_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	var gold_chest_scene := load(GOLD_CHEST_PATH) as PackedScene
+	var chest := gold_chest_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	chest.name = "BossVictoryChest"
 	chest.position = Vector3(24.8, 0.55, 3.3)
 	chest.rotation.y = -PI * 0.5
@@ -654,7 +664,7 @@ func _run() -> void:
 	ret_portal.position = Vector3(-21.8, 0.0, 0.0)
 	ret_portal.collision_layer = 0
 	ret_portal.collision_mask = 3
-	ret_portal.set_script(S_BOSS_PORTAL)
+	ret_portal.set_script(load(S_BOSS_PORTAL_PATH))
 	ret_portal.set("start_active", true)
 	ret_portal.set("invisible_trigger", true)
 	ret_portal.set("target_scene_path", "res://levels/desert/desert_region_v3.tscn")
@@ -669,7 +679,8 @@ func _run() -> void:
 	rp_cs.position = Vector3(0.0, 2.9, 0.0)
 	ret_portal.add_child(rp_cs)
 
-	var kz: Area3D = S_KILL.new()
+	var s_kill_script := load(S_KILL_PATH) as Script
+	var kz: Area3D = s_kill_script.new()
 	kz.name = "KillZone"
 	kz.position = Vector3(5.0, -8.0, 0.0)
 	gp.add_child(kz)
@@ -687,10 +698,11 @@ func _run() -> void:
 
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(S_HUD)
+	hud.set_script(load(S_HUD_PATH))
 	root.add_child(hud)
 
-	var player := S_PLAYER.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as CharacterBody3D
+	var s_player_scene := load(S_PLAYER_PATH) as PackedScene
+	var player := s_player_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as CharacterBody3D
 	player.name = "Player"
 	player.position = spawn.position
 	player.set("max_health", 20)
@@ -700,7 +712,8 @@ func _run() -> void:
 	root.set("spawn_point", spawn)
 
 	# Controller điều phối toàn bộ trình tự phòng Boss
-	var ctrl: Node3D = S_CTRL.new()
+	var s_ctrl_script := load(S_CTRL_PATH) as Script
+	var ctrl: Node3D = s_ctrl_script.new()
 	ctrl.name = "PyramidBossRoomController"
 	root.add_child(ctrl)
 	ctrl.set("tomb_trigger_path", ctrl.get_path_to(trigger))

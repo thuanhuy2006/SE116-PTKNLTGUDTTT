@@ -5,7 +5,7 @@ extends ForestEnemy
 ## Boss Lăng Mộ Pharaoh: PHARAOH KHAFRA
 ## Giai đoạn 1: Vua Xác Ướp Hồi Sinh (100 HP) — Cát vàng & Cổ ngữ xanh ngọc (Quạt 3 Trụ tại 50% HP)
 ## Giai đoạn 2: Thần Mặt Trời Bất Tử (130 HP) — Năng lượng Mặt Trời trắng-vàng & Cam đỏ
-##   + Quang Pháo Mặt Trời 360° (vận chiêu 5s từ trung tâm, phải nấp sau 2 Trụ Tây Bắc/Tây Nam!)
+##   + Quang Pháo Mặt Trời 360° (vận chiêu 5s từ trung tâm, phải nấp sau 1 trong 4 Trụ góc NW/SW/NE/SE!)
 ##   + Mốc 50% HP: Khiên Mặt Trời + dùng Quạt phản 3 Cầu Cát Mặt Trời.
 
 signal hp_changed(current_hp: float, max_hp_value: float)
@@ -149,6 +149,61 @@ var _aura_ground_mat: ShaderMaterial
 var _ki_aura_mesh: MeshInstance3D
 var _ki_aura_mat: ShaderMaterial
 var _boss_aura: OmniLight3D
+var _ignored_player_id: int = 0
+var _player_blocker: StaticBody3D
+var _player_blocker_col: CollisionShape3D
+
+
+func _build_player_blocker() -> void:
+	if _player_blocker != null and is_instance_valid(_player_blocker):
+		return
+	_player_blocker = StaticBody3D.new()
+	_player_blocker.name = "PlayerBodyBlocker"
+	_player_blocker.collision_layer = 0
+	_player_blocker.collision_mask = 0
+	_player_blocker.add_to_group(&"xray_ignore")
+	_player_blocker_col = CollisionShape3D.new()
+	_player_blocker_col.name = "CollisionShape3D"
+	var cap := CapsuleShape3D.new()
+	cap.radius = 1.15
+	cap.height = 2.8
+	_player_blocker_col.shape = cap
+	_player_blocker_col.position.y = 1.4
+	_player_blocker_col.disabled = true
+	_player_blocker.add_child(_player_blocker_col)
+	add_child(_player_blocker)
+	add_collision_exception_with(_player_blocker)
+
+
+func _ensure_player_collision_exception() -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player = _find_player()
+	if _player is PhysicsBody3D and is_instance_valid(_player):
+		var pb := _player as PhysicsBody3D
+		var pid := pb.get_instance_id()
+		if pid != _ignored_player_id:
+			add_collision_exception_with(pb)
+			_ignored_player_id = pid
+		if (pb.collision_mask & 32) == 0:
+			pb.collision_mask |= 32
+	if _player_blocker != null and is_instance_valid(_player_blocker):
+		var enable_block := active and state != State.DEAD and not _is_transforming
+		_player_blocker.collision_layer = 32 if enable_block else 0
+		if _player_blocker_col != null:
+			_player_blocker_col.disabled = not enable_block
+
+
+func _keep_player_outside_body() -> void:
+	if not active or state == State.DEAD or _is_transforming or _player == null or not is_instance_valid(_player):
+		return
+	var diff := _player.global_position - global_position
+	diff.y = 0.0
+	var min_dist := 1.60
+	var d := diff.length()
+	if d < min_dist:
+		var push_dir := diff / d if d > 0.001 else forward()
+		var pushed := _clamp_arena(global_position + push_dir * (min_dist + 0.02))
+		_player.global_position = Vector3(pushed.x, _player.global_position.y, pushed.z)
 
 
 func _init() -> void:
@@ -181,6 +236,7 @@ func _ready() -> void:
 	_apply_stage_visuals(1)
 	if Engine.is_editor_hint():
 		return
+	_build_player_blocker()
 	_configure_looping_animations()
 
 
@@ -491,6 +547,7 @@ func awaken_visual_step(emerge_pos: Vector3, step_out_pos: Vector3, time_scale: 
 func begin_combat() -> void:
 	home = ARENA_CENTER
 	set_active(true)
+	_ensure_player_collision_exception()
 	if _bar != null:
 		_bar.visible = false
 	_apply_stage_visuals(boss_stage)
@@ -514,6 +571,9 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 
+	_ensure_player_collision_exception()
+	_knock = Vector3.ZERO
+
 	if boss_stage == 2 and not _supernova_active and not _shield_active and not _is_transforming:
 		_supernova_cd_timer = maxf(0.0, _supernova_cd_timer - delta)
 
@@ -535,6 +595,7 @@ func _physics_process(delta: float) -> void:
 
 	super._physics_process(delta)
 	_clamp_self_in_arena()
+	_keep_player_outside_body()
 
 
 func _clamp_arena(pos: Vector3) -> Vector3:
@@ -571,6 +632,7 @@ func _process_shield(delta: float) -> void:
 		velocity.y = 0.0
 	move_and_slide()
 	_clamp_self_in_arena()
+	_keep_player_outside_body()
 
 	if _player != null:
 		face(_to_player())
@@ -646,7 +708,7 @@ func trigger_solar_supernova() -> void:
 
 	_build_supernova_charge_fx()
 	supernova_state_changed.emit(true, _supernova_timer, false)
-	get_tree().call_group("hud", "flash_message", "KHAFRA TỤ QUANG PHÁO MẶT TRỜI 360°! Chạy nấp sau 2 Trụ Tây Bắc / Tây Nam!", 3.5)
+	get_tree().call_group("hud", "flash_message", "KHAFRA TỤ QUANG PHÁO MẶT TRỜI 360°! Chạy nấp sau 1 trong 4 Trụ góc (Tây Bắc / Tây Nam / Đông Bắc / Đông Nam)!", 3.5)
 
 
 func _build_supernova_charge_fx() -> void:
@@ -706,7 +768,7 @@ func _build_supernova_charge_fx() -> void:
 	_supernova_charge_ring.position = Vector3(0.0, 0.09, 0.0)
 	_supernova_root.add_child(_supernova_charge_ring)
 
-	# 4. Vùng cảnh báo đỏ 360° lan dần từ tâm ra kín phòng trong 5s (bị 2 cột Tây Bắc / Tây Nam chặn tự nhiên)
+	# 4. Vùng cảnh báo đỏ 360° lan dần từ tâm ra kín phòng trong 5s (bị 4 cột góc chặn tự nhiên)
 	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	var excl: Array[RID] = [get_rid()]
 	if _player is CollisionObject3D:
@@ -789,7 +851,7 @@ func _spawn_supernova_blast_vfx() -> void:
 	if _supernova_charge_ring != null and is_instance_valid(_supernova_charge_ring):
 		_supernova_charge_ring.visible = false
 
-	# 1. Đèn chớp rọi rực mặt trời (bật bóng đổ thật sau 2 cột)
+	# 1. Đèn chớp rọi rực mặt trời (bật bóng đổ thật sau các cột góc)
 	var bl := OmniLight3D.new()
 	bl.position = Vector3(0.0, 2.8, 0.0)
 	bl.light_color = Color(1.0, 0.80, 0.32)
@@ -817,7 +879,7 @@ func _spawn_supernova_blast_vfx() -> void:
 				_supernova_volume_mat.set_shader_parameter("fade_alpha", a)
 		, 1.0, 0.0, 0.24)
 
-	# 3. Các đốm lửa plasma tóe sáng dọc mặt trước của 2 cột đón sáng
+	# 3. Các đốm lửa plasma tóe sáng dọc mặt trước của các cột đón sáng
 	var hit_pillar: Array = _supernova_vis.get("hit_pillar", [])
 	var hit_positions: PackedVector3Array = _supernova_vis.get("hit_positions", PackedVector3Array())
 	var last_flare_idx := -99
@@ -854,7 +916,7 @@ func _is_player_covered_by_pillar() -> bool:
 	if not res.is_empty():
 		var col := res.get("collider") as Node
 		while col != null:
-			if col.is_in_group(&"solar_cover_pillar"):
+			if col.is_in_group(&"solar_cover_pillar") or col.is_in_group(&"solar_cover_blocker"):
 				return true
 			col = col.get_parent()
 	return false
@@ -1345,9 +1407,11 @@ func _skill_windup_time(s: BossSkill) -> float:
 	match s:
 		BossSkill.S1_SLAM:
 			return (0.75 if boss_phase == 1 else 0.62) / tempo
-		BossSkill.S1_SAND_WAVE, BossSkill.S1_LUNGE, BossSkill.S2_BLINK_NOVA:
+		BossSkill.S1_SAND_WAVE, BossSkill.S2_GOLDEN_BARRAGE:
+			return 0.65 / tempo
+		BossSkill.S1_LUNGE, BossSkill.S2_BLINK_NOVA:
 			return (0.65 if boss_phase == 1 else 0.54) / tempo
-		BossSkill.S1_TOMB_PILLARS, BossSkill.S2_GOLDEN_BARRAGE:
+		BossSkill.S1_TOMB_PILLARS:
 			return (0.58 if boss_phase == 1 else 0.48) / tempo
 		BossSkill.S2_SOLAR_PILLARS:
 			return 0.52 / tempo
@@ -1471,8 +1535,8 @@ func _attack_start() -> void:
 		BossSkill.S1_SLAM:
 			_skill_done_time = 0.65 / tempo
 		BossSkill.S1_SAND_WAVE:
-			_skill_done_time = 1.55 / tempo
-			_seq_waves_left = 4
+			_skill_done_time = 1.19 / tempo
+			_seq_waves_left = 3
 			_seq_wave_timer = 0.0
 			_seq_wave_count = 1 if boss_phase == 1 else 3
 			_seq_wave_spread = 0.0 if boss_phase == 1 else 42.0
@@ -1499,13 +1563,13 @@ func _attack_start() -> void:
 			_seq_pillar_timer = 0.05 / tempo
 			_skill_dealt = true
 		BossSkill.S2_GOLDEN_BARRAGE:
-			_skill_done_time = 1.55 / tempo
-			_seq_waves_left = 4
+			_skill_done_time = 1.19 / tempo
+			_seq_waves_left = 3
 			_seq_wave_timer = 0.0
 			_seq_wave_count = 3 if boss_phase == 1 else 5
 			_seq_wave_spread = 54.0 if boss_phase == 1 else 76.0
-			_seq_wave_speed = 16.0
-			_seq_wave_dist = 20.0
+			_seq_wave_speed = 14.5
+			_seq_wave_dist = 18.0
 			_seq_wave_dmg = s2_barrage_damage
 			_seq_wave_is_solar = true
 			_skill_dealt = true
@@ -1585,6 +1649,8 @@ func _attack_update(delta: float) -> Vector3:
 
 
 func _finish_skill() -> void:
+	if _current_skill in [BossSkill.S1_SAND_WAVE, BossSkill.S2_GOLDEN_BARRAGE]:
+		recover_time = 0.90 / maxf(combat_tempo_scale, 0.1)
 	_current_skill = _pick_next_skill()
 	end_attack()
 
@@ -1629,30 +1695,68 @@ func _spawn_sand_wave_fan(count: int, spread_deg: float, speed_v: float, max_dis
 		wave.name = "PharaohCrescentWave_%d" % _rng.randi_range(100, 9999)
 		host.add_child(wave)
 		_register_fx(wave)
-		wave.global_position = _clamp_arena(global_position + dir * 1.6) + Vector3(0.0, 1.35, 0.0)
+		wave.global_position = _clamp_arena(global_position + dir * 1.6) + Vector3(0.0, 0.28, 0.0)
 		wave.rotation.y = atan2(dir.x, dir.z)
 		var start_pos := wave.global_position
 
-		var main_mat := wave.get_meta("main_mat") as ShaderMaterial
-		var crest_mat := wave.get_meta("crest_mat") as ShaderMaterial
-		var travel_t := max_dist / maxf(speed_v, 1.0)
-		var end_pos := start_pos + dir * max_dist
+		var main_mat := wave.get_meta("main_mat", null) as ShaderMaterial
+		var crest_mat := wave.get_meta("crest_mat", null) as ShaderMaterial
+		var ground_mat := wave.get_meta("ground_mat", null) as ShaderMaterial
+		var fleck_mat := wave.get_meta("fleck_mat", null) as StandardMaterial3D
+		var main_alpha := float(wave.get_meta("main_alpha", 1.65 if is_solar else 1.50))
+		var crest_alpha := float(wave.get_meta("crest_alpha", 1.85 if is_solar else 1.70))
+		var ground_alpha := float(wave.get_meta("ground_alpha", 1.35 if is_solar else 1.25))
+		var actual_dist := max_dist
+		if is_inside_tree() and get_world_3d() != null:
+			var space := get_world_3d().direct_space_state
+			if space != null:
+				var ray_from := Vector3(start_pos.x, 1.0, start_pos.z)
+				var ray_to := Vector3(start_pos.x + dir.x * max_dist, 1.0, start_pos.z + dir.z * max_dist)
+				var rq := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+				var rex: Array[RID] = [get_rid()]
+				if _player is CollisionObject3D and is_instance_valid(_player):
+					rex.append((_player as CollisionObject3D).get_rid())
+				var p_scene := get_parent()
+				if p_scene != null and p_scene.get_parent() != null:
+					var seal_col := p_scene.get_parent().get_node_or_null("Architecture/TombSealWall") as CollisionObject3D
+					if seal_col != null:
+						rex.append(seal_col.get_rid())
+				rq.exclude = rex
+				var rhit := space.intersect_ray(rq)
+				if not rhit.is_empty():
+					var rcol := rhit.get("collider") as Node
+					var hit_blocker := false
+					while rcol != null:
+						if rcol.is_in_group(&"solar_cover_blocker") or rcol.is_in_group(&"solar_cover_pillar"):
+							hit_blocker = true
+							break
+						rcol = rcol.get_parent()
+					if hit_blocker:
+						var hp3: Vector3 = rhit["position"]
+						actual_dist = maxf(Vector2(hp3.x - start_pos.x, hp3.z - start_pos.z).length() - 0.85, 0.15)
+		var travel_t := maxf(actual_dist / maxf(speed_v, 1.0), 0.05)
+		var end_pos := start_pos + dir * actual_dist
 		var tw := wave.create_tween()
 		tw.tween_method(func(u: float) -> void:
 			if not is_instance_valid(wave) or not is_inside_tree():
 				return
 			wave.global_position = start_pos.lerp(end_pos, u)
-			var scl := lerpf(0.95, 1.45, u)
-			var scl_y := lerpf(2.35, 2.85, u)
+			var scl := lerpf(0.95, 1.15, u)
+			var scl_y := lerpf(0.65, 0.80, u)
 			wave.scale = Vector3(scl, scl_y, scl)
-			var fade := 1.0 - BOSS_VFX.smoothstep_f(0.72, 1.0, u)
+			var fade := 1.0 - BOSS_VFX.smoothstep_f(0.88, 1.0, u)
 			if main_mat != null:
-				main_mat.set_shader_parameter("alpha_strength", (0.98 if is_solar else 0.90) * fade)
+				main_mat.set_shader_parameter("alpha_strength", main_alpha * fade)
 			if crest_mat != null:
-				crest_mat.set_shader_parameter("alpha_strength", 1.15 * fade)
-			if not wave.has_meta("hit") and _player != null:
+				crest_mat.set_shader_parameter("alpha_strength", crest_alpha * fade)
+			if ground_mat != null:
+				ground_mat.set_shader_parameter("alpha_strength", ground_alpha * fade)
+			if fleck_mat != null:
+				fleck_mat.albedo_color.a = fade
+			if not wave.has_meta("hit") and _player != null and is_instance_valid(_player):
 				var d := _player.global_position - Vector3(wave.global_position.x, _player.global_position.y, wave.global_position.z)
-				if d.length() <= 1.75 and absf(_player.global_position.y - global_position.y) <= 4.2:
+				var dy := _player.global_position.y - global_position.y
+				if d.length() <= 1.75 and dy <= 0.85 and dy >= -0.5:
 					wave.set_meta("hit", true)
 					hurt_player(dmg_v)
 		, 0.0, 1.0, travel_t)

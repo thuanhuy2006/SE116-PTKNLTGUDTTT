@@ -279,9 +279,9 @@ func _run_awakening_sequence() -> void:
 	if not is_inside_tree():
 		return
 
-	# Đẩy nhẹ Player ra ngoài vạch phong ấn (tránh kẹt sau khu mộ) và bật bức tường vô hình TombSealWall
-	if player != null and player.global_position.x > TOMB_SEAL_PUSH_THRESHOLD_X:
-		player.global_position = Vector3(TOMB_SEAL_SAFE_PLAYER_X, 0.05, clampf(player.global_position.z, -16.0, 16.0))
+	# Đẩy nhẹ Player ra ngoài vạch phong ấn (tránh kẹt trong khu mộ) và bật bức tường vô hình TombSealWall
+	if player != null and player.global_position.x > TOMB_SEAL_PUSH_THRESHOLD_X and absf(player.global_position.z) <= 9.2:
+		player.global_position = Vector3(TOMB_SEAL_SAFE_PLAYER_X, 0.05, clampf(player.global_position.z, -8.5, 8.5))
 	_set_tomb_seal_active(true, false, ts)
 
 	if _glow_light != null:
@@ -344,7 +344,7 @@ func _on_boss_supernova_state_changed(active: bool, remaining_sec: float, is_bla
 		_supernova_warning.text = "BỨC XẠ MẶT TRỜI 360° ĐANG BÙNG NỔ — GIỮ VỊ TRÍ SAU TRỤ!"
 		_supernova_warning.add_theme_color_override("font_color", Color(1.0, 0.28, 0.16))
 	else:
-		_supernova_warning.text = "QUANG PHÁO MẶT TRỜI 360°! Chạy nấp sau 2 Trụ Tây Bắc / Tây Nam! (%.1fs)" % maxf(remaining_sec, 0.0)
+		_supernova_warning.text = "QUANG PHÁO MẶT TRỜI 360°! Chạy nấp sau 1 trong 4 Trụ góc (Tây Bắc / Tây Nam / Đông Bắc / Đông Nam)! (%.1fs)" % maxf(remaining_sec, 0.0)
 		_supernova_warning.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22))
 
 
@@ -552,8 +552,8 @@ func _build_boss_hp_hud() -> void:
 	_supernova_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_supernova_warning.anchor_left = 0.5
 	_supernova_warning.anchor_right = 0.5
-	_supernova_warning.offset_left = -360
-	_supernova_warning.offset_right = 360
+	_supernova_warning.offset_left = -460
+	_supernova_warning.offset_right = 460
 	_supernova_warning.offset_top = 122
 	_supernova_warning.add_theme_font_size_override("font_size", 16)
 	_supernova_warning.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22))

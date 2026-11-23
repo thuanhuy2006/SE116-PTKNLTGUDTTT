@@ -30,6 +30,7 @@ const S_CYCLE := "res://scripts/day_night_cylce.gd"
 const S_HUD := "res://ui/jungle_hud.gd"
 const S_DESERT_AMBIENCE := preload("res://components/desert_ambience.gd")
 const S_DESERT_ZONE_FX := preload("res://components/desert_zone_fx.gd")
+const S_KILL := preload("res://components/kill_zone.gd")
 
 const FLOW_WATER_SCENE := "res://entities/objects/water/flow_water.tscn"
 const FLOW_FALL_SCENE := "res://entities/objects/water/flow_waterfall.tscn"
@@ -1636,6 +1637,8 @@ func _build_water() -> void:
 		_add(g, fall)
 		_ensure_waterfall_mesh(fall)
 
+	_build_water_kill_zone(g)
+
 	# Nguồn nước suối SongBac_AqueductFeed đổ ngang trực tiếp ở y=6.72m vào AqueductSluiceGate (local 5.72m)
 
 
@@ -1746,7 +1749,7 @@ func _build_bridges() -> void:
 		var z1: float = float(b[4])
 		var w: float = float(b[5])
 		var h_bank: int = int(b[6])
-		var y_base: float = _y(h_bank) - 0.08
+		var y_base: float = _y(h_bank) - 0.16
 
 		var a := Vector3(x0, y_base, z0)
 		var e := Vector3(x1, y_base, z1)
@@ -1795,12 +1798,30 @@ func _build_buildings() -> void:
 
 
 func _build_border_walls() -> void:
+	## Đặt tường vô hình dọc ranh giới giữa địa hình chơi được và cồn cát rìa ngoài (không chặn đảo K_TREE bên trong).
 	var border := _group(_root, "DesertBorder")
 	var body := StaticBody3D.new()
 	body.name = "InvisibleBoundaryWalls"
 	_add(border, body)
 
-	# 4 bức tường vô hình bao quanh ranh giới thế giới (tính động theo kích thước Layout)
+	var outer := _compute_outer_perimeter_mask()
+	for j in range(_fd):
+		var run_start := -1
+		for i in range(_fw + 1):
+			var is_wall := false
+			if i < _fw:
+				var idx := j * _fw + i
+				is_wall = outer[idx] == 1 and _touches_playable(i, j, outer)
+			if is_wall:
+				if run_start == -1:
+					run_start = i
+			elif run_start != -1:
+				var cx_run := 0.5 * (_fx(run_start) + _fx(i - 1))
+				var sx_run := float(i - run_start) * L.FS
+				_add_wall_box(body, "Wall_r%d_c%d" % [j, run_start], Vector3(cx_run, 25.0, _fz(j)), Vector3(sx_run, 60.0, L.FS))
+				run_start = -1
+
+	# Khung tường an toàn ngoài cùng (fallback nếu người chơi vượt khỏi lưới)
 	var min_x: float = L.OX
 	var max_x: float = L.OX + L.VW * L.CELL
 	var min_z: float = L.OZ
@@ -1815,14 +1836,131 @@ func _build_border_walls() -> void:
 	_add_wall_box(body, "Wall_East", Vector3(max_x, 25, cz), Vector3(4, 60, span_z))
 
 
-func _add_wall_box(parent: StaticBody3D, n: String, center: Vector3, size: Vector3) -> void:
+func _compute_outer_perimeter_mask() -> PackedByteArray:
+	## Flood-fill 4 hướng từ mép lưới mịn qua K_VOID và K_TREE để đánh dấu cồn cát rìa ngoài.
+	var total := _fw * _fd
+	var outer := PackedByteArray()
+	outer.resize(total)
+	var queue := PackedInt32Array()
+	queue.resize(total)
+	var head := 0
+	var tail := 0
+
+	for j in range(_fd):
+		for i in range(_fw):
+			if i > 0 and i < _fw - 1 and j > 0 and j < _fd - 1:
+				continue
+			var idx := j * _fw + i
+			var kind := _fk[idx]
+			if (kind == K_VOID or kind == K_TREE) and outer[idx] == 0:
+				outer[idx] = 1
+				queue[tail] = idx
+				tail += 1
+
+	const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	while head < tail:
+		var idx := queue[head]
+		head += 1
+		var ci := idx % _fw
+		var cj := idx / _fw
+		for d: Vector2i in DIRS:
+			var ni := ci + d.x
+			var nj := cj + d.y
+			if ni < 0 or ni >= _fw or nj < 0 or nj >= _fd:
+				continue
+			var nb := nj * _fw + ni
+			if outer[nb] == 0 and (_fk[nb] == K_VOID or _fk[nb] == K_TREE):
+				outer[nb] = 1
+				queue[tail] = nb
+				tail += 1
+	return outer
+
+
+func _touches_playable(i: int, j: int, outer: PackedByteArray) -> bool:
+	## Kiểm tra 8 ô lân cận xem ô rìa ngoài có chạm địa hình chơi được hoặc K_TREE nội địa hay không.
+	for dj in range(-1, 2):
+		var nj := j + dj
+		if nj < 0 or nj >= _fd:
+			continue
+		var row_base := nj * _fw
+		for di in range(-1, 2):
+			if di == 0 and dj == 0:
+				continue
+			var ni := i + di
+			if ni < 0 or ni >= _fw:
+				continue
+			var nb := row_base + ni
+			if outer[nb] == 0 and _fk[nb] != K_VOID:
+				return true
+	return false
+
+
+func _build_water_kill_zone(parent: Node3D) -> void:
+	## Tạo WaterKillZone (instant_respawn) từ các ô K_WATER thu vào 1 ô (0.5m) và hạ đỉnh xuống dưới bờ/cầu/sen/thùng nổi.
+	var kz := Area3D.new()
+	kz.name = "WaterKillZone"
+	kz.set_script(S_KILL)
+	kz.set("instant_respawn", true)
+	kz.collision_layer = 0
+	kz.collision_mask = 3
+	kz.monitoring = true
+	kz.monitorable = false
+	_add(parent, kz)
+
+	var shape_idx := 0
+	for j in range(1, _fd - 1):
+		var run_start := -1
+		var run_fl := 0
+		var run_fb := 0
+		for i in range(1, _fw):
+			var valid := i < _fw - 1 and _is_inner_water_cell(i, j)
+			var idx := j * _fw + i
+			var fl := _fl[idx] if valid else 0
+			var fb := _fb[idx] if valid else 0
+			if valid and run_start != -1 and fl == run_fl and fb == run_fb:
+				continue
+			if run_start != -1:
+				shape_idx = _emit_water_kill_run(kz, shape_idx, j, run_start, i - 1, run_fl, run_fb)
+				run_start = -1
+			if valid:
+				run_start = i
+				run_fl = fl
+				run_fb = fb
+
+
+func _is_inner_water_cell(i: int, j: int) -> bool:
+	## Chỉ nhận ô nước mà cả 8 ô xung quanh đều là K_WATER để chừa mép bờ và các đảo nổi.
+	for dj in range(-1, 2):
+		var row_base := (j + dj) * _fw
+		for di in range(-1, 2):
+			if _fk[row_base + i + di] != K_WATER:
+				return false
+	return true
+
+
+func _emit_water_kill_run(kz: Area3D, shape_idx: int, j: int, i0: int, i1: int, fl: int, fb: int) -> int:
+	var top_y: float = _y(fb) - 0.28 - 0.55
+	var bot_y: float = _y(fl) - 0.8
+	var h := top_y - bot_y
+	if h < 0.2:
+		return shape_idx
+	var cx := 0.5 * (_fx(i0) + _fx(i1))
+	var cy := 0.5 * (top_y + bot_y)
+	var cz := _fz(j)
+	var sx := float(i1 - i0 + 1) * L.FS
+	_add_wall_box(kz, "WaterKill_%d" % shape_idx, Vector3(cx, cy, cz), Vector3(sx, h, L.FS))
+	return shape_idx + 1
+
+
+func _add_wall_box(parent: Node3D, n: String, center: Vector3, size: Vector3) -> void:
+	## Tạo CollisionShape3D dạng hộp (gán owner=_root để PackedScene lưu được).
 	var cs := CollisionShape3D.new()
 	cs.name = n
 	var shape := BoxShape3D.new()
 	shape.size = size
 	cs.shape = shape
 	cs.position = center
-	parent.add_child(cs)
+	_add(parent, cs)
 
 
 func _collect_obstacle_circles_rec(node: Node, parent_xf: Transform3D, out: Array) -> void:
