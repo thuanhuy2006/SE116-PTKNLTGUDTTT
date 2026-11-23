@@ -16,7 +16,7 @@ extends HBoxContainer
 		title = new_title
 		_apply_title()
 
-@onready var button: Button = $KeyButton
+@onready var button: TexturedActionButton = $KeyButton
 @onready var _title: Label = $Title
 
 

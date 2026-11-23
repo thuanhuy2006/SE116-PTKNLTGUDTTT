@@ -7,5 +7,5 @@ extends Control
 ## Host quyết định hiện / ẩn và nối signal của confirm_button / cancel_button.
 ## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục) + ADR 0006 (host nối signal control con).
 
-@onready var confirm_button: Button = %ConfirmButton
-@onready var cancel_button: Button = %CancelButton
+@onready var confirm_button: TexturedActionButton = %ConfirmButton
+@onready var cancel_button: TexturedActionButton = %CancelButton

@@ -26,7 +26,7 @@ extends HBoxContainer
 		text_off = new_text
 		_apply_text()
 
-@onready var button: Button = $Button
+@onready var button: TexturedActionButton = $Button
 @onready var _title: Label = $Title
 
 

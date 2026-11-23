@@ -1,12 +1,15 @@
 extends "res://tests/ui_autotest_base.gd"
 
 ## Kiểm tra tự động chấp nhận UI — đi đủ 16 acceptance checks.
-## Đặc tả nguồn: ADR 0004. Hợp đồng ràng buộc được diễn giải trực tiếp trong 16 check bên
-## dưới: UI sở hữu bố cục chứ không sở hữu nội dung hay luồng game (không change_scene / quit /
-## mouse_mode / pause / save / localization, không set disabled, không connect pressed), cây
-## scene là đặc tả và TexturedActionButton là tool script (texture thấy ngay trong editor), nút
-## cố định 300x58 font 28 spacing 14 theo đúng bố cục trước migrate, texture kéo dãn một mảnh,
-## xoá texture → flat trở lại, host tự connect qua get_button.
+## Đặc tả nguồn: ADR 0004 và ADR 0006. Hợp đồng ràng buộc được diễn giải trực tiếp trong 16
+## check bên dưới: UI sở hữu bố cục chứ không sở hữu nội dung hay luồng game (không autoload,
+## InputMap, change_scene / quit / mouse_mode / pause / save / localization, không input handler,
+## không load / preload / add_child, không set disabled, không connect dòng nào), cây scene là
+## đặc tả và TexturedActionButton là tool script (texture thấy ngay trong editor), nút cố định
+## 300x58 font 28 spacing 14 theo đúng bố cục trước migrate, texture kéo dãn một mảnh, xoá
+## texture → flat trở lại, host tự connect qua get_button.
+## Component registry quét toàn bộ script menu; host construction scan chứng minh host không
+## dựng control, chỉ bản đồ thế giới giữ ngoại lệ lưới runtime.
 ## Chạy: godot --headless --path . --script res://tests/ui_acceptance_autotest.gd
 ##
 ## Phần còn MANUAL (cần editor viewport hoặc chuột thật — không tự động được headless):
@@ -31,6 +34,21 @@ var flat_focus: StyleBox
 ## Bản base dùng cho các check texture / style / focus của hợp đồng TexturedActionButton.
 var base_button: TexturedActionButton
 
+## Registry toàn bộ component menu: đường dẫn script, số dòng connect được phép (0), và việc
+## script phải là tool script. ui_theme.gd đã nghỉ nên không còn mục nào cho factory.
+const COMPONENT_REGISTRY: Array[Dictionary] = [
+	{"path": "res://ui/components/textured_action_button.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/components/labeled_slider.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/components/toggle_row.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/components/menu_notice.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/options/keybind_row.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/title/title_menu.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/title/confirm_overlay.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/options/options_panel.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/options/keybind_overlay.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/level_select/level_tile.gd", "connects": 0, "tool": false},
+]
+
 
 func is_word_char(c: String) -> bool:
 	return (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "_"
@@ -46,8 +64,9 @@ func strip_comments(source: String) -> String:
 	return "\n".join(out)
 
 
-## Quét mã nguồn UI: không game flow (scene / quit / chuột / pause / save / localization),
-## không gán disabled, không vẽ nền bằng script, connect đúng giới hạn cho phép.
+## Quét mã nguồn component menu: không autoload, InputMap, game flow (scene / quit / chuột /
+## pause / save / localization), không input handler, không dựng cây (load / preload / add_child),
+## không gán disabled, không vẽ nền bằng script, không connect dòng nào.
 func check_script_clean(path: String, allowed_connects: int, expect_tool: bool) -> void:
 	var raw := FileAccess.get_file_as_string(path)
 	check(not raw.is_empty(), "đọc được %s" % path)
@@ -56,9 +75,12 @@ func check_script_clean(path: String, allowed_connects: int, expect_tool: bool) 
 	var src := strip_comments(raw)
 	check(src.contains("@tool") == expect_tool,
 		"%s: %s tool script" % [path.get_file(), "là" if expect_tool else "không phải"])
-	for token: String in ["change_scene", "quit", "mouse_mode", "Input.", "save", "paused",
-			"process_mode", "set_disabled", "func _draw", "button_down", "pressed.connect"]:
+	for token: String in ["GameManager", "AudioManager", "SettingsManager", "SaveManager",
+			"InputMap", "get_tree", "change_scene", "quit", "mouse_mode", "Input.", "save",
+			"paused", "process_mode", "set_disabled", "func _draw", "button_down",
+			"pressed.connect", "_input", "_unhandled_input", "add_child", "load(", "preload("]:
 		check(not src.contains(token), "%s: không chứa '%s'" % [path.get_file(), token])
+	check(not src.contains("UITheme"), "%s: không tham chiếu UITheme đã xoá" % path.get_file())
 	var bad_disabled := false
 	var bad_tr := false
 	var connect_lines := 0
@@ -80,7 +102,25 @@ func check_script_clean(path: String, allowed_connects: int, expect_tool: bool) 
 	check(not bad_disabled, "%s: không gán disabled" % path.get_file())
 	check(not bad_tr, "%s: không gọi localization tr()" % path.get_file())
 	check(connect_lines == allowed_connects,
-		"%s: đúng %d chỗ connect, component không nối signal nào" % [path.get_file(), allowed_connects])
+		"%s: %d dòng connect (component không nối signal nào)" % [path.get_file(), allowed_connects])
+
+
+## Quét host menu: host chỉ nối signal và điều khiển trạng thái, không dựng control. Bản đồ
+## thế giới giữ ngoại lệ hẹp đã ghi ở ADR 0006: add_child + TILE_SCENE.instantiate cho lưới
+## runtime. hud_host.gd không phải host menu nên không nằm trong lần quét này.
+func check_host_clean(path: String, allow_world_map_tiles: bool) -> void:
+	var raw := FileAccess.get_file_as_string(path)
+	check(not raw.is_empty(), "đọc được %s" % path)
+	if raw.is_empty():
+		return
+	var src := strip_comments(raw)
+	for token: String in ["Control.new", "Label.new", "Button.new"]:
+		check(not src.contains(token), "%s: không chứa '%s'" % [path.get_file(), token])
+	if allow_world_map_tiles:
+		check(src.contains("add_child") and src.contains("TILE_SCENE.instantiate"),
+			"%s: chỉ dựng lưới runtime qua add_child + TILE_SCENE.instantiate" % path.get_file())
+	else:
+		check(not src.contains("add_child"), "%s: không dựng control bằng add_child" % path.get_file())
 
 
 ## Đặt canvas 1152 x `height` rồi đối chiếu bố cục cố định của TitleMenu: custom_minimum_size
@@ -340,14 +380,21 @@ func _run() -> void:
 	check(s_ng_pressed.texture == tex169 and s_ng_pressed.modulate_color.is_equal_approx(Color(0.8, 0.8, 0.8)),
 		"xoá texture_pressed → quay lại texture_normal + pressed_modulate")
 
-	print("[Check 8] Nút inert: disabled = false, script không đọc save / set disabled / connect signal")
+	print("[Check 8] Nút inert + registry component + host construction scan")
 	var disabled_ok := all_valid(buttons)
 	for b in buttons:
 		if b != null and b.disabled:
 			disabled_ok = false
 	check(disabled_ok, "cả bốn nút disabled = false (không ai set disabled)")
-	check_script_clean("res://ui/title/title_menu.gd", 0, false)
-	check_script_clean("res://ui/components/textured_action_button.gd", 0, true)
+	check(not FileAccess.file_exists("res://ui/ui_theme.gd")
+		and not FileAccess.file_exists("res://ui/ui_theme.gd.uid"),
+		"ui_theme.gd và .gd.uid đã xoá")
+	for entry: Dictionary in COMPONENT_REGISTRY:
+		# Ép kiểu tường minh để lỗi registry hiện ra ngay tại đây, không lọt vào check_script_clean.
+		check_script_clean(String(entry["path"]), int(entry["connects"]), bool(entry["tool"]))
+	check_host_clean("res://ui/title/title_screen.gd", false)
+	check_host_clean("res://ui/options/options_screen.gd", false)
+	check_host_clean("res://ui/level_select/level_select.gd", true)
 
 	print("[Check 9] Xoá hết texture → flat trở lại đúng object, pressed_modulate không còn áp dụng")
 	base_button.texture_normal = null

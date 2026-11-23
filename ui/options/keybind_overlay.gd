@@ -8,8 +8,8 @@ extends Control
 ## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục) + ADR 0006 (host nối signal của control con).
 
 @onready var rows: VBoxContainer = $Center/Panel/Content/Scroll/Pad/Rows
-@onready var reset_button: Button = $Center/Panel/Content/Buttons/Reset
-@onready var done_button: Button = $Center/Panel/Content/Buttons/Done
+@onready var reset_button: TexturedActionButton = $Center/Panel/Content/Buttons/Reset
+@onready var done_button: TexturedActionButton = $Center/Panel/Content/Buttons/Done
 
 
 ## Trả hàng của `action`, hoặc null nếu danh sách không có hành động đó.

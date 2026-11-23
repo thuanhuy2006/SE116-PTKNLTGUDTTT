@@ -11,5 +11,5 @@ extends PanelContainer
 @onready var sfx: LabeledSlider = $Content/Sfx
 @onready var shake: LabeledSlider = $Content/Shake
 @onready var fullscreen: ToggleRow = $Content/Fullscreen
-@onready var keys_button: Button = $Content/KeysButton
-@onready var done_button: Button = $Content/DoneButton
+@onready var keys_button: TexturedActionButton = $Content/KeysButton
+@onready var done_button: TexturedActionButton = $Content/DoneButton
