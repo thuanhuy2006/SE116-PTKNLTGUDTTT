@@ -8,13 +8,49 @@ Foxy Adventure is a 3D action-adventure game built in Godot. This glossary defin
 A full-screen interface layer that presents a set of choices and receives input independently of the gameplay world.
 _Avoid_: UI scene, window
 
-**Main menu**:
+**Title screen**:
 The menu screen presented before gameplay, offering New Game, Continue, Settings, and Exit.
-_Avoid_: Start menu, title screen
+_Avoid_: Main menu, start menu
+
+**Menu overlay**:
+A menu screen shown over another screen, such as settings or a confirmation, and dismissed back to the screen beneath it.
+_Avoid_: popup, dialog, modal window
+
+**Menu notice**:
+A short message a menu screen shows when an action cannot proceed or is not available yet.
+_Avoid_: toast, flash message, error popup
 
 **Host**:
 A scene that instances a UI component and connects its signals to game actions.
 _Avoid_: Controller, owner, parent
+
+## World map
+
+**Level tile**:
+One cell of the world map that represents a single level.
+_Avoid_: level button, map cell, map node
+
+**Level state**:
+Whether a level is locked, unlocked, or completed.
+_Avoid_: level status, progress flag
+
+## Menu actions and rows
+
+**Primary action**:
+The action a menu screen presents as its main choice.
+_Avoid_: default action, main action, confirm action
+
+**Secondary action**:
+A menu action other than the primary action.
+_Avoid_: alternative action, normal action, minor action
+
+**Setting row**:
+A labeled control in a settings overlay that shows and changes one setting.
+_Avoid_: option row, settings item
+
+**Binding row**:
+A labeled control in a keybind overlay that shows one action's assigned key and can wait for a new key.
+_Avoid_: key row, shortcut row
 
 ## UI components
 
@@ -39,7 +75,7 @@ The built-in appearance a UI component uses when no texture is supplied.
 _Avoid_: Default skin, placeholder
 
 **Button aspect**:
-The fixed ratio of button width to height shared by every action button in a menu.
+The fixed width-to-height ratio shared by the menu action buttons.
 _Avoid_: Aspect ratio, button shape
 
 ## HUD
