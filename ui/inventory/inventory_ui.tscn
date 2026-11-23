@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cjtuxckkydygh"]
 
-[ext_resource type="Script" path="res://ui/inventory/inventory_ui.gd" id="1_inv"]
+[ext_resource type="Script" uid="uid://biath18dkihy3" path="res://ui/inventory/inventory_ui.gd" id="1_inv"]
 
-[node name="InventoryUI" type="Control"]
+[node name="InventoryUI" type="Control" unique_id=764725413]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

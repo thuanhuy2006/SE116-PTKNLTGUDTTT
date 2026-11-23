@@ -38,10 +38,12 @@ func _run() -> void:
 	check(st != null and st.border_width_left == 0 and st.shadow_size == 0, "ô slot phẳng hoàn toàn, không viền nổi, không bóng đổ")
 	slot.call("set_item", {"id": "amber", "name": "Hổ Phách Rừng", "count": 24, "icon_type": "amber"})
 	check(slot.call("get_quantity_text") == "24", "số lượng chỉ hiện con số '24', không có chữ 'x'")
-	var qty_label := slot.get_node("QuantityLabel") as Label
-	check(qty_label.get_theme_font_size("font_size") >= 26, "cỡ chữ số lượng to rõ (>= 26px)")
+	var qty_badge := slot.get_node_or_null("QuantityBadge") as PanelContainer
+	var qty_label := slot.get_node_or_null("QuantityBadge/QuantityLabel") as Label
+	check(qty_badge != null and qty_badge.visible, "có khung nền nhỏ (badge/pill) bo góc màu tối mờ sau con số số lượng")
+	check(qty_label != null and qty_label.get_theme_font_size("font_size") >= 22, "cỡ chữ số lượng rõ nét trong badge")
 	slot.call("set_item", {})
-	check(slot.call("get_quantity_text") == "" and not qty_label.visible, "ô trống ẩn nhãn số lượng")
+	check(slot.call("get_quantity_text") == "" and (qty_badge == null or not qty_badge.visible), "ô trống ẩn khung badge và nhãn số lượng")
 	slot.free()
 
 	print("== Task 2: InventoryUI Book Layout (1440 x 800)")
@@ -76,6 +78,23 @@ func _run() -> void:
 	check(effect_label != null and effect_label.text.length() > 10, "có hiển thị mô tả tác dụng của nguyên liệu")
 	check(desc_box != null and desc_box.find_children("*", "Button", true, false).is_empty(), "không có nút Sử dụng / Trang bị")
 	check(item_title != null and item_title.get_theme_font("font") != null and effect_label.get_theme_font("font") != null, "đã gắn font hỗ trợ tiếng Việt")
+
+	print("== Tinh chỉnh hoàn thiện (Close button, Typography, Footer hint, Book edges)")
+	var close_btn := inv.get_node_or_null("%CloseButton") as Button
+	var inv_header := inv.get_node_or_null("%InventoryHeader") as Label
+	var footer_hint := inv.get_node_or_null("%FooterHintLabel") as Label
+	var page_edges := inv.get_node_or_null("%BookPageEdges") as Control
+	check(close_btn != null and inv_header != null and absf(close_btn.position.y - inv_header.position.y) <= 12.0, "có nút đóng X ở góc trên phải trang phải, ngang hàng tiêu đề INVENTORY")
+	check(item_title.get_theme_font_size("font_size") == 34, "tên vật phẩm cỡ 34px Bold")
+	check(drop_label.get_theme_font_size("font_size") == 16, "nhãn vị trí rơi cỡ 16px SemiBold Sans-Serif")
+	check(effect_label.get_theme_font_size("font_size") == 19 and effect_label.get_theme_color("font_color").is_equal_approx(Color("#4A3F35")), "đoạn mô tả cỡ 19px, màu nâu sẫm #4A3F35")
+	check(footer_hint != null and footer_hint.text.contains("[Chuột trái]") and footer_hint.text.contains("[ESC]"), "có dòng gợi ý phím tắt ở sát đáy trang phải")
+	check(page_edges != null, "có lớp đường kẻ mảnh mô phỏng độ dày trang giấy hai bên sổ")
+	inv.call("open", 24)
+	if close_btn != null:
+		close_btn.pressed.emit()
+	check(not inv.visible, "bấm nút X (%CloseButton) đóng InventoryUI")
+	inv.call("open", 24)
 
 	inv.call("select_slot", 1)
 	check(item_title.text == "Mầm Lá Cổ Thụ", "chọn ô 2 -> đổi sang Mầm Lá Cổ Thụ")

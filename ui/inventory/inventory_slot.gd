@@ -12,10 +12,15 @@ const BG_NORMAL := Color("#D5C7AC")
 const BG_HOVER := Color("#DCD0B8")
 const BG_ACTIVE := Color("#E0D3BA")
 const CORNER_COLOR := Color("#D4953B")
-const QTY_COLOR := Color("#3E2F20")
+const QTY_COLOR := Color("#F7EFE2")
+const QTY_BADGE_BG := Color(0.22, 0.16, 0.11, 0.78)
+const INNER_SHADOW_TOP := Color(0.28, 0.21, 0.14, 0.18)
+const INNER_SHADOW_SOFT := Color(0.28, 0.21, 0.14, 0.08)
+const INNER_HIGHLIGHT_BOTTOM := Color(1.0, 0.97, 0.90, 0.35)
 
 var item_data: Dictionary = {}
 var _selected := false
+var _qty_badge: PanelContainer
 var _qty_label: Label
 
 
@@ -28,13 +33,13 @@ static func make_flat_style(bg: Color, radius := 8) -> StyleBoxFlat:
 	return s
 
 
-static func make_vn_font(serif := true, bold := false, italic := false) -> SystemFont:
+static func make_vn_font(serif := true, bold := false, italic := false, weight_override := -1) -> SystemFont:
 	var f := SystemFont.new()
 	if serif:
 		f.font_names = PackedStringArray(["Palatino Linotype", "Georgia", "Cambria", "Times New Roman", "Segoe UI"])
 	else:
-		f.font_names = PackedStringArray(["Segoe UI", "Tahoma", "Calibri", "Arial"])
-	f.font_weight = 700 if bold else 400
+		f.font_names = PackedStringArray(["Be Vietnam Pro", "Nunito", "Segoe UI", "Calibri", "Tahoma", "Arial"])
+	f.font_weight = weight_override if weight_override > 0 else (700 if bold else 400)
 	f.font_italic = italic
 	f.multichannel_signed_distance_field = false
 	return f
@@ -45,23 +50,36 @@ func _init() -> void:
 	size = SLOT_SIZE
 	focus_mode = Control.FOCUS_ALL
 	flat = false
+
+	_qty_badge = PanelContainer.new()
+	_qty_badge.name = "QuantityBadge"
+	_qty_badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_qty_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_qty_badge.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_qty_badge.offset_left = -46
+	_qty_badge.offset_top = -36
+	_qty_badge.offset_right = -7
+	_qty_badge.offset_bottom = -6
+	_qty_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge_style := make_flat_style(QTY_BADGE_BG, 9)
+	badge_style.content_margin_left = 8
+	badge_style.content_margin_right = 8
+	badge_style.content_margin_top = 1
+	badge_style.content_margin_bottom = 2
+	_qty_badge.add_theme_stylebox_override("panel", badge_style)
+	_qty_badge.visible = false
+	add_child(_qty_badge)
+
 	_qty_label = Label.new()
 	_qty_label.name = "QuantityLabel"
-	_qty_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_qty_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_qty_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_qty_label.offset_left = -96
-	_qty_label.offset_top = -38
-	_qty_label.offset_right = -10
-	_qty_label.offset_bottom = -6
-	_qty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_qty_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_qty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_qty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_qty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_qty_label.add_theme_font_override("font", make_vn_font(false, true, false))
-	_qty_label.add_theme_font_size_override("font_size", 28)
+	_qty_label.add_theme_font_size_override("font_size", 22)
 	_qty_label.add_theme_color_override("font_color", QTY_COLOR)
 	_qty_label.visible = false
-	add_child(_qty_label)
+	_qty_badge.add_child(_qty_label)
 	_apply_styles()
 
 
@@ -80,9 +98,11 @@ func set_item(data: Dictionary) -> void:
 	if not item_data.is_empty() and count > 0:
 		_qty_label.text = str(count)
 		_qty_label.visible = true
+		_qty_badge.visible = true
 	else:
 		_qty_label.text = ""
 		_qty_label.visible = false
+		_qty_badge.visible = false
 	queue_redraw()
 
 
@@ -105,6 +125,7 @@ func get_quantity_text() -> String:
 
 
 func _draw() -> void:
+	_draw_inner_shadow()
 	if has_item():
 		var art_rect := Rect2(Vector2(20, 14), Vector2(size.x - 40, size.y - 36))
 		var icon_type := String(item_data.get("icon_type", "amber"))
@@ -114,6 +135,19 @@ func _draw() -> void:
 
 	if _selected:
 		_draw_corner_brackets()
+
+
+func _draw_inner_shadow() -> void:
+	var w := size.x
+	var h := size.y
+	# Bóng dập lõm nhẹ ở mép trên & mép trái của lòng ô
+	draw_rect(Rect2(2, 0, w - 4, 3), INNER_SHADOW_TOP)
+	draw_rect(Rect2(0, 2, 3, h - 4), INNER_SHADOW_TOP)
+	draw_rect(Rect2(3, 3, w - 6, 3), INNER_SHADOW_SOFT)
+	draw_rect(Rect2(3, 3, 3, h - 6), INNER_SHADOW_SOFT)
+	# Ánh sáng mép dưới & phải giúp ô trông dập chìm tự nhiên xuống giấy
+	draw_rect(Rect2(3, h - 2, w - 6, 2), INNER_HIGHLIGHT_BOTTOM)
+	draw_rect(Rect2(w - 2, 3, 2, h - 6), INNER_HIGHLIGHT_BOTTOM)
 
 
 func _draw_corner_brackets() -> void:
