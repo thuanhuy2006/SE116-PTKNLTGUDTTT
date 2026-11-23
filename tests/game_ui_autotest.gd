@@ -71,11 +71,15 @@ func _run() -> void:
 	var title := current_scene
 	var vp: Vector2 = title.get_viewport_rect().size
 	check(title.scene_file_path == gm.TITLE_SCENE, "mở game → menu chính")
-	var menu_buttons := [title.new_game_button, title.continue_button, title.settings_button, title.quit_button]
+	var new_game_button = title.menu.get_button(&"NewGameButton")
+	var continue_button = title.menu.get_button(&"ContinueButton")
+	var settings_button = title.menu.get_button(&"SettingsButton")
+	var exit_button = title.menu.get_button(&"ExitButton")
+	var menu_buttons := [new_game_button, continue_button, settings_button, exit_button]
 	check(texts(menu_buttons) == ["Chơi mới", "Tiếp tục", "Cài đặt", "Thoát"], "4 nút theo GDD: %s" % ", ".join(texts(menu_buttons)))
-	check(absf(title.new_game_button.get_global_rect().get_center().x - vp.x * 0.5) < 4.0, "cột nút ở giữa màn hình")
-	check(title.continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
-	check(title.quit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")
+	check(absf(new_game_button.get_global_rect().get_center().x - vp.x * 0.5) < 4.0, "cột nút ở giữa màn hình")
+	check(continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
+	check(exit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")
 
 	print("== Cấu trúc Cài đặt")
 	var options_scene := load("res://ui/options/options_screen.tscn") as PackedScene
@@ -87,7 +91,7 @@ func _run() -> void:
 		options_probe.free()
 
 	print("== Cài đặt")
-	title.settings_button.pressed.emit()
+	settings_button.pressed.emit()
 	await wait_frames(2)
 	var om = title.options_menu
 	check(om.visible, "bấm Cài đặt → bảng Cài đặt hiện")
@@ -161,7 +165,7 @@ func _run() -> void:
 	om.panel.done_button.pressed.emit()
 	await wait_frames(2)
 	check(not om.visible, "Xong → đóng Cài đặt")
-	title.settings_button.pressed.emit()
+	settings_button.pressed.emit()
 	await wait_frames(2)
 	check(om.visible, "mở lại Cài đặt để kiểm tra Esc")
 	press_esc()
@@ -170,7 +174,7 @@ func _run() -> void:
 	am.set_sfx_volume(0.8)
 
 	print("== Chơi mới → Bản đồ thế giới")
-	title.new_game_button.pressed.emit()
+	new_game_button.pressed.emit()
 	await wait_frames(5)
 	var sel := current_scene
 	check(sel.scene_file_path == gm.LEVEL_SELECT_SCENE, "Chơi mới → Bản đồ thế giới")
@@ -229,20 +233,20 @@ func _run() -> void:
 	await wait_frames(5)
 	title = current_scene
 	check(title.scene_file_path == gm.TITLE_SCENE, "Về menu chính")
-	check(not title.continue_button.disabled, "đã có tiến trình → Tiếp tục bấm được")
-	title.continue_button.pressed.emit()
+	check(not title.menu.get_button(&"ContinueButton").disabled, "đã có tiến trình → Tiếp tục bấm được")
+	title.menu.get_button(&"ContinueButton").pressed.emit()
 	await wait_frames(5)
 	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE and not current_scene.tiles[1].disabled, "Tiếp tục → giữ tiến trình")
 	gm.go_to_title()
 	await wait_frames(5)
 	title = current_scene
-	title.new_game_button.pressed.emit()
+	title.menu.get_button(&"NewGameButton").pressed.emit()
 	await wait_frames(2)
-	check(title.confirm_panel.visible and current_scene == title, "Chơi mới khi đã có tiến trình → hỏi xác nhận")
-	title.confirm_panel.find_child("Cancel", true, false).pressed.emit()
-	check(not title.confirm_panel.visible and gm.unlocked_count == 2, "Hủy → giữ nguyên tiến trình")
-	title.new_game_button.pressed.emit()
-	title.confirm_panel.find_child("Confirm", true, false).pressed.emit()
+	check(title.confirm_overlay.visible and current_scene == title, "Chơi mới khi đã có tiến trình → hỏi xác nhận")
+	title.confirm_overlay.cancel_button.pressed.emit()
+	check(not title.confirm_overlay.visible and gm.unlocked_count == 2, "Hủy → giữ nguyên tiến trình")
+	title.menu.get_button(&"NewGameButton").pressed.emit()
+	title.confirm_overlay.confirm_button.pressed.emit()
 	await wait_frames(5)
 	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE and gm.unlocked_count == 1, "xác nhận Chơi mới → về màn 1")
 

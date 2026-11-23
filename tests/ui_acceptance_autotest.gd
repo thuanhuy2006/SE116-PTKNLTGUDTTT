@@ -5,29 +5,31 @@ extends "res://tests/ui_autotest_base.gd"
 ## dưới: UI sở hữu bố cục chứ không sở hữu nội dung hay luồng game (không change_scene / quit /
 ## mouse_mode / pause / save / localization, không set disabled, không connect pressed), cây
 ## scene là đặc tả và TexturedActionButton là tool script (texture thấy ngay trong editor), nút
-## 16:9 theo chiều cao canvas với minimum thắng khi canvas thấp, texture kéo dãn một mảnh,
+## cố định 300x58 font 28 spacing 14 theo đúng bố cục trước migrate, texture kéo dãn một mảnh,
 ## xoá texture → flat trở lại, host tự connect qua get_button.
 ## Chạy: godot --headless --path . --script res://tests/ui_acceptance_autotest.gd
 ##
 ## Phần còn MANUAL (cần editor viewport hoặc chuột thật — không tự động được headless):
-## - Check 1: mở main_menu.tscn trong editor và quan sát bằng mắt: bốn nút xám có nhãn,
-##   backdrop tối, cột preview 295.2 px căn giữa. Script chỉ tự động cấu trúc + số liệu preview.
+## - Check 1: mở title_menu.tscn trong editor và quan sát bằng mắt: bốn nút 300x58 có nhãn
+##   (Chơi mới màu cam, ba nút còn lại màu xanh), cột nội dung 274 px căn giữa, không Backdrop.
+##   Script chỉ tự động cấu trúc + số liệu preview.
 ## - Check 6: texture hiện ngay trong editor vì TexturedActionButton là tool script; hình texture
 ##   đổ đầy / kéo dãn nút xem bằng mắt.
 ## - Check 7: cảm giác nhấn bằng chuột thật: giữ chuột → nền tối đi, thả ra → về màu normal/hover.
 ## - Check 14: viền focus vẽ ra nhìn thấy được và điều hướng focus bằng bàn phím tay không.
 ## Phần còn lại của cả 16 checks được tự động bên dưới.
 
-## Năm style phẳng do scene tác giả, capture ngay sau khi menu vào cây (trước mọi texture).
+## Năm style phẳng của base textured_action_button.tscn, capture ngay sau khi vào cây
+## (trước mọi texture); TitleMenu dùng hai biến thể primary / secondary nên hợp đồng style
+## gốc được đối chiếu trên scene base.
 var flat_normal: StyleBox
 var flat_hover: StyleBox
 var flat_pressed: StyleBox
 var flat_disabled: StyleBox
 var flat_focus: StyleBox
 
-## Chiều cao cột: các mốc đã làm tròn (296 / 324) đối chiếu ±1 px, canvas 864 neo giá trị
-## CHƯA làm tròn 381.6 của spec với biên 3 px — quy tắc làm tròn của spec và đạo thức từ
-## hàng đo được xem trong doc của `check_height` (tests/ui_autotest_base.gd).
+## Bản base dùng cho các check texture / style / focus của hợp đồng TexturedActionButton.
+var base_button: TexturedActionButton
 
 
 func is_word_char(c: String) -> bool:
@@ -60,7 +62,6 @@ func check_script_clean(path: String, allowed_connects: int, expect_tool: bool) 
 	var bad_disabled := false
 	var bad_tr := false
 	var connect_lines := 0
-	var connect_ok := true
 	for line in src.split("\n"):
 		var idx := line.find("disabled")
 		while idx != -1:
@@ -76,12 +77,47 @@ func check_script_clean(path: String, allowed_connects: int, expect_tool: bool) 
 			idx = line.find("tr(", idx + 1)
 		if line.contains("connect("):
 			connect_lines += 1
-			if not line.contains("resized.connect"):
-				connect_ok = false
 	check(not bad_disabled, "%s: không gán disabled" % path.get_file())
 	check(not bad_tr, "%s: không gọi localization tr()" % path.get_file())
-	check(connect_lines == allowed_connects and connect_ok,
-		"%s: đúng %d chỗ connect (chỉ resized của root) — không nối signal nút" % [path.get_file(), allowed_connects])
+	check(connect_lines == allowed_connects,
+		"%s: đúng %d chỗ connect, component không nối signal nào" % [path.get_file(), allowed_connects])
+
+
+## Đặt canvas 1152 x `height` rồi đối chiếu bố cục cố định của TitleMenu: custom_minimum_size
+## 300x58, spacing 14, cột rộng 300 căn giữa ngang, đỉnh cột H/2 - 60. Chiều cao THỰC TẾ của
+## nút do font 28 và content margin của biến thể quyết định (63 px với font mặc định), nên chỉ
+## đối chiếu bề rộng và khoảng cách, không ép chiều cao thực tế về 58.
+func check_fixed_column(height: int, expected_top: float) -> void:
+	root.size = Vector2i(1152, height)
+	await frames(2)
+	check(menu.get_viewport_rect().size == Vector2(1152.0, float(height)),
+		"canvas %d: viewport đúng 1152x%d (thực tế %s)" % [height, height, menu.get_viewport_rect().size])
+	var cms_ok := buttons.size() == 4
+	var width_ok := buttons.size() == 4
+	var gap_ok := buttons.size() == 4
+	for i in buttons.size():
+		var b := buttons[i]
+		if b == null:
+			cms_ok = false
+			width_ok = false
+			continue
+		if not b.custom_minimum_size.is_equal_approx(Vector2(300, 58)):
+			cms_ok = false
+		if absf(b.size.x - 300.0) > 1.0:
+			width_ok = false
+		if i > 0:
+			var prev := buttons[i - 1]
+			if prev == null or absf(b.position.y - (prev.position.y + prev.size.y) - 14.0) > 1.0:
+				gap_ok = false
+	check(cms_ok, "canvas %d: custom_minimum_size bốn nút = (300, 58)" % height)
+	check(width_ok, "canvas %d: bốn nút rộng 300 sau layout" % height)
+	check(gap_ok, "canvas %d: khoảng cách giữa các nút = 14" % height)
+	check(absf(column.size.x - 300.0) <= 1.0,
+		"canvas %d: cột rộng 300 (thực tế %.1f)" % [height, column.size.x])
+	check(absf(column.position.x - 426.0) <= 1.0,
+		"canvas %d: cột căn giữa ngang, x = 426 (thực tế %.1f)" % [height, column.position.x])
+	check(absf(column.position.y - expected_top) <= 1.0,
+		"canvas %d: đỉnh cột = H/2 - 60 = %.1f (thực tế %.1f)" % [height, expected_top, column.position.y])
 
 
 ## Giả lập một cú click chuột trái tại tâm control (nhấn + nhả trong cùng lượt push_input).
@@ -108,34 +144,35 @@ func _run() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.size = Vector2i(1152, 648)
 
-	var packed: PackedScene = load("res://ui/main_menu/main_menu.tscn")
-	check(packed != null, "load được ui/main_menu/main_menu.tscn")
+	var packed: PackedScene = load("res://ui/title/title_menu.tscn")
+	check(packed != null, "load được ui/title/title_menu.tscn")
 	if packed == null:
 		_report_and_quit()
 		return
 
 	print("[Check 1] Cấu trúc scene + cột preview (nhìn bằng mắt trong editor để kiểm tra tay)")
-	var pre: MainMenu = packed.instantiate() as MainMenu
-	check(pre != null, "gốc scene là MainMenu extends Control")
+	var pre: TitleMenu = packed.instantiate() as TitleMenu
+	check(pre != null, "gốc scene là TitleMenu extends Control")
 	if pre == null:
 		_report_and_quit()
 		return
 	check(pre.mouse_filter == Control.MOUSE_FILTER_STOP, "root mouse_filter = STOP (menu modal với thứ phía sau)")
-	var backdrop := pre.get_node_or_null("Backdrop") as ColorRect
-	check(backdrop != null, "Backdrop là ColorRect con root")
-	check(backdrop.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Backdrop mouse_filter = IGNORE")
-	check(backdrop.color.is_equal_approx(Color(0.0, 0.0, 0.0, 0.85)),
-		"Backdrop là lớp phủ tối ~85%% (color = %s)" % backdrop.color)
-	check(backdrop.anchor_left == 0.0 and backdrop.anchor_top == 0.0
-		and backdrop.anchor_right == 1.0 and backdrop.anchor_bottom == 1.0, "Backdrop full rect")
-	var center := pre.get_node_or_null("Center") as CenterContainer
-	check(center != null, "Center là CenterContainer")
-	check(center.anchor_left == 0.0 and center.anchor_top == 0.0
-		and center.anchor_right == 1.0 and center.anchor_bottom == 1.0, "Center full rect")
-	var column_pre := pre.get_node_or_null("Center/ButtonColumn") as VBoxContainer
-	check(column_pre != null, "ButtonColumn là VBoxContainer dưới Center")
+	check(pre.get_node_or_null("Backdrop") == null, "component không có Backdrop (host sở hữu nền)")
+	check(pre.get_node_or_null("Center") == null, "không có Center (bố cục cũ, đã bỏ)")
+	var column_pre := pre.get_node_or_null("ButtonColumn") as VBoxContainer
+	check(column_pre != null, "ButtonColumn là VBoxContainer con trực tiếp của root")
+	if column_pre == null:
+		pre.free()
+		_report_and_quit()
+		return
 	check(column_pre.unique_name_in_owner, "ButtonColumn đăng ký unique name")
-	check(column_pre.get_theme_constant("separation") == 12, "separation mặc định của cột là 12")
+	check(column_pre.anchor_left == 0.5 and column_pre.anchor_top == 0.5
+		and column_pre.anchor_right == 0.5 and column_pre.anchor_bottom == 0.5,
+		"cột neo giữa cả bốn phía (anchors 0.5)")
+	check(column_pre.offset_left == -150.0 and column_pre.offset_top == -60.0
+		and column_pre.offset_right == 150.0 and column_pre.offset_bottom == 230.0,
+		"offset cột = (-150, -60, 150, 230)")
+	check(column_pre.get_theme_constant("separation") == 14, "separation mặc định của cột là 14")
 	var pre_buttons: Array[TexturedActionButton] = []
 	for child in column_pre.get_children():
 		pre_buttons.append(child as TexturedActionButton)
@@ -156,35 +193,35 @@ func _run() -> void:
 			flags_ok = false
 	check(all_buttons, "bốn con của cột đều là instance TexturedActionButton")
 	check(names_ok, "tên node theo đúng thứ tự NewGame/Continue/Settings/Exit")
-	check(texts_ok, "text theo đúng thứ tự New Game/Continue/Settings/Exit")
+	check(texts_ok, "text theo đúng thứ tự Chơi mới/Tiếp tục/Cài đặt/Thoát")
 	check(flags_ok, "bốn nút giữ SIZE_FILL cả hai trục")
 
-	print("[Check 2] Preview 115.2 x 64.8 — đúng 16:9, cột preview cao 295.2 px")
+	print("[Check 2] Preview cố định 300 x 58, font 28: cột nội dung 274 px")
 	var preview_size_ok := pre_buttons.size() == 4
-	var preview_ratio_ok := pre_buttons.size() == 4
+	var preview_font_ok := pre_buttons.size() == 4
 	for b in pre_buttons:
 		if b == null:
 			continue
-		if b.custom_minimum_size != Vector2(115.2, 64.8):
+		if b.custom_minimum_size != Vector2(300, 58):
 			preview_size_ok = false
-		if absf(b.custom_minimum_size.y - b.custom_minimum_size.x * 9.0 / 16.0) > 1.0:
-			preview_ratio_ok = false
-	check(preview_size_ok, "preview custom_minimum_size của cả bốn nút = (115.2, 64.8)")
-	check(preview_ratio_ok, "preview đúng 16:9 ở kích thước 115.2 x 64.8")
+		if b.get_theme_font_size(&"font_size") != 28:
+			preview_font_ok = false
+	check(preview_size_ok, "preview custom_minimum_size của cả bốn nút = (300, 58)")
+	check(preview_font_ok, "preview font size của cả bốn nút = 28")
 	var preview_column := 0.0
 	for b in pre_buttons:
 		if b != null:
 			preview_column += b.custom_minimum_size.y
 	preview_column += 3.0 * float(column_pre.get_theme_constant("separation"))
-	check(absf(preview_column - 295.2) <= 0.001,
-		"cột preview 4 x 64.8 + 3 x 12 = 295.2 px (tính được %.1f)" % preview_column)
+	check(absf(preview_column - 274.0) <= 0.001,
+		"cột preview 4 x 58 + 3 x 14 = 274 px (tính được %.1f)" % preview_column)
 	pre.free()
 
-	print("[Check 1b] Cấu trúc sau khi vào cây — unique name + style phẳng của scene")
-	menu = packed.instantiate() as MainMenu
+	print("[Check 1b] Cấu trúc sau khi vào cây — unique name, biến thể nút, style phẳng của base")
+	menu = packed.instantiate() as TitleMenu
 	root.add_child(menu)
 	await frames(2)
-	column = menu.get_node_or_null("Center/ButtonColumn") as VBoxContainer
+	column = menu.get_node_or_null("ButtonColumn") as VBoxContainer
 	buttons.clear()
 	if column != null:
 		for child in column.get_children():
@@ -192,50 +229,53 @@ func _run() -> void:
 	check(menu.get_node("%ButtonColumn") == column, "tra được %ButtonColumn qua unique name")
 	check(buttons.size() == 4, "cột vào cây vẫn chứa đúng bốn nút")
 	var ngb := buttons[0]
-	flat_normal = ngb.get_theme_stylebox(&"normal")
-	flat_hover = ngb.get_theme_stylebox(&"hover")
-	flat_pressed = ngb.get_theme_stylebox(&"pressed")
-	flat_disabled = ngb.get_theme_stylebox(&"disabled")
-	flat_focus = ngb.get_theme_stylebox(&"focus")
+	var primary_style := ngb.get_theme_stylebox(&"normal") as StyleBoxFlat
+	var secondary_style := buttons[1].get_theme_stylebox(&"normal") as StyleBoxFlat
+	check(primary_style != null and primary_style.bg_color.is_equal_approx(Color(0.95, 0.65, 0.26)),
+		"NewGame dùng biến thể primary (normal cam 0.95, 0.65, 0.26)")
+	check(secondary_style != null and secondary_style.bg_color.is_equal_approx(Color(0.2, 0.27, 0.23)),
+		"Continue dùng biến thể secondary (normal xanh thẫm 0.2, 0.27, 0.23)")
+	base_button = (load("res://ui/components/textured_action_button.tscn") as PackedScene).instantiate() as TexturedActionButton
+	root.add_child(base_button)
+	await frames(1)
+	flat_normal = base_button.get_theme_stylebox(&"normal")
+	flat_hover = base_button.get_theme_stylebox(&"hover")
+	flat_pressed = base_button.get_theme_stylebox(&"pressed")
+	flat_disabled = base_button.get_theme_stylebox(&"disabled")
+	flat_focus = base_button.get_theme_stylebox(&"focus")
 	check(flat_normal is StyleBoxFlat and flat_hover is StyleBoxFlat
 		and flat_pressed is StyleBoxFlat and flat_disabled is StyleBoxFlat,
-		"bốn state style là StyleBoxFlat do scene tác giả (fallback xám)")
+		"bốn state style của base button là StyleBoxFlat do scene tác giả (fallback xám)")
 	check(flat_normal != flat_hover and flat_normal != flat_pressed
 		and flat_normal != flat_disabled and flat_hover != flat_pressed
 		and flat_hover != flat_disabled and flat_pressed != flat_disabled,
 		"bốn StyleBoxFlat là resource riêng biệt")
 	check((flat_normal as StyleBoxFlat).bg_color.is_equal_approx(Color(0.30, 0.30, 0.33)),
-		"normal bg = Color(0.30, 0.30, 0.33)")
+		"base normal bg = Color(0.30, 0.30, 0.33)")
 	check((flat_hover as StyleBoxFlat).bg_color.is_equal_approx(Color(0.38, 0.38, 0.42)),
-		"hover bg = Color(0.38, 0.38, 0.42)")
+		"base hover bg = Color(0.38, 0.38, 0.42)")
 	check((flat_pressed as StyleBoxFlat).bg_color.is_equal_approx(Color(0.20, 0.20, 0.23)),
-		"pressed bg = Color(0.20, 0.20, 0.23)")
+		"base pressed bg = Color(0.20, 0.20, 0.23)")
 	check((flat_disabled as StyleBoxFlat).bg_color.is_equal_approx(Color(0.18, 0.18, 0.18)),
-		"disabled bg = Color(0.18, 0.18, 0.18)")
+		"base disabled bg = Color(0.18, 0.18, 0.18)")
 
-	print("[Check 3] Chạy ở 1152 x 648 — nút ~116 x 65, spacing 12, cột căn giữa y ≈ 176")
-	# 296 = giá trị 295.2 của spec sau khi làm tròn (4×65 + 3×12); quy tắc làm tròn xem đầu file.
-	await check_height(648, Vector2(115.2, 64.8), 296.0)
-	check(column.get_theme_constant("separation") == 12, "spacing override của cột là 12")
+	print("[Check 3] Chạy ở 1152 x 648: nút 300x58, spacing 14, đỉnh cột 264")
+	await check_fixed_column(648, 264.0)
+	check(column.get_theme_constant("separation") == 14, "spacing override của cột là 14")
 
-	print("[Check 4] Resize canvas cao hơn — nút lớn theo tỉ lệ, vẫn 16:9, spacing 12")
-	# spec ghi cột 381.6 CHƯA làm tròn (hàng này không có mốc "rounded to" trong bảng); hàng
-	# 86.4 được engine làm tròn thành 87 → cột đo được 4×87 + 3×12 = 384, lệch 2.4 px từ spec.
-	await check_height(864, Vector2(153.6, 86.4), 381.6, 3.0)
-	await check_height(720, Vector2(128.0, 72.0), 324.0)
+	print("[Check 4] Canvas cao hơn: bố cục cố định, cột vẫn theo H/2 - 60")
+	await check_fixed_column(720, 300.0)
 
-	print("[Check 5] Dưới chiều cao 646.875 — minimum thắng, 300 còn vừa, 280 tràn 16 px")
-	# 296 = giá trị 294.75 của spec sau khi làm tròn (hàng 64.6875 đo được 65); biên giữ ±1 px.
-	await check_height(400, Vector2(115.0, 64.6875), 296.0)
-	await check_height(300, Vector2(115.0, 64.6875), 296.0)
-	await check_height(280, Vector2(115.0, 64.6875), 296.0)
+	print("[Check 5] Canvas thấp hơn: cột giữ nguyên anchors, tràn đáy như bản trước migrate")
+	await check_fixed_column(400, 140.0)
+	await check_fixed_column(280, 80.0)
 
-	print("[Check 6] Hợp đồng texture trên NewGameButton (texture trong editor viewport để kiểm tra tay)")
+	print("[Check 6] Hợp đồng texture trên base button (texture trong editor viewport để kiểm tra tay)")
 	root.size = Vector2i(1152, 648)
 	await frames(2)
 	var tex169 := make_texture(320, 180)
-	ngb.texture_normal = tex169
-	var s_normal := ngb.get_theme_stylebox(&"normal") as StyleBoxTexture
+	base_button.texture_normal = tex169
+	var s_normal := base_button.get_theme_stylebox(&"normal") as StyleBoxTexture
 	check(s_normal != null and s_normal.texture == tex169,
 		"gắn texture 16:9 → normal thành StyleBoxTexture (style xám biến mất)")
 	check(s_normal.modulate_color == Color.WHITE, "normal tint trắng")
@@ -246,15 +286,15 @@ func _run() -> void:
 		and s_normal.axis_stretch_vertical == StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH,
 		"hai trục AXIS_STRETCH_MODE_STRETCH (đổ đầy, không tile)")
 	check(s_normal.region_rect == Rect2(), "region_rect = 0 (dùng nguyên texture)")
-	var s_hover := ngb.get_theme_stylebox(&"hover") as StyleBoxTexture
+	var s_hover := base_button.get_theme_stylebox(&"hover") as StyleBoxTexture
 	check(s_hover != null and s_hover.texture == tex169 and s_hover.modulate_color == Color.WHITE,
 		"hover dùng lại texture_normal, tint trắng")
-	var s_disabled := ngb.get_theme_stylebox(&"disabled") as StyleBoxTexture
+	var s_disabled := base_button.get_theme_stylebox(&"disabled") as StyleBoxTexture
 	check(s_disabled != null and s_disabled.texture == tex169 and s_disabled.modulate_color == Color.WHITE,
 		"disabled dùng lại texture_normal, tint trắng")
 	var tex_odd := make_texture(200, 50)
-	ngb.texture_normal = tex_odd
-	s_normal = ngb.get_theme_stylebox(&"normal") as StyleBoxTexture
+	base_button.texture_normal = tex_odd
+	s_normal = base_button.get_theme_stylebox(&"normal") as StyleBoxTexture
 	check(s_normal != null and s_normal.texture == tex_odd
 		and s_normal.texture_margin_left == 0 and s_normal.texture_margin_top == 0
 		and s_normal.axis_stretch_horizontal == StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
@@ -262,13 +302,13 @@ func _run() -> void:
 		and s_normal.region_rect == Rect2(),
 		"texture không 16:9 vẫn kéo dãn một mảnh (không letterbox / crop / tile)")
 	var tex_big := make_texture(4000, 2250)
-	ngb.texture_normal = tex_big
-	check(ngb.get_combined_minimum_size().is_equal_approx(Vector2(115.2, 64.8)),
-		"texture 4000x2250 không nâng minimum (min thực tế %s)" % ngb.get_combined_minimum_size())
+	base_button.texture_normal = tex_big
+	check(base_button.get_combined_minimum_size().is_equal_approx(Vector2(115, 65)),
+		"texture 4000x2250 không nâng minimum (min thực tế %s)" % base_button.get_combined_minimum_size())
 	await frames(2)
-	check(absf(ngb.size.x - 115.2) <= 1.0 and absf(ngb.size.y - 64.8) <= 1.0,
-		"nút giữ kích thước đã tính dù texture lớn (thực tế %s)" % ngb.size)
-	ngb.texture_normal = tex169
+	check(absf(base_button.size.x - 115.0) <= 1.0 and absf(base_button.size.y - 65.0) <= 1.0,
+		"nút giữ kích thước scene dù texture lớn (thực tế %s)" % base_button.size)
+	base_button.texture_normal = tex169
 	var probe: TexturedActionButton = (load("res://ui/components/textured_action_button.tscn") as PackedScene).instantiate()
 	probe.texture_normal = tex169
 	check(probe.get_theme_stylebox(&"normal") is StyleBoxFlat,
@@ -279,21 +319,24 @@ func _run() -> void:
 	var cb := buttons[1]
 	var s_cb_pressed := cb.get_theme_stylebox(&"pressed") as StyleBoxFlat
 	var s_cb_normal := cb.get_theme_stylebox(&"normal") as StyleBoxFlat
-	check(s_cb_pressed != null and s_cb_pressed.bg_color.is_equal_approx(Color(0.20, 0.20, 0.23)),
-		"fallback: pressed flat = Color(0.20, 0.20, 0.23)")
+	check(s_cb_pressed != null and s_cb_pressed.bg_color.is_equal_approx(Color(0.16, 0.216, 0.184)),
+		"secondary: pressed flat = Color(0.16, 0.216, 0.184)")
 	check(s_cb_pressed.bg_color.r < s_cb_normal.bg_color.r,
 		"pressed tối hơn normal — Godot tự chọn style pressed khi giữ, thả ra về normal/hover")
-	var s_ng_pressed := ngb.get_theme_stylebox(&"pressed") as StyleBoxTexture
+	var base_pressed := flat_pressed as StyleBoxFlat
+	check(base_pressed != null and base_pressed.bg_color.is_equal_approx(Color(0.20, 0.20, 0.23)),
+		"base fallback: pressed flat = Color(0.20, 0.20, 0.23)")
+	var s_ng_pressed := base_button.get_theme_stylebox(&"pressed") as StyleBoxTexture
 	check(s_ng_pressed != null and s_ng_pressed.texture == tex169
 		and s_ng_pressed.modulate_color.is_equal_approx(Color(0.8, 0.8, 0.8)),
 		"textured không texture_pressed: texture_normal + pressed_modulate 0.8 (tối 20%)")
 	var tex_pressed := make_texture(32, 18)
-	ngb.texture_pressed = tex_pressed
-	s_ng_pressed = ngb.get_theme_stylebox(&"pressed") as StyleBoxTexture
+	base_button.texture_pressed = tex_pressed
+	s_ng_pressed = base_button.get_theme_stylebox(&"pressed") as StyleBoxTexture
 	check(s_ng_pressed.texture == tex_pressed and s_ng_pressed.modulate_color == Color.WHITE,
 		"gán texture_pressed → texture riêng thắng, tint trắng (bỏ qua pressed_modulate)")
-	ngb.texture_pressed = null
-	s_ng_pressed = ngb.get_theme_stylebox(&"pressed") as StyleBoxTexture
+	base_button.texture_pressed = null
+	s_ng_pressed = base_button.get_theme_stylebox(&"pressed") as StyleBoxTexture
 	check(s_ng_pressed.texture == tex169 and s_ng_pressed.modulate_color.is_equal_approx(Color(0.8, 0.8, 0.8)),
 		"xoá texture_pressed → quay lại texture_normal + pressed_modulate")
 
@@ -303,17 +346,17 @@ func _run() -> void:
 		if b != null and b.disabled:
 			disabled_ok = false
 	check(disabled_ok, "cả bốn nút disabled = false (không ai set disabled)")
-	check_script_clean("res://ui/main_menu/main_menu.gd", 1, true)
+	check_script_clean("res://ui/title/title_menu.gd", 0, false)
 	check_script_clean("res://ui/components/textured_action_button.gd", 0, true)
 
 	print("[Check 9] Xoá hết texture → flat trở lại đúng object, pressed_modulate không còn áp dụng")
-	ngb.texture_normal = null
-	check(ngb.get_theme_stylebox(&"normal") == flat_normal, "normal trả về đúng object flat đã capture")
-	check(ngb.get_theme_stylebox(&"hover") == flat_hover, "hover trả về flat")
-	check(ngb.get_theme_stylebox(&"pressed") == flat_pressed,
+	base_button.texture_normal = null
+	check(base_button.get_theme_stylebox(&"normal") == flat_normal, "normal trả về đúng object flat đã capture")
+	check(base_button.get_theme_stylebox(&"hover") == flat_hover, "hover trả về flat")
+	check(base_button.get_theme_stylebox(&"pressed") == flat_pressed,
 		"pressed trả về flat (pressed_modulate không còn áp dụng)")
-	check(ngb.get_theme_stylebox(&"disabled") == flat_disabled, "disabled trả về flat")
-	check(ngb.get_theme_stylebox(&"focus") == flat_focus, "focus không bao giờ bị thay")
+	check(base_button.get_theme_stylebox(&"disabled") == flat_disabled, "disabled trả về flat")
+	check(base_button.get_theme_stylebox(&"focus") == flat_focus, "focus không bao giờ bị thay")
 	check((flat_pressed as StyleBoxFlat).bg_color.is_equal_approx(Color(0.20, 0.20, 0.23)),
 		"pressed flat giữ nguyên màu tối spec (không còn modulate)")
 
@@ -323,21 +366,24 @@ func _run() -> void:
 		if b == null or not b.get_signal_connection_list(&"pressed").is_empty():
 			connected_ok = false
 	check(connected_ok, "bốn nút đều không có connection signal pressed nào")
-	for scene_path in ["res://ui/main_menu/main_menu.tscn", "res://ui/components/textured_action_button.tscn"]:
+	for scene_path in ["res://ui/title/title_menu.tscn", "res://ui/components/textured_action_button.tscn"]:
 		var tscn := FileAccess.get_file_as_string(scene_path)
 		check(not tscn.is_empty() and not tscn.contains("[connection"),
 			"%s: scene không nối signal nào" % scene_path.get_file())
 
 	print("[Check 11] Đổi text lúc chạy — property native, không đổi kích thước")
 	var old_text := ngb.text
+	var min_before := ngb.get_combined_minimum_size()
+	check(min_before.x == 300.0 and min_before.y >= 58.0,
+		"minimum của nút không nhỏ hơn khung 300x58 (thực tế %s)" % min_before)
 	ngb.text = "Bắt đầu"
 	check(ngb.text == "Bắt đầu", "text đổi được lúc chạy (text = %s)" % ngb.text)
-	check(ngb.get_combined_minimum_size().is_equal_approx(Vector2(115.2, 64.8)),
+	check(ngb.get_combined_minimum_size().is_equal_approx(min_before),
 		"đổi text không đổi minimum (clip_text giữ text khỏi minimum)")
 	ngb.text = old_text
-	check(ngb.text == "New Game", "trả lại text gốc của scene")
+	check(ngb.text == TEXTS[0], "trả lại text gốc của scene")
 
-	print("[Check 12] Đổi thứ tự bốn nút — layout vẫn căn giữa và đúng kích thước")
+	print("[Check 12] Đổi thứ tự bốn nút: layout vẫn đúng bố cục cố định")
 	column.move_child(buttons[3], 0)
 	await frames(2)
 	var expected_order: Array[StringName] = [&"ExitButton", &"NewGameButton", &"ContinueButton", &"SettingsButton"]
@@ -348,7 +394,6 @@ func _run() -> void:
 	var four_valid := reordered.size() == 4 and all_valid(reordered)
 	var order_ok := four_valid
 	var reorder_size_ok := four_valid
-	var reorder_ratio_ok := four_valid
 	var reorder_gap_ok := four_valid
 	for i in reordered.size():
 		var child := reordered[i]
@@ -356,21 +401,18 @@ func _run() -> void:
 			continue
 		if child.name != expected_order[i]:
 			order_ok = false
-		if absf(child.size.x - 115.2) > 1.0 or absf(child.size.y - 64.8) > 1.0:
+		if absf(child.size.x - 300.0) > 1.0:
 			reorder_size_ok = false
-		if absf(child.size.y - child.size.x * 9.0 / 16.0) > 1.0:
-			reorder_ratio_ok = false
 		if i > 0:
 			var prev := reordered[i - 1]
-			if prev == null or absf(child.position.y - (prev.position.y + prev.size.y) - 12.0) > 1.0:
+			if prev == null or absf(child.position.y - (prev.position.y + prev.size.y) - 14.0) > 1.0:
 				reorder_gap_ok = false
 	check(order_ok, "thứ tự con đổi thành Exit/NewGame/Continue/Settings")
-	check(reorder_size_ok, "sau khi đổi thứ tự bốn nút vẫn ~115.2 x 64.8")
-	check(reorder_ratio_ok, "sau khi đổi thứ tự vẫn 16:9 trong một pixel")
-	check(reorder_gap_ok, "sau khi đổi thứ tự spacing giữa các hàng vẫn 12")
-	# 296 và 176 là mốc đã làm tròn của 295.2 và y căn giữa ở canvas 648 (quy tắc làm tròn xem đầu file).
-	check(absf(column.size.y - 296.0) <= 1.0, "cột vẫn cao ~296 sau khi đổi thứ tự")
-	check(absf(column.position.y - 176.0) <= 1.0, "cột vẫn căn giữa y ≈ 176")
+	check(reorder_size_ok, "sau khi đổi thứ tự bốn nút vẫn rộng 300")
+	check(reorder_gap_ok, "sau khi đổi thứ tự spacing giữa các hàng vẫn 14")
+	check(absf(column.size.x - 300.0) <= 1.0, "cột vẫn rộng 300 sau khi đổi thứ tự")
+	check(absf(column.position.y - 264.0) <= 1.0, "cột vẫn ở đỉnh H/2 - 60 = 264")
+	check(absf(column.position.x - 426.0) <= 1.0, "cột vẫn căn giữa ngang, x = 426")
 	column.move_child(buttons[3], 3)
 	await frames(2)
 	var restored := column.get_children().size() == 4
@@ -394,12 +436,12 @@ func _run() -> void:
 		"host tự ngắt — nút trở lại không nối gì")
 
 	print("[Check 14] Focus giữ stylebox phẳng riêng, không bị texture đè (viền nhìn thấy + bàn phím để kiểm tra tay)")
-	ngb.texture_normal = tex169
-	ngb.grab_focus()
+	base_button.texture_normal = tex169
+	base_button.grab_focus()
 	await frames(1)
-	check(menu.get_viewport().gui_get_focus_owner() == ngb, "nút giữ focus của viewport")
-	check(ngb.focus_mode == Control.FOCUS_ALL, "focus_mode = FOCUS_ALL (bàn phím / controller tới được)")
-	check(ngb.get_theme_stylebox(&"focus") == flat_focus,
+	check(menu.get_viewport().gui_get_focus_owner() == base_button, "nút giữ focus của viewport")
+	check(base_button.focus_mode == Control.FOCUS_ALL, "focus_mode = FOCUS_ALL (bàn phím / controller tới được)")
+	check(base_button.get_theme_stylebox(&"focus") == flat_focus,
 		"focus vẫn đúng stylebox phẳng của scene khi nút đang có texture")
 	var ff := flat_focus as StyleBoxFlat
 	check(ff != null and ff.bg_color.a == 0.0 and ff.border_width_left > 0,
@@ -408,32 +450,32 @@ func _run() -> void:
 	print("[Check 15] texture_pressed / texture_hover riêng thắng; bỏ đi → dùng lại texture_normal")
 	var tex_p15 := make_texture(48, 27)
 	var tex_h15 := make_texture(48, 27)
-	ngb.texture_pressed = tex_p15
-	ngb.texture_hover = tex_h15
-	var s15_pressed := ngb.get_theme_stylebox(&"pressed") as StyleBoxTexture
+	base_button.texture_pressed = tex_p15
+	base_button.texture_hover = tex_h15
+	var s15_pressed := base_button.get_theme_stylebox(&"pressed") as StyleBoxTexture
 	check(s15_pressed != null and s15_pressed.texture == tex_p15 and s15_pressed.modulate_color == Color.WHITE,
 		"pressed hiện texture_pressed riêng, tint trắng")
-	var s15_hover := ngb.get_theme_stylebox(&"hover") as StyleBoxTexture
+	var s15_hover := base_button.get_theme_stylebox(&"hover") as StyleBoxTexture
 	check(s15_hover != null and s15_hover.texture == tex_h15 and s15_hover.modulate_color == Color.WHITE,
 		"hover hiện texture_hover riêng")
-	ngb.texture_pressed = null
-	ngb.texture_hover = null
-	s15_hover = ngb.get_theme_stylebox(&"hover") as StyleBoxTexture
+	base_button.texture_pressed = null
+	base_button.texture_hover = null
+	s15_hover = base_button.get_theme_stylebox(&"hover") as StyleBoxTexture
 	check(s15_hover.texture == tex169 and s15_hover.modulate_color == Color.WHITE,
 		"bỏ texture_hover → hover dùng lại texture_normal trắng (không đổi màu)")
-	s15_pressed = ngb.get_theme_stylebox(&"pressed") as StyleBoxTexture
+	s15_pressed = base_button.get_theme_stylebox(&"pressed") as StyleBoxTexture
 	check(s15_pressed.texture == tex169 and s15_pressed.modulate_color.is_equal_approx(Color(0.8, 0.8, 0.8)),
 		"bỏ texture_pressed → pressed tối qua pressed_modulate")
 	var s_cb_p := cb.get_theme_stylebox(&"pressed") as StyleBoxFlat
 	var s_cb_n := cb.get_theme_stylebox(&"normal") as StyleBoxFlat
-	check(s_cb_p != null and s_cb_p.bg_color.is_equal_approx(Color(0.20, 0.20, 0.23))
+	check(s_cb_p != null and s_cb_p.bg_color.is_equal_approx(Color(0.16, 0.216, 0.184))
 		and s_cb_p.bg_color.r < s_cb_n.bg_color.r,
 		"flat fallback (không texture) vẫn đổi màu tối hơn khi nhấn")
-	ngb.texture_normal = null
-	check(ngb.get_theme_stylebox(&"normal") == flat_normal
-		and ngb.get_theme_stylebox(&"hover") == flat_hover
-		and ngb.get_theme_stylebox(&"pressed") == flat_pressed
-		and ngb.get_theme_stylebox(&"disabled") == flat_disabled,
+	base_button.texture_normal = null
+	check(base_button.get_theme_stylebox(&"normal") == flat_normal
+		and base_button.get_theme_stylebox(&"hover") == flat_hover
+		and base_button.get_theme_stylebox(&"pressed") == flat_pressed
+		and base_button.get_theme_stylebox(&"disabled") == flat_disabled,
 		"dọn sạch texture → flat trở lại đúng object")
 
 	print("[Check 16] Nút là một Button duy nhất — text native, override style, không Label con (mở inspector để kiểm tra tay)")
@@ -459,5 +501,6 @@ func _run() -> void:
 	check(btn16.has_theme_font_size_override("font_size"), "có theme override font_size cho nhãn preview")
 	btn16.free()
 
+	base_button.free()
 	menu.free()
 	_report_and_quit()

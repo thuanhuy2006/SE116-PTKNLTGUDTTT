@@ -8,7 +8,7 @@ extends Button
 ## thì dùng StyleBoxFlat phẳng do scene gán sẵn (capture lúc _ready để khôi phục).
 ## Texture luôn kéo dãn vừa nút: margin 0, stretch hai trục, không nine-patch, không tile.
 ## Component chỉ chọn style: không connect `pressed`, không set `disabled`, không luồng game.
-## Tỉ lệ 16:9 của nút do MainMenu quyết định qua `custom_minimum_size`, không nằm ở đây.
+## Kích thước nút do màn hình quyết định qua `custom_minimum_size`, không nằm ở đây.
 
 const STATES: Array[StringName] = [&"normal", &"hover", &"pressed", &"disabled"]
 
