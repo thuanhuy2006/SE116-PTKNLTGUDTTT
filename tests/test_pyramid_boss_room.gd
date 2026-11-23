@@ -185,7 +185,7 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	var pillars_list := [cov_nw, cov_sw, cov_ne, cov_se]
 	var pillars_valid := true
 	for cp_node in pillars_list:
-		if cp_node == null or not cp_node.is_in_group(&"solar_cover_pillar"):
+		if cp_node == null or not cp_node.is_in_group(&"solar_cover_pillar") or not is_equal_approx(cp_node.rotation.y, 0.0):
 			pillars_valid = false
 			break
 		var cp_vis := cp_node.get_node_or_null("Visual") as MeshInstance3D
@@ -199,7 +199,7 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		and cov_sw.global_position.x < -8.0 and cov_sw.global_position.z > 8.0
 		and cov_ne.global_position.distance_to(Vector3(13.5, 0.0, -10.5)) < 0.25
 		and cov_se.global_position.distance_to(Vector3(13.5, 0.0, 10.5)) < 0.25,
-		"Có đủ 4 Cột Đền Cổ Đại tự nhiên Blender ở 4 góc NW / SW / NE / SE (không còn hộp xanh neon)"
+		"Có đủ 4 Cột Đền Cổ Đại tự nhiên Blender ở 4 góc NW / SW / NE / SE được xếp vuông góc (rot.y=0)"
 	)
 
 	var chasm_floor := room.get_node_or_null("Architecture/SunkenChasm/ChasmFloor") as MeshInstance3D
@@ -457,6 +457,29 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	await create_timer(0.65).timeout
 	_assert(wave_health != null and int(wave_health.get("hp")) == 18,
 		"Đứng trên mặt đất (y=0.05m) chắn đường Sóng Cát -> trúng đòn mất 2 HP (HP=%d/20)" % (int(wave_health.get("hp")) if wave_health else -1))
+
+	# Kiểm tra Statue_TombN & Statue_TombS chặn Sóng Mặt Trời (không thể xuyên qua)
+	var st_n := room.get_node_or_null("Decor/Statue_TombN") as Node3D
+	var st_s := room.get_node_or_null("Decor/Statue_TombS") as Node3D
+	_assert(
+		st_n != null and st_n.is_in_group("solar_cover_blocker")
+		and st_s != null and st_s.is_in_group("solar_cover_blocker"),
+		"Statue_TombN & Statue_TombS thuộc group solar_cover_blocker"
+	)
+	if wave_health != null:
+		wave_health.set("hp", 20)
+		wave_health.set("_invuln", 0.0)
+	boss.global_position = Vector3(14.0, 0.0, -7.8)
+	boss.set("_lunge_dir", Vector3.RIGHT)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(25.0, 0.05, -7.8) # đứng sau Statue_TombN
+	await physics_frame
+	boss.call("_spawn_sand_wave_fan", 1, 0.0, 14.5, 18.0, 3, true)
+	await create_timer(0.85).timeout
+	_assert(
+		wave_health != null and int(wave_health.get("hp")) == 20,
+		"Sóng Mặt Trời bị chặn bởi Statue_TombN, KHÔNG xuyên qua đánh trúng Player phía sau (HP=%d/20)" % (int(wave_health.get("hp")) if wave_health else -1)
+	)
 	if wave_health != null:
 		wave_health.set("hp", 20)
 		wave_health.set("_invuln", 0.0)

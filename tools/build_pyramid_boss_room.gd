@@ -401,10 +401,10 @@ func _run() -> void:
 	cover_pillars.name = "CoverPillars"
 	arch.add_child(cover_pillars)
 	for cp_spec in [
-		["CoverPillar_NW", Vector3(-10.5, 0.0, -10.5), 0.25],
-		["CoverPillar_SW", Vector3(-10.5, 0.0, 10.5), -0.45],
-		["CoverPillar_NE", Vector3(13.5, 0.0, -10.5), -0.25],
-		["CoverPillar_SE", Vector3(13.5, 0.0, 10.5), 0.45],
+		["CoverPillar_NW", Vector3(-10.5, 0.0, -10.5), 0.0],
+		["CoverPillar_SW", Vector3(-10.5, 0.0, 10.5), 0.0],
+		["CoverPillar_NE", Vector3(13.5, 0.0, -10.5), 0.0],
+		["CoverPillar_SE", Vector3(13.5, 0.0, 10.5), 0.0],
 	]:
 		var cp := COVER_PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 		cp.name = String(cp_spec[0])
@@ -513,6 +513,7 @@ func _run() -> void:
 		st.name = st_spec[0]
 		st.position = st_spec[1]
 		st.rotation.y = float(st_spec[2])
+		st.add_to_group(&"solar_cover_blocker", true)
 		decor.add_child(st)
 
 	for t_spec in [

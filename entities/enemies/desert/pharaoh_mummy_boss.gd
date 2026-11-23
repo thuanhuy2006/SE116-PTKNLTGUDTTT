@@ -916,7 +916,7 @@ func _is_player_covered_by_pillar() -> bool:
 	if not res.is_empty():
 		var col := res.get("collider") as Node
 		while col != null:
-			if col.is_in_group(&"solar_cover_pillar"):
+			if col.is_in_group(&"solar_cover_pillar") or col.is_in_group(&"solar_cover_blocker"):
 				return true
 			col = col.get_parent()
 	return false
@@ -1706,8 +1706,36 @@ func _spawn_sand_wave_fan(count: int, spread_deg: float, speed_v: float, max_dis
 		var main_alpha := float(wave.get_meta("main_alpha", 1.65 if is_solar else 1.50))
 		var crest_alpha := float(wave.get_meta("crest_alpha", 1.85 if is_solar else 1.70))
 		var ground_alpha := float(wave.get_meta("ground_alpha", 1.35 if is_solar else 1.25))
-		var travel_t := max_dist / maxf(speed_v, 1.0)
-		var end_pos := start_pos + dir * max_dist
+		var actual_dist := max_dist
+		if is_inside_tree() and get_world_3d() != null:
+			var space := get_world_3d().direct_space_state
+			if space != null:
+				var ray_from := Vector3(start_pos.x, 1.0, start_pos.z)
+				var ray_to := Vector3(start_pos.x + dir.x * max_dist, 1.0, start_pos.z + dir.z * max_dist)
+				var rq := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+				var rex: Array[RID] = [get_rid()]
+				if _player is CollisionObject3D and is_instance_valid(_player):
+					rex.append((_player as CollisionObject3D).get_rid())
+				var p_scene := get_parent()
+				if p_scene != null and p_scene.get_parent() != null:
+					var seal_col := p_scene.get_parent().get_node_or_null("Architecture/TombSealWall") as CollisionObject3D
+					if seal_col != null:
+						rex.append(seal_col.get_rid())
+				rq.exclude = rex
+				var rhit := space.intersect_ray(rq)
+				if not rhit.is_empty():
+					var rcol := rhit.get("collider") as Node
+					var hit_blocker := false
+					while rcol != null:
+						if rcol.is_in_group(&"solar_cover_blocker") or rcol.is_in_group(&"solar_cover_pillar"):
+							hit_blocker = true
+							break
+						rcol = rcol.get_parent()
+					if hit_blocker:
+						var hp3: Vector3 = rhit["position"]
+						actual_dist = maxf(Vector2(hp3.x - start_pos.x, hp3.z - start_pos.z).length() - 0.85, 0.15)
+		var travel_t := maxf(actual_dist / maxf(speed_v, 1.0), 0.05)
+		var end_pos := start_pos + dir * actual_dist
 		var tw := wave.create_tween()
 		tw.tween_method(func(u: float) -> void:
 			if not is_instance_valid(wave) or not is_inside_tree():

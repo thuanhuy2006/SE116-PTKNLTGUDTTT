@@ -481,7 +481,7 @@ static func sample_supernova_visibility(
 				dist_v = maxf(Vector2(hit_pos.x - origin.x, hit_pos.z - origin.z).length(), 0.5)
 				var col := res.get("collider") as Node
 				while col != null:
-					if col.is_in_group(&"solar_cover_pillar"):
+					if col.is_in_group(&"solar_cover_pillar") or col.is_in_group(&"solar_cover_blocker"):
 						is_pil = true
 						break
 					col = col.get_parent()
