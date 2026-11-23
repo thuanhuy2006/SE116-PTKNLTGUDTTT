@@ -590,7 +590,8 @@ func _section_ratio_sizing_anchors() -> void:
 	check(high["boss_height"] > low["boss_height"],
 		"boss cao tăng: %.1f → %.1f, mép dưới neo" % [low["boss_height"], high["boss_height"]])
 
-	# Resize giữa chừng: refresh_layout tính lại trên CÙNG instance (resized → refresh_layout).
+	# Resize giữa chừng: refresh_layout tính lại trên CÙNG instance (resized → refresh_layout)
+	# và không chồng lấn giữa các bề mặt qua toàn chuỗi đổi canvas.
 	var packed := _checked_load(HUD_SCENE)
 	if packed == null:
 		_report_and_quit()
@@ -606,6 +607,13 @@ func _section_ratio_sizing_anchors() -> void:
 	await _set_canvas(1920, 1080)
 	check(absf(avatar.size.x - 160.0) <= 1.0,
 		"sau resize cùng instance: avatar tính lại ≈ 160 (thực tế %.2f)" % avatar.size.x)
+	await _verify_non_overlap_and_preserved_elements(hud, Vector2i(1920, 1080))
+	await _set_canvas(1152, 864)
+	await _verify_non_overlap_and_preserved_elements(hud, Vector2i(1152, 864))
+	await _set_canvas(1536, 648)
+	await _verify_non_overlap_and_preserved_elements(hud, Vector2i(1536, 648))
+	await _set_canvas(1152, 648)
+	await _verify_non_overlap_and_preserved_elements(hud, Vector2i(1152, 648))
 	hud.free()
 	await _set_canvas(1152, 648)
 
@@ -674,6 +682,7 @@ func _check_canvas(hud: Control, canvas: Vector2i, spec: Dictionary, measured: D
 		and absf((footer.position.x + footer.size.x) - (boss.position.x - boss_margin)) <= tol,
 		"canvas %s: KeyFooter lề %.1f và dừng cách BossBar %.1f (x=%.1f..%.1f, boss.x=%.1f)"
 			% [canvas, boss_margin, boss_margin, footer.position.x, footer.position.x + footer.size.x, boss.position.x])
+	await _verify_non_overlap_and_preserved_elements(hud, canvas)
 
 	measured[canvas] = {
 		"avatar": avatar.size.x,
@@ -681,6 +690,89 @@ func _check_canvas(hud: Control, canvas: Vector2i, spec: Dictionary, measured: D
 		"indicator_left": indicator.position.x,
 		"boss_height": boss.size.y,
 	}
+
+
+## Kiểm chứng không chồng lấn (Amber vs WeaponBar, KeyFooter/Hint vs BossBar) và giữ nguyên
+## hình học + style của 5 phần tử ngoài bản tham chiếu (Amber, ZoneReadout, Counter,
+## MessageBanner, Hint) trên canvas cho trước.
+func _verify_non_overlap_and_preserved_elements(hud: Control, canvas: Vector2i) -> void:
+	var h := float(canvas.y)
+	var tol := 1.0
+	var cluster := hud.get_node("PlayerCluster") as Control
+	var bar := hud.get_node("WeaponBar") as Control
+	var indicator := hud.get_node("DayNightIndicator") as Control
+	var boss := hud.get_node("BossBar") as Control
+	var amber := hud.get_node("%Amber") as Label
+	var zone_readout := hud.get_node("%ZoneReadout") as Label
+	var counter := hud.get_node("%Counter") as Label
+	var banner := hud.get_node("%MessageBanner") as Label
+	var hint := hud.get_node("%Hint") as Label
+	var footer := hud.get_node("%KeyFooter") as Label
+
+	hud.call("set_amber_total", 42)
+	hud.call("show_hint", "Nhấn T để tương tác")
+	hud.call("set_boss_active", true)
+	await frames(2)
+
+	var footer_margin := 0.038580 * h
+	var amber_rect := amber.get_global_rect()
+	var bar_rect := bar.get_global_rect()
+	var footer_rect := footer.get_global_rect()
+	var boss_rect := boss.get_global_rect()
+	var hint_lines := maxi(1, hint.get_visible_line_count())
+	var hint_visual_bottom := hint.global_position.y + float(hint_lines) * float(hint.get_line_height())
+
+	check(amber.visible and amber_rect.end.y <= bar_rect.position.y + 0.5,
+		"canvas %s: Amber (end.y=%.2f) không chồng WeaponBar (top=%.2f)"
+			% [canvas, amber_rect.end.y, bar_rect.position.y])
+	check(footer_rect.end.x + footer_margin <= boss_rect.position.x + 1.0,
+		"canvas %s: KeyFooter (end.x=%.2f + lề %.2f) không chồng BossBar (left=%.2f)"
+			% [canvas, footer_rect.end.x, footer_margin, boss_rect.position.x])
+	check(hint_visual_bottom <= boss_rect.position.y + 0.5
+		and hint_visual_bottom <= footer_rect.position.y + 0.5,
+		"canvas %s: Hint (đáy chữ=%.2f) không chồng BossBar (top=%.2f) và KeyFooter (top=%.2f)"
+			% [canvas, hint_visual_bottom, boss_rect.position.y, footer_rect.position.y])
+
+	var text_margin := 0.0185 * h
+	var cluster_bottom := cluster.position.y + cluster.size.y
+	var ind_bottom := indicator.position.y + indicator.size.y
+	check(absf(amber.offset_left - cluster.position.x) <= tol
+		and absf(amber.offset_top - (cluster_bottom + text_margin)) <= tol
+		and amber.get_theme_font_size("font_size") == maxi(1, roundi(0.0157 * h))
+		and amber.get_theme_color("font_color").is_equal_approx(Color(1, 0.78, 0.35, 1))
+		and amber.get_theme_color("font_outline_color").is_equal_approx(Color(0, 0, 0, 0.85))
+		and amber.get_theme_constant("outline_size") == 6,
+		"canvas %s: Amber giữ lề trái cụm, cách đáy cụm 0.0185×h (%.2f px) và giữ nguyên style"
+			% [canvas, text_margin])
+	check(absf(zone_readout.offset_top - ind_bottom) <= tol
+		and absf(zone_readout.offset_right + 0.038580 * h) <= tol
+		and zone_readout.get_theme_font_size("font_size") == maxi(1, roundi(0.0204 * h))
+		and zone_readout.get_theme_color("font_color").is_equal_approx(Color(1, 0.95, 0.7, 1))
+		and zone_readout.get_theme_color("font_outline_color").is_equal_approx(Color(0, 0, 0, 0.85))
+		and zone_readout.get_theme_constant("outline_size") == 6,
+		"canvas %s: ZoneReadout giữ 0 px dưới đáy indicator, thẳng hàng phải và giữ nguyên style" % canvas)
+	check(absf(counter.anchor_left - 0.5) <= 0.001 and absf(counter.anchor_right - 0.5) <= 0.001
+		and absf(counter.offset_top - text_margin) <= tol
+		and counter.get_theme_font_size("font_size") == maxi(1, roundi(0.0185 * h))
+		and counter.get_theme_color("font_color").is_equal_approx(Color(1, 0.7, 0.6, 1))
+		and counter.get_theme_color("font_outline_color").is_equal_approx(Color(0, 0, 0, 0.85))
+		and counter.get_theme_constant("outline_size") == 6,
+		"canvas %s: Counter giữ neo 0.5, lề trên 0.0185×h và giữ nguyên style" % canvas)
+	check(absf(banner.anchor_top - 0.72) <= 0.001 and absf(banner.anchor_bottom - 0.72) <= 0.001
+		and banner.get_theme_font_size("font_size") == maxi(1, roundi(0.0222 * h))
+		and banner.get_theme_color("font_color").is_equal_approx(Color(1, 1, 1, 1))
+		and banner.get_theme_color("font_outline_color").is_equal_approx(Color(0, 0, 0, 0.85))
+		and banner.get_theme_constant("outline_size") == 6,
+		"canvas %s: MessageBanner giữ neo 0.72 và giữ nguyên style" % canvas)
+	check(absf(hint.anchor_top - 0.82) <= 0.001 and absf(hint.anchor_bottom - 0.82) <= 0.001
+		and hint.get_theme_font_size("font_size") == maxi(1, roundi(0.0185 * h))
+		and hint.get_theme_color("font_color").is_equal_approx(Color(0.85, 1, 0.8, 1))
+		and hint.get_theme_color("font_outline_color").is_equal_approx(Color(0, 0, 0, 0.85))
+		and hint.get_theme_constant("outline_size") == 6,
+		"canvas %s: Hint giữ neo 0.82 và giữ nguyên style" % canvas)
+
+	hud.call("hide_hint", "Nhấn T để tương tác")
+	hud.call("set_boss_active", false)
 
 
 ## ── [3] check 3 + 4: cụm thanh giấu sau avatar + giật cấp (ADR 0007 / ADR 0004) ─

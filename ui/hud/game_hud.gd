@@ -156,10 +156,10 @@ func refresh_layout() -> void:
 		(_weapon_bar.margin_ratio + _weapon_bar.offset_x_ratio) * h,
 		h / 2.0 + _weapon_bar.offset_y_ratio * h - bar_size.y / 2.0)
 	if _indicator != null:
-		var dn_diameter := day_night_diameter_ratio * h
+		var dn_diameter := roundf(day_night_diameter_ratio * h)
 		_indicator.diameter = dn_diameter
 		_indicator.size = Vector2.ONE * dn_diameter
-		var dn_margin := day_night_margin_ratio * h
+		var dn_margin := roundf(day_night_margin_ratio * h)
 		_indicator.position = Vector2(vp.x - dn_margin - dn_diameter, dn_margin)
 	var boss_size: Vector2 = _boss_bar.apply_viewport_height(h)
 	var boss_margin := _boss_bar.margin_ratio * h
@@ -186,8 +186,8 @@ func refresh_layout() -> void:
 	# đỉnh = lề + đường kính indicator, mép phải = lề indicator. Scene author cùng số ở canvas
 	# cơ sở nên một lần lưu editor không sinh diff (ADR 0004).
 	_zone_readout.add_theme_font_size_override("font_size", maxi(1, roundi(zone_readout_font_ratio * h)))
-	_zone_readout.offset_top = (day_night_margin_ratio + day_night_diameter_ratio) * h
-	_zone_readout.offset_right = -day_night_margin_ratio * h
+	_zone_readout.offset_top = roundf((day_night_margin_ratio + day_night_diameter_ratio) * h)
+	_zone_readout.offset_right = -roundf(day_night_margin_ratio * h)
 
 
 ## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).
