@@ -94,7 +94,19 @@ _Avoid_: flash message, toast, popup
 
 **Hint**:
 The persistent contextual HUD line shown while a condition holds, cleared only by the same text that set it.
-_Avoid_: tip, help text
+_Avoid_: tip, help text, key hints
+
+**Control footer**:
+The static HUD line at the bottom-left edge that lists the keyboard and mouse controls.
+_Avoid_: key hints, footer hint
+
+**Amber counter**:
+The persistent HUD readout showing how much forest amber the player has collected.
+_Avoid_: amber label, score
+
+**Zone readout**:
+The contextual HUD readout beneath the day and night indicator that names the active day-night zone and whether time can be switched there.
+_Avoid_: time label, zone status
 
 **Gauge**:
 A progress readout of a current value against a maximum. The player health bar, ultimate meter, weapon gauge, and boss health bar are gauges.
@@ -104,9 +116,29 @@ _Avoid_: bar, meter (as the umbrella term)
 The part of a gauge that keeps a recently lost value visible before draining away.
 _Avoid_: ghost bar, damage segment
 
+**Ultimate meter**:
+The player gauge showing charge toward the ultimate ability.
+_Avoid_: skill charge bar, ultimate bar
+
+**Weapon gauge**:
+The player gauge showing the resource that powers the active weapon's abilities.
+_Avoid_: weapon mechanic cooldown bar, passive bar
+
+**Frame**:
+A decorative border texture drawn over a HUD component, with a transparent opening for the component's inner content.
+_Avoid_: bezel, border art
+
+**Aperture**:
+The transparent interior opening of a frame, inside which a disc, icon, or gauge is shown.
+_Avoid_: hole, cutout, inner box
+
 **Player avatar**:
 The circular frame showing the active character, Foxy.
 _Avoid_: portrait, icon
+
+**Weapon bar**:
+The vertical column of weapon slots at the left edge of the HUD.
+_Avoid_: tool bar, hotbar
 
 **Weapon slot**:
 A square cell in the weapon bar showing one weapon option.

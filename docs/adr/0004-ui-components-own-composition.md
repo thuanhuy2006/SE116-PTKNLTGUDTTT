@@ -12,7 +12,7 @@ The contract is:
 
 - Inputs: scene overrides, exported ratios and colors, node references assigned by the scene, and display values pushed through public setters (`set_player_health(current, max_val)`, ...) or the `bind_event_source(source)` subscription helper.
 - Outputs: no domain gameplay events. A display component declares no gameplay signal and emits nothing the host must interpret; presentation is the entire output. The one permitted composition output is `layout_changed`, which carries no payload: a composite emits it when an owner-consumed layout parameter changes, so its owner can re-run its own layout. An interactive component exposes only the intrinsic signals of the control it extends (`BaseButton.pressed` for `TexturedActionButton`), never a domain event of its own.
-- Fixed contracts: viewport-height-ratio sizing (ADR 0001), the HP visual standard (colors, damage animation timings), the cluster height relation (gauge column total = avatar diameter), the weapon-slot square ratio, and the boss bar's one-way visibility rules.
+- Fixed contracts: viewport-height-ratio sizing (ADR 0001), the HP visual standard (colors, damage animation timings), the tucked staggered cluster (the gauge column draws behind the avatar, every player gauge starts at the avatar's horizontal center, and the right ends step back by a fixed amount from health bar to ultimate meter to weapon gauge), the weapon-slot square ratio, and the boss bar's one-way visibility rules. ADR 0007 records the frame, aperture, and tucked-gauge decisions behind these contracts.
 
 The host side (`ui/hud/hud_host.gd`) is game code, not a UI component: it may reference `Foxy3D`, `Health`, `DayNight`, and `WeaponHolder` - that is its job. The menu hosts are flow code in the same way (ADR 0006). The boundary applies to the components under `ui/hud/`, `ui/components/`, `ui/title/`, `ui/level_select/`, and `ui/options/`.
 
@@ -22,7 +22,18 @@ A HUD that exists only after `_ready()` is not reviewable, not editable, and not
 
 The legacy pattern in `ui/jungle_hud.gd`, where the entire HUD is assembled in `_ready()` on a `CanvasLayer`, is explicitly not repeated. The objection is to defining UI in code, not to the `CanvasLayer` node when a host scene needs one.
 
-Scene preview values are authored at the base canvas, 1152x648: avatar 71.9928, gauges 180.0144x14.3856, weapon slot 38.4264, boss bar 252.0072, margins 11.988. Those are the same numbers the tool scripts compute at that height, so the authored values and the computed values agree and an editor save of a composite scene produces no diff. They remain the runtime baseline: the component scenes recompute no layout in `_ready` at runtime, and the acceptance suite asserts the authored sizes. The editor preview does recompute, because the components are tool scripts that seed the project viewport height in the editor, so a ratio edit shows immediately. The spec's 1080p numbers survive as conversion notes (`ratio = value / 1080`) and reappear as physical pixels at a 1080p window through the 1.667 canvas scale.
+Scene preview values are authored at the `1152 x 648` reference canvas:
+
+- Screen-edge margins: 25 for the player cluster, day and night indicator, weapon bar, boss bar, and control footer.
+- Player cluster: 366 x 96 at x = 25, y = 25; avatar and day and night indicator 96 x 96.
+- Gauge column: top offset 27 below the cluster top, 3 between gauges, leading inset 48 (half the avatar diameter) hidden behind the avatar frame, right corner radius 3.
+- Player gauges, full tucked size: health bar 318 x 20, ultimate meter 298 x 16, weapon gauge 278 x 16; exposed widths 270 x 20, 250 x 16, and 230 x 16 to the right of the avatar edge at x = 121.
+- Weapon bar: slot 64 x 64, spacing 12, total height 292, vertical offset +5, slots across y = 183..475.
+- Boss bar: 350 x 54 anchored bottom-right; inner gauge 280 x 24 inside the frame aperture.
+- Control footer: x = 25..752 at 1152 px width, bounded 25 left of the boss bar.
+- Amber counter: 11.988 below the player cluster, kept from the earlier layout because it has no counterpart in the reference.
+
+Those are the same numbers the tool scripts compute at that height, so the authored values and the computed values agree and an editor save of a composite scene produces no diff. They remain the runtime baseline: the component scenes recompute no layout in `_ready` at runtime, and the acceptance suite asserts the authored sizes. The editor preview does recompute, because the components are tool scripts that seed the project viewport height in the editor, so a ratio edit shows immediately. These numbers survive in scripts as conversion notes (`ratio = value / 648`) and reappear as physical pixels at a 1080p window through the 1.667 canvas scale.
 
 ## Consequences
 
