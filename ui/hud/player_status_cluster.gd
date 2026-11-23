@@ -23,7 +23,7 @@ signal layout_changed
 ## đúng mặc định đó.
 const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
-@export var avatar_diameter_ratio: float = 0.1111:
+@export var avatar_diameter_ratio: float = 0.148148:
 	set(v):
 		avatar_diameter_ratio = v
 		_reapply_layout()
@@ -57,7 +57,7 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		_reapply_layout()
 ## Chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí cụm, setter không đụng cây
 ## cha. Chỉ phát khi giá trị thực sự đổi để inspector gán lại số cũ không gây churn.
-@export var margin_ratio: float = 0.0185:
+@export var margin_ratio: float = 0.038580:
 	set(v):
 		if v == margin_ratio:
 			return

@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" path="res://ui/components/circular_frame_widget.tscn" id="4_frame"]
 [ext_resource type="PackedScene" path="res://ui/hud/boss_status_bar.tscn" id="5_boss"]
 [ext_resource type="Script" path="res://ui/hud/message_banner.gd" id="6_banner"]
+[ext_resource type="Texture2D" uid="uid://nevs2w6wiuay" path="res://assets/ui/frame-day-night.svg" id="7_frame_dn"]
+[ext_resource type="Texture2D" uid="uid://y5r88okjhopu" path="res://assets/ui/icon-day.svg" id="8_icon_day"]
+[ext_resource type="Texture2D" uid="uid://b3pytb4fyatpk" path="res://assets/ui/icon-night.svg" id="9_icon_night"]
 
 [node name="GameHud" type="Control"]
 layout_mode = 3
@@ -16,16 +19,18 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_hud")
+day_texture = ExtResource("8_icon_day")
+night_texture = ExtResource("9_icon_night")
 indicator_path = NodePath("DayNightIndicator")
 
 [node name="PlayerCluster" parent="." instance=ExtResource("2_cluster")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 0
-offset_left = 11.988
-offset_top = 11.988
-offset_right = 273.5856
-offset_bottom = 83.9808
+offset_left = 25.0
+offset_top = 25.0
+offset_right = 310.6048
+offset_bottom = 121.0
 
 [node name="WeaponBar" parent="." instance=ExtResource("3_bar")]
 unique_name_in_owner = true
@@ -44,10 +49,13 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -83.980835
-offset_top = 11.988
-offset_right = -11.988037
-offset_bottom = 83.9808
+offset_left = -121.0
+offset_top = 25.0
+offset_right = -25.0
+offset_bottom = 121.0
+frame_texture = ExtResource("7_frame_dn")
+aperture_ratio = 0.6875
+overbleed_ratio = 0.01
 fallback_color = Color(0.960784, 0.65098, 0.137255, 1)
 
 [node name="ZoneReadout" type="Label" parent="."]
@@ -57,10 +65,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -331.988
-offset_top = 83.9808
-offset_right = -11.988
-offset_bottom = 123.9808
+offset_left = -345.0
+offset_top = 121.0
+offset_right = -25.0
+offset_bottom = 161.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.95, 0.7, 1)
@@ -160,10 +168,10 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 1
 anchors_preset = 0
-offset_left = 11.988
-offset_top = 95.9688
-offset_right = 311.988
-offset_bottom = 123.9688
+offset_left = 25.0
+offset_top = 132.988
+offset_right = 325.0
+offset_bottom = 160.988
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)

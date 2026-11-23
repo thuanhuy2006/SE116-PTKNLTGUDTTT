@@ -239,7 +239,7 @@ func _section_authored_preview() -> void:
 		_report_and_quit()
 		return
 
-	print("    [1a] cluster: avatar hồng 'Foxy' + cột ba gauge 180.0144x14.3856, separation 14")
+	print("    [1a] cluster: avatar hồng 'Foxy' trong khung SVG 96x96 + cột ba gauge 180.0144x14.3856, separation 26")
 	var cluster := cluster_packed.instantiate() as Control
 	root.add_child(cluster)
 	await frames(2)
@@ -251,17 +251,30 @@ func _section_authored_preview() -> void:
 	check(all_valid([avatar, column, health, ultimate, weapon_gauge]),
 		"cluster: Avatar + GaugeColumn + ba gauge tồn tại")
 	check(avatar.scene_file_path == FRAME_SCENE, "Avatar là instance circular_frame_widget.tscn")
-	check(avatar.size.is_equal_approx(Vector2(71.9928, 71.9928)),
-		"avatar preview 71.9928x71.9928 (thực tế %s)" % avatar.size)
+	check(avatar.size.is_equal_approx(Vector2(96.0, 96.0)),
+		"avatar preview 96x96 (thực tế %s)" % avatar.size)
+	var avatar_frame_tex: Texture2D = avatar.get("frame_texture")
+	check(avatar_frame_tex != null and avatar_frame_tex.resource_path == "res://assets/ui/frame-player.svg",
+		"avatar gắn frame-player.svg")
+	check(absf(float(avatar.get("aperture_ratio")) - 0.640625) <= 0.0001
+		and absf(float(avatar.get("overbleed_ratio")) - 0.01) <= 0.0001,
+		"avatar aperture_ratio 0.640625 + overbleed_ratio 0.01")
 	check(avatar.get("fallback_color").is_equal_approx(Color("#E8A0BF")), "avatar fallback_color #E8A0BF")
-	var avatar_circle := avatar.get_node("Circle") as Panel
-	var avatar_style := avatar_circle.get_theme_stylebox("panel") as StyleBoxFlat
+	var avatar_clip := avatar.get_node_or_null("ApertureClip") as Panel
+	var avatar_circle := avatar.get_node_or_null("ApertureClip/Circle") as Panel
+	var avatar_frame := avatar.get_node_or_null("Frame") as TextureRect
+	check(all_valid([avatar_clip, avatar_circle, avatar_frame])
+		and avatar_clip.clip_children == CanvasItem.CLIP_CHILDREN_ONLY
+		and avatar_circle.visible and avatar_frame.visible,
+		"avatar ApertureClip CLIP_CHILDREN_ONLY + Circle dự phòng hiện + Frame hiện")
+	var avatar_style := avatar_circle.get_theme_stylebox("panel") as StyleBoxFlat if avatar_circle != null else null
 	check(avatar_style != null and avatar_style.bg_color.is_equal_approx(Color("#E8A0BF")),
 		"avatar đĩa tròn màu #E8A0BF (stylebox dựng lại từ export)")
 	check(avatar.get("caption") == "Foxy", "avatar caption 'Foxy'")
-	var avatar_caption := avatar.get_node("Caption") as Label
-	check(avatar_caption.visible and avatar_caption.text == "Foxy", "caption 'Foxy' hiện (chưa có ảnh)")
-	check(column.get_theme_constant("separation") == 14, "GaugeColumn separation authored 14")
+	var avatar_caption := avatar.get_node_or_null("ApertureClip/Caption") as Label
+	check(avatar_caption != null and avatar_caption.visible and avatar_caption.text == "Foxy",
+		"caption 'Foxy' hiện (chưa có ảnh)")
+	check(column.get_theme_constant("separation") == 26, "GaugeColumn separation authored 26")
 	check(health.get("value") == 100.0 and health.get("max_value") == 100.0, "HealthBar authored 100/100")
 	check((health.get_node("Value") as Label).text == "100 / 100", "HealthBar readout '100 / 100'")
 	check(ultimate.get("value") == 0.0 and ultimate.get("max_value") == 100.0, "UltimateMeter authored 0/100")
@@ -361,11 +374,32 @@ func _section_authored_preview() -> void:
 		check(bar_child.scene_file_path == BAR_SCENE, "WeaponBar giữ scene weapon_bar.tscn")
 		check(indicator.scene_file_path == FRAME_SCENE, "DayNightIndicator giữ scene circular_frame_widget.tscn")
 		check(boss_child.scene_file_path == BOSS_SCENE, "BossBar giữ scene boss_status_bar.tscn")
-		var ind_style := (indicator.get_node("Circle") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+		var ind_circle := indicator.get_node_or_null("ApertureClip/Circle") as Panel
+		var ind_style := ind_circle.get_theme_stylebox("panel") as StyleBoxFlat if ind_circle != null else null
 		check(ind_style != null and ind_style.bg_color.is_equal_approx(Color("#F5A623")),
 			"DayNightIndicator authored #F5A623 (day_color đẩy lúc _ready)")
-		check(indicator.get("caption") == "" and not (indicator.get_node("Caption") as Label).visible,
+		check(ind_circle != null and not ind_circle.visible,
+			"DayNightIndicator có texture ngày/đêm → đĩa dự phòng Circle ẩn")
+		var ind_frame_tex: Texture2D = indicator.get("frame_texture")
+		check(ind_frame_tex != null and ind_frame_tex.resource_path == "res://assets/ui/frame-day-night.svg",
+			"DayNightIndicator gắn frame-day-night.svg")
+		check(absf(indicator.size.x - 96.0) <= 0.5 and absf(indicator.position.x - 1031.0) <= 0.5
+			and absf(indicator.position.y - 25.0) <= 0.5,
+			"DayNightIndicator 96x96 tại lề 25 phải-trên (pos=%s size=%s)" % [indicator.position, indicator.size])
+		var ind_pivot := indicator.get_node_or_null("ApertureClip/DialPivot") as Control
+		check(ind_pivot != null and ind_pivot.visible and absf(ind_pivot.rotation_degrees) <= 0.01,
+			"DayNightIndicator khởi đầu snap pha ngày (DialPivot 0 deg)")
+		var ind_caption := indicator.get_node_or_null("ApertureClip/Caption") as Label
+		check(indicator.get("caption") == "" and ind_caption != null and not ind_caption.visible,
 			"DayNightIndicator caption rỗng → Caption ẩn")
+		var zone_readout := hud.get_node_or_null("%ZoneReadout") as Label
+		var amber := hud.get_node_or_null("%Amber") as Label
+		check(zone_readout != null and absf(zone_readout.offset_top - 121.0) <= 0.1
+			and absf(zone_readout.offset_right + 25.0) <= 0.1,
+			"ZoneReadout giữ 0 px dưới indicator ở 648p (top=121, right=-25)")
+		check(amber != null and absf(amber.offset_left - 25.0) <= 0.1
+			and absf(amber.offset_top - 132.988) <= 0.1,
+			"Amber thẳng hàng trái PlayerCluster (x=25) và giữ khoảng cách 11.988 px dưới cụm (y=132.988)")
 		check(not boss_child.visible, "BossBar ẩn trong game_hud")
 		# Trạng thái sáng ban đầu authored trong scene (check 1: "Sword highlighted"):
 		# game_hud khởi tạo xong (_ready đã chạy) — SlotSword sáng, ba ô còn lại normal.
@@ -429,10 +463,10 @@ func _section_authored_preview() -> void:
 ## 1536x648 (21:9 — cùng chiều cao 648 nên cùng hàng giá trị, bảng mapping canvas của plan).
 func _section_ratio_sizing_anchors() -> void:
 	var spec_rows := {
-		Vector2i(1920, 1080): {"avatar": 120.0, "gauge": Vector2(300.0, 24.0), "slot": 106.6662, "margin": 20.0},
-		Vector2i(1152, 648): {"avatar": 72.0, "gauge": Vector2(180.0, 14.4), "slot": 64.0, "margin": 12.0},
-		Vector2i(1152, 864): {"avatar": 96.0, "gauge": Vector2(240.0, 19.2), "slot": 85.333, "margin": 16.0},
-		Vector2i(1536, 648): {"avatar": 72.0, "gauge": Vector2(180.0, 14.4), "slot": 64.0, "margin": 12.0},
+		Vector2i(1920, 1080): {"avatar": 160.0, "gauge": Vector2(300.0, 24.0), "slot": 106.6662, "margin": 20.0, "framed_margin": 41.6664},
+		Vector2i(1152, 648): {"avatar": 96.0, "gauge": Vector2(180.0, 14.4), "slot": 64.0, "margin": 12.0, "framed_margin": 25.0},
+		Vector2i(1152, 864): {"avatar": 128.0, "gauge": Vector2(240.0, 19.2), "slot": 85.333, "margin": 16.0, "framed_margin": 33.3331},
+		Vector2i(1536, 648): {"avatar": 96.0, "gauge": Vector2(180.0, 14.4), "slot": 64.0, "margin": 12.0, "framed_margin": 25.0},
 	}
 	var measured := {}  # canvas -> số đo để đối chiếu tăng vào trong giữa hai canvas cùng bề rộng
 	for canvas: Vector2i in [Vector2i(1920, 1080), Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1536, 648)]:
@@ -473,11 +507,11 @@ func _section_ratio_sizing_anchors() -> void:
 		_report_and_quit()
 		return
 	var avatar := (hud.get_node("PlayerCluster") as Control).get_node("Avatar") as Control
-	check(absf(avatar.size.x - 72.0) <= 1.0,
-		"trước resize: avatar ≈ 72 (thực tế %.2f)" % avatar.size.x)
+	check(absf(avatar.size.x - 96.0) <= 1.0,
+		"trước resize: avatar ≈ 96 (thực tế %.2f)" % avatar.size.x)
 	await _set_canvas(1920, 1080)
-	check(absf(avatar.size.x - 120.0) <= 1.0,
-		"sau resize cùng instance: avatar tính lại ≈ 120 (thực tế %.2f)" % avatar.size.x)
+	check(absf(avatar.size.x - 160.0) <= 1.0,
+		"sau resize cùng instance: avatar tính lại ≈ 160 (thực tế %.2f)" % avatar.size.x)
 	hud.free()
 	await _set_canvas(1152, 648)
 
@@ -495,6 +529,7 @@ func _check_canvas(hud: Control, canvas: Vector2i, spec: Dictionary, measured: D
 	var boss := hud.get_node("BossBar") as Control
 	var avatar := cluster.get_node("Avatar") as Control
 	var margin: float = spec["margin"]
+	var framed_margin: float = spec["framed_margin"]
 
 	var gauge_ok := true
 	for prop in ["health_bar", "ultimate_meter", "weapon_gauge"]:
@@ -509,11 +544,11 @@ func _check_canvas(hud: Control, canvas: Vector2i, spec: Dictionary, measured: D
 	var slot := bar.get_node("Slots/SlotSword") as Control
 	check(absf(slot.custom_minimum_size.x - spec["slot"]) <= tol,
 		"canvas %s: slot ≈ %.1f (thực tế %.2f)" % [canvas, spec["slot"], slot.custom_minimum_size.x])
-	check(absf(cluster.position.x - margin) <= tol and absf(cluster.position.y - margin) <= tol,
-		"canvas %s: cluster top-left margin ≈ %.1f (thực tế %s)" % [canvas, margin, cluster.position])
-	check(absf(indicator.position.y - margin) <= tol
-		and absf((indicator.position.x + indicator.size.x) - (w - margin)) <= tol,
-		"canvas %s: indicator top-right (mép phải cách mép %.1f)" % [canvas, margin])
+	check(absf(cluster.position.x - framed_margin) <= tol and absf(cluster.position.y - framed_margin) <= tol,
+		"canvas %s: cluster top-left margin ≈ %.1f (thực tế %s)" % [canvas, framed_margin, cluster.position])
+	check(absf(indicator.position.y - framed_margin) <= tol
+		and absf((indicator.position.x + indicator.size.x) - (w - framed_margin)) <= tol,
+		"canvas %s: indicator top-right (mép phải cách mép %.1f)" % [canvas, framed_margin])
 	var boss_margin := 0.038580 * h
 	check(absf(boss.position.y + boss.size.y - (h - boss_margin)) <= tol
 		and absf((boss.position.x + boss.size.x) - (w - boss_margin)) <= tol,
@@ -575,7 +610,7 @@ func _section_cluster_harmony_overflow() -> void:
 	var column_mid := column.position.y + column.size.y / 2.0
 	check(absf(avatar_mid - column_mid) <= 0.5,
 		"midpoint avatar (%.2f) == midpoint cột (%.2f)" % [avatar_mid, column_mid])
-	check(column.get_theme_constant("separation") == 24, "spacing giải = 24")
+	check(column.get_theme_constant("separation") == 44, "spacing giải = 44")
 	cluster.free()
 
 	print("    [3b] overflow: diameter ratio 0.0556 → spacing sàn 4, cột ≈ 80, căn giữa avatar")
@@ -720,24 +755,44 @@ func _section_day_night() -> void:
 		return
 	var cluster := hud.get_node("PlayerCluster") as Control
 	var indicator := hud.get_node("DayNightIndicator") as Control
-	var circle := indicator.get_node("Circle") as Panel
-	var caption := indicator.get_node("Caption") as Label
+	var clip := indicator.get_node("ApertureClip") as Panel
+	var circle := indicator.get_node("ApertureClip/Circle") as Panel
+	var dial_pivot := indicator.get_node("ApertureClip/DialPivot") as Control
+	var caption := indicator.get_node("ApertureClip/Caption") as Label
 
 	check(indicator.visible, "indicator LUÔN hiện (mặc định, zone-agnostic)")
 	check(hud.get("day_night_diameter_ratio") == cluster.get("avatar_diameter_ratio"),
-		"day_night_diameter_ratio mặc định == avatar_diameter_ratio (cả hai 0.1111)")
+		"day_night_diameter_ratio mặc định == avatar_diameter_ratio (cả hai 0.148148)")
 	var avatar := cluster.get_node("Avatar") as Control
 	check(absf(indicator.size.x - avatar.size.x) <= 0.5,
 		"đường kính đo được bằng avatar (%.2f vs %.2f)" % [indicator.size.x, avatar.size.x])
-	hud.call("set_day_phase", true)
-	var style := circle.get_theme_stylebox("panel") as StyleBoxFlat
-	check(style != null and style.bg_color.is_equal_approx(Color("#F5A623")), "set_day_phase(true) → #F5A623")
+	check(clip.clip_children == CanvasItem.CLIP_CHILDREN_ONLY,
+		"DayNightIndicator cắt vòng tròn theo lỗ mở CLIP_CHILDREN_ONLY")
+	check(dial_pivot.visible and absf(dial_pivot.rotation_degrees) <= 0.01 and not circle.visible,
+		"khởi tạo có texture: DialPivot snap 0 deg, ẩn đĩa màu dự phòng")
+
 	hud.call("set_day_phase", false)
+	await frames(25)
+	check(absf(dial_pivot.rotation_degrees + 180.0) <= 0.5,
+		"set_day_phase(false) → DialPivot xoay ngược chiều kim đồng hồ tới -180 deg (thực tế %.2f)"
+			% dial_pivot.rotation_degrees)
+	var style := circle.get_theme_stylebox("panel") as StyleBoxFlat
+	check(style != null and style.bg_color.is_equal_approx(Color("#1A2B4C")), "set_day_phase(false) → fallback #1A2B4C")
+	hud.call("set_day_phase", true)
+	await frames(25)
+	check(absf(dial_pivot.rotation_degrees) <= 0.5,
+		"set_day_phase(true) → DialPivot xoay tiếp về 0 deg (thực tế %.2f)" % dial_pivot.rotation_degrees)
 	style = circle.get_theme_stylebox("panel") as StyleBoxFlat
-	check(style != null and style.bg_color.is_equal_approx(Color("#1A2B4C")), "set_day_phase(false) → #1A2B4C")
+	check(style != null and style.bg_color.is_equal_approx(Color("#F5A623")), "set_day_phase(true) → fallback #F5A623")
+
+	# Xóa texture → rơi ngay về đĩa màu dự phòng, không tween.
+	hud.set("day_texture", null)
+	hud.set("night_texture", null)
+	hud.call("set_day_phase", false)
+	check(circle.visible and not dial_pivot.visible, "xóa texture → Circle hiện, DialPivot ẩn")
 	check(not caption.visible, "không caption hiện (indicator caption rỗng)")
-	var margin := 0.0185 * 1080.0
-	var diameter := 0.1111 * 1080.0
+	var margin := 0.038580 * 1080.0
+	var diameter := 0.148148 * 1080.0
 	check(absf(indicator.position.x - (1152.0 - margin - diameter)) <= 1.0
 		and absf(indicator.position.y - margin) <= 1.0,
 		"indicator top-right margin ≈ %.1f (thực tế %s)" % [margin, indicator.position])
@@ -813,7 +868,7 @@ func _section_contract() -> void:
 	var health := cluster.get("health_bar") as Control
 	var boss := hud.get_node("BossBar") as Control
 	var circle_of := func() -> StyleBoxFlat:
-		return (hud.get_node("DayNightIndicator").get_node("Circle") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+		return (hud.get_node("DayNightIndicator/ApertureClip/Circle") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
 
 	# [7a] Stub đủ 7 signal: bind trả 7 và đẩy được hiển thị.
 	var full := FullSource.new()
@@ -1105,23 +1160,29 @@ func _section_host_wiring() -> void:
 	check((health_gauge.get_node("Value") as Label).text == "%d / %d" % [int(hp), int(max_hp)],
 		"readout cập nhật '%d / %d'" % [int(hp), int(max_hp)])
 
-	print("    [10e] DayNight.set_night thật → host ĐẢO CỰC → indicator đổi màu")
+	print("    [10e] DayNight.set_night thật → host ĐẢO CỰC → indicator đổi màu & xoay dial")
 	var dn := root.get_node("DayNight")
-	var circle := (hud.get_node("DayNightIndicator") as Control).get_node("Circle") as Panel
+	var indicator_node := hud.get_node("DayNightIndicator") as Control
+	var circle := indicator_node.get_node("ApertureClip/Circle") as Panel
+	var dial_pivot := indicator_node.get_node("ApertureClip/DialPivot") as Control
 	dn.call("set_night", true)
-	await frames(50)  # warning_time 0.5s (~30 khung) + cooldown 0.2s (~12 khung) + biên
+	await frames(75)  # warning_time 0.5s (~30 khung) + cooldown 0.2s (~12 khung) + tween 0.35s (~21 khung) + biên
 	check(dn.get("is_night") == true, "DayNight.is_night == true sau set_night(true)")
 	var night_style := circle.get_theme_stylebox("panel") as StyleBoxFlat
 	check(night_style != null and night_style.bg_color.is_equal_approx(Color("#1A2B4C")),
 		"host đảo cực: is_night=true → set_day_phase(false) → #1A2B4C (thực tế %s)"
 			% [night_style.bg_color if night_style != null else Color()])
+	check(absf(dial_pivot.rotation_degrees + 180.0) <= 0.5,
+		"host đảo cực: is_night=true → DialPivot dừng ở -180 deg (thực tế %.2f)" % dial_pivot.rotation_degrees)
 	dn.call("set_night", false)
-	await frames(50)  # hoàn tác: trả autoload về NGÀY — trạng thái toàn cục dùng chung
+	await frames(75)  # hoàn tác: trả autoload về NGÀY — trạng thái toàn cục dùng chung
 	check(dn.get("is_night") == false, "DayNight.is_night == false — trạng thái ngày đã khôi phục")
 	var day_style := circle.get_theme_stylebox("panel") as StyleBoxFlat
 	check(day_style != null and day_style.bg_color.is_equal_approx(Color("#F5A623")),
 		"host đảo cực: is_night=false → set_day_phase(true) → #F5A623 (thực tế %s)"
 			% [day_style.bg_color if day_style != null else Color()])
+	check(absf(dial_pivot.rotation_degrees) <= 0.5,
+		"host đảo cực: is_night=false → DialPivot trở về 0 deg (thực tế %.2f)" % dial_pivot.rotation_degrees)
 
 	check(not boss.visible, "boss vẫn ẩn tới cuối — không nguồn nào chạm boss")
 

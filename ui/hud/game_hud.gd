@@ -24,11 +24,11 @@ const TEXT_MARGIN_RATIO := 0.0185
 ## Lề trái/đáy và khoảng cách tới thanh boss của Control footer (25 px @ 648p).
 const FOOTER_MARGIN_RATIO := 0.038580
 
-@export var day_night_diameter_ratio: float = 0.1111:
+@export var day_night_diameter_ratio: float = 0.148148:
 	set(v):
 		day_night_diameter_ratio = v
 		refresh_layout()
-@export var day_night_margin_ratio: float = 0.0185:
+@export var day_night_margin_ratio: float = 0.038580:
 	set(v):
 		day_night_margin_ratio = v
 		refresh_layout()
@@ -125,8 +125,8 @@ func _ready() -> void:
 	resized.connect(refresh_layout)
 	_connect_composite_layout_signals()
 	refresh_layout()
-	# Đẩy trạng thái tĩnh lúc khởi động: phase ngày mặc định (is_night bắt đầu false phía game).
-	set_day_phase(true)
+	# Đẩy trạng thái tĩnh lúc khởi động (snap ngay, không xoay giữa chừng lúc mở màn).
+	_apply_day_phase(false)
 
 
 ## Nối `layout_changed` của ba composite vào refresh_layout (ADR 0004 Rule 1): con báo lên
@@ -177,10 +177,10 @@ func refresh_layout() -> void:
 	_footer.offset_bottom = -footer_margin
 	_footer.offset_right = maxf(footer_margin + 1.0, _boss_bar.position.x - footer_margin)
 	_footer.offset_top = -footer_margin
-	# Counter hổ phách: cỡ chữ theo tỷ lệ; vị trí dưới cụm trái-trên (parity legacy
-	# "_amber" trên-trái nhưng cụm PlayerCluster chiếm chỗ) — đọc rect ĐÃ giải của cụm cùng lề.
+	# Counter hổ phách: cỡ chữ theo tỷ lệ; thẳng hàng mép trái cụm PlayerCluster và giữ
+	# khoảng cách dọc TEXT_MARGIN_RATIO dưới đáy cụm.
 	_amber.add_theme_font_size_override("font_size", maxi(1, roundi(amber_font_ratio * h)))
-	_amber.offset_left = TEXT_MARGIN_RATIO * h
+	_amber.offset_left = _cluster.margin_ratio * h
 	_amber.offset_top = _cluster.position.y + _cluster.size.y + TEXT_MARGIN_RATIO * h
 	# Vùng đọc khu ngày-đêm: cỡ chữ theo tỷ lệ chiều cao; neo dưới vòng ngày-đêm —
 	# đỉnh = lề + đường kính indicator, mép phải = lề indicator. Scene author cùng số ở canvas
@@ -226,23 +226,21 @@ func _apply_active_weapon_color() -> void:
 
 
 ## Đẩy diện mạo phase vào indicator; cực tín hiệu: nguồn game phát is_night, setter nhận
-## is_day — máy chủ đảo trước khi gọi.
+## is_day — máy chủ đảo trước khi gọi. Chỉ bật hoạt ảnh xoay khi phase thực sự đổi.
 func set_day_phase(is_day: bool) -> void:
+	var changed := is_day != _is_day
 	_is_day = is_day
-	_apply_day_phase()
+	_apply_day_phase(changed)
 
 
 ## Áp diện mạo của phase đang nhớ; guard null để setter màu/texture và indicator_path chạy
 ## được trước khi đường dẫn resolve (hoặc khi đường dẫn trống).
-func _apply_day_phase() -> void:
+func _apply_day_phase(animate: bool = false) -> void:
 	if _indicator == null:
 		return
-	if _is_day:
-		_indicator.texture = day_texture
-		_indicator.fallback_color = day_color
-	else:
-		_indicator.texture = night_texture
-		_indicator.fallback_color = night_color
+	_indicator.fallback_color = day_color if _is_day else night_color
+	_indicator.set_dial_textures(day_texture, night_texture)
+	_indicator.set_dial_index(0 if _is_day else 1, animate)
 
 
 ## Giải node indicator từ indicator_path do scene gán; null khi chưa vào tree hoặc đường dẫn

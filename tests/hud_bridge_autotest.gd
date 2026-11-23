@@ -331,9 +331,9 @@ func _run() -> void:
 	check(not readout.visible and readout.text == "",
 		"chưa có zone trong group → readout ẨN ngay từ poll đầu")
 	check(readout.get_theme_font_size("font_size") == 13
-		and absf(readout.offset_top - 83.9808) <= 0.01
-		and absf(readout.offset_right + 11.988) <= 0.01,
-		"runtime giải đúng tỷ lệ chiều cao: font 13, đỉnh dưới vòng 83.9808, mép phải -11.988")
+		and absf(readout.offset_top - 121.0) <= 0.01
+		and absf(readout.offset_right + 25.0) <= 0.01,
+		"runtime giải đúng tỷ lệ chiều cao: font 13, đỉnh dưới vòng 121.0, mép phải -25.0")
 	# Số AUTHORED trong .tscn phải trùng số tool script tính ở canvas cơ sở (ADR 0004) — nếu
 	# author khác số tính, một lần lưu scene trong editor sinh diff layout churn.
 	var zone_section := ""
@@ -344,8 +344,8 @@ func _run() -> void:
 		elif capturing:
 			zone_section += raw_line + "\n"
 	check(zone_section.contains("visible = false")
-		and zone_section.contains("offset_top = 83.9808")
-		and zone_section.contains("offset_right = -11.988")
+		and zone_section.contains("offset_top = 121.0")
+		and zone_section.contains("offset_right = -25.0")
 		and zone_section.contains("theme_override_font_sizes/font_size = 13"),
 		".tscn author đúng số canvas cơ sở cho ZoneReadout (ẩn sẵn, lưu editor không churn)")
 	var zone_stub: Node = (load(STUB_ZONE_GD) as Script).new()

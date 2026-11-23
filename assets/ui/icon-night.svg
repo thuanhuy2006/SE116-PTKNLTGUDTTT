@@ -11,21 +11,23 @@
     </radialGradient>
   </defs>
 
-  <!-- Sculpted Crescent Moon -->
-  <path d="M 74,20 A 44,44 0 1,0 104,96 A 35,35 0 1,1 74,20 Z" fill="url(#moon-silver)" stroke="#26416B" stroke-width="2" stroke-linejoin="round" />
+  <g transform="translate(-5, 0)">
+    <!-- Sculpted Crescent Moon -->
+    <path d="M 74,20 A 44,44 0 1,0 104,96 A 35,35 0 1,1 74,20 Z" fill="url(#moon-silver)" stroke="#26416B" stroke-width="2" stroke-linejoin="round" />
 
-  <!-- Subtle Lunar Crater Accents -->
-  <circle cx="42" cy="54" r="5" fill="#769BC9" opacity="0.45" />
-  <circle cx="38" cy="74" r="3.5" fill="#769BC9" opacity="0.45" />
-  <circle cx="52" cy="88" r="4.5" fill="#769BC9" opacity="0.4" />
+    <!-- Subtle Lunar Crater Accents -->
+    <circle cx="42" cy="54" r="5" fill="#769BC9" opacity="0.45" />
+    <circle cx="38" cy="74" r="3.5" fill="#769BC9" opacity="0.45" />
+    <circle cx="52" cy="88" r="4.5" fill="#769BC9" opacity="0.4" />
 
-  <!-- Four-Point Celestial Stars -->
-  <polygon points="84,34 87,43 96,46 87,49 84,58 81,49 72,46 81,43" fill="url(#star-glow)" />
-  <polygon points="98,58 100,64 106,66 100,68 98,74 96,68 90,66 96,64" fill="url(#star-glow)" />
-  <polygon points="78,68 80,73 85,75 80,77 78,82 76,77 71,75 76,73" fill="url(#star-glow)" />
+    <!-- Four-Point Celestial Stars -->
+    <polygon points="84,34 87,43 96,46 87,49 84,58 81,49 72,46 81,43" fill="url(#star-glow)" />
+    <polygon points="98,58 100,64 106,66 100,68 98,74 96,68 90,66 96,64" fill="url(#star-glow)" />
+    <polygon points="78,68 80,73 85,75 80,77 78,82 76,77 71,75 76,73" fill="url(#star-glow)" />
 
-  <!-- Starlight Specks -->
-  <circle cx="68" cy="36" r="1.8" fill="#DCEBFF" />
-  <circle cx="104" cy="40" r="1.5" fill="#DCEBFF" />
-  <circle cx="92" cy="84" r="1.8" fill="#DCEBFF" />
+    <!-- Starlight Specks -->
+    <circle cx="68" cy="36" r="1.8" fill="#DCEBFF" />
+    <circle cx="104" cy="40" r="1.5" fill="#DCEBFF" />
+    <circle cx="92" cy="84" r="1.8" fill="#DCEBFF" />
+  </g>
 </svg>
