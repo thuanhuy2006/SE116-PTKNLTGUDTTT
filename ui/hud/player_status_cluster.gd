@@ -2,17 +2,17 @@
 class_name PlayerStatusCluster
 extends Control
 
-## Cụm trạng thái người chơi (trên-trái): avatar tròn + cột ba gauge. Toàn bộ kích thước là
-## tỷ lệ chiều cao viewport (ADR 0001), giải trong apply_viewport_height; GameHud gọi hàm này
-## và đặt vị trí cụm theo margin_ratio. Quan hệ chiều cao: tổng cột gauge = đường kính avatar;
-## spacing có sàn tối thiểu — khi cột vượt đường kính, cột tràn ĐỐI XỨNG quanh midpoint avatar,
-## không co nhỏ gauge (khoảng cách vẫn ≥ sàn).
-## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
+## Cụm trạng thái người chơi (trên-trái): cột ba gauge giấu đầu sau avatar tròn theo bậc
+## giật cấp (ADR 0007). Toàn bộ kích thước là tỷ lệ chiều cao viewport (ADR 0001, ratio =
+## value / 648), giải trong apply_viewport_height; GameHud gọi hàm này và đặt vị trí cụm
+## theo margin_ratio. Cột gauge vẽ trước avatar (phía sau khung), bắt đầu ở tâm ngang avatar
+## (leading_inset = 0.5 × đường kính), giật bậc chiều rộng từ thanh trên xuống thanh dưới.
+## Đặc tả nguồn: ADR 0001 + ADR 0004 + ADR 0007.
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview cụm khi mở
 ## đứng riêng; runtime không giải layout trong _ready, GameHud vẫn đẩy apply_viewport_height.
-## Setter của tỷ lệ/hình dạng giải lại ngay từ chiều cao đã lưu; margin_ratio chỉ lưu và phát
-## layout_changed để GameHud tự giải lại vị trí.
+## Setter của tỷ lệ/hình dạng giải lại ngay từ chiều cao đã lưu và phát layout_changed khi
+## kích thước cụm có thể đổi; margin_ratio chỉ lưu và phát layout_changed để GameHud đặt lại.
 
 ## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi; không mang dữ liệu
 ## (ADR 0004 Rule 1).
@@ -25,8 +25,11 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
 @export var avatar_diameter_ratio: float = 0.148148:
 	set(v):
+		if v == avatar_diameter_ratio:
+			return
 		avatar_diameter_ratio = v
 		_reapply_layout()
+		layout_changed.emit()
 @export var avatar_texture: Texture2D = null:
 	set(v):
 		avatar_texture = v
@@ -39,22 +42,72 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 	set(v):
 		avatar_caption = v
 		_reapply_layout()
-@export var gauge_width_ratio: float = 0.2778:
+## Độ dịch đỉnh cột thanh xuống từ mép trên cụm (27 / 648).
+@export var column_top_offset_ratio: float = 0.041667:
 	set(v):
-		gauge_width_ratio = v
+		if v == column_top_offset_ratio:
+			return
+		column_top_offset_ratio = v
 		_reapply_layout()
-@export var gauge_height_ratio: float = 0.0222:
+		layout_changed.emit()
+## Khoảng cách dọc giữa ba thanh (3 / 648).
+@export var gauge_spacing_ratio: float = 0.004630:
 	set(v):
-		gauge_height_ratio = v
+		if v == gauge_spacing_ratio:
+			return
+		gauge_spacing_ratio = v
 		_reapply_layout()
-@export var min_gauge_spacing_ratio: float = 0.0037:
+		layout_changed.emit()
+## Bán kính bo góc phải các thanh theo chiều cao viewport (3 / 648).
+@export var right_corner_radius_ratio: float = 0.004630:
 	set(v):
-		min_gauge_spacing_ratio = v
+		right_corner_radius_ratio = v
 		_reapply_layout()
-@export var avatar_gap_ratio: float = 0.0148:
+## Kích thước đầy đủ (gồm đoạn giấu) của thanh sức khỏe (318 x 20 @ 648p).
+@export var health_width_ratio: float = 0.490741:
 	set(v):
-		avatar_gap_ratio = v
+		if v == health_width_ratio:
+			return
+		health_width_ratio = v
 		_reapply_layout()
+		layout_changed.emit()
+@export var health_height_ratio: float = 0.030864:
+	set(v):
+		if v == health_height_ratio:
+			return
+		health_height_ratio = v
+		_reapply_layout()
+		layout_changed.emit()
+## Kích thước đầy đủ của thanh năng lượng tối thượng (298 x 16 @ 648p).
+@export var ultimate_width_ratio: float = 0.459877:
+	set(v):
+		if v == ultimate_width_ratio:
+			return
+		ultimate_width_ratio = v
+		_reapply_layout()
+		layout_changed.emit()
+@export var ultimate_height_ratio: float = 0.024691:
+	set(v):
+		if v == ultimate_height_ratio:
+			return
+		ultimate_height_ratio = v
+		_reapply_layout()
+		layout_changed.emit()
+## Kích thước đầy đủ của thanh tài nguyên vũ khí (278 x 16 @ 648p).
+@export var weapon_width_ratio: float = 0.429012:
+	set(v):
+		if v == weapon_width_ratio:
+			return
+		weapon_width_ratio = v
+		_reapply_layout()
+		layout_changed.emit()
+@export var weapon_height_ratio: float = 0.024691:
+	set(v):
+		if v == weapon_height_ratio:
+			return
+		weapon_height_ratio = v
+		_reapply_layout()
+		layout_changed.emit()
 ## Chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí cụm, setter không đụng cây
 ## cha. Chỉ phát khi giá trị thực sự đổi để inspector gán lại số cũ không gây churn.
 @export var margin_ratio: float = 0.038580:
@@ -107,30 +160,48 @@ func _ready() -> void:
 		apply_viewport_height(float(ProjectSettings.get_setting(VIEWPORT_HEIGHT_SETTING)))
 
 
-## Giải tỷ lệ ra canvas units rồi dựng hình học: avatar + cột gauge, spacing, content rect.
+## Giải tỷ lệ ra canvas units rồi dựng hình học: avatar + cột ba thanh giấu đầu giật cấp.
+## Làm tròn tới đơn vị canvas nguyên để VBoxContainer không làm tròn trần lệch 1 px và giữ
+## khớp tuyệt đối với số preview authored ở 648p (không sinh diff khi mở/lưu trong editor).
 func apply_viewport_height(h: float) -> void:
 	_viewport_height = h
-	var d := avatar_diameter_ratio * h
-	var w := gauge_width_ratio * h
-	var hgt := gauge_height_ratio * h
-	var min_spacing := min_gauge_spacing_ratio * h
-	var gap := avatar_gap_ratio * h
-	var spacing := maxf(min_spacing, (d - 3.0 * hgt) / 2.0)
-	var column_height := 3.0 * hgt + 2.0 * spacing
+	var d := roundf(avatar_diameter_ratio * h)
+	var tuck := d * 0.5
+	var col_top := roundf(column_top_offset_ratio * h)
+	var spacing := roundi(gauge_spacing_ratio * h)
+	var corner_r := roundf(right_corner_radius_ratio * h)
+	var hw := roundf(health_width_ratio * h)
+	var hh := roundf(health_height_ratio * h)
+	var uw := roundf(ultimate_width_ratio * h)
+	var uh := roundf(ultimate_height_ratio * h)
+	var ww := roundf(weapon_width_ratio * h)
+	var wh := roundf(weapon_height_ratio * h)
+	var col_w := maxf(hw, maxf(uw, ww))
+	var col_h := hh + uh + wh + 2.0 * float(spacing)
 	_avatar.diameter = d
 	_avatar.texture = avatar_texture
 	_avatar.fallback_color = avatar_color
 	_avatar.caption = avatar_caption
 	_avatar.position = Vector2.ZERO
 	_avatar.size = Vector2.ONE * d
-	_column.add_theme_constant_override("separation", roundi(spacing))
-	_column.size = Vector2(w, column_height)
-	_column.position = Vector2(d + gap, (d - column_height) / 2.0)
-	for gauge: GaugeWidget in [_health_bar, _ultimate_meter, _weapon_gauge]:
-		if gauge == null:
-			continue # đường dẫn health_bar bị xóa: bỏ qua, không nổ inspector
-		gauge.custom_minimum_size = Vector2(w, hgt)
-	size = Vector2(d + gap + w, maxf(d, column_height))
+	_column.add_theme_constant_override("separation", spacing)
+	_column.position = Vector2(tuck, col_top)
+	_column.size = Vector2(col_w, col_h)
+	_apply_gauge_layout(_health_bar, Vector2(hw, hh), tuck, corner_r)
+	_apply_gauge_layout(_ultimate_meter, Vector2(uw, uh), tuck, corner_r)
+	_apply_gauge_layout(_weapon_gauge, Vector2(ww, wh), tuck, corner_r)
+	size = Vector2(tuck + col_w, maxf(d, col_top + col_h))
+
+
+## Đặt cỡ, độ giấu đầu và góc bo phải cho từng thanh; giữ SIZE_SHRINK_BEGIN để VBox không kéo bằng nhau.
+func _apply_gauge_layout(gauge: GaugeWidget, gauge_size: Vector2, tuck: float, corner_r: float) -> void:
+	if gauge == null:
+		return # đường dẫn gauge bị xóa: bỏ qua, không nổ inspector
+	gauge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	gauge.custom_minimum_size = gauge_size
+	gauge.size = gauge_size
+	gauge.leading_inset = tuck
+	gauge.right_corner_radius = corner_r
 
 
 ## Giải gauge sức khỏe từ health_bar_path do scene gán; null khi đường dẫn trống. Trong editor

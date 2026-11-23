@@ -15,9 +15,10 @@ extends "res://tests/ui_autotest_base.gd"
 ## hide_hint qua call_group giữ owner-match legacy; [5] counter poll: arena running → text
 ## đúng định dạng, remaining() đổi → cập nhật khung kế, running = false / stub gỡ khỏi cây
 ## → ẩn; [6] host thiếu hud ref: _ready + các lời gọi không crash (guard null); [7] passive
-## host nối player.passive_changed → set_ultimate_charge KHI player khai báo
-## signal và đẩy giá trị khởi tạo lúc bind (gauge 4/20 ngay trước lần đổi đầu); [8] player
-## THƯỜNG (Node3D, không khai báo signal) → gauge giữ nguyên preview 0/100, bind không lỗi;
+## host nối player.passive_changed → set_weapon_resource KHI player khai báo
+## signal và đẩy giá trị khởi tạo lúc bind (weapon gauge 4/20 ngay trước lần đổi đầu,
+## ultimate meter giữ nguyên 0/100); [8] player
+## THƯỜNG (Node3D, không khai báo signal) → cả hai gauge giữ nguyên preview 0/100, bind không lỗi;
 ## [9] call_group add_amber: counter hổ phách cập nhật tổng, banner flash "+N Hổ phách rừng"
 ## 1.2 s CHỈ khi amount > 0 (resync region-travel truyền amount 0 → cập nhật counter, KHÔNG
 ## flash); [10] boss shield — call_group("hud", "set_boss_shield", ...) đổi/khôi
@@ -167,8 +168,8 @@ func _run() -> void:
 	check(is_instance_valid(host2) and banner.text == "x",
 		"call_group hai host: host đủ ref đẩy banner, host thiếu hud guard im lặng")
 
-	# ── [7][8] Passive: set_ultimate_charge có nguồn thật — player tự khai báo ──
-	print("[7] passive: host nối player.passive_changed → set_ultimate_charge, đẩy giá trị lúc bind")
+	# ── [7][8] Passive: set_weapon_resource có nguồn thật — player tự khai báo ──
+	print("[7] passive: host nối player.passive_changed → set_weapon_resource, đẩy giá trị lúc bind")
 	var passive_script: Script = load(PASSIVE_STUB_GD)
 	check(passive_script != null, "load được " + PASSIVE_STUB_GD)
 	if passive_script == null:
@@ -184,16 +185,25 @@ func _run() -> void:
 	root.add_child(psource)
 	await frames(2)
 	var cluster3: Node = hud3.get_node_or_null("%PlayerCluster")
+	var weap3: Object = cluster3.get("weapon_gauge") if cluster3 != null else null
 	var ult3: Object = cluster3.get("ultimate_meter") if cluster3 != null else null
-	check(ult3 != null, "resolve gauge 2 qua %PlayerCluster → ultimate_meter (duck-typed)")
-	if ult3 != null:
-		check(ult3.get("value") == 4.0 and ult3.get("max_value") == 20.0,
-			"bind đẩy giá trị khởi tạo 4/20 — gauge đúng TRƯỚC lần đổi đầu (thực tế %s/%s)"
+	check(weap3 != null and ult3 != null,
+		"resolve weapon_gauge + ultimate_meter qua %PlayerCluster (duck-typed)")
+	if weap3 != null and ult3 != null:
+		check(weap3.get("value") == 4.0 and weap3.get("max_value") == 20.0,
+			"bind đẩy giá trị khởi tạo 4/20 sang weapon_gauge — đúng TRƯỚC lần đổi đầu (thực tế %s/%s)"
+			% [weap3.get("value"), weap3.get("max_value")])
+		check(ult3.get("value") == 0.0 and ult3.get("max_value") == 100.0
+			and (ult3.get_node("Value") as Label).text == "0 / 100",
+			"bind không đụng ultimate_meter — giữ nguyên '0 / 100' (thực tế %s/%s)"
 			% [ult3.get("value"), ult3.get("max_value")])
-		psource.call("set_stacks", 9) # phát passive_changed(9, 20) → host → setter
+		psource.call("set_stacks", 9) # phát passive_changed(9, 20) → host → set_weapon_resource
 		await frames(2)
-		check(ult3.get("value") == 9.0 and ult3.get("max_value") == 20.0,
-			"passive_changed(9, 20) → gauge đọc 9/20 (thực tế %s/%s)"
+		check(weap3.get("value") == 9.0 and weap3.get("max_value") == 20.0,
+			"passive_changed(9, 20) → weapon_gauge đọc 9/20 (thực tế %s/%s)"
+			% [weap3.get("value"), weap3.get("max_value")])
+		check(ult3.get("value") == 0.0 and ult3.get("max_value") == 100.0,
+			"passive_changed không đụng ultimate_meter — vẫn 0/100 (thực tế %s/%s)"
 			% [ult3.get("value"), ult3.get("max_value")])
 
 	print("[8] player THƯỜNG không khai báo passive_changed → bind bỏ qua nguồn, không lỗi")
@@ -208,11 +218,15 @@ func _run() -> void:
 	await frames(2)
 	check(is_instance_valid(host4), "bind với player thường không lỗi")
 	var cluster4: Node = hud4.get_node_or_null("%PlayerCluster")
+	var weap4: Object = cluster4.get("weapon_gauge") if cluster4 != null else null
 	var ult4: Object = cluster4.get("ultimate_meter") if cluster4 != null else null
-	check(ult4 != null, "player thường: resolve gauge 2")
-	if ult4 != null:
+	check(weap4 != null and ult4 != null, "player thường: resolve weapon_gauge + ultimate_meter")
+	if weap4 != null and ult4 != null:
+		check(weap4.get("value") == 0.0 and weap4.get("max_value") == 100.0,
+			"player thường: weapon_gauge KHÔNG bị đụng — giữ preview 0/100 (thực tế %s/%s)"
+			% [weap4.get("value"), weap4.get("max_value")])
 		check(ult4.get("value") == 0.0 and ult4.get("max_value") == 100.0,
-			"player thường: gauge KHÔNG bị đụng — giữ preview 0/100 (thực tế %s/%s)"
+			"player thường: ultimate_meter KHÔNG bị đụng — giữ preview 0/100 (thực tế %s/%s)"
 			% [ult4.get("value"), ult4.get("max_value")])
 	print("[9] call_group add_amber: counter cập nhật tổng, flash chỉ khi amount > 0")
 	var amber := hud.get_node_or_null("%Amber") as Label

@@ -29,7 +29,7 @@ layout_mode = 1
 anchors_preset = 0
 offset_left = 25.0
 offset_top = 25.0
-offset_right = 310.6048
+offset_right = 391.0
 offset_bottom = 121.0
 
 [node name="WeaponBar" parent="." instance=ExtResource("3_bar")]

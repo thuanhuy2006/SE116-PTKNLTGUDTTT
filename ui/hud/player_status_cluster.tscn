@@ -8,11 +8,65 @@
 [node name="PlayerStatusCluster" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_right = 285.6048
+offset_right = 366.0
 offset_bottom = 96.0
 mouse_filter = 2
 script = ExtResource("1_cluster")
 health_bar_path = NodePath("GaugeColumn/HealthBar")
+
+[node name="GaugeColumn" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 0
+offset_left = 48.0
+offset_top = 27.0
+offset_right = 366.0
+offset_bottom = 85.0
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="HealthBar" parent="GaugeColumn" instance=ExtResource("3_gauge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(318, 20)
+layout_mode = 2
+size_flags_horizontal = 0
+fill_color = Color(0.7960784, 0.2470588, 0.2745098, 1)
+text_color = Color(1, 1, 1, 1)
+border_color = Color(0.9372549, 0.572549, 0.5803922, 1)
+background_color = Color(0.1490196, 0.08627451, 0.09411765, 1)
+damage_indicator_color = Color(0.4784314, 0.1098039, 0.1294118, 1)
+leading_inset = 48.0
+right_corner_radius = 3.0
+
+[node name="UltimateMeter" parent="GaugeColumn" instance=ExtResource("3_gauge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(298, 16)
+layout_mode = 2
+size_flags_horizontal = 0
+fill_color = Color(0.8313726, 0.6078432, 0.1647059, 1)
+text_color = Color(0.2196078, 0.145098, 0.03137255, 1)
+border_color = Color(1, 0.8588235, 0.5450981, 1)
+background_color = Color(0.6196079, 0.5176471, 0.3294118, 1)
+damage_indicator_color = Color(0.5490196, 0.3882353, 0.08627451, 1)
+value = 0.0
+highlight_full = true
+full_fill_color = Color(1, 0.7647059, 0.2901961, 1)
+leading_inset = 48.0
+right_corner_radius = 3.0
+
+[node name="WeaponGauge" parent="GaugeColumn" instance=ExtResource("3_gauge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(278, 16)
+layout_mode = 2
+size_flags_horizontal = 0
+fill_color = Color(0.345098, 0.6745098, 0.9411765, 1)
+text_color = Color(0.0627451, 0.1607843, 0.254902, 1)
+border_color = Color(0.6431373, 0.8392157, 1, 1)
+background_color = Color(0.4784314, 0.5803922, 0.6666667, 1)
+damage_indicator_color = Color(0.1803922, 0.4078431, 0.6, 1)
+value = 0.0
+leading_inset = 48.0
+right_corner_radius = 3.0
 
 [node name="Avatar" parent="." instance=ExtResource("2_avatar")]
 unique_name_in_owner = true
@@ -25,31 +79,3 @@ aperture_ratio = 0.640625
 overbleed_ratio = 0.01
 fallback_color = Color(0.909804, 0.627451, 0.74902, 1)
 caption = "Foxy"
-
-[node name="GaugeColumn" type="VBoxContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 0
-offset_left = 105.5904
-offset_right = 285.6048
-offset_bottom = 96.0
-mouse_filter = 2
-theme_override_constants/separation = 26
-
-[node name="HealthBar" parent="GaugeColumn" instance=ExtResource("3_gauge")]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(180.0144, 14.3856)
-
-[node name="UltimateMeter" parent="GaugeColumn" instance=ExtResource("3_gauge")]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(180.0144, 14.3856)
-value = 0.0
-highlight_full = true
-
-[node name="WeaponGauge" parent="GaugeColumn" instance=ExtResource("3_gauge")]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(180.0144, 14.3856)
-value = 0.0

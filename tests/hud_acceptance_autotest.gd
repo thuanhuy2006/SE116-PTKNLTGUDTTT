@@ -149,7 +149,7 @@ func _run() -> void:
 		_report_and_quit()
 		return
 
-	print("[3] Check 3 + 4: harmony cluster + overflow chạm sàn")
+	print("[3] Check 3 + 4: cụm thanh giấu sau avatar + giật cấp (ADR 0007)")
 	await _section_cluster_harmony_overflow()
 	if failures.size() > 0:
 		_report_and_quit()
@@ -221,6 +221,18 @@ func _gauge_inner(gauge: Control) -> float:
 	return gauge.size.x - 2.0 * border
 
 
+func _gauge_expected_fill(gauge: Control, frac: float) -> float:
+	var border := float((gauge.get_node("Track") as Panel).get_theme_stylebox("panel").border_width_left)
+	var inset := float(gauge.get("leading_inset")) if gauge.get("leading_inset") != null else 0.0
+	if inset <= 0.0:
+		return maxf(0.0, gauge.size.x - 2.0 * border) * frac
+	if frac <= 0.0:
+		return 0.0
+	var exposed_left := maxf(border, inset)
+	var exposed_right := maxf(exposed_left, gauge.size.x - border)
+	return maxf(0.0, (exposed_left + (exposed_right - exposed_left) * frac) - border)
+
+
 func _is_slot_active(slot: Control) -> bool:
 	return slot.get_theme_stylebox("panel") == (slot.get("active_style") as StyleBox)
 
@@ -239,7 +251,7 @@ func _section_authored_preview() -> void:
 		_report_and_quit()
 		return
 
-	print("    [1a] cluster: avatar hồng 'Foxy' trong khung SVG 96x96 + cột ba gauge 180.0144x14.3856, separation 26")
+	print("    [1a] cluster: avatar hồng 'Foxy' 96x96 vẽ đè lên cột ba thanh giật cấp 318x20 / 298x16 / 278x16, separation 3")
 	var cluster := cluster_packed.instantiate() as Control
 	root.add_child(cluster)
 	await frames(2)
@@ -250,6 +262,10 @@ func _section_authored_preview() -> void:
 	var weapon_gauge := cluster.get_node("GaugeColumn/WeaponGauge") as Control
 	check(all_valid([avatar, column, health, ultimate, weapon_gauge]),
 		"cluster: Avatar + GaugeColumn + ba gauge tồn tại")
+	check(column.get_index() < avatar.get_index(),
+		"cluster: GaugeColumn đứng trước Avatar để vẽ phía sau khung avatar")
+	check(absf(cluster.size.x - 366.0) <= 0.1 and absf(cluster.size.y - 96.0) <= 0.1,
+		"cluster preview 366x96 (thực tế %s)" % cluster.size)
 	check(avatar.scene_file_path == FRAME_SCENE, "Avatar là instance circular_frame_widget.tscn")
 	check(avatar.size.is_equal_approx(Vector2(96.0, 96.0)),
 		"avatar preview 96x96 (thực tế %s)" % avatar.size)
@@ -274,7 +290,9 @@ func _section_authored_preview() -> void:
 	var avatar_caption := avatar.get_node_or_null("ApertureClip/Caption") as Label
 	check(avatar_caption != null and avatar_caption.visible and avatar_caption.text == "Foxy",
 		"caption 'Foxy' hiện (chưa có ảnh)")
-	check(column.get_theme_constant("separation") == 26, "GaugeColumn separation authored 26")
+	check(absf(column.position.x - 48.0) <= 0.1 and absf(column.position.y - 27.0) <= 0.1,
+		"GaugeColumn authored tại (48, 27) (thực tế %s)" % column.position)
+	check(column.get_theme_constant("separation") == 3, "GaugeColumn separation authored 3")
 	check(health.get("value") == 100.0 and health.get("max_value") == 100.0, "HealthBar authored 100/100")
 	check((health.get_node("Value") as Label).text == "100 / 100", "HealthBar readout '100 / 100'")
 	check(ultimate.get("value") == 0.0 and ultimate.get("max_value") == 100.0, "UltimateMeter authored 0/100")
@@ -282,11 +300,40 @@ func _section_authored_preview() -> void:
 	check((ultimate.get_node("Value") as Label).text == "0 / 100", "UltimateMeter readout '0 / 100'")
 	check(weapon_gauge.get("value") == 0.0 and weapon_gauge.get("max_value") == 100.0, "WeaponGauge authored 0/100")
 	check((weapon_gauge.get_node("Value") as Label).text == "0 / 100", "WeaponGauge readout '0 / 100'")
-	var cms_ok := true
+	check(absf(health.custom_minimum_size.x - 318.0) <= 0.1 and absf(health.custom_minimum_size.y - 20.0) <= 0.1
+		and health.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN,
+		"HealthBar authored 318x20 + SIZE_SHRINK_BEGIN (thực tế %s)" % health.custom_minimum_size)
+	check(absf(ultimate.custom_minimum_size.x - 298.0) <= 0.1 and absf(ultimate.custom_minimum_size.y - 16.0) <= 0.1
+		and ultimate.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN,
+		"UltimateMeter authored 298x16 + SIZE_SHRINK_BEGIN (thực tế %s)" % ultimate.custom_minimum_size)
+	check(absf(weapon_gauge.custom_minimum_size.x - 278.0) <= 0.1 and absf(weapon_gauge.custom_minimum_size.y - 16.0) <= 0.1
+		and weapon_gauge.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN,
+		"WeaponGauge authored 278x16 + SIZE_SHRINK_BEGIN (thực tế %s)" % weapon_gauge.custom_minimum_size)
 	for gauge in [health, ultimate, weapon_gauge]:
-		if not gauge.custom_minimum_size.is_equal_approx(Vector2(180.0144, 14.3856)):
-			cms_ok = false
-	check(cms_ok, "ba gauge authored custom_minimum_size 180.0144x14.3856")
+		check(absf(float(gauge.get("leading_inset")) - 48.0) <= 0.1
+			and absf(float(gauge.get("right_corner_radius")) - 3.0) <= 0.1,
+			"%s authored leading_inset ≈ 48, right_corner_radius ≈ 3" % gauge.name)
+	check((health.get("fill_color") as Color).is_equal_approx(Color("#CB3F46"))
+		and (health.get("border_color") as Color).is_equal_approx(Color("#EF9294"))
+		and (health.get("background_color") as Color).is_equal_approx(Color("#261618"))
+		and (health.get("damage_indicator_color") as Color).is_equal_approx(Color("#7A1C21"))
+		and (health.get("text_color") as Color).is_equal_approx(Color("#FFFFFF"))
+		and health.get("highlight_full") == false,
+		"HealthBar authored đúng màu tham chiếu")
+	check((ultimate.get("fill_color") as Color).is_equal_approx(Color("#D49B2A"))
+		and (ultimate.get("full_fill_color") as Color).is_equal_approx(Color("#FFC34A"))
+		and (ultimate.get("border_color") as Color).is_equal_approx(Color("#FFDB8B"))
+		and (ultimate.get("background_color") as Color).is_equal_approx(Color("#9E8454"))
+		and (ultimate.get("damage_indicator_color") as Color).is_equal_approx(Color("#8C6316"))
+		and (ultimate.get("text_color") as Color).is_equal_approx(Color("#382508")),
+		"UltimateMeter authored đúng màu tham chiếu")
+	check((weapon_gauge.get("fill_color") as Color).is_equal_approx(Color("#58ACF0"))
+		and (weapon_gauge.get("border_color") as Color).is_equal_approx(Color("#A4D6FF"))
+		and (weapon_gauge.get("background_color") as Color).is_equal_approx(Color("#7A94AA"))
+		and (weapon_gauge.get("damage_indicator_color") as Color).is_equal_approx(Color("#2E6899"))
+		and (weapon_gauge.get("text_color") as Color).is_equal_approx(Color("#102941"))
+		and weapon_gauge.get("highlight_full") == false,
+		"WeaponGauge authored đúng màu tham chiếu")
 	cluster.free()
 
 	print("    [1b] weapon bar: bốn ô 64x64, separation 12, nhãn Sword/Fan/Gun/Hammer + icon SVG")
@@ -398,8 +445,23 @@ func _section_authored_preview() -> void:
 			and absf(zone_readout.offset_right + 25.0) <= 0.1,
 			"ZoneReadout giữ 0 px dưới indicator ở 648p (top=121, right=-25)")
 		check(amber != null and absf(amber.offset_left - 25.0) <= 0.1
-			and absf(amber.offset_top - 132.988) <= 0.1,
-			"Amber thẳng hàng trái PlayerCluster (x=25) và giữ khoảng cách 11.988 px dưới cụm (y=132.988)")
+			and absf(amber.offset_top - 132.988) <= 0.1
+			and amber.offset_bottom < (bar_child as Control).position.y,
+			"Amber thẳng hàng trái PlayerCluster (x=25), cách đáy cụm 11.988 px (y=132.988), không chạm WeaponBar")
+		var pc := cluster_child as Control
+		check(absf(pc.position.x - 25.0) <= 0.5 and absf(pc.position.y - 25.0) <= 0.5
+			and absf(pc.size.x - 366.0) <= 0.5 and absf(pc.size.y - 96.0) <= 0.5,
+			"PlayerCluster 366x96 tại (25, 25) trên 1152x648 (pos=%s size=%s)" % [pc.position, pc.size])
+		var h_lbl := (pc.get("health_bar") as Control).get_node("Value") as Label
+		var u_lbl := (pc.get("ultimate_meter") as Control).get_node("Value") as Label
+		var w_lbl := (pc.get("weapon_gauge") as Control).get_node("Value") as Label
+		check(absf(h_lbl.global_position.x + h_lbl.size.x * 0.5 - 256.0) <= 0.5
+			and absf(u_lbl.global_position.x + u_lbl.size.x * 0.5 - 246.0) <= 0.5
+			and absf(w_lbl.global_position.x + w_lbl.size.x * 0.5 - 236.0) <= 0.5,
+			"tâm chữ Value phần lộ ở 648p = cx 256 / 246 / 236")
+		var w_colors: Array = hud.get("weapon_colors")
+		check(w_colors.size() >= 4 and (w_colors[0] as Color).is_equal_approx(Color("#58ACF0")),
+			"GameHud.weapon_colors[0] (Sword) = #58ACF0")
 		check(not boss_child.visible, "BossBar ẩn trong game_hud")
 		# Trạng thái sáng ban đầu authored trong scene (check 1: "Sword highlighted"):
 		# game_hud khởi tạo xong (_ready đã chạy) — SlotSword sáng, ba ô còn lại normal.
@@ -463,10 +525,42 @@ func _section_authored_preview() -> void:
 ## 1536x648 (21:9 — cùng chiều cao 648 nên cùng hàng giá trị, bảng mapping canvas của plan).
 func _section_ratio_sizing_anchors() -> void:
 	var spec_rows := {
-		Vector2i(1920, 1080): {"avatar": 160.0, "gauge": Vector2(300.0, 24.0), "slot": 106.6662, "margin": 20.0, "framed_margin": 41.6664},
-		Vector2i(1152, 648): {"avatar": 96.0, "gauge": Vector2(180.0, 14.4), "slot": 64.0, "margin": 12.0, "framed_margin": 25.0},
-		Vector2i(1152, 864): {"avatar": 128.0, "gauge": Vector2(240.0, 19.2), "slot": 85.333, "margin": 16.0, "framed_margin": 33.3331},
-		Vector2i(1536, 648): {"avatar": 96.0, "gauge": Vector2(180.0, 14.4), "slot": 64.0, "margin": 12.0, "framed_margin": 25.0},
+		Vector2i(1920, 1080): {
+			"avatar": 160.0,
+			"health": Vector2(530.0, 33.333),
+			"ultimate": Vector2(496.667, 26.667),
+			"weapon": Vector2(463.333, 26.667),
+			"slot": 106.6662,
+			"margin": 20.0,
+			"framed_margin": 41.6664,
+		},
+		Vector2i(1152, 648): {
+			"avatar": 96.0,
+			"health": Vector2(318.0, 20.0),
+			"ultimate": Vector2(298.0, 16.0),
+			"weapon": Vector2(278.0, 16.0),
+			"slot": 64.0,
+			"margin": 12.0,
+			"framed_margin": 25.0,
+		},
+		Vector2i(1152, 864): {
+			"avatar": 128.0,
+			"health": Vector2(424.0, 26.667),
+			"ultimate": Vector2(397.333, 21.333),
+			"weapon": Vector2(370.667, 21.333),
+			"slot": 85.333,
+			"margin": 16.0,
+			"framed_margin": 33.3331,
+		},
+		Vector2i(1536, 648): {
+			"avatar": 96.0,
+			"health": Vector2(318.0, 20.0),
+			"ultimate": Vector2(298.0, 16.0),
+			"weapon": Vector2(278.0, 16.0),
+			"slot": 64.0,
+			"margin": 12.0,
+			"framed_margin": 25.0,
+		},
 	}
 	var measured := {}  # canvas -> số đo để đối chiếu tăng vào trong giữa hai canvas cùng bề rộng
 	for canvas: Vector2i in [Vector2i(1920, 1080), Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1536, 648)]:
@@ -531,14 +625,20 @@ func _check_canvas(hud: Control, canvas: Vector2i, spec: Dictionary, measured: D
 	var margin: float = spec["margin"]
 	var framed_margin: float = spec["framed_margin"]
 
-	var gauge_ok := true
-	for prop in ["health_bar", "ultimate_meter", "weapon_gauge"]:
-		var gauge := cluster.get(prop) as Control
-		var expected_gauge: Vector2 = spec["gauge"]
-		if absf(gauge.custom_minimum_size.x - expected_gauge.x) > tol or absf(gauge.custom_minimum_size.y - expected_gauge.y) > tol:
-			gauge_ok = false
-	check(gauge_ok, "canvas %s: ba gauge cms ≈ %s (thực tế %s)"
-		% [canvas, spec["gauge"], (cluster.get("health_bar") as Control).custom_minimum_size])
+	var h_bar := cluster.get("health_bar") as Control
+	var u_bar := cluster.get("ultimate_meter") as Control
+	var w_bar := cluster.get("weapon_gauge") as Control
+	var exp_h: Vector2 = spec["health"]
+	var exp_u: Vector2 = spec["ultimate"]
+	var exp_w: Vector2 = spec["weapon"]
+	check(absf(h_bar.custom_minimum_size.x - exp_h.x) <= tol and absf(h_bar.custom_minimum_size.y - exp_h.y) <= tol
+		and absf(u_bar.custom_minimum_size.x - exp_u.x) <= tol and absf(u_bar.custom_minimum_size.y - exp_u.y) <= tol
+		and absf(w_bar.custom_minimum_size.x - exp_w.x) <= tol and absf(w_bar.custom_minimum_size.y - exp_w.y) <= tol,
+		"canvas %s: ba thanh giật cấp khớp spec (%s / %s / %s)"
+			% [canvas, h_bar.custom_minimum_size, u_bar.custom_minimum_size, w_bar.custom_minimum_size])
+	check(absf(float(h_bar.get("leading_inset")) - spec["avatar"] * 0.5) <= tol
+		and absf(float(h_bar.get("right_corner_radius")) - 0.004630 * h) <= tol,
+		"canvas %s: leading_inset = 0.5×avatar, right_corner_radius = 0.004630×h" % canvas)
 	check(absf(avatar.size.x - spec["avatar"]) <= tol and absf(avatar.size.y - spec["avatar"]) <= tol,
 		"canvas %s: avatar ≈ %.1f (thực tế %s)" % [canvas, spec["avatar"], avatar.size])
 	var slot := bar.get_node("Slots/SlotSword") as Control
@@ -583,37 +683,38 @@ func _check_canvas(hud: Control, canvas: Vector2i, spec: Dictionary, measured: D
 	}
 
 
-## ── [3] check 3 + 4: harmony + overflow (cluster trực tiếp, chiều cao 1080) ────
+## ── [3] check 3 + 4: cụm thanh giấu sau avatar + giật cấp (ADR 0007 / ADR 0004) ─
 func _section_cluster_harmony_overflow() -> void:
 	var packed := _checked_load(CLUSTER_SCENE)
 	if packed == null:
 		_report_and_quit()
 		return
 
-	print("    [3a] harmony: cột cao bằng đường kính avatar, ba gauge chung cỡ, spacing 24")
+	print("    [3a] 648p: GaugeColumn vẽ sau Avatar tại (48, 27), ba thanh giật cấp 318x20 / 298x16 / 278x16, spacing 3")
 	var cluster := packed.instantiate() as Control
 	root.add_child(cluster)
-	cluster.call("apply_viewport_height", 1080.0)
+	cluster.call("apply_viewport_height", 648.0)
 	await frames(2)
 	var avatar := cluster.get_node("Avatar") as Control
 	var column := cluster.get_node("GaugeColumn") as VBoxContainer
 	var health := cluster.get("health_bar") as Control
 	var ultimate := cluster.get("ultimate_meter") as Control
 	var weapon_gauge := cluster.get("weapon_gauge") as Control
-	check(absf(column.size.y - avatar.size.y) <= 1.0,
-		"chiều cao cột (%.2f) == đường kính avatar (%.2f) ±1" % [column.size.y, avatar.size.y])
-	check(absf(health.custom_minimum_size.x - 300.0) <= 0.5
-		and health.custom_minimum_size.is_equal_approx(ultimate.custom_minimum_size)
-		and health.custom_minimum_size.is_equal_approx(weapon_gauge.custom_minimum_size),
-		"ba gauge CHUNG custom_minimum_size (x ≈ 300 — biên dọc phẳng)")
-	var avatar_mid := avatar.position.y + avatar.size.y / 2.0
-	var column_mid := column.position.y + column.size.y / 2.0
-	check(absf(avatar_mid - column_mid) <= 0.5,
-		"midpoint avatar (%.2f) == midpoint cột (%.2f)" % [avatar_mid, column_mid])
-	check(column.get_theme_constant("separation") == 44, "spacing giải = 44")
+	check(column.get_index() < avatar.get_index(),
+		"GaugeColumn nằm trước Avatar trong cây để vẽ phía sau")
+	check(absf(column.position.x - 48.0) <= 0.5 and absf(column.position.y - 27.0) <= 0.5,
+		"cột bắt đầu ở tâm ngang avatar (48, 27) (thực tế %s)" % column.position)
+	check(column.get_theme_constant("separation") == 3, "spacing giải ở 648p = 3")
+	check(absf(health.size.x - 318.0) <= 0.5 and absf(health.size.y - 20.0) <= 0.5
+		and absf(ultimate.size.x - 298.0) <= 0.5 and absf(ultimate.size.y - 16.0) <= 0.5
+		and absf(weapon_gauge.size.x - 278.0) <= 0.5 and absf(weapon_gauge.size.y - 16.0) <= 0.5,
+		"ba thanh giật cấp thực đo 318x20 / 298x16 / 278x16 (%s / %s / %s)"
+			% [health.size, ultimate.size, weapon_gauge.size])
+	check(absf(cluster.size.x - 366.0) <= 0.5 and absf(cluster.size.y - 96.0) <= 0.5,
+		"cụm 366x96 ở 648p (thực tế %s)" % cluster.size)
 	cluster.free()
 
-	print("    [3b] overflow: diameter ratio 0.0556 → spacing sàn 4, cột ≈ 80, căn giữa avatar")
+	print("    [3b] avatar nhỏ ở 1080p: giữ neo giấu ở tâm avatar, giữ bước giật cấp, cụm mở chiều cao theo cột")
 	var overflow := packed.instantiate() as Control
 	overflow.set("avatar_diameter_ratio", 0.0556)
 	root.add_child(overflow)
@@ -621,15 +722,17 @@ func _section_cluster_harmony_overflow() -> void:
 	await frames(2)
 	var avatar2 := overflow.get_node("Avatar") as Control
 	var column2 := overflow.get_node("GaugeColumn") as VBoxContainer
-	check(column2.get_theme_constant("separation") == 4, "spacing chạm sàn = 4")
-	check(absf(column2.size.y - 80.0) <= 1.0, "chiều cao cột ≈ 80 (thực tế %.2f)" % column2.size.y)
-	avatar_mid = avatar2.position.y + avatar2.size.y / 2.0
-	column_mid = column2.position.y + column2.size.y / 2.0
-	check(absf(avatar_mid - column_mid) <= 0.5, "cột vẫn căn giữa theo midpoint avatar (tràn đối xứng)")
-	check(absf(column2.position.y + 10.0) <= 1.0,
-		"cột tràn 10 lên trên đỉnh avatar (position.y ≈ -10, thực tế %.2f)" % column2.position.y)
-	check(column2.position.x >= avatar2.size.x - 0.5, "cột nằm bên phải avatar — không chồng lấn")
-	check(absf(overflow.size.y - 80.0) <= 1.0, "cluster cao theo cột (≈80, thực tế %.2f)" % overflow.size.y)
+	var h2 := overflow.get("health_bar") as Control
+	var u2 := overflow.get("ultimate_meter") as Control
+	var w2 := overflow.get("weapon_gauge") as Control
+	check(column2.get_theme_constant("separation") == 5, "1080p: spacing = 5")
+	check(absf(column2.position.x - avatar2.size.x * 0.5) <= 0.5,
+		"cột vẫn giấu tại tâm ngang avatar (x=%.2f)" % column2.position.x)
+	check(h2.size.x > u2.size.x and u2.size.x > w2.size.x,
+		"ba thanh giữ nguyên bước giật cấp khi avatar thu nhỏ")
+	check(absf(overflow.size.y - (column2.position.y + column2.size.y)) <= 1.0
+		and overflow.size.y > avatar2.size.y,
+		"cụm cao theo đáy cột (%.2f > avatar %.2f)" % [overflow.size.y, avatar2.size.y])
 	overflow.free()
 
 
@@ -657,8 +760,8 @@ func _section_weapon_gauge_bar() -> void:
 	hud.call("set_weapon_resource", 2.0, 3.0)
 	check(weapon_gauge.get("value") == 2.0 and weapon_gauge.get("max_value") == 3.0,
 		"set_weapon_resource(2,3) → gauge 2/3")
-	check(absf(fill.size.x - (2.0 / 3.0) * _gauge_inner(weapon_gauge)) <= 1.0,
-		"fill chiếm 2/3 inner (thực tế %.2f)" % fill.size.x)
+	check(absf(fill.size.x - _gauge_expected_fill(weapon_gauge, 2.0 / 3.0)) <= 1.0,
+		"fill chiếm 2/3 phần lộ (thực tế %.2f)" % fill.size.x)
 	check((weapon_gauge.get_node("Value") as Label).text == "2 / 3", "readout '2 / 3'")
 	var colors: Array = hud.get("weapon_colors")
 	hud.call("set_active_weapon", 1)
@@ -838,8 +941,8 @@ func _section_boss_bar() -> void:
 	check(fill.color.is_equal_approx(Color("#EB3434")), "set_boss_shield(false) → khôi phục #EB3434")
 	var cluster := hud.get_node("PlayerCluster") as Control
 	var health := cluster.get("health_bar") as Control
-	check(absf(health.custom_minimum_size.x - 300.0) <= 1.0,
-		"cluster gauge ≈ 300 độc lập với boss")
+	check(absf(health.custom_minimum_size.x - 0.490741 * 1080.0) <= 1.0,
+		"cluster gauge ≈ 530 ở 1080p độc lập với boss")
 	hud.call("set_boss_health", 70.0, 100.0)
 	check(gauge.get("value") == 70.0, "set_boss_health(70,100) → gauge 70")
 	check((gauge.get_node("Value") as Label).text == "70 / 100", "readout '70 / 100'")
@@ -1124,12 +1227,12 @@ func _section_host_wiring() -> void:
 		"readout gauge máu = '%d / %d' (thực tế '%s')"
 			% [int(hp), int(max_hp), (health_gauge.get_node("Value") as Label).text])
 
-	print("    [10b] host để boss NGUYÊN (chưa có nguồn); ultimate = Nội Tại qua passive_changed")
+	print("    [10b] host để boss và ultimate NGUYÊN (chưa có nguồn); weapon gauge = Nội Tại qua passive_changed")
 	check(not boss.visible, "sau bind: boss bar vẫn ẨN (host không nối boss)")
-	check(ultimate_gauge.get("value") == 0.0 and ultimate_gauge.get("max_value") == 20.0,
-		"sau bind: ultimate = passive khởi tạo 0/20 (host nối passive_changed)")
-	check(weapon_gauge.get("value") == 0.0,
-		"sau bind: weapon gauge giữ authored 0 (host không đẩy resource)")
+	check(ultimate_gauge.get("value") == 0.0 and ultimate_gauge.get("max_value") == 100.0,
+		"sau bind: ultimate giữ nguyên preview 0/100 (chưa có nguồn ultimate)")
+	check(weapon_gauge.get("value") == 0.0 and weapon_gauge.get("max_value") == 20.0,
+		"sau bind: weapon gauge = passive khởi tạo 0/20 (host nối passive_changed)")
 
 	print("    [10c] weapon_changed thật → ô sáng + màu gauge theo weapon_colors")
 	var bar := hud.get_node("WeaponBar") as Control
@@ -1149,7 +1252,8 @@ func _section_host_wiring() -> void:
 	await frames(2)
 	check(_is_slot_active(slot_nodes[0]) and not _is_slot_active(slot_nodes[3]),
 		"weapon_changed(Sword) → SlotSword sáng lại")
-	check(fill.color.is_equal_approx(colors[0]), "gauge fill = weapon_colors[0] (#4FC3F7)")
+	check(fill.color.is_equal_approx(colors[0]) and (colors[0] as Color).is_equal_approx(Color("#58ACF0")),
+		"gauge fill = weapon_colors[0] (#58ACF0)")
 
 	print("    [10d] Health.damage thật → gauge theo sau qua host")
 	health_node.call("damage", 1, (foxy.get("global_position") as Vector3) + Vector3(1.0, 0.0, 0.0))

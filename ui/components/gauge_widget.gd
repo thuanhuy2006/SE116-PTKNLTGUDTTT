@@ -90,6 +90,18 @@ const BLINK_HALF_PERIOD := 0.08
 		full_fill_color = v
 		_apply_fill_color()
 
+## Phần đầu thanh bị che phía sau avatar (canvas units); > 0 ánh xạ tiến độ và chữ vào phần lộ.
+@export var leading_inset: float = 0.0:
+	set(v):
+		leading_inset = maxf(0.0, v)
+		_refresh()
+
+## Bán kính bo góc mép phải (canvas units); 0 giữ góc vuông.
+@export var right_corner_radius: float = 0.0:
+	set(v):
+		right_corner_radius = maxf(0.0, v)
+		_refresh()
+
 ## Đỉnh chỉ báo mất máu (giá trị trước cú mất gần nhất). Idle/ẩn khi == value.
 var _damage_value := 100.0
 var _blink_tween: Tween
@@ -100,6 +112,7 @@ var _drain_tween: Tween
 @onready var _damage_fill: ColorRect = $DamageFill
 @onready var _fill: ColorRect = $Fill
 @onready var _value_label: Label = $Value
+@onready var _border_overlay: Panel = $BorderOverlay
 
 
 func _ready() -> void:
@@ -155,17 +168,36 @@ func _apply_preview_value() -> void:
 
 
 func _update_fill_geometry() -> void:
-	var border := _border_width()
-	var inner := size.x - 2.0 * border
+	var border := float(_border_width())
 	var height := maxf(0.0, size.y - 2.0 * border)
 	var value_frac := _fraction(value)
 	var damage_frac := _fraction(_damage_value)
+	if leading_inset <= 0.0:
+		var inner := maxf(0.0, size.x - 2.0 * border)
+		_fill.position = Vector2(border, border)
+		_fill.size = Vector2(inner * value_frac, height)
+		var left := border + inner * value_frac
+		var right := border + inner * maxf(value_frac, damage_frac)
+		_damage_fill.position = Vector2(left, border)
+		_damage_fill.size = Vector2(maxf(0.0, right - left), height)
+		return
+	# Khi có phần đầu bị giấu: ánh xạ 0..100% lên bề rộng lộ [exposed_left..exposed_right].
+	# Giá trị > 0 tô đặc cả đoạn giấu để mức thấp vẫn hiện ngoài mép avatar; 0 thì rỗng hẳn.
+	var exposed_left := maxf(border, leading_inset)
+	var exposed_right := maxf(exposed_left, size.x - border)
+	var exposed_width := exposed_right - exposed_left
+	var fill_right := border if value_frac <= 0.0 else exposed_left + exposed_width * value_frac
 	_fill.position = Vector2(border, border)
-	_fill.size = Vector2(inner * value_frac, height)
-	var left := border + inner * value_frac
-	var right := border + inner * maxf(value_frac, damage_frac)
-	_damage_fill.position = Vector2(left, border)
-	_damage_fill.size = Vector2(maxf(0.0, right - left), height)
+	_fill.size = Vector2(maxf(0.0, fill_right - border), height)
+	var eff := maxf(value_frac, damage_frac)
+	if eff > value_frac:
+		var dmg_left := border if value_frac <= 0.0 else exposed_left + exposed_width * value_frac
+		var dmg_right := exposed_left + exposed_width * eff
+		_damage_fill.position = Vector2(dmg_left, border)
+		_damage_fill.size = Vector2(maxf(0.0, dmg_right - dmg_left), height)
+	else:
+		_damage_fill.position = Vector2(exposed_left + exposed_width * value_frac, border)
+		_damage_fill.size = Vector2(0.0, height)
 
 
 ## Tỉ lệ chuẩn hóa trong [0, 1]; max <= 0 cho 0 (không chia cho số 0).
@@ -187,14 +219,34 @@ func _apply_track_style() -> void:
 		return
 	# Track dựng lại từ export (style runtime-data). Scene authored sẵn StyleBoxFlat cùng giá trị
 	# để đọc .tscn là thấy hình dạng; trong editor tool script thay override bằng bản dựng lại.
+	var bw := _border_width()
+	var r := maxi(0, roundi(right_corner_radius))
 	var style := StyleBoxFlat.new()
 	style.bg_color = background_color
 	style.border_color = border_color
-	style.border_width_left = _border_width()
-	style.border_width_top = _border_width()
-	style.border_width_right = _border_width()
-	style.border_width_bottom = _border_width()
+	style.border_width_left = bw
+	style.border_width_top = bw
+	style.border_width_right = bw
+	style.border_width_bottom = bw
+	style.corner_radius_top_left = 0
+	style.corner_radius_bottom_left = 0
+	style.corner_radius_top_right = r
+	style.corner_radius_bottom_right = r
 	_track.add_theme_stylebox_override("panel", style)
+	_border_overlay.visible = r > 0
+	if r > 0:
+		var overlay_style := StyleBoxFlat.new()
+		overlay_style.draw_center = false
+		overlay_style.border_color = border_color
+		overlay_style.border_width_left = bw
+		overlay_style.border_width_top = bw
+		overlay_style.border_width_right = bw
+		overlay_style.border_width_bottom = bw
+		overlay_style.corner_radius_top_left = 0
+		overlay_style.corner_radius_bottom_left = 0
+		overlay_style.corner_radius_top_right = r
+		overlay_style.corner_radius_bottom_right = r
+		_border_overlay.add_theme_stylebox_override("panel", overlay_style)
 
 
 func _apply_value_style() -> void:
@@ -202,6 +254,8 @@ func _apply_value_style() -> void:
 		return
 	_value_label.add_theme_font_size_override("font_size", _font_size())
 	_value_label.add_theme_color_override("font_color", text_color)
+	_value_label.offset_left = leading_inset if leading_inset > 0.0 else 0.0
+	_value_label.offset_right = 0.0
 
 
 func _apply_colors() -> void:

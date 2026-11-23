@@ -78,7 +78,7 @@ const FOOTER_MARGIN_RATIO := 0.038580
 		night_color = v
 		_apply_day_phase()
 @export var weapon_colors: Array[Color] = [
-	Color("#4FC3F7"), Color("#81C784"), Color("#FFB74D"), Color("#BA68C8"),
+	Color("#58ACF0"), Color("#81C784"), Color("#FFB74D"), Color("#BA68C8"),
 ]:
 	set(v):
 		weapon_colors = v
