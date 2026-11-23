@@ -28,6 +28,8 @@ const PLAYER_SCENE := "res://entities/player_3d/foxy_3d.tscn"
 const S_LEVEL := "res://scripts/level.gd"
 const S_CYCLE := "res://scripts/day_night_cylce.gd"
 const S_HUD := "res://ui/jungle_hud.gd"
+const S_DESERT_AMBIENCE := preload("res://components/desert_ambience.gd")
+const S_DESERT_ZONE_FX := preload("res://components/desert_zone_fx.gd")
 
 const FLOW_WATER_SCENE := "res://entities/objects/water/flow_water.tscn"
 const FLOW_FALL_SCENE := "res://entities/objects/water/flow_waterfall.tscn"
@@ -210,8 +212,9 @@ func _build_fine(save_to_disk: bool = true) -> void:
 
 	# Bảo đảm thềm phẳng đủ rộng cho các công trình cao (tránh sụt vách làm lơ lửng puzzle/chime)
 	_fill_ground_rect(-32.0, -5.0, -14.0, 9.5, 4, true)    # Thềm Tháp Canh Cổ (h=4, 9.0m) tới sát mép trên cầu thang z=9.5
-	_fill_ground_rect(-11.5, -59.0, 4.5, -43.0, 5, false) # Thềm Thác Nước Đền (h=5, 11.0m)
-	_fill_ground_rect(1.0, -78.5, 29.0, -59.5, 6, true)   # Thềm Đền Cổ Sa Thạch (h=6, 13.0m)
+	_fill_ground_rect(-11.5, -43.0, 18.5, -34.5, 4, false) # Chiếu nghỉ h=4 (9.0m) mở rộng phẳng sang trái nơi đặt Arena 12 sau khi bỏ cầu thang trái
+	_fill_ground_rect(-11.5, -59.0, 25.5, -43.0, 5, false) # Thềm Thác Nước Đền & Tiền Sảnh Đền Cổ (h=5, 11.0m)
+	_fill_ground_rect(-2.0, -79.5, 30.0, -59.5, 6, true)   # Thềm Đền Cổ Sa Thạch mở rộng cho Đền Pylon lớn (h=6, 13.0m)
 	_fill_ground_rect(-63.5, 18.0, -27.0, 33.0, 2, false)  # Thềm trên Cồn Cát bên trái cầu thang (h=2, y=5.0m)
 	_fill_ground_rect(-27.0, 23.0, -15.5, 33.0, 2, false)  # Thềm trên bên phải cầu thang tới sát vách tường tròn (h=2, y=5.0m)
 	_fill_ground_rect(-63.5, 33.0, -11.0, 41.0, 1, false)  # Thềm dưới làm phẳng toàn bộ vùng xanh lá bên phải cầu thang (h=1, y=3.0m)
@@ -296,6 +299,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	# Bảo đảm vành đai bờ hồ 5.5m đủ cao >= bank_h (chống hở mép Tây Ao Làng)
 	_ensure_lake_banks()
 	_ensure_waterfall_banks()
+	# Giữ thềm h=4 (y=9.0m) bên trái chiếu nghỉ phẳng tuyệt đối tới x=-8.2 (không bị hành lang bờ sông SongBac_T3 hạ xuống h=3)
+	_fill_ground_rect(-8.2, -42.5, 18.5, -35.0, 4, false)
 
 	# 4b. Đảo giữa hồ (SAU LAKES để không bị K_WATER đè mất)
 	_build_islands()
@@ -1479,6 +1484,16 @@ func _build_environment() -> void:
 	we.name = "WorldEnvironment"
 	we.environment = env
 	_add(env_root, we)
+
+	# Hệ thống hiệu ứng khí quyển bám người chơi (Gió cát thấp <= 0.8m, bụi nắng, gợn nhiệt dịu & cỏ lăn không va chạm)
+	var ambience: Node3D = S_DESERT_AMBIENCE.new()
+	ambience.name = "DesertAmbience"
+	_add(env_root, ambience)
+
+	# Hệ thống hiệu ứng theo vùng sinh thái (Lửa trại + cột khói + tàn lửa, Sương thác nước, Đốm sáng Ốc Đảo)
+	var zone_fx: Node3D = S_DESERT_ZONE_FX.new()
+	zone_fx.name = "DesertZoneFX"
+	_add(env_root, zone_fx)
 
 
 func _build_terrain() -> void:

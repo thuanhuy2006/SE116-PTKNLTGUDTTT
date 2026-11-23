@@ -23,7 +23,8 @@
 | `pyramid_stepped_shell` | `entities/objects/desert/pyramid_stepped_shell.tscn` | 30.50 × 8.40 × 34.60 | Có | `.gd/.tres` (`v3_kit`) | Vỏ Kim Tự Tháp bậc thang |
 | `purple_ancient_gate` | `entities/objects/desert/purple_ancient_gate.tscn` | 7.40 × 6.25 × 1.80 | Có | `.gd/.tres` (`v3_kit`) | Cổng cổ tím |
 | `sandstone_arch` | `entities/objects/desert/sandstone_arch.tscn` | 8.70 × 4.79 × 2.57 | Có | `.gd/.tres` (`v3_kit`) | Cổng vòm sa thạch (đi xuyên được) |
-| `sandstone_temple` | `entities/objects/desert/sandstone_temple.tscn` | 12.20 × 7.95 × 12.01 | Có | `.gd/.tres` (`v3_kit`) | Đền cổ sa thạch |
+| `sandstone_temple` | `entities/objects/desert/sandstone_temple.tscn` | 18.40 × 11.24 × 13.98 | Có | `.blend/.glb` + texture riêng | Đền cổ Pylon Ai Cập cỡ lớn có sảnh cột Hoa Sen & bệ thờ đi vào được |
+| `desert_quarry_crane` | `entities/objects/desert/desert_quarry_crane.tscn` | 5.82 × 9.83 × 6.78 | Có | `.blend/.glb` + texture riêng | Tháp trục cẩu đá & giàn giáo gỗ 2 tầng treo khối đá phù văn cổ đại (Quần thể khai quật Tây Bắc) |
 | `torn_tent_large` | `entities/objects/desert/torn_tent_large.tscn` | 8.44 × 4.39 × 5.98 | Có | `.glb` | Lều rách lớn (trại cướp) |
 | `torn_tent_small` | `entities/objects/desert/torn_tent_small.tscn` | 3.54 × 2.57 × 3.52 | Có | `.glb` | Lều rách nhỏ |
 | `broken_wooden_pier` | `entities/objects/desert/broken_wooden_pier.tscn` | 2.60 × 2.34 × 6.26 | Có | `.gd/.tres` | Cầu tàu gỗ gãy |
@@ -39,6 +40,7 @@
 | `sandstone_pillar` | `entities/objects/desert/sandstone_pillar.tscn` | 1.95 × 2.80 × 1.74 | Có | `.gd/.tres` | Trụ đá sa thạch tự nhiên |
 | `ruin_pillar` | `entities/objects/desert/ruin_pillar.tscn` | 1.26 × 3.55 × 1.26 | Có | `.gd/.tres` | Cột tàn tích |
 | `pyramid_statue` | `entities/objects/desert/pyramid_statue.tscn` | 1.40 × 3.56 × 1.54 | Có | `.blend/.glb` + texture riêng | Tượng Anubis Kim Tự Tháp điêu khắc lại qua Blender |
+| `pyramid_sphinx` | `entities/objects/desert/pyramid_sphinx.tscn` | 6.03 × 7.02 × 16.07 | Có | `.blend/.glb` + texture riêng | Tượng Đại Nhân Sư Giza đá vôi phong hóa nứt vỡ (2 bên tiền sảnh Kim Tự Tháp) |
 | `palm_tree_3d` | `entities/objects/desert/palm_tree_3d.tscn` | 3.69 × 4.62 × 4.00 | Có | `.gd/.tres` | Cây cọ đơn 3D |
 | `palm_twin_3d` | `entities/objects/desert/palm_twin_3d.tscn` | 4.87 × 5.12 × 4.11 | Có | `.gd/.tres` | Cây cọ đôi 3D |
 | `desert_tree` | `entities/objects/desert/desert_tree.tscn` | 3.69 × 4.62 × 4.00 | Có | `.gd/.tres` | Cây sa mạc |
@@ -89,6 +91,7 @@
 | `quicksand_pit` | `entities/objects/desert/quicksand_pit.tscn` | 5.20 × 0.08 × 5.20 | Có | `.gd/.tres` | Hố cát lún |
 | `pyramid_chest` | `entities/objects/desert/pyramid_chest.tscn` | 1.36 × 0.98 × 1.01 | Có | `.gd/.tres` | Rương kho báu |
 | `pyramid_torch` | `entities/objects/desert/pyramid_torch.tscn` | (có đèn/vùng sáng)* | Có | `.gd/.tres` | Đuốc Kim Tự Tháp |
+| `pyramid_sealed_door` | `entities/objects/desert/pyramid_sealed_door.tscn` | 7.80 × 7.30 × 1.28 | Có | `.blend/.glb` + texture riêng | Cửa đá đôi phong ấn lối vào Kim Tự Tháp (2 ổ khóa cổ ngữ + huy hiệu & xích đồng, trượt mở sang 2 bên) |
 | `pyramid_spike_trap` | `entities/objects/desert/pyramid_spike_trap.tscn` | 1.85 × 0.78 × 1.85 | Có | `.gd/.tres` | Bẫy chông |
 | `blast_rock_pile` | `entities/objects/desert/blast_rock_pile.tscn` | (theo `pile_size`) | Có (`extra_block_height`) | script (`BlastRockPile`) | Đống đá sa thạch vỡ bằng Búa (dùng thống nhất cho mọi hẻm đá chặn) |
 | `desert_blowable_sand_pile` | `entities/objects/desert/desert_blowable_sand_pile.tscn` | 2.15 × 1.32 × 1.87 | Có | `.blend/.glb` + texture riêng | Cồn cát lưỡi liềm thực tế + anim `blow_away` thổi bay (`BlowableSandPile`) |
@@ -109,6 +112,7 @@
 | `desert_weapon_stake` | `entities/objects/desert/desert_weapon_stake.tscn` | 0.92 × 1.74 × 0.88 | Có | `.blend/.glb` + texture riêng | Cọc đóng đất đai đồng đỏ (`WeaponSwitch.STAKE`, Búa) |
 | `desert_weapon_target` | `entities/objects/desert/desert_weapon_target.tscn` | 1.48 × 2.34 × 0.56 | Có | `.blend/.glb` + texture riêng | Bia mắt đá mục tiêu (`WeaponSwitch.TARGET`, Súng) |
 | `desert_weapon_windmill` | `entities/objects/desert/desert_weapon_windmill.tscn` | 3.04 × 4.52 × 0.99 | Có | `.blend/.glb` + texture riêng | Công tắc chong chóng gió buồm dệt (`WeaponSwitch.WINDMILL`, Quạt) |
+| `desert_sword_seal` | `entities/objects/desert/desert_sword_seal.tscn` | 1.59 × 3.14 × 1.59 | Có | `.blend/.glb` + texture riêng | Trụ dây bùa Kiếm cổ đại (`DesertSwordSeal`, chỉ chém đứt bằng Kiếm `&"Sword"`) |
 | `song_nam_water_wheel` | `entities/objects/desert/song_nam_water_wheel.tscn` | 2.95 × 2.97 × 2.44 | Có | `.blend/.glb` + texture riêng | Bánh xe nước gỗ & trụ đá Sông Nam |
 | `oasis_floating_crates` | `entities/objects/desert/oasis_floating_crates.tscn` | 1.80 × 0.78 × 1.62 | Có | `.blend/.glb` + texture riêng | Cụm thùng gỗ & thùng rượu nổi làm bệ đáp Parkour Hồ Ốc Đảo |
 | `oasis_floating_plank` | `entities/objects/desert/oasis_floating_plank.tscn` | 1.51 × 0.44 × 2.40 | Có | `.blend/.glb` + texture riêng | Bè ván gỗ phao tròn buộc dây thừng làm bệ Parkour Hồ Ốc Đảo |

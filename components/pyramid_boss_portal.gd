@@ -1,16 +1,18 @@
 class_name PyramidBossPortal
 extends LevelGoal
 
-## Cổng dịch chuyển khi bước vào cửa hầm Đại Kim Tự Tháp hoặc cổng rời Lăng Mộ Pharaoh.
-## Kế thừa LevelGoal để tương thích với group `level_goal` và phương thức `activate()`.
+## Cổng dịch chuyển hai chiều giữa Đại Kim Tự Tháp (`desert_region_v3.tscn`) và Lăng Mộ Pharaoh (`pyramid_boss_room.tscn`).
+## Không tham gia group `level_goal` để tránh kích hoạt `Level._on_goal_reached()` -> `GameManager` mở menu chọn màn.
 
 @export_file("*.tscn") var target_scene_path: String = "res://levels/desert/pyramid_boss_room.tscn"
+@export var target_portal: String = ""
 @export var transition_message: String = "Bước vào Lăng Mộ Pharaoh..."
-@export var fade_duration: float = 0.55
+@export var fade_duration: float = 0.25
 @export var auto_change_scene: bool = true
 @export var invisible_trigger: bool = true
 
 var _fade_started := false
+var _arrival_cooldown: float = 0.0
 
 
 func _ready() -> void:
@@ -18,9 +20,17 @@ func _ready() -> void:
 	set_collision_mask_value(1, true)
 	set_collision_mask_value(2, true)
 	super._ready()
+	# Loại khỏi group "level_goal" ngay trong _ready() (trước khi Level._ready() quét group)
+	# để chạm cổng dịch chuyển KHÔNG bị tính là kết thúc màn và KHÔNG bật menu chọn màn!
+	remove_from_group("level_goal")
 	if invisible_trigger:
 		visible = true
 		monitorable = monitoring
+
+
+func _process(delta: float) -> void:
+	if _arrival_cooldown > 0.0:
+		_arrival_cooldown = maxf(_arrival_cooldown - delta, 0.0)
 
 
 func set_trigger_enabled(enabled: bool) -> void:
@@ -32,11 +42,51 @@ func set_trigger_enabled(enabled: bool) -> void:
 
 func activate() -> void:
 	visible = true
+	_done = false
+	_fade_started = false
 	set_trigger_enabled(true)
 
 
+## Vị trí & hướng mặt của Foxy khi dịch chuyển tới cổng này qua RegionTravel.
+## Lưu ý: RegionTravel gọi `pl.face_direction(at.basis.z, true)`, và `Basis.looking_at(v).z == -v`.
+func arrive_transform() -> Transform3D:
+	if name == "ReturnPortal" or target_scene_path.ends_with("desert_region_v3.tscn"):
+		# Đích là phòng Boss: đứng tại SpawnPoint (-14.5, 0.25, 0.0), mặt hướng Đông (+X) về phía Ngôi Mộ
+		return Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(-14.5, 0.25, 0.0))
+	# Đích là cửa Kim Tự Tháp ngoài Sa Mạc: đứng ngay tiền sảnh trước cửa (110.0, 7.25, -4.0), mặt hướng Tây (-X)
+	return Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(110.0, 7.25, -4.0))
+
+
+func on_arrived() -> void:
+	_done = false
+	_fade_started = false
+	_arrival_cooldown = 0.65
+	var cs := get_tree().current_scene if is_inside_tree() else null
+	if cs != null:
+		var at := arrive_transform()
+		if "respawn_position" in cs:
+			cs.set("respawn_position", at.origin)
+		# Nếu từ phòng Boss bước ra Sa Mạc (kể cả khi F6 chạy thẳng từ phòng Boss), đảm bảo Cửa Đá Đôi Kim Tự Tháp phía sau đang mở
+		var sealed_door := cs.get_node_or_null("Gameplay/Quizzes/PyramidSealedDoor")
+		if sealed_door != null and not bool(sealed_door.get("is_open")):
+			if sealed_door.has_method("set_lock_lit"):
+				sealed_door.call("set_lock_lit", 1, true, false)
+				sealed_door.call("set_lock_lit", 2, true, false)
+			if sealed_door.has_method("open"):
+				sealed_door.call("open", true)
+		var ctrl := cs.get_node_or_null("Gameplay/Quizzes/PyramidGateController")
+		if ctrl != null:
+			ctrl.set("quiz1_solved", true)
+			ctrl.set("quiz2_solved", true)
+			ctrl.set("gate_unlocked", true)
+			ctrl.set("is_on", true)
+	for p in get_tree().get_nodes_in_group("player"):
+		if "cinematic_lock" in p:
+			p.set("cinematic_lock", false)
+
+
 func _on_body_entered(body: Node3D) -> void:
-	if not monitoring or _done or _fade_started:
+	if not monitoring or _done or _fade_started or _arrival_cooldown > 0.0:
 		return
 	if not body.is_in_group("player"):
 		return
@@ -44,11 +94,21 @@ func _on_body_entered(body: Node3D) -> void:
 	_fade_started = true
 	reached.emit()
 
-	if "cinematic_lock" in body:
-		body.set("cinematic_lock", true)
 	get_tree().call_group("hud", "flash_message", transition_message, 2.0)
 
 	if not auto_change_scene or target_scene_path.is_empty():
+		return
+
+	var cs := get_tree().current_scene
+	if cs != null and (cs == self or cs.is_ancestor_of(self)):
+		var dest_portal := target_portal
+		if dest_portal.is_empty():
+			dest_portal = "ReturnPortal" if target_scene_path.ends_with("pyramid_boss_room.tscn") else "NextMapPortalGoal"
+		_done = false
+		_fade_started = false
+		if "cinematic_lock" in body:
+			body.set("cinematic_lock", false)
+		RegionTravel.go(self, target_scene_path, dest_portal, false)
 		return
 
 	_play_fade_and_switch()

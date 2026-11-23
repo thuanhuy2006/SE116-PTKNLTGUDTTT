@@ -408,6 +408,58 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 			continue
 		_add_batched(f_path, Vector3(fx, fy, fz), float(sf[3]))
 
+	# 5. Vành đai Đá lớn, Trụ đá tự nhiên, Cây khô & Xương rồng dọc chân vách núi Vùng Trũng Tây Bắc (h = 0, y = 1.0m)
+	var basin_perimeter_solids := [
+		[S_BOULDER, -95.5, -28.0, 0.4, 1.35],
+		[S_BOULDER, -95.0, -42.5, 1.9, 1.40],
+		[S_BOULDER, -94.5, -62.5, -0.7, 1.30],
+		[S_BOULDER, -83.5, -12.0, 1.2, 1.35],
+		[S_BOULDER, -65.0, -11.8, -1.4, 1.25],
+		[S_BOULDER, -40.5, -27.5, 0.8, 1.20],
+		[S_PILLAR, -95.2, -16.5, 0.3, 1.25],
+		[S_PILLAR, -94.8, -50.2, 1.5, 1.30],
+		[S_DEAD_TREE, -93.5, -25.0, 0.6, 1.15],
+		[S_DEAD_TREE, -91.0, -49.0, -1.1, 1.20],
+		[S_DEAD_TREE, -73.0, -12.2, 2.1, 1.10],
+		[S_DEAD_TREE, -42.0, -32.0, -0.4, 1.15],
+		[S_CACTUS_SAGUARO, -86.5, -13.5, 0.5, 1.10],
+		[S_CACTUS_SAGUARO, -93.8, -65.0, -0.8, 1.15],
+		[S_CACTUS_CLUSTER, -78.5, -34.0, 1.1, 1.05],
+		[S_CACTUS_CLUSTER, -56.0, -45.5, -0.6, 1.05],
+		[S_AGAVE, -82.0, -39.0, 0.9, 1.00],
+		[S_AGAVE, -62.0, -33.5, -1.2, 1.00],
+	]
+	for bps in basin_perimeter_solids:
+		var bp_path: String = bps[0]
+		var bpx: float = float(bps[1])
+		var bpz: float = float(bps[2])
+		var bp_rot: float = float(bps[3])
+		var bp_scale: float = float(bps[4])
+		var bpy: float = b_in.terrain_height_at(bpx, bpz)
+		if bpy <= L.VOID_Y + 0.5:
+			continue
+		if _can_place_solid_scene(bp_path, bpx, bpz, bp_scale):
+			_add_item(bp_path, Transform3D(Basis().rotated(Vector3.UP, bp_rot).scaled(Vector3.ONE * bp_scale), Vector3(bpx, bpy, bpz)), true)
+
+	var basin_flora := [
+		[S_SHRUB, -92.5, -26.5, 1.05], [S_GRASS, -91.2, -27.2, 1.15],
+		[S_SHRUB, -88.0, -33.0, 0.95], [S_GRASS, -87.2, -32.0, 1.10],
+		[S_SHRUB, -89.5, -46.5, 1.00], [S_GRASS, -88.4, -47.2, 1.10],
+		[S_SHRUB, -84.0, -13.5, 0.95], [S_GRASS, -82.5, -13.0, 1.15],
+		[S_SHRUB, -71.5, -12.8, 1.00], [S_GRASS, -70.2, -12.5, 1.10],
+		[S_SHRUB, -52.0, -13.5, 0.95], [S_GRASS, -53.2, -13.2, 1.10],
+		[S_SHRUB, -63.0, -36.5, 0.90], [S_GRASS, -61.8, -37.2, 1.05],
+		[S_SHRUB, -75.5, -40.5, 0.95], [S_GRASS, -74.5, -41.2, 1.10],
+		[S_SHRUB, -41.5, -29.5, 0.95], [S_GRASS, -40.8, -30.5, 1.10],
+	]
+	for bf in basin_flora:
+		var bfx: float = float(bf[1])
+		var bfz: float = float(bf[2])
+		var bfy: float = b_in.terrain_height_at(bfx, bfz)
+		if bfy <= L.VOID_Y + 0.5:
+			continue
+		_add_batched(String(bf[0]), Vector3(bfx, bfy, bfz), float(bf[3]))
+
 
 # =====================================================================
 # 3. Oasis Flora Scatter
