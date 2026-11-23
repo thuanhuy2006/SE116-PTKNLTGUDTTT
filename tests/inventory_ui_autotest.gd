@@ -1,0 +1,97 @@
+extends SceneTree
+
+## Kiểm tra tự động Inventory UI (1440 x 800):
+## - Lưới 4x4 (600x600) với 16 ô phẳng (138x138, gap 16), số lượng to rõ ở góc dưới phải (không có chữ x).
+## - Ô ảnh Preview (300x300) phẳng hoàn toàn, chỉ chứa hình nguyên liệu.
+## - Vùng mô tả không có khung bo, vị trí rơi hiển thị dạng nhãn (badge), có mô tả tác dụng, không có nút bấm.
+## - Font tiếng Việt không lỗi dấu và đồng bộ số lượng với AmberPickup.total.
+
+var _fails := 0
+var _checks := 0
+
+
+func check(cond: bool, msg: String) -> void:
+	_checks += 1
+	if cond:
+		print("  OK   ", msg)
+	else:
+		_fails += 1
+		print("  FAIL ", msg)
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	print("== Task 1: InventorySlot")
+	var slot_script: GDScript = load("res://ui/inventory/inventory_slot.gd")
+	check(slot_script != null, "load được ui/inventory/inventory_slot.gd")
+	if slot_script == null:
+		quit(1)
+		return
+	var slot: Button = slot_script.new()
+	root.add_child(slot)
+	await process_frame
+	check(slot.custom_minimum_size == Vector2(138, 138), "ô slot đúng kích thước 138x138 (4x138 + 3x16 = 600)")
+	var st := slot.get_theme_stylebox("normal") as StyleBoxFlat
+	check(st != null and st.border_width_left == 0 and st.shadow_size == 0, "ô slot phẳng hoàn toàn, không viền nổi, không bóng đổ")
+	slot.call("set_item", {"id": "amber", "name": "Hổ Phách Rừng", "count": 24, "icon_type": "amber"})
+	check(slot.call("get_quantity_text") == "24", "số lượng chỉ hiện con số '24', không có chữ 'x'")
+	var qty_label := slot.get_node("QuantityLabel") as Label
+	check(qty_label.get_theme_font_size("font_size") >= 26, "cỡ chữ số lượng to rõ (>= 26px)")
+	slot.call("set_item", {})
+	check(slot.call("get_quantity_text") == "" and not qty_label.visible, "ô trống ẩn nhãn số lượng")
+	slot.free()
+
+	print("== Task 2: InventoryUI Book Layout (1440 x 800)")
+	var packed: PackedScene = load("res://ui/inventory/inventory_ui.tscn")
+	check(packed != null, "load được ui/inventory/inventory_ui.tscn")
+	if packed == null:
+		quit(1)
+		return
+	var inv: Control = packed.instantiate()
+	root.add_child(inv)
+	await process_frame
+	await process_frame
+
+	var book := inv.get_node_or_null("%BookFrame") as Control
+	var grid := inv.get_node_or_null("%MaterialGrid") as GridContainer
+	var preview := inv.get_node_or_null("%PreviewBox") as Panel
+	var desc_box := inv.get_node_or_null("%DescriptionArea") as Control
+	var item_title := inv.get_node_or_null("%ItemTitle") as Label
+	var drop_badge := inv.get_node_or_null("%DropLocationBadge") as PanelContainer
+	var drop_label := inv.get_node_or_null("%DropLocationLabel") as Label
+	var effect_label := inv.get_node_or_null("%EffectLabel") as Label
+
+	check(book != null and book.size == Vector2(1440, 800), "khung chính BookFrame đúng 1440x800")
+	check(grid != null and grid.columns == 4 and grid.get_child_count() == 16, "lưới vật phẩm đúng 4x4 = 16 ô")
+	check(grid != null and grid.size == Vector2(600, 600), "lưới vật phẩm đúng 600x600")
+	check(preview != null and preview.size == Vector2(300, 300), "ô Preview bên phải đúng 300x300")
+	var prev_style := preview.get_theme_stylebox("panel") as StyleBoxFlat if preview else null
+	check(prev_style != null and prev_style.border_width_left == 0 and prev_style.shadow_size == 0, "ô Preview phẳng hoàn toàn")
+	check(preview != null and preview.get_child_count() == 1, "ô Preview chỉ chứa duy nhất node vẽ ảnh nguyên liệu")
+	check(desc_box != null and not (desc_box is Panel) and not (desc_box is PanelContainer), "vùng mô tả không có khung bo")
+	check(drop_badge != null and drop_label != null and drop_label.text.begins_with("Vị trí rơi:"), "vị trí rơi nằm trong một nhãn (badge)")
+	check(effect_label != null and effect_label.text.length() > 10, "có hiển thị mô tả tác dụng của nguyên liệu")
+	check(desc_box != null and desc_box.find_children("*", "Button", true, false).is_empty(), "không có nút Sử dụng / Trang bị")
+	check(item_title != null and item_title.get_theme_font("font") != null and effect_label.get_theme_font("font") != null, "đã gắn font hỗ trợ tiếng Việt")
+
+	inv.call("select_slot", 1)
+	check(item_title.text == "Mầm Lá Cổ Thụ", "chọn ô 2 -> đổi sang Mầm Lá Cổ Thụ")
+	inv.call("select_slot", 15)
+	check(item_title.text == "Mầm Lá Cổ Thụ", "bấm vào ô trống vẫn giữ nguyên hiển thị nguyên liệu đang chọn")
+
+	print("== Task 3: Đồng bộ Amber & Mở/Đóng Inventory")
+	inv.call("close")
+	check(not inv.visible, "close() ẩn InventoryUI")
+	inv.call("open", 37)
+	check(inv.visible, "open(37) hiện InventoryUI")
+	var slot0 := grid.get_child(0) as Button
+	check(slot0.call("get_quantity_text") == "37", "ô Hổ Phách Rừng đồng bộ đúng số lượng 37")
+	inv.call("toggle", 37)
+	check(not inv.visible, "toggle() khi đang mở -> đóng InventoryUI")
+
+	inv.free()
+	print("\nKẾT QUẢ: %d/%d đạt" % [_checks - _fails, _checks])
+	quit(1 if _fails > 0 else 0)

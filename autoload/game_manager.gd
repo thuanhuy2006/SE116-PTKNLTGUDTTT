@@ -9,6 +9,7 @@ signal progress_changed
 
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const LEVEL_SELECT_SCENE := "res://ui/level_select/level_select.tscn"
+const INVENTORY_SCENE := "res://ui/inventory/inventory_ui.tscn"
 
 ## Thời gian chờ sau khi về đích rồi mới quay lại Bản đồ thế giới (đọc thông báo hoàn thành).
 const RETURN_DELAY := 3.0
@@ -174,6 +175,38 @@ func _on_scene_changed(scene: Node) -> void:
 	# màn boss / map rừng đi qua lại bằng Cổng Rễ (RegionTravel) → cùng một màn có thể thành current_scene nhiều lần
 	if not scene.level_completed.is_connected(_on_level_completed):
 		scene.level_completed.connect(_on_level_completed)
+	_ensure_inventory_layer(scene)
+
+
+func _ensure_inventory_layer(scene: Node) -> void:
+	if scene.get_node_or_null("InventoryLayer") != null:
+		return
+	if not ResourceLoader.exists(INVENTORY_SCENE):
+		return
+	var packed := load(INVENTORY_SCENE) as PackedScene
+	if packed == null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "InventoryLayer"
+	layer.layer = 20
+	var inv := packed.instantiate() as Control
+	inv.name = "InventoryUI"
+	inv.visible = false
+	layer.add_child(inv)
+	scene.add_child(layer)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var scene := get_tree().current_scene
+	if not (scene is Level):
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+		if code == KEY_TAB or code == KEY_B:
+			var inv := scene.get_node_or_null("InventoryLayer/InventoryUI")
+			if inv != null and inv.has_method("toggle"):
+				get_viewport().set_input_as_handled()
+				inv.call("toggle", AmberPickup.total)
 
 
 func _on_level_completed() -> void:
