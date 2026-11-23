@@ -276,26 +276,39 @@ func _section_authored_preview() -> void:
 	check(cms_ok, "ba gauge authored custom_minimum_size 180.0144x14.3856")
 	cluster.free()
 
-	print("    [1b] weapon bar: bốn ô 38.4264x38.4264, separation 7, nhãn Sword/Fan/Gun/Hammer")
+	print("    [1b] weapon bar: bốn ô 64x64, separation 12, nhãn Sword/Fan/Gun/Hammer + icon SVG")
 	var bar := bar_packed.instantiate() as Control
 	root.add_child(bar)
 	await frames(2)
 	var slots := bar.get_node("Slots") as VBoxContainer
 	check(slots != null and slots.get_child_count() == 4, "bar có 4 slot trong Slots")
-	check(slots.get_theme_constant("separation") == 7, "Slots separation authored 7")
-	check(bar.size.is_equal_approx(Vector2(38.4264, 174.7056)),
-		"bar preview 38.4264x174.7056 (4×38.4264 + 3×7, thực tế %s)" % bar.size)
+	check(slots.get_theme_constant("separation") == 12, "Slots separation authored 12")
+	check(bar.size.is_equal_approx(Vector2(64.0, 292.0)),
+		"bar preview 64x292 (4×64 + 3×12, thực tế %s)" % bar.size)
 	var names := ["Sword", "Fan", "Gun", "Hammer"]
+	var icon_paths := [
+		"res://assets/ui/icon-sword.svg",
+		"res://assets/ui/icon-fan.svg",
+		"res://assets/ui/icon-gun.svg",
+		"res://assets/ui/icon-hammer.svg",
+	]
 	var slots_ok := true
 	for i in 4:
 		var slot := slots.get_child(i) as Control
-		if not slot.custom_minimum_size.is_equal_approx(Vector2(38.4264, 38.4264)):
+		if not slot.custom_minimum_size.is_equal_approx(Vector2(64.0, 64.0)):
 			slots_ok = false
-		if (slot.get_node("Name") as Label).text != names[i]:
+		var name_lbl := slot.get_node("Name") as Label
+		var icon_rect := slot.get_node("Icon") as TextureRect
+		var tex: Texture2D = slot.get("icon")
+		if name_lbl.text != names[i]:
+			slots_ok = false
+		if not name_lbl.get_theme_color("font_color").is_equal_approx(Color("#0F2544")):
+			slots_ok = false
+		if tex == null or tex.resource_path != icon_paths[i] or not icon_rect.visible or name_lbl.visible:
 			slots_ok = false
 		if slot.scene_file_path != SLOT_SCENE:
 			slots_ok = false
-	check(slots_ok, "bốn slot 38.4264x38.4264, nhãn đủ bốn tên, instance weapon_slot.tscn")
+	check(slots_ok, "bốn slot 64x64, nhãn #0F2544 đủ bốn tên, gắn đủ 4 SVG icon, instance weapon_slot.tscn")
 	bar.free()
 
 	print("    [1c] boss: gauge 252.0072x14.3856, root authored visible = false")
@@ -378,10 +391,10 @@ func _section_authored_preview() -> void:
 ## 1536x648 (21:9 — cùng chiều cao 648 nên cùng hàng giá trị, bảng mapping canvas của plan).
 func _section_ratio_sizing_anchors() -> void:
 	var spec_rows := {
-		Vector2i(1920, 1080): {"avatar": 120.0, "gauge": Vector2(300.0, 24.0), "slot": 64.0, "margin": 20.0},
-		Vector2i(1152, 648): {"avatar": 72.0, "gauge": Vector2(180.0, 14.4), "slot": 38.4, "margin": 12.0},
-		Vector2i(1152, 864): {"avatar": 96.0, "gauge": Vector2(240.0, 19.2), "slot": 51.2, "margin": 16.0},
-		Vector2i(1536, 648): {"avatar": 72.0, "gauge": Vector2(180.0, 14.4), "slot": 38.4, "margin": 12.0},
+		Vector2i(1920, 1080): {"avatar": 120.0, "gauge": Vector2(300.0, 24.0), "slot": 106.6662, "margin": 20.0},
+		Vector2i(1152, 648): {"avatar": 72.0, "gauge": Vector2(180.0, 14.4), "slot": 64.0, "margin": 12.0},
+		Vector2i(1152, 864): {"avatar": 96.0, "gauge": Vector2(240.0, 19.2), "slot": 85.333, "margin": 16.0},
+		Vector2i(1536, 648): {"avatar": 72.0, "gauge": Vector2(180.0, 14.4), "slot": 64.0, "margin": 12.0},
 	}
 	var measured := {}  # canvas -> số đo để đối chiếu tăng vào trong giữa hai canvas cùng bề rộng
 	for canvas: Vector2i in [Vector2i(1920, 1080), Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1536, 648)]:
@@ -467,8 +480,11 @@ func _check_canvas(hud: Control, canvas: Vector2i, spec: Dictionary, measured: D
 		and absf((boss.position.x + boss.size.x) - (w - margin)) <= tol,
 		"canvas %s: boss bottom-right (mép phải/dưới cách mép %.1f)" % [canvas, margin])
 	var bar_mid := bar.position.y + bar.size.y / 2.0
-	check(absf(bar_mid - h / 2.0) <= tol and absf(bar.position.x - margin) <= tol,
-		"canvas %s: bar trái-giữa (mid %.2f vs %.1f)" % [canvas, bar_mid, h / 2.0])
+	var expected_bar_mid := h / 2.0 + 0.007716 * h
+	var bar_margin := 0.038580 * h
+	check(absf(bar_mid - expected_bar_mid) <= tol and absf(bar.position.x - bar_margin) <= tol,
+		"canvas %s: bar trái-giữa (mid %.2f vs %.1f, x %.2f vs %.1f)"
+			% [canvas, bar_mid, expected_bar_mid, bar.position.x, bar_margin])
 	var boss_gauge := boss.get_node("Gauge") as Control
 	var cluster_gauge := cluster.get("health_bar") as Control
 	check(absf(boss_gauge.custom_minimum_size.x - 0.3889 * h) <= tol
@@ -575,47 +591,68 @@ func _section_weapon_gauge_bar() -> void:
 	check(not any_active, "set_active_weapon(-1): không slot nào sáng")
 	check(fill.color.is_equal_approx(colors[1]), "set_active_weapon(-1): fill GIỮ nguyên màu")
 
-	print("    [4b] check 8 canvas 1080: hình học + nhãn + viền active khác normal")
+	print("    [4b] check 8 canvas 1080: hình học + nhãn + icon SVG + nền sáng viền active khác normal")
 	var names := ["Sword", "Fan", "Gun", "Hammer"]
+	var icon_paths := [
+		"res://assets/ui/icon-sword.svg",
+		"res://assets/ui/icon-fan.svg",
+		"res://assets/ui/icon-gun.svg",
+		"res://assets/ui/icon-hammer.svg",
+	]
 	var labels_ok := true
+	var icons_ok := true
 	for i in 4:
-		if (slot_nodes[i].get_node("Name") as Label).text != names[i]:
+		var lbl := slot_nodes[i].get_node("Name") as Label
+		var icn := slot_nodes[i].get_node("Icon") as TextureRect
+		var tex: Texture2D = slot_nodes[i].get("icon")
+		if lbl.text != names[i] or not lbl.get_theme_color("font_color").is_equal_approx(Color("#0F2544")):
 			labels_ok = false
-	check(labels_ok, "nhãn bốn slot Sword/Fan/Gun/Hammer")
-	check(absf(slot_nodes[0].custom_minimum_size.x - 64.0) <= 1.0, "canvas 1080: slot ≈ 64")
-	check(slots.get_theme_constant("separation") == 12, "canvas 1080: spacing 12")
-	check(absf(bar.position.x - 0.0185 * 1080.0) <= 1.0, "canvas 1080: margin trái ≈ 20")
+		if tex == null or tex.resource_path != icon_paths[i] or not icn.visible or lbl.visible:
+			icons_ok = false
+	check(labels_ok, "nhãn bốn slot Sword/Fan/Gun/Hammer màu #0F2544")
+	check(icons_ok, "bốn slot gắn đúng icon-sword/fan/gun/hammer.svg và ẩn Name")
+	check(absf(slot_nodes[0].custom_minimum_size.x - 0.098765 * 1080.0) <= 1.0,
+		"canvas 1080: slot ≈ %.1f" % [0.098765 * 1080.0])
+	check(slots.get_theme_constant("separation") == roundi(0.018519 * 1080.0), "canvas 1080: spacing 20")
+	check(absf(bar.position.x - 0.038580 * 1080.0) <= 1.0, "canvas 1080: margin trái ≈ 41.7")
 	var bar_mid := bar.position.y + bar.size.y / 2.0
-	check(absf(bar_mid - 540.0) <= 1.0, "canvas 1080: bar căn giữa dọc (mid %.2f vs 540)" % bar_mid)
+	var expected_mid_1080 := 540.0 + 0.007716 * 1080.0
+	check(absf(bar_mid - expected_mid_1080) <= 1.0,
+		"canvas 1080: bar căn giữa dọc + offset_y (mid %.2f vs %.2f)" % [bar_mid, expected_mid_1080])
 	var normal_style := slot_nodes[0].get_theme_stylebox("panel") as StyleBoxFlat
 	var active_style := slot_nodes[0].get("active_style") as StyleBoxFlat
 	check(normal_style != null and active_style != null and normal_style != active_style
-		and not normal_style.border_color.is_equal_approx(active_style.border_color),
-		"viền active khác normal (normal alpha %.2f vs active trắng đậm %.2f)"
-			% [normal_style.border_color.a, active_style.border_color.a])
+		and normal_style.bg_color.is_equal_approx(Color("#C5CDD8"))
+		and normal_style.border_color.is_equal_approx(Color("#888888"))
+		and active_style.bg_color.is_equal_approx(Color("#E8EDF3"))
+		and active_style.border_color.is_equal_approx(Color("#FFFFFF")),
+		"style sáng chuẩn: normal #C5CDD8/#888888 vs active #E8EDF3/#FFFFFF")
 
-	print("    [4c] check 8 canvas 648: slot 38.4, spacing 7, margin 12, font 7, offset dịch bar")
+	print("    [4c] check 8 canvas 648: slot 64, spacing 12, margin 25, y 183..475, font 11, offset dịch bar")
 	await _set_canvas(1152, 648)
-	check(absf(slot_nodes[0].custom_minimum_size.x - 38.4) <= 0.6,
-		"canvas 648: slot ≈ 38.4 (thực tế %.2f)" % slot_nodes[0].custom_minimum_size.x)
-	check(slots.get_theme_constant("separation") == 7, "canvas 648: spacing làm tròn 7")
-	check(absf(bar.position.x - 0.0185 * 648.0) <= 1.0, "canvas 648: margin trái ≈ 12")
+	check(absf(slot_nodes[0].custom_minimum_size.x - 64.0) <= 0.6,
+		"canvas 648: slot ≈ 64.0 (thực tế %.2f)" % slot_nodes[0].custom_minimum_size.x)
+	check(slots.get_theme_constant("separation") == 12, "canvas 648: spacing làm tròn 12")
+	check(absf(bar.position.x - 25.0) <= 1.0, "canvas 648: margin trái ≈ 25")
+	check(absf(bar.position.y - 183.0) <= 1.0 and absf(bar.position.y + bar.size.y - 475.0) <= 1.0,
+		"canvas 648: bar y = 183..475 (thực tế %.2f..%.2f)" % [bar.position.y, bar.position.y + bar.size.y])
 	bar_mid = bar.position.y + bar.size.y / 2.0
-	check(absf(bar_mid - 324.0) <= 1.0, "canvas 648: bar căn giữa dọc (mid %.2f vs 324)" % bar_mid)
+	check(absf(bar_mid - 329.0) <= 1.0, "canvas 648: bar mid %.2f vs 329" % bar_mid)
 	var name_label := slot_nodes[0].get_node("Name") as Label
-	check(name_label.get_theme_font_size("font_size") == maxi(1, roundi(38.4 * 11.0 / 64.0)),
-		"canvas 648: font slot = roundi(38.4 × 11/64) = 7")
+	check(name_label.get_theme_font_size("font_size") == maxi(1, roundi(64.0 * 11.0 / 64.0)),
+		"canvas 648: font slot = roundi(64 × 11/64) = 11")
+	var saved_oy: float = bar.get("offset_y_ratio")
 	bar.set("offset_x_ratio", 0.02)
 	bar.set("offset_y_ratio", 0.05)
 	hud.call("refresh_layout")
-	check(absf(bar.position.x - (0.0185 * 648.0 + 0.02 * 648.0)) <= 1.0,
+	check(absf(bar.position.x - (25.0 + 0.02 * 648.0)) <= 1.0,
 		"offset_x_ratio 0.02 → bar dịch phải (thực tế %.2f)" % bar.position.x)
 	var expected_mid := 324.0 + 0.05 * 648.0
 	bar_mid = bar.position.y + bar.size.y / 2.0
 	check(absf(bar_mid - expected_mid) <= 1.0,
 		"offset_y_ratio 0.05 → mid ≈ %.1f (thực tế %.2f)" % [expected_mid, bar_mid])
 	bar.set("offset_x_ratio", 0.0)
-	bar.set("offset_y_ratio", 0.0)
+	bar.set("offset_y_ratio", saved_oy)
 	hud.call("refresh_layout")
 
 	hud.free()

@@ -23,14 +23,14 @@ signal layout_changed
 ## đúng mặc định đó.
 const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
-@export var slot_size_ratio: float = 0.0593:
+@export var slot_size_ratio: float = 0.098765:
 	set(v):
 		if v == slot_size_ratio:
 			return
 		slot_size_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
-@export var slot_spacing_ratio: float = 0.0111:
+@export var slot_spacing_ratio: float = 0.018519:
 	set(v):
 		if v == slot_spacing_ratio:
 			return
@@ -39,7 +39,7 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		layout_changed.emit()
 ## Ba tham số dưới chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí bar, setter
 ## không đụng cây cha. Chỉ phát khi giá trị thực sự đổi.
-@export var margin_ratio: float = 0.0185:
+@export var margin_ratio: float = 0.038580:
 	set(v):
 		if v == margin_ratio:
 			return
@@ -51,7 +51,7 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 			return
 		offset_x_ratio = v
 		layout_changed.emit()
-@export var offset_y_ratio: float = 0.0:
+@export var offset_y_ratio: float = 0.007716:
 	set(v):
 		if v == offset_y_ratio:
 			return

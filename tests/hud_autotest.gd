@@ -334,14 +334,23 @@ func _section_slot_defaults(packed: PackedScene) -> void:
 	check(icon.mouse_filter + name_label.mouse_filter == 2 * Control.MOUSE_FILTER_IGNORE,
 		"Icon/Name đều mouse_filter = IGNORE")
 
-	check(slot.size.is_equal_approx(Vector2(38.4264, 38.4264)),
-		"preview scene 38.4264x38.4264 (thực tế %s)" % slot.size)
+	check(slot.size.is_equal_approx(Vector2(64.0, 64.0)),
+		"preview scene 64x64 (thực tế %s)" % slot.size)
 	check(slot.get("weapon_name") == "Sword", "weapon_name mặc định 'Sword'")
 	check(name_label.text == "Sword", "Name text = weapon_name 'Sword'")
+	check(name_label.get_theme_color("font_color").is_equal_approx(Color("#0F2544")),
+		"Name font_color dự phòng #0F2544")
 	check(slot.get("icon") == null, "icon mặc định null")
 	check(not icon.visible and name_label.visible, "không icon → Icon ẩn, Name hiện")
-	check(name_label.get_theme_font_size("font_size") == maxi(1, roundi(38.4264 * 11.0 / 64.0)),
-		"font Label = roundi(size.x × 11/64) = 7 khi size 38.4264")
+	check(icon.expand_mode == TextureRect.EXPAND_IGNORE_SIZE
+		and icon.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		"Icon EXPAND_IGNORE_SIZE + STRETCH_KEEP_ASPECT_CENTERED")
+	check(icon.offset_left > 2.0 and icon.offset_top > 2.0
+		and icon.offset_right < -2.0 and icon.offset_bottom < -2.0,
+		"Icon có đệm lùi trong viền 2px (offsets %.1f/%.1f/%.1f/%.1f)"
+			% [icon.offset_left, icon.offset_top, icon.offset_right, icon.offset_bottom])
+	check(name_label.get_theme_font_size("font_size") == maxi(1, roundi(64.0 * 11.0 / 64.0)),
+		"font Label = roundi(size.x × 11/64) = 11 khi size 64")
 
 	var normal_style := slot.get_theme_stylebox("panel") as StyleBoxFlat
 	check(normal_style != null, "slot có stylebox panel (scene authored normal)")
@@ -387,13 +396,18 @@ func _section_slot_styles_differ(packed: PackedScene) -> void:
 
 	check(normal_style != null and active_style != null, "hai stylebox đều StyleBoxFlat")
 	check(not normal_style.border_color.is_equal_approx(active_style.border_color),
-		"border màu khác nhau: normal %.2f alpha vs active %.2f alpha"
-			% [normal_style.border_color.a, active_style.border_color.a])
-	check(normal_style.border_color.a < 1.0, "normal viền mờ (alpha < 1 → dim)")
-	check(active_style.border_color.is_equal_approx(Color.WHITE), "active viền trắng đậm (bright white)")
-	check(normal_style.bg_color.a < 1.0, "normal fill translucent (alpha < 1)")
-	check(normal_style.bg_color.get_luminance() < 0.25, "normal fill tối (luminance < 0.25)")
-	check(active_style.bg_color.is_equal_approx(normal_style.bg_color), "active giữ cùng fill tối mờ trong suốt")
+		"border màu khác nhau: normal %s vs active %s"
+			% [normal_style.border_color, active_style.border_color])
+	check(normal_style.bg_color.is_equal_approx(Color("#C5CDD8")), "normal fill #C5CDD8")
+	check(normal_style.border_color.is_equal_approx(Color("#888888")), "normal viền #888888")
+	check(normal_style.border_width_left == 2 and normal_style.border_width_top == 2
+		and normal_style.border_width_right == 2 and normal_style.border_width_bottom == 2,
+		"normal viền 2px bốn cạnh")
+	check(active_style.bg_color.is_equal_approx(Color("#E8EDF3")), "active fill #E8EDF3")
+	check(active_style.border_color.is_equal_approx(Color("#FFFFFF")), "active viền trắng #FFFFFF")
+	check(active_style.border_width_left == 2 and active_style.border_width_top == 2
+		and active_style.border_width_right == 2 and active_style.border_width_bottom == 2,
+		"active viền 2px bốn cạnh")
 	slot.call("set_active", false)
 	slot.free()
 
@@ -672,8 +686,9 @@ func _check_ratio_values(hud: Control, h: float, scale: float, label: String) ->
 			cms_ok = false
 	check(cms_ok, label + ": ba gauge cms ≈ %.1fx%.1f" % [300.0 * scale, 24.0 * scale])
 	var slot := hud.get_node("WeaponBar").get_node("%Slots/SlotSword") as Control
-	check(absf(slot.custom_minimum_size.x - 64.0 * scale) <= tol and absf(slot.custom_minimum_size.y - 64.0 * scale) <= tol,
-		label + ": slot ≈ %.1f (thực tế %s)" % [64.0 * scale, slot.custom_minimum_size])
+	var expected_slot := 0.098765 * h
+	check(absf(slot.custom_minimum_size.x - expected_slot) <= tol and absf(slot.custom_minimum_size.y - expected_slot) <= tol,
+		label + ": slot ≈ %.1f (thực tế %s)" % [expected_slot, slot.custom_minimum_size])
 	check(absf(cluster.position.x - 20.0 * scale) <= tol and absf(cluster.position.y - 20.0 * scale) <= tol,
 		label + ": cluster margin ≈ %.1f (thực tế %s)" % [20.0 * scale, cluster.position])
 	var boss_gauge := hud.get_node("BossBar").get_node("%Gauge") as Control
@@ -693,39 +708,59 @@ func _section_weapon_bar() -> void:
 	var names := ["Sword", "Fan", "Gun", "Hammer"]
 
 	var labels_ok := true
+	var icons_ok := true
+	var icon_paths := [
+		"res://assets/ui/icon-sword.svg",
+		"res://assets/ui/icon-fan.svg",
+		"res://assets/ui/icon-gun.svg",
+		"res://assets/ui/icon-hammer.svg",
+	]
 	for i in 4:
-		var name_label := (slots_box.get_child(i) as Control).get_node("Name") as Label
+		var s := slots_box.get_child(i) as Control
+		var name_label := s.get_node("Name") as Label
+		var icon_rect := s.get_node("Icon") as TextureRect
 		if name_label.text != names[i]:
 			labels_ok = false
+		var tex: Texture2D = s.get("icon")
+		if tex == null or tex.resource_path != icon_paths[i] or not icon_rect.visible or name_label.visible:
+			icons_ok = false
 	check(labels_ok, "nhãn bốn slot: Sword/Fan/Gun/Hammer")
+	check(icons_ok, "bốn slot gắn đúng SVG icon-sword/fan/gun/hammer và ẩn Name")
 
 	var slot0 := slots_box.get_child(0) as Control
-	check(absf(slot0.custom_minimum_size.x - 64.0) <= 1.0, "canvas 1080: slot ≈ 64")
-	check(slots_box.get_theme_constant("separation") == 12, "canvas 1080: spacing 12")
-	check(absf(bar.position.x - 20.0) <= 1.0, "canvas 1080: margin trái ≈ 20 (thực tế %.2f)" % bar.position.x)
+	check(absf(slot0.custom_minimum_size.x - 0.098765 * 1080.0) <= 1.0,
+		"canvas 1080: slot ≈ %.1f (thực tế %.2f)" % [0.098765 * 1080.0, slot0.custom_minimum_size.x])
+	check(slots_box.get_theme_constant("separation") == roundi(0.018519 * 1080.0), "canvas 1080: spacing 20")
+	check(absf(bar.position.x - 0.038580 * 1080.0) <= 1.0,
+		"canvas 1080: margin trái ≈ %.1f (thực tế %.2f)" % [0.038580 * 1080.0, bar.position.x])
 	var bar_mid := bar.position.y + bar.size.y / 2.0
-	check(absf(bar_mid - 540.0) <= 1.0, "canvas 1080: bar căn giữa dọc (midpoint %.2f vs 540)" % bar_mid)
+	var expected_mid_1080 := 540.0 + 0.007716 * 1080.0
+	check(absf(bar_mid - expected_mid_1080) <= 1.0,
+		"canvas 1080: bar căn giữa dọc + offset_y (midpoint %.2f vs %.2f)" % [bar_mid, expected_mid_1080])
 
 	await _set_canvas(1152, 648)
-	check(absf(slot0.custom_minimum_size.x - 38.4) <= 0.6,
-		"canvas 648: slot ≈ 38.4 (thực tế %.2f)" % slot0.custom_minimum_size.x)
-	check(slots_box.get_theme_constant("separation") == 7, "canvas 648: spacing làm tròn 7")
-	check(absf(bar.position.x - 12.0) <= 1.0, "canvas 648: margin trái ≈ 12")
+	check(absf(slot0.custom_minimum_size.x - 64.0) <= 0.6,
+		"canvas 648: slot ≈ 64.0 (thực tế %.2f)" % slot0.custom_minimum_size.x)
+	check(slots_box.get_theme_constant("separation") == 12, "canvas 648: spacing làm tròn 12")
+	check(absf(bar.position.x - 25.0) <= 1.0, "canvas 648: margin trái ≈ 25 (thực tế %.2f)" % bar.position.x)
+	check(absf(bar.position.y - 183.0) <= 1.0 and absf(bar.position.y + bar.size.y - 475.0) <= 1.0,
+		"canvas 648: bar y = 183..475 (thực tế %.2f..%.2f)" % [bar.position.y, bar.position.y + bar.size.y])
 	bar_mid = bar.position.y + bar.size.y / 2.0
-	check(absf(bar_mid - 324.0) <= 1.0, "canvas 648: bar căn giữa dọc (midpoint %.2f vs 324)" % bar_mid)
+	check(absf(bar_mid - 329.0) <= 1.0, "canvas 648: bar midpoint %.2f vs 329" % bar_mid)
 
 	# Offset ratios dịch bar (refresh_layout đọc ratio mới).
+	var saved_oy: float = bar.get("offset_y_ratio")
 	bar.set("offset_x_ratio", 0.02)
 	bar.set("offset_y_ratio", 0.05)
 	hud.call("refresh_layout")
-	check(absf(bar.position.x - (12.0 + 0.02 * 648.0)) <= 1.0,
+	check(absf(bar.position.x - (25.0 + 0.02 * 648.0)) <= 1.0,
 		"offset_x_ratio 0.02 → dịch phải (thực tế %.2f)" % bar.position.x)
 	var expected_mid := 324.0 + 0.05 * 648.0
 	bar_mid = bar.position.y + bar.size.y / 2.0
 	check(absf(bar_mid - expected_mid) <= 1.0,
 		"offset_y_ratio 0.05 → midpoint dịch xuống (≈%.1f, thực tế %.2f)" % [expected_mid, bar_mid])
 	bar.set("offset_x_ratio", 0.0)
-	bar.set("offset_y_ratio", 0.0)
+	bar.set("offset_y_ratio", saved_oy)
 	hud.call("refresh_layout")
 
 	# Active index.
@@ -1016,9 +1051,11 @@ func _section_anchors() -> void:
 		check(absf(boss.position.x - (w - margin - bw)) <= 1.0 and absf(boss.position.y - (h - margin - bh)) <= 1.0,
 			"canvas %s: boss bottom-right (thực tế %s)" % [canvas, boss.position])
 		var bar_mid := bar.position.y + bar.size.y / 2.0
-		check(absf(bar_mid - h / 2.0) <= 1.0,
-			"canvas %s: bar căn giữa dọc (midpoint %.2f vs %.1f)" % [canvas, bar_mid, h / 2.0])
-		check(absf(bar.position.x - margin) <= 1.0, "canvas %s: bar margin trái ≈ %.1f" % [canvas, margin])
+		var expected_bar_mid := h / 2.0 + 0.007716 * h
+		var bar_margin := 0.038580 * h
+		check(absf(bar_mid - expected_bar_mid) <= 1.0,
+			"canvas %s: bar căn giữa dọc + offset_y (midpoint %.2f vs %.1f)" % [canvas, bar_mid, expected_bar_mid])
+		check(absf(bar.position.x - bar_margin) <= 1.0, "canvas %s: bar margin trái ≈ %.1f" % [canvas, bar_margin])
 		var avatar := cluster.get_node("%Avatar") as Control
 		check(absf(avatar.size.x - 0.1111 * h) <= 1.0,
 			"canvas %s: avatar ≈ %.1f (theo chiều cao viewport)" % [canvas, 0.1111 * h])

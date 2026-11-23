@@ -33,10 +33,10 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 11.988
-offset_top = -87.35278
-offset_right = 50.4144
-offset_bottom = 87.35278
+offset_left = 25.0
+offset_top = -141.0
+offset_right = 89.0
+offset_bottom = 151.0
 
 [node name="DayNightIndicator" parent="." instance=ExtResource("4_frame")]
 unique_name_in_owner = true
