@@ -107,10 +107,16 @@ shadow_mesh = SubResource("ArrayMesh_344uk")
 size = Vector3(3.4, 0.28, 9)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_qlcmr"]
-size = Vector3(0.36, 0.42, 8.84)
+size = Vector3(0.36, 0.42, 7.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rqs8f"]
-size = Vector3(0.36, 0.42, 8.84)
+size = Vector3(0.36, 0.42, 7.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ramp_neg"]
+points = PackedVector3Array(-1.6, 0.28, -4.35, 1.6, 0.28, -4.35, -1.6, -0.16, -4.35, 1.6, -0.16, -4.35, -1.6, -0.14, -5.8, 1.6, -0.14, -5.8, -1.6, -0.24, -5.8, 1.6, -0.24, -5.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ramp_pos"]
+points = PackedVector3Array(-1.6, 0.28, 4.35, 1.6, 0.28, 4.35, -1.6, -0.16, 4.35, 1.6, -0.16, 4.35, -1.6, -0.14, 5.8, 1.6, -0.14, 5.8, -1.6, -0.24, 5.8, 1.6, -0.24, 5.8)
 
 [node name="DesertLogBridge" type="StaticBody3D" unique_id=1988692993]
 collision_mask = 0
@@ -129,3 +135,9 @@ shape = SubResource("BoxShape3D_qlcmr")
 [node name="CurbLogR" type="CollisionShape3D" parent="." unique_id=173488105]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.72, 0.21, 0)
 shape = SubResource("BoxShape3D_rqs8f")
+
+[node name="ApproachRampNegZ" type="CollisionShape3D" parent="." unique_id=841029301]
+shape = SubResource("ConvexPolygonShape3D_ramp_neg")
+
+[node name="ApproachRampPosZ" type="CollisionShape3D" parent="." unique_id=841029302]
+shape = SubResource("ConvexPolygonShape3D_ramp_pos")

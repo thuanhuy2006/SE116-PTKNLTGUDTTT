@@ -35,7 +35,7 @@ func _ready() -> void:
 	for cp in get_tree().get_nodes_in_group("checkpoint"):
 		cp.reached.connect(_on_checkpoint_reached)
 	for kz in get_tree().get_nodes_in_group("kill_zone"):
-		kz.player_fell.connect(_on_player_fell)
+		kz.player_fell.connect(_on_player_fell.bind(bool(kz.get("instant_respawn"))))
 	for goal in get_tree().get_nodes_in_group("level_goal"):
 		goal.reached.connect(_on_goal_reached)
 	var notes := get_node_or_null("EditorNotes")
@@ -80,8 +80,17 @@ func _on_checkpoint_reached(checkpoint: Node3D) -> void:
 	if checkpoint.has_method("get_respawn_position"):
 		respawn_position = checkpoint.get_respawn_position()
 
-func _on_player_fell(body: Node3D) -> void:
+func _on_player_fell(body: Node3D, instant: bool = false) -> void:
 	if is_respawning:
+		return
+	if instant:
+		if body is CharacterBody3D:
+			body.velocity = Vector3.ZERO
+		body.global_position = respawn_position
+		if "_air_top_y" in body:
+			body.set("_air_top_y", body.global_position.y)
+		is_respawning = false
+		get_tree().call_group("arena", "on_player_respawned")
 		return
 	is_respawning = true
 	

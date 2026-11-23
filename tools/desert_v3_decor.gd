@@ -26,12 +26,21 @@ const S_RUINED_HOUSE_A := "res://entities/objects/desert/ruined_house_a.tscn"
 const S_RUINED_HOUSE_B := "res://entities/objects/desert/ruined_house_b.tscn"
 const S_OASIS_PALM_CLUSTER := "res://entities/objects/desert/oasis_date_palm_cluster.tscn"
 const S_OASIS_SHORE_ROCKS := "res://entities/objects/desert/oasis_shore_rocks.tscn"
+const S_BROKEN_FENCE := "res://entities/objects/desert/desert_broken_fence.tscn"
+const S_MARKET_STALL := "res://entities/objects/desert/desert_market_stall_stocked.tscn"
+const S_MARKET_CANOPY := "res://entities/objects/desert/desert_market_canopy.tscn"
+const S_CART_SUPPLIES := "res://entities/objects/desert/desert_cart_supplies.tscn"
+const S_CART_BARREL := "res://entities/objects/desert/desert_cart_barrel.tscn"
+const S_POTTERY := "res://entities/objects/desert/desert_pottery_group.tscn"
+const S_BARREL_STACK := "res://entities/objects/desert/desert_barrel_stack.tscn"
+const S_CAMPFIRE := "res://entities/objects/desert/desert_extinguished_campfire.tscn"
 
 # Scenes không va chạm (MultiMesh batch)
 const S_GRASS := "res://entities/objects/desert/desert_grass.tscn"
 const S_SHRUB := "res://entities/objects/desert/desert_shrub.tscn"
 const S_OASIS_REED := "res://entities/objects/desert/oasis_reed_clump.tscn"
 const S_OASIS_LILY := "res://entities/objects/desert/oasis_water_lily_patch.tscn"
+const S_LOTUS := "res://entities/objects/desert/desert_lotus.tscn"
 
 var b   # DesertV3Builder
 var rng := RandomNumberGenerator.new()
@@ -53,6 +62,7 @@ func scatter(builder, extra_obstacles: Array = []) -> Array:
 	_scatter_oasis_flora(b, rng)
 	_scatter_canyon_and_ruins(b, rng)
 	_scatter_open_dunes(b, rng)
+	_scatter_border_blockers(b, rng)
 	_scatter_border_ring(b, rng)
 
 	return items
@@ -63,6 +73,20 @@ func _scene_radius(path: String, scale_f: float = 1.0) -> float:
 		return 4.3 * scale_f
 	if path.contains("ruined_house"):
 		return 4.8 * scale_f
+	if path.contains("desert_broken_fence"):
+		return 1.7 * scale_f
+	if path.contains("desert_market_stall") or path.contains("desert_market_canopy"):
+		return 2.0 * scale_f
+	if path.contains("desert_cart_"):
+		return 1.7 * scale_f
+	if path.contains("desert_barrel_stack"):
+		return 1.5 * scale_f
+	if path.contains("desert_pottery_group"):
+		return 0.9 * scale_f
+	if path.contains("desert_extinguished_campfire"):
+		return 1.3 * scale_f
+	if path.contains("torn_tent_"):
+		return 2.8 * scale_f
 	if path.contains("aqueduct_rotatable_trough"):
 		return 2.4 * scale_f
 	if path.contains("aqueduct_sluice_gate") or path.contains("aqueduct_pillar_straight"):
@@ -370,6 +394,121 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 		if _can_place_solid_scene(s_path, sx, sz, s_scale):
 			_add_item(s_path, Transform3D(Basis().rotated(Vector3.UP, s_rot).scaled(Vector3.ONE * s_scale), Vector3(sx, sy, sz)), true)
 
+	_place_aolang_and_village_scenery(b_in)
+
+
+func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
+	# Cảnh quan trang trí mặt hồ & bờ Ao Làng (lá sen / hoa súng hoàn toàn không tương tác, lau sậy, đá bờ, cọ)
+	var aolang_lotuses := [
+		[-94.5, 38.2, 1.10],
+		[-92.2, 36.4, 0.95],
+		[-97.0, 36.8, 1.00],
+		[-96.2, 40.5, 0.90],
+		[-93.0, 41.2, 1.05],
+		[-90.4, 37.0, 0.85],
+		[-98.8, 38.6, 0.95],
+		[-94.0, 34.2, 0.80],
+	]
+	for al in aolang_lotuses:
+		_add_batched(S_LOTUS, Vector3(float(al[0]), 2.72, float(al[1])), float(al[2]))
+
+	var aolang_lilies := [
+		[-99.5, 35.8, 1.00], [-95.8, 33.4, 0.95], [-91.5, 34.0, 1.05], [-88.8, 36.2, 0.90],
+		[-90.8, 42.4, 1.00], [-94.8, 43.2, 1.10], [-98.6, 41.5, 0.95], [-100.8, 39.4, 0.90],
+		[-96.8, 38.5, 0.85], [-93.5, 39.5, 0.95],
+	]
+	for ali in aolang_lilies:
+		_add_batched(S_OASIS_LILY, Vector3(float(ali[0]), 2.71, float(ali[1])), float(ali[2]))
+
+	var aolang_shore_rocks := [
+		[Vector3(-87.6, 2.68, 34.5), 0.7, 0.95],
+		[Vector3(-93.8, 2.68, 31.4), -0.4, 1.05],
+		[Vector3(-102.6, 2.68, 35.8), 1.4, 1.00],
+		[Vector3(-102.2, 2.68, 42.2), 2.3, 0.90],
+		[Vector3(-93.2, 2.68, 45.1), -1.1, 1.00],
+		[Vector3(-87.5, 2.68, 43.2), 0.3, 0.88],
+	]
+	for asr in aolang_shore_rocks:
+		var r_pos: Vector3 = asr[0]
+		var r_sc := float(asr[2])
+		if _can_place_solid_scene(S_OASIS_SHORE_ROCKS, r_pos.x, r_pos.z, r_sc):
+			_add_item(S_OASIS_SHORE_ROCKS, Transform3D(Basis().rotated(Vector3.UP, float(asr[1])).scaled(Vector3.ONE * r_sc), r_pos), true)
+
+	var aolang_reeds := [
+		[Vector3(-88.2, 2.85, 34.0), 0.95], [Vector3(-91.2, 2.85, 32.0), 1.05],
+		[Vector3(-94.8, 2.85, 31.2), 0.90], [Vector3(-98.8, 2.85, 32.8), 1.00],
+		[Vector3(-102.4, 2.85, 34.8), 0.95], [Vector3(-103.2, 2.85, 38.8), 1.10],
+		[Vector3(-102.5, 2.85, 41.2), 0.90], [Vector3(-98.2, 2.85, 43.8), 1.00],
+		[Vector3(-95.0, 2.85, 45.2), 1.05], [Vector3(-91.5, 2.85, 44.6), 0.95],
+		[Vector3(-88.2, 2.85, 42.6), 0.90], [Vector3(-86.8, 2.85, 37.6), 0.85],
+	]
+	for ard in aolang_reeds:
+		_add_batched(S_OASIS_REED, ard[0], float(ard[1]))
+
+	var village_props := [
+		[S_OASIS_PALM_CLUSTER, -104.5, 34.2, 0.8, 0.90],
+		[S_PALM_TWIN, -90.5, 30.8, -0.5, 0.92],
+		[S_PALM, -86.2, 31.8, 1.4, 0.95],
+		[S_OASIS_PALM_CLUSTER, -104.8, 43.8, -1.2, 0.90],
+		[S_PALM, -96.5, 46.2, 0.3, 0.90],
+		[S_PALM, -82.8, 43.8, -0.8, 0.90],
+		[S_MARKET_STALL, -83.2, 27.2, deg_to_rad(18.0), 0.95],
+		[S_MARKET_CANOPY, -89.2, 26.8, deg_to_rad(-12.0), 0.95],
+		[S_BARREL_STACK, -81.8, 24.4, 0.4, 0.95],
+		[S_POTTERY, -86.0, 28.6, 0.8, 1.00],
+		[S_POTTERY, -75.2, 25.0, -0.5, 1.00],
+		[S_MARKET_CANOPY, -109.5, 28.5, deg_to_rad(95.0), 0.95],
+		[S_CART_SUPPLIES, -101.8, 18.2, deg_to_rad(30.0), 0.95],
+		[S_CART_BARREL, -78.2, 18.0, deg_to_rad(-18.0), 0.95],
+		[S_BARREL_STACK, -109.5, 39.2, -0.8, 0.95],
+		[S_CAMPFIRE, -105.5, 37.5, 0.3, 1.00],
+		[S_CAMPFIRE, -89.2, 53.2, -0.5, 1.00],
+		[S_POTTERY, -77.2, 42.5, 1.1, 1.00],
+		[S_POTTERY, -91.2, 52.8, 2.0, 1.00],
+		[S_BARREL_STACK, -78.2, 51.2, 1.2, 0.95],
+	]
+	for vp in village_props:
+		var vp_path: String = vp[0]
+		var vx: float = float(vp[1])
+		var vz: float = float(vp[2])
+		var v_rot: float = float(vp[3])
+		var v_sc: float = float(vp[4])
+		var v2 := Vector2(vx, vz)
+		if v2.distance_to(Vector2(-92.0, 48.0)) < 5.5:
+			continue
+		if v2.distance_to(Vector2(-70.0, 39.8)) < 3.5:
+			continue
+		if v2.distance_to(Vector2(-86.5, 43.2)) < 3.0:
+			continue
+		if v2.distance_to(Vector2(-78.5, 29.0)) < 2.8 or v2.distance_to(Vector2(-74.0, 29.5)) < 2.8:
+			continue
+		if _is_water(vx, vz) or b_in.is_near_water(vx, vz, 1.4):
+			continue
+		if _is_on_path(vx, vz, 1.6):
+			continue
+		var vy: float = b_in.terrain_height_at(vx, vz)
+		if vy <= L.VOID_Y + 0.5 or not _is_flat_enough(b_in, vx, vz, 0.50):
+			continue
+		if _can_place_solid_scene(vp_path, vx, vz, v_sc):
+			_add_item(vp_path, Transform3D(Basis().rotated(Vector3.UP, v_rot).scaled(Vector3.ONE * v_sc), Vector3(vx, vy, vz)), true)
+
+	var village_plaza_flora := [
+		[S_SHRUB, -85.2, 30.8, 0.85], [S_GRASS, -85.9, 31.3, 1.05],
+		[S_SHRUB, -91.2, 28.0, 0.80], [S_GRASS, -90.4, 28.5, 1.00],
+		[S_SHRUB, -82.5, 42.8, 0.85], [S_GRASS, -83.1, 43.4, 1.05],
+		[S_SHRUB, -89.8, 51.8, 0.80], [S_GRASS, -90.5, 52.3, 1.00],
+		[S_SHRUB, -104.2, 36.2, 0.85], [S_GRASS, -103.6, 35.6, 1.00],
+		[S_SHRUB, -76.8, 40.8, 0.80], [S_GRASS, -76.2, 41.3, 0.95],
+	]
+	for vpf in village_plaza_flora:
+		var vfx: float = float(vpf[1])
+		var vfz: float = float(vpf[2])
+		if _is_water(vfx, vfz):
+			continue
+		var vfy: float = b_in.terrain_height_at(vfx, vfz)
+		if vfy > L.VOID_Y + 0.5:
+			_add_batched(String(vpf[0]), Vector3(vfx, vfy, vfz), float(vpf[3]))
+
 	var settlement_flora := [
 		# Cụm sân Nam nhà 1F (quanh ~(12.8, -11.0))
 		[S_SHRUB, 12.6, -10.5, 0.85],
@@ -470,7 +609,7 @@ func _scatter_oasis_flora(b_in: RefCounted, rng_in: RandomNumberGenerator) -> vo
 	var water_zones := [
 		# [x0, x1, z0, z1]
 		[-8.0, 60.0, 16.0, 76.0],     # Hồ Ốc Đảo mở rộng 1.5x
-		[-102.0, -78.0, 32.0, 54.0],  # Ao Làng
+		[-114.0, -80.0, 26.0, 52.0],  # Ao Làng (bờ Tây & Bắc mở rộng)
 	]
 
 	for wz in water_zones:
@@ -689,8 +828,151 @@ func _scatter_open_dunes(b_in: RefCounted, rng_in: RandomNumberGenerator) -> voi
 
 
 # =====================================================================
-# 6. Border Ridge Scatter
+# 6. Visual Border Blockers & Border Ridge Scatter
 # =====================================================================
+
+func _is_blocked_from_border_prop(px: float, pz: float) -> bool:
+	var p := Vector2(px, pz)
+	if p.distance_to(Vector2(-92.0, 48.0)) < 5.0:
+		return true
+	if p.distance_to(Vector2(-70.0, 39.8)) < 3.5:
+		return true
+	for s in L.STAIRS:
+		var min_x: float = minf(s[0], s[2]) - 2.5
+		var max_x: float = maxf(s[0], s[2]) + 2.5
+		var min_z: float = minf(s[1], s[3]) - 2.5
+		var max_z: float = maxf(s[1], s[3]) + 2.5
+		if px >= min_x and px <= max_x and pz >= min_z and pz <= max_z:
+			return true
+	for br in L.BRIDGES:
+		var a := Vector2(br[1], br[2])
+		var b_pt := Vector2(br[3], br[4])
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b_pt)) <= 3.5:
+			return true
+	return false
+
+
+func _pick_border_blocker_spec(px: float, pz: float, norm_vec: Vector2, rng_in: RandomNumberGenerator) -> Dictionary:
+	var roll := rng_in.randf()
+	var is_village := (px <= -58.0 and pz >= 8.0 and pz <= 66.0)
+	if is_village:
+		if roll < 0.55:
+			var tx := -norm_vec.y
+			var tz := norm_vec.x
+			var fence_yaw := atan2(-tz, tx) + rng_in.randf_range(-0.12, 0.12)
+			return {"scene": S_BROKEN_FENCE, "rot": fence_yaw, "scale": rng_in.randf_range(0.95, 1.15), "y_off": -0.12}
+		if roll < 0.77:
+			return {"scene": S_BOULDER, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.85, 1.20), "y_off": -0.12}
+		if roll < 0.90:
+			var v_flora_opts := [S_PALM, S_PALM_TWIN, S_AGAVE]
+			var v_flora: String = String(v_flora_opts[rng_in.randi() % 3])
+			return {"scene": v_flora, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.85, 1.10), "y_off": -0.05}
+		var v_cac := S_CACTUS_CLUSTER if rng_in.randf() < 0.5 else S_CACTUS_PRICKLY
+		return {"scene": v_cac, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.85, 1.15), "y_off": -0.05}
+
+	var is_ruins := ((px >= 25.0 and pz <= 35.0) or (px >= -10.0 and px <= 35.0 and pz <= -40.0))
+	if is_ruins:
+		if roll < 0.50:
+			return {"scene": S_BOULDER, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(1.00, 1.55), "y_off": -0.12}
+		if roll < 0.75:
+			return {"scene": S_RUIN_PILLAR, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.85, 1.25), "y_off": -0.12}
+		if roll < 0.90:
+			return {"scene": S_PILLAR, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.85, 1.15), "y_off": -0.12}
+		return {"scene": S_DEAD_TREE, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.90, 1.20), "y_off": -0.05}
+
+	if roll < 0.52:
+		return {"scene": S_BOULDER, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.95, 1.55), "y_off": -0.12}
+	if roll < 0.78:
+		var o_cac_opts := [S_CACTUS_SAGUARO, S_CACTUS_CLUSTER, S_CACTUS_PRICKLY]
+		var o_cac: String = String(o_cac_opts[rng_in.randi() % 3])
+		return {"scene": o_cac, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.95, 1.35), "y_off": -0.05}
+	if roll < 0.90:
+		return {"scene": S_DEAD_TREE, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.90, 1.25), "y_off": -0.05}
+	return {"scene": S_PILLAR, "rot": rng_in.randf() * TAU, "scale": rng_in.randf_range(0.85, 1.15), "y_off": -0.12}
+
+
+## Bố trí vật chặn hiển thị dọc theo ranh giới InvisibleBoundaryWalls phân theo từng khu vực (giữ hở tầm nhìn ra sa mạc)
+func _scatter_border_blockers(b_in: RefCounted, rng_in: RandomNumberGenerator) -> void:
+	var w: int = b_in._fw
+	var d: int = b_in._fd
+	var outer: PackedByteArray = b_in._compute_outer_perimeter_mask()
+	var blocker_pts: Array[Vector2] = []
+
+	for j in range(2, d - 2):
+		for i in range(2, w - 2):
+			var idx := j * w + i
+			if outer[idx] != 1 or b_in._fk[idx] != b_in.K_TREE:
+				continue
+			if not b_in._touches_playable(i, j, outer):
+				continue
+
+			var nx := 0.0
+			var nz := 0.0
+			for dj in range(-1, 2):
+				var nj := j + dj
+				if nj < 0 or nj >= d:
+					continue
+				for di in range(-1, 2):
+					if di == 0 and dj == 0:
+						continue
+					var ni := i + di
+					if ni < 0 or ni >= w:
+						continue
+					var nb := nj * w + ni
+					if outer[nb] == 0 and b_in._fk[nb] != b_in.K_VOID:
+						nx += float(di)
+						nz += float(dj)
+			var norm_vec := Vector2(nx, nz)
+			if norm_vec.length_squared() < 0.001:
+				continue
+			norm_vec = norm_vec.normalized()
+
+			var off := rng_in.randf_range(0.5, 1.2)
+			var px: float = b_in._fx(i) - norm_vec.x * off
+			var pz: float = b_in._fz(j) - norm_vec.y * off
+			var oi := clampi(roundi((px - L.OX) / L.FS), 0, w - 1)
+			var oj := clampi(roundi((pz - L.OZ) / L.FS), 0, d - 1)
+			var ok := oj * w + oi
+			if b_in._fk[ok] != b_in.K_TREE or outer[ok] != 1:
+				continue
+
+			if _is_water(px, pz) or b_in.is_near_water(px, pz, 1.2):
+				continue
+			if _is_on_path(px, pz, 1.8) or _is_blocked_from_border_prop(px, pz):
+				continue
+			var y: float = b_in.terrain_height_at(px, pz)
+			if y <= L.VOID_Y + 0.5 or not _is_flat_enough(b_in, px, pz, 0.85):
+				continue
+
+			var p2 := Vector2(px, pz)
+			var min_gap := 3.2 if (px <= -58.0 and pz >= 8.0 and pz <= 66.0) else 3.6
+			var too_close := false
+			for prev in blocker_pts:
+				if prev.distance_to(p2) < min_gap:
+					too_close = true
+					break
+			if too_close:
+				continue
+
+			var spec := _pick_border_blocker_spec(px, pz, norm_vec, rng_in)
+			var prop_scene: String = spec["scene"]
+			var sc: float = float(spec["scale"])
+			if not _can_place_solid_scene(prop_scene, px, pz, sc):
+				continue
+
+			var pos := Vector3(px, y + float(spec["y_off"]), pz)
+			_add_item(prop_scene, Transform3D(Basis().rotated(Vector3.UP, float(spec["rot"])).scaled(Vector3.ONE * sc), pos), true)
+			blocker_pts.append(p2)
+
+			if rng_in.randf() < 0.65:
+				var bx := px + rng_in.randf_range(-0.9, 0.9)
+				var bz := pz + rng_in.randf_range(-0.9, 0.9)
+				if not _is_water(bx, bz):
+					var by: float = b_in.terrain_height_at(bx, bz)
+					if by > L.VOID_Y + 0.5:
+						var flora := S_SHRUB if rng_in.randf() < 0.7 else S_GRASS
+						_add_batched(flora, Vector3(bx, by, bz), rng_in.randf_range(0.7, 1.1))
+
 
 ## Rải cảnh quan viền sườn núi (K_TREE): Kiểm tra độ phẳng <= 0.65m để không lơ lửng trên vách đá đứng
 func _scatter_border_ring(b_in: RefCounted, rng_in: RandomNumberGenerator) -> void:

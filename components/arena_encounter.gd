@@ -40,10 +40,10 @@ func _ready() -> void:
 	for c in get_children():
 		if c.name.begins_with("Wave"):
 			_waves.append(c)
+			c.child_entered_tree.connect(_on_wave_child_entered.bind(c))
 			for e in c.get_children():
 				if e is ForestEnemy:
-					(e as ForestEnemy).detect_radius = 40.0
-					(e as ForestEnemy).leash_radius = 60.0
+					_apply_arena_radii(e as ForestEnemy)
 	body_entered.connect(_on_enter)
 	if SaveManager.is_cleared(self):
 		done = true
@@ -102,8 +102,9 @@ func _next_wave() -> void:
 		get_tree().call_group("hud", "flash_message", "Đợt %d / %d" % [wave + 1, _waves.size()], 1.4)
 	for e in _waves[wave].get_children():
 		if e is ForestEnemy:
-			(e as ForestEnemy).died.connect(_on_enemy_died, CONNECT_ONE_SHOT)
-			(e as ForestEnemy).spawn_in()
+			var fe := e as ForestEnemy
+			_ensure_enemy_died_connected(fe)
+			fe.spawn_in()
 
 
 func _on_enemy_died(_e: ForestEnemy) -> void:
@@ -153,7 +154,32 @@ func _resume() -> void:
 		return
 	for e in _waves[wave].get_children():
 		if e is ForestEnemy and not (e as ForestEnemy).is_dead():
-			(e as ForestEnemy).spawn_in()
+			var fe := e as ForestEnemy
+			_ensure_enemy_died_connected(fe)
+			_apply_arena_radii(fe)
+			fe.spawn_in()
+
+
+func _apply_arena_radii(fe: ForestEnemy) -> void:
+	if not is_instance_valid(fe) or fe.is_dead():
+		return
+	fe.detect_radius = 40.0
+	fe.leash_radius = 60.0
+
+
+func _ensure_enemy_died_connected(fe: ForestEnemy) -> void:
+	if not fe.died.is_connected(_on_enemy_died):
+		fe.died.connect(_on_enemy_died, CONNECT_ONE_SHOT)
+
+
+func _on_wave_child_entered(node: Node, wave_node: Node) -> void:
+	if not (node is ForestEnemy):
+		return
+	if done or (not running and not suspended) or wave < 0 or wave >= _waves.size() or _waves[wave] != wave_node:
+		return
+	var fe := node as ForestEnemy
+	_ensure_enemy_died_connected(fe)
+	_apply_arena_radii.call_deferred(fe)
 
 
 func _player_inside() -> bool:

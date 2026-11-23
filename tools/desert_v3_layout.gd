@@ -55,6 +55,9 @@ const ZONES := [
 	# 1. Southwest Village & South Bluff (h = 0..2)
 	["ThungLungLang", 1, -80, 36, 21, 20, 101],
 	["ThungLungLang_Arena07", 1, -90, 16, 12, 10, 108],
+	["ThungLungLang_West", 1, -110, 30, 12, 16, 113],
+	["ThungLungLang_North", 1, -86, 17, 22, 9, 114],
+	["ThungLungLang_SouthBank", 1, -84, 51, 17, 7, 115],
 	["LangPlaza", 1, -78, 36, 12, 10, 102],
 	["AoLang", 0, -94, 38.5, 10, 8, 103],
 	["SpawnCourtyard", 1, -92, 50, 9, 6, 104],
@@ -91,6 +94,7 @@ const ZONES := [
 	["VungTrungTayBac_EastGateShelf", 2, -18, -16, 8, 8, 415],
 	["CanyonWalls_S", 4, -50, 2, 16, 6, 404],
 	["CanyonWalls_SW", 4, -82, 2, 20, 8, 405],
+	["CanyonWalls_NW_Village", 4, -108, 2, 14, 7, 416],
 	["HoThuongNguon", 3, -26, -64, 24, 20, 408],
 	["VungTrungTayBac_NE_Exit", 0, -46, -54, 18, 14, 407],
 	["HoNui_Bed", 2, -26, -64, 10, 8, 409],
@@ -118,7 +122,6 @@ const ZONES := [
 ## Đảo giữa hồ (rasterize SAU LAKES để không bị K_WATER đè mất):
 ## [tên, h, tâm x, tâm z, bán kính x, bán kính z, seed]
 const ISLANDS := [
-	["AoLangIsland", 1, -94.5, 38.5, 3.0, 2.6, 701],
 	["OasisCenterIsland", 1, 27.0, 48.0, 7.2, 6.4, 702],
 ]
 
@@ -234,7 +237,7 @@ const ARENAS := [
 	["Arena03_OasisBanditCamp", 64.0, 55.0, 9.0, 1],
 	["Arena04_TempleCourtyard", 14.0, -49.5, 7.8, 5],
 	["Arena05_RuinsPlateau", 42.0, -4.0, 8.5, 3],
-	["Arena07_ThungLungLang", -90.0, 16.0, 8.0, 1],
+	["Arena07_AoLangNorth", -97.5, 27.2, 6.8, 1],
 	["Arena08_BoSongNam", -24.0, 64.0, 8.5, 1],
 	["Arena09_HoOcDaoMeadow", 28.0, 21.0, 7.5, 1],
 	["Arena12_ThacNuocDen", -1.0, -38.5, 6.5, 4],
@@ -245,8 +248,10 @@ const ARENAS := [
 ## Đường mòn kết nối các khu vực: [tên, h, bề rộng (m), [tọa độ...], kiểu splat ("dirt"|"paving")]
 ## Quy tắc: Đường hoang dã / nối khu dùng đất & đường mòn ("dirt"); lối dẫn vào khu công trình/kiến trúc dùng gạch ("paving") + cầu thang.
 const PATHS := [
-	["P_Spawn", 1, 5.0, [[-92, 48], [-85, 45.5], [-80, 40], [-78, 36]], "paving"],
-	["P_VillageArena07", 1, 5.0, [[-78, 36], [-78.5, 25], [-84, 19], [-90, 16]], "dirt"],
+	["P_Spawn", 1, 5.0, [[-92, 48], [-85, 44], [-80, 39], [-78, 36]], "paving"],
+	["P_VillageNorthStreet", 1, 4.6, [[-78, 36], [-78.5, 26], [-85, 21.5], [-96, 21.5], [-105, 22]], "dirt"],
+	["P_VillageWestLoop", 1, 4.4, [[-105, 22], [-107.5, 29], [-107.5, 37], [-107.0, 43]], "dirt"],
+	["P_VillageSouthLane", 1, 4.4, [[-92, 48], [-85, 49.5], [-78, 46.5], [-78, 39]], "dirt"],
 	["P_VillageEast_Low", 1, 5.5, [[-78, 36], [-63.5, 36], [-58.5, 36]], "paving"],
 	["P_VillageSouthRiver_North", 1, 5.0, [[-58.5, 36.0], [-48.0, 41.0], [-36.0, 41.5], [-24.0, 41.5], [-24.0, 43.8]], "dirt"],
 	["P_ConCat_ToCrossroads", 2, 5.2, [[-42, 26], [-30, 24], [-22.5, 22.8]], "dirt"],
@@ -316,7 +321,7 @@ const STAIRS := [
 
 ## Hệ thống nước (FlowWater suối / sông / thác): [tên, bed, bank, width, pts]
 const WATERS := [
-	["SongNam", 0, 1, 4.4, [[-101, 41], [-101, 53.5], [-92, 55.5], [-80, 54.5], [-64, 52], [-45, 53], [-24, 48], [-12, 47], [-1, 46.5], [7, 45.5]]],
+	["SongNam", 0, 1, 4.4, [[-101, 41], [-102, 56.5], [-91, 60.5], [-77, 59.5], [-64, 52], [-45, 53], [-24, 48], [-12, 47], [-1, 46.5], [7, 45.5]]],
 	["SongBac_T3", 2, 3, 4.4, [[-24, -60], [-19, -48], [-14, -36]]],
 	["SongBac_AqueductFeed", 2, 3, 3.0, [[-32.0, -61.0], [-37.5, -60.0], [-42.2, -60.0]]],
 	["SongBac_T2", 1, 2, 4.4, [[-14, -36], [-9, -22], [-4, -8], [2, 3], [6.0, 11.5]]],
@@ -355,11 +360,20 @@ const ZIPLINE_CORRIDOR := [Vector2(92.0, -4.0), Vector2(120.0, -4.0), 8.5]
 ## Vùng cấm rải chướng ngại vật cứng (Decor không được cắm đá/cây chắn đường)
 const WALK_CLEAR_CIRCLES := [
 	[-92.0, 48.0, 8.0],   # Spawn courtyard
-	[-94.5, 38.5, 3.5],   # AoLangIsland
 	[27.0, 48.0, 4.0],    # OasisCenterIsland
 	[-78.0, 36.0, 14.0],  # Village plaza
-	[-90.0, 16.0, 9.0],   # Arena 07 Village North
-	[-95.0, 27.0, 6.0],   # Village W 2F house
+	[-97.5, 27.2, 6.8],   # Arena 07 Ao Lang North
+	[-97.0, 14.0, 5.5],   # Village N-NW 1F house
+	[-85.0, 14.2, 5.5],   # Village N-Center 2F house
+	[-71.0, 23.2, 5.5],   # Village East cliff bazaar shop
+	[-88.0, 24.0, 6.0],   # Village North-Center courtyard
+	[-114.5, 23.5, 5.5],  # Village W-NW 1F house
+	[-115.0, 33.5, 5.5],  # Village W bazaar shop
+	[-113.5, 42.5, 5.5],  # Village W-SW 2F house
+	[-107.0, 14.5, 5.5],  # Village NW 2F house
+	[-72.0, 14.0, 5.5],   # Village NE 1F house
+	[-95.0, 54.0, 5.5],   # Village SW north bank 1F house
+	[-84.5, 54.5, 5.5],   # Village South north bank 2F house
 	[-73.0, 45.5, 6.0],   # Village SE 1F house
 	[-63.5, 36.0, 5.8],   # Village gate tower portal & approach
 	[-70.0, 39.8, 3.5],   # Village gate checkpoint clearing
@@ -416,12 +430,18 @@ const WALK_CLEAR_CIRCLES := [
 
 ## Kiến trúc chính đặt sẵn trong builder
 const BUILDINGS := [
-	# Làng Sa Mạc (h = 1, y = 3.0m) - Giãn cách đủ rộng, không chạm giếng / cổng / cầu / thang
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-84.5, 3.0, 24.5), "rot_y": deg_to_rad(15.0)},
-	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-95.0, 3.0, 27.0), "rot_y": deg_to_rad(35.0), "scale": 0.95},
-	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-74.0, 3.0, 22.8), "rot_y": 0.0},
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-80.5, 3.0, 47.0), "rot_y": deg_to_rad(25.0)},
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-73.0, 3.0, 45.5), "rot_y": deg_to_rad(165.0), "scale": 0.85},
+	# Làng Sa Mạc (h = 1, y = 3.0m) - 11 căn nhà/chợ bao quanh quảng trường trung tâm, bờ Tây Ao Làng & bờ Bắc sông Nam
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-72.0, 3.0, 14.0), "rot_y": deg_to_rad(-25.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-85.0, 3.0, 14.2), "rot_y": deg_to_rad(-4.0), "scale": 0.95},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-97.0, 3.0, 14.0), "rot_y": deg_to_rad(12.0), "scale": 0.95},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-107.0, 3.0, 14.5), "rot_y": deg_to_rad(60.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-114.5, 3.0, 23.5), "rot_y": deg_to_rad(82.0), "scale": 0.95},
+	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-115.0, 3.0, 33.5), "rot_y": deg_to_rad(95.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-113.5, 3.0, 42.5), "rot_y": deg_to_rad(115.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-71.0, 3.0, 23.2), "rot_y": deg_to_rad(-82.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-73.0, 3.0, 46.0), "rot_y": deg_to_rad(-140.0), "scale": 0.85},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-95.0, 3.0, 54.0), "rot_y": deg_to_rad(150.0), "scale": 0.90},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-84.5, 3.0, 54.5), "rot_y": deg_to_rad(175.0), "scale": 0.88},
 	{"scene": "res://entities/objects/desert/desert_dry_well.tscn", "pos": Vector3(-75.5, 3.0, 39.2), "rot_y": 0.0},
 	{"scene": "res://entities/objects/desert/desert_gate_tower.tscn", "pos": Vector3(-63.5, 3.0, 36.0), "rot_y": deg_to_rad(90.0), "scale": 1.5},
 
