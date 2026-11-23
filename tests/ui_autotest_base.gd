@@ -44,6 +44,19 @@ func all_valid(list: Array) -> bool:
 	return true
 
 
+## Chiều rộng thanh Fill kỳ vọng của một GaugeWidget ở tỷ lệ `frac` (xử lý cả gauge giấu đầu).
+func gauge_expected_fill(gauge: Control, frac: float) -> float:
+	var border := float((gauge.get_node("Track") as Panel).get_theme_stylebox("panel").border_width_left)
+	var inset := float(gauge.get("leading_inset")) if gauge.get("leading_inset") != null else 0.0
+	if inset <= 0.0:
+		return maxf(0.0, gauge.size.x - 2.0 * border) * frac
+	if frac <= 0.0:
+		return 0.0
+	var exposed_left := maxf(border, inset)
+	var exposed_right := maxf(exposed_left, gauge.size.x - border)
+	return maxf(0.0, (exposed_left + (exposed_right - exposed_left) * frac) - border)
+
+
 func _report_and_quit() -> void:
 	print("\nKẾT QUẢ: %d PASS, %d FAIL" % [passes, failures.size()])
 	for f in failures:

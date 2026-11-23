@@ -588,18 +588,6 @@ func _gauge_inner(gauge: Control) -> float:
 	return gauge.size.x - 2.0 * border
 
 
-func _gauge_expected_fill(gauge: Control, frac: float) -> float:
-	var border := float((gauge.get_node("Track") as Panel).get_theme_stylebox("panel").border_width_left)
-	var inset := float(gauge.get("leading_inset")) if gauge.get("leading_inset") != null else 0.0
-	if inset <= 0.0:
-		return maxf(0.0, gauge.size.x - 2.0 * border) * frac
-	if frac <= 0.0:
-		return 0.0
-	var exposed_left := maxf(border, inset)
-	var exposed_right := maxf(exposed_left, gauge.size.x - border)
-	return maxf(0.0, (exposed_left + (exposed_right - exposed_left) * frac) - border)
-
-
 func _is_slot_active(slot: Control) -> bool:
 	return slot.get_theme_stylebox("panel") == (slot.get("active_style") as StyleBox)
 
@@ -972,7 +960,7 @@ func _section_setters() -> void:
 
 	hud.call("set_weapon_resource", 2.0, 3.0)
 	check(weapon_gauge.get("value") == 2.0 and weapon_gauge.get("max_value") == 3.0, "set_weapon_resource(2,3)")
-	check(absf((weapon_gauge.get_node("Fill") as ColorRect).size.x - _gauge_expected_fill(weapon_gauge, 2.0 / 3.0)) <= 1.0,
+	check(absf((weapon_gauge.get_node("Fill") as ColorRect).size.x - gauge_expected_fill(weapon_gauge, 2.0 / 3.0)) <= 1.0,
 		"weapon gauge fill 2/3 phần lộ (thực tế %.2f)" % (weapon_gauge.get_node("Fill") as ColorRect).size.x)
 
 	var colors: Array = hud.get("weapon_colors")

@@ -16,7 +16,7 @@ const DIAL_TURN_DURATION := 0.35
 ## Khoảng lệch trục xoay dưới tâm lỗ mở theo tỷ lệ đường kính (96 / 256 = 0.375).
 const DIAL_ORBIT_RATIO := 0.375
 
-@export var diameter: float = 120.0:
+@export var diameter: float = 96.0:
 	set(v):
 		diameter = v
 		_refresh()
@@ -175,24 +175,21 @@ func _target_dial_angle(index: int) -> float:
 	return 0.0 if index == 0 else -180.0
 
 
+func _make_round_style(color: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.corner_radius_top_left = radius
+	style.corner_radius_top_right = radius
+	style.corner_radius_bottom_right = radius
+	style.corner_radius_bottom_left = radius
+	return style
+
+
 func _apply_aperture_and_circle_styles(inner_d: float) -> void:
 	var radius := roundi(inner_d / 2.0)
 	# Mặt nạ cắt tròn trắng đặc: CLIP_CHILDREN_ONLY ẩn bản thân Panel và chỉ giữ phần con nằm bên trong.
-	var clip_style := StyleBoxFlat.new()
-	clip_style.bg_color = Color.WHITE
-	clip_style.corner_radius_top_left = radius
-	clip_style.corner_radius_top_right = radius
-	clip_style.corner_radius_bottom_right = radius
-	clip_style.corner_radius_bottom_left = radius
-	_aperture_clip.add_theme_stylebox_override("panel", clip_style)
-
-	var circle_style := StyleBoxFlat.new()
-	circle_style.bg_color = fallback_color
-	circle_style.corner_radius_top_left = radius
-	circle_style.corner_radius_top_right = radius
-	circle_style.corner_radius_bottom_right = radius
-	circle_style.corner_radius_bottom_left = radius
-	_circle.add_theme_stylebox_override("panel", circle_style)
+	_aperture_clip.add_theme_stylebox_override("panel", _make_round_style(Color.WHITE, radius))
+	_circle.add_theme_stylebox_override("panel", _make_round_style(fallback_color, radius))
 
 
 func _apply_content() -> void:

@@ -1,4 +1,4 @@
-# HUD asset frames, apertures, and tucked bars
+# HUD asset frames, apertures, and tucked gauges
 
 Status: accepted
 
@@ -8,15 +8,15 @@ The HUD adopts the SVG frames and icons in `assets/ui/` and the `1152 x 648` ref
 
 `CircularFrameWidget` gains `frame_texture: Texture2D`, `aperture_ratio: float`, and `overbleed_ratio: float = 0.01`. The frame draws above `Caption`. `aperture_ratio` stores the transparent opening of the frame SVG as a fraction of its width: `0.640625` (`164 / 256`, `r = 82`) for `frame-player.svg` and `0.6875` (`176 / 256`, `r = 88`) for `frame-day-night.svg`.
 
-When `frame_texture` is set, `Circle`, `Art`, and `Caption` are sized to `(aperture_ratio + overbleed_ratio) * diameter` and centered, inside a circular `Panel` with `clip_children = CLIP_CHILDREN_ONLY`. The extra `1%` tucks the content under the inner rim of the bezel so no seam shows between content and frame, and the clip keeps rotating icons inside the aperture. When `frame_texture` is null, the content spans `1.0 * diameter`, as before.
+When `frame_texture` is set, `Circle`, `Art`, and `Caption` are sized to `(aperture_ratio + overbleed_ratio) * diameter` and centered, inside a circular `Panel` with `clip_children = CLIP_CHILDREN_ONLY`. The extra `1%` tucks the content under the inner rim of the frame so no seam shows between content and frame, and the clip keeps rotating icons inside the aperture. When `frame_texture` is null, the content spans `1.0 * diameter`, as before.
 
-Rejected: sizing the content to the full diameter and relying on the frame to cover the overflow. The frames are circular, so content spanning the full square would show past the bezel ring.
+Rejected: sizing the content to the full diameter and relying on the frame to cover the overflow. The frames are circular, so content spanning the full square would show past the frame ring.
 
 ## Fallback disc visibility
 
 `Circle`, the fallback color disc, is visible only when the content texture is null (`Circle.visible = (texture == null)`). When a texture is set, `Circle` and `Caption` are hidden and only `Art` and `Frame` render. A disc behind an icon with transparent edges would show as a colored ring inside the aperture, and the fallback exists only for missing content.
 
-The avatar has no Foxy portrait in `assets/`, so it keeps `texture = null`, the `#E8A0BF` fallback disc, and the `"Foxy"` caption inside `frame-player.svg`.
+The avatar has no Foxy avatar art in `assets/`, so it keeps `texture = null`, the `#E8A0BF` fallback disc, and the `"Foxy"` caption inside `frame-player.svg`.
 
 ## Day and night dial
 
@@ -26,7 +26,7 @@ The avatar has no Foxy portrait in `assets/`, so it keeps `texture = null`, the 
 
 ## Tucked staggered player gauges
 
-`GaugeColumn` draws behind `Avatar`, and all three player gauges start at the avatar's horizontal center (`x = 73`). `GaugeWidget` gains a `leading_inset` (`48`, half the avatar diameter) and right-rounded corners (`3`, scaled with viewport height). The hidden left ends sit behind the `frame-player.svg` bezel across `y = 52..110`, so the bars read as attached to the avatar with no gap.
+`GaugeColumn` draws behind `Avatar`, and all three player gauges start at the avatar's horizontal center (`x = 73`). `GaugeWidget` gains a `leading_inset` (`48`, half the avatar diameter) and right-rounded corners (`3`, scaled with viewport height). The hidden left ends sit behind the `frame-player.svg` frame ring across `y = 52..110`, so the gauges read as attached to the avatar with no gap.
 
 | Gauge | Full tucked size | Exposed width (from x = 121) | Exposed right edge |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ The weapon bar uses `64 x 64` slots with `12` spacing (total height `292`), a le
 
 `frame-boss-hp.svg` is re-authored from a `960 x 180` viewBox to `700 x 108`. Rendered at `0.5x`, it occupies `350 x 54` anchored bottom-right at a `25` margin (`x = 777..1127`, `y = 569..623`). Its aperture is `x = 70..630`, `y = 52..100` in SVG space, `280 x 24` on screen. Compact dragon heads occupy `x = 4..80` and `x = 620..696`, the skull crest occupies `y = 6..54` above the centered readout, and a claw finial occupies `y = 100..108`.
 
-`BossStatusBar` draws its inner `GaugeWidget` inside the aperture behind the frame overlay, with `fill_color = #EB3434`, `shield_fill_color = Color(0.55, 0.6, 0.65)`, `damage_indicator_color = #8B0000`, `text_color = #FFFFFF`, `background_color = #1C1515`, and a transparent track border, because the frame supplies the bezel. The root stays hidden by default and keeps the two-phase damage blink and drain.
+`BossStatusBar` draws its inner `GaugeWidget` inside the aperture behind the frame overlay, with `fill_color = #EB3434`, `shield_fill_color = Color(0.55, 0.6, 0.65)`, `damage_indicator_color = #8B0000`, `text_color = #FFFFFF`, `background_color = #1C1515`, and a transparent track border, because the frame supplies the outer rim. The root stays hidden by default and keeps the two-phase damage blink and drain.
 
 The control footer wraps (`AUTOWRAP_WORD_SMART`) at `12` font size, `#DDDDDD`, with its right bound `25` left of the boss bar (`x = 25..752`). It keeps the `25` gap to the boss bar and stays `18` below the hint (`y = 531..551`).
 

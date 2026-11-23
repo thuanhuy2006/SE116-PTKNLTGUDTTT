@@ -8,8 +8,9 @@ extends Control
 ## THỤ ĐỘNG: chỉ nhận giá trị qua `set_value(current, max_val)`, không nhóm, không gameplay,
 ## không phát signal. Kích thước do chủ sở hữu đặt; viền + cỡ chữ readout tự suy ra từ chiều
 ## cao của chính widget: border = h/12, font = h/2 — 2/24 theo số 1080p.
-## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect) → Value(Label),
-## thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng viền để không che viền.
+## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect) → Value(Label)
+## → BorderOverlay(Panel), thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng viền để
+## không che viền, còn BorderOverlay vẽ lại đường viền bo mép phải đè lên khi đầy.
 ## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
 ##        --path . --script res://tests/gauge_widget_autotest.gd
@@ -191,7 +192,7 @@ func _update_fill_geometry() -> void:
 	_fill.size = Vector2(maxf(0.0, fill_right - border), height)
 	var eff := maxf(value_frac, damage_frac)
 	if eff > value_frac:
-		var dmg_left := border if value_frac <= 0.0 else exposed_left + exposed_width * value_frac
+		var dmg_left := border if value_frac <= 0.0 else fill_right
 		var dmg_right := exposed_left + exposed_width * eff
 		_damage_fill.position = Vector2(dmg_left, border)
 		_damage_fill.size = Vector2(maxf(0.0, dmg_right - dmg_left), height)
@@ -235,17 +236,8 @@ func _apply_track_style() -> void:
 	_track.add_theme_stylebox_override("panel", style)
 	_border_overlay.visible = r > 0
 	if r > 0:
-		var overlay_style := StyleBoxFlat.new()
+		var overlay_style := style.duplicate() as StyleBoxFlat
 		overlay_style.draw_center = false
-		overlay_style.border_color = border_color
-		overlay_style.border_width_left = bw
-		overlay_style.border_width_top = bw
-		overlay_style.border_width_right = bw
-		overlay_style.border_width_bottom = bw
-		overlay_style.corner_radius_top_left = 0
-		overlay_style.corner_radius_bottom_left = 0
-		overlay_style.corner_radius_top_right = r
-		overlay_style.corner_radius_bottom_right = r
 		_border_overlay.add_theme_stylebox_override("panel", overlay_style)
 
 

@@ -31,10 +31,30 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
 ## Tỷ lệ khẩu độ lục giác trong không gian 700x108 của frame-boss-hp.svg (ADR 0007):
 ## x = 70..630 (rộng 560 -> 280 px @ 648p), y = 52..100 (cao 48 -> 24 px @ 648p).
-const APERTURE_LEFT_RATIO := 70.0 / 700.0
-const APERTURE_TOP_RATIO := 52.0 / 108.0
-const APERTURE_WIDTH_RATIO := 560.0 / 700.0
-const APERTURE_HEIGHT_RATIO := 48.0 / 108.0
+@export var aperture_left_ratio: float = 70.0 / 700.0:
+	set(v):
+		if v == aperture_left_ratio:
+			return
+		aperture_left_ratio = v
+		_reapply_layout()
+@export var aperture_top_ratio: float = 52.0 / 108.0:
+	set(v):
+		if v == aperture_top_ratio:
+			return
+		aperture_top_ratio = v
+		_reapply_layout()
+@export var aperture_width_ratio: float = 560.0 / 700.0:
+	set(v):
+		if v == aperture_width_ratio:
+			return
+		aperture_width_ratio = v
+		_reapply_layout()
+@export var aperture_height_ratio: float = 48.0 / 108.0:
+	set(v):
+		if v == aperture_height_ratio:
+			return
+		aperture_height_ratio = v
+		_reapply_layout()
 
 ## Tỷ lệ kích thước ngoài của khung boss theo chiều cao viewport (350x54 @ 648p).
 @export var bar_width_ratio: float = 0.540123:
@@ -102,13 +122,13 @@ func apply_viewport_height(h: float) -> Vector2:
 	var outer_size := Vector2(bar_width_ratio * h, bar_height_ratio * h)
 	size = outer_size
 	var gauge_size := Vector2(
-		outer_size.x * APERTURE_WIDTH_RATIO,
-		outer_size.y * APERTURE_HEIGHT_RATIO,
+		outer_size.x * aperture_width_ratio,
+		outer_size.y * aperture_height_ratio,
 	)
 	_gauge.custom_minimum_size = gauge_size
 	_gauge.position = Vector2(
-		outer_size.x * APERTURE_LEFT_RATIO,
-		outer_size.y * APERTURE_TOP_RATIO,
+		outer_size.x * aperture_left_ratio,
+		outer_size.y * aperture_top_ratio,
 	)
 	_gauge.size = gauge_size
 	_frame.position = Vector2.ZERO
