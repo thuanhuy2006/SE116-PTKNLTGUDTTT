@@ -79,15 +79,18 @@ func _run() -> void:
 	check(desc_box != null and desc_box.find_children("*", "Button", true, false).is_empty(), "không có nút Sử dụng / Trang bị")
 	check(item_title != null and item_title.get_theme_font("font") != null and effect_label.get_theme_font("font") != null, "đã gắn font hỗ trợ tiếng Việt")
 
-	print("== Tinh chỉnh hoàn thiện (Close button, Typography, Footer hint, Book edges)")
+	print("== Tinh chỉnh hoàn thiện (Close button, Typography, Footer hint, Book edges, Rough paper)")
 	var close_btn := inv.get_node_or_null("%CloseButton") as Button
 	var inv_header := inv.get_node_or_null("%InventoryHeader") as Label
 	var footer_hint := inv.get_node_or_null("%FooterHintLabel") as Label
 	var page_edges := inv.get_node_or_null("%BookPageEdges") as Control
+	var rough_paper := inv.get_node_or_null("%BookRoughPaper") as Control
+	check(book.get_node_or_null("BookCover") == null and book.get_node_or_null("CoverShadow") == null and book.get_node_or_null("SoftDropShadow") == null, "đã bỏ hoàn toàn viền đen/bìa tối ngoài cùng của sổ")
+	check(rough_paper != null, "có lớp chất liệu giấy hơi sần sùi / vết giấy cũ nhẹ (%BookRoughPaper)")
 	check(close_btn != null and inv_header != null and absf(close_btn.position.y - inv_header.position.y) <= 12.0, "có nút đóng X ở góc trên phải trang phải, ngang hàng tiêu đề INVENTORY")
-	check(item_title.get_theme_font_size("font_size") == 34, "tên vật phẩm cỡ 34px Bold")
-	check(drop_label.get_theme_font_size("font_size") == 16, "nhãn vị trí rơi cỡ 16px SemiBold Sans-Serif")
-	check(effect_label.get_theme_font_size("font_size") == 19 and effect_label.get_theme_color("font_color").is_equal_approx(Color("#4A3F35")), "đoạn mô tả cỡ 19px, màu nâu sẫm #4A3F35")
+	check(item_title.get_theme_font_size("font_size") == 48, "giữ cỡ chữ tên vật phẩm 48px Bold bạn đã chỉnh")
+	check(drop_label.get_theme_font_size("font_size") == 20, "giữ cỡ chữ nhãn vị trí rơi 20px SemiBold Sans-Serif bạn đã chỉnh")
+	check(effect_label.get_theme_font_size("font_size") == 24 and effect_label.get_theme_color("font_color").is_equal_approx(Color("#4A3F35")), "giữ cỡ chữ đoạn mô tả 24px màu nâu sẫm #4A3F35 bạn đã chỉnh")
 	check(footer_hint != null and footer_hint.text.contains("[Chuột trái]") and footer_hint.text.contains("[ESC]"), "có dòng gợi ý phím tắt ở sát đáy trang phải")
 	check(page_edges != null, "có lớp đường kẻ mảnh mô phỏng độ dày trang giấy hai bên sổ")
 	inv.call("open", 24)
