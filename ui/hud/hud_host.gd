@@ -36,8 +36,8 @@ func _ready() -> void:
 ##   (`_emit_changed.call_deferred` trong player_health.gd) nên nối cùng khung vẫn nhận giá
 ##   trị khởi tạo — không cần đẩy tay (int→float tự coerce, kiểm chứng trên 4.7.2).
 ## - `DayNight.time_changed(is_night)` → ĐẢO CỰC → `set_day_phase(is_day)` (autoload phát
-##   is_night, setter nhận is_day); đẩy trạng thái hiện tại một
-##   lần lúc bind vì HUD mặc định vẽ "ngày" lúc _ready.
+##   is_night, setter nhận is_day); đẩy trạng thái hiện tại với animate = false
+##   lúc bind để khớp pha tức thì không xoay giữa màn khi màn mở vào ban đêm.
 ## - `WeaponHolder.weapon_changed(weapon)` → `set_active_weapon(GameHud.weapon_index(...))`;
 ##   weapon null → -1 (chỉ tắt sáng ô, giữ nguyên màu gauge). Player không có Health /
 ##   WeaponHolder (không phải Foxy3D) thì bỏ qua nguồn tương ứng, không lỗi.
@@ -63,7 +63,7 @@ func bind() -> void:
 		health.connect("changed", hud.set_player_health)
 
 	DayNight.time_changed.connect(func(is_night: bool) -> void: hud.set_day_phase(not is_night))
-	hud.set_day_phase(not DayNight.is_night)
+	hud.set_day_phase(not DayNight.is_night, false)
 
 	var holder := player.get_node_or_null("VisualRoot/RightHandAttachment/WeaponHolder")
 	if holder != null and holder.has_signal("weapon_changed"):

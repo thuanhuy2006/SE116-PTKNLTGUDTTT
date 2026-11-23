@@ -30,7 +30,8 @@ extends "res://tests/ui_autotest_base.gd"
 ## poll group "day_night_zone" — không zone / player_inside = false → ẩn; zone
 ## vào → chuỗi legacy tên + pha ☀/☾ + [Q]; biến thể đang đổi "…", charge ◆/◇ cần nạp ở đền,
 ## khóa trong sương; authored số canvas cơ sở cho label. Stub zone: tests/day_night_zone_stub.gd
-## (KHÔNG class_name); trạng thái pha điều khiển thẳng var DayNight.is_night / is_switching.
+## (KHÔNG class_name); trạng thái pha điều khiển thẳng var DayNight.is_night / is_switching;
+## [14] khởi tạo ban đêm lúc bind() khớp ngay góc -180 độ không chạy tween xoay.
 
 const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const HOST_GD := "res://ui/hud/hud_host.gd"
@@ -409,6 +410,27 @@ func _run() -> void:
 		"stub zone gỡ khỏi cây → group rỗng → readout vẫn ẩn, host không crash")
 	dn.set("is_night", false)
 	dn.set("is_switching", false)
+
+	print("[14] mở màn lúc ban đêm: bind() khớp ngay đĩa -180 độ không chạy tween")
+	dn.set("is_night", true)
+	var hud_night := packed.instantiate() as Control
+	var host_night: Node = host_script.new()
+	var plain_night := Node3D.new()
+	host_night.set("hud", hud_night)
+	host_night.set("player", plain_night)
+	root.add_child(hud_night)
+	root.add_child(plain_night)
+	root.add_child(host_night)
+	var night_indicator := hud_night.get_node("DayNightIndicator")
+	var night_pivot := night_indicator.get_node("ApertureClip/DialPivot") as Control
+	var night_tween: Variant = night_indicator.get("_dial_tween")
+	check(absf(night_pivot.rotation_degrees - (-180.0)) <= 0.1
+		and (night_tween == null or not night_tween.is_running()),
+		"bind lúc is_night = true khớp ngay -180 độ không chạy tween (góc %.2f)" % night_pivot.rotation_degrees)
+	dn.set("is_night", false)
+	host_night.free()
+	plain_night.free()
+	hud_night.free()
 
 	hud.free()
 	host.free()

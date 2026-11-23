@@ -226,11 +226,12 @@ func _apply_active_weapon_color() -> void:
 
 
 ## Đẩy diện mạo phase vào indicator; cực tín hiệu: nguồn game phát is_night, setter nhận
-## is_day — máy chủ đảo trước khi gọi. Chỉ bật hoạt ảnh xoay khi phase thực sự đổi.
-func set_day_phase(is_day: bool) -> void:
+## is_day — máy chủ đảo trước khi gọi. Chỉ bật hoạt ảnh xoay khi animate = true và phase đổi;
+## truyền animate = false để khớp pha tức thì lúc khởi tạo / bind máy chủ.
+func set_day_phase(is_day: bool, animate: bool = true) -> void:
 	var changed := is_day != _is_day
 	_is_day = is_day
-	_apply_day_phase(changed)
+	_apply_day_phase(animate and changed)
 
 
 ## Áp diện mạo của phase đang nhớ; guard null để setter màu/texture và indicator_path chạy
