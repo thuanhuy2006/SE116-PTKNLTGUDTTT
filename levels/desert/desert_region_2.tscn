@@ -29,7 +29,8 @@
 [ext_resource type="Script" path="res://components/puzzle/hint_stone.gd" id="27_l38oi"]
 [ext_resource type="Script" path="res://components/collectible_seed.gd" id="28_hc4nd"]
 [ext_resource type="Script" path="res://components/level_goal.gd" id="29_c7hgm"]
-[ext_resource type="Script" path="res://ui/forest_hud.gd" id="30_hh026"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="73_hudui"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="75_hudhost"]
 [ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="31_vsfs8"]
 [ext_resource type="PackedScene" path="res://assets/models/foxy/Foxy.glb" id="32_bkr4s"]
 [ext_resource type="Script" path="res://entities/player_3d/weapon_holder.gd" id="33_640qm"]
@@ -3746,12 +3747,19 @@ script = ExtResource("4_vvntb")
 shape = SubResource("BoxShape3D_yn5tv")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1917359420]
-script = ExtResource("30_hh026")
+
+[node name="GameHud" parent="HUD" unique_id=1142537691 instance=ExtResource("73_hudui")]
+
+[node name="HudHost" type="Node" parent="." unique_id=1907334782 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("75_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Bullets" type="Node3D" parent="." unique_id=113747375]
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("31_vsfs8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 5.6, 116)
+show_passive_hud = false
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player" unique_id=606899044]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)

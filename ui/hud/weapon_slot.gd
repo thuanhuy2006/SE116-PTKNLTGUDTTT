@@ -1,13 +1,16 @@
+@tool
 class_name WeaponSlot
 extends Panel
 
 ## Ô vũ khí vuông trong WeaponBar: icon tùy chọn đè lên tên dự phòng; viền normal / active đổi
 ## qua set_active(bool). THỤ ĐỘNG: không input, không nhóm, không gameplay, không phát signal.
-## Hai stylebox normal (viền mờ trên nền tối mờ trong suốt) và active (viền trắng đậm) là appearance
-## tĩnh do scene authored: `_ready()` capture cả hai và KHÔNG BAO GIỜ đột biến chúng — set_active
-## chỉ hoán đổi override "panel" giữa hai object đã capture. Font tên tự suy ra từ cỡ ô (s×11/64 —
-## 11px theo số 1080p), tính lại khi resize.
-## Đặc tả nguồn: brain/HUD_plan.md §"WeaponBar and WeaponSlot" (đoạn WeaponSlot).
+## Hai stylebox normal (nền sáng #C5CDD8, viền 2px #888888) và active (nền sáng #E8EDF3, viền
+## 2px #FFFFFF) do scene authored qua export; set_active và setter của export chỉ hoán đổi
+## override "panel" giữa hai tham chiếu đó, không đột biến nội dung stylebox. Export là nguồn
+## duy nhất — gán null thì override bị bỏ, Panel quay về theme mặc định, nên xoá được viền ngay
+## trong editor. Font tên dự phòng (#0F2544) tự suy ra từ cỡ ô (s×11/64 — 11px ở cỡ ô 64px trên
+## canvas cơ sở 648p), tính lại khi resize.
+## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng), ADR 0007.
 
 @export var weapon_name: String = "Sword":
 	set(v):
@@ -21,23 +24,27 @@ extends Panel
 		_apply_appearance()
 
 ## StyleBoxFlat "normal" do scene authored và gán qua export (sub_resource của scene — cùng
-## object với override "panel" của scene bare). Capture bằng tham chiếu; không dựng lại,
-## không đột biến — giống TexturedActionButton.
-@export var normal_style: StyleBoxFlat = null
+## object với override "panel" của scene bare). Export là nguồn duy nhất: setter chỉ hoán đổi
+## override "panel", không đột biến stylebox — giống TexturedActionButton.
+@export var normal_style: StyleBoxFlat = null:
+	set(v):
+		normal_style = v
+		_refresh_styles()
 
 ## StyleBoxFlat "active" do scene authored và gán qua export (sub_resource của scene).
-## Capture bằng tham chiếu; không dựng lại, không đột biến — giống TexturedActionButton.
-@export var active_style: StyleBoxFlat = null
+## Export là nguồn duy nhất: setter chỉ hoán đổi override "panel", không đột biến stylebox.
+@export var active_style: StyleBoxFlat = null:
+	set(v):
+		active_style = v
+		_refresh_styles()
 
 ## Trạng thái sáng authored trong scene (weapon_bar.tscn gán SlotSword active = true — trạng thái
-## mặc định "Sword highlighted" của check 1); _ready() seed _is_active từ đây, runtime đi qua
-## set_active(bool).
-@export var active: bool = false
-
-## Hai stylebox scene-authored captured lúc _ready (tham chiếu giữ nguyên object).
-var _normal_style: StyleBox = null
-var _active_style: StyleBox = null
-var _is_active := false
+## mặc định "Sword highlighted" của check 1). Export là nguồn duy nhất của trạng thái: setter gán
+## rồi vẽ lại viền, set_active(bool) chỉ gán lại export nên cả hai đường đi chung một chỗ.
+@export var active: bool = false:
+	set(v):
+		active = v
+		_refresh_styles()
 
 @onready var _icon: TextureRect = $Icon
 @onready var _name_label: Label = $Name
@@ -45,24 +52,25 @@ var _is_active := false
 
 func _ready() -> void:
 	resized.connect(_refresh)
-	_normal_style = normal_style
-	_active_style = active_style
-	_is_active = active
 	_refresh_styles()
 	_refresh()
 
 
-func set_active(active: bool) -> void:
-	_is_active = active
+func set_active(value: bool) -> void:
+	active = value
+
+
+## Hoán đổi override "panel" giữa hai export. Export là nguồn duy nhất: gán null thì override bị
+## gỡ hẳn (add_theme_stylebox_override không nhận resource null), Panel trở về theme mặc định —
+## nhờ vậy xoá style trong inspector là xoá được viền.
+func _refresh_styles() -> void:
 	if not is_node_ready():
 		return
-	_refresh_styles()
-
-
-func _refresh_styles() -> void:
-	if not is_node_ready() or _normal_style == null:
+	var style: StyleBox = active_style if active else normal_style
+	if style == null:
+		remove_theme_stylebox_override("panel")
 		return
-	add_theme_stylebox_override("panel", _active_style if _is_active else _normal_style)
+	add_theme_stylebox_override("panel", style)
 
 
 func _refresh() -> void:

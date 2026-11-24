@@ -3,7 +3,7 @@ extends Area3D
 
 ## Sàn đấu boss: Foxy bước vào vùng (CollisionShape3D con – lõi sàn) → đóng `gates`, boss `start_fight()`, camera lia
 ## tới boss + lùi xa `camera_zoom`, thanh máu boss hiện (HudContract nối signal boss → setter `set_boss_health` /
-## `set_boss_active` của `hud` – JungleHud hoặc GameHud).
+## `set_boss_active` của `hud` – GameHud).
 ## Boss bị hạ → mở cổng; boss chìm xuống đất xong (signal `vanished`, nếu có) → ở chỗ đó trồi lên bệ rễ có vũ khí
 ## thưởng (`reward_weapon` – WeaponPickup; boss Rừng = Quạt); Foxy nhặt xong mới hiện Lõi Sự sống + Hổ phách và bật
 ## `goal` (LevelGoal). `reward_weapon` trống → hiện Lõi ngay. `corruption` (tùy chọn): node trang trí tan dần khi hạ boss.

@@ -2,23 +2,38 @@
 
 [ext_resource type="Script" uid="uid://etpd6d0bnadb" path="res://ui/hud/boss_status_bar.gd" id="1_boss"]
 [ext_resource type="PackedScene" path="res://ui/components/gauge_widget.tscn" id="2_gauge"]
+[ext_resource type="Texture2D" uid="uid://dxbfnamjdnjrh" path="res://assets/ui/frame-boss-hp.svg" id="3_frame"]
 
 [node name="BossStatusBar" type="Control"]
+visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_right = 420.0
-offset_bottom = 24.0
+offset_right = 349.9997
+offset_bottom = 53.999783
 mouse_filter = 2
-visible = false
 script = ExtResource("1_boss")
+frame_texture = ExtResource("3_frame")
+shield_fill_color = Color(0.55, 0.6, 0.65, 1)
 
 [node name="Gauge" parent="." instance=ExtResource("2_gauge")]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-grow_horizontal = 2
-grow_vertical = 2
+custom_minimum_size = Vector2(279.99976, 23.999905)
+layout_mode = 0
+offset_left = 34.99997
+offset_top = 25.999895
+offset_right = 314.99973
+offset_bottom = 49.9998
+fill_color = Color(0.921569, 0.203922, 0.203922, 1)
+text_color = Color(1, 1, 1, 1)
+border_color = Color(0, 0, 0, 0)
+background_color = Color(0.109804, 0.082353, 0.082353, 1)
+damage_indicator_color = Color(0.545098, 0, 0, 1)
+
+[node name="Frame" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 349.9997
+offset_bottom = 53.999783
+mouse_filter = 2
+texture = ExtResource("3_frame")
+expand_mode = 1
+stretch_mode = 5

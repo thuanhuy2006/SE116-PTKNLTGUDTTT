@@ -15,7 +15,8 @@
 [ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest.tscn" id="13_pxw7o"]
 [ext_resource type="Script" path="res://components/pyramid_boss_portal.gd" id="14_lt40j"]
 [ext_resource type="Script" path="res://components/kill_zone.gd" id="15_5aaj2"]
-[ext_resource type="Script" path="res://ui/jungle_hud.gd" id="16_xf0wy"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="112_hudui"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="114_hudhost"]
 [ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="17_kd7j6"]
 [ext_resource type="Script" path="res://levels/desert/pyramid_boss_room_controller.gd" id="18_oci4m"]
 
@@ -2308,12 +2309,19 @@ shape = SubResource("BoxShape3D_a6pvj")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.25, 0)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1109628757]
-script = ExtResource("16_xf0wy")
+
+[node name="GameHud" parent="HUD" unique_id=1142537691 instance=ExtResource("112_hudui")]
+
+[node name="HudHost" type="Node" parent="." unique_id=1907334782 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("114_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("17_kd7j6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.25, 0)
 max_health = 20
 base_movement_speed = 9.0
+show_passive_hud = false
 
 [node name="PyramidBossRoomController" type="Node3D" parent="." unique_id=1639214516]
 script = ExtResource("18_oci4m")

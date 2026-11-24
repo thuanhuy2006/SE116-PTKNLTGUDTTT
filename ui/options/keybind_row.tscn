@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/options/keybind_row.gd" id="1_row"]
+[ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="2_button"]
+
+[node name="KeybindRow" type="HBoxContainer"]
+script = ExtResource("1_row")
+title = "Nhãn"
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Nhãn"
+
+[node name="KeyButton" parent="." instance=ExtResource("2_button")]
+custom_minimum_size = Vector2(250, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Phím"

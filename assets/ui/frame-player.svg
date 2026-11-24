@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bronze-main" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E3C485" />
+      <stop offset="45%" stop-color="#8C6B38" />
+      <stop offset="100%" stop-color="#362814" />
+    </linearGradient>
+    <linearGradient id="bronze-bevel" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4A381D" />
+      <stop offset="50%" stop-color="#D4B26E" />
+      <stop offset="100%" stop-color="#FFF0C2" />
+    </linearGradient>
+    <linearGradient id="jade-band" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#58B8A4" />
+      <stop offset="50%" stop-color="#22594F" />
+      <stop offset="100%" stop-color="#0E2924" />
+    </linearGradient>
+    <radialGradient id="gem-jade" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#B8FFF0" />
+      <stop offset="55%" stop-color="#389C88" />
+      <stop offset="100%" stop-color="#123D34" />
+    </radialGradient>
+  </defs>
+
+  <!-- Outer Filigree Scrollwork -->
+  <g fill="none" stroke="url(#bronze-main)" stroke-width="3" stroke-linecap="round">
+    <path d="M 96,22 C 74,26 52,42 38,62" />
+    <path d="M 160,22 C 182,26 204,42 218,62" />
+    <path d="M 96,234 C 74,230 52,214 38,194" />
+    <path d="M 160,234 C 182,230 204,214 218,194" />
+    <path d="M 22,96 C 26,74 42,52 62,38" />
+    <path d="M 22,160 C 26,182 42,204 62,218" />
+    <path d="M 234,96 C 230,74 214,52 194,38" />
+    <path d="M 234,160 C 230,182 214,204 194,218" />
+  </g>
+
+  <!-- Hollow Metallic Backing Ring (r=106 outer, r=82 transparent inner aperture) -->
+  <path fill-rule="evenodd" fill="#14181B" stroke="url(#bronze-main)" stroke-width="3" d="M 128,22 A 106,106 0 1,1 127.9,22 Z M 128,46 A 82,82 0 1,0 128.1,46 Z" />
+
+  <!-- Hollow Jade Inlay Ring (r=100 outer, r=86 inner) -->
+  <path fill-rule="evenodd" fill="url(#jade-band)" d="M 128,28 A 100,100 0 1,1 127.9,28 Z M 128,42 A 86,86 0 1,0 128.1,42 Z" />
+
+  <!-- Engraved Concentric Trim Rings -->
+  <circle cx="128" cy="128" r="102" fill="none" stroke="url(#bronze-bevel)" stroke-width="2" />
+  <circle cx="128" cy="128" r="93" fill="none" stroke="#8CE0CE" stroke-width="1.2" stroke-dasharray="3 7" opacity="0.65" />
+  <circle cx="128" cy="128" r="84" fill="none" stroke="url(#bronze-bevel)" stroke-width="3" />
+
+  <!-- Diagonal Rivet Studs -->
+  <g fill="url(#bronze-bevel)" stroke="#2B2010" stroke-width="1.2">
+    <circle cx="53" cy="53" r="4.5" />
+    <circle cx="203" cy="53" r="4.5" />
+    <circle cx="53" cy="203" r="4.5" />
+    <circle cx="203" cy="203" r="4.5" />
+  </g>
+
+  <!-- North Cardinal Crest and Gemstone -->
+  <g>
+    <path d="M 102,24 L 116,14 L 128,4 L 140,14 L 154,24 L 138,32 L 118,32 Z" fill="url(#bronze-main)" stroke="#291E0E" stroke-width="1.5" />
+    <polygon points="128,7 137,20 128,33 119,20" fill="url(#gem-jade)" stroke="url(#bronze-bevel)" stroke-width="1.5" />
+  </g>
+
+  <!-- South Cardinal Finial and Gemstone -->
+  <g>
+    <path d="M 106,232 L 128,252 L 150,232 L 138,224 L 118,224 Z" fill="url(#bronze-main)" stroke="#291E0E" stroke-width="1.5" />
+    <polygon points="128,223 136,235 128,248 120,235" fill="url(#gem-jade)" stroke="url(#bronze-bevel)" stroke-width="1.5" />
+  </g>
+
+  <!-- West Cardinal Mount and Gemstone -->
+  <g>
+    <path d="M 24,104 L 6,128 L 24,152 L 33,138 L 33,118 Z" fill="url(#bronze-main)" stroke="#291E0E" stroke-width="1.5" />
+    <polygon points="9,128 21,119 33,128 21,137" fill="url(#gem-jade)" stroke="url(#bronze-bevel)" stroke-width="1.5" />
+  </g>
+
+  <!-- East Cardinal Mount and Gemstone -->
+  <g>
+    <path d="M 232,104 L 250,128 L 232,152 L 223,138 L 223,118 Z" fill="url(#bronze-main)" stroke="#291E0E" stroke-width="1.5" />
+    <polygon points="247,128 235,119 223,128 235,137" fill="url(#gem-jade)" stroke="url(#bronze-bevel)" stroke-width="1.5" />
+  </g>
+</svg>

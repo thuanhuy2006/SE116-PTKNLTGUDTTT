@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <mask id="sword-cutout">
+      <rect width="128" height="128" fill="#FFFFFF" />
+      <!-- Central Blade Fuller Cutout -->
+      <line x1="50" y1="78" x2="94" y2="34" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+      <!-- Guard Collar Separation Line -->
+      <line x1="39" y1="81" x2="47" y2="89" stroke="#000000" stroke-width="1.8" />
+    </mask>
+  </defs>
+
+  <g fill="#0F2544" mask="url(#sword-cutout)">
+    <!-- Double-Edged Jian Blade -->
+    <polygon points="43,79 92,30 108,20 98,36 49,85" />
+    <!-- Upturned Winged Handguard -->
+    <path d="M 33,73 C 37,79 41,82 44,79 L 49,84 C 46,87 49,91 55,95 C 47,96 41,92 37,87 C 32,83 28,77 33,73 Z" />
+    <!-- Grip -->
+    <polygon points="36,86 42,92 27,107 21,101" />
+    <!-- Trilobe Pommel -->
+    <circle cx="21" cy="107" r="6.5" />
+    <circle cx="17" cy="103" r="3.5" />
+    <circle cx="25" cy="111" r="3.5" />
+  </g>
+</svg>

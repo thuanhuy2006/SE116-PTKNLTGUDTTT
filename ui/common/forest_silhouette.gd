@@ -1,7 +1,10 @@
+@tool
 extends Control
 
 ## Trang trí nền menu: dãy đồi và rừng thông vẽ bằng đa giác (không cần ảnh).
 ## Đặt full rect phía sau nút; chỉ vẽ ở 45% dưới của khung.
+## TODO: thay bằng texture nền rừng khi có art; đây là ngoại lệ vẽ trang trí đã biết,
+## không ghi vào ADR 0006.
 
 const FAR := Color(0.2, 0.3, 0.27, 0.9)
 const MID := Color(0.13, 0.22, 0.19)

@@ -1,6 +1,21 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://ui/level_select/level_select.gd" id="1_select"]
+[ext_resource type="Script" path="res://ui/common/forest_silhouette.gd" id="2_silhouette"]
+[ext_resource type="PackedScene" path="res://ui/level_select/level_tile.tscn" id="3_tile"]
+[ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="4_button"]
+[ext_resource type="PackedScene" path="res://ui/components/menu_notice.tscn" id="5_notice"]
+
+[sub_resource type="Gradient" id="Gradient_backdrop"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(0.98, 0.72, 0.42, 1, 0.55, 0.42, 0.45, 1, 0.1, 0.2, 0.17, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_backdrop"]
+gradient = SubResource("Gradient_backdrop")
+width = 16
+height = 256
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
 
 [node name="LevelSelect" type="Control"]
 layout_mode = 3
@@ -10,3 +25,106 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_select")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_backdrop")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Silhouette" type="Control" parent="."]
+modulate = Color(1, 1, 1, 0.6)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_silhouette")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 36.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 46
+text = "Bản đồ thế giới"
+horizontal_alignment = 1
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Grid" type="GridContainer" parent="Center"]
+layout_mode = 2
+columns = 5
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 18
+
+[node name="Preview1" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview2" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview3" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview4" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview5" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview6" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview7" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview8" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview9" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview10" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="BackButton" parent="." instance=ExtResource("4_button")]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -72.0
+offset_right = 248.0
+offset_bottom = -24.0
+custom_minimum_size = Vector2(220, 48)
+theme_override_font_sizes/font_size = 22
+text = "Về màn hình tiêu đề"
+
+[node name="Notice" parent="." instance=ExtResource("5_notice")]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -120.0
+grow_horizontal = 2
+grow_vertical = 1
+text = ""

@@ -6,13 +6,14 @@ extends RefCounted
 ## - Arenas: 6 Đấu trường chiến đấu (Arena01..Arena06), Arena06 đỉnh Kim Tự Tháp kích hoạt NextMapPortalGoal
 ## - MainPuzzles: 3 Câu đố cốt truyện chính (Giếng làng, Tháp canh cổ, Đền cổ sa thạch)
 ## - SecretAreas: Khu vực khóa Tây Bắc & 4 Khu ẩn vũ khí (Búa, Quạt, Súng, Búa + Quạt)
-## - Checkpoints (6 điểm), HintStones (5 cột gợi ý), KillZone (-6m), Player (Foxy3D), HUD (JungleHud)
+## - Checkpoints (6 điểm), HintStones (5 cột gợi ý), KillZone (-6m), Player (Foxy3D), HUD (GameHud + HudHost)
 
 const L := preload("res://tools/desert_v3_layout.gd")
 const BUILDER := preload("res://tools/desert_v3_builder.gd")
 
 const S_LEVEL := preload("res://scripts/level.gd")
-const S_HUD := preload("res://ui/jungle_hud.gd")
+const HUD_SCENE := preload("res://ui/hud/game_hud.tscn")
+const S_HUD_HOST := preload("res://ui/hud/hud_host.gd")
 const S_PLAYER := preload("res://entities/player_3d/foxy_3d.tscn")
 const S_GATE_CONTROLLER := preload("res://levels/desert/desert_v3_pyramid_gate_controller.gd")
 const S_AQUEDUCT_FLOW_CTRL := preload("res://components/puzzle/aqueduct_flow_controller.gd")
@@ -1242,19 +1243,33 @@ func _build_player_and_hud() -> void:
 	spawn.position = BUILDER.p_at(L.SPAWN.x, L.SPAWN.z, 0.3)
 	_add(_gp, spawn)
 
+	# HUD: GameHud (thụ động) + HudHost (phía game, ADR 0005) - HUD legacy đã xóa
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(S_HUD)
 	_add(_root, hud)
+
+	var game_hud: Control = HUD_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	game_hud.name = "GameHud"
+	_add(hud, game_hud)
+
+	var host := Node.new()
+	host.name = "HudHost"
+	host.set_script(S_HUD_HOST)
+	host.set("hud", game_hud)
+	_add(_root, host)
 
 	var player: Node3D = S_PLAYER.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	player.name = "Player"
 	player.position = spawn.position
 	player.set("max_health", 100)
+	# Tắt HUD Nội Tại dựng sẵn của Foxy3D: gauge thứ hai của cluster đã hiển thị Nội Tại
+	player.set("show_passive_hud", false)
 	_add(_root, player)
 
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
+	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
+	host.set("player", player)
 
 
 # =====================================================================

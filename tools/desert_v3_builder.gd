@@ -27,7 +27,6 @@ const TERRAIN_MAT := "res://assets/materials/desert_v3_terrain_material.tres"
 const PLAYER_SCENE := "res://entities/player_3d/foxy_3d.tscn"
 const S_LEVEL := "res://scripts/level.gd"
 const S_CYCLE := "res://scripts/day_night_cylce.gd"
-const S_HUD := "res://ui/jungle_hud.gd"
 const S_DESERT_AMBIENCE := preload("res://components/desert_ambience.gd")
 const S_DESERT_ZONE_FX := preload("res://components/desert_zone_fx.gd")
 const S_KILL := preload("res://components/kill_zone.gd")

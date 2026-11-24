@@ -1,8 +1,9 @@
+@tool
 class_name MessageBanner
 extends Label
 
 ## Notification (GLOSSARY): banner thông báo ngắn giữa dưới, tự mờ dần sau một khoảng giữ.
-## Parity legacy `ui/jungle_hud.gd`: giữ alpha đầy trong `duration - 0.4` s rồi mờ về 0 trong
+## Parity HUD legacy: giữ alpha đầy trong `duration - 0.4` s rồi mờ về 0 trong
 ## 0,4 s cuối (legacy đếm ngược `_msg_left` mỗi khung với `alpha = clampf(_msg_left / 0.4)`;
 ## bản này gói cùng chuỗi vào Tween, không `_process`). Gọi lại giữa chừng: kill tween đang
 ## chạy, thay text, tính lại toàn bộ timeline. THỤ ĐỘNG tuyệt đối: không group, không autoload,

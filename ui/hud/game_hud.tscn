@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" path="res://ui/components/circular_frame_widget.tscn" id="4_frame"]
 [ext_resource type="PackedScene" path="res://ui/hud/boss_status_bar.tscn" id="5_boss"]
 [ext_resource type="Script" path="res://ui/hud/message_banner.gd" id="6_banner"]
+[ext_resource type="Texture2D" uid="uid://nevs2w6wiuay" path="res://assets/ui/frame-day-night.svg" id="7_frame_dn"]
+[ext_resource type="Texture2D" uid="uid://y5r88okjhopu" path="res://assets/ui/icon-day.svg" id="8_icon_day"]
+[ext_resource type="Texture2D" uid="uid://b3pytb4fyatpk" path="res://assets/ui/icon-night.svg" id="9_icon_night"]
 
 [node name="GameHud" type="Control"]
 layout_mode = 3
@@ -16,16 +19,18 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_hud")
+day_texture = ExtResource("8_icon_day")
+night_texture = ExtResource("9_icon_night")
 indicator_path = NodePath("DayNightIndicator")
 
 [node name="PlayerCluster" parent="." instance=ExtResource("2_cluster")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 456.0
-offset_bottom = 140.0
+offset_left = 24.99984
+offset_top = 24.99984
+offset_right = 390.99985
+offset_bottom = 120.99984
 
 [node name="WeaponBar" parent="." instance=ExtResource("3_bar")]
 unique_name_in_owner = true
@@ -33,10 +38,10 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 20.0
-offset_top = -146.0
-offset_right = 84.0
-offset_bottom = 146.0
+offset_left = 24.99984
+offset_top = -140.99945
+offset_right = 88.99956
+offset_bottom = 150.99939
 
 [node name="DayNightIndicator" parent="." instance=ExtResource("4_frame")]
 unique_name_in_owner = true
@@ -44,11 +49,33 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -140.0
-offset_top = 20.0
-offset_right = -20.0
-offset_bottom = 140.0
+offset_left = -121.0
+offset_top = 25.0
+offset_right = -25.0
+offset_bottom = 121.0
+frame_texture = ExtResource("7_frame_dn")
+aperture_ratio = 0.6875
+overbleed_ratio = 0.01
 fallback_color = Color(0.960784, 0.65098, 0.137255, 1)
+
+[node name="ZoneReadout" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -345.0
+offset_top = 121.0
+offset_right = -25.0
+offset_bottom = 161.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 2
 
 [node name="BossBar" parent="." instance=ExtResource("5_boss")]
 unique_name_in_owner = true
@@ -58,10 +85,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -440.0
-offset_top = -44.0
-offset_right = -20.0
-offset_bottom = -20.0
+offset_left = -374.9995
+offset_top = -78.99963
+offset_right = -24.999756
+offset_bottom = -24.999878
 
 [node name="Counter" type="Label" parent="."]
 unique_name_in_owner = true
@@ -69,7 +96,7 @@ visible = false
 layout_mode = 1
 anchor_left = 0.5
 anchor_right = 0.5
-offset_top = 20.0
+offset_top = 11.988
 offset_bottom = 68.0
 grow_horizontal = 2
 grow_vertical = 1
@@ -77,7 +104,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.7, 0.6, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 
 [node name="MessageBanner" type="Label" parent="."]
@@ -95,7 +122,7 @@ script = ExtResource("6_banner")
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="."]
@@ -112,7 +139,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.85, 1, 0.8, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -122,15 +149,31 @@ layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -40.0
-offset_right = 1100.0
-offset_bottom = -20.0
+offset_left = 24.99984
+offset_top = -24.99984
+offset_right = 752.0007
+offset_bottom = -24.99984
 grow_horizontal = 1
 grow_vertical = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_colors/font_color = Color(0.866667, 0.866667, 0.866667, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
+autowrap_mode = 3
+
+[node name="Amber" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 0
+offset_left = 24.99984
+offset_top = 132.98784
+offset_right = 325.0
+offset_bottom = 160.988
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 10

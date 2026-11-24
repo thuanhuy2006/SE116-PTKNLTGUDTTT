@@ -87,8 +87,9 @@ func run() -> void:
 	var open0: bool = gate.get("is_open")
 	await tp(Vector3(0, 0, 7))
 	await secs(0.5)
-	var hud := lvl.get_node("HUD")
-	check("intro", open0 and not gate.get("is_open") and int(boss.get("state")) == S.INTRO and bool(hud.get("_boss_box").visible),
+	var hud := lvl.get_node("HUD/GameHud")
+	# HUD mới: đọc qua seam công khai BossBar thay vì biến riêng `_boss_box` của HUD cũ
+	check("intro", open0 and not gate.get("is_open") and int(boss.get("state")) == S.INTRO and (hud.get_node("BossBar") as Control).visible,
 		"gate_open_before=%s state=%d" % [open0, boss.get("state")])
 	var chased := await wait_state(S.CHASE, 5.0)
 	check("chase_after_intro", chased)
