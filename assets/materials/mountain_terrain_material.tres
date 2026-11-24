@@ -1,0 +1,61 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c770meaw84fke"]
+
+[ext_resource type="Shader" uid="uid://cqojgxj05uila" path="res://assets/shaders/mountain_terrain_mesh.gdshader" id="1_mtshd"]
+[ext_resource type="Texture2D" uid="uid://cs4sbqorptb6f" path="res://assets/textures/mountain/mountain_grass_albedo.png" id="2_grass"]
+[ext_resource type="Texture2D" uid="uid://jcnwtlupvfci" path="res://assets/textures/mountain/base_rock_albedo.png" id="3_base"]
+[ext_resource type="Texture2D" uid="uid://bw3jmdvvgu7sq" path="res://assets/textures/mountain/mountain_dirt_albedo.png" id="4_trail"]
+[ext_resource type="Texture2D" uid="uid://blcx47bv0g76e" path="res://assets/textures/mountain/stone_floor_albedo.png" id="5_pav"]
+[ext_resource type="Texture2D" uid="uid://o5n1m5no0fc4" path="res://assets/textures/mountain/cooled_basalt_albedo.png" id="6_bas"]
+[ext_resource type="Texture2D" uid="uid://cywebvk88c8w5" path="res://assets/textures/mountain/cliff_rock_albedo.png" id="7_cliff"]
+[ext_resource type="Texture2D" uid="uid://dsuvafwsscvmi" path="res://assets/textures/mountain/lava_rocks_albedo.png" id="8_lavarock"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_mt01"]
+seed = 42
+frequency = 0.02
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_mt02"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_mt01")
+seamless = true
+
+[resource]
+resource_name = "MountainTerrainMaterial"
+render_priority = 0
+shader = ExtResource("1_mtshd")
+shader_parameter/grass_tex = ExtResource("2_grass")
+shader_parameter/base_rock_tex = ExtResource("3_base")
+shader_parameter/trail_tex = ExtResource("4_trail")
+shader_parameter/paving_tex = ExtResource("5_pav")
+shader_parameter/basalt_tex = ExtResource("6_bas")
+shader_parameter/lava_rock_tex = ExtResource("8_lavarock")
+shader_parameter/cliff_tex = ExtResource("7_cliff")
+shader_parameter/mask_noise = SubResource("NoiseTexture2D_mt02")
+shader_parameter/grass_scale = 0.22
+shader_parameter/grass_tint = Color(1.06, 1.12, 0.9, 1)
+shader_parameter/grass_dark = 0.88
+shader_parameter/grass_light = 1.1
+shader_parameter/region_scale = 0.022
+shader_parameter/grass_warm = Color(1.04, 1.02, 0.94, 1)
+shader_parameter/grass_cool = Color(0.92, 0.98, 0.96, 1)
+shader_parameter/base_scale = 0.2
+shader_parameter/rock_tint = Color(0.96, 0.95, 0.92, 1)
+shader_parameter/alpine_rock_start = 26.5
+shader_parameter/alpine_rock_end = 36.0
+shader_parameter/trail_scale = 0.24
+shader_parameter/trail_tint = Color(1.08, 0.98, 0.9, 1)
+shader_parameter/paving_scale = 0.24
+shader_parameter/paving_tint = Color(0.98, 0.99, 1.02, 1)
+shader_parameter/basalt_scale = 0.22
+shader_parameter/basalt_tint = Color(0.88, 0.9, 0.94, 1)
+shader_parameter/lava_rock_scale = 0.2
+shader_parameter/lava_rock_emission = 0.65
+shader_parameter/cliff_scale = Vector2(0.18, 0.22)
+shader_parameter/cliff_tint = Color(0.98, 0.96, 0.92, 1)
+shader_parameter/trail_strength = 1.0
+shader_parameter/paving_strength = 1.0
+shader_parameter/basalt_strength = 1.0
+shader_parameter/edge_breakup = 0.85
+shader_parameter/edge_softness = 0.12
+shader_parameter/rock_lip = 0.12

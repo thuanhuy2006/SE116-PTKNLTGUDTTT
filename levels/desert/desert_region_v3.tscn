@@ -28,7 +28,7 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sandstone_temple.tscn" id="27_t5f76"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_stepped_shell.tscn" id="28_rwr28"]
 [ext_resource type="PackedScene" path="res://levels/desert/desert_region_v3_decor.scn" id="29_nuymg"]
-[ext_resource type="PackedScene" uid="uid://bgovatim7h0sq" path="res://levels/desert/rail_puzzle/quiz_1.tscn" id="30_sfwoy"]
+[ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_1.tscn" id="30_sfwoy"]
 [ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_2.tscn" id="31_qa5l7"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_sealed_door.tscn" id="32_kbo0v"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_torch.tscn" id="33_vi33m"]
@@ -17111,20 +17111,26 @@ transform = Transform3D(1.1270765, 0, 0.22846973, 0, 1.15, 0, -0.22846973, 0, 1.
 [node name="ExcavatedRuinHouse_SW" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation" unique_id=617238993 instance=ExtResource("101_kxrr4")]
 transform = Transform3D(0.45642772, 0, 0.97881246, 0, 1.08, 0, -0.97881246, 0, 0.45642772, -90, 0.45, -21.5)
 
-[node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=31499312 instance=ExtResource("100_iyb7b")]
+[node name="Visual2" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=31499312 instance=ExtResource("100_iyb7b")]
 transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=740548498]
+[node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=339609933 instance=ExtResource("100_iyb7b")]
+transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=2026386886]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("BoxShape3D_fgjwa")
 
 [node name="ExcavatedRuinHouse_S" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation" unique_id=1494395594 instance=ExtResource("102_dnjjy")]
 transform = Transform3D(1.014222, 0, -0.27176, 0, 1.05, 0, 0.27176, 0, 1.014222, -45.5, 0.5, -14.2)
 
-[node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=144314411 instance=ExtResource("100_iyb7b")]
+[node name="Visual2" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=144314411 instance=ExtResource("100_iyb7b")]
 transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=165595823]
+[node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=235258813 instance=ExtResource("100_iyb7b")]
+transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=1965078571]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("BoxShape3D_kfuos")
 

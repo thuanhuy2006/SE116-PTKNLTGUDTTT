@@ -9,6 +9,8 @@ const TERRAIN_MAT_PATH := "res://assets/materials/desert_v3_terrain_material.tre
 
 @export var roof_mesh_path: NodePath = NodePath("RoofMesh")
 @export var extra_fade_paths: Array[NodePath] = []
+@export var fade_shader_path: String = FADE_TERRAIN_SHADER_PATH
+@export var terrain_mat_path: String = TERRAIN_MAT_PATH
 @export var cave_bounds_min: Vector3 = Vector3(-92.5, -1.0, -83.5)
 @export var cave_bounds_max: Vector3 = Vector3(-79.5, 6.5, -68.8)
 @export var min_alpha: float = 0.08
@@ -31,10 +33,10 @@ func _ready() -> void:
 		if _roof_mesh.material_override is ShaderMaterial:
 			_opaque_roof_mat = _roof_mesh.material_override as ShaderMaterial
 		else:
-			_opaque_roof_mat = ResourceLoader.load(TERRAIN_MAT_PATH) as ShaderMaterial
+			_opaque_roof_mat = ResourceLoader.load(terrain_mat_path) as ShaderMaterial
 		if _opaque_roof_mat != null:
 			_fade_roof_mat = _opaque_roof_mat.duplicate() as ShaderMaterial
-			var fade_shader := ResourceLoader.load(FADE_TERRAIN_SHADER_PATH) as Shader
+			var fade_shader := ResourceLoader.load(fade_shader_path) as Shader
 			if fade_shader != null and _fade_roof_mat != null:
 				_fade_roof_mat.shader = fade_shader
 				_fade_roof_mat.set_shader_parameter(&"fade_alpha", 1.0)
