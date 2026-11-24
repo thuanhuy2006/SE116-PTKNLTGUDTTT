@@ -47,6 +47,8 @@ func _ready() -> void:
 	_vine_root.name = "VineRoot"
 	_vine_root.position = Vector3(0, 3.0, 0.05)
 	add_child(_vine_root)
+	if SaveManager.is_cleared(self):
+		bloomed = true
 	_set_vine(flower if bloomed else "green")
 	_build_socket()
 	# Vùng chém: trước mặt cọc, ngang tầm chém đứng của Foxy
@@ -175,6 +177,7 @@ func restore_item() -> void:
 	if bloomed:
 		return
 	bloomed = true
+	SaveManager.mark_cleared(self)
 	if _socket:
 		_socket.visible = false
 	_set_vine(flower)

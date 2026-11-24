@@ -75,6 +75,12 @@ var _was_jammed: bool = false
 func _ready() -> void:
 	_ensure_tiers()
 	_sync_groups()
+	if not Engine.is_editor_hint():
+		var saved_face: Variant = SaveManager.get_node_state(self, null)
+		if saved_face != null:
+			_animating_step = true
+			current_face = posmod(int(saved_face), 4)
+			_animating_step = false
 	_visual_yaw = -float(current_face) * PI * 0.5
 	_rebuild_visuals()
 	_was_jammed = is_jammed()
@@ -457,6 +463,8 @@ func rotate_step() -> void:
 	_animating_step = true
 	current_face = posmod(current_face + 1, 4)
 	_animating_step = false
+	if not Engine.is_editor_hint():
+		SaveManager.set_node_state(self, current_face)
 	_animate_pivot_step()
 	rotated.emit(current_face)
 

@@ -55,6 +55,9 @@ const ZONES := [
 	# 1. Southwest Village & South Bluff (h = 0..2)
 	["ThungLungLang", 1, -80, 36, 21, 20, 101],
 	["ThungLungLang_Arena07", 1, -90, 16, 12, 10, 108],
+	["ThungLungLang_West", 1, -110, 30, 12, 16, 113],
+	["ThungLungLang_North", 1, -86, 17, 22, 9, 114],
+	["ThungLungLang_SouthBank", 1, -84, 51, 17, 7, 115],
 	["LangPlaza", 1, -78, 36, 12, 10, 102],
 	["AoLang", 0, -94, 38.5, 10, 8, 103],
 	["SpawnCourtyard", 1, -92, 50, 9, 6, 104],
@@ -91,16 +94,17 @@ const ZONES := [
 	["VungTrungTayBac_EastGateShelf", 2, -18, -16, 8, 8, 415],
 	["CanyonWalls_S", 4, -50, 2, 16, 6, 404],
 	["CanyonWalls_SW", 4, -82, 2, 20, 8, 405],
+	["CanyonWalls_NW_Village", 4, -108, 2, 14, 7, 416],
 	["HoThuongNguon", 3, -26, -64, 24, 20, 408],
 	["VungTrungTayBac_NE_Exit", 0, -46, -54, 18, 14, 407],
 	["HoNui_Bed", 2, -26, -64, 10, 8, 409],
 	["Secret03_Island", 3, -25.5, -77.5, 7, 7, 410],
 	["SongBacUpperBank", 3, -18, -46, 16, 16, 414],
 	["TempleApproach_MidShelf", 2, 10, -15, 13, 12, 421],
-	["TempleApproach_Landing", 4, 5, -38.5, 16, 5.5, 418],
+	["TempleApproach_Landing", 4, 3.5, -38.5, 17, 6.0, 418],
 	["ThacNuocDen_Terrace", 5, -3.5, -51, 9.0, 9.0, 419],
 	["NuiDen", 5, 14, -50, 16, 8, 411],
-	["DenCoSaThach", 6, 14, -68, 17, 11, 412],
+	["DenCoSaThach", 6, 14, -68.5, 19, 12, 412],
 	["DinhVongCanh", 7, 14, -90, 14, 10, 413],
 
 	# 5. East Ruins Plateau, Pyramid Terrace & Khu 17 Quang Truong Cap Truot (h = 2..3)
@@ -118,7 +122,6 @@ const ZONES := [
 ## Đảo giữa hồ (rasterize SAU LAKES để không bị K_WATER đè mất):
 ## [tên, h, tâm x, tâm z, bán kính x, bán kính z, seed]
 const ISLANDS := [
-	["AoLangIsland", 1, -94.5, 38.5, 3.0, 2.6, 701],
 	["OasisCenterIsland", 1, 27.0, 48.0, 7.2, 6.4, 702],
 ]
 
@@ -212,10 +215,10 @@ const FLAT_PADS := [
 	Rect2(50.0, 42.0, 28.0, 28.0),    # Trại cướp Ốc Đảo mới ở phía Đông hồ (Arena 03 + 3 lều + lửa trại)
 	Rect2(-104.0, -70.0, 78.0, 62.0), # Vung Trung Tay Bac
 	Rect2(-99.0, -84.0, 29.0, 18.0),  # Hang Phia Bac mang nuoc & san tiep can cua hang
-	Rect2(-12.0, -59.5, 17.5, 17.5),  # Thác Nước Đền Terrace (Arena 12 + FallsChimeW)
-	Rect2(4.0, -57.5, 22.0, 15.0),    # Tiền Sảnh Đền Cổ (Arena 04)
-	Rect2(-4.0, -42.5, 23.0, 8.0),    # Chiếu nghỉ h=4 Lối lên Đền & Thác Nước
-	Rect2(0.0, -79.0, 30.0, 20.0),    # Đền Cổ Sa Thạch (đủ chỗ Torches + Dial + Mirror + Obelisk + Gate)
+	Rect2(-12.0, -59.5, 17.5, 17.5),  # Thác Nước Đền Terrace (Hammer Puzzle h=5)
+	Rect2(3.0, -58.5, 23.0, 15.5),    # Tiền Sảnh Đền Cổ (Arena 04 + Chest_TempleApproach h=5)
+	Rect2(-12.0, -43.5, 31.0, 9.0),   # Chiếu nghỉ h=4 mở rộng sang trái (Arena 12 + Lối lên Đền)
+	Rect2(-2.5, -80.5, 33.0, 21.5),   # Đền Cổ Sa Thạch mở rộng cho Đền Pylon lớn & hành lang 2 cánh (h=6)
 	Rect2(4.0, -100.0, 22.0, 18.0),   # Đỉnh Vọng Cảnh (Arena 13)
 	Rect2(28.0, -17.0, 29.0, 30.0),   # Cao Nguyên Tàn Tích (Arena 05 + Ruins plaza + Dials + Nhà đổ)
 	Rect2(56.0, -46.0, 148.0, 80.5),  # Thềm Kim Tự Tháp 3x (gồm Quiz 1, Quiz 2, Đại lộ, Kim Tự Tháp; tách khỏi Quảng trường z>=36.5)
@@ -234,10 +237,10 @@ const ARENAS := [
 	["Arena03_OasisBanditCamp", 64.0, 55.0, 9.0, 1],
 	["Arena04_TempleCourtyard", 14.0, -49.5, 7.8, 5],
 	["Arena05_RuinsPlateau", 42.0, -4.0, 8.5, 3],
-	["Arena07_ThungLungLang", -90.0, 16.0, 8.0, 1],
+	["Arena07_AoLangNorth", -97.5, 27.2, 6.8, 1],
 	["Arena08_BoSongNam", -24.0, 64.0, 8.5, 1],
 	["Arena09_HoOcDaoMeadow", 28.0, 21.0, 7.5, 1],
-	["Arena12_ThacNuocDen", -4.0, -50.0, 7.5, 5],
+	["Arena12_ThacNuocDen", -1.0, -38.5, 6.5, 4],
 	["Arena13_DinhVongCanh", 14.0, -90.0, 7.5, 7],
 	["Arena14_QuangTruongCapTruot", 110.0, 44.0, 9.0, 2],
 ]
@@ -245,8 +248,10 @@ const ARENAS := [
 ## Đường mòn kết nối các khu vực: [tên, h, bề rộng (m), [tọa độ...], kiểu splat ("dirt"|"paving")]
 ## Quy tắc: Đường hoang dã / nối khu dùng đất & đường mòn ("dirt"); lối dẫn vào khu công trình/kiến trúc dùng gạch ("paving") + cầu thang.
 const PATHS := [
-	["P_Spawn", 1, 5.0, [[-92, 48], [-85, 45.5], [-80, 40], [-78, 36]], "paving"],
-	["P_VillageArena07", 1, 5.0, [[-78, 36], [-78.5, 25], [-84, 19], [-90, 16]], "dirt"],
+	["P_Spawn", 1, 5.0, [[-92, 48], [-85, 44], [-80, 39], [-78, 36]], "paving"],
+	["P_VillageNorthStreet", 1, 4.6, [[-78, 36], [-78.5, 26], [-85, 21.5], [-96, 21.5], [-105, 22]], "dirt"],
+	["P_VillageWestLoop", 1, 4.4, [[-105, 22], [-107.5, 29], [-107.5, 37], [-107.0, 43]], "dirt"],
+	["P_VillageSouthLane", 1, 4.4, [[-92, 48], [-85, 49.5], [-78, 46.5], [-78, 39]], "dirt"],
 	["P_VillageEast_Low", 1, 5.5, [[-78, 36], [-63.5, 36], [-58.5, 36]], "paving"],
 	["P_VillageSouthRiver_North", 1, 5.0, [[-58.5, 36.0], [-48.0, 41.0], [-36.0, 41.5], [-24.0, 41.5], [-24.0, 43.8]], "dirt"],
 	["P_ConCat_ToCrossroads", 2, 5.2, [[-42, 26], [-30, 24], [-22.5, 22.8]], "dirt"],
@@ -273,11 +278,10 @@ const PATHS := [
 	["P_OasisRuins_High", 3, 5.5, [[42.5, 10.0], [42.5, 4.0], [42.0, -4.0]], "paving"],
 	["P_CrossroadsTemple_Low", 2, 5.2, [[8.0, -4.2], [6.5, -12.5], [9.5, -19.5], [14.0, -25.5]], "dirt"],
 	["P_CrossroadsTemple_Landing", 4, 5.5, [[14.0, -35.5], [14.0, -39.5]], "dirt"],
-	["P_TempleLandingToFalls", 4, 5.0, [[14, -37.5], [-5, -37.5]], "dirt"],
-	["P_FallsTerrace_Ascent", 5, 5.0, [[-5, -42], [-4, -50]], "dirt"],
+	["P_TempleLandingToFalls", 4, 5.0, [[14, -38.5], [-5, -38.5]], "dirt"],
 	["P_CrossroadsTemple_High", 5, 6.0, [[14, -44], [14, -55.5]], "paving"],
 	["P_TempleFallsTerrace", 5, 5.5, [[14, -50], [-4.0, -50]], "dirt"],
-	["P_TempleToWatchtower", 6, 5.5, [[14, -58.5], [8.0, -61.5], [6.0, -69], [9.5, -75], [14, -77]], "paving"],
+	["P_TempleToWatchtower", 6, 5.0, [[14, -58.5], [1.5, -60.5], [1.5, -76.5], [14, -77]], "paving"],
 	["P_OverlookAscent", 7, 5.0, [[14, -83], [14, -90]], "dirt"],
 	["P_OverlookNorth_L1", 3, 5.5, [[-13.5, -56], [-13.5, -72]], "dirt"],
 	["P_OverlookNorth_L2", 4, 5.5, [[-13.5, -77], [-13.5, -81.5]], "dirt"],
@@ -304,7 +308,6 @@ const STAIRS := [
 	[39.5, 10.0, 45.5, 21.0, "N", 1, 3], # Ốc Đảo Bắc (h=1) -> Cao nguyên tàn tích (h=3)
 	[11.0, -35.5, 17.0, -25.5, "N", 2, 4], # Lối giữa đền (h=2) -> Chiếu nghỉ h=4
 	[11, -44, 17, -39.5, "N", 4, 5],     # Chiếu nghỉ (h=4) -> Tiền sảnh Núi Đền (h=5)
-	[-8, -42, -2, -37.5, "N", 4, 5],     # Chiếu nghỉ (h=4) -> Thác Nước Đền Terrace (h=5)
 	[11, -59.5, 17, -55.5, "N", 5, 6],   # Tiền sảnh Núi Đền (h=5) -> Đền Cổ Sa Thạch (h=6)
 	[11, -83, 17, -77, "N", 6, 7],       # Đền Cổ Sa Thạch (h=6) -> Đỉnh Vọng Cảnh (h=7)
 	[-16, -77, -11, -72, "N", 3, 4],     # Hồ Thượng Nguồn Đông (h=3) -> Thềm Bắc (h=4)
@@ -318,7 +321,7 @@ const STAIRS := [
 
 ## Hệ thống nước (FlowWater suối / sông / thác): [tên, bed, bank, width, pts]
 const WATERS := [
-	["SongNam", 0, 1, 4.4, [[-101, 41], [-101, 53.5], [-92, 55.5], [-80, 54.5], [-64, 52], [-45, 53], [-24, 48], [-12, 47], [-1, 46.5], [7, 45.5]]],
+	["SongNam", 0, 1, 4.4, [[-101, 41], [-102, 56.5], [-91, 60.5], [-77, 59.5], [-64, 52], [-45, 53], [-24, 48], [-12, 47], [-1, 46.5], [7, 45.5]]],
 	["SongBac_T3", 2, 3, 4.4, [[-24, -60], [-19, -48], [-14, -36]]],
 	["SongBac_AqueductFeed", 2, 3, 3.0, [[-32.0, -61.0], [-37.5, -60.0], [-42.2, -60.0]]],
 	["SongBac_T2", 1, 2, 4.4, [[-14, -36], [-9, -22], [-4, -8], [2, 3], [6.0, 11.5]]],
@@ -357,16 +360,26 @@ const ZIPLINE_CORRIDOR := [Vector2(92.0, -4.0), Vector2(120.0, -4.0), 8.5]
 ## Vùng cấm rải chướng ngại vật cứng (Decor không được cắm đá/cây chắn đường)
 const WALK_CLEAR_CIRCLES := [
 	[-92.0, 48.0, 8.0],   # Spawn courtyard
-	[-94.5, 38.5, 3.5],   # AoLangIsland
 	[27.0, 48.0, 4.0],    # OasisCenterIsland
 	[-78.0, 36.0, 14.0],  # Village plaza
-	[-90.0, 16.0, 9.0],   # Arena 07 Village North
-	[-95.0, 27.0, 6.0],   # Village W 2F house
+	[-97.5, 27.2, 6.8],   # Arena 07 Ao Lang North
+	[-97.0, 14.0, 5.5],   # Village N-NW 1F house
+	[-85.0, 14.2, 5.5],   # Village N-Center 2F house
+	[-71.0, 23.2, 5.5],   # Village East cliff bazaar shop
+	[-88.0, 24.0, 6.0],   # Village North-Center courtyard
+	[-114.5, 23.5, 5.5],  # Village W-NW 1F house
+	[-115.0, 33.5, 5.5],  # Village W bazaar shop
+	[-113.5, 42.5, 5.5],  # Village W-SW 2F house
+	[-107.0, 14.5, 5.5],  # Village NW 2F house
+	[-72.0, 14.0, 5.5],   # Village NE 1F house
+	[-95.0, 54.0, 5.5],   # Village SW north bank 1F house
+	[-84.5, 54.5, 5.5],   # Village South north bank 2F house
 	[-73.0, 45.5, 6.0],   # Village SE 1F house
 	[-63.5, 36.0, 5.8],   # Village gate tower portal & approach
 	[-70.0, 39.8, 3.5],   # Village gate checkpoint clearing
 	[-48.0, 42.0, 8.5],   # Arena 01 South Valley Patrol
-	[-42.0, 25.0, 9.0],   # ConCat Puzzle Terrace
+	[-48.5, 25.0, 8.5],   # ConCat Puzzle Terrace West (Rương + Nửa Tây khung Sokoban)
+	[-38.0, 25.0, 8.5],   # ConCat Puzzle Terrace East (Nửa Đông khung Sokoban + Reset + Hint)
 	[-30.0, 49.0, 6.0],   # SongNam Water Wheel bank
 	[-24.0, 64.0, 9.5],   # Arena 08 Bo Song Nam
 	[-24.0, 22.0, 9.0],  # Crossroads
@@ -387,9 +400,10 @@ const WALK_CLEAR_CIRCLES := [
 	[-86.0, -76.5, 6.5],  # North Cave interior (Gold Chest)
 	[-64.8, -62.5, 8.5],  # Aqueduct northern side branch + SideWheel + Silver Chest
 	[-41.5, -45.0, 5.5],  # Vung Trung Tay Bac NE exit stair foot
-	[-4.0, -50.0, 9.5],   # ThacNuocDen_Terrace / Arena 12
-	[14.0, -49.5, 9.0],   # Arena 04 Temple Courtyard
-	[14.0, -68.0, 16.0],  # Temple courtyard
+	[-5.5, -38.5, 8.5],   # Chiếu nghỉ h=4 Trái / Arena 12 mới & rương
+	[-4.0, -50.5, 9.5],   # ThacNuocDen_Terrace / Hammer Puzzle (h=5 Trái)
+	[15.0, -49.0, 11.5],  # Arena 04 Temple Courtyard & Chest_TempleApproach (h=5 Giữa)
+	[14.0, -68.5, 19.0],  # Đền Cổ Sa Thạch lớn & 2 cánh giải đố Kiếm + Búa (h=6)
 	[14.0, -90.0, 10.0],  # Overlook summit / Arena 13
 	[42.0, -4.0, 16.0],   # Ruins center / Arena 05
 	[74.0, -28.0, 16.0],  # Quiz 1 Pit
@@ -398,6 +412,8 @@ const WALK_CLEAR_CIRCLES := [
 	[76.0, -4.0, 8.0],    # Pyramid Avenue mid
 	[92.0, -4.0, 8.0],    # Grand Gate area
 	[105.0, -4.0, 12.5],  # Tiền sảnh Kim Tự Tháp 3x & 2 đài Obelisk
+	[104.0, -22.0, 14.5], # Tượng Nhân Sư Bắc (1.5x)
+	[104.0, 14.0, 14.5],  # Tượng Nhân Sư Nam (1.5x)
 	[156.0, -4.0, 46.5],  # Đế Đại Kim Tự Tháp 3x (76m x 76m + Pylon)
 	[110.0, 44.0, 12.0],  # Khu 17 QuangTruongCapTruot / Arena 14
 	[-60.0, 70.0, 8.0],   # Secret 01 interior
@@ -414,12 +430,18 @@ const WALK_CLEAR_CIRCLES := [
 
 ## Kiến trúc chính đặt sẵn trong builder
 const BUILDINGS := [
-	# Làng Sa Mạc (h = 1, y = 3.0m) - Giãn cách đủ rộng, không chạm giếng / cổng / cầu / thang
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-84.5, 3.0, 24.5), "rot_y": deg_to_rad(15.0)},
-	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-95.0, 3.0, 27.0), "rot_y": deg_to_rad(35.0), "scale": 0.95},
-	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-74.0, 3.0, 22.8), "rot_y": 0.0},
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-80.5, 3.0, 47.0), "rot_y": deg_to_rad(25.0)},
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-73.0, 3.0, 45.5), "rot_y": deg_to_rad(165.0), "scale": 0.85},
+	# Làng Sa Mạc (h = 1, y = 3.0m) - 11 căn nhà/chợ bao quanh quảng trường trung tâm, bờ Tây Ao Làng & bờ Bắc sông Nam
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-72.0, 3.0, 14.0), "rot_y": deg_to_rad(-25.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-85.0, 3.0, 14.2), "rot_y": deg_to_rad(-4.0), "scale": 0.95},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-97.0, 3.0, 14.0), "rot_y": deg_to_rad(12.0), "scale": 0.95},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-107.0, 3.0, 14.5), "rot_y": deg_to_rad(60.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-114.5, 3.0, 23.5), "rot_y": deg_to_rad(82.0), "scale": 0.95},
+	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-115.0, 3.0, 33.5), "rot_y": deg_to_rad(95.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-113.5, 3.0, 42.5), "rot_y": deg_to_rad(115.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-71.0, 3.0, 23.2), "rot_y": deg_to_rad(-82.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-73.0, 3.0, 46.0), "rot_y": deg_to_rad(-140.0), "scale": 0.85},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-95.0, 3.0, 54.0), "rot_y": deg_to_rad(150.0), "scale": 0.90},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-84.5, 3.0, 54.5), "rot_y": deg_to_rad(175.0), "scale": 0.88},
 	{"scene": "res://entities/objects/desert/desert_dry_well.tscn", "pos": Vector3(-75.5, 3.0, 39.2), "rot_y": 0.0},
 	{"scene": "res://entities/objects/desert/desert_gate_tower.tscn", "pos": Vector3(-63.5, 3.0, 36.0), "rot_y": deg_to_rad(90.0), "scale": 1.5},
 
@@ -438,8 +460,8 @@ const BUILDINGS := [
 	# Tháp Canh Cổ (y = 9.0m, tránh tia Mirror->Obelisk tại z = -2.5 và đầu Stair_5 tại z = 9.5)
 	{"scene": "res://entities/objects/desert/ancient_watchtower.tscn", "pos": Vector3(-22.5, 9.0, 2.5), "rot_y": 0.0},
 
-	# Đền Cổ Sa Thạch (y = 13.0m, thoáng cách Stair_14 & các cơ quan xung quanh)
-	{"scene": "res://entities/objects/desert/sandstone_temple.tscn", "pos": Vector3(14.0, 13.0, -68.0), "rot_y": 0.0},
+	# Đền Cổ Sa Thạch Pylon lớn (y = 13.0m, có sảnh cột Hoa Sen & bệ thờ đi bộ vào được)
+	{"scene": "res://entities/objects/desert/sandstone_temple.tscn", "pos": Vector3(14.0, 13.0, -68.5), "rot_y": 0.0},
 
 	# Đại Kim Tự Tháp 3x dốc trơn (cửa hầm phía Tây)
 	{"scene": "res://entities/objects/desert/pyramid_stepped_shell.tscn", "pos": Vector3(156.0, 7.0, -4.0), "rot_y": 0.0},

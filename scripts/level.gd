@@ -35,7 +35,7 @@ func _ready() -> void:
 	for cp in get_tree().get_nodes_in_group("checkpoint"):
 		cp.reached.connect(_on_checkpoint_reached)
 	for kz in get_tree().get_nodes_in_group("kill_zone"):
-		kz.player_fell.connect(_on_player_fell)
+		kz.player_fell.connect(_on_player_fell.bind(bool(kz.get("instant_respawn"))))
 	for goal in get_tree().get_nodes_in_group("level_goal"):
 		goal.reached.connect(_on_goal_reached)
 	var notes := get_node_or_null("EditorNotes")
@@ -62,26 +62,35 @@ func _apply_resume() -> void:
 	var cp := find_child(str(r[1]), true, false) as Node3D
 	if cp == null:
 		return
+	if cp is Checkpoint:
+		(cp as Checkpoint).activated = true
+		Checkpoint._current = cp as Checkpoint
+		cp.call("_apply_look")
 	respawn_position = cp.call("get_respawn_position") if cp.has_method("get_respawn_position") else cp.global_position + Vector3.UP * 0.5
 	if player:
 		player.global_position = respawn_position
 		player.velocity = Vector3.ZERO
 
-
 func _on_checkpoint_reached(checkpoint: Node3D) -> void:
-	if checkpoint.is_in_group(RESUME_GROUP) and get_tree().current_scene == self and scene_file_path != "":
+	if get_tree().current_scene == self and scene_file_path != "":
 		var sm := _save_manager()
 		if sm:
 			sm.call("set_value", "resume", "checkpoint", [scene_file_path, String(checkpoint.name)])
-	#Đánh dấu checkpoint
 	respawn_position = Vector3(checkpoint.global_position.x, checkpoint.global_position.y + 0.5, checkpoint.global_position.z)
-	# Checkpoint có trụ đá (va chạm) thì hồi sinh ở điểm riêng cạnh trụ
 	if checkpoint.has_method("get_respawn_position"):
 		respawn_position = checkpoint.get_respawn_position()
 
-
-func _on_player_fell(body: Node3D) -> void:
+func _on_player_fell(body: Node3D, instant: bool = false) -> void:
 	if is_respawning:
+		return
+	if instant:
+		if body is CharacterBody3D:
+			body.velocity = Vector3.ZERO
+		body.global_position = respawn_position
+		if "_air_top_y" in body:
+			body.set("_air_top_y", body.global_position.y)
+		is_respawning = false
+		get_tree().call_group("arena", "on_player_respawned")
 		return
 	is_respawning = true
 	

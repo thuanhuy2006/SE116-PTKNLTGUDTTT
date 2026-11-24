@@ -44,6 +44,7 @@ func _run_all_tests() -> void:
 	await _test_embedded_mode()
 	await _test_real_ball_roll_to_goal()
 	await _test_functional_reset_pedestal()
+	await _test_embedded_offset_ball_roll_reset_and_switch()
 
 	print("==================================================================")
 	print("  KẾT QUẢ KIỂM THỬ: %d Passed, %d Failed" % [_tests_passed, _tests_failed])
@@ -102,30 +103,29 @@ func _test_quiz_1_scene_structure() -> void:
 	if stations_grp != null:
 		_assert_true(stations_grp.get_child_count() == 4, "Quiz 1 phải có đúng 4 GrayStations, thực tế: %d" % stations_grp.get_child_count())
 
-	# Trụ Nhật Nguyệt đặt tại totem_cell (4,4), KHÔNG nằm trên GoalPlatform
-	var totem := inst.get_node_or_null("SunMoonTotem")
-	if totem == null:
-		totem = inst.get_node_or_null("MiniSunMoonTotem")
-	_assert_true(totem != null, "quiz_1.tscn phải có SunMoonTotem")
+	# Công tắc xoay đường ray đặt tại totem_cell (4,4), KHÔNG nằm trên GoalPlatform và không còn SunMoonTotem
+	var totem := inst.get_node_or_null("RailSwitch")
+	_assert_true(totem != null, "quiz_1.tscn phải có RailSwitch")
+	_assert_true(inst.get_node_or_null("SunMoonTotem") == null, "quiz_1.tscn không còn SunMoonTotem")
 	if totem != null and mgr != null:
 		var expected_totem_pos := mgr.grid_to_world(mgr.get_totem_cell())
 		_assert_true(totem.position.distance_to(expected_totem_pos) < 0.3,
-			"SunMoonTotem phải đặt tại totem_cell (4,4) -> %s, thực tế: %s" % [expected_totem_pos, totem.position])
+			"RailSwitch phải đặt tại totem_cell (4,4) -> %s, thực tế: %s" % [expected_totem_pos, totem.position])
 		var goal_pos := mgr.grid_to_world(mgr.get_goal_cell())
 		_assert_true(totem.position.distance_to(goal_pos) > 1.5,
-			"SunMoonTotem KHÔNG ĐƯỢC đặt đè lên GoalPlatform (5,5)!")
+			"RailSwitch KHÔNG ĐƯỢC đặt đè lên GoalPlatform (5,5)!")
 
 	# Bệ Reset đặt ngoài rìa bàn
 	var reset_pedestal := inst.get_node_or_null("ResetPedestal")
 	_assert_true(reset_pedestal != null, "quiz_1.tscn phải có ResetPedestal đặt ngoài rìa ray")
 
-	# Standalone features
+	# Standalone features (không còn DayNightZone)
 	var foxy := inst.get_node_or_null("Foxy3D")
 	_assert_true(foxy != null, "quiz_1.tscn standalone phải có Foxy3D gần Start")
 	var hud := inst.get_node_or_null("PuzzleHUD")
 	_assert_true(hud != null, "quiz_1.tscn standalone phải có PuzzleHUD")
 	var zone := inst.get_node_or_null("DayNightZone")
-	_assert_true(zone != null, "quiz_1.tscn standalone phải có DayNightZone")
+	_assert_true(zone == null, "quiz_1.tscn standalone đã gỡ bỏ DayNightZone")
 
 	root.remove_child(inst)
 	inst.free()
@@ -171,17 +171,17 @@ func _test_quiz_2_scene_structure() -> void:
 	if stations_grp != null:
 		_assert_true(stations_grp.get_child_count() == 5, "Quiz 2 phải có đúng 5 GrayStations, thực tế: %d" % stations_grp.get_child_count())
 
-	var totem := inst.get_node_or_null("SunMoonTotem")
-	if totem == null:
-		totem = inst.get_node_or_null("MiniSunMoonTotem")
-	_assert_true(totem != null, "quiz_2.tscn phải có SunMoonTotem")
+	var totem := inst.get_node_or_null("RailSwitch")
+	_assert_true(totem != null, "quiz_2.tscn phải có RailSwitch")
+	_assert_true(inst.get_node_or_null("SunMoonTotem") == null, "quiz_2.tscn không còn SunMoonTotem")
+	_assert_true(inst.get_node_or_null("DayNightZone") == null, "quiz_2.tscn đã gỡ bỏ DayNightZone")
 	if totem != null and mgr != null:
 		var expected_totem_pos := mgr.grid_to_world(mgr.get_totem_cell())
 		_assert_true(totem.position.distance_to(expected_totem_pos) < 0.3,
-			"SunMoonTotem phải đặt tại totem_cell (5,5) -> %s, thực tế: %s" % [expected_totem_pos, totem.position])
+			"RailSwitch phải đặt tại totem_cell (5,5) -> %s, thực tế: %s" % [expected_totem_pos, totem.position])
 		var goal_pos := mgr.grid_to_world(mgr.get_goal_cell())
 		_assert_true(totem.position.distance_to(goal_pos) > 1.5,
-			"SunMoonTotem KHÔNG ĐƯỢC đặt đè lên GoalPlatform (4,6)!")
+			"RailSwitch KHÔNG ĐƯỢC đặt đè lên GoalPlatform (4,6)!")
 
 	var reset_pedestal := inst.get_node_or_null("ResetPedestal")
 	_assert_true(reset_pedestal != null, "quiz_2.tscn phải có ResetPedestal đặt ngoài rìa ray")
@@ -257,8 +257,8 @@ func _test_collider_heights_and_input_keys() -> void:
 func _find_max_board_collider_top(node: Node) -> float:
 	var max_y := -999.0
 	for ch in node.get_children():
-		# Bỏ qua SunMoonTotem, Foxy, Ball, Pedestal và DayNightZone (Zone là Area3D trigger không chặn di chuyển)
-		if ch.name.contains("Totem") or ch.name.contains("Foxy") or ch.name.contains("Ball") or ch.name.contains("Pedestal") or ch.name.contains("Zone"):
+		# Bỏ qua RailSwitch/Totem, Foxy, Ball, Pedestal và DayNightZone (chỉ đo mặt bàn & bệ ray)
+		if ch.name.contains("Totem") or ch.name.contains("Switch") or ch.name.contains("Foxy") or ch.name.contains("Ball") or ch.name.contains("Pedestal") or ch.name.contains("Zone"):
 			continue
 		if ch is CollisionShape3D:
 			var cs := ch as CollisionShape3D
@@ -283,16 +283,20 @@ func _find_max_board_collider_top(node: Node) -> float:
 func _test_embedded_mode() -> void:
 	print("[Test 5] Dual Mode (Important #1): embedded_mode = true trên .tscn thực tế & kích thước file gọn...")
 
-	# 1. Kiểm tra kích thước file và kiểm tra không có bloat ArrayMesh / Foxy_Head trong .tscn
+	# 1. Kiểm tra kích thước file và kiểm tra không có bloat ArrayMesh / Foxy_Head / node standalone chồng sáng trong .tscn
 	var txt1 := FileAccess.get_file_as_string(QUIZ_1_PATH)
 	_assert_true(not txt1.contains("ArrayMesh"), "quiz_1.tscn KHÔNG ĐƯỢC chứa ArrayMesh buffers inlined")
 	_assert_true(not txt1.contains("Foxy_Head"), "quiz_1.tscn KHÔNG ĐƯỢC chứa Foxy3D internal sub-nodes")
 	_assert_true(txt1.length() < 100000, "quiz_1.tscn phải gọn nhẹ < 100 KB (thực tế: %d bytes)" % txt1.length())
+	for baked_forbidden in ["DirectionalLight3D", "WorldEnvironment", "SandFloor", "PuzzleHUD", "name=\"Foxy3D\""]:
+		_assert_true(not txt1.contains(baked_forbidden), "quiz_1.tscn KHÔNG ĐƯỢC bake sẵn node standalone %s vào .tscn" % baked_forbidden)
 
 	var txt2 := FileAccess.get_file_as_string(QUIZ_2_PATH)
 	_assert_true(not txt2.contains("ArrayMesh"), "quiz_2.tscn KHÔNG ĐƯỢC chứa ArrayMesh buffers inlined")
 	_assert_true(not txt2.contains("Foxy_Head"), "quiz_2.tscn KHÔNG ĐƯỢC chứa Foxy3D internal sub-nodes")
 	_assert_true(txt2.length() < 100000, "quiz_2.tscn phải gọn nhẹ < 100 KB (thực tế: %d bytes)" % txt2.length())
+	for baked_forbidden in ["DirectionalLight3D", "WorldEnvironment", "SandFloor", "PuzzleHUD", "name=\"Foxy3D\""]:
+		_assert_true(not txt2.contains(baked_forbidden), "quiz_2.tscn KHÔNG ĐƯỢC bake sẵn node standalone %s vào .tscn" % baked_forbidden)
 
 	# 2. Kiểm tra nạp file thực tế quiz_1.tscn với embedded_mode = true
 	var pck1 := load(QUIZ_1_PATH) as PackedScene
@@ -301,14 +305,14 @@ func _test_embedded_mode() -> void:
 	root.add_child(inst1)
 	await process_frame
 
-	for forbidden in ["SunLight", "WorldEnvironment", "SandFloor", "GridLines", "DayNightZone", "Foxy3D", "PuzzleHUD"]:
+	for forbidden in ["SunLight", "WorldEnvironment", "SandFloor", "GridLines", "DayNightZone", "SunMoonTotem", "Foxy3D", "PuzzleHUD"]:
 		_assert_true(inst1.get_node_or_null(forbidden) == null, "quiz_1.tscn embedded_mode = true KHÔNG ĐƯỢC có %s" % forbidden)
 	_assert_true(inst1.get_node_or_null("RailManager") != null, "quiz_1.tscn embedded_mode = true phải giữ RailManager")
 	_assert_true(inst1.get_node_or_null("PuzzleBall") != null, "quiz_1.tscn embedded_mode = true phải giữ PuzzleBall")
 	_assert_true(inst1.get_node_or_null("StartPad") != null, "quiz_1.tscn embedded_mode = true phải giữ StartPad")
 	_assert_true(inst1.get_node_or_null("GoalPad") != null, "quiz_1.tscn embedded_mode = true phải giữ GoalPad")
 	_assert_true(inst1.get_node_or_null("GrayStations") != null, "quiz_1.tscn embedded_mode = true phải giữ GrayStations")
-	_assert_true(inst1.get_node_or_null("SunMoonTotem") != null, "quiz_1.tscn embedded_mode = true phải giữ SunMoonTotem")
+	_assert_true(inst1.get_node_or_null("RailSwitch") != null, "quiz_1.tscn embedded_mode = true phải giữ RailSwitch")
 	_assert_true(inst1.get_node_or_null("ResetPedestal") != null, "quiz_1.tscn embedded_mode = true phải giữ ResetPedestal")
 	_assert_true(inst1.is_on == false, "quiz_1.tscn is_on ban đầu phải là false")
 
@@ -322,10 +326,11 @@ func _test_embedded_mode() -> void:
 	root.add_child(inst2)
 	await process_frame
 
-	for forbidden in ["SunLight", "WorldEnvironment", "SandFloor", "GridLines", "DayNightZone", "Foxy3D", "PuzzleHUD"]:
+	for forbidden in ["SunLight", "WorldEnvironment", "SandFloor", "GridLines", "DayNightZone", "SunMoonTotem", "Foxy3D", "PuzzleHUD"]:
 		_assert_true(inst2.get_node_or_null(forbidden) == null, "quiz_2.tscn embedded_mode = true KHÔNG ĐƯỢC có %s" % forbidden)
 	_assert_true(inst2.get_node_or_null("RailManager") != null, "quiz_2.tscn embedded_mode = true phải giữ RailManager")
 	_assert_true(inst2.get_node_or_null("PuzzleBall") != null, "quiz_2.tscn embedded_mode = true phải giữ PuzzleBall")
+	_assert_true(inst2.get_node_or_null("RailSwitch") != null, "quiz_2.tscn embedded_mode = true phải giữ RailSwitch")
 
 	root.remove_child(inst2)
 	inst2.free()
@@ -417,6 +422,68 @@ func _test_functional_reset_pedestal() -> void:
 		"Sau khi đánh ResetPedestal, bóng phải trở về start_cell (8,1) -> %s, thực tế: %s" % [start_pos, ball.global_position])
 	_assert_true(ball.current_grid == mgr.get_start_cell(), "current_grid phải là start_cell (8, 1)")
 	_assert_true(ball.is_rolling == false, "is_rolling phải là false")
+
+	root.remove_child(inst)
+	inst.free()
+
+
+# ------------------------------------------------------------------------------
+# 8. EMBEDDED OFFSET + RAIL SWITCH (không dùng Day/Night & không văng bóng khỏi hố)
+# ------------------------------------------------------------------------------
+func _test_embedded_offset_ball_roll_reset_and_switch() -> void:
+	print("[Test 8] Embedded Offset + RailSwitch: Lăn & Reset bóng ngay trong hố (65, 5.81, -38) và xoay ray không đụng DayNight...")
+
+	var pck := load(QUIZ_1_PATH) as PackedScene
+	var inst := pck.instantiate() as RailPuzzleController
+	inst.embedded_mode = true
+	inst.position = Vector3(65.0, 5.81, -38.0)
+	root.add_child(inst)
+	await process_frame
+
+	var mgr := inst.rail_manager
+	var ball := inst.ball
+	var sw := inst.get_node_or_null("RailSwitch") as StaticBody3D
+	var pedestal := inst.get_node_or_null("ResetPedestal") as StaticBody3D
+	_assert_true(mgr != null and ball != null and sw != null and pedestal != null,
+		"Offset Quiz1 có đủ RailManager, PuzzleBall, RailSwitch và ResetPedestal")
+
+	_assert_true(ball.current_grid == Vector2i(8, 1),
+		"Khi Quiz1 đặt tại (65, 5.81, -38), PuzzleBall.current_grid phải là (8, 1), thực tế: %s" % str(ball.current_grid))
+	_assert_true(ball.global_position.distance_to(Vector3(81.0, 6.46, -36.0)) < 0.05,
+		"Vị trí thế giới ban đầu của bóng phải là (81.0, 6.46, -36.0), thực tế: %s" % str(ball.global_position))
+
+	var dn := root.get_node_or_null("DayNight")
+	var dn_before := bool(dn.get("is_night")) if dn != null else false
+	var mode_before := mgr.is_orange_mode
+	sw.call("on_tail_hit", sw.global_position + Vector3(0.0, 0.0, 1.0), false)
+	_assert_true(mgr.is_orange_mode == (not mode_before),
+		"Đánh RailSwitch phải đảo is_orange_mode ngay lập tức (%s -> %s)" % [str(mode_before), str(mgr.is_orange_mode)])
+	if dn != null:
+		_assert_true(bool(dn.get("is_night")) == dn_before,
+			"Đánh RailSwitch KHÔNG ĐƯỢC thay đổi trạng thái /root/DayNight")
+
+	if not mgr.is_orange_mode:
+		sw.set("_cooldown", 0.0)
+		sw.call("on_tail_hit", sw.global_position + Vector3(0.0, 0.0, 1.0), false)
+	_assert_true(mgr.is_orange_mode == true, "Đang ở chế độ Ray Cam để lăn từ (8, 1) sang Trạm (7, 3)")
+
+	ball.roll_speed = 60.0
+	var pushed := ball.try_push_from_player(ball.global_position + Vector3(1.5, 0.0, 0.0))
+	_assert_true(pushed, "Đẩy bóng sang Trái (-1, 0) từ (8, 1) phải thành công")
+	if pushed:
+		await ball.reached_station
+		await process_frame
+
+	_assert_true(ball.current_grid == Vector2i(7, 3),
+		"Sau khi lăn xong bóng phải ở Trạm (7, 3), thực tế: %s" % str(ball.current_grid))
+	_assert_true(ball.global_position.distance_to(Vector3(79.0, 6.46, -32.0)) < 0.1,
+		"Bóng phải giữ đúng tọa độ thế giới trong hố (79.0, 6.46, -32.0), KHÔNG biến mất (thực tế: %s)" % str(ball.global_position))
+
+	pedestal.call("on_tail_hit", pedestal.global_position + Vector3(0.0, 0.0, 1.0), false)
+	_assert_true(ball.current_grid == Vector2i(8, 1),
+		"Sau khi đánh ResetPedestal, current_grid phải về (8, 1), thực tế: %s" % str(ball.current_grid))
+	_assert_true(ball.global_position.distance_to(Vector3(81.0, 6.46, -36.0)) < 0.05,
+		"Sau khi đánh ResetPedestal, vị trí thế giới phải về (81.0, 6.46, -36.0), thực tế: %s" % str(ball.global_position))
 
 	root.remove_child(inst)
 	inst.free()

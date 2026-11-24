@@ -25,11 +25,15 @@ func _ready() -> void:
 	if _crest != null:
 		_crest_mat = StandardMaterial3D.new()
 		_crest.material_override = _crest_mat
+	var saved_face: Variant = SaveManager.get_node_state(self, null)
+	if saved_face != null:
+		current_face = posmod(int(saved_face), 4)
 	_apply_state(true)
 
 
 func on_tail_hit(_attacker_pos: Vector3, _from_echo: bool) -> void:
 	current_face = (current_face + 1) % 4
+	SaveManager.set_node_state(self, current_face)
 	_apply_state(false)
 	face_changed.emit(current_face, is_on)
 

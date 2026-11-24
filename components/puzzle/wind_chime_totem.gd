@@ -30,6 +30,8 @@ func _ready() -> void:
 	if hit_area != null:
 		hit_area.area_entered.connect(_on_bullet_entered)
 		hit_area.body_entered.connect(_on_bullet_entered)
+	if stay_on and SaveManager.is_cleared(self):
+		is_on = true
 	_update_visual()
 
 
@@ -48,6 +50,8 @@ func trigger() -> void:
 	_timer = active_duration
 	var changed := not is_on
 	is_on = true
+	if stay_on:
+		SaveManager.mark_cleared(self)
 	_update_visual()
 	rung.emit(self)
 	if changed and _chimes != null:

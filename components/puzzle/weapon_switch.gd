@@ -36,6 +36,14 @@ func _ready() -> void:
 		_build()
 	_vis = get_node_or_null("Visual")
 	_spin = get_node_or_null("Visual/Spin")
+	if on_time <= 0.0 and SaveManager.is_cleared(self):
+		is_on = true
+		if _vis != null:
+			match style:
+				Style.STAKE:
+					_vis.position.y = -0.9
+				Style.TARGET:
+					_vis.rotation.x = -PI / 2
 
 
 func _process(delta: float) -> void:
@@ -70,6 +78,8 @@ func activate() -> void:
 		return
 	is_on = true
 	_left = on_time
+	if on_time <= 0.0:
+		SaveManager.mark_cleared(self)
 	match style:
 		Style.STAKE:
 			create_tween().set_trans(Tween.TRANS_BACK).tween_property(_vis, "position:y", -0.9, 0.25)

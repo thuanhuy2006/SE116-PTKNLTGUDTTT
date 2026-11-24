@@ -89,6 +89,23 @@ func _ready() -> void:
 	_area.monitorable = false
 	if route.size() > 0:
 		global_position = route[0]
+	if SaveManager.is_cleared(self):
+		_restore_cleared_state()
+
+
+func _restore_cleared_state() -> void:
+	_set_state(State.DONE)
+	_area.monitorable = false
+	_amber_gem.visible = false
+	if final_encounter and camp_spot != Vector3.ZERO:
+		visible = true
+		global_position = camp_spot
+	else:
+		visible = false
+	var tgt := get_node_or_null(throw_target) as Node3D
+	if tgt and tgt.has_method("receive_item") and not SaveManager.is_cleared(tgt):
+		tgt.call_deferred("receive_item", global_position)
+	finished.emit.call_deferred()
 
 
 func is_finished() -> bool:
@@ -444,6 +461,7 @@ func _finish_encounter() -> void:
 	visible = false
 	_area.monitorable = false
 	_set_state(State.DONE)
+	SaveManager.mark_cleared(self)
 	finished.emit()
 
 
@@ -456,6 +474,7 @@ func _reward_at_nest() -> void:
 	scene_root.add_child.call_deferred(h)
 	get_tree().call_group("hud", "flash_message", "Tổ sóc! Sóc trả lại %d Hổ phách và một bình máu." % nest_amber, 3.0)
 	_set_state(State.DONE)
+	SaveManager.mark_cleared(self)
 	finished.emit()
 	# Về ngồi ở trại
 	var t := create_tween()

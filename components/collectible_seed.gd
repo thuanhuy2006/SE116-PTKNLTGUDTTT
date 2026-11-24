@@ -13,6 +13,11 @@ func _ready() -> void:
 	add_to_group("seed")
 	collision_layer = 0
 	collision_mask = 0xFFFF
+	if SaveManager.is_cleared(self):
+		_taken = true
+		visible = false
+		set_deferred("monitoring", false)
+		return
 	body_entered.connect(_on_body)
 
 
@@ -27,6 +32,7 @@ func _on_body(b: Node3D) -> void:
 	if _taken or not b.is_in_group("player"):
 		return
 	_taken = true
+	SaveManager.mark_cleared(self)
 	collected.emit()
 	var n := get_tree().get_nodes_in_group("seed")
 	var got := 0

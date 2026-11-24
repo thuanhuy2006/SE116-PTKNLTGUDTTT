@@ -69,6 +69,12 @@ func _ready() -> void:
 	_stake.set_script(load("res://components/puzzle/hanging_log_stake.gd"))
 	_stake.set("log_node", self)
 	_stake.add_to_group("tail_hittable")
+	if SaveManager.is_cleared(self):
+		is_dropped = true
+		_anchor.visible = false
+		_rope.visible = false
+		_log.position.y = log_radius
+		dropped.emit.call_deferred()
 
 
 func _rope_between(a: Vector3, b: Vector3, m: Material) -> MeshInstance3D:
@@ -87,6 +93,7 @@ func release() -> void:
 	if is_dropped:
 		return
 	is_dropped = true
+	SaveManager.mark_cleared(self)
 	_anchor.visible = false
 	_rope.visible = false
 	var t := create_tween()
