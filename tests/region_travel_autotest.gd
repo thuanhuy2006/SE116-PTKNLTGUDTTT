@@ -1,6 +1,6 @@
 extends SceneTree
 # Kiểm tra đường hầm một chiều map Rừng rậm → màn boss (hốc Cổ thụ Mẹ – RegionPortal / RegionTravel), chết trong màn
-# boss → chơi lại map rừng từ đầu (Level.restart_on_death + restart_scene), và điểm lưu checkpoint trước boss (thoát game / crash →
+# boss → nạp lại map rừng ở checkpoint gần nhất (Level.restart_on_death + restart_scene), và điểm lưu checkpoint trước boss (thoát game / crash →
 # vào lại map rừng bắt đầu ở checkpoint trước Cổ thụ Mẹ; hạ boss thì xóa).
 # Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/region_travel_autotest.gd
 # In "CHECK <tên> PASS/FAIL"; cuối cùng "DONE fails=<n>".
@@ -76,8 +76,8 @@ func run(forest: Node3D) -> void:
 	await frames(5)
 	check("forest_freed_one_way", not is_instance_valid(forest) and RegionTravel.kept_scene(FOREST) == null)
 	check("no_way_back", get_nodes_in_group("region_portal").is_empty() and get_nodes_in_group("checkpoint").is_empty())
-	# boss xuống mốc 70%, Foxy chết → thua màn: chơi lại map rừng từ đầu (scene mới, Foxy đầy máu ở điểm xuất phát),
-	# điểm lưu trước boss bị xóa
+	# boss xuống mốc 70%, Foxy chết → thua trận boss: nạp lại map rừng ở CHECKPOINT GẦN NHẤT (checkpoint trước cây),
+	# đầy máu, điểm lưu giữ nguyên
 	var boss := boss_lvl.get_node("Gameplay/Elderroot")
 	bp.set("camera_focus_enabled", false)
 	bp.global_position = Vector3(0, 0.4, 6)
@@ -88,10 +88,10 @@ func run(forest: Node3D) -> void:
 	ok = await wait_scene(FOREST, null, 6.0)
 	var nf := current_scene
 	var nfp := player_of(nf) if ok else null
-	var start := (nf.get("spawn_point") as Node3D).global_position if ok else Vector3.ZERO
+	await frames(10)
 	var r1: Variant = sm.call("get_value", "resume", "checkpoint", null) if sm else null
-	check("death_restarts_forest", ok and nfp != null and int(nfp.get_node("Health").hp) == 100 and nfp.global_position.distance_to(start) < 1.5 and r1 == null,
-		"ok=%s pos=%s start=%s resume=%s" % [ok, nfp.global_position if nfp else Vector3.ZERO, start, r1])
+	check("boss_death_forest_at_checkpoint", ok and nfp != null and int(nfp.get_node("Health").hp) == 100 and nfp.global_position.distance_to(cp_pos) < 4.0 and r1 is Array and str(r1[1]) == "Checkpoint07",
+		"ok=%s pos=%s cp=%s resume=%s" % [ok, nfp.global_position if nfp else Vector3.ZERO, cp_pos, r1])
 	await frames(5)
 	check("boss_freed", not is_instance_valid(boss_lvl))
 	var cam := get_root().get_camera_3d()

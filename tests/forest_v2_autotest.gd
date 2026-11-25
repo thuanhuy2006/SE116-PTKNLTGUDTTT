@@ -123,18 +123,24 @@ func t_ground() -> bool:
 
 ## Đá kê: từ bãi xuất phát nhảy qua suối lên Bìa rừng (giữ hướng lên + nhảy đều)
 func t_stones() -> bool:
-	await tp(11.2, 137.2)
-	for i in 3:
+	# nhảy từ bờ nam lên đá kê giữa suối rồi lên bờ bắc (rơi xuống suối = về checkpoint)
+	await tp(11.2, 138.6)
+	var dry := true
+	for i in 2:
 		Input.action_press("up")
 		Input.action_press("jump")
 		await frames(3)
 		Input.action_release("jump")
-		await frames(40)
+		for k in 40:
+			await physics_frame
+			dry = dry and p.visible
 		Input.action_release("up")
-		await frames(12)
+		for k in 12:
+			await physics_frame
+			dry = dry and p.visible
 	await hold(["up"], 0.8)
-	print("  stones pos=", p.global_position.snapped(Vector3.ONE * 0.1))
-	return p.global_position.z < 128.0 and p.global_position.y > 0.6
+	print("  stones pos=", p.global_position.snapped(Vector3.ONE * 0.1), " dry=", dry)
+	return dry and p.global_position.z < 128.0 and p.global_position.y > 0.6
 
 ## Mành dây leo chắn lối Bìa rừng → bãi hoa ong: chặn, chém 1 nhát thì đứt
 func t_gate_z1() -> bool:

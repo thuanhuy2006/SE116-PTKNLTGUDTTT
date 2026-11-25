@@ -72,7 +72,7 @@ grow_vertical = 2
 
 [node name="Grid" type="GridContainer" parent="Center"]
 layout_mode = 2
-columns = 5
+columns = 3
 theme_override_constants/h_separation = 18
 theme_override_constants/v_separation = 18
 

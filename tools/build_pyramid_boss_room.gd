@@ -723,6 +723,10 @@ func _run() -> void:
 
 	root.set("player", player)
 	root.set("spawn_point", spawn)
+	# thua trận boss = nạp lại map Sa mạc ở checkpoint gần nhất; hạ boss + qua cổng ra = hoàn thành map Sa mạc
+	root.set("restart_on_death", true)
+	root.set("restart_scene", "res://levels/desert/desert_region_v3.tscn")
+	root.set("complete_message", "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh.")
 	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
 	host.set("player", player)
 

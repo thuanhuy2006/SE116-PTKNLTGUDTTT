@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bybwfuun3pppb"]
+
+[ext_resource type="Texture2D" uid="uid://xs0p6h2wq43o" path="res://assets/textures/tree_bark_painted.png" id="1_2dkhu"]
+
+[resource]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_2dkhu")
+uv1_scale = Vector3(0.6, 0.4, 0.6)
+uv1_triplanar = true
+uv1_world_triplanar = true

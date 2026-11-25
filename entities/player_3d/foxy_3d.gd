@@ -151,6 +151,8 @@ var _target_yaw: float = 0.0
 var _spawn_transform: Transform3D
 ## Điểm cao nhất trong lần ở trên không hiện tại (tính sát thương rơi)
 var _air_top_y: float = 0.0
+## > 0: đang ở vùng không tính rơi mất máu (ví dụ hố chạy lũ đảo ③ – nhảy thẳng xuống đáy). Vùng tăng / giảm bộ đếm.
+var no_fall_damage := 0
 var _was_on_floor: bool = true
 var _last_pos: Vector3 = Vector3.ZERO
 ## Bị làm chậm (tơ nhện…): còn bao nhiêu giây
@@ -660,7 +662,7 @@ func _update_fall_damage() -> void:
 	if on_floor:
 		if not _was_on_floor:
 			var drop := _air_top_y - pos.y
-			if drop >= fall_damage_height and health_node.hp > 0:
+			if drop >= fall_damage_height and health_node.hp > 0 and no_fall_damage <= 0:
 				var dmg := fall_damage_base + fall_damage_per_step * int((drop - fall_damage_height) / maxf(fall_damage_step, 0.1))
 				health_node.damage(dmg, pos + forward() * 0.5)
 				trigger_screen_shake(0.25, 0.2, 40.0)
@@ -1955,7 +1957,8 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	for c in candidates:
 		if c == null or not is_instance_valid(c):
 			continue
-		if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
+		# bia / ếch đứng xa (gun_target) chỉ được tự nhắm trong nón trước mặt (_facing_gun_switch)
+		if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet") or c.is_in_group("gun_target"):
 			continue
 		var d_xz := my_xz.distance_to(Vector2(c.global_position.x, c.global_position.z))
 		if c.is_in_group("enemy") or c.get_node_or_null("HurtArea3D") != null:
@@ -1980,8 +1983,9 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 				best_obj = c
 				obj_dist = d_xz
 
-	var best_target: Node3D = null
-	if best_obj != null and best_obj.is_in_group("weapon_switch") and obj_dist <= 8.5:
+	# mắt công tắc / bia / ếch nằm trong nón trước mặt Foxy → ưu tiên hơn quái
+	var best_target: Node3D = _facing_gun_switch(candidates)
+	if best_target == null and best_obj != null and best_obj.is_in_group("weapon_switch") and obj_dist <= 8.5:
 		if best_enemy_los == null or (enemy_los_dist > 12.0 and obj_dist * 2.0 < enemy_los_dist):
 			best_target = best_obj
 	if best_target == null:
@@ -2261,6 +2265,10 @@ func _on_health_changed(hp: int, _max_hp: int) -> void:
 	if hp > 0 and fsm.current_state == fsm.states.dead:
 		# Được hồi máu (Level hồi sinh / revive()) → đứng dậy
 		fsm.change_state(fsm.states.idle)
+	elif hp > 0 and fsm._next_state == fsm.states.dead:
+		# Chết rồi được hồi máu trước khi kịp vào Dead (Level tắt physics ngay lúc chết) → bỏ lệnh chết,
+		# không thì hồi sinh xong mới vào Dead và nằm im mãi
+		fsm._next_state = fsm.current_state
 	elif lost and hp > 0 and not is_interrupt_immune():
 		fsm.change_state(fsm.states.hurt)
 
@@ -2383,6 +2391,10 @@ func _resolve_enemy_node(node: Node) -> Node3D:
 			return null
 		if cur.has_method("is_dead") and cur.is_dead():
 			return null
+		# quái chưa ra trận (ẩn chờ đợt – `active` false) / đang bị khóa (tắt xử lý – ví dụ ngập nước ở ④): không nhắm, không trúng
+		if cur.has_method("is_dead") and cur is Node3D and (("active" in cur and not bool(cur.get("active"))) \
+				or not (cur as Node3D).is_visible_in_tree() or not cur.can_process()):
+			return null
 		if cur.is_in_group("no_gun_auto_aim"):
 			if cur is Node3D and cur.is_in_group("wind_pushable"):
 				var has_wind_proj := get_tree() != null and (
@@ -2492,6 +2504,36 @@ func set_camera_zoom(factor: float, time := 0.6) -> void:
 
 func get_camera_zoom() -> float:
 	return _cam_zoom
+
+
+var _cam_tilt_tw: Tween
+var _cam_tilt := 0.0   # độ chúc thêm so với mặc định
+
+## Chúc camera dốc thêm `extra_deg` độ (0 = mặc định ~50°) quanh Foxy, giữ khoảng cách – nhìn xuống hố sâu không bị
+## vách phía nam che (hố chạy lũ đảo ③). Dùng chung với `set_camera_zoom` (nhân theo hệ số zoom hiện tại).
+func set_camera_tilt(extra_deg: float, time := 0.8) -> void:
+	var cam := camera_pivot.get_node_or_null("Camera3D") as Camera3D if camera_pivot != null else null
+	if cam == null or is_equal_approx(extra_deg, _cam_tilt):
+		return
+	if _cam_base == Vector3.INF:
+		_cam_base = cam.position
+	var base_pos: Vector3 = _cam_base
+	var base_rot := cam.rotation.x + deg_to_rad(_cam_tilt)
+	var dist := Vector2(base_pos.y, base_pos.z).length()
+	var ang0 := atan2(base_pos.y, base_pos.z)
+	if _cam_tilt_tw != null:
+		_cam_tilt_tw.kill()
+	var from := _cam_tilt
+	_cam_tilt = extra_deg
+	_cam_tilt_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_tilt_tw.tween_method(func(t: float) -> void:
+		var a := ang0 + deg_to_rad(t)
+		cam.position = Vector3(base_pos.x, sin(a) * dist, cos(a) * dist) * _cam_zoom
+		cam.rotation.x = base_rot - deg_to_rad(t), from, extra_deg, time)
+
+
+func get_camera_tilt() -> float:
+	return _cam_tilt
 
 
 ## Mở khóa CameraPivot để camera đi theo Foxy3D như bình thường

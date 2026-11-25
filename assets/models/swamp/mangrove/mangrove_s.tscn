@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/models/swamp/mangrove/mangrove_bark.tres" id="1_orxik"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/mangrove_s_trunk.res" id="2_qsx0h"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/mangrove_s_moss.res" id="3_6p40o"]
+[ext_resource type="Shader" path="res://assets/shaders/tree.gdshader" id="4_4r7op"]
+[ext_resource type="Texture2D" path="res://assets/textures/leaf_masks/leaf_round.png" id="5_xm8hs"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/mangrove_s_canopy_0.res" id="6_fblv5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/mangrove_s_canopy_1.res" id="7_hwwb4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/mangrove_s_canopy_2.res" id="8_uvv5g"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jbcs4"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ienfh"]
+render_priority = 0
+shader = ExtResource("4_4r7op")
+shader_parameter/color = Color(0.25, 0.31, 0.14, 1)
+shader_parameter/shade_color = Color(0.05, 0.09, 0.04, 1)
+shader_parameter/shade_bottom = 2.0020318
+shader_parameter/shade_top = 3.786547
+shader_parameter/alpha = ExtResource("5_xm8hs")
+shader_parameter/leaves_scale = 0.09
+shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.3
+shader_parameter/tint_variation = 0.22
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3ntju"]
+render_priority = 0
+shader = ExtResource("4_4r7op")
+shader_parameter/color = Color(0.25, 0.31, 0.14, 1)
+shader_parameter/shade_color = Color(0.05, 0.09, 0.04, 1)
+shader_parameter/shade_bottom = 2.7501254
+shader_parameter/shade_top = 4.40388
+shader_parameter/alpha = ExtResource("5_xm8hs")
+shader_parameter/leaves_scale = 0.09
+shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.3
+shader_parameter/tint_variation = 0.22
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7e028"]
+render_priority = 0
+shader = ExtResource("4_4r7op")
+shader_parameter/color = Color(0.25, 0.31, 0.14, 1)
+shader_parameter/shade_color = Color(0.05, 0.09, 0.04, 1)
+shader_parameter/shade_bottom = 3.2807114
+shader_parameter/shade_top = 4.624185
+shader_parameter/alpha = ExtResource("5_xm8hs")
+shader_parameter/leaves_scale = 0.09
+shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.3
+shader_parameter/tint_variation = 0.22
+
+[node name="Mangrove" type="Node3D" unique_id=1461652382]
+
+[node name="Trunk" type="MeshInstance3D" parent="." unique_id=683725597]
+material_override = ExtResource("1_orxik")
+mesh = ExtResource("2_qsx0h")
+
+[node name="Moss" type="MeshInstance3D" parent="." unique_id=1281977720]
+material_override = SubResource("StandardMaterial3D_jbcs4")
+cast_shadow = 0
+mesh = ExtResource("3_6p40o")
+
+[node name="Canopy_0" type="MeshInstance3D" parent="." unique_id=1314157295]
+material_override = SubResource("ShaderMaterial_ienfh")
+mesh = ExtResource("6_fblv5")
+
+[node name="Canopy_1" type="MeshInstance3D" parent="." unique_id=1089743193]
+material_override = SubResource("ShaderMaterial_3ntju")
+mesh = ExtResource("7_hwwb4")
+
+[node name="Canopy_2" type="MeshInstance3D" parent="." unique_id=1827740728]
+material_override = SubResource("ShaderMaterial_7e028")
+mesh = ExtResource("8_uvv5g")

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/models/swamp/mangrove/mangrove_bark.tres" id="1_ajp2j"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/root_mound_roots.res" id="2_5lxit"]
+
+[node name="RootMound" type="Node3D" unique_id=1504971959]
+
+[node name="Roots" type="MeshInstance3D" parent="." unique_id=2097077842]
+material_override = ExtResource("1_ajp2j")
+mesh = ExtResource("2_5lxit")

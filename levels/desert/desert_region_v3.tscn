@@ -6678,6 +6678,8 @@ size = Vector3(440, 4, 300)
 script = ExtResource("1_1kd58")
 player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
+restart_on_death = true
+complete_message = "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh."
 
 [node name="Environment" type="Node3D" parent="." unique_id=263355661]
 

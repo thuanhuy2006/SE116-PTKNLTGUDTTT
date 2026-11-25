@@ -199,9 +199,11 @@ func _run() -> void:
 	check(current_scene == sel and sel.notice.text == "", "ô khóa không báo sắp ra mắt")
 	gm.unlock_up_to(1)
 	await wait_frames(1)
-	sel.tiles[1].pressed.emit()
-	await wait_frames(2)
-	check(current_scene == sel and sel.notice.text.contains("sắp ra mắt"), "màn chưa có scene → báo sắp ra mắt")
+	check(not sel.tiles[1].disabled and sel.tiles[2].disabled, "mở tới map 2 → ô Sa mạc mở, Đầm lầy còn khóa")
+	var all_scenes := true
+	for i in gm.LEVELS.size():
+		all_scenes = all_scenes and gm.has_scene(i)
+	check(gm.LEVELS.size() == 3 and all_scenes, "3 map: Rừng rậm, Sa mạc v3, Đầm lầy – đều có scene")
 	gm.reset_progress()
 	autoload("SaveManager").set_value("progress", "started", true)
 

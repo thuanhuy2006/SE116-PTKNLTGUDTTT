@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/models/swamp/mangrove/mangrove_bark.tres" id="1_10nce"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/root_sprawl_roots.res" id="2_ksroi"]
+[ext_resource type="Texture2D" path="res://assets/textures/swamp/swamp_rock.jpg" id="3_cbsy0"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wfrns"]
+albedo_color = Color(0.8, 0.8, 0.72, 1)
+albedo_texture = ExtResource("3_cbsy0")
+uv1_scale = Vector3(0.6, 0.6, 0.6)
+uv1_triplanar = true
+
+[sub_resource type="SphereMesh" id="SphereMesh_jkpum"]
+radius = 0.16355743
+height = 0.19626892
+radial_segments = 7
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_tmljg"]
+radius = 0.20940539
+height = 0.25128648
+radial_segments = 7
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_3srci"]
+radius = 0.21848577
+height = 0.26218292
+radial_segments = 7
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_c4xqf"]
+radius = 0.30801547
+height = 0.36961856
+radial_segments = 7
+rings = 4
+
+[node name="RootSprawl" type="Node3D" unique_id=2094465993]
+
+[node name="Roots" type="MeshInstance3D" parent="." unique_id=1682341385]
+material_override = ExtResource("1_10nce")
+cast_shadow = 0
+mesh = ExtResource("2_ksroi")
+
+[node name="Rock_0" type="MeshInstance3D" parent="." unique_id=595491267]
+transform = Transform3D(0.45384717, 0.08654815, 0.88686645, 0.52214, 0.7806763, -0.34338638, -0.7220751, 0.6189135, 0.3091175, 0.9750524, 0.040889356, 0.784245)
+material_override = SubResource("StandardMaterial3D_wfrns")
+cast_shadow = 0
+mesh = SubResource("SphereMesh_jkpum")
+
+[node name="Rock_1" type="MeshInstance3D" parent="." unique_id=65066424]
+transform = Transform3D(-0.34135574, 0.36776453, -0.86500025, 0.8226791, 0.5620078, -0.08571064, 0.45461556, -0.7408755, -0.49439678, -0.30064696, 0.052351348, -1.281378)
+material_override = SubResource("StandardMaterial3D_wfrns")
+cast_shadow = 0
+mesh = SubResource("SphereMesh_tmljg")
+
+[node name="Rock_2" type="MeshInstance3D" parent="." unique_id=1754572852]
+transform = Transform3D(0.43400306, 0.41236728, 0.80099595, 0.23767717, 0.8051883, -0.543306, -0.8689942, 0.42617494, 0.2514439, -0.27407315, 0.054621443, 1.6030551)
+material_override = SubResource("StandardMaterial3D_wfrns")
+cast_shadow = 0
+mesh = SubResource("SphereMesh_3srci")
+
+[node name="Rock_3" type="MeshInstance3D" parent="." unique_id=291590150]
+transform = Transform3D(0.05123484, -0.71575546, -0.69646907, 0.44848186, 0.6396004, -0.62432, 0.89232224, -0.28036675, 0.35377318, 0.68073654, 0.07700387, 1.9130983)
+material_override = SubResource("StandardMaterial3D_wfrns")
+cast_shadow = 0
+mesh = SubResource("SphereMesh_c4xqf")

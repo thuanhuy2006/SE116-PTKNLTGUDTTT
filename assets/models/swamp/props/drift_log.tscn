@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://kiwcygqj4pi6" path="res://assets/models/jungle/wood/wood.glb" id="1_hir56"]
+[ext_resource type="Shader" uid="uid://bnafpq7684owv" path="res://assets/shaders/wood.gdshader" id="2_scd3e"]
+[ext_resource type="Texture2D" uid="uid://btqngijc421in" path="res://assets/textures/wood_texture.png" id="3_8jvet"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_aqa54"]
+render_priority = 0
+shader = ExtResource("2_scd3e")
+shader_parameter/wood_texture = ExtResource("3_8jvet")
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/uv_offset = Vector2(0, 0)
+shader_parameter/rotate_uv_90 = true
+shader_parameter/simplify_blur = 1.5
+shader_parameter/saturation = 0.9
+shader_parameter/brightness = 1.0
+
+[node name="DriftLog" unique_id=1999918478 instance=ExtResource("1_hir56")]
+
+[node name="Cylinder" parent="." index="0" unique_id=1977231158]
+surface_material_override/0 = SubResource("ShaderMaterial_aqa54")

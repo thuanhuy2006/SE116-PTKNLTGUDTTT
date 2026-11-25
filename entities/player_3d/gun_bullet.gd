@@ -15,6 +15,9 @@ var speed: float = 42.0
 var damage: float = 10.0
 var max_distance: float = 30.0
 var hit_radius: float = 0.58
+## Cột trúng đạn theo độ cao (so với chân Foxy): quái thấp hơn tới `HIT_COLUMN_DOWN` m / cao hơn tới `HIT_COLUMN_UP` m
+const HIT_COLUMN_DOWN := 2.0
+const HIT_COLUMN_UP := 1.6
 var is_enhanced: bool = false
 var enhanced_push_speed: float = 16.0
 var piercing: bool = false
@@ -215,8 +218,10 @@ func _check_point_hit(sample_pos: Vector3) -> bool:
 	# 1. Kiểm tra quái qua helper của Foxy3D (bỏ qua khối đẩy/đụn cát/gương phản xạ thuộc no_gun_auto_aim)
 	if caster != null and is_instance_valid(caster) and caster.has_method("find_enemies_in_sphere"):
 		# Quét trên mặt phẳng ngang quanh vị trí viên đạn để không trượt quái cao/thấp
+		# Dò theo CỘT ĐỨNG quanh đường đạn: quái đứng thấp / cao hơn Foxy (ếch dưới nước khi Foxy trên cầu tàu, quái
+		# trên gò) vẫn trúng – trước đây khoảng cách 3D tới tâm cầu làm lệch > 0,9 m độ cao là trượt hẳn.
 		var search_pos := Vector3(sample_pos.x, caster.global_position.y + 0.75, sample_pos.z)
-		var enemies: Array = caster.call("find_enemies_in_sphere", search_pos, hit_radius + 0.35)
+		var enemies: Array = caster.call("find_enemies_in_sphere", search_pos, hit_radius + 0.35 + HIT_COLUMN_DOWN)
 		for enemy_variant in enemies:
 			var enemy := enemy_variant as Node3D
 			if enemy == null or not is_instance_valid(enemy):
@@ -226,6 +231,9 @@ func _check_point_hit(sample_pos: Vector3) -> bool:
 			# Kiểm tra khoảng cách ngang thực tế tới tâm viên đạn
 			var horiz_dist := Vector2(enemy.global_position.x - sample_pos.x, enemy.global_position.z - sample_pos.z).length()
 			if horiz_dist > hit_radius + 0.55:
+				continue
+			var dy := enemy.global_position.y - caster.global_position.y
+			if dy < -HIT_COLUMN_DOWN or dy > HIT_COLUMN_UP:
 				continue
 			var iid := enemy.get_instance_id()
 			if _hit_ids.has(iid):

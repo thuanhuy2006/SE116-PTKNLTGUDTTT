@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/nipa_palm_s_leaves.res" id="1_xsbol"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/nipa_palm_s_base.res" id="2_l8mvv"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tgh11"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gmxeb"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.95
+
+[node name="nipa_palm_s" type="Node3D" unique_id=1061116468]
+
+[node name="Fronds" type="MeshInstance3D" parent="." unique_id=309603293]
+material_override = SubResource("StandardMaterial3D_tgh11")
+mesh = ExtResource("1_xsbol")
+
+[node name="Base" type="MeshInstance3D" parent="." unique_id=964750320]
+material_override = SubResource("StandardMaterial3D_gmxeb")
+cast_shadow = 0
+mesh = ExtResource("2_l8mvv")

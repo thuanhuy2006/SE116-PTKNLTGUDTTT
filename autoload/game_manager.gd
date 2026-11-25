@@ -13,18 +13,12 @@ const LEVEL_SELECT_SCENE := "res://ui/level_select/level_select.tscn"
 ## Thời gian chờ sau khi về đích rồi mới quay lại Bản đồ thế giới (đọc thông báo hoàn thành).
 const RETURN_DELAY := 3.0
 
-## 10 màn theo GDD 6.2. `scene` rỗng = màn chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
+## Các map hiện có (mỗi map hiện một ô trên Bản đồ thế giới). Màn boss là scene riêng nhưng THUỘC map (`boss`):
+## đánh boss xong mới tính hoàn thành map, mở map kế. `scene` rỗng = map chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
 const LEVELS: Array[Dictionary] = [
-	{"code": "1-1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn"},
-	{"code": "1-B", "name": "Ký sinh Gai", "scene": ""},
-	{"code": "2-1", "name": "Sa mạc", "scene": "res://levels/desert/desert_region.tscn"},
-	{"code": "2-B", "name": "Sâu Khoan", "scene": ""},
-	{"code": "3-1", "name": "Đầm lầy", "scene": ""},
-	{"code": "3-B", "name": "Cóc Ký sinh", "scene": ""},
-	{"code": "4-1", "name": "Núi đá", "scene": ""},
-	{"code": "4-B", "name": "Golem Núi", "scene": ""},
-	{"code": "5", "name": "Màn cuối", "scene": ""},
-	{"code": "6", "name": "Vô tận", "scene": ""},
+	{"code": "1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn", "boss": "res://levels/forest/forest_boss.tscn"},
+	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert_region_v3.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn"},
+	{"code": "3", "name": "Đầm lầy", "scene": "res://levels/swamp/swamp.tscn", "boss": ""},
 ]
 
 ## Số màn đã mở khóa (màn 1 luôn mở).
@@ -186,8 +180,9 @@ func _on_level_completed() -> void:
 		go_to_level_select()
 
 
+## Map chứa scene `path` (chính map hoặc màn boss của map)
 func _index_of_scene(path: String) -> int:
 	for i in LEVELS.size():
-		if LEVELS[i]["scene"] == path:
+		if LEVELS[i]["scene"] == path or (str(LEVELS[i].get("boss", "")) != "" and LEVELS[i]["boss"] == path):
 			return i
 	return -1
