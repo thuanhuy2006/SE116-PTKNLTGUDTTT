@@ -7,6 +7,9 @@ extends ForestEnemy
 ## Bay ở độ cao `hover_height` → nhát chém thường vừa với tới; nhảy chém trúng chắc.
 
 @export var hover_height := 1.5
+## Bay theo độ cao của Foxy (không theo mặt đất bên dưới) và luôn coi là với tới – quái bay quấy rối trong hố chạy lũ
+## (đáy hố sâu, nước dâng: bay ngang tầm Foxy đang leo, không sà xuống đáy / dưới nước).
+@export var track_player_height := false
 @export var dive_speed := 10.0
 @export var low_time := 0.8
 
@@ -96,6 +99,10 @@ func _move(want: Vector3, delta: float) -> void:
 
 
 func _ground_y() -> float:
+	if track_player_height:
+		var pl := _player if _player else _find_player()
+		if pl:
+			return pl.global_position.y
 	var from := global_position + Vector3.UP * 0.5
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 8.0, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
@@ -115,6 +122,8 @@ func _do_patrol(delta: float) -> Vector3:
 
 
 func _player_reachable() -> bool:
+	if track_player_height:
+		return _player != null
 	return _player != null and absf(_player.global_position.y - _ground_y()) < 2.5
 
 

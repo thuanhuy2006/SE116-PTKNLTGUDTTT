@@ -27,6 +27,8 @@ const VOID_Y := -8.0
 				if c is MeshInstance3D:
 					(c as MeshInstance3D).material_override = material
 @export var collision := true
+## Ô thấp hơn mức này (cả 4 đỉnh) không dựng mesh – đáy vực không thấy được. Map có hố sâu đi được (Đầm lầy ③) hạ xuống.
+@export var void_y := VOID_Y
 
 ## RID thân va chạm của mọi ForestTerrain đang có trong cây cảnh. HeightMapShape3D trả về mỗi tam giác chạm là
 ## một kết quả riêng trong intersect_shape → truy vấn hình cầu sát đất (đòn chém, đạn…) bị lấp đầy giới hạn kết quả
@@ -153,7 +155,7 @@ func _chunk(i0: int, j0: int, nw: int, nd: int, top: PackedByteArray, cliff: Pac
 			var c := a + vw
 			var e := c + 1
 			# Bỏ ô nằm hẳn dưới vực (không thấy được)
-			if verts[a].y <= VOID_Y and verts[b].y <= VOID_Y and verts[c].y <= VOID_Y and verts[e].y <= VOID_Y:
+			if verts[a].y <= void_y and verts[b].y <= void_y and verts[c].y <= void_y and verts[e].y <= void_y:
 				continue
 			# Chọn đường chéo theo hướng chênh ít hơn → mép vách không bị răng cưa chéo
 			if absf(verts[a].y - verts[e].y) <= absf(verts[b].y - verts[c].y):

@@ -1165,6 +1165,100 @@ func _build_checkpoints() -> void:
 	var kill := _area("KillZone", S_KILL, Vector3(VW * CELL + 40, 1.5, VD * CELL + 40))
 	kill.position = Vector3(VW - V_OX, _y(RAVINE_H) + 1.5, VD - V_OZ)
 	_add(_gp, kill)
+	_build_water_kill()
+	_build_edge_walls()
+
+
+## Rơi xuống nước (suối, sông, hồ) = về checkpoint: mỗi dòng / hồ một KillZone (group "kill_zone" – Level tự nối) là tấm
+## mỏng nằm dưới mặt nước `WATER_KILL_DEPTH` m – Foxy lội sát bờ (nông) hay đi trên cầu / đá kê không chạm, lọt xuống
+## lòng nước mới chạm. Dòng: lăng trụ lồi theo từng đoạn tim dòng + trụ tròn ở mỗi khớp (kín chỗ uốn); hồ: chia tam giác.
+const WATER_KILL_DEPTH := 0.45
+const WATER_KILL_THICK := 0.5
+
+func _build_water_kill() -> void:
+	var g := _group(_gp, "WaterKill")
+	for w in L.WATERS:
+		var pts: PackedVector2Array = waters[w[0]]
+		var top := _y(w[2]) - WATER_DROP - WATER_KILL_DEPTH
+		var kz := _kill_area("WaterKill_%s" % w[0], g)
+		var half: float = (w[3] + 1.2) * 0.5
+		for i in pts.size() - 1:
+			var a2 := pts[i]
+			var b2 := pts[i + 1]
+			var d := (b2 - a2)
+			if d.length() < 0.01:
+				continue
+			var n := Vector2(-d.y, d.x).normalized() * half
+			_kill_prism(kz, PackedVector2Array([a2 + n, b2 + n, b2 - n, a2 - n]), top)
+		for v in pts:
+			var cs := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = half
+			cyl.height = WATER_KILL_THICK
+			cs.shape = cyl
+			cs.position = Vector3(v.x, top - WATER_KILL_THICK * 0.5, v.y)
+			kz.add_child(cs)
+			cs.owner = _root
+	for lk in L.LAKES:
+		var poly: PackedVector2Array = waters[lk[0]]
+		var top := _y(lk[2]) - WATER_DROP - WATER_KILL_DEPTH
+		var kz := _kill_area("WaterKill_%s" % lk[0], g)
+		var tri := Geometry2D.triangulate_polygon(poly)
+		for i in range(0, tri.size(), 3):
+			_kill_prism(kz, PackedVector2Array([poly[tri[i]], poly[tri[i + 1]], poly[tri[i + 2]]]), top)
+
+
+func _kill_area(n: String, parent: Node) -> Area3D:
+	var a := Area3D.new()
+	a.name = n
+	a.set_script(load(S_KILL))
+	a.collision_layer = 0
+	a.collision_mask = 1 | 2
+	a.monitorable = false
+	_add(parent, a)
+	return a
+
+
+func _kill_prism(kz: Area3D, poly: PackedVector2Array, top: float) -> void:
+	var pts := PackedVector3Array()
+	for v in poly:
+		pts.append(Vector3(v.x, top, v.y))
+		pts.append(Vector3(v.x, top - WATER_KILL_THICK, v.y))
+	var sh := ConvexPolygonShape3D.new()
+	sh.points = pts
+	var cs := CollisionShape3D.new()
+	cs.shape = sh
+	kz.add_child(cs)
+	cs.owner = _root
+
+
+## Mép bản đồ (viền đảo – ngoài là vách rơi xuống vực): tường vô hình cao `EDGE_WALL_H` lùi vào trong 1 m theo cả viền,
+## không cho đi / nhảy ra khỏi bản đồ ở bất cứ đâu (kể cả dải đất giữa suối – hồ – sông phía nam Thung lũng)
+const EDGE_WALL_H := 8.0
+
+func _build_edge_walls() -> void:
+	var body := StaticBody3D.new()
+	body.name = "EdgeWalls"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	_add(_gp, body)
+	var polys := Geometry2D.offset_polygon(_land, -1.0)
+	var ring: PackedVector2Array = polys[0] if polys.size() > 0 else _land
+	for i in ring.size():
+		var a2 := ring[i]
+		var b2 := ring[(i + 1) % ring.size()]
+		var d := b2 - a2
+		if d.length() < 0.05:
+			continue
+		var mid := (a2 + b2) * 0.5
+		var ground := maxf(_fine_y(a2.x, a2.y), _fine_y(b2.x, b2.y))
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(d.length() + 0.3, EDGE_WALL_H, 0.6)
+		cs.shape = bs
+		cs.transform = Transform3D(Basis(Vector3.UP, atan2(-d.y, d.x)), Vector3(mid.x, ground + EDGE_WALL_H * 0.5 - 2.0, mid.y))
+		body.add_child(cs)
+		cs.owner = _root
 
 
 func _zone_notes() -> void:

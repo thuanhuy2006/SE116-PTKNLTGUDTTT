@@ -35,6 +35,7 @@ shader_parameter/grass_warm = Color(0.98, 1, 0.88, 1)
 shader_parameter/grass_cool = Color(0.82, 0.98, 0.96, 1)
 shader_parameter/moss_tint = Color(0.62, 0.66, 0.4, 1)
 shader_parameter/dirt_scale = 0.25
+shader_parameter/dirt_tint = Color(1, 1, 1, 1)
 shader_parameter/leaves_scale = 0.3
 shader_parameter/rock_scale = Vector2(0.22, 0.3)
 shader_parameter/dirt_strength = 1.0

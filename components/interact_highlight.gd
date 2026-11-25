@@ -112,6 +112,11 @@ func _apply(n: Variant) -> Array:
 	if not is_instance_valid(n) or not (n is Node):
 		return out
 	var root := n as Node
+	# vật chỉ muốn sáng viền một phần (ví dụ cửa xả: đống rác, không sáng cả miệng cống đá)
+	if root.has_method("highlight_root"):
+		var hr: Variant = root.call("highlight_root")
+		if hr is Node and is_instance_valid(hr):
+			root = hr
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
 		var c: Node = stack.pop_back()

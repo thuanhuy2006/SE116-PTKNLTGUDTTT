@@ -25,6 +25,8 @@ uniform vec4 grass_cool : source_color = vec4(0.9, 1.0, 0.95, 1.0);
 // Rêu = chính texture cỏ nhuộm olive tối (cùng nét vẽ, không lệch phong cách)
 uniform vec4 moss_tint : source_color = vec4(0.62, 0.66, 0.4, 1.0);
 uniform float dirt_scale = 0.25;
+// Nhuộm lớp đất lộ (trắng = giữ nguyên texture; map Đầm lầy nhuộm nâu bùn ướt)
+uniform vec4 dirt_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform float leaves_scale = 0.3;
 // Đá vách: lặp theo ngang / dọc (texture đá không vuông)
 uniform vec2 rock_scale = vec2(0.22, 0.3);
@@ -62,7 +64,7 @@ vec3 ground(vec2 p, vec3 s) {
 	float r2 = texture(mask_noise, p * region_scale * 0.7 + vec2(0.71, 0.29)).r;
 	vec3 grass = grass_raw * grass_tint.rgb * mix(grass_dark, grass_light, smoothstep(0.25, 0.75, r1));
 	grass *= mix(grass_cool.rgb, grass_warm.rgb, smoothstep(0.3, 0.7, r2));
-	vec3 dirt = texture(dirt_tex, p * dirt_scale).rgb;
+	vec3 dirt = texture(dirt_tex, p * dirt_scale).rgb * dirt_tint.rgb;
 	vec4 leaves = texture(leaves_tex, p * leaves_scale);
 	vec3 moss = grass_raw * moss_tint.rgb * mix(0.9, 1.05, n3_pre(p));
 	float n1 = texture(mask_noise, p * 0.08).r;

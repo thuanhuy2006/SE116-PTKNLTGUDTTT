@@ -1,0 +1,195 @@
+[gd_scene format=3 uid="uid://dwq8umpm4o2bk"]
+
+[ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_gccuo"]
+[ext_resource type="Script" uid="uid://2m4rhcxqnc5p" path="res://components/swamp/swamp_raft.gd" id="2_vuuyy"]
+[ext_resource type="Script" uid="uid://dwymt25c24yx2" path="res://components/swamp/swamp_perch.gd" id="3_t66jh"]
+[ext_resource type="Script" path="res://components/swamp/swamp_dock.gd" id="4_ftqf2"]
+[ext_resource type="Script" uid="uid://kliu5nhr5e7x" path="res://components/kill_count_encounter.gd" id="5_bu0gb"]
+[ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="6_o7b8h"]
+[ext_resource type="PackedScene" path="res://entities/objects/water/flow_water.tscn" id="7_kaidi"]
+[ext_resource type="Shader" uid="uid://b1wk5jw2paot6" path="res://assets/shaders/flow_water.gdshader" id="8_lx52l"]
+[ext_resource type="Script" uid="uid://cexbeafewplst" path="res://components/swamp/swamp_drift.gd" id="9_3lpi7"]
+[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="10_rdgii"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="11_fve2a"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_7j8t2"]
+sky_top_color = Color(0.36, 0.42, 0.38, 1)
+sky_horizon_color = Color(0.55, 0.6, 0.5, 1)
+ground_bottom_color = Color(0.16, 0.18, 0.13, 1)
+ground_horizon_color = Color(0.45, 0.5, 0.4, 1)
+
+[sub_resource type="Sky" id="Sky_3r20e"]
+sky_material = SubResource("ProceduralSkyMaterial_7j8t2")
+
+[sub_resource type="Environment" id="Environment_316tt"]
+background_mode = 2
+sky = SubResource("Sky_3r20e")
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.56, 0.45, 1)
+ambient_light_energy = 0.5
+tonemap_mode = 2
+tonemap_exposure = 0.9
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.5
+glow_blend_mode = 2
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.5, 0.56, 0.46, 1)
+fog_density = 0.85
+fog_sky_affect = 0.6
+fog_depth_begin = 16.0
+fog_depth_end = 62.0
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 0.85
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nugab"]
+size = Vector3(220, 1, 220)
+
+[sub_resource type="FastNoiseLite" id="Noise_flow"]
+noise_type = 3
+seed = 23
+frequency = 0.03
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTex_flow"]
+noise = SubResource("Noise_flow")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_avf0u"]
+resource_name = "FlowWater"
+render_priority = 0
+shader = ExtResource("8_lx52l")
+shader_parameter/width = 6.0
+shader_parameter/length_m = 30.0
+shader_parameter/flow_speed = 1.4
+shader_parameter/flow_clock = -1.0
+shader_parameter/bank_slowdown = 0.45
+shader_parameter/pixel_size = 0.0
+shader_parameter/color_shallow = Color(0.36, 0.42, 0.26, 1)
+shader_parameter/color_mid = Color(0.24, 0.31, 0.2, 1)
+shader_parameter/color_deep = Color(0.13, 0.19, 0.14, 1)
+shader_parameter/color_light = Color(0.55, 0.62, 0.42, 1)
+shader_parameter/color_foam = Color(0.7, 0.72, 0.58, 1)
+shader_parameter/color_sky = Color(0.5, 0.56, 0.48, 1)
+shader_parameter/depth_scale = 1.6
+shader_parameter/color_steps = 3.0
+shader_parameter/step_softness = 0.25
+shader_parameter/foam_depth = 0.22
+shader_parameter/start_foam = 0.0
+shader_parameter/end_foam = 0.0
+shader_parameter/streak_across = 0.35
+shader_parameter/streak_along = 0.06
+shader_parameter/streak_amount = 0.3
+shader_parameter/meander = 0.6
+shader_parameter/clarity = 0.15
+shader_parameter/fresnel = 0.35
+shader_parameter/ripple_height = 0.035
+shader_parameter/emission_strength = 0.06
+shader_parameter/foam_tex_shore = 0.0
+shader_parameter/foam_tex_open = 0.0
+shader_parameter/foam_tex_band = 4.0
+shader_parameter/foam_tex_scale = 0.22
+shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1ob2w"]
+albedo_color = Color(0.18, 0.17, 0.11, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_piu7w"]
+size = Vector2(220, 220)
+
+[node name="SwampRaft" type="Node3D" unique_id=1943953598 node_paths=PackedStringArray("player", "spawn_point")]
+script = ExtResource("1_gccuo")
+player = NodePath("Player")
+spawn_point = NodePath("Gameplay/SpawnPoint")
+
+[node name="Environment" type="Node3D" parent="." unique_id=907936216]
+
+[node name="Sun" type="DirectionalLight3D" parent="Environment" unique_id=1826088854]
+transform = Transform3D(0.8660254, -0.40957603, 0.28678823, 0, 0.57357645, 0.81915206, -0.5, -0.7094065, 0.49673176, 0, 0, 0)
+light_color = Color(0.92, 0.95, 0.82, 1)
+light_energy = 0.8
+shadow_enabled = true
+shadow_opacity = 0.7
+directional_shadow_mode = 1
+directional_shadow_max_distance = 40.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Environment" unique_id=1591268467]
+environment = SubResource("Environment_316tt")
+
+[node name="Gameplay" type="Node3D" parent="." unique_id=656476435]
+
+[node name="Raft" type="StaticBody3D" parent="Gameplay" unique_id=1547905999]
+script = ExtResource("2_vuuyy")
+
+[node name="Perch_Log" type="StaticBody3D" parent="Gameplay" unique_id=1215108189]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -4)
+script = ExtResource("3_t66jh")
+top_y = 0.5
+
+[node name="Perch_Reeds" type="StaticBody3D" parent="Gameplay" unique_id=238021289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -4)
+script = ExtResource("3_t66jh")
+kind = 1
+top_y = 0.5
+
+[node name="Perch_Wreck" type="StaticBody3D" parent="Gameplay" unique_id=2013119749]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -17.5)
+script = ExtResource("3_t66jh")
+kind = 2
+top_y = 0.5
+
+[node name="Dock" type="Node3D" parent="Gameplay" unique_id=771267510]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
+script = ExtResource("4_ftqf2")
+next_scene = null
+next_spawn = null
+next_delay = null
+
+[node name="RaftEncounter" type="Node3D" parent="Gameplay" unique_id=957182055]
+script = ExtResource("5_bu0gb")
+water_points = PackedVector3Array(-9.2, -0.3, -4, 9.2, -0.3, -4, -9.2, -0.3, 0, 9.2, -0.3, 0, -9.2, -0.3, 4, 9.2, -0.3, 4, -3.5, -0.3, -8.2, -3.5, -0.3, 8.2, 3.5, -0.3, -8.2, 3.5, -0.3, 8.2)
+land_points = PackedVector3Array(-6.8, 0.6, -4, 6.8, 0.6, -4, -6.8, 0.6, 0, 6.8, 0.6, 0, -6.8, 0.6, 4, 6.8, 0.6, 4, -3.5, 0.6, -5.8, -3.5, 0.6, 5.8, 3.5, 0.6, -5.8, 3.5, 0.6, 5.8)
+frog_perches = Array[NodePath]([NodePath("../Perch_Log"), NodePath("../Perch_Reeds"), NodePath("../Perch_Wreck")])
+drift = NodePath("../../Drift")
+dock = NodePath("../Dock")
+raft = NodePath("../Raft")
+
+[node name="WaterKill" type="Area3D" parent="Gameplay" unique_id=1875246211]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
+collision_layer = 0
+collision_mask = 3
+script = ExtResource("6_o7b8h")
+
+[node name="Shape" type="CollisionShape3D" parent="Gameplay/WaterKill" unique_id=1634412800]
+shape = SubResource("BoxShape3D_nugab")
+
+[node name="SpawnPoint" type="Marker3D" parent="Gameplay" unique_id=682378053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 2)
+
+[node name="Water" type="Node3D" parent="." unique_id=2034985664]
+
+[node name="SwampWater" parent="Water" unique_id=807520466 instance=ExtResource("7_kaidi")]
+points = PackedVector3Array(0, 0, -90, 0, 0, -80, 0, 0, -70, 0, 0, -60, 0, 0, -50, 0, 0, -40, 0, 0, -30, 0, 0, -20, 0, 0, -10, 0, 0, 0, 0, 0, 10, 0, 0, 20, 0, 0, 30, 0, 0, 40, 0, 0, 50, 0, 0, 60, 0, 0, 70, 0, 0, 80, 0, 0, 90)
+width = 200.0
+flow_speed = 2.2
+material = SubResource("ShaderMaterial_avf0u")
+
+[node name="MudBed" type="MeshInstance3D" parent="Water" unique_id=2106346834]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6, 0)
+material_override = SubResource("StandardMaterial3D_1ob2w")
+mesh = SubResource("PlaneMesh_piu7w")
+
+[node name="Drift" type="Node3D" parent="." unique_id=834150329]
+script = ExtResource("9_3lpi7")
+water = NodePath("../Water/SwampWater")
+keep_clear = PackedVector3Array(-18, 0, -4, 18, 0, -4, 0, 0, -17.5)
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=840655302]
+script = ExtResource("10_rdgii")
+
+[node name="Player" parent="." unique_id=380979789 instance=ExtResource("11_fve2a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 2)
+max_health = 100
+base_movement_speed = 9.0

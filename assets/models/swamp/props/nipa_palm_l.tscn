@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/nipa_palm_l_leaves.res" id="1_mputm"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/nipa_palm_l_base.res" id="2_7no36"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eopik"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lr6n7"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.95
+
+[node name="nipa_palm_l" type="Node3D" unique_id=812133337]
+
+[node name="Fronds" type="MeshInstance3D" parent="." unique_id=406737191]
+material_override = SubResource("StandardMaterial3D_eopik")
+mesh = ExtResource("1_mputm")
+
+[node name="Base" type="MeshInstance3D" parent="." unique_id=11328059]
+material_override = SubResource("StandardMaterial3D_lr6n7")
+cast_shadow = 0
+mesh = ExtResource("2_7no36")

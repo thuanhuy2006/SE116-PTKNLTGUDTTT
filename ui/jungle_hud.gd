@@ -106,7 +106,7 @@ func _ready() -> void:
 	keys.anchor_bottom = 1.0
 	keys.offset_top = -28
 	keys.offset_left = 16
-	keys.text = "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · E: skill · R: tuyệt kỹ · 1 / 2 / 4: kiếm / quạt / búa · Q: ngày ↔ đêm (trong khu ngày đêm)"
+	keys.text = "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · E: skill · R: tuyệt kỹ · 1 / 2 / 3 / 4: kiếm / quạt / súng / búa · Q: ngày ↔ đêm (trong khu ngày đêm)"
 
 
 func _label(parent: Node, font_size: int, color: Color) -> Label:
