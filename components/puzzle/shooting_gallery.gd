@@ -80,6 +80,16 @@ func _ready() -> void:
 		t.position = base
 		_targets.append(t)
 		_build_prop(props, k, base)
+	if not Engine.is_editor_hint() and SaveManager.is_cleared(self):
+		is_on = true
+		_restore_won.call_deferred()
+
+
+func _restore_won() -> void:
+	for p in reward_gates:
+		var g := get_node_or_null(p)
+		if g and g.has_method("open"):
+			g.call("open", false)
 
 
 func _process(delta: float) -> void:
@@ -164,6 +174,7 @@ func _finish(win: bool) -> void:
 	finished.emit(win)
 	if win:
 		is_on = true
+		SaveManager.mark_cleared(self)
 		_hud("Trúng hết! Cửa song sắt chân tháp canh đã mở.", 2.5)
 		for p in reward_gates:
 			var g := get_node_or_null(p)

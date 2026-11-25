@@ -62,7 +62,8 @@
 [ext_resource type="Script" uid="uid://bm1snu035cukj" path="res://components/puzzle/weapon_switch.gd" id="48_5r0li"]
 [ext_resource type="Script" uid="uid://cwlt4wkfjx8ud" path="res://components/puzzle/shootable_bell.gd" id="49_ap7ho"]
 [ext_resource type="Script" uid="uid://b1h3cadtlj516" path="res://entities/npc/squirrel/squirrel_thief.gd" id="50_n650f"]
-[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="51_0dr12"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="51_hudui"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="53_hudhost"]
 [ext_resource type="Script" uid="uid://bl7mty4l65p5b" path="res://components/puzzle/sun_moon_shrine.gd" id="51_4x0lu"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="52_pfday"]
 [ext_resource type="Script" uid="uid://cypmenoyf33hb" path="res://components/puzzle/thorn_hedge.gd" id="52_pu2oa"]
@@ -127,21 +128,6 @@ bottom_radius = 0.45
 height = 1.2
 radial_segments = 8
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_bt0wh"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aftjo"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_uhdt3"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_odfli"]
 size = Vector3(5, 4, 5)
 
@@ -160,38 +146,8 @@ radial_segments = 8
 [sub_resource type="BoxShape3D" id="BoxShape3D_rhkb1"]
 size = Vector3(0.6, 6, 6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_77mwv"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ykmou"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_ww54v"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_6fhbl"]
 size = Vector3(0.6, 6, 8)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_4x0lu"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pu2oa"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_euyo6"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wasab"]
 albedo_color = Color(0.5, 0.52, 0.5, 1)
@@ -329,21 +285,6 @@ albedo_color = Color(0.3, 0.3, 0.34, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_4l521"]
 size = Vector3(1, 0.6, 0.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_ogbvg"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_52kpr"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_xyqm3"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_aqiqv"]
 size = Vector3(5, 4, 5)
 
@@ -399,21 +340,6 @@ emission_energy_multiplier = 0.8
 [sub_resource type="SphereShape3D" id="SphereShape3D_ojdpr"]
 radius = 0.9
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_pnuim"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2qtig"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_cuiue"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="BoxMesh" id="BoxMesh_gapha"]
 size = Vector3(0.42, 0.3, 2)
 
@@ -459,21 +385,6 @@ size = Vector3(0.42, 0.3, 2)
 [sub_resource type="BoxShape3D" id="BoxShape3D_kr7bi"]
 size = Vector3(6, 0.3, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_euyo6"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uc1t5"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_7lqjr"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7ovfb"]
 albedo_color = Color(0.3, 0.3, 0.34, 1)
 
@@ -485,21 +396,6 @@ radial_segments = 8
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_clbdn"]
 size = Vector3(0.6, 6, 6)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_o3q1b"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sdxsv"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_mlsr1"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_6mjeg"]
 size = Vector3(54, 6, 0.4)
@@ -546,21 +442,6 @@ buffer = PackedFloat32Array(0.9702074, 0, 1.1268146, 133.63155, 0, 1.3247985, 0,
 [sub_resource type="BoxShape3D" id="BoxShape3D_iqhds"]
 size = Vector3(0.6, 6, 12)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_vm4nk"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gy2r4"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_8t24b"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_pu2oa"]
 size = Vector3(5, 4, 5)
 
@@ -578,21 +459,6 @@ radial_segments = 8
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vh4i7"]
 size = Vector3(66, 24, 56)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_o2uta"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pwttv"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_qd5sj"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_jahxa"]
 top_radius = 0.25
@@ -1701,21 +1567,6 @@ size = Vector3(4.6, 4.1, 1.6)
 [sub_resource type="BoxShape3D" id="BoxShape3D_tcg0y"]
 size = Vector3(4.9, 2.6, 2.3)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_5eta4"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3blse"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_w4hfi"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="CylinderMesh" id="CylinderMesh_cyrv6"]
 top_radius = 0.06
 bottom_radius = 0.06
@@ -1941,68 +1792,8 @@ radial_segments = 5
 [sub_resource type="BoxMesh" id="BoxMesh_275ip"]
 size = Vector3(2.8, 0.35, 0.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_ucrf7"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2k7nn"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_8k8jj"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_ojbm8"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6wvqc"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_qarqx"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_0vtng"]
 size = Vector3(0.6, 6, 9)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_kv1i1"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b2f0p"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_hikun"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_i86ag"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ayyr4"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_vs5db"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bpe5x"]
 size = Vector3(36, 8, 30)
@@ -2035,21 +1826,6 @@ radius = 0.75
 top_radius = 0.65
 bottom_radius = 0.85
 height = 1.6
-radial_segments = 8
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_tk1uk"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wb1qi"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_q2doj"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
 radial_segments = 8
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1beg7"]
@@ -2107,36 +1883,6 @@ albedo_color = Color(0.45, 0.28, 0.15, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_rypxw"]
 size = Vector3(2, 4, 1.4)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_m2fky"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_54dhq"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_i1531"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_451pu"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t7t64"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_uwmkh"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
 
 [sub_resource type="BoxMesh" id="BoxMesh_npkpp"]
 size = Vector3(0.3, 3, 0.3)
@@ -2221,38 +1967,8 @@ radius = 0.9
 [sub_resource type="BoxShape3D" id="BoxShape3D_c42cq"]
 size = Vector3(0.6, 6, 6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_yi3n0"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7njva"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_o2bj1"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_pudyu"]
 size = Vector3(0.6, 6, 4)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_t0xr8"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0g5n4"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_dvs6a"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_jh83g"]
 size = Vector3(16, 6, 10)
@@ -17791,7 +17507,13 @@ shape = SubResource("BoxShape3D_rhkb1")
 [node name="Chest_68_95" type="StaticBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=2064682584]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 5, 95)
 script = ExtResource("19_6fhbl")
+chest_tier = null
 label_text = "Rương 1"
+start_locked = null
+unlock_sources = null
+require_all = null
+locked_hint = null
+open_range = null
 
 [node name="VinePost1" type="StaticBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=1728036233]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 5, 91)
@@ -18376,7 +18098,13 @@ shape = SubResource("BoxShape3D_clbdn")
 [node name="Chest_177_99" type="StaticBody3D" parent="Gameplay/Z3_ThungLung" unique_id=1133440672]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 177, -3, 99.6)
 script = ExtResource("19_6fhbl")
+chest_tier = null
 label_text = "Rương 2"
+start_locked = null
+unlock_sources = null
+require_all = null
+locked_hint = null
+open_range = null
 
 [node name="Rabbit37" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=681581908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 149, 5.05, 91)
@@ -18776,7 +18504,13 @@ shape = SubResource("CylinderShape3D_3j6a0")
 [node name="Chest_65_13" type="StaticBody3D" parent="Gameplay/Z4_RungTrang" unique_id=2039579022]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 9, 13)
 script = ExtResource("19_6fhbl")
+chest_tier = null
 label_text = "Rương 3 (sói canh)"
+start_locked = null
+unlock_sources = null
+require_all = null
+locked_hint = null
+open_range = null
 
 [node name="Fireflies" type="Node3D" parent="Gameplay/Z4_RungTrang" unique_id=1342230555]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 10.2, 20)
@@ -20432,7 +20166,13 @@ mesh = SubResource("CylinderMesh_aakiw")
 [node name="Chest_187_13" type="StaticBody3D" parent="Gameplay/Z5_DauTruong" unique_id=1808415138]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187, 9, 13)
 script = ExtResource("19_6fhbl")
+chest_tier = null
 label_text = "Rương 4"
+start_locked = null
+unlock_sources = null
+require_all = null
+locked_hint = null
+open_range = null
 
 [node name="BossGate_Goal" type="Area3D" parent="Gameplay/Z5_DauTruong" unique_id=461022772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 157, 11, -5)
@@ -20558,9 +20298,15 @@ mesh = SubResource("BoxMesh_rypxw")
 [node name="Chest_-31_106" type="StaticBody3D" parent="Gameplay/H1_HangGioLa" unique_id=710523210]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 5, 106)
 script = ExtResource("19_6fhbl")
+chest_tier = null
 amber = 30
 heal = true
 label_text = "Rương lớn H1"
+start_locked = null
+unlock_sources = null
+require_all = null
+locked_hint = null
+open_range = null
 
 [node name="Bee10" type="CharacterBody3D" parent="Gameplay/H1_HangGioLa" unique_id=444287141]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, -2.95, 83)
@@ -20923,9 +20669,15 @@ model_scale = 1.35
 [node name="Chest_233_128" type="StaticBody3D" parent="Gameplay/H2_QuanDaoVuc" unique_id=892665969]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 233, 5, 128)
 script = ExtResource("19_6fhbl")
+chest_tier = null
 amber = 30
 heal = true
 label_text = "Rương lớn H2"
+start_locked = null
+unlock_sources = null
+require_all = null
+locked_hint = null
+open_range = null
 
 [node name="H3_HamRe" type="Node3D" parent="Gameplay" unique_id=2137044757]
 
@@ -21083,9 +20835,15 @@ heal_drop_chance = 1.0
 [node name="Chest_-33_15" type="StaticBody3D" parent="Gameplay/H3_HamRe" unique_id=1288319157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, -3, 15)
 script = ExtResource("19_6fhbl")
+chest_tier = null
 amber = 30
 heal = true
 label_text = "Rương lớn H3"
+start_locked = null
+unlock_sources = null
+require_all = null
+locked_hint = null
+open_range = null
 
 [node name="H4_NgonCoThu" type="Node3D" parent="Gameplay" unique_id=661946798]
 
@@ -21267,9 +21025,15 @@ model_scale = 1.35
 [node name="Chest_220_3" type="StaticBody3D" parent="Gameplay/H4_NgonCoThu" unique_id=1513569417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 13, 3.5)
 script = ExtResource("19_6fhbl")
+chest_tier = null
 amber = 40
 heal = true
 label_text = "Rương lớn nhất – H4"
+start_locked = null
+unlock_sources = null
+require_all = null
+locked_hint = null
+open_range = null
 
 [node name="Squirrel" type="Node3D" parent="Gameplay" unique_id=36600303]
 
@@ -21786,8 +21550,15 @@ multimesh = SubResource("MultiMesh_tnmio")
 [node name="Decor2" parent="." unique_id=952647337 instance=ExtResource("decor_1")]
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1357350393]
-script = ExtResource("51_0dr12")
+
+[node name="GameHud" parent="HUD" unique_id=1142537691 instance=ExtResource("51_hudui")]
+
+[node name="HudHost" type="Node" parent="." unique_id=1907334782 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("53_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("52_pfday")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.3, 153)
 max_health = 100
+show_passive_hud = false

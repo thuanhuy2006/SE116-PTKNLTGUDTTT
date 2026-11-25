@@ -51,6 +51,10 @@ var _seal_rings: Array[Node3D] = []
 var _seal_mats: Array[StandardMaterial3D] = []
 var _last_far_hint_ms := -10000
 
+func _chest_save_id() -> String:
+	var sc := get_tree().current_scene
+	var sp := sc.scene_file_path if sc else ""
+	return "%s::%s" % [sp, String(get_path())]
 
 func _ready() -> void:
 	is_locked = start_locked or (not unlock_sources.is_empty())
@@ -61,6 +65,15 @@ func _ready() -> void:
 	add_to_group("tail_hittable")
 	add_to_group("chest")
 	_build_visuals()
+	var sm := get_tree().root.get_node_or_null("SaveManager")
+	if sm:
+		var opened_list: Array = sm.call("get_value", "progress_chests", "opened", [])
+		if opened_list.has(_chest_save_id()):
+			is_locked = false
+			is_open = true
+			remove_from_group("tail_hittable")
+			if _lid != null:
+				_lid.rotation.x = -1.90
 	_sync_seal_visual()
 
 
@@ -332,6 +345,13 @@ func open() -> void:
 		return
 	is_open = true
 	remove_from_group("tail_hittable")
+	var sm := get_tree().root.get_node_or_null("SaveManager")
+	if sm:
+		var opened_list: Array = (sm.call("get_value", "progress_chests", "opened", []) as Array).duplicate()
+		var cid := _chest_save_id()
+		if not opened_list.has(cid):
+			opened_list.append(cid)
+			sm.call("set_value", "progress_chests", "opened", opened_list)
 	opened.emit()
 	_play_open_animation()
 	var scene_root := get_tree().current_scene if get_tree().current_scene else get_parent()

@@ -1,51 +1,122 @@
+@tool
 class_name GameHud
 extends Control
 
 ## HUD gốc: bố cục bốn cụm (cluster trái-trên, weapon bar trái-giữa, ngày-đêm phải-trên,
-## boss phải-dưới) theo tỷ lệ chiều cao viewport (ADR 0001). THỤ ĐỘNG: mười một setter + một
+## boss phải-dưới) theo tỷ lệ chiều cao viewport (ADR 0001). THỤ ĐỘNG: mười bốn setter + một
 ## helper đăng ký nguồn (bind_event_source → HudContract.bind, ADR 0002); không group,
-## không autoload, không input, không phát signal — bản trình bày là toàn bộ output.
+## không autoload, không input. Bản thân GameHud không phát signal — nó nghe `layout_changed`
+## của ba composite để giải lại bố cục (ADR 0004 Rule 1).
+##
+## Tool script: trong editor nguồn bố cục là rect của chính root, runtime vẫn dùng
+## get_viewport_rect(); setter export giải lại ngay để sửa inspector thấy liền.
 ## Bốn bề mặt chữ (Counter / MessageBanner / Hint / KeyFooter — JR1) cũng thuộc nhóm setter:
 ## máy chủ (hud_host.gd) đẩy chuỗi compose sẵn, HUD chỉ hiển thị.
 ## Máy chủ (hud_host.gd, giao T5) là phía game: nó nối signal gameplay vào các setter này.
-## Đặc tả nguồn: brain/HUD_plan.md §"GameHud" + §"Setter contract".
+## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục; setter công khai là kênh input duy nhất).
+## T5: bề mặt chữ thứ năm — vùng đọc khu ngày-đêm %ZoneReadout, setter `set_zone_readout`.
 
 const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 
-## Lề chung cho bề mặt chữ: Counter lề trên, KeyFooter lề trái + đáy
-## (cùng tỷ lệ margin với các cụm khác: 0.0185 ≈ 20 px @ 1080p).
+## Lề chung cho Counter (đỉnh) và khoảng cách dọc Amber bên dưới PlayerCluster
+## (0.0185 ≈ 11.988 px @ 648p); các cụm và Control footer dùng export margin_ratio riêng.
 const TEXT_MARGIN_RATIO := 0.0185
+## Lề trái/đáy và khoảng cách tới BossBar của Control footer (25 px @ 648p).
+@export var footer_margin_ratio: float = 0.038580:
+	set(v):
+		footer_margin_ratio = v
+		refresh_layout()
 
-@export var day_night_diameter_ratio: float = 0.1111
-@export var day_night_margin_ratio: float = 0.0185
+@export var day_night_diameter_ratio: float = 0.148148:
+	set(v):
+		day_night_diameter_ratio = v
+		refresh_layout()
+@export var day_night_margin_ratio: float = 0.038580:
+	set(v):
+		day_night_margin_ratio = v
+		refresh_layout()
 ## Cỡ chữ bề mặt chữ theo tỷ lệ chiều cao viewport (legacy @1080p: counter 20, thông báo 24,
 ## hint 20, footer 13 → JR1).
-@export var counter_font_ratio: float = 0.0185
-@export var message_font_ratio: float = 0.0222
-@export var hint_font_ratio: float = 0.0185
-@export var footer_font_ratio: float = 0.012
-@export var day_texture: Texture2D = null
-@export var night_texture: Texture2D = null
-@export var day_color: Color = Color("#F5A623")
-@export var night_color: Color = Color("#1A2B4C")
+@export var counter_font_ratio: float = 0.0185:
+	set(v):
+		counter_font_ratio = v
+		refresh_layout()
+@export var message_font_ratio: float = 0.0222:
+	set(v):
+		message_font_ratio = v
+		refresh_layout()
+@export var hint_font_ratio: float = 0.0185:
+	set(v):
+		hint_font_ratio = v
+		refresh_layout()
+@export var footer_font_ratio: float = 0.018519:
+	set(v):
+		footer_font_ratio = v
+		refresh_layout()
+## Cỡ chữ counter hổ phách theo tỷ lệ chiều cao viewport
+## (legacy @1080p: 17 → parity counter hổ phách legacy).
+@export var amber_font_ratio: float = 0.0157:
+	set(v):
+		amber_font_ratio = v
+		refresh_layout()
+## Cỡ chữ vùng đọc khu ngày-đêm theo tỷ lệ chiều cao viewport (legacy @1080p: 22).
+@export var zone_readout_font_ratio: float = 0.0204:
+	set(v):
+		zone_readout_font_ratio = v
+		refresh_layout()
+@export var day_texture: Texture2D = null:
+	set(v):
+		day_texture = v
+		_apply_day_phase()
+@export var night_texture: Texture2D = null:
+	set(v):
+		night_texture = v
+		_apply_day_phase()
+@export var day_color: Color = Color("#F5A623"):
+	set(v):
+		day_color = v
+		_apply_day_phase()
+@export var night_color: Color = Color("#1A2B4C"):
+	set(v):
+		night_color = v
+		_apply_day_phase()
 @export var weapon_colors: Array[Color] = [
-	Color("#4FC3F7"), Color("#81C784"), Color("#FFB74D"), Color("#BA68C8"),
-]
+	Color("#58ACF0"), Color("#81C784"), Color("#FFB74D"), Color("#BA68C8"),
+]:
+	set(v):
+		weapon_colors = v
+		_apply_active_weapon_color()
 
 ## Tham chiếu node do scene gán (plan Rule 1: "node references assigned by the scene"):
 ## .tscn gán đường dẫn indicator ngày-đêm. Script tránh literal tên node vì quét passivity
 ## (check 12) cấm token trùng với tên node do chính plan ấn định — tên node giữ nguyên
-## phía scene cùng unique name (check 14 vẫn resolve).
-@export var indicator_path: NodePath
+## phía scene cùng unique name (check 14 vẫn resolve). Setter giải lại node + diện mạo hiện tại
+## để sửa đường dẫn trong inspector thấy ngay.
+@export var indicator_path: NodePath:
+	set(v):
+		indicator_path = v
+		_indicator = _resolve_indicator()
+		_apply_day_phase()
 
 @onready var _cluster: PlayerStatusCluster = %PlayerCluster
 @onready var _weapon_bar: WeaponBar = %WeaponBar
-@onready var _indicator: CircularFrameWidget = get_node(indicator_path)
 @onready var _boss_bar: BossStatusBar = %BossBar
 @onready var _counter: Label = %Counter
 @onready var _banner: MessageBanner = %MessageBanner
 @onready var _hint: Label = %Hint
 @onready var _footer: Label = %KeyFooter
+## Counter hổ phách: bề mặt chữ thứ năm, authored trong scene dưới cụm trái-trên.
+@onready var _amber: Label = %Amber
+## Vùng đọc khu ngày-đêm: label thuần scene-authored dưới vòng ngày-đêm.
+@onready var _zone_readout: Label = %ZoneReadout
+
+## Indicator do `indicator_path` trỏ tới; giải lại được khi đường dẫn đổi (setter ở trên).
+var _indicator: CircularFrameWidget
+## Phase ngày-đêm đang hiển thị (true = ngày) — cần nhớ để setter màu/texture và
+## indicator_path áp lại đúng diện mạo gần nhất.
+var _is_day := true
+## Chỉ số vũ khí đang hoạt động (-1 = không có) — setter weapon_colors phát lại màu fill.
+var _active_weapon_index := -1
 
 ## Chủ sở hữu Hint hiện tại (owner-match legacy: hide_hint chỉ xóa khi text khớp lần show
 ## gần nhất).
@@ -53,19 +124,33 @@ var _hint_owner := ""
 
 
 func _ready() -> void:
+	_indicator = _resolve_indicator()
 	resized.connect(refresh_layout)
+	_connect_composite_layout_signals()
 	refresh_layout()
-	# Đẩy trạng thái tĩnh lúc khởi động: phase ngày mặc định (is_night bắt đầu false phía game).
-	set_day_phase(true)
+	# Đẩy trạng thái tĩnh lúc khởi động (snap ngay, không xoay giữa chừng lúc mở màn).
+	_apply_day_phase(false)
+
+
+## Nối `layout_changed` của ba composite vào refresh_layout (ADR 0004 Rule 1): con báo lên
+## bằng signal, cha gọi xuống bằng hàm — không có get_parent() phía con.
+func _connect_composite_layout_signals() -> void:
+	_cluster.layout_changed.connect(refresh_layout)
+	_weapon_bar.layout_changed.connect(refresh_layout)
+	_boss_bar.layout_changed.connect(refresh_layout)
 
 
 ## Đọc chiều cao viewport MỘT lần rồi đẩy xuống từng thành phần; đặt vị trí bốn cụm theo
 ## neo đã dựng sẵn trong scene: phải-trên/phải-dưới tính mép trái từ mép phải, bar trái-giữa
-## tính từ tâm dọc — tăng vào trong theo cấu trúc (plan §"Files and scene trees").
+## tính từ tâm dọc — tăng vào trong theo cấu trúc.
 func refresh_layout() -> void:
 	if not is_node_ready():
 		return # resized có thể bắn trước _ready khi vào tree
-	var vp := get_viewport_rect().size
+	var vp: Vector2
+	if Engine.is_editor_hint():
+		vp = size # trong editor get_viewport_rect() là SubViewport của editor
+	else:
+		vp = get_viewport_rect().size
 	var h := vp.y
 	_cluster.apply_viewport_height(h)
 	_cluster.position = Vector2.ONE * (_cluster.margin_ratio * h)
@@ -73,11 +158,12 @@ func refresh_layout() -> void:
 	_weapon_bar.position = Vector2(
 		(_weapon_bar.margin_ratio + _weapon_bar.offset_x_ratio) * h,
 		h / 2.0 + _weapon_bar.offset_y_ratio * h - bar_size.y / 2.0)
-	var dn_diameter := day_night_diameter_ratio * h
-	_indicator.diameter = dn_diameter
-	_indicator.size = Vector2.ONE * dn_diameter
-	var dn_margin := day_night_margin_ratio * h
-	_indicator.position = Vector2(vp.x - dn_margin - dn_diameter, dn_margin)
+	if _indicator != null:
+		var dn_diameter := roundf(day_night_diameter_ratio * h)
+		_indicator.diameter = dn_diameter
+		_indicator.size = Vector2.ONE * dn_diameter
+		var dn_margin := roundf(day_night_margin_ratio * h)
+		_indicator.position = Vector2(vp.x - dn_margin - dn_diameter, dn_margin)
 	var boss_size: Vector2 = _boss_bar.apply_viewport_height(h)
 	var boss_margin := _boss_bar.margin_ratio * h
 	_boss_bar.position = Vector2(vp.x - boss_margin - boss_size.x, h - boss_margin - boss_size.y)
@@ -89,8 +175,22 @@ func refresh_layout() -> void:
 	_banner.add_theme_font_size_override("font_size", maxi(1, roundi(message_font_ratio * h)))
 	_hint.add_theme_font_size_override("font_size", maxi(1, roundi(hint_font_ratio * h)))
 	_footer.add_theme_font_size_override("font_size", maxi(1, roundi(footer_font_ratio * h)))
-	_footer.offset_left = TEXT_MARGIN_RATIO * h
-	_footer.offset_bottom = -TEXT_MARGIN_RATIO * h
+	var footer_margin := footer_margin_ratio * h
+	_footer.offset_left = footer_margin
+	_footer.offset_bottom = -footer_margin
+	_footer.offset_right = maxf(footer_margin + 1.0, _boss_bar.position.x - footer_margin)
+	_footer.offset_top = -footer_margin
+	# Counter hổ phách: cỡ chữ theo tỷ lệ; thẳng hàng mép trái cụm PlayerCluster và giữ
+	# khoảng cách dọc TEXT_MARGIN_RATIO dưới đáy cụm.
+	_amber.add_theme_font_size_override("font_size", maxi(1, roundi(amber_font_ratio * h)))
+	_amber.offset_left = _cluster.margin_ratio * h
+	_amber.offset_top = _cluster.position.y + _cluster.size.y + TEXT_MARGIN_RATIO * h
+	# Vùng đọc khu ngày-đêm: cỡ chữ theo tỷ lệ chiều cao; neo dưới vòng ngày-đêm —
+	# đỉnh = lề + đường kính indicator, mép phải = lề indicator. Scene author cùng số ở canvas
+	# cơ sở nên một lần lưu editor không sinh diff (ADR 0004).
+	_zone_readout.add_theme_font_size_override("font_size", maxi(1, roundi(zone_readout_font_ratio * h)))
+	_zone_readout.offset_top = roundf((day_night_margin_ratio + day_night_diameter_ratio) * h)
+	_zone_readout.offset_right = -roundf(day_night_margin_ratio * h)
 
 
 ## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).
@@ -111,22 +211,51 @@ func set_weapon_resource(current: float, max_val: float) -> void:
 
 
 ## Sáng ô tương ứng và đổi màu fill gauge vũ khí theo weapon_colors; -1/out-of-range chỉ
-## tắt sáng ô, KHÔNG đổi màu fill (plan §"Setter contract").
+## tắt sáng ô, KHÔNG đổi màu fill. Nhớ chỉ số đang hoạt động để
+## setter weapon_colors phát lại màu khi sửa bảng màu trong inspector.
 func set_active_weapon(weapon_index: int) -> void:
+	_active_weapon_index = weapon_index
 	_weapon_bar.set_active_weapon(weapon_index)
-	if weapon_index >= 0 and weapon_index < weapon_colors.size():
-		_cluster.weapon_gauge.fill_color = weapon_colors[weapon_index]
+	_apply_active_weapon_color()
+
+
+## Phát lại màu fill của vũ khí đang hoạt động sau khi weapon_colors đổi; -1/out-of-range
+## giữ nguyên màu fill (cùng quy tắc với set_active_weapon).
+func _apply_active_weapon_color() -> void:
+	if not is_node_ready():
+		return
+	if _active_weapon_index >= 0 and _active_weapon_index < weapon_colors.size():
+		_cluster.weapon_gauge.fill_color = weapon_colors[_active_weapon_index]
 
 
 ## Đẩy diện mạo phase vào indicator; cực tín hiệu: nguồn game phát is_night, setter nhận
-## is_day — máy chủ đảo trước khi gọi (plan §"Day/night indicator").
-func set_day_phase(is_day: bool) -> void:
-	if is_day:
-		_indicator.texture = day_texture
-		_indicator.fallback_color = day_color
-	else:
-		_indicator.texture = night_texture
-		_indicator.fallback_color = night_color
+## is_day — máy chủ đảo trước khi gọi. Chỉ bật hoạt ảnh xoay khi animate = true và phase đổi;
+## truyền animate = false để khớp pha tức thì lúc khởi tạo / bind máy chủ.
+func set_day_phase(is_day: bool, animate: bool = true) -> void:
+	var changed := is_day != _is_day
+	_is_day = is_day
+	_apply_day_phase(animate and changed)
+
+
+## Áp diện mạo của phase đang nhớ; guard null để setter màu/texture và indicator_path chạy
+## được trước khi đường dẫn resolve (hoặc khi đường dẫn trống).
+func _apply_day_phase(animate: bool = false) -> void:
+	if _indicator == null:
+		return
+	_indicator.fallback_color = day_color if _is_day else night_color
+	_indicator.set_dial_textures(day_texture, night_texture)
+	_indicator.set_dial_index(0 if _is_day else 1, animate)
+
+
+## Giải node indicator từ indicator_path do scene gán; null khi chưa vào tree hoặc đường dẫn
+## trống. Trong editor dùng get_node_or_null để đường dẫn sai không nổ inspector; runtime dùng
+## get_node để cấu hình sai vẫn báo lỗi rõ.
+func _resolve_indicator() -> CircularFrameWidget:
+	if indicator_path.is_empty() or not is_node_ready():
+		return null
+	if Engine.is_editor_hint():
+		return get_node_or_null(indicator_path) as CircularFrameWidget
+	return get_node(indicator_path) as CircularFrameWidget
 
 
 func set_boss_health(current: float, max_val: float) -> void:
@@ -141,6 +270,13 @@ func set_boss_active(active: bool) -> void:
 func set_counter(text: String) -> void:
 	_counter.text = text
 	_counter.visible = text != ""
+
+
+## Vùng đọc khu ngày-đêm: một slot string do máy chủ compose MỖI KHUNG rồi đẩy;
+## rỗng → ẩn (parity legacy `_time` của HUD cũ — bề mặt thứ năm, JR1).
+func set_zone_readout(text: String) -> void:
+	_zone_readout.text = text
+	_zone_readout.visible = text != ""
 
 
 ## Notification (JR1): forwards sang banner; mặc định 2.5 s — parity `flash_message` legacy.
@@ -164,3 +300,20 @@ func hide_hint(text: String) -> void:
 ## Đăng ký nguồn theo bảng hợp đồng (ủy quyền cho HudContract.bind — ADR 0002).
 func bind_event_source(source: Object) -> void:
 	HudContract.bind(self, source)
+
+
+## ── counter hổ phách ────────────────────────────────────────────────────────────────
+
+## Counter hổ phách (parity legacy `_amber`): nhận CHỈ TỔNG rồi hiển thị — component
+## THỤ ĐỘNG, không biết lượng tăng và không tự flash; máy chủ (hud_host.gd) quyết định lúc nào
+## đẩy tổng (pickup / resync qua cầu nhóm) và lúc nào flash băng tin. Mọi tổng đều hiện, kể cả 0
+## (parity legacy: nhãn luôn hiện tổng hiện hành sau lần đẩy đầu).
+func set_amber_total(total: int) -> void:
+	_amber.text = "Hổ phách rừng: %d" % total
+	_amber.visible = true
+
+
+## Boss shield: forward thẳng sang BossStatusBar.set_shield — bề mặt setter cho
+## bridge legacy `call_group("hud", "set_boss_shield", ...)` của Elderroot (hud_host.gd).
+func set_boss_shield(on: bool) -> void:
+	_boss_bar.set_shield(on)

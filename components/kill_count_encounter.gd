@@ -27,6 +27,9 @@ signal cleared
 @export var phases: Array = [[0, 3, 0, 1.2], [6, 4, 1, 1.1], [13, 4, 2, 0.9], [19, 5, 3, 0.75]]
 @export var save_key := "swamp_raft_done"
 @export var skip_if_done := false
+## Vào màn mà Level tiếp tục từ checkpoint đã lưu của màn này (SaveManager "resume") – Foxy đã qua trận bè từ trước →
+## coi như đã thắng: bè đặt sẵn ở bến, không chạy trận (không thì quái vẫn kéo tới bè ở xa trong khi Foxy ở đảo khác)
+@export var skip_on_resume := true
 @export var drift: NodePath
 @export var dock: NodePath
 ## Bè (SwampRaft): thắng thì mở cạnh viền phía bến (`open_north`)
@@ -60,10 +63,25 @@ func _ready() -> void:
 
 
 func _begin() -> void:
+	if skip_on_resume and _resumed_here():
+		finish_silently()
+		return
 	if skip_if_done and is_saved_done():
 		_set_done_state()
 		return
 	_intro()
+
+
+## Màn đang là current_scene và còn điểm lưu checkpoint của chính màn này → Level sẽ đưa Foxy tới đó
+func _resumed_here() -> bool:
+	var sc := get_tree().current_scene
+	if sc == null or sc.scene_file_path == "" or not (sc == self or sc.is_ancestor_of(self)):
+		return false
+	var sm := get_tree().root.get_node_or_null("SaveManager")
+	if sm == null:
+		return false
+	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
+	return r is Array and (r as Array).size() >= 2 and str(r[0]) == sc.scene_file_path
 
 
 func is_saved_done() -> bool:

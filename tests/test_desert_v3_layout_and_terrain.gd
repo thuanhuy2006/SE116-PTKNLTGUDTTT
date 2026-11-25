@@ -33,10 +33,10 @@ func _run_test() -> void:
 		return
 
 	print("  ✓ Kích thước lưới: %d × %d, spacing = %.2f" % [tdata.width, tdata.depth, tdata.spacing])
-	assert(tdata.width == 577, "tdata.width phải là 577")
-	assert(tdata.depth == 449, "tdata.depth phải là 449")
-	assert(tdata.heights.size() == 577 * 449, "heights size phải là 577*449")
-	assert(tdata.splat.size() == 577 * 449 * 3, "splat size phải là 577*449*3")
+	assert(tdata.width == L.FW, "tdata.width phải là %d" % L.FW)
+	assert(tdata.depth == L.FD, "tdata.depth phải là %d" % L.FD)
+	assert(tdata.heights.size() == L.FW * L.FD, "heights size phải là FW*FD")
+	assert(tdata.splat.size() == L.FW * L.FD * 3, "splat size phải là FW*FD*3")
 
 	# Kiểm tra cao độ Quiz 1 Pit floor (~5.8m)
 	var q1_h := tdata.height_at(74.0, -28.0)
@@ -100,11 +100,22 @@ func _run_test() -> void:
 
 	var sun_node := root.get_node_or_null("Environment/Sun")
 	var hud_node := root.get_node_or_null("HUD")
+	var game_hud := root.get_node_or_null("HUD/GameHud")
+	var hud_host := root.get_node_or_null("HudHost")
 	if sun_node == null or sun_node.get_script() == null or bool(sun_node.get("handle_input")) != false:
 		push_error("Environment/Sun thiếu script day_night_cylce.gd hoặc handle_input != false!")
 		success = false
-	if hud_node == null or hud_node.get_script() == null or not String(hud_node.get_script().resource_path).ends_with("jungle_hud.gd"):
-		push_error("HUD thiếu script res://ui/jungle_hud.gd!")
+	if hud_node == null or not (hud_node is CanvasLayer):
+		push_error("Thiếu CanvasLayer HUD hoặc sai kiểu node!")
+		success = false
+	if game_hud == null or game_hud.get_parent() != hud_node or game_hud.get_script() == null or not String(game_hud.get_script().resource_path).ends_with("game_hud.gd"):
+		push_error("HUD/GameHud thiếu script res://ui/hud/game_hud.gd hoặc không nằm dưới CanvasLayer HUD!")
+		success = false
+	if hud_host == null or hud_host.get_script() == null or not String(hud_host.get_script().resource_path).ends_with("hud_host.gd"):
+		push_error("Thiếu node HudHost (res://ui/hud/hud_host.gd)!")
+		success = false
+	elif hud_host.get("hud") == null or hud_host.get("player") == null:
+		push_error("HudHost chưa gán hud/player - node_paths trong scene hỏng!")
 		success = false
 
 	# 4. Kiểm tra ForestTerrain trong scene
@@ -134,19 +145,27 @@ func _run_test() -> void:
 				var hshape: HeightMapShape3D = shape_col.shape
 				print("  ✓ HeightMapShape3D hợp lệ (%d × %d)" % [hshape.map_width, hshape.map_depth])
 
-	# 5. Kiểm tra Đại Kim Tự Tháp và cao độ đỉnh
-	print("[5/6] Kiểm tra PyramidSteppedShell...")
+	# 5. Kiểm tra Đại Kim Tự Tháp 3x và nền thềm phẳng 7.0m
+	print("[5/6] Kiểm tra PyramidSteppedShell 3x...")
 	var pyramid := root.find_child("pyramid_stepped_shell", true, false) as Node3D
 	if pyramid == null:
 		push_error("Không tìm thấy node pyramid_stepped_shell trong scene!")
 		success = false
 	else:
 		print("  ✓ pyramid_stepped_shell đặt tại %s" % str(pyramid.position))
-		# Base ở y = 7.0, chiều cao kim tự tháp là 8.0m -> đỉnh ở y = 15.0m
-		var summit_y: float = pyramid.position.y + 8.0
-		print("  ✓ Cao độ đỉnh Kim Tự Tháp: %.2fm (kỳ vọng 15.0m)" % summit_y)
-		if absf(summit_y - 15.0) > 0.1:
-			push_error("Đỉnh Kim Tự Tháp sai cao độ: %.2f thay vì 15.0m" % summit_y)
+		if pyramid.position.distance_to(L.PYRAMID_POS) > 0.2:
+			push_error("Kim Tự Tháp sai vị trí: %s thay vì %s" % [str(pyramid.position), str(L.PYRAMID_POS)])
+			success = false
+		for pad_pt in [Vector2(105.0, -4.0), Vector2(122.0, -4.0), Vector2(156.0, -4.0), Vector2(190.0, -4.0), Vector2(156.0, -38.0), Vector2(156.0, 30.0)]:
+			var py := tdata.height_at(pad_pt.x, pad_pt.y)
+			if absf(py - 7.0) > 0.15:
+				push_error("Nền móng Kim Tự Tháp tại %s sai cao độ: %.2fm (kỳ vọng 7.0m)" % [str(pad_pt), py])
+				success = false
+		var p_vis := pyramid.get_node_or_null("Visual") as MeshInstance3D
+		var apex_y: float = pyramid.position.y + (p_vis.mesh.get_aabb().size.y if (p_vis != null and p_vis.mesh != null) else 46.0)
+		print("  ✓ Cao độ chóp Kim Tự Tháp 3x: %.2fm (kỳ vọng ~53.0m)" % apex_y)
+		if absf(apex_y - 53.0) > 0.5:
+			push_error("Chóp Kim Tự Tháp sai cao độ: %.2fm thay vì ~53.0m" % apex_y)
 			success = false
 
 	# 6. Kiểm tra MultiMeshInstance3D trong decor scene
@@ -173,21 +192,29 @@ func _run_test() -> void:
 				success = false
 		decor_root.free()
 
-	# 7. Kiểm tra các mở rộng Task 1 (ISLANDS, BRIDGES, STAIRS, ENCLOSURES, NWLockedZone, ARENAS x14, Clearances)
-	print("[7/7] Kiểm tra Task 1: Đảo, Cầu, Bậc thang, Vách đá 3 mặt, 14 Arenas & Clearances...")
+	# 7. Kiểm tra các mở rộng Task 1 (ISLANDS, BRIDGES, STAIRS, ENCLOSURES, Vùng Trũng Tây-Bắc Stage 1, ARENAS x11, Clearances)
+	print("[7/7] Kiểm tra Task 1 (Stage 1): Đảo, Cầu, Bậc thang, Vách đá 3 mặt, Vùng Trũng Tây-Bắc, 11 Arenas & Clearances...")
 	# 7a. Islands trên mặt nước (y=3.0m) & Spawn khô ráo
 	var ao_isl_h := tdata.height_at(-94.5, 38.5)
-	var oc_isl_h := tdata.height_at(18.0, 42.0)
+	var oc_isl_h := tdata.height_at(27.0, 48.0)
 	var spawn_h := tdata.height_at(L.SPAWN.x, L.SPAWN.z)
 	print("  ✓ AoLangIsland=%.2fm, OasisCenterIsland=%.2fm, Spawn=%.2fm" % [ao_isl_h, oc_isl_h, spawn_h])
 	if absf(ao_isl_h - 3.0) > 0.1 or absf(oc_isl_h - 3.0) > 0.1 or absf(spawn_h - 3.0) > 0.1:
 		push_error("Đảo hoặc Spawn bị sai cao độ!")
 		success = false
-	for probe in [Vector2(-100.0, 38.5), Vector2(-94.5, 33.5), Vector2(10.0, 42.0), Vector2(27.0, 42.0), Vector2(18.0, 34.0), Vector2(18.0, 49.5)]:
+	for probe in [Vector2(-100.0, 38.5), Vector2(-94.5, 33.5), Vector2(14.0, 48.0), Vector2(40.0, 48.0), Vector2(27.0, 36.0), Vector2(27.0, 59.5)]:
 		var wh := tdata.height_at(probe.x, probe.y)
 		if wh > 1.5:
 			push_error("Kênh nước quanh đảo tại %s không chìm dưới nước (h=%.2fm)!" % [str(probe), wh])
 			success = false
+	# Stage 3: Hồ cũ HoThuyLoi đã bị xóa, toàn bộ Vũng Trũng Tây Bắc hạ xuống h=0 (1.00m)
+	var htl_y := tdata.height_at(-61.0, -56.5)
+	var aq_west_y := tdata.height_at(-80.0, -52.4)
+	if absf(htl_y - 1.0) > 0.1 or absf(aq_west_y - 1.0) > 0.1:
+		push_error("Nền máng nước Vũng Trũng Tây Bắc sai cao độ h=0 (1.0m): mid=%.2fm, west=%.2fm" % [htl_y, aq_west_y])
+		success = false
+	else:
+		print("  ✓ HoThuyLoi đã xóa; nền máng nước Tây Bắc = (%.2fm, %.2fm)" % [htl_y, aq_west_y])
 
 	# 7b. Bridges: 2 đầu khớp cao độ h_bank, giữa cầu nằm trên lòng sông
 	for br in L.BRIDGES:
@@ -226,8 +253,17 @@ func _run_test() -> void:
 		if pv_g < 180:
 			push_error("Nền gạch Làng/Đền/Kim Tự Tháp tại %s bị mất (paving=%d)!" % [str(pav_pt), pv_g])
 			success = false
+	for basin_pt in [Vector2(-60.0, -40.0), Vector2(-72.0, -22.0), Vector2(-61.0, -56.5), Vector2(-80.0, -52.4), Vector2(-52.0, -34.0)]:
+		var bi := clampi(roundi((basin_pt.x - tdata.origin.x) / tdata.spacing), 0, tdata.width - 1)
+		var bj := clampi(roundi((basin_pt.y - tdata.origin.y) / tdata.spacing), 0, tdata.depth - 1)
+		var b_idx := tdata.index(bi, bj) * 3
+		var b_r := tdata.splat[b_idx]
+		var b_g := tdata.splat[b_idx + 1]
+		if b_r < 200 or b_g != 0:
+			push_error("Vũng Trũng Tây Bắc tại %s phải phủ 100%% đất nâu (r=%d >= 200, g=%d == 0)!" % [str(basin_pt), b_r, b_g])
+			success = false
 
-	# 7d. Enclosures (Secret01..04) + NWLockedZone: vách 3 mặt + 2 cánh cổ họng >= +8m
+	# 7d. Enclosures (Secret01, 03, 04) (Stage 1: tạm bỏ NWLockedZone): vách 3 mặt + 2 cánh cổ họng >= +8m
 	for enc: Dictionary in L.ENCLOSURES:
 		var fc: Vector2 = enc["floor_center"]
 		var mc: Vector2 = enc["mouth_center"]
@@ -310,23 +346,11 @@ func _run_test() -> void:
 	if s02_ok:
 		print("  ✓ Secret02 mở rộng (Tây+Bắc), cổng Nam, SE bắn súng, vành đai chống nhảy tường 5.60m & thềm Checkpoint đều chuẩn")
 
-	var nw: Dictionary = L.NW_LOCKED_CANYON
-	var nw_sanc := tdata.height_at(-90.0, -56.0)
-	var nw_throat := tdata.height_at(-68.0, -32.0)
-	var nw_walls := [Vector2(-110.0, -56.0), Vector2(-90.0, -74.0), Vector2(-90.0, -37.0), Vector2(-69.0, -56.0), Vector2(-65.0, -35.0), Vector2(-71.0, -29.0)]
-	if absf(nw_sanc - 7.0) > 0.1 or absf(nw_throat - 7.0) > 0.1:
-		push_error("NWLockedZone sàn hoặc cổ họng sai cao độ: %.2f / %.2f" % [nw_sanc, nw_throat])
-		success = false
-	for wp in nw_walls:
-		var yw := tdata.height_at(wp.x, wp.y)
-		if yw < 10.85:
-			push_error("NWLockedZone vách đá tại %s bị tụt %.2fm (< 11.0m)!" % [str(wp), yw])
-			success = false
-	print("  ✓ NWLockedZone: sàn=%.2fm, cổ họng=%.2fm, 3 vách + 2 cánh=11.0m (đã hạ thấp tránh che camera)" % [nw_sanc, nw_throat])
+	# Stage 1: Tạm bỏ kiểm tra NW_LOCKED_CANYON trong lúc vẽ lại Vùng Trũng Tây-Bắc, sẽ bật lại ở Stage 3
 
-	# 7e. 14 Arenas + Terraces + Khu 17 QuangTruongCapTruot
-	if L.ARENAS.size() != 14:
-		push_error("ARENAS phải có đủ 14 đấu trường, hiện có %d" % L.ARENAS.size())
+	# 7e. 11 Arenas (Stage 3: gỡ Arena06 đỉnh Kim Tự Tháp, đánh boss ở scene riêng) + Terraces + Vùng Trũng Tây-Bắc + Khu 17 QuangTruongCapTruot
+	if L.ARENAS.size() != 11:
+		push_error("ARENAS phải có đủ 11 đấu trường trong Stage 3, hiện có %d" % L.ARENAS.size())
 		success = false
 	for ar in L.ARENAS:
 		var ar_id: String = ar[0]
@@ -334,8 +358,6 @@ func _run_test() -> void:
 		var az: float = float(ar[2])
 		var a_rad: float = float(ar[3])
 		var exp_y := L.y_from_h(int(ar[4]))
-		if ar_id == "Arena06_PyramidSummitBoss":
-			continue
 		var yc := tdata.height_at(ax, az)
 		if absf(yc - exp_y) > 0.15:
 			push_error("%s sai cao độ %.2fm (kỳ vọng %.2fm)" % [ar_id, yc, exp_y])
@@ -349,12 +371,15 @@ func _run_test() -> void:
 
 	var qcap_y := tdata.height_at(110.0, 44.0)
 	var conc_y := tdata.height_at(-42.0, 25.0)
-	var dam_y := tdata.height_at(-34.0, -48.0)
 	var thac_y := tdata.height_at(-3.5, -50.0)
-	if absf(qcap_y - 5.0) > 0.1 or absf(conc_y - 5.0) > 0.1 or absf(dam_y - 7.0) > 0.1 or absf(thac_y - 11.0) > 0.1:
-		push_error("Thềm mới sai cao độ: CapTruot=%.2f ConCat=%.2f Dam=%.2f Thac=%.2f" % [qcap_y, conc_y, dam_y, thac_y])
+	# Stage 3: Kiểm tra cao độ h=0 (1.00m) toàn bộ Vùng Trũng Tây Bắc
+	var basin_y := tdata.height_at(-60.0, -40.0)
+	var fan_pad_y := tdata.height_at(-72.0, -22.0)
+	var gun_pad_y := tdata.height_at(-86.0, -56.0)
+	if absf(qcap_y - 5.0) > 0.1 or absf(conc_y - 5.0) > 0.1 or absf(thac_y - 11.0) > 0.1 or absf(basin_y - 1.0) > 0.1 or absf(fan_pad_y - 1.0) > 0.1 or absf(gun_pad_y - 1.0) > 0.1:
+		push_error("Thềm mới sai cao độ: CapTruot=%.2f ConCat=%.2f Thac=%.2f NWBasin=%.2f FanPad=%.2f GunPad=%.2f" % [qcap_y, conc_y, thac_y, basin_y, fan_pad_y, gun_pad_y])
 		success = false
-	print("  ✓ Terraces: CapTruot=%.2fm, ConCat=%.2fm, Dam=%.2fm, Thac=%.2fm" % [qcap_y, conc_y, dam_y, thac_y])
+	print("  ✓ Terraces: CapTruot=%.2fm, ConCat=%.2fm, Thac=%.2fm, NWBasin=%.2fm, FanPad=%.2fm, GunPad=%.2fm" % [qcap_y, conc_y, thac_y, basin_y, fan_pad_y, gun_pad_y])
 
 	# 7f. Decor Solid KHÔNG đè vào Arenas, Islands centers, Enclosures, Zipline corridor, hay Puzzle/Wheel Terraces
 	var decor_chk := decor_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
@@ -365,10 +390,11 @@ func _run_test() -> void:
 		var z_hw: float = float(L.ZIPLINE_CORRIDOR[2])
 		var special_clears := [
 			["ConCat_PuzzleTerrace", Vector2(-42.0, 25.0), 5.0],
-			["SuonNuiBac_Dam", Vector2(-32.0, -48.0), 6.0],
 			["ThacNuocDen_Terrace", Vector2(-3.5, -50.0), 6.0],
 			["SongNam_WaterWheel", Vector2(-29.0, 48.5), 4.5],
 			["QuangTruongCapTruot", Vector2(110.0, 44.0), 9.0],
+			["BasinFanBrazierPuzzle", Vector2(-73.0, -22.0), 10.5],
+			["Arena02_VungTrungTayBac", Vector2(-52.0, -34.0), 9.5],
 		]
 		for ch in solid_grp.get_children():
 			if ch is Node3D:
@@ -382,17 +408,134 @@ func _run_test() -> void:
 						push_error("Decor solid %s (%s) chắn tâm đảo %s!" % [ch.name, str(p2), isl[0]])
 						success = false
 				if L.is_in_enclosure_interior(p2.x, p2.y, 0.5):
-					push_error("Decor solid %s (%s) đè vào Secret/NWLocked interior!" % [ch.name, str(p2)])
+					push_error("Decor solid %s (%s) đè vào Secret enclosure interior!" % [ch.name, str(p2)])
 					success = false
 				if p2.distance_to(Geometry2D.get_closest_point_to_segment(p2, z_a, z_b)) < z_hw:
-					push_error("Decor solid %s (%s) chắn hành lang Zipline!" % [ch.name, str(p2)])
+					push_error("Decor solid %s (%s) chắn tiền sảnh cửa Kim Tự Tháp!" % [ch.name, str(p2)])
+					success = false
+				if p2.x >= -85.5 and p2.x <= -44.5 and p2.y >= -63.0 and p2.y <= -49.5:
+					push_error("Decor solid %s (%s) chắn hành lang AqueductGunPuzzle!" % [ch.name, str(p2)])
 					success = false
 				for sc in special_clears:
 					if p2.distance_to(sc[1]) < float(sc[2]):
 						push_error("Decor solid %s (%s) đè vào %s!" % [ch.name, str(p2), sc[0]])
 						success = false
 	decor_chk.free()
-	print("  ✓ Decor Solid sạch 100%% quanh 14 Arenas, Đảo, Secret/NWLocked, Zipline & Puzzle Terraces")
+	print("  ✓ Decor Solid sạch 100%% quanh 11 Arenas (Stage 3), Đảo, Secret/NWBasin, Aqueduct, Braziers, Tiền sảnh Kim Tự Tháp & Puzzle Terraces")
+
+	# 7g. Thác nước SongBac: bờ đất tầng trên ôm hết đầu thác (không hở cánh nước lơ lửng) & FlowWater trên không thò quá mép thác
+	var fall_specs := [
+		["Fall_SongBac_1", "SongBac_T3", Vector2(-14.0, -36.0), Vector2(5.0, 12.0).normalized(), 7.0, 5.0],
+		["Fall_SongBac_2", "SongBac_T2", Vector2(6.0, 11.5), Vector2(4.0, 8.5).normalized(), 5.0, 3.0],
+	]
+	for fs in fall_specs:
+		var f_name: String = fs[0]
+		var up_name: String = fs[1]
+		var fp: Vector2 = fs[2]
+		var fdir: Vector2 = fs[3]
+		var fperp := Vector2(-fdir.y, fdir.x)
+		var top_bank_y: float = fs[4]
+		var bot_bank_y: float = fs[5]
+		var left_sh := fp + fdir * 0.45 - fperp * 2.8
+		var right_sh := fp + fdir * 0.45 + fperp * 2.8
+		var center_chute := fp + fdir * 0.55
+		var hl := tdata.height_at(left_sh.x, left_sh.y)
+		var hr := tdata.height_at(right_sh.x, right_sh.y)
+		var hc := tdata.height_at(center_chute.x, center_chute.y)
+		if hl < top_bank_y - 0.15 or hr < top_bank_y - 0.15:
+			push_error("%s bờ tầng trên chưa kéo dài ôm hết đầu thác: trái=%.2fm, phải=%.2fm (kỳ vọng >= %.2fm)" % [f_name, hl, hr, top_bank_y - 0.15])
+			success = false
+		if hc > bot_bank_y - 0.3:
+			push_error("%s hẻm giữa thác quá cao gây chắn nước: center=%.2fm (kỳ vọng <= %.2fm)" % [f_name, hc, bot_bank_y - 0.3])
+			success = false
+		var up_node := root.get_node_or_null("Water/" + up_name)
+		if up_node != null:
+			var pts3: PackedVector3Array = up_node.get("points")
+			if pts3.size() >= 2:
+				var last_p := Vector2(pts3[pts3.size() - 1].x, pts3[pts3.size() - 1].z)
+				var overrun := (last_p - fp).dot(fdir)
+				if overrun > 0.05 or overrun < -0.10:
+					push_error("%s (%s) điểm cuối sông trên phải khớp sát mép thác [-0.10, 0.05] (hiện tại %.2fm)" % [f_name, up_name, overrun])
+					success = false
+			if float(up_node.get("end_foam")) > 0.05:
+				push_error("%s (%s) end_foam phải <= 0.05 để không chồng 2 lớp bọt (hiện tại %.2f)" % [f_name, up_name, float(up_node.get("end_foam"))])
+				success = false
+			var fall_node := root.get_node_or_null("Water/" + f_name) as Node3D
+			if fall_node != null:
+				if float(fall_node.get("lip_length")) > 0.15:
+					push_error("%s lip_length phải <= 0.15m (hiện tại %.2fm)" % [f_name, float(fall_node.get("lip_length"))])
+					success = false
+				var up_y := float(pts3[pts3.size() - 1].y)
+				if absf((fall_node.position.y + 0.01) - up_y) > 0.005:
+					push_error("%s mặt đầu thác (y+0.01=%.3f) phải bằng phẳng với sông trên (%.3f)" % [f_name, fall_node.position.y + 0.01, up_y])
+					success = false
+				var w_mi := fall_node.get_node_or_null("Water") as MeshInstance3D
+				var fmat := (w_mi.mesh as QuadMesh).material as ShaderMaterial if (w_mi != null and w_mi.mesh is QuadMesh) else null
+				if fmat == null or float(fmat.get_shader_parameter(&"emission_strength")) > 0.08 or float(fmat.get_shader_parameter(&"lip_highlight")) > 0.18:
+					push_error("%s shader material chưa đồng bộ độ sáng/highlight với FlowWater" % f_name)
+					success = false
+	for crater_pt in [Vector2(2.0, 11.0), Vector2(1.5, 11.5), Vector2(10.5, 10.5), Vector2(11.5, 11.0)]:
+		var ch := tdata.height_at(crater_pt.x, crater_pt.y)
+		if ch < 4.85:
+			push_error("Hố hai bên đầu thác Fall_SongBac_2 tại (%.1f, %.1f) chưa được lấp phẳng h=2: %.2fm (kỳ vọng >= 4.85m)" % [crater_pt.x, crater_pt.y, ch])
+			success = false
+	print("  ✓ Bờ tầng trên và đầu sông của 2 thác SongBac ôm khít đầu thác, đã lấp phẳng hai hố bên cạnh")
+
+	# Góc Đông Bắc Làng: lấp đều 2 bên cánh Bắc Cổng Làng (x in [-72..-56], z in [4..18]) & giữ nguyên dải tường giữa
+	for fill_pt in [Vector2(-69.0, 6.0), Vector2(-58.0, 6.0)]:
+		var fy_fill := tdata.height_at(fill_pt.x, fill_pt.y)
+		if fy_fill < 8.5:
+			push_error("Góc Đông Bắc Làng tại %s vẫn bị khoét lõm: %.2fm (kỳ vọng >= 8.5m)" % [str(fill_pt), fy_fill])
+			success = false
+	for ridge_pt in [Vector2(-63.5, 8.0), Vector2(-63.5, 20.0)]:
+		var fy_ridge := tdata.height_at(ridge_pt.x, ridge_pt.y)
+		if fy_ridge < 10.5:
+			push_error("Dải tường thẳng ở giữa cánh Bắc Cổng Làng tại %s bị hạ thấp: %.2fm (kỳ vọng >= 10.5m)" % [str(ridge_pt), fy_ridge])
+			success = false
+	var village_w_y := tdata.height_at(-69.0, 22.0)
+	var concat_e_y := tdata.height_at(-58.0, 22.0)
+	if absf(village_w_y - 3.0) > 0.15 or absf(concat_e_y - 5.0) > 0.15:
+		push_error("Cao độ nền Làng Tây / thềm Cồn Cát Đông bị lệch: W=%.2fm, E=%.2fm (kỳ vọng 3.0m / 5.0m)" % [village_w_y, concat_e_y])
+		success = false
+	print("  ✓ Góc Đông Bắc Làng đã được lấp đều, giữ nguyên dải tường thẳng ở giữa và nền Làng/Cồn Cát")
+
+	# 7h. Sông chảy đều toàn bề rộng (bank_slowdown == 0.0) & giao điểm sông-hồ fade mượt không chồng gờ
+	for r_spec in [
+		["SongNam", 2.0, 2.0],
+		["SongBac_T1", 0.0, 2.0],
+		["SongBac_T2", 0.0, 0.0],
+		["SongBac_T3", 2.0, 0.0],
+		["SongBac_AqueductFeed", 2.0, 0.0],
+	]:
+		var rn: String = r_spec[0]
+		var r_node := root.get_node_or_null("Water/" + rn)
+		var r_mi := r_node.get_node_or_null("Water") as MeshInstance3D if r_node != null else null
+		var r_mat := r_mi.material_override as ShaderMaterial if r_mi != null else null
+		if r_mat == null or absf(float(r_mat.get_shader_parameter(&"bank_slowdown"))) > 0.001:
+			push_error("Sông %s phải có bank_slowdown == 0.0 để chảy đều toàn mặt cắt" % rn)
+			success = false
+		var sf_val := -1.0 if (r_node == null or r_node.get("start_fade") == null) else float(r_node.get("start_fade"))
+		var ef_val := -1.0 if (r_node == null or r_node.get("end_fade") == null) else float(r_node.get("end_fade"))
+		if sf_val < float(r_spec[1]) or ef_val < float(r_spec[2]):
+			push_error("Sông %s thiếu start_fade/end_fade mượt khi nối hồ (got=%.2f/%.2f)" % [rn, sf_val, ef_val])
+			success = false
+	if root.get_node_or_null("Water/HoThuyLoi") != null:
+		push_error("Hồ cũ Water/HoThuyLoi phải bị xóa ở Stage 3!")
+		success = false
+	if root.get_node_or_null("Water/Fall_AqueductSource") == null:
+		push_error("Thiếu thác nguồn Water/Fall_AqueductSource cấp nước từ HoNui vào cửa đập!")
+		success = false
+	for lk_name in ["AoLang", "HoOcDao", "HoNui"]:
+		var lk_node := root.get_node_or_null("Water/" + lk_name)
+		var lk_mi := lk_node.get_node_or_null("Water") as MeshInstance3D if lk_node != null else null
+		var lk_mat := lk_mi.material_override as ShaderMaterial if lk_mi != null else null
+		if lk_mat == null or lk_mat.render_priority >= 0 or float(lk_mat.get_shader_parameter(&"ripple_height")) > 0.015:
+			push_error("Hồ %s phải có render_priority < 0 và ripple_height <= 0.015 để không chọc xuyên qua sông" % lk_name)
+			success = false
+		if lk_node == null or not bool(lk_node.get("is_lake")) or lk_mat == null or not bool(lk_mat.get_shader_parameter(&"is_lake")):
+			push_error("Hồ %s phải bật is_lake = true trên cả node FlowWater và ShaderMaterial" % lk_name)
+			success = false
+	print("  ✓ Tất cả các sông chảy đều toàn bề rộng & giao điểm sông-hồ hòa mượt")
 
 	root.free()
 

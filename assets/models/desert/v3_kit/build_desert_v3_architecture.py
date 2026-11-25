@@ -844,121 +844,196 @@ def build_purple_ancient_gate(filepath):
 
 
 # =============================================================================
-# 9. pyramid_stepped_shell.glb (Matches user sketch media_1794537191704_66e19a19.jpg)
+# 9. pyramid_stepped_shell.glb (Monumental 3x Smooth-Sloped Giza Pyramid + West Pylon Portal)
 # =============================================================================
+
+def _add_quad_outward(bm, p0, p1, p2, p3, mat_idx):
+    v0 = bm.verts.new(p0)
+    v1 = bm.verts.new(p1)
+    v2 = bm.verts.new(p2)
+    v3 = bm.verts.new(p3)
+    f = bm.faces.new([v0, v1, v2, v3])
+    f.material_index = mat_idx
+    return f
+
+
+def _add_tri_outward(bm, p0, p1, p2, mat_idx):
+    v0 = bm.verts.new(p0)
+    v1 = bm.verts.new(p1)
+    v2 = bm.verts.new(p2)
+    f = bm.faces.new([v0, v1, v2])
+    f.material_index = mat_idx
+    return f
+
+
+def _add_sloped_pyramid_band(bm, z0, z1, h0, h1, mat_idx, west_door_half_y=None):
+    """Dựng khối chóp cụt 4 mặt dốc trơn. Nếu có west_door_half_y thì mặt Tây chia 2 cánh chừa cửa hầm."""
+    # Đỉnh đáy (CCW nhìn từ trên: SW -> SE -> NE -> NW)
+    b_sw = (-h0, -h0, z0)
+    b_se = (h0, -h0, z0)
+    b_ne = (h0, h0, z0)
+    b_nw = (-h0, h0, z0)
+    t_sw = (-h1, -h1, z1)
+    t_se = (h1, -h1, z1)
+    t_ne = (h1, h1, z1)
+    t_nw = (-h1, h1, z1)
+
+    # Mặt Nam (-Y), Đông (+X), Bắc (+Y)
+    _add_quad_outward(bm, b_sw, b_se, t_se, t_sw, mat_idx)
+    _add_quad_outward(bm, b_se, b_ne, t_ne, t_se, mat_idx)
+    _add_quad_outward(bm, b_ne, b_nw, t_nw, t_ne, mat_idx)
+
+    # Mặt Tây (-X)
+    if west_door_half_y is None or west_door_half_y <= 0.0:
+        _add_quad_outward(bm, b_nw, b_sw, t_sw, t_nw, mat_idx)
+    else:
+        dy = west_door_half_y
+        # Tính x tương ứng trên mặt dốc Tây tại đáy & đỉnh để đồng phẳng 100%
+        _add_quad_outward(bm, b_nw, (-h0, dy, z0), (-h1, dy, z1), t_nw, mat_idx)
+        _add_quad_outward(bm, (-h0, -dy, z0), b_sw, t_sw, (-h1, -dy, z1), mat_idx)
+
 
 def build_pyramid_stepped_shell(filepath):
     clear_scene()
     palette = MaterialPalette()
-    m_adobe = palette.get_index("mat_adobe", (0.87, 0.71, 0.48), roughness=0.88)
-    m_adobe_dark = palette.get_index("mat_adobe_dark", (0.81, 0.63, 0.40), roughness=0.90)
+    m_body = palette.get_index("mat_sandstone_body", (0.87, 0.72, 0.49), roughness=0.88)
+    m_adobe_dark = palette.get_index("mat_adobe_dark", (0.80, 0.62, 0.39), roughness=0.90)
     m_sand_trim = palette.get_index("mat_sandstone_trim", (0.85, 0.69, 0.43), roughness=0.82)
-    m_sand_dark = palette.get_index("mat_sandstone_dark", (0.73, 0.55, 0.31), roughness=0.85)
-    m_gold_ramp = palette.get_index("mat_dark_gold_ramp", (0.74, 0.55, 0.30), roughness=0.80)
+    m_sand_dark = palette.get_index("mat_sandstone_dark", (0.71, 0.54, 0.31), roughness=0.86)
+    m_gold = palette.get_index("mat_pyramidion_gold", (0.95, 0.76, 0.25), roughness=0.25, metallic=0.85)
     m_pillar = palette.get_index("mat_stone_pillar", (0.58, 0.44, 0.27), roughness=0.85)
+    m_rune = palette.get_index("mat_rune_glow", (1.0, 0.74, 0.22), roughness=0.25, metallic=0.20,
+                               emission_color=(1.0, 0.72, 0.20), emission_strength=2.2)
+    m_void = palette.get_index("mat_tomb_void", (0.025, 0.020, 0.020), roughness=0.98)
 
     bm = bmesh.new()
 
-    # -------------------------------------------------------------------------
-    # Tier 1: Base Platform (26.0m x 26.0m from z = 0.0 to z = 2.7m)
-    # -------------------------------------------------------------------------
-    # Foundation base trim rim
-    add_box(bm, (0.0, 0.0, 0.20), (26.40, 26.40, 0.40), mat_idx=m_sand_dark)
-    # Main Tier 1 body
-    add_box(bm, (0.0, 0.0, 1.35), (26.00, 26.00, 2.70), mat_idx=m_adobe)
-    # Tier 1 top cornice rim (z = 2.50..2.70)
-    add_box(bm, (0.0, 0.0, 2.60), (26.15, 26.15, 0.20), mat_idx=m_sand_trim)
+    # Tỉ lệ Kim Tự Tháp 3x (~76m đáy, cao 46m):
+    # Đáy thân ở z = 0.45m có nửa cạnh H_BASE = 37.0m (74m x 74m)
+    # Chân chóp vàng ở z = 40.00m có nửa cạnh H_CAP = 4.90m (9.8m x 9.8m)
+    # Đỉnh chóp vàng ở z = 46.00m (gần như thẳng 1 mặt phẳng dốc ~50.9 deg!)
+    z_base = 0.45
+    z_door_top = 7.40
+    z_cap = 40.00
+    z_apex = 46.00
+    h_base = 37.00
+    h_cap = 4.90
+    slope = (h_base - h_cap) / (z_cap - z_base)  # 0.81163 m/m
 
-    # Square perimeter bollards / pillars along Tier 1 rim (z = 2.70..3.60, size 0.7m x 0.7m x 0.9m)
-    # Leave openings for West (-X) ramp (|y| < 2.4), South (-Y) ramp (|x| < 2.2), North (+Y) ramp (|x| < 2.2)
-    t1_coords = []
-    # West edge (x = -12.4)
-    for y in [-12.4, -9.5, -6.5, -3.5, 3.5, 6.5, 9.5, 12.4]:
-        t1_coords.append((-12.4, y))
-    # East edge (x = 12.4)
-    for y in [-12.4, -9.5, -6.5, -3.5, 0.0, 3.5, 6.5, 9.5, 12.4]:
-        t1_coords.append((12.4, y))
-    # South edge (y = -12.4)
-    for x in [-9.5, -6.5, -3.5, 3.5, 6.5, 9.5]:
-        t1_coords.append((x, -12.4))
-    # North edge (y = 12.4)
-    for x in [-9.5, -6.5, -3.5, 3.5, 6.5, 9.5]:
-        t1_coords.append((x, 12.4))
+    def half_at_z(zv):
+        if zv <= z_cap:
+            return h_base - (zv - z_base) * slope
+        t = (zv - z_cap) / (z_apex - z_cap)
+        return h_cap * (1.0 - t)
 
-    for px, py in t1_coords:
-        add_box(bm, (px, py, 3.15), (0.70, 0.70, 0.90), mat_idx=m_pillar, top_scale=(0.75, 0.75))
+    h_door_top = half_at_z(z_door_top)  # ~31.36m
+    door_hy = 3.80
 
     # -------------------------------------------------------------------------
-    # Tier 2: Middle Terrace (19.6m x 19.6m from z = 2.7m to z = 5.4m)
+    # 1. Bệ móng đá chữ U (76m x 76m, cao 0.45m) chừa hành lang Tây phẳng y in [-3.8, +3.8]
     # -------------------------------------------------------------------------
-    add_box(bm, (0.0, 0.0, 4.05), (19.60, 19.60, 2.70), mat_idx=m_adobe)
-    add_box(bm, (0.0, 0.0, 5.30), (19.75, 19.75, 0.20), mat_idx=m_sand_trim)
-
-    # Square perimeter bollards / pillars along Tier 2 rim (z = 5.40..6.30, size 0.65m x 0.65m x 0.9m)
-    # Leave openings for West (-X) ramp approach (|y| < 2.2)
-    t2_coords = []
-    # West edge (x = -9.3)
-    for y in [-9.3, -6.2, -3.2, 3.2, 6.2, 9.3]:
-        t2_coords.append((-9.3, y))
-    # East edge (x = 9.3)
-    for y in [-9.3, -6.2, -3.2, 0.0, 3.2, 6.2, 9.3]:
-        t2_coords.append((9.3, y))
-    # South edge (y = -9.3)
-    for x in [-6.2, -3.2, 0.0, 3.2, 6.2]:
-        t2_coords.append((x, -9.3))
-    # North edge (y = 9.3)
-    for x in [-6.2, -3.2, 0.0, 3.2, 6.2]:
-        t2_coords.append((x, 9.3))
-
-    for px, py in t2_coords:
-        add_box(bm, (px, py, 5.85), (0.65, 0.65, 0.90), mat_idx=m_pillar, top_scale=(0.75, 0.75))
+    add_box(bm, (6.5, 0.0, 0.225), (63.0, 76.0, 0.45), mat_idx=m_sand_dark)
+    add_box(bm, (-31.5, 20.9, 0.225), (13.0, 34.2, 0.45), mat_idx=m_sand_dark)
+    add_box(bm, (-31.5, -20.9, 0.225), (13.0, 34.2, 0.45), mat_idx=m_sand_dark)
+    # Lối lát sàn đá mịn dẫn thẳng từ tiền sảnh vào tận hậu hầm x = -25.0
+    add_box(bm, (-34.5, 0.0, 0.02), (19.0, 8.2, 0.04), mat_idx=m_adobe_dark)
 
     # -------------------------------------------------------------------------
-    # Tier 3: Summit Platform (13.6m x 13.6m from z = 5.4m to z = 8.0m)
-    # Ends in flat 12.6m x 12.6m walkable arena at z = 8.0m!
+    # 2. Thân Kim Tự Tháp dốc trơn (2 tầng khớp hoàn toàn cùng góc dốc + chóp vàng)
     # -------------------------------------------------------------------------
-    add_box(bm, (0.0, 0.0, 6.70), (13.60, 13.60, 2.60), mat_idx=m_adobe)
-    # Summit arena flat deck at z = 8.00m
-    add_box(bm, (0.0, 0.0, 7.95), (13.40, 13.40, 0.10), mat_idx=m_sand_trim)
-    # Recessed central ceremonial arena floor slab (12.6m x 12.6m flat walkable area!)
-    add_box(bm, (0.0, 0.0, 7.99), (12.60, 12.60, 0.02), mat_idx=m_adobe_dark)
-    # Decorative hieroglyph ring medallion in arena center
-    add_cylinder(bm, (0.0, 0.0, 8.005), radius=3.20, height=0.01, segments=8, mat_idx=m_sand_dark)
+    # Tầng dưới: z = 0.45 .. 7.40, khoét cửa Tây |y| < 3.80
+    _add_sloped_pyramid_band(bm, z_base, z_door_top, h_base, h_door_top, m_body, west_door_half_y=door_hy)
+    # Tầng trên: z = 7.40 .. 40.00, 4 mặt dốc trơn liền mạch
+    _add_sloped_pyramid_band(bm, z_door_top, z_cap, h_door_top, h_cap, m_body, west_door_half_y=None)
+
+    # Vòng cổ viền sáng chuyển tiếp ở chân chóp vàng (z = 39.70 .. 40.10)
+    h_collar_bot = half_at_z(39.70) + 0.14
+    h_collar_top = half_at_z(40.10) + 0.14
+    _add_sloped_pyramid_band(bm, 39.70, 40.10, h_collar_bot, h_collar_top, m_sand_trim)
+    add_box(bm, (0.0, 0.0, 40.05), (h_cap * 2.02, h_cap * 2.02, 0.12), mat_idx=m_sand_trim)
+
+    # Chóp Kim Tự Tháp Vàng (Pyramidion): z = 40.00 .. 46.00
+    c_sw = (-h_cap, -h_cap, z_cap)
+    c_se = (h_cap, -h_cap, z_cap)
+    c_ne = (h_cap, h_cap, z_cap)
+    c_nw = (-h_cap, h_cap, z_cap)
+    p_apex = (0.0, 0.0, z_apex)
+    _add_tri_outward(bm, c_sw, c_se, p_apex, m_gold)
+    _add_tri_outward(bm, c_se, c_ne, p_apex, m_gold)
+    _add_tri_outward(bm, c_ne, c_nw, p_apex, m_gold)
+    _add_tri_outward(bm, c_nw, c_sw, p_apex, m_gold)
+
+    # 2 đường chỉ đá ngang rất mảnh nhô 0.10m tạo nhịp thị giác trên 4 mặt dốc lớn (giữ 4 cạnh góc thẳng trơn mượt)
+    for z_band in [16.0, 27.5]:
+        hb = half_at_z(z_band - 0.16) + 0.10
+        ht = half_at_z(z_band + 0.16) + 0.10
+        _add_sloped_pyramid_band(bm, z_band - 0.16, z_band + 0.16, hb, ht, m_sand_trim)
 
     # -------------------------------------------------------------------------
-    # Ramps Matching User Sketch media_1794537191704_66e19a19.jpg
-    # Slope angle <= 34 deg for smooth CharacterBody3D navigation
+    # 3. Hành lang Hầm Mộ tối bên trong cửa Tây (x = -38.0 .. -25.0, |y| <= 3.8, z = 0..7.4)
     # -------------------------------------------------------------------------
+    # Vách Bắc & Nam bên trong hầm (ẩn gọn phía sau Pylon & Lanh-tô, không ló mép khỏi mặt dốc)
+    add_box(bm, (-31.3, 4.05, 3.68), (13.4, 0.50, 7.36), mat_idx=m_pillar)
+    add_box(bm, (-31.3, -4.05, 3.68), (13.4, 0.50, 7.36), mat_idx=m_pillar)
+    # Trần hầm nối từ lanh-tô ngoài vào sâu bên trong
+    add_box(bm, (-31.3, 0.0, 7.65), (13.4, 8.6, 0.60), mat_idx=m_sand_dark)
+    # Vách hậu đen sâu thẳm ở cuối hành lang (x = -25.0)
+    add_box(bm, (-25.0, 0.0, 3.70), (0.80, 7.80, 7.40), mat_idx=m_void)
+    # Viền khung đá & chỉ vàng quanh vách trong cửa hầm
+    for vy in [-3.76, 3.76]:
+        add_box(bm, (-34.0, vy, 3.60), (0.50, 0.16, 7.00), mat_idx=m_sand_trim)
+        add_box(bm, (-30.0, vy, 3.60), (0.50, 0.16, 7.00), mat_idx=m_sand_trim)
 
-    # 1. Main West Ramp Tier 1: from ground (x = -17.2, z = 0.0) to Tier 1 (x = -13.0, z = 2.7m)
-    # Run = 4.2m, Rise = 2.7m -> atan(2.7 / 4.2) = 32.7 deg!
-    add_wedge_x(bm, -17.20, -13.00, -1.80, 1.80, 0.0, 2.70, mat_idx=m_gold_ramp, rise_towards_high=True)
-    # Side balustrades for Tier 1 West ramp
-    for wy in [-1.95, 1.95]:
-        add_wedge_x(bm, -17.30, -13.00, wy - 0.15, wy + 0.15, 0.0, 3.10, mat_idx=m_sand_dark, rise_towards_high=True)
+    # -------------------------------------------------------------------------
+    # 4. Cổng Pylon Uy Nghi Phía Tây (x = -43.5 .. -32.5, |y| in [3.8, 9.4], cao 13.2m)
+    # -------------------------------------------------------------------------
+    for sy in [-1.0, 1.0]:
+        py_c = sy * 6.60
+        # Chân đế trụ Pylon
+        add_box(bm, (-38.0, py_c, 0.45), (11.2, 5.8, 0.90), mat_idx=m_sand_dark)
+        # Thân tháp Pylon vát nghiêng kiểu Ai Cập
+        add_box(bm, (-38.0, py_c, 6.60), (10.8, 5.4, 11.40), mat_idx=m_sand_trim, top_scale=(0.86, 0.90))
+        # Phào đỉnh Cavetto
+        add_box(bm, (-38.0, py_c, 12.65), (10.0, 5.2, 0.70), mat_idx=m_sand_dark, top_scale=(1.08, 1.06))
+        add_box(bm, (-38.0, py_c, 13.10), (10.4, 5.4, 0.25), mat_idx=m_gold)
+        # Cột gờ nổi & dải phù điêu dọc mặt tiền Tây (-X)
+        add_box(bm, (-43.35, py_c, 6.20), (0.36, 1.10, 9.80), mat_idx=m_gold)
+        add_box(bm, (-43.48, py_c, 6.20), (0.18, 0.42, 8.60), mat_idx=m_rune)
 
-    # 2. Flanking South Ramp Tier 1: from ground (y = -17.2, z = 0.0) to Tier 1 (y = -13.0, z = 2.7m)
-    # Run = 4.2m, Rise = 2.7m -> 32.7 deg
-    add_wedge_y(bm, -17.20, -13.00, -1.70, 1.70, 0.0, 2.70, mat_idx=m_gold_ramp, rise_towards_high=True)
-    for wx in [-1.85, 1.85]:
-        add_wedge_y(bm, -17.30, -13.00, wx - 0.15, wx + 0.15, 0.0, 3.10, mat_idx=m_sand_dark, rise_towards_high=True)
+    # Dầm Lanh-Tô khổng lồ nối 2 tháp Pylon (z = 7.35 .. 11.20)
+    add_box(bm, (-37.0, 0.0, 9.28), (11.8, 8.8, 3.85), mat_idx=m_sand_trim, top_scale=(0.94, 1.0))
+    add_box(bm, (-37.2, 0.0, 11.40), (11.4, 8.6, 0.45), mat_idx=m_sand_dark, top_scale=(1.04, 1.0))
+    # Phù điêu Đĩa Mặt Trời Có Cánh trên mặt tiền lanh-tô Tây (-X)
+    add_cylinder(bm, (-42.95, 0.0, 9.40), radius=0.95, height=0.45, segments=12, mat_idx=m_gold, axis='X')
+    add_cylinder(bm, (-43.12, 0.0, 9.40), radius=0.58, height=0.22, segments=12, mat_idx=m_rune, axis='X')
+    for sy in [-1.0, 1.0]:
+        add_box(bm, (-42.85, sy * 2.15, 9.45), (0.36, 2.50, 0.75), mat_idx=m_gold)
+        add_box(bm, (-42.85, sy * 2.35, 8.95), (0.30, 1.90, 0.30), mat_idx=m_sand_dark)
+    # Thanh vòm khung cửa đá bên trong Pylon (x = -42.8 .. -37.0)
+    add_box(bm, (-39.9, 0.0, 7.25), (5.8, 7.8, 0.45), mat_idx=m_sand_dark)
 
-    # 3. Flanking North Ramp Tier 1: from ground (y = 17.2, z = 0.0) to Tier 1 (y = 13.0, z = 2.7m)
-    add_wedge_y(bm, 13.00, 17.20, -1.70, 1.70, 0.0, 2.70, mat_idx=m_gold_ramp, rise_towards_high=False)
-    for wx in [-1.85, 1.85]:
-        add_wedge_y(bm, 13.00, 17.30, wx - 0.15, wx + 0.15, 0.0, 3.10, mat_idx=m_sand_dark, rise_towards_high=False)
-
-    # 4. Main West Ramp Tier 2: from Tier 1 deck (x = -14.0, z = 2.7m) to Tier 2 (x = -9.8, z = 5.4m)
-    # Run = 4.2m, Rise = 2.7m -> 32.7 deg
-    add_wedge_x(bm, -14.00, -9.80, -1.70, 1.70, 2.70, 5.40, mat_idx=m_gold_ramp, rise_towards_high=True)
-    for wy in [-1.85, 1.85]:
-        add_wedge_x(bm, -14.10, -9.80, wy - 0.15, wy + 0.15, 2.70, 5.80, mat_idx=m_sand_dark, rise_towards_high=True)
-
-    # 5. Main West Ramp Tier 3 (Summit): from Tier 2 deck (x = -10.4, z = 5.4m) to Summit (x = -6.3, z = 8.0m)
-    # Run = 4.1m, Rise = 2.6m -> atan(2.6 / 4.1) = 32.4 deg!
-    add_wedge_x(bm, -10.40, -6.30, -1.60, 1.60, 5.40, 8.00, mat_idx=m_gold_ramp, rise_towards_high=True)
-    for wy in [-1.75, 1.75]:
-        add_wedge_x(bm, -10.50, -6.30, wy - 0.15, wy + 0.15, 5.40, 8.40, mat_idx=m_sand_dark, rise_towards_high=True)
+    # -------------------------------------------------------------------------
+    # 5. Hai Đài Obelisk Phía Trước Cổng (x = -46.5, y = ±8.5, cao 11.5m)
+    # -------------------------------------------------------------------------
+    for sy in [-1.0, 1.0]:
+        ox, oy = -46.5, sy * 8.50
+        # Bệ 2 cấp
+        add_box(bm, (ox, oy, 0.35), (2.70, 2.70, 0.70), mat_idx=m_sand_dark)
+        add_box(bm, (ox, oy, 1.15), (2.10, 2.10, 0.90), mat_idx=m_pillar)
+        # Thân tháp bút thuôn nhọn (z = 1.60 .. 9.80)
+        add_box(bm, (ox, oy, 5.70), (1.35, 1.35, 8.20), mat_idx=m_sand_trim, top_scale=(0.64, 0.64))
+        # Chỉ cổ phát sáng trước mũi vàng
+        add_box(bm, (ox, oy, 9.85), (0.92, 0.92, 0.25), mat_idx=m_rune)
+        # Mũi chóp vàng Obelisk (z = 9.98 .. 11.50)
+        o_sw = (ox - 0.43, oy - 0.43, 9.98)
+        o_se = (ox + 0.43, oy - 0.43, 9.98)
+        o_ne = (ox + 0.43, oy + 0.43, 9.98)
+        o_nw = (ox - 0.43, oy + 0.43, 9.98)
+        o_top = (ox, oy, 11.50)
+        _add_tri_outward(bm, o_sw, o_se, o_top, m_gold)
+        _add_tri_outward(bm, o_se, o_ne, o_top, m_gold)
+        _add_tri_outward(bm, o_ne, o_nw, o_top, m_gold)
+        _add_tri_outward(bm, o_nw, o_sw, o_top, m_gold)
 
     mesh = bpy.data.meshes.new("PyramidSteppedShell")
     bm.to_mesh(mesh)
@@ -978,6 +1053,14 @@ def build_pyramid_stepped_shell(filepath):
 def main():
     kit_dir = os.path.dirname(os.path.abspath(__file__))
     print(f"Building desert v3 architecture models into: {kit_dir}")
+
+    cli_args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    only_pyramid = "--only-pyramid" in cli_args
+
+    if only_pyramid:
+        build_pyramid_stepped_shell(os.path.join(kit_dir, "pyramid_stepped_shell.glb"))
+        print("PYRAMID MODEL REGENERATED SUCCESSFULLY!")
+        return
 
     build_adobe_house_1f(os.path.join(kit_dir, "adobe_house_1f.glb"))
     build_adobe_house_2f(os.path.join(kit_dir, "adobe_house_2f.glb"))

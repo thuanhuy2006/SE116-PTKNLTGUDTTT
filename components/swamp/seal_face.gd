@@ -157,8 +157,11 @@ func _run_queue() -> void:
 		_cam.make_current()
 		# HUD vẫn chạy trong lúc màn dừng (dòng thông báo hiện / tắt đúng giờ)
 		for h in get_tree().get_nodes_in_group("hud"):
-			huds[h] = h.process_mode
-			h.process_mode = Node.PROCESS_MODE_ALWAYS
+			# HudHost (group "hud") + GameHud nó điều khiển (dòng thông báo hiện trên GameHud)
+			for n: Variant in [h, h.get("hud") if "hud" in h else null]:
+				if n is Node and not huds.has(n):
+					huds[n] = (n as Node).process_mode
+					(n as Node).process_mode = Node.PROCESS_MODE_ALWAYS
 	while not _queue.is_empty():
 		var i: int = _queue.pop_front()
 		await _place_one(i, cut)

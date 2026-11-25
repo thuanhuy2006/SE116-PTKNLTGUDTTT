@@ -85,6 +85,13 @@ const EXPECTED_SCENES: Array[String] = [
 	"arena_dry_bones.tscn",
 	"arena_horned_skull.tscn",
 	"arena_crossed_spears.tscn",
+	# Oasis Lake Kit
+	"oasis_reed_clump.tscn",
+	"oasis_water_lily_patch.tscn",
+	"oasis_date_palm_cluster.tscn",
+	"oasis_shore_rocks.tscn",
+	"oasis_floating_crates.tscn",
+	"oasis_floating_plank.tscn",
 ]
 
 

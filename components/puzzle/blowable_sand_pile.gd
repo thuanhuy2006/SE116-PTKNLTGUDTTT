@@ -33,6 +33,16 @@ func _ready() -> void:
 		if get_node_or_null("Visuals") == null:
 			_build_visuals()
 		return
+	if not restore_on_reset and SaveManager.is_cleared(self):
+		is_blown = true
+		collision_layer = 0
+		var col0 := get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if col0 != null:
+			col0.disabled = true
+		var vis0 := get_node_or_null("Visuals") as Node3D
+		if vis0 != null:
+			vis0.visible = false
+		return
 	if not is_in_group(&"tail_hittable"):
 		add_to_group(&"tail_hittable")
 	if not is_in_group(&"wind_pushable"):
@@ -197,6 +207,8 @@ func blow_away() -> void:
 	if is_blown:
 		return
 	is_blown = true
+	if not restore_on_reset:
+		SaveManager.mark_cleared(self)
 	collision_layer = 0
 
 	var col := get_node_or_null("CollisionShape3D") as CollisionShape3D

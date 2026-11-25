@@ -58,6 +58,14 @@ func _ready() -> void:
 		_rebuild()
 	if Engine.is_editor_hint():
 		return
+	if SaveManager.is_cleared(self):
+		is_destroyed = true
+		if _shape != null:
+			_shape.set_deferred("disabled", true)
+		if _visual != null:
+			_visual.visible = false
+		destroyed.emit.call_deferred()
+		return
 	add_to_group("tail_hittable")
 	add_to_group("weapon_obstacle")
 
@@ -204,6 +212,7 @@ func break_pile(origin: Vector3, power: float = 1.0) -> void:
 	if is_destroyed or Engine.is_editor_hint():
 		return
 	is_destroyed = true
+	SaveManager.mark_cleared(self)
 	if _shape != null:
 		_shape.set_deferred("disabled", true)
 	remove_from_group("tail_hittable")

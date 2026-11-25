@@ -56,6 +56,14 @@ func _ready() -> void:
 	_area.monitoring = false
 	add_child(_area)
 	Vis.shape(_area, Vis.box_shape(Vector3(width, 2.4, 1.8)), Vector3(0, 1.3, 0))
+	if SaveManager.is_cleared(self):
+		is_cut = true
+		is_on = true
+		_shape.set_deferred("disabled", true)
+		_area.set_deferred("monitorable", false)
+		for s in _strands:
+			s.visible = false
+		cut.emit.call_deferred()
 
 
 func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
@@ -63,6 +71,7 @@ func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 		return
 	is_cut = true
 	is_on = true
+	SaveManager.mark_cleared(self)
 	_shape.set_deferred("disabled", true)
 	_area.set_deferred("monitorable", false)
 	var hx := to_local(from).x

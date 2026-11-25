@@ -13,6 +13,11 @@ var fails := 0
 
 
 func _initialize() -> void:
+	# SaveManager nhớ vật đã phá / đã chém theo đường dẫn node (dây leo…) – xóa để mỗi lần chạy test bắt đầu từ đầu
+	var sm := get_root().get_node_or_null("SaveManager")
+	if sm:
+		sm.call("set_value", "progress_world", "cleared_nodes", [])
+		sm.call("set_value", "progress_world", "node_states", {})
 	lvl = load("res://levels/swamp/swamp.tscn").instantiate()
 	get_root().add_child(lvl)
 	p = lvl.get("player")

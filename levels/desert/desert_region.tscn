@@ -78,7 +78,8 @@
 [ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="53_6outy"]
 [ext_resource type="PackedScene" uid="uid://c1x5gjcnx6gva" path="res://assets/models/puzzles/desert/desert_obstacle_block.glb" id="53_eoq6s"]
 [ext_resource type="PackedScene" uid="uid://lgc8hhgkmemr" path="res://assets/models/puzzles/desert/desert_reset_pedestal.glb" id="54_3sawy"]
-[ext_resource type="Script" uid="uid://dbelvhw6os04o" path="res://ui/forest_hud.gd" id="54_85v5j"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="73_hudui"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="75_hudhost"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/ancient_rope_bridge.tscn" id="56_7edw8"]
 [ext_resource type="PackedScene" uid="uid://w1kgmpgjh3n8" path="res://assets/models/puzzles/desert/desert_reflector_block.glb" id="56_kps3x"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/blast_rock_pile.tscn" id="57_5iasi"]
@@ -5022,7 +5023,13 @@ script = ExtResource("53_6outy")
 shape = SubResource("BoxShape3D_74vn3")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=192392157]
-script = ExtResource("54_85v5j")
+
+[node name="GameHud" parent="HUD" unique_id=1142537691 instance=ExtResource("73_hudui")]
+
+[node name="HudHost" type="Node" parent="." unique_id=1907334782 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("75_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Bullets" type="Node3D" parent="." unique_id=35423076]
 
@@ -5049,6 +5056,7 @@ extra_block_height = 3.3
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("57_7fptw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.542744, 15.275322, 110.28606)
 max_health = 100
+show_passive_hud = false
 
 [node name="DesertRuinedCrates" parent="." unique_id=1420775061 instance=ExtResource("14_akiuv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 99.83991, 5.0929823, 148.65025)

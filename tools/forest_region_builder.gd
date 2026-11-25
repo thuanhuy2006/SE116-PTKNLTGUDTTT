@@ -42,7 +42,8 @@ const S_CRYSTAL := "res://components/puzzle/crystal_beam.gd"
 const S_CHASER := "res://entities/enemies/chaser_enemy.gd"
 const S_HEDGEHOG := "res://entities/enemies/hedgehog.gd"
 const S_BOSS := "res://entities/bosses/thorn_parasite.gd"
-const S_HUD := "res://ui/forest_hud.gd"
+const S_HUD_HOST := "res://ui/hud/hud_host.gd"
+const HUD_SCENE := "res://ui/hud/game_hud.tscn"
 const S_VINE := "res://entities/objects/day_night_objects/climb_vine.gd"
 const S_THORN := "res://entities/objects/day_night_objects/thorn_vine.gd"
 const S_BEETLE := "res://entities/enemies/thorn_beetle.gd"
@@ -172,10 +173,18 @@ func build(output := OUTPUT, overwrite := false) -> Error:
 	_section_boss()
 	_section_decor()
 
+	# HUD: GameHud (thụ động) + HudHost (phía game, ADR 0005) - HUD legacy đã xóa
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(load(S_HUD))
 	_add(_root, hud)
+	var game_hud: Control = load(HUD_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	game_hud.name = "GameHud"
+	_add(hud, game_hud)
+	var host := Node.new()
+	host.name = "HudHost"
+	host.set_script(load(S_HUD_HOST))
+	host.set("hud", game_hud)
+	_add(_root, host)
 
 	var spawn := Marker3D.new()
 	spawn.name = "SpawnPoint"
@@ -184,9 +193,13 @@ func build(output := OUTPUT, overwrite := false) -> Error:
 	var player: Node3D = load(PLAYER_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	player.name = "Player"
 	player.position = spawn.position
+	# Tắt HUD Nội Tại dựng sẵn của Foxy3D: gauge thứ hai của cluster đã hiển thị Nội Tại
+	player.set("show_passive_hud", false)
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
+	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
+	host.set("player", player)
 
 	DirAccess.make_dir_recursive_absolute(output.get_base_dir())
 	var packed := PackedScene.new()

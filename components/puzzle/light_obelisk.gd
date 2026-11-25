@@ -29,14 +29,18 @@ func _ready() -> void:
 	if _crystal != null:
 		_mat = StandardMaterial3D.new()
 		_crystal.material_override = _mat
+	if latch_when_lit and SaveManager.is_cleared(self):
+		_latched = true
+		is_on = true
 	_update_visual()
 
 
 func receive_beam(is_night_beam: bool) -> void:
 	if any_time or (is_night_beam == require_night):
 		_lit_timer = hold_grace_time
-		if latch_when_lit:
+		if latch_when_lit and not _latched:
 			_latched = true
+			SaveManager.mark_cleared(self)
 
 
 func _physics_process(delta: float) -> void:

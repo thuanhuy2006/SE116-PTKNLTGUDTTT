@@ -20,6 +20,10 @@ func _ready() -> void:
 		var b := get_node(p) as Bell
 		_bells.append(b)
 		b.rung.connect(_on_rung)
+	if SaveManager.is_cleared(self):
+		is_on = true
+		_progress = _bells.size()
+		solved.emit.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
@@ -39,6 +43,7 @@ func _on_rung(b: Bell) -> void:
 		_progress += 1
 		if _progress == _bells.size():
 			is_on = true
+			SaveManager.mark_cleared(self)
 			for x in _bells:
 				x.flash(Color(0.4, 1.0, 0.5))
 			solved.emit()

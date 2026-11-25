@@ -147,12 +147,18 @@ static var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	var old_vis := get_node_or_null("Visual")
+	if old_vis != null:
+		remove_child(old_vis)
+		old_vis.free()
 	if Engine.is_editor_hint():
 		# Trong editor chỉ dựng hình để nhìn thấy khi thiết kế màn
 		set_physics_process(false)
 		visual = Node3D.new()
+		visual.name = "Visual"
 		add_child(visual)
 		body_pivot = Node3D.new()
+		body_pivot.name = "Body"
 		visual.add_child(body_pivot)
 		if not _build_model():
 			_build_visual()
@@ -696,6 +702,8 @@ func _move(want: Vector3, delta: float) -> void:
 			velocity.y -= gravity * delta
 		elif velocity.y < 0.0:
 			velocity.y = 0.0
+	if knockback_immune:
+		_knock = Vector3.ZERO
 	if _knock.length_squared() > 0.01:
 		velocity.x = _knock.x
 		velocity.z = _knock.z

@@ -105,10 +105,18 @@ func build(output := OUTPUT) -> Error:
 	ds.name = "DebugStart"
 	ds.set_script(load("res://components/swamp/swamp_debug_start.gd"))
 	_add(_gp, ds)
+	# HUD: GameHud (thụ động) + HudHost (phía game, ADR 0005) – như ForestMainBuilder
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(load(ForestMainBuilder.S_HUD))
 	_add(_root, hud)
+	var game_hud: Control = load(ForestMainBuilder.HUD_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	game_hud.name = "GameHud"
+	_add(hud, game_hud)
+	var host := Node.new()
+	host.name = "HudHost"
+	host.set_script(load(ForestMainBuilder.S_HUD_HOST))
+	host.set("hud", game_hud)
+	_add(_root, host)
 	var spawn := Marker3D.new()
 	spawn.name = "SpawnPoint"
 	# Foxy bắt đầu trên bè (trận bè mở màn)
@@ -118,9 +126,15 @@ func build(output := OUTPUT) -> Error:
 	player.name = "Player"
 	player.position = spawn.position
 	player.set("max_health", 100)
+	# Tắt HUD Nội Tại dựng sẵn của Foxy3D: gauge thứ hai của GameHud đã hiển thị Nội Tại
+	player.set("show_passive_hud", false)
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
+	# hết máu trong map = chơi lại map từ đầu (Level.restart_on_death, restart_scene trống)
+	_root.set("restart_on_death", true)
+	_root.set("complete_message", "Hoàn thành khu Đầm lầy! Hệ sinh thái đã hồi sinh.")
+	host.set("player", player)
 	var packed := PackedScene.new()
 	var err := packed.pack(_root)
 	if err == OK:

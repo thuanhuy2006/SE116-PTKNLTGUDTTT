@@ -1,0 +1,208 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/options/keybind_overlay.gd" id="1_overlay"]
+[ext_resource type="PackedScene" path="res://ui/options/keybind_row.tscn" id="2_row"]
+[ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="3_secondary"]
+[ext_resource type="PackedScene" path="res://ui/components/primary_action_button.tscn" id="4_primary"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 28.0
+content_margin_top = 28.0
+content_margin_right = 28.0
+content_margin_bottom = 28.0
+bg_color = Color(0.12, 0.17, 0.14, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.91, 0.75, 0.48, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 3)
+
+[node name="KeybindOverlay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_overlay")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0, 0, 0, 0.55)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.75, 0.48, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 32
+text = "Đổi phím"
+horizontal_alignment = 1
+
+[node name="Tip" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.8, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "Bấm vào ô phím rồi nhấn phím hoặc nút chuột mới. Esc để hủy."
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(540, 340)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Pad" type="MarginContainer" parent="Center/Panel/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_right = 22
+
+[node name="Rows" type="VBoxContainer" parent="Center/Panel/Content/Scroll/Pad"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Up" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"up"
+title = "Đi lên"
+
+[node name="Down" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"down"
+title = "Đi xuống"
+
+[node name="Left" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"left"
+title = "Sang trái"
+
+[node name="Right" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"right"
+title = "Sang phải"
+
+[node name="Jump" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"jump"
+title = "Nhảy"
+
+[node name="Attack" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"attack"
+title = "Đánh thường"
+
+[node name="Dash" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"dash"
+title = "Lướt / né"
+
+[node name="SkillE" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"skill_e"
+title = "Skill"
+
+[node name="Ultimate" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"ultimate"
+title = "Ultimate"
+
+[node name="TimeSwitch" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"time_switch"
+title = "Đổi ngày / đêm"
+
+[node name="Interact" parent="Center/Panel/Content/Scroll/Pad/Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+action = &"interact"
+title = "Tương tác"
+
+[node name="FixedWeapons" type="HBoxContainer" parent="Center/Panel/Content/Scroll/Pad/Rows"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Center/Panel/Content/Scroll/Pad/Rows/FixedWeapons"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Đổi vũ khí: Kiếm / Quạt / Súng / Búa"
+
+[node name="Key" type="Label" parent="Center/Panel/Content/Scroll/Pad/Rows/FixedWeapons"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.65, 0.26, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "1 / 2 / 3 / 4"
+horizontal_alignment = 2
+
+[node name="FixedPause" type="HBoxContainer" parent="Center/Panel/Content/Scroll/Pad/Rows"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Center/Panel/Content/Scroll/Pad/Rows/FixedPause"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Tạm dừng"
+
+[node name="Key" type="Label" parent="Center/Panel/Content/Scroll/Pad/Rows/FixedPause"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.65, 0.26, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Esc"
+horizontal_alignment = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Reset" parent="Center/Panel/Content/Buttons" instance=ExtResource("3_secondary")]
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Khôi phục mặc định"
+
+[node name="Done" parent="Center/Panel/Content/Buttons" instance=ExtResource("4_primary")]
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Xong"

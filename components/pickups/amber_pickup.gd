@@ -28,6 +28,10 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		_build_visuals()
 		return
+	if not pop_out and SaveManager.is_cleared(self):
+		_taken = true
+		queue_free()
+		return
 	collision_layer = 0
 	collision_mask = 0xFFFF
 	monitoring = true
@@ -87,7 +91,12 @@ func _on_body(b: Node3D) -> void:
 
 func _collect() -> void:
 	_taken = true
+	if not pop_out:
+		SaveManager.mark_cleared(self)
 	total += amount
+	var sm := get_tree().root.get_node_or_null("SaveManager")
+	if sm:
+		sm.call("set_value", "progress", "amber", total)
 	collected.emit(amount)
 	get_tree().call_group("hud", "add_amber", amount, total)
 	var t := create_tween().set_parallel()

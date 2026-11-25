@@ -78,11 +78,18 @@ func build(output := OUTPUT) -> Error:
 	goal.add_child(gcs)
 	goal.position = BOSS_POS + Vector3.UP
 	_add(gp, goal)
-	# HUD (JungleHud – có thanh máu boss)
+	# HUD: GameHud (có thanh máu boss) + HudHost (ADR 0005) - HUD legacy đã xóa
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(load(ForestMainBuilder.S_HUD))
 	_add(_root, hud)
+	var game_hud: Control = load(ForestMainBuilder.HUD_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	game_hud.name = "GameHud"
+	_add(hud, game_hud)
+	var host := Node.new()
+	host.name = "HudHost"
+	host.set_script(load(ForestMainBuilder.S_HUD_HOST))
+	host.set("hud", game_hud)
+	_add(_root, host)
 	# Vùng kích hoạt trận (lõi sàn)
 	var arena := Area3D.new()
 	arena.name = "BossArena"
@@ -100,7 +107,7 @@ func build(output := OUTPUT) -> Error:
 	var gates: Array[NodePath] = [arena.get_path_to(gate)]
 	arena.set("gates", gates)
 	arena.set("goal", arena.get_path_to(goal))
-	arena.set("hud", arena.get_path_to(hud))
+	arena.set("hud", arena.get_path_to(game_hud))
 	arena.set("camera_zoom", 1.35)
 	# Người chơi
 	var spawn := Marker3D.new()
@@ -111,9 +118,13 @@ func build(output := OUTPUT) -> Error:
 	player.name = "Player"
 	player.position = spawn.position
 	player.set("max_health", 100)
+	# Tắt HUD Nội Tại dựng sẵn của Foxy3D: gauge thứ hai của cluster đã hiển thị Nội Tại
+	player.set("show_passive_hud", false)
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
+	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
+	host.set("player", player)
 	# chết trong màn boss = thua màn: chơi lại map rừng từ đầu (điểm lưu trước boss bị xóa)
 	_root.set("restart_on_death", true)
 	_root.set("restart_scene", "res://levels/forest/forest.tscn")

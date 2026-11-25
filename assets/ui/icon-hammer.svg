@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <mask id="hammer-cutout">
+      <rect width="128" height="128" fill="#FFFFFF" />
+      <!-- Hammerhead Face Chamfer Slits -->
+      <g stroke="#000000" stroke-width="2" transform="rotate(45 78 50)">
+        <line x1="56" y1="30" x2="56" y2="70" />
+        <line x1="100" y1="30" x2="100" y2="70" />
+        <polygon points="78,38 86,50 78,62 70,50" fill="none" />
+      </g>
+      <!-- Shaft Grip Grooves -->
+      <g stroke="#000000" stroke-width="2">
+        <line x1="33" y1="89" x2="39" y2="95" />
+        <line x1="27" y1="95" x2="33" y2="101" />
+      </g>
+    </mask>
+  </defs>
+
+  <g fill="#0F2544" mask="url(#hammer-cutout)">
+    <!-- Long Reinforced Shaft -->
+    <polygon points="21,101 86,36 92,42 27,107" />
+    <!-- Spiked Pommel Cap -->
+    <polygon points="15,113 21,98 30,107" />
+    <!-- Massive Fantasy Sledgehammer Head -->
+    <g transform="rotate(45 78 50)">
+      <!-- Main Beveled Block -->
+      <polygon points="48,34 56,28 100,28 108,34 108,66 100,72 56,72 48,66" />
+      <!-- Flared Striking Faces -->
+      <rect x="43" y="36" width="5" height="28" rx="1.5" />
+      <rect x="108" y="36" width="5" height="28" rx="1.5" />
+      <!-- Top Crown Spike and Collar -->
+      <polygon points="70,28 78,16 86,28" />
+      <rect x="68" y="72" width="20" height="6" rx="1" />
+    </g>
+  </g>
+</svg>

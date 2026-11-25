@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/puzzle/aqueduct_rotatable_trough.gd" id="1_0nnby"]
+[ext_resource type="Script" path="res://components/puzzle/aqueduct_tier_spec.gd" id="2_cdjuh"]
+
+[sub_resource type="Resource" id="aqv4_mod_hub_rot"]
+resource_local_to_scene = true
+resource_name = "AqTierV3_ModHubDefault"
+script = ExtResource("2_cdjuh")
+
+[node name="AqueductRotatableTrough" type="StaticBody3D" unique_id=211377242]
+script = ExtResource("1_0nnby")
+tiers = Array[ExtResource("2_cdjuh")]([SubResource("aqv4_mod_hub_rot")])

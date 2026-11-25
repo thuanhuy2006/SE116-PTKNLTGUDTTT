@@ -1006,17 +1006,20 @@ func _capture_and_pin_enemies_in_aoe() -> void:
 	for enemy: Node3D in enemies:
 		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
 			continue
+		var immune := foxy.has_method("is_enemy_knockback_immune") and bool(foxy.call("is_enemy_knockback_immune", enemy))
 		var id := enemy.get_instance_id()
 		if not _trapped_enemies.has(id):
 			_trapped_enemies[id] = {
 				"pos": enemy.global_position,
 				"physics_proc": enemy.is_physics_processing(),
 				"proc": enemy.is_processing(),
+				"immune": immune,
 			}
-			enemy.set_physics_process(false)
-			enemy.set_process(false)
+			if not immune:
+				enemy.set_physics_process(false)
+				enemy.set_process(false)
 
-	# Giữ mọi quái đã bị hút/dính trong vùng đứng yên tại chỗ cho tới khi tổng kết xong sát thương
+	# Giữ mọi quái thường đã bị hút/dính trong vùng đứng yên tại chỗ cho tới khi tổng kết xong sát thương
 	for id: int in _trapped_enemies.keys():
 		if not is_instance_id_valid(id):
 			continue
@@ -1027,6 +1030,8 @@ func _capture_and_pin_enemies_in_aoe() -> void:
 		if enemy == null or enemy.is_queued_for_deletion():
 			continue
 		var info: Dictionary = _trapped_enemies[id]
+		if bool(info.get("immune", false)):
+			continue
 		enemy.global_position = info["pos"]
 		if enemy is CharacterBody3D:
 			(enemy as CharacterBody3D).velocity = Vector3.ZERO
@@ -1066,11 +1071,12 @@ func _deal_aoe_damage(amount: int, is_final_burst: bool) -> void:
 			if enemy.has_method("take_damage") and hurt_area == null:
 				enemy.take_damage(amount)
 
-		# Giữ nguyên vị trí đứng yên trong suốt thời gian bị dính Ultimate (nếu chưa bị xóa)
+		# Giữ nguyên vị trí đứng yên trong suốt thời gian bị dính Ultimate (nếu chưa bị xóa và không miễn nhiễm đẩy lùi)
 		if is_instance_id_valid(id) and not enemy.is_queued_for_deletion():
-			enemy.global_position = pinned_pos
-			if enemy is CharacterBody3D:
-				(enemy as CharacterBody3D).velocity = Vector3.ZERO
+			if not bool(info.get("immune", false)):
+				enemy.global_position = pinned_pos
+				if enemy is CharacterBody3D:
+					(enemy as CharacterBody3D).velocity = Vector3.ZERO
 			foxy.attack_landed.emit(enemy)
 
 

@@ -48,6 +48,10 @@ func _ready() -> void:
 	_rebuild()
 	if Engine.is_editor_hint():
 		return
+	if SaveManager.is_cleared(self):
+		is_destroyed = true
+		queue_free()
+		return
 	add_to_group("tail_hittable")
 	_setup_shot_detector()
 
@@ -218,6 +222,7 @@ func smash() -> void:
 	if is_destroyed or Engine.is_editor_hint():
 		return
 	is_destroyed = true
+	SaveManager.mark_cleared(self)
 
 	if _col_shape and is_instance_valid(_col_shape):
 		_col_shape.set_deferred("disabled", true)

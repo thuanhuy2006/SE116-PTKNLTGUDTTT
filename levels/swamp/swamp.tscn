@@ -96,8 +96,9 @@
 [ext_resource type="Shader" uid="uid://bc25crenmbnge" path="res://assets/shaders/swamp_puddle.gdshader" id="94_ia3vk"]
 [ext_resource type="PackedScene" uid="uid://tyohe72fuke1" path="res://assets/models/jungle/lotusleaf/lotus_leaf.tscn" id="95_3fytq"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/flora/lily.tscn" id="96_hb2f0"]
-[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="97_n84f6"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="98_lxygp"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="99_hudui"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="100_hudhost"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_xlfbr"]
 sky_top_color = Color(0.36, 0.42, 0.38, 1)
@@ -1162,12 +1163,18 @@ seamless = true
 resource_name = "FlowWater"
 render_priority = 0
 shader = ExtResource("29_8r3ub")
+shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 6.0
 shader_parameter/length_m = 30.0
 shader_parameter/flow_speed = 0.25
 shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.45
 shader_parameter/pixel_size = 0.0
+shader_parameter/is_lake = false
+shader_parameter/reverse_flow = false
+shader_parameter/flow_start = 0.0
+shader_parameter/flow_end = 1.0
+shader_parameter/flow_front_foam = 0.0
 shader_parameter/color_shallow = Color(0.36, 0.42, 0.26, 1)
 shader_parameter/color_mid = Color(0.24, 0.31, 0.2, 1)
 shader_parameter/color_deep = Color(0.13, 0.19, 0.14, 1)
@@ -1180,6 +1187,8 @@ shader_parameter/step_softness = 0.25
 shader_parameter/foam_depth = 0.04
 shader_parameter/start_foam = 0.0
 shader_parameter/end_foam = 0.0
+shader_parameter/start_fade = 0.0
+shader_parameter/end_fade = 0.0
 shader_parameter/streak_across = 0.35
 shader_parameter/streak_along = 0.06
 shader_parameter/streak_amount = 0.22
@@ -1226,12 +1235,18 @@ size = Vector2(200, 393)
 resource_name = "FlowWater"
 render_priority = 0
 shader = ExtResource("29_8r3ub")
+shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 6.0
 shader_parameter/length_m = 30.0
 shader_parameter/flow_speed = 0.25
 shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.45
 shader_parameter/pixel_size = 0.0
+shader_parameter/is_lake = false
+shader_parameter/reverse_flow = false
+shader_parameter/flow_start = 0.0
+shader_parameter/flow_end = 1.0
+shader_parameter/flow_front_foam = 0.0
 shader_parameter/color_shallow = Color(0.36, 0.42, 0.26, 1)
 shader_parameter/color_mid = Color(0.24, 0.31, 0.2, 1)
 shader_parameter/color_deep = Color(0.13, 0.19, 0.14, 1)
@@ -1244,6 +1259,8 @@ shader_parameter/step_softness = 0.25
 shader_parameter/foam_depth = 0.04
 shader_parameter/start_foam = 0.0
 shader_parameter/end_foam = 0.0
+shader_parameter/start_fade = 0.0
+shader_parameter/end_fade = 0.0
 shader_parameter/streak_across = 0.35
 shader_parameter/streak_along = 0.06
 shader_parameter/streak_amount = 0.22
@@ -1263,12 +1280,18 @@ shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
 resource_name = "FlowWater"
 render_priority = 0
 shader = ExtResource("29_8r3ub")
+shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 6.0
 shader_parameter/length_m = 30.0
 shader_parameter/flow_speed = 1.0
 shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.45
 shader_parameter/pixel_size = 0.0
+shader_parameter/is_lake = false
+shader_parameter/reverse_flow = false
+shader_parameter/flow_start = 0.0
+shader_parameter/flow_end = 1.0
+shader_parameter/flow_front_foam = 0.0
 shader_parameter/color_shallow = Color(0.56, 0.5, 0.33, 1)
 shader_parameter/color_mid = Color(0.45, 0.4, 0.26, 1)
 shader_parameter/color_deep = Color(0.31, 0.28, 0.18, 1)
@@ -1281,6 +1304,8 @@ shader_parameter/step_softness = 0.25
 shader_parameter/foam_depth = 0.3
 shader_parameter/start_foam = 0.0
 shader_parameter/end_foam = 0.0
+shader_parameter/start_fade = 0.0
+shader_parameter/end_fade = 0.0
 shader_parameter/streak_across = 0.35
 shader_parameter/streak_along = 0.06
 shader_parameter/streak_amount = 0.55
@@ -1338,6 +1363,8 @@ shader_parameter/rim_color = Color(0.12, 0.11, 0.08, 0.55)
 script = ExtResource("1_3u3jy")
 player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
+restart_on_death = true
+complete_message = "Hoàn thành khu Đầm lầy! Hệ sinh thái đã hồi sinh."
 
 [node name="Environment" type="Node3D" parent="." unique_id=1550061793]
 
@@ -5097,7 +5124,6 @@ metadata/emerge_from = Vector3(206, 0, 152)
 
 [node name="DebugStart" type="Node" parent="Gameplay" unique_id=745234821]
 script = ExtResource("64_pqbfn")
-start_at = 2
 
 [node name="SpawnPoint" type="Marker3D" parent="Gameplay" unique_id=1474465041]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93, 2.9, 428)
@@ -7366,9 +7392,16 @@ transform = Transform3D(-0.9785147, 0, 0.75725037, 0, 1.2373031, 0, -0.75725037,
 transform = Transform3D(-0.95312107, 0, -0.39172927, 0, 1.0304812, 0, 0.39172927, 0, -0.95312107, -7.89711, 0.02, 1.3518372)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=497898091]
-script = ExtResource("97_n84f6")
+
+[node name="GameHud" parent="HUD" unique_id=1142537692 instance=ExtResource("99_hudui")]
+
+[node name="HudHost" type="Node" parent="." unique_id=1907334783 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("100_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("98_lxygp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93, 2.9, 428)
+show_passive_hud = false
 max_health = 100
 base_movement_speed = 9.0
