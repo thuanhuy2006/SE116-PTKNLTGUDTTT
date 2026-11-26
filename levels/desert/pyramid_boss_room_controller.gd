@@ -425,9 +425,24 @@ func _on_boss_died(_enemy: ForestEnemy) -> void:
 
 	if _return_portal != null and _return_portal.has_method("activate"):
 		_return_portal.call("activate")
+	# Hạ boss = xong map Sa mạc: cổng ra Lăng Mộ giờ là ĐÍCH (về Bản đồ thế giới) thay vì quay lại Kim Tự Tháp
+	if _return_portal != null and _return_portal.has_signal("reached"):
+		_return_portal.set("auto_change_scene", false)
+		_return_portal.set("transition_message", "Rời Lăng Mộ – Sa mạc đã được giải phóng!")
+		if not _return_portal.is_connected("reached", _on_exit_after_victory):
+			_return_portal.connect("reached", _on_exit_after_victory, CONNECT_ONE_SHOT)
 
 	boss_defeated.emit()
 	get_tree().call_group("hud", "flash_message", "Đã đánh bại Pharaoh Khafra! Rương Pharaoh & Cửa Ra Lăng Mộ đã mở!", 5.0)
+
+
+## Qua cổng ra sau khi hạ Pharaoh → Level về đích (hoàn thành map Sa mạc, GameManager mở map kế)
+func _on_exit_after_victory() -> void:
+	var n: Node = self
+	while n != null and not (n is Level):
+		n = n.get_parent()
+	if n != null:
+		(n as Level)._on_goal_reached()
 
 
 func _set_doors_closed(closed: bool, animate: bool = false, ts: float = 1.0) -> void:

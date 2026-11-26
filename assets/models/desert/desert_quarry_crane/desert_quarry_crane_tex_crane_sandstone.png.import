@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dm8ae7rcwdevk"
-path="res://.godot/imported/desert_quarry_crane_tex_crane_sandstone.png-2bc8b6d2d37c0c02c58b536ec07f6040.ctex"
+path.s3tc="res://.godot/imported/desert_quarry_crane_tex_crane_sandstone.png-2bc8b6d2d37c0c02c58b536ec07f6040.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "34724914213862d1c5eca0b5cd512d17"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_quarry_crane/desert_quarry_crane_tex_crane_sandstone.png"
-dest_files=["res://.godot/imported/desert_quarry_crane_tex_crane_sandstone.png-2bc8b6d2d37c0c02c58b536ec07f6040.ctex"]
+dest_files=["res://.godot/imported/desert_quarry_crane_tex_crane_sandstone.png-2bc8b6d2d37c0c02c58b536ec07f6040.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

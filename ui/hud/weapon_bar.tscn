@@ -2,17 +2,21 @@
 
 [ext_resource type="Script" uid="uid://dpxy2x4gr5lk4" path="res://ui/hud/weapon_bar.gd" id="1_bar"]
 [ext_resource type="PackedScene" path="res://ui/hud/weapon_slot.tscn" id="2_slot"]
+[ext_resource type="Texture2D" uid="uid://xu3xl6c0ed25" path="res://assets/ui/icon-sword.svg" id="3_sword"]
+[ext_resource type="Texture2D" uid="uid://82jblqr712fh" path="res://assets/ui/icon-fan.svg" id="4_fan"]
+[ext_resource type="Texture2D" uid="uid://b5b7sk3g1h27t" path="res://assets/ui/icon-gun.svg" id="5_gun"]
+[ext_resource type="Texture2D" uid="uid://b2xttlbiq6esh" path="res://assets/ui/icon-hammer.svg" id="6_hammer"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_normal"]
-bg_color = Color(0, 0, 0, 0.5)
+bg_color = Color(0.772549, 0.803922, 0.847059, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 1, 1, 0.25)
+border_color = Color(0.533333, 0.533333, 0.533333, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_active"]
-bg_color = Color(0, 0, 0, 0.5)
+bg_color = Color(0.909804, 0.929412, 0.952941, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -22,8 +26,8 @@ border_color = Color(1, 1, 1, 1)
 [node name="WeaponBar" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_right = 64.0
-offset_bottom = 292.0
+offset_right = 63.99972
+offset_bottom = 291.99888
 mouse_filter = 2
 script = ExtResource("1_bar")
 
@@ -40,29 +44,33 @@ theme_override_constants/separation = 12
 
 [node name="SlotSword" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(63.99972, 63.99972)
 theme_override_styles/panel = SubResource("StyleBoxFlat_bar_active")
+icon = ExtResource("3_sword")
 normal_style = SubResource("StyleBoxFlat_bar_normal")
 active_style = SubResource("StyleBoxFlat_bar_active")
 active = true
 
 [node name="SlotFan" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(63.99972, 63.99972)
 weapon_name = "Fan"
+icon = ExtResource("4_fan")
 normal_style = SubResource("StyleBoxFlat_bar_normal")
 active_style = SubResource("StyleBoxFlat_bar_active")
 
 [node name="SlotGun" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(63.99972, 63.99972)
 weapon_name = "Gun"
+icon = ExtResource("5_gun")
 normal_style = SubResource("StyleBoxFlat_bar_normal")
 active_style = SubResource("StyleBoxFlat_bar_active")
 
 [node name="SlotHammer" parent="Slots" instance=ExtResource("2_slot")]
 layout_mode = 2
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(63.99972, 63.99972)
 weapon_name = "Hammer"
+icon = ExtResource("6_hammer")
 normal_style = SubResource("StyleBoxFlat_bar_normal")
 active_style = SubResource("StyleBoxFlat_bar_active")

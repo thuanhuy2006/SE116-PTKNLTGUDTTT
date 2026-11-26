@@ -59,6 +59,8 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export var knockback_strength := 6.0
 ## Chưa kích hoạt: ẩn, không xử lý (đợt quái của đấu trường, quái ban đêm)
 @export var start_active := true
+## Lực tách khỏi quái khác đứng chồng lên nhau (m/s ở mức chồng hoàn toàn); 0 = tắt
+@export var separation_strength := 5.0
 ## Tối ưu: Foxy ở xa hơn bấy nhiêu mét và quái đang đứng / tuần tra thì quái "ngủ" (bỏ qua vật lý, AI).
 ## 0 = không bao giờ ngủ
 @export var sleep_distance := 34.0
@@ -715,7 +717,49 @@ func _move(want: Vector3, delta: float) -> void:
 		velocity.z = cur.z
 		if h.length_squared() > 0.01:
 			face(h)
+	if separation_strength > 0.0:
+		_apply_separation()
 	move_and_slide()
+
+
+static var _sep_frame := -1
+static var _sep_list: Array = []
+
+
+## Tách khỏi quái khác đang đứng chồng lên nhau (quái không va chạm nhau – tránh kẹt đội hình nhưng không để dính
+## làm một): bỏ phần vận tốc đi vào con kia + đẩy ra, mạnh dần khi càng chồng sâu; quái khác tầng (bay / dưới vực) bỏ qua.
+func _apply_separation() -> void:
+	var fr := Engine.get_physics_frames()
+	if fr != _sep_frame:
+		_sep_frame = fr
+		_sep_list = get_tree().get_nodes_in_group("enemy")
+	var push := Vector3.ZERO
+	var v := Vector3(velocity.x, 0, velocity.z)
+	for o in _sep_list:
+		if o == self or not is_instance_valid(o) or not (o is ForestEnemy):
+			continue
+		var e := o as ForestEnemy
+		if not e.active or e.state == State.DEAD:
+			continue
+		var dv := global_position - e.global_position
+		if absf(dv.y) > 1.5:
+			continue
+		dv.y = 0.0
+		var r := body_radius() + e.body_radius() + 0.3
+		var l := dv.length()
+		if l >= r:
+			continue
+		if l < 0.01:
+			dv = Vector3(cos(get_instance_id() % 628 * 0.01), 0, sin(get_instance_id() % 628 * 0.01))
+			l = 0.01
+		var n := dv / l
+		var into := v.dot(n)
+		if into < 0.0:
+			v -= n * into
+		push += n * sqrt((r - l) / r)
+	v += push * separation_strength
+	velocity.x = v.x
+	velocity.z = v.z
 
 
 ## Quái đi bộ có trọng lực; quái bay ghi đè = false

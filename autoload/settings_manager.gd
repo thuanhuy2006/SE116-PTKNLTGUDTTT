@@ -15,7 +15,11 @@ const REBINDABLE: Array = [
 	["interact", "Tương tác"],
 ]
 ## Phím cố định (không qua Input Map) – chỉ để hiện trong danh sách điều khiển.
-const FIXED_KEYS: Array = [["1 / 2 / 3 / 4", "Đổi vũ khí: Kiếm / Quạt / Súng / Búa"], ["Esc", "Tạm dừng"]]
+const FIXED_KEYS: Array = [
+	["1 / 2 / 3 / 4", "Đổi vũ khí: Kiếm / Quạt / Súng / Búa"],
+	["Tab / B", "Túi nguyên liệu (Inventory)"],
+	["Esc", "Tạm dừng / Đóng bảng"],
+]
 
 const MOUSE_NAMES := {
 	MOUSE_BUTTON_LEFT: "Chuột trái", MOUSE_BUTTON_RIGHT: "Chuột phải", MOUSE_BUTTON_MIDDLE: "Chuột giữa",

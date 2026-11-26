@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/options/options_panel.gd" id="1_panel"]
+[ext_resource type="PackedScene" path="res://ui/components/labeled_slider.tscn" id="2_slider"]
+[ext_resource type="PackedScene" path="res://ui/components/toggle_row.tscn" id="3_toggle"]
+[ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="4_secondary"]
+[ext_resource type="PackedScene" path="res://ui/components/primary_action_button.tscn" id="5_primary"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 28.0
+content_margin_top = 28.0
+content_margin_right = 28.0
+content_margin_bottom = 28.0
+bg_color = Color(0.12, 0.17, 0.14, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.91, 0.75, 0.48, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+shadow_offset = Vector2(0, 3)
+
+[node name="OptionsPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(540, 0)
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+script = ExtResource("1_panel")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.75, 0.48, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 34
+text = "Cài đặt"
+horizontal_alignment = 1
+
+[node name="Music" parent="Content" instance=ExtResource("2_slider")]
+layout_mode = 2
+title = "Nhạc nền"
+value = 80.0
+
+[node name="Sfx" parent="Content" instance=ExtResource("2_slider")]
+layout_mode = 2
+title = "Hiệu ứng âm thanh"
+value = 80.0
+
+[node name="Shake" parent="Content" instance=ExtResource("2_slider")]
+layout_mode = 2
+title = "Độ rung màn hình"
+value = 100.0
+
+[node name="Fullscreen" parent="Content" instance=ExtResource("3_toggle")]
+layout_mode = 2
+title = "Toàn màn hình"
+
+[node name="KeysButton" parent="Content" instance=ExtResource("4_secondary")]
+custom_minimum_size = Vector2(460, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Đổi phím"
+
+[node name="DoneButton" parent="Content" instance=ExtResource("5_primary")]
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 24
+text = "Xong"

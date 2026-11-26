@@ -1,3 +1,4 @@
+@tool
 class_name GaugeWidget
 extends Control
 
@@ -6,15 +7,16 @@ extends Control
 ## nhấp nháy trong thời gian ân hạn (delay_ms) rồi rút về trong damage_drain_duration giây.
 ## THỤ ĐỘNG: chỉ nhận giá trị qua `set_value(current, max_val)`, không nhóm, không gameplay,
 ## không phát signal. Kích thước do chủ sở hữu đặt; viền + cỡ chữ readout tự suy ra từ chiều
-## cao của chính widget (plan §Sizing: border = h/12, font = h/2 — 2/24 theo số 1080p).
-## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect) → Value(Label),
-## thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng viền để không che viền.
-## Đặc tả nguồn: brain/HUD_plan.md §"GaugeWidget" + §"Damage animation contract".
+## cao của chính widget: border = h/12, font = h/2 — 2/24 theo số 1080p.
+## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect) → Value(Label)
+## → BorderOverlay(Panel), thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng viền để
+## không che viền, còn BorderOverlay vẽ lại đường viền bo mép phải đè lên khi đầy.
+## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
 ##        --path . --script res://tests/gauge_widget_autotest.gd
 
 ## Sàn alpha của phase nhấp nháy trong thời gian ân hạn: DamageFill chớp 1.0 ↔ giá trị này
-## (plan §"Damage animation contract": blink 1.0 ↔ 0.35).
+## (blink 1.0 ↔ 0.35).
 const BLINK_ALPHA_LOW := 0.35
 ## Nửa chu kỳ nhấp nháy (giây): mỗi bước 1.0 → 0.35 hoặc 0.35 → 1.0 kéo dài đúng thời lượng này.
 const BLINK_HALF_PERIOD := 0.08
@@ -51,14 +53,28 @@ const BLINK_HALF_PERIOD := 0.08
 		if not v:
 			_cut_indicator()
 
-@export var damage_animation_delay_ms: int = 500
-## Thời gian rút chỉ báo về giá trị thời gian hiện tại (giây): đỉnh chỉ báo thu hẹp mượt.
-@export var damage_drain_duration: float = 0.5
+## Thời gian ân hạn trước khi rút chỉ báo (ms). Setter chỉ chặn số âm — export này không có
+## hình dạng tĩnh nên không có gì để nạp lại vào preview.
+@export var damage_animation_delay_ms: int = 500:
+	set(v):
+		damage_animation_delay_ms = maxi(0, v)
+## Thời gian rút chỉ báo về giá trị thời gian hiện tại (giây): đỉnh chỉ báo thu hẹp mượt. Setter
+## chặn số âm để tween không chạy ngược.
+@export var damage_drain_duration: float = 0.5:
+	set(v):
+		damage_drain_duration = maxf(0.0, v)
 
-## Giá trị xem trước trong editor. Runtime luôn đi qua set_value() — con đường dữ liệu duy nhất
-## (plan §"Godot idiom conflicts and decisions" #12), nên đây là export thường (không setter).
-@export var value: float = 100.0
-@export var max_value: float = 100.0
+## Giá trị xem trước trong editor. Runtime luôn đi qua set_value() — con đường dữ liệu duy nhất.
+## Setter chỉ nạp lại hình học + readout, không chạy hoạt ảnh, để sửa số trong inspector thấy
+## ngay trạng thái tĩnh.
+@export var value: float = 100.0:
+	set(v):
+		value = v
+		_apply_preview_value()
+@export var max_value: float = 100.0:
+	set(v):
+		max_value = v
+		_apply_preview_value()
 
 @export var show_value: bool = true:
 	set(v):
@@ -75,6 +91,18 @@ const BLINK_HALF_PERIOD := 0.08
 		full_fill_color = v
 		_apply_fill_color()
 
+## Phần đầu thanh bị che phía sau avatar (canvas units); > 0 ánh xạ tiến độ và chữ vào phần lộ.
+@export var leading_inset: float = 0.0:
+	set(v):
+		leading_inset = maxf(0.0, v)
+		_refresh()
+
+## Bán kính bo góc mép phải (canvas units); 0 giữ góc vuông.
+@export var right_corner_radius: float = 0.0:
+	set(v):
+		right_corner_radius = maxf(0.0, v)
+		_refresh()
+
 ## Đỉnh chỉ báo mất máu (giá trị trước cú mất gần nhất). Idle/ẩn khi == value.
 var _damage_value := 100.0
 var _blink_tween: Tween
@@ -85,6 +113,7 @@ var _drain_tween: Tween
 @onready var _damage_fill: ColorRect = $DamageFill
 @onready var _fill: ColorRect = $Fill
 @onready var _value_label: Label = $Value
+@onready var _border_overlay: Panel = $BorderOverlay
 
 
 func _ready() -> void:
@@ -126,18 +155,50 @@ func _refresh() -> void:
 	_update_fill_geometry()
 
 
+## Nạp value/max_value vào hình học + readout mà không chạy hoạt ảnh mất máu. Chỉ chạy trong
+## editor: đây là export xem trước, còn runtime luôn đi qua set_value(). set_value ghi trực
+## tiếp value/max_value, nên setter tương ứng bỏ qua khi không ở editor để không nạp lại
+## _damage_value và hủy tween giữa chừng.
+func _apply_preview_value() -> void:
+	if not is_node_ready() or not Engine.is_editor_hint():
+		return
+	_damage_value = value
+	_kill_tweens()
+	_commit_display()
+	_update_fill_geometry()
+
+
 func _update_fill_geometry() -> void:
-	var border := _border_width()
-	var inner := size.x - 2.0 * border
+	var border := float(_border_width())
 	var height := maxf(0.0, size.y - 2.0 * border)
 	var value_frac := _fraction(value)
 	var damage_frac := _fraction(_damage_value)
+	if leading_inset <= 0.0:
+		var inner := maxf(0.0, size.x - 2.0 * border)
+		_fill.position = Vector2(border, border)
+		_fill.size = Vector2(inner * value_frac, height)
+		var left := border + inner * value_frac
+		var right := border + inner * maxf(value_frac, damage_frac)
+		_damage_fill.position = Vector2(left, border)
+		_damage_fill.size = Vector2(maxf(0.0, right - left), height)
+		return
+	# Khi có phần đầu bị giấu: ánh xạ 0..100% lên bề rộng lộ [exposed_left..exposed_right].
+	# Giá trị > 0 tô đặc cả đoạn giấu để mức thấp vẫn hiện ngoài mép avatar; 0 thì rỗng hẳn.
+	var exposed_left := maxf(border, leading_inset)
+	var exposed_right := maxf(exposed_left, size.x - border)
+	var exposed_width := exposed_right - exposed_left
+	var fill_right := border if value_frac <= 0.0 else exposed_left + exposed_width * value_frac
 	_fill.position = Vector2(border, border)
-	_fill.size = Vector2(inner * value_frac, height)
-	var left := border + inner * value_frac
-	var right := border + inner * maxf(value_frac, damage_frac)
-	_damage_fill.position = Vector2(left, border)
-	_damage_fill.size = Vector2(maxf(0.0, right - left), height)
+	_fill.size = Vector2(maxf(0.0, fill_right - border), height)
+	var eff := maxf(value_frac, damage_frac)
+	if eff > value_frac:
+		var dmg_left := border if value_frac <= 0.0 else fill_right
+		var dmg_right := exposed_left + exposed_width * eff
+		_damage_fill.position = Vector2(dmg_left, border)
+		_damage_fill.size = Vector2(maxf(0.0, dmg_right - dmg_left), height)
+	else:
+		_damage_fill.position = Vector2(exposed_left + exposed_width * value_frac, border)
+		_damage_fill.size = Vector2(0.0, height)
 
 
 ## Tỉ lệ chuẩn hóa trong [0, 1]; max <= 0 cho 0 (không chia cho số 0).
@@ -157,15 +218,27 @@ func _commit_display() -> void:
 func _apply_track_style() -> void:
 	if not is_node_ready():
 		return
-	# Track dựng lại từ export (style runtime-data); scene giữ stylebox xem trước cùng giá trị.
+	# Track dựng lại từ export (style runtime-data). Scene authored sẵn StyleBoxFlat cùng giá trị
+	# để đọc .tscn là thấy hình dạng; trong editor tool script thay override bằng bản dựng lại.
+	var bw := _border_width()
+	var r := maxi(0, roundi(right_corner_radius))
 	var style := StyleBoxFlat.new()
 	style.bg_color = background_color
 	style.border_color = border_color
-	style.border_width_left = _border_width()
-	style.border_width_top = _border_width()
-	style.border_width_right = _border_width()
-	style.border_width_bottom = _border_width()
+	style.border_width_left = bw
+	style.border_width_top = bw
+	style.border_width_right = bw
+	style.border_width_bottom = bw
+	style.corner_radius_top_left = 0
+	style.corner_radius_bottom_left = 0
+	style.corner_radius_top_right = r
+	style.corner_radius_bottom_right = r
 	_track.add_theme_stylebox_override("panel", style)
+	_border_overlay.visible = r > 0
+	if r > 0:
+		var overlay_style := style.duplicate() as StyleBoxFlat
+		overlay_style.draw_center = false
+		_border_overlay.add_theme_stylebox_override("panel", overlay_style)
 
 
 func _apply_value_style() -> void:
@@ -173,6 +246,8 @@ func _apply_value_style() -> void:
 		return
 	_value_label.add_theme_font_size_override("font_size", _font_size())
 	_value_label.add_theme_color_override("font_color", text_color)
+	_value_label.offset_left = leading_inset if leading_inset > 0.0 else 0.0
+	_value_label.offset_right = 0.0
 
 
 func _apply_colors() -> void:
@@ -208,7 +283,7 @@ func _font_size() -> int:
 	return maxi(1, roundi(size.y / 2.0))
 
 
-## ── Máy trạng thái hoạt ảnh mất máu (plan §"Damage animation contract") ────────
+## ── Máy trạng thái hoạt ảnh mất máu ────────────────────────────────────────────
 
 ## Tắt hoạt ảnh / hồi máu: hủy mọi tween, chỉ báo dồn về value (ẩn), alpha về 1.
 func _cut_indicator() -> void:

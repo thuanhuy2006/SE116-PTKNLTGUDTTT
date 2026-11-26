@@ -11,7 +11,8 @@ const TEX_BRICK_ROUGH := preload("res://assets/textures/desert/bricks_084_roughn
 const TEX_CRACKED := preload("res://assets/textures/desert/dirt_cracked_v3.png")
 
 const S_LEVEL_PATH := "res://scripts/level.gd"
-const S_HUD_PATH := "res://ui/jungle_hud.gd"
+const HUD_SCENE := preload("res://ui/hud/game_hud.tscn")
+const S_HUD_HOST := preload("res://ui/hud/hud_host.gd")
 const S_PLAYER_PATH := "res://entities/player_3d/foxy_3d.tscn"
 const S_KILL_PATH := "res://components/kill_zone.gd"
 const S_BOSS_PATH := "res://entities/enemies/desert/pharaoh_mummy_boss.gd"
@@ -696,20 +697,38 @@ func _run() -> void:
 	spawn.position = Vector3(-14.5, 0.25, 0.0)
 	gp.add_child(spawn)
 
+	# HUD: GameHud (thụ động) + HudHost (phía game, ADR 0005) - HUD legacy đã xóa
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(load(S_HUD_PATH))
 	root.add_child(hud)
+
+	var game_hud: Control = HUD_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	game_hud.name = "GameHud"
+	hud.add_child(game_hud)
+
+	var host := Node.new()
+	host.name = "HudHost"
+	host.set_script(S_HUD_HOST)
+	host.set("hud", game_hud)
+	root.add_child(host)
 
 	var s_player_scene := load(S_PLAYER_PATH) as PackedScene
 	var player := s_player_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as CharacterBody3D
 	player.name = "Player"
 	player.position = spawn.position
 	player.set("max_health", 20)
+	# Tắt HUD Nội Tại dựng sẵn của Foxy3D: gauge thứ hai của cluster đã hiển thị Nội Tại
+	player.set("show_passive_hud", false)
 	root.add_child(player)
 
 	root.set("player", player)
 	root.set("spawn_point", spawn)
+	# thua trận boss = nạp lại map Sa mạc ở checkpoint gần nhất; hạ boss + qua cổng ra = hoàn thành map Sa mạc
+	root.set("restart_on_death", true)
+	root.set("restart_scene", "res://levels/desert/desert_region_v3.tscn")
+	root.set("complete_message", "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh.")
+	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
+	host.set("player", player)
 
 	# Controller điều phối toàn bộ trình tự phòng Boss
 	var s_ctrl_script := load(S_CTRL_PATH) as Script

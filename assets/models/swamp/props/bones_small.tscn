@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/bones_small_bones.res" id="1_8n66b"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/bones_small_holes.res" id="2_0hv57"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eimxi"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w47ig"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.95
+
+[node name="bones_small" type="Node3D" unique_id=975445169]
+
+[node name="Bones" type="MeshInstance3D" parent="." unique_id=1442888674]
+transform = Transform3D(1.75, 0, 0, 0, 1.75, 0, 0, 0, 1.75, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_eimxi")
+cast_shadow = 0
+mesh = ExtResource("1_8n66b")
+
+[node name="Holes" type="MeshInstance3D" parent="." unique_id=284436419]
+transform = Transform3D(1.75, 0, 0, 0, 1.75, 0, 0, 0, 1.75, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_w47ig")
+cast_shadow = 0
+mesh = ExtResource("2_0hv57")

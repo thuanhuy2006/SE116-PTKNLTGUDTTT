@@ -12,6 +12,9 @@ uniform float fade_alpha : hint_range(0.0, 1.0) = 1.0;
 uniform float width = 6.0;                    // m (FlowWater ghi)
 uniform float length_m = 30.0;                // m (FlowWater ghi)
 uniform float flow_speed = 1.4;               // m/s ở giữa dòng
+// ≥ 0: quãng nước đã trôi (m) do script cộng dồn – dùng khi tốc độ chảy đổi liên tục (bè Đầm lầy tăng / giảm tốc);
+// < 0: tự tính TIME × flow_speed (đổi flow_speed giữa chừng thì vệt nước nhảy – chỉ hợp với dòng tốc độ cố định)
+uniform float flow_clock = -1.0;
 uniform float bank_slowdown : hint_range(0.0, 1.0) = 0.45;
 uniform float pixel_size = 0.0;
 uniform bool is_lake = false;
@@ -50,6 +53,14 @@ uniform float fresnel = 0.35;
 uniform float ripple_height = 0.035;
 uniform float emission_strength = 0.06;
 
+// Bọt theo texture ảnh bọt nước (mặt nạ trắng = bọt) – 0 = tắt (mặc định; map Rừng không dùng).
+// foam_tex_shore: dải bọt sát bờ rộng gấp `foam_tex_band` lần foam_depth hiện theo hoa văn texture;
+// foam_tex_open: mảng bọt thưa giữa mặt nước (nước lũ cuộn); foam_tex_scale: chu kỳ / m
+uniform sampler2D foam_tex : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform float foam_tex_shore = 0.0;
+uniform float foam_tex_open = 0.0;
+uniform float foam_tex_band = 4.0;
+uniform float foam_tex_scale = 0.22;
 uniform sampler2D noise_sampler : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_texture : hint_depth_texture;
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
@@ -72,6 +83,10 @@ float linearize_depth(mat4 inv_proj, vec2 uv, float depth) {
 	return -view.z;
 }
 
+float flow_dist() {
+	return flow_clock >= 0.0 ? flow_clock : TIME * flow_speed;
+}
+
 // Tốc độ trôi tại điểm ngang dòng x (giữa nhanh, sát bờ chậm)
 float speed_at(float x) {
 	float centre = 1.0 - abs(x / max(width, 0.01) * 2.0 - 1.0);
@@ -89,7 +104,7 @@ void vertex() {
 		float ldz = -sin(UV.x * 1.35 + TIME * 1.15) * sin(UV.y * 1.25 - TIME * 0.95) * 1.25 * 0.65 + cos((UV.x + UV.y) * 0.95 - TIME * 1.05 + 1.4) * 0.95 * 0.35;
 		NORMAL = normalize(vec3(-ldx * ripple_height * 2.0, 1.0, -ldz * ripple_height * 2.0));
 	} else {
-		float t = TIME * flow_speed;
+		float t = flow_dist();   // quãng trôi cộng dồn (flow_clock) – đổi tốc độ không làm vệt nước nhảy
 		float w1 = sin(along * 2.2 - t * 2.4 + UV.x * 0.9);
 		float w2 = sin(along * 3.7 - t * 3.1 - UV.x * 1.3 + 1.7);
 		VERTEX.y += (w1 * 0.6 + w2 * 0.4) * ripple_height * pin;
@@ -105,10 +120,11 @@ void fragment() {
 	vec2 p = px(uv_flow);                     // x ngang dòng, y xuôi dòng (m)
 	float t = TIME;
 	float sp = speed_at(p.x);
+	float ts = flow_dist() * sp / max(flow_speed, 0.001);   // quãng đã trôi ở vị trí ngang dòng này
 
 	// --- độ dày nước nhìn theo tia camera (depth buffer) ---
 	float surface_depth = linearize_depth(INV_PROJECTION_MATRIX, SCREEN_UV, FRAGCOORD.z);
-	vec2 wob_uv = is_lake ? vec2(p.x * 0.12 + t * 0.02, p.y * 0.12 - t * 0.018) : vec2(p.x * 0.11, (p.y - t * sp) * 0.05);
+	vec2 wob_uv = is_lake ? vec2(p.x * 0.12 + t * 0.02, p.y * 0.12 - t * 0.018) : vec2(p.x * 0.11, (p.y - ts) * 0.05);
 	float wob_n = texture(noise_sampler, wob_uv).r - 0.5;
 	vec2 ref_uv = SCREEN_UV + vec2(wob_n) * 0.012;
 	float bed = linearize_depth(INV_PROJECTION_MATRIX, ref_uv, texture(depth_texture, ref_uv).r);
@@ -148,10 +164,10 @@ void fragment() {
 		col = mix(col, color_foam.rgb, glint * 0.40);
 	} else {
 		// --- vệt sáng trôi theo dòng (2 lớp lệch tốc độ + uốn ngang chậm) ---
-		float mx = (texture(noise_sampler, vec2(0.31, (p.y - t * sp * 0.5) * 0.02)).r - 0.5) * meander * 2.0;
+		float mx = (texture(noise_sampler, vec2(0.31, (p.y - ts * 0.5) * 0.02)).r - 0.5) * meander * 2.0;
 		float x = p.x + mx;
-		float n1 = texture(noise_sampler, vec2(x * streak_across, (p.y - t * sp) * streak_along)).r;
-		float n2 = texture(noise_sampler, vec2(x * streak_across * 1.7 + 0.37, (p.y - t * sp * 1.3) * streak_along * 1.6 + 0.19)).r;
+		float n1 = texture(noise_sampler, vec2(x * streak_across, (p.y - ts) * streak_along)).r;
+		float n2 = texture(noise_sampler, vec2(x * streak_across * 1.7 + 0.37, (p.y - ts * 1.3) * streak_along * 1.6 + 0.19)).r;
 		float n = (n1 + n2) * 0.5;
 		float th = 1.0 - streak_amount;
 		float streak = smoothstep(th - 0.03, th + 0.03, n);
@@ -161,7 +177,7 @@ void fragment() {
 	}
 
 	// --- bọt: sát bờ (nước mỏng), đầu / cuối dải ---
-	float fn = texture(noise_sampler, vec2(p.x * 0.4 + 0.5, (p.y - t * sp * 0.6) * 0.25)).r;
+	float fn = texture(noise_sampler, vec2(p.x * 0.4 + 0.5, (p.y - ts * 0.6) * 0.25)).r;
 	float foam_line = foam_depth * (0.6 + fn * 0.9);
 	float foam = 1.0 - smoothstep(foam_line * 0.7, foam_line, depth);
 	if (flow_end <= 0.001 || flow_start >= 0.999 || flow_start >= flow_end) {
@@ -195,6 +211,17 @@ void fragment() {
 		foam = max(foam, 1.0 - smoothstep(end_foam * (0.4 + fn), end_foam * (0.6 + fn * 1.2), de));
 	}
 	col = mix(col, color_foam.rgb, foam);
+	if (foam_tex_shore > 0.0 || foam_tex_open > 0.0) {
+		vec2 fp = vec2(p.x, p.y - ts * 0.8) * foam_tex_scale;
+		float ft = texture(foam_tex, fp).r;
+		float ft2 = texture(foam_tex, fp * 0.63 + vec2(0.37, ts * 0.01)).r;
+		float fm = max(ft, ft2 * 0.85);
+		float shore = 1.0 - smoothstep(foam_depth, foam_depth * foam_tex_band + 0.05, depth);
+		// mảng bọt giữa mặt nước: chỉ ở chỗ nhiễu lớn (thành từng mảng loang, không phủ đều)
+		float patch = smoothstep(0.55, 0.75, texture(noise_sampler, vec2(p.x * 0.05 + 0.2, (p.y - ts * 0.4) * 0.05)).r);
+		float a = smoothstep(0.35, 0.75, fm) * (shore * foam_tex_shore + foam_tex_open * patch);
+		col = mix(col, color_foam.rgb, clamp(a, 0.0, 1.0));
+	}
 
 	// --- phản chiếu trời khi nhìn xiên ---
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * fresnel;

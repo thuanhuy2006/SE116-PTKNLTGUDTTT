@@ -8,13 +8,49 @@ Foxy Adventure is a 3D action-adventure game built in Godot. This glossary defin
 A full-screen interface layer that presents a set of choices and receives input independently of the gameplay world.
 _Avoid_: UI scene, window
 
-**Main menu**:
+**Title screen**:
 The menu screen presented before gameplay, offering New Game, Continue, Settings, and Exit.
-_Avoid_: Start menu, title screen
+_Avoid_: Main menu, start menu
+
+**Menu overlay**:
+A menu screen shown over another screen, such as settings or a confirmation, and dismissed back to the screen beneath it.
+_Avoid_: popup, dialog, modal window
+
+**Menu notice**:
+A short message a menu screen shows when an action cannot proceed or is not available yet.
+_Avoid_: toast, flash message, error popup
 
 **Host**:
 A scene that instances a UI component and connects its signals to game actions.
 _Avoid_: Controller, owner, parent
+
+## World map
+
+**Level tile**:
+One cell of the world map that represents a single level.
+_Avoid_: level button, map cell, map node
+
+**Level state**:
+Whether a level is locked, unlocked, or completed.
+_Avoid_: level status, progress flag
+
+## Menu actions and rows
+
+**Primary action**:
+The action a menu screen presents as its main choice.
+_Avoid_: default action, main action, confirm action
+
+**Secondary action**:
+A menu action other than the primary action.
+_Avoid_: alternative action, normal action, minor action
+
+**Setting row**:
+A labeled control in a settings overlay that shows and changes one setting.
+_Avoid_: option row, settings item
+
+**Binding row**:
+A labeled control in a keybind overlay that shows one action's assigned key and can wait for a new key.
+_Avoid_: key row, shortcut row
 
 ## UI components
 
@@ -39,7 +75,7 @@ The built-in appearance a UI component uses when no texture is supplied.
 _Avoid_: Default skin, placeholder
 
 **Button aspect**:
-The fixed ratio of button width to height shared by every action button in a menu.
+The fixed width-to-height ratio shared by the menu action buttons.
 _Avoid_: Aspect ratio, button shape
 
 ## HUD
@@ -58,7 +94,19 @@ _Avoid_: flash message, toast, popup
 
 **Hint**:
 The persistent contextual HUD line shown while a condition holds, cleared only by the same text that set it.
-_Avoid_: tip, help text
+_Avoid_: tip, help text, key hints
+
+**Control footer**:
+The static HUD line at the bottom-left edge that lists the keyboard and mouse controls.
+_Avoid_: key hints, footer hint
+
+**Amber counter**:
+The persistent HUD readout showing how much forest amber the player has collected.
+_Avoid_: amber label, score
+
+**Zone readout**:
+The contextual HUD readout beneath the day and night indicator that names the active day-night zone and whether time can be switched there.
+_Avoid_: time label, zone status
 
 **Gauge**:
 A progress readout of a current value against a maximum. The player health bar, ultimate meter, weapon gauge, and boss health bar are gauges.
@@ -68,9 +116,29 @@ _Avoid_: bar, meter (as the umbrella term)
 The part of a gauge that keeps a recently lost value visible before draining away.
 _Avoid_: ghost bar, damage segment
 
+**Ultimate meter**:
+The player gauge showing charge toward the ultimate ability.
+_Avoid_: skill charge bar, ultimate bar
+
+**Weapon gauge**:
+The player gauge showing the resource that powers the active weapon's abilities.
+_Avoid_: weapon mechanic cooldown bar, passive bar
+
+**Frame**:
+A decorative border texture drawn over a HUD component, with a transparent opening for the component's inner content.
+_Avoid_: bezel, border art
+
+**Aperture**:
+The transparent interior opening of a frame, inside which a disc, icon, or gauge is shown.
+_Avoid_: hole, cutout, inner box
+
 **Player avatar**:
 The circular frame showing the active character, Foxy.
 _Avoid_: portrait, icon
+
+**Weapon bar**:
+The vertical column of weapon slots at the left edge of the HUD.
+_Avoid_: tool bar, hotbar
 
 **Weapon slot**:
 A square cell in the weapon bar showing one weapon option.

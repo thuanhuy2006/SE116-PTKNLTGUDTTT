@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/stilt_hut_5x4_frame.res" id="1_4kvft"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/stilt_hut_5x4_roof.res" id="2_es73d"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3e8x2"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xkcy8"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.95
+
+[node name="stilt_hut_5x4" type="Node3D" unique_id=114896807]
+
+[node name="Frame" type="MeshInstance3D" parent="." unique_id=1856906720]
+material_override = SubResource("StandardMaterial3D_3e8x2")
+mesh = ExtResource("1_4kvft")
+
+[node name="Roof" type="MeshInstance3D" parent="." unique_id=1443147293]
+material_override = SubResource("StandardMaterial3D_xkcy8")
+mesh = ExtResource("2_es73d")
