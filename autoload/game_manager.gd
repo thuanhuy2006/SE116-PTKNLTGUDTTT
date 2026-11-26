@@ -17,7 +17,7 @@ const RETURN_DELAY := 3.0
 ## đánh boss xong mới tính hoàn thành map, mở map kế. `scene` rỗng = map chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
 const LEVELS: Array[Dictionary] = [
 	{"code": "1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn", "boss": "res://levels/forest/forest_boss.tscn"},
-	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert_region_v3.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn"},
+	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn"},
 	{"code": "3", "name": "Đầm lầy", "scene": "res://levels/swamp/swamp.tscn", "boss": ""},
 ]
 
