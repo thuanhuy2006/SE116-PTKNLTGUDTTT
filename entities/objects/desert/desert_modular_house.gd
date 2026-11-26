@@ -6,6 +6,7 @@ extends StaticBody3D
 ## Cho phép tùy biến length_cells, depth_cells, height_cells và house_style.
 
 const CELL := 2.0
+const ANTI_CLIMB_HEIGHT := 16.0
 
 enum Style {
 	ADOBE_VILLAGE = 0,   ## Nhà gạch bùn sa thạch làng sa mạc
@@ -36,6 +37,13 @@ enum Style {
 		house_style = v
 		if is_inside_tree():
 			rebuild_blocks()
+
+## Chặn nhảy lên nóc nhà bằng cách kéo dài collider lên cao theo trục Y
+@export var block_roof_climb: bool = true:
+	set(v):
+		block_roof_climb = v
+		if is_inside_tree():
+			_update_collision()
 
 
 func _ready() -> void:
@@ -127,12 +135,13 @@ func _update_collision() -> void:
 
 	if height_cells >= 3 and house_style != Style.LONG_BAZAAR:
 		var base_h := float(height_cells - 1) * CELL
+		var col_base_h := maxf(base_h, ANTI_CLIMB_HEIGHT) if block_roof_climb else base_h
 		var cs_base := CollisionShape3D.new()
 		cs_base.name = "Col_Base"
 		var box_base := BoxShape3D.new()
-		box_base.size = Vector3(total_w, base_h, total_d)
+		box_base.size = Vector3(total_w, col_base_h, total_d)
 		cs_base.shape = box_base
-		cs_base.position = Vector3(0.0, base_h * 0.5, 0.0)
+		cs_base.position = Vector3(0.0, col_base_h * 0.5, 0.0)
 		add_child(cs_base)
 		if owner != null:
 			cs_base.owner = owner
@@ -147,12 +156,13 @@ func _update_collision() -> void:
 		if owner != null:
 			cs_upper.owner = owner
 	else:
+		var col_h := maxf(total_h, ANTI_CLIMB_HEIGHT) if block_roof_climb else total_h
 		var cs := CollisionShape3D.new()
 		cs.name = "Col_Solid"
 		var box := BoxShape3D.new()
-		box.size = Vector3(total_w, total_h, total_d)
+		box.size = Vector3(total_w, col_h, total_d)
 		cs.shape = box
-		cs.position = Vector3(0.0, total_h * 0.5, 0.0)
+		cs.position = Vector3(0.0, col_h * 0.5, 0.0)
 		add_child(cs)
 		if owner != null:
 			cs.owner = owner
