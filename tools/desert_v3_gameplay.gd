@@ -55,7 +55,6 @@ const DESERT_WEAPON_STAKE_SCENE := preload("res://entities/objects/desert/desert
 const DESERT_WEAPON_TARGET_SCENE := preload("res://entities/objects/desert/desert_weapon_target.tscn")
 const DESERT_SWORD_SEAL_SCENE := preload("res://entities/objects/desert/desert_sword_seal.tscn")
 const DESERT_QUARRY_CRANE_SCENE := preload("res://entities/objects/desert/desert_quarry_crane.tscn")
-const SANDSTONE_ARCH_SCENE := preload("res://entities/objects/desert/sandstone_arch.tscn")
 const TORN_TENT_LARGE_SCENE := preload("res://entities/objects/desert/torn_tent_large.tscn")
 const TORN_TENT_SMALL_SCENE := preload("res://entities/objects/desert/torn_tent_small.tscn")
 const CAMPFIRE_SCENE := preload("res://entities/objects/desert/desert_extinguished_campfire.tscn")
@@ -955,10 +954,9 @@ func _build_northwest_basin_excavation(c4: Node3D) -> void:
 		cr.scale = Vector3.ONE * float(crane_spec[3])
 		_add(exc, cr)
 
-	# 2. Cổng Vòm Khai Quật & Tuyến Xe Đẩy Tiếp Tế ở 2 đầu cầu thang Đông Nam (Stair_SE) & Đông Bắc (Stair_NE)
+	# 2. Tuyến Xe Đẩy Tiếp Tế & Đuốc ở 2 đầu cầu thang Đông Nam (Stair_SE) & Đông Bắc (Stair_NE)
 	var prop_specs := [
 		# Lối vào Đông Nam (Stair_SE chân thang x=-30.5, z in [-19..-13])
-		["ExcavationArch_SE", SANDSTONE_ARCH_SCENE, Vector3(-34.8, 1.0, -16.0), PI * 0.5, 1.12],
 		["Cart_SE_Supplies", CART_SUPPLIES_SCENE, Vector3(-36.5, 1.0, -22.2), 0.35, 1.05],
 		["Cart_SE_Barrel", CART_BARREL_SCENE, Vector3(-39.8, 1.0, -23.6), -0.25, 1.05],
 		["Barrels_SE", BARREL_STACK_SCENE, Vector3(-33.5, 1.0, -21.8), 0.80, 1.05],
