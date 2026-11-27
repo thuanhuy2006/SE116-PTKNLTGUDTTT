@@ -3070,29 +3070,50 @@ func _verify_wayfinding_and_shortcuts(scene: Node3D, tdata: ForestTerrainData) -
 		"Wayfinding [15b]: Bridge_SongNam (%.2fm >= 13.0m) & Bridge_SongBac_Upper (%.2fm >= 13.5m) kéo dài bắc gọn 2 bờ sông rộng" % [sn_len, sbu_len]
 	)
 
-	# c) Bridges/Bridge_SongBac_Crossroads (DrawBridge bản lề Bờ Đông -> Bờ Tây, không CameraFocus) + NorthRiverShortcutSwitch
+	# c) Bridges/Bridge_SongBac_Crossroads (SubmergedMonolithBridge Bờ Đông -> Bờ Tây, không CameraFocus)
+	#    + NorthRiverShortcutSwitch bị vùi dưới NorthRiverShortcutSandPile (BlowableSandPile dùng Quạt)
 	var br_cross := scene.get_node_or_null("Bridges/Bridge_SongBac_Crossroads") as Node3D
 	var north_sw := wf.get_node_or_null("NorthRiverShortcutSwitch") as Area3D
+	var sand_pile := wf.get_node_or_null("NorthRiverShortcutSandPile") as StaticBody3D
 	var exp_east := Vector3(5.2, 5.0, -5.4)
 	var exp_west := Vector3(-7.0, 5.0, 1.4)
 	var tip_world := br_cross.global_transform * Vector3(0.0, 0.0, -float(br_cross.get("length"))) if br_cross != null else Vector3.ZERO
 	_assert(
-		br_cross != null and br_cross is DrawBridge
+		br_cross != null and br_cross.get_script() != null and br_cross.get_script().get_global_name() == &"SubmergedMonolithBridge"
 		and bool(br_cross.get("use_camera_focus")) == false
+		and int(br_cross.get("slab_count")) == 5
 		and br_cross.global_position.distance_to(exp_east) < 0.15
 		and tip_world.distance_to(exp_west) < 0.20,
-		"Wayfinding [15c]: Bridge_SongBac_Crossroads là DrawBridge (use_camera_focus=false), bản lề Bờ Đông %s hướng -Z tới Bờ Tây %s" % [
+		"Wayfinding [15c]: Bridge_SongBac_Crossroads là SubmergedMonolithBridge 5 phiến (use_camera_focus=false), mố Bờ Đông %s -> Bờ Tây %s" % [
 			str(br_cross.global_position) if br_cross else "null", str(tip_world)
 		]
 	)
 	_assert(
-		br_cross != null and bool(br_cross.get("is_raised")) == true and bool(br_cross.get("is_down")) == false
-		and north_sw != null and absf(north_sw.global_position.x - 6.8) < 0.2 and absf(north_sw.global_position.z + 7.2) < 0.2,
-		"Wayfinding [15c]: DrawBridge khởi đầu dựng đứng (is_raised=true, is_down=false) & NorthRiverShortcutSwitch tại (6.8, -7.2)"
+		br_cross != null and bool(br_cross.get("is_raised")) == false and bool(br_cross.get("is_open")) == false
+		and north_sw != null and absf(north_sw.global_position.x - 6.8) < 0.2 and absf(north_sw.global_position.z + 7.2) < 0.2
+		and sand_pile != null and sand_pile.get_script() != null and sand_pile.get_script().get_global_name() == &"BlowableSandPile" and bool(sand_pile.get("is_blown")) == false
+		and north_sw.global_position.distance_to(sand_pile.global_position) < 0.25,
+		"Wayfinding [15c]: Cầu đá khởi đầu chìm (is_raised=false) & NorthRiverShortcutSwitch bị vùi dưới NorthRiverShortcutSandPile tại (6.8, -7.2)"
 	)
-	if player != null and north_sw != null and br_cross != null:
-		var saved_lt := float(br_cross.get("lower_time"))
-		br_cross.set("lower_time", 0.25)
+	if player != null and north_sw != null and sand_pile != null and br_cross != null:
+		var saved_cwave := float(br_cross.get("conduit_wave_duration"))
+		var saved_stagger := float(br_cross.get("slab_stagger"))
+		var saved_rdur := float(br_cross.get("rise_duration"))
+		br_cross.set("conduit_wave_duration", 0.05)
+		br_cross.set("slab_stagger", 0.04)
+		br_cross.set("rise_duration", 0.14)
+
+		# 1) Chưa thổi bay cát -> đứng lên vị trí công tắc vẫn KHÔNG bật và cầu KHÔNG trồi
+		player.global_position = north_sw.global_position + Vector3(0.0, 0.2, 0.0)
+		for _f in range(6):
+			await physics_frame
+		_assert(
+			bool(north_sw.get("is_on")) == false and bool(br_cross.get("is_raised")) == false,
+			"Wayfinding [15c]: Khi chưa thổi cát bằng Quạt, NorthRiverShortcutSwitch bị khóa và cầu giữ chìm"
+		)
+
+		# 2) Thổi bay cát bằng Quạt -> giẫm công tắc bật không CameraFocus -> cầu 5 phiến trồi lên & bật DeckCollider
+		sand_pile.call("apply_wind_impulse", Vector3.RIGHT)
 		player.global_position = north_sw.global_position + Vector3(0.0, 0.2, 0.0)
 		for _f in range(6):
 			await physics_frame
@@ -3101,37 +3122,42 @@ func _verify_wayfinding_and_shortcuts(scene: Node3D, tdata: ForestTerrainData) -
 		if cf_node != null and "active" in cf_node:
 			cam_focus_active = bool(cf_node.get("active"))
 		_assert(
-			bool(north_sw.get("is_on")) == true and not cam_focus_active,
-			"Wayfinding [15c]: Giẫm NorthRiverShortcutSwitch bật công tắc mà KHÔNG kích hoạt CameraFocus"
+			bool(sand_pile.get("is_blown")) == true
+			and bool(north_sw.get("is_on")) == true and not cam_focus_active,
+			"Wayfinding [15c]: Sau khi thổi bay cát, giẫm NorthRiverShortcutSwitch bật công tắc mà KHÔNG kích hoạt CameraFocus"
 		)
-		await create_timer(0.45).timeout
+		await create_timer(0.50).timeout
 		for _f in range(4):
 			await physics_frame
+		var deck_col := br_cross.get_node_or_null("DeckCollider/CollisionShape3D") as CollisionShape3D
 		_assert(
-			bool(br_cross.get("is_down")) == true and bool(br_cross.get("is_raised")) == false,
-			"Wayfinding [15c]: DrawBridge Bridge_SongBac_Crossroads hạ phẳng hoàn toàn (is_down=true, is_raised=false)"
+			bool(br_cross.get("is_raised")) == true and bool(br_cross.get("is_open")) == true
+			and deck_col != null and not deck_col.disabled,
+			"Wayfinding [15c]: SubmergedMonolithBridge Bridge_SongBac_Crossroads trồi lên hoàn toàn (is_raised=true, DeckCollider mở)"
 		)
 		player.global_position = saved_ppos
 		for _f in range(6):
 			await physics_frame
 		_assert(
 			bool(north_sw.get("is_on")) == false
-			and bool(br_cross.get("is_down")) == true and bool(br_cross.get("is_raised")) == false,
-			"Wayfinding [15c]: Rời NorthRiverShortcutSwitch -> DrawBridge giữ hạ vĩnh viễn (is_down=true, is_raised=false)"
+			and bool(br_cross.get("is_raised")) == true and bool(br_cross.get("is_open")) == true,
+			"Wayfinding [15c]: Rời NorthRiverShortcutSwitch -> cầu phiến đá giữ trồi vĩnh viễn (is_raised=true, is_open=true)"
 		)
-		br_cross.set("lower_time", saved_lt)
+		br_cross.set("conduit_wave_duration", saved_cwave)
+		br_cross.set("slab_stagger", saved_stagger)
+		br_cross.set("rise_duration", saved_rdur)
 
-	# d) MainArches (3), Signposts (5), MainRouteBanners (>=14), OasisForkSoftening (>=4.5m tại (-17, 42)), Buildings/sandstone_arch == null
+	# d) MainArches đã bỏ hoàn toàn (kèm 2 đuốc cổng Nam), giữ Signposts (5), MainRouteBanners (>=14), OasisForkSoftening (>=4.5m tại (-17, 42)), Buildings/sandstone_arch == null
 	var arches_grp := wf.get_node_or_null("MainArches")
-	var arch_count := 0
-	if arches_grp != null:
-		for ch in arches_grp.get_children():
-			if String(ch.name).begins_with("Arch_"):
-				arch_count += 1
+	var removed_arches_ok := arches_grp == null
+	for removed_nm in ["Arch_SouthRiverNorth", "Arch_NWBasinEntry", "Arch_RuinsApproach", "Torch_SouthRiverNorth_W", "Torch_SouthRiverNorth_E"]:
+		if scene.find_child(removed_nm, true, false) != null:
+			removed_arches_ok = false
+			break
 	var signs_grp := wf.get_node_or_null("Signposts")
 	var banners_grp := wf.get_node_or_null("MainRouteBanners")
 	var fork_grp := wf.get_node_or_null("OasisForkSoftening")
-	_assert(arch_count == 3, "Wayfinding [15d]: MainArches có đủ 3 cổng vòm (thực tế=%d)" % arch_count)
+	_assert(removed_arches_ok, "Wayfinding [15d]: Đã gỡ bỏ hoàn toàn MainArches (3 cổng vòm đá & 2 đuốc cổng Nam)")
 	_assert(signs_grp != null and signs_grp.get_child_count() == 5,
 		"Wayfinding [15d]: Signposts có đủ 5 biển chỉ hướng (thực tế=%d)" % (signs_grp.get_child_count() if signs_grp != null else -1))
 	_assert(banners_grp != null and banners_grp.get_child_count() >= 14,

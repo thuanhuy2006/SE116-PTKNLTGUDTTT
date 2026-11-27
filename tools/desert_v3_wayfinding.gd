@@ -2,8 +2,7 @@ class_name DesertV3Wayfinding
 extends RefCounted
 
 ## Module dẫn đường tự nhiên (Diegetic Wayfinding) và lối tắt Sa Mạc Desert V3:
-## - Lối tắt Bờ Đông Sông Bắc: Công tắc đặt ở Bờ Đông hạ cầu kéo (DrawBridge) nối về Ngã Tư & nâng Cầu Sông Bắc
-## - MainArches: 3 cổng vòm sa thạch định khung các cửa vào Tuyến Chính (+ 2 đuốc cổng Nam)
+## - Lối tắt Bờ Đông Sông Bắc: Đụn cát vùi công tắc trên Bờ Đông — thổi bay bằng Quạt rồi giẫm công tắc để cầu phiến đá ngầm trồi lên nối về Ngã Tư & nâng Cầu Sông Bắc
 ## - Signposts: 5 biển chỉ hướng (mũi tên trỏ +X khi rot_y = 0)
 ## - MainRouteBanners: 14 cờ dẫn đường dọc hai bên Tuyến Chính
 ## - OasisForkSoftening: Hàng rào vỡ + đá thấp làm dịu ngã rẽ phải vào Ốc Đảo mà vẫn giữ hành lang >= 5.0m
@@ -12,14 +11,14 @@ extends RefCounted
 
 const BUILDER := preload("res://tools/desert_v3_builder.gd")
 
-const ARCH_SCENE := preload("res://entities/objects/desert/sandstone_arch.tscn")
 const PYRAMID_TORCH_SCENE := preload("res://entities/objects/desert/pyramid_torch.tscn")
 const BROKEN_FENCE_SCENE := preload("res://entities/objects/desert/desert_broken_fence.tscn")
 const BOULDER_SCENE := preload("res://entities/objects/desert/sandstone_boulder.tscn")
 const RUIN_PILLAR_SCENE := preload("res://entities/objects/desert/ruin_pillar.tscn")
 const DESERT_PRESSURE_SWITCH_SCENE := preload("res://entities/objects/desert/desert_pressure_switch.tscn")
+const DESERT_BLOWABLE_SAND_PILE_SCENE := preload("res://entities/objects/desert/desert_blowable_sand_pile.tscn")
 const S_SOURCE_BRIDGE := preload("res://components/puzzle/source_driven_bridge.gd")
-const S_DRAW_BRIDGE := preload("res://components/puzzle/draw_bridge.gd")
+const S_MONOLITH_BRIDGE := preload("res://components/puzzle/submerged_monolith_bridge.gd")
 
 const SIGNPOST_SCENE_PATH := "res://entities/objects/desert/desert_signpost.tscn"
 const WAYMARKER_BANNER_SCENE_PATH := "res://entities/objects/desert/desert_waymarker_banner.tscn"
@@ -80,7 +79,6 @@ func build(builder: Object, root: Node3D, gp: Node3D, cave_wheel: Node) -> Node3
 		_add(_root, wf)
 
 	_build_north_river_shortcut(builder, wf)
-	_build_main_arches(builder, wf)
 	_build_signposts(builder, wf)
 	_build_main_route_banners(builder, wf)
 	_build_oasis_fork_softening(builder, wf)
@@ -94,7 +92,23 @@ func build(builder: Object, root: Node3D, gp: Node3D, cave_wheel: Node) -> Node3
 
 
 func _build_north_river_shortcut(builder: Object, wf: Node3D) -> void:
-	var north_sw := _pressure_switch(wf, "NorthRiverShortcutSwitch", _p_at(builder, 6.8, -7.2), false)
+	var sw_pos := _p_at(builder, 6.8, -7.2)
+	var north_sw := _pressure_switch(wf, "NorthRiverShortcutSwitch", sw_pos, false)
+
+	var sand_pile := DESERT_BLOWABLE_SAND_PILE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	sand_pile.name = "NorthRiverShortcutSandPile"
+	sand_pile.position = sw_pos
+	sand_pile.set("restore_on_reset", false)
+	sand_pile.set("block_size", Vector3(1.65, 1.45, 1.65))
+	sand_pile.set("visual_scale", Vector3(0.84, 0.88, 0.84))
+	if sand_pile.has_method("_ensure_collision_shape"):
+		sand_pile.call("_ensure_collision_shape")
+	var sand_vis := sand_pile.get_node_or_null("Visuals") as Node3D
+	if sand_vis != null:
+		sand_vis.scale = Vector3(0.84, 0.88, 0.84)
+	_add(wf, sand_pile)
+	north_sw.set("blocker_path", north_sw.get_path_to(sand_pile))
+
 	if _root == null:
 		return
 
@@ -109,20 +123,23 @@ func _build_north_river_shortcut(builder: Object, wf: Node3D) -> void:
 		var west := Vector3(-7.0, 5.0, 1.4)
 		var dir := west - east
 		dir.y = 0.0
-		var bridge := S_DRAW_BRIDGE.new() as Node3D
+		var yaw := atan2(-dir.x, -dir.z)
+		var bridge_xf := Transform3D(Basis(Vector3.UP, yaw), east)
+		var conduit_start_local := bridge_xf.affine_inverse() * sw_pos
+
+		var bridge := S_MONOLITH_BRIDGE.new() as Node3D
 		bridge.name = "Bridge_SongBac_Crossroads"
 		bridge.position = east
-		bridge.rotation.y = atan2(-dir.x, -dir.z)
+		bridge.rotation.y = yaw
 		bridge.set("length", dir.length())
 		bridge.set("width", 3.8)
-		bridge.set("lower_time", 1.2)
+		bridge.set("slab_count", 5)
+		bridge.set("conduit_start_local", conduit_start_local)
 		bridge.set("use_camera_focus", false)
-		bridge.set("show_counterweight", false)
-		bridge.set("desert_style", true)
-		bridge.set("lower_message", "Cầu kéo qua Sông Bắc đã hạ xuống nối về Ngã Tư!")
+		bridge.set("rise_message", "Các phiến đá ngầm dưới Sông Bắc đã trồi lên nối về Ngã Tư!")
 		_add(bridges_group, bridge)
 		bridge.set("source", bridge.get_path_to(north_sw))
-		bridge.set("_src", north_sw)
+		bridge.set("sand_blocker", bridge.get_path_to(sand_pile))
 
 	var north_bridge := _root.get_node_or_null("Bridges/Bridge_SongBac_North")
 	if north_bridge != null:
@@ -131,26 +148,6 @@ func _build_north_river_shortcut(builder: Object, wf: Node3D) -> void:
 		north_bridge.set("submerged_offset", -1.35)
 		north_bridge.set("raise_message", "")
 		_set_nodepath_array(north_bridge, "unlock_sources", [north_sw])
-
-
-func _build_main_arches(builder: Object, wf: Node3D) -> void:
-	var arches := _group(wf, "MainArches")
-	for spec in [
-		["Arch_SouthRiverNorth", -24.0, 38.2, 0.0],
-		["Arch_NWBasinEntry", -20.2, -16.0, PI * 0.5],
-		["Arch_RuinsApproach", 17.5, -3.5, PI * 0.5],
-	]:
-		var arch := ARCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-		arch.name = String(spec[0])
-		arch.position = _p_at(builder, float(spec[1]), float(spec[2]))
-		arch.rotation.y = float(spec[3])
-		_add(arches, arch)
-
-	for torch_spec in [
-		["Torch_SouthRiverNorth_W", -27.2, 38.8],
-		["Torch_SouthRiverNorth_E", -20.8, 38.8],
-	]:
-		_spawn_torch(arches, String(torch_spec[0]), _p_at(builder, float(torch_spec[1]), float(torch_spec[2])), true)
 
 
 func _build_signposts(builder: Object, wf: Node3D) -> void:

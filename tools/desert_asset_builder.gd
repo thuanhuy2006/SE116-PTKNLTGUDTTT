@@ -69,6 +69,9 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"desert_anubis_statue.tscn",
 	"desert_hieroglyph_stele.tscn",
 	"desert_ruin_relief.tscn",
+	"monolith_bridge_abutment.tscn",
+	"monolith_bridge_slab.tscn",
+	"monolith_rune_conduit.tscn",
 	"res://entities/objects/desert/torn_tent_large.tscn",
 	"res://entities/objects/desert/torn_tent_small.tscn",
 	"res://entities/objects/desert/desert_extinguished_campfire.tscn",
@@ -120,6 +123,9 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"res://entities/objects/desert/desert_anubis_statue.tscn",
 	"res://entities/objects/desert/desert_hieroglyph_stele.tscn",
 	"res://entities/objects/desert/desert_ruin_relief.tscn",
+	"res://entities/objects/desert/monolith_bridge_abutment.tscn",
+	"res://entities/objects/desert/monolith_bridge_slab.tscn",
+	"res://entities/objects/desert/monolith_rune_conduit.tscn",
 ]
 
 const C_SAND_LIGHT := Color(0.93, 0.84, 0.65)

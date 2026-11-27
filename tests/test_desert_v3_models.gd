@@ -46,6 +46,10 @@ const EXPECTED_MODELS: Array[String] = [
 	"desert_anubis_statue.glb",
 	"desert_hieroglyph_stele.glb",
 	"desert_ruin_relief.glb",
+	# Submerged Monolith Bridge Kit (SongBac_Crossroads)
+	"monolith_bridge_abutment.glb",
+	"monolith_bridge_slab.glb",
+	"monolith_rune_conduit.glb",
 ]
 
 const EXPECTED_SCENES: Array[String] = [
@@ -106,6 +110,10 @@ const EXPECTED_SCENES: Array[String] = [
 	"desert_anubis_statue.tscn",
 	"desert_hieroglyph_stele.tscn",
 	"desert_ruin_relief.tscn",
+	# Submerged Monolith Bridge Kit (SongBac_Crossroads)
+	"monolith_bridge_abutment.tscn",
+	"monolith_bridge_slab.tscn",
+	"monolith_rune_conduit.tscn",
 ]
 
 
