@@ -6,7 +6,7 @@ extends SceneTree
 ## AncientZipline (Khu 17), 4 khu ẩn vũ khí (Stage 1: tạm bỏ NWLockedZone),
 ## 17 Reward Vaults, 3 SealWalls và kiểm chứng chống vượt rào 3D Physics Raycast 360°.
 
-const SCENE_PATH := "res://levels/desert/desert_region_v3.tscn"
+const SCENE_PATH := "res://levels/desert/desert.tscn"
 const GATE_CTRL_SCRIPT := preload("res://levels/desert/desert_v3_pyramid_gate_controller.gd")
 
 var _builder_cls: GDScript = null

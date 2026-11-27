@@ -6,9 +6,9 @@ extends RefCounted
 ## hệ thống suối / sông / thác nước / cầu, kiến trúc sa mạc và rải cảnh quan MultiMesh.
 ##
 ## File xuất ra:
-## - levels/desert/desert_region_v3_terrain.res (ForestTerrainData nhị phân)
-## - levels/desert/desert_region_v3_decor.scn (MultiMesh batched + Solid scenes)
-## - levels/desert/desert_region_v3.tscn (Scene màn chơi chính)
+## - levels/desert/desert_terrain.res (ForestTerrainData nhị phân)
+## - levels/desert/desert_decor.scn (MultiMesh batched + Solid scenes)
+## - levels/desert/desert.tscn (Scene màn chơi chính)
 ## - .superpowers/sdd/2026-11-14-desert-region-v3/debug_desert_v3_map.png (Bản đồ chẩn đoán top-down)
 
 const L := preload("res://tools/desert_v3_layout.gd")
@@ -18,9 +18,9 @@ const TERRAIN_SCRIPT := preload("res://components/terrain/forest_terrain.gd")
 const TERRAIN_DATA_SCRIPT := preload("res://components/terrain/forest_terrain_data.gd")
 const DESERT_STAIR_SCRIPT := preload("res://entities/objects/desert/desert_stair.gd")
 
-const OUTPUT := "res://levels/desert/desert_region_v3.tscn"
-const TERRAIN_DATA_PATH := "res://levels/desert/desert_region_v3_terrain.res"
-const DECOR_OUTPUT := "res://levels/desert/desert_region_v3_decor.scn"
+const OUTPUT := "res://levels/desert/desert.tscn"
+const TERRAIN_DATA_PATH := "res://levels/desert/desert_terrain.res"
+const DECOR_OUTPUT := "res://levels/desert/desert_decor.scn"
 const DEBUG_PNG_PATH := ".superpowers/sdd/2026-11-14-desert-region-v3/debug_desert_v3_map.png"
 
 const TERRAIN_MAT := "res://assets/materials/desert_v3_terrain_material.tres"
@@ -109,6 +109,8 @@ func build(output := OUTPUT) -> Error:
 	_root = Node3D.new()
 	_root.name = "DesertRegionV3"
 	_root.set_script(load(S_LEVEL))
+	_root.set("restart_on_death", true)
+	_root.set("complete_message", "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh.")
 
 	_build_environment()
 	_build_terrain()
