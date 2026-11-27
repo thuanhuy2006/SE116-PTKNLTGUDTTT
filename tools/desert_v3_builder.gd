@@ -6,9 +6,9 @@ extends RefCounted
 ## hệ thống suối / sông / thác nước / cầu, kiến trúc sa mạc và rải cảnh quan MultiMesh.
 ##
 ## File xuất ra:
-## - levels/desert/desert_region_v3_terrain.res (ForestTerrainData nhị phân)
-## - levels/desert/desert_region_v3_decor.scn (MultiMesh batched + Solid scenes)
-## - levels/desert/desert_region_v3.tscn (Scene màn chơi chính)
+## - levels/desert/desert_terrain.res (ForestTerrainData nhị phân)
+## - levels/desert/desert_decor.scn (MultiMesh batched + Solid scenes)
+## - levels/desert/desert.tscn (Scene màn chơi chính)
 ## - .superpowers/sdd/2026-11-14-desert-region-v3/debug_desert_v3_map.png (Bản đồ chẩn đoán top-down)
 
 const L := preload("res://tools/desert_v3_layout.gd")
@@ -18,9 +18,9 @@ const TERRAIN_SCRIPT := preload("res://components/terrain/forest_terrain.gd")
 const TERRAIN_DATA_SCRIPT := preload("res://components/terrain/forest_terrain_data.gd")
 const DESERT_STAIR_SCRIPT := preload("res://entities/objects/desert/desert_stair.gd")
 
-const OUTPUT := "res://levels/desert/desert_region_v3.tscn"
-const TERRAIN_DATA_PATH := "res://levels/desert/desert_region_v3_terrain.res"
-const DECOR_OUTPUT := "res://levels/desert/desert_region_v3_decor.scn"
+const OUTPUT := "res://levels/desert/desert.tscn"
+const TERRAIN_DATA_PATH := "res://levels/desert/desert_terrain.res"
+const DECOR_OUTPUT := "res://levels/desert/desert_decor.scn"
 const DEBUG_PNG_PATH := ".superpowers/sdd/2026-11-14-desert-region-v3/debug_desert_v3_map.png"
 
 const TERRAIN_MAT := "res://assets/materials/desert_v3_terrain_material.tres"
@@ -109,6 +109,8 @@ func build(output := OUTPUT) -> Error:
 	_root = Node3D.new()
 	_root.name = "DesertRegionV3"
 	_root.set_script(load(S_LEVEL))
+	_root.set("restart_on_death", true)
+	_root.set("complete_message", "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh.")
 
 	_build_environment()
 	_build_terrain()
@@ -213,7 +215,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	# Bảo đảm thềm phẳng đủ rộng cho các công trình cao (tránh sụt vách làm lơ lửng puzzle/chime)
 	_fill_ground_rect(-32.0, -5.0, -14.0, 9.5, 4, true)    # Thềm Tháp Canh Cổ (h=4, 9.0m) tới sát mép trên cầu thang z=9.5
 	_fill_ground_rect(-11.5, -43.0, 18.5, -34.5, 4, false) # Chiếu nghỉ h=4 (9.0m) mở rộng phẳng sang trái nơi đặt Arena 12 sau khi bỏ cầu thang trái
-	_fill_ground_rect(-11.5, -59.0, 25.5, -43.0, 5, false) # Thềm Thác Nước Đền & Tiền Sảnh Đền Cổ (h=5, 11.0m)
+	_fill_ground_rect(-13.5, -56.5, -7.0, -47.0, 3, false) # Đường phẳng h=3 (7.0m) nối đầu cầu Sông Bắc Trên vào chân cầu thang Đông
+	_fill_ground_rect(2.5, -59.0, 25.5, -43.0, 5, false)   # Đỉnh cầu thang Đông & Tiền Sảnh Đền Cổ (h=5, 11.0m)
 	_fill_ground_rect(-2.0, -79.5, 30.0, -59.5, 6, true)   # Thềm Đền Cổ Sa Thạch mở rộng cho Đền Pylon lớn (h=6, 13.0m)
 	_fill_ground_rect(-63.5, 18.0, -27.0, 33.0, 2, false)  # Thềm trên Cồn Cát bên trái cầu thang (h=2, y=5.0m)
 	_fill_ground_rect(-27.0, 23.0, -15.5, 33.0, 2, false)  # Thềm trên bên phải cầu thang tới sát vách tường tròn (h=2, y=5.0m)
@@ -517,7 +520,7 @@ func _fall_flow_dir(fp: Vector2) -> Vector2:
 
 
 func _ensure_waterfall_banks() -> void:
-	# Kéo dài hai vai đất tầng trên ôm qua mép cong đầu thác (+0.82m), giữ thẳng mép sông 2.22m & lấp phẳng các hố bên cạnh
+	# Kéo dài hai vai đất tầng trên ôm qua mép cong đầu thác (+0.82m), giữ thẳng mép sông & lấp phẳng các hố bên cạnh theo w_fall
 	for f in L.FALLS:
 		var f_name := String(f[0])
 		var fp := Vector2(float(f[1]), float(f[2]))
@@ -526,8 +529,11 @@ func _ensure_waterfall_banks() -> void:
 		var flow_dir := _fall_flow_dir(fp)
 		var right_dir := Vector2(flow_dir.y, -flow_dir.x)
 		var r_chute := w_fall * 0.5 - 0.08
+		var r_shoulder := r_chute + 1.6
+		var across_max := r_chute + 4.0
+		var east_max := r_chute + 6.3
 		var is_fall2 := (f_name == "Fall_SongBac_2")
-		var pad := 9.2 if is_fall2 else 7.0
+		var pad := (east_max + 0.8) if is_fall2 else (across_max + 0.8)
 		var i_min := maxi(0, floori((fp.x - pad - L.OX) / L.FS))
 		var i_max := mini(_fw - 1, ceili((fp.x + pad - L.OX) / L.FS))
 		var j_min := maxi(0, floori((fp.y - pad - L.OZ) / L.FS))
@@ -539,7 +545,7 @@ func _ensure_waterfall_banks() -> void:
 					continue
 				var px := _fx(i)
 				var pz := _fz(j)
-				if is_fall2 and px > 14.5:
+				if is_fall2 and px > fp.x + east_max:
 					continue
 				var d := Vector2(px, pz) - fp
 				var along := d.dot(flow_dir)
@@ -548,13 +554,12 @@ func _ensure_waterfall_banks() -> void:
 				if across < r_chute or along < -5.5:
 					continue
 				var along_max := -INF
-				if is_fall2 and across_signed > 0.0 and across_signed <= 8.5:
-					var t_east := clampf((across_signed - r_chute) / 5.7, 0.0, 1.0)
+				if is_fall2 and across_signed > 0.0 and across_signed <= east_max:
+					var t_east := clampf((across_signed - r_chute) / maxf(east_max - r_chute - 0.6, 0.5), 0.0, 1.0)
 					along_max = lerpf(0.82, 3.35, t_east)
-				elif across <= 6.2:
-					var r_shoulder := 3.8
+				elif across <= across_max:
 					var along_tail := -0.2 if is_fall2 else 0.0
-					along_max = 0.82 if across <= r_shoulder else lerpf(0.82, along_tail, smoothstep(r_shoulder, 6.2, across))
+					along_max = 0.82 if across <= r_shoulder else lerpf(0.82, along_tail, smoothstep(r_shoulder, across_max, across))
 				if along <= along_max:
 					_fl[k] = top_bank if _fk[k] == K_TREE else maxi(_fl[k], top_bank)
 					_fk[k] = K_GROUND

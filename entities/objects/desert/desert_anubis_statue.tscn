@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/desert/v3_kit/desert_anubis_statue.glb" id="1_anubis_glb"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_plinth"]
+size = Vector3(1.38, 0.6, 1.46)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(0.95, 2.5, 0.96)
+
+[node name="DesertAnubisStatue" type="StaticBody3D"]
+
+[node name="desert_anubis_statue" parent="." instance=ExtResource("1_anubis_glb")]
+
+[node name="CollisionPlinth" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_plinth")
+
+[node name="CollisionBody" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+shape = SubResource("BoxShape3D_body")
