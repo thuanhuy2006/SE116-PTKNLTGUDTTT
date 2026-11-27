@@ -150,6 +150,7 @@ var _main_puzzles: Node3D
 var _secret_areas: Node3D
 var _arena14: Area3D
 var _boulder_mesh: Mesh
+var _aqueduct_cave_wheel: Node
 
 
 func build(builder: Object, root: Node3D) -> void:
@@ -164,6 +165,11 @@ func build(builder: Object, root: Node3D) -> void:
 	_build_arenas()
 	_build_main_puzzles()
 	_build_secret_areas()
+	# Nạp động hệ thống chỉ đường diegetic sau khi toàn bộ câu đố & bánh xe nước đã dựng xong
+	if ResourceLoader.exists("res://tools/desert_v3_wayfinding.gd"):
+		var wf_script := ResourceLoader.load("res://tools/desert_v3_wayfinding.gd") as GDScript
+		if wf_script != null:
+			wf_script.new().build(builder, _root, _gp, _aqueduct_cave_wheel)
 	_build_checkpoints()
 	_build_hint_stones()
 	_build_kill_zone()
@@ -718,14 +724,15 @@ func _build_main_puzzles() -> void:
 	_aq_pillar(aq_grp, "AqueductPillar_DeadN", Vector3(-55.80, 1.0, -63.80), PI, 5.72, 3.40, 2, 0.08, false)
 	_aq_pillar(aq_grp, "AqueductPillar_MidE", Vector3(-55.80, 1.0, -55.90), 0.0, 5.72, 4.00, 0, 3.10, true)
 
-	var rot2_jam := _blast_rock_pile(aq_grp, "Rot2JamRocks", Vector3(-55.80, 1.0, -50.35), Vector3(2.0, 1.8, 1.6), 0.0, 202)
-	rot2_jam.set("extra_block_height", 0.0)
-	rot2_jam.set("rock_count", 14)
+	var rot2_jam := DESERT_SWORD_SEAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	rot2_jam.name = "Rot2JamSeal"
+	rot2_jam.position = Vector3(-55.80, 1.0, -50.10)
+	_add(aq_grp, rot2_jam)
 
 	var rot2 := _aq_rot(aq_grp, "AqueductRotTrough_2", Vector3(-55.80, 1.0, -51.80), [
 		_aq_tier_spec(5.72, 1, 0, 1.50, 2.10, "rot2_t0"), # ELBOW_L
 	], 0, 3, false)
-	rot2.set("jam_hint", "Chân trụ xoay bị đá nứt chèn cứng — hãy dùng Búa đập vỡ khối đá quanh chân trụ!")
+	rot2.set("jam_hint", "Chân trụ xoay bị dây bùa cổ quấn chặt — hãy dùng Kiếm chém đứt trụ bùa!")
 	rot2.set("jam_blocker_path", rot2.get_path_to(rot2_jam))
 
 	_aq_pillar(aq_grp, "AqueductPillar_DeadE", Vector3(-52.00, 1.0, -51.80), PI * 0.5, 5.72, 3.40, 2, 0.08, false)
@@ -807,6 +814,7 @@ func _build_main_puzzles() -> void:
 	cave_wheel.rotation.y = PI * 0.5
 	cave_wheel.scale = Vector3(1.05, 1.05, 1.05)
 	_add(aq_grp, cave_wheel)
+	_aqueduct_cave_wheel = cave_wheel
 
 	var cave_pool := AQUEDUCT_MOD_BASIN_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	cave_pool.name = "CaveWheelPool"
@@ -1218,7 +1226,7 @@ func _build_hint_stones() -> void:
 	_hint_stone(g, "Hint_Zipline", BUILDER.p_at(102.5, 44.0),
 		"Quảng Trường Sa Mạc: Thanh tẩy quái vật nơi đây để mở cổng trở về bờ Đông Ốc Đảo!")
 	_hint_stone(g, "Hint_NWBasin", BUILDER.p_at(-34.0, -15.5),
-		"Vũng Trũng Tây Bắc: Dùng Quạt thổi 3 đài lửa góc Tây Nam; dọn đá (Búa) & cát (Quạt) chèn trụ xoay rồi lại gần cửa đập và các trụ xoay dùng bất kỳ vũ khí nào để mở đập & xoay máng, dẫn nước qua cầu 2 tầng (chú ý góc xoay 180° ở trụ giao lộ!) sang nhánh phụ Bắc (Rương Bạc) và Hang Bắc hướng Nam để lấy Kho Báu!")
+		"Vũng Trũng Tây Bắc: Dùng Quạt thổi 3 đài lửa góc Tây Nam; chém dây bùa (Kiếm) & thổi cát (Quạt) chèn trụ xoay rồi lại gần cửa đập và các trụ xoay dùng bất kỳ vũ khí nào để mở đập & xoay máng, dẫn nước qua cầu 2 tầng (chú ý góc xoay 180° ở trụ giao lộ!) sang nhánh phụ Bắc (Rương Bạc) và Hang Bắc hướng Nam để lấy Kho Báu!")
 
 
 func _build_kill_zone() -> void:
