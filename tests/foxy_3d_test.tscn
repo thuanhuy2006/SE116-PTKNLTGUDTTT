@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://d2beuq1pmps53"]
 
-[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="1_4utvh"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="1_4utvh"]
 [ext_resource type="Script" uid="uid://d16jbvga0rklc" path="res://tests/training_dummy.gd" id="2_ydts2"]
 [ext_resource type="Script" uid="uid://cbdtvr3wha8y4" path="res://scripts/scriptsHeapler/hurt_area_3d.gd" id="3_nauaf"]
-[ext_resource type="Script" path="res://tests/wave_spawner.gd" id="4_waves"]
+[ext_resource type="Script" uid="uid://c6jnuxum5y04p" path="res://tests/wave_spawner.gd" id="4_waves"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_b62bi"]
 
