@@ -267,6 +267,22 @@ static func draw_material_artwork(canvas: CanvasItem, rect: Rect2, icon_type: St
 			])
 			canvas.draw_colored_polygon(facet, accent_color)
 
+		"scale":
+			# Vảy Đầm – 3 mảnh vảy xếp chồng
+			for k in 3:
+				var o := c + Vector2((k - 1) * r * 0.42, (1 - absi(k - 1)) * -r * 0.28 + r * 0.12)
+				var sc := PackedVector2Array()
+				for a in 14:
+					var t := PI + TAU * a / 13.0 * 0.5
+					sc.append(o + Vector2(cos(t) * r * 0.5, sin(t) * r * 0.62 + r * 0.1))
+				sc.append(o + Vector2(0, r * 0.62))
+				canvas.draw_colored_polygon(sc, outline)
+				var fill := PackedVector2Array()
+				for q in sc:
+					fill.append(o + (q - o) * 0.84)
+				canvas.draw_colored_polygon(fill, base_color if k != 1 else base_color.lightened(0.12))
+				canvas.draw_line(o + Vector2(0, -r * 0.4), o + Vector2(0, r * 0.45), accent_color, maxf(2.0, r * 0.06))
+
 		"wood":
 			# Gỗ Lõi Ngàn Năm
 			var log_rect := Rect2(c - Vector2(r * 0.85, r * 0.58), Vector2(r * 1.70, r * 1.16))

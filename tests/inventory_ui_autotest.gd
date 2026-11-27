@@ -55,6 +55,10 @@ func _run() -> void:
 	if packed == null:
 		quit(1)
 		return
+	# túi đồ chỉ hiện nguyên liệu đang có: Hổ phách 24, Ngọc sa thạch 12, Vảy đầm 5
+	GameMaterials.set_count(GameMaterials.AMBER, 24)
+	GameMaterials.set_count(GameMaterials.SAND_GEM, 12)
+	GameMaterials.set_count(GameMaterials.SWAMP_SCALE, 5)
 	var inv: Control = packed.instantiate()
 	root.add_child(inv)
 	await process_frame
@@ -103,9 +107,9 @@ func _run() -> void:
 	inv.call("open", 24)
 
 	inv.call("select_slot", 1)
-	check(item_title.text == "Mầm Lá Cổ Thụ", "chọn ô 2 -> đổi sang Mầm Lá Cổ Thụ")
+	check(item_title.text == "Ngọc Sa Thạch", "chọn ô 2 -> đổi sang Ngọc Sa Thạch")
 	inv.call("select_slot", 15)
-	check(item_title.text == "Mầm Lá Cổ Thụ", "bấm vào ô trống vẫn giữ nguyên hiển thị nguyên liệu đang chọn")
+	check(item_title.text == "Ngọc Sa Thạch", "bấm vào ô trống vẫn giữ nguyên hiển thị nguyên liệu đang chọn")
 
 	print("== Task 3: Đồng bộ Amber & Mở/Đóng Inventory")
 	inv.call("close")
@@ -114,6 +118,8 @@ func _run() -> void:
 	check(inv.visible, "open(37) hiện InventoryUI")
 	var slot0 := grid.get_child(0) as Button
 	check(slot0.call("get_quantity_text") == "37", "ô Hổ Phách Rừng đồng bộ đúng số lượng 37")
+	inv.call("open", 37)
+	check((grid.get_child(1) as Button).call("get_quantity_text") == "12" and (grid.get_child(2) as Button).call("get_quantity_text") == "5", "ô Ngọc Sa Thạch / Vảy Đầm đồng bộ đúng số lượng GameMaterials")
 	inv.call("toggle", 37)
 	check(not inv.visible, "toggle() khi đang mở -> đóng InventoryUI")
 
@@ -134,7 +140,7 @@ func _run() -> void:
 	release.pressed = false
 	root.push_input(release)
 	await process_frame
-	check(item_title.text == "Mầm Lá Cổ Thụ", "click chuột trái thật vào ô 2 chọn được Mầm Lá Cổ Thụ (không bị _right_wing chặn)")
+	check(item_title.text == "Ngọc Sa Thạch", "click chuột trái thật vào ô 2 chọn được Ngọc Sa Thạch (không bị _right_wing chặn)")
 	check(paused, "khi mở InventoryUI thì game phải tạm dừng (get_tree().paused = true) để không điều khiển nhân vật đánh/di chuyển")
 
 	inv.call("close")
@@ -171,7 +177,7 @@ func _run() -> void:
 		await process_frame
 		var fsm = foxy.get("fsm")
 		var state_name := String(fsm.current_state.name).to_lower() if fsm and fsm.current_state else ""
-		check(item_title.text == "Mật Ong Rừng", "trong CanvasLayer: click chuột trái vào ô 3 chọn được Mật Ong Rừng")
+		check(item_title.text == "Vảy Đầm", "trong CanvasLayer: click chuột trái vào ô 3 chọn được Vảy Đầm")
 		check(state_name != "" and state_name != "attack", "trong CanvasLayer: click chuột trái khi mở Inventory không làm Foxy đánh (state = %s)" % state_name)
 		inv.call("close")
 		await process_frame

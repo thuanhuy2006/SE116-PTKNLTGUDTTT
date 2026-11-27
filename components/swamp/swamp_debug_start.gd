@@ -156,7 +156,6 @@ func _apply() -> void:
 				r.call("open", false)
 		_level("Ho_LongHo", 1)
 		_waves(["Wave_RungDuoc_3", "Wave_RungDuoc_Bay", "Wave_RungDuoc_4"])
-		_take("Gameplay/Props/Bua_Sen")
 		_open_gate("Gate_RungDuoc")
 		cp = "Checkpoint_01"
 		at = Vector3(222, 5.0, 185)   # bờ cao gần miếu – lối lá sen phía bắc

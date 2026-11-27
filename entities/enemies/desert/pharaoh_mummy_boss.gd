@@ -39,10 +39,10 @@ enum BossSkill {
 @export var stage1_max_hp: float = 1000.0
 @export var s1_speed_p1: float = 3.6
 @export var s1_speed_p2: float = 4.4
-@export var s1_slam_damage: int = 2
-@export var s1_wave_damage: int = 2
-@export var s1_pillar_damage: int = 2
-@export var s1_lunge_damage: int = 3
+@export var s1_slam_damage: int = 10
+@export var s1_wave_damage: int = 10
+@export var s1_pillar_damage: int = 10
+@export var s1_lunge_damage: int = 15
 @export var s1_pillar_count: int = 3
 @export var s1_pillar_wind_hits: int = 5
 @export var s1_pillar_heal_per_sec: float = 12.0
@@ -59,9 +59,9 @@ enum BossSkill {
 @export var s2_supernova_cooldown: float = 40.0
 @export var s2_supernova_instant_kill: bool = true
 @export var s2_supernova_damage: int = 999
-@export var s2_nova_damage: int = 3
-@export var s2_pillar_damage: int = 3
-@export var s2_barrage_damage: int = 3
+@export var s2_nova_damage: int = 15
+@export var s2_pillar_damage: int = 15
+@export var s2_barrage_damage: int = 15
 @export var s2_reflected_orbs_required: int = 3
 @export var s2_orb_spawn_interval: float = 2.6
 

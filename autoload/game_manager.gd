@@ -18,7 +18,7 @@ const RETURN_DELAY := 3.0
 ## đánh boss xong mới tính hoàn thành map, mở map kế. `scene` rỗng = map chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
 const LEVELS: Array[Dictionary] = [
 	{"code": "1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn", "boss": "res://levels/forest/forest_boss.tscn"},
-	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert_region_v3.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn"},
+	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn"},
 	{"code": "3", "name": "Đầm lầy", "scene": "res://levels/swamp/swamp.tscn", "boss": ""},
 ]
 
@@ -88,6 +88,7 @@ func reset_progress() -> void:
 	completed = []
 	AmberPickup.total = 0
 	SaveManager.set_value("progress", "amber", 0)
+	GameMaterials.reset_all()
 	SaveManager.set_value("progress", "started", false)
 	SaveManager.set_value("progress", "weapon_fan", null)
 	SaveManager.set_value("progress", "current_weapon", null)
@@ -102,6 +103,7 @@ func _load_progress() -> void:
 	unlocked_count = clampi(SaveManager.get_value("progress", "unlocked", 1), 1, LEVELS.size())
 	completed = SaveManager.get_value("progress", "completed", []).duplicate()
 	AmberPickup.total = int(SaveManager.get_value("progress", "amber", 0))
+	GameMaterials.load_saved(SaveManager)
 
 
 func _save_progress() -> void:

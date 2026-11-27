@@ -938,8 +938,7 @@ func _build_floats() -> void:
 		_link_float(n)
 		_nodes[p[0]] = n
 		_spots.append([Vector2(p[1], p[2]), 6.0])
-	# ③ → ④ lá sen trôi qua lại (mỗi hàng các lá đi cùng nhịp, cách nhau `gap` m; hàng kề nhau ngược chiều) – cửa ③
-	# mở thì trồi lên (`_build_exits` gán `route_source`)
+	# ③ → ④ lá sen trôi qua lại (mỗi hàng các lá đi cùng nhịp, cách nhau `gap` m; 2 hàng ngược chiều) – luôn hiện
 	var r := 0
 	for row in L.LILY_ROWS:
 		r += 1
@@ -956,6 +955,10 @@ func _build_floats() -> void:
 				a = b
 				b = t
 			var n := _float_node("Pad_%d_%d" % [r, k + 1], "lily", Vector3(a.x, 0, a.y), 0.0)
+			# trong editor đặt sẵn ở mực Cao của hồ (lúc người chơi tới đây hồ ③ đã lên Cao) – không nằm vùi dưới đáy
+			var lid := lake_at(a.x, a.y)
+			if lid < L.LAKES.size():
+				n.position.y = float((L.LAKES[lid][1] as Array).max()) + 0.3
 			n.set("deck", 0.45)
 			n.set("route", PackedVector2Array([a, b]))
 			n.set("route_mode", "pingpong")
@@ -1328,7 +1331,7 @@ func _build_flood() -> void:
 		wb.set("source", wb.get_path_to(fr))
 		wb.set("source_prop", "chasing")
 		wb.set("title", "Quái bay quấy rối")
-	# bụi rễ chắn: bờ bắc (chắn mãi) + đoạn đông bắc (héo khi thoát lũ – lối lên miếu / bùa sen)
+	# bụi rễ chắn: bờ bắc (chắn mãi) + đoạn đông bắc (héo khi thoát lũ – lối lên miếu)
 	var bg := Node3D.new()
 	bg.name = "RootBarriers"
 	_add(pz, bg)
@@ -1380,11 +1383,7 @@ func _build_nest() -> void:
 	var pz := _gp.get_node("Puzzles") as Node3D
 	var g := _gp.get_node("Floating") as Node3D
 	var lake: Node = _ctrls[3]
-	# lá sen ③ → ④ trồi lên khi cửa ③ mở
-	var gr: Node = _nodes.get("Gate_RungDuoc")
-	for nm in _nodes.keys():
-		if str(nm).begins_with("Pad_") and gr:
-			_nodes[nm].set("route_source", _nodes[nm].get_path_to(gr))
+	# lá sen ③ → ④: luôn hiện + trôi từ đầu (thấy đường ngay khi tới bờ ③); cửa đập ③ ở bến ④ chặn lên bến tới khi mở
 	# mặt tượng đá giữ 3 Ấn + cửa hầm boss (tools/swamp_seal_face_builder.gd)
 	var sg := StaticBody3D.new()
 	sg.name = "SealFace"
