@@ -880,16 +880,6 @@ func _build_main_puzzles() -> void:
 	# 4c. Quần Thể Khai Quật & Mỏ Cổ Đại (NorthwestBasinExcavation) bao quanh lòng chảo Vùng Trũng Tây Bắc
 	_build_northwest_basin_excavation(c4)
 
-	var falls := _group(c4, "ThacNuocDenPuzzle")
-	var stake_1 := _weapon_switch(falls, "FallsHammerStake_1", Vector3(-2.0, 11.0, -57.2), 1, &"Hammer", 0.0)
-	var stake_2 := _weapon_switch(falls, "FallsHammerStake_2", Vector3(-7.0, 11.0, -57.2), 1, &"Hammer", 0.0)
-	_blast_rock_pile(falls, "FallsCrackedRock_1", Vector3(-2.0, 11.0, -54.8), Vector3(2.3, 1.8, 2.0), 0.10, 411)
-	_blast_rock_pile(falls, "FallsCrackedRock_2", Vector3(-7.0, 11.0, -54.8), Vector3(2.3, 1.8, 2.0), -0.20, 412)
-
-	var falls_chest_pos := Vector3(2.0, 11.0, -55.2)
-	_vault_plinth(falls, "FallsVault", falls_chest_pos)
-	_chest(falls, "Chest_FallsPuzzle", falls_chest_pos, 15, true, "Rương Thác Nước Đền", true, [stake_1, stake_2], "Dùng Búa đập vỡ đá tàn tích và đóng lún 2 Cọc Đồng để mở khóa kho báu!", "silver")
-
 	# -----------------------------------------------------------------
 	# GDD Cluster 5: Cao Nguyên Tàn Tích (Đã gỡ bỏ 3 RuinsDial, RuinsSanctumChest & AncientZipline)
 	# -----------------------------------------------------------------

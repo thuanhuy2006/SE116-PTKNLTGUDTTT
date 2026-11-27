@@ -523,7 +523,7 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 	var aq_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/AqueductGunPuzzle") if mp else null
 	var fan_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/BasinFanBrazierPuzzle") if mp else null
 
-	# Tất cả 16 Reward Vaults (đã bỏ SummitBossVault, Arena07Vault, WatchtowerCache & Arena13Vault): rương tồn tại & thông thoáng vật lý
+	# Tất cả 15 Reward Vaults (đã bỏ SummitBossVault, Arena07Vault, WatchtowerCache, Arena13Vault & FallsVault): rương tồn tại & thông thoáng vật lý
 	var vault_chests := [
 		["AoLangArenaVault_Vault", ar.get_node_or_null("Chest_AoLangArena") if ar else null],
 		["TempleSanctum_Vault", mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/Chest_TempleSanctum") if mp else null],
@@ -533,7 +533,6 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 		["RuinsArena_Vault", ar.get_node_or_null("Chest_Arena05") if ar else null],
 		["ConCatPuzzle_Vault", mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzleChest") if mp else null],
 		["SongNam_Vault", c3_p.get_node_or_null("Chest_SongNamWheel") if c3_p else null],
-		["Falls_Vault", falls_p.get_node_or_null("Chest_FallsPuzzle") if falls_p else null],
 		["AqueductVault_Vault", aq_p.get_node_or_null("Chest_AqueductGunPuzzle") if aq_p else null],
 		["AqueductSideVault_Vault", aq_p.get_node_or_null("Chest_AqueductSide") if aq_p else null],
 		["BasinFanVault_Vault", fan_p.get_node_or_null("Chest_BasinFanPuzzle") if fan_p else null],
@@ -542,7 +541,7 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 		["Arena12Vault_Vault", ar.get_node_or_null("Chest_Arena12") if ar else null],
 		["ZiplineSquareVault_Vault", ar.get_node_or_null("ZiplineSquareChest") if ar else null],
 	]
-	_assert(vault_chests.size() == 16, "Kiểm tra đủ 16 Reward Vault chests (đã bỏ WatchtowerCache & Arena13Vault)")
+	_assert(vault_chests.size() == 15, "Kiểm tra đủ 15 Reward Vault chests (đã bỏ WatchtowerCache, Arena13Vault & FallsVault)")
 	for vc in vault_chests:
 		var chest_node := vc[1] as Node3D
 		_assert(chest_node != null, "Tồn tại rương trong %s" % vc[0])
@@ -555,7 +554,6 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 	var ar := scene.get_node_or_null("Gameplay/Arenas")
 	var sa := scene.get_node_or_null("Gameplay/SecretAreas")
 	var c3 := mp.get_node_or_null("Cluster3_SongNam") if mp else null
-	var falls := mp.get_node_or_null("Cluster4_NorthDamAndFalls/ThacNuocDenPuzzle") if mp else null
 	var aq := mp.get_node_or_null("Cluster4_NorthDamAndFalls/AqueductGunPuzzle") if mp else null
 	var fan := mp.get_node_or_null("Cluster4_NorthDamAndFalls/BasinFanBrazierPuzzle") if mp else null
 	var c5 := mp.get_node_or_null("Cluster5_RuinsAndZipline") if mp else null
@@ -569,7 +567,6 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		[ar.get_node_or_null("RuinsArenaVault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena05") if ar else null],
 		[mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzle_Vault") if mp else null, mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzleChest") if mp else null],
 		[c3.get_node_or_null("SongNamVault_Vault") if c3 else null, c3.get_node_or_null("Chest_SongNamWheel") if c3 else null],
-		[falls.get_node_or_null("FallsVault_Vault") if falls else null, falls.get_node_or_null("Chest_FallsPuzzle") if falls else null],
 		[aq.get_node_or_null("AqueductSideVault_Vault") if aq else null, aq.get_node_or_null("Chest_AqueductSide") if aq else null],
 		[fan.get_node_or_null("BasinFanVault_Vault") if fan else null, fan.get_node_or_null("Chest_BasinFanPuzzle") if fan else null],
 		[ar.get_node_or_null("Arena08Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena08") if ar else null],
@@ -577,7 +574,7 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		[ar.get_node_or_null("Arena12Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena12") if ar else null],
 		[ar.get_node_or_null("ZiplineSquareVault_Vault") if ar else null, ar.get_node_or_null("ZiplineSquareChest") if ar else null],
 	]
-	_assert(sealed_vaults.size() == 15, "Kiểm tra đủ 15 SealedChest Reward Vaults (đã bỏ WatchtowerCache, SummitBossVault, RuinsSanctumChest, Puzzle01 & Arena13Vault)")
+	_assert(sealed_vaults.size() == 14, "Kiểm tra đủ 14 SealedChest Reward Vaults (đã bỏ WatchtowerCache, SummitBossVault, RuinsSanctumChest, Puzzle01, Arena13Vault & FallsVault)")
 	for pair in sealed_vaults:
 		var v: Node = pair[0]
 		var ch: Node = pair[1]
@@ -597,8 +594,6 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		ar.get_node_or_null("TempleApproachGate") if ar else null,
 		ar.get_node_or_null("EastAvenueGate") if ar else null,
 		c3.get_node_or_null("SouthRiverEastGate") if c3 else null,
-		falls.get_node_or_null("TempleFallsSealGate") if falls else null,
-		falls.get_node_or_null("TempleFallsPurpleGate") if falls else null,
 		c5.get_node_or_null("ZiplineExitSealGate") if c5 else null,
 		c5.get_node_or_null("ZiplineExitPurpleGate") if c5 else null,
 	]
@@ -1702,32 +1697,8 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 			_assert(nw_exc.get_node_or_null(exc_prop) != null, "Cluster 4c: Có công trình/đạo cụ %s" % exc_prop)
 
 	var falls := c4.get_node_or_null("ThacNuocDenPuzzle") if c4 else null
-	_assert(falls != null and falls.get_node_or_null("FallsChimeW") == null and falls.get_node_or_null("FallsChimeE") == null and falls.get_node_or_null("FallsShortcutGeyser") == null,
-		"Cluster 4: ThacNuocDenPuzzle đã gỡ bỏ 2 Chuông Gió & Cột Phun Cát cũ")
-	var f_stake1 := falls.get_node_or_null("FallsHammerStake_1") if falls else null
-	var f_stake2 := falls.get_node_or_null("FallsHammerStake_2") if falls else null
-	var f_rock1 := falls.get_node_or_null("FallsCrackedRock_1") if falls else null
-	var f_rock2 := falls.get_node_or_null("FallsCrackedRock_2") if falls else null
-	var f_chest := falls.get_node_or_null("Chest_FallsPuzzle") as Node3D if falls else null
-	_assert(f_stake1 != null and f_stake2 != null and f_rock1 != null and f_rock2 != null and f_chest != null,
-		"Cluster 4: ThacNuocDenPuzzle có 2 Đống Đá Nứt (Búa), 2 Cọc Đồng (Búa) và Chest_FallsPuzzle")
-	if f_stake1 != null and f_stake2 != null and f_rock1 != null and f_rock2 != null and f_chest != null:
-		_assert(bool(f_chest.get("is_locked")) == true,
-			"Cluster 4: Chest_FallsPuzzle ban đầu BỊ PHONG ẤN")
-		if f_rock1.has_method("break_pile"):
-			f_rock1.call("break_pile", Vector3.ZERO)
-		if f_rock2.has_method("break_pile"):
-			f_rock2.call("break_pile", Vector3.ZERO)
-		f_stake1.call("activate")
-		for _f in range(3):
-			await physics_frame
-		_assert(bool(f_stake1.get("is_on")) == true and bool(f_chest.get("is_locked")) == true,
-			"Cluster 4: Chest_FallsPuzzle vẫn khóa khi mới đóng 1/2 Cọc Đồng")
-		f_stake2.call("activate")
-		for _f in range(4):
-			await physics_frame
-		_assert(bool(f_stake2.get("is_on")) == true and bool(f_chest.get("is_locked")) == false,
-			"Cluster 4: Chest_FallsPuzzle giải phong ấn khi đóng đủ 2/2 Cọc Đồng bằng Búa")
+	_assert(falls == null,
+		"Cluster 4: Đã gỡ bỏ hoàn toàn ThacNuocDenPuzzle (nhường không gian cho cầu thang Đông lùi vào trong)")
 
 	# Cluster 5: Cao Nguyên Tàn Tích (đã gỡ 3 RuinsDial & RuinsSanctumChest) & AncientZipline (Khu 17)
 	var c5 := mp.get_node_or_null("Cluster5_RuinsAndZipline") if mp else null
@@ -3271,10 +3242,10 @@ func _verify_wayfinding_and_shortcuts(scene: Node3D, tdata: ForestTerrainData) -
 	_assert(post_exit_lit,
 		"Wayfinding [15f]: Sau khi AqueductCaveWaterWheel quay, cả 6 ExitTorch_0..5 đều sáng (is_lit=true, Flame.visible=true, không CameraFocus)")
 
-	# g) Cầu thang Đông mới từ Bridge_SongBac_Upper lên ThacNuocDen_Terrace, bỏ lối/cầu thang Đỉnh Vọng Cảnh, và dời ThacNuocDenPuzzle lên y=11.0m
+	# g) Cầu thang Đông mới lùi vào trong (-7.0..2.5, -54.0..-49.0), đường phẳng nối từ cầu & gỡ bỏ ThacNuocDenPuzzle
 	var has_new_east_stair := false
 	for st in layout_cls.STAIRS:
-		if absf(float(st[0]) - (-11.5)) < 0.05 and absf(float(st[1]) - (-52.5)) < 0.05 and String(st[4]) == "E" and int(st[5]) == 3 and int(st[6]) == 5:
+		if absf(float(st[0]) - (-7.0)) < 0.05 and absf(float(st[1]) - (-54.0)) < 0.05 and String(st[4]) == "E" and int(st[5]) == 3 and int(st[6]) == 5:
 			has_new_east_stair = true
 			break
 	var removed_north_paths := true
@@ -3282,16 +3253,12 @@ func _verify_wayfinding_and_shortcuts(scene: Node3D, tdata: ForestTerrainData) -
 		if String(pdef[0]) in ["P_OverlookAscent", "P_OverlookNorth_L1", "P_OverlookNorth_L2", "P_OverlookNorth_L3", "P_OverlookNorth_L4", "P_OverlookNorth_Top"]:
 			removed_north_paths = false
 	var falls_grp := scene.get_node_or_null("Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/ThacNuocDenPuzzle")
-	var falls_vault := falls_grp.get_node_or_null("FallsVault_Vault") as Node3D if falls_grp != null else null
-	var f_stake_n := falls_grp.get_node_or_null("FallsHammerStake_1") as Node3D if falls_grp != null else null
-	var f_rock_n := falls_grp.get_node_or_null("FallsCrackedRock_1") as Node3D if falls_grp != null else null
+	var road_y := tdata.height_at(-9.5, -51.2) if tdata != null else 0.0
 	_assert(
 		has_new_east_stair and removed_north_paths,
-		"Wayfinding [15g]: Đã thêm cầu thang Đông h=3->5 tại (-11.5..-1.5, -52.5..-47.5) & xóa lối/cầu thang Đỉnh Vọng Cảnh"
+		"Wayfinding [15g]: Cầu thang Đông h=3->5 lùi vào trong (-7.0..2.5, -54.0..-49.0) & xóa lối/cầu thang Đỉnh Vọng Cảnh"
 	)
 	_assert(
-		falls_vault != null and absf(falls_vault.global_position.y - 11.0) < 0.15 and falls_vault.global_position.z <= -54.0
-		and f_stake_n != null and f_stake_n.global_position.z <= -56.0
-		and f_rock_n != null and f_rock_n.global_position.z <= -54.0,
-		"Wayfinding [15g]: ThacNuocDenPuzzle dời gọn về phía Bắc trên thềm y=11.0m, không chắn cầu thang mới"
+		falls_grp == null and absf(road_y - 7.0) < 0.15,
+		"Wayfinding [15g]: Đã gỡ bỏ ThacNuocDenPuzzle và có đường phẳng h=3 (y=%.2fm ≈ 7.0m) nối đầu cầu tới chân cầu thang mới" % road_y
 	)

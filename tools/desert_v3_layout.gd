@@ -103,7 +103,7 @@ const ZONES := [
 	["SongBacUpperBank", 3, -18, -46, 16, 16, 414],
 	["TempleApproach_MidShelf", 2, 10, -15, 13, 12, 421],
 	["TempleApproach_Landing", 4, 3.5, -38.5, 17, 6.0, 418],
-	["ThacNuocDen_Terrace", 5, -2.0, -56.0, 7.5, 3.5, 419],
+	["ThacNuocDen_Terrace", 5, 7.0, -51.5, 6.0, 7.5, 419],
 	["NuiDen", 5, 14, -50, 16, 8, 411],
 	["DenCoSaThach", 6, 14, -68.5, 19, 12, 412],
 
@@ -215,9 +215,8 @@ const FLAT_PADS := [
 	Rect2(50.0, 42.0, 28.0, 28.0),    # Trại cướp Ốc Đảo mới ở phía Đông hồ (Arena 03 + 3 lều + lửa trại)
 	Rect2(-104.0, -70.0, 78.0, 62.0), # Vung Trung Tay Bac
 	Rect2(-99.0, -84.0, 29.0, 18.0),  # Hang Phia Bac mang nuoc & san tiep can cua hang
-	Rect2(-9.5, -59.5, 15.0, 7.5),    # Nửa Bắc Thác Nước Đền Terrace (Hammer Puzzle h=5)
-	Rect2(-2.0, -53.0, 7.5, 10.5),    # Đỉnh cầu thang Đông lên Thềm Đền (h=5)
-	Rect2(3.0, -58.5, 23.0, 15.5),    # Tiền Sảnh Đền Cổ (Arena 04 + Chest_TempleApproach h=5)
+	Rect2(-13.5, -56.5, 6.5, 9.5),   # Đường phẳng h=3 (7.0m) nối đầu cầu Sông Bắc Trên vào chân cầu thang Đông
+	Rect2(2.0, -58.5, 24.0, 15.5),    # Đỉnh cầu thang Đông & Tiền Sảnh Đền Cổ (Arena 04 + Chest_TempleApproach h=5)
 	Rect2(-12.0, -43.5, 31.0, 9.0),   # Chiếu nghỉ h=4 mở rộng sang trái (Arena 12 + Lối lên Đền)
 	Rect2(-2.5, -80.5, 33.0, 21.5),   # Đền Cổ Sa Thạch mở rộng cho Đền Pylon lớn & hành lang 2 cánh (h=6)
 	Rect2(28.0, -17.0, 29.0, 30.0),   # Cao Nguyên Tàn Tích (Arena 05 + Ruins plaza + Dials + Nhà đổ)
@@ -266,8 +265,8 @@ const PATHS := [
 	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-5.75, 38.0], [-5.75, 34.2]], "dirt"],
 	["P_CrossroadsCanyon", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-11.2, 4.0], [-12.0, -5.0], [-16.0, -12.0], [-19.5, -16.0]], "dirt"],
 	["P_Basin_UpperExit", 3, 5.0, [[-27.0, -45.0], [-25.5, -45.3]], "dirt"],
-	["P_UpperRiverEast", 3, 4.8, [[-12.5, -50.7], [-11.5, -50.0]], "dirt"],
-	["P_HoNui_EastShore", 3, 4.2, [[-12.5, -50.7], [-14.0, -56.0], [-15.8, -60.5]], "dirt"],
+	["P_UpperRiverEast", 3, 4.8, [[-12.5, -50.7], [-9.5, -51.2], [-7.0, -51.5]], "dirt"],
+	["P_HoNui_EastShore", 3, 4.2, [[-11.0, -51.5], [-13.5, -56.5], [-15.8, -60.5]], "dirt"],
 	["P_WatchtowerAscent_Approach", 2, 5.0, [[-22.5, 22.8], [-22.5, 21]], "dirt"],
 	["P_WatchtowerAscent_High", 4, 5.5, [[-22.5, 9.5], [-22.5, 5.5]], "paving"],
 	["P_CrossroadsRuins_Low", 2, 5.5, [[5.2, -5.4], [10.0, -4.2], [18.0, -3.5]], "dirt"],
@@ -277,7 +276,7 @@ const PATHS := [
 	["P_CrossroadsTemple_Landing", 4, 5.5, [[14.0, -35.5], [14.0, -39.5]], "dirt"],
 	["P_TempleLandingToFalls", 4, 5.0, [[14, -38.5], [-5, -38.5]], "dirt"],
 	["P_CrossroadsTemple_High", 5, 6.0, [[14, -44], [14, -55.5]], "paving"],
-	["P_TempleFallsTerrace", 5, 5.5, [[14, -50], [-1.5, -50]], "dirt"],
+	["P_TempleFallsTerrace", 5, 5.5, [[14, -50], [2.5, -51.5]], "dirt"],
 	["P_TempleToWatchtower", 6, 5.0, [[14, -58.5], [2.5, -60.5], [2.5, -66.0]], "paving"],
 	["P_RuinsToSecret04", 3, 5.0, [[42, -4], [40, -14], [40, -24]], "paving"],
 	["P_RuinsToTerrace", 3, 7.5, [[42, -4], [56, -4], [74, -4], [92, -4], [118, -4]], "paving"],
@@ -299,7 +298,7 @@ const STAIRS := [
 	[39.5, 10.0, 45.5, 21.0, "N", 1, 3], # Ốc Đảo Bắc (h=1) -> Cao nguyên tàn tích (h=3)
 	[11.0, -35.5, 17.0, -25.5, "N", 2, 4], # Lối giữa đền (h=2) -> Chiếu nghỉ h=4
 	[11, -44, 17, -39.5, "N", 4, 5],     # Chiếu nghỉ (h=4) -> Tiền sảnh Núi Đền (h=5)
-	[-11.5, -52.5, -1.5, -47.5, "E", 3, 5], # Cầu Sông Bắc Trên (h=3) -> Thềm Thác Nước Đền (h=5)
+	[-7.0, -54.0, 2.5, -49.0, "E", 3, 5],  # Cầu Sông Bắc Trên -> Đường phẳng -> Thềm Đền (h=5, lùi vào trong)
 	[11, -59.5, 17, -55.5, "N", 5, 6],   # Tiền sảnh Núi Đền (h=5) -> Đền Cổ Sa Thạch (h=6)
 	[78, 43, 84, 49, "E", 1, 2],         # Đường về Ốc Đảo (h=1) -> Quảng Trường Cáp Trượt (h=2)
 	[70, -15, 78, -11, "S", 5.8, 7.0],   # Lối xuống Hố Quiz 1 (từ y=7.0 xuống y=5.8)
@@ -387,10 +386,10 @@ const WALK_CLEAR_CIRCLES := [
 	[-86.0, -76.5, 6.5],  # North Cave interior (Gold Chest)
 	[-64.8, -62.5, 8.5],  # Aqueduct northern side branch + SideWheel + Silver Chest
 	[-41.5, -45.0, 5.5],  # Vung Trung Tay Bac NE exit stair foot
-	[-11.5, -50.0, 4.5],  # Cầu Sông Bắc Trên -> Chân cầu thang lên Thềm Thác Đền
+	[-9.5, -51.2, 5.0],   # Đường phẳng h=3 nối Cầu Sông Bắc Trên -> Chân cầu thang Đông
 	[-15.8, -60.5, 3.8],  # Bờ Đông Hồ Núi (điểm nhảy Parkour sang Secret03)
 	[-5.5, -38.5, 8.5],   # Chiếu nghỉ h=4 Trái / Arena 12 mới & rương
-	[-4.0, -50.5, 9.5],   # ThacNuocDen_Terrace / Hammer Puzzle (h=5 Trái)
+	[2.5, -51.5, 5.5],    # Đỉnh cầu thang Đông (h=5) trước Tiền Sảnh Đền Cổ
 	[15.0, -49.0, 11.5],  # Arena 04 Temple Courtyard & Chest_TempleApproach (h=5 Giữa)
 	[14.0, -68.5, 19.0],  # Đền Cổ Sa Thạch lớn & 2 cánh giải đố Kiếm + Búa (h=6)
 	[42.0, -4.0, 16.0],   # Ruins center / Arena 05

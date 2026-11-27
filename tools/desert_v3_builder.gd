@@ -215,8 +215,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	# Bảo đảm thềm phẳng đủ rộng cho các công trình cao (tránh sụt vách làm lơ lửng puzzle/chime)
 	_fill_ground_rect(-32.0, -5.0, -14.0, 9.5, 4, true)    # Thềm Tháp Canh Cổ (h=4, 9.0m) tới sát mép trên cầu thang z=9.5
 	_fill_ground_rect(-11.5, -43.0, 18.5, -34.5, 4, false) # Chiếu nghỉ h=4 (9.0m) mở rộng phẳng sang trái nơi đặt Arena 12 sau khi bỏ cầu thang trái
-	_fill_ground_rect(-9.5, -59.0, 25.5, -52.5, 5, false) # Nửa Bắc Thềm Thác Nước Đền & Tiền Sảnh Đền Cổ (h=5, 11.0m)
-	_fill_ground_rect(-1.5, -52.5, 25.5, -43.0, 5, false) # Đỉnh cầu thang Đông & Tiền Sảnh Đền Cổ (h=5, 11.0m), không che mặt thang
+	_fill_ground_rect(-13.5, -56.5, -7.0, -47.0, 3, false) # Đường phẳng h=3 (7.0m) nối đầu cầu Sông Bắc Trên vào chân cầu thang Đông
+	_fill_ground_rect(2.5, -59.0, 25.5, -43.0, 5, false)   # Đỉnh cầu thang Đông & Tiền Sảnh Đền Cổ (h=5, 11.0m)
 	_fill_ground_rect(-2.0, -79.5, 30.0, -59.5, 6, true)   # Thềm Đền Cổ Sa Thạch mở rộng cho Đền Pylon lớn (h=6, 13.0m)
 	_fill_ground_rect(-63.5, 18.0, -27.0, 33.0, 2, false)  # Thềm trên Cồn Cát bên trái cầu thang (h=2, y=5.0m)
 	_fill_ground_rect(-27.0, 23.0, -15.5, 33.0, 2, false)  # Thềm trên bên phải cầu thang tới sát vách tường tròn (h=2, y=5.0m)
