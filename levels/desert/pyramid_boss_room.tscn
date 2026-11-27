@@ -1,24 +1,24 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cnopnwku8vaot"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_kx8e5"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/sandstone_paving_v3.png" id="2_i16pw"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/dirt_cracked_v3.png" id="3_ykq7t"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_normal.png" id="4_vcaco"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_albedo.png" id="5_e8h8u"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_roughness.png" id="6_uv6p5"]
+[ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_kx8e5"]
+[ext_resource type="Texture2D" uid="uid://bh6y5uoh4le10" path="res://assets/textures/desert/sandstone_paving_v3.png" id="2_i16pw"]
+[ext_resource type="Texture2D" uid="uid://cmv34wffl166a" path="res://assets/textures/desert/dirt_cracked_v3.png" id="3_ykq7t"]
+[ext_resource type="Texture2D" uid="uid://nqq1xs4dh30s" path="res://assets/textures/desert/bricks_084_normal.png" id="4_vcaco"]
+[ext_resource type="Texture2D" uid="uid://cmkirgtm0o3d8" path="res://assets/textures/desert/bricks_084_albedo.png" id="5_e8h8u"]
+[ext_resource type="Texture2D" uid="uid://1h66x4ncie3i" path="res://assets/textures/desert/bricks_084_roughness.png" id="6_uv6p5"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_cover_pillar.tscn" id="7_40n6p"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/purple_ancient_gate.tscn" id="8_x0q2y"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_statue.tscn" id="9_80si5"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_torch.tscn" id="10_mdem6"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_brazier.tscn" id="11_d3kmb"]
-[ext_resource type="Script" path="res://entities/enemies/desert/pharaoh_mummy_boss.gd" id="12_bycju"]
+[ext_resource type="Script" uid="uid://bhymponhiuvkf" path="res://entities/enemies/desert/pharaoh_mummy_boss.gd" id="12_bycju"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest.tscn" id="13_pxw7o"]
-[ext_resource type="Script" path="res://components/pyramid_boss_portal.gd" id="14_lt40j"]
-[ext_resource type="Script" path="res://components/kill_zone.gd" id="15_5aaj2"]
+[ext_resource type="Script" uid="uid://cwkj5v8fkjtf2" path="res://components/pyramid_boss_portal.gd" id="14_lt40j"]
+[ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="15_5aaj2"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="17_kd7j6"]
+[ext_resource type="Script" uid="uid://ry73a5r2m0qg" path="res://levels/desert/pyramid_boss_room_controller.gd" id="18_oci4m"]
 [ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="112_hudui"]
 [ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="114_hudhost"]
-[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="17_kd7j6"]
-[ext_resource type="Script" path="res://levels/desert/pyramid_boss_room_controller.gd" id="18_oci4m"]
 
 [sub_resource type="Environment" id="Environment_0bktv"]
 background_mode = 1
@@ -2322,9 +2322,9 @@ player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("17_kd7j6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.25, 0)
+show_passive_hud = false
 max_health = 20
 base_movement_speed = 9.0
-show_passive_hud = false
 
 [node name="PyramidBossRoomController" type="Node3D" parent="." unique_id=1639214516]
 script = ExtResource("18_oci4m")
