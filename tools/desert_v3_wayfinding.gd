@@ -1,14 +1,14 @@
 class_name DesertV3Wayfinding
 extends RefCounted
 
-## Module dẫn đường tự nhiên (Diegetic Wayfinding) và 2 lối tắt một chiều cho Sa Mạc Desert V3:
-## - Lối tắt #1 (Ốc Đảo -> Cao Nguyên Tàn Tích): Công tắc phía Bắc mở cổng rễ cây có đá chắn hai bên
-## - Lối tắt #2 (Bờ Đông Sông Bắc): Công tắc mở đồng thời Cầu Sông Bắc Ngã Tư & Cầu Sông Bắc
+## Module dẫn đường tự nhiên (Diegetic Wayfinding) và lối tắt Sa Mạc Desert V3:
+## - Lối tắt Bờ Đông Sông Bắc: Công tắc đặt ở Bờ Đông hạ cầu kéo (DrawBridge) nối về Ngã Tư & nâng Cầu Sông Bắc
 ## - MainArches: 3 cổng vòm sa thạch định khung các cửa vào Tuyến Chính (+ 2 đuốc cổng Nam)
 ## - Signposts: 5 biển chỉ hướng (mũi tên trỏ +X khi rot_y = 0)
 ## - MainRouteBanners: 14 cờ dẫn đường dọc hai bên Tuyến Chính
 ## - OasisForkSoftening: Hàng rào vỡ + đá thấp làm dịu ngã rẽ phải vào Ốc Đảo mà vẫn giữ hành lang >= 5.0m
 ## - BasinExitTorchTrail: Hàng đuốc dẫn lối ra khỏi Lòng Chảo Tây Bắc bật sáng khi Bánh Xe Hang quay
+## - SanctuaryTerrace: Trang trí vành đai Tháp Canh Cổ (Concept C), giữ trống giữa sân & mép Nam thấp <= 2.0m
 
 const BUILDER := preload("res://tools/desert_v3_builder.gd")
 
@@ -16,23 +16,27 @@ const ARCH_SCENE := preload("res://entities/objects/desert/sandstone_arch.tscn")
 const PYRAMID_TORCH_SCENE := preload("res://entities/objects/desert/pyramid_torch.tscn")
 const BROKEN_FENCE_SCENE := preload("res://entities/objects/desert/desert_broken_fence.tscn")
 const BOULDER_SCENE := preload("res://entities/objects/desert/sandstone_boulder.tscn")
-const DESERT_ROOT_GATE_SCENE := preload("res://entities/objects/desert/desert_root_gate.tscn")
+const RUIN_PILLAR_SCENE := preload("res://entities/objects/desert/ruin_pillar.tscn")
 const DESERT_PRESSURE_SWITCH_SCENE := preload("res://entities/objects/desert/desert_pressure_switch.tscn")
 const S_SOURCE_BRIDGE := preload("res://components/puzzle/source_driven_bridge.gd")
+const S_DRAW_BRIDGE := preload("res://components/puzzle/draw_bridge.gd")
 
 const SIGNPOST_SCENE_PATH := "res://entities/objects/desert/desert_signpost.tscn"
 const WAYMARKER_BANNER_SCENE_PATH := "res://entities/objects/desert/desert_waymarker_banner.tscn"
+const ANUBIS_STATUE_SCENE_PATH := "res://entities/objects/desert/desert_anubis_statue.tscn"
+const HIEROGLYPH_STELE_SCENE_PATH := "res://entities/objects/desert/desert_hieroglyph_stele.tscn"
+const RUIN_RELIEF_SCENE_PATH := "res://entities/objects/desert/desert_ruin_relief.tscn"
 
 const MAIN_ROUTE_BANNER_COORDS: Array[Vector2] = [
 	Vector2(-27.6, 37.6),
 	Vector2(-20.4, 37.6),
 	Vector2(-16.2, 16.5),
-	Vector2(-13.8, 5.0),
-	Vector2(-14.8, -6.5),
+	Vector2(-14.5, 5.0),
+	Vector2(-15.5, -6.5),
 	Vector2(-21.0, -19.2),
 	Vector2(-21.0, -12.8),
 	Vector2(-25.5, -43.0),
-	Vector2(-16.2, -62.0),
+	Vector2(-12.2, -62.0),
 	Vector2(10.5, -24.5),
 	Vector2(11.5, -15.5),
 	Vector2(18.2, -7.2),
@@ -52,7 +56,6 @@ const EXIT_TORCH_COORDS: Array[Vector2] = [
 const EXIT_BANNER_TORCH_INDICES: Array[int] = [1, 2, 3, 5]
 
 var _root: Node3D
-var _boulder_mesh: Mesh
 var _signpost_scene: PackedScene
 var _banner_scene: PackedScene
 
@@ -76,13 +79,13 @@ func build(builder: Object, root: Node3D, gp: Node3D, cave_wheel: Node) -> Node3
 	elif _root != null:
 		_add(_root, wf)
 
-	_build_oasis_ruins_shortcut(builder, wf)
 	_build_north_river_shortcut(builder, wf)
 	_build_main_arches(builder, wf)
 	_build_signposts(builder, wf)
 	_build_main_route_banners(builder, wf)
 	_build_oasis_fork_softening(builder, wf)
 	_build_basin_exit_torch_trail(builder, wf, cave_wheel)
+	_build_sanctuary_terrace(builder, wf)
 
 	if _root != null:
 		wf.owner = _root
@@ -90,45 +93,44 @@ func build(builder: Object, root: Node3D, gp: Node3D, cave_wheel: Node) -> Node3
 	return wf
 
 
-func _build_oasis_ruins_shortcut(builder: Object, wf: Node3D) -> void:
-	# Công tắc đặt ở bờ Bắc (Cao Nguyên Tàn Tích), không thể chạm tới từ phía Nam khi cổng còn đóng
-	var sw := _pressure_switch(wf, "OasisRuinsShortcutSwitch", _p_at(builder, 42.5, 6.2), false)
-	var gate := _root_gate(
-		wf,
-		"OasisRuinsShortcutGate",
-		_p_at(builder, 42.5, 9.6),
-		0.0,
-		6.0,
-		4.4,
-		[sw],
-		true,
-		true,
-		4.2
-	)
-	gate.set("announce", false)
-
-	# Hai khối đá chặn sườn để bịt kín khe hai bên cổng (x in [36.3..39.5] và [45.5..48.7])
-	for spec in [
-		["OasisRuinsShortcutGate_FlankL", 37.9, 0.0],
-		["OasisRuinsShortcutGate_FlankR", 47.1, PI],
-	]:
-		_add_shortcut_flank_blocker(wf, String(spec[0]), Vector3(float(spec[1]), 7.0, 9.6), float(spec[2]))
-
-
 func _build_north_river_shortcut(builder: Object, wf: Node3D) -> void:
-	var north_sw := _pressure_switch(wf, "NorthRiverShortcutSwitch", _p_at(builder, 5.5, -6.5), false)
+	var north_sw := _pressure_switch(wf, "NorthRiverShortcutSwitch", _p_at(builder, 6.8, -7.2), false)
 	if _root == null:
 		return
 
-	for bridge_path in ["Bridges/Bridge_SongBac_Crossroads", "Bridges/Bridge_SongBac_North"]:
-		var bridge := _root.get_node_or_null(bridge_path)
-		if bridge == null:
-			continue
-		bridge.set_script(S_SOURCE_BRIDGE)
-		bridge.set("stay_raised", true)
-		bridge.set("submerged_offset", -1.35)
-		bridge.set("raise_message", "Lối tắt qua Sông Bắc về Ngã Tư đã mở!")
-		_set_nodepath_array(bridge, "unlock_sources", [north_sw])
+	var bridges_group := _root.get_node_or_null("Bridges")
+	if bridges_group != null:
+		var old_cross := bridges_group.get_node_or_null("Bridge_SongBac_Crossroads")
+		if old_cross != null:
+			bridges_group.remove_child(old_cross)
+			old_cross.free()
+
+		var east := Vector3(5.2, 5.0, -5.4)
+		var west := Vector3(-7.0, 5.0, 1.4)
+		var dir := west - east
+		dir.y = 0.0
+		var bridge := S_DRAW_BRIDGE.new() as Node3D
+		bridge.name = "Bridge_SongBac_Crossroads"
+		bridge.position = east
+		bridge.rotation.y = atan2(-dir.x, -dir.z)
+		bridge.set("length", dir.length())
+		bridge.set("width", 3.8)
+		bridge.set("lower_time", 1.2)
+		bridge.set("use_camera_focus", false)
+		bridge.set("show_counterweight", false)
+		bridge.set("desert_style", true)
+		bridge.set("lower_message", "Cầu kéo qua Sông Bắc đã hạ xuống nối về Ngã Tư!")
+		_add(bridges_group, bridge)
+		bridge.set("source", bridge.get_path_to(north_sw))
+		bridge.set("_src", north_sw)
+
+	var north_bridge := _root.get_node_or_null("Bridges/Bridge_SongBac_North")
+	if north_bridge != null:
+		north_bridge.set_script(S_SOURCE_BRIDGE)
+		north_bridge.set("stay_raised", true)
+		north_bridge.set("submerged_offset", -1.35)
+		north_bridge.set("raise_message", "")
+		_set_nodepath_array(north_bridge, "unlock_sources", [north_sw])
 
 
 func _build_main_arches(builder: Object, wf: Node3D) -> void:
@@ -161,7 +163,7 @@ func _build_signposts(builder: Object, wf: Node3D) -> void:
 		["Sign_SouthRiver", -27.8, 41.2, PI * 0.5],
 		["Sign_Crossroads", -19.2, 23.2, atan2(0.76, 0.65)],
 		["Sign_NWBasinEntry", -18.8, -12.6, PI],
-		["Sign_MountainLake", -16.5, -55.5, PI * 0.5],
+		["Sign_MountainLake", -13.8, -55.5, PI * 0.5],
 		["Sign_NorthRiverStop", 11.8, -6.5, 0.0],
 	]:
 		var sign_node := _signpost_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
@@ -226,6 +228,68 @@ func _build_basin_exit_torch_trail(builder: Object, wf: Node3D, cave_wheel: Node
 		_spawn_banner(trail, "ExitBanner_%d" % b_idx, _p_at(builder, pt.x, pt.y - 1.6))
 
 
+func _build_sanctuary_terrace(builder: Object, wf: Node3D) -> void:
+	# Concept C ("Thánh Đài Cổ Vật") trên ThapCanhCo (h=4, nền phẳng 20m x 15m):
+	# Giữ trống giữa sân x in [-28.5..-16.5], z in [-2.0..+7.5] & giữ mép Nam <= 2.0m để camera 40° không bị khuất.
+	var terrace := _group(wf, "SanctuaryTerrace")
+	var anubis_scene := _load_optional_scene(ANUBIS_STATUE_SCENE_PATH)
+	var stele_scene := _load_optional_scene(HIEROGLYPH_STELE_SCENE_PATH)
+	var relief_scene := _load_optional_scene(RUIN_RELIEF_SCENE_PATH)
+
+	# 4 đuốc góc sân (cao ~1.8m <= 2.0m)
+	for torch_spec in [
+		["TerraceTorch_NW", -31.4, -4.4],
+		["TerraceTorch_NE", -13.0, -4.4],
+		["TerraceTorch_SW", -31.4, 8.4],
+		["TerraceTorch_SE", -13.0, 8.4],
+	]:
+		_spawn_torch(terrace, String(torch_spec[0]), _p_at(builder, float(torch_spec[1]), float(torch_spec[2])), true)
+
+	# Tượng Anubis & Bia Chữ Tượng Hình dọc vành Bắc/Tây/Đông (tránh tâm sân, tránh tia Mirror->Obelisk tại z=-2.5, không đặt mép Nam)
+	if anubis_scene != null:
+		for spec in [
+			["AnubisStatue_NW", -26.8, -4.6, 0.0],
+			["AnubisStatue_NE", -18.2, -4.6, 0.0],
+		]:
+			_spawn_prop(terrace, anubis_scene, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
+
+	if stele_scene != null:
+		for spec in [
+			["HieroglyphStele_N", -22.5, -4.8, 0.0],
+			["HieroglyphStele_W", -31.2, 0.5, PI * 0.5],
+			["HieroglyphStele_E", -13.2, 0.5, -PI * 0.5],
+		]:
+			_spawn_prop(terrace, stele_scene, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
+
+	# Trụ tàn tích góc Bắc & hai bên sườn (cao 3.55m -> tuyệt đối không đặt ở mép Nam)
+	for spec in [
+		["RuinPillar_NW", -29.8, -4.6, 0.0],
+		["RuinPillar_NE", -15.2, -4.6, 0.0],
+		["RuinPillar_W", -31.2, 4.8, 0.3],
+		["RuinPillar_E", -13.2, 4.8, -0.3],
+	]:
+		_spawn_prop(terrace, RUIN_PILLAR_SCENE, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
+
+	# Phù điêu thấp (~1.3m <= 2.0m) viền mép Nam hai bên lối cầu thang & sườn Tây/Đông
+	if relief_scene != null:
+		for spec in [
+			["RuinRelief_SW", -28.4, 8.4, 0.0],
+			["RuinRelief_SE", -16.4, 8.4, 0.0],
+			["RuinRelief_W", -31.2, -2.0, PI * 0.5],
+			["RuinRelief_E", -13.2, -2.0, -PI * 0.5],
+		]:
+			_spawn_prop(terrace, relief_scene, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
+
+
+func _spawn_prop(parent: Node, scene: PackedScene, prop_name: String, pos: Vector3, yaw: float) -> Node3D:
+	var node := scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+	node.name = prop_name
+	node.position = pos
+	node.rotation.y = yaw
+	_add(parent, node)
+	return node
+
+
 func _spawn_torch(parent: Node, torch_name: String, pos: Vector3, start_lit: bool) -> StaticBody3D:
 	var torch := PYRAMID_TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	torch.name = torch_name
@@ -243,32 +307,6 @@ func _spawn_banner(parent: Node, banner_name: String, pos: Vector3) -> Node3D:
 	return banner
 
 
-func _add_shortcut_flank_blocker(parent: Node, blocker_name: String, pos: Vector3, yaw: float) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.name = blocker_name
-	body.position = pos
-	_add(parent, body)
-
-	var cs := CollisionShape3D.new()
-	cs.name = "CollisionShape3D"
-	var box := BoxShape3D.new()
-	box.size = Vector3(3.2, 3.2, 1.8)
-	cs.shape = box
-	cs.position.y = 1.6
-	_add(body, cs)
-
-	var boulder_mesh := _get_boulder_mesh()
-	if boulder_mesh != null:
-		var vis := MeshInstance3D.new()
-		vis.name = "BoulderVisual"
-		vis.mesh = boulder_mesh
-		vis.rotation.y = yaw
-		vis.scale = Vector3(1.15, 1.35, 1.0)
-		_add(body, vis)
-
-	return body
-
-
 func _pressure_switch(parent: Node, switch_name: String, pos: Vector3, heavy: bool = false) -> Area3D:
 	var sw := DESERT_PRESSURE_SWITCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Area3D
 	sw.name = switch_name
@@ -277,42 +315,6 @@ func _pressure_switch(parent: Node, switch_name: String, pos: Vector3, heavy: bo
 	sw.set("heavy_only", heavy)
 	_add(parent, sw)
 	return sw
-
-
-func _root_gate(
-	parent: Node,
-	gate_name: String,
-	pos: Vector3,
-	yaw: float,
-	width: float,
-	height: float,
-	sources: Array,
-	require_all: bool,
-	stay_open: bool,
-	open_depth: float = 4.2
-) -> Node3D:
-	var gate := DESERT_ROOT_GATE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-	gate.name = gate_name
-	gate.position = pos
-	gate.rotation.y = yaw
-	gate.scale = Vector3(maxf(width, 2.8) / 3.8, maxf(height, 3.6) / 4.06, 1.0)
-	gate.set("open_depth", open_depth)
-	gate.set("require_all", require_all)
-	gate.set("stay_open", stay_open)
-	_add(parent, gate)
-	_set_nodepath_array(gate, "sources", sources)
-	return gate
-
-
-func _get_boulder_mesh() -> Mesh:
-	if _boulder_mesh != null:
-		return _boulder_mesh
-	var inst := BOULDER_SCENE.instantiate()
-	var vis := inst.get_node_or_null("Visual") as MeshInstance3D
-	if vis != null:
-		_boulder_mesh = vis.mesh
-	inst.free()
-	return _boulder_mesh
 
 
 func _load_optional_scene(path: String) -> PackedScene:

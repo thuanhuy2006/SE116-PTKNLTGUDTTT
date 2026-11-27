@@ -13,6 +13,20 @@ extends Node3D
 @export var length := 11.0
 @export var width := 3.4
 @export var lower_time := 1.6
+@export var use_camera_focus := true
+@export var show_counterweight := true:
+	set(v):
+		show_counterweight = v
+		if is_inside_tree():
+			_build()
+			_apply(preview if Engine.is_editor_hint() else (1.0 if is_down else 0.0))
+@export var desert_style := false:
+	set(v):
+		desert_style = v
+		if is_inside_tree():
+			_build()
+			_apply(preview if Engine.is_editor_hint() else (1.0 if is_down else 0.0))
+@export var lower_message := ""
 ## Xem trước trong editor: 0 = dựng đứng, 1 = đã hạ
 @export_range(0.0, 1.0) var preview := 0.0:
 	set(v):
@@ -21,6 +35,7 @@ extends Node3D
 			_apply(v)
 
 var is_down := false
+var is_raised := true
 var _src: Node
 var _deck_pivot: Node3D
 var _body: AnimatableBody3D
@@ -39,37 +54,46 @@ const WEIGHT_Y := 1.3
 func _ready() -> void:
 	_build()
 	_src = get_node_or_null(source) if not source.is_empty() else null
+	is_down = false
+	is_raised = true
 	_apply(preview if Engine.is_editor_hint() else 0.0)
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or is_down:
 		return
+	if _src == null and not source.is_empty():
+		_src = get_node_or_null(source)
 	if not _cut and _src != null and bool(_src.get("is_on")):
 		_cut = true
-		_rope.visible = false
-		CameraFocus.show(self, global_position + Vector3(0, 0, -length * 0.5), 1.4)
+		if _rope != null:
+			_rope.visible = false
+		if use_camera_focus:
+			CameraFocus.show(self, global_position + Vector3(0, 0, -length * 0.5), 1.4)
+		if lower_message != "" and is_inside_tree():
+			get_tree().call_group("hud", "flash_message", lower_message, 2.4)
 	if not _cut:
 		return
 	# đối trọng rơi tự do xuống vực
-	if _weight.visible:
+	if _weight != null and _weight.visible:
 		_weight_vel += 22.0 * delta
 		_weight.position.y -= _weight_vel * delta
 		if _weight.position.y < -30.0:
 			_weight.visible = false
-	_t = minf(1.0, _t + delta / lower_time)
+	_t = minf(1.0, _t + delta / maxf(lower_time, 0.01))
 	# đổ nhanh dần như bị buông (ease-in), chạm mép bên này thì nảy nhẹ
 	var k := _t * _t
 	if _t >= 1.0:
 		is_down = true
+		is_raised = false
 	_apply(k)
 
 
-## k: 0 dựng đứng → 1 nằm ngang
+## k: 0 dựng đứng (+Y) → 1 nằm ngang (−Z)
 func _apply(k: float) -> void:
 	if _deck_pivot == null:
 		return
-	_deck_pivot.rotation.x = lerpf(-PI * 0.5, 0.0, k)
+	_deck_pivot.rotation.x = lerpf(PI * 0.5, 0.0, k)
 	_body.position = Vector3.ZERO
 	_body.rotation = _deck_pivot.rotation
 	# xích từ xà ngang tới đầu cầu
@@ -81,8 +105,8 @@ func _apply(k: float) -> void:
 		var d := end - base
 		var c := _chains[i]
 		c.position = mid
-		c.scale = Vector3(1, d.length(), 1)
-		c.basis = Basis(Quaternion(Vector3.UP, d.normalized())).scaled(Vector3(1, d.length(), 1))
+		if d.length_squared() > 0.0001:
+			c.basis = Basis(Quaternion(Vector3.UP, d.normalized())).scaled(Vector3(1, d.length(), 1))
 		c.visible = k < 0.999 and not _cut
 
 
@@ -91,15 +115,38 @@ func _build() -> void:
 		remove_child(c)
 		c.queue_free()
 	_chains.clear()
+	_weight = null
+	_rope = null
 	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.55, 0.38, 0.22)
-	wood.albedo_texture = load("res://assets/textures/tree_bark_painted.png")
-	wood.uv1_triplanar = true
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.32, 0.22, 0.13)
+	var frame_mat: StandardMaterial3D
 	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.3, 0.3, 0.33)
-	iron.metallic = 0.6
+	if desert_style:
+		wood.albedo_color = Color(0.68, 0.53, 0.35)
+		wood.albedo_texture = load("res://assets/textures/wood_texture.png")
+		wood.uv1_triplanar = true
+		wood.roughness = 0.86
+		dark.albedo_color = Color(0.42, 0.30, 0.18)
+		dark.albedo_texture = load("res://assets/textures/wood_texture.png")
+		dark.uv1_triplanar = true
+		dark.roughness = 0.88
+		frame_mat = StandardMaterial3D.new()
+		frame_mat.albedo_color = Color(0.76, 0.61, 0.43)
+		frame_mat.albedo_texture = load("res://assets/textures/desert/sandstone_paving_v3.png")
+		frame_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
+		frame_mat.uv1_triplanar = true
+		frame_mat.roughness = 0.88
+		iron.albedo_color = Color(0.52, 0.40, 0.24)
+		iron.metallic = 0.55
+		iron.roughness = 0.45
+	else:
+		wood.albedo_color = Color(0.55, 0.38, 0.22)
+		wood.albedo_texture = load("res://assets/textures/tree_bark_painted.png")
+		wood.uv1_triplanar = true
+		dark.albedo_color = Color(0.32, 0.22, 0.13)
+		frame_mat = dark
+		iron.albedo_color = Color(0.3, 0.3, 0.33)
+		iron.metallic = 0.6
 	# mặt cầu (xoay quanh bản lề)
 	_deck_pivot = Node3D.new()
 	_deck_pivot.name = "Deck"
@@ -131,7 +178,7 @@ func _build() -> void:
 	frame.name = "Frame"
 	add_child(frame)
 	for s in [-1, 1]:
-		var post := _box(Vector3(0.45, FRAME_H, 0.45), dark)
+		var post := _box(Vector3(0.45, FRAME_H, 0.45), frame_mat)
 		post.position = Vector3(s * (width * 0.5 + 0.35), FRAME_H * 0.5, 0.45)
 		frame.add_child(post)
 		var pc := CollisionShape3D.new()
@@ -140,19 +187,9 @@ func _build() -> void:
 		pc.shape = pb
 		pc.position = post.position
 		frame.add_child(pc)
-	var top := _box(Vector3(width + 1.4, 0.45, 0.45), dark)
+	var top := _box(Vector3(width + 1.4, 0.45, 0.45), frame_mat)
 	top.position = Vector3(0, FRAME_H, 0.45)
 	frame.add_child(top)
-	# ròng rọc + dây + đối trọng (treo phía sau khung)
-	var wheel := MeshInstance3D.new()
-	var wm := CylinderMesh.new()
-	wm.top_radius = 0.35
-	wm.bottom_radius = 0.35
-	wm.height = 0.2
-	wheel.mesh = wm
-	wheel.material_override = iron
-	wheel.rotation.z = PI * 0.5
-	wheel.position = Vector3(0, FRAME_H + 0.35, -0.4)
 	# Đèn lồng ở chân khung (bên kia) và mố cầu + đèn ở mép bên này: nhìn từ mép này thấy rõ có đường qua
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(1.0, 0.8, 0.4)
@@ -161,45 +198,56 @@ func _build() -> void:
 	glow.emission_energy_multiplier = 1.8
 	for s in [-1, 1]:
 		_lantern(Vector3(s * (width * 0.5 + 0.35), 1.6, -0.1), glow, iron)
-		# mố cầu bên này: cọc gỗ + đèn, dây chắn giữa hai cọc
-		var post := _box(Vector3(0.35, 1.6, 0.35), dark)
+		# mố cầu bên này: cọc gỗ/đá + đèn
+		var post := _box(Vector3(0.35, 1.6, 0.35), frame_mat)
 		post.position = Vector3(s * (width * 0.5 + 0.3), 0.8, -length - 0.5)
 		add_child(post)
 		_lantern(Vector3(s * (width * 0.5 + 0.3), 1.75, -length - 0.5), glow, iron)
 	var stub := _box(Vector3(width, 0.2, 1.0), wood)
 	stub.position = Vector3(0, -0.1, -length - 0.6)
 	add_child(stub)
-	add_child(wheel)
-	# dây dài từ ròng rọc thả xuống, đối trọng treo thấp (ngang tầm mép vực) để đứng bên này vẫn thấy và bắn được
-	var rope_len := FRAME_H + 0.35 - WEIGHT_Y
-	_rope = _box(Vector3(0.07, rope_len, 0.07), dark)
-	_rope.position = Vector3(0, WEIGHT_Y + rope_len * 0.5, -1.2)
-	add_child(_rope)
-	_weight = Node3D.new()
-	_weight.name = "Counterweight"
-	_weight.position = Vector3(0, WEIGHT_Y, -1.2)
-	add_child(_weight)
-	var stone := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.6
-	sm.height = 1.2
-	sm.radial_segments = 8
-	sm.rings = 4
-	stone.mesh = sm
-	var sw := StandardMaterial3D.new()
-	sw.albedo_color = Color(0.5, 0.5, 0.52)
-	sw.emission_enabled = true
-	sw.emission = Color(0.55, 0.25, 0.9)
-	sw.emission_energy_multiplier = 0.35
-	stone.material_override = sw
-	_weight.add_child(stone)
-	var band := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.55
-	tm.outer_radius = 0.66
-	band.mesh = tm
-	band.material_override = iron
-	_weight.add_child(band)
+	if show_counterweight:
+		# ròng rọc + dây + đối trọng (treo phía sau khung)
+		var wheel := MeshInstance3D.new()
+		var wm := CylinderMesh.new()
+		wm.top_radius = 0.35
+		wm.bottom_radius = 0.35
+		wm.height = 0.2
+		wheel.mesh = wm
+		wheel.material_override = iron
+		wheel.rotation.z = PI * 0.5
+		wheel.position = Vector3(0, FRAME_H + 0.35, -0.4)
+		add_child(wheel)
+		# dây dài từ ròng rọc thả xuống, đối trọng treo thấp (ngang tầm mép vực) để đứng bên này vẫn thấy và bắn được
+		var rope_len := FRAME_H + 0.35 - WEIGHT_Y
+		_rope = _box(Vector3(0.07, rope_len, 0.07), dark)
+		_rope.position = Vector3(0, WEIGHT_Y + rope_len * 0.5, -1.2)
+		add_child(_rope)
+		_weight = Node3D.new()
+		_weight.name = "Counterweight"
+		_weight.position = Vector3(0, WEIGHT_Y, -1.2)
+		add_child(_weight)
+		var stone := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.6
+		sm.height = 1.2
+		sm.radial_segments = 8
+		sm.rings = 4
+		stone.mesh = sm
+		var sw := StandardMaterial3D.new()
+		sw.albedo_color = Color(0.5, 0.5, 0.52)
+		sw.emission_enabled = true
+		sw.emission = Color(0.55, 0.25, 0.9)
+		sw.emission_energy_multiplier = 0.35
+		stone.material_override = sw
+		_weight.add_child(stone)
+		var band := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.55
+		tm.outer_radius = 0.66
+		band.mesh = tm
+		band.material_override = iron
+		_weight.add_child(band)
 	for i in 2:
 		var ch := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
