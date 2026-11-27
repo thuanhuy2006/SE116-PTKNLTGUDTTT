@@ -99,13 +99,13 @@ const ZONES := [
 	["VungTrungTayBac_NE_Exit", 0, -46, -54, 18, 14, 407],
 	["HoNui_Bed", 2, -26, -64, 10, 8, 409],
 	["Secret03_Island", 3, -25.5, -77.5, 7, 7, 410],
+	["Secret03_Landing", 3, -25.0, -70.8, 5.5, 2.5, 410],
 	["SongBacUpperBank", 3, -18, -46, 16, 16, 414],
 	["TempleApproach_MidShelf", 2, 10, -15, 13, 12, 421],
 	["TempleApproach_Landing", 4, 3.5, -38.5, 17, 6.0, 418],
-	["ThacNuocDen_Terrace", 5, -3.5, -51, 9.0, 9.0, 419],
+	["ThacNuocDen_Terrace", 5, -2.0, -56.0, 7.5, 3.5, 419],
 	["NuiDen", 5, 14, -50, 16, 8, 411],
 	["DenCoSaThach", 6, 14, -68.5, 19, 12, 412],
-	["DinhVongCanh", 7, 14, -90, 14, 10, 413],
 
 	# 5. East Ruins Plateau, Pyramid Terrace & Khu 17 Quang Truong Cap Truot (h = 2..3)
 	["CaoNguyenTanTich", 3, 42, -4, 18, 18, 501],
@@ -215,22 +215,22 @@ const FLAT_PADS := [
 	Rect2(50.0, 42.0, 28.0, 28.0),    # Trại cướp Ốc Đảo mới ở phía Đông hồ (Arena 03 + 3 lều + lửa trại)
 	Rect2(-104.0, -70.0, 78.0, 62.0), # Vung Trung Tay Bac
 	Rect2(-99.0, -84.0, 29.0, 18.0),  # Hang Phia Bac mang nuoc & san tiep can cua hang
-	Rect2(-12.0, -59.5, 17.5, 17.5),  # Thác Nước Đền Terrace (Hammer Puzzle h=5)
+	Rect2(-9.5, -59.5, 15.0, 7.5),    # Nửa Bắc Thác Nước Đền Terrace (Hammer Puzzle h=5)
+	Rect2(-2.0, -53.0, 7.5, 10.5),    # Đỉnh cầu thang Đông lên Thềm Đền (h=5)
 	Rect2(3.0, -58.5, 23.0, 15.5),    # Tiền Sảnh Đền Cổ (Arena 04 + Chest_TempleApproach h=5)
 	Rect2(-12.0, -43.5, 31.0, 9.0),   # Chiếu nghỉ h=4 mở rộng sang trái (Arena 12 + Lối lên Đền)
 	Rect2(-2.5, -80.5, 33.0, 21.5),   # Đền Cổ Sa Thạch mở rộng cho Đền Pylon lớn & hành lang 2 cánh (h=6)
-	Rect2(4.0, -100.0, 22.0, 18.0),   # Đỉnh Vọng Cảnh (Arena 13)
 	Rect2(28.0, -17.0, 29.0, 30.0),   # Cao Nguyên Tàn Tích (Arena 05 + Ruins plaza + Dials + Nhà đổ)
 	Rect2(56.0, -46.0, 148.0, 80.5),  # Thềm Kim Tự Tháp 3x (gồm Quiz 1, Quiz 2, Đại lộ, Kim Tự Tháp; tách khỏi Quảng trường z>=36.5)
 	Rect2(98.0, 35.5, 24.0, 19.5),    # Khu 17 Quảng Trường Cáp Trượt (Arena 14, r~11m)
 	Rect2(-72.0, 60.0, 28.0, 20.0),   # Secret 01 Alcove + thềm trước cửa mở rộng
 	Rect2(-30.5, 16.5, 16.0, 14.5),  # Thềm Ngã Tư Crossroads & 2 trụ bên trái cầu thang
 	Rect2(-16.0, 17.5, 21.5, 22.0),   # Secret 02 Arena mở rộng (Tây+Bắc) + cổng Nam + SE + vành đai phẳng
-	Rect2(-29.5, -82.0, 8.0, 9.5),    # Secret 03 Island
+	Rect2(-29.5, -82.0, 10.0, 12.5),  # Secret 03 Island + khô hóa bến trước Gate_S03 & GunTarget_S03
 	Rect2(34.5, -37.0, 11.0, 13.0),   # Secret 04 Crypt
 ]
 
-## 11 Đấu trường (Arenas): [id, x, z, radius, h]
+## 10 Đấu trường (Arenas): [id, x, z, radius, h]
 const ARENAS := [
 	["Arena01_SouthValleyPatrol", -48.0, 43.0, 7.5, 1],
 	["Arena02_VungTrungTayBac", -52.0, -34.0, 9.5, 0],
@@ -241,7 +241,6 @@ const ARENAS := [
 	["Arena08_BoSongNam", -24.0, 66.0, 8.0, 1],
 	["Arena09_HoOcDaoMeadow", 28.0, 21.0, 7.5, 1],
 	["Arena12_ThacNuocDen", -1.0, -38.5, 6.5, 4],
-	["Arena13_DinhVongCanh", 14.0, -90.0, 7.5, 7],
 	["Arena14_QuangTruongCapTruot", 110.0, 44.0, 9.0, 2],
 ]
 
@@ -267,7 +266,8 @@ const PATHS := [
 	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-5.75, 38.0], [-5.75, 34.2]], "dirt"],
 	["P_CrossroadsCanyon", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-11.2, 4.0], [-12.0, -5.0], [-16.0, -12.0], [-19.5, -16.0]], "dirt"],
 	["P_Basin_UpperExit", 3, 5.0, [[-27.0, -45.0], [-25.5, -45.3]], "dirt"],
-	["P_UpperRiverEast", 3, 4.5, [[-12.5, -50.7], [-13.0, -57.0], [-13.5, -65.0], [-13.5, -72.0]], "dirt"],
+	["P_UpperRiverEast", 3, 4.8, [[-12.5, -50.7], [-11.5, -50.0]], "dirt"],
+	["P_HoNui_EastShore", 3, 4.2, [[-12.5, -50.7], [-14.0, -56.0], [-15.8, -60.5]], "dirt"],
 	["P_WatchtowerAscent_Approach", 2, 5.0, [[-22.5, 22.8], [-22.5, 21]], "dirt"],
 	["P_WatchtowerAscent_High", 4, 5.5, [[-22.5, 9.5], [-22.5, 5.5]], "paving"],
 	["P_CrossroadsRuins_Low", 2, 5.5, [[5.2, -5.4], [10.0, -4.2], [18.0, -3.5]], "dirt"],
@@ -277,14 +277,8 @@ const PATHS := [
 	["P_CrossroadsTemple_Landing", 4, 5.5, [[14.0, -35.5], [14.0, -39.5]], "dirt"],
 	["P_TempleLandingToFalls", 4, 5.0, [[14, -38.5], [-5, -38.5]], "dirt"],
 	["P_CrossroadsTemple_High", 5, 6.0, [[14, -44], [14, -55.5]], "paving"],
-	["P_TempleFallsTerrace", 5, 5.5, [[14, -50], [-4.0, -50]], "dirt"],
-	["P_TempleToWatchtower", 6, 5.0, [[14, -58.5], [1.5, -60.5], [1.5, -76.5], [14, -77]], "paving"],
-	["P_OverlookAscent", 7, 5.0, [[14, -83], [14, -90]], "dirt"],
-	["P_OverlookNorth_L1", 3, 5.5, [[-13.5, -56], [-13.5, -72]], "dirt"],
-	["P_OverlookNorth_L2", 4, 5.5, [[-13.5, -77], [-13.5, -81.5]], "dirt"],
-	["P_OverlookNorth_L3", 5, 5.5, [[-13.5, -86.5], [-13.5, -90.5], [-8, -90.5]], "dirt"],
-	["P_OverlookNorth_L4", 6, 5.5, [[-3, -90.5], [0.5, -90.5]], "dirt"],
-	["P_OverlookNorth_Top", 7, 5.5, [[5.5, -90.5], [14, -90]], "dirt"],
+	["P_TempleFallsTerrace", 5, 5.5, [[14, -50], [-1.5, -50]], "dirt"],
+	["P_TempleToWatchtower", 6, 5.0, [[14, -58.5], [2.5, -60.5], [2.5, -66.0]], "paving"],
 	["P_RuinsToSecret04", 3, 5.0, [[42, -4], [40, -14], [40, -24]], "paving"],
 	["P_RuinsToTerrace", 3, 7.5, [[42, -4], [56, -4], [74, -4], [92, -4], [118, -4]], "paving"],
 	["P_AvenueQuiz1", 3, 6.0, [[74, -4], [74, -11]], "paving"],
@@ -305,12 +299,8 @@ const STAIRS := [
 	[39.5, 10.0, 45.5, 21.0, "N", 1, 3], # Ốc Đảo Bắc (h=1) -> Cao nguyên tàn tích (h=3)
 	[11.0, -35.5, 17.0, -25.5, "N", 2, 4], # Lối giữa đền (h=2) -> Chiếu nghỉ h=4
 	[11, -44, 17, -39.5, "N", 4, 5],     # Chiếu nghỉ (h=4) -> Tiền sảnh Núi Đền (h=5)
+	[-11.5, -52.5, -1.5, -47.5, "E", 3, 5], # Cầu Sông Bắc Trên (h=3) -> Thềm Thác Nước Đền (h=5)
 	[11, -59.5, 17, -55.5, "N", 5, 6],   # Tiền sảnh Núi Đền (h=5) -> Đền Cổ Sa Thạch (h=6)
-	[11, -83, 17, -77, "N", 6, 7],       # Đền Cổ Sa Thạch (h=6) -> Đỉnh Vọng Cảnh (h=7)
-	[-16, -77, -11, -72, "N", 3, 4],     # Hồ Thượng Nguồn Đông (h=3) -> Thềm Bắc (h=4)
-	[-16, -86.5, -11, -81.5, "N", 4, 5], # Thềm Bắc (h=4) -> Thềm Bắc (h=5)
-	[-8, -93, -3, -88, "E", 5, 6],       # Thềm Bắc (h=5) -> Sườn Tây Đỉnh (h=6)
-	[0.5, -93, 5.5, -88, "E", 6, 7],     # Sườn Tây Đỉnh (h=6) -> Đỉnh Vọng Cảnh (h=7)
 	[78, 43, 84, 49, "E", 1, 2],         # Đường về Ốc Đảo (h=1) -> Quảng Trường Cáp Trượt (h=2)
 	[70, -15, 78, -11, "S", 5.8, 7.0],   # Lối xuống Hố Quiz 1 (từ y=7.0 xuống y=5.8)
 	[70, 3, 78, 7, "N", 5.8, 7.0],       # Lối xuống Hố Quiz 2 (từ y=7.0 xuống y=5.8)
@@ -333,7 +323,7 @@ const LAKES := [
 		[45.5, 36.5], [48.0, 47.5], [44.0, 60.0], [31.0, 64.0],
 		[16.0, 62.5], [6.5, 54.0], [4.6, 46.0], [4.6, 40.5]
 	]],
-	["HoNui", 2, 3, [[-36, -64], [-32, -71], [-21, -71], [-17.5, -68], [-17.5, -58], [-28, -56]]],
+	["HoNui", 2, 3, [[-36, -64], [-32, -69.0], [-21, -69.0], [-17.5, -68], [-17.5, -58], [-28, -56]]],
 ]
 
 ## Thác nước FlowWaterfall: [tên, x, z, width, h_top_bank, h_bot_bank]
@@ -397,11 +387,12 @@ const WALK_CLEAR_CIRCLES := [
 	[-86.0, -76.5, 6.5],  # North Cave interior (Gold Chest)
 	[-64.8, -62.5, 8.5],  # Aqueduct northern side branch + SideWheel + Silver Chest
 	[-41.5, -45.0, 5.5],  # Vung Trung Tay Bac NE exit stair foot
+	[-11.5, -50.0, 4.5],  # Cầu Sông Bắc Trên -> Chân cầu thang lên Thềm Thác Đền
+	[-15.8, -60.5, 3.8],  # Bờ Đông Hồ Núi (điểm nhảy Parkour sang Secret03)
 	[-5.5, -38.5, 8.5],   # Chiếu nghỉ h=4 Trái / Arena 12 mới & rương
 	[-4.0, -50.5, 9.5],   # ThacNuocDen_Terrace / Hammer Puzzle (h=5 Trái)
 	[15.0, -49.0, 11.5],  # Arena 04 Temple Courtyard & Chest_TempleApproach (h=5 Giữa)
 	[14.0, -68.5, 19.0],  # Đền Cổ Sa Thạch lớn & 2 cánh giải đố Kiếm + Búa (h=6)
-	[14.0, -90.0, 10.0],  # Overlook summit / Arena 13
 	[42.0, -4.0, 16.0],   # Ruins center / Arena 05
 	[74.0, -28.0, 16.0],  # Quiz 1 Pit
 	[74.0, 20.0, 16.0],   # Quiz 2 Pit
@@ -561,8 +552,6 @@ static func approx_height_at(x: float, z: float) -> float:
 		return 7.0
 	if Rect2(2.0, -74.0, 24.0, 22.0).has_point(Vector2(x, z)):
 		return 13.0
-	if Rect2(4.0, -96.0, 20.0, 18.0).has_point(Vector2(x, z)):
-		return 15.0
 	if Rect2(-28.0, -2.0, 14.0, 14.0).has_point(Vector2(x, z)):
 		return 9.0
 	if Rect2(-98.0, 22.0, 44.0, 32.0).has_point(Vector2(x, z)):

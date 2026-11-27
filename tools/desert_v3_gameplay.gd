@@ -422,23 +422,6 @@ func _build_arenas() -> void:
 	_amber(_arenas, "Amber_Arena12_1", BUILDER.p_at(-6.5, -40.3), 5)
 	_amber(_arenas, "Amber_Arena12_2", BUILDER.p_at(-6.5, -36.7), 5)
 
-	# 13. Arena13_DinhVongCanh ((14, -90), Đỉnh Vọng Cảnh — Elite: Dune Cobra)
-	var a13 := _arena(_arenas, "Arena13_DinhVongCanh", BUILDER.p_at(14.0, -90.0), 8.5, "Đỉnh Vọng Cảnh")
-	var w1_13 := a13.get_node("Wave1")
-	_enemy(w1_13, S_SAND_VIPER, Vector3(-3.0, 0.05, -1.5), 0.0, false)
-	_enemy(w1_13, S_SAND_VIPER, Vector3(3.0, 0.05, -1.5), 0.0, false)
-	_enemy(w1_13, S_ASH_ADDER, Vector3(-2.8, 0.05, 2.5), PI, false)
-	_enemy(w1_13, S_ASH_ADDER, Vector3(2.8, 0.05, 2.5), PI, false)
-	var w2_13 := a13.get_node("Wave2")
-	_enemy(w2_13, S_DUNE_COBRA, Vector3(0.0, 0.05, -0.5), 0.0, false)
-	_enemy(w2_13, S_SCORPION, Vector3(-3.0, 0.05, 2.2), PI, false)
-	_enemy(w2_13, S_VULTURE, Vector3(3.0, 1.6, 1.8), PI, false)
-	var a13_chest_pos := BUILDER.p_at(14.0, -96.2)
-	_vault_plinth(_arenas, "Arena13Vault", a13_chest_pos)
-	var a13_chest := _chest(_arenas, "Chest_Arena13", a13_chest_pos, 45, true, "Di Vật Đỉnh Vọng Cảnh", true, [], "", "gold")
-	_set_nodepath_array(a13, "reward_gates", [a13_chest])
-	_seed(_arenas, "Seed_Arena13", BUILDER.p_at(15.8, -96.2))
-
 	# 14. Arena14_QuangTruongCapTruot ((110, 44), Khu 17 Quảng Trường Cáp Trượt — Elite: Dune Cobra)
 	_arena14 = _arena(_arenas, "Arena14_QuangTruongCapTruot", BUILDER.p_at(110.0, 44.0), 10.5, "Quảng Trường Cáp Trượt")
 	var w1_14 := _arena14.get_node("Wave1")
@@ -898,12 +881,12 @@ func _build_main_puzzles() -> void:
 	_build_northwest_basin_excavation(c4)
 
 	var falls := _group(c4, "ThacNuocDenPuzzle")
-	var stake_1 := _weapon_switch(falls, "FallsHammerStake_1", Vector3(-2.5, 11.0, -55.0), 1, &"Hammer", 0.0)
-	var stake_2 := _weapon_switch(falls, "FallsHammerStake_2", Vector3(-7.5, 11.0, -55.0), 1, &"Hammer", 0.0)
-	_blast_rock_pile(falls, "FallsCrackedRock_1", Vector3(-2.5, 11.0, -52.2), Vector3(2.3, 1.8, 2.0), 0.10, 411)
-	_blast_rock_pile(falls, "FallsCrackedRock_2", Vector3(-7.5, 11.0, -52.2), Vector3(2.3, 1.8, 2.0), -0.20, 412)
+	var stake_1 := _weapon_switch(falls, "FallsHammerStake_1", Vector3(-2.0, 11.0, -57.2), 1, &"Hammer", 0.0)
+	var stake_2 := _weapon_switch(falls, "FallsHammerStake_2", Vector3(-7.0, 11.0, -57.2), 1, &"Hammer", 0.0)
+	_blast_rock_pile(falls, "FallsCrackedRock_1", Vector3(-2.0, 11.0, -54.8), Vector3(2.3, 1.8, 2.0), 0.10, 411)
+	_blast_rock_pile(falls, "FallsCrackedRock_2", Vector3(-7.0, 11.0, -54.8), Vector3(2.3, 1.8, 2.0), -0.20, 412)
 
-	var falls_chest_pos := Vector3(-9.2, 11.0, -48.5)
+	var falls_chest_pos := Vector3(2.0, 11.0, -55.2)
 	_vault_plinth(falls, "FallsVault", falls_chest_pos)
 	_chest(falls, "Chest_FallsPuzzle", falls_chest_pos, 15, true, "Rương Thác Nước Đền", true, [stake_1, stake_2], "Dùng Búa đập vỡ đá tàn tích và đóng lún 2 Cọc Đồng để mở khóa kho báu!", "silver")
 
@@ -1123,9 +1106,21 @@ func _build_secret_areas() -> void:
 	s02_chest.rotation.y = 0.0
 	_seed(s02, "Seed_S02", BUILDER.p_at(-4.35, 21.8))
 
-	# 4. Secret03_GunLakeTargetIsland (Loại 2: Cổng khóa mở bằng Súng bắn bia cơ quan)
+	# 4. Secret03_GunLakeTargetIsland (Loại 2: Cổng khóa mở bằng Súng bắn bia cơ quan + Bè/Thùng gỗ Parkour qua Hồ Núi)
 	var s03 := _group(_secret_areas, "Secret03_GunLakeTargetIsland")
-	var s03_target := _weapon_switch(s03, "GunTarget_S03", BUILDER.p_at(-26.0, -71.5), 2, &"Gun", 0.0)
+	var honui_parkour := [
+		["HoNuiParkour_Plank1", OASIS_FLOATING_PLANK_SCENE, Vector3(-19.4, 6.62, -62.0), deg_to_rad(55.0)],
+		["HoNuiParkour_Crates1", OASIS_FLOATING_CRATES_SCENE, Vector3(-22.5, 6.28, -64.4), deg_to_rad(-28.0)],
+		["HoNuiParkour_Plank2", OASIS_FLOATING_PLANK_SCENE, Vector3(-25.2, 6.62, -67.2), deg_to_rad(22.0)],
+	]
+	for pk in honui_parkour:
+		var p_node := (pk[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+		p_node.name = pk[0]
+		p_node.position = pk[2]
+		p_node.rotation.y = float(pk[3])
+		_add(s03, p_node)
+	var s03_target := _weapon_switch(s03, "GunTarget_S03", BUILDER.p_at(-27.4, -70.8), 2, &"Gun", 0.0)
+	s03_target.rotation.y = deg_to_rad(20.0)
 	var s03_gate_pos := BUILDER.p_at(-26.0, -73.5)
 	_root_gate(s03, "Gate_S03", s03_gate_pos, 0.0, 4.8, 4.4, [s03_target], true, true)
 	_enclose_mouth(s03, "Secret03Mouth", s03_gate_pos, 0.0, 4.8, 8.5, 5.0, 2.0, false)

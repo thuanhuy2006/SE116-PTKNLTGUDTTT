@@ -36,7 +36,7 @@ const MAIN_ROUTE_BANNER_COORDS: Array[Vector2] = [
 	Vector2(-21.0, -19.2),
 	Vector2(-21.0, -12.8),
 	Vector2(-25.5, -43.0),
-	Vector2(-12.2, -62.0),
+	Vector2(-0.8, -46.8),
 	Vector2(10.5, -24.5),
 	Vector2(11.5, -15.5),
 	Vector2(18.2, -7.2),
@@ -163,7 +163,7 @@ func _build_signposts(builder: Object, wf: Node3D) -> void:
 		["Sign_SouthRiver", -27.8, 41.2, PI * 0.5],
 		["Sign_Crossroads", -19.2, 23.2, atan2(0.76, 0.65)],
 		["Sign_NWBasinEntry", -18.8, -12.6, PI],
-		["Sign_MountainLake", -13.8, -55.5, PI * 0.5],
+		["Sign_MountainLake", -13.2, -54.0, 0.0],
 		["Sign_NorthRiverStop", 11.8, -6.5, 0.0],
 	]:
 		var sign_node := _signpost_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
