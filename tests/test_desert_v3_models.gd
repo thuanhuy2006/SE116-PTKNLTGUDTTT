@@ -39,6 +39,9 @@ const EXPECTED_MODELS: Array[String] = [
 	"arena_dry_bones.glb",
 	"arena_horned_skull.glb",
 	"arena_crossed_spears.glb",
+	# Wayfinding Kit
+	"desert_signpost.glb",
+	"desert_waymarker_banner.glb",
 ]
 
 const EXPECTED_SCENES: Array[String] = [
@@ -92,6 +95,9 @@ const EXPECTED_SCENES: Array[String] = [
 	"oasis_shore_rocks.tscn",
 	"oasis_floating_crates.tscn",
 	"oasis_floating_plank.tscn",
+	# Wayfinding Kit
+	"desert_signpost.tscn",
+	"desert_waymarker_banner.tscn",
 ]
 
 
@@ -200,6 +206,20 @@ func _test_glb_models() -> bool:
 				inst.free()
 				return false
 			print("  -> purple_ancient_gate confirmed: outer X = %.2fm, height Y = %.2fm" % [combined_aabb.size.x, combined_aabb.size.y])
+
+		if model_name == "desert_signpost.glb":
+			if combined_aabb.size.y < 2.2 or combined_aabb.size.x < 1.1:
+				printerr("ERROR: desert_signpost dimensions (X=%.2f, Y=%.2f) below threshold (X>=1.1, Y>=2.2)" % [combined_aabb.size.x, combined_aabb.size.y])
+				inst.free()
+				return false
+			print("  -> desert_signpost confirmed: span X = %.2fm, height Y = %.2fm" % [combined_aabb.size.x, combined_aabb.size.y])
+
+		if model_name == "desert_waymarker_banner.glb":
+			if combined_aabb.size.y < 2.8:
+				printerr("ERROR: desert_waymarker_banner height Y %.2f < 2.8m" % combined_aabb.size.y)
+				inst.free()
+				return false
+			print("  -> desert_waymarker_banner confirmed: height Y = %.2fm" % combined_aabb.size.y)
 
 		print("  [OK] %-25s meshes=%d aabb_size=%s" % [model_name, meshes.size(), combined_aabb.size])
 		inst.free()
