@@ -31,68 +31,38 @@ const COLOR_BADGE_DOT := Color("#C9822B")
 const COLOR_EFFECT := Color("#4A3F35")
 const COLOR_HINT_FOOTER := Color("#7A6752")
 
-## Danh sách nguyên liệu mặc định trong thế giới Foxy Adventure.
-## Số lượng của "amber" (Hổ Phách Rừng) tự đồng bộ với AmberPickup.total khi mở trong game.
+## Nguyên liệu trong túi đồ = 3 nguyên liệu nâng cấp có thật trong game (`GameMaterials`), mỗi map một loại – rơi từ quái
+## (mỗi loại quái cố định 1 loại theo vùng gốc) và rương (theo map). Số lượng đồng bộ lúc mở túi đồ (`sync_from_game_state`).
 const DEFAULT_MATERIALS: Array[Dictionary] = [
 	{
 		"id": "amber",
 		"name": "Hổ Phách Rừng",
-		"count": 24,
-		"drop_location": "Vị trí rơi: Rừng Rậm · Quái & Rương",
-		"effect": "Nguyên liệu kết tinh sinh khí của Rừng Rậm. Dùng để mở khóa và nâng cấp các kỹ năng vũ khí Mốc 1–2 cho Foxy.",
+		"count": 0,
+		"drop_location": "Vị trí rơi: Rừng Rậm · Quái rừng & Rương",
+		"effect": "Nguyên liệu kết tinh sinh khí của Rừng Rậm. Rơi từ quái rừng (Thỏ, Ong, Lợn rừng, Sói đêm…) ở bất kỳ map nào và từ rương ở Rừng Rậm. Dùng để nâng cấp kỹ năng vũ khí.",
 		"icon_type": "amber",
 		"color": Color("#E88823"),
 		"accent": Color("#FFD27D"),
 	},
 	{
-		"id": "ancient_leaf",
-		"name": "Mầm Lá Cổ Thụ",
-		"count": 12,
-		"drop_location": "Vị trí rơi: Rừng Rậm · Bãi Cổ Thụ",
-		"effect": "Lá non thấm đẫm ánh sáng rừng già. Dùng để gia cố độ dẻo dai và giảm thời gian hồi kỹ năng E của Kiếm.",
-		"icon_type": "leaf",
-		"color": Color("#4C9A52"),
-		"accent": Color("#A8E08E"),
-	},
-	{
-		"id": "wild_honey",
-		"name": "Mật Ong Rừng",
-		"count": 5,
-		"drop_location": "Vị trí rơi: Bãi Hoa Ong · Rừng Rậm",
-		"effect": "Mật ngọt thu từ tổ ong khổng lồ. Tăng hiệu quả hồi phục máu khi nghỉ ngơi tại lửa trại và cường hóa bình máu.",
-		"icon_type": "honey",
-		"color": Color("#F0A824"),
-		"accent": Color("#FFE694"),
-	},
-	{
-		"id": "moon_crystal",
-		"name": "Tinh Thể Ánh Trăng",
-		"count": 3,
-		"drop_location": "Vị trí rơi: Rừng Trăng (Ban đêm)",
-		"effect": "Đá quý chỉ kết tinh dưới ánh trăng của Khu Ngày Đêm. Dùng để thức tỉnh tuyệt kỹ và mở khóa chém lướt.",
+		"id": "sand_gem",
+		"name": "Ngọc Sa Thạch",
+		"count": 0,
+		"drop_location": "Vị trí rơi: Sa Mạc · Quái sa mạc & Rương",
+		"effect": "Viên ngọc xanh ngọc kết lại trong lòng đá cát. Rơi từ quái sa mạc (Bọ hung, Bọ cạp, Golem…) ở bất kỳ map nào và từ rương ở Sa Mạc. Dùng để nâng cấp kỹ năng vũ khí.",
 		"icon_type": "crystal",
-		"color": Color("#46B2C8"),
-		"accent": Color("#B6F2FF"),
+		"color": Color("#3FB5A6"),
+		"accent": Color("#E8D29A"),
 	},
 	{
-		"id": "core_wood",
-		"name": "Gỗ Lõi Ngàn Năm",
-		"count": 18,
-		"drop_location": "Vị trí rơi: Thung Lũng · Rừng Rậm",
-		"effect": "Thớ gỗ cứng chắc lấy từ rễ cây cổ thụ. Nguyên liệu cần thiết để rèn cán Quạt Gió và Búa Đá.",
-		"icon_type": "wood",
-		"color": Color("#8A5636"),
-		"accent": Color("#C9976B"),
-	},
-	{
-		"id": "scorpion_stinger",
-		"name": "Ngòi Bọ Cạp Cát",
-		"count": 7,
-		"drop_location": "Vị trí rơi: Sa Mạc · Đồi Cát Cổ",
-		"effect": "Mảnh giáp sắc bén thu được sau khi thanh tẩy Bọ Cạp Sa Mạc. Gia tăng sát thương đòn đánh tầm xa.",
-		"icon_type": "stinger",
-		"color": Color("#C26738"),
-		"accent": Color("#F2B880"),
+		"id": "swamp_scale",
+		"name": "Vảy Đầm",
+		"count": 0,
+		"drop_location": "Vị trí rơi: Đầm Lầy · Quái đầm & Rương",
+		"effect": "Mảnh vảy ánh rêu cứng như sừng. Rơi từ quái đầm lầy (Đỉa, Ếch phun độc, Cá sấu bùn) ở bất kỳ map nào và từ rương ở Đầm Lầy. Dùng để nâng cấp kỹ năng vũ khí.",
+		"icon_type": "scale",
+		"color": Color("#6E9447"),
+		"accent": Color("#C6E08A"),
 	},
 ]
 
@@ -144,7 +114,7 @@ func _ready() -> void:
 	resized.connect(_fit_book_to_viewport)
 	_fit_book_to_viewport()
 	if _materials.is_empty():
-		set_materials(DEFAULT_MATERIALS)
+		sync_from_game_state()
 	# Khi mở trực tiếp scene bằng F6 (visible = true ngay từ đầu), tự động chạy hiệu ứng mở sách!
 	if visible and _should_animate():
 		_is_open = true
@@ -611,7 +581,7 @@ func _clear_preview() -> void:
 	_effect_label.text = ""
 
 
-## Đồng bộ số lượng Hổ Phách Rừng từ AmberPickup.total (hoặc SaveManager) khi mở túi đồ.
+## Đồng bộ số lượng nguyên liệu khi mở túi đồ: Hổ Phách Rừng từ AmberPickup.total (hoặc SaveManager), loại khác từ GameMaterials.
 func sync_from_game_state(amber_override: int = -1) -> void:
 	var list: Array[Dictionary] = []
 	for item in DEFAULT_MATERIALS:
@@ -621,9 +591,17 @@ func sync_from_game_state(amber_override: int = -1) -> void:
 		var sm := get_tree().root.get_node_or_null("SaveManager") if is_inside_tree() else null
 		if sm != null:
 			live_amber = int(sm.call("get_value", "progress", "amber", -1))
-	if live_amber > 0 and not list.is_empty():
-		list[0]["count"] = live_amber
-	set_materials(list)
+	# chỉ hiện nguyên liệu đang có (ô có số lượng 0 là ô trống) – xếp liền nhau từ ô đầu
+	var have: Array[Dictionary] = []
+	for item in list:
+		var id := str(item["id"])
+		if id == GameMaterials.AMBER:
+			item["count"] = maxi(live_amber, 0) if live_amber >= 0 else GameMaterials.count(id)
+		else:
+			item["count"] = GameMaterials.count(id)
+		if int(item["count"]) > 0:
+			have.append(item)
+	set_materials(have)
 
 
 func open(amber_override: int = -1) -> void:

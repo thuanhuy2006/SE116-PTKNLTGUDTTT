@@ -93,6 +93,10 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export_group("Rơi đồ")
 ## Tỉ lệ rơi bình máu (GDD: 15% với quái thường)
 @export_range(0.0, 1.0) var heal_drop_chance := 0.15
+## Chết thì rơi nguyên liệu của loại quái này (`GameMaterials`); tắt cho quái không được tính (ví dụ quái gọi ra trong test)
+@export var drops_material := true
+## Số nguyên liệu rơi; −1 = theo bảng `GameMaterials.DROPS`
+@export var material_drop := -1
 
 var hp := 20.0
 var state: State = State.IDLE
@@ -1036,6 +1040,7 @@ func _die(hit_dir: Vector3) -> void:
 	shake_camera(0.18)
 	if _rng.randf() < heal_drop_chance:
 		_drop_heal()
+	_drop_material()
 	_purify(hit_dir)
 
 
@@ -1106,6 +1111,17 @@ func _purify_model(hit_dir: Vector3) -> void:
 	tw.tween_callback(func() -> void:
 		purified.emit(self)
 		queue_free())
+
+
+## Rơi nguyên liệu: mỗi loại quái cố định 1 loại theo vùng gốc (`GameMaterials.enemy_drop` – Thỏ / Ong… Hổ phách rừng,
+## quái Sa mạc Ngọc sa thạch, quái Đầm lầy Vảy đầm – ở map nào cũng vậy). `material_drop` ≥ 0 ghi đè số lượng.
+func _drop_material() -> void:
+	if not drops_material:
+		return
+	var d := GameMaterials.enemy_drop(self)
+	var n := material_drop if material_drop >= 0 else int(d[1])
+	var root := get_tree().current_scene if get_tree().current_scene else get_parent()
+	GameMaterials.spawn(root, global_position + Vector3.UP * 0.4, str(d[0]), n, true)
 
 
 func _drop_heal() -> void:

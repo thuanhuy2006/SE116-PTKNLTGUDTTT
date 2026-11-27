@@ -45,8 +45,8 @@ func _apply_kind_stats() -> void:
 		model_path = SCORPION_MODEL
 		model_scale = 1.55
 		size_class = SizeClass.MEDIUM
-		max_hp = 8.0
-		damage = 2
+		max_hp = 80.0
+		damage = 10
 		move_speed = 3.9
 		attack_range = 2.65
 		windup_time = 0.58
@@ -57,8 +57,8 @@ func _apply_kind_stats() -> void:
 		model_path = SCARAB_MODEL
 		model_scale = 1.45
 		size_class = SizeClass.SMALL
-		max_hp = 5.0
-		damage = 1
+		max_hp = 50.0
+		damage = 5
 		move_speed = 5.1
 		attack_range = 2.25
 		windup_time = 0.42

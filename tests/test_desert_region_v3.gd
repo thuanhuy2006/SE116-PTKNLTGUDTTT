@@ -1671,8 +1671,10 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 				and cr_node.get_node_or_null("QuarriedBlocksCol") != null,
 				"Cluster 4c: %s tồn tại với Visual mesh + TowerCol + QuarriedBlocksCol" % cr_name
 			)
+		_assert(nw_exc.get_node_or_null("ExcavationArch_SE") == null,
+			"Cluster 4c: Đã bỏ cổng vòm ExcavationArch_SE sát chân cầu thang dưới Vùng Trũng Tây Bắc")
 		for exc_prop in [
-			"ExcavationArch_SE", "ExcavationTent_Command", "ExcavationTent_Miner1", "ExcavationTent_Miner2",
+			"ExcavationTent_Command", "ExcavationTent_Miner1", "ExcavationTent_Miner2",
 			"ExcavationCampfire", "ExcavatedRuinHouse_SW", "ExcavatedRuinHouse_S", "ExcavatedSarcophagus_W",
 			"FossilHornedSkull_W", "FossilHornedSkull_S", "ArenaRimPillar_NW", "ArenaRimPillar_SE",
 		]:
@@ -2615,6 +2617,64 @@ func _verify_border_walls_and_water_kill_zone(scene: Node3D, tdata: ForestTerrai
 			"Làng Tây Nam đã thêm đủ 3 nhà mới (NW=%s, Mid=%s, Bazaar=%s) và xóa sạch 5 nhà/lều cũ (found=%d)" % [str(has_n_nw), str(has_n_mid), str(has_e_bazaar), removed_x_found])
 		_assert(rot_se_ok and rot_sw_ok,
 			"2 căn nhà góc Nam đã xoay đúng hướng quay vào quảng trường làng (SE=%s, SW=%s)" % [str(rot_se_ok), str(rot_sw_ok)])
+
+		# Kiểm tra toàn bộ nhà ở desert_region_v3 đều có collider cao >= 12m chặn leo lên nóc
+		var house_nodes: Array[Node3D] = []
+		if buildings_root != null:
+			for bn in buildings_root.get_children():
+				if bn is Node3D:
+					var spath := bn.scene_file_path
+					if spath.ends_with("desert_house_1f.tscn") or spath.ends_with("desert_house_2f.tscn") or spath.ends_with("desert_bazaar_shop.tscn"):
+						house_nodes.append(bn as Node3D)
+		var nw_exc_houses := scene.get_node_or_null("Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation")
+		if nw_exc_houses != null:
+			for rname in ["ExcavatedRuinHouse_SW", "ExcavatedRuinHouse_S"]:
+				var rn := nw_exc_houses.get_node_or_null(rname) as Node3D
+				if rn != null:
+					house_nodes.append(rn)
+		var solid_decor_houses := scene.get_node_or_null("Decor/Solid")
+		if solid_decor_houses != null:
+			for sn in solid_decor_houses.get_children():
+				if sn is Node3D and String(sn.name).begins_with("ruined_house_"):
+					house_nodes.append(sn as Node3D)
+
+		var low_roof_houses: Array[String] = []
+		var house_types_blocked: Dictionary = {}
+		for hn in house_nodes:
+			var max_top_rel := -INF
+			for cs_node in hn.find_children("*", "CollisionShape3D", true, false):
+				var cs := cs_node as CollisionShape3D
+				if cs == null or cs.disabled or not (cs.shape is BoxShape3D):
+					continue
+				var bshape := cs.shape as BoxShape3D
+				var top_rel := cs.global_position.y + cs.global_transform.basis.y.length() * bshape.size.y * 0.5 - hn.global_position.y
+				max_top_rel = maxf(max_top_rel, top_rel)
+			if max_top_rel < 12.0:
+				low_roof_houses.append("%s(top=%.2f)" % [hn.name, max_top_rel])
+
+			var type_key := hn.scene_file_path.get_file()
+			if type_key.is_empty():
+				type_key = "ruined_house"
+			if not bool(house_types_blocked.get(type_key, false)):
+				var probe_y := hn.global_position.y + 3.2
+				var target_pt := Vector3(hn.global_position.x, probe_y, hn.global_position.z)
+				for dir_v in [Vector3(6.5, 0.0, 0.0), Vector3(-6.5, 0.0, 0.0), Vector3(0.0, 0.0, 6.5), Vector3(0.0, 0.0, -6.5)]:
+					var qh := PhysicsRayQueryParameters3D.create(target_pt + dir_v, target_pt)
+					qh.exclude = excl_all
+					var rh := space.intersect_ray(qh)
+					if not rh.is_empty() and rh.get("collider") == hn:
+						house_types_blocked[type_key] = true
+						break
+
+		_assert(house_nodes.size() >= 15 and low_roof_houses.is_empty(),
+			"Tất cả %d ngôi nhà đều có collider chống leo nóc >= 12m (thấp=%s)" % [house_nodes.size(), str(low_roof_houses)])
+		_assert(
+			bool(house_types_blocked.get("desert_house_1f.tscn", false))
+			and bool(house_types_blocked.get("desert_house_2f.tscn", false))
+			and bool(house_types_blocked.get("desert_bazaar_shop.tscn", false))
+			and (bool(house_types_blocked.get("ruined_house_a.tscn", false)) or bool(house_types_blocked.get("ruined_house_b.tscn", false))),
+			"Raycast ngang ở độ cao nhảy (base+3.2m) bị chặn bởi từng loại nhà (%s)" % str(house_types_blocked)
+		)
 
 		# Kiểm tra vật chặn hiển thị dọc theo tường vô hình & dữ liệu MultiMesh Decor/Batched
 		var solid_decor := scene.get_node_or_null("Decor/Solid")

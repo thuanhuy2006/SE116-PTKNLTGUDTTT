@@ -50,7 +50,7 @@ func activate() -> void:
 ## Vị trí & hướng mặt của Foxy khi dịch chuyển tới cổng này qua RegionTravel.
 ## Lưu ý: RegionTravel gọi `pl.face_direction(at.basis.z, true)`, và `Basis.looking_at(v).z == -v`.
 func arrive_transform() -> Transform3D:
-	if name == "ReturnPortal" or target_scene_path.ends_with("desert_region_v3.tscn"):
+	if name == "ReturnPortal" or target_scene_path.ends_with("desert_region_v3.tscn") or target_scene_path.ends_with("/desert.tscn"):
 		# Đích là phòng Boss: đứng tại SpawnPoint (-14.5, 0.25, 0.0), mặt hướng Đông (+X) về phía Ngôi Mộ
 		return Transform3D(Basis.looking_at(Vector3.LEFT), Vector3(-14.5, 0.25, 0.0))
 	# Đích là cửa Kim Tự Tháp ngoài Sa Mạc: đứng ngay tiền sảnh trước cửa (110.0, 7.25, -4.0), mặt hướng Tây (-X)
