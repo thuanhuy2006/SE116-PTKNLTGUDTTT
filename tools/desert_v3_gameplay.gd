@@ -366,8 +366,8 @@ func _build_arenas() -> void:
 	_set_nodepath_array(a07, "reward_gates", [a07_chest])
 	_seed(_arenas, "Seed_AoLangArena", BUILDER.p_at(-101.5, 29.2))
 
-	# 8. Arena08_BoSongNam ((-24, 64), BoSongNam)
-	var a08 := _arena(_arenas, "Arena08_BoSongNam", BUILDER.p_at(-24.0, 64.0), 9.5, "Bờ Sông Nam")
+	# 8. Arena08_BoSongNam ((-24, 66), BoSongNam)
+	var a08 := _arena(_arenas, "Arena08_BoSongNam", BUILDER.p_at(-24.0, 66.0), 9.5, "Bờ Sông Nam")
 	var w1_08 := a08.get_node("Wave1")
 	_enemy(w1_08, S_SAND_VIPER, Vector3(-2.5, 0.05, -2.0), 0.0, false)
 	_enemy(w1_08, S_SAND_VIPER, Vector3(2.8, 0.05, -2.0), 0.0, false)
@@ -378,11 +378,11 @@ func _build_arenas() -> void:
 	_enemy(w2_08, S_SAND_LIZARD, Vector3(-3.2, 0.05, 2.2), PI, false)
 	_enemy(w2_08, S_SAND_LIZARD, Vector3(3.2, 0.05, 2.2), PI, false)
 	_enemy(w2_08, S_VULTURE, Vector3(-1.5, 1.6, 0.5), 0.0, false)
-	var a08_chest_pos := BUILDER.p_at(-24.0, 71.2)
+	var a08_chest_pos := BUILDER.p_at(-24.0, 72.5)
 	_vault_plinth(_arenas, "Arena08Vault", a08_chest_pos)
 	var a08_chest := _chest(_arenas, "Chest_Arena08", a08_chest_pos, 25, true, "Rương Bờ Sông Nam", true, [], "", "silver")
 	_set_nodepath_array(a08, "reward_gates", [a08_chest])
-	_amber(_arenas, "Amber_Arena08", BUILDER.p_at(-22.2, 71.2), 5)
+	_amber(_arenas, "Amber_Arena08", BUILDER.p_at(-22.2, 72.5), 5)
 
 	# 9. Arena09_HoOcDaoMeadow ((28, 21), HoOcDao NE)
 	var a09 := _arena(_arenas, "Arena09_HoOcDaoMeadow", BUILDER.p_at(28.0, 21.0), 8.5, "Đồng Cỏ Hồ Ốc Đảo")
@@ -474,36 +474,6 @@ func _build_main_puzzles() -> void:
 	var w_avenue := _chest(_main_puzzles, "Chest_AvenueGuard", BUILDER.p_at(68.0, -7.5), 15, false, "Rương Gỗ Đại Lộ", false, [], "", "wood")
 	w_avenue.rotation.y = deg_to_rad(-90.0)
 	_chest(_main_puzzles, "Chest_TempleApproach", BUILDER.p_at(22.5, -44.8), 15, false, "Rương Gỗ Tiền Sảnh Đền", false, [], "", "wood")
-
-	# 2. Puzzle02_WatchtowerLightBeam ((-22.5, 2.5) trên ThapCanhCo, y = 9.0m)
-	# Mirror (-28.5, -2.5) & Obelisk (-16.0, -2.5) thẳng hàng Đông-Tây phía Bắc Tháp Canh trên nền phẳng h=4!
-	var p02 := _group(_main_puzzles, "Puzzle02_WatchtowerLightBeam")
-	p02.position = Vector3(-22.5, 9.0, 2.5)
-	_day_night_zone(p02, "WatchtowerZone", Vector3.ZERO, Vector3(26.0, 16.0, 26.0), "Tháp Canh Cổ", false)
-
-	var totem02: Node3D = SUN_MOON_TOTEM_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	totem02.name = "WatchtowerTotem"
-	totem02.position = Vector3(-6.0, 0.0, 0.0)
-	_add(p02, totem02)
-
-	var mirror02: Node3D = SOLAR_MIRROR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	mirror02.name = "WatchtowerSolarMirror"
-	mirror02.position = Vector3(-6.0, 0.0, -5.0)
-	mirror02.set("is_emitter", true)
-	mirror02.set("beam_angle_deg", 0.0)
-	_add(p02, mirror02)
-
-	var obelisk02: Node3D = LIGHT_OBELISK_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	obelisk02.name = "WatchtowerObelisk"
-	obelisk02.position = Vector3(6.5, 0.0, -5.0)
-	obelisk02.set("require_night", false)
-	obelisk02.set("latch_when_lit", true)
-	_add(p02, obelisk02)
-
-	var v02_pos := Vector3(7.0, 0.0, 1.5)
-	_vault_plinth(p02, "WatchtowerCache", v02_pos)
-	_chest(p02, "Chest_Watchtower", v02_pos, 20, false, "Rương Tháp Canh", true, [obelisk02], "Chiếu tia sáng vào Bia Ánh Sáng để mở phong ấn!", "silver")
-	_seed(p02, "Seed_Watchtower", Vector3(7.0, 0.0, 3.3))
 
 	# 3. Puzzle03_TempleTorchHieroglyph ((14, -68.5) trên DenCoSaThach, y = 13.0m):
 	#    Đền Cổ Pylon Ai Cập cỡ lớn + Câu đố Kiếm & Búa (Đập đá nứt + Chém đứt 2 Trụ Dây Bùa Kiếm -> mở Rương Di Vật trên Bệ Thờ nội điện)
@@ -684,7 +654,7 @@ func _build_main_puzzles() -> void:
 	# GDD Cluster 3: Sông Nam WaterWheel -> Bridge_SongNam nổi lên + SealedChest bờ Nam
 	# -----------------------------------------------------------------
 	var c3 := _group(_main_puzzles, "Cluster3_SongNam")
-	var ww := _make_water_wheel(c3, "SongNamWaterWheel", Vector3(-30.0, 2.35, 49.0), 0.0, 8.0, 10.0)
+	var ww := _make_water_wheel(c3, "SongNamWaterWheel", Vector3(-30.0, 2.35, 50.8), 0.0, 8.0, 10.0)
 	var bridge_sn := _root.get_node_or_null("Bridges/Bridge_SongNam")
 	if bridge_sn != null:
 		bridge_sn.set_script(S_SOURCE_BRIDGE)
@@ -692,7 +662,7 @@ func _build_main_puzzles() -> void:
 		bridge_sn.set("submerged_offset", -1.35)
 		bridge_sn.set("raise_message", "Bánh xe nước quay — Cầu Sông Nam đã nổi lên!")
 		_set_nodepath_array(bridge_sn, "unlock_sources", [ww])
-	var sn_chest_pos := BUILDER.p_at(-29.5, 56.0)
+	var sn_chest_pos := BUILDER.p_at(-29.5, 59.8)
 	_vault_plinth(c3, "SongNamVault", sn_chest_pos)
 	_chest(c3, "Chest_SongNamWheel", sn_chest_pos, 25, true, "Rương Bờ Sông Nam", true, [ww], "Đập Bánh Xe Nước để mở cầu và giải phong ấn!", "silver")
 
@@ -1215,8 +1185,6 @@ func _build_hint_stones() -> void:
 		"Hồ Ốc Đảo: Nhảy qua các tấm ván bè và thùng gỗ nổi ở cửa sông Tây Bắc để ra Đảo Giữa Hồ!")
 	_hint_stone(g, "Hint_ConCat", BUILDER.p_at(-32.8, 22.5),
 		"Cồn Cát: Dùng Quạt thổi bay các đụn cát chắn lối rồi luồn lách đẩy 2 khối đá (1 tầng & 2 tầng) vào đúng ổ trong khung đá! Đánh trụ ngọc để đặt lại.")
-	_hint_stone(g, "Hint_Watchtower", BUILDER.p_at(-19.0, 7.5),
-		"Tháp Canh Cổ: Đứng trên Trụ Nhật Nguyệt đổi Ngày/Đêm. Xoay Gương để dẫn tia sáng kích hoạt Thạch Trụ!")
 	_hint_stone(g, "Hint_Avenue", BUILDER.p_at(66.0, 0.5),
 		"Cửa vào Kim Tự Tháp đang bị phong ấn 2 ổ khóa. Hãy giải cả Quiz 1 (Bắc) và Quiz 2 (Nam) để thắp sáng và mở cửa!")
 	_hint_stone(g, "Hint_Crossroads", BUILDER.p_at(-26.8, 21.2),

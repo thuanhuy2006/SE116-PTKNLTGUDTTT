@@ -63,7 +63,7 @@ const ZONES := [
 	["SpawnCourtyard", 1, -92, 50, 9, 6, 104],
 	["BoSongNam_North", 1, -40, 41, 22, 9, 109],
 	["BoSongNam_StairApproach", 1, -24, 41, 8, 5, 111],
-	["BoSongNam_Arena", 1, -24, 64, 13, 11, 110],
+	["BoSongNam_Arena", 1, -24, 67, 13, 11, 110],
 	["BoSongNam_WestMeadow", 1, -37, 67, 11, 10, 105],
 	["Secret01_Landing", 2, -48.5, 70.0, 5.5, 7.5, 112],
 	["Secret01_Alcove", 2, -60, 70.0, 8, 8, 106],
@@ -207,7 +207,7 @@ const FLAT_PADS := [
 	Rect2(-100.0, 7.0, 20.0, 18.0),   # Arena 07 Thung Lũng Làng Bắc
 	Rect2(-98.0, 45.0, 14.0, 11.0),   # Sân xuất phát (Spawn)
 	Rect2(-57.0, 33.0, 18.0, 17.0),   # Arena 01 Bờ Sông Nam Bắc
-	Rect2(-38.0, 54.0, 25.0, 22.0),   # Arena 08 Bờ Sông Nam & đường sang chân cầu thang Secret 01
+	Rect2(-38.0, 56.0, 25.0, 22.0),   # Arena 08 Bờ Sông Nam & đường sang chân cầu thang Secret 01
 	Rect2(-63.5, 16.0, 52.5, 25.0),   # Cồn Cát Puzzle Terrace (rộng sạch cho Sokoban + Reset + Hint)
 	Rect2(-32.5, -5.5, 20.5, 15.0),   # Đỉnh Tháp Canh Cổ (đỡ trọn Mirror + Obelisk + Totem + Watchtower tới z=9.5)
 	Rect2(6.0, 0.0, 55.0, 38.0),      # Làm phẳng toàn bộ vùng thác Sông Bắc -> Ốc Đảo Bắc & chân cầu thang Tàn Tích
@@ -238,7 +238,7 @@ const ARENAS := [
 	["Arena04_TempleCourtyard", 14.0, -49.5, 7.8, 5],
 	["Arena05_RuinsPlateau", 42.0, -4.0, 8.5, 3],
 	["Arena07_AoLangNorth", -97.5, 27.2, 6.8, 1],
-	["Arena08_BoSongNam", -24.0, 64.0, 8.5, 1],
+	["Arena08_BoSongNam", -24.0, 66.0, 8.0, 1],
 	["Arena09_HoOcDaoMeadow", 28.0, 21.0, 7.5, 1],
 	["Arena12_ThacNuocDen", -1.0, -38.5, 6.5, 4],
 	["Arena13_DinhVongCanh", 14.0, -90.0, 7.5, 7],
@@ -253,27 +253,24 @@ const PATHS := [
 	["P_VillageWestLoop", 1, 4.4, [[-105, 22], [-107.5, 29], [-107.5, 37], [-107.0, 43]], "dirt"],
 	["P_VillageSouthLane", 1, 4.4, [[-92, 48], [-85, 49.5], [-78, 46.5], [-78, 39]], "dirt"],
 	["P_VillageEast_Low", 1, 5.5, [[-78, 36], [-63.5, 36], [-58.5, 36]], "paving"],
-	["P_VillageSouthRiver_North", 1, 5.0, [[-58.5, 36.0], [-48.0, 41.0], [-36.0, 41.5], [-24.0, 41.5], [-24.0, 43.8]], "dirt"],
+	["P_VillageSouthRiver_North", 1, 5.0, [[-58.5, 36.0], [-48.0, 41.0], [-36.0, 41.5], [-24.0, 41.5], [-24.0, 44.2]], "dirt"],
 	["P_ConCat_ToCrossroads", 2, 5.2, [[-42, 26], [-30, 24], [-22.5, 22.8]], "dirt"],
-	["P_SongNam_ToCrossroads_Low", 1, 5.0, [[-24, 43.8], [-24, 37]], "dirt"],
+	["P_SongNam_ToCrossroads_Low", 1, 5.0, [[-24, 44.2], [-24, 37]], "dirt"],
 	["P_SongNam_ToCrossroads_High", 2, 5.0, [[-24, 31], [-23.2, 26.5], [-22.5, 22.8]], "dirt"],
-	["P_SouthRiver_South", 1, 5.0, [[-24, 52.8], [-24, 64], [-31, 69.5], [-39, 70]], "dirt"],
+	["P_SouthRiver_South", 1, 5.0, [[-24, 58.8], [-24, 66], [-31, 69.5], [-39, 70]], "dirt"],
 	["P_Secret01_Mouth", 2, 5.0, [[-45, 70], [-60, 70]], "dirt"],
-	["P_SongNamNorth_Oasis", 1, 5.0, [[-24, 43.8], [-12, 41.5], [-1.5, 38.5], [2.0, 35.0], [6.5, 34.0], [6.5, 28.0], [6.0, 23.4]], "dirt"],
+	["P_SongNamNorth_Oasis", 1, 5.0, [[-24, 44.2], [-12, 41.5], [-1.5, 38.5], [2.0, 35.0]], "dirt"],
 	["P_NorthOasis_Pier", 1, 4.5, [[2.0, 35.0], [6.5, 34.5], [8.5, 35.5]], "dirt"],
-	["P_NorthOasis_ToArena09", 1, 5.0, [[14.0, 20.6], [22, 20.5], [28, 21]], "dirt"],
 	["P_EastBandit", 1, 5.0, [[28, 21], [42, 26], [52, 36], [55, 46], [64, 55]], "dirt"],
-	["P_OasisRuins_StairApproach", 1, 6.5, [[36.0, 23.5], [42.5, 25.5], [42.5, 20.5]], "dirt"],
-	["P_Crossroads_BridgeWest", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-9.2, 8.5], [-8.5, 4], [-5.0, 0]], "dirt"],
+	["P_OasisRuins_StairApproach", 1, 6.5, [[28, 21], [36.0, 23.0], [42.5, 23.0], [42.5, 20.5]], "dirt"],
+	["P_Crossroads_BridgeWest", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-9.2, 8.5], [-8.5, 4.0], [-7.0, 1.4]], "dirt"],
 	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-5.75, 38.0], [-5.75, 34.2]], "dirt"],
-	["P_CrossroadsCanyon", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-10.8, 4.0], [-11.5, -5.0], [-16.0, -12.0], [-19.5, -16.0]], "dirt"],
-	["P_BridgeNorth_West", 2, 5.0, [[-19.5, -16.0], [-13.2, -20.5]], "dirt"],
-	["P_BridgeNorth_East", 2, 5.0, [[-4.8, -23.5], [2.5, -20.5], [9.5, -19.5], [14.0, -25.5]], "dirt"],
-	["P_Basin_UpperExit", 3, 5.0, [[-27.0, -45.0], [-23.1, -46.3]], "dirt"],
-	["P_UpperRiverEast", 3, 4.5, [[-14.9, -49.7], [-14.2, -57], [-13.5, -65], [-13.5, -72]], "dirt"],
+	["P_CrossroadsCanyon", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-11.2, 4.0], [-12.0, -5.0], [-16.0, -12.0], [-19.5, -16.0]], "dirt"],
+	["P_Basin_UpperExit", 3, 5.0, [[-27.0, -45.0], [-25.5, -45.3]], "dirt"],
+	["P_UpperRiverEast", 3, 4.5, [[-12.5, -50.7], [-13.0, -57.0], [-13.5, -65.0], [-13.5, -72.0]], "dirt"],
 	["P_WatchtowerAscent_Approach", 2, 5.0, [[-22.5, 22.8], [-22.5, 21]], "dirt"],
 	["P_WatchtowerAscent_High", 4, 5.5, [[-22.5, 9.5], [-22.5, 5.5]], "paving"],
-	["P_CrossroadsRuins_Low", 2, 5.5, [[3.0, -4.0], [10.0, -4.2], [18.0, -3.5]], "dirt"],
+	["P_CrossroadsRuins_Low", 2, 5.5, [[5.2, -5.4], [10.0, -4.2], [18.0, -3.5]], "dirt"],
 	["P_CrossroadsRuins_High", 3, 6.0, [[24.0, -3.5], [33.0, -4.0], [42.0, -4.0]], "paving"],
 	["P_OasisRuins_High", 3, 5.5, [[42.5, 10.0], [42.5, 4.0], [42.0, -4.0]], "paving"],
 	["P_CrossroadsTemple_Low", 2, 5.2, [[8.0, -4.2], [6.5, -12.5], [9.5, -19.5], [14.0, -25.5]], "dirt"],
@@ -321,11 +318,11 @@ const STAIRS := [
 
 ## Hệ thống nước (FlowWater suối / sông / thác): [tên, bed, bank, width, pts]
 const WATERS := [
-	["SongNam", 0, 1, 4.4, [[-101, 41], [-102, 56.5], [-91, 60.5], [-77, 59.5], [-64, 52], [-45, 53], [-24, 48], [-12, 47], [-1, 46.5], [7, 45.5]]],
-	["SongBac_T3", 2, 3, 4.4, [[-24, -60], [-19, -48], [-14, -36]]],
+	["SongNam", 0, 1, 10.5, [[-103, 42], [-104, 58.5], [-92, 63.0], [-77, 62.0], [-64, 54.5], [-45, 55.0], [-24, 52.0], [-12, 50.0], [-1, 49.5], [7, 48.5]]],
+	["SongBac_T3", 2, 3, 10.8, [[-24, -60], [-19, -48], [-14, -36]]],
 	["SongBac_AqueductFeed", 2, 3, 3.0, [[-32.0, -61.0], [-37.5, -60.0], [-42.2, -60.0]]],
-	["SongBac_T2", 1, 2, 4.4, [[-14, -36], [-9, -22], [-4, -8], [2, 3], [6.0, 11.5]]],
-	["SongBac_T1", 0, 1, 4.4, [[6.0, 11.5], [8.2, 16.2], [10.0, 22.0], [12.2, 28.0], [14.5, 33.5]]],
+	["SongBac_T2", 1, 2, 10.8, [[-14, -36], [-9, -22], [-4, -8], [2, 3], [6.0, 11.5]]],
+	["SongBac_T1", 0, 1, 10.8, [[6.0, 11.5], [8.2, 16.2], [10.0, 22.0], [12.2, 28.0], [14.5, 33.5]]],
 ]
 
 ## Hồ nước: [tên, bed, bank, poly_pts]
@@ -341,17 +338,14 @@ const LAKES := [
 
 ## Thác nước FlowWaterfall: [tên, x, z, width, h_top_bank, h_bot_bank]
 const FALLS := [
-	["Fall_SongBac_1", -14.0, -36.0, 4.6, 3, 2], # từ bank 3 (y=6.72m) xuống bank 2 (y=4.72m)
-	["Fall_SongBac_2", 6.0, 11.5, 4.6, 2, 1],    # từ bank 2 (y=4.72m) xuống bank 1 (y=2.72m)
+	["Fall_SongBac_1", -14.0, -36.0, 10.8, 3, 2], # từ bank 3 (y=6.72m) xuống bank 2 (y=4.72m)
+	["Fall_SongBac_2", 6.0, 11.5, 10.8, 2, 1],    # từ bank 2 (y=4.72m) xuống bank 1 (y=2.72m)
 ]
 
 ## Cầu gỗ đơn giản (desert_log_bridge): [tên, x0, z0, x1, z1, width, h_bank]
 const BRIDGES := [
-	["Bridge_SongNam", -24.0, 43.8, -24.0, 52.8, 3.6, 1],
-	["Bridge_NorthOasis", 6.0, 23.4, 14.0, 20.6, 3.4, 1],
-	["Bridge_SongBac_Crossroads", -5.0, 0.0, 3.0, -4.0, 3.6, 2],
-	["Bridge_SongBac_North", -13.2, -20.5, -4.8, -23.5, 3.6, 2],
-	["Bridge_SongBac_Upper", -23.1, -46.3, -14.9, -49.7, 3.4, 3],
+	["Bridge_SongNam", -24.0, 45.2, -24.0, 58.8, 3.6, 1],
+	["Bridge_SongBac_Upper", -25.5, -45.3, -12.5, -50.7, 3.4, 3],
 ]
 
 ## Hành lang đại lộ tiền sảnh dẫn vào cửa hầm Kim Tự Tháp Phía Tây: [ptA, ptB, half_width]
@@ -380,10 +374,13 @@ const WALK_CLEAR_CIRCLES := [
 	[-48.0, 42.0, 8.5],   # Arena 01 South Valley Patrol
 	[-48.5, 25.0, 8.5],   # ConCat Puzzle Terrace West (Rương + Nửa Tây khung Sokoban)
 	[-38.0, 25.0, 8.5],   # ConCat Puzzle Terrace East (Nửa Đông khung Sokoban + Reset + Hint)
-	[-30.0, 49.0, 6.0],   # SongNam Water Wheel bank
-	[-24.0, 64.0, 9.5],   # Arena 08 Bo Song Nam
+	[-30.0, 50.8, 6.0],   # SongNam Water Wheel bank
+	[-24.0, 66.0, 9.5],   # Arena 08 Bo Song Nam
 	[-24.0, 22.0, 9.0],  # Crossroads
 	[-22.5, 2.0, 11.0],   # Watchtower mesa
+	[-7.0, 1.4, 4.5],    # DrawBridge West landing
+	[5.2, -5.4, 4.5],    # DrawBridge East hinge
+	[6.8, -7.2, 3.0],    # NorthRiverShortcutSwitch clearing
 	[8.5, -12.5, 11.5], # North river stop courtyard (houses + campfire + trees)
 	[18.0, -3.5, 5.5], # New East stair foot
 	[28.0, 21.0, 8.5],    # Arena 09 Ho Oc Dao NE
@@ -453,12 +450,9 @@ const BUILDINGS := [
 
 	# Khu Trạm Dừng Chân Bờ Đông Sông Bắc (h = 2, y = 5.0m) - Giãn cách quanh sân lửa trại & né mép sông/đường
 	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(15.2, 5.0, -14.5), "rot_y": deg_to_rad(-115.0), "scale": 0.90},
-	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(1.8, 5.0, -11.8), "rot_y": deg_to_rad(65.0), "scale": 0.88},
+	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(4.5, 5.0, -11.8), "rot_y": deg_to_rad(65.0), "scale": 0.88},
 	{"scene": "res://entities/objects/desert/torn_tent_small.tscn", "pos": Vector3(15.5, 5.0, -21.5), "rot_y": deg_to_rad(-140.0)},
 	{"scene": "res://entities/objects/desert/desert_extinguished_campfire.tscn", "pos": Vector3(8.5, 5.0, -12.5), "rot_y": 0.4},
-
-	# Tháp Canh Cổ (y = 9.0m, tránh tia Mirror->Obelisk tại z = -2.5 và đầu Stair_5 tại z = 9.5)
-	{"scene": "res://entities/objects/desert/ancient_watchtower.tscn", "pos": Vector3(-22.5, 9.0, 2.5), "rot_y": 0.0},
 
 	# Đền Cổ Sa Thạch Pylon lớn (y = 13.0m, có sảnh cột Hoa Sen & bệ thờ đi bộ vào được)
 	{"scene": "res://entities/objects/desert/sandstone_temple.tscn", "pos": Vector3(14.0, 13.0, -68.5), "rot_y": 0.0},
