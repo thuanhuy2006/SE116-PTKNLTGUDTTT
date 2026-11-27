@@ -66,6 +66,9 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"oasis_floating_plank.tscn",
 	"desert_signpost.tscn",
 	"desert_waymarker_banner.tscn",
+	"desert_anubis_statue.tscn",
+	"desert_hieroglyph_stele.tscn",
+	"desert_ruin_relief.tscn",
 	"res://entities/objects/desert/torn_tent_large.tscn",
 	"res://entities/objects/desert/torn_tent_small.tscn",
 	"res://entities/objects/desert/desert_extinguished_campfire.tscn",
@@ -114,6 +117,9 @@ const GLB_PRESERVED_SCENES: Array[String] = [
 	"res://entities/objects/desert/oasis_floating_plank.tscn",
 	"res://entities/objects/desert/desert_signpost.tscn",
 	"res://entities/objects/desert/desert_waymarker_banner.tscn",
+	"res://entities/objects/desert/desert_anubis_statue.tscn",
+	"res://entities/objects/desert/desert_hieroglyph_stele.tscn",
+	"res://entities/objects/desert/desert_ruin_relief.tscn",
 ]
 
 const C_SAND_LIGHT := Color(0.93, 0.84, 0.65)
