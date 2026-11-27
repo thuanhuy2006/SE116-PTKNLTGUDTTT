@@ -1,0 +1,37 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://hd7gc6pmsoxl"]
+
+[ext_resource type="Shader" path="res://assets/shaders/mountain_lava.gdshader" id="1_lavashd"]
+[ext_resource type="Texture2D" path="res://assets/textures/mountain/lava_rocks_albedo.png" id="2_lavatex"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_lava01"]
+seed = 77
+frequency = 0.035
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_lava02"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_lava01")
+seamless = true
+
+[resource]
+resource_name = "MountainLavaMaterial"
+render_priority = 0
+shader = ExtResource("1_lavashd")
+shader_parameter/lava_tex = ExtResource("2_lavatex")
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_lava02")
+shader_parameter/width = 6.0
+shader_parameter/length_m = 20.0
+shader_parameter/flow_speed = 0.5
+shader_parameter/start_foam = 0.0
+shader_parameter/end_foam = 0.0
+shader_parameter/start_fade = 0.0
+shader_parameter/end_fade = 0.0
+shader_parameter/bank_slowdown = 0.0
+shader_parameter/is_lake = false
+shader_parameter/ripple_height = 0.015
+shader_parameter/streak_amount = 0.25
+shader_parameter/tex_scale = 0.18
+shader_parameter/emission_strength = 2.4
+shader_parameter/molten_core_color = Color(1, 0.62, 0.12, 1)
+shader_parameter/bank_glow_color = Color(1, 0.3, 0.04, 1)

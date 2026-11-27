@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/cliff_rock.png" id="2_pldlf"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_shop"]
-size = Vector3(7.2, 3.6, 4.6)
+size = Vector3(7.2, 16, 4.6)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_52qg6"]
 resource_name = "mat_adobe"
@@ -381,7 +381,7 @@ shadow_mesh = SubResource("ArrayMesh_axlyg")
 [node name="DesertBazaarShop" type="StaticBody3D" unique_id=975347629]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1739890779]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
 shape = SubResource("BoxShape3D_shop")
 
 [node name="Visual" type="MeshInstance3D" parent="." unique_id=520609600]
