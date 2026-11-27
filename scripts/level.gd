@@ -69,7 +69,7 @@ func _apply_resume() -> void:
 	var resuming: bool = r is Array and (r as Array).size() >= 2 and r[0] == scene_file_path
 	# bắt đầu lượt chơi map mới (không tiếp tục từ checkpoint) → nhớ tổng Hổ phách lúc này
 	if map_path() == scene_file_path and (not resuming or sm.call("get_value", "run", _amber_key(scene_file_path), null) == null):
-		sm.call("set_value", "run", _amber_key(scene_file_path), _amber_script().get("total"))
+		sm.call("set_value", "run", _amber_key(scene_file_path), GameMaterials.snapshot())
 	if not resuming:
 		return
 	var cp := find_child(str(r[1]), true, false) as Node3D
@@ -140,13 +140,8 @@ func map_path() -> String:
 	return restart_scene if restart_on_death and restart_scene != "" else scene_file_path
 
 
-## AmberPickup nạp lúc chạy (script đó gọi autoload SaveManager trực tiếp – phụ thuộc tĩnh làm test chạy bằng --script
-## không biên dịch được level.gd)
-static func _amber_script() -> Script:
-	return load("res://components/pickups/amber_pickup.gd")
-
-
-## Tổng Hổ phách lúc bắt đầu lượt chơi map (SaveManager "run") – chết chơi lại từ đầu map thì trả về số này
+## Số nguyên liệu (mọi loại – `GameMaterials.snapshot()`) lúc bắt đầu lượt chơi map (SaveManager "run") – chết chơi
+## lại từ đầu map thì trả về số này
 static func _amber_key(map: String) -> String:
 	return "amber_start::" + map
 
@@ -200,9 +195,8 @@ func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 			if sm:
 				reset_map_progress(sm, scene_file_path)
 				var a0: Variant = sm.call("get_value", "run", _amber_key(scene_file_path), null)
-				if a0 != null:
-					_amber_script().set("total", int(a0))
-					sm.call("set_value", "progress", "amber", int(a0))
+				if a0 is Dictionary:
+					GameMaterials.restore(a0)
 		else:
 			get_tree().call_group("hud", "flash_message", "Thất bại – quay lại checkpoint gần nhất", 1.6)
 		load("res://components/region_travel.gd").call("restart", self, restart_scene)

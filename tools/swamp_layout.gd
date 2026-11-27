@@ -13,7 +13,7 @@ extends RefCounted
 ## ② A Bến tàu → hạ Thấp → B Chảo cá sấu (van A giữa chảo, van B đảo trong ao, van C trên mỏm) → D Đầu cầu phao
 ##    (chìa khóa) → cầu phao 3 nhịp (hồ ③).
 ## ③ A Đầu cầu → B Rừng giữa → lối một chiều xuống C Lòng hồ cạn (hồ riêng) → nhặt Ấn 2: ĐẬP VỠ, chạy lũ theo các gờ
-##    gỗ men vách (2 đá thờ) → D Bờ cao (bùa sen, miếu) → đẩy 4 lá sen vào vòng neo → ④.
+##    gỗ men vách (2 đá thờ) → D Bờ cao (miếu) → canh 2 hàng lá sen trôi ngược chiều → ④.
 ## ④ bến tới → tầng 1 (đợt 1) → nước tự dâng 4 → sàn nổi lên tầng 2 (đợt 2) → dâng 8 → tầng 3 (tinh anh, Ấn 3) →
 ##    bệ 3 Ấn → cây Tổ hút cạn hồ → cổng boss lộ dưới chân đảo.
 ## TỌA ĐỘ: mét thế giới, x tây → đông, z bắc → nam (camera nhìn từ phía nam).
@@ -128,7 +128,7 @@ const TRAMS := [
 	["DaoTo_BoTay", 184, 139.5, -1, ""],
 	["DaoTo_BoDong", 213, 136.5, -1, ""],
 ]
-const CHECKPOINTS := [[217.5, 186.8]]   # ③ chỗ thoát lũ lên mép bắc hố (miếu / bùa sen)
+const CHECKPOINTS := [[217.5, 186.8]]   # ③ chỗ thoát lũ lên mép bắc hố (miếu)
 const SPAWN := [86, 364]   # (không dùng khi có trận bè – Foxy bắt đầu trên bè, xem `RAFT_START`)
 ## Trận bè MỞ MÀN ngay trong map (KillCountEncounter): bè 16 × 14 m đứng yên ở `RAFT_START` lúc đánh (cảnh 2 bờ
 ## `SwampDrift` trôi qua – cảm giác bè trôi), thắng thì bè chạy THẬT lên bắc tới `RAFT_DOCK` (mép bắc bè chạm cầu ván
@@ -289,16 +289,17 @@ const CROCS := [[242.5, 316], [233.5, 310.5], [240, 324]]
 ## ② Ấn 1 nằm dưới đáy chảo – ngập nước lúc Cao / Vừa, lộ ra khi xả xuống Thấp (nhặt được giữa trận cá sấu)
 const SEAL1 := [235.5, 319.5]
 
-## ③ → ④ lối lá sen trôi qua lại: mỗi hàng [z, x đầu, x cuối, tốc độ trung bình m/s, chiều (1 = bắt đầu đi đông),
-## số lá, khoảng cách lá]; cùng nhịp → hàng kề nhau luôn trôi ngược chiều, tới đầu hàng chậm lại rồi QUAY ĐẦU (không chìm)
-const LILY_ROWS := [[174.0, 207, 233, 2.5, 1, 2, 8.0], [169.6, 207, 233, 2.5, -1, 2, 8.0], [165.2, 207, 233, 2.5, 1, 2, 8.0]]
+## ③ → ④ lối lá sen: 2 hàng trôi qua lại NGƯỢC CHIỀU nhau – người chơi canh lá trôi tới trước mặt mà nhảy (bờ ③ → hàng 1
+## → hàng 2 → bến ④). Mỗi hàng [z, x đầu, x cuối, tốc độ trung bình m/s, chiều (1 = bắt đầu đi đông), số lá, khoảng cách lá];
+## cùng nhịp → 2 hàng luôn ngược chiều, tới đầu hàng chậm lại rồi QUAY ĐẦU (không chìm). Mép bờ ③ ~z 178,6, mép bến ④ ~z 161,6
+## (lá Ø 3,2 m → mỗi khoảng nước phải nhảy 2,8–4 m)
+const LILY_ROWS := [[173.3, 207, 233, 2.8, 1, 2, 9.0], [167.6, 207, 233, 2.8, -1, 2, 9.0]]
 
 ## Đồ nhặt: [tên, x, z, y (−1 = mặt đất), đích, kiểu, thông báo]; x < 0 = trên thuyền
 ## Đồ nhặt nằm đúng chỗ quái giữ (`REVEAL`) chỉ hiện ra khi quái đó chết
 const PICKUPS := [
 	["Seal_1", SEAL1[0], SEAL1[1], -1, "", "seal", "Nhặt được Ấn thứ nhất – Ấn bay về mặt tượng đá dưới gốc Cây Tổ!"],
 	["Seal_2", 211, 205, -1, "", "seal", "Nhặt được Ấn thứ hai… rễ quanh bệ héo rũ"],
-	["Bua_Sen", 223, 184, -1, "", "key", "Nhặt được bùa sen – miếu bên hồ gọi lá sen lên."],
 	["Seal_3", 200, 146, -1, "", "seal", "Nhặt được Ấn thứ ba!"],
 ]
 ## Đồ nhặt hiện ra khi quái chết: [đồ nhặt, quái (tên node), lệch x]
@@ -318,7 +319,8 @@ const WAVES := [
 	["Wave_RungDuoc_2", "near", 7.0, 235.5, 197.5, [["spider", 233.5, 194], ["spider", 238.5, 200], ["bee", 236.5, 194], ["bee", 239, 196], ["bee", 234, 200]], -4.5],
 	["Wave_RungDuoc_3", "near", 13.0, 212, 206, [["golem", 216, 210], ["scarab", 206, 211], ["scarab", 212, 214], ["scarab", 219, 205]], -9.5],
 	["Wave_RungDuoc_Bay", "source", ["FloodRun", 0], 213, 206, [["flybee", 213, 184], ["flyvulture", 203, 183], ["flyvulture", 224, 183]]],
-	["Wave_RungDuoc_4", "near", 13.0, 220, 176, [["frog", 207, 170], ["frog", 233, 167], ["vulture", 222, 170]]],
+	# đợt 4 trên bờ cao ③ (trước lối lá sen) – không đặt quái dưới hồ / trên đường lá sen
+	["Wave_RungDuoc_4", "near", 13.0, 220, 184, [["spider", 211, 185], ["spider", 229, 184], ["vulture", 220, 181]]],
 	# ④ bãi đấu nhịp triều: đợt ra theo CHU KỲ TRIỀU (`TideTree` – `TIDE_WAVES`: đợt k ra ở pha đó, khi đợt trước đã hạ);
 	# quái đất (ngập thì đứng im, miễn sát thương) · quái bơi (nổi, đánh lên gờ) · quái bay (đánh người núp trên gờ)
 	["Wave_DaoTo_1", "source", ["TideTree", 0.0], 200, 146, [["scarab", 198, 146], ["scarab", 203, 149], ["scarab", 206, 143], ["bee", 200, 141]]],
@@ -336,7 +338,7 @@ const WAVE_LEVEL_OR_BELOW := ["Wave_BaiBun_2"]
 const EXITS := [
 	["Gate_BenCo", false, [], true],   # mở sẵn (cột 4) – thuyền chỉ cần nước Cao là nổi, chở sang ②
 	["Gate_BaiBun", false, ["Wave_BaiBun_2", "Wave_CaSau"]],   # hạ hết quái trong chảo → cửa mở (lia camera)
-	["Gate_RungDuoc", false, ["FloodRun", "Bua_Sen", "Wave_RungDuoc_1", "Wave_RungDuoc_2", "Wave_RungDuoc_3", "Wave_RungDuoc_4"]],
+	["Gate_RungDuoc", false, ["FloodRun", "Wave_RungDuoc_1", "Wave_RungDuoc_2", "Wave_RungDuoc_3", "Wave_RungDuoc_4"]],
 ]
 ## Đảo Tổ: bệ 3 Ấn [x, z]; cổng boss lộ khi hồ cạn [x, z, góc y độ]
 ## ④ mặt tượng đá giữ 3 Ấn + cửa hầm boss dưới gốc Cây Tổ (`SealFace`): chân giữa miệng [x, z], mặt nhìn về nam

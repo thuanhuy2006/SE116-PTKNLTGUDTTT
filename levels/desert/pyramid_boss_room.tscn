@@ -890,7 +890,7 @@ script = ExtResource("1_kx8e5")
 player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
 restart_on_death = true
-restart_scene = "res://levels/desert/desert_region_v3.tscn"
+restart_scene = "res://levels/desert/desert.tscn"
 complete_message = "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh."
 
 [node name="Environment" type="Node3D" parent="." unique_id=1904985279]
@@ -2266,7 +2266,7 @@ script = ExtResource("12_bycju")
 display_name = "Pharaoh Khafra"
 size_class = 3
 max_hp = 1000.0
-damage = 2
+damage = 10
 move_speed = 3.6
 turn_speed = 8.0
 detect_radius = 65.0
@@ -2286,7 +2286,7 @@ heal_drop_chance = 0.0
 
 [node name="BossVictoryChest" parent="Gameplay" unique_id=297310031 instance=ExtResource("13_pxw7o")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 24.8, 0.55, 3.3)
-amber = 100
+amber = 40
 label_text = "Kho Báu Pharaoh"
 
 [node name="ReturnPortal" type="Area3D" parent="Gameplay" unique_id=691526898]
@@ -2294,7 +2294,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.8, 0, 0)
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("14_lt40j")
-target_scene_path = "res://levels/desert/desert_region_v3.tscn"
+target_scene_path = "res://levels/desert/desert.tscn"
 transition_message = "Rời Lăng Mộ trở về Sa Mạc..."
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/ReturnPortal" unique_id=23371361]
@@ -2322,7 +2322,7 @@ player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("17_kd7j6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.25, 0)
-max_health = 20
+max_health = 100
 base_movement_speed = 9.0
 show_passive_hud = false
 

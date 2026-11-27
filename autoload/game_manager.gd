@@ -88,6 +88,7 @@ func reset_progress() -> void:
 	completed = []
 	AmberPickup.total = 0
 	SaveManager.set_value("progress", "amber", 0)
+	GameMaterials.reset_all()
 	SaveManager.set_value("progress", "started", false)
 	SaveManager.set_value("progress", "weapon_fan", null)
 	SaveManager.set_value("progress", "current_weapon", null)
@@ -102,6 +103,7 @@ func _load_progress() -> void:
 	unlocked_count = clampi(SaveManager.get_value("progress", "unlocked", 1), 1, LEVELS.size())
 	completed = SaveManager.get_value("progress", "completed", []).duplicate()
 	AmberPickup.total = int(SaveManager.get_value("progress", "amber", 0))
+	GameMaterials.load_saved(SaveManager)
 
 
 func _save_progress() -> void:

@@ -8,7 +8,7 @@ extends SceneTree
 
 const FOREST := "res://levels/forest/forest.tscn"
 const FOREST_BOSS := "res://levels/forest/forest_boss.tscn"
-const DESERT := "res://levels/desert/desert_region_v3.tscn"
+const DESERT := "res://levels/desert/desert.tscn"
 const DESERT_BOSS := "res://levels/desert/pyramid_boss_room.tscn"
 const SWAMP := "res://levels/swamp/swamp.tscn"
 
@@ -113,7 +113,9 @@ func t_swamp_fall_and_death() -> void:
 	sm.call("set_value", "progress_world", "cleared_nodes", [SWAMP + "::/root/Swamp/X", FOREST + "::/root/ForestV2/Y"])
 	sm.call("set_value", "progress_chests", "opened", [SWAMP + "::/root/Swamp/Chest"])
 	var amber0 := AmberPickup.total
+	var scale0 := GameMaterials.count(GameMaterials.SWAMP_SCALE)
 	AmberPickup.total += 7
+	GameMaterials.add(GameMaterials.SWAMP_SCALE, 4)
 	p.get_node("Health").call("damage", 999.0, p.global_position + Vector3(1, 0, 0))
 	var lv2 := await wait_new_scene(lv)
 	check("death_reloads_map", lv2 != null and lv2.scene_file_path == SWAMP and not is_instance_valid(lv))
@@ -126,7 +128,7 @@ func t_swamp_fall_and_death() -> void:
 	var cl: Array = sm.call("get_value", "progress_world", "cleared_nodes", [])
 	check("death_resets_map_state_only", cl.size() == 1 and str(cl[0]).begins_with(FOREST), str(cl))
 	check("death_resets_map_chests", (sm.call("get_value", "progress_chests", "opened", []) as Array).is_empty())
-	check("death_rolls_back_amber", AmberPickup.total == amber0, "%d → %d" % [amber0, AmberPickup.total])
+	check("death_rolls_back_amber", AmberPickup.total == amber0 and GameMaterials.count(GameMaterials.SWAMP_SCALE) == scale0, "%d → %d" % [amber0, AmberPickup.total])
 	sm.call("set_value", "progress_world", "cleared_nodes", [])
 
 
