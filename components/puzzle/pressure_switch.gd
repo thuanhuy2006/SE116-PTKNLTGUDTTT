@@ -16,6 +16,8 @@ enum Mode { HOLD, PULSE }
 @export var plate: MeshInstance3D
 ## Chỉ vật nặng (group "switch_weight": đá đẩy, Lợn rừng…) mới đè được – Foxy đứng lên không có tác dụng
 @export var heavy_only := false
+## Vật cản che phủ công tắc (vd BlowableSandPile): khi tồn tại và chưa `is_blown`, công tắc không thể bật
+@export var blocker_path: NodePath = NodePath("")
 
 var is_on := false
 var _bodies: Array[Node3D] = []
@@ -44,7 +46,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_bodies = _bodies.filter(func(b): return is_instance_valid(b) and _counts(b))
 	var on := false
-	if mode == Mode.HOLD:
+	if _is_blocked():
+		on = false
+		_pulse_left = 0.0
+	elif mode == Mode.HOLD:
 		on = not _bodies.is_empty()
 	else:
 		_pulse_left = maxf(_pulse_left - delta, 0.0)
@@ -53,6 +58,13 @@ func _physics_process(delta: float) -> void:
 		is_on = on
 		_update_visual()
 		toggled.emit(is_on)
+
+
+func _is_blocked() -> bool:
+	if blocker_path.is_empty():
+		return false
+	var blocker := get_node_or_null(blocker_path)
+	return blocker != null and blocker.get("is_blown") != true
 
 
 func _counts(b: Node) -> bool:

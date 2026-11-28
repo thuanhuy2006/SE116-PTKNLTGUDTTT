@@ -79,9 +79,9 @@ const DEFAULT_EXTRA_LIBRARY_PATH := "res://entities/player_3d/foxy_extra_anims.t
 		&"attack_1": &"Attack_gun1",
 		&"attack_2": &"Attack_gun2",
 		&"attack_3": &"Attack_gun3",
-		&"gun_shoot": &"Shoot_gun",
-		&"gun_run_shoot": &"Run_shoot_gun",
-		&"gun_reload": &"Reload_gun",
+		&"gun_shoot": &"Idle_Gun_Atk",
+		&"gun_run_shoot": &"Run_Gun_Atk",
+		&"gun_reload": &"Gun_Reload",
 	},
 }
 ## Thư viện animation bổ sung cho vũ khí (nếu có thư viện rời)

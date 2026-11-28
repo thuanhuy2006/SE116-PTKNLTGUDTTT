@@ -10,7 +10,7 @@ extends SceneTree
 ##    - Giai đoạn 1 -> 2 (130 HP): Hồi sinh Thành Thần Mặt Trời Bất Tử, đổi mesh & ánh sáng & HUD 2 ngọc
 ##    - Giai đoạn 2 (130 HP): 50% máu bật Khiên + Cầu Cát Mặt Trời -> dùng Quạt phản 3 cầu phá khiên + Pha 2B -> Hạ gục mở kho báu & cửa ra
 
-const DESERT_SCENE := "res://levels/desert/desert_region_v3.tscn"
+const DESERT_SCENE := "res://levels/desert/desert.tscn"
 const BOSS_ROOM_SCENE := "res://levels/desert/pyramid_boss_room.tscn"
 
 var _passed: int = 0

@@ -39,6 +39,17 @@ const EXPECTED_MODELS: Array[String] = [
 	"arena_dry_bones.glb",
 	"arena_horned_skull.glb",
 	"arena_crossed_spears.glb",
+	# Wayfinding Kit
+	"desert_signpost.glb",
+	"desert_waymarker_banner.glb",
+	# Concept C Sanctuary Kit ("Thánh Đài Cổ Vật")
+	"desert_anubis_statue.glb",
+	"desert_hieroglyph_stele.glb",
+	"desert_ruin_relief.glb",
+	# Submerged Monolith Bridge Kit (SongBac_Crossroads)
+	"monolith_bridge_abutment.glb",
+	"monolith_bridge_slab.glb",
+	"monolith_rune_conduit.glb",
 ]
 
 const EXPECTED_SCENES: Array[String] = [
@@ -92,6 +103,17 @@ const EXPECTED_SCENES: Array[String] = [
 	"oasis_shore_rocks.tscn",
 	"oasis_floating_crates.tscn",
 	"oasis_floating_plank.tscn",
+	# Wayfinding Kit
+	"desert_signpost.tscn",
+	"desert_waymarker_banner.tscn",
+	# Concept C Sanctuary Kit ("Thánh Đài Cổ Vật")
+	"desert_anubis_statue.tscn",
+	"desert_hieroglyph_stele.tscn",
+	"desert_ruin_relief.tscn",
+	# Submerged Monolith Bridge Kit (SongBac_Crossroads)
+	"monolith_bridge_abutment.tscn",
+	"monolith_bridge_slab.tscn",
+	"monolith_rune_conduit.tscn",
 ]
 
 
@@ -200,6 +222,53 @@ func _test_glb_models() -> bool:
 				inst.free()
 				return false
 			print("  -> purple_ancient_gate confirmed: outer X = %.2fm, height Y = %.2fm" % [combined_aabb.size.x, combined_aabb.size.y])
+
+		if model_name == "desert_signpost.glb":
+			if combined_aabb.size.y < 2.2 or combined_aabb.size.x < 1.1:
+				printerr("ERROR: desert_signpost dimensions (X=%.2f, Y=%.2f) below threshold (X>=1.1, Y>=2.2)" % [combined_aabb.size.x, combined_aabb.size.y])
+				inst.free()
+				return false
+			print("  -> desert_signpost confirmed: span X = %.2fm, height Y = %.2fm" % [combined_aabb.size.x, combined_aabb.size.y])
+
+		if model_name == "desert_waymarker_banner.glb":
+			if combined_aabb.size.y < 2.8:
+				printerr("ERROR: desert_waymarker_banner height Y %.2f < 2.8m" % combined_aabb.size.y)
+				inst.free()
+				return false
+			print("  -> desert_waymarker_banner confirmed: height Y = %.2fm" % combined_aabb.size.y)
+
+		if model_name == "desert_anubis_statue.glb":
+			if absf(combined_aabb.position.y) > 0.02:
+				printerr("ERROR: desert_anubis_statue min_y %.3f != 0" % combined_aabb.position.y)
+				inst.free()
+				return false
+			if combined_aabb.size.y < 2.8 or combined_aabb.size.y > 3.5:
+				printerr("ERROR: desert_anubis_statue height Y %.2f outside [2.8, 3.5]m" % combined_aabb.size.y)
+				inst.free()
+				return false
+			print("  -> desert_anubis_statue confirmed: size=%s min_y=%.3f" % [combined_aabb.size, combined_aabb.position.y])
+
+		if model_name == "desert_hieroglyph_stele.glb":
+			if absf(combined_aabb.position.y) > 0.02:
+				printerr("ERROR: desert_hieroglyph_stele min_y %.3f != 0" % combined_aabb.position.y)
+				inst.free()
+				return false
+			if combined_aabb.size.y < 2.6 or combined_aabb.size.y > 3.3:
+				printerr("ERROR: desert_hieroglyph_stele height Y %.2f outside [2.6, 3.3]m" % combined_aabb.size.y)
+				inst.free()
+				return false
+			print("  -> desert_hieroglyph_stele confirmed: size=%s min_y=%.3f" % [combined_aabb.size, combined_aabb.position.y])
+
+		if model_name == "desert_ruin_relief.glb":
+			if absf(combined_aabb.position.y) > 0.02:
+				printerr("ERROR: desert_ruin_relief min_y %.3f != 0" % combined_aabb.position.y)
+				inst.free()
+				return false
+			if combined_aabb.size.y < 1.1 or combined_aabb.size.y > 2.0 or combined_aabb.size.x < 1.9:
+				printerr("ERROR: desert_ruin_relief size %s outside expected (X>=1.9, 1.1<=Y<=2.0)" % combined_aabb.size)
+				inst.free()
+				return false
+			print("  -> desert_ruin_relief confirmed: size=%s min_y=%.3f" % [combined_aabb.size, combined_aabb.position.y])
 
 		print("  [OK] %-25s meshes=%d aabb_size=%s" % [model_name, meshes.size(), combined_aabb.size])
 		inst.free()

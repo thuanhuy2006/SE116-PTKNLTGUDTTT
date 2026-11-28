@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/desert/v3_kit/desert_hieroglyph_stele.glb" id="1_stele_glb"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pedestal"]
+size = Vector3(1.56, 0.54, 0.96)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stele"]
+size = Vector3(1.16, 2.38, 0.48)
+
+[node name="DesertHieroglyphStele" type="StaticBody3D"]
+
+[node name="desert_hieroglyph_stele" parent="." instance=ExtResource("1_stele_glb")]
+
+[node name="CollisionPedestal" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, 0)
+shape = SubResource("BoxShape3D_pedestal")
+
+[node name="CollisionStele" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.73, 0)
+shape = SubResource("BoxShape3D_stele")

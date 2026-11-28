@@ -2,9 +2,9 @@ extends SceneTree
 
 ## Kiểm tra tự động địa hình, bố cục và kiến trúc của Desert Region V3 (Task 4 Verification)
 
-const TERRAIN_RES := "res://levels/desert/desert_region_v3_terrain.res"
-const DECOR_SCN := "res://levels/desert/desert_region_v3_decor.scn"
-const LEVEL_TSCN := "res://levels/desert/desert_region_v3.tscn"
+const TERRAIN_RES := "res://levels/desert/desert_terrain.res"
+const DECOR_SCN := "res://levels/desert/desert_decor.scn"
+const LEVEL_TSCN := "res://levels/desert/desert.tscn"
 const L := preload("res://tools/desert_v3_layout.gd")
 
 func _initialize() -> void:
