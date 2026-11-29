@@ -8,9 +8,10 @@ extends Control
 ## THỤ ĐỘNG: chỉ nhận giá trị qua `set_value(current, max_val)`, không nhóm, không gameplay,
 ## không phát signal. Kích thước do chủ sở hữu đặt; viền + cỡ chữ readout tự suy ra từ chiều
 ## cao của chính widget: border = h/12, font = h/2 — 2/24 theo số 1080p.
-## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect) → Value(Label)
-## → BorderOverlay(Panel), thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng viền để
-## không che viền, còn BorderOverlay vẽ lại đường viền bo mép phải đè lên khi đầy.
+## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect → LightGradient(TextureRect))
+## → Value(Label) → BorderOverlay(Panel), thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng
+## viền để không che viền, lớp phủ gradient chỉ nằm trên Fill để DamageFill giữ màu phẳng phân biệt rõ,
+## còn BorderOverlay vẽ lại đường viền bo mép phải đè lên khi đầy.
 ## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
 ##        --path . --script res://tests/gauge_widget_autotest.gd
@@ -20,6 +21,8 @@ extends Control
 const BLINK_ALPHA_LOW := 0.35
 ## Nửa chu kỳ nhấp nháy (giây): mỗi bước 1.0 → 0.35 hoặc 0.35 → 1.0 kéo dài đúng thời lượng này.
 const BLINK_HALF_PERIOD := 0.08
+## Màu viền tối của chữ readout để giữ độ tương phản trên mọi màu thanh và phần đáy tối.
+const VALUE_OUTLINE_COLOR := Color(0.0, 0.0, 0.0, 0.9)
 
 @export var fill_color: Color = Color("#E53935"):
 	set(v):
@@ -246,6 +249,8 @@ func _apply_value_style() -> void:
 		return
 	_value_label.add_theme_font_size_override("font_size", _font_size())
 	_value_label.add_theme_color_override("font_color", text_color)
+	_value_label.add_theme_color_override("font_outline_color", VALUE_OUTLINE_COLOR)
+	_value_label.add_theme_constant_override("outline_size", _outline_size())
 	_value_label.offset_left = leading_inset if leading_inset > 0.0 else 0.0
 	_value_label.offset_right = 0.0
 
@@ -260,7 +265,8 @@ func _apply_colors() -> void:
 func _apply_fill_color() -> void:
 	if not is_node_ready():
 		return
-	_fill.color = full_fill_color if highlight_full and value == max_value else fill_color
+	# Chỉ tô sáng khi thanh có giới hạn dương và giá trị đạt hoặc vượt mức tối đa (kể cả số thực).
+	_fill.color = full_fill_color if highlight_full and max_value > 0.0 and value >= max_value else fill_color
 
 
 func _apply_value_visibility() -> void:
@@ -281,6 +287,10 @@ func _border_width() -> int:
 
 func _font_size() -> int:
 	return maxi(1, roundi(size.y / 2.0))
+
+
+func _outline_size() -> int:
+	return maxi(1, roundi(size.y / 6.0))
 
 
 ## ── Máy trạng thái hoạt ảnh mất máu ────────────────────────────────────────────

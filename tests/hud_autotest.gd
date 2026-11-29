@@ -706,16 +706,27 @@ func _section_cluster_harmony() -> void:
 		and (ultimate.get("border_color") as Color).is_equal_approx(Color("#FFDB8B"))
 		and (ultimate.get("background_color") as Color).is_equal_approx(Color("#9E8454"))
 		and (ultimate.get("damage_indicator_color") as Color).is_equal_approx(Color("#8C6316"))
-		and (ultimate.get("text_color") as Color).is_equal_approx(Color("#382508"))
+		and (ultimate.get("text_color") as Color).is_equal_approx(Color("#FFFFFF"))
 		and ultimate.get("highlight_full") == true,
-		"UltimateMeter đúng bảng màu tham chiếu và highlight_full = true")
+		"UltimateMeter đúng bảng màu tham chiếu (chữ trắng) và highlight_full = true")
 	check((weapon_gauge.get("fill_color") as Color).is_equal_approx(Color("#58ACF0"))
+		and (weapon_gauge.get("full_fill_color") as Color).is_equal_approx(Color("#73B8F0"))
 		and (weapon_gauge.get("border_color") as Color).is_equal_approx(Color("#A4D6FF"))
 		and (weapon_gauge.get("background_color") as Color).is_equal_approx(Color("#7A94AA"))
 		and (weapon_gauge.get("damage_indicator_color") as Color).is_equal_approx(Color("#2E6899"))
-		and (weapon_gauge.get("text_color") as Color).is_equal_approx(Color("#102941"))
-		and weapon_gauge.get("highlight_full") == false,
-		"WeaponGauge đúng bảng màu tham chiếu và highlight_full = false")
+		and (weapon_gauge.get("text_color") as Color).is_equal_approx(Color("#FFFFFF"))
+		and weapon_gauge.get("highlight_full") == true
+		and weapon_gauge.get("value") == 20.0
+		and weapon_gauge.get("max_value") == 20.0,
+		"WeaponGauge đúng bảng màu tham chiếu (20/20, chữ trắng, highlight_full = true)")
+	for g_idx in [health, ultimate, weapon_gauge]:
+		var lbl := g_idx.get_node("Value") as Label
+		var lg := g_idx.get_node_or_null("Fill/LightGradient") as TextureRect
+		check(lbl.get_theme_color("font_color").is_equal_approx(Color("#FFFFFF"))
+			and lbl.get_theme_color("font_outline_color").is_equal_approx(Color(0.0, 0.0, 0.0, 0.9))
+			and lbl.get_theme_constant("outline_size") > 0
+			and lg != null and lg.texture is GradientTexture2D,
+			"%s có readout #FFFFFF viền tối và LightGradient trên Fill" % g_idx.name)
 
 	# Tỉ lệ theo 1080p (× 1080/648 = 1.6667).
 	cluster.call("apply_viewport_height", 1080.0)
@@ -1530,6 +1541,12 @@ func _section_boss_shield() -> void:
 		"màu damage indicator gauge boss là #8B0000 (thực tế %s)" % gauge.get("damage_indicator_color"))
 	check((gauge.get("text_color") as Color).is_equal_approx(Color("#FFFFFF")),
 		"màu chữ gauge boss là #FFFFFF (thực tế %s)" % gauge.get("text_color"))
+	var boss_lbl := gauge.get_node("Value") as Label
+	var boss_lg := gauge.get_node_or_null("Fill/LightGradient") as TextureRect
+	check(boss_lbl.get_theme_color("font_outline_color").is_equal_approx(Color(0.0, 0.0, 0.0, 0.9))
+		and boss_lbl.get_theme_constant("outline_size") > 0
+		and boss_lg != null and boss_lg.texture is GradientTexture2D,
+		"gauge boss có viền chữ tối và LightGradient trên Fill")
 	check((gauge.get("border_color") as Color).is_equal_approx(Color(0, 0, 0, 0)),
 		"viền trong gauge boss trong suốt (khung rồng cung cấp viền ngoài, thực tế %s)" % gauge.get("border_color"))
 

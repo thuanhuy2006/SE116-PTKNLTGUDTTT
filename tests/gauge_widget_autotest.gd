@@ -93,6 +93,12 @@ func _run() -> void:
 
 	print("[11] leading_inset + right_corner_radius: ánh xạ phần lộ, góc phải bo tròn, căn chữ")
 	await _section_tucked_rounded(packed)
+	if failures.size() > 0:
+		_report_and_quit()
+		return
+
+	print("[12] light gradient trên Fill + viền chữ trắng")
+	await _section_light_gradient(packed)
 
 	_report_and_quit()
 
@@ -178,6 +184,13 @@ func _section_defaults(packed: PackedScene) -> void:
 	check(fill.color.is_equal_approx(Color("#E53935")) and gauge.get("highlight_full") == false,
 		"đầy 100/100 mà highlight_full tắt → fill vẫn đỏ")
 	check(label.get_theme_color("font_color").is_equal_approx(Color.WHITE), "Value font_color = text_color (trắng)")
+	check(label.get_theme_color("font_outline_color").is_equal_approx(Color(0.0, 0.0, 0.0, 0.9)),
+		"Value font_outline_color = Color(0, 0, 0, 0.9)")
+	check(label.get_theme_constant("outline_size") == maxi(1, roundi(gauge.size.y / 6.0)),
+		"Value outline_size theo tỷ lệ chiều cao (%d)" % label.get_theme_constant("outline_size"))
+	var light_grad := fill.get_node_or_null("LightGradient") as TextureRect
+	check(light_grad != null and light_grad.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"Fill/LightGradient tồn tại và mouse_filter = IGNORE")
 	check(label.visible and gauge.get("show_value"), "Value hiện khi show_value bật")
 	check(label.text == "100 / 100", "readout định dạng \"%%d / %%d\" → \"100 / 100\" (thực tế '%s')" % label.text)
 	check(dmg.size.x <= GEOM_EPS and gauge.get("value") == gauge.get("_damage_value"),
@@ -407,6 +420,8 @@ func _section_resize(packed: PackedScene) -> void:
 		"resize: track stylebox tính lại viền 48/12 = 4")
 	check((gauge.get_node("Value") as Label).get_theme_font_size("font_size") == 24,
 		"resize: font 48/2 = 24")
+	check((gauge.get_node("Value") as Label).get_theme_constant("outline_size") == 8,
+		"resize: outline_size 48/6 = 8")
 	gauge.free()
 
 
@@ -462,10 +477,39 @@ func _section_highlight_full(packed: PackedScene) -> void:
 	check(fill.color.is_equal_approx(Color("#FFD54F")), "highlight_full bật + value == max → fill #FFD54F (vàng)")
 	gauge.call("set_value", 70.0, 100.0)
 	check(fill.color.is_equal_approx(Color("#E53935")), "value < max: fill trở lại đỏ #E53935 (fill nhảy 70)")
+	gauge.call("set_value", 19.9, 20.0)
+	check(fill.color.is_equal_approx(Color("#E53935")), "19.9 / 20.0: chưa đầy → fill đỏ #E53935")
 	# Hồi về đầy qua set_value: heal hủy hiệu ứng, fill lại vàng.
 	gauge.call("set_value", 100.0, 100.0)
 	check(fill.color.is_equal_approx(Color("#FFD54F")), "quay đầy 100/100 → vàng lại")
+	# 0 / 0 không được kích hoạt highlight_full giả.
+	gauge.call("set_value", 0.0, 0.0)
+	check(fill.color.is_equal_approx(Color("#E53935")), "0 / 0 với highlight_full bật → không tô vàng")
 	gauge.free()
+
+	# Kéo float vượt max trong inspector (value >= max_value) → vẫn tô vàng.
+	var over := packed.instantiate() as Control
+	over.set("size", GAUGE_SIZE)
+	over.set("highlight_full", true)
+	over.set("max_value", 20.0)
+	over.set("value", 20.5)
+	root.add_child(over)
+	await frames(2)
+	check((over.get_node("Fill") as ColorRect).color.is_equal_approx(Color("#FFD54F")),
+		"value > max_value (20.5 >= 20.0) với highlight_full → tô vàng #FFD54F")
+	over.free()
+
+	# 0 / 0 ở trạng thái preview ban đầu → không tô vàng.
+	var empty_preview := packed.instantiate() as Control
+	empty_preview.set("size", GAUGE_SIZE)
+	empty_preview.set("highlight_full", true)
+	empty_preview.set("max_value", 0.0)
+	empty_preview.set("value", 0.0)
+	root.add_child(empty_preview)
+	await frames(2)
+	check((empty_preview.get_node("Fill") as ColorRect).color.is_equal_approx(Color("#E53935")),
+		"preview 0 / 0 với highlight_full → không tô vàng giả")
+	empty_preview.free()
 
 
 ## ── [11] leading_inset + right_corner_radius (ADR 0007) ────────────────────────
@@ -575,4 +619,71 @@ func _section_tucked_rounded(packed: PackedScene) -> void:
 	check(absf(label.offset_left) <= GEOM_EPS and not overlay.visible
 		and reset_style.corner_radius_top_right == 0 and reset_style.corner_radius_bottom_right == 0,
 		"đặt lại 0: Value về offset_left=0, BorderOverlay ẩn, góc phải vuông lại")
+	gauge.free()
+
+
+## ── [12] 4-stop light gradient chỉ trên Fill + không che DamageFill ──────────────
+func _section_light_gradient(packed: PackedScene) -> void:
+	var gauge := await _make_gauge(packed)
+	var fill := gauge.get_node("Fill") as ColorRect
+	var dmg := gauge.get_node("DamageFill") as ColorRect
+	var lg := fill.get_node_or_null("LightGradient") as TextureRect
+	check(lg != null, "Fill có node con LightGradient (TextureRect)")
+	if lg == null:
+		gauge.free()
+		return
+
+	var grad_tex := lg.texture as GradientTexture2D
+	check(grad_tex != null and grad_tex.width == 1 and grad_tex.height == 64
+		and grad_tex.fill_from.is_equal_approx(Vector2(0.0, 0.0))
+		and grad_tex.fill_to.is_equal_approx(Vector2(0.0, 1.0)),
+		"LightGradient dùng GradientTexture2D dọc 1x64 từ (0,0) tới (0,1)")
+	var grad := grad_tex.gradient if grad_tex != null else null
+	check(grad != null and grad.get_point_count() == 4, "Gradient có đúng 4 điểm dừng")
+	if grad != null and grad.get_point_count() == 4:
+		check(absf(grad.get_offset(0) - 0.0) <= 0.001
+			and absf(grad.get_offset(1) - 0.25) <= 0.001
+			and absf(grad.get_offset(2) - 0.62) <= 0.001
+			and absf(grad.get_offset(3) - 1.0) <= 0.001,
+			"4 điểm dừng ở 0.00 / 0.25 / 0.62 / 1.00")
+		var c0 := grad.get_color(0)
+		var c1 := grad.get_color(1)
+		var c2 := grad.get_color(2)
+		var c3 := grad.get_color(3)
+		check(c1.get_luminance() > c0.get_luminance()
+			and c0.get_luminance() > c2.get_luminance()
+			and c2.get_luminance() > c3.get_luminance()
+			and c3.get_luminance() < 0.20,
+			"độ sáng 4 điểm dừng: 0.25 sáng nhất > 0.00 sáng > 0.62 mờ > 1.00 gần tối đen")
+
+	var mat := lg.material as CanvasItemMaterial
+	check(mat != null and mat.blend_mode == CanvasItemMaterial.BLEND_MODE_MUL,
+		"LightGradient dùng CanvasItemMaterial BLEND_MODE_MUL (an toàn GL Compatibility)")
+	check(lg.get_global_rect().is_equal_approx(fill.get_global_rect()),
+		"100/100: LightGradient khớp khít Fill")
+
+	# Mất máu 100 -> 60: LightGradient chỉ phủ Fill (0..60), không che DamageFill (60..100).
+	gauge.call("set_value", 60.0, 100.0)
+	await frames(1)
+	var lg_rect := lg.get_global_rect()
+	var dmg_rect := dmg.get_global_rect()
+	check(lg_rect.is_equal_approx(fill.get_global_rect()) and lg_rect.end.x <= dmg_rect.position.x + GEOM_EPS,
+		"60/100: LightGradient khớp Fill và không che DamageFill (lg.end.x=%.2f <= dmg.x=%.2f)"
+			% [lg_rect.end.x, dmg_rect.position.x])
+
+	# Tucked bar với leading_inset: vẫn khớp Fill và không che DamageFill.
+	gauge.set("leading_inset", 48.0)
+	gauge.set("size", Vector2(318.0, 20.0))
+	await frames(2)
+	gauge.call("set_value", 100.0, 100.0)
+	gauge.call("set_value", 50.0, 100.0)
+	await frames(1)
+	lg_rect = lg.get_global_rect()
+	dmg_rect = dmg.get_global_rect()
+	check(lg_rect.is_equal_approx(fill.get_global_rect()) and lg_rect.end.x <= dmg_rect.position.x + GEOM_EPS,
+		"leading_inset 50/100: LightGradient khớp Fill và không che DamageFill")
+
+	gauge.call("set_value", 0.0, 100.0)
+	await frames(1)
+	check(lg.size.x <= GEOM_EPS, "0/100: LightGradient co về rộng 0 cùng Fill")
 	gauge.free()

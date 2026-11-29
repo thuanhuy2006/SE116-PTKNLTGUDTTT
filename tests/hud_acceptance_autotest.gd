@@ -286,8 +286,8 @@ func _section_authored_preview() -> void:
 	check(ultimate.get("value") == 0.0 and ultimate.get("max_value") == 100.0, "UltimateMeter authored 0/100")
 	check(ultimate.get("highlight_full") == true, "UltimateMeter authored highlight_full = true")
 	check((ultimate.get_node("Value") as Label).text == "0 / 100", "UltimateMeter readout '0 / 100'")
-	check(weapon_gauge.get("value") == 0.0 and weapon_gauge.get("max_value") == 100.0, "WeaponGauge authored 0/100")
-	check((weapon_gauge.get_node("Value") as Label).text == "0 / 100", "WeaponGauge readout '0 / 100'")
+	check(weapon_gauge.get("value") == 20.0 and weapon_gauge.get("max_value") == 20.0, "WeaponGauge authored 20/20")
+	check((weapon_gauge.get_node("Value") as Label).text == "20 / 20", "WeaponGauge readout '20 / 20'")
 	check(absf(health.custom_minimum_size.x - 318.0) <= 0.1 and absf(health.custom_minimum_size.y - 20.0) <= 0.1
 		and health.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN,
 		"HealthBar authored 318x20 + SIZE_SHRINK_BEGIN (thực tế %s)" % health.custom_minimum_size)
@@ -313,15 +313,24 @@ func _section_authored_preview() -> void:
 		and (ultimate.get("border_color") as Color).is_equal_approx(Color("#FFDB8B"))
 		and (ultimate.get("background_color") as Color).is_equal_approx(Color("#9E8454"))
 		and (ultimate.get("damage_indicator_color") as Color).is_equal_approx(Color("#8C6316"))
-		and (ultimate.get("text_color") as Color).is_equal_approx(Color("#382508")),
-		"UltimateMeter authored đúng màu tham chiếu")
+		and (ultimate.get("text_color") as Color).is_equal_approx(Color("#FFFFFF")),
+		"UltimateMeter authored đúng màu tham chiếu (chữ trắng)")
 	check((weapon_gauge.get("fill_color") as Color).is_equal_approx(Color("#58ACF0"))
+		and (weapon_gauge.get("full_fill_color") as Color).is_equal_approx(Color("#73B8F0"))
 		and (weapon_gauge.get("border_color") as Color).is_equal_approx(Color("#A4D6FF"))
 		and (weapon_gauge.get("background_color") as Color).is_equal_approx(Color("#7A94AA"))
 		and (weapon_gauge.get("damage_indicator_color") as Color).is_equal_approx(Color("#2E6899"))
-		and (weapon_gauge.get("text_color") as Color).is_equal_approx(Color("#102941"))
-		and weapon_gauge.get("highlight_full") == false,
-		"WeaponGauge authored đúng màu tham chiếu")
+		and (weapon_gauge.get("text_color") as Color).is_equal_approx(Color("#FFFFFF"))
+		and weapon_gauge.get("highlight_full") == true,
+		"WeaponGauge authored đúng màu tham chiếu (chữ trắng, highlight_full = true)")
+	for g_idx in [health, ultimate, weapon_gauge]:
+		var lbl := g_idx.get_node("Value") as Label
+		var lg := g_idx.get_node_or_null("Fill/LightGradient") as TextureRect
+		check(lbl.get_theme_color("font_color").is_equal_approx(Color("#FFFFFF"))
+			and lbl.get_theme_color("font_outline_color").is_equal_approx(Color(0.0, 0.0, 0.0, 0.9))
+			and lbl.get_theme_constant("outline_size") > 0
+			and lg != null and lg.texture is GradientTexture2D,
+			"%s authored chữ trắng viền tối và LightGradient trên Fill" % g_idx.name)
 	cluster.free()
 
 	print("    [1b] weapon bar: bốn ô 64x64, separation 12, nhãn Sword/Fan/Gun/Hammer + icon SVG")
@@ -388,6 +397,12 @@ func _section_authored_preview() -> void:
 		"boss gauge damage_indicator_color = #8B0000")
 	check((boss_gauge.get("text_color") as Color).is_equal_approx(Color("#FFFFFF")),
 		"boss gauge text_color = #FFFFFF")
+	var boss_lbl := boss_gauge.get_node("Value") as Label
+	var boss_lg := boss_gauge.get_node_or_null("Fill/LightGradient") as TextureRect
+	check(boss_lbl.get_theme_color("font_outline_color").is_equal_approx(Color(0.0, 0.0, 0.0, 0.9))
+		and boss_lbl.get_theme_constant("outline_size") > 0
+		and boss_lg != null and boss_lg.texture is GradientTexture2D,
+		"boss gauge authored viền chữ tối và LightGradient trên Fill")
 	check((boss_gauge.get("border_color") as Color).is_equal_approx(Color(0, 0, 0, 0)),
 		"boss gauge border_color trong suốt")
 	check((boss.get("shield_fill_color") as Color).is_equal_approx(Color(0.55, 0.6, 0.65)),
