@@ -34,7 +34,7 @@ const BAR_SCENE := "res://ui/hud/weapon_bar.tscn"
 const BOSS_SCENE := "res://ui/hud/boss_status_bar.tscn"
 const CONTRACT_GD := "res://ui/hud/hud_contract.gd"
 const BANNER_GD := "res://ui/hud/message_banner.gd"
-const KEY_FOOTER_TEXT := "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
+const BOSS_SVG_ASPECT := 1760.0 / 136.0
 
 
 ## ── Stub nguồn cho test hợp đồng [18] (RefCounted thuần, khai báo signal chuẩn) ──
@@ -631,9 +631,17 @@ func _section_structure() -> void:
 	check(bar.get_node_or_null("%Slots") != null, "%Slots resolve từ WeaponBar")
 	var boss_gauge_node := boss.get_node_or_null("%Gauge")
 	var boss_frame_node := boss.get_node_or_null("Frame") as TextureRect
+	var boss_title_node := boss.get_node_or_null("%Title") as Label
+	var boss_pips_node := boss.get_node_or_null("%StagePips") as HBoxContainer
 	check(boss_gauge_node != null, "%Gauge resolve từ BossBar")
 	check(boss_frame_node != null and boss_frame_node.get_index() > boss_gauge_node.get_index(),
 		"BossBar có Frame(TextureRect) vẽ đè trên Gauge")
+	check(boss_title_node != null and not boss_title_node.visible,
+		"BossBar có %Title ẩn mặc định")
+	check(boss_pips_node != null and not boss_pips_node.visible,
+		"BossBar có %StagePips ẩn mặc định")
+	check(hud.get_node_or_null("KeyFooter") == null and hud.get_node_or_null("%KeyFooter") == null,
+		"GameHud không còn %KeyFooter")
 
 	# Walk mọi node trong cây game_hud: mọi Control đều mouse_filter = IGNORE.
 	var mf_ok := true
@@ -780,36 +788,53 @@ func _section_cluster_overflow() -> void:
 
 
 ## ── [13] GameHud: tỷ lệ sizing + resize tính lại (check 2) ─────────────────────
+func _boss_expected_size(w: float, h: float) -> Vector2:
+	var side_margin := 0.038580 * h
+	var max_w := minf(0.763889 * w, maxf(1.0, w - 2.0 * side_margin))
+	var max_h := 0.104938 * h
+	var out_w := max_w
+	var out_h := out_w / BOSS_SVG_ASPECT
+	if out_h > max_h:
+		out_h = max_h
+		out_w = out_h * BOSS_SVG_ASPECT
+	return Vector2(out_w, out_h)
+
+
 func _section_ratio_sizing() -> void:
 	await _set_canvas(1920, 1080)
 	var hud := await _make_hud(_checked_load(HUD_SCENE))
 	if hud == null:
 		_report_and_quit()
 		return
-	await _check_ratio_values(hud, 1080.0, 1.0, "canvas 1080")
+	await _check_ratio_values(hud, 1920.0, 1080.0, 1.0, "canvas 1080")
 	hud.free()
 
 	await _set_canvas(1152, 648)
 	hud = await _make_hud(_checked_load(HUD_SCENE))
-	await _check_ratio_values(hud, 648.0, 0.6, "canvas 648")
+	await _check_ratio_values(hud, 1152.0, 648.0, 0.6, "canvas 648")
 	hud.free()
 
 	await _set_canvas(1152, 864)
 	hud = await _make_hud(_checked_load(HUD_SCENE))
-	await _check_ratio_values(hud, 864.0, 0.8, "canvas 864")
+	await _check_ratio_values(hud, 1152.0, 864.0, 0.8, "canvas 864")
 	hud.free()
 
-	# Resize giữa chừng: refresh_layout tính lại theo chiều cao mới.
+	await _set_canvas(1536, 648)
+	hud = await _make_hud(_checked_load(HUD_SCENE))
+	await _check_ratio_values(hud, 1536.0, 648.0, 0.6, "canvas 1536x648")
+	hud.free()
+
+	# Resize giữa chừng: refresh_layout tính lại theo kích thước mới.
 	await _set_canvas(1152, 648)
 	hud = await _make_hud(_checked_load(HUD_SCENE))
-	await _check_ratio_values(hud, 648.0, 0.6, "canvas 648 (khởi tạo)")
+	await _check_ratio_values(hud, 1152.0, 648.0, 0.6, "canvas 648 (khởi tạo)")
 	await _set_canvas(1920, 1080)
-	await _check_ratio_values(hud, 1080.0, 1.0, "canvas 1080 (sau resize)")
+	await _check_ratio_values(hud, 1920.0, 1080.0, 1.0, "canvas 1080 (sau resize)")
 	hud.free()
 	await _set_canvas(1152, 648)
 
 
-func _check_ratio_values(hud: Control, h: float, scale: float, label: String) -> void:
+func _check_ratio_values(hud: Control, w: float, h: float, scale: float, label: String) -> void:
 	var tol := 1.0
 	check(hud.get_viewport_rect().size.y == h, label + ": viewport height = %.0f" % h)
 	var cluster := hud.get_node("PlayerCluster") as Control
@@ -843,14 +868,17 @@ func _check_ratio_values(hud: Control, h: float, scale: float, label: String) ->
 		label + ": cluster margin ≈ %.1f (thực tế %s)" % [expected_cluster_margin, cluster.position])
 	var boss := hud.get_node("BossBar") as Control
 	var boss_gauge := boss.get_node("%Gauge") as Control
-	var expected_boss_w := 0.540123 * h
-	var expected_boss_h := 0.083333 * h
+	var expected_boss := _boss_expected_size(w, h)
+	var expected_boss_w := expected_boss.x
+	var expected_boss_h := expected_boss.y
 	check(absf(boss.size.x - expected_boss_w) <= tol and absf(boss.size.y - expected_boss_h) <= tol,
 		label + ": boss outer ≈ %.1fx%.1f (thực tế %s)" % [expected_boss_w, expected_boss_h, boss.size])
-	check(absf(boss_gauge.size.x - expected_boss_w * (560.0 / 700.0)) <= tol
-		and absf(boss_gauge.size.y - expected_boss_h * (48.0 / 108.0)) <= tol,
+	check(absf((boss.size.x / maxf(1.0, boss.size.y)) - BOSS_SVG_ASPECT) <= 0.05,
+		label + ": boss giữ nguyên tỷ lệ khung SVG 1760:136")
+	check(absf(boss_gauge.size.x - expected_boss_w * (1576.0 / 1760.0)) <= tol
+		and absf(boss_gauge.size.y - expected_boss_h * (60.0 / 136.0)) <= tol,
 		label + ": boss aperture ≈ %.1fx%.1f (thực tế %s)"
-			% [expected_boss_w * (560.0 / 700.0), expected_boss_h * (48.0 / 108.0), boss_gauge.size])
+			% [expected_boss_w * (1576.0 / 1760.0), expected_boss_h * (60.0 / 136.0), boss_gauge.size])
 
 
 ## ── [14] Weapon bar: hình học + nhãn + active index (check 8) ──────────────────
@@ -1174,11 +1202,12 @@ func _section_boss_bar() -> void:
 	var fill := gauge.get_node("Fill") as ColorRect
 	var label := gauge.get_node("Value") as Label
 
-	var margin := 0.038580 * 1080.0
-	var bw := 0.540123 * 1080.0
-	var bh := 0.083333 * 1080.0
+	var boss_margin := 0.024691 * 1080.0
+	var expected_boss := _boss_expected_size(1152.0, 1080.0)
+	var bw := expected_boss.x
+	var bh := expected_boss.y
 	check(absf(boss.size.x - bw) <= 1.0 and absf(boss.size.y - bh) <= 1.0,
-		"boss outer ≈ %.1fx%.1f ở 1080p (thực tế %s)" % [bw, bh, boss.size])
+		"boss outer ≈ %.1fx%.1f ở 1152x1080 (thực tế %s)" % [bw, bh, boss.size])
 	check(frame != null and frame.get_index() > gauge.get_index(),
 		"boss Frame tồn tại và vẽ phía trên Gauge")
 	check(frame != null and frame.texture != null
@@ -1187,22 +1216,52 @@ func _section_boss_bar() -> void:
 	check(frame != null and frame.size.is_equal_approx(boss.size),
 		"boss Frame phủ toàn khung ngoài (thực tế %s vs %s)"
 			% [frame.size if frame != null else Vector2.ZERO, boss.size])
-	check(absf(gauge.position.x - bw * (70.0 / 700.0)) <= 1.0
-		and absf(gauge.position.y - bh * (52.0 / 108.0)) <= 1.0
-		and absf(gauge.size.x - bw * (560.0 / 700.0)) <= 1.0
-		and absf(gauge.size.y - bh * (48.0 / 108.0)) <= 1.0,
+	check(absf(gauge.position.x - bw * (92.0 / 1760.0)) <= 1.0
+		and absf(gauge.position.y - bh * (64.0 / 136.0)) <= 1.0
+		and absf(gauge.size.x - bw * (1576.0 / 1760.0)) <= 1.0
+		and absf(gauge.size.y - bh * (60.0 / 136.0)) <= 1.0,
 		"boss Gauge nằm khớp khẩu độ khung (pos %s, size %s)" % [gauge.position, gauge.size])
 	var cluster := hud.get_node("PlayerCluster") as Control
 	check(absf((cluster.get("health_bar") as Control).custom_minimum_size.x - 0.490741 * 1080.0) <= 1.0,
 		"cluster gauge width ≈ 530 ở 1080p (độc lập với boss)")
 
 	check(not boss.visible, "boss ẩn mặc định")
+	var title_lbl := boss.get_node_or_null("%Title") as Label
+	var pips_box := boss.get_node_or_null("%StagePips") as HBoxContainer
+	check(title_lbl != null and not title_lbl.visible and title_lbl.text == "",
+		"boss title ẩn mặc định khi rỗng")
+	check(pips_box != null and not pips_box.visible,
+		"boss stage pips ẩn mặc định khi stage_count <= 0")
 	hud.call("set_boss_active", true)
 	check(boss.visible, "set_boss_active(true) → hiện")
-	check(absf(boss.position.x - (1152.0 - margin - bw)) <= 1.0
-		and absf(boss.position.y - (1080.0 - margin - bh)) <= 1.0,
-		"boss bottom-right: position ≈ (%.1f, %.1f) (thực tế %s)"
-			% [1152.0 - margin - bw, 1080.0 - margin - bh, boss.position])
+	check(absf(boss.position.x - (1152.0 - bw) * 0.5) <= 1.0
+		and absf(boss.position.y - (1080.0 - boss_margin - bh)) <= 1.0,
+		"boss bottom-center: position ≈ (%.1f, %.1f) (thực tế %s)"
+			% [(1152.0 - bw) * 0.5, 1080.0 - boss_margin - bh, boss.position])
+	if hud.has_method("set_boss_title"):
+		hud.call("set_boss_title", "PHARAOH KHAFRA")
+		check(title_lbl != null and title_lbl.visible and title_lbl.text == "PHARAOH KHAFRA",
+			"set_boss_title hiện nhãn trong thanh trên")
+		hud.call("set_boss_title", "")
+		check(title_lbl != null and not title_lbl.visible and title_lbl.text == "",
+			"set_boss_title(\"\") ẩn lại nhãn")
+	else:
+		check(false, "GameHud có set_boss_title")
+	if hud.has_method("set_boss_stages"):
+		hud.call("set_boss_stages", 1, 2)
+		check(pips_box != null and pips_box.visible, "set_boss_stages(1, 2) → hiện StagePips")
+		if pips_box != null and pips_box.get_child_count() >= 2:
+			var p0 := pips_box.get_child(0) as Control
+			var p1 := pips_box.get_child(1) as Control
+			check(p0.visible and p1.visible, "set_boss_stages(1, 2) → hiện 2 pip")
+			var sb0 := p0.get_theme_stylebox("panel") as StyleBoxFlat
+			var sb1 := p1.get_theme_stylebox("panel") as StyleBoxFlat
+			check(sb0 != null and sb1 != null and not sb0.bg_color.is_equal_approx(sb1.bg_color),
+				"stage 1/2: pip 1 khác màu pip 2")
+		hud.call("set_boss_stages", 0, 0)
+		check(pips_box != null and not pips_box.visible, "set_boss_stages(0, 0) → ẩn StagePips")
+	else:
+		check(false, "GameHud có set_boss_stages")
 
 	var inner := _gauge_inner(gauge)
 	hud.call("set_boss_health", 70.0, 100.0)
@@ -1332,12 +1391,15 @@ func _section_anchors() -> void:
 		var dn_d := 0.148148 * h
 		check(absf(indicator.position.x - (w - framed_margin - dn_d)) <= 1.0 and absf(indicator.position.y - framed_margin) <= 1.0,
 			"canvas %s: indicator top-right (thực tế %s)" % [canvas, indicator.position])
-		var boss_margin := 0.038580 * h
-		var bw := 0.540123 * h
-		var bh := 0.083333 * h
-		check(absf(boss.position.x - (w - boss_margin - bw)) <= 1.0
+		var boss_margin := 0.024691 * h
+		var expected_boss := _boss_expected_size(w, h)
+		var bw := expected_boss.x
+		var bh := expected_boss.y
+		check(absf(boss.position.x - (w - bw) * 0.5) <= 1.0
 			and absf(boss.position.y - (h - boss_margin - bh)) <= 1.0,
-			"canvas %s: boss bottom-right (thực tế %s)" % [canvas, boss.position])
+			"canvas %s: boss bottom-center (thực tế %s)" % [canvas, boss.position])
+		check(boss.position.x >= framed_margin - 1.0 and boss.position.x + boss.size.x <= w - framed_margin + 1.0,
+			"canvas %s: boss không tràn mép ngang (x=%.1f..%.1f)" % [canvas, boss.position.x, boss.position.x + boss.size.x])
 		var bar_mid := bar.position.y + bar.size.y / 2.0
 		var expected_bar_mid := h / 2.0 + (-0.046296) * h
 		var bar_margin := 0.038580 * h
@@ -1365,20 +1427,22 @@ func _section_text_surfaces() -> void:
 	var counter := hud.get_node_or_null("%Counter") as Label
 	var banner := hud.get_node_or_null("%MessageBanner") as Label
 	var hint := hud.get_node_or_null("%Hint") as Label
-	var footer := hud.get_node_or_null("%KeyFooter") as Label
-	check(all_valid([counter, banner, hint, footer]),
-		"bốn bề mặt chữ %Counter/%MessageBanner/%Hint/%KeyFooter resolve")
-	if not all_valid([counter, banner, hint, footer]):
+	check(all_valid([counter, banner, hint]),
+		"ba bề mặt chữ %Counter/%MessageBanner/%Hint resolve")
+	check(hud.get_node_or_null("%KeyFooter") == null and hud.get_node_or_null("KeyFooter") == null,
+		"%KeyFooter đã được gỡ bỏ khỏi game_hud")
+	check(hud.get("footer_margin_ratio") == null and hud.get("footer_font_ratio") == null,
+		"footer_margin_ratio và footer_font_ratio đã được gỡ bỏ khỏi GameHud")
+	if not all_valid([counter, banner, hint]):
 		hud.free()
 		return
-	check(counter.mouse_filter + banner.mouse_filter + hint.mouse_filter + footer.mouse_filter
-		== 4 * Control.MOUSE_FILTER_IGNORE, "bốn label mouse_filter = IGNORE")
+	check(counter.mouse_filter + banner.mouse_filter + hint.mouse_filter
+		== 3 * Control.MOUSE_FILTER_IGNORE, "ba label mouse_filter = IGNORE")
 	var banner_script: Script = banner.get_script()
 	check(banner_script != null and String(banner_script.resource_path).ends_with("message_banner.gd"),
 		"MessageBanner mang script message_banner.gd")
 	check(counter.text == "" and not counter.visible, "Counter authored rỗng → ẩn")
 	check(banner.text == "" and hint.text == "", "MessageBanner/Hint authored rỗng")
-	check(footer.text == KEY_FOOTER_TEXT, "KeyFooter authored đúng chuỗi tĩnh scene-authored")
 
 	# Counter: text hiện, rỗng ẩn (kể cả sau khi đã hiện).
 	hud.call("set_counter", "Còn 12 quái")
@@ -1458,7 +1522,7 @@ func _section_text_layout() -> void:
 	if packed == null:
 		_report_and_quit()
 		return
-	for canvas in [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1920, 1080)]:
+	for canvas in [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1920, 1080), Vector2i(1536, 648)]:
 		await _set_canvas(canvas.x, canvas.y)
 		var hud := await _make_hud(packed)
 		if hud == null:
@@ -1469,9 +1533,8 @@ func _section_text_layout() -> void:
 		var counter := hud.get_node_or_null("%Counter") as Label
 		var banner := hud.get_node_or_null("%MessageBanner") as Label
 		var hint := hud.get_node_or_null("%Hint") as Label
-		var footer := hud.get_node_or_null("%KeyFooter") as Label
-		if not all_valid([counter, banner, hint, footer]):
-			check(false, "canvas %s: đủ bốn bề mặt chữ" % canvas)
+		if not all_valid([counter, banner, hint]):
+			check(false, "canvas %s: đủ ba bề mặt chữ" % canvas)
 			hud.free()
 			continue
 
@@ -1479,7 +1542,6 @@ func _section_text_layout() -> void:
 		var counter_ratio: float = hud.get("counter_font_ratio")
 		var message_ratio: float = hud.get("message_font_ratio")
 		var hint_ratio: float = hud.get("hint_font_ratio")
-		var footer_ratio: float = hud.get("footer_font_ratio")
 		check(counter.get_theme_font_size("font_size") == maxi(1, roundi(counter_ratio * h)),
 			"canvas %s: counter font = roundi(ratio × h) = %d"
 				% [canvas, maxi(1, roundi(counter_ratio * h))])
@@ -1489,9 +1551,6 @@ func _section_text_layout() -> void:
 		check(hint.get_theme_font_size("font_size") == maxi(1, roundi(hint_ratio * h)),
 			"canvas %s: hint font = roundi(ratio × h) = %d"
 				% [canvas, maxi(1, roundi(hint_ratio * h))])
-		check(footer.get_theme_font_size("font_size") == maxi(1, roundi(footer_ratio * h)),
-			"canvas %s: footer font = roundi(ratio × h) = %d"
-				% [canvas, maxi(1, roundi(footer_ratio * h))])
 
 		# Counter: tâm ngang đứng yên khi text nở (anchor 0.5, grow cả hai chiều).
 		hud.call("set_counter", "12")
@@ -1519,23 +1578,8 @@ func _section_text_layout() -> void:
 			"canvas %s: hint đỉnh ≈ %.1f (0.82 × h, thực tế %.1f)"
 				% [canvas, 0.82 * h, hint.position.y])
 
-		# Footer: bám đáy-trái theo lề 25 px @ 648p, bọc dòng thông minh, dừng trước BossBar đúng 1 lề.
+		# Hint tách dọc phía trên BossBar căn giữa đáy trên mọi canvas.
 		var boss_node := hud.get_node("BossBar") as Control
-		var footer_margin := 0.038580 * h
-		check(absf(footer_ratio - 0.018519) <= 0.0001,
-			"canvas %s: footer_font_ratio = 0.018519 (12 px @ 648p, thực tế %.6f)" % [canvas, footer_ratio])
-		check(footer.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART,
-			"canvas %s: footer autowrap_mode = AUTOWRAP_WORD_SMART" % canvas)
-		check(footer.get_theme_color("font_color").is_equal_approx(Color("#DDDDDD")),
-			"canvas %s: footer màu #DDDDDD (thực tế %s)" % [canvas, footer.get_theme_color("font_color")])
-		check(absf(footer.position.x - footer_margin) <= 1.0
-			and absf(footer.position.y + footer.size.y - (h - footer_margin)) <= 1.0,
-			"canvas %s: footer bám đáy-trái, lề ≈ %.1f (thực tế %s)"
-				% [canvas, footer_margin, footer.position + footer.size])
-		check(absf((footer.position.x + footer.size.x) - (boss_node.position.x - footer_margin)) <= 1.0
-			and (footer.position.x + footer.size.x) < boss_node.position.x,
-			"canvas %s: footer cách BossBar đúng lề %.1f không chồng (right %.1f vs boss.x %.1f)"
-				% [canvas, footer_margin, footer.position.x + footer.size.x, boss_node.position.x])
 		check(hint.position.y + float(hint.get_line_height()) < boss_node.position.y,
 			"canvas %s: Hint tách dọc phía trên BossBar (hint đáy dòng %.1f < boss.y %.1f)"
 				% [canvas, hint.position.y + float(hint.get_line_height()), boss_node.position.y])

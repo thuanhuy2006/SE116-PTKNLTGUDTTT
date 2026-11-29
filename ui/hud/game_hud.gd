@@ -3,29 +3,23 @@ class_name GameHud
 extends Control
 
 ## HUD gốc: bố cục bốn cụm (cluster trái-trên, weapon bar trái-giữa, ngày-đêm phải-trên,
-## boss phải-dưới) theo tỷ lệ chiều cao viewport (ADR 0001). THỤ ĐỘNG: mười bốn setter + một
-## helper đăng ký nguồn (bind_event_source → HudContract.bind, ADR 0002); không group,
-## không autoload, không input. Bản thân GameHud không phát signal — nó nghe `layout_changed`
-## của ba composite để giải lại bố cục (ADR 0004 Rule 1).
+## boss giữa-dưới theo ADR 0009; các cụm cạnh vẫn giữ tỷ lệ chiều cao viewport). THỤ ĐỘNG:
+## setter công khai + helper đăng ký nguồn (bind_event_source -> HudContract.bind, ADR 0002);
+## không group, không autoload, không nhận phím. Bản thân GameHud không phát signal — nó nghe
+## `layout_changed` của ba composite để giải lại bố cục (ADR 0004 Rule 1).
 ##
 ## Tool script: trong editor nguồn bố cục là rect của chính root, runtime vẫn dùng
 ## get_viewport_rect(); setter export giải lại ngay để sửa inspector thấy liền.
-## Bốn bề mặt chữ (Counter / MessageBanner / Hint / KeyFooter — JR1) cũng thuộc nhóm setter:
-## máy chủ (hud_host.gd) đẩy chuỗi compose sẵn, HUD chỉ hiển thị.
-## Máy chủ (hud_host.gd, giao T5) là phía game: nó nối signal gameplay vào các setter này.
-## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục; setter công khai là kênh input duy nhất).
-## T5: bề mặt chữ thứ năm — vùng đọc khu ngày-đêm %ZoneReadout, setter `set_zone_readout`.
+## Ba bề mặt chữ giữa/đỉnh (Counter / MessageBanner / Hint) và vùng đọc ngày-đêm / hổ phách
+## thuộc nhóm setter: máy chủ (hud_host.gd) đẩy chuỗi compose sẵn, HUD chỉ hiển thị.
+## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục; setter công khai là kênh dữ liệu duy nhất)
+## và ADR 0009 (sizing theo trục chính có giới hạn biên).
 
 const WEAPON_ORDER: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 
 ## Lề chung cho Counter (đỉnh) và khoảng cách dọc Amber bên dưới PlayerCluster
-## (0.0185 ≈ 11.988 px @ 648p); các cụm và Control footer dùng export margin_ratio riêng.
+## (0.0185 ≈ 11.988 px @ 648p); các cụm dùng export margin_ratio riêng.
 const TEXT_MARGIN_RATIO := 0.0185
-## Lề trái/đáy và khoảng cách tới BossBar của Control footer (25 px @ 648p).
-@export var footer_margin_ratio: float = 0.038580:
-	set(v):
-		footer_margin_ratio = v
-		refresh_layout()
 
 @export var day_night_diameter_ratio: float = 0.148148:
 	set(v):
@@ -48,10 +42,6 @@ const TEXT_MARGIN_RATIO := 0.0185
 @export var hint_font_ratio: float = 0.0185:
 	set(v):
 		hint_font_ratio = v
-		refresh_layout()
-@export var footer_font_ratio: float = 0.018519:
-	set(v):
-		footer_font_ratio = v
 		refresh_layout()
 ## Cỡ chữ counter hổ phách theo tỷ lệ chiều cao viewport
 ## (legacy @1080p: 17 → parity counter hổ phách legacy).
@@ -104,7 +94,6 @@ const TEXT_MARGIN_RATIO := 0.0185
 @onready var _counter: Label = %Counter
 @onready var _banner: MessageBanner = %MessageBanner
 @onready var _hint: Label = %Hint
-@onready var _footer: Label = %KeyFooter
 ## Counter hổ phách: bề mặt chữ thứ năm, authored trong scene dưới cụm trái-trên.
 @onready var _amber: Label = %Amber
 ## Vùng đọc khu ngày-đêm: label thuần scene-authored dưới vòng ngày-đêm.
@@ -164,22 +153,16 @@ func refresh_layout() -> void:
 		_indicator.size = Vector2.ONE * dn_diameter
 		var dn_margin := roundf(day_night_margin_ratio * h)
 		_indicator.position = Vector2(vp.x - dn_margin - dn_diameter, dn_margin)
-	var boss_size: Vector2 = _boss_bar.apply_viewport_height(h)
+	var boss_size: Vector2 = _boss_bar.apply_viewport_size(vp)
 	var boss_margin := _boss_bar.margin_ratio * h
-	_boss_bar.position = Vector2(vp.x - boss_margin - boss_size.x, h - boss_margin - boss_size.y)
-	# Bề mặt chữ (JR1): cỡ chữ theo tỷ lệ chiều cao; Counter lề trên và KeyFooter lề trái/đáy
-	# theo tỷ lệ margin. Banner/Hint đặt dọc bằng anchor 0.72/0.82 trong scene (legacy) —
-	# tự theo viewport, refresh_layout chỉ nạp cỡ chữ.
+	_boss_bar.position = Vector2((vp.x - boss_size.x) * 0.5, h - boss_margin - boss_size.y)
+	# Bề mặt chữ: cỡ chữ theo tỷ lệ chiều cao; Counter lề trên theo tỷ lệ margin.
+	# Banner/Hint đặt dọc bằng anchor 0.72/0.82 trong scene — tự theo viewport, refresh_layout
+	# chỉ nạp cỡ chữ.
 	_counter.add_theme_font_size_override("font_size", maxi(1, roundi(counter_font_ratio * h)))
 	_counter.offset_top = TEXT_MARGIN_RATIO * h
 	_banner.add_theme_font_size_override("font_size", maxi(1, roundi(message_font_ratio * h)))
 	_hint.add_theme_font_size_override("font_size", maxi(1, roundi(hint_font_ratio * h)))
-	_footer.add_theme_font_size_override("font_size", maxi(1, roundi(footer_font_ratio * h)))
-	var footer_margin := footer_margin_ratio * h
-	_footer.offset_left = footer_margin
-	_footer.offset_bottom = -footer_margin
-	_footer.offset_right = maxf(footer_margin + 1.0, _boss_bar.position.x - footer_margin)
-	_footer.offset_top = -footer_margin
 	# Counter hổ phách: cỡ chữ theo tỷ lệ; thẳng hàng mép trái cụm PlayerCluster và giữ
 	# khoảng cách dọc TEXT_MARGIN_RATIO dưới đáy cụm.
 	_amber.add_theme_font_size_override("font_size", maxi(1, roundi(amber_font_ratio * h)))
@@ -317,3 +300,13 @@ func set_amber_total(total: int) -> void:
 ## bridge legacy `call_group("hud", "set_boss_shield", ...)` của Elderroot (hud_host.gd).
 func set_boss_shield(on: bool) -> void:
 	_boss_bar.set_shield(on)
+
+
+## Tên boss thụ động ở rãnh trên BossBar; chuỗi rỗng sẽ ẩn nhãn.
+func set_boss_title(title: String) -> void:
+	_boss_bar.set_title(title)
+
+
+## Dấu giai đoạn boss thụ động ở rãnh trên BossBar; stage_count <= 0 sẽ ẩn dải dấu.
+func set_boss_stages(current_stage: int, stage_count: int) -> void:
+	_boss_bar.set_stages(current_stage, stage_count)
