@@ -1460,20 +1460,6 @@ func _section_host_wiring() -> void:
 	hud.free()
 
 
-func _exported_groups(obj: Object) -> Dictionary:
-	var groups := {}
-	var current_group := ""
-	for prop: Dictionary in obj.get_property_list():
-		var usage := int(prop["usage"])
-		if (usage & PROPERTY_USAGE_CATEGORY) != 0:
-			current_group = ""
-		elif (usage & PROPERTY_USAGE_GROUP) != 0:
-			current_group = String(prop["name"])
-		elif (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and (usage & PROPERTY_USAGE_EDITOR) != 0:
-			groups[String(prop["name"])] = current_group
-	return groups
-
-
 ## ── [11] ADR 0008: chuyển tiếp export composite, ranh giới GameHud và không Editable Children ──
 func _section_composite_export_forwarding() -> void:
 	var editable_clean := true

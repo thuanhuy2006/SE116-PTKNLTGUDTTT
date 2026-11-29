@@ -12,7 +12,7 @@ extends Control
 ## → Value(Label) → BorderOverlay(Panel), thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng
 ## viền để không che viền, lớp phủ gradient chỉ nằm trên Fill để DamageFill giữ màu phẳng phân biệt rõ,
 ## còn BorderOverlay vẽ lại đường viền bo mép phải đè lên khi đầy.
-## Đặc tả nguồn: ADR 0001 (sizing theo tỷ lệ chiều cao viewport) + ADR 0004 (component sở hữu bố cục).
+## Đặc tả nguồn: ADR 0009 (sizing theo trục chính và giới hạn biên) + ADR 0004 (component sở hữu bố cục) + ADR 0007 (thanh giấu đầu).
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
 ##        --path . --script res://tests/gauge_widget_autotest.gd
 
@@ -144,6 +144,18 @@ func set_value(current: float, max_val: float) -> void:
 			# Đòn nhỏ hơn không thu nhỏ chỉ báo có sẵn; đòn lớn hơn mở rộng nó.
 			_damage_value = maxf(_damage_value, previous)
 			_restart_grace()
+	_update_fill_geometry()
+
+
+## Cập nhật trực tiếp giá trị xem trước mà không kích hoạt hoạt ảnh mất máu (composite ADR 0008).
+func set_preview_value(current: float, max_val: float) -> void:
+	value = clampf(current, 0.0, max_val) if max_val > 0.0 else 0.0
+	max_value = max_val
+	if not is_node_ready():
+		return
+	_kill_tweens()
+	_damage_value = value
+	_commit_display()
 	_update_fill_geometry()
 
 

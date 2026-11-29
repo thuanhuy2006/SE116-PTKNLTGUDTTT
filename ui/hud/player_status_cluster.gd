@@ -3,11 +3,11 @@ class_name PlayerStatusCluster
 extends Control
 
 ## Cụm trạng thái người chơi (trên-trái): cột ba gauge giấu đầu sau avatar tròn theo bậc
-## giật cấp (ADR 0007). Toàn bộ kích thước là tỷ lệ chiều cao viewport (ADR 0001, ratio =
+## giật cấp (ADR 0007). Toàn bộ kích thước là tỷ lệ chiều cao viewport (ADR 0009, ratio =
 ## value / 648), giải trong apply_viewport_height; GameHud gọi hàm này và đặt vị trí cụm
 ## theo margin_ratio. Cột gauge vẽ trước avatar (phía sau khung), bắt đầu ở tâm ngang avatar
 ## (leading_inset = 0.5 × đường kính), giật bậc chiều rộng từ thanh trên xuống thanh dưới.
-## Đặc tả nguồn: ADR 0001 + ADR 0004 + ADR 0007.
+## Đặc tả nguồn: ADR 0009 + ADR 0004 + ADR 0007 + ADR 0008.
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview cụm khi mở
 ## đứng riêng; runtime không giải layout trong _ready, GameHud vẫn đẩy apply_viewport_height.
@@ -141,66 +141,66 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 @export var health_value: float = 100.0:
 	set(v):
 		health_value = v
-		_apply_health_gauge()
+		_apply_gauge_preview_value(_health_bar, health_value, health_max_value)
 ## Mức tối đa xem trước của thanh sinh lực.
 @export var health_max_value: float = 100.0:
 	set(v):
 		health_max_value = v
-		_apply_health_gauge()
+		_apply_gauge_preview_value(_health_bar, health_value, health_max_value)
 ## Hiện hay ẩn nhãn số trên thanh sinh lực.
 @export var health_show_value: bool = true:
 	set(v):
 		health_show_value = v
-		_apply_health_gauge()
+		_apply_gauge_show_value(_health_bar, health_show_value)
 ## Tô sáng thanh sinh lực khi đạt đầy mức tối đa.
 @export var health_highlight_full: bool = false:
 	set(v):
 		health_highlight_full = v
-		_apply_health_gauge()
+		_apply_gauge_highlight_full(_health_bar, health_highlight_full)
 
 @export_group("Ultimate Meter")
 ## Giá trị xem trước của thanh năng lượng tối thượng.
 @export var ultimate_value: float = 0.0:
 	set(v):
 		ultimate_value = v
-		_apply_ultimate_gauge()
+		_apply_gauge_preview_value(_ultimate_meter, ultimate_value, ultimate_max_value)
 ## Mức tối đa xem trước của thanh năng lượng tối thượng.
 @export var ultimate_max_value: float = 100.0:
 	set(v):
 		ultimate_max_value = v
-		_apply_ultimate_gauge()
+		_apply_gauge_preview_value(_ultimate_meter, ultimate_value, ultimate_max_value)
 ## Hiện hay ẩn nhãn số trên thanh năng lượng tối thượng.
 @export var ultimate_show_value: bool = true:
 	set(v):
 		ultimate_show_value = v
-		_apply_ultimate_gauge()
+		_apply_gauge_show_value(_ultimate_meter, ultimate_show_value)
 ## Tô sáng thanh năng lượng tối thượng khi nạp đầy.
 @export var ultimate_highlight_full: bool = true:
 	set(v):
 		ultimate_highlight_full = v
-		_apply_ultimate_gauge()
+		_apply_gauge_highlight_full(_ultimate_meter, ultimate_highlight_full)
 
 @export_group("Weapon Gauge")
 ## Giá trị xem trước của thanh tài nguyên vũ khí.
 @export var weapon_value: float = 20.0:
 	set(v):
 		weapon_value = v
-		_apply_weapon_gauge()
+		_apply_gauge_preview_value(_weapon_gauge, weapon_value, weapon_max_value)
 ## Mức tối đa xem trước của thanh tài nguyên vũ khí.
 @export var weapon_max_value: float = 20.0:
 	set(v):
 		weapon_max_value = v
-		_apply_weapon_gauge()
+		_apply_gauge_preview_value(_weapon_gauge, weapon_value, weapon_max_value)
 ## Hiện hay ẩn nhãn số trên thanh tài nguyên vũ khí.
 @export var weapon_show_value: bool = true:
 	set(v):
 		weapon_show_value = v
-		_apply_weapon_gauge()
+		_apply_gauge_show_value(_weapon_gauge, weapon_show_value)
 ## Tô sáng thanh tài nguyên vũ khí khi đầy.
 @export var weapon_highlight_full: bool = true:
 	set(v):
 		weapon_highlight_full = v
-		_apply_weapon_gauge()
+		_apply_gauge_highlight_full(_weapon_gauge, weapon_highlight_full)
 @export_group("")
 
 ## Chiều cao viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
@@ -308,24 +308,39 @@ func _apply_avatar() -> void:
 
 
 func _apply_health_gauge() -> void:
-	_apply_gauge_state(_health_bar, health_value, health_max_value, health_show_value, health_highlight_full)
+	_apply_gauge_show_value(_health_bar, health_show_value)
+	_apply_gauge_highlight_full(_health_bar, health_highlight_full)
+	_apply_gauge_preview_value(_health_bar, health_value, health_max_value)
 
 
 func _apply_ultimate_gauge() -> void:
-	_apply_gauge_state(_ultimate_meter, ultimate_value, ultimate_max_value, ultimate_show_value, ultimate_highlight_full)
+	_apply_gauge_show_value(_ultimate_meter, ultimate_show_value)
+	_apply_gauge_highlight_full(_ultimate_meter, ultimate_highlight_full)
+	_apply_gauge_preview_value(_ultimate_meter, ultimate_value, ultimate_max_value)
 
 
 func _apply_weapon_gauge() -> void:
-	_apply_gauge_state(_weapon_gauge, weapon_value, weapon_max_value, weapon_show_value, weapon_highlight_full)
+	_apply_gauge_show_value(_weapon_gauge, weapon_show_value)
+	_apply_gauge_highlight_full(_weapon_gauge, weapon_highlight_full)
+	_apply_gauge_preview_value(_weapon_gauge, weapon_value, weapon_max_value)
 
 
-## Đồng bộ trạng thái xem trước xuống một GaugeWidget mà không kích hoạt hoạt ảnh mất máu.
-func _apply_gauge_state(gauge: GaugeWidget, val: float, max_val: float, show_val: bool, hl_full: bool) -> void:
+## Đẩy riêng giá trị xem trước xuống một GaugeWidget qua set_preview_value (ADR 0008).
+func _apply_gauge_preview_value(gauge: GaugeWidget, val: float, max_val: float) -> void:
+	if not is_node_ready() or gauge == null:
+		return
+	gauge.set_preview_value(val, max_val)
+
+
+## Đẩy riêng cờ hiện số xuống một GaugeWidget mà không cắt tween mất máu đang chạy.
+func _apply_gauge_show_value(gauge: GaugeWidget, show_val: bool) -> void:
 	if not is_node_ready() or gauge == null:
 		return
 	gauge.show_value = show_val
+
+
+## Đẩy riêng cờ tô sáng khi đầy xuống một GaugeWidget mà không ghi đè giá trị runtime.
+func _apply_gauge_highlight_full(gauge: GaugeWidget, hl_full: bool) -> void:
+	if not is_node_ready() or gauge == null:
+		return
 	gauge.highlight_full = hl_full
-	var prev_anim := gauge.enable_damage_animation
-	gauge.enable_damage_animation = false
-	gauge.set_value(val, max_val)
-	gauge.enable_damage_animation = prev_anim

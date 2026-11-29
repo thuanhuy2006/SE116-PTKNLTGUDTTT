@@ -499,8 +499,6 @@ func set_dormant_in_tomb(tomb_pos: Vector3) -> void:
 	_apply_stage_visuals(1)
 	set_active(false)
 	boss_active_changed.emit(false)
-	if is_inside_tree():
-		get_tree().call_group("hud", "set_boss_shield", false)
 
 
 func awaken_visual_step(emerge_pos: Vector3, step_out_pos: Vector3, time_scale: float = 1.0) -> void:
@@ -560,8 +558,6 @@ func begin_combat() -> void:
 	_current_skill = _pick_next_skill()
 	_set_state(State.CHASE)
 	boss_active_changed.emit(true)
-	if is_inside_tree():
-		get_tree().call_group("hud", "set_boss_shield", false)
 	_emit_hp_changed()
 	stage_changed.emit(boss_stage, max_hp)
 	phase_changed.emit(boss_stage, boss_phase)
@@ -579,10 +575,8 @@ func _emit_hp_changed() -> void:
 	boss_health_changed.emit(hp, max_hp)
 
 
-## Đồng bộ trạng thái khiên lên GameHud qua cầu nhóm "hud" và phát tín hiệu cho controller.
+## Phát tín hiệu trạng thái khiên để controller cập nhật trực tiếp lên GameHud (ADR 0003).
 func _emit_shield_state(active_flag: bool, prompt_text: String, progress: int, required: int) -> void:
-	if is_inside_tree():
-		get_tree().call_group("hud", "set_boss_shield", active_flag)
 	shield_state_changed.emit(active_flag, prompt_text, progress, required)
 
 

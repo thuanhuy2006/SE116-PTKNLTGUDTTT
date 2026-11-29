@@ -10,12 +10,9 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(1, 1, 1, 1)
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_fill_gradient"]
-blend_mode = 3
-
 [sub_resource type="Gradient" id="Gradient_fill_light"]
 offsets = PackedFloat32Array(0, 0.25, 0.62, 1)
-colors = PackedColorArray(0.88, 0.88, 0.88, 1, 1, 1, 1, 1, 0.62, 0.62, 0.62, 1, 0.12, 0.12, 0.12, 1)
+colors = PackedColorArray(1, 1, 1, 0.22, 1, 1, 1, 0.42, 0, 0, 0, 0.26, 0, 0, 0, 0.78)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_fill_light"]
 gradient = SubResource("Gradient_fill_light")
@@ -58,7 +55,6 @@ mouse_filter = 2
 color = Color(0.898039, 0.223529, 0.207843, 1)
 
 [node name="LightGradient" type="TextureRect" parent="Fill"]
-material = SubResource("CanvasItemMaterial_fill_gradient")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

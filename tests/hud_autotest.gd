@@ -1677,20 +1677,6 @@ func _section_boss_shield() -> void:
 	await _set_canvas(1152, 648)
 
 
-func _exported_groups(obj: Object) -> Dictionary:
-	var groups := {}
-	var current_group := ""
-	for prop: Dictionary in obj.get_property_list():
-		var usage := int(prop["usage"])
-		if (usage & PROPERTY_USAGE_CATEGORY) != 0:
-			current_group = ""
-		elif (usage & PROPERTY_USAGE_GROUP) != 0:
-			current_group = String(prop["name"])
-		elif (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and (usage & PROPERTY_USAGE_EDITOR) != 0:
-			groups[String(prop["name"])] = current_group
-	return groups
-
-
 ## ── [24] Chuyển tiếp export theo nhóm trên composite HUD (ADR 0008) ─────────────
 func _section_composite_export_forwarding() -> void:
 	print("    [24a] PlayerStatusCluster: nhóm export + đẩy live + đẩy trước _ready + giữ damage tween")
@@ -1780,6 +1766,13 @@ func _section_composite_export_forwarding() -> void:
 	h_bar2.call("set_value", 20.0, 100.0)
 	check((h_bar2.get_node("DamageFill") as ColorRect).size.x > 1.0,
 		"PlayerStatusCluster: set_value runtime trên HealthBar vẫn chạy DamageFill bình thường")
+	cluster2.set("health_show_value", false)
+	cluster2.set("health_highlight_full", true)
+	check(h_bar2.get("value") == 20.0
+		and not (h_bar2.get_node("Value") as Label).visible
+		and h_bar2.get("highlight_full") == true
+		and (h_bar2.get_node("DamageFill") as ColorRect).size.x > 1.0,
+		"PlayerStatusCluster: đổi health_show_value / health_highlight_full không ghi đè value runtime hay cắt DamageFill")
 	cluster2.free()
 
 	print("    [24b] WeaponBar: nhóm Slots + 4 nhóm Slot Sword/Fan/Gun/Hammer + đẩy live và trước _ready")
@@ -1911,6 +1904,14 @@ func _section_composite_export_forwarding() -> void:
 		and (boss.get_node("%Title") as Label).text == "ELDERROOT"
 		and (boss.get_node("%StagePips") as HBoxContainer).visible,
 		"BossStatusBar: boss_title / stage_count / current_stage đẩy live")
+	boss.set("stage_count", 6)
+	var pip_container := boss.get_node("%StagePips") as HBoxContainer
+	var all_authored_pips_visible := pip_container.get_child_count() == 4
+	for child in pip_container.get_children():
+		if not (child is Control and (child as Control).visible):
+			all_authored_pips_visible = false
+	check(all_authored_pips_visible,
+		"BossStatusBar: stage_count vượt 4 giữ nguyên 4 pip authored từ scene (ADR 0004, không tạo Panel động)")
 	boss.free()
 
 	var boss2 := boss_packed.instantiate() as Control
@@ -1932,6 +1933,14 @@ func _section_composite_export_forwarding() -> void:
 	boss2.call("set_shield", false)
 	check(boss2_fill.color.is_equal_approx(Color("#EB3434")),
 		"BossStatusBar: set_shield(false) sau khi khởi tạo shielded = true khôi phục #EB3434")
+	boss2.call("set_value", 10.0, 50.0)
+	boss2.set("show_value", false)
+	boss2.set("highlight_full", true)
+	check(boss2_gauge.get("value") == 10.0
+		and not (boss2_gauge.get_node("Value") as Label).visible
+		and boss2_gauge.get("highlight_full") == true
+		and (boss2_gauge.get_node("DamageFill") as ColorRect).size.x > 1.0,
+		"BossStatusBar: đổi show_value / highlight_full không ghi đè value runtime hay cắt DamageFill")
 	boss2.free()
 
 	print("    [24d] Ranh giới ADR 0008: GameHud và HudHost không chuyển tiếp export của component con")

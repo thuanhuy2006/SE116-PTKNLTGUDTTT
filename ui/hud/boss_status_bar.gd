@@ -8,7 +8,8 @@ extends Control
 ## xếp hàng hiện ngay lập tức khi trận gặp boss bắt đầu.
 ## Đặc tả nguồn: ADR 0009 (sizing theo trục chính có giới hạn biên, giữ nguyên tỷ lệ SVG),
 ## ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng), ADR 0007 (khung rồng
-## mở rộng, rãnh trên chứa tên boss và dấu giai đoạn tùy chọn).
+## mở rộng, rãnh trên chứa tên boss và dấu giai đoạn tùy chọn), ADR 0008 (chuyển tiếp
+## export xem trước theo nhóm).
 ## Trạng thái khiên boss: set_shield(on) chuyển fill gauge sang shield_fill_color khi boss
 ## không nhận sát thương, tắt thì khôi phục màu authored của gauge — parity legacy
 ## `set_boss_shield`. Màu shield là export authored trong scene (ADR 0004); màu khôi phục
@@ -108,22 +109,22 @@ const RAIL_BOTTOM_RATIO := 62.0 / 136.0
 @export var value: float = 100.0:
 	set(v):
 		value = v
-		_apply_gauge_state()
+		_apply_gauge_value()
 ## Giá trị tối đa xem trước của thanh máu boss.
 @export var max_value: float = 100.0:
 	set(v):
 		max_value = v
-		_apply_gauge_state()
+		_apply_gauge_value()
 ## Hiện hay ẩn nhãn số trên thanh máu boss.
 @export var show_value: bool = true:
 	set(v):
 		show_value = v
-		_apply_gauge_state()
+		_apply_gauge_show_value()
 ## Tô sáng thanh máu boss khi đạt đầy mức tối đa.
 @export var highlight_full: bool = false:
 	set(v):
 		highlight_full = v
-		_apply_gauge_state()
+		_apply_gauge_highlight_full()
 
 @export_group("Boss State")
 ## Trạng thái khiên xem trước trong editor và lúc khởi tạo; đổi màu thanh sang shield_fill_color.
@@ -201,7 +202,9 @@ var _shield_restore := Color()
 ## visible — root phải giữ trạng thái ẩn đã authored.
 func _ready() -> void:
 	_apply_frame_texture()
-	_apply_gauge_state()
+	_apply_gauge_show_value()
+	_apply_gauge_highlight_full()
+	_apply_gauge_value()
 	_apply_shield()
 	_apply_title()
 	_apply_stage_pips()
@@ -292,11 +295,9 @@ func _apply_stage_pips() -> void:
 			if child is Control:
 				(child as Control).visible = false
 		return
-	while _stage_pips.get_child_count() < stage_count:
-		var extra := Panel.new()
-		extra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		extra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_stage_pips.add_child(extra)
+	var max_pips := _stage_pips.get_child_count()
+	var shown_stages := mini(stage_count, max_pips)
+	var lit_stages := clampi(current_stage, 0, shown_stages)
 	var ref_h := size.y if size.y > 0.0 else 68.0
 	var pip_size := Vector2(roundf(ref_h * (14.0 / 68.0)), roundf(ref_h * (9.0 / 68.0)))
 	var pip_sep := maxi(1, roundi(ref_h * (5.0 / 68.0)))
@@ -305,15 +306,15 @@ func _apply_stage_pips() -> void:
 	_stage_pips.add_theme_constant_override("separation", pip_sep)
 	var active_sb := _make_pip_style(stage_active_color, stage_active_border_color, corner_r, border_w)
 	var inactive_sb := _make_pip_style(stage_inactive_color, stage_inactive_border_color, corner_r, border_w)
-	for i in _stage_pips.get_child_count():
+	for i in max_pips:
 		var pip := _stage_pips.get_child(i) as Panel
 		if pip == null:
 			continue
-		pip.visible = i < stage_count
+		pip.visible = i < shown_stages
 		if not pip.visible:
 			continue
 		pip.custom_minimum_size = pip_size
-		pip.add_theme_stylebox_override("panel", active_sb if i < current_stage else inactive_sb)
+		pip.add_theme_stylebox_override("panel", active_sb if i < lit_stages else inactive_sb)
 
 
 func _make_pip_style(fill_col: Color, border_col: Color, radius: int, border_w: int) -> StyleBoxFlat:
@@ -359,16 +360,25 @@ func set_shield(on: bool) -> void:
 	shielded = on
 
 
-## Đồng bộ trạng thái xem trước xuống Gauge con mà không kích hoạt hoạt ảnh mất máu.
-func _apply_gauge_state() -> void:
+## Đẩy riêng giá trị xem trước xuống Gauge con qua set_preview_value (ADR 0008).
+func _apply_gauge_value() -> void:
+	if not is_node_ready() or _gauge == null:
+		return
+	_gauge.set_preview_value(value, max_value)
+
+
+## Đẩy riêng cờ hiện số xuống Gauge con mà không cắt tween mất máu đang chạy.
+func _apply_gauge_show_value() -> void:
 	if not is_node_ready() or _gauge == null:
 		return
 	_gauge.show_value = show_value
+
+
+## Đẩy riêng cờ tô sáng khi đầy xuống Gauge con mà không ghi đè giá trị runtime.
+func _apply_gauge_highlight_full() -> void:
+	if not is_node_ready() or _gauge == null:
+		return
 	_gauge.highlight_full = highlight_full
-	var prev_anim := _gauge.enable_damage_animation
-	_gauge.enable_damage_animation = false
-	_gauge.set_value(value, max_value)
-	_gauge.enable_damage_animation = prev_anim
 
 
 ## Áp dụng hoặc khôi phục màu fill theo trạng thái khiên đang lưu trong shielded.

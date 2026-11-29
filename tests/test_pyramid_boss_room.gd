@@ -877,11 +877,10 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		if p_hp_node != null:
 			p_hp_node.set("hp", 20)
 			p_hp_node.set("_invuln", 0.0)
-		var exp_orb_dmg := int(exp_orb.get("orb_damage"))
 		exp_orb.set("_age", 5.95)
 		await create_timer(0.12).timeout
 		_assert(
-			exp_state["exploded"] == true and (p_hp_node == null or int(p_hp_node.get("hp")) == 20 - exp_orb_dmg),
+			exp_state["exploded"] == true and (p_hp_node == null or int(p_hp_node.get("hp")) == 18),
 			"Cầu Mặt Trời không phản sau 6 giây -> tự phát nổ tại chỗ và gây sát thương vùng nhỏ (HP=%d/20)" % (int(p_hp_node.get("hp")) if p_hp_node else -1)
 		)
 		if p_hp_node != null:

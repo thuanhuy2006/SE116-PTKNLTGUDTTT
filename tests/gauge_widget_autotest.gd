@@ -650,15 +650,21 @@ func _section_light_gradient(packed: PackedScene) -> void:
 		var c1 := grad.get_color(1)
 		var c2 := grad.get_color(2)
 		var c3 := grad.get_color(3)
-		check(c1.get_luminance() > c0.get_luminance()
-			and c0.get_luminance() > c2.get_luminance()
-			and c2.get_luminance() > c3.get_luminance()
-			and c3.get_luminance() < 0.20,
-			"độ sáng 4 điểm dừng: 0.25 sáng nhất > 0.00 sáng > 0.62 mờ > 1.00 gần tối đen")
+		var base := Color("#E53935")
+		var b0 := base.blend(c0)
+		var b1 := base.blend(c1)
+		var b2 := base.blend(c2)
+		var b3 := base.blend(c3)
+		check(b1.get_luminance() > b0.get_luminance()
+			and b0.get_luminance() > base.get_luminance()
+			and base.get_luminance() > b2.get_luminance()
+			and b2.get_luminance() > b3.get_luminance()
+			and b3.get_luminance() < 0.15,
+			"độ sáng 4 điểm dừng sau blend lên Fill: 0.25 sáng nhất > 0.00 sáng > màu gốc > 0.62 mờ > 1.00 gần tối đen")
 
 	var mat := lg.material as CanvasItemMaterial
-	check(mat != null and mat.blend_mode == CanvasItemMaterial.BLEND_MODE_MUL,
-		"LightGradient dùng CanvasItemMaterial BLEND_MODE_MUL (an toàn GL Compatibility)")
+	check(mat == null or mat.blend_mode == CanvasItemMaterial.BLEND_MODE_MIX,
+		"LightGradient dùng alpha blend mặc định BLEND_MODE_MIX (tạo sheen sáng thực trên GL Compatibility)")
 	check(lg.get_global_rect().is_equal_approx(fill.get_global_rect()),
 		"100/100: LightGradient khớp khít Fill")
 
@@ -686,4 +692,12 @@ func _section_light_gradient(packed: PackedScene) -> void:
 	gauge.call("set_value", 0.0, 100.0)
 	await frames(1)
 	check(lg.size.x <= GEOM_EPS, "0/100: LightGradient co về rộng 0 cùng Fill")
+
+	gauge.call("set_preview_value", 45.0, 100.0)
+	await frames(1)
+	check(gauge.get("value") == 45.0
+		and (gauge.get_node("Value") as Label).text == "45 / 100"
+		and dmg.size.x <= GEOM_EPS
+		and gauge.get("enable_damage_animation") == true,
+		"set_preview_value(45, 100) cập nhật giá trị và readout mà không kích hoạt DamageFill hay tắt animation")
 	gauge.free()

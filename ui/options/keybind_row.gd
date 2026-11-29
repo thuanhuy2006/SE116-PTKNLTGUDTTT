@@ -6,7 +6,7 @@ extends HBoxContainer
 ## THỤ ĐỘNG: chỉ hiển thị tên hành động và chữ phím host đẩy xuống qua `set_binding()`;
 ## không đọc manager, không nối signal, không xử lý bàn phím, không tạo control.
 ## Scene là đặc tả: Title(Label) giãn hết phần còn lại, KeyButton là nút phụ.
-## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục) + ADR 0006 (host nối signal của control con).
+## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục) + ADR 0006 (host nối signal của control con) + ADR 0008 (export xem trước theo nhóm).
 
 ## Hành động của bảng phím mà hàng này hiển thị.
 @export var action: StringName = &""

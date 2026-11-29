@@ -2,11 +2,11 @@
 class_name WeaponBar
 extends Control
 
-## Thanh vũ khí (trái-giữa): bốn ô vuông xếp dọc trong VBox; kích thước là tỷ lệ chiều cao
-## viewport (ADR 0001). Bar chỉ lo hình học (cỡ ô, khoảng cách, tổng size) và index sáng;
+## Thanh vũ khí (trái-giữa): bốn ô vuông xếp dọc trong VBox; kích thước theo tỷ lệ chiều cao
+## viewport (ADR 0009). Bar chỉ lo hình học (cỡ ô, khoảng cách, tổng size) và index sáng;
 ## nhãn/biểu tượng/viền sáng là việc của WeaponSlot. offset_x_ratio/offset_y_ratio dịch bar
 ## khỏi vị trí cơ sở (margin trái, căn giữa dọc) — GameHud đọc khi refresh_layout.
-## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng).
+## Đặc tả nguồn: ADR 0009 (component cạnh) + ADR 0004 (component sở hữu bố cục) + ADR 0008 (chuyển tiếp export).
 ##
 ## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview bar khi mở
 ## đứng riêng; runtime không giải layout trong _ready, GameHud vẫn đẩy apply_viewport_height.

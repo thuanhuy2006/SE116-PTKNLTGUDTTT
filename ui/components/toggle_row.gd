@@ -6,7 +6,7 @@ extends HBoxContainer
 ## THỤ ĐỘNG: chỉ dựng bố cục và hiển thị trạng thái host đẩy xuống qua `set_on()`;
 ## không đọc autoload, không nối signal, không xử lý input.
 ## Scene là đặc tả: Title(Label) giãn hết phần còn lại, Button là instance nút phụ ở chế độ toggle.
-## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục) + ADR 0006 (host nối signal của control con).
+## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục) + ADR 0006 (host nối signal của control con) + ADR 0008 (export xem trước theo nhóm).
 
 @export_group("Title")
 ## Nhãn hiển thị bên trái hàng.

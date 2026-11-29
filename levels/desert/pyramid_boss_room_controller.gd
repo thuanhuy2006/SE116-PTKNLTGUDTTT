@@ -5,6 +5,9 @@ extends Node3D
 ## Foxy tiến gần ngôi mộ bên phải -> Khóa cổng vào & Ngôi Mộ -> Rung chuyển, bật mở nắp mộ
 ## -> Pharaoh Khafra trỗi dậy (Giai đoạn 1: Vua Xác Ướp 100 HP -> Giai đoạn 2: Thần Mặt Trời 130 HP)
 ## -> Sinh bình hồi máu 5 HP định kỳ mỗi 15s -> Hạ Boss mở Rương Kho Báu & Cửa Ra.
+## HUD (ADR 0003 + ADR 0005): export `hud` trỏ vào `HUD/GameHud`, nối `PharaohMummyBoss` qua
+## `HudContract`, đẩy trực tiếp tên boss, dấu giai đoạn, khiên và gợi ý lên `BossStatusBar` /
+## `Hint`, đồng thời vào nhóm `"challenge"` để `HudHost` giữ đếm ngược Quang Pháo ở `%Counter`.
 
 const S_PHARAOH_BOSS := preload("res://entities/enemies/desert/pharaoh_mummy_boss.gd")
 const S_HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
@@ -300,6 +303,8 @@ func _run_awakening_sequence() -> void:
 	fight_active = true
 	_heal_spawn_timer = 0.0
 	_bind_hud()
+	if _hud != null:
+		_hud.set_boss_shield(false)
 	_update_hud_stage_phase(1, 1)
 	if _boss != null:
 		_boss.begin_combat()
@@ -312,6 +317,7 @@ func _bind_hud() -> void:
 		return
 	_hud_bound = true
 	HudContract.bind(_hud, _boss)
+	_hud.set_boss_shield(false)
 
 
 func _on_boss_stage_changed(stage: int, _max_hp_v: float) -> void:
@@ -336,9 +342,7 @@ func _set_shield_hint(text: String) -> void:
 	if _active_shield_hint == text:
 		return
 	_active_shield_hint = text
-	if is_inside_tree() and get_tree().has_group("hud"):
-		get_tree().call_group("hud", "show_hint", text)
-	elif _hud != null:
+	if _hud != null:
 		_hud.show_hint(text)
 
 
@@ -347,9 +351,7 @@ func _clear_shield_hint() -> void:
 		return
 	var prev := _active_shield_hint
 	_active_shield_hint = ""
-	if is_inside_tree() and get_tree().has_group("hud"):
-		get_tree().call_group("hud", "hide_hint", prev)
-	elif _hud != null:
+	if _hud != null:
 		_hud.hide_hint(prev)
 
 
