@@ -1041,6 +1041,34 @@ func _section_setters() -> void:
 	check((weapon_gauge.get_node("Fill") as ColorRect).color.is_equal_approx(colors[1]),
 		"set_active_weapon(-1) → gauge fill GIỮ NGUYÊN màu")
 
+	var full_colors: Array = hud.get("weapon_full_colors")
+	check(full_colors.size() >= 4 and (full_colors[0] as Color).is_equal_approx(Color("#73B8F0"))
+		and (full_colors[1] as Color).is_equal_approx(Color("#A5D6A7"))
+		and (full_colors[2] as Color).is_equal_approx(Color("#FFD180"))
+		and (full_colors[3] as Color).is_equal_approx(Color("#CE93D8")),
+		"weapon_full_colors khớp chuẩn (Sword #73B8F0, Fan #A5D6A7, Gun #FFD180, Hammer #CE93D8)")
+	hud.call("set_weapon_resource", 20.0, 20.0)
+	var weapon_fill := weapon_gauge.get_node("Fill") as ColorRect
+	var full_color_ok := true
+	for i in 4:
+		hud.call("set_active_weapon", i)
+		if not weapon_fill.color.is_equal_approx(full_colors[i]):
+			full_color_ok = false
+			print("    - set_active_weapon(%d) tại 20/20: fill=%s != %s" % [i, weapon_fill.color, full_colors[i]])
+	check(full_color_ok, "đủ 20/20 vẫn đổi đúng màu weapon_full_colors khi chuyển 4 vũ khí")
+	hud.call("set_active_weapon", -1)
+	check(weapon_fill.color.is_equal_approx(full_colors[3]),
+		"set_active_weapon(-1) tại 20/20 → giữ nguyên full_fill_color hiện tại")
+	var orig_full: Array = full_colors.duplicate()
+	var empty_full: Array[Color] = []
+	hud.set("weapon_full_colors", empty_full)
+	hud.call("set_active_weapon", 1)
+	check(weapon_fill.color.is_equal_approx((colors[1] as Color).lightened(0.2)),
+		"weapon_full_colors rỗng → fallback lightened(0.2) trên weapon_colors[1]")
+	var restore_full: Array[Color] = []
+	restore_full.assign(orig_full)
+	hud.set("weapon_full_colors", restore_full)
+
 	hud.call("set_ultimate_charge", 100.0, 100.0)
 	check((ultimate.get_node("Fill") as ColorRect).color.is_equal_approx(Color("#FFC34A")),
 		"ultimate đầy → fill vàng sáng #FFC34A (highlight_full authored)")

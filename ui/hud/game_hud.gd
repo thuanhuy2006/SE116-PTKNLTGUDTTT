@@ -76,6 +76,12 @@ const TEXT_MARGIN_RATIO := 0.0185
 	set(v):
 		weapon_colors = v
 		_apply_active_weapon_color()
+@export var weapon_full_colors: Array[Color] = [
+	Color("#73B8F0"), Color("#A5D6A7"), Color("#FFD180"), Color("#CE93D8"),
+]:
+	set(v):
+		weapon_full_colors = v
+		_apply_active_weapon_color()
 
 ## Tham chiếu node do scene gán (plan Rule 1: "node references assigned by the scene"):
 ## .tscn gán đường dẫn indicator ngày-đêm. Script tránh literal tên node vì quét passivity
@@ -202,13 +208,19 @@ func set_active_weapon(weapon_index: int) -> void:
 	_apply_active_weapon_color()
 
 
-## Phát lại màu fill của vũ khí đang hoạt động sau khi weapon_colors đổi; -1/out-of-range
-## giữ nguyên màu fill (cùng quy tắc với set_active_weapon).
+## Phát lại màu fill và màu đầy của vũ khí đang hoạt động sau khi bảng màu đổi;
+## -1/out-of-range giữ nguyên màu hiện tại (cùng quy tắc với set_active_weapon).
 func _apply_active_weapon_color() -> void:
 	if not is_node_ready():
 		return
 	if _active_weapon_index >= 0 and _active_weapon_index < weapon_colors.size():
-		_cluster.weapon_gauge.fill_color = weapon_colors[_active_weapon_index]
+		var base_color := weapon_colors[_active_weapon_index]
+		_cluster.weapon_gauge.fill_color = base_color
+		_cluster.weapon_gauge.full_fill_color = (
+			weapon_full_colors[_active_weapon_index]
+			if _active_weapon_index < weapon_full_colors.size()
+			else base_color.lightened(0.2)
+		)
 
 
 ## Đẩy diện mạo phase vào indicator; cực tín hiệu: nguồn game phát is_night, setter nhận
