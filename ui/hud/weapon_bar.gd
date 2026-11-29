@@ -23,14 +23,14 @@ signal layout_changed
 ## đúng mặc định đó.
 const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
-@export var slot_size_ratio: float = 0.098765:
+@export var slot_size_ratio: float = 0.074074:
 	set(v):
 		if v == slot_size_ratio:
 			return
 		slot_size_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
-@export var slot_spacing_ratio: float = 0.018519:
+@export var slot_spacing_ratio: float = 0.012346:
 	set(v):
 		if v == slot_spacing_ratio:
 			return
@@ -51,7 +51,7 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 			return
 		offset_x_ratio = v
 		layout_changed.emit()
-@export var offset_y_ratio: float = 0.007716:
+@export var offset_y_ratio: float = -0.046296:
 	set(v):
 		if v == offset_y_ratio:
 			return

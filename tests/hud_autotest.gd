@@ -403,8 +403,8 @@ func _section_slot_defaults(packed: PackedScene) -> void:
 		"preview scene 64x64 (thực tế %s)" % slot.size)
 	check(slot.get("weapon_name") == "Sword", "weapon_name mặc định 'Sword'")
 	check(name_label.text == "Sword", "Name text = weapon_name 'Sword'")
-	check(name_label.get_theme_color("font_color").is_equal_approx(Color("#0F2544")),
-		"Name font_color dự phòng #0F2544")
+	check(name_label.get_theme_color("font_color").is_equal_approx(Color("#E8EDF3")),
+		"Name font_color dự phòng #E8EDF3")
 	check(slot.get("icon") == null, "icon mặc định null")
 	check(not icon.visible and name_label.visible, "không icon → Icon ẩn, Name hiện")
 	check(icon.expand_mode == TextureRect.EXPAND_IGNORE_SIZE
@@ -463,12 +463,12 @@ func _section_slot_styles_differ(packed: PackedScene) -> void:
 	check(not normal_style.border_color.is_equal_approx(active_style.border_color),
 		"border màu khác nhau: normal %s vs active %s"
 			% [normal_style.border_color, active_style.border_color])
-	check(normal_style.bg_color.is_equal_approx(Color("#C5CDD8")), "normal fill #C5CDD8")
-	check(normal_style.border_color.is_equal_approx(Color("#888888")), "normal viền #888888")
+	check(normal_style.bg_color.is_equal_approx(Color("#252628")), "normal fill #252628")
+	check(normal_style.border_color.is_equal_approx(Color("#5E646E")), "normal viền #5E646E")
 	check(normal_style.border_width_left == 2 and normal_style.border_width_top == 2
 		and normal_style.border_width_right == 2 and normal_style.border_width_bottom == 2,
 		"normal viền 2px bốn cạnh")
-	check(active_style.bg_color.is_equal_approx(Color("#E8EDF3")), "active fill #E8EDF3")
+	check(active_style.bg_color.is_equal_approx(Color("#34373C")), "active fill #34373C")
 	check(active_style.border_color.is_equal_approx(Color("#FFFFFF")), "active viền trắng #FFFFFF")
 	check(active_style.border_width_left == 2 and active_style.border_width_top == 2
 		and active_style.border_width_right == 2 and active_style.border_width_bottom == 2,
@@ -835,7 +835,7 @@ func _check_ratio_values(hud: Control, h: float, scale: float, label: String) ->
 	check(absf(cluster.size.x - 0.564815 * h) <= tol and absf(cluster.size.y - expected_avatar) <= tol,
 		label + ": cluster ≈ %.1fx%.1f (thực tế %s)" % [0.564815 * h, expected_avatar, cluster.size])
 	var slot := hud.get_node("WeaponBar").get_node("%Slots/SlotSword") as Control
-	var expected_slot := 0.098765 * h
+	var expected_slot := 0.074074 * h
 	check(absf(slot.custom_minimum_size.x - expected_slot) <= tol and absf(slot.custom_minimum_size.y - expected_slot) <= tol,
 		label + ": slot ≈ %.1f (thực tế %s)" % [expected_slot, slot.custom_minimum_size])
 	var expected_cluster_margin := 0.038580 * h
@@ -883,27 +883,50 @@ func _section_weapon_bar() -> void:
 			icons_ok = false
 	check(labels_ok, "nhãn bốn slot: Sword/Fan/Gun/Hammer")
 	check(icons_ok, "bốn slot gắn đúng SVG icon-sword/fan/gun/hammer và ẩn Name")
+	var svg_light_ok := true
+	for icon_path in icon_paths:
+		var svg_text := FileAccess.get_file_as_string(icon_path)
+		if svg_text == "" or not svg_text.contains("#E8EDF3") or svg_text.to_upper().contains("#0F2544"):
+			svg_light_ok = false
+	var gun_svg_text := FileAccess.get_file_as_string("res://assets/ui/icon-gun.svg")
+	if not gun_svg_text.contains("fill=\"#E8EDF3\"") or not gun_svg_text.contains("stroke=\"#E8EDF3\""):
+		svg_light_ok = false
+	check(svg_light_ok, "bốn SVG icon dùng màu sáng #E8EDF3 (gồm cả nét cò súng, không còn #0F2544)")
 
 	var slot0 := slots_box.get_child(0) as Control
-	check(absf(slot0.custom_minimum_size.x - 0.098765 * 1080.0) <= 1.0,
-		"canvas 1080: slot ≈ %.1f (thực tế %.2f)" % [0.098765 * 1080.0, slot0.custom_minimum_size.x])
-	check(slots_box.get_theme_constant("separation") == roundi(0.018519 * 1080.0), "canvas 1080: spacing 20")
+	var s0_normal := slot0.get("normal_style") as StyleBoxFlat
+	var s0_active := slot0.get("active_style") as StyleBoxFlat
+	check(s0_normal != null and s0_active != null
+		and s0_normal.bg_color.is_equal_approx(Color("#252628"))
+		and s0_normal.border_color.is_equal_approx(Color("#5E646E"))
+		and s0_normal.border_width_left == 2 and s0_normal.border_width_top == 2
+		and s0_normal.border_width_right == 2 and s0_normal.border_width_bottom == 2
+		and s0_active.bg_color.is_equal_approx(Color("#34373C"))
+		and s0_active.border_color.is_equal_approx(Color("#FFFFFF"))
+		and s0_active.border_width_left == 2 and s0_active.border_width_top == 2
+		and s0_active.border_width_right == 2 and s0_active.border_width_bottom == 2,
+		"WeaponBar slots dùng style tối (#252628/#5E646E normal, #34373C/#FFFFFF active, viền 2px)")
+	check(absf(slot0.custom_minimum_size.x - 0.074074 * 1080.0) <= 1.0,
+		"canvas 1080: slot ≈ %.1f (thực tế %.2f)" % [0.074074 * 1080.0, slot0.custom_minimum_size.x])
+	check(slots_box.get_theme_constant("separation") == roundi(0.012346 * 1080.0), "canvas 1080: spacing 13")
 	check(absf(bar.position.x - 0.038580 * 1080.0) <= 1.0,
 		"canvas 1080: margin trái ≈ %.1f (thực tế %.2f)" % [0.038580 * 1080.0, bar.position.x])
 	var bar_mid := bar.position.y + bar.size.y / 2.0
-	var expected_mid_1080 := 540.0 + 0.007716 * 1080.0
+	var expected_mid_1080 := 540.0 + (-0.046296) * 1080.0
 	check(absf(bar_mid - expected_mid_1080) <= 1.0,
 		"canvas 1080: bar căn giữa dọc + offset_y (midpoint %.2f vs %.2f)" % [bar_mid, expected_mid_1080])
 
 	await _set_canvas(1152, 648)
-	check(absf(slot0.custom_minimum_size.x - 64.0) <= 0.6,
-		"canvas 648: slot ≈ 64.0 (thực tế %.2f)" % slot0.custom_minimum_size.x)
-	check(slots_box.get_theme_constant("separation") == 12, "canvas 648: spacing làm tròn 12")
+	check(absf(slot0.custom_minimum_size.x - 48.0) <= 0.6,
+		"canvas 648: slot ≈ 48.0 (thực tế %.2f)" % slot0.custom_minimum_size.x)
+	check(slots_box.get_theme_constant("separation") == 8, "canvas 648: spacing làm tròn 8")
 	check(absf(bar.position.x - 25.0) <= 1.0, "canvas 648: margin trái ≈ 25 (thực tế %.2f)" % bar.position.x)
-	check(absf(bar.position.y - 183.0) <= 1.0 and absf(bar.position.y + bar.size.y - 475.0) <= 1.0,
-		"canvas 648: bar y = 183..475 (thực tế %.2f..%.2f)" % [bar.position.y, bar.position.y + bar.size.y])
+	check(absf(bar.position.y - 186.0) <= 1.0 and absf(bar.position.y + bar.size.y - 402.0) <= 1.0,
+		"canvas 648: bar y = 186..402 (thực tế %.2f..%.2f)" % [bar.position.y, bar.position.y + bar.size.y])
 	bar_mid = bar.position.y + bar.size.y / 2.0
-	check(absf(bar_mid - 329.0) <= 1.0, "canvas 648: bar midpoint %.2f vs 329" % bar_mid)
+	check(absf(bar_mid - 294.0) <= 1.0, "canvas 648: bar midpoint %.2f vs 294" % bar_mid)
+	check((slot0.get_node("Name") as Label).get_theme_font_size("font_size") == maxi(1, roundi(48.0 * 11.0 / 64.0)),
+		"canvas 648: font slot = roundi(48 × 11/64) = 8")
 
 	# Offset ratios dịch bar (refresh_layout đọc ratio mới).
 	var saved_oy: float = bar.get("offset_y_ratio")
@@ -1316,7 +1339,7 @@ func _section_anchors() -> void:
 			and absf(boss.position.y - (h - boss_margin - bh)) <= 1.0,
 			"canvas %s: boss bottom-right (thực tế %s)" % [canvas, boss.position])
 		var bar_mid := bar.position.y + bar.size.y / 2.0
-		var expected_bar_mid := h / 2.0 + 0.007716 * h
+		var expected_bar_mid := h / 2.0 + (-0.046296) * h
 		var bar_margin := 0.038580 * h
 		check(absf(bar_mid - expected_bar_mid) <= 1.0,
 			"canvas %s: bar căn giữa dọc + offset_y (midpoint %.2f vs %.1f)" % [canvas, bar_mid, expected_bar_mid])
