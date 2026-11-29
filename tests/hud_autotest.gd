@@ -207,6 +207,9 @@ func _run() -> void:
 	print("[23] Boss shield: set_shield đổi/khôi phục màu fill gauge boss")
 	await _section_boss_shield()
 
+	print("[24] Chuyển tiếp export theo nhóm trên composite HUD (ADR 0008)")
+	await _section_composite_export_forwarding()
+
 	_report_and_quit()
 
 
@@ -1672,3 +1675,290 @@ func _section_boss_shield() -> void:
 		check(false, "set_boss_shield(false) → khôi phục đúng màu authored")
 	hud.free()
 	await _set_canvas(1152, 648)
+
+
+func _exported_groups(obj: Object) -> Dictionary:
+	var groups := {}
+	var current_group := ""
+	for prop: Dictionary in obj.get_property_list():
+		var usage := int(prop["usage"])
+		if (usage & PROPERTY_USAGE_CATEGORY) != 0:
+			current_group = ""
+		elif (usage & PROPERTY_USAGE_GROUP) != 0:
+			current_group = String(prop["name"])
+		elif (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and (usage & PROPERTY_USAGE_EDITOR) != 0:
+			groups[String(prop["name"])] = current_group
+	return groups
+
+
+## ── [24] Chuyển tiếp export theo nhóm trên composite HUD (ADR 0008) ─────────────
+func _section_composite_export_forwarding() -> void:
+	print("    [24a] PlayerStatusCluster: nhóm export + đẩy live + đẩy trước _ready + giữ damage tween")
+	var cluster_packed := _checked_load(CLUSTER_SCENE)
+	if cluster_packed == null:
+		return
+	var cluster := cluster_packed.instantiate() as Control
+	root.add_child(cluster)
+	await frames(2)
+	var c_groups := _exported_groups(cluster)
+	var c_expected := {
+		"avatar_texture": "Avatar",
+		"avatar_color": "Avatar",
+		"avatar_caption": "Avatar",
+		"health_value": "HP Bar",
+		"health_max_value": "HP Bar",
+		"health_show_value": "HP Bar",
+		"health_highlight_full": "HP Bar",
+		"ultimate_value": "Ultimate Meter",
+		"ultimate_max_value": "Ultimate Meter",
+		"ultimate_show_value": "Ultimate Meter",
+		"ultimate_highlight_full": "Ultimate Meter",
+		"weapon_value": "Weapon Gauge",
+		"weapon_max_value": "Weapon Gauge",
+		"weapon_show_value": "Weapon Gauge",
+		"weapon_highlight_full": "Weapon Gauge",
+	}
+	var c_group_ok := true
+	for prop_name: String in c_expected:
+		if c_groups.get(prop_name, null) != c_expected[prop_name]:
+			c_group_ok = false
+			print("    - PlayerStatusCluster: '%s' ở nhóm '%s' thay vì '%s'"
+				% [prop_name, str(c_groups.get(prop_name, "<thiếu>")), c_expected[prop_name]])
+	check(c_group_ok, "PlayerStatusCluster đủ 15 export chia đúng 4 nhóm (Avatar / HP Bar / Ultimate Meter / Weapon Gauge)")
+
+	var avatar := cluster.get_node("%Avatar") as Control
+	var h_bar := cluster.get("health_bar") as Control
+	var u_bar := cluster.get("ultimate_meter") as Control
+	var w_bar := cluster.get("weapon_gauge") as Control
+	cluster.set("avatar_caption", "Scout")
+	cluster.set("avatar_color", Color("#112233"))
+	var av_circle_style := (avatar.get_node("ApertureClip/Circle") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+	check((avatar.get_node("ApertureClip/Caption") as Label).text == "Scout"
+		and av_circle_style != null and av_circle_style.bg_color.is_equal_approx(Color("#112233")),
+		"PlayerStatusCluster: avatar_caption và avatar_color đẩy live vào Avatar không cần apply_viewport_height")
+
+	cluster.set("health_value", 60.0)
+	cluster.set("health_max_value", 120.0)
+	cluster.set("health_show_value", false)
+	cluster.set("health_highlight_full", true)
+	check(h_bar.get("value") == 60.0 and h_bar.get("max_value") == 120.0
+		and (h_bar.get_node("Value") as Label).text == "60 / 120"
+		and not (h_bar.get_node("Value") as Label).visible
+		and h_bar.get("highlight_full") == true
+		and (h_bar.get_node("DamageFill") as ColorRect).size.x <= 0.5
+		and h_bar.get("enable_damage_animation") == true,
+		"PlayerStatusCluster: nhóm HP Bar đẩy live vào HealthBar mà không kích hoạt DamageFill và vẫn giữ enable_damage_animation")
+
+	cluster.set("ultimate_value", 100.0)
+	check(u_bar.get("value") == 100.0
+		and (u_bar.get_node("Value") as Label).text == "100 / 100"
+		and (u_bar.get_node("Fill") as ColorRect).color.is_equal_approx(u_bar.get("full_fill_color") as Color),
+		"PlayerStatusCluster: ultimate_value = 100 đẩy live và tô sáng full_fill_color")
+
+	cluster.set("weapon_value", 10.0)
+	cluster.set("weapon_max_value", 25.0)
+	check(w_bar.get("value") == 10.0 and w_bar.get("max_value") == 25.0
+		and (w_bar.get_node("Value") as Label).text == "10 / 25"
+		and (w_bar.get_node("Fill") as ColorRect).color.is_equal_approx(w_bar.get("fill_color") as Color),
+		"PlayerStatusCluster: nhóm Weapon Gauge đẩy live 10/25 vào WeaponGauge")
+	cluster.free()
+
+	var cluster2 := cluster_packed.instantiate() as Control
+	cluster2.set("health_value", 45.0)
+	cluster2.set("ultimate_value", 50.0)
+	cluster2.set("weapon_value", 5.0)
+	root.add_child(cluster2)
+	await frames(2)
+	var h_bar2 := cluster2.get("health_bar") as Control
+	var u_bar2 := cluster2.get("ultimate_meter") as Control
+	var w_bar2 := cluster2.get("weapon_gauge") as Control
+	check((h_bar2.get_node("Value") as Label).text == "45 / 100"
+		and (u_bar2.get_node("Value") as Label).text == "50 / 100"
+		and (w_bar2.get_node("Value") as Label).text == "5 / 20"
+		and (h_bar2.get_node("DamageFill") as ColorRect).size.x <= 0.5,
+		"PlayerStatusCluster: đặt export trước _ready đồng bộ cả 3 gauge khi vào cây (DamageFill không bật)")
+	h_bar2.call("set_value", 20.0, 100.0)
+	check((h_bar2.get_node("DamageFill") as ColorRect).size.x > 1.0,
+		"PlayerStatusCluster: set_value runtime trên HealthBar vẫn chạy DamageFill bình thường")
+	cluster2.free()
+
+	print("    [24b] WeaponBar: nhóm Slots + 4 nhóm Slot Sword/Fan/Gun/Hammer + đẩy live và trước _ready")
+	var bar_packed := _checked_load(BAR_SCENE)
+	if bar_packed == null:
+		return
+	var bar := bar_packed.instantiate() as Control
+	root.add_child(bar)
+	await frames(2)
+	var b_groups := _exported_groups(bar)
+	var b_expected := {
+		"active_weapon_index": "Slots",
+		"slot_normal_style": "Slots",
+		"slot_active_style": "Slots",
+		"sword_weapon_name": "Slot Sword",
+		"sword_icon": "Slot Sword",
+		"fan_weapon_name": "Slot Fan",
+		"fan_icon": "Slot Fan",
+		"gun_weapon_name": "Slot Gun",
+		"gun_icon": "Slot Gun",
+		"hammer_weapon_name": "Slot Hammer",
+		"hammer_icon": "Slot Hammer",
+	}
+	var b_group_ok := true
+	for prop_name: String in b_expected:
+		if b_groups.get(prop_name, null) != b_expected[prop_name]:
+			b_group_ok = false
+			print("    - WeaponBar: '%s' ở nhóm '%s' thay vì '%s'"
+				% [prop_name, str(b_groups.get(prop_name, "<thiếu>")), b_expected[prop_name]])
+	check(b_group_ok, "WeaponBar đủ 11 export chia đúng 5 nhóm (Slots + 4 Slot)")
+	check(bar.get("active_weapon_index") == 0
+		and bar.get("slot_normal_style") != null and bar.get("slot_active_style") != null
+		and bar.get("sword_icon") != null and bar.get("fan_icon") != null
+		and bar.get("gun_icon") != null and bar.get("hammer_icon") != null,
+		"WeaponBar mặc định authored khớp 4 icon, 2 style và active_weapon_index = 0")
+
+	var slots_box := bar.get_node("%Slots") as VBoxContainer
+	var slot_sword := slots_box.get_child(0) as Control
+	var slot_fan := slots_box.get_child(1) as Control
+	var slot_gun := slots_box.get_child(2) as Control
+	var slot_hammer := slots_box.get_child(3) as Control
+	bar.set("active_weapon_index", 2)
+	check(_is_slot_active(slot_gun) and not _is_slot_active(slot_sword)
+		and not _is_slot_active(slot_fan) and not _is_slot_active(slot_hammer),
+		"WeaponBar: active_weapon_index = 2 làm sáng duy nhất SlotGun")
+	bar.set("fan_weapon_name", "Quat")
+	bar.set("fan_icon", null)
+	check((slot_fan.get_node("Name") as Label).visible
+		and (slot_fan.get_node("Name") as Label).text == "Quat"
+		and not (slot_fan.get_node("Icon") as TextureRect).visible,
+		"WeaponBar: fan_weapon_name + fan_icon = null đẩy live xuống SlotFan")
+	var custom_normal := StyleBoxFlat.new()
+	custom_normal.bg_color = Color(0.1, 0.2, 0.3)
+	var custom_active := StyleBoxFlat.new()
+	custom_active.bg_color = Color(0.9, 0.8, 0.1)
+	bar.set("slot_normal_style", custom_normal)
+	bar.set("slot_active_style", custom_active)
+	var styles_propagated := true
+	for slot_item: Control in [slot_sword, slot_fan, slot_gun, slot_hammer]:
+		if slot_item.get("normal_style") != custom_normal or slot_item.get("active_style") != custom_active:
+			styles_propagated = false
+	check(styles_propagated
+		and slot_gun.get_theme_stylebox("panel") == custom_active
+		and slot_sword.get_theme_stylebox("panel") == custom_normal,
+		"WeaponBar: slot_normal_style / slot_active_style đẩy live tới cả 4 slot")
+	bar.free()
+
+	var bar2 := bar_packed.instantiate() as Control
+	bar2.set("active_weapon_index", 3)
+	bar2.set("hammer_weapon_name", "Bua")
+	bar2.set("hammer_icon", null)
+	root.add_child(bar2)
+	await frames(2)
+	var slot_hammer2 := bar2.get_node("%Slots").get_child(3) as Control
+	check(_is_slot_active(slot_hammer2)
+		and (slot_hammer2.get_node("Name") as Label).visible
+		and (slot_hammer2.get_node("Name") as Label).text == "Bua",
+		"WeaponBar: đặt export trước _ready đồng bộ đúng slot sáng và nhãn dự phòng")
+	bar2.free()
+
+	print("    [24c] BossStatusBar: nhóm Gauge + Boss State + đẩy live và trước _ready")
+	var boss_packed := _checked_load(BOSS_SCENE)
+	if boss_packed == null:
+		return
+	var boss := boss_packed.instantiate() as Control
+	root.add_child(boss)
+	await frames(2)
+	var boss_groups := _exported_groups(boss)
+	var boss_expected := {
+		"value": "Gauge",
+		"max_value": "Gauge",
+		"show_value": "Gauge",
+		"highlight_full": "Gauge",
+		"shielded": "Boss State",
+		"boss_title": "Boss State",
+		"stage_count": "Boss State",
+		"current_stage": "Boss State",
+	}
+	var boss_group_ok := true
+	for prop_name: String in boss_expected:
+		if boss_groups.get(prop_name, null) != boss_expected[prop_name]:
+			boss_group_ok = false
+			print("    - BossStatusBar: '%s' ở nhóm '%s' thay vì '%s'"
+				% [prop_name, str(boss_groups.get(prop_name, "<thiếu>")), boss_expected[prop_name]])
+	check(boss_group_ok, "BossStatusBar đủ 8 export chính chia đúng nhóm Gauge và Boss State")
+
+	var boss_gauge := boss.get_node("%Gauge") as Control
+	var boss_fill := boss_gauge.get_node("Fill") as ColorRect
+	var boss_shield_color: Color = boss.get("shield_fill_color")
+	boss.set("value", 40.0)
+	boss.set("max_value", 80.0)
+	boss.set("show_value", false)
+	boss.set("highlight_full", true)
+	check(boss_gauge.get("value") == 40.0 and boss_gauge.get("max_value") == 80.0
+		and (boss_gauge.get_node("Value") as Label).text == "40 / 80"
+		and not (boss_gauge.get_node("Value") as Label).visible
+		and boss_gauge.get("highlight_full") == true
+		and (boss_gauge.get_node("DamageFill") as ColorRect).size.x <= 0.5
+		and boss_gauge.get("enable_damage_animation") == true,
+		"BossStatusBar: nhóm Gauge đẩy live vào Gauge không kích hoạt DamageFill")
+	boss.set("shielded", true)
+	check(boss_fill.color.is_equal_approx(boss_shield_color), "BossStatusBar: shielded = true đẩy màu khiên")
+	boss.set("shielded", false)
+	check(boss_fill.color.is_equal_approx(Color("#EB3434")), "BossStatusBar: shielded = false khôi phục #EB3434")
+	boss.set("boss_title", "ELDERROOT")
+	boss.set("stage_count", 3)
+	boss.set("current_stage", 2)
+	check((boss.get_node("%Title") as Label).visible
+		and (boss.get_node("%Title") as Label).text == "ELDERROOT"
+		and (boss.get_node("%StagePips") as HBoxContainer).visible,
+		"BossStatusBar: boss_title / stage_count / current_stage đẩy live")
+	boss.free()
+
+	var boss2 := boss_packed.instantiate() as Control
+	boss2.set("value", 25.0)
+	boss2.set("max_value", 50.0)
+	boss2.set("shielded", true)
+	boss2.set("boss_title", "KHAFRA")
+	boss2.set("stage_count", 2)
+	boss2.set("current_stage", 1)
+	root.add_child(boss2)
+	await frames(2)
+	var boss2_gauge := boss2.get_node("%Gauge") as Control
+	var boss2_fill := boss2_gauge.get_node("Fill") as ColorRect
+	check((boss2_gauge.get_node("Value") as Label).text == "25 / 50"
+		and boss2_fill.color.is_equal_approx(boss2.get("shield_fill_color") as Color)
+		and (boss2.get_node("%Title") as Label).text == "KHAFRA"
+		and (boss2.get_node("%StagePips") as HBoxContainer).visible,
+		"BossStatusBar: đặt export trước _ready đồng bộ gauge, màu khiên, title và pips")
+	boss2.call("set_shield", false)
+	check(boss2_fill.color.is_equal_approx(Color("#EB3434")),
+		"BossStatusBar: set_shield(false) sau khi khởi tạo shielded = true khôi phục #EB3434")
+	boss2.free()
+
+	print("    [24d] Ranh giới ADR 0008: GameHud và HudHost không chuyển tiếp export của component con")
+	var hud_packed := _checked_load(HUD_SCENE)
+	var host_script: Script = load("res://ui/hud/hud_host.gd")
+	if hud_packed == null or host_script == null:
+		return
+	var hud := hud_packed.instantiate() as Control
+	var host: Node = host_script.new()
+	var forbidden_forwarded: Array[String] = [
+		"health_value", "health_max_value", "health_show_value", "health_highlight_full",
+		"ultimate_value", "ultimate_max_value", "ultimate_show_value", "ultimate_highlight_full",
+		"weapon_value", "weapon_max_value", "weapon_show_value", "weapon_highlight_full",
+		"active_weapon_index", "slot_normal_style", "slot_active_style",
+		"sword_weapon_name", "sword_icon", "fan_weapon_name", "fan_icon",
+		"gun_weapon_name", "gun_icon", "hammer_weapon_name", "hammer_icon",
+		"boss_title", "stage_count", "current_stage", "shielded",
+		"avatar_texture", "avatar_color", "avatar_caption",
+		"value", "max_value", "show_value", "highlight_full",
+	]
+	var hud_groups := _exported_groups(hud)
+	var host_groups := _exported_groups(host)
+	var boundary_ok := true
+	for key: String in forbidden_forwarded:
+		if hud_groups.has(key) or host_groups.has(key):
+			boundary_ok = false
+			print("    - Vi phạm ranh giới ADR 0008: '%s' rò rỉ ra GameHud/HudHost" % key)
+	check(boundary_ok, "GameHud và HudHost không lộ export chuyển tiếp từ component con")
+	hud.free()
+	host.free()

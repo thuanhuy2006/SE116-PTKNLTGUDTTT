@@ -30,18 +30,6 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		avatar_diameter_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
-@export var avatar_texture: Texture2D = null:
-	set(v):
-		avatar_texture = v
-		_reapply_layout()
-@export var avatar_color: Color = Color("#E8A0BF"):
-	set(v):
-		avatar_color = v
-		_reapply_layout()
-@export var avatar_caption: String = "Foxy":
-	set(v):
-		avatar_caption = v
-		_reapply_layout()
 ## Độ dịch đỉnh cột thanh xuống từ mép trên cụm (27 / 648).
 @export var column_top_offset_ratio: float = 0.041667:
 	set(v):
@@ -128,7 +116,92 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		if not is_node_ready():
 			return # lúc nạp scene: @onready sẽ giải sau _ready
 		_health_bar = _resolve_health_bar()
+		_apply_health_gauge()
 		_reapply_layout()
+
+@export_group("Avatar")
+## Ảnh đại diện trong khung tròn; rỗng thì dùng màu nền dự phòng và caption.
+@export var avatar_texture: Texture2D = null:
+	set(v):
+		avatar_texture = v
+		_apply_avatar()
+## Màu nền dự phòng cho đĩa avatar khi chưa có ảnh.
+@export var avatar_color: Color = Color("#E8A0BF"):
+	set(v):
+		avatar_color = v
+		_apply_avatar()
+## Chữ dự phòng trên đĩa avatar khi chưa có ảnh.
+@export var avatar_caption: String = "Foxy":
+	set(v):
+		avatar_caption = v
+		_apply_avatar()
+
+@export_group("HP Bar")
+## Giá trị xem trước của thanh sinh lực ở thanh trên cùng.
+@export var health_value: float = 100.0:
+	set(v):
+		health_value = v
+		_apply_health_gauge()
+## Mức tối đa xem trước của thanh sinh lực.
+@export var health_max_value: float = 100.0:
+	set(v):
+		health_max_value = v
+		_apply_health_gauge()
+## Hiện hay ẩn nhãn số trên thanh sinh lực.
+@export var health_show_value: bool = true:
+	set(v):
+		health_show_value = v
+		_apply_health_gauge()
+## Tô sáng thanh sinh lực khi đạt đầy mức tối đa.
+@export var health_highlight_full: bool = false:
+	set(v):
+		health_highlight_full = v
+		_apply_health_gauge()
+
+@export_group("Ultimate Meter")
+## Giá trị xem trước của thanh năng lượng tối thượng.
+@export var ultimate_value: float = 0.0:
+	set(v):
+		ultimate_value = v
+		_apply_ultimate_gauge()
+## Mức tối đa xem trước của thanh năng lượng tối thượng.
+@export var ultimate_max_value: float = 100.0:
+	set(v):
+		ultimate_max_value = v
+		_apply_ultimate_gauge()
+## Hiện hay ẩn nhãn số trên thanh năng lượng tối thượng.
+@export var ultimate_show_value: bool = true:
+	set(v):
+		ultimate_show_value = v
+		_apply_ultimate_gauge()
+## Tô sáng thanh năng lượng tối thượng khi nạp đầy.
+@export var ultimate_highlight_full: bool = true:
+	set(v):
+		ultimate_highlight_full = v
+		_apply_ultimate_gauge()
+
+@export_group("Weapon Gauge")
+## Giá trị xem trước của thanh tài nguyên vũ khí.
+@export var weapon_value: float = 20.0:
+	set(v):
+		weapon_value = v
+		_apply_weapon_gauge()
+## Mức tối đa xem trước của thanh tài nguyên vũ khí.
+@export var weapon_max_value: float = 20.0:
+	set(v):
+		weapon_max_value = v
+		_apply_weapon_gauge()
+## Hiện hay ẩn nhãn số trên thanh tài nguyên vũ khí.
+@export var weapon_show_value: bool = true:
+	set(v):
+		weapon_show_value = v
+		_apply_weapon_gauge()
+## Tô sáng thanh tài nguyên vũ khí khi đầy.
+@export var weapon_highlight_full: bool = true:
+	set(v):
+		weapon_highlight_full = v
+		_apply_weapon_gauge()
+@export_group("")
 
 ## Chiều cao viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
 var _viewport_height := 0.0
@@ -156,6 +229,10 @@ var weapon_gauge: GaugeWidget:
 ## Chỉ trong editor: seed chiều cao canvas cơ sở cho preview khi mở scene đứng riêng.
 ## Runtime KHÔNG giải layout trong _ready — GameHud đẩy apply_viewport_height.
 func _ready() -> void:
+	_apply_avatar()
+	_apply_health_gauge()
+	_apply_ultimate_gauge()
+	_apply_weapon_gauge()
 	if Engine.is_editor_hint():
 		apply_viewport_height(float(ProjectSettings.get_setting(VIEWPORT_HEIGHT_SETTING)))
 
@@ -179,9 +256,7 @@ func apply_viewport_height(h: float) -> void:
 	var col_w := maxf(hw, maxf(uw, ww))
 	var col_h := hh + uh + wh + 2.0 * float(spacing)
 	_avatar.diameter = d
-	_avatar.texture = avatar_texture
-	_avatar.fallback_color = avatar_color
-	_avatar.caption = avatar_caption
+	_apply_avatar()
 	_avatar.position = Vector2.ZERO
 	_avatar.size = Vector2.ONE * d
 	_column.add_theme_constant_override("separation", spacing)
@@ -221,3 +296,36 @@ func _reapply_layout() -> void:
 	if not is_node_ready() or _viewport_height <= 0.0:
 		return
 	apply_viewport_height(_viewport_height)
+
+
+## Đẩy ảnh, màu nền và caption xuống CircularFrameWidget Avatar.
+func _apply_avatar() -> void:
+	if not is_node_ready() or _avatar == null:
+		return
+	_avatar.texture = avatar_texture
+	_avatar.fallback_color = avatar_color
+	_avatar.caption = avatar_caption
+
+
+func _apply_health_gauge() -> void:
+	_apply_gauge_state(_health_bar, health_value, health_max_value, health_show_value, health_highlight_full)
+
+
+func _apply_ultimate_gauge() -> void:
+	_apply_gauge_state(_ultimate_meter, ultimate_value, ultimate_max_value, ultimate_show_value, ultimate_highlight_full)
+
+
+func _apply_weapon_gauge() -> void:
+	_apply_gauge_state(_weapon_gauge, weapon_value, weapon_max_value, weapon_show_value, weapon_highlight_full)
+
+
+## Đồng bộ trạng thái xem trước xuống một GaugeWidget mà không kích hoạt hoạt ảnh mất máu.
+func _apply_gauge_state(gauge: GaugeWidget, val: float, max_val: float, show_val: bool, hl_full: bool) -> void:
+	if not is_node_ready() or gauge == null:
+		return
+	gauge.show_value = show_val
+	gauge.highlight_full = hl_full
+	var prev_anim := gauge.enable_damage_animation
+	gauge.enable_damage_animation = false
+	gauge.set_value(val, max_val)
+	gauge.enable_damage_animation = prev_anim

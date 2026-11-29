@@ -30,6 +30,12 @@ offset_right = 47.99995
 offset_bottom = 215.9998
 mouse_filter = 2
 script = ExtResource("1_bar")
+slot_normal_style = SubResource("StyleBoxFlat_bar_normal")
+slot_active_style = SubResource("StyleBoxFlat_bar_active")
+sword_icon = ExtResource("3_sword")
+fan_icon = ExtResource("4_fan")
+gun_icon = ExtResource("5_gun")
+hammer_icon = ExtResource("6_hammer")
 
 [node name="Slots" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

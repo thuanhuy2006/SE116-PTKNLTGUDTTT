@@ -42,9 +42,9 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/components/toggle_row.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/components/menu_notice.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/options/keybind_row.gd", "connects": 0, "tool": true},
-	{"path": "res://ui/title/title_menu.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/title/title_menu.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/title/confirm_overlay.gd", "connects": 0, "tool": false},
-	{"path": "res://ui/options/options_panel.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/options/options_panel.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/options/keybind_overlay.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/level_select/level_tile.gd", "connects": 0, "tool": false},
 ]
@@ -548,6 +548,174 @@ func _run() -> void:
 	check(btn16.has_theme_font_size_override("font_size"), "có theme override font_size cho nhãn preview")
 	btn16.free()
 
+	print("[Check 17] Chuyển tiếp export theo nhóm trên composite menu và ranh giới màn hình (ADR 0008)")
+	await _check_composite_export_forwarding()
+
 	base_button.free()
 	menu.free()
 	_report_and_quit()
+
+
+func _exported_groups(obj: Object) -> Dictionary:
+	var groups := {}
+	var current_group := ""
+	for prop: Dictionary in obj.get_property_list():
+		var usage := int(prop["usage"])
+		if (usage & PROPERTY_USAGE_CATEGORY) != 0:
+			current_group = ""
+		elif (usage & PROPERTY_USAGE_GROUP) != 0:
+			current_group = String(prop["name"])
+		elif (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and (usage & PROPERTY_USAGE_EDITOR) != 0:
+			groups[String(prop["name"])] = current_group
+	return groups
+
+
+func _check_composite_export_forwarding() -> void:
+	var packed_panel := load("res://ui/options/options_panel.tscn") as PackedScene
+	var packed_toggle := load("res://ui/components/toggle_row.tscn") as PackedScene
+	var packed_keybind := load("res://ui/options/keybind_row.tscn") as PackedScene
+	var packed_slider := load("res://ui/components/labeled_slider.tscn") as PackedScene
+	check(all_valid([packed_panel, packed_toggle, packed_keybind, packed_slider]),
+		"load được bốn scene composite menu")
+	if not all_valid([packed_panel, packed_toggle, packed_keybind, packed_slider]):
+		return
+
+	var panel := packed_panel.instantiate() as Control
+	var toggle_row := packed_toggle.instantiate() as Control
+	var keybind_row := packed_keybind.instantiate() as Control
+	var slider_row := packed_slider.instantiate() as Control
+	root.add_child(panel)
+	root.add_child(toggle_row)
+	root.add_child(keybind_row)
+	root.add_child(slider_row)
+	await frames(2)
+
+	var p_groups := _exported_groups(panel)
+	check(p_groups.get("music_value", "") == "Music"
+		and p_groups.get("sfx_value", "") == "Sfx"
+		and p_groups.get("shake_value", "") == "Shake"
+		and p_groups.get("fullscreen_on", "") == "Fullscreen",
+		"OptionsPanel phân nhóm Music / Sfx / Shake / Fullscreen")
+
+	var t_groups := _exported_groups(toggle_row)
+	check(t_groups.get("title", "") == "Title"
+		and t_groups.get("on", "") == "Button"
+		and t_groups.get("text_on", "") == "Button"
+		and t_groups.get("text_off", "") == "Button",
+		"ToggleRow phân nhóm Title và Button (on / text_on / text_off)")
+
+	var k_groups := _exported_groups(keybind_row)
+	check(k_groups.get("title", "") == "Title"
+		and k_groups.get("binding_text", "") == "Key Button",
+		"KeybindRow phân nhóm Title và Key Button (binding_text)")
+
+	var s_groups := _exported_groups(slider_row)
+	check(s_groups.get("title", "") == "Title"
+		and s_groups.get("value", "") == "Slider",
+		"LabeledSlider phân nhóm Title và Slider")
+
+	var m_groups := _exported_groups(menu)
+	check(m_groups.get("button_spacing", "") == "Button Column"
+		and m_groups.get("button_size", "") == "Button Column",
+		"TitleMenu phân nhóm Button Column (button_spacing / button_size)")
+
+	# Kiểm chứng lan truyền đa tầng trên OptionsPanel và im lặng signal tương tác.
+	var signal_hits := [0]
+	var count_cb := func(_v: Variant) -> void: signal_hits[0] += 1
+	var p_music := panel.get("music") as Control
+	var p_sfx := panel.get("sfx") as Control
+	var p_shake := panel.get("shake") as Control
+	var p_full := panel.get("fullscreen") as Control
+	var p_music_slider := p_music.get("slider") as HSlider
+	var p_sfx_slider := p_sfx.get("slider") as HSlider
+	var p_shake_slider := p_shake.get("slider") as HSlider
+	var p_full_btn := p_full.get("button") as Button
+	p_music_slider.value_changed.connect(count_cb)
+	p_sfx_slider.value_changed.connect(count_cb)
+	p_shake_slider.value_changed.connect(count_cb)
+	p_full_btn.toggled.connect(count_cb)
+
+	panel.set("music_value", 35.0)
+	panel.set("sfx_value", 45.0)
+	panel.set("shake_value", 60.0)
+	panel.set("fullscreen_on", true)
+	check(is_equal_approx(p_music_slider.value, 35.0)
+		and (p_music.get_node("Head/Value") as Label).text == "35%"
+		and is_equal_approx(p_sfx_slider.value, 45.0)
+		and is_equal_approx(p_shake_slider.value, 60.0)
+		and p_full.get("on") == true
+		and p_full_btn.button_pressed == true
+		and p_full_btn.text == "Bật"
+		and signal_hits[0] == 0,
+		"OptionsPanel: sửa export đẩy live đa tầng tới slider và ToggleRow không phát signal (%d lần)" % signal_hits[0])
+
+	panel.free()
+	toggle_row.free()
+	slider_row.free()
+
+	# Đặt trước _ready cho OptionsPanel.
+	var panel_pre := packed_panel.instantiate() as Control
+	panel_pre.set("music_value", 25.0)
+	panel_pre.set("fullscreen_on", true)
+	root.add_child(panel_pre)
+	await frames(2)
+	var pre_music := panel_pre.get("music") as Control
+	var pre_full := panel_pre.get("fullscreen") as Control
+	check((pre_music.get_node("Head/Value") as Label).text == "25%"
+		and (pre_music.get("slider") as HSlider).value == 25.0
+		and (pre_full.get("button") as Button).button_pressed == true
+		and (pre_full.get("button") as Button).text == "Bật",
+		"OptionsPanel: đặt export trước _ready đồng bộ slider và ToggleRow khi vào cây")
+	panel_pre.free()
+
+	# KeybindRow: đẩy live và đặt trước _ready.
+	keybind_row.set("binding_text", "Space")
+	check((keybind_row.get("button") as Button).text == "Space",
+		"KeybindRow: binding_text đẩy live tới KeyButton")
+	keybind_row.free()
+
+	var kb_pre := packed_keybind.instantiate() as Control
+	kb_pre.set("binding_text", "K")
+	root.add_child(kb_pre)
+	await frames(2)
+	check((kb_pre.get("button") as Button).text == "K",
+		"KeybindRow: đặt binding_text trước _ready đồng bộ KeyButton khi vào cây")
+	kb_pre.free()
+
+	# TitleMenu: layout export đẩy live và khôi phục nguyên trạng.
+	menu.set("button_spacing", 20)
+	menu.set("button_size", Vector2(320, 64))
+	var menu_size_ok := true
+	for b in buttons:
+		if not b.custom_minimum_size.is_equal_approx(Vector2(320, 64)):
+			menu_size_ok = false
+	check(column.get_theme_constant("separation") == 20 and menu_size_ok,
+		"TitleMenu: button_spacing và button_size đẩy live xuống ButtonColumn")
+	menu.set("button_spacing", 14)
+	menu.set("button_size", Vector2(300, 58))
+
+	# Ranh giới ADR 0008: các màn hình và overlay không chuyển tiếp export của component con.
+	var forbidden_menu_exports: Array[String] = [
+		"music_value", "sfx_value", "shake_value", "fullscreen_on",
+		"on", "binding_text", "button_spacing", "button_size",
+	]
+	for host_scene_path: String in [
+		"res://ui/title/title_screen.tscn",
+		"res://ui/level_select/level_select.tscn",
+		"res://ui/options/options_screen.tscn",
+		"res://ui/title/confirm_overlay.tscn",
+		"res://ui/options/keybind_overlay.tscn",
+	]:
+		var packed_host := load(host_scene_path) as PackedScene
+		var inst := packed_host.instantiate() if packed_host != null else null
+		check(inst != null, "instantiate được %s để kiểm tra ranh giới" % host_scene_path.get_file())
+		if inst == null:
+			continue
+		var h_groups := _exported_groups(inst)
+		var host_clean := true
+		for k: String in forbidden_menu_exports:
+			if h_groups.has(k):
+				host_clean = false
+				print("    - %s lộ export '%s'" % [host_scene_path.get_file(), k])
+		check(host_clean, "%s không lộ export chuyển tiếp từ component con" % host_scene_path.get_file())
+		inst.free()

@@ -10,11 +10,21 @@ extends HBoxContainer
 
 ## Hành động của bảng phím mà hàng này hiển thị.
 @export var action: StringName = &""
+
+@export_group("Title")
 ## Nhãn hiển thị bên trái hàng.
 @export var title := "":
 	set(new_title):
 		title = new_title
 		_apply_title()
+
+@export_group("Key Button")
+## Chữ phím xem trước trong editor và giá trị hiển thị trên nút phím.
+@export var binding_text: String = "":
+	set(new_text):
+		binding_text = new_text
+		_apply_binding()
+@export_group("")
 
 @onready var button: TexturedActionButton = $KeyButton
 @onready var _title: Label = $Title
@@ -22,14 +32,21 @@ extends HBoxContainer
 
 func _ready() -> void:
 	_apply_title()
+	_apply_binding()
 
 
 ## Đặt chữ phím hiển thị trên nút (host đọc giá trị hiện tại và truyền vào).
 func set_binding(text: String) -> void:
-	button.text = text
+	binding_text = text
 
 
 func _apply_title() -> void:
 	if not is_node_ready():
 		return
 	_title.text = title
+
+
+func _apply_binding() -> void:
+	if not is_node_ready():
+		return
+	button.text = binding_text

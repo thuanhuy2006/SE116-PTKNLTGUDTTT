@@ -103,11 +103,40 @@ const RAIL_BOTTOM_RATIO := 62.0 / 136.0
 		_apply_frame_texture()
 		_reapply_layout()
 
+@export_group("Gauge")
+## Giá trị xem trước hiện tại của thanh máu boss.
+@export var value: float = 100.0:
+	set(v):
+		value = v
+		_apply_gauge_state()
+## Giá trị tối đa xem trước của thanh máu boss.
+@export var max_value: float = 100.0:
+	set(v):
+		max_value = v
+		_apply_gauge_state()
+## Hiện hay ẩn nhãn số trên thanh máu boss.
+@export var show_value: bool = true:
+	set(v):
+		show_value = v
+		_apply_gauge_state()
+## Tô sáng thanh máu boss khi đạt đầy mức tối đa.
+@export var highlight_full: bool = false:
+	set(v):
+		highlight_full = v
+		_apply_gauge_state()
+
+@export_group("Boss State")
+## Trạng thái khiên xem trước trong editor và lúc khởi tạo; đổi màu thanh sang shield_fill_color.
+@export var shielded: bool = false:
+	set(v):
+		shielded = v
+		_apply_shield()
+
 ## Màu fill khi boss đang khiên (không nhận sát thương): parity legacy `set_boss_shield`.
 @export var shield_fill_color: Color = Color(0.55, 0.6, 0.65):
 	set(v):
 		shield_fill_color = v
-		if _shielded and _gauge != null:
+		if _shield_applied and _gauge != null:
 			_gauge.fill_color = v
 
 ## Tên boss hiển thị thụ động ở rãnh trên bên trái đầu lâu; rỗng thì ẩn.
@@ -152,12 +181,13 @@ const RAIL_BOTTOM_RATIO := 62.0 / 136.0
 	set(v):
 		stage_inactive_border_color = v
 		_apply_stage_pips()
+@export_group("")
 
 ## Kích thước viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
 var _viewport_size := Vector2.ZERO
 
-## Trạng thái khiên hiện tại (true = fill gauge đang mang màu shield).
-var _shielded := false
+## Trạng thái khiên đã áp dụng vào Gauge (true = fill gauge đang mang màu shield).
+var _shield_applied := false
 ## Màu fill authored của gauge ghi nhớ lúc bật khiên để khôi phục đúng lúc tắt.
 var _shield_restore := Color()
 
@@ -171,6 +201,8 @@ var _shield_restore := Color()
 ## visible — root phải giữ trạng thái ẩn đã authored.
 func _ready() -> void:
 	_apply_frame_texture()
+	_apply_gauge_state()
+	_apply_shield()
 	_apply_title()
 	_apply_stage_pips()
 	if Engine.is_editor_hint():
@@ -324,10 +356,29 @@ func set_stages(current: int, total: int) -> void:
 ## màu "thường" không phải hằng script, nguồn sự thật là export fill_color của gauge (ADR 0004).
 ## Idempotent: gọi lại với cùng trạng thái không đụng gì.
 func set_shield(on: bool) -> void:
-	if on == _shielded:
+	shielded = on
+
+
+## Đồng bộ trạng thái xem trước xuống Gauge con mà không kích hoạt hoạt ảnh mất máu.
+func _apply_gauge_state() -> void:
+	if not is_node_ready() or _gauge == null:
 		return
-	_shielded = on
-	if on:
+	_gauge.show_value = show_value
+	_gauge.highlight_full = highlight_full
+	var prev_anim := _gauge.enable_damage_animation
+	_gauge.enable_damage_animation = false
+	_gauge.set_value(value, max_value)
+	_gauge.enable_damage_animation = prev_anim
+
+
+## Áp dụng hoặc khôi phục màu fill theo trạng thái khiên đang lưu trong shielded.
+func _apply_shield() -> void:
+	if not is_node_ready() or _gauge == null:
+		return
+	if shielded == _shield_applied:
+		return
+	_shield_applied = shielded
+	if shielded:
 		_shield_restore = _gauge.fill_color
 		_gauge.fill_color = shield_fill_color
 	else:

@@ -324,6 +324,110 @@ func _check_no_connections() -> void:
 			"%s: không có section [connection]" % path.get_file())
 
 
+func _exported_groups(obj: Object) -> Dictionary:
+	var groups := {}
+	var current_group := ""
+	for prop: Dictionary in obj.get_property_list():
+		var usage := int(prop["usage"])
+		if (usage & PROPERTY_USAGE_CATEGORY) != 0:
+			current_group = ""
+		elif (usage & PROPERTY_USAGE_GROUP) != 0:
+			current_group = String(prop["name"])
+		elif (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and (usage & PROPERTY_USAGE_EDITOR) != 0:
+			groups[String(prop["name"])] = current_group
+	return groups
+
+
+## Khớp export nguồn gốc của composite với node con authored (0 diff khi lưu editor) + ranh giới.
+func _check_composite_export_forwarding() -> void:
+	for path in SCENE_PATHS:
+		var tscn := FileAccess.get_file_as_string(path)
+		check(not tscn.is_empty() and not tscn.contains("editable = true") and not tscn.contains("[editable path="),
+			"%s: không dùng Editable Children" % path.get_file())
+
+	var op := _instantiate("res://ui/options/options_panel.tscn")
+	if op != null:
+		var mv: Variant = op.get("music_value")
+		var sv: Variant = op.get("sfx_value")
+		var kv: Variant = op.get("shake_value")
+		var fv: Variant = op.get("fullscreen_on")
+		check(mv is float and sv is float and kv is float and fv is bool
+			and is_equal_approx(float(mv), float(op.get_node("Content/Music").get("value")))
+			and is_equal_approx(float(sv), float(op.get_node("Content/Sfx").get("value")))
+			and is_equal_approx(float(kv), float(op.get_node("Content/Shake").get("value")))
+			and fv == false
+			and not (op.get_node("Content/Fullscreen/Button") as Button).button_pressed,
+			"options_panel.tscn: export music/sfx/shake/fullscreen khớp node con authored")
+		op.free()
+
+	var tr_scene := _instantiate("res://ui/components/toggle_row.tscn")
+	if tr_scene != null:
+		var tr_btn := tr_scene.get_node("Button") as Button
+		check(tr_scene.get("title") == "Nhãn"
+			and (tr_scene.get_node("Title") as Label).text == "Nhãn"
+			and tr_scene.get("on") == false
+			and not tr_btn.button_pressed
+			and tr_scene.get("text_on") == "Bật"
+			and tr_scene.get("text_off") == "Tắt"
+			and tr_btn.text == "Tắt",
+			"toggle_row.tscn: export title/on/text_on/text_off khớp Title và Button authored")
+		tr_scene.free()
+
+	var kr := _instantiate("res://ui/options/keybind_row.tscn")
+	if kr != null:
+		check(kr.get("title") == "Nhãn"
+			and (kr.get_node("Title") as Label).text == "Nhãn"
+			and kr.get("binding_text") == "Phím"
+			and (kr.get_node("KeyButton") as Button).text == "Phím",
+			"keybind_row.tscn: export title/binding_text khớp Title và KeyButton authored")
+		kr.free()
+
+	var ls := _instantiate("res://ui/components/labeled_slider.tscn")
+	if ls != null:
+		var lv: Variant = ls.get("value")
+		check(ls.get("title") == "Nhãn"
+			and (ls.get_node("Head/Title") as Label).text == "Nhãn"
+			and lv is float and is_equal_approx(float(lv), 0.0)
+			and (ls.get_node("Head/Value") as Label).text == "0%"
+			and is_equal_approx((ls.get_node("Slider") as HSlider).value, 0.0),
+			"labeled_slider.tscn: export title/value khớp nhãn và Slider authored")
+		ls.free()
+
+	var tm := _instantiate("res://ui/title/title_menu.tscn")
+	if tm != null:
+		var col := tm.get_node("ButtonColumn") as VBoxContainer
+		var first_btn := col.get_child(0) as Control
+		var b_size: Variant = tm.get("button_size")
+		check(tm.get("button_spacing") == 14
+			and col.get_theme_constant("separation") == 14
+			and b_size is Vector2 and (b_size as Vector2).is_equal_approx(Vector2(300, 58))
+			and first_btn.custom_minimum_size.is_equal_approx(Vector2(300, 58)),
+			"title_menu.tscn: export button_spacing/button_size khớp ButtonColumn authored")
+		tm.free()
+
+	var forbidden: Array[String] = [
+		"music_value", "sfx_value", "shake_value", "fullscreen_on",
+		"on", "binding_text", "button_spacing", "button_size",
+	]
+	for host_path: String in [
+		"res://ui/title/title_screen.tscn",
+		"res://ui/level_select/level_select.tscn",
+		"res://ui/options/options_screen.tscn",
+		"res://ui/title/confirm_overlay.tscn",
+		"res://ui/options/keybind_overlay.tscn",
+	]:
+		var host_scene := _instantiate(host_path)
+		if host_scene == null:
+			continue
+		var h_groups := _exported_groups(host_scene)
+		var clean := true
+		for k: String in forbidden:
+			if h_groups.has(k):
+				clean = false
+		check(clean, "%s: không chuyển tiếp export của component con (ADR 0008)" % host_path.get_file())
+		host_scene.free()
+
+
 func _run() -> void:
 	print("[1] Bảng scene: root và node tác giả trước khi vào cây")
 	_check_scene_table()
@@ -351,4 +455,6 @@ func _run() -> void:
 	_check_menu_notice()
 	print("[12] Không scene menu nào có [connection]")
 	_check_no_connections()
+	print("[13] ADR 0008: export composite khớp authored và ranh giới màn hình")
+	_check_composite_export_forwarding()
 	_report_and_quit()

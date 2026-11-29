@@ -193,6 +193,9 @@ func _run() -> void:
 	print("[10] T5 — Seam D: host wiring headless (nguồn thật qua HudHost)")
 	await _section_host_wiring()
 
+	print("[11] ADR 0008: chuyển tiếp export composite, ranh giới GameHud và không Editable Children")
+	await _section_composite_export_forwarding()
+
 	_report_and_quit()
 
 
@@ -1454,4 +1457,101 @@ func _section_host_wiring() -> void:
 
 	host.free()
 	foxy.free()
+	hud.free()
+
+
+func _exported_groups(obj: Object) -> Dictionary:
+	var groups := {}
+	var current_group := ""
+	for prop: Dictionary in obj.get_property_list():
+		var usage := int(prop["usage"])
+		if (usage & PROPERTY_USAGE_CATEGORY) != 0:
+			current_group = ""
+		elif (usage & PROPERTY_USAGE_GROUP) != 0:
+			current_group = String(prop["name"])
+		elif (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and (usage & PROPERTY_USAGE_EDITOR) != 0:
+			groups[String(prop["name"])] = current_group
+	return groups
+
+
+## ── [11] ADR 0008: chuyển tiếp export composite, ranh giới GameHud và không Editable Children ──
+func _section_composite_export_forwarding() -> void:
+	var editable_clean := true
+	for path in COMPONENT_SCENES:
+		var tscn := FileAccess.get_file_as_string(path)
+		if tscn == "" or tscn.contains("editable = true") or tscn.contains("[editable path="):
+			editable_clean = false
+			print("    - phát hiện Editable Children trong %s" % path)
+	check(editable_clean, "%d scene HUD không dùng Editable Children override" % COMPONENT_SCENES.size())
+
+	var cluster_packed := _checked_load(CLUSTER_SCENE)
+	var bar_packed := _checked_load(BAR_SCENE)
+	var boss_packed := _checked_load(BOSS_SCENE)
+	var hud_packed := _checked_load(HUD_SCENE)
+	if not all_valid([cluster_packed, bar_packed, boss_packed, hud_packed]):
+		return
+
+	var cluster := cluster_packed.instantiate() as Control
+	var bar := bar_packed.instantiate() as Control
+	var boss := boss_packed.instantiate() as Control
+	var hud := hud_packed.instantiate() as Control
+	root.add_child(cluster)
+	root.add_child(bar)
+	root.add_child(boss)
+	root.add_child(hud)
+	await frames(2)
+
+	var c_groups := _exported_groups(cluster)
+	var c_ok: bool = (
+		str(c_groups.get("avatar_caption", "")) == "Avatar"
+		and str(c_groups.get("health_value", "")) == "HP Bar"
+		and str(c_groups.get("ultimate_value", "")) == "Ultimate Meter"
+		and str(c_groups.get("weapon_value", "")) == "Weapon Gauge"
+	)
+	check(c_ok, "PlayerStatusCluster phân nhóm Avatar / HP Bar / Ultimate Meter / Weapon Gauge")
+	cluster.set("health_value", 75.0)
+	check(((cluster.get("health_bar") as Control).get_node("Value") as Label).text == "75 / 100",
+		"PlayerStatusCluster: sửa health_value live cập nhật HealthBar")
+
+	var b_groups := _exported_groups(bar)
+	var b_ok: bool = (
+		str(b_groups.get("active_weapon_index", "")) == "Slots"
+		and str(b_groups.get("sword_icon", "")) == "Slot Sword"
+		and str(b_groups.get("fan_icon", "")) == "Slot Fan"
+		and str(b_groups.get("gun_icon", "")) == "Slot Gun"
+		and str(b_groups.get("hammer_icon", "")) == "Slot Hammer"
+	)
+	check(b_ok, "WeaponBar phân nhóm Slots và bốn Slot Sword/Fan/Gun/Hammer")
+	bar.set("active_weapon_index", 2)
+	check(_is_slot_active(bar.get_node("%Slots").get_child(2) as Control),
+		"WeaponBar: sửa active_weapon_index live cập nhật slot sáng")
+
+	var boss_groups := _exported_groups(boss)
+	var boss_ok: bool = (
+		str(boss_groups.get("value", "")) == "Gauge"
+		and str(boss_groups.get("max_value", "")) == "Gauge"
+		and str(boss_groups.get("shielded", "")) == "Boss State"
+		and str(boss_groups.get("boss_title", "")) == "Boss State"
+		and str(boss_groups.get("stage_count", "")) == "Boss State"
+		and str(boss_groups.get("current_stage", "")) == "Boss State"
+	)
+	check(boss_ok, "BossStatusBar phân nhóm Gauge và Boss State")
+	boss.set("value", 42.0)
+	check((boss.get_node("%Gauge/Value") as Label).text == "42 / 100",
+		"BossStatusBar: sửa value live cập nhật Gauge")
+
+	var h_groups := _exported_groups(hud)
+	var hud_clean := true
+	for leaked_key: String in [
+		"health_value", "ultimate_value", "weapon_value",
+		"active_weapon_index", "sword_icon", "boss_title", "shielded", "value",
+	]:
+		if h_groups.has(leaked_key):
+			hud_clean = false
+			print("    - GameHud lộ export '%s'" % leaked_key)
+	check(hud_clean, "GameHud không chuyển tiếp export của các composite con (ADR 0008)")
+
+	cluster.free()
+	bar.free()
+	boss.free()
 	hud.free()
