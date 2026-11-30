@@ -34,7 +34,7 @@ const BAR_SCENE := "res://ui/hud/weapon_bar.tscn"
 const BOSS_SCENE := "res://ui/hud/boss_status_bar.tscn"
 const CONTRACT_GD := "res://ui/hud/hud_contract.gd"
 const BANNER_GD := "res://ui/hud/message_banner.gd"
-const KEY_FOOTER_TEXT := "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
+const BOSS_SVG_ASPECT := 1760.0 / 136.0
 
 
 ## ── Stub nguồn cho test hợp đồng [18] (RefCounted thuần, khai báo signal chuẩn) ──
@@ -206,6 +206,9 @@ func _run() -> void:
 
 	print("[23] Boss shield: set_shield đổi/khôi phục màu fill gauge boss")
 	await _section_boss_shield()
+
+	print("[24] Chuyển tiếp export theo nhóm trên composite HUD (ADR 0008)")
+	await _section_composite_export_forwarding()
 
 	_report_and_quit()
 
@@ -403,8 +406,8 @@ func _section_slot_defaults(packed: PackedScene) -> void:
 		"preview scene 64x64 (thực tế %s)" % slot.size)
 	check(slot.get("weapon_name") == "Sword", "weapon_name mặc định 'Sword'")
 	check(name_label.text == "Sword", "Name text = weapon_name 'Sword'")
-	check(name_label.get_theme_color("font_color").is_equal_approx(Color("#0F2544")),
-		"Name font_color dự phòng #0F2544")
+	check(name_label.get_theme_color("font_color").is_equal_approx(Color("#E8EDF3")),
+		"Name font_color dự phòng #E8EDF3")
 	check(slot.get("icon") == null, "icon mặc định null")
 	check(not icon.visible and name_label.visible, "không icon → Icon ẩn, Name hiện")
 	check(icon.expand_mode == TextureRect.EXPAND_IGNORE_SIZE
@@ -463,12 +466,12 @@ func _section_slot_styles_differ(packed: PackedScene) -> void:
 	check(not normal_style.border_color.is_equal_approx(active_style.border_color),
 		"border màu khác nhau: normal %s vs active %s"
 			% [normal_style.border_color, active_style.border_color])
-	check(normal_style.bg_color.is_equal_approx(Color("#C5CDD8")), "normal fill #C5CDD8")
-	check(normal_style.border_color.is_equal_approx(Color("#888888")), "normal viền #888888")
+	check(normal_style.bg_color.is_equal_approx(Color("#252628")), "normal fill #252628")
+	check(normal_style.border_color.is_equal_approx(Color("#5E646E")), "normal viền #5E646E")
 	check(normal_style.border_width_left == 2 and normal_style.border_width_top == 2
 		and normal_style.border_width_right == 2 and normal_style.border_width_bottom == 2,
 		"normal viền 2px bốn cạnh")
-	check(active_style.bg_color.is_equal_approx(Color("#E8EDF3")), "active fill #E8EDF3")
+	check(active_style.bg_color.is_equal_approx(Color("#34373C")), "active fill #34373C")
 	check(active_style.border_color.is_equal_approx(Color("#FFFFFF")), "active viền trắng #FFFFFF")
 	check(active_style.border_width_left == 2 and active_style.border_width_top == 2
 		and active_style.border_width_right == 2 and active_style.border_width_bottom == 2,
@@ -631,9 +634,17 @@ func _section_structure() -> void:
 	check(bar.get_node_or_null("%Slots") != null, "%Slots resolve từ WeaponBar")
 	var boss_gauge_node := boss.get_node_or_null("%Gauge")
 	var boss_frame_node := boss.get_node_or_null("Frame") as TextureRect
+	var boss_title_node := boss.get_node_or_null("%Title") as Label
+	var boss_pips_node := boss.get_node_or_null("%StagePips") as HBoxContainer
 	check(boss_gauge_node != null, "%Gauge resolve từ BossBar")
 	check(boss_frame_node != null and boss_frame_node.get_index() > boss_gauge_node.get_index(),
 		"BossBar có Frame(TextureRect) vẽ đè trên Gauge")
+	check(boss_title_node != null and not boss_title_node.visible,
+		"BossBar có %Title ẩn mặc định")
+	check(boss_pips_node != null and not boss_pips_node.visible,
+		"BossBar có %StagePips ẩn mặc định")
+	check(hud.get_node_or_null("KeyFooter") == null and hud.get_node_or_null("%KeyFooter") == null,
+		"GameHud không còn %KeyFooter")
 
 	# Walk mọi node trong cây game_hud: mọi Control đều mouse_filter = IGNORE.
 	var mf_ok := true
@@ -706,16 +717,27 @@ func _section_cluster_harmony() -> void:
 		and (ultimate.get("border_color") as Color).is_equal_approx(Color("#FFDB8B"))
 		and (ultimate.get("background_color") as Color).is_equal_approx(Color("#9E8454"))
 		and (ultimate.get("damage_indicator_color") as Color).is_equal_approx(Color("#8C6316"))
-		and (ultimate.get("text_color") as Color).is_equal_approx(Color("#382508"))
+		and (ultimate.get("text_color") as Color).is_equal_approx(Color("#FFFFFF"))
 		and ultimate.get("highlight_full") == true,
-		"UltimateMeter đúng bảng màu tham chiếu và highlight_full = true")
+		"UltimateMeter đúng bảng màu tham chiếu (chữ trắng) và highlight_full = true")
 	check((weapon_gauge.get("fill_color") as Color).is_equal_approx(Color("#58ACF0"))
+		and (weapon_gauge.get("full_fill_color") as Color).is_equal_approx(Color("#73B8F0"))
 		and (weapon_gauge.get("border_color") as Color).is_equal_approx(Color("#A4D6FF"))
 		and (weapon_gauge.get("background_color") as Color).is_equal_approx(Color("#7A94AA"))
 		and (weapon_gauge.get("damage_indicator_color") as Color).is_equal_approx(Color("#2E6899"))
-		and (weapon_gauge.get("text_color") as Color).is_equal_approx(Color("#102941"))
-		and weapon_gauge.get("highlight_full") == false,
-		"WeaponGauge đúng bảng màu tham chiếu và highlight_full = false")
+		and (weapon_gauge.get("text_color") as Color).is_equal_approx(Color("#FFFFFF"))
+		and weapon_gauge.get("highlight_full") == true
+		and weapon_gauge.get("value") == 20.0
+		and weapon_gauge.get("max_value") == 20.0,
+		"WeaponGauge đúng bảng màu tham chiếu (20/20, chữ trắng, highlight_full = true)")
+	for g_idx in [health, ultimate, weapon_gauge]:
+		var lbl := g_idx.get_node("Value") as Label
+		var lg := g_idx.get_node_or_null("Fill/LightGradient") as TextureRect
+		check(lbl.get_theme_color("font_color").is_equal_approx(Color("#FFFFFF"))
+			and lbl.get_theme_color("font_outline_color").is_equal_approx(Color(0.0, 0.0, 0.0, 0.9))
+			and lbl.get_theme_constant("outline_size") > 0
+			and lg != null and lg.texture is GradientTexture2D,
+			"%s có readout #FFFFFF viền tối và LightGradient trên Fill" % g_idx.name)
 
 	# Tỉ lệ theo 1080p (× 1080/648 = 1.6667).
 	cluster.call("apply_viewport_height", 1080.0)
@@ -769,36 +791,53 @@ func _section_cluster_overflow() -> void:
 
 
 ## ── [13] GameHud: tỷ lệ sizing + resize tính lại (check 2) ─────────────────────
+func _boss_expected_size(w: float, h: float) -> Vector2:
+	var side_margin := 0.038580 * h
+	var max_w := minf(0.763889 * w, maxf(1.0, w - 2.0 * side_margin))
+	var max_h := 0.104938 * h
+	var out_w := max_w
+	var out_h := out_w / BOSS_SVG_ASPECT
+	if out_h > max_h:
+		out_h = max_h
+		out_w = out_h * BOSS_SVG_ASPECT
+	return Vector2(out_w, out_h)
+
+
 func _section_ratio_sizing() -> void:
 	await _set_canvas(1920, 1080)
 	var hud := await _make_hud(_checked_load(HUD_SCENE))
 	if hud == null:
 		_report_and_quit()
 		return
-	await _check_ratio_values(hud, 1080.0, 1.0, "canvas 1080")
+	await _check_ratio_values(hud, 1920.0, 1080.0, 1.0, "canvas 1080")
 	hud.free()
 
 	await _set_canvas(1152, 648)
 	hud = await _make_hud(_checked_load(HUD_SCENE))
-	await _check_ratio_values(hud, 648.0, 0.6, "canvas 648")
+	await _check_ratio_values(hud, 1152.0, 648.0, 0.6, "canvas 648")
 	hud.free()
 
 	await _set_canvas(1152, 864)
 	hud = await _make_hud(_checked_load(HUD_SCENE))
-	await _check_ratio_values(hud, 864.0, 0.8, "canvas 864")
+	await _check_ratio_values(hud, 1152.0, 864.0, 0.8, "canvas 864")
 	hud.free()
 
-	# Resize giữa chừng: refresh_layout tính lại theo chiều cao mới.
+	await _set_canvas(1536, 648)
+	hud = await _make_hud(_checked_load(HUD_SCENE))
+	await _check_ratio_values(hud, 1536.0, 648.0, 0.6, "canvas 1536x648")
+	hud.free()
+
+	# Resize giữa chừng: refresh_layout tính lại theo kích thước mới.
 	await _set_canvas(1152, 648)
 	hud = await _make_hud(_checked_load(HUD_SCENE))
-	await _check_ratio_values(hud, 648.0, 0.6, "canvas 648 (khởi tạo)")
+	await _check_ratio_values(hud, 1152.0, 648.0, 0.6, "canvas 648 (khởi tạo)")
 	await _set_canvas(1920, 1080)
-	await _check_ratio_values(hud, 1080.0, 1.0, "canvas 1080 (sau resize)")
+	await _check_ratio_values(hud, 1920.0, 1080.0, 1.0, "canvas 1080 (sau resize)")
 	hud.free()
 	await _set_canvas(1152, 648)
 
 
-func _check_ratio_values(hud: Control, h: float, scale: float, label: String) -> void:
+func _check_ratio_values(hud: Control, w: float, h: float, scale: float, label: String) -> void:
 	var tol := 1.0
 	check(hud.get_viewport_rect().size.y == h, label + ": viewport height = %.0f" % h)
 	var cluster := hud.get_node("PlayerCluster") as Control
@@ -824,7 +863,7 @@ func _check_ratio_values(hud: Control, h: float, scale: float, label: String) ->
 	check(absf(cluster.size.x - 0.564815 * h) <= tol and absf(cluster.size.y - expected_avatar) <= tol,
 		label + ": cluster ≈ %.1fx%.1f (thực tế %s)" % [0.564815 * h, expected_avatar, cluster.size])
 	var slot := hud.get_node("WeaponBar").get_node("%Slots/SlotSword") as Control
-	var expected_slot := 0.098765 * h
+	var expected_slot := 0.074074 * h
 	check(absf(slot.custom_minimum_size.x - expected_slot) <= tol and absf(slot.custom_minimum_size.y - expected_slot) <= tol,
 		label + ": slot ≈ %.1f (thực tế %s)" % [expected_slot, slot.custom_minimum_size])
 	var expected_cluster_margin := 0.038580 * h
@@ -832,14 +871,17 @@ func _check_ratio_values(hud: Control, h: float, scale: float, label: String) ->
 		label + ": cluster margin ≈ %.1f (thực tế %s)" % [expected_cluster_margin, cluster.position])
 	var boss := hud.get_node("BossBar") as Control
 	var boss_gauge := boss.get_node("%Gauge") as Control
-	var expected_boss_w := 0.540123 * h
-	var expected_boss_h := 0.083333 * h
+	var expected_boss := _boss_expected_size(w, h)
+	var expected_boss_w := expected_boss.x
+	var expected_boss_h := expected_boss.y
 	check(absf(boss.size.x - expected_boss_w) <= tol and absf(boss.size.y - expected_boss_h) <= tol,
 		label + ": boss outer ≈ %.1fx%.1f (thực tế %s)" % [expected_boss_w, expected_boss_h, boss.size])
-	check(absf(boss_gauge.size.x - expected_boss_w * (560.0 / 700.0)) <= tol
-		and absf(boss_gauge.size.y - expected_boss_h * (48.0 / 108.0)) <= tol,
+	check(absf((boss.size.x / maxf(1.0, boss.size.y)) - BOSS_SVG_ASPECT) <= 0.05,
+		label + ": boss giữ nguyên tỷ lệ khung SVG 1760:136")
+	check(absf(boss_gauge.size.x - expected_boss_w * (1576.0 / 1760.0)) <= tol
+		and absf(boss_gauge.size.y - expected_boss_h * (60.0 / 136.0)) <= tol,
 		label + ": boss aperture ≈ %.1fx%.1f (thực tế %s)"
-			% [expected_boss_w * (560.0 / 700.0), expected_boss_h * (48.0 / 108.0), boss_gauge.size])
+			% [expected_boss_w * (1576.0 / 1760.0), expected_boss_h * (60.0 / 136.0), boss_gauge.size])
 
 
 ## ── [14] Weapon bar: hình học + nhãn + active index (check 8) ──────────────────
@@ -872,27 +914,50 @@ func _section_weapon_bar() -> void:
 			icons_ok = false
 	check(labels_ok, "nhãn bốn slot: Sword/Fan/Gun/Hammer")
 	check(icons_ok, "bốn slot gắn đúng SVG icon-sword/fan/gun/hammer và ẩn Name")
+	var svg_light_ok := true
+	for icon_path in icon_paths:
+		var svg_text := FileAccess.get_file_as_string(icon_path)
+		if svg_text == "" or not svg_text.contains("#E8EDF3") or svg_text.to_upper().contains("#0F2544"):
+			svg_light_ok = false
+	var gun_svg_text := FileAccess.get_file_as_string("res://assets/ui/icon-gun.svg")
+	if not gun_svg_text.contains("fill=\"#E8EDF3\"") or not gun_svg_text.contains("stroke=\"#E8EDF3\""):
+		svg_light_ok = false
+	check(svg_light_ok, "bốn SVG icon dùng màu sáng #E8EDF3 (gồm cả nét cò súng, không còn #0F2544)")
 
 	var slot0 := slots_box.get_child(0) as Control
-	check(absf(slot0.custom_minimum_size.x - 0.098765 * 1080.0) <= 1.0,
-		"canvas 1080: slot ≈ %.1f (thực tế %.2f)" % [0.098765 * 1080.0, slot0.custom_minimum_size.x])
-	check(slots_box.get_theme_constant("separation") == roundi(0.018519 * 1080.0), "canvas 1080: spacing 20")
+	var s0_normal := slot0.get("normal_style") as StyleBoxFlat
+	var s0_active := slot0.get("active_style") as StyleBoxFlat
+	check(s0_normal != null and s0_active != null
+		and s0_normal.bg_color.is_equal_approx(Color("#252628"))
+		and s0_normal.border_color.is_equal_approx(Color("#5E646E"))
+		and s0_normal.border_width_left == 2 and s0_normal.border_width_top == 2
+		and s0_normal.border_width_right == 2 and s0_normal.border_width_bottom == 2
+		and s0_active.bg_color.is_equal_approx(Color("#34373C"))
+		and s0_active.border_color.is_equal_approx(Color("#FFFFFF"))
+		and s0_active.border_width_left == 2 and s0_active.border_width_top == 2
+		and s0_active.border_width_right == 2 and s0_active.border_width_bottom == 2,
+		"WeaponBar slots dùng style tối (#252628/#5E646E normal, #34373C/#FFFFFF active, viền 2px)")
+	check(absf(slot0.custom_minimum_size.x - 0.074074 * 1080.0) <= 1.0,
+		"canvas 1080: slot ≈ %.1f (thực tế %.2f)" % [0.074074 * 1080.0, slot0.custom_minimum_size.x])
+	check(slots_box.get_theme_constant("separation") == roundi(0.012346 * 1080.0), "canvas 1080: spacing 13")
 	check(absf(bar.position.x - 0.038580 * 1080.0) <= 1.0,
 		"canvas 1080: margin trái ≈ %.1f (thực tế %.2f)" % [0.038580 * 1080.0, bar.position.x])
 	var bar_mid := bar.position.y + bar.size.y / 2.0
-	var expected_mid_1080 := 540.0 + 0.007716 * 1080.0
+	var expected_mid_1080 := 540.0 + (-0.046296) * 1080.0
 	check(absf(bar_mid - expected_mid_1080) <= 1.0,
 		"canvas 1080: bar căn giữa dọc + offset_y (midpoint %.2f vs %.2f)" % [bar_mid, expected_mid_1080])
 
 	await _set_canvas(1152, 648)
-	check(absf(slot0.custom_minimum_size.x - 64.0) <= 0.6,
-		"canvas 648: slot ≈ 64.0 (thực tế %.2f)" % slot0.custom_minimum_size.x)
-	check(slots_box.get_theme_constant("separation") == 12, "canvas 648: spacing làm tròn 12")
+	check(absf(slot0.custom_minimum_size.x - 48.0) <= 0.6,
+		"canvas 648: slot ≈ 48.0 (thực tế %.2f)" % slot0.custom_minimum_size.x)
+	check(slots_box.get_theme_constant("separation") == 8, "canvas 648: spacing làm tròn 8")
 	check(absf(bar.position.x - 25.0) <= 1.0, "canvas 648: margin trái ≈ 25 (thực tế %.2f)" % bar.position.x)
-	check(absf(bar.position.y - 183.0) <= 1.0 and absf(bar.position.y + bar.size.y - 475.0) <= 1.0,
-		"canvas 648: bar y = 183..475 (thực tế %.2f..%.2f)" % [bar.position.y, bar.position.y + bar.size.y])
+	check(absf(bar.position.y - 186.0) <= 1.0 and absf(bar.position.y + bar.size.y - 402.0) <= 1.0,
+		"canvas 648: bar y = 186..402 (thực tế %.2f..%.2f)" % [bar.position.y, bar.position.y + bar.size.y])
 	bar_mid = bar.position.y + bar.size.y / 2.0
-	check(absf(bar_mid - 329.0) <= 1.0, "canvas 648: bar midpoint %.2f vs 329" % bar_mid)
+	check(absf(bar_mid - 294.0) <= 1.0, "canvas 648: bar midpoint %.2f vs 294" % bar_mid)
+	check((slot0.get_node("Name") as Label).get_theme_font_size("font_size") == maxi(1, roundi(48.0 * 11.0 / 64.0)),
+		"canvas 648: font slot = roundi(48 × 11/64) = 8")
 
 	# Offset ratios dịch bar (refresh_layout đọc ratio mới).
 	var saved_oy: float = bar.get("offset_y_ratio")
@@ -975,6 +1040,34 @@ func _section_setters() -> void:
 	hud.call("set_active_weapon", -1)
 	check((weapon_gauge.get_node("Fill") as ColorRect).color.is_equal_approx(colors[1]),
 		"set_active_weapon(-1) → gauge fill GIỮ NGUYÊN màu")
+
+	var full_colors: Array = hud.get("weapon_full_colors")
+	check(full_colors.size() >= 4 and (full_colors[0] as Color).is_equal_approx(Color("#73B8F0"))
+		and (full_colors[1] as Color).is_equal_approx(Color("#A5D6A7"))
+		and (full_colors[2] as Color).is_equal_approx(Color("#FFD180"))
+		and (full_colors[3] as Color).is_equal_approx(Color("#CE93D8")),
+		"weapon_full_colors khớp chuẩn (Sword #73B8F0, Fan #A5D6A7, Gun #FFD180, Hammer #CE93D8)")
+	hud.call("set_weapon_resource", 20.0, 20.0)
+	var weapon_fill := weapon_gauge.get_node("Fill") as ColorRect
+	var full_color_ok := true
+	for i in 4:
+		hud.call("set_active_weapon", i)
+		if not weapon_fill.color.is_equal_approx(full_colors[i]):
+			full_color_ok = false
+			print("    - set_active_weapon(%d) tại 20/20: fill=%s != %s" % [i, weapon_fill.color, full_colors[i]])
+	check(full_color_ok, "đủ 20/20 vẫn đổi đúng màu weapon_full_colors khi chuyển 4 vũ khí")
+	hud.call("set_active_weapon", -1)
+	check(weapon_fill.color.is_equal_approx(full_colors[3]),
+		"set_active_weapon(-1) tại 20/20 → giữ nguyên full_fill_color hiện tại")
+	var orig_full: Array = full_colors.duplicate()
+	var empty_full: Array[Color] = []
+	hud.set("weapon_full_colors", empty_full)
+	hud.call("set_active_weapon", 1)
+	check(weapon_fill.color.is_equal_approx((colors[1] as Color).lightened(0.2)),
+		"weapon_full_colors rỗng → fallback lightened(0.2) trên weapon_colors[1]")
+	var restore_full: Array[Color] = []
+	restore_full.assign(orig_full)
+	hud.set("weapon_full_colors", restore_full)
 
 	hud.call("set_ultimate_charge", 100.0, 100.0)
 	check((ultimate.get_node("Fill") as ColorRect).color.is_equal_approx(Color("#FFC34A")),
@@ -1140,11 +1233,12 @@ func _section_boss_bar() -> void:
 	var fill := gauge.get_node("Fill") as ColorRect
 	var label := gauge.get_node("Value") as Label
 
-	var margin := 0.038580 * 1080.0
-	var bw := 0.540123 * 1080.0
-	var bh := 0.083333 * 1080.0
+	var boss_margin := 0.024691 * 1080.0
+	var expected_boss := _boss_expected_size(1152.0, 1080.0)
+	var bw := expected_boss.x
+	var bh := expected_boss.y
 	check(absf(boss.size.x - bw) <= 1.0 and absf(boss.size.y - bh) <= 1.0,
-		"boss outer ≈ %.1fx%.1f ở 1080p (thực tế %s)" % [bw, bh, boss.size])
+		"boss outer ≈ %.1fx%.1f ở 1152x1080 (thực tế %s)" % [bw, bh, boss.size])
 	check(frame != null and frame.get_index() > gauge.get_index(),
 		"boss Frame tồn tại và vẽ phía trên Gauge")
 	check(frame != null and frame.texture != null
@@ -1153,22 +1247,52 @@ func _section_boss_bar() -> void:
 	check(frame != null and frame.size.is_equal_approx(boss.size),
 		"boss Frame phủ toàn khung ngoài (thực tế %s vs %s)"
 			% [frame.size if frame != null else Vector2.ZERO, boss.size])
-	check(absf(gauge.position.x - bw * (70.0 / 700.0)) <= 1.0
-		and absf(gauge.position.y - bh * (52.0 / 108.0)) <= 1.0
-		and absf(gauge.size.x - bw * (560.0 / 700.0)) <= 1.0
-		and absf(gauge.size.y - bh * (48.0 / 108.0)) <= 1.0,
+	check(absf(gauge.position.x - bw * (92.0 / 1760.0)) <= 1.0
+		and absf(gauge.position.y - bh * (64.0 / 136.0)) <= 1.0
+		and absf(gauge.size.x - bw * (1576.0 / 1760.0)) <= 1.0
+		and absf(gauge.size.y - bh * (60.0 / 136.0)) <= 1.0,
 		"boss Gauge nằm khớp khẩu độ khung (pos %s, size %s)" % [gauge.position, gauge.size])
 	var cluster := hud.get_node("PlayerCluster") as Control
 	check(absf((cluster.get("health_bar") as Control).custom_minimum_size.x - 0.490741 * 1080.0) <= 1.0,
 		"cluster gauge width ≈ 530 ở 1080p (độc lập với boss)")
 
 	check(not boss.visible, "boss ẩn mặc định")
+	var title_lbl := boss.get_node_or_null("%Title") as Label
+	var pips_box := boss.get_node_or_null("%StagePips") as HBoxContainer
+	check(title_lbl != null and not title_lbl.visible and title_lbl.text == "",
+		"boss title ẩn mặc định khi rỗng")
+	check(pips_box != null and not pips_box.visible,
+		"boss stage pips ẩn mặc định khi stage_count <= 0")
 	hud.call("set_boss_active", true)
 	check(boss.visible, "set_boss_active(true) → hiện")
-	check(absf(boss.position.x - (1152.0 - margin - bw)) <= 1.0
-		and absf(boss.position.y - (1080.0 - margin - bh)) <= 1.0,
-		"boss bottom-right: position ≈ (%.1f, %.1f) (thực tế %s)"
-			% [1152.0 - margin - bw, 1080.0 - margin - bh, boss.position])
+	check(absf(boss.position.x - (1152.0 - bw) * 0.5) <= 1.0
+		and absf(boss.position.y - (1080.0 - boss_margin - bh)) <= 1.0,
+		"boss bottom-center: position ≈ (%.1f, %.1f) (thực tế %s)"
+			% [(1152.0 - bw) * 0.5, 1080.0 - boss_margin - bh, boss.position])
+	if hud.has_method("set_boss_title"):
+		hud.call("set_boss_title", "PHARAOH KHAFRA")
+		check(title_lbl != null and title_lbl.visible and title_lbl.text == "PHARAOH KHAFRA",
+			"set_boss_title hiện nhãn trong thanh trên")
+		hud.call("set_boss_title", "")
+		check(title_lbl != null and not title_lbl.visible and title_lbl.text == "",
+			"set_boss_title(\"\") ẩn lại nhãn")
+	else:
+		check(false, "GameHud có set_boss_title")
+	if hud.has_method("set_boss_stages"):
+		hud.call("set_boss_stages", 1, 2)
+		check(pips_box != null and pips_box.visible, "set_boss_stages(1, 2) → hiện StagePips")
+		if pips_box != null and pips_box.get_child_count() >= 2:
+			var p0 := pips_box.get_child(0) as Control
+			var p1 := pips_box.get_child(1) as Control
+			check(p0.visible and p1.visible, "set_boss_stages(1, 2) → hiện 2 pip")
+			var sb0 := p0.get_theme_stylebox("panel") as StyleBoxFlat
+			var sb1 := p1.get_theme_stylebox("panel") as StyleBoxFlat
+			check(sb0 != null and sb1 != null and not sb0.bg_color.is_equal_approx(sb1.bg_color),
+				"stage 1/2: pip 1 khác màu pip 2")
+		hud.call("set_boss_stages", 0, 0)
+		check(pips_box != null and not pips_box.visible, "set_boss_stages(0, 0) → ẩn StagePips")
+	else:
+		check(false, "GameHud có set_boss_stages")
 
 	var inner := _gauge_inner(gauge)
 	hud.call("set_boss_health", 70.0, 100.0)
@@ -1298,14 +1422,17 @@ func _section_anchors() -> void:
 		var dn_d := 0.148148 * h
 		check(absf(indicator.position.x - (w - framed_margin - dn_d)) <= 1.0 and absf(indicator.position.y - framed_margin) <= 1.0,
 			"canvas %s: indicator top-right (thực tế %s)" % [canvas, indicator.position])
-		var boss_margin := 0.038580 * h
-		var bw := 0.540123 * h
-		var bh := 0.083333 * h
-		check(absf(boss.position.x - (w - boss_margin - bw)) <= 1.0
+		var boss_margin := 0.024691 * h
+		var expected_boss := _boss_expected_size(w, h)
+		var bw := expected_boss.x
+		var bh := expected_boss.y
+		check(absf(boss.position.x - (w - bw) * 0.5) <= 1.0
 			and absf(boss.position.y - (h - boss_margin - bh)) <= 1.0,
-			"canvas %s: boss bottom-right (thực tế %s)" % [canvas, boss.position])
+			"canvas %s: boss bottom-center (thực tế %s)" % [canvas, boss.position])
+		check(boss.position.x >= framed_margin - 1.0 and boss.position.x + boss.size.x <= w - framed_margin + 1.0,
+			"canvas %s: boss không tràn mép ngang (x=%.1f..%.1f)" % [canvas, boss.position.x, boss.position.x + boss.size.x])
 		var bar_mid := bar.position.y + bar.size.y / 2.0
-		var expected_bar_mid := h / 2.0 + 0.007716 * h
+		var expected_bar_mid := h / 2.0 + (-0.046296) * h
 		var bar_margin := 0.038580 * h
 		check(absf(bar_mid - expected_bar_mid) <= 1.0,
 			"canvas %s: bar căn giữa dọc + offset_y (midpoint %.2f vs %.1f)" % [canvas, bar_mid, expected_bar_mid])
@@ -1331,20 +1458,22 @@ func _section_text_surfaces() -> void:
 	var counter := hud.get_node_or_null("%Counter") as Label
 	var banner := hud.get_node_or_null("%MessageBanner") as Label
 	var hint := hud.get_node_or_null("%Hint") as Label
-	var footer := hud.get_node_or_null("%KeyFooter") as Label
-	check(all_valid([counter, banner, hint, footer]),
-		"bốn bề mặt chữ %Counter/%MessageBanner/%Hint/%KeyFooter resolve")
-	if not all_valid([counter, banner, hint, footer]):
+	check(all_valid([counter, banner, hint]),
+		"ba bề mặt chữ %Counter/%MessageBanner/%Hint resolve")
+	check(hud.get_node_or_null("%KeyFooter") == null and hud.get_node_or_null("KeyFooter") == null,
+		"%KeyFooter đã được gỡ bỏ khỏi game_hud")
+	check(hud.get("footer_margin_ratio") == null and hud.get("footer_font_ratio") == null,
+		"footer_margin_ratio và footer_font_ratio đã được gỡ bỏ khỏi GameHud")
+	if not all_valid([counter, banner, hint]):
 		hud.free()
 		return
-	check(counter.mouse_filter + banner.mouse_filter + hint.mouse_filter + footer.mouse_filter
-		== 4 * Control.MOUSE_FILTER_IGNORE, "bốn label mouse_filter = IGNORE")
+	check(counter.mouse_filter + banner.mouse_filter + hint.mouse_filter
+		== 3 * Control.MOUSE_FILTER_IGNORE, "ba label mouse_filter = IGNORE")
 	var banner_script: Script = banner.get_script()
 	check(banner_script != null and String(banner_script.resource_path).ends_with("message_banner.gd"),
 		"MessageBanner mang script message_banner.gd")
 	check(counter.text == "" and not counter.visible, "Counter authored rỗng → ẩn")
 	check(banner.text == "" and hint.text == "", "MessageBanner/Hint authored rỗng")
-	check(footer.text == KEY_FOOTER_TEXT, "KeyFooter authored đúng chuỗi tĩnh scene-authored")
 
 	# Counter: text hiện, rỗng ẩn (kể cả sau khi đã hiện).
 	hud.call("set_counter", "Còn 12 quái")
@@ -1424,7 +1553,7 @@ func _section_text_layout() -> void:
 	if packed == null:
 		_report_and_quit()
 		return
-	for canvas in [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1920, 1080)]:
+	for canvas in [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1920, 1080), Vector2i(1536, 648)]:
 		await _set_canvas(canvas.x, canvas.y)
 		var hud := await _make_hud(packed)
 		if hud == null:
@@ -1435,9 +1564,8 @@ func _section_text_layout() -> void:
 		var counter := hud.get_node_or_null("%Counter") as Label
 		var banner := hud.get_node_or_null("%MessageBanner") as Label
 		var hint := hud.get_node_or_null("%Hint") as Label
-		var footer := hud.get_node_or_null("%KeyFooter") as Label
-		if not all_valid([counter, banner, hint, footer]):
-			check(false, "canvas %s: đủ bốn bề mặt chữ" % canvas)
+		if not all_valid([counter, banner, hint]):
+			check(false, "canvas %s: đủ ba bề mặt chữ" % canvas)
 			hud.free()
 			continue
 
@@ -1445,7 +1573,6 @@ func _section_text_layout() -> void:
 		var counter_ratio: float = hud.get("counter_font_ratio")
 		var message_ratio: float = hud.get("message_font_ratio")
 		var hint_ratio: float = hud.get("hint_font_ratio")
-		var footer_ratio: float = hud.get("footer_font_ratio")
 		check(counter.get_theme_font_size("font_size") == maxi(1, roundi(counter_ratio * h)),
 			"canvas %s: counter font = roundi(ratio × h) = %d"
 				% [canvas, maxi(1, roundi(counter_ratio * h))])
@@ -1455,9 +1582,6 @@ func _section_text_layout() -> void:
 		check(hint.get_theme_font_size("font_size") == maxi(1, roundi(hint_ratio * h)),
 			"canvas %s: hint font = roundi(ratio × h) = %d"
 				% [canvas, maxi(1, roundi(hint_ratio * h))])
-		check(footer.get_theme_font_size("font_size") == maxi(1, roundi(footer_ratio * h)),
-			"canvas %s: footer font = roundi(ratio × h) = %d"
-				% [canvas, maxi(1, roundi(footer_ratio * h))])
 
 		# Counter: tâm ngang đứng yên khi text nở (anchor 0.5, grow cả hai chiều).
 		hud.call("set_counter", "12")
@@ -1485,23 +1609,8 @@ func _section_text_layout() -> void:
 			"canvas %s: hint đỉnh ≈ %.1f (0.82 × h, thực tế %.1f)"
 				% [canvas, 0.82 * h, hint.position.y])
 
-		# Footer: bám đáy-trái theo lề 25 px @ 648p, bọc dòng thông minh, dừng trước BossBar đúng 1 lề.
+		# Hint tách dọc phía trên BossBar căn giữa đáy trên mọi canvas.
 		var boss_node := hud.get_node("BossBar") as Control
-		var footer_margin := 0.038580 * h
-		check(absf(footer_ratio - 0.018519) <= 0.0001,
-			"canvas %s: footer_font_ratio = 0.018519 (12 px @ 648p, thực tế %.6f)" % [canvas, footer_ratio])
-		check(footer.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART,
-			"canvas %s: footer autowrap_mode = AUTOWRAP_WORD_SMART" % canvas)
-		check(footer.get_theme_color("font_color").is_equal_approx(Color("#DDDDDD")),
-			"canvas %s: footer màu #DDDDDD (thực tế %s)" % [canvas, footer.get_theme_color("font_color")])
-		check(absf(footer.position.x - footer_margin) <= 1.0
-			and absf(footer.position.y + footer.size.y - (h - footer_margin)) <= 1.0,
-			"canvas %s: footer bám đáy-trái, lề ≈ %.1f (thực tế %s)"
-				% [canvas, footer_margin, footer.position + footer.size])
-		check(absf((footer.position.x + footer.size.x) - (boss_node.position.x - footer_margin)) <= 1.0
-			and (footer.position.x + footer.size.x) < boss_node.position.x,
-			"canvas %s: footer cách BossBar đúng lề %.1f không chồng (right %.1f vs boss.x %.1f)"
-				% [canvas, footer_margin, footer.position.x + footer.size.x, boss_node.position.x])
 		check(hint.position.y + float(hint.get_line_height()) < boss_node.position.y,
 			"canvas %s: Hint tách dọc phía trên BossBar (hint đáy dòng %.1f < boss.y %.1f)"
 				% [canvas, hint.position.y + float(hint.get_line_height()), boss_node.position.y])
@@ -1530,6 +1639,12 @@ func _section_boss_shield() -> void:
 		"màu damage indicator gauge boss là #8B0000 (thực tế %s)" % gauge.get("damage_indicator_color"))
 	check((gauge.get("text_color") as Color).is_equal_approx(Color("#FFFFFF")),
 		"màu chữ gauge boss là #FFFFFF (thực tế %s)" % gauge.get("text_color"))
+	var boss_lbl := gauge.get_node("Value") as Label
+	var boss_lg := gauge.get_node_or_null("Fill/LightGradient") as TextureRect
+	check(boss_lbl.get_theme_color("font_outline_color").is_equal_approx(Color(0.0, 0.0, 0.0, 0.9))
+		and boss_lbl.get_theme_constant("outline_size") > 0
+		and boss_lg != null and boss_lg.texture is GradientTexture2D,
+		"gauge boss có viền chữ tối và LightGradient trên Fill")
 	check((gauge.get("border_color") as Color).is_equal_approx(Color(0, 0, 0, 0)),
 		"viền trong gauge boss trong suốt (khung rồng cung cấp viền ngoài, thực tế %s)" % gauge.get("border_color"))
 
@@ -1588,3 +1703,299 @@ func _section_boss_shield() -> void:
 		check(false, "set_boss_shield(false) → khôi phục đúng màu authored")
 	hud.free()
 	await _set_canvas(1152, 648)
+
+
+## ── [24] Chuyển tiếp export theo nhóm trên composite HUD (ADR 0008) ─────────────
+func _section_composite_export_forwarding() -> void:
+	print("    [24a] PlayerStatusCluster: nhóm export + đẩy live + đẩy trước _ready + giữ damage tween")
+	var cluster_packed := _checked_load(CLUSTER_SCENE)
+	if cluster_packed == null:
+		return
+	var cluster := cluster_packed.instantiate() as Control
+	root.add_child(cluster)
+	await frames(2)
+	var c_groups := _exported_groups(cluster)
+	var c_expected := {
+		"avatar_texture": "Avatar",
+		"avatar_color": "Avatar",
+		"avatar_caption": "Avatar",
+		"health_value": "HP Bar",
+		"health_max_value": "HP Bar",
+		"health_show_value": "HP Bar",
+		"health_highlight_full": "HP Bar",
+		"ultimate_value": "Ultimate Meter",
+		"ultimate_max_value": "Ultimate Meter",
+		"ultimate_show_value": "Ultimate Meter",
+		"ultimate_highlight_full": "Ultimate Meter",
+		"weapon_value": "Weapon Gauge",
+		"weapon_max_value": "Weapon Gauge",
+		"weapon_show_value": "Weapon Gauge",
+		"weapon_highlight_full": "Weapon Gauge",
+	}
+	var c_group_ok := true
+	for prop_name: String in c_expected:
+		if c_groups.get(prop_name, null) != c_expected[prop_name]:
+			c_group_ok = false
+			print("    - PlayerStatusCluster: '%s' ở nhóm '%s' thay vì '%s'"
+				% [prop_name, str(c_groups.get(prop_name, "<thiếu>")), c_expected[prop_name]])
+	check(c_group_ok, "PlayerStatusCluster đủ 15 export chia đúng 4 nhóm (Avatar / HP Bar / Ultimate Meter / Weapon Gauge)")
+
+	var avatar := cluster.get_node("%Avatar") as Control
+	var h_bar := cluster.get("health_bar") as Control
+	var u_bar := cluster.get("ultimate_meter") as Control
+	var w_bar := cluster.get("weapon_gauge") as Control
+	cluster.set("avatar_caption", "Scout")
+	cluster.set("avatar_color", Color("#112233"))
+	var av_circle_style := (avatar.get_node("ApertureClip/Circle") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+	check((avatar.get_node("ApertureClip/Caption") as Label).text == "Scout"
+		and av_circle_style != null and av_circle_style.bg_color.is_equal_approx(Color("#112233")),
+		"PlayerStatusCluster: avatar_caption và avatar_color đẩy live vào Avatar không cần apply_viewport_height")
+
+	cluster.set("health_value", 60.0)
+	cluster.set("health_max_value", 120.0)
+	cluster.set("health_show_value", false)
+	cluster.set("health_highlight_full", true)
+	check(h_bar.get("value") == 60.0 and h_bar.get("max_value") == 120.0
+		and (h_bar.get_node("Value") as Label).text == "60 / 120"
+		and not (h_bar.get_node("Value") as Label).visible
+		and h_bar.get("highlight_full") == true
+		and (h_bar.get_node("DamageFill") as ColorRect).size.x <= 0.5
+		and h_bar.get("enable_damage_animation") == true,
+		"PlayerStatusCluster: nhóm HP Bar đẩy live vào HealthBar mà không kích hoạt DamageFill và vẫn giữ enable_damage_animation")
+
+	cluster.set("ultimate_value", 100.0)
+	check(u_bar.get("value") == 100.0
+		and (u_bar.get_node("Value") as Label).text == "100 / 100"
+		and (u_bar.get_node("Fill") as ColorRect).color.is_equal_approx(u_bar.get("full_fill_color") as Color),
+		"PlayerStatusCluster: ultimate_value = 100 đẩy live và tô sáng full_fill_color")
+
+	cluster.set("weapon_value", 10.0)
+	cluster.set("weapon_max_value", 25.0)
+	check(w_bar.get("value") == 10.0 and w_bar.get("max_value") == 25.0
+		and (w_bar.get_node("Value") as Label).text == "10 / 25"
+		and (w_bar.get_node("Fill") as ColorRect).color.is_equal_approx(w_bar.get("fill_color") as Color),
+		"PlayerStatusCluster: nhóm Weapon Gauge đẩy live 10/25 vào WeaponGauge")
+	cluster.free()
+
+	var cluster2 := cluster_packed.instantiate() as Control
+	cluster2.set("health_value", 45.0)
+	cluster2.set("ultimate_value", 50.0)
+	cluster2.set("weapon_value", 5.0)
+	root.add_child(cluster2)
+	await frames(2)
+	var h_bar2 := cluster2.get("health_bar") as Control
+	var u_bar2 := cluster2.get("ultimate_meter") as Control
+	var w_bar2 := cluster2.get("weapon_gauge") as Control
+	check((h_bar2.get_node("Value") as Label).text == "45 / 100"
+		and (u_bar2.get_node("Value") as Label).text == "50 / 100"
+		and (w_bar2.get_node("Value") as Label).text == "5 / 20"
+		and (h_bar2.get_node("DamageFill") as ColorRect).size.x <= 0.5,
+		"PlayerStatusCluster: đặt export trước _ready đồng bộ cả 3 gauge khi vào cây (DamageFill không bật)")
+	h_bar2.call("set_value", 20.0, 100.0)
+	check((h_bar2.get_node("DamageFill") as ColorRect).size.x > 1.0,
+		"PlayerStatusCluster: set_value runtime trên HealthBar vẫn chạy DamageFill bình thường")
+	cluster2.set("health_show_value", false)
+	cluster2.set("health_highlight_full", true)
+	check(h_bar2.get("value") == 20.0
+		and not (h_bar2.get_node("Value") as Label).visible
+		and h_bar2.get("highlight_full") == true
+		and (h_bar2.get_node("DamageFill") as ColorRect).size.x > 1.0,
+		"PlayerStatusCluster: đổi health_show_value / health_highlight_full không ghi đè value runtime hay cắt DamageFill")
+	cluster2.free()
+
+	print("    [24b] WeaponBar: nhóm Slots + 4 nhóm Slot Sword/Fan/Gun/Hammer + đẩy live và trước _ready")
+	var bar_packed := _checked_load(BAR_SCENE)
+	if bar_packed == null:
+		return
+	var bar := bar_packed.instantiate() as Control
+	root.add_child(bar)
+	await frames(2)
+	var b_groups := _exported_groups(bar)
+	var b_expected := {
+		"active_weapon_index": "Slots",
+		"slot_normal_style": "Slots",
+		"slot_active_style": "Slots",
+		"sword_weapon_name": "Slot Sword",
+		"sword_icon": "Slot Sword",
+		"fan_weapon_name": "Slot Fan",
+		"fan_icon": "Slot Fan",
+		"gun_weapon_name": "Slot Gun",
+		"gun_icon": "Slot Gun",
+		"hammer_weapon_name": "Slot Hammer",
+		"hammer_icon": "Slot Hammer",
+	}
+	var b_group_ok := true
+	for prop_name: String in b_expected:
+		if b_groups.get(prop_name, null) != b_expected[prop_name]:
+			b_group_ok = false
+			print("    - WeaponBar: '%s' ở nhóm '%s' thay vì '%s'"
+				% [prop_name, str(b_groups.get(prop_name, "<thiếu>")), b_expected[prop_name]])
+	check(b_group_ok, "WeaponBar đủ 11 export chia đúng 5 nhóm (Slots + 4 Slot)")
+	check(bar.get("active_weapon_index") == 0
+		and bar.get("slot_normal_style") != null and bar.get("slot_active_style") != null
+		and bar.get("sword_icon") != null and bar.get("fan_icon") != null
+		and bar.get("gun_icon") != null and bar.get("hammer_icon") != null,
+		"WeaponBar mặc định authored khớp 4 icon, 2 style và active_weapon_index = 0")
+
+	var slots_box := bar.get_node("%Slots") as VBoxContainer
+	var slot_sword := slots_box.get_child(0) as Control
+	var slot_fan := slots_box.get_child(1) as Control
+	var slot_gun := slots_box.get_child(2) as Control
+	var slot_hammer := slots_box.get_child(3) as Control
+	bar.set("active_weapon_index", 2)
+	check(_is_slot_active(slot_gun) and not _is_slot_active(slot_sword)
+		and not _is_slot_active(slot_fan) and not _is_slot_active(slot_hammer),
+		"WeaponBar: active_weapon_index = 2 làm sáng duy nhất SlotGun")
+	bar.set("fan_weapon_name", "Quat")
+	bar.set("fan_icon", null)
+	check((slot_fan.get_node("Name") as Label).visible
+		and (slot_fan.get_node("Name") as Label).text == "Quat"
+		and not (slot_fan.get_node("Icon") as TextureRect).visible,
+		"WeaponBar: fan_weapon_name + fan_icon = null đẩy live xuống SlotFan")
+	var custom_normal := StyleBoxFlat.new()
+	custom_normal.bg_color = Color(0.1, 0.2, 0.3)
+	var custom_active := StyleBoxFlat.new()
+	custom_active.bg_color = Color(0.9, 0.8, 0.1)
+	bar.set("slot_normal_style", custom_normal)
+	bar.set("slot_active_style", custom_active)
+	var styles_propagated := true
+	for slot_item: Control in [slot_sword, slot_fan, slot_gun, slot_hammer]:
+		if slot_item.get("normal_style") != custom_normal or slot_item.get("active_style") != custom_active:
+			styles_propagated = false
+	check(styles_propagated
+		and slot_gun.get_theme_stylebox("panel") == custom_active
+		and slot_sword.get_theme_stylebox("panel") == custom_normal,
+		"WeaponBar: slot_normal_style / slot_active_style đẩy live tới cả 4 slot")
+	bar.free()
+
+	var bar2 := bar_packed.instantiate() as Control
+	bar2.set("active_weapon_index", 3)
+	bar2.set("hammer_weapon_name", "Bua")
+	bar2.set("hammer_icon", null)
+	root.add_child(bar2)
+	await frames(2)
+	var slot_hammer2 := bar2.get_node("%Slots").get_child(3) as Control
+	check(_is_slot_active(slot_hammer2)
+		and (slot_hammer2.get_node("Name") as Label).visible
+		and (slot_hammer2.get_node("Name") as Label).text == "Bua",
+		"WeaponBar: đặt export trước _ready đồng bộ đúng slot sáng và nhãn dự phòng")
+	bar2.free()
+
+	print("    [24c] BossStatusBar: nhóm Gauge + Boss State + đẩy live và trước _ready")
+	var boss_packed := _checked_load(BOSS_SCENE)
+	if boss_packed == null:
+		return
+	var boss := boss_packed.instantiate() as Control
+	root.add_child(boss)
+	await frames(2)
+	var boss_groups := _exported_groups(boss)
+	var boss_expected := {
+		"value": "Gauge",
+		"max_value": "Gauge",
+		"show_value": "Gauge",
+		"highlight_full": "Gauge",
+		"shielded": "Boss State",
+		"boss_title": "Boss State",
+		"stage_count": "Boss State",
+		"current_stage": "Boss State",
+	}
+	var boss_group_ok := true
+	for prop_name: String in boss_expected:
+		if boss_groups.get(prop_name, null) != boss_expected[prop_name]:
+			boss_group_ok = false
+			print("    - BossStatusBar: '%s' ở nhóm '%s' thay vì '%s'"
+				% [prop_name, str(boss_groups.get(prop_name, "<thiếu>")), boss_expected[prop_name]])
+	check(boss_group_ok, "BossStatusBar đủ 8 export chính chia đúng nhóm Gauge và Boss State")
+
+	var boss_gauge := boss.get_node("%Gauge") as Control
+	var boss_fill := boss_gauge.get_node("Fill") as ColorRect
+	var boss_shield_color: Color = boss.get("shield_fill_color")
+	boss.set("value", 40.0)
+	boss.set("max_value", 80.0)
+	boss.set("show_value", false)
+	boss.set("highlight_full", true)
+	check(boss_gauge.get("value") == 40.0 and boss_gauge.get("max_value") == 80.0
+		and (boss_gauge.get_node("Value") as Label).text == "40 / 80"
+		and not (boss_gauge.get_node("Value") as Label).visible
+		and boss_gauge.get("highlight_full") == true
+		and (boss_gauge.get_node("DamageFill") as ColorRect).size.x <= 0.5
+		and boss_gauge.get("enable_damage_animation") == true,
+		"BossStatusBar: nhóm Gauge đẩy live vào Gauge không kích hoạt DamageFill")
+	boss.set("shielded", true)
+	check(boss_fill.color.is_equal_approx(boss_shield_color), "BossStatusBar: shielded = true đẩy màu khiên")
+	boss.set("shielded", false)
+	check(boss_fill.color.is_equal_approx(Color("#EB3434")), "BossStatusBar: shielded = false khôi phục #EB3434")
+	boss.set("boss_title", "ELDERROOT")
+	boss.set("stage_count", 3)
+	boss.set("current_stage", 2)
+	check((boss.get_node("%Title") as Label).visible
+		and (boss.get_node("%Title") as Label).text == "ELDERROOT"
+		and (boss.get_node("%StagePips") as HBoxContainer).visible,
+		"BossStatusBar: boss_title / stage_count / current_stage đẩy live")
+	boss.set("stage_count", 6)
+	var pip_container := boss.get_node("%StagePips") as HBoxContainer
+	var all_authored_pips_visible := pip_container.get_child_count() == 4
+	for child in pip_container.get_children():
+		if not (child is Control and (child as Control).visible):
+			all_authored_pips_visible = false
+	check(all_authored_pips_visible,
+		"BossStatusBar: stage_count vượt 4 giữ nguyên 4 pip authored từ scene (ADR 0004, không tạo Panel động)")
+	boss.free()
+
+	var boss2 := boss_packed.instantiate() as Control
+	boss2.set("value", 25.0)
+	boss2.set("max_value", 50.0)
+	boss2.set("shielded", true)
+	boss2.set("boss_title", "KHAFRA")
+	boss2.set("stage_count", 2)
+	boss2.set("current_stage", 1)
+	root.add_child(boss2)
+	await frames(2)
+	var boss2_gauge := boss2.get_node("%Gauge") as Control
+	var boss2_fill := boss2_gauge.get_node("Fill") as ColorRect
+	check((boss2_gauge.get_node("Value") as Label).text == "25 / 50"
+		and boss2_fill.color.is_equal_approx(boss2.get("shield_fill_color") as Color)
+		and (boss2.get_node("%Title") as Label).text == "KHAFRA"
+		and (boss2.get_node("%StagePips") as HBoxContainer).visible,
+		"BossStatusBar: đặt export trước _ready đồng bộ gauge, màu khiên, title và pips")
+	boss2.call("set_shield", false)
+	check(boss2_fill.color.is_equal_approx(Color("#EB3434")),
+		"BossStatusBar: set_shield(false) sau khi khởi tạo shielded = true khôi phục #EB3434")
+	boss2.call("set_value", 10.0, 50.0)
+	boss2.set("show_value", false)
+	boss2.set("highlight_full", true)
+	check(boss2_gauge.get("value") == 10.0
+		and not (boss2_gauge.get_node("Value") as Label).visible
+		and boss2_gauge.get("highlight_full") == true
+		and (boss2_gauge.get_node("DamageFill") as ColorRect).size.x > 1.0,
+		"BossStatusBar: đổi show_value / highlight_full không ghi đè value runtime hay cắt DamageFill")
+	boss2.free()
+
+	print("    [24d] Ranh giới ADR 0008: GameHud và HudHost không chuyển tiếp export của component con")
+	var hud_packed := _checked_load(HUD_SCENE)
+	var host_script: Script = load("res://ui/hud/hud_host.gd")
+	if hud_packed == null or host_script == null:
+		return
+	var hud := hud_packed.instantiate() as Control
+	var host: Node = host_script.new()
+	var forbidden_forwarded: Array[String] = [
+		"health_value", "health_max_value", "health_show_value", "health_highlight_full",
+		"ultimate_value", "ultimate_max_value", "ultimate_show_value", "ultimate_highlight_full",
+		"weapon_value", "weapon_max_value", "weapon_show_value", "weapon_highlight_full",
+		"active_weapon_index", "slot_normal_style", "slot_active_style",
+		"sword_weapon_name", "sword_icon", "fan_weapon_name", "fan_icon",
+		"gun_weapon_name", "gun_icon", "hammer_weapon_name", "hammer_icon",
+		"boss_title", "stage_count", "current_stage", "shielded",
+		"avatar_texture", "avatar_color", "avatar_caption",
+		"value", "max_value", "show_value", "highlight_full",
+	]
+	var hud_groups := _exported_groups(hud)
+	var host_groups := _exported_groups(host)
+	var boundary_ok := true
+	for key: String in forbidden_forwarded:
+		if hud_groups.has(key) or host_groups.has(key):
+			boundary_ok = false
+			print("    - Vi phạm ranh giới ADR 0008: '%s' rò rỉ ra GameHud/HudHost" % key)
+	check(boundary_ok, "GameHud và HudHost không lộ export chuyển tiếp từ component con")
+	hud.free()
+	host.free()

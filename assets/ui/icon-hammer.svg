@@ -16,7 +16,7 @@
     </mask>
   </defs>
 
-  <g fill="#0F2544" mask="url(#hammer-cutout)">
+  <g fill="#E8EDF3" mask="url(#hammer-cutout)">
     <!-- Long Reinforced Shaft -->
     <polygon points="21,101 86,36 92,42 27,107" />
     <!-- Spiked Pommel Cap -->

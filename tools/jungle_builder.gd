@@ -152,6 +152,8 @@ func build(output := OUTPUT) -> Error:
 	player.name = "Player"
 	player.position = spawn.position
 	player.set("max_health", 100)
+	# Tắt HUD Nội Tại dựng sẵn của Foxy3D để tránh trùng với thanh tài nguyên vũ khí của GameHud.
+	player.set("show_passive_hud", false)
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)

@@ -39,9 +39,9 @@ anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
 offset_left = 24.99984
-offset_top = -140.99945
-offset_right = 88.99956
-offset_bottom = 150.99939
+offset_top = -137.99971
+offset_right = 72.99979
+offset_bottom = 78.0001
 
 [node name="DayNightIndicator" parent="." instance=ExtResource("4_frame")]
 unique_name_in_owner = true
@@ -80,15 +80,17 @@ horizontal_alignment = 2
 [node name="BossBar" parent="." instance=ExtResource("5_boss")]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -374.9995
-offset_top = -78.99963
-offset_right = -24.999756
-offset_bottom = -24.999878
+offset_left = -440.0
+offset_top = -84.0
+offset_right = 440.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
 
 [node name="Counter" type="Label" parent="."]
 unique_name_in_owner = true
@@ -141,26 +143,6 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="KeyFooter" type="Label" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 24.99984
-offset_top = -24.99984
-offset_right = 752.0007
-offset_bottom = -24.99984
-grow_horizontal = 1
-grow_vertical = 0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.866667, 0.866667, 0.866667, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 12
-text = "WASD: di chuyển · Space: nhảy · Chuột trái: chém · Chuột phải: lướt · I: bắn · E: skill · R: ultimate · T: tương tác · 1/2/4: kiếm/quạt/búa · Q: đổi ngày–đêm (trong khu ngày đêm)"
 autowrap_mode = 3
 
 [node name="Amber" type="Label" parent="."]

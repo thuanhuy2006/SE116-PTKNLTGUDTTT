@@ -62,6 +62,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# Cô lập save cục bộ (user://save.cfg) để tổng hổ phách luôn khởi đầu từ 0 trong suite.
+	load("res://components/pickups/amber_pickup.gd").set("total", 0)
 	# Harness: tắt content scale để canvas unit = pixel (same hud_autotest).
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
@@ -223,8 +225,8 @@ func _run() -> void:
 	var ult4: Object = cluster4.get("ultimate_meter") if cluster4 != null else null
 	check(weap4 != null and ult4 != null, "player thường: resolve weapon_gauge + ultimate_meter")
 	if weap4 != null and ult4 != null:
-		check(weap4.get("value") == 0.0 and weap4.get("max_value") == 100.0,
-			"player thường: weapon_gauge KHÔNG bị đụng — giữ preview 0/100 (thực tế %s/%s)"
+		check(weap4.get("value") == 20.0 and weap4.get("max_value") == 20.0,
+			"player thường: weapon_gauge KHÔNG bị đụng — giữ preview 20/20 (thực tế %s/%s)"
 			% [weap4.get("value"), weap4.get("max_value")])
 		check(ult4.get("value") == 0.0 and ult4.get("max_value") == 100.0,
 			"player thường: ultimate_meter KHÔNG bị đụng — giữ preview 0/100 (thực tế %s/%s)"

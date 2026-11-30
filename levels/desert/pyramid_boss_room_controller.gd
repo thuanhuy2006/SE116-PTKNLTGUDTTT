@@ -5,6 +5,9 @@ extends Node3D
 ## Foxy tiến gần ngôi mộ bên phải -> Khóa cổng vào & Ngôi Mộ -> Rung chuyển, bật mở nắp mộ
 ## -> Pharaoh Khafra trỗi dậy (Giai đoạn 1: Vua Xác Ướp 100 HP -> Giai đoạn 2: Thần Mặt Trời 130 HP)
 ## -> Sinh bình hồi máu 5 HP định kỳ mỗi 15s -> Hạ Boss mở Rương Kho Báu & Cửa Ra.
+## HUD (ADR 0003 + ADR 0005): export `hud` trỏ vào `HUD/GameHud`, nối `PharaohMummyBoss` qua
+## `HudContract`, đẩy trực tiếp tên boss, dấu giai đoạn, khiên và gợi ý lên `BossStatusBar` /
+## `Hint`, đồng thời vào nhóm `"challenge"` để `HudHost` giữ đếm ngược Quang Pháo ở `%Counter`.
 
 const S_PHARAOH_BOSS := preload("res://entities/enemies/desert/pharaoh_mummy_boss.gd")
 const S_HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
@@ -25,6 +28,7 @@ signal boss_defeated
 @export var boss_emerge_target: Vector3 = Vector3(17.8, 0.0, 0.0)
 @export var victory_chest_path: NodePath
 @export var return_portal_path: NodePath
+@export var hud: NodePath
 @export var cinematic_time_scale: float = 1.0
 
 @export_group("Cầu Hồi Máu Đấu Trường")
@@ -38,9 +42,7 @@ const DOOR_RIGHT_OPEN_Z := 4.35
 const DOOR_RIGHT_CLOSED_Z := 1.40
 const TOMB_SEAL_PUSH_THRESHOLD_X := 16.2
 const TOMB_SEAL_SAFE_PLAYER_X := 14.8
-
-const GEM_LIT_COLOR := Color(1.0, 0.84, 0.24, 1.0)
-const GEM_DIM_COLOR := Color(0.28, 0.22, 0.16, 0.55)
+const TOTAL_BOSS_STAGES := 2
 
 var awakened: bool = false
 var fight_active: bool = false
@@ -60,15 +62,12 @@ var _tomb_seal_wall: StaticBody3D
 var _victory_chest: Node3D
 var _return_portal: Node3D
 
-var _boss_hud_layer: CanvasLayer
-var _hp_fill: ColorRect
-var _hp_text: Label
-var _boss_title: Label
-var _stage_gem_1: ColorRect
-var _stage_gem_2: ColorRect
-var _shield_prompt: Label
-var _supernova_warning: Label
-var _hp_bar_max_w: float = 480.0
+## Cờ cho HudHost._poll_counter() (nhóm "challenge") hiển thị đếm ngược Quang Pháo ở %Counter.
+var running: bool = false
+var _hud: GameHud
+var _hud_bound: bool = false
+var _active_shield_hint: String = ""
+var _supernova_status_text: String = ""
 
 var _heal_spawn_timer: float = 0.0
 var _active_heals: Array[Node] = []
@@ -77,6 +76,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	add_to_group("challenge")
 	_trigger = get_node_or_null(tomb_trigger_path) as Area3D
 	_base = get_node_or_null(sarcophagus_base_path) as Node3D
 	_lid = get_node_or_null(sarcophagus_lid_path) as Node3D
@@ -88,6 +88,7 @@ func _ready() -> void:
 	_tomb_seal_wall = get_node_or_null(tomb_seal_wall_path) as StaticBody3D
 	_victory_chest = get_node_or_null(victory_chest_path) as Node3D
 	_return_portal = get_node_or_null(return_portal_path) as Node3D
+	_hud = get_node_or_null(hud) as GameHud
 
 	_set_doors_closed(false, false, 1.0)
 	_set_tomb_seal_active(false, false, 1.0)
@@ -101,7 +102,6 @@ func _ready() -> void:
 		var tomb_pos := _base.global_position if _base != null else Vector3(24.8, 0.55, 0.0)
 		_boss.cinematic_time_scale = cinematic_time_scale
 		_boss.set_dormant_in_tomb(tomb_pos + Vector3(0.0, -0.35, 0.0))
-		_boss.hp_changed.connect(_on_boss_hp_changed)
 		_boss.stage_changed.connect(_on_boss_stage_changed)
 		_boss.phase_changed.connect(_on_boss_phase_changed)
 		_boss.shield_state_changed.connect(_on_boss_shield_state_changed)
@@ -114,7 +114,7 @@ func _ready() -> void:
 		if not _trigger.body_entered.is_connected(_on_trigger_body_entered):
 			_trigger.body_entered.connect(_on_trigger_body_entered)
 
-	_build_boss_hp_hud()
+	_bind_hud()
 
 	var player := _find_player()
 	if player != null and player.has_method("face_direction"):
@@ -302,20 +302,22 @@ func _run_awakening_sequence() -> void:
 
 	fight_active = true
 	_heal_spawn_timer = 0.0
-	if _boss_hud_layer != null:
-		_boss_hud_layer.visible = true
+	_bind_hud()
+	if _hud != null:
+		_hud.set_boss_shield(false)
 	_update_hud_stage_phase(1, 1)
 	if _boss != null:
 		_boss.begin_combat()
 	boss_fight_started.emit()
 
 
-func _on_boss_hp_changed(cur_hp: float, max_hp_v: float) -> void:
-	if _hp_fill == null or _hp_text == null:
+## Nối tín hiệu máu và trạng thái hoạt động của Boss tới GameHud theo HudContract.
+func _bind_hud() -> void:
+	if _hud_bound or _hud == null or _boss == null:
 		return
-	var ratio := clampf(cur_hp / maxf(max_hp_v, 1.0), 0.0, 1.0)
-	_hp_fill.size.x = _hp_bar_max_w * ratio
-	_hp_text.text = "%d / %d" % [ceili(maxf(cur_hp, 0.0)), ceili(max_hp_v)]
+	_hud_bound = true
+	HudContract.bind(_hud, _boss)
+	_hud.set_boss_shield(false)
 
 
 func _on_boss_stage_changed(stage: int, _max_hp_v: float) -> void:
@@ -328,51 +330,66 @@ func _on_boss_phase_changed(stage: int, phase: int) -> void:
 
 
 func _on_boss_shield_state_changed(active: bool, prompt_text: String, _progress: int, _required: int) -> void:
-	if _shield_prompt == null:
+	if _hud != null:
+		_hud.set_boss_shield(active)
+	if active and prompt_text != "":
+		_set_shield_hint(prompt_text)
+	else:
+		_clear_shield_hint()
+
+
+func _set_shield_hint(text: String) -> void:
+	if _active_shield_hint == text:
 		return
-	_shield_prompt.visible = active
-	_shield_prompt.text = prompt_text if active else ""
+	_active_shield_hint = text
+	if _hud != null:
+		_hud.show_hint(text)
+
+
+func _clear_shield_hint() -> void:
+	if _active_shield_hint == "":
+		return
+	var prev := _active_shield_hint
+	_active_shield_hint = ""
+	if _hud != null:
+		_hud.hide_hint(prev)
+
+
+## Chuỗi trạng thái cho HudHost._poll_counter() khi Quang Pháo 360° đang chạy.
+func status_text() -> String:
+	return _supernova_status_text
 
 
 func _on_boss_supernova_state_changed(active: bool, remaining_sec: float, is_blasting: bool) -> void:
-	if _supernova_warning == null:
-		return
-	_supernova_warning.visible = active
 	if not active:
-		_supernova_warning.text = ""
-	elif is_blasting:
-		_supernova_warning.text = "BỨC XẠ MẶT TRỜI 360° ĐANG BÙNG NỔ — GIỮ VỊ TRÍ SAU TRỤ!"
-		_supernova_warning.add_theme_color_override("font_color", Color(1.0, 0.28, 0.16))
+		_clear_supernova_warning()
+		return
+	if is_blasting:
+		_supernova_status_text = "BỨC XẠ MẶT TRỜI 360° — GIỮ VỊ TRÍ SAU TRỤ!"
 	else:
-		_supernova_warning.text = "QUANG PHÁO MẶT TRỜI 360°! Chạy nấp sau 1 trong 4 Trụ góc (Tây Bắc / Tây Nam / Đông Bắc / Đông Nam)! (%.1fs)" % maxf(remaining_sec, 0.0)
-		_supernova_warning.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22))
+		_supernova_status_text = "QUANG PHÁO 360° — Nấp sau 4 Trụ góc! (%.1fs)" % maxf(remaining_sec, 0.0)
+	running = true
+	if _hud != null:
+		_hud.set_counter(_supernova_status_text)
+
+
+func _clear_supernova_warning() -> void:
+	running = false
+	_supernova_status_text = ""
+	if _hud != null:
+		_hud.set_counter("")
 
 
 func _update_hud_stage_phase(stage: int, phase: int) -> void:
-	if _stage_gem_1 != null:
-		_stage_gem_1.color = GEM_LIT_COLOR if stage == 1 else GEM_DIM_COLOR
-	if _stage_gem_2 != null:
-		_stage_gem_2.color = GEM_LIT_COLOR
-	if _hp_fill == null or _boss_title == null:
+	if _hud == null:
 		return
+	_hud.set_boss_stages(clampi(stage, 1, TOTAL_BOSS_STAGES), TOTAL_BOSS_STAGES)
+	var title := ""
 	if stage == 1:
-		if phase <= 1:
-			_boss_title.text = "PHARAOH KHAFRA — VUA XÁC ƯỚP HỒI SINH"
-			_boss_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.38))
-			_hp_fill.color = Color(0.88, 0.56, 0.16)
-		else:
-			_boss_title.text = "PHARAOH KHAFRA — LỜI NGUYỀN LĂNG MỘ"
-			_boss_title.add_theme_color_override("font_color", Color(1.0, 0.62, 0.28))
-			_hp_fill.color = Color(0.95, 0.34, 0.14)
+		title = "PHARAOH KHAFRA — VUA XÁC ƯỚP HỒI SINH" if phase <= 1 else "PHARAOH KHAFRA — LỜI NGUYỀN LĂNG MỘ"
 	else:
-		if phase <= 1:
-			_boss_title.text = "KHAFRA — THẦN MẶT TRỜI BẤT TỬ"
-			_boss_title.add_theme_color_override("font_color", Color(1.0, 0.94, 0.45))
-			_hp_fill.color = Color(1.0, 0.78, 0.14)
-		else:
-			_boss_title.text = "KHAFRA — CUỒNG NỘ THẦN MẶT TRỜI"
-			_boss_title.add_theme_color_override("font_color", Color(1.0, 0.46, 0.32))
-			_hp_fill.color = Color(1.0, 0.22, 0.18)
+		title = "KHAFRA — THẦN MẶT TRỜI BẤT TỬ" if phase <= 1 else "KHAFRA — CUỒNG NỘ THẦN MẶT TRỜI"
+	_hud.set_boss_title(title)
 
 
 func _apply_room_lighting(stage2_solar: bool) -> void:
@@ -404,12 +421,13 @@ func _on_boss_died(_enemy: ForestEnemy) -> void:
 	defeated = true
 	fight_active = false
 	_clear_active_heals()
-	if _boss_hud_layer != null:
-		_boss_hud_layer.visible = false
-	if _shield_prompt != null:
-		_shield_prompt.visible = false
-	if _supernova_warning != null:
-		_supernova_warning.visible = false
+	_clear_shield_hint()
+	_clear_supernova_warning()
+	if _hud != null:
+		_hud.set_boss_shield(false)
+		_hud.set_boss_title("")
+		_hud.set_boss_stages(0, 0)
+		_hud.set_boss_active(false)
 	_apply_room_lighting(false)
 
 	var ts := maxf(cinematic_time_scale, 0.02)
@@ -480,119 +498,6 @@ func _set_tomb_seal_active(active: bool, _animate: bool = false, _ts: float = 1.
 func _set_static_body_enabled(node: Node, enabled: bool) -> void:
 	for c in node.find_children("*", "CollisionShape3D", true, false):
 		(c as CollisionShape3D).set_deferred("disabled", not enabled)
-
-
-func _build_boss_hp_hud() -> void:
-	_boss_hud_layer = CanvasLayer.new()
-	_boss_hud_layer.name = "BossHealthHUD"
-	_boss_hud_layer.layer = 15
-	_boss_hud_layer.visible = false
-	add_child(_boss_hud_layer)
-
-	var panel := Control.new()
-	panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boss_hud_layer.add_child(panel)
-
-	_boss_title = Label.new()
-	_boss_title.text = "PHARAOH KHAFRA — VUA XÁC ƯỚP HỒI SINH"
-	_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_title.anchor_left = 0.5
-	_boss_title.anchor_right = 0.5
-	_boss_title.offset_left = -290
-	_boss_title.offset_right = 290
-	_boss_title.offset_top = 40
-	_boss_title.add_theme_font_size_override("font_size", 18)
-	_boss_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.38))
-	_boss_title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_boss_title.add_theme_constant_override("outline_size", 5)
-	_boss_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(_boss_title)
-
-	# 2 Ngọc Giai Đoạn (Stage Gems) ở bên trái thanh máu Boss
-	_stage_gem_1 = _make_stage_gem(panel, "StageGem1", -274)
-	_stage_gem_2 = _make_stage_gem(panel, "StageGem2", -258)
-
-	var bg := ColorRect.new()
-	bg.color = Color(0.10, 0.06, 0.04, 0.88)
-	bg.anchor_left = 0.5
-	bg.anchor_right = 0.5
-	bg.offset_left = -244
-	bg.offset_right = 244
-	bg.offset_top = 68
-	bg.offset_bottom = 92
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(bg)
-
-	_hp_fill = ColorRect.new()
-	_hp_fill.name = "BossHpFill"
-	_hp_fill.color = Color(0.88, 0.56, 0.16)
-	_hp_fill.position = Vector2(4, 4)
-	_hp_fill.size = Vector2(_hp_bar_max_w, 16)
-	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.add_child(_hp_fill)
-
-	_hp_text = Label.new()
-	_hp_text.text = ""
-	_hp_text.visible = false
-	_hp_text.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hp_text.add_theme_font_size_override("font_size", 13)
-	_hp_text.add_theme_color_override("font_color", Color.WHITE)
-	_hp_text.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_hp_text.add_theme_constant_override("outline_size", 4)
-	_hp_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.add_child(_hp_text)
-
-	_shield_prompt = Label.new()
-	_shield_prompt.name = "ShieldPromptLabel"
-	_shield_prompt.visible = false
-	_shield_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_shield_prompt.anchor_left = 0.5
-	_shield_prompt.anchor_right = 0.5
-	_shield_prompt.offset_left = -320
-	_shield_prompt.offset_right = 320
-	_shield_prompt.offset_top = 98
-	_shield_prompt.add_theme_font_size_override("font_size", 15)
-	_shield_prompt.add_theme_color_override("font_color", Color(0.45, 0.96, 1.0))
-	_shield_prompt.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	_shield_prompt.add_theme_constant_override("outline_size", 5)
-	_shield_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(_shield_prompt)
-
-	_supernova_warning = Label.new()
-	_supernova_warning.name = "SupernovaWarningLabel"
-	_supernova_warning.visible = false
-	_supernova_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_supernova_warning.anchor_left = 0.5
-	_supernova_warning.anchor_right = 0.5
-	_supernova_warning.offset_left = -460
-	_supernova_warning.offset_right = 460
-	_supernova_warning.offset_top = 122
-	_supernova_warning.add_theme_font_size_override("font_size", 16)
-	_supernova_warning.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22))
-	_supernova_warning.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
-	_supernova_warning.add_theme_constant_override("outline_size", 6)
-	_supernova_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(_supernova_warning)
-
-
-func _make_stage_gem(parent: Control, gem_name: String, offset_x: float) -> ColorRect:
-	var g := ColorRect.new()
-	g.name = gem_name
-	g.color = GEM_LIT_COLOR
-	g.anchor_left = 0.5
-	g.anchor_right = 0.5
-	g.offset_left = offset_x
-	g.offset_right = offset_x + 12.0
-	g.offset_top = 74
-	g.offset_bottom = 86
-	g.pivot_offset = Vector2(6.0, 6.0)
-	g.rotation = PI * 0.25
-	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(g)
-	return g
 
 
 func _wait(seconds: float) -> void:

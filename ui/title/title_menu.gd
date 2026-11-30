@@ -1,3 +1,4 @@
+@tool
 class_name TitleMenu
 extends Control
 
@@ -10,6 +11,7 @@ extends Control
 ## VBoxContainer là int. Host đặt instance full rect; anchors của cột lo vị trí.
 ## Component không connect `pressed`, không đổi scene / quit / chuột / pause / save; host lo phần đó.
 
+@export_group("Button Column")
 ## Khoảng cách giữa các nút (canvas units); setter áp dụng lại bố cục.
 @export var button_spacing: int = 14:
 	set(value):
@@ -21,6 +23,7 @@ extends Control
 	set(value):
 		button_size = value
 		_apply_layout()
+@export_group("")
 
 @onready var _column: VBoxContainer = %ButtonColumn
 

@@ -57,6 +57,21 @@ func gauge_expected_fill(gauge: Control, frac: float) -> float:
 	return maxf(0.0, (exposed_left + (exposed_right - exposed_left) * frac) - border)
 
 
+## Gom map biến @export được phân nhóm theo tên @export_group trên một đối tượng UI.
+func _exported_groups(obj: Object) -> Dictionary:
+	var groups := {}
+	var current_group := ""
+	for prop: Dictionary in obj.get_property_list():
+		var usage := int(prop["usage"])
+		if (usage & PROPERTY_USAGE_CATEGORY) != 0:
+			current_group = ""
+		elif (usage & PROPERTY_USAGE_GROUP) != 0:
+			current_group = String(prop["name"])
+		elif (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and (usage & PROPERTY_USAGE_EDITOR) != 0:
+			groups[String(prop["name"])] = current_group
+	return groups
+
+
 func _report_and_quit() -> void:
 	print("\nKẾT QUẢ: %d PASS, %d FAIL" % [passes, failures.size()])
 	for f in failures:
