@@ -6,6 +6,7 @@
 [node name="KeybindRow" type="HBoxContainer"]
 script = ExtResource("1_row")
 title = "Nhãn"
+binding_text = "Phím"
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 2

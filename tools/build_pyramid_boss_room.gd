@@ -747,6 +747,7 @@ func _run() -> void:
 	ctrl.set("boss_emerge_target", Vector3(17.8, 0.0, 0.0))
 	ctrl.set("victory_chest_path", ctrl.get_path_to(chest))
 	ctrl.set("return_portal_path", ctrl.get_path_to(ret_portal))
+	ctrl.set("hud", ctrl.get_path_to(game_hud))
 
 	# Đảm bảo toàn bộ cây node thuộc owner = root để PackedScene lưu đầy đủ
 	# Lưu ý giữ nguyên subscene internal children đối với các node đã instance từ PackedScene nếu scene_file_path != ""

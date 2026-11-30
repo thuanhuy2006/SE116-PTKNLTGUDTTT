@@ -3,15 +3,15 @@
 [ext_resource type="Script" uid="uid://fix5fkc0oxqy" path="res://ui/hud/weapon_slot.gd" id="1_slot"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_normal"]
-bg_color = Color(0.772549, 0.803922, 0.847059, 1)
+bg_color = Color(0.145098, 0.14902, 0.156863, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.533333, 0.533333, 0.533333, 1)
+border_color = Color(0.368627, 0.392157, 0.431373, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_active"]
-bg_color = Color(0.909804, 0.929412, 0.952941, 1)
+bg_color = Color(0.203922, 0.215686, 0.235294, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -46,7 +46,7 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.0588235, 0.145098, 0.266667, 1)
+theme_override_colors/font_color = Color(0.909804, 0.929412, 0.952941, 1)
 theme_override_font_sizes/font_size = 11
 text = "Sword"
 horizontal_alignment = 1

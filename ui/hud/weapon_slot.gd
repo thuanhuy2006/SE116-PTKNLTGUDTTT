@@ -4,12 +4,12 @@ extends Panel
 
 ## Ô vũ khí vuông trong WeaponBar: icon tùy chọn đè lên tên dự phòng; viền normal / active đổi
 ## qua set_active(bool). THỤ ĐỘNG: không input, không nhóm, không gameplay, không phát signal.
-## Hai stylebox normal (nền sáng #C5CDD8, viền 2px #888888) và active (nền sáng #E8EDF3, viền
+## Hai stylebox normal (nền tối #252628, viền 2px #5E646E) và active (nền tối #34373C, viền
 ## 2px #FFFFFF) do scene authored qua export; set_active và setter của export chỉ hoán đổi
 ## override "panel" giữa hai tham chiếu đó, không đột biến nội dung stylebox. Export là nguồn
 ## duy nhất — gán null thì override bị bỏ, Panel quay về theme mặc định, nên xoá được viền ngay
-## trong editor. Font tên dự phòng (#0F2544) tự suy ra từ cỡ ô (s×11/64 — 11px ở cỡ ô 64px trên
-## canvas cơ sở 648p), tính lại khi resize.
+## trong editor. Font tên dự phòng (#E8EDF3) tự suy ra từ cỡ ô (s×11/64 — 11px ở cỡ ô 64px,
+## 8px ở cỡ ô 48px trên canvas cơ sở 648p), tính lại khi resize.
 ## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng), ADR 0007.
 
 @export var weapon_name: String = "Sword":

@@ -101,6 +101,20 @@ func _run() -> void:
 		"mở Cài đặt → slider nhận giá trị hiện tại từ manager")
 	check(om.panel.fullscreen.button.button_pressed == sm.fullscreen,
 		"nút Toàn màn hình nhận trạng thái hiện tại")
+	var saved_music_vol: float = am.music_volume
+	var saved_fs: bool = sm.fullscreen
+	if "music_value" in om.panel and "fullscreen_on" in om.panel:
+		om.panel.music_value = 42.0
+		om.panel.fullscreen_on = not saved_fs
+		check(is_equal_approx(om.panel.music.slider.value, 42.0)
+			and om.panel.fullscreen.button.button_pressed == not saved_fs
+			and is_equal_approx(am.music_volume, saved_music_vol)
+			and sm.fullscreen == saved_fs,
+			"sửa export panel đẩy xuống control con không kích hoạt AudioManager / SettingsManager")
+		om.panel.music_value = saved_music_vol * 100.0
+		om.panel.fullscreen_on = saved_fs
+	else:
+		check(false, "sửa export panel đẩy xuống control con không kích hoạt AudioManager / SettingsManager")
 	om.panel.music.slider.value = 30.0
 	om.panel.sfx.slider.value = 0.0
 	om.panel.shake.slider.value = 50.0
@@ -111,6 +125,8 @@ func _run() -> void:
 	var fs_before: bool = sm.fullscreen
 	om.panel.fullscreen.button.button_pressed = not fs_before
 	check(sm.fullscreen == not fs_before, "bật / tắt Toàn màn hình")
+	check("on" in om.panel.fullscreen and om.panel.fullscreen.on == not fs_before,
+		"ToggleRow.on đồng bộ theo tương tác Toàn màn hình")
 	om.panel.fullscreen.button.button_pressed = fs_before
 	var saved_shake = autoload("SaveManager").get_value("settings", "screen_shake", -1.0)
 	check(saved_shake is float and is_equal_approx(saved_shake, 0.5), "cài đặt được lưu (%s)" % str(saved_shake))
@@ -135,7 +151,8 @@ func _run() -> void:
 	var jump_count := InputMap.action_get_events("jump").size()
 	jump_row.button.pressed.emit()
 	await wait_frames(1)
-	check(jump_row.button.text == "Nhấn phím mới…", "chờ nhấn phím mới")
+	check(jump_row.button.text == "Nhấn phím mới…" and "binding_text" in jump_row and jump_row.binding_text == "Nhấn phím mới…",
+		"chờ nhấn phím mới")
 	attack_row.button.pressed.emit()
 	await wait_frames(1)
 	check(jump_row.button.text == sm.binding_text("jump") and attack_row.button.text == "Nhấn phím mới…",
@@ -147,7 +164,8 @@ func _run() -> void:
 	press_key(KEY_M)
 	await wait_frames(2)
 	check(InputMap.action_get_events("jump")[0].physical_keycode == KEY_M, "phím Nhảy đổi thành M")
-	check(jump_row.button.text.begins_with("M"), "ô phím hiện M (%s)" % jump_row.button.text)
+	check(jump_row.button.text.begins_with("M") and "binding_text" in jump_row and jump_row.binding_text == jump_row.button.text,
+		"ô phím hiện M (%s)" % jump_row.button.text)
 	check(InputMap.action_get_events("jump").size() == jump_count, "giữ các phím phụ của Nhảy")
 	attack_row.button.pressed.emit()
 	await wait_frames(1)

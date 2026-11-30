@@ -2,7 +2,7 @@
 
 Status: accepted
 
-The HUD adopts the SVG frames and icons in `assets/ui/` and the `1152 x 648` reference mockup. Decision: circular instruments draw their content inside a clipped aperture under a frame texture, the player gauges tuck behind the avatar and fill across their exposed width, weapon slots switch to light backgrounds instead of recoloring the icons, the boss frame SVG is re-authored to fit beside the control footer, and `Foxy3D` passive stacks feed the weapon gauge instead of the ultimate meter. Sizes follow ADR 0001 (`ratio = value / 648`) and component boundaries follow ADR 0004; every number below is in canvas units at the `1152 x 648` base canvas.
+The HUD adopts the SVG frames and icons in `assets/ui/` and the `1152 x 648` reference layout. Decision: circular instruments draw their content inside a clipped aperture under a frame texture, the player gauges tuck behind the avatar and fill across their exposed width with a four-stop vertical light gradient and outlined white readout, full highlight triggers at or above maximum (`>=`), weapon slots switch to compact dark backgrounds with light SVG icons and a light active border, the boss frame SVG is extended and bottom-centered without a control footer, and `Foxy3D` passive stacks feed the weapon gauge instead of the ultimate meter. Sizing follows ADR 0009 (dominant-axis sizing with bounds) and component boundaries follow ADR 0004 and ADR 0008; every number below is in canvas units at the `1152 x 648` base canvas.
 
 ## Frames and apertures
 
@@ -40,31 +40,33 @@ The fill maps `0..100%` across the exposed width, from the avatar edge (`x = 121
 
 Rejected: the earlier contract of an equal-height gauge column beside the avatar (column total height equal to the avatar diameter). It does not match the reference layout.
 
-Only `UltimateMeter` uses `highlight_full`, and only `HealthBar` uses the HP red. `GameHud.weapon_colors` moves Sword to `#58ACF0` to match the reference weapon gauge blue.
+Only `UltimateMeter` and `WeaponGauge` use `highlight_full`; `HealthBar` keeps `highlight_full = false`. `WeaponGauge` previews `20 / 20` matching `Foxy3D.max_passive = 20`, with `full_fill_color = #73B8F0`. `GameHud.weapon_colors` uses Sword `#58ACF0` to match the reference weapon gauge blue.
 
-## Light weapon slots for dark icons
+`GaugeWidget` triggers `highlight_full` when `max_value > 0.0 and value >= max_value` so float dragging in the Inspector previews the full highlight reliably without falsely triggering at `0 / 0`. Every gauge `Fill` renders a scene-authored vertical four-stop light gradient (`Bright`, `Most bright`, `Dim`, `Most dim`, almost black) over the fill only, leaving `DamageFill` flat for contrast during blink and drain, and uses `#FFFFFF` readout text with a dark outline across all four HUD gauges so readouts stay legible across the lower dimmed stop.
 
-The four weapon icons (`icon-sword.svg`, `icon-fan.svg`, `icon-gun.svg`, `icon-hammer.svg`) are `#0F2544` dark navy silhouettes and stay unmodified. `WeaponSlot` switches to light fills so the icons and the fallback `Name` label (`#0F2544`) keep a contrast of at least `9.5:1`:
+## Dark weapon slots, light icons, and compact weapon bar
 
-- `normal_style`: `#C5CDD8` fill, `2 px` `#888888` border.
-- `active_style`: `#E8EDF3` fill, `2 px` `#FFFFFF` border.
+The four weapon icons (`icon-sword.svg`, `icon-fan.svg`, `icon-gun.svg` including its trigger stroke, `icon-hammer.svg`) are recolored to light `#E8EDF3` silhouettes so `WeaponSlot` can keep a darker, less distracting background while maintaining `>= 10:1` contrast on both icons and the `#E8EDF3` fallback `Name` label:
 
-Rejected: recoloring the icon SVGs to suit the earlier dark slots. The assets stay as delivered.
+- `normal_style`: `#252628` fill, `2 px` `#5E646E` border.
+- `active_style`: `#34373C` fill, `2 px` `#FFFFFF` border.
 
-The weapon bar uses `64 x 64` slots with `12` spacing (total height `292`), a left margin of `25`, and a `+5` vertical offset, placing the slots across `y = 183..475`.
+Rejected: keeping light `#C5CDD8` and `#E8EDF3` slot backgrounds with dark icons, which proved too bright and distracting during gameplay.
 
-## Adapted boss frame
+The weapon bar uses compact `48 x 48` slots (`0.074074 * h`) with `8` spacing (`0.012346 * h`, total height `216`), a left margin of `25` (`0.038580 * h`), and a `-30` vertical offset (`offset_y_ratio = -0.046296`), placing the slots across `y = 186..402` clear of the amber counter above and the centered boss bar below.
 
-`frame-boss-hp.svg` is re-authored from a `960 x 180` viewBox to `700 x 108`. Rendered at `0.5x`, it occupies `350 x 54` anchored bottom-right at a `25` margin (`x = 777..1127`, `y = 569..623`). Its aperture is `x = 70..630`, `y = 52..100` in SVG space, `280 x 24` on screen. Compact dragon heads occupy `x = 4..80` and `x = 620..696`, the skull crest occupies `y = 6..54` above the centered readout, and a claw finial occupies `y = 100..108`.
+## Extended centered boss frame and removed control footer
 
-`BossStatusBar` draws its inner `GaugeWidget` inside the aperture behind the frame overlay, with `fill_color = #EB3434`, `shield_fill_color = Color(0.55, 0.6, 0.65)`, `damage_indicator_color = #8B0000`, `text_color = #FFFFFF`, `background_color = #1C1515`, and a transparent track border, because the frame supplies the outer rim. The root stays hidden by default and keeps the two-phase damage blink and drain.
+`GameHud` removes `%KeyFooter` (**Control footer**) and its footer exports while preserving `%Hint` (**Hint**) and retaining **Control footer** in `GLOSSARY.md`. Removing the footer clears the bottom edge so the boss health bar centers cleanly without horizontal crowding.
 
-The control footer wraps (`AUTOWRAP_WORD_SMART`) at `12` font size, `#DDDDDD`, with its right bound `25` left of the boss bar (`x = 25..752`). It keeps the `25` gap to the boss bar and stays `18` below the hint (`y = 531..551`).
+`frame-boss-hp.svg` is re-authored to a `1760 x 136` viewBox. Rendered at `0.5x`, it occupies `880 x 68` anchored bottom-center at a `16` bottom margin (`x = 136..1016`, `y = 564..632` at `1152 x 648`), keeping `Hint` (`y = 531..551`) unobstructed above it. Its aperture is `x = 92..1668`, `y = 64..124` in SVG space, `788 x 30` on screen (+25% taller and ~2.8x wider than the earlier `280 x 24` gauge). Roaring dragon heads occupy `x = 4..100` and `x = 1660..1756`, the skull crest occupies `y = 6..64` above the centered readout, and a claw finial occupies `y = 124..136`. Following ADR 0009, `BossStatusBar` sizes from `apply_viewport_size(vp)` by computing bounded viewport-width span and a suppressed viewport-height cap while preserving the SVG's native aspect ratio so 4:3 (`1152 x 864`) suppresses height instead of overflowing or stretching.
+
+`BossStatusBar` draws its inner `GaugeWidget` inside the aperture behind the frame overlay, with `fill_color = #EB3434`, `shield_fill_color = Color(0.55, 0.6, 0.65)`, `damage_indicator_color = #8B0000`, `text_color = #FFFFFF`, `background_color = #1C1515`, and a transparent track border, because the frame supplies the outer rim. The root stays hidden by default and keeps the two-phase damage blink and drain. Optional passive `boss_title` and `stage_count` / `current_stage` indicators sit in the upper frame rail flanking the central skull crest and stay hidden when empty or `<= 0`, allowing multi-stage bosses such as Pharaoh Khafra to use `GameHud` directly under ADR 0005 without a duplicate `CanvasLayer`.
 
 Rejected:
 
-- The original `960 x 180` frame at `0.5x` (`480 x 90`) breaks the `25` gap to the control footer.
-- 9-slice stretching of the original frame distorts the central skull crest.
+- Keeping `BossStatusBar` under pure ADR 0001 height-ratio sizing (`1.358 * h` overflows 4:3 canvases horizontally).
+- Non-uniformly stretching the earlier `700 x 108` frame horizontally, which distorts the dragon heads and central skull crest.
 
 ## Passive stacks feed the weapon gauge
 
@@ -73,5 +75,5 @@ Rejected:
 ## Consequences
 
 - HUD elements absent from the reference keep their spacing to the nearest HUD element: the amber counter `11.988` below the player cluster, the zone readout `0` below the day and night indicator, and the counter, notification banner, and hint unchanged.
-- Editing `frame-boss-hp.svg` or `icon-night.svg` requires `godotw --headless --path . --import` before headless suites run, so the imported textures match the SVG geometry.
+- Editing `frame-boss-hp.svg`, `icon-night.svg`, or the four weapon icon SVGs requires `godotw --headless --path . --import` before headless suites run, so the imported textures match the SVG geometry and colors.
 - `aperture_ratio` is a property of each frame asset. A replacement frame SVG must update the ratio in the scene that uses it.

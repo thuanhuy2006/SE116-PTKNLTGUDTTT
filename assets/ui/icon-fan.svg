@@ -23,7 +23,7 @@
     </mask>
   </defs>
 
-  <g fill="#0F2544" mask="url(#fan-cutout)">
+  <g fill="#E8EDF3" mask="url(#fan-cutout)">
     <!-- Scalloped Fan Leaf Canopy -->
     <path d="M 24,52 L 24,22 Q 36,18 48,23 Q 61,23 72,31 Q 84,35 92,46 Q 102,54 106,68 Q 112,80 109,94 L 74,94 A 42,42 0 0,0 24,52 Z" />
     <!-- Radiating Lower Staves converging to Pivot (36, 92) -->
