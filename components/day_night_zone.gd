@@ -75,6 +75,7 @@ func toggle() -> void:
 	SaveManager.set_node_state(self, zone_night)
 	if dn != null:
 		dn.call("set_night", zone_night)
+	Sfx.play(&"day_night_switch", -1.0, 0.03)
 	zone_time_changed.emit(zone_night)
 
 

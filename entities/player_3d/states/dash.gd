@@ -51,6 +51,7 @@ func _enter() -> void:
 	_next_fan_wind_time = 0.0
 	fan_dash_burst_count = 0
 	foxy.consume_dash()
+	Sfx.play(&"dash", -1.5, 0.06)
 	foxy.set_sprinting(foxy.stamina > 0.0)
 	var dir := foxy.get_move_direction()
 	if dir != Vector3.ZERO:

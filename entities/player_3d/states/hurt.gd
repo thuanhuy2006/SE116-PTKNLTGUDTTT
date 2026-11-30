@@ -7,6 +7,7 @@ func _enter() -> void:
 	foxy.set_sprinting(false)
 	foxy.set_sword_active(false)
 	foxy.animator.play(&"hurt", 0.05, 1.0, true)
+	Sfx.play(&"player_hurt", 0.0, 0.08)
 	timer = maxf(foxy.animator.get_length(&"hurt", 0.25), obj.knockback_timer)
 
 

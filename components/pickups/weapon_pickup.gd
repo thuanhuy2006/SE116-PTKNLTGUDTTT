@@ -80,6 +80,7 @@ func _on_body(b: Node3D) -> void:
 	tw.tween_callback(func() -> void:
 		_pivot.visible = false
 		_burst(hand)
+		Sfx.play(&"weapon_unlock", 0.5, 0.02)
 		if b.has_method("switch_weapon"):
 			b.call("switch_weapon", weapon)
 		var cam := get_viewport().get_camera_3d()

@@ -444,6 +444,7 @@ func notify_dash_blocked_if_low_stamina() -> void:
 	if _dash_cd <= 0.0 and (is_on_floor() or air_dash_ready) and stamina + 0.0001 < stamina_dash_cost:
 		if is_action_just_pressed("dash") and stamina_hud != null and is_instance_valid(stamina_hud):
 			stamina_hud.notify_insufficient_stamina()
+			Sfx.play(&"stamina_empty", -2.0, 0.04)
 
 
 func _is_sprint_stamina_draining() -> bool:
@@ -666,6 +667,7 @@ func _update_fall_damage() -> void:
 				var dmg := fall_damage_base + fall_damage_per_step * int((drop - fall_damage_height) / maxf(fall_damage_step, 0.1))
 				health_node.damage(dmg, pos + forward() * 0.5)
 				trigger_screen_shake(0.25, 0.2, 40.0)
+				Sfx.play(&"player_fall_damage", 0.0, 0.05)
 		_air_top_y = pos.y
 	else:
 		_air_top_y = maxf(_air_top_y, pos.y)
@@ -1343,7 +1345,10 @@ func switch_weapon(weapon_name: StringName) -> bool:
 		return false
 	if weapon_holder.switch_to(weapon_name) == null:
 		return false
+	var prev_weapon := current_weapon
 	current_weapon = weapon_name
+	if prev_weapon != weapon_name:
+		Sfx.play(&"weapon_switch", -2.0, 0.05)
 	if is_inside_tree():
 		var sm := get_tree().root.get_node_or_null("SaveManager")
 		if sm:
@@ -1478,6 +1483,7 @@ func spawn_fan_tornado(
 	host.add_child(tornado)
 	tornado.global_position = start_pos
 	tornado._pull_enemies(0.016, true)
+	Sfx.play_3d(&"fan_tornado", start_pos, -1.0, 0.05)
 	return tornado
 
 
@@ -1523,6 +1529,7 @@ func spawn_fan_wind_wave(
 	wave.global_position = start_pos
 	wave.rotation.y = atan2(fwd.x, fwd.z)
 	wave._sweep_enemies_along_path(fwd, 0.0)
+	Sfx.play(&"fan_wind_wave", -1.0 if is_heavy_gust else -4.0, 0.07)
 	return wave
 
 
@@ -1556,6 +1563,7 @@ func spawn_sword_getsuga_wave(
 	wave.setup(self, start_pos, cast_dir, dmg, max_dist)
 	wave._check_hits()
 	last_getsuga_wave = wave
+	Sfx.play(&"sword_getsuga", -1.0, 0.06)
 	return wave
 
 
@@ -1642,6 +1650,7 @@ func hammer_knockup_slam(
 	host.add_child(crater)
 	crater.global_position = slam_center
 	last_hammer_crater = crater
+	Sfx.play_3d(&"hammer_knockup_slam", slam_center, 1.0, 0.05, 1.05 - float(charge_tier - 1) * 0.06)
 
 	var enemies := find_enemies_in_sphere(slam_center + Vector3.UP * 0.7, radius)
 	for enemy in enemies:
@@ -1731,6 +1740,7 @@ func toggle_gun_enhancement() -> bool:
 			return false
 		spend_passive(get_passive_e_cost(WEAPON_GUN))
 	set_gun_enhanced(not is_gun_enhanced)
+	Sfx.play(&"gun_enhance_toggle", -1.5, 0.04, 1.05 if is_gun_enhanced else 0.88)
 	return is_gun_enhanced
 
 
@@ -2120,6 +2130,7 @@ func spawn_gun_bullet(
 	)
 	bullet.global_position = spawn_pos
 	_spawn_gun_muzzle_flash(muzzle_pos)
+	Sfx.play(&"gun_cannonball" if is_gun_enhanced else &"gun_shot", -2.0, 0.07)
 	return bullet
 
 
@@ -2156,6 +2167,7 @@ func spawn_gun_kameha_beam(
 		global_position.z + shoot_dir.z * 0.65
 	)
 	beam.global_position = start_pos
+	Sfx.play(&"gun_kameha_beam", 0.5, 0.03)
 	return beam
 
 

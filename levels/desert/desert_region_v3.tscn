@@ -111,8 +111,10 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/arena_crossed_spears.tscn" id="109_rvqhs"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/arena_wall_curved_shoulder.tscn" id="110_rl21n"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/arena_wall_broken_corner.tscn" id="111_hbwtr"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="112_hudui"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/arena_wall_curved_half.tscn" id="112_xfo5p"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/arena_wall_curved.tscn" id="113_4bb3i"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="114_hudhost"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/arena_wall_straight_ew.tscn" id="114_uvs5a"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/arena_wall_straight_ns.tscn" id="115_qpwt5"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/arena_wall_gate_pillar.tscn" id="116_bt2qb"]
@@ -122,8 +124,6 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_crypt_plinth.tscn" id="120_e5hga"]
 [ext_resource type="PackedScene" uid="uid://ir8fhgaqxea7" path="res://assets/models/checkpoint/checkpoint.tscn" id="121_5sq4g"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_hint_stone.tscn" id="122_0dtnb"]
-[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="112_hudui"]
-[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="114_hudhost"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="124_tpfd5"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rmbfn"]
@@ -163,6 +163,7 @@ shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 5.800000000000001
 shader_parameter/length_m = 128.9257873892784
 shader_parameter/flow_speed = 1.2
+shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.0
 shader_parameter/pixel_size = 0.0
 shader_parameter/is_lake = false
@@ -192,6 +193,10 @@ shader_parameter/clarity = 0.35
 shader_parameter/fresnel = 0.35
 shader_parameter/ripple_height = 0.035
 shader_parameter/emission_strength = 0.06
+shader_parameter/foam_tex_shore = 0.0
+shader_parameter/foam_tex_open = 0.0
+shader_parameter/foam_tex_band = 4.0
+shader_parameter/foam_tex_scale = 0.22
 shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_0clgn"]
@@ -215,6 +220,7 @@ shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 5.800000000000001
 shader_parameter/length_m = 25.960000574588776
 shader_parameter/flow_speed = 1.2
+shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.0
 shader_parameter/pixel_size = 0.0
 shader_parameter/is_lake = false
@@ -244,6 +250,10 @@ shader_parameter/clarity = 0.35
 shader_parameter/fresnel = 0.35
 shader_parameter/ripple_height = 0.035
 shader_parameter/emission_strength = 0.06
+shader_parameter/foam_tex_shore = 0.0
+shader_parameter/foam_tex_open = 0.0
+shader_parameter/foam_tex_band = 4.0
+shader_parameter/foam_tex_scale = 0.22
 shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_fv4d1"]
@@ -267,6 +277,7 @@ shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 4.4
 shader_parameter/length_m = 10.294198632240295
 shader_parameter/flow_speed = 1.2
+shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.0
 shader_parameter/pixel_size = 0.0
 shader_parameter/is_lake = false
@@ -296,6 +307,10 @@ shader_parameter/clarity = 0.35
 shader_parameter/fresnel = 0.35
 shader_parameter/ripple_height = 0.035
 shader_parameter/emission_strength = 0.06
+shader_parameter/foam_tex_shore = 0.0
+shader_parameter/foam_tex_open = 0.0
+shader_parameter/foam_tex_band = 4.0
+shader_parameter/foam_tex_scale = 0.22
 shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_e2jj4"]
@@ -319,6 +334,7 @@ shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 5.800000000000001
 shader_parameter/length_m = 52.2274324297905
 shader_parameter/flow_speed = 1.2
+shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.0
 shader_parameter/pixel_size = 0.0
 shader_parameter/is_lake = false
@@ -348,6 +364,10 @@ shader_parameter/clarity = 0.35
 shader_parameter/fresnel = 0.35
 shader_parameter/ripple_height = 0.035
 shader_parameter/emission_strength = 0.06
+shader_parameter/foam_tex_shore = 0.0
+shader_parameter/foam_tex_open = 0.0
+shader_parameter/foam_tex_band = 4.0
+shader_parameter/foam_tex_scale = 0.22
 shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_i5jdo"]
@@ -371,6 +391,7 @@ shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 5.800000000000001
 shader_parameter/length_m = 24.217719793319706
 shader_parameter/flow_speed = 1.2
+shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.0
 shader_parameter/pixel_size = 0.0
 shader_parameter/is_lake = false
@@ -400,6 +421,10 @@ shader_parameter/clarity = 0.35
 shader_parameter/fresnel = 0.35
 shader_parameter/ripple_height = 0.035
 shader_parameter/emission_strength = 0.06
+shader_parameter/foam_tex_shore = 0.0
+shader_parameter/foam_tex_open = 0.0
+shader_parameter/foam_tex_band = 4.0
+shader_parameter/foam_tex_scale = 0.22
 shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_o4lyo"]
@@ -423,6 +448,7 @@ shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 17.56238708496094
 shader_parameter/length_m = 15.059732
 shader_parameter/flow_speed = 0.15
+shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.0
 shader_parameter/pixel_size = 0.0
 shader_parameter/is_lake = true
@@ -452,6 +478,10 @@ shader_parameter/clarity = 0.35
 shader_parameter/fresnel = 0.35
 shader_parameter/ripple_height = 0.012
 shader_parameter/emission_strength = 0.06
+shader_parameter/foam_tex_shore = 0.0
+shader_parameter/foam_tex_open = 0.0
+shader_parameter/foam_tex_band = 4.0
+shader_parameter/foam_tex_scale = 0.22
 shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_p6axy"]
@@ -476,6 +506,7 @@ shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 43.955432987213136
 shader_parameter/length_m = 36.305096
 shader_parameter/flow_speed = 0.15
+shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.0
 shader_parameter/pixel_size = 0.0
 shader_parameter/is_lake = true
@@ -505,6 +536,10 @@ shader_parameter/clarity = 0.35
 shader_parameter/fresnel = 0.35
 shader_parameter/ripple_height = 0.012
 shader_parameter/emission_strength = 0.06
+shader_parameter/foam_tex_shore = 0.0
+shader_parameter/foam_tex_open = 0.0
+shader_parameter/foam_tex_band = 4.0
+shader_parameter/foam_tex_scale = 0.22
 shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_81ckt"]
@@ -529,6 +564,7 @@ shader_parameter/fade_alpha = 1.0
 shader_parameter/width = 19.993213272094728
 shader_parameter/length_m = 17.530739
 shader_parameter/flow_speed = 0.15
+shader_parameter/flow_clock = -1.0
 shader_parameter/bank_slowdown = 0.0
 shader_parameter/pixel_size = 0.0
 shader_parameter/is_lake = true
@@ -558,6 +594,10 @@ shader_parameter/clarity = 0.35
 shader_parameter/fresnel = 0.35
 shader_parameter/ripple_height = 0.012
 shader_parameter/emission_strength = 0.06
+shader_parameter/foam_tex_shore = 0.0
+shader_parameter/foam_tex_open = 0.0
+shader_parameter/foam_tex_band = 4.0
+shader_parameter/foam_tex_scale = 0.22
 shader_parameter/noise_sampler = SubResource("NoiseTex_flow")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_ld4q0"]
@@ -6349,19 +6389,19 @@ size = Vector3(0.35, 0.05, 0.18)
 [sub_resource type="SphereShape3D" id="SphereShape3D_tvdxo"]
 radius = 0.8
 
-[sub_resource type="Resource" id="Resource_iyb7b"]
+[sub_resource type="Resource" id="Resource_1kd58"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot1_t0"
 script = ExtResource("83_eh0om")
 shape = 1
 
-[sub_resource type="Resource" id="Resource_1kd58"]
+[sub_resource type="Resource" id="Resource_mdwne"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot2_t0"
 script = ExtResource("83_eh0om")
 shape = 1
 
-[sub_resource type="Resource" id="Resource_mdwne"]
+[sub_resource type="Resource" id="Resource_tg6l3"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot3_t0"
 script = ExtResource("83_eh0om")
@@ -6369,20 +6409,20 @@ height = 3.1
 shape = 1
 base_rot_steps = 3
 
-[sub_resource type="Resource" id="Resource_tg6l3"]
+[sub_resource type="Resource" id="Resource_68htg"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot3_t1"
 script = ExtResource("83_eh0om")
 base_rot_steps = 1
 
-[sub_resource type="Resource" id="Resource_68htg"]
+[sub_resource type="Resource" id="Resource_7cfgq"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_c2w_t0"
 script = ExtResource("83_eh0om")
 height = 3.1
 base_rot_steps = 1
 
-[sub_resource type="Resource" id="Resource_7cfgq"]
+[sub_resource type="Resource" id="Resource_finv1"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_c2w_t1"
 script = ExtResource("83_eh0om")
@@ -6391,14 +6431,14 @@ shape = 1
 [sub_resource type="BoxShape3D" id="BoxShape3D_rwb2n"]
 size = Vector3(1.8, 1.8, 1.8)
 
-[sub_resource type="Resource" id="Resource_finv1"]
+[sub_resource type="Resource" id="Resource_0ovs5"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot4_t0"
 script = ExtResource("83_eh0om")
 height = 3.1
 shape = 1
 
-[sub_resource type="Resource" id="Resource_0ovs5"]
+[sub_resource type="Resource" id="Resource_j3led"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_cave_t0"
 script = ExtResource("83_eh0om")
@@ -6524,10 +6564,10 @@ size = Vector3(0.35, 0.05, 0.18)
 [sub_resource type="SphereShape3D" id="SphereShape3D_xhkny"]
 radius = 0.8
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_j3led"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_fgjwa"]
 size = Vector3(6, 16, 4)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_fgjwa"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_kfuos"]
 size = Vector3(6, 16, 4)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_a6c42"]
@@ -16651,7 +16691,7 @@ open_arch_underneath = true
 
 [node name="AqueductRotTrough_1" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=80785569 instance=ExtResource("82_6iemq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.8, 1, -60)
-tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_iyb7b")])
+tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_1kd58")])
 current_face = 3
 target_face = 1
 
@@ -16675,7 +16715,7 @@ extra_block_height = 0.0
 
 [node name="AqueductRotTrough_2" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=1597624911 instance=ExtResource("82_6iemq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.8, 1, -51.8)
-tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_1kd58")])
+tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_mdwne")])
 target_face = 3
 jam_blocker_path = NodePath("../Rot2JamRocks")
 jam_hint = "Chân trụ xoay bị đá nứt chèn cứng — hãy dùng Búa đập vỡ khối đá quanh chân trụ!"
@@ -16694,7 +16734,7 @@ open_arch_underneath = true
 [node name="AqueductRotTrough_3" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=530688140 instance=ExtResource("82_6iemq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 1, -51.8)
 tier_count = 2
-tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_mdwne"), SubResource("Resource_tg6l3")])
+tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_tg6l3"), SubResource("Resource_68htg")])
 current_face = 2
 
 [node name="AqueductPillar_2TierBridge" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=1408790422 instance=ExtResource("81_vftn8")]
@@ -16706,7 +16746,7 @@ lower_tier_enabled = true
 [node name="Corner_2TierW" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=952574889 instance=ExtResource("82_6iemq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -73.4, 1, -51.8)
 tier_count = 2
-tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_68htg"), SubResource("Resource_7cfgq")])
+tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_7cfgq"), SubResource("Resource_finv1")])
 is_fixed = true
 
 [node name="AqueductPillar_HighDrop" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=158069658 instance=ExtResource("81_vftn8")]
@@ -16736,7 +16776,7 @@ shape = SubResource("BoxShape3D_rwb2n")
 
 [node name="AqueductRotTrough_4" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=809614968 instance=ExtResource("82_6iemq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 1, -59.5)
-tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_finv1")])
+tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_0ovs5")])
 current_face = 1
 target_face = 2
 jam_blocker_path = NodePath("../Rot4JamSand")
@@ -16789,7 +16829,7 @@ drop_to_height = 1.25
 
 [node name="Corner_CaveTurn" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=645434638 instance=ExtResource("82_6iemq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80.2, 1, -51.8)
-tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_0ovs5")])
+tiers = Array[ExtResource("83_eh0om")]([SubResource("Resource_j3led")])
 is_fixed = true
 
 [node name="AqueductPillar_CaveN1" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=145758859 instance=ExtResource("81_vftn8")]
@@ -17110,22 +17150,40 @@ transform = Transform3D(1.1270765, 0, 0.22846973, 0, 1.15, 0, -0.22846973, 0, 1.
 [node name="ExcavatedRuinHouse_SW" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation" unique_id=386514238 instance=ExtResource("100_fuy2p")]
 transform = Transform3D(0.45642772, 0, 0.97881246, 0, 1.08, 0, -0.97881246, 0, 0.45642772, -90, 0.45, -21.5)
 
-[node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=31499312 instance=ExtResource("100_iyb7b")]
+[node name="Visual2" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=31499312 instance=ExtResource("100_iyb7b")]
 transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=1597882344]
+[node name="Visual3" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=717062073 instance=ExtResource("100_iyb7b")]
+transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Visual4" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=1949755390 instance=ExtResource("100_iyb7b")]
+transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=155676127 instance=ExtResource("100_iyb7b")]
+transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_SW" unique_id=1056436642]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
-shape = SubResource("BoxShape3D_j3led")
+shape = SubResource("BoxShape3D_fgjwa")
 
 [node name="ExcavatedRuinHouse_S" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation" unique_id=379501262 instance=ExtResource("101_xppwg")]
 transform = Transform3D(1.014222, 0, -0.27176, 0, 1.05, 0, 0.27176, 0, 1.014222, -45.5, 0.5, -14.2)
 
-[node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=1371137730 instance=ExtResource("100_iyb7b")]
+[node name="Visual2" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=1371137730 instance=ExtResource("100_iyb7b")]
 transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
 
-[node name="Col_Solid" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=1868651505]
+[node name="Visual3" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=702703124 instance=ExtResource("100_iyb7b")]
+transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Visual4" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=653175751 instance=ExtResource("100_iyb7b")]
+transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=2067010744 instance=ExtResource("100_iyb7b")]
+transform = Transform3D(0.85714287, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Col_Solid" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation/ExcavatedRuinHouse_S" unique_id=1357884463]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
-shape = SubResource("BoxShape3D_fgjwa")
+shape = SubResource("BoxShape3D_kfuos")
 
 [node name="ExcavatedSarcophagus_W" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/NorthwestBasinExcavation" unique_id=278530672 instance=ExtResource("102_kxrr4")]
 transform = Transform3D(1.0422539, 0, 0.486011, 0, 1.15, 0, -0.486011, 0, 1.0422539, -85.5, 0.85, -31)
@@ -17603,6 +17661,6 @@ player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("124_tpfd5")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -92, 3.3, 48)
+show_passive_hud = false
 max_health = 100
 base_movement_speed = 9.0
-show_passive_hud = false

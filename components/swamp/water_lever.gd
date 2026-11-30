@@ -216,6 +216,7 @@ var _arm_tw: Tween
 
 ## gạt thành công: cần đổ mạnh về phía trước (nảy quá đà), giữ một nhịp, rồi từ từ dựng lại + rung camera nhẹ
 func _pull() -> void:
+	Sfx.play_3d(&"lever_gate", global_position, -1.0, 0.06)
 	var a := _pillar_arm()
 	if a == null:
 		return

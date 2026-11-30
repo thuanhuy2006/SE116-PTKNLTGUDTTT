@@ -71,6 +71,7 @@ func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 		return
 	is_cut = true
 	is_on = true
+	Sfx.play_3d(&"object_cut", global_position, -0.5, 0.08)
 	SaveManager.mark_cleared(self)
 	_shape.set_deferred("disabled", true)
 	_area.set_deferred("monitorable", false)

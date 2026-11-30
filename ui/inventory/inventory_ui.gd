@@ -664,6 +664,7 @@ func close() -> void:
 
 
 func toggle(amber_override: int = -1) -> void:
+	Sfx.play(&"ui_click", -4.0, 0.04)
 	if visible and _is_open:
 		close()
 	else:

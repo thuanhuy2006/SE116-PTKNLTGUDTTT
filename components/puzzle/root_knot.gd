@@ -69,6 +69,7 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if is_cut:
 		return
 	_hits += 1
+	Sfx.play_3d(&"object_cut", global_position, -1.0, 0.08)
 	var tw := create_tween()
 	tw.tween_property(_vis, "scale", Vector3(size * 1.08, size * 0.88, size * 1.08), 0.06)
 	tw.tween_property(_vis, "scale", Vector3(size * 0.96, size * 1.05, size * 0.96), 0.1)

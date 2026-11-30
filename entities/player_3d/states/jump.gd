@@ -9,6 +9,7 @@ extends Foxy3DState
 func _enter() -> void:
 	var jump_duration := maxf(foxy.jump_speed / maxf(foxy.gravity, 0.1), 0.1)
 	foxy.animator.play_quick_hold(&"jump", jump_duration * anim_reach_end_ratio, -1.0, true)
+	Sfx.play(&"jump", -3.0, 0.06)
 
 
 func _update(_delta: float) -> void:
