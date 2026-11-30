@@ -244,6 +244,7 @@ func _check_submerged() -> void:
 		_fix_respawn(_y)
 	var k := get_node_or_null(kill)
 	if k and k.has_signal("player_fell"):
+		Sfx.play_3d(&"water_splash", p.global_position, 0.0, 0.06)
 		k.emit_signal("player_fell", p)
 
 

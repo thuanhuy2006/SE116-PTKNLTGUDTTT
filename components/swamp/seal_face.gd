@@ -279,6 +279,8 @@ func _try_mouth(focus: bool) -> void:
 
 ## Hàm đá sụt xuống, rễ ngang miệng héo rút → lối hầm boss
 func open_mouth(with_focus := true) -> void:
+	if not mouth_open:
+		Sfx.play(&"weapon_unlock", 0.0, 0.02)
 	if mouth_open:
 		return
 	mouth_open = true

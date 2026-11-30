@@ -612,6 +612,7 @@ func _get_ship_deck_offset() -> Vector3:
 # --- Bắn đạn đại bác & Hiệu ứng nổ ---
 
 func _fire_cannon_volley() -> void:
+	Sfx.play_3d(&"ult_cannon_fire", _center_pos, -1.5, 0.08)
 	for ship in [_ship_north, _ship_south]:
 		if ship == null or not is_instance_valid(ship):
 			continue
@@ -847,6 +848,7 @@ func _spawn_explosion_block(world_pos: Vector3, max_scale: float = 1.8, duration
 
 
 func _spawn_big_explosion_burst(center: Vector3) -> void:
+	Sfx.play_3d(&"ult_big_explosion", center, 1.5, 0.03)
 	_spawn_explosion_block(center + Vector3(0.0, 1.1, 0.0), 5.4, 0.56)
 	for i in 16:
 		var angle := (TAU * float(i)) / 16.0

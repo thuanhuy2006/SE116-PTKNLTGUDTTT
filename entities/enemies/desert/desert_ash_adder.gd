@@ -96,6 +96,7 @@ func _attack_start() -> void:
 	_ring.top_level = false
 	_ring.position = Vector3(0, 0.05, 0)
 	set_tint(Color.WHITE, 0.0)
+	Sfx.play_3d(&"enemy_spit", global_position, -1.5, 0.08)
 	_shot = false
 	_hit = false
 

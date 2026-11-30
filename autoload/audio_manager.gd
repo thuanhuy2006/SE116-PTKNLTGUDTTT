@@ -1,6 +1,6 @@
 extends Node
 
-## Âm lượng nhạc nền và hiệu ứng âm thanh (GDD 8.3 – Cài đặt).
+## Âm lượng nhạc nền và hiệu ứng âm thanh (GDD 8.3 – Cài đặt) + pool phát SFX 2D/3D.
 ## Tự tạo 2 bus "Music" và "SFX" (gửi về Master) nếu project chưa có.
 ## AudioStreamPlayer phát nhạc nền đặt bus = "Music", tiếng hiệu ứng đặt bus = "SFX".
 
@@ -8,19 +8,66 @@ signal volume_changed(bus_name: StringName, value: float)
 
 const MUSIC_BUS := &"Music"
 const SFX_BUS := &"SFX"
+const SFX_DIR := "res://assets/audio/SFX/"
+const BGM_DIR := "res://assets/audio/BGM/"
+const BGM_VOLUME_DB := -6.0
+const BGM_CROSSFADE_SEC := 1.2
+const BGM_FOREST_NIGHT := "WAV_Faint Moonlight Glow_Loop.wav"
+const BGM_BY_SCENE: Dictionary = {
+	"res://ui/title/title_screen.tscn": "WAV_Project Time_Loop.wav",
+	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.wav",
+	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.wav",
+	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).wav",
+	"res://levels/desert/desert_region_v3.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
+	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness - 96kHz.wav",
+	"res://levels/swamp/swamp.tscn": "JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.wav",
+	"res://levels/swamp/swamp_boss.tscn": "Action 3 (Loop).wav",
+}
+const POOL_SIZE_2D := 14
+const POOL_SIZE_3D := 14
+const MIN_GAP_MS := 28
 
 ## Âm lượng 0..1 (0 = tắt tiếng).
 var music_volume := 0.8
 var sfx_volume := 0.8
 
+var _sfx_cache: Dictionary = {}
+var _bgm_cache: Dictionary = {}
+var _last_play_ms: Dictionary = {}
+var _pool_2d: Array[AudioStreamPlayer] = []
+var _pool_3d: Array[AudioStreamPlayer3D] = []
+var _next_2d := 0
+var _next_3d := 0
+var _loops: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
+var _bgm_players: Array[AudioStreamPlayer] = []
+var _bgm_active := 0
+var _bgm_file := ""
+var _bgm_tween: Tween
+var _last_scene_path := ""
+
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_rng.randomize()
 	_ensure_bus(MUSIC_BUS)
 	_ensure_bus(SFX_BUS)
 	music_volume = SaveManager.get_value("settings", "music_volume", music_volume)
 	sfx_volume = SaveManager.get_value("settings", "sfx_volume", sfx_volume)
 	_apply(MUSIC_BUS, music_volume)
 	_apply(SFX_BUS, sfx_volume)
+	_init_pools()
+	_init_bgm_players()
+	_hook_existing_and_future_buttons()
+	_hook_day_night()
+
+
+func _process(_delta: float) -> void:
+	var scene := get_tree().current_scene
+	var path := scene.scene_file_path if scene != null else ""
+	if path != _last_scene_path:
+		_last_scene_path = path
+		_sync_scene_bgm()
 
 
 func set_music_volume(value: float) -> void:
@@ -35,6 +82,243 @@ func set_sfx_volume(value: float) -> void:
 	_apply(SFX_BUS, sfx_volume)
 	SaveManager.set_value("settings", "sfx_volume", sfx_volume)
 	volume_changed.emit(SFX_BUS, sfx_volume)
+
+
+## Phát SFX 2D (UI, hành động người chơi, fanfare) qua bus SFX.
+func play_sfx(id: StringName, volume_db: float = 0.0, pitch_jitter: float = 0.06, pitch_base: float = 1.0) -> void:
+	if not _can_play(id):
+		return
+	var stream := _load_sfx(id)
+	if stream == null or _pool_2d.is_empty():
+		return
+	var p := _pool_2d[_next_2d]
+	_next_2d = (_next_2d + 1) % _pool_2d.size()
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = _rand_pitch(pitch_base, pitch_jitter)
+	p.play()
+
+
+## Phát SFX trong không gian 3D (quái, va chạm, cổng, vật thể giải đố) qua bus SFX.
+func play_sfx_3d(id: StringName, pos: Vector3, volume_db: float = 0.0, pitch_jitter: float = 0.08, pitch_base: float = 1.0) -> void:
+	if not _can_play(id):
+		return
+	var stream := _load_sfx(id)
+	if stream == null or _pool_3d.is_empty():
+		return
+	var p := _pool_3d[_next_3d]
+	_next_3d = (_next_3d + 1) % _pool_3d.size()
+	p.global_position = pos
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = _rand_pitch(pitch_base, pitch_jitter)
+	p.play()
+
+
+## Bật SFX lặp liên tục theo tên `id` (bão kiếm, tụ Kameha...).
+func start_loop(id: StringName, volume_db: float = -3.0) -> void:
+	if _loops.has(id):
+		var existing := _loops[id] as AudioStreamPlayer
+		if is_instance_valid(existing):
+			existing.volume_db = volume_db
+			if not existing.playing:
+				existing.play()
+			return
+	var stream := _load_sfx(id)
+	if stream == null:
+		return
+	var p := AudioStreamPlayer.new()
+	p.bus = SFX_BUS
+	p.stream = stream
+	p.volume_db = volume_db
+	add_child(p)
+	_loops[id] = p
+	p.finished.connect(func() -> void:
+		if _loops.get(id) == p and is_instance_valid(p):
+			p.play()
+	)
+	p.play()
+
+
+## Tắt SFX đang lặp theo tên `id`.
+func stop_loop(id: StringName) -> void:
+	if not _loops.has(id):
+		return
+	var p := _loops[id] as AudioStreamPlayer
+	_loops.erase(id)
+	if is_instance_valid(p):
+		p.stop()
+		p.queue_free()
+
+
+## Phát nhạc nền từ `res://assets/audio/BGM/` có crossfade mượt.
+func play_bgm(filename: String, fade_sec: float = BGM_CROSSFADE_SEC) -> void:
+	if filename == _bgm_file and not _bgm_players.is_empty() and _bgm_players[_bgm_active].playing:
+		return
+	var stream := _load_bgm(filename)
+	if stream == null or _bgm_players.size() < 2:
+		return
+	var prev_idx := _bgm_active
+	var next_idx := 1 - _bgm_active
+	_bgm_active = next_idx
+	_bgm_file = filename
+	var old_p := _bgm_players[prev_idx]
+	var new_p := _bgm_players[next_idx]
+	new_p.stream = stream
+	if _bgm_tween != null and _bgm_tween.is_valid():
+		_bgm_tween.kill()
+	if fade_sec <= 0.05:
+		old_p.stop()
+		new_p.volume_db = BGM_VOLUME_DB
+		new_p.play()
+		return
+	new_p.volume_db = -40.0
+	new_p.play()
+	_bgm_tween = create_tween().set_parallel(true)
+	_bgm_tween.tween_property(new_p, "volume_db", BGM_VOLUME_DB, fade_sec)
+	if old_p.playing:
+		_bgm_tween.tween_property(old_p, "volume_db", -40.0, fade_sec)
+		_bgm_tween.chain().tween_callback(old_p.stop)
+
+
+## Dừng nhạc nền hiện tại có fade-out.
+func stop_bgm(fade_sec: float = 0.8) -> void:
+	_bgm_file = ""
+	if _bgm_tween != null and _bgm_tween.is_valid():
+		_bgm_tween.kill()
+	if _bgm_players.is_empty():
+		return
+	var active_p := _bgm_players[_bgm_active]
+	if not active_p.playing:
+		return
+	if fade_sec <= 0.05:
+		active_p.stop()
+		return
+	_bgm_tween = create_tween()
+	_bgm_tween.tween_property(active_p, "volume_db", -40.0, fade_sec)
+	_bgm_tween.tween_callback(active_p.stop)
+
+
+func _init_bgm_players() -> void:
+	for i in 2:
+		var p := AudioStreamPlayer.new()
+		p.bus = MUSIC_BUS
+		p.process_mode = Node.PROCESS_MODE_ALWAYS
+		p.volume_db = BGM_VOLUME_DB
+		add_child(p)
+		_bgm_players.append(p)
+		var idx := i
+		p.finished.connect(func() -> void:
+			if _bgm_active == idx and _bgm_file != "" and is_instance_valid(p):
+				p.play()
+		)
+
+
+func _load_bgm(filename: String) -> AudioStream:
+	if _bgm_cache.has(filename):
+		return _bgm_cache[filename] as AudioStream
+	var path := "%s%s" % [BGM_DIR, filename]
+	if not ResourceLoader.exists(path):
+		_bgm_cache[filename] = null
+		return null
+	var res := load(path) as AudioStream
+	_bgm_cache[filename] = res
+	return res
+
+
+func _hook_day_night() -> void:
+	var tree := get_tree()
+	if tree == null or tree.root == null:
+		return
+	var dn := tree.root.get_node_or_null("DayNight")
+	if dn != null and dn.has_signal("time_changed"):
+		dn.connect("time_changed", func(_is_night: bool) -> void:
+			_sync_scene_bgm()
+		)
+
+
+func _sync_scene_bgm() -> void:
+	if not BGM_BY_SCENE.has(_last_scene_path):
+		return
+	var filename := String(BGM_BY_SCENE[_last_scene_path])
+	if _last_scene_path == "res://levels/forest/forest.tscn":
+		var dn := get_tree().root.get_node_or_null("DayNight")
+		if dn != null and bool(dn.get("is_night")):
+			filename = BGM_FOREST_NIGHT
+	play_bgm(filename)
+
+
+func _init_pools() -> void:
+	for _i in POOL_SIZE_2D:
+		var p := AudioStreamPlayer.new()
+		p.bus = SFX_BUS
+		p.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(p)
+		_pool_2d.append(p)
+	for _i in POOL_SIZE_3D:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.bus = SFX_BUS
+		# Camera top-down cách Foxy ~10–14 m nên unit_size lớn để âm 3D nghe rõ
+		p3.unit_size = 14.0
+		p3.max_distance = 38.0
+		add_child(p3)
+		_pool_3d.append(p3)
+
+
+func _load_sfx(id: StringName) -> AudioStream:
+	if _sfx_cache.has(id):
+		return _sfx_cache[id] as AudioStream
+	var path := "%ssfx_%s.wav" % [SFX_DIR, String(id)]
+	if not ResourceLoader.exists(path):
+		_sfx_cache[id] = null
+		return null
+	var res := load(path) as AudioStream
+	_sfx_cache[id] = res
+	return res
+
+
+func _can_play(id: StringName) -> bool:
+	var now := Time.get_ticks_msec()
+	var prev := int(_last_play_ms.get(id, -1000))
+	if now - prev < MIN_GAP_MS:
+		return false
+	_last_play_ms[id] = now
+	return true
+
+
+func _rand_pitch(base: float, jitter: float) -> float:
+	if jitter <= 0.0:
+		return maxf(0.1, base)
+	return maxf(0.1, base + _rng.randf_range(-jitter, jitter))
+
+
+func _hook_existing_and_future_buttons() -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	if not tree.node_added.is_connected(_on_tree_node_added):
+		tree.node_added.connect(_on_tree_node_added)
+	if tree.root != null:
+		for b in tree.root.find_children("*", "BaseButton", true, false):
+			_bind_button_sfx(b as BaseButton)
+
+
+func _on_tree_node_added(node: Node) -> void:
+	if node is BaseButton:
+		_bind_button_sfx(node as BaseButton)
+
+
+func _bind_button_sfx(btn: BaseButton) -> void:
+	if btn == null or btn.has_meta(&"_sfx_bound"):
+		return
+	btn.set_meta(&"_sfx_bound", true)
+	btn.pressed.connect(func() -> void:
+		play_sfx(&"ui_click", -4.0, 0.04)
+	)
+	btn.mouse_entered.connect(func() -> void:
+		if not btn.disabled:
+			play_sfx(&"ui_hover", -9.0, 0.04)
+	)
 
 
 func _ensure_bus(bus_name: StringName) -> void:

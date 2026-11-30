@@ -130,6 +130,7 @@ func _on_body(b: Node3D) -> void:
 
 func _collect() -> void:
 	_taken = true
+	Sfx.play(&"pickup_material", -2.5, 0.08)
 	if not pop_out:
 		SaveManager.mark_cleared(self)
 	if kind == "amber":

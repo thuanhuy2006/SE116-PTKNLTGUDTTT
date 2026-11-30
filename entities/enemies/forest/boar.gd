@@ -166,6 +166,7 @@ func _crash() -> void:
 	velocity = Vector3(-_dir.x * 3.0, 3.0, -_dir.z * 3.0)
 	shake_camera(0.25)
 	_burst(Color(0.55, 0.45, 0.3), 10)
+	Sfx.play_3d(&"armor_break", global_position, 0.0, 0.06)
 	_set_state(State.STUN)
 	if _stars:
 		_stars.visible = true

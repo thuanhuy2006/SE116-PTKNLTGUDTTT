@@ -102,6 +102,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 		var hammer: bool = _player != null and _player.get("current_weapon") == &"Hammer"
 		armor = maxf(armor - amount * (hammer_armor_mult if hammer else 1.0), 0.0)
 		if armor <= 0.0:
+			Sfx.play_3d(&"armor_break", global_position, 0.5, 0.05)
 			_break_armor()
 		elif _clang_cd <= 0.0 and not hammer:
 			_clang_cd = 3.0

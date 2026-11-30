@@ -356,6 +356,7 @@ func open() -> void:
 			opened_list.append(cid)
 			sm.call("set_value", "progress_chests", "opened", opened_list)
 	opened.emit()
+	Sfx.play_3d(&"chest_open", global_position, -0.5, 0.04)
 	_play_open_animation()
 	var scene_root := get_tree().current_scene if get_tree().current_scene else get_parent()
 	var kind := material_kind if material_kind != "auto" else GameMaterials.kind_for_node(self)

@@ -124,6 +124,7 @@ func open() -> void:
 	if is_open:
 		return
 	is_open = true
+	Sfx.play_3d(&"lever_gate", global_position, -0.5, 0.05)
 	_bar_cs.disabled = true
 	var tw := create_tween()
 	tw.tween_property(_bars, "position:y", -(top - bottom) - 0.5, 1.6).set_trans(Tween.TRANS_SINE)
