@@ -160,6 +160,7 @@ func _update(delta: float) -> void:
 		foxy.set_sword_active(false)
 		if not _struck and t >= hammer_slam_ratio:
 			_struck = true
+			Sfx.play(&"hammer_slam", 0.5, 0.05)
 			foxy.strike_objects()
 			foxy.trigger_screen_shake(hammer_dash_shake_intensity, hammer_dash_shake_duration, 45.0)
 			foxy.hammer_circle_strike(hammer_dash_forward_offset, hammer_dash_radius, hammer_dash_push_force, true, Color(1.0, 0.56, 0.14))

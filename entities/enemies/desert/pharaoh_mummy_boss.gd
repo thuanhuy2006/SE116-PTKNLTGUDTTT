@@ -561,6 +561,7 @@ func begin_combat() -> void:
 	_emit_hp_changed()
 	stage_changed.emit(boss_stage, max_hp)
 	phase_changed.emit(boss_stage, boss_phase)
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
 
 
 func _update_bar() -> void:
@@ -845,6 +846,7 @@ func _start_supernova_blast() -> void:
 	_supernova_timer = maxf(s2_supernova_blast_duration, 0.1)
 	_supernova_hit_tick = 0.0
 	supernova_state_changed.emit(true, 0.0, true)
+	Sfx.play_3d(&"ult_big_explosion", global_position, 1.5, 0.03)
 
 	if anim != null and anim.has_animation(&"Attack_Sweep"):
 		anim.speed_scale = 1.0

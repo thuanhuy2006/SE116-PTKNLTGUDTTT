@@ -89,6 +89,7 @@ func _on_body(b: Node3D) -> void:
 	if h == null:
 		return
 	_taken = true
+	Sfx.play(&"pickup_heal", -1.5, 0.05)
 	var amount := flat_heal_amount if flat_heal_amount > 0 else maxi(1, roundi(float(h.max_hp) * heal_ratio))
 	h.hp = mini(h.hp + amount, h.max_hp)
 	h.changed.emit(h.hp, h.max_hp)

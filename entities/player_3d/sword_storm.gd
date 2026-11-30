@@ -504,6 +504,7 @@ func _trigger_ring_explosion() -> void:
 	phase = Phase.EXPLODED
 	_explode_elapsed = 0.0
 	explosion_damage_dealt = true
+	Sfx.play_3d(&"sword_storm_explode", global_position, 1.0, 0.04)
 	var explode_dmg := base_sword_damage * explosion_damage_multiplier
 	last_explosion_damage = explode_dmg
 

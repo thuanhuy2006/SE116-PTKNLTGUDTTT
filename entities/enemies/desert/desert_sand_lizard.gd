@@ -131,6 +131,7 @@ func _windup_update(delta: float) -> void:
 func _attack_start() -> void:
 	super()
 	_shot = false
+	Sfx.play_3d(&"enemy_spit", global_position, -1.5, 0.08)
 
 
 func _attack_update(_delta: float) -> Vector3:

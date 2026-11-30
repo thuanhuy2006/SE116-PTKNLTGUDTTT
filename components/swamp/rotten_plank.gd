@@ -124,6 +124,7 @@ func _physics_process(delta: float) -> void:
 			touched = true
 			_t = delay
 			stepped.emit()
+			Sfx.play_3d(&"plank_creak_break", global_position, -0.5, 0.06)
 		return
 	_t -= delta
 	_vis.position.x = sin(Time.get_ticks_msec() * 0.08) * 0.05

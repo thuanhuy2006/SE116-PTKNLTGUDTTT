@@ -76,6 +76,7 @@ func open(announce := false) -> void:
 	if Engine.is_editor_hint() or not is_inside_tree():
 		_apply(1.0)
 		return
+	Sfx.play_3d(&"lever_gate", global_position, -0.5, 0.05)
 	if announce:
 		CameraFocus.show(self, global_position + Vector3(0, 1.2, 0), 1.6)
 	var tw := create_tween()

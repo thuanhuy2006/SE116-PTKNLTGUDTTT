@@ -91,6 +91,7 @@ func open(_announce: bool = false) -> void:
 		return
 	_locked_open = true
 	if not is_open:
+		Sfx.play_3d(&"lever_gate", global_position, -0.5, 0.05)
 		_set_open(true)
 
 

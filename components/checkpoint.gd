@@ -58,6 +58,7 @@ func _on_body_entered(body: Node3D) -> void:
 		prev._apply_look()
 	_apply_look()
 	_play_activate(first)
+	Sfx.play_3d(&"checkpoint", global_position, -0.5, 0.03)
 	var hp := body.get_node_or_null("Health")
 	if hp and hp.has_method("heal_full"):
 		hp.call("heal_full")

@@ -55,12 +55,16 @@ var _aura_inner_mesh: MeshInstance3D = null
 var _aura_ring_mesh: MeshInstance3D = null
 var _foxy_meshes: Array[MeshInstance3D] = []
 var _handing_off_to_knockup: bool = false
+var _sfx_tier_played: int = 0
+var _gun_charge_sfx: bool = false
 
 
 func _enter() -> void:
 	hold_time = initial_hold_time
 	initial_hold_time = 0.0
 	_handing_off_to_knockup = false
+	_sfx_tier_played = 0
+	_gun_charge_sfx = false
 	var req_time := hammer_tier1_time if foxy.current_weapon == Foxy3D.WEAPON_HAMMER else charge_duration
 	is_charged = hold_time >= req_time
 	charge_tier = _compute_charge_tier(hold_time)
@@ -81,6 +85,8 @@ func _enter() -> void:
 		var init_ratio := clampf(hold_time / maxf(req_time, 0.05), 0.0, 1.0)
 		foxy.set_gun_barrel_glow(true, maxf(init_ratio, 0.15))
 		foxy.set_gun_kameha_lighting(true, init_ratio, false)
+		Sfx.start_loop(&"gun_kameha_charge", -3.0)
+		_gun_charge_sfx = true
 	else:
 		foxy.set_gun_kameha_lighting(false)
 
@@ -102,6 +108,9 @@ func _exit() -> void:
 	foxy.set_gun_barrel_glow(false)
 	if not _handing_off_to_knockup:
 		foxy.set_gun_kameha_lighting(false)
+	if _gun_charge_sfx:
+		Sfx.stop_loop(&"gun_kameha_charge")
+		_gun_charge_sfx = false
 	_cleanup_aura()
 	last_shake_offset = Vector3.ZERO
 	initial_hold_time = 0.0
@@ -143,6 +152,14 @@ func _update(delta: float) -> void:
 	if hold_time >= req_time:
 		is_charged = true
 		charge_tier = _compute_charge_tier(hold_time)
+		if charge_tier > _sfx_tier_played:
+			_sfx_tier_played = charge_tier
+			if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+				Sfx.play(&"hammer_charge_tier", -1.0, 0.03, 0.94 + float(charge_tier - 1) * 0.14)
+			elif foxy.current_weapon == Foxy3D.WEAPON_SWORD:
+				Sfx.play(&"sword_charge_ready", -1.0, 0.03)
+			elif foxy.current_weapon == Foxy3D.WEAPON_FAN:
+				Sfx.play(&"fan_swing", -2.0, 0.04, 1.12)
 		if ap != null and not clip_name.is_empty():
 			var last_frame_t := maxf(_clip_len - 0.001, 0.0)
 			if ap.current_animation != clip_name:
