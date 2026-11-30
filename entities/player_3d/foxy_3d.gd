@@ -21,6 +21,8 @@ signal attack_landed(target: Node)
 signal passive_changed(current: int, max_value: int)
 ## Phát khi giá trị Thể Lực (0..240) thay đổi
 signal stamina_changed(current: float, max_value: float)
+## Phát khi Nộ (năng lượng chiêu tối thượng R) thay đổi – tích bằng cách hạ quái (ForestEnemy._die)
+signal ultimate_charge_changed(current: float, max_value: float)
 
 const ULTIMATE_STATE := preload("res://entities/player_3d/states/ultimate.gd")
 const SKILL_E_STATE := preload("res://entities/player_3d/states/skill_e.gd")
@@ -501,6 +503,31 @@ func _setup_passive_hud() -> void:
 	add_child(layer)
 	passive_hud = hud
 	hud.set_passive(passive_stacks, max_passive)
+
+
+## Nộ (chiêu R): đầy `ultimate_charge_max` mới tung được chiêu; dùng xong về 0. Tắt
+## `ultimate_requires_charge` để thử chiêu không cần tích (test, debug).
+@export var ultimate_charge_max: float = 100.0
+@export var ultimate_requires_charge: bool = true
+var ultimate_charge: float = 0.0
+var _ult_hint_cd_ms: int = -10000
+
+
+func set_ultimate_charge(value: float) -> void:
+	var v := clampf(value, 0.0, ultimate_charge_max)
+	if is_equal_approx(v, ultimate_charge):
+		return
+	ultimate_charge = v
+	ultimate_charge_changed.emit(ultimate_charge, ultimate_charge_max)
+
+
+func add_ultimate_charge(amount: float) -> void:
+	if amount > 0.0:
+		set_ultimate_charge(ultimate_charge + amount)
+
+
+func is_ultimate_ready() -> bool:
+	return not ultimate_requires_charge or ultimate_charge >= ultimate_charge_max
 
 
 func get_passive() -> int:
@@ -2421,6 +2448,12 @@ func _setup_ultimate_range_area() -> void:
 
 
 func can_cast_ultimate() -> bool:
+	if not is_ultimate_ready():
+		var now := Time.get_ticks_msec()
+		if now - _ult_hint_cd_ms > 1500 and is_inside_tree():
+			_ult_hint_cd_ms = now
+			get_tree().call_group("hud", "flash_message", "Nộ chưa đầy – hạ thêm quái để tích Nộ cho chiêu R!", 1.6)
+		return false
 	if ultimate_require_target:
 		return find_nearest_ultimate_target() != null
 	return true

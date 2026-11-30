@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://cwowx02sihge0"
-path="res://.godot/imported/sfx_hammer_charge_tier.wav-571664e81e84c856134be0bf78bdf9d3.sample"
+path="res://.godot/imported/sfx_hammer_charge_tier.wav-618334cf64fadf696d201540f6bcde5a.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_hammer_charge_tier.wav"
-dest_files=["res://.godot/imported/sfx_hammer_charge_tier.wav-571664e81e84c856134be0bf78bdf9d3.sample"]
+source_file="res://assets/audio/sfx/sfx_hammer_charge_tier.wav"
+dest_files=["res://.godot/imported/sfx_hammer_charge_tier.wav-618334cf64fadf696d201540f6bcde5a.sample"]
 
 [params]
 

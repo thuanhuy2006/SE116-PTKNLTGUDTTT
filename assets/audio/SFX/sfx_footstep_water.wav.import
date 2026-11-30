@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://bbw0aw5tskj0g"
-path="res://.godot/imported/sfx_footstep_water.wav-01ed8dcd8b20d9f88098a3ba7cb66007.sample"
+path="res://.godot/imported/sfx_footstep_water.wav-f6a6c030957866b7e84971fa7aa87207.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_footstep_water.wav"
-dest_files=["res://.godot/imported/sfx_footstep_water.wav-01ed8dcd8b20d9f88098a3ba7cb66007.sample"]
+source_file="res://assets/audio/sfx/sfx_footstep_water.wav"
+dest_files=["res://.godot/imported/sfx_footstep_water.wav-f6a6c030957866b7e84971fa7aa87207.sample"]
 
 [params]
 

@@ -305,7 +305,7 @@ func bind_event_source(source: Object) -> void:
 ## (parity legacy: nhãn luôn hiện tổng hiện hành sau lần đẩy đầu).
 func set_amber_total(total: int) -> void:
 	_amber.text = "Hổ phách rừng: %d" % total
-	_amber.visible = true
+	_amber.visible = false # 12/2026: bỏ dòng "Hổ phách rừng" khỏi HUD (số nguyên liệu xem trong túi đồ)
 
 
 ## Boss shield: forward thẳng sang BossStatusBar.set_shield — bề mặt setter cho

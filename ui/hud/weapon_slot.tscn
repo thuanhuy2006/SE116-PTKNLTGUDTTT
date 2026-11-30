@@ -3,33 +3,40 @@
 [ext_resource type="Script" uid="uid://fix5fkc0oxqy" path="res://ui/hud/weapon_slot.gd" id="1_slot"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_normal"]
-bg_color = Color(0.145098, 0.14902, 0.156863, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.368627, 0.392157, 0.431373, 1)
+bg_color = Color(0, 0, 0, 0.28)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.14)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_active"]
-bg_color = Color(0.203922, 0.215686, 0.235294, 1)
+bg_color = Color(0, 0, 0, 0.42)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 1, 1, 1)
+border_color = Color(1, 1, 1, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="WeaponSlot" type="Panel" unique_id=812604407]
-layout_mode = 3
-anchors_preset = 0
 offset_right = 64.0
 offset_bottom = 64.0
 mouse_filter = 2
-script = ExtResource("1_slot")
 theme_override_styles/panel = SubResource("StyleBoxFlat_slot_normal")
+script = ExtResource("1_slot")
 normal_style = SubResource("StyleBoxFlat_slot_normal")
 active_style = SubResource("StyleBoxFlat_slot_active")
 
 [node name="Icon" type="TextureRect" parent="." unique_id=2043718416]
+visible = false
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -45,9 +52,20 @@ stretch_mode = 5
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.909804, 0.929412, 0.952941, 1)
 theme_override_font_sizes/font_size = 11
 text = "Sword"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Key" type="Label" parent="." unique_id=1611203584]
+layout_mode = 0
+offset_left = 4.0
+offset_right = 24.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.92)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+text = "1"

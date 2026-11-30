@@ -41,6 +41,18 @@ extends Panel
 ## Trạng thái sáng authored trong scene (weapon_bar.tscn gán SlotSword active = true — trạng thái
 ## mặc định "Sword highlighted" của check 1). Export là nguồn duy nhất của trạng thái: setter gán
 ## rồi vẽ lại viền, set_active(bool) chỉ gán lại export nên cả hai đường đi chung một chỗ.
+## Độ trong của ô vũ khí KHÔNG được chọn (1 = rõ như ô đang chọn)
+@export_range(0.1, 1.0, 0.05) var inactive_alpha: float = 0.45:
+	set(v):
+		inactive_alpha = v
+		_refresh_styles()
+
+## Số phím đổi vũ khí hiện ở góc trên-trái ô ("1".."4"); rỗng thì ẩn
+@export var key_label: String = "":
+	set(v):
+		key_label = v
+		_apply_appearance()
+
 @export var active: bool = false:
 	set(v):
 		active = v
@@ -48,6 +60,7 @@ extends Panel
 
 @onready var _icon: TextureRect = $Icon
 @onready var _name_label: Label = $Name
+@onready var _key: Label = get_node_or_null("Key") as Label
 
 
 func _ready() -> void:
@@ -66,6 +79,8 @@ func set_active(value: bool) -> void:
 func _refresh_styles() -> void:
 	if not is_node_ready():
 		return
+	# Ô không được chọn mờ đi (chỉ runtime – trong editor giữ rõ để chỉnh)
+	modulate = Color.WHITE if active or Engine.is_editor_hint() else Color(1, 1, 1, inactive_alpha)
 	var style: StyleBox = active_style if active else normal_style
 	if style == null:
 		remove_theme_stylebox_override("panel")
@@ -84,6 +99,11 @@ func _apply_font() -> void:
 	if not is_node_ready():
 		return
 	_name_label.add_theme_font_size_override("font_size", maxi(1, roundi(size.x * 11.0 / 64.0)))
+	if _key != null:
+		_key.add_theme_font_size_override("font_size", maxi(1, roundi(size.x * 13.0 / 48.0)))
+		_key.add_theme_constant_override("outline_size", maxi(1, roundi(size.x * 4.0 / 48.0)))
+		_key.offset_left = roundf(size.x * 4.0 / 48.0)
+		_key.offset_top = roundf(size.x * 1.0 / 48.0)
 
 
 func _apply_appearance() -> void:
@@ -94,3 +114,6 @@ func _apply_appearance() -> void:
 	_icon.visible = has_icon
 	_name_label.text = weapon_name
 	_name_label.visible = not has_icon
+	if _key != null:
+		_key.text = key_label
+		_key.visible = key_label != ""

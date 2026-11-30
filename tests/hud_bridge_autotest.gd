@@ -237,19 +237,19 @@ func _run() -> void:
 	if amber == null:
 		_report_and_quit()
 		return
-	check(amber.visible and amber.text == "Hổ phách rừng: 0",
-		"bind đẩy tổng hiện hành → nhãn hiện 0 ngay từ đầu màn (parity legacy _ready)")
+	check(not amber.visible and amber.text == "Hổ phách rừng: 0",
+		"bind đẩy tổng hiện hành (nhãn hổ phách đã ẩn khỏi HUD từ 12/2026)")
 	call_group("hud", "add_amber", 3, 17)
-	check(amber.visible and amber.text == "Hổ phách rừng: 17",
-		"add_amber(3, 17) → counter hổ phách hiện tổng 17 (thực tế \"%s\")" % amber.text)
+	check(not amber.visible and amber.text == "Hổ phách rừng: 17",
+		"add_amber(3, 17) → counter (ẩn) vẫn cập nhật tổng 17 (thực tế \"%s\")" % amber.text)
 	check(banner.text == "+3 Hổ phách rừng" and banner.modulate.a >= 0.99,
 		"add_amber(3, 17) → banner flash '+3 Hổ phách rừng' alpha đầy (thực tế \"%s\" alpha %.3f)"
 			% [banner.text, banner.modulate.a])
 	await frames(90)
 	check(banner.modulate.a == 0.0, "90 khung (1.5 s): banner 1.2 s mờ xong hẳn (thực tế %.3f)" % banner.modulate.a)
 	call_group("hud", "add_amber", 0, 17)
-	check(amber.visible and amber.text == "Hổ phách rừng: 17",
-		"add_amber(0, 17) → counter VẪN cập nhật tổng 17 (resync region-travel)")
+	check(not amber.visible and amber.text == "Hổ phách rừng: 17",
+		"add_amber(0, 17) → counter (ẩn) VẪN cập nhật tổng 17 (resync region-travel)")
 	await frames(2)
 	check(banner.text == "+3 Hổ phách rừng" and banner.modulate.a == 0.0,
 		"add_amber(0, 17) → KHÔNG flash: banner giữ text cũ, alpha vẫn 0 (thực tế \"%s\" alpha %.3f)"

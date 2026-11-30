@@ -265,10 +265,10 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 	var xf_pier := Transform3D(Basis().rotated(Vector3.UP, deg_to_rad(35.0)), Vector3(8.5, 2.75, 56.5))
 	_add_item(S_BROKEN_PIER, xf_pier, true)
 
-	# 1. Trang trí Đảo Trung Tâm OasisCenterIsland (27.0, 48.0) - đặt vành ngoài cách tâm đảo >= 4.7m
+	# 1. Trang trí Đảo Trung Tâm OasisCenterIsland (25.5, 48.0) - đặt vành ngoài cách tâm đảo >= 4.7m
 	var island_palms := [
-		[Vector3(31.2, 3.0, 45.2), 0.4, 0.90],
-		[Vector3(23.2, 3.0, 50.8), 2.3, 0.85],
+		[Vector3(29.3, 3.0, 45.2), 0.4, 0.90],
+		[Vector3(22.1, 3.0, 50.8), 2.3, 0.85],
 	]
 	for ip in island_palms:
 		var p_pos: Vector3 = ip[0]
@@ -277,8 +277,8 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 			_add_item(S_OASIS_PALM_CLUSTER, Transform3D(Basis().rotated(Vector3.UP, float(ip[1])).scaled(Vector3.ONE * float(ip[2])), Vector3(p_pos.x, py, p_pos.z)), true)
 
 	var island_rocks := [
-		[Vector3(32.6, 2.75, 49.2), 1.1, 0.90],
-		[Vector3(26.5, 2.75, 53.4), -0.5, 0.85],
+		[Vector3(30.6, 2.75, 49.2), 1.1, 0.90],
+		[Vector3(25.0, 2.75, 53.4), -0.5, 0.85],
 	]
 	for ir in island_rocks:
 		var r_pos: Vector3 = ir[0]
@@ -286,24 +286,24 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 			_add_item(S_OASIS_SHORE_ROCKS, Transform3D(Basis().rotated(Vector3.UP, float(ir[1])).scaled(Vector3.ONE * float(ir[2])), r_pos), true)
 
 	var island_reeds := [
-		[Vector3(32.8, 2.85, 43.4), 0.85],
-		[Vector3(33.6, 2.85, 47.0), 0.95],
-		[Vector3(30.0, 2.85, 53.2), 0.90],
-		[Vector3(22.4, 2.85, 52.8), 0.85],
-		[Vector3(21.2, 2.85, 48.2), 0.90],
-		[Vector3(27.8, 2.85, 42.2), 0.85],
+		[Vector3(30.7, 2.85, 43.4), 0.85],
+		[Vector3(31.5, 2.85, 47.0), 0.95],
+		[Vector3(28.2, 2.85, 53.2), 0.90],
+		[Vector3(21.3, 2.85, 52.8), 0.85],
+		[Vector3(20.3, 2.85, 48.2), 0.90],
+		[Vector3(26.2, 2.85, 42.2), 0.85],
 	]
 	for rd in island_reeds:
 		var rd_pos: Vector3 = rd[0]
 		_add_batched(S_OASIS_REED, rd_pos, float(rd[1]))
 
 	var island_flora := [
-		[S_GRASS, Vector3(29.8, 3.0, 44.0), 1.0],
-		[S_SHRUB, Vector3(31.8, 3.0, 47.6), 0.85],
-		[S_GRASS, Vector3(24.4, 3.0, 52.2), 1.1],
-		[S_SHRUB, Vector3(21.8, 3.0, 49.5), 0.8],
-		[S_GRASS, Vector3(29.2, 3.0, 51.8), 0.95],
-		[S_GRASS, Vector3(25.2, 3.0, 43.2), 1.0],
+		[S_GRASS, Vector3(28.0, 3.0, 44.0), 1.0],
+		[S_SHRUB, Vector3(29.8, 3.0, 47.6), 0.85],
+		[S_GRASS, Vector3(23.2, 3.0, 52.2), 1.1],
+		[S_SHRUB, Vector3(20.8, 3.0, 49.5), 0.8],
+		[S_GRASS, Vector3(27.5, 3.0, 51.8), 0.95],
+		[S_GRASS, Vector3(23.9, 3.0, 43.2), 1.0],
 	]
 	for fl in island_flora:
 		var f_pos: Vector3 = fl[1]

@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://duex7vhhavfkw"
-path="res://.godot/imported/sfx_sword_slash_2.wav-89f41b7376e992551f1bf653253ea17c.sample"
+path="res://.godot/imported/sfx_sword_slash_2.wav-ae06552348055207e5a1867b7e037895.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_sword_slash_2.wav"
-dest_files=["res://.godot/imported/sfx_sword_slash_2.wav-89f41b7376e992551f1bf653253ea17c.sample"]
+source_file="res://assets/audio/sfx/sfx_sword_slash_2.wav"
+dest_files=["res://.godot/imported/sfx_sword_slash_2.wav-ae06552348055207e5a1867b7e037895.sample"]
 
 [params]
 

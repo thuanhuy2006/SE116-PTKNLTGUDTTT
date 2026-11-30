@@ -122,7 +122,7 @@ const ZONES := [
 ## Đảo giữa hồ (rasterize SAU LAKES để không bị K_WATER đè mất):
 ## [tên, h, tâm x, tâm z, bán kính x, bán kính z, seed]
 const ISLANDS := [
-	["OasisCenterIsland", 1, 27.0, 48.0, 7.2, 6.4, 702],
+	["OasisCenterIsland", 1, 25.5, 48.0, 6.5, 6.4, 702],
 ]
 
 ## Gờ núi cát viền ngoài (K_TREE height seeds) bao bọc Vùng Trũng Tây Bắc (h=5 ~ 11m)
@@ -251,11 +251,11 @@ const PATHS := [
 	["P_VillageWestLoop", 1, 4.4, [[-105, 22], [-107.5, 29], [-107.5, 37], [-107.0, 43]], "dirt"],
 	["P_VillageSouthLane", 1, 4.4, [[-92, 48], [-85, 49.5], [-78, 46.5], [-78, 39]], "dirt"],
 	["P_VillageEast_Low", 1, 5.5, [[-78, 36], [-63.5, 36], [-58.5, 36]], "paving"],
-	["P_VillageSouthRiver_North", 1, 5.0, [[-58.5, 36.0], [-48.0, 41.0], [-36.0, 41.5], [-24.0, 41.5], [-24.0, 44.2]], "dirt"],
+	["P_VillageSouthRiver_North", 1, 5.0, [[-58.5, 36.0], [-48.0, 41.0], [-36.0, 41.5], [-24.0, 41.5], [-24.0, 42.4]], "dirt"],
 	["P_ConCat_ToCrossroads", 2, 5.2, [[-42, 26], [-30, 24], [-22.5, 22.8]], "dirt"],
-	["P_SongNam_ToCrossroads_Low", 1, 5.0, [[-24, 44.2], [-24, 37]], "dirt"],
+	["P_SongNam_ToCrossroads_Low", 1, 5.0, [[-24, 42.4], [-24, 37]], "dirt"],
 	["P_SongNam_ToCrossroads_High", 2, 5.0, [[-24, 31], [-23.2, 26.5], [-22.5, 22.8]], "dirt"],
-	["P_SouthRiver_South", 1, 5.0, [[-24, 58.8], [-24, 66], [-31, 69.5], [-39, 70]], "dirt"],
+	["P_SouthRiver_South", 1, 5.0, [[-24, 61.6], [-24, 66], [-31, 69.5], [-39, 70]], "dirt"],
 	["P_Secret01_Mouth", 2, 5.0, [[-45, 70], [-60, 70]], "dirt"],
 	["P_SongNamNorth_Oasis", 1, 5.0, [[-24, 44.2], [-12, 41.5], [-1.5, 38.5], [2.0, 35.0]], "dirt"],
 	["P_NorthOasis_Pier", 1, 4.5, [[2.0, 35.0], [6.5, 34.5], [8.5, 35.5]], "dirt"],
@@ -263,9 +263,11 @@ const PATHS := [
 	["P_OasisRuins_StairApproach", 1, 6.5, [[28, 21], [36.0, 23.0], [42.5, 23.0], [42.5, 20.5]], "dirt"],
 	["P_Crossroads_BridgeWest", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-9.2, 8.5], [-8.5, 4.0], [-7.0, 1.4]], "dirt"],
 	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-5.75, 38.0], [-5.75, 34.2]], "dirt"],
-	["P_CrossroadsCanyon", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-11.2, 4.0], [-12.0, -5.0], [-16.0, -12.0], [-19.5, -16.0]], "dirt"],
-	["P_Basin_UpperExit", 3, 5.0, [[-27.0, -45.0], [-25.5, -45.3]], "dirt"],
-	["P_UpperRiverEast", 3, 4.8, [[-12.5, -50.7], [-9.5, -51.2], [-7.0, -51.5]], "dirt"],
+	# 12/2026: tuyến chính đi qua đền Tháp Canh (cổng phong ấn ở mép Bắc z -4.8) rồi xuống bậc phía Bắc
+	["P_TempleSunGate", 4, 4.6, [[-22.5, 5.5], [-22.0, 0.0], [-22.0, -4.6]], "paving"],
+	["P_CrossroadsCanyon", 2, 4.6, [[-22.0, -13.2], [-20.5, -15.0], [-19.5, -16.0]], "dirt"],
+	["P_Basin_UpperExit", 3, 5.0, [[-29.4, -43.9], [-28.0, -44.3]], "dirt"],
+	["P_UpperRiverEast", 3, 4.8, [[-10.0, -51.7], [-8.6, -51.7], [-7.0, -51.5]], "dirt"],
 	["P_HoNui_EastShore", 3, 4.2, [[-11.0, -51.5], [-13.5, -56.5], [-15.8, -60.5]], "dirt"],
 	["P_WatchtowerAscent_Approach", 2, 5.0, [[-22.5, 22.8], [-22.5, 21]], "dirt"],
 	["P_WatchtowerAscent_High", 4, 5.5, [[-22.5, 9.5], [-22.5, 5.5]], "paving"],
@@ -292,6 +294,7 @@ const STAIRS := [
 	[-45, 67, -39, 73, "W", 1, 2],       # Bờ Sông Nam (h=1) -> Thềm nhỏ Secret 01 (h=2)
 	[-27, 32, -21, 38, "N", 1, 2],       # Bờ Bắc Sông Nam (h=1) -> Ngã Tư Crossroads (h=2)
 	[-25.5, 9.5, -19.5, 21.0, "N", 2, 4],# Ngã Tư (h=2) -> Tháp Canh Cổ (h=4) — gộp dài 11.5m
+	[-24.3, -13.2, -19.7, -5.4, "S", 2, 4],  # Sau cổng phong ấn mặt trời: đền Tháp Canh (h=4) -> xuống thềm Bắc (h=2)
 	[-30.5, -19.0, -20.0, -13.0, "E", 0, 2],    # Loi vao Vung Trung Tay Bac (h=0 <- h=2)
 	[-39.5, -48.0, -27.0, -42.0, "E", 0, 3],    # Loi ra Vung Trung Tay Bac (h=0) -> Ho Nui (h=3)
 	[18.0, -6.5, 24.0, -0.5, "E", 2, 3], # Ngã tư (h=2) -> Cao nguyên tàn tích (h=3)
@@ -306,12 +309,14 @@ const STAIRS := [
 ]
 
 ## Hệ thống nước (FlowWater suối / sông / thác): [tên, bed, bank, width, pts]
+## Sông Nam rộng 16 m, Sông Bắc 15,5 m (12/2026): cầm Quạt (chạy ×1,3, chạy nhanh sau lướt ×1,1) lướt đất → nhảy →
+## lướt trên không bay tới ~13,7 m – sông là ranh giới tiến trình, không được nhảy qua (trước đây 10,5–10,8 m)
 const WATERS := [
-	["SongNam", 0, 1, 10.5, [[-103, 42], [-104, 58.5], [-92, 63.0], [-77, 62.0], [-64, 54.5], [-45, 55.0], [-24, 52.0], [-12, 50.0], [-1, 49.5], [7, 48.5]]],
-	["SongBac_T3", 2, 3, 10.8, [[-24, -60], [-19, -48], [-14, -36]]],
+	["SongNam", 0, 1, 16.0, [[-103, 42], [-104, 58.5], [-92, 63.0], [-77, 62.0], [-64, 54.5], [-45, 55.0], [-24, 52.0], [-12, 50.0], [-1, 49.5], [7, 48.5]]],
+	["SongBac_T3", 2, 3, 15.5, [[-24, -60], [-19, -48], [-14, -36]]],
 	["SongBac_AqueductFeed", 2, 3, 3.0, [[-32.0, -61.0], [-37.5, -60.0], [-42.2, -60.0]]],
-	["SongBac_T2", 1, 2, 10.8, [[-14, -36], [-9, -22], [-4, -8], [2, 3], [6.0, 11.5]]],
-	["SongBac_T1", 0, 1, 10.8, [[6.0, 11.5], [8.2, 16.2], [10.0, 22.0], [12.2, 28.0], [14.5, 33.5]]],
+	["SongBac_T2", 1, 2, 15.5, [[-14, -36], [-9, -22], [-4, -8], [2, 3], [6.0, 11.5]]],
+	["SongBac_T1", 0, 1, 15.5, [[6.0, 11.5], [8.2, 16.2], [10.0, 22.0], [12.2, 28.0], [14.5, 33.5]]],
 ]
 
 ## Hồ nước: [tên, bed, bank, poly_pts]
@@ -327,14 +332,29 @@ const LAKES := [
 
 ## Thác nước FlowWaterfall: [tên, x, z, width, h_top_bank, h_bot_bank]
 const FALLS := [
-	["Fall_SongBac_1", -14.0, -36.0, 10.8, 3, 2], # từ bank 3 (y=6.72m) xuống bank 2 (y=4.72m)
-	["Fall_SongBac_2", 6.0, 11.5, 10.8, 2, 1],    # từ bank 2 (y=4.72m) xuống bank 1 (y=2.72m)
+	["Fall_SongBac_1", -14.0, -36.0, 15.5, 3, 2], # từ bank 3 (y=6.72m) xuống bank 2 (y=4.72m)
+	["Fall_SongBac_2", 6.0, 11.5, 15.5, 2, 1],    # từ bank 2 (y=4.72m) xuống bank 1 (y=2.72m)
 ]
 
 ## Cầu gỗ đơn giản (desert_log_bridge): [tên, x0, z0, x1, z1, width, h_bank]
 const BRIDGES := [
-	["Bridge_SongNam", -24.0, 45.2, -24.0, 58.8, 3.6, 1],
-	["Bridge_SongBac_Upper", -25.5, -45.3, -12.5, -50.7, 3.4, 3],
+	["Bridge_SongNam", -24.0, 42.4, -24.0, 61.6, 3.6, 1],
+	["Bridge_SongBac_Upper", -28.0, -44.3, -10.0, -51.7, 3.4, 3],
+]
+
+## Vách cồn cát chặn lối tắt (12/2026) – ô đất trong hình chữ nhật [x0, z0, x1, z1] (trừ nước) thành cồn cát rìa K_TREE cao
+## h=5, nối liền rìa ngoài → tường vô hình tự bao quanh:
+##  - đầu Tây Sông Nam: hành lang bờ sông (r + 3,5 m) nối Làng ↔ Bờ Nam vòng qua đầu sông (đi bộ bỏ qua mọi cầu)
+##  - phía Nam Hồ Ốc Đảo: Bờ Nam ↔ Trại cướp (Bờ Nam / Ốc Đảo là 2 ngách cụt, không thành tuyến song song sang phía Đông);
+##    kiêm bờ nam hồ – đảo giữa hồ (tới từ bến phía Tây) cách bờ Đông ≥ 14 m
+##  - bờ Bắc Hồ Ốc Đảo (trước Đồng cỏ Arena09) + mỏm đất cạnh bến phía Tây: đảo giữa hồ / bến phía Tây cách bờ Đông ≥ 13 m
+const BARRIERS := [
+	[-144.0, 44.0, -108.0, 56.0],
+	[9.5, 56.0, 43.5, 112.0],
+	[14.0, 27.0, 41.0, 34.0],
+	[41.0, 33.0, 45.5, 36.5],
+	[11.0, 28.0, 15.0, 35.5],
+	[16.0, 23.5, 20.5, 28.0],
 ]
 
 ## Hành lang đại lộ tiền sảnh dẫn vào cửa hầm Kim Tự Tháp Phía Tây: [ptA, ptB, half_width]

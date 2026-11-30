@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://d0ltk42j8jsty"
-path="res://.godot/imported/sfx_enemy_spit.wav-62c7de27ca4d2ae8b98af406bf3c3e66.sample"
+path="res://.godot/imported/sfx_enemy_spit.wav-567e7a322ec148d2f0e73e1836aa16cd.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_enemy_spit.wav"
-dest_files=["res://.godot/imported/sfx_enemy_spit.wav-62c7de27ca4d2ae8b98af406bf3c3e66.sample"]
+source_file="res://assets/audio/sfx/sfx_enemy_spit.wav"
+dest_files=["res://.godot/imported/sfx_enemy_spit.wav-567e7a322ec148d2f0e73e1836aa16cd.sample"]
 
 [params]
 

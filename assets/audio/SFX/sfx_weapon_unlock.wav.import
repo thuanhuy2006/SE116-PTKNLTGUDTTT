@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://22y234bjl05r"
-path="res://.godot/imported/sfx_weapon_unlock.wav-e6a7414ee5ad053f04dade91f05851a4.sample"
+path="res://.godot/imported/sfx_weapon_unlock.wav-0a992d512a744df1305b1fd9fc72efcf.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_weapon_unlock.wav"
-dest_files=["res://.godot/imported/sfx_weapon_unlock.wav-e6a7414ee5ad053f04dade91f05851a4.sample"]
+source_file="res://assets/audio/sfx/sfx_weapon_unlock.wav"
+dest_files=["res://.godot/imported/sfx_weapon_unlock.wav-0a992d512a744df1305b1fd9fc72efcf.sample"]
 
 [params]
 

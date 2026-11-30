@@ -415,6 +415,7 @@ func _run() -> void:
 	var hits_before: int = dummy.sword_hits + dummy.strike_hits
 	var chaser_pos_before := chaser_near.global_position
 
+	foxy.call("set_ultimate_charge", foxy.ultimate_charge_max) # chiêu R cần Nộ đầy
 	await tap("ultimate")
 	check(state() == "ultimate", "bấm Q → state ultimate (thực tế: %s)" % state())
 	check(paused, "trong lúc chiếu cutscene: toàn map bất động (SceneTree.paused = true)")
@@ -499,6 +500,7 @@ func _run() -> void:
 	for mob in spawner.active_mobs:
 		mob.global_position = Vector3(0.0, 0.05, -3.5)
 	await frames(2)
+	foxy.call("set_ultimate_charge", foxy.ultimate_charge_max) # chiêu R cần Nộ đầy
 	await tap("ultimate")
 	var wait_f := 0
 	while state() == "ultimate" and wait_f < 400:
@@ -2091,6 +2093,7 @@ func _test_gun() -> void:
 
 	var ult_hp0 := ult_high_near.hp
 	var ult_high_near_pos0 := ult_high_near.global_position
+	foxy.call("set_ultimate_charge", foxy.ultimate_charge_max) # chiêu R cần Nộ đầy
 	await tap("ultimate")
 	await frames(4)
 	var ult_st = foxy.fsm.states.ultimate

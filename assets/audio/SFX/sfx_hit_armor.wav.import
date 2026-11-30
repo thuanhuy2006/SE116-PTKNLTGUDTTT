@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://c44oiu3aamqi0"
-path="res://.godot/imported/sfx_hit_armor.wav-d89c08b78126620a17f3eba273ca384d.sample"
+path="res://.godot/imported/sfx_hit_armor.wav-3626f63a696cdce8c1193ad59edc39de.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_hit_armor.wav"
-dest_files=["res://.godot/imported/sfx_hit_armor.wav-d89c08b78126620a17f3eba273ca384d.sample"]
+source_file="res://assets/audio/sfx/sfx_hit_armor.wav"
+dest_files=["res://.godot/imported/sfx_hit_armor.wav-3626f63a696cdce8c1193ad59edc39de.sample"]
 
 [params]
 

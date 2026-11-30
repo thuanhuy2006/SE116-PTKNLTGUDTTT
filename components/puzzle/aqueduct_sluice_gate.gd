@@ -32,6 +32,8 @@ signal opened
 			_rebuild_visuals()
 
 @export var interact_range: float = 4.5
+## Mở sẵn từ đầu (nước chảy ngay khi vào màn – người chơi chỉ việc xoay máng)
+@export var start_open: bool = false
 
 @export var intake_funnel_enabled: bool = true:
 	set(v):
@@ -67,7 +69,7 @@ func _ready() -> void:
 		if not is_in_group(&"weapon_switch"):
 			add_to_group(&"weapon_switch")
 	_rebuild_visuals()
-	if not Engine.is_editor_hint() and SaveManager.is_cleared(self):
+	if not Engine.is_editor_hint() and (start_open or SaveManager.is_cleared(self)):
 		activate.call_deferred()
 
 

@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://h0foqtnrwk2a"
-path="res://.godot/imported/sfx_day_night_switch.wav-c9d36c48784f3e04b049182e8a96fc6a.sample"
+path="res://.godot/imported/sfx_day_night_switch.wav-43ddda714a7ac57afd11cfd8ba1fd952.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_day_night_switch.wav"
-dest_files=["res://.godot/imported/sfx_day_night_switch.wav-c9d36c48784f3e04b049182e8a96fc6a.sample"]
+source_file="res://assets/audio/sfx/sfx_day_night_switch.wav"
+dest_files=["res://.godot/imported/sfx_day_night_switch.wav-43ddda714a7ac57afd11cfd8ba1fd952.sample"]
 
 [params]
 
