@@ -668,7 +668,7 @@ func _run() -> void:
 	ret_portal.set_script(load(S_BOSS_PORTAL_PATH))
 	ret_portal.set("start_active", true)
 	ret_portal.set("invisible_trigger", true)
-	ret_portal.set("target_scene_path", "res://levels/desert/desert_region_v3.tscn")
+	ret_portal.set("target_scene_path", "res://levels/desert/desert.tscn")
 	ret_portal.set("transition_message", "Rời Lăng Mộ trở về Sa Mạc...")
 	gp.add_child(ret_portal)
 
@@ -716,7 +716,7 @@ func _run() -> void:
 	var player := s_player_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as CharacterBody3D
 	player.name = "Player"
 	player.position = spawn.position
-	player.set("max_health", 20)
+	player.set("max_health", 100)   # thang 100 máu như mọi màn (trước đây 20)
 	# Tắt HUD Nội Tại dựng sẵn của Foxy3D: gauge thứ hai của cluster đã hiển thị Nội Tại
 	player.set("show_passive_hud", false)
 	root.add_child(player)
@@ -725,7 +725,7 @@ func _run() -> void:
 	root.set("spawn_point", spawn)
 	# thua trận boss = nạp lại map Sa mạc ở checkpoint gần nhất; hạ boss + qua cổng ra = hoàn thành map Sa mạc
 	root.set("restart_on_death", true)
-	root.set("restart_scene", "res://levels/desert/desert_region_v3.tscn")
+	root.set("restart_scene", "res://levels/desert/desert.tscn")
 	root.set("complete_message", "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh.")
 	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
 	host.set("player", player)
@@ -747,6 +747,7 @@ func _run() -> void:
 	ctrl.set("boss_emerge_target", Vector3(17.8, 0.0, 0.0))
 	ctrl.set("victory_chest_path", ctrl.get_path_to(chest))
 	ctrl.set("return_portal_path", ctrl.get_path_to(ret_portal))
+	ctrl.set("hud", ctrl.get_path_to(game_hud))
 
 	# Đảm bảo toàn bộ cây node thuộc owner = root để PackedScene lưu đầy đủ
 	# Lưu ý giữ nguyên subscene internal children đối với các node đã instance từ PackedScene nếu scene_file_path != ""

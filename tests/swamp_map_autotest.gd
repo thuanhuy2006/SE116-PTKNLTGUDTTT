@@ -308,14 +308,32 @@ func ride_leap(row: int) -> bool:
 	for k in int(L.LILY_ROWS[row - 1][5]):
 		pads.append(flo("Pad_%d_%d" % [row, k + 1]))
 	var tgt: Node3D = null
+	var prev := {}
 	for i in 900:
+		# canh thời gian: lá sẽ tới trước mặt sau ~0,7 s (lúc Foxy rơi xuống) – đón đầu theo vận tốc lá
 		for pd in pads:
-			if absf((pd as Node3D).global_position.x - p.global_position.x) < 1.4:
+			var x := (pd as Node3D).global_position.x
+			var vx := (x - float(prev.get(pd, x))) * 60.0
+			prev[pd] = x
+			# chỉ nhảy khi lá đang trôi đều (không sắp quay đầu ở cuối hàng)
+			if absf(vx) > 1.5 and absf(x + vx * 0.7 - p.global_position.x) < 0.9 and absf(x - p.global_position.x) < 3.0 \
+					and absf(x + vx * 0.7 - clampf(x + vx * 0.7, 209.5, 230.5)) < 0.01:
 				tgt = pd
 		if tgt:
 			break
-		p.velocity.x = 0.0
-		p.velocity.z = 0.0
+		# đang đứng trên lá hàng trước: bước ra mép nam lá (gần hàng kế) và trôi theo lá
+		var cur := _pad_under(row - 1)
+		if cur:
+			var d := cur.global_position + Vector3(0, 0, -0.9) - p.global_position
+			d.y = 0.0
+			var v := d * 6.0 if d.length() > 0.05 else Vector3.ZERO
+			if v.length() > 6.0:
+				v = v.normalized() * 6.0
+			p.velocity.x = v.x
+			p.velocity.z = v.z
+		else:
+			p.velocity.x = 0.0
+			p.velocity.z = 0.0
 		await physics_frame
 	if tgt == null:
 		print("  ride_leap: không có lá hàng ", row)
@@ -338,13 +356,34 @@ func ride_leap(row: int) -> bool:
 	return on
 
 
+func _pad_under(row: int) -> Node3D:
+	if row < 1:
+		return null
+	for k in int(L.LILY_ROWS[row - 1][5]):
+		var pd := flo("Pad_%d_%d" % [row, k + 1]) as Node3D
+		var d := pd.global_position - p.global_position
+		if Vector2(d.x, d.z).length() < 2.0:
+			return pd
+	return null
+
+
 ## Đứng trên lá hàng cuối: chờ lá trôi ngang cửa đập ③ (x 217–223) rồi nhảy lên bến ④
 func board_dock() -> void:
 	for i in 900:
-		if absf(p.global_position.x - 220.0) < 3.0:
+		var cur := _pad_under(L.LILY_ROWS.size())
+		if absf(p.global_position.x - 220.0) < 1.5 and (cur == null or p.global_position.z < cur.global_position.z - 0.6):
 			break
-		p.velocity.x = 0.0
-		p.velocity.z = 0.0
+		if cur:
+			var d := cur.global_position + Vector3(0, 0, -1.0) - p.global_position
+			d.y = 0.0
+			var v := d * 6.0
+			if v.length() > 6.0:
+				v = v.normalized() * 6.0
+			p.velocity.x = v.x
+			p.velocity.z = v.z
+		else:
+			p.velocity.x = 0.0
+			p.velocity.z = 0.0
 		await physics_frame
 	await leap(clampf(p.global_position.x, 217.5, 222.5), 158.5, 6.0)
 
@@ -1086,11 +1125,18 @@ func run() -> void:
 	check("pit_bridge_back_north", p.global_position.z < 190.2 and p.global_position.y > 4.2 and p.visible, "pos=%s" % p.global_position)
 	ok = await walk([[221, 185], [223, 184]], 5.0, true)
 	await frames(30)
-	check("bua_sen", picked("Bua_Sen"), "pos=%s" % p.global_position)
+	check("no_lotus_charm", lvl.get_node_or_null("Gameplay/Props/Bua_Sen") == null)
+	# lối lá sen thấy ngay khi tới bờ ③ (trước khi mở cửa ③); đợt 4 đứng trên bờ cao, không có quái dưới hồ
+	check("pads_visible_early", flo("Pad_1_1").visible and flo("Pad_2_1").visible and flo("Pad_1_1").global_position.y > 4.2)
+	var rd4_land := true
+	for e in wave("Wave_RungDuoc_4").get_children():
+		if e is Node3D and not e.is_in_group("flying") and str(e.name).begins_with("Spider"):
+			rd4_land = rd4_land and (e as Node3D).global_position.y > 4.0
+	check("wave_rd4_on_bank", rd4_land and wave("Wave_RungDuoc_4").find_children("Frog*", "", false).is_empty())
 	check("wave_rd4", await clear_wave("Wave_RungDuoc_4"))
 	await frames(20)
 	check("gate3_opens", bool(puzzle("Gate_RungDuoc").get("is_open")))
-	# ================= ③ → ④ lối lá sen trôi qua lại (hàng kề ngược chiều, tới đầu hàng quay đầu – không chìm)
+	# ================= ③ → ④ lối lá sen: 2 hàng trôi qua lại ngược chiều (tới đầu hàng quay đầu – không chìm), canh lá mà nhảy
 	await secs(1.5)
 	var row_n := L.LILY_ROWS.size()
 	var pad_ok := true
@@ -1127,7 +1173,7 @@ func run() -> void:
 		px1 = nx1
 		px2 = nx2
 	check("pads_turn_not_sink", turns >= 1 and miny > 4.2, "turns=%d miny=%.2f" % [turns, miny])
-	check("rows_opposite", opp > same, "opp=%d same=%d" % [opp, same])
+	check("rows_opposite", row_n == 2 and opp > same, "opp=%d same=%d" % [opp, same])
 	await touch("Checkpoint_01")
 	ok = await walk([[222, 183], [220, 181], [220, 178.6]], 5.0, true)
 	var crossed := true
@@ -1135,6 +1181,8 @@ func run() -> void:
 		crossed = crossed and await ride_leap(r + 1)
 	await board_dock()
 	await frames(20)
+	if p.global_position.y > 4.0 and p.global_position.z < 162.5:
+		await walk([[220, 158.5]], 5.0)
 	check("lily_crossing", crossed and p.global_position.y > 4.3 and p.global_position.z < 160.5, "pos=%s" % p.global_position)
 	# ================= ④ Đảo Tổ – BÃI ĐẤU NHỊP TRIỀU: nước luôn ngập mắt cá, đợt quái theo pha triều, bờ cao / ván nổi
 	# tránh triều, quái đất ngập đứng im, quái bơi nổi; tinh anh rơi Ấn 3 → hốc gốc cây → hồ cạn → hầm boss

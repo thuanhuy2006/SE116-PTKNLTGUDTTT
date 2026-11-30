@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/desert/v3_kit/monolith_bridge_slab.glb" id="1_slab_glb"]
+
+[node name="MonolithBridgeSlab" type="Node3D"]
+
+[node name="monolith_bridge_slab" parent="." instance=ExtResource("1_slab_glb")]

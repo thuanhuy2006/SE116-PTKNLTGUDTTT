@@ -13,7 +13,7 @@ const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 
 @export var homing_speed: float = 3.25
 @export var reflected_speed: float = 24.0
-@export var orb_damage: int = 2
+@export var orb_damage: int = 10
 @export var unreflected_explode_time: float = 6.0
 @export var explosion_radius: float = 2.8
 @export var max_lifetime: float = 12.0

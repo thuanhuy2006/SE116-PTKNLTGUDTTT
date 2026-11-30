@@ -149,8 +149,12 @@ func _enter() -> void:
 	foxy.set_weapon_trail_override(false)
 	foxy.set_weapon_trail_active(false, true)
 	var dir := foxy.get_move_direction()
+	var mouse_dir := foxy.get_mouse_aim_direction()
 	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
-		foxy.aim_at_nearest_enemy()
+		if mouse_dir != Vector3.ZERO:
+			foxy.face_direction(mouse_dir, true)
+		elif dir != Vector3.ZERO:
+			foxy.face_direction(dir, true)
 		foxy.set_gun_kameha_lighting(true, 1.0, true)
 		_speed = gun_animation_speed
 	elif foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
@@ -160,18 +164,14 @@ func _enter() -> void:
 		foxy.set_weapon_trail_override(true, tier_col, tier_col.lerp(Color.WHITE, 0.28), 1.0 + float(tier - 1) * 0.14)
 		_setup_hammer_parabolic_leap(dir)
 	elif foxy.current_weapon == Foxy3D.WEAPON_FAN:
-		if dir != Vector3.ZERO:
+		if mouse_dir != Vector3.ZERO:
+			foxy.face_direction(mouse_dir, true)
+		elif dir != Vector3.ZERO:
 			foxy.face_direction(dir, true)
 		_speed = fan_animation_speed
 	else:
-		var search_r := maxf(sword_detect_range, foxy.skill_e_detect_radius)
-		var target := foxy.find_nearest_enemy_in_range(search_r, dir)
-		foxy.last_sword_knockup_target = target
-		if target != null and is_instance_valid(target):
-			var to := foxy.melee_target_point(target) - obj.global_position
-			to.y = 0.0
-			if to.length_squared() > 0.0001:
-				foxy.face_direction(to, true)
+		if mouse_dir != Vector3.ZERO:
+			foxy.face_direction(mouse_dir, true)
 		elif dir != Vector3.ZERO:
 			foxy.face_direction(dir, true)
 		_speed = animation_speed
@@ -183,37 +183,36 @@ func _enter() -> void:
 func _setup_hammer_parabolic_leap(dir: Vector3) -> void:
 	_leap_start = obj.global_position
 	_leap_landing = _leap_start
-	var search_r := maxf(hammer_leap_range, foxy.hammer_knockup_leap_range)
-	var target := foxy.find_nearest_enemy_in_range(search_r, dir)
-	last_hammer_leap_target = target
-	if target != null and is_instance_valid(target):
-		var to := foxy.melee_target_point(target) - _leap_start
-		to.y = 0.0
-		if to.length_squared() > 0.0001:
-			foxy.face_direction(to, true)
-		var d := to.length()
-		var stop_dist := maxf(foxy.melee_stop_distance(target), 1.35)
-		if d > stop_dist and d > 0.01:
-			_leap_landing = _leap_start + to.normalized() * (d - stop_dist)
-			var ground_end := foxy.project_to_ground(_leap_landing)
-			if absf(ground_end.y - _leap_start.y) <= 3.0:
-				_leap_landing.y = ground_end.y
-	else:
+	var max_leap_r := maxf(hammer_leap_range, foxy.hammer_knockup_leap_range)
+	var mouse_res := foxy.get_mouse_aim_world_position()
+	var hop_dir := Vector3.ZERO
+	var hop_dist := 1.2
+	if bool(mouse_res.get("valid", false)):
+		var m_pos: Vector3 = mouse_res["pos"]
+		var to := Vector3(m_pos.x - _leap_start.x, 0.0, m_pos.z - _leap_start.z)
+		if to.length_squared() > 0.01:
+			hop_dir = to.normalized()
+			hop_dist = clampf(to.length(), 0.6, max_leap_r)
+			foxy.face_direction(hop_dir, true)
+	if hop_dir == Vector3.ZERO:
 		if dir != Vector3.ZERO:
 			foxy.face_direction(dir, true)
-		var fwd := foxy.forward().normalized()
-		var hop_dist := 1.2
-		var q := PhysicsRayQueryParameters3D.create(_leap_start + Vector3.UP * 0.6, _leap_start + Vector3.UP * 0.6 + fwd * 1.6, 1)
+		hop_dir = foxy.forward().normalized()
+		hop_dist = 1.2
+
+	if obj.is_inside_tree() and obj.get_world_3d() != null and hop_dist > 0.05:
+		var q := PhysicsRayQueryParameters3D.create(_leap_start + Vector3.UP * 0.6, _leap_start + Vector3.UP * 0.6 + hop_dir * (hop_dist + 0.4), 1)
 		q.exclude = [obj.get_rid()]
 		var hit := obj.get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
 			var hit_pos: Vector3 = hit.position
 			var wall_dist := Vector2(hit_pos.x - _leap_start.x, hit_pos.z - _leap_start.z).length()
 			hop_dist = clampf(wall_dist - 0.55, 0.0, hop_dist)
-		_leap_landing = _leap_start + fwd * hop_dist
-		var ground_hop := foxy.project_to_ground(_leap_landing)
-		if absf(ground_hop.y - _leap_start.y) <= 3.0:
-			_leap_landing.y = ground_hop.y
+
+	_leap_landing = _leap_start + hop_dir * hop_dist
+	var ground_hop := foxy.project_to_ground(_leap_landing)
+	if absf(ground_hop.y - _leap_start.y) <= 3.0:
+		_leap_landing.y = ground_hop.y
 
 	var horiz_dist := Vector2(_leap_landing.x - _leap_start.x, _leap_landing.z - _leap_start.z).length()
 	_leap_height = clampf(hammer_leap_base_height + horiz_dist * hammer_leap_height_per_meter, 1.5, 4.2)
@@ -272,7 +271,9 @@ func _update(delta: float) -> void:
 		if not _kameha_spawned and t >= gun_kameha_fire_ratio:
 			_kameha_spawned = true
 			_struck = true
-			foxy.aim_at_nearest_enemy()
+			var m_dir := foxy.get_mouse_aim_direction()
+			if m_dir != Vector3.ZERO:
+				foxy.face_direction(m_dir, true)
 			foxy.trigger_screen_shake(default_knockup_shake_intensity * 1.6, default_knockup_shake_duration * 1.4, screen_shake_frequency)
 			last_kameha_beam = foxy.spawn_gun_kameha_beam(foxy.forward(), gun_kameha_length, gun_kameha_radius)
 	elif foxy.current_weapon == Foxy3D.WEAPON_HAMMER:

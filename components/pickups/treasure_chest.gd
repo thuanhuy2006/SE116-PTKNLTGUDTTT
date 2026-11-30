@@ -27,7 +27,10 @@ const TIER_COLLIDER_SIZES := {
 }
 
 @export_enum("wood", "silver", "gold") var chest_tier: String = "wood"
+## Số nguyên liệu trong rương – loại theo MAP chứa rương (`GameMaterials.kind_for_node`: Rừng Hổ phách rừng, Sa mạc Ngọc
+## sa thạch, Đầm lầy Vảy đầm); `material_kind` khác "auto" thì dùng loại đó
 @export var amber := 10
+@export_enum("auto", "amber", "sand_gem", "swamp_scale") var material_kind := "auto"
 ## Thêm một bình máu khi mở
 @export var heal := false
 @export var label_text := ""
@@ -356,13 +359,14 @@ func open() -> void:
 	Sfx.play_3d(&"chest_open", global_position, -0.5, 0.04)
 	_play_open_animation()
 	var scene_root := get_tree().current_scene if get_tree().current_scene else get_parent()
-	AmberPickup.spawn(scene_root, global_position + Vector3(0, 0.85, 0.65), amber)
+	var kind := material_kind if material_kind != "auto" else GameMaterials.kind_for_node(self)
+	GameMaterials.spawn(scene_root, global_position + Vector3(0, 0.85, 0.65), kind, amber)
 	if heal:
 		var h := HealthPickup.new()
 		h.top_level = true
 		h.position = global_position + Vector3(0.9, 0.3, 0.9)
 		scene_root.add_child.call_deferred(h)
-	get_tree().call_group("hud", "flash_message", "Mở %s: %d Hổ phách rừng!" % [_tier_label_name(), amber], 2.0)
+	get_tree().call_group("hud", "flash_message", "Mở %s: %d %s!" % [_tier_label_name(), amber, GameMaterials.display_name(kind)], 2.0)
 
 
 func _play_open_animation() -> void:

@@ -38,12 +38,24 @@ func _ready() -> void:
 	_spin = get_node_or_null("Visual/Spin")
 	if on_time <= 0.0 and SaveManager.is_cleared(self):
 		is_on = true
+		if style == Style.TARGET or weapon == &"Gun":
+			if not is_in_group("no_gun_auto_aim"):
+				add_to_group("no_gun_auto_aim")
+			if is_in_group("weapon_switch"):
+				remove_from_group("weapon_switch")
+			var cs_done := get_node_or_null("CollisionShape3D") as CollisionShape3D
+			if cs_done != null:
+				cs_done.set_deferred("disabled", true)
 		if _vis != null:
 			match style:
 				Style.STAKE:
 					_vis.position.y = -0.9
 				Style.TARGET:
 					_vis.rotation.x = -PI / 2
+
+
+func is_aimable() -> bool:
+	return not is_on or on_time > 0.0
 
 
 func _process(delta: float) -> void:
@@ -80,6 +92,14 @@ func activate() -> void:
 	_left = on_time
 	if on_time <= 0.0:
 		SaveManager.mark_cleared(self)
+		if style == Style.TARGET or weapon == &"Gun":
+			if not is_in_group("no_gun_auto_aim"):
+				add_to_group("no_gun_auto_aim")
+			if is_in_group("weapon_switch"):
+				remove_from_group("weapon_switch")
+			var cs := get_node_or_null("CollisionShape3D") as CollisionShape3D
+			if cs != null:
+				cs.set_deferred("disabled", true)
 	match style:
 		Style.STAKE:
 			create_tween().set_trans(Tween.TRANS_BACK).tween_property(_vis, "position:y", -0.9, 0.25)

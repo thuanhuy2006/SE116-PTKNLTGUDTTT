@@ -38,16 +38,17 @@ const EXPLOSION_FIREBALL_SHADER := preload("res://assets/shaders/explosion_fireb
 const ULTIMATE_AOE_DOME_SHADER := preload("res://assets/shaders/ultimate_aoe_dome.gdshader")
 const SWORD_STORM_CIRCLE_SHADER := preload("res://assets/shaders/sword_storm_circle.gdshader")
 const KI_AURA_SHADER := preload("res://assets/shaders/ki_aura.gdshader")
+const FOXY_CLONE_MODEL_SCENE: PackedScene = preload("res://assets/models/foxy/Foxy.glb")
 
 @export_group("Range & Damage")
 ## Bán kính vùng sát thương hình cầu tại tâm đòn đánh (m)
 @export var aoe_radius: float = 4.5
 ## Chu kỳ gây sát thương liên tục trong lúc 2 tàu bắn pháo (giây)
 @export var tick_damage_interval: float = 0.25
-## Sát thương mỗi nhịp bắn liên tục
-@export var tick_damage: int = 10
-## Sát thương bùng nổ cuối khi Foxy cưỡi tàu thứ 3 lao xuống tâm
-@export var final_burst_damage: int = 30
+## Sát thương mỗi nhịp bắn liên tục (x3)
+@export var tick_damage: int = 30
+## Sát thương bùng nổ cuối khi Foxy cưỡi tàu thứ 3 lao xuống tâm (x3)
+@export var final_burst_damage: int = 90
 
 @export_group("Timing & Motion")
 ## Độ cao Foxy nhảy lên phía trên tâm đòn đánh (m)
@@ -76,6 +77,18 @@ const KI_AURA_SHADER := preload("res://assets/shaders/ki_aura.gdshader")
 @export var dismount_duration: float = 0.45
 ## Nếu > 0 thì ghi đè thời lượng phát cutscene (dùng khi muốn rút ngắn cutscene để test)
 @export var cutscene_duration_override: float = -1.0
+
+@export_group("Gun Ultimate (4 Phân Thân & Siêu Kameha)")
+@export var gun_ult_clone_radius: float = 4.2
+@export var gun_ult_clone_scale: float = 0.56
+@export var gun_ult_vantage_distance: float = 18.5
+@export var gun_ult_clones_duration: float = 1.05
+@export var gun_ult_retreat_duration: float = 0.35
+@export var gun_ult_charge_duration: float = 1.60
+@export var gun_ult_blast_duration: float = 2.50
+@export var gun_ult_blast_ticks: int = 14
+@export var gun_ult_time_scale: float = 0.55
+@export var gun_ult_push_speed: float = 16.0
 
 var _phase: Phase = Phase.CUTSCENE
 var _phase_elapsed: float = 0.0
@@ -125,6 +138,25 @@ var final_burst_triggered: bool = false
 var spawned_cannonballs_count: int = 0
 var spawned_explosions_count: int = 0
 
+enum GunUltPhase {
+	CLONES_ATK,
+	CLONES_RETREAT,
+	REAL_CHARGE,
+	REAL_BLAST,
+}
+
+var _is_gun_ultimate: bool = false
+var _gun_ult_phase: GunUltPhase = GunUltPhase.CLONES_ATK
+var _gun_target: Node3D = null
+var _gun_clones: Array[Dictionary] = []
+var _gun_ult_beam: Node3D = null
+var _gun_ult_ticks_done: int = 0
+var _gun_ult_saved_fov: float = -1.0
+var _gun_ult_cam: Camera3D = null
+var _gun_ult_total_damage_dealt: float = 0.0
+var _gun_ult_aim_dir: Vector3 = Vector3.BACK
+var _gun_ult_frozen_enemies: Dictionary = {}
+
 
 func _enter() -> void:
 	foxy.set_sword_active(false)
@@ -138,6 +170,10 @@ func _enter() -> void:
 	_trapped_enemies.clear()
 
 	_start_pos = foxy.global_position
+	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
+		_enter_gun_ultimate()
+		return
+	_is_gun_ultimate = false
 	_center_pos = foxy.select_ultimate_target_center()
 	_sky_pos = _center_pos + Vector3(0.0, sky_wait_height, 0.0)
 
@@ -162,6 +198,9 @@ func _enter() -> void:
 
 
 func _exit() -> void:
+	if _is_gun_ultimate:
+		_cleanup_gun_ultimate()
+		_is_gun_ultimate = false
 	_cleanup_cutscene()
 	_release_trapped_enemies()
 	if _fx_root != null and is_instance_valid(_fx_root):
@@ -190,6 +229,9 @@ func _exit() -> void:
 
 
 func _update(delta: float) -> void:
+	if _is_gun_ultimate:
+		_update_gun_ultimate(delta)
+		return
 	_phase_elapsed += delta
 	_update_projectiles(delta)
 	_update_explosions(delta)
@@ -1109,3 +1151,417 @@ func _release_trapped_enemies() -> void:
 			enemy.set_physics_process(bool(info["physics_proc"]))
 			enemy.set_process(bool(info["proc"]))
 	_trapped_enemies.clear()
+
+
+# --- Gun Ultimate: 4 Phân Thân Combo -> Rút Lui -> Camera Zoom Foxy Thật Bắn Siêu Kameha ---
+
+func _enter_gun_ultimate() -> void:
+	_is_gun_ultimate = true
+	_gun_ult_phase = GunUltPhase.CLONES_ATK
+	_phase_elapsed = 0.0
+	_gun_ult_ticks_done = 0
+	_gun_ult_total_damage_dealt = 0.0
+	_gun_clones.clear()
+	_gun_ult_beam = null
+
+	_gun_target = foxy.find_highest_hp_ultimate_target()
+	foxy.last_ultimate_target = _gun_target
+	if _gun_target != null and is_instance_valid(_gun_target):
+		_center_pos = foxy.project_to_ground(_gun_target.global_position)
+	else:
+		_center_pos = foxy.project_to_ground(_start_pos + foxy.forward() * foxy.ultimate_fallback_distance)
+
+	# Đưa Foxy thật lùi ra xa mục tiêu để đứng tụ lực sẵn (như Hold E)
+	var away := _start_pos - _center_pos
+	away.y = 0.0
+	if away.length_squared() < 0.01:
+		away = -foxy.forward()
+	if away.length_squared() < 0.01:
+		away = Vector3.BACK
+	away = away.normalized()
+	var vantage := _find_in_bounds_gun_vantage(_center_pos, away, gun_ult_vantage_distance)
+	foxy.global_position = vantage
+	var to_tgt := _center_pos - foxy.global_position
+	to_tgt.y = 0.0
+	if to_tgt.length_squared() > 0.001:
+		foxy.face_direction(to_tgt.normalized(), true)
+
+	foxy.movement_enabled = false
+	foxy.ignore_gravity = true
+	foxy.velocity = Vector3.ZERO
+	foxy.animator.play(&"hold", 0.05, 1.0, true)
+	foxy.set_gun_barrel_glow(true, 0.35, 0.016)
+	foxy.set_gun_kameha_lighting(true, 0.65, false)
+
+	_gun_ult_cam = foxy.get_viewport().get_camera_3d() if foxy.get_viewport() != null else null
+	if _gun_ult_cam != null and is_instance_valid(_gun_ult_cam):
+		_gun_ult_saved_fov = _gun_ult_cam.fov
+	else:
+		_gun_ult_saved_fov = -1.0
+
+	# Khóa camera tạm vào vùng mục tiêu trong lúc 4 phân thân combo (quái vẫn tự do di chuyển)
+	foxy.lock_camera_to(_center_pos)
+	_spawn_gun_ult_clones()
+
+
+func _spawn_gun_ult_clones() -> void:
+	var host: Node = foxy.get_parent() if foxy.get_parent() != null else foxy
+	var src_gun := foxy.weapon_holder.get_node_or_null("Gun") as Node3D if foxy.weapon_holder != null else null
+	var angles := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
+	for i in range(4):
+		var ang: float = angles[i]
+		var out_dir := Vector3(cos(ang), 0.0, sin(ang)).normalized()
+		var spawn_pos := foxy.project_to_ground(_center_pos + out_dir * gun_ult_clone_radius)
+
+		var clone := Node3D.new()
+		clone.name = "FoxyGunUltClone_%d" % i
+		host.add_child(clone)
+		clone.global_position = spawn_pos
+		clone.scale = Vector3.ONE * gun_ult_clone_scale
+
+		var model := FOXY_CLONE_MODEL_SCENE.instantiate()
+		model.name = "Model"
+		clone.add_child(model)
+
+		var tint := Color(0.28, 0.85, 1.0, 0.75) if i == 0 else Color(1.0, 0.62, 0.18, 0.75)
+		var mat_ov := StandardMaterial3D.new()
+		mat_ov.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat_ov.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat_ov.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat_ov.albedo_color = tint
+		mat_ov.emission_enabled = true
+		mat_ov.emission = Color(tint.r, tint.g, tint.b)
+		mat_ov.emission_energy_multiplier = 1.6
+		for child in model.find_children("*", "MeshInstance3D", true, false):
+			var mi := child as MeshInstance3D
+			if mi != null:
+				mi.material_overlay = mat_ov
+
+		if src_gun != null:
+			var sk := model.find_child("Skeleton3D", true, false) as Skeleton3D
+			if sk != null:
+				var wh_idx := sk.find_bone("WeaponHolder")
+				if wh_idx != -1:
+					var att := BoneAttachment3D.new()
+					att.bone_name = "WeaponHolder"
+					sk.add_child(att)
+					var gun_copy := src_gun.duplicate() as Node3D
+					if gun_copy != null:
+						gun_copy.visible = true
+						att.add_child(gun_copy)
+
+		var ap := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap != null and ap.has_animation(&"Attack_gun1"):
+			ap.speed_scale = 2.8
+			ap.play(&"Attack_gun1")
+
+		var aim := _get_gun_ult_target_pos() - clone.global_position
+		aim.y = 0.0
+		if aim.length_squared() > 0.001:
+			clone.rotation.y = atan2(aim.x, aim.z)
+
+		_gun_clones.append({
+			"node": clone,
+			"ap": ap,
+			"out_dir": out_dir,
+			"combo_step": 0,
+			"shot_timer": 0.06,
+			"mat": mat_ov,
+		})
+
+
+func _get_gun_ult_target_pos() -> Vector3:
+	if _gun_target != null and is_instance_valid(_gun_target):
+		var cur_hp := foxy._get_enemy_current_hp(_gun_target)
+		if cur_hp > 0.0:
+			return _gun_target.global_position
+	return _center_pos
+
+
+func _update_gun_ultimate(delta: float) -> void:
+	var real_delta := delta / maxf(Engine.time_scale, 0.05)
+	_phase_elapsed += real_delta
+
+	match _gun_ult_phase:
+		GunUltPhase.CLONES_ATK:
+			var tgt_pos := _get_gun_ult_target_pos()
+			_center_pos = Vector3(tgt_pos.x, _center_pos.y, tgt_pos.z)
+			foxy.lock_camera_to(_center_pos)
+
+			var c_prog := clampf(_phase_elapsed / maxf(gun_ult_clones_duration, 0.05), 0.0, 1.0)
+			foxy.set_gun_barrel_glow(true, lerpf(0.35, 0.85, c_prog), real_delta)
+			foxy.set_gun_kameha_lighting(true, lerpf(0.55, 0.85, c_prog), false)
+			var to_tgt := tgt_pos - foxy.global_position
+			to_tgt.y = 0.0
+			if to_tgt.length_squared() > 0.001:
+				foxy.face_direction(to_tgt.normalized(), true)
+
+			var target_step := 0 if c_prog < 0.33 else (1 if c_prog < 0.66 else 2)
+			var anims := [&"Attack_gun1", &"Attack_gun2", &"Attack_gun3"]
+			for entry in _gun_clones:
+				var clone := entry["node"] as Node3D
+				if clone == null or not is_instance_valid(clone):
+					continue
+				var aim := tgt_pos - clone.global_position
+				aim.y = 0.0
+				if aim.length_squared() > 0.001:
+					clone.rotation.y = atan2(aim.x, aim.z)
+				var ap := entry["ap"] as AnimationPlayer
+				if int(entry["combo_step"]) != target_step:
+					entry["combo_step"] = target_step
+					if ap != null and ap.has_animation(anims[target_step]):
+						ap.speed_scale = 2.8
+						ap.play(anims[target_step])
+				entry["shot_timer"] = float(entry["shot_timer"]) - real_delta
+				if float(entry["shot_timer"]) <= 0.0:
+					entry["shot_timer"] = 0.16
+					var shot_dir := aim.normalized() if aim.length_squared() > 0.001 else Vector3.BACK
+					var b := foxy.spawn_gun_bullet(shot_dir, 46.0, 0.175, 0.5)
+					if b != null:
+						b.global_position = clone.global_position + Vector3(0.0, 0.9, 0.0) + shot_dir * 0.55
+
+			if _phase_elapsed >= gun_ult_clones_duration:
+				_gun_ult_phase = GunUltPhase.CLONES_RETREAT
+				_phase_elapsed = 0.0
+
+		GunUltPhase.CLONES_RETREAT:
+			var r_prog := clampf(_phase_elapsed / maxf(gun_ult_retreat_duration, 0.05), 0.0, 1.0)
+			for entry in _gun_clones:
+				var clone := entry["node"] as Node3D
+				if clone == null or not is_instance_valid(clone):
+					continue
+				var out_dir: Vector3 = entry["out_dir"]
+				clone.global_position += out_dir * (14.0 * real_delta)
+				clone.rotation.y = atan2(out_dir.x, out_dir.z)
+				var mat := entry["mat"] as StandardMaterial3D
+				if mat != null:
+					mat.albedo_color.a = clampf(1.0 - r_prog, 0.0, 1.0) * 0.75
+
+			# Camera lia & zoom to lại chỗ Foxy thật đang tụ lực ở ngoài vùng camera
+			foxy.lock_camera_to(_center_pos.lerp(foxy.global_position + Vector3(0.0, 0.35, 0.0), r_prog))
+			if _gun_ult_cam != null and is_instance_valid(_gun_ult_cam) and _gun_ult_saved_fov > 0.0:
+				_gun_ult_cam.fov = lerpf(_gun_ult_saved_fov, _gun_ult_saved_fov * 0.56, r_prog)
+			foxy.set_gun_barrel_glow(true, lerpf(0.85, 1.0, r_prog), real_delta)
+
+			if _phase_elapsed >= gun_ult_retreat_duration:
+				_free_gun_ult_clones()
+				_gun_ult_phase = GunUltPhase.REAL_CHARGE
+				_phase_elapsed = 0.0
+				_freeze_gun_ult_enemies()
+
+		GunUltPhase.REAL_CHARGE:
+			var ch_prog := clampf(_phase_elapsed / maxf(gun_ult_charge_duration, 0.05), 0.0, 1.0)
+			foxy.lock_camera_to(foxy.global_position + Vector3(0.0, 0.35, 0.0))
+			if _gun_ult_cam != null and is_instance_valid(_gun_ult_cam) and _gun_ult_saved_fov > 0.0:
+				_gun_ult_cam.fov = lerpf(_gun_ult_saved_fov * 0.56, _gun_ult_saved_fov * 0.50, ch_prog)
+			foxy.set_gun_barrel_glow(true, 1.0 + 0.25 * sin(ch_prog * PI * 6.0), real_delta)
+			foxy.set_gun_kameha_lighting(true, 1.0, false)
+			if _phase_elapsed >= gun_ult_charge_duration:
+				_unfreeze_gun_ult_enemies()
+				_fire_gun_ult_blast()
+
+		GunUltPhase.REAL_BLAST:
+			var b_prog := clampf(_phase_elapsed / maxf(gun_ult_blast_duration, 0.05), 0.0, 1.0)
+			var light_fade := clampf((1.0 - b_prog) / 0.25, 0.0, 1.0)
+			foxy.set_gun_kameha_lighting(true, light_fade, true)
+
+			# Khi bắn đòn tụ: zoom camera qua chỗ target để thấy rõ hiệu ứng trúng đòn & đẩy lùi
+			var pan_t := clampf(b_prog * 4.0, 0.0, 1.0)
+			var tgt_pos := _get_gun_ult_target_pos()
+			foxy.lock_camera_to(foxy.global_position.lerp(tgt_pos, pan_t))
+			if _gun_ult_cam != null and is_instance_valid(_gun_ult_cam) and _gun_ult_saved_fov > 0.0:
+				_gun_ult_cam.fov = lerpf(_gun_ult_saved_fov * 0.50, _gun_ult_saved_fov * 0.78, pan_t)
+
+			var expected_ticks := mini(gun_ult_blast_ticks, int(floor(b_prog * float(gun_ult_blast_ticks))) + 1)
+			while _gun_ult_ticks_done < expected_ticks:
+				_gun_ult_ticks_done += 1
+				_apply_gun_ult_blast_tick()
+
+			if _phase_elapsed >= gun_ult_blast_duration:
+				Engine.time_scale = 1.0
+				_cleanup_gun_ultimate()
+				_is_gun_ultimate = false
+				change_state(next_grounded_state())
+
+
+func _fire_gun_ult_blast() -> void:
+	_gun_ult_phase = GunUltPhase.REAL_BLAST
+	_phase_elapsed = 0.0
+	_gun_ult_ticks_done = 0
+
+	var tgt_pos := _get_gun_ult_target_pos()
+	var aim_dir := tgt_pos - foxy.global_position
+	aim_dir.y = 0.0
+	if aim_dir.length_squared() < 0.001:
+		aim_dir = foxy.forward()
+	else:
+		aim_dir = aim_dir.normalized()
+	_gun_ult_aim_dir = aim_dir
+	foxy.face_direction(aim_dir, true)
+	foxy.lock_camera_to(foxy.global_position + aim_dir * 3.0)
+
+	foxy.set_gun_barrel_glow(false)
+	foxy.animator.play(&"knockup", 0.04, 1.35, true)
+	_gun_ult_beam = foxy.spawn_gun_kameha_beam(aim_dir, 42.0, 3.2, 0.0, gun_ult_blast_duration)
+	Engine.time_scale = clampf(gun_ult_time_scale, 0.15, 1.0)
+
+
+func _collect_beam_sweep_enemies(beam_start: Vector3, beam_dir: Vector3, beam_len: float, radius: float) -> Array[Node3D]:
+	var hit_list: Array[Node3D] = []
+	if _gun_target != null and is_instance_valid(_gun_target):
+		hit_list.append(_gun_target)
+	if foxy.get_tree() == null:
+		return hit_list
+	var dir_2d := Vector2(beam_dir.x, beam_dir.z).normalized()
+	var start_2d := Vector2(beam_start.x, beam_start.z)
+	for n in foxy.get_tree().get_nodes_in_group("enemy"):
+		var e := n as Node3D
+		if e == null or not is_instance_valid(e) or hit_list.has(e):
+			continue
+		var p_2d := Vector2(e.global_position.x, e.global_position.z)
+		var rel := p_2d - start_2d
+		var proj := clampf(rel.dot(dir_2d), -1.5, beam_len)
+		var closest := start_2d + dir_2d * proj
+		if p_2d.distance_to(closest) <= radius and absf(e.global_position.y - beam_start.y) <= 4.0:
+			hit_list.append(e)
+	return hit_list
+
+
+func _apply_gun_ult_blast_tick() -> void:
+	continuous_damage_ticks += 1
+	var total_dmg := float(foxy.gun_damage) * 48.6
+	var tick_dmg := total_dmg / float(maxi(gun_ult_blast_ticks, 1))
+	_gun_ult_total_damage_dealt += tick_dmg
+
+	foxy.trigger_screen_shake(0.32, 0.18, 48.0)
+
+	var hit_list := _collect_beam_sweep_enemies(foxy.global_position, _gun_ult_aim_dir, 42.0, 3.8)
+	for enemy in hit_list:
+		var hurt_area := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+		if hurt_area != null:
+			hurt_area.take_damage(_gun_ult_aim_dir, tick_dmg)
+		elif enemy.has_method("take_damage"):
+			enemy.call("take_damage", tick_dmg)
+		# Đẩy lùi mọi quái trên đường bắn khá nhiều + giật liên tục lúc trúng
+		if is_instance_valid(enemy):
+			foxy.apply_enemy_displacement(enemy, _gun_ult_aim_dir * gun_ult_push_speed, 0.24)
+			var j_off := Vector3(_rng_gun_jitter(), 0.0, _rng_gun_jitter())
+			enemy.global_position += j_off
+			if enemy.has_method("flash"):
+				enemy.call("flash", Color(0.55, 0.95, 1.0), 0.10)
+		foxy.attack_landed.emit(enemy)
+
+	# Quét kích hoạt các vật thể có thể đánh trúng trên đường đi (công tắc, bia...)
+	if _gun_ult_ticks_done == 1 and foxy.get_tree() != null:
+		var start_2d := Vector2(foxy.global_position.x, foxy.global_position.z)
+		var dir_2d := Vector2(_gun_ult_aim_dir.x, _gun_ult_aim_dir.z).normalized()
+		for n in foxy.get_tree().get_nodes_in_group("tail_hittable"):
+			var obj_n := n as Node3D
+			if obj_n == null or not is_instance_valid(obj_n) or hit_list.has(obj_n):
+				continue
+			var p_2d := Vector2(obj_n.global_position.x, obj_n.global_position.z)
+			var proj := clampf((p_2d - start_2d).dot(dir_2d), 0.0, 42.0)
+			if p_2d.distance_to(start_2d + dir_2d * proj) <= 3.8 and obj_n.has_method("on_tail_hit"):
+				obj_n.call("on_tail_hit", foxy.global_position, true)
+
+
+func _freeze_gun_ult_enemies() -> void:
+	_gun_ult_frozen_enemies.clear()
+	if foxy.get_tree() == null:
+		return
+	for n in foxy.get_tree().get_nodes_in_group("enemy"):
+		var e := n as Node3D
+		if e == null or not is_instance_valid(e):
+			continue
+		var iid := e.get_instance_id()
+		_gun_ult_frozen_enemies[iid] = {
+			"physics": e.is_physics_processing(),
+			"process": e.is_processing(),
+		}
+		e.set_physics_process(false)
+		e.set_process(false)
+		if e is CharacterBody3D:
+			(e as CharacterBody3D).velocity = Vector3.ZERO
+
+
+func _unfreeze_gun_ult_enemies() -> void:
+	for iid: int in _gun_ult_frozen_enemies.keys():
+		if not is_instance_id_valid(iid):
+			continue
+		var e := instance_from_id(iid) as Node
+		if e == null or not is_instance_valid(e) or e.is_queued_for_deletion():
+			continue
+		var info: Dictionary = _gun_ult_frozen_enemies[iid]
+		e.set_physics_process(bool(info.get("physics", true)))
+		e.set_process(bool(info.get("process", true)))
+	_gun_ult_frozen_enemies.clear()
+
+
+func _find_in_bounds_gun_vantage(center: Vector3, preferred_away: Vector3, desired_dist: float) -> Vector3:
+	if not foxy.is_inside_tree() or foxy.get_world_3d() == null:
+		return foxy.project_to_ground(center + preferred_away * desired_dist)
+	var space := foxy.get_world_3d().direct_space_state
+	var angles := [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.5, -2.5, PI]
+	var best_pos := _start_pos
+	var best_dist := -1.0
+	for ang: float in angles:
+		var dir := preferred_away.rotated(Vector3.UP, ang).normalized()
+		var test_dist := desired_dist
+		# Dò tường chắn ngang (layer 1) để không nhảy ra ngoài ranh giới map
+		var hq := PhysicsRayQueryParameters3D.create(center + Vector3.UP * 1.0, center + dir * desired_dist + Vector3.UP * 1.0, 1)
+		hq.exclude = [foxy.get_rid()]
+		var h_hit := space.intersect_ray(hq)
+		if not h_hit.is_empty():
+			var hit_p: Vector3 = h_hit["position"]
+			var wall_d := Vector2(hit_p.x - center.x, hit_p.z - center.z).length()
+			test_dist = maxf(wall_d - 1.35, 0.0)
+		if test_dist < 3.5:
+			continue
+		var cand := center + dir * test_dist
+		# Dò mặt sàn bên dưới (layer 1) để chắc chắn vị trí nằm trên sàn hợp lệ của map
+		var vq := PhysicsRayQueryParameters3D.create(cand + Vector3.UP * 3.0, cand + Vector3.UP * -6.0, 1)
+		vq.exclude = [foxy.get_rid()]
+		var v_hit := space.intersect_ray(vq)
+		if v_hit.is_empty():
+			continue
+		var floor_p: Vector3 = v_hit["position"]
+		if absf(floor_p.y - center.y) > 2.5:
+			continue
+		if test_dist >= desired_dist * 0.78:
+			return Vector3(cand.x, floor_p.y, cand.z)
+		if test_dist > best_dist:
+			best_dist = test_dist
+			best_pos = Vector3(cand.x, floor_p.y, cand.z)
+	return best_pos
+
+
+func _rng_gun_jitter() -> float:
+	return randf_range(-0.18, 0.18)
+
+
+func _free_gun_ult_clones() -> void:
+	for entry in _gun_clones:
+		var clone := entry.get("node") as Node3D
+		if clone != null and is_instance_valid(clone):
+			clone.queue_free()
+	_gun_clones.clear()
+
+
+func _cleanup_gun_ultimate() -> void:
+	Engine.time_scale = 1.0
+	_unfreeze_gun_ult_enemies()
+	_free_gun_ult_clones()
+	if _gun_ult_beam != null and is_instance_valid(_gun_ult_beam):
+		_gun_ult_beam.queue_free()
+	_gun_ult_beam = null
+	if _gun_ult_cam != null and is_instance_valid(_gun_ult_cam) and _gun_ult_saved_fov > 0.0:
+		_gun_ult_cam.fov = _gun_ult_saved_fov
+	_gun_ult_saved_fov = -1.0
+	_gun_ult_cam = null
+	foxy.set_gun_barrel_glow(false)
+	foxy.set_gun_kameha_lighting(false)
+	foxy.unlock_camera()
+	foxy.movement_enabled = true
+	foxy.ignore_gravity = false
+	foxy.velocity = Vector3.ZERO
+	foxy.last_ultimate_target = null

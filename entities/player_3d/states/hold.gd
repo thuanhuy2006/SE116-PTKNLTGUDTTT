@@ -78,8 +78,10 @@ func _enter() -> void:
 	foxy.set_sword_active(false)
 	foxy.set_gun_barrel_glow(false)
 	_cleanup_aura()
+	var init_mouse_dir := foxy.get_mouse_aim_direction()
+	if init_mouse_dir != Vector3.ZERO:
+		foxy.face_direction(init_mouse_dir, true)
 	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
-		foxy.aim_at_nearest_enemy()
 		var init_ratio := clampf(hold_time / maxf(req_time, 0.05), 0.0, 1.0)
 		foxy.set_gun_barrel_glow(true, maxf(init_ratio, 0.15))
 		foxy.set_gun_kameha_lighting(true, init_ratio, false)
@@ -136,8 +138,9 @@ func _update(delta: float) -> void:
 		foxy.apply_horizontal_velocity(Vector3.ZERO, delta)
 
 	var dir := foxy.get_move_direction()
-	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
-		foxy.aim_at_nearest_enemy()
+	var mouse_dir := foxy.get_mouse_aim_direction()
+	if mouse_dir != Vector3.ZERO:
+		foxy.face_direction(mouse_dir)
 	elif dir != Vector3.ZERO:
 		foxy.face_direction(dir)
 

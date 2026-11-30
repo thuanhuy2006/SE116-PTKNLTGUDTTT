@@ -6,7 +6,7 @@ extends SceneTree
 ## AncientZipline (Khu 17), 4 khu ẩn vũ khí (Stage 1: tạm bỏ NWLockedZone),
 ## 17 Reward Vaults, 3 SealWalls và kiểm chứng chống vượt rào 3D Physics Raycast 360°.
 
-const SCENE_PATH := "res://levels/desert/desert_region_v3.tscn"
+const SCENE_PATH := "res://levels/desert/desert.tscn"
 const GATE_CTRL_SCRIPT := preload("res://levels/desert/desert_v3_pyramid_gate_controller.gd")
 
 var _builder_cls: GDScript = null
@@ -218,8 +218,6 @@ func _run_tests() -> void:
 		_assert(absf(them_h - 7.0) < 0.1, "ThemKimTuThap đạt %.2fm (kỳ vọng ~7.0m)" % them_h)
 		var den_h := tdata.height_at(14.0, -64.0)
 		_assert(absf(den_h - 13.0) < 0.1, "DenCoSaThach đạt %.2fm (kỳ vọng ~13.0m)" % den_h)
-		var dinh_h := tdata.height_at(14.0, -88.0)
-		_assert(absf(dinh_h - 15.0) < 0.1, "DinhVongCanh đạt %.2fm (kỳ vọng ~15.0m)" % dinh_h)
 
 	var pyramid := scene.get_node_or_null("Buildings/pyramid_stepped_shell") as Node3D
 	_assert(pyramid != null, "Scene có pyramid_stepped_shell trong Buildings")
@@ -412,8 +410,8 @@ func _run_tests() -> void:
 			"Hai cánh cửa trượt mở dạt sang Trái (x=%.2f) & Phải (x=%.2f)" % [left_pivot.position.x if left_pivot else 0.0, right_pivot.position.x if right_pivot else 0.0])
 		_assert(door_body_col != null and door_body_col.disabled, "Collision cửa đá đã TẮT cho phép đi vào hầm Kim Tự Tháp")
 
-	# 7. All 19 SealedChest Vaults & 3 Enclosed SealWalls (Stage 3: bỏ SummitBossVault trên đỉnh Kim Tự Tháp cũ)
-	print("\n--- [7/10] Kiểm tra 19 SealedChest Vaults & 3 Enclosed SealWalls (Stage 3) ---")
+	# 7. All 16 SealedChest Vaults & 3 Enclosed SealWalls (đã bỏ SummitBossVault & WatchtowerCache)
+	print("\n--- [7/10] Kiểm tra 16 SealedChest Vaults & 3 Enclosed SealWalls ---")
 	_verify_vaults_and_seals(scene)
 
 	# 8. All 5 GDD Puzzle Clusters (AncientZipline đã gỡ bỏ cùng tháp cũ)
@@ -433,6 +431,9 @@ func _run_tests() -> void:
 
 	# 13. Rào vô hình DesertBorder & WaterKillZone Instant Respawn
 	await _verify_border_walls_and_water_kill_zone(scene, tdata)
+
+	# 15. Wayfinding, DrawBridge Sông Bắc, Concept C SanctuaryTerrace & BasinExitTorchTrail
+	await _verify_wayfinding_and_shortcuts(scene, tdata)
 
 	root.remove_child(scene)
 	scene.queue_free()
@@ -522,10 +523,9 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 	var aq_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/AqueductGunPuzzle") if mp else null
 	var fan_p := mp.get_node_or_null("Cluster4_NorthDamAndFalls/BasinFanBrazierPuzzle") if mp else null
 
-	# Tất cả 18 Reward Vaults (bỏ SummitBossVault trên đỉnh tháp cũ & Arena07Vault làng Bắc) active ở Stage 3: rương tồn tại & thông thoáng vật lý (không bị chôn/chồng collider)
+	# Tất cả 15 Reward Vaults (đã bỏ SummitBossVault, Arena07Vault, WatchtowerCache, Arena13Vault & FallsVault): rương tồn tại & thông thoáng vật lý
 	var vault_chests := [
 		["AoLangArenaVault_Vault", ar.get_node_or_null("Chest_AoLangArena") if ar else null],
-		["WatchtowerCache_Vault", mp.get_node_or_null("Puzzle02_WatchtowerLightBeam/Chest_Watchtower") if mp else null],
 		["TempleSanctum_Vault", mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/Chest_TempleSanctum") if mp else null],
 		["BasinArenaVault_Vault", ar.get_node_or_null("Chest_BasinArena") if ar else null],
 		["BanditVault_Vault", ar.get_node_or_null("Chest_BanditVault") if ar else null],
@@ -533,16 +533,15 @@ func _verify_physics_anti_bypass(scene: Node3D) -> void:
 		["RuinsArena_Vault", ar.get_node_or_null("Chest_Arena05") if ar else null],
 		["ConCatPuzzle_Vault", mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzleChest") if mp else null],
 		["SongNam_Vault", c3_p.get_node_or_null("Chest_SongNamWheel") if c3_p else null],
-		["Falls_Vault", falls_p.get_node_or_null("Chest_FallsPuzzle") if falls_p else null],
 		["AqueductVault_Vault", aq_p.get_node_or_null("Chest_AqueductGunPuzzle") if aq_p else null],
 		["AqueductSideVault_Vault", aq_p.get_node_or_null("Chest_AqueductSide") if aq_p else null],
 		["BasinFanVault_Vault", fan_p.get_node_or_null("Chest_BasinFanPuzzle") if fan_p else null],
 		["Arena08Vault_Vault", ar.get_node_or_null("Chest_Arena08") if ar else null],
 		["Arena09Vault_Vault", ar.get_node_or_null("Chest_Arena09") if ar else null],
 		["Arena12Vault_Vault", ar.get_node_or_null("Chest_Arena12") if ar else null],
-		["Arena13Vault_Vault", ar.get_node_or_null("Chest_Arena13") if ar else null],
 		["ZiplineSquareVault_Vault", ar.get_node_or_null("ZiplineSquareChest") if ar else null],
 	]
+	_assert(vault_chests.size() == 15, "Kiểm tra đủ 15 Reward Vault chests (đã bỏ WatchtowerCache, Arena13Vault & FallsVault)")
 	for vc in vault_chests:
 		var chest_node := vc[1] as Node3D
 		_assert(chest_node != null, "Tồn tại rương trong %s" % vc[0])
@@ -555,14 +554,12 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 	var ar := scene.get_node_or_null("Gameplay/Arenas")
 	var sa := scene.get_node_or_null("Gameplay/SecretAreas")
 	var c3 := mp.get_node_or_null("Cluster3_SongNam") if mp else null
-	var falls := mp.get_node_or_null("Cluster4_NorthDamAndFalls/ThacNuocDenPuzzle") if mp else null
 	var aq := mp.get_node_or_null("Cluster4_NorthDamAndFalls/AqueductGunPuzzle") if mp else null
 	var fan := mp.get_node_or_null("Cluster4_NorthDamAndFalls/BasinFanBrazierPuzzle") if mp else null
 	var c5 := mp.get_node_or_null("Cluster5_RuinsAndZipline") if mp else null
 
 	var sealed_vaults := [
 		[ar.get_node_or_null("AoLangArenaVault_Vault") if ar else null, ar.get_node_or_null("Chest_AoLangArena") if ar else null],
-		[mp.get_node_or_null("Puzzle02_WatchtowerLightBeam/WatchtowerCache_Vault") if mp else null, mp.get_node_or_null("Puzzle02_WatchtowerLightBeam/Chest_Watchtower") if mp else null],
 		[mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/TempleSanctum_Vault") if mp else null, mp.get_node_or_null("Puzzle03_TempleTorchHieroglyph/Chest_TempleSanctum") if mp else null],
 		[ar.get_node_or_null("BasinArenaVault_Vault") if ar else null, ar.get_node_or_null("Chest_BasinArena") if ar else null],
 		[ar.get_node_or_null("BanditVault_Vault") if ar else null, ar.get_node_or_null("Chest_BanditVault") if ar else null],
@@ -570,16 +567,14 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		[ar.get_node_or_null("RuinsArenaVault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena05") if ar else null],
 		[mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzle_Vault") if mp else null, mp.get_node_or_null("Cluster2_ConCat/ConCatTerracePuzzle/ConCatPuzzleChest") if mp else null],
 		[c3.get_node_or_null("SongNamVault_Vault") if c3 else null, c3.get_node_or_null("Chest_SongNamWheel") if c3 else null],
-		[falls.get_node_or_null("FallsVault_Vault") if falls else null, falls.get_node_or_null("Chest_FallsPuzzle") if falls else null],
 		[aq.get_node_or_null("AqueductSideVault_Vault") if aq else null, aq.get_node_or_null("Chest_AqueductSide") if aq else null],
 		[fan.get_node_or_null("BasinFanVault_Vault") if fan else null, fan.get_node_or_null("Chest_BasinFanPuzzle") if fan else null],
 		[ar.get_node_or_null("Arena08Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena08") if ar else null],
 		[ar.get_node_or_null("Arena09Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena09") if ar else null],
 		[ar.get_node_or_null("Arena12Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena12") if ar else null],
-		[ar.get_node_or_null("Arena13Vault_Vault") if ar else null, ar.get_node_or_null("Chest_Arena13") if ar else null],
 		[ar.get_node_or_null("ZiplineSquareVault_Vault") if ar else null, ar.get_node_or_null("ZiplineSquareChest") if ar else null],
 	]
-	_assert(sealed_vaults.size() == 17, "Stage 3: Kiểm tra đủ 17 SealedChest Reward Vaults (bổ sung AoLangArenaVault, đã bỏ SummitBossVault, RuinsSanctumChest & Puzzle01)")
+	_assert(sealed_vaults.size() == 14, "Kiểm tra đủ 14 SealedChest Reward Vaults (đã bỏ WatchtowerCache, SummitBossVault, RuinsSanctumChest, Puzzle01, Arena13Vault & FallsVault)")
 	for pair in sealed_vaults:
 		var v: Node = pair[0]
 		var ch: Node = pair[1]
@@ -599,8 +594,6 @@ func _verify_vaults_and_seals(scene: Node3D) -> void:
 		ar.get_node_or_null("TempleApproachGate") if ar else null,
 		ar.get_node_or_null("EastAvenueGate") if ar else null,
 		c3.get_node_or_null("SouthRiverEastGate") if c3 else null,
-		falls.get_node_or_null("TempleFallsSealGate") if falls else null,
-		falls.get_node_or_null("TempleFallsPurpleGate") if falls else null,
 		c5.get_node_or_null("ZiplineExitSealGate") if c5 else null,
 		c5.get_node_or_null("ZiplineExitPurpleGate") if c5 else null,
 	]
@@ -858,7 +851,7 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 	var rot2 := aq_puz.get_node_or_null("AqueductRotTrough_2") if aq_puz else null
 	var rot3 := aq_puz.get_node_or_null("AqueductRotTrough_3") if aq_puz else null
 	var rot4 := aq_puz.get_node_or_null("AqueductRotTrough_4") if aq_puz else null
-	var rot2_jam := aq_puz.get_node_or_null("Rot2JamRocks") as Node3D if aq_puz else null
+	var rot2_jam := aq_puz.get_node_or_null("Rot2JamSeal") as Node3D if aq_puz else null
 	var rot4_jam := aq_puz.get_node_or_null("Rot4JamSand") as Node3D if aq_puz else null
 	var corner_2tier := aq_puz.get_node_or_null("Corner_2TierW") if aq_puz else null
 	var corner_cave := aq_puz.get_node_or_null("Corner_CaveTurn") if aq_puz else null
@@ -876,6 +869,8 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 	var side_chest := aq_puz.get_node_or_null("Chest_AqueductSide") if aq_puz else null
 	var aq_chest := aq_puz.get_node_or_null("Chest_AqueductGunPuzzle") if aq_puz else null
 	var bridge_sb := scene.get_node_or_null("Bridges/Bridge_SongBac_Upper")
+	_assert(aq_puz != null and aq_puz.get_node_or_null("Rot2JamRocks") == null,
+		"Cluster 4a: Đã thay Rot2JamRocks cũ bằng trụ bùa Kiếm Rot2JamSeal")
 	_assert(
 		aq_puz != null and sluice != null and rot1 != null and rot2 != null and rot3 != null and rot4 != null
 		and rot2_jam != null and rot4_jam != null and corner_2tier != null and corner_cave != null
@@ -883,8 +878,24 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 		and cave_wheel != null and side_wheel != null and cave_gate != null and exit_plate != null
 		and cave_arch != null and wing_wall != null and winch_link != null and cave_roof != null
 		and side_chest != null and aq_chest != null and bridge_sb != null,
-		"Cluster 4a: Đủ SluiceGate, 4 trụ xoay Rot1..4, 2 vật cản Búa/Quạt, 2 góc cố định, 3 CatchBasin, 2 Bánh xe, Cổng+Vòm+Mái Hang+Cánh+Tời, Nút thoát & 2 rương"
+		"Cluster 4a: Đủ SluiceGate, 4 trụ xoay Rot1..4, 2 vật cản Kiếm/Quạt, 2 góc cố định, 3 CatchBasin, 2 Bánh xe, Cổng+Vòm+Mái Hang+Cánh+Tời, Nút thoát & 2 rương"
 	)
+
+	# Kiểm tra trạng thái ban đầu của BasinExitTorchTrail (tắt trước khi giải Aqueduct) & ForecourtTorch_EN (sáng mặc định)
+	var forecourt_en := scene.get_node_or_null("Gameplay/Quizzes/PyramidForecourtDecor/ForecourtTorch_EN")
+	_assert(forecourt_en != null and bool(forecourt_en.get("is_lit")) == true,
+		"Wayfinding (Pre-Aqueduct): ForecourtTorch_EN mặc định sáng (is_lit == true)")
+	var exit_trail := scene.get_node_or_null("Gameplay/Wayfinding/BasinExitTorchTrail")
+	var pre_exit_torches_unlit := exit_trail != null
+	if exit_trail != null:
+		for ti in range(6):
+			var et := exit_trail.get_node_or_null("ExitTorch_%d" % ti)
+			var fl := et.get_node_or_null("Flame") as Node3D if et != null else null
+			if et == null or bool(et.get("is_lit")) != false or (fl != null and fl.visible):
+				pre_exit_torches_unlit = false
+				break
+	_assert(pre_exit_torches_unlit,
+		"Wayfinding (Pre-Aqueduct): Cả 6 đuốc BasinExitTorchTrail/ExitTorch_0..5 đều TẮT trước khi giải Aqueduct")
 
 	# Kiểm tra hình dạng TEE_T trên AqueductRotatableTrough @tool tạo đủ 3 cổng & 3 mặt nước
 	var trough_script := ResourceLoader.load("res://components/puzzle/aqueduct_rotatable_trough.gd") as GDScript
@@ -1300,9 +1311,9 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 				"Cluster 4a (XRay): Ra vùng trống -> khôi phục 100% vật liệu gốc & active_occluders == 0"
 			)
 
-		# Kiểm tra kẹt khớp xoay (Rot2 kẹt Đá Búa, Rot4 kẹt Cát Quạt) & dọn vật cản + thời gian trễ _unjam_cd
-		_assert(bool(rot2.call("is_jammed")) == true and bool(rot4.call("is_jammed")) == true,
-			"Cluster 4a: Rot2 (đá chèn) & Rot4 (đụn cát) khởi đầu đang bị kẹt")
+		# Kiểm tra kẹt khớp xoay (Rot2 kẹt Dải Bùa Kiếm, Rot4 kẹt Cát Quạt) & dọn vật cản + thời gian trễ _unjam_cd
+		_assert(bool(rot2.call("is_jammed")) == true and bool(rot4.call("is_jammed")) == true and bool(rot2_jam.get("is_on")) == false,
+			"Cluster 4a: Rot2 (bùa Kiếm Rot2JamSeal) & Rot4 (đụn cát) khởi đầu đang bị kẹt")
 		rot2.call("on_shot", null)
 		rot4.call("on_shot", null)
 		_assert(int(rot2.get("current_face")) == 0 and int(rot4.get("current_face")) == 1,
@@ -1311,12 +1322,17 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 		if aq_player != null:
 			aq_player.set("current_weapon", &"Hammer")
 		rot2_jam.call("on_tail_hit", rot2_jam.global_position, false)
+		_assert(bool(rot2_jam.get("is_on")) == false and bool(rot2.call("is_jammed")) == true,
+			"Cluster 4a: Đập Rot2JamSeal bằng Búa (&\"Hammer\") KHÔNG cắt được bùa -> Rot2 vẫn kẹt")
+		if aq_player != null:
+			aq_player.set("current_weapon", &"Sword")
+		rot2_jam.call("on_tail_hit", rot2_jam.global_position, false)
 		if aq_player != null:
 			aq_player.set("current_weapon", prev_wpn)
 		rot4_jam.call("apply_wind_impulse", Vector3.ZERO)
 		await physics_frame
-		_assert(bool(rot2.call("is_jammed")) == false and bool(rot4.call("is_jammed")) == false,
-			"Cluster 4a: Đập đá bằng Búa (Rot2) & thổi cát bằng Quạt (Rot4) giải kẹt thành công")
+		_assert(bool(rot2_jam.get("is_on")) == true and bool(rot2.call("is_jammed")) == false and bool(rot4.call("is_jammed")) == false,
+			"Cluster 4a: Chém Rot2JamSeal bằng Kiếm (&\"Sword\") & thổi cát bằng Quạt (Rot4) giải kẹt thành công")
 		# Đánh tiếp ngay lập tức trong frame vừa giải kẹt -> KHÔNG tự xoay do _unjam_cd bảo vệ
 		rot2.call("on_shot", rot2.global_position)
 		_assert(int(rot2.get("current_face")) == 0,
@@ -1681,32 +1697,8 @@ func _verify_five_gdd_clusters(scene: Node3D) -> void:
 			_assert(nw_exc.get_node_or_null(exc_prop) != null, "Cluster 4c: Có công trình/đạo cụ %s" % exc_prop)
 
 	var falls := c4.get_node_or_null("ThacNuocDenPuzzle") if c4 else null
-	_assert(falls != null and falls.get_node_or_null("FallsChimeW") == null and falls.get_node_or_null("FallsChimeE") == null and falls.get_node_or_null("FallsShortcutGeyser") == null,
-		"Cluster 4: ThacNuocDenPuzzle đã gỡ bỏ 2 Chuông Gió & Cột Phun Cát cũ")
-	var f_stake1 := falls.get_node_or_null("FallsHammerStake_1") if falls else null
-	var f_stake2 := falls.get_node_or_null("FallsHammerStake_2") if falls else null
-	var f_rock1 := falls.get_node_or_null("FallsCrackedRock_1") if falls else null
-	var f_rock2 := falls.get_node_or_null("FallsCrackedRock_2") if falls else null
-	var f_chest := falls.get_node_or_null("Chest_FallsPuzzle") as Node3D if falls else null
-	_assert(f_stake1 != null and f_stake2 != null and f_rock1 != null and f_rock2 != null and f_chest != null,
-		"Cluster 4: ThacNuocDenPuzzle có 2 Đống Đá Nứt (Búa), 2 Cọc Đồng (Búa) và Chest_FallsPuzzle")
-	if f_stake1 != null and f_stake2 != null and f_rock1 != null and f_rock2 != null and f_chest != null:
-		_assert(bool(f_chest.get("is_locked")) == true,
-			"Cluster 4: Chest_FallsPuzzle ban đầu BỊ PHONG ẤN")
-		if f_rock1.has_method("break_pile"):
-			f_rock1.call("break_pile", Vector3.ZERO)
-		if f_rock2.has_method("break_pile"):
-			f_rock2.call("break_pile", Vector3.ZERO)
-		f_stake1.call("activate")
-		for _f in range(3):
-			await physics_frame
-		_assert(bool(f_stake1.get("is_on")) == true and bool(f_chest.get("is_locked")) == true,
-			"Cluster 4: Chest_FallsPuzzle vẫn khóa khi mới đóng 1/2 Cọc Đồng")
-		f_stake2.call("activate")
-		for _f in range(4):
-			await physics_frame
-		_assert(bool(f_stake2.get("is_on")) == true and bool(f_chest.get("is_locked")) == false,
-			"Cluster 4: Chest_FallsPuzzle giải phong ấn khi đóng đủ 2/2 Cọc Đồng bằng Búa")
+	_assert(falls == null,
+		"Cluster 4: Đã gỡ bỏ hoàn toàn ThacNuocDenPuzzle (nhường không gian cho cầu thang Đông lùi vào trong)")
 
 	# Cluster 5: Cao Nguyên Tàn Tích (đã gỡ 3 RuinsDial & RuinsSanctumChest) & AncientZipline (Khu 17)
 	var c5 := mp.get_node_or_null("Cluster5_RuinsAndZipline") if mp else null
@@ -1755,10 +1747,15 @@ func _verify_all_11_arenas(scene: Node3D) -> void:
 		"Arena08_BoSongNam",
 		"Arena09_HoOcDaoMeadow",
 		"Arena12_ThacNuocDen",
-		"Arena13_DinhVongCanh",
 		"Arena14_QuangTruongCapTruot",
 	]
-	_assert(expected_arenas.size() == 11, "Danh sách kiểm tra đủ 11 Arenas (gồm Arena07_AoLangNorth mới)")
+	_assert(expected_arenas.size() == 10, "Danh sách kiểm tra đủ 10 Arenas (đã bỏ Arena13_DinhVongCanh)")
+	_assert(
+		arenas_root.get_node_or_null("Arena13_DinhVongCanh") == null
+		and arenas_root.get_node_or_null("Chest_Arena13") == null
+		and arenas_root.get_node_or_null("Seed_Arena13") == null,
+		"Đã gỡ bỏ hoàn toàn Arena13_DinhVongCanh, Chest_Arena13 & Seed_Arena13 phía sau Đền Bắc"
+	)
 	var expected_desert_scripts := [
 		"res://entities/enemies/desert/desert_scarab.gd",
 		"res://entities/enemies/desert/desert_vulture.gd",
@@ -1820,7 +1817,7 @@ func _verify_all_11_arenas(scene: Node3D) -> void:
 					if en is ForestEnemy and (en as ForestEnemy).get_script().resource_path.ends_with("desert_sandstorm_wraith.gd"):
 						has_wraith = true
 				_assert(has_wraith, "%s/Wave2 có Elite DesertSandstormWraith" % a_name)
-			if a_name in ["Arena13_DinhVongCanh", "Arena14_QuangTruongCapTruot"] and w2 != null:
+			if a_name == "Arena14_QuangTruongCapTruot" and w2 != null:
 				var has_cobra := false
 				for en in w2.get_children():
 					if en is ForestEnemy and (en as ForestEnemy).get_script().resource_path.ends_with("desert_dune_cobra.gd"):
@@ -1832,7 +1829,7 @@ func _verify_all_11_arenas(scene: Node3D) -> void:
 		if not found_desert_scripts.has(ds_path):
 			missing_desert.append(ds_path.get_file())
 	_assert(missing_desert.is_empty(),
-		"Tất cả 9 loài quái sa mạc đều xuất hiện trong 11 Arenas (thiếu: %s)" % str(missing_desert))
+		"Tất cả 9 loài quái sa mạc đều xuất hiện trong 10 Arenas (thiếu: %s)" % str(missing_desert))
 
 	var goal := arenas_root.get_node_or_null("NextMapPortalGoal") as Area3D
 	_assert(goal != null, "NextMapPortalGoal tồn tại trong Gameplay/Arenas")
@@ -1857,7 +1854,7 @@ func _verify_all_11_arenas(scene: Node3D) -> void:
 			var res_door := space_state.intersect_ray(q_door)
 			_assert(res_door.is_empty(), "Lối đi thẳng vào cửa hầm Kim Tự Tháp Tây tới NextMapPortalGoal thông thoáng 100%")
 
-	# Kiểm tra reward_gates (khởi đầu khóa -> _finish() mở toàn bộ) cho 10 Arena có rương
+	# Kiểm tra reward_gates (khởi đầu khóa -> _finish() mở toàn bộ) cho 9 Arena có rương
 	var gated_arenas := [
 		"Arena02_VungTrungTayBac",
 		"Arena03_OasisBanditCamp",
@@ -1867,7 +1864,6 @@ func _verify_all_11_arenas(scene: Node3D) -> void:
 		"Arena08_BoSongNam",
 		"Arena09_HoOcDaoMeadow",
 		"Arena12_ThacNuocDen",
-		"Arena13_DinhVongCanh",
 		"Arena14_QuangTruongCapTruot",
 	]
 	for aname in gated_arenas:
@@ -1907,35 +1903,24 @@ func _verify_all_11_arenas(scene: Node3D) -> void:
 
 
 func _verify_legacy_main_puzzles_and_core_nodes(scene: Node3D) -> void:
-	# Puzzles + Runtime Behavioral Checks (Đã gỡ Puzzle01_VillageWellSwitch; kiểm tra Puzzle02 & Puzzle03)
+	# Puzzles + Runtime Behavioral Checks (Đã gỡ Puzzle01_VillageWellSwitch & Puzzle02_WatchtowerLightBeam; kiểm tra Puzzle03)
 	var p01 := scene.get_node_or_null("Gameplay/MainPuzzles/Puzzle01_VillageWellSwitch")
 	var p02 := scene.get_node_or_null("Gameplay/MainPuzzles/Puzzle02_WatchtowerLightBeam")
 	var p03 := scene.get_node_or_null("Gameplay/MainPuzzles/Puzzle03_TempleTorchHieroglyph")
 	_assert(p01 == null, "Đã gỡ bỏ hoàn toàn Puzzle01_VillageWellSwitch khỏi quảng trường làng")
-	_assert(p02 != null, "Có Puzzle02_WatchtowerLightBeam")
+	_assert(
+		p02 == null
+		and scene.get_node_or_null("Buildings/ancient_watchtower") == null
+		and scene.get_node_or_null("Gameplay/HintStones/Hint_Watchtower") == null
+		and scene.find_child("WatchtowerZone", true, false) == null
+		and scene.find_child("Chest_Watchtower", true, false) == null
+		and scene.find_child("Seed_Watchtower", true, false) == null,
+		"Đã gỡ bỏ hoàn toàn Puzzle02_WatchtowerLightBeam, ancient_watchtower, WatchtowerZone, Chest/Seed/Hint_Watchtower"
+	)
 	_assert(p03 != null, "Có Puzzle03_TempleTorchHieroglyph")
 
-	# Chờ SolarMirror & LightObelisk & SealedChest cập nhật qua physics_frame
-	for _f in range(8):
+	for _f in range(4):
 		await physics_frame
-
-	if p02 != null:
-		var m02 := p02.get_node_or_null("WatchtowerSolarMirror")
-		var o02 := p02.get_node_or_null("WatchtowerObelisk")
-		var c02 := p02.get_node_or_null("Chest_Watchtower")
-		_assert(m02 != null and m02.get_node_or_null("CollisionShape3D") != null, "Puzzle02 có WatchtowerSolarMirror kèm CollisionShape3D")
-		_assert(o02 != null and o02.get_node_or_null("CollisionShape3D") != null, "Puzzle02 có WatchtowerObelisk kèm CollisionShape3D")
-		_assert(o02 != null and bool(o02.get("is_on")) == false, "Puzzle02: ban đầu WatchtowerObelisk chưa bật (gương 0°)")
-		_assert(c02 != null and bool(c02.get("is_locked")) == true, "Puzzle02: ban đầu Chest_Watchtower BỊ PHONG ẤN")
-
-		if m02 != null and m02.has_method("on_tail_hit"):
-			m02.call("on_tail_hit", Vector3.ZERO, false)
-			m02.call("on_tail_hit", Vector3.ZERO, false)
-		for _f in range(8):
-			await physics_frame
-
-		_assert(o02 != null and bool(o02.get("is_on")) == true, "Puzzle02: xoay gương 90° chiếu trúng WatchtowerObelisk (is_on = true)")
-		_assert(c02 != null and bool(c02.get("is_locked")) == false, "Puzzle02: Chest_Watchtower giải phong ấn (is_locked = false)")
 
 	if p03 != null:
 		for old_t in ["TempleZone", "TempleTotem", "TempleHieroglyphDial", "TempleSolarMirror", "TempleObelisk"]:
@@ -2017,8 +2002,47 @@ func _verify_legacy_main_puzzles_and_core_nodes(scene: Node3D) -> void:
 		_assert(t02 != null and g02 != null and s02.get_node_or_null("BlowableSand_S02") == null and s02.get_node_or_null("FanBoulder_S02") == null,
 			"Secret02 chỉ dùng duy nhất Cổng khóa Súng (GunTarget_S02 + Gate_S02)")
 	var s03 := scene.get_node_or_null("Gameplay/SecretAreas/Secret03_GunLakeTargetIsland")
-	_assert(s03 != null and s03.get_node_or_null("GunTarget_S03") != null and s03.get_node_or_null("Gate_S03") != null,
-		"Secret03 chỉ dùng duy nhất Cổng khóa Súng (GunTarget_S03 + Gate_S03)")
+	var t03 := s03.get_node_or_null("GunTarget_S03") as Node3D if s03 != null else null
+	var g03 := s03.get_node_or_null("Gate_S03") as Node3D if s03 != null else null
+	_assert(s03 != null and t03 != null and g03 != null,
+		"Secret03 dùng Cổng khóa Súng (GunTarget_S03 + Gate_S03)")
+	if s03 != null and t03 != null and g03 != null:
+		_assert(absf(t03.global_position.y - 7.0) < 0.25,
+			"GunTarget_S03 đứng trên bờ khô h=3 (y≈7.0m, thực tế %.2fm)" % t03.global_position.y)
+		_assert(t03.is_in_group("weapon_switch") and t03.has_method("on_shot") and t03.has_method("is_aimable") and bool(t03.call("is_aimable")),
+			"GunTarget_S03 thuộc group weapon_switch và is_aimable() == true")
+		var pk_nodes := [
+			s03.get_node_or_null("HoNuiParkour_Plank1") as Node3D,
+			s03.get_node_or_null("HoNuiParkour_Crates1") as Node3D,
+			s03.get_node_or_null("HoNuiParkour_Plank2") as Node3D,
+		]
+		var pk_ok := true
+		for pn in pk_nodes:
+			if pn == null:
+				pk_ok = false
+		var pk_hops_ok := false
+		if pk_ok:
+			var shore_e := Vector2(-16.0, -60.5)
+			var p1 := Vector2(pk_nodes[0].global_position.x, pk_nodes[0].global_position.z)
+			var p2 := Vector2(pk_nodes[1].global_position.x, pk_nodes[1].global_position.z)
+			var p3 := Vector2(pk_nodes[2].global_position.x, pk_nodes[2].global_position.z)
+			var shore_n := Vector2(-26.0, -70.6)
+			pk_hops_ok = (shore_e.distance_to(p1) <= 4.5 and p1.distance_to(p2) <= 4.5 and p2.distance_to(p3) <= 4.5 and p3.distance_to(shore_n) <= 4.5)
+		_assert(pk_ok and pk_hops_ok,
+			"HoNui có đủ 3 bệ gỗ/thùng nổi HoNuiParkour_Plank1/Crates1/Plank2 nối bờ Đông -> bờ Bắc Secret03 (bước nhảy <= 4.5m)")
+		t03.call("on_shot", Vector3.ZERO)
+		for _f in range(6):
+			await physics_frame
+		var t03_cs := t03.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		_assert(
+			bool(t03.get("is_on")) == true
+			and t03.is_in_group("no_gun_auto_aim")
+			and not t03.is_in_group("weapon_switch")
+			and not bool(t03.call("is_aimable"))
+			and t03_cs != null and t03_cs.disabled
+			and bool(g03.get("is_open")) == true,
+			"Bắn GunTarget_S03 -> bật is_on, tắt aim & collider, và bắt đầu mở Gate_S03"
+		)
 	var s04 := scene.get_node_or_null("Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt")
 	_assert(s04 != null, "Có Secret04_HammerAndFanRuinsCrypt")
 	if s04 != null:
@@ -2045,7 +2069,6 @@ func _verify_legacy_main_puzzles_and_core_nodes(scene: Node3D) -> void:
 		"Gameplay/Arenas/Arena05_RuinsPlateau/TriggerShape",
 		"Gameplay/Quizzes/Quiz1/RailSwitch/CollisionShape3D",
 		"Gameplay/Quizzes/Quiz2/RailSwitch/CollisionShape3D",
-		"Gameplay/MainPuzzles/Puzzle02_WatchtowerLightBeam/WatchtowerZone/CollisionShape3D",
 		"Gameplay/MainPuzzles/Puzzle03_TempleTorchHieroglyph/TempleSwordSeal_West/CollisionShape3D",
 		"Gameplay/Arenas/Arena07_AoLangNorth/TriggerShape",
 		"Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt/CryptLiftPlatform/CollisionShape3D",
@@ -2539,7 +2562,7 @@ func _verify_border_walls_and_water_kill_zone(scene: Node3D, tdata: ForestTerrai
 		var excl_all := _collect_non_barrier_rids(scene)
 		var rim_probes := [
 			["WestRim", Vector3(-108.0, 25.0, 36.0), Vector3(-142.0, 25.0, 36.0), -138.0, "x>"],
-			["NorthRim", Vector3(14.0, 25.0, -90.0), Vector3(14.0, 25.0, -110.0), -106.0, "z>"],
+			["NorthRim", Vector3(14.0, 25.0, -72.0), Vector3(14.0, 25.0, -110.0), -106.0, "z>"],
 			["SouthRim", Vector3(-60.0, 25.0, 70.0), Vector3(-60.0, 25.0, 110.0), 104.0, "z<"],
 			["EastRim", Vector3(180.0, 25.0, -4.0), Vector3(222.0, 25.0, -4.0), 216.0, "x<"],
 		]
@@ -2764,6 +2787,9 @@ func _verify_border_walls_and_water_kill_zone(scene: Node3D, tdata: ForestTerrai
 			["OasisParkour_Plank1", Vector3(12.4, 2.94, 38.8)],
 			["OasisParkour_Crates1", Vector3(16.2, 3.05, 39.2)],
 			["OasisParkour_Plank2", Vector3(18.8, 2.94, 42.3)],
+			["HoNuiParkour_Plank1", Vector3(-19.4, 6.94, -62.0)],
+			["HoNuiParkour_Crates1", Vector3(-22.5, 7.06, -64.4)],
+			["HoNuiParkour_Plank2", Vector3(-25.2, 6.94, -67.2)],
 		]
 		for br in layout_cls.BRIDGES:
 			var mx := (float(br[1]) + float(br[3])) * 0.5
@@ -2811,7 +2837,7 @@ func _verify_border_walls_and_water_kill_zone(scene: Node3D, tdata: ForestTerrai
 			player.velocity = Vector3.ZERO
 			player.global_position = saved_ppos
 
-			# Kiểm tra cả 5 cây cầu trong L.BRIDGES có đủ 2 dốc dẫn (ApproachRampNegZ/PosZ) và người chơi đi bộ thẳng qua 2 đầu cầu mượt mà KHÔNG cần nhảy
+			# Kiểm tra tất cả các cầu trong L.BRIDGES có đủ 2 dốc dẫn (ApproachRampNegZ/PosZ) và người chơi đi bộ thẳng qua 2 đầu cầu mượt mà KHÔNG cần nhảy
 			var saved_p_phys := player.is_physics_processing()
 			player.set_physics_process(false)
 			var bridge_walk_failures: Array[String] = []
@@ -2848,6 +2874,8 @@ func _verify_border_walls_and_water_kill_zone(scene: Node3D, tdata: ForestTerrai
 				var p_b := Vector3(bx1, by_bank, bz1)
 				var b_mid := (p_a + p_b) * 0.5
 				var b_dir := (p_b - p_a).normalized()
+				var walk_dist := p_a.distance_to(p_b) * 0.5 + 2.0
+				var walk_steps := maxi(42, int(ceil(walk_dist / (6.5 * 0.016))) + 4)
 
 				for side_idx in range(2):
 					var walk_dir: Vector3 = b_dir if side_idx == 0 else -b_dir
@@ -2855,7 +2883,7 @@ func _verify_border_walls_and_water_kill_zone(scene: Node3D, tdata: ForestTerrai
 					var start_pos: Vector3 = start_end - walk_dir * 2.0 + Vector3(0.0, 0.08, 0.0)
 					player.global_position = start_pos
 					player.velocity = Vector3.ZERO
-					for _step in range(42):
+					for _step in range(walk_steps):
 						player.velocity.x = walk_dir.x * 6.5
 						player.velocity.z = walk_dir.z * 6.5
 						player.velocity.y -= 24.0 * 0.016
@@ -2879,7 +2907,7 @@ func _verify_border_walls_and_water_kill_zone(scene: Node3D, tdata: ForestTerrai
 			player.global_position = saved_ppos
 			player.set_physics_process(saved_p_phys)
 			_assert(bridge_ramp_ok and bridge_walk_failures.is_empty(),
-				"Cả 5 cây cầu có đủ ApproachRampNegZ/PosZ và người chơi đi bộ thẳng qua 2 đầu cầu mượt mà không cần nhảy (failures=%s)" % str(bridge_walk_failures))
+				"Cả %d cây cầu trong L.BRIDGES có đủ ApproachRampNegZ/PosZ và người chơi đi bộ thẳng qua 2 đầu cầu mượt mà không cần nhảy (failures=%s)" % [layout_cls.BRIDGES.size(), str(bridge_walk_failures)])
 
 
 func _verify_arena_summon_regression(pck: PackedScene) -> void:
@@ -2899,7 +2927,7 @@ func _verify_arena_summon_regression(pck: PackedScene) -> void:
 	var player2 := sc2.get_node_or_null("Player") as Node3D
 	var cases := [
 		["Gameplay/Arenas/Arena04_TempleCourtyard", "Gameplay/Arenas/Chest_Arena04", "desert_sandstorm_wraith.gd", "StormWisp"],
-		["Gameplay/Arenas/Arena13_DinhVongCanh", "Gameplay/Arenas/Chest_Arena13", "desert_dune_cobra.gd", "SummonViper"],
+		["Gameplay/Arenas/Arena14_QuangTruongCapTruot", "Gameplay/Arenas/ZiplineSquareChest", "desert_dune_cobra.gd", "SummonViper"],
 	]
 	for cinfo in cases:
 		var ar := sc2.get_node_or_null(cinfo[0]) as Area3D
@@ -2963,3 +2991,300 @@ func _verify_arena_summon_regression(pck: PackedScene) -> void:
 	sc2.queue_free()
 	for _i in range(4):
 		await process_frame
+
+
+func _verify_wayfinding_and_shortcuts(scene: Node3D, tdata: ForestTerrainData) -> void:
+	print("\n--- [15/15] Kiểm tra Wayfinding, Sông rộng >= 10m, DrawBridge Sông Bắc, Concept C SanctuaryTerrace ---")
+	var wf := scene.get_node_or_null("Gameplay/Wayfinding") as Node3D
+	_assert(wf != null, "Wayfinding: Tồn tại node Gameplay/Wayfinding")
+	if wf == null:
+		return
+
+	var layout_cls := load("res://tools/desert_v3_layout.gd")
+	var player := scene.get_node_or_null("Player") as CharacterBody3D
+	_assert(player != null, "Wayfinding: Tồn tại Player để kiểm thử công tắc lối tắt")
+	var saved_ppos := player.global_position if player != null else Vector3.ZERO
+	var space := scene.get_world_3d().direct_space_state
+
+	# a) Đã gỡ bỏ Bridge_SongBac_North, Bridge_NorthOasis, OasisRuinsShortcutGate & OasisRuinsShortcutSwitch
+	_assert(
+		scene.get_node_or_null("Bridges/Bridge_SongBac_North") == null
+		and scene.get_node_or_null("Bridges/Bridge_NorthOasis") == null,
+		"Wayfinding [15a]: Đã gỡ bỏ Bridges/Bridge_SongBac_North & Bridges/Bridge_NorthOasis"
+	)
+	_assert(
+		wf.get_node_or_null("OasisRuinsShortcutGate") == null
+		and wf.get_node_or_null("OasisRuinsShortcutSwitch") == null,
+		"Wayfinding [15a]: Đã gỡ bỏ OasisRuinsShortcutGate & OasisRuinsShortcutSwitch"
+	)
+
+	# b) Sông Nam & Sông Bắc mở rộng >= 10.0m (chặn nhảy+dash ~9.7m) & 2 cầu dài bắc gọn
+	var water_widths: Dictionary = {}
+	for w_def in layout_cls.WATERS:
+		water_widths[String(w_def[0])] = float(w_def[3])
+	_assert(
+		float(water_widths.get("SongNam", 0.0)) >= 10.0
+		and float(water_widths.get("SongBac_T1", 0.0)) >= 10.0
+		and float(water_widths.get("SongBac_T2", 0.0)) >= 10.0
+		and float(water_widths.get("SongBac_T3", 0.0)) >= 10.0,
+		"Wayfinding [15b]: Layout WATERS mở rộng >= 10.0m (SongNam=%.1fm, T1=%.1fm, T2=%.1fm, T3=%.1fm)" % [
+			float(water_widths.get("SongNam", 0.0)),
+			float(water_widths.get("SongBac_T1", 0.0)),
+			float(water_widths.get("SongBac_T2", 0.0)),
+			float(water_widths.get("SongBac_T3", 0.0)),
+		]
+	)
+	if tdata != null:
+		var measure_gap := func(center: Vector2, perp_dir: Vector2, threshold_y: float) -> float:
+			var best_run := 0
+			var cur_run := 0
+			var step := 0.5
+			for si in range(-24, 25):
+				var p := center + perp_dir * (float(si) * step)
+				if tdata.height_at(p.x, p.y) < threshold_y:
+					cur_run += 1
+					best_run = maxi(best_run, cur_run)
+				else:
+					cur_run = 0
+			return float(best_run) * step
+		var sn_gap: float = measure_gap.call(Vector2(-24.0, 52.0), Vector2(0.0, 1.0), 2.4)
+		var sb2_gap: float = measure_gap.call(Vector2(-4.0, -8.0), Vector2(14.0, -5.0).normalized(), 4.4)
+		var sb1_gap: float = measure_gap.call(Vector2(10.0, 22.0), Vector2(22.0, -8.5).normalized(), 2.4)
+		_assert(
+			sn_gap >= 10.0 and sb2_gap >= 10.0 and sb1_gap >= 10.0,
+			"Wayfinding [15b]: Khe nước thực tế trên terrain >= 10.0m chặn nhảy+dash (SongNam=%.1fm, SongBac_T2=%.1fm, SongBac_T1=%.1fm)" % [sn_gap, sb2_gap, sb1_gap]
+		)
+
+	var br_sn := scene.get_node_or_null("Bridges/Bridge_SongNam") as Node3D
+	var br_sbu := scene.get_node_or_null("Bridges/Bridge_SongBac_Upper") as Node3D
+	var sn_len := 0.0
+	var sbu_len := 0.0
+	for br in layout_cls.BRIDGES:
+		var blen := Vector2(float(br[1]), float(br[2])).distance_to(Vector2(float(br[3]), float(br[4])))
+		if String(br[0]) == "Bridge_SongNam":
+			sn_len = blen
+		elif String(br[0]) == "Bridge_SongBac_Upper":
+			sbu_len = blen
+	_assert(
+		br_sn != null and sn_len >= 13.0 and br_sbu != null and sbu_len >= 13.5,
+		"Wayfinding [15b]: Bridge_SongNam (%.2fm >= 13.0m) & Bridge_SongBac_Upper (%.2fm >= 13.5m) kéo dài bắc gọn 2 bờ sông rộng" % [sn_len, sbu_len]
+	)
+
+	# c) Bridges/Bridge_SongBac_Crossroads (SubmergedMonolithBridge Bờ Đông -> Bờ Tây, không CameraFocus)
+	#    + NorthRiverShortcutSwitch bị vùi dưới NorthRiverShortcutSandPile (BlowableSandPile dùng Quạt)
+	var br_cross := scene.get_node_or_null("Bridges/Bridge_SongBac_Crossroads") as Node3D
+	var north_sw := wf.get_node_or_null("NorthRiverShortcutSwitch") as Area3D
+	var sand_pile := wf.get_node_or_null("NorthRiverShortcutSandPile") as StaticBody3D
+	var exp_east := Vector3(5.2, 5.0, -5.4)
+	var exp_west := Vector3(-7.0, 5.0, 1.4)
+	var tip_world := br_cross.global_transform * Vector3(0.0, 0.0, -float(br_cross.get("length"))) if br_cross != null else Vector3.ZERO
+	_assert(
+		br_cross != null and br_cross.get_script() != null and br_cross.get_script().get_global_name() == &"SubmergedMonolithBridge"
+		and bool(br_cross.get("use_camera_focus")) == false
+		and int(br_cross.get("slab_count")) == 5
+		and br_cross.global_position.distance_to(exp_east) < 0.15
+		and tip_world.distance_to(exp_west) < 0.20,
+		"Wayfinding [15c]: Bridge_SongBac_Crossroads là SubmergedMonolithBridge 5 phiến (use_camera_focus=false), mố Bờ Đông %s -> Bờ Tây %s" % [
+			str(br_cross.global_position) if br_cross else "null", str(tip_world)
+		]
+	)
+	_assert(
+		br_cross != null and bool(br_cross.get("is_raised")) == false and bool(br_cross.get("is_open")) == false
+		and north_sw != null and absf(north_sw.global_position.x - 6.8) < 0.2 and absf(north_sw.global_position.z + 7.2) < 0.2
+		and sand_pile != null and sand_pile.get_script() != null and sand_pile.get_script().get_global_name() == &"BlowableSandPile" and bool(sand_pile.get("is_blown")) == false
+		and north_sw.global_position.distance_to(sand_pile.global_position) < 0.25,
+		"Wayfinding [15c]: Cầu đá khởi đầu chìm (is_raised=false) & NorthRiverShortcutSwitch bị vùi dưới NorthRiverShortcutSandPile tại (6.8, -7.2)"
+	)
+	if player != null and north_sw != null and sand_pile != null and br_cross != null:
+		var saved_cwave := float(br_cross.get("conduit_wave_duration"))
+		var saved_stagger := float(br_cross.get("slab_stagger"))
+		var saved_rdur := float(br_cross.get("rise_duration"))
+		br_cross.set("conduit_wave_duration", 0.05)
+		br_cross.set("slab_stagger", 0.04)
+		br_cross.set("rise_duration", 0.14)
+
+		# 1) Chưa thổi bay cát -> đứng lên vị trí công tắc vẫn KHÔNG bật và cầu KHÔNG trồi
+		player.global_position = north_sw.global_position + Vector3(0.0, 0.2, 0.0)
+		for _f in range(6):
+			await physics_frame
+		_assert(
+			bool(north_sw.get("is_on")) == false and bool(br_cross.get("is_raised")) == false,
+			"Wayfinding [15c]: Khi chưa thổi cát bằng Quạt, NorthRiverShortcutSwitch bị khóa và cầu giữ chìm"
+		)
+
+		# 2) Thổi bay cát bằng Quạt -> giẫm công tắc bật không CameraFocus -> cầu 5 phiến trồi lên & bật DeckCollider
+		sand_pile.call("apply_wind_impulse", Vector3.RIGHT)
+		player.global_position = north_sw.global_position + Vector3(0.0, 0.2, 0.0)
+		for _f in range(6):
+			await physics_frame
+		var cam_focus_active := false
+		var cf_node := scene.get_tree().root.get_node_or_null("CameraFocus")
+		if cf_node != null and "active" in cf_node:
+			cam_focus_active = bool(cf_node.get("active"))
+		_assert(
+			bool(sand_pile.get("is_blown")) == true
+			and bool(north_sw.get("is_on")) == true and not cam_focus_active,
+			"Wayfinding [15c]: Sau khi thổi bay cát, giẫm NorthRiverShortcutSwitch bật công tắc mà KHÔNG kích hoạt CameraFocus"
+		)
+		await create_timer(0.50).timeout
+		for _f in range(4):
+			await physics_frame
+		var deck_col := br_cross.get_node_or_null("DeckCollider/CollisionShape3D") as CollisionShape3D
+		_assert(
+			bool(br_cross.get("is_raised")) == true and bool(br_cross.get("is_open")) == true
+			and deck_col != null and not deck_col.disabled,
+			"Wayfinding [15c]: SubmergedMonolithBridge Bridge_SongBac_Crossroads trồi lên hoàn toàn (is_raised=true, DeckCollider mở)"
+		)
+		player.global_position = saved_ppos
+		for _f in range(6):
+			await physics_frame
+		_assert(
+			bool(north_sw.get("is_on")) == false
+			and bool(br_cross.get("is_raised")) == true and bool(br_cross.get("is_open")) == true,
+			"Wayfinding [15c]: Rời NorthRiverShortcutSwitch -> cầu phiến đá giữ trồi vĩnh viễn (is_raised=true, is_open=true)"
+		)
+		br_cross.set("conduit_wave_duration", saved_cwave)
+		br_cross.set("slab_stagger", saved_stagger)
+		br_cross.set("rise_duration", saved_rdur)
+
+	# d) MainArches đã bỏ hoàn toàn (kèm 2 đuốc cổng Nam), giữ Signposts (5), MainRouteBanners (>=14), OasisForkSoftening (>=4.5m tại (-17, 42)), Buildings/sandstone_arch == null
+	var arches_grp := wf.get_node_or_null("MainArches")
+	var removed_arches_ok := arches_grp == null
+	for removed_nm in ["Arch_SouthRiverNorth", "Arch_NWBasinEntry", "Arch_RuinsApproach", "Torch_SouthRiverNorth_W", "Torch_SouthRiverNorth_E"]:
+		if scene.find_child(removed_nm, true, false) != null:
+			removed_arches_ok = false
+			break
+	var signs_grp := wf.get_node_or_null("Signposts")
+	var banners_grp := wf.get_node_or_null("MainRouteBanners")
+	var fork_grp := wf.get_node_or_null("OasisForkSoftening")
+	_assert(removed_arches_ok, "Wayfinding [15d]: Đã gỡ bỏ hoàn toàn MainArches (3 cổng vòm đá & 2 đuốc cổng Nam)")
+	_assert(signs_grp != null and signs_grp.get_child_count() == 5,
+		"Wayfinding [15d]: Signposts có đủ 5 biển chỉ hướng (thực tế=%d)" % (signs_grp.get_child_count() if signs_grp != null else -1))
+	_assert(banners_grp != null and banners_grp.get_child_count() >= 14,
+		"Wayfinding [15d]: MainRouteBanners có >= 14 cờ dẫn đường (thực tế=%d)" % (banners_grp.get_child_count() if banners_grp != null else -1))
+	_assert(scene.get_node_or_null("Buildings/sandstone_arch") == null,
+		"Wayfinding [15d]: Buildings/sandstone_arch == null")
+
+	var fork_origin := Vector3(-17.0, 3.6, 42.0)
+	var excl_fork := _collect_non_barrier_rids(scene)
+	var q_fn := PhysicsRayQueryParameters3D.create(fork_origin, fork_origin + Vector3(0.0, 0.0, -5.0))
+	q_fn.exclude = excl_fork
+	var q_fs := PhysicsRayQueryParameters3D.create(fork_origin, fork_origin + Vector3(0.0, 0.0, 5.0))
+	q_fs.exclude = excl_fork
+	var res_fn := space.intersect_ray(q_fn)
+	var res_fs := space.intersect_ray(q_fs)
+	var north_clear := 5.0 if res_fn.is_empty() else fork_origin.distance_to(res_fn["position"])
+	var south_clear := 5.0 if res_fs.is_empty() else fork_origin.distance_to(res_fs["position"])
+	var total_fork_width := north_clear + south_clear
+	_assert(fork_grp != null and total_fork_width >= 4.5,
+		"Wayfinding [15d]: OasisForkSoftening giữ hành lang thông thoáng >= 4.5m tại (-17, 42) (N=%.2fm + S=%.2fm = %.2fm)" % [north_clear, south_clear, total_fork_width])
+
+	# e) Concept C SanctuaryTerrace trên ThapCanhCo (dưới Gameplay/Wayfinding, trống tâm sân, mép Nam <= 2.0m)
+	var terrace := wf.get_node_or_null("SanctuaryTerrace") as Node3D
+	_assert(
+		terrace != null
+		and scene.get_node_or_null("Buildings/SanctuaryTerrace") == null
+		and scene.get_node_or_null("Buildings/sandstone_arch") == null,
+		"Wayfinding [15e]: Tồn tại Gameplay/Wayfinding/SanctuaryTerrace (KHÔNG nằm dưới Buildings/)"
+	)
+	if terrace != null:
+		var req_terrace_props := [
+			"TerraceTorch_NW", "TerraceTorch_NE", "TerraceTorch_SW", "TerraceTorch_SE",
+			"AnubisStatue_NW", "AnubisStatue_NE",
+			"HieroglyphStele_N", "HieroglyphStele_W", "HieroglyphStele_E",
+			"RuinPillar_NW", "RuinPillar_NE", "RuinPillar_W", "RuinPillar_E",
+			"RuinRelief_SW", "RuinRelief_SE", "RuinRelief_W", "RuinRelief_E",
+		]
+		var missing_tprops: Array[String] = []
+		for tp in req_terrace_props:
+			if terrace.get_node_or_null(tp) == null:
+				missing_tprops.append(tp)
+		_assert(missing_tprops.is_empty(),
+			"Wayfinding [15e]: SanctuaryTerrace có đủ 17 đạo cụ Concept C (thiếu=%s)" % str(missing_tprops))
+
+		var center_props: Array[String] = []
+		var tall_south_props: Array[String] = []
+		var dropped_props: Array[String] = []
+		for ch in terrace.get_children():
+			if not (ch is Node3D):
+				continue
+			var c3 := ch as Node3D
+			var gp := c3.global_position
+			if absf(gp.y - 9.0) > 0.25:
+				dropped_props.append("%s(y=%.2f)" % [c3.name, gp.y])
+			if gp.x >= -28.5 and gp.x <= -16.5 and gp.z >= -2.0 and gp.z <= 7.5:
+				center_props.append("%s@(%.1f,%.1f)" % [c3.name, gp.x, gp.z])
+			if gp.z >= 7.5:
+				var max_h := 0.0
+				for mi_n in c3.find_children("*", "MeshInstance3D", true, false):
+					var mi := mi_n as MeshInstance3D
+					if mi == null or mi.mesh == null or String(mi.name) == "Flame":
+						continue
+					var aabb := mi.mesh.get_aabb()
+					var top_y := (mi.global_transform * Vector3(0.0, aabb.position.y + aabb.size.y, 0.0)).y
+					max_h = maxf(max_h, top_y - gp.y)
+				if max_h > 2.02:
+					tall_south_props.append("%s(h=%.2fm)" % [c3.name, max_h])
+
+		_assert(
+			dropped_props.is_empty(),
+			"Wayfinding [15e]: Toàn bộ 17 đạo cụ SanctuaryTerrace nằm gọn trên mặt thềm h=4 y=9.0m (rơi vách=%s)" % str(dropped_props)
+		)
+
+		var cq := PhysicsShapeQueryParameters3D.new()
+		var cbox := BoxShape3D.new()
+		cbox.size = Vector3(12.0, 2.0, 9.5) # x in [-28.5..-16.5], z in [-2.0..+7.5]
+		cq.shape = cbox
+		cq.transform = Transform3D(Basis.IDENTITY, Vector3(-22.5, 10.35, 2.75))
+		cq.exclude = _collect_non_barrier_rids(scene)
+		var c_hits := space.intersect_shape(cq, 8)
+		var blocker_names: Array[String] = []
+		for hit in c_hits:
+			var col_obj = hit.get("collider")
+			blocker_names.append(col_obj.name if col_obj != null else "unknown")
+
+		_assert(
+			center_props.is_empty() and blocker_names.is_empty(),
+			"Wayfinding [15e]: Tâm sân SanctuaryTerrace x in [-28.5..-16.5], z in [-2.0..+7.5] trống 100%% (props=%s, colliders=%s)" % [str(center_props), str(blocker_names)]
+		)
+		_assert(
+			tall_south_props.is_empty(),
+			"Wayfinding [15e]: Toàn bộ đạo cụ mép Nam SanctuaryTerrace (z >= 7.5) cao <= 2.0m (vi phạm=%s)" % str(tall_south_props)
+		)
+
+	# f) ForecourtTorch_EN & BasinExitTorchTrail/ExitTorch_0..5 đã bật sáng sau khi giải Aqueduct (không dùng CameraFocus)
+	var forecourt_en := scene.get_node_or_null("Gameplay/Quizzes/PyramidForecourtDecor/ForecourtTorch_EN")
+	_assert(forecourt_en != null and bool(forecourt_en.get("is_lit")) == true,
+		"Wayfinding [15f]: ForecourtTorch_EN vẫn giữ is_lit == true")
+	var exit_trail := wf.get_node_or_null("BasinExitTorchTrail")
+	var post_exit_lit := exit_trail != null
+	if exit_trail != null:
+		for ti in range(6):
+			var et := exit_trail.get_node_or_null("ExitTorch_%d" % ti)
+			var fl := et.get_node_or_null("Flame") as Node3D if et != null else null
+			if et == null or bool(et.get("is_lit")) != true or fl == null or not fl.visible:
+				post_exit_lit = false
+				break
+	_assert(post_exit_lit,
+		"Wayfinding [15f]: Sau khi AqueductCaveWaterWheel quay, cả 6 ExitTorch_0..5 đều sáng (is_lit=true, Flame.visible=true, không CameraFocus)")
+
+	# g) Cầu thang Đông mới lùi vào trong (-7.0..2.5, -54.0..-49.0), đường phẳng nối từ cầu & gỡ bỏ ThacNuocDenPuzzle
+	var has_new_east_stair := false
+	for st in layout_cls.STAIRS:
+		if absf(float(st[0]) - (-7.0)) < 0.05 and absf(float(st[1]) - (-54.0)) < 0.05 and String(st[4]) == "E" and int(st[5]) == 3 and int(st[6]) == 5:
+			has_new_east_stair = true
+			break
+	var removed_north_paths := true
+	for pdef in layout_cls.PATHS:
+		if String(pdef[0]) in ["P_OverlookAscent", "P_OverlookNorth_L1", "P_OverlookNorth_L2", "P_OverlookNorth_L3", "P_OverlookNorth_L4", "P_OverlookNorth_Top"]:
+			removed_north_paths = false
+	var falls_grp := scene.get_node_or_null("Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/ThacNuocDenPuzzle")
+	var road_y := tdata.height_at(-9.5, -51.2) if tdata != null else 0.0
+	_assert(
+		has_new_east_stair and removed_north_paths,
+		"Wayfinding [15g]: Cầu thang Đông h=3->5 lùi vào trong (-7.0..2.5, -54.0..-49.0) & xóa lối/cầu thang Đỉnh Vọng Cảnh"
+	)
+	_assert(
+		falls_grp == null and absf(road_y - 7.0) < 0.15,
+		"Wayfinding [15g]: Đã gỡ bỏ ThacNuocDenPuzzle và có đường phẳng h=3 (y=%.2fm ≈ 7.0m) nối đầu cầu tới chân cầu thang mới" % road_y
+	)

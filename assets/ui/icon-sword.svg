@@ -9,7 +9,7 @@
     </mask>
   </defs>
 
-  <g fill="#0F2544" mask="url(#sword-cutout)">
+  <g fill="#E8EDF3" mask="url(#sword-cutout)">
     <!-- Double-Edged Jian Blade -->
     <polygon points="43,79 92,30 108,20 98,36 49,85" />
     <!-- Upturned Winged Handguard -->

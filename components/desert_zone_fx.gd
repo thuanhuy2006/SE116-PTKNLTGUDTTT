@@ -24,8 +24,8 @@ const TORCH_EMBER_SPOTS := [
 ]
 
 const WATERFALL_SPOTS := [
-	["WaterfallMist_SongBac1", Vector3(-14.0, 4.95, -35.2), Vector2(4.6, 2.6)],
-	["WaterfallMist_SongBac2", Vector3(6.0, 2.95, 12.2), Vector2(4.6, 2.6)],
+	["WaterfallMist_SongBac1", Vector3(-14.0, 4.95, -35.2), Vector2(10.8, 2.8)],
+	["WaterfallMist_SongBac2", Vector3(6.0, 2.95, 12.2), Vector2(10.8, 2.8)],
 ]
 
 const OASIS_LAKE_SPOTS := [

@@ -390,7 +390,7 @@ func is_jammed() -> bool:
 	var blocker := get_node_or_null(jam_blocker_path)
 	if blocker == null or not is_instance_valid(blocker):
 		return false
-	if blocker.get("is_destroyed") == true or blocker.get("is_blown") == true:
+	if blocker.get("is_destroyed") == true or blocker.get("is_blown") == true or blocker.get("is_on") == true:
 		return false
 	return blocker.visible
 
