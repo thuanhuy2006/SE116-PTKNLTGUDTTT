@@ -30,8 +30,8 @@ const MAIN_ROUTE_BANNER_COORDS: Array[Vector2] = [
 	Vector2(-27.6, 37.6),
 	Vector2(-20.4, 37.6),
 	Vector2(-16.2, 16.5),
-	Vector2(-10.5, 5.0),
-	Vector2(-15.5, -6.5),
+	Vector2(-20.0, 7.0),
+	Vector2(-17.5, -9.5),
 	Vector2(-21.0, -19.2),
 	Vector2(-21.0, -12.8),
 	Vector2(-25.5, -43.0),
@@ -43,16 +43,17 @@ const MAIN_ROUTE_BANNER_COORDS: Array[Vector2] = [
 	Vector2(53.5, -8.2),
 ]
 
+## Hàng đuốc dẫn từ cửa Hang Bắc ra cầu Sông Bắc (bừng sáng khi công tắc trong hang nâng cầu). 12/2026: không đặt
+## trên lối cầu thang Đông Bắc (x -39.5..-27, z -48..-42) – 2 đuốc cuối đứng 2 bên chân / đầu thang.
 const EXIT_TORCH_COORDS: Array[Vector2] = [
 	Vector2(-74.0, -50.0),
 	Vector2(-64.0, -48.0),
 	Vector2(-54.0, -46.0),
-	Vector2(-44.0, -45.0),
-	Vector2(-38.0, -45.0),
-	Vector2(-28.0, -45.0),
+	Vector2(-44.0, -49.6),
+	Vector2(-29.0, -41.0),
 ]
 
-const EXIT_BANNER_TORCH_INDICES: Array[int] = [1, 2, 3, 5]
+const EXIT_BANNER_TORCH_INDICES: Array[int] = [1, 2, 3]
 
 var _root: Node3D
 var _signpost_scene: PackedScene
@@ -135,7 +136,7 @@ func _build_north_river_shortcut(builder: Object, wf: Node3D) -> void:
 		bridge.set("width", 3.8)
 		bridge.set("slab_count", 5)
 		bridge.set("conduit_start_local", conduit_start_local)
-		bridge.set("use_camera_focus", false)
+		bridge.set("use_camera_focus", true)
 		bridge.set("rise_message", "Các phiến đá ngầm dưới Sông Bắc đã trồi lên nối về Ngã Tư!")
 		_add(bridges_group, bridge)
 		bridge.set("source", bridge.get_path_to(north_sw))
@@ -235,8 +236,8 @@ func _build_sanctuary_terrace(builder: Object, wf: Node3D) -> void:
 
 	# 4 đuốc góc sân (cao ~1.8m <= 2.0m, đặt gọn trên mặt phẳng h=4 y=9.0m)
 	for torch_spec in [
-		["TerraceTorch_NW", -31.2, -4.4],
-		["TerraceTorch_NE", -14.8, -4.4],
+		["TerraceTorch_NW", -31.2, -3.2],
+		["TerraceTorch_NE", -17.0, 1.2],
 		["TerraceTorch_SW", -31.2, 8.4],
 		["TerraceTorch_SE", -14.8, 8.4],
 	]:
@@ -245,25 +246,24 @@ func _build_sanctuary_terrace(builder: Object, wf: Node3D) -> void:
 	# Tượng Anubis & Bia Chữ Tượng Hình dọc vành Bắc/Tây/Đông (tránh tâm sân [-28.5..-16.5], không đặt mép Nam)
 	if anubis_scene != null:
 		for spec in [
-			["AnubisStatue_NW", -26.8, -4.6, 0.0],
-			["AnubisStatue_NE", -18.6, -4.6, 0.0],
+			["AnubisStatue_NW", -26.8, -3.4, 0.0],
+			["AnubisStatue_NE", -18.6, -3.4, 0.0],
 		]:
 			_spawn_prop(terrace, anubis_scene, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
 
 	if stele_scene != null:
 		for spec in [
-			["HieroglyphStele_N", -22.5, -4.8, 0.0],
 			["HieroglyphStele_W", -31.0, 0.5, PI * 0.5],
-			["HieroglyphStele_E", -15.0, 0.5, -PI * 0.5],
+			["HieroglyphStele_E", -15.6, 0.5, -PI * 0.5],
 		]:
 			_spawn_prop(terrace, stele_scene, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
 
 	# Trụ tàn tích góc Bắc & hai bên sườn (cao 3.55m -> tuyệt đối không đặt ở mép Nam)
 	for spec in [
-		["RuinPillar_NW", -29.6, -4.6, 0.0],
-		["RuinPillar_NE", -16.2, -4.6, 0.0],
+		["RuinPillar_NW", -29.6, -3.4, 0.0],
+		["RuinPillar_NE", -17.0, -3.2, 0.0],
 		["RuinPillar_W", -31.0, 4.8, 0.3],
-		["RuinPillar_E", -15.0, 4.8, -0.3],
+		["RuinPillar_E", -15.4, 4.8, -0.3],
 	]:
 		_spawn_prop(terrace, RUIN_PILLAR_SCENE, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
 
@@ -273,7 +273,6 @@ func _build_sanctuary_terrace(builder: Object, wf: Node3D) -> void:
 			["RuinRelief_SW", -28.4, 8.4, 0.0],
 			["RuinRelief_SE", -16.6, 8.4, 0.0],
 			["RuinRelief_W", -31.0, -2.0, PI * 0.5],
-			["RuinRelief_E", -15.0, -2.0, -PI * 0.5],
 		]:
 			_spawn_prop(terrace, relief_scene, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
 

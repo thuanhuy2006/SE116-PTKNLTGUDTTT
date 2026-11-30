@@ -19,17 +19,16 @@ border_width_bottom = 2
 border_color = Color(1, 1, 1, 1)
 
 [node name="WeaponSlot" type="Panel" unique_id=812604407]
-layout_mode = 3
-anchors_preset = 0
 offset_right = 64.0
 offset_bottom = 64.0
 mouse_filter = 2
-script = ExtResource("1_slot")
 theme_override_styles/panel = SubResource("StyleBoxFlat_slot_normal")
+script = ExtResource("1_slot")
 normal_style = SubResource("StyleBoxFlat_slot_normal")
 active_style = SubResource("StyleBoxFlat_slot_active")
 
 [node name="Icon" type="TextureRect" parent="." unique_id=2043718416]
+visible = false
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -45,7 +44,6 @@ stretch_mode = 5
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.909804, 0.929412, 0.952941, 1)
 theme_override_font_sizes/font_size = 11
 text = "Sword"

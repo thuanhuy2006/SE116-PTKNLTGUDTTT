@@ -12,6 +12,10 @@ signal lit(brazier: WindFlameBrazier)
 @export var start_lit: bool = false
 @export var prerequisite_brazier: NodePath
 @export var linked_target: NodePath
+## false: không lưu trạng thái cháy (đài thuộc thử thách có nhiều bước – controller tự khôi phục khi đã thắng)
+@export var persist: bool = true
+## Khác rỗng: đang cháy nhưng tạm KHÔNG truyền lửa được (vd còn quái của đợt hiện tại) – thổi vào chỉ hiện dòng này
+var relay_lock_message := ""
 
 var is_on: bool = false
 var _flame: Node3D
@@ -28,7 +32,7 @@ func _ready() -> void:
 	add_to_group(&"no_gun_auto_aim")
 	_flame = get_node_or_null("Visual/FlameCore") as Node3D
 	_light = get_node_or_null("OmniLight3D") as OmniLight3D
-	is_on = start_lit or SaveManager.is_cleared(self)
+	is_on = start_lit or (persist and SaveManager.is_cleared(self))
 	_update_visual(true)
 
 
@@ -64,6 +68,11 @@ func _handle_fan_hit() -> void:
 			_hint_cd = 2.0
 			_shake()
 			get_tree().call_group("hud", "flash_message", "Hãy thổi gió nối từ đài lửa đang cháy trước!", 2.0)
+	elif relay_lock_message != "":
+		if _hint_cd <= 0.0 and is_inside_tree():
+			_hint_cd = 2.0
+			_shake()
+			get_tree().call_group("hud", "flash_message", relay_lock_message, 2.0)
 	elif _relay_lockout <= 0.0 and not linked_target.is_empty():
 		var target := get_node_or_null(linked_target)
 		if target != null and target.has_method("ignite") and not bool(target.get("is_on")):
@@ -75,7 +84,8 @@ func ignite() -> void:
 	if is_on:
 		return
 	is_on = true
-	SaveManager.mark_cleared(self)
+	if persist:
+		SaveManager.mark_cleared(self)
 	_relay_lockout = 0.25
 	_update_visual(false)
 	lit.emit(self)
@@ -85,7 +95,7 @@ func _prerequisite_satisfied() -> bool:
 	if prerequisite_brazier.is_empty():
 		return true
 	var prereq := get_node_or_null(prerequisite_brazier)
-	return prereq != null and bool(prereq.get("is_on")) == true
+	return prereq != null and bool(prereq.get("is_on")) == true and str(prereq.get("relay_lock_message")) in ["", "<null>"]
 
 
 func _is_fan_attack(source: Variant) -> bool:

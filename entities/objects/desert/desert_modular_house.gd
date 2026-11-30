@@ -56,10 +56,11 @@ func rebuild_blocks() -> void:
 		remove_child(old_blocks)
 		old_blocks.queue_free()
 
-	var old_visual := get_node_or_null("Visual")
-	if old_visual != null:
-		remove_child(old_visual)
-		old_visual.queue_free()
+	# Xóa MỌI hình cũ ("Visual", "Visual2", "Visual3"… – bản lưu trong scene cũ bị trùng tên nên Godot đổi tên thêm số)
+	for c in get_children():
+		if String(c.name).begins_with("Visual"):
+			remove_child(c)
+			c.queue_free()
 
 	var glb_path := ""
 	var base_w := 6.2
@@ -96,9 +97,9 @@ func rebuild_blocks() -> void:
 			if visual_node is Node3D:
 				visual_node.scale = Vector3(sx, sy, sz)
 			_apply_warm_sandstone_materials(visual_node)
+			# KHÔNG gán owner: hình dựng lại mỗi lần _ready, không lưu vào scene (gán owner thì mỗi lần mở / lưu
+			# desert.tscn trong editor lại sinh thêm Visual2, Visual3… → scene phình ra, merge xung đột)
 			add_child(visual_node)
-			if owner != null:
-				visual_node.owner = owner
 
 	_update_collision()
 

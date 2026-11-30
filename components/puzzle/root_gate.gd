@@ -20,6 +20,8 @@ enum TimeRule { ANY, DAY_ONLY, NIGHT_ONLY }
 @export var open_upward: bool = false
 ## Lần đầu cổng mở (do câu đố) thì lia camera tới cho người chơi thấy (CameraFocus). Cổng theo giờ thì không.
 @export var announce := true
+## Dòng HUD hiện cùng lúc lia camera khi cổng mở lần đầu (trống = không hiện)
+@export var open_message := ""
 
 var is_open := false
 var _locked_open := false
@@ -71,6 +73,8 @@ func _set_open(open: bool) -> void:
 	if open and announce and not _announced and _age > 1.0 and time_rule == TimeRule.ANY:
 		_announced = true
 		CameraFocus.show(self, global_position)
+		if open_message != "":
+			get_tree().call_group("hud", "flash_message", open_message, 3.0)
 	for c in _body.get_children():
 		if c is CollisionShape3D:
 			c.set_deferred("disabled", open)

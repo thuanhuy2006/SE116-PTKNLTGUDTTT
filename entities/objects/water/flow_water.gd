@@ -69,6 +69,10 @@ func _ready() -> void:
 
 
 func _rebuild() -> void:
+	# Lúc nạp scene, setter chạy TRƯỚC khi node con đã lưu được thêm vào → không tự tạo "Water" ở đây
+	# (tạo sớm sẽ trùng tên với "Water" lưu trong scene cũ → lỗi "incoming node's name clashes"); _ready dựng sau.
+	if not is_node_ready():
+		return
 	if _mi == null:
 		_mi = get_node_or_null("Water") as MeshInstance3D
 	if _mi == null:
