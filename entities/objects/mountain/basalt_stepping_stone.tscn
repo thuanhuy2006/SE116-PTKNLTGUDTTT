@@ -51,11 +51,11 @@ blend_shape_mode = 0
 height = 0.8
 radius = 1.28
 
-[node name="BasaltSteppingStone" type="StaticBody3D" unique_id=1316911150]
+[node name="BasaltSteppingStone" type="StaticBody3D" unique_id=875493487]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=386348608]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=47073535]
 mesh = SubResource("ArrayMesh_3511g")
 
-[node name="TopCol" type="CollisionShape3D" parent="." unique_id=416666212]
+[node name="TopCol" type="CollisionShape3D" parent="." unique_id=1200179464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 shape = SubResource("CylinderShape3D_vjj3m")

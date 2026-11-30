@@ -74,16 +74,16 @@ blend_shape_mode = 0
 height = 1.9
 radius = 0.85
 
-[node name="MountainCrystalCluster" type="StaticBody3D" unique_id=536093633]
+[node name="MountainCrystalCluster" type="StaticBody3D" unique_id=1382202636]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2136660394]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1146646790]
 mesh = SubResource("ArrayMesh_6rxab")
 
-[node name="Col" type="CollisionShape3D" parent="." unique_id=970754483]
+[node name="Col" type="CollisionShape3D" parent="." unique_id=1774003740]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("CylinderShape3D_6vax4")
 
-[node name="CrystalGlowLight" type="OmniLight3D" parent="." unique_id=516603399]
+[node name="CrystalGlowLight" type="OmniLight3D" parent="." unique_id=1007446852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 light_color = Color(0.56, 0.68, 1, 1)
 light_energy = 0.85

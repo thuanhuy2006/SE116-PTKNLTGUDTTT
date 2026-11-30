@@ -144,36 +144,36 @@ size = Vector3(1.9, 6, 3.2)
 [sub_resource type="BoxShape3D" id="BoxShape3D_krsmd"]
 size = Vector3(8.2, 1.5, 2.8)
 
-[node name="MountainCaveArch" type="StaticBody3D" unique_id=122106929]
+[node name="MountainCaveArch" type="StaticBody3D" unique_id=181272563]
 
-[node name="ArchMasonry" type="MeshInstance3D" parent="." unique_id=1709786367]
+[node name="ArchMasonry" type="MeshInstance3D" parent="." unique_id=2007805930]
 mesh = SubResource("ArrayMesh_pe0vq")
 
-[node name="RockShoulder" type="MeshInstance3D" parent="." unique_id=841159380]
+[node name="RockShoulder" type="MeshInstance3D" parent="." unique_id=1355518050]
 mesh = SubResource("ArrayMesh_q5bok")
 
-[node name="TorchSconces" type="MeshInstance3D" parent="." unique_id=1537893920]
+[node name="TorchSconces" type="MeshInstance3D" parent="." unique_id=634033258]
 mesh = SubResource("ArrayMesh_3mw1u")
 
-[node name="PillarLCol" type="CollisionShape3D" parent="." unique_id=148678886]
+[node name="PillarLCol" type="CollisionShape3D" parent="." unique_id=1623507965]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.3, 3, 0)
 shape = SubResource("BoxShape3D_2mdqx")
 
-[node name="PillarRCol" type="CollisionShape3D" parent="." unique_id=1451648883]
+[node name="PillarRCol" type="CollisionShape3D" parent="." unique_id=1268062137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 3, 0)
 shape = SubResource("BoxShape3D_f501c")
 
-[node name="LintelCol" type="CollisionShape3D" parent="." unique_id=1052920549]
+[node name="LintelCol" type="CollisionShape3D" parent="." unique_id=762025746]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.45, 0)
 shape = SubResource("BoxShape3D_krsmd")
 
-[node name="TorchLight_L" type="OmniLight3D" parent="." unique_id=347321532]
+[node name="TorchLight_L" type="OmniLight3D" parent="." unique_id=229017498]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.55, 2.95, -1.55)
 light_color = Color(1, 0.62, 0.22, 1)
 light_energy = 1.25
 omni_range = 7.5
 
-[node name="TorchLight_R" type="OmniLight3D" parent="." unique_id=915938028]
+[node name="TorchLight_R" type="OmniLight3D" parent="." unique_id=106804468]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.55, 2.95, -1.55)
 light_color = Color(1, 0.62, 0.22, 1)
 light_energy = 1.25

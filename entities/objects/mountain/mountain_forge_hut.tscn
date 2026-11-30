@@ -25,7 +25,7 @@ albedo_texture = ExtResource("3_riy77")
 metallic_specular = 0.28
 roughness = 0.86
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mlmkf"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u0qy6"]
 resource_name = "MiningTimber"
 albedo_color = Color(0.38, 0.25, 0.15, 1)
 metallic_specular = 0.35
@@ -91,7 +91,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 660,
 "index_data": PackedByteArray("AgAKAAQADgAUABIAGgAgAB4AJgAuACgAMgA4ADYAPgBGAEAASgBQAE4AVgBcAFoAGABJAEwAGAAdAEkAVAAtACQAVABZAC0AAwAiABsAAwAGACIABQATABUABQALABMAMAAJAAAAMAA1AAkADABFADwADAARAEUAPwBeAFcAPwBCAF4ANwBBAEcANwA5AEEAWwBRAEsAWwBdAFEATwA6ADMATwBSADoAHwApAC8AHwAhACkAJwAWAA8AJwAqABYAAQBNADEAAQAZAE0ARAAIADQARAAQAAgAFwAjAAcAFwArACMAPQAlAA0APQBVACUALABIABwALABYAEgAXwA7AFMAXwBDADsAYgBoAGYAbgB0AHIAegCCAHwAhgCMAIoAkgCaAJQAngCkAKIAqgCwAK4AtgC+ALgAewBqAGMAewB+AGoAZwB2AG8AZwBpAHYAcwCOAIcAcwB1AI4AiwB9AIMAiwCNAH0AqACBAHgAqACtAIEAhAC9ALQAhACJAL0AuQCvALEAuQC/AK8AkwCyAKsAkwCWALIAtwClAJ8AtwC6AKUAowCVAJsAowCmAJUAYACZAJAAYABlAJkAnABsAHAAnACgAGwAeQCRAKkAeQBhAJEAawCPAHcAawB/AI8AmABtAKEAmABkAG0AtQBxAIUAtQCdAHEAgAC8AIgAgACsALwAswCnALsAswCXAKcAwgDKAMQAzgDUANIA2gDgAN4A5gDuAOgA8gD4APYA/gAGAQABCgEQAQ4BFgEcARoB2AAJAQwB2ADdAAkBFAHtAOQAFAEZAe0AwwDiANsAwwDGAOIAxQDTANUAxQDLANMA8ADJAMAA8AD1AMkAzAAFAfwAzADRAAUB/wAeARcB/wACAR4B9wABAQcB9wD5AAEBGwERAQsBGwEdAREBDwH6APMADwESAfoA3wDpAO8A3wDhAOkA5wDWAM8A5wDqANYAwQANAfEAwQDZAA0BBAHIAPQABAHQAMgA1wDjAMcA1wDrAOMA/QDlAM0A/QAVAeUA7AAIAdwA7AAYAQgBHwH7ABMBHwEDAfsAIgEqASQBLgE0ATIBOgFAAT4BRgFOAUgBUgFYAVYBXgFmAWABagFwAW4BdgF8AXoBUAEpASABUAFVASkBLAFlAVwBLAExAWUBPwFJAU8BPwFBAUkBdAFNAUQBdAF5AU0BOAFpAWwBOAE9AWkBIwFCATsBIwEmAUIBewFxAWsBewF9AXEBbwFaAVMBbwFyAVoBXwF+AXcBXwFiAX4BVwFhAWcBVwFZAWEBJQEzATUBJQErATMBRwE2AS8BRwFKATYBIQFtAVEBIQE5AW0BZAEoAVQBZAEwASgBNwFDAScBNwFLAUMBXQFFAS0BXQF1AUUBTAFoATwBTAF4AWgBfwFbAXMBfwFjAVsBggGKAYQBjgGUAZIBmgGgAZ4BpgGuAagBsgG4AbYBvgHGAcABygHQAc4B1gHcAdoBsAGJAYABsAG1AYkBnwGpAa8BnwGhAakB1AGtAaQB1AHZAa0BgwGiAZsBgwGGAaIBmAHJAcwBmAGdAckBhQGTAZUBhQGLAZMB2wHRAcsB2wHdAdEBzwG6AbMBzwHSAboBvwHeAdcBvwHCAd4BtwHBAccBtwG5AcEBjAHFAbwBjAGRAcUBpwGWAY8BpwGqAZYBgQHNAbEBgQGZAc0BxAGIAbQBxAGQAYgBlwGjAYcBlwGrAaMBvQGlAY0BvQHVAaUBrAHIAZwBrAHYAcgB3wG7AdMB3wHDAbsB"),
-"material": SubResource("StandardMaterial3D_mlmkf"),
+"material": SubResource("StandardMaterial3D_u0qy6"),
 "name": "ForgeTimber",
 "primitive": 3,
 "uv_scale": Vector4(1.5333549, 1.89, 0, 0),
@@ -130,15 +130,15 @@ size = Vector3(6.8, 3.7, 4.8)
 [sub_resource type="BoxShape3D" id="BoxShape3D_6b3t0"]
 size = Vector3(1.1, 1, 0.8)
 
-[node name="MountainForgeHut" type="StaticBody3D" unique_id=1879563027]
+[node name="MountainForgeHut" type="StaticBody3D" unique_id=1981307047]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2011468158]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=788856078]
 mesh = SubResource("ArrayMesh_im7wf")
 
-[node name="BodyCol" type="CollisionShape3D" parent="." unique_id=822753109]
+[node name="BodyCol" type="CollisionShape3D" parent="." unique_id=420438617]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0.55)
 shape = SubResource("BoxShape3D_0ensp")
 
-[node name="PorchCol" type="CollisionShape3D" parent="." unique_id=1038351001]
+[node name="PorchCol" type="CollisionShape3D" parent="." unique_id=1243158455]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0.5, -2.55)
 shape = SubResource("BoxShape3D_6b3t0")

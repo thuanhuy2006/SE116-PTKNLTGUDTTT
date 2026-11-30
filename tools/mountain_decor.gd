@@ -1,11 +1,10 @@
 class_name MountainDecor
 extends RefCounted
 
-## Rải cảnh quan Map 4 v3:
-## - Rừng thông xanh (`conifer_lite`) xen cây lá thu (`autumn_lite`) trên thảm cỏ chân núi, Núi Giữa & thung lũng sông
-## - Thảm cỏ dại, cỏ ba lá & bụi hoa nhỏ (`NonSolid`)
-## - Đá phiến, cụm cột bazan ven sông dung nham, props tiền đồn trên Núi Giữa & Hub
-## - Cụm tinh thể pha lê CHỈ đặt bên trong Hang Pha Lê & Lõi Cộng Hưởng.
+## Rải cảnh quan Map 4 v5 (Dãy Núi Leo Tầng 224m x 320m, Tree Line y <= 30.5m):
+## - Chân núi (3m), Cao Nguyên Thông (13m) & sườn Tầng 1-3: rừng thông `conifer_lite` + lá thu `autumn_lite`, cỏ & hoa dại
+## - Trên Tree Line (> 30.5m): đá núi trần, đá phiến tự nhiên & cột bazan sườn dung nham
+## - Tinh thể pha lê bên trong Hang Pha Lê & Lõi Cộng Hưởng.
 
 const L := preload("res://tools/mountain_layout.gd")
 
@@ -46,7 +45,6 @@ func scatter(builder, extra_obstacles: Array = []) -> Array:
 	for obs in extra_obstacles:
 		_solid_obstacles.append(obs)
 
-	_place_crystal_cave_decor()
 	_place_lava_river_basalt_columns()
 	_place_hub_and_quarry_props()
 	_scatter_pine_forest()
@@ -55,15 +53,16 @@ func scatter(builder, extra_obstacles: Array = []) -> Array:
 	return items
 
 
-func _is_inside_any_cave(x: float, z: float, margin: float = 2.5) -> bool:
-	if x >= -98.0 - margin and x <= -24.0 + margin and z >= -89.0 - margin and z <= -53.0 + margin:
-		return true
-	if x >= -18.0 - margin and x <= 6.0 + margin and z >= -55.0 - margin and z <= -32.0 + margin:
-		return true
-	if x >= -72.0 - margin and x <= -52.0 + margin and z >= 73.0 - margin and z <= 91.0 + margin:
-		return true
-	if x >= 72.0 - margin and x <= 96.0 + margin and z >= -60.0 - margin and z <= -36.0 + margin:
-		return true
+func _is_near_cave_portal(x: float, z: float, radius: float = 7.5) -> bool:
+	var p := Vector2(x, z)
+	for cp: Array in L.EXTERIOR_CAVE_PORTALS:
+		var portal_xz := Vector2(float(cp[1]), float(cp[2]))
+		if p.distance_to(portal_xz) <= radius:
+			return true
+		var fwd_rad := deg_to_rad(float(cp[3]))
+		var arrive_xz := portal_xz + Vector2(sin(fwd_rad), cos(fwd_rad)) * 3.2
+		if p.distance_to(arrive_xz) <= radius * 0.75:
+			return true
 	return false
 
 
@@ -75,37 +74,18 @@ func _is_near_bridge(x: float, z: float, margin: float = 4.5) -> bool:
 		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg_a, seg_b))
 		if d <= float(br[5]) * 0.5 + margin:
 			return true
+	for st: Vector3 in L.LAVA_STEPPING_STONES:
+		if p.distance_to(Vector2(st.x, st.z)) <= 3.5:
+			return true
 	return false
-
-
-func _place_crystal_cave_decor() -> void:
-	var cave_crystals := [
-		Vector3(-92.0, 13.0, -74.0),
-		Vector3(-91.5, 13.0, -63.0),
-		Vector3(-87.0, 13.0, -76.5),
-		Vector3(-73.5, 13.0, -74.5),
-		Vector3(-87.0, 13.0, -57.2),
-		Vector3(-77.0, 13.0, -57.2),
-		Vector3(-56.5, 15.0, -74.0),
-		Vector3(-56.5, 15.0, -60.0),
-		Vector3(-33.5, 15.0, -74.5),
-		Vector3(-33.5, 15.0, -59.5),
-	]
-	for pos_base: Vector3 in cave_crystals:
-		var pos := pos_base
-		pos.y = b.terrain_height_at(pos.x, pos.z)
-		var sc := rng.randf_range(0.85, 1.18)
-		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), pos)
-		items.append([S_CRYSTAL_CLUSTER, xf, true])
-		_solid_obstacles.append([Vector2(pos.x, pos.z), 1.3 * sc])
 
 
 func _place_lava_river_basalt_columns() -> void:
 	var cols := [
-		[130.0, -50.0, 1.35], [158.0, -52.0, 1.35], [158.0, -16.0, 1.25], [134.0, -12.0, 1.15],
-		[200.0, -27.0, 1.35], [179.0, -27.0, 1.35],
-		[178.0, -18.0, 1.3], [146.0, -4.0, 1.25], [166.0, 10.0, 1.35], [124.0, 18.0, 1.25],
-		[150.0, 28.0, 1.3], [114.0, 44.0, 1.3], [144.0, 50.0, 1.25], [184.0, -4.0, 1.35],
+		[16.0, -158.0, 1.35], [36.0, -160.0, 1.35], [36.0, -134.0, 1.25], [16.0, -132.0, 1.15],
+		[54.0, -138.0, 1.35], [76.0, -138.0, 1.35],
+		[74.0, -118.0, 1.3], [52.0, -96.0, 1.25], [78.0, -76.0, 1.35], [82.0, -44.0, 1.25],
+		[84.0, -16.0, 1.3], [84.0, 14.0, 1.3],
 	]
 	for c in cols:
 		var x := float(c[0])
@@ -121,20 +101,21 @@ func _place_lava_river_basalt_columns() -> void:
 
 func _place_hub_and_quarry_props() -> void:
 	var fixed_props := [
-		[S_CART_SUPPLIES, -104.0, 48.0, 25.0],
-		[S_BARREL_STACK, -86.0, 46.0, -35.0],
-		[S_RUINED_CRATES, -95.0, 14.0, 15.0],
-		[S_BARREL_STACK, -33.0, 9.0, 20.0],   # Núi Giữa gần đầu cầu Bắc
-		[S_BRAZIER, -30.5, 3.0, 0.0],         # Đuốc 2 bên đầu cầu Bridge_MidToNorth
-		[S_BRAZIER, -25.5, 3.0, 0.0],
-		[S_BARREL_STACK, 10.0, 62.0, 40.0],
-		[S_CART_SUPPLIES, 26.0, 48.0, -60.0],
-		[S_BRAZIER, -95.0, 57.0, 0.0],
-		[S_BRAZIER, -89.0, 57.0, 0.0],
-		[S_BRAZIER, 120.0, -30.5, 0.0],
-		[S_BRAZIER, 120.0, -21.5, 0.0],
-		[S_BRAZIER, 183.0, -42.0, 0.0],
-		[S_BRAZIER, 183.0, -30.0, 0.0],
+		[S_CART_SUPPLIES, -6.0, 144.0, 25.0],
+		[S_BARREL_STACK, 8.0, 143.0, -35.0],
+		[S_RUINED_CRATES, -25.0, 86.0, 15.0],
+		[S_RUINED_CRATES, 15.0, 88.0, -20.0],
+		[S_BARREL_STACK, -28.0, -11.0, 20.0],
+		[S_BRAZIER, 21.5, 56.5, 0.0],
+		[S_BRAZIER, 26.5, 56.5, 0.0],
+		[S_BARREL_STACK, 33.0, 1.0, 40.0],
+		[S_CART_SUPPLIES, 49.0, -11.0, -60.0],
+		[S_BRAZIER, -3.5, 151.0, 0.0],
+		[S_BRAZIER, 3.5, 151.0, 0.0],
+		[S_BRAZIER, 4.5, -148.5, 0.0],
+		[S_BRAZIER, 4.5, -139.5, 0.0],
+		[S_BRAZIER, 62.0, -150.0, 0.0],
+		[S_BRAZIER, 62.0, -142.0, 0.0],
 	]
 	for p in fixed_props:
 		var x := float(p[1])
@@ -150,15 +131,15 @@ func _place_hub_and_quarry_props() -> void:
 func _scatter_pine_forest() -> void:
 	var placed := 0
 	var attempts := 0
-	while placed < 115 and attempts < 1400:
+	while placed < 170 and attempts < 2600:
 		attempts += 1
-		var x := rng.randf_range(-132.0, 130.0)
-		var z := rng.randf_range(-88.0, 92.0)
+		var x := rng.randf_range(-116.0, 112.0)
+		var z := rng.randf_range(-38.0, 166.0)
 		var is_walk: bool = b.is_walkable_ground(x, z)
 		var is_slope: bool = b.is_tree_slope(x, z)
 		if not is_walk and not is_slope:
 			continue
-		if _is_inside_any_cave(x, z, 3.5):
+		if _is_near_cave_portal(x, z, 8.5):
 			continue
 		if _is_near_bridge(x, z, 4.5):
 			continue
@@ -170,9 +151,9 @@ func _scatter_pine_forest() -> void:
 		if is_walk and L.is_in_flat_pad(x, z) and rng.randf() < 0.90:
 			continue
 		var y: float = b.terrain_height_at(x, z)
-		if y <= L.VOID_Y + 0.5 or y > 24.5:
+		if y <= L.VOID_Y + 0.5 or y > 30.5:
 			continue
-		if not _is_flat_enough(x, z, 1.35 if is_slope else 0.75):
+		if not _is_flat_enough(x, z, 1.40 if is_slope else 0.75):
 			continue
 		if not _is_clear_of_obstacles(x, z, 3.2):
 			continue
@@ -198,13 +179,15 @@ func _scatter_pine_forest() -> void:
 func _scatter_slate_boulders() -> void:
 	var placed := 0
 	var attempts := 0
-	while placed < 46 and attempts < 600:
+	while placed < 80 and attempts < 1400:
 		attempts += 1
-		var x := rng.randf_range(-124.0, 200.0)
-		var z := rng.randf_range(-90.0, 86.0)
-		if not b.is_walkable_ground(x, z):
+		var x := rng.randf_range(-112.0, 110.0)
+		var z := rng.randf_range(-166.0, 166.0)
+		var is_walk: bool = b.is_walkable_ground(x, z)
+		var is_slope: bool = b.is_tree_slope(x, z)
+		if not is_walk and not is_slope:
 			continue
-		if _is_inside_any_cave(x, z, 1.0):
+		if _is_near_cave_portal(x, z, 7.0):
 			continue
 		if _is_near_bridge(x, z, 4.0):
 			continue
@@ -213,13 +196,15 @@ func _scatter_slate_boulders() -> void:
 		if b.is_near_water(x, z, 3.2):
 			continue
 		var sp: Vector3 = b.get_splat_weights(x, z)
-		if sp.x > 0.25:
+		if sp.x > 0.25 or sp.y > 0.25:
+			continue
+		var y: float = b.terrain_height_at(x, z)
+		if y <= L.VOID_Y + 0.5 or y > 78.0:
 			continue
 		if not _is_clear_of_obstacles(x, z, 3.4):
 			continue
-		if not _is_flat_enough(x, z, 0.48):
+		if not _is_flat_enough(x, z, 1.1 if is_slope else 0.48):
 			continue
-		var y: float = b.terrain_height_at(x, z)
 		var sc := rng.randf_range(0.75, 1.32)
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(x, y, z))
 		items.append([S_SLATE_BOULDER, xf, true])
@@ -230,13 +215,13 @@ func _scatter_slate_boulders() -> void:
 func _scatter_alpine_foliage() -> void:
 	var placed := 0
 	var attempts := 0
-	while placed < 185 and attempts < 1600:
+	while placed < 240 and attempts < 2600:
 		attempts += 1
-		var x := rng.randf_range(-128.0, 125.0)
-		var z := rng.randf_range(-86.0, 92.0)
+		var x := rng.randf_range(-110.0, 106.0)
+		var z := rng.randf_range(-44.0, 164.0)
 		if not b.is_walkable_ground(x, z):
 			continue
-		if _is_inside_any_cave(x, z, 2.0):
+		if _is_near_cave_portal(x, z, 7.0):
 			continue
 		if _is_near_bridge(x, z, 3.5):
 			continue
@@ -246,7 +231,7 @@ func _scatter_alpine_foliage() -> void:
 		if sp.x > 0.12 or sp.y > 0.12 or sp.z > 0.15:
 			continue
 		var y: float = b.terrain_height_at(x, z)
-		if y <= L.VOID_Y + 0.5 or y > 23.8:
+		if y <= L.VOID_Y + 0.5 or y > 30.0:
 			continue
 		if not _is_flat_enough(x, z, 0.5):
 			continue

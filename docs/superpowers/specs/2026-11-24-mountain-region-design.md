@@ -119,3 +119,60 @@ Tất cả 6 trận chiến (`Arena01` – `Arena06`) sử dụng hệ thống `
   - **Dãy Núi Cao Phía Bắc (tầng chơi `21–23 m`, vách & chóp núi `57–77 m`):** Nâng cao gấp đôi so với bản trước với cụm sườn hang `SanHangPhaLe` (`h=10, y=21 m`), `HangPhaLe` (`21 m`), `ResonanceCore` & `Secret03` (`h=11, y=23 m`), mái hang `CaveRoofFader` cao `35–53 m`, cầu thang nhiều nhịp nối từ `MoDa_ChasmNorthLip` (`9 m`) và `Bridge_MidToNorth` (`13 m`) lên đỉnh dốc Bắc rồi hạ xuống Cao Nguyên Hội Tụ (`15 m`), giữ Đỉnh Lò Rèn (`29 m`).
   - **Núi Lửa Đông Bắc & Hẻm Dung Nham Chảy Về Phía Nam (`NE Volcano & SE Lava Canyon`):** Đã bỏ `SongDungNham` giữa map (thay bằng cao nguyên cỏ xanh `CaoNguyenTrungDong`, `y = 15 m` và đường đất `Path_Convergence_East`). Toàn bộ khối Núi Lửa Đông Bắc & thung lũng xung quanh phủ đá cháy đen / bazan nguội (`cooled_basalt_albedo.png` + vách đá cháy tối màu), kèm một **viền hẹp (`~1.8 m`) texture đá dung nham (`lava_rocks_albedo.png` ửng nhẹ `0.65`) ôm sát mép dòng & chân thác** (không lan lên đỉnh núi). Chính giữa đỉnh Đông Bắc đặt **Đại Pháo Đài Ziggurat Lò Rèn (`caldera_forge_citadel`, `67.76 × 60.53 × 29.90 m`, cao tới `y ≈ 75.5 m` ngang đỉnh núi)** với 3 tầng mái sừng đe, lò cao bánh răng, cánh Tây bắc vòm trùm qua `SongDungNham_KheLoRen` & `ThacDungNham_NuiLua2`, cánh Đông có máng xả xỉ đổ thẳng `ThacDungNham_NuiLua1` (`flow_speed = 0.75`) vào `SongDungNham_Thuong` (`y = 18.4 m`), trước khi trút qua thác `ThacDungNham_DongNam` xuống `SongDungNham_DongNam` (`y = 8.4 m`, `flow_speed = 0.50`) kèm `LavaHazardZone_KheLoRen`, `LavaHazardZone_NE_Upper` & `LavaHazardZone_SE_Lower`.
 - **5 Cầu Gỗ-Đá `desert_log_bridge.tscn` (`Bridges`):** `Bridge_WestToMid`, `Bridge_MidToNorth` (bắc qua hẻm sông sâu ở độ cao `13 m`), `Bridge_MidToEast`, `Bridge_RiverFloor` (bắc qua suối dưới đáy thung lũng `5 m`) và `Bridge_ForgeChasm` (bắc qua khe dung nham `SongDungNham_KheLoRen` giữa Đấu trường và nền Đại Lò Rèn ở độ cao `25 m`).
+
+---
+
+## 8. Tái Cấu Trúc Địa Hình Phân Tầng Thực Tế 10 / 50 / 40 (v4)
+
+- **Mở rộng chiều dọc +25% (`368 m × 280 m`):** Giữ nguyên chiều ngang Đông–Tây (`VW = 184`, `x ∈ [-144, +224]`), mở rộng Bắc–Nam từ `224 m` lên `280 m` (`VD = 140`, `OZ = -140.0`, lưới mịn `0.5 m`: `737 × 561`).
+- **Phân bổ tỷ lệ diện tích 3 tầng địa hình đan xen:**
+  - **~10% Đồng bằng khởi đầu (`y = 3–5 m`):** Thu gọn ở góc Tây-Nam (`TramThoRen_Hub`, Checkpoint đầu, 2 nhà rèn, đá nứt thực hành Búa).
+  - **~50% Núi Cao Vừa (`y = 7–21 m`, sống núi phụ lên tới `30 m`):** Mạng lưới di chuyển, khám phá và 6 đấu trường ngoài trời đan xen giữa các khối núi cao. Sử dụng **đường dốc liên tục (`SLOPED_PATHS`)** kiểu switchback chữ Z, ledge men vách, cutting & ridge trail kèm **bậc thang đất cũ mòn** (`worn_steps` tích hợp trực tiếp trong shader mặt đất); chỉ giữ cầu thang đá `desert_stair.tscn` tại 4 vị trí kiến trúc (cửa Hầm Mỏ Pha Lê, lối nối Lõi Cộng Hưởng, tiền sảnh Đại Cổng & nền Đại Lò Rèn).
+  - **~40% Núi Cao (`3 Khối Núi Cao`, đỉnh `49–81 m`):** Đủ đồ sộ để khoét sâu hệ thống hang động & hầm mỏ:
+    1. **Khối Tây-Bắc:** `NW_MineCorridor` -> `HangPhaLe` -> `Arena_NW_MineElite` -> `ResonanceCore` -> `Secret03` + hang nhỏ `PocketCave_WestCliff`.
+    2. **Khối Trung-Bắc (ăn sâu xuống giữa map):** `RiverGorgeCave` -> hầm mỏ tự nhiên xuyên núi `CenterMine_Mid` / `CenterMine_East` (lối đi thông ra Cao Nguyên Đông) + nhánh Cầu Bản Lề tới `Arena_CenterMineElite` + `HoDinhThac` & `ThacNuiBac` đổ vào `SongNuiXanh` + hang nhỏ `PocketCave_CenterEast`.
+    3. **Khối Đông-Bắc (Núi Lửa & Đại Lò Rèn giữ nguyên hướng Đông-Bắc):** `EastCliffCave` -> nhánh Súng tới `Arena_EastMineElite`, `GrandCalderaGate`, `Arena06_CalderaForgeClimax`, `Bridge_ForgeChasm`, `CalderaForgeCitadel` (`y = 29 m`), `MountainBossPortal`, 3 sông dung nham & 3 thác dung nham cong + hang nhỏ `PocketCave_SouthVolcano`.
+- **Loại bỏ hố chữ nhật `K_VOID` giữa map:** Thay toàn bộ 4 hố `CHASMS` cũ bằng **khe núi tự nhiên `GORGES`** (`Gorge_NW_Topple`, `Gorge_SE_Hinged`, `Gorge_SE_Secret02`, `Gorge_MidToEast`) nối thông ra thung lũng hoặc rìa vực.
+- **Phân hóa sống núi & Tree Line:** Mặt đường, chiếu nghỉ, bãi đấu trường và sàn hang được làm phẳng/dốc mượt dễ đọc; toàn bộ sườn núi ngoài (`K_TREE`) sử dụng multi-octave ridged noise + crag noise tạo sống núi tự nhiên. Hạ ngưỡng chuyển đá `alpine_rock_start` xuống `21.5 m` (`alpine_rock_end = 31.0 m`) và chặn cây cao ở tree line `y <= 22.0 m`.
+
+---
+
+## 9. Thiết Kế Lại Dạng Dãy Núi Leo Tầng Xuyên Hang Lên Đỉnh (v5)
+
+- **Thu hẹp chiều rộng, đẩy chiều sâu và cao độ thành một dãy núi thực sự (`224 m × 320 m`):**
+  - `VW = 112, VD = 160` (`OX = -112.0, OZ = -160.0`, lưới mịn `0.5 m`: `449 × 641`).
+  - Địa hình leo liên tục từ Chân Núi Nam (`y = 3 m`) lên Đỉnh Núi Bắc (`y = 75 m` khu chơi, chóp đỉnh `~101 m`).
+- **Hành trình leo núi xen kẽ 4 Cao Nguyên ngoài trời & 3 Hang Động bắt buộc leo tầng:**
+  1. **Tầng 0 (`y = 3 m`):** Trạm Thợ Rèn Chân Núi (`Hub`, `SpawnPoint`) + hang phụ `Secret01`.
+  2. **Tầng 1 (`y = 7 → 15 m`, Ngoài trời):** Đường mòn chữ Z & bậc đất cũ lên **Cao Nguyên Thông Xanh (`13 m`)**, `SongNuiXanh` + `ThacNuiBac`, `MountainTopplePillar_NW` qua khe thác tới hang nhỏ `PocketCave_Waterfall`.
+  3. **Tầng 2 (`y = 15 → 29 m`, Hang bắt buộc 1 — Hầm Mỏ Đá Cổ):** Khoét xuyên Băng Vách Núi 1, gồm hành lang tuần tra, cầu bản lề `MountainHingedRamp_SE1` qua suối ngầm, nhánh giải đố Búa tới `Arena_Mine1_Elite`, và đường dốc leo tầng lên `29 m`.
+  4. **Tầng 3 (`y = 29 → 37 m`, Ngoài trời):** **Cao Nguyên Giữa Núi (`29 m`)**, cầu `Bridge_MidPlateau` qua khe núi sang **Xưởng Đá Bàn Lề (`31 m`, Hold-AOE Lock #2)** + `Secret02`, hang nhỏ `PocketCave_MidCliff`, và dốc lên **Sân Hang Pha Lê (`35 m`)**.
+  5. **Tầng 4 (`y = 37 → 51 m`, Hang bắt buộc 2 — Hang Pha Lê & Lõi Cộng Hưởng):** Khoét xuyên Băng Vách Núi 2, giải đố Pha Lê (Lock #1) mở cổng đường dốc `37 → 51 m`, nhánh Tây sau tường đá nứt tới `Arena_Crystal_Elite` + `Secret03`, và tầng trên `ResonanceCore` (`51 m`, Skill [E] 3 cọc) mở lối ra ngoài trời.
+  6. **Tầng 5 (`y = 51 → 59 m`, Ngoài trời):** **Cánh Đồng Thiên Thạch (`55 m`)**, cầu `Bridge_LavaGorge` qua sông dung nham đổ xuống sườn Đông, hang nhỏ `PocketCave_VolcanoLedge`.
+  7. **Tầng 6 (`y = 59 → 69 m`, Hang bắt buộc 3 — Mỏ Dung Nham Lõi Đỉnh):** Khoét xuyên Băng Vách Đỉnh Núi, cầu gỗ qua khe dung nham ngầm, nhánh Súng tới `Arena_Magma_Elite`, đường hầm dốc `59 → 69 m` trồi ra ngay trước `GrandCalderaGate`.
+  8. **Tầng 7 (`y = 69 → 75 m`, Đỉnh Ngọn Núi):** `GrandCalderaGate` (`69 m`) -> `Arena06_SummitClimax` (`71 m`) -> `Bridge_ForgeChasm` qua khe dung nham đỉnh -> `CalderaForgeCitadel` & **`MountainBossPortal` (`75 m`)** đặt ngay trên đỉnh núi.
+- **Tree Line (`alpine_rock_start = 26.0 m`, `alpine_rock_end = 36.0 m`):** Cây thông và cỏ dại tập trung ở Tầng 0–1 và rìa Tầng 3 (`y <= 30.5 m`), phía trên hoàn toàn lộ đá núi xám-xanh và bazan núi lửa.
+
+---
+
+## 10. Nâng Cấp Bản v6 (Mini-Dungeon Hang Động 5–7 Khoang, 2 Object Hầm Mỏ Mới & Mở Rộng Ngoài Trời 260×368m)
+
+- **Hai Object 3D Mới Mang Chất Hầm Mỏ / Lò Rèn (`22` object Núi Đá trong `CATALOG.md`):**
+  1. **`mountain_minecart_puzzle` (Xe Goòng Đập Búa trên Ray):** Đập Búa vào bia sau xe để phóng xe lao dọc ray, húc khớp vào `EndDock` (`is_on = true`), hỗ trợ `blocker_nodes` (yêu cầu dọn đá nứt hoặc hạ cầu bản lề cắt ngang ray trước khi phóng).
+  2. **`mountain_forge_lift` (Bệ Nâng Bánh Răng Lò Rèn):** Thang máy đá–sắt Dwarven 2 chiều (`AnimatableBody3D`) có cặp bánh răng đồng xoay ở cạnh Bắc (không che camera), tự mở khóa theo `sources`, có cơ chế tự gọi thang khi Foxy đứng gần ở tầng đối diện.
+- **Luồng 3 Ấn Ký Lò Rèn Mở `GrandCalderaGate` (không phải đi lùi xa):**
+  - **Ấn Ký #1 (`ForgeResStake_1..3` tại Xưởng Đá Tầng 3):** Kích hoạt bằng Hold AOE Búa → đồng thời mở cổng tắt `Tier3ShortcutGate` + cầu `Bridge_QuarryToCrystal` sang Sân Hang Pha Lê.
+  - **Ấn Ký #2 (`CoreResStake_1..3` tại Lõi Cộng Hưởng trong Hang 2):** Kích hoạt bằng Skill [E] Búa → mở cổng ra Tầng 5 và đồng bộ qua `CrystalSealRelay`.
+  - **Ấn Ký #3 (`MagmaCoreStake_1..3` tại Lõi Đỉnh trong Hang 3):** Kích hoạt bằng Hold AOE Búa → mở cổng ra Tiền Sảnh Đỉnh và đồng bộ qua `MagmaSealRelay`.
+- **3 Mini-Dungeon Hang Chính (`mountain_caves.tscn`, `480 × 320 m`, cấu trúc Hub & Vòng lặp 5–7 khoang):**
+  - Mỗi hang chính có **Sảnh Trung Tâm + 1 Checkpoint**, **2–3 cụm tuần tra + 1 Arena chính (bắt buộc) + 1 Arena Tinh Anh (nhánh phụ)**, và **Bệ Nâng Bánh Răng** nối tầng trên:
+    1. **Hang 1 (Hầm Mỏ Đá Cổ — 6 khoang):** Hub (`CP_Cave1_Hub`) → Nhánh Đông (`Arena_Mine1_Main` → dọn đá nứt giữa ray → phóng `Mine1_Minecart` mở `Mine1_ForgeLift` & cổng tắt `Mine1_EastShortcutGate`) + Nhánh Tây (`MountainHingedRamp_SE1` qua suối ngầm → `Arena_Mine1_Elite`) → Tầng trên ra Tầng 3.
+    2. **Hang 2 (Hang Pha Lê & Lõi Cộng Hưởng — 7 khoang):** Hub (`CP_Cave2_Hub`) với mạch **3 Trụ Pha Lê Phản Xạ** (`P1 -> P2 -> P3 -> CrystalReceiverPedestal`), trong đó tia sang P2 bị chặn bởi đá nứt `CrystalBeamBlocker` bên nhánh Tây (`Arena_Crystal_Main` + đường tắt cầu bản lề + `Arena_Crystal_Elite` + `Secret03`) → mở `CrystalCaveVaultGate` & `Crystal_ForgeLift` lên `ResonanceCore_Floor` (`CoreResStake_1..3` = Ấn Ký #2).
+    3. **Hang 3 (Hầm Mỏ Dung Nham Lõi Đỉnh — 6 khoang):** Vượt khe dung nham bằng `BasaltSteppingStone` → Hub (`CP_Cave3_Hub`) → Nhánh Đông (`Arena_Magma_Main` → hạ cầu bản lề `Magma_RailRamp` → phóng `Magma_Minecart` mở `Magma_ForgeLift` & cổng tắt) + Nhánh Tây (`MagmaCave_GunTarget` → `Arena_Magma_Elite`) → Tầng trên Lõi Đỉnh (`MagmaCoreStake_1..3` = Ấn Ký #3).
+- **4 Hang Phụ Nâng Cấp:**
+  - 3 Pocket Caves (`Pocket_Waterfall`, `Pocket_MidCliff`, `Pocket_Volcano`) mở rộng diện tích sàn ~25% và bổ sung `ArenaEncounter` canh giữ rương Bạc/Vàng.
+  - `Secret01` mở rộng khoang kho báu ~20% và bổ sung tuần tra bảo vệ.
+- **Mở Rộng Ngoài Trời (`mountain_region.tscn`, `260 × 368 m`):**
+  - Tầng 1 thêm `Arena01B_MineApproach` + đá nứt chắn trước sân Cửa Mỏ 1 và mở rộng tuyến ven thác.
+  - Tầng 3 thêm lối vòng `Tier3ShortcutGate` + `Bridge_QuarryToCrystal` nối thẳng Xưởng Đá → Sân Hang Pha Lê.
+  - Tầng 5 thay cầu qua `SongDungNham_Thuong` bằng chuỗi parkour `BasaltSteppingStone` + cột đổ `MountainTopplePillar_LavaShortcut` làm cầu tắt sau khi nhảy qua.

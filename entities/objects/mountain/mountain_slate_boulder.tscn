@@ -50,11 +50,11 @@ blend_shape_mode = 0
 height = 1.8
 radius = 1.15
 
-[node name="MountainSlateBoulder" type="StaticBody3D" unique_id=278027281]
+[node name="MountainSlateBoulder" type="StaticBody3D" unique_id=1878491654]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1374143823]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1478380884]
 mesh = SubResource("ArrayMesh_ujndb")
 
-[node name="Col" type="CollisionShape3D" parent="." unique_id=1700031878]
+[node name="Col" type="CollisionShape3D" parent="." unique_id=99466923]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CylinderShape3D_nkndu")

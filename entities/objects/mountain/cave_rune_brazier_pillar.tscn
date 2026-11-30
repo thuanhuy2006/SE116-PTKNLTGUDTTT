@@ -131,16 +131,16 @@ blend_shape_mode = 0
 height = 3.8
 radius = 0.62
 
-[node name="CaveRuneBrazierPillar" type="StaticBody3D" unique_id=1049269117]
+[node name="CaveRuneBrazierPillar" type="StaticBody3D" unique_id=608758487]
 
-[node name="BrazierPillar" type="MeshInstance3D" parent="." unique_id=2078462872]
+[node name="BrazierPillar" type="MeshInstance3D" parent="." unique_id=1894083137]
 mesh = SubResource("ArrayMesh_rh8rp")
 
-[node name="Col" type="CollisionShape3D" parent="." unique_id=2106256301]
+[node name="Col" type="CollisionShape3D" parent="." unique_id=2025744544]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
 shape = SubResource("CylinderShape3D_tatvg")
 
-[node name="BrazierLight" type="OmniLight3D" parent="." unique_id=123700775]
+[node name="BrazierLight" type="OmniLight3D" parent="." unique_id=276658372]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0)
 light_color = Color(1, 0.62, 0.22, 1)
 light_energy = 1.6

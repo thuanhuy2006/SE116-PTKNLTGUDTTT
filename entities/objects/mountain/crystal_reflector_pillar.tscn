@@ -127,21 +127,21 @@ radius = 1.05
 height = 2.2
 radius = 0.65
 
-[node name="CrystalReflectorPillar" type="StaticBody3D" unique_id=1356230255]
+[node name="CrystalReflectorPillar" type="StaticBody3D" unique_id=417711537]
 script = ExtResource("1_wayja")
 
-[node name="PedestalBase" type="MeshInstance3D" parent="." unique_id=958279173]
+[node name="PedestalBase" type="MeshInstance3D" parent="." unique_id=1824431682]
 mesh = SubResource("ArrayMesh_rujug")
 
-[node name="TurntablePivot" type="Node3D" parent="." unique_id=273133301]
+[node name="TurntablePivot" type="Node3D" parent="." unique_id=915818239]
 
-[node name="TurntableMesh" type="MeshInstance3D" parent="TurntablePivot" unique_id=958553839]
+[node name="TurntableMesh" type="MeshInstance3D" parent="TurntablePivot" unique_id=1593340002]
 mesh = SubResource("ArrayMesh_w5odt")
 
-[node name="BaseCol" type="CollisionShape3D" parent="." unique_id=1019928277]
+[node name="BaseCol" type="CollisionShape3D" parent="." unique_id=1445129942]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 shape = SubResource("CylinderShape3D_u2bya")
 
-[node name="CrystalCol" type="CollisionShape3D" parent="." unique_id=781700123]
+[node name="CrystalCol" type="CollisionShape3D" parent="." unique_id=376639450]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
 shape = SubResource("CylinderShape3D_tl2o1")

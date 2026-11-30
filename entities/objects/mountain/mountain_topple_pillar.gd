@@ -11,12 +11,14 @@ signal toppled
 @export var topple_angle_deg: float = -90.0
 @export var topple_duration: float = 0.65
 @export var announce_camera: bool = false
+@export var chasm_blocker_width: float = 0.0
 @export var hint_text: String = "Chân cột đã nứt – dùng Búa đập để đổ làm cầu!"
 
 var is_on: bool = false
 var _hint_cd: float = 0.0
 var _shaft_pivot: Node3D
 var _cracked_base: Node3D
+var _chasm_blocker: StaticBody3D
 
 
 func _ready() -> void:
@@ -24,9 +26,34 @@ func _ready() -> void:
 	_cracked_base = get_node_or_null("CrackedBase") as Node3D
 	if Engine.is_editor_hint():
 		return
+	_setup_chasm_blocker()
 	var sm := get_node_or_null("/root/SaveManager")
 	if sm != null and sm.has_method("is_cleared") and bool(sm.call("is_cleared", self)):
 		_apply_toppled(true)
+
+
+func _setup_chasm_blocker() -> void:
+	if chasm_blocker_width <= 0.0:
+		return
+	_chasm_blocker = get_node_or_null("ChasmBlocker") as StaticBody3D
+	if _chasm_blocker != null:
+		return
+	var sx := maxf(absf(scale.x), 0.1)
+	var sy := maxf(absf(scale.y), 0.1)
+	var sz := maxf(absf(scale.z), 0.1)
+	_chasm_blocker = StaticBody3D.new()
+	_chasm_blocker.name = "ChasmBlocker"
+	_chasm_blocker.collision_layer = 8
+	_chasm_blocker.collision_mask = 0
+	_chasm_blocker.add_to_group("bullet_pass_through")
+	_chasm_blocker.position = Vector3(0.0, 4.0 / sy, -3.0 / sz)
+	var cs := CollisionShape3D.new()
+	cs.name = "Col"
+	var box := BoxShape3D.new()
+	box.size = Vector3(chasm_blocker_width / sx, 16.0 / sy, 2.4 / sz)
+	cs.shape = box
+	_chasm_blocker.add_child(cs)
+	add_child(_chasm_blocker)
 
 
 func _process(delta: float) -> void:
@@ -36,6 +63,10 @@ func _process(delta: float) -> void:
 
 func can_highlight_part(_part_id: StringName) -> bool:
 	return not is_on
+
+
+func on_part_hammer_wave_hit(part_id: StringName, from: Vector3) -> void:
+	on_part_hit(part_id, from, true)
 
 
 func on_part_hit(_part_id: StringName, _from: Vector3, _from_echo: bool) -> void:
@@ -60,6 +91,10 @@ func _topple() -> void:
 
 func _apply_toppled(instant: bool) -> void:
 	is_on = true
+	if _chasm_blocker != null:
+		for c in _chasm_blocker.get_children():
+			if c is CollisionShape3D:
+				c.set_deferred("disabled", true)
 	if _cracked_base != null:
 		_cracked_base.remove_from_group("tail_hittable")
 		_cracked_base.remove_from_group("weapon_obstacle")

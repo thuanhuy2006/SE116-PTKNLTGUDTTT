@@ -125,29 +125,29 @@ blend_shape_mode = 0
 [sub_resource type="BoxShape3D" id="BoxShape3D_osu7c"]
 size = Vector3(1.5, 6.18, 1.5)
 
-[node name="MountainTopplePillar" type="Node3D" unique_id=940055366]
+[node name="MountainTopplePillar" type="Node3D" unique_id=847503041]
 script = ExtResource("1_flx2v")
 
-[node name="CrackedBase" type="StaticBody3D" parent="." unique_id=1283463420]
+[node name="CrackedBase" type="StaticBody3D" parent="." unique_id=1208083241]
 script = ExtResource("2_t7fqh")
 part_id = &"base"
 
-[node name="Mesh" type="MeshInstance3D" parent="CrackedBase" unique_id=449563067]
+[node name="Mesh" type="MeshInstance3D" parent="CrackedBase" unique_id=831653399]
 mesh = SubResource("ArrayMesh_ongr0")
 
-[node name="BaseCol" type="CollisionShape3D" parent="CrackedBase" unique_id=101309842]
+[node name="BaseCol" type="CollisionShape3D" parent="CrackedBase" unique_id=36968153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("BoxShape3D_2hwbs")
 
-[node name="ShaftPivot" type="Node3D" parent="." unique_id=533465437]
+[node name="ShaftPivot" type="Node3D" parent="." unique_id=369736132]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 0)
 
-[node name="PillarShaft" type="StaticBody3D" parent="ShaftPivot" unique_id=172242619]
+[node name="PillarShaft" type="StaticBody3D" parent="ShaftPivot" unique_id=596776887]
 
-[node name="Mesh" type="MeshInstance3D" parent="ShaftPivot/PillarShaft" unique_id=116273537]
+[node name="Mesh" type="MeshInstance3D" parent="ShaftPivot/PillarShaft" unique_id=544032308]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.02, 0)
 mesh = SubResource("ArrayMesh_0gb4h")
 
-[node name="ShaftCol" type="CollisionShape3D" parent="ShaftPivot/PillarShaft" unique_id=1761454939]
+[node name="ShaftCol" type="CollisionShape3D" parent="ShaftPivot/PillarShaft" unique_id=18197661]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
 shape = SubResource("BoxShape3D_osu7c")

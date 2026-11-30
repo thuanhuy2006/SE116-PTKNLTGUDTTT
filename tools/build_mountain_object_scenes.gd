@@ -15,6 +15,8 @@ const S_CRYSTAL_REFLECTOR := preload("res://entities/objects/mountain/crystal_re
 const S_CRYSTAL_RECEIVER := preload("res://entities/objects/mountain/crystal_receiver_pedestal.gd")
 const S_RUNE_GATE := preload("res://entities/objects/mountain/mountain_rune_gate.gd")
 const S_RESONANCE_STAKE := preload("res://entities/objects/mountain/mountain_resonance_stake.gd")
+const S_MINECART_PUZZLE := preload("res://entities/objects/mountain/mountain_minecart_puzzle.gd")
+const S_FORGE_LIFT := preload("res://entities/objects/mountain/mountain_forge_lift.gd")
 
 var _mats: Dictionary = {}
 
@@ -252,7 +254,9 @@ func _run() -> void:
 	_bake_cave_minecart_set()
 	_bake_cave_rune_brazier_pillar()
 	_bake_cave_stone_dais()
-	print("=== BAKED ALL 20 MOUNTAIN OBJECT SCENES ===")
+	_bake_mountain_minecart_puzzle()
+	_bake_mountain_forge_lift()
+	print("=== BAKED ALL 22 MOUNTAIN OBJECT SCENES ===")
 	quit(0)
 
 
@@ -281,7 +285,11 @@ func _bake_hinged_ramp() -> void:
 	root.add_child(base)
 	base.owner = root
 	_add_mesh(base, "Mesh", m["HingeBase"], root)
-	_add_box_col(base, "BaseCol", Vector3(0.0, 0.52, 2.9), Vector3(4.2, 1.04, 1.1), root)
+	_add_box_col(base, "PierLCol", Vector3(-1.75, 0.52, 2.9), Vector3(0.65, 1.04, 1.1), root)
+	_add_box_col(base, "PierRCol", Vector3(1.75, 0.52, 2.9), Vector3(0.65, 1.04, 1.1), root)
+	_add_box_col(base, "BaseSillCol", Vector3(0.0, 0.26, 2.9), Vector3(2.9, 0.52, 1.1), root)
+	var entry_slope := _add_box_col(base, "EntrySlopeCol", Vector3(0.0, 0.48, 3.85), Vector3(2.9, 0.22, 1.8), root)
+	entry_slope.rotation_degrees.x = 32.0
 
 	var pivot := Node3D.new()
 	pivot.name = "RampPivot"
@@ -297,6 +305,8 @@ func _bake_hinged_ramp() -> void:
 	_add_box_col(deck, "DeckCol", Vector3(0.0, 0.14, -3.15), Vector3(3.45, 0.36, 6.2), root)
 	_add_box_col(deck, "CurbL", Vector3(-1.58, 0.34, -3.15), Vector3(0.32, 0.36, 6.1), root)
 	_add_box_col(deck, "CurbR", Vector3(1.58, 0.34, -3.15), Vector3(0.32, 0.36, 6.1), root)
+	var exit_slope := _add_box_col(deck, "ExitSlopeCol", Vector3(0.0, -0.34, -6.95), Vector3(2.9, 0.22, 1.8), root)
+	exit_slope.rotation_degrees.x = -32.0
 
 	var wedge := StaticBody3D.new()
 	wedge.name = "CrackedWedge"
@@ -565,7 +575,7 @@ func _bake_cave_wooden_walkway() -> void:
 	var root := StaticBody3D.new()
 	root.name = "CaveWoodenWalkway"
 	_add_mesh(root, "WalkwayMesh", m["WalkwayMesh"], root)
-	_add_box_col(root, "DeckCol", Vector3(0.0, 0.12, 0.0), Vector3(3.1, 0.26, 6.0), root)
+	_add_box_col(root, "DeckCol", Vector3(0.0, 0.05, 0.0), Vector3(3.1, 0.14, 6.0), root)
 	_add_box_col(root, "RailLCol", Vector3(-1.58, 0.55, 0.0), Vector3(0.16, 0.7, 6.0), root)
 	_add_box_col(root, "RailRCol", Vector3(1.58, 0.55, 0.0), Vector3(0.16, 0.7, 6.0), root)
 	_save_scene(root, "cave_wooden_walkway")
@@ -613,3 +623,92 @@ func _bake_cave_stone_dais() -> void:
 	_add_mesh(root, "StoneDais", m["StoneDais"], root)
 	_add_cyl_col(root, "DaisCol", Vector3(0.0, 0.05, 0.0), 3.55, 0.10, root)
 	_save_scene(root, "cave_stone_dais")
+
+
+func _bake_mountain_minecart_puzzle() -> void:
+	var m := _load_glb_meshes("mountain_minecart_puzzle")
+	var root := Node3D.new()
+	root.name = "MountainMinecartPuzzle"
+	root.set_script(S_MINECART_PUZZLE)
+
+	_add_mesh(root, "RailTrack", m["RailTrack"], root)
+
+	var cart_pivot := Node3D.new()
+	cart_pivot.name = "CartPivot"
+	root.add_child(cart_pivot)
+	cart_pivot.owner = root
+
+	var cart_body := StaticBody3D.new()
+	cart_body.name = "CartHitBody"
+	cart_body.set_script(S_HIT_PART)
+	cart_body.set("part_id", &"cart")
+	cart_pivot.add_child(cart_body)
+	cart_body.owner = root
+	_add_mesh(cart_body, "CartMesh", m["CartBody"], root, Vector3(0.0, 0.0, -3.5))
+	_add_box_col(cart_body, "CartCol", Vector3(0.0, 0.68, 0.0), Vector3(1.65, 1.32, 2.35), root)
+
+	var end_dock := StaticBody3D.new()
+	end_dock.name = "EndDock"
+	end_dock.position = Vector3(0.0, 0.0, -8.85)
+	root.add_child(end_dock)
+	end_dock.owner = root
+	_add_mesh(end_dock, "DockMesh", m["EndDock"], root, Vector3(0.0, 0.0, 4.2))
+	_add_box_col(end_dock, "DockCol", Vector3(0.0, 0.68, 0.0), Vector3(2.20, 1.36, 1.36), root)
+	var dlight := OmniLight3D.new()
+	dlight.name = "DockLight"
+	dlight.position = Vector3(0.0, 1.65, 0.0)
+	dlight.omni_range = 7.0
+	dlight.light_color = Color(1.0, 0.56, 0.16)
+	dlight.light_energy = 0.75
+	end_dock.add_child(dlight)
+	dlight.owner = root
+
+	_save_scene(root, "mountain_minecart_puzzle")
+
+
+func _bake_mountain_forge_lift() -> void:
+	var m := _load_glb_meshes("mountain_forge_lift")
+	var root := Node3D.new()
+	root.name = "MountainForgeLift"
+	root.set_script(S_FORGE_LIFT)
+
+	var base := StaticBody3D.new()
+	base.name = "BaseFrame"
+	root.add_child(base)
+	base.owner = root
+	_add_mesh(base, "Mesh", m["BaseFrame"], root)
+	_add_box_col(base, "ColPillarL", Vector3(-1.65, 1.62, -1.94), Vector3(0.66, 3.24, 0.36), root)
+	_add_box_col(base, "ColPillarR", Vector3(1.65, 1.62, -1.94), Vector3(0.66, 3.24, 0.36), root)
+
+	var plat := AnimatableBody3D.new()
+	plat.name = "PlatformBody"
+	plat.sync_to_physics = true
+	root.add_child(plat)
+	plat.owner = root
+	_add_mesh(plat, "Mesh", m["PlatformDeck"], root)
+	_add_box_col(plat, "DeckCol", Vector3(0.0, 0.21, -0.08), Vector3(3.34, 0.42, 3.50), root)
+
+	var gear_l := Node3D.new()
+	gear_l.name = "GearPivotL"
+	gear_l.position = Vector3(-1.65, 1.45, -1.42)
+	root.add_child(gear_l)
+	gear_l.owner = root
+	_add_mesh(gear_l, "Mesh", m["GearLeft"], root, Vector3(1.65, -1.45, 1.42))
+
+	var gear_r := Node3D.new()
+	gear_r.name = "GearPivotR"
+	gear_r.position = Vector3(1.65, 1.45, -1.42)
+	root.add_child(gear_r)
+	gear_r.owner = root
+	_add_mesh(gear_r, "Mesh", m["GearRight"], root, Vector3(-1.65, -1.45, 1.42))
+
+	var light := OmniLight3D.new()
+	light.name = "StatusLight"
+	light.position = Vector3(0.0, 2.65, -1.65)
+	light.omni_range = 8.5
+	light.light_color = Color(1.0, 0.45, 0.14)
+	light.light_energy = 0.85
+	root.add_child(light)
+	light.owner = root
+
+	_save_scene(root, "mountain_forge_lift")

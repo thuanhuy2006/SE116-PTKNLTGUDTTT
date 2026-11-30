@@ -159,7 +159,7 @@
 
 ## 4. Núi Đá (`entities/objects/mountain/`)
 
-> Bộ 15 vật thể kiến trúc, đá bazan, Hang Pha Lê, Vòm Cửa Hang và cơ quan giải đố Búa của Map 4 (`mountain_region`), dựng từ Blender 5.2 + texture CC0 `assets/textures/mountain/`.
+> Bộ 22 vật thể kiến trúc, đá bazan, Hang Pha Lê, Vòm Cửa Hang và cơ quan giải đố Búa của Map 4 (`mountain_region`), dựng từ Blender 5.2 + texture CC0 `assets/textures/mountain/`.
 
 | Tên scene | Đường dẫn | Kích thước (X×Y×Z m) | Va chạm | Nguồn gốc | Ghi chú |
 |---|---|---|---|---|---|
@@ -183,3 +183,5 @@
 | `cave_minecart_set` | `entities/objects/mountain/cave_minecart_set.tscn` | 1.72 × 1.25 × 5.00 | Có | `.blend/.glb` + solid | Đường ray sắt & xe goòng mỏ chở quặng tinh thể phát sáng (ray không cản chân) |
 | `cave_rune_brazier_pillar` | `entities/objects/mountain/cave_rune_brazier_pillar.tscn` | 1.36 × 3.82 × 1.36 | Có | `.blend/.glb` + CC0 tex | Cột đá bát giác thánh điện khắc cổ ngữ cyan + chậu lư lửa đồng trên đỉnh |
 | `cave_stone_dais` | `entities/objects/mountain/cave_stone_dais.tscn` | 7.20 × 0.14 × 7.20 | Có | `.blend/.glb` + CC0 tex | Bệ đá bát giác cổ ngữ 2 tầng thấp đi bộ lên êm để đặt rương hoặc cọc cộng hưởng |
+| `mountain_minecart_puzzle` | `entities/objects/mountain/mountain_minecart_puzzle.tscn` | 2.20 × 1.56 × 10.00 | Có | `.blend/.glb` + CC0 tex | Xe goòng chiến mũi đồng đập Búa phóng dọc ray vào ụ chốt `EndDock` (`MountainMinecartPuzzle`) |
+| `mountain_forge_lift` | `entities/objects/mountain/mountain_forge_lift.tscn` | 4.12 × 3.30 × 4.17 | Có | `.blend/.glb` + CC0 tex | Bệ nâng bánh răng lò rèn 2 chiều có cặp bánh răng đồng phía Bắc & tự gọi thang (`MountainForgeLift`) |

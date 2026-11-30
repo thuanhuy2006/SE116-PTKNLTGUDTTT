@@ -1,419 +1,294 @@
 class_name MountainLayout
 extends RefCounted
 
-## Bố cục Map 4 v3: Mặt cắt Nam -> Núi Giữa -> Thung Lũng Sông Xanh & Thác -> Dãy Núi Cao Phía Bắc.
-## - Chân núi Nam (h=1..3, y=3..7m) -> Núi Giữa (h=5..6, y=11..13m) -> Thung Lũng Sông & Hang Dưới (h=2, y=5m)
-## - Cầu gỗ-đá Desert (desert_log_bridge) bắc ngang khe vực & sông nối Tây <-> Núi Giữa <-> Núi Bắc & Đông
-## - Dãy Núi Cao Phía Bắc (playable h=10..11, y=21..23m; chóp & vách cao h=28..38, y=57..77m) với 3 cửa hang lớn đục thẳng vào vách & Đỉnh Lò Rèn (y=29m).
+## Bố cục Map 4 v6 — Dãy Núi Leo Tầng Mở Rộng (260m x 368m, y = 3m -> 75m, đỉnh 102m):
+## - Khung 260m x 368m (`OX=-130, OZ=-184, FW=521, FD=737`).
+## - Tầng 1 thêm tuyến khai đá & Arena01B_MineApproach trước cửa Mỏ 1.
+## - Tầng 3 thêm lối vòng 1 chiều từ Xưởng Đá (Ấn Ký #1) qua `Bridge_QuarryToCrystal` sang Sân Hang Pha Lê.
+## - Tầng 5 thêm chặng parkour `BasaltSteppingStone` qua Sông Dung Nham Thượng + Cột Đá Đổ tắt.
+## - Tầng 7 Đỉnh Núi: Đại Cổng `GrandCalderaGate` yêu cầu đủ 3 Ấn Ký Lò Rèn.
 ## Công thức độ cao mặt đất: y = 2h + 1.0.
 
-const OX := -144.0
-const OZ := -112.0
-const VW := 184
-const VD := 112
+const OX := -130.0
+const OZ := -184.0
+const VW := 130
+const VD := 184
 const CELL := 2.0
 const FS := 0.5
 const FINE := 4
-const FW := 737 # VW * FINE + 1
-const FD := 449 # VD * FINE + 1
+const FW := 521 # VW * FINE + 1
+const FD := 737 # VD * FINE + 1
 const BASE_LEVEL := -2
 const VOID_Y := -4.0
 
-const SPAWN := Vector3(-104.0, 3.0, 56.0)
-const GRAND_GATE_POS := Vector3(123.0, 25.0, -26.0)
-const CITADEL_POS := Vector3(189.0, 29.0, -61.0)
-const BOSS_PORTAL_POS := Vector3(188.0, 29.0, -40.0)
+const SPAWN := Vector3(0.0, 3.0, 160.0)
+const GRAND_GATE_POS := Vector3(6.0, 69.0, -144.0)
+const CITADEL_POS := Vector3(70.0, 75.0, -162.0)
+const BOSS_PORTAL_POS := Vector3(70.0, 75.0, -146.0)
 
-## Đa giác đất liền bao quanh toàn bộ vùng núi
+## Đa giác đất liền dãy núi Nam -> Bắc (260m x 368m)
 const LAND := [
-	[-136, 98], [-115, 102], [-70, 102], [-25, 98], [20, 96], [68, 92], [118, 78], [166, 64], [204, 34],
-	[220, -10], [222, -68], [208, -98], [156, -104], [96, -104], [32, -104], [-34, -104], [-96, -102], [-134, -92],
-	[-140, -56], [-138, -12], [-140, 34], [-138, 72]
+	[-78, 174], [-34, 178], [22, 178], [76, 172],
+	[98, 138], [114, 84], [122, 20], [122, -52], [120, -126], [114, -172],
+	[78, -180], [16, -180], [-52, -178], [-98, -166],
+	[-114, -120], [-120, -52], [-118, 20], [-108, 88], [-90, 142]
 ]
 
-## Các khu vực chính: [tên, h, tâm x, tâm z, bán kính x, bán kính z, seed gồ ghề]
+## Các bãi chính ngoài trời: [tên, h, tâm x, tâm z, bán kính x, bán kính z, seed]
 const ZONES := [
-	# 1. Chân núi phía Nam (h = 1..3, y = 3..7m)
-	["TramThoRen_Hub", 1, -96, 56, 24, 20, 101],
-	["TramThoRen_NorthLanding", 1, -90, 36, 10, 6, 102],
-	["TramThoRen_EastLanding", 1, -68, 56, 10, 8, 103],
-	["Secret01_Approach", 2, -62, 70, 9, 7, 104],
-	["Secret01_Vault", 2, -62, 86, 10, 11, 105],
-	["WestClimb_MidLanding", 2, -90, 26, 9, 4, 106],
+	# Tầng 0: Trạm Khởi Đầu Chân Núi Nam (h=1..2, y=3..5m)
+	["TramThoRen_Hub", 1, 0, 152, 24, 17, 101],
+	["Secret01_Approach", 2, 32, 150, 7.0, 5.5, 104],
 
-	["HemCauSap", 2, -42, 56, 20, 14, 301],
-	["HemCauSap_EastLip", 2, -24, 56, 6, 8, 302],
-	["XuongDa_WestLip", 2, -10, 56, 8, 8, 303],
-	["XuongDaBanLe", 3, 16, 54, 22, 15, 304],
-	["Secret02_Landing", 3, 46, 54, 8, 8, 305],
-	["Secret02_Island", 3, 62, 54, 8, 8, 306],
-	["MidSE_Switchback", 5, 12, 32, 12, 8, 307],
+	# Tầng 1: Cao Nguyên Thông Xanh, Tuyến Thác & Bãi Khai Đá Đông (h=3..7, y=7..15m)
+	["LowerSwitchback_West", 3, -26, 118, 10, 7.5, 106],
+	["CaoNguyenThongXanh", 6, -16, 88, 15, 12.5, 201],
+	["LowerRiver_WestBank", 6, -44, 78, 7.5, 6.5, 202],
+	["Waterfall_Overlook", 6, -45.5, 58, 9.5, 6.5, 203],
+	["LowerBridge_EastBank", 6, 8, 84, 7.5, 6.5, 205],
+	["EastQuarry_Approach", 6, 22, 82, 13.5, 10.5, 207],
+	["SanCuaMo1", 7, 24, 60, 12.5, 8.0, 206],
 
-	# 2. Núi Giữa - Cao Nguyên Trung Tâm (h = 4..6, y = 9..13m)
-	["MoDaBacThang", 4, -86, 10, 20, 13, 201],
-	["MoDa_ChasmSouthLip", 4, -88, -8, 10, 4, 202],
-	["WestBridge_Lip", 5, -67, 14, 7, 7, 203],
-	["NuiGiua_WestLip", 5, -47, 14, 7, 8, 204],
-	["NuiGiua_CentralMesa", 6, -20, 14, 20, 12, 205],
-	["NuiGiua_NorthStep", 4, -6, 1, 6, 4, 206],
-	["EastBridge_Landing", 6, 18, 8, 8, 9, 207],
+	# Tầng 3: Cao Nguyên Giữa Núi, Xưởng Đá & Cầu Vòng Pha Lê (h=14..18, y=29..37m)
+	["CaoNguyenGiuaNui", 14, -18, -2, 17.5, 12.5, 301],
+	["MidBridge_WestLip", 14, 3, -5, 5.5, 5.5, 302],
+	["MidBridge_EastLip", 14, 22, -5, 5.5, 5.5, 303],
+	["XuongDaBanLe", 15, 40, -5, 16.5, 12.5, 304],
+	["Secret02_Landing", 15, 60, -5, 6.5, 6.0, 305],
+	["Secret02_Island", 15, 78, -5, 8.5, 8.0, 306],
+	["PocketMidCliff_Approach", 15, -44, -14, 7.5, 6.0, 307],
+	["SanHangPhaLe", 17, -14, -36, 14.5, 8.5, 308],
+	["CuaHangPhaLe_Landing", 18, -14, -45.5, 6.5, 4.5, 309],
 
-	# 3. Thung Lũng Sông Xanh Ở Giữa (h = 2, y = 5.0m; lòng sông h = 0, y = 1.0m)
-	["ThungLung_WestFloor", 2, -56, -4, 11, 9, 410],
-	["ThungLung_MidFloor", 2, -14, -11, 22, 11, 411],
-	["ThungLung_NorthBank", 2, -5, -26, 17, 9, 412],
-	["ThungLung_EastStepA", 4, 11, -20, 4, 6, 413],
-	["ThungLung_EastStepB", 6, 20, -20, 4, 6, 414],
-	["RiverGorgeCave_Floor", 2, -6, -44, 10, 9, 415],
-	["RiverGorgeCave_DeepFloor", 2, -24, -44, 9.5, 8.5, 416],
+	# Tầng 5: Sông Dung Nham Parkour & Cánh Đồng Thiên Thạch (h=25..29, y=51..59m)
+	["AlpineExit_Terrace", 25, 53, -96, 11, 8, 501],
+	["LavaParkour_EastBank", 27, 52, -112, 8.5, 7.5, 506],
+	["PocketVolcano_Approach", 27, 61, -112, 6.0, 5.5, 507],
+	["CanhDongThienThach", 27, 12, -112, 16, 12, 502],
+	["MagmaMine_Approach", 29, -30, -120, 10.5, 7.5, 505],
 
-	# 4. Dãy Núi Cao Phía Bắc & Tây Bắc (bãi chân dốc h = 4..8, sườn & hang cao h = 10..11, y = 21..23m; vách & đỉnh cao 57..77m)
-	["MoDa_ChasmNorthLip", 4, -86, -26, 10, 4.5, 208],
-	["NW_Switchback1", 6, -105, -29.5, 6, 5, 216],
-	["NW_Switchback2", 8, -104, -45, 6.5, 5.5, 217],
-	["SanNuiBac_West", 6, -31.5, -25, 7.5, 7, 209],
-	["NorthClimb_Mid", 8, -49, -32, 6.5, 11, 218],
-	["SanHangPhaLe", 10, -75, -45, 17.5, 10, 210],
-	["HangPhaLe_Floor", 10, -82, -68, 15, 13, 211],
-	["HangPhaLe_VaultFloor", 10, -82, -84, 10, 7, 220],
-	["ResonanceCore_Floor", 11, -44, -67, 18, 13, 212],
-	["Secret03_CrystalNiche", 11, -46, -85.5, 7.5, 6.5, 213],
-	["CoreExit_Balcony", 11, -14, -62, 13, 9, 214],
-	["NorthHigh_Link", 11, 12, -55, 16, 9, 215],
-	["NorthEast_Step", 9, 24, -36, 7, 5, 219],
-
-	# 5. Cao Nguyên Phía Đông & Cánh Đồng Thiên Thạch (h = 7..9, y = 15..19m)
-	["CaoNguyenHoiTu", 7, 26, -12, 15, 14, 401],
-	["CaoNguyenTrungDong", 7, 48, -14, 22, 18, 402],
-	["CanhDongThienThach", 9, 86, -16, 18, 20, 501],
-	["EastCliffCave_Floor", 9, 84, -48, 12, 10, 502],
-	["EastCliffCave_DeepFloor", 9, 66, -66, 10.5, 9, 503],
-
-	# 6. Đỉnh Núi Lửa & Đại Lò Rèn Nham Thạch (h = 11..14, y = 23..29m) & Hẻm Dung Nham Phía Nam (h = 4..9, y = 9..19m)
-	["MidSummit_Landing", 11, 110, -26, 8, 11, 601],
-	["TienSanhLoRen", 12, 122, -26, 9, 12, 602],
-	["DauTruongLoRen", 12, 144, -32, 18, 18, 603],
-	["ForgeBridge_EastLanding", 12, 174, -36, 4, 6, 607],
-	["NenDaiLoRen", 14, 194, -44, 18, 18, 604],
-	["VucDungNham_Dong", 9, 210, -28, 12, 16, 608],
-	["VucDungNham_Thuong", 9, 166, -4, 18, 12, 605],
-	["ThungLungDungNham_Nam", 4, 134, 40, 20, 22, 606],
+	# Tầng 7: Đỉnh Núi, Đại Cổng 3 Ấn Ký, Đại Lò Rèn & Cổng Boss (h=34..37, y=69..75m)
+	["TienSanhLoRen", 34, -2, -144, 13, 9.0, 601],
+	["DauTruongLoRen", 35, 26, -146, 14, 12.5, 602],
+	["ForgeBridge_EastLanding", 35, 54, -146, 5.5, 6.0, 603],
+	["NenDaiLoRen", 37, 70, -154, 17, 14.5, 604],
+	["VucDungNham_Thuong", 26, 86, -116, 16, 14, 605],
+	["VucDungNham_Trung", 26, 90, -76, 14, 16, 606],
+	["VucDungNham_HaLuu", 15, 94, -10, 14, 26, 607],
 ]
 
-## Hệ thống hang khoét sâu vào Dãy Núi Cao Phía Bắc & Tây Nam (có CaveRoofFader tự mờ mái)
-const ENCLOSURES := [
-	{
-		"id": "HangPhaLe",
-		"floor_center": Vector2(-82.0, -68.0),
-		"inner_rx": 12.0,
-		"inner_rz": 11.0,
-		"wall_thick": 5.0,
-		"h_floor": 10,
-		"h_wall": 24,
-		"mouths": [
-			{"dir": "S", "center": Vector2(-82.0, -56.5), "width": 6.6},
-			{"dir": "E", "center": Vector2(-70.0, -67.0), "width": 5.4},
-			{"dir": "N", "center": Vector2(-82.0, -78.5), "width": 5.2},
-		],
-	},
-	{
-		"id": "HangPhaLe_Vault",
-		"floor_center": Vector2(-82.0, -84.0),
-		"inner_rx": 8.5,
-		"inner_rz": 6.0,
-		"wall_thick": 4.5,
-		"h_floor": 10,
-		"h_wall": 24,
-		"mouths": [
-			{"dir": "S", "center": Vector2(-82.0, -77.5), "width": 5.2},
-		],
-	},
-	{
-		"id": "ResonanceCore",
-		"floor_center": Vector2(-44.0, -67.0),
-		"inner_rx": 16.0,
-		"inner_rz": 11.0,
-		"wall_thick": 5.0,
-		"h_floor": 11,
-		"h_wall": 26,
-		"mouths": [
-			{"dir": "W", "center": Vector2(-60.0, -67.0), "width": 5.4},
-			{"dir": "E", "center": Vector2(-28.0, -64.5), "width": 6.4},
-			{"dir": "N", "center": Vector2(-46.0, -77.5), "width": 5.0},
-		],
-	},
-	{
-		"id": "Secret03_HammerAndSwordCrystalNiche",
-		"floor_center": Vector2(-46.0, -85.5),
-		"inner_rx": 6.5,
-		"inner_rz": 6.0,
-		"wall_thick": 4.2,
-		"h_floor": 11,
-		"h_wall": 26,
-		"mouths": [
-			{"dir": "S", "center": Vector2(-46.0, -78.5), "width": 5.0},
-		],
-	},
-	{
-		"id": "RiverGorgeCave",
-		"floor_center": Vector2(-6.0, -44.0),
-		"inner_rx": 9.0,
-		"inner_rz": 8.0,
-		"wall_thick": 4.5,
-		"h_floor": 2,
-		"h_wall": 17,
-		"mouths": [
-			{"dir": "S", "center": Vector2(-6.0, -35.5), "width": 5.8},
-			{"dir": "W", "center": Vector2(-15.0, -44.0), "width": 5.4},
-		],
-	},
-	{
-		"id": "RiverGorgeCave_Deep",
-		"floor_center": Vector2(-24.0, -44.0),
-		"inner_rx": 8.5,
-		"inner_rz": 7.5,
-		"wall_thick": 4.5,
-		"h_floor": 2,
-		"h_wall": 17,
-		"mouths": [
-			{"dir": "E", "center": Vector2(-15.5, -44.0), "width": 5.4},
-		],
-	},
-	{
-		"id": "Secret01_HammerAndFanForgeVault",
-		"floor_center": Vector2(-62.0, 86.0),
-		"inner_rx": 8.0,
-		"inner_rz": 9.5,
-		"wall_thick": 4.0,
-		"h_floor": 2,
-		"h_wall": 6,
-		"mouths": [
-			{"dir": "N", "center": Vector2(-62.0, 76.5), "width": 5.6},
-		],
-	},
-	{
-		"id": "EastCliffCave",
-		"floor_center": Vector2(84.0, -48.0),
-		"inner_rx": 9.5,
-		"inner_rz": 8.5,
-		"wall_thick": 4.5,
-		"h_floor": 9,
-		"h_wall": 26,
-		"mouths": [
-			{"dir": "S", "center": Vector2(84.0, -39.0), "width": 5.8},
-			{"dir": "N", "center": Vector2(84.0, -56.5), "width": 5.6},
-		],
-	},
-	{
-		"id": "EastCliffCave_Deep",
-		"floor_center": Vector2(66.0, -66.0),
-		"inner_rx": 9.5,
-		"inner_rz": 8.0,
-		"wall_thick": 4.5,
-		"h_floor": 9,
-		"h_wall": 26,
-		"mouths": [
-			{"dir": "E", "center": Vector2(75.5, -66.0), "width": 5.6},
-		],
-	},
+const ENCLOSURES := []
+
+## Sườn & Vai Núi giữa các tầng
+const MID_RIDGES := [
+	[-50, 132, 20, 18, 10, 801],
+	[48, 118, 20, 20, 11, 802],
+	[-78, 86, 20, 24, 15, 803],
+	[78, 64, 20, 26, 17, 804],
+	[-86, 16, 20, 28, 22, 805],
+	[88, 20, 20, 24, 21, 806],
 ]
 
-## Dãy chóp núi cao rìa Bắc (h = 28..38 -> cao 57m..77m!) + bậc vai núi (45..51m) + vách thác đổ (31m)
+## 3 Băng Vách Núi Ngang ĐẶC NGUYÊN KHỐI (chắn giữa các tầng ngoài trời, buộc đi qua Hang) & Đỉnh Núi (~49..102m)
 const RIDGE_BLOBS := [
-	[-128, -56, 14, 28, 28, 701],
-	[-106, -90, 28, 16, 30, 702],
-	[-44, -95, 36, 15, 32, 703],
-	[22, -92, 38, 16, 34, 704],
-	[92, -88, 38, 18, 36, 705],
-	[168, -86, 40, 18, 38, 706],
-	[-114, -76, 16, 12, 22, 711],
-	[28, -74, 26, 12, 23, 712],
-	[118, -68, 28, 14, 25, 713],
-	[10, -36, 9, 7, 15, 709], # Vách đá cao trên đầu Thác Núi Bắc (y=31m)
-	[206, -78, 16, 22, 36, 707], # Vai miệng Núi Lửa Đông Bắc
-	[208, 6, 14, 18, 18, 714],  # Vách núi lửa phía Đông hẻm trên
-	[168, 32, 16, 18, 14, 715],  # Vách Đông hẻm dung nham hạ lưu
-	[108, 36, 18, 16, 12, 716],  # Vách Tây chắn vùng xanh Đông Nam với thung lũng dung nham
+	# Băng Vách 1 (z ≈ +22..+50, h=21..24) — chắn giữa Tầng 1 và Tầng 3
+	[-76, 36, 26, 15, 21, 701],
+	[-36, 34, 20, 13, 22, 702],
+	[18, 36, 30, 15, 23, 715],
+	[0, 22, 20, 11, 22, 716],
+	[72, 38, 26, 15, 23, 703],
+	[-16, 48, 11, 8, 16, 709],
+
+	# Vai Núi Tầng 3
+	[-88, -28, 22, 24, 27, 704],
+	[88, -34, 20, 24, 25, 705],
+
+	# Băng Vách 2 (z ≈ -56..-90, h=33..38) — chắn giữa Tầng 3 và Tầng 5
+	[-82, -68, 24, 22, 34, 706],
+	[-26, -62, 32, 13, 34, 717],
+	[14, -80, 22, 13, 36, 718],
+	[52, -62, 28, 16, 33, 707],
+	[-16, -80, 18, 13, 35, 708],
+
+	# Băng Vách 3 & Chóp Đỉnh Núi (z ≈ -132..-176, h=42..50)
+	[-86, -134, 24, 24, 42, 710],
+	[-42, -146, 22, 13, 43, 719],
+	[-58, -160, 32, 16, 46, 711],
+	[0, -166, 36, 14, 48, 712],
+	[72, -170, 36, 12, 50, 713],
+	[106, -138, 14, 24, 44, 714],
 ]
 
-## Cầu gỗ-đá map desert_region_v3 (`desert_log_bridge.tscn`): [tên, x0, z0, x1, z1, bề_rộng, h_bờ]
+## 4 Cầu Gỗ-Đá (`desert_log_bridge.tscn`) — bỏ Bridge_QuarryToCrystal (đường tắt ngắn), giữ 4 cầu chính
 const BRIDGES := [
-	["Bridge_WestToMid", -64.0, 14.0, -50.0, 14.0, 4.2, 5],
-	["Bridge_MidToNorth", -28.0, 1.0, -28.0, -17.0, 4.4, 6],
-	["Bridge_MidToEast", -2.0, 8.0, 14.0, 8.0, 4.2, 6],
-	["Bridge_RiverFloor", -20.0, -8.0, -20.0, -20.0, 3.8, 2],
-	["Bridge_ForgeChasm", 159.0, -36.0, 173.0, -36.0, 4.6, 12],
+	["Bridge_LowerCreek", -25.5, 83.0, -40.5, 79.0, 4.0, 6],
+	["Bridge_LowerGorge", -5.5, 86.0, 7.5, 84.0, 4.2, 6],
+	["Bridge_MidPlateau", 5.0, -5.0, 20.0, -5.0, 4.4, 14],
+	["Bridge_ForgeChasm", 38.0, -146.0, 53.0, -146.0, 4.6, 35],
 ]
 
-## Vòm Cửa Hang Đá Cổ [x, z, rot_y_deg] (5 cửa hang: 3 trên Dãy Núi Bắc, 1 hang dưới thung lũng, 1 hang phụ Tây Nam)
+## 10 Cổng Hang Chuyển Scene Hai Chiều (`MountainCavePortal` <-> `res://levels/mountain/mountain_caves.tscn`)
+const EXTERIOR_CAVE_PORTALS := [
+	["Portal_Mine1_South", 24.0, 54.5, 0.0, "CavePortal_Mine1_South", "Vào Hầm Mỏ Đá Cổ...", Color(1.0, 0.82, 0.52, 1.0), 180.0],
+	["Portal_Mine1_North", -20.0, 7.5, 180.0, "CavePortal_Mine1_North", "Quay lại Hầm Mỏ Đá Cổ...", Color(1.0, 0.82, 0.52, 1.0), 0.0],
+	["Portal_Crystal2_South", -14.0, -46.5, 0.0, "CavePortal_Crystal2_South", "Bước vào Hang Pha Lê...", Color(0.45, 0.92, 1.0, 1.0), 180.0],
+	["Portal_Crystal2_East", 45.5, -96.0, 90.0, "CavePortal_Crystal2_East", "Quay lại Lõi Cộng Hưởng...", Color(0.45, 0.92, 1.0, 1.0), -90.0],
+	["Portal_Magma3_South", -30.0, -125.0, 0.0, "CavePortal_Magma3_South", "Tiến vào Hầm Mỏ Dung Nham...", Color(1.0, 0.52, 0.20, 1.0), 180.0],
+	["Portal_Magma3_East", -12.0, -144.0, 90.0, "CavePortal_Magma3_East", "Quay lại Hầm Mỏ Dung Nham...", Color(1.0, 0.52, 0.20, 1.0), -90.0],
+	["Portal_Secret01", 37.5, 150.0, -90.0, "CavePortal_Secret01", "Vào Hầm Thợ Rèn Bí Ẩn...", Color(1.0, 0.78, 0.38, 1.0), 90.0],
+	["Portal_PocketWaterfall", -52.0, 58.0, 90.0, "CavePortal_PocketWaterfall", "Vào Hang Thác Nước...", Color(0.48, 0.95, 0.98, 1.0), -90.0],
+	["Portal_PocketMidCliff", -48.5, -14.0, 90.0, "CavePortal_PocketMidCliff", "Vào Hang Vách Giữa...", Color(0.55, 0.88, 1.0, 1.0), -90.0],
+	["Portal_PocketVolcano", 64.5, -112.0, -90.0, "CavePortal_PocketVolcano", "Vào Hang Sườn Núi Lửa...", Color(1.0, 0.50, 0.22, 1.0), 90.0],
+]
+
+## Vòm Cửa Hang Đá Cổ [x, z, rot_y_deg] (khớp 1-1 với 10 EXTERIOR_CAVE_PORTALS)
 const CAVE_ARCHES := [
-	[-82.0, -56.0, 180.0], # Cửa Hang Pha Lê chính (Núi Bắc Tây)
-	[-27.5, -64.5, -90.0], # Cửa ra phía Đông của Hang Lõi Cộng Hưởng
-	[-6.0, -35.2, 180.0],  # Cửa Hang Thung Lũng Sông dưới vách Núi Bắc!
-	[-62.0, 75.0, 0.0],    # Cửa Hang Phụ Tây Nam Secret 01
-	[84.0, -38.8, 180.0],  # Cửa Hang Vách Đông
+	[24.0, 54.5, 180.0],
+	[-20.0, 7.5, 0.0],
+	[-14.0, -46.5, 180.0],
+	[45.5, -96.0, -90.0],
+	[-30.0, -125.0, 180.0],
+	[-12.0, -144.0, -90.0],
+	[37.5, 150.0, 90.0],
+	[-52.0, 58.0, -90.0],
+	[-48.5, -14.0, -90.0],
+	[64.5, -112.0, 90.0],
 ]
 
-## Sông Núi Xanh chảy sâu dưới hẻm vực giữa Núi Giữa & Dãy Núi Bắc: [tên, h_bed, h_bank, bề_rộng, pts]
+## Sông Núi Xanh tầng thấp
 const FRESH_RIVERS := [
-	["SongNuiXanh", 0, 2, 8.5, [[7.2, -29.9], [4, -27], [-4, -20], [-20, -14], [-34, -10], [-52, -4], [-57, 14], [-60, 32]]],
+	["SongNuiXanh", 4, 6, 8.0, [[-5.0, 64.0], [0.0, 76.0], [2.0, 94.0], [16.0, 112.0], [44.0, 122.0], [84.0, 128.0]]],
 ]
 
-## Thác Nước đổ từ vách Dãy Núi Bắc xuống hồ sông dưới đáy thung lũng: [tên, x, z, bề_rộng, h_top, h_bot, hướng]
+## Thác Nước
 const WATERFALLS := [
-	["ThacNuiBac", 8.0, -30.6, 5.6, 15, 2, Vector2(-0.75, 0.66)],
+	["ThacNuiBac", -6.0, 62.0, 5.4, 16, 6, Vector2(0.18, 0.98)],
 ]
 
-## Hồ nước nhỏ trên đỉnh vách hang RiverGorgeCave cấp nước cho Thác Núi Bắc: [tên, cx, cz, rx, rz, y_mặt_nước]
-const HILLTOP_LAKE := ["HoDinhThac", -6.0, -44.0, 8.4, 7.4, 34.85]
+const HILLTOP_LAKE := ["HoDinhThac", -16.0, 46.0, 7.6, 6.6, 36.85]
 
-## Suối tràn cong đổ từ mép Đông Nam hồ đỉnh xuống thẳng đỉnh Thác Núi Bắc: mảng Vector3(x, y, z)
 const WATERFALL_FEED_STREAM := [
-	Vector3(0.0, 34.84, -42.0),
-	Vector3(3.8, 34.82, -40.8),
-	Vector3(7.6, 34.25, -39.0),
-	Vector3(10.6, 32.55, -36.2),
-	Vector3(10.6, 30.95, -32.9),
-	Vector3(8.0, 30.75, -30.6),
+	Vector3(-11.0, 36.84, 47.5),
+	Vector3(-8.5, 36.40, 50.5),
+	Vector3(-7.0, 35.10, 54.5),
+	Vector3(-6.4, 33.40, 58.0),
+	Vector3(-6.0, 32.75, 62.0),
 ]
 
-## Đường mòn đất ("trail") & Đá lát ("paving"): [tên, h, bề rộng, điểm, "trail"|"paving"]
+## Khe núi tự nhiên (0 hố chữ nhật K_VOID)
+const GORGES := [
+	["Gorge_LowerTopple", 8.5, 3, [[-64.0, 66.0], [-42.0, 65.0], [-33.0, 73.0], [-32.0, 86.0], [-36.0, 98.0]]],
+	["Gorge_MidPlateau", 9.0, 8, [[12.0, -48.0], [12.0, -24.0], [12.5, -5.0], [14.5, 12.0]]],
+	["Gorge_SE_Secret02", 8.5, 8, [[66.0, -24.0], [68.0, -5.0], [70.0, 14.0]]],
+]
+
+## Đường đi phẳng ngoài trời & thềm trước cửa hang
 const PATHS := [
-	["Path_Hub_NW", 1, 5.5, [[-104, 56], [-96, 52], [-90, 36]], "trail"],
-	["Path_Hub_SE", 1, 5.5, [[-92, 56], [-76, 56], [-66, 56]], "trail"],
-	["Path_Hub_Secret01", 2, 4.4, [[-62, 66], [-62, 74]], "trail"],
-	["Path_NW_Quarry", 4, 5.5, [[-86, 18], [-86, 10], [-88, -8]], "trail"],
-	["Path_NW_ToWestBridge", 4, 5.0, [[-82, 12], [-74, 14]], "trail"],
-	["Path_NuiGiua_Cross", 6, 5.5, [[-38, 14], [-28, 14], [-28, 3]], "trail"],
-	["Path_NuiGiua_ToEast", 6, 5.2, [[-28, 14], [-14, 12], [-3, 8]], "trail"],
-	["Path_NuiGiua_ToValley", 6, 4.8, [[-18, 12], [-10, 10], [-6, 8]], "trail"],
-	["Path_Valley_WestToCave", 2, 4.8, [[-20, -6], [-12, -5], [-6, -2]], "trail"],
-	["Path_Valley_NorthCave", 2, 5.0, [[-20, -21], [-12, -26], [-6, -34]], "trail"],
-	["Path_Valley_ToEastStair", 2, 4.8, [[-6, -24], [3, -20], [8, -20]], "trail"],
-	["Path_NorthBridge_Low", 6, 5.0, [[-28, -19], [-31, -25], [-37, -25]], "trail"],
-	["Path_NorthClimb_Mid", 8, 5.0, [[-45, -25], [-49, -32], [-52, -41]], "trail"],
-	["Path_NorthUpper_ToCave", 10, 5.5, [[-61, -42], [-72, -45], [-82, -55]], "trail"],
-	["Path_Core_Balcony", 11, 5.2, [[-26, -64.5], [-12, -62], [12, -55], [23, -49]], "trail"],
-	["Path_NorthEast_Drop", 7, 5.0, [[24, -24], [26, -16]], "trail"],
-	["Path_SE_Canyon", 2, 5.5, [[-60, 56], [-42, 56], [-24, 56]], "trail"],
-	["Path_SE_Quarry", 3, 5.5, [[-2, 56], [16, 54], [24, 48]], "trail"],
-	["Path_SE_Switchback", 5, 5.0, [[12, 32], [8, 22], [3, 22]], "trail"],
-	["Path_Convergence_East", 7, 6.0, [[20, -14], [36, -14], [52, -14], [63, -16]], "trail"],
-	["Path_LavaEast_Meteor", 9, 6.0, [[70, -16], [84, -16], [97, -24]], "trail"],
-	["Path_EastCave_Approach", 9, 4.8, [[84, -22], [84, -37]], "trail"],
-	["Path_CalderaApproach", 12, 6.5, [[119, -26], [134, -28], [146, -32], [159, -36]], "paving"],
-	["Path_CitadelSummit", 14, 7.0, [[182, -36], [188, -40], [195, -46]], "paving"],
+	["Path_Hub_Base", 1, 5.5, [[0, 160], [0, 148], [-6, 138]], "trail"],
+	["Path_Hub_Secret01", 2, 4.4, [[24, 148], [37.5, 150]], "trail"],
+	["Path_Lower_Plateau", 6, 5.4, [[-16, 88], [-7, 86], [-4, 86]], "trail"],
+	["Path_Lower_ToCreek", 6, 4.8, [[-18, 86], [-27, 83]], "trail"],
+	["Path_Lower_ToppleRim", 6, 4.8, [[-39, 79], [-43, 74]], "trail"],
+	["Path_Waterfall_Pocket", 6, 4.8, [[-44, 60], [-45.5, 58], [-52.0, 58]], "trail"],
+	["Path_Lower_EastQuarry", 6, 5.4, [[6, 84], [14, 83], [22, 82]], "trail"],
+	["Path_Mine1_Entry", 7, 5.2, [[24, 62], [24, 54.5]], "paving"],
+	["Path_MidPlateau_Main", 14, 5.6, [[-20, 7.5], [-18, -3], [-4, -5], [6, -5]], "trail"],
+	["Path_Mid_EastQuarry", 15, 5.4, [[30, -5], [40, -5], [60, -5]], "trail"],
+	["Path_Crystal_Mouth", 17, 5.4, [[-14, -36], [-14, -40]], "trail"],
+	["Path_ResCore_Exit", 25, 5.4, [[45.5, -96], [53, -96]], "paving"],
+	["Path_Alpine_EastBank", 27, 5.4, [[52, -112], [44, -112]], "trail"],
+	["Path_Alpine_Pocket", 27, 4.8, [[58, -112], [64.5, -112]], "trail"],
+	["Path_Alpine_Meteor", 27, 5.8, [[25, -112], [12, -112], [-2, -112]], "trail"],
+	["Path_MagmaMine_Entry", 29, 5.2, [[-30, -120], [-30, -125]], "paving"],
+	["Path_Summit_Forecourt", 34, 6.0, [[-12, -144], [6, -144]], "paving"],
+	["Path_Summit_Climax", 35, 6.2, [[16, -145], [26, -146], [39, -146]], "paving"],
+	["Path_Summit_Citadel", 37, 6.6, [[62, -146], [70, -146], [70, -154]], "paving"],
 ]
 
-## Cầu thang: [x0, z0, x1, z1, hướng lên, h_thấp, h_cao] (mọi bậc Δh <= 2)
+## Đường dốc liên tục leo núi ngoài trời + Bậc đất cũ mòn
+const SLOPED_PATHS := [
+	# Tầng 0 (3m) -> Tầng 1 Cao Nguyên Thông Xanh (13m)
+	["Slope_Base_ToLowerPlateau", 5.4, [[0.0, 138.0, 3.0], [-26.0, 118.0, 7.0], [-22.0, 102.0, 10.5], [-16.0, 92.0, 13.0]], "worn_steps"],
+	# Tầng 1: Bãi Khai Đá Đông (13m) -> Sân Cửa Mỏ 1 (15m)
+	["Slope_Lower_ToMine1", 4.6, [[22.0, 74.0, 13.0], [23.5, 68.0, 14.0], [24.0, 62.0, 15.0]], "worn_steps"],
+	# Tầng 3: Bờ Đông Cầu Giữa (29m) -> Xưởng Đá Bàn Lề (31m)
+	["Slope_Mid_ToQuarry", 5.0, [[20.0, -5.0, 29.0], [26.0, -5.0, 30.0], [31.0, -5.0, 31.0]], "worn_steps"],
+	# Tầng 3 -> Cửa Hang Nhỏ Vách Giữa (31m)
+	["Slope_Mid_ToPocketCliff", 4.6, [[-34.0, -6.0, 29.0], [-41.0, -10.0, 30.0], [-48.5, -14.0, 31.0]], "trail"],
+	# Tầng 3 (29m) -> Sân Hang Pha Lê (35m)
+	["Slope_Mid_ToCrystalMouth", 5.4, [[-18.0, -14.0, 29.0], [-27.0, -26.0, 32.0], [-16.0, -36.0, 35.0]], "worn_steps"],
+	# Tầng 5: Cửa ra Lõi Cộng Hưởng (51m) -> Bờ Đông Parkour Dung Nham (55m)
+	["Slope_Alpine_ToParkour", 5.4, [[54.0, -98.0, 51.0], [56.0, -105.0, 53.0], [52.0, -112.0, 55.0]], "worn_steps"],
+	# Cánh Đồng Thiên Thạch (55m) -> Cửa Hang 3 Mỏ Dung Nham (59m)
+	["Slope_Meteor_ToMagmaMouth", 5.4, [[-2.0, -112.0, 55.0], [-16.0, -116.0, 57.0], [-30.0, -120.0, 59.0]], "worn_steps"],
+]
+
+## Cầu thang đá kiến trúc (`desert_stair.tscn`): 4 điểm công trình chính
 const STAIRS := [
-	# Hub (h=1) -> Chiếu nghỉ leo Tây (h=2) -> Mỏ Đá Tây Bắc (h=4)
-	[-94.0, 29.0, -86.0, 34.0, "N", 1, 2],
-	[-94.0, 19.0, -86.0, 24.0, "N", 2, 4],
-	# Hub (h=1) -> Hang Secret 01 (h=2)
-	[-65.0, 62.0, -59.0, 67.0, "S", 1, 2],
-	# Hub (h=1) -> Hẻm Cầu Sập Đông Nam (h=2)
-	[-66.0, 52.0, -60.0, 60.0, "E", 1, 2],
-	# Nhánh Tây (h=4) <-> Đầu Cầu Tây->Giữa (h=5) <-> Núi Giữa (h=6)
-	[-74.0, 10.0, -68.0, 18.0, "E", 4, 5],
-	[-46.0, 10.0, -40.0, 18.0, "E", 5, 6],
-	# Xưởng Đá SE (h=3) -> Sườn Chữ Z (h=5) -> Núi Giữa (h=6)
-	[8.0, 36.0, 16.0, 43.0, "N", 3, 5],
-	[-3.0, 18.0, 4.0, 26.0, "W", 5, 6],
-	# Cầu thang 2 nhịp TỪ NÚI GIỮA (h=6) XUỐNG THUNG LŨNG SÔNG XANH (h=2)
-	[-10.0, 3.0, -3.0, 9.0, "S", 4, 6],
-	[-10.0, -5.0, -3.0, 0.0, "S", 2, 4],
-	# Cầu thang TỪ ĐÁY THUNG LŨNG SÔNG (h=2) LÊN CAO NGUYÊN HỘI TỤ (h=7) theo 3 nhịp mượt
-	[8.0, -24.0, 13.0, -16.0, "E", 2, 4],
-	[14.5, -24.0, 19.5, -16.0, "E", 4, 6],
-	[21.0, -24.0, 26.0, -16.0, "E", 6, 7],
-	# Đầu Đông Cầu Giữa->Đông (h=6) -> Cao Nguyên Hội Tụ (h=7)
-	[16.0, -3.0, 23.0, 3.0, "N", 6, 7],
-	# Bờ Bắc Vực NW (h=4) -> Zic-zac 3 nhịp lên Sân Hang Pha Lê (h=10, y=21m)
-	[-101.0, -30.5, -95.0, -24.5, "W", 4, 6],
-	[-108.5, -40.5, -101.5, -34.5, "N", 6, 8],
-	[-98.0, -49.0, -92.0, -41.0, "E", 8, 10],
-	# Đầu Bắc Cầu Giữa->Bắc (h=6) -> 2 nhịp lên Sân Hang Pha Lê (h=10, y=21m)
-	[-44.0, -29.0, -38.0, -21.0, "W", 6, 8],
-	[-59.5, -46.0, -53.5, -38.0, "W", 8, 10],
-	# Hầm Ngầm Ẩn Lòng Núi: Hang Pha Lê (h=10) -> Lõi Cộng Hưởng (h=11)
-	[-67.0, -69.5, -61.0, -64.5, "E", 10, 11],
-	# Lối ra Lõi Cộng Hưởng trên cao (h=11) -> 2 nhịp xuống Cao Nguyên Hội Tụ (h=7)
-	[20.0, -47.0, 27.0, -41.0, "N", 9, 11],
-	[20.0, -32.0, 27.0, -26.0, "N", 7, 9],
-	# Bờ Đông Cầu Bàn Lề SE (h=2) -> Xưởng Đá Bàn Lề (h=3)
-	[-6.0, 52.0, 0.0, 60.0, "E", 2, 3],
-	# Bờ Đông Sông Dung Nham (h=7) -> Cánh Đồng Thiên Thạch (h=9)
-	[63.0, -20.0, 70.0, -12.0, "E", 7, 9],
-	# Cánh Đồng Thiên Thạch (h=9) -> Thềm Đỉnh Giữa (h=11) -> Tiền Sảnh (h=12) -> Đại Lò Rèn (h=14)
-	[98.0, -29.0, 105.0, -21.0, "E", 9, 11],
-	[113.0, -30.0, 119.0, -22.0, "E", 11, 12],
-	[175.5, -40.0, 181.5, -32.0, "E", 12, 14],
+	[-17.5, -44.5, -10.5, -39.5, "N", 17, 18], # Sân Hang Pha Lê (35m) -> Thềm Cửa Hang Pha Lê (37m)
+	[22.0, -9.0, 27.0, -1.0, "E", 14, 15],     # Cầu Giữa -> Xưởng Đá Bàn Lề (29m -> 31m)
+	[9.5, -148.0, 14.5, -140.0, "E", 34, 35],  # Tiền Sảnh Đại Cổng -> Đấu Trường Đỉnh (69m -> 71m)
+	[56.0, -150.0, 62.0, -142.0, "E", 35, 37], # Cầu Khe Lò Rèn -> Nền Đại Lò Rèn (71m -> 75m)
 ]
 
-## Khe vực khoét sâu xuống h = -1: [x0, z0, x1, z1, h_bed]
-const CHASMS := [
-	# Khe vực Tây Bắc cần Topple Pillar (z in [-23.2, -13.0], rộng 10.2m)
-	[-104.0, -23.2, -74.0, -13.0, -1],
-	# Khe vực Đông Nam cần Hinged Ramp (x in [-21.5, -13.5], rộng 8.0m)
-	[-21.5, 44.0, -13.5, 68.0, -1],
-	# Khe vực Secret 02 phía Đông Xưởng Đá (x in [49.0, 57.0])
-	[49.0, 44.0, 57.0, 64.0, -1],
-	# Khe vực Đông giữa Núi Giữa (-2) & Cao Nguyên Đông (+14) bên dưới Bridge_MidToEast
-	[1.5, 1.0, 10.5, 16.0, -1],
-]
+const CHASMS := []
 
-## Các sông Dung Nham phía Đông Bắc & Đông Nam: [tên, h_bed, h_bank, bề_rộng, pts] -> mặt dung nham ở _y(h_bank) - 0.6
+## Sông Dung Nham khởi nguồn từ Đỉnh Lò Rèn đổ thác xuống sườn Đông ngọn núi
 const LAVA_RIVERS := [
-	["SongDungNham_KheLoRen", 7, 9, 8.0, [[166, -72], [166, -46], [166, -30], [166, -10]]],
-	["SongDungNham_Thuong", 7, 9, 10.5, [[212, -36], [202, -20], [186, -14], [172, -8], [160, -2], [154, 4]]],
-	["SongDungNham_DongNam", 2, 4, 12.5, [[138, 22], [132, 38], [124, 54], [116, 66]]],
+	["SongDungNham_KheLoRen", 30, 32, 7.8, [[45.5, -172], [45.5, -146], [45.5, -128]]],
+	["SongDungNham_Thuong", 24, 27, 11.5, [[35, -124], [35, -111], [44, -106], [68, -94], [86, -86]]],
+	["SongDungNham_Dong", 24, 26, 9.5, [[96, -128], [94, -104], [88, -86], [92, -58]]],
+	["SongDungNham_HaLuu", 13, 15, 11.0, [[94, -34], [94, -6], [96, 24]]],
 ]
 
-## 3 thác dung nham cong chuyên dụng (ngang phẳng không vặn xoắn, đẩy rõ khỏi vách núi): [tên, đỉnh, đáy, rộng, y_trên, y_dưới, lip, free_fall]
 const LAVA_FALLS := [
-	["ThacDungNham_NuiLua1", Vector2(212.0, -43.5), Vector2(212.0, -34.0), 4.5, 48.1, 18.4, 2.2, true],
-	["ThacDungNham_NuiLua2", Vector2(166.0, -86.0), Vector2(166.0, -70.5), 5.6, 72.0, 18.4, 2.4, false],
-	["ThacDungNham_DongNam", Vector2(154.0, 4.0), Vector2(138.0, 22.0), 7.4, 18.4, 8.4, 2.0, false],
+	["ThacDungNham_NuiLua1", Vector2(95.0, -138.5), Vector2(95.0, -128.0), 4.5, 94.1, 52.4, 2.2, true],
+	["ThacDungNham_KheDrop", Vector2(45.5, -128.0), Vector2(36.0, -118.0), 5.2, 64.4, 54.4, 2.0, false],
+	["ThacDungNham_DongNam", Vector2(92.0, -58.0), Vector2(94.0, -34.0), 7.0, 52.4, 30.4, 2.0, false],
 ]
 
-## Đã bỏ sông dung nham giữa map nên không cần đá nhảy giữa sông
-const LAVA_STEPPING_STONES := []
+## Chặng Parkour Đá Bazan vượt Sông Dung Nham Thượng (Tầng 5, mặt đá ở y = 55.05m)
+const LAVA_STEPPING_STONES := [
+	Vector3(39.5, 54.25, -111.5),
+	Vector3(35.5, 54.25, -112.8),
+	Vector3(31.5, 54.25, -111.4),
+	Vector3(27.5, 54.25, -112.5),
+]
 
-## Công trình kiến trúc tĩnh đặt trong Buildings
+## Công trình kiến trúc
 const BUILDINGS := [
-	["mountain_forge_hut", Vector3(-110.0, 3.0, 42.0), 155.0, 1.0],
-	["mountain_forge_hut", Vector3(-81.0, 3.0, 40.0), -145.0, 1.0],
-	["mountain_mining_scaffold", Vector3(-100.0, 9.0, 12.0), 40.0, 1.0],
-	["mountain_mining_scaffold", Vector3(-28.0, 13.0, 20.0), -15.0, 1.0], # Tiền đồn trên Núi Giữa
-	["mountain_mining_scaffold", Vector3(-76.0, 21.0, -45.0), -25.0, 1.0],
-	["mountain_mining_scaffold", Vector3(26.0, 7.0, 62.0), -135.0, 1.0],
+	["mountain_forge_hut", Vector3(-12.0, 3.0, 146.0), 155.0, 1.0],
+	["mountain_forge_hut", Vector3(14.0, 3.0, 144.0), -145.0, 1.0],
+	["mountain_mining_scaffold", Vector3(-25.0, 13.0, 92.0), 30.0, 1.0],
+	["mountain_mining_scaffold", Vector3(28.0, 13.0, 86.0), -40.0, 1.0],
+	["mountain_mining_scaffold", Vector3(-26.0, 29.0, -9.0), -15.0, 1.0],
+	["mountain_mining_scaffold", Vector3(-23.0, 35.0, -35.0), -25.0, 1.0],
+	["mountain_mining_scaffold", Vector3(48.0, 31.0, 1.0), -135.0, 1.0],
 	["caldera_forge_citadel", CITADEL_POS, 180.0, 1.0],
 ]
 
-## Vùng làm phẳng địa hình
+## Vùng làm phẳng địa hình ngoài trời
 static func is_in_flat_pad(x: float, z: float) -> bool:
 	var pads := [
-		Vector4(-96, 56, 22, 18),   # Hub
-		Vector4(-86, 10, 16, 12),   # Arena01
-		Vector4(-20, 14, 18, 11),   # Núi Giữa
-		Vector4(-14, -14, 20, 12),  # Thung Lũng Sông Xanh
-		Vector4(-6, -44, 10, 9),    # Hang Thung Lũng Bắc
-		Vector4(-24, -44, 10, 8),   # Hang Thung Lũng Bắc Khoang Sâu
-		Vector4(-75, -45, 16, 9),   # Arena02 + Cửa Hang Pha Lê (y=21m)
-		Vector4(-82, -68, 14, 13),  # Lõi Hang Pha Lê
-		Vector4(-82, -84, 10, 7),   # Điện Kho Báu Hang Pha Lê
-		Vector4(-44, -67, 17, 12),  # Lõi Hang Cộng Hưởng
-		Vector4(-46, -85, 8, 7),    # Secret03
-		Vector4(-62, 86, 9, 10),    # Hang Phụ Tây Nam Secret01
-		Vector4(-42, 56, 16, 13),   # Arena03
-		Vector4(16, 54, 20, 14),    # Arena04 Xưởng Đá
-		Vector4(26, -14, 15, 16),   # Cao Nguyên Hội Tụ
-		Vector4(86, -16, 16, 18),   # Arena05 Cánh Đồng Thiên Thạch
-		Vector4(84, -48, 11, 10),   # Hang Vách Đông
-		Vector4(66, -66, 11, 9),    # Hang Vách Đông Khoang Sâu
-		Vector4(144, -32, 15, 16),  # Arena06 Đại Lò Rèn
-		Vector4(194, -44, 14, 16),  # Nền Đại Lò Rèn
+		Vector4(0, 152, 22, 15),     # Hub Chân Núi
+		Vector4(32, 150, 7, 6),      # Secret01_Approach
+		Vector4(-16, 88, 15, 12),    # Arena01 Cao Nguyên Thông
+		Vector4(-45.5, 58, 9, 6),    # Waterfall_Overlook
+		Vector4(22, 82, 13, 10),     # Arena01B EastQuarry_Approach
+		Vector4(24, 60, 12, 7.5),    # SanCuaMo1
+		Vector4(-18, -2, 17, 12),    # Arena02 Cao Nguyên Giữa Núi
+		Vector4(40, -5, 16, 12),     # Arena03 Xưởng Đá
+		Vector4(78, -5, 8.5, 8),     # Secret02 Island
+		Vector4(-44, -14, 7, 5.5),   # PocketMidCliff_Approach
+		Vector4(-14, -36, 14, 8),    # Arena04 SanHangPhaLe
+		Vector4(-14, -45.5, 6, 4.5), # CuaHangPhaLe_Landing
+		Vector4(53, -96, 11, 8),     # AlpineExit_Terrace
+		Vector4(52, -112, 8, 7),     # LavaParkour_EastBank
+		Vector4(12, -112, 16, 12),   # Arena05 MeteorRidge
+		Vector4(-30, -120, 10, 7),   # MagmaMine_Approach
+		Vector4(-2, -144, 13, 9),    # TienSanhLoRen
+		Vector4(26, -146, 14, 12.5), # Arena06 DauTruongLoRen
+		Vector4(70, -154, 16, 14.5), # NenDaiLoRen & Boss Portal
 	]
 	for p: Vector4 in pads:
 		if absf(x - p.x) <= p.z and absf(z - p.y) <= p.w:
@@ -422,26 +297,18 @@ static func is_in_flat_pad(x: float, z: float) -> bool:
 
 
 static func approx_height_at(x: float, z: float) -> float:
-	if x > 180.0 and z < -20.0:
-		return 29.0
-	if x > 116.0 and z < -5.0:
-		return 25.0
-	if x > 102.0 and z < -10.0:
-		return 23.0
-	if x > 68.0 and z < 8.0:
+	if z < -132.0:
+		return 75.0 if x > 52.0 else (71.0 if x > 10.0 else (69.0 if x > -14.0 else 59.0))
+	if z < -102.0:
+		return 59.0 if x < -14.0 else 55.0
+	if z < -80.0:
+		return 51.0 if x > 10.0 else 37.0
+	if z < -28.0:
+		return 37.0 if x < 0.0 else 35.0
+	if z < 18.0:
+		return 31.0 if x > 24.0 else 29.0
+	if z < 52.0:
 		return 19.0
-	if x > 14.0 and z < 0.0:
-		return 15.0
-	if x >= -38.0 and x <= 10.0 and z >= -52.0 and z <= -2.0:
-		return 5.0
-	if z < -32.0:
-		return 21.0 if x < -58.0 else 23.0
-	if x >= -40.0 and x <= 4.0 and z >= 2.0 and z <= 26.0:
-		return 13.0
-	if z >= 38.0 and x > 0.0:
-		return 7.0
-	if z >= 36.0 and x < -66.0:
-		return 3.0
-	if z < 30.0:
-		return 9.0
-	return 5.0
+	if z < 110.0:
+		return 15.0 if (x > 14.0 and z < 70.0) else 13.0
+	return 3.0

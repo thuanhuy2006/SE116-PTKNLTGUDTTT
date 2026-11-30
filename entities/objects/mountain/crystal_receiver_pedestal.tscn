@@ -98,20 +98,20 @@ blend_shape_mode = 0
 [sub_resource type="BoxShape3D" id="BoxShape3D_l0d5g"]
 size = Vector3(1.65, 2.1, 1.65)
 
-[node name="CrystalReceiverPedestal" type="StaticBody3D" unique_id=1874385190]
+[node name="CrystalReceiverPedestal" type="StaticBody3D" unique_id=29760213]
 script = ExtResource("1_to4d2")
 
-[node name="AltarBody" type="MeshInstance3D" parent="." unique_id=407942110]
+[node name="AltarBody" type="MeshInstance3D" parent="." unique_id=555867658]
 mesh = SubResource("ArrayMesh_m1xu3")
 
-[node name="CoreCrystal" type="MeshInstance3D" parent="." unique_id=1309711538]
+[node name="CoreCrystal" type="MeshInstance3D" parent="." unique_id=2073073758]
 mesh = SubResource("ArrayMesh_qtdb5")
 
-[node name="Col" type="CollisionShape3D" parent="." unique_id=440555241]
+[node name="Col" type="CollisionShape3D" parent="." unique_id=1417608538]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 shape = SubResource("BoxShape3D_l0d5g")
 
-[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=997461335]
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=1808751577]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
 light_color = Color(0.32, 0.92, 1, 1)
 light_energy = 0.25

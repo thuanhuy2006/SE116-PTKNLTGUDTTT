@@ -132,23 +132,23 @@ blend_shape_mode = 0
 height = 2.1
 radius = 0.65
 
-[node name="MountainResonanceStake" type="StaticBody3D" unique_id=1285618576]
+[node name="MountainResonanceStake" type="StaticBody3D" unique_id=1678220546]
 script = ExtResource("1_yp4dy")
 
-[node name="BasePlinth" type="MeshInstance3D" parent="." unique_id=1987537168]
+[node name="BasePlinth" type="MeshInstance3D" parent="." unique_id=1796596034]
 mesh = SubResource("ArrayMesh_57tbc")
 
-[node name="StakeShaft" type="MeshInstance3D" parent="." unique_id=405797540]
+[node name="StakeShaft" type="MeshInstance3D" parent="." unique_id=1608259195]
 mesh = SubResource("ArrayMesh_vknd5")
 
-[node name="RuneRing" type="MeshInstance3D" parent="." unique_id=1818636955]
+[node name="RuneRing" type="MeshInstance3D" parent="." unique_id=1134139394]
 mesh = SubResource("ArrayMesh_x5hqd")
 
-[node name="Col" type="CollisionShape3D" parent="." unique_id=324165922]
+[node name="Col" type="CollisionShape3D" parent="." unique_id=27003690]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 shape = SubResource("CylinderShape3D_m28h8")
 
-[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=1323235682]
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=1505241441]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
 light_color = Color(1, 0.62, 0.16, 1)
 light_energy = 0.45

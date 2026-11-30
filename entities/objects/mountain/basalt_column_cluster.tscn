@@ -50,11 +50,11 @@ blend_shape_mode = 0
 height = 4.8
 radius = 1.45
 
-[node name="BasaltColumnCluster" type="StaticBody3D" unique_id=1761339585]
+[node name="BasaltColumnCluster" type="StaticBody3D" unique_id=1820915181]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=967544978]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1213761557]
 mesh = SubResource("ArrayMesh_c7gfh")
 
-[node name="Col" type="CollisionShape3D" parent="." unique_id=753256249]
+[node name="Col" type="CollisionShape3D" parent="." unique_id=1903957531]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
 shape = SubResource("CylinderShape3D_j446u")

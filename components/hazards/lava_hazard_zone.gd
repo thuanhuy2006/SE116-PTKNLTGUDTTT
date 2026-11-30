@@ -7,6 +7,8 @@ extends Area3D
 @export var damage_amount: int = 15
 @export var safe_return_pos: Vector3 = Vector3.ZERO
 @export var burn_cooldown: float = 0.85
+@export var hazard_message: String = "Chạm dung nham nóng rực!"
+@export var prefer_last_safe_pos: bool = false
 
 var _cd: float = 0.0
 var _last_safe_pos: Vector3 = Vector3.ZERO
@@ -47,8 +49,8 @@ func trigger_burn(body: Node3D) -> void:
 	var health := body.get_node_or_null("Health")
 	if health != null and health.has_method("damage"):
 		health.call("damage", damage_amount, global_position)
-	get_tree().call_group("hud", "flash_message", "Chạm dung nham nóng rực!", 1.5)
-	var dest := safe_return_pos if safe_return_pos != Vector3.ZERO else _last_safe_pos
+	get_tree().call_group("hud", "flash_message", hazard_message, 1.5)
+	var dest := _last_safe_pos if (prefer_last_safe_pos and _has_safe_pos) else (safe_return_pos if safe_return_pos != Vector3.ZERO else _last_safe_pos)
 	if dest != Vector3.ZERO and body is CharacterBody3D:
 		(body as CharacterBody3D).velocity = Vector3.ZERO
 		body.global_position = dest + Vector3(0.0, 0.35, 0.0)

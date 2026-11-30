@@ -38,6 +38,8 @@ func _ready() -> void:
 	_spin = get_node_or_null("Visual/Spin")
 	if on_time <= 0.0 and SaveManager.is_cleared(self):
 		is_on = true
+		remove_from_group("tail_hittable")
+		remove_from_group("weapon_switch")
 		if _vis != null:
 			match style:
 				Style.STAKE:
@@ -80,6 +82,8 @@ func activate() -> void:
 	_left = on_time
 	if on_time <= 0.0:
 		SaveManager.mark_cleared(self)
+		remove_from_group("tail_hittable")
+		remove_from_group("weapon_switch")
 	match style:
 		Style.STAKE:
 			create_tween().set_trans(Tween.TRANS_BACK).tween_property(_vis, "position:y", -0.9, 0.25)

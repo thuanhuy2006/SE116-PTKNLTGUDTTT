@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/textures/mountain/stone_floor_albedo.png" id="1_b6g4g"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mlmkf"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u0qy6"]
 resource_name = "MiningTimber"
 albedo_color = Color(0.38, 0.25, 0.15, 1)
 metallic_specular = 0.35
@@ -36,7 +36,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 396,
 "index_data": PackedByteArray("AgAKAAQADgAUABIAGgAgAB4AJgAuACgAMgA4ADYAPgBGAEAASgBQAE4AVgBcAFoAMAAJAAAAMAA1AAkADABFADwADAARAEUAHwApAC8AHwAhACkAVAAtACQAVABZAC0AGABJAEwAGAAdAEkAAwAiABsAAwAGACIAWwBRAEsAWwBdAFEATwA6ADMATwBSADoAPwBeAFcAPwBCAF4ANwBBAEcANwA5AEEABQATABUABQALABMAJwAWAA8AJwAqABYAAQBNADEAAQAZAE0ARAAIADQARAAQAAgAFwAjAAcAFwArACMAPQAlAA0APQBVACUALABIABwALABYAEgAXwA7AFMAXwBDADsAYgBqAGQAbgB0AHIAegCAAH4AhgCOAIgAkgCYAJYAngCmAKAAqgCwAK4AtgC8ALoAeACpAKwAeAB9AKkAtACNAIQAtAC5AI0AYwCCAHsAYwBmAIIAZQBzAHUAZQBrAHMAkABpAGAAkACVAGkAbAClAJwAbABxAKUAnwC+ALcAnwCiAL4AlwChAKcAlwCZAKEAuwCxAKsAuwC9ALEArwCaAJMArwCyAJoAfwCJAI8AfwCBAIkAhwB2AG8AhwCKAHYAYQCtAJEAYQB5AK0ApABoAJQApABwAGgAdwCDAGcAdwCLAIMAnQCFAG0AnQC1AIUAjACoAHwAjAC4AKgAvwCbALMAvwCjAJsAwgDKAMQAzgDUANIA2gDgAN4A5gDuAOgA8gD4APYA/gAGAQABCgEQAQ4BFgEcARoB8ADJAMAA8AD1AMkAwwDiANsAwwDGAOIAxQDTANUAxQDLANMAzAAFAfwAzADRAAUB2AAJAQwB2ADdAAkB3wDpAO8A3wDhAOkAGwERAQsBGwEdAREBDwH6APMADwESAfoA/wAeARcB/wACAR4B9wABAQcB9wD5AAEBFAHtAOQAFAEZAe0A5wDWAM8A5wDqANYAwQANAfEAwQDZAA0BBAHIAPQABAHQAMgA1wDjAMcA1wDrAOMA/QDlAM0A/QAVAeUA7AAIAdwA7AAYAQgBHwH7ABMBHwEDAfsA"),
-"material": SubResource("StandardMaterial3D_mlmkf"),
+"material": SubResource("StandardMaterial3D_u0qy6"),
 "name": "MiningTimber",
 "primitive": 3,
 "uv_scale": Vector4(1.9599999, 2.287, 0, 0),
@@ -135,33 +135,33 @@ size = Vector3(0.85, 4.2, 1)
 [sub_resource type="BoxShape3D" id="BoxShape3D_fpmqw"]
 size = Vector3(5.6, 0.75, 1.1)
 
-[node name="CaveMineTimberFrame" type="StaticBody3D" unique_id=245148514]
+[node name="CaveMineTimberFrame" type="StaticBody3D" unique_id=284073195]
 
-[node name="TimberArch" type="MeshInstance3D" parent="." unique_id=278615586]
+[node name="TimberArch" type="MeshInstance3D" parent="." unique_id=1393641985]
 mesh = SubResource("ArrayMesh_qkfyj")
 
-[node name="Lanterns" type="MeshInstance3D" parent="." unique_id=827357502]
+[node name="Lanterns" type="MeshInstance3D" parent="." unique_id=1681485553]
 mesh = SubResource("ArrayMesh_vil1j")
 
-[node name="PostLCol" type="CollisionShape3D" parent="." unique_id=1123395611]
+[node name="PostLCol" type="CollisionShape3D" parent="." unique_id=232703435]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 2.1, 0)
 shape = SubResource("BoxShape3D_0faxr")
 
-[node name="PostRCol" type="CollisionShape3D" parent="." unique_id=1656169918]
+[node name="PostRCol" type="CollisionShape3D" parent="." unique_id=1744178962]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.45, 2.1, 0)
 shape = SubResource("BoxShape3D_evyhr")
 
-[node name="LintelCol" type="CollisionShape3D" parent="." unique_id=1646163278]
+[node name="LintelCol" type="CollisionShape3D" parent="." unique_id=448247797]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.35, 0)
 shape = SubResource("BoxShape3D_fpmqw")
 
-[node name="LanternLight_L" type="OmniLight3D" parent="." unique_id=1664368982]
+[node name="LanternLight_L" type="OmniLight3D" parent="." unique_id=1638502073]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.85, 3.05, 0)
 light_color = Color(1, 0.66, 0.26, 1)
 light_energy = 1.35
 omni_range = 9.0
 
-[node name="LanternLight_R" type="OmniLight3D" parent="." unique_id=2086589998]
+[node name="LanternLight_R" type="OmniLight3D" parent="." unique_id=1971358318]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.85, 3.05, 0)
 light_color = Color(1, 0.66, 0.26, 1)
 light_energy = 1.35

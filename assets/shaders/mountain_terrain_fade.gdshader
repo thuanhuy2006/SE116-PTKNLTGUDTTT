@@ -24,7 +24,7 @@ uniform vec4 grass_cool : source_color = vec4(0.92, 0.98, 0.96, 1.0);
 
 uniform float base_scale = 0.20;
 uniform vec4 rock_tint : source_color = vec4(0.96, 0.95, 0.92, 1.0);
-uniform float alpine_rock_start = 26.5;
+uniform float alpine_rock_start = 26.0;
 uniform float alpine_rock_end = 36.0;
 
 uniform float trail_scale = 0.24;
@@ -99,7 +99,16 @@ vec4 ground(vec2 p, float wy, vec3 s) {
 	vec3 trail_scorched = mix(trail, basalt * 0.90, basalt_factor * 0.65);
 	col = mix(col, trail_scorched, trail_factor);
 
-	float paving_factor = clamp(layer(s.g * paving_strength, n2), 0.0, 1.0);
+	// Worn earth-step stairs: encoded as s.r > 0.55 and s.g in [0.22, 0.65]
+	float worn_mask = smoothstep(0.50, 0.65, s.r) * smoothstep(0.18, 0.30, s.g) * (1.0 - smoothstep(0.62, 0.74, s.g));
+	float step_wave = fract(wy * 2.45 + (n2 - 0.5) * 0.28);
+	float step_tread = smoothstep(0.32, 0.52, step_wave) * (1.0 - smoothstep(0.78, 0.92, step_wave));
+	float step_riser = 1.0 - smoothstep(0.0, 0.24, step_wave);
+	vec3 worn_step_col = mix(trail_scorched * (1.0 - 0.22 * step_riser), paving * 0.86, step_tread * 0.68);
+	col = mix(col, worn_step_col, worn_mask);
+
+	float full_pav_in = smoothstep(0.62, 0.78, s.g) * (1.0 - worn_mask) + s.g * (1.0 - smoothstep(0.45, 0.60, s.r));
+	float paving_factor = clamp(layer(clamp(full_pav_in, 0.0, 1.0) * paving_strength, n2), 0.0, 1.0);
 	col = mix(col, paving, paving_factor);
 
 	float heat = clamp((lava_rock.r - lava_rock.b) * 1.65, 0.0, 1.0);

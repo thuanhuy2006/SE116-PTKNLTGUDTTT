@@ -39,6 +39,8 @@ const K_VOID := 255
 var _rng := RandomNumberGenerator.new()
 var _land: PackedVector2Array
 var paths := {}
+var sloped_paths := {}
+var gorges := {}
 var lava_rivers := {}
 var fresh_rivers := {}
 
@@ -51,8 +53,11 @@ var _fdirt := PackedFloat32Array()
 var _fpaving := PackedFloat32Array()
 var _fbasalt := PackedFloat32Array()
 var _fy := PackedFloat32Array()
+var _target_y := PackedFloat32Array()
+var _has_target_y := PackedByteArray()
 var _ridge_seed := PackedByteArray()
 var _cliff_lock := PackedByteArray()
+var _d_play := PackedInt32Array()
 var _ramp := {}
 var _tdata: ForestTerrainData
 var _root: Node3D
@@ -78,7 +83,7 @@ static func p_at(x: float, z: float, dy: float = 0.0) -> Vector3:
 
 
 func build(output := OUTPUT) -> Error:
-	print("--- Khởi chạy MountainBuilder.build() (v3) ---")
+	print("--- Khởi chạy MountainBuilder.build() (v5 — Vertical Mountain Ascent) ---")
 	_cached_terrain_data = null
 	_rng.seed = 20261124
 
@@ -121,6 +126,10 @@ func _parse_layout() -> void:
 	_land = PackedVector2Array(_rough(_smooth(_v2(L.LAND), true), 2.0, 17))
 	for p in L.PATHS:
 		paths[p[0]] = PackedVector2Array(_smooth(_v2(p[3]), false))
+	for sp in L.SLOPED_PATHS:
+		sloped_paths[sp[0]] = _smooth_v3(sp[2], 0.8)
+	for g in L.GORGES:
+		gorges[g[0]] = PackedVector2Array(_smooth(_v2(g[3]), false))
 	for w in L.LAVA_RIVERS:
 		lava_rivers[w[0]] = PackedVector2Array(_smooth(_v2(w[4]), false))
 	for fw_def in L.FRESH_RIVERS:
@@ -136,8 +145,11 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_fpaving.resize(n)
 	_fbasalt.resize(n)
 	_fy.resize(n)
+	_target_y.resize(n)
+	_has_target_y.resize(n)
 	_ridge_seed.resize(n)
 	_cliff_lock.resize(n)
+	_d_play.resize(n)
 
 	_fk.fill(K_VOID)
 	_fl.fill(8)
@@ -146,119 +158,72 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_fpaving.fill(0.0)
 	_fbasalt.fill(0.0)
 	_fy.fill(L.VOID_Y)
+	_target_y.fill(0.0)
+	_has_target_y.fill(0)
 	_ridge_seed.fill(0)
 	_cliff_lock.fill(0)
+	_d_play.fill(9999)
 	_ramp.clear()
 
-	# 1. Đất liền & Dãy chóp núi cao rìa Bắc
+	# 1. Đất liền, Sống Núi Vừa (50%) & 3 Đại Khối Núi Cao (40%)
 	for j in _fd:
 		for i in _fw:
 			var pos := Vector2(_fx(i), _fz(j))
 			if Geometry2D.is_point_in_polygon(pos, _land) or Geometry2D.is_point_in_polygon(pos + Vector2(0.013, 0.017), _land):
 				_fk[j * _fw + i] = K_TREE
+	for mr in L.MID_RIDGES:
+		_seed_ridge_poly(_blob(mr[0], mr[1], mr[2], mr[3], mr[5]), mr[4])
 	for rb in L.RIDGE_BLOBS:
 		_seed_ridge_poly(_blob(rb[0], rb[1], rb[2], rb[3], rb[5]), rb[4])
 
-	# 2. Các bãi chính (Núi Giữa trước, Thung Lũng & Núi Bắc đè chuẩn theo ranh giới)
+	# 2. Các bãi hoạt động chính (Hub, Đấu trường, Sân hang, Nền lò rèn)
 	for zn in L.ZONES:
 		_fpoly(_blob(zn[2], zn[3], zn[4], zn[5], zn[6]), K_GROUND, zn[1], 0)
 
-	# Giữ thềm phẳng cho cầu gỗ-đá, cầu bản lề, cột đổ & công trình
-	_fill_ground_rect(-96.0, -32.0, -76.0, -22.0, 4, false) # Bờ Bắc Vực NW
-	_fill_ground_rect(-96.0, -14.0, -80.0, -6.0, 4, false)  # Mép Nam Vực NW đặt Topple Pillar
-	_fill_ground_rect(-69.0, 10.0, -63.0, 18.0, 5, false)   # Bờ Tây Bridge_WestToMid
-	_fill_ground_rect(-51.0, 10.0, -45.0, 18.0, 5, false)   # Bờ Đông Bridge_WestToMid
-	_fill_ground_rect(-32.0, 0.0, -24.0, 8.0, 6, false)     # Bờ Nam Bridge_MidToNorth (Núi Giữa)
-	_fill_ground_rect(-34.0, -24.0, -24.0, -16.0, 6, false) # Bờ Bắc Bridge_MidToNorth (Núi Bắc)
-	_fill_ground_rect(-7.0, 4.0, 0.5, 12.0, 6, false)       # Bờ Tây Bridge_MidToEast
-	_fill_ground_rect(12.0, 4.0, 22.0, 12.0, 6, false)      # Bờ Đông Bridge_MidToEast
-	_fill_ground_rect(-23.0, -9.5, -17.0, -4.0, 2, false)   # Bờ Nam Bridge_RiverFloor
-	_fill_ground_rect(-23.0, -26.0, -17.0, -18.5, 2, false) # Bờ Bắc Bridge_RiverFloor
-	_fill_ground_rect(-27.0, 50.0, -21.0, 62.0, 2, false)   # Bờ Tây Khe SE đặt Hinged Ramp
-	_fill_ground_rect(-14.0, 50.0, -4.0, 62.0, 2, false)    # Bờ Đông Khe SE
-	_fill_ground_rect(42.0, 48.0, 49.5, 60.0, 3, false)     # Bờ Tây Khe Secret 02
-	_fill_ground_rect(56.8, 48.0, 68.0, 60.0, 3, true)      # Đảo Secret 02
-	_fill_ground_rect(32.0, -24.0, 64.0, -4.0, 7, false)     # Cao Nguyên Trung Đông nối liền (bỏ sông dung nham giữa)
-	_fill_ground_rect(105.0, -34.0, 117.0, -18.0, 11, false)# Thềm đỉnh giữa
-	_fill_ground_rect(118.0, -44.0, 160.5, -14.0, 12, true) # Tiền Sảnh & Đấu Trường Đại Lò Rèn
-	_fill_ground_rect(171.5, -41.0, 176.5, -31.0, 12, true) # Bờ Đông Bridge_ForgeChasm
-	_fill_ground_rect(180.5, -58.0, 202.0, -26.0, 14, true) # Nền Đại Lò Rèn Nham Thạch
-
-	# 3. Đường mòn đất & Đại lộ đá lát
+	# 3. Đường mòn đất phẳng & Đại lộ đá lát
 	for p in L.PATHS:
 		_fline(paths[p[0]], p[2], K_GROUND, p[1], 0, (p[4] == "paving"))
 
-	# Đá lát điểm nhấn & bazan
-	_mark_splat_blob(-96, 56, 12, 10, 101, true, false)   # Sân lò rèn Hub
-	_mark_splat_blob(-20, 14, 10, 8, 205, true, false)    # Đỉnh tiền đồn Núi Giữa
-	_mark_splat_blob(-6, -44, 8, 7, 415, true, false)     # Hang Thung Lũng Bắc
-	_mark_splat_blob(-24, -44, 8, 7, 416, true, false)    # Hang Thung Lũng Bắc Khoang Sâu
-	_mark_splat_blob(-82, -68, 13, 12, 211, true, true)   # Lõi Hang Pha Lê
-	_mark_splat_blob(-82, -84, 8, 6, 220, true, true)     # Điện Kho Báu Hang Pha Lê
-	_mark_splat_blob(-44, -67, 17, 12, 212, true, true)   # Lõi Hang Cộng Hưởng
-	_mark_splat_blob(-46, -85.5, 7, 6, 213, true, false)  # Hốc Secret03
-	_mark_splat_blob(-62, 86, 8, 9, 105, true, false)     # Hang Secret01
-	_mark_splat_blob(84, -48, 10, 9, 502, true, true)     # Hang Vách Đông
-	_mark_splat_blob(66, -66, 9, 8, 503, true, true)      # Hang Vách Đông Khoang Sâu
-	_mark_splat_blob(24, 52, 9, 8, 304, true, false)      # Bệ Cọc Búa Xưởng Đá
-	_mark_splat_blob(148, -32, 22, 20, 603, true, false)  # Đấu trường Đại Lò Rèn
-	_mark_splat_blob(188, -44, 26, 22, 604, true, true)   # Nền Đại Lò Rèn
+	# Đá lát điểm nhấn & bazan tại các bãi ngoài trời v6 (260x368m)
+	_mark_splat_blob(0, 152, 13, 11, 101, true, false)        # Trạm thợ rèn Chân Núi
+	_mark_splat_blob(22, 82, 10, 8, 207, true, false)         # Bãi Khai Đá Đông
+	_mark_splat_blob(24, 60, 8, 6, 206, true, false)          # Sân Cửa Hang 1
+	_mark_splat_blob(-18, -2, 11, 8, 301, true, false)        # Cao Nguyên Giữa Núi
+	_mark_splat_blob(40, -5, 11, 8, 304, true, false)         # Bệ Cọc Búa Xưởng Đá
+	_mark_splat_blob(-14, -44, 7, 5, 309, true, false)        # Thềm Cửa Hang Pha Lê
+	_mark_splat_blob(53, -96, 8, 6, 501, true, false)         # Thềm Ra Hang Pha Lê
+	_mark_splat_blob(12, -112, 13, 10, 502, true, true)       # Cánh Đồng Thiên Thạch
+	_mark_splat_blob(-30, -120, 8, 5, 505, true, true)        # Thềm Cửa Mỏ Dung Nham
+	_mark_splat_blob(26, -146, 14, 12, 602, true, false)      # Đấu trường Đỉnh Lò Rèn
+	_mark_splat_blob(70, -154, 18, 16, 604, true, true)       # Nền Đại Lò Rèn Đỉnh Núi
 	_paint_ne_volcanic_zone()
 
-	# 4. Sông Núi Xanh dưới thung lũng (K_WATER) & Sông Dung Nham trên cao (K_LAVA)
+	# 4. Sông Núi Xanh, Sông Dung Nham & Khe Núi Tự Nhiên (0 hố K_VOID)
 	for fw_def in L.FRESH_RIVERS:
 		_fwater_line(fresh_rivers[fw_def[0]], fw_def[3], K_WATER, fw_def[1], fw_def[2])
 	for w in L.LAVA_RIVERS:
 		_fwater_line(lava_rivers[w[0]], w[3], K_LAVA, w[1], w[2])
 	_ensure_lava_banks()
+	_carve_gorges()
 
-	# Chừa vững 2 đầu bờ đất cao cho Bridge_WestToMid, Bridge_MidToNorth & Bridge_ForgeChasm
-	_fill_ground_rect(-69.0, 10.0, -63.0, 18.0, 5, false)
-	_fill_ground_rect(-51.0, 10.0, -45.0, 18.0, 5, false)
-	_fill_ground_rect(-32.0, -1.0, -24.0, 6.0, 6, false)
-	_fill_ground_rect(-34.0, -22.0, -24.0, -16.0, 6, false)
-	_fill_ground_rect(155.0, -40.0, 160.5, -32.0, 12, true)
-	_fill_ground_rect(171.5, -40.0, 176.5, -32.0, 12, true)
+	# Chừa vững 2 đầu bờ đất cho cầu gỗ-đá, cầu bản lề, cột đổ & công trình
+	_stamp_bridge_and_pad_landings()
 
-	# 5. Khoét các khe vực sâu
-	for ch in L.CHASMS:
-		_carve_chasm(float(ch[0]), float(ch[1]), float(ch[2]), float(ch[3]))
-
-	# 6. Vách đá bao quanh hệ thống hang lòng núi (5 hang) & khe vách thác nước
-	_build_enclosures()
+	# 5. Thềm cửa hang đặc lưng núi (10 cổng chuyển cảnh sang `mountain_caves.tscn`) & vách thác
 	_carve_waterfall_cliffs()
 
-	# Khoét & lát hành lang hầm ẩn nối Hang Pha Lê (-70,-67) <-> Lõi Cộng Hưởng (-60,-67) & các hành lang nối khoang sâu
-	_fill_ground_rect(-72.5, -70.0, -66.5, -64.0, 10, true)
-	_fill_ground_rect(-62.0, -70.0, -57.5, -64.0, 11, true)
-	_fill_ground_rect(-84.5, -80.5, -79.5, -74.5, 10, true)
-	_fill_ground_rect(-48.5, -81.0, -43.5, -76.0, 11, true)
-	_fill_ground_rect(-17.5, -47.0, -12.5, -41.0, 2, true)
-	_fill_ground_rect(80.5, -69.5, 87.5, -53.5, 9, true)
-	_fill_ground_rect(73.5, -69.0, 84.5, -63.0, 9, true)
-
-	# Rãnh suối ngầm & khe dung nham bên trong các hang (có cầu gỗ / cầu bản lề bắc qua)
-	_carve_cave_trench_rect(-91.0, -67.5, -73.0, -65.2, K_WATER, 9, 10)
-	_carve_cave_trench_rect(-16.2, -48.5, -12.8, -39.5, K_WATER, 0, 2)
-	_carve_cave_trench_rect(78.5, -57.8, 89.5, -54.2, K_LAVA, 7, 9)
-	_carve_cave_trench_rect(-68.5, 84.5, -55.5, 87.0, K_WATER, 0, 2)
-
-	# 7. Cầu thang nối tầng
+	# 6. Cầu thang kiến trúc & Đường mòn dốc liên tục + Bậc đất cũ mòn
 	for s in L.STAIRS:
 		_stair_band(s)
+	_apply_sloped_paths()
+	_stamp_cave_arch_aprons()
 
-	# 8. Lấp chiều cao vùng K_TREE bên ngoài & làm mịn sườn núi
-	_flood_fill_tree_heights()
-
-	for k in _fw * _fd:
-		_fy[k] = L.VOID_Y if _fk[k] == K_VOID else _y(_fl[k])
-
-	_apply_enclosure_heights()
-	_apply_waterfall_cliff_heights()
-	for s in L.STAIRS:
-		_apply_stair_ramp(s)
-	_smooth_outer_ridges()
+	# 7. Dựng địa hình phân hóa sống núi (Ridged Relief) & làm mịn có kiểm soát
+	_build_mountain_relief()
 	_apply_rock_undulation()
+
+	# 8. Thống kê tỷ lệ 10% Đồng bằng / 50% Núi vừa / 40% Núi cao
+	_log_terrain_area_ratios()
 
 	# Chuyển thành ForestTerrainData
 	var splat := _build_splat_bytes()
@@ -280,17 +245,66 @@ func _build_fine(save_to_disk: bool = true) -> void:
 			print("✓ Đã lưu %s" % TERRAIN_DATA_PATH)
 
 
-func _carve_chasm(x0: float, z0: float, x1: float, z1: float) -> void:
-	var i0 := maxi(0, floori((x0 - L.OX) / L.FS))
-	var i1 := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
-	var j0 := maxi(0, floori((z0 - L.OZ) / L.FS))
-	var j1 := mini(_fd - 1, ceili((z1 - L.OZ) / L.FS))
-	for j in range(j0, j1 + 1):
-		for i in range(i0, i1 + 1):
-			var k := j * _fw + i
-			_fk[k] = K_VOID
-			_fl[k] = -2
-			_fy[k] = L.VOID_Y
+func _stamp_bridge_and_pad_landings() -> void:
+	# Tầng 1: Bờ Nam & Bắc khe LowerTopple (MountainTopplePillar_NW) + Bridge_LowerCreek
+	_fill_ground_rect(-49.0, 70.0, -39.0, 82.0, 6, false)
+	_fill_ground_rect(-50.0, 54.0, -39.0, 61.5, 6, false)
+	_fill_ground_rect(-29.0, 79.0, -22.0, 87.0, 6, false)
+	# Tầng 1: Bridge_LowerGorge qua SongNuiXanh + Cổ chai đá nứt trước Mỏ 1
+	_fill_ground_rect(-10.0, 82.0, -3.5, 90.0, 6, false)
+	_fill_ground_rect(6.5, 80.0, 14.0, 88.0, 6, false)
+	_fill_ground_rect(21.5, 65.5, 25.5, 71.5, 6, true)
+	for side_x in [[16.5, 21.0], [26.0, 31.5]]:
+		for j in range(maxi(0, floori((66.0 - L.OZ) / L.FS)), mini(_fd - 1, ceili((71.0 - L.OZ) / L.FS)) + 1):
+			for i in range(maxi(0, floori((side_x[0] - L.OX) / L.FS)), mini(_fw - 1, ceili((side_x[1] - L.OX) / L.FS)) + 1):
+				var k := j * _fw + i
+				if _fk[k] != K_VOID:
+					_fk[k] = K_TREE
+					_fl[k] = maxi(_fl[k], 12)
+					_ridge_seed[k] = 1
+					_cliff_lock[k] = 1
+	# Tầng 3: Bridge_MidPlateau qua Gorge_MidPlateau
+	_fill_ground_rect(-1.0, -9.5, 7.0, -0.5, 14, false)
+	_fill_ground_rect(19.0, -9.5, 26.0, -0.5, 14, false)
+	# Tầng 3: Khe Secret 02
+	_fill_ground_rect(56.0, -10.0, 64.5, 0.0, 15, false)
+	_fill_ground_rect(72.0, -11.0, 85.0, 1.0, 15, true)
+	# Tầng 5: Hai bờ Parkour Sông Dung Nham Thượng (z = -112) & bờ Cột Đổ tắt (z = -106)
+	_fill_ground_rect(22.0, -118.0, 27.5, -104.0, 27, false)
+	_fill_ground_rect(42.0, -118.0, 49.0, -104.0, 27, false)
+	# Tầng 7: Đỉnh Núi, Tiền Sảnh Đại Cổng, Đấu Trường Đỉnh, Bridge_ForgeChasm & Đại Lò Rèn
+	_fill_ground_rect(-14.0, -151.0, 10.5, -137.0, 34, true)
+	_fill_ground_rect(13.5, -156.0, 39.5, -136.0, 35, true)
+	_fill_ground_rect(51.5, -151.0, 57.5, -141.0, 35, true)
+	_fill_ground_rect(61.0, -166.0, 83.0, -141.0, 37, true)
+
+
+func _carve_gorges() -> void:
+	for g in L.GORGES:
+		var pts: PackedVector2Array = gorges[g[0]]
+		var r := float(g[1]) * 0.5
+		var h_bed := int(g[2])
+		for s in pts.size() - 1:
+			var p0 := pts[s]
+			var p1 := pts[s + 1]
+			var lo := p0.min(p1) - Vector2(r + 2.0, r + 2.0)
+			var hi := p0.max(p1) + Vector2(r + 2.0, r + 2.0)
+			var i0 := maxi(0, floori((lo.x - L.OX) / L.FS))
+			var i1 := mini(_fw - 1, ceili((hi.x - L.OX) / L.FS))
+			var j0 := maxi(0, floori((lo.y - L.OZ) / L.FS))
+			var j1 := mini(_fd - 1, ceili((hi.y - L.OZ) / L.FS))
+			for j in range(j0, j1 + 1):
+				for i in range(i0, i1 + 1):
+					var k := j * _fw + i
+					if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_LAVA:
+						continue
+					var m := Vector2(_fx(i), _fz(j))
+					var d := m.distance_to(Geometry2D.get_closest_point_to_segment(m, p0, p1))
+					if d <= r:
+						_fk[k] = K_GROUND
+						_fl[k] = h_bed
+						_cliff_lock[k] = 1
+						_fbasalt[k] = maxf(_fbasalt[k], 0.18)
 
 
 func _ensure_lava_banks() -> void:
@@ -310,6 +324,62 @@ func _ensure_lava_banks() -> void:
 						_fl[nk] = maxi(_fl[nk], _fb[k])
 						if absf(di) <= 6 and absf(dj) <= 6:
 							_fbasalt[nk] = maxf(_fbasalt[nk], 0.58)
+
+
+func _stamp_cave_arch_aprons() -> void:
+	# San phẳng thềm đá trước mặt (+Z của cổng) và dựng vách núi đặc sau lưng từng vòm cửa hang
+	var pad_levels := {
+		"Portal_Mine1_South": 7,
+		"Portal_Mine1_North": 14,
+		"Portal_Crystal2_South": 18,
+		"Portal_Crystal2_East": 25,
+		"Portal_Magma3_South": 29,
+		"Portal_Magma3_East": 34,
+		"Portal_Secret01": 2,
+		"Portal_PocketWaterfall": 6,
+		"Portal_PocketMidCliff": 15,
+		"Portal_PocketVolcano": 27,
+	}
+	for cp: Array in L.EXTERIOR_CAVE_PORTALS:
+		var pname := String(cp[0])
+		var ax := float(cp[1])
+		var az := float(cp[2])
+		var fwd_rad := deg_to_rad(float(cp[3]))
+		var fwd := Vector2(sin(fwd_rad), cos(fwd_rad))
+		var perp := Vector2(fwd.y, -fwd.x)
+		var h_pad := int(pad_levels.get(pname, 6))
+		var front_max := 2.0 if pname == "Portal_Crystal2_South" else 4.5
+
+		var i0 := maxi(0, floori((ax - 7.5 - L.OX) / L.FS))
+		var i1 := mini(_fw - 1, ceili((ax + 7.5 - L.OX) / L.FS))
+		var j0 := maxi(0, floori((az - 7.5 - L.OZ) / L.FS))
+		var j1 := mini(_fd - 1, ceili((az + 7.5 - L.OZ) / L.FS))
+		for j in range(j0, j1 + 1):
+			for i in range(i0, i1 + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID or _fk[k] == K_STAIR or _fk[k] == K_WATER or _fk[k] == K_LAVA:
+					continue
+				var rel := Vector2(_fx(i) - ax, _fz(j) - az)
+				var s := rel.dot(fwd)
+				var u := absf(rel.dot(perp))
+				if s >= -1.2 and s <= front_max and u <= 3.0:
+					_fk[k] = K_GROUND
+					_fl[k] = h_pad
+					_has_target_y[k] = 0
+					_fpaving[k] = maxf(_fpaving[k], 0.92)
+					_cliff_lock[k] = 0
+				elif s >= -6.2 and s < -1.2 and u <= 5.8:
+					_fk[k] = K_TREE
+					_fl[k] = maxi(_fl[k], h_pad + 6)
+					_has_target_y[k] = 0
+					_ridge_seed[k] = 1
+					_cliff_lock[k] = 1
+				elif s >= -3.5 and s <= 0.8 and u > 3.0 and u <= 5.8:
+					_fk[k] = K_TREE
+					_fl[k] = maxi(_fl[k], h_pad + 5)
+					_has_target_y[k] = 0
+					_ridge_seed[k] = 1
+					_cliff_lock[k] = 1
 
 
 func _build_enclosures() -> void:
@@ -454,10 +524,14 @@ func _carve_waterfall_cliffs() -> void:
 	var feed_pts := _sample_feed_stream_3d(48)
 	var wf_origin := Vector2(float(L.WATERFALLS[0][1]), float(L.WATERFALLS[0][2]))
 	var wf_dir := (L.WATERFALLS[0][6] as Vector2).normalized()
-	var fi0 := maxi(0, floori((0.0 - L.OX) / L.FS))
-	var fi1 := mini(_fw - 1, ceili((16.5 - L.OX) / L.FS))
-	var fj0 := maxi(0, floori((-46.0 - L.OZ) / L.FS))
-	var fj1 := mini(_fd - 1, ceili((-28.0 - L.OZ) / L.FS))
+	var lk_cx := float(L.HILLTOP_LAKE[1])
+	var lk_cz := float(L.HILLTOP_LAKE[2])
+	var lk_rx := float(L.HILLTOP_LAKE[3]) + 1.0
+	var lk_rz := float(L.HILLTOP_LAKE[4]) + 1.0
+	var fi0 := maxi(0, floori((lk_cx - 6.0 - L.OX) / L.FS))
+	var fi1 := mini(_fw - 1, ceili((wf_origin.x + 9.0 - L.OX) / L.FS))
+	var fj0 := maxi(0, floori((lk_cz - 6.0 - L.OZ) / L.FS))
+	var fj1 := mini(_fd - 1, ceili((wf_origin.y + 4.0 - L.OZ) / L.FS))
 	for j in range(fj0, fj1 + 1):
 		for i in range(fi0, fi1 + 1):
 			var k := j * _fw + i
@@ -465,7 +539,7 @@ func _carve_waterfall_cliffs() -> void:
 				continue
 			var px := _fx(i)
 			var pz := _fz(j)
-			if Vector2((px + 6.0) / 9.2, (pz + 44.0) / 8.2).length() <= 1.0:
+			if Vector2((px - lk_cx) / lk_rx, (pz - lk_cz) / lk_rz).length() <= 1.0:
 				continue
 			var p2 := Vector2(px, pz)
 			if (p2 - wf_origin).dot(wf_dir) > -0.25:
@@ -510,10 +584,14 @@ func _apply_waterfall_cliff_heights() -> void:
 	var feed_pts := _sample_feed_stream_3d(48)
 	var wf_origin := Vector2(float(L.WATERFALLS[0][1]), float(L.WATERFALLS[0][2]))
 	var wf_dir := (L.WATERFALLS[0][6] as Vector2).normalized()
-	var fi0 := maxi(0, floori((0.0 - L.OX) / L.FS))
-	var fi1 := mini(_fw - 1, ceili((16.5 - L.OX) / L.FS))
-	var fj0 := maxi(0, floori((-46.0 - L.OZ) / L.FS))
-	var fj1 := mini(_fd - 1, ceili((-28.0 - L.OZ) / L.FS))
+	var lk_cx := float(L.HILLTOP_LAKE[1])
+	var lk_cz := float(L.HILLTOP_LAKE[2])
+	var lk_rx := float(L.HILLTOP_LAKE[3]) + 1.0
+	var lk_rz := float(L.HILLTOP_LAKE[4]) + 1.0
+	var fi0 := maxi(0, floori((lk_cx - 6.0 - L.OX) / L.FS))
+	var fi1 := mini(_fw - 1, ceili((wf_origin.x + 9.0 - L.OX) / L.FS))
+	var fj0 := maxi(0, floori((lk_cz - 6.0 - L.OZ) / L.FS))
+	var fj1 := mini(_fd - 1, ceili((wf_origin.y + 4.0 - L.OZ) / L.FS))
 	for j in range(fj0, fj1 + 1):
 		for i in range(fi0, fi1 + 1):
 			var k := j * _fw + i
@@ -521,7 +599,7 @@ func _apply_waterfall_cliff_heights() -> void:
 				continue
 			var px := _fx(i)
 			var pz := _fz(j)
-			if Vector2((px + 6.0) / 9.2, (pz + 44.0) / 8.2).length() <= 1.0:
+			if Vector2((px - lk_cx) / lk_rx, (pz - lk_cz) / lk_rz).length() <= 1.0:
 				continue
 			var p2 := Vector2(px, pz)
 			if (p2 - wf_origin).dot(wf_dir) > -0.25:
@@ -602,21 +680,77 @@ func _apply_stair_ramp(s: Array) -> void:
 			_fy[k] = lerpf(yl, yh, t)
 
 
-func _flood_fill_tree_heights() -> void:
+func _apply_sloped_paths() -> void:
+	for sp in L.SLOPED_PATHS:
+		var pts: PackedVector3Array = sloped_paths[sp[0]]
+		var width := float(sp[1])
+		var kind_str := String(sp[3])
+		var r := width * 0.5
+		for s in pts.size() - 1:
+			var a3 := pts[s]
+			var b3 := pts[s + 1]
+			var a2 := Vector2(a3.x, a3.z)
+			var b2 := Vector2(b3.x, b3.z)
+			var ab := b2 - a2
+			var ab_len2 := maxf(0.0001, ab.length_squared())
+			var lo := a2.min(b2) - Vector2(r + 1.5, r + 1.5)
+			var hi := a2.max(b2) + Vector2(r + 1.5, r + 1.5)
+			var i0 := maxi(0, floori((lo.x - L.OX) / L.FS))
+			var i1 := mini(_fw - 1, ceili((hi.x - L.OX) / L.FS))
+			var j0 := maxi(0, floori((lo.y - L.OZ) / L.FS))
+			var j1 := mini(_fd - 1, ceili((hi.y - L.OZ) / L.FS))
+			for j in range(j0, j1 + 1):
+				for i in range(i0, i1 + 1):
+					var k := j * _fw + i
+					if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_LAVA or _fk[k] == K_STAIR:
+						continue
+					var m := Vector2(_fx(i), _fz(j))
+					var seg_t := clampf((m - a2).dot(ab) / ab_len2, 0.0, 1.0)
+					var cp := a2 + ab * seg_t
+					var d := m.distance_to(cp)
+					if d <= r:
+						var y_val := lerpf(a3.y, b3.y, seg_t)
+						_fk[k] = K_GROUND
+						_target_y[k] = y_val
+						_has_target_y[k] = 1
+						_fl[k] = roundi((y_val - 1.0) * 0.5)
+						_cliff_lock[k] = 0
+						var edge := 1.0 - smoothstep(r * 0.55, r, d)
+						if kind_str == "paving":
+							_fpaving[k] = maxf(_fpaving[k], 1.0)
+						elif kind_str == "worn_steps":
+							_fdirt[k] = maxf(_fdirt[k], 0.85 * edge)
+							_fpaving[k] = maxf(_fpaving[k], 0.45 * edge)
+						else:
+							_fdirt[k] = maxf(_fdirt[k], edge)
+
+
+func _build_mountain_relief() -> void:
 	var n := _fw * _fd
-	var q := PackedInt32Array()
-	var dist := PackedInt32Array()
-	dist.resize(n)
-	dist.fill(-1)
+	var q_h := PackedInt32Array()
+	var dist_h := PackedInt32Array()
+	dist_h.resize(n)
+	dist_h.fill(-1)
+
+	var q_p := PackedInt32Array()
+	_d_play.fill(9999)
+
 	for k in n:
 		var kk := _fk[k]
 		if kk == K_GROUND or kk == K_STAIR or kk == K_WATER or kk == K_LAVA or (kk == K_TREE and _ridge_seed[k] == 1):
-			q.append(k)
-			dist[k] = 0
-	var head := 0
+			q_h.append(k)
+			dist_h[k] = 0
+		if kk != K_TREE and kk != K_VOID:
+			q_p.append(k)
+			_d_play[k] = 0
+		elif kk == K_TREE and _cliff_lock[k] == 1:
+			q_p.append(k)
+			_d_play[k] = 0
+
 	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
-	while head < q.size():
-		var k := q[head]
+	var head := 0
+	while head < q_h.size():
+		var k := q_h[head]
 		head += 1
 		var v: int = _fb[k] if (_fk[k] == K_WATER or _fk[k] == K_LAVA) else _fl[k]
 		var i := k % _fw
@@ -627,16 +761,47 @@ func _flood_fill_tree_heights() -> void:
 			if ni < 0 or nj < 0 or ni >= _fw or nj >= _fd:
 				continue
 			var nk := nj * _fw + ni
-			if dist[nk] < 0 and _fk[nk] == K_TREE:
-				dist[nk] = dist[k] + 1
+			if dist_h[nk] < 0 and _fk[nk] == K_TREE:
+				dist_h[nk] = dist_h[k] + 1
 				_fl[nk] = v
-				q.append(nk)
+				q_h.append(nk)
 
+	head = 0
+	while head < q_p.size():
+		var k := q_p[head]
+		head += 1
+		var i := k % _fw
+		var j := k / _fw
+		var next_d := _d_play[k] + 1
+		for o: Vector2i in dirs:
+			var ni := i + o.x
+			var nj := j + o.y
+			if ni < 0 or nj < 0 or ni >= _fw or nj >= _fd:
+				continue
+			var nk := nj * _fw + ni
+			if _fk[nk] == K_VOID:
+				continue
+			if next_d < _d_play[nk]:
+				_d_play[nk] = next_d
+				q_p.append(nk)
 
-func _smooth_outer_ridges() -> void:
+	for k in n:
+		if _fk[k] == K_VOID:
+			_fy[k] = L.VOID_Y
+		elif _has_target_y[k] == 1:
+			_fy[k] = _target_y[k]
+		else:
+			_fy[k] = _y(_fl[k])
+
+	_apply_enclosure_heights()
+	_apply_waterfall_cliff_heights()
+	for s in L.STAIRS:
+		_apply_stair_ramp(s)
+
+	# Làm mịn có kiểm soát (7 lượt) để giữ sống núi & độ dốc tự nhiên
 	var buf := PackedFloat32Array(_fy)
 	var offs := [-1, 1, -_fw, _fw, -_fw - 1, -_fw + 1, _fw - 1, _fw + 1]
-	for _pass in 18:
+	for _pass in 7:
 		for j in range(1, _fd - 1):
 			for i in range(1, _fw - 1):
 				var k := j * _fw + i
@@ -653,6 +818,39 @@ func _smooth_outer_ridges() -> void:
 					buf[k] = 0.5 * _fy[k] + 0.5 * (s / c)
 		_fy = PackedFloat32Array(buf)
 
+	# Phân hóa địa hình núi bằng Ridged Multi-Octave Noise + Crag Noise
+	var ridge_noise := FastNoiseLite.new()
+	ridge_noise.seed = 402026
+	ridge_noise.frequency = 0.022
+	ridge_noise.fractal_octaves = 3
+	var crag_noise := FastNoiseLite.new()
+	crag_noise.seed = 918273
+	crag_noise.frequency = 0.065
+	crag_noise.fractal_octaves = 2
+
+	for j in _fd:
+		for i in _fw:
+			var k := j * _fw + i
+			if _fk[k] != K_TREE or _cliff_lock[k] == 1:
+				continue
+			var d_m := float(_d_play[k]) * L.FS
+			var blend := smoothstep(1.5, 8.5, d_m)
+			if blend <= 0.001:
+				continue
+			var px := _fx(i)
+			var pz := _fz(j)
+			var ridged := pow(1.0 - absf(ridge_noise.get_noise_2d(px, pz)), 1.6)
+			var crag := crag_noise.get_noise_2d(px, pz)
+			var base_h := _fy[k]
+			var delta := 0.0
+			if base_h < 8.0:
+				delta = crag * 0.75
+			elif base_h < 32.0:
+				delta = ridged * 4.8 + crag * 1.4 - 1.0
+			else:
+				delta = ridged * 12.0 + crag * 2.8 - 2.0
+			_fy[k] = maxf(1.5, base_h + delta * blend)
+
 
 func _apply_rock_undulation() -> void:
 	var noise := FastNoiseLite.new()
@@ -662,11 +860,11 @@ func _apply_rock_undulation() -> void:
 	for j in _fd:
 		for i in _fw:
 			var k := j * _fw + i
-			if _fk[k] != K_GROUND or _cliff_lock[k] == 1:
+			if _fk[k] != K_GROUND or _cliff_lock[k] == 1 or _has_target_y[k] == 1:
 				continue
 			var x := _fx(i)
 			var z := _fz(j)
-			if L.is_in_flat_pad(x, z) or is_near_water(x, z, 3.0) or _fpaving[k] > 0.35:
+			if L.is_in_flat_pad(x, z) or is_near_water(x, z, 3.0) or _fpaving[k] > 0.35 or _fdirt[k] > 0.35:
 				continue
 			var near_cliff := false
 			for di in [-2, 2]:
@@ -676,7 +874,37 @@ func _apply_rock_undulation() -> void:
 					break
 			if near_cliff:
 				continue
-			_fy[k] += noise.get_noise_2d(x, z) * 0.24
+			_fy[k] += noise.get_noise_2d(x, z) * 0.14
+
+
+func _log_terrain_area_ratios() -> void:
+	var total := 0
+	var base := 0
+	var lower := 0
+	var mid := 0
+	var high := 0
+	for k in _fw * _fd:
+		if _fk[k] == K_VOID:
+			continue
+		total += 1
+		var wy := _fy[k]
+		if wy < 7.0:
+			base += 1
+		elif wy < 27.0:
+			lower += 1
+		elif wy < 49.0:
+			mid += 1
+		else:
+			high += 1
+
+	if total > 0:
+		print("Vertical Mountain Tiers (total=%d): Base(<7m)=%.1f%%, Lower(7-27m)=%.1f%%, Mid(27-49m)=%.1f%%, High/Summit(>=49m)=%.1f%%" % [
+			total,
+			100.0 * float(base) / float(total),
+			100.0 * float(lower) / float(total),
+			100.0 * float(mid) / float(total),
+			100.0 * float(high) / float(total),
+		])
 
 
 func _build_splat_bytes() -> PackedByteArray:
@@ -781,9 +1009,9 @@ func _mark_splat_blob(cx: float, cz: float, rx: float, rz: float, seed_val: int,
 
 
 func _paint_ne_volcanic_zone() -> void:
-	var ne_peak_poly := _blob(176.0, -86.0, 44.0, 22.0, 731)
-	var ne_east_poly := _blob(208.0, -64.0, 22.0, 34.0, 732)
-	var ne_north_poly := _blob(124.0, -76.0, 26.0, 18.0, 733)
+	var summit_peak_poly := _blob(64.0, -154.0, 54.0, 28.0, 731)
+	var east_flank_poly := _blob(92.0, -94.0, 26.0, 62.0, 732)
+	var north_ridge_poly := _blob(10.0, -152.0, 48.0, 26.0, 733)
 	var fall_segs: Array = []
 	for f_def in L.LAVA_FALLS:
 		fall_segs.append([f_def[1], f_def[2], float(f_def[3]) * 0.5])
@@ -798,17 +1026,15 @@ func _paint_ne_volcanic_zone() -> void:
 				continue
 			var px := _fx(i)
 			var pz := _fz(j)
-			if px < 80.0 and pz < -108.0:
-				continue
 			var p2 := Vector2(px, pz)
 			var val := 0.0
 
-			# 1. Toàn bộ khối Núi Lửa Đông Bắc phủ đá cháy đen / bazan nguội (s.b = 0.58)
-			if Geometry2D.is_point_in_polygon(p2, ne_peak_poly) or Geometry2D.is_point_in_polygon(p2, ne_east_poly) or Geometry2D.is_point_in_polygon(p2, ne_north_poly):
+			# 1. Đỉnh Lò Rèn & sườn núi lửa phía Đông phủ đá cháy đen / bazan nguội (s.b = 0.58)
+			if Geometry2D.is_point_in_polygon(p2, summit_peak_poly) or Geometry2D.is_point_in_polygon(p2, east_flank_poly) or Geometry2D.is_point_in_polygon(p2, north_ridge_poly):
 				val = maxf(val, 0.58)
 
 			# 2. Viền hẹp đá dung nham ôm sát 3 thác dung nham & lan ra đá cháy nguội
-			if px >= 120.0:
+			if px >= 18.0:
 				for seg in fall_segs:
 					var d_top := p2.distance_to(seg[0])
 					var d := p2.distance_to(Geometry2D.get_closest_point_to_segment(p2, seg[0], seg[1]))
@@ -817,13 +1043,13 @@ func _paint_ne_volcanic_zone() -> void:
 						val = maxf(val, 0.94)
 					elif d <= hw + 3.8:
 						val = maxf(val, lerpf(0.94, 0.58, (d - (hw + 1.5)) / 2.3))
-					elif d <= hw + 9.0:
+					elif d <= hw + 8.5:
 						val = maxf(val, 0.58)
-					elif d <= hw + 14.0:
-						val = maxf(val, lerpf(0.58, 0.0, (d - (hw + 9.0)) / 5.0))
+					elif d <= hw + 13.0:
+						val = maxf(val, lerpf(0.58, 0.0, (d - (hw + 8.5)) / 4.5))
 
-			# 3. Viền hẹp đá dung nham dọc mép 3 sông dung nham Đông Bắc & Nam
-			if px >= 95.0 and pz >= -76.0:
+			# 3. Viền hẹp đá dung nham dọc mép sông dung nham từ Đỉnh -> sườn Đông
+			if px >= 18.0:
 				for cr in canyon_rivers:
 					var pts: PackedVector2Array = cr[0]
 					var half_w: float = float(cr[1])
@@ -836,24 +1062,17 @@ func _paint_ne_volcanic_zone() -> void:
 						val = maxf(val, 0.94)
 					elif min_d <= half_w + 4.0:
 						val = maxf(val, lerpf(0.94, 0.58, (min_d - (half_w + 1.8)) / 2.2))
-					elif min_d <= half_w + 10.0:
+					elif min_d <= half_w + 9.0:
 						val = maxf(val, 0.58)
-					elif min_d <= half_w + 14.0:
-						val = maxf(val, lerpf(0.58, 0.0, (min_d - (half_w + 10.0)) / 4.0))
+					elif min_d <= half_w + 13.0:
+						val = maxf(val, lerpf(0.58, 0.0, (min_d - (half_w + 9.0)) / 4.0))
 
-			# 4. Vành đai đá bazan cháy rộng quanh Núi Lửa Đông Bắc & Thung Lũng Dung Nham Nam
-			if px >= 82.0:
-				var e_ne := Vector2((px - 168.0) / 56.0, (pz + 48.0) / 42.0).length()
-				if e_ne <= 1.0:
-					val = maxf(val, 0.58)
-				elif e_ne < 1.45:
-					val = maxf(val, 0.58 * (1.0 - smoothstep(1.0, 1.45, e_ne)))
-
-				var e_se := Vector2((px - 144.0) / 36.0, (pz - 24.0) / 44.0).length()
-				if e_se <= 1.0:
-					val = maxf(val, 0.58)
-				elif e_se < 1.50:
-					val = maxf(val, 0.58 * (1.0 - smoothstep(1.0, 1.50, e_se)))
+			# 4. Vành đai đá bazan quanh Mỏ Dung Nham & Cánh Đồng Thiên Thạch
+			var e_magma := Vector2((px + 38.0) / 42.0, (pz + 128.0) / 28.0).length()
+			if e_magma <= 1.0:
+				val = maxf(val, 0.58)
+			elif e_magma < 1.35:
+				val = maxf(val, 0.58 * (1.0 - smoothstep(1.0, 1.35, e_magma)))
 
 			if val > 0.0:
 				_fbasalt[k] = maxf(_fbasalt[k], val)
@@ -958,12 +1177,12 @@ func _build_environment() -> void:
 			Vector3(0.4698463, 0.57357645, -0.6710101),
 			Vector3(-0.32898995, 0.81915206, 0.46984634)
 		),
-		Vector3(0, 140, 0)
+		Vector3(0, 190, 0)
 	)
 	sun.light_color = Color(1.0, 0.96, 0.88)
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 440.0
+	sun.directional_shadow_max_distance = 520.0
 	_add(env_root, sun)
 
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -1144,7 +1363,6 @@ func _build_fresh_water_and_falls() -> void:
 				fall.call("_update")
 
 	_build_hilltop_lake_and_feed_stream(g, water_mat)
-	_build_cave_interior_water(g, water_mat)
 
 
 func _build_hilltop_lake_and_feed_stream(g: Node3D, base_water_mat: ShaderMaterial) -> void:
@@ -1309,9 +1527,9 @@ func _build_hilltop_lake_and_feed_stream(g: Node3D, base_water_mat: ShaderMateri
 
 func _build_cave_interior_water(g: Node3D, base_water_mat: ShaderMaterial) -> void:
 	var specs := [
-		["SuoiNgam_HangPhaLe", -91.5, -72.5, -67.8, -64.9, 20.55, 0.85, true],
-		["SuoiNgam_RiverCave", -16.6, -12.4, -49.0, -39.0, 4.45, 0.95, false],
-		["SuoiNgam_Secret01", -69.0, -55.0, 84.2, 87.3, 4.45, 0.55, true],
+		["SuoiNgam_Mine1", 9.0, 13.0, 24.0, 36.0, 18.55, 0.95, false],
+		["SuoiNgam_HangPhaLe", -23.5, -4.5, -52.5, -49.5, 36.55, 0.85, true],
+		["SuoiNgam_Secret01", 35.0, 49.0, 128.2, 131.8, 4.45, 0.55, true],
 	]
 	for sp in specs:
 		var mat := base_water_mat.duplicate() as ShaderMaterial
@@ -1334,11 +1552,11 @@ func _build_cave_interior_lava(g: Node3D, base_lava_mat: ShaderMaterial) -> void
 	var mat := base_lava_mat.duplicate() as ShaderMaterial
 	mat.set_shader_parameter(&"is_lake", false)
 	mat.set_shader_parameter(&"bank_slowdown", 0.0)
-	mat.set_shader_parameter(&"width", 4.4)
-	mat.set_shader_parameter(&"length_m", 12.0)
+	mat.set_shader_parameter(&"width", 3.6)
+	mat.set_shader_parameter(&"length_m", 13.0)
 	mat.set_shader_parameter(&"flow_speed", 0.45)
 	mat.set_shader_parameter(&"ripple_height", 0.015)
-	_add_cave_stream_quad(g, "KheDungNham_HangDong", 78.0, 90.0, -58.2, -53.8, 18.25, mat, true)
+	_add_cave_stream_quad(g, "KheDungNham_HangDong", -30.5, -17.5, -116.3, -112.7, 58.25, mat, true)
 
 
 func _add_cave_stream_quad(
@@ -1387,7 +1605,6 @@ func _build_lava() -> void:
 		var y_surface := _y(int(w[2])) - 0.6
 		_add_lava_stream_node(g, scene, lava_mat, String(w[0]), lava_rivers[String(w[0])], y_surface, float(w[3]) + 1.4, 0.50, 1.2)
 	_build_curved_lava_falls(g, lava_mat)
-	_build_cave_interior_lava(g, lava_mat)
 
 
 func _add_lava_stream_node(
@@ -1623,10 +1840,10 @@ func _build_border_walls() -> void:
 	var max_z := L.OZ + L.VD * L.CELL
 	var cx := 0.5 * (min_x + max_x)
 	var cz := 0.5 * (min_z + max_z)
-	_add_wall_box(body, "Wall_North", Vector3(cx, 50, min_z), Vector3((max_x - min_x) + 4.0, 120, 4))
-	_add_wall_box(body, "Wall_South", Vector3(cx, 50, max_z), Vector3((max_x - min_x) + 4.0, 120, 4))
-	_add_wall_box(body, "Wall_West", Vector3(min_x, 50, cz), Vector3(4, 120, (max_z - min_z) + 6.0))
-	_add_wall_box(body, "Wall_East", Vector3(max_x, 50, cz), Vector3(4, 120, (max_z - min_z) + 6.0))
+	_add_wall_box(body, "Wall_North", Vector3(cx, 70, min_z), Vector3((max_x - min_x) + 4.0, 180, 4))
+	_add_wall_box(body, "Wall_South", Vector3(cx, 70, max_z), Vector3((max_x - min_x) + 4.0, 180, 4))
+	_add_wall_box(body, "Wall_West", Vector3(min_x, 70, cz), Vector3(4, 180, (max_z - min_z) + 6.0))
+	_add_wall_box(body, "Wall_East", Vector3(max_x, 70, cz), Vector3(4, 180, (max_z - min_z) + 6.0))
 
 
 func _add_wall_box(parent: Node3D, n: String, center: Vector3, size: Vector3) -> void:
@@ -1720,21 +1937,65 @@ func _export_diagnostic_png() -> void:
 				c = Color(0.95, 0.85, 0.25)
 			else:
 				var wy := _fy[k]
-				c = Color(0.28, 0.62, 0.26) if wy < 26.5 else Color(0.50, 0.52, 0.56)
-				if _fdirt[k] > 0.1:
+				if wy < 7.0:
+					c = Color(0.32, 0.72, 0.30)
+				elif wy < 27.0:
+					c = Color(0.24, 0.56, 0.25)
+				elif wy < 49.0:
+					c = Color(0.42, 0.48, 0.44)
+				else:
+					c = Color(0.54, 0.56, 0.62)
+				if _fdirt[k] > 0.50 and _fpaving[k] > 0.18 and _fpaving[k] < 0.65:
+					c = c.lerp(Color(0.72, 0.55, 0.32), _fdirt[k])
+				elif _fdirt[k] > 0.1:
 					c = c.lerp(Color(0.58, 0.36, 0.22), _fdirt[k])
-				if _fpaving[k] > 0.1:
+				if _fpaving[k] >= 0.65:
 					c = c.lerp(Color(0.76, 0.78, 0.84), _fpaving[k])
 				if _fbasalt[k] > 0.70:
 					c = c.lerp(Color(0.56, 0.22, 0.12), clampf((_fbasalt[k] - 0.66) / 0.28, 0.0, 1.0))
 				elif _fbasalt[k] > 0.1:
 					c = c.lerp(Color(0.20, 0.22, 0.26), clampf(_fbasalt[k] / 0.58, 0.0, 1.0))
-				var shade := 0.45 + 0.55 * clampf((wy - 3.0) / 74.0, 0.0, 1.0)
+				var shade := 0.44 + 0.56 * clampf((wy - 3.0) / 98.0, 0.0, 1.0)
 				c = Color(c.r * shade, c.g * shade, c.b * shade, 1.0)
+				if i > 0 and j > 0 and kind == K_TREE:
+					var b0 := floori(wy / 5.0)
+					var bx := floori(_fy[k - 1] / 5.0)
+					var bz := floori(_fy[k - _fw] / 5.0)
+					if b0 != bx or b0 != bz:
+						c = c.darkened(0.22)
 			img.set_pixel(i, j, c)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DEBUG_PNG_PATH.get_base_dir()))
 	img.save_png(DEBUG_PNG_PATH)
 	print("✓ Đã lưu ảnh chẩn đoán: %s" % DEBUG_PNG_PATH)
+
+
+func _smooth_v3(raw_arr: Array, step := 0.8) -> PackedVector3Array:
+	var pts: Array[Vector3] = []
+	for p in raw_arr:
+		pts.append(Vector3(float(p[0]), float(p[2]), float(p[1])))
+	var out := PackedVector3Array()
+	var n := pts.size()
+	if n == 0:
+		return out
+	if n == 1:
+		out.append(pts[0])
+		return out
+	for i in n - 1:
+		var p0 := pts[maxi(i - 1, 0)]
+		var p1 := pts[i]
+		var p2 := pts[i + 1]
+		var p3 := pts[mini(i + 2, n - 1)]
+		var seg_len := Vector2(p1.x, p1.z).distance_to(Vector2(p2.x, p2.z))
+		var k := maxi(2, int(seg_len / step))
+		for j in k:
+			var t := float(j) / float(k)
+			var t2 := t * t
+			var t3 := t2 * t
+			var vxz := 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+			vxz.y = lerpf(p1.y, p2.y, smoothstep(0.0, 1.0, t))
+			out.append(vxz)
+	out.append(pts[n - 1])
+	return out
 
 
 func _group(parent: Node, group_name: String) -> Node3D:

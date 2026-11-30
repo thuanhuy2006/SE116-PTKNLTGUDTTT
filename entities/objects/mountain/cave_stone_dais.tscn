@@ -90,11 +90,11 @@ blend_shape_mode = 0
 height = 0.1
 radius = 3.55
 
-[node name="CaveStoneDais" type="StaticBody3D" unique_id=133253016]
+[node name="CaveStoneDais" type="StaticBody3D" unique_id=1825776792]
 
-[node name="StoneDais" type="MeshInstance3D" parent="." unique_id=1138557706]
+[node name="StoneDais" type="MeshInstance3D" parent="." unique_id=1890216680]
 mesh = SubResource("ArrayMesh_dkfvt")
 
-[node name="DaisCol" type="CollisionShape3D" parent="." unique_id=1627878422]
+[node name="DaisCol" type="CollisionShape3D" parent="." unique_id=188055154]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 shape = SubResource("CylinderShape3D_tilpp")

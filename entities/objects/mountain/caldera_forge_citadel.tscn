@@ -152,42 +152,42 @@ size = Vector3(15, 38, 23)
 height = 2.2
 radius = 2.7
 
-[node name="CalderaForgeCitadel" type="StaticBody3D" unique_id=1011417333]
+[node name="CalderaForgeCitadel" type="StaticBody3D" unique_id=930665583]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1106380096]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2122952604]
 mesh = SubResource("ArrayMesh_6gnak")
 
-[node name="MainZigguratCol" type="CollisionShape3D" parent="." unique_id=379352546]
+[node name="MainZigguratCol" type="CollisionShape3D" parent="." unique_id=85832888]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 22, 1)
 shape = SubResource("BoxShape3D_pajwp")
 
-[node name="PlinthCol" type="CollisionShape3D" parent="." unique_id=528394034]
+[node name="PlinthCol" type="CollisionShape3D" parent="." unique_id=1516285590]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -2)
 shape = SubResource("BoxShape3D_3kscs")
 
-[node name="WestWingOuterPierCol" type="CollisionShape3D" parent="." unique_id=1713043587]
+[node name="WestWingOuterPierCol" type="CollisionShape3D" parent="." unique_id=640589778]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.2, 8, 0)
 shape = SubResource("BoxShape3D_bjnk4")
 
-[node name="WestWingBridgeCol" type="CollisionShape3D" parent="." unique_id=1469150244]
+[node name="WestWingBridgeCol" type="CollisionShape3D" parent="." unique_id=1459421433]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 20, 0)
 shape = SubResource("BoxShape3D_wfiet")
 
-[node name="EastWingCol" type="CollisionShape3D" parent="." unique_id=1147837103]
+[node name="EastWingCol" type="CollisionShape3D" parent="." unique_id=1582235252]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 10, -3.5)
 shape = SubResource("BoxShape3D_snabq")
 
-[node name="CauldronCol" type="CollisionShape3D" parent="." unique_id=1261660026]
+[node name="CauldronCol" type="CollisionShape3D" parent="." unique_id=201911604]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, -10.6)
 shape = SubResource("CylinderShape3D_du7tl")
 
-[node name="ForgeGlowLight" type="OmniLight3D" parent="." unique_id=1897231886]
+[node name="ForgeGlowLight" type="OmniLight3D" parent="." unique_id=1979693682]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.5, -11.5)
 light_color = Color(1, 0.5, 0.14, 1)
 light_energy = 3.0
 omni_range = 34.0
 
-[node name="ForgeCrownLight" type="OmniLight3D" parent="." unique_id=1502384727]
+[node name="ForgeCrownLight" type="OmniLight3D" parent="." unique_id=932592829]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 38, -8.5)
 light_color = Color(1, 0.5, 0.14, 1)
 light_energy = 2.6

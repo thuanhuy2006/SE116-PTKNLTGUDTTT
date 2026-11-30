@@ -196,40 +196,40 @@ blend_shape_mode = 0
 [sub_resource type="BoxShape3D" id="BoxShape3D_t0c3w"]
 size = Vector3(2.4, 4.32, 0.86)
 
-[node name="MountainRuneGate" type="Node3D" unique_id=1920115011]
+[node name="MountainRuneGate" type="Node3D" unique_id=1771732926]
 script = ExtResource("1_r0o3q")
 
-[node name="GateFrame" type="StaticBody3D" parent="." unique_id=12274624]
+[node name="GateFrame" type="StaticBody3D" parent="." unique_id=857917227]
 
-[node name="Mesh" type="MeshInstance3D" parent="GateFrame" unique_id=1797933923]
+[node name="Mesh" type="MeshInstance3D" parent="GateFrame" unique_id=379817118]
 mesh = SubResource("ArrayMesh_f0r8d")
 
-[node name="PillarL" type="CollisionShape3D" parent="GateFrame" unique_id=1438453753]
+[node name="PillarL" type="CollisionShape3D" parent="GateFrame" unique_id=179253566]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 2.9, 0)
 shape = SubResource("BoxShape3D_hdqut")
 
-[node name="PillarR" type="CollisionShape3D" parent="GateFrame" unique_id=1018930831]
+[node name="PillarR" type="CollisionShape3D" parent="GateFrame" unique_id=1298613349]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 2.9, 0)
 shape = SubResource("BoxShape3D_rojo6")
 
-[node name="Lintel" type="CollisionShape3D" parent="GateFrame" unique_id=768180096]
+[node name="Lintel" type="CollisionShape3D" parent="GateFrame" unique_id=299242052]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.08, 0)
 shape = SubResource("BoxShape3D_dmyxe")
 
-[node name="DoorLeft" type="StaticBody3D" parent="." unique_id=1056335052]
+[node name="DoorLeft" type="StaticBody3D" parent="." unique_id=530244664]
 
-[node name="Mesh" type="MeshInstance3D" parent="DoorLeft" unique_id=66003784]
+[node name="Mesh" type="MeshInstance3D" parent="DoorLeft" unique_id=2025598398]
 mesh = SubResource("ArrayMesh_yenuc")
 
-[node name="Col" type="CollisionShape3D" parent="DoorLeft" unique_id=1325852315]
+[node name="Col" type="CollisionShape3D" parent="DoorLeft" unique_id=948860812]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.22, 2.3, 0)
 shape = SubResource("BoxShape3D_ts6el")
 
-[node name="DoorRight" type="StaticBody3D" parent="." unique_id=466991207]
+[node name="DoorRight" type="StaticBody3D" parent="." unique_id=642873374]
 
-[node name="Mesh" type="MeshInstance3D" parent="DoorRight" unique_id=866121156]
+[node name="Mesh" type="MeshInstance3D" parent="DoorRight" unique_id=409516037]
 mesh = SubResource("ArrayMesh_hqevy")
 
-[node name="Col" type="CollisionShape3D" parent="DoorRight" unique_id=221041422]
+[node name="Col" type="CollisionShape3D" parent="DoorRight" unique_id=1421837173]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.22, 2.3, 0)
 shape = SubResource("BoxShape3D_t0c3w")

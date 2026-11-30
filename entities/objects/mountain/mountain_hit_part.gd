@@ -22,6 +22,15 @@ func on_tail_hit(from: Vector3, from_echo: bool) -> void:
 		p = p.get_parent()
 
 
+func on_hammer_wave_hit(from: Vector3, source_kind: StringName) -> void:
+	var p := get_parent()
+	while p != null:
+		if p.has_method("on_part_hammer_wave_hit"):
+			p.call("on_part_hammer_wave_hit", part_id, from, source_kind)
+			return
+		p = p.get_parent()
+
+
 func can_highlight() -> bool:
 	var p := get_parent()
 	while p != null:
