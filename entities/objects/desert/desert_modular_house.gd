@@ -124,6 +124,7 @@ func _apply_warm_sandstone_materials(node: Node) -> void:
 			stack.append(c)
 
 
+## Khối va chạm dựng lại mỗi lần _ready – KHÔNG gán owner (gán thì editor lưu Col_* vào scene màn mỗi lần mở)
 func _update_collision() -> void:
 	for c in get_children():
 		if c is CollisionShape3D:
@@ -144,8 +145,6 @@ func _update_collision() -> void:
 		cs_base.shape = box_base
 		cs_base.position = Vector3(0.0, col_base_h * 0.5, 0.0)
 		add_child(cs_base)
-		if owner != null:
-			cs_base.owner = owner
 
 		var cs_upper := CollisionShape3D.new()
 		cs_upper.name = "Col_Upper"
@@ -154,8 +153,6 @@ func _update_collision() -> void:
 		cs_upper.shape = box_upper
 		cs_upper.position = Vector3(0.0, base_h + CELL * 0.5, -total_d * 0.1)
 		add_child(cs_upper)
-		if owner != null:
-			cs_upper.owner = owner
 	else:
 		var col_h := maxf(total_h, ANTI_CLIMB_HEIGHT) if block_roof_climb else total_h
 		var cs := CollisionShape3D.new()
@@ -165,5 +162,3 @@ func _update_collision() -> void:
 		cs.shape = box
 		cs.position = Vector3(0.0, col_h * 0.5, 0.0)
 		add_child(cs)
-		if owner != null:
-			cs.owner = owner

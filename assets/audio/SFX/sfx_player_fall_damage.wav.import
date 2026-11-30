@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://d4l6jnyux8hf5"
-path="res://.godot/imported/sfx_player_fall_damage.wav-0ae27ec45d5c590f8c241b0aebaa2032.sample"
+path="res://.godot/imported/sfx_player_fall_damage.wav-de29ce887c4b69317f93d4e058775095.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_player_fall_damage.wav"
-dest_files=["res://.godot/imported/sfx_player_fall_damage.wav-0ae27ec45d5c590f8c241b0aebaa2032.sample"]
+source_file="res://assets/audio/sfx/sfx_player_fall_damage.wav"
+dest_files=["res://.godot/imported/sfx_player_fall_damage.wav-de29ce887c4b69317f93d4e058775095.sample"]
 
 [params]
 

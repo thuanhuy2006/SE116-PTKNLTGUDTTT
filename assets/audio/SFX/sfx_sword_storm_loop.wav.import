@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://cjg6etl4ps7pd"
-path="res://.godot/imported/sfx_sword_storm_loop.wav-d7fb8899bf7bb8de579924de4763a0ca.sample"
+path="res://.godot/imported/sfx_sword_storm_loop.wav-0332817096ed2c092da8817d359bfc7d.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_sword_storm_loop.wav"
-dest_files=["res://.godot/imported/sfx_sword_storm_loop.wav-d7fb8899bf7bb8de579924de4763a0ca.sample"]
+source_file="res://assets/audio/sfx/sfx_sword_storm_loop.wav"
+dest_files=["res://.godot/imported/sfx_sword_storm_loop.wav-0332817096ed2c092da8817d359bfc7d.sample"]
 
 [params]
 

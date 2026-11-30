@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://bdv63oc1rqiyd"
-path="res://.godot/imported/sfx_gun_enhance_toggle.wav-2ac63c2445675062a2cc7de9eea45b50.sample"
+path="res://.godot/imported/sfx_gun_enhance_toggle.wav-062913bc29589e1a558423dda56840fe.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_gun_enhance_toggle.wav"
-dest_files=["res://.godot/imported/sfx_gun_enhance_toggle.wav-2ac63c2445675062a2cc7de9eea45b50.sample"]
+source_file="res://assets/audio/sfx/sfx_gun_enhance_toggle.wav"
+dest_files=["res://.godot/imported/sfx_gun_enhance_toggle.wav-062913bc29589e1a558423dda56840fe.sample"]
 
 [params]
 

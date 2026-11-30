@@ -80,6 +80,14 @@ func bind() -> void:
 		if stacks != null and max_stacks != null:
 			hud.set_weapon_resource(stacks, max_stacks)
 
+	# Nộ (chiêu R): tích khi hạ quái – vạch mảnh dưới thanh HP, đầy thì phát sáng
+	if player.has_signal("ultimate_charge_changed"):
+		player.connect("ultimate_charge_changed", hud.set_ultimate_charge)
+		var uc: Variant = player.get("ultimate_charge")
+		var um: Variant = player.get("ultimate_charge_max")
+		if uc != null and um != null:
+			hud.set_ultimate_charge(uc, um)
+
 
 func _on_weapon_changed(weapon: Node3D) -> void:
 	hud.set_active_weapon(GameHud.weapon_index(weapon.name) if weapon != null else -1)

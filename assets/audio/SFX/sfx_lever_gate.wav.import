@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://1d73cw1cxdxk"
-path="res://.godot/imported/sfx_lever_gate.wav-f6fb2312fb384dc60bcab05987d5c0f4.sample"
+path="res://.godot/imported/sfx_lever_gate.wav-c297125fad91dc39bc442bd128f26749.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_lever_gate.wav"
-dest_files=["res://.godot/imported/sfx_lever_gate.wav-f6fb2312fb384dc60bcab05987d5c0f4.sample"]
+source_file="res://assets/audio/sfx/sfx_lever_gate.wav"
+dest_files=["res://.godot/imported/sfx_lever_gate.wav-c297125fad91dc39bc442bd128f26749.sample"]
 
 [params]
 

@@ -69,6 +69,13 @@ var _hud_bound: bool = false
 var _active_shield_hint: String = ""
 var _supernova_status_text: String = ""
 
+## Phần thưởng sau khi hạ Pharaoh (12/2026): nắp quan tài đóng lại, mũi tên chỉ tới quan tài; mở nắp → nhận Súng
+## (+ nguyên liệu của rương Pharaoh cũ) → kết thúc map Sa mạc. Rương Pharaoh và cửa ra không còn dùng sau trận.
+var reward: SarcophagusReward
+var guide_arrow: GuideArrow
+var _lid_rest_pos := Vector3.ZERO
+var _lid_rest_rot := Vector3.ZERO
+
 var _heal_spawn_timer: float = 0.0
 var _active_heals: Array[Node] = []
 var _rng := RandomNumberGenerator.new()
@@ -89,6 +96,9 @@ func _ready() -> void:
 	_victory_chest = get_node_or_null(victory_chest_path) as Node3D
 	_return_portal = get_node_or_null(return_portal_path) as Node3D
 	_hud = get_node_or_null(hud) as GameHud
+	if _lid != null:
+		_lid_rest_pos = _lid.position
+		_lid_rest_rot = _lid.rotation
 
 	_set_doors_closed(false, false, 1.0)
 	_set_tomb_seal_active(false, false, 1.0)
@@ -434,24 +444,51 @@ func _on_boss_died(_enemy: ForestEnemy) -> void:
 	_set_doors_closed(false, true, ts)
 	_set_tomb_seal_active(false, true, ts)
 
-	if _victory_chest != null:
-		_victory_chest.visible = true
-		_victory_chest.set_process(true)
-		_set_static_body_enabled(_victory_chest, true)
-		_victory_chest.scale = Vector3.ONE * 0.1
-		create_tween().tween_property(_victory_chest, "scale", Vector3.ONE, 0.45 * ts).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-	if _return_portal != null and _return_portal.has_method("activate"):
-		_return_portal.call("activate")
-	# Hạ boss = xong map Sa mạc: cổng ra Lăng Mộ giờ là ĐÍCH (về Bản đồ thế giới) thay vì quay lại Kim Tự Tháp
-	if _return_portal != null and _return_portal.has_signal("reached"):
-		_return_portal.set("auto_change_scene", false)
-		_return_portal.set("transition_message", "Rời Lăng Mộ – Sa mạc đã được giải phóng!")
-		if not _return_portal.is_connected("reached", _on_exit_after_victory):
-			_return_portal.connect("reached", _on_exit_after_victory, CONNECT_ONE_SHOT)
+	# Cửa ra không kết thúc map nữa – kết thúc bằng phần thưởng trong quan tài
+	if _return_portal != null:
+		if _return_portal.has_method("set_trigger_enabled"):
+			_return_portal.call("set_trigger_enabled", false)
+		else:
+			_return_portal.set_deferred("monitoring", false)
+	_setup_sarcophagus_reward(ts)
 
 	boss_defeated.emit()
-	get_tree().call_group("hud", "flash_message", "Đã đánh bại Pharaoh Khafra! Rương Pharaoh & Cửa Ra Lăng Mộ đã mở!", 5.0)
+	get_tree().call_group("hud", "flash_message", "Đã đánh bại Pharaoh Khafra! Theo mũi tên tới quan tài – mở nắp để nhận phần thưởng.", 5.0)
+
+
+## Nắp quan tài sập lại chỗ cũ, dựng điểm mở thưởng + mũi tên dẫn đường
+func _setup_sarcophagus_reward(ts: float = 1.0) -> void:
+	if _base == null:
+		return
+	var amount := 40
+	if _victory_chest != null and _victory_chest.get("amber") != null:
+		amount = int(_victory_chest.get("amber"))
+	if _lid != null:
+		var lt := create_tween()
+		lt.tween_property(_lid, "position", _lid_rest_pos + Vector3(0, 0.6, 0), 0.5 * ts).set_trans(Tween.TRANS_SINE)
+		lt.parallel().tween_property(_lid, "rotation", _lid_rest_rot, 0.5 * ts)
+		lt.tween_property(_lid, "position", _lid_rest_pos, 0.18 * ts).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	reward = SarcophagusReward.new()
+	reward.name = "SarcophagusReward"
+	reward.material_amount = amount
+	_base.get_parent().add_child(reward)
+	reward.global_position = _base.global_position
+	reward.lid = _lid
+	reward.glow_light = _glow_light
+	reward.taken.connect(_on_reward_taken, CONNECT_ONE_SHOT)
+	guide_arrow = GuideArrow.new()
+	guide_arrow.name = "SarcophagusGuideArrow"
+	guide_arrow.target = _base.global_position + Vector3.UP * 0.8
+	add_child(guide_arrow)
+	reward.opened.connect(func() -> void:
+		if is_instance_valid(guide_arrow):
+			guide_arrow.dismiss(), CONNECT_ONE_SHOT)
+
+
+func _on_reward_taken() -> void:
+	get_tree().call_group("hud", "flash_message", "Sa mạc đã được giải phóng!", 3.0)
+	await get_tree().create_timer(2.2).timeout
+	_on_exit_after_victory()
 
 
 ## Qua cổng ra sau khi hạ Pharaoh → Level về đích (hoàn thành map Sa mạc, GameManager mở map kế)

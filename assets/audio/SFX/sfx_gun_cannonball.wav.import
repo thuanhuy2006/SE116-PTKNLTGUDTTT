@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://1lt7b6wxgboe"
-path="res://.godot/imported/sfx_gun_cannonball.wav-a67d9c07266c1a96bccba8921199f8c5.sample"
+path="res://.godot/imported/sfx_gun_cannonball.wav-4658c1398f7dabc4e2c264d4b0aa3cef.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_gun_cannonball.wav"
-dest_files=["res://.godot/imported/sfx_gun_cannonball.wav-a67d9c07266c1a96bccba8921199f8c5.sample"]
+source_file="res://assets/audio/sfx/sfx_gun_cannonball.wav"
+dest_files=["res://.godot/imported/sfx_gun_cannonball.wav-4658c1398f7dabc4e2c264d4b0aa3cef.sample"]
 
 [params]
 

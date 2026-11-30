@@ -165,6 +165,10 @@ func _run() -> void:
 			rb[wi + 1].call("on_tail_hit", p, false)
 			await frames(20)
 	check("ritual_done", bool(rit.get("is_on")) and rb.all(func(b): return bool(b.get("is_on"))), "lit=%s" % str(rb.map(func(b): return b.get("is_on"))))
+	check("kills_charge_ultimate", float(p.get("ultimate_charge")) > 0.0, "nộ=%.0f" % float(p.get("ultimate_charge")))
+	p.call("set_ultimate_charge", 10.0)
+	check("ultimate_needs_full_charge", not bool(p.call("can_cast_ultimate")))
+	p.call("set_ultimate_charge", 0.0)
 	var rchest := node("Gameplay/Arenas/Chest_FireRitual")
 	check("ritual_chest_unlocked", rchest != null and not bool(rchest.get("is_locked")), "locked=%s" % (rchest.get("is_locked") if rchest else "?"))
 

@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://cjimvfsm2ilk2"
-path="res://.godot/imported/sfx_chest_open.wav-1d04a4af109c4cb6680bd66f3a428100.sample"
+path="res://.godot/imported/sfx_chest_open.wav-45328ac9d77c03df3a1cd477e4643f78.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_chest_open.wav"
-dest_files=["res://.godot/imported/sfx_chest_open.wav-1d04a4af109c4cb6680bd66f3a428100.sample"]
+source_file="res://assets/audio/sfx/sfx_chest_open.wav"
+dest_files=["res://.godot/imported/sfx_chest_open.wav-45328ac9d77c03df3a1cd477e4643f78.sample"]
 
 [params]
 

@@ -1046,7 +1046,20 @@ func _die(hit_dir: Vector3) -> void:
 	if _rng.randf() < heal_drop_chance:
 		_drop_heal()
 	_drop_material()
+	_grant_ultimate_charge()
 	_purify(hit_dir)
+
+
+## Hạ quái tích Nộ cho Foxy (chiêu R): theo độ khó quái (số nguyên liệu rơi) – quái thường ~9, khỏe ~18,
+## tinh anh ~30, boss tối đa 35; quái do quái khác gọi ra 4.
+func _grant_ultimate_charge() -> void:
+	if not is_inside_tree():
+		return
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null or not p.has_method("add_ultimate_charge"):
+		return
+	var n := int(GameMaterials.enemy_drop(self)[1])
+	p.call("add_ultimate_charge", 4.0 if n <= 0 else minf(6.0 + 3.0 * float(n), 35.0))
 
 
 ## Thanh tẩy: tinh thể tan, màu trở lại tự nhiên, chạy đi rồi biến mất

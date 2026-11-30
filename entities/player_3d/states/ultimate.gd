@@ -159,6 +159,9 @@ var _gun_ult_frozen_enemies: Dictionary = {}
 
 
 func _enter() -> void:
+	# Tung chiêu tiêu hết Nộ
+	if foxy.ultimate_requires_charge:
+		foxy.set_ultimate_charge(0.0)
 	foxy.set_sword_active(false)
 	continuous_damage_ticks = 0
 	final_burst_triggered = false

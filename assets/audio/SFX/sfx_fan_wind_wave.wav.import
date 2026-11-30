@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://blsbgl7af47w"
-path="res://.godot/imported/sfx_fan_wind_wave.wav-e41cbdcb42353601b97e7efd5b6bd66b.sample"
+path="res://.godot/imported/sfx_fan_wind_wave.wav-12c3b71252f1aaa022e05cbfb5039113.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_fan_wind_wave.wav"
-dest_files=["res://.godot/imported/sfx_fan_wind_wave.wav-e41cbdcb42353601b97e7efd5b6bd66b.sample"]
+source_file="res://assets/audio/sfx/sfx_fan_wind_wave.wav"
+dest_files=["res://.godot/imported/sfx_fan_wind_wave.wav-12c3b71252f1aaa022e05cbfb5039113.sample"]
 
 [params]
 

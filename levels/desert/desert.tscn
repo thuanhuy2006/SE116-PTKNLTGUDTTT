@@ -1,20 +1,19 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://bo2jhlc40xp3n"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_vatp5"]
-[ext_resource type="Script" path="res://scripts/day_night_cylce.gd" id="2_a2xt3"]
-[ext_resource type="Script" path="res://components/desert_ambience.gd" id="3_xcdwv"]
-[ext_resource type="Script" path="res://components/desert_zone_fx.gd" id="4_kbbbn"]
-[ext_resource type="Script" path="res://components/terrain/forest_terrain.gd" id="5_mun8g"]
+[ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_vatp5"]
+[ext_resource type="Script" uid="uid://dvfilvtkh4x3t" path="res://scripts/day_night_cylce.gd" id="2_a2xt3"]
+[ext_resource type="Script" uid="uid://croal3v41x8s4" path="res://components/desert_ambience.gd" id="3_xcdwv"]
+[ext_resource type="Script" uid="uid://cfy1e5pgmag4w" path="res://components/desert_zone_fx.gd" id="4_kbbbn"]
+[ext_resource type="Script" uid="uid://bvnwjgqhjlry0" path="res://components/terrain/forest_terrain.gd" id="5_mun8g"]
 [ext_resource type="Resource" path="res://levels/desert/desert_terrain.res" id="6_dkjmc"]
-[ext_resource type="Material" path="res://assets/materials/desert_v3_terrain_material.tres" id="7_gmh05"]
+[ext_resource type="Material" uid="uid://dmom7x2vrqrac" path="res://assets/materials/desert_v3_terrain_material.tres" id="7_gmh05"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_stair.tscn" id="8_cqh2x"]
-[ext_resource type="Script" path="res://entities/objects/desert/desert_stair.gd" id="9_ll3re"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_water.tscn" id="10_f05w3"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_waterfall.tscn" id="11_r0eyn"]
-[ext_resource type="Script" path="res://components/kill_zone.gd" id="12_ksngf"]
+[ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="12_ksngf"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_log_bridge.tscn" id="13_1a26n"]
-[ext_resource type="Script" path="res://components/puzzle/source_driven_bridge.gd" id="14_0b48x"]
-[ext_resource type="Script" path="res://components/puzzle/submerged_monolith_bridge.gd" id="15_lvswb"]
+[ext_resource type="Script" uid="uid://bml6q1d7pe1qb" path="res://components/puzzle/source_driven_bridge.gd" id="14_0b48x"]
+[ext_resource type="Script" uid="uid://cst4ci3n1uiqx" path="res://components/puzzle/submerged_monolith_bridge.gd" id="15_lvswb"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_house_1f.tscn" id="16_l8xvc"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_house_2f.tscn" id="17_guc6i"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_bazaar_shop.tscn" id="18_velx6"]
@@ -31,61 +30,61 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_sealed_door.tscn" id="29_qotlb"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_torch.tscn" id="30_yp35e"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_sphinx.tscn" id="31_a7tln"]
-[ext_resource type="Script" path="res://levels/desert/desert_v3_pyramid_gate_controller.gd" id="32_5utvw"]
-[ext_resource type="Script" path="res://components/puzzle/pyramid_quiz_guide.gd" id="33_8x4ia"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_scarab.gd" id="34_0w55h"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_vulture.gd" id="35_hgho0"]
-[ext_resource type="Script" path="res://components/pickups/amber_pickup.gd" id="36_k7vfk"]
+[ext_resource type="Script" uid="uid://b3iabg8uiycrn" path="res://levels/desert/desert_v3_pyramid_gate_controller.gd" id="32_5utvw"]
+[ext_resource type="Script" uid="uid://x8n6eb0rcrjw" path="res://components/puzzle/pyramid_quiz_guide.gd" id="33_8x4ia"]
+[ext_resource type="Script" uid="uid://c878ua1feqb5" path="res://entities/enemies/desert/desert_scarab.gd" id="34_0w55h"]
+[ext_resource type="Script" uid="uid://enehytes6mrh" path="res://entities/enemies/desert/desert_vulture.gd" id="35_hgho0"]
+[ext_resource type="Script" uid="uid://drax65m45ngu8" path="res://components/pickups/amber_pickup.gd" id="36_k7vfk"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/wood_chest.tscn" id="37_lngdu"]
-[ext_resource type="Script" path="res://components/fire_ritual_arena.gd" id="38_5yosu"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_scorpion.gd" id="39_n7vxa"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_ash_adder.gd" id="40_p6tlm"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_sand_lizard.gd" id="41_8raxc"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_sand_viper.gd" id="42_hlywo"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_sandstone_golem.gd" id="43_64yb7"]
+[ext_resource type="Script" uid="uid://bvomh78yj7d4g" path="res://components/fire_ritual_arena.gd" id="38_5yosu"]
+[ext_resource type="Script" uid="uid://bj0mjyaqtdnj8" path="res://entities/enemies/desert/desert_scorpion.gd" id="39_n7vxa"]
+[ext_resource type="Script" uid="uid://ohhuy250iirb" path="res://entities/enemies/desert/desert_ash_adder.gd" id="40_p6tlm"]
+[ext_resource type="Script" uid="uid://crdmn610dsrkj" path="res://entities/enemies/desert/desert_sand_lizard.gd" id="41_8raxc"]
+[ext_resource type="Script" uid="uid://cyl6vi6uu6lk5" path="res://entities/enemies/desert/desert_sand_viper.gd" id="42_hlywo"]
+[ext_resource type="Script" uid="uid://nhk0eh2mk4db" path="res://entities/enemies/desert/desert_sandstone_golem.gd" id="43_64yb7"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/wind_flame_brazier.tscn" id="44_itvtl"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_vault_plinth.tscn" id="45_rc22k"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest_locked.tscn" id="46_3pern"]
-[ext_resource type="Script" path="res://components/collectible_seed.gd" id="47_ku6g5"]
+[ext_resource type="Script" uid="uid://cvkempcfo4u7w" path="res://components/collectible_seed.gd" id="47_ku6g5"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_hint_stone.tscn" id="48_u5w8h"]
-[ext_resource type="Script" path="res://components/arena_encounter.gd" id="49_mmmy0"]
+[ext_resource type="Script" uid="uid://duix6qyhexako" path="res://components/arena_encounter.gd" id="49_mmmy0"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/silver_chest_locked.tscn" id="50_xtoo7"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_sandstorm_wraith.gd" id="51_6xr34"]
-[ext_resource type="Script" path="res://components/pyramid_boss_portal.gd" id="52_mm2vv"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_dune_cobra.gd" id="53_ob7hb"]
+[ext_resource type="Script" uid="uid://blpx03js3jxi8" path="res://entities/enemies/desert/desert_sandstorm_wraith.gd" id="51_6xr34"]
+[ext_resource type="Script" uid="uid://bkogoar6h23ru" path="res://components/pyramid_boss_portal.gd" id="52_mm2vv"]
+[ext_resource type="Script" uid="uid://bx50ajh41v0w3" path="res://entities/enemies/desert/desert_dune_cobra.gd" id="53_ob7hb"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_sword_seal.tscn" id="54_p2bjj"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/blast_rock_pile.tscn" id="55_aahgl"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/broken_wooden_pier.tscn" id="56_rtf1x"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/oasis_floating_plank.tscn" id="57_b2f0q"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/oasis_floating_crates.tscn" id="58_rctvl"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest.tscn" id="59_bwt5x"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/sandstone_paving_v3.png" id="60_exjjk"]
-[ext_resource type="Texture2D" path="res://assets/textures/cliff_rock.png" id="61_ggjnd"]
+[ext_resource type="Texture2D" uid="uid://bh6y5uoh4le10" path="res://assets/textures/desert/sandstone_paving_v3.png" id="60_exjjk"]
+[ext_resource type="Texture2D" uid="uid://cf1hnmykf4xyk" path="res://assets/textures/cliff_rock.png" id="61_ggjnd"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sandstone_boulder.tscn" id="62_yviar"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/ruin_pillar.tscn" id="63_2qjqw"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sandstone_pillar.tscn" id="64_xwnhu"]
-[ext_resource type="Script" path="res://components/puzzle/desert_socket_plate.gd" id="65_ppfgr"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_socket_plate_1cell.glb" id="66_2q7lj"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_socket_plate_2cell.glb" id="67_pbcqc"]
+[ext_resource type="Script" uid="uid://butjeibuljdgd" path="res://components/puzzle/desert_socket_plate.gd" id="65_ppfgr"]
+[ext_resource type="PackedScene" uid="uid://boebjktax2gmt" path="res://assets/models/puzzles/desert/desert_socket_plate_1cell.glb" id="66_2q7lj"]
+[ext_resource type="PackedScene" uid="uid://c2q5htf83c1yo" path="res://assets/models/puzzles/desert/desert_socket_plate_2cell.glb" id="67_pbcqc"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_blowable_sand_pile.tscn" id="68_doxdp"]
-[ext_resource type="Script" path="res://components/puzzle/desert_step_block.gd" id="69_lsye5"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_step_block_1cell.glb" id="70_p5wcv"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_step_block_2cell.glb" id="71_j82ml"]
-[ext_resource type="Script" path="res://components/puzzle/desert_reset_pedestal.gd" id="72_n23gm"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_reset_pedestal.glb" id="73_j1b5c"]
+[ext_resource type="Script" uid="uid://b341qkc7upaqb" path="res://components/puzzle/desert_step_block.gd" id="69_lsye5"]
+[ext_resource type="PackedScene" uid="uid://cjybvpujwqgwm" path="res://assets/models/puzzles/desert/desert_step_block_1cell.glb" id="70_p5wcv"]
+[ext_resource type="PackedScene" uid="uid://cxhuwq54lpw16" path="res://assets/models/puzzles/desert/desert_step_block_2cell.glb" id="71_j82ml"]
+[ext_resource type="Script" uid="uid://clwhhthu6ikj2" path="res://components/puzzle/desert_reset_pedestal.gd" id="72_n23gm"]
+[ext_resource type="PackedScene" uid="uid://lgc8hhgkmemr" path="res://assets/models/puzzles/desert/desert_reset_pedestal.glb" id="73_j1b5c"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/song_nam_water_wheel.tscn" id="74_4nvug"]
-[ext_resource type="Script" path="res://components/puzzle/aqueduct_flow_controller.gd" id="75_7656s"]
+[ext_resource type="Script" uid="uid://c5sqqfjvixwi5" path="res://components/puzzle/aqueduct_flow_controller.gd" id="75_7656s"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/aqueduct_mod_sluice.tscn" id="76_w1xxd"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/aqueduct_mod_pillar.tscn" id="77_awdly"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/aqueduct_mod_hub.tscn" id="78_o7yiu"]
-[ext_resource type="Script" path="res://components/puzzle/aqueduct_tier_spec.gd" id="79_68gkx"]
+[ext_resource type="Script" uid="uid://dk8d3x18ici2j" path="res://components/puzzle/aqueduct_tier_spec.gd" id="79_68gkx"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/aqueduct_mod_basin.tscn" id="80_67sgv"]
-[ext_resource type="Script" path="res://components/puzzle/aqueduct_water_wheel.gd" id="81_fuw2l"]
+[ext_resource type="Script" uid="uid://8kbslewc2qb4" path="res://components/puzzle/aqueduct_water_wheel.gd" id="81_fuw2l"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_root_gate.tscn" id="82_pqpsu"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_pressure_switch.tscn" id="83_13571"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/aqueduct_pillar_straight/aqueduct_pillar_straight_tex_aqueduct_sandstone.png" id="84_8o2ik"]
-[ext_resource type="Script" path="res://components/puzzle/cave_roof_fader.gd" id="85_oqfre"]
-[ext_resource type="Script" path="res://components/puzzle/guide_tour.gd" id="86_8fvx4"]
+[ext_resource type="Texture2D" uid="uid://bfqpk7cvt1are" path="res://assets/models/desert/aqueduct_pillar_straight/aqueduct_pillar_straight_tex_aqueduct_sandstone.png" id="84_8o2ik"]
+[ext_resource type="Script" uid="uid://chcmd1rsjdhi4" path="res://components/puzzle/cave_roof_fader.gd" id="85_oqfre"]
+[ext_resource type="Script" uid="uid://btj34sf5waxk7" path="res://components/puzzle/guide_tour.gd" id="86_8fvx4"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_quarry_crane.tscn" id="87_ptmdn"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_cart_supplies.tscn" id="88_w358u"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_cart_barrel.tscn" id="89_7o385"]
@@ -120,13 +119,13 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_anubis_statue.tscn" id="118_4m855"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_hieroglyph_stele.tscn" id="119_hq75h"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_ruin_relief.tscn" id="120_c851u"]
-[ext_resource type="Script" path="res://components/puzzle/sun_seal_slab.gd" id="121_e38f2"]
+[ext_resource type="Script" uid="uid://fd7nc5fdwm3e" path="res://components/puzzle/sun_seal_slab.gd" id="121_e38f2"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/solar_mirror.tscn" id="122_jtd0t"]
-[ext_resource type="Script" path="res://components/puzzle/fan_solar_mirror.gd" id="123_refsd"]
-[ext_resource type="PackedScene" path="res://assets/models/checkpoint/checkpoint.tscn" id="124_il8ic"]
-[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="125_3xce2"]
-[ext_resource type="Script" path="res://ui/hud/hud_host.gd" id="126_c2hho"]
-[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="127_73bl5"]
+[ext_resource type="Script" uid="uid://c60olirf1fr2l" path="res://components/puzzle/fan_solar_mirror.gd" id="123_refsd"]
+[ext_resource type="PackedScene" uid="uid://ir8fhgaqxea7" path="res://assets/models/checkpoint/checkpoint.tscn" id="124_il8ic"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="125_3xce2"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="126_c2hho"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="127_73bl5"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rmarg"]
 sky_top_color = Color(0.28, 0.58, 0.9, 1)
@@ -5757,19 +5756,19 @@ size = Vector3(0.35, 0.05, 0.18)
 [sub_resource type="SphereShape3D" id="SphereShape3D_r0nq6"]
 radius = 0.8
 
-[sub_resource type="Resource" id="aqv4_rot1_t0"]
+[sub_resource type="Resource" id="Resource_m2ulc"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot1_t0"
 script = ExtResource("79_68gkx")
 shape = 1
 
-[sub_resource type="Resource" id="aqv4_rot2_t0"]
+[sub_resource type="Resource" id="Resource_y5vkp"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot2_t0"
 script = ExtResource("79_68gkx")
 shape = 1
 
-[sub_resource type="Resource" id="aqv4_rot3_t0"]
+[sub_resource type="Resource" id="Resource_nafmb"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot3_t0"
 script = ExtResource("79_68gkx")
@@ -5777,33 +5776,33 @@ height = 3.1
 shape = 1
 base_rot_steps = 3
 
-[sub_resource type="Resource" id="aqv4_rot3_t1"]
+[sub_resource type="Resource" id="Resource_yp60e"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot3_t1"
 script = ExtResource("79_68gkx")
 base_rot_steps = 1
 
-[sub_resource type="Resource" id="aqv4_c2w_t0"]
+[sub_resource type="Resource" id="Resource_ycrm4"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_c2w_t0"
 script = ExtResource("79_68gkx")
 height = 3.1
 base_rot_steps = 1
 
-[sub_resource type="Resource" id="aqv4_c2w_t1"]
+[sub_resource type="Resource" id="Resource_cq360"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_c2w_t1"
 script = ExtResource("79_68gkx")
 shape = 1
 
-[sub_resource type="Resource" id="aqv4_rot4_t0"]
+[sub_resource type="Resource" id="Resource_pc60j"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot4_t0"
 script = ExtResource("79_68gkx")
 height = 3.1
 shape = 1
 
-[sub_resource type="Resource" id="aqv4_cave_t0"]
+[sub_resource type="Resource" id="Resource_506bv"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_cave_t0"
 script = ExtResource("79_68gkx")
@@ -6095,104 +6094,89 @@ material = ExtResource("7_gmh05")
 
 [node name="Stairs" type="Node3D" parent="." unique_id=1785729734]
 
-[node name="Stair_0" type="Node3D" parent="Stairs" unique_id=1179709008 instance=ExtResource("8_cqh2x")]
+[node name="Stair_0" parent="Stairs" unique_id=1179709008 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -42, 3, 70)
-script = ExtResource("9_ll3re")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_1" type="Node3D" parent="Stairs" unique_id=1029084029 instance=ExtResource("8_cqh2x")]
+[node name="Stair_1" parent="Stairs" unique_id=1029084029 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 3, 35)
-script = ExtResource("9_ll3re")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_2" type="Node3D" parent="Stairs" unique_id=1732793382 instance=ExtResource("8_cqh2x")]
+[node name="Stair_2" parent="Stairs" unique_id=1732793382 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 5, 15.25)
-script = ExtResource("9_ll3re")
 stair_length = 11.5
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_3" type="Node3D" parent="Stairs" unique_id=2097689081 instance=ExtResource("8_cqh2x")]
+[node name="Stair_3" parent="Stairs" unique_id=2097689081 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -22, 5, -9.3)
-script = ExtResource("9_ll3re")
 stair_width = 4.600000000000001
 stair_length = 7.799999999999999
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_4" type="Node3D" parent="Stairs" unique_id=636424871 instance=ExtResource("8_cqh2x")]
+[node name="Stair_4" parent="Stairs" unique_id=636424871 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -25.25, 1, -16)
-script = ExtResource("9_ll3re")
 stair_length = 10.5
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_5" type="Node3D" parent="Stairs" unique_id=1332392517 instance=ExtResource("8_cqh2x")]
+[node name="Stair_5" parent="Stairs" unique_id=1332392517 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -33.25, 1, -45)
-script = ExtResource("9_ll3re")
 stair_length = 12.5
 stair_height = 6.0
 step_count = 19
 
-[node name="Stair_6" type="Node3D" parent="Stairs" unique_id=1993171223 instance=ExtResource("8_cqh2x")]
+[node name="Stair_6" parent="Stairs" unique_id=1993171223 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 21, 5, -3.5)
-script = ExtResource("9_ll3re")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_7" type="Node3D" parent="Stairs" unique_id=832879646 instance=ExtResource("8_cqh2x")]
+[node name="Stair_7" parent="Stairs" unique_id=832879646 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.5, 3, 15.5)
-script = ExtResource("9_ll3re")
 stair_length = 11.0
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_8" type="Node3D" parent="Stairs" unique_id=1503815931 instance=ExtResource("8_cqh2x")]
+[node name="Stair_8" parent="Stairs" unique_id=1503815931 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 5, -30.5)
-script = ExtResource("9_ll3re")
 stair_length = 10.0
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_9" type="Node3D" parent="Stairs" unique_id=874679823 instance=ExtResource("8_cqh2x")]
+[node name="Stair_9" parent="Stairs" unique_id=874679823 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9, -41.75)
-script = ExtResource("9_ll3re")
 stair_length = 4.5
 step_count = 6
 
-[node name="Stair_10" type="Node3D" parent="Stairs" unique_id=661595375 instance=ExtResource("8_cqh2x")]
+[node name="Stair_10" parent="Stairs" unique_id=661595375 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2.25, 7, -51.5)
-script = ExtResource("9_ll3re")
 stair_width = 5.0
 stair_length = 9.5
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_11" type="Node3D" parent="Stairs" unique_id=1787502540 instance=ExtResource("8_cqh2x")]
+[node name="Stair_11" parent="Stairs" unique_id=1787502540 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 11, -57.5)
-script = ExtResource("9_ll3re")
 stair_length = 4.0
 step_count = 6
 
-[node name="Stair_12" type="Node3D" parent="Stairs" unique_id=1255464603 instance=ExtResource("8_cqh2x")]
+[node name="Stair_12" parent="Stairs" unique_id=1255464603 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 81, 3, 46)
-script = ExtResource("9_ll3re")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_13" type="Node3D" parent="Stairs" unique_id=789122357 instance=ExtResource("8_cqh2x")]
+[node name="Stair_13" parent="Stairs" unique_id=789122357 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 74, 5.8, -13)
-script = ExtResource("9_ll3re")
 stair_width = 8.0
 stair_length = 4.0
 stair_height = 1.2000000000000002
 step_count = 6
 
-[node name="Stair_14" type="Node3D" parent="Stairs" unique_id=1728247992 instance=ExtResource("8_cqh2x")]
+[node name="Stair_14" parent="Stairs" unique_id=1728247992 instance=ExtResource("8_cqh2x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 5.8, 5)
-script = ExtResource("9_ll3re")
 stair_width = 8.0
 stair_length = 4.0
 stair_height = 1.2000000000000002
@@ -15517,7 +15501,7 @@ shape = SubResource("BoxShape3D_jlmhp")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_1Cell" unique_id=796832005]
 
-[node name="desert_socket_plate_1cell" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_1Cell/Visuals" unique_id=1786198837 instance=ExtResource("66_2q7lj")]
+[node name="desert_socket_plate_1cell" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_1Cell/Visuals" unique_id=1786198837 instance=ExtResource("66_2q7lj")]
 
 [node name="ConCatSocket_2Cell" type="Area3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=1045230099]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 5, 29)
@@ -15531,7 +15515,7 @@ shape = SubResource("BoxShape3D_rxb35")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_2Cell" unique_id=1599320096]
 
-[node name="desert_socket_plate_2cell" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_2Cell/Visuals" unique_id=1358861717 instance=ExtResource("67_pbcqc")]
+[node name="desert_socket_plate_2cell" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSocket_2Cell/Visuals" unique_id=1358861717 instance=ExtResource("67_pbcqc")]
 
 [node name="ConCatSandPile_1" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=1670759403 instance=ExtResource("68_doxdp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 5, 23)
@@ -15567,7 +15551,7 @@ shape = SubResource("BoxShape3D_bymcu")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_1Cell" unique_id=1214396449]
 
-[node name="desert_step_block_1cell" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_1Cell/Visuals" unique_id=1209548861 instance=ExtResource("70_p5wcv")]
+[node name="desert_step_block_1cell" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_1Cell/Visuals" unique_id=1209548861 instance=ExtResource("70_p5wcv")]
 
 [node name="ConCatBlock_2Cell" type="AnimatableBody3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=625693280]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 5, 27)
@@ -15580,7 +15564,7 @@ shape = SubResource("BoxShape3D_urfto")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_2Cell" unique_id=1284774600]
 
-[node name="desert_step_block_2cell" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_2Cell/Visuals" unique_id=1678616878 instance=ExtResource("71_j82ml")]
+[node name="desert_step_block_2cell" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatBlock_2Cell/Visuals" unique_id=1678616878 instance=ExtResource("71_j82ml")]
 
 [node name="ConCatResetPedestal" type="StaticBody3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=272666670]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 5, 28)
@@ -15593,7 +15577,7 @@ shape = SubResource("CylinderShape3D_ghbtc")
 
 [node name="Visuals" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatResetPedestal" unique_id=577221057]
 
-[node name="desert_reset_pedestal" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatResetPedestal/Visuals" unique_id=1640367770 instance=ExtResource("73_j1b5c")]
+[node name="desert_reset_pedestal" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatResetPedestal/Visuals" unique_id=1640367770 instance=ExtResource("73_j1b5c")]
 
 [node name="ConCatPuzzle_Vault" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=1280742006]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.2, 5, 25)
@@ -15662,7 +15646,7 @@ open_arch_underneath = true
 
 [node name="AqueductRotTrough_1" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=80785569 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.8, 1, -60)
-tiers = Array[ExtResource("79_68gkx")]([SubResource("aqv4_rot1_t0")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_m2ulc")])
 target_face = 1
 
 [node name="AqueductPillar_DeadN" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=1563841931 instance=ExtResource("77_awdly")]
@@ -15678,7 +15662,7 @@ open_arch_underneath = true
 
 [node name="AqueductRotTrough_2" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=968752490 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.8, 1, -51.8)
-tiers = Array[ExtResource("79_68gkx")]([SubResource("aqv4_rot2_t0")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_y5vkp")])
 current_face = 2
 target_face = 3
 
@@ -15696,7 +15680,7 @@ open_arch_underneath = true
 [node name="AqueductRotTrough_3" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=828083559 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 1, -51.8)
 tier_count = 2
-tiers = Array[ExtResource("79_68gkx")]([SubResource("aqv4_rot3_t0"), SubResource("aqv4_rot3_t1")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_nafmb"), SubResource("Resource_yp60e")])
 
 [node name="AqueductPillar_2TierBridge" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=1803422021 instance=ExtResource("77_awdly")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -69.1, 1, -51.8)
@@ -15707,7 +15691,7 @@ lower_tier_enabled = true
 [node name="Corner_2TierW" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=590454029 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -73.4, 1, -51.8)
 tier_count = 2
-tiers = Array[ExtResource("79_68gkx")]([SubResource("aqv4_c2w_t0"), SubResource("aqv4_c2w_t1")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_ycrm4"), SubResource("Resource_cq360")])
 is_fixed = true
 
 [node name="AqueductPillar_HighDrop" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=2120811506 instance=ExtResource("77_awdly")]
@@ -15728,7 +15712,7 @@ open_arch_underneath = true
 
 [node name="AqueductRotTrough_4" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=556547757 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 1, -59.5)
-tiers = Array[ExtResource("79_68gkx")]([SubResource("aqv4_rot4_t0")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_pc60j")])
 current_face = 1
 target_face = 2
 
@@ -15779,7 +15763,7 @@ drop_to_height = 1.25
 
 [node name="Corner_CaveTurn" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=803661423 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80.2, 1, -51.8)
-tiers = Array[ExtResource("79_68gkx")]([SubResource("aqv4_cave_t0")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_506bv")])
 is_fixed = true
 
 [node name="AqueductPillar_CaveN1" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=1936792267 instance=ExtResource("77_awdly")]

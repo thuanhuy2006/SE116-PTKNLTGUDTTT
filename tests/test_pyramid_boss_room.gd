@@ -920,8 +920,17 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		"2 cánh cửa mở & lối ra Sa Mạc thông thoáng")
 	_assert(bool(ctrl.get("tomb_seal_active")) == false and _ray_hits_tomb_seal(room) == null,
 		"TombSealWall đã mở lại lối Ngôi Mộ")
-	_assert(chest.visible == true, "Đã hiện phần thưởng BossVictoryChest")
-	_assert(ret_portal.monitoring == true, "Đã mở lại tường vô hình ReturnPortal")
+	# 12/2026: phần thưởng nằm trong quan tài (mũi tên dẫn tới), rương Pharaoh & cửa ra không còn dùng sau trận
+	_assert(chest.visible == false, "Rương Pharaoh vẫn ẩn – phần thưởng chuyển vào quan tài")
+	var reward := ctrl.get("reward") as Node3D
+	var arrow := ctrl.get("guide_arrow") as Node3D
+	_assert(reward != null and arrow != null and not bool(reward.get("is_open")), "Có quan tài phần thưởng + mũi tên dẫn đường sau khi hạ Pharaoh")
+	reward.call("open")
+	for _i in range(60):
+		await physics_frame
+	var pk := reward.get("pickup") as Node3D
+	_assert(pk != null and String(pk.get("weapon")) == "Gun", "Mở nắp quan tài → Súng trồi lên")
+	_assert(not is_instance_valid(arrow) or arrow.scale.x < 0.5, "Mở nắp xong mũi tên tắt")
 
 	root.remove_child(room)
 	room.queue_free()

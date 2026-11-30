@@ -15,6 +15,8 @@ signal picked
 @export var model_size := 2.0
 @export var save_key := "weapon_fan"
 @export var glow := Color(0.55, 1.0, 0.75)
+## false: không dựng bệ rễ (vũ khí trồi lên từ chỗ khác, ví dụ trong quan tài Pharaoh) – chỉ giữ cột sáng + vòng sáng
+@export var show_pedestal := true
 
 var taken := false
 var _pivot: Node3D
@@ -111,6 +113,12 @@ func _build() -> void:
 		bark.uv1_scale = Vector3.ONE * 0.7
 	bark.albedo_color = Color(0.6, 0.48, 0.38)
 	# bệ rễ: gốc to + 4 rễ cong ôm lên
+	if show_pedestal:
+		_build_pedestal(bark)
+	_build_glow()
+
+
+func _build_pedestal(bark: StandardMaterial3D) -> void:
 	var stump := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.55
@@ -134,6 +142,9 @@ func _build() -> void:
 		r.position = Vector3(cos(a) * 0.75, 0.75, sin(a) * 0.75)
 		r.rotation = Vector3(sin(a) * 0.45, 0, -cos(a) * 0.45)
 		_base.add_child(r)
+
+
+func _build_glow() -> void:
 	# vòng sáng trên mặt bệ + cột sáng mờ
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color(glow.r, glow.g, glow.b, 0.9)
@@ -214,11 +225,22 @@ func _aabb(n: Node) -> AABB:
 	var first := true
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
+		if not _shown(n, m):
+			continue   # bỏ mesh bị ẩn (vd. Clip_low / Plane001 của súng) – nếu tính vào, vũ khí bị thu nhỏ tí xíu
 		var t := (n as Node3D).global_transform.affine_inverse() * m.global_transform if m.is_inside_tree() else _rel(n, m)
 		var b := t * m.get_aabb()
 		out = b if first else out.merge(b)
 		first = false
 	return out
+
+
+func _shown(root: Node, n: Node) -> bool:
+	var cur: Node = n
+	while cur != null and cur != root:
+		if cur is Node3D and not (cur as Node3D).visible:
+			return false
+		cur = cur.get_parent()
+	return true
 
 
 func _rel(root: Node, n: Node3D) -> Transform3D:

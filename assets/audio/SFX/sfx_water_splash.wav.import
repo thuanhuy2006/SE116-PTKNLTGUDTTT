@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://bhtqbtdtrpsc6"
-path="res://.godot/imported/sfx_water_splash.wav-6236b41ad3f6660466369a40e1bf9051.sample"
+path="res://.godot/imported/sfx_water_splash.wav-83d61429f261a5d2426df4560190e808.sample"
 
 [deps]
 
-source_file="res://assets/audio/SFX/sfx_water_splash.wav"
-dest_files=["res://.godot/imported/sfx_water_splash.wav-6236b41ad3f6660466369a40e1bf9051.sample"]
+source_file="res://assets/audio/sfx/sfx_water_splash.wav"
+dest_files=["res://.godot/imported/sfx_water_splash.wav-83d61429f261a5d2426df4560190e808.sample"]
 
 [params]
 
