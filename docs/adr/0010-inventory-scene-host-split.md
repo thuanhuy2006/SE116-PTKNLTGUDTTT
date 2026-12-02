@@ -37,6 +37,7 @@ The tree pause lives in `InventoryUI` for now: the screen is injected into the `
 - `tests/inventory_ui_autotest.gd` covers geometry, authored nodes, selection, sync, pause, click-through, and the open/close animation contract.
 - `tests/inventory_parity_autotest.gd` is the guard for this ADR: the component registry scan, the host passivity scan, layout at three canvases, the empty-state `DropLocationBadge.visible` result, a behavioural open/pause/close check, and the scene parity roundtrip (node set, authored values, and `[connection]` blocks) through `PackedScene` + `ResourceSaver`.
 - The ResourceSaver roundtrip is the serializer behind an editor save, not a keystroke. Opening both scenes in the GUI editor and pressing **Ctrl+S** remains a manual sign-off; no automated suite claims it.
+- The inventory and keybind suites each carry their own small `check()` helper. Consolidating them into a shared test helper is a recorded deferral; this remediation does not expand into a test-framework rewrite.
 
 ## Consequences
 
