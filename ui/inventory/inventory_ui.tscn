@@ -1,12 +1,249 @@
 [gd_scene format=3 uid="uid://cjtuxckkydygh"]
 
-[ext_resource type="Script" uid="uid://biath18dkihy3" path="res://ui/inventory/inventory_ui.gd" id="1_inv"]
+[ext_resource type="Script" uid="uid://biath18dkihy3" path="res://ui/inventory/inventory_ui.gd" id="1_e5ogw"]
+[ext_resource type="Script" uid="uid://2v85unemt15t" path="res://ui/inventory/book_rough_paper.gd" id="2_dify8"]
+[ext_resource type="Script" uid="uid://dvbk8cvw1k71s" path="res://ui/inventory/book_page_edges.gd" id="3_svlml"]
+[ext_resource type="Script" uid="uid://c2cp0m4xcefw4" path="res://ui/inventory/close_book_button.gd" id="4_tebac"]
+[ext_resource type="Script" uid="uid://tlhacgyiwtpn" path="res://ui/inventory/book_spine.gd" id="5_wiw75"]
+[ext_resource type="Script" uid="uid://nbw4xgyq5rel" path="res://ui/inventory/book_flip_overlay.gd" id="6_61hkh"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y6git"]
+bg_color = Color(0.61960787, 0.5686275, 0.47058824, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mp7sv"]
+bg_color = Color(0.76862746, 0.7176471, 0.61960787, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jpxik"]
+bg_color = Color(0.8980392, 0.85490197, 0.7647059, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 14
+
+[sub_resource type="SystemFont" id="SystemFont_lw0wx"]
+font_names = PackedStringArray("Palatino Linotype", "Georgia", "Cambria", "Times New Roman", "Segoe UI")
+font_weight = 700
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ptayt"]
+bg_color = Color(0.61960787, 0.5686275, 0.47058824, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x6b26"]
+bg_color = Color(0.76862746, 0.7176471, 0.61960787, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pfkv2"]
+bg_color = Color(0.8980392, 0.85490197, 0.7647059, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hfu7g"]
 
 [node name="InventoryUI" type="Control" unique_id=764725413]
+process_mode = 3
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_inv")
+script = ExtResource("1_e5ogw")
+
+[node name="DimLayer" type="ColorRect" parent="." unique_id=1383569407]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.07, 0.05, 0.62)
+
+[node name="BookFrame" type="Control" parent="." unique_id=638950051]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1440, 800)
+layout_mode = 0
+offset_left = -144.0
+offset_top = -76.0
+offset_right = 1296.0
+offset_bottom = 724.0
+pivot_offset = Vector2(720, 400)
+
+[node name="LeftWing" type="Control" parent="BookFrame" unique_id=1036879953]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+pivot_offset = Vector2(720, 400)
+mouse_filter = 2
+
+[node name="PageStackBack" type="Panel" parent="BookFrame/LeftWing" unique_id=1920982915]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 32.0
+offset_right = 706.0
+offset_bottom = 784.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_y6git")
+
+[node name="PageStackMid" type="Panel" parent="BookFrame/LeftWing" unique_id=43562644]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 23.0
+offset_right = 706.0
+offset_bottom = 775.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_mp7sv")
+
+[node name="PageLeft" type="Panel" parent="BookFrame/LeftWing" unique_id=7574896]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 706.0
+offset_bottom = 766.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_jpxik")
+
+[node name="BookRoughPaper" type="Control" parent="BookFrame/LeftWing" unique_id=2040627296]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("2_dify8")
+side = -1
+
+[node name="BookPageEdges" type="Control" parent="BookFrame/LeftWing" unique_id=460104931]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("3_svlml")
+side = -1
+
+[node name="LeftContent" type="Control" parent="BookFrame/LeftWing" unique_id=851965921]
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+
+[node name="InventoryHeader" type="Label" parent="BookFrame/LeftWing/LeftContent" unique_id=2599049]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 62.0
+offset_top = 38.0
+offset_right = 662.0
+offset_bottom = 100.0
+theme_override_fonts/font = SubResource("SystemFont_lw0wx")
+theme_override_font_sizes/font_size = 44
+theme_override_colors/font_color = Color(0.43137255, 0.3529412, 0.26666668, 1)
+text = "INVENTORY"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightWing" type="Control" parent="BookFrame" unique_id=1934301247]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+pivot_offset = Vector2(720, 400)
+mouse_filter = 2
+
+[node name="PageStackBackRight" type="Panel" parent="BookFrame/RightWing" unique_id=199695276]
+layout_mode = 0
+offset_left = 734.0
+offset_top = 32.0
+offset_right = 1422.0
+offset_bottom = 784.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ptayt")
+
+[node name="PageStackMidRight" type="Panel" parent="BookFrame/RightWing" unique_id=522754781]
+layout_mode = 0
+offset_left = 734.0
+offset_top = 23.0
+offset_right = 1422.0
+offset_bottom = 775.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_x6b26")
+
+[node name="PageRight" type="Panel" parent="BookFrame/RightWing" unique_id=1728067086]
+layout_mode = 0
+offset_left = 734.0
+offset_top = 14.0
+offset_right = 1422.0
+offset_bottom = 766.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pfkv2")
+
+[node name="BookRoughPaperRight" type="Control" parent="BookFrame/RightWing" unique_id=428783316]
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("2_dify8")
+side = 1
+
+[node name="BookPageEdgesRight" type="Control" parent="BookFrame/RightWing" unique_id=843744811]
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("3_svlml")
+side = 1
+
+[node name="RightContent" type="Control" parent="BookFrame/RightWing" unique_id=1367047279]
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+
+[node name="CloseButton" type="Button" parent="BookFrame/RightWing/RightContent" unique_id=305669960]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 0
+offset_left = 1344.0
+offset_top = 42.0
+offset_right = 1392.0
+offset_bottom = 90.0
+tooltip_text = "Đóng túi (ESC)"
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hfu7g")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hfu7g")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hfu7g")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_hfu7g")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hfu7g")
+script = ExtResource("4_tebac")
+
+[node name="BookSpine" type="Control" parent="BookFrame" unique_id=1565146780]
+layout_mode = 0
+offset_left = 702.0
+offset_top = 16.0
+offset_right = 738.0
+offset_bottom = 782.0
+mouse_filter = 2
+script = ExtResource("5_wiw75")
+
+[node name="BookFlipOverlay" type="Control" parent="BookFrame" unique_id=867486140]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("6_61hkh")
