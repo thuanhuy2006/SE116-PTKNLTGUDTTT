@@ -7,7 +7,9 @@ extends "res://tests/ui_autotest_base.gd"
 ## không load / preload / add_child, không set disabled, không connect dòng nào), cây scene là
 ## đặc tả và TexturedActionButton là tool script (texture thấy ngay trong editor), nút cố định
 ## 300x58 font 28 spacing 14 theo đúng bố cục trước migrate, texture kéo dãn một mảnh, xoá
-## texture → flat trở lại, host tự connect qua get_button.
+## texture → flat trở lại, host tự connect qua get_button. Connection `pressed` do autoload
+## AudioManager tự nối (SFX click / hover) là hạ tầng âm thanh nên được tách khỏi check: chỉ
+## connection do component / host nối mới bị tính là hành động cứng (có negative control).
 ## Component registry quét toàn bộ script menu; host construction scan chứng minh host không
 ## dựng control, chỉ bản đồ thế giới giữ ngoại lệ lưới runtime.
 ## Chạy: godot --headless --path . --script res://tests/ui_acceptance_autotest.gd
@@ -62,6 +64,33 @@ func strip_comments(source: String) -> String:
 		var hash := line.find("#")
 		out.append(line.substr(0, hash) if hash != -1 else line)
 	return "\n".join(out)
+
+
+## Trả về connection `pressed` do AudioManager autoload nối (SFX click / hover) — hạ tầng âm
+## thanh, không phải hành động của component. Lambda nối trong autoload mang đối tượng gốc là
+## chính autoload, nên so khớp get_object() tách được seam SFX mà không bỏ sót connection do
+## component / host nối (negative control ở Check 13 chứng minh điều này).
+func autoload_pressed_connections(button: BaseButton) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var audio := root.get_node_or_null("AudioManager")
+	if audio == null:
+		return out
+	for entry: Dictionary in button.get_signal_connection_list(&"pressed"):
+		if (entry["callable"] as Callable).get_object() == audio:
+			out.append(entry)
+	return out
+
+
+## Connection `pressed` không thuộc AudioManager — đây là thứ check "component không nối
+## pressed" thực sự đo; rỗng nghĩa là nút không mang hành động nào của component.
+func component_pressed_connections(button: BaseButton) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var audio := root.get_node_or_null("AudioManager")
+	for entry: Dictionary in button.get_signal_connection_list(&"pressed"):
+		if audio != null and (entry["callable"] as Callable).get_object() == audio:
+			continue
+		out.append(entry)
+	return out
 
 
 ## Quét mã nguồn component menu: không autoload, InputMap, game flow (scene / quit / chuột /
@@ -408,11 +437,21 @@ func _run() -> void:
 		"pressed flat giữ nguyên màu tối spec (không còn modulate)")
 
 	print("[Check 10] Không nút nào nối pressed — UI không chứa hành động cứng")
+	check(root.get_node_or_null("AudioManager") != null,
+		"AudioManager autoload đang chạy — seam SFX click / hover có mặt")
+	var sfx_seam_ok := true
 	var connected_ok := true
 	for b in buttons:
-		if b == null or not b.get_signal_connection_list(&"pressed").is_empty():
+		if b == null:
+			sfx_seam_ok = false
 			connected_ok = false
-	check(connected_ok, "bốn nút đều không có connection signal pressed nào")
+			continue
+		if autoload_pressed_connections(b).size() != 1:
+			sfx_seam_ok = false
+		if not component_pressed_connections(b).is_empty():
+			connected_ok = false
+	check(sfx_seam_ok, "autoload nối đúng 1 SFX pressed mỗi nút (seam được tách, không pass rỗng)")
+	check(connected_ok, "bốn nút đều không có connection signal pressed nào do component nối")
 	for scene_path in ["res://ui/title/title_menu.tscn", "res://ui/components/textured_action_button.tscn"]:
 		var tscn := FileAccess.get_file_as_string(scene_path)
 		check(not tscn.is_empty() and not tscn.contains("[connection"),
@@ -472,15 +511,27 @@ func _run() -> void:
 	print("[Check 13] get_button tra cứu + host tự connect pressed qua click thật")
 	var found := menu.get_button(&"NewGameButton")
 	check(found != null and found == buttons[0], "get_button(&\"NewGameButton\") trả đúng instance")
+	if found == null:
+		base_button.free()
+		menu.free()
+		_report_and_quit()
+		return
 	var host_hits: Array[int] = []
 	var host_handler := func() -> void: host_hits.append(1)
 	found.pressed.connect(host_handler)
+	# Negative control: handler do chính nút (component) sở hữu không được lọc như SFX autoload,
+	# nếu không check sẽ pass rỗng và bỏ sót hành động cứng thật.
+	var component_handler := Callable(found, &"grab_focus")
+	found.pressed.connect(component_handler)
+	check(component_pressed_connections(found).size() == 2,
+		"negative control: connection do component nối vẫn bị tính là vi phạm (2 connection lạ)")
+	found.pressed.disconnect(component_handler)
 	click(found)
 	await frames(2)
 	check(host_hits.size() == 1, "click thật → signal pressed bắn tới host (host_hits = %d)" % host_hits.size())
 	found.pressed.disconnect(host_handler)
-	check(found.get_signal_connection_list(&"pressed").is_empty(),
-		"host tự ngắt — nút trở lại không nối gì")
+	check(component_pressed_connections(found).is_empty(),
+		"host tự ngắt — nút trở lại không nối gì (ngoài SFX autoload)")
 
 	print("[Check 14] Focus giữ stylebox phẳng riêng, không bị texture đè (viền nhìn thấy + bàn phím để kiểm tra tay)")
 	base_button.texture_normal = tex169
