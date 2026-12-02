@@ -47,6 +47,19 @@ const CAVE_DAIS_SCENE := preload("res://entities/objects/mountain/cave_stone_dai
 const CAVE_CRYSTAL_CLUSTER_SCENE := preload("res://entities/objects/mountain/mountain_crystal_cluster.tscn")
 const CAVE_BASALT_CLUSTER_SCENE := preload("res://entities/objects/mountain/basalt_column_cluster.tscn")
 const SLATE_BOULDER_SCENE := preload("res://entities/objects/mountain/mountain_slate_boulder.tscn")
+const MINING_SCAFFOLD_SCENE := preload("res://entities/objects/mountain/mountain_mining_scaffold.tscn")
+
+const DESERT_BRAZIER_SCENE := preload("res://entities/objects/desert/desert_brazier.tscn")
+const BARREL_STACK_SCENE := preload("res://entities/objects/desert/desert_barrel_stack.tscn")
+const RUINED_CRATES_SCENE := preload("res://entities/objects/desert/desert_ruined_crates.tscn")
+const CART_SUPPLIES_SCENE := preload("res://entities/objects/desert/desert_cart_supplies.tscn")
+const SUPPLY_PILE_SCENE := preload("res://entities/objects/desert/desert_supply_pile.tscn")
+const FERN_SCENE := preload("res://assets/models/jungle/flora/fern.tscn")
+const REEDS_SCENE := preload("res://assets/models/jungle/grass/reeds.tscn")
+const PEBBLE_A_SCENE := preload("res://assets/models/jungle/rock/pebble_a.tscn")
+const PEBBLE_B_SCENE := preload("res://assets/models/jungle/rock/pebble_b.tscn")
+const MUSHROOM_AMETHYST_SCENE := preload("res://assets/models/jungle/mushroom/amethyst_deceiver/amethyst_bunch.glb")
+const MUSHROOM_INKCAP_SCENE := preload("res://assets/models/jungle/mushroom/ink_caps/inkcaps_group.glb")
 
 const HINT_STONE_SCENE := preload("res://entities/objects/desert/desert_hint_stone.tscn")
 const WEAPON_WINDMILL_SCENE := preload("res://entities/objects/desert/desert_weapon_windmill.tscn")
@@ -148,6 +161,7 @@ var _fy := PackedFloat32Array()
 var _target_y := PackedFloat32Array()
 var _has_target_y := PackedByteArray()
 var _is_south_cutaway := PackedByteArray()
+var _max_wall_y := PackedFloat32Array()
 
 var _tdata: ForestTerrainData
 var _root: Node3D
@@ -198,6 +212,7 @@ func _build_fine() -> void:
 	_target_y.resize(n)
 	_has_target_y.resize(n)
 	_is_south_cutaway.resize(n)
+	_max_wall_y.resize(n)
 
 	_fk.fill(K_VOID)
 	_fl.fill(1)
@@ -209,6 +224,7 @@ func _build_fine() -> void:
 	_target_y.fill(0.0)
 	_has_target_y.fill(0)
 	_is_south_cutaway.fill(0)
+	_max_wall_y.fill(INF)
 
 	# 1. Khoang các hang động
 	for ch: Array in CHAMBERS:
@@ -384,38 +400,43 @@ func _build_cave_perimeter_walls() -> void:
 						_fk[nk] = K_WALL
 						_fl[nk] = near_h
 
+	# Chiếu tia camera từ mọi ô sàn đi được (K_GROUND) về phía Nam (dz = 0.5..10.0m)
+	# để mọi vách ngăn/tường phía Nam tự động cắt thấp theo góc nhìn, xóa sạch điểm che Foxy.
+	var max_dj := ceili(10.0 / FS)
+	for gj in FD:
+		for gi in FW:
+			var gk := gj * FW + gi
+			if src_fk[gk] != K_GROUND:
+				continue
+			var gy := _target_y[gk] if _has_target_y[gk] == 1 else _y(src_fl[gk])
+			for dj in range(1, max_dj + 1):
+				var nj := gj + dj
+				if nj >= FD:
+					break
+				var dz := float(dj) * FS
+				var di_max := roundi((2.4 + 0.16 * dz) / FS)
+				var allowed_y := maxf(gy + 1.25, gy + 1.2558 * dz - 3.6)
+				for di in range(-di_max, di_max + 1):
+					var ni := gi + di
+					if ni < 0 or ni >= FW:
+						continue
+					var wk := nj * FW + ni
+					if _fk[wk] == K_WALL and allowed_y < _max_wall_y[wk]:
+						_max_wall_y[wk] = allowed_y
+
+	# Bảo lưu 2 khối vách kết cấu (mũi đá chặn tia Hang 2 & 2 vai cổng Secret 01)
 	for j in FD:
+		var pz := _fz(j)
 		for i in FW:
 			var k := j * FW + i
 			if _fk[k] != K_WALL:
 				continue
-			var ground_north := false
-			for dj in range(-18, 0):
-				var nj := j + dj
-				if nj < 0:
-					continue
-				for di in range(-8, 9):
-					var ni := clampi(i + di, 0, FW - 1)
-					var kk := src_fk[nj * FW + ni]
-					if kk == K_GROUND or kk == K_WATER or kk == K_LAVA:
-						ground_north = true
-						break
-				if ground_north:
-					break
-			var ground_south := false
-			for dj in range(1, 18):
-				var nj := j + dj
-				if nj >= FD:
-					continue
-				for di in range(-4, 5):
-					var ni := clampi(i + di, 0, FW - 1)
-					var kk := src_fk[nj * FW + ni]
-					if kk == K_GROUND or kk == K_WATER or kk == K_LAVA:
-						ground_south = true
-						break
-				if ground_south:
-					break
-			if ground_north and not ground_south:
+			var px := _fx(i)
+			if px >= 4.5 and px <= 8.5 and pz >= -60.5 and pz <= -58.5:
+				_max_wall_y[k] = maxf(_max_wall_y[k], 8.5)
+			elif pz >= 73.0 and pz <= 76.0 and ((px >= -170.0 and px <= -167.2) or (px >= -162.8 and px <= -160.0)):
+				_max_wall_y[k] = maxf(_max_wall_y[k], 8.5)
+			if _max_wall_y[k] < _y(_fl[k]) + 5.5:
 				_is_south_cutaway[k] = 1
 
 
@@ -426,26 +447,6 @@ func _finalize_cave_heights() -> void:
 	wall_noise.fractal_octaves = 3
 
 	var src_fl := PackedInt32Array(_fl)
-	var cut_buf := PackedFloat32Array()
-	cut_buf.resize(FW * FD)
-	cut_buf.fill(0.0)
-
-	for k in FW * FD:
-		cut_buf[k] = 1.0 if _is_south_cutaway[k] == 1 else 0.0
-	var smooth_cut := PackedFloat32Array(cut_buf)
-	for _pass in 2:
-		for j in range(1, FD - 1):
-			for i in range(1, FW - 1):
-				var k := j * FW + i
-				if _fk[k] != K_WALL:
-					continue
-				var acc := 0.0
-				for off in [-1, 1, -FW, FW, -FW - 1, -FW + 1, FW - 1, FW + 1]:
-					var nk: int = k + off
-					acc += cut_buf[nk] if _fk[nk] == K_WALL else cut_buf[k]
-				smooth_cut[k] = 0.45 * cut_buf[k] + 0.55 * (acc / 8.0)
-		cut_buf = PackedFloat32Array(smooth_cut)
-
 	for j in FD:
 		for i in FW:
 			var k := j * FW + i
@@ -461,46 +462,159 @@ func _finalize_cave_heights() -> void:
 				var px := _fx(i)
 				var pz := _fz(j)
 				var nval := wall_noise.get_noise_2d(px, pz)
-				var h_south := floor_y + 1.25 + nval * 0.10
 				var h_tall := floor_y + 8.5 + nval * 1.35
-				var ct := clampf(cut_buf[k], 0.0, 1.0)
-				_fy[k] = lerpf(h_tall, h_south, ct)
+				var max_y := _max_wall_y[k]
+				if max_y < INF * 0.5:
+					_fy[k] = minf(h_tall, max_y + nval * 0.10)
+				else:
+					_fy[k] = h_tall
+
+	# Làm mịn nhẹ vách đá để viền cắt thấp chuyển tiếp tự nhiên nhưng vẫn giữ chuẩn sightline
+	var buf := PackedFloat32Array(_fy)
+	for _pass in 2:
+		for j in range(1, FD - 1):
+			for i in range(1, FW - 1):
+				var k := j * FW + i
+				if _fk[k] != K_WALL:
+					continue
+				var s := 0.0
+				var c := 0.0
+				for off in [-1, 1, -FW, FW]:
+					var nk: int = k + off
+					if _fk[nk] == K_WALL:
+						s += _fy[nk]
+						c += 1.0
+				if c > 0.0:
+					var sm := 0.55 * _fy[k] + 0.45 * (s / c)
+					if _max_wall_y[k] < INF * 0.5:
+						sm = minf(sm, _max_wall_y[k] + 0.15)
+					buf[k] = sm
+		_fy = PackedFloat32Array(buf)
 
 
 func _paint_cave_splats() -> void:
+	# 1. Nền thô đặc trưng từng hang (không tô paving toàn sàn)
 	for j in FD:
 		for i in FW:
 			var k := j * FW + i
-			if _fk[k] == K_VOID:
+			var kk := _fk[k]
+			if kk == K_VOID:
 				continue
 			var px := _fx(i)
 			var pz := _fz(j)
-			# Hang 1: đá lát & đất mỏ
-			if px < -85.0 and pz < 0.0:
-				_fpaving[k] = maxf(_fpaving[k], 0.72)
-				if px > -135.0:
-					_fbasalt[k] = maxf(_fbasalt[k], 0.35)
-			# Hang 2: đá pha lê mát + sàn cổ ngữ
-			elif px >= -85.0 and px < 85.0 and pz < 0.0:
-				_fpaving[k] = maxf(_fpaving[k], 0.80)
-				_fbasalt[k] = maxf(_fbasalt[k], 0.24)
-			# Hang 3: bazan núi lửa + rìa dung nham rực
+			var near_wall := (kk == K_WALL)
+			if not near_wall and i > 1 and i < FW - 2 and j > 1 and j < FD - 2:
+				for off in [-2, 2, -2 * FW, 2 * FW]:
+					if _fk[k + off] == K_WALL:
+						near_wall = true
+						break
+			# Hang 2: đá nền sẫm mát giúp đường lát sáng & tinh thể nổi bật
+			if px >= -85.0 and px < 85.0 and pz < 0.0:
+				_fbasalt[k] = maxf(_fbasalt[k], 0.42 if near_wall else 0.32)
+			# Hang 3: bazan núi lửa + rìa dung nham rực quanh các khe K_LAVA
 			elif px >= 85.0 and pz < 0.0:
-				_fbasalt[k] = maxf(_fbasalt[k], 0.60)
+				_fbasalt[k] = maxf(_fbasalt[k], 0.58)
 				if absf(pz + 50.5) <= 7.5 and px >= 142.0 and px <= 168.0:
-					_fbasalt[k] = maxf(_fbasalt[k], 0.88)
+					_fbasalt[k] = maxf(_fbasalt[k], 0.90)
 				if px >= 139.5 and px <= 148.5 and pz >= -75.0 and pz <= -68.5:
-					_fbasalt[k] = maxf(_fbasalt[k], 0.88)
+					_fbasalt[k] = maxf(_fbasalt[k], 0.90)
 				if px >= 186.0 and px <= 193.0 and pz >= -100.0 and pz <= -80.0:
-					_fbasalt[k] = maxf(_fbasalt[k], 0.88)
-			# Hang 7 (Pocket Volcano): bazan + viền dung nham
+					_fbasalt[k] = maxf(_fbasalt[k], 0.90)
+			# Hang 7 (Pocket Volcano): bazan + viền dung nham rìa vách
 			elif px >= 120.0 and pz > 0.0:
-				_fbasalt[k] = maxf(_fbasalt[k], 0.60)
-				var d_vol := Vector2(px - 165.0, pz - 70.0).length()
-				if d_vol >= 8.5:
-					_fbasalt[k] = maxf(_fbasalt[k], 0.86)
+				_fbasalt[k] = maxf(_fbasalt[k], 0.58)
+				if Vector2(px - 165.0, pz - 70.0).length() >= 8.5:
+					_fbasalt[k] = maxf(_fbasalt[k], 0.88)
 			else:
-				_fpaving[k] = maxf(_fpaving[k], 0.78)
+				if near_wall:
+					_fbasalt[k] = maxf(_fbasalt[k], 0.28)
+
+	# 2. Lối đi đá lát sáng rõ dẫn đường xuyên suốt cả 7 hang
+	var cave_paths := [
+		# Hang 1
+		[4.0, [[-160.0, -27.5], [-160.0, -54.0], [-160.0, -68.0]]],
+		[3.8, [[-160.0, -54.0], [-142.0, -54.0], [-126.0, -54.0], [-124.0, -66.0], [-124.0, -76.5]]],
+		[3.6, [[-160.0, -54.0], [-171.5, -54.0]]],
+		[3.6, [[-181.5, -54.0], [-202.0, -54.0], [-210.5, -54.0]]],
+		[3.8, [[-160.0, -68.5], [-160.0, -82.0], [-160.0, -92.0]]],
+		# Hang 2
+		[3.8, [[0.0, -31.5], [0.0, -40.5]]],
+		[3.8, [[-1.5, -45.5], [-1.5, -58.5], [6.5, -51.5]]],
+		[3.6, [[-1.5, -58.5], [1.5, -68.5], [15.8, -65.5], [24.5, -63.0], [24.5, -68.0]]],
+		[3.4, [[0.0, -37.0], [-24.0, -37.0], [-43.0, -42.0], [-43.0, -52.0], [-30.0, -52.0], [-21.5, -51.5], [-21.5, -68.5]]],
+		[3.4, [[-43.0, -52.0], [-56.0, -58.0], [-63.0, -61.0], [-63.0, -84.0]]],
+		[4.0, [[24.5, -68.5], [28.0, -78.0], [39.5, -78.0], [54.0, -78.0]]],
+		# Hang 3
+		[3.8, [[155.0, -28.5], [155.0, -43.5]]],
+		[3.8, [[155.0, -56.5], [155.0, -66.0], [155.0, -84.0]]],
+		[3.6, [[155.0, -66.0], [174.0, -66.0], [190.0, -66.0], [195.5, -78.0], [195.5, -92.5]]],
+		[3.4, [[185.5, -92.5], [181.5, -88.0], [185.5, -84.5]]],
+		[3.4, [[155.0, -66.0], [144.5, -66.5]]],
+		[3.4, [[144.5, -66.0], [135.5, -66.0], [119.0, -66.0], [112.0, -66.0]]],
+		[4.0, [[155.0, -84.5], [155.0, -96.0], [174.0, -96.0]]],
+		# Hang 4..7
+		[3.6, [[-165.0, 85.0], [-165.0, 72.0]]],
+		[3.6, [[-165.0, 66.0], [-165.0, 56.0]]],
+		[3.8, [[-55.0, 82.0], [-55.0, 70.5], [-52.5, 62.5]]],
+		[3.8, [[55.0, 82.0], [55.0, 70.5], [55.0, 62.5]]],
+		[3.8, [[165.0, 82.0], [165.0, 70.5], [165.0, 62.5]]],
+	]
+	for cp: Array in cave_paths:
+		_paint_cave_path(cp[1], float(cp[0]))
+
+	var cave_pads := [
+		[-160.0, -54.0, 6.2], [-126.0, -54.0, 6.0], [-202.0, -54.0, 5.5], [-160.0, -82.0, 5.0],
+		[4.5, -58.5, 5.5], [-43.0, -52.0, 5.8], [-63.0, -61.0, 5.5], [36.0, -78.0, 6.5],
+		[155.0, -66.0, 6.2], [190.0, -66.0, 5.8], [119.0, -66.0, 5.5], [155.0, -96.0, 6.2],
+		[-165.0, 62.5, 5.0], [-52.5, 70.5, 5.2], [55.0, 70.5, 5.2], [165.0, 70.5, 5.2],
+	]
+	for pd: Array in cave_pads:
+		_paint_cave_pad(float(pd[0]), float(pd[1]), float(pd[2]))
+
+
+func _paint_cave_path(pts: Array, width: float) -> void:
+	var r := width * 0.5
+	for s in pts.size() - 1:
+		var a := Vector2(float(pts[s][0]), float(pts[s][1]))
+		var b := Vector2(float(pts[s + 1][0]), float(pts[s + 1][1]))
+		var lo := a.min(b) - Vector2(r + 1.0, r + 1.0)
+		var hi := a.max(b) + Vector2(r + 1.0, r + 1.0)
+		var i0 := maxi(0, floori((lo.x - OX) / FS))
+		var i1 := mini(FW - 1, ceili((hi.x - OX) / FS))
+		var j0 := maxi(0, floori((lo.y - OZ) / FS))
+		var j1 := mini(FD - 1, ceili((hi.y - OZ) / FS))
+		for j in range(j0, j1 + 1):
+			for i in range(i0, i1 + 1):
+				var k := j * FW + i
+				if _fk[k] != K_GROUND:
+					continue
+				var m := Vector2(_fx(i), _fz(j))
+				var d := m.distance_to(Geometry2D.get_closest_point_to_segment(m, a, b))
+				if d <= r:
+					var t := 1.0 - smoothstep(r * 0.65, r, d)
+					_fpaving[k] = maxf(_fpaving[k], t)
+					_fbasalt[k] = minf(_fbasalt[k], lerpf(_fbasalt[k], 0.14, t))
+				elif d <= r + 0.9:
+					var dt := 1.0 - smoothstep(r, r + 0.9, d)
+					_fdirt[k] = maxf(_fdirt[k], 0.45 * dt)
+
+
+func _paint_cave_pad(cx: float, cz: float, radius: float) -> void:
+	var i0 := maxi(0, floori((cx - radius - OX) / FS))
+	var i1 := mini(FW - 1, ceili((cx + radius - OX) / FS))
+	var j0 := maxi(0, floori((cz - radius - OZ) / FS))
+	var j1 := mini(FD - 1, ceili((cz + radius - OZ) / FS))
+	var c2 := Vector2(cx, cz)
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var k := j * FW + i
+			if _fk[k] != K_GROUND:
+				continue
+			var d := Vector2(_fx(i), _fz(j)).distance_to(c2)
+			if d <= radius:
+				var t := 1.0 - smoothstep(radius * 0.72, radius, d)
+				_fpaving[k] = maxf(_fpaving[k], t)
+				_fbasalt[k] = minf(_fbasalt[k], lerpf(_fbasalt[k], 0.16, t))
 
 
 func _build_environment() -> void:
@@ -556,19 +670,15 @@ func _build_cave_water_and_lava() -> void:
 	]
 	for sp: Array in water_specs:
 		var mat := water_mat.duplicate() as ShaderMaterial
-		var w := absf(float(sp[4]) - float(sp[3])) if bool(sp[7]) else absf(float(sp[2]) - float(sp[1]))
-		var l := absf(float(sp[2]) - float(sp[1])) if bool(sp[7]) else absf(float(sp[4]) - float(sp[3]))
 		mat.set_shader_parameter(&"is_lake", false)
 		mat.set_shader_parameter(&"bank_slowdown", 0.0)
-		mat.set_shader_parameter(&"width", w)
-		mat.set_shader_parameter(&"length_m", l)
 		mat.set_shader_parameter(&"flow_speed", float(sp[6]))
 		mat.set_shader_parameter(&"depth_scale", 0.85)
 		mat.set_shader_parameter(&"foam_depth", 0.14)
 		mat.set_shader_parameter(&"clarity", 0.20)
 		mat.set_shader_parameter(&"emission_strength", 0.07)
 		mat.set_shader_parameter(&"ripple_height", 0.018)
-		_add_stream_quad(fw_grp, String(sp[0]), float(sp[1]), float(sp[2]), float(sp[3]), float(sp[4]), float(sp[5]), mat, bool(sp[7]))
+		_add_masked_stream_mesh(fw_grp, String(sp[0]), float(sp[1]), float(sp[2]), float(sp[3]), float(sp[4]), float(sp[5]), mat, bool(sp[7]), K_WATER)
 
 	var lava_grp := _group(_root, "CaveLava")
 	var lava_specs := [
@@ -578,15 +688,11 @@ func _build_cave_water_and_lava() -> void:
 	]
 	for lsp: Array in lava_specs:
 		var lava_mat := (load(LAVA_MAT_PATH) as ShaderMaterial).duplicate() as ShaderMaterial
-		var lw := absf(float(lsp[4]) - float(lsp[3])) if bool(lsp[7]) else absf(float(lsp[2]) - float(lsp[1]))
-		var ll := absf(float(lsp[2]) - float(lsp[1])) if bool(lsp[7]) else absf(float(lsp[4]) - float(lsp[3]))
 		lava_mat.set_shader_parameter(&"is_lake", false)
 		lava_mat.set_shader_parameter(&"bank_slowdown", 0.0)
-		lava_mat.set_shader_parameter(&"width", lw)
-		lava_mat.set_shader_parameter(&"length_m", ll)
 		lava_mat.set_shader_parameter(&"flow_speed", float(lsp[6]))
 		lava_mat.set_shader_parameter(&"ripple_height", 0.015)
-		_add_stream_quad(lava_grp, String(lsp[0]), float(lsp[1]), float(lsp[2]), float(lsp[3]), float(lsp[4]), float(lsp[5]), lava_mat, bool(lsp[7]))
+		_add_masked_stream_mesh(lava_grp, String(lsp[0]), float(lsp[1]), float(lsp[2]), float(lsp[3]), float(lsp[4]), float(lsp[5]), lava_mat, bool(lsp[7]), K_LAVA)
 
 
 func _build_arches_and_portals() -> void:
@@ -687,10 +793,10 @@ func _build_gameplay_and_decor() -> void:
 	# HANG 1: HẦM MỎ ĐÁ CỔ (x ~ -160, 6 khoang, Hub & Vòng lặp)
 	# =================================================================
 	var c1 := _group(gp, "Cave1_Mine1")
-	_prop(c1, "Mine1_Timber_Entry", CAVE_TIMBER_FRAME_SCENE, _p(-160.0, -32.0), 0.0)
 	_prop(c1, "Mine1_Timber_HubS", CAVE_TIMBER_FRAME_SCENE, _p(-160.0, -42.5), 0.0)
-	_prop(c1, "Mine1_Brazier_EntryW", CAVE_BRAZIER_SCENE, _p(-163.2, -30.5), 0.0)
-	_prop(c1, "Mine1_Brazier_EntryE", CAVE_BRAZIER_SCENE, _p(-156.8, -30.5), 0.0)
+	_prop(c1, "Mine1_Timber_East", CAVE_TIMBER_FRAME_SCENE, _p(-142.5, -54.0), 90.0)
+	_prop(c1, "Mine1_Brazier_EntryW", DESERT_BRAZIER_SCENE, _p(-163.2, -30.5), 0.0)
+	_prop(c1, "Mine1_Brazier_EntryE", DESERT_BRAZIER_SCENE, _p(-156.8, -30.5), 0.0)
 	_prop(c1, "Mine1_Minecart_Entry", CAVE_MINECART_SCENE, _p(-155.5, -36.0), -18.0)
 	_prop(c1, "Mine1_Slate_HubNW", SLATE_BOULDER_SCENE, _p(-168.5, -60.5), 30.0, Vector3.ONE * 0.85)
 	_chest(c1, "Chest_Mine1Corner", _p(-165.0, -35.5), 20, false, "Rương Góc Hầm Mỏ Cổ", false, [], "", "wood")
@@ -729,7 +835,7 @@ func _build_gameplay_and_decor() -> void:
 
 	# Nhánh Tây: Suối ngầm + Cầu Bản Lề (chắn vượt lén) -> Phòng Tinh Anh
 	_water_hazard(c1, "WaterHazard_Mine1", Vector3(-176.5, -0.15, -54.0), Vector3(5.2, 4.0, 12.0), _p(-171.5, -54.0))
-	var ramp_mine1 := _hinged_ramp(c1, "MountainHingedRamp_SE1", Vector3(-176.5, 3.0, -54.0), -PI * 0.5, Vector3.ONE * 1.25, 58.0, 0.0)
+	var ramp_mine1 := _hinged_ramp(c1, "MountainHingedRamp_SE1", Vector3(-176.5, 3.0, -54.0), -PI * 0.5, Vector3.ONE * 1.25, 18.0, 0.0)
 	ramp_mine1.set("announce_camera", false)
 	ramp_mine1.set("chasm_blocker_width", 18.0)
 
@@ -748,14 +854,14 @@ func _build_gameplay_and_decor() -> void:
 	# HANG 2: HANG PHA LÊ & LÕI CỘNG HƯỞNG (x ~ 0, 7 khoang, Ấn Ký #2)
 	# =================================================================
 	var c2 := _group(gp, "Cave2_CrystalCore")
-	_prop(c2, "HangPhaLe_Timber_Entry", CAVE_TIMBER_FRAME_SCENE, _p(0.0, -34.5), 0.0)
+	_prop(c2, "HangPhaLe_Timber_West", CAVE_TIMBER_FRAME_SCENE, _p(-28.0, -52.0), 90.0)
 	_prop(c2, "HangPhaLe_Walkway_Mid", CAVE_WALKWAY_SCENE, Vector3(0.0, 3.0, -42.8), 0.0, Vector3(1.35, 1.0, 0.78))
 	_water_hazard(c2, "WaterHazard_CrystalVestibule", Vector3(-1.5, -0.15, -42.8), Vector3(26.0, 4.0, 2.2), _p(0.0, -38.5))
 	_water_hazard(c2, "WaterHazard_CrystalMid", Vector3(-11.5, -0.15, -59.5), Vector3(13.2, 4.0, 30.0), _p(-1.5, -52.0))
 	_player_chasm_barrier(c2, "ChasmBarrier_CrystalMid", Vector3(-11.5, 4.0, -59.5), Vector3(4.0, 16.0, 32.0))
 	_prop(c2, "HangPhaLe_Minecart", CAVE_MINECART_SCENE, _p(7.5, -36.5), -15.0)
-	_prop(c2, "HangPhaLe_Brazier_W", CAVE_BRAZIER_SCENE, _p(-3.2, -33.0), 0.0)
-	_prop(c2, "HangPhaLe_Brazier_E", CAVE_BRAZIER_SCENE, _p(3.2, -33.0), 0.0)
+	_prop(c2, "HangPhaLe_Brazier_W", DESERT_BRAZIER_SCENE, _p(-3.2, -33.0), 0.0)
+	_prop(c2, "HangPhaLe_Brazier_E", DESERT_BRAZIER_SCENE, _p(3.2, -33.0), 0.0)
 	_prop(c2, "HangPhaLe_Crystal_1", CAVE_CRYSTAL_CLUSTER_SCENE, _p(11.5, -48.5), 25.0)
 	_prop(c2, "HangPhaLe_Crystal_2", CAVE_CRYSTAL_CLUSTER_SCENE, _p(11.5, -67.5), -35.0)
 	_prop(c2, "HangPhaLe_Crystal_3", CAVE_CRYSTAL_CLUSTER_SCENE, _p(0.0, -71.0), 90.0)
@@ -852,8 +958,8 @@ func _build_gameplay_and_decor() -> void:
 	_prop(c2, "ResonanceCore_Dais", CAVE_DAIS_SCENE, Vector3(35.0, 11.0, -78.0), 0.0, Vector3(1.5, 1.0, 1.5))
 	_prop(c2, "ResonanceCore_Brazier_NW", CAVE_BRAZIER_SCENE, _p(29.0, -84.5), 0.0)
 	_prop(c2, "ResonanceCore_Brazier_NE", CAVE_BRAZIER_SCENE, _p(43.0, -84.0), 0.0)
-	_prop(c2, "ResonanceCore_Brazier_SW", CAVE_BRAZIER_SCENE, _p(30.5, -70.5), 0.0)
-	_prop(c2, "ResonanceCore_Brazier_SE", CAVE_BRAZIER_SCENE, _p(40.5, -71.5), 0.0)
+	_prop(c2, "ResonanceCore_Brazier_SW", DESERT_BRAZIER_SCENE, _p(30.5, -70.5), 0.0)
+	_prop(c2, "ResonanceCore_Brazier_SE", DESERT_BRAZIER_SCENE, _p(40.5, -71.5), 0.0)
 	_prop(c2, "ResonanceCore_Crystal_N", CAVE_CRYSTAL_CLUSTER_SCENE, _p(36.0, -86.0), 15.0)
 	_prop(c2, "ResonanceCore_Crystal_S", CAVE_CRYSTAL_CLUSTER_SCENE, _p(43.5, -73.5), -155.0)
 	var res_guards := _group(c2, "ResonanceCore_Guards")
@@ -875,9 +981,9 @@ func _build_gameplay_and_decor() -> void:
 	# HANG 3: HẦM MỎ DUNG NHAM LÕI ĐỈNH (x ~ +155, 6 khoang, Ấn Ký #3)
 	# =================================================================
 	var c3 := _group(gp, "Cave3_MagmaMine")
-	_prop(c3, "MagmaCave_Brazier_W", CAVE_BRAZIER_SCENE, _p(152.6, -31.5), 0.0)
-	_prop(c3, "MagmaCave_Brazier_E", CAVE_BRAZIER_SCENE, _p(157.4, -31.5), 0.0)
-	_prop(c3, "MagmaCave_Timber_1", CAVE_TIMBER_FRAME_SCENE, _p(155.0, -35.5), 0.0)
+	_prop(c3, "MagmaCave_Brazier_W", DESERT_BRAZIER_SCENE, _p(152.6, -31.5), 0.0)
+	_prop(c3, "MagmaCave_Brazier_E", DESERT_BRAZIER_SCENE, _p(157.4, -31.5), 0.0)
+	_prop(c3, "MagmaCave_Timber_East", CAVE_TIMBER_FRAME_SCENE, _p(173.0, -66.0), 90.0)
 	var magma_boulder := _cracked_boulder(c3, "MagmaCave_CrackedBoulder", _p(155.0, -39.5), 0.0)
 	magma_boulder.scale = Vector3(1.05, 1.25, 1.05)
 	_attach_anti_jump_col(magma_boulder, "AntiJumpCol", Vector3(3.8, 7.5, 1.5), Vector3(0.0, 4.5, 0.0))
@@ -912,7 +1018,7 @@ func _build_gameplay_and_decor() -> void:
 
 	_prop(c3, "MagmaCave_Timber_Cart", CAVE_TIMBER_FRAME_SCENE, _p(195.5, -78.0), 0.0)
 	_lava_hazard(c3, "LavaHazardZone_CaveMagmaRay", Vector3(189.5, 1.35, -90.0), Vector3(3.4, 1.7, 24.0), _p(194.5, -84.5))
-	var m3_rail_ramp := _hinged_ramp(c3, "Magma_RailRamp", Vector3(189.5, 3.0, -84.5), -PI * 0.5, Vector3.ONE * 1.12, 58.0, 0.0)
+	var m3_rail_ramp := _hinged_ramp(c3, "Magma_RailRamp", Vector3(189.5, 3.0, -84.5), -PI * 0.5, Vector3.ONE * 1.12, 18.0, 0.0)
 	m3_rail_ramp.set("announce_camera", false)
 	m3_rail_ramp.set("chasm_blocker_width", 32.0)
 	var m3_track_boulder := _cracked_boulder(c3, "Magma_TrackBoulder", _p(185.5, -92.5), PI * 0.5)
@@ -943,7 +1049,7 @@ func _build_gameplay_and_decor() -> void:
 	var m3_lift := _forge_lift(c3, "Magma_ForgeLift", Vector3(155.0, 2.70, -82.5), 0.0, 5.88, [m3_cart], false, "Bệ Nâng Lõi Đỉnh đang khóa – phóng Xe Goòng ở nhánh Đông để kích hoạt!")
 	_prop(c3, "MagmaCore_Dais", CAVE_DAIS_SCENE, Vector3(155.0, 9.0, -96.0), 0.0, Vector3(1.35, 1.0, 1.35))
 	_prop(c3, "MagmaCore_Brazier_NW", CAVE_BRAZIER_SCENE, _p(149.0, -102.0), 0.0)
-	_prop(c3, "MagmaCore_Brazier_SW", CAVE_BRAZIER_SCENE, _p(149.0, -90.0), 0.0)
+	_prop(c3, "MagmaCore_Brazier_SW", DESERT_BRAZIER_SCENE, _p(149.0, -90.0), 0.0)
 	_hint_stone(c3, "Hint_MagmaCore", _p(149.0, -95.5),
 		"Lõi Nhiệt Đỉnh Núi (Ấn Ký #3): Đứng giữa 3 cọc và giữ chuột [Tụ Lực Búa] đập sóng xung kích mở Cổng Lên Đỉnh!")
 	var mc_s1 := _resonance_stake(c3, "MagmaCoreStake_1", _p(155.0, -98.2, 0.10), 8.0)
@@ -980,11 +1086,10 @@ func _build_gameplay_and_decor() -> void:
 	# =================================================================
 	var c5 := _group(gp, "Cave5_PocketWaterfall")
 	_water_hazard(c5, "WaterHazard_PocketWF", Vector3(-64.2, -0.15, 70.0), Vector3(5.0, 4.0, 14.5), _p(-57.0, 70.0))
-	_prop(c5, "PocketWF_Timber", CAVE_TIMBER_FRAME_SCENE, _p(-55.0, 79.0), 0.0)
 	_prop(c5, "PocketWF_Crystal_1", CAVE_CRYSTAL_CLUSTER_SCENE, _p(-46.5, 65.5), 35.0)
 	_prop(c5, "PocketWF_Crystal_2", CAVE_CRYSTAL_CLUSTER_SCENE, _p(-58.5, 62.5), -25.0)
-	_prop(c5, "PocketWF_Brazier_W", CAVE_BRAZIER_SCENE, _p(-59.8, 74.0), 0.0)
-	_prop(c5, "PocketWF_Brazier_E", CAVE_BRAZIER_SCENE, _p(-49.8, 74.0), 0.0)
+	_prop(c5, "PocketWF_Brazier_W", DESERT_BRAZIER_SCENE, _p(-59.8, 74.0), 0.0)
+	_prop(c5, "PocketWF_Brazier_E", DESERT_BRAZIER_SCENE, _p(-49.8, 74.0), 0.0)
 	_prop(c5, "PocketWF_Slate", SLATE_BOULDER_SCENE, _p(-45.5, 72.0), 15.0, Vector3.ONE * 0.85)
 	var wf_arena := _arena(c5, "Arena_PocketWaterfall", _p(-52.5, 70.5), 8.2, "Ổ Quái Hang Thác Nước")
 	var w1_wf := wf_arena.get_node("Wave1")
@@ -1001,12 +1106,11 @@ func _build_gameplay_and_decor() -> void:
 	# HANG 6: HANG NHỎ VÁCH GIỮA (+55, +72, +25% & Arena canh rương)
 	# =================================================================
 	var c6 := _group(gp, "Cave6_PocketMidCliff")
-	_prop(c6, "PocketMC_Timber", CAVE_TIMBER_FRAME_SCENE, _p(55.0, 79.0), 0.0)
 	_prop(c6, "PocketMC_Minecart", CAVE_MINECART_SCENE, _p(62.5, 72.0), 40.0)
 	_prop(c6, "PocketMC_Crystal_1", CAVE_CRYSTAL_CLUSTER_SCENE, _p(46.5, 64.5), -30.0)
 	_prop(c6, "PocketMC_Crystal_2", CAVE_CRYSTAL_CLUSTER_SCENE, _p(63.0, 64.0), 40.0)
-	_prop(c6, "PocketMC_Brazier_W", CAVE_BRAZIER_SCENE, _p(49.5, 74.0), 0.0)
-	_prop(c6, "PocketMC_Brazier_E", CAVE_BRAZIER_SCENE, _p(60.5, 74.0), 0.0)
+	_prop(c6, "PocketMC_Brazier_W", DESERT_BRAZIER_SCENE, _p(49.5, 74.0), 0.0)
+	_prop(c6, "PocketMC_Brazier_E", DESERT_BRAZIER_SCENE, _p(60.5, 74.0), 0.0)
 	var mc_arena := _arena(c6, "Arena_PocketMidCliff", _p(55.0, 70.5), 8.2, "Ổ Quái Hang Vách Giữa")
 	var w1_mc := mc_arena.get_node("Wave1")
 	_enemy(w1_mc, E_ARMORED, Vector3(-2.4, 0.05, -2.0), 0.0, false)
@@ -1023,11 +1127,10 @@ func _build_gameplay_and_decor() -> void:
 	# HANG 7: HANG NHỎ SƯỜN NÚI LỬA (+165, +72, +25% & Arena canh rương)
 	# =================================================================
 	var c7 := _group(gp, "Cave7_PocketVolcano")
-	_prop(c7, "PocketVL_Timber", CAVE_TIMBER_FRAME_SCENE, _p(165.0, 79.0), 0.0)
 	_prop(c7, "PocketVL_Basalt_W", CAVE_BASALT_CLUSTER_SCENE, _p(158.0, 66.0), 15.0)
 	_prop(c7, "PocketVL_Basalt_E", CAVE_BASALT_CLUSTER_SCENE, _p(173.5, 65.0), -25.0)
-	_prop(c7, "PocketVL_Brazier_W", CAVE_BRAZIER_SCENE, _p(159.5, 74.0), 0.0)
-	_prop(c7, "PocketVL_Brazier_E", CAVE_BRAZIER_SCENE, _p(170.5, 74.0), 0.0)
+	_prop(c7, "PocketVL_Brazier_W", DESERT_BRAZIER_SCENE, _p(159.5, 74.0), 0.0)
+	_prop(c7, "PocketVL_Brazier_E", DESERT_BRAZIER_SCENE, _p(170.5, 74.0), 0.0)
 	var vl_arena := _arena(c7, "Arena_PocketVolcano", _p(165.0, 70.5), 8.2, "Ổ Quái Hang Sườn Núi Lửa")
 	var w1_vl := vl_arena.get_node("Wave1")
 	_enemy(w1_vl, E_BURROW, Vector3(-2.5, 0.05, -2.0), 0.0, false)
@@ -1041,6 +1144,103 @@ func _build_gameplay_and_decor() -> void:
 	_amber(c7, "Amber_PocketVL_2", _p(170.5, 72.0), 10)
 
 	_set_owner_recursive(gp, _root)
+	_build_cave_decor()
+
+
+func _build_cave_decor() -> void:
+	var dc := _group(_root, "CaveDecor")
+
+	# --- Hang 1: Mỏ Đá Cổ ---
+	var d1 := _group(dc, "Decor_Cave1")
+	_decor_prop(d1, "Dais_Hub", CAVE_DAIS_SCENE, -160.0, -54.0, 0.0, 1.15)
+	_decor_prop(d1, "Scaffold_HubNW", MINING_SCAFFOLD_SCENE, -166.5, -62.5, -20.0, 0.95)
+	_decor_prop(d1, "Scaffold_CartN", MINING_SCAFFOLD_SCENE, -124.0, -84.5, 180.0, 0.95)
+	_decor_prop(d1, "Crates_HubSE", RUINED_CRATES_SCENE, -151.0, -47.0, 25.0)
+	_decor_prop(d1, "Barrels_EastN", BARREL_STACK_SCENE, -126.0, -45.5, 15.0)
+	_decor_prop(d1, "CartSup_CartE", CART_SUPPLIES_SCENE, -114.5, -76.5, -90.0)
+	_decor_prop(d1, "Brazier_HubW", DESERT_BRAZIER_SCENE, -168.5, -52.0, 0.0)
+	_decor_prop(d1, "Brazier_HubN", DESERT_BRAZIER_SCENE, -157.0, -64.0, 0.0)
+	_decor_prop(d1, "Brazier_CartN", DESERT_BRAZIER_SCENE, -128.5, -83.5, 0.0)
+	_decor_prop(d1, "Fern_Stream1", FERN_SCENE, -172.0, -58.0, 20.0, 1.1)
+	_decor_prop(d1, "Fern_Stream2", FERN_SCENE, -181.0, -51.0, -40.0, 1.0)
+	_decor_prop(d1, "Inkcap_Stream", MUSHROOM_INKCAP_SCENE, -172.5, -51.5, 15.0, 0.85)
+	_decor_prop(d1, "Pebble_Stream1", PEBBLE_A_SCENE, -172.0, -56.0, 45.0, 1.1)
+
+	# --- Hang 2: Hang Pha Lê & Lõi Cộng Hưởng ---
+	var d2 := _group(dc, "Decor_Cave2")
+	_decor_prop(d2, "Dais_Hub", CAVE_DAIS_SCENE, 4.5, -58.5, 0.0, 1.15)
+	_decor_prop(d2, "Dais_Secret03", CAVE_DAIS_SCENE, -63.0, -81.5, 0.0, 0.95)
+	_decor_prop(d2, "Crystal_EntryW", CAVE_CRYSTAL_CLUSTER_SCENE, -9.5, -36.5, 35.0, 1.1)
+	_decor_prop(d2, "Crystal_HubNE", CAVE_CRYSTAL_CLUSTER_SCENE, 13.0, -52.5, -20.0, 1.15)
+	_decor_prop(d2, "Crystal_WestGalN", CAVE_CRYSTAL_CLUSTER_SCENE, -24.5, -71.0, 25.0, 1.2)
+	_decor_prop(d2, "Crystal_WestArenaN", CAVE_CRYSTAL_CLUSTER_SCENE, -48.5, -43.5, -35.0, 1.1)
+	_decor_prop(d2, "Crystal_WestArenaNW", CAVE_CRYSTAL_CLUSTER_SCENE, -36.5, -43.0, 50.0, 0.95)
+	_decor_prop(d2, "Crystal_EliteN", CAVE_CRYSTAL_CLUSTER_SCENE, -63.0, -52.5, 10.0, 1.15)
+	_decor_prop(d2, "Crystal_CoreNE", CAVE_CRYSTAL_CLUSTER_SCENE, 46.0, -85.5, -45.0, 1.2)
+	_decor_prop(d2, "Brazier_Tunnel", DESERT_BRAZIER_SCENE, -13.5, -34.5, 0.0)
+	_decor_prop(d2, "Brazier_Vault", DESERT_BRAZIER_SCENE, 12.5, -62.5, 0.0)
+	_decor_prop(d2, "Brazier_WestGal", DESERT_BRAZIER_SCENE, -19.5, -62.0, 0.0)
+	_decor_prop(d2, "Amethyst_Mid1", MUSHROOM_AMETHYST_SCENE, -2.5, -49.5, 10.0, 0.95)
+	_decor_prop(d2, "Amethyst_Mid2", MUSHROOM_AMETHYST_SCENE, -2.5, -63.0, 95.0, 0.90)
+	_decor_prop(d2, "Amethyst_West", MUSHROOM_AMETHYST_SCENE, -20.0, -56.5, -40.0, 0.95)
+	_decor_prop(d2, "Fern_Cry1", FERN_SCENE, -3.0, -47.0, 30.0, 1.0)
+	_decor_prop(d2, "Pebble_Cry1", PEBBLE_B_SCENE, 2.5, -46.5, 12.0, 1.1)
+
+	# --- Hang 3: Mỏ Dung Nham Lõi Đỉnh ---
+	var d3 := _group(dc, "Decor_Cave3")
+	_decor_prop(d3, "Dais_Hub", CAVE_DAIS_SCENE, 155.0, -66.0, 0.0, 1.15)
+	_decor_prop(d3, "Basalt_HubNW", CAVE_BASALT_CLUSTER_SCENE, 149.0, -75.0, 45.0, 1.1)
+	_decor_prop(d3, "Basalt_EastN", CAVE_BASALT_CLUSTER_SCENE, 188.0, -57.0, -30.0, 1.15)
+	_decor_prop(d3, "Basalt_CartW", CAVE_BASALT_CLUSTER_SCENE, 180.5, -97.5, 25.0, 1.15)
+	_decor_prop(d3, "Basalt_CoreNE", CAVE_BASALT_CLUSTER_SCENE, 163.5, -104.0, -40.0, 1.2)
+	_decor_prop(d3, "Scaffold_HubE", MINING_SCAFFOLD_SCENE, 165.5, -69.0, -90.0, 0.95)
+	_decor_prop(d3, "Crates_HubN", RUINED_CRATES_SCENE, 161.0, -74.5, 15.0)
+	_decor_prop(d3, "Supply_Cart", SUPPLY_PILE_SCENE, 198.5, -85.0, -35.0)
+	_decor_prop(d3, "Brazier_GunSlotW", DESERT_BRAZIER_SCENE, 142.2, -67.5, 0.0)
+	_decor_prop(d3, "Brazier_GunSlotE", DESERT_BRAZIER_SCENE, 146.8, -67.5, 0.0)
+	_decor_prop(d3, "Brazier_EastEntry", DESERT_BRAZIER_SCENE, 178.0, -62.5, 0.0)
+	_decor_prop(d3, "Brazier_ParkourN", DESERT_BRAZIER_SCENE, 152.0, -58.5, 0.0)
+
+	# --- Hang 4..7: Hang Phụ ---
+	var d4 := _group(dc, "Decor_Cave4_7")
+	_decor_prop(d4, "Cart_S01", CART_SUPPLIES_SCENE, -172.5, 60.5, 35.0)
+	_decor_prop(d4, "Barrels_S01", BARREL_STACK_SCENE, -157.5, 60.5, -35.0)
+	_decor_prop(d4, "Fern_S01_1", FERN_SCENE, -171.5, 65.5, 15.0, 1.05)
+	_decor_prop(d4, "Fern_S01_2", FERN_SCENE, -159.0, 65.5, -45.0, 1.0)
+	_decor_prop(d4, "Reeds_S01", REEDS_SCENE, -157.0, 66.2, 20.0, 1.1)
+
+	_decor_prop(d4, "Dais_WF", CAVE_DAIS_SCENE, -52.5, 62.5, 0.0, 0.85)
+	_decor_prop(d4, "Brazier_WF_StepW", DESERT_BRAZIER_SCENE, -55.5, 67.0, 0.0)
+	_decor_prop(d4, "Brazier_WF_StepE", DESERT_BRAZIER_SCENE, -49.5, 67.0, 0.0)
+	_decor_prop(d4, "Reeds_WF_1", REEDS_SCENE, -60.5, 67.5, 10.0, 1.15)
+	_decor_prop(d4, "Reeds_WF_2", REEDS_SCENE, -60.5, 73.5, -30.0, 1.1)
+	_decor_prop(d4, "Fern_WF_1", FERN_SCENE, -59.5, 70.5, 45.0, 1.05)
+	_decor_prop(d4, "Amethyst_WF", MUSHROOM_AMETHYST_SCENE, -58.5, 66.0, 0.0, 0.9)
+
+	_decor_prop(d4, "Dais_MC", CAVE_DAIS_SCENE, 55.0, 62.5, 0.0, 0.85)
+	_decor_prop(d4, "Brazier_MC_StepW", DESERT_BRAZIER_SCENE, 51.8, 67.0, 0.0)
+	_decor_prop(d4, "Brazier_MC_StepE", DESERT_BRAZIER_SCENE, 58.2, 67.0, 0.0)
+	_decor_prop(d4, "Crates_MC", RUINED_CRATES_SCENE, 46.5, 71.5, 25.0)
+	_decor_prop(d4, "Supply_MC", SUPPLY_PILE_SCENE, 61.5, 67.5, -35.0)
+
+	_decor_prop(d4, "Dais_VL", CAVE_DAIS_SCENE, 165.0, 62.5, 0.0, 0.85)
+	_decor_prop(d4, "Brazier_VL_StepW", DESERT_BRAZIER_SCENE, 161.8, 67.0, 0.0)
+	_decor_prop(d4, "Brazier_VL_StepE", DESERT_BRAZIER_SCENE, 168.2, 67.0, 0.0)
+	_decor_prop(d4, "Barrels_VL", BARREL_STACK_SCENE, 156.5, 71.5, 20.0)
+	_decor_prop(d4, "Slate_VL", SLATE_BOULDER_SCENE, 173.5, 72.0, -30.0, 0.8)
+
+	_set_owner_recursive(dc, _root)
+
+
+func _decor_prop(parent: Node, prop_name: String, scene: PackedScene, x: float, z: float, rot_y_deg: float = 0.0, sc: float = 1.0) -> Node3D:
+	var i := clampi(roundi((x - OX) / FS), 0, FW - 1)
+	var j := clampi(roundi((z - OZ) / FS), 0, FD - 1)
+	if _fk[j * FW + i] != K_GROUND:
+		return null
+	var ty := _terrain_h(x, z)
+	if ty <= VOID_Y + 0.5:
+		return null
+	return _prop(parent, prop_name, scene, Vector3(x, ty, z), rot_y_deg, Vector3.ONE * sc)
 
 
 func _build_lighting() -> void:
@@ -1061,6 +1261,11 @@ func _build_lighting() -> void:
 		["L_M3_East", Vector3(190.0, 9.5, -74.0), Color(1.0, 0.50, 0.20), 2.6, 28.0],
 		["L_M3_Elite", Vector3(119.0, 9.5, -66.0), Color(1.0, 0.45, 0.18), 2.6, 26.0],
 		["L_M3_Summit", Vector3(155.0, 15.0, -96.0), Color(1.0, 0.60, 0.28), 2.6, 26.0],
+		["L_Mine1_Cart", Vector3(-124.0, 9.0, -76.5), Color(1.0, 0.78, 0.45), 2.2, 24.0],
+		["L_C2_WestGal", Vector3(-21.5, 9.0, -59.5), Color(0.45, 0.90, 1.0), 2.3, 24.0],
+		["L_C2_Lift", Vector3(24.5, 9.0, -64.0), Color(0.48, 0.92, 1.0), 2.2, 22.0],
+		["L_M3_Cart", Vector3(190.5, 9.0, -90.0), Color(1.0, 0.52, 0.22), 2.4, 24.0],
+		["L_M3_Parkour", Vector3(155.0, 8.5, -50.5), Color(1.0, 0.48, 0.18), 2.5, 22.0],
 		["L_S01", Vector3(-165.0, 8.5, 68.0), Color(1.0, 0.76, 0.42), 2.5, 26.0],
 		["L_WF", Vector3(-55.0, 8.5, 70.0), Color(0.50, 0.92, 1.0), 2.5, 24.0],
 		["L_MC", Vector3(55.0, 8.5, 70.0), Color(0.58, 0.86, 1.0), 2.5, 24.0],
@@ -1337,30 +1542,80 @@ func _build_splat_bytes() -> PackedByteArray:
 	return out
 
 
-func _add_stream_quad(
+func _add_masked_stream_mesh(
 	g: Node3D, s_name: String,
 	x0: float, x1: float, z0: float, z1: float, y_surf: float,
-	mat: ShaderMaterial, flow_along_x: bool
+	mat: ShaderMaterial, flow_along_x: bool, target_kind: int
 ) -> void:
-	var nx := 12
-	var nz := 4
+	var i0 := clampi(floori((minf(x0, x1) - OX) / FS), 0, FW - 2)
+	var i1 := clampi(ceili((maxf(x0, x1) - OX) / FS), i0 + 1, FW - 1)
+	var j0 := clampi(floori((minf(z0, z1) - OZ) / FS), 0, FD - 2)
+	var j1 := clampi(ceili((maxf(z0, z1) - OZ) / FS), j0 + 1, FD - 1)
+
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for iz in nz:
-		var pz0 := lerpf(z0, z1, float(iz) / float(nz))
-		var pz1 := lerpf(z0, z1, float(iz + 1) / float(nz))
-		for ix in nx:
-			var px0 := lerpf(x0, x1, float(ix) / float(nx))
-			var px1 := lerpf(x0, x1, float(ix + 1) / float(nx))
+	var min_x := INF
+	var max_x := -INF
+	var min_z := INF
+	var max_z := -INF
+	var origin_x := minf(x0, x1)
+	var origin_z := minf(z0, z1)
+	var quads := 0
+
+	for j in range(j0, j1):
+		for i in range(i0, i1):
+			var k00 := j * FW + i
+			var k10 := k00 + 1
+			var k01 := k00 + FW
+			var k11 := k01 + 1
+			if _fk[k00] == K_VOID or _fk[k10] == K_VOID or _fk[k01] == K_VOID or _fk[k11] == K_VOID:
+				continue
+			var has_liq := (_fk[k00] == target_kind or _fk[k10] == target_kind or _fk[k01] == target_kind or _fk[k11] == target_kind)
+			if not has_liq:
+				for dj in range(-1, 2):
+					var nj := j + dj
+					if nj < j0 or nj > j1:
+						continue
+					for di in range(-1, 2):
+						var ni := i + di
+						if ni < i0 or ni > i1:
+							continue
+						if _fk[nj * FW + ni] == target_kind:
+							has_liq = true
+							break
+					if has_liq:
+						break
+			if not has_liq:
+				continue
+
+			var px0 := _fx(i)
+			var px1 := _fx(i + 1)
+			var pz0 := _fz(j)
+			var pz1 := _fz(j + 1)
+			min_x = minf(min_x, px0)
+			max_x = maxf(max_x, px1)
+			min_z = minf(min_z, pz0)
+			max_z = maxf(max_z, pz1)
 			var p00 := Vector3(px0, y_surf, pz0)
 			var p10 := Vector3(px1, y_surf, pz0)
 			var p11 := Vector3(px1, y_surf, pz1)
 			var p01 := Vector3(px0, y_surf, pz1)
 			for tri in [[p00, p10, p11], [p00, p11, p01]]:
 				for v: Vector3 in tri:
-					st.set_uv(Vector2(v.z - z0, v.x - x0) if flow_along_x else Vector2(v.x - x0, v.z - z0))
+					st.set_uv(Vector2(v.z - origin_z, v.x - origin_x) if flow_along_x else Vector2(v.x - origin_x, v.z - origin_z))
 					st.add_vertex(v)
+			quads += 1
+
+	if quads == 0:
+		push_warning("Masked stream '%s' has 0 quads inside cave bounds" % s_name)
+		return
+
 	st.generate_normals()
+	var w := (max_z - min_z) if flow_along_x else (max_x - min_x)
+	var l := (max_x - min_x) if flow_along_x else (max_z - min_z)
+	mat.set_shader_parameter(&"width", maxf(0.5, w))
+	mat.set_shader_parameter(&"length_m", maxf(0.5, l))
+
 	var mi := MeshInstance3D.new()
 	mi.name = s_name
 	mi.mesh = st.commit()

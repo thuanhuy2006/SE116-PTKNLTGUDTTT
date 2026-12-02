@@ -102,6 +102,7 @@ func _run() -> void:
 
 	var decor_solid := scene.get_node_or_null("Decor/Solid")
 	var pine_count := 0
+	var ancient_count := 0
 	var max_tree_y := 0.0
 	if decor_solid != null:
 		for ch in decor_solid.get_children():
@@ -109,7 +110,16 @@ func _run() -> void:
 				pine_count += 1
 				if ch is Node3D:
 					max_tree_y = maxf(max_tree_y, (ch as Node3D).position.y)
-	check(pine_count >= 50 and max_tree_y <= 31.5, "Pine/autumn trees >= 50 and obey Tree Line <= 31.5m (count=%d, max_y=%.1fm)" % [pine_count, max_tree_y])
+			elif ch.name.begins_with("ancient_tree"):
+				ancient_count += 1
+	check(pine_count >= 80 and max_tree_y <= 31.5 and ancient_count >= 2, "Mixed forest trees >= 80, ancient_trees >= 2, Tree Line <= 31.5m (trees=%d, ancient=%d, max_y=%.1fm)" % [pine_count, ancient_count, max_tree_y])
+	var decor_batched := scene.get_node_or_null("Decor/Batched")
+	var batched_instances := 0
+	if decor_batched != null:
+		for ch in decor_batched.get_children():
+			if ch is MultiMeshInstance3D and (ch as MultiMeshInstance3D).multimesh != null:
+				batched_instances += (ch as MultiMeshInstance3D).multimesh.instance_count
+	check(batched_instances >= 300, "Forest flora MultiMesh batched instances >= 300 (count=%d)" % batched_instances)
 
 	print("=== 2. Kiểm tra 4 Cầu (bỏ đường tắt ngắn Bridge_QuarryToCrystal), 4 SteppingStones, 10 Vòm Hang, Sông & Thác ===")
 	var bridges := scene.get_node_or_null("Bridges")
@@ -134,6 +144,15 @@ func _run() -> void:
 
 	var fw := scene.get_node_or_null("FreshWater")
 	check(fw != null and fw.get_node_or_null("SongNuiXanh") != null and fw.get_node_or_null("ThacNuiBac") != null, "SongNuiXanh river and ThacNuiBac waterfall present")
+	var no_dup_water := true
+	for grp_n: String in ["FreshWater", "LavaRivers"]:
+		var grp := scene.get_node_or_null(grp_n)
+		if grp != null:
+			for ch in grp.get_children():
+				if ch.get_node_or_null("Water2") != null:
+					no_dup_water = false
+					print("  Duplicate Water2 mesh found on ", ch.name)
+	check(no_dup_water, "Zero duplicate Water2 meshes on FlowWater rivers/lava streams")
 
 	print("=== 3. Kiểm tra 10 Cổng Hang Chuyển Scene Hai Chiều (`MountainCavePortal`) ===")
 	var portals_grp := scene.get_node_or_null("Gameplay/CavePortals")
@@ -170,7 +189,20 @@ func _run() -> void:
 	var s1_boulder := scene.get_node_or_null("Gameplay/SecretAreas/Secret01_ExternalApproach/Secret01_CrackedBoulder") as StaticBody3D
 	var m1_app_boulder := scene.get_node_or_null("Gameplay/MainPuzzles/Mine1ApproachBoulder") as StaticBody3D
 	check(boulder != null and s1_boulder != null and m1_app_boulder != null, "Hub, Secret01 & Mine1Approach CrackedBoulders exist")
-	if boulder != null and m1_app_boulder != null:
+	if boulder != null and s1_boulder != null and m1_app_boulder != null:
+		var s1_anti := s1_boulder.get_node_or_null("AntiJumpCol") as CollisionShape3D
+		var m1_anti := m1_app_boulder.get_node_or_null("AntiJumpCol") as CollisionShape3D
+		var s1_vis := s1_boulder.get_node_or_null("Visual") as Node3D
+		var m1_vis := m1_app_boulder.get_node_or_null("Visual") as Node3D
+		check(s1_anti != null and not s1_anti.disabled and m1_anti != null and not m1_anti.disabled,
+			"Secret01 & Mine1Approach CrackedBoulders have active AntiJumpCol chokes")
+		check(
+			m1_app_boulder.scale.x >= 2.2 and m1_app_boulder.scale.y >= 2.5
+			and s1_boulder.scale.x >= 2.0 and s1_boulder.scale.y >= 2.4
+			and m1_vis != null and absf(m1_vis.position.y + 0.52) < 0.05
+			and s1_vis != null and absf(s1_vis.position.y + 0.52) < 0.05,
+			"Secret01 & Mine1Approach CrackedBoulders enlarged (>=2.0x) and Visual grounded (-0.52m)"
+		)
 		foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
 		await frames(2)
 		boulder.on_tail_hit(foxy.global_position, false)
@@ -180,9 +212,39 @@ func _run() -> void:
 		await frames(2)
 		boulder.on_tail_hit(foxy.global_position, false)
 		s1_boulder.on_tail_hit(foxy.global_position, false)
-		m1_app_boulder.on_tail_hit(foxy.global_position, false)
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(23.5, (tdata.height_at(23.5, 71.3) + 0.1) if tdata != null else 13.7, 71.3)
+		if foxy.visual_root != null:
+			foxy.visual_root.rotation.y = PI
+			if foxy.forward().z > -0.5:
+				foxy.visual_root.rotation.y = 0.0
+		await frames(2)
+		foxy.strike_objects()
 		await frames(15)
-		check(bool(boulder.get("is_on")) and bool(s1_boulder.get("is_on")) and bool(m1_app_boulder.get("is_on")), "Hub, Secret01 & Mine1Approach CrackedBoulders shatter on Hammer hit")
+		check(bool(boulder.get("is_on")) and bool(s1_boulder.get("is_on")) and bool(m1_app_boulder.get("is_on")), "Hub, Secret01 & Mine1Approach CrackedBoulders shatter on Hammer hit (incl. real strike_objects on Mine1)")
+		check((s1_anti == null or s1_anti.disabled) and (m1_anti == null or m1_anti.disabled),
+			"Secret01 & Mine1Approach AntiJumpCol chokes disable on shatter")
+	if tdata != null:
+		var m1_sealed := true
+		for cx in range(2, 61):
+			if cx >= 21 and cx <= 26:
+				continue
+			var cy_max := maxf(tdata.height_at(float(cx), 66.5), maxf(tdata.height_at(float(cx), 68.5), tdata.height_at(float(cx), 70.5)))
+			if cy_max < 19.0:
+				m1_sealed = false
+				print("  Mine1 canyon bypass gap at x=%d (max_y=%.2f)" % [cx, cy_max])
+				break
+		check(m1_sealed, "Mine1ApproachBoulder canyon seals wall-to-wall from river east edge to mountain (x=2..60)")
+		var s1_sealed := true
+		for cz in range(142, 159):
+			if cz >= 148 and cz <= 152:
+				continue
+			var sy_max := maxf(tdata.height_at(33.5, float(cz)), maxf(tdata.height_at(35.0, float(cz)), tdata.height_at(36.5, float(cz))))
+			if sy_max < 9.5:
+				s1_sealed = false
+				print("  Secret01 grotto bypass gap at z=%d (max_y=%.2f)" % [cz, sy_max])
+				break
+		check(s1_sealed, "Secret01_CrackedBoulder grotto seals North and South with zero walk-around bypass")
 
 	var pillar := scene.get_node_or_null("Gameplay/MainPuzzles/MountainTopplePillar_NW") as Node3D
 	var lava_pillar := scene.get_node_or_null("Gameplay/MainPuzzles/MountainTopplePillar_LavaShortcut") as Node3D
@@ -207,8 +269,8 @@ func _run() -> void:
 		var s2_blocker_col := s2_ramp.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
 		var s2_deck_col := s2_ramp.get_node_or_null("RampPivot/RampDeck/DeckCol") as CollisionShape3D
 		var s2_wedge := s2_ramp.get_node_or_null("CrackedWedge") as StaticBody3D
-		check(absf(s2_ramp.global_position.y - 31.0) < 0.25 and s2_blocker_col != null and not s2_blocker_col.disabled and s2_deck_col != null and s2_deck_col.disabled,
-			"Secret02_HingedRamp placed on plateau y=31.0m with active ChasmBlocker & disabled DeckCol while raised")
+		check(absf(s2_ramp.global_position.y - 31.0) < 0.25 and float(s2_ramp.get("raised_angle_deg")) <= 25.0 and s2_blocker_col != null and not s2_blocker_col.disabled and s2_deck_col != null and s2_deck_col.disabled,
+			"Secret02_HingedRamp placed on plateau y=31.0m, raised_angle<=25 deg, active ChasmBlocker & disabled DeckCol")
 		if s2_wedge != null:
 			foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 			s2_wedge.on_tail_hit(foxy.global_position, false)
@@ -269,7 +331,20 @@ func _run() -> void:
 		and lava_grp.get_node_or_null("ThacDungNham_DongNam") != null,
 		"Summit lava rivers and 3 eastern flank lava falls present"
 	)
+	var lr_upper := lava_grp.get_node_or_null("SongDungNham_Thuong") if lava_grp else null
+	var lr_east := lava_grp.get_node_or_null("SongDungNham_Dong") if lava_grp else null
+	var u_pts: PackedVector3Array = lr_upper.get("points") if lr_upper else PackedVector3Array()
+	var e_pts: PackedVector3Array = lr_east.get("points") if lr_east else PackedVector3Array()
+	check(u_pts.size() >= 2 and e_pts.size() >= 2 and absf(u_pts[0].y - e_pts[0].y) < 0.1,
+		"SongDungNham_Thuong & SongDungNham_Dong share identical surface Y (u=%.2f, e=%.2f)" % [u_pts[0].y if u_pts.size() > 0 else -1.0, e_pts[0].y if e_pts.size() > 0 else -1.0])
 	var health := foxy.get_node_or_null("Health")
+	if health != null:
+		var hp_alp_before: int = int(health.get("hp"))
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(53.0, 51.2, -96.0)
+		await frames(6)
+		check(int(health.get("hp")) == hp_alp_before and foxy.global_position.distance_to(Vector3(53.0, 51.2, -96.0)) < 1.0,
+			"AlpineExit_Terrace (Portal_Crystal2_East arrival) is safe from LavaHazardZone_Upper")
 	if khe_hz != null and health != null:
 		var hp_before: int = int(health.get("hp"))
 		khe_hz.call("trigger_burn", foxy)

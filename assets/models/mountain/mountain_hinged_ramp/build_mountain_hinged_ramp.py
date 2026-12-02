@@ -54,11 +54,26 @@ def main():
             U.add_box(bm_deck, (0.36, 0.24, 0.44), (sx, py, 0.92), bevel=0.02, mat_idx=2)
     U.new_mesh_object("RampDeck", bm_deck, [m_stone, m_wood, m_bronze], uv_scale=0.35)
 
-    # 3. CrackedWedge (support wedge under front end Y=+2.55 that Foxy smashes with Hammer)
+    # 3. CrackedWedge (support wedge under front end Y=+2.35 that Foxy smashes with Hammer)
+    # Khối đá chêm to hơn rõ rệt (~2.05m cao) để gầm cầu góc 18° tỳ sát ngay lên đỉnh đá
     bm_wedge = bmesh.new()
-    U.add_faceted_rock(bm_wedge, (0.95, 0.65, 0.44), (-0.42, 2.55, 0.34), subdiv=1, jitter=0.16, seed=71, flatten_bottom=True, mat_idx=0)
-    U.add_faceted_rock(bm_wedge, (0.92, 0.62, 0.44), (0.44, 2.55, 0.34), subdiv=1, jitter=0.16, seed=72, flatten_bottom=True, mat_idx=0)
-    U.add_box(bm_wedge, (0.14, 1.10, 0.56), (0.0, 2.55, 0.36), (0, 8, 5), bevel=0.01, mat_idx=1)
+    U.add_faceted_rock(bm_wedge, (1.12, 0.72, 1.10), (0.0, 2.38, 0.92), subdiv=2, jitter=0.16, seed=71, flatten_bottom=True, mat_idx=0)
+    U.add_faceted_rock(bm_wedge, (0.92, 0.65, 0.88), (-0.82, 2.28, 0.74), subdiv=2, jitter=0.16, seed=72, flatten_bottom=True, mat_idx=0)
+    U.add_faceted_rock(bm_wedge, (0.92, 0.65, 0.90), (0.82, 2.30, 0.76), subdiv=2, jitter=0.16, seed=73, flatten_bottom=True, mat_idx=0)
+    bm_wedge.verts.ensure_lookup_table()
+    for v in bm_wedge.verts:
+        # Kẹp đáy >= 0 để không đẩy HingeBase/RampDeck bay lên, và kẹp mặt trước <= 3.10
+        v.co.z = max(0.0, v.co.z)
+        v.co.y = min(3.10, v.co.y)
+    # 3 khe nứt phát sáng mảnh nằm gọn trong khối đá, rõ nét từ mặt trước & phía nam
+    U.add_box(bm_wedge, (0.10, 1.38, 1.35), (0.0, 2.36, 0.92), (0, 10, 6), bevel=0.01, mat_idx=1)
+    U.add_box(bm_wedge, (0.95, 1.22, 0.09), (-0.42, 2.35, 0.98), (0, -28, 8), bevel=0.01, mat_idx=1)
+    U.add_box(bm_wedge, (0.95, 1.22, 0.09), (0.42, 2.35, 0.86), (0, 24, -6), bevel=0.01, mat_idx=1)
+    bm_wedge.verts.ensure_lookup_table()
+    for v in bm_wedge.verts:
+        is_crack = any(f.material_index == 1 for f in v.link_faces)
+        v.co.z = max(0.04 if is_crack else 0.0, v.co.z)
+        v.co.y = min(3.05 if is_crack else 3.10, v.co.y)
     U.new_mesh_object("CrackedWedge", bm_wedge, [m_wedge_rock, m_ember], uv_scale=0.45)
 
     U.finalize_and_export(HERE, "mountain_hinged_ramp")

@@ -104,10 +104,14 @@ func _build_puzzles_and_gates() -> void:
 	nw_pillar.set("announce_camera", false)
 	nw_pillar.set("chasm_blocker_width", 28.0)
 
-	# 2B. Tảng đá nứt chắn lối dốc lên Sân Cửa Mỏ 1 (Tầng 1 Đông)
-	var m1_approach_boulder := _cracked_boulder(_puzzles, "Mine1ApproachBoulder", BUILDER.p_at(23.5, 68.5), 0.0)
-	m1_approach_boulder.scale = Vector3(1.15, 1.30, 1.15)
-	_attach_anti_jump_col(m1_approach_boulder, "AntiJumpCol", Vector3(4.2, 7.5, 1.6), Vector3(0.0, 4.5, 0.0))
+	# 2B. Tảng đá nứt cỡ lớn chắn kín họng dốc lên Sân Cửa Mỏ 1 (Tầng 1 Đông)
+	var m1_approach_boulder := _cracked_boulder(_puzzles, "Mine1ApproachBoulder", BUILDER.p_at(23.5, 68.5, -0.22), 0.0)
+	m1_approach_boulder.scale = Vector3(2.45, 2.75, 2.00)
+	_root.set_editable_instance(m1_approach_boulder, true)
+	var m1_vis := m1_approach_boulder.get_node_or_null("Visual") as Node3D
+	if m1_vis != null:
+		m1_vis.position.y = -0.52
+	_attach_anti_jump_col(m1_approach_boulder, "AntiJumpCol", Vector3(3.4, 3.6, 1.5), Vector3(0.0, 2.2, 0.0))
 
 	# 3. Cụm 3 Cọc Cộng Hưởng Tụ Lực (Hold AOE) ở Xưởng Đá Tầng 3 (46, -5, y=31m) — Ấn Ký #1
 	var f1 := _resonance_stake(_puzzles, "ForgeResStake_1", BUILDER.p_at(46.0, -7.2), 6.0)
@@ -190,12 +194,18 @@ func _build_hazards() -> void:
 	upper_hz.collision_layer = 0
 	upper_hz.collision_mask = 3
 	_add(_hazards, upper_hz)
-	var upper_cs := CollisionShape3D.new()
-	upper_cs.name = "CollisionShape3D"
-	var upper_box := BoxShape3D.new()
-	upper_box.size = Vector3(72.0, 2.6, 52.0)
-	upper_cs.shape = upper_box
-	_add(upper_hz, upper_cs)
+	for col_def: Array in [
+		["Col_Parkour", Vector3(-19.5, 0.0, -4.0), Vector3(11.5, 2.8, 30.0)],
+		["Col_SouthBend", Vector3(12.0, 0.0, 22.0), Vector3(56.0, 2.8, 12.0)],
+		["Col_EastRiver", Vector3(38.0, 0.0, 10.0), Vector3(11.5, 2.8, 72.0)],
+	]:
+		var u_cs := CollisionShape3D.new()
+		u_cs.name = String(col_def[0])
+		u_cs.position = col_def[1]
+		var u_box := BoxShape3D.new()
+		u_box.size = col_def[2]
+		u_cs.shape = u_box
+		_add(upper_hz, u_cs)
 
 	var flank_hz := Area3D.new()
 	flank_hz.name = "LavaHazardZone_EastFlank"
@@ -339,15 +349,21 @@ func _build_arenas_and_goal() -> void:
 # =====================================================================
 
 func _build_secret_areas() -> void:
-	# 1. Tảng đá nứt Búa ngoài trời chặn ngay cửa vòm Hang Secret 01 (34.0, 150)
+	# 1. Tảng đá nứt cỡ lớn ngoài trời chặn kín cửa vòm Hang Secret 01 (33.5, 150)
 	var s1 := _group(_secrets, "Secret01_ExternalApproach")
-	_cracked_boulder(s1, "Secret01_CrackedBoulder", BUILDER.p_at(34.0, 150.0), PI * 0.5)
+	var s1_boulder := _cracked_boulder(s1, "Secret01_CrackedBoulder", BUILDER.p_at(33.5, 150.0, -0.10), PI * 0.5)
+	s1_boulder.scale = Vector3(2.25, 2.55, 1.85)
+	_root.set_editable_instance(s1_boulder, true)
+	var s1_vis := s1_boulder.get_node_or_null("Visual") as Node3D
+	if s1_vis != null:
+		s1_vis.position.y = -0.52
+	_attach_anti_jump_col(s1_boulder, "AntiJumpCol", Vector3(3.4, 3.6, 1.5), Vector3(0.0, 2.2, 0.0))
 
 	# 2. Secret02_HammerAndGunChasmTarget (Tầng 3 Đông)
 	var s2 := _group(_secrets, "Secret02_HammerAndGunChasmTarget")
 	var s2_target := _weapon_switch(s2, "Secret02_GunTarget", BUILDER.p_at(74.0, -9.0), 2, &"Gun", 0.0)
 	s2_target.rotation.y = PI * 0.5
-	var s2_ramp := _hinged_ramp(s2, "Secret02_HingedRamp", Vector3(67.8, 31.0, -5.0), PI * 0.5, Vector3.ONE * 1.45, 58.0, 0.0)
+	var s2_ramp := _hinged_ramp(s2, "Secret02_HingedRamp", Vector3(67.8, 31.0, -5.0), PI * 0.5, Vector3.ONE * 1.45, 18.0, 0.0)
 	s2_ramp.set("chasm_blocker_width", 36.0)
 	_chest(s2, "Chest_Secret02", BUILDER.p_at(78.0, -5.0), 45, true, "Kho Báu Đảo Đông", true, [s2_target], "Bắn hạ bia đá bằng Súng để mở khóa!", "gold")
 	_seed(s2, "Seed_Secret02", BUILDER.p_at(78.0, -2.5))

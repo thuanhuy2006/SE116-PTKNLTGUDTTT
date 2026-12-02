@@ -144,6 +144,45 @@ func _run() -> void:
 		and c4_south_wall >= 3.8 and c4_south_wall <= 5.2 and c4_north_wall >= 10.5,
 		"South cutaway walls stay low (%.1f, %.1f, %.1f) while North walls stay tall (%.1f, %.1f, %.1f)" % [c1_south_wall, c2_south_wall, c4_south_wall, c1_north_wall, c2_north_wall, c4_north_wall]
 	)
+	var interior_sightline_ok := true
+	var south_checks := [
+		["UpperExit_S", Vector2(-160.0, -72.5), 9.0],
+		["CartGallery_S", Vector2(-124.0, -65.5), 3.0],
+		["Secret03_S", Vector2(-63.0, -73.5), 3.0],
+		["ResonanceCore_S", Vector2(30.0, -68.5), 11.0],
+		["SummitCore_S", Vector2(155.0, -85.0), 9.0],
+		["CartChamber_S", Vector2(195.0, -79.0), 3.0],
+	]
+	for sc: Array in south_checks:
+		var pt: Vector2 = sc[1]
+		var fy := float(sc[2])
+		var wy := tdata.height_at(pt.x, pt.y) if tdata else 999.0
+		if wy > fy + 2.6:
+			interior_sightline_ok = false
+			print("  Interior south sightline blocked at ", sc[0], " wy=", wy, " floor_y=", fy)
+	check(interior_sightline_ok, "Interior cave south walls cut down <= floor_y + 2.6m (clear south camera)")
+
+	var cave_liquids_aligned := true
+	for lgrp_name: String in ["CaveWater", "CaveLava"]:
+		var lgrp := scene.get_node_or_null(lgrp_name)
+		if lgrp != null:
+			for ch in lgrp.get_children():
+				var mi := ch as MeshInstance3D
+				if mi == null or mi.mesh == null:
+					continue
+				for s_idx in mi.mesh.get_surface_count():
+					var arrs := mi.mesh.surface_get_arrays(s_idx)
+					var verts: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
+					for v: Vector3 in verts:
+						if tdata != null and tdata.height_at(v.x, v.z) <= -8.0:
+							cave_liquids_aligned = false
+							print("  Liquid vertex over K_VOID in ", mi.name, " at ", v)
+							break
+					if not cave_liquids_aligned:
+						break
+				if not cave_liquids_aligned:
+					break
+	check(cave_liquids_aligned, "All CaveWater & CaveLava mesh vertices sit strictly inside carved cave bounds (0 K_VOID overhang)")
 
 	print("=== 1B. Kiểm tra Chống Nhảy Tắt / Đi Vòng Vật Chặn & Viền Nam Kín ===")
 	var south_boundary := scene.get_node_or_null("SouthCutawayBoundary")
@@ -338,10 +377,14 @@ func _run() -> void:
 	var ramp3_dc := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp/RampPivot/RampDeck/DeckCol") as CollisionShape3D
 	var cry_cb := scene.get_node_or_null("Gameplay/Cave2_CrystalCore/ChasmBarrier_CrystalMid/Col") as CollisionShape3D
 	var gun_cb := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/ChasmBarrier_GunSlot/Col") as CollisionShape3D
+	var ramp1 := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1") as Node3D
+	var ramp3 := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp") as Node3D
 	check(ramp1_cb != null and not ramp1_cb.disabled and ramp1_dc != null and ramp1_dc.disabled
 		and ramp3_cb != null and not ramp3_cb.disabled and ramp3_dc != null and ramp3_dc.disabled
-		and cry_cb != null and not cry_cb.disabled and gun_cb != null and not gun_cb.disabled,
-		"HingedRamp ChasmBlockers, CrystalMid & GunSlot Layer-8 barriers active before solving")
+		and cry_cb != null and not cry_cb.disabled and gun_cb != null and not gun_cb.disabled
+		and ramp1 != null and float(ramp1.get("raised_angle_deg")) <= 25.0
+		and ramp3 != null and float(ramp3.get("raised_angle_deg")) <= 25.0,
+		"HingedRamp ChasmBlockers, raised_angle<=25 deg, CrystalMid & GunSlot Layer-8 barriers active before solving")
 
 	print("=== 2. Kiểm tra 10 Cổng Trở Ra MountainRegion ===")
 	var portals := scene.get_node_or_null("CavePortals")

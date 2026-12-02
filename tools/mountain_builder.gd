@@ -203,7 +203,7 @@ func _build_fine(save_to_disk: bool = true) -> void:
 		_fwater_line(fresh_rivers[fw_def[0]], fw_def[3], K_WATER, fw_def[1], fw_def[2])
 	for w in L.LAVA_RIVERS:
 		_fwater_line(lava_rivers[w[0]], w[3], K_LAVA, w[1], w[2])
-	_ensure_lava_banks()
+	_ensure_liquid_banks()
 	_carve_gorges()
 
 	# Chừa vững 2 đầu bờ đất cho cầu gỗ-đá, cầu bản lề, cột đổ & công trình
@@ -250,19 +250,11 @@ func _stamp_bridge_and_pad_landings() -> void:
 	_fill_ground_rect(-49.0, 70.0, -39.0, 82.0, 6, false)
 	_fill_ground_rect(-50.0, 54.0, -39.0, 61.5, 6, false)
 	_fill_ground_rect(-29.0, 79.0, -22.0, 87.0, 6, false)
-	# Tầng 1: Bridge_LowerGorge qua SongNuiXanh + Cổ chai đá nứt trước Mỏ 1
+	# Tầng 1: Bridge_LowerGorge qua SongNuiXanh + Hẻm núi khép kín trước Mỏ 1 & Hầm Secret01
 	_fill_ground_rect(-10.0, 82.0, -3.5, 90.0, 6, false)
 	_fill_ground_rect(6.5, 80.0, 14.0, 88.0, 6, false)
-	_fill_ground_rect(21.5, 65.5, 25.5, 71.5, 6, true)
-	for side_x in [[16.5, 21.0], [26.0, 31.5]]:
-		for j in range(maxi(0, floori((66.0 - L.OZ) / L.FS)), mini(_fd - 1, ceili((71.0 - L.OZ) / L.FS)) + 1):
-			for i in range(maxi(0, floori((side_x[0] - L.OX) / L.FS)), mini(_fw - 1, ceili((side_x[1] - L.OX) / L.FS)) + 1):
-				var k := j * _fw + i
-				if _fk[k] != K_VOID:
-					_fk[k] = K_TREE
-					_fl[k] = maxi(_fl[k], 12)
-					_ridge_seed[k] = 1
-					_cliff_lock[k] = 1
+	_stamp_mine1_canyon_enclosure()
+	_stamp_secret01_choke_canyon()
 	# Tầng 3: Bridge_MidPlateau qua Gorge_MidPlateau
 	_fill_ground_rect(-1.0, -9.5, 7.0, -0.5, 14, false)
 	_fill_ground_rect(19.0, -9.5, 26.0, -0.5, 14, false)
@@ -277,6 +269,84 @@ func _stamp_bridge_and_pad_landings() -> void:
 	_fill_ground_rect(13.5, -156.0, 39.5, -136.0, 35, true)
 	_fill_ground_rect(51.5, -151.0, 57.5, -141.0, 35, true)
 	_fill_ground_rect(61.0, -166.0, 83.0, -141.0, 37, true)
+
+
+func _stamp_mine1_canyon_enclosure() -> void:
+	# Dựng hẻm núi hình chữ U tự nhiên nối liền từ bờ sông phía Tây sang dãy núi Đông, chỉ chừa họng dốc đặt Mine1ApproachBoulder
+	_fill_ground_rect(21.7, 65.5, 25.3, 71.5, 6, true)
+	var sp_pts: PackedVector3Array = sloped_paths.get("Slope_Lower_ToMine1", PackedVector3Array())
+	var j0 := maxi(0, floori((46.0 - L.OZ) / L.FS))
+	var j1 := mini(_fd - 1, ceili((84.0 - L.OZ) / L.FS))
+	var i0 := maxi(0, floori((-4.0 - L.OX) / L.FS))
+	var i1 := mini(_fw - 1, ceili((68.0 - L.OX) / L.FS))
+	for j in range(j0, j1 + 1):
+		var pz := _fz(j)
+		var x_river := -6.0 + (pz - 62.0) * 0.35
+		for i in range(i0, i1 + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_LAVA or _fk[k] == K_STAIR:
+				continue
+			var px := _fx(i)
+			if px < x_river + 2.5:
+				continue
+			var wob := sin(px * 0.21) * 1.1 + cos(px * 0.37) * 0.6
+			var z_south_limit: float
+			if px < 23.5:
+				z_south_limit = maxf(72.0, 73.5 + wob)
+			elif px < 36.0:
+				z_south_limit = lerpf(72.5, 76.0, (px - 23.5) / 12.5) + wob
+			else:
+				z_south_limit = lerpf(76.0, 84.0, (px - 36.0) / 32.0) + wob
+			if pz > z_south_limit:
+				continue
+			if px <= 15.0 and pz >= 76.5:
+				continue
+			if Vector2((px - 22.0) / 12.5, (pz - 82.0) / 9.5).length() <= 1.0:
+				continue
+			if Vector2((px - 24.0) / 8.6, (pz - 59.5) / 5.6).length() <= 1.0:
+				continue
+			if sp_pts.size() >= 2:
+				var p2 := Vector2(px, pz)
+				var d_throat := INF
+				for s in sp_pts.size() - 1:
+					var a2 := Vector2(sp_pts[s].x, sp_pts[s].z)
+					var b2 := Vector2(sp_pts[s + 1].x, sp_pts[s + 1].z)
+					d_throat = minf(d_throat, p2.distance_to(Geometry2D.get_closest_point_to_segment(p2, a2, b2)))
+				if d_throat <= 1.85:
+					continue
+			var t_north := clampf((66.0 - pz) / 16.0, 0.0, 1.0)
+			var t_west := clampf((14.0 - px) / 14.0, 0.0, 1.0)
+			var t_east := clampf((px - 34.0) / 28.0, 0.0, 1.0)
+			var h_wall := roundi(11.0 + maxf(t_north * 9.0, maxf(t_west * 5.0, t_east * 8.0)))
+			_fk[k] = K_TREE
+			_fl[k] = maxi(_fl[k], h_wall)
+			_ridge_seed[k] = 1
+			_cliff_lock[k] = 0
+
+
+func _stamp_secret01_choke_canyon() -> void:
+	# Bao bọc cửa hang Secret01 (37.5, 150) bằng gò đá chữ U, chỉ mở họng hướng Tây nơi đặt Secret01_CrackedBoulder
+	var j0 := maxi(0, floori((140.0 - L.OZ) / L.FS))
+	var j1 := mini(_fd - 1, ceili((159.0 - L.OZ) / L.FS))
+	var i0 := maxi(0, floori((30.0 - L.OX) / L.FS))
+	var i1 := mini(_fw - 1, ceili((52.0 - L.OX) / L.FS))
+	for j in range(j0, j1 + 1):
+		var pz := _fz(j)
+		for i in range(i0, i1 + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_WATER or _fk[k] == K_LAVA or _fk[k] == K_STAIR:
+				continue
+			var px := _fx(i)
+			var hill_norm := Vector2((px - 41.0) / 10.5, (pz - 149.5) / 9.2).length()
+			if hill_norm > 1.0 + sin(px * 0.35 + pz * 0.25) * 0.08:
+				continue
+			if px <= 38.5 and absf(pz - 150.0) <= 1.85:
+				continue
+			var h_wall := 6 if (pz > 151.85 and px <= 38.5) else 8
+			_fk[k] = K_TREE
+			_fl[k] = maxi(_fl[k], h_wall)
+			_ridge_seed[k] = 1
+			_cliff_lock[k] = 0
 
 
 func _carve_gorges() -> void:
@@ -307,23 +377,33 @@ func _carve_gorges() -> void:
 						_fbasalt[k] = maxf(_fbasalt[k], 0.18)
 
 
-func _ensure_lava_banks() -> void:
+func _ensure_liquid_banks() -> void:
 	for j in _fd:
 		for i in _fw:
 			var k := j * _fw + i
-			if _fk[k] != K_LAVA:
+			var kk := _fk[k]
+			if kk != K_LAVA and kk != K_WATER:
 				continue
-			for dj in range(-8, 9):
-				for di in range(-8, 9):
+			var bank_h := _fb[k]
+			for dj in range(-5, 6):
+				var nj: int = j + dj
+				if nj < 0 or nj >= _fd:
+					continue
+				for di in range(-5, 6):
 					var ni: int = i + di
-					var nj: int = j + dj
-					if ni < 0 or nj < 0 or ni >= _fw or nj >= _fd:
+					if ni < 0 or ni >= _fw:
+						continue
+					if di * di + dj * dj > 28:
 						continue
 					var nk := nj * _fw + ni
-					if _fk[nk] == K_GROUND:
-						_fl[nk] = maxi(_fl[nk], _fb[k])
-						if absf(di) <= 6 and absf(dj) <= 6:
-							_fbasalt[nk] = maxf(_fbasalt[nk], 0.58)
+					var nkk := _fk[nk]
+					if nkk == K_GROUND:
+						if not L.is_in_flat_pad(_fx(ni), _fz(nj)):
+							_fl[nk] = maxi(_fl[nk], bank_h)
+					elif nkk == K_TREE:
+						_fl[nk] = maxi(_fl[nk], bank_h)
+					if kk == K_LAVA and (nkk == K_GROUND or nkk == K_TREE):
+						_fbasalt[nk] = maxf(_fbasalt[nk], 0.58)
 
 
 func _stamp_cave_arch_aprons() -> void:
@@ -349,6 +429,7 @@ func _stamp_cave_arch_aprons() -> void:
 		var perp := Vector2(fwd.y, -fwd.x)
 		var h_pad := int(pad_levels.get(pname, 6))
 		var front_max := 2.0 if pname == "Portal_Crystal2_South" else 4.5
+		var u_front := 1.85 if pname == "Portal_Secret01" else 3.0
 
 		var i0 := maxi(0, floori((ax - 7.5 - L.OX) / L.FS))
 		var i1 := mini(_fw - 1, ceili((ax + 7.5 - L.OX) / L.FS))
@@ -362,7 +443,7 @@ func _stamp_cave_arch_aprons() -> void:
 				var rel := Vector2(_fx(i) - ax, _fz(j) - az)
 				var s := rel.dot(fwd)
 				var u := absf(rel.dot(perp))
-				if s >= -1.2 and s <= front_max and u <= 3.0:
+				if s >= -1.2 and s <= front_max and u <= u_front:
 					_fk[k] = K_GROUND
 					_fl[k] = h_pad
 					_has_target_y[k] = 0
@@ -374,7 +455,7 @@ func _stamp_cave_arch_aprons() -> void:
 					_has_target_y[k] = 0
 					_ridge_seed[k] = 1
 					_cliff_lock[k] = 1
-				elif s >= -3.5 and s <= 0.8 and u > 3.0 and u <= 5.8:
+				elif s >= -3.5 and s <= 0.8 and u > u_front and u <= 5.8:
 					_fk[k] = K_TREE
 					_fl[k] = maxi(_fl[k], h_pad + 5)
 					_has_target_y[k] = 0
@@ -526,8 +607,27 @@ func _carve_waterfall_cliffs() -> void:
 	var wf_dir := (L.WATERFALLS[0][6] as Vector2).normalized()
 	var lk_cx := float(L.HILLTOP_LAKE[1])
 	var lk_cz := float(L.HILLTOP_LAKE[2])
-	var lk_rx := float(L.HILLTOP_LAKE[3]) + 1.0
-	var lk_rz := float(L.HILLTOP_LAKE[4]) + 1.0
+	var lk_rx := float(L.HILLTOP_LAKE[3])
+	var lk_rz := float(L.HILLTOP_LAKE[4])
+	var lk_h_bank := roundi((float(L.HILLTOP_LAKE[5]) + 1.0 - 1.0) * 0.5)
+	var lki0 := maxi(0, floori((lk_cx - lk_rx * 1.45 - L.OX) / L.FS))
+	var lki1 := mini(_fw - 1, ceili((lk_cx + lk_rx * 1.45 - L.OX) / L.FS))
+	var lkj0 := maxi(0, floori((lk_cz - lk_rz * 1.45 - L.OZ) / L.FS))
+	var lkj1 := mini(_fd - 1, ceili((lk_cz + lk_rz * 1.45 - L.OZ) / L.FS))
+	for j in range(lkj0, lkj1 + 1):
+		for i in range(lki0, lki1 + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_STAIR or _fk[k] == K_WATER:
+				continue
+			var px := _fx(i)
+			var pz := _fz(j)
+			var norm := Vector2((px - lk_cx) / lk_rx, (pz - lk_cz) / lk_rz).length()
+			if norm <= 1.38:
+				_fk[k] = K_TREE
+				_fl[k] = maxi(_fl[k], lk_h_bank)
+				_ridge_seed[k] = 1
+				_cliff_lock[k] = 1
+
 	var fi0 := maxi(0, floori((lk_cx - 6.0 - L.OX) / L.FS))
 	var fi1 := mini(_fw - 1, ceili((wf_origin.x + 9.0 - L.OX) / L.FS))
 	var fj0 := maxi(0, floori((lk_cz - 6.0 - L.OZ) / L.FS))
@@ -539,7 +639,7 @@ func _carve_waterfall_cliffs() -> void:
 				continue
 			var px := _fx(i)
 			var pz := _fz(j)
-			if Vector2((px - lk_cx) / lk_rx, (pz - lk_cz) / lk_rz).length() <= 1.0:
+			if Vector2((px - lk_cx) / (lk_rx + 1.0), (pz - lk_cz) / (lk_rz + 1.0)).length() <= 1.0:
 				continue
 			var p2 := Vector2(px, pz)
 			if (p2 - wf_origin).dot(wf_dir) > -0.25:
@@ -586,8 +686,29 @@ func _apply_waterfall_cliff_heights() -> void:
 	var wf_dir := (L.WATERFALLS[0][6] as Vector2).normalized()
 	var lk_cx := float(L.HILLTOP_LAKE[1])
 	var lk_cz := float(L.HILLTOP_LAKE[2])
-	var lk_rx := float(L.HILLTOP_LAKE[3]) + 1.0
-	var lk_rz := float(L.HILLTOP_LAKE[4]) + 1.0
+	var lk_rx := float(L.HILLTOP_LAKE[3])
+	var lk_rz := float(L.HILLTOP_LAKE[4])
+	var lk_y_surf := float(L.HILLTOP_LAKE[5])
+	var lk_spill_p := Vector2(-11.0, 47.5)
+	var lki0 := maxi(0, floori((lk_cx - lk_rx * 1.45 - L.OX) / L.FS))
+	var lki1 := mini(_fw - 1, ceili((lk_cx + lk_rx * 1.45 - L.OX) / L.FS))
+	var lkj0 := maxi(0, floori((lk_cz - lk_rz * 1.45 - L.OZ) / L.FS))
+	var lkj1 := mini(_fd - 1, ceili((lk_cz + lk_rz * 1.45 - L.OZ) / L.FS))
+	for j in range(lkj0, lkj1 + 1):
+		for i in range(lki0, lki1 + 1):
+			var k := j * _fw + i
+			if _fk[k] != K_TREE or _cliff_lock[k] != 1:
+				continue
+			var px := _fx(i)
+			var pz := _fz(j)
+			var p2 := Vector2(px, pz)
+			var norm := Vector2((px - lk_cx) / lk_rx, (pz - lk_cz) / lk_rz).length()
+			if norm <= 1.0:
+				_fy[k] = lk_y_surf - 1.35 * (1.0 - 0.55 * norm * norm)
+			elif norm <= 1.38 and p2.distance_to(lk_spill_p) > 2.8:
+				var rim_t := 1.0 - smoothstep(1.0, 1.38, norm)
+				_fy[k] = maxf(_fy[k], lk_y_surf + 1.15 * rim_t + 0.35)
+
 	var fi0 := maxi(0, floori((lk_cx - 6.0 - L.OX) / L.FS))
 	var fi1 := mini(_fw - 1, ceili((wf_origin.x + 9.0 - L.OX) / L.FS))
 	var fj0 := maxi(0, floori((lk_cz - 6.0 - L.OZ) / L.FS))
@@ -599,7 +720,7 @@ func _apply_waterfall_cliff_heights() -> void:
 				continue
 			var px := _fx(i)
 			var pz := _fz(j)
-			if Vector2((px - lk_cx) / lk_rx, (pz - lk_cz) / lk_rz).length() <= 1.0:
+			if Vector2((px - lk_cx) / (lk_rx + 1.0), (pz - lk_cz) / (lk_rz + 1.0)).length() <= 1.0:
 				continue
 			var p2 := Vector2(px, pz)
 			if (p2 - wf_origin).dot(wf_dir) > -0.25:
@@ -811,8 +932,10 @@ func _build_mountain_relief() -> void:
 				var c := 0.0
 				for off: int in offs:
 					var nk := k + off
-					if _fk[nk] != K_VOID:
-						s += _fy[nk]
+					var nkk := _fk[nk]
+					if nkk != K_VOID:
+						var ny := _y(_fb[nk]) if (nkk == K_WATER or nkk == K_LAVA) else _fy[nk]
+						s += ny
 						c += 1.0
 				if c > 0.0:
 					buf[k] = 0.5 * _fy[k] + 0.5 * (s / c)
@@ -850,6 +973,28 @@ func _build_mountain_relief() -> void:
 			else:
 				delta = ridged * 12.0 + crag * 2.8 - 2.0
 			_fy[k] = maxf(1.5, base_h + delta * blend)
+
+	# Bảo vệ bờ nước/dung nham: noise không được làm lõm bờ thấp hơn mặt chất lỏng
+	for j in _fd:
+		for i in _fw:
+			var k := j * _fw + i
+			var kk := _fk[k]
+			if kk != K_WATER and kk != K_LAVA:
+				continue
+			var min_bank_y := _y(_fb[k]) - 0.05
+			for dj in range(-5, 6):
+				var nj: int = j + dj
+				if nj < 0 or nj >= _fd:
+					continue
+				for di in range(-5, 6):
+					var ni: int = i + di
+					if ni < 0 or ni >= _fw:
+						continue
+					if di * di + dj * dj > 28:
+						continue
+					var nk := nj * _fw + ni
+					if _fk[nk] == K_TREE and _cliff_lock[nk] == 0:
+						_fy[nk] = maxf(_fy[nk], min_bank_y)
 
 
 func _apply_rock_undulation() -> void:
@@ -1166,6 +1311,58 @@ func is_near_water(x: float, z: float, margin: float) -> bool:
 	return false
 
 
+func is_near_fresh_water(x: float, z: float, margin: float) -> bool:
+	var p := Vector2(x, z)
+	var r_fine := ceili(margin / L.FS)
+	var ci := clampi(roundi((x - L.OX) / L.FS), 0, _fw - 1)
+	var cj := clampi(roundi((z - L.OZ) / L.FS), 0, _fd - 1)
+	for dj in range(-r_fine, r_fine + 1):
+		for di in range(-r_fine, r_fine + 1):
+			var ni := ci + di
+			var nj := cj + dj
+			if ni < 0 or nj < 0 or ni >= _fw or nj >= _fd:
+				continue
+			if _fk[nj * _fw + ni] == K_WATER and p.distance_to(Vector2(_fx(ni), _fz(nj))) <= margin:
+				return true
+	return false
+
+
+func is_near_lava(x: float, z: float, margin: float) -> bool:
+	var p := Vector2(x, z)
+	var r_fine := ceili(margin / L.FS)
+	var ci := clampi(roundi((x - L.OX) / L.FS), 0, _fw - 1)
+	var cj := clampi(roundi((z - L.OZ) / L.FS), 0, _fd - 1)
+	for dj in range(-r_fine, r_fine + 1):
+		for di in range(-r_fine, r_fine + 1):
+			var ni := ci + di
+			var nj := cj + dj
+			if ni < 0 or nj < 0 or ni >= _fw or nj >= _fd:
+				continue
+			if _fk[nj * _fw + ni] == K_LAVA and p.distance_to(Vector2(_fx(ni), _fz(nj))) <= margin:
+				return true
+	return false
+
+
+func is_south_of_walkable(x: float, z: float, max_dz: float = 8.5) -> bool:
+	var y0 := terrain_height_at(x, z)
+	var ci := clampi(roundi((x - L.OX) / L.FS), 0, _fw - 1)
+	var cj := clampi(roundi((z - L.OZ) / L.FS), 0, _fd - 1)
+	var min_dj := ceili(1.5 / L.FS)
+	var max_dj := ceili(max_dz / L.FS)
+	for dj in range(min_dj, max_dj + 1):
+		var nj := cj - dj
+		if nj < 0:
+			break
+		for di in range(-3, 4):
+			var ni := ci + di
+			if ni < 0 or ni >= _fw:
+				continue
+			var nk := nj * _fw + ni
+			if _fk[nk] == K_GROUND and absf(_fy[nk] - y0) <= 3.5:
+				return true
+	return false
+
+
 func _build_environment() -> void:
 	var env_root := _group(_root, "Environment")
 
@@ -1314,14 +1511,12 @@ func _build_fresh_water_and_falls() -> void:
 		fw.set("material", water_mat)
 		fw.set("points", p3)
 		fw.set("width", float(fw_def[3]) + 1.2)
+		fw.set("start_width", 5.6)
+		fw.set("taper_length", 4.0)
 		fw.set("flow_speed", 1.15)
 		fw.set("start_foam", 1.6)
 		fw.set("end_foam", 0.0)
-		if fw.has_method("_rebuild"):
-			fw.call("_rebuild")
-		var mi := fw.get_node_or_null("Water") as MeshInstance3D
-		if mi != null:
-			mi.owner = _root
+		fw.set("end_fade", 2.5)
 
 	var fall_scene: PackedScene = load(FLOW_FALL_SCENE)
 	if fall_scene != null:
@@ -1601,16 +1796,25 @@ func _build_lava() -> void:
 	var scene: PackedScene = load(FLOW_WATER_SCENE)
 	var lava_mat: ShaderMaterial = load(LAVA_MAT)
 
+	var stream_tapers := {
+		"SongDungNham_KheLoRen": [0.0, 5.6, 0.0],
+		"SongDungNham_Thuong": [6.2, 0.0, 0.0],
+		"SongDungNham_Dong": [5.4, 7.6, 0.0],
+		"SongDungNham_HaLuu": [7.6, 0.0, 2.2],
+	}
 	for w in L.LAVA_RIVERS:
+		var w_name := String(w[0])
 		var y_surface := _y(int(w[2])) - 0.6
-		_add_lava_stream_node(g, scene, lava_mat, String(w[0]), lava_rivers[String(w[0])], y_surface, float(w[3]) + 1.4, 0.50, 1.2)
+		var tap: Array = stream_tapers.get(w_name, [0.0, 0.0, 0.0])
+		_add_lava_stream_node(g, scene, lava_mat, w_name, lava_rivers[w_name], y_surface, float(w[3]) + 1.4, 0.50, 1.2, float(tap[0]), float(tap[1]), float(tap[2]))
 	_build_curved_lava_falls(g, lava_mat)
 
 
 func _add_lava_stream_node(
 	g: Node3D, scene: PackedScene, lava_mat: ShaderMaterial,
 	w_name: String, pts: PackedVector2Array, y_surface: float,
-	w_width: float, flow_spd: float, foam: float
+	w_width: float, flow_spd: float, foam: float,
+	start_w: float = 0.0, end_w: float = 0.0, end_fade: float = 0.0
 ) -> void:
 	var fw: Node3D = scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	fw.name = w_name
@@ -1621,14 +1825,13 @@ func _add_lava_stream_node(
 	fw.set("material", lava_mat)
 	fw.set("points", p3)
 	fw.set("width", w_width)
+	fw.set("start_width", start_w)
+	fw.set("end_width", end_w)
+	fw.set("taper_length", 3.5)
 	fw.set("flow_speed", flow_spd)
 	fw.set("start_foam", foam)
 	fw.set("end_foam", foam)
-	if fw.has_method("_rebuild"):
-		fw.call("_rebuild")
-	var mi := fw.get_node_or_null("Water") as MeshInstance3D
-	if mi != null:
-		mi.owner = _root
+	fw.set("end_fade", end_fade)
 
 
 func _build_curved_lava_falls(g: Node3D, base_lava_mat: ShaderMaterial) -> void:
@@ -1873,6 +2076,36 @@ func _collect_placed_xf_rec(node: Node, parent_xf: Transform3D, out: Array) -> v
 			_collect_placed_xf_rec(n3, wxf, out)
 
 
+const DECOR_NO_SHADOW := ["grass/", "pebble", "mushroom/", "flora/fern", "flora/ivy", "flora/lily", "flora/dead_small", "_small"]
+const DECOR_CHUNK := 48.0
+
+
+func _extract_decor_parts(path: String) -> Array:
+	var res := ResourceLoader.load(path)
+	if not (res is PackedScene):
+		return []
+	var inst := (res as PackedScene).instantiate() as Node3D
+	if inst == null:
+		return []
+	var out: Array = []
+	for ch in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := ch as MeshInstance3D
+		if mi == null or mi.mesh == null or not mi.visible:
+			continue
+		var xf := mi.transform
+		var p := mi.get_parent()
+		while p != null and p != inst:
+			if p is Node3D:
+				xf = (p as Node3D).transform * xf
+			p = p.get_parent()
+		var mat: Material = mi.material_override
+		if mat == null and mi.get_surface_override_material_count() > 0:
+			mat = mi.get_surface_override_material(0)
+		out.append([mi.mesh, xf, mat])
+	inst.free()
+	return out
+
+
 func _build_decor() -> void:
 	print("--- Tiến hành rải cảnh quan MountainDecor ---")
 	var placed: Array = []
@@ -1888,24 +2121,80 @@ func _build_decor() -> void:
 	solid_root.name = "Solid"
 	decor_root.add_child(solid_root)
 	solid_root.owner = decor_root
-	var nonsolid_root := Node3D.new()
-	nonsolid_root.name = "NonSolid"
-	decor_root.add_child(nonsolid_root)
-	nonsolid_root.owner = decor_root
+
+	var is_headless := DisplayServer.get_name() == "headless"
+	var batched_root := Node3D.new()
+	batched_root.name = "NonSolid" if is_headless else "Batched"
+	decor_root.add_child(batched_root)
+	batched_root.owner = decor_root
+	if is_headless:
+		push_warning("Đang chạy headless — dùng fallback Decor/NonSolid; chạy không --headless để gộp MultiMesh Decor/Batched.")
+
+	var groups := {}
+	var parts_cache := {}
+	var n_solid := 0
+	var n_nonsolid := 0
 
 	for i in items.size():
 		var it: Array = items[i]
 		var scene_path := String(it[0])
-		var inst := (load(scene_path) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-		inst.name = "%s_%d" % [scene_path.get_file().get_basename(), i]
-		inst.transform = it[1]
-		if it.size() >= 4 and it[3] is Dictionary:
-			var props: Dictionary = it[3]
-			for pk in props.keys():
-				inst.set(String(pk), props[pk])
-		var parent_grp: Node3D = solid_root if bool(it[2]) else nonsolid_root
-		parent_grp.add_child(inst)
-		inst.owner = decor_root
+		var xf: Transform3D = it[1]
+		var is_solid := bool(it[2])
+		if is_solid or is_headless:
+			var inst := (load(scene_path) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+			inst.name = "%s_%d" % [scene_path.get_file().get_basename(), i]
+			inst.transform = xf
+			if it.size() >= 4 and it[3] is Dictionary:
+				var props: Dictionary = it[3]
+				for pk in props.keys():
+					inst.set(String(pk), props[pk])
+			var parent_grp: Node3D = solid_root if is_solid else batched_root
+			parent_grp.add_child(inst)
+			inst.owner = decor_root
+			if is_solid:
+				n_solid += 1
+			else:
+				n_nonsolid += 1
+			continue
+
+		if not parts_cache.has(scene_path):
+			parts_cache[scene_path] = _extract_decor_parts(scene_path)
+		var ch := Vector2i(floori(xf.origin.x / DECOR_CHUNK), floori(xf.origin.z / DECOR_CHUNK))
+		var parts: Array = parts_cache[scene_path]
+		for part_idx in parts.size():
+			var key := "%s|%d|%d_%d" % [scene_path, part_idx, ch.x, ch.y]
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append(xf * (parts[part_idx][1] as Transform3D))
+		n_nonsolid += 1
+
+	if not is_headless:
+		for key: String in groups:
+			var bits := key.split("|")
+			var scene_path := bits[0]
+			var part: Array = parts_cache[scene_path][int(bits[1])]
+			var xfs: Array = groups[key]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part[0]
+			mm.instance_count = xfs.size()
+			for idx in xfs.size():
+				mm.set_instance_transform(idx, xfs[idx])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "%s_%s_%s" % [scene_path.get_file().get_basename(), bits[1], bits[2]]
+			mmi.multimesh = mm
+			if part[2] != null:
+				mmi.material_override = part[2]
+			var shadow := true
+			for k in DECOR_NO_SHADOW:
+				if scene_path.contains(k):
+					shadow = false
+					break
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			batched_root.add_child(mmi)
+			mmi.owner = decor_root
+
+	print("MountainDecor: %d solid, %d non-solid (%d MultiMesh)" % [n_solid, n_nonsolid, groups.size()])
 
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DECOR_OUTPUT.get_base_dir()))
 	var ps := PackedScene.new()

@@ -8,7 +8,7 @@ extends Node3D
 signal ramp_dropped
 
 @export var required_weapon: StringName = &"Hammer"
-@export var raised_angle_deg: float = 58.0
+@export var raised_angle_deg: float = 18.0
 @export var dropped_angle_deg: float = 0.0
 @export var drop_duration: float = 0.55
 @export var announce_camera: bool = false
