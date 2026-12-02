@@ -20,8 +20,6 @@ signal slot_selected(index: int, item_data: Dictionary)
 
 const BOOK_SIZE := Vector2(1440, 800)
 
-const COLOR_BADGE_DOT := Color("#C9822B")
-
 ## Nguyên liệu trong túi đồ = 3 nguyên liệu nâng cấp có thật trong game (`GameMaterials`), mỗi map một loại – rơi từ quái
 ## (mỗi loại quái cố định 1 loại theo vùng gốc) và rương (theo map). Số lượng đồng bộ lúc mở túi đồ (`sync_from_game_state`).
 const DEFAULT_MATERIALS: Array[Dictionary] = [
@@ -373,9 +371,3 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
-
-
-## Chấm tròn màu hổ phách trong nhãn Vị trí rơi.
-class BadgeDotCanvas extends Control:
-	func _draw() -> void:
-		draw_circle(size * 0.5, minf(size.x, size.y) * 0.42, COLOR_BADGE_DOT)

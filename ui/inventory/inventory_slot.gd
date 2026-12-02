@@ -47,29 +47,6 @@ var _selected := false
 @onready var _corner_markers: Control = $CornerMarkers
 
 
-## Tạo StyleBoxFlat phẳng (không viền, không bóng) — dùng chung cho preview và badge của trang phải.
-static func make_flat_style(bg: Color, radius := 8) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.set_border_width_all(0)
-	s.set_corner_radius_all(radius)
-	s.shadow_size = 0
-	return s
-
-
-## Font hệ thống hỗ trợ tiếng Việt; `serif` = phông có chân (Palatino / Georgia), ngược lại sans.
-static func make_vn_font(serif := true, bold := false, italic := false, weight_override := -1) -> SystemFont:
-	var f := SystemFont.new()
-	if serif:
-		f.font_names = PackedStringArray(["Palatino Linotype", "Georgia", "Cambria", "Times New Roman", "Segoe UI"])
-	else:
-		f.font_names = PackedStringArray(["Be Vietnam Pro", "Nunito", "Segoe UI", "Calibri", "Tahoma", "Arial"])
-	f.font_weight = weight_override if weight_override > 0 else (700 if bold else 400)
-	f.font_italic = italic
-	f.multichannel_signed_distance_field = false
-	return f
-
-
 func _ready() -> void:
 	resized.connect(queue_redraw)
 	_apply_styles()

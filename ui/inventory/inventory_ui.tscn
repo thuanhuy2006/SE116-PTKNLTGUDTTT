@@ -371,7 +371,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.243137, 0.184314, 0.12549, 1)
 theme_override_fonts/font = SubResource("SystemFont_lw0wx")
 theme_override_font_sizes/font_size = 48
-text = ""
 horizontal_alignment = 1
 
 [node name="BadgeCenter" type="CenterContainer" parent="BookFrame/RightWing/RightContent/DescriptionArea/DescriptionColumn"]
@@ -396,7 +395,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.352941, 0.266667, 0.180392, 1)
 theme_override_fonts/font = SubResource("SystemFont_badge")
 theme_override_font_sizes/font_size = 20
-text = ""
 
 [node name="EffectLabel" type="Label" parent="BookFrame/RightWing/RightContent/DescriptionArea/DescriptionColumn"]
 unique_name_in_owner = true
@@ -406,7 +404,6 @@ theme_override_colors/font_color = Color(0.290196, 0.247059, 0.207843, 1)
 theme_override_constants/line_spacing = 9
 theme_override_fonts/font = SubResource("SystemFont_effect")
 theme_override_font_sizes/font_size = 24
-text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -417,7 +414,6 @@ offset_left = 778.0
 offset_top = 720.0
 offset_right = 1378.0
 offset_bottom = 752.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.478431, 0.403922, 0.321569, 1)
 theme_override_fonts/font = SubResource("SystemFont_footer")
 theme_override_font_sizes/font_size = 16
