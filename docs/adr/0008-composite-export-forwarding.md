@@ -19,7 +19,7 @@ Composite components forward state and preview exports rather than full child co
 - **Menu composite components**:
   - `OptionsPanel` (`@tool`): per-row groups (`"Music"`, `"Sfx"`, `"Shake"`, `"Fullscreen"`) forwarding `music_value`, `sfx_value`, `shake_value`, and `fullscreen_on` into its child `LabeledSlider` and `ToggleRow` components.
   - `ToggleRow` (`@tool`): adds `@export var on: bool = false` synced with its child `TexturedActionButton` alongside `title`, `text_on`, and `text_off`.
-  - `KeybindRow` (`@tool`): adds `@export var binding_text: String = ""` synced with its child `TexturedActionButton` alongside `action` and `title`.
+  - `KeybindRow` (`@tool`): adds `@export var binding_text: String = ""` under `"Key Button"` and `@export var reset_text: String = ""` under `"Reset Button"`, each synced with its own child `TexturedActionButton` (`KeyButton`, `Reset`), alongside `action` and `title`. The row keeps the reset button as a second fixed child; the host connects `reset_button.pressed` (ADR 0006), and the forwarded text is the single authored source of its label.
   - `LabeledSlider` (`@tool`): keeps its existing `title` and `value` exports.
   - `TitleMenu` (`@tool`): keeps its grouped layout exports (`button_spacing`, `button_size`) applied live in editor preview.
 

@@ -25,6 +25,13 @@ extends HBoxContainer
 	set(new_text):
 		binding_text = new_text
 		_apply_binding()
+
+@export_group("Reset Button")
+## Chữ nút "Mặc định" của riêng hàng này (host bấm để đặt lại đúng hành động).
+@export var reset_text: String = "":
+	set(new_text):
+		reset_text = new_text
+		_apply_reset_text()
 @export_group("")
 
 @onready var button: TexturedActionButton = $KeyButton
@@ -35,6 +42,7 @@ extends HBoxContainer
 func _ready() -> void:
 	_apply_title()
 	_apply_binding()
+	_apply_reset_text()
 
 
 ## Đặt chữ phím hiển thị trên nút (host đọc giá trị hiện tại và truyền vào).
@@ -52,3 +60,9 @@ func _apply_binding() -> void:
 	if not is_node_ready():
 		return
 	button.text = binding_text
+
+
+func _apply_reset_text() -> void:
+	if not is_node_ready():
+		return
+	reset_button.text = reset_text

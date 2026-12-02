@@ -7,6 +7,7 @@
 script = ExtResource("1_row")
 title = "Nhãn"
 binding_text = "Phím"
+reset_text = "Mặc định"
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 2

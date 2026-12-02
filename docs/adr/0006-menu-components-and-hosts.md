@@ -12,10 +12,11 @@ Each menu screen has exactly one flow host script, and the existing HUD keeps th
 - `ui/title/title_screen.gd` for the title screen
 - `ui/level_select/level_select.gd` for the world map
 - `ui/options/options_screen.gd` for the settings overlay
+- `ui/inventory/inventory_ui.gd` for the material inventory book (ADR 0010)
 
 Hosts are game and flow code, not components. A host may call the autoloads (`GameManager`, `AudioManager`, `SettingsManager`, `SaveManager`), connect signals, set `disabled`, visibility, focus, and `process_mode`, and handle input. It is the only script allowed to read menu state and to turn a control signal into a game action.
 
-Every permanent UI component script not in that host list is a component. Temporary asset placeholders (`ui/common/forest_silhouette.gd` and `ui/level_select/lock_icon.gd`) are not components and stay outside the registry until the art arrives; they carry a TODO and are not an ADR exception. The menu component folders are `ui/components/`, `ui/title/`, `ui/level_select/`, and `ui/options/`. A component owns composition only: where an element sits, how it scales, and how it draws a value it was given.
+Every permanent UI component script not in that host list is a component. Temporary asset placeholders (`ui/common/forest_silhouette.gd` and `ui/level_select/lock_icon.gd`) are not components and stay outside the registry until the art arrives; they carry a TODO and are not an ADR exception. The menu component folders are `ui/components/`, `ui/title/`, `ui/level_select/`, and `ui/options/`; the inventory component folder is `ui/inventory/` (ADR 0010). A component owns composition only: where an element sits, how it scales, and how it draws a value it was given.
 
 ## The component scan lists
 
