@@ -2,8 +2,9 @@ class_name InventoryUI
 extends Control
 
 ## Giao diện Túi nguyên liệu (Inventory UI) thiết kế theo phong cách Cuốn Sách Giấy Kem Ấm & Bìa Rừng:
-## - Khung sách (nền mờ, bìa 1440 × 800, hai cánh trang, xếp giấy, gáy, nút đóng) nằm trong
-##   inventory_ui.tscn theo ADR 0004; script chỉ điều chỉnh: mở/đóng, pause, đồng bộ nguyên liệu, chọn ô.
+## - Khung sách (nền mờ, bìa 1440 × 800, hai cánh trang, xếp giấy, gáy, nút đóng) và lưới 4 × 4 với 16 ô
+##   nằm trong inventory_ui.tscn theo ADR 0004; script chỉ điều chỉnh: mở/đóng, pause, đồng bộ
+##   nguyên liệu, chọn ô.
 ## - Giữ nguyên kích thước & tỷ lệ wireframe gốc:
 ##   * Khung sách chính (%BookFrame): 1440 × 800 px (tự co giãn từ tâm để vừa khít mọi kích thước cửa sổ).
 ##   * Trang trái: Tiêu đề "INVENTORY" + Lưới 4 × 4 (%MaterialGrid) kích thước 600 × 600 px (16 ô phẳng 138 × 138 px, gap 16 px).
@@ -17,7 +18,6 @@ signal slot_selected(index: int, item_data: Dictionary)
 const SLOT_SCRIPT := preload("res://ui/inventory/inventory_slot.gd")
 
 const BOOK_SIZE := Vector2(1440, 800)
-const GRID_SIZE := Vector2(600, 600)
 const PREVIEW_SIZE := Vector2(300, 300)
 
 const COLOR_SLOT_FLAT := Color("#D5C7AC")
@@ -63,7 +63,7 @@ const DEFAULT_MATERIALS: Array[Dictionary] = [
 ]
 
 var _materials: Array[Dictionary] = []
-var _slots: Array[Button] = []
+var _slots: Array[InventorySlot] = []
 var _selected_index := 0
 
 const OPEN_DURATION := 0.46
@@ -89,9 +89,10 @@ var _base_book_pos := Vector2.ZERO
 @onready var _left_content: Control = $BookFrame/LeftWing/LeftContent
 @onready var _right_content: Control = $BookFrame/RightWing/RightContent
 @onready var _flip_overlay: BookFlipOverlay = %BookFlipOverlay
+# Lưới và 16 ô cũng do scene sở hữu; host chỉ gom tham chiếu và nối signal.
+@onready var _grid: GridContainer = %MaterialGrid
 
-# Phần nội dung còn dựng lúc chạy (lưới ô, preview, mô tả) – sẽ chuyển vào scene ở các vé sau.
-var _grid: GridContainer
+# Phần nội dung còn dựng lúc chạy (preview, mô tả) – sẽ chuyển vào scene ở các vé sau.
 var _preview_box: Panel
 var _preview_artwork: PreviewArtworkCanvas
 var _desc_area: Control
@@ -102,6 +103,7 @@ var _effect_label: Label
 
 
 func _ready() -> void:
+	_collect_authored_slots()
 	_build_remaining_content()
 	var close_btn := get_node_or_null("%CloseButton") as Button
 	if close_btn != null and not close_btn.pressed.is_connected(close):
@@ -129,29 +131,22 @@ func get_open_progress() -> float:
 	return _open_progress
 
 
-## Dựng phần nội dung chưa chuyển vào scene (lưới ô, preview, mô tả, footer) theo các vé sau.
-func _build_remaining_content() -> void:
-	if _grid != null:
-		return
-	_grid = GridContainer.new()
-	_grid.name = "MaterialGrid"
-	_grid.columns = 4
-	_grid.position = Vector2(62, 120)
-	_grid.custom_minimum_size = GRID_SIZE
-	_grid.size = GRID_SIZE
-	_grid.add_theme_constant_override("h_separation", 16)
-	_grid.add_theme_constant_override("v_separation", 16)
-	_left_content.add_child(_grid)
-	_grid.owner = self
-	_grid.unique_name_in_owner = true
-
+## Gom 16 ô do scene authored (Slot_00..Slot_15 trong %MaterialGrid) và nối signal chọn ô.
+## Thứ tự node trong lưới chính là thứ tự row-major của cả lưới lẫn điều hướng focus.
+func _collect_authored_slots() -> void:
 	_slots.clear()
-	for i in 16:
-		var slot: Button = SLOT_SCRIPT.new()
-		slot.name = "Slot_%02d" % i
-		slot.pressed.connect(select_slot.bind(i))
-		_grid.add_child(slot)
+	for child in _grid.get_children():
+		var slot := child as InventorySlot
+		if slot == null:
+			continue
+		slot.pressed.connect(select_slot.bind(_slots.size()))
 		_slots.append(slot)
+
+
+## Dựng phần nội dung chưa chuyển vào scene (preview, mô tả, footer) theo các vé sau.
+func _build_remaining_content() -> void:
+	if _preview_box != null:
+		return
 
 	# --- NỘI DUNG TRANG PHẢI: Ô ảnh Preview phẳng (300 × 300 px) + Vùng mô tả không khung bo ---
 	_preview_box = Panel.new()
@@ -372,9 +367,9 @@ func set_materials(items: Array[Dictionary]) -> void:
 		_materials.append(item.duplicate())
 	for i in _slots.size():
 		if i < _materials.size():
-			_slots[i].call("set_item", _materials[i])
+			_slots[i].set_item(_materials[i])
 		else:
-			_slots[i].call("set_item", {})
+			_slots[i].set_item({})
 	if not _materials.is_empty():
 		select_slot(clampi(_selected_index, 0, _materials.size() - 1))
 	else:
@@ -385,12 +380,12 @@ func set_materials(items: Array[Dictionary]) -> void:
 func select_slot(index: int) -> void:
 	if index < 0 or index >= _slots.size():
 		return
-	if not _slots[index].call("has_item"):
+	if not _slots[index].has_item():
 		return
 	_selected_index = index
 	for i in _slots.size():
-		_slots[i].call("set_selected", i == index)
-	var data: Dictionary = _slots[index].get("item_data")
+		_slots[i].set_selected(i == index)
+	var data: Dictionary = _slots[index].item_data
 	_preview_artwork.set_item(data)
 	_item_title.text = String(data.get("name", ""))
 	_drop_label.text = String(data.get("drop_location", ""))
@@ -401,7 +396,7 @@ func select_slot(index: int) -> void:
 
 func _clear_preview() -> void:
 	for s in _slots:
-		s.call("set_selected", false)
+		s.set_selected(false)
 	_preview_artwork.set_item({})
 	_item_title.text = ""
 	_drop_label.text = ""

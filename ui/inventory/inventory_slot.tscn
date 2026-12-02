@@ -1,0 +1,260 @@
+[gd_scene format=3 uid="uid://cslotinv5matr"]
+
+[ext_resource type="Script" uid="uid://cux86arxl5b2c" path="res://ui/inventory/inventory_slot.gd" id="1_slot"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg_normal"]
+bg_color = Color(0.835294, 0.780392, 0.67451, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg_hover"]
+bg_color = Color(0.862745, 0.815686, 0.721569, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg_active"]
+bg_color = Color(0.878431, 0.827451, 0.729412, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg_focus"]
+bg_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qty_badge"]
+content_margin_left = 8.0
+content_margin_top = 1.0
+content_margin_right = 8.0
+content_margin_bottom = 2.0
+bg_color = Color(0.22, 0.16, 0.11, 0.78)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="SystemFont" id="SystemFont_qty"]
+font_names = PackedStringArray("Be Vietnam Pro", "Nunito", "Segoe UI", "Calibri", "Tahoma", "Arial")
+font_weight = 700
+
+[node name="InventorySlot" type="Button" unique_id=816924317]
+custom_minimum_size = Vector2(138, 138)
+offset_right = 138.0
+offset_bottom = 138.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_bg_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_bg_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_bg_active")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_bg_normal")
+theme_override_styles/focus = SubResource("StyleBoxFlat_bg_focus")
+script = ExtResource("1_slot")
+normal_style = SubResource("StyleBoxFlat_bg_normal")
+hover_style = SubResource("StyleBoxFlat_bg_hover")
+selected_normal_style = SubResource("StyleBoxFlat_bg_active")
+selected_hover_style = SubResource("StyleBoxFlat_bg_active")
+
+[node name="InnerShadow" type="Control" parent="." unique_id=1427308561]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ShadeTop" type="ColorRect" parent="InnerShadow" unique_id=1663174220]
+layout_mode = 0
+offset_left = 2.0
+offset_right = 136.0
+offset_bottom = 3.0
+mouse_filter = 2
+color = Color(0.28, 0.21, 0.14, 0.18)
+
+[node name="ShadeLeft" type="ColorRect" parent="InnerShadow" unique_id=1054982374]
+layout_mode = 0
+offset_top = 2.0
+offset_right = 3.0
+offset_bottom = 136.0
+mouse_filter = 2
+color = Color(0.28, 0.21, 0.14, 0.18)
+
+[node name="ShadeTopSoft" type="ColorRect" parent="InnerShadow" unique_id=1874026593]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 135.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.28, 0.21, 0.14, 0.08)
+
+[node name="ShadeLeftSoft" type="ColorRect" parent="InnerShadow" unique_id=213085741]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 6.0
+offset_bottom = 135.0
+mouse_filter = 2
+color = Color(0.28, 0.21, 0.14, 0.08)
+
+[node name="LightBottom" type="ColorRect" parent="InnerShadow" unique_id=751639824]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 136.0
+offset_right = 135.0
+offset_bottom = 138.0
+mouse_filter = 2
+color = Color(1, 0.97, 0.9, 0.35)
+
+[node name="LightRight" type="ColorRect" parent="InnerShadow" unique_id=1293846577]
+layout_mode = 0
+offset_left = 136.0
+offset_top = 3.0
+offset_right = 138.0
+offset_bottom = 135.0
+mouse_filter = 2
+color = Color(1, 0.97, 0.9, 0.35)
+
+[node name="CornerMarkers" type="Control" parent="." unique_id=1731058246]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopLeftH" type="ColorRect" parent="CornerMarkers" unique_id=1563849012]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = 23.0
+offset_bottom = 9.0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="TopLeftV" type="ColorRect" parent="CornerMarkers" unique_id=2095864134]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = 9.0
+offset_bottom = 23.0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="TopRightH" type="ColorRect" parent="CornerMarkers" unique_id=2034201798]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -23.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = 9.0
+grow_horizontal = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="TopRightV" type="ColorRect" parent="CornerMarkers" unique_id=1411938066]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -9.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = 23.0
+grow_horizontal = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BottomLeftH" type="ColorRect" parent="CornerMarkers" unique_id=533327607]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = -9.0
+offset_right = 23.0
+offset_bottom = -5.0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BottomLeftV" type="ColorRect" parent="CornerMarkers" unique_id=1689926771]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = -23.0
+offset_right = 9.0
+offset_bottom = -5.0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BottomRightH" type="ColorRect" parent="CornerMarkers" unique_id=172851442]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -23.0
+offset_top = -9.0
+offset_right = -5.0
+offset_bottom = -5.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BottomRightV" type="ColorRect" parent="CornerMarkers" unique_id=1967365000]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -9.0
+offset_top = -23.0
+offset_right = -5.0
+offset_bottom = -5.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="QuantityBadge" type="PanelContainer" parent="." unique_id=624880603]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -46.0
+offset_top = -36.0
+offset_right = -7.0
+offset_bottom = -6.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_qty_badge")
+
+[node name="QuantityLabel" type="Label" parent="QuantityBadge" unique_id=895232027]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.968627, 0.937255, 0.886275, 1)
+theme_override_fonts/font = SubResource("SystemFont_qty")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1

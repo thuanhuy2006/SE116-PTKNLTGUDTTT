@@ -2,28 +2,52 @@ class_name InventorySlot
 extends Button
 
 ## Ô nguyên liệu phẳng trong lưới 4×4 của Inventory UI (138 × 138 px; 4 × 138 + 3 × 16 = 600 px).
+## Cây node do scene `inventory_slot.tscn` sở hữu (ADR 0004): nền phẳng + viền focus do các
+## StyleBoxFlat của scene, bóng dập lõm bốn mép (`InnerShadow`), 4 dấu góc vàng hổ phách
+## (`CornerMarkers`), badge số lượng ở góc dưới phải (`QuantityBadge/QuantityLabel`).
+## Script chỉ là lớp điều chỉnh: hoán đổi bộ stylebox khi ô được chọn, ẩn/hiện dấu góc và badge,
+## và vẽ hình nguyên liệu mà host đẩy vào (`set_item`). Muốn đổi kích thước, màu hay hình dáng
+## thì sửa scene, không dựng thêm node ở đây.
 ## Thiết kế phẳng hoàn toàn theo trang sách (không viền nổi, không bóng đổ thụt vào):
-## - Nền màu giấy sậm hơn một tông (#D5C7AC trên trang giấy #E5DAC3).
-## - Số lượng ở góc dưới phải to rõ (28 px), chỉ hiện con số, không có tiền tố "x".
-## - Khi ô đang chọn: vẽ 4 dấu góc vuông (corner brackets) màu vàng hổ phách (#D4953B).
-
-const SLOT_SIZE := Vector2(138, 138)
-const BG_NORMAL := Color("#D5C7AC")
-const BG_HOVER := Color("#DCD0B8")
-const BG_ACTIVE := Color("#E0D3BA")
-const CORNER_COLOR := Color("#D4953B")
-const QTY_COLOR := Color("#F7EFE2")
-const QTY_BADGE_BG := Color(0.22, 0.16, 0.11, 0.78)
-const INNER_SHADOW_TOP := Color(0.28, 0.21, 0.14, 0.18)
-const INNER_SHADOW_SOFT := Color(0.28, 0.21, 0.14, 0.08)
-const INNER_HIGHLIGHT_BOTTOM := Color(1.0, 0.97, 0.90, 0.35)
+## - Nền màu giấy sậm hơn một tông (#D5C7AC trên trang giấy #E5DAC3); ô đang chọn sáng hơn (#E0D3BA).
+## - Số lượng ở góc dưới phải to rõ (22 px), chỉ hiện con số, không có tiền tố "x".
+## - Khi ô đang chọn: 4 dấu góc vuông (corner brackets) màu vàng hổ phách (#D4953B) hiện ra.
 
 var item_data: Dictionary = {}
 var _selected := false
-var _qty_badge: PanelContainer
-var _qty_label: Label
+
+# Bốn stylebox nền do scene authored và gán qua export; đây là nguồn duy nhất của màu nền.
+@export_group("Background")
+## Nền ô bình thường (#D5C7AC).
+@export var normal_style: StyleBoxFlat = null:
+	set(v):
+		normal_style = v
+		_apply_styles()
+
+## Nền ô khi rê chuột (#DCD0B8).
+@export var hover_style: StyleBoxFlat = null:
+	set(v):
+		hover_style = v
+		_apply_styles()
+
+## Nền ô khi đang chọn (#E0D3BA) — thay cho normal_style.
+@export var selected_normal_style: StyleBoxFlat = null:
+	set(v):
+		selected_normal_style = v
+		_apply_styles()
+
+## Nền ô khi rê chuột lúc đang chọn (#E0D3BA) — thay cho hover_style.
+@export var selected_hover_style: StyleBoxFlat = null:
+	set(v):
+		selected_hover_style = v
+		_apply_styles()
+
+@onready var _qty_badge: PanelContainer = $QuantityBadge
+@onready var _qty_label: Label = $QuantityBadge/QuantityLabel
+@onready var _corner_markers: Control = $CornerMarkers
 
 
+## Tạo StyleBoxFlat phẳng (không viền, không bóng) — dùng chung cho preview và badge của trang phải.
 static func make_flat_style(bg: Color, radius := 8) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
@@ -33,6 +57,7 @@ static func make_flat_style(bg: Color, radius := 8) -> StyleBoxFlat:
 	return s
 
 
+## Font hệ thống hỗ trợ tiếng Việt; `serif` = phông có chân (Palatino / Georgia), ngược lại sans.
 static func make_vn_font(serif := true, bold := false, italic := false, weight_override := -1) -> SystemFont:
 	var f := SystemFont.new()
 	if serif:
@@ -45,71 +70,53 @@ static func make_vn_font(serif := true, bold := false, italic := false, weight_o
 	return f
 
 
-func _init() -> void:
-	custom_minimum_size = SLOT_SIZE
-	size = SLOT_SIZE
-	focus_mode = Control.FOCUS_ALL
-	flat = false
-
-	_qty_badge = PanelContainer.new()
-	_qty_badge.name = "QuantityBadge"
-	_qty_badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_qty_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_qty_badge.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_qty_badge.offset_left = -46
-	_qty_badge.offset_top = -36
-	_qty_badge.offset_right = -7
-	_qty_badge.offset_bottom = -6
-	_qty_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var badge_style := make_flat_style(QTY_BADGE_BG, 9)
-	badge_style.content_margin_left = 8
-	badge_style.content_margin_right = 8
-	badge_style.content_margin_top = 1
-	badge_style.content_margin_bottom = 2
-	_qty_badge.add_theme_stylebox_override("panel", badge_style)
-	_qty_badge.visible = false
-	add_child(_qty_badge)
-
-	_qty_label = Label.new()
-	_qty_label.name = "QuantityLabel"
-	_qty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_qty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_qty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_qty_label.add_theme_font_override("font", make_vn_font(false, true, false))
-	_qty_label.add_theme_font_size_override("font_size", 22)
-	_qty_label.add_theme_color_override("font_color", QTY_COLOR)
-	_qty_label.visible = false
-	_qty_badge.add_child(_qty_label)
+func _ready() -> void:
+	resized.connect(queue_redraw)
 	_apply_styles()
+	_corner_markers.visible = _selected
+	_apply_item()
 
 
+## Hoán đổi override "normal" / "hover" giữa bộ thường và bộ đang chọn. Export là nguồn duy nhất:
+## gán null thì override bị gỡ, nút trở về nền mặc định; pressed / disabled / focus giữ nguyên
+## StyleBoxFlat của scene vì màu không đổi theo trạng thái chọn.
 func _apply_styles() -> void:
-	var bg := BG_ACTIVE if _selected else BG_NORMAL
-	add_theme_stylebox_override("normal", make_flat_style(bg))
-	add_theme_stylebox_override("hover", make_flat_style(BG_ACTIVE if _selected else BG_HOVER))
-	add_theme_stylebox_override("pressed", make_flat_style(BG_ACTIVE))
-	add_theme_stylebox_override("disabled", make_flat_style(BG_NORMAL))
-	add_theme_stylebox_override("focus", make_flat_style(Color.TRANSPARENT))
+	if not is_node_ready():
+		return
+	_swap_style("normal", selected_normal_style if _selected else normal_style)
+	_swap_style("hover", selected_hover_style if _selected else hover_style)
 
 
+func _swap_style(slot: StringName, style: StyleBox) -> void:
+	if style == null:
+		remove_theme_stylebox_override(slot)
+	else:
+		add_theme_stylebox_override(slot, style)
+
+
+## Nhận dữ liệu nguyên liệu từ host; rỗng hoặc số lượng <= 0 là ô trống (không vẽ hình, ẩn badge).
+## Gọi được cả trước khi vào cây: trạng thái nằm ở `item_data` và được áp lại trong `_ready`.
 func set_item(data: Dictionary) -> void:
 	item_data = data.duplicate()
-	var count := int(item_data.get("count", 0))
-	if not item_data.is_empty() and count > 0:
-		_qty_label.text = str(count)
-		_qty_label.visible = true
-		_qty_badge.visible = true
-	else:
-		_qty_label.text = ""
-		_qty_label.visible = false
-		_qty_badge.visible = false
+	_apply_item()
 	queue_redraw()
+
+
+func _apply_item() -> void:
+	if not is_node_ready():
+		return
+	var count := int(item_data.get("count", 0))
+	var has_data := not item_data.is_empty() and count > 0
+	_qty_label.text = str(count) if has_data else ""
+	_qty_label.visible = has_data
+	_qty_badge.visible = has_data
 
 
 func set_selected(active: bool) -> void:
 	_selected = active
+	if is_node_ready():
+		_corner_markers.visible = active
 	_apply_styles()
-	queue_redraw()
 
 
 func is_selected() -> bool:
@@ -124,50 +131,15 @@ func get_quantity_text() -> String:
 	return _qty_label.text if _qty_label.visible else ""
 
 
+## Chỉ vẽ hình nguyên liệu đang có; nền, bóng dập lõm và dấu góc là node của scene (vẽ sau hình).
 func _draw() -> void:
-	_draw_inner_shadow()
-	if has_item():
-		var art_rect := Rect2(Vector2(20, 14), Vector2(size.x - 40, size.y - 36))
-		var icon_type := String(item_data.get("icon_type", "amber"))
-		var col: Color = item_data.get("color", Color("#E88823"))
-		var acc: Color = item_data.get("accent", Color("#FFD27D"))
-		draw_material_artwork(self, art_rect, icon_type, col, acc)
-
-	if _selected:
-		_draw_corner_brackets()
-
-
-func _draw_inner_shadow() -> void:
-	var w := size.x
-	var h := size.y
-	# Bóng dập lõm nhẹ ở mép trên & mép trái của lòng ô
-	draw_rect(Rect2(2, 0, w - 4, 3), INNER_SHADOW_TOP)
-	draw_rect(Rect2(0, 2, 3, h - 4), INNER_SHADOW_TOP)
-	draw_rect(Rect2(3, 3, w - 6, 3), INNER_SHADOW_SOFT)
-	draw_rect(Rect2(3, 3, 3, h - 6), INNER_SHADOW_SOFT)
-	# Ánh sáng mép dưới & phải giúp ô trông dập chìm tự nhiên xuống giấy
-	draw_rect(Rect2(3, h - 2, w - 6, 2), INNER_HIGHLIGHT_BOTTOM)
-	draw_rect(Rect2(w - 2, 3, 2, h - 6), INNER_HIGHLIGHT_BOTTOM)
-
-
-func _draw_corner_brackets() -> void:
-	var pad := 5.0
-	var arm := 18.0
-	var thick := 4.0
-	var w := size.x
-	var h := size.y
-	# Trên-trái
-	draw_rect(Rect2(pad, pad, arm, thick), CORNER_COLOR)
-	draw_rect(Rect2(pad, pad, thick, arm), CORNER_COLOR)
-	# Trên-phải
-	draw_rect(Rect2(w - pad - arm, pad, arm, thick), CORNER_COLOR)
-	draw_rect(Rect2(w - pad - thick, pad, thick, arm), CORNER_COLOR)
-	# Dưới-trái
-	draw_rect(Rect2(pad, h - pad - thick, arm, thick), CORNER_COLOR)
-	draw_rect(Rect2(pad, h - pad - arm, thick, arm), CORNER_COLOR)
-	# Dưới-phải
-	draw_rect(Rect2(w - pad - arm, h - pad - thick, arm, thick), CORNER_COLOR)
-	draw_rect(Rect2(w - pad - thick, h - pad - arm, thick, arm), CORNER_COLOR)
+	if not has_item():
+		return
+	var art_rect := Rect2(Vector2(20, 14), Vector2(size.x - 40, size.y - 36))
+	var icon_type := String(item_data.get("icon_type", "amber"))
+	var col: Color = item_data.get("color", Color("#E88823"))
+	var acc: Color = item_data.get("accent", Color("#FFD27D"))
+	draw_material_artwork(self, art_rect, icon_type, col, acc)
 
 
 ## Vẽ hình nguyên liệu sắc nét ở mọi kích thước (dùng chung cho cả ô 138×138 và ô Preview 300×300).

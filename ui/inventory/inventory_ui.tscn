@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://c2cp0m4xcefw4" path="res://ui/inventory/close_book_button.gd" id="4_tebac"]
 [ext_resource type="Script" uid="uid://tlhacgyiwtpn" path="res://ui/inventory/book_spine.gd" id="5_wiw75"]
 [ext_resource type="Script" uid="uid://nbw4xgyq5rel" path="res://ui/inventory/book_flip_overlay.gd" id="6_61hkh"]
+[ext_resource type="PackedScene" path="res://ui/inventory/inventory_slot.tscn" id="7_slot"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y6git"]
 bg_color = Color(0.61960787, 0.5686275, 0.47058824, 1)
@@ -156,6 +157,66 @@ theme_override_colors/font_color = Color(0.43137255, 0.3529412, 0.26666668, 1)
 text = "INVENTORY"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="MaterialGrid" type="GridContainer" parent="BookFrame/LeftWing/LeftContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(600, 600)
+layout_mode = 0
+offset_left = 62.0
+offset_top = 120.0
+offset_right = 662.0
+offset_bottom = 720.0
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 4
+
+[node name="Slot_00" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_01" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_02" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_03" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_04" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_05" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_06" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_07" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_08" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_09" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_10" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_11" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_12" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_13" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_14" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
+
+[node name="Slot_15" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("7_slot")]
+layout_mode = 2
 
 [node name="RightWing" type="Control" parent="BookFrame" unique_id=1934301247]
 unique_name_in_owner = true
