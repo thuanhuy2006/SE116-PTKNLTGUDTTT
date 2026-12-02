@@ -2,30 +2,25 @@ class_name InventoryUI
 extends Control
 
 ## Giao diện Túi nguyên liệu (Inventory UI) thiết kế theo phong cách Cuốn Sách Giấy Kem Ấm & Bìa Rừng:
-## - Khung sách (nền mờ, bìa 1440 × 800, hai cánh trang, xếp giấy, gáy, nút đóng) và lưới 4 × 4 với 16 ô
-##   nằm trong inventory_ui.tscn theo ADR 0004; script chỉ điều chỉnh: mở/đóng, pause, đồng bộ
-##   nguyên liệu, chọn ô.
+## - Toàn bộ bố cục nằm trong inventory_ui.tscn theo ADR 0004: khung sách (nền mờ, bìa 1440 × 800,
+##   hai cánh trang, xếp giấy, gáy, nút đóng), lưới 4 × 4 với 16 ô, và trang phải (ô ảnh Preview,
+##   vùng mô tả với tên / nhãn vị trí rơi / đoạn tác dụng, dòng gợi ý chân trang). Script chỉ là
+##   host điều chỉnh: mở/đóng, pause, đồng bộ nguyên liệu, chọn ô.
 ## - Giữ nguyên kích thước & tỷ lệ wireframe gốc:
 ##   * Khung sách chính (%BookFrame): 1440 × 800 px (tự co giãn từ tâm để vừa khít mọi kích thước cửa sổ).
 ##   * Trang trái: Tiêu đề "INVENTORY" + Lưới 4 × 4 (%MaterialGrid) kích thước 600 × 600 px (16 ô phẳng 138 × 138 px, gap 16 px).
-##   * Trang phải: Ô ảnh Preview (%PreviewBox) kích thước 300 × 300 px phẳng hoàn toàn (chỉ chứa ảnh) +
-##     Vùng mô tả (%DescriptionArea) không khung bo gồm Tên nguyên liệu, Nhãn (pill badge) Vị trí rơi và Mô tả tác dụng.
-## - Sử dụng SystemFont hỗ trợ đầy đủ Unicode tiếng Việt (Palatino Linotype / Georgia / Cambria / Segoe UI) không lỗi dấu.
+##   * Trang phải: Ô ảnh Preview (%PreviewBox) kích thước 300 × 300 px phẳng hoàn toàn (chỉ chứa
+##     %PreviewArtwork) + Vùng mô tả (%DescriptionArea) không khung bo gồm Tên nguyên liệu, Nhãn
+##     (pill badge) Vị trí rơi và Mô tả tác dụng.
+## - Font tiếng Việt khai trong scene bằng SystemFont (Palatino Linotype / Georgia / Cambria /
+##   Segoe UI) và font sans cho nhãn, đoạn mô tả, dòng gợi ý — không dựng font lúc chạy.
 
 signal closed
 signal slot_selected(index: int, item_data: Dictionary)
 
-const SLOT_SCRIPT := preload("res://ui/inventory/inventory_slot.gd")
-
 const BOOK_SIZE := Vector2(1440, 800)
-const PREVIEW_SIZE := Vector2(300, 300)
 
-const COLOR_SLOT_FLAT := Color("#D5C7AC")
-const COLOR_TITLE := Color("#3E2F20")
-const COLOR_BADGE_TEXT := Color("#5A442E")
 const COLOR_BADGE_DOT := Color("#C9822B")
-const COLOR_EFFECT := Color("#4A3F35")
-const COLOR_HINT_FOOTER := Color("#7A6752")
 
 ## Nguyên liệu trong túi đồ = 3 nguyên liệu nâng cấp có thật trong game (`GameMaterials`), mỗi map một loại – rơi từ quái
 ## (mỗi loại quái cố định 1 loại theo vùng gốc) và rương (theo map). Số lượng đồng bộ lúc mở túi đồ (`sync_from_game_state`).
@@ -92,19 +87,16 @@ var _base_book_pos := Vector2.ZERO
 # Lưới và 16 ô cũng do scene sở hữu; host chỉ gom tham chiếu và nối signal.
 @onready var _grid: GridContainer = %MaterialGrid
 
-# Phần nội dung còn dựng lúc chạy (preview, mô tả) – sẽ chuyển vào scene ở các vé sau.
-var _preview_box: Panel
-var _preview_artwork: PreviewArtworkCanvas
-var _desc_area: Control
-var _item_title: Label
-var _drop_badge: PanelContainer
-var _drop_label: Label
-var _effect_label: Label
+# Trang phải (ô ảnh, vùng mô tả, dòng gợi ý) do scene sở hữu; host chỉ đẩy nội dung đang chọn vào.
+@onready var _preview_artwork: PreviewArtwork = %PreviewArtwork
+@onready var _item_title: Label = %ItemTitle
+@onready var _drop_badge: PanelContainer = %DropLocationBadge
+@onready var _drop_label: Label = %DropLocationLabel
+@onready var _effect_label: Label = %EffectLabel
 
 
 func _ready() -> void:
 	_collect_authored_slots()
-	_build_remaining_content()
 	var close_btn := get_node_or_null("%CloseButton") as Button
 	if close_btn != null and not close_btn.pressed.is_connected(close):
 		close_btn.pressed.connect(close)
@@ -141,125 +133,6 @@ func _collect_authored_slots() -> void:
 			continue
 		slot.pressed.connect(select_slot.bind(_slots.size()))
 		_slots.append(slot)
-
-
-## Dựng phần nội dung chưa chuyển vào scene (preview, mô tả, footer) theo các vé sau.
-func _build_remaining_content() -> void:
-	if _preview_box != null:
-		return
-
-	# --- NỘI DUNG TRANG PHẢI: Ô ảnh Preview phẳng (300 × 300 px) + Vùng mô tả không khung bo ---
-	_preview_box = Panel.new()
-	_preview_box.name = "PreviewBox"
-	_preview_box.position = Vector2(928, 74)
-	_preview_box.custom_minimum_size = PREVIEW_SIZE
-	_preview_box.size = PREVIEW_SIZE
-	_preview_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_preview_box.add_theme_stylebox_override("panel", SLOT_SCRIPT.make_flat_style(COLOR_SLOT_FLAT, 10))
-	_right_content.add_child(_preview_box)
-	_preview_box.owner = self
-	_preview_box.unique_name_in_owner = true
-
-	# Ô Preview chỉ chứa duy nhất 1 node vẽ hình nguyên liệu
-	_preview_artwork = PreviewArtworkCanvas.new()
-	_preview_artwork.name = "PreviewArtwork"
-	_preview_artwork.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_preview_artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_preview_box.add_child(_preview_artwork)
-
-	# Vùng mô tả (KHÔNG có khung bo, chữ in trực tiếp trên trang giấy phải)
-	_desc_area = Control.new()
-	_desc_area.name = "DescriptionArea"
-	_desc_area.position = Vector2(788, 404)
-	_desc_area.size = Vector2(580, 290)
-	_desc_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_right_content.add_child(_desc_area)
-	_desc_area.owner = self
-	_desc_area.unique_name_in_owner = true
-
-	var desc_col := VBoxContainer.new()
-	desc_col.name = "DescriptionColumn"
-	desc_col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	desc_col.alignment = BoxContainer.ALIGNMENT_BEGIN
-	desc_col.add_theme_constant_override("separation", 16)
-	desc_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_desc_area.add_child(desc_col)
-
-	# Tên vật phẩm: Phông chữ có chân (Serif), 48px Bold (giữ theo chỉnh sửa của bạn)
-	_item_title = Label.new()
-	_item_title.name = "ItemTitle"
-	_item_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_item_title.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(true, true, false, 700))
-	_item_title.add_theme_font_size_override("font_size", 48)
-	_item_title.add_theme_color_override("font_color", COLOR_TITLE)
-	desc_col.add_child(_item_title)
-	_item_title.owner = self
-	_item_title.unique_name_in_owner = true
-
-	# Nhãn (pill badge) vị trí rơi căn giữa
-	var badge_center := CenterContainer.new()
-	badge_center.name = "BadgeCenter"
-	badge_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	desc_col.add_child(badge_center)
-
-	_drop_badge = PanelContainer.new()
-	_drop_badge.name = "DropLocationBadge"
-	_drop_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var badge_style := SLOT_SCRIPT.make_flat_style(COLOR_SLOT_FLAT, 99)
-	badge_style.content_margin_left = 20
-	badge_style.content_margin_right = 20
-	badge_style.content_margin_top = 7
-	badge_style.content_margin_bottom = 7
-	_drop_badge.add_theme_stylebox_override("panel", badge_style)
-	badge_center.add_child(_drop_badge)
-	_drop_badge.owner = self
-	_drop_badge.unique_name_in_owner = true
-
-	var badge_row := HBoxContainer.new()
-	badge_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	badge_row.add_theme_constant_override("separation", 9)
-	badge_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_drop_badge.add_child(badge_row)
-
-	# Tag vị trí rơi: Phông chữ không chân (Sans-Serif), 20px SemiBold (weight 600), không in nghiêng
-	_drop_label = Label.new()
-	_drop_label.name = "DropLocationLabel"
-	_drop_label.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(false, false, false, 600))
-	_drop_label.add_theme_font_size_override("font_size", 20)
-	_drop_label.add_theme_color_override("font_color", COLOR_BADGE_TEXT)
-	badge_row.add_child(_drop_label)
-	_drop_label.owner = self
-	_drop_label.unique_name_in_owner = true
-
-	# Đoạn văn mô tả tác dụng: Phông chữ không chân (Sans-Serif), 24px, giãn dòng ~145% (line_spacing 9px), in nghiêng nhẹ, màu nâu sẫm #4A3F35
-	_effect_label = Label.new()
-	_effect_label.name = "EffectLabel"
-	_effect_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_effect_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_effect_label.custom_minimum_size = Vector2(520, 0)
-	_effect_label.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(false, false, true, 400))
-	_effect_label.add_theme_font_size_override("font_size", 24)
-	_effect_label.add_theme_color_override("font_color", COLOR_EFFECT)
-	_effect_label.add_theme_constant_override("line_spacing", 9)
-	desc_col.add_child(_effect_label)
-	_effect_label.owner = self
-	_effect_label.unique_name_in_owner = true
-
-	# Dòng gợi ý phím tắt thao tác tinh tế ở sát đáy trang phải để cân đối thị giác với lưới 4×4 bên trái
-	var footer_hint := Label.new()
-	footer_hint.name = "FooterHintLabel"
-	footer_hint.text = "[Chuột trái] Chọn vật phẩm   •   [ESC] Đóng túi"
-	footer_hint.position = Vector2(778, 720)
-	footer_hint.size = Vector2(600, 32)
-	footer_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	footer_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	footer_hint.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(false, false, false, 500))
-	footer_hint.add_theme_font_size_override("font_size", 16)
-	footer_hint.add_theme_color_override("font_color", COLOR_HINT_FOOTER)
-	_right_content.add_child(footer_hint)
-	footer_hint.owner = self
-	footer_hint.unique_name_in_owner = true
 
 
 func _fit_book_to_viewport() -> void:
@@ -500,24 +373,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
-
-
-## Node con duy nhất trong %PreviewBox: chỉ vẽ hình lớn của nguyên liệu đang chọn.
-class PreviewArtworkCanvas extends Control:
-	var _data: Dictionary = {}
-
-	func set_item(data: Dictionary) -> void:
-		_data = data.duplicate()
-		queue_redraw()
-
-	func _draw() -> void:
-		if _data.is_empty():
-			return
-		var rect := Rect2(Vector2(36, 36), size - Vector2(72, 72))
-		var icon_type := String(_data.get("icon_type", "amber"))
-		var col: Color = _data.get("color", Color("#E88823"))
-		var acc: Color = _data.get("accent", Color("#FFD27D"))
-		SLOT_SCRIPT.draw_material_artwork(self, rect, icon_type, col, acc)
 
 
 ## Chấm tròn màu hổ phách trong nhãn Vị trí rơi.
