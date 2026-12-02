@@ -11,6 +11,7 @@ extends Node3D
 
 const S_PHARAOH_BOSS := preload("res://entities/enemies/desert/pharaoh_mummy_boss.gd")
 const S_HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
+const S_VAULT_CHEST_REWARD := preload("res://components/puzzle/boss_vault_chest_reward.gd")
 
 signal awakening_started
 signal boss_fight_started
@@ -27,6 +28,9 @@ signal boss_defeated
 @export var tomb_seal_wall_path: NodePath
 @export var boss_emerge_target: Vector3 = Vector3(17.8, 0.0, 0.0)
 @export var victory_chest_path: NodePath
+@export var north_door_left_path: NodePath
+@export var north_door_right_path: NodePath
+@export var north_vault_chest_path: NodePath
 @export var return_portal_path: NodePath
 @export var hud: NodePath
 @export var cinematic_time_scale: float = 1.0
@@ -40,6 +44,10 @@ const DOOR_LEFT_OPEN_Z := -4.35
 const DOOR_LEFT_CLOSED_Z := -1.40
 const DOOR_RIGHT_OPEN_Z := 4.35
 const DOOR_RIGHT_CLOSED_Z := 1.40
+const NORTH_DOOR_LEFT_CLOSED_X := -1.40
+const NORTH_DOOR_LEFT_OPEN_X := -4.35
+const NORTH_DOOR_RIGHT_CLOSED_X := 1.40
+const NORTH_DOOR_RIGHT_OPEN_X := 4.35
 const TOMB_SEAL_PUSH_THRESHOLD_X := 16.2
 const TOMB_SEAL_SAFE_PLAYER_X := 14.8
 const TOTAL_BOSS_STAGES := 2
@@ -49,6 +57,7 @@ var fight_active: bool = false
 var defeated: bool = false
 var doors_closed: bool = false
 var tomb_seal_active: bool = false
+var north_vault_open: bool = false
 
 var _trigger: Area3D
 var _base: Node3D
@@ -60,6 +69,9 @@ var _door_left: StaticBody3D
 var _door_right: StaticBody3D
 var _tomb_seal_wall: StaticBody3D
 var _victory_chest: Node3D
+var _north_door_left: StaticBody3D
+var _north_door_right: StaticBody3D
+var _north_vault_chest: S_VAULT_CHEST_REWARD
 var _return_portal: Node3D
 
 ## Cờ cho HudHost._poll_counter() (nhóm "challenge") hiển thị đếm ngược Quang Pháo ở %Counter.
@@ -69,9 +81,9 @@ var _hud_bound: bool = false
 var _active_shield_hint: String = ""
 var _supernova_status_text: String = ""
 
-## Phần thưởng sau khi hạ Pharaoh (12/2026): nắp quan tài đóng lại, mũi tên chỉ tới quan tài; mở nắp → nhận Súng
-## (+ nguyên liệu của rương Pharaoh cũ) → kết thúc map Sa mạc. Rương Pharaoh và cửa ra không còn dùng sau trận.
-var reward: SarcophagusReward
+## Phần thưởng sau khi hạ Pharaoh: mở Phòng Kho Báu Phía Bắc chứa Rương Lớn; tương tác mở rương → nhận Súng
+## (+ nguyên liệu) → kết thúc map Sa mạc.
+var reward: Node3D
 var guide_arrow: GuideArrow
 var _lid_rest_pos := Vector3.ZERO
 var _lid_rest_rot := Vector3.ZERO
@@ -94,6 +106,9 @@ func _ready() -> void:
 	_door_right = get_node_or_null(entrance_door_right_path) as StaticBody3D
 	_tomb_seal_wall = get_node_or_null(tomb_seal_wall_path) as StaticBody3D
 	_victory_chest = get_node_or_null(victory_chest_path) as Node3D
+	_north_door_left = get_node_or_null(north_door_left_path) as StaticBody3D
+	_north_door_right = get_node_or_null(north_door_right_path) as StaticBody3D
+	_north_vault_chest = get_node_or_null(north_vault_chest_path) as S_VAULT_CHEST_REWARD
 	_return_portal = get_node_or_null(return_portal_path) as Node3D
 	_hud = get_node_or_null(hud) as GameHud
 	if _lid != null:
@@ -102,6 +117,7 @@ func _ready() -> void:
 
 	_set_doors_closed(false, false, 1.0)
 	_set_tomb_seal_active(false, false, 1.0)
+	_set_north_doors_open(false, false, 1.0)
 
 	if _victory_chest != null:
 		_victory_chest.visible = false
@@ -443,46 +459,42 @@ func _on_boss_died(_enemy: ForestEnemy) -> void:
 	var ts := maxf(cinematic_time_scale, 0.02)
 	_set_doors_closed(false, true, ts)
 	_set_tomb_seal_active(false, true, ts)
+	_set_north_doors_open(true, true, ts)
 
-	# Cửa ra không kết thúc map nữa – kết thúc bằng phần thưởng trong quan tài
+	# Cửa ra không kết thúc map nữa – kết thúc bằng Rương Lớn trong Phòng Kho Báu Phía Bắc
 	if _return_portal != null:
 		if _return_portal.has_method("set_trigger_enabled"):
 			_return_portal.call("set_trigger_enabled", false)
 		else:
 			_return_portal.set_deferred("monitoring", false)
-	_setup_sarcophagus_reward(ts)
+	_setup_north_vault_reward(ts)
 
 	boss_defeated.emit()
-	get_tree().call_group("hud", "flash_message", "Đã đánh bại Pharaoh Khafra! Theo mũi tên tới quan tài – mở nắp để nhận phần thưởng.", 5.0)
+	get_tree().call_group("hud", "flash_message", "Đã đánh bại Pharaoh Khafra! Phòng kho báu phía Bắc đã mở — hãy vào mở Rương Lớn để nhận phần thưởng.", 5.0)
 
 
-## Nắp quan tài sập lại chỗ cũ, dựng điểm mở thưởng + mũi tên dẫn đường
-func _setup_sarcophagus_reward(ts: float = 1.0) -> void:
-	if _base == null:
-		return
-	var amount := 40
-	if _victory_chest != null and _victory_chest.get("amber") != null:
-		amount = int(_victory_chest.get("amber"))
-	if _lid != null:
-		var lt := create_tween()
-		lt.tween_property(_lid, "position", _lid_rest_pos + Vector3(0, 0.6, 0), 0.5 * ts).set_trans(Tween.TRANS_SINE)
-		lt.parallel().tween_property(_lid, "rotation", _lid_rest_rot, 0.5 * ts)
-		lt.tween_property(_lid, "position", _lid_rest_pos, 0.18 * ts).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	reward = SarcophagusReward.new()
-	reward.name = "SarcophagusReward"
-	reward.material_amount = amount
-	_base.get_parent().add_child(reward)
-	reward.global_position = _base.global_position
-	reward.lid = _lid
-	reward.glow_light = _glow_light
-	reward.taken.connect(_on_reward_taken, CONNECT_ONE_SHOT)
-	guide_arrow = GuideArrow.new()
-	guide_arrow.name = "SarcophagusGuideArrow"
-	guide_arrow.target = _base.global_position + Vector3.UP * 0.8
-	add_child(guide_arrow)
-	reward.opened.connect(func() -> void:
-		if is_instance_valid(guide_arrow):
-			guide_arrow.dismiss(), CONNECT_ONE_SHOT)
+## Mở khóa Rương Lớn ở Phòng Kho Báu Phía Bắc + dựng mũi tên dẫn đường & lia camera tới cửa vừa mở
+func _setup_north_vault_reward(ts: float = 1.0) -> void:
+	if _north_vault_chest != null:
+		var amount := 40
+		if _victory_chest != null and _victory_chest.get("amber") != null:
+			amount = int(_victory_chest.get("amber"))
+		_north_vault_chest.material_amount = amount
+		_north_vault_chest.unlock()
+		reward = _north_vault_chest
+		if not _north_vault_chest.taken.is_connected(_on_reward_taken):
+			_north_vault_chest.taken.connect(_on_reward_taken, CONNECT_ONE_SHOT)
+		guide_arrow = GuideArrow.new()
+		guide_arrow.name = "NorthVaultGuideArrow"
+		guide_arrow.target = _north_vault_chest.global_position + Vector3.UP * 1.4
+		add_child(guide_arrow)
+		_north_vault_chest.opened.connect(func() -> void:
+			if is_instance_valid(guide_arrow):
+				guide_arrow.dismiss(), CONNECT_ONE_SHOT)
+	if ts >= 0.4:
+		var player := _find_player()
+		if player != null and bool(player.get("camera_focus_enabled")) and player.has_method("focus_camera_on"):
+			player.call("focus_camera_on", Vector3(5.0, 2.4, -20.4), 1.4 * ts)
 
 
 func _on_reward_taken() -> void:
@@ -530,6 +542,23 @@ func _set_tomb_seal_active(active: bool, _animate: bool = false, _ts: float = 1.
 		return
 	_set_static_body_enabled(_tomb_seal_wall, active)
 	_tomb_seal_wall.visible = false
+
+
+func _set_north_doors_open(opened_flag: bool, animate: bool = false, ts: float = 1.0) -> void:
+	north_vault_open = opened_flag
+	var left_x := NORTH_DOOR_LEFT_OPEN_X if opened_flag else NORTH_DOOR_LEFT_CLOSED_X
+	var right_x := NORTH_DOOR_RIGHT_OPEN_X if opened_flag else NORTH_DOOR_RIGHT_CLOSED_X
+	for pair in [[_north_door_left, left_x], [_north_door_right, right_x]]:
+		var door := pair[0] as StaticBody3D
+		if door == null:
+			continue
+		var target_x := float(pair[1])
+		if animate and is_inside_tree():
+			var dur := maxf(0.65 * ts, 0.03)
+			var tw := create_tween()
+			tw.tween_property(door, "position:x", target_x, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT if opened_flag else Tween.EASE_IN)
+		else:
+			door.position.x = target_x
 
 
 func _set_static_body_enabled(node: Node, enabled: bool) -> void:

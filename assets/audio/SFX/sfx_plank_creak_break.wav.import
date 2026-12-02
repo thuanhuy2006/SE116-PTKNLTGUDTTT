@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://wtr8g31osva0"
-path="res://.godot/imported/sfx_plank_creak_break.wav-0105e5511862e985df333ee993d6d7c6.sample"
+path="res://.godot/imported/sfx_plank_creak_break.wav-c0dc901a499538debe292cbe062f3476.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/sfx_plank_creak_break.wav"
-dest_files=["res://.godot/imported/sfx_plank_creak_break.wav-0105e5511862e985df333ee993d6d7c6.sample"]
+source_file="res://assets/audio/SFX/sfx_plank_creak_break.wav"
+dest_files=["res://.godot/imported/sfx_plank_creak_break.wav-c0dc901a499538debe292cbe062f3476.sample"]
 
 [params]
 

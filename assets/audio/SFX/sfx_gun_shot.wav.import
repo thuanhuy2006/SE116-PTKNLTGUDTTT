@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://cbmx1edip7qor"
-path="res://.godot/imported/sfx_gun_shot.wav-10a3a7fc3a2e65203c2d6173b91d8156.sample"
+path="res://.godot/imported/sfx_gun_shot.wav-4ec5f6c4664d37a555978f544f464611.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/sfx_gun_shot.wav"
-dest_files=["res://.godot/imported/sfx_gun_shot.wav-10a3a7fc3a2e65203c2d6173b91d8156.sample"]
+source_file="res://assets/audio/SFX/sfx_gun_shot.wav"
+dest_files=["res://.godot/imported/sfx_gun_shot.wav-4ec5f6c4664d37a555978f544f464611.sample"]
 
 [params]
 

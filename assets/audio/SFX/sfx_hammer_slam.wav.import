@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://batw3gdayai64"
-path="res://.godot/imported/sfx_hammer_slam.wav-541547db9c0be1abed5d64101b914cf4.sample"
+path="res://.godot/imported/sfx_hammer_slam.wav-b607543985acbfea2979e91923604aa2.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/sfx_hammer_slam.wav"
-dest_files=["res://.godot/imported/sfx_hammer_slam.wav-541547db9c0be1abed5d64101b914cf4.sample"]
+source_file="res://assets/audio/SFX/sfx_hammer_slam.wav"
+dest_files=["res://.godot/imported/sfx_hammer_slam.wav-b607543985acbfea2979e91923604aa2.sample"]
 
 [params]
 

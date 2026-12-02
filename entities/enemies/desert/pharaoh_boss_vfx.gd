@@ -16,6 +16,7 @@ const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 
 const S1_SAND_GOLD := Color(0.95, 0.78, 0.36, 1.0)
 const S1_TURQUOISE := Color(0.20, 0.92, 0.84, 1.0)
+const S1_HEAL_EMERALD := Color(0.24, 0.98, 0.74, 1.0)
 const S2_SOLAR_CORE := Color(1.0, 0.96, 0.76, 1.0)
 const S2_SOLAR_PLASMA := Color(1.0, 0.44, 0.08, 1.0)
 const S2_CRIMSON := Color(1.0, 0.20, 0.08, 1.0)
@@ -98,11 +99,11 @@ static func build_crescent_sand_wave(is_solar: bool) -> Node3D:
 		"color_core": core_col,
 		"color_edge": edge_col,
 		"alpha_strength": main_alpha,
-		"emission_boost": 2.8 if is_solar else 2.2,
+		"emission_boost": 3.2 if is_solar else 2.6,
 		"scroll_speed": Vector2(4.4, 0.45) if is_solar else Vector2(3.4, 0.35),
 		"noise_scale": Vector2(2.4, 6.8),
 		"threshold": 0.08,
-		"feather": 0.22,
+		"feather": 0.18,
 		"edge_fade_u": Vector2(0.03, 0.16),
 		"edge_fade_v": Vector2(0.08, 0.08),
 		"flutter_amp": 0.045,
@@ -121,11 +122,11 @@ static func build_crescent_sand_wave(is_solar: bool) -> Node3D:
 		"color_core": Color(1.0, 1.0, 0.94, 1.0),
 		"color_edge": core_col,
 		"alpha_strength": crest_alpha,
-		"emission_boost": 3.4 if is_solar else 2.8,
+		"emission_boost": 3.6 if is_solar else 3.0,
 		"scroll_speed": Vector2(5.4, 0.25),
 		"noise_scale": Vector2(2.0, 5.5),
-		"threshold": 0.10,
-		"feather": 0.22,
+		"threshold": 0.09,
+		"feather": 0.18,
 		"edge_fade_u": Vector2(0.02, 0.22),
 		"edge_fade_v": Vector2(0.08, 0.08),
 		"flutter_amp": 0.025,
@@ -143,11 +144,11 @@ static func build_crescent_sand_wave(is_solar: bool) -> Node3D:
 		"color_core": Color(1.0, 0.99, 0.90, 1.0),
 		"color_edge": ring_edge,
 		"alpha_strength": ground_alpha,
-		"emission_boost": 2.8 if is_solar else 2.2,
+		"emission_boost": 3.0 if is_solar else 2.4,
 		"scroll_speed": Vector2(4.2, 0.2),
 		"noise_scale": Vector2(2.2, 6.0),
 		"threshold": 0.08,
-		"feather": 0.22,
+		"feather": 0.18,
 		"edge_fade_u": Vector2(0.03, 0.18),
 		"edge_fade_v": Vector2(0.08, 0.08),
 		"flutter_amp": 0.0,
@@ -187,7 +188,251 @@ static func build_crescent_sand_wave(is_solar: bool) -> Node3D:
 	return holder
 
 
-## Hố nứt sàn + sóng xung kích + vương miện chấn động + vòm năng lượng (Slam / Nova / Lunge / Transform)
+## Sóng tròn 360° lan toàn bản đồ (Đợt 3) gồm vành tường sóng 3D, sống sáng đỉnh và vành sàn ImmediateMesh
+static func build_circular_ground_wave(is_solar: bool) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "CircularBossWave"
+
+	var core_col := S2_SOLAR_CORE if is_solar else Color(0.55, 1.0, 0.94, 1.0)
+	var edge_col := Color(1.0, 0.34, 0.06, 1.0) if is_solar else Color(1.0, 0.74, 0.20, 1.0)
+	var ring_edge := S2_CRIMSON if is_solar else Color(1.0, 0.42, 0.12, 1.0)
+
+	var main_alpha := 1.75 if is_solar else 1.60
+	var crest_alpha := 2.10 if is_solar else 1.95
+	var trail_alpha := 1.25
+	var ground_alpha := 1.60 if is_solar else 1.45
+
+	# 1. Thành sóng tròn 3D đứng (CylinderMesh mở 2 đầu)
+	var main_mat := WIND_VFX.create_wind_flow_material({
+		"color_core": core_col,
+		"color_edge": edge_col,
+		"alpha_strength": main_alpha,
+		"emission_boost": 3.0 if is_solar else 2.5,
+		"scroll_speed": Vector2(1.4, -1.8),
+		"noise_scale": Vector2(22.0, 2.2),
+		"threshold": 0.10,
+		"feather": 0.22,
+		"edge_fade_u": Vector2.ZERO,
+		"edge_fade_v": Vector2(0.10, 0.16),
+		"flutter_amp": 0.0,
+	})
+	var main_cyl := CylinderMesh.new()
+	main_cyl.top_radius = 1.0
+	main_cyl.bottom_radius = 1.0
+	main_cyl.height = 0.72
+	main_cyl.radial_segments = 64
+	main_cyl.rings = 2
+	main_cyl.cap_top = false
+	main_cyl.cap_bottom = false
+	var wave_wall := MeshInstance3D.new()
+	wave_wall.name = "WaveWall"
+	wave_wall.mesh = main_cyl
+	wave_wall.material_override = main_mat
+	wave_wall.position = Vector3(0.0, 0.36, 0.0)
+	wave_wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(wave_wall)
+
+	# 2. Sống năng lượng sáng chói trên đỉnh sóng (~0.68..0.80m) báo độ cao cần nhảy qua
+	var crest_mat := WIND_VFX.create_wind_flow_material({
+		"color_core": Color(1.0, 1.0, 0.94, 1.0),
+		"color_edge": core_col,
+		"alpha_strength": crest_alpha,
+		"emission_boost": 3.6 if is_solar else 3.0,
+		"scroll_speed": Vector2(-2.2, 0.4),
+		"noise_scale": Vector2(26.0, 1.8),
+		"threshold": 0.08,
+		"feather": 0.20,
+		"edge_fade_u": Vector2.ZERO,
+		"edge_fade_v": Vector2(0.14, 0.14),
+		"flutter_amp": 0.0,
+	})
+	var crest_cyl := CylinderMesh.new()
+	crest_cyl.top_radius = 1.0
+	crest_cyl.bottom_radius = 1.0
+	crest_cyl.height = 0.24
+	crest_cyl.radial_segments = 64
+	crest_cyl.rings = 1
+	crest_cyl.cap_top = false
+	crest_cyl.cap_bottom = false
+	var wave_crest := MeshInstance3D.new()
+	wave_crest.name = "WaveEnergyCrest"
+	wave_crest.mesh = crest_cyl
+	wave_crest.material_override = crest_mat
+	wave_crest.position = Vector3(0.0, 0.68, 0.0)
+	wave_crest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(wave_crest)
+
+	# 3. Lớp sóng đuôi bên trong tạo bề dày 3D không bị giãn khi lan xa
+	var trail_mat := WIND_VFX.create_wind_flow_material({
+		"color_core": core_col,
+		"color_edge": ring_edge,
+		"alpha_strength": trail_alpha,
+		"emission_boost": 2.3,
+		"scroll_speed": Vector2(-1.6, -1.2),
+		"noise_scale": Vector2(18.0, 2.0),
+		"threshold": 0.12,
+		"feather": 0.22,
+		"edge_fade_u": Vector2.ZERO,
+		"edge_fade_v": Vector2(0.12, 0.20),
+		"flutter_amp": 0.0,
+	})
+	var trail_cyl := CylinderMesh.new()
+	trail_cyl.top_radius = 1.0
+	trail_cyl.bottom_radius = 1.0
+	trail_cyl.height = 0.42
+	trail_cyl.radial_segments = 64
+	trail_cyl.rings = 1
+	trail_cyl.cap_top = false
+	trail_cyl.cap_bottom = false
+	var wave_trail := MeshInstance3D.new()
+	wave_trail.name = "WaveTrailWall"
+	wave_trail.mesh = trail_cyl
+	wave_trail.material_override = trail_mat
+	wave_trail.position = Vector3(0.0, 0.21, 0.0)
+	wave_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(wave_trail)
+
+	# 4. Vành sáng sát mặt sàn khớp chính xác độ dày hitbox (ImmediateMesh)
+	var ground_mat := WIND_VFX.create_wind_flow_material({
+		"color_core": Color(1.0, 0.99, 0.90, 1.0),
+		"color_edge": ring_edge,
+		"alpha_strength": ground_alpha,
+		"emission_boost": 3.0 if is_solar else 2.5,
+		"scroll_speed": Vector2(3.2, 0.4),
+		"noise_scale": Vector2(2.2, 24.0),
+		"threshold": 0.08,
+		"feather": 0.20,
+		"edge_fade_u": Vector2(0.16, 0.22),
+		"edge_fade_v": Vector2.ZERO,
+		"flutter_amp": 0.0,
+	})
+	var ground_mesh := ImmediateMesh.new()
+	var ground_ring := MeshInstance3D.new()
+	ground_ring.name = "GroundRing"
+	ground_ring.mesh = ground_mesh
+	ground_ring.material_override = ground_mat
+	ground_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(ground_ring)
+
+	holder.set_meta("wave_wall", wave_wall)
+	holder.set_meta("wave_crest", wave_crest)
+	holder.set_meta("wave_trail", wave_trail)
+	holder.set_meta("ground_mesh", ground_mesh)
+	holder.set_meta("main_mat", main_mat)
+	holder.set_meta("crest_mat", crest_mat)
+	holder.set_meta("trail_mat", trail_mat)
+	holder.set_meta("ground_mat", ground_mat)
+	holder.set_meta("main_alpha", main_alpha)
+	holder.set_meta("crest_alpha", crest_alpha)
+	holder.set_meta("trail_alpha", trail_alpha)
+	holder.set_meta("ground_alpha", ground_alpha)
+
+	update_circular_ground_wave(holder, 1.6, 0.80, 1.0)
+	return holder
+
+
+## Cập nhật bán kính & độ mờ của sóng tròn 360° mỗi khung hình (giữ UV.y trong [0..1] cho wind_flow)
+static func update_circular_ground_wave(wave: Node3D, cur_radius: float, half_width: float, fade: float) -> void:
+	if wave == null or not is_instance_valid(wave):
+		return
+	var wave_wall := wave.get_meta("wave_wall", null) as MeshInstance3D
+	var wave_crest := wave.get_meta("wave_crest", null) as MeshInstance3D
+	var wave_trail := wave.get_meta("wave_trail", null) as MeshInstance3D
+	var ground_mesh := wave.get_meta("ground_mesh", null) as ImmediateMesh
+	var main_mat := wave.get_meta("main_mat", null) as ShaderMaterial
+	var crest_mat := wave.get_meta("crest_mat", null) as ShaderMaterial
+	var trail_mat := wave.get_meta("trail_mat", null) as ShaderMaterial
+	var ground_mat := wave.get_meta("ground_mat", null) as ShaderMaterial
+
+	var r_main := maxf(cur_radius, 0.25)
+	var r_trail := maxf(cur_radius - half_width * 0.8, 0.25)
+	if wave_wall != null and is_instance_valid(wave_wall):
+		wave_wall.scale = Vector3(r_main, 1.0, r_main)
+	if wave_crest != null and is_instance_valid(wave_crest):
+		wave_crest.scale = Vector3(r_main, 1.0, r_main)
+	if wave_trail != null and is_instance_valid(wave_trail):
+		wave_trail.scale = Vector3(r_trail, 1.0, r_trail)
+
+	if ground_mesh != null:
+		var r_out := cur_radius + half_width
+		var r_in := maxf(cur_radius - half_width, 0.15)
+		var segs := 64
+		ground_mesh.clear_surfaces()
+		ground_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for s in range(segs + 1):
+			var t := float(s) / float(segs)
+			var ang := t * TAU
+			var cx := cos(ang)
+			var sz := sin(ang)
+			ground_mesh.surface_set_normal(Vector3.UP)
+			ground_mesh.surface_set_color(Color.WHITE)
+			ground_mesh.surface_set_uv(Vector2(0.0, t))
+			ground_mesh.surface_add_vertex(Vector3(cx * r_out, 0.05, sz * r_out))
+			ground_mesh.surface_set_normal(Vector3.UP)
+			ground_mesh.surface_set_color(Color.WHITE)
+			ground_mesh.surface_set_uv(Vector2(1.0, t))
+			ground_mesh.surface_add_vertex(Vector3(cx * r_in, 0.05, sz * r_in))
+		ground_mesh.surface_end()
+
+	if main_mat != null:
+		main_mat.set_shader_parameter("alpha_strength", float(wave.get_meta("main_alpha", 1.40)) * fade)
+	if crest_mat != null:
+		crest_mat.set_shader_parameter("alpha_strength", float(wave.get_meta("crest_alpha", 1.70)) * fade)
+	if trail_mat != null:
+		trail_mat.set_shader_parameter("alpha_strength", float(wave.get_meta("trail_alpha", 1.05)) * fade)
+	if ground_mat != null:
+		ground_mat.set_shader_parameter("alpha_strength", float(wave.get_meta("ground_alpha", 1.25)) * fade)
+
+
+## Dựng nhóm dải lụa năng lượng xoắn ốc 3D quấn quanh thân lốc cát / cột lửa
+static func _build_helical_ribbons(
+	height: float,
+	r_bottom: float,
+	r_top: float,
+	turns: float,
+	ribbon_count: int,
+	half_width: float,
+	core_col: Color,
+	edge_col: Color,
+	is_solar: bool
+) -> Node3D:
+	var group := Node3D.new()
+	group.name = "HelicalRibbons"
+	var ribbon_mat := WIND_VFX.create_wind_flow_material({
+		"color_core": Color(1.0, 1.0, 0.94, 1.0),
+		"color_edge": core_col.lerp(edge_col, 0.35),
+		"alpha_strength": 1.65 if is_solar else 1.50,
+		"emission_boost": 3.0 if is_solar else 2.4,
+		"scroll_speed": Vector2(-5.5, 0.3),
+		"noise_scale": Vector2(2.6, 5.5),
+		"threshold": 0.08,
+		"feather": 0.22,
+		"edge_fade_u": Vector2(0.08, 0.12),
+		"edge_fade_v": Vector2(0.08, 0.08),
+		"flutter_amp": 0.03,
+	})
+	var segs := 24
+	for ri in range(maxi(ribbon_count, 1)):
+		var base_ang := TAU * float(ri) / float(maxi(ribbon_count, 1))
+		var pts := PackedVector3Array()
+		var widths := PackedFloat32Array()
+		for si in range(segs):
+			var v := float(si) / float(segs - 1)
+			var y := lerpf(0.15, height * 0.92, v)
+			var r := lerpf(r_bottom, r_top, pow(v, 1.2))
+			var ang := base_ang + v * TAU * turns
+			pts.append(Vector3(cos(ang) * r, y, sin(ang) * r))
+			widths.append(half_width * lerpf(0.7, 1.15, sin(v * PI)))
+		var mi := MeshInstance3D.new()
+		mi.mesh = WIND_VFX.build_ribbon_mesh(pts, widths, PackedVector3Array(), true)
+		mi.material_override = ribbon_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		group.add_child(mi)
+	group.set_meta("ribbon_mat", ribbon_mat)
+	return group
+
+
+## Hố nứt sàn + sóng xung kích kép + vương miện chấn động + vòm năng lượng (Slam / Nova / Lunge / Transform)
 static func spawn_slam_or_nova_impact(
 	host: Node,
 	pos: Vector3,
@@ -203,7 +448,7 @@ static func spawn_slam_or_nova_impact(
 	var core_col := S2_SOLAR_CORE if is_solar else S1_TURQUOISE
 	var edge_col := (S2_CRIMSON if is_outer_ring else S2_SOLAR_PLASMA) if is_solar else S1_SAND_GOLD
 
-	# 1. Đĩa nứt sàn sa thạch phát sáng (ground_crater.gdshader)
+	# 1. Đĩa nứt sàn sa thạch phát sáng rõ rệt (ground_crater.gdshader)
 	var crater_mi := MeshInstance3D.new()
 	var pl := PlaneMesh.new()
 	pl.size = Vector2(radius * 2.1, radius * 2.1)
@@ -212,53 +457,73 @@ static func spawn_slam_or_nova_impact(
 	crater_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var crater_mat := ShaderMaterial.new()
 	crater_mat.shader = CRATER_SHADER
-	crater_mat.set_shader_parameter("depth_strength", 0.55 if not is_outer_ring else 0.35)
-	crater_mat.set_shader_parameter("crack_reach", 0.88)
+	crater_mat.set_shader_parameter("depth_strength", 0.85 if not is_outer_ring else 0.58)
+	crater_mat.set_shader_parameter("crack_reach", 0.90)
 	crater_mat.set_shader_parameter("crack_arms", 10.0 if is_solar else 8.0)
-	crater_mat.set_shader_parameter("crack_width", 0.036)
+	crater_mat.set_shader_parameter("crack_width", 0.048)
 	crater_mat.set_shader_parameter("glow_color", edge_col)
 	crater_mat.set_shader_parameter("lava_core_color", core_col)
 	crater_mat.set_shader_parameter("lava_hot_color", edge_col)
-	crater_mat.set_shader_parameter("glow_strength", 1.55 if is_solar else 1.15)
-	crater_mat.set_shader_parameter("lava_amount", 0.55 if is_solar else 0.25)
+	crater_mat.set_shader_parameter("glow_strength", 2.2 if is_solar else 1.75)
+	crater_mat.set_shader_parameter("lava_amount", 0.78 if is_solar else 0.48)
 	crater_mat.set_shader_parameter("fade_alpha", 1.0)
 	crater_mat.set_shader_parameter("seed", fmod(absf(pos.x * 1.7 + pos.z * 2.3), 19.0) + 1.1)
 	crater_mi.material_override = crater_mat
 	vfx.add_child(crater_mi)
 
-	# 2. Vòng sóng xung kích mặt sàn (wind_ground_ring.gdshader)
+	# 2. Vòng sóng xung kích chính mặt sàn (wind_ground_ring.gdshader)
 	var ring_mi := make_ground_ring_mesh(radius * 1.12, {
 		"color_core": core_col,
 		"color_edge": edge_col,
-		"alpha_strength": 1.05,
-		"emission_boost": 2.4 if is_solar else 1.7,
+		"alpha_strength": 1.75,
+		"emission_boost": 3.2 if is_solar else 2.4,
 		"rot_speed": 4.2,
 		"ring_radius": 0.85,
-		"ring_width": 0.085 if is_outer_ring else 0.065,
+		"ring_width": 0.10 if is_outer_ring else 0.085,
 		"swirl_arms": 8.0,
 		"swirl_twist": 2.4,
 		"inward_scroll": -3.4,
-		"inner_mist": 0.32,
+		"inner_mist": 0.42,
 	})
 	ring_mi.position.y = 0.04
 	ring_mi.scale = Vector3(0.32, 1.0, 0.32)
 	vfx.add_child(ring_mi)
 	var ring_mat := ring_mi.material_override as ShaderMaterial
 
-	# 3. Vương miện chấn động 3D (phễu ngược bung lên không trung)
+	# 2b. Vòng sóng xung kích thứ hai sáng rực đuổi theo tạo hiệu ứng sóng kép
+	var ring2_mi := make_ground_ring_mesh(radius * 1.12, {
+		"color_core": Color(1.0, 1.0, 0.94, 1.0),
+		"color_edge": core_col,
+		"alpha_strength": 1.55,
+		"emission_boost": 3.4,
+		"rot_speed": -5.2,
+		"ring_radius": 0.86,
+		"ring_width": 0.055,
+		"swirl_arms": 6.0,
+		"swirl_twist": 1.8,
+		"inward_scroll": -4.0,
+		"inner_mist": 0.22,
+	})
+	ring2_mi.position.y = 0.05
+	ring2_mi.scale = Vector3(0.18, 1.0, 0.18)
+	vfx.add_child(ring2_mi)
+	var ring2_mat := ring2_mi.material_override as ShaderMaterial
+
+	# 3. Vương miện chấn động 3D (hiện trọn 360° nhờ edge_fade_u = ZERO)
 	var crown_mat := WIND_VFX.create_wind_flow_material({
 		"color_core": core_col,
 		"color_edge": edge_col,
-		"alpha_strength": 0.92,
-		"emission_boost": 2.2 if is_solar else 1.5,
-		"scroll_speed": Vector2(0.35, -2.8),
-		"noise_scale": Vector2(5.0, 2.2),
-		"threshold": 0.20,
-		"edge_fade_u": Vector2(0.08, 0.32),
-		"edge_fade_v": Vector2(0.05, 0.05),
+		"alpha_strength": 1.55,
+		"emission_boost": 2.8 if is_solar else 2.2,
+		"scroll_speed": Vector2(0.35, -3.2),
+		"noise_scale": Vector2(6.0, 2.2),
+		"threshold": 0.10,
+		"feather": 0.24,
+		"edge_fade_u": Vector2.ZERO,
+		"edge_fade_v": Vector2(0.06, 0.24),
 	})
 	var crown_mi := MeshInstance3D.new()
-	crown_mi.mesh = WIND_VFX.build_vortex_funnel_mesh(1.55, radius * 0.45, radius * 0.95, 1.1, 28, 8, 0.4, 0.06)
+	crown_mi.mesh = WIND_VFX.build_vortex_funnel_mesh(2.2, radius * 0.45, radius * 0.95, 1.1, 28, 8, 0.4, 0.06)
 	crown_mi.material_override = crown_mat
 	crown_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	crown_mi.scale = Vector3(0.45, 0.35, 0.45)
@@ -272,35 +537,46 @@ static func spawn_slam_or_nova_impact(
 	sm.radial_segments = 20
 	sm.rings = 10
 	dome_mi.mesh = sm
-	var dome_mat := make_dome_material(edge_col, core_col, 0.85)
+	var dome_mat := make_dome_material(edge_col, core_col, 1.25)
 	dome_mi.material_override = dome_mat
 	dome_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dome_mi.scale = Vector3.ONE * 0.25
 	vfx.add_child(dome_mi)
 
-	# 5. Đá vụn / tia lửa bắn tung
-	spawn_spark_burst(vfx, Vector3(0.0, 0.35, 0.0), edge_col, core_col, 10, radius * 0.65, 2.8, 0.55)
+	# 5. Đèn chớp tức thời rọi sáng vùng va chạm
+	var flash_light := OmniLight3D.new()
+	flash_light.position = Vector3(0.0, 1.8, 0.0)
+	flash_light.light_color = core_col
+	flash_light.omni_range = radius * 2.2
+	flash_light.light_energy = 5.5 if is_solar else 4.0
+	vfx.add_child(flash_light)
+
+	# 6. Đá vụn / tia lửa bắn tung
+	spawn_spark_burst(vfx, Vector3(0.0, 0.35, 0.0), edge_col, core_col, 18, radius * 0.72, 3.2, 0.62)
 
 	var tw := vfx.create_tween()
 	tw.tween_method(func(u: float) -> void:
 		if not is_instance_valid(vfx):
 			return
 		var ease_u := 1.0 - pow(1.0 - u, 2.4)
-		ring_mi.scale = Vector3.ONE * lerpf(0.32, 1.12, ease_u)
-		ring_mi.scale.y = 1.0
-		crown_mi.scale = Vector3(lerpf(0.45, 1.05, ease_u), lerpf(0.35, 1.15, sin(u * PI * 0.75)), lerpf(0.45, 1.05, ease_u))
-		dome_mi.scale = Vector3.ONE * lerpf(0.25, 1.18, ease_u)
-		var fade := 1.0 - smoothstep_f(0.45, 1.0, u)
-		ring_mat.set_shader_parameter("alpha_strength", 1.05 * fade)
-		crown_mat.set_shader_parameter("alpha_strength", 0.92 * fade)
-		dome_mat.set_shader_parameter("fade_alpha", 0.85 * (1.0 - u))
-		crater_mat.set_shader_parameter("fade_alpha", 1.0 - smoothstep_f(0.55, 1.0, u))
-	, 0.0, 1.0, 0.68)
+		var ease_u2 := 1.0 - pow(1.0 - clampf((u - 0.12) / 0.88, 0.0, 1.0), 2.1)
+		ring_mi.scale = Vector3(lerpf(0.32, 1.12, ease_u), 1.0, lerpf(0.32, 1.12, ease_u))
+		ring2_mi.scale = Vector3(lerpf(0.18, 1.05, ease_u2), 1.0, lerpf(0.18, 1.05, ease_u2))
+		crown_mi.scale = Vector3(lerpf(0.45, 1.05, ease_u), lerpf(0.35, 1.20, sin(u * PI * 0.75)), lerpf(0.45, 1.05, ease_u))
+		dome_mi.scale = Vector3.ONE * lerpf(0.25, 1.22, ease_u)
+		var fade := 1.0 - smoothstep_f(0.52, 1.0, u)
+		ring_mat.set_shader_parameter("alpha_strength", 1.75 * fade)
+		ring2_mat.set_shader_parameter("alpha_strength", 1.55 * (1.0 - smoothstep_f(0.45, 0.95, u)))
+		crown_mat.set_shader_parameter("alpha_strength", 1.55 * fade)
+		dome_mat.set_shader_parameter("fade_alpha", 1.25 * (1.0 - smoothstep_f(0.0, 0.68, u)))
+		crater_mat.set_shader_parameter("fade_alpha", 1.0 - smoothstep_f(0.62, 1.0, u))
+		flash_light.light_energy = (5.5 if is_solar else 4.0) * (1.0 - clampf(u / 0.44, 0.0, 1.0))
+	, 0.0, 1.0, 0.95)
 	tw.tween_callback(vfx.queue_free)
 	return vfx
 
 
-## Ấn ký xoáy tụ lực trên sàn -> Phun cột cát / cột lửa mặt trời đa lớp mọc thẳng lên
+## Ấn ký xoáy tụ lực rõ ranh giới -> Phun lốc cát / cột lửa mặt trời 5 lớp sắc nét
 static func spawn_erupting_pillar_vfx(
 	host: Node,
 	pos: Vector3,
@@ -317,44 +593,90 @@ static func spawn_erupting_pillar_vfx(
 	var core_col := S2_SOLAR_CORE if is_solar else S1_TURQUOISE
 	var edge_col := S2_SOLAR_PLASMA if is_solar else S1_SAND_GOLD
 
-	var rune_ring := make_ground_ring_mesh(radius * 1.15, {
+	# 1. Viền ranh giới cố định tại đúng bán kính gây sát thương (không dùng pulse_repeat để viền ngoài luôn sắc nét)
+	var rune_ring := make_ground_ring_mesh(radius * 1.05, {
 		"color_core": core_col,
 		"color_edge": edge_col,
-		"alpha_strength": 0.92,
-		"emission_boost": 2.0,
+		"alpha_strength": 1.45,
+		"emission_boost": 2.8 if is_solar else 2.2,
 		"rot_speed": 4.8 if is_solar else 3.2,
-		"ring_radius": 0.86,
-		"ring_width": 0.08,
+		"ring_radius": 0.90,
+		"ring_width": 0.085,
 		"swirl_arms": 6.0,
 		"swirl_twist": 4.5,
 		"inward_scroll": 2.2,
-		"inner_mist": 0.42,
-		"pulse_repeat": 2.0,
-		"pulse_speed": 2.4,
+		"inner_mist": 0.28,
 	})
-	rune_ring.scale = Vector3(0.35, 1.0, 0.35)
 	marker.add_child(rune_ring)
-
 	var ring_mat := rune_ring.material_override as ShaderMaterial
+
+	# 2. Vòng nạp bên trong lớn dần chạm viền ngoài khi đúng thời điểm phun
+	var charge_fill := make_ground_ring_mesh(radius * 1.02, {
+		"color_core": Color(1.0, 1.0, 0.94, 1.0),
+		"color_edge": core_col,
+		"alpha_strength": 1.15,
+		"emission_boost": 2.4,
+		"rot_speed": -5.0,
+		"ring_radius": 0.86,
+		"ring_width": 0.12,
+		"swirl_arms": 6.0,
+		"swirl_twist": 3.5,
+		"inward_scroll": -2.4,
+		"inner_mist": 0.52,
+	})
+	charge_fill.position.y = 0.02
+	charge_fill.scale = Vector3(0.15, 1.0, 0.15)
+	marker.add_child(charge_fill)
+
+	var fade_refs: Dictionary = {"mats": [], "crater_mat": null}
+
 	var tw := marker.create_tween()
-	tw.tween_property(rune_ring, "scale", Vector3(1.0, 1.0, 1.0), maxf(delay, 0.05)).set_ease(Tween.EASE_OUT)
+	tw.tween_property(charge_fill, "scale", Vector3.ONE, maxf(delay, 0.05)).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func() -> void:
 		if not is_instance_valid(marker) or not marker.is_inside_tree():
 			return
-		# Phễu lõi sáng chói phun thẳng lên
+		if is_instance_valid(charge_fill):
+			charge_fill.visible = false
+
+		# Đĩa nứt sàn tại chân cột lốc
+		var crater_mi := MeshInstance3D.new()
+		var cpl := PlaneMesh.new()
+		cpl.size = Vector2(radius * 2.0, radius * 2.0)
+		crater_mi.mesh = cpl
+		crater_mi.position.y = 0.01
+		crater_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var crater_mat := ShaderMaterial.new()
+		crater_mat.shader = CRATER_SHADER
+		crater_mat.set_shader_parameter("depth_strength", 0.65)
+		crater_mat.set_shader_parameter("crack_reach", 0.88)
+		crater_mat.set_shader_parameter("crack_arms", 8.0)
+		crater_mat.set_shader_parameter("crack_width", 0.042)
+		crater_mat.set_shader_parameter("glow_color", edge_col)
+		crater_mat.set_shader_parameter("lava_core_color", core_col)
+		crater_mat.set_shader_parameter("lava_hot_color", edge_col)
+		crater_mat.set_shader_parameter("glow_strength", 1.8)
+		crater_mat.set_shader_parameter("lava_amount", 0.65 if is_solar else 0.35)
+		crater_mat.set_shader_parameter("fade_alpha", 1.0)
+		crater_mat.set_shader_parameter("seed", fmod(absf(pos.x * 2.1 + pos.z * 1.3), 19.0) + 2.3)
+		crater_mi.material_override = crater_mat
+		marker.add_child(crater_mi)
+		fade_refs["crater_mat"] = crater_mat
+
+		# Phễu lõi sáng chói phun thẳng lên (edge_fade_u = ZERO để hiển thị đủ 360°)
 		var inner_mat := WIND_VFX.create_wind_flow_material({
 			"color_core": Color(1.0, 0.99, 0.92, 1.0),
 			"color_edge": core_col,
-			"alpha_strength": 1.15,
-			"emission_boost": 2.8,
+			"alpha_strength": 1.70,
+			"emission_boost": 3.4 if is_solar else 2.8,
 			"scroll_speed": Vector2(2.8, -3.5),
 			"noise_scale": Vector2(3.5, 4.5),
-			"threshold": 0.22,
-			"edge_fade_u": Vector2(0.04, 0.04),
-			"edge_fade_v": Vector2(0.08, 0.16),
+			"threshold": 0.09,
+			"feather": 0.22,
+			"edge_fade_u": Vector2.ZERO,
+			"edge_fade_v": Vector2(0.06, 0.16),
 		})
 		var inner_funnel := MeshInstance3D.new()
-		inner_funnel.mesh = WIND_VFX.build_vortex_funnel_mesh(6.4, radius * 0.48, radius * 0.72, 1.15, 24, 10, 1.4, 0.05)
+		inner_funnel.mesh = WIND_VFX.build_vortex_funnel_mesh(6.8, radius * 0.42, radius * 0.78, 1.15, 28, 12, 1.4, 0.05)
 		inner_funnel.material_override = inner_mat
 		inner_funnel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		marker.add_child(inner_funnel)
@@ -363,40 +685,81 @@ static func spawn_erupting_pillar_vfx(
 		var outer_mat := WIND_VFX.create_wind_flow_material({
 			"color_core": core_col,
 			"color_edge": edge_col,
-			"alpha_strength": 0.88,
-			"emission_boost": 1.9,
+			"alpha_strength": 1.45,
+			"emission_boost": 2.4 if is_solar else 2.0,
 			"scroll_speed": Vector2(-3.4, -2.4),
 			"noise_scale": Vector2(3.0, 3.8),
-			"threshold": 0.24,
-			"feather": 0.48,
-			"edge_fade_u": Vector2(0.03, 0.03),
-			"edge_fade_v": Vector2(0.10, 0.22),
-			"flutter_amp": 0.065,
+			"threshold": 0.11,
+			"feather": 0.26,
+			"edge_fade_u": Vector2.ZERO,
+			"edge_fade_v": Vector2(0.08, 0.20),
+			"flutter_amp": 0.045,
 		})
 		var outer_funnel := MeshInstance3D.new()
-		outer_funnel.mesh = WIND_VFX.build_vortex_funnel_mesh(6.8, radius * 0.72, radius * 1.15, 1.35, 28, 12, 1.7, 0.09)
+		outer_funnel.mesh = WIND_VFX.build_vortex_funnel_mesh(7.2, radius * 0.68, radius * 1.28, 1.35, 32, 14, 1.7, 0.08)
 		outer_funnel.material_override = outer_mat
 		outer_funnel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		marker.add_child(outer_funnel)
 
+		# Cổ phễu đáy ôm sát sàn tạo chân lốc chắc chắn
+		var base_mat := WIND_VFX.create_wind_flow_material({
+			"color_core": core_col,
+			"color_edge": edge_col,
+			"alpha_strength": 1.50,
+			"emission_boost": 2.4,
+			"scroll_speed": Vector2(-4.2, -1.6),
+			"noise_scale": Vector2(3.4, 2.8),
+			"threshold": 0.10,
+			"feather": 0.24,
+			"edge_fade_u": Vector2.ZERO,
+			"edge_fade_v": Vector2(0.08, 0.28),
+		})
+		var base_collar := MeshInstance3D.new()
+		base_collar.mesh = WIND_VFX.build_vortex_funnel_mesh(1.15, radius * 0.55, radius * 1.35, 0.72, 28, 6, 1.2, 0.05)
+		base_collar.material_override = base_mat
+		base_collar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		marker.add_child(base_collar)
+
+		# 3 dải lụa năng lượng xoắn ốc 3D nổi bật
+		var ribbons := _build_helical_ribbons(6.6, radius * 0.52, radius * 1.22, 1.85, 3, 0.28, core_col, edge_col, is_solar)
+		marker.add_child(ribbons)
+		var ribbon_mat := ribbons.get_meta("ribbon_mat", null) as ShaderMaterial
+
+		fade_refs["mats"] = [
+			[inner_mat, 1.70],
+			[outer_mat, 1.45],
+			[base_mat, 1.50],
+			[ribbon_mat, 1.65 if is_solar else 1.50],
+		]
+
 		inner_funnel.scale = Vector3(1.0, 0.15, 1.0)
 		outer_funnel.scale = Vector3(1.0, 0.15, 1.0)
+		ribbons.scale = Vector3(1.0, 0.15, 1.0)
 		var pop := marker.create_tween().set_parallel()
 		pop.tween_property(inner_funnel, "scale:y", 1.0, 0.14).set_ease(Tween.EASE_OUT)
 		pop.tween_property(outer_funnel, "scale:y", 1.0, 0.16).set_ease(Tween.EASE_OUT)
-		pop.tween_property(outer_funnel, "rotation:y", PI * 1.6, 0.50)
+		pop.tween_property(ribbons, "scale:y", 1.0, 0.16).set_ease(Tween.EASE_OUT)
+		pop.tween_property(outer_funnel, "rotation:y", PI * 1.8, 0.62)
+		pop.tween_property(ribbons, "rotation:y", -PI * 2.2, 0.62)
 
-		spawn_spark_burst(marker, Vector3(0.0, 1.2, 0.0), edge_col, core_col, 8, radius * 0.9, 4.2, 0.42)
+		spawn_spark_burst(marker, Vector3(0.0, 1.4, 0.0), edge_col, core_col, 14, radius * 1.05, 4.8, 0.52)
 		if on_erupt.is_valid():
 			on_erupt.call()
 	)
-	tw.tween_interval(0.36)
+	tw.tween_interval(0.56)
 	tw.tween_method(func(a: float) -> void:
 		if ring_mat != null:
-			ring_mat.set_shader_parameter("alpha_strength", 0.92 * a)
+			ring_mat.set_shader_parameter("alpha_strength", 1.45 * a)
+		var c_mat := fade_refs.get("crater_mat", null) as ShaderMaterial
+		if c_mat != null:
+			c_mat.set_shader_parameter("fade_alpha", a)
+		for pair in fade_refs.get("mats", []):
+			var m := pair[0] as ShaderMaterial
+			if m != null:
+				m.set_shader_parameter("alpha_strength", float(pair[1]) * a)
 		if is_instance_valid(marker):
-			marker.scale = Vector3(lerpf(1.0, 0.2, 1.0 - a), lerpf(1.0, 1.25, 1.0 - a), lerpf(1.0, 0.2, 1.0 - a))
-	, 1.0, 0.0, 0.22)
+			marker.scale = Vector3(lerpf(1.0, 0.25, 1.0 - a), lerpf(1.0, 1.22, 1.0 - a), lerpf(1.0, 0.25, 1.0 - a))
+	, 1.0, 0.0, 0.26)
 	tw.tween_callback(marker.queue_free)
 	return marker
 
@@ -414,12 +777,14 @@ static func spawn_blink_vortex(host: Node, pos: Vector3, is_solar: bool) -> Node
 	var fmat := WIND_VFX.create_wind_flow_material({
 		"color_core": core_col,
 		"color_edge": edge_col,
-		"alpha_strength": 0.96,
-		"emission_boost": 2.2,
+		"alpha_strength": 1.55,
+		"emission_boost": 2.8,
 		"scroll_speed": Vector2(4.2, -3.2),
 		"noise_scale": Vector2(3.0, 3.6),
-		"threshold": 0.22,
-		"edge_fade_v": Vector2(0.12, 0.24),
+		"threshold": 0.10,
+		"feather": 0.24,
+		"edge_fade_u": Vector2.ZERO,
+		"edge_fade_v": Vector2(0.08, 0.20),
 	})
 	var funnel := MeshInstance3D.new()
 	funnel.mesh = WIND_VFX.build_vortex_funnel_mesh(4.2, 0.55, 1.85, 1.25, 24, 10, 1.6, 0.07)
@@ -427,17 +792,36 @@ static func spawn_blink_vortex(host: Node, pos: Vector3, is_solar: bool) -> Node
 	funnel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vfx.add_child(funnel)
 
+	var imat := WIND_VFX.create_wind_flow_material({
+		"color_core": Color(1.0, 1.0, 0.94, 1.0),
+		"color_edge": core_col,
+		"alpha_strength": 1.75,
+		"emission_boost": 3.4,
+		"scroll_speed": Vector2(-5.0, -3.6),
+		"noise_scale": Vector2(3.4, 4.2),
+		"threshold": 0.09,
+		"feather": 0.22,
+		"edge_fade_u": Vector2.ZERO,
+		"edge_fade_v": Vector2(0.08, 0.18),
+	})
+	var inner_funnel := MeshInstance3D.new()
+	inner_funnel.mesh = WIND_VFX.build_vortex_funnel_mesh(4.0, 0.28, 1.15, 1.15, 22, 8, 1.9, 0.04)
+	inner_funnel.material_override = imat
+	inner_funnel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vfx.add_child(inner_funnel)
+
 	var ring := make_ground_ring_mesh(2.4, {
 		"color_core": core_col,
 		"color_edge": edge_col,
-		"alpha_strength": 0.90,
-		"emission_boost": 2.0,
+		"alpha_strength": 1.45,
+		"emission_boost": 2.6,
 		"rot_speed": 6.0,
 		"swirl_arms": 6.0,
 		"inward_scroll": -2.8,
 	})
 	vfx.add_child(ring)
-	spawn_spark_burst(vfx, Vector3(0.0, 1.5, 0.0), edge_col, core_col, 10, 1.8, 3.4, 0.42)
+	var ring_mat := ring.material_override as ShaderMaterial
+	spawn_spark_burst(vfx, Vector3(0.0, 1.5, 0.0), edge_col, core_col, 14, 2.1, 3.8, 0.45)
 
 	var tw := vfx.create_tween()
 	tw.tween_method(func(u: float) -> void:
@@ -445,8 +829,13 @@ static func spawn_blink_vortex(host: Node, pos: Vector3, is_solar: bool) -> Node
 			return
 		funnel.rotation.y = u * TAU
 		funnel.scale = Vector3(lerpf(1.15, 0.25, u), lerpf(0.85, 1.35, u), lerpf(1.15, 0.25, u))
-		fmat.set_shader_parameter("alpha_strength", 0.96 * (1.0 - u))
-	, 0.0, 1.0, 0.42)
+		inner_funnel.rotation.y = -u * TAU * 1.2
+		inner_funnel.scale = Vector3(lerpf(1.10, 0.20, u), lerpf(0.90, 1.40, u), lerpf(1.10, 0.20, u))
+		fmat.set_shader_parameter("alpha_strength", 1.55 * (1.0 - u))
+		imat.set_shader_parameter("alpha_strength", 1.75 * (1.0 - u))
+		if ring_mat != null:
+			ring_mat.set_shader_parameter("alpha_strength", 1.45 * (1.0 - u))
+	, 0.0, 1.0, 0.45)
 	tw.tween_callback(vfx.queue_free)
 	return vfx
 
@@ -667,6 +1056,161 @@ static func spawn_spark_burst(
 		tw.tween_property(mi, "position", target, life).set_ease(Tween.EASE_OUT)
 		tw.tween_property(mi, "scale", Vector3.ZERO, life).set_delay(life * 0.15)
 		tw.chain().tween_callback(mi.queue_free)
+
+
+## Luồng hạt cát vàng + mảnh đá vụn bay xuôi theo hướng gió Quạt khi 1 mảng trụ bị thổi tan
+static func spawn_sand_blow_burst(
+	host: Node,
+	world_origin: Vector3,
+	wind_dir: Vector3,
+	is_final: bool = false
+) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var holder := Node3D.new()
+	holder.name = "SandBlowBurst"
+	host.add_child(holder)
+	holder.global_position = world_origin
+
+	var dir := Vector3(wind_dir.x, 0.0, wind_dir.z)
+	if dir.length_squared() < 0.001:
+		dir = Vector3(0.8, 0.0, 0.6)
+	dir = dir.normalized()
+	var right := Vector3(-dir.z, 0.0, dir.x)
+
+	var fleck := WIND_VFX.build_diamond_fleck_mesh(0.085, 0.30)
+	var sand_mat := StandardMaterial3D.new()
+	sand_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sand_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sand_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	sand_mat.albedo_color = S1_SAND_GOLD.lerp(S1_TURQUOISE, 0.28)
+
+	var rock_mesh := BoxMesh.new()
+	rock_mesh.size = Vector3(0.13, 0.10, 0.12)
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color(0.74, 0.56, 0.34, 1.0)
+	rock_mat.roughness = 0.92
+
+	var count := 20 if is_final else 13
+	var life := 0.54 if is_final else 0.42
+	for i in range(count):
+		var mi := MeshInstance3D.new()
+		var is_rock := (i % 4 == 0)
+		mi.mesh = rock_mesh if is_rock else fleck
+		mi.material_override = rock_mat if is_rock else sand_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mi)
+
+		var u := fmod(float(i) * 0.618033, 1.0)
+		var v := fmod(float(i) * 0.381966, 1.0)
+		var lat := (u - 0.5) * (2.6 if is_final else 1.7)
+		var start_p := right * (lat * 0.35) + Vector3(0.0, (v - 0.5) * 0.45, 0.0)
+		mi.position = start_p
+
+		var fwd_dist := (2.6 if is_final else 1.9) + u * (2.0 if is_final else 1.4)
+		var up_dist := (0.65 if is_rock else 0.95) + v * (1.35 if is_final else 0.95)
+		var target := start_p + dir * fwd_dist + right * lat + Vector3(0.0, up_dist, 0.0)
+		mi.rotation = Vector3(u * 2.0, atan2(dir.x, dir.z), v * 1.5)
+
+		var tw := mi.create_tween().set_parallel()
+		tw.tween_property(mi, "position", target, life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		if is_rock:
+			tw.tween_property(mi, "rotation", mi.rotation + Vector3(4.0, 3.2, -2.8), life)
+		tw.tween_property(mi, "scale", Vector3.ZERO, life * 0.85).set_delay(life * 0.15)
+
+	var cleanup := holder.create_tween()
+	cleanup.tween_interval(life + 0.04)
+	cleanup.tween_callback(holder.queue_free)
+
+
+## Vòng bụi cát bung ngang sát sàn khi các mảng đá phía trên rơi sập xuống
+static func spawn_stone_drop_dust(host: Node, ground_pos: Vector3) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var holder := Node3D.new()
+	holder.name = "StoneDropDust"
+	host.add_child(holder)
+	holder.global_position = Vector3(ground_pos.x, 0.04, ground_pos.z)
+
+	var ring := make_ground_ring_mesh(1.45, {
+		"color_core": S1_SAND_GOLD,
+		"color_edge": S1_TURQUOISE,
+		"alpha_strength": 1.15,
+		"emission_boost": 1.65,
+		"rot_speed": 2.4,
+		"ring_radius": 0.86,
+		"ring_width": 0.14,
+		"swirl_arms": 6.0,
+		"swirl_twist": 2.0,
+		"inward_scroll": -2.6,
+		"inner_mist": 0.25,
+	})
+	ring.scale = Vector3(0.45, 1.0, 0.45)
+	holder.add_child(ring)
+	var ring_mat := ring.material_override as ShaderMaterial
+
+	spawn_spark_burst(holder, Vector3(0.0, 0.18, 0.0), S1_SAND_GOLD, Color(0.95, 0.86, 0.62, 1.0), 8, 1.35, 0.55, 0.34)
+
+	var tw := holder.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		if not is_instance_valid(holder):
+			return
+		var scl := lerpf(0.45, 1.18, 1.0 - pow(1.0 - u, 2.0))
+		ring.scale = Vector3(scl, 1.0, scl)
+		if ring_mat != null:
+			ring_mat.set_shader_parameter("alpha_strength", 1.15 * (1.0 - u))
+	, 0.0, 1.0, 0.36)
+	tw.tween_callback(holder.queue_free)
+
+
+## Các hạt/thoi ánh sáng hồi máu xanh ngọc lục bảo & vàng cát bốc xoắn quanh Boss khi đang hồi HP
+static func spawn_boss_heal_mote(host: Node, boss_pos: Vector3) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var holder := Node3D.new()
+	holder.name = "BossHealMotes"
+	host.add_child(holder)
+	holder.global_position = boss_pos
+
+	var fleck := WIND_VFX.build_diamond_fleck_mesh(0.095, 0.34)
+	var rng_seed := fmod(float(Time.get_ticks_msec()) * 0.013, TAU)
+	for i in range(3):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_color = S1_HEAL_EMERALD if (i % 2 == 0) else S1_SAND_GOLD
+
+		var mi := MeshInstance3D.new()
+		mi.mesh = fleck
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mi)
+
+		var ang := rng_seed + float(i) * (TAU / 3.0)
+		var r_start := 1.45 + 0.25 * float(i % 2)
+		var r_end := 0.72
+		var y_start := 0.25 + 0.35 * float(i)
+		var y_end := 2.75 + 0.45 * float(i)
+		mi.position = Vector3(cos(ang) * r_start, y_start, sin(ang) * r_start)
+
+		var tw := mi.create_tween()
+		tw.tween_method(func(u: float) -> void:
+			if not is_instance_valid(mi):
+				return
+			var a := ang + u * 1.9
+			var r := lerpf(r_start, r_end, u)
+			var y := lerpf(y_start, y_end, u)
+			mi.position = Vector3(cos(a) * r, y, sin(a) * r)
+			mi.rotation.y = -a
+			var fade := sin(clampf(u, 0.0, 1.0) * PI)
+			mat.albedo_color.a = fade
+			mi.scale = Vector3.ONE * (0.65 + 0.55 * fade)
+		, 0.0, 1.0, 0.62)
+
+	var cleanup := holder.create_tween()
+	cleanup.tween_interval(0.66)
+	cleanup.tween_callback(holder.queue_free)
 
 
 static func smoothstep_f(edge0: float, edge1: float, x: float) -> float:

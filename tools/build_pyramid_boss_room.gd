@@ -24,7 +24,15 @@ const STATUE_SCENE := preload("res://entities/objects/desert/pyramid_statue.tscn
 const TORCH_SCENE := preload("res://entities/objects/desert/pyramid_torch.tscn")
 const BRAZIER_SCENE := preload("res://entities/objects/desert/desert_brazier.tscn")
 const GOLD_CHEST_PATH := "res://entities/objects/chests/gold_chest.tscn"
+const GOLD_CHEST_VISUAL_SCENE := preload("res://assets/models/chests/gold_chest_visual.tscn")
+const S_VAULT_CHEST_REWARD_PATH := "res://components/puzzle/boss_vault_chest_reward.gd"
 const COVER_PILLAR_SCENE := preload("res://entities/objects/desert/pyramid_cover_pillar.tscn")
+const ANUBIS_STATUE_SCENE := preload("res://entities/objects/desert/desert_anubis_statue.tscn")
+const HIEROGLYPH_STELE_SCENE := preload("res://entities/objects/desert/desert_hieroglyph_stele.tscn")
+const POTTERY_GROUP_SCENE := preload("res://entities/objects/desert/desert_pottery_group.tscn")
+const RUIN_RELIEF_SCENE := preload("res://entities/objects/desert/desert_ruin_relief.tscn")
+const WAYMARKER_BANNER_SCENE := preload("res://entities/objects/desert/desert_waymarker_banner.tscn")
+const WEAPON_RACK_SCENE := preload("res://entities/objects/desert/arena_weapon_rack.tscn")
 
 
 func _initialize() -> void:
@@ -157,6 +165,24 @@ func _add_boss_door(
 	_add_mesh_box(door, "GoldFrameMid", Vector3(0.0, 0.0, 0.0), Vector3(0.66, 0.26, 2.74), mat_gold)
 	_add_mesh_box(door, "GoldCenterSeam", Vector3(0.0, 0.0, center_dir * 1.32), Vector3(0.68, 5.08, 0.18), mat_gold)
 	_add_mesh_box(door, "StonePanelInset", Vector3(0.0, 0.0, 0.0), Vector3(0.60, 4.30, 2.15), mat_trim)
+	return door
+
+
+func _add_north_boss_door(
+	parent: Node,
+	door_name: String,
+	pos: Vector3,
+	mat_bronze: Material,
+	mat_gold: Material,
+	mat_trim: Material,
+	center_dir: float
+) -> StaticBody3D:
+	var door_size := Vector3(2.84, 5.2, 0.55)
+	var door := _add_static_box(parent, door_name, pos, door_size, mat_bronze)
+	_add_mesh_box(door, "GoldFrameTop", Vector3(0.0, 2.48, 0.0), Vector3(2.82, 0.24, 0.64), mat_gold)
+	_add_mesh_box(door, "GoldFrameMid", Vector3(0.0, 0.0, 0.0), Vector3(2.74, 0.26, 0.66), mat_gold)
+	_add_mesh_box(door, "GoldCenterSeam", Vector3(center_dir * 1.32, 0.0, 0.0), Vector3(0.18, 5.08, 0.68), mat_gold)
+	_add_mesh_box(door, "StonePanelInset", Vector3(0.0, 0.0, 0.0), Vector3(2.15, 4.30, 0.60), mat_trim)
 	return door
 
 
@@ -332,9 +358,86 @@ func _run() -> void:
 	ring_gold.scale = Vector3(1.0, 0.12, 1.0)
 	arch.add_child(ring_gold)
 
-	# Tường Bắc (z = -21.0, dài 54m, cao 24m) & Tường Đông (x = +31.0, kéo dài tới z = +46.6m, cao 24m + chân vách vực)
-	_add_static_box(arch, "WallNorth", Vector3(5.0, 4.5, -21.0), Vector3(54.0, 9.0, 2.0), mat_wall)
-	_add_static_box(arch, "WallNorthUpper", Vector3(5.0, 16.5, -21.0), Vector3(54.0, 15.0, 2.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	# Tường Bắc (z = -21.0, mở lối đi rộng 6.0m ở x in [2, 8], y in [0, 5.8] dẫn vào Phòng Kho Báu Phía Bắc)
+	_add_static_box(arch, "WallNorthWest", Vector3(-10.0, 4.5, -21.0), Vector3(24.0, 9.0, 2.0), mat_wall)
+	_add_static_box(arch, "WallNorthUpper", Vector3(-10.0, 16.5, -21.0), Vector3(24.0, 15.0, 2.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_add_static_box(arch, "WallNorthEast", Vector3(20.0, 4.5, -21.0), Vector3(24.0, 9.0, 2.0), mat_wall)
+	_add_static_box(arch, "WallNorthEastUpper", Vector3(20.0, 16.5, -21.0), Vector3(24.0, 15.0, 2.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_add_static_box(arch, "WallNorthLintel", Vector3(5.0, 7.4, -21.0), Vector3(6.0, 3.2, 2.0), mat_wall)
+	_add_static_box(arch, "WallNorthLintelUpper", Vector3(5.0, 16.5, -21.0), Vector3(6.0, 15.0, 2.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+	# Cổng Bắc & Cửa Đôi Khóa (đóng kín trước & trong trận Boss, mở khi hạ Boss)
+	var north_arch := PURPLE_GATE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+	north_arch.name = "NorthVaultArch"
+	north_arch.position = Vector3(5.0, 0.0, -20.6)
+	north_arch.rotation.y = 0.0
+	arch.add_child(north_arch)
+
+	var north_doors_grp := Node3D.new()
+	north_doors_grp.name = "NorthVaultDoubleDoors"
+	north_doors_grp.position = Vector3(5.0, 0.0, -20.4)
+	arch.add_child(north_doors_grp)
+	var north_door_left := _add_north_boss_door(north_doors_grp, "NorthDoorLeft", Vector3(-1.40, 2.6, 0.0), mat_door_bronze, mat_door_gold, mat_trim, 1.0)
+	var north_door_right := _add_north_boss_door(north_doors_grp, "NorthDoorRight", Vector3(1.40, 2.6, 0.0), mat_door_bronze, mat_door_gold, mat_trim, -1.0)
+
+	# Phòng Kho Báu Phía Bắc mở rộng gấp đôi (lòng đi lại 24m x 24m, không trần để camera top-down nhìn thoáng)
+	_add_static_box(arch, "NorthVaultFloor", Vector3(5.0, -0.5, -33.0), Vector3(26.0, 1.0, 26.0), mat_floor)
+	_add_mesh_box(arch, "NorthVaultRunner", Vector3(5.0, 0.015, -28.0), Vector3(4.0, 0.03, 16.0), mat_carpet)
+	_add_mesh_box(arch, "NorthVaultRunnerBorderW", Vector3(2.84, 0.018, -28.0), Vector3(0.32, 0.035, 16.0), mat_gold)
+	_add_mesh_box(arch, "NorthVaultRunnerBorderE", Vector3(7.16, 0.018, -28.0), Vector3(0.32, 0.035, 16.0), mat_gold)
+	_add_mesh_box(arch, "NorthVaultCrossRunnerW", Vector3(-1.4, 0.012, -29.5), Vector3(8.8, 0.024, 2.6), mat_dark)
+	_add_mesh_box(arch, "NorthVaultCrossRunnerE", Vector3(11.4, 0.012, -29.5), Vector3(8.8, 0.024, 2.6), mat_dark)
+
+	var vault_medallion := MeshInstance3D.new()
+	vault_medallion.name = "NorthVaultMedallion"
+	var vault_cyl := CylinderMesh.new()
+	vault_cyl.top_radius = 3.5
+	vault_cyl.bottom_radius = 3.65
+	vault_cyl.height = 0.036
+	vault_cyl.radial_segments = 24
+	vault_medallion.mesh = vault_cyl
+	vault_medallion.material_override = mat_dark
+	vault_medallion.position = Vector3(5.0, 0.018, -29.5)
+	arch.add_child(vault_medallion)
+
+	var vault_medallion_rim := MeshInstance3D.new()
+	vault_medallion_rim.name = "NorthVaultMedallionRim"
+	var vault_torus := TorusMesh.new()
+	vault_torus.inner_radius = 2.95
+	vault_torus.outer_radius = 3.35
+	vault_torus.rings = 24
+	vault_torus.ring_segments = 6
+	vault_medallion_rim.mesh = vault_torus
+	vault_medallion_rim.material_override = mat_gold
+	vault_medallion_rim.position = Vector3(5.0, 0.042, -29.5)
+	vault_medallion_rim.scale = Vector3(1.0, 0.12, 1.0)
+	arch.add_child(vault_medallion_rim)
+
+	_add_static_box(arch, "NorthVaultDais", Vector3(5.0, 0.12, -39.0), Vector3(11.2, 0.24, 7.2), mat_trim)
+	_add_mesh_box(arch, "NorthVaultDaisTrimS", Vector3(5.0, 0.25, -35.4), Vector3(11.26, 0.06, 0.18), mat_gold)
+	_add_static_box(arch, "NorthVaultDaisTier2", Vector3(5.0, 0.36, -39.5), Vector3(6.8, 0.24, 4.6), mat_dark)
+	_add_mesh_box(arch, "NorthVaultDaisTier2TrimS", Vector3(5.0, 0.49, -37.2), Vector3(6.86, 0.06, 0.18), mat_gold)
+
+	_add_static_box(arch, "NorthVaultWallN", Vector3(5.0, 4.5, -45.0), Vector3(26.0, 9.0, 2.0), mat_wall)
+	_add_static_box(arch, "NorthVaultWallNUpper", Vector3(5.0, 16.5, -45.0), Vector3(26.0, 15.0, 2.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_add_static_box(arch, "NorthVaultWallW", Vector3(-8.0, 4.5, -33.5), Vector3(2.0, 9.0, 25.0), mat_wall)
+	_add_static_box(arch, "NorthVaultWallWUpper", Vector3(-8.0, 16.5, -33.5), Vector3(2.0, 15.0, 25.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_add_static_box(arch, "NorthVaultWallE", Vector3(18.0, 4.5, -33.5), Vector3(2.0, 9.0, 25.0), mat_wall)
+	_add_static_box(arch, "NorthVaultWallEUpper", Vector3(18.0, 16.5, -33.5), Vector3(2.0, 15.0, 25.0), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+	# Hệ cột ốp tường riêng cho Phòng Kho Báu Phía Bắc (tách khỏi Architecture/WallColumns)
+	var vault_cols := Node3D.new()
+	vault_cols.name = "NorthVaultColumns"
+	arch.add_child(vault_cols)
+	var vault_n_xs := [-6.2, 0.0, 10.0, 16.2]
+	for vni in range(vault_n_xs.size()):
+		_add_wall_column(vault_cols, "VaultCol_N%d" % vni, Vector3(float(vault_n_xs[vni]), 0.0, -43.3), 8.2, mat_trim, mat_wall, mat_gold)
+	var vault_side_zs := [-22.6, -29.8, -36.8]
+	for vsi in range(vault_side_zs.size()):
+		_add_wall_column(vault_cols, "VaultCol_W%d" % vsi, Vector3(-6.3, 0.0, float(vault_side_zs[vsi])), 8.2, mat_trim, mat_wall, mat_gold)
+		_add_wall_column(vault_cols, "VaultCol_E%d" % vsi, Vector3(16.3, 0.0, float(vault_side_zs[vsi])), 8.2, mat_trim, mat_wall, mat_gold)
+
+	# Tường Đông (x = +31.0, kéo dài tới z = +46.6m, cao 24m + chân vách vực)
 
 	_add_static_box(arch, "WallEast", Vector3(31.0, 4.5, 12.3), Vector3(2.0, 9.0, 68.6), mat_wall)
 	_add_static_box(arch, "WallEastUpper", Vector3(31.0, 16.5, 12.3), Vector3(2.0, 15.0, 68.6), mat_wall, true, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
@@ -427,6 +530,9 @@ func _run() -> void:
 		["WallEastFrieze_N", Vector3(29.9, 7.4, -14.8), Vector3(0.25, 0.45, 6.4)],
 		["WallEastFrieze_Mid", Vector3(29.9, 7.4, 0.0), Vector3(0.25, 0.45, 5.2)],
 		["WallEastFrieze_S", Vector3(29.9, 7.4, 14.8), Vector3(0.25, 0.45, 6.4)],
+		["VaultFrieze_N", Vector3(5.0, 7.4, -43.9), Vector3(20.0, 0.45, 0.25)],
+		["VaultFrieze_W", Vector3(-6.9, 7.4, -33.0), Vector3(0.25, 0.45, 19.0)],
+		["VaultFrieze_E", Vector3(16.9, 7.4, -33.0), Vector3(0.25, 0.45, 19.0)],
 	]:
 		_add_mesh_box(weathering, String(f_spec[0]), f_spec[1], f_spec[2], mat_gold)
 
@@ -517,9 +623,45 @@ func _run() -> void:
 		st.add_to_group(&"solar_cover_blocker", true)
 		decor.add_child(st)
 
+	# Trang trí Phòng Kho Báu Phía Bắc (tinh gọn ~40% cho không gian thoáng rộng, chừa lối thảm đỏ tới rương)
+	var vault_decor := Node3D.new()
+	vault_decor.name = "NorthVaultDecor"
+	decor.add_child(vault_decor)
+
+	for vd_spec in [
+		[ANUBIS_STATUE_SCENE, "VaultAnubis_W", Vector3(0.4, 0.0, -30.0), PI * 0.5, 1.0],
+		[ANUBIS_STATUE_SCENE, "VaultAnubis_E", Vector3(9.6, 0.0, -30.0), -PI * 0.5, 1.0],
+		[STATUE_SCENE, "VaultPharaohStatue_W", Vector3(-2.8, 0.0, -39.5), 0.25, 1.0],
+		[STATUE_SCENE, "VaultPharaohStatue_E", Vector3(12.8, 0.0, -39.5), -0.25, 1.0],
+		[WAYMARKER_BANNER_SCENE, "VaultBanner_DaisW", Vector3(0.3, 0.24, -36.2), 0.0, 1.0],
+		[WAYMARKER_BANNER_SCENE, "VaultBanner_DaisE", Vector3(9.7, 0.24, -36.2), 0.0, 1.0],
+		[RUIN_RELIEF_SCENE, "VaultRelief_CenterN", Vector3(5.0, 1.35, -43.55), 0.0, 1.45],
+		[HIEROGLYPH_STELE_SCENE, "VaultStele_NW", Vector3(-3.2, 0.0, -43.2), 0.0, 1.0],
+		[HIEROGLYPH_STELE_SCENE, "VaultStele_NE", Vector3(13.2, 0.0, -43.2), 0.0, 1.0],
+		[WEAPON_RACK_SCENE, "VaultWeaponRack_W", Vector3(-5.8, 0.0, -33.3), PI * 0.5, 1.0],
+		[WEAPON_RACK_SCENE, "VaultWeaponRack_E", Vector3(15.8, 0.0, -33.3), -PI * 0.5, 1.0],
+		[POTTERY_GROUP_SCENE, "VaultPottery_NW", Vector3(-5.4, 0.0, -42.4), 0.6, 1.0],
+		[POTTERY_GROUP_SCENE, "VaultPottery_NE", Vector3(15.4, 0.0, -42.4), -0.6, 1.0],
+	]:
+		var prop_scene: PackedScene = vd_spec[0]
+		var prop := prop_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		prop.name = String(vd_spec[1])
+		prop.position = vd_spec[2]
+		prop.rotation.y = float(vd_spec[3])
+		var sc := float(vd_spec[4])
+		if not is_equal_approx(sc, 1.0):
+			prop.scale = Vector3.ONE * sc
+		vault_decor.add_child(prop)
+
+	_add_static_box(vault_decor, "VaultReliefCenterBase", Vector3(5.0, 0.68, -43.55), Vector3(3.4, 1.36, 0.7), mat_trim)
+
 	for t_spec in [
 		["Torch_TombN", Vector3(20.2, 0.0, -4.8)],
 		["Torch_TombS", Vector3(20.2, 0.0, 4.8)],
+		["Torch_VaultSW", Vector3(-4.6, 0.0, -24.5)],
+		["Torch_VaultSE", Vector3(14.6, 0.0, -24.5)],
+		["Torch_VaultNW", Vector3(-2.0, 0.0, -42.2)],
+		["Torch_VaultNE", Vector3(12.0, 0.0, -42.2)],
 	]:
 		var tr := TORCH_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		tr.name = t_spec[0]
@@ -529,13 +671,15 @@ func _run() -> void:
 	for bz_spec in [
 		["Brazier_TombN", Vector3(22.6, 0.55, -3.6)],
 		["Brazier_TombS", Vector3(22.6, 0.55, 3.6)],
+		["Brazier_VaultDaisW", Vector3(0.5, 0.24, -38.8)],
+		["Brazier_VaultDaisE", Vector3(9.5, 0.24, -38.8)],
 	]:
 		var bz := BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		bz.name = bz_spec[0]
 		bz.position = bz_spec[1]
 		decor.add_child(bz)
 
-	# Ánh sáng lửa đuốc hổ phách ấm vừa đủ sáng rõ đều khắp sân đấu 50m, ngôi mộ & khe vực sâu
+	# Ánh sáng lửa đuốc hổ phách ấm vừa đủ sáng rõ đều khắp sân đấu 50m, ngôi mộ, khe vực & phòng kho báu mở rộng
 	for l_spec in [
 		["Light_Entrance", Vector3(-16.5, 4.2, 0.0), Color(0.96, 0.58, 0.24), 3.0, 18.0, 1.2],
 		["Light_ArenaWest", Vector3(-7.0, 6.2, 0.0), Color(0.96, 0.60, 0.26), 2.2, 22.0, 1.3],
@@ -545,6 +689,10 @@ func _run() -> void:
 		["Light_TombTorchN", Vector3(20.2, 2.8, -4.8), Color(1.0, 0.52, 0.16), 2.9, 15.0, 1.3],
 		["Light_TombTorchS", Vector3(20.2, 2.8, 4.8), Color(1.0, 0.52, 0.16), 2.9, 15.0, 1.3],
 		["Light_ChasmGlow", Vector3(5.0, -4.2, 27.5), Color(0.50, 0.30, 0.14), 2.4, 38.0, 1.1],
+		["Light_VaultSouth", Vector3(5.0, 5.5, -26.0), Color(0.96, 0.62, 0.28), 3.6, 20.0, 1.2],
+		["Light_VaultWest", Vector3(-2.5, 4.5, -33.5), Color(0.98, 0.64, 0.26), 2.8, 16.0, 1.2],
+		["Light_VaultEast", Vector3(12.5, 4.5, -33.5), Color(0.98, 0.64, 0.26), 2.8, 16.0, 1.2],
+		["Light_VaultChest", Vector3(5.0, 3.8, -39.4), Color(1.0, 0.80, 0.32), 4.2, 16.0, 1.2],
 	]:
 		var l := OmniLight3D.new()
 		l.name = l_spec[0]
@@ -659,6 +807,38 @@ func _run() -> void:
 	chest.set("label_text", "Kho Báu Pharaoh")
 	gp.add_child(chest)
 
+	# Rương Lớn phần thưởng trong Phòng Kho Báu Phía Bắc (tự mở khóa khi hạ Boss, tương tác rơi Súng)
+	var vault_chest := StaticBody3D.new()
+	vault_chest.name = "NorthVaultChest"
+	vault_chest.set_script(load(S_VAULT_CHEST_REWARD_PATH))
+	vault_chest.position = Vector3(5.0, 0.48, -39.6)
+	vault_chest.set("open_range", 4.5)
+	vault_chest.set("material_amount", 40)
+	vault_chest.set("drop_offset", Vector3(0.0, 0.0, 4.8))
+	gp.add_child(vault_chest)
+
+	var vault_chest_vis := GOLD_CHEST_VISUAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+	vault_chest_vis.name = "Visual"
+	vault_chest_vis.scale = Vector3.ONE * 2.25
+	vault_chest.add_child(vault_chest_vis)
+
+	var vc_cs := CollisionShape3D.new()
+	vc_cs.name = "CollisionShape3D"
+	var vc_box := BoxShape3D.new()
+	vc_box.size = Vector3(3.83, 2.60, 2.50)
+	vc_cs.shape = vc_box
+	vc_cs.position = Vector3(0.0, 1.30, 0.0)
+	vault_chest.add_child(vc_cs)
+
+	var vc_beacon := OmniLight3D.new()
+	vc_beacon.name = "BeaconLight"
+	vc_beacon.position = Vector3(0.0, 3.35, 0.0)
+	vc_beacon.light_color = Color(1.0, 0.84, 0.32)
+	vc_beacon.light_energy = 2.6
+	vc_beacon.omni_range = 11.0
+	vc_beacon.visible = false
+	vault_chest.add_child(vc_beacon)
+
 	# Tường vô hình ở cửa hầm Tây (-X) quay về desert_region_v3 (mở sẵn ban đầu, tự khóa khi boss tỉnh dậy)
 	var ret_portal := Area3D.new()
 	ret_portal.name = "ReturnPortal"
@@ -746,6 +926,9 @@ func _run() -> void:
 	ctrl.set("tomb_seal_wall_path", ctrl.get_path_to(tomb_seal_wall))
 	ctrl.set("boss_emerge_target", Vector3(17.8, 0.0, 0.0))
 	ctrl.set("victory_chest_path", ctrl.get_path_to(chest))
+	ctrl.set("north_door_left_path", ctrl.get_path_to(north_door_left))
+	ctrl.set("north_door_right_path", ctrl.get_path_to(north_door_right))
+	ctrl.set("north_vault_chest_path", ctrl.get_path_to(vault_chest))
 	ctrl.set("return_portal_path", ctrl.get_path_to(ret_portal))
 	ctrl.set("hud", ctrl.get_path_to(game_hud))
 

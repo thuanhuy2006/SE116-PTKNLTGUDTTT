@@ -120,6 +120,20 @@ func _ray_hits_tomb_seal(room: Node3D) -> Object:
 	return hit.get("collider", null) if not hit.is_empty() else null
 
 
+func _ray_hits_north_doorway(room: Node3D) -> Object:
+	var space := room.get_world_3d().direct_space_state
+	if space == null:
+		return null
+	var q := PhysicsRayQueryParameters3D.create(Vector3(5.0, 1.5, -18.0), Vector3(5.0, 1.5, -23.0))
+	var excl: Array[RID] = []
+	var player := room.get_node_or_null("Player") as CollisionObject3D
+	if player != null:
+		excl.append(player.get_rid())
+	q.exclude = excl
+	var hit := space.intersect_ray(q)
+	return hit.get("collider", null) if not hit.is_empty() else null
+
+
 func _test_boss_room_layout_occlusion_and_combat() -> void:
 	print("\n[2/4] Kiểm tra Phòng Boss 50m x 40m (+25%), cột quanh tường, decor ngôi mộ & khởi đầu 0 bình máu...")
 	_assert(ResourceLoader.exists(BOSS_ROOM_SCENE), "Tồn tại %s" % BOSS_ROOM_SCENE)
@@ -249,6 +263,19 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	_assert(door_left != null and door_right != null and bool(ctrl.get("doors_closed")) == false,
 		"Khởi đầu 2 cánh cửa EntranceDoorLeft & EntranceDoorRight đang MỞ")
 	_assert(_ray_hits_doorway(room) == null, "Lối đi qua cửa hầm Tây thông thoáng trước trận Boss")
+
+	var north_floor := room.get_node_or_null("Architecture/NorthVaultFloor") as Node3D
+	var north_door_left := room.get_node_or_null("Architecture/NorthVaultDoubleDoors/NorthDoorLeft") as StaticBody3D
+	var north_door_right := room.get_node_or_null("Architecture/NorthVaultDoubleDoors/NorthDoorRight") as StaticBody3D
+	var north_chest := room.get_node_or_null("Gameplay/NorthVaultChest") as StaticBody3D
+	var north_hit := _ray_hits_north_doorway(room)
+	_assert(
+		north_floor != null and north_door_left != null and north_door_right != null and north_chest != null
+		and bool(ctrl.get("north_vault_open")) == false
+		and (north_hit == north_door_left or north_hit == north_door_right)
+		and bool(north_chest.get("is_unlocked")) == false,
+		"Phòng Kho Báu Phía Bắc & Rương Lớn tồn tại, bị khóa kín trước khi hạ Boss"
+	)
 	_assert(
 		tomb_seal != null
 		and tomb_seal.find_children("*", "MeshInstance3D", true, false).is_empty()
@@ -515,6 +542,63 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		wave_health != null and int(wave_health.get("hp")) == 20,
 		"Sóng Mặt Trời bị chặn bởi Statue_TombN, KHÔNG xuyên qua đánh trúng Player phía sau (HP=%d/20)" % (int(wave_health.get("hp")) if wave_health else -1)
 	)
+
+	# Kiểm tra Sóng Tròn 360° (Đợt 3): nhảy y=1.2m né hoàn toàn; đứng đất trúng đòn; xuyên qua Statue_TombN không bị chặn
+	boss.global_position = Vector3(12.0, 0.0, 0.0)
+	if wave_health != null:
+		wave_health.set("hp", 20)
+		wave_health.set("_invuln", 0.0)
+	if "ignore_gravity" in player:
+		player.set("ignore_gravity", true)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(7.5, 1.2, 0.0)
+	boss.call("_spawn_circular_ground_wave", 6.0, 10.0, 3, true)
+	await physics_frame
+	var circ_node: Node3D = null
+	for ch in boss.get_parent().get_children():
+		if ch.name.begins_with("PharaohCircularWave_"):
+			circ_node = ch as Node3D
+			break
+	var has_circ_vfx := (
+		circ_node != null
+		and circ_node.get_node_or_null("WaveWall") != null
+		and circ_node.get_node_or_null("WaveEnergyCrest") != null
+		and circ_node.get_node_or_null("WaveTrailWall") != null
+		and circ_node.get_node_or_null("GroundRing") != null
+	)
+	_assert(has_circ_vfx, "PharaohCircularWave có đủ WaveWall, WaveEnergyCrest, WaveTrailWall và GroundRing")
+	await create_timer(0.85).timeout
+	_assert(wave_health != null and int(wave_health.get("hp")) == 20,
+		"Nhảy qua Sóng Tròn 360° ở y=1.2m -> tránh đòn hoàn toàn (HP=%d/20)" % (int(wave_health.get("hp")) if wave_health else -1))
+
+	if "ignore_gravity" in player:
+		player.set("ignore_gravity", false)
+	if wave_health != null:
+		wave_health.set("hp", 20)
+		wave_health.set("_invuln", 0.0)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(7.5, 0.05, 0.0)
+	for _cwf in range(2):
+		await physics_frame
+	boss.call("_spawn_circular_ground_wave", 6.0, 10.0, 3, false)
+	await create_timer(0.85).timeout
+	_assert(wave_health != null and int(wave_health.get("hp")) == 17,
+		"Đứng trên mặt đất chắn Sóng Tròn 360° -> trúng đòn đúng 1 lần mất 3 HP (HP=%d/20)" % (int(wave_health.get("hp")) if wave_health else -1))
+
+	if wave_health != null:
+		wave_health.set("hp", 20)
+		wave_health.set("_invuln", 0.0)
+	boss.global_position = Vector3(17.5, 0.0, -7.8)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(23.5, 0.05, -7.8) # Statue_TombN nằm ở x=21.4 ngay giữa
+	for _cwf2 in range(2):
+		await physics_frame
+	boss.call("_spawn_circular_ground_wave", 6.0, 9.0, 3, true)
+	await create_timer(0.95).timeout
+	_assert(wave_health != null and int(wave_health.get("hp")) == 17,
+		"Sóng Tròn 360° quét xuyên qua Statue_TombN, buộc người chơi phải nhảy (HP=%d/20)" % (int(wave_health.get("hp")) if wave_health else -1))
+
+	boss.call("_cleanup_all_summons")
 	if wave_health != null:
 		wave_health.set("hp", 20)
 		wave_health.set("_invuln", 0.0)
@@ -579,32 +663,61 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	)
 	player.set_physics_process(saved_p_phys_kb)
 
-	# Kiểm tra số đợt tung Sóng Cát của Boss giảm từ 4 xuống 3 và tốc độ Sóng Cát Stage 2 giống hệt Stage 1
+	# Kiểm tra chuỗi 3 đợt sóng: 2 đợt sóng quạt chậm (6.5 m/s) + đợt 3 sóng tròn 360° (6.0 m/s) & Stage 2 có báo đòn hướng
+	var line_tele := boss.get_node_or_null("BossLineTelegraph") as MeshInstance3D
 	boss.set("_current_skill", 1) # BossSkill.S1_SAND_WAVE
+	boss.call("_windup_start")
+	var s1_line_visible := line_tele != null and line_tele.visible
 	boss.call("_attack_start")
 	var s1_wave_spd := float(boss.get("_seq_wave_speed"))
+	var s1_ring_spd := float(boss.get("_seq_ring_speed"))
 	var s1_wave_dist := float(boss.get("_seq_wave_dist"))
 	var s1_wave_done := float(boss.get("_skill_done_time"))
 	var s1_wave_windup := float(boss.call("_skill_windup_time", 1))
 	_assert(
-		int(boss.get("_seq_waves_left")) == 3,
-		"Kỹ năng Sóng Cát (S1_SAND_WAVE) tung đúng 3 đợt (_seq_waves_left=%d)" % int(boss.get("_seq_waves_left"))
+		int(boss.get("_seq_waves_left")) == 3 and s1_line_visible
+		and is_equal_approx(s1_wave_spd, 6.5) and is_equal_approx(s1_ring_spd, 6.0),
+		"S1_SAND_WAVE: có báo hướng, 3 đợt (_seq_waves_left=%d), sóng quạt=%.1f m/s, sóng tròn=%.1f m/s" % [int(boss.get("_seq_waves_left")), s1_wave_spd, s1_ring_spd]
 	)
 	boss.set("_current_skill", 7) # BossSkill.S2_GOLDEN_BARRAGE
+	boss.call("_windup_start")
+	var s2_line_visible := line_tele != null and line_tele.visible
 	boss.call("_attack_start")
 	var s2_wave_spd := float(boss.get("_seq_wave_speed"))
+	var s2_ring_spd := float(boss.get("_seq_ring_speed"))
 	var s2_wave_dist := float(boss.get("_seq_wave_dist"))
 	var s2_wave_done := float(boss.get("_skill_done_time"))
 	var s2_wave_windup := float(boss.call("_skill_windup_time", 7))
 	_assert(
-		int(boss.get("_seq_waves_left")) == 3
+		int(boss.get("_seq_waves_left")) == 3 and s2_line_visible
 		and is_equal_approx(s1_wave_spd, s2_wave_spd)
+		and is_equal_approx(s1_ring_spd, s2_ring_spd)
 		and is_equal_approx(s1_wave_dist, s2_wave_dist)
 		and is_equal_approx(s1_wave_done, s2_wave_done)
 		and is_equal_approx(s1_wave_windup, s2_wave_windup),
-		"Tốc độ và nhịp giữa các lần Sóng Cát ở Giai đoạn 2 giống hệt Giai đoạn 1 (speed=%.1f, dist=%.1f, windup=%.2f)" % [s2_wave_spd, s2_wave_dist, s2_wave_windup]
+		"S2_GOLDEN_BARRAGE: bật báo hướng Stage 2, tốc độ & nhịp đồng bộ Stage 1 (fan=%.1f, ring=%.1f, dist=%.1f, windup=%.2f)" % [s2_wave_spd, s2_ring_spd, s2_wave_dist, s2_wave_windup]
 	)
-	boss.call("_cancel_active_attacks")
+	# Xác nhận trình tự 3 đợt: Đợt 1 & 2 sóng quạt -> hiện vòng tụ lực báo Đợt 3 -> Đợt 3 sóng tròn 360°
+	boss.call("_attack_update", 0.016)
+	boss.call("_attack_update", 1.26)
+	boss.call("_attack_update", 0.90)
+	var ring_tele := boss.get("_windup_shader_ring") as MeshInstance3D
+	var ring_tele_shown := ring_tele != null and ring_tele.visible
+	boss.call("_attack_update", 0.60)
+	var ring_tele_hidden_after := ring_tele == null or not ring_tele.visible
+	var spawned_fan_cnt := 0
+	var spawned_circ_cnt := 0
+	for fx_ch in boss.get_parent().get_children():
+		if fx_ch.name.begins_with("PharaohCrescentWave_"):
+			spawned_fan_cnt += 1
+		elif fx_ch.name.begins_with("PharaohCircularWave_"):
+			spawned_circ_cnt += 1
+	_assert(
+		ring_tele_shown and ring_tele_hidden_after and int(boss.get("_seq_waves_left")) == 0
+		and spawned_fan_cnt >= 2 and spawned_circ_cnt == 1,
+		"Chuỗi 3 đợt: Đợt 1-2 phóng sóng quạt (crescent=%d), hiện vòng tụ lực trước Đợt 3 (%s) rồi phóng 1 sóng tròn 360° (circular=%d)" % [spawned_fan_cnt, str(ring_tele_shown), spawned_circ_cnt]
+	)
+	boss.call("_cleanup_all_summons")
 
 	if p_vis != null:
 		p_vis.rotation.y = saved_vis_rot
@@ -654,19 +767,47 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	_assert(boss.hp >= hp_during_shield - 0.01 and boss.hp < 520.0,
 		"Khi đang bật Khiên -> đòn đánh thường bị chặn, không mất máu (%.1f -> %.1f)" % [hp_during_shield, boss.hp])
 
-	# Kiểm chứng cơ chế trụ hồi đầy máu Boss -> khóa trụ, không thể đánh trụ cho tới khi Boss vào pha hồi lại
+	# Kiểm chứng 5 tầng đá ban đầu + đánh sập 1 trụ + bào trụ 2 xuống 3/5 độ bền (3 tầng đá)
+	var initial_tiers_ok := spawned_pillars.size() == 3
+	for p in spawned_pillars:
+		if int(p.call("get_wind_hits_left")) != 5 or int(p.call("get_intact_tier_count")) != 5:
+			initial_tiers_ok = false
+	_assert(initial_tiers_ok, "3 Trụ Hồi Máu ban đầu đều có 5 tầng đá & 5/5 độ bền gió")
+
+	if player.has_method("switch_weapon"):
+		player.call("switch_weapon", &"Fan")
+	var pillar0 := spawned_pillars[0] as Node3D
+	var pillar1 := spawned_pillars[1] as Node3D
+	var pillar2 := spawned_pillars[2] as Node3D
+	var saved_pos1 := pillar1.global_position
+	var saved_pos2 := pillar2.global_position
+
+	# Thổi sập trụ 0 (3 đợt Quạt nặng) & thổi 1 đợt Quạt nặng vào trụ 1 (còn 3 hits, 3 tầng)
+	for _w in range(3):
+		if is_instance_valid(pillar0) and pillar0.has_method("apply_wind_impulse"):
+			pillar0.call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
+		if _w == 0 and is_instance_valid(pillar1) and pillar1.has_method("apply_wind_impulse"):
+			pillar1.call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
+		await create_timer(0.28).timeout
+
+	var hits_p1 := int(pillar1.call("get_wind_hits_left")) if is_instance_valid(pillar1) else -1
+	var tiers_p1 := int(pillar1.call("get_intact_tier_count")) if is_instance_valid(pillar1) else -1
+	_assert(
+		int(boss.call("get_active_pillar_count")) == 2 and hits_p1 == 3 and tiers_p1 == 3,
+		"Quạt thổi tan từng tầng từ dưới lên: Trụ 0 sập còn 2 trụ, Trụ 1 còn %d hits & %d tầng đá" % [hits_p1, tiers_p1]
+	)
+
+	# Kiểm chứng cơ chế trụ hồi đầy máu Boss -> các trụ còn lại biến mất hoàn toàn khỏi đấu trường
 	boss.hp = 999.8
 	for _hf in range(4):
 		await physics_frame
-	var locked_pillars := get_nodes_in_group("tomb_healing_pillar")
-	var locked_ok := locked_pillars.size() == 3 and not bool(locked_pillars[0].get("can_be_attacked"))
-	if locked_pillars.size() >= 1 and locked_pillars[0].has_method("apply_wind_impulse"):
-		locked_pillars[0].call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
-	await physics_frame
-	var hits_while_locked := int(locked_pillars[0].call("get_wind_hits_left")) if locked_pillars.size() >= 1 else -1
+	var vanished_group := get_nodes_in_group("tomb_healing_pillar")
 	_assert(
-		absf(boss.hp - 1000.0) < 0.05 and not bool(boss.call("is_shield_active")) and locked_ok and hits_while_locked == 5,
-		"Trụ hồi đầy 1000 HP -> Boss thoát pha hồi & trụ bị khóa không thể tấn công (hp=%.1f, shield=%s, hits_left=%d)" % [boss.hp, str(boss.call("is_shield_active")), hits_while_locked]
+		absf(boss.hp - 1000.0) < 0.05
+		and not bool(boss.call("is_shield_active"))
+		and int(boss.call("get_active_pillar_count")) == 0
+		and vanished_group.is_empty(),
+		"Trụ hồi đầy 1000 HP -> Boss thoát pha hồi & 2 Trụ Cát còn lại biến mất (active=%d, group=%d)" % [int(boss.call("get_active_pillar_count")), vanished_group.size()]
 	)
 	_assert(
 		boss_fill != null and boss_fill.color.is_equal_approx(Color("#EB3434"))
@@ -675,13 +816,30 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		"Hồi đầy máu -> BossBar khôi phục màu đỏ #EB3434 (1000 HP) & xóa Hint khiên"
 	)
 
-	# Đưa Boss về <= 50% HP lần nữa -> vào lại pha hồi & mở khóa trụ
+	# Đưa Boss về <= 50% HP lần nữa -> chỉ 2 trụ sống sót mọc lại đúng vị trí & giữ nguyên độ bền [3, 5]
 	boss.take_hit(550.0, Vector3.RIGHT)
-	await physics_frame
+	for _rf in range(3):
+		await physics_frame
 	var unlocked_pillars := get_nodes_in_group("tomb_healing_pillar")
+	var respawn_pos_ok := unlocked_pillars.size() == 2
+	var respawn_hits: Array[int] = []
+	var respawn_tiers: Array[int] = []
+	for p in unlocked_pillars:
+		var pn := p as Node3D
+		if pn.global_position.distance_to(saved_pos1) > 0.05 and pn.global_position.distance_to(saved_pos2) > 0.05:
+			respawn_pos_ok = false
+		respawn_hits.append(int(p.call("get_wind_hits_left")))
+		respawn_tiers.append(int(p.call("get_intact_tier_count")))
+	respawn_hits.sort()
+	respawn_tiers.sort()
 	_assert(
-		bool(boss.call("is_shield_active")) == true and unlocked_pillars.size() == 3 and bool(unlocked_pillars[0].get("can_be_attacked")) == true,
-		"Boss vào lại pha hồi (<= 50%% HP) -> mở khóa cho phép tấn công Trụ trở lại"
+		bool(boss.call("is_shield_active")) == true
+		and unlocked_pillars.size() == 2
+		and respawn_pos_ok
+		and respawn_hits == [3, 5]
+		and respawn_tiers == [3, 5]
+		and bool(unlocked_pillars[0].get("can_be_attacked")) == true,
+		"Boss vào lại <= 50%% HP -> chỉ hồi sinh đúng 2 Trụ chưa hạ tại vị trí cũ với độ bền [3, 5] (hits=%s, tiers=%s)" % [str(respawn_hits), str(respawn_tiers)]
 	)
 
 	# Kiểm chứng vũ khí không phải Quạt (Sword) gọi on_tail_hit không thể phá trụ
@@ -691,26 +849,17 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	if pillars.size() >= 1 and pillars[0].has_method("on_tail_hit"):
 		pillars[0].call("on_tail_hit", player.global_position, false)
 	await physics_frame
-	_assert(int(boss.call("get_active_pillar_count")) == 3,
-		"Đòn Kiếm thường không thể phá Trụ Hồi Máu (vẫn còn 3 trụ)")
+	_assert(int(boss.call("get_active_pillar_count")) == 2,
+		"Đòn Kiếm thường không thể phá Trụ Hồi Máu (vẫn còn 2 trụ)")
 
-	# Trụ trâu hơn (cần 5 hit gió -> 1 hit Quạt nặng chưa thể phá vỡ)
+	# Dùng Quạt thổi tan nốt 2 Trụ còn lại (cách nhau > _hit_cd = 0.24s)
 	if player.has_method("switch_weapon"):
 		player.call("switch_weapon", &"Fan")
-	for p in get_nodes_in_group("tomb_healing_pillar"):
-		if is_instance_valid(p) and p.has_method("apply_wind_impulse"):
-			p.call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
-	await physics_frame
-	var hits_left_after_one := int(pillars[0].call("get_wind_hits_left")) if pillars.size() >= 1 else -1
-	_assert(int(boss.call("get_active_pillar_count")) == 3 and hits_left_after_one == 3,
-		"Trụ trâu hơn: 1 hit Quạt nặng chỉ trừ 2/5 độ bền (còn %d trụ, hits_left=%d)" % [int(boss.call("get_active_pillar_count")), hits_left_after_one])
-
-	# Bồi thêm 2 đợt Quạt nặng (cách nhau > _hit_cd = 0.24s) để thổi tan cả 3 trụ
-	await create_timer(0.28).timeout
-	for p in get_nodes_in_group("tomb_healing_pillar"):
-		if is_instance_valid(p) and p.has_method("apply_wind_impulse"):
-			p.call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
-	await create_timer(0.28).timeout
+	for _w2 in range(2):
+		for p in get_nodes_in_group("tomb_healing_pillar"):
+			if is_instance_valid(p) and p.has_method("apply_wind_impulse"):
+				p.call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
+		await create_timer(0.28).timeout
 	var hp_just_before_wind := boss.hp
 	for p in get_nodes_in_group("tomb_healing_pillar"):
 		if is_instance_valid(p) and p.has_method("apply_wind_impulse"):
@@ -843,6 +992,13 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		"50%% máu Stage 2 -> Boss bật Khiên Mặt Trời, đổi màu BossBar & hiện Hint phản Cầu Cát"
 	)
 
+	await create_timer(0.55).timeout
+	var initial_s2_orbs := get_nodes_in_group("solar_sand_orb")
+	_assert(
+		initial_s2_orbs.size() == 1,
+		"Mở Khiên Stage 2 ban đầu chỉ tung đúng 1 Cầu Mặt Trời sau 0.55s (thực tế=%d)" % initial_s2_orbs.size()
+	)
+
 	var s2_shield_hp := boss.hp
 	var orb_speed_checked := false
 	for _orb_i in range(3):
@@ -866,22 +1022,33 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 			orb_node.call("apply_wind_impulse", Vector3(16.0, 0.0, 0.0))
 	await create_timer(0.45).timeout
 
-	# Kiểm tra Cầu Mặt Trời bay đủ 6 giây nếu không phản lại sẽ tự phát nổ tại chỗ và gây sát thương vùng nhỏ quanh điểm nổ
+	# Kiểm tra Cầu Mặt Trời bay đủ 6 giây nếu không phản lại sẽ tự phát nổ tại chỗ và gây sát thương vùng quanh điểm nổ
 	var exp_orb := boss.call("spawn_solar_orb") as Area3D
 	if exp_orb != null:
 		var exp_state := {"exploded": false}
 		exp_orb.connect("exploded", func(_o: Node) -> void: exp_state["exploded"] = true)
+		var expected_orb_dmg := int(exp_orb.get("orb_damage"))
+		var expected_hp := maxi(20 - expected_orb_dmg, 0)
 		exp_orb.global_position = Vector3(-4.0, 1.45, 0.0)
 		player.global_position = Vector3(-2.5, 0.05, 0.0) # cách 1.5m <= explosion_radius (2.8m)
 		var p_hp_node := player.get_node_or_null("Health")
+		var dmg_state := {"min_hp": 20, "hit_expected_hp": false}
+		var dmg_cb := func(new_hp: int, _max_hp: int) -> void:
+			dmg_state["min_hp"] = mini(int(dmg_state["min_hp"]), new_hp)
+			if new_hp == expected_hp:
+				dmg_state["hit_expected_hp"] = true
 		if p_hp_node != null:
 			p_hp_node.set("hp", 20)
 			p_hp_node.set("_invuln", 0.0)
+			p_hp_node.connect("changed", dmg_cb)
 		exp_orb.set("_age", 5.95)
 		await create_timer(0.12).timeout
+		if p_hp_node != null and p_hp_node.is_connected("changed", dmg_cb):
+			p_hp_node.disconnect("changed", dmg_cb)
+		var observed_hp := int(dmg_state["min_hp"]) if bool(dmg_state["hit_expected_hp"]) else (int(p_hp_node.get("hp")) if p_hp_node else -1)
 		_assert(
-			exp_state["exploded"] == true and (p_hp_node == null or int(p_hp_node.get("hp")) == 18),
-			"Cầu Mặt Trời không phản sau 6 giây -> tự phát nổ tại chỗ và gây sát thương vùng nhỏ (HP=%d/20)" % (int(p_hp_node.get("hp")) if p_hp_node else -1)
+			exp_state["exploded"] == true and (p_hp_node == null or bool(dmg_state["hit_expected_hp"]) or int(p_hp_node.get("hp")) == expected_hp),
+			"Cầu Mặt Trời không phản sau 6 giây -> tự phát nổ tại chỗ và gây %d sát thương vùng (HP=%d/20)" % [expected_orb_dmg, observed_hp]
 		)
 		if p_hp_node != null:
 			p_hp_node.set("hp", 20)
@@ -920,17 +1087,44 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		"2 cánh cửa mở & lối ra Sa Mạc thông thoáng")
 	_assert(bool(ctrl.get("tomb_seal_active")) == false and _ray_hits_tomb_seal(room) == null,
 		"TombSealWall đã mở lại lối Ngôi Mộ")
-	# 12/2026: phần thưởng nằm trong quan tài (mũi tên dẫn tới), rương Pharaoh & cửa ra không còn dùng sau trận
-	_assert(chest.visible == false, "Rương Pharaoh vẫn ẩn – phần thưởng chuyển vào quan tài")
+	_assert(bool(ctrl.get("north_vault_open")) == true and _ray_hits_north_doorway(room) == null,
+		"Hạ Boss -> Cửa đôi Phòng Kho Báu Phía Bắc mở thông thoáng")
+	var vault_floor_cs := room.get_node_or_null("Architecture/NorthVaultFloor/CollisionShape3D") as CollisionShape3D
+	var vault_floor_box := vault_floor_cs.shape as BoxShape3D if vault_floor_cs != null else null
+	var vault_decor := room.get_node_or_null("Decor/NorthVaultDecor")
+	var chest_vis := north_chest.get_node_or_null("Visual") as Node3D
+	_assert(
+		vault_floor_box != null and vault_floor_box.size.x >= 24.0 and vault_floor_box.size.z >= 24.0,
+		"Phòng Kho Báu Phía Bắc đã mở rộng gấp đôi (%.1fm x %.1fm)" % [
+			vault_floor_box.size.x if vault_floor_box != null else 0.0,
+			vault_floor_box.size.z if vault_floor_box != null else 0.0
+		]
+	)
+	_assert(
+		vault_decor != null and vault_decor.get_child_count() >= 10 and vault_decor.get_child_count() <= 18
+		and room.get_node_or_null("Architecture/NorthVaultColumns/VaultPillar_SW") == null,
+		"Phòng Kho Báu Phía Bắc đã lượt bớt trang trí (%d cụm) & bỏ 4 cột đứng" % (vault_decor.get_child_count() if vault_decor != null else 0)
+	)
+	_assert(
+		chest_vis != null and chest_vis.scale.x >= 2.2,
+		"Rương Lớn Phòng Bắc được phóng to +25%% (scale=%.2f)" % (chest_vis.scale.x if chest_vis != null else 0.0)
+	)
+	# Phần thưởng nằm trong Rương Lớn ở Phòng Kho Báu Phía Bắc
+	_assert(chest.visible == false, "Rương Pharaoh cũ vẫn ẩn – phần thưởng chuyển sang Phòng Kho Báu Phía Bắc")
 	var reward := ctrl.get("reward") as Node3D
 	var arrow := ctrl.get("guide_arrow") as Node3D
-	_assert(reward != null and arrow != null and not bool(reward.get("is_open")), "Có quan tài phần thưởng + mũi tên dẫn đường sau khi hạ Pharaoh")
+	_assert(
+		reward != null and reward == north_chest and reward.global_position.z < -25.0
+		and bool(reward.get("is_unlocked")) == true and not bool(reward.get("is_open"))
+		and arrow != null,
+		"Rương Lớn ở Phòng Kho Báu Phía Bắc đã mở khóa + mũi tên dẫn đường tới rương"
+	)
 	reward.call("open")
 	for _i in range(60):
 		await physics_frame
 	var pk := reward.get("pickup") as Node3D
-	_assert(pk != null and String(pk.get("weapon")) == "Gun", "Mở nắp quan tài → Súng trồi lên")
-	_assert(not is_instance_valid(arrow) or arrow.scale.x < 0.5, "Mở nắp xong mũi tên tắt")
+	_assert(pk != null and String(pk.get("weapon")) == "Gun", "Mở Rương Lớn Phòng Bắc → Súng trồi lên")
+	_assert(not is_instance_valid(arrow) or arrow.scale.x < 0.5, "Mở Rương Lớn xong mũi tên tắt")
 
 	root.remove_child(room)
 	room.queue_free()

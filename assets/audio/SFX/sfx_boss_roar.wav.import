@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://bosy6cuom41ew"
-path="res://.godot/imported/sfx_boss_roar.wav-1ef8d47e51f553410881fbebd894db57.sample"
+path="res://.godot/imported/sfx_boss_roar.wav-07d159599a241f59a4f20455b9f0f3e7.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/sfx_boss_roar.wav"
-dest_files=["res://.godot/imported/sfx_boss_roar.wav-1ef8d47e51f553410881fbebd894db57.sample"]
+source_file="res://assets/audio/SFX/sfx_boss_roar.wav"
+dest_files=["res://.godot/imported/sfx_boss_roar.wav-07d159599a241f59a4f20455b9f0f3e7.sample"]
 
 [params]
 

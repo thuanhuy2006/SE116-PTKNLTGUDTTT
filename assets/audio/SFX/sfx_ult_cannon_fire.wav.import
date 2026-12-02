@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://dw72csxyhupni"
-path="res://.godot/imported/sfx_ult_cannon_fire.wav-54f4e308fa73aab1b932ba467bbcc2ad.sample"
+path="res://.godot/imported/sfx_ult_cannon_fire.wav-6bc0619f73ece4204ab645825a10b127.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/sfx_ult_cannon_fire.wav"
-dest_files=["res://.godot/imported/sfx_ult_cannon_fire.wav-54f4e308fa73aab1b932ba467bbcc2ad.sample"]
+source_file="res://assets/audio/SFX/sfx_ult_cannon_fire.wav"
+dest_files=["res://.godot/imported/sfx_ult_cannon_fire.wav-6bc0619f73ece4204ab645825a10b127.sample"]
 
 [params]
 
