@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://bihel70na5sg7"
-path="res://.godot/imported/sfx_ult_big_explosion.wav-cf36edeb51b334312a581b4c13fba768.sample"
+path="res://.godot/imported/sfx_ult_big_explosion.wav-7f1f76bf0f2172ec45a0dffd2072734c.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/sfx_ult_big_explosion.wav"
-dest_files=["res://.godot/imported/sfx_ult_big_explosion.wav-cf36edeb51b334312a581b4c13fba768.sample"]
+source_file="res://assets/audio/SFX/sfx_ult_big_explosion.wav"
+dest_files=["res://.godot/imported/sfx_ult_big_explosion.wav-7f1f76bf0f2172ec45a0dffd2072734c.sample"]
 
 [params]
 
