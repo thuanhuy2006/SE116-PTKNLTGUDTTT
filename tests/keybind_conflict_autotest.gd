@@ -185,6 +185,12 @@ func _run() -> void:
 	fresh.queue_free()
 	options.queue_free()
 	await frames(3)
+	fresh = null
+	options = null
+	scene = null
+	jump_row = null
+	attack_row = null
+	await frames(2)
 	sm.reset_bindings()
 	save.clear()
 	print("\nKẾT QUẢ: %d PASS, %d FAIL" % [_checks - _fails, _fails])
