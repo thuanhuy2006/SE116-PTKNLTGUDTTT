@@ -8,6 +8,8 @@ extends Control
 ## KeybindOverlay là scene riêng: host đẩy chữ phím xuống từng hàng, giữ trạng thái chờ nhấn
 ## phím mới và biến phím / nút chuột thành lời gọi SettingsManager.rebind(). Phím trùng được
 ## đổi chỗ và host báo hành động đang giữ phím qua KeybindOverlay.set_notice().
+## Mỗi hàng có nút "Mặc định" riêng: host nối nó vào SettingsManager.reset_action() để chỉ trả
+## hành động đó về phím gốc; nút "Khôi phục mặc định" của bảng vẫn gọi reset_bindings() cho tất cả.
 ## Đặc tả nguồn: ADR 0004 (host sở hữu luồng) + ADR 0006 (một host cho mỗi màn hình menu).
 
 signal closed
@@ -26,12 +28,13 @@ func _ready() -> void:
 	panel.fullscreen.button.toggled.connect(_on_fullscreen_toggled)
 	panel.keys_button.pressed.connect(_open_keybinds)
 	panel.done_button.pressed.connect(close)
-	keybinds.reset_button.pressed.connect(SettingsManager.reset_bindings)
+	keybinds.reset_button.pressed.connect(_reset_all_bindings)
 	keybinds.done_button.pressed.connect(_close_keybinds)
 	for child in keybinds.rows.get_children():
 		var row := child as KeybindRow
 		if row != null:
 			row.button.pressed.connect(_start_wait.bind(row.action))
+			row.reset_button.pressed.connect(_reset_action.bind(row.action))
 	SettingsManager.bindings_changed.connect(_refresh_bindings)
 	_refresh_bindings()
 
@@ -78,15 +81,55 @@ func _hide_keybinds() -> void:
 
 ## Bắt đầu chờ phím mới cho `action`; hàng đang chờ trước đó được trả lại chữ cũ.
 func _start_wait(action: StringName) -> void:
-	if _waiting_action != &"":
-		var previous := keybinds.get_row(_waiting_action)
-		if previous != null:
-			previous.set_binding(SettingsManager.binding_text(String(_waiting_action)))
+	_cancel_wait()
 	_waiting_action = action
 	keybinds.set_notice("")
 	var row := keybinds.get_row(action)
 	if row != null:
 		row.set_binding("Nhấn phím mới…")
+
+
+## Hủy lần chờ phím hiện tại: trả hàng đang chờ về chữ phím đang dùng và xóa thông báo.
+func _cancel_wait() -> void:
+	if _waiting_action == &"":
+		return
+	var row := keybinds.get_row(_waiting_action)
+	_waiting_action = &""
+	if row != null:
+		row.set_binding(SettingsManager.binding_text(String(row.action)))
+	keybinds.set_notice("")
+
+
+## Đặt lại phím của RIÊNG hành động `action` (nút "Mặc định" ở hàng đó); hàng khác giữ nguyên.
+func _reset_action(action: StringName) -> void:
+	_cancel_wait()
+	if not SettingsManager.reset_action(String(action)):
+		return
+	keybinds.set_notice("%s đã trở về phím mặc định." % SettingsManager.action_title(String(action)))
+
+
+## Trả TẤT CẢ hành động về phím gốc (nút "Khôi phục mặc định" của bảng).
+func _reset_all_bindings() -> void:
+	_cancel_wait()
+	SettingsManager.reset_bindings()
+	keybinds.set_notice("Đã khôi phục mọi phím về mặc định.")
+
+
+## Cú bấm có rơi vào nút nào của bảng đổi phím không (ô phím, nút "Mặc định", Khôi phục, Xong).
+## Có thì nhường cú bấm cho nút, thay vì biến nút chuột thành phím mới của hàng đang chờ.
+func _panel_button_at(pos: Vector2) -> bool:
+	for child in keybinds.rows.get_children():
+		var row := child as KeybindRow
+		if row == null:
+			continue
+		if _hit(row.button, pos) or _hit(row.reset_button, pos):
+			return true
+	return _hit(keybinds.reset_button, pos) or _hit(keybinds.done_button, pos)
+
+
+## Control đang hiện và chứa điểm `pos` (toạ độ viewport).
+func _hit(control: Control, pos: Vector2) -> bool:
+	return control.is_visible_in_tree() and control.get_global_rect().has_point(pos)
 
 
 ## Đẩy chữ phím hiện tại của mọi hành động xuống các hàng.
@@ -104,15 +147,16 @@ func _input(event: InputEvent) -> void:
 	var is_mouse: bool = event is InputEventMouseButton and event.pressed
 	if not (is_key or is_mouse):
 		return
+	if is_key and event.physical_keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_cancel_wait()  # hủy: giữ nguyên phím đang dùng của hành động
+		return
+	if is_mouse and _panel_button_at(event.position):
+		_cancel_wait()  # nhường cú bấm cho nút của bảng
+		return
 	get_viewport().set_input_as_handled()
 	var action := _waiting_action
 	_waiting_action = &""
-	var row := keybinds.get_row(action)
-	if is_key and event.physical_keycode == KEY_ESCAPE:
-		if row != null:
-			row.set_binding(SettingsManager.binding_text(String(action)))  # hủy
-		keybinds.set_notice("")
-		return
 	var owner := SettingsManager.rebind(String(action), event)
 	_refresh_bindings()
 	if owner != &"":
