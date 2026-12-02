@@ -2,6 +2,8 @@ extends Node
 
 ## Cài đặt (GDD 8.3) ngoài âm lượng: toàn màn hình, độ rung màn hình, đổi phím.
 ## Đổi phím trùng thì đổi chỗ phím chính hai hành động (không để hai hành động dùng chung input).
+## Đặt lại phím có hai mức: `reset_action()` chỉ trả MỘT hành động về phím Project Settings,
+## `reset_bindings()` trả TẤT CẢ. Cả hai xóa dữ liệu lưu của phần mình đặt lại.
 ## Lưu qua SaveManager (mục "settings" / "keys"), áp dụng lại mỗi lần mở game.
 ## Âm lượng nhạc / SFX nằm ở AudioManager.
 
@@ -150,15 +152,31 @@ func action_title(action: String) -> String:
 	return action
 
 
+## Trả MỘT hành động về đúng phím trong Project Settings (cả phím chính lẫn phím phụ) và xóa
+## dữ liệu lưu của riêng hành động đó; mọi hành động khác giữ nguyên phím đang dùng.
+## Trả false nếu action không nằm trong danh sách đổi phím.
+func reset_action(action: String) -> bool:
+	if not is_rebindable(action):
+		return false
+	_apply_project_default(action)
+	SaveManager.set_value("keys", action, null)
+	bindings_changed.emit()
+	return true
+
+
+## Action có trong danh sách đổi phím và có thật trong Input Map không.
+func is_rebindable(action: String) -> bool:
+	for entry in REBINDABLE:
+		if entry[0] == action:
+			return InputMap.has_action(action)
+	return false
+
+
 ## Trả mọi phím về như trong Project Settings.
 func reset_bindings() -> void:
 	for entry in rebindable_actions():
 		var action: String = entry[0]
-		InputMap.action_erase_events(action)
-		var setting: Variant = ProjectSettings.get_setting("input/" + action)
-		if setting is Dictionary:
-			for ev in setting["events"]:
-				InputMap.action_add_event(action, ev)
+		_apply_project_default(action)
 		SaveManager.set_value("keys", action, null)
 	bindings_changed.emit()
 
@@ -171,6 +189,15 @@ func event_text(event: InputEvent) -> String:
 		var name := OS.get_keycode_string(code)
 		return KEY_NAMES.get(name, name)
 	return "—"
+
+
+## Nạp lại đúng bộ sự kiện (phím chính + phím phụ) của action trong Project Settings.
+func _apply_project_default(action: String) -> void:
+	InputMap.action_erase_events(action)
+	var setting: Variant = ProjectSettings.get_setting("input/" + action)
+	if setting is Dictionary:
+		for ev in setting["events"]:
+			InputMap.action_add_event(action, ev)
 
 
 ## Đặt phím chính, giữ các phím phụ; `drop` (nếu có) bị gỡ khỏi cả phím phụ.

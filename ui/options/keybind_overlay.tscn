@@ -74,9 +74,10 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.8, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 16
-text = "Bấm vào ô phím rồi nhấn phím hoặc nút chuột mới. Esc để hủy."
+theme_override_font_sizes/font_size = 15
+text = "Bấm vào ô phím rồi nhấn phím hoặc nút chuột mới; Esc để hủy. Nút Mặc định trả riêng hàng đó về phím gốc, nút Khôi phục mặc định trả tất cả."
 horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="Notice" type="Label" parent="Center/Panel/Content"]
 visible = false
