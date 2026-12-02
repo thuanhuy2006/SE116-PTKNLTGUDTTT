@@ -72,11 +72,33 @@ func primary_key(action: String) -> String:
 	return input_key(ev) if ev != null else ""
 
 
-func saved_key(action: String) -> String:
+## Mọi sự kiện đã lưu của action, đúng thứ tự (phím chính trước). Hỗ trợ cả bản lưu cũ
+## (một Dictionary) lẫn bản mới (Array event dictionary).
+func saved_events(action: String) -> Array[String]:
+	var out: Array[String] = []
 	var d: Variant = root.get_node("SaveManager").get_value("keys", action, null)
 	if d is Dictionary:
-		return "%s:%d" % [d.get("type", "?"), int(d.get("code", 0))]
-	return ""
+		out.append("%s:%d" % [d.get("type", "?"), int(d.get("code", 0))])
+	elif d is Array:
+		for entry: Variant in d:
+			if entry is Dictionary:
+				out.append("%s:%d" % [entry.get("type", "?"), int(entry.get("code", 0))])
+	return out
+
+
+func saved_key(action: String) -> String:
+	var events := saved_events(action)
+	return events[0] if not events.is_empty() else ""
+
+
+## Mọi phím của action, giữ đúng thứ tự (phím chính trước) – dùng so cả bộ chính lẫn phụ.
+func events_of(action: String) -> Array[String]:
+	var out: Array[String] = []
+	for ev: InputEvent in InputMap.action_get_events(action):
+		var k := input_key(ev)
+		if not k.is_empty():
+			out.append(k)
+	return out
 
 
 func _initialize() -> void:
@@ -154,6 +176,25 @@ func _run() -> void:
 		"overlay báo hành động đang giữ phím: %s" % options.keybinds.notice.text)
 	check(duplicate_inputs().is_empty(), "overlay không để lại input trùng: %s" % str(duplicate_inputs()))
 
+	# --- Chủ phím không đổi phím được: từ chối rõ ràng, không đụng phím nào ----
+	print("== Chủ phím không đổi phím được")
+	var jump_before_refusal := events_of("jump")
+	var attack2_before := events_of("attack2")
+	var saved_jump_before := saved_events("jump")
+	jump_row.button.pressed.emit()
+	await frames(1)
+	root.push_input(key_event(KEY_I))
+	await frames(2)
+	check(events_of("jump") == jump_before_refusal,
+		"Nhảy giữ nguyên phím khi chủ phím không đổi được: %s" % str(events_of("jump")))
+	check(events_of("attack2") == attack2_before and attack2_before == ["key:%d" % KEY_I],
+		"attack2 giữ nguyên phím I: %s" % str(events_of("attack2")))
+	check(saved_events("jump") == saved_jump_before,
+		"không ghi đè dữ liệu lưu khi bị từ chối (%s)" % str(saved_events("jump")))
+	check(options.keybinds.notice.visible and options.keybinds.notice.text.contains("attack2")
+			and options.keybinds.notice.text.contains("giữ nguyên"),
+		"overlay giải thích vì sao không đổi được: %s" % options.keybinds.notice.text)
+
 	var jump_after_swap := primary_key("jump")
 	var attack_after_swap := primary_key("attack")
 	var jump_count_before_cancel := InputMap.action_get_events("jump").size()
@@ -174,13 +215,19 @@ func _run() -> void:
 	var saved_attack := saved_key("attack")
 	check(saved_jump == "key:%d" % KEY_SPACE and saved_attack == "mouse:%d" % MOUSE_BUTTON_RIGHT,
 		"trạng thái đổi chỗ đã lưu (%s / %s)" % [saved_jump, saved_attack])
-	InputMap.action_erase_events("jump")
-	InputMap.action_erase_events("attack")
+	# Khôi phục đúng như mở lại game: InputMap nạp lại toàn bộ từ Project Settings rồi
+	# SettingsManager mới áp dữ liệu đã lưu (không xóa tay từng action như bản test cũ).
+	InputMap.load_from_project_settings()
 	var fresh: Node = load("res://autoload/settings_manager.gd").new()
 	root.add_child(fresh)
 	await frames(2)
 	check(primary_key("jump") == "key:%d" % KEY_SPACE and primary_key("attack") == "mouse:%d" % MOUSE_BUTTON_RIGHT,
 		"mở lại game khôi phục đúng hai phím đã đổi chỗ")
+	check(events_of("jump") == ["key:%d" % KEY_SPACE, "key:%d" % KEY_K],
+		"Nhảy khôi phục đúng cả phím phụ K: %s" % str(events_of("jump")))
+	check(events_of("dash") == ["mouse:%d" % MOUSE_BUTTON_LEFT],
+		"Lướt khôi phục đúng bộ phím đã lưu, không lấy lại Chuột phải của Project Settings: %s"
+			% str(events_of("dash")))
 	check(duplicate_inputs().is_empty(), "sau khi khôi phục không có input trùng")
 	fresh.queue_free()
 	options.queue_free()
@@ -191,7 +238,55 @@ func _run() -> void:
 	jump_row = null
 	attack_row = null
 	await frames(2)
+
+	# --- Chủ phím phụ: đổi phím phụ phải lưu cả bộ, sống qua lần mở game sau ----
+	print("== Chủ phím phụ sống qua lần mở game sau")
+	sm.reset_bindings()
+	check(events_of("jump") == ["key:%d" % KEY_SPACE, "key:%d" % KEY_K]
+			and events_of("dash") == ["key:%d" % KEY_SHIFT, "mouse:%d" % MOUSE_BUTTON_RIGHT],
+		"khởi đầu: Nhảy [Phím cách, K], Lướt [Shift, Chuột phải]")
+	owner = sm.rebind("jump", mouse_event(MOUSE_BUTTON_RIGHT))
+	check(owner == &"dash", "Nhảy lấy Chuột phải (phím phụ của Lướt), nhận %s" % str(owner))
+	check(events_of("jump") == ["mouse:%d" % MOUSE_BUTTON_RIGHT, "key:%d" % KEY_K],
+		"Nhảy nhận Chuột phải và giữ K: %s" % str(events_of("jump")))
+	check(events_of("dash") == ["key:%d" % KEY_SPACE],
+		"Lướt nhận phím chính cũ của Nhảy và mất Chuột phải: %s" % str(events_of("dash")))
+	check(saved_events("jump") == ["mouse:%d" % MOUSE_BUTTON_RIGHT, "key:%d" % KEY_K],
+		"lưu nguyên bộ phím của Nhảy: %s" % str(saved_events("jump")))
+	check(saved_events("dash") == ["key:%d" % KEY_SPACE],
+		"lưu nguyên bộ phím của Lướt (không có Chuột phải): %s" % str(saved_events("dash")))
+	InputMap.load_from_project_settings()
+	fresh = load("res://autoload/settings_manager.gd").new()
+	root.add_child(fresh)
+	await frames(2)
+	check(events_of("jump") == ["mouse:%d" % MOUSE_BUTTON_RIGHT, "key:%d" % KEY_K],
+		"mở lại game: Nhảy vẫn đúng [Chuột phải, K]: %s" % str(events_of("jump")))
+	check(events_of("dash") == ["key:%d" % KEY_SPACE],
+		"mở lại game: Lướt vẫn đúng [Phím cách], không lấy lại Chuột phải: %s" % str(events_of("dash")))
+	check(duplicate_inputs().is_empty(),
+		"mở lại game: không action nào giữ Chuột phải hai lần: %s" % str(duplicate_inputs()))
+	fresh.queue_free()
+	await frames(2)
+	fresh = null
+
+	# --- Bản lưu cũ (một Dictionary) vẫn đọc được ------------------------------
+	print("== Bản lưu cũ một Dictionary")
+	sm.reset_bindings()
+	save.set_value("keys", "jump", {"type": "key", "code": KEY_H})
+	InputMap.load_from_project_settings()
+	fresh = load("res://autoload/settings_manager.gd").new()
+	root.add_child(fresh)
+	await frames(2)
+	check(primary_key("jump") == "key:%d" % KEY_H and events_of("jump") == ["key:%d" % KEY_H, "key:%d" % KEY_K],
+		"bản lưu cũ chỉ có phím chính vẫn nạp được, giữ phím phụ Project Settings: %s"
+			% str(events_of("jump")))
+	check(duplicate_inputs().is_empty(), "bản lưu cũ không sinh input trùng")
+	fresh.queue_free()
+	await frames(2)
+	fresh = null
+
 	sm.reset_bindings()
 	save.clear()
 	print("\nKẾT QUẢ: %d PASS, %d FAIL" % [_checks - _fails, _fails])
+	print("DONE fails=%d" % _fails)
 	quit(1 if _fails > 0 else 0)

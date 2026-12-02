@@ -93,10 +93,22 @@ func default_primary(action: String) -> String:
 
 
 func saved_key(action: String) -> String:
+	var events := saved_events(action)
+	return events[0] if not events.is_empty() else ""
+
+
+## Mọi sự kiện đã lưu của action, đúng thứ tự (phím chính trước). Hỗ trợ cả bản lưu cũ
+## (một Dictionary) lẫn bản mới (Array event dictionary).
+func saved_events(action: String) -> Array[String]:
+	var out: Array[String] = []
 	var d: Variant = root.get_node("SaveManager").get_value("keys", action, null)
 	if d is Dictionary:
-		return "%s:%d" % [d.get("type", "?"), int(d.get("code", 0))]
-	return ""
+		out.append("%s:%d" % [d.get("type", "?"), int(d.get("code", 0))])
+	elif d is Array:
+		for entry: Variant in d:
+			if entry is Dictionary:
+				out.append("%s:%d" % [entry.get("type", "?"), int(entry.get("code", 0))])
+	return out
 
 
 ## Bấm chuột trái thật vào một điểm trên màn hình (như người chơi bấm nút).
@@ -190,6 +202,29 @@ func _run() -> void:
 	check(events_of("jump") == default_events("jump"),
 		"Nhảy về đúng bộ phím gốc (Phím cách + K): %s" % str(events_of("jump")))
 
+	# --- Đặt lại không được tạo phím chính trùng ------------------------------
+	print("== Đặt lại không tạo phím chính trùng")
+	# Đánh thường lấy Phím cách của Nhảy; Nhảy nhận lại Chuột trái cũ của Đánh thường.
+	sm.rebind("attack", key_event(KEY_SPACE))
+	check(primary_key("attack") == "key:%d" % KEY_SPACE and primary_key("jump") == "mouse:1",
+		"dựng cảnh trùng: Đánh thường giữ Phím cách, Nhảy giữ Chuột trái (%s / %s)" % [
+			primary_key("attack"), primary_key("jump")])
+	var jump_before_conflict := events_of("jump")
+	var jump_saved_before := saved_events("jump")
+	check(not sm.reset_action("jump"),
+		"reset_action(Nhảy) bị từ chối vì Phím cách đang thuộc Đánh thường")
+	check(sm.blocked_owner == &"attack", "reset_action báo chủ phím đang giữ: %s" % str(sm.blocked_owner))
+	check(events_of("jump") == jump_before_conflict,
+		"Nhảy giữ nguyên phím khi đặt lại bị từ chối: %s" % str(events_of("jump")))
+	check(saved_events("jump") == jump_saved_before,
+		"không xóa dữ liệu lưu của hành động bị từ chối: %s" % str(saved_events("jump")))
+	check(not sm.reset_action("attack") and sm.blocked_owner == &"jump",
+		"Đánh thường cũng không đặt lại được vì Chuột trái đang thuộc Nhảy")
+	check(duplicate_inputs().is_empty(), "không có input trùng sau hai lần từ chối: %s" % str(duplicate_inputs()))
+	sm.reset_bindings()
+	check(events_of("jump") == default_events("jump") and events_of("attack") == default_events("attack"),
+		"Khôi phục mặc định cả bảng gỡ được cảnh trùng")
+
 	# --- Hành động không đổi phím được ---------------------------------------
 	print("== Hành động không đổi phím được")
 	var time_before := events_of("time_switch")
@@ -236,6 +271,21 @@ func _run() -> void:
 	check(options.keybinds.notice.visible and not options.keybinds.notice.text.is_empty(),
 		"có thông báo sau khi đặt lại: %s" % options.keybinds.notice.text)
 	check(saved_key(CLICK_ACTION).is_empty(), "xóa dữ liệu lưu của hàng vừa đặt lại")
+
+	# --- Nút Mặc định bị chặn khi tạo phím chính trùng -----------------------
+	print("== Nút Mặc định báo khi không đặt lại được")
+	sm.rebind("attack", key_event(KEY_SPACE))
+	var jump_before_blocked := events_of("jump")
+	click_at(click_row.reset_button.get_global_rect().get_center())
+	await frames(2)
+	check(events_of("jump") == jump_before_blocked,
+		"hàng Nhảy giữ nguyên phím khi đặt lại bị chặn: %s" % str(events_of("jump")))
+	check(options.keybinds.notice.visible and options.keybinds.notice.text.contains("Đánh thường")
+			and options.keybinds.notice.text.contains("không"),
+		"overlay giải thích vì sao không đặt lại được: %s" % options.keybinds.notice.text)
+	sm.reset_bindings()
+	sm.rebind("skill_e", key_event(CUSTOM_FOURTH))
+	sm.rebind("interact", key_event(CUSTOM_THIRD))
 
 	# --- Bấm Mặc định lúc đang chờ phím ---------------------------------------
 	print("== Bấm Mặc định lúc đang chờ phím")
@@ -345,4 +395,5 @@ func _run() -> void:
 	sm.reset_bindings()
 	save.clear()
 	print("\nKẾT QUẢ: %d PASS, %d FAIL" % [_checks - _fails, _fails])
+	print("DONE fails=%d" % _fails)
 	quit(1 if _fails > 0 else 0)

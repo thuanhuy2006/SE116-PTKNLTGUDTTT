@@ -101,11 +101,15 @@ func _cancel_wait() -> void:
 
 
 ## Đặt lại phím của RIÊNG hành động `action` (nút "Mặc định" ở hàng đó); hàng khác giữ nguyên.
+## Bị chặn thì báo rõ hành động đang giữ phím mặc định, không đổi phím nào.
 func _reset_action(action: StringName) -> void:
 	_cancel_wait()
-	if not SettingsManager.reset_action(String(action)):
-		return
-	keybinds.set_notice("%s đã trở về phím mặc định." % SettingsManager.action_title(String(action)))
+	var title := SettingsManager.action_title(String(action))
+	if SettingsManager.reset_action(String(action)):
+		keybinds.set_notice("%s đã trở về phím mặc định." % title)
+	elif SettingsManager.blocked_owner != &"":
+		keybinds.set_notice("%s không thể về mặc định vì %s đang giữ phím đó." % [
+			title, SettingsManager.action_title(String(SettingsManager.blocked_owner))])
 
 
 ## Trả TẤT CẢ hành động về phím gốc (nút "Khôi phục mặc định" của bảng).
@@ -159,7 +163,11 @@ func _input(event: InputEvent) -> void:
 	_waiting_action = &""
 	var owner := SettingsManager.rebind(String(action), event)
 	_refresh_bindings()
-	if owner != &"":
+	if SettingsManager.blocked_owner != &"":
+		keybinds.set_notice("%s đang thuộc %s (không đổi phím được) → giữ nguyên." % [
+			SettingsManager.event_text(event),
+			SettingsManager.action_title(String(SettingsManager.blocked_owner))])
+	elif owner != &"":
 		keybinds.set_notice("%s đang thuộc %s → đã đổi chỗ." % [
 			SettingsManager.event_text(event), SettingsManager.action_title(String(owner))])
 	else:

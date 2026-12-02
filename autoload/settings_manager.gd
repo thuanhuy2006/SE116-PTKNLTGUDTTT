@@ -2,6 +2,9 @@ extends Node
 
 ## Cài đặt (GDD 8.3) ngoài âm lượng: toàn màn hình, độ rung màn hình, đổi phím.
 ## Đổi phím trùng thì đổi chỗ phím chính hai hành động (không để hai hành động dùng chung input).
+## Mỗi lần đổi phím lưu NGUYÊN bộ sự kiện (phím chính + phím phụ) của cả hai hành động, dưới
+## dạng Array event dictionary; bản lưu cũ chỉ có một Dictionary vẫn đọc được (chỉ phím chính).
+## Chủ phím không nằm trong danh sách đổi phím (ví dụ `attack2`) thì từ chối, không đụng phím nào.
 ## Đặt lại phím có hai mức: `reset_action()` chỉ trả MỘT hành động về phím Project Settings,
 ## `reset_bindings()` trả TẤT CẢ. Cả hai xóa dữ liệu lưu của phần mình đặt lại.
 ## Lưu qua SaveManager (mục "settings" / "keys"), áp dụng lại mỗi lần mở game.
@@ -38,15 +41,25 @@ var fullscreen := true
 ## Hệ số rung màn hình 0..1 (0 = tắt rung). Code rung camera nhân với hệ số này.
 var screen_shake := 1.0
 
+## Hành động đang giữ input mà lần `rebind()` / `reset_action()` gần nhất không lấy được
+## (rỗng khi lần gần nhất thành công hoặc không có trùng). Host đọc để giải thích cho người chơi.
+var blocked_owner: StringName = &""
+
 
 func _ready() -> void:
 	fullscreen = SaveManager.get_value("settings", "fullscreen", _is_fullscreen_now())
 	screen_shake = SaveManager.get_value("settings", "screen_shake", 1.0)
 	_apply_fullscreen()
 	for entry in REBINDABLE:
-		var saved: Variant = SaveManager.get_value("keys", entry[0], null)
-		if saved is Dictionary and InputMap.has_action(entry[0]):
-			_set_primary(entry[0], _event_from_dict(saved))
+		var action: String = entry[0]
+		if not InputMap.has_action(action):
+			continue
+		var saved: Variant = SaveManager.get_value("keys", action, null)
+		if saved is Array:
+			_apply_saved_events(action, saved)
+		elif saved is Dictionary:
+			# Bản lưu cũ: chỉ có phím chính, giữ nguyên các phím phụ của Project Settings.
+			_set_primary(action, _event_from_dict(saved))
 
 
 # --- Toàn màn hình / rung --------------------------------------------------
@@ -99,9 +112,11 @@ func binding_text(action: String) -> String:
 
 ## Đổi phím chính của action thành `event` (phím bàn phím hoặc nút chuột) và lưu lại.
 ## Nếu phím đã thuộc hành động khác thì đổi chỗ: action nhận phím mới, hành động cũ nhận
-## phím chính cũ của action. Trả về hành động đã nhường phím (rỗng nếu không trùng).
-## Chỉ xét các hành động trong danh sách đổi phím (`rebindable_actions()`).
+## phím chính cũ của action. Chỉ đổi chỗ được khi chủ phím cũng đổi phím được; nếu chủ phím
+## không đổi phím được (ví dụ `attack2`) thì từ chối, không đụng tới phím nào và `blocked_owner`
+## giữ tên chủ phím. Trả về hành động đã nhường phím (rỗng nếu không trùng).
 func rebind(action: String, event: InputEvent) -> StringName:
+	blocked_owner = &""
 	var clean := _clean_event(event)
 	if clean == null or not InputMap.has_action(action):
 		return &""
@@ -109,15 +124,18 @@ func rebind(action: String, event: InputEvent) -> StringName:
 	if previous != null and _same_input(previous, clean):
 		return &""  # đổi về đúng phím chính hiện tại → không làm gì
 	var owner := owner_of(clean, action)
-	_set_primary(action, clean)
+	if owner != &"" and not is_rebindable(String(owner)):
+		blocked_owner = owner
+		return owner
+	# `drop` = phím vừa chuyển cho action, gỡ khỏi cả phím phụ của chính action.
+	_set_primary(action, clean, clean)
 	if owner != &"":
 		if previous != null:
-			# `drop` = phím vừa chuyển cho action, gỡ khỏi cả phím phụ của chủ cũ.
 			_set_primary(String(owner), previous, clean)
-			SaveManager.set_value("keys", String(owner), _event_to_dict(previous))
 		else:
 			_remove_input(String(owner), clean)
-	SaveManager.set_value("keys", action, _event_to_dict(clean))
+		_save_events(String(owner))
+	_save_events(action)
 	bindings_changed.emit()
 	return owner
 
@@ -130,13 +148,16 @@ func primary_event(action: String) -> InputEvent:
 	return events[0] if events.size() > 0 else null
 
 
-## Hành động trong danh sách đổi phím đang giữ `event`, trừ `exclude`. Rỗng nếu không ai giữ.
+## Hành động trong Input Map đang giữ `event`, trừ `exclude`. Rỗng nếu không ai giữ.
+## Quét MỌI hành động của game, kể cả hành động không đổi phím được (`attack2`) để không bỏ
+## sót trùng phím; bỏ qua các hành động điều hướng giao diện dựng sẵn `ui_*` vì game không
+## bao giờ đọc chúng cùng một hành động chơi.
 func owner_of(event: InputEvent, exclude: String = "") -> StringName:
 	if event == null:
 		return &""
-	for entry in rebindable_actions():
-		var action: String = entry[0]
-		if action == exclude:
+	for raw_action: StringName in InputMap.get_actions():
+		var action := String(raw_action)
+		if action == exclude or action.begins_with("ui_"):
 			continue
 		for ev in InputMap.action_get_events(action):
 			if _same_input(ev, event):
@@ -154,10 +175,18 @@ func action_title(action: String) -> String:
 
 ## Trả MỘT hành động về đúng phím trong Project Settings (cả phím chính lẫn phím phụ) và xóa
 ## dữ liệu lưu của riêng hành động đó; mọi hành động khác giữ nguyên phím đang dùng.
-## Trả false nếu action không nằm trong danh sách đổi phím.
+## Từ chối (trả false, `blocked_owner` = chủ phím) nếu phím chính mặc định đang thuộc hành động
+## khác, để không tạo hai hành động cùng một phím chính.
 func reset_action(action: String) -> bool:
+	blocked_owner = &""
 	if not is_rebindable(action):
 		return false
+	var default_primary := _project_default_primary(action)
+	if default_primary != null:
+		var holder := owner_of(default_primary, action)
+		if holder != &"":
+			blocked_owner = holder
+			return false
 	_apply_project_default(action)
 	SaveManager.set_value("keys", action, null)
 	bindings_changed.emit()
@@ -174,6 +203,7 @@ func is_rebindable(action: String) -> bool:
 
 ## Trả mọi phím về như trong Project Settings.
 func reset_bindings() -> void:
+	blocked_owner = &""
 	for entry in rebindable_actions():
 		var action: String = entry[0]
 		_apply_project_default(action)
@@ -198,6 +228,36 @@ func _apply_project_default(action: String) -> void:
 	if setting is Dictionary:
 		for ev in setting["events"]:
 			InputMap.action_add_event(action, ev)
+
+
+## Phím chính (sự kiện đầu tiên) mà Project Settings quy định cho action; null nếu không có.
+func _project_default_primary(action: String) -> InputEvent:
+	var setting: Variant = ProjectSettings.get_setting("input/" + action)
+	if setting is Dictionary:
+		for ev in setting["events"]:
+			if ev is InputEventKey or ev is InputEventMouseButton:
+				return ev
+	return null
+
+
+## Ghi nguyên bộ sự kiện hiện tại của action vào SaveManager (Array event dictionary, phím chính
+## trước). Ghi cả bộ để lần mở sau không lấy lại phím phụ đã bị đổi chỗ lấy mất.
+func _save_events(action: String) -> void:
+	var list: Array[Dictionary] = []
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey or ev is InputEventMouseButton:
+			list.append(_event_to_dict(ev))
+	SaveManager.set_value("keys", action, list)
+
+
+## Áp một bản lưu Array event dictionary: thay toàn bộ sự kiện của action, đúng thứ tự.
+func _apply_saved_events(action: String, saved: Array) -> void:
+	InputMap.action_erase_events(action)
+	for entry: Variant in saved:
+		if entry is Dictionary:
+			var ev := _event_from_dict(entry)
+			if ev != null:
+				InputMap.action_add_event(action, ev)
 
 
 ## Đặt phím chính, giữ các phím phụ; `drop` (nếu có) bị gỡ khỏi cả phím phụ.
