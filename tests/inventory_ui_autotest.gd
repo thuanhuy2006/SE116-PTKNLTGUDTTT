@@ -1,7 +1,8 @@
 extends SceneTree
 
 ## Kiểm tra tự động Inventory UI (1440 x 800):
-## - Lưới 4x4 (600x600) với 16 ô phẳng (138x138, gap 16), số lượng to rõ ở góc dưới phải (không có chữ x).
+## - Lưới 4x4 (600x600) với 16 ô phẳng (138x138, gap 16) nằm trong scene, không dựng lúc chạy.
+## - Ô nguyên liệu là component authored trong inventory_slot.tscn (nền, badge số lượng, bóng dập lõm, dấu góc).
 ## - Ô ảnh Preview (300x300) phẳng hoàn toàn, chỉ chứa hình nguyên liệu.
 ## - Vùng mô tả không có khung bo, vị trí rơi hiển thị dạng nhãn (badge), có mô tả tác dụng, không có nút bấm.
 ## - Font tiếng Việt không lỗi dấu và đồng bộ số lượng với AmberPickup.total.
@@ -17,6 +18,24 @@ func check(cond: bool, msg: String) -> void:
 	else:
 		_fails += 1
 		print("  FAIL ", msg)
+
+
+## Gửi một phím thật qua viewport (nhấn + nhả) để kiểm tra điều hướng focus bằng bàn phím.
+func _press_key(code: Key) -> void:
+	var down := InputEventKey.new()
+	down.keycode = code
+	down.physical_keycode = code
+	down.pressed = true
+	root.push_input(down)
+	var up := down.duplicate() as InputEventKey
+	up.pressed = false
+	root.push_input(up)
+
+
+## Tên control đang giữ focus của viewport (rỗng khi không có).
+func _focus_name() -> String:
+	var owner := root.gui_get_focus_owner()
+	return String(owner.name) if owner != null else ""
 
 
 ## Lấy nguyên khối khai báo của một node trong file .tscn (từ dòng [node ...] tới dòng [ kế tiếp).
@@ -44,27 +63,77 @@ func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.size = Vector2i(1152, 648)
-	print("== Task 1: InventorySlot")
-	var slot_script: GDScript = load("res://ui/inventory/inventory_slot.gd")
-	check(slot_script != null, "load được ui/inventory/inventory_slot.gd")
-	if slot_script == null:
+	print("== Task 1: InventorySlot (component authored trong scene)")
+	var slot_packed: PackedScene = load("res://ui/inventory/inventory_slot.tscn")
+	check(slot_packed != null, "load được ui/inventory/inventory_slot.tscn")
+	if slot_packed == null:
 		quit(1)
 		return
-	var slot: Button = slot_script.new()
+	var slot_text := FileAccess.get_file_as_string("res://ui/inventory/inventory_slot.tscn")
+	var slot_src := FileAccess.get_file_as_string("res://ui/inventory/inventory_slot.gd")
+	check(not slot_src.is_empty(), "đọc được ui/inventory/inventory_slot.gd")
+	check(_scene_node_authored(slot_text, "InnerShadow", ".", false), "bóng dập lõm InnerShadow được viết trong scene")
+	check(_scene_node_authored(slot_text, "CornerMarkers", ".", false), "dấu góc CornerMarkers được viết trong scene")
+	check(_scene_node_authored(slot_text, "QuantityBadge", ".", false), "badge số lượng QuantityBadge được viết trong scene")
+	check(_scene_node_authored(slot_text, "QuantityLabel", "QuantityBadge", false), "nhãn số lượng nằm trong badge trong scene")
+	var slot_root_block := _scene_block(slot_text, "InventorySlot")
+	check(slot_root_block.contains("custom_minimum_size = Vector2(138, 138)")
+		and slot_root_block.contains("theme_override_styles/normal = SubResource(")
+		and slot_root_block.contains("theme_override_styles/focus = SubResource("),
+		"kích thước 138x138 + nền phẳng + viền focus được authored trong inventory_slot.tscn")
+	check(not slot_src.contains("add_child(") and not slot_src.contains("PanelContainer.new")
+		and not slot_src.contains("Label.new") and not slot_src.contains("ColorRect.new"),
+		"InventorySlot không dựng node lúc chạy")
+	var slot: Button = slot_packed.instantiate()
 	root.add_child(slot)
 	await process_frame
 	check(slot.custom_minimum_size == Vector2(138, 138), "ô slot đúng kích thước 138x138 (4x138 + 3x16 = 600)")
 	var st := slot.get_theme_stylebox("normal") as StyleBoxFlat
 	check(st != null and st.border_width_left == 0 and st.shadow_size == 0, "ô slot phẳng hoàn toàn, không viền nổi, không bóng đổ")
-	slot.call("set_item", {"id": "amber", "name": "Hổ Phách Rừng", "count": 24, "icon_type": "amber"})
-	check(slot.call("get_quantity_text") == "24", "số lượng chỉ hiện con số '24', không có chữ 'x'")
+	var inner_shadow := slot.get_node_or_null("InnerShadow") as Control
+	var corners := slot.get_node_or_null("CornerMarkers") as Control
+	check(inner_shadow != null and inner_shadow.get_child_count() == 6,
+		"bóng dập lõm 4 mép authored thành 6 dải sáng/tối")
+	check(corners != null and corners.get_child_count() == 8 and not corners.visible, "8 dấu góc authored, ẩn khi ô chưa chọn")
+	var shadow_rects: Array[Rect2] = []
+	if inner_shadow != null:
+		for child in inner_shadow.get_children():
+			shadow_rects.append(Rect2((child as Control).position, (child as Control).size))
+	check(shadow_rects == [
+		Rect2(2, 0, 134, 3), Rect2(0, 2, 3, 134), Rect2(3, 3, 132, 3),
+		Rect2(3, 3, 3, 132), Rect2(3, 136, 132, 2), Rect2(136, 3, 2, 132),
+	], "bóng dập lõm giữ đúng 6 dải như bản vẽ cũ (mép trên/trái tối, mép dưới/phải sáng)")
+	var corner_rects: Array[Rect2] = []
+	if corners != null:
+		for child in corners.get_children():
+			corner_rects.append(Rect2((child as Control).position, (child as Control).size))
+	check(corner_rects == [
+		Rect2(5, 5, 18, 4), Rect2(5, 5, 4, 18), Rect2(115, 5, 18, 4), Rect2(129, 5, 4, 18),
+		Rect2(5, 129, 18, 4), Rect2(5, 115, 4, 18), Rect2(115, 129, 18, 4), Rect2(129, 115, 4, 18),
+	], "8 dấu góc giữ đúng vị trí 18x4 cách mép 5 px như bản vẽ cũ")
 	var qty_badge := slot.get_node_or_null("QuantityBadge") as PanelContainer
 	var qty_label := slot.get_node_or_null("QuantityBadge/QuantityLabel") as Label
+	check(qty_badge != null and not qty_badge.visible and slot.call("get_quantity_text") == "",
+		"ô mới khởi đầu ở trạng thái trống authored (badge ẩn, không có số)")
+	slot.call("set_item", {"id": "amber", "name": "Hổ Phách Rừng", "count": 24, "icon_type": "amber"})
+	check(slot.call("get_quantity_text") == "24", "số lượng chỉ hiện con số '24', không có chữ 'x'")
 	check(qty_badge != null and qty_badge.visible, "có khung nền nhỏ (badge/pill) bo góc màu tối mờ sau con số số lượng")
 	check(qty_label != null and qty_label.get_theme_font_size("font_size") >= 22, "cỡ chữ số lượng rõ nét trong badge")
+	slot.call("set_selected", true)
+	check(corners != null and corners.visible, "ô đang chọn hiện dấu góc (corner brackets)")
+	slot.call("set_selected", false)
+	check(corners != null and not corners.visible, "bỏ chọn ẩn dấu góc")
 	slot.call("set_item", {})
 	check(slot.call("get_quantity_text") == "" and (qty_badge == null or not qty_badge.visible), "ô trống ẩn khung badge và nhãn số lượng")
 	slot.free()
+
+	# Hợp đồng cũ: cấu hình ô trước khi gắn vào cây vẫn đúng sau _ready.
+	var pre_slot: Button = slot_packed.instantiate()
+	pre_slot.call("set_item", {"id": "amber", "name": "Hổ Phách Rừng", "count": 3, "icon_type": "amber"})
+	root.add_child(pre_slot)
+	await process_frame
+	check(pre_slot.call("get_quantity_text") == "3", "đặt item trước khi vào cây vẫn hiện số lượng sau _ready")
+	pre_slot.free()
 
 	print("== Task 2: InventoryUI Book Layout (1440 x 800)")
 	var packed: PackedScene = load("res://ui/inventory/inventory_ui.tscn")
@@ -91,6 +160,20 @@ func _run() -> void:
 	check(_scene_node_authored(scene_text, "BookFlipOverlay", "BookFrame", true), "lớp lật trang %BookFlipOverlay được viết trong scene")
 	check(_scene_node_authored(scene_text, "BookRoughPaper", "BookFrame/LeftWing", true), "lớp vân giấy %BookRoughPaper được viết trong scene")
 	check(_scene_node_authored(scene_text, "BookPageEdges", "BookFrame/LeftWing", true), "lớp mép giấy %BookPageEdges được viết trong scene")
+	check(_scene_node_authored(scene_text, "MaterialGrid", "BookFrame/LeftWing/LeftContent", true), "lưới %MaterialGrid được viết trong scene (không dựng lúc chạy)")
+	var grid_block := _scene_block(scene_text, "MaterialGrid")
+	check(grid_block.contains("columns = 4"), "lưới khai báo 4 cột trong scene")
+	check(grid_block.contains("h_separation = 16") and grid_block.contains("v_separation = 16"), "khoảng cách 16 px giữa các ô được viết trong scene")
+	check(grid_block.contains("custom_minimum_size = Vector2(600, 600)"), "lưới khai báo 600x600 trong scene")
+	check(scene_text.contains("path=\"res://ui/inventory/inventory_slot.tscn\""), "lưới instance component ui/inventory/inventory_slot.tscn")
+	var authored_slots := 0
+	for i in 16:
+		if _scene_node_authored(scene_text, "Slot_%02d" % i, "BookFrame/LeftWing/LeftContent/MaterialGrid", false):
+			authored_slots += 1
+	check(authored_slots == 16, "16 ô Slot_00..Slot_15 được viết trong scene (được %d)" % authored_slots)
+	var ui_src := FileAccess.get_file_as_string("res://ui/inventory/inventory_ui.gd")
+	check(not ui_src.is_empty() and not ui_src.contains("GridContainer.new") and not ui_src.contains("SLOT_SCRIPT.new"),
+		"InventoryUI không dựng lưới / ô lúc chạy")
 
 	# túi đồ chỉ hiện nguyên liệu đang có: Hổ phách 24, Ngọc sa thạch 12, Vảy đầm 5
 	GameMaterials.set_count(GameMaterials.AMBER, 24)
@@ -113,6 +196,19 @@ func _run() -> void:
 	check(book != null and book.size == Vector2(1440, 800), "khung chính BookFrame đúng 1440x800")
 	check(grid != null and grid.columns == 4 and grid.get_child_count() == 16, "lưới vật phẩm đúng 4x4 = 16 ô")
 	check(grid != null and grid.size == Vector2(600, 600), "lưới vật phẩm đúng 600x600")
+	var grid_order_ok := grid != null and grid.get_child_count() == 16
+	var grid_cell_ok := grid_order_ok
+	if grid_order_ok:
+		for i in 16:
+			var cell := grid.get_child(i) as Control
+			if String(cell.name) != "Slot_%02d" % i:
+				grid_order_ok = false
+			# Bước 154 = 138 (ô) + 16 (khe); vị trí theo hàng ngang trước (row-major).
+			var expected := Vector2(float(i % 4) * 154.0, float(i / 4) * 154.0)
+			if cell.size != Vector2(138, 138) or cell.position.distance_to(expected) > 0.5:
+				grid_cell_ok = false
+	check(grid_order_ok, "16 ô xếp đúng thứ tự hàng ngang Slot_00..Slot_15 (row-major)")
+	check(grid_cell_ok, "mỗi ô 138x138 và cách nhau 16 px (bước 154) theo row-major")
 	check(preview != null and preview.size == Vector2(300, 300), "ô Preview bên phải đúng 300x300")
 	var prev_style := preview.get_theme_stylebox("panel") as StyleBoxFlat if preview else null
 	check(prev_style != null and prev_style.border_width_left == 0 and prev_style.shadow_size == 0, "ô Preview phẳng hoàn toàn")
@@ -142,6 +238,37 @@ func _run() -> void:
 		close_btn.pressed.emit()
 	check(not inv.visible, "bấm nút X (%CloseButton) đóng InventoryUI")
 	inv.call("open", 24)
+
+	# Điều hướng focus bằng bàn phím thật: mũi tên đi theo đúng thứ tự row-major của lưới.
+	var first_slot := grid.get_child(0) as Control
+	first_slot.grab_focus()
+	await process_frame
+	check(root.gui_get_focus_owner() == first_slot, "ô đầu tiên Slot_00 nhận focus")
+	var focus_path: Array[String] = []
+	for i in 3:
+		_press_key(KEY_RIGHT)
+		await process_frame
+		focus_path.append(_focus_name())
+	_press_key(KEY_DOWN)
+	await process_frame
+	focus_path.append(_focus_name())
+	check(focus_path == ["Slot_01", "Slot_02", "Slot_03", "Slot_07"],
+		"mũi tên đi row-major: 00 -> 01 -> 02 -> 03, xuống 07 (%s)" % str(focus_path))
+	var selected := grid.get_child(0) as InventorySlot
+	var other := grid.get_child(1) as InventorySlot
+	inv.call("select_slot", 0)
+	check(selected != null and selected.is_selected() and selected.get_node("CornerMarkers").visible,
+		"ô đang chọn hiện dấu góc authored")
+	check(other != null and not other.is_selected() and not other.get_node("CornerMarkers").visible,
+		"ô khác không có dấu góc")
+	var emitted: Array = []
+	var on_selected := func(index: int, data: Dictionary) -> void:
+		emitted.append({"index": index, "id": String(data.get("id", ""))})
+	inv.slot_selected.connect(on_selected)
+	inv.call("select_slot", 0)
+	inv.slot_selected.disconnect(on_selected)
+	check(emitted.size() == 1 and int(emitted[0]["index"]) == 0 and String(emitted[0]["id"]) == "amber",
+		"chọn ô phát slot_selected đúng index + dữ liệu nguyên liệu")
 
 	inv.call("select_slot", 1)
 	check(item_title.text == "Ngọc Sa Thạch", "chọn ô 2 -> đổi sang Ngọc Sa Thạch")
