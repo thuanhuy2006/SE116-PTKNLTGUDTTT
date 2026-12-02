@@ -1,6 +1,21 @@
 [gd_scene format=3 uid="uid://ch53xubxnfjpv"]
 
 [ext_resource type="Script" uid="uid://fc3e8i57f86v" path="res://ui/title/title_screen.gd" id="1_title"]
+[ext_resource type="Script" path="res://ui/common/forest_silhouette.gd" id="2_silhouette"]
+[ext_resource type="PackedScene" path="res://ui/title/title_menu.tscn" id="3_menu"]
+[ext_resource type="PackedScene" path="res://ui/options/options_screen.tscn" id="4_options"]
+[ext_resource type="PackedScene" path="res://ui/title/confirm_overlay.tscn" id="5_confirm"]
+
+[sub_resource type="Gradient" id="Gradient_backdrop"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(0.98, 0.72, 0.42, 1, 0.55, 0.42, 0.45, 1, 0.1, 0.2, 0.17, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_backdrop"]
+gradient = SubResource("Gradient_backdrop")
+width = 16
+height = 256
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
 
 [node name="TitleScreen" type="Control" unique_id=2110587013]
 layout_mode = 3
@@ -10,3 +25,67 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_title")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_backdrop")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Silhouette" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_silhouette")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 56.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 64
+text = "Foxy Adventure"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 142.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.91, 0.75, 0.48, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Giải cứu các vùng đất khỏi thực thể ngoài hành tinh"
+horizontal_alignment = 1
+
+[node name="TitleMenu" parent="." instance=ExtResource("3_menu")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="OptionsScreen" parent="." instance=ExtResource("4_options")]
+unique_name_in_owner = true
+visible = false
+
+[node name="ConfirmOverlay" parent="." instance=ExtResource("5_confirm")]
+unique_name_in_owner = true
+visible = false

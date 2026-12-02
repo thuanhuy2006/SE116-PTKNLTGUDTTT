@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/models/jungle/rock/rock_moss_material.tres" id="1_qmoxj"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/culvert_stones.res" id="2_gc3pa"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/culvert_backing.res" id="3_pkypx"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/culvert_tunnel.res" id="4_wb5t4"]
+[ext_resource type="Shader" path="res://assets/shaders/wood.gdshader" id="5_fwvri"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_texture.png" id="6_h8c17"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/culvert_bars.res" id="7_jf58x"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/culvert_rope.res" id="8_4js4k"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1jann"]
+cull_mode = 2
+albedo_color = Color(0.16, 0.16, 0.13, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b14x1"]
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_yn0q6"]
+render_priority = 0
+shader = ExtResource("5_fwvri")
+shader_parameter/wood_texture = ExtResource("6_h8c17")
+shader_parameter/uv_scale = Vector2(0.35, 1)
+shader_parameter/uv_offset = null
+shader_parameter/rotate_uv_90 = true
+shader_parameter/simplify_blur = 1.5
+shader_parameter/saturation = 0.6
+shader_parameter/brightness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aq40i"]
+cull_mode = 2
+albedo_color = Color(0.55, 0.45, 0.3, 1)
+
+[node name="Culvert" type="Node3D" unique_id=628938880]
+
+[node name="Stones" type="MeshInstance3D" parent="." unique_id=907094779]
+material_override = ExtResource("1_qmoxj")
+mesh = ExtResource("2_gc3pa")
+
+[node name="Backing" type="MeshInstance3D" parent="." unique_id=281699408]
+material_override = SubResource("StandardMaterial3D_1jann")
+mesh = ExtResource("3_pkypx")
+
+[node name="Tunnel" type="MeshInstance3D" parent="." unique_id=678794411]
+material_override = SubResource("StandardMaterial3D_b14x1")
+mesh = ExtResource("4_wb5t4")
+
+[node name="Grate" type="Node3D" parent="." unique_id=1228839889]
+
+[node name="Bars" type="MeshInstance3D" parent="Grate" unique_id=1180463332]
+material_override = SubResource("ShaderMaterial_yn0q6")
+mesh = ExtResource("7_jf58x")
+
+[node name="Rope" type="MeshInstance3D" parent="Grate" unique_id=377595578]
+material_override = SubResource("StandardMaterial3D_aq40i")
+mesh = ExtResource("8_4js4k")

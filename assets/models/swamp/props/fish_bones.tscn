@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/fish_bones.res" id="1_ixgd3"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mkifx"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.95
+
+[node name="fish_bones" type="Node3D" unique_id=1770723125]
+
+[node name="Bones" type="MeshInstance3D" parent="." unique_id=477082006]
+transform = Transform3D(1.75, 0, 0, 0, 1.75, 0, 0, 0, 1.75, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_mkifx")
+cast_shadow = 0
+mesh = ExtResource("1_ixgd3")

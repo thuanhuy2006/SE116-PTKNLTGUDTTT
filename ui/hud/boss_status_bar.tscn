@@ -2,23 +2,98 @@
 
 [ext_resource type="Script" uid="uid://etpd6d0bnadb" path="res://ui/hud/boss_status_bar.gd" id="1_boss"]
 [ext_resource type="PackedScene" path="res://ui/components/gauge_widget.tscn" id="2_gauge"]
+[ext_resource type="Texture2D" uid="uid://dxbfnamjdnjrh" path="res://assets/ui/frame-boss-hp.svg" id="3_frame"]
 
 [node name="BossStatusBar" type="Control"]
+visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_right = 420.0
-offset_bottom = 24.0
+offset_right = 880.0
+offset_bottom = 68.0
 mouse_filter = 2
-visible = false
 script = ExtResource("1_boss")
+frame_texture = ExtResource("3_frame")
+shield_fill_color = Color(0.55, 0.6, 0.65, 1)
+stage_active_color = Color(0.960784, 0.772549, 0.258824, 1)
+stage_active_border_color = Color(1, 0.94902, 0.698039, 1)
+stage_inactive_color = Color(0.101961, 0.113725, 0.133333, 1)
+stage_inactive_border_color = Color(0.470588, 0.352941, 0.196078, 1)
 
 [node name="Gauge" parent="." instance=ExtResource("2_gauge")]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-grow_horizontal = 2
-grow_vertical = 2
+custom_minimum_size = Vector2(788, 30)
+layout_mode = 0
+offset_left = 46.0
+offset_top = 32.0
+offset_right = 834.0
+offset_bottom = 62.0
+fill_color = Color(0.921569, 0.203922, 0.203922, 1)
+text_color = Color(1, 1, 1, 1)
+border_color = Color(0, 0, 0, 0)
+background_color = Color(0.109804, 0.082353, 0.082353, 1)
+damage_indicator_color = Color(0.545098, 0, 0, 1)
+
+[node name="Frame" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 880.0
+offset_bottom = 68.0
+mouse_filter = 2
+texture = ExtResource("3_frame")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 76.0
+offset_top = 15.0
+offset_right = 386.0
+offset_bottom = 31.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.905882, 0.788235, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+
+[node name="StagePips" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 494.0
+offset_top = 15.0
+offset_right = 804.0
+offset_bottom = 31.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Pip1" type="Panel" parent="StagePips"]
+visible = false
+custom_minimum_size = Vector2(14, 9)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Pip2" type="Panel" parent="StagePips"]
+visible = false
+custom_minimum_size = Vector2(14, 9)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Pip3" type="Panel" parent="StagePips"]
+visible = false
+custom_minimum_size = Vector2(14, 9)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Pip4" type="Panel" parent="StagePips"]
+visible = false
+custom_minimum_size = Vector2(14, 9)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2

@@ -11,6 +11,7 @@ extends Foxy3DState
 
 var _active_weapon: StringName = &""
 var _active_sprint: bool = false
+var _step_timer: float = 0.0
 
 
 func _get_run_animation_speed() -> float:
@@ -25,7 +26,18 @@ func _get_run_animation_speed() -> float:
 func _enter() -> void:
 	_active_weapon = foxy.current_weapon
 	_active_sprint = foxy.is_sprinting
+	_step_timer = 0.14
 	foxy.animator.play(&"run", -1.0, _get_run_animation_speed())
+
+
+func _footstep_sfx() -> StringName:
+	var sc := foxy.get_tree().current_scene if foxy.is_inside_tree() else null
+	var sp := sc.scene_file_path.to_lower() if sc != null else ""
+	if sp.contains("swamp"):
+		return &"footstep_water"
+	if sp.contains("desert") or sp.contains("pyramid") or sp.contains("boss"):
+		return &"footstep_stone"
+	return &"footstep_grass"
 
 
 func _update(delta: float) -> void:
@@ -46,6 +58,14 @@ func _update(delta: float) -> void:
 	if control_jump():
 		return
 	var moving := control_moving()
+	if moving and obj.is_on_floor():
+		_step_timer -= delta
+		if _step_timer <= 0.0:
+			var interval := 0.34 / maxf(foxy.get_move_speed_multiplier(), 0.5)
+			if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+				interval *= 1.2
+			_step_timer = interval
+			Sfx.play(_footstep_sfx(), -9.0, 0.10)
 	if not obj.is_on_floor():
 		change_state(fsm.states.fall)
 	elif not moving:

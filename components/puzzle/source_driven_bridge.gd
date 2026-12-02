@@ -11,6 +11,8 @@ extends StaticBody3D
 @export var submerged_offset: float = -1.35
 @export var rise_speed: float = 2.8
 @export var raise_message := "Cầu gỗ đã nổi lên nối hai bờ sông!"
+## Lần đầu cầu nổi (do cơ quan, không phải lúc vào màn) thì lia camera tới cầu – người chơi thường đang ở xa chỗ cầu
+@export var announce_camera := true
 
 var is_raised := false
 var is_open := false
@@ -47,7 +49,9 @@ func _physics_process(delta: float) -> void:
 		if want and not _announced:
 			_announced = true
 			if raise_message != "":
-				get_tree().call_group("hud", "flash_message", raise_message, 2.4)
+				get_tree().call_group("hud", "flash_message", raise_message, 3.0)
+			if announce_camera:
+				CameraFocus.show(self, global_position + Vector3.UP * (-submerged_offset))
 	var target_y := _base_y if is_raised else (_base_y + submerged_offset)
 	position.y = move_toward(position.y, target_y, rise_speed * delta)
 

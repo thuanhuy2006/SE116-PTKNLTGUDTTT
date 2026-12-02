@@ -17,7 +17,8 @@
 [ext_resource type="Script" uid="uid://istsbqclq1x0" path="res://entities/bosses/forest/elderroot_boss.gd" id="15_lrrht"]
 [ext_resource type="Script" uid="uid://bih0fxf0akw42" path="res://components/level_goal.gd" id="16_2pyy1"]
 [ext_resource type="Script" uid="uid://dvvnfi63e0xtx" path="res://components/boss_arena.gd" id="17_c0rhj"]
-[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="18_stp3b"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="18_hudui"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="18_hudhost"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="19_agg6s"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_p7dsd"]
@@ -946,7 +947,7 @@ script = ExtResource("17_c0rhj")
 boss = NodePath("../Elderroot")
 gates = Array[NodePath]([NodePath("../Gate_Boss")])
 goal = NodePath("../Goal_LifeCore")
-hud = NodePath("../../HUD")
+hud = NodePath("../../HUD/GameHud")
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/BossArena" unique_id=2074816113]
 shape = SubResource("CylinderShape3D_2cosj")
@@ -1234,9 +1235,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 27.5)
 shape = SubResource("BoxShape3D_i4wab")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1680154826]
-script = ExtResource("18_stp3b")
+
+[node name="GameHud" parent="HUD" unique_id=1142537691 instance=ExtResource("18_hudui")]
+
+[node name="HudHost" type="Node" parent="." unique_id=1907334782 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("18_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("19_agg6s")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 22)
 max_health = 100
 base_movement_speed = 9.0
+show_passive_hud = false

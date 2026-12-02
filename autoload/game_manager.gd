@@ -9,22 +9,17 @@ signal progress_changed
 
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const LEVEL_SELECT_SCENE := "res://ui/level_select/level_select.tscn"
+const INVENTORY_SCENE := "res://ui/inventory/inventory_ui.tscn"
 
 ## Thời gian chờ sau khi về đích rồi mới quay lại Bản đồ thế giới (đọc thông báo hoàn thành).
 const RETURN_DELAY := 3.0
 
-## 10 màn theo GDD 6.2. `scene` rỗng = màn chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
+## Các map hiện có (mỗi map hiện một ô trên Bản đồ thế giới). Màn boss là scene riêng nhưng THUỘC map (`boss`):
+## đánh boss xong mới tính hoàn thành map, mở map kế. `scene` rỗng = map chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
 const LEVELS: Array[Dictionary] = [
-	{"code": "1-1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn"},
-	{"code": "1-B", "name": "Ký sinh Gai", "scene": ""},
-	{"code": "2-1", "name": "Sa mạc", "scene": "res://levels/desert/desert_region.tscn"},
-	{"code": "2-B", "name": "Sâu Khoan", "scene": ""},
-	{"code": "3-1", "name": "Đầm lầy", "scene": ""},
-	{"code": "3-B", "name": "Cóc Ký sinh", "scene": ""},
-	{"code": "4-1", "name": "Núi đá", "scene": ""},
-	{"code": "4-B", "name": "Golem Núi", "scene": ""},
-	{"code": "5", "name": "Màn cuối", "scene": ""},
-	{"code": "6", "name": "Vô tận", "scene": ""},
+	{"code": "1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn", "boss": "res://levels/forest/forest_boss.tscn"},
+	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn"},
+	{"code": "3", "name": "Đầm lầy", "scene": "res://levels/swamp/swamp.tscn", "boss": ""},
 ]
 
 ## Số màn đã mở khóa (màn 1 luôn mở).
@@ -93,6 +88,7 @@ func reset_progress() -> void:
 	completed = []
 	AmberPickup.total = 0
 	SaveManager.set_value("progress", "amber", 0)
+	GameMaterials.reset_all()
 	SaveManager.set_value("progress", "started", false)
 	SaveManager.set_value("progress", "weapon_fan", null)
 	SaveManager.set_value("progress", "current_weapon", null)
@@ -107,6 +103,7 @@ func _load_progress() -> void:
 	unlocked_count = clampi(SaveManager.get_value("progress", "unlocked", 1), 1, LEVELS.size())
 	completed = SaveManager.get_value("progress", "completed", []).duplicate()
 	AmberPickup.total = int(SaveManager.get_value("progress", "amber", 0))
+	GameMaterials.load_saved(SaveManager)
 
 
 func _save_progress() -> void:
@@ -174,6 +171,39 @@ func _on_scene_changed(scene: Node) -> void:
 	# màn boss / map rừng đi qua lại bằng Cổng Rễ (RegionTravel) → cùng một màn có thể thành current_scene nhiều lần
 	if not scene.level_completed.is_connected(_on_level_completed):
 		scene.level_completed.connect(_on_level_completed)
+	_ensure_inventory_layer(scene)
+
+
+func _ensure_inventory_layer(scene: Node) -> void:
+	if scene.get_node_or_null("InventoryLayer") != null:
+		return
+	if not ResourceLoader.exists(INVENTORY_SCENE):
+		return
+	var packed := load(INVENTORY_SCENE) as PackedScene
+	if packed == null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "InventoryLayer"
+	layer.layer = 20
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	var inv := packed.instantiate() as Control
+	inv.name = "InventoryUI"
+	inv.visible = false
+	layer.add_child(inv)
+	scene.add_child(layer)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var scene := get_tree().current_scene
+	if not (scene is Level):
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+		if code == KEY_TAB or code == KEY_B:
+			var inv := scene.get_node_or_null("InventoryLayer/InventoryUI")
+			if inv != null and inv.has_method("toggle"):
+				get_viewport().set_input_as_handled()
+				inv.call("toggle", AmberPickup.total)
 
 
 func _on_level_completed() -> void:
@@ -186,8 +216,9 @@ func _on_level_completed() -> void:
 		go_to_level_select()
 
 
+## Map chứa scene `path` (chính map hoặc màn boss của map)
 func _index_of_scene(path: String) -> int:
 	for i in LEVELS.size():
-		if LEVELS[i]["scene"] == path:
+		if LEVELS[i]["scene"] == path or (str(LEVELS[i].get("boss", "")) != "" and LEVELS[i]["boss"] == path):
 			return i
 	return -1

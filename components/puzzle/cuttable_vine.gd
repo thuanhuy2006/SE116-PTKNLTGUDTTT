@@ -110,6 +110,7 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if _done:
 		return
 	_hits += 1
+	Sfx.play_3d(&"object_cut", global_position, -1.0, 0.08)
 	if _hits < hits_required:
 		# Rung mành, lá rơi
 		for s in _strands:

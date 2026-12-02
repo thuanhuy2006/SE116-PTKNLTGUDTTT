@@ -21,6 +21,8 @@ signal attack_landed(target: Node)
 signal passive_changed(current: int, max_value: int)
 ## Phát khi giá trị Thể Lực (0..240) thay đổi
 signal stamina_changed(current: float, max_value: float)
+## Phát khi Nộ (năng lượng chiêu tối thượng R) thay đổi – tích bằng cách hạ quái (ForestEnemy._die)
+signal ultimate_charge_changed(current: float, max_value: float)
 
 const ULTIMATE_STATE := preload("res://entities/player_3d/states/ultimate.gd")
 const SKILL_E_STATE := preload("res://entities/player_3d/states/skill_e.gd")
@@ -69,7 +71,7 @@ const CAMERA_OCCLUSION_CONTROLLER_SCRIPT := preload("res://components/camera/cam
 @export var sword_damage: int = 10
 @export var fan_damage: int = 10
 @export var gun_damage: int = 10
-@export var hammer_damage: int = 30
+@export var hammer_damage: int = 150
 ## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) mặc định đã mở khóa sẵn.
 @export var dash_attack_unlocked: bool = true
 @export_group("Hỗ trợ nhắm khi chém (soft-lock)")
@@ -103,10 +105,14 @@ const CAMERA_OCCLUSION_CONTROLLER_SCRIPT := preload("res://components/camera/cam
 @export var gun_max_ammo: int = 20
 ## Khoảng thời gian giữa hai phát bắn khi giữ chuột trái bắn liên thanh (giây)
 @export var gun_fire_interval: float = 0.13
+## Thời gian giữa 2 phát đạn đại bác parabol khi bật Skill E Súng (1–2 giây/viên)
+@export var gun_enhanced_fire_interval: float = 0.675
 ## Thời gian thực hiện động tác nạp đạn khi bắn hết băng (giây)
 @export var gun_reload_duration: float = 0.85
 ## Tỉ lệ tốc độ di chuyển khi vừa đi vừa bắn Súng
 @export var gun_shoot_move_speed_mult: float = 0.55
+## Cho phép nhắm bắn Súng theo hướng con trỏ chuột (trên mặt phẳng ngang, độ cao không đổi)
+@export var gun_mouse_aim_enabled: bool = true
 ## Ngưỡng giữ phím E (giây) để phân biệt nhấp E (bật/tắt cường hóa) và giữ E (tụ Kamehameha)
 @export var gun_e_hold_threshold: float = 0.18
 ## Thời gian làm chậm quái sau khi trúng bất kỳ đòn tấn công nào của Búa (giây)
@@ -151,6 +157,8 @@ var _target_yaw: float = 0.0
 var _spawn_transform: Transform3D
 ## Điểm cao nhất trong lần ở trên không hiện tại (tính sát thương rơi)
 var _air_top_y: float = 0.0
+## > 0: đang ở vùng không tính rơi mất máu (ví dụ hố chạy lũ đảo ③ – nhảy thẳng xuống đáy). Vùng tăng / giảm bộ đếm.
+var no_fall_damage := 0
 var _was_on_floor: bool = true
 var _last_pos: Vector3 = Vector3.ZERO
 ## Bị làm chậm (tơ nhện…): còn bao nhiêu giây
@@ -188,6 +196,8 @@ var last_hammer_crater: Node3D = null
 var last_hammer_impact_vfx: Node3D = null
 var last_getsuga_wave: Node3D = null
 var is_sprinting: bool = false
+var _has_mouse_aim: bool = false
+var _test_mouse_pos_override: Vector2 = Vector2(-1.0, -1.0)
 var _last_sword_knockup_target_id: int = 0
 var last_sword_knockup_target: Node3D:
 	get:
@@ -225,7 +235,7 @@ const WEAPON_HAMMER := &"Hammer"
 @export var passive_gain_per_weapon: Dictionary = {
 	WEAPON_SWORD: 3,
 	WEAPON_FAN: 3,
-	WEAPON_GUN: 3,
+	WEAPON_GUN: 1,
 	WEAPON_HAMMER: 5,
 }
 ## Chi phí nội tại tiêu thụ khi dùng Hold theo từng vũ khí
@@ -442,6 +452,7 @@ func notify_dash_blocked_if_low_stamina() -> void:
 	if _dash_cd <= 0.0 and (is_on_floor() or air_dash_ready) and stamina + 0.0001 < stamina_dash_cost:
 		if is_action_just_pressed("dash") and stamina_hud != null and is_instance_valid(stamina_hud):
 			stamina_hud.notify_insufficient_stamina()
+			Sfx.play(&"stamina_empty", -2.0, 0.04)
 
 
 func _is_sprint_stamina_draining() -> bool:
@@ -494,6 +505,31 @@ func _setup_passive_hud() -> void:
 	hud.set_passive(passive_stacks, max_passive)
 
 
+## Nộ (chiêu R): đầy `ultimate_charge_max` mới tung được chiêu; dùng xong về 0. Tắt
+## `ultimate_requires_charge` để thử chiêu không cần tích (test, debug).
+@export var ultimate_charge_max: float = 100.0
+@export var ultimate_requires_charge: bool = true
+var ultimate_charge: float = 0.0
+var _ult_hint_cd_ms: int = -10000
+
+
+func set_ultimate_charge(value: float) -> void:
+	var v := clampf(value, 0.0, ultimate_charge_max)
+	if is_equal_approx(v, ultimate_charge):
+		return
+	ultimate_charge = v
+	ultimate_charge_changed.emit(ultimate_charge, ultimate_charge_max)
+
+
+func add_ultimate_charge(amount: float) -> void:
+	if amount > 0.0:
+		set_ultimate_charge(ultimate_charge + amount)
+
+
+func is_ultimate_ready() -> bool:
+	return not ultimate_requires_charge or ultimate_charge >= ultimate_charge_max
+
+
 func get_passive() -> int:
 	return passive_stacks
 
@@ -534,6 +570,8 @@ func get_passive_gain_for_hit(weapon: StringName = current_weapon, is_combo_fini
 
 
 func get_passive_hold_cost(weapon: StringName = current_weapon) -> int:
+	if weapon == WEAPON_GUN:
+		return max_passive if is_gun_enhanced else (max_passive / 2)
 	return maxi(0, int(passive_hold_cost_per_weapon.get(weapon, 8)))
 
 
@@ -660,10 +698,11 @@ func _update_fall_damage() -> void:
 	if on_floor:
 		if not _was_on_floor:
 			var drop := _air_top_y - pos.y
-			if drop >= fall_damage_height and health_node.hp > 0:
+			if drop >= fall_damage_height and health_node.hp > 0 and no_fall_damage <= 0:
 				var dmg := fall_damage_base + fall_damage_per_step * int((drop - fall_damage_height) / maxf(fall_damage_step, 0.1))
 				health_node.damage(dmg, pos + forward() * 0.5)
 				trigger_screen_shake(0.25, 0.2, 40.0)
+				Sfx.play(&"player_fall_damage", 0.0, 0.05)
 		_air_top_y = pos.y
 	else:
 		_air_top_y = maxf(_air_top_y, pos.y)
@@ -715,8 +754,6 @@ func begin_gun_e_input() -> void:
 		var sname := String(fsm.current_state.name).to_lower()
 		if sname in ["hold", "knockup", "dead", "hurt", "ultimate"]:
 			return
-	if not is_gun_enhanced and not can_afford_e_passive(WEAPON_GUN) and not can_afford_hold_passive(WEAPON_GUN):
-		return
 	_gun_e_tracking = true
 	_gun_e_elapsed = 0.0
 
@@ -889,7 +926,8 @@ func hammer_circle_strike(
 	radius: float,
 	push_speed: float,
 	show_ring: bool = true,
-	ring_color: Color = Color(1.0, 0.44, 0.06)
+	ring_color: Color = Color(1.0, 0.44, 0.06),
+	damage_mult: float = 1.0
 ) -> int:
 	if not is_inside_tree() or get_world_3d() == null:
 		return 0
@@ -933,13 +971,14 @@ func hammer_circle_strike(
 		var push_dir := (radial_dir * 0.65 + fwd * 0.35).normalized()
 		var vel := push_dir * push_speed + Vector3(0.0, 1.0, 0.0)
 
+		var strike_dmg := float(hammer_damage) * damage_mult
 		apply_enemy_displacement(enemy, vel, 0.34)
 		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 		if hurt != null:
-			hurt.take_damage(push_dir, float(hammer_damage))
+			hurt.take_damage(push_dir, strike_dmg)
 			apply_enemy_displacement(enemy, vel, 0.34)
 		elif enemy.has_method("take_damage"):
-			enemy.call("take_damage", float(hammer_damage))
+			enemy.call("take_damage", strike_dmg)
 			apply_enemy_displacement(enemy, vel, 0.34)
 
 		if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
@@ -1314,6 +1353,8 @@ func _find_scene_in(folder: String) -> PackedScene:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		_has_mouse_aim = true
 	if _is_weapon_key(event, &"weapon_sword", [KEY_1, KEY_KP_1]):
 		switch_weapon(WEAPON_SWORD)
 	elif _is_weapon_key(event, &"weapon_fan", [KEY_2, KEY_KP_2]):
@@ -1341,7 +1382,10 @@ func switch_weapon(weapon_name: StringName) -> bool:
 		return false
 	if weapon_holder.switch_to(weapon_name) == null:
 		return false
+	var prev_weapon := current_weapon
 	current_weapon = weapon_name
+	if prev_weapon != weapon_name:
+		Sfx.play(&"weapon_switch", -2.0, 0.05)
 	if is_inside_tree():
 		var sm := get_tree().root.get_node_or_null("SaveManager")
 		if sm:
@@ -1354,7 +1398,7 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	_refresh_movement_speed()
 	var dmg := sword_damage
 	if weapon_name == WEAPON_HAMMER:
-		dmg = hammer_damage
+		dmg = roundi(float(hammer_damage) * 0.6)
 	elif weapon_name == WEAPON_FAN:
 		dmg = fan_damage
 	elif weapon_name == WEAPON_GUN:
@@ -1476,6 +1520,7 @@ func spawn_fan_tornado(
 	host.add_child(tornado)
 	tornado.global_position = start_pos
 	tornado._pull_enemies(0.016, true)
+	Sfx.play_3d(&"fan_tornado", start_pos, -1.0, 0.05)
 	return tornado
 
 
@@ -1521,6 +1566,7 @@ func spawn_fan_wind_wave(
 	wave.global_position = start_pos
 	wave.rotation.y = atan2(fwd.x, fwd.z)
 	wave._sweep_enemies_along_path(fwd, 0.0)
+	Sfx.play(&"fan_wind_wave", -1.0 if is_heavy_gust else -4.0, 0.07)
 	return wave
 
 
@@ -1554,6 +1600,7 @@ func spawn_sword_getsuga_wave(
 	wave.setup(self, start_pos, cast_dir, dmg, max_dist)
 	wave._check_hits()
 	last_getsuga_wave = wave
+	Sfx.play(&"sword_getsuga", -1.0, 0.06)
 	return wave
 
 
@@ -1640,6 +1687,14 @@ func hammer_knockup_slam(
 	host.add_child(crater)
 	crater.global_position = slam_center
 	last_hammer_crater = crater
+	Sfx.play_3d(&"hammer_knockup_slam", slam_center, 1.0, 0.05, 1.05 - float(charge_tier - 1) * 0.06)
+
+	var tier_mult := 1.4
+	if charge_tier == 2:
+		tier_mult = 1.8
+	elif charge_tier >= 3:
+		tier_mult = 2.4
+	var slam_dmg := float(hammer_damage) * tier_mult
 
 	var enemies := find_enemies_in_sphere(slam_center + Vector3.UP * 0.7, radius)
 	for enemy in enemies:
@@ -1660,10 +1715,10 @@ func hammer_knockup_slam(
 		apply_enemy_displacement(enemy, vel, eff_stun)
 		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 		if hurt != null:
-			hurt.take_damage(push_dir, float(hammer_damage))
+			hurt.take_damage(push_dir, slam_dmg)
 			apply_enemy_displacement(enemy, vel, eff_stun)
 		elif enemy.has_method("take_damage"):
-			enemy.call("take_damage", float(hammer_damage))
+			enemy.call("take_damage", slam_dmg)
 			apply_enemy_displacement(enemy, vel, eff_stun)
 
 		if (stun_duration > 0.0 or knockdown) and enemy.has_method("apply_stun"):
@@ -1700,7 +1755,7 @@ func spawn_hammer_shockwave_chain(
 	chain.base_radius = base_rad
 	chain.final_scale_ratio = final_ratio
 	chain.pushback_speed = push_spd
-	chain.damage_per_explosion = float(hammer_damage)
+	chain.damage_per_explosion = float(hammer_damage) * 1.4
 
 	var host := get_parent() if get_parent() != null else self
 	chain.position = Vector3.ZERO
@@ -1730,11 +1785,8 @@ func get_gun_muzzle_position() -> Vector3:
 
 ## Bật / tắt trạng thái cường hóa của Súng (nhấn E lần 1 bật phát sáng quanh súng + đẩy lùi, nhấn E lần 2 tắt)
 func toggle_gun_enhancement() -> bool:
-	if not is_gun_enhanced:
-		if not can_afford_e_passive(WEAPON_GUN):
-			return false
-		spend_passive(get_passive_e_cost(WEAPON_GUN))
 	set_gun_enhanced(not is_gun_enhanced)
+	Sfx.play(&"gun_enhance_toggle", -1.5, 0.04, 1.05 if is_gun_enhanced else 0.88)
 	return is_gun_enhanced
 
 
@@ -1944,6 +1996,41 @@ func _ensure_kameha_front_lights() -> void:
 		attach_parent.add_child(_kameha_env_bounce_light)
 
 
+## Tính vị trí 3D con trỏ chuột trên mặt phẳng ngang (dùng làm điểm đáp đạn đại bác parabol).
+func get_mouse_aim_world_position(plane_y: float = -9999.0, override_mouse_pos: Vector2 = Vector2(-1.0, -1.0)) -> Dictionary:
+	if not gun_mouse_aim_enabled or not is_inside_tree() or get_viewport() == null:
+		return {"valid": false, "pos": Vector3.ZERO}
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d()
+	if cam == null:
+		return {"valid": false, "pos": Vector3.ZERO}
+	var mouse_pos := override_mouse_pos if override_mouse_pos.x >= 0.0 else (_test_mouse_pos_override if _test_mouse_pos_override.x >= 0.0 else vp.get_mouse_position())
+	if override_mouse_pos.x < 0.0 and not _has_mouse_aim and mouse_pos == Vector2.ZERO:
+		return {"valid": false, "pos": Vector3.ZERO}
+	var target_y := global_position.y if plane_y < -9000.0 else plane_y
+	var ray_origin := cam.project_ray_origin(mouse_pos)
+	var ray_dir := cam.project_ray_normal(mouse_pos)
+	if absf(ray_dir.y) < 0.0005:
+		return {"valid": false, "pos": Vector3.ZERO}
+	var t := (target_y - ray_origin.y) / ray_dir.y
+	if t <= 0.0:
+		return {"valid": false, "pos": Vector3.ZERO}
+	return {"valid": true, "pos": ray_origin + ray_dir * t}
+
+
+## Tính hướng bắn theo vị trí con trỏ chuột trên mặt phẳng ngang (độ cao không đổi).
+## Trả về Vector3.ZERO nếu chưa dùng chuột hoặc không chiếu được tia.
+func get_mouse_aim_direction(plane_y: float = -9999.0, override_mouse_pos: Vector2 = Vector2(-1.0, -1.0)) -> Vector3:
+	var res := get_mouse_aim_world_position(global_position.y + 0.9 if plane_y < -9000.0 else plane_y, override_mouse_pos)
+	if not bool(res.get("valid", false)):
+		return Vector3.ZERO
+	var hit_pos: Vector3 = res["pos"]
+	var dir := Vector3(hit_pos.x - global_position.x, 0.0, hit_pos.z - global_position.z)
+	if dir.length_squared() < 0.02:
+		return Vector3.ZERO
+	return dir.normalized()
+
+
 ## Tự động tìm mục tiêu gần nhất trong phạm vi và xoay mặt Foxy về hướng mục tiêu đó ngay lập tức
 func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	var search_rad := gun_auto_aim_radius if max_range <= 0.0 else max_range
@@ -1961,7 +2048,8 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	for c in candidates:
 		if c == null or not is_instance_valid(c):
 			continue
-		if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet"):
+		# bia / ếch đứng xa (gun_target) chỉ được tự nhắm trong nón trước mặt (_facing_gun_switch)
+		if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet") or c.is_in_group("gun_target"):
 			continue
 		var d_xz := my_xz.distance_to(Vector2(c.global_position.x, c.global_position.z))
 		if c.is_in_group("enemy") or c.get_node_or_null("HurtArea3D") != null:
@@ -1986,8 +2074,9 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 				best_obj = c
 				obj_dist = d_xz
 
-	var best_target: Node3D = null
-	if best_obj != null and best_obj.is_in_group("weapon_switch") and obj_dist <= 8.5:
+	# mắt công tắc / bia / ếch nằm trong nón trước mặt Foxy → ưu tiên hơn quái
+	var best_target: Node3D = _facing_gun_switch(candidates)
+	if best_target == null and best_obj != null and best_obj.is_in_group("weapon_switch") and obj_dist <= 8.5:
 		if best_enemy_los == null or (enemy_los_dist > 12.0 and obj_dist * 2.0 < enemy_los_dist):
 			best_target = best_obj
 	if best_target == null:
@@ -2122,14 +2211,60 @@ func spawn_gun_bullet(
 	)
 	bullet.global_position = spawn_pos
 	_spawn_gun_muzzle_flash(muzzle_pos)
+	Sfx.play(&"gun_cannonball" if is_gun_enhanced else &"gun_shot", -2.0, 0.07)
 	return bullet
+
+
+## Bắn 1 viên đạn đại bác tròn bay theo quỹ đạo parabol thấp qua đầu Foxy tới vị trí chuột (Skill E Súng)
+func spawn_gun_cannonball(
+	landing_pos: Vector3,
+	damage_mult: float = 2.5,
+	passive_swing_id: int = 0,
+	passive_gain: int = 0
+) -> Node3D:
+	var ball: Area3D = GUN_BULLET_SCRIPT.new()
+	ball.name = "GunCannonball"
+	var flat := Vector3(landing_pos.x - global_position.x, 0.0, landing_pos.z - global_position.z)
+	var horiz_dist := clampf(flat.length(), 1.5, 22.0)
+	var shoot_dir := flat.normalized() if flat.length_squared() > 0.001 else forward()
+	var end_pos := project_to_ground(global_position + shoot_dir * horiz_dist) + Vector3(0.0, 0.25, 0.0)
+	var muzzle_pos := get_gun_muzzle_position()
+	var start_pos := Vector3(
+		global_position.x + shoot_dir.x * 0.55,
+		clampf(muzzle_pos.y, global_position.y + 0.65, global_position.y + 1.15),
+		global_position.z + shoot_dir.z * 0.55
+	)
+
+	ball.caster = self
+	ball.direction = shoot_dir
+	ball.damage = float(gun_damage) * damage_mult
+	ball.is_enhanced = true
+	ball.is_parabolic = true
+	ball.parabola_start = start_pos
+	ball.parabola_target = end_pos
+	ball.parabola_flight_time = clampf(horiz_dist / 16.0, 0.28, 0.85)
+	# Đỉnh parabol thấp, chỉ vượt nhẹ qua đầu Foxy (~1.85m trên mặt đất)
+	var peak_y := global_position.y + 1.85
+	ball.parabola_arc_lift = clampf(peak_y - (start_pos.y + end_pos.y) * 0.5, 0.45, 1.35)
+	ball.explosion_radius = 2.6
+	ball.cannonball_push_speed = 6.5
+	ball.passive_swing_id = passive_swing_id
+	ball.passive_gain_amount = passive_gain
+
+	var host := get_parent() if get_parent() != null else self
+	host.add_child(ball)
+	ball.global_position = start_pos
+	_spawn_gun_muzzle_flash(muzzle_pos)
+	return ball
 
 
 ## Bắn ra luồng đạn năng lượng xuyên thấu kiểu Kamehameha (`GunKamehaBeam`) khi buông chuột sau `Hold_gun` >= 1s
 func spawn_gun_kameha_beam(
 	dir: Vector3 = Vector3.ZERO,
 	max_len: float = 18.0,
-	radius: float = 1.15
+	radius: float = 1.15,
+	damage_override: float = -1.0,
+	beam_duration: float = -1.0
 ) -> Node3D:
 	var beam: Node3D = GUN_KAMEHA_BEAM_SCRIPT.new()
 	beam.name = "GunKamehaBeam"
@@ -2144,7 +2279,12 @@ func spawn_gun_kameha_beam(
 	beam.direction = shoot_dir
 	beam.max_length = max_len
 	beam.beam_radius = radius
-	beam.damage = float(gun_damage) * 3.0
+	if damage_override >= 0.0:
+		beam.damage = damage_override
+	else:
+		beam.damage = float(gun_damage) * (31.5 if is_gun_enhanced else 12.0)
+	if beam_duration > 0.0:
+		beam.duration = beam_duration
 	beam.is_enhanced = is_gun_enhanced
 	beam.enhanced_push_speed = gun_enhanced_push_speed * 1.35
 	beam.piercing = true
@@ -2158,6 +2298,7 @@ func spawn_gun_kameha_beam(
 		global_position.z + shoot_dir.z * 0.65
 	)
 	beam.global_position = start_pos
+	Sfx.play(&"gun_kameha_beam", 0.5, 0.03)
 	return beam
 
 
@@ -2267,6 +2408,10 @@ func _on_health_changed(hp: int, _max_hp: int) -> void:
 	if hp > 0 and fsm.current_state == fsm.states.dead:
 		# Được hồi máu (Level hồi sinh / revive()) → đứng dậy
 		fsm.change_state(fsm.states.idle)
+	elif hp > 0 and fsm._next_state == fsm.states.dead:
+		# Chết rồi được hồi máu trước khi kịp vào Dead (Level tắt physics ngay lúc chết) → bỏ lệnh chết,
+		# không thì hồi sinh xong mới vào Dead và nằm im mãi
+		fsm._next_state = fsm.current_state
 	elif lost and hp > 0 and not is_interrupt_immune():
 		fsm.change_state(fsm.states.hurt)
 
@@ -2309,6 +2454,12 @@ func _setup_ultimate_range_area() -> void:
 
 
 func can_cast_ultimate() -> bool:
+	if not is_ultimate_ready():
+		var now := Time.get_ticks_msec()
+		if now - _ult_hint_cd_ms > 1500 and is_inside_tree():
+			_ult_hint_cd_ms = now
+			get_tree().call_group("hud", "flash_message", "Nộ chưa đầy – hạ thêm quái để tích Nộ cho chiêu R!", 1.6)
+		return false
 	if ultimate_require_target:
 		return find_nearest_ultimate_target() != null
 	return true
@@ -2320,6 +2471,38 @@ func find_nearest_ultimate_target() -> Node3D:
 	if candidates.is_empty():
 		return null
 	return candidates[0]
+
+
+func _get_enemy_current_hp(enemy: Node) -> float:
+	if enemy == null or not is_instance_valid(enemy):
+		return -1.0
+	if "hp" in enemy:
+		return float(enemy.get("hp"))
+	var h := enemy.get_node_or_null("Health")
+	if h != null and "hp" in h:
+		return float(h.get("hp"))
+	return 1.0
+
+
+## Tìm mục tiêu cho Ultimate Súng: ưu tiên quái có HP hiện tại cao nhất trong vùng;
+## nếu nhiều quái có HP hiện tại bằng nhau thì chọn quái đứng gần Foxy nhất.
+func find_highest_hp_ultimate_target() -> Node3D:
+	var candidates := find_enemies_in_sphere(global_position, ultimate_search_radius)
+	var best: Node3D = null
+	var best_hp: float = -INF
+	var best_dist_sq: float = INF
+	for c in candidates:
+		if c == null or not is_instance_valid(c):
+			continue
+		var cur_hp := _get_enemy_current_hp(c)
+		if cur_hp <= 0.0:
+			continue
+		var d_sq := global_position.distance_squared_to(c.global_position)
+		if cur_hp > best_hp + 0.01 or (absf(cur_hp - best_hp) <= 0.01 and d_sq < best_dist_sq):
+			best = c
+			best_hp = cur_hp
+			best_dist_sq = d_sq
+	return best
 
 
 ## Chọn tâm đòn đánh Ultimate: lấy vị trí mặt đất của quái gần nhất trong phạm vi;
@@ -2388,6 +2571,10 @@ func _resolve_enemy_node(node: Node) -> Node3D:
 		if cur == self or cur.is_in_group("player") or cur.is_in_group("echo"):
 			return null
 		if cur.has_method("is_dead") and cur.is_dead():
+			return null
+		# quái chưa ra trận (ẩn chờ đợt – `active` false) / đang bị khóa (tắt xử lý – ví dụ ngập nước ở ④): không nhắm, không trúng
+		if cur.has_method("is_dead") and cur is Node3D and (("active" in cur and not bool(cur.get("active"))) \
+				or not (cur as Node3D).is_visible_in_tree() or not cur.can_process()):
 			return null
 		if cur.is_in_group("no_gun_auto_aim"):
 			if cur is Node3D and cur.is_in_group("wind_pushable"):
@@ -2498,6 +2685,36 @@ func set_camera_zoom(factor: float, time := 0.6) -> void:
 
 func get_camera_zoom() -> float:
 	return _cam_zoom
+
+
+var _cam_tilt_tw: Tween
+var _cam_tilt := 0.0   # độ chúc thêm so với mặc định
+
+## Chúc camera dốc thêm `extra_deg` độ (0 = mặc định ~50°) quanh Foxy, giữ khoảng cách – nhìn xuống hố sâu không bị
+## vách phía nam che (hố chạy lũ đảo ③). Dùng chung với `set_camera_zoom` (nhân theo hệ số zoom hiện tại).
+func set_camera_tilt(extra_deg: float, time := 0.8) -> void:
+	var cam := camera_pivot.get_node_or_null("Camera3D") as Camera3D if camera_pivot != null else null
+	if cam == null or is_equal_approx(extra_deg, _cam_tilt):
+		return
+	if _cam_base == Vector3.INF:
+		_cam_base = cam.position
+	var base_pos: Vector3 = _cam_base
+	var base_rot := cam.rotation.x + deg_to_rad(_cam_tilt)
+	var dist := Vector2(base_pos.y, base_pos.z).length()
+	var ang0 := atan2(base_pos.y, base_pos.z)
+	if _cam_tilt_tw != null:
+		_cam_tilt_tw.kill()
+	var from := _cam_tilt
+	_cam_tilt = extra_deg
+	_cam_tilt_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_tilt_tw.tween_method(func(t: float) -> void:
+		var a := ang0 + deg_to_rad(t)
+		cam.position = Vector3(base_pos.x, sin(a) * dist, cos(a) * dist) * _cam_zoom
+		cam.rotation.x = base_rot - deg_to_rad(t), from, extra_deg, time)
+
+
+func get_camera_tilt() -> float:
+	return _cam_tilt
 
 
 ## Mở khóa CameraPivot để camera đi theo Foxy3D như bình thường

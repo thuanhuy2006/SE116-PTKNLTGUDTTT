@@ -89,6 +89,8 @@ func _attack_start() -> void:
 	super()
 	_shot = false
 	_hit = false
+	if not _bite:
+		Sfx.play_3d(&"enemy_spit", global_position, -1.5, 0.08)
 	if _bite:
 		var f := forward()
 		velocity = Vector3(f.x * bite_speed, 3.5, f.z * bite_speed)

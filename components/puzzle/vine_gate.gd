@@ -96,6 +96,8 @@ func _build() -> void:
 
 ## `announce`: lia camera tới cổng cho người chơi thấy (CameraFocus; cổng đã trong khung hình thì không lia)
 func open(announce := true) -> void:
+	if not is_open:
+		Sfx.play_3d(&"lever_gate", global_position, -0.5, 0.05)
 	if announce and not is_open:
 		CameraFocus.show(self, global_position)
 	_set_open(true, false)

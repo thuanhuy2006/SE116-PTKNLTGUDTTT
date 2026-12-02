@@ -10,7 +10,8 @@ extends RefCounted
 const L := preload("res://tools/mountain_layout.gd")
 const BUILDER := preload("res://tools/mountain_builder.gd")
 
-const S_HUD := preload("res://ui/jungle_hud.gd")
+const HUD_SCENE := preload("res://ui/hud/game_hud.tscn")
+const S_HUD_HOST := preload("res://ui/hud/hud_host.gd")
 const S_PLAYER := preload("res://entities/player_3d/foxy_3d.tscn")
 const S_ARENA := preload("res://components/arena_encounter.gd")
 const S_KILL := preload("res://components/kill_zone.gd")
@@ -424,17 +425,28 @@ func _build_player_and_hud() -> void:
 
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
-	hud.set_script(S_HUD)
 	_add(_root, hud)
+
+	var game_hud: Control = HUD_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	game_hud.name = "GameHud"
+	_add(hud, game_hud)
+
+	var host := Node.new()
+	host.name = "HudHost"
+	host.set_script(S_HUD_HOST)
+	host.set("hud", game_hud)
+	_add(_root, host)
 
 	var player: Node3D = S_PLAYER.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	player.name = "Player"
 	player.position = spawn.position
 	player.set("max_health", 100)
+	player.set("show_passive_hud", false)
 	_add(_root, player)
 
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
+	host.set("player", player)
 
 
 # =====================================================================

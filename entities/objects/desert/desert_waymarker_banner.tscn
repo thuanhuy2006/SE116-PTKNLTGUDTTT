@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/desert/v3_kit/desert_waymarker_banner.glb" id="1_banner_glb"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_pole"]
+height = 3.4
+radius = 0.25
+
+[node name="DesertWaymarkerBanner" type="StaticBody3D"]
+
+[node name="desert_waymarker_banner" parent="." instance=ExtResource("1_banner_glb")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+shape = SubResource("CylinderShape3D_pole")

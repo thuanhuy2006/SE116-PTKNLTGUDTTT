@@ -6,9 +6,9 @@ extends RefCounted
 ## hệ thống suối / sông / thác nước / cầu, kiến trúc sa mạc và rải cảnh quan MultiMesh.
 ##
 ## File xuất ra:
-## - levels/desert/desert_region_v3_terrain.res (ForestTerrainData nhị phân)
-## - levels/desert/desert_region_v3_decor.scn (MultiMesh batched + Solid scenes)
-## - levels/desert/desert_region_v3.tscn (Scene màn chơi chính)
+## - levels/desert/desert_terrain.res (ForestTerrainData nhị phân)
+## - levels/desert/desert_decor.scn (MultiMesh batched + Solid scenes)
+## - levels/desert/desert.tscn (Scene màn chơi chính)
 ## - .superpowers/sdd/2026-11-14-desert-region-v3/debug_desert_v3_map.png (Bản đồ chẩn đoán top-down)
 
 const L := preload("res://tools/desert_v3_layout.gd")
@@ -18,16 +18,15 @@ const TERRAIN_SCRIPT := preload("res://components/terrain/forest_terrain.gd")
 const TERRAIN_DATA_SCRIPT := preload("res://components/terrain/forest_terrain_data.gd")
 const DESERT_STAIR_SCRIPT := preload("res://entities/objects/desert/desert_stair.gd")
 
-const OUTPUT := "res://levels/desert/desert_region_v3.tscn"
-const TERRAIN_DATA_PATH := "res://levels/desert/desert_region_v3_terrain.res"
-const DECOR_OUTPUT := "res://levels/desert/desert_region_v3_decor.scn"
+const OUTPUT := "res://levels/desert/desert.tscn"
+const TERRAIN_DATA_PATH := "res://levels/desert/desert_terrain.res"
+const DECOR_OUTPUT := "res://levels/desert/desert_decor.scn"
 const DEBUG_PNG_PATH := ".superpowers/sdd/2026-11-14-desert-region-v3/debug_desert_v3_map.png"
 
 const TERRAIN_MAT := "res://assets/materials/desert_v3_terrain_material.tres"
 const PLAYER_SCENE := "res://entities/player_3d/foxy_3d.tscn"
 const S_LEVEL := "res://scripts/level.gd"
 const S_CYCLE := "res://scripts/day_night_cylce.gd"
-const S_HUD := "res://ui/jungle_hud.gd"
 const S_DESERT_AMBIENCE := preload("res://components/desert_ambience.gd")
 const S_DESERT_ZONE_FX := preload("res://components/desert_zone_fx.gd")
 const S_KILL := preload("res://components/kill_zone.gd")
@@ -110,6 +109,8 @@ func build(output := OUTPUT) -> Error:
 	_root = Node3D.new()
 	_root.name = "DesertRegionV3"
 	_root.set_script(load(S_LEVEL))
+	_root.set("restart_on_death", true)
+	_root.set("complete_message", "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh.")
 
 	_build_environment()
 	_build_terrain()
@@ -214,7 +215,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	# Bảo đảm thềm phẳng đủ rộng cho các công trình cao (tránh sụt vách làm lơ lửng puzzle/chime)
 	_fill_ground_rect(-32.0, -5.0, -14.0, 9.5, 4, true)    # Thềm Tháp Canh Cổ (h=4, 9.0m) tới sát mép trên cầu thang z=9.5
 	_fill_ground_rect(-11.5, -43.0, 18.5, -34.5, 4, false) # Chiếu nghỉ h=4 (9.0m) mở rộng phẳng sang trái nơi đặt Arena 12 sau khi bỏ cầu thang trái
-	_fill_ground_rect(-11.5, -59.0, 25.5, -43.0, 5, false) # Thềm Thác Nước Đền & Tiền Sảnh Đền Cổ (h=5, 11.0m)
+	_fill_ground_rect(-13.5, -56.5, -7.0, -47.0, 3, false) # Đường phẳng h=3 (7.0m) nối đầu cầu Sông Bắc Trên vào chân cầu thang Đông
+	_fill_ground_rect(2.5, -59.0, 25.5, -43.0, 5, false)   # Đỉnh cầu thang Đông & Tiền Sảnh Đền Cổ (h=5, 11.0m)
 	_fill_ground_rect(-2.0, -79.5, 30.0, -59.5, 6, true)   # Thềm Đền Cổ Sa Thạch mở rộng cho Đền Pylon lớn (h=6, 13.0m)
 	_fill_ground_rect(-63.5, 18.0, -27.0, 33.0, 2, false)  # Thềm trên Cồn Cát bên trái cầu thang (h=2, y=5.0m)
 	_fill_ground_rect(-27.0, 23.0, -15.5, 33.0, 2, false)  # Thềm trên bên phải cầu thang tới sát vách tường tròn (h=2, y=5.0m)
@@ -302,12 +304,18 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_ensure_waterfall_banks()
 	# Giữ thềm h=4 (y=9.0m) bên trái chiếu nghỉ phẳng tuyệt đối tới x=-8.2 (không bị hành lang bờ sông SongBac_T3 hạ xuống h=3)
 	_fill_ground_rect(-8.2, -42.5, 18.5, -35.0, 4, false)
+	# 12/2026: đền Tháp Canh kéo dài ra tới mép sông (h=4) – bỏ dải bờ sông h=2 bên hông (hẻm cũ) từ z -5 tới mép
+	# lối nhỏ xuống cầu đá ngầm (z -1.3); chỉ đổi ô đất, giữ nguyên ô nước
+	_fill_land_rect(-14.6, -5.0, -4.0, -1.3, 4)
 
 	# 4b. Đảo giữa hồ (SAU LAKES để không bị K_WATER đè mất)
 	_build_islands()
 
 	# 4c. Vách đá 3 mặt (anti-bypass cliff_lock) bao quanh 4 Secret Zones
 	_build_enclosures()
+
+	# 4d. Vách cồn cát chặn lối tắt (BARRIERS): ô đất → cồn cát rìa h=5, nối rìa ngoài nên có tường vô hình bao quanh
+	_build_barriers()
 
 	# 5. Bậc thang sa mạc (Tạo chiếu nghỉ 2 đầu & dốc tuyến tính để Foxy leo mượt mà)
 	for s in L.STAIRS:
@@ -518,7 +526,7 @@ func _fall_flow_dir(fp: Vector2) -> Vector2:
 
 
 func _ensure_waterfall_banks() -> void:
-	# Kéo dài hai vai đất tầng trên ôm qua mép cong đầu thác (+0.82m), giữ thẳng mép sông 2.22m & lấp phẳng các hố bên cạnh
+	# Kéo dài hai vai đất tầng trên ôm qua mép cong đầu thác (+0.82m), giữ thẳng mép sông & lấp phẳng các hố bên cạnh theo w_fall
 	for f in L.FALLS:
 		var f_name := String(f[0])
 		var fp := Vector2(float(f[1]), float(f[2]))
@@ -527,8 +535,11 @@ func _ensure_waterfall_banks() -> void:
 		var flow_dir := _fall_flow_dir(fp)
 		var right_dir := Vector2(flow_dir.y, -flow_dir.x)
 		var r_chute := w_fall * 0.5 - 0.08
+		var r_shoulder := r_chute + 1.6
+		var across_max := r_chute + 4.0
+		var east_max := r_chute + 6.3
 		var is_fall2 := (f_name == "Fall_SongBac_2")
-		var pad := 9.2 if is_fall2 else 7.0
+		var pad := (east_max + 0.8) if is_fall2 else (across_max + 0.8)
 		var i_min := maxi(0, floori((fp.x - pad - L.OX) / L.FS))
 		var i_max := mini(_fw - 1, ceili((fp.x + pad - L.OX) / L.FS))
 		var j_min := maxi(0, floori((fp.y - pad - L.OZ) / L.FS))
@@ -540,7 +551,7 @@ func _ensure_waterfall_banks() -> void:
 					continue
 				var px := _fx(i)
 				var pz := _fz(j)
-				if is_fall2 and px > 14.5:
+				if is_fall2 and px > fp.x + east_max:
 					continue
 				var d := Vector2(px, pz) - fp
 				var along := d.dot(flow_dir)
@@ -549,13 +560,12 @@ func _ensure_waterfall_banks() -> void:
 				if across < r_chute or along < -5.5:
 					continue
 				var along_max := -INF
-				if is_fall2 and across_signed > 0.0 and across_signed <= 8.5:
-					var t_east := clampf((across_signed - r_chute) / 5.7, 0.0, 1.0)
+				if is_fall2 and across_signed > 0.0 and across_signed <= east_max:
+					var t_east := clampf((across_signed - r_chute) / maxf(east_max - r_chute - 0.6, 0.5), 0.0, 1.0)
 					along_max = lerpf(0.82, 3.35, t_east)
-				elif across <= 6.2:
-					var r_shoulder := 3.8
+				elif across <= across_max:
 					var along_tail := -0.2 if is_fall2 else 0.0
-					along_max = 0.82 if across <= r_shoulder else lerpf(0.82, along_tail, smoothstep(r_shoulder, 6.2, across))
+					along_max = 0.82 if across <= r_shoulder else lerpf(0.82, along_tail, smoothstep(r_shoulder, across_max, across))
 				if along <= along_max:
 					_fl[k] = top_bank if _fk[k] == K_TREE else maxi(_fl[k], top_bank)
 					_fk[k] = K_GROUND
@@ -1256,6 +1266,44 @@ func _seed_ridge_poly(poly: PackedVector2Array, h: int) -> void:
 				_ridge_seed[k] = 1
 
 
+## Ô thuộc vách chặn BARRIERS (1) – tính như cồn cát rìa ngoài khi đặt tường vô hình (vách nằm giữa map vẫn có tường)
+var _barrier := PackedByteArray()
+
+
+func _build_barriers() -> void:
+	_barrier.resize(_fw * _fd)
+	_barrier.fill(0)
+	for br in L.BARRIERS:
+		var i_min := maxi(0, floori((float(br[0]) - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((float(br[2]) - L.OX) / L.FS))
+		var j_min := maxi(0, floori((float(br[1]) - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((float(br[3]) - L.OZ) / L.FS))
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID or _fk[k] == K_WATER:
+					continue
+				_fk[k] = K_TREE
+				_fl[k] = 5
+				_ridge_seed[k] = 1
+				_barrier[k] = 1
+				_fpaving[k] = 0.0
+				_fdirt[k] = 0.0
+
+
+func _fill_land_rect(x0: float, z0: float, x1: float, z1: float, h: int) -> void:
+	var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
+	var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
+	var j_min := maxi(0, floori((z0 - L.OZ) / L.FS))
+	var j_max := mini(_fd - 1, ceili((z1 - L.OZ) / L.FS))
+	for j in range(j_min, j_max + 1):
+		for i in range(i_min, i_max + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_GROUND or _fk[k] == K_TREE:
+				_fk[k] = K_GROUND
+				_fl[k] = h
+
+
 func _fill_ground_rect(x0: float, z0: float, x1: float, z1: float, h: int, paved: bool) -> void:
 	var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
 	var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
@@ -1677,8 +1725,8 @@ func _ensure_flow_water_mesh(fw: Node3D, is_lake: bool = false) -> void:
 				mat.render_priority = -1
 				mat.set_shader_parameter(&"ripple_height", 0.012)
 				mat.set_shader_parameter(&"streak_amount", 0.18)
-		if _root != null:
-			mi.owner = _root
+		# Không gán owner: mesh "Water" do FlowWater tự dựng lúc chạy, lưu vào scene sẽ trùng tên khi nạp
+		mi.owner = null
 
 
 func _ensure_waterfall_mesh(fall: Node3D) -> void:
@@ -1719,8 +1767,7 @@ func _ensure_waterfall_mesh(fall: Node3D) -> void:
 			Vector3(-f_width * 0.5 - 0.1, -f_height - 0.1, -f_lip - 0.1),
 			Vector3(f_width + 0.2, f_height + 0.3, f_lip + f_bend + 0.3)
 		)
-		if _root != null:
-			w_mi.owner = _root
+		# không đổi owner: giữ là node con của instance thác (lưu dạng ghi đè) – đổi owner sẽ thành node mới trùng tên
 	if p_mi != null and p_mi.mesh is PlaneMesh:
 		var spread: float = float(fall.get("pool_spread"))
 		p_mi.position = Vector3(0.0, -f_height + 0.08, f_bend)
@@ -1734,8 +1781,7 @@ func _ensure_waterfall_mesh(fall: Node3D) -> void:
 			pmat.set_shader_parameter(&"spread", spread)
 			pm.material = pmat
 		p_mi.mesh = pm
-		if _root != null:
-			p_mi.owner = _root
+		# không đổi owner: giữ là node con của instance thác (lưu dạng ghi đè) – đổi owner sẽ thành node mới trùng tên
 
 
 func _build_bridges() -> void:
@@ -1804,7 +1850,7 @@ func _build_border_walls() -> void:
 	body.name = "InvisibleBoundaryWalls"
 	_add(border, body)
 
-	var outer := _compute_outer_perimeter_mask()
+	var outer := _wall_mask()
 	for j in range(_fd):
 		var run_start := -1
 		for i in range(_fw + 1):
@@ -1834,6 +1880,16 @@ func _build_border_walls() -> void:
 	_add_wall_box(body, "Wall_South", Vector3(cx, 25, max_z), Vector3(span_x, 60, 4))
 	_add_wall_box(body, "Wall_West", Vector3(min_x, 25, cz), Vector3(4, 60, span_z))
 	_add_wall_box(body, "Wall_East", Vector3(max_x, 25, cz), Vector3(4, 60, span_z))
+
+
+## Vùng đặt tường vô hình: cồn cát rìa ngoài + vách chặn BARRIERS
+func _wall_mask() -> PackedByteArray:
+	var outer := _compute_outer_perimeter_mask()
+	if _barrier.size() == outer.size():
+		for k in outer.size():
+			if _barrier[k] == 1:
+				outer[k] = 1
+	return outer
 
 
 func _compute_outer_perimeter_mask() -> PackedByteArray:

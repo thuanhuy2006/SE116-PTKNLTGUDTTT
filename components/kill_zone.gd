@@ -16,4 +16,6 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
+		if String(name).to_lower().contains("water"):
+			Sfx.play_3d(&"water_splash", body.global_position, 0.0, 0.06)
 		player_fell.emit(body)

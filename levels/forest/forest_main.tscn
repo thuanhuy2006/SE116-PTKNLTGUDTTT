@@ -62,16 +62,17 @@
 [ext_resource type="Script" uid="uid://bm1snu035cukj" path="res://components/puzzle/weapon_switch.gd" id="48_5r0li"]
 [ext_resource type="Script" uid="uid://cwlt4wkfjx8ud" path="res://components/puzzle/shootable_bell.gd" id="49_ap7ho"]
 [ext_resource type="Script" uid="uid://b1h3cadtlj516" path="res://entities/npc/squirrel/squirrel_thief.gd" id="50_n650f"]
-[ext_resource type="Script" uid="uid://dga7glyv7hbrr" path="res://ui/jungle_hud.gd" id="51_0dr12"]
 [ext_resource type="Script" uid="uid://bl7mty4l65p5b" path="res://components/puzzle/sun_moon_shrine.gd" id="51_4x0lu"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="51_hudui"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="52_pfday"]
 [ext_resource type="Script" uid="uid://cypmenoyf33hb" path="res://components/puzzle/thorn_hedge.gd" id="52_pu2oa"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="53_hudhost"]
 [ext_resource type="Script" uid="uid://dsmtndcrdvyc2" path="res://components/puzzle/enemy_clear_source.gd" id="58_euyo6"]
 [ext_resource type="PackedScene" path="res://levels/forest/forest_main_decor.tscn" id="decor_1"]
+[ext_resource type="Script" uid="uid://d24m77lebhpu" path="res://entities/enemies/forest/rhino_beetle.gd" id="rhino_beetle_gd"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/rock/stepstone_a.tscn" id="step_a"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/rock/stepstone_b.tscn" id="step_b"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/rock/stepstone_c.tscn" id="step_c"]
-[ext_resource type="Script" path="res://entities/enemies/forest/rhino_beetle.gd" id="rhino_beetle_gd"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_76x02"]
 
@@ -17506,13 +17507,7 @@ shape = SubResource("BoxShape3D_rhkb1")
 [node name="Chest_68_95" type="StaticBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=2064682584]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 5, 95)
 script = ExtResource("19_6fhbl")
-chest_tier = null
 label_text = "Rương 1"
-start_locked = null
-unlock_sources = null
-require_all = null
-locked_hint = null
-open_range = null
 
 [node name="VinePost1" type="StaticBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=1728036233]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 5, 91)
@@ -18097,13 +18092,7 @@ shape = SubResource("BoxShape3D_clbdn")
 [node name="Chest_177_99" type="StaticBody3D" parent="Gameplay/Z3_ThungLung" unique_id=1133440672]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 177, -3, 99.6)
 script = ExtResource("19_6fhbl")
-chest_tier = null
 label_text = "Rương 2"
-start_locked = null
-unlock_sources = null
-require_all = null
-locked_hint = null
-open_range = null
 
 [node name="Rabbit37" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=681581908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 149, 5.05, 91)
@@ -18503,13 +18492,7 @@ shape = SubResource("CylinderShape3D_3j6a0")
 [node name="Chest_65_13" type="StaticBody3D" parent="Gameplay/Z4_RungTrang" unique_id=2039579022]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 9, 13)
 script = ExtResource("19_6fhbl")
-chest_tier = null
 label_text = "Rương 3 (sói canh)"
-start_locked = null
-unlock_sources = null
-require_all = null
-locked_hint = null
-open_range = null
 
 [node name="Fireflies" type="Node3D" parent="Gameplay/Z4_RungTrang" unique_id=1342230555]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 10.2, 20)
@@ -19733,7 +19716,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 9.05, 21)
 script = ExtResource("35_fhi04")
 display_name = "Sói đêm"
 size_class = 3
-max_hp = 20.0
 damage = 4
 move_speed = 5.2
 turn_speed = 8.0
@@ -19753,7 +19735,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 9.05, 23)
 script = ExtResource("35_fhi04")
 display_name = "Sói đêm"
 size_class = 3
-max_hp = 20.0
 damage = 4
 move_speed = 5.2
 turn_speed = 8.0
@@ -20119,12 +20100,29 @@ start_active = false
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Wave4" type="Node3D" parent="Gameplay/Z5_DauTruong/Arena"]
+[node name="Wave4" type="Node3D" parent="Gameplay/Z5_DauTruong/Arena" unique_id=1147726156]
 
-[node name="RhinoBeetle0" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave4"]
+[node name="RhinoBeetle0" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave4" unique_id=1925355794]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.95, -4)
 script = ExtResource("rhino_beetle_gd")
+display_name = "Bọ sừng huyết tinh"
+size_class = 3
+max_hp = 240.0
+damage = 15
+move_speed = 3.4
+turn_speed = 5.0
+detect_radius = 11.0
+leash_radius = 18.0
+attack_range = 6.5
+windup_time = 0.85
+recover_time = 1.0
+patrol_radius = 2.5
+interruptible = false
+knockback_immune = true
 start_active = false
+model_path = "res://assets/models/enemies/forest/rhino_beetle/rhino_beetle.glb"
+model_scale = 1.2
+heal_drop_chance = 1.0
 
 [node name="Stump_149_35" type="StaticBody3D" parent="Gameplay/Z5_DauTruong" unique_id=1185884908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 149, 9, 35)
@@ -20165,13 +20163,7 @@ mesh = SubResource("CylinderMesh_aakiw")
 [node name="Chest_187_13" type="StaticBody3D" parent="Gameplay/Z5_DauTruong" unique_id=1808415138]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187, 9, 13)
 script = ExtResource("19_6fhbl")
-chest_tier = null
 label_text = "Rương 4"
-start_locked = null
-unlock_sources = null
-require_all = null
-locked_hint = null
-open_range = null
 
 [node name="BossGate_Goal" type="Area3D" parent="Gameplay/Z5_DauTruong" unique_id=461022772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 157, 11, -5)
@@ -20297,15 +20289,9 @@ mesh = SubResource("BoxMesh_rypxw")
 [node name="Chest_-31_106" type="StaticBody3D" parent="Gameplay/H1_HangGioLa" unique_id=710523210]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 5, 106)
 script = ExtResource("19_6fhbl")
-chest_tier = null
 amber = 30
 heal = true
 label_text = "Rương lớn H1"
-start_locked = null
-unlock_sources = null
-require_all = null
-locked_hint = null
-open_range = null
 
 [node name="Bee10" type="CharacterBody3D" parent="Gameplay/H1_HangGioLa" unique_id=444287141]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, -2.95, 83)
@@ -20668,15 +20654,9 @@ model_scale = 1.35
 [node name="Chest_233_128" type="StaticBody3D" parent="Gameplay/H2_QuanDaoVuc" unique_id=892665969]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 233, 5, 128)
 script = ExtResource("19_6fhbl")
-chest_tier = null
 amber = 30
 heal = true
 label_text = "Rương lớn H2"
-start_locked = null
-unlock_sources = null
-require_all = null
-locked_hint = null
-open_range = null
 
 [node name="H3_HamRe" type="Node3D" parent="Gameplay" unique_id=2137044757]
 
@@ -20834,15 +20814,9 @@ heal_drop_chance = 1.0
 [node name="Chest_-33_15" type="StaticBody3D" parent="Gameplay/H3_HamRe" unique_id=1288319157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, -3, 15)
 script = ExtResource("19_6fhbl")
-chest_tier = null
 amber = 30
 heal = true
 label_text = "Rương lớn H3"
-start_locked = null
-unlock_sources = null
-require_all = null
-locked_hint = null
-open_range = null
 
 [node name="H4_NgonCoThu" type="Node3D" parent="Gameplay" unique_id=661946798]
 
@@ -20965,7 +20939,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.9499998, -2)
 script = ExtResource("35_fhi04")
 display_name = "Sói đêm"
 size_class = 3
-max_hp = 20.0
 damage = 4
 move_speed = 5.2
 turn_speed = 8.0
@@ -21024,15 +20997,9 @@ model_scale = 1.35
 [node name="Chest_220_3" type="StaticBody3D" parent="Gameplay/H4_NgonCoThu" unique_id=1513569417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 13, 3.5)
 script = ExtResource("19_6fhbl")
-chest_tier = null
 amber = 40
 heal = true
 label_text = "Rương lớn nhất – H4"
-start_locked = null
-unlock_sources = null
-require_all = null
-locked_hint = null
-open_range = null
 
 [node name="Squirrel" type="Node3D" parent="Gameplay" unique_id=36600303]
 
@@ -21549,8 +21516,15 @@ multimesh = SubResource("MultiMesh_tnmio")
 [node name="Decor2" parent="." unique_id=952647337 instance=ExtResource("decor_1")]
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1357350393]
-script = ExtResource("51_0dr12")
+
+[node name="GameHud" parent="HUD" unique_id=1142537691 instance=ExtResource("51_hudui")]
+
+[node name="HudHost" type="Node" parent="." unique_id=1907334782 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("53_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("52_pfday")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 1.3, 153)
+show_passive_hud = false
 max_health = 100

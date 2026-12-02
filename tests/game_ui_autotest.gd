@@ -71,80 +71,157 @@ func _run() -> void:
 	var title := current_scene
 	var vp: Vector2 = title.get_viewport_rect().size
 	check(title.scene_file_path == gm.TITLE_SCENE, "mở game → menu chính")
-	var menu_buttons := [title.new_game_button, title.continue_button, title.settings_button, title.quit_button]
+	var new_game_button = title.menu.get_button(&"NewGameButton")
+	var continue_button = title.menu.get_button(&"ContinueButton")
+	var settings_button = title.menu.get_button(&"SettingsButton")
+	var exit_button = title.menu.get_button(&"ExitButton")
+	var menu_buttons := [new_game_button, continue_button, settings_button, exit_button]
 	check(texts(menu_buttons) == ["Chơi mới", "Tiếp tục", "Cài đặt", "Thoát"], "4 nút theo GDD: %s" % ", ".join(texts(menu_buttons)))
-	check(absf(title.new_game_button.get_global_rect().get_center().x - vp.x * 0.5) < 4.0, "cột nút ở giữa màn hình")
-	check(title.continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
-	check(title.quit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")
+	check(absf(new_game_button.get_global_rect().get_center().x - vp.x * 0.5) < 4.0, "cột nút ở giữa màn hình")
+	check(continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
+	check(exit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")
+
+	print("== Cấu trúc Cài đặt")
+	var options_scene := load("res://ui/options/options_screen.tscn") as PackedScene
+	check(options_scene != null, "load được options_screen.tscn")
+	var options_probe = options_scene.instantiate() if options_scene != null else null
+	check(options_probe != null and options_probe.get_node_or_null("Center/OptionsPanel") != null,
+		"options_screen.tscn chứa panel dựng sẵn trong scene")
+	if options_probe != null:
+		options_probe.free()
 
 	print("== Cài đặt")
-	title.settings_button.pressed.emit()
+	settings_button.pressed.emit()
 	await wait_frames(2)
-	var om = title.options_menu
+	var om = title.options_screen
 	check(om.visible, "bấm Cài đặt → bảng Cài đặt hiện")
-	om._music.value = 30
-	om._sfx.value = 0
-	om._shake.value = 50
+	check(is_equal_approx(om.panel.music.slider.value, am.music_volume * 100.0)
+		and is_equal_approx(om.panel.sfx.slider.value, am.sfx_volume * 100.0)
+		and is_equal_approx(om.panel.shake.slider.value, sm.screen_shake * 100.0),
+		"mở Cài đặt → slider nhận giá trị hiện tại từ manager")
+	check(om.panel.fullscreen.button.button_pressed == sm.fullscreen,
+		"nút Toàn màn hình nhận trạng thái hiện tại")
+	var saved_music_vol: float = am.music_volume
+	var saved_fs: bool = sm.fullscreen
+	if "music_value" in om.panel and "fullscreen_on" in om.panel:
+		om.panel.music_value = 42.0
+		om.panel.fullscreen_on = not saved_fs
+		check(is_equal_approx(om.panel.music.slider.value, 42.0)
+			and om.panel.fullscreen.button.button_pressed == not saved_fs
+			and is_equal_approx(am.music_volume, saved_music_vol)
+			and sm.fullscreen == saved_fs,
+			"sửa export panel đẩy xuống control con không kích hoạt AudioManager / SettingsManager")
+		om.panel.music_value = saved_music_vol * 100.0
+		om.panel.fullscreen_on = saved_fs
+	else:
+		check(false, "sửa export panel đẩy xuống control con không kích hoạt AudioManager / SettingsManager")
+	om.panel.music.slider.value = 30.0
+	om.panel.sfx.slider.value = 0.0
+	om.panel.shake.slider.value = 50.0
 	check(is_equal_approx(am.music_volume, 0.3), "kéo Nhạc nền → âm lượng nhạc 30%")
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "Hiệu ứng âm thanh 0% → tắt tiếng bus SFX")
 	check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) - linear_to_db(0.3)) < 0.01, "bus Music đổi âm lượng")
 	check(is_equal_approx(sm.screen_shake, 0.5), "Độ rung màn hình 50%")
 	var fs_before: bool = sm.fullscreen
-	om._fullscreen.button_pressed = not fs_before
+	om.panel.fullscreen.button.button_pressed = not fs_before
 	check(sm.fullscreen == not fs_before, "bật / tắt Toàn màn hình")
-	om._fullscreen.button_pressed = fs_before
+	check("on" in om.panel.fullscreen and om.panel.fullscreen.on == not fs_before,
+		"ToggleRow.on đồng bộ theo tương tác Toàn màn hình")
+	om.panel.fullscreen.button.button_pressed = fs_before
 	var saved_shake = autoload("SaveManager").get_value("settings", "screen_shake", -1.0)
 	check(saved_shake is float and is_equal_approx(saved_shake, 0.5), "cài đặt được lưu (%s)" % str(saved_shake))
 
 	print("== Đổi phím")
-	om._keys_button.pressed.emit()
+	var keybind_scene := load("res://ui/options/keybind_overlay.tscn") as PackedScene
+	check(keybind_scene != null, "load được keybind_overlay.tscn")
+	var keybind_probe = keybind_scene.instantiate() if keybind_scene != null else null
+	var rows_probe = keybind_probe.get_node_or_null("Center/Panel/Content/Scroll/Pad/Rows") if keybind_probe != null else null
+	check(rows_probe != null and rows_probe.get_child_count() == 13,
+		"keybind_overlay.tscn chứa 11 hành động + 2 hàng cố định")
+	if keybind_probe != null:
+		keybind_probe.free()
+	om.panel.keys_button.pressed.emit()
 	await wait_frames(2)
-	var km = om.keybind_menu  # không khai kiểu: tránh biên dịch lớp UI trước khi autoload sẵn sàng
+	var km = om.keybinds  # không khai kiểu: tránh biên dịch lớp UI trước khi autoload sẵn sàng
 	check(km.visible, "bấm Đổi phím → bảng Đổi phím hiện")
-	check(km.key_buttons.has("jump") and km.key_buttons.has("attack"), "có các hành động Nhảy, Đánh thường…")
+	var jump_row = km.get_row(&"jump")
+	var attack_row = km.get_row(&"attack")
+	check(jump_row != null and attack_row != null, "có các hành động Nhảy, Đánh thường…")
+	check(om.get_viewport().gui_get_focus_owner() == km.done_button, "mở bảng Đổi phím → focus vào nút Xong")
 	var jump_count := InputMap.action_get_events("jump").size()
-	km.key_buttons["jump"].pressed.emit()
+	jump_row.button.pressed.emit()
 	await wait_frames(1)
-	check(km.key_buttons["jump"].text == "Nhấn phím mới…", "chờ nhấn phím mới")
+	check(jump_row.button.text == "Nhấn phím mới…" and "binding_text" in jump_row and jump_row.binding_text == "Nhấn phím mới…",
+		"chờ nhấn phím mới")
+	attack_row.button.pressed.emit()
+	await wait_frames(1)
+	check(jump_row.button.text == sm.binding_text("jump") and attack_row.button.text == "Nhấn phím mới…",
+		"đổi hàng khi đang chờ → hàng cũ khôi phục, hàng mới hiện chờ")
+	jump_row.button.pressed.emit()
+	await wait_frames(1)
+	check(attack_row.button.text == sm.binding_text("attack") and jump_row.button.text == "Nhấn phím mới…",
+		"đổi lại hàng Nhảy → chỉ hàng Nhảy chờ")
 	press_key(KEY_M)
 	await wait_frames(2)
 	check(InputMap.action_get_events("jump")[0].physical_keycode == KEY_M, "phím Nhảy đổi thành M")
-	check(km.key_buttons["jump"].text.begins_with("M"), "ô phím hiện M (%s)" % km.key_buttons["jump"].text)
+	check(jump_row.button.text.begins_with("M") and "binding_text" in jump_row and jump_row.binding_text == jump_row.button.text,
+		"ô phím hiện M (%s)" % jump_row.button.text)
 	check(InputMap.action_get_events("jump").size() == jump_count, "giữ các phím phụ của Nhảy")
-	km.key_buttons["attack"].pressed.emit()
+	attack_row.button.pressed.emit()
 	await wait_frames(1)
 	press_key(KEY_ESCAPE)
 	await wait_frames(2)
-	check(km.visible and km.key_buttons["attack"].text != "Nhấn phím mới…", "Esc khi đang chờ → hủy, giữ phím cũ")
-	km._reset.pressed.emit()
+	check(km.visible and attack_row.button.text != "Nhấn phím mới…", "Esc khi đang chờ → hủy, giữ phím cũ")
+	km.reset_button.pressed.emit()
 	await wait_frames(2)
 	check(InputMap.action_get_events("jump")[0].physical_keycode != KEY_M, "Khôi phục mặc định → phím Nhảy trở lại như cũ")
 	press_esc()
 	await wait_frames(2)
 	check(not km.visible and om.visible, "Esc → đóng bảng Đổi phím, về Cài đặt")
+	check(om.get_viewport().gui_get_focus_owner() == om.panel.keys_button,
+		"đóng bảng Đổi phím → focus về nút Đổi phím")
+	om.panel.done_button.pressed.emit()
+	await wait_frames(2)
+	check(not om.visible, "Xong → đóng Cài đặt")
+	settings_button.pressed.emit()
+	await wait_frames(2)
+	check(om.visible, "mở lại Cài đặt để kiểm tra Esc")
 	press_esc()
 	await wait_frames(2)
 	check(not om.visible, "Esc → đóng Cài đặt")
 	am.set_sfx_volume(0.8)
 
 	print("== Chơi mới → Bản đồ thế giới")
-	title.new_game_button.pressed.emit()
+	new_game_button.pressed.emit()
 	await wait_frames(5)
 	var sel := current_scene
 	check(sel.scene_file_path == gm.LEVEL_SELECT_SCENE, "Chơi mới → Bản đồ thế giới")
 	check(gm.has_progress(), "đã có tiến trình để Tiếp tục")
-	check(sel.tiles.size() == 10, "có 10 màn")
+	var grid: GridContainer = sel.tiles[0].get_parent()
+	var preview_left := false
+	for child in grid.get_children():
+		var code_label: Label = child.find_child("Code", true, false)
+		var name_label: Label = child.find_child("LevelName", true, false)
+		preview_left = preview_left or code_label.text == "Preview" or name_label.text == "Preview"
+	check(grid.get_child_count() == gm.LEVELS.size() and sel.tiles.size() == gm.LEVELS.size()
+			and not preview_left, "lưới runtime đúng %d ô theo LEVELS, không còn Preview" % gm.LEVELS.size())
 	check(not sel.tiles[0].disabled, "màn 1 mở sẵn")
 	var others_locked := true
-	for i in range(1, 10):
+	for i in range(1, gm.LEVELS.size()):
 		others_locked = others_locked and sel.tiles[i].disabled
-	check(others_locked, "màn 2–10 còn khóa")
+	check(others_locked, "các màn sau còn khóa")
 	check(sel.tiles[0].find_child("Status", true, false).text == "Bị chiếm", "màn 1: khu vực Bị chiếm")
+	check(sel.tiles[2].disabled, "màn 3 còn khóa")
+	sel.tiles[2].pressed.emit()
+	await wait_frames(1)
+	check(current_scene == sel and sel.notice.text == "", "ô khóa không báo sắp ra mắt")
 	gm.unlock_up_to(1)
 	await wait_frames(1)
-	sel.tiles[1].pressed.emit()
-	await wait_frames(2)
-	check(current_scene == sel and sel._toast.text.contains("sắp ra mắt"), "màn chưa có scene → báo sắp ra mắt")
+	check(not sel.tiles[1].disabled and sel.tiles[2].disabled, "mở tới map 2 → ô Sa mạc mở, Đầm lầy còn khóa")
+	var all_scenes := true
+	for i in gm.LEVELS.size():
+		all_scenes = all_scenes and gm.has_scene(i)
+	check(gm.LEVELS.size() == 3 and all_scenes, "3 map: Rừng rậm, Sa mạc v3, Đầm lầy – đều có scene")
 	gm.reset_progress()
 	autoload("SaveManager").set_value("progress", "started", true)
 
@@ -171,24 +248,29 @@ func _run() -> void:
 	gm.go_to_level_select()
 	await wait_frames(5)
 	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE, "từ màn chơi về Bản đồ thế giới")
+	press_esc()
+	await wait_frames(5)
+	check(current_scene.scene_file_path == gm.TITLE_SCENE, "Esc → về màn hình tiêu đề")
+	gm.go_to_level_select()
+	await wait_frames(5)
 	current_scene.back_button.pressed.emit()
 	await wait_frames(5)
 	title = current_scene
-	check(title.scene_file_path == gm.TITLE_SCENE, "Về menu chính")
-	check(not title.continue_button.disabled, "đã có tiến trình → Tiếp tục bấm được")
-	title.continue_button.pressed.emit()
+	check(title.scene_file_path == gm.TITLE_SCENE, "Về màn hình tiêu đề")
+	check(not title.menu.get_button(&"ContinueButton").disabled, "đã có tiến trình → Tiếp tục bấm được")
+	title.menu.get_button(&"ContinueButton").pressed.emit()
 	await wait_frames(5)
 	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE and not current_scene.tiles[1].disabled, "Tiếp tục → giữ tiến trình")
 	gm.go_to_title()
 	await wait_frames(5)
 	title = current_scene
-	title.new_game_button.pressed.emit()
+	title.menu.get_button(&"NewGameButton").pressed.emit()
 	await wait_frames(2)
-	check(title.confirm_panel.visible and current_scene == title, "Chơi mới khi đã có tiến trình → hỏi xác nhận")
-	title.confirm_panel.find_child("Cancel", true, false).pressed.emit()
-	check(not title.confirm_panel.visible and gm.unlocked_count == 2, "Hủy → giữ nguyên tiến trình")
-	title.new_game_button.pressed.emit()
-	title.confirm_panel.find_child("Confirm", true, false).pressed.emit()
+	check(title.confirm_overlay.visible and current_scene == title, "Chơi mới khi đã có tiến trình → hỏi xác nhận")
+	title.confirm_overlay.cancel_button.pressed.emit()
+	check(not title.confirm_overlay.visible and gm.unlocked_count == 2, "Hủy → giữ nguyên tiến trình")
+	title.menu.get_button(&"NewGameButton").pressed.emit()
+	title.confirm_overlay.confirm_button.pressed.emit()
 	await wait_frames(5)
 	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE and gm.unlocked_count == 1, "xác nhận Chơi mới → về màn 1")
 

@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/models/swamp/mangrove/mangrove_bark.tres" id="1_6h1rx"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/root_cage_roots.res" id="2_dwiaa"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/root_cage_moss.res" id="3_55y45"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kr43f"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[node name="RootCage" type="Node3D" unique_id=1560657766]
+
+[node name="Roots" type="MeshInstance3D" parent="." unique_id=91468637]
+material_override = ExtResource("1_6h1rx")
+mesh = ExtResource("2_dwiaa")
+
+[node name="Moss" type="MeshInstance3D" parent="." unique_id=1010147755]
+material_override = SubResource("StandardMaterial3D_kr43f")
+cast_shadow = 0
+mesh = ExtResource("3_55y45")

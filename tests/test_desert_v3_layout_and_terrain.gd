@@ -2,9 +2,9 @@ extends SceneTree
 
 ## Kiểm tra tự động địa hình, bố cục và kiến trúc của Desert Region V3 (Task 4 Verification)
 
-const TERRAIN_RES := "res://levels/desert/desert_region_v3_terrain.res"
-const DECOR_SCN := "res://levels/desert/desert_region_v3_decor.scn"
-const LEVEL_TSCN := "res://levels/desert/desert_region_v3.tscn"
+const TERRAIN_RES := "res://levels/desert/desert_terrain.res"
+const DECOR_SCN := "res://levels/desert/desert_decor.scn"
+const LEVEL_TSCN := "res://levels/desert/desert.tscn"
 const L := preload("res://tools/desert_v3_layout.gd")
 
 func _initialize() -> void:
@@ -100,11 +100,22 @@ func _run_test() -> void:
 
 	var sun_node := root.get_node_or_null("Environment/Sun")
 	var hud_node := root.get_node_or_null("HUD")
+	var game_hud := root.get_node_or_null("HUD/GameHud")
+	var hud_host := root.get_node_or_null("HudHost")
 	if sun_node == null or sun_node.get_script() == null or bool(sun_node.get("handle_input")) != false:
 		push_error("Environment/Sun thiếu script day_night_cylce.gd hoặc handle_input != false!")
 		success = false
-	if hud_node == null or hud_node.get_script() == null or not String(hud_node.get_script().resource_path).ends_with("jungle_hud.gd"):
-		push_error("HUD thiếu script res://ui/jungle_hud.gd!")
+	if hud_node == null or not (hud_node is CanvasLayer):
+		push_error("Thiếu CanvasLayer HUD hoặc sai kiểu node!")
+		success = false
+	if game_hud == null or game_hud.get_parent() != hud_node or game_hud.get_script() == null or not String(game_hud.get_script().resource_path).ends_with("game_hud.gd"):
+		push_error("HUD/GameHud thiếu script res://ui/hud/game_hud.gd hoặc không nằm dưới CanvasLayer HUD!")
+		success = false
+	if hud_host == null or hud_host.get_script() == null or not String(hud_host.get_script().resource_path).ends_with("hud_host.gd"):
+		push_error("Thiếu node HudHost (res://ui/hud/hud_host.gd)!")
+		success = false
+	elif hud_host.get("hud") == null or hud_host.get("player") == null:
+		push_error("HudHost chưa gán hud/player - node_paths trong scene hỏng!")
 		success = false
 
 	# 4. Kiểm tra ForestTerrain trong scene

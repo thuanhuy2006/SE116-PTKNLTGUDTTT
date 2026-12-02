@@ -1,3 +1,4 @@
+@tool
 class_name GaugeWidget
 extends Control
 
@@ -6,18 +7,22 @@ extends Control
 ## nhấp nháy trong thời gian ân hạn (delay_ms) rồi rút về trong damage_drain_duration giây.
 ## THỤ ĐỘNG: chỉ nhận giá trị qua `set_value(current, max_val)`, không nhóm, không gameplay,
 ## không phát signal. Kích thước do chủ sở hữu đặt; viền + cỡ chữ readout tự suy ra từ chiều
-## cao của chính widget (plan §Sizing: border = h/12, font = h/2 — 2/24 theo số 1080p).
-## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect) → Value(Label),
-## thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng viền để không che viền.
-## Đặc tả nguồn: brain/HUD_plan.md §"GaugeWidget" + §"Damage animation contract".
+## cao của chính widget: border = h/12, font = h/2 — 2/24 theo số 1080p.
+## Cây scene là đặc tả: Track(Panel) → DamageFill(ColorRect) → Fill(ColorRect → LightGradient(TextureRect))
+## → Value(Label) → BorderOverlay(Panel), thứ tự con = thứ tự vẽ; thanh fill chèn trong bằng độ rộng
+## viền để không che viền, lớp phủ gradient chỉ nằm trên Fill để DamageFill giữ màu phẳng phân biệt rõ,
+## còn BorderOverlay vẽ lại đường viền bo mép phải đè lên khi đầy.
+## Đặc tả nguồn: ADR 0009 (sizing theo trục chính và giới hạn biên) + ADR 0004 (component sở hữu bố cục) + ADR 0007 (thanh giấu đầu).
 ## Chạy: & 'C:\_UserData\software\tools\GodotSharp\godotw.exe' --headless --fixed-fps 60 \
 ##        --path . --script res://tests/gauge_widget_autotest.gd
 
 ## Sàn alpha của phase nhấp nháy trong thời gian ân hạn: DamageFill chớp 1.0 ↔ giá trị này
-## (plan §"Damage animation contract": blink 1.0 ↔ 0.35).
+## (blink 1.0 ↔ 0.35).
 const BLINK_ALPHA_LOW := 0.35
 ## Nửa chu kỳ nhấp nháy (giây): mỗi bước 1.0 → 0.35 hoặc 0.35 → 1.0 kéo dài đúng thời lượng này.
 const BLINK_HALF_PERIOD := 0.08
+## Màu viền tối của chữ readout để giữ độ tương phản trên mọi màu thanh và phần đáy tối.
+const VALUE_OUTLINE_COLOR := Color(0.0, 0.0, 0.0, 0.9)
 
 @export var fill_color: Color = Color("#E53935"):
 	set(v):
@@ -51,14 +56,28 @@ const BLINK_HALF_PERIOD := 0.08
 		if not v:
 			_cut_indicator()
 
-@export var damage_animation_delay_ms: int = 500
-## Thời gian rút chỉ báo về giá trị thời gian hiện tại (giây): đỉnh chỉ báo thu hẹp mượt.
-@export var damage_drain_duration: float = 0.5
+## Thời gian ân hạn trước khi rút chỉ báo (ms). Setter chỉ chặn số âm — export này không có
+## hình dạng tĩnh nên không có gì để nạp lại vào preview.
+@export var damage_animation_delay_ms: int = 500:
+	set(v):
+		damage_animation_delay_ms = maxi(0, v)
+## Thời gian rút chỉ báo về giá trị thời gian hiện tại (giây): đỉnh chỉ báo thu hẹp mượt. Setter
+## chặn số âm để tween không chạy ngược.
+@export var damage_drain_duration: float = 0.5:
+	set(v):
+		damage_drain_duration = maxf(0.0, v)
 
-## Giá trị xem trước trong editor. Runtime luôn đi qua set_value() — con đường dữ liệu duy nhất
-## (plan §"Godot idiom conflicts and decisions" #12), nên đây là export thường (không setter).
-@export var value: float = 100.0
-@export var max_value: float = 100.0
+## Giá trị xem trước trong editor. Runtime luôn đi qua set_value() — con đường dữ liệu duy nhất.
+## Setter chỉ nạp lại hình học + readout, không chạy hoạt ảnh, để sửa số trong inspector thấy
+## ngay trạng thái tĩnh.
+@export var value: float = 100.0:
+	set(v):
+		value = v
+		_apply_preview_value()
+@export var max_value: float = 100.0:
+	set(v):
+		max_value = v
+		_apply_preview_value()
 
 @export var show_value: bool = true:
 	set(v):
@@ -75,16 +94,41 @@ const BLINK_HALF_PERIOD := 0.08
 		full_fill_color = v
 		_apply_fill_color()
 
+## Khi đầy: viền phát sáng (bóng màu `glow_color` quanh thanh) + nhịp sáng nhẹ – báo "sẵn sàng" (thanh Nộ chiêu R).
+@export var glow_when_full: bool = false:
+	set(v):
+		glow_when_full = v
+		_apply_fill_color()
+@export var glow_color: Color = Color(1.0, 0.72, 0.22, 0.9)
+## Kiểu báo "đầy": 0 = quầng sáng ngoài + nhịp sáng (cũ) · 1 = vệt sáng quét dọc thanh · 2 = phần đầy nhịp sáng
+## (không quầng) · 3 = tia lửa nhỏ nhấp nháy ở đầu thanh + phần đầy nhịp sáng nhẹ
+@export_range(0, 3) var full_effect: int = 0
+
+## Phần đầu thanh bị che phía sau avatar (canvas units); > 0 ánh xạ tiến độ và chữ vào phần lộ.
+@export var leading_inset: float = 0.0:
+	set(v):
+		leading_inset = maxf(0.0, v)
+		_refresh()
+
+## Bán kính bo góc mép phải (canvas units); 0 giữ góc vuông.
+@export var right_corner_radius: float = 0.0:
+	set(v):
+		right_corner_radius = maxf(0.0, v)
+		_refresh()
+
 ## Đỉnh chỉ báo mất máu (giá trị trước cú mất gần nhất). Idle/ẩn khi == value.
 var _damage_value := 100.0
 var _blink_tween: Tween
 var _phase_tween: Tween
 var _drain_tween: Tween
+var _glow_tween: Tween
+var _glowing := false
 
 @onready var _track: Panel = $Track
 @onready var _damage_fill: ColorRect = $DamageFill
 @onready var _fill: ColorRect = $Fill
 @onready var _value_label: Label = $Value
+@onready var _border_overlay: Panel = $BorderOverlay
 
 
 func _ready() -> void:
@@ -115,6 +159,18 @@ func set_value(current: float, max_val: float) -> void:
 	_update_fill_geometry()
 
 
+## Cập nhật trực tiếp giá trị xem trước mà không kích hoạt hoạt ảnh mất máu (composite ADR 0008).
+func set_preview_value(current: float, max_val: float) -> void:
+	value = clampf(current, 0.0, max_val) if max_val > 0.0 else 0.0
+	max_value = max_val
+	if not is_node_ready():
+		return
+	_kill_tweens()
+	_damage_value = value
+	_commit_display()
+	_update_fill_geometry()
+
+
 func _refresh() -> void:
 	if not is_node_ready():
 		return # export setter có thể chạy trước _ready (giống TexturedActionButton)
@@ -126,18 +182,50 @@ func _refresh() -> void:
 	_update_fill_geometry()
 
 
+## Nạp value/max_value vào hình học + readout mà không chạy hoạt ảnh mất máu. Chỉ chạy trong
+## editor: đây là export xem trước, còn runtime luôn đi qua set_value(). set_value ghi trực
+## tiếp value/max_value, nên setter tương ứng bỏ qua khi không ở editor để không nạp lại
+## _damage_value và hủy tween giữa chừng.
+func _apply_preview_value() -> void:
+	if not is_node_ready() or not Engine.is_editor_hint():
+		return
+	_damage_value = value
+	_kill_tweens()
+	_commit_display()
+	_update_fill_geometry()
+
+
 func _update_fill_geometry() -> void:
-	var border := _border_width()
-	var inner := size.x - 2.0 * border
+	var border := float(_border_width())
 	var height := maxf(0.0, size.y - 2.0 * border)
 	var value_frac := _fraction(value)
 	var damage_frac := _fraction(_damage_value)
+	if leading_inset <= 0.0:
+		var inner := maxf(0.0, size.x - 2.0 * border)
+		_fill.position = Vector2(border, border)
+		_fill.size = Vector2(inner * value_frac, height)
+		var left := border + inner * value_frac
+		var right := border + inner * maxf(value_frac, damage_frac)
+		_damage_fill.position = Vector2(left, border)
+		_damage_fill.size = Vector2(maxf(0.0, right - left), height)
+		return
+	# Khi có phần đầu bị giấu: ánh xạ 0..100% lên bề rộng lộ [exposed_left..exposed_right].
+	# Giá trị > 0 tô đặc cả đoạn giấu để mức thấp vẫn hiện ngoài mép avatar; 0 thì rỗng hẳn.
+	var exposed_left := maxf(border, leading_inset)
+	var exposed_right := maxf(exposed_left, size.x - border)
+	var exposed_width := exposed_right - exposed_left
+	var fill_right := border if value_frac <= 0.0 else exposed_left + exposed_width * value_frac
 	_fill.position = Vector2(border, border)
-	_fill.size = Vector2(inner * value_frac, height)
-	var left := border + inner * value_frac
-	var right := border + inner * maxf(value_frac, damage_frac)
-	_damage_fill.position = Vector2(left, border)
-	_damage_fill.size = Vector2(maxf(0.0, right - left), height)
+	_fill.size = Vector2(maxf(0.0, fill_right - border), height)
+	var eff := maxf(value_frac, damage_frac)
+	if eff > value_frac:
+		var dmg_left := border if value_frac <= 0.0 else fill_right
+		var dmg_right := exposed_left + exposed_width * eff
+		_damage_fill.position = Vector2(dmg_left, border)
+		_damage_fill.size = Vector2(maxf(0.0, dmg_right - dmg_left), height)
+	else:
+		_damage_fill.position = Vector2(exposed_left + exposed_width * value_frac, border)
+		_damage_fill.size = Vector2(0.0, height)
 
 
 ## Tỉ lệ chuẩn hóa trong [0, 1]; max <= 0 cho 0 (không chia cho số 0).
@@ -157,15 +245,30 @@ func _commit_display() -> void:
 func _apply_track_style() -> void:
 	if not is_node_ready():
 		return
-	# Track dựng lại từ export (style runtime-data); scene giữ stylebox xem trước cùng giá trị.
+	# Track dựng lại từ export (style runtime-data). Scene authored sẵn StyleBoxFlat cùng giá trị
+	# để đọc .tscn là thấy hình dạng; trong editor tool script thay override bằng bản dựng lại.
+	var bw := _border_width()
+	var r := maxi(0, roundi(right_corner_radius))
 	var style := StyleBoxFlat.new()
 	style.bg_color = background_color
 	style.border_color = border_color
-	style.border_width_left = _border_width()
-	style.border_width_top = _border_width()
-	style.border_width_right = _border_width()
-	style.border_width_bottom = _border_width()
+	style.border_width_left = bw
+	style.border_width_top = bw
+	style.border_width_right = bw
+	style.border_width_bottom = bw
+	style.corner_radius_top_left = 0
+	style.corner_radius_bottom_left = 0
+	style.corner_radius_top_right = r
+	style.corner_radius_bottom_right = r
+	if _glowing and full_effect == 0:
+		style.shadow_color = glow_color
+		style.shadow_size = maxi(3, roundi(size.y * 0.8))
 	_track.add_theme_stylebox_override("panel", style)
+	_border_overlay.visible = r > 0
+	if r > 0:
+		var overlay_style := style.duplicate() as StyleBoxFlat
+		overlay_style.draw_center = false
+		_border_overlay.add_theme_stylebox_override("panel", overlay_style)
 
 
 func _apply_value_style() -> void:
@@ -173,6 +276,10 @@ func _apply_value_style() -> void:
 		return
 	_value_label.add_theme_font_size_override("font_size", _font_size())
 	_value_label.add_theme_color_override("font_color", text_color)
+	_value_label.add_theme_color_override("font_outline_color", VALUE_OUTLINE_COLOR)
+	_value_label.add_theme_constant_override("outline_size", _outline_size())
+	_value_label.offset_left = leading_inset if leading_inset > 0.0 else 0.0
+	_value_label.offset_right = 0.0
 
 
 func _apply_colors() -> void:
@@ -185,7 +292,101 @@ func _apply_colors() -> void:
 func _apply_fill_color() -> void:
 	if not is_node_ready():
 		return
-	_fill.color = full_fill_color if highlight_full and value == max_value else fill_color
+	# Chỉ tô sáng khi thanh có giới hạn dương và giá trị đạt hoặc vượt mức tối đa (kể cả số thực).
+	_fill.color = full_fill_color if highlight_full and max_value > 0.0 and value >= max_value else fill_color
+	_update_glow()
+
+
+func _is_full() -> bool:
+	return max_value > 0.0 and value >= max_value
+
+
+## Bật / tắt phát sáng khi đầy (chỉ runtime): bóng sáng quanh Track + nhịp sáng modulate lặp.
+func _update_glow() -> void:
+	var want := glow_when_full and _is_full() and not Engine.is_editor_hint()
+	if want == _glowing:
+		return
+	_glowing = want
+	_apply_track_style()
+	if _glow_tween and _glow_tween.is_valid():
+		_glow_tween.kill()
+	modulate = Color.WHITE
+	_fill.self_modulate = Color.WHITE
+	_fill.color = full_fill_color if highlight_full and _is_full() else fill_color
+	for n in [&"FullSheen", &"FullSpark"]:
+		var old := get_node_or_null(NodePath(String(n)))
+		if old == null:
+			old = _fill.get_node_or_null(NodePath(String(n)))
+		if old:
+			old.queue_free()
+	if not want or not is_inside_tree():
+		return
+	match full_effect:
+		0:
+			_glow_tween = create_tween().set_loops()
+			_glow_tween.tween_property(self, "modulate", Color(1.45, 1.3, 1.05), 0.45).set_trans(Tween.TRANS_SINE)
+			_glow_tween.tween_property(self, "modulate", Color.WHITE, 0.45).set_trans(Tween.TRANS_SINE)
+		1:
+			# Vệt sáng trắng chéo chạy từ trái sang phải trong phần đầy, lặp mỗi ~1,6 s
+			_fill.clip_contents = true
+			var sheen := TextureRect.new()
+			sheen.name = "FullSheen"
+			sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var gt := GradientTexture2D.new()
+			var gr := Gradient.new()
+			gr.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+			gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 0.9, 0.95), Color(1, 1, 1, 0)])
+			gt.gradient = gr
+			gt.width = 64
+			gt.height = 4
+			sheen.texture = gt
+			sheen.stretch_mode = TextureRect.STRETCH_SCALE
+			sheen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			var w := maxf(24.0, size.y * 5.0)
+			sheen.size = Vector2(w, _fill.size.y)
+			sheen.position = Vector2(-w, 0)
+			_fill.add_child(sheen)
+			_glow_tween = create_tween().set_loops()
+			_glow_tween.tween_property(sheen, "position:x", _fill.size.x + w, 0.9).from(-w).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_glow_tween.tween_interval(0.7)
+		2:
+			# Nhịp rõ: phần đầy chuyển hẳn giữa vàng sẫm (dịu) và vàng trắng rực (sáng), giữ một chút ở mỗi đầu
+			var dim := full_fill_color.darkened(0.35)
+			var bright := full_fill_color.lerp(Color(1, 1, 0.92), 0.75)
+			_fill.color = dim
+			_glow_tween = create_tween().set_loops()
+			_glow_tween.tween_property(_fill, "color", bright, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_glow_tween.parallel().tween_property(_fill, "self_modulate", Color(1.35, 1.3, 1.15), 0.45).set_trans(Tween.TRANS_SINE)
+			_glow_tween.tween_interval(0.15)
+			_glow_tween.tween_property(_fill, "color", dim, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			_glow_tween.parallel().tween_property(_fill, "self_modulate", Color.WHITE, 0.55).set_trans(Tween.TRANS_SINE)
+			_glow_tween.tween_interval(0.2)
+		3:
+			# Tia lửa hình thoi ở đầu thanh (mép phải) nhấp nháy + phần đầy sáng nhẹ
+			var spark := Control.new()
+			spark.name = "FullSpark"
+			spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sz := maxf(12.0, size.y * 2.6)
+			spark.size = Vector2(sz, sz)
+			spark.pivot_offset = spark.size * 0.5
+			spark.position = Vector2(size.x - sz * 0.5, size.y * 0.5 - sz * 0.5)
+			for layer in [[Color(1.0, 0.45, 0.08), 0.78], [Color(1, 1, 1), 0.42]]:
+				var dia := ColorRect.new()
+				dia.color = layer[0]
+				dia.size = Vector2(sz, sz) * float(layer[1])
+				dia.position = (spark.size - dia.size) * 0.5
+				dia.pivot_offset = dia.size * 0.5
+				dia.rotation = PI * 0.25
+				dia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				spark.add_child(dia)
+			add_child(spark)
+			_glow_tween = create_tween().set_loops().set_parallel(true)
+			_glow_tween.tween_property(spark, "scale", Vector2.ONE * 1.35, 0.4).from(Vector2.ONE * 0.75).set_trans(Tween.TRANS_SINE)
+			_glow_tween.tween_property(spark, "modulate:a", 0.35, 0.4).from(1.0)
+			_glow_tween.tween_property(_fill, "self_modulate", Color(1.3, 1.22, 1.08), 0.4).from(Color.WHITE)
+			_glow_tween.chain().tween_property(spark, "scale", Vector2.ONE * 0.75, 0.4)
+			_glow_tween.parallel().tween_property(spark, "modulate:a", 1.0, 0.4)
+			_glow_tween.parallel().tween_property(_fill, "self_modulate", Color.WHITE, 0.4)
 
 
 func _apply_value_visibility() -> void:
@@ -208,7 +409,11 @@ func _font_size() -> int:
 	return maxi(1, roundi(size.y / 2.0))
 
 
-## ── Máy trạng thái hoạt ảnh mất máu (plan §"Damage animation contract") ────────
+func _outline_size() -> int:
+	return maxi(1, roundi(size.y / 6.0))
+
+
+## ── Máy trạng thái hoạt ảnh mất máu ────────────────────────────────────────────
 
 ## Tắt hoạt ảnh / hồi máu: hủy mọi tween, chỉ báo dồn về value (ẩn), alpha về 1.
 func _cut_indicator() -> void:

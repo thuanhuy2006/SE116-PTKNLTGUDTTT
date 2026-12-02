@@ -9,6 +9,8 @@ extends ForestEnemy
 ##   + Mốc 50% HP: Khiên Mặt Trời + dùng Quạt phản 3 Cầu Cát Mặt Trời.
 
 signal hp_changed(current_hp: float, max_hp_value: float)
+signal boss_health_changed(current: float, max_value: float)
+signal boss_active_changed(active: bool)
 signal stage_changed(stage: int, max_hp_value: float)
 signal phase_changed(stage: int, phase: int)
 signal shield_state_changed(active: bool, prompt_text: String, progress: int, required: int)
@@ -39,10 +41,10 @@ enum BossSkill {
 @export var stage1_max_hp: float = 1000.0
 @export var s1_speed_p1: float = 3.6
 @export var s1_speed_p2: float = 4.4
-@export var s1_slam_damage: int = 2
-@export var s1_wave_damage: int = 2
-@export var s1_pillar_damage: int = 2
-@export var s1_lunge_damage: int = 3
+@export var s1_slam_damage: int = 10
+@export var s1_wave_damage: int = 10
+@export var s1_pillar_damage: int = 10
+@export var s1_lunge_damage: int = 15
 @export var s1_pillar_count: int = 3
 @export var s1_pillar_wind_hits: int = 5
 @export var s1_pillar_heal_per_sec: float = 12.0
@@ -59,9 +61,9 @@ enum BossSkill {
 @export var s2_supernova_cooldown: float = 40.0
 @export var s2_supernova_instant_kill: bool = true
 @export var s2_supernova_damage: int = 999
-@export var s2_nova_damage: int = 3
-@export var s2_pillar_damage: int = 3
-@export var s2_barrage_damage: int = 3
+@export var s2_nova_damage: int = 15
+@export var s2_pillar_damage: int = 15
+@export var s2_barrage_damage: int = 15
 @export var s2_reflected_orbs_required: int = 3
 @export var s2_orb_spawn_interval: float = 2.6
 
@@ -496,6 +498,7 @@ func set_dormant_in_tomb(tomb_pos: Vector3) -> void:
 	_cache_stage_meshes()
 	_apply_stage_visuals(1)
 	set_active(false)
+	boss_active_changed.emit(false)
 
 
 func awaken_visual_step(emerge_pos: Vector3, step_out_pos: Vector3, time_scale: float = 1.0) -> void:
@@ -554,15 +557,28 @@ func begin_combat() -> void:
 	_player = _find_player()
 	_current_skill = _pick_next_skill()
 	_set_state(State.CHASE)
-	hp_changed.emit(hp, max_hp)
+	boss_active_changed.emit(true)
+	_emit_hp_changed()
 	stage_changed.emit(boss_stage, max_hp)
 	phase_changed.emit(boss_stage, boss_phase)
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
 
 
 func _update_bar() -> void:
 	super._update_bar()
 	if _bar != null:
 		_bar.visible = false
+
+
+## Phát đồng thời tín hiệu HP cũ và tín hiệu hợp đồng HudContract cho GameHud.
+func _emit_hp_changed() -> void:
+	hp_changed.emit(hp, max_hp)
+	boss_health_changed.emit(hp, max_hp)
+
+
+## Phát tín hiệu trạng thái khiên để controller cập nhật trực tiếp lên GameHud (ADR 0003).
+func _emit_shield_state(active_flag: bool, prompt_text: String, progress: int, required: int) -> void:
+	shield_state_changed.emit(active_flag, prompt_text, progress, required)
 
 
 # ---------- Vòng xử lý, Khiên & Quang Pháo Mặt Trời 360° ----------
@@ -657,7 +673,7 @@ func _process_shield(delta: float) -> void:
 			var cap := stage1_max_hp * s1_heal_cap_ratio
 			if hp < cap:
 				hp = minf(cap, hp + s1_pillar_heal_per_sec * float(alive_pillars) * delta)
-				hp_changed.emit(hp, max_hp)
+				_emit_hp_changed()
 			if hp >= stage1_max_hp - 0.01:
 				_on_stage1_healed_to_full()
 				return
@@ -830,6 +846,7 @@ func _start_supernova_blast() -> void:
 	_supernova_timer = maxf(s2_supernova_blast_duration, 0.1)
 	_supernova_hit_tick = 0.0
 	supernova_state_changed.emit(true, 0.0, true)
+	Sfx.play_3d(&"ult_big_explosion", global_position, 1.5, 0.03)
 
 	if anim != null and anim.has_animation(&"Attack_Sweep"):
 		anim.speed_scale = 1.0
@@ -1036,7 +1053,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	_freeze = 0.04
 	shake_camera(0.08)
 	_burst(Color(1.0, 0.90, 0.55) if boss_stage == 2 else Color(0.25, 0.92, 0.82), 6)
-	hp_changed.emit(hp, max_hp)
+	_emit_hp_changed()
 
 	if boss_stage == 1:
 		if hp <= 0.0:
@@ -1048,6 +1065,8 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	else:
 		if hp <= 0.0:
 			_cleanup_all_summons()
+			_emit_shield_state(false, "", 0, 0)
+			boss_active_changed.emit(false)
 			_die(hit_dir)
 			return
 		if not _s2_shield_triggered and hp <= max_hp * 0.5:
@@ -1101,7 +1120,7 @@ func _start_stage1_shield_event() -> void:
 				_spawn_shield_minion(p.global_position, TOMB_MINION_SCRIPT.MinionKind.SCARAB)
 	var total := _active_pillars.size()
 	var msg := "Dùng QUẠT thổi tan %d Trụ Hồi Máu & dọn quái Lăng Mộ! (0/%d)" % [total, total]
-	shield_state_changed.emit(true, msg, 0, total)
+	_emit_shield_state(true, msg, 0, total)
 	get_tree().call_group("hud", "flash_message", "Pharaoh Khafra bật Khiên Cát & triệu hồi lính hộ vệ! Dùng QUẠT thổi tan 3 Trụ Hồi Máu!", 3.8)
 
 
@@ -1116,7 +1135,7 @@ func _on_stage1_healed_to_full() -> void:
 	for p in _active_pillars:
 		if is_instance_valid(p) and p.has_method("set_attackable"):
 			p.call("set_attackable", false)
-	shield_state_changed.emit(false, "", 0, 0)
+	_emit_shield_state(false, "", 0, 0)
 	_current_skill = _pick_next_skill()
 	_set_state(State.CHASE)
 	get_tree().call_group("hud", "flash_message", "Pharaoh Khafra đã hồi đầy máu! Trụ tạm khóa cho đến khi Boss vào pha hồi tiếp theo!", 3.5)
@@ -1195,7 +1214,7 @@ func _on_healing_pillar_dispersed(pillar: Node3D) -> void:
 	var cleared := total - _active_pillars.size()
 	if _active_pillars.size() > 0:
 		var msg := "Dùng QUẠT thổi tan %d Trụ Hồi Máu (%d/%d)" % [total, cleared, total]
-		shield_state_changed.emit(true, msg, cleared, total)
+		_emit_shield_state(true, msg, cleared, total)
 	else:
 		_break_shield_and_advance_phase(1)
 
@@ -1229,7 +1248,7 @@ func _start_stage2_shield_event() -> void:
 
 	_spawn_solar_orb()
 	var msg := "Dùng QUẠT phản lại Cầu Cát Mặt Trời vào Boss (0/%d)" % s2_reflected_orbs_required
-	shield_state_changed.emit(true, msg, 0, s2_reflected_orbs_required)
+	_emit_shield_state(true, msg, 0, s2_reflected_orbs_required)
 	get_tree().call_group("hud", "flash_message", "Thần Mặt Trời bật Khiên Nắng Chói! Dùng QUẠT phản Cầu Cát vào Boss!", 3.5)
 
 
@@ -1261,7 +1280,7 @@ func on_reflected_orb_hit() -> void:
 		BOSS_VFX.spawn_spark_burst(get_parent(), global_position + Vector3(0.0, 2.0, 0.0), BOSS_VFX.REFLECT_CYAN, Color.WHITE, 14, 2.5, 3.0, 0.40)
 	if _reflected_orb_hits < s2_reflected_orbs_required:
 		var msg := "Dùng QUẠT phản lại Cầu Cát Mặt Trời vào Boss (%d/%d)" % [_reflected_orb_hits, s2_reflected_orbs_required]
-		shield_state_changed.emit(true, msg, _reflected_orb_hits, s2_reflected_orbs_required)
+		_emit_shield_state(true, msg, _reflected_orb_hits, s2_reflected_orbs_required)
 	else:
 		_break_shield_and_advance_phase(2)
 
@@ -1273,10 +1292,10 @@ func _break_shield_and_advance_phase(stage_num: int) -> void:
 	if _shield_ground_ring != null:
 		_shield_ground_ring.visible = false
 	_cleanup_all_summons()
-	shield_state_changed.emit(false, "", 0, 0)
+	_emit_shield_state(false, "", 0, 0)
 
 	hp = maxf(1.0, hp - shield_break_damage)
-	hp_changed.emit(hp, max_hp)
+	_emit_hp_changed()
 
 	var tempo := maxf(combat_tempo_scale, 0.1)
 	boss_phase = 2
@@ -1318,7 +1337,7 @@ func _start_stage2_transformation() -> void:
 	_cancel_active_attacks()
 	_cleanup_all_summons()
 	_release_token()
-	shield_state_changed.emit(false, "", 0, 0)
+	_emit_shield_state(false, "", 0, 0)
 
 	_player = _find_player()
 	if _player != null:
@@ -1362,7 +1381,7 @@ func _start_stage2_transformation() -> void:
 	shake_camera(0.28)
 	stage_changed.emit(2, max_hp)
 	phase_changed.emit(2, 1)
-	hp_changed.emit(hp, max_hp)
+	_emit_hp_changed()
 
 	await get_tree().create_timer(1.1 * ts).timeout
 	if not is_inside_tree() or state == State.DEAD:

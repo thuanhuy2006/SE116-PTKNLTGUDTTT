@@ -59,6 +59,8 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export var knockback_strength := 6.0
 ## Chưa kích hoạt: ẩn, không xử lý (đợt quái của đấu trường, quái ban đêm)
 @export var start_active := true
+## Lực tách khỏi quái khác đứng chồng lên nhau (m/s ở mức chồng hoàn toàn); 0 = tắt
+@export var separation_strength := 5.0
 ## Tối ưu: Foxy ở xa hơn bấy nhiêu mét và quái đang đứng / tuần tra thì quái "ngủ" (bỏ qua vật lý, AI).
 ## 0 = không bao giờ ngủ
 @export var sleep_distance := 34.0
@@ -91,6 +93,10 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export_group("Rơi đồ")
 ## Tỉ lệ rơi bình máu (GDD: 15% với quái thường)
 @export_range(0.0, 1.0) var heal_drop_chance := 0.15
+## Chết thì rơi nguyên liệu của loại quái này (`GameMaterials`); tắt cho quái không được tính (ví dụ quái gọi ra trong test)
+@export var drops_material := true
+## Số nguyên liệu rơi; −1 = theo bảng `GameMaterials.DROPS`
+@export var material_drop := -1
 
 var hp := 20.0
 var state: State = State.IDLE
@@ -488,8 +494,11 @@ func show_alert(elapsed: float, remaining: float) -> void:
 	_ensure_alert()
 	if _alert_sign == null:
 		return
+	var newly_shown := not _alert_shown
 	_alert_sign.visible = true
 	_alert_shown = true
+	if newly_shown:
+		Sfx.play_3d(&"enemy_alert", global_position, -2.5, 0.06)
 	var base := _alert_base_scale()
 	var pop := clampf(elapsed / 0.12, 0.0, 1.0)
 	var s := base * pop * 1.25
@@ -715,7 +724,49 @@ func _move(want: Vector3, delta: float) -> void:
 		velocity.z = cur.z
 		if h.length_squared() > 0.01:
 			face(h)
+	if separation_strength > 0.0:
+		_apply_separation()
 	move_and_slide()
+
+
+static var _sep_frame := -1
+static var _sep_list: Array = []
+
+
+## Tách khỏi quái khác đang đứng chồng lên nhau (quái không va chạm nhau – tránh kẹt đội hình nhưng không để dính
+## làm một): bỏ phần vận tốc đi vào con kia + đẩy ra, mạnh dần khi càng chồng sâu; quái khác tầng (bay / dưới vực) bỏ qua.
+func _apply_separation() -> void:
+	var fr := Engine.get_physics_frames()
+	if fr != _sep_frame:
+		_sep_frame = fr
+		_sep_list = get_tree().get_nodes_in_group("enemy")
+	var push := Vector3.ZERO
+	var v := Vector3(velocity.x, 0, velocity.z)
+	for o in _sep_list:
+		if o == self or not is_instance_valid(o) or not (o is ForestEnemy):
+			continue
+		var e := o as ForestEnemy
+		if not e.active or e.state == State.DEAD:
+			continue
+		var dv := global_position - e.global_position
+		if absf(dv.y) > 1.5:
+			continue
+		dv.y = 0.0
+		var r := body_radius() + e.body_radius() + 0.3
+		var l := dv.length()
+		if l >= r:
+			continue
+		if l < 0.01:
+			dv = Vector3(cos(get_instance_id() % 628 * 0.01), 0, sin(get_instance_id() % 628 * 0.01))
+			l = 0.01
+		var n := dv / l
+		var into := v.dot(n)
+		if into < 0.0:
+			v -= n * into
+		push += n * sqrt((r - l) / r)
+	v += push * separation_strength
+	velocity.x = v.x
+	velocity.z = v.z
 
 
 ## Quái đi bộ có trọng lực; quái bay ghi đè = false
@@ -939,6 +990,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	hp -= amount * mult
 	_update_bar()
 	var heavy := mult >= 0.99
+	Sfx.play_3d(&"hit_enemy" if heavy else &"hit_armor", global_position, 0.0, 0.08)
 	flash(Color.WHITE if heavy else Color(0.6, 0.8, 1.0), 0.12)
 	_freeze = 0.07 if heavy else 0.04
 	shake_camera(0.12 if heavy else 0.06)
@@ -990,9 +1042,24 @@ func _die(hit_dir: Vector3) -> void:
 	died.emit(self)
 	_burst(Color(0.75, 0.3, 1.0), 14)
 	shake_camera(0.18)
+	Sfx.play_3d(&"enemy_purify", global_position, -1.0, 0.06)
 	if _rng.randf() < heal_drop_chance:
 		_drop_heal()
+	_drop_material()
+	_grant_ultimate_charge()
 	_purify(hit_dir)
+
+
+## Hạ quái tích Nộ cho Foxy (chiêu R): theo độ khó quái (số nguyên liệu rơi) – quái thường ~9, khỏe ~18,
+## tinh anh ~30, boss tối đa 35; quái do quái khác gọi ra 4.
+func _grant_ultimate_charge() -> void:
+	if not is_inside_tree():
+		return
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null or not p.has_method("add_ultimate_charge"):
+		return
+	var n := int(GameMaterials.enemy_drop(self)[1])
+	p.call("add_ultimate_charge", 4.0 if n <= 0 else minf(6.0 + 3.0 * float(n), 35.0))
 
 
 ## Thanh tẩy: tinh thể tan, màu trở lại tự nhiên, chạy đi rồi biến mất
@@ -1062,6 +1129,17 @@ func _purify_model(hit_dir: Vector3) -> void:
 	tw.tween_callback(func() -> void:
 		purified.emit(self)
 		queue_free())
+
+
+## Rơi nguyên liệu: mỗi loại quái cố định 1 loại theo vùng gốc (`GameMaterials.enemy_drop` – Thỏ / Ong… Hổ phách rừng,
+## quái Sa mạc Ngọc sa thạch, quái Đầm lầy Vảy đầm – ở map nào cũng vậy). `material_drop` ≥ 0 ghi đè số lượng.
+func _drop_material() -> void:
+	if not drops_material:
+		return
+	var d := GameMaterials.enemy_drop(self)
+	var n := material_drop if material_drop >= 0 else int(d[1])
+	var root := get_tree().current_scene if get_tree().current_scene else get_parent()
+	GameMaterials.spawn(root, global_position + Vector3.UP * 0.4, str(d[0]), n, true)
 
 
 func _drop_heal() -> void:

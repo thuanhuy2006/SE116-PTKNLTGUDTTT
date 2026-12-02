@@ -1,13 +1,14 @@
+@tool
 class_name TexturedActionButton
 extends Button
 
-## Nút hành động tái sử dụng (KHÔNG phải tool script → texture chỉ áp dụng lúc chạy).
-## Mỗi trạng thái ưu tiên texture riêng của nó; thiếu thì dùng lại `texture_normal`
+## Nút hành động tái sử dụng: script @tool nên texture áp dụng cả trong editor (xem trước) và
+## lúc chạy. Mỗi trạng thái ưu tiên texture riêng của nó; thiếu thì dùng lại `texture_normal`
 ## (pressed tint qua `pressed_modulate`, hover/disabled tint trắng); không có texture nào
-## thì dùng StyleBoxFlat phẳng do scene gán sẵn (được capture lúc _ready để khôi phục).
+## thì dùng StyleBoxFlat phẳng do scene gán sẵn (capture lúc _ready để khôi phục).
 ## Texture luôn kéo dãn vừa nút: margin 0, stretch hai trục, không nine-patch, không tile.
 ## Component chỉ chọn style: không connect `pressed`, không set `disabled`, không luồng game.
-## Tỉ lệ 16:9 của nút do MainMenu quyết định qua `custom_minimum_size`, không nằm ở đây.
+## Kích thước nút do màn hình quyết định qua `custom_minimum_size`, không nằm ở đây.
 
 const STATES: Array[StringName] = [&"normal", &"hover", &"pressed", &"disabled"]
 
@@ -46,8 +47,13 @@ var _flat_styles: Dictionary = {}
 
 
 func _ready() -> void:
+	# Chỉ capture style PHẲNG do scene authored. StyleBoxTexture là override do chính tool script
+	# cài ở lần mở trước (editor có thể đã lưu nó vào .tscn); capture nó sẽ làm "xoá texture" trả
+	# về một texture thay vì flat.
 	for state in STATES:
-		_flat_styles[state] = get_theme_stylebox(state)
+		var authored := get_theme_stylebox(state)
+		if authored is StyleBoxFlat:
+			_flat_styles[state] = authored
 	_refresh_styles()
 
 
@@ -56,7 +62,12 @@ func _refresh_styles() -> void:
 	if not is_node_ready():
 		return
 	for state in STATES:
-		add_theme_stylebox_override(state, _style_for(state))
+		var style := _style_for(state)
+		if style == null:
+			# add_theme_stylebox_override không nhận resource null — phải gỡ override tường minh.
+			remove_theme_stylebox_override(state)
+			continue
+		add_theme_stylebox_override(state, style)
 
 
 func _style_for(state: StringName) -> StyleBox:
@@ -64,7 +75,7 @@ func _style_for(state: StringName) -> StyleBox:
 	if own != null:
 		return _make_texture_stylebox(own)
 	if texture_normal == null:
-		return _flat_styles[state] as StyleBox
+		return _flat_styles.get(state) as StyleBox
 	var tint := pressed_modulate if state == &"pressed" else Color.WHITE
 	return _make_texture_stylebox(texture_normal, tint)
 

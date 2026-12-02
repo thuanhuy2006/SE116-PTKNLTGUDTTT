@@ -22,4 +22,5 @@ func _update(_delta: float) -> void:
 	if not moving:
 		foxy.set_sprinting(false)
 	if obj.is_on_floor():
+		Sfx.play(&"land", -3.5, 0.08)
 		change_state(fsm.states.move if moving else fsm.states.idle)

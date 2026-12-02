@@ -117,6 +117,7 @@ func _spawn_next_explosion() -> void:
 		fwd = Vector3.BACK
 	else:
 		fwd = fwd.normalized()
+	Sfx.play_3d(&"hammer_shockwave", cast_origin + fwd * (first_explosion_distance + float(idx) * step_distance), -1.0, 0.06, 0.92 + float(idx) * 0.03)
 
 	var ratio := float(idx) / float(maxi(1, explosion_count - 1))
 	# Càng nổ càng to, cái cuối to gấp 1.5 lần cái đầu
@@ -382,17 +383,17 @@ func _apply_explosion_hit_and_pushback(center: Vector3, radius_k: float, eruptio
 		var radial_dir := diff.normalized() if diff.length_squared() > 0.001 else fwd
 		# Đẩy lùi quái về phía trước theo hướng chuỗi nổ tiến tới kết hợp hất tung lên theo cột nổ
 		var push_dir := (fwd * 0.78 + radial_dir * 0.22).normalized()
-		var up_boost := 3.6 if dy > 0.8 else 2.2
+		var up_boost := 10.5 if dy > 0.8 else 8.8
 		var vel := push_dir * pushback_speed + Vector3(0.0, up_boost, 0.0)
 
-		caster.apply_enemy_displacement(enemy, vel, 0.38)
+		caster.apply_enemy_displacement(enemy, vel, 0.55)
 		total_pushback_hits += 1
 
 		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 		if hurt != null:
 			hurt.take_damage(push_dir, damage_per_explosion)
-			caster.apply_enemy_displacement(enemy, vel, 0.38)
+			caster.apply_enemy_displacement(enemy, vel, 0.55)
 		elif enemy.has_method("take_damage"):
 			enemy.call("take_damage", damage_per_explosion)
-			caster.apply_enemy_displacement(enemy, vel, 0.38)
+			caster.apply_enemy_displacement(enemy, vel, 0.55)
 		caster.apply_enemy_slow(enemy)

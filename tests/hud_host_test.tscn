@@ -62,6 +62,7 @@ mesh = SubResource("BoxMesh_ground")
 shape = SubResource("BoxShape3D_ground")
 
 [node name="Foxy3D" parent="." instance=ExtResource("1_foxy")]
+show_passive_hud = false
 
 [node name="TrainingDummy" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
@@ -91,13 +92,17 @@ shape = SubResource("CylinderShape3D_dummy")
 [node name="GameHud" parent="HUD" instance=ExtResource("4_hud")]
 
 [node name="Controls" type="Label" parent="HUD"]
-offset_left = 260.0
-offset_top = 615.0
-offset_right = 880.0
-offset_bottom = 645.0
-text = "H: trúng đòn   1/2/4: đổi vũ khí   N: ngày-đêm   B: boss 80/100   U: ultimate vàng"
+offset_left = 408.0
+offset_top = 25.0
+offset_right = 1016.0
+offset_bottom = 55.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "H: trúng đòn   1/2/4: đổi vũ khí   N: ngày-đêm   B: boss 80/100   U: nội tại đầy/rỗng"
 
-[node name="HudHost" type="Node" parent="."]
+[node name="HudHost" type="Node" parent="." node_paths=PackedStringArray("hud", "player")]
 script = ExtResource("5_host")
 hud = NodePath("../HUD/GameHud")
 player = NodePath("../Foxy3D")

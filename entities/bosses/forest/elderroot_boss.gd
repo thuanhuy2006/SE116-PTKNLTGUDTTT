@@ -274,7 +274,9 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if state == State.ROAR or state == State.SHIELD:
 		_spark(Color(0.6, 1.0, 1.0), 6)
 		_shake(0.05)
+		Sfx.play_3d(&"hit_armor", global_position, 0.0, 0.06)
 		return
+	Sfx.play_3d(&"hit_enemy", global_position, 0.0, 0.08)
 	var mult := stun_mult if state == State.STUN else 1.0
 	var nhp := hp - amount * mult
 	if _next_th < thresholds.size() and nhp <= max_hp * thresholds[_next_th]:
@@ -848,6 +850,7 @@ func _on_flower_cut(_f: Node3D) -> void:
 			alive += 1
 	_shake(0.1)
 	if alive == 0 and state in [State.SHIELD, State.ROAR]:
+		Sfx.play_3d(&"armor_break", global_position, 1.0, 0.04)
 		_break_shield()
 
 
@@ -1078,6 +1081,7 @@ func _die() -> void:
 	remove_from_group("enemy")
 	_set_tint_shield(false)
 	_play("Death")
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
 	# lõi tím (thực thể ngoài hành tinh) tan → xanh lục của Lõi Sự sống
 	if _core_mat:
 		var tw := create_tween()

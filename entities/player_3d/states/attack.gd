@@ -120,6 +120,10 @@ var _anim_pos_elapsed := 0.0
 var _gun_cooldown_timer := 0.0
 var _gun_reload_timer := 0.0
 var _gun_tap_timer := 0.0
+var _run_gun_prev_u := 0.0
+var _run_gun_shots_in_cycle := 0
+const RUN_GUN_SHOT_RATIOS: Array[float] = [0.06, 0.19, 0.32, 0.45, 0.58, 0.71, 0.84, 0.96]
+@export var gun_run_shoot_speed: float = 2.4
 
 
 func _enter() -> void:
@@ -331,47 +335,73 @@ func _fire_locked_gun_shot(t: float) -> void:
 	last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir)
 
 
+func _resolve_gun_aim_dir(move_dir: Vector3) -> Vector3:
+	var mouse_dir := foxy.get_mouse_aim_direction()
+	if mouse_dir != Vector3.ZERO:
+		_target = null
+		return mouse_dir
+	_target = foxy.aim_at_nearest_enemy()
+	if _is_locked_target_alive():
+		return _dir_to_target(_target)
+	if move_dir != Vector3.ZERO:
+		return move_dir.normalized()
+	return foxy.forward().normalized()
+
+
 func _enter_gun_attack() -> void:
 	foxy.set_sword_active(false)
 	foxy.set_weapon_trail_active(false, true)
-	_target = foxy.aim_at_nearest_enemy()
+	_run_gun_prev_u = 0.0
+	_run_gun_shots_in_cycle = 0
 	var move_dir := foxy.get_move_direction()
-	if _is_locked_target_alive():
-		_locked_dir = _dir_to_target(_target)
-	elif move_dir != Vector3.ZERO:
-		_locked_dir = move_dir.normalized()
-	else:
-		_locked_dir = foxy.forward().normalized()
+	_locked_dir = _resolve_gun_aim_dir(move_dir)
 	foxy.face_direction(_locked_dir, true)
 
 	if foxy.gun_ammo <= 0:
 		_start_gun_reload()
 		return
 
-	_fire_gun_bullet(move_dir != Vector3.ZERO)
+	if move_dir != Vector3.ZERO:
+		foxy.animator.play(&"gun_run_shoot", 0.08, gun_run_shoot_speed)
+		_run_gun_shots_in_cycle = 1
+		_fire_gun_bullet(true, false)
+	else:
+		_fire_gun_bullet(false, true)
 	if foxy.gun_ammo <= 0:
 		_start_gun_reload()
 	else:
-		_gun_cooldown_timer = foxy.gun_fire_interval
+		_gun_cooldown_timer = foxy.gun_enhanced_fire_interval if foxy.is_gun_enhanced else foxy.gun_fire_interval
 
 
-func _fire_gun_bullet(is_moving: bool) -> void:
+func _resolve_cannonball_landing_pos() -> Vector3:
+	var mouse_res := foxy.get_mouse_aim_world_position()
+	if bool(mouse_res.get("valid", false)):
+		return mouse_res["pos"]
+	if _is_locked_target_alive():
+		return _target.global_position
+	return foxy.global_position + _locked_dir * 8.0
+
+
+func _fire_gun_bullet(is_moving: bool, play_anim: bool = true) -> void:
 	if foxy.gun_ammo <= 0:
 		return
-	_target = foxy.aim_at_nearest_enemy()
-	if _is_locked_target_alive():
-		_locked_dir = _dir_to_target(_target)
+	_locked_dir = _resolve_gun_aim_dir(foxy.get_move_direction())
 	foxy.face_direction(_locked_dir, true)
 	foxy.gun_ammo = maxi(0, foxy.gun_ammo - 1)
 	gun_shots_fired_in_swing += 1
 	total_gun_shots_in_combo += 1
 	gun_shot_ratios_fired.append(_elapsed)
 	var shot_id := foxy.begin_normal_attack_swing(false)
-	last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir, -1.0, 1.0, 0.60, shot_id, foxy.get_active_normal_passive_gain())
-	if is_moving:
-		foxy.animator.play(&"gun_run_shoot", 0.08, 1.35)
+	if foxy.is_gun_enhanced:
+		var land_pos := _resolve_cannonball_landing_pos()
+		last_gun_bullet = foxy.spawn_gun_cannonball(land_pos, 2.5, shot_id, foxy.get_active_normal_passive_gain())
 	else:
-		foxy.animator.play(&"gun_shoot", 0.04, 1.25, true)
+		last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir, -1.0, 0.5, 0.60, shot_id, foxy.get_active_normal_passive_gain())
+	if play_anim:
+		if is_moving:
+			foxy.animator.play(&"gun_run_shoot", 0.08, gun_run_shoot_speed)
+		else:
+			foxy.animator.play(&"gun_shoot", 0.04, 1.85, true)
 
 
 func _start_gun_reload() -> void:
@@ -380,6 +410,7 @@ func _start_gun_reload() -> void:
 	var clip_len := foxy.animator.get_length(&"gun_reload", 0.85)
 	var spd := clip_len / maxf(foxy.gun_reload_duration, 0.1)
 	foxy.animator.play(&"gun_reload", 0.06, spd, true)
+	Sfx.play(&"gun_reload", -1.5, 0.04)
 
 
 func _update_gun_attack(delta: float) -> void:
@@ -395,11 +426,7 @@ func _update_gun_attack(delta: float) -> void:
 		return
 
 	var move_dir := foxy.get_move_direction()
-	var new_target := foxy.aim_at_nearest_enemy()
-	if new_target != null:
-		_target = new_target
-	if _is_locked_target_alive():
-		_locked_dir = _dir_to_target(_target)
+	_locked_dir = _resolve_gun_aim_dir(move_dir)
 	foxy.face_direction(_locked_dir, true)
 
 	# Di chuyển chậm theo phím hướng bất kỳ (tiến/lùi/ngang) trong khi người vẫn xoay nhắm mục tiêu
@@ -425,20 +452,57 @@ func _update_gun_attack(delta: float) -> void:
 				change_state(next_grounded_state())
 				return
 			if move_dir != Vector3.ZERO:
-				foxy.animator.play(&"gun_run_shoot", 0.08, 1.35)
+				_run_gun_prev_u = 0.0
+				_run_gun_shots_in_cycle = 0
+				foxy.animator.play(&"gun_run_shoot", 0.08, gun_run_shoot_speed)
 			else:
 				foxy.animator.play(&"gun_shoot", 0.06, 1.25)
 		return
 
 	var holding_fire := foxy.is_attack_held()
 	if holding_fire:
-		if move_dir != Vector3.ZERO:
-			foxy.animator.play(&"gun_run_shoot", 0.08, 1.35)
-		if _gun_cooldown_timer <= 0.0:
+		if foxy.is_gun_enhanced:
+			if move_dir != Vector3.ZERO:
+				var run_clip: StringName = foxy.animator.get_clip_name(&"gun_run_shoot")
+				var ap_node := foxy.animator.anim_player
+				if ap_node == null or ap_node.current_animation != run_clip:
+					foxy.animator.play(&"gun_run_shoot", 0.08, gun_run_shoot_speed)
+			if _gun_cooldown_timer <= 0.0:
+				if foxy.gun_ammo <= 0:
+					_start_gun_reload()
+					return
+				_fire_gun_bullet(move_dir != Vector3.ZERO, move_dir == Vector3.ZERO)
+				if foxy.gun_ammo <= 0:
+					_start_gun_reload()
+					return
+				_gun_cooldown_timer = foxy.gun_enhanced_fire_interval
+		elif move_dir != Vector3.ZERO:
+			var run_clip: StringName = foxy.animator.get_clip_name(&"gun_run_shoot")
+			var ap_node := foxy.animator.anim_player
+			if ap_node == null or ap_node.current_animation != run_clip:
+				_run_gun_prev_u = 0.0
+				_run_gun_shots_in_cycle = 0
+				foxy.animator.play(&"gun_run_shoot", 0.08, gun_run_shoot_speed)
+			var clip_len := maxf(foxy.animator.get_length(&"gun_run_shoot", 2.5), 0.01)
+			var cur_pos := ap_node.current_animation_position if ap_node != null else 0.0
+			var u := clampf(cur_pos / clip_len, 0.0, 1.0)
+			if u < _run_gun_prev_u - 0.25:
+				_run_gun_shots_in_cycle = 0
+			_run_gun_prev_u = u
+			if _run_gun_shots_in_cycle < RUN_GUN_SHOT_RATIOS.size() and u >= RUN_GUN_SHOT_RATIOS[_run_gun_shots_in_cycle]:
+				_run_gun_shots_in_cycle += 1
+				if foxy.gun_ammo <= 0:
+					_start_gun_reload()
+					return
+				_fire_gun_bullet(true, false)
+				if foxy.gun_ammo <= 0:
+					_start_gun_reload()
+					return
+		elif _gun_cooldown_timer <= 0.0:
 			if foxy.gun_ammo <= 0:
 				_start_gun_reload()
 				return
-			_fire_gun_bullet(move_dir != Vector3.ZERO)
+			_fire_gun_bullet(false, true)
 			if foxy.gun_ammo <= 0:
 				_start_gun_reload()
 				return
@@ -535,20 +599,27 @@ func _update(delta: float) -> void:
 		foxy.set_sword_active(false)
 		if active:
 			if combo_index == 0:
-				foxy.hammer_circle_strike(hammer_atk1_forward_offset, hammer_atk1_radius, hammer_atk1_push_force, false)
+				foxy.hammer_circle_strike(hammer_atk1_forward_offset, hammer_atk1_radius, hammer_atk1_push_force, false, Color(1.0, 0.44, 0.06), 0.6)
 				if not _struck:
 					_struck = true
+					Sfx.play(&"hammer_swing", -1.0, 0.06)
 					foxy.strike_objects()
 			elif combo_index == 1 and not _struck:
 				_struck = true
+				Sfx.play(&"hammer_slam", 0.5, 0.06)
 				foxy.trigger_screen_shake(0.09, 0.14, 42.0)
-				foxy.hammer_circle_strike(hammer_atk2_forward_offset, hammer_atk2_radius, hammer_atk2_push_force, true)
+				foxy.hammer_circle_strike(hammer_atk2_forward_offset, hammer_atk2_radius, hammer_atk2_push_force, true, Color(1.0, 0.44, 0.06), 0.6)
 				foxy.strike_objects()
 	else:
 		foxy.set_sword_active(active)
 		if active:
 			if not _struck:
 				_struck = true
+				if foxy.current_weapon == Foxy3D.WEAPON_FAN:
+					Sfx.play(&"fan_swing", -1.5, 0.07)
+				else:
+					var slash_ids: Array[StringName] = [&"sword_slash_1", &"sword_slash_2", &"sword_slash_3"]
+					Sfx.play(slash_ids[mini(combo_index, slash_ids.size() - 1)], -1.0, 0.06)
 				foxy.strike_objects()
 			if foxy.current_weapon == Foxy3D.WEAPON_FAN:
 				foxy.sweep_fan_hitbox()

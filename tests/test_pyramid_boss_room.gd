@@ -10,7 +10,7 @@ extends SceneTree
 ##    - Giai đoạn 1 -> 2 (130 HP): Hồi sinh Thành Thần Mặt Trời Bất Tử, đổi mesh & ánh sáng & HUD 2 ngọc
 ##    - Giai đoạn 2 (130 HP): 50% máu bật Khiên + Cầu Cát Mặt Trời -> dùng Quạt phản 3 cầu phá khiên + Pha 2B -> Hạ gục mở kho báu & cửa ra
 
-const DESERT_SCENE := "res://levels/desert/desert_region_v3.tscn"
+const DESERT_SCENE := "res://levels/desert/desert.tscn"
 const BOSS_ROOM_SCENE := "res://levels/desert/pyramid_boss_room.tscn"
 
 var _passed: int = 0
@@ -149,6 +149,14 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	var ret_portal := room.get_node_or_null("Gameplay/ReturnPortal") as Area3D
 	var player := room.get_node_or_null("Player") as Node3D
 	var ctrl := room.get_node_or_null("PyramidBossRoomController") as Node3D
+	var game_hud := room.get_node_or_null("HUD/GameHud") as Control
+	var boss_bar := game_hud.get_node_or_null("BossBar") as Control if game_hud != null else null
+	var boss_gauge := boss_bar.get_node_or_null("%Gauge") as Control if boss_bar != null else null
+	var boss_fill := boss_gauge.get_node_or_null("Fill") as ColorRect if boss_gauge != null else null
+	var boss_title := boss_bar.get_node_or_null("%Title") as Label if boss_bar != null else null
+	var stage_pips := boss_bar.get_node_or_null("%StagePips") as HBoxContainer if boss_bar != null else null
+	var hud_hint := game_hud.get_node_or_null("%Hint") as Label if game_hud != null else null
+	var hud_counter := game_hud.get_node_or_null("%Counter") as Label if game_hud != null else null
 
 	var floor_size := (floor_col.shape as BoxShape3D).size if floor_col != null and floor_col.shape is BoxShape3D else Vector3.ZERO
 	_assert(absf(floor_size.x - 50.0) < 0.1 and absf(floor_size.z - 40.0) < 0.1,
@@ -252,6 +260,10 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	_assert(chest != null and chest.visible == false, "Khởi đầu BossVictoryChest đang ẩn")
 	_assert(ret_portal != null and ret_portal.find_children("*", "MeshInstance3D", true, false).is_empty() and ret_portal.monitoring == true,
 		"ReturnPortal vô hình & mở sẵn trước khi đánh Boss")
+	_assert(game_hud != null and boss_bar != null and not boss_bar.visible and ctrl.get_node_or_null("BossHealthHUD") == null,
+		"Khởi đầu dùng duy nhất GameHud (BossBar ẩn, không có BossHealthHUD)")
+	_assert(player != null and bool(player.get("show_passive_hud")) == false and player.find_child("PassiveStackHUD", true, false) == null,
+		"Player tắt show_passive_hud (không sinh PassiveStackHUD trùng lặp)")
 
 	if ctrl == null or player == null or boss == null or lid == null or ret_portal == null:
 		root.remove_child(room)
@@ -381,13 +393,36 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		"TombSealWall bọc kín 3 mặt Ngôi Mộ (mặt Tây + Flank Bắc/Nam) và để thông thoáng hoàn toàn 2 góc NE / SE"
 	)
 
-	var boss_hud := ctrl.get_node_or_null("BossHealthHUD") as CanvasLayer
-	var shield_prompt := ctrl.find_child("ShieldPromptLabel", true, false) as Label
-	var gem_1 := ctrl.find_child("StageGem1", true, false) as ColorRect
-	var gem_2 := ctrl.find_child("StageGem2", true, false) as ColorRect
-	var hp_lbl := ctrl.get("_hp_text") as Label
-	_assert(boss_hud != null and boss_hud.visible == true and gem_1 != null and gem_2 != null and (hp_lbl == null or hp_lbl.visible == false),
-		"BossHealthHUD & 2 Ngọc Giai Đoạn hiển thị (đã ẩn số máu Boss)")
+	_assert(ctrl.get_node_or_null("BossHealthHUD") == null,
+		"Đã gỡ bỏ hoàn toàn BossHealthHUD trùng lặp trên Controller")
+	_assert(boss_bar != null and boss_bar.visible == true,
+		"GameHud BossBar hiển thị khi bắt đầu trận Boss")
+	_assert(
+		boss_gauge != null
+		and absf(float(boss_gauge.get("value")) - 1000.0) < 0.5
+		and absf(float(boss_gauge.get("max_value")) - 1000.0) < 0.5,
+		"GameHud BossGauge khởi tạo đúng 1000 / 1000 HP (thực tế %s/%s)" % [
+			str(boss_gauge.get("value")) if boss_gauge != null else "null",
+			str(boss_gauge.get("max_value")) if boss_gauge != null else "null"
+		]
+	)
+	_assert(boss_title != null and boss_title.visible and boss_title.text.contains("PHARAOH KHAFRA"),
+		"BossBar hiện tên Pharaoh Khafra ở rãnh trên (title=\"%s\")" % (boss_title.text if boss_title != null else ""))
+	var pip_1 := stage_pips.get_child(0) as Panel if stage_pips != null and stage_pips.get_child_count() >= 3 else null
+	var pip_2 := stage_pips.get_child(1) as Panel if stage_pips != null and stage_pips.get_child_count() >= 3 else null
+	var pip_3 := stage_pips.get_child(2) as Panel if stage_pips != null and stage_pips.get_child_count() >= 3 else null
+	var sb_p1 := pip_1.get_theme_stylebox("panel") as StyleBoxFlat if pip_1 != null else null
+	var sb_p2 := pip_2.get_theme_stylebox("panel") as StyleBoxFlat if pip_2 != null else null
+	var active_pip_col: Color = boss_bar.get("stage_active_color") if boss_bar != null else Color("#F5C542")
+	var inactive_pip_col: Color = boss_bar.get("stage_inactive_color") if boss_bar != null else Color("#1A1D22")
+	_assert(
+		stage_pips != null and stage_pips.visible
+		and int(boss_bar.get("stage_count")) == 2 and int(boss_bar.get("current_stage")) == 1
+		and pip_1 != null and pip_1.visible and pip_2 != null and pip_2.visible and pip_3 != null and not pip_3.visible
+		and sb_p1 != null and sb_p1.bg_color.is_equal_approx(active_pip_col)
+		and sb_p2 != null and sb_p2.bg_color.is_equal_approx(inactive_pip_col),
+		"StagePips hiển thị đúng 2 dấu giai đoạn (Stage 1 sáng, Stage 2 tắt)"
+	)
 
 	print("\n[4/4] Kiểm tra Bình hồi máu 5 HP, Giai đoạn 1 (Quạt 3 Trụ), Giai đoạn 2 (Quạt phản 3 Cầu) & Chiến thắng...")
 	# 1) Bình hồi máu 5 HP sinh định kỳ
@@ -586,8 +621,18 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	await physics_frame
 	_assert(bool(boss.call("is_shield_active")) == true and int(boss.call("get_active_pillar_count")) == 3,
 		"50%% máu Stage 1 -> Boss bật Khiên Cát & triệu hồi 3 TombHealingPillar")
-	_assert(shield_prompt != null and shield_prompt.visible == true,
-		"HUD hiện chỉ dẫn dùng Quạt thổi tan 3 Trụ Hồi Máu")
+	var shield_col: Color = boss_bar.get("shield_fill_color") if boss_bar != null else Color(0.55, 0.6, 0.65)
+	_assert(
+		boss_gauge != null and absf(float(boss_gauge.get("value")) - boss.hp) < 1.0
+		and boss_fill != null and boss_fill.color.is_equal_approx(shield_col),
+		"BossBar cập nhật HP (%.1f) & chuyển sang màu khiên" % boss.hp
+	)
+	var hint_bottom := hud_hint.global_position.y + float(maxi(1, hud_hint.get_visible_line_count())) * float(hud_hint.get_line_height()) if hud_hint != null else 0.0
+	_assert(
+		hud_hint != null and hud_hint.text.contains("Trụ Hồi Máu")
+		and boss_bar != null and hint_bottom <= boss_bar.get_global_rect().position.y + 0.5,
+		"GameHud Hint hiện chỉ dẫn dùng Quạt thổi tan 3 Trụ Hồi Máu và không chồng lên BossBar"
+	)
 
 	var spawned_pillars := get_nodes_in_group("tomb_healing_pillar")
 	var min_pillar_dist := 999.0
@@ -622,6 +667,12 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	_assert(
 		absf(boss.hp - 1000.0) < 0.05 and not bool(boss.call("is_shield_active")) and locked_ok and hits_while_locked == 5,
 		"Trụ hồi đầy 1000 HP -> Boss thoát pha hồi & trụ bị khóa không thể tấn công (hp=%.1f, shield=%s, hits_left=%d)" % [boss.hp, str(boss.call("is_shield_active")), hits_while_locked]
+	)
+	_assert(
+		boss_fill != null and boss_fill.color.is_equal_approx(Color("#EB3434"))
+		and boss_gauge != null and absf(float(boss_gauge.get("value")) - 1000.0) < 0.5
+		and hud_hint != null and hud_hint.text == "",
+		"Hồi đầy máu -> BossBar khôi phục màu đỏ #EB3434 (1000 HP) & xóa Hint khiên"
 	)
 
 	# Đưa Boss về <= 50% HP lần nữa -> vào lại pha hồi & mở khóa trụ
@@ -675,7 +726,13 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	)
 	_assert(int(boss.call("get_active_minion_count")) == 0,
 		"Vỡ khiên -> toàn bộ quái hộ vệ còn lại bị tan biến sạch (active_minions=%d)" % int(boss.call("get_active_minion_count")))
-	_assert(shield_prompt == null or shield_prompt.visible == false, "Đã ẩn chỉ dẫn khiên sau khi vỡ khiên")
+	_assert(
+		hud_hint != null and hud_hint.text == ""
+		and boss_fill != null and boss_fill.color.is_equal_approx(Color("#EB3434"))
+		and boss_title != null and boss_title.text.contains("LỜI NGUYỀN LĂNG MỘ")
+		and boss_gauge != null and absf(float(boss_gauge.get("value")) - boss.hp) < 1.0,
+		"Vỡ khiên Stage 1 -> xóa Hint, BossBar khôi phục #EB3434, cập nhật HP & đổi tên Pha 1B"
+	)
 
 	# 3) Kết thúc Giai đoạn 1 -> Hóa Thần Mặt Trời Giai đoạn 2 (1500 HP)
 	boss.take_hit(700.0, Vector3.RIGHT)
@@ -690,7 +747,17 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	)
 	_assert(s1_mesh.visible == false and s2_mesh.visible == true,
 		"Stage 2 đã ẩn băng xác ướp Stage1_Bandages & bật bộ giáp Thần Mặt Trời Stage2_SunAscended")
-	_assert(gem_1.color.a < 0.75, "StageGem1 đã tối đi trên HUD khi sang Giai đoạn 2")
+	var sb_p1_s2 := pip_1.get_theme_stylebox("panel") as StyleBoxFlat if pip_1 != null else null
+	var sb_p2_s2 := pip_2.get_theme_stylebox("panel") as StyleBoxFlat if pip_2 != null else null
+	_assert(
+		boss_bar != null and int(boss_bar.get("stage_count")) == 2 and int(boss_bar.get("current_stage")) == 2
+		and sb_p1_s2 != null and sb_p1_s2.bg_color.is_equal_approx(active_pip_col)
+		and sb_p2_s2 != null and sb_p2_s2.bg_color.is_equal_approx(active_pip_col)
+		and boss_title != null and boss_title.text.contains("THẦN MẶT TRỜI")
+		and boss_gauge != null and absf(float(boss_gauge.get("value")) - 1500.0) < 1.0
+		and absf(float(boss_gauge.get("max_value")) - 1500.0) < 1.0,
+		"Stage 2 trên GameHud: 2 dấu giai đoạn sáng, tên Thần Mặt Trời & BossGauge = 1500/1500"
+	)
 	var sun_light := room.get_node_or_null("Environment/TombSunLight") as DirectionalLight3D
 	_assert(sun_light != null and sun_light.light_energy >= 0.72,
 		"Ánh sáng phòng Boss chuyển sang vàng rực Thần Mặt Trời ở Stage 2 (energy=%.2f)" % (sun_light.light_energy if sun_light else 0.0))
@@ -702,7 +769,6 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	# 3b) Quang Pháo Mặt Trời 360°: Nấp sau Trụ Tây Bắc -> An toàn 100%; Đứng ngoài -> Chết ngay lập tức!
 	boss.set("s2_supernova_charge_time", 0.25)
 	boss.set("s2_supernova_blast_duration", 0.35)
-	var sn_warning := ctrl.find_child("SupernovaWarningLabel", true, false) as Label
 	var p_health := player.get_node_or_null("Health")
 	if p_health != null:
 		p_health.set("hp", 20)
@@ -716,11 +782,12 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	var red_mat := (red_fields[0] as MeshInstance3D).material_override as ShaderMaterial if not red_fields.is_empty() else null
 	_assert(
 		bool(boss.call("is_supernova_active")) == true
-		and sn_warning != null and sn_warning.visible == true
-		and (sn_warning.text.contains("4 Trụ") or sn_warning.text.contains("Đông Bắc"))
+		and hud_counter != null and hud_counter.visible == true
+		and hud_counter.text.contains("4 Trụ")
+		and boss_bar != null and not hud_counter.get_global_rect().intersects(boss_bar.get_global_rect())
 		and shadow_zones.is_empty()
 		and red_fields.size() == 1 and red_mat != null,
-		"Quang Pháo 360° vận chiêu -> Bỏ sạch dấu xanh, hiện Vùng Cảnh Báo Đỏ lan dần & chỉ dẫn 4 Trụ góc (fields=%d)" % red_fields.size()
+		"Quang Pháo 360° vận chiêu -> Bỏ sạch dấu xanh, hiện cảnh báo trên Counter không chồng BossBar & Vùng Cảnh Báo Đỏ (fields=%d)" % red_fields.size()
 	)
 	await create_timer(0.14).timeout
 	var mid_expand := float(red_mat.get_shader_parameter("expand_radius")) if is_instance_valid(red_mat) else 0.0
@@ -730,10 +797,12 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	_assert(light_vols.size() == 1 and (light_vols[0] as MeshInstance3D).material_override is ShaderMaterial,
 		"Khi bùng nổ -> xuất hiện đúng 1 Khối/Khung Ánh Sáng 360° đặc liền mạch (vols=%d)" % light_vols.size())
 	await create_timer(0.42).timeout
+	await process_frame
 	_assert(
 		bool(boss.call("is_supernova_active")) == false
-		and p_health != null and int(p_health.get("hp")) == 20,
-		"Nấp sau Cột Tây Bắc khi Quang Pháo 360° nổ -> an toàn tuyệt đối (HP=%d/20)" % (int(p_health.get("hp")) if p_health else -1)
+		and p_health != null and int(p_health.get("hp")) == 20
+		and hud_counter != null and not hud_counter.visible and hud_counter.text == "",
+		"Nấp sau Cột Tây Bắc khi Quang Pháo 360° nổ -> an toàn tuyệt đối & đã ẩn Counter (HP=%d/20)" % (int(p_health.get("hp")) if p_health else -1)
 	)
 
 	# Kiểm chứng 2 cột mới phía Đông (NE / SE) cũng che bóng an toàn 100% khi Quang Pháo 360° bùng nổ
@@ -767,8 +836,12 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 	# 4) Giai đoạn 2 - Mốc 50% HP (750/1500) -> Khiên Mặt Trời + Phản 3 Cầu Cát bằng Quạt (tốc độ bay chậm lại)
 	boss.take_hit(800.0, Vector3.RIGHT)
 	await physics_frame
-	_assert(bool(boss.call("is_shield_active")) == true and shield_prompt != null and shield_prompt.visible == true,
-		"50%% máu Stage 2 -> Boss bật Khiên Mặt Trời & hiện chỉ dẫn phản Cầu Cát")
+	_assert(
+		bool(boss.call("is_shield_active")) == true
+		and boss_fill != null and boss_fill.color.is_equal_approx(shield_col)
+		and hud_hint != null and hud_hint.text.contains("Cầu Cát"),
+		"50%% máu Stage 2 -> Boss bật Khiên Mặt Trời, đổi màu BossBar & hiện Hint phản Cầu Cát"
+	)
 
 	var s2_shield_hp := boss.hp
 	var orb_speed_checked := false
@@ -819,8 +892,11 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		and int(boss.get("boss_stage")) == 2
 		and int(boss.get("boss_phase")) == 2
 		and boss.state == ForestEnemy.State.STUN
-		and boss.hp <= s2_shield_hp - 9.0,
-		"Phản 3 Cầu Cát Mặt Trời -> Vỡ khiên Stage 2, Boss choáng, tụt 10 HP phản chấn & sang Pha 2B"
+		and boss.hp <= s2_shield_hp - 9.0
+		and hud_hint != null and hud_hint.text == ""
+		and boss_fill != null and boss_fill.color.is_equal_approx(Color("#EB3434"))
+		and boss_title != null and boss_title.text.contains("CUỒNG NỘ"),
+		"Phản 3 Cầu Cát Mặt Trời -> Vỡ khiên Stage 2, Boss choáng, tụt 10 HP phản chấn, xóa Hint & đổi tên Pha 2B"
 	)
 
 	# 5) Kết liễu Giai đoạn 2 -> Chiến thắng thật sự
@@ -831,13 +907,30 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 
 	_assert(sig_state["defeated"] == true and bool(ctrl.get("defeated")) == true,
 		"Hết máu Stage 2 -> phát signal boss_defeated")
-	_assert(boss_hud == null or boss_hud.visible == false, "Đã ẩn thanh máu BossHealthHUD")
+	_assert(
+		boss_bar != null and not boss_bar.visible
+		and stage_pips != null and not stage_pips.visible
+		and boss_title != null and not boss_title.visible
+		and hud_hint != null and hud_hint.text == ""
+		and hud_counter != null and not hud_counter.visible
+		and ctrl.get_node_or_null("BossHealthHUD") == null,
+		"Hết máu Stage 2 -> ẩn hoàn toàn BossBar, StagePips, Title, Hint & Counter trên GameHud"
+	)
 	_assert(bool(ctrl.get("doors_closed")) == false and _ray_hits_doorway(room) == null,
 		"2 cánh cửa mở & lối ra Sa Mạc thông thoáng")
 	_assert(bool(ctrl.get("tomb_seal_active")) == false and _ray_hits_tomb_seal(room) == null,
 		"TombSealWall đã mở lại lối Ngôi Mộ")
-	_assert(chest.visible == true, "Đã hiện phần thưởng BossVictoryChest")
-	_assert(ret_portal.monitoring == true, "Đã mở lại tường vô hình ReturnPortal")
+	# 12/2026: phần thưởng nằm trong quan tài (mũi tên dẫn tới), rương Pharaoh & cửa ra không còn dùng sau trận
+	_assert(chest.visible == false, "Rương Pharaoh vẫn ẩn – phần thưởng chuyển vào quan tài")
+	var reward := ctrl.get("reward") as Node3D
+	var arrow := ctrl.get("guide_arrow") as Node3D
+	_assert(reward != null and arrow != null and not bool(reward.get("is_open")), "Có quan tài phần thưởng + mũi tên dẫn đường sau khi hạ Pharaoh")
+	reward.call("open")
+	for _i in range(60):
+		await physics_frame
+	var pk := reward.get("pickup") as Node3D
+	_assert(pk != null and String(pk.get("weapon")) == "Gun", "Mở nắp quan tài → Súng trồi lên")
+	_assert(not is_instance_valid(arrow) or arrow.scale.x < 0.5, "Mở nắp xong mũi tên tắt")
 
 	root.remove_child(room)
 	room.queue_free()
