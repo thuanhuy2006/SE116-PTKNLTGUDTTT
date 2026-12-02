@@ -2,23 +2,17 @@ class_name InventoryUI
 extends Control
 
 ## Giao diện Túi nguyên liệu (Inventory UI) thiết kế theo phong cách Cuốn Sách Giấy Kem Ấm & Bìa Rừng:
-## - Toàn bộ bố cục nằm trong inventory_ui.tscn theo ADR 0004: khung sách (nền mờ, bìa 1440 × 800,
-##   hai cánh trang, xếp giấy, gáy, nút đóng), lưới 4 × 4 với 16 ô, và trang phải (ô ảnh Preview,
-##   vùng mô tả với tên / nhãn vị trí rơi / đoạn tác dụng, dòng gợi ý chân trang). Script chỉ là
-##   host điều chỉnh: mở/đóng, pause, đồng bộ nguyên liệu, chọn ô.
-## - Giữ nguyên kích thước & tỷ lệ wireframe gốc:
-##   * Khung sách chính (%BookFrame): 1440 × 800 px (tự co giãn từ tâm để vừa khít mọi kích thước cửa sổ).
-##   * Trang trái: Tiêu đề "INVENTORY" + Lưới 4 × 4 (%MaterialGrid) kích thước 600 × 600 px (16 ô phẳng 138 × 138 px, gap 16 px).
-##   * Trang phải: Ô ảnh Preview (%PreviewBox) kích thước 300 × 300 px phẳng hoàn toàn (chỉ chứa
-##     %PreviewArtwork) + Vùng mô tả (%DescriptionArea) không khung bo gồm Tên nguyên liệu, Nhãn
-##     (pill badge) Vị trí rơi và Mô tả tác dụng.
+## - Toàn bộ bố cục nằm trong inventory_ui.tscn theo ADR 0004: khung sách (nền mờ, bìa, hai cánh
+##   trang, xếp giấy, gáy, nút đóng), lưới 4 × 4 với 16 ô, và trang phải (ô ảnh Preview, vùng mô tả
+##   với tên / nhãn vị trí rơi / đoạn tác dụng, dòng gợi ý chân trang). Kích thước, màu và cỡ chữ
+##   là giá trị authored trong scene; script chỉ là host điều chỉnh: mở/đóng, pause, đồng bộ
+##   nguyên liệu, chọn ô, co sách vừa khung hình.
+## - Kích thước khung sách đọc từ chính %BookFrame do scene khai, không lặp lại hằng số trong script.
 ## - Font tiếng Việt khai trong scene bằng SystemFont (Palatino Linotype / Georgia / Cambria /
 ##   Segoe UI) và font sans cho nhãn, đoạn mô tả, dòng gợi ý — không dựng font lúc chạy.
 
 signal closed
 signal slot_selected(index: int, item_data: Dictionary)
-
-const BOOK_SIZE := Vector2(1440, 800)
 
 ## Nguyên liệu trong túi đồ = 3 nguyên liệu nâng cấp có thật trong game (`GameMaterials`), mỗi map một loại – rơi từ quái
 ## (mỗi loại quái cố định 1 loại theo vùng gốc) và rương (theo map). Số lượng đồng bộ lúc mở túi đồ (`sync_from_game_state`).
@@ -84,6 +78,7 @@ var _base_book_pos := Vector2.ZERO
 @onready var _flip_overlay: BookFlipOverlay = %BookFlipOverlay
 # Lưới và 16 ô cũng do scene sở hữu; host chỉ gom tham chiếu và nối signal.
 @onready var _grid: GridContainer = %MaterialGrid
+@onready var _close_button: Button = %CloseButton
 
 # Trang phải (ô ảnh, vùng mô tả, dòng gợi ý) do scene sở hữu; host chỉ đẩy nội dung đang chọn vào.
 @onready var _preview_artwork: PreviewArtwork = %PreviewArtwork
@@ -95,9 +90,7 @@ var _base_book_pos := Vector2.ZERO
 
 func _ready() -> void:
 	_collect_authored_slots()
-	var close_btn := get_node_or_null("%CloseButton") as Button
-	if close_btn != null and not close_btn.pressed.is_connected(close):
-		close_btn.pressed.connect(close)
+	_close_button.pressed.connect(close)
 	resized.connect(_fit_book_to_viewport)
 	_fit_book_to_viewport()
 	if _materials.is_empty():
@@ -139,12 +132,15 @@ func _fit_book_to_viewport() -> void:
 	var vp := get_viewport_rect().size
 	if vp.x <= 0 or vp.y <= 0:
 		return
-	_book_frame.size = BOOK_SIZE
-	_book_frame.pivot_offset = BOOK_SIZE * 0.5
-	_base_book_pos = (vp - BOOK_SIZE) * 0.5
+	# Kích thước sách do scene khai (%BookFrame); host không đặt lại size, chỉ thu phóng từ tâm.
+	var book_size := _book_frame.size
+	if book_size.x <= 0 or book_size.y <= 0:
+		return
+	_book_frame.pivot_offset = book_size * 0.5
+	_base_book_pos = (vp - book_size) * 0.5
 	var max_w := vp.x * 0.94
 	var max_h := vp.y * 0.92
-	var scale_factor := minf(1.0, minf(max_w / BOOK_SIZE.x, max_h / BOOK_SIZE.y))
+	var scale_factor := minf(1.0, minf(max_w / book_size.x, max_h / book_size.y))
 	_base_book_scale = Vector2.ONE * (scale_factor * 0.8)
 	_apply_open_progress(_open_progress)
 

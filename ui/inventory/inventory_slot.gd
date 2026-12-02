@@ -1,42 +1,41 @@
 class_name InventorySlot
 extends Button
 
-## Ô nguyên liệu phẳng trong lưới 4×4 của Inventory UI (138 × 138 px; 4 × 138 + 3 × 16 = 600 px).
-## Cây node do scene `inventory_slot.tscn` sở hữu (ADR 0004): nền phẳng + viền focus do các
-## StyleBoxFlat của scene, bóng dập lõm bốn mép (`InnerShadow`), 4 dấu góc vàng hổ phách
+## Ô nguyên liệu phẳng trong lưới 4×4 của Inventory UI. Kích thước, màu nền, cỡ chữ và bố cục
+## các node con do scene `inventory_slot.tscn` khai (ADR 0004): nền phẳng + viền focus bằng các
+## StyleBoxFlat của scene, bóng dập lõm bốn mép (`InnerShadow`), 4 dấu góc
 ## (`CornerMarkers`), badge số lượng ở góc dưới phải (`QuantityBadge/QuantityLabel`).
 ## Script chỉ là lớp điều chỉnh: hoán đổi bộ stylebox khi ô được chọn, ẩn/hiện dấu góc và badge,
 ## và vẽ hình nguyên liệu mà host đẩy vào (`set_item`). Muốn đổi kích thước, màu hay hình dáng
 ## thì sửa scene, không dựng thêm node ở đây.
-## Thiết kế phẳng hoàn toàn theo trang sách (không viền nổi, không bóng đổ thụt vào):
-## - Nền màu giấy sậm hơn một tông (#D5C7AC trên trang giấy #E5DAC3); ô đang chọn sáng hơn (#E0D3BA).
-## - Số lượng ở góc dưới phải to rõ (22 px), chỉ hiện con số, không có tiền tố "x".
-## - Khi ô đang chọn: 4 dấu góc vuông (corner brackets) màu vàng hổ phách (#D4953B) hiện ra.
+## Thiết kế phẳng hoàn toàn theo trang sách (không viền nổi, không bóng đổ thụt vào): nền giấy
+## sậm hơn một tông, ô đang chọn sáng hơn; số lượng ở góc dưới phải chỉ hiện con số, không có
+## tiền tố "x"; ô đang chọn hiện 4 dấu góc vuông.
 
 var item_data: Dictionary = {}
 var _selected := false
 
 # Bốn stylebox nền do scene authored và gán qua export; đây là nguồn duy nhất của màu nền.
 @export_group("Background")
-## Nền ô bình thường (#D5C7AC).
+## Nền ô bình thường (màu do scene khai).
 @export var normal_style: StyleBoxFlat = null:
 	set(v):
 		normal_style = v
 		_apply_styles()
 
-## Nền ô khi rê chuột (#DCD0B8).
+## Nền ô khi rê chuột (màu do scene khai).
 @export var hover_style: StyleBoxFlat = null:
 	set(v):
 		hover_style = v
 		_apply_styles()
 
-## Nền ô khi đang chọn (#E0D3BA) — thay cho normal_style.
+## Nền ô khi đang chọn (màu do scene khai) — thay cho normal_style.
 @export var selected_normal_style: StyleBoxFlat = null:
 	set(v):
 		selected_normal_style = v
 		_apply_styles()
 
-## Nền ô khi rê chuột lúc đang chọn (#E0D3BA) — thay cho hover_style.
+## Nền ô khi rê chuột lúc đang chọn (màu do scene khai) — thay cho hover_style.
 @export var selected_hover_style: StyleBoxFlat = null:
 	set(v):
 		selected_hover_style = v
@@ -48,10 +47,15 @@ var _selected := false
 
 
 func _ready() -> void:
-	resized.connect(queue_redraw)
 	_apply_styles()
 	_corner_markers.visible = _selected
 	_apply_item()
+
+
+## Đổi kích thước thì vẽ lại hình (không nối signal `resized` – ADR 0006 cấm component nối signal).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
 
 
 ## Hoán đổi override "normal" / "hover" giữa bộ thường và bộ đang chọn. Export là nguồn duy nhất:
@@ -119,7 +123,7 @@ func _draw() -> void:
 	draw_material_artwork(self, art_rect, icon_type, col, acc)
 
 
-## Vẽ hình nguyên liệu sắc nét ở mọi kích thước (dùng chung cho cả ô 138×138 và ô Preview 300×300).
+## Vẽ hình nguyên liệu sắc nét ở mọi kích thước (dùng chung cho ô lưới và ô Preview).
 static func draw_material_artwork(canvas: CanvasItem, rect: Rect2, icon_type: String, base_color: Color, accent_color: Color) -> void:
 	var c := rect.get_center()
 	var r := minf(rect.size.x, rect.size.y) * 0.44

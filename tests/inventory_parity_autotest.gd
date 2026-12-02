@@ -14,16 +14,17 @@ extends SceneTree
 const INVENTORY_SCENE := "res://ui/inventory/inventory_ui.tscn"
 const SLOT_SCENE := "res://ui/inventory/inventory_slot.tscn"
 const HOST_SCRIPT := "res://ui/inventory/inventory_ui.gd"
-const COMPONENT_SCRIPTS: Array[String] = [
-	"res://ui/inventory/inventory_slot.gd",
-	"res://ui/inventory/preview_artwork.gd",
-]
-const DRAWING_SCRIPTS: Array[String] = [
-	"res://ui/inventory/book_flip_overlay.gd",
-	"res://ui/inventory/book_page_edges.gd",
-	"res://ui/inventory/book_rough_paper.gd",
-	"res://ui/inventory/book_spine.gd",
-	"res://ui/inventory/close_book_button.gd",
+
+## Registry quét toàn bộ component Túi đồ: hai component hiển thị và năm script chỉ-vẽ của vỏ
+## sách. Không có ngoại lệ; component mới trong ui/inventory/ phải thêm vào đây.
+const COMPONENT_REGISTRY: Array[Dictionary] = [
+	{"path": "res://ui/inventory/inventory_slot.gd", "tool": false},
+	{"path": "res://ui/inventory/preview_artwork.gd", "tool": false},
+	{"path": "res://ui/inventory/book_flip_overlay.gd", "tool": false},
+	{"path": "res://ui/inventory/book_page_edges.gd", "tool": true},
+	{"path": "res://ui/inventory/book_rough_paper.gd", "tool": true},
+	{"path": "res://ui/inventory/book_spine.gd", "tool": true},
+	{"path": "res://ui/inventory/close_book_button.gd", "tool": true},
 ]
 
 ## Token thuộc host: luồng game, autoload, input, pause. Component không được chứa.
@@ -37,6 +38,11 @@ const FLOW_TOKENS: Array[String] = [
 ## Token dựng cây / dựng node thuộc host; component chỉ nhận node do scene khai.
 const CONSTRUCTION_TOKENS: Array[String] = [
 	"add_child", "instantiate(", ".new(", "load(", "preload(", "set_script(", "PackedScene",
+]
+
+## Token hành động thuộc host (ADR 0006): nối signal, gán disabled, dò group.
+const HOST_ACTION_TOKENS: Array[String] = [
+	".connect(", "disabled =", "get_nodes_in_group",
 ]
 
 ## Canvas kiểm tra bố cục: chuẩn 1152x648, 4:3 1024x768, ultrawide 2560x1080.
@@ -171,6 +177,22 @@ func _parse_scene_nodes(text: String) -> Dictionary:
 	return nodes
 
 
+## Tách mọi khối [connection ...] thành chuỗi chuẩn hoá để so sánh: signal | from | to | method.
+## File .tscn hiện đại ghi connection trên một dòng; bản save lại không được thêm / đổi connection.
+func _parse_scene_connections(text: String) -> Array[String]:
+	var out: Array[String] = []
+	for raw: String in text.split("\n"):
+		var line := raw.strip_edges()
+		if not line.begins_with("[connection "):
+			continue
+		var header := line.substr(0, line.find("]") + 1)
+		out.append("%s|%s|%s|%s" % [
+			_attr(header, "signal"), _attr(header, "from"),
+			_attr(header, "to"), _attr(header, "method")])
+	out.sort()
+	return out
+
+
 ## Chuẩn hoá tham chiếu tài nguyên để so sánh: id sub-resource / ext-resource do editor sinh lại
 ## không phải sai khác bố cục.
 func _normalize_value(value: String) -> String:
@@ -287,7 +309,18 @@ func _check_host_is_passive() -> void:
 	check(src.contains("func sync_from_game_state("), "host giữ nguyên đồng bộ nguyên liệu")
 	check(src.contains("func select_slot(") and src.contains("signal slot_selected"),
 		"host giữ nguyên chọn ô + signal slot_selected")
-	check(src.contains("get_tree().paused = true"), "host vẫn giữ quyền pause (pause track tách sau)")
+
+
+## Hành vi tạm dừng: mở sách thì cây tạm dừng, đóng sách thì chạy lại (không đọc mã nguồn).
+func _check_pause_behaviour(inv: Control) -> void:
+	print("== A3: mở / đóng sách tạm dừng game (kiểm bằng hành vi)")
+	check(not paused, "trước khi mở: game chưa tạm dừng")
+	inv.call("open", 0)
+	check(paused, "mở Túi đồ: game tạm dừng")
+	inv.call("close")
+	await process_frame
+	await process_frame
+	check(not paused, "đóng Túi đồ: game chạy lại")
 
 
 ## Sáu vùng của màn hình phải do file .tscn khai; host không được dựng lại vùng nào.
@@ -316,26 +349,46 @@ func _check_authored_areas(scene_text: String, inv: Control) -> void:
 			"%%%s truy cập được bằng unique name (đúng hợp đồng test seam)" % unique_name)
 
 
-## Component không chứa luồng game / autoload / input / pause; hai component chính không dựng node.
+## Component trong ui/inventory/ thuần trình bày (ADR 0004 / 0006): không luồng game, không
+## dựng node, không nối signal, không gán disabled, không dò group. Registry quét đủ 7 script.
 func _check_component_scripts() -> void:
 	print("== B: Component Túi đồ thuần trình bày (ADR 0004 / 0006)")
-	for path in COMPONENT_SCRIPTS:
+	for entry: Dictionary in COMPONENT_REGISTRY:
+		var path := String(entry["path"])
 		var raw := FileAccess.get_file_as_string(path)
 		check(not raw.is_empty(), "đọc được %s" % path)
 		if raw.is_empty():
 			continue
 		var src := _strip_comments(raw)
+		check(src.contains("@tool") == bool(entry["tool"]),
+			"%s: %s tool script" % [path.get_file(), "là" if bool(entry["tool"]) else "không phải"])
 		var flow := _tokens_found(src, FLOW_TOKENS)
 		check(flow.is_empty(), "%s: không có token luồng game / autoload / input / pause (%s)" % [path.get_file(), str(flow)])
 		var built := _tokens_found(src, CONSTRUCTION_TOKENS)
 		check(built.is_empty(), "%s: không dựng node lúc chạy (%s)" % [path.get_file(), str(built)])
-	for path in DRAWING_SCRIPTS:
-		var raw := FileAccess.get_file_as_string(path)
-		check(not raw.is_empty(), "đọc được %s" % path)
-		if raw.is_empty():
-			continue
-		var flow := _tokens_found(_strip_comments(raw), FLOW_TOKENS)
-		check(flow.is_empty(), "%s: script chỉ-vẽ, không có token luồng game (%s)" % [path.get_file(), str(flow)])
+		var actions := _tokens_found(src, HOST_ACTION_TOKENS)
+		check(actions.is_empty(), "%s: không nối signal / gán disabled / dò group (%s)" % [path.get_file(), str(actions)])
+
+
+## Trạng thái rỗng: không có nguyên liệu thì ẩn nhãn vị trí rơi; có nguyên liệu thì hiện lại.
+func _check_empty_state(inv: Control) -> void:
+	print("== E: Nhãn vị trí rơi ở trạng thái rỗng")
+	var badge := inv.get_node_or_null("%DropLocationBadge") as Control
+	check(badge != null, "%DropLocationBadge truy cập được")
+	if badge == null:
+		return
+	var empty: Array[Dictionary] = []
+	inv.call("set_materials", empty)
+	check(not badge.visible, "không có nguyên liệu: ẩn %DropLocationBadge")
+	var item := {
+		"id": "amber", "name": "Hổ Phách Rừng", "count": 1,
+		"drop_location": "Vị trí rơi: Rừng Rậm", "effect": "Nâng cấp kỹ năng.",
+		"icon_type": "amber", "color": Color("#E88823"), "accent": Color("#FFD27D"),
+	}
+	var items: Array[Dictionary] = [item]
+	inv.call("set_materials", items)
+	check(badge.visible, "có nguyên liệu: hiện %DropLocationBadge")
+	inv.call("set_materials", empty)
 
 
 ## Bố cục ba canvas: lưới trái không chồng lên trang phải, sách nằm trong khung hình.
@@ -420,10 +473,16 @@ func _check_scene_parity(scene_path: String) -> void:
 		var save_err := ResourceSaver.save(repacked, tmp_path)
 		check(save_err == OK, "%s: save lại scene không lỗi" % scene_path.get_file())
 		if save_err == OK:
-			var resaved := _parse_scene_nodes(FileAccess.get_file_as_string(tmp_path))
+			var resaved_text := FileAccess.get_file_as_string(tmp_path)
+			var resaved := _parse_scene_nodes(resaved_text)
 			var diffs := _diff_scene_files(authored, resaved)
 			check(diffs.is_empty(), "%s: save lại không đổi cây node / thuộc tính (%d lệch: %s)"
 				% [scene_path.get_file(), diffs.size(), str(diffs.slice(0, 6))])
+			var authored_connections := _parse_scene_connections(text)
+			var resaved_connections := _parse_scene_connections(resaved_text)
+			check(authored_connections == resaved_connections,
+				"%s: save lại không thêm / đổi khối [connection] (file: %s, save: %s)"
+				% [scene_path.get_file(), str(authored_connections), str(resaved_connections)])
 			DirAccess.remove_absolute(tmp_path)
 	# Vào cây (chạy _ready) rồi so lại: host không ghi đè giá trị authored ngoài hoạt ảnh.
 	root.add_child(inst)
@@ -456,12 +515,49 @@ func _array_diff(a: Array[String], b: Array[String]) -> Array[String]:
 	return out
 
 
+## Bộ đọc connection phải bắt được khối thật (negative control: so sánh không được rỗng giả).
+func _check_connection_parser() -> void:
+	print("== D0: Bộ đọc [connection] của file .tscn")
+	var probe := "[connection signal=\"pressed\" from=\".\" to=\".\" method=\"_on_pressed\"]"
+	check(_parse_scene_connections(probe) == ["pressed|.|.|_on_pressed"],
+		"bộ đọc bắt đúng signal / from / to / method")
+	check(_parse_scene_connections("[node name=\"A\" type=\"Control\"]").is_empty(),
+		"file không có connection trả danh sách rỗng")
+
+
+## Xem trước editor: scale authored của %BookFrame phải làm cả khung sách nằm trong canvas
+## 1152x648 tại đúng offsets authored, không cần @tool trên host.
+func _check_authored_preview(scene_text: String) -> void:
+	print("== A4: Xem trước editor của khung sách (1152x648)")
+	var nodes := _parse_scene_nodes(scene_text)
+	var props: Dictionary = nodes.get("BookFrame", {}).get("props", {})
+	check(not props.is_empty(), "đọc được khối BookFrame trong inventory_ui.tscn")
+	if props.is_empty():
+		return
+	var left := float(str_to_var(String(props.get("offset_left", "0"))))
+	var top := float(str_to_var(String(props.get("offset_top", "0"))))
+	var right := float(str_to_var(String(props.get("offset_right", "0"))))
+	var bottom := float(str_to_var(String(props.get("offset_bottom", "0"))))
+	var pivot: Vector2 = str_to_var(String(props.get("pivot_offset", "Vector2(0, 0)")))
+	var authored_scale: Vector2 = str_to_var(String(props.get("scale", "Vector2(1, 1)")))
+	check(not authored_scale.is_equal_approx(Vector2.ONE),
+		"scene authored scale cho khung sách để preview đúng (không phó mặc host): %s" % str(authored_scale))
+	var size := Vector2(right - left, bottom - top)
+	var preview_rect := Rect2(Vector2(left, top) + pivot - pivot * authored_scale, size * authored_scale)
+	var canvas := Rect2(Vector2.ZERO, Vector2(1152, 648))
+	check(canvas.encloses(preview_rect),
+		"scale authored làm cả cuốn sách nằm trong canvas editor 1152x648: %s" % str(preview_rect))
+
+
 func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.size = CANVASES[0]
 
 	_check_host_is_passive()
+	_check_connection_parser()
+	var scene_text := FileAccess.get_file_as_string(INVENTORY_SCENE)
+	_check_authored_preview(scene_text)
 
 	var packed := load(INVENTORY_SCENE) as PackedScene
 	check(packed != null, "load được %s" % INVENTORY_SCENE)
@@ -471,7 +567,12 @@ func _run() -> void:
 		root.add_child(inv)
 		await process_frame
 		await process_frame
-		_check_authored_areas(FileAccess.get_file_as_string(INVENTORY_SCENE), inv)
+		_check_authored_areas(scene_text, inv)
+		await _check_pause_behaviour(inv)
+		_check_empty_state(inv)
+		var book := inv.get_node_or_null("%BookFrame") as Control
+		check(book != null and book.size.is_equal_approx(book.get_combined_minimum_size()),
+			"host đọc kích thước sách từ scene, không đặt lại hằng số BOOK_SIZE")
 	_check_component_scripts()
 	if inv != null:
 		await _check_layout(inv)
@@ -484,4 +585,5 @@ func _run() -> void:
 	await _check_scene_parity(INVENTORY_SCENE)
 
 	print("\nKẾT QUẢ: %d/%d đạt" % [_checks - _fails, _checks])
+	print("DONE fails=%d" % _fails)
 	quit(1 if _fails > 0 else 0)

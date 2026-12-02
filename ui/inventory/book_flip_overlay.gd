@@ -3,15 +3,12 @@ extends Control
 
 ## Lớp diễn hoạt hiệu ứng lật trang giấy cong 3D & bóng đổ chiều sâu khi đóng/mở sách.
 ## Chủ sở hữu (InventoryUI) đẩy tiến trình mở sách vào qua `set_flip_state()`; node chỉ vẽ.
+## `mouse_filter` do scene khai (inventory_ui.tscn), không đặt lại trong script.
 
 var _progress := 1.0
 var _opening := true
 var _left_spread := 1.0
 var _right_spread := 1.0
-
-
-func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func set_flip_state(progress: float, opening: bool, left_spread: float, right_spread: float) -> void:

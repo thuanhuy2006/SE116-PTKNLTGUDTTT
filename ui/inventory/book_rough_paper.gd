@@ -7,6 +7,7 @@ extends Control
 ## - Hạt giấy mịn (paper grain speckles) phân bố tự nhiên với độ trong suốt rất nhẹ.
 ## - Vài vết khấc/sứt giấy nhỏ dọc theo mép trang trái & trang phải.
 ## THỤ ĐỘNG: chỉ vẽ theo kích thước node và `side` đặt trong scene.
+## `mouse_filter` do scene khai (inventory_ui.tscn), không đặt lại trong script.
 
 ## -1: chỉ trang trái, 1: chỉ trang phải, 0: cả hai.
 @export var side: int = 0:
@@ -15,8 +16,10 @@ extends Control
 		queue_redraw()
 
 
-func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+## Giá trị giả ngẫu nhiên 0..1 ổn định theo (i, salt), không dựng đối tượng RNG lúc chạy.
+static func _grain(i: int, salt: float) -> float:
+	var v := sin(float(i) * 12.9898 + salt) * 43758.5453
+	return v - floor(v)
 
 
 func _draw() -> void:
@@ -76,14 +79,12 @@ func _draw() -> void:
 			draw_colored_polygon(pts, nick_dark)
 
 	# Hạt thớ giấy (paper grain) nhẹ nhàng trên từng trang
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1440800
 	var speck_dark := Color(0.48, 0.38, 0.27, 0.075)
 	var speck_light := Color(0.98, 0.95, 0.88, 0.14)
 	for i in 140:
 		var is_left_page := (i % 2 == 0)
-		var px := rng.randf_range(32.0, 686.0) if is_left_page else rng.randf_range(750.0, 1404.0)
-		var py := rng.randf_range(28.0, 748.0)
-		var pr := rng.randf_range(1.1, 2.4)
+		var px := _grain(i, 0.37) * (686.0 - 32.0) + 32.0 if is_left_page else _grain(i, 0.37) * (1404.0 - 750.0) + 750.0
+		var py := _grain(i, 1.11) * (748.0 - 28.0) + 28.0
+		var pr := _grain(i, 2.53) * (2.4 - 1.1) + 1.1
 		if (is_left_page and side <= 0) or (not is_left_page and side >= 0):
 			draw_circle(Vector2(px, py), pr, speck_dark if (i % 3 != 0) else speck_light)

@@ -4,16 +4,13 @@ extends Control
 
 ## Các đường kẻ mảnh mô phỏng độ dày của các lớp trang giấy xếp chồng ở cạnh trái, cạnh phải
 ## và mép dưới của sổ. THỤ ĐỘNG: chỉ vẽ theo kích thước node và `side` đặt trong scene.
+## `mouse_filter` do scene khai (inventory_ui.tscn), không đặt lại trong script.
 
 ## -1: trang trái, 1: trang phải, 0: cả hai.
 @export var side: int = 0:
 	set(value):
 		side = value
 		queue_redraw()
-
-
-func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _draw() -> void:

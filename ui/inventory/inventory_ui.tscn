@@ -116,6 +116,7 @@ offset_top = -76.0
 offset_right = 1296.0
 offset_bottom = 724.0
 pivot_offset = Vector2(720, 400)
+scale = Vector2(0.6, 0.6)
 
 [node name="LeftWing" type="Control" parent="BookFrame" unique_id=1036879953]
 unique_name_in_owner = true

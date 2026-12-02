@@ -1,10 +1,11 @@
 class_name PreviewArtwork
 extends Control
 
-## Ô vẽ hình lớn của nguyên liệu đang chọn trong khung Preview (300 × 300 px) của Túi đồ.
-## Node do `inventory_ui.tscn` sở hữu (ADR 0004); script chỉ là lớp vẽ: host đẩy dữ liệu
-## nguyên liệu đang chọn vào `set_item`, script không đọc game state, không dựng node con.
-## Hình vẽ dùng chung `InventorySlot.draw_material_artwork` nên ô Preview và ô lưới cùng một nét.
+## Ô vẽ hình lớn của nguyên liệu đang chọn trong khung Preview của Túi đồ. Kích thước ô do
+## `inventory_ui.tscn` khai. Node do `inventory_ui.tscn` sở hữu (ADR 0004); script chỉ là lớp vẽ:
+## host đẩy dữ liệu nguyên liệu đang chọn vào `set_item`, script không đọc game state, không
+## dựng node con. Hình vẽ dùng chung `InventorySlot.draw_material_artwork` nên ô Preview và ô
+## lưới cùng một nét.
 
 var _data: Dictionary = {}
 
