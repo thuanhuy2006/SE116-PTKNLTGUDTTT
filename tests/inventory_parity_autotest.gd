@@ -281,12 +281,39 @@ func _check_host_is_passive() -> void:
 	check(not src.contains("class "), "host không khai lớp node lồng nhau trong script")
 	check(not src.contains("BadgeDotCanvas") and not src.contains("COLOR_BADGE_DOT"),
 		"đã bỏ lớp vẽ chấm badge chết (BadgeDotCanvas / COLOR_BADGE_DOT)")
+	check(not src.contains("func _build"), "host không còn hàm dựng màn hình (_build...)")
 	check(src.contains("func open(") and src.contains("func close(") and src.contains("func toggle("),
 		"host giữ nguyên hợp đồng mở / đóng / bật-tắt")
 	check(src.contains("func sync_from_game_state("), "host giữ nguyên đồng bộ nguyên liệu")
 	check(src.contains("func select_slot(") and src.contains("signal slot_selected"),
 		"host giữ nguyên chọn ô + signal slot_selected")
 	check(src.contains("get_tree().paused = true"), "host vẫn giữ quyền pause (pause track tách sau)")
+
+
+## Sáu vùng của màn hình phải do file .tscn khai; host không được dựng lại vùng nào.
+func _check_authored_areas(scene_text: String, inv: Control) -> void:
+	print("== A2: Sáu vùng màn hình do scene khai (sách, lưới, ô, Preview, mô tả, chân trang)")
+	var areas := {
+		"khung sách": ["DimLayer", "BookFrame", "LeftWing", "RightWing", "BookSpine"],
+		"lưới": ["MaterialGrid"],
+		"ô": ["Slot_00", "Slot_15"],
+		"Preview": ["PreviewBox", "PreviewArtwork"],
+		"mô tả": ["DescriptionArea", "ItemTitle", "DropLocationLabel", "EffectLabel"],
+		"chân trang": ["FooterHintLabel"],
+	}
+	for label: String in areas:
+		var missing: Array[String] = []
+		for node_name: String in areas[label]:
+			if not scene_text.contains("[node name=\"%s\"" % node_name):
+				missing.append(node_name)
+		check(missing.is_empty(), "%s: cả vùng do inventory_ui.tscn khai (thiếu: %s)" % [label, str(missing)])
+	var grid := inv.get_node_or_null("%MaterialGrid") as GridContainer
+	check(grid != null and grid.get_child_count() == 16 and grid.get_child(0) is InventorySlot and grid.get_child(15) is InventorySlot,
+		"lưới lúc chạy gồm đúng 16 InventorySlot do scene đặt (không dựng thêm)")
+	for unique_name: String in ["BookFrame", "MaterialGrid", "PreviewBox", "PreviewArtwork",
+			"DescriptionArea", "FooterHintLabel", "CloseButton", "BookFlipOverlay"]:
+		check(inv.get_node_or_null(String("%") + unique_name) != null,
+			"%%%s truy cập được bằng unique name (đúng hợp đồng test seam)" % unique_name)
 
 
 ## Component không chứa luồng game / autoload / input / pause; hai component chính không dựng node.
@@ -435,15 +462,18 @@ func _run() -> void:
 	root.size = CANVASES[0]
 
 	_check_host_is_passive()
-	_check_component_scripts()
 
 	var packed := load(INVENTORY_SCENE) as PackedScene
 	check(packed != null, "load được %s" % INVENTORY_SCENE)
+	var inv: Control = null
 	if packed != null:
-		var inv := packed.instantiate() as Control
+		inv = packed.instantiate() as Control
 		root.add_child(inv)
 		await process_frame
 		await process_frame
+		_check_authored_areas(FileAccess.get_file_as_string(INVENTORY_SCENE), inv)
+	_check_component_scripts()
+	if inv != null:
 		await _check_layout(inv)
 		inv.call("close")
 		await process_frame
