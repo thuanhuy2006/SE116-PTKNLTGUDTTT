@@ -19,6 +19,23 @@ func check(cond: bool, msg: String) -> void:
 		print("  FAIL ", msg)
 
 
+## Lấy nguyên khối khai báo của một node trong file .tscn (từ dòng [node ...] tới dòng [ kế tiếp).
+func _scene_block(text: String, node_name: String) -> String:
+	var start := text.find("[node name=\"%s\"" % node_name)
+	if start < 0:
+		return ""
+	var end := text.find("\n[", start + 1)
+	return text.substr(start, (end if end >= 0 else text.length()) - start)
+
+
+## Node phải được viết trong scene (ADR 0004): đúng cha, và có cờ unique name khi cần.
+func _scene_node_authored(text: String, node_name: String, parent: String, unique: bool) -> bool:
+	var block := _scene_block(text, node_name)
+	if block.is_empty() or not block.contains("parent=\"%s\"" % parent):
+		return false
+	return not unique or block.contains("unique_name_in_owner = true")
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -55,6 +72,26 @@ func _run() -> void:
 	if packed == null:
 		quit(1)
 		return
+
+	print("== Task 0: Khung sách nằm trong scene (ADR 0004)")
+	var scene_text := FileAccess.get_file_as_string("res://ui/inventory/inventory_ui.tscn")
+	check(not scene_text.is_empty(), "đọc được nội dung inventory_ui.tscn")
+	check(_scene_node_authored(scene_text, "DimLayer", ".", false), "lớp phủ mờ DimLayer được viết trong scene")
+	check(_scene_node_authored(scene_text, "BookFrame", ".", true), "khung sách %BookFrame được viết trong scene")
+	var book_block := _scene_block(scene_text, "BookFrame")
+	check(book_block.contains("offset_right = 1440.0") and book_block.contains("offset_bottom = 800.0"), "BookFrame khai báo đúng 1440x800 trong scene")
+	check(_scene_node_authored(scene_text, "LeftWing", "BookFrame", true), "cánh trái %LeftWing được viết trong scene")
+	check(_scene_node_authored(scene_text, "RightWing", "BookFrame", true), "cánh phải %RightWing được viết trong scene")
+	check(_scene_node_authored(scene_text, "PageLeft", "BookFrame/LeftWing", false), "xấp giấy trái PageLeft được viết trong scene")
+	check(_scene_node_authored(scene_text, "PageRight", "BookFrame/RightWing", false), "xấp giấy phải PageRight được viết trong scene")
+	check(_scene_node_authored(scene_text, "BookSpine", "BookFrame", false), "gáy sách BookSpine được viết trong scene")
+	check(_scene_node_authored(scene_text, "LeftContent", "BookFrame/LeftWing", false), "vùng nội dung trái LeftContent được viết trong scene")
+	check(_scene_node_authored(scene_text, "RightContent", "BookFrame/RightWing", false), "vùng nội dung phải RightContent được viết trong scene")
+	check(_scene_node_authored(scene_text, "CloseButton", "BookFrame/RightWing/RightContent", true), "nút đóng %CloseButton được viết trong scene")
+	check(_scene_node_authored(scene_text, "BookFlipOverlay", "BookFrame", true), "lớp lật trang %BookFlipOverlay được viết trong scene")
+	check(_scene_node_authored(scene_text, "BookRoughPaper", "BookFrame/LeftWing", true), "lớp vân giấy %BookRoughPaper được viết trong scene")
+	check(_scene_node_authored(scene_text, "BookPageEdges", "BookFrame/LeftWing", true), "lớp mép giấy %BookPageEdges được viết trong scene")
+
 	# túi đồ chỉ hiện nguyên liệu đang có: Hổ phách 24, Ngọc sa thạch 12, Vảy đầm 5
 	GameMaterials.set_count(GameMaterials.AMBER, 24)
 	GameMaterials.set_count(GameMaterials.SAND_GEM, 12)
