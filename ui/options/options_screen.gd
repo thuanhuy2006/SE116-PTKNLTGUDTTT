@@ -6,7 +6,8 @@ extends Control
 ## thao tác của người chơi thành lời gọi manager. Đóng bằng nút "Xong" hoặc Esc → phát `closed`
 ## để nơi mở khôi phục focus.
 ## KeybindOverlay là scene riêng: host đẩy chữ phím xuống từng hàng, giữ trạng thái chờ nhấn
-## phím mới và biến phím / nút chuột thành lời gọi SettingsManager.rebind().
+## phím mới và biến phím / nút chuột thành lời gọi SettingsManager.rebind(). Phím trùng được
+## đổi chỗ và host báo hành động đang giữ phím qua KeybindOverlay.set_notice().
 ## Đặc tả nguồn: ADR 0004 (host sở hữu luồng) + ADR 0006 (một host cho mỗi màn hình menu).
 
 signal closed
@@ -56,6 +57,7 @@ func close() -> void:
 
 func _open_keybinds() -> void:
 	_waiting_action = &""
+	keybinds.set_notice("")
 	_refresh_bindings()
 	keybinds.show()
 	keybinds.done_button.grab_focus()
@@ -70,6 +72,7 @@ func _close_keybinds() -> void:
 
 func _hide_keybinds() -> void:
 	_waiting_action = &""
+	keybinds.set_notice("")
 	keybinds.hide()
 
 
@@ -80,6 +83,7 @@ func _start_wait(action: StringName) -> void:
 		if previous != null:
 			previous.set_binding(SettingsManager.binding_text(String(_waiting_action)))
 	_waiting_action = action
+	keybinds.set_notice("")
 	var row := keybinds.get_row(action)
 	if row != null:
 		row.set_binding("Nhấn phím mới…")
@@ -107,9 +111,15 @@ func _input(event: InputEvent) -> void:
 	if is_key and event.physical_keycode == KEY_ESCAPE:
 		if row != null:
 			row.set_binding(SettingsManager.binding_text(String(action)))  # hủy
+		keybinds.set_notice("")
 		return
-	SettingsManager.rebind(String(action), event)
+	var owner := SettingsManager.rebind(String(action), event)
 	_refresh_bindings()
+	if owner != &"":
+		keybinds.set_notice("%s đang thuộc %s → đã đổi chỗ." % [
+			SettingsManager.event_text(event), SettingsManager.action_title(String(owner))])
+	else:
+		keybinds.set_notice("")
 
 
 func _on_slider_changed(value: float, row: LabeledSlider, setter: Callable) -> void:
