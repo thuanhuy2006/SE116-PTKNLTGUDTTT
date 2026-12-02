@@ -1,6 +1,7 @@
 extends Node
 
 ## Cài đặt (GDD 8.3) ngoài âm lượng: toàn màn hình, độ rung màn hình, đổi phím.
+## Đổi phím trùng thì đổi chỗ phím chính hai hành động (không để hai hành động dùng chung input).
 ## Lưu qua SaveManager (mục "settings" / "keys"), áp dụng lại mỗi lần mở game.
 ## Âm lượng nhạc / SFX nằm ở AudioManager.
 
@@ -95,13 +96,58 @@ func binding_text(action: String) -> String:
 
 
 ## Đổi phím chính của action thành `event` (phím bàn phím hoặc nút chuột) và lưu lại.
-func rebind(action: String, event: InputEvent) -> void:
+## Nếu phím đã thuộc hành động khác thì đổi chỗ: action nhận phím mới, hành động cũ nhận
+## phím chính cũ của action. Trả về hành động đã nhường phím (rỗng nếu không trùng).
+## Chỉ xét các hành động trong danh sách đổi phím (`rebindable_actions()`).
+func rebind(action: String, event: InputEvent) -> StringName:
 	var clean := _clean_event(event)
 	if clean == null or not InputMap.has_action(action):
-		return
+		return &""
+	var previous := primary_event(action)
+	if previous != null and _same_input(previous, clean):
+		return &""  # đổi về đúng phím chính hiện tại → không làm gì
+	var owner := owner_of(clean, action)
 	_set_primary(action, clean)
+	if owner != &"":
+		if previous != null:
+			# `drop` = phím vừa chuyển cho action, gỡ khỏi cả phím phụ của chủ cũ.
+			_set_primary(String(owner), previous, clean)
+			SaveManager.set_value("keys", String(owner), _event_to_dict(previous))
+		else:
+			_remove_input(String(owner), clean)
 	SaveManager.set_value("keys", action, _event_to_dict(clean))
 	bindings_changed.emit()
+	return owner
+
+
+## Phím chính của action (sự kiện đầu tiên), null nếu action không có phím.
+func primary_event(action: String) -> InputEvent:
+	if not InputMap.has_action(action):
+		return null
+	var events := InputMap.action_get_events(action)
+	return events[0] if events.size() > 0 else null
+
+
+## Hành động trong danh sách đổi phím đang giữ `event`, trừ `exclude`. Rỗng nếu không ai giữ.
+func owner_of(event: InputEvent, exclude: String = "") -> StringName:
+	if event == null:
+		return &""
+	for entry in rebindable_actions():
+		var action: String = entry[0]
+		if action == exclude:
+			continue
+		for ev in InputMap.action_get_events(action):
+			if _same_input(ev, event):
+				return StringName(action)
+	return &""
+
+
+## Tên hiển thị (tiếng Việt) của một hành động đổi phím; không có trong danh sách thì trả tên gốc.
+func action_title(action: String) -> String:
+	for entry in REBINDABLE:
+		if entry[0] == action:
+			return entry[1]
+	return action
 
 
 ## Trả mọi phím về như trong Project Settings.
@@ -127,15 +173,25 @@ func event_text(event: InputEvent) -> String:
 	return "—"
 
 
-func _set_primary(action: String, event: InputEvent) -> void:
+## Đặt phím chính, giữ các phím phụ; `drop` (nếu có) bị gỡ khỏi cả phím phụ.
+func _set_primary(action: String, event: InputEvent, drop: InputEvent = null) -> void:
 	if event == null:
 		return
 	var events := InputMap.action_get_events(action)
 	InputMap.action_erase_events(action)
 	InputMap.action_add_event(action, event)
 	for i in range(1, events.size()):  # giữ các phím phụ (ví dụ mũi tên cạnh WASD)
-		if not _same_input(events[i], event):
+		if not _same_input(events[i], event) and (drop == null or not _same_input(events[i], drop)):
 			InputMap.action_add_event(action, events[i])
+
+
+## Gỡ mọi sự kiện trùng `event` khỏi action (giữ nguyên thứ tự các sự kiện còn lại).
+func _remove_input(action: String, event: InputEvent) -> void:
+	var events := InputMap.action_get_events(action)
+	InputMap.action_erase_events(action)
+	for ev in events:
+		if not _same_input(ev, event):
+			InputMap.action_add_event(action, ev)
 
 
 func _clean_event(event: InputEvent) -> InputEvent:
