@@ -55,6 +55,14 @@ func _scene_node_authored(text: String, node_name: String, parent: String, uniqu
 	return not unique or block.contains("unique_name_in_owner = true")
 
 
+## Mã nguyên liệu mà PreviewArtwork đang vẽ ("" khi node không có API đó hoặc trang trống) —
+## dùng `has_method` để một node cũ chưa chuyển vào scene ghi FAIL chứ không làm đứt lượt chạy.
+func _drawn_item_id(node: Node) -> String:
+	if node == null or not node.has_method("get_drawn_item_id"):
+		return ""
+	return String(node.call("get_drawn_item_id"))
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -233,6 +241,88 @@ func _run() -> void:
 	check(effect_label.get_theme_font_size("font_size") == 24 and effect_label.get_theme_color("font_color").is_equal_approx(Color("#4A3F35")), "giữ cỡ chữ đoạn mô tả 24px màu nâu sẫm #4A3F35 bạn đã chỉnh")
 	check(footer_hint != null and footer_hint.text.contains("[Chuột trái]") and footer_hint.text.contains("[ESC]"), "có dòng gợi ý phím tắt ở sát đáy trang phải")
 	check(page_edges != null, "có lớp đường kẻ mảnh mô phỏng độ dày trang giấy hai bên sổ")
+
+	print("== Task 6: Trang phải (Preview + Mô tả + Footer) authored trong scene (ADR 0004)")
+	var right_page := "BookFrame/RightWing/RightContent"
+	var desc_column := right_page + "/DescriptionArea/DescriptionColumn"
+	var badge_row := desc_column + "/BadgeCenter/DropLocationBadge/BadgeRow"
+	check(_scene_node_authored(scene_text, "PreviewBox", right_page, true),
+		"ô Preview %PreviewBox được viết trong scene")
+	check(_scene_node_authored(scene_text, "PreviewArtwork", right_page + "/PreviewBox", true),
+		"node vẽ hình %PreviewArtwork được viết trong ô Preview")
+	check(scene_text.contains("path=\"res://ui/inventory/preview_artwork.gd\""),
+		"PreviewArtwork dùng script riêng ui/inventory/preview_artwork.gd (host không tự vẽ)")
+	check(_scene_node_authored(scene_text, "DescriptionArea", right_page, true),
+		"vùng mô tả %DescriptionArea được viết trong scene")
+	check(_scene_node_authored(scene_text, "DescriptionColumn", right_page + "/DescriptionArea", false),
+		"cột mô tả DescriptionColumn được viết trong scene")
+	check(_scene_node_authored(scene_text, "ItemTitle", desc_column, true),
+		"tên vật phẩm %ItemTitle được viết trong cột mô tả")
+	check(_scene_node_authored(scene_text, "BadgeCenter", desc_column, false),
+		"khung căn giữa nhãn BadgeCenter được viết trong scene")
+	check(_scene_node_authored(scene_text, "DropLocationBadge", desc_column + "/BadgeCenter", true),
+		"nhãn vị trí rơi %DropLocationBadge được viết trong scene")
+	check(_scene_node_authored(scene_text, "BadgeRow", desc_column + "/BadgeCenter/DropLocationBadge", false),
+		"hàng nội dung của nhãn BadgeRow được viết trong scene")
+	check(_scene_node_authored(scene_text, "DropLocationLabel", badge_row, true),
+		"chữ nhãn vị trí rơi %DropLocationLabel được viết trong scene")
+	check(_scene_node_authored(scene_text, "EffectLabel", desc_column, true),
+		"đoạn mô tả tác dụng %EffectLabel được viết trong cột mô tả")
+	check(_scene_node_authored(scene_text, "FooterHintLabel", right_page, true),
+		"dòng gợi ý chân trang %FooterHintLabel được viết trong scene")
+	var preview_block := _scene_block(scene_text, "PreviewBox")
+	check(preview_block.contains("offset_left = 928.0") and preview_block.contains("offset_top = 74.0")
+		and preview_block.contains("offset_right = 1228.0") and preview_block.contains("offset_bottom = 374.0"),
+		"ô Preview giữ đúng 300x300 tại (928, 74) trong scene")
+	var desc_block := _scene_block(scene_text, "DescriptionArea")
+	check(desc_block.contains("offset_left = 788.0") and desc_block.contains("offset_top = 404.0")
+		and desc_block.contains("offset_right = 1368.0") and desc_block.contains("offset_bottom = 694.0"),
+		"vùng mô tả giữ đúng 580x290 tại (788, 404) trong scene")
+	var footer_block := _scene_block(scene_text, "FooterHintLabel")
+	check(footer_block.contains("offset_left = 778.0") and footer_block.contains("offset_top = 720.0")
+		and footer_block.contains("offset_right = 1378.0") and footer_block.contains("offset_bottom = 752.0"),
+		"dòng gợi ý chân trang giữ đúng 600x32 tại (778, 720) trong scene")
+	for token: String in ["Panel.new", "PanelContainer.new", "VBoxContainer.new", "HBoxContainer.new",
+			"CenterContainer.new", "Label.new", "_build_remaining_content", "PreviewArtworkCanvas"]:
+		check(not ui_src.contains(token), "InventoryUI không còn dựng trang phải lúc chạy ('%s')" % token)
+
+	var artwork := preview.get_node_or_null("PreviewArtwork") as Control
+	check(artwork != null and artwork is PreviewArtwork,
+		"ô Preview chứa đúng component PreviewArtwork của scene")
+	check(artwork != null and preview.get_child_count() == 1,
+		"ô Preview chỉ có duy nhất node vẽ hình, không thêm node lúc chạy")
+	inv.call("select_slot", 1)
+	check(_drawn_item_id(artwork) == "sand_gem",
+		"chọn ô 2 -> PreviewArtwork nhận đúng Ngọc Sa Thạch để vẽ")
+	inv.call("select_slot", 0)
+	check(_drawn_item_id(artwork) == "amber",
+		"chọn ô 1 -> PreviewArtwork nhận đúng Hổ Phách Rừng để vẽ")
+	var no_materials: Array[Dictionary] = []
+	inv.call("set_materials", no_materials)
+	check(item_title.text == "" and not drop_badge.visible and effect_label.text == ""
+		and _drawn_item_id(artwork) == "",
+		"không còn nguyên liệu: trang phải trống authored (không tên, không nhãn, không hình)")
+	inv.call("open", 24)
+
+	# Trang phải bố cục tuyệt đối trong khung sách 1440x800: canvas đổi thì sách co giãn
+	# quanh tâm, còn vị trí / bề rộng chữ trong trang giữ nguyên nên không bị cắt.
+	for canvas: Vector2i in [Vector2i(1152, 648), Vector2i(1024, 768), Vector2i(2560, 1080)]:
+		root.size = canvas
+		await process_frame
+		await process_frame
+		check(preview.position == Vector2(928, 74) and preview.size == Vector2(300, 300)
+			and desc_box.position == Vector2(788, 404) and desc_box.size == Vector2(580, 290),
+			"canvas %s: ô Preview và vùng mô tả giữ đúng vị trí / kích thước authored" % str(canvas))
+		check(effect_label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART
+			and effect_label.custom_minimum_size.x == 520.0
+			and effect_label.position.x >= 0.0
+			and effect_label.position.x + effect_label.size.x <= desc_box.size.x + 0.5,
+			"canvas %s: đoạn mô tả tự xuống dòng trong bề rộng 520 px của vùng mô tả" % str(canvas))
+		check(absf(book.get_global_rect().get_center().x - float(canvas.x) * 0.5) <= 0.5,
+			"canvas %s: khung sách vẫn căn giữa ngang sau khi đổi canvas" % str(canvas))
+	root.size = Vector2i(1152, 648)
+	await process_frame
+	await process_frame
 	inv.call("open", 24)
 	if close_btn != null:
 		close_btn.pressed.emit()
