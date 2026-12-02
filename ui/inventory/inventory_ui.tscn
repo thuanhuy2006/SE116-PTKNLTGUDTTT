@@ -65,7 +65,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_e5ogw")
 
-[node name="DimLayer" type="ColorRect" parent="." unique_id=1457225533]
+[node name="DimLayer" type="ColorRect" parent="." unique_id=1383569407]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -74,15 +74,17 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.04, 0.07, 0.05, 0.62)
 
-[node name="BookFrame" type="Control" parent="." unique_id=1682618664]
+[node name="BookFrame" type="Control" parent="." unique_id=638950051]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1440, 800)
 layout_mode = 0
-offset_right = 1440.0
-offset_bottom = 800.0
+offset_left = -144.0
+offset_top = -76.0
+offset_right = 1296.0
+offset_bottom = 724.0
 pivot_offset = Vector2(720, 400)
 
-[node name="LeftWing" type="Control" parent="BookFrame" unique_id=1662818457]
+[node name="LeftWing" type="Control" parent="BookFrame" unique_id=1036879953]
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 1440.0
@@ -90,7 +92,7 @@ offset_bottom = 800.0
 pivot_offset = Vector2(720, 400)
 mouse_filter = 2
 
-[node name="PageStackBack" type="Panel" parent="BookFrame/LeftWing" unique_id=343758216]
+[node name="PageStackBack" type="Panel" parent="BookFrame/LeftWing" unique_id=1920982915]
 layout_mode = 0
 offset_left = 18.0
 offset_top = 32.0
@@ -99,7 +101,7 @@ offset_bottom = 784.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_y6git")
 
-[node name="PageStackMid" type="Panel" parent="BookFrame/LeftWing" unique_id=949140536]
+[node name="PageStackMid" type="Panel" parent="BookFrame/LeftWing" unique_id=43562644]
 layout_mode = 0
 offset_left = 18.0
 offset_top = 23.0
@@ -108,7 +110,7 @@ offset_bottom = 775.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_mp7sv")
 
-[node name="PageLeft" type="Panel" parent="BookFrame/LeftWing" unique_id=140298008]
+[node name="PageLeft" type="Panel" parent="BookFrame/LeftWing" unique_id=7574896]
 layout_mode = 0
 offset_left = 18.0
 offset_top = 14.0
@@ -117,7 +119,7 @@ offset_bottom = 766.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_jpxik")
 
-[node name="BookRoughPaper" type="Control" parent="BookFrame/LeftWing" unique_id=2011405509]
+[node name="BookRoughPaper" type="Control" parent="BookFrame/LeftWing" unique_id=2040627296]
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 1440.0
@@ -126,7 +128,7 @@ mouse_filter = 2
 script = ExtResource("2_dify8")
 side = -1
 
-[node name="BookPageEdges" type="Control" parent="BookFrame/LeftWing" unique_id=1591843324]
+[node name="BookPageEdges" type="Control" parent="BookFrame/LeftWing" unique_id=460104931]
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 1440.0
@@ -135,13 +137,13 @@ mouse_filter = 2
 script = ExtResource("3_svlml")
 side = -1
 
-[node name="LeftContent" type="Control" parent="BookFrame/LeftWing" unique_id=2094672459]
+[node name="LeftContent" type="Control" parent="BookFrame/LeftWing" unique_id=851965921]
 layout_mode = 0
 offset_right = 1440.0
 offset_bottom = 800.0
 mouse_filter = 2
 
-[node name="InventoryHeader" type="Label" parent="BookFrame/LeftWing/LeftContent" unique_id=1836631254]
+[node name="InventoryHeader" type="Label" parent="BookFrame/LeftWing/LeftContent" unique_id=2599049]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 62.0
@@ -155,7 +157,7 @@ text = "INVENTORY"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="RightWing" type="Control" parent="BookFrame" unique_id=514779234]
+[node name="RightWing" type="Control" parent="BookFrame" unique_id=1934301247]
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 1440.0
@@ -163,7 +165,7 @@ offset_bottom = 800.0
 pivot_offset = Vector2(720, 400)
 mouse_filter = 2
 
-[node name="PageStackBackRight" type="Panel" parent="BookFrame/RightWing" unique_id=705812190]
+[node name="PageStackBackRight" type="Panel" parent="BookFrame/RightWing" unique_id=199695276]
 layout_mode = 0
 offset_left = 734.0
 offset_top = 32.0
@@ -172,7 +174,7 @@ offset_bottom = 784.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ptayt")
 
-[node name="PageStackMidRight" type="Panel" parent="BookFrame/RightWing" unique_id=55958181]
+[node name="PageStackMidRight" type="Panel" parent="BookFrame/RightWing" unique_id=522754781]
 layout_mode = 0
 offset_left = 734.0
 offset_top = 23.0
@@ -181,7 +183,7 @@ offset_bottom = 775.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_x6b26")
 
-[node name="PageRight" type="Panel" parent="BookFrame/RightWing" unique_id=1973082114]
+[node name="PageRight" type="Panel" parent="BookFrame/RightWing" unique_id=1728067086]
 layout_mode = 0
 offset_left = 734.0
 offset_top = 14.0
@@ -190,7 +192,7 @@ offset_bottom = 766.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_pfkv2")
 
-[node name="BookRoughPaperRight" type="Control" parent="BookFrame/RightWing" unique_id=326642441]
+[node name="BookRoughPaperRight" type="Control" parent="BookFrame/RightWing" unique_id=428783316]
 layout_mode = 0
 offset_right = 1440.0
 offset_bottom = 800.0
@@ -198,7 +200,7 @@ mouse_filter = 2
 script = ExtResource("2_dify8")
 side = 1
 
-[node name="BookPageEdgesRight" type="Control" parent="BookFrame/RightWing" unique_id=1114672649]
+[node name="BookPageEdgesRight" type="Control" parent="BookFrame/RightWing" unique_id=843744811]
 layout_mode = 0
 offset_right = 1440.0
 offset_bottom = 800.0
@@ -206,13 +208,13 @@ mouse_filter = 2
 script = ExtResource("3_svlml")
 side = 1
 
-[node name="RightContent" type="Control" parent="BookFrame/RightWing" unique_id=1415778187]
+[node name="RightContent" type="Control" parent="BookFrame/RightWing" unique_id=1367047279]
 layout_mode = 0
 offset_right = 1440.0
 offset_bottom = 800.0
 mouse_filter = 2
 
-[node name="CloseButton" type="Button" parent="BookFrame/RightWing/RightContent" unique_id=1745307341]
+[node name="CloseButton" type="Button" parent="BookFrame/RightWing/RightContent" unique_id=305669960]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 0
@@ -229,7 +231,7 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_hfu7g")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_hfu7g")
 script = ExtResource("4_tebac")
 
-[node name="BookSpine" type="Control" parent="BookFrame" unique_id=242197518]
+[node name="BookSpine" type="Control" parent="BookFrame" unique_id=1565146780]
 layout_mode = 0
 offset_left = 702.0
 offset_top = 16.0
@@ -238,7 +240,7 @@ offset_bottom = 782.0
 mouse_filter = 2
 script = ExtResource("5_wiw75")
 
-[node name="BookFlipOverlay" type="Control" parent="BookFrame" unique_id=612402211]
+[node name="BookFlipOverlay" type="Control" parent="BookFrame" unique_id=867486140]
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 1440.0

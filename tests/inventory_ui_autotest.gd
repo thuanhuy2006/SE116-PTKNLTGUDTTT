@@ -79,7 +79,7 @@ func _run() -> void:
 	check(_scene_node_authored(scene_text, "DimLayer", ".", false), "lớp phủ mờ DimLayer được viết trong scene")
 	check(_scene_node_authored(scene_text, "BookFrame", ".", true), "khung sách %BookFrame được viết trong scene")
 	var book_block := _scene_block(scene_text, "BookFrame")
-	check(book_block.contains("offset_right = 1440.0") and book_block.contains("offset_bottom = 800.0"), "BookFrame khai báo đúng 1440x800 trong scene")
+	check(book_block.contains("offset_left = -144.0") and book_block.contains("offset_top = -76.0") and book_block.contains("offset_right = 1296.0") and book_block.contains("offset_bottom = 724.0"), "BookFrame 1440x800 đặt giữa canvas chuẩn 1152x648 trong scene")
 	check(_scene_node_authored(scene_text, "LeftWing", "BookFrame", true), "cánh trái %LeftWing được viết trong scene")
 	check(_scene_node_authored(scene_text, "RightWing", "BookFrame", true), "cánh phải %RightWing được viết trong scene")
 	check(_scene_node_authored(scene_text, "PageLeft", "BookFrame/LeftWing", false), "xấp giấy trái PageLeft được viết trong scene")
