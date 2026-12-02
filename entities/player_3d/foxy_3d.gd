@@ -1700,6 +1700,12 @@ func hammer_knockup_slam(
 	for enemy in enemies:
 		if enemy == null or not is_instance_valid(enemy):
 			continue
+		if not enemy.is_in_group("enemy"):
+			if enemy.has_method("on_hammer_wave_hit"):
+				enemy.call("on_hammer_wave_hit", slam_center, &"hammer_hold")
+			elif enemy.has_method("on_tail_hit"):
+				enemy.call("on_tail_hit", slam_center, false)
+			continue
 		var diff := enemy.global_position - slam_center
 		diff.y = 0.0
 		var push_dir := diff.normalized() if diff.length_squared() > 0.001 else fwd
