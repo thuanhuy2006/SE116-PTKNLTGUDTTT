@@ -463,4 +463,5 @@ func _run() -> void:
 
 	inv.free()
 	print("\nKẾT QUẢ: %d/%d đạt" % [_checks - _fails, _checks])
+	print("DONE fails=%d" % _fails)
 	quit(1 if _fails > 0 else 0)
