@@ -295,3 +295,47 @@ static func _take_random(src: Array, out: Array[String], target: int, rng: Rando
 		pool.remove_at(i)
 		if not out.has(id):
 			out.append(id)
+
+
+# --- Đấu trường & đợt quái (TICKET-03) --------------------------------------------------
+
+## Tối đa quái sống đồng thời trên sân (phần dư chờ ra tiếp khi có quái bị hạ).
+const MAX_ALIVE := 7
+const WAVE_ROUNDS := 4
+## Cục Hồi Máu cuối trận: % Max HP (trận thường / Boss); Sinh Lực Dồi Dào nhân đôi + 5 Max HP vĩnh viễn.
+const HEAL_ORB_ROUND := 0.30
+const HEAL_ORB_BOSS := 0.50
+const HEAL_ORB_AUTO_ATTRACT := 1.5
+
+
+## Hệ số máu quái theo Giai đoạn S (≥ 1) và trận R (1..4): 1,28^(S-1) × (1 + 0,08 × (R-1)).
+static func enemy_hp_mult(stage: int, round_no: int) -> float:
+	return pow(1.28, maxi(stage, 1) - 1) * (1.0 + 0.08 * (clampi(round_no, 1, 5) - 1))
+
+
+## Hệ số sát thương quái: 1,16^(S-1).
+static func enemy_dmg_mult(stage: int) -> float:
+	return pow(1.16, maxi(stage, 1) - 1)
+
+
+## Hệ số tốc độ quái: 1 + 0,03 × (S-1), trần 1,35.
+static func enemy_speed_mult(stage: int) -> float:
+	return minf(1.0 + 0.03 * (maxi(stage, 1) - 1), 1.35)
+
+
+## Vàng rơi khi hạ quái: nhỏ 1 (GĐ 3+: 2), trung / nặng 3, Tinh Anh 7.
+static func enemy_gold(tier: int, stage: int) -> int:
+	match tier:
+		0:
+			return 2 if stage >= 3 else 1
+		1:
+			return 3
+		2:
+			return 7
+	return 1
+
+
+## Số quái của trận X-R (6–14): X-1 nhẹ, X-2 hỗn hợp, X-3 bầy đông, X-4 Tinh Anh; tăng dần theo Giai đoạn.
+static func wave_size(stage: int, round_no: int) -> int:
+	var base: int = [6, 8, 11, 7][clampi(round_no, 1, WAVE_ROUNDS) - 1]
+	return clampi(int(base) + mini(maxi(stage, 1) - 1, 3), 6, 14)

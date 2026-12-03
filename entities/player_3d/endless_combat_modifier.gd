@@ -92,6 +92,8 @@ func setup(p_foxy: Node, p_run: Node) -> void:
 	var allowed: Array[StringName] = []
 	for w in _run_get("unlocked_weapons", []):
 		allowed.append(StringName(w))
+	if allowed.is_empty():
+		allowed.append(&"_none")  # chưa mở vũ khí nào (đầu GĐ 1): khóa đổi vũ khí – mảng rỗng nghĩa là "mọi vũ khí"
 	foxy.allowed_weapons = allowed
 	var cw0 := StringName(String(_run_get("current_weapon", "")))
 	if cw0 != &"" and cw0 != foxy.current_weapon:

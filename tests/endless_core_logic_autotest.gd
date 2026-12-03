@@ -539,6 +539,26 @@ func t_story_isolation() -> void:
 		"EndlessRunManager không tham chiếu section progress / progress_world")
 
 
+var _arena_opened := false
+
+
+## Chờ change_scene_to_file sang Đấu trường (đổi scene có hiệu lực ở khung sau).
+func _await_arena() -> void:
+	_arena_opened = false
+	for i in 10:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == "res://levels/endless/endless_arena.tscn":
+			_arena_opened = true
+			return
+
+
+## Đóng Đấu trường (về Menu) và tắt cờ run như khi người chơi thoát ra.
+func _close_arena() -> void:
+	if current_scene != null and current_scene.scene_file_path == "res://levels/endless/endless_arena.tscn":
+		current_scene.free()
+	erm.leave_run()
+
+
 # --- [11] Lối vào Menu chính ------------------------------------------------------------
 
 func t_title_entry() -> void:
@@ -570,12 +590,14 @@ func t_title_entry() -> void:
 	check(not overlay.continue_button.visible, "chưa có run lưu → ẩn nút Tiếp tục run")
 	check(overlay.new_run_button.has_focus(), "focus vào Bắt đầu run mới")
 	overlay.new_run_button.pressed.emit()
-	await process_frame
+	await _await_arena()
 	check(erm.has_saved_run() and int(erm.get_record().total_runs) == 6, "Bắt đầu run mới → tạo run + lưu, lượt chơi 6")
-	check(not erm.is_active, "chưa có Đấu trường → giữ run đã lưu, cờ is_active tắt ở Menu")
+	check(erm.is_active and _arena_opened, "Bắt đầu run mới → vào Đấu trường Endless")
+	_close_arena()
+	title.close_endless()
+	title.open_endless()
 	check(overlay.continue_button.visible and overlay.continue_button.text == "Tiếp tục run (GĐ 1-1)",
-		"nút Tiếp tục run (GĐ 1-1) hiện ra")
-	check((overlay.get_node("%Notice") as Label).text != "", "báo Đấu trường chưa có")
+		"quay lại Menu: nút Tiếp tục run (GĐ 1-1) hiện ra")
 	overlay.new_run_button.pressed.emit()
 	await process_frame
 	check(overlay.confirm_box.visible and int(erm.get_record().total_runs) == 6,
@@ -587,8 +609,9 @@ func t_title_entry() -> void:
 	check(not overlay.confirm_box.visible and overlay.visible, "Esc đóng hộp xác nhận trước")
 	overlay.new_run_button.pressed.emit()
 	overlay.confirm_button.pressed.emit()
-	await process_frame
+	await _await_arena()
 	check(int(erm.get_record().total_runs) == 7 and not overlay.confirm_box.visible, "xác nhận → run mới (lượt 7)")
+	_close_arena()
 	erm.resume_run()
 	erm.choose_weapon(&"Fan")
 	erm.choose_augment(0)
@@ -599,8 +622,10 @@ func t_title_entry() -> void:
 	title.open_endless()
 	check(overlay.continue_button.text == "Tiếp tục run (GĐ 1-2)", "nhãn Tiếp tục theo run đang lưu (GĐ 1-2)")
 	overlay.continue_button.pressed.emit()
-	await process_frame
-	check(erm.has_saved_run() and erm.round_index == 2 and erm.has_weapon(&"Fan"), "Tiếp tục run nạp đúng bản lưu")
+	await _await_arena()
+	check(erm.has_saved_run() and erm.round_index == 2 and erm.has_weapon(&"Fan") and _arena_opened,
+		"Tiếp tục run nạp đúng bản lưu và vào Đấu trường")
+	_close_arena()
 	check(not title.get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
 		"không kẹt pause / chuột ở Menu")
 	title._unhandled_input(esc)
