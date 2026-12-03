@@ -29,6 +29,7 @@ const ARMOR_BLOCK := 0.7
 const ECHO_DEFENSIVE_ITEMS: Array[String] = ["badge_endurance", "vampiric_blade", "phoenix_heart"]
 const ECHO_TRANSFER_RATIO := 0.5
 const ECHO_SQUAD_SCRIPT := preload("res://entities/endless/endless_echo_squad.gd")
+const Vfx := preload("res://entities/endless/endless_vfx_helper.gd")
 
 ## Foxy3D (untyped để không phụ thuộc global class cache khi chạy CLI).
 var foxy = null
@@ -94,7 +95,6 @@ func setup(p_foxy: Node, p_run: Node) -> void:
 	foxy.combat_modifier = self
 	if run != null and "combat_modifier" in run:
 		run.combat_modifier = self
-	_attached = true
 	var allowed: Array[StringName] = []
 	for w in _run_get("unlocked_weapons", []):
 		allowed.append(StringName(w))
@@ -104,8 +104,7 @@ func setup(p_foxy: Node, p_run: Node) -> void:
 	var cw0 := StringName(String(_run_get("current_weapon", "")))
 	if cw0 != &"" and cw0 != foxy.current_weapon:
 		foxy.switch_weapon(cw0)
-	_attached = false
-	refresh_stats()  # tính item_max_hp trước khi đặt máu
+	refresh_stats()  # tính item_max_hp trước khi đặt máu (chưa _attached: không ghi lên Foxy giữa lúc _ready)
 	_attached = true
 	var health = foxy.health_node
 	if health != null:
@@ -130,6 +129,8 @@ func _setup_echo_squad() -> void:
 	echo_squad.name = "EchoSquad"
 	add_child(echo_squad)
 	echo_squad.call("setup", self, foxy)
+	if get_node_or_null("ShieldRing") == null:
+		Vfx.attach_shield_ring(self, foxy)
 
 
 ## Tháo modifier: trả thông số gốc cho Foxy (dùng khi rời run giữa scene / test).
@@ -518,6 +519,7 @@ func on_fatal_damage_check() -> bool:
 	var health = foxy.health_node
 	var heal_amt := ceili(float(health.max_hp) * item_effect("phoenix_heart", "heal_ratio"))
 	health.heal(heal_amt)
+	Vfx.phoenix_burst(foxy, foxy.global_position)
 	for e in _enemies_near(foxy.global_position, 4.0):
 		var away: Vector3 = e.global_position - foxy.global_position
 		away.y = 0.0
@@ -643,18 +645,22 @@ func on_hit_enemy(target: Node, damage_dealt: float, is_crit: bool, is_basic: bo
 				if e == target or n >= int(_static_param("lightning_gauntlet", "targets", 2.0)):
 					continue
 				_deal_proc(e, item_effect("lightning_gauntlet", "proc_atk") * proc_atk())
+				Vfx.proc_fx(foxy, e.global_position, &"lightning")
 				n += 1
 	if has_item("fire_ring"):
 		_burns[target.get_instance_id()] = {"node": target, "t": _static_param("fire_ring", "duration", 3.0),
 			"dps": item_effect("fire_ring", "proc_atk_per_sec") * proc_atk(), "acc": 0.0}
+		Vfx.proc_fx(foxy, target.global_position, &"fire")
 	if has_item("frost_shard") and target is Node3D:
 		foxy.apply_enemy_slow(target, _static_param("frost_shard", "duration", 2.0),
 			1.0 - clampf(item_effect("frost_shard", "slow"), 0.0, 0.9))
+		Vfx.proc_fx(foxy, (target as Node3D).global_position, &"frost")
 	if is_crit:
 		if has_item("storm_eye"):
 			for e in _enemies_near(target.global_position, 2.5):
 				if e != target:
 					_deal_proc(e, item_effect("storm_eye", "proc_atk") * proc_atk())
+					Vfx.proc_fx(foxy, e.global_position, &"lightning")
 		if has_augment("chain_crit"):
 			foxy.add_passive(int(augment_param("chain_crit", "passive_on_crit", 1.0)))
 			foxy._stamina_regen_delay_timer = maxf(foxy._stamina_regen_delay_timer - augment_param("chain_crit", "stamina_delay_cut", 0.2), 0.0)
@@ -877,6 +883,7 @@ func _on_ultimate_finished() -> void:
 			foxy.spawn_fan_tornado(6.5)
 		&"Hammer":
 			_lava.append({"pos": foxy.global_position, "t": 5.0, "acc": 0.0})
+			Vfx.lava_zone(foxy, foxy.global_position, 3.5, 5.0)
 
 
 ## Kiếm Mốc 4: Hold tạo thêm 1 nhát chém nổ chéo trước mặt.
@@ -884,6 +891,7 @@ func _sword_cross_slash() -> void:
 	if foxy == null or not is_instance_valid(foxy):
 		return
 	var center: Vector3 = foxy.global_position + foxy.forward() * 1.6
+	Vfx.cross_slash(foxy, center, foxy.forward())
 	for e in _enemies_near(center, 2.6):
 		_deal_proc(e, float(foxy.sword_damage) * 1.5 * atk_mult)
 

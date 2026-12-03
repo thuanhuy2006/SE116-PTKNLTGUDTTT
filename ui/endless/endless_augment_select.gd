@@ -58,5 +58,6 @@ func _on_pick(i: int) -> void:
 	var id := String(choices[i])
 	if not bool(run.call("choose_augment", i)):
 		return
+	load("res://entities/endless/endless_vfx_helper.gd").sfx(&"augment")
 	close()
 	augment_chosen.emit(id)

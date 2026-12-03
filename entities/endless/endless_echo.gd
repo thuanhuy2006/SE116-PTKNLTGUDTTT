@@ -17,6 +17,7 @@ const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
 const HOLOGRAM_SHADER := preload("res://assets/shaders/endless_echo_hologram.gdshader")
 const FOXY_MODEL := "res://assets/models/foxy/Foxy.glb"
+const Vfx := preload("res://entities/endless/endless_vfx_helper.gd")
 
 const MODEL_SCALE := 0.78
 const HOVER := 0.35
@@ -315,12 +316,15 @@ func _on_hit_effects(target: Node) -> void:
 					if e == target or n >= 2:
 						continue
 					mod.deal_proc(e, item_param("lightning_gauntlet", "proc_atk") * float(mod.proc_atk()))
+					Vfx.proc_fx(self, (e as Node3D).global_position, &"lightning")
 					n += 1
 		"fire_ring":
 			mod.apply_burn(target, item_param("fire_ring", "proc_atk_per_sec") * float(mod.proc_atk()), 3.0)
+			Vfx.proc_fx(self, (target as Node3D).global_position, &"fire")
 		"frost_shard":
 			if target is Node3D and foxy.has_method("apply_enemy_slow"):
 				foxy.apply_enemy_slow(target, 2.0, 1.0 - clampf(item_param("frost_shard", "slow"), 0.0, 0.9))
+				Vfx.proc_fx(self, (target as Node3D).global_position, &"frost")
 		"storm_eye":
 			if last_crit:
 				for e in enemies_near((target as Node3D).global_position, 2.5):

@@ -107,6 +107,7 @@ static func revive_player(player: Node) -> void:
 			player.call("apply_enemy_displacement", e, dir * REVIVE_PUSH_SPEED + Vector3.UP * 3.0, 0.6)
 	if player.has_method("trigger_screen_shake"):
 		player.call("trigger_screen_shake", 0.2, 0.3)
+	load("res://entities/endless/endless_vfx_helper.gd").revive_shockwave(player, center, REVIVE_PUSH_RADIUS + 1.0)
 
 
 ## Kết thúc Run: ghi Kỷ lục, xóa bản lưu run, mở Tổng kết.
