@@ -231,6 +231,8 @@ class PoisonPuddle:
 				continue
 			if pn.has_method("apply_player_slow"):
 				pn.call("apply_player_slow", slow_mult, 0.3)
+			if pn.has_method("trigger_poison_screen_effect"):
+				pn.call("trigger_poison_screen_effect", 0.55)
 			if _tick_t <= 0.0:
 				var h := pn.get_node_or_null("Health")
 				if h:

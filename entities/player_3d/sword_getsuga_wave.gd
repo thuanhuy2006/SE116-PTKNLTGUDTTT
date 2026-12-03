@@ -241,6 +241,10 @@ func _hit_enemy_target(target: Node3D) -> void:
 		var hit_from: Vector3 = (shooter as Node3D).global_position if (shooter is Node3D and is_instance_valid(shooter)) else global_position
 		target.call("on_tail_hit", hit_from, false)
 	_spawn_slash_hit_flash(target.global_position + Vector3(0.0, 1.0, 0.0))
+	if shooter != null and is_instance_valid(shooter) and "combat_vfx" in shooter:
+		var cv = shooter.get("combat_vfx")
+		if cv != null and is_instance_valid(cv):
+			cv.on_player_attack_hit(target, true)
 
 
 func _try_hit_node(node: Node) -> void:
