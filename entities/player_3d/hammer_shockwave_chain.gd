@@ -397,3 +397,7 @@ func _apply_explosion_hit_and_pushback(center: Vector3, radius_k: float, eruptio
 			enemy.call("take_damage", damage_per_explosion)
 			caster.apply_enemy_displacement(enemy, vel, 0.55)
 		caster.apply_enemy_slow(enemy)
+		if "combat_vfx" in caster:
+			var cv = caster.get("combat_vfx")
+			if cv != null and is_instance_valid(cv):
+				cv.on_player_attack_hit(enemy, true)
