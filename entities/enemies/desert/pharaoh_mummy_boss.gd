@@ -1404,6 +1404,7 @@ func _break_shield_and_advance_phase(stage_num: int) -> void:
 	phase_changed.emit(boss_stage, boss_phase)
 	if get_parent() != null:
 		BOSS_VFX.spawn_slam_or_nova_impact(get_parent(), global_position, 4.2, stage_num == 2, false)
+	Sfx.play_3d(&"armor_break", global_position, 1.0, 0.04)
 	shake_camera(0.24)
 	flash(Color(0.55, 0.96, 1.0), 0.28)
 	_set_state(State.STUN)
@@ -1447,6 +1448,7 @@ func _start_stage2_transformation() -> void:
 	flash(Color(1.0, 0.86, 0.30), 0.45 * ts)
 	if get_parent() != null:
 		BOSS_VFX.spawn_blink_vortex(get_parent(), global_position, true)
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 1.05)
 	shake_camera(0.26)
 
 	await get_tree().create_timer(1.2 * ts).timeout
@@ -1468,6 +1470,7 @@ func _start_stage2_transformation() -> void:
 	_apply_stage_visuals(2)
 	if get_parent() != null:
 		BOSS_VFX.spawn_slam_or_nova_impact(get_parent(), global_position, 5.5, true, false)
+	Sfx.play_3d(&"sword_storm_explode", global_position, 1.0, 0.04, 0.85)
 	shake_camera(0.28)
 	stage_changed.emit(2, max_hp)
 	phase_changed.emit(2, 1)
@@ -1718,6 +1721,7 @@ func _attack_update(delta: float) -> Vector3:
 				try_hit_player(6.0, s1_slam_damage)
 				var host: Node = get_parent() if get_parent() != null else self
 				BOSS_VFX.spawn_slam_or_nova_impact(host, global_position, 6.0, false, false)
+				Sfx.play_3d(&"hammer_slam", global_position, 1.0, 0.05, 0.80)
 				shake_camera(0.22)
 			if _state_time >= _skill_done_time:
 				_finish_skill()
@@ -1778,6 +1782,7 @@ func _attack_update(delta: float) -> Vector3:
 				try_hit_player(6.5, s2_nova_damage)
 				var host: Node = get_parent() if get_parent() != null else self
 				BOSS_VFX.spawn_slam_or_nova_impact(host, global_position, 6.5, true, false)
+				Sfx.play_3d(&"sword_storm_explode", global_position, 0.8, 0.05, 0.90)
 				shake_camera(0.26)
 				if boss_phase >= 2:
 					_outer_nova_ring_pending = true
@@ -1843,6 +1848,7 @@ func _tick_outer_nova(delta: float) -> void:
 					hurt_player(s2_nova_damage)
 		var host: Node = get_parent() if get_parent() != null else self
 		BOSS_VFX.spawn_slam_or_nova_impact(host, _outer_nova_center, 11.5, true, true)
+		Sfx.play_3d(&"sword_storm_explode", _outer_nova_center, 1.0, 0.05, 0.82)
 		shake_camera(0.24)
 
 
@@ -1855,6 +1861,7 @@ func _spawn_sand_wave_fan(count: int, spread_deg: float, speed_v: float, max_dis
 		base_dir = forward()
 	var step_rad := deg_to_rad(spread_deg / float(maxi(count - 1, 1))) if count > 1 else 0.0
 	var start_rad := -deg_to_rad(spread_deg * 0.5) if count > 1 else 0.0
+	Sfx.play_3d(&"fan_wind_wave", global_position, 0.5, 0.06, 0.95 if is_solar else 0.82)
 
 	for i in range(count):
 		var dir := base_dir.rotated(Vector3.UP, start_rad + step_rad * float(i)).normalized()
@@ -1996,6 +2003,7 @@ func _spawn_delayed_pillar(pos: Vector3, radius: float, delay: float, dmg_v: int
 				rel.y = 0.0
 				if rel.length() <= radius:
 					hurt_player(dmg_v)
+		Sfx.play_3d(&"hammer_shockwave", pos, 0.5, 0.07, 1.0 if is_solar else 0.85)
 		shake_camera(0.14)
 	var marker := BOSS_VFX.spawn_erupting_pillar_vfx(host, pos, radius, delay, is_solar, on_erupt)
 	_register_fx(marker)
@@ -2087,6 +2095,7 @@ func anim_for_state(speed: float) -> StringName:
 
 func _purify_model(_hit_dir: Vector3) -> void:
 	_cleanup_all_summons()
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.76)
 	if _aura_ground_ring != null:
 		_aura_ground_ring.visible = false
 	if _ki_aura_mesh != null:

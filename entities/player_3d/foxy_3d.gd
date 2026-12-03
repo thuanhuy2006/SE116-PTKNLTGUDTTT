@@ -1571,7 +1571,7 @@ func spawn_fan_wind_wave(
 	wave.global_position = start_pos
 	wave.rotation.y = atan2(fwd.x, fwd.z)
 	wave._sweep_enemies_along_path(fwd, 0.0)
-	Sfx.play(&"fan_wind_wave", -1.0 if is_heavy_gust else -4.0, 0.07)
+	Sfx.play(&"fan_wind_wave", -1.0 if is_heavy_gust else -2.5, 0.07)
 	return wave
 
 

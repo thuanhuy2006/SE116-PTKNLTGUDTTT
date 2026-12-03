@@ -136,6 +136,7 @@ func awaken_visual_step(emerge_pos: Vector3, step_out_pos: Vector3, time_scale: 
 	if anim != null and anim.has_animation(&"Alert"):
 		anim.play(&"Alert", 0.08)
 	_burst(Color(0.95, 0.75, 0.35), 14)
+	Sfx.play_3d(&"boss_roar", global_position, 0.8, 0.04, 0.85)
 	shake_camera(0.18)
 
 
@@ -165,6 +166,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 			_phase_aura.light_energy = 2.6
 		flash(Color(1.0, 0.38, 0.14), 0.35)
 		play_once(&"Alert", 0.45)
+		Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.84)
 		phase_changed.emit(2)
 		get_tree().call_group("hud", "flash_message", "Vệ Thần Sa Thạch nổi giận — Giai đoạn 2!", 2.2)
 
@@ -226,6 +228,7 @@ func _attack_update(delta: float) -> Vector3:
 			if not _slam_dealt and try_hit_player(2.3, damage):
 				_slam_dealt = true
 			if is_on_wall() and _state_time > 0.12:
+				Sfx.play_3d(&"hammer_slam", global_position, 0.8, 0.06, 0.80)
 				_set_state(State.STUN)
 				return Vector3.ZERO
 			return step_v
@@ -237,6 +240,7 @@ func _attack_update(delta: float) -> Vector3:
 	if not _slam_dealt and _state_time >= 0.20:
 		_slam_dealt = true
 		_spawn_slam_wave()
+		Sfx.play_3d(&"hammer_knockup_slam", global_position, 1.0, 0.05, 0.78)
 		try_hit_player(_aoe_radius(), damage)
 		shake_camera(0.24)
 	if _state_time >= attack_anim_time():
