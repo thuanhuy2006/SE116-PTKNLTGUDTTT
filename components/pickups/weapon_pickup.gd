@@ -17,6 +17,8 @@ signal picked
 @export var glow := Color(0.55, 1.0, 0.75)
 ## false: không dựng bệ rễ (vũ khí trồi lên từ chỗ khác, ví dụ trong quan tài Pharaoh) – chỉ giữ cột sáng + vòng sáng
 @export var show_pedestal := true
+## false: Foxy chạm vào không tự nhặt – nơi khác gọi `give_to(foxy)` (vd Sylph trao Quạt sau boss Rừng)
+@export var auto_collect := true
 
 var taken := false
 var _pivot: Node3D
@@ -45,7 +47,8 @@ func _ready() -> void:
 	cs.position.y = 1.5
 	add_child(cs)
 	_build()
-	body_entered.connect(_on_body)
+	if auto_collect:
+		body_entered.connect(_on_body)
 	# bệ rễ trồi lên
 	_base.position.y = -2.2
 	var tw := create_tween()
@@ -61,6 +64,11 @@ func _process(delta: float) -> void:
 		_pivot.position.y = 2.1 + sin(_t * 2.2) * 0.15
 	if _light and not taken:
 		_light.light_energy = 2.2 + 0.5 * sin(_t * 3.0)
+
+
+## Trao vũ khí cho Foxy (bay vào tay) – dùng khi `auto_collect` tắt
+func give_to(b: Node3D) -> void:
+	_on_body(b)
 
 
 func _on_body(b: Node3D) -> void:

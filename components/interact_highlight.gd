@@ -9,6 +9,11 @@ extends Node
 ##   - `highlight_point(from) -> Vector3`: điểm đo khoảng cách (vật dài / treo cao)
 ## Không có `can_highlight()` thì tự đoán theo biến thường gặp: `_done`, `is_cut`, `is_open` = true → bỏ qua.
 ## Bỏ qua quái, sóc (đã có mũi tên / hành vi riêng) và mesh tên bắt đầu bằng Halo / Icon.
+##
+## Viền nền (12/2026 – góp ý playtest "màu vật tương tác chìm trong nền cỏ / cây"): vật còn tương tác được trong
+## `ambient_radius` LUÔN có viền xanh lơ mảnh + phủ nhẹ (tham số shader `ambient`) để tách khỏi nền ngay từ xa – không
+## thêm biểu tượng nổi. Vào tầm `radius` thì sáng đậm, nhấp nháy như cũ (`strength`).
+## Vật có thể tắt viền nền bằng `show_ambient() -> bool`; vật không có script riêng (bia trò bắn bia) không có viền nền.
 
 const SHADER := preload("res://assets/shaders/interact_highlight.gdshader")
 const GRASS_WIND := "res://assets/shaders/grass_wind.gdshader"
@@ -19,8 +24,11 @@ const GRASS_WIND := "res://assets/shaders/grass_wind.gdshader"
 @export var fade_speed := 5.0
 ## Màu xanh lơ – nổi trên nền cỏ xanh / lá vàng / đất nâu (vàng cũ bị lẫn với nền)
 @export var glow_color := Color(0.1, 0.9, 1.0)
+## Tầm hiện viền nền (m) – 0 = tắt
+@export var ambient_radius := 26.0
 
-## node → { "s": độ sáng hiện tại, "on": đang trong tầm, "mats": [[mesh, material, overlay cũ], ...] }
+## node → { "s": độ sáng gần, "a": độ viền nền, "on": đang trong tầm gần, "amb": trong tầm viền nền,
+##          "mats": [[mesh, material, overlay cũ], ...] }
 var _items := {}
 var _scan_t := 0.0
 var _player: Node3D
@@ -51,10 +59,12 @@ func _process(delta: float) -> void:
 		var it: Dictionary = _items[n]
 		var target := 1.0 if it.on else 0.0
 		it.s = move_toward(it.s, target, fade_speed * delta)
+		it.a = move_toward(it.a, 1.0 if it.amb else 0.0, delta * 2.0)
 		for e: Array in it.mats:
 			if is_instance_valid(e[0]):
 				(e[1] as ShaderMaterial).set_shader_parameter("strength", it.s)
-		if it.s <= 0.0 and not it.on:
+				(e[1] as ShaderMaterial).set_shader_parameter("ambient", it.a)
+		if it.s <= 0.0 and not it.on and it.a <= 0.0 and not it.amb:
 			_release(n, it)
 			_items.erase(n)
 
@@ -68,8 +78,12 @@ func _scan() -> void:
 			_items.erase(n)
 			continue
 		_items[n].on = false
-	for n in get_tree().get_nodes_in_group("tail_hittable") + get_tree().get_nodes_in_group("highlightable"):
-		if not _eligible(n, from):
+		_items[n].amb = false
+	var all: Array = get_tree().get_nodes_in_group("tail_hittable") + get_tree().get_nodes_in_group("highlightable")
+	for n in all:
+		var near := _eligible(n, from)
+		var amb := ambient_radius > 0.0 and _ambient_ok(n) and _eligible(n, from, ambient_radius, max_height_diff * 2.5)
+		if not near and not amb:
 			continue
 		if _items.has(n):
 			# Vật đổi model (ví dụ dây leo nở hoa) → gắn lại lớp sáng cho mesh mới
@@ -82,11 +96,22 @@ func _scan() -> void:
 				_release(n, _items[n])
 				_items[n].mats = _apply(n)
 		else:
-			_items[n] = {"s": 0.0, "on": true, "mats": _apply(n)}
-		_items[n].on = true
+			_items[n] = {"s": 0.0, "a": 0.0, "on": false, "amb": false, "mats": _apply(n)}
+		_items[n].on = near
+		_items[n].amb = amb
 
 
-func _eligible(n: Variant, from: Vector3) -> bool:
+## Viền nền: chỉ cho vật có script riêng (bỏ bia trò bắn bia…) và không tự tắt bằng show_ambient()
+func _ambient_ok(n: Variant) -> bool:
+	if not is_instance_valid(n) or not (n is Node):
+		return false
+	var sc: Script = (n as Node).get_script()
+	if sc == null or sc.resource_path == "":
+		return false
+	return not ((n as Node).has_method("show_ambient") and not bool((n as Node).call("show_ambient")))
+
+
+func _eligible(n: Variant, from: Vector3, r := -1.0, dy := -1.0) -> bool:
 	if not is_instance_valid(n) or not (n is Node3D):
 		return false
 	var node := n as Node3D
@@ -102,9 +127,9 @@ func _eligible(n: Variant, from: Vector3) -> bool:
 			if node.get(prop) == true:
 				return false
 	var p: Vector3 = node.call("highlight_point", from) if node.has_method("highlight_point") else node.global_position
-	if absf(p.y - from.y) > max_height_diff:
+	if absf(p.y - from.y) > (max_height_diff if dy < 0.0 else dy):
 		return false
-	return Vector2(p.x - from.x, p.z - from.z).length() <= radius
+	return Vector2(p.x - from.x, p.z - from.z).length() <= (radius if r < 0.0 else r)
 
 
 func _apply(n: Variant) -> Array:
@@ -178,3 +203,4 @@ func aim_candidates() -> Array:
 			var p: Vector3 = n.call("highlight_point", from) if n.has_method("highlight_point") else (n as Node3D).global_position
 			out.append([n, p])
 	return out
+

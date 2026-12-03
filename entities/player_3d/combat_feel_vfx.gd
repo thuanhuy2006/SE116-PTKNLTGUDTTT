@@ -77,6 +77,14 @@ func _exit_tree() -> void:
 	_end_hitstop(true)
 
 
+## Game bị dừng (mở khung thoại / menu) ngay lúc đang khựng → kết thúc khựng luôn, trả time_scale về 1.
+## Không thì node này đứng yên theo game, Engine.time_scale kẹt ở ~0,08 suốt lúc dừng – khung thoại hiện / gõ chữ
+## chậm ~12 lần (vd đòn kết liễu boss mở thoại cốt truyện ngay khung đó).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and _hitstop_owns_timescale:
+		_end_hitstop(true)
+
+
 func _setup_screen_overlay() -> void:
 	if not enable_screen_effects:
 		return

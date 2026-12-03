@@ -254,9 +254,17 @@ func _add_flow_mat(params: Dictionary, base_alpha_val: float) -> ShaderMaterial:
 	return mat
 
 
+## Tiếng lốc (1,15 s) ngắn hơn lốc (`duration` 3 s) → phát lại nhỏ dần ở các mốc này khi lốc còn cuốn
+const WHOOSH_REPEAT := [1.1, 2.2]
+var _whoosh_i := 0
+
+
 func _physics_process(delta: float) -> void:
 	elapsed += delta
 	_tick_timer += delta
+	if _whoosh_i < WHOOSH_REPEAT.size() and elapsed >= float(WHOOSH_REPEAT[_whoosh_i]) and elapsed < duration - 0.3:
+		Sfx.play_3d(&"fan_tornado", global_position, -4.0 - 2.0 * float(_whoosh_i), 0.06, 0.95)
+		_whoosh_i += 1
 
 	var fwd := cast_forward
 	fwd.y = 0.0

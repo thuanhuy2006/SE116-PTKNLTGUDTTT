@@ -32,6 +32,9 @@ var _summoned := false
 
 
 func _init() -> void:
+	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
+	visual_scale = 1.2
+	infection = 1.0
 	display_name = "Bọ sừng huyết tinh"
 	model_path = "res://assets/models/enemies/forest/rhino_beetle/rhino_beetle.glb"
 	model_scale = 1.2

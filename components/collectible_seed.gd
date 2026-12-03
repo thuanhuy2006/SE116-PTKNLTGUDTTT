@@ -9,7 +9,17 @@ signal collected
 var _taken := false
 
 
+## Hạt mầm đã bỏ khỏi game (12/2026): hạt đặt sẵn trong các màn cũ (Sa mạc, Núi…) tự đổi thành gói nguyên liệu của
+## map (`AmberPickup` đặt sẵn – Sa mạc ra Ngọc sa thạch) cùng tên / chỗ → giữ phần thưởng của đấu trường, câu đố,
+## khu bí mật; đã nhặt (cờ đã dọn trong save cùng đường dẫn node) thì không hiện lại. `as_material` false = hạt cũ.
+@export var as_material := true
+@export var material_amount := 8
+
+
 func _ready() -> void:
+	if as_material:
+		_swap_to_material.call_deferred()
+		return
 	add_to_group("seed")
 	collision_layer = 0
 	collision_mask = 0xFFFF
@@ -21,7 +31,24 @@ func _ready() -> void:
 	body_entered.connect(_on_body)
 
 
+func _swap_to_material() -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	var nm := name
+	var xf := transform
+	name = "%s_seed_old" % nm
+	var a := AmberPickup.new()
+	a.amount = material_amount
+	a.name = nm
+	a.transform = xf
+	parent.add_child(a)
+	queue_free()
+
+
 func _process(delta: float) -> void:
+	if as_material:
+		return
 	var v := get_node_or_null("Visual")
 	if v:
 		v.rotation.y += delta * 2.0

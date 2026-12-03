@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d36o6ctmwi8bs"
-path="res://.godot/imported/tex_bridge_log.png-353edc55b34ffe0d582fbad4fb1a3dab.ctex"
+path.s3tc="res://.godot/imported/tex_bridge_log.png-353edc55b34ffe0d582fbad4fb1a3dab.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_log_bridge/tex_bridge_log.png"
-dest_files=["res://.godot/imported/tex_bridge_log.png-353edc55b34ffe0d582fbad4fb1a3dab.ctex"]
+dest_files=["res://.godot/imported/tex_bridge_log.png-353edc55b34ffe0d582fbad4fb1a3dab.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -11,7 +11,7 @@ signal cut(flower: Node3D)
 
 @export var hits := 3
 @export var closing := false
-@export var close_time := 1.0
+@export var close_time := 0.6
 @export var height := 3.2
 ## Mới mọc: khép kín nụ, chém không đứt (nảy tia lửa) tới lần bắn hạt đầu tiên – không cho chém hoa trong lúc boss
 ## còn đang gầm / chờ trước loạt hạt đầu

@@ -242,18 +242,23 @@ func _run() -> void:
 	call_group("hud", "add_amber", 3, 17)
 	check(not amber.visible and amber.text == "Hổ phách rừng: 17",
 		"add_amber(3, 17) → counter (ẩn) vẫn cập nhật tổng 17 (thực tế \"%s\")" % amber.text)
-	check(banner.text == "+3 Hổ phách rừng" and banner.modulate.a >= 0.99,
-		"add_amber(3, 17) → banner flash '+3 Hổ phách rừng' alpha đầy (thực tế \"%s\" alpha %.3f)"
-			% [banner.text, banner.modulate.a])
-	await frames(90)
-	check(banner.modulate.a == 0.0, "90 khung (1.5 s): banner 1.2 s mờ xong hẳn (thực tế %.3f)" % banner.modulate.a)
+	# 12/2026: nhặt đồ không còn flash ở banner – đi vào HudFeedback (icon bay vào túi + dòng "+N" cạnh túi)
+	await frames(2)
+	var fx: Variant = host.get("_fx")
+	check(fx is HudFeedback and is_instance_valid(fx), "host tạo HudFeedback lúc bind")
+	if fx is HudFeedback:
+		var feed: Dictionary = (fx as HudFeedback).get("_feed")
+		check(feed.has("amber") and int(feed["amber"]["amount"]) == 3
+			and (feed["amber"]["label"] as Label).text == "+3 Hổ phách rừng · 17",
+			"add_amber(3, 17) → dòng nhặt đồ '+3 Hổ phách rừng · 17' cạnh túi đồ")
+	check(not banner.text.begins_with("+3"), "add_amber KHÔNG còn flash banner (thực tế \"%s\")" % banner.text)
 	call_group("hud", "add_amber", 0, 17)
 	check(not amber.visible and amber.text == "Hổ phách rừng: 17",
 		"add_amber(0, 17) → counter (ẩn) VẪN cập nhật tổng 17 (resync region-travel)")
 	await frames(2)
-	check(banner.text == "+3 Hổ phách rừng" and banner.modulate.a == 0.0,
-		"add_amber(0, 17) → KHÔNG flash: banner giữ text cũ, alpha vẫn 0 (thực tế \"%s\" alpha %.3f)"
-			% [banner.text, banner.modulate.a])
+	if fx is HudFeedback:
+		var feed2: Dictionary = (fx as HudFeedback).get("_feed")
+		check(int(feed2["amber"]["amount"]) == 3, "add_amber(0, 17) → KHÔNG cộng thêm vào dòng nhặt đồ")
 
 	print("[10] boss shield: call_group set_boss_shield → gauge boss đổi/khôi phục màu")
 	var boss_bar := hud.get_node("BossBar") as Control

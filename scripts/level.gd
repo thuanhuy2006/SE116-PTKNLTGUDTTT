@@ -33,6 +33,13 @@ var respawn_position := Vector3.ZERO
 const RESUME_GROUP := "resume_checkpoint"
 var is_respawning := false
 ## Chết (hết máu) khi đang chơi thật: chờ hoạt ảnh gục ngã bấy nhiêu giây → màn tối + chữ → về Menu chính
+## Tối ưu theo khoảng cách (DistanceCuller): ẩn mesh nhỏ, mờ đèn, dừng hạt khi ở xa
+@export var distance_culling := true
+## Lưới an toàn (12/2026): Foxy ra ngoài vùng chơi (mặt phẳng XZ: x = position.x … end.x, z = position.y … end.y)
+## hoặc rơi thấp hơn `bounds_min_y` → về checkpoint như rơi vực. Rect2 rỗng = tắt.
+@export var play_bounds := Rect2()
+@export var bounds_min_y := -30.0
+var _bounds_t := 0.0
 @export var death_anim_time := 2.4
 ## Chế độ Vô Tận: EndlessBossBridge đặt true và tự xử lý Foxy hết máu (Hồi sinh bằng Vàng / Tổng kết Run) –
 ## Level không chạy luồng chết của Cốt truyện (về Menu / chơi lại map). Mặc định false (Cốt truyện giữ nguyên).
@@ -55,6 +62,11 @@ func _ready() -> void:
 		kz.player_fell.connect(_on_player_fell.bind(bool(kz.get("instant_respawn"))))
 	for goal in get_tree().get_nodes_in_group("level_goal"):
 		goal.reached.connect(_on_goal_reached)
+	# Ẩn vật / tắt đèn / dừng hạt ở xa (chỉ lúc chơi – xem components/distance_culler.gd)
+	if distance_culling and not Engine.is_editor_hint():
+		var dc: Node = preload("res://components/distance_culler.gd").new()
+		dc.name = "DistanceCuller"
+		add_child(dc)
 	var notes := get_node_or_null("EditorNotes")
 	if notes:
 		notes.visible = show_notes_in_game
@@ -287,3 +299,19 @@ func _on_goal_reached() -> void:
 			sm.call("set_value", "run", _amber_key(map_path()), null)
 	get_tree().call_group("hud", "flash_message", complete_message, 6.0)
 	level_completed.emit()
+
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint() or not is_instance_valid(player) or is_respawning:
+		return
+	_bounds_t -= delta
+	if _bounds_t > 0.0:
+		return
+	_bounds_t = 0.25
+	var p := player.global_position
+	var out := p.y < bounds_min_y
+	if play_bounds.has_area():
+		out = out or not play_bounds.has_point(Vector2(p.x, p.z))
+	if out:
+		_on_player_fell(player)

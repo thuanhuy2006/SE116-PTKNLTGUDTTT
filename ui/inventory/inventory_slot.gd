@@ -314,6 +314,25 @@ static func draw_material_artwork(canvas: CanvasItem, rect: Rect2, icon_type: St
 				canvas.draw_colored_polygon(fill, base_color if k != 1 else base_color.lightened(0.12))
 				canvas.draw_line(o + Vector2(0, -r * 0.4), o + Vector2(0, r * 0.45), accent_color, maxf(2.0, r * 0.06))
 
+		"book":
+			# Bí Kíp Hộ Vệ – sổ bìa da, gáy đậm, huy hiệu lá vàng, mép giấy kem
+			var cover := Rect2(c - Vector2(r * 0.72, r * 0.95), Vector2(r * 1.44, r * 1.9))
+			var pages := Rect2(cover.position + Vector2(r * 0.14, r * 0.1), cover.size)
+			canvas.draw_rect(pages, outline)
+			canvas.draw_rect(pages.grow(-r * 0.06), Color(0.9, 0.85, 0.74))
+			canvas.draw_rect(cover, outline)
+			canvas.draw_rect(cover.grow(-r * 0.07), base_color)
+			canvas.draw_rect(Rect2(cover.position + Vector2(r * 0.07, r * 0.07), Vector2(r * 0.24, cover.size.y - r * 0.14)), base_color.darkened(0.35))
+			var inner_r := cover.grow(-r * 0.22)
+			inner_r.position.x += r * 0.12
+			inner_r.size.x -= r * 0.12
+			canvas.draw_rect(inner_r, accent_color, false, maxf(1.5, r * 0.05))
+			var lc := inner_r.get_center()
+			var leaf := PackedVector2Array([lc + Vector2(0, -r * 0.42), lc + Vector2(r * 0.26, 0), lc + Vector2(0, r * 0.42), lc + Vector2(-r * 0.26, 0)])
+			canvas.draw_colored_polygon(leaf, accent_color)
+			canvas.draw_line(lc + Vector2(0, -r * 0.3), lc + Vector2(0, r * 0.36), base_color.darkened(0.3), maxf(1.5, r * 0.04))
+			canvas.draw_rect(Rect2(cover.position + Vector2(cover.size.x * 0.62, cover.size.y - r * 0.02), Vector2(r * 0.16, r * 0.26)), Color(0.62, 0.23, 0.18))
+
 		"wood":
 			# Gỗ Lõi Ngàn Năm
 			var log_rect := Rect2(c - Vector2(r * 0.85, r * 0.58), Vector2(r * 1.70, r * 1.16))
