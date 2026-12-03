@@ -33,6 +33,10 @@ signal boss_defeated
 ## khung thoại trước khi trao (data/dialogue/<map>.json)
 @export var gift_line := "forest.sylph_gift"
 @export var defeat_text := "Elderroot đã bị đánh bại! Sinh khí của khu rừng đang trở về."
+## Tái đấu (đã có vũ khí thưởng – cờ `reward_save_key` – từ lần hạ boss trước, vd chơi lại màn): không cốt truyện, không
+## trao vũ khí, không Lõi Sự sống – chỉ tiêu đề `rematch_text`, rơi `rematch_amber` nguyên liệu và mở Cổng Rễ (đích)
+@export var rematch_text := "Đã đánh bại Elderroot!"
+@export var rematch_amber := 20
 
 var weapon_pickup: WeaponPickup
 
@@ -102,7 +106,8 @@ func _on_defeated() -> void:
 	done = true
 	boss_defeated.emit()
 	var bpos := (_boss as Node3D).global_position
-	get_tree().call_group("hud", "flash_message", defeat_text, 4.0)
+	var rematch := reward_weapon != &"" and reward_save_key != "" and WeaponPickup.has_weapon(reward_save_key)
+	get_tree().call_group("hud", "flash_message", rematch_text if rematch else defeat_text, 4.0)
 	# vệt tím ngoài hành tinh tan dần
 	var c := get_node_or_null(corruption) as Node3D
 	if c:
@@ -117,6 +122,16 @@ func _on_defeated() -> void:
 	var pl := get_tree().get_first_node_in_group("player")
 	if pl and pl.has_method("set_camera_zoom"):
 		pl.call("set_camera_zoom", 1.0, 1.0)
+	if rematch:
+		if _boss.has_signal("vanished"):
+			await _boss.vanished
+		bpos = (_boss as Node3D).global_position
+		if pl is Node3D:
+			var dq := Vector2(bpos.x - (pl as Node3D).global_position.x, bpos.z - (pl as Node3D).global_position.z)
+			if dq.length() < 3.0:
+				bpos += Vector3(0, 0, -3.5)
+		_finish_rematch(bpos)
+		return
 	if reward_weapon != &"":
 		if _boss.has_signal("vanished"):
 			await _boss.vanished
@@ -142,6 +157,63 @@ func _on_defeated() -> void:
 		# Foxy đang đứng chỗ bệ vũ khí → Lõi Sự sống hiện lùi về phía bắc, không chạm đích ngay
 		bpos += Vector3(0, 0, -3.5)
 	_finish_reward(bpos)
+
+
+## Tái đấu: nguyên liệu văng ra + Cổng Rễ (vòng xoáy lá dưới đất + cột sáng) ở chỗ boss chìm = đích
+func _finish_rematch(bpos: Vector3) -> void:
+	if rematch_amber > 0:
+		AmberPickup.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), rematch_amber)
+	_spawn_exit(bpos)
+	var g2 := get_node_or_null(goal)
+	if g2:
+		(g2 as Node3D).global_position = bpos + Vector3.UP * 1.0
+		if g2.has_method("activate"):
+			g2.call("activate")
+
+
+func _spawn_exit(pos: Vector3) -> void:
+	var ex := Node3D.new()
+	ex.name = "RootExit"
+	get_parent().add_child(ex)
+	ex.global_position = pos
+	var ring := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(3.6, 3.6)
+	ring.mesh = pm
+	ring.material_override = WIND_VFX.create_ground_ring_material({
+		"color_core": Color(0.9, 1.0, 0.85, 1.0), "color_edge": Color(0.45, 0.95, 0.5, 1.0),
+		"alpha_strength": 0.85, "rot_speed": 1.6, "ring_radius": 0.86, "ring_width": 0.06,
+		"swirl_arms": 5.0, "swirl_twist": 5.0, "inward_scroll": 1.2, "inner_mist": 0.45})
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position.y = 0.06
+	ex.add_child(ring)
+	var col := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.9
+	cm.bottom_radius = 1.2
+	cm.height = 6.0
+	cm.cap_top = false
+	cm.cap_bottom = false
+	col.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.55, 1.0, 0.6, 0.18)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.emission_enabled = true
+	m.emission = Color(0.45, 1.0, 0.55)
+	col.material_override = m
+	col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	col.position.y = 3.0
+	ex.add_child(col)
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.55, 1.0, 0.6)
+	light.light_energy = 1.6
+	light.omni_range = 6.0
+	light.position.y = 1.0
+	ex.add_child(light)
+	ex.scale = Vector3.ONE * 0.1
+	ex.create_tween().tween_property(ex, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _finish_reward(bpos: Vector3) -> void:
@@ -173,6 +245,42 @@ func _spawn_core(pos: Vector3) -> void:
 	m.emission_energy_multiplier = 3.0
 	mi.material_override = m
 	core.add_child(mi)
+	# 2 vòng sáng quay chéo + vương miện lá: khác hẳn một viên hạt / bình máu
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(0.85, 1.0, 0.7)
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.emission_enabled = true
+	rm.emission = Color(0.7, 1.0, 0.6)
+	rm.emission_energy_multiplier = 2.0
+	for i in 2:
+		var piv := Node3D.new()
+		piv.rotation = Vector3(deg_to_rad(60.0 + 50.0 * i), deg_to_rad(40.0 * i), 0)
+		core.add_child(piv)
+		var r := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.92
+		tm.outer_radius = 1.0
+		tm.rings = 36
+		tm.ring_segments = 4
+		r.mesh = tm
+		r.material_override = rm
+		piv.add_child(r)
+		var st := piv.create_tween().set_loops()
+		st.tween_property(r, "rotation:y", TAU * (1.0 if i == 0 else -1.0), 3.0 + i).from(0.0)
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color(0.35, 0.85, 0.35)
+	lm.emission_enabled = true
+	lm.emission = Color(0.3, 0.8, 0.3)
+	for i in 5:
+		var leaf := MeshInstance3D.new()
+		var pm2 := PrismMesh.new()
+		pm2.size = Vector3(0.28, 0.6, 0.06)
+		leaf.mesh = pm2
+		leaf.material_override = lm
+		var a := TAU * float(i) / 5.0
+		leaf.position = Vector3(cos(a) * 0.3, 0.62, sin(a) * 0.3)
+		leaf.rotation = Vector3(sin(a) * 0.5, -a, -cos(a) * 0.5)
+		core.add_child(leaf)
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.5, 1.0, 0.6)
 	light.light_energy = 2.0
@@ -222,6 +330,8 @@ func _sylph_gift(pl: Node3D) -> void:
 		sp.follow(pl)
 	# gió của rừng tụ lại trước mặt Foxy (phía camera nhìn thấy)
 	var at := pl.global_position + Vector3(0, 0, -3.0)
+	Sfx.play(&"fan_tornado", 0.0, 0.03, 1.1)
+	Sfx.play(&"day_night_switch", -4.0, 0.02, 1.2)
 	if pl.has_method("set_camera_zoom"):
 		pl.call("set_camera_zoom", 0.75, 0.8)
 	await _gift_wind(at)

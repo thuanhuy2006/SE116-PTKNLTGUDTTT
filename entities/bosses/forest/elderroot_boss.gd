@@ -350,7 +350,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 		_shake(0.05)
 		Sfx.play_3d(&"hit_armor", global_position, 0.0, 0.06)
 		return
-	Sfx.play_3d(&"hit_enemy", global_position, 0.0, 0.08)
+	Sfx.play_3d(&"hit_enemy", global_position, 2.0, 0.08)
 	_hit_times.append(_clock)
 	var mult := stun_mult if state == State.STUN else (exposed_mult if state == State.EXPOSED else 1.0)
 	if state == State.EXPOSED:
@@ -582,7 +582,7 @@ func _claw_update(sp: float) -> void:
 			_hitstop(0.07)
 			_shake(0.18)
 			var hand := global_position + global_basis.z * (claw_range * 0.8)
-			Sfx.play_3d(&"hammer_swing", hand, 0.5, 0.06, 0.78)
+			Sfx.play_3d(&"hammer_swing", hand, 3.5, 0.06, 0.78)
 			_dust_ring(hand, 3.2, 0.35)
 			_dust_puff(hand, 14)
 			if _player:
@@ -760,7 +760,7 @@ func _update_lanes(delta: float) -> void:
 		var reach := minf((t - wt) * 30.0, root_length)
 		var done: float = L["erupted"]
 		if done <= 0.0 and reach > 0.0:
-			Sfx.play_3d(&"hammer_shockwave", origin + dir * 3.0, 0.5, 0.07, 0.82)
+			Sfx.play_3d(&"hammer_shockwave", origin + dir * 3.0, 3.5, 0.07, 0.82)
 		while done < reach:
 			done += 1.5
 			var p := origin + dir * done
@@ -1429,6 +1429,7 @@ func _start_exposed(time: float, stuck: bool) -> void:
 	# lõi ngực nhấp nháy sáng: "đánh vào đây"
 	_spark_at(_core_pos(), Color(0.85, 0.55, 1.0), 16)
 	_shake(0.12)
+	Sfx.play_3d(&"armor_break", _core_pos(), 1.0, 0.04, 0.8)
 	var dm := get_node_or_null("/root/DialogueManager")
 	if dm and exposed_line != "":
 		dm.call("start", exposed_line, false)
@@ -1496,6 +1497,7 @@ func _start_stomp() -> void:
 	var tw := _rig.create_tween()
 	tw.tween_property(_rig, "scale", Vector3(0.94, 1.1, 0.94), stomp_windup * 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_dust_puff(global_position, 6)
+	Sfx.play_3d(&"hammer_charge_tier", global_position, 1.0, 0.03, 0.6)
 
 
 func _stomp_update(sp: float) -> void:
@@ -1517,6 +1519,8 @@ func _stomp_update(sp: float) -> void:
 		_hitstop(0.06)
 		_shake(0.3)
 		_dust_ring(global_position, stomp_radius + 1.0, 0.45)
+		Sfx.play_3d(&"hammer_slam", global_position, 3.0, 0.04, 0.7)
+		Sfx.play_3d(&"hammer_shockwave", global_position, 2.0, 0.05, 0.75)
 		# hai vòng rễ đâm lên quanh thân rồi rút xuống
 		var L := {"spikes": []}
 		for ring in [[3.0, 9], [stomp_radius - 0.6, 14]]:
@@ -1616,7 +1620,7 @@ func _start_drain() -> void:
 	_model.position = Vector3.ZERO
 	_rig.scale = Vector3.ONE
 	_play("Skill3_EchoRoar")
-	Sfx.play_3d(&"boss_roar", global_position, 0.0, 0.04)
+	Sfx.play_3d(&"boss_roar", global_position, 3.0, 0.03, 0.85)
 	_shake(0.45)
 	_spark(Color(0.7, 0.3, 1.0), 40)
 	get_tree().call_group("hud", "flash_message", "HÚT SINH KHÍ! Elderroot rút cạn sức sống của Foxy", 2.6)
@@ -1693,6 +1697,9 @@ func _drain_update(delta: float) -> void:
 					h.emit_signal("changed", int(h.get("hp")), int(h.get("max_hp")))
 			if _player:
 				_spark_at(_player.global_position + Vector3.UP * 0.9, Color(1.0, 0.3, 0.6), 10 + int(14 * pk))
+				# tiếng hút rền: mỗi nhịp một tiếng tụ năng lượng trầm, nhịp sau to + trầm hơn
+				Sfx.play(&"gun_kameha_charge", -2.0 + 4.0 * pk, 0.02, 0.62 - 0.12 * pk)
+				Sfx.play(&"player_hurt", -4.0, 0.05, 0.8)
 			_shake(0.1 + 0.2 * pk)
 			_hitstop(0.04 + 0.04 * pk)
 			_vignette(Color(0.5, 0.0, 0.35), 0.7 + 0.25 * pk, 0.08)
@@ -1706,6 +1713,7 @@ func _drain_update(delta: float) -> void:
 			_player.call("set_camera_zoom", 0.5, 0.25)
 		_vignette(Color(0.1, 0.45, 0.4), 0.45, 0.4)
 		_sylph(drain_line)
+		Sfx.play(&"fan_swing", 0.0, 0.03, 0.7)
 		_wind_gather()
 	if ht >= drain_time + 0.5 and not _drain_burst:
 		_drain_burst = true
@@ -1735,6 +1743,7 @@ func _root_wave(r: float) -> void:
 			var tilt := Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3))
 			_drain_spikes.append(_spike_ex(p, sc, tilt, 0.4))
 	_dust_ring(c, r + 1.0, 0.4)
+	Sfx.play(&"hammer_shockwave", 1.0, 0.05, 0.7 + 0.04 * r / 3.0)
 	_shake(0.22)
 
 
@@ -1754,6 +1763,7 @@ func _root_cage() -> void:
 		s.basis = Basis(axis, deg_to_rad(18.0)) * s.basis
 		_drain_cage.append(s)
 	_dust_ring(c, 3.5, 0.35)
+	Sfx.play(&"hammer_knockup_slam", 0.0, 0.04, 0.8)
 	_dust_puff(c, 20)
 	_shake(0.35)
 	_hitstop(0.08)
@@ -1924,6 +1934,9 @@ func _wind_burst() -> void:
 	if _core_mat:
 		create_tween().tween_property(_core_mat, "emission_energy_multiplier", 2.6, 0.6)
 	_vignette(Color(0.75, 1.0, 0.9), 0.6, 0.05)
+	Sfx.play(&"fan_tornado", 3.0, 0.03, 0.9)
+	Sfx.play(&"fan_wind_wave", 2.0, 0.03, 0.8)
+	Sfx.play(&"armor_break", 0.0, 0.04, 0.7)
 	get_tree().create_timer(0.1).timeout.connect(func() -> void: _vignette_off(0.7))
 	if _player:
 		_player.set("cinematic_lock", false)

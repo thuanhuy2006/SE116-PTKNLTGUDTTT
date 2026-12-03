@@ -2,13 +2,13 @@
 
 importer="mp3"
 type="AudioStreamMP3"
-uid="uid://qpn88c7464nh"
-path="res://.godot/imported/open_chest.mp3-e1b68f473c3edff4d7c66375c7e08145.mp3str"
+uid="uid://c6u1lf1wwmveo"
+path="res://.godot/imported/open_chest.mp3-a0f1899e04dcdd2440c6256889ef7eab.mp3str"
 
 [deps]
 
-source_file="res://assets/audio/sfx/open_chest.mp3"
-dest_files=["res://.godot/imported/open_chest.mp3-e1b68f473c3edff4d7c66375c7e08145.mp3str"]
+source_file="res://assets/audio/SFX/open_chest.mp3"
+dest_files=["res://.godot/imported/open_chest.mp3-a0f1899e04dcdd2440c6256889ef7eab.mp3str"]
 
 [params]
 

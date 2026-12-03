@@ -77,7 +77,16 @@ func _init_materials() -> void:
 	var mat_crys_purp := _solid_mat("CrystalAmethyst", Color(0.70, 0.34, 0.98), 0.20, 0.1, Color(0.68, 0.28, 0.98), 1.7)
 	var mat_ore := _solid_mat("OreChunk", Color(0.35, 0.74, 0.94), 0.35, 0.0, Color(0.20, 0.68, 0.95), 0.9)
 
+	# Vật liệu GLB tên khác bảng (trước đây lọt qua → ảnh 1024² RGB nhúng thẳng vào .tscn, mỗi ảnh ~3–4 MB, trùng
+	# texture dùng chung trong assets/textures/mountain) – map về texture dùng chung, giữ màu / độ nhám cũ
+	var mat_citadel_iron := _tex_mat("CitadelIron", "cooled_basalt_albedo.png", Color(0.786, 0.809, 0.843), 0.72, 0.35)
+	var mat_citadel_stone := _tex_mat("CitadelStone", "stone_wall_albedo.png", Color(0.809, 0.798, 0.786), 0.86)
+	var mat_stone_wall := _tex_mat("StoneWall", "stone_wall_albedo.png", Color(0.936, 0.945, 0.973), 0.86)
+
 	_mats = {
+		"CitadelIron": mat_citadel_iron,
+		"CitadelStone": mat_citadel_stone,
+		"StoneWall": mat_stone_wall,
 		"RockSlab": mat_base_rock,
 		"SlateRock": mat_base_rock,
 		"WedgeRock": mat_base_rock,

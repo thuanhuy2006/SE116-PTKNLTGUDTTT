@@ -28,9 +28,7 @@
 		"forest.lore_watchtower": {"mode": "play", "pages": [
 			["foxy", "(Chữ khắc trên bia mòn hết rồi… nhưng vẫn đọc được.)"],
 			["foxy", "«Tháp Canh Gió – nơi các [b]Hộ Vệ[/b] đứng gác, thắp lửa báo bình yên cho Cổ thụ Mẹ mỗi đêm.»"],
-			["foxy", "«Ngày bầu trời nứt toạc, lửa trên tháp tắt. Người gác cuối cùng để lại lời dặn: hậu duệ Hộ Vệ sẽ trở về thắp lại.»"],
-			["sylph", "Hậu duệ Hộ Vệ… là cậu đó, Foxy! Hồi xưa tớ hay thổi gió cho ngọn lửa trên tháp này cháy thật to."],
-			["sylph", "Lấy lại Lõi Sự sống xong, mình quay lại thắp tháp nhé!"]
+			["foxy", "«Ngày bầu trời nứt toạc, lửa trên tháp tắt. Người gác cuối cùng để lại lời dặn: hậu duệ Hộ Vệ sẽ trở về thắp lại.»"]
 		]},
 		"forest.weapon_need_fan": {"mode": "toast", "seconds": 5.0, "pages": [
 			["sylph", "Đống lá này dày quá… phải có gió thật mạnh mới thổi bay được. Có Quạt rồi nhớ quay lại nha!"]
@@ -68,7 +66,7 @@
 			["squirrel", "Tớ gặm đứt bụi gai cửa hang rồi, vào đi!"]
 		]},
 		"forest.moon": {"mode": "play", "restore": 0.5, "pages": [
-			["sylph", "Rừng trăng… chỗ này ban ngày có dây leo chặng đường."],
+			["sylph", "Rừng trăng… chỗ này ban ngày có dây gai chặng đường."],
 			["sylph", "Hãy mượn sức mạnh của Đền Nhật Nguyệt. Bấm [b]Q[/b] để đổi ngày đêm."]
 		]},
 		"forest.moon_charged": {"mode": "toast", "pages": [
@@ -96,24 +94,20 @@
 		"forest.boss_shell": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [
 			["sylph", "Hắn khoác vỏ rồi! Chém đứt [b]3 bông hoa[/b] đang tiếp sức cho hắn!"]
 		]},
-		"forest.boss_down": {"mode": "play", "restore": 1.0, "pages": [
-			["sylph", "Hắn gục rồi!! Sinh khí hắn cướp của khu rừng đang chảy về kìa, Foxy!"],
-			["sylph", "Gió… gió về rồi! Tớ thấy sức mạnh của tớ trở lại hết rồi nè!!"]
+		"forest.boss_down": {"mode": "play", "once": false, "restore": 1.0, "pages": [
+			["sylph", "Hắn gục rồi!! Sinh khí hắn cướp của khu rừng đang chảy về!"]
 		]},
-		"forest.sylph_gift": {"mode": "play", "pages": [
-			["sylph", "Cảm ơn cậu nhiều lắm, Foxy. Không có cậu thì khu rừng này… và cả tớ nữa… chắc tiêu rồi."],
+		"forest.sylph_gift": {"mode": "play", "once": false, "pages": [
+			["sylph", "Cảm ơn cậu nhiều lắm, Foxy. Không có cậu thì khu rừng này đều tiêu rồi."],
 			["sylph", "Giờ tớ đủ sức rồi – để tớ gửi cậu một món quà nha. Gió ơi, tụ lại đây!"]
 		]},
-		"forest.fan_gift": {"mode": "play", "pages": [
-			["sylph", "Đó là [b]Quạt Gió[/b] – tớ gói gió của cả khu rừng vào đó cho cậu! Phím [b]2[/b], thổi bay mọi thứ chắn đường luôn!"],
-			["sylph", "Nhưng mà… lúc bị hút sức, tớ nghe tiếng chị [b]Destina[/b] ở sa mạc phía nam. Chị ấy cũng đang bị tấn công."],
-			["sylph", "Đi giúp chị ấy nha – tớ sẽ thổi gió tiễn cậu!"]
+		"forest.fan_gift": {"mode": "play", "once": false, "pages": [
+			["sylph", "Đó là [b]Quạt Gió[/b] – mang sức mạnh của gió mùa từ phương xa! Phím [b]2[/b], thổi bay mọi thứ chắn đường"],
+			["sylph", "Nhưng mà… thảm họa này vẫn chưa kết thúc. Chị [b]Destina[/b] bảo hộ sa mạc phía nam đang bị tấn công. Tớ có thể cảm nhận được chị ấy nhưng rất yếu!"],
+			["sylph", "Xin hãy giúp chị ấy! Mong ngọn gió sẽ đưa cậu đến nơi cần đến!"]
 		]},
 		"forest.hive_shake": {"mode": "toast", "pages": [
 			["sylph", "Tổ ong rung kìa… trong đó toàn ong, coi chừng!"]
-		]},
-		"forest.hive_break": {"mode": "toast", "pages": [
-			["sylph", "Nó đụng trúng tổ ong rồi! Ong bay ra kìa – coi chừng!"]
 		]},
 		"forest.roots_all": {"mode": "toast", "pages": [
 			["sylph", "Hết củ rễ rồi! Bụi gai đang héo dần kìa…"]
@@ -173,7 +167,6 @@
 		{"id": "forest.boss_down", "on": "flash", "match": "Elderroot đã bị đánh bại"},
 		{"id": "forest.fan_gift", "on": "flash", "match": "Nhận được Quạt Gió"},
 		{"id": "forest.hive_shake", "on": "flash", "match": "Tổ ong rung rinh"},
-		{"id": "forest.hive_break", "on": "flash", "match": "Tổ ong vỡ – bầy ong nổi giận"},
 		{"id": "forest.roots_all", "on": "flash", "match": "Đứt hết củ rễ"},
 		{"id": "forest.arena_clear", "on": "flash", "match": "đã được thanh tẩy! Đường tắt"},
 		{"id": "forest.boss_core", "on": "flash", "match": "Vỏ vỡ – Elderroot quỵ xuống"},

@@ -3891,6 +3891,8 @@ attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
 start_active = false
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Rabbit_6" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_1" unique_id=700179851]
@@ -3902,6 +3904,8 @@ attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
 start_active = false
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Wave_BenCo_2" type="Node3D" parent="Gameplay/Waves" unique_id=1844080741]
@@ -4124,6 +4128,8 @@ patrol_radius = 1.5
 interruptible = false
 knockback_strength = 3.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
@@ -4143,6 +4149,8 @@ patrol_radius = 1.5
 interruptible = false
 knockback_strength = 3.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
@@ -4163,6 +4171,8 @@ patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
 start_active = false
+visual_scale = 1.25
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
@@ -4183,6 +4193,8 @@ patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
 start_active = false
+visual_scale = 1.25
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
@@ -4364,6 +4376,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -4381,6 +4395,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -4396,6 +4412,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -4411,6 +4429,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -4433,6 +4453,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -4450,6 +4472,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -4465,6 +4489,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -4480,6 +4506,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -4495,6 +4523,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -4593,6 +4623,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -4659,6 +4691,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -4676,6 +4710,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -4761,6 +4797,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -4877,6 +4915,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -4894,6 +4934,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -5002,6 +5044,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
