@@ -13,6 +13,7 @@ signal closed
 signal slot_selected(index: int, item_data: Dictionary)
 
 const SLOT_SCRIPT := preload("res://ui/inventory/inventory_slot.gd")
+const ROUGH_PAPER_SHADER := preload("res://assets/shaders/rough_parchment_page.gdshader")
 
 const BOOK_SIZE := Vector2(1440, 800)
 const GRID_SIZE := Vector2(600, 600)
@@ -20,16 +21,18 @@ const PREVIEW_SIZE := Vector2(300, 300)
 
 const COLOR_COVER := Color("#28362E")
 const COLOR_COVER_SHADOW := Color("#1A241E")
-const COLOR_PAGE := Color("#E5DAC3")
-const COLOR_PAGE_STACK_1 := Color("#C4B79E")
-const COLOR_PAGE_STACK_2 := Color("#9E9178")
-const COLOR_SLOT_FLAT := Color("#D5C7AC")
-const COLOR_HEADER := Color("#6E5A44")
-const COLOR_TITLE := Color("#3E2F20")
-const COLOR_BADGE_TEXT := Color("#5A442E")
+const COLOR_PAGE := Color("#DED0B5")
+const COLOR_PAGE_STACK_1 := Color("#C1B398")
+const COLOR_PAGE_STACK_2 := Color("#9C8E74")
+const COLOR_SLOT_FLAT := Color(0.635, 0.553, 0.424, 0.36)
+const COLOR_BADGE_BG := Color(0.608, 0.525, 0.400, 0.38)
+const COLOR_HEADER := Color("#4E3B28")
+const COLOR_TITLE := Color("#2F2014")
+const COLOR_BADGE_TEXT := Color("#4B3723")
 const COLOR_BADGE_DOT := Color("#C9822B")
 const COLOR_EFFECT := Color("#4A3F35")
-const COLOR_HINT_FOOTER := Color("#7A6752")
+const COLOR_HINT_FOOTER := Color("#6B5741")
+const COLOR_INK_LETTERPRESS := Color(1.0, 0.965, 0.878, 0.42)
 
 ## Nguyên liệu trong túi đồ = 3 nguyên liệu nâng cấp có thật trong game (`GameMaterials`), mỗi map một loại – rơi từ quái
 ## (mỗi loại quái cố định 1 loại theo vùng gốc) và rương (theo map). Số lượng đồng bộ lúc mở túi đồ (`sync_from_game_state`).
@@ -230,9 +233,13 @@ func _build_ui() -> void:
 	inv_title.size = Vector2(600, 62)
 	inv_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	inv_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	inv_title.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(true, true, false))
+	inv_title.add_theme_font_override("font", SLOT_SCRIPT.make_trajan_font(4))
 	inv_title.add_theme_font_size_override("font_size", 44)
 	inv_title.add_theme_color_override("font_color", COLOR_HEADER)
+	inv_title.add_theme_color_override("font_shadow_color", COLOR_INK_LETTERPRESS)
+	inv_title.add_theme_constant_override("shadow_offset_x", 0)
+	inv_title.add_theme_constant_override("shadow_offset_y", 2)
+	inv_title.add_theme_constant_override("shadow_outline_size", 0)
 	_left_content.add_child(inv_title)
 	inv_title.owner = self
 	inv_title.unique_name_in_owner = true
@@ -310,13 +317,17 @@ func _build_ui() -> void:
 	desc_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_desc_area.add_child(desc_col)
 
-	# Tên vật phẩm: Phông chữ có chân (Serif), 48px Bold (giữ theo chỉnh sửa của bạn)
+	# Tên vật phẩm: Phông chữ cổ thư RPG (UTM Trajan Pro Bold), 48px + hiệu ứng in dập nhẹ trên giấy sần
 	_item_title = Label.new()
 	_item_title.name = "ItemTitle"
 	_item_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_item_title.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(true, true, false, 700))
+	_item_title.add_theme_font_override("font", SLOT_SCRIPT.make_trajan_font(2))
 	_item_title.add_theme_font_size_override("font_size", 48)
 	_item_title.add_theme_color_override("font_color", COLOR_TITLE)
+	_item_title.add_theme_color_override("font_shadow_color", COLOR_INK_LETTERPRESS)
+	_item_title.add_theme_constant_override("shadow_offset_x", 0)
+	_item_title.add_theme_constant_override("shadow_offset_y", 2)
+	_item_title.add_theme_constant_override("shadow_outline_size", 0)
 	desc_col.add_child(_item_title)
 	_item_title.owner = self
 	_item_title.unique_name_in_owner = true
@@ -330,9 +341,9 @@ func _build_ui() -> void:
 	_drop_badge = PanelContainer.new()
 	_drop_badge.name = "DropLocationBadge"
 	_drop_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var badge_style := SLOT_SCRIPT.make_flat_style(COLOR_SLOT_FLAT, 99)
-	badge_style.content_margin_left = 20
-	badge_style.content_margin_right = 20
+	var badge_style := SLOT_SCRIPT.make_flat_style(COLOR_BADGE_BG, 99)
+	badge_style.content_margin_left = 22
+	badge_style.content_margin_right = 22
 	badge_style.content_margin_top = 7
 	badge_style.content_margin_bottom = 7
 	_drop_badge.add_theme_stylebox_override("panel", badge_style)
@@ -346,23 +357,23 @@ func _build_ui() -> void:
 	badge_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drop_badge.add_child(badge_row)
 
-	# Tag vị trí rơi: Phông chữ không chân (Sans-Serif), 20px SemiBold (weight 600), không in nghiêng
+	# Tag vị trí rơi: Phông sách cổ Constantia Bold, 20px, không in nghiêng
 	_drop_label = Label.new()
 	_drop_label.name = "DropLocationLabel"
-	_drop_label.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(false, false, false, 600))
+	_drop_label.add_theme_font_override("font", SLOT_SCRIPT.make_book_font(true, false, 700))
 	_drop_label.add_theme_font_size_override("font_size", 20)
 	_drop_label.add_theme_color_override("font_color", COLOR_BADGE_TEXT)
 	badge_row.add_child(_drop_label)
 	_drop_label.owner = self
 	_drop_label.unique_name_in_owner = true
 
-	# Đoạn văn mô tả tác dụng: Phông chữ không chân (Sans-Serif), 24px, giãn dòng ~145% (line_spacing 9px), in nghiêng nhẹ, màu nâu sẫm #4A3F35
+	# Đoạn văn mô tả tác dụng: Phông sách cổ Constantia Italic, 24px, giãn dòng ~145% (line_spacing 9px), màu nâu mực sẫm #4A3F35
 	_effect_label = Label.new()
 	_effect_label.name = "EffectLabel"
 	_effect_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_effect_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_effect_label.custom_minimum_size = Vector2(520, 0)
-	_effect_label.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(false, false, true, 400))
+	_effect_label.add_theme_font_override("font", SLOT_SCRIPT.make_book_font(false, true, 400))
 	_effect_label.add_theme_font_size_override("font_size", 24)
 	_effect_label.add_theme_color_override("font_color", COLOR_EFFECT)
 	_effect_label.add_theme_constant_override("line_spacing", 9)
@@ -373,14 +384,14 @@ func _build_ui() -> void:
 	# Dòng gợi ý phím tắt thao tác tinh tế ở sát đáy trang phải để cân đối thị giác với lưới 4×4 bên trái
 	var footer_hint := Label.new()
 	footer_hint.name = "FooterHintLabel"
-	footer_hint.text = "[Chuột trái] Chọn vật phẩm   •   [ESC] Đóng túi"
+	footer_hint.text = "[Chuột trái] Chọn vật phẩm   •   [B] Đóng túi"
 	footer_hint.position = Vector2(778, 720)
 	footer_hint.size = Vector2(600, 32)
 	footer_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	footer_hint.add_theme_font_override("font", SLOT_SCRIPT.make_vn_font(false, false, false, 500))
-	footer_hint.add_theme_font_size_override("font_size", 16)
+	footer_hint.add_theme_font_override("font", SLOT_SCRIPT.make_book_font(false, true, 400))
+	footer_hint.add_theme_font_size_override("font_size", 17)
 	footer_hint.add_theme_color_override("font_color", COLOR_HINT_FOOTER)
 	_right_content.add_child(footer_hint)
 	footer_hint.owner = self
@@ -398,26 +409,28 @@ func _build_ui() -> void:
 
 
 func _add_page_stack(parent: Control, pos: Vector2, page_size: Vector2, is_left: bool) -> void:
-	var stack2 := Panel.new()
-	stack2.position = pos + Vector2(0, 18)
-	stack2.size = page_size
-	stack2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack2.add_theme_stylebox_override("panel", _make_page_style(COLOR_PAGE_STACK_2, is_left))
-	parent.add_child(stack2)
+	# Các lớp trang xếp chồng bên dưới với mép sờn hữu cơ đồng bộ với mặt giấy cổ thư Mẫu C
+	var stack_canvas := BookPageStackCanvas.new(pos, page_size, is_left)
+	stack_canvas.name = "PageStackLeft" if is_left else "PageStackRight"
+	stack_canvas.position = Vector2.ZERO
+	stack_canvas.size = BOOK_SIZE
+	parent.add_child(stack_canvas)
 
-	var stack1 := Panel.new()
-	stack1.position = pos + Vector2(0, 9)
-	stack1.size = page_size
-	stack1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack1.add_theme_stylebox_override("panel", _make_page_style(COLOR_PAGE_STACK_1, is_left))
-	parent.add_child(stack1)
-
-	var page := Panel.new()
+	# Mặt giấy chính dùng shader cổ thư sần thô (Mẫu C: multi-octave fBm + micro-emboss + mép giấy sờn + bóng gáy cong)
+	var pad := 8.0
+	var page := ColorRect.new()
 	page.name = "PageLeft" if is_left else "PageRight"
-	page.position = pos
-	page.size = page_size
+	page.position = pos - Vector2(pad, pad)
+	page.size = page_size + Vector2(pad * 2.0, pad * 2.0)
+	page.color = Color.WHITE
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	page.add_theme_stylebox_override("panel", _make_page_style(COLOR_PAGE, is_left))
+	var mat := ShaderMaterial.new()
+	mat.shader = ROUGH_PAPER_SHADER
+	mat.set_shader_parameter("page_size", page_size)
+	mat.set_shader_parameter("pad_px", pad)
+	mat.set_shader_parameter("is_left", 1.0 if is_left else 0.0)
+	mat.set_shader_parameter("page_seed", 17.0 if is_left else 43.0)
+	page.material = mat
 	parent.add_child(page)
 
 
@@ -679,7 +692,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 
 
-## Node con duy nhất trong %PreviewBox: chỉ vẽ hình lớn của nguyên liệu đang chọn.
+## Node con duy nhất trong %PreviewBox: vẽ bóng dập chìm nhẹ và hình lớn của nguyên liệu đang chọn.
 class PreviewArtworkCanvas extends Control:
 	var _data: Dictionary = {}
 
@@ -688,6 +701,13 @@ class PreviewArtworkCanvas extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		# Bóng dập lõm rất nhẹ để khung Preview ăn khớp vào mặt giấy cổ thư sần
+		draw_rect(Rect2(3, 0, w - 6, 3), Color(0.28, 0.21, 0.14, 0.14))
+		draw_rect(Rect2(0, 3, 3, h - 6), Color(0.28, 0.21, 0.14, 0.14))
+		draw_rect(Rect2(3, h - 2, w - 6, 2), Color(1.0, 0.97, 0.90, 0.34))
+		draw_rect(Rect2(w - 2, 3, 2, h - 6), Color(1.0, 0.97, 0.90, 0.34))
 		if _data.is_empty():
 			return
 		var rect := Rect2(Vector2(36, 36), size - Vector2(72, 72))
@@ -697,7 +717,7 @@ class PreviewArtworkCanvas extends Control:
 		SLOT_SCRIPT.draw_material_artwork(self, rect, icon_type, col, acc)
 
 
-## Vẽ gáy sách giữa 2 trang giấy.
+## Vẽ gáy sách giữa 2 trang giấy bằng dải đổ bóng chuyển sắc mềm (không còn 3 vạch cứng).
 class BookSpineCanvas extends Control:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -705,9 +725,20 @@ class BookSpineCanvas extends Control:
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
-		draw_rect(Rect2(0, 0, w, h), Color("#C9BC9F"))
-		draw_rect(Rect2(w * 0.25, 0, w * 0.5, h), Color("#AE9F84"))
-		draw_rect(Rect2(w * 0.44, 0, w * 0.12, h), Color("#8E7F66"))
+		var steps := 18
+		var slice_w := w / float(steps)
+		var c_edge := Color(0.70, 0.635, 0.525, 0.85)
+		var c_mid := Color(0.585, 0.52, 0.42, 0.95)
+		var c_core := Color(0.408, 0.345, 0.263, 0.98)
+		for i in steps:
+			var t := (float(i) + 0.5) / float(steps)
+			var dist := absf(t - 0.5) * 2.0 # 0 ở tâm gáy, 1 ở hai mép
+			var col: Color
+			if dist < 0.36:
+				col = c_core.lerp(c_mid, dist / 0.36)
+			else:
+				col = c_mid.lerp(c_edge, (dist - 0.36) / 0.64)
+			draw_rect(Rect2(float(i) * slice_w, 0.0, slice_w + 0.6, h), col)
 
 
 ## Chấm tròn màu hổ phách trong nhãn Vị trí rơi.
@@ -733,8 +764,8 @@ class CloseBookButton extends Button:
 		var r := minf(size.x, size.y) * 0.5
 		var hovered := is_hovered() or has_focus()
 		var pressed_now := is_pressed()
-		var cross := Color("#2B1E12") if pressed_now else (Color("#3E2F20") if hovered else Color("#6E5A44"))
-		var highlight := Color(1.0, 0.97, 0.90, 0.60)
+		var cross := Color("#1F140B") if pressed_now else (Color("#2F2014") if hovered else Color("#54402D"))
+		var highlight := Color(1.0, 0.97, 0.90, 0.58)
 		# Chữ X to rõ (không có vòng tròn bao quanh), có bóng sáng dập chìm nhẹ trên giấy
 		var arm := r * 0.64
 		var stroke := 4.2 if hovered else 3.8
@@ -745,10 +776,88 @@ class CloseBookButton extends Button:
 		draw_line(c + Vector2(arm, -arm), c + Vector2(-arm, arm), cross, stroke, true)
 
 
-## Chất liệu giấy hơi sần sùi nhẹ theo phong cách sách cũ:
-## - Vết ố / watermark mờ nhẹ ở các góc trang giấy.
-## - Hạt giấy mịn (paper grain speckles) phân bố tự nhiên với độ trong suốt rất nhẹ.
-## - Vài vết khấc/sứt giấy nhỏ dọc theo mép trang trái & trang phải.
+## Xấp trang giấy xếp chồng dưới đáy mỗi cánh sách với mép sờn hữu cơ (deckled edges) khớp với Mẫu C.
+class BookPageStackCanvas extends Control:
+	var _pos := Vector2.ZERO
+	var _page_size := Vector2(688, 752)
+	var _is_left := true
+
+	func _init(pos := Vector2.ZERO, page_size := Vector2(688, 752), is_left := true) -> void:
+		_pos = pos
+		_page_size = page_size
+		_is_left = is_left
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	static func _edge_noise(t: float, lane: float, seed_val: float) -> float:
+		var s := seed_val * 3.7
+		var n1 := sin(t * 0.043 + s + lane * 1.7) * 0.52 + cos(t * 0.089 - s * 1.3 + lane) * 0.34
+		var n2 := sin(t * 0.19 + s * 2.1 + lane * 3.1) * 0.42
+		var n3 := cos(t * 0.41 - s * 0.8 + lane * 5.3) * 0.20
+		return (n1 + n2 + n3) * 0.36
+
+	static func _make_deckled_poly(pos: Vector2, sz: Vector2, is_left: bool, rough_amp: float, seed_val: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		var step := 14.0
+		var w := sz.x
+		var h := sz.y
+		# Cạnh trên
+		var px := 0.0
+		while px <= w:
+			var u := px / w
+			var fade_spine := clampf((1.0 - u) * 7.0, 0.0, 1.0) if is_left else clampf(u * 7.0, 0.0, 1.0)
+			var corner_dip := minf(1.0, minf(px / 18.0, (w - px) / 18.0))
+			var dy := _edge_noise(px, 1.3, seed_val) * rough_amp * fade_spine * corner_dip
+			pts.append(Vector2(pos.x + px, pos.y + dy))
+			px += step
+		# Cạnh phải
+		var py := step
+		while py <= h:
+			var sc := 0.08 if is_left else minf(1.0, minf(py / 16.0, (h - py) / 16.0))
+			var dx := _edge_noise(py, 4.7, seed_val) * rough_amp * sc
+			pts.append(Vector2(pos.x + w + dx, pos.y + py))
+			py += step
+		# Cạnh dưới
+		px = w - step
+		while px >= 0.0:
+			var u := px / w
+			var fade_spine := clampf((1.0 - u) * 7.0, 0.0, 1.0) if is_left else clampf(u * 7.0, 0.0, 1.0)
+			var corner_dip := minf(1.0, minf(px / 18.0, (w - px) / 18.0))
+			var dy := _edge_noise(px, 9.2, seed_val) * rough_amp * fade_spine * corner_dip
+			pts.append(Vector2(pos.x + px, pos.y + h + dy))
+			px -= step
+		# Cạnh trái
+		py = h - step
+		while py > 0.0:
+			var sc := minf(1.0, minf(py / 16.0, (h - py) / 16.0)) if is_left else 0.08
+			var dx := _edge_noise(py, 13.8, seed_val) * rough_amp * sc
+			pts.append(Vector2(pos.x + dx, pos.y + py))
+			py -= step
+		return pts
+
+	func _draw() -> void:
+		var seed_base := 11.0 if _is_left else 29.0
+		# Bóng đổ mềm nhẹ phía dưới cuốn sách
+		var shadow_poly := _make_deckled_poly(_pos + Vector2(0, 24), _page_size, _is_left, 3.4, seed_base)
+		draw_colored_polygon(shadow_poly, Color(0.03, 0.05, 0.035, 0.24))
+
+		# Xấp giấy dưới cùng (stack 2)
+		var stack2 := _make_deckled_poly(_pos + Vector2(0, 18), _page_size, _is_left, 3.6, seed_base + 1.0)
+		draw_colored_polygon(stack2, COLOR_PAGE_STACK_2)
+		var border2 := stack2.duplicate()
+		border2.append(stack2[0])
+		draw_polyline(border2, Color(0.306, 0.243, 0.173, 0.35), 1.2, true)
+
+		# Xấp giấy tầng giữa (stack 1)
+		var stack1 := _make_deckled_poly(_pos + Vector2(0, 9), _page_size, _is_left, 4.1, seed_base + 2.0)
+		draw_colored_polygon(stack1, COLOR_PAGE_STACK_1)
+		var border1 := stack1.duplicate()
+		border1.append(stack1[0])
+		draw_polyline(border1, Color(0.361, 0.290, 0.208, 0.30), 1.2, true)
+
+
+## Chất liệu giấy cổ thư sần thô (Mẫu C) phủ trên mặt shader:
+## - Hoàn toàn KHÔNG vẽ vòng tròn, vòng cung hay chấm tròn giả.
+## - Vẽ các thớ sợi giấy cellulose mảnh uốn cong tự nhiên và nếp gân giấy ngang cực mờ.
 class BookRoughPaperCanvas extends Control:
 	var _side := 0 # -1: chỉ trang trái, 1: chỉ trang phải, 0: cả hai
 
@@ -756,74 +865,46 @@ class BookRoughPaperCanvas extends Control:
 		_side = side
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func _draw() -> void:
-		var stain_soft := Color(0.58, 0.48, 0.35, 0.065)
-		var stain_mid := Color(0.54, 0.44, 0.31, 0.09)
-		var ring_col := Color(0.52, 0.42, 0.30, 0.11)
-		var nick_col := Color("#C4B79E")
-		var nick_dark := Color("#AE9F84")
-
-		if _side >= 0:
-			# Vết ố mờ ở góc dưới trái của trang phải & góc trên phải của trang phải (giống ảnh sách mẫu nhưng dịu nhẹ)
-			draw_circle(Vector2(785, 695), 54.0, stain_soft)
-			draw_circle(Vector2(825, 725), 34.0, stain_soft)
-			draw_arc(Vector2(792, 690), 46.0, 0.2, 4.8, 28, ring_col, 2.0, true)
-
-			draw_circle(Vector2(1365, 118), 38.0, stain_soft)
-			draw_circle(Vector2(1335, 86), 24.0, stain_soft)
-			draw_circle(Vector2(1312, 132), 11.0, stain_mid)
-
-			var right_nicks := [130.0, 310.0, 495.0, 640.0]
-			for ny in right_nicks:
-				var pts := PackedVector2Array([
-					Vector2(1422, ny - 5),
-					Vector2(1416, ny),
-					Vector2(1422, ny + 5),
-				])
-				draw_colored_polygon(pts, nick_col)
-
-			for nx in [890.0, 1240.0]:
-				var pts := PackedVector2Array([
-					Vector2(nx - 6, 14),
-					Vector2(nx, 19),
-					Vector2(nx + 6, 14),
-				])
-				draw_colored_polygon(pts, nick_dark)
-
-		if _side <= 0:
-			# Vết ố nhẹ ở góc dưới trái trang trái & sát gáy sách
-			draw_circle(Vector2(56, 728), 32.0, stain_soft)
-			draw_circle(Vector2(676, 62), 26.0, stain_soft)
-
-			var left_nicks := [95.0, 240.0, 415.0, 590.0, 685.0]
-			for ny in left_nicks:
-				var pts := PackedVector2Array([
-					Vector2(18, ny - 5),
-					Vector2(24, ny),
-					Vector2(18, ny + 5),
-				])
-				draw_colored_polygon(pts, nick_col)
-
-			for nx in [180.0, 520.0]:
-				var pts := PackedVector2Array([
-					Vector2(nx - 6, 14),
-					Vector2(nx, 19),
-					Vector2(nx + 6, 14),
-				])
-				draw_colored_polygon(pts, nick_dark)
-
-		# Hạt thớ giấy (paper grain) nhẹ nhàng trên từng trang
+	func _draw_page_fibers(origin: Vector2, sz: Vector2, seed_val: int) -> void:
 		var rng := RandomNumberGenerator.new()
-		rng.seed = 1440800
-		var speck_dark := Color(0.48, 0.38, 0.27, 0.075)
-		var speck_light := Color(0.98, 0.95, 0.88, 0.14)
-		for i in 140:
-			var is_left_page := (i % 2 == 0)
-			var px := rng.randf_range(32.0, 686.0) if is_left_page else rng.randf_range(750.0, 1404.0)
-			var py := rng.randf_range(28.0, 748.0)
-			var pr := rng.randf_range(1.1, 2.4)
-			if (is_left_page and _side <= 0) or (not is_left_page and _side >= 0):
-				draw_circle(Vector2(px, py), pr, speck_dark if (i % 3 != 0) else speck_light)
+		rng.seed = seed_val
+
+		# Thớ sợi cellulose mảnh đan xen tự nhiên (không chấm tròn)
+		for i in 540:
+			var fx := origin.x + rng.randf_range(8.0, sz.x - 8.0)
+			var fy := origin.y + rng.randf_range(8.0, sz.y - 8.0)
+			var length := rng.randf_range(4.5, 14.5)
+			var ang := rng.randf_range(0.0, TAU)
+			var bend := rng.randf_range(-2.6, 2.6)
+			var p0 := Vector2(fx, fy)
+			var p2 := p0 + Vector2(cos(ang), sin(ang)) * length
+			var p1 := (p0 + p2) * 0.5 + Vector2(-sin(ang), cos(ang)) * bend
+			var is_light := rng.randf() < 0.36
+			var alpha := 0.145 * rng.randf_range(0.45, 1.15)
+			var col := Color(1.0, 0.976, 0.925, alpha * 1.2) if is_light else Color(0.455, 0.357, 0.239, alpha)
+			var width := rng.randf_range(0.7, 1.35)
+			draw_polyline(PackedVector2Array([p0, p1, p2]), col, width, true)
+
+		# Nếp gân giấy cổ thư mảnh chạy ngang rất dịu
+		for k in 14:
+			var y0 := origin.y + rng.randf_range(34.0, sz.y - 34.0)
+			var col := Color(0.478, 0.384, 0.267, 0.085 * rng.randf_range(0.4, 0.9))
+			var pts := PackedVector2Array()
+			var segs := 6
+			var y_cur := y0
+			for s in range(segs + 1):
+				var u := float(s) / float(segs)
+				var px := lerpf(origin.x + 14.0, origin.x + sz.x - 14.0, u)
+				if s > 0:
+					y_cur += rng.randf_range(-2.8, 2.8)
+				pts.append(Vector2(px, y_cur))
+			draw_polyline(pts, col, 0.95, true)
+
+	func _draw() -> void:
+		if _side <= 0:
+			_draw_page_fibers(Vector2(18, 14), Vector2(688, 752), 1440101)
+		if _side >= 0:
+			_draw_page_fibers(Vector2(734, 14), Vector2(688, 752), 1440202)
 
 
 ## Vẽ các đường kẻ mảnh mô phỏng độ dày của các lớp trang giấy xếp chồng ở cạnh trái, cạnh phải và mép dưới của sổ.
@@ -835,30 +916,42 @@ class BookPageEdgesCanvas extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var line_dark := Color(0.44, 0.36, 0.27, 0.55)
-		var line_light := Color(0.95, 0.90, 0.80, 0.45)
+		var line_dark := Color(0.408, 0.329, 0.239, 0.48)
+		var line_light := Color(0.965, 0.925, 0.839, 0.42)
 		if _side <= 0:
-			# Cạnh đứng bên trái của xấp trang trái (x = 10..18, y = 26..760)
+			# Cạnh đứng bên trái của xấp trang trái (x = 11..16, y = 26..760)
 			for i in 3:
 				var lx := 11.0 + i * 2.5
 				var top_y := 26.0 + i * 3.0
 				var bot_y := 764.0 + (2 - i) * 4.0
-				draw_line(Vector2(lx, top_y), Vector2(lx, bot_y), line_dark, 1.2)
+				draw_line(Vector2(lx, top_y), Vector2(lx, bot_y), line_dark, 1.15)
 				draw_line(Vector2(lx + 1.0, top_y), Vector2(lx + 1.0, bot_y), line_light, 1.0)
 			for k in 3:
-				var by := 769.0 + k * 4.5
-				draw_line(Vector2(28, by), Vector2(698, by), line_dark, 1.1)
+				var by := 771.0 + k * 4.5
+				var pts := PackedVector2Array()
+				var x := 26.0
+				while x <= 698.0:
+					var dy := BookPageStackCanvas._edge_noise(x, float(k) * 3.1, 77.0) * 1.9
+					pts.append(Vector2(x, by + dy))
+					x += 24.0
+				draw_polyline(pts, line_dark, 1.15, true)
 		if _side >= 0:
-			# Cạnh đứng bên phải của xấp trang phải (x = 1422..1430, y = 26..760)
+			# Cạnh đứng bên phải của xấp trang phải (x = 1423..1428, y = 26..760)
 			for i in 3:
 				var rx := 1423.0 + i * 2.5
 				var top_y := 26.0 + (2 - i) * 3.0
 				var bot_y := 764.0 + i * 4.0
-				draw_line(Vector2(rx, top_y), Vector2(rx, bot_y), line_dark, 1.2)
+				draw_line(Vector2(rx, top_y), Vector2(rx, bot_y), line_dark, 1.15)
 				draw_line(Vector2(rx - 1.0, top_y), Vector2(rx - 1.0, bot_y), line_light, 1.0)
 			for k in 3:
-				var by := 769.0 + k * 4.5
-				draw_line(Vector2(742, by), Vector2(1412, by), line_dark, 1.1)
+				var by := 771.0 + k * 4.5
+				var pts := PackedVector2Array()
+				var x := 742.0
+				while x <= 1414.0:
+					var dy := BookPageStackCanvas._edge_noise(x, float(k) * 3.1 + 9.0, 88.0) * 1.9
+					pts.append(Vector2(x, by + dy))
+					x += 24.0
+				draw_polyline(pts, line_dark, 1.15, true)
 
 
 ## Lớp diễn hoạt hiệu ứng lật trang giấy cong 3D & bóng đổ chiều sâu khi đóng/mở sách.
@@ -941,7 +1034,7 @@ class BookFlipOverlayCanvas extends Control:
 				poly.append(Vector2(px, bot_y - curve))
 
 			# Màu tờ giấy sáng lên khi hướng lên đỉnh vòm, sẫm nhẹ khi áp sát gáy
-			var paper_col := Color("#E5DAC3").lightened(sin_a * 0.07).darkened((1.0 - sin_a) * 0.05)
+			var paper_col := COLOR_PAGE.lightened(sin_a * 0.07).darkened((1.0 - sin_a) * 0.05)
 			paper_col.a = clampf(sin_a * 1.6, 0.0, 0.96)
 			draw_colored_polygon(poly, paper_col)
 

@@ -8,15 +8,18 @@ extends Button
 ## - Khi ô đang chọn: vẽ 4 dấu góc vuông (corner brackets) màu vàng hổ phách (#D4953B).
 
 const SLOT_SIZE := Vector2(138, 138)
-const BG_NORMAL := Color("#D5C7AC")
-const BG_HOVER := Color("#DCD0B8")
-const BG_ACTIVE := Color("#E0D3BA")
+const BG_NORMAL := Color(0.635, 0.553, 0.424, 0.38)
+const BG_HOVER := Color(0.690, 0.608, 0.478, 0.35)
+const BG_ACTIVE := Color(0.714, 0.627, 0.494, 0.32)
 const CORNER_COLOR := Color("#D4953B")
 const QTY_COLOR := Color("#F7EFE2")
-const QTY_BADGE_BG := Color(0.22, 0.16, 0.11, 0.78)
+const QTY_BADGE_BG := Color(0.188, 0.133, 0.086, 0.82)
 const INNER_SHADOW_TOP := Color(0.28, 0.21, 0.14, 0.18)
 const INNER_SHADOW_SOFT := Color(0.28, 0.21, 0.14, 0.08)
 const INNER_HIGHLIGHT_BOTTOM := Color(1.0, 0.97, 0.90, 0.35)
+
+const TRAJAN_FONT_PATH := "res://assets/fonts/utm_trajan_pro_bold.ttf"
+static var _trajan_base_font: Font = null
 
 var item_data: Dictionary = {}
 var _selected := false
@@ -33,12 +36,40 @@ static func make_flat_style(bg: Color, radius := 8) -> StyleBoxFlat:
 	return s
 
 
-static func make_vn_font(serif := true, bold := false, italic := false, weight_override := -1) -> SystemFont:
+static func make_trajan_font(glyph_spacing := 2) -> Font:
+	if _trajan_base_font == null:
+		if ResourceLoader.exists(TRAJAN_FONT_PATH):
+			_trajan_base_font = load(TRAJAN_FONT_PATH) as Font
+		if _trajan_base_font == null and FileAccess.file_exists(TRAJAN_FONT_PATH):
+			var ff := FontFile.new()
+			if ff.load_dynamic_font(TRAJAN_FONT_PATH) == OK:
+				_trajan_base_font = ff
+		if _trajan_base_font == null:
+			var sf := SystemFont.new()
+			sf.font_names = PackedStringArray(["UTM Trajan Pro Bold", "Constantia", "Georgia", "Palatino Linotype", "Times New Roman"])
+			sf.font_weight = 700
+			sf.multichannel_signed_distance_field = false
+			_trajan_base_font = sf
+	var fv := FontVariation.new()
+	fv.base_font = _trajan_base_font
+	fv.spacing_glyph = glyph_spacing
+	return fv
+
+
+static func make_book_font(bold := false, italic := false, weight_override := -1) -> SystemFont:
 	var f := SystemFont.new()
+	f.font_names = PackedStringArray(["Constantia", "Georgia", "Palatino Linotype", "Cambria", "Times New Roman", "Segoe UI"])
+	f.font_weight = weight_override if weight_override > 0 else (700 if bold else 400)
+	f.font_italic = italic
+	f.multichannel_signed_distance_field = false
+	return f
+
+
+static func make_vn_font(serif := true, bold := false, italic := false, weight_override := -1) -> SystemFont:
 	if serif:
-		f.font_names = PackedStringArray(["Palatino Linotype", "Georgia", "Cambria", "Times New Roman", "Segoe UI"])
-	else:
-		f.font_names = PackedStringArray(["Be Vietnam Pro", "Nunito", "Segoe UI", "Calibri", "Tahoma", "Arial"])
+		return make_book_font(bold, italic, weight_override)
+	var f := SystemFont.new()
+	f.font_names = PackedStringArray(["Constantia", "Be Vietnam Pro", "Nunito", "Segoe UI", "Calibri", "Tahoma", "Arial"])
 	f.font_weight = weight_override if weight_override > 0 else (700 if bold else 400)
 	f.font_italic = italic
 	f.multichannel_signed_distance_field = false
@@ -75,8 +106,8 @@ func _init() -> void:
 	_qty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_qty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_qty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_qty_label.add_theme_font_override("font", make_vn_font(false, true, false))
-	_qty_label.add_theme_font_size_override("font_size", 22)
+	_qty_label.add_theme_font_override("font", make_book_font(true, false, 700))
+	_qty_label.add_theme_font_size_override("font_size", 23)
 	_qty_label.add_theme_color_override("font_color", QTY_COLOR)
 	_qty_label.visible = false
 	_qty_badge.add_child(_qty_label)
