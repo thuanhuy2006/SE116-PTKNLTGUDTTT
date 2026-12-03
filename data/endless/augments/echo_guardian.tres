@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "echo_guardian"
+display_name = "Triệu Hồi: Linh Ảnh Hộ Vệ"
+pool = 1
+category = "echo_summon"
+effect_id = "echo_guardian"
+effect_params = {"echo_type": "guardian", "interval": 10.0, "shield_ratio": 0.2}
+stackable = true
+description = "Triệu hồi 1 Echo Khiên Ảnh (1 ô Trang bị). Mỗi 10 s tạo Giáp Ảo 20% Max HP và xung chấn quanh Foxy."

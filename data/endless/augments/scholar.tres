@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "scholar"
+display_name = "Học Giả Đột Phá"
+pool = 0
+category = "economy"
+effect_id = "scholar"
+effect_params = {"buy_exp_cost": 2}
+stackable = false
+description = "Chi phí Mua EXP giảm từ 4 Vàng xuống 2 Vàng (vẫn nhận +4 EXP)."

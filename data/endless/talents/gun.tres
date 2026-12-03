@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_talent_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+weapon = "Gun"
+display_name = "Thiên Phú Súng"
+tier_costs = PackedInt32Array(4, 6, 8, 10, 14)
+tier_rarities = PackedInt32Array(0, 1, 1, 2, 3)
+tier_names = PackedStringArray("Đòn thường", "Nhịp & Nội tại", "Skill E", "Hold", "Thức tỉnh Ultimate")
+tier_descriptions = PackedStringArray("Băng đạn +8 viên (20 → 28); nạp đạn nhanh hơn 30%.", "Tốc độ bắn nhanh hơn 18%; đạn thường +15% ST.", "Đạn cường hóa (Skill E) xuyên 1 mục tiêu phụ & +25% ST.", "Hold (Kameha) tụ nhanh hơn 25%, giảm 2 Nội tại, tia rộng hơn 30%.", "Ultimate bùng nổ diện rộng +45% ST & tự nạp đầy băng đạn.")

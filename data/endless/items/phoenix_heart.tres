@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "phoenix_heart"
+display_name = "Tim Phượng Hoàng"
+rarity = 3
+cost = 12
+base_stats = {"max_hp": 55}
+effect_id = "cheat_death"
+effect_params = {"heal_ratio": [0.35, 0.5, 0.7], "uses_per_fight": 1, "knockback_radius": 4.0}
+description = "+55 Max HP. Chặn đòn chí tử 1 lần mỗi trận, hồi 35% Max HP và nổ đẩy lùi quái (3★: 70%)."

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_stat_card_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "stat_passive"
+display_name = "Tích Nội tại"
+values = {"passive_gain_pct": [0.15, 0.28, 0.45, 0.7]}
+costs = PackedInt32Array(3, 5, 8, 12)
+description = "Tăng điểm Nội tại nhận được mỗi đòn trúng."

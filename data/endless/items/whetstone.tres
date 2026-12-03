@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "whetstone"
+display_name = "Đá Mài Sắc Bén"
+rarity = 0
+cost = 3
+base_stats = {"atk_pct": 0.1}
+effect_id = "true_damage_basic"
+effect_params = {"true_damage": [4.0, 7.2, 12.0]}
+description = "+10% ATK. Đòn đánh thường gây thêm 4 sát thương chuẩn (3★: 12)."

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "frost_shard"
+display_name = "Mảnh Băng Giá"
+rarity = 1
+cost = 5
+base_stats = {"max_hp": 25, "atk_pct": 0.06}
+effect_id = "slow"
+effect_params = {"slow": [0.25, 0.35, 0.45], "duration": 2.0}
+description = "+25 Max HP, +6% ATK. Đòn đánh làm chậm quái 25% trong 2 s (3★: 45%)."

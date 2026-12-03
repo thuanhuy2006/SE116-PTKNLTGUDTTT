@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "enduring_gladiator"
+display_name = "Đấu Sĩ Bền Bỉ"
+pool = 0
+category = "combat"
+effect_id = "enduring_gladiator"
+effect_params = {"max_stamina": 30, "stamina_regen_pct": 0.4, "dash_attack_dmg": 0.35}
+stackable = false
+description = "Thể lực tối đa +30, tốc hồi Thể lực +40%, Dash Attack +35% sát thương."

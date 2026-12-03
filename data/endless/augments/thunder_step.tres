@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "thunder_step"
+display_name = "Bước Nhảy Lôi Điện"
+pool = 0
+category = "combat"
+effect_id = "thunder_step"
+effect_params = {"proc_atk": 0.6, "passive_gain": 1}
+stackable = false
+description = "Khi lướt qua hoặc gần quái, để lại tia sét gây 60% ATK và hồi 1 Nội tại."

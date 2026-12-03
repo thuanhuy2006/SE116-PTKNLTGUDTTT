@@ -9,7 +9,7 @@ The menu screens apply ADR 0004: the scene tree is the specification and the scr
 Each menu screen has exactly one flow host script, and the existing HUD keeps the same arrangement. The host list is:
 
 - `ui/hud/hud_host.gd` for the HUD
-- `ui/title/title_screen.gd` for the title screen
+- `ui/title/title_screen.gd` for the title screen (including the Endless Mode entry overlay)
 - `ui/level_select/level_select.gd` for the world map
 - `ui/options/options_screen.gd` for the settings overlay
 
@@ -59,7 +59,9 @@ This is the only visible tree built in script in the menu screens. Every other s
 
 ## TitleMenu action column
 
-`TitleMenu` keeps the title screen's pre-migration action column: four fixed 300x58 buttons at font size 28, column spacing 14, and the old `VBoxContainer` centre anchors. The anchors are 0.5 on both axes with offsets -150..150 horizontally and -60..230 vertically, so the column top sits at half the viewport height minus 60.
+`TitleMenu` keeps the title screen's pre-migration action column: fixed 300x58 buttons at font size 28, column spacing 14, and the old `VBoxContainer` centre anchors. The anchors are 0.5 on both axes with offsets -150..150 horizontally and -60..302 vertically, so the column top sits at half the viewport height minus 60.
+
+The column holds five buttons: `NewGameButton`, `ContinueButton`, `EndlessModeButton`, `SettingsButton`, `ExitButton`. `EndlessModeButton` (Endless Mode, TICKET-01) sits directly under Continue; adding it grew the column by one button and one gap (58 + 14), which is why the bottom offset moved from 230 to 302. The title host opens `EndlessEntryOverlay` (`ui/title/endless_entry_overlay.tscn`), a passive component like `ConfirmOverlay`: the host pushes the record lines and the continue label through setters and owns visibility, disabled, and focus.
 
 The scene authors the button size, font size, and spacing; the exported `button_size` and `button_spacing` reapply them at runtime. There is no viewport-height ratio and no `resized` listener. The 16:9 viewport-height column belonged to the retired prototype, not the title screen.
 

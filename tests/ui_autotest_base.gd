@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Cơ sở chung cho các autotest UI (textured_action_button, title_menu, ui_acceptance): bộ đếm
 ## PASS/FAIL, `check`, `frames`, `make_texture`, predicate `all_valid`, trạng thái harness dùng
-## chung (menu, cột nút, bốn nút) và phần báo cáo kết thúc. Suite con viết
+## chung (menu, cột nút, năm nút) và phần báo cáo kết thúc. Suite con viết
 ## `extends "res://tests/ui_autotest_base.gd"` rồi tự định nghĩa `_initialize()` / `_run()` của mình.
 ## Hợp đồng ràng buộc nằm trong các nhóm check của từng suite con.
 
@@ -14,8 +14,8 @@ var menu: TitleMenu
 var column: VBoxContainer
 var buttons: Array[TexturedActionButton] = []
 
-const NAMES: Array[StringName] = [&"NewGameButton", &"ContinueButton", &"SettingsButton", &"ExitButton"]
-const TEXTS: Array[String] = ["Chơi mới", "Tiếp tục", "Cài đặt", "Thoát"]
+const NAMES: Array[StringName] = [&"NewGameButton", &"ContinueButton", &"EndlessModeButton", &"SettingsButton", &"ExitButton"]
+const TEXTS: Array[String] = ["Chơi mới", "Tiếp tục", "Chế độ Vô Tận", "Cài đặt", "Thoát"]
 
 
 func check(cond: bool, label: String) -> void:

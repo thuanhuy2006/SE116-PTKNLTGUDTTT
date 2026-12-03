@@ -13,7 +13,7 @@ extends "res://tests/ui_autotest_base.gd"
 ## Chạy: godot --headless --path . --script res://tests/ui_acceptance_autotest.gd
 ##
 ## Phần còn MANUAL (cần editor viewport hoặc chuột thật — không tự động được headless):
-## - Check 1: mở title_menu.tscn trong editor và quan sát bằng mắt: bốn nút 300x58 có nhãn
+## - Check 1: mở title_menu.tscn trong editor và quan sát bằng mắt: năm nút 300x58 có nhãn
 ##   (Chơi mới màu cam, ba nút còn lại màu xanh), cột nội dung 274 px căn giữa, không Backdrop.
 ##   Script chỉ tự động cấu trúc + số liệu preview.
 ## - Check 6: texture hiện ngay trong editor vì TexturedActionButton là tool script; hình texture
@@ -44,6 +44,7 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/options/keybind_row.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/title/title_menu.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/title/confirm_overlay.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/title/endless_entry_overlay.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/options/options_panel.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/options/keybind_overlay.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/level_select/level_tile.gd", "connects": 0, "tool": false},
@@ -132,9 +133,9 @@ func check_fixed_column(height: int, expected_top: float) -> void:
 	await frames(2)
 	check(menu.get_viewport_rect().size == Vector2(1152.0, float(height)),
 		"canvas %d: viewport đúng 1152x%d (thực tế %s)" % [height, height, menu.get_viewport_rect().size])
-	var cms_ok := buttons.size() == 4
-	var width_ok := buttons.size() == 4
-	var gap_ok := buttons.size() == 4
+	var cms_ok := buttons.size() == NAMES.size()
+	var width_ok := buttons.size() == NAMES.size()
+	var gap_ok := buttons.size() == NAMES.size()
 	for i in buttons.size():
 		var b := buttons[i]
 		if b == null:
@@ -149,8 +150,8 @@ func check_fixed_column(height: int, expected_top: float) -> void:
 			var prev := buttons[i - 1]
 			if prev == null or absf(b.position.y - (prev.position.y + prev.size.y) - 14.0) > 1.0:
 				gap_ok = false
-	check(cms_ok, "canvas %d: custom_minimum_size bốn nút = (300, 58)" % height)
-	check(width_ok, "canvas %d: bốn nút rộng 300 sau layout" % height)
+	check(cms_ok, "canvas %d: custom_minimum_size năm nút = (300, 58)" % height)
+	check(width_ok, "canvas %d: năm nút rộng 300 sau layout" % height)
 	check(gap_ok, "canvas %d: khoảng cách giữa các nút = 14" % height)
 	check(absf(column.size.x - 300.0) <= 1.0,
 		"canvas %d: cột rộng 300 (thực tế %.1f)" % [height, column.size.x])
@@ -210,14 +211,14 @@ func _run() -> void:
 		and column_pre.anchor_right == 0.5 and column_pre.anchor_bottom == 0.5,
 		"cột neo giữa cả bốn phía (anchors 0.5)")
 	check(column_pre.offset_left == -150.0 and column_pre.offset_top == -60.0
-		and column_pre.offset_right == 150.0 and column_pre.offset_bottom == 230.0,
-		"offset cột = (-150, -60, 150, 230)")
+		and column_pre.offset_right == 150.0 and column_pre.offset_bottom == 302.0,
+		"offset cột = (-150, -60, 150, 302)")
 	check(column_pre.get_theme_constant("separation") == 14, "separation mặc định của cột là 14")
 	var pre_buttons: Array[TexturedActionButton] = []
 	for child in column_pre.get_children():
 		pre_buttons.append(child as TexturedActionButton)
-	# Guard null gom về một predicate: đủ bốn nút và không phần tử nào cast thất bại.
-	var all_buttons := pre_buttons.size() == 4 and all_valid(pre_buttons)
+	# Guard null gom về một predicate: đủ năm nút và không phần tử nào cast thất bại.
+	var all_buttons := pre_buttons.size() == NAMES.size() and all_valid(pre_buttons)
 	var names_ok := all_buttons
 	var texts_ok := all_buttons
 	var flags_ok := all_buttons
@@ -231,14 +232,14 @@ func _run() -> void:
 			texts_ok = false
 		if b.size_flags_horizontal != Control.SIZE_FILL or b.size_flags_vertical != Control.SIZE_FILL:
 			flags_ok = false
-	check(all_buttons, "bốn con của cột đều là instance TexturedActionButton")
-	check(names_ok, "tên node theo đúng thứ tự NewGame/Continue/Settings/Exit")
-	check(texts_ok, "text theo đúng thứ tự Chơi mới/Tiếp tục/Cài đặt/Thoát")
-	check(flags_ok, "bốn nút giữ SIZE_FILL cả hai trục")
+	check(all_buttons, "năm con của cột đều là instance TexturedActionButton")
+	check(names_ok, "tên node theo đúng thứ tự NewGame/Continue/EndlessMode/Settings/Exit")
+	check(texts_ok, "text theo đúng thứ tự Chơi mới/Tiếp tục/Chế độ Vô Tận/Cài đặt/Thoát")
+	check(flags_ok, "năm nút giữ SIZE_FILL cả hai trục")
 
-	print("[Check 2] Preview cố định 300 x 58, font 28: cột nội dung 274 px")
-	var preview_size_ok := pre_buttons.size() == 4
-	var preview_font_ok := pre_buttons.size() == 4
+	print("[Check 2] Preview cố định 300 x 58, font 28: cột nội dung 346 px")
+	var preview_size_ok := pre_buttons.size() == NAMES.size()
+	var preview_font_ok := pre_buttons.size() == NAMES.size()
 	for b in pre_buttons:
 		if b == null:
 			continue
@@ -246,15 +247,15 @@ func _run() -> void:
 			preview_size_ok = false
 		if b.get_theme_font_size(&"font_size") != 28:
 			preview_font_ok = false
-	check(preview_size_ok, "preview custom_minimum_size của cả bốn nút = (300, 58)")
-	check(preview_font_ok, "preview font size của cả bốn nút = 28")
+	check(preview_size_ok, "preview custom_minimum_size của cả năm nút = (300, 58)")
+	check(preview_font_ok, "preview font size của cả năm nút = 28")
 	var preview_column := 0.0
 	for b in pre_buttons:
 		if b != null:
 			preview_column += b.custom_minimum_size.y
-	preview_column += 3.0 * float(column_pre.get_theme_constant("separation"))
-	check(absf(preview_column - 274.0) <= 0.001,
-		"cột preview 4 x 58 + 3 x 14 = 274 px (tính được %.1f)" % preview_column)
+	preview_column += float(NAMES.size() - 1) * float(column_pre.get_theme_constant("separation"))
+	check(absf(preview_column - 346.0) <= 0.001,
+		"cột preview 5 x 58 + 4 x 14 = 346 px (tính được %.1f)" % preview_column)
 	pre.free()
 
 	print("[Check 1b] Cấu trúc sau khi vào cây — unique name, biến thể nút, style phẳng của base")
@@ -267,7 +268,7 @@ func _run() -> void:
 		for child in column.get_children():
 			buttons.append(child as TexturedActionButton)
 	check(menu.get_node("%ButtonColumn") == column, "tra được %ButtonColumn qua unique name")
-	check(buttons.size() == 4, "cột vào cây vẫn chứa đúng bốn nút")
+	check(buttons.size() == NAMES.size(), "cột vào cây vẫn chứa đúng năm nút")
 	var ngb := buttons[0]
 	var primary_style := ngb.get_theme_stylebox(&"normal") as StyleBoxFlat
 	var secondary_style := buttons[1].get_theme_stylebox(&"normal") as StyleBoxFlat
@@ -385,7 +386,7 @@ func _run() -> void:
 	for b in buttons:
 		if b != null and b.disabled:
 			disabled_ok = false
-	check(disabled_ok, "cả bốn nút disabled = false (không ai set disabled)")
+	check(disabled_ok, "cả năm nút disabled = false (không ai set disabled)")
 	check(not FileAccess.file_exists("res://ui/ui_theme.gd")
 		and not FileAccess.file_exists("res://ui/ui_theme.gd.uid"),
 		"ui_theme.gd và .gd.uid đã xoá")
@@ -412,7 +413,7 @@ func _run() -> void:
 	for b in buttons:
 		if b == null or not b.get_signal_connection_list(&"pressed").is_empty():
 			connected_ok = false
-	check(connected_ok, "bốn nút đều không có connection signal pressed nào")
+	check(connected_ok, "năm nút đều không có connection signal pressed nào")
 	for scene_path in ["res://ui/title/title_menu.tscn", "res://ui/components/textured_action_button.tscn"]:
 		var tscn := FileAccess.get_file_as_string(scene_path)
 		check(not tscn.is_empty() and not tscn.contains("[connection"),
@@ -430,15 +431,16 @@ func _run() -> void:
 	ngb.text = old_text
 	check(ngb.text == TEXTS[0], "trả lại text gốc của scene")
 
-	print("[Check 12] Đổi thứ tự bốn nút: layout vẫn đúng bố cục cố định")
-	column.move_child(buttons[3], 0)
+	print("[Check 12] Đổi thứ tự năm nút: layout vẫn đúng bố cục cố định")
+	var last := NAMES.size() - 1
+	column.move_child(buttons[last], 0)
 	await frames(2)
-	var expected_order: Array[StringName] = [&"ExitButton", &"NewGameButton", &"ContinueButton", &"SettingsButton"]
+	var expected_order: Array[StringName] = [&"ExitButton", &"NewGameButton", &"ContinueButton", &"EndlessModeButton", &"SettingsButton"]
 	var reordered: Array[TexturedActionButton] = []
 	for child in column.get_children():
 		reordered.append(child as TexturedActionButton)
-	# Guard null gom về một predicate: đủ bốn con và không phần tử nào cast thất bại.
-	var four_valid := reordered.size() == 4 and all_valid(reordered)
+	# Guard null gom về một predicate: đủ năm con và không phần tử nào cast thất bại.
+	var four_valid := reordered.size() == NAMES.size() and all_valid(reordered)
 	var order_ok := four_valid
 	var reorder_size_ok := four_valid
 	var reorder_gap_ok := four_valid
@@ -454,20 +456,20 @@ func _run() -> void:
 			var prev := reordered[i - 1]
 			if prev == null or absf(child.position.y - (prev.position.y + prev.size.y) - 14.0) > 1.0:
 				reorder_gap_ok = false
-	check(order_ok, "thứ tự con đổi thành Exit/NewGame/Continue/Settings")
-	check(reorder_size_ok, "sau khi đổi thứ tự bốn nút vẫn rộng 300")
+	check(order_ok, "thứ tự con đổi thành Exit/NewGame/Continue/EndlessMode/Settings")
+	check(reorder_size_ok, "sau khi đổi thứ tự năm nút vẫn rộng 300")
 	check(reorder_gap_ok, "sau khi đổi thứ tự spacing giữa các hàng vẫn 14")
 	check(absf(column.size.x - 300.0) <= 1.0, "cột vẫn rộng 300 sau khi đổi thứ tự")
 	check(absf(column.position.y - 264.0) <= 1.0, "cột vẫn ở đỉnh H/2 - 60 = 264")
 	check(absf(column.position.x - 426.0) <= 1.0, "cột vẫn căn giữa ngang, x = 426")
-	column.move_child(buttons[3], 3)
+	column.move_child(buttons[last], last)
 	await frames(2)
-	var restored := column.get_children().size() == 4
+	var restored := column.get_children().size() == NAMES.size()
 	for i in buttons.size():
 		var child := column.get_children()[i] as TexturedActionButton
 		if child == null or child.name != NAMES[i]:
 			restored = false
-	check(restored, "trả lại thứ tự gốc NewGame/Continue/Settings/Exit")
+	check(restored, "trả lại thứ tự gốc NewGame/Continue/EndlessMode/Settings/Exit")
 
 	print("[Check 13] get_button tra cứu + host tự connect pressed qua click thật")
 	var found := menu.get_button(&"NewGameButton")

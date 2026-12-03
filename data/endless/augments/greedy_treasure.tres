@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "greedy_treasure"
+display_name = "Kho Báu Tham Lam"
+pool = 0
+category = "economy"
+effect_id = "greedy_treasure"
+effect_params = {"gold_step": 5, "atk_per_step": 0.01, "max_atk": 0.6}
+stackable = false
+description = "Nhận thêm +1% ATK cho mỗi 5 Vàng đang giữ (tối đa +60%)."
