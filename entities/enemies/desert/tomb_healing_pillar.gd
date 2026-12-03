@@ -572,6 +572,9 @@ func _update_heal_beam() -> void:
 func _has_fan_wind_source() -> bool:
 	if not is_inside_tree() or get_tree() == null:
 		return false
+	# Endless chưa mở Quạt: mọi vũ khí (cận chiến + đạn Súng) đều phá / đánh bật được (chống soft-lock)
+	if load("res://data/endless/endless_hooks.gd").no_fan_fallback():
+		return true
 	if not get_tree().get_nodes_in_group(&"fan_wind_wave").is_empty():
 		return true
 	if not get_tree().get_nodes_in_group(&"fan_tornado").is_empty():
@@ -619,7 +622,9 @@ func on_tail_hit(from_pos: Vector3, is_heavy: bool = false) -> void:
 		_last_wind_dir = diff.normalized()
 	else:
 		_infer_wind_dir_from_player()
-	_apply_wind_hit(2 if is_heavy else 1)
+	# Endless chưa mở Quạt: 1 hit mỗi đòn (có Quạt vẫn nhanh gấp đôi như gốc)
+	var fallback: bool = load("res://data/endless/endless_hooks.gd").no_fan_fallback()
+	_apply_wind_hit(1 if fallback else (2 if is_heavy else 1))
 
 
 func _infer_wind_dir_from_player() -> void:

@@ -32,6 +32,16 @@ const ROUNDS_PER_STAGE := 5
 const BOSS_ROUND := 5
 ## Đấu trường Endless (TICKET-03). Chưa có scene thì enter_arena() trả false.
 const ARENA_SCENE := "res://levels/endless/endless_arena.tscn"
+## Vòng xoay Boss theo (Stage - 1) % 3 (TICKET-04): Elderroot (scene gốc), Vệ Thần Sa Thạch (đấu trường – chế độ
+## Boss), Pharaoh Khafra (scene gốc). Thêm Boss mới: thêm 1 phần tử ở cả 3 mảng.
+const BOSS_SCENES: Array[String] = [
+	"res://levels/forest/forest_boss.tscn",
+	ARENA_SCENE,
+	"res://levels/desert/pyramid_boss_room.tscn",
+]
+const BOSS_NAMES: Array[String] = ["Elderroot", "Vệ Thần Sa Thạch", "Pharaoh Khafra"]
+const BOSS_KINDS: Array[StringName] = [&"elderroot", &"golem", &"pharaoh"]
+const BOSS_BRIDGE_SCRIPT := "res://entities/endless/endless_boss_bridge.gd"
 
 # --- Trạng thái run ------------------------------------------------------------
 var state: int = RunState.INACTIVE
@@ -887,6 +897,64 @@ func _set_record_value(key: String, value: int) -> void:
 ## khi được preload trước khi autoload đăng ký (CLI --headless --script, instance thử nghiệm).
 func _save() -> Node:
 	return (Engine.get_main_loop() as SceneTree).root.get_node("SaveManager")
+
+
+# --- Vòng xoay Boss -----------------------------------------------------------------
+
+static func boss_rotation_index(p_stage: int) -> int:
+	return (maxi(p_stage, 1) - 1) % BOSS_SCENES.size()
+
+
+func boss_name(p_stage: int = -1) -> String:
+	return BOSS_NAMES[boss_rotation_index(stage if p_stage < 0 else p_stage)]
+
+
+func boss_kind(p_stage: int = -1) -> StringName:
+	return BOSS_KINDS[boss_rotation_index(stage if p_stage < 0 else p_stage)]
+
+
+func boss_scene(p_stage: int = -1) -> String:
+	return BOSS_SCENES[boss_rotation_index(stage if p_stage < 0 else p_stage)]
+
+
+## Boss trên chính đấu trường (Vệ Thần Sa Thạch) – không đổi scene.
+func boss_in_arena(p_stage: int = -1) -> bool:
+	return boss_scene(p_stage) == ARENA_SCENE
+
+
+## Vào phòng Boss bằng scene gốc (đã ở BOSS_COMBAT). EndlessBossBridge tự gắn khi scene đổi xong.
+func go_to_boss_scene() -> bool:
+	if not is_active or state != RunState.BOSS_COMBAT or boss_in_arena():
+		return false
+	var path := boss_scene()
+	if not ResourceLoader.exists(path):
+		return false
+	get_tree().paused = false
+	get_tree().change_scene_to_file(path)
+	return true
+
+
+## Về Đấu trường (sau khi hạ Boss / Chơi lại).
+func return_to_arena() -> bool:
+	return enter_arena()
+
+
+var _watched_scene: Node = null
+
+
+## Theo dõi đổi scene: vào scene Boss gốc trong lúc BOSS_COMBAT → gắn EndlessBossBridge vào gốc scene.
+func _process(_delta: float) -> void:
+	if not is_inside_tree():
+		return
+	var scene := get_tree().current_scene
+	if scene == _watched_scene:
+		return
+	_watched_scene = scene
+	if scene == null or not is_active or state != RunState.BOSS_COMBAT:
+		return
+	var path := scene.scene_file_path
+	if path != ARENA_SCENE and BOSS_SCENES.has(path) and scene.get_node_or_null("EndlessBossBridge") == null:
+		load(BOSS_BRIDGE_SCRIPT).call("attach", scene)
 
 
 # --- Điều hướng scene ------------------------------------------------------------

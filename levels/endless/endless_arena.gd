@@ -8,7 +8,9 @@ extends Node3D
 ##   SandstoneGolemBoss – EndlessBossBridge ở TICKET-04 gọi quái Boss ở `BossSpawnPoint`).
 ## - Dọn sạch quái → Cục Hồi Máu giữa sân (30% Max HP; Sinh Lực Dồi Dào ×2 và +5 Max HP) → nhặt (hoặc tự hút
 ##   sau 1,5 s) → EndlessRunManager.complete_round(): thưởng (5 + Stage) + Lợi tức + 2 EXP Shop → Auto-Save → Shop.
-## Giao diện chọn Vũ khí / Lõi / Cửa hàng là TICKET-04; tới lúc đó phím Enter đi tiếp bằng lựa chọn đầu tiên.
+## - TICKET-04: modal Chọn Vũ khí → Chọn Lõi → Cửa hàng / Kho đồ (phím B / Tab mở lại) → Chiến trận; trận X-5
+##   gọi EndlessBossBridge (Golem ngay trên sân này, Elderroot / Pharaoh đổi sang scene Boss gốc); Foxy hết máu →
+##   Hồi sinh bằng Vàng / Kết thúc Run → Tổng kết (EndlessUIFlow).
 
 signal round_started(stage: int, round_no: int)
 signal round_cleared(stage: int, round_no: int, result: Dictionary)
@@ -24,6 +26,8 @@ const RS_SELECT_AUGMENT := RunManagerScript.RunState.SELECT_AUGMENT
 const RS_COMBAT_WAVE := RunManagerScript.RunState.COMBAT_WAVE
 const RS_SHOP := RunManagerScript.RunState.SHOP
 const HEAL_ORB_SCRIPT := preload("res://entities/endless/endless_heal_orb.gd")
+const UIFlow := preload("res://entities/endless/endless_ui_flow.gd")
+const BOSS_BRIDGE_SCRIPT := preload("res://entities/endless/endless_boss_bridge.gd")
 const ARENA_HALF := 14.0
 
 ## 4 tông sân theo chu kỳ Giai đoạn + tông Sa mạc hoàng hôn cho phòng Boss Golem.
@@ -69,6 +73,8 @@ var last_result: Dictionary = {}
 var _ground_mat: StandardMaterial3D
 var _rim_mat: StandardMaterial3D
 var _theme_tw: Tween
+## EndlessBossBridge của trận Golem trên sân này (null ngoài trận Boss).
+var boss_bridge: Node = null
 
 
 func _ready() -> void:
@@ -89,6 +95,7 @@ func _ready() -> void:
 	apply_theme(s, false)
 	player.global_position = spawn_point.global_position
 	_announce_state.call_deferred()
+	open_state_ui.call_deferred()
 
 
 func _unique_material(mi: MeshInstance3D) -> StandardMaterial3D:
@@ -169,6 +176,7 @@ func can_start_round() -> bool:
 func start_round() -> bool:
 	if not can_start_round():
 		return false
+	close_ui()
 	var erm := _erm()
 	erm.call("start_combat")
 	var s := int(erm.get("stage"))
@@ -177,9 +185,13 @@ func start_round() -> bool:
 	if mod != null:
 		mod.call("reset_fight")
 	if bool(erm.call("is_boss_round")):
-		set_mode(Mode.BOSS_MODE)
 		boss_round_requested.emit(s)
-		_flash("Giai đoạn %d – Phòng Boss" % s, 2.5)
+		if bool(erm.call("boss_in_arena")):
+			set_mode(Mode.BOSS_MODE)
+			boss_bridge = BOSS_BRIDGE_SCRIPT.attach(self)
+		else:
+			erm.call("go_to_boss_scene")
+		_flash("Giai đoạn %d – Phòng Boss: %s" % [s, String(erm.call("boss_name", s))], 2.5)
 		return true
 	if mode != Mode.WAVE_MODE:
 		set_mode(Mode.WAVE_MODE)
@@ -225,37 +237,111 @@ func _on_heal_orb_collected(_orb: Node3D, _healed: int) -> void:
 	round_cleared.emit(s, r, last_result)
 	_flash("+%d Vàng thưởng · +%d Vàng lãi · +%d EXP Shop" % [int(last_result.get("reward", 0)),
 		int(last_result.get("interest", 0)), Rules.EXP_PER_ROUND], 2.6)
-	_announce_state.call_deferred()
+	open_state_ui.call_deferred()
 
 
 func _on_player_died() -> void:
-	director.call("clear_wave")
 	var erm := _erm()
-	if erm != null and bool(erm.get("is_active")):
-		erm.call("on_player_died")
-	_flash("Foxy đã gục ngã...", death_return_delay)
-	if not is_inside_tree():
+	if erm == null or not bool(erm.get("is_active")):
 		return
-	await get_tree().create_timer(death_return_delay).timeout
-	if not is_inside_tree() or get_tree().current_scene != self:
-		return  # autotest / scene không phải màn đang chơi: để người gọi xử lý
-	if erm != null:
-		erm.call("leave_run")
-	var gm := get_tree().root.get_node_or_null("GameManager")
-	if gm != null:
-		gm.call("go_to_title")
+	if boss_bridge != null and is_instance_valid(boss_bridge):
+		return  # trận Golem: EndlessBossBridge lo hộp Hồi sinh
+	UIFlow.handle_player_death(self, player)
 
 
-# --- Phím tạm (tới khi có giao diện TICKET-04) -------------------------------------------------
+## Trận Golem xong (EndlessBossBridge gọi sau complete_boss): gỡ bridge, về sân thường, mở bước chuẩn bị GĐ mới.
+func on_boss_round_finished() -> void:
+	if boss_bridge != null and is_instance_valid(boss_bridge):
+		boss_bridge.queue_free()
+	boss_bridge = null
+	set_mode(Mode.WAVE_MODE)
+	player.global_position = spawn_point.global_position
+	open_state_ui.call_deferred()
+
+
+# --- Giao diện (TICKET-04) ------------------------------------------------------------------------
+
+## Mở modal theo trạng thái run: Chọn Vũ khí → Chọn Lõi → Cửa hàng / chuẩn bị trận.
+func open_state_ui() -> Control:
+	var erm := _erm()
+	if erm == null or not bool(erm.get("is_active")) or not is_inside_tree():
+		return null
+	match int(erm.get("state")):
+		RS_SELECT_WEAPON:
+			var m := UIFlow.get_modal(self, UIFlow.WEAPON_SELECT)
+			if not m.is_connected(&"weapon_chosen", _on_weapon_chosen):
+				m.connect(&"weapon_chosen", _on_weapon_chosen)
+			m.call("open")
+			return m
+		RS_SELECT_AUGMENT:
+			var m := UIFlow.get_modal(self, UIFlow.AUGMENT_SELECT)
+			if not m.is_connected(&"augment_chosen", _on_augment_chosen):
+				m.connect(&"augment_chosen", _on_augment_chosen)
+			m.call("open")
+			return m
+		RS_SHOP:
+			if heal_orb != null:
+				return null
+			return open_shop()
+	return null
+
+
+func open_shop() -> Control:
+	var m := UIFlow.get_modal(self, UIFlow.SHOP_OVERLAY)
+	if not m.is_connected(&"start_requested", _on_shop_start):
+		m.connect(&"start_requested", _on_shop_start)
+		m.connect(&"inventory_changed", _refresh_player_build)
+		m.connect(&"closed", _refresh_player_build)
+	m.call("open")
+	return m
+
+
+## Đóng mọi modal Endless đang mở (trả lại pause / chuột).
+func close_ui() -> void:
+	var layer := get_node_or_null(UIFlow.UI_LAYER_NAME)
+	if layer == null:
+		return
+	for c in layer.get_children():
+		if bool(c.get("is_open")):
+			c.call("close")
+
+
+func _on_weapon_chosen(_w: StringName) -> void:
+	_sync_player_weapons()
+	open_state_ui.call_deferred()
+
+
+func _on_augment_chosen(_id: String) -> void:
+	var erm := _erm()
+	apply_theme(int(erm.get("stage")))
+	_refresh_player_build()
+	open_state_ui.call_deferred()
+
+
+func _on_shop_start() -> void:
+	start_round()
+
+
+## Build thay đổi (mua / lắp đồ, Lõi mới) → modifier tính lại chỉ số + Max HP.
+func _refresh_player_build() -> void:
+	var mod = player.get("combat_modifier")
+	if mod != null:
+		mod.call("refresh_stats")
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.physical_keycode != KEY_ENTER and key.physical_keycode != KEY_KP_ENTER:
+	if key.physical_keycode != KEY_B and key.physical_keycode != KEY_TAB:
+		return
+	var erm := _erm()
+	if erm == null or not bool(erm.get("is_active")) or int(erm.get("state")) != RS_SHOP:
+		return
+	if UIFlow.find_open_modal(self) != null:
 		return
 	get_viewport().set_input_as_handled()
-	advance_with_defaults()
+	open_shop()
 
 
 ## Đi tiếp bằng lựa chọn mặc định: chọn vũ khí / Lõi đầu tiên, hoặc vào trận kế khi đang chuẩn bị.

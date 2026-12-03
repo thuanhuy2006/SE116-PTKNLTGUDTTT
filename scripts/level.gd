@@ -34,6 +34,9 @@ const RESUME_GROUP := "resume_checkpoint"
 var is_respawning := false
 ## Chết (hết máu) khi đang chơi thật: chờ hoạt ảnh gục ngã bấy nhiêu giây → màn tối + chữ → về Menu chính
 @export var death_anim_time := 2.4
+## Chế độ Vô Tận: EndlessBossBridge đặt true và tự xử lý Foxy hết máu (Hồi sinh bằng Vàng / Tổng kết Run) –
+## Level không chạy luồng chết của Cốt truyện (về Menu / chơi lại map). Mặc định false (Cốt truyện giữ nguyên).
+@export var death_handled_externally := false
 ## Rơi vực / nước: màn tối dần (giây) → đưa về checkpoint → sáng dần
 @export var fall_fade_out := 0.45
 @export var fall_fade_in := 0.55
@@ -167,6 +170,8 @@ func _on_player_fell(body: Node3D, instant: bool = false) -> void:
 
 ## Hết máu: map → chơi lại từ đầu map; màn boss → về checkpoint gần nhất của map (xem đầu file)
 func _on_player_died(body: Node3D) -> void:
+	if death_handled_externally:
+		return
 	_respawn(body, false, true)
 
 

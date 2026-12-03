@@ -1,0 +1,239 @@
+extends Node
+
+## EndlessBossBridge – nối run Endless vào phòng Boss (TICKET-04). Vòng xoay theo (Stage - 1) % 3:
+## 0 Elderroot (levels/forest/forest_boss.tscn) · 1 Vệ Thần Sa Thạch (Đấu trường Endless chế độ Boss) ·
+## 2 Pharaoh Khafra (levels/desert/pyramid_boss_room.tscn).
+## Gắn vào gốc scene (EndlessRunManager tự gắn khi đổi sang scene Boss; Đấu trường gắn cho Golem) và:
+## - Đồng bộ Foxy theo run (EndlessCombatModifier đã gắn sẵn: máu, vũ khí đã mở, Trang bị, Lõi).
+## - Level.death_handled_externally = true: chết → Hồi sinh bằng Vàng (giữ nguyên máu Boss) / Tổng kết.
+## - Scale Boss: máu × 1,30^(S-1), sát thương × 1,16^(S-1) (Golem: thang 100 máu ×5, 750 máu nền, to ×2,4).
+## - Tắt phần thưởng / đích Cốt truyện (WeaponPickup Quạt, Hổ phách, Lõi Sự sống, Rương kho báu, cửa ra).
+## - Hạ Boss: Cục Hồi Máu 50% Max HP, chờ 2,5 s → complete_boss() (thưởng 15 + Stage × 3 + Lợi tức + 4 EXP,
+##   Stage + 1, Auto-Save) → về Đấu trường.
+
+signal boss_spawned(boss: Node)
+signal boss_won(stage: int)
+
+const Rules := preload("res://data/endless/endless_rules.gd")
+const UIFlow := preload("res://entities/endless/endless_ui_flow.gd")
+const HEAL_ORB_SCRIPT := preload("res://entities/endless/endless_heal_orb.gd")
+const GOLEM_SCRIPT := "res://entities/enemies/desert/sandstone_golem_boss.gd"
+const GOLEM_BASE_HP := 750.0
+const GOLEM_MODEL_SCALE := 2.4
+## Thang sát thương cũ (Foxy 20 máu) → thang 100 máu.
+const LEGACY_DAMAGE_SCALE := 5
+const RETURN_DELAY := 2.5
+
+var kind: StringName = &""
+var stage: int = 1
+var scene_root: Node = null
+var player: Node3D = null
+var boss: Node = null
+var boss_controller: Node = null
+var hp_mult: float = 1.0
+var dmg_mult: float = 1.0
+var won: bool = false
+## false: không tự đổi scene về Đấu trường sau khi thắng (autotest tự gọi).
+var auto_return: bool = true
+var heal_orb: Node3D = null
+
+
+static func boss_hp_mult(p_stage: int) -> float:
+	return pow(1.30, maxi(p_stage, 1) - 1)
+
+
+static func boss_dmg_mult(p_stage: int) -> float:
+	return pow(1.16, maxi(p_stage, 1) - 1)
+
+
+## Gắn bridge vào `scene` theo Boss của Giai đoạn hiện tại. Trả về bridge (đã setup).
+static func attach(scene: Node) -> Node:
+	var erm := UIFlow.manager()
+	var existing := scene.get_node_or_null("EndlessBossBridge")
+	if existing != null:
+		return existing
+	var b: Node = load("res://entities/endless/endless_boss_bridge.gd").new()
+	b.name = "EndlessBossBridge"
+	b.kind = StringName(erm.call("boss_kind")) if erm != null else &""
+	b.stage = int(erm.get("stage")) if erm != null else 1
+	b.scene_root = scene
+	scene.add_child(b)
+	b.call("setup")
+	return b
+
+
+func setup() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	hp_mult = boss_hp_mult(stage)
+	dmg_mult = boss_dmg_mult(stage)
+	player = _find_player()
+	if "death_handled_externally" in scene_root:
+		scene_root.set("death_handled_externally", true)
+	if player != null:
+		var health = player.get("health_node")
+		if health != null and not health.died.is_connected(_on_player_died):
+			health.died.connect(_on_player_died)
+	match kind:
+		&"elderroot":
+			_setup_elderroot()
+		&"golem":
+			_setup_golem()
+		&"pharaoh":
+			_setup_pharaoh()
+	get_tree().call_group("hud", "flash_message", "Giai đoạn %d – Boss: %s" % [stage, _boss_title()], 3.0)
+
+
+func _boss_title() -> String:
+	var erm := UIFlow.manager()
+	return String(erm.call("boss_name", stage)) if erm != null else String(kind)
+
+
+func _find_player() -> Node3D:
+	var p := scene_root.get_node_or_null("Player") as Node3D
+	if p == null:
+		p = scene_root.get_tree().get_first_node_in_group("player") as Node3D
+	return p
+
+
+# --- Elderroot (forest_boss.tscn) --------------------------------------------------------------
+
+func _setup_elderroot() -> void:
+	boss = scene_root.find_child("Elderroot", true, false)
+	boss_controller = scene_root.find_child("BossArena", true, false)
+	if boss_controller != null:
+		boss_controller.set("reward_weapon", &"")
+		boss_controller.set("reward_amber", 0)
+		var goal := boss_controller.get_node_or_null(boss_controller.get("goal"))
+		boss_controller.set("goal", NodePath(""))
+		_disable_goal(goal)
+		boss_controller.connect("boss_defeated", _on_boss_defeated)
+	_disable_goal(scene_root.find_child("Goal_LifeCore", true, false))
+	if boss != null:
+		var mhp := float(boss.get("max_hp")) * hp_mult
+		boss.set("max_hp", mhp)
+		boss.set("hp", mhp)
+		for key in ["claw_damage", "root_damage", "leap_damage", "root_touch_damage"]:
+			boss.set(key, maxi(roundi(float(boss.get(key)) * dmg_mult), 1))
+		var seeds: PackedInt32Array = boss.get("seed_damage")
+		for i in seeds.size():
+			seeds[i] = maxi(roundi(float(seeds[i]) * dmg_mult), 1)
+		boss.set("seed_damage", seeds)
+		boss_spawned.emit(boss)
+
+
+func _disable_goal(goal: Node) -> void:
+	if goal == null:
+		return
+	if goal is Area3D:
+		(goal as Area3D).set_deferred("monitoring", false)
+	if goal is Node3D:
+		(goal as Node3D).hide()
+	if goal.is_in_group("level_goal"):
+		goal.remove_from_group("level_goal")
+
+
+# --- Vệ Thần Sa Thạch (Đấu trường chế độ Boss) ---------------------------------------------------
+
+func _setup_golem() -> void:
+	var g: Node3D = load(GOLEM_SCRIPT).new()
+	g.name = "SandstoneGolemBoss"
+	g.set("model_scale", GOLEM_MODEL_SCALE)
+	g.set("drops_material", false)
+	var spawn := scene_root.get_node_or_null("BossSpawnPoint") as Node3D
+	g.position = spawn.position if spawn != null else Vector3(0, 0.3, -7)
+	scene_root.add_child(g)
+	var mhp := GOLEM_BASE_HP * hp_mult
+	g.set("max_hp", mhp)
+	g.set("hp", mhp)
+	var base_dmg := int(g.get("damage"))
+	if base_dmg < 5:
+		base_dmg *= LEGACY_DAMAGE_SCALE
+	g.set("damage", maxi(roundi(float(base_dmg) * dmg_mult), 1))
+	boss = g
+	g.call("begin_combat")
+	var hud := scene_root.get_node_or_null("HUD/GameHud")
+	if hud != null:
+		hud.call("set_boss_title", _boss_title())
+		hud.call("set_boss_active", true)
+		hud.call("set_boss_health", mhp, mhp)
+		g.connect("hp_changed", func(cur: float, mx: float) -> void:
+			if is_instance_valid(hud):
+				hud.call("set_boss_health", cur, mx))
+	g.connect("died", func(_e: Node) -> void:
+		if hud != null and is_instance_valid(hud):
+			hud.call("set_boss_active", false)
+		_on_boss_defeated())
+	boss_spawned.emit(g)
+
+
+# --- Pharaoh Khafra (pyramid_boss_room.tscn) ----------------------------------------------------
+
+func _setup_pharaoh() -> void:
+	boss_controller = scene_root.find_child("PyramidBossRoomController", true, false)
+	boss = scene_root.find_child("PharaohKhafraBoss", true, false)
+	if boss != null:
+		boss.set("drops_material", false)
+		for key in ["stage1_max_hp", "stage2_max_hp"]:
+			boss.set(key, float(boss.get(key)) * hp_mult)
+		boss.set("max_hp", float(boss.get("stage1_max_hp")))
+		boss.set("hp", float(boss.get("stage1_max_hp")))
+		var legacy := int(boss.get("s1_slam_damage")) < 5
+		for key in ["damage", "s1_slam_damage", "s1_wave_damage", "s1_pillar_damage", "s1_lunge_damage",
+				"s2_nova_damage", "s2_pillar_damage", "s2_barrage_damage"]:
+			var v := float(boss.get(key)) * (LEGACY_DAMAGE_SCALE if legacy else 1)
+			boss.set(key, maxi(roundi(v * dmg_mult), 1))
+		boss.set("s2_supernova_instant_kill", false)
+		boss_spawned.emit(boss)
+	if boss_controller != null:
+		boss_controller.connect("boss_defeated", _on_boss_defeated)
+
+
+# --- Chết / Hồi sinh --------------------------------------------------------------------------
+
+func _on_player_died() -> void:
+	if won:
+		return
+	UIFlow.handle_player_death(scene_root, player)
+
+
+# --- Thắng Boss -----------------------------------------------------------------------------
+
+func _on_boss_defeated() -> void:
+	if won:
+		return
+	won = true
+	var erm := UIFlow.manager()
+	var vitality := erm != null and bool(erm.call("has_augment", "abundant_vitality"))
+	heal_orb = HEAL_ORB_SCRIPT.new()
+	heal_orb.name = "BossHealOrb"
+	heal_orb.heal_ratio = Rules.HEAL_ORB_BOSS * (2.0 if vitality else 1.0)
+	heal_orb.max_hp_bonus = 5 if vitality else 0
+	heal_orb.auto_attract_delay = 0.6
+	var host: Node = player.get_parent() if player != null else scene_root
+	host.add_child(heal_orb)
+	if player != null:
+		heal_orb.global_position = player.global_position + Vector3(1.5, 0.0, 1.5)
+	get_tree().call_group("hud", "flash_message", "Đã hạ %s!" % _boss_title(), 2.5)
+	await get_tree().create_timer(RETURN_DELAY).timeout
+	if not is_inside_tree():
+		return
+	finish_boss()
+
+
+## Chốt thắng Boss (gọi sau 2,5 s): nhặt nốt Cục Hồi Máu, thưởng + Stage + 1 + Auto-Save, về Đấu trường.
+func finish_boss() -> Dictionary:
+	if heal_orb != null and is_instance_valid(heal_orb) and not bool(heal_orb.get("is_collected")) and player != null:
+		heal_orb.call("collect", player)
+	var erm := UIFlow.manager()
+	if erm == null or int(erm.get("state")) != int(erm.RunState.BOSS_COMBAT):
+		return {}
+	var res: Dictionary = erm.call("complete_boss")
+	boss_won.emit(stage)
+	get_tree().call_group("hud", "flash_message", "+%d Vàng thưởng Boss · +%d lãi · +%d EXP" % [
+		int(res.get("reward", 0)), int(res.get("interest", 0)), Rules.EXP_PER_BOSS], 2.5)
+	if auto_return:
+		if kind == &"golem" and scene_root.has_method("on_boss_round_finished"):
+			scene_root.call("on_boss_round_finished")
+		else:
+			erm.call("return_to_arena")
+	return res
