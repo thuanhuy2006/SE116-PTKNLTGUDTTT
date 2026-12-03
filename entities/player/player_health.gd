@@ -42,6 +42,16 @@ func _physics_process(delta: float) -> void:
 func damage(amount: int, from_pos: Vector3) -> void:
 	if _invuln > 0.0 or hp <= 0 or immune:
 		return
+	# Endless: giảm sát thương + Giáp Ảo, rồi Tim Phượng Hoàng chặn đòn chí tử. Cốt truyện: không có modifier.
+	var mod := _combat_modifier()
+	if mod != null:
+		amount = int(mod.call("modify_incoming_damage", amount))
+		if amount <= 0:
+			_invuln = invulnerable_time
+			return
+		if hp - amount <= 0 and bool(mod.call("on_fatal_damage_check")):
+			_invuln = invulnerable_time
+			return
 	hp = maxi(hp - amount, 0)
 	_invuln = invulnerable_time
 	changed.emit(hp, max_hp)
@@ -56,6 +66,33 @@ func damage(amount: int, from_pos: Vector3) -> void:
 		_body.set("knockback_timer", 0.3)
 	if hp == 0:
 		died.emit()
+
+
+## EndlessCombatModifier của Foxy3D (null với Foxy sprite / Cốt truyện).
+func _combat_modifier() -> Node:
+	if _body == null or not ("combat_modifier" in _body):
+		return null
+	var m = _body.get("combat_modifier")
+	return m if m != null and is_instance_valid(m) else null
+
+
+## Hồi `amount` máu (không quá max_hp, không hồi khi đã chết).
+func heal(amount: int) -> void:
+	if amount <= 0 or hp <= 0:
+		return
+	hp = mini(hp + amount, max_hp)
+	changed.emit(hp, max_hp)
+
+
+## Đổi máu tối đa. add_diff = true: máu hiện tại tăng / giảm theo phần chênh; false: giữ tỉ lệ.
+func set_max_hp(new_max: int, add_diff: bool = true) -> void:
+	new_max = maxi(new_max, 1)
+	if add_diff:
+		hp = clampi(hp + (new_max - max_hp), mini(hp, 1), new_max)
+	else:
+		hp = clampi(roundi(float(hp) * float(new_max) / float(maxi(max_hp, 1))), mini(hp, 1), new_max)
+	max_hp = new_max
+	changed.emit(hp, max_hp)
 
 
 func heal_full() -> void:

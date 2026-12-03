@@ -4,7 +4,7 @@ extends "res://tests/ui_autotest_base.gd"
 ## Mỗi scene được instantiate, đối chiếu cây tác giả TRƯỚC khi thêm vào cây (không cần autoload,
 ## không chạy _ready), rồi free. Bảng scene chứng minh:
 ## - title_screen / level_select: nền, silhouette, tiêu đề và host node tác giả.
-## - title_menu: cột ButtonColumn bốn nút 300x58 font 28, không Center, không Backdrop.
+## - title_menu: cột ButtonColumn năm nút 300x58 font 28, không Center, không Backdrop.
 ## - overlay (confirm, keybind) mở hiện khi đứng riêng để editor preview; instance trong host ẩn.
 ## - options_panel, keybind_overlay, level_select: đủ node nội dung tác giả.
 ## - component nhỏ: labeled_slider, toggle_row, menu_notice, level_tile, keybind_row.
@@ -117,7 +117,7 @@ func _check_title_screen() -> void:
 	scene.free()
 
 
-## title_menu: cột bốn nút cố định, không có nền hay Center; grow END giữ đỉnh cột.
+## title_menu: cột năm nút cố định, không có nền hay Center; grow END giữ đỉnh cột.
 func _check_title_menu() -> void:
 	var scene := _instantiate("res://ui/title/title_menu.tscn")
 	if scene == null:
@@ -137,13 +137,13 @@ func _check_title_menu() -> void:
 	check(column.anchor_left == 0.5 and column.anchor_top == 0.5
 		and column.anchor_right == 0.5 and column.anchor_bottom == 0.5,
 		"ButtonColumn neo giữa cả bốn phía (anchors 0.5)")
-	check(column.offset_top == -60.0 and column.offset_bottom == 230.0,
-		"offset dọc của cột = (-60, 230) nên đỉnh cột ở H/2 - 60")
+	check(column.offset_top == -60.0 and column.offset_bottom == 302.0,
+		"offset dọc của cột = (-60, 302) nên đỉnh cột ở H/2 - 60")
 	var children := column.get_children()
-	check(children.size() == 4, "ButtonColumn có đúng bốn nút")
-	var typed_ok := children.size() == 4
-	var size_ok := children.size() == 4
-	var font_ok := children.size() == 4
+	check(children.size() == 5, "ButtonColumn có đúng năm nút (thêm Chế độ Vô Tận)")
+	var typed_ok := children.size() == 5
+	var size_ok := children.size() == 5
+	var font_ok := children.size() == 5
 	for child in children:
 		var button := child as TexturedActionButton
 		if button == null:
@@ -155,9 +155,9 @@ func _check_title_menu() -> void:
 			size_ok = false
 		if button.get_theme_font_size(&"font_size") != 28:
 			font_ok = false
-	check(typed_ok, "bốn con của cột là instance TexturedActionButton")
-	check(size_ok, "bốn nút tác giả custom_minimum_size = (300, 58)")
-	check(font_ok, "bốn nút tác giả font size 28")
+	check(typed_ok, "năm con của cột là instance TexturedActionButton")
+	check(size_ok, "năm nút tác giả custom_minimum_size = (300, 58)")
+	check(font_ok, "năm nút tác giả font size 28")
 	scene.free()
 
 

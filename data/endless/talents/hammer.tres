@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_talent_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+weapon = "Hammer"
+display_name = "Thiên Phú Búa"
+tier_costs = PackedInt32Array(4, 6, 8, 10, 14)
+tier_rarities = PackedInt32Array(0, 1, 1, 2, 3)
+tier_names = PackedStringArray("Đòn thường", "Nhịp & Nội tại", "Skill E", "Hold", "Thức tỉnh Ultimate")
+tier_descriptions = PackedStringArray("+25% ST đòn thường; thời gian làm chậm của Búa 1,0 s → 1,8 s.", "Giảm 25% thời gian thu chiêu sau đập; mỗi đòn +2 Nội tại.", "HammerShockwaveChain thêm 2 mắt xích chấn động & +30% ST.", "Hold nhảy đập tăng bán kính hố nổ +35% & gây Choáng 1,2 s.", "Ultimate để lại vùng dung nham đốt quái trong 5 s & tăng mạnh phá giáp.")

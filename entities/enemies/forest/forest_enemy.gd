@@ -120,6 +120,10 @@ var _patrol_target := Vector3.ZERO
 var _away_time := 0.0
 var _knock := Vector3.ZERO
 var _freeze := 0.0          # hitstop
+## Làm chậm (apply_slow) – CHỈ có tác dụng khi run Endless đang chạy (Mảnh Băng Giá, Búa Mốc 1);
+## Cốt truyện bỏ qua để không đổi cân bằng. endless_slow_mult = hệ số tốc độ di chuyển còn lại (0,55 = chậm 45%).
+var endless_slow_timer := 0.0
+var endless_slow_mult := 1.0
 var _stagger := 0.0
 
 var visual: Node3D          # gốc hình (xoay theo hướng nhìn)
@@ -707,6 +711,10 @@ func _physics_process(delta: float) -> void:
 	if _freeze > 0.0:
 		_freeze -= delta
 		return
+	if endless_slow_timer > 0.0:
+		endless_slow_timer -= delta
+		if endless_slow_timer <= 0.0:
+			endless_slow_mult = 1.0
 	_state_time += delta
 	if _attack_cd > 0.0:
 		_attack_cd -= delta
@@ -799,7 +807,32 @@ func _move(want: Vector3, delta: float) -> void:
 			face(h)
 	if separation_strength > 0.0:
 		_apply_separation()
+	# Đang bị làm chậm (Endless): chỉ thu nhỏ quãng đi khung này, giữ vận tốc gốc cho khung sau (không dồn hệ số)
+	var slowed := endless_slow_timer > 0.0 and endless_slow_mult < 1.0 and _knock.length_squared() <= 0.01
+	if slowed:
+		velocity.x *= endless_slow_mult
+		velocity.z *= endless_slow_mult
 	move_and_slide()
+	if slowed:
+		velocity.x /= endless_slow_mult
+		velocity.z /= endless_slow_mult
+
+
+## Làm chậm `duration` giây, tốc độ còn `mult` (Foxy3D.apply_enemy_slow gọi). No-op ở Cốt truyện.
+func apply_slow(duration: float, mult: float) -> void:
+	if duration <= 0.0 or not _endless_active():
+		return
+	var m := clampf(mult, 0.1, 1.0)
+	endless_slow_mult = minf(endless_slow_mult, m) if endless_slow_timer > 0.0 else m
+	endless_slow_timer = maxf(endless_slow_timer, duration)
+
+
+## Run Endless đang chạy? Tra autoload qua cây (không dùng định danh toàn cục – script này chạy được với --script).
+func _endless_active() -> bool:
+	if not is_inside_tree():
+		return false
+	var erm := get_tree().root.get_node_or_null("EndlessRunManager")
+	return erm != null and bool(erm.get("is_active"))
 
 
 static var _sep_frame := -1

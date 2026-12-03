@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_stat_card_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "stat_crit_rate"
+display_name = "Tỉ lệ Chí mạng"
+values = {"crit_rate": [0.05, 0.09, 0.15, 0.22]}
+costs = PackedInt32Array(3, 5, 8, 12)
+description = "Cộng dồn (trần 100%, dư chuyển nhẹ sang ST Chí mạng)."

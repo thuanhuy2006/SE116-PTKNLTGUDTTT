@@ -73,10 +73,11 @@ func _run() -> void:
 	check(title.scene_file_path == gm.TITLE_SCENE, "mở game → menu chính")
 	var new_game_button = title.menu.get_button(&"NewGameButton")
 	var continue_button = title.menu.get_button(&"ContinueButton")
+	var endless_button = title.menu.get_button(&"EndlessModeButton")
 	var settings_button = title.menu.get_button(&"SettingsButton")
 	var exit_button = title.menu.get_button(&"ExitButton")
-	var menu_buttons := [new_game_button, continue_button, settings_button, exit_button]
-	check(texts(menu_buttons) == ["Chơi mới", "Tiếp tục", "Cài đặt", "Thoát"], "4 nút theo GDD: %s" % ", ".join(texts(menu_buttons)))
+	var menu_buttons := [new_game_button, continue_button, endless_button, settings_button, exit_button]
+	check(texts(menu_buttons) == ["Chơi mới", "Tiếp tục", "Chế độ Vô Tận", "Cài đặt", "Thoát"], "5 nút (GDD + Chế độ Vô Tận): %s" % ", ".join(texts(menu_buttons)))
 	check(absf(new_game_button.get_global_rect().get_center().x - vp.x * 0.5) < 4.0, "cột nút ở giữa màn hình")
 	check(continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
 	check(exit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")

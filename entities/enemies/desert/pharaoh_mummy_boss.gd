@@ -125,6 +125,11 @@ var _seq_ring_telegraph_shown: bool = false
 
 # 360° Solar Supernova state
 var _supernova_active: bool = false
+## Endless: đợt nổ Supernova hiện tại đã trúng Foxy chưa (chỉ trúng 1 lần / đợt, 85% Max HP).
+var _supernova_endless_hit: bool = false
+const ENDLESS_HOOKS := preload("res://data/endless/endless_hooks.gd")
+## Endless: Supernova gây % Max HP thay vì chết ngay (tương thích Giáp Ảo, Tim Phượng Hoàng, Hồi sinh Vàng).
+const ENDLESS_SUPERNOVA_RATIO := 0.85
 var _supernova_blasting: bool = false
 var _supernova_timer: float = 0.0
 var _supernova_hit_tick: float = 0.0
@@ -620,7 +625,7 @@ func _emit_hp_changed() -> void:
 
 ## Phát tín hiệu trạng thái khiên để controller cập nhật trực tiếp lên GameHud (ADR 0003).
 func _emit_shield_state(active_flag: bool, prompt_text: String, progress: int, required: int) -> void:
-	shield_state_changed.emit(active_flag, prompt_text, progress, required)
+	shield_state_changed.emit(active_flag, ENDLESS_HOOKS.boss_prompt(prompt_text), progress, required)
 
 
 # ---------- Vòng xử lý, Khiên & Quang Pháo Mặt Trời 360° ----------
@@ -896,6 +901,7 @@ func _start_supernova_blast() -> void:
 	_supernova_blasting = true
 	_supernova_timer = maxf(s2_supernova_blast_duration, 0.1)
 	_supernova_hit_tick = 0.0
+	_supernova_endless_hit = false
 	supernova_state_changed.emit(true, 0.0, true)
 	Sfx.play_3d(&"ult_big_explosion", global_position, 1.5, 0.03)
 
@@ -994,6 +1000,13 @@ func _deal_supernova_lethal_damage() -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
 	var h := _player.get_node_or_null("Health")
+	if ENDLESS_HOOKS.is_active():
+		# Endless: 85% Max HP, một lần duy nhất mỗi đợt nổ (không bào chết liên tiếp mỗi 0,18 s)
+		if _supernova_endless_hit or h == null or int(h.get("hp")) <= 0:
+			return
+		_supernova_endless_hit = true
+		h.damage(ceili(float(h.get("max_hp")) * ENDLESS_SUPERNOVA_RATIO), ARENA_CENTER)
+		return
 	if not s2_supernova_instant_kill:
 		hurt_player(s2_supernova_damage)
 		return
@@ -1179,7 +1192,7 @@ func _start_stage1_shield_event() -> void:
 	var cleared := maxi(total - remaining, 0)
 	var msg := "Dùng QUẠT thổi tan %d Trụ Hồi Máu & dọn quái Lăng Mộ! (%d/%d)" % [remaining, cleared, total]
 	_emit_shield_state(true, msg, cleared, total)
-	get_tree().call_group("hud", "flash_message", "Pharaoh Khafra bật Khiên Cát & triệu hồi lính hộ vệ! Dùng QUẠT thổi tan %d Trụ Hồi Máu!" % remaining, 3.8)
+	get_tree().call_group("hud", "flash_message", ENDLESS_HOOKS.boss_prompt("Pharaoh Khafra bật Khiên Cát & triệu hồi lính hộ vệ! Dùng QUẠT thổi tan %d Trụ Hồi Máu!" % remaining), 3.8)
 
 
 func _on_stage1_healed_to_full() -> void:
@@ -1339,7 +1352,7 @@ func _start_stage2_shield_event() -> void:
 	_spawn_solar_orb()
 	var msg := "Dùng QUẠT phản lại Cầu Cát Mặt Trời vào Boss (0/%d)" % s2_reflected_orbs_required
 	_emit_shield_state(true, msg, 0, s2_reflected_orbs_required)
-	get_tree().call_group("hud", "flash_message", "Thần Mặt Trời bật Khiên Nắng Chói! Dùng QUẠT phản Cầu Cát vào Boss!", 3.5)
+	get_tree().call_group("hud", "flash_message", ENDLESS_HOOKS.boss_prompt("Thần Mặt Trời bật Khiên Nắng Chói! Dùng QUẠT phản Cầu Cát vào Boss!"), 3.5)
 
 
 func spawn_solar_orb() -> Node3D:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "hot_money"
+display_name = "Đòn Bẩy Tiền Nóng"
+pool = 0
+category = "economy"
+effect_id = "hot_money"
+effect_params = {"instant_gold": 30, "interest_locked": true}
+stackable = false
+description = "Nhận ngay 30 Vàng, nhưng lợi tức mỗi trận bị khóa ở 0 trong phần còn lại của run."

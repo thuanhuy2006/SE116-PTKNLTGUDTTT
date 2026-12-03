@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/endless/endless_arena.gd" id="1_arena"]
+[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="2_foxy"]
+[ext_resource type="Script" path="res://entities/endless/endless_wave_director.gd" id="3_director"]
+[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="4_hud"]
+[ext_resource type="Script" path="res://ui/hud/hud_host.gd" id="5_hudhost"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.36, 0.55, 0.72, 1)
+sky_horizon_color = Color(0.72, 0.78, 0.7, 1)
+ground_bottom_color = Color(0.18, 0.22, 0.16, 1)
+ground_horizon_color = Color(0.72, 0.78, 0.7, 1)
+
+[sub_resource type="Sky" id="Sky_arena"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_arena"]
+background_mode = 2
+sky = SubResource("Sky_arena")
+ambient_light_source = 3
+ambient_light_color = Color(0.6, 0.7, 0.6, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.6, 0.68, 0.6, 1)
+fog_density = 0.004
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.36, 0.52, 0.3, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+material = SubResource("StandardMaterial3D_ground")
+size = Vector3(30, 1, 30)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(30, 1, 30)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rim"]
+albedo_color = Color(0.48, 0.45, 0.4, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_rim_n"]
+material = SubResource("StandardMaterial3D_rim")
+size = Vector3(30, 2.6, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rim_n"]
+size = Vector3(30, 2.6, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rim_s"]
+material = SubResource("StandardMaterial3D_rim")
+size = Vector3(30, 1, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rim_s"]
+size = Vector3(30, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rim_ew"]
+material = SubResource("StandardMaterial3D_rim")
+size = Vector3(1, 1.6, 28)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rim_ew"]
+size = Vector3(1, 1.6, 28)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ns"]
+size = Vector3(31, 10, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ew"]
+size = Vector3(0.5, 10, 31)
+
+[node name="EndlessArena" type="Node3D"]
+script = ExtResource("1_arena")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_arena")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8660254, 0.35355338, -0.35355338, 0, 0.70710677, 0.70710677, 0.5, -0.6123724, 0.6123724, 0, 12, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("BoxMesh_ground")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="Rims" type="Node3D" parent="."]
+
+[node name="RimNorth" type="StaticBody3D" parent="Rims"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -14.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Rims/RimNorth"]
+mesh = SubResource("BoxMesh_rim_n")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rims/RimNorth"]
+shape = SubResource("BoxShape3D_rim_n")
+
+[node name="RimSouth" type="StaticBody3D" parent="Rims"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 14.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Rims/RimSouth"]
+mesh = SubResource("BoxMesh_rim_s")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rims/RimSouth"]
+shape = SubResource("BoxShape3D_rim_s")
+
+[node name="RimEast" type="StaticBody3D" parent="Rims"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0.8, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Rims/RimEast"]
+mesh = SubResource("BoxMesh_rim_ew")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rims/RimEast"]
+shape = SubResource("BoxShape3D_rim_ew")
+
+[node name="RimWest" type="StaticBody3D" parent="Rims"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.8, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Rims/RimWest"]
+mesh = SubResource("BoxMesh_rim_ew")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rims/RimWest"]
+shape = SubResource("BoxShape3D_rim_ew")
+
+[node name="InvisibleWalls" type="StaticBody3D" parent="."]
+
+[node name="WallNorth" type="CollisionShape3D" parent="InvisibleWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, -15.25)
+shape = SubResource("BoxShape3D_wall_ns")
+
+[node name="WallSouth" type="CollisionShape3D" parent="InvisibleWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 15.25)
+shape = SubResource("BoxShape3D_wall_ns")
+
+[node name="WallEast" type="CollisionShape3D" parent="InvisibleWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.25, 5, 0)
+shape = SubResource("BoxShape3D_wall_ew")
+
+[node name="WallWest" type="CollisionShape3D" parent="InvisibleWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.25, 5, 0)
+shape = SubResource("BoxShape3D_wall_ew")
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 6)
+
+[node name="BossSpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -7)
+
+[node name="WaveDirector" type="Node3D" parent="."]
+script = ExtResource("3_director")
+
+[node name="Player" parent="." instance=ExtResource("2_foxy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 6)
+max_health = 100
+show_passive_hud = false
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="GameHud" parent="HUD" instance=ExtResource("4_hud")]
+
+[node name="HudHost" type="Node" parent="." node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("5_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")

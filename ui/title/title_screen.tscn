@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://ui/title/title_menu.tscn" id="3_menu"]
 [ext_resource type="PackedScene" path="res://ui/options/options_screen.tscn" id="4_options"]
 [ext_resource type="PackedScene" path="res://ui/title/confirm_overlay.tscn" id="5_confirm"]
+[ext_resource type="PackedScene" path="res://ui/title/endless_entry_overlay.tscn" id="6_endless"]
 
 [sub_resource type="Gradient" id="Gradient_backdrop"]
 offsets = PackedFloat32Array(0, 0.45, 1)
@@ -87,5 +88,9 @@ unique_name_in_owner = true
 visible = false
 
 [node name="ConfirmOverlay" parent="." instance=ExtResource("5_confirm")]
+unique_name_in_owner = true
+visible = false
+
+[node name="EndlessEntryOverlay" parent="." instance=ExtResource("6_endless")]
 unique_name_in_owner = true
 visible = false

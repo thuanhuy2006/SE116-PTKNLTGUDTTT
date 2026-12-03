@@ -455,6 +455,10 @@ func _on_boss_died(_enemy: ForestEnemy) -> void:
 		_hud.set_boss_stages(0, 0)
 		_hud.set_boss_active(false)
 	_apply_room_lighting(false)
+	# Endless: không mở kho báu / cửa ra Cốt truyện (không rơi Súng, không hoàn thành map) – EndlessBossBridge lo phần thưởng
+	if load("res://data/endless/endless_hooks.gd").is_active():
+		boss_defeated.emit()
+		return
 
 	var ts := maxf(cinematic_time_scale, 0.02)
 	_set_doors_closed(false, true, ts)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "life_insurance"
+display_name = "Bảo Hiểm Sinh Mệnh"
+pool = 0
+category = "economy"
+effect_id = "life_insurance"
+effect_params = {"first_free": true, "discount": 0.35}
+stackable = false
+description = "Lần Hồi sinh bằng Vàng đầu tiên miễn phí; các lần sau giảm 35% giá."

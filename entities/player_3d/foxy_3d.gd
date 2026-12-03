@@ -47,6 +47,7 @@ const PASSIVE_STACK_HUD_SCRIPT := preload("res://entities/player_3d/passive_stac
 const STAMINA_BAR_HUD_SCRIPT := preload("res://entities/player_3d/stamina_bar_hud.gd")
 const CAMERA_OCCLUSION_CONTROLLER_SCRIPT := preload("res://components/camera/camera_occlusion_controller.gd")
 const COMBAT_FEEL_VFX_SCRIPT := preload("res://entities/player_3d/combat_feel_vfx.gd")
+const ENDLESS_COMBAT_MODIFIER_SCRIPT := preload("res://entities/player_3d/endless_combat_modifier.gd")
 
 @export_group("Movement 3D")
 ## Gia tốc khi có input (m/s²)
@@ -153,6 +154,14 @@ const COMBAT_FEEL_VFX_SCRIPT := preload("res://entities/player_3d/combat_feel_vf
 @export_group("")
 ## In log mỗi lần đổi state
 @export var debug_fsm: bool = false
+
+@export_group("Chế độ Vô Tận (Endless)")
+## Vũ khí được phép đổi sang. Rỗng = mọi vũ khí như Cốt truyện; Endless chỉ cho vũ khí đã mở khóa.
+@export var allowed_weapons: Array[StringName] = []
+@export_group("")
+## EndlessCombatModifier (entities/player_3d/endless_combat_modifier.gd) khi đang chạy run Endless;
+## null ở Cốt truyện → mọi hook Endless trong file này là no-op.
+var combat_modifier: Node = null
 
 var _target_yaw: float = 0.0
 var _spawn_transform: Transform3D
@@ -377,6 +386,21 @@ func _ready() -> void:
 
 	fsm = FSM.new(self, $States, $States/Idle, debug_fsm)
 	super._ready()
+	_attach_endless_modifier()
+
+
+## Run Endless đang chạy (EndlessRunManager.is_active) → gắn EndlessCombatModifier. Cốt truyện: không làm gì.
+## Tra autoload qua cây (không dùng định danh toàn cục) để chạy được cả khi test bằng --script.
+func _attach_endless_modifier() -> void:
+	if combat_modifier != null or not is_inside_tree():
+		return
+	var erm := get_tree().root.get_node_or_null("EndlessRunManager")
+	if erm == null or not bool(erm.get("is_active")):
+		return
+	var mod: Node = ENDLESS_COMBAT_MODIFIER_SCRIPT.new()
+	mod.name = "EndlessCombatModifier"
+	add_child(mod)
+	mod.call("setup", self, erm)
 
 
 func _exit_tree() -> void:
@@ -451,6 +475,8 @@ func can_dash() -> bool:
 func consume_dash() -> void:
 	super.consume_dash()
 	spend_stamina(stamina_dash_cost)
+	if combat_modifier != null:
+		combat_modifier.call("on_dash_near_enemy")
 
 
 func notify_dash_blocked_if_low_stamina() -> void:
@@ -527,6 +553,9 @@ func set_ultimate_charge(value: float) -> void:
 
 
 func add_ultimate_charge(amount: float) -> void:
+	# Endless: Nộ chỉ tích theo luật của EndlessCombatModifier (đòn thường / Skill E / Hold / mất máu)
+	if combat_modifier != null and not bool(combat_modifier.get("allow_ult_charge")):
+		return
 	if amount > 0.0:
 		set_ultimate_charge(ultimate_charge + amount)
 
@@ -571,17 +600,28 @@ func spend_passive(amount: int) -> bool:
 
 func get_passive_gain_for_hit(weapon: StringName = current_weapon, is_combo_finisher: bool = false) -> int:
 	var base := int(passive_gain_per_weapon.get(weapon, 3))
-	return base * (2 if is_combo_finisher else 1)
+	var gain := base * (2 if is_combo_finisher else 1)
+	if combat_modifier != null:
+		gain = int(combat_modifier.call("modify_passive_gain", weapon, gain))
+	return gain
 
 
 func get_passive_hold_cost(weapon: StringName = current_weapon) -> int:
+	var cost: int
 	if weapon == WEAPON_GUN:
-		return max_passive if is_gun_enhanced else (max_passive / 2)
-	return maxi(0, int(passive_hold_cost_per_weapon.get(weapon, 8)))
+		cost = max_passive if is_gun_enhanced else (max_passive / 2)
+	else:
+		cost = maxi(0, int(passive_hold_cost_per_weapon.get(weapon, 8)))
+	if combat_modifier != null:
+		cost = int(combat_modifier.call("modify_hold_cost", weapon, cost))
+	return cost
 
 
 func get_passive_e_cost(weapon: StringName = current_weapon) -> int:
-	return maxi(0, int(passive_e_cost_per_weapon.get(weapon, 6)))
+	var cost := maxi(0, int(passive_e_cost_per_weapon.get(weapon, 6)))
+	if combat_modifier != null:
+		cost = int(combat_modifier.call("modify_e_cost", weapon, cost))
+	return cost
 
 
 func can_afford_hold_passive(weapon: StringName = current_weapon) -> bool:
@@ -596,6 +636,8 @@ func begin_normal_attack_swing(is_combo_finisher: bool = false) -> int:
 	_passive_swing_seq += 1
 	_active_normal_swing_id = _passive_swing_seq
 	_active_normal_passive_gain = get_passive_gain_for_hit(current_weapon, is_combo_finisher)
+	if is_combo_finisher and combat_modifier != null:
+		combat_modifier.call("on_combo_finisher")
 	return _active_normal_swing_id
 
 
@@ -672,7 +714,18 @@ func get_move_speed_multiplier() -> float:
 
 ## Tốc độ chạy chuẩn theo vũ khí đang cầm (riêng Quạt * fan_movement_speed_mult) và hệ số ZZZ (0.8 / 1.1)
 func get_weapon_movement_speed() -> float:
-	return base_movement_speed * (fan_movement_speed_mult if current_weapon == WEAPON_FAN else 1.0) * get_move_speed_multiplier()
+	var endless_mult := float(combat_modifier.get("move_speed_mult")) if combat_modifier != null else 1.0
+	return base_movement_speed * (fan_movement_speed_mult if current_weapon == WEAPON_FAN else 1.0) * get_move_speed_multiplier() * endless_mult
+
+
+## Hệ số tốc độ đánh (Endless: Thẻ Chỉ số / Trang bị / Thiên Phú); Cốt truyện luôn 1.0.
+func get_attack_speed_mult() -> float:
+	return float(combat_modifier.call("get_attack_speed_mult")) if combat_modifier != null else 1.0
+
+
+## Tham số chiêu theo Thiên Phú Endless (bán kính, thời lượng...); Cốt truyện trả nguyên `base`.
+func _endless_param(key: StringName, base: float) -> float:
+	return float(combat_modifier.call("adjust_param", key, base)) if combat_modifier != null else base
 
 
 func _refresh_movement_speed() -> void:
@@ -1385,13 +1438,15 @@ func _is_weapon_key(event: InputEvent, action: StringName, fallback_keys: Array)
 func switch_weapon(weapon_name: StringName) -> bool:
 	if health_node != null and is_dead():
 		return false
+	if not allowed_weapons.is_empty() and not allowed_weapons.has(weapon_name):
+		return false
 	if weapon_holder.switch_to(weapon_name) == null:
 		return false
 	var prev_weapon := current_weapon
 	current_weapon = weapon_name
 	if prev_weapon != weapon_name:
 		Sfx.play(&"weapon_switch", -2.0, 0.05)
-	if is_inside_tree():
+	if is_inside_tree() and combat_modifier == null:
 		var sm := get_tree().root.get_node_or_null("SaveManager")
 		if sm:
 			sm.call("set_value", "progress", "current_weapon", String(weapon_name))
@@ -1418,6 +1473,8 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	if weapon_trail != null and is_instance_valid(weapon_trail):
 		weapon_trail.set_color_override(false)
 		weapon_trail.set_emitting_weapon(weapon_name if weapon_name != WEAPON_GUN else &"", false, false)
+	if combat_modifier != null:
+		combat_modifier.call("on_weapon_switched", prev_weapon, weapon_name)
 	return true
 
 
@@ -1503,6 +1560,8 @@ func spawn_fan_tornado(
 	push_from_player_speed: float = 14.5,
 	slow_drift_speed: float = 1.25
 ) -> Node3D:
+	duration = _endless_param(&"fan_tornado_duration", duration)
+	pull_speed = _endless_param(&"fan_tornado_pull", pull_speed)
 	var tornado: Node3D = FAN_TORNADO_SCRIPT.new()
 	tornado.name = "FanTornado"
 	var fwd := forward()
@@ -1567,6 +1626,9 @@ func spawn_fan_wind_wave(
 		wave.end_width_scale = 1.28
 		wave.base_alpha = 0.40
 
+	var wave_scale := _endless_param(&"fan_wave_scale", 1.0)
+	wave.max_distance *= wave_scale
+	wave.base_half_width *= wave_scale
 	var host := get_parent() if get_parent() != null else self
 	host.add_child(wave)
 	var start_pos := project_to_ground(global_position + fwd * 0.75)
@@ -1619,6 +1681,7 @@ func spawn_sword_storm(
 	ring_radius: float = 2.85,
 	explode_mult: float = 3.0
 ) -> Node3D:
+	ring_radius = _endless_param(&"sword_storm_radius", ring_radius)
 	var storm: Node3D = SWORD_STORM_SCRIPT.new()
 	storm.name = "SwordStorm"
 	storm.caster = self
@@ -1681,6 +1744,8 @@ func hammer_knockup_slam(
 	ring_color: Color = Color(0.25, 0.95, 0.45),
 	charge_tier: int = 1
 ) -> void:
+	radius = _endless_param(&"hammer_slam_radius", radius)
+	stun_duration = _endless_param(&"hammer_slam_stun", stun_duration)
 	var fwd := forward()
 	var slam_center := project_to_ground(global_position + fwd * 1.1)
 
@@ -1746,6 +1811,7 @@ func spawn_hammer_shockwave_chain(
 	push_spd: float = 13.5,
 	override_forward: Vector3 = Vector3.ZERO
 ) -> Node3D:
+	count = int(_endless_param(&"hammer_chain_count", float(count)))
 	var chain: Node3D = HAMMER_SHOCKWAVE_CHAIN_SCRIPT.new()
 	chain.name = "HammerShockwaveChain"
 	chain.caster = self
@@ -2205,6 +2271,8 @@ func spawn_gun_bullet(
 	bullet.speed = gun_bullet_speed if spd <= 0.0 else spd
 	bullet.damage = float(gun_damage) * damage_mult
 	bullet.is_enhanced = is_gun_enhanced
+	if is_gun_enhanced and _endless_param(&"gun_enhanced_pierce", 0.0) > 0.0:
+		bullet.piercing = true
 	bullet.enhanced_push_speed = gun_enhanced_push_speed
 	bullet.passive_swing_id = passive_swing_id
 	bullet.passive_gain_amount = passive_gain
@@ -2287,7 +2355,7 @@ func spawn_gun_kameha_beam(
 	beam.caster = self
 	beam.direction = shoot_dir
 	beam.max_length = max_len
-	beam.beam_radius = radius
+	beam.beam_radius = _endless_param(&"gun_beam_radius", radius)
 	if damage_override >= 0.0:
 		beam.damage = damage_override
 	else:
