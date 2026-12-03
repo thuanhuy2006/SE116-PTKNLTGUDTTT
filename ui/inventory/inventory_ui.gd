@@ -66,6 +66,18 @@ const DEFAULT_MATERIALS: Array[Dictionary] = [
 	},
 ]
 
+## Vật phẩm cốt truyện (không phải nguyên liệu) – hiện sau các nguyên liệu khi đã nhận
+const SKILL_BOOK_ITEM := {
+	"id": "skill_book",
+	"name": "Bí Kíp Hộ Vệ",
+	"count": 1,
+	"drop_location": "Nhận từ: Bác Thợ Rèn · Ngã ba, Rừng Rậm",
+	"effect": "Cuốn sổ các Hộ Vệ đời trước gửi lại Bác Thợ Rèn, ghi chiêu thức của cả dòng tộc. Bấm K để mở Cây kỹ năng.",
+	"icon_type": "book",
+	"color": Color("#28362E"),
+	"accent": Color("#E0A64A"),
+}
+
 var _materials: Array[Dictionary] = []
 var _slots: Array[Button] = []
 var _selected_index := 0
@@ -601,6 +613,10 @@ func sync_from_game_state(amber_override: int = -1) -> void:
 			item["count"] = GameMaterials.count(id)
 		if int(item["count"]) > 0:
 			have.append(item)
+	# vật phẩm cốt truyện: Bí kíp Hộ Vệ (Bác Thợ Rèn trao – SaveManager progress/skill_book)
+	var sm2 := get_tree().root.get_node_or_null("SaveManager") if is_inside_tree() else null
+	if sm2 != null and sm2.call("get_value", "progress", "skill_book", false) == true:
+		have.append(SKILL_BOOK_ITEM.duplicate())
 	set_materials(have)
 
 

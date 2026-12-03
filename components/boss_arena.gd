@@ -4,8 +4,10 @@ extends Area3D
 ## Sàn đấu boss: Foxy bước vào vùng (CollisionShape3D con – lõi sàn) → đóng `gates`, boss `start_fight()`, camera lia
 ## tới boss + lùi xa `camera_zoom`, thanh máu boss hiện (HudContract nối signal boss → setter `set_boss_health` /
 ## `set_boss_active` của `hud` – GameHud).
-## Boss bị hạ → mở cổng; boss chìm xuống đất xong (signal `vanished`, nếu có) → ở chỗ đó trồi lên bệ rễ có vũ khí
-## thưởng (`reward_weapon` – WeaponPickup; boss Rừng = Quạt); Foxy nhặt xong mới hiện Lõi Sự sống + Hổ phách và bật
+## Boss bị hạ → mở cổng; boss chìm xuống đất xong (signal `vanished`, nếu có) → vũ khí thưởng (`reward_weapon` –
+## WeaponPickup; boss Rừng = Quạt). `gift_by_sylph` (boss Rừng): Sylph lấy lại sức mạnh, nói `gift_line`, hiện ra
+## cạnh Foxy, gió của rừng tụ lại trước mặt Foxy thành Quạt rồi bay vào tay (không có bệ rễ, Foxy không phải đi nhặt);
+## tắt thì vũ khí trồi trên bệ rễ ở chỗ boss chìm, Foxy tới nhặt. Nhận xong mới hiện Lõi Sự sống + Hổ phách và bật
 ## `goal` (LevelGoal). `reward_weapon` trống → hiện Lõi ngay. `corruption` (tùy chọn): node trang trí tan dần khi hạ boss.
 ## Foxy chết / rơi giữa trận (Level gọi `on_player_respawned` qua group "arena") → boss `reset_for_retry()`
 ## (giữ mốc máu đã qua), mở cổng, bước vào lại thì đánh tiếp.
@@ -26,6 +28,11 @@ signal boss_defeated
 @export var reward_weapon_name := "Quạt Gió"
 @export_file("*.tscn") var reward_weapon_model := "res://assets/models/weapon/fan/fan.tscn"
 @export var reward_save_key := "weapon_fan"
+## Sylph trao vũ khí (gió tụ thành Quạt trước mặt Foxy) thay vì vũ khí rơi trên bệ rễ
+@export var gift_by_sylph := true
+## khung thoại trước khi trao (data/dialogue/<map>.json)
+@export var gift_line := "forest.sylph_gift"
+@export var defeat_text := "Elderroot đã bị đánh bại! Sinh khí của khu rừng đang trở về."
 
 var weapon_pickup: WeaponPickup
 
@@ -95,7 +102,7 @@ func _on_defeated() -> void:
 	done = true
 	boss_defeated.emit()
 	var bpos := (_boss as Node3D).global_position
-	get_tree().call_group("hud", "flash_message", "Elderroot đã được thanh tẩy! Lõi Sự sống rừng hồi sinh.", 4.0)
+	get_tree().call_group("hud", "flash_message", defeat_text, 4.0)
 	# vệt tím ngoài hành tinh tan dần
 	var c := get_node_or_null(corruption) as Node3D
 	if c:
@@ -114,6 +121,14 @@ func _on_defeated() -> void:
 		if _boss.has_signal("vanished"):
 			await _boss.vanished
 		bpos = (_boss as Node3D).global_position
+		if gift_by_sylph and pl is Node3D:
+			await _sylph_gift(pl as Node3D)
+			# Lõi Sự sống hiện ở chỗ boss chìm – lệch ra nếu Foxy đang đứng đúng đó
+			var dq := Vector2(bpos.x - (pl as Node3D).global_position.x, bpos.z - (pl as Node3D).global_position.z)
+			if dq.length() < 3.0:
+				bpos += Vector3(0, 0, -3.5)
+			_finish_reward(bpos)
+			return
 		weapon_pickup = WeaponPickup.new()
 		weapon_pickup.name = "WeaponReward"
 		weapon_pickup.weapon = reward_weapon
@@ -126,6 +141,10 @@ func _on_defeated() -> void:
 		await weapon_pickup.picked
 		# Foxy đang đứng chỗ bệ vũ khí → Lõi Sự sống hiện lùi về phía bắc, không chạm đích ngay
 		bpos += Vector3(0, 0, -3.5)
+	_finish_reward(bpos)
+
+
+func _finish_reward(bpos: Vector3) -> void:
 	_spawn_core(bpos)
 	if reward_amber > 0:
 		AmberPickup.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), reward_amber)
@@ -164,3 +183,170 @@ func _spawn_core(pos: Vector3) -> void:
 	var spin := core.create_tween().set_loops()
 	spin.tween_property(mi, "scale", Vector3.ONE * 1.12, 0.6).set_trans(Tween.TRANS_SINE)
 	spin.tween_property(mi, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_SINE)
+
+
+# ---------------------------------------------------------------- Sylph trao Quạt
+
+const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
+
+
+func _sylph_gift(pl: Node3D) -> void:
+	var dm := get_node_or_null("/root/DialogueManager")
+	var live: bool = dm != null and bool(dm.call("is_active"))
+	# chờ khung thoại hạ boss đóng
+	if live:
+		for i in 900:
+			if not bool(dm.call("_busy")):
+				break
+			await get_tree().process_frame
+		if dm.call("start", gift_line, true):
+			while true:
+				var fid: String = await dm.dialogue_finished
+				if fid == gift_line:
+					break
+	if not is_instance_valid(pl):
+		return
+	pl.set("cinematic_lock", true)
+	if pl is CharacterBody3D:
+		(pl as CharacterBody3D).velocity = Vector3.ZERO
+	# Sylph (đã hồi đủ sức) hiện cạnh Foxy
+	var sp: SpiritPresence = null
+	if live:
+		var spk: Dictionary = dm.call("speaker", "sylph")
+		sp = SpiritPresence.new()
+		var c = spk.get("color", Color(0.56, 0.91, 0.66))
+		sp.color = c if c is Color else Color(str(c))
+		sp.strength = 1.0
+		sp.model_script = str(spk.get("model", ""))
+		get_parent().add_child(sp)
+		sp.follow(pl)
+	# gió của rừng tụ lại trước mặt Foxy (phía camera nhìn thấy)
+	var at := pl.global_position + Vector3(0, 0, -3.0)
+	if pl.has_method("set_camera_zoom"):
+		pl.call("set_camera_zoom", 0.75, 0.8)
+	await _gift_wind(at)
+	weapon_pickup = WeaponPickup.new()
+	weapon_pickup.name = "WeaponReward"
+	weapon_pickup.weapon = reward_weapon
+	weapon_pickup.display_name = reward_weapon_name
+	weapon_pickup.model_scene = reward_weapon_model
+	weapon_pickup.save_key = reward_save_key
+	weapon_pickup.show_pedestal = false
+	weapon_pickup.auto_collect = false
+	get_parent().add_child(weapon_pickup)
+	weapon_pickup.global_position = at + Vector3.DOWN * 0.9
+	await get_tree().create_timer(1.5).timeout
+	if is_instance_valid(pl):
+		weapon_pickup.give_to(pl)
+		await weapon_pickup.picked
+	if is_instance_valid(sp):
+		sp.leave()
+	if is_instance_valid(pl) and pl.has_method("set_camera_zoom"):
+		pl.call("set_camera_zoom", 1.0, 0.8)
+
+
+## Vòng gió xoáy dưới đất + 3 dải lụa gió cuộn lên + hạt sáng xanh từ khắp sàn bay về một điểm, rồi bùng sáng
+func _gift_wind(at: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "SylphGiftWind"
+	get_parent().add_child(root)
+	root.global_position = at + Vector3.DOWN * 0.95
+	var ring := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(7, 7)
+	ring.mesh = pm
+	var rm := WIND_VFX.create_ground_ring_material({
+		"color_core": Color(0.95, 1.0, 0.97, 1.0), "color_edge": Color(0.5, 1.0, 0.75, 1.0),
+		"alpha_strength": 0.0, "rot_speed": 4.0, "ring_radius": 0.85, "ring_width": 0.05,
+		"swirl_arms": 6.0, "swirl_twist": 6.0, "inward_scroll": 2.5, "inner_mist": 0.4})
+	ring.material_override = rm
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position.y = 0.06
+	root.add_child(ring)
+	var spin := Node3D.new()
+	root.add_child(spin)
+	var mats: Array[ShaderMaterial] = [rm]
+	for i in 3:
+		var phase := TAU * float(i) / 3.0
+		var pts := PackedVector3Array()
+		var widths := PackedFloat32Array()
+		var sides := PackedVector3Array()
+		for k in 22:
+			var u := float(k) / 21.0
+			var ang := phase + u * TAU * 1.3
+			var r := lerpf(2.2, 0.4, u)
+			var radial := Vector3(cos(ang), 0, sin(ang))
+			pts.append(Vector3(radial.x * r, lerpf(0.1, 3.0, u), radial.z * r))
+			sides.append(Vector3.UP * 0.8 + radial * 0.5)
+			widths.append(lerpf(0.08, 0.26, sin(u * PI)))
+		var fm := WIND_VFX.create_wind_flow_material({
+			"color_core": Color(0.98, 1.0, 1.0, 1.0), "color_edge": Color(0.55, 1.0, 0.75, 1.0),
+			"alpha_strength": 0.0, "emission_boost": 1.6, "scroll_speed": Vector2(-3.2, 0.2),
+			"noise_scale": Vector2(2.2, 5.0), "threshold": 0.22, "feather": 0.42,
+			"edge_fade_u": Vector2(0.14, 0.18), "edge_fade_v": Vector2(0.3, 0.3), "time_offset": float(i) * 0.7})
+		mats.append(fm)
+		var rib := MeshInstance3D.new()
+		rib.mesh = WIND_VFX.build_ribbon_mesh(pts, widths, sides, true)
+		rib.material_override = fm
+		rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spin.add_child(rib)
+	var fade_in := root.create_tween()
+	for m in mats:
+		fade_in.parallel().tween_method(func(v: float) -> void: m.set_shader_parameter("alpha_strength", v), 0.0, 0.9, 0.5)
+	var spin_tw := spin.create_tween().set_loops(8)
+	spin_tw.tween_property(spin, "rotation:y", TAU, 0.6).from(0.0)
+	# hạt sinh khí xanh từ khắp nơi bay về
+	var om := StandardMaterial3D.new()
+	om.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	om.albedo_color = Color(0.7, 1.0, 0.75)
+	om.emission_enabled = true
+	om.emission = Color(0.5, 1.0, 0.6)
+	om.emission_energy_multiplier = 3.0
+	var sm := SphereMesh.new()
+	sm.radius = 0.09
+	sm.height = 0.18
+	sm.radial_segments = 6
+	sm.rings = 3
+	sm.material = om
+	for i in 26:
+		var o := MeshInstance3D.new()
+		o.mesh = sm
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(o)
+		var a := randf() * TAU
+		var from := at + Vector3(cos(a) * randf_range(5.0, 10.0), randf_range(0.5, 4.0), sin(a) * randf_range(5.0, 10.0))
+		o.global_position = from
+		var tw := o.create_tween()
+		tw.tween_interval(randf() * 0.7)
+		tw.tween_property(o, "global_position", at, randf_range(0.6, 0.9)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(o.queue_free)
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.6, 1.0, 0.75)
+	light.light_energy = 0.0
+	light.omni_range = 6.0
+	light.position.y = 1.0
+	root.add_child(light)
+	root.create_tween().tween_property(light, "light_energy", 3.0, 1.4)
+	await get_tree().create_timer(1.6).timeout
+	# bùng sáng – Quạt hiện ra
+	var burst := MeshInstance3D.new()
+	var bs := SphereMesh.new()
+	bs.radius = 0.5
+	bs.height = 1.0
+	burst.mesh = bs
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.albedo_color = Color(0.85, 1.0, 0.9, 0.9)
+	burst.material_override = bm
+	root.add_child(burst)
+	burst.global_position = at
+	var bt := burst.create_tween()
+	bt.tween_property(burst, "scale", Vector3.ONE * 4.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	bt.parallel().tween_property(bm, "albedo_color:a", 0.0, 0.35)
+	var out := root.create_tween()
+	out.tween_interval(0.4)
+	for m in mats:
+		out.parallel().tween_method(func(v: float) -> void: m.set_shader_parameter("alpha_strength", v), 0.9, 0.0, 0.8)
+	out.parallel().tween_property(light, "light_energy", 0.0, 1.2)
+	out.tween_callback(root.queue_free)

@@ -108,10 +108,60 @@ func _paint(n: Node) -> void:
 		_paint(c)
 
 
+## Lời nhắc của Sylph khi Foxy tới gần bệ lần đầu (12/2026): id `<map>.weapon_need_<vũ khí>` (chưa có vũ khí) hoặc
+## `<map>.weapon_have_<vũ khí>` (đã có – quay lại mở đường). Lời thoại khai báo trong data/dialogue/<map>.json; chưa khai báo
+## thì im lặng. Vũ khí suy từ `source` (WeaponObstacle: kind → NEEDS) hoặc đặt tay `weapon_key` ("fan" | "gun" | "hammer").
+@export var weapon_key := ""
+@export var talk_radius := 8.0
+## Lần đầu nhắc thì lia camera tới chỗ này (ví dụ quả đối trọng có bia ở bên kia vực – camera trên cao không thấy tới)
+@export var focus_node: NodePath
+const WEAPON_WORDS := {"Quạt": "fan", "Súng": "gun", "Búa": "hammer"}
+var _talk_t := 0.0
+var _said := ""
+
+
+func _weapon() -> String:
+	if weapon_key != "":
+		return weapon_key
+	if _src != null and _src.get_script() != null:
+		var consts: Dictionary = (_src.get_script() as Script).get_script_constant_map()
+		if consts.has("NEEDS") and _src.get("kind") != null:
+			return str(WEAPON_WORDS.get(str((consts["NEEDS"] as Dictionary).get(_src.get("kind"), "")), ""))
+	return ""
+
+
+func _maybe_talk() -> void:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	var dm := get_node_or_null("/root/DialogueManager")
+	if p == null or dm == null or not bool(dm.call("is_active")):
+		return
+	var d := p.global_position - global_position
+	d.y = 0.0
+	if d.length() > talk_radius:
+		return
+	var w := _weapon()
+	if w == "":
+		return
+	var have := WeaponPickup.has_weapon("weapon_" + w)
+	var id := "%s.weapon_%s_%s" % [str(dm.get("map_key")), "have" if have else "need", w]
+	if id == _said:
+		return
+	var first := _said == ""
+	_said = id
+	if bool(dm.call("start", id)) and first and not focus_node.is_empty():
+		var fnode := get_node_or_null(focus_node) as Node3D
+		if fnode:
+			CameraFocus.show(self, fnode.global_position + Vector3(0, 1.0, 0), 2.2)
+
+
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or _gone:
 		return
 	_t += delta
+	_talk_t -= delta
+	if _talk_t <= 0.0:
+		_talk_t = 0.3
+		_maybe_talk()
 	_ghost.position.y = height + sin(_t * 1.8) * 0.08
 	_mat.albedo_color.a = 0.45 + 0.15 * sin(_t * 2.6)
 	if _src and bool(_src.get("is_on")):

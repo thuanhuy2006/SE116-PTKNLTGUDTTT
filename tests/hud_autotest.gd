@@ -18,7 +18,7 @@ extends "res://tests/ui_autotest_base.gd"
 ## counter (rỗng ẩn) + hint owner-match; [21] banner giữ/mờ (CẦN --fixed-fps 60: duration
 ## 2.5 s giữ alpha đầy ≥ 2.1 s rồi mờ 0.4 s, gọi lại giữa pha mờ restart, duration 0.3 s khởi
 ## điểm dưới alpha đầy); [22] layout chữ (S3): counter căn giữa nở hai chiều + lề trên, footer
-## bám đáy-trái, banner đỉnh 0.72h, hint đỉnh 0.82h, font theo tỷ lệ ở 648/864/1080.
+## bám đáy-trái, banner đỉnh 0.165h, hint đỉnh 0.82h, font theo tỷ lệ ở 648/864/1080.
 ## Mở rộng: [23] boss shield — set_shield bật → fill = shield_fill_color authored
 ## (parity legacy xám 0.55/0.6/0.65), tắt → khôi phục màu gauge authored; màu
 ## authored trong scene, không phải hằng script (ADR 0004).
@@ -1610,9 +1610,9 @@ func _section_text_layout() -> void:
 				% [canvas, 0.0185 * h, counter.position.y])
 
 		# Banner/hint: đỉnh theo anchor legacy 0.72h / 0.82h.
-		check(absf(banner.position.y - 0.72 * h) <= 1.0,
-			"canvas %s: banner đỉnh ≈ %.1f (0.72 × h, thực tế %.1f)"
-				% [canvas, 0.72 * h, banner.position.y])
+		check(absf(banner.position.y - 0.165 * h) <= 1.0,
+			"canvas %s: banner đỉnh ≈ %.1f (0.165 × h – thẻ thông báo dưới cụm HUD, thực tế %.1f)"
+				% [canvas, 0.165 * h, banner.position.y])
 		check(absf(hint.position.y - 0.82 * h) <= 1.0,
 			"canvas %s: hint đỉnh ≈ %.1f (0.82 × h, thực tế %.1f)"
 				% [canvas, 0.82 * h, hint.position.y])

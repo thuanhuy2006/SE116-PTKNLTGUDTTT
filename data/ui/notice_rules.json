@@ -1,0 +1,69 @@
+{
+	"_huong_dan": "Quy tắc hiển thị thông báo (flash_message). Mỗi mục so với chữ thông báo: chuỗi thường = 'chứa đoạn này'; bắt đầu bằng 're:' = biểu thức chính quy. Xét lần lượt hide → title → warn → track → replace; không khớp mục nào → thẻ thông báo kem phía trên. Lời thoại nhân vật (data/dialogue/*.json) luôn được xét TRƯỚC file này. Xem docs/huong_dan_loi_thoai.md.",
+
+	"_hide": "Bỏ hẳn – người chơi đã tự thấy trên màn hình",
+	"hide": [
+		"Thêm ong kéo tới",
+		"Chém dọn dây leo gai",
+		"– choáng!",
+		"chặn đòn – vòng ra sau lưng",
+		"gọi bầy",
+		"thả bầy ấu trùng",
+		"Giáp golem đã vỡ",
+		"re:^Đợt \\d+",
+		"re:^Mở .+: \\d+ ",
+		"đánh tiếp!",
+		"re:^\\+\\d+ máu$"
+	],
+
+	"_title": "Tiêu đề lớn giữa màn hình. Phần trước dấu '!' đầu tiên (hoặc trước ' – ') là dòng lớn, phần còn lại là dòng nhỏ",
+	"title": [
+		"Nhận được ",
+		"đã được thanh tẩy",
+		"đã bị đánh bại",
+		"Đã đánh bại",
+		"đã được giải phóng",
+		"Hoàn thành khu",
+		"THỨC TỈNH",
+		"Bất Tử trỗi dậy",
+		"Giai đoạn 2",
+		"Thoát lũ!",
+		"HÚT SINH KHÍ"
+	],
+
+	"_warn": "Cảnh báo ngắn chữ cam giữa màn hình: \"đoạn khớp\": \"chữ hiện ra\"",
+	"warn": {
+		"QUANG PHÁO MẶT TRỜI": "NẤP SAU 1 TRONG 4 TRỤ GÓC!",
+		"bật Khiên Cát": "Khiên Cát! Dùng QUẠT thổi tan 3 Trụ Hồi Máu",
+		"đã hồi đầy máu": "Khafra hồi đầy máu – chờ pha hồi tiếp theo",
+		"Khiên Nắng Chói": "Khiên Nắng! Dùng QUẠT phản Cầu Cát vào Boss",
+		"Khiên Cát vỡ tan": "Khiên vỡ – TẤN CÔNG!",
+		"Khiên Mặt Trời vỡ nát": "Khiên vỡ – Khafra CUỒNG NỘ!",
+		"Elderroot khoác vỏ cứng": "Vỏ cứng! Chém đứt 3 bông hoa",
+		"Vỏ vỡ – Elderroot": "Vỏ vỡ – đánh vào lõi!",
+		"LŨ DÂNG": "LŨ DÂNG! Leo lên đỉnh Đảo Tổ!",
+		"TRIỀU SẮP DÂNG": "TRIỀU DÂNG – chạy lên chỗ cao!",
+		"ĐẬP VỠ": "ĐẬP VỠ! Leo lên bờ bắc!",
+		"Nước đang dâng": "Nước đang dâng – chạy lên chỗ cao!",
+		"Cá sấu chúa trồi": "Cá sấu chúa trồi khỏi bùn!"
+	},
+
+	"_track": "Tiến độ nhiệm vụ – thẻ nhỏ phía trên, tự ẩn sau 4 giây",
+	"track": [
+		"Hạt mầm ",
+		"Cửa xả thông ",
+		"Ấn đã vào mặt tượng đá"
+	],
+
+	"_replace": "Rút gọn chữ nhưng vẫn hiện ở thẻ thông báo: \"đoạn khớp\": \"chữ mới\"",
+	"replace": {
+		"Ếch phun độc nấp ngoài xa": "Ếch độc ở xa – dùng Súng (hoặc bỏ qua)",
+		"Cây Tổ hút nước khỏi bãi": "Đủ 3 Ấn – lối xuống hầm đã mở!",
+		"Cây Tổ hút cạn cả hồ": "Hồ cạn – lộ ra cánh cổng cổ!",
+		"Cây Tổ đang thở": "Nước sẽ dâng theo nhịp – nghe báo thì lên chỗ cao!",
+		"Nộ chưa đầy": "Nộ chưa đầy – hạ thêm quái",
+		"Tiến lại gần Ngôi Mộ Pharaoh": "Tiến lại gần Ngôi Mộ phía Đông…",
+		"Cửa lăng mộ đã đóng": "Cửa lăng mộ đã đóng!",
+		"đứng lên Đền Nhật Nguyệt để nạp năng lượng": "Lên Đền Nhật Nguyệt nạp năng lượng, rồi bấm Q"
+	}
+}

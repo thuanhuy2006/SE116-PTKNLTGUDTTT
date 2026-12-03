@@ -22,6 +22,9 @@ var _stars: Node3D
 
 
 func _init() -> void:
+	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
+	visual_scale = 1.25
+	infection = 1.0
 	display_name = "Lợn rừng"
 	model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 	model_scale = 1.35

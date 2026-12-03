@@ -3,12 +3,12 @@
 importer="mp3"
 type="AudioStreamMP3"
 uid="uid://452cy6a7hfix"
-path="res://.godot/imported/snd-widow-teleport-start.mp3-ff3236b043b22c5fa73302bcdf869d08.mp3str"
+path="res://.godot/imported/snd-widow-teleport-start.mp3-51b9fca8d7561e2560e20d3f6bee7b88.mp3str"
 
 [deps]
 
-source_file="res://assets/audio/SFX/snd-widow-teleport-start.mp3"
-dest_files=["res://.godot/imported/snd-widow-teleport-start.mp3-ff3236b043b22c5fa73302bcdf869d08.mp3str"]
+source_file="res://assets/audio/sfx/snd-widow-teleport-start.mp3"
+dest_files=["res://.godot/imported/snd-widow-teleport-start.mp3-51b9fca8d7561e2560e20d3f6bee7b88.mp3str"]
 
 [params]
 

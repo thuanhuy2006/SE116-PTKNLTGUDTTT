@@ -13,6 +13,8 @@ signal died
 
 var hp := 3
 var _invuln := 0.0
+## Khiên gió của Sylph (giai đoạn cuối boss Rừng): bật thì mọi sát thương qua `damage()` đều bị chặn
+var immune := false
 @onready var _body: CharacterBody3D = get_parent()
 
 
@@ -38,7 +40,7 @@ func _physics_process(delta: float) -> void:
 
 
 func damage(amount: int, from_pos: Vector3) -> void:
-	if _invuln > 0.0 or hp <= 0:
+	if _invuln > 0.0 or hp <= 0 or immune:
 		return
 	hp = maxi(hp - amount, 0)
 	_invuln = invulnerable_time

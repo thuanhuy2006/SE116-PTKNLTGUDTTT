@@ -22,6 +22,9 @@ var _aim := Vector3.ZERO
 
 
 func _init() -> void:
+	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
+	visual_scale = 1.3
+	infection = 1.0
 	display_name = "Nhện rừng"
 	model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 	model_scale = 1.2

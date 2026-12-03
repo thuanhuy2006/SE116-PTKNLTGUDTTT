@@ -22,6 +22,9 @@ var _alt := 0.0           # độ cao hiện tại so với mặt đất ở nh�
 
 
 func _init() -> void:
+	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
+	visual_scale = 1.35
+	infection = 1.0
 	display_name = "Ong rừng"
 	model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 	model_offset = Vector3(0, -0.38, 0)

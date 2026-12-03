@@ -84,6 +84,12 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export var windup_aim_lock := 0.15
 
 @export_group("Model")
+## Phóng to cả con quái (hình + va chạm + vùng nhận đòn + tầm đánh) – 12/2026 góp ý playtest "quái nhỏ, dễ thương quá".
+## Lớp con đặt trong _init (quái rừng 1,2–1,4); 1 = giữ nguyên.
+@export var visual_scale := 1.0
+## Dấu hiệu bị nhiễm (0..1): viền tím phát sáng + gân tím chạy trên thân (shader enemy_tint) và cụm tinh thể tím trên lưng
+## (quái dùng model). Tan đi khi thanh tẩy.
+@export_range(0.0, 1.0) var infection := 0.0
 ## Model 3D (.glb có AnimationPlayer với các clip Idle, Move, Alert, Telegraph, Attack, Hurt, Stun, Faint, Flee…).
 ## Để trống → dựng hình bằng code (`_build_visual`). Lớp con đặt mặc định trong `_init`.
 @export_file("*.glb", "*.tscn") var model_path := ""
@@ -132,7 +138,9 @@ var model: Node3D
 var anim: AnimationPlayer
 var _anim_lock := 0.0
 var _tint_mat: ShaderMaterial
+var _dark_mat: ShaderMaterial
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
+const DARK_SHADER := preload("res://assets/shaders/enemy_infect_darken.gdshader")
 ## Dấu "!" sáng hẳn bấy nhiêu giây cuối trước khi ra đòn
 const ALERT_BRIGHT_TIME := 0.2
 const ALERT_COLOR := Color(1.0, 0.35, 0.1)
@@ -160,6 +168,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		visual = Node3D.new()
 		visual.name = "Visual"
+		visual.scale = Vector3.ONE * visual_scale
 		add_child(visual)
 		body_pivot = Node3D.new()
 		body_pivot.name = "Body"
@@ -173,6 +182,8 @@ func _ready() -> void:
 	collision_mask = 1        # va chạm với World
 	floor_max_angle = deg_to_rad(50)
 	_apply_pace()
+	# thân to hơn → giữ khoảng hở giữa mép thân và Foxy như cũ
+	attack_range += (visual_scale - 1.0) * body_radius()
 	hp = max_hp
 	home = global_position
 	_patrol_target = home
@@ -182,12 +193,15 @@ func _ready() -> void:
 	_build_body()
 	visual = Node3D.new()
 	visual.name = "Visual"
+	visual.scale = Vector3.ONE * visual_scale
 	add_child(visual)
 	body_pivot = Node3D.new()
 	body_pivot.name = "Body"
 	visual.add_child(body_pivot)
 	if not _build_model():
 		_build_visual()
+	elif infection > 0.0:
+		_add_model_crystals()
 	_build_fx()
 	visual.rotation.y = _facing
 	_collect_materials(visual)
@@ -206,12 +220,20 @@ func body_height() -> float:
 	return 0.8
 
 
+## Bán kính / chiều cao thật sau khi phóng to (`visual_scale`) – dùng cho va chạm, thanh máu, dấu "!", tách bầy…
+func scaled_radius() -> float:
+	return body_radius() * visual_scale
+
+func scaled_height() -> float:
+	return body_height() * visual_scale
+
+
 func _build_body() -> void:
 	var cs := CollisionShape3D.new()
 	cs.name = "CollisionShape3D"
 	var cap := CapsuleShape3D.new()
-	cap.radius = body_radius()
-	cap.height = maxf(body_height(), body_radius() * 2.0)
+	cap.radius = scaled_radius()
+	cap.height = maxf(scaled_height(), scaled_radius() * 2.0)
 	cs.shape = cap
 	cs.position.y = cap.height / 2.0
 	add_child(cs)
@@ -223,9 +245,9 @@ func _build_body() -> void:
 	var hs := CollisionShape3D.new()
 	hs.name = "CollisionShape3D"
 	var sph := SphereShape3D.new()
-	sph.radius = body_radius() + 0.25
+	sph.radius = scaled_radius() + 0.25
 	hs.shape = sph
-	hs.position.y = body_height() * 0.5 + hurt_offset_y()
+	hs.position.y = scaled_height() * 0.5 + hurt_offset_y()
 	_hurt_area.add_child(hs)
 	_hurt_area.hurt.connect(_on_hurt)
 	add_child(_hurt_area)
@@ -259,8 +281,18 @@ func _build_model() -> bool:
 		# Lớp phủ màu riêng từng con (material của .glb dùng chung giữa các con cùng loại)
 		_tint_mat = ShaderMaterial.new()
 		_tint_mat.shader = TINT_SHADER
+		_tint_mat.set_shader_parameter("infection", infection)
+		_tint_mat.set_shader_parameter("seed", randf() * 10.0)
+		var over: Material = _tint_mat
+		if infection > 0.0:
+			# nhiễm: nhuộm tối ngả tím trước (nhân màu), rồi cộng gân / viền sáng (next_pass) – bớt vẻ dễ thương
+			_dark_mat = ShaderMaterial.new()
+			_dark_mat.shader = DARK_SHADER
+			_dark_mat.set_shader_parameter("amount", infection)
+			_dark_mat.next_pass = _tint_mat
+			over = _dark_mat
 		for m in model.find_children("*", "MeshInstance3D", true, false):
-			(m as MeshInstance3D).material_overlay = _tint_mat
+			(m as MeshInstance3D).material_overlay = over
 	return true
 
 
@@ -333,6 +365,44 @@ static func cone(r: float, h: float, segs := 6) -> CylinderMesh:
 	return c
 
 
+## Quái dùng model: cụm 3 tinh thể tím mọc trên lưng (đỉnh khối bao của model, lệch về sau) – dấu hiệu bị nhiễm
+func _add_model_crystals() -> void:
+	var ab := AABB()
+	var first := true
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var t := _rel_transform(mi, body_pivot)
+		var b := t * mi.get_aabb()
+		ab = b if first else ab.merge(b)
+		first = false
+	if first:
+		return
+	# mọc ra từ lưng (75% chiều cao, lệch hẳn về sau – model nhìn về +Z), không cắm trên đỉnh đầu như vương miện
+	var y := ab.position.y + ab.size.y * 0.72
+	var cz := ab.get_center().z - ab.size.z * 0.22
+	var cx := ab.get_center().x
+	var k := clampf(minf(ab.size.y, ab.size.z) * 0.3, 0.12, 0.36)
+	var col := Color(0.42, 0.08, 0.78)
+	add_part(cone(k * 0.32, k, 5), col, Vector3(cx, y, cz), Vector3.ONE, Vector3(-0.7, 0, 0), null, 1.6).add_to_group("infection")
+	add_part(cone(k * 0.26, k * 0.75, 5), col, Vector3(cx - k * 0.3, y - k * 0.12, cz + k * 0.25), Vector3.ONE,
+		Vector3(-0.55, 0, 0.5), null, 1.6).add_to_group("infection")
+	add_part(cone(k * 0.22, k * 0.6, 5), col, Vector3(cx + k * 0.3, y - k * 0.15, cz - k * 0.2), Vector3.ONE,
+		Vector3(-0.85, 0, -0.45), null, 1.6).add_to_group("infection")
+
+
+## Biến đổi của `n` so với `root` (không cần ở trong cây – dựng lúc _ready trước khi tính global)
+static func _rel_transform(n: Node3D, root: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var c: Node = n
+	while c != null and c != root:
+		if c is Node3D:
+			t = (c as Node3D).transform * t
+		c = c.get_parent()
+	return t
+
+
 ## Tinh thể tím ngoài hành tinh bám trên lưng (dấu hiệu bị nhiễm, tắt khi thanh tẩy)
 func add_crystal(pos: Vector3, size := 0.25, tilt := Vector3.ZERO) -> MeshInstance3D:
 	var c := add_part(cone(size * 0.45, size, 5), Color(0.75, 0.25, 1.0), pos, Vector3.ONE, tilt, null, 1.2)
@@ -374,7 +444,7 @@ func _build_ring() -> void:
 func _build_bar() -> void:
 	_bar = Node3D.new()
 	_bar.name = "HpBar"
-	_bar.position.y = body_height() + hurt_offset_y() + 0.55
+	_bar.position.y = scaled_height() + hurt_offset_y() + 0.55
 	add_child(_bar)
 	var bg := MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -452,7 +522,7 @@ func type_stats() -> EnemyStats:
 
 ## Độ cao dấu "!" (trên thanh máu)
 func alert_height() -> float:
-	return body_height() + hurt_offset_y() + 0.9
+	return scaled_height() + hurt_offset_y() + 0.9
 
 
 func _ensure_alert() -> void:
@@ -608,7 +678,7 @@ func spawn_in() -> void:
 	set_active(true)
 	visual.scale = Vector3.ONE * 0.05
 	create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
-		.tween_property(visual, "scale", Vector3.ONE, 0.45)
+		.tween_property(visual, "scale", Vector3.ONE * visual_scale, 0.45)
 	_burst(Color(0.75, 0.3, 1.0), 10)
 
 
@@ -699,6 +769,9 @@ func _set_state(s: State) -> void:
 	# Hết một lượt đánh (hồi chiêu / choáng xong) → chờ hồi đòn mới được báo đòn tiếp
 	if (state == State.RECOVER or state == State.STUN) and s != state:
 		_attack_cd = attack_cooldown
+	# choáng → vòng sao quay trên đầu (thay dòng chữ "… – choáng!"); quái tự có sao riêng (Lợn rừng: _stars) thì thôi
+	if s == State.STUN and state != State.STUN and not ("_stars" in self):
+		StunStars.attach(self, alert_height() - 0.35)
 	state = s
 	_state_time = 0.0
 
@@ -752,7 +825,7 @@ func _apply_separation() -> void:
 		if absf(dv.y) > 1.5:
 			continue
 		dv.y = 0.0
-		var r := body_radius() + e.body_radius() + 0.3
+		var r := scaled_radius() + e.scaled_radius() + 0.3
 		var l := dv.length()
 		if l >= r:
 			continue
@@ -783,7 +856,7 @@ func attack_controls_velocity() -> bool:
 func _ground_ahead(dir: Vector3) -> bool:
 	if not uses_gravity():
 		return true
-	var from := global_position + dir * (body_radius() + 0.5) + Vector3.UP * 0.5
+	var from := global_position + dir * (scaled_radius() + 0.5) + Vector3.UP * 0.5
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.6, 1)
 	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
@@ -1104,6 +1177,16 @@ func _purify(hit_dir: Vector3) -> void:
 
 ## Quái dùng model: ngất (Faint, sáng trắng) → tỉnh dậy chạy đi (Flee) → thu nhỏ biến mất
 func _purify_model(hit_dir: Vector3) -> void:
+	# dấu hiệu nhiễm tan đi: gân / viền tím tắt dần, tinh thể co lại
+	if _tint_mat and infection > 0.0:
+		var ti := create_tween()
+		ti.tween_method(func(v: float) -> void:
+			_tint_mat.set_shader_parameter("infection", v)
+			if _dark_mat:
+				_dark_mat.set_shader_parameter("amount", v), infection, 0.0, 0.5)
+	for c in find_children("*", "MeshInstance3D", true, false):
+		if c.is_in_group("infection"):
+			create_tween().tween_property(c, "scale", Vector3.ZERO, 0.3)
 	var away := hit_dir
 	away.y = 0.0
 	if away.length_squared() < 0.001:
@@ -1210,7 +1293,7 @@ func _burst(color: Color, count: int) -> void:
 	m.albedo_color = color
 	var mesh := box(Vector3.ONE * 0.12)
 	var parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
-	var origin := global_position + Vector3.UP * (body_height() * 0.6 + hurt_offset_y())
+	var origin := global_position + Vector3.UP * (scaled_height() * 0.6 + hurt_offset_y())
 	for i in count:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh

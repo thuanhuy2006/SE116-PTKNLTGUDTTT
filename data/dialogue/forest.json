@@ -1,0 +1,187 @@
+{
+	"lines": {
+		"forest.arrive": {"mode": "play", "restore": 0.1, "pages": [
+			["sylph", "Foxy… Foxy ơi! Ở đây nè! Tớ là [b]Sylph[/b] – gió của khu rừng này."],
+			["sylph", "Bọn ngoài hành tinh hút gần hết sức của tớ rồi, nên giờ tớ chỉ còn… mờ mờ thế này thôi. Hihi, đừng nhìn tớ kiểu đó!"],
+			["sylph", "Lõi Sự sống nằm sâu trong kia, chỗ Cổ thụ Mẹ. Cậu giúp tớ lấy lại nó nha? Đi thôi!"]
+		]},
+		"forest.vines": {"mode": "play", "pages": [
+			["sylph", "Dây leo bị bọn chúng làm hư rồi, cứng như sắt luôn. Nhưng kiếm của cậu thì chém được – [b]chuột trái[/b], thử đi!"]
+		]},
+		"forest.vines_cut": {"mode": "toast", "seconds": 3.0, "pages": [
+			["sylph", "Đứt rồi! Thấy chưa, dễ ợt!"]
+		]},
+		"forest.squirrel_steal": {"mode": "toast", "seconds": 3.0, "pages": [
+			["sylph", "Ơ! Con sóc kia giành mất nụ hoa rồi!"]
+		]},
+		"forest.smith_worried": {"mode": "play", "pages": [
+			["smith", "Ồ… ngài Sylph, thật mừng khi thấy ngài vẫn an toàn. Từ lúc [b]Tên xâm lược[/b] đến đây, muôn thú trong rừng dần trở nên điên loạn"],
+			["smith", "Tôi là một trong số ít còn giữ được tỉnh táo. Nhưng [b]nhóc sóc[/b] phụ việc của tôi thì đến giờ này vẫn chưa về"],
+			["sylph", "Ta và Foxy vừa gặp một chú sóc ở bãi ong. Có vẻ nó đang hoảng sợ chạy trốn khỏi thứ gì đó."],
+			["smith", "Hiện giờ lối lên [b]Rừng trăng[/b] đã bị [b]Tên xâm lược[/b] chặn lại bằng tường cây. Rễ của nó dẫn về [b]Thung lũng phía Đông[/b]"],
+			["smith", "Có lẽ nhóc sóc cũng chạy về hướng đó. Mong hai người hãy giúp tôi đưa nhóc ấy về. Tôi lo lắng quá!"]
+		]},
+		"forest.smith_reward": {"mode": "play", "pages": [
+			["smith", "Nhìn dáng vẻ của bạn cáo nhỏ đây có lẽ cháu là người của dòng tộc Hộ Vệ đúng không? Năm xưa khi rèn vũ khí cho cha ông cháu, ta đã được gửi gắm Cuốn [b]Bí kíp Hộ Vệ[/b] này."],
+			["smith", "Chiêu thức của cả dòng tộc nằm hết trong đó. Cháu giữ lấy – mở ra xem bất cứ lúc nào nhé!"]
+		]},
+		"forest.lore_watchtower": {"mode": "play", "pages": [
+			["foxy", "(Chữ khắc trên bia mòn hết rồi… nhưng vẫn đọc được.)"],
+			["foxy", "«Tháp Canh Gió – nơi các [b]Hộ Vệ[/b] đứng gác, thắp lửa báo bình yên cho Cổ thụ Mẹ mỗi đêm.»"],
+			["foxy", "«Ngày bầu trời nứt toạc, lửa trên tháp tắt. Người gác cuối cùng để lại lời dặn: hậu duệ Hộ Vệ sẽ trở về thắp lại.»"],
+			["sylph", "Hậu duệ Hộ Vệ… là cậu đó, Foxy! Hồi xưa tớ hay thổi gió cho ngọn lửa trên tháp này cháy thật to."],
+			["sylph", "Lấy lại Lõi Sự sống xong, mình quay lại thắp tháp nhé!"]
+		]},
+		"forest.weapon_need_fan": {"mode": "toast", "seconds": 5.0, "pages": [
+			["sylph", "Đống lá này dày quá… phải có gió thật mạnh mới thổi bay được. Có Quạt rồi nhớ quay lại nha!"]
+		]},
+		"forest.weapon_have_fan": {"mode": "toast", "pages": [
+			["sylph", "Giờ có Quạt rồi – thổi bay đống lá đi!"]
+		]},
+		"forest.weapon_need_gun": {"mode": "toast", "seconds": 5.0, "pages": [
+			["sylph", "Bọn xâm chiếm khóa dây cầu bằng tinh thể tím kìa! Bắn vỡ nó là cầu đổ xuống… mà mình chưa có Súng."]
+		]},
+		"forest.weapon_have_gun": {"mode": "toast", "pages": [
+			["sylph", "Có Súng rồi! Bắn vỡ cụm tinh thể tím trên dây cầu đi!"]
+		]},
+		"forest.squirrel_gate": {"mode": "play", "pages": [
+			["sylph", "Nó gặm đứt hàng rào gai rồi kìa! Răng sóc lợi hại ghê!"],
+			["sylph", "Ơ… nó chạy về phía Ngã ba. Hồi trước ở đó có [b]bác thợ rèn[/b] nuôi một bạn sóc phụ việc… hay là nó nhỉ?"]
+		]},
+		"forest.valley": {"mode": "play", "restore": 0.3, "pages": [
+			["sylph", "Thung lũng đây rồi. Bụi gai ở cổng bắc Ngã ba sống nhờ mấy [b]củ rễ[/b] dưới này."]
+		]},
+		"forest.root_left": {"mode": "toast", "once": false, "seconds": 2.5, "pages": [
+			["sylph", "Thêm một củ rễ! Cố lên!"]
+		]},
+		"forest.root_done": {"mode": "toast", "restore": 0.4, "pages": [
+			["sylph", "Bụi gai cổng bắc héo rồi – lên Rừng trăng thôi!"]
+		]},
+		"forest.squirrel_rescue": {"mode": "play", "pages": [
+			["sylph", "Kia kìa! Bạn sóc bị cả bầy quái vây rồi! Hạ hết chúng đi, Foxy!"]
+		]},
+		"forest.squirrel_freed": {"mode": "play", "pages": [
+			["squirrel", "C-cảm ơn cậu! Tớ… tớ biết lối tắt qua hang phía đông! Theo tớ!"],
+			["sylph", "Thấy chưa, giúp người là được đền đáp mà!"]
+		]},
+		"forest.squirrel_cave": {"mode": "toast", "pages": [
+			["squirrel", "Tớ gặm đứt bụi gai cửa hang rồi, vào đi!"]
+		]},
+		"forest.moon": {"mode": "play", "restore": 0.5, "pages": [
+			["sylph", "Rừng trăng… chỗ này ban ngày có dây leo chặng đường."],
+			["sylph", "Hãy mượn sức mạnh của Đền Nhật Nguyệt. Bấm [b]Q[/b] để đổi ngày đêm."]
+		]},
+		"forest.moon_charged": {"mode": "toast", "pages": [
+			["sylph", "Đền nạp đầy rồi! Bấm [b]Q[/b] là trời tối!"]
+		]},
+		"forest.arena": {"mode": "toast", "seconds": 4.0, "once": false, "pages": [
+			["sylph", "Bọn chúng kéo tới rồi! Hạ hết mới mở được đường!"]
+		]},
+		"forest.mother_tree": {"mode": "play", "restore": 0.7, "pages": [
+			["sylph", "Phía sau hốc cây cổ thụ này là đường dẫn tới tên [b]Elderroot[/b]"],
+			["sylph", "Chỉ cần đánh bại được hắn thì tớ có thể lấy lại sức mạnh và cứu lấy khu rừng"]
+		]},
+		"forest.tip_boar": {"mode": "toast", "pages": [
+			["sylph", "Lợn gồng lên thì né – cho nó đâm vào cây!"]
+		]},
+		"forest.tip_spider": {"mode": "toast", "pages": [
+			["sylph", "Nhện rung người là sắp phun tơ – né ngang!"]
+		]},
+		"forest.tip_beetle": {"mode": "toast", "pages": [
+			["sylph", "Mai nó cứng lắm – vòng ra sau lưng mà chém!"]
+		]},
+		"forest.tip_wolf": {"mode": "toast", "pages": [
+			["sylph", "Sói tru là gọi thỏ tới – hạ nó trước!"]
+		]},
+		"forest.boss_shell": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [
+			["sylph", "Hắn khoác vỏ rồi! Chém đứt [b]3 bông hoa[/b] đang tiếp sức cho hắn!"]
+		]},
+		"forest.boss_down": {"mode": "play", "restore": 1.0, "pages": [
+			["sylph", "Hắn gục rồi!! Sinh khí hắn cướp của khu rừng đang chảy về kìa, Foxy!"],
+			["sylph", "Gió… gió về rồi! Tớ thấy sức mạnh của tớ trở lại hết rồi nè!!"]
+		]},
+		"forest.sylph_gift": {"mode": "play", "pages": [
+			["sylph", "Cảm ơn cậu nhiều lắm, Foxy. Không có cậu thì khu rừng này… và cả tớ nữa… chắc tiêu rồi."],
+			["sylph", "Giờ tớ đủ sức rồi – để tớ gửi cậu một món quà nha. Gió ơi, tụ lại đây!"]
+		]},
+		"forest.fan_gift": {"mode": "play", "pages": [
+			["sylph", "Đó là [b]Quạt Gió[/b] – tớ gói gió của cả khu rừng vào đó cho cậu! Phím [b]2[/b], thổi bay mọi thứ chắn đường luôn!"],
+			["sylph", "Nhưng mà… lúc bị hút sức, tớ nghe tiếng chị [b]Destina[/b] ở sa mạc phía nam. Chị ấy cũng đang bị tấn công."],
+			["sylph", "Đi giúp chị ấy nha – tớ sẽ thổi gió tiễn cậu!"]
+		]},
+		"forest.hive_shake": {"mode": "toast", "pages": [
+			["sylph", "Tổ ong rung kìa… trong đó toàn ong, coi chừng!"]
+		]},
+		"forest.hive_break": {"mode": "toast", "pages": [
+			["sylph", "Nó đụng trúng tổ ong rồi! Ong bay ra kìa – coi chừng!"]
+		]},
+		"forest.roots_all": {"mode": "toast", "pages": [
+			["sylph", "Hết củ rễ rồi! Bụi gai đang héo dần kìa…"]
+		]},
+		"forest.arena_clear": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [
+			["sylph", "Thanh tẩy xong rồi! Đường tắt với cổng mới mở rồi đó!"]
+		]},
+		"forest.boss_core": {"mode": "toast", "once": false, "seconds": 2.5, "pages": [
+			["sylph", "Vỏ vỡ rồi! Chém vào lõi đi, Foxy!"]
+		]},
+		"forest.boss_exposed": {"mode": "toast", "seconds": 3.0, "pages": [
+			["sylph", "Hắn đánh hụt, khựng lại rồi – lao vào chém đi!"]
+		]},
+		"forest.boss_drain_sylph": {"mode": "toast", "once": false, "seconds": 2.6, "pages": [
+			["sylph", "Không được đụng tới Foxy! Gió ơi – che chở cậu ấy!!"]
+		]},
+		"forest.boss_wind_shield": {"mode": "toast", "once": false, "seconds": 3.5, "pages": [
+			["sylph", "Khiên gió giữ cậu rồi – hạ gục hắn đi, Foxy!"]
+		]},
+		"forest.beetle_block": {"mode": "toast", "pages": [
+			["sylph", "Mai nó chặn đòn rồi – vòng ra sau lưng!"]
+		]},
+		"forest.boar_stun": {"mode": "toast", "pages": [
+			["sylph", "Đâm trúng cây rồi! Nó choáng kìa – chém mau!"]
+		]},
+		"forest.wolf_howl": {"mode": "toast", "pages": [
+			["sylph", "Sói tru gọi thỏ tới rồi – hạ con sói trước!"]
+		]},
+		"forest.rhino_stun": {"mode": "toast", "pages": [
+			["sylph", "Bọ sừng húc vách choáng rồi – chém nó đi!"]
+		]},
+		"forest.rhino_larva": {"mode": "toast", "pages": [
+			["sylph", "Nó thả ấu trùng kìa! Dọn bọn nhỏ trước!"]
+		]}
+	},
+	"triggers": [
+		{"id": "forest.arrive", "on": "start", "scene": "forest.tscn"},
+		{"id": "forest.vines", "on": "near", "node": "Gameplay/Z1_BiaRung/VineWall_Z1", "r": 9, "scene": "forest.tscn"},
+		{"id": "forest.vines_cut", "on": "flash", "match": "Dây leo đứt – lối đi đã mở"},
+		{"id": "forest.lore_watchtower", "on": "hint", "match": "Tháp Canh Gió", "always_hide": true},
+		{"id": "forest.squirrel_steal", "on": "flash", "match": "giành nụ hoa"},
+		{"id": "forest.squirrel_gate", "on": "flash", "match": "Sóc gặm đứt hàng rào gai"},
+		{"id": "forest.valley", "on": "near", "node": "Gameplay/Z3_ThungLung/RootNetwork_NgaBaNorth", "r": 18, "scene": "forest.tscn"},
+		{"id": "forest.root_left", "on": "flash", "match": "Củ rễ đứt! Còn"},
+		{"id": "forest.root_done", "on": "flash", "match": "Bụi gai ở cổng bắc Ngã ba đã héo rũ", "always_hide": true},
+		{"id": "forest.squirrel_rescue", "on": "flash", "match": "Sóc bị bầy quái vây đánh"},
+		{"id": "forest.squirrel_freed", "on": "flash", "match": "Sóc được cứu"},
+		{"id": "forest.squirrel_cave", "on": "flash", "match": "Sóc gặm đứt bụi gai cửa hang"},
+		{"id": "forest.moon", "on": "near", "node": "Gameplay/Z4_RungTrang/Shrine_MazeEntry", "r": 10, "scene": "forest.tscn"},
+		{"id": "forest.moon_charged", "on": "flash", "match": "Đền Nhật Nguyệt: đã nạp năng lượng"},
+		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest.tscn"},
+		{"id": "forest.tip_boar", "on": "enemy", "class": "InfectedBoar", "r": 12},
+		{"id": "forest.tip_spider", "on": "enemy", "class": "ForestSpider", "r": 11},
+		{"id": "forest.tip_beetle", "on": "enemy", "class": "ArmoredBeetle", "r": 11},
+		{"id": "forest.tip_wolf", "on": "enemy", "class": "NightWolf", "r": 13},
+		{"id": "forest.boss_shell", "on": "flash", "match": "Elderroot khoác vỏ cứng"},
+		{"id": "forest.boss_down", "on": "flash", "match": "Elderroot đã bị đánh bại"},
+		{"id": "forest.fan_gift", "on": "flash", "match": "Nhận được Quạt Gió"},
+		{"id": "forest.hive_shake", "on": "flash", "match": "Tổ ong rung rinh"},
+		{"id": "forest.hive_break", "on": "flash", "match": "Tổ ong vỡ – bầy ong nổi giận"},
+		{"id": "forest.roots_all", "on": "flash", "match": "Đứt hết củ rễ"},
+		{"id": "forest.arena_clear", "on": "flash", "match": "đã được thanh tẩy! Đường tắt"},
+		{"id": "forest.boss_core", "on": "flash", "match": "Vỏ vỡ – Elderroot quỵ xuống"},
+		{"id": "forest.beetle_block", "on": "flash", "match": "Mai giáp chặn đòn"},
+		{"id": "forest.boar_stun", "on": "flash", "match": "Lợn rừng đâm vào cây"},
+		{"id": "forest.wolf_howl", "on": "flash", "match": "Sói đêm tru gọi bầy thỏ"},
+		{"id": "forest.rhino_stun", "on": "flash", "match": "Bọ sừng húc vào vách"},
+		{"id": "forest.rhino_larva", "on": "flash", "match": "Bọ sừng thả bầy ấu trùng"},
+		{"id": "forest.arena", "on": "flash", "match": "hạ hết quái để mở đường"}
+	]
+}

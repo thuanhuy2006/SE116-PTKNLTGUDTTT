@@ -16,6 +16,9 @@ var _life := 0.0
 
 
 func _init() -> void:
+	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
+	visual_scale = 1.3
+	infection = 1.0
 	display_name = "Ấu trùng bọ sừng"
 	model_path = "res://assets/models/enemies/forest/rhino_beetle/beetle_larva.glb"
 	model_scale = 1.1
