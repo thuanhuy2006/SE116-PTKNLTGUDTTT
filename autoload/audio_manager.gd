@@ -27,6 +27,38 @@ const POOL_SIZE_2D := 14
 const POOL_SIZE_3D := 14
 const MIN_GAP_MS := 28
 
+## Bù âm lượng (dB) theo từng SFX để cân bằng các file WAV có mức RMS / độ to cảm nhận thấp hơn mặt bằng chung
+## (đặc biệt là bộ WAV stereo mới thay cho Búa, Quạt, Kiếm, Súng, Checkpoint, Rương).
+const SFX_GAIN_DB: Dictionary = {
+	# Búa (WAV giàu tần số trầm <100 Hz, độ to cảm nhận ban đầu thấp nhất trong cả bộ SFX)
+	&"hammer_swing": 6.0,
+	&"hammer_slam": 6.0,
+	&"hammer_charge_tier": 5.5,
+	&"hammer_knockup_slam": 5.5,
+	&"hammer_shockwave": 5.5,
+	# Quạt (WAV stereo đỉnh thấp -4.4..-6.4 dB, nghe khá nhỏ khi giao tranh)
+	&"fan_swing": 5.5,
+	&"fan_wind_wave": 5.0,
+	&"fan_tornado": 5.0,
+	# Kiếm (WAV stereo RMS thấp -22..-25 dB)
+	&"sword_slash_1": 6.0,
+	&"sword_slash_2": 5.5,
+	&"sword_slash_3": 5.5,
+	&"sword_charge_ready": 4.5,
+	&"sword_getsuga": 5.5,
+	&"sword_storm_loop": 6.0,
+	&"sword_storm_explode": 3.0,
+	# Súng (2 file WAV stereo mới thay nhỏ hơn gun_cannonball / gun_kameha_beam)
+	&"gun_shot": 4.0,
+	&"gun_reload": 5.5,
+	# Tương tác & phản hồi bị nhỏ so với mặt bằng chung
+	&"checkpoint": 4.5,
+	&"chest_open": 4.5,
+	&"stamina_empty": 4.0,
+	&"jump": 2.5,
+	&"land": 2.0,
+}
+
 ## Âm lượng 0..1 (0 = tắt tiếng).
 var music_volume := 0.8
 var sfx_volume := 0.8
@@ -52,6 +84,7 @@ func _ready() -> void:
 	_rng.randomize()
 	_ensure_bus(MUSIC_BUS)
 	_ensure_bus(SFX_BUS)
+	_ensure_sfx_limiter()
 	music_volume = SaveManager.get_value("settings", "music_volume", music_volume)
 	sfx_volume = SaveManager.get_value("settings", "sfx_volume", sfx_volume)
 	_apply(MUSIC_BUS, music_volume)
@@ -94,7 +127,7 @@ func play_sfx(id: StringName, volume_db: float = 0.0, pitch_jitter: float = 0.06
 	var p := _pool_2d[_next_2d]
 	_next_2d = (_next_2d + 1) % _pool_2d.size()
 	p.stream = stream
-	p.volume_db = volume_db
+	p.volume_db = _effective_sfx_db(id, volume_db)
 	p.pitch_scale = _rand_pitch(pitch_base, pitch_jitter)
 	p.play()
 
@@ -110,17 +143,18 @@ func play_sfx_3d(id: StringName, pos: Vector3, volume_db: float = 0.0, pitch_jit
 	_next_3d = (_next_3d + 1) % _pool_3d.size()
 	p.global_position = pos
 	p.stream = stream
-	p.volume_db = volume_db
+	p.volume_db = _effective_sfx_db(id, volume_db)
 	p.pitch_scale = _rand_pitch(pitch_base, pitch_jitter)
 	p.play()
 
 
 ## Bật SFX lặp liên tục theo tên `id` (bão kiếm, tụ Kameha...).
 func start_loop(id: StringName, volume_db: float = -3.0) -> void:
+	var eff_db := _effective_sfx_db(id, volume_db)
 	if _loops.has(id):
 		var existing := _loops[id] as AudioStreamPlayer
 		if is_instance_valid(existing):
-			existing.volume_db = volume_db
+			existing.volume_db = eff_db
 			if not existing.playing:
 				existing.play()
 			return
@@ -130,7 +164,7 @@ func start_loop(id: StringName, volume_db: float = -3.0) -> void:
 	var p := AudioStreamPlayer.new()
 	p.bus = SFX_BUS
 	p.stream = stream
-	p.volume_db = volume_db
+	p.volume_db = eff_db
 	add_child(p)
 	_loops[id] = p
 	p.finished.connect(func() -> void:
@@ -258,11 +292,17 @@ func _init_pools() -> void:
 	for _i in POOL_SIZE_3D:
 		var p3 := AudioStreamPlayer3D.new()
 		p3.bus = SFX_BUS
-		# Camera top-down cách Foxy ~10–14 m nên unit_size lớn để âm 3D nghe rõ
-		p3.unit_size = 14.0
-		p3.max_distance = 38.0
+		# Camera top-down cách Foxy ~21 m (0, 16.2, 12.9) nên unit_size ~20 m để âm 3D quanh người chơi không bị suy hao
+		p3.unit_size = 20.0
+		p3.max_distance = 55.0
+		# Mở trần max_db (mặc định Godot 3.0 dB) để các SFX 3D được bù gain không bị kẹp âm lượng
+		p3.max_db = 12.0
 		add_child(p3)
 		_pool_3d.append(p3)
+
+
+func _effective_sfx_db(id: StringName, volume_db: float) -> float:
+	return volume_db + float(SFX_GAIN_DB.get(id, 0.0))
 
 
 func _load_sfx(id: StringName) -> AudioStream:
@@ -328,6 +368,21 @@ func _ensure_bus(bus_name: StringName) -> void:
 	var idx := AudioServer.bus_count - 1
 	AudioServer.set_bus_name(idx, bus_name)
 	AudioServer.set_bus_send(idx, &"Master")
+
+
+## Gắn limiter mềm cho bus SFX để các âm trầm được tăng gain (như Búa) hoặc SFX chồng nhau không bị rè / clipping.
+func _ensure_sfx_limiter() -> void:
+	var idx := AudioServer.get_bus_index(SFX_BUS)
+	if idx == -1:
+		return
+	for i in AudioServer.get_bus_effect_count(idx):
+		if AudioServer.get_bus_effect(idx, i) is AudioEffectLimiter:
+			return
+	var lim := AudioEffectLimiter.new()
+	lim.ceiling_db = -0.5
+	lim.threshold_db = -1.5
+	lim.soft_clip_db = 2.0
+	AudioServer.add_bus_effect(idx, lim)
 
 
 func _apply(bus_name: StringName, value: float) -> void:

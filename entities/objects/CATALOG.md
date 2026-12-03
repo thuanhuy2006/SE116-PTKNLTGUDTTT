@@ -117,6 +117,7 @@
 | `oasis_floating_crates` | `entities/objects/desert/oasis_floating_crates.tscn` | 1.80 × 0.78 × 1.62 | Có | `.blend/.glb` + texture riêng | Cụm thùng gỗ & thùng rượu nổi làm bệ đáp Parkour Hồ Ốc Đảo |
 | `oasis_floating_plank` | `entities/objects/desert/oasis_floating_plank.tscn` | 1.51 × 0.44 × 2.40 | Có | `.blend/.glb` + texture riêng | Bè ván gỗ phao tròn buộc dây thừng làm bệ Parkour Hồ Ốc Đảo |
 | `wind_flame_brazier` | `entities/objects/desert/wind_flame_brazier.tscn` | 1.85 × 2.35 × 1.845 | Có | `.blend/.glb` + texture riêng | Đài Lửa Dẫn Gió (`WindFlameBrazier`, Quạt thổi truyền lửa) |
+| `tomb_healing_pillar` | `entities/objects/desert/tomb_healing_pillar.tscn` | 1.86 × 3.95 × 1.80 | Có | `.blend/.glb` + texture riêng | Trụ Hồi Máu Cát 5 mảng nứt (`TombHealingPillar`, Quạt thổi tan từng mảng từ dưới lên) |
 | `aqueduct_sluice_gate` | `entities/objects/desert/aqueduct_sluice_gate.tscn` | 3.20 × 4.60 × 2.80 | Có | `.blend/.glb` + texture riêng | Cửa Đập Xích Máng Nước (`AqueductSluiceGate`, Súng bắn chốt mở cửa đập) |
 | `aqueduct_pillar_straight` | `entities/objects/desert/aqueduct_pillar_straight.tscn` | 2.10 × 3.60 × 4.00 | Có | `.blend/.glb` + texture riêng | Nhịp Trụ Máng Nước Đá Thẳng kèm vòm dưới đi xuyên qua được |
 | `aqueduct_rotatable_trough` | `entities/objects/desert/aqueduct_rotatable_trough.tscn` | 4.81 × 3.80 × 2.813 | Có | `.blend/.glb` + texture riêng | Trụ Máng Nước Xoay Chữ L 90° (`AqueductRotatableTrough`, Súng bắn bia xoay 90°) |
@@ -154,3 +155,34 @@
 | `palm_tree` | `entities/objects/palm_tree.tscn` | (sprite 2.5D) | Có | script/sprite | Bản cũ |
 
 *(Một số bộ cây/cỏ Rừng như `tree_variants/`, `flora/` và `assets/models/puzzles/desert/` còn lưu trực tiếp ở `assets/models/` — ưu tiên gói thành `.tscn` trong `entities/objects/` nếu đưa vào map mới.)*
+
+---
+
+## 4. Núi Đá (`entities/objects/mountain/`)
+
+> Bộ 22 vật thể kiến trúc, đá bazan, Hang Pha Lê, Vòm Cửa Hang và cơ quan giải đố Búa của Map 4 (`mountain_region`), dựng từ Blender 5.2 + texture CC0 `assets/textures/mountain/`.
+
+| Tên scene | Đường dẫn | Kích thước (X×Y×Z m) | Va chạm | Nguồn gốc | Ghi chú |
+|---|---|---|---|---|---|
+| `mountain_cracked_boulder` | `entities/objects/mountain/mountain_cracked_boulder.tscn` | 2.86 × 2.08 × 2.49 | Có | `.blend/.glb` + CC0 tex | Đá nứt phát sáng khe – phá bằng Búa (`MountainCrackedBoulder`) |
+| `mountain_hinged_ramp` | `entities/objects/mountain/mountain_hinged_ramp.tscn` | 4.20 × 1.30 × 6.80 | Có | `.blend/.glb` + CC0 tex | Cầu bản lề & đá chêm nứt – đập Búa vào `CrackedWedge` để sập cầu/dốc (`MountainHingedRamp`) |
+| `mountain_topple_pillar` | `entities/objects/mountain/mountain_topple_pillar.tscn` | 1.80 × 7.20 × 1.80 | Có | `.blend/.glb` + CC0 tex | Cột đá cổ chân nứt – đập Búa vào `CrackedBase` để đổ ngang thành cầu (`MountainTopplePillar`) |
+| `crystal_reflector_pillar` | `entities/objects/mountain/crystal_reflector_pillar.tscn` | 2.16 × 3.19 × 2.16 | Có | `.blend/.glb` + CC0 tex | Trụ pha lê trên bệ xoay – đập Búa xoay 45° phản xạ tia sáng Hang Pha Lê (`CrystalReflectorPillar`) |
+| `crystal_receiver_pedestal` | `entities/objects/mountain/crystal_receiver_pedestal.tscn` | 1.80 × 2.18 × 1.80 | Có | `.blend/.glb` + CC0 tex | Bệ thu tia sáng cổ ngữ bật `is_on` mở cổng/rương (`CrystalReceiverPedestal`) |
+| `mountain_rune_gate` | `entities/objects/mountain/mountain_rune_gate.tscn` | 7.40 × 5.80 × 1.72 | Có | `.blend/.glb` + CC0 tex | Cửa đá đôi Dwarven trượt mở sang hai bên theo nguồn `is_on` (`MountainRuneGate`) |
+| `mountain_resonance_stake` | `entities/objects/mountain/mountain_resonance_stake.tscn` | 1.20 × 2.10 × 1.20 | Có | `.blend/.glb` + CC0 tex | Cọc cộng hưởng Búa (Hold AOE / Skill E chuỗi nổ / đập trực tiếp) đồng bộ khóa nhóm (`MountainResonanceStake`) |
+| `mountain_cave_arch` | `entities/objects/mountain/mountain_cave_arch.tscn` | 8.66 × 6.04 × 3.91 | Có | `.blend/.glb` + CC0 tex | Vòm cửa hang đá cổ Dwarven + vai đá vách núi, lòng cửa đi bộ rộng 4.6m × 4.4m |
+| `basalt_stepping_stone` | `entities/objects/mountain/basalt_stepping_stone.tscn` | 2.74 × 0.80 × 2.64 | Có | `.blend/.glb` + CC0 tex | Bệ đá bazan phẳng nhảy parkour trên sông dung nham |
+| `basalt_column_cluster` | `entities/objects/mountain/basalt_column_cluster.tscn` | 3.80 × 5.20 × 3.02 | Có | `.blend/.glb` + CC0 tex | Cụm cột bazan lục giác ven sông dung nham & vách núi |
+| `mountain_forge_hut` | `entities/objects/mountain/mountain_forge_hut.tscn` | 7.60 × 5.50 × 6.66 | Có | `.blend/.glb` + CC0 tex | Trạm thợ rèn cổ Hub Tây Nam (có đe rèn & ống khói) |
+| `caldera_forge_citadel` | `entities/objects/mountain/caldera_forge_citadel.tscn` | 67.76 × 60.53 × 29.90 | Có | `.blend/.glb` + CC0 tex | Pháo đài Ziggurat 3 tầng kiểu Blackrock Foundry cao ngang đỉnh núi (`-14m..+46.53m`), 2 cánh trùm qua `SongDungNham_KheLoRen` & máng đổ `ThacDungNham_NuiLua1`, cửa lò bánh răng & 4 tháp lửa |
+| `mountain_crystal_cluster` | `entities/objects/mountain/mountain_crystal_cluster.tscn` | 2.01 × 2.22 × 1.68 | Có | `.blend/.glb` + CC0 tex | Cụm tinh thể tím-lam phát sáng (chỉ đặt trong Hang Pha Lê) |
+| `mountain_mining_scaffold` | `entities/objects/mountain/mountain_mining_scaffold.tscn` | 4.88 × 3.42 × 3.24 | Có | `.blend/.glb` + CC0 tex | Giàn gỗ khai thác mỏ, thang & thùng quặng |
+| `mountain_slate_boulder` | `entities/objects/mountain/mountain_slate_boulder.tscn` | 2.81 × 1.89 × 1.98 | Có | `.blend/.glb` + CC0 tex | Tảng đá phiến rải cảnh quan toàn map |
+| `cave_mine_timber_frame` | `entities/objects/mountain/cave_mine_timber_frame.tscn` | 5.60 × 4.72 × 1.10 | Có | `.blend/.glb` + CC0 tex | Khung vòm gỗ chống hầm mỏ kèm 2 đèn lồng ánh vàng ấm treo cổng (lòng đi bộ rộng 4.0m) |
+| `cave_wooden_walkway` | `entities/objects/mountain/cave_wooden_walkway.tscn` | 3.20 × 3.25 × 6.00 | Có | `.blend/.glb` + solid | Cầu gỗ cọc sàn phẳng (`y=+0.25m`) bắc qua suối ngầm và khe dung nham trong hang |
+| `cave_minecart_set` | `entities/objects/mountain/cave_minecart_set.tscn` | 1.72 × 1.25 × 5.00 | Có | `.blend/.glb` + solid | Đường ray sắt & xe goòng mỏ chở quặng tinh thể phát sáng (ray không cản chân) |
+| `cave_rune_brazier_pillar` | `entities/objects/mountain/cave_rune_brazier_pillar.tscn` | 1.36 × 3.82 × 1.36 | Có | `.blend/.glb` + CC0 tex | Cột đá bát giác thánh điện khắc cổ ngữ cyan + chậu lư lửa đồng trên đỉnh |
+| `cave_stone_dais` | `entities/objects/mountain/cave_stone_dais.tscn` | 7.20 × 0.14 × 7.20 | Có | `.blend/.glb` + CC0 tex | Bệ đá bát giác cổ ngữ 2 tầng thấp đi bộ lên êm để đặt rương hoặc cọc cộng hưởng |
+| `mountain_minecart_puzzle` | `entities/objects/mountain/mountain_minecart_puzzle.tscn` | 2.20 × 1.56 × 10.00 | Có | `.blend/.glb` + CC0 tex | Xe goòng chiến mũi đồng đập Búa phóng dọc ray vào ụ chốt `EndDock` (`MountainMinecartPuzzle`) |
+| `mountain_forge_lift` | `entities/objects/mountain/mountain_forge_lift.tscn` | 4.12 × 3.30 × 4.17 | Có | `.blend/.glb` + CC0 tex | Bệ nâng bánh răng lò rèn 2 chiều có cặp bánh răng đồng phía Bắc & tự gọi thang (`MountainForgeLift`) |

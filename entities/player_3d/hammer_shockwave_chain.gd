@@ -374,6 +374,12 @@ func _apply_explosion_hit_and_pushback(center: Vector3, radius_k: float, eruptio
 			continue
 		if dy < -0.9 or dy > eruption_h:
 			continue
+		if not enemy.is_in_group("enemy"):
+			if enemy.has_method("on_hammer_wave_hit"):
+				enemy.call("on_hammer_wave_hit", center, &"hammer_skill_e")
+			elif enemy.has_method("on_tail_hit"):
+				enemy.call("on_tail_hit", center, false)
+			continue
 		var radial_dir := diff.normalized() if diff.length_squared() > 0.001 else fwd
 		# Đẩy lùi quái về phía trước theo hướng chuỗi nổ tiến tới kết hợp hất tung lên theo cột nổ
 		var push_dir := (fwd * 0.78 + radial_dir * 0.22).normalized()
@@ -391,3 +397,7 @@ func _apply_explosion_hit_and_pushback(center: Vector3, radius_k: float, eruptio
 			enemy.call("take_damage", damage_per_explosion)
 			caster.apply_enemy_displacement(enemy, vel, 0.55)
 		caster.apply_enemy_slow(enemy)
+		if "combat_vfx" in caster:
+			var cv = caster.get("combat_vfx")
+			if cv != null and is_instance_valid(cv):
+				cv.on_player_attack_hit(enemy, true)

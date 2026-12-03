@@ -1,0 +1,176 @@
+// Địa hình Núi Đá liền khối MountainRegion v2 (ForestTerrain architecture)
+//   - Base: cỏ xanh núi cao Stylized Grass 002 (grass_tex), tự chuyển sang đá núi (base_rock_tex) ở vùng đỉnh cao (y > alpine_rock_start)
+//   - COLOR.r: đường mòn đất nâu ấm Stylized Ground 002 (trail_tex)
+//   - COLOR.g: đá lát cổ đại Dwarven (paving_tex) cho Trạm Thợ Rèn, Sảnh Hang, Xưởng Đá, Đại Lò Rèn
+//   - COLOR.b: đá bazan than nguội (basalt_tex) viền sông dung nham & lõi núi lửa
+//   - Mặt đứng: vách đá khối trụ cliff_tex (Stylized Cliff Rock 003) chiếu 3 mặt + viền mép trên theo UV2.x
+shader_type spatial;
+render_mode cull_disabled;
+
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D base_rock_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D trail_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D paving_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D basalt_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D lava_rock_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D cliff_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D mask_noise : filter_linear, repeat_enable;
+
+uniform float grass_scale = 0.22;
+uniform vec4 grass_tint : source_color = vec4(1.06, 1.12, 0.90, 1.0);
+uniform float grass_dark = 0.88;
+uniform float grass_light = 1.10;
+uniform float region_scale = 0.022;
+uniform vec4 grass_warm : source_color = vec4(1.04, 1.02, 0.94, 1.0);
+uniform vec4 grass_cool : source_color = vec4(0.92, 0.98, 0.96, 1.0);
+
+uniform float base_scale = 0.20;
+uniform vec4 rock_tint : source_color = vec4(0.96, 0.95, 0.92, 1.0);
+uniform float alpine_rock_start = 26.0;
+uniform float alpine_rock_end = 36.0;
+
+uniform float trail_scale = 0.24;
+uniform vec4 trail_tint : source_color = vec4(1.08, 0.98, 0.90, 1.0);
+
+uniform float paving_scale = 0.24;
+uniform vec4 paving_tint : source_color = vec4(0.98, 0.99, 1.02, 1.0);
+
+uniform float basalt_scale = 0.22;
+uniform vec4 basalt_tint : source_color = vec4(0.88, 0.90, 0.94, 1.0);
+uniform float lava_rock_scale = 0.20;
+uniform float lava_rock_emission = 0.65;
+
+uniform vec2 cliff_scale = vec2(0.18, 0.22);
+uniform vec4 cliff_tint : source_color = vec4(0.98, 0.96, 0.92, 1.0);
+
+uniform float trail_strength = 1.0;
+uniform float paving_strength = 1.0;
+uniform float basalt_strength = 1.0;
+
+uniform float edge_breakup = 0.85;
+uniform float edge_softness = 0.12;
+uniform float rock_lip = 0.12;
+
+varying vec3 wpos;
+varying vec3 splat;
+varying float top_edge;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	splat = COLOR.rgb;
+	top_edge = UV2.x;
+}
+
+float layer(float v, float n) {
+	return smoothstep(0.5 - edge_softness, 0.5 + edge_softness, v + (n - 0.5) * edge_breakup);
+}
+
+vec4 ground(vec2 p, float wy, vec3 s) {
+	vec3 grass_raw = texture(grass_tex, p * grass_scale).rgb;
+	float r1 = texture(mask_noise, p * region_scale + vec2(0.17, 0.43)).r;
+	float r2 = texture(mask_noise, p * region_scale * 0.7 + vec2(0.71, 0.29)).r;
+	vec3 grass_col = grass_raw * grass_tint.rgb * mix(grass_dark, grass_light, smoothstep(0.25, 0.75, r1));
+	grass_col *= mix(grass_cool.rgb, grass_warm.rgb, smoothstep(0.3, 0.7, r2));
+
+	vec3 rock_raw = texture(base_rock_tex, p * base_scale).rgb;
+	vec3 rock_col = rock_raw * rock_tint.rgb * mix(0.88, 1.08, smoothstep(0.25, 0.75, r1));
+	float alt_t = smoothstep(alpine_rock_start, alpine_rock_end, wy + (r1 - 0.5) * 3.0);
+	vec3 col = mix(grass_col, rock_col, alt_t);
+
+	vec3 trail = texture(trail_tex, p * trail_scale).rgb * trail_tint.rgb;
+	vec3 paving = texture(paving_tex, p * paving_scale).rgb * paving_tint.rgb;
+	vec3 basalt = texture(basalt_tex, p * basalt_scale).rgb * basalt_tint.rgb;
+	vec3 lava_rock = texture(lava_rock_tex, p * lava_rock_scale).rgb * 0.85;
+
+	float n1 = texture(mask_noise, p * 0.08).r;
+	float n2 = texture(mask_noise, p * 0.11 + vec2(0.31, 0.77)).r;
+	float n3 = texture(mask_noise, p * 0.09 + vec2(0.63, 0.21)).r;
+
+	// Band 1 (0..0.58): Đá bazan cháy đen / nguội (basalt_tex) cho Núi Lửa Đông Bắc & Thung Lũng Dung Nham Nam
+	float basalt_in = clamp(s.b / 0.58, 0.0, 1.0);
+	float basalt_factor = clamp(layer(basalt_in * basalt_strength, n3), 0.0, 1.0);
+	col = mix(col, basalt * mix(0.86, 1.12, smoothstep(0.25, 0.75, r1)), basalt_factor);
+
+	// Band 2 (0.66..1.0): Viền hẹp đá dung nham ôm sát mép dòng dung nham & chân thác
+	float magma_in = smoothstep(0.66, 0.92, s.b);
+	float magma_factor = clamp(layer(magma_in, n3), 0.0, 1.0);
+	col = mix(col, lava_rock, magma_factor);
+
+	// Đường mòn đất nâu ấm (s.r) - ám tro núi lửa nếu nằm trong vùng cháy
+	float gl = dot(grass_raw, vec3(0.333));
+	float trail_factor = clamp(layer(s.r * trail_strength, mix(n1, gl * 1.8, 0.22)), 0.0, 1.0);
+	vec3 trail_scorched = mix(trail, basalt * 0.90, basalt_factor * 0.65);
+	col = mix(col, trail_scorched, trail_factor);
+
+	// Worn earth-step stairs: encoded as s.r > 0.55 and s.g in [0.22, 0.65]
+	float worn_mask = smoothstep(0.50, 0.65, s.r) * smoothstep(0.18, 0.30, s.g) * (1.0 - smoothstep(0.62, 0.74, s.g));
+	float step_wave = fract(wy * 2.45 + (n2 - 0.5) * 0.28);
+	float step_tread = smoothstep(0.32, 0.52, step_wave) * (1.0 - smoothstep(0.78, 0.92, step_wave));
+	float step_riser = 1.0 - smoothstep(0.0, 0.24, step_wave);
+	vec3 worn_step_col = mix(trail_scorched * (1.0 - 0.22 * step_riser), paving * 0.86, step_tread * 0.68);
+	col = mix(col, worn_step_col, worn_mask);
+
+	// Đá lát cổ đại Dwarven (s.g >= 0.66 or outside worn_mask)
+	float full_pav_in = smoothstep(0.62, 0.78, s.g) * (1.0 - worn_mask) + s.g * (1.0 - smoothstep(0.45, 0.60, s.r));
+	float paving_factor = clamp(layer(clamp(full_pav_in, 0.0, 1.0) * paving_strength, n2), 0.0, 1.0);
+	col = mix(col, paving, paving_factor);
+
+	float heat = clamp((lava_rock.r - lava_rock.b) * 1.65, 0.0, 1.0);
+	float crack = smoothstep(0.28, 0.72, heat) * magma_factor * (1.0 - paving_factor);
+
+	return vec4(col, crack);
+}
+
+void fragment() {
+	vec3 fn = normalize(cross(dFdy(wpos), dFdx(wpos)));
+	if (dot(fn, CAMERA_POSITION_WORLD - wpos) < 0.0) {
+		fn = -fn;
+	}
+	vec3 col;
+	float crack = 0.0;
+	float n3 = texture(mask_noise, wpos.xz * 0.09 + vec2(0.63, 0.21)).r;
+	if (fn.y > 0.6) {
+		vec4 gres = ground(wpos.xz, wpos.y, splat);
+		col = gres.rgb;
+		crack = gres.a;
+	} else {
+		vec3 bw = pow(abs(fn), vec3(4.0));
+		bw /= (bw.x + bw.y + bw.z);
+		vec3 rx = texture(cliff_tex, wpos.zy * cliff_scale).rgb;
+		vec3 rz = texture(cliff_tex, wpos.xy * cliff_scale).rgb;
+		vec3 ry = texture(cliff_tex, wpos.xz * cliff_scale.x).rgb;
+		vec3 rock = (rx * bw.x + rz * bw.z + ry * bw.y) * cliff_tint.rgb;
+		rock *= (1.0 + 0.04 * sin(wpos.y * 2.4));
+
+		float basalt_in = clamp(splat.b / 0.58, 0.0, 1.0);
+		float basalt_factor = clamp(layer(basalt_in * basalt_strength, n3), 0.0, 1.0);
+		vec3 bx = texture(basalt_tex, wpos.zy * basalt_scale).rgb;
+		vec3 bz = texture(basalt_tex, wpos.xy * basalt_scale).rgb;
+		vec3 by = texture(basalt_tex, wpos.xz * basalt_scale).rgb;
+		vec3 cliff_basalt = (bx * bw.x + bz * bw.z + by * bw.y) * basalt_tint.rgb;
+		vec3 charred_cliff = mix(rock * vec3(0.32, 0.31, 0.34), cliff_basalt * 0.85, 0.55);
+		rock = mix(rock, charred_cliff, basalt_factor);
+
+		float magma_in = smoothstep(0.66, 0.92, splat.b);
+		float magma_factor = clamp(layer(magma_in, n3), 0.0, 1.0);
+		vec3 lx = texture(lava_rock_tex, wpos.zy * lava_rock_scale).rgb;
+		vec3 lz = texture(lava_rock_tex, wpos.xy * lava_rock_scale).rgb;
+		vec3 ly = texture(lava_rock_tex, wpos.xz * lava_rock_scale).rgb;
+		vec3 cliff_lava = (lx * bw.x + lz * bw.z + ly * bw.y) * 0.85;
+		rock = mix(rock, cliff_lava, magma_factor);
+
+		float n = texture(mask_noise, wpos.xz * 0.35 + wpos.y * 0.1).r;
+		float lip = smoothstep(1.0 - rock_lip * (0.6 + n * 1.2), 1.0 - rock_lip * (0.6 + n * 1.2) + 0.04, top_edge);
+		vec4 gres = ground(wpos.xz, wpos.y, splat);
+		col = mix(rock, gres.rgb * 0.95, lip);
+
+		float cliff_heat = clamp((cliff_lava.r - cliff_lava.b) * 1.65, 0.0, 1.0);
+		float cliff_crack = smoothstep(0.28, 0.72, cliff_heat) * magma_factor;
+		crack = mix(cliff_crack, gres.a, lip);
+	}
+	ALBEDO = col;
+	EMISSION = vec3(1.0, 0.36, 0.06) * crack * lava_rock_emission * (0.90 + 0.10 * sin(TIME * 1.8 + wpos.y * 0.25 + n3 * 6.2831));
+	NORMAL = normalize((VIEW_MATRIX * vec4(fn, 0.0)).xyz);
+	ROUGHNESS = mix(0.86, 0.70, clamp(splat.g * 0.5 + splat.b * 0.3, 0.0, 1.0));
+	SPECULAR = 0.20;
+}

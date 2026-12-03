@@ -300,6 +300,7 @@ func start_fight() -> void:
 		_intro_done = true
 		_set_state(State.INTRO)
 		_play("Spawn_Intro")
+		Sfx.play_3d(&"boss_roar", global_position, 0.5, 0.04, 0.92)
 	elif _pending_shield >= 0:
 		var idx := _pending_shield
 		_pending_shield = -1
@@ -581,6 +582,7 @@ func _claw_update(sp: float) -> void:
 			_hitstop(0.07)
 			_shake(0.18)
 			var hand := global_position + global_basis.z * (claw_range * 0.8)
+			Sfx.play_3d(&"hammer_swing", hand, 0.5, 0.06, 0.78)
 			_dust_ring(hand, 3.2, 0.35)
 			_dust_puff(hand, 14)
 			if _player:
@@ -674,6 +676,7 @@ func _leap_update(sp: float) -> void:
 		tw.tween_property(_rig, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		_hitstop(0.08)
 		_shake(0.35)
+		Sfx.play_3d(&"hammer_knockup_slam", _leap_to, 1.0, 0.05, 0.78)
 		_dust_ring(_leap_to, leap_radius + 1.5, 0.5)
 		_dust_puff(_leap_to, 24)
 		if _player:
@@ -756,6 +759,8 @@ func _update_lanes(delta: float) -> void:
 		# rễ đâm lên lần lượt dọc vệt (~30 m/s)
 		var reach := minf((t - wt) * 30.0, root_length)
 		var done: float = L["erupted"]
+		if done <= 0.0 and reach > 0.0:
+			Sfx.play_3d(&"hammer_shockwave", origin + dir * 3.0, 0.5, 0.07, 0.82)
 		while done < reach:
 			done += 1.5
 			var p := origin + dir * done
@@ -923,6 +928,7 @@ func _enter_shield(idx: int) -> void:
 
 func _roar_start() -> void:
 	_play("Skill3_EchoRoar")
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
 	_shake(0.25)
 	_shell_on()
 
@@ -1203,7 +1209,7 @@ func _die() -> void:
 	remove_from_group("enemy")
 	_set_tint_shield(false)
 	_play("Death")
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.78)
 	# lõi tím (thực thể ngoài hành tinh) tan → xanh lục của Lõi Sự sống
 	if _core_mat:
 		var tw := create_tween()

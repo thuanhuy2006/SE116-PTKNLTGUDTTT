@@ -46,6 +46,7 @@ const SWORD_GETSUGA_WAVE_SCRIPT := preload("res://entities/player_3d/sword_getsu
 const PASSIVE_STACK_HUD_SCRIPT := preload("res://entities/player_3d/passive_stack_hud.gd")
 const STAMINA_BAR_HUD_SCRIPT := preload("res://entities/player_3d/stamina_bar_hud.gd")
 const CAMERA_OCCLUSION_CONTROLLER_SCRIPT := preload("res://components/camera/camera_occlusion_controller.gd")
+const COMBAT_FEEL_VFX_SCRIPT := preload("res://entities/player_3d/combat_feel_vfx.gd")
 
 @export_group("Movement 3D")
 ## Gia tốc khi có input (m/s²)
@@ -279,6 +280,7 @@ var _awarded_passive_swings: Dictionary = {}
 var stamina: float = 60.0
 var stamina_hud: Control = null
 var _stamina_regen_delay_timer: float = 0.0
+var combat_vfx: Node = null
 
 ## Trạng thái cường hóa của Súng (nhấp E): xung quanh cây súng phát sáng, đạn bắn ra có tác dụng đẩy lùi
 var is_gun_enhanced: bool = false
@@ -359,6 +361,7 @@ func _ready() -> void:
 
 	health_node.max_hp = max_health
 	health_node.hp = max_health   # Health._ready chạy trước nên phải đặt lại máu theo max_health của màn
+	health = max_health
 	health_node.changed.connect(_on_health_changed)
 	health_node.died.connect(_on_died)
 	hurt_area.hurt.connect(_on_hurt)
@@ -366,9 +369,11 @@ func _ready() -> void:
 	if fan_hitbox != null:
 		fan_hitbox.hitted.connect(func(area: Area3D) -> void: attack_landed.emit(area))
 	attack_landed.connect(_on_attack_landed_passive)
+	attack_landed.connect(_on_attack_landed_combat_vfx)
 	_setup_passive_hud()
 	stamina = max_stamina
 	_setup_stamina_hud()
+	_setup_combat_vfx()
 
 	fsm = FSM.new(self, $States, $States/Idle, debug_fsm)
 	super._ready()
@@ -1566,7 +1571,7 @@ func spawn_fan_wind_wave(
 	wave.global_position = start_pos
 	wave.rotation.y = atan2(fwd.x, fwd.z)
 	wave._sweep_enemies_along_path(fwd, 0.0)
-	Sfx.play(&"fan_wind_wave", -1.0 if is_heavy_gust else -4.0, 0.07)
+	Sfx.play(&"fan_wind_wave", -1.0 if is_heavy_gust else -2.5, 0.07)
 	return wave
 
 
@@ -1700,6 +1705,12 @@ func hammer_knockup_slam(
 	for enemy in enemies:
 		if enemy == null or not is_instance_valid(enemy):
 			continue
+		if not enemy.is_in_group("enemy"):
+			if enemy.has_method("on_hammer_wave_hit"):
+				enemy.call("on_hammer_wave_hit", slam_center, &"hammer_hold")
+			elif enemy.has_method("on_tail_hit"):
+				enemy.call("on_tail_hit", slam_center, false)
+			continue
 		var diff := enemy.global_position - slam_center
 		diff.y = 0.0
 		var push_dir := diff.normalized() if diff.length_squared() > 0.001 else fwd
@@ -1718,6 +1729,8 @@ func hammer_knockup_slam(
 		if (stun_duration > 0.0 or knockdown) and enemy.has_method("apply_stun"):
 			enemy.call("apply_stun", stun_duration, knockdown)
 		apply_enemy_slow(enemy, hammer_slow_duration, hammer_slow_multiplier)
+		if combat_vfx != null and is_instance_valid(combat_vfx):
+			combat_vfx.on_player_attack_hit(enemy, true)
 
 
 ## Triệu hồi chuỗi 7 vụ nổ hình tròn tiến về phía trước (`HammerShockwaveChain`) cho `Skill_e_hammer`
@@ -2394,9 +2407,53 @@ func _on_hurt(hit_direction: Vector3, damage: float) -> void:
 	health_node.damage(int(damage), global_position - hit_direction)
 
 
-func _on_health_changed(hp: int, _max_hp: int) -> void:
-	var lost := hp < health
+func _setup_combat_vfx() -> void:
+	combat_vfx = COMBAT_FEEL_VFX_SCRIPT.new()
+	combat_vfx.name = "CombatFeelVfx"
+	add_child(combat_vfx)
+	if health_node != null:
+		combat_vfx.update_health(health_node.hp, health_node.max_hp)
+
+
+func _on_attack_landed_combat_vfx(target: Node) -> void:
+	if combat_vfx != null and is_instance_valid(combat_vfx):
+		combat_vfx.on_player_attack_hit(target, false)
+
+
+func trigger_web_screen_effect(duration: float = 2.0) -> void:
+	if combat_vfx != null and is_instance_valid(combat_vfx):
+		combat_vfx.trigger_web_screen_effect(duration)
+
+
+func trigger_poison_screen_effect(duration: float = 0.65) -> void:
+	if combat_vfx != null and is_instance_valid(combat_vfx):
+		combat_vfx.trigger_poison_screen_effect(duration)
+
+
+func trigger_hitstop(duration: float, time_scale_value: float = 0.08, shudder_target: Node3D = null) -> void:
+	if combat_vfx != null and is_instance_valid(combat_vfx):
+		combat_vfx.trigger_hitstop(duration, time_scale_value, shudder_target, false)
+
+
+func get_screen_vfx_state() -> Dictionary:
+	if combat_vfx != null and is_instance_valid(combat_vfx):
+		return combat_vfx.get_screen_vfx_state()
+	return {}
+
+
+func _on_health_changed(hp: int, max_hp_val: int) -> void:
+	var prev_hp := health
+	var lost := hp < prev_hp
+	var gained := hp > prev_hp
+	var was_dead: bool = prev_hp <= 0 or (fsm != null and fsm.current_state == fsm.states.dead)
 	health = hp
+	if combat_vfx != null and is_instance_valid(combat_vfx):
+		if lost:
+			combat_vfx.on_player_damaged(hp, max_hp_val)
+		elif gained:
+			combat_vfx.on_player_healed(hp, max_hp_val, was_dead)
+		else:
+			combat_vfx.update_health(hp, max_hp_val)
 	if fsm == null:
 		return
 	if hp > 0 and fsm.current_state == fsm.states.dead:
@@ -2423,6 +2480,8 @@ func revive() -> void:
 	health_node.heal_full()
 	_stamina_regen_delay_timer = 0.0
 	set_stamina(max_stamina)
+	if combat_vfx != null and is_instance_valid(combat_vfx):
+		combat_vfx.on_player_healed(health_node.hp, health_node.max_hp, true)
 
 
 # --- Ultimate (Phím Q) & Camera Lock ---

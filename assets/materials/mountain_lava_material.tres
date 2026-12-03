@@ -1,7 +1,7 @@
-[gd_resource type="ShaderMaterial" format=3 uid="uid://hd7gc6pmsoxl"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://crr8pmd8h1awd"]
 
-[ext_resource type="Shader" path="res://assets/shaders/mountain_lava.gdshader" id="1_lavashd"]
-[ext_resource type="Texture2D" path="res://assets/textures/mountain/lava_rocks_albedo.png" id="2_lavatex"]
+[ext_resource type="Shader" uid="uid://dv2illrxgmvth" path="res://assets/shaders/mountain_lava.gdshader" id="1_lavashd"]
+[ext_resource type="Texture2D" uid="uid://dsuvafwsscvmi" path="res://assets/textures/mountain/lava_rocks_albedo.png" id="2_lavatex"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_lava01"]
 seed = 77

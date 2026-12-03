@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://pb7nproh2eyy"
-path="res://.godot/imported/sfx_hammer_knockup_slam.wav-e78ac84a9267c3925cbf0d4285bf3110.sample"
+path="res://.godot/imported/sfx_hammer_knockup_slam.wav-cc966c54ad3cc4e976e2928a8e67705b.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/sfx_hammer_knockup_slam.wav"
-dest_files=["res://.godot/imported/sfx_hammer_knockup_slam.wav-e78ac84a9267c3925cbf0d4285bf3110.sample"]
+source_file="res://assets/audio/SFX/sfx_hammer_knockup_slam.wav"
+dest_files=["res://.godot/imported/sfx_hammer_knockup_slam.wav-cc966c54ad3cc4e976e2928a8e67705b.sample"]
 
 [params]
 

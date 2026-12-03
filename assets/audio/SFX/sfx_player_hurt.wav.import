@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://csuijw6hfb4gv"
-path="res://.godot/imported/sfx_player_hurt.wav-92a20edfec2fe0fd09bf9213132b2603.sample"
+path="res://.godot/imported/sfx_player_hurt.wav-c8fa9a45abbbe78c123f154929adf9ac.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/sfx_player_hurt.wav"
-dest_files=["res://.godot/imported/sfx_player_hurt.wav-92a20edfec2fe0fd09bf9213132b2603.sample"]
+source_file="res://assets/audio/SFX/sfx_player_hurt.wav"
+dest_files=["res://.godot/imported/sfx_player_hurt.wav-c8fa9a45abbbe78c123f154929adf9ac.sample"]
 
 [params]
 

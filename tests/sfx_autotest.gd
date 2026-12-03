@@ -44,6 +44,7 @@ const MODIFIED_SCRIPTS: Array[String] = [
 	"res://entities/enemies/desert/desert_sand_lizard.gd",
 	"res://entities/enemies/desert/desert_ash_adder.gd",
 	"res://entities/enemies/desert/pharaoh_mummy_boss.gd",
+	"res://entities/enemies/desert/sandstone_golem_boss.gd",
 	"res://entities/enemies/swamp/swamp_poison_frog.gd",
 	"res://entities/bosses/forest/elderroot_boss.gd",
 	"res://components/checkpoint.gd",
@@ -144,5 +145,5 @@ func _run() -> void:
 		printerr("SFX AUTOTEST FAILED (%d errors)" % failed)
 		quit(1)
 		return
-	print("SFX AUTOTEST PASSED: %d scripts compiled, %d/53 WAVs loaded, 2D/3D/loop/UI OK." % [MODIFIED_SCRIPTS.size(), SFX_IDS.size()])
+	print("SFX AUTOTEST PASSED: %d scripts compiled, %d/%d WAVs loaded, 2D/3D/loop/UI OK." % [MODIFIED_SCRIPTS.size(), SFX_IDS.size(), SFX_IDS.size()])
 	quit(0)

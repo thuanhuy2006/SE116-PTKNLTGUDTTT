@@ -68,6 +68,12 @@ extends Node3D
 		splash_enabled = value
 		_update()
 
+## Tuỳ chọn ghi đè ShaderMaterial của dải thác để đồng bộ màu nước riêng từng map (null = giữ mặc định scene)
+@export var water_material_override: ShaderMaterial = null:
+	set(value):
+		water_material_override = value
+		_update()
+
 const POOL_BACK := 0.4
 const POOL_LIFT := 0.08
 
@@ -76,6 +82,7 @@ const POOL_LIFT := 0.08
 @onready var _splash: CPUParticles3D = $Splash
 @onready var _mist: CPUParticles3D = $Mist
 @onready var _lip_spray: CPUParticles3D = $LipSpray
+var _applied_mat_src: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -101,6 +108,9 @@ func _update() -> void:
 	# --- falling sheet -------------------------------------------------------------------------
 	var mesh := _water.mesh as QuadMesh
 	if mesh:
+		if water_material_override != null and _applied_mat_src != water_material_override:
+			mesh.material = water_material_override.duplicate()
+			_applied_mat_src = water_material_override
 		mesh.size = Vector2(width, total)
 		# Dense enough for a smooth bend: ~6 rows per world metre, never fewer than 16 overall.
 		mesh.subdivide_depth = clampi(int(total * maxf(sc.y, sc.z) * 6.0), 16, 512)

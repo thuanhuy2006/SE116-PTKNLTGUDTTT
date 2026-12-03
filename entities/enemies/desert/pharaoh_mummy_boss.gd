@@ -19,12 +19,24 @@ signal supernova_state_changed(active: bool, remaining_sec: float, is_blasting: 
 const BOSS_VFX := preload("res://entities/enemies/desert/pharaoh_boss_vfx.gd")
 const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 const TOMB_PILLAR_SCRIPT := preload("res://entities/enemies/desert/tomb_healing_pillar.gd")
+const TOMB_PILLAR_SCENE := preload("res://entities/objects/desert/tomb_healing_pillar.tscn")
 const TOMB_MINION_SCRIPT := preload("res://entities/enemies/desert/tomb_minion.gd")
 const SOLAR_ORB_SCRIPT := preload("res://entities/enemies/desert/solar_sand_orb.gd")
 
 const ARENA_CENTER := Vector3(3.0, 0.0, 0.0)
 const ARENA_MIN := Vector2(-16.0, -16.0)
 const ARENA_MAX := Vector2(15.0, 16.0)
+
+const WAVE_FAN_SPEED := 6.5
+const WAVE_FAN_HIT_RADIUS := 1.50
+const WAVE_RING_SPEED := 6.0
+const WAVE_RING_START_RADIUS := 1.6
+const WAVE_RING_MAX_RADIUS := 42.0
+const WAVE_RING_HALF_WIDTH := 0.80
+const WAVE_INTERVAL_1_TO_2 := 1.25
+const WAVE_INTERVAL_2_TO_3 := 1.45
+const WAVE_RING_TELEGRAPH_LEAD := 0.65
+const WAVE_POST_RECOVER_TIME := 1.90
 
 enum BossSkill {
 	S1_SLAM,
@@ -100,13 +112,16 @@ var _outer_nova_center: Vector3 = Vector3.ZERO
 var _seq_pillars_left: int = 0
 var _seq_pillar_timer: float = 0.0
 var _seq_waves_left: int = 0
+var _seq_wave_index: int = 0
 var _seq_wave_timer: float = 0.0
 var _seq_wave_count: int = 1
 var _seq_wave_spread: float = 0.0
-var _seq_wave_speed: float = 14.5
-var _seq_wave_dist: float = 16.5
+var _seq_wave_speed: float = WAVE_FAN_SPEED
+var _seq_ring_speed: float = WAVE_RING_SPEED
+var _seq_wave_dist: float = 18.0
 var _seq_wave_dmg: int = 2
 var _seq_wave_is_solar: bool = false
+var _seq_ring_telegraph_shown: bool = false
 
 # 360° Solar Supernova state
 var _supernova_active: bool = false
@@ -128,9 +143,11 @@ var _supernova_volume_mat: ShaderMaterial = null
 
 # Shield & Counterplay tracking
 var _active_pillars: Array[Node3D] = []
+var _saved_s1_pillar_states: Array[Dictionary] = []
 var _active_orbs: Array[Node3D] = []
 var _tracked_fx: Array[Node] = []
 var _orb_spawn_timer: float = 0.0
+var _heal_vfx_timer: float = 0.0
 var _reflected_orb_hits: int = 0
 
 # Model meshes & FX nodes
@@ -144,6 +161,8 @@ var _line_telegraph: MeshInstance3D
 var _line_mat: ShaderMaterial
 var _windup_shader_ring: MeshInstance3D
 var _windup_ring_mat: ShaderMaterial
+var _windup_bound_ring: MeshInstance3D
+var _windup_bound_mat: ShaderMaterial
 var _nova_ring_outer: MeshInstance3D
 var _nova_outer_mat: ShaderMaterial
 var _aura_ground_ring: MeshInstance3D
@@ -365,12 +384,12 @@ func _build_fx() -> void:
 	_line_mat = WIND_VFX.create_wind_flow_material({
 		"color_core": BOSS_VFX.S1_TURQUOISE,
 		"color_edge": Color(1.0, 0.42, 0.14, 1.0),
-		"alpha_strength": 0.85,
-		"emission_boost": 1.8,
+		"alpha_strength": 1.45,
+		"emission_boost": 2.6,
 		"scroll_speed": Vector2(0.0, -3.5),
 		"noise_scale": Vector2(2.2, 6.0),
-		"threshold": 0.18,
-		"feather": 0.42,
+		"threshold": 0.08,
+		"feather": 0.22,
 		"edge_fade_u": Vector2(0.18, 0.18),
 		"edge_fade_v": Vector2(0.08, 0.14),
 		"flutter_amp": 0.0,
@@ -380,34 +399,53 @@ func _build_fx() -> void:
 	_line_telegraph.visible = false
 	add_child(_line_telegraph)
 
-	# 3. Vòng báo đòn AoE mặt đất bằng shader vòng xoáy sắc nét
+	# 3. Vòng báo đòn AoE mặt đất bằng shader vòng xoáy sắc nét + vòng biên ngoài cố định khớp bán kính sát thương
 	_windup_shader_ring = BOSS_VFX.make_ground_ring_mesh(1.0, {
 		"color_core": BOSS_VFX.S1_TURQUOISE,
 		"color_edge": Color(1.0, 0.34, 0.12, 1.0),
-		"alpha_strength": 0.92,
-		"emission_boost": 2.1,
+		"alpha_strength": 1.45,
+		"emission_boost": 2.8,
 		"rot_speed": 4.2,
 		"ring_radius": 0.88,
-		"ring_width": 0.075,
+		"ring_width": 0.09,
 		"swirl_arms": 6.0,
 		"swirl_twist": 3.5,
 		"inward_scroll": 2.0,
-		"inner_mist": 0.36,
+		"inner_mist": 0.48,
 	})
 	_windup_shader_ring.position.y = 0.06
 	_windup_shader_ring.visible = false
 	_windup_ring_mat = _windup_shader_ring.material_override as ShaderMaterial
 	add_child(_windup_shader_ring)
 
+	_windup_bound_ring = BOSS_VFX.make_ground_ring_mesh(1.0, {
+		"color_core": BOSS_VFX.S1_TURQUOISE,
+		"color_edge": Color(1.0, 0.34, 0.12, 1.0),
+		"alpha_strength": 1.50,
+		"emission_boost": 2.8,
+		"rot_speed": -2.4,
+		"ring_radius": 0.92,
+		"ring_width": 0.06,
+		"swirl_arms": 8.0,
+		"swirl_twist": 2.0,
+		"inward_scroll": 0.0,
+		"inner_mist": 0.08,
+	})
+	_windup_bound_ring.name = "WindupBoundRing"
+	_windup_bound_ring.position.y = 0.07
+	_windup_bound_ring.visible = false
+	_windup_bound_mat = _windup_bound_ring.material_override as ShaderMaterial
+	add_child(_windup_bound_ring)
+
 	# 4. Vòng báo Double Nova ngoài (Pha 2B)
 	_nova_ring_outer = BOSS_VFX.make_ground_ring_mesh(1.0, {
 		"color_core": BOSS_VFX.S2_SOLAR_CORE,
 		"color_edge": BOSS_VFX.S2_CRIMSON,
-		"alpha_strength": 0.95,
-		"emission_boost": 2.4,
+		"alpha_strength": 1.55,
+		"emission_boost": 3.0,
 		"rot_speed": 5.5,
 		"ring_radius": 0.88,
-		"ring_width": 0.085,
+		"ring_width": 0.095,
 		"swirl_arms": 8.0,
 		"swirl_twist": 2.8,
 		"inward_scroll": -2.6,
@@ -480,6 +518,10 @@ func set_dormant_in_tomb(tomb_pos: Vector3) -> void:
 	_outer_nova_ring_pending = false
 	_seq_pillars_left = 0
 	_seq_waves_left = 0
+	_seq_wave_index = 0
+	_seq_ring_telegraph_shown = false
+	_seq_wave_index = 0
+	_seq_ring_telegraph_shown = false
 	_supernova_cd_timer = 7.0
 
 	max_hp = stage1_max_hp
@@ -674,6 +716,15 @@ func _process_shield(delta: float) -> void:
 			if hp < cap:
 				hp = minf(cap, hp + s1_pillar_heal_per_sec * float(alive_pillars) * delta)
 				_emit_hp_changed()
+				_heal_vfx_timer -= delta
+				if _heal_vfx_timer <= 0.0:
+					_heal_vfx_timer = 0.18
+					var host_fx: Node = get_parent() if get_parent() != null else self
+					BOSS_VFX.spawn_boss_heal_mote(host_fx, global_position)
+				if _shield_mat != null:
+					var heal_pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.010)
+					_shield_mat.set_shader_parameter("rim_color", BOSS_VFX.S1_TURQUOISE.lerp(BOSS_VFX.S1_HEAL_EMERALD, heal_pulse))
+					_shield_mat.set_shader_parameter("band_color", BOSS_VFX.S1_SAND_GOLD)
 			if hp >= stage1_max_hp - 0.01:
 				_on_stage1_healed_to_full()
 				return
@@ -1082,17 +1133,22 @@ func _cancel_active_attacks() -> void:
 		_ring.visible = false
 	if _windup_shader_ring != null:
 		_windup_shader_ring.visible = false
+	if _windup_bound_ring != null:
+		_windup_bound_ring.visible = false
 	_hide_line_telegraph()
 	if _nova_ring_outer != null:
 		_nova_ring_outer.visible = false
 	_outer_nova_ring_pending = false
 	_seq_pillars_left = 0
 	_seq_waves_left = 0
+	_seq_wave_index = 0
+	_seq_ring_telegraph_shown = false
 
 
 func _start_stage1_shield_event() -> void:
 	_s1_shield_triggered = true
 	_shield_active = true
+	_heal_vfx_timer = 0.0
 	_cancel_active_attacks()
 	_release_token()
 	set_tint(Color.WHITE, 0.0)
@@ -1118,10 +1174,12 @@ func _start_stage1_shield_event() -> void:
 				if p.has_method("set_attackable"):
 					p.call("set_attackable", true)
 				_spawn_shield_minion(p.global_position, TOMB_MINION_SCRIPT.MinionKind.SCARAB)
-	var total := _active_pillars.size()
-	var msg := "Dùng QUẠT thổi tan %d Trụ Hồi Máu & dọn quái Lăng Mộ! (0/%d)" % [total, total]
-	_emit_shield_state(true, msg, 0, total)
-	get_tree().call_group("hud", "flash_message", "Pharaoh Khafra bật Khiên Cát & triệu hồi lính hộ vệ! Dùng QUẠT thổi tan 3 Trụ Hồi Máu!", 3.8)
+	var total := maxi(s1_pillar_count, _active_pillars.size())
+	var remaining := _active_pillars.size()
+	var cleared := maxi(total - remaining, 0)
+	var msg := "Dùng QUẠT thổi tan %d Trụ Hồi Máu & dọn quái Lăng Mộ! (%d/%d)" % [remaining, cleared, total]
+	_emit_shield_state(true, msg, cleared, total)
+	get_tree().call_group("hud", "flash_message", "Pharaoh Khafra bật Khiên Cát & triệu hồi lính hộ vệ! Dùng QUẠT thổi tan %d Trụ Hồi Máu!" % remaining, 3.8)
 
 
 func _on_stage1_healed_to_full() -> void:
@@ -1132,13 +1190,46 @@ func _on_stage1_healed_to_full() -> void:
 	if _shield_ground_ring != null:
 		_shield_ground_ring.visible = false
 	_banish_shield_minions()
+	_saved_s1_pillar_states.clear()
 	for p in _active_pillars:
-		if is_instance_valid(p) and p.has_method("set_attackable"):
-			p.call("set_attackable", false)
+		if not is_instance_valid(p):
+			continue
+		var is_dispersed_pillar := bool(p.get("is_dispersed"))
+		var hits_left := int(p.call("get_wind_hits_left")) if p.has_method("get_wind_hits_left") else s1_pillar_wind_hits
+		if not is_dispersed_pillar and hits_left > 0:
+			_saved_s1_pillar_states.append({
+				"spot_index": int(p.get_meta("spot_index", -1)),
+				"pos": p.global_position,
+				"hits_left": hits_left,
+			})
+		if p.has_method("vanish_into_sand"):
+			p.call("vanish_into_sand")
+		else:
+			p.queue_free()
+	_active_pillars.clear()
 	_emit_shield_state(false, "", 0, 0)
 	_current_skill = _pick_next_skill()
 	_set_state(State.CHASE)
-	get_tree().call_group("hud", "flash_message", "Pharaoh Khafra đã hồi đầy máu! Trụ tạm khóa cho đến khi Boss vào pha hồi tiếp theo!", 3.5)
+	get_tree().call_group("hud", "flash_message", "Pharaoh Khafra đã hồi đầy máu! Các Trụ Cát tạm tan biến cho đến pha hồi tiếp theo!", 3.5)
+
+
+func _instantiate_healing_pillar(spot_index: int, pos: Vector3, hits_left: int, parent: Node) -> StaticBody3D:
+	var p := TOMB_PILLAR_SCENE.instantiate() as StaticBody3D
+	p.name = "TombHealingPillar_%d" % spot_index
+	p.set_meta("spot_index", spot_index)
+	p.set("boss_ref", self)
+	p.set("wind_hits_required", s1_pillar_wind_hits)
+	parent.add_child(p)
+	p.global_position = pos
+	if hits_left > 0 and p.has_method("configure_initial_hits"):
+		p.call("configure_initial_hits", hits_left)
+	p.connect("dispersed", func(pillar: TombHealingPillar) -> void:
+		_on_healing_pillar_dispersed(pillar)
+		if not _shield_active:
+			_banish_shield_minions()
+	)
+	_active_pillars.append(p)
+	return p
 
 
 func _spawn_healing_pillars() -> void:
@@ -1153,20 +1244,19 @@ func _spawn_healing_pillars() -> void:
 		TOMB_MINION_SCRIPT.MinionKind.SCORPION,
 	]
 	var parent: Node = get_parent() if get_parent() != null else self
+	if not _saved_s1_pillar_states.is_empty():
+		for i in range(_saved_s1_pillar_states.size()):
+			var entry: Dictionary = _saved_s1_pillar_states[i]
+			var spot_idx := int(entry.get("spot_index", i))
+			var pos: Vector3 = entry.get("pos", spots[i % spots.size()])
+			var hits_left := int(entry.get("hits_left", s1_pillar_wind_hits))
+			_instantiate_healing_pillar(spot_idx, pos, hits_left, parent)
+			_spawn_shield_minion(pos, guard_kinds[maxi(spot_idx, 0) % guard_kinds.size()])
+		_saved_s1_pillar_states.clear()
+		return
 	var count := mini(s1_pillar_count, spots.size())
 	for i in range(count):
-		var p := TOMB_PILLAR_SCRIPT.new() as StaticBody3D
-		p.name = "TombHealingPillar_%d" % i
-		p.set("boss_ref", self)
-		p.set("wind_hits_required", s1_pillar_wind_hits)
-		parent.add_child(p)
-		p.global_position = spots[i]
-		p.connect("dispersed", func(pillar: TombHealingPillar) -> void:
-			_on_healing_pillar_dispersed(pillar)
-			if not _shield_active:
-				_banish_shield_minions()
-		)
-		_active_pillars.append(p)
+		_instantiate_healing_pillar(i, spots[i], s1_pillar_wind_hits, parent)
 		_spawn_shield_minion(spots[i], guard_kinds[i % guard_kinds.size()])
 
 
@@ -1231,7 +1321,7 @@ func _start_stage2_shield_event() -> void:
 	_s2_shield_triggered = true
 	_shield_active = true
 	_reflected_orb_hits = 0
-	_orb_spawn_timer = 0.45
+	_orb_spawn_timer = s2_orb_spawn_interval
 	_cancel_active_attacks()
 	_release_token()
 	set_tint(Color.WHITE, 0.0)
@@ -1314,6 +1404,7 @@ func _break_shield_and_advance_phase(stage_num: int) -> void:
 	phase_changed.emit(boss_stage, boss_phase)
 	if get_parent() != null:
 		BOSS_VFX.spawn_slam_or_nova_impact(get_parent(), global_position, 4.2, stage_num == 2, false)
+	Sfx.play_3d(&"armor_break", global_position, 1.0, 0.04)
 	shake_camera(0.24)
 	flash(Color(0.55, 0.96, 1.0), 0.28)
 	_set_state(State.STUN)
@@ -1357,6 +1448,7 @@ func _start_stage2_transformation() -> void:
 	flash(Color(1.0, 0.86, 0.30), 0.45 * ts)
 	if get_parent() != null:
 		BOSS_VFX.spawn_blink_vortex(get_parent(), global_position, true)
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 1.05)
 	shake_camera(0.26)
 
 	await get_tree().create_timer(1.2 * ts).timeout
@@ -1378,6 +1470,7 @@ func _start_stage2_transformation() -> void:
 	_apply_stage_visuals(2)
 	if get_parent() != null:
 		BOSS_VFX.spawn_slam_or_nova_impact(get_parent(), global_position, 5.5, true, false)
+	Sfx.play_3d(&"sword_storm_explode", global_position, 1.0, 0.04, 0.85)
 	shake_camera(0.28)
 	stage_changed.emit(2, max_hp)
 	phase_changed.emit(2, 1)
@@ -1437,12 +1530,22 @@ func _skill_windup_time(s: BossSkill) -> float:
 	return 0.70 / tempo
 
 
+func _line_telegraph_size() -> Vector2:
+	if _current_skill == BossSkill.S1_LUNGE:
+		return Vector2(2.0, 11.0)
+	if _current_skill == BossSkill.S2_GOLDEN_BARRAGE:
+		return Vector2(4.0 if boss_phase == 1 else 5.0, 18.0)
+	return Vector2(2.6 if boss_phase == 1 else 3.6, 18.0)
+
+
 func _windup_start() -> void:
 	windup_time = _skill_windup_time(_current_skill)
 	_skill_dealt = false
 	_blink_teleported = false
 	_seq_pillars_left = 0
 	_seq_waves_left = 0
+	_seq_wave_index = 0
+	_seq_ring_telegraph_shown = false
 
 	var dir := _to_player().normalized() if _player != null and _to_player().length_squared() > 0.001 else forward()
 	_lunge_dir = dir
@@ -1459,19 +1562,28 @@ func _windup_start() -> void:
 			_windup_shader_ring.scale = Vector3(0.5, 1.0, 0.5)
 			_windup_ring_mat.set_shader_parameter("color_core", core_col)
 			_windup_ring_mat.set_shader_parameter("color_edge", edge_col)
+		if _windup_bound_ring != null and _windup_bound_mat != null:
+			var target_r := 6.0 if _current_skill == BossSkill.S1_SLAM else 6.5
+			_windup_bound_ring.visible = true
+			_windup_bound_ring.scale = Vector3(target_r, 1.0, target_r)
+			_windup_bound_mat.set_shader_parameter("color_core", core_col)
+			_windup_bound_mat.set_shader_parameter("color_edge", edge_col)
 		_hide_line_telegraph()
-	elif _current_skill == BossSkill.S1_SAND_WAVE or _current_skill == BossSkill.S1_LUNGE:
-		var len_v := 11.0 if _current_skill == BossSkill.S1_LUNGE else 16.5
-		var wid_v := 2.0 if _current_skill == BossSkill.S1_LUNGE else 2.6
-		_show_line_telegraph(dir, len_v, wid_v, core_col, edge_col)
+	elif _current_skill in [BossSkill.S1_SAND_WAVE, BossSkill.S1_LUNGE, BossSkill.S2_GOLDEN_BARRAGE]:
+		var line_sz := _line_telegraph_size()
+		_show_line_telegraph(dir, line_sz.y, line_sz.x, core_col, edge_col)
 		if _windup_shader_ring != null:
 			_windup_shader_ring.visible = false
+		if _windup_bound_ring != null:
+			_windup_bound_ring.visible = false
 	else:
 		if _windup_shader_ring != null and _windup_ring_mat != null:
 			_windup_shader_ring.visible = true
 			_windup_shader_ring.scale = Vector3(2.2, 1.0, 2.2)
 			_windup_ring_mat.set_shader_parameter("color_core", core_col)
 			_windup_ring_mat.set_shader_parameter("color_edge", edge_col)
+		if _windup_bound_ring != null:
+			_windup_bound_ring.visible = false
 		_hide_line_telegraph()
 
 
@@ -1485,21 +1597,20 @@ func _windup_update(_delta: float) -> void:
 			if k < 0.72 and to_p.length_squared() > 0.001:
 				_lunge_dir = to_p.normalized()
 				if _line_telegraph != null and _line_telegraph.visible:
-					var len_v := 11.0 if _current_skill == BossSkill.S1_LUNGE else 16.5
-					var wid_v := 2.0 if _current_skill == BossSkill.S1_LUNGE else 2.6
+					var line_sz := _line_telegraph_size()
 					var core_col := BOSS_VFX.S2_SOLAR_CORE if is_solar else BOSS_VFX.S1_TURQUOISE
 					var edge_col := BOSS_VFX.S2_SOLAR_PLASMA if is_solar else Color(1.0, 0.36, 0.14, 1.0)
-					_show_line_telegraph(_lunge_dir, len_v, wid_v, core_col, edge_col)
+					_show_line_telegraph(_lunge_dir, line_sz.y, line_sz.x, core_col, edge_col)
 
 	if _windup_shader_ring != null and _windup_shader_ring.visible:
 		if _current_skill == BossSkill.S1_SLAM:
-			var rr := lerpf(0.8, 4.5, k)
+			var rr := lerpf(0.8, 6.0, k)
 			_windup_shader_ring.scale = Vector3(rr, 1.0, rr)
 		elif _current_skill == BossSkill.S2_BLINK_NOVA:
 			if k >= 0.45 and not _blink_teleported:
 				_blink_teleported = true
 				_teleport_near_player()
-			var rr := lerpf(0.9, 5.2, k)
+			var rr := lerpf(0.9, 6.5, k)
 			_windup_shader_ring.scale = Vector3(rr, 1.0, rr)
 
 	var pulse_col := Color(1.0, 0.68, 0.16) if is_solar else Color(0.25, 0.90, 0.80)
@@ -1543,6 +1654,8 @@ func _attack_start() -> void:
 	super._attack_start()
 	if _windup_shader_ring != null:
 		_windup_shader_ring.visible = false
+	if _windup_bound_ring != null:
+		_windup_bound_ring.visible = false
 	_hide_line_telegraph()
 	_skill_dealt = false
 	_lunge_travel = 0.0
@@ -1554,12 +1667,15 @@ func _attack_start() -> void:
 		BossSkill.S1_SLAM:
 			_skill_done_time = 0.65 / tempo
 		BossSkill.S1_SAND_WAVE:
-			_skill_done_time = 1.19 / tempo
+			_skill_done_time = WAVE_INTERVAL_1_TO_2 + WAVE_INTERVAL_2_TO_3 + 0.35
 			_seq_waves_left = 3
+			_seq_wave_index = 0
 			_seq_wave_timer = 0.0
+			_seq_ring_telegraph_shown = false
 			_seq_wave_count = 1 if boss_phase == 1 else 3
-			_seq_wave_spread = 0.0 if boss_phase == 1 else 42.0
-			_seq_wave_speed = 14.5
+			_seq_wave_spread = 0.0 if boss_phase == 1 else 54.0
+			_seq_wave_speed = WAVE_FAN_SPEED
+			_seq_ring_speed = WAVE_RING_SPEED
 			_seq_wave_dist = 18.0
 			_seq_wave_dmg = s1_wave_damage
 			_seq_wave_is_solar = false
@@ -1582,12 +1698,15 @@ func _attack_start() -> void:
 			_seq_pillar_timer = 0.05 / tempo
 			_skill_dealt = true
 		BossSkill.S2_GOLDEN_BARRAGE:
-			_skill_done_time = 1.19 / tempo
+			_skill_done_time = WAVE_INTERVAL_1_TO_2 + WAVE_INTERVAL_2_TO_3 + 0.35
 			_seq_waves_left = 3
+			_seq_wave_index = 0
 			_seq_wave_timer = 0.0
+			_seq_ring_telegraph_shown = false
 			_seq_wave_count = 3 if boss_phase == 1 else 5
-			_seq_wave_spread = 54.0 if boss_phase == 1 else 76.0
-			_seq_wave_speed = 14.5
+			_seq_wave_spread = 60.0 if boss_phase == 1 else 96.0
+			_seq_wave_speed = WAVE_FAN_SPEED
+			_seq_ring_speed = WAVE_RING_SPEED
 			_seq_wave_dist = 18.0
 			_seq_wave_dmg = s2_barrage_damage
 			_seq_wave_is_solar = true
@@ -1602,22 +1721,46 @@ func _attack_update(delta: float) -> Vector3:
 				try_hit_player(6.0, s1_slam_damage)
 				var host: Node = get_parent() if get_parent() != null else self
 				BOSS_VFX.spawn_slam_or_nova_impact(host, global_position, 6.0, false, false)
+				Sfx.play_3d(&"hammer_slam", global_position, 1.0, 0.05, 0.80)
 				shake_camera(0.22)
 			if _state_time >= _skill_done_time:
 				_finish_skill()
 
 		BossSkill.S1_SAND_WAVE, BossSkill.S2_GOLDEN_BARRAGE:
 			_seq_wave_timer -= delta
+			# Báo vòng tụ lực dưới chân Boss trước khi tung Đợt 3 (Sóng tròn 360°)
+			if _seq_waves_left == 1 and _seq_wave_index == 2 and _seq_wave_timer <= WAVE_RING_TELEGRAPH_LEAD and _seq_wave_timer > 0.0:
+				if not _seq_ring_telegraph_shown:
+					_seq_ring_telegraph_shown = true
+					if _windup_shader_ring != null and _windup_ring_mat != null:
+						var core_col := BOSS_VFX.S2_SOLAR_CORE if _seq_wave_is_solar else BOSS_VFX.S1_TURQUOISE
+						var edge_col := BOSS_VFX.S2_SOLAR_PLASMA if _seq_wave_is_solar else Color(1.0, 0.36, 0.14, 1.0)
+						_windup_ring_mat.set_shader_parameter("color_core", core_col)
+						_windup_ring_mat.set_shader_parameter("color_edge", edge_col)
+						_windup_shader_ring.visible = true
+				if _windup_shader_ring != null:
+					var prog := clampf(1.0 - (_seq_wave_timer / WAVE_RING_TELEGRAPH_LEAD), 0.0, 1.0)
+					var rr := lerpf(1.4, 4.8, prog)
+					_windup_shader_ring.scale = Vector3(rr, 1.0, rr)
 			if _seq_waves_left > 0 and _seq_wave_timer <= 0.0:
+				var cur_idx := _seq_wave_index
+				_seq_wave_index += 1
 				_seq_waves_left -= 1
-				_seq_wave_timer = 0.36 / maxf(combat_tempo_scale, 0.1)
-				if _player != null:
-					var d := _to_player()
-					d.y = 0.0
-					if d.length_squared() > 0.001:
-						_lunge_dir = d.normalized()
-						face(_lunge_dir)
-				_spawn_sand_wave_fan(_seq_wave_count, _seq_wave_spread, _seq_wave_speed, _seq_wave_dist, _seq_wave_dmg, _seq_wave_is_solar)
+				if cur_idx < 2:
+					if _player != null:
+						var d := _to_player()
+						d.y = 0.0
+						if d.length_squared() > 0.001:
+							_lunge_dir = d.normalized()
+							face(_lunge_dir)
+					_spawn_sand_wave_fan(_seq_wave_count, _seq_wave_spread, _seq_wave_speed, _seq_wave_dist, _seq_wave_dmg, _seq_wave_is_solar)
+					_seq_wave_timer = WAVE_INTERVAL_1_TO_2 if cur_idx == 0 else WAVE_INTERVAL_2_TO_3
+				else:
+					_seq_ring_telegraph_shown = false
+					if _windup_shader_ring != null:
+						_windup_shader_ring.visible = false
+					_spawn_circular_ground_wave(_seq_ring_speed, WAVE_RING_MAX_RADIUS, _seq_wave_dmg, _seq_wave_is_solar)
+					shake_camera(0.20)
 			if _seq_waves_left <= 0 and _state_time >= _skill_done_time:
 				_finish_skill()
 
@@ -1639,6 +1782,7 @@ func _attack_update(delta: float) -> Vector3:
 				try_hit_player(6.5, s2_nova_damage)
 				var host: Node = get_parent() if get_parent() != null else self
 				BOSS_VFX.spawn_slam_or_nova_impact(host, global_position, 6.5, true, false)
+				Sfx.play_3d(&"sword_storm_explode", global_position, 0.8, 0.05, 0.90)
 				shake_camera(0.26)
 				if boss_phase >= 2:
 					_outer_nova_ring_pending = true
@@ -1667,9 +1811,18 @@ func _attack_update(delta: float) -> Vector3:
 	return Vector3.ZERO
 
 
+func _default_recover_time() -> float:
+	var tempo := maxf(combat_tempo_scale, 0.1)
+	if boss_stage == 1:
+		return (0.90 if boss_phase == 1 else 0.72) / tempo
+	return (0.72 if boss_phase == 1 else 0.54) / tempo
+
+
 func _finish_skill() -> void:
 	if _current_skill in [BossSkill.S1_SAND_WAVE, BossSkill.S2_GOLDEN_BARRAGE]:
-		recover_time = 0.90 / maxf(combat_tempo_scale, 0.1)
+		recover_time = WAVE_POST_RECOVER_TIME
+	else:
+		recover_time = _default_recover_time()
 	_current_skill = _pick_next_skill()
 	end_attack()
 
@@ -1695,6 +1848,7 @@ func _tick_outer_nova(delta: float) -> void:
 					hurt_player(s2_nova_damage)
 		var host: Node = get_parent() if get_parent() != null else self
 		BOSS_VFX.spawn_slam_or_nova_impact(host, _outer_nova_center, 11.5, true, true)
+		Sfx.play_3d(&"sword_storm_explode", _outer_nova_center, 1.0, 0.05, 0.82)
 		shake_camera(0.24)
 
 
@@ -1707,6 +1861,7 @@ func _spawn_sand_wave_fan(count: int, spread_deg: float, speed_v: float, max_dis
 		base_dir = forward()
 	var step_rad := deg_to_rad(spread_deg / float(maxi(count - 1, 1))) if count > 1 else 0.0
 	var start_rad := -deg_to_rad(spread_deg * 0.5) if count > 1 else 0.0
+	Sfx.play_3d(&"fan_wind_wave", global_position, 0.5, 0.06, 0.95 if is_solar else 0.82)
 
 	for i in range(count):
 		var dir := base_dir.rotated(Vector3.UP, start_rad + step_rad * float(i)).normalized()
@@ -1775,11 +1930,40 @@ func _spawn_sand_wave_fan(count: int, spread_deg: float, speed_v: float, max_dis
 			if not wave.has_meta("hit") and _player != null and is_instance_valid(_player):
 				var d := _player.global_position - Vector3(wave.global_position.x, _player.global_position.y, wave.global_position.z)
 				var dy := _player.global_position.y - global_position.y
-				if d.length() <= 1.75 and dy <= 0.85 and dy >= -0.5:
+				if d.length() <= WAVE_FAN_HIT_RADIUS and dy <= 0.85 and dy >= -0.5:
 					wave.set_meta("hit", true)
 					hurt_player(dmg_v)
 		, 0.0, 1.0, travel_t)
 		tw.tween_callback(wave.queue_free)
+
+
+## Phóng làn sóng tròn 360° lan toàn bản đồ (Đợt 3) — xuyên trụ/tượng, buộc người chơi nhảy qua
+func _spawn_circular_ground_wave(speed_v: float, max_radius: float, dmg_v: int, is_solar: bool) -> void:
+	var host: Node = get_parent() if get_parent() != null else self
+	var wave := BOSS_VFX.build_circular_ground_wave(is_solar)
+	wave.name = "PharaohCircularWave_%d" % _rng.randi_range(100, 9999)
+	host.add_child(wave)
+	_register_fx(wave)
+	var origin := global_position
+	wave.global_position = origin
+
+	var start_r := WAVE_RING_START_RADIUS
+	var travel_t := maxf((max_radius - start_r) / maxf(speed_v, 1.0), 0.1)
+	var tw := wave.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		if not is_instance_valid(wave) or not is_inside_tree():
+			return
+		var cur_r := lerpf(start_r, max_radius, u)
+		var fade := 1.0 - BOSS_VFX.smoothstep_f(0.90, 1.0, u)
+		BOSS_VFX.update_circular_ground_wave(wave, cur_r, WAVE_RING_HALF_WIDTH, fade)
+		if not wave.has_meta("hit") and _player != null and is_instance_valid(_player):
+			var flat_dist := Vector2(_player.global_position.x - origin.x, _player.global_position.z - origin.z).length()
+			var dy := _player.global_position.y - origin.y
+			if absf(flat_dist - cur_r) <= WAVE_RING_HALF_WIDTH and dy <= 0.85 and dy >= -0.5:
+				wave.set_meta("hit", true)
+				hurt_player(dmg_v)
+	, 0.0, 1.0, travel_t)
+	tw.tween_callback(wave.queue_free)
 
 
 func _cast_tomb_pillars(count: int) -> void:
@@ -1819,6 +2003,7 @@ func _spawn_delayed_pillar(pos: Vector3, radius: float, delay: float, dmg_v: int
 				rel.y = 0.0
 				if rel.length() <= radius:
 					hurt_player(dmg_v)
+		Sfx.play_3d(&"hammer_shockwave", pos, 0.5, 0.07, 1.0 if is_solar else 0.85)
 		shake_camera(0.14)
 	var marker := BOSS_VFX.spawn_erupting_pillar_vfx(host, pos, radius, delay, is_solar, on_erupt)
 	_register_fx(marker)
@@ -1840,6 +2025,8 @@ func _cleanup_all_summons() -> void:
 	_cleanup_supernova_fx()
 	_supernova_active = false
 	_supernova_blasting = false
+	_saved_s1_pillar_states.clear()
+	_heal_vfx_timer = 0.0
 	for p in _active_pillars:
 		if is_instance_valid(p):
 			p.queue_free()
@@ -1908,6 +2095,7 @@ func anim_for_state(speed: float) -> StringName:
 
 func _purify_model(_hit_dir: Vector3) -> void:
 	_cleanup_all_summons()
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.76)
 	if _aura_ground_ring != null:
 		_aura_ground_ring.visible = false
 	if _ki_aura_mesh != null:

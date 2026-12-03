@@ -211,6 +211,8 @@ class WebSnare:
 	extends Node3D
 
 	static func attach(player: Node3D, secs: float) -> void:
+		if player.has_method("trigger_web_screen_effect"):
+			player.call("trigger_web_screen_effect", secs)
 		var old := player.get_node_or_null("WebSnare")
 		if old:
 			old.queue_free()

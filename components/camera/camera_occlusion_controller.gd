@@ -8,6 +8,7 @@ extends Node
 
 const DESERT_TERRAIN_FADE_SHADER := preload("res://assets/shaders/desert_terrain_fade.gdshader")
 const FOREST_TERRAIN_FADE_SHADER := preload("res://assets/shaders/forest_terrain_fade.gdshader")
+const MOUNTAIN_TERRAIN_FADE_SHADER := preload("res://assets/shaders/mountain_terrain_fade.gdshader")
 const DESERT_FOLIAGE_FADE_SHADER := preload("res://assets/shaders/desert_foliage_fade.gdshader")
 
 const CELL_SIZE := 16.0
@@ -662,6 +663,8 @@ func _can_convert_material(mat: Material, allow_water: bool) -> bool:
 			or sp.ends_with("desert_terrain_fade.gdshader")
 			or sp.ends_with("forest_terrain_mesh.gdshader")
 			or sp.ends_with("forest_terrain_fade.gdshader")
+			or sp.ends_with("mountain_terrain_mesh.gdshader")
+			or sp.ends_with("mountain_terrain_fade.gdshader")
 			or sp.ends_with("desert_foliage.gdshader")
 			or sp.ends_with("desert_foliage_fade.gdshader")
 		):
@@ -703,6 +706,12 @@ func _get_or_build_template(orig_mat: Material, is_chunk: bool, allow_water: boo
 		elif sp.ends_with("forest_terrain_mesh.gdshader") or sp.ends_with("forest_terrain_fade.gdshader"):
 			var d := sm.duplicate(false) as ShaderMaterial
 			d.shader = FOREST_TERRAIN_FADE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
+		elif sp.ends_with("mountain_terrain_mesh.gdshader") or sp.ends_with("mountain_terrain_fade.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = MOUNTAIN_TERRAIN_FADE_SHADER
 			d.set_shader_parameter(&"fade_alpha", 1.0)
 			d.set_shader_parameter(&"clip_above_player", is_chunk)
 			tmpl = d
