@@ -25,6 +25,10 @@ const ELITE_SCRIPTS: Array[String] = ["night_wolf", "rhino_beetle", "desert_dune
 const ARMORED_SCRIPTS: Array[String] = ["armored_beetle", "desert_scorpion", "desert_sandstone_golem", "sandstone_golem_boss"]
 ## Quái thấp hơn tỉ lệ này mới được trả lại phần kháng giáp (mai chặn còn 30% → bù tối đa 70%).
 const ARMOR_BLOCK := 0.7
+## Trang bị phòng hộ / hồi máu lắp trên Echo truyền một phần hiệu quả sang Foxy (TICKET-05).
+const ECHO_DEFENSIVE_ITEMS: Array[String] = ["badge_endurance", "vampiric_blade", "phoenix_heart"]
+const ECHO_TRANSFER_RATIO := 0.5
+const ECHO_SQUAD_SCRIPT := preload("res://entities/endless/endless_echo_squad.gd")
 
 ## Foxy3D (untyped để không phụ thuộc global class cache khi chạy CLI).
 var foxy = null
@@ -77,6 +81,8 @@ var _passive_regen_acc: float = 0.0
 var _refresh_acc: float = 0.0
 var _base: Dictionary = {}
 var _attached: bool = false
+## Đội hình Echo (con của modifier, dựng lại ở mỗi scene có Foxy).
+var echo_squad: Node = null
 
 
 ## Gắn vào Foxy: ghi nhớ thông số gốc, đồng bộ máu / vũ khí từ run, áp chỉ số.
@@ -114,6 +120,16 @@ func setup(p_foxy: Node, p_run: Node) -> void:
 	foxy.set_ultimate_charge(float(_run_get("ultimate_charge", 0.0)))
 	refresh_stats()
 	_last_state = _state_name()
+	_setup_echo_squad()
+
+
+func _setup_echo_squad() -> void:
+	if echo_squad != null and is_instance_valid(echo_squad):
+		return
+	echo_squad = ECHO_SQUAD_SCRIPT.new()
+	echo_squad.name = "EchoSquad"
+	add_child(echo_squad)
+	echo_squad.call("setup", self, foxy)
 
 
 ## Tháo modifier: trả thông số gốc cho Foxy (dùng khi rời run giữa scene / test).
@@ -121,6 +137,9 @@ func detach() -> void:
 	if not _attached:
 		return
 	_attached = false
+	if echo_squad != null and is_instance_valid(echo_squad):
+		echo_squad.queue_free()
+	echo_squad = null
 	if foxy != null and is_instance_valid(foxy):
 		for key in _base:
 			if key == "hold_charge_duration":
@@ -193,13 +212,45 @@ func item_effect(item_id: String, param: String) -> float:
 			total += float(v[clampi(star, 1, 3) - 1])
 		elif v != null:
 			total += float(v)
+	if ECHO_DEFENSIVE_ITEMS.has(item_id):
+		var ratio := echo_transfer_ratio()
+		for it in echo_items():
+			if String(it.get("id", "")) != item_id:
+				continue
+			var def2: Resource = Catalog.item(item_id)
+			var v2 = def2.effect_params.get(param) if def2 != null else null
+			if v2 is Array:
+				total += float(v2[clampi(int(it.get("star", 1)), 1, 3) - 1]) * ratio
+			elif v2 != null:
+				total += float(v2) * ratio
 	return total
+
+
+## Trang bị đang lắp trên các Echo (mảng {id, star}).
+func echo_items() -> Array:
+	var out: Array = []
+	for slot in _run_get("echo_slots", []):
+		if slot is Dictionary and slot.get("item") != null:
+			out.append(slot.get("item"))
+	return out
+
+
+## Tỉ lệ truyền đồ phòng hộ Echo → Foxy: 50%, Cộng Hưởng Linh Ảnh +40% hiệu quả (→ 70%).
+func echo_transfer_ratio() -> float:
+	var r := ECHO_TRANSFER_RATIO
+	if has_augment("echo_resonance"):
+		r *= 1.0 + augment_param("echo_resonance", "echo_item_eff", 0.4)
+	return r
 
 
 func has_item(item_id: String) -> bool:
 	for it in items_on(current_weapon()):
 		if it != null and String(it.get("id", "")) == item_id:
 			return true
+	if ECHO_DEFENSIVE_ITEMS.has(item_id):
+		for it in echo_items():
+			if String(it.get("id", "")) == item_id:
+				return true
 	return false
 
 
@@ -230,6 +281,7 @@ func refresh_stats() -> void:
 			s[String(k)] = float(s.get(String(k), 0.0)) + float(bonuses[k])
 	var cw := current_weapon()
 	_add_item_stats(s, cw, 1.0)
+	_add_echo_defensive_stats(s)
 	if has_augment("omni_weapon"):
 		var ratio := augment_param("omni_weapon", "offhand_ratio", 0.3)
 		for w in _run_get("unlocked_weapons", []):
@@ -288,6 +340,8 @@ func refresh_stats() -> void:
 	item_max_hp = int(round(float(s.get("max_hp", 0.0))))
 	if foxy != null and _attached:
 		_apply_to_foxy()
+	if echo_squad != null and is_instance_valid(echo_squad):
+		echo_squad.call("sync")
 
 
 func _add_item_stats(s: Dictionary, weapon: StringName, ratio: float) -> void:
@@ -295,6 +349,20 @@ func _add_item_stats(s: Dictionary, weapon: StringName, ratio: float) -> void:
 		if it == null:
 			continue
 		var def: Resource = Catalog.item(String(it.get("id", "")))
+		if def == null:
+			continue
+		var mult := Rules.star_mult(int(it.get("star", 1))) * ratio
+		for k in def.base_stats:
+			s[String(k)] = float(s.get(String(k), 0.0)) + float(def.base_stats[k]) * mult
+
+
+func _add_echo_defensive_stats(s: Dictionary) -> void:
+	var ratio := echo_transfer_ratio()
+	for it in echo_items():
+		var id := String(it.get("id", ""))
+		if not ECHO_DEFENSIVE_ITEMS.has(id):
+			continue
+		var def: Resource = Catalog.item(id)
 		if def == null:
 			continue
 		var mult := Rules.star_mult(int(it.get("star", 1))) * ratio
@@ -621,6 +689,22 @@ func _deal_proc(enemy: Node, amount: float) -> void:
 	_in_proc = false
 
 
+## Bản công khai cho Echo / hệ thống ngoài: sát thương proc đi thẳng, không qua lại modifier.
+func deal_proc(enemy: Node, amount: float) -> void:
+	_deal_proc(enemy, amount)
+
+
+## Thiêu đốt (Nhẫn Lửa) – dùng chung cho đòn Echo.
+func apply_burn(target: Node, dps: float, duration: float) -> void:
+	if target == null or not is_instance_valid(target) or dps <= 0.0:
+		return
+	_burns[target.get_instance_id()] = {"node": target, "t": duration, "dps": dps, "acc": 0.0}
+
+
+func enemies_near(center: Vector3, radius: float) -> Array:
+	return _enemies_near(center, radius)
+
+
 func is_processing_proc() -> bool:
 	return _in_proc
 
@@ -747,6 +831,8 @@ func _track_state() -> void:
 ## Bắt đầu một lượt tung Skill E / Hold: lượt này trúng lần đầu thì Nộ +10.
 func notify_cast_started() -> void:
 	_cast_seq += 1
+	if echo_squad != null and is_instance_valid(echo_squad):
+		echo_squad.call("on_cast_started")
 
 
 func _state_name() -> String:
@@ -771,6 +857,8 @@ func _attack_kind() -> String:
 
 
 func _on_ultimate_started() -> void:
+	if has_augment("echo_resonance") and echo_squad != null and is_instance_valid(echo_squad):
+		echo_squad.call("on_ultimate")
 	if current_weapon() == &"Gun" and talent(&"Gun") >= 5:
 		foxy.gun_ammo = foxy.gun_max_ammo
 		foxy.is_reloading_gun = false

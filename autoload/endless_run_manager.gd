@@ -682,6 +682,38 @@ func unequip_to_bench(weapon: StringName, slot_index: int) -> bool:
 	return true
 
 
+## Lắp Trang bị từ Kho Dự Bị vào ô Trang bị riêng của Echo `echo_index` (mỗi Echo 1 ô; ô đã có đồ → đổi chỗ).
+func equip_echo_from_bench(bench_index: int, echo_index: int) -> bool:
+	if not _can_manage_items() or bench_index < 0 or bench_index >= bench_items.size():
+		return false
+	if echo_index < 0 or echo_index >= echo_slots.size():
+		return false
+	var slot: Dictionary = echo_slots[echo_index]
+	var old = slot.get("item")
+	slot["item"] = bench_items[bench_index]
+	bench_items.remove_at(bench_index)
+	if old != null:
+		bench_items.insert(mini(bench_index, bench_items.size()), old)
+	try_auto_merge_items()
+	_after_item_action()
+	return true
+
+
+## Tháo Trang bị của Echo `echo_index` về Kho Dự Bị.
+func unequip_echo(echo_index: int) -> bool:
+	if not _can_manage_items() or bench_items.size() >= Rules.BENCH_SIZE:
+		return false
+	if echo_index < 0 or echo_index >= echo_slots.size():
+		return false
+	var slot: Dictionary = echo_slots[echo_index]
+	if slot.get("item") == null:
+		return false
+	bench_items.append(slot.get("item"))
+	slot["item"] = null
+	_after_item_action()
+	return true
+
+
 ## Bán Trang bị trong Kho Dự Bị: hoàn 50% giá gốc (làm tròn lên). Trả số Vàng nhận (0 nếu lỗi).
 func sell_bench_item(bench_index: int) -> int:
 	if not _can_manage_items() or bench_index < 0 or bench_index >= bench_items.size():
