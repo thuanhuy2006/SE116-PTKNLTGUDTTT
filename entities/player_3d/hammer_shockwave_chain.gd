@@ -117,7 +117,14 @@ func _spawn_next_explosion() -> void:
 		fwd = Vector3.BACK
 	else:
 		fwd = fwd.normalized()
-	Sfx.play_3d(&"hammer_shockwave", cast_origin + fwd * (first_explosion_distance + float(idx) * step_distance), -1.0, 0.06, 0.92 + float(idx) * 0.03)
+	var sfx_pos := cast_origin + fwd * (first_explosion_distance + float(idx) * step_distance)
+	Sfx.play_3d(&"hammer_shockwave", sfx_pos, 1.0, 0.06, 0.92 + float(idx) * 0.03)
+	if idx == 0:
+		# cú nện búa mở chuỗi nổ
+		Sfx.play(&"hammer_slam", 0.0, 0.04, 0.9)
+	elif idx == explosion_count - 1:
+		# vụ nổ cuối to nhất – kết bằng một tiếng nện lớn
+		Sfx.play_3d(&"hammer_knockup_slam", sfx_pos, 1.0, 0.04, 0.95)
 
 	var ratio := float(idx) / float(maxi(1, explosion_count - 1))
 	# Càng nổ càng to, cái cuối to gấp 1.5 lần cái đầu

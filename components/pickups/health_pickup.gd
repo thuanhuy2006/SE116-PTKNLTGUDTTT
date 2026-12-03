@@ -93,7 +93,7 @@ func _on_body(b: Node3D) -> void:
 	var amount := flat_heal_amount if flat_heal_amount > 0 else maxi(1, roundi(float(h.max_hp) * heal_ratio))
 	h.hp = mini(h.hp + amount, h.max_hp)
 	h.changed.emit(h.hp, h.max_hp)
-	get_tree().call_group("hud", "flash_message", "+%d máu" % amount, 1.0)
+	get_tree().call_group("hud", "heal_feedback", amount)   # số "+N" xanh cạnh thanh máu (HudFeedback)
 	var t := create_tween()
 	t.tween_property(_vis, "scale", Vector3.ZERO, 0.15)
 	t.tween_callback(queue_free)

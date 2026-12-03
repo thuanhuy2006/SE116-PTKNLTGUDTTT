@@ -1526,6 +1526,8 @@ func spawn_fan_tornado(
 	tornado.global_position = start_pos
 	tornado._pull_enemies(0.016, true)
 	Sfx.play_3d(&"fan_tornado", start_pos, -1.0, 0.05)
+	# lớp gió quạt 2D lúc tung chiêu cho cú quạt có lực (tiếng lốc 3D phát kèm theo lốc)
+	Sfx.play(&"fan_wind_wave", -3.0, 0.05, 0.85)
 	return tornado
 
 

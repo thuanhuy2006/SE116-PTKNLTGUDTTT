@@ -36,6 +36,9 @@ var _head: MeshInstance3D
 
 
 func _init() -> void:
+	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
+	visual_scale = 1.2
+	infection = 1.0
 	display_name = "Sói đêm"
 	model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 	model_scale = 1.3

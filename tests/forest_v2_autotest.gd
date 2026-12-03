@@ -8,11 +8,13 @@ var lvl: Node3D
 var p: CharacterBody3D
 var dn
 
-const ALL := ["ground", "stones", "gate_z1", "vines", "zone2_chain", "rescue", "root_network", "maze", "wolves", "bridge", "logs", "arena", "goal", "hidden_leaf", "hidden_tower"]
+const ALL := ["ground", "stones", "gate_z1", "zone2_chain", "bud_gate", "rescue", "root_network", "maze", "wolves", "bridge", "logs", "arena", "goal", "hidden_leaf", "hidden_tower"]
 
 
 func _initialize() -> void:
 	var which := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "all"
+	# màn sạch: cờ đã xong (sóc, tổ ong, cổng…) lưu từ lần chạy trước không được làm sai kết quả
+	get_root().get_node("SaveManager").call("clear")
 	lvl = load("res://levels/forest/forest.tscn").instantiate()
 	get_root().add_child(lvl)
 	current_scene = lvl
@@ -157,36 +159,37 @@ func t_gate_z1() -> bool:
 	print("  gate_z1 blocked=", blocked, " cut=", cut, " z=", p.global_position.z)
 	return blocked and cut and p.global_position.z < 106
 
-func cut_post(i: int) -> void:
-	var post := node("Gameplay/Z2_BaiHoaOng/VinePost%d" % i) as Node3D
-	await tp(post.global_position.x, post.global_position.z + 1.6)
-	face(Vector3(0, 0, -1))
-	await attack(1)
-
-## 3 cọc dây leo: cọc 3 khép nụ, sai thứ tự mọc lại, đúng thứ tự → cổng sang Ngã ba mở
-func t_vines() -> bool:
+## Bãi ong (12/2026): cổng Ngã ba đóng → Foxy tới gần bụi nụ hoa → sóc nhảy khỏi cành (tổ ong rơi, ong bay ra),
+## ngắt nụ, chạy tới cổng gặm hàng rào → cổng mở, sóc biến mất (S1 xong) – không cần đánh ong
+func t_bud_gate() -> bool:
 	quiet("Gameplay/Z2_BaiHoaOng")
 	var z2 := "Gameplay/Z2_BaiHoaOng/"
-	var puzzle := node(z2 + "VinePuzzle")
-	var p3 := node(z2 + "VinePost3")
+	var s1 := node("Gameplay/Squirrel/Squirrel_S1") as Node3D
+	var hive := node(z2 + "BeehiveTrap")
+	var gate := node(z2 + "Gate_NgaBa")
 	await tp(52, 79)
 	await hold(["right"], 1.5)
-	var blocked: bool = p.global_position.x < 57.8
-	await cut_post(3)
-	var closed_ok: bool = not p3.get("is_cut")
-	p3.call("restore_item")
+	var blocked: bool = p.global_position.x < 57.8 and not gate.get("is_open")
+	var bud: Vector3 = s1.get("bud_point")
+	# Foxy đứng phía nam nụ hoa ~6 m (nụ nằm trong khung hình) → sóc giật nụ ngay
+	await tp(bud.x, bud.z + 6.0)
 	await secs(0.8)
-	await cut_post(2)
-	await secs(1.5)
-	var regrow_ok: bool = not node(z2 + "VinePost2").get("is_cut") and not puzzle.get("is_on")
-	for i in [1, 2, 3]:
-		await cut_post(i)
-	await secs(2.0)
+	var started: bool = int(s1.get("_phase")) >= 1
+	await secs(1.2)
+	var disturbed: bool = int(hive.get("state")) != 0
+	var guard := 0
+	while not s1.call("is_finished") and guard < 60 * 20:
+		p.get_node("Health").heal_full()
+		await frames(10)
+		guard += 10
+	var bud_taken: bool = not (s1.get("_bud") as Node3D).visible
+	await secs(1.0)
 	await tp(52, 79)
 	await hold(["right"], 3.5)
-	var open: bool = node(z2 + "Gate_NgaBa").get("is_open")
-	print("  vines blocked=", blocked, " closed=", closed_ok, " regrow=", regrow_ok, " solved=", puzzle.get("is_on"), " gate=", open, " x=", p.global_position.x)
-	return blocked and closed_ok and regrow_ok and bool(puzzle.get("is_on")) and open and p.global_position.x > 73
+	var open: bool = gate.get("is_open")
+	print("  bud_gate blocked=", blocked, " started=", started, " disturbed=", disturbed, " bud_taken=", bud_taken,
+		" s1_done=", s1.call("is_finished"), " gate=", open, " x=", p.global_position.x)
+	return blocked and started and disturbed and bud_taken and bool(s1.call("is_finished")) and open and p.global_position.x > 70
 
 func chase(sq: Node3D, timeout_s: float) -> void:
 	var guard := 0
@@ -215,18 +218,11 @@ func chase(sq: Node3D, timeout_s: float) -> void:
 			await frames(6)
 			guard += 6
 
-## Sóc S1 trộm nụ hoa → ném lên tổ ong → chém tổ (3 đợt ong) → nhặt nụ hoa → cọc 3 nở
+## Tổ ong (không giữ đồ): chém tổ → rơi, 3 đợt ong → hạ hết → sáp ong (Hổ phách), không có món đồ rơi ra
 func t_zone2_chain() -> bool:
 	quiet("Gameplay/Z2_BaiHoaOng")
 	var z2 := "Gameplay/Z2_BaiHoaOng/"
-	var s1 := node("Gameplay/Squirrel/Squirrel_S1") as Node3D
 	var hive := node(z2 + "BeehiveTrap") as Node3D
-	var p3 := node(z2 + "VinePost3")
-	await tp(36, 94)
-	await secs(0.5)
-	await chase(s1, 60)
-	await secs(0.5)
-	var armed: bool = hive.get("armed")
 	var hv: Vector3 = hive.call("item_point")
 	for i in 3:
 		if int(hive.get("state")) != 0:
@@ -246,13 +242,13 @@ func t_zone2_chain() -> bool:
 		await frames(20)
 		guard += 20
 	await secs(0.5)
+	var item := false
 	for c in lvl.get_children():
 		if String(c.name).begins_with("ItemPickup"):
-			await tp((c as Node3D).global_position.x, (c as Node3D).global_position.z)
-			await secs(0.5)
-	var bloom: bool = p3.get("bloomed")
-	print("  zone2 s1_done=", s1.call("is_finished"), " armed=", armed, " swarm=", swarm, " waves=", hive.get("_wave"), " bloom=", bloom)
-	return armed and swarm and int(hive.get("_wave")) == 3 and bloom
+			item = true
+	var done: bool = int(hive.get("state")) == 4
+	print("  zone2 swarm=", swarm, " waves=", hive.get("_wave"), " done=", done, " item=", item)
+	return swarm and int(hive.get("_wave")) == 3 and done and not item
 
 ## Bộ rễ: cổng bắc Ngã ba đóng → chém 3 củ rễ (củ 3 trong hang – mở cửa hang trước) → gân rễ khô → cổng mở
 func t_root_network() -> bool:
@@ -293,7 +289,7 @@ func t_rescue() -> bool:
 	var sq := node("Gameplay/Squirrel/Squirrel_S2_Rescue") as Node3D
 	var gate := node(z3 + "Gate_Cave")
 	if not s1.call("is_finished"):
-		s1.set("state", 8)   # SquirrelThief.State.DONE
+		s1.set("_phase", 5)   # SquirrelBudRunner: xong
 	await frames(5)
 	var shown: bool = sq.visible
 	quiet(z3.trim_suffix("/"))

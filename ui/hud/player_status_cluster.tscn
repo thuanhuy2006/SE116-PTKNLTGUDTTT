@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://d3ghmv8u2k5nq" path="res://ui/components/circular_frame_widget.tscn" id="2_avatar"]
 [ext_resource type="PackedScene" uid="uid://dahjmdulivnvj" path="res://ui/components/gauge_widget.tscn" id="3_gauge"]
 [ext_resource type="Texture2D" uid="uid://c3557hlwilpou" path="res://assets/ui/frame-player.svg" id="4_frame_player"]
+[ext_resource type="Texture2D" uid="uid://bn1vpmety5tdt" path="res://assets/ui/avatar_hud.png" id="5_avatar_img"]
 
 [node name="PlayerStatusCluster" type="Control" unique_id=673753103]
 layout_mode = 3
@@ -12,6 +13,7 @@ offset_right = 366.0
 offset_bottom = 96.0
 mouse_filter = 2
 script = ExtResource("1_cluster")
+avatar_texture = ExtResource("5_avatar_img")
 health_bar_path = NodePath("GaugeColumn/HealthBar")
 
 [node name="GaugeColumn" type="VBoxContainer" parent="." unique_id=260853771]

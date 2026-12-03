@@ -9,6 +9,9 @@ extends Node3D
 ##   4. Hạ hết bầy ong → món đồ rơi xuống đất (+ sáp ong = `reward_amber` Hổ phách). Foxy nhặt món đồ thì
 ##      gọi `restore_item()` của node `target` (ví dụ FlowerVinePost: dây leo nở hoa).
 ## Foxy ngã giữa chừng thì bầy ong vẫn còn đó – quay lại đánh tiếp.
+## `has_item = false` (12/2026 – bãi ong màn Rừng): tổ không giữ món đồ nào. `disturb()` (sóc đâm vào gốc cây) hoặc chém
+## tổ → tổ rơi, bầy ong ồ ra từ chỗ tổ vỡ rồi tỏa ra; đánh hay bỏ đi tùy người chơi (không có câu nhắc). Hạ hết →
+## rơi `reward_amber` Hổ phách, không có câu báo.
 
 signal dropped
 signal cleared
@@ -24,6 +27,8 @@ const HIVE_SCENE := "res://assets/models/jungle/beehive/beehive_a.tscn"
 @export var item_color := Color(0.4, 0.55, 1.0)
 @export_multiline var picked_text := "Đã lấy lại nụ hoa – mang tới cọc dây leo số 3!"
 @export var armed := false
+## Tổ có giữ món đồ không (false: chỉ có bầy ong + sáp ong thưởng, không có bọc mật / món đồ rơi ra)
+@export var has_item := true
 @export var hits_to_drop := 2
 @export var waves: PackedInt32Array = PackedInt32Array([3, 4, 5])
 @export var spawn_radius := 5.0
@@ -102,8 +107,27 @@ func _ready() -> void:
 			b.call_deferred("restore_item")
 
 
+## Bộ đếm ong trên HUD chỉ hiện khi Foxy ở gần chỗ tổ rơi (HudHost._counter_near)
+func counter_center() -> Vector3:
+	return _ground()
+
+
 func status_text() -> String:
+	if not has_item:
+		return "Bầy ong nổi giận · đợt %d/%d · còn %d ong" % [_wave, waves.size(), _remaining()]
 	return "Hạ hết bầy ong để lấy lại %s · đợt %d/%d · còn %d ong" % [item_name, _wave, waves.size(), _remaining()]
+
+
+## Bị làm lay (sóc nhảy khỏi cành…): tổ rung mạnh rồi rơi, bầy ong bay ra
+func disturb() -> void:
+	if state != State.HANGING:
+		return
+	_wobble(0.45)
+	var t := create_tween()
+	t.tween_interval(0.35)
+	t.tween_callback(func() -> void:
+		if state == State.HANGING:
+			_drop())
 
 
 ## Tổng số ong của mọi đợt / số đã bị hạ
@@ -177,6 +201,9 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if state != State.HANGING:
 		return
 	_wobble(0.2)
+	if not has_item:
+		_drop()
+		return
 	if not armed:
 		get_tree().call_group("hud", "flash_message", "Tổ ong rung rinh… bên trong vo ve dữ dội.", 1.5)
 		return
@@ -228,10 +255,14 @@ func _drop() -> void:
 	t.tween_callback(func() -> void:
 		_hive.visible = false
 		dropped.emit()
-		get_tree().call_group("hud", "flash_message", "Tổ ong vỡ – bầy ong nổi giận! Hạ hết để lấy lại %s." % item_name, 2.5)
+		if has_item:
+			get_tree().call_group("hud", "flash_message", "Tổ ong vỡ – bầy ong nổi giận! Hạ hết để lấy lại %s." % item_name, 2.5)
+		else:
+			get_tree().call_group("hud", "flash_message", "Tổ ong vỡ – bầy ong nổi giận!", 2.5)
 		running = true
 		state = State.SWARM
-		_build_seal()
+		if has_item:
+			_build_seal()
 		_spawn_wave())
 
 
@@ -252,6 +283,7 @@ func _spawn_wave() -> void:
 	_wave_size = n
 	_wave += 1
 	var base := _ground()
+	var burst := not has_item
 	for i in n:
 		var a := TAU * i / n + _wave * 0.7
 		var b: Node3D = BEE.new()
@@ -260,9 +292,16 @@ func _spawn_wave() -> void:
 		b.set("detect_radius", 22.0)
 		b.set("leash_radius", 30.0)
 		b.set("heal_drop_chance", 0.0)
-		b.position = base + Vector3(cos(a) * spawn_radius, 0.05, sin(a) * spawn_radius + 2.0)
+		if burst:
+			# ồ ra ngay chỗ tổ vỡ rồi tỏa ra (người chơi thấy ong từ đâu tới)
+			b.position = base + Vector3(cos(a) * 0.8, 0.05, sin(a) * 0.8)
+		else:
+			b.position = base + Vector3(cos(a) * spawn_radius, 0.05, sin(a) * spawn_radius + 2.0)
 		get_parent().add_child(b)
 		b.call("spawn_in")
+		if burst:
+			var out := b.position + Vector3(cos(a) * spawn_radius * 0.7, 0.0, sin(a) * spawn_radius * 0.7)
+			b.create_tween().tween_property(b, "position", out, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_bees.append(b)
 	if _wave > 1:
 		get_tree().call_group("hud", "flash_message", "Thêm ong kéo tới!", 1.2)
@@ -328,6 +367,11 @@ func _clear() -> void:
 	var at := _ground() + Vector3(0, 0, 1.6)
 	if reward_amber > 0:
 		AmberPickup.spawn(scene_root, at + Vector3(0, 0.3, 0.6), reward_amber)
+	if not has_item:
+		# không có câu báo – người chơi tự hiểu (Hổ phách rơi ra là đủ)
+		state = State.DONE
+		SaveManager.mark_cleared(self)
+		return
 	var pick := ItemPickup.new()
 	pick.name = "ItemPickup"
 	pick.trap = self

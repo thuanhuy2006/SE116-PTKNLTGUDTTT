@@ -2,7 +2,8 @@ extends SceneTree
 # Kiểm tra tự động màn boss Rừng rậm (levels/forest/forest_boss.tscn – Elderroot).
 # Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/forest_boss_autotest.gd
 # Một kịch bản nối tiếp: intro → kiếm trúng boss → cào → rễ trồi → nhảy đập → mốc 70% (vỏ + hoa + hạt rơi) → chém hoa → quỵ ×1,5
-# → chết giữa trận (giữ mốc) → mốc 30% (hạt dày hơn, hoa khép nụ, mầm gai) → hạ boss → lõi + đích.
+# → bình máu khi vỏ vỡ → dậm rễ (Foxy núp sau lưng) → chết giữa trận (giữ mốc) → mốc 30% (hạt 4 vòng, hoa khép nụ 0,6 s,
+# không mầm gai) → Hút Sinh Khí còn 15% (Foxy còn 10 máu, khiên gió miễn sát thương) → hạ boss (khiên tắt) → lõi + đích.
 # In "CHECK <tên> PASS/FAIL"; cuối cùng "DONE fails=<n>".
 
 var lvl: Node3D
@@ -178,6 +179,36 @@ func run() -> void:
 	await secs(1.6)
 	var bd: float = (boss as Node3D).global_position.distance_to(p.global_position)
 	check("leap_slam", ring_ok and hp() == 85 and bd < 5.0, "leapt=%s ring=%s hp=%d dist=%.1f" % [leapt, ring_ok, hp(), bd])
+	# --- Sơ hở: nhảy đập trượt → tay kẹt, nhận ×2; cào trượt 2 nhát liền → loạng choạng
+	await wait_state(S.CHASE, 4.0)
+	heal()
+	var bn := boss as Node3D
+	bn.global_position = Vector3(0, 0, -6)
+	await tp(Vector3(0, 0, 8))
+	boss.set("_leap_cd", 0.0)
+	boss.set("_far_t", 10.0)
+	boss.set("_atk_cd", 0.0)
+	var leapt2 := await wait_state(S.LEAP, 3.0)
+	# Foxy chạy khỏi vòng đỏ ngay khi boss bật nhảy
+	await frames(30)
+	await tp(Vector3(9, 0, -6))
+	var exposed := await wait_state(S.EXPOSED, 3.0)
+	var hx: float = boss.get("hp")
+	boss.call("take_hit", 10.0, Vector3.FORWARD)
+	check("leap_miss_exposed", leapt2 and exposed and is_equal_approx(hx - float(boss.get("hp")), 20.0) and hp() == 100,
+		"leap=%s exposed=%s dmg=%.1f hp=%d" % [leapt2, exposed, hx - float(boss.get("hp")), hp()])
+	await wait_state(S.CHASE, 3.0)
+	boss.set("_claw_miss", 1)
+	await tp(bn.global_position + bn.global_basis.z * 3.0)
+	boss.set("_atk_cd", 0.0)
+	var clawed2 := await wait_state(S.CLAW, 3.0)
+	await frames(10)
+	await tp(bn.global_position - bn.global_basis.z * 9.0)
+	boss.set("_want_combo", false)
+	var stag := await wait_state(S.EXPOSED, 4.0)
+	check("claw_miss_stagger", clawed2 and stag, "claw=%s stagger=%s" % [clawed2, stag])
+	await wait_state(S.CHASE, 3.0)
+	heal()
 	boss.set("_root_cd", 2.0)
 	# --- Mốc 70%: sát thương lớn bị chặn đúng mốc → gầm → vỏ + 3 hoa
 	heal()
@@ -185,6 +216,8 @@ func run() -> void:
 	# boss bị kéo sát cổng nam, Foxy kẹt giữa boss và cổng đang đóng → vào mốc: boss nhảy lùi về giữa, vỏ đẩy Foxy ra
 	(boss as Node3D).global_position = Vector3(0, 0, 10.5)
 	await tp(Vector3(0, 0, 14.0))
+	check("roar_short", float(boss.get("roar_time")) <= 1.8)
+	boss.set("roar_time", 2.6)   # kịch bản test dưới cần thời gian chờ như cũ
 	boss.call("take_hit", 500.0, Vector3.FORWARD)
 	var capped := is_equal_approx(float(boss.get("hp")), 630.0)
 	check("threshold_70_capped", capped and int(boss.get("state")) == S.ROAR, "hp=%.1f state=%d" % [boss.get("hp"), boss.get("state")])
@@ -254,10 +287,46 @@ func run() -> void:
 			f.call("on_tail_hit", Vector3.ZERO, false)
 	await frames(5)
 	check("stun_after_flowers", int(boss.get("state")) == S.STUN)
+	boss.set("roar_time", 1.7)
+	check("turn_speed_up", float(boss.get("turn_speed")) >= 5.5)
+	check("heal_orb_70", _orbs() == 1, "orbs=%d" % _orbs())
 	var hs: float = boss.get("hp")
 	boss.call("take_hit", 10.0, Vector3.FORWARD)
 	check("stun_x1_5", is_equal_approx(hs - float(boss.get("hp")), 15.0), "dmg=%.1f" % (hs - float(boss.get("hp"))))
 	await wait_state(S.CHASE, 8.0)
+	# --- Dậm Rễ: Foxy đứng sau lưng boss → vòng tím → rễ quanh thân hất ra
+	heal()
+	var bb := boss as Node3D
+	var stomped := false
+	for k in 240:
+		var behind := bb.global_position - bb.global_basis.z * 3.6
+		p.global_position = Vector3(behind.x, p.global_position.y, behind.z)
+		p.velocity = Vector3.ZERO
+		await physics_frame
+		if int(boss.get("state")) == S.STOMP:
+			stomped = true
+			break
+	var sring: bool = boss.get("_stomp_ring") != null
+	await secs(1.0)
+	check("root_stomp", stomped and sring and hp() < 100, "stomp=%s ring=%s hp=%d" % [stomped, sring, hp()])
+	await wait_state(S.CHASE, 3.0)
+	# Dậm Rễ cả khi Foxy đứng TRƯỚC mặt nhưng chém dồn dập (≥ 4 đòn / 3 s)
+	heal()
+	boss.set("_stomp_cd", 0.0)
+	var stomped2 := false
+	for k in 300:
+		var front := bb.global_position + bb.global_basis.z * 3.4
+		p.global_position = Vector3(front.x, p.global_position.y, front.z)
+		p.velocity = Vector3.ZERO
+		if k % 15 == 0:
+			boss.call("take_hit", 1.0, Vector3.FORWARD)
+		await physics_frame
+		if int(boss.get("state")) == S.STOMP:
+			stomped2 = true
+			break
+	check("root_stomp_on_hit_spam", stomped2)
+	await wait_state(S.CHASE, 3.0)
+	heal()
 	# --- Mốc 30% → vào trạng thái đặc biệt lần 2, rồi chết giữa trận → giữ mốc
 	boss.call("take_hit", 900.0, Vector3.FORWARD)
 	check("threshold_30_capped", is_equal_approx(float(boss.get("hp")), 270.0) and int(boss.get("shield_index")) == 1, "hp=%.1f" % boss.get("hp"))
@@ -289,7 +358,7 @@ func run() -> void:
 	for f in fl2:
 		if bool(f.get("closed")):
 			any_closed = true
-	check("seed_volley_30", n6 == 5, "strikes=%d" % n6)
+	check("seed_volley_30", n6 == 4, "strikes=%d" % n6)
 	check("flower_closes", any_closed)
 	if any_closed:
 		var f0: Node = null
@@ -304,8 +373,9 @@ func run() -> void:
 	for c in boss.get("_fx").get_children():
 		if c is ElderrootBoss.ThornSprout:
 			sprouts += 1
-	check("thorn_sprouts", sprouts > 0, "sprouts=%d" % sprouts)
+	check("no_thorn_sprouts", sprouts == 0, "sprouts=%d" % sprouts)
 	# chém hoa (4 nhát, chờ hoa mở)
+	var ob := _orbs()
 	for k in 30:
 		var alive := 0
 		for f in fl2:
@@ -318,8 +388,32 @@ func run() -> void:
 		await frames(10)
 	await frames(5)
 	check("stun_30", int(boss.get("state")) == S.STUN)
-	# --- Hạ boss → cổng mở, lõi + đích bật
+	check("heal_orb_30", _orbs() == ob + 1, "orbs=%d→%d" % [ob, _orbs()])
+	# --- Hút Sinh Khí ở 15%: Foxy còn 10 máu (không chết), chậm thời gian, khiên gió miễn mọi sát thương
+	heal()
+	boss.call("take_hit", 140.0, Vector3.FORWARD)
+	var drained: bool = int(boss.get("state")) == S.DRAIN and is_equal_approx(float(boss.get("hp")), 135.0)
+	var slow := false
+	var dframes := 0
+	for k in 900:
+		dframes += 1
+		await physics_frame
+		if Engine.time_scale < 0.9:
+			slow = true
+		if boss.call("has_wind_shield"):
+			break
+	check("drain_long", dframes >= 300, "frames=%d" % dframes)
+	check("roots_30_single_lane_more_often", int(boss.get("shield_root_lanes")) == 1 and float(boss.get("shield_root_every")) <= 3.0 and float(boss.get("enrage_root_cd")) < 0.6)
+	check("drain_phase", drained and hp() == 10 and slow, "drained=%s hp=%d slow=%s" % [drained, hp(), slow])
+	var h := p.get_node("Health")
+	await secs(1.2)
+	h.call("damage", 50, Vector3.ZERO)
+	boss.call("_hurt_player", 40)
+	check("wind_shield_immune", bool(boss.call("has_wind_shield")) and hp() == 10 and bool(h.get("immune")) and Engine.time_scale == 1.0,
+		"hp=%d ts=%.2f state=%d" % [hp(), Engine.time_scale, boss.get("state")])
+	# --- Hạ boss → khiên tắt, cổng mở, lõi + đích bật
 	boss.call("take_hit", 400.0, Vector3.FORWARD)
+	check("shield_off_after_kill", not bool(h.get("immune")) and not bool(boss.call("has_wind_shield")))
 	check("boss_dead", bool(boss.call("is_dead")))
 	await secs(3.2)
 	var goal := lvl.get_node("Gameplay/Goal_LifeCore")
@@ -334,16 +428,27 @@ func run() -> void:
 	var had: Variant = sm.call("get_value", "progress", "weapon_fan", null) if sm else null
 	if sm:
 		sm.call("set_value", "progress", "weapon_fan", null)
-	await secs(0.5)
-	var wp := lvl.get_node_or_null("Gameplay/WeaponReward") as Node3D
-	var shown := wp != null
-	if wp:
-		p.global_position = wp.global_position + Vector3(0, 0.4, 0)
-		p.velocity = Vector3.ZERO
-	await secs(2.2)
+	# Sylph trao Quạt: gió tụ trước mặt Foxy → Quạt hiện (không bệ rễ) → tự bay vào tay, Foxy không phải đi nhặt
+	var shown := false
+	var locked := false
+	var no_pedestal := false
+	for i in 400:
+		await physics_frame
+		locked = locked or bool(p.get("cinematic_lock"))
+		var wp := lvl.get_node_or_null("Gameplay/WeaponReward")
+		if wp and not shown:
+			shown = true
+			no_pedestal = not bool(wp.get("show_pedestal")) and not bool(wp.get("auto_collect"))
+		if WeaponPickup.has_weapon("weapon_fan") and not bool(p.get("cinematic_lock")):
+			break
 	var saved: bool = WeaponPickup.has_weapon("weapon_fan")
-	check("fan_reward", shown and saved and p.get("current_weapon") == &"Fan", "shown=%s saved=%s weapon=%s" % [shown, saved, p.get("current_weapon")])
+	check("fan_reward", shown and no_pedestal and locked and saved and p.get("current_weapon") == &"Fan" and not bool(p.get("cinematic_lock")),
+		"shown=%s gift=%s saved=%s weapon=%s" % [shown, no_pedestal, saved, p.get("current_weapon")])
 	await secs(0.5)
 	check("victory", bool(goal.get("monitoring")) and lvl.get_node_or_null("Gameplay/LifeCore") != null)
 	if sm:
 		sm.call("set_value", "progress", "weapon_fan", had)
+
+
+func _orbs() -> int:
+	return get_nodes_in_group(&"boss_heal_orb").size()

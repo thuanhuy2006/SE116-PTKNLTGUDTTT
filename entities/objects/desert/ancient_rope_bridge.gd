@@ -119,6 +119,8 @@ var _anchors := {}   # Vector2(end_sign, side) -> điểm buộc dây trên đ�
 
 
 func _ready() -> void:
+	# cầu là mặt đi: Foxy đứng trên / ở hai đầu cầu không coi là bị cầu che (camera không làm mờ cầu)
+	add_to_group(&"xray_ignore")
 	_rebuild()
 
 

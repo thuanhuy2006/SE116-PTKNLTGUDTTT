@@ -91,6 +91,15 @@ func reset_progress() -> void:
 	GameMaterials.reset_all()
 	SaveManager.set_value("progress", "started", false)
 	SaveManager.set_value("progress", "weapon_fan", null)
+	SaveManager.set_value("progress", "weapon_gun", null)
+	# Bí kíp Hộ Vệ (Bác Thợ Rèn trao sau khi cứu sóc) – chơi mới thì nhận lại theo cốt truyện
+	SaveManager.set_value("progress", "skill_book", null)
+	# lời thoại đã xem + mức hồi phục tinh linh (DialogueManager) – chơi lại từ đầu cốt truyện
+	SaveManager.clear_section("dialogue")
+	SaveManager.clear_section("story")
+	var dm := get_node_or_null("/root/DialogueManager")
+	if dm and dm.has_method("reset"):
+		dm.call("reset")
 	SaveManager.set_value("progress", "current_weapon", null)
 	SaveManager.set_value("progress_chests", "opened", null)
 	SaveManager.set_value("resume", "checkpoint", null)

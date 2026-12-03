@@ -272,15 +272,19 @@ func _section_authored_preview() -> void:
 	var avatar_frame := avatar.get_node_or_null("Frame") as TextureRect
 	check(all_valid([avatar_clip, avatar_circle, avatar_frame])
 		and avatar_clip.clip_children == CanvasItem.CLIP_CHILDREN_ONLY
-		and avatar_circle.visible and avatar_frame.visible,
-		"avatar ApertureClip CLIP_CHILDREN_ONLY + Circle dự phòng hiện + Frame hiện")
+		and not avatar_circle.visible and avatar_frame.visible,
+		"avatar ApertureClip CLIP_CHILDREN_ONLY + có ảnh Foxy nên Circle dự phòng ẩn + Frame hiện")
+	var avatar_art := avatar.get_node_or_null("ApertureClip/Art") as TextureRect
+	check(avatar_art != null and avatar_art.visible and avatar_art.texture != null
+		and avatar_art.texture.resource_path == "res://assets/ui/avatar_hud.png",
+		"avatar hiện ảnh Foxy assets/ui/avatar_hud.png")
 	var avatar_style := avatar_circle.get_theme_stylebox("panel") as StyleBoxFlat if avatar_circle != null else null
 	check(avatar_style != null and avatar_style.bg_color.is_equal_approx(Color("#E8A0BF")),
 		"avatar đĩa tròn màu #E8A0BF (stylebox dựng lại từ export)")
 	check(avatar.get("caption") == "Foxy", "avatar caption 'Foxy'")
 	var avatar_caption := avatar.get_node_or_null("ApertureClip/Caption") as Label
-	check(avatar_caption != null and avatar_caption.visible and avatar_caption.text == "Foxy",
-		"caption 'Foxy' hiện (chưa có ảnh)")
+	check(avatar_caption != null and not avatar_caption.visible,
+		"caption 'Foxy' ẩn (đã có ảnh)")
 	check(absf(column.position.x - 48.0) <= 0.1 and absf(column.position.y - 27.0) <= 0.1,
 		"GaugeColumn authored tại (48, 27) (thực tế %s)" % column.position)
 	check(column.get_theme_constant("separation") == 0, "GaugeColumn separation authored 0 (vạch Nộ dính liền dưới HP, khe 3 trước thanh Nội tại)")
@@ -793,16 +797,18 @@ func _verify_non_overlap_and_preserved_elements(hud: Control, canvas: Vector2i) 
 	check(absf(counter.anchor_left - 0.5) <= 0.001 and absf(counter.anchor_right - 0.5) <= 0.001
 		and absf(counter.offset_top - text_margin) <= tol
 		and counter.get_theme_font_size("font_size") == maxi(1, roundi(0.0185 * h))
-		and counter.get_theme_color("font_color").is_equal_approx(Color(1, 0.7, 0.6, 1))
-		and counter.get_theme_color("font_outline_color").is_equal_approx(Color(0, 0, 0, 0.85))
-		and counter.get_theme_constant("outline_size") == 6,
-		"canvas %s: Counter giữ neo 0.5, lề trên 0.0185×h và giữ nguyên style" % canvas)
-	check(absf(banner.anchor_top - 0.72) <= 0.001 and absf(banner.anchor_bottom - 0.72) <= 0.001
+		and counter.get_theme_color("font_color").is_equal_approx(Color(1, 0.94, 0.8, 1))
+		and counter.get_theme_constant("outline_size") == 0
+		and counter.get_theme_stylebox("normal") is StyleBoxFlat,
+		"canvas %s: Counter giữ neo 0.5, lề trên 0.0185×h, thẻ tối bo tròn chữ kem (12/2026)" % canvas)
+	# 12/2026: thông báo thành thẻ kem bo tròn chữ sẫm, phía trên giữa (neo 0.165, dưới cụm HUD)
+	check(absf(banner.anchor_top - 0.165) <= 0.001 and absf(banner.anchor_bottom - 0.165) <= 0.001
+		and absf(banner.anchor_left - 0.5) <= 0.001 and absf(banner.anchor_right - 0.5) <= 0.001
 		and banner.get_theme_font_size("font_size") == maxi(1, roundi(0.0222 * h))
-		and banner.get_theme_color("font_color").is_equal_approx(Color(1, 1, 1, 1))
-		and banner.get_theme_color("font_outline_color").is_equal_approx(Color(0, 0, 0, 0.85))
-		and banner.get_theme_constant("outline_size") == 6,
-		"canvas %s: MessageBanner giữ neo 0.72 và giữ nguyên style" % canvas)
+		and banner.get_theme_color("font_color").is_equal_approx(Color(0.17, 0.15, 0.12, 1))
+		and banner.get_theme_constant("outline_size") == 0
+		and banner.get_theme_stylebox("normal") is StyleBoxFlat,
+		"canvas %s: MessageBanner neo 0.165 giữa trên + thẻ kem chữ sẫm" % canvas)
 	check(absf(hint.anchor_top - 0.82) <= 0.001 and absf(hint.anchor_bottom - 0.82) <= 0.001
 		and hint.get_theme_font_size("font_size") == maxi(1, roundi(0.0185 * h))
 		and hint.get_theme_color("font_color").is_equal_approx(Color(0.85, 1, 0.8, 1))
