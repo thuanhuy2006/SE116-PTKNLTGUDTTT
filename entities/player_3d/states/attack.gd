@@ -276,7 +276,7 @@ func _start_swing(first: bool) -> void:
 	var clip: StringName = combo_clips[combo_index]
 	_timing = _timing_for(combo_index)
 	_clip_len = foxy.animator.get_length(clip)
-	_speed = _current_anim_speed()
+	_speed = _current_anim_speed() * foxy.get_attack_speed_mult()
 	_anim_pos_elapsed = 0.0
 	var ap := foxy.animator.anim_player
 	if ap != null:

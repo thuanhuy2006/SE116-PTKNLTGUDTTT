@@ -79,6 +79,8 @@ var _state_before_revive: int = RunState.COMBAT_WAVE
 var last_summary: Dictionary = {}
 
 var rng := RandomNumberGenerator.new()
+## EndlessCombatModifier đang gắn trên Foxy3D (TICKET-02); HurtArea3D tra qua đây.
+var combat_modifier: Node = null
 
 
 func _ready() -> void:

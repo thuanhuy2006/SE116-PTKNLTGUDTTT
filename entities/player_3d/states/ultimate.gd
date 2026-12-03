@@ -77,6 +77,12 @@ const FOXY_CLONE_MODEL_SCENE: PackedScene = preload("res://assets/models/foxy/Fo
 @export var dismount_duration: float = 0.45
 ## Nếu > 0 thì ghi đè thời lượng phát cutscene (dùng khi muốn rút ngắn cutscene để test)
 @export var cutscene_duration_override: float = -1.0
+## Chế độ Vô Tận: bỏ qua video cutscene 9,5 s (không dừng map), vào thẳng pha tàu hải tặc / 4 phân
+## thân sau cú nhảy 0,35 s. Chỉ có tác dụng khi Foxy3D có combat_modifier (run Endless); Cốt truyện giữ nguyên.
+@export var skip_cutscene_in_endless: bool = true
+## Thời gian nhảy lên cao trước khi vào pha tàu khi bỏ cutscene.
+const ENDLESS_SKIP_JUMP_TIME := 0.35
+var cutscene_skipped: bool = false
 
 @export_group("Gun Ultimate (4 Phân Thân & Siêu Kameha)")
 @export var gun_ult_clone_radius: float = 4.2
@@ -197,7 +203,12 @@ func _enter() -> void:
 	# Bắt đầu pha 0: chiếu cutscene và đóng băng toàn map
 	_phase = Phase.CUTSCENE
 	_phase_elapsed = 0.0
-	_start_cutscene()
+	cutscene_skipped = skip_cutscene_in_endless and foxy.combat_modifier != null
+	if cutscene_skipped:
+		_cutscene_finished_flag = false
+		_cutscene_max_time = ENDLESS_SKIP_JUMP_TIME
+	else:
+		_start_cutscene()
 
 
 func _exit() -> void:
@@ -325,7 +336,7 @@ func _update_cutscene_phase(_delta: float) -> void:
 	var eased := 1.0 - pow(1.0 - jump_t, 3.0)
 	foxy.global_position = _start_pos.lerp(_sky_pos, eased)
 
-	var max_wait := cutscene_duration_override if cutscene_duration_override > 0.0 else _cutscene_max_time
+	var max_wait := cutscene_duration_override if cutscene_duration_override > 0.0 and not cutscene_skipped else _cutscene_max_time
 	if _cutscene_finished_flag or _phase_elapsed >= max_wait:
 		foxy.global_position = _sky_pos
 		_cleanup_cutscene()
