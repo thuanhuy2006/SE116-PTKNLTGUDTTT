@@ -22,6 +22,7 @@ AudioManager="*res://autoload/audio_manager.gd"
 SettingsManager="*res://autoload/settings_manager.gd"
 GameManager="*res://autoload/game_manager.gd"
 DialogueManager="*res://autoload/dialogue_manager.gd"
+EndlessRunManager="*res://autoload/endless_run_manager.gd"
 
 [display]
 
