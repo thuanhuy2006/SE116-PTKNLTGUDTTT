@@ -12,6 +12,8 @@ extends "res://ui/endless/endless_modal_base.gd"
 ## Thao tác: bấm ô Kho để chọn → bấm ô trống của vũ khí / ô Echo để lắp (ô Echo đã có đồ → đổi chỗ);
 ## không chọn gì mà bấm ô đang lắp → tháo về Kho. Mọi thao tác miễn phí, Auto-Save, tự hợp nhất 1★ → 2★ → 3★
 ## (ô vừa nâng sao nhấn sáng vàng + SFX – EndlessVfxHelper).
+## Tab "Build Foxy": xem Lõi đang có, Thiên Phú 5 mốc của từng vũ khí đã mở, tổng chỉ số hiện tại
+## (Thẻ Chỉ số & Lõi cộng vĩnh viễn trong run / Trang bị / Tổng).
 
 signal start_requested
 signal inventory_changed
@@ -32,6 +34,24 @@ const SLOT_SIZE := Vector2(128, 34)
 const BENCH_SLOT_SIZE := Vector2(150, 32)
 const FONT_SMALL := 13
 const FONT_BODY := 15
+const TAB_SHOP := 0
+const TAB_BUILD := 1
+const AUGMENT_POOL_NAMES: Array[String] = ["Tiêu Chuẩn", "Nâng Cao", "Vô Tận"]
+const AUGMENT_POOL_COLORS: Array[Color] = [Color(0.92, 0.92, 0.92), Color(0.78, 0.5, 1.0), Color(1.0, 0.8, 0.25)]
+## Dòng bảng Chỉ số: [khóa, tên, kiểu hiển thị ("pct" | "flat"), giá trị gốc của Foxy].
+const STAT_ROWS: Array = [
+	["max_hp", "Máu tối đa", "flat", 0.0],
+	["atk_pct", "Tấn công", "pct", 0.0],
+	["atk_speed_pct", "Tốc độ đánh", "pct", 0.0],
+	["crit_rate", "Tỉ lệ Chí mạng", "pct", 0.0],
+	["crit_dmg", "ST Chí mạng", "pct", 1.5],
+	["move_speed_pct", "Tốc chạy", "pct", 0.0],
+	["max_stamina", "Thể lực tối đa", "flat", 0.0],
+	["passive_gain_pct", "Tích Nội tại", "pct", 0.0],
+]
+
+## Tab đang mở (TAB_SHOP / TAB_BUILD).
+var tab: int = TAB_SHOP
 
 var selected_bench: int = -1
 var last_merge_text: String = ""
@@ -44,6 +64,8 @@ func open() -> void:
 	var run := erm()
 	if run != null and not run.is_connected("items_merged", _on_items_merged):
 		run.connect("items_merged", _on_items_merged)
+	if not is_open:
+		tab = TAB_SHOP
 	super.open()
 
 
@@ -87,7 +109,11 @@ func refresh() -> void:
 	var boss_next := bool(run.call("is_boss_round"))
 	var augments: Array = run.get("active_augments")
 	var gold_now := int(run.get("gold"))
-	title_label.text = "Cửa hàng & Kho đồ"
+	title_label.text = "Cửa hàng & Kho đồ" if tab == TAB_SHOP else "Build của Foxy"
+	content.add_child(_tab_row())
+	if tab == TAB_BUILD:
+		_refresh_build(run, s, r, boss_next)
+		return
 
 	# --- Thanh trên
 	var top := make_row(18)
@@ -469,3 +495,269 @@ func _flash_pending() -> void:
 			if (b as Button).text.ends_with(want):
 				Vfx.star_flash(b, int(e.get("star", 2)))
 				break
+
+
+# --- Tab -------------------------------------------------------------------------------------------
+
+func set_tab(t: int) -> void:
+	tab = clampi(t, TAB_SHOP, TAB_BUILD)
+	selected_bench = -1
+	if is_open:
+		refresh()
+		_focus_first.call_deferred()
+
+
+func _tab_row() -> HBoxContainer:
+	var row := make_row(8)
+	row.name = "Tabs"
+	for t in [[TAB_SHOP, "TabShop", "Cửa hàng & Kho đồ"], [TAB_BUILD, "TabBuild", "Build Foxy (Lõi · Thiên Phú · Chỉ số)"]]:
+		var active: bool = tab == int(t[0])
+		var b := make_button(String(t[2]), active, Vector2(260 if int(t[0]) == TAB_BUILD else 190, 30), FONT_SMALL)
+		b.name = String(t[1])
+		b.toggle_mode = true
+		b.button_pressed = active
+		b.pressed.connect(set_tab.bind(int(t[0])))
+		row.add_child(b)
+	return row
+
+
+# --- Tab Build Foxy ------------------------------------------------------------------------------
+
+func _refresh_build(run: Node, s: int, r: int, boss_next: bool) -> void:
+	var augments: Array = run.get("active_augments")
+	var info := _small("GĐ %d – Trận %d / 5  ·  Vàng: %d  ·  Lõi: %d  ·  Echo: %d / %d" % [s, r, int(run.get("gold")),
+		augments.size(), (run.get("echo_slots") as Array).size(), Rules.MAX_ECHOES], ACCENT_COLOR, FONT_BODY)
+	info.name = "BuildInfo"
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(info)
+	var body := HBoxContainer.new()
+	body.name = "BuildPanel"
+	body.add_theme_constant_override(&"separation", 14)
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(_column("Lõi đang có (%d)" % augments.size(), "Augments", 300, _augment_list(augments)))
+	body.add_child(_column("Thiên Phú vũ khí", "Talents", 360, _talent_list(run)))
+	body.add_child(_column("Chỉ số hiện tại", "Stats", 360, _stat_table(run)))
+	content.add_child(body)
+	var bottom := make_row(14)
+	bottom.name = "Bottom"
+	var note := _small("Thẻ Chỉ số & Lõi cộng vĩnh viễn đến hết run · Trang bị tính theo vũ khí đang cầm", Color(0.75, 0.8, 0.8), 12)
+	note.name = "BuildNote"
+	bottom.add_child(note)
+	var close_b := make_button("Đóng (B)", false, Vector2(120, 38), FONT_BODY)
+	close_b.name = "CloseButton"
+	close_b.pressed.connect(close)
+	bottom.add_child(close_b)
+	var start := make_button(("Vào Phòng Boss: %s" % String(run.call("boss_name", s))) if boss_next else ("Chiến trận %d-%d" % [s, r]), true, Vector2(270, 40), 18)
+	start.name = "StartButton"
+	start.disabled = int(run.get("state")) != int(run.RunState.SHOP)
+	start.pressed.connect(_on_start)
+	bottom.add_child(start)
+	content.add_child(bottom)
+
+
+## Cột có tiêu đề + vùng cuộn (giữ khung trong 1152×648 dù danh sách dài).
+func _column(title: String, node_name: String, width: float, inner: Control) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.name = node_name + "Column"
+	col.add_theme_constant_override(&"separation", 4)
+	var head := _small(title, ACCENT_COLOR, FONT_BODY)
+	head.name = node_name + "Title"
+	col.add_child(head)
+	var scroll := ScrollContainer.new()
+	scroll.name = node_name + "Scroll"
+	scroll.custom_minimum_size = Vector2(width, 410)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	inner.name = node_name
+	inner.custom_minimum_size.x = width - 14
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inner)
+	col.add_child(scroll)
+	return col
+
+
+func _wrap(text: String, color: Color, size: int, width: float) -> Label:
+	var l := make_label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(width, 0)
+	return l
+
+
+## Danh sách Lõi đang có theo thứ tự chọn; Lõi Vô Tận chọn lặp gộp thành "×n".
+func _augment_list(augments: Array) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 6)
+	if augments.is_empty():
+		box.add_child(_wrap("Chưa có Lõi nào – chọn Lõi ở đầu mỗi Giai đoạn.", Color(0.75, 0.8, 0.8), FONT_SMALL, 280))
+		return box
+	var order: Array = []
+	var counts := {}
+	for a in augments:
+		var id := String(a)
+		if not counts.has(id):
+			order.append(id)
+		counts[id] = int(counts.get(id, 0)) + 1
+	for i in order.size():
+		var id: String = order[i]
+		var def: Resource = Catalog.augment(id)
+		var pool := clampi(int(def.pool) if def != null else 0, 0, 2)
+		var name_text := String(def.display_name) if def != null else id
+		if int(counts[id]) > 1:
+			name_text += "  ×%d" % int(counts[id])
+		var entry := VBoxContainer.new()
+		entry.name = "Aug_%d" % i
+		entry.add_theme_constant_override(&"separation", 0)
+		var nl := _small("◆ %s" % name_text, AUGMENT_POOL_COLORS[pool], FONT_BODY)
+		nl.name = "Name"
+		nl.mouse_filter = Control.MOUSE_FILTER_STOP
+		nl.tooltip_text = "Lõi %s" % AUGMENT_POOL_NAMES[pool]
+		entry.add_child(nl)
+		if def != null and String(def.description) != "":
+			var dl := _wrap(String(def.description), Color(0.85, 0.87, 0.82), 12, 280)
+			dl.name = "Desc"
+			entry.add_child(dl)
+		box.add_child(entry)
+	return box
+
+
+## Thiên Phú 5 mốc của từng vũ khí đã mở: mốc đã mở sáng + mô tả, mốc chưa mở mờ (mô tả ở tooltip).
+func _talent_list(run: Node) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 6)
+	var weapons: Array = run.get("unlocked_weapons")
+	if weapons.is_empty():
+		box.add_child(_wrap("Chưa mở vũ khí nào.", Color(0.75, 0.8, 0.8), FONT_SMALL, 340))
+		return box
+	var talents: Dictionary = run.get("weapon_talents")
+	var cw := StringName(String(run.get("current_weapon")))
+	for w in weapons:
+		var lv := int(talents.get(w, talents.get(String(w), 0)))
+		var def: Resource = Catalog.talent(StringName(String(w)))
+		var head := _small("%s – %d / %d%s" % [weapon_name(w), lv, Rules.MAX_TALENT, "  ✋ đang cầm" if StringName(w) == cw else ""],
+			TEXT_COLOR, FONT_BODY)
+		head.name = "TalentHead_%s" % String(w)
+		box.add_child(head)
+		for t in Rules.MAX_TALENT:
+			var tier_name := String(def.tier_names[t]) if def != null and t < def.tier_names.size() else "Mốc %d" % (t + 1)
+			var desc := String(def.tier_descriptions[t]) if def != null and t < def.tier_descriptions.size() else ""
+			var unlocked := t < lv
+			var l: Label
+			if unlocked:
+				l = _wrap("✔ M%d %s: %s" % [t + 1, tier_name, desc], Color(1.0, 0.85, 0.4), 12, 340)
+			else:
+				l = _small("○ M%d %s" % [t + 1, tier_name], Color(0.6, 0.62, 0.6), 12)
+				l.mouse_filter = Control.MOUSE_FILTER_STOP
+				l.tooltip_text = "Chưa mở – %s" % desc
+			l.name = "Talent_%s_%d" % [String(w), t + 1]
+			l.set_meta("unlocked", unlocked)
+			box.add_child(l)
+	return box
+
+
+## Tách nguồn chỉ số: Thẻ Chỉ số & Lõi (stat_bonuses – cộng vĩnh viễn) và Trang bị (vũ khí đang cầm,
+## vũ khí phụ theo Toàn Năng Vũ Khí, đồ phòng hộ trên Echo theo tỉ lệ truyền). Cùng cách tính với EndlessCombatModifier.
+static func stat_sources(run: Node) -> Dictionary:
+	var cards := {}
+	var items := {}
+	var bonuses: Dictionary = run.get("stat_bonuses")
+	for k in bonuses:
+		cards[String(k)] = float(bonuses[k])
+	var augments: Array = run.get("active_augments")
+	var cw := StringName(String(run.get("current_weapon")))
+	var all_items: Dictionary = run.get("weapon_items")
+	_add_items(items, all_items.get(cw, all_items.get(String(cw), [])), 1.0)
+	var omni := omni_ratio(augments)
+	if omni > 0.0:
+		for w in run.get("unlocked_weapons"):
+			if StringName(w) != cw:
+				_add_items(items, all_items.get(w, all_items.get(String(w), [])), omni)
+	var ratio := echo_transfer_ratio(augments)
+	var echo_def: Array = []
+	for slot in run.get("echo_slots"):
+		var it = slot.get("item")
+		if it != null and ECHO_DEFENSIVE_ITEMS.has(String(it.id)):
+			echo_def.append(it)
+	_add_items(items, echo_def, ratio)
+	return {"cards": cards, "items": items}
+
+
+static func _add_items(out: Dictionary, list: Array, ratio: float) -> void:
+	for it in list:
+		if it == null:
+			continue
+		var def: Resource = Catalog.item(String(it.id))
+		if def == null:
+			continue
+		var mult := Rules.star_mult(int(it.star)) * ratio
+		for k in def.base_stats:
+			out[String(k)] = float(out.get(String(k), 0.0)) + float(def.base_stats[k]) * mult
+
+
+func _fmt(kind: String, v: float, signed: bool = true) -> String:
+	if kind == "pct":
+		var p := v * 100.0
+		var txt := ("%d" % roundi(p)) if absf(p - roundf(p)) < 0.05 else ("%.1f" % p)
+		return ("+" if signed and v >= 0.0 else "") + txt + "%"
+	return ("+" if signed and v >= 0.0 else "") + "%d" % roundi(v)
+
+
+func _stat_table(run: Node) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 6)
+	var src := stat_sources(run)
+	var cards: Dictionary = src.cards
+	var items: Dictionary = src.items
+	var grid := GridContainer.new()
+	grid.name = "StatGrid"
+	grid.columns = 4
+	grid.add_theme_constant_override(&"h_separation", 10)
+	grid.add_theme_constant_override(&"v_separation", 4)
+	for h in ["Chỉ số", "Thẻ & Lõi", "Trang bị", "Tổng"]:
+		grid.add_child(_small(h, ACCENT_COLOR, 12))
+	for row in STAT_ROWS:
+		var key: String = row[0]
+		var kind: String = row[2]
+		var base: float = row[3]
+		var c := float(cards.get(key, 0.0))
+		var i := float(items.get(key, 0.0))
+		var total := base + c + i
+		if key == "max_hp":
+			# player_max_hp của run đã gồm Máu từ Thẻ / Lõi
+			total = float(run.get("player_max_hp")) + i
+		var name_l := _small(String(row[1]), TEXT_COLOR, 13)
+		name_l.custom_minimum_size = Vector2(110, 0)
+		grid.add_child(name_l)
+		var cl := _small(_fmt(kind, c) if c != 0.0 else "–", Color(0.6, 0.9, 1.0) if c != 0.0 else Color(0.55, 0.57, 0.55), 13)
+		cl.name = "Stat_%s_cards" % key
+		grid.add_child(cl)
+		var il := _small(_fmt(kind, i) if i != 0.0 else "–", Color(1.0, 0.85, 0.4) if i != 0.0 else Color(0.55, 0.57, 0.55), 13)
+		il.name = "Stat_%s_items" % key
+		grid.add_child(il)
+		var tt := _fmt(kind, total, key != "crit_dmg") if (total != 0.0 or key == "max_hp") else "–"
+		if key == "max_hp":
+			tt = "%d" % roundi(total)
+		elif key == "crit_rate" and total > 1.0:
+			tt = "100%% (+%s ST CM)" % _fmt("pct", (total - 1.0) * 0.5, false)
+		var tl := _small(tt, TEXT_COLOR, 13)
+		tl.name = "Stat_%s_total" % key
+		grid.add_child(tl)
+	box.add_child(grid)
+	var atk_total := float(cards.get("atk_pct", 0.0)) + float(items.get("atk_pct", 0.0))
+	var proc := _small("Base Proc ATK (Trang bị / Lõi / Echo): %.1f" % (Rules.BASE_PROC_ATK * (1.0 + atk_total)), Color(0.85, 0.87, 0.82), 13)
+	proc.name = "ProcAtk"
+	box.add_child(proc)
+	var hp := _small("Máu hiện tại: %d / %d" % [int(run.get("player_hp")), int(run.get("player_max_hp")) + roundi(float(items.get("max_hp", 0.0)))],
+		Color(0.85, 0.87, 0.82), 13)
+	hp.name = "CurrentHp"
+	box.add_child(hp)
+	var omni := omni_ratio(run.get("active_augments"))
+	var ratio := echo_transfer_ratio(run.get("active_augments"))
+	var notes: Array[String] = []
+	if omni > 0.0:
+		notes.append("Trang bị vũ khí phụ tính %d%% (Toàn Năng Vũ Khí)." % roundi(omni * 100))
+	if not (run.get("echo_slots") as Array).is_empty():
+		notes.append("Đồ phòng hộ trên Echo truyền %d%% về Foxy." % roundi(ratio * 100))
+	notes.append("Thiên Phú và Lõi có điều kiện (Cuồng Chiến Sĩ, Kho Báu Tham Lam…) cộng thêm trong trận.")
+	var nl := _wrap("\n".join(notes), Color(0.72, 0.76, 0.74), 12, 340)
+	nl.name = "StatNotes"
+	box.add_child(nl)
+	return box
