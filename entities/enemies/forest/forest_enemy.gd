@@ -85,11 +85,18 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 
 @export_group("Model")
 ## Phóng to cả con quái (hình + va chạm + vùng nhận đòn + tầm đánh) – 12/2026 góp ý playtest "quái nhỏ, dễ thương quá".
-## Lớp con đặt trong _init (quái rừng 1,2–1,4); 1 = giữ nguyên.
+## Lớp con đặt trong _init (quái rừng 1,2–1,4); 1 = giữ nguyên. File thông số của loại có `size_scale` > 0
+## thì số đó THẮNG số này (xem `base_scale()`).
 @export var visual_scale := 1.0
+## Quái tinh anh (size_class ELITE) to thêm hệ số này (12/2026: tinh anh trông nhỏ so với quái thường / lớn).
+## Hằng số – không lưu vào scene, nên mọi con tinh anh đã đặt trong map đều nhận. Boss ghi đè `size_boost()` = 1.
+const ELITE_SIZE_BOOST := 1.8
 ## Dấu hiệu bị nhiễm (0..1): viền tím phát sáng + gân tím chạy trên thân (shader enemy_tint) và cụm tinh thể tím trên lưng
 ## (quái dùng model). Tan đi khi thanh tẩy.
 @export_range(0.0, 1.0) var infection := 0.0
+## Quầng sáng quanh mắt phát sáng của model (12/2026, phong cách hung tợn): mắt quái nhỏ vài px ở góc camera
+## top-down, quầng sáng (billboard, bám xương Head) giữ "hai đốm mắt rực" đọc được từ xa. 0 = tắt.
+@export var eye_glare := 1.0
 ## Model 3D (.glb có AnimationPlayer với các clip Idle, Move, Alert, Telegraph, Attack, Hurt, Stun, Faint, Flee…).
 ## Để trống → dựng hình bằng code (`_build_visual`). Lớp con đặt mặc định trong `_init`.
 @export_file("*.glb", "*.tscn") var model_path := ""
@@ -157,6 +164,7 @@ var _warn_lane: MeshInstance3D
 var _warn_lane_mat: StandardMaterial3D
 var _attack_cd := 0.0
 var _pace_applied := false
+var _base_scale := -1.0
 
 static var _attackers: Array[int] = []
 static var _rng := RandomNumberGenerator.new()
@@ -172,7 +180,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		visual = Node3D.new()
 		visual.name = "Visual"
-		visual.scale = Vector3.ONE * visual_scale
+		visual.scale = Vector3.ONE * total_scale()
 		add_child(visual)
 		body_pivot = Node3D.new()
 		body_pivot.name = "Body"
@@ -187,7 +195,7 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(50)
 	_apply_pace()
 	# thân to hơn → giữ khoảng hở giữa mép thân và Foxy như cũ
-	attack_range += (visual_scale - 1.0) * body_radius()
+	attack_range += (total_scale() - 1.0) * body_radius()
 	hp = max_hp
 	home = global_position
 	_patrol_target = home
@@ -197,15 +205,18 @@ func _ready() -> void:
 	_build_body()
 	visual = Node3D.new()
 	visual.name = "Visual"
-	visual.scale = Vector3.ONE * visual_scale
+	visual.scale = Vector3.ONE * total_scale()
 	add_child(visual)
 	body_pivot = Node3D.new()
 	body_pivot.name = "Body"
 	visual.add_child(body_pivot)
 	if not _build_model():
 		_build_visual()
-	elif infection > 0.0:
-		_add_model_crystals()
+	else:
+		if infection > 0.0:
+			_add_model_crystals()
+		if eye_glare > 0.0 and not Engine.is_editor_hint():
+			_add_eye_glare()
 	_build_fx()
 	visual.rotation.y = _facing
 	_collect_materials(visual)
@@ -224,12 +235,39 @@ func body_height() -> float:
 	return 0.8
 
 
-## Bán kính / chiều cao thật sau khi phóng to (`visual_scale`) – dùng cho va chạm, thanh máu, dấu "!", tách bầy…
+## Hệ số to thêm theo loại: tinh anh ×ELITE_SIZE_BOOST, còn lại 1. Boss / quái đặc biệt ghi đè.
+func size_boost() -> float:
+	return ELITE_SIZE_BOOST if size_class == SizeClass.ELITE else 1.0
+
+
+## Cỡ theo loại: `size_scale` trong file thông số (`data/enemies/...`) nếu > 0, không thì `visual_scale`.
+## Chỉ đọc file (không gán `stats`) để mở màn trong editor không làm bẩn scene.
+func base_scale() -> float:
+	if _base_scale < 0.0:
+		_base_scale = visual_scale
+		if use_type_stats:
+			var st: EnemyStats = stats
+			if st == null:
+				var sp := String(get_script().resource_path)
+				var path := STATS_DIR + sp.get_base_dir().get_file() + "/" + sp.get_file().get_basename() + ".tres"
+				if ResourceLoader.exists(path):
+					st = load(path) as EnemyStats
+			if st and st.size_scale > 0.0:
+				_base_scale = st.size_scale
+	return _base_scale
+
+
+## Tổng hệ số phóng to = `base_scale()` × `size_boost()`.
+func total_scale() -> float:
+	return base_scale() * size_boost()
+
+
+## Bán kính / chiều cao thật sau khi phóng to (`total_scale()`) – dùng cho va chạm, thanh máu, dấu "!", tách bầy…
 func scaled_radius() -> float:
-	return body_radius() * visual_scale
+	return body_radius() * total_scale()
 
 func scaled_height() -> float:
-	return body_height() * visual_scale
+	return body_height() * total_scale()
 
 
 func _build_body() -> void:
@@ -405,6 +443,88 @@ static func _rel_transform(n: Node3D, root: Node3D) -> Transform3D:
 			t = (c as Node3D).transform * t
 		c = c.get_parent()
 	return t
+
+
+## Vật liệu mắt phát sáng trong model (tên vật liệu của script sinh model `chibi_monsters.py`)
+const EYE_GLARE_MATS := ["EyeGlow", "WolfEye", "LavaEye"]
+static var _glare_tex: Texture2D
+
+
+## Quầng sáng mắt: mỗi cụm đỉnh của vật liệu mắt (tách trái / phải theo dấu x) → 1 tấm billboard mờ dần ra mép
+## đặt trước mắt, gắn BoneAttachment3D của xương "Head" (theo đầu khi chạy clip). Thuộc group "infection"
+## → co lại khi thanh tẩy như tinh thể.
+func _add_eye_glare() -> void:
+	var sks := model.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty():
+		return
+	var sk := sks[0] as Skeleton3D
+	var bone := sk.find_bone("Head")
+	var att: Node3D = sk
+	var bone_rest := Transform3D.IDENTITY
+	if bone >= 0:
+		var ba := BoneAttachment3D.new()
+		ba.name = "EyeGlare"
+		ba.bone_idx = bone
+		sk.add_child(ba)
+		att = ba
+		bone_rest = sk.get_bone_global_rest(bone)
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or mi.skeleton.is_empty():
+			continue
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if mat == null or not EYE_GLARE_MATS.has(mat.resource_name):
+				continue
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			var to_sk := _rel_transform(mi, sk)
+			for side in [-1.0, 1.0]:
+				var lo := Vector3.INF
+				var hi := -Vector3.INF
+				for v in verts:
+					if (v.x >= 0.0) == (side > 0.0):
+						lo = lo.min(v)
+						hi = hi.max(v)
+				if lo.x == INF:
+					continue
+				var r := maxf((hi - lo).x, (hi - lo).y) * 0.5
+				var pos := (lo + hi) * 0.5 + Vector3(0, 0, r * 0.8)   # model nhìn +Z: nhô ra trước mặt mắt
+				_make_glare(att, bone_rest.affine_inverse() * (to_sk * pos), r, mat.emission)
+
+
+func _make_glare(parent: Node3D, pos: Vector3, r: float, col: Color) -> void:
+	if _glare_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.25, Color(1, 1, 1, 0.55))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		gt.width = 64
+		gt.height = 64
+		_glare_tex = gt
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * r * 4.2 * eye_glare
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.albedo_texture = _glare_tex
+	m.albedo_color = Color(col.r, col.g, col.b, 0.9)   # trộn thường (không cộng): giữ đúng màu mắt trên nền sáng
+	m.disable_receive_shadows = true
+	m.disable_fog = true
+	var g := MeshInstance3D.new()
+	g.name = "Glare"
+	g.mesh = q
+	g.material_override = m
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.position = pos
+	g.add_to_group("infection")
+	parent.add_child(g)
 
 
 ## Tinh thể tím ngoài hành tinh bám trên lưng (dấu hiệu bị nhiễm, tắt khi thanh tẩy)
@@ -682,7 +802,7 @@ func spawn_in() -> void:
 	set_active(true)
 	visual.scale = Vector3.ONE * 0.05
 	create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) \
-		.tween_property(visual, "scale", Vector3.ONE * visual_scale, 0.45)
+		.tween_property(visual, "scale", Vector3.ONE * total_scale(), 0.45)
 	_burst(Color(0.75, 0.3, 1.0), 10)
 
 
@@ -1052,6 +1172,9 @@ func try_hit_player(reach: float, dmg := -1, from := Vector3.INF) -> bool:
 	if _player == null:
 		return false
 	var o := global_position if from == Vector3.INF else from
+	if from == Vector3.INF:
+		# thân to hơn → tầm với tính từ tâm cũng dài ra (như attack_range)
+		reach += maxf(total_scale() - 1.0, 0.0) * body_radius()
 	var d := _player.global_position - o
 	if absf(d.y) > 1.8:
 		return false
