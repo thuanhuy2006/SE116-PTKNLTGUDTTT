@@ -19,6 +19,7 @@ const S_MINECART_PUZZLE := preload("res://entities/objects/mountain/mountain_min
 const S_FORGE_LIFT := preload("res://entities/objects/mountain/mountain_forge_lift.gd")
 
 var _mats: Dictionary = {}
+var _failed := false
 
 
 func _initialize() -> void:
@@ -146,10 +147,25 @@ func _init_materials() -> void:
 		"ArchIron": mat_iron,
 		"ArchBronze": mat_bronze,
 		"ArchTorchEmber": mat_ember,
+		"AshBasalt": mat_basalt,
+		"BellBasalt": mat_basalt,
+		"AltarBasalt": mat_basalt,
+		"ForgeGateBasalt": mat_basalt,
+		"BellStone": mat_wall,
+		"AltarWall": mat_wall,
+		"ForgeGateWall": mat_wall,
+		"BellIron": mat_iron,
+		"AltarIron": mat_iron,
+		"ForgeGateIron": mat_iron,
+		"BellBronze": mat_bronze,
+		"AltarBronze": mat_bronze,
+		"ForgeGateBronze": mat_bronze,
+		"AshEmber": mat_ember,
 	}
 
 
-func _load_glb_meshes(obj_name: String) -> Dictionary:
+## Nạp glb → { tên object: { "mesh": Mesh, "xform": Transform3D } } (transform node trong scene glb, đã theo trục Godot).
+func _load_glb_parts(obj_name: String) -> Dictionary:
 	var path := "%s/%s/%s.glb" % [MODELS_DIR, obj_name, obj_name]
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
@@ -157,9 +173,11 @@ func _load_glb_meshes(obj_name: String) -> Dictionary:
 	var err := doc.append_from_file(abs_path, state)
 	if err != OK:
 		push_error("Lỗi nạp GLB %s: %s" % [path, error_string(err)])
+		_failed = true
 		return {}
 	var scene := doc.generate_scene(state)
 	if scene == null:
+		_failed = true
 		return {}
 	var result := {}
 	var q: Array[Node] = [scene]
@@ -169,12 +187,56 @@ func _load_glb_meshes(obj_name: String) -> Dictionary:
 			var mi := cur as MeshInstance3D
 			var dup_mesh := mi.mesh.duplicate(true) as Mesh
 			_apply_material_table(dup_mesh)
-			result[String(mi.name)] = dup_mesh
+			_check_embedded(dup_mesh, obj_name)
+			# Transform tích lũy từ gốc scene glb tới node (bỏ gốc)
+			var xf := Transform3D.IDENTITY
+			var n: Node = mi
+			while n != null and n != scene:
+				if n is Node3D:
+					xf = (n as Node3D).transform * xf
+				n = n.get_parent()
+			result[String(mi.name)] = {"mesh": dup_mesh, "xform": xf}
 		for c in cur.get_children():
 			q.append(c)
 	scene.free()
 	return result
 
+
+func _load_glb_meshes(obj_name: String) -> Dictionary:
+	var parts := _load_glb_parts(obj_name)
+	var result := {}
+	for k in parts.keys():
+		result[k] = parts[k]["mesh"]
+	return result
+
+
+## Vật liệu còn ảnh nhúng (resource_path rỗng) → báo lỗi, bake thất bại.
+func _check_embedded(mesh: Mesh, scene_name: String) -> void:
+	for s_idx in mesh.get_surface_count():
+		var sm := mesh.surface_get_material(s_idx) as BaseMaterial3D
+		if sm != null and sm.albedo_texture != null and sm.albedo_texture.resource_path == "":
+			push_error("Ảnh nhúng: %s/%s" % [scene_name, sm.resource_name])
+			_failed = true
+
+
+## Thêm node Model (quay PI quanh Y để mặt trước hướng +Z) làm con của root.
+func _add_model_root(root: Node3D) -> Node3D:
+	var model := Node3D.new()
+	model.name = "Model"
+	model.rotation.y = PI
+	root.add_child(model)
+	model.owner = root
+	return model
+
+
+func _add_part(model: Node3D, parts: Dictionary, part_name: String, owner_root: Node) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	mi.mesh = parts[part_name]["mesh"]
+	mi.transform = parts[part_name]["xform"]
+	model.add_child(mi)
+	mi.owner = owner_root
+	return mi
 
 func _apply_material_table(mesh: Mesh) -> void:
 	for s_idx in mesh.get_surface_count():
@@ -247,36 +309,43 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only_target = arg.trim_prefix("--only=").strip_edges()
-	if only_target == "mountain_hinged_ramp":
-		_bake_hinged_ramp()
-		print("=== BAKED mountain_hinged_ramp ===")
-		quit(0)
+	var table := {
+		"mountain_cracked_boulder": _bake_cracked_boulder,
+		"mountain_hinged_ramp": _bake_hinged_ramp,
+		"mountain_topple_pillar": _bake_topple_pillar,
+		"crystal_reflector_pillar": _bake_crystal_reflector_pillar,
+		"crystal_receiver_pedestal": _bake_crystal_receiver_pedestal,
+		"mountain_rune_gate": _bake_mountain_rune_gate,
+		"basalt_stepping_stone": _bake_basalt_stepping_stone,
+		"basalt_column_cluster": _bake_basalt_column_cluster,
+		"mountain_forge_hut": _bake_mountain_forge_hut,
+		"caldera_forge_citadel": _bake_caldera_forge_citadel,
+		"mountain_crystal_cluster": _bake_mountain_crystal_cluster,
+		"mountain_mining_scaffold": _bake_mountain_mining_scaffold,
+		"mountain_slate_boulder": _bake_mountain_slate_boulder,
+		"mountain_resonance_stake": _bake_mountain_resonance_stake,
+		"mountain_cave_arch": _bake_mountain_cave_arch,
+		"cave_mine_timber_frame": _bake_cave_mine_timber_frame,
+		"cave_wooden_walkway": _bake_cave_wooden_walkway,
+		"cave_minecart_set": _bake_cave_minecart_set,
+		"cave_rune_brazier_pillar": _bake_cave_rune_brazier_pillar,
+		"cave_stone_dais": _bake_cave_stone_dais,
+		"mountain_minecart_puzzle": _bake_mountain_minecart_puzzle,
+		"mountain_forge_lift": _bake_mountain_forge_lift,
+	}
+	if only_target != "":
+		if not table.has(only_target):
+			push_error("--only không có hàm bake: %s" % only_target)
+			quit(1)
+			return
+		(table[only_target] as Callable).call()
+		print("=== BAKED %s ===" % only_target)
+		quit(1 if _failed else 0)
 		return
-	_bake_cracked_boulder()
-	_bake_hinged_ramp()
-	_bake_topple_pillar()
-	_bake_crystal_reflector_pillar()
-	_bake_crystal_receiver_pedestal()
-	_bake_mountain_rune_gate()
-	_bake_basalt_stepping_stone()
-	_bake_basalt_column_cluster()
-	_bake_mountain_forge_hut()
-	_bake_caldera_forge_citadel()
-	_bake_mountain_crystal_cluster()
-	_bake_mountain_mining_scaffold()
-	_bake_mountain_slate_boulder()
-	_bake_mountain_resonance_stake()
-	_bake_mountain_cave_arch()
-	_bake_cave_mine_timber_frame()
-	_bake_cave_wooden_walkway()
-	_bake_cave_minecart_set()
-	_bake_cave_rune_brazier_pillar()
-	_bake_cave_stone_dais()
-	_bake_mountain_minecart_puzzle()
-	_bake_mountain_forge_lift()
-	print("=== BAKED ALL 22 MOUNTAIN OBJECT SCENES ===")
-	quit(0)
-
+	for bake in table.values():
+		(bake as Callable).call()
+	print("=== BAKED ALL %d MOUNTAIN OBJECT SCENES ===" % table.size())
+	quit(1 if _failed else 0)
 
 func _bake_cracked_boulder() -> void:
 	var m := _load_glb_meshes("mountain_cracked_boulder")
@@ -526,24 +595,26 @@ func _bake_mountain_slate_boulder() -> void:
 
 
 func _bake_mountain_resonance_stake() -> void:
-	var m := _load_glb_meshes("mountain_resonance_stake")
+	var parts := _load_glb_parts("mountain_resonance_stake")
 	var root := StaticBody3D.new()
 	root.name = "MountainResonanceStake"
 	root.set_script(S_RESONANCE_STAKE)
-	_add_mesh(root, "BasePlinth", m["BasePlinth"], root)
-	_add_mesh(root, "StakeShaft", m["StakeShaft"], root)
-	_add_mesh(root, "RuneRing", m["RuneRing"], root)
-	_add_cyl_col(root, "Col", Vector3(0.0, 1.05, 0.0), 0.65, 2.10, root)
+	# Script tìm StakeShaft / RuneRing / OmniLight3D trực tiếp dưới root → không bọc Model;
+	# xoay PI quanh Y ngay trong transform từng phần để mặt rune hướng +Z (Nam)
+	var flip := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	for part_name in ["BasePlinth", "StakeShaft", "RuneRing"]:
+		var mi := _add_part(root, parts, part_name, root)
+		mi.transform = flip * mi.transform
+	_add_cyl_col(root, "Col", Vector3(0.0, 0.98, 0.0), 0.6, 1.95, root)
 	var light := OmniLight3D.new()
 	light.name = "OmniLight3D"
-	light.position = Vector3(0.0, 1.55, 0.0)
+	light.position = Vector3(0.0, 1.4, 0.0)
 	light.omni_range = 5.5
 	light.light_color = Color(1.0, 0.62, 0.16)
 	light.light_energy = 0.45
 	root.add_child(light)
 	light.owner = root
 	_save_scene(root, "mountain_resonance_stake")
-
 
 func _bake_mountain_cave_arch() -> void:
 	var m := _load_glb_meshes("mountain_cave_arch")
