@@ -9,7 +9,8 @@ const VINES_SCENE := "res://entities/objects/mountain/mountain_hollow_vines.tscn
 const BELL_SCENE := "res://entities/objects/mountain/mountain_chain_bell.tscn"
 const ASH_SCENE := "res://entities/objects/mountain/mountain_ash_heap.tscn"
 const ALTAR_SCENE := "res://entities/objects/mountain/mountain_seal_altar.tscn"
-const GROUPS := ["stake", "covers", "altar"]
+const GATE_SCENE := "res://entities/objects/mountain/mountain_forge_gate.tscn"
+const GROUPS := ["stake", "covers", "altar", "gate"]
 var _cleared_count := 0
 
 var passes := 0
@@ -50,6 +51,8 @@ func _run() -> void:
 	if want.has("altar"):
 		await _group_altar()
 		await _group_altar_repeat()
+	if want.has("gate"):
+		await _group_gate()
 	var sm := root.get_node_or_null("SaveManager")
 	if sm != null and sm.has_method("set_value"):
 		sm.call("set_value", "progress_world", "cleared_nodes", _saved_cleared)
@@ -388,4 +391,93 @@ func _group_altar_repeat() -> void:
 	check(Time.get_ticks_msec() - t0 < 500, "t_altar_repeat: release lần 2 trả về ngay")
 	check(not boss.visible and not boss.is_processing(), "t_altar_repeat: boss ẩn, ngừng _process")
 	a.queue_free()
+	await frames(2)
+
+
+func _gate_door_enabled(g: Node, door: String) -> bool:
+	var body := g.get_node("Model/%s" % door) as CollisionObject3D
+	var cs := body.get_node("CollisionShape3D") as CollisionShape3D
+	return body.collision_layer != 0 and not cs.disabled
+
+
+func _socket_energy(g: Node, i: int) -> float:
+	var mi := g.get_node("Model/GateSocket_%d" % i) as MeshInstance3D
+	return (mi.material_override as StandardMaterial3D).emission_energy_multiplier
+
+
+class HudStub extends Node:
+	var msgs: Array = []
+	func flash_message(text: String, _t: float = 2.0) -> void:
+		msgs.append(text)
+
+
+func _group_gate() -> void:
+	var g := (load(GATE_SCENE) as PackedScene).instantiate() as StaticBody3D
+	root.add_child(g)
+	await frames(2)
+	var goal := g.get_node("Goal") as Area3D
+	check(not goal.monitoring, "t_gate_locked: Goal.monitoring == false")
+	check(_gate_door_enabled(g, "DoorLeft") and _gate_door_enabled(g, "DoorRight"), "t_gate_locked: va chạm cửa bật")
+	check(not g.is_open, "t_gate_locked: is_open == false")
+	# Cổng khóa: Foxy vào vùng LockedArea → HUD nhắc, cooldown 3 s
+	var hud := HudStub.new()
+	hud.add_to_group("hud")
+	root.add_child(hud)
+	var fp := (load(FAKE_PLAYER) as GDScript).new() as CharacterBody3D
+	var cs := CollisionShape3D.new()
+	cs.shape = CapsuleShape3D.new()
+	fp.add_child(cs)
+	root.add_child(fp)
+	fp.global_position = g.to_global(Vector3(0, 1, 12))
+	await frames(2)
+	fp.global_position = g.to_global(Vector3(0, 1, 4.0))
+	await frames(4)
+	check(hud.msgs.size() == 1 and hud.msgs[0] == g.locked_hint, "t_gate_hint: vào vùng khóa → 1 dòng locked_hint")
+	fp.global_position = g.to_global(Vector3(0, 1, 12))
+	await frames(2)
+	fp.global_position = g.to_global(Vector3(0, 1, 4.0))
+	await frames(4)
+	check(hud.msgs.size() == 1, "t_gate_hint: cooldown 3 s chặn dòng thứ 2")
+	g.set_sockets_lit(2)
+	check(_socket_energy(g, 1) > _socket_energy(g, 3) and _socket_energy(g, 2) > _socket_energy(g, 3), "t_gate_sockets: socket 1, 2 sáng, 3 tối")
+	var shared := (g.get_node("Model/GateSocket_3") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	check(shared == null or shared.emission_energy_multiplier != _socket_energy(g, 1), "t_gate_sockets: không sửa material dùng chung")
+	g.set_sockets_lit(1)
+	check(_socket_energy(g, 2) > _socket_energy(g, 3), "t_gate_sockets: lệnh lùi (1) không tắt socket 2")
+	var rot0 := (g.get_node("Model/DoorLeft") as Node3D).rotation.y
+	g.reveal(false)
+	await create_timer(2.0).timeout
+	check(g.is_open, "t_gate_reveal: is_open")
+	check(goal.monitoring, "t_gate_reveal: Goal.monitoring")
+	check(not _gate_door_enabled(g, "DoorLeft") and not _gate_door_enabled(g, "DoorRight"), "t_gate_reveal: va chạm cửa tắt")
+	check(absf(rad_to_deg((g.get_node("Model/DoorLeft") as Node3D).rotation.y - rot0)) >= 90.0, "t_gate_reveal: cửa xoay ≥ 90°")
+	check(_socket_energy(g, 3) > 1.0, "t_gate_reveal: socket 3 sáng")
+	# Lặp: reveal(true) sau reveal(false) không lỗi, cửa vẫn mở
+	var rot1 := (g.get_node("Model/DoorLeft") as Node3D).rotation.y
+	g.reveal(true)
+	g.reveal(false)
+	check(is_equal_approx((g.get_node("Model/DoorLeft") as Node3D).rotation.y, rot1) and g.is_open, "t_gate_repeat: reveal lặp giữ cửa mở")
+	g.queue_free()
+	fp.queue_free()
+	hud.queue_free()
+	await frames(2)
+
+	# reveal(true) tức thì + pause an toàn
+	var h := (load(GATE_SCENE) as PackedScene).instantiate() as StaticBody3D
+	root.add_child(h)
+	await frames(2)
+	h.reveal(true)
+	check(h.is_open and (h.get_node("Goal") as Area3D).monitoring and absf(rad_to_deg((h.get_node("Model/DoorRight") as Node3D).rotation.y)) >= 90.0, "t_gate_instant: reveal(true) mở ngay")
+	h.queue_free()
+	var k := (load(GATE_SCENE) as PackedScene).instantiate() as StaticBody3D
+	root.add_child(k)
+	await frames(2)
+	paused = true
+	k.process_mode = Node.PROCESS_MODE_ALWAYS
+	k.set_sockets_lit(3)
+	k.reveal(false)
+	await create_timer(2.0, true).timeout
+	paused = false
+	check(k.is_open and (k.get_node("Goal") as Area3D).monitoring, "t_gate_pause: reveal hoàn tất khi cây pause")
+	k.queue_free()
 	await frames(2)

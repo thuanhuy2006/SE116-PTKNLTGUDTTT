@@ -22,6 +22,7 @@ const S_MINECART_PUZZLE := preload("res://entities/objects/mountain/mountain_min
 const S_FORGE_LIFT := preload("res://entities/objects/mountain/mountain_forge_lift.gd")
 const S_SHADOW_BOSS := preload("res://entities/objects/mountain/mountain_shadow_boss.gd")
 const S_SEAL_ALTAR := preload("res://entities/objects/mountain/mountain_seal_altar.gd")
+const S_FORGE_GATE := preload("res://entities/objects/mountain/mountain_forge_gate.gd")
 
 var _mats: Dictionary = {}
 var _failed := false
@@ -334,6 +335,7 @@ func _run() -> void:
 		"mountain_chain_bell": _bake_mountain_chain_bell,
 		"mountain_shadow_boss": _bake_mountain_shadow_boss,
 		"mountain_seal_altar": _bake_mountain_seal_altar,
+		"mountain_forge_gate": _bake_mountain_forge_gate,
 		"mountain_cave_arch": _bake_mountain_cave_arch,
 		"cave_mine_timber_frame": _bake_cave_mine_timber_frame,
 		"cave_wooden_walkway": _bake_cave_wooden_walkway,
@@ -727,6 +729,54 @@ func _bake_mountain_seal_altar() -> void:
 	root.add_child(light)
 	light.owner = root
 	_save_scene(root, "mountain_seal_altar")
+
+
+func _bake_mountain_forge_gate() -> void:
+	var parts := _load_glb_parts("mountain_forge_gate")
+	var root := StaticBody3D.new()
+	root.name = "MountainForgeGate"
+	root.set_script(S_FORGE_GATE)
+	var model := _add_model_root(root)
+	for part_name in ["Frame", "GateSocket_1", "GateSocket_2", "GateSocket_3", "LavaGlow", "Recess"]:
+		_add_part(model, parts, part_name, root)
+	# Cánh cửa: gốc glb nằm ở bản lề → StaticBody3D bản lề đặt theo xform glb (xoay quanh Y), mesh + hộp va chạm bên trong.
+	# Cánh trái kéo từ bản lề vào giữa theo +x glb, cánh phải theo -x.
+	for door in ["DoorLeft", "DoorRight"]:
+		var hinge := StaticBody3D.new()
+		hinge.name = door
+		hinge.transform = parts[door]["xform"]
+		model.add_child(hinge)
+		hinge.owner = root
+		var mi := MeshInstance3D.new()
+		mi.name = "Mesh"
+		mi.mesh = parts[door]["mesh"]
+		hinge.add_child(mi)
+		mi.owner = root
+		var sx := 1.0 if door == "DoorLeft" else -1.0
+		_add_box_col(hinge, "CollisionShape3D", Vector3(sx * 1.73, 3.65, -0.06), Vector3(3.5, 6.6, 0.4), root)
+	# Va chạm khung (gốc scene, mặt trước +Z): 2 tháp + 2 tường cánh, chạm vách nên không đi vòng được.
+	for sx in [-1.0, 1.0]:
+		var tag := "L" if sx < 0.0 else "R"
+		_add_box_col(root, "FrameCol_Tower" + tag, Vector3(sx * 5.8, 6.75, 0.0), Vector3(4.6, 13.5, 4.0), root)
+		_add_box_col(root, "FrameCol_Wing" + tag, Vector3(sx * 10.6, 4.5, 0.0), Vector3(5.0, 9.0, 1.2), root)
+	var goal := LevelGoal.new()
+	goal.name = "Goal"
+	goal.start_active = false
+	goal.next_scene = "res://levels/forest/forest_boss.tscn"
+	goal.collision_mask = 3
+	goal.position = Vector3(0.0, 3.0, -1.5)
+	root.add_child(goal)
+	goal.owner = root
+	_add_box_col(goal, "CollisionShape3D", Vector3.ZERO, Vector3(6.0, 6.0, 2.0), root)
+	var area := Area3D.new()
+	area.name = "LockedArea"
+	area.collision_layer = 0
+	area.collision_mask = 3
+	area.position = Vector3(0.0, 2.0, 4.0)
+	root.add_child(area)
+	area.owner = root
+	_add_box_col(area, "CollisionShape3D", Vector3.ZERO, Vector3(7.0, 4.0, 3.0), root)
+	_save_scene(root, "mountain_forge_gate")
 
 
 func _bake_mountain_cave_arch() -> void:
