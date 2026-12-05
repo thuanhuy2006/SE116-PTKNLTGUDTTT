@@ -20,6 +20,8 @@ const S_ASH_HEAP := preload("res://entities/objects/mountain/mountain_ash_heap.g
 const S_CHAIN_BELL := preload("res://entities/objects/mountain/mountain_chain_bell.gd")
 const S_MINECART_PUZZLE := preload("res://entities/objects/mountain/mountain_minecart_puzzle.gd")
 const S_FORGE_LIFT := preload("res://entities/objects/mountain/mountain_forge_lift.gd")
+const S_SHADOW_BOSS := preload("res://entities/objects/mountain/mountain_shadow_boss.gd")
+const S_SEAL_ALTAR := preload("res://entities/objects/mountain/mountain_seal_altar.gd")
 
 var _mats: Dictionary = {}
 var _failed := false
@@ -330,6 +332,8 @@ func _run() -> void:
 		"mountain_hollow_vines": _bake_mountain_hollow_vines,
 		"mountain_ash_heap": _bake_mountain_ash_heap,
 		"mountain_chain_bell": _bake_mountain_chain_bell,
+		"mountain_shadow_boss": _bake_mountain_shadow_boss,
+		"mountain_seal_altar": _bake_mountain_seal_altar,
 		"mountain_cave_arch": _bake_mountain_cave_arch,
 		"cave_mine_timber_frame": _bake_cave_mine_timber_frame,
 		"cave_wooden_walkway": _bake_cave_wooden_walkway,
@@ -681,6 +685,48 @@ func _bake_mountain_chain_bell() -> void:
 	tb.owner = root
 	_add_box_col(tb, "Col", Vector3(0.0, 1.0, 0.0), Vector3(0.9, 4.2, 0.9), root)
 	_save_scene(root, "mountain_chain_bell")
+
+
+func _bake_mountain_shadow_boss() -> void:
+	var parts := _load_glb_parts("mountain_shadow_boss")
+	var root := Node3D.new()
+	root.name = "MountainShadowBoss"
+	root.set_script(S_SHADOW_BOSS)
+	var model := _add_model_root(root)
+	# WingL / WingR có gốc ngay vai (node pos) → quay quanh Z cục bộ, không cần pivot.
+	for part_name in ["Body", "Glow", "WingL", "WingR"]:
+		_add_part(model, parts, part_name, root)
+	_save_scene(root, "mountain_shadow_boss")
+
+
+func _bake_mountain_seal_altar() -> void:
+	var parts := _load_glb_parts("mountain_seal_altar")
+	var root := StaticBody3D.new()
+	root.name = "MountainSealAltar"
+	root.set_script(S_SEAL_ALTAR)
+	var model := _add_model_root(root)
+	for part_name in ["Dais", "SealCircle", "Pillar_1", "Pillar_2", "Pillar_3", "SealGlyph_1", "SealGlyph_2", "SealGlyph_3", "Chain_1", "Chain_2", "Chain_3", "PrisonCrystals"]:
+		_add_part(model, parts, part_name, root)
+	var boss := (load("%s/mountain_shadow_boss.tscn" % OUT_DIR) as PackedScene).instantiate() as Node3D
+	boss.name = "Boss"
+	boss.position = Vector3(0.0, 1.05, 0.0)
+	root.add_child(boss)
+	boss.owner = root
+	_add_cyl_col(root, "DaisCol", Vector3(0.0, 0.52, 0.0), 6.4, 1.05, root)
+	# Hộp va chạm trụ đặt theo tâm mesh trụ; Model quay PI nên (x, z) đảo dấu
+	for i in 3:
+		var pn := "Pillar_%d" % (i + 1)
+		var c: Vector3 = (parts[pn]["xform"] as Transform3D) * (parts[pn]["mesh"] as Mesh).get_aabb().get_center()
+		_add_box_col(root, "PillarCol_%d" % (i + 1), Vector3(-c.x, c.y, -c.z), Vector3(1.2, 6.0, 1.2), root)
+	var light := OmniLight3D.new()
+	light.name = "OmniLight3D"
+	light.light_color = Color(0.65, 0.3, 1.0)
+	light.light_energy = 1.2
+	light.omni_range = 14.0
+	light.position = Vector3(0.0, 3.0, 0.0)
+	root.add_child(light)
+	light.owner = root
+	_save_scene(root, "mountain_seal_altar")
 
 
 func _bake_mountain_cave_arch() -> void:

@@ -8,7 +8,8 @@ const FAKE_PLAYER := "res://tests/mountain_seal_fake_player.gd"
 const VINES_SCENE := "res://entities/objects/mountain/mountain_hollow_vines.tscn"
 const BELL_SCENE := "res://entities/objects/mountain/mountain_chain_bell.tscn"
 const ASH_SCENE := "res://entities/objects/mountain/mountain_ash_heap.tscn"
-const GROUPS := ["stake", "covers"]
+const ALTAR_SCENE := "res://entities/objects/mountain/mountain_seal_altar.tscn"
+const GROUPS := ["stake", "covers", "altar"]
 var _cleared_count := 0
 
 var passes := 0
@@ -46,6 +47,8 @@ func _run() -> void:
 		await _group_stake()
 	if want.has("covers"):
 		await _group_covers()
+	if want.has("altar"):
+		await _group_altar()
 	var sm := root.get_node_or_null("SaveManager")
 	if sm != null and sm.has_method("set_value"):
 		sm.call("set_value", "progress_world", "cleared_nodes", _saved_cleared)
@@ -322,3 +325,41 @@ func _group_bell() -> void:
 	(d["holder"] as Node).queue_free()
 	await frames(2)
 	_clear_cleared_marks()
+
+
+func _glyph_energy(a: Node, i: int) -> float:
+	var mi := a.get_node("Model/SealGlyph_%d" % i) as MeshInstance3D
+	return (mi.material_override as StandardMaterial3D).emission_energy_multiplier
+
+
+func _group_altar() -> void:
+	var a := (load(ALTAR_SCENE) as PackedScene).instantiate() as StaticBody3D
+	root.add_child(a)
+	await frames(2)
+	a.set_seal_lit(0, true)
+	a.set_seal_lit(1, true)
+	check(a.lit_count() == 2, "t_altar_lit: lit_count == 2")
+	check(_glyph_energy(a, 1) > _glyph_energy(a, 3), "t_altar_lit: glyph 1 sáng hơn glyph 3")
+	var shared := (a.get_node("Model/SealGlyph_3") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	check(shared == null or shared.emission_energy_multiplier != _glyph_energy(a, 1), "t_altar_lit: không sửa material dùng chung")
+	a.break_chains(true)
+	await a.release_boss(Vector3(0, 30, -40), false)
+	check(not (a.get_node("Boss") as Node3D).visible, "t_altar_release: Boss ẩn")
+	check(not (a.get_node("Model/Chain_2") as Node3D).visible, "t_altar_release: Chain_2 ẩn")
+	check(a.boss_released, "t_altar_release: boss_released")
+	a.queue_free()
+	await frames(2)
+
+	# Pause an toàn: đạo diễn cắt cảnh đặt ALWAYS rồi gọi API khi cây đang pause
+	var b := (load(ALTAR_SCENE) as PackedScene).instantiate() as StaticBody3D
+	root.add_child(b)
+	await frames(2)
+	paused = true
+	b.process_mode = Node.PROCESS_MODE_ALWAYS
+	b.set_seal_lit(2, false)
+	b.break_chains(false)
+	await b.release_boss(Vector3(0, 30, -40), false)
+	paused = false
+	check(not (b.get_node("Boss") as Node3D).visible and b.boss_released, "t_altar_pause: release_boss hoàn tất khi cây pause")
+	b.queue_free()
+	await frames(2)
