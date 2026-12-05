@@ -39,11 +39,14 @@ func _ready() -> void:
 	monitorable = false
 	for c in get_children():
 		if c.name.begins_with("Wave"):
-			_waves.append(c)
-			c.child_entered_tree.connect(_on_wave_child_entered.bind(c))
+			var has_enemy := false
 			for e in c.get_children():
 				if e is ForestEnemy:
+					has_enemy = true
 					_apply_arena_radii(e as ForestEnemy)
+			if has_enemy:
+				_waves.append(c)
+				c.child_entered_tree.connect(_on_wave_child_entered.bind(c))
 	body_entered.connect(_on_enter)
 	if SaveManager.is_cleared(self):
 		done = true
@@ -93,18 +96,24 @@ func start() -> void:
 func _next_wave() -> void:
 	if suspended:
 		return
-	wave += 1
-	if wave >= _waves.size():
-		_finish()
-		return
-	wave_started.emit(wave)
-	if _waves.size() > 1:
-		get_tree().call_group("hud", "flash_message", "Đợt %d / %d" % [wave + 1, _waves.size()], 1.4)
-	for e in _waves[wave].get_children():
-		if e is ForestEnemy:
-			var fe := e as ForestEnemy
+	while true:
+		wave += 1
+		if wave >= _waves.size():
+			_finish()
+			return
+		var to_spawn: Array[ForestEnemy] = []
+		for e in _waves[wave].get_children():
+			if e is ForestEnemy and not (e as ForestEnemy).is_dead():
+				to_spawn.append(e as ForestEnemy)
+		if to_spawn.is_empty():
+			continue
+		wave_started.emit(wave)
+		if _waves.size() > 1:
+			get_tree().call_group("hud", "flash_message", "Đợt %d / %d" % [wave + 1, _waves.size()], 1.4)
+		for fe in to_spawn:
 			_ensure_enemy_died_connected(fe)
 			fe.spawn_in()
+		return
 
 
 func _on_enemy_died(_e: ForestEnemy) -> void:

@@ -13,6 +13,8 @@ var foxy: Foxy3D
 var passes := 0
 var failures: Array[String] = []
 var _saved_cleared_nodes: Array = []
+var _saved_opened_chests: Array = []
+var _saved_resume_cp: Variant = null
 
 
 func _initialize() -> void:
@@ -22,6 +24,11 @@ func _initialize() -> void:
 		var prev: Array = sm.call("get_value", "progress_world", "cleared_nodes", [])
 		_saved_cleared_nodes = prev.duplicate()
 		sm.call("set_value", "progress_world", "cleared_nodes", [])
+		var prev_chests: Array = sm.call("get_value", "progress_chests", "opened", [])
+		_saved_opened_chests = prev_chests.duplicate()
+		sm.call("set_value", "progress_chests", "opened", [])
+		_saved_resume_cp = sm.call("get_value", "resume", "checkpoint", null)
+		sm.call("set_value", "resume", "checkpoint", null)
 	var packed := ResourceLoader.load(CAVES_SCENE) as PackedScene
 	if packed == null:
 		push_error("Cannot load " + CAVES_SCENE)
@@ -213,6 +220,10 @@ func _run() -> void:
 		if cry_stream_wall:
 			break
 	check(not cry_stream_wall, "Cave 2 14m SuoiNgam_CrystalMid stays below beam height from z=-70.5 to -45.5")
+	var cry_water_mi := scene.get_node_or_null("CaveWater/SuoiNgam_CrystalMid") as MeshInstance3D
+	var cry_aabb := cry_water_mi.mesh.get_aabb() if (cry_water_mi != null and cry_water_mi.mesh != null) else AABB()
+	check(cry_water_mi != null and cry_aabb.position.x <= -18.95 and (cry_aabb.position.x + cry_aabb.size.x) >= -4.05,
+		"Cave 2 SuoiNgam_CrystalMid water mesh tucks cleanly into both West & East stone banks (x=%.2f..%.2f)" % [cry_aabb.position.x, cry_aabb.position.x + cry_aabb.size.x])
 
 	# Quét ngang KheDungNham_Hang3 (z = -50.5, x = 144..166) & KheDungNham_Ray (x = 189.5, z = -100..-78)
 	var lava_bypass := false
@@ -415,6 +426,8 @@ func _run() -> void:
 	var m1_elite := c1.get_node_or_null("Arena_Mine1_Elite") if c1 else null
 	check(cp1 != null and m1_main != null and m1_tboulder != null and m1_cart != null and m1_lift != null and ramp != null and m1_elite != null,
 		"Cave 1 Hub Checkpoint, Main/Elite Arenas, TrackBoulder, MinecartPuzzle, ForgeLift & HingedRamp exist")
+	check(scene.get_node_or_null("CaveDecor/Decor_Cave1/Inkcap_Stream") == null,
+		"Cave 1 obstructing Inkcap_Stream mushroom removed next to bridge")
 
 	if m1_cart != null and m1_tboulder != null and m1_lift != null:
 		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
@@ -435,6 +448,11 @@ func _run() -> void:
 
 	var m1_gold := c1.get_node_or_null("Chest_Mine1EliteGold") as StaticBody3D if c1 else null
 	if ramp != null:
+		var wedge_mi_c1 := ramp.get_node_or_null("CrackedWedge/Mesh") as MeshInstance3D
+		var wedge_h_c1 := (wedge_mi_c1.mesh.get_aabb().size.y * wedge_mi_c1.scale.y) if (wedge_mi_c1 != null and wedge_mi_c1.mesh != null) else 0.0
+		check(wedge_h_c1 >= 2.0, "Cave 1 HingedRamp CrackedWedge mesh height >= 2.0m to reach raised bridge underside (h=%.2fm)" % wedge_h_c1)
+		var hp_node_c1 := foxy.get_node("Health")
+		var hp_before_ramp := int(hp_node_c1.hp)
 		var pivot := ramp.get_node_or_null("RampPivot") as Node3D
 		var cb_col := ramp.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
 		var deck_col := ramp.get_node_or_null("RampPivot/RampDeck/DeckCol") as CollisionShape3D
@@ -454,13 +472,74 @@ func _run() -> void:
 		_face_dir(Vector3(-1.0, 0.0, 0.0))
 		await frames(4)
 		foxy.strike_objects()
-		await frames(40)
+		var min_ramp_drop_y := foxy.global_position.y
+		for _f in 45:
+			await physics_frame
+			min_ramp_drop_y = minf(min_ramp_drop_y, foxy.global_position.y)
 		check(bool(ramp.get("is_on")) and absf(pivot.rotation_degrees.x) < 1.0
 			and cb_col != null and cb_col.disabled and deck_col != null and not deck_col.disabled,
 			"Cave 1 HingedRamp drops from East dry bank via real strike_objects(), disables ChasmBlocker & enables DeckCol")
+		check(min_ramp_drop_y >= 2.7 and foxy.global_position.y >= 3.0 and foxy.global_position.y <= 5.0 and int(hp_node_c1.hp) == hp_before_ramp,
+			"Foxy does not fall through floor or hit WaterHazard when MountainHingedRamp_SE1 drops (min_y=%.2f, end_y=%.2f, hp=%d)" % [min_ramp_drop_y, foxy.global_position.y, int(hp_node_c1.hp)])
+		# Đi bộ từ bờ Đông sang Tây qua cầu vừa hạ -> tới bờ Tây an toàn
+		Input.action_press("left")
+		for _w in 90:
+			await physics_frame
+			if foxy.global_position.x <= -181.5:
+				break
+		Input.action_release("left")
+		check(foxy.global_position.x <= -181.5 and foxy.global_position.y >= 2.8 and int(hp_node_c1.hp) == hp_before_ramp,
+			"Foxy walks across dropped MountainHingedRamp_SE1 to West bank safely (pos=%s, hp=%d)" % [str(foxy.global_position), int(hp_node_c1.hp)])
 		var r_gates: Array = m1_elite.get("reward_gates") if m1_elite != null else []
 		check(m1_gold != null and bool(m1_gold.get("is_locked")) and r_gates.size() == 1,
 			"Chest_Mine1EliteGold stays locked until Arena_Mine1_Elite reward_gates unlocks it")
+
+	# Kiểm tra tất cả ArenaEncounter không có đợt rỗng trong _waves, và hạ Wave1 ở Arena_Mine1_Elite mở khóa & mở được rương vàng
+	var arenas_have_valid_waves := true
+	for ar in root.get_tree().get_nodes_in_group("arena"):
+		var ar_waves: Array = ar.get("_waves")
+		if ar_waves.is_empty():
+			arenas_have_valid_waves = false
+			print("  Arena with 0 waves: ", ar.name)
+			break
+		for wn in ar_waves:
+			var has_fe := false
+			for ch in wn.get_children():
+				if ch is ForestEnemy:
+					has_fe = true
+					break
+			if not has_fe:
+				arenas_have_valid_waves = false
+				print("  Arena ", ar.name, " registered empty wave ", wn.name)
+				break
+	check(arenas_have_valid_waves, "All ArenaEncounters in MountainCaves exclude empty Wave nodes")
+
+	if m1_elite != null and m1_gold != null:
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(-202.0, 3.05, -54.0)
+		await frames(60)
+		var w1_elite := m1_elite.get_node_or_null("Wave1")
+		if w1_elite != null:
+			for _pass in 3:
+				var killed_any := false
+				for ch in w1_elite.get_children():
+					if ch is ForestEnemy:
+						var fe := ch as ForestEnemy
+						if not fe.is_dead():
+							fe.take_hit(9999.0, Vector3.ZERO)
+							killed_any = true
+				if not killed_any:
+					break
+				await frames(4)
+		await frames(95)
+		check(bool(m1_elite.get("done")) and not bool(m1_elite.get("running")) and not bool(m1_gold.get("is_locked")),
+			"Clearing Wave1 of Arena_Mine1_Elite completes arena & unlocks Chest_Mine1EliteGold")
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(-209.0, 3.05, -54.0)
+		await frames(4)
+		m1_gold.on_tail_hit(foxy.global_position, false)
+		await frames(10)
+		check(bool(m1_gold.get("is_open")), "Unlocked Chest_Mine1EliteGold opens when struck by Foxy")
 
 	print("=== 4. Kiểm tra Hang 2 (Mạch 3 Pha Lê, Sông 14m, Mũi Đá Chắn, ForgeLift, Secret03 & Lõi Skill [E]) ===")
 	var c2 := scene.get_node_or_null("Gameplay/Cave2_CrystalCore")
@@ -478,10 +557,44 @@ func _run() -> void:
 	var s3_chest := c2.get_node_or_null("Chest_Secret03") as StaticBody3D if c2 else null
 	check(cp2 != null and c2_main != null and p1 != null and p2 != null and p3 != null and rec != null and vgate != null and c2_lift != null and tunnel_wall != null and c2_elite != null and s3_seal != null and s3_chest != null,
 		"Cave 2 Hub Checkpoint, West Arena, 3-Pillar Crystal puzzle, ForgeLift, Elite & Secret03 exist")
+	if cp2 != null and p1 != null:
+		var cp2_3d := cp2 as Node3D
+		var cp2_respawn: Vector3 = cp2.call("get_respawn_position")
+		check(
+			cp2_3d.global_position.z >= -38.5
+			and absf(tdata.height_at(cp2_3d.global_position.x, cp2_3d.global_position.z) - 3.0) < 0.25
+			and absf(tdata.height_at(cp2_respawn.x, cp2_respawn.z) - 3.0) < 0.25
+			and cp2_3d.global_position.z > -41.4 + 3.5
+			and cp2_3d.global_position.distance_to(p1.global_position) >= 15.0,
+			"CP_Cave2_Hub relocated to dry HangPhaLe_Vestibule away from water and crystal puzzle (pos=%s, d_p1=%.1fm)" % [str(cp2_3d.global_position), cp2_3d.global_position.distance_to(p1.global_position)]
+		)
 	if rec != null and vgate != null and c2_lift != null:
 		await frames(12)
 		check(not bool(rec.get("is_on")) and not bool(vgate.get("is_open")) and not bool(c2_lift.get("is_unlocked")) and tdata.height_at(6.5, -59.5) >= 8.0,
 			"Cave 2 rock peninsula (>=8m) blocks P1 beam at 0 deg; Receiver, VaultGate & ForgeLift start LOCKED")
+	if p1 != null and p2 != null and p3 != null:
+		var p1_beam := p1.get_node_or_null("BeamRoot/BeamMesh") as MeshInstance3D
+		var p1_halo := p1.get_node_or_null("BeamRoot/BeamHalo") as MeshInstance3D
+		var p1_orig := p1.get_node_or_null("BeamOriginFlare") as MeshInstance3D
+		var p1_imp := p1.get_node_or_null("BeamImpactFlare") as MeshInstance3D
+		var p1_bmat := p1_beam.material_override as StandardMaterial3D if p1_beam else null
+		var p1_hmat := p1_halo.material_override as Material if p1_halo else null
+		var p1_sky_core := p1.get_node_or_null("SkylightCore") as MeshInstance3D
+		var p1_sky_shaft := p1.get_node_or_null("SkylightShaft") as MeshInstance3D
+		var sky_core_cyl := p1_sky_core.mesh as CylinderMesh if p1_sky_core else null
+		var sky_shaft_cyl := p1_sky_shaft.mesh as CylinderMesh if p1_sky_shaft else null
+		var p1_beam_h := float(p1.get("beam_height"))
+		check(
+			p1_beam != null and p1_halo != null and p1_halo.visible and p1_orig != null and p1_orig.visible and p1_imp != null and p1_imp.visible
+			and p1_bmat != null and p1_bmat.render_priority >= 4 and p1_hmat != null and p1_hmat.render_priority >= 4
+			and p1_bmat.albedo_color.r > 0.9 and p1_bmat.albedo_color.r > p1_bmat.albedo_color.b + 0.15
+			and sky_core_cyl != null and not sky_core_cyl.cap_top and not sky_core_cyl.cap_bottom and sky_core_cyl.bottom_radius < sky_core_cyl.top_radius
+			and absf((p1_sky_core.position.y - sky_core_cyl.height * 0.5) - p1_beam_h) < 0.05
+			and sky_shaft_cyl != null and not sky_shaft_cyl.cap_top and not sky_shaft_cyl.cap_bottom and sky_shaft_cyl.bottom_radius < sky_shaft_cyl.top_radius
+			and absf((p1_sky_shaft.position.y - sky_shaft_cyl.height * 0.5) - p1_beam_h) < 0.05
+			and p2.get_node_or_null("SkylightShaft") == null and p3.get_node_or_null("SkylightShaft") == null,
+			"CrystalPillar_1 emits contrasting golden beam + halo + flares and focuses open Skylight beam directly onto crystal origin"
+		)
 	# Kiểm tra rào chắn sông 14m chặn Foxy nhảy qua nhưng không chặn tia pha lê
 	foxy.velocity = Vector3.ZERO
 	foxy.global_position = Vector3(-2.5, 3.05, -59.5)
@@ -505,6 +618,13 @@ func _run() -> void:
 		check(bool(rec.get("is_on")) and bool(vgate.get("is_open")) and bool(c2_lift.get("is_unlocked"))
 			and p2_pivot != null and absf(fposmod(p2_pivot.rotation_degrees.y, 360.0)) < 1.5,
 			"3-pillar Crystal relay (P1->P2->P3->Receiver) solves circuit smoothly & unlocks VaultGate + Crystal_ForgeLift")
+		var p1_br := p1.get_node_or_null("BeamRoot") as Node3D
+		var p3_br := p3.get_node_or_null("BeamRoot") as Node3D
+		var p1_imp_after := p1.get_node_or_null("BeamImpactFlare") as MeshInstance3D
+		check(p1_br != null and absf(p1_br.scale.z - p1.global_position.distance_to(p2.global_position)) < 0.25
+			and p1_imp_after != null and not p1_imp_after.visible
+			and p3_br != null and absf(p3_br.scale.z - p3.global_position.distance_to(rec.global_position)) < 0.25,
+			"Relay beams snap cleanly to receiving crystal centers (P1->P2, P3->Receiver) with no duplicate impact flare")
 		var c2_ride_ok := await _ride_lift_to_top_and_step_off(c2_lift, 11.0)
 		check(c2_ride_ok, "Foxy rides Crystal_ForgeLift to y=11.0m without force_go_to_top and steps onto ResonanceCore floor")
 	if s3_seal != null and s3_chest != null:
@@ -582,14 +702,20 @@ func _run() -> void:
 		await frames(55)
 		check(not bool(m3_cart.get("is_on")), "Magma_Minecart rebounds when Magma_TrackBoulder still blocks West rail")
 		# Đập cầu bản lề từ bờ Đông khô (193.8, -84.5) hướng Tây (-X)
+		var hp_before_m3_ramp := int(hp_node.hp)
 		foxy.velocity = Vector3.ZERO
 		foxy.global_position = Vector3(193.8, 3.05, -84.5)
 		_face_dir(Vector3(-1.0, 0.0, 0.0))
 		await frames(4)
 		foxy.strike_objects()
-		await frames(40)
+		var min_m3_ramp_y := foxy.global_position.y
+		for _f in 45:
+			await physics_frame
+			min_m3_ramp_y = minf(min_m3_ramp_y, foxy.global_position.y)
 		var m3_cb_col := m3_ramp.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
 		check(m3_cb_col != null and m3_cb_col.disabled, "Magma_RailRamp disables ChasmBlocker after Hammer drop")
+		check(min_m3_ramp_y >= 2.7 and foxy.global_position.y >= 3.0 and int(hp_node.hp) == hp_before_m3_ramp,
+			"Foxy does not fall or take lava damage when Magma_RailRamp drops (min_y=%.2f, end_y=%.2f, hp=%d)" % [min_m3_ramp_y, foxy.global_position.y, int(hp_node.hp)])
 		# Kiểm tra đứng trên mặt cầu Magma_RailRamp sau khi hạ KHÔNG bị LavaHazardZone_CaveMagmaRay đốt
 		var hp_on_ramp_before := int(hp_node.hp)
 		foxy.velocity = Vector3.ZERO
@@ -667,6 +793,34 @@ func _run() -> void:
 	check(wf_arena != null and mc_arena != null and vl_arena != null and wf_chest != null and mc_chest != null and vl_chest != null,
 		"All 3 expanded Pocket Caves contain ArenaEncounters guarding their chests")
 
+	if cp1 != null and cp2 != null:
+		foxy.get_node("Health").set("hp", 100)
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(-176.5, 2.35, -54.0)
+		await frames(8)
+		var cp1_rp: Vector3 = cp1.call("get_respawn_position")
+		check(foxy.global_position.distance_to(cp1_rp) < 1.5,
+			"Touching Cave 1 stream water teleports Foxy to nearest checkpoint CP_Cave1_Hub (pos=%s, cp=%s)" % [str(foxy.global_position), str(cp1_rp)])
+
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(0.0, 3.05, -42.8)
+		await frames(6)
+		check(foxy.global_position.distance_to(Vector3(0.0, 3.05, -42.8)) < 1.0,
+			"Walking on HangPhaLe_Walkway_Mid above water does not false-trigger WaterHazard_CrystalVestibule")
+
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(-11.5, 2.35, -59.5)
+		await frames(8)
+		var cp2_rp: Vector3 = cp2.call("get_respawn_position")
+		check(foxy.global_position.distance_to(cp2_rp) < 1.5,
+			"Touching Cave 2 deep water teleports Foxy to nearest checkpoint CP_Cave2_Hub (pos=%s, cp=%s)" % [str(foxy.global_position), str(cp2_rp)])
+
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(-170.0, 2.35, 68.5)
+		await frames(8)
+		check(foxy.global_position.z > 69.5 and foxy.global_position.x < -150.0,
+			"Isolated Cave 4 WaterHazard_Secret01 falls back to its own dry bank instead of teleporting across void (pos=%s)" % str(foxy.global_position))
+
 	print("=== 6. Kiểm tra Chuyển Cảnh Hai Chiều `RegionTravel` (MountainRegion <-> MountainCaves) ===")
 	scene.queue_free()
 	await frames(4)
@@ -674,6 +828,7 @@ func _run() -> void:
 	var sm := root.get_node_or_null("SaveManager")
 	if sm != null and sm.has_method("set_value"):
 		sm.call("set_value", "progress_world", "cleared_nodes", [])
+		sm.call("set_value", "resume", "checkpoint", null)
 
 	var ext := (ResourceLoader.load(EXTERIOR_SCENE) as PackedScene).instantiate() as Node3D
 	root.add_child(ext)
@@ -725,4 +880,6 @@ func _run() -> void:
 		await frames(2)
 	if sm != null and sm.has_method("set_value"):
 		sm.call("set_value", "progress_world", "cleared_nodes", _saved_cleared_nodes)
+		sm.call("set_value", "progress_chests", "opened", _saved_opened_chests)
+		sm.call("set_value", "resume", "checkpoint", _saved_resume_cp)
 	quit(1 if had_failures else 0)

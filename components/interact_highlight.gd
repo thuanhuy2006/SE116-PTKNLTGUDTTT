@@ -203,4 +203,3 @@ func aim_candidates() -> Array:
 			var p: Vector3 = n.call("highlight_point", from) if n.has_method("highlight_point") else (n as Node3D).global_position
 			out.append([n, p])
 	return out
-

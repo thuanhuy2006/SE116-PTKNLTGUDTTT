@@ -243,6 +243,15 @@ func _save_scene(root: Node, obj_name: String) -> void:
 
 func _run() -> void:
 	_init_materials()
+	var only_target := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only_target = arg.trim_prefix("--only=").strip_edges()
+	if only_target == "mountain_hinged_ramp":
+		_bake_hinged_ramp()
+		print("=== BAKED mountain_hinged_ramp ===")
+		quit(0)
+		return
 	_bake_cracked_boulder()
 	_bake_hinged_ramp()
 	_bake_topple_pillar()
@@ -297,7 +306,7 @@ func _bake_hinged_ramp() -> void:
 	_add_box_col(base, "PierLCol", Vector3(-1.75, 0.52, 2.9), Vector3(0.65, 1.04, 1.1), root)
 	_add_box_col(base, "PierRCol", Vector3(1.75, 0.52, 2.9), Vector3(0.65, 1.04, 1.1), root)
 	_add_box_col(base, "BaseSillCol", Vector3(0.0, 0.26, 2.9), Vector3(2.9, 0.52, 1.1), root)
-	var entry_slope := _add_box_col(base, "EntrySlopeCol", Vector3(0.0, 0.48, 3.85), Vector3(2.9, 0.22, 1.8), root)
+	var entry_slope := _add_box_col(base, "EntrySlopeCol", Vector3(0.0, 0.465, 3.725), Vector3(2.9, 0.22, 2.2), root)
 	entry_slope.rotation_degrees.x = 32.0
 
 	var pivot := Node3D.new()
@@ -314,7 +323,7 @@ func _bake_hinged_ramp() -> void:
 	_add_box_col(deck, "DeckCol", Vector3(0.0, 0.14, -3.15), Vector3(3.45, 0.36, 6.2), root)
 	_add_box_col(deck, "CurbL", Vector3(-1.58, 0.34, -3.15), Vector3(0.32, 0.36, 6.1), root)
 	_add_box_col(deck, "CurbR", Vector3(1.58, 0.34, -3.15), Vector3(0.32, 0.36, 6.1), root)
-	var exit_slope := _add_box_col(deck, "ExitSlopeCol", Vector3(0.0, -0.34, -6.95), Vector3(2.9, 0.22, 1.8), root)
+	var exit_slope := _add_box_col(deck, "ExitSlopeCol", Vector3(0.0, -0.355, -7.125), Vector3(2.9, 0.22, 2.2), root)
 	exit_slope.rotation_degrees.x = -32.0
 
 	var wedge := StaticBody3D.new()
@@ -323,8 +332,9 @@ func _bake_hinged_ramp() -> void:
 	wedge.set("part_id", &"wedge")
 	root.add_child(wedge)
 	wedge.owner = root
-	_add_mesh(wedge, "Mesh", m["CrackedWedge"], root)
-	_add_box_col(wedge, "WedgeCol", Vector3(0.0, 0.45, -2.55), Vector3(2.2, 1.0, 1.5), root)
+	var wedge_mesh := _add_mesh(wedge, "Mesh", m["CrackedWedge"], root)
+	wedge_mesh.scale = Vector3(1.08, 1.26, 1.05)
+	_add_box_col(wedge, "WedgeCol", Vector3(0.0, 1.15, -2.50), Vector3(3.2, 2.3, 1.55), root)
 
 	_save_scene(root, "mountain_hinged_ramp")
 

@@ -60,7 +60,6 @@ const REEDS_SCENE := preload("res://assets/models/jungle/grass/reeds.tscn")
 const PEBBLE_A_SCENE := preload("res://assets/models/jungle/rock/pebble_a.tscn")
 const PEBBLE_B_SCENE := preload("res://assets/models/jungle/rock/pebble_b.tscn")
 const MUSHROOM_AMETHYST_SCENE := preload("res://assets/models/jungle/mushroom/amethyst_deceiver/amethyst_bunch.glb")
-const MUSHROOM_INKCAP_SCENE := preload("res://assets/models/jungle/mushroom/ink_caps/inkcaps_group.glb")
 
 const HINT_STONE_SCENE := preload("res://entities/objects/desert/desert_hint_stone.tscn")
 const WEAPON_WINDMILL_SCENE := preload("res://entities/objects/desert/desert_weapon_windmill.tscn")
@@ -664,8 +663,8 @@ func _build_cave_water_and_lava() -> void:
 	var water_mat := load(WATER_MAT_PATH) as ShaderMaterial
 	var water_specs := [
 		["SuoiNgam_Mine1", -179.5, -173.5, -60.0, -48.0, 2.55, 0.85, false],
-		["SuoiNgam_HangPhaLe", -15.0, 12.0, -44.2, -41.4, 2.55, 0.85, true],
-		["SuoiNgam_CrystalMid", -18.5, -4.5, -75.0, -44.2, 2.55, 0.75, false],
+		["SuoiNgam_HangPhaLe", -15.0, 12.0, -44.5, -41.4, 2.548, 0.85, true],
+		["SuoiNgam_CrystalMid", -18.5, -4.5, -75.0, -44.5, 2.55, 0.75, false],
 		["SuoiNgam_Secret01", -177.0, -153.0, 67.2, 69.8, 2.55, 0.55, true],
 		["SuoiNgam_PocketWF", -66.8, -61.5, 62.5, 77.5, 2.55, 0.50, false],
 	]
@@ -835,12 +834,12 @@ func _build_gameplay_and_decor() -> void:
 	_prop(c1, "Mine1_Brazier_ExitE", CAVE_BRAZIER_SCENE, _p(-156.8, -89.5), 0.0)
 
 	# Nhánh Tây: Suối ngầm + Cầu Bản Lề (chắn vượt lén) -> Phòng Tinh Anh
-	_water_hazard(c1, "WaterHazard_Mine1", Vector3(-176.5, -0.15, -54.0), Vector3(5.2, 4.0, 12.0), _p(-171.5, -54.0))
+	_water_hazard(c1, "WaterHazard_Mine1", Vector3(-176.5, 0.17, -54.0), Vector3(5.2, 4.7, 12.0), _p(-171.5, -54.0))
 	var ramp_mine1 := _hinged_ramp(c1, "MountainHingedRamp_SE1", Vector3(-176.5, 3.0, -54.0), -PI * 0.5, Vector3.ONE * 1.25, 18.0, 0.0)
 	ramp_mine1.set("announce_camera", false)
 	ramp_mine1.set("chasm_blocker_width", 18.0)
 
-	var m1_elite := _arena(c1, "Arena_Mine1_Elite", _p(-202.0, -54.0), 8.5, "Phòng Tinh Anh Hầm Mỏ Cổ")
+	var m1_elite := _arena(c1, "Arena_Mine1_Elite", _p(-202.0, -54.0), 8.5, "Phòng Tinh Anh Hầm Mỏ Cổ", 1)
 	var w1_m1e := m1_elite.get_node("Wave1")
 	_enemy(w1_m1e, E_ELITE_A, Vector3(-1.8, 0.05, 0.0), PI * 0.5, false)
 	_enemy(w1_m1e, E_BRUISER, Vector3(1.5, 0.05, -2.2), 0.0, false)
@@ -857,8 +856,8 @@ func _build_gameplay_and_decor() -> void:
 	var c2 := _group(gp, "Cave2_CrystalCore")
 	_prop(c2, "HangPhaLe_Timber_West", CAVE_TIMBER_FRAME_SCENE, _p(-28.0, -52.0), 90.0)
 	_prop(c2, "HangPhaLe_Walkway_Mid", CAVE_WALKWAY_SCENE, Vector3(0.0, 3.0, -42.8), 0.0, Vector3(1.35, 1.0, 0.78))
-	_water_hazard(c2, "WaterHazard_CrystalVestibule", Vector3(-1.5, -0.15, -42.8), Vector3(26.0, 4.0, 2.2), _p(0.0, -38.5))
-	_water_hazard(c2, "WaterHazard_CrystalMid", Vector3(-11.5, -0.15, -59.5), Vector3(13.2, 4.0, 30.0), _p(-1.5, -52.0))
+	_water_hazard(c2, "WaterHazard_CrystalVestibule", Vector3(-1.5, 0.17, -42.8), Vector3(26.0, 4.7, 2.2), _p(0.0, -38.5))
+	_water_hazard(c2, "WaterHazard_CrystalMid", Vector3(-11.5, 0.17, -59.5), Vector3(13.2, 4.7, 30.0), _p(-1.5, -52.0))
 	_player_chasm_barrier(c2, "ChasmBarrier_CrystalMid", Vector3(-11.5, 4.0, -59.5), Vector3(4.0, 16.0, 32.0))
 	_prop(c2, "HangPhaLe_Minecart", CAVE_MINECART_SCENE, _p(7.5, -36.5), -15.0)
 	_prop(c2, "HangPhaLe_Brazier_W", DESERT_BRAZIER_SCENE, _p(-3.2, -33.0), 0.0)
@@ -867,7 +866,7 @@ func _build_gameplay_and_decor() -> void:
 	_prop(c2, "HangPhaLe_Crystal_2", CAVE_CRYSTAL_CLUSTER_SCENE, _p(11.5, -67.5), -35.0)
 	_prop(c2, "HangPhaLe_Crystal_3", CAVE_CRYSTAL_CLUSTER_SCENE, _p(0.0, -71.0), 90.0)
 	_chest(c2, "Chest_CrystalCorner", _p(9.0, -48.0), 25, false, "Rương Góc Hang Pha Lê", false, [], "", "silver")
-	_checkpoint(c2, "CP_Cave2_Hub", _p(-1.5, -47.0))
+	_checkpoint(c2, "CP_Cave2_Hub", _p(-5.5, -36.8))
 	_amber(c2, "Amber_CrystalCave_1", _p(-1.5, -65.5), 10)
 	_amber(c2, "Amber_CrystalCave_2", _p(10.5, -63.0), 10)
 
@@ -928,7 +927,7 @@ func _build_gameplay_and_decor() -> void:
 	var cry_patrol := _group(c2, "CorridorPatrol_Crystal")
 	_enemy(cry_patrol, E_ARMORED, _p(-32.0, -56.0, 0.05), PI, true)
 
-	var cry_elite := _arena(c2, "Arena_Crystal_Elite", _p(-63.0, -61.0), 8.5, "Phòng Tinh Anh Hang Pha Lê")
+	var cry_elite := _arena(c2, "Arena_Crystal_Elite", _p(-63.0, -61.0), 8.5, "Phòng Tinh Anh Hang Pha Lê", 1)
 	var w1_ce := cry_elite.get_node("Wave1")
 	_enemy(w1_ce, E_ELITE_B, Vector3(-1.5, 0.05, 0.0), PI * 0.5, false)
 	_enemy(w1_ce, E_GOLEM, Vector3(1.5, 0.05, -2.0), 0.0, false)
@@ -1038,7 +1037,7 @@ func _build_gameplay_and_decor() -> void:
 	_prop(c3, "MagmaCave_DeepDais", CAVE_DAIS_SCENE, _p(114.0, -66.0), 0.0)
 	_prop(c3, "MagmaCave_DeepBrazier_N", CAVE_BRAZIER_SCENE, _p(113.0, -70.5), 0.0)
 	_prop(c3, "MagmaCave_DeepBrazier_S", CAVE_BRAZIER_SCENE, _p(113.0, -61.5), 0.0)
-	var magma_elite := _arena(c3, "Arena_Magma_Elite", _p(119.0, -66.0), 8.5, "Phòng Tinh Anh Mỏ Dung Nham")
+	var magma_elite := _arena(c3, "Arena_Magma_Elite", _p(119.0, -66.0), 8.5, "Phòng Tinh Anh Mỏ Dung Nham", 1)
 	var w1_mme := magma_elite.get_node("Wave1")
 	_enemy(w1_mme, E_ELITE_A, Vector3(-1.5, 0.05, 0.0), PI * 0.5, false)
 	_enemy(w1_mme, E_GOLEM, Vector3(1.5, 0.05, -2.0), 0.0, false)
@@ -1070,7 +1069,7 @@ func _build_gameplay_and_decor() -> void:
 	var s1_gate := _rune_gate(c4, "Secret01_Gate", _p(-165.0, 74.5), 0.0, [s1_wind], true)
 	s1_gate.scale = Vector3(0.85, 0.90, 0.85)
 	_prop(c4, "Secret01_Walkway", CAVE_WALKWAY_SCENE, Vector3(-165.0, 3.0, 68.5), 0.0, Vector3(1.0, 1.0, 0.78))
-	_water_hazard(c4, "WaterHazard_Secret01", Vector3(-165.0, -0.15, 68.5), Vector3(23.0, 4.0, 2.0), _p(-165.0, 72.0))
+	_water_hazard(c4, "WaterHazard_Secret01", Vector3(-165.0, 0.17, 68.5), Vector3(23.0, 4.7, 2.0), _p(-165.0, 72.0))
 	_prop(c4, "Secret01_Timber_1", CAVE_TIMBER_FRAME_SCENE, _p(-165.0, 79.0), 0.0)
 	_prop(c4, "Secret01_Minecart", CAVE_MINECART_SCENE, _p(-159.0, 81.2), -35.0)
 	var s1_guards := _group(c4, "Patrol_Secret01")
@@ -1086,13 +1085,13 @@ func _build_gameplay_and_decor() -> void:
 	# HANG 5: HANG NHỎ THÁC NƯỚC (-55, +72, +25% & Arena canh rương)
 	# =================================================================
 	var c5 := _group(gp, "Cave5_PocketWaterfall")
-	_water_hazard(c5, "WaterHazard_PocketWF", Vector3(-64.2, -0.15, 70.0), Vector3(5.0, 4.0, 14.5), _p(-57.0, 70.0))
+	_water_hazard(c5, "WaterHazard_PocketWF", Vector3(-64.2, 0.17, 70.0), Vector3(5.0, 4.7, 14.5), _p(-57.0, 70.0))
 	_prop(c5, "PocketWF_Crystal_1", CAVE_CRYSTAL_CLUSTER_SCENE, _p(-46.5, 65.5), 35.0)
 	_prop(c5, "PocketWF_Crystal_2", CAVE_CRYSTAL_CLUSTER_SCENE, _p(-58.5, 62.5), -25.0)
 	_prop(c5, "PocketWF_Brazier_W", DESERT_BRAZIER_SCENE, _p(-59.8, 74.0), 0.0)
 	_prop(c5, "PocketWF_Brazier_E", DESERT_BRAZIER_SCENE, _p(-49.8, 74.0), 0.0)
 	_prop(c5, "PocketWF_Slate", SLATE_BOULDER_SCENE, _p(-45.5, 72.0), 15.0, Vector3.ONE * 0.85)
-	var wf_arena := _arena(c5, "Arena_PocketWaterfall", _p(-52.5, 70.5), 8.2, "Ổ Quái Hang Thác Nước")
+	var wf_arena := _arena(c5, "Arena_PocketWaterfall", _p(-52.5, 70.5), 8.2, "Ổ Quái Hang Thác Nước", 1)
 	var w1_wf := wf_arena.get_node("Wave1")
 	_enemy(w1_wf, E_LIGHT_A, Vector3(-2.4, 0.05, -2.0), 0.0, false)
 	_enemy(w1_wf, E_LIGHT_A, Vector3(2.4, 0.05, -2.0), 0.0, false)
@@ -1164,7 +1163,6 @@ func _build_cave_decor() -> void:
 	_decor_prop(d1, "Brazier_CartN", DESERT_BRAZIER_SCENE, -128.5, -83.5, 0.0)
 	_decor_prop(d1, "Fern_Stream1", FERN_SCENE, -172.0, -58.0, 20.0, 1.1)
 	_decor_prop(d1, "Fern_Stream2", FERN_SCENE, -181.0, -51.0, -40.0, 1.0)
-	_decor_prop(d1, "Inkcap_Stream", MUSHROOM_INKCAP_SCENE, -172.5, -51.5, 15.0, 0.85)
 	_decor_prop(d1, "Pebble_Stream1", PEBBLE_A_SCENE, -172.0, -56.0, 45.0, 1.1)
 
 	# --- Hang 2: Hang Pha Lê & Lõi Cộng Hưởng ---
@@ -1559,10 +1557,15 @@ func _add_masked_stream_mesh(
 	x0: float, x1: float, z0: float, z1: float, y_surf: float,
 	mat: ShaderMaterial, flow_along_x: bool, target_kind: int
 ) -> void:
-	var i0 := clampi(floori((minf(x0, x1) - OX) / FS), 0, FW - 2)
-	var i1 := clampi(ceili((maxf(x0, x1) - OX) / FS), i0 + 1, FW - 1)
-	var j0 := clampi(floori((minf(z0, z1) - OZ) / FS), 0, FD - 2)
-	var j1 := clampi(ceili((maxf(z0, z1) - OZ) / FS), j0 + 1, FD - 1)
+	var i0_inner := clampi(floori((minf(x0, x1) - OX) / FS), 0, FW - 2)
+	var i1_inner := clampi(ceili((maxf(x0, x1) - OX) / FS), i0_inner + 1, FW - 1)
+	var j0_inner := clampi(floori((minf(z0, z1) - OZ) / FS), 0, FD - 2)
+	var j1_inner := clampi(ceili((maxf(z0, z1) - OZ) / FS), j0_inner + 1, FD - 1)
+
+	var i0 := maxi(0, i0_inner - 1)
+	var i1 := mini(FW - 1, i1_inner + 1)
+	var j0 := maxi(0, j0_inner - 1)
+	var j1 := mini(FD - 1, j1_inner + 1)
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1570,8 +1573,8 @@ func _add_masked_stream_mesh(
 	var max_x := -INF
 	var min_z := INF
 	var max_z := -INF
-	var origin_x := minf(x0, x1)
-	var origin_z := minf(z0, z1)
+	var origin_x := _fx(i0)
+	var origin_z := _fz(j0)
 	var quads := 0
 
 	for j in range(j0, j1):
@@ -1582,23 +1585,24 @@ func _add_masked_stream_mesh(
 			var k11 := k01 + 1
 			if _fk[k00] == K_VOID or _fk[k10] == K_VOID or _fk[k01] == K_VOID or _fk[k11] == K_VOID:
 				continue
-			var has_liq := (_fk[k00] == target_kind or _fk[k10] == target_kind or _fk[k01] == target_kind or _fk[k11] == target_kind)
-			if not has_liq:
-				for dj in range(-1, 2):
-					var nj := j + dj
-					if nj < j0 or nj > j1:
-						continue
-					for di in range(-1, 2):
-						var ni := i + di
-						if ni < i0 or ni > i1:
-							continue
-						if _fk[nj * FW + ni] == target_kind:
-							has_liq = true
-							break
-					if has_liq:
-						break
-			if not has_liq:
+			var c00 := _fk[k00] == target_kind
+			var c10 := _fk[k10] == target_kind
+			var c01 := _fk[k01] == target_kind
+			var c11 := _fk[k11] == target_kind
+			if not (c00 or c10 or c01 or c11):
 				continue
+			var in_inner := (i >= i0_inner and i < i1_inner and j >= j0_inner and j < j1_inner)
+			if not in_inner:
+				if c00 and c10 and c01 and c11:
+					continue
+				var touches_inner := (
+					(c00 and i >= i0_inner and i <= i1_inner and j >= j0_inner and j <= j1_inner)
+					or (c10 and (i + 1) >= i0_inner and (i + 1) <= i1_inner and j >= j0_inner and j <= j1_inner)
+					or (c01 and i >= i0_inner and i <= i1_inner and (j + 1) >= j0_inner and (j + 1) <= j1_inner)
+					or (c11 and (i + 1) >= i0_inner and (i + 1) <= i1_inner and (j + 1) >= j0_inner and (j + 1) <= j1_inner)
+				)
+				if not touches_inner:
+					continue
 
 			var px0 := _fx(i)
 			var px1 := _fx(i + 1)
@@ -1720,8 +1724,10 @@ func _water_hazard(parent: Node, hz_name: String, pos: Vector3, box_size: Vector
 	hz.set_script(S_LAVA_HAZARD)
 	hz.set("damage_amount", 5)
 	hz.set("safe_return_pos", safe_pos)
-	hz.set("hazard_message", "Rơi xuống suối ngầm sâu!")
-	hz.set("prefer_last_safe_pos", true)
+	hz.set("hazard_message", "Rơi xuống nước – đưa về checkpoint gần nhất!")
+	hz.set("prefer_last_safe_pos", false)
+	hz.set("return_to_nearest_checkpoint", true)
+	hz.set("max_checkpoint_dist", 75.0)
 	hz.collision_layer = 0
 	hz.collision_mask = 3
 	_add(parent, hz)
@@ -1828,7 +1834,7 @@ func _rune_gate(parent: Node, node_name: String, pos: Vector3, yaw: float, sourc
 	return g
 
 
-func _arena(parent: Node, arena_name: String, pos: Vector3, radius: float, title: String) -> Area3D:
+func _arena(parent: Node, arena_name: String, pos: Vector3, radius: float, title: String, wave_count: int = 2) -> Area3D:
 	var a: Area3D = S_ARENA.new()
 	a.name = arena_name
 	a.position = pos
@@ -1845,9 +1851,10 @@ func _arena(parent: Node, arena_name: String, pos: Vector3, radius: float, title
 	var w1 := Node3D.new()
 	w1.name = "Wave1"
 	_add(a, w1)
-	var w2 := Node3D.new()
-	w2.name = "Wave2"
-	_add(a, w2)
+	if wave_count >= 2:
+		var w2 := Node3D.new()
+		w2.name = "Wave2"
+		_add(a, w2)
 	return a
 
 

@@ -602,6 +602,39 @@ func _carve_waterfall_cliffs() -> void:
 					_fb[k] = h_bot
 					_cliff_lock[k] = 1
 
+	# Khắc bậc đá & hố hứng dung nham cho ThacDungNham_KheDrop (34.5, -124.0) hướng Nam
+	var kd_origin := Vector2(34.5, -124.0)
+	var kd_fdir := Vector2(0.0, 1.0)
+	var kd_perp := Vector2(1.0, 0.0)
+	var kd_half_w := 2.7
+	var kd_i0 := maxi(0, floori((kd_origin.x - 10.0 - L.OX) / L.FS))
+	var kd_i1 := mini(_fw - 1, ceili((kd_origin.x + 10.0 - L.OX) / L.FS))
+	var kd_j0 := maxi(0, floori((kd_origin.y - 10.0 - L.OZ) / L.FS))
+	var kd_j1 := mini(_fd - 1, ceili((kd_origin.y + 10.0 - L.OZ) / L.FS))
+	for j in range(kd_j0, kd_j1 + 1):
+		for i in range(kd_i0, kd_i1 + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID or _fk[k] == K_STAIR:
+				continue
+			var rel := Vector2(_fx(i), _fz(j)) - kd_origin
+			var s := rel.dot(kd_fdir)
+			var u := rel.dot(kd_perp)
+			if s >= -5.8 and s <= -0.20 and absf(u) <= kd_half_w + 0.9:
+				_fk[k] = K_TREE
+				_fl[k] = 31
+				_ridge_seed[k] = 1
+				_cliff_lock[k] = 1
+			elif s >= -3.5 and s <= -0.25 and absf(u) > kd_half_w + 0.9 and absf(u) <= kd_half_w + 2.8 and _fk[k] != K_LAVA:
+				_fk[k] = K_TREE
+				_fl[k] = 32
+				_ridge_seed[k] = 1
+				_cliff_lock[k] = 1
+			elif s >= 0.6 and s <= 4.5 and absf(u) <= kd_half_w + 1.8:
+				_fk[k] = K_LAVA
+				_fl[k] = 24
+				_fb[k] = 27
+				_cliff_lock[k] = 1
+
 	var feed_pts := _sample_feed_stream_3d(48)
 	var wf_origin := Vector2(float(L.WATERFALLS[0][1]), float(L.WATERFALLS[0][2]))
 	var wf_dir := (L.WATERFALLS[0][6] as Vector2).normalized()
@@ -680,6 +713,24 @@ func _apply_waterfall_cliff_heights() -> void:
 				var u := rel.dot(perp)
 				if s >= -4.5 and s <= -0.25 and absf(u) <= half_w + 0.3:
 					_fy[k] = _y(h_top) - 0.6
+
+	var kd_origin := Vector2(34.5, -124.0)
+	var kd_half_w := 2.7
+	var kd_i0 := maxi(0, floori((kd_origin.x - 10.0 - L.OX) / L.FS))
+	var kd_i1 := mini(_fw - 1, ceili((kd_origin.x + 10.0 - L.OX) / L.FS))
+	var kd_j0 := maxi(0, floori((kd_origin.y - 10.0 - L.OZ) / L.FS))
+	var kd_j1 := mini(_fd - 1, ceili((kd_origin.y + 10.0 - L.OZ) / L.FS))
+	for j in range(kd_j0, kd_j1 + 1):
+		for i in range(kd_i0, kd_i1 + 1):
+			var k := j * _fw + i
+			if _fk[k] != K_TREE or _cliff_lock[k] != 1:
+				continue
+			var s := _fz(j) - kd_origin.y
+			var u := _fx(i) - kd_origin.x
+			if s >= -5.8 and s <= -0.20 and absf(u) <= kd_half_w + 0.9:
+				_fy[k] = 63.95
+			elif s >= -3.5 and s <= -0.25 and absf(u) > kd_half_w + 0.9 and absf(u) <= kd_half_w + 2.8:
+				_fy[k] = 65.15
 
 	var feed_pts := _sample_feed_stream_3d(48)
 	var wf_origin := Vector2(float(L.WATERFALLS[0][1]), float(L.WATERFALLS[0][2]))
@@ -1797,8 +1848,8 @@ func _build_lava() -> void:
 	var lava_mat: ShaderMaterial = load(LAVA_MAT)
 
 	var stream_tapers := {
-		"SongDungNham_KheLoRen": [0.0, 5.6, 0.0],
-		"SongDungNham_Thuong": [6.2, 0.0, 0.0],
+		"SongDungNham_KheLoRen": [0.0, 5.4, 0.0],
+		"SongDungNham_Thuong": [7.4, 0.0, 0.0],
 		"SongDungNham_Dong": [5.4, 7.6, 0.0],
 		"SongDungNham_HaLuu": [7.6, 0.0, 2.2],
 	}
@@ -1827,7 +1878,7 @@ func _add_lava_stream_node(
 	fw.set("width", w_width)
 	fw.set("start_width", start_w)
 	fw.set("end_width", end_w)
-	fw.set("taper_length", 3.5)
+	fw.set("taper_length", 5.0)
 	fw.set("flow_speed", flow_spd)
 	fw.set("start_foam", foam)
 	fw.set("end_foam", foam)
@@ -1837,6 +1888,9 @@ func _add_lava_stream_node(
 func _build_curved_lava_falls(g: Node3D, base_lava_mat: ShaderMaterial) -> void:
 	for f_def in L.LAVA_FALLS:
 		var f_name := String(f_def[0])
+		if f_name == "ThacDungNham_KheDrop":
+			_build_lava_flow_waterfall(g, f_def)
+			continue
 		var top_xz: Vector2 = f_def[1]
 		var bot_xz: Vector2 = f_def[2]
 		var w := float(f_def[3])
@@ -1870,11 +1924,11 @@ func _build_curved_lava_falls(g: Node3D, base_lava_mat: ShaderMaterial) -> void:
 				var t := clampf(s / horiz, 0.0, 1.0)
 				if free_fall:
 					var drop_curve := pow(t, 1.95)
-					y_arr[idx] = lerpf(y_top, y_bot - 0.45, drop_curve)
+					y_arr[idx] = lerpf(y_top, y_bot - 1.35, drop_curve)
 				else:
 					var lip_bend := smoothstep(0.0, 0.14, t)
 					var drop_curve := pow(t, 1.45)
-					y_arr[idx] = lerpf(y_top, y_bot - 0.45, clampf(0.12 * lip_bend + 0.88 * drop_curve, 0.0, 1.0))
+					y_arr[idx] = lerpf(y_top, y_bot - 1.35, clampf(0.12 * lip_bend + 0.88 * drop_curve, 0.0, 1.0))
 
 		# Đẩy thác tách khỏi mép vách đá theo phương ngang & giữ mặt trên cao hơn vách tối thiểu 0.55m (trừ thác rơi tự do từ máng)
 		if not free_fall:
@@ -1895,7 +1949,7 @@ func _build_curved_lava_falls(g: Node3D, base_lava_mat: ShaderMaterial) -> void:
 						terrain_height_at(p_pushed.x - perp.x * half_w, p_pushed.y - perp.y * half_w),
 						terrain_height_at(p_pushed.x + perp.x * half_w, p_pushed.y + perp.y * half_w)
 					))
-					y_arr[idx] = clampf(maxf(y_arr[idx], pushed_ty + 0.55), y_bot - 0.45, y_top + 0.3)
+					y_arr[idx] = clampf(maxf(y_arr[idx], pushed_ty + 0.55), y_bot - 1.35, y_top + 0.3)
 
 		# Bảo toàn dốc đi xuống & làm mượt 4 lượt để thác cong tự nhiên, không khấc
 		for idx in range(1, n):
@@ -1910,7 +1964,7 @@ func _build_curved_lava_falls(g: Node3D, base_lava_mat: ShaderMaterial) -> void:
 			y_arr = PackedFloat32Array(y_buf)
 			xz_arr = PackedVector2Array(xz_buf)
 		y_arr[0] = maxf(y_arr[0], y_top)
-		y_arr[n - 1] = y_bot - 0.45
+		y_arr[n - 1] = y_bot - 1.35
 		for idx in range(1, n):
 			if y_arr[idx] > y_arr[idx - 1]:
 				y_arr[idx] = y_arr[idx - 1]
@@ -1925,12 +1979,16 @@ func _build_curved_lava_falls(g: Node3D, base_lava_mat: ShaderMaterial) -> void:
 				total_len += p1.distance_to(p0)
 			v_dist[idx] = total_len
 
-		# Mặt cắt 5 cột theo pháp tuyến mặt 3D out_n (giữ độ dày khi thác đổ dốc gần đứng)
-		var u_offs: Array[float] = [-half_w - 0.35, -half_w, 0.0, half_w, half_w + 0.35]
-		var y_offs: Array[float] = [-0.45, 0.0, 0.20, 0.0, -0.45]
+		# Mặt cắt 7 cột cong tròn theo pháp tuyến 3D out_n & thu/mở bề rộng tự nhiên từ đỉnh xuống chân thác
+		var u_fracs: Array[float] = [-1.06, -1.0, -0.5, 0.0, 0.5, 1.0, 1.06]
+		var y_offs: Array[float] = [-0.42, -0.05, 0.14, 0.22, 0.14, -0.05, -0.42]
 		var perp3 := Vector3(perp.x, 0.0, perp.y)
 		var rows: Array = []
 		for idx in n:
+			var u_fall := float(idx) / float(maxi(n - 1, 1))
+			var w_scale := lerpf(0.88, 1.0, smoothstep(0.0, 0.35, u_fall))
+			w_scale = lerpf(w_scale, 1.18, smoothstep(0.55, 1.0, u_fall))
+			var row_hw := half_w * w_scale
 			var c_xz := xz_arr[idx]
 			var cy := y_arr[idx]
 			var i_prev := maxi(idx - 1, 0)
@@ -1943,22 +2001,22 @@ func _build_curved_lava_falls(g: Node3D, base_lava_mat: ShaderMaterial) -> void:
 				out_n = Vector3.UP
 			var center := Vector3(c_xz.x, cy, c_xz.y)
 			var row := PackedVector3Array()
-			row.resize(5)
-			for c in 5:
-				row[c] = center + perp3 * u_offs[c] + out_n * y_offs[c]
+			row.resize(7)
+			for c in 7:
+				row[c] = center + perp3 * (u_fracs[c] * row_hw) + out_n * y_offs[c]
 			rows.append(row)
 
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var full_w := w + 0.7
+		var full_w := w * 1.06
 		for idx in n - 1:
 			var v0 := v_dist[idx]
 			var v1 := v_dist[idx + 1]
 			var r0: PackedVector3Array = rows[idx]
 			var r1: PackedVector3Array = rows[idx + 1]
-			for c in 4:
-				var u0 := u_offs[c] + half_w + 0.35
-				var u1 := u_offs[c + 1] + half_w + 0.35
+			for c in 6:
+				var u0 := (u_fracs[c] + 1.06) * half_w
+				var u1 := (u_fracs[c + 1] + 1.06) * half_w
 				var p00 := r0[c]
 				var p10 := r0[c + 1]
 				var p01 := r1[c]
@@ -1977,14 +2035,107 @@ func _build_curved_lava_falls(g: Node3D, base_lava_mat: ShaderMaterial) -> void:
 		mi.mesh = st.commit()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var mat := base_lava_mat.duplicate() as ShaderMaterial
+		mat.render_priority = 1
 		mat.set_shader_parameter(&"width", full_w)
 		mat.set_shader_parameter(&"length_m", maxf(1.0, total_len))
-		mat.set_shader_parameter(&"flow_speed", 0.75)
-		mat.set_shader_parameter(&"start_foam", 1.2)
-		mat.set_shader_parameter(&"end_foam", 1.8)
+		mat.set_shader_parameter(&"flow_speed", 1.15)
+		mat.set_shader_parameter(&"start_foam", 1.4)
+		mat.set_shader_parameter(&"end_foam", 2.2)
+		mat.set_shader_parameter(&"start_fade", 1.1)
+		mat.set_shader_parameter(&"end_fade", 1.8)
 		mat.set_shader_parameter(&"ripple_height", 0.0)
 		mi.material_override = mat
 		_add(g, mi)
+
+
+func _build_lava_flow_waterfall(g: Node3D, f_def: Array) -> void:
+	var fall_scene: PackedScene = load(FLOW_FALL_SCENE)
+	if fall_scene == null:
+		return
+	var fall: Node3D = fall_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	fall.name = String(f_def[0])
+	var top_xz: Vector2 = f_def[1]
+	var bot_xz: Vector2 = f_def[2]
+	var w := float(f_def[3])
+	var y_top := float(f_def[4])
+	var y_bot := float(f_def[5])
+	var lip_len := float(f_def[6])
+	var dir := (bot_xz - top_xz).normalized()
+	if dir.length_squared() < 0.001:
+		dir = Vector2(0.0, 1.0)
+
+	fall.position = Vector3(top_xz.x, y_top, top_xz.y)
+	fall.rotation.y = atan2(dir.x, dir.y)
+	fall.set("width", w)
+	fall.set("height", y_top - y_bot)
+	fall.set("lip_length", lip_len)
+	fall.set("bend_radius", 1.15)
+	fall.set("flow_speed", 0.85)
+	fall.set("gravity", 2.4)
+	fall.set("pool_spread", 3.2)
+	fall.set("pool_fill", false)
+	fall.set("splash_enabled", true)
+
+	var wf_mi := fall.get_node_or_null("Water") as MeshInstance3D
+	if wf_mi != null and wf_mi.mesh != null and wf_mi.mesh.material is ShaderMaterial:
+		var wf_mat := (wf_mi.mesh.material as ShaderMaterial).duplicate() as ShaderMaterial
+		wf_mat.set_shader_parameter(&"color_deep", Color(0.50, 0.05, 0.008, 1.0))
+		wf_mat.set_shader_parameter(&"color_mid", Color(0.84, 0.22, 0.018, 1.0))
+		wf_mat.set_shader_parameter(&"color_light", Color(0.98, 0.54, 0.04, 1.0))
+		wf_mat.set_shader_parameter(&"color_foam", Color(1.0, 0.80, 0.16, 1.0))
+		wf_mat.set_shader_parameter(&"emission_strength", 0.72)
+		wf_mat.set_shader_parameter(&"up_normal_blend", 0.55)
+		wf_mat.set_shader_parameter(&"streak_across", 0.32)
+		wf_mat.set_shader_parameter(&"streak_along", 0.16)
+		wf_mat.set_shader_parameter(&"band_mid", 0.36)
+		wf_mat.set_shader_parameter(&"band_light", 0.62)
+		wf_mat.set_shader_parameter(&"band_foam", 0.80)
+		wf_mat.set_shader_parameter(&"aeration", 0.08)
+		wf_mat.set_shader_parameter(&"lip_highlight", 0.16)
+		wf_mat.set_shader_parameter(&"base_foam", 0.60)
+		wf_mat.set_shader_parameter(&"edge_ragged", 0.14)
+		wf_mat.set_shader_parameter(&"lip_fade", 1.2)
+		fall.set("water_material_override", wf_mat)
+
+	var pool_mi := fall.get_node_or_null("Pool") as MeshInstance3D
+	if pool_mi != null and pool_mi.mesh != null and pool_mi.mesh.material is ShaderMaterial:
+		var pool_mat := (pool_mi.mesh.material as ShaderMaterial).duplicate() as ShaderMaterial
+		pool_mat.set_shader_parameter(&"color_deep", Color(0.45, 0.04, 0.008, 1.0))
+		pool_mat.set_shader_parameter(&"color_mid", Color(0.84, 0.22, 0.018, 1.0))
+		pool_mat.set_shader_parameter(&"color_light", Color(0.98, 0.54, 0.04, 1.0))
+		pool_mat.set_shader_parameter(&"color_foam", Color(1.0, 0.78, 0.16, 1.0))
+		pool_mat.set_shader_parameter(&"emission_strength", 0.72)
+		pool_mat.set_shader_parameter(&"wave_spacing", 0.75)
+		pool_mat.set_shader_parameter(&"wave_speed", 0.42)
+		pool_mat.set_shader_parameter(&"wave_thickness", 0.36)
+		pool_mat.set_shader_parameter(&"wave_height", 0.045)
+		pool_mat.set_shader_parameter(&"impact_foam", 0.45)
+		fall.set("pool_material_override", pool_mat)
+
+	var spark_grad := Gradient.new()
+	spark_grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	spark_grad.colors = PackedColorArray([Color.html("#FFEB59"), Color.html("#FF610A"), Color.html("#A60F0300")])
+	var splash := fall.get_node_or_null("Splash") as CPUParticles3D
+	if splash != null:
+		splash.color_ramp = spark_grad
+		splash.initial_velocity_min = 1.2
+		splash.initial_velocity_max = 2.8
+	var lip_spray := fall.get_node_or_null("LipSpray") as CPUParticles3D
+	if lip_spray != null:
+		lip_spray.color_ramp = spark_grad
+	var mist_grad := Gradient.new()
+	mist_grad.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	mist_grad.colors = PackedColorArray([Color.html("#FF7A1A00"), Color.html("#D93D0D42"), Color.html("#2E1A1400")])
+	var mist := fall.get_node_or_null("Mist") as CPUParticles3D
+	if mist != null:
+		mist.color_ramp = mist_grad
+		mist.scale_amount_min = 0.9
+		mist.scale_amount_max = 1.8
+		mist.gravity = Vector3(0.0, 0.55, 0.0)
+
+	_add(g, fall)
+	if fall.has_method("_update"):
+		fall.call("_update")
 
 
 func _build_stepping_stones() -> void:

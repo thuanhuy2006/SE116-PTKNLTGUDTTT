@@ -63,15 +63,21 @@ func _setup_chasm_blocker() -> void:
 	add_child(_chasm_blocker)
 
 
-func _set_walk_colliders_disabled(disabled: bool) -> void:
+func _set_walk_colliders_disabled(disabled: bool, deferred: bool = true) -> void:
 	var deck := get_node_or_null("RampPivot/RampDeck")
 	if deck != null:
 		for c in deck.get_children():
 			if c is CollisionShape3D:
-				c.set_deferred("disabled", disabled)
+				if deferred:
+					c.set_deferred("disabled", disabled)
+				else:
+					(c as CollisionShape3D).disabled = disabled
 	var entry_slope := get_node_or_null("HingeBase/EntrySlopeCol") as CollisionShape3D
 	if entry_slope != null:
-		entry_slope.set_deferred("disabled", disabled)
+		if deferred:
+			entry_slope.set_deferred("disabled", disabled)
+		else:
+			entry_slope.disabled = disabled
 
 
 func _process(delta: float) -> void:
@@ -109,24 +115,108 @@ func _drop_ramp() -> void:
 
 func _apply_dropped(instant: bool) -> void:
 	is_on = true
-	if _chasm_blocker != null:
-		for c in _chasm_blocker.get_children():
-			if c is CollisionShape3D:
-				c.set_deferred("disabled", true)
-	_set_walk_colliders_disabled(false)
 	if _wedge != null:
 		_wedge.remove_from_group("tail_hittable")
 		_wedge.remove_from_group("weapon_obstacle")
+		_wedge.visible = false
+	if instant or _ramp_pivot == null or drop_duration <= 0.0:
+		if _ramp_pivot != null:
+			_ramp_pivot.rotation_degrees.x = dropped_angle_deg
+		_finalize_dropped_collision(true)
+	else:
+		# Giữ ChasmBlocker & WedgeCol bật và giữ mặt cầu tắt trong lúc đang sập
+		# để tránh mặt cầu StaticBody3D ép Foxy xuyên sàn hoặc Foxy lao xuống vực trước khi cầu đáp.
+		var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_ramp_pivot, "rotation_degrees:x", dropped_angle_deg, drop_duration)
+		tw.tween_callback(_finalize_dropped_collision.bind(false))
+
+
+func _finalize_dropped_collision(deferred: bool) -> void:
+	if not is_inside_tree():
+		return
+	if _ramp_pivot != null:
+		_ramp_pivot.rotation_degrees.x = dropped_angle_deg
+	if _chasm_blocker != null:
+		for c in _chasm_blocker.get_children():
+			if c is CollisionShape3D:
+				if deferred:
+					c.set_deferred("disabled", true)
+				else:
+					(c as CollisionShape3D).disabled = true
+	if _wedge != null:
 		for c in _wedge.get_children():
 			if c is CollisionShape3D:
-				c.set_deferred("disabled", true)
-		_wedge.visible = false
-	if _ramp_pivot != null:
-		if instant:
-			_ramp_pivot.rotation_degrees.x = dropped_angle_deg
+				if deferred:
+					c.set_deferred("disabled", true)
+				else:
+					(c as CollisionShape3D).disabled = true
+	_set_walk_colliders_disabled(false, deferred)
+	if not deferred:
+		_ensure_player_above_ramp()
+
+
+func _ensure_player_above_ramp() -> void:
+	var p := _find_player() as CharacterBody3D
+	if p == null or not is_instance_valid(p):
+		return
+	var walk_cols: Array[CollisionShape3D] = []
+	var deck := get_node_or_null("RampPivot/RampDeck")
+	if deck != null:
+		for c in deck.get_children():
+			if c is CollisionShape3D:
+				walk_cols.append(c as CollisionShape3D)
+	var entry_slope := get_node_or_null("HingeBase/EntrySlopeCol") as CollisionShape3D
+	if entry_slope != null:
+		walk_cols.append(entry_slope)
+	var offsets := [
+		Vector2.ZERO,
+		Vector2(0.5, 0.0),
+		Vector2(-0.5, 0.0),
+		Vector2(0.0, 0.5),
+		Vector2(0.0, -0.5),
+	]
+	var max_top_y := -INF
+	for cs in walk_cols:
+		for off: Vector2 in offsets:
+			var top_y := _box_top_y_at(cs, p.global_position.x + off.x, p.global_position.z + off.y)
+			if top_y > max_top_y:
+				max_top_y = top_y
+	if max_top_y > -1000.0 and p.global_position.y <= max_top_y + 0.05 and p.global_position.y >= max_top_y - 2.6:
+		p.global_position.y = max_top_y + 0.08
+		p.velocity.y = maxf(p.velocity.y, 0.0)
+
+
+func _box_top_y_at(cs: CollisionShape3D, wx: float, wz: float) -> float:
+	var box := cs.shape as BoxShape3D
+	if box == null:
+		return -INF
+	var he := box.size * 0.5
+	var inv := cs.global_transform.affine_inverse()
+	var ro := inv * Vector3(wx, cs.global_position.y + 50.0, wz)
+	var rd := inv.basis * Vector3(0.0, -1.0, 0.0)
+	var tmin := -INF
+	var tmax := INF
+	for a in 3:
+		var o: float = ro[a]
+		var d: float = rd[a]
+		var h: float = he[a]
+		if absf(d) < 1e-6:
+			if o < -h or o > h:
+				return -INF
 		else:
-			var tw := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-			tw.tween_property(_ramp_pivot, "rotation_degrees:x", dropped_angle_deg, drop_duration)
+			var t1 := (-h - o) / d
+			var t2 := (h - o) / d
+			if t1 > t2:
+				var tmp := t1
+				t1 = t2
+				t2 = tmp
+			tmin = maxf(tmin, t1)
+			tmax = minf(tmax, t2)
+			if tmin > tmax:
+				return -INF
+	if tmax < 0.0:
+		return -INF
+	return (cs.global_transform * (ro + rd * maxf(tmin, 0.0))).y
 
 
 func _shake_wedge() -> void:

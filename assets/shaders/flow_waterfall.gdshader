@@ -51,6 +51,7 @@ uniform float aeration = 0.13;                // how much whiter the water gets 
 uniform float lip_highlight = 0.35;           // width (m) of the glassy highlight on the bend
 uniform float base_foam = 0.9;                // m, grows slowly with the height of the fall
 uniform float edge_ragged = 0.12;             // m, grows with the distance fallen
+uniform float lip_fade = 0.0;                 // m, smooth alpha fade-in along top approach (0 = off)
 
 uniform sampler2D noise_sampler : hint_default_black, filter_linear_mipmap, repeat_enable;
 
@@ -178,5 +179,6 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	ALBEDO = col;
 	EMISSION = col * emission_strength;
-	ALPHA = fade_alpha;
+	float top_alpha = lip_fade > 0.01 ? smoothstep(0.0, lip_fade, p.y) : 1.0;
+	ALPHA = fade_alpha * top_alpha;
 }

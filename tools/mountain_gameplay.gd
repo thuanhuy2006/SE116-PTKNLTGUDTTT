@@ -31,6 +31,7 @@ const HINGED_RAMP_SCENE := preload("res://entities/objects/mountain/mountain_hin
 const TOPPLE_PILLAR_SCENE := preload("res://entities/objects/mountain/mountain_topple_pillar.tscn")
 const RUNE_GATE_SCENE := preload("res://entities/objects/mountain/mountain_rune_gate.tscn")
 const RESONANCE_STAKE_SCENE := preload("res://entities/objects/mountain/mountain_resonance_stake.tscn")
+const STEPPING_STONE_SCENE := preload("res://entities/objects/mountain/basalt_stepping_stone.tscn")
 
 # Scenes dùng chung
 const CHECKPOINT_SCENE := preload("res://assets/models/checkpoint/checkpoint.tscn")
@@ -210,17 +211,17 @@ func _build_hazards() -> void:
 
 	var flank_hz := Area3D.new()
 	flank_hz.name = "LavaHazardZone_EastFlank"
-	flank_hz.position = Vector3(94.0, 29.8, -6.0)
+	flank_hz.position = Vector3(95.0, 29.5, -6.0)
 	flank_hz.set_script(S_LAVA_HAZARD)
 	flank_hz.set("damage_amount", 15)
-	flank_hz.set("safe_return_pos", BUILDER.p_at(78.0, -5.0))
+	flank_hz.set("safe_return_pos", BUILDER.p_at(75.5, -5.0))
 	flank_hz.collision_layer = 0
 	flank_hz.collision_mask = 3
 	_add(_hazards, flank_hz)
 	var flank_cs := CollisionShape3D.new()
 	flank_cs.name = "CollisionShape3D"
 	var flank_box := BoxShape3D.new()
-	flank_box.size = Vector3(18.0, 2.6, 62.0)
+	flank_box.size = Vector3(14.0, 2.4, 62.0)
 	flank_cs.shape = flank_box
 	_add(flank_hz, flank_cs)
 
@@ -244,6 +245,35 @@ func _build_hazards() -> void:
 	met_cs.position.y = 4.0
 	_add(meteor_hz, met_cs)
 
+	var river_hz := Area3D.new()
+	river_hz.name = "WaterHazardZone_SongNuiXanh"
+	river_hz.set_script(S_LAVA_HAZARD)
+	river_hz.set("damage_amount", 5)
+	river_hz.set("safe_return_pos", BUILDER.p_at(14.0, 84.0))
+	river_hz.set("hazard_message", "Rơi xuống sông – đưa về checkpoint gần nhất!")
+	river_hz.set("return_to_nearest_checkpoint", true)
+	river_hz.set("max_checkpoint_dist", 180.0)
+	river_hz.collision_layer = 0
+	river_hz.collision_mask = 3
+	_add(_hazards, river_hz)
+	var river_pts: PackedVector2Array = _builder.fresh_rivers.get("SongNuiXanh", PackedVector2Array())
+	for seg_i in river_pts.size() - 1:
+		var a: Vector2 = river_pts[seg_i]
+		var b: Vector2 = river_pts[seg_i + 1]
+		var seg_vec: Vector2 = b - a
+		var seg_len: float = seg_vec.length()
+		if seg_len < 0.1:
+			continue
+		var mid: Vector2 = (a + b) * 0.5
+		var r_cs := CollisionShape3D.new()
+		r_cs.name = "Col_Seg_%d" % seg_i
+		r_cs.position = Vector3(mid.x, 10.45, mid.y)
+		r_cs.rotation.y = atan2(seg_vec.x, seg_vec.y)
+		var r_box := BoxShape3D.new()
+		r_box.size = Vector3(6.2, 4.0, seg_len + 0.6)
+		r_cs.shape = r_box
+		_add(river_hz, r_cs)
+
 
 # =====================================================================
 # C. 7 Đấu Trường Ngoài Trời & Cổng Boss Trên Đỉnh Ngọn Núi (y=75m)
@@ -251,7 +281,7 @@ func _build_hazards() -> void:
 
 func _build_arenas_and_goal() -> void:
 	# 1. Arena01_QuarrySkirmish — Cao Nguyên Thông Xanh Tầng 1 (-16, 88, y=13m)
-	var a01 := _arena(_arenas, "Arena01_QuarrySkirmish", BUILDER.p_at(-16.0, 88.0), 10.5, "Cao Nguyên Thông Xanh")
+	var a01 := _arena(_arenas, "Arena01_QuarrySkirmish", BUILDER.p_at(-16.0, 88.0), 10.5, "Cao Nguyên Thông Xanh", 1)
 	var w1_01 := a01.get_node("Wave1")
 	_enemy(w1_01, E_LIGHT_A, Vector3(-2.4, 0.05, -2.0), 0.0, false)
 	_enemy(w1_01, E_LIGHT_A, Vector3(2.4, 0.05, -1.5), 0.0, false)
@@ -362,11 +392,23 @@ func _build_secret_areas() -> void:
 
 	# 2. Secret02_HammerAndGunChasmTarget (Tầng 3 Đông)
 	var s2 := _group(_secrets, "Secret02_HammerAndGunChasmTarget")
-	var s2_target := _weapon_switch(s2, "Secret02_GunTarget", BUILDER.p_at(74.0, -9.0), 2, &"Gun", 0.0)
-	s2_target.rotation.y = PI * 0.5
 	var s2_ramp := _hinged_ramp(s2, "Secret02_HingedRamp", Vector3(67.8, 31.0, -5.0), PI * 0.5, Vector3.ONE * 1.45, 18.0, 0.0)
 	s2_ramp.set("chasm_blocker_width", 36.0)
-	_chest(s2, "Chest_Secret02", BUILDER.p_at(78.0, -5.0), 45, true, "Kho Báu Đảo Đông", true, [s2_target], "Bắn hạ bia đá bằng Súng để mở khóa!", "gold")
+	_player_chasm_barrier(s2, "Secret02_LavaChasmBarrier", Vector3(86.2, 36.0, -5.0), Vector3(2.0, 20.0, 50.0))
+	var s2_pts: Array[Vector2] = [
+		Vector2(93.5, -17.0),
+		Vector2(98.0, -5.0),
+		Vector2(94.0, 7.0),
+	]
+	var s2_targets: Array = []
+	for i in s2_pts.size():
+		var xz: Vector2 = s2_pts[i]
+		_lava_target_pillar(s2, "Secret02_TargetPillar_%d" % (i + 1), xz, 27.0, 31.16, 1.25)
+		var tgt := _weapon_switch(s2, "Secret02_GunTarget_%d" % (i + 1), Vector3(xz.x, 31.16, xz.y), 2, &"Gun", 0.0)
+		tgt.rotation.y = atan2(78.0 - xz.x, -5.0 - xz.y)
+		tgt.scale = Vector3.ONE * 1.15
+		s2_targets.append(tgt)
+	_chest(s2, "Chest_Secret02", BUILDER.p_at(78.0, -5.0), 45, true, "Kho Báu Đảo Đông", true, s2_targets, "Dùng Súng bắn hạ đủ 3 bia đá phía bên dung nham để mở khóa!", "gold")
 	_seed(s2, "Seed_Secret02", BUILDER.p_at(78.0, -2.5))
 
 
@@ -464,6 +506,34 @@ func _attach_anti_jump_col(parent: Node3D, col_name: String, world_size: Vector3
 	_add(parent, cs)
 
 
+func _player_chasm_barrier(parent: Node, node_name: String, center: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = center
+	body.collision_layer = 8
+	body.collision_mask = 0
+	body.add_to_group("bullet_pass_through", true)
+	_add(parent, body)
+	var cs := CollisionShape3D.new()
+	cs.name = "Col"
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	_add(body, cs)
+	return body
+
+
+func _lava_target_pillar(parent: Node, node_name: String, xz: Vector2, base_y: float = 27.0, top_y: float = 31.16, rad_scale: float = 1.25) -> StaticBody3D:
+	var pillar := STEPPING_STONE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	pillar.name = node_name
+	var sy := maxf(0.5, (top_y - base_y) / 0.8)
+	pillar.position = Vector3(xz.x, base_y, xz.y)
+	pillar.scale = Vector3(rad_scale, sy, rad_scale)
+	pillar.add_to_group("bullet_pass_through", true)
+	_add(parent, pillar)
+	return pillar
+
+
 func _cracked_boulder(parent: Node, node_name: String, pos: Vector3, yaw: float = 0.0) -> StaticBody3D:
 	var inst := CRACKED_BOULDER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	inst.name = node_name
@@ -525,7 +595,7 @@ func _rune_gate(parent: Node, node_name: String, pos: Vector3, yaw: float, sourc
 	return g
 
 
-func _arena(parent: Node, arena_name: String, pos: Vector3, radius: float, title: String) -> Area3D:
+func _arena(parent: Node, arena_name: String, pos: Vector3, radius: float, title: String, wave_count: int = 2) -> Area3D:
 	var a: Area3D = S_ARENA.new()
 	a.name = arena_name
 	a.position = pos
@@ -542,9 +612,10 @@ func _arena(parent: Node, arena_name: String, pos: Vector3, radius: float, title
 	var w1 := Node3D.new()
 	w1.name = "Wave1"
 	_add(a, w1)
-	var w2 := Node3D.new()
-	w2.name = "Wave2"
-	_add(a, w2)
+	if wave_count >= 2:
+		var w2 := Node3D.new()
+		w2.name = "Wave2"
+		_add(a, w2)
 	return a
 
 

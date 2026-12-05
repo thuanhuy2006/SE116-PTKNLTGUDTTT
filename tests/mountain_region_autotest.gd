@@ -12,6 +12,7 @@ var foxy: Foxy3D
 var passes := 0
 var failures: Array[String] = []
 var _saved_cleared_nodes: Array = []
+var _saved_resume_cp: Variant = null
 
 
 func _initialize() -> void:
@@ -21,6 +22,8 @@ func _initialize() -> void:
 		var prev: Array = sm.call("get_value", "progress_world", "cleared_nodes", [])
 		_saved_cleared_nodes = prev.duplicate()
 		sm.call("set_value", "progress_world", "cleared_nodes", [])
+		_saved_resume_cp = sm.call("get_value", "resume", "checkpoint", null)
+		sm.call("set_value", "resume", "checkpoint", null)
 	var packed := ResourceLoader.load(SCENE_PATH) as PackedScene
 	if packed == null:
 		push_error("Cannot load " + SCENE_PATH)
@@ -132,7 +135,21 @@ func _run() -> void:
 	check(br_ok, "All 4 desert_log_bridge bridges present (Bridge_QuarryToCrystal removed)")
 
 	var stones_grp := scene.get_node_or_null("SteppingStones")
-	check(stones_grp != null and stones_grp.get_child_count() >= 4, "Upper lava river BasaltSteppingStones parkour chain present (count=%d)" % (stones_grp.get_child_count() if stones_grp else 0))
+	var stones_ok := stones_grp != null and stones_grp.get_child_count() == 3 and stones_grp.get_node_or_null("BasaltSteppingStone_3") == null
+	var stone_positions: Array[Vector3] = []
+	if stones_ok:
+		for si in 3:
+			var st := stones_grp.get_node_or_null("BasaltSteppingStone_%d" % si) as Node3D
+			if st == null or st.global_position.x < 30.0 or st.global_position.x > 39.5:
+				stones_ok = false
+				break
+			stone_positions.append(st.global_position)
+		if stones_ok:
+			var d01 := stone_positions[0].distance_to(stone_positions[1])
+			var d12 := stone_positions[1].distance_to(stone_positions[2])
+			if d01 < 3.0 or d01 > 4.2 or d12 < 3.0 or d12 > 4.2:
+				stones_ok = false
+	check(stones_ok, "Upper lava river has 3 evenly spaced BasaltSteppingStones (BasaltSteppingStone_3 removed, count=%d)" % (stones_grp.get_child_count() if stones_grp else 0))
 
 	var buildings := scene.get_node_or_null("Buildings")
 	var arch_count := 0
@@ -261,14 +278,28 @@ func _run() -> void:
 			check(bool(pillar.get("is_on")) and absf(spivot.rotation_degrees.x + 90.0) < 1.5 and (p_blocker_col == null or p_blocker_col.disabled),
 				"NW TopplePillar falls to -90 deg horizontal bridge & disables ChasmBlocker")
 
-	var s2_target := scene.get_node_or_null("Gameplay/SecretAreas/Secret02_HammerAndGunChasmTarget/Secret02_GunTarget") as StaticBody3D
-	var s2_chest := scene.get_node_or_null("Gameplay/SecretAreas/Secret02_HammerAndGunChasmTarget/Chest_Secret02") as StaticBody3D
-	var s2_ramp := scene.get_node_or_null("Gameplay/SecretAreas/Secret02_HammerAndGunChasmTarget/Secret02_HingedRamp") as Node3D
-	check(s2_target != null and s2_chest != null and s2_ramp != null, "Secret02 GunTarget, HingedRamp & Chest exist on East Island")
+	var s2_base := "Gameplay/SecretAreas/Secret02_HammerAndGunChasmTarget/"
+	var s2_chest := scene.get_node_or_null(s2_base + "Chest_Secret02") as StaticBody3D
+	var s2_ramp := scene.get_node_or_null(s2_base + "Secret02_HingedRamp") as Node3D
+	var s2_barrier := scene.get_node_or_null(s2_base + "Secret02_LavaChasmBarrier") as StaticBody3D
+	var s2_targets: Array[StaticBody3D] = []
+	var s2_pillars_ok := true
+	for i in range(1, 4):
+		var t := scene.get_node_or_null(s2_base + ("Secret02_GunTarget_%d" % i)) as StaticBody3D
+		var p := scene.get_node_or_null(s2_base + ("Secret02_TargetPillar_%d" % i)) as StaticBody3D
+		if p == null or not p.is_in_group("bullet_pass_through"):
+			s2_pillars_ok = false
+		if t != null:
+			s2_targets.append(t)
+	check(s2_targets.size() == 3 and s2_pillars_ok and s2_chest != null and s2_ramp != null and s2_barrier != null and s2_barrier.is_in_group("bullet_pass_through"),
+		"Secret02 has 3 lava-side GunTargets on basalt pillars, LavaChasmBarrier (bullet_pass_through), HingedRamp & Chest")
 	if s2_ramp != null:
 		var s2_blocker_col := s2_ramp.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
 		var s2_deck_col := s2_ramp.get_node_or_null("RampPivot/RampDeck/DeckCol") as CollisionShape3D
 		var s2_wedge := s2_ramp.get_node_or_null("CrackedWedge") as StaticBody3D
+		var s2_wedge_mi := s2_ramp.get_node_or_null("CrackedWedge/Mesh") as MeshInstance3D
+		var s2_wedge_h := (s2_wedge_mi.mesh.get_aabb().size.y * s2_wedge_mi.scale.y) if (s2_wedge_mi != null and s2_wedge_mi.mesh != null) else 0.0
+		check(s2_wedge_h >= 2.0, "HingedRamp CrackedWedge mesh enlarged to support raised bridge underside (h=%.2fm)" % s2_wedge_h)
 		check(absf(s2_ramp.global_position.y - 31.0) < 0.25 and float(s2_ramp.get("raised_angle_deg")) <= 25.0 and s2_blocker_col != null and not s2_blocker_col.disabled and s2_deck_col != null and s2_deck_col.disabled,
 			"Secret02_HingedRamp placed on plateau y=31.0m, raised_angle<=25 deg, active ChasmBlocker & disabled DeckCol")
 		if s2_wedge != null:
@@ -277,11 +308,46 @@ func _run() -> void:
 			await frames(40)
 			check(bool(s2_ramp.get("is_on")) and s2_blocker_col != null and s2_blocker_col.disabled and s2_deck_col != null and not s2_deck_col.disabled,
 				"Secret02_HingedRamp drops cleanly, disables ChasmBlocker & enables DeckCol")
-	if s2_target != null:
+	if s2_barrier != null:
+		var s2_hp_node := foxy.get_node_or_null("Health")
+		var hp_before_barrier := int(s2_hp_node.get("hp")) if s2_hp_node != null else 100
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(83.5, 31.1, -5.0)
+		await frames(4)
+		for _j in 25:
+			foxy.velocity = Vector3(12.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, 0.0)
+			foxy.move_and_slide()
+			await physics_frame
+		var hp_after_barrier := int(s2_hp_node.get("hp")) if s2_hp_node != null else 100
+		check(foxy.global_position.x <= 85.2 and hp_after_barrier == hp_before_barrier,
+			"Secret02_LavaChasmBarrier blocks Foxy from jumping across to lava side without burning (x=%.2f, hp=%d/%d)" % [foxy.global_position.x, hp_after_barrier, hp_before_barrier])
+	if s2_targets.size() == 3 and s2_chest != null:
 		foxy.switch_weapon(Foxy3D.WEAPON_GUN)
-		s2_target.on_tail_hit(foxy.global_position, true)
-		await frames(10)
-		check(bool(s2_target.get("is_on")) and not bool(s2_chest.get("is_locked")), "Secret02 GunTarget activates and unlocks Chest_Secret02")
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(83.0, 31.1, -5.0)
+		await frames(4)
+		var los_all := true
+		var locked_after_one := false
+		var locked_after_two := false
+		for i in s2_targets.size():
+			var t := s2_targets[i]
+			if not bool(foxy.call("_has_gun_line_of_sight", t)):
+				los_all = false
+			var dir := Vector3(t.global_position.x - foxy.global_position.x, 0.0, t.global_position.z - foxy.global_position.z).normalized()
+			foxy.spawn_gun_bullet(dir)
+			for _f in 35:
+				await physics_frame
+				if bool(t.get("is_on")):
+					break
+			if i == 0:
+				locked_after_one = bool(s2_chest.get("is_locked"))
+			elif i == 1:
+				locked_after_two = bool(s2_chest.get("is_locked"))
+		await frames(4)
+		var hit_states := s2_targets.map(func(t: StaticBody3D) -> bool: return bool(t.get("is_on")))
+		var all_hit := hit_states.all(func(v: bool) -> bool: return v)
+		check(los_all and all_hit and locked_after_one and locked_after_two and not bool(s2_chest.get("is_locked")),
+			"All 3 lava-side Secret02 GunTargets have Gun LoS from island, take real bullets & unlock Chest_Secret02 only after all 3 (los=%s, hits=%s, l1=%s, l2=%s, l3=%s)" % [str(los_all), str(hit_states), str(locked_after_one), str(locked_after_two), str(bool(s2_chest.get("is_locked")))])
 
 	var fs1 := scene.get_node_or_null("Gameplay/MainPuzzles/ForgeResStake_1") as StaticBody3D
 	var fs2 := scene.get_node_or_null("Gameplay/MainPuzzles/ForgeResStake_2") as StaticBody3D
@@ -318,7 +384,9 @@ func _run() -> void:
 	var upper_hz := scene.get_node_or_null("Gameplay/Hazards/LavaHazardZone_Upper") as Area3D
 	var flank_hz := scene.get_node_or_null("Gameplay/Hazards/LavaHazardZone_EastFlank") as Area3D
 	var meteor_hz := scene.get_node_or_null("Gameplay/Hazards/VolcanicMeteorZone") as Area3D
-	check(khe_hz != null and upper_hz != null and flank_hz != null and meteor_hz != null, "KheLoRen, Upper, EastFlank and VolcanicMeteorZone exist")
+	var river_hz := scene.get_node_or_null("Gameplay/Hazards/WaterHazardZone_SongNuiXanh") as Area3D
+	check(khe_hz != null and upper_hz != null and flank_hz != null and meteor_hz != null and river_hz != null,
+		"KheLoRen, Upper, EastFlank, VolcanicMeteorZone and WaterHazardZone_SongNuiXanh exist")
 	var lava_grp := scene.get_node_or_null("LavaRivers")
 	check(
 		lava_grp != null
@@ -331,6 +399,21 @@ func _run() -> void:
 		and lava_grp.get_node_or_null("ThacDungNham_DongNam") != null,
 		"Summit lava rivers and 3 eastern flank lava falls present"
 	)
+	var khe_drop := lava_grp.get_node_or_null("ThacDungNham_KheDrop") if lava_grp else null
+	check(
+		khe_drop != null
+		and khe_drop.get_node_or_null("Water") != null
+		and khe_drop.get_node_or_null("Pool") != null
+		and khe_drop.get_node_or_null("Splash") != null
+		and khe_drop.get_node_or_null("Mist") != null
+		and khe_drop.get("water_material_override") != null
+		and khe_drop.get("pool_material_override") != null,
+		"ThacDungNham_KheDrop uses FlowWaterfall with lava water_material_override & pool_material_override"
+	)
+	var lip_rock_y := tdata.height_at(34.5, -124.6) if tdata != null else 0.0
+	var basin_y := tdata.height_at(34.5, -122.0) if tdata != null else 999.0
+	check(lip_rock_y >= 63.2 and basin_y <= 52.0,
+		"ThacDungNham_KheDrop sits on solid cliff rock lip (lip_y=%.2f >= 63.2) above plunge basin (basin_y=%.2f <= 52.0)" % [lip_rock_y, basin_y])
 	var lr_upper := lava_grp.get_node_or_null("SongDungNham_Thuong") if lava_grp else null
 	var lr_east := lava_grp.get_node_or_null("SongDungNham_Dong") if lava_grp else null
 	var u_pts: PackedVector3Array = lr_upper.get("points") if lr_upper else PackedVector3Array()
@@ -344,7 +427,7 @@ func _run() -> void:
 		foxy.global_position = Vector3(53.0, 51.2, -96.0)
 		await frames(6)
 		check(int(health.get("hp")) == hp_alp_before and foxy.global_position.distance_to(Vector3(53.0, 51.2, -96.0)) < 1.0,
-			"AlpineExit_Terrace (Portal_Crystal2_East arrival) is safe from LavaHazardZone_Upper")
+			"AlpineExit_Terrace (Portal_Crystal2_East arrival) is safe from LavaHazardZone_Upper (hp=%d/%d, pos=%s)" % [int(health.get("hp")), hp_alp_before, str(foxy.global_position)])
 	if khe_hz != null and health != null:
 		var hp_before: int = int(health.get("hp"))
 		khe_hz.call("trigger_burn", foxy)
@@ -372,6 +455,20 @@ func _run() -> void:
 	check(portal != null and portal.global_position.y >= 74.5, "MountainBossPortal placed at Mountain Summit y>=74.5m (pos=%s)" % [str(portal.global_position) if portal else "null"])
 	var cps := scene.get_node_or_null("Gameplay/Checkpoints")
 	check(cps != null and cps.get_child_count() == 6, "All 6 Checkpoints present (got %d)" % (cps.get_child_count() if cps else 0))
+	var cp_lower := cps.get_node_or_null("Checkpoint_LowerQuarry") if cps else null
+	if river_hz != null and cp_lower != null and health != null:
+		health.set("hp", 100)
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(1.0, 13.15, 86.0)
+		await frames(6)
+		check(foxy.global_position.distance_to(Vector3(1.0, 13.15, 86.0)) < 1.0 and int(health.get("hp")) == 100,
+			"Bridge_LowerGorge above SongNuiXanh is safe from WaterHazardZone_SongNuiXanh")
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(1.0, 12.1, 92.0)
+		await frames(8)
+		var cp_lower_rp: Vector3 = cp_lower.call("get_respawn_position")
+		check(foxy.global_position.distance_to(cp_lower_rp) < 1.5,
+			"Touching SongNuiXanh water teleports Foxy to nearest checkpoint Checkpoint_LowerQuarry (pos=%s, cp=%s)" % [str(foxy.global_position), str(cp_lower_rp)])
 
 	print("\n=== TỔNG KẾT MOUNTAIN REGION: %d PASS / %d FAIL ===" % [passes, failures.size()])
 	var had_failures := not failures.is_empty()
@@ -383,4 +480,5 @@ func _run() -> void:
 	var sm := root.get_node_or_null("SaveManager")
 	if sm != null and sm.has_method("set_value"):
 		sm.call("set_value", "progress_world", "cleared_nodes", _saved_cleared_nodes)
+		sm.call("set_value", "resume", "checkpoint", _saved_resume_cp)
 	quit(1 if had_failures else 0)

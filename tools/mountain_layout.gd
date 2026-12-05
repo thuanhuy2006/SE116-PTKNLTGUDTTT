@@ -235,24 +235,23 @@ const CHASMS := []
 
 ## Sông Dung Nham khởi nguồn từ Đỉnh Lò Rèn đổ thác xuống sườn Đông ngọn núi
 const LAVA_RIVERS := [
-	["SongDungNham_KheLoRen", 30, 32, 7.8, [[45.5, -172], [45.5, -146], [45.5, -128]]],
-	["SongDungNham_Thuong", 24, 27, 11.5, [[34.5, -121.0], [34.5, -112.0], [34.5, -97.0], [42.0, -83.0], [66.0, -81.0], [90.0, -83.0]]],
+	["SongDungNham_KheLoRen", 30, 32, 7.8, [[45.5, -172], [45.5, -146], [45.0, -136.5], [41.5, -132.0], [36.5, -129.5], [34.5, -127.0], [34.5, -124.0]]],
+	["SongDungNham_Thuong", 24, 27, 11.5, [[34.5, -123.6], [34.5, -112.0], [34.5, -97.0], [42.0, -83.0], [66.0, -81.0], [90.0, -83.0]]],
 	["SongDungNham_Dong", 24, 27, 9.5, [[93.0, -128.0], [92.0, -104.0], [90.0, -83.0], [92.0, -58.0]]],
 	["SongDungNham_HaLuu", 13, 15, 11.0, [[94.0, -34.0], [94.0, -6.0], [96.0, 26.0]]],
 ]
 
 const LAVA_FALLS := [
 	["ThacDungNham_NuiLua1", Vector2(93.0, -143.5), Vector2(93.0, -128.0), 4.6, 94.2, 54.4, 3.0, true],
-	["ThacDungNham_KheDrop", Vector2(45.5, -128.0), Vector2(34.5, -120.0), 5.4, 64.4, 54.4, 2.4, false],
+	["ThacDungNham_KheDrop", Vector2(34.5, -124.0), Vector2(34.5, -122.85), 5.4, 64.4, 54.4, 1.5, false],
 	["ThacDungNham_DongNam", Vector2(92.0, -58.0), Vector2(94.0, -34.0), 7.2, 54.4, 30.4, 2.4, false],
 ]
 
 ## Chặng Parkour Đá Bazan vượt Sông Dung Nham Thượng (Tầng 5, mặt đá ở y = 55.05m)
 const LAVA_STEPPING_STONES := [
-	Vector3(39.5, 54.25, -111.5),
-	Vector3(35.5, 54.25, -112.8),
-	Vector3(31.5, 54.25, -111.4),
-	Vector3(27.5, 54.25, -112.5),
+	Vector3(38.1, 54.25, -111.5),
+	Vector3(34.6, 54.25, -112.6),
+	Vector3(31.1, 54.25, -111.6),
 ]
 
 ## Công trình kiến trúc
