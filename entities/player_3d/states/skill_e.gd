@@ -21,6 +21,8 @@ const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_ci
 @export_group("Tốc độ Animation Skill E")
 ## Tốc độ phát clip `Skill_e_sword1` (khi nhấn giữ E)
 @export var sword_skill_1_speed: float = 2.5
+## Hệ số tốc độ giai đoạn giữ E Kiếm (đạt tư thế sẵn sàng ra đòn nhanh hơn x1.5)
+@export var sword_e_hold_charge_speed_mult: float = 1.5
 ## Tốc độ phát clip `Skill_e_sword2` (khi nhả E)
 @export var sword_skill_2_speed: float = 1.8
 ## Tốc độ phát clip `Skill_e_fan` (khi cầm Quạt)
@@ -211,7 +213,7 @@ func _enter() -> void:
 	)
 
 	_clip1_len = foxy.animator.get_length(&"skill_e_1", 1.5)
-	_clip1_duration = _clip1_len / maxf(sword_skill_1_speed, 0.05)
+	_clip1_duration = _clip1_len / maxf(sword_skill_1_speed * sword_e_hold_charge_speed_mult, 0.05)
 	_clip2_len = foxy.animator.get_length(&"skill_e_2", 0.833333)
 	_clip2_duration = _clip2_len / maxf(sword_skill_2_speed, 0.05)
 
