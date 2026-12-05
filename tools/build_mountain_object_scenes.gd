@@ -16,6 +16,7 @@ const S_CRYSTAL_RECEIVER := preload("res://entities/objects/mountain/crystal_rec
 const S_RUNE_GATE := preload("res://entities/objects/mountain/mountain_rune_gate.gd")
 const S_RESONANCE_STAKE := preload("res://entities/objects/mountain/mountain_resonance_stake.gd")
 const S_HOLLOW_VINES := preload("res://entities/objects/mountain/mountain_hollow_vines.gd")
+const S_ASH_HEAP := preload("res://entities/objects/mountain/mountain_ash_heap.gd")
 const S_MINECART_PUZZLE := preload("res://entities/objects/mountain/mountain_minecart_puzzle.gd")
 const S_FORGE_LIFT := preload("res://entities/objects/mountain/mountain_forge_lift.gd")
 
@@ -326,6 +327,7 @@ func _run() -> void:
 		"mountain_slate_boulder": _bake_mountain_slate_boulder,
 		"mountain_resonance_stake": _bake_mountain_resonance_stake,
 		"mountain_hollow_vines": _bake_mountain_hollow_vines,
+		"mountain_ash_heap": _bake_mountain_ash_heap,
 		"mountain_cave_arch": _bake_mountain_cave_arch,
 		"cave_mine_timber_frame": _bake_cave_mine_timber_frame,
 		"cave_wooden_walkway": _bake_cave_wooden_walkway,
@@ -628,6 +630,19 @@ func _bake_mountain_hollow_vines() -> void:
 		_add_part(model, parts, part_name, root)
 	_add_box_col(root, "Col", Vector3(0.0, 1.9, 0.15), Vector3(3.2, 3.8, 0.5), root)
 	_save_scene(root, "mountain_hollow_vines")
+
+
+func _bake_mountain_ash_heap() -> void:
+	var parts := _load_glb_parts("mountain_ash_heap")
+	var root := StaticBody3D.new()
+	root.name = "MountainAshHeap"
+	root.set_script(S_ASH_HEAP)
+	var model := _add_model_root(root)
+	for part_name in ["Mound", "Charcoal", "Embers", "Rocks"]:
+		_add_part(model, parts, part_name, root)
+	# Rocks là đá thấp, đi qua được → không có va chạm riêng
+	_add_cyl_col(root, "Col", Vector3(0.0, 1.3, 0.0), 1.9, 2.6, root)
+	_save_scene(root, "mountain_ash_heap")
 
 
 func _bake_mountain_cave_arch() -> void:

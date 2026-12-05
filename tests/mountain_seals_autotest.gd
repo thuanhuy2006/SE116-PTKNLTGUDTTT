@@ -6,6 +6,7 @@ extends SceneTree
 const STAKE_SCENE := "res://entities/objects/mountain/mountain_resonance_stake.tscn"
 const FAKE_PLAYER := "res://tests/mountain_seal_fake_player.gd"
 const VINES_SCENE := "res://entities/objects/mountain/mountain_hollow_vines.tscn"
+const ASH_SCENE := "res://entities/objects/mountain/mountain_ash_heap.tscn"
 const GROUPS := ["stake", "covers"]
 var _cleared_count := 0
 
@@ -193,3 +194,67 @@ func _group_covers() -> void:
 		check(not v.is_on, "t_vines_wrong: %s không chém được" % w)
 		(d["holder"] as Node).queue_free()
 		await frames(2)
+
+	# --- Đống tro núi lửa (Quạt) ---
+	await _group_ash()
+
+
+## Xóa dấu "đã gỡ che" trong SaveManager (khóa theo đường dẫn node nên dễ dính giữa các ca).
+func _clear_cleared_marks() -> void:
+	var sm := root.get_node_or_null("SaveManager")
+	if sm != null and sm.has_method("set_value"):
+		sm.call("set_value", "progress_world", "cleared_nodes", [])
+
+
+func _make_ash(weapon: StringName, tag: String) -> Dictionary:
+	_clear_cleared_marks()
+	var holder := Node3D.new()
+	holder.name = "AshHolder_%s" % tag
+	root.add_child(holder)
+	var player := (load(FAKE_PLAYER) as GDScript).new() as CharacterBody3D
+	player.set("current_weapon", weapon)
+	holder.add_child(player)
+	var a := (load(ASH_SCENE) as PackedScene).instantiate() as StaticBody3D
+	holder.add_child(a)
+	_cleared_count = 0
+	a.connect("cleared", func() -> void: _cleared_count += 1)
+	return {"holder": holder, "ash": a}
+
+
+func _group_ash() -> void:
+	var d := _make_ash(&"Fan", "wind")
+	await frames(2)
+	var a: StaticBody3D = d["ash"]
+	check(a.is_in_group("wind_pushable") and a.is_in_group("no_gun_auto_aim"), "t_ash_wind: đủ group")
+	a.apply_wind_impulse(Vector3(3, 0, 0))
+	check(a.is_on, "t_ash_wind: gió → is_on")
+	check((a.get_node("Col") as CollisionShape3D).disabled, "t_ash_wind: tắt va chạm")
+	check(not a.can_highlight(), "t_ash_wind: hết sáng viền")
+	await frames(60)
+	check((a.get_node("Model/Rocks") as Node3D).visible, "t_ash_wind: Rocks vẫn còn")
+	check(not (a.get_node("Model/Embers") as Node3D).visible, "t_ash_wind: Embers ẩn sau 1 s")
+	check(_cleared_count == 1, "t_ash_wind: cleared đúng 1 lần")
+	a.apply_wind_impulse(Vector3(3, 0, 0))
+	check(_cleared_count == 1, "t_ash_wind: thổi tiếp không phát lại")
+	(d["holder"] as Node).queue_free()
+	await frames(2)
+
+	d = _make_ash(&"Fan", "hit")
+	await frames(2)
+	a = d["ash"]
+	a.on_tail_hit(Vector3.ZERO, false)
+	check(a.is_on, "t_ash_fan_hit: Quạt đánh → is_on")
+	(d["holder"] as Node).queue_free()
+	await frames(2)
+
+	for w: StringName in [&"Hammer", &"Sword", &"Gun"]:
+		d = _make_ash(w, "wrong_%s" % w)
+		await frames(2)
+		a = d["ash"]
+		a.on_tail_hit(Vector3.ZERO, false)
+		if a.has_method("on_hammer_wave_hit"):
+			a.call("on_hammer_wave_hit", a.global_position, &"hammer_hold")
+		check(not a.is_on, "t_ash_wrong: %s không phá được" % w)
+		(d["holder"] as Node).queue_free()
+		await frames(2)
+	_clear_cleared_marks()
