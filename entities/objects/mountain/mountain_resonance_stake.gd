@@ -1,18 +1,22 @@
 class_name MountainResonanceStake
 extends StaticBody3D
 
-## Cọc Cộng Hưởng Búa (Resonance Anvil Stake) — kích hoạt bởi đòn Búa thường,
-## Búa tụ lực (Hold AOE) hoặc Skill E chuỗi nổ 10m (HammerShockwaveChain).
+## Cọc Cộng Hưởng Búa (Resonance Anvil Stake) — kích hoạt bởi đòn Búa thường
+## hoặc Búa tụ lực (Hold AOE). Có thể bị vật che (`cover_source`) chặn tới khi gỡ.
 ## Khi có `latch_partners`, toàn bộ cụm cọc phải sáng cùng lúc trong thời gian `reset_time`
 ## để khóa vĩnh viễn (`is_latched = true`) và mở cổng/rương.
 
 signal activated
 signal deactivated
+## Phát đúng 1 lần khi cọc khóa vĩnh viễn.
+signal latched
 
 @export var required_weapon: StringName = &"Hammer"
 @export var reset_time: float = 6.0
 @export var latch_partners: Array[NodePath] = []
-@export var hint_text: String = "Cọc Cộng Hưởng – dùng Búa tụ lực [Giữ] hoặc Skill [E] để kích hoạt đồng loạt!"
+## Node vật che có `is_on` (true = đã gỡ) và `blocked_hint`.
+@export var cover_source: NodePath
+@export var hint_text: String = "Cọc Cộng Hưởng – đập Búa vào từng cọc (sáng 6 giây) hoặc giữ chuột tụ lực đập trúng cả 3!"
 
 var is_on: bool = false
 var is_latched: bool = false
@@ -59,17 +63,27 @@ func _process(delta: float) -> void:
 
 
 func can_highlight() -> bool:
-	return not is_latched
+	return not is_latched and not is_covered()
 
 
-func on_hammer_wave_hit(_from: Vector3, _source_kind: StringName) -> void:
-	if is_latched:
+func is_covered() -> bool:
+	if cover_source.is_empty():
+		return false
+	var c := get_node_or_null(cover_source)
+	return c != null and not bool(c.get("is_on"))
+
+
+func on_hammer_wave_hit(_from: Vector3, source_kind: StringName) -> void:
+	if is_latched or source_kind == &"hammer_skill_e" or is_covered():
 		return
 	_activate()
 
 
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if is_latched:
+		return
+	if is_covered():
+		_show_cover_hint()
 		return
 	var p := _find_player()
 	if p == null or p.get("current_weapon") != required_weapon:
@@ -125,6 +139,7 @@ func latch_permanent() -> void:
 	_timer = 0.0
 	remove_from_group("tail_hittable")
 	_apply_latched_visuals(false)
+	latched.emit()
 	var sm := get_node_or_null("/root/SaveManager")
 	if sm != null and sm.has_method("mark_cleared"):
 		sm.call("mark_cleared", self)
@@ -160,6 +175,16 @@ func _set_plunge_and_glow(target_y: float, alb: Color, emi: Color, emi_e: float,
 		else:
 			var tw := create_tween()
 			tw.tween_property(n, "position:y", target_y, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _show_cover_hint() -> void:
+	if _hint_cd > 0.0:
+		return
+	_hint_cd = 2.2
+	var c := get_node_or_null(cover_source)
+	var txt := str(c.get("blocked_hint")) if c != null else ""
+	if txt != "" and is_inside_tree() and get_tree() != null:
+		get_tree().call_group("hud", "flash_message", txt, 2.2)
 
 
 func _shake_wrong() -> void:
