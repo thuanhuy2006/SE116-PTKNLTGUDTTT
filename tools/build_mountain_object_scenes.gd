@@ -17,6 +17,7 @@ const S_RUNE_GATE := preload("res://entities/objects/mountain/mountain_rune_gate
 const S_RESONANCE_STAKE := preload("res://entities/objects/mountain/mountain_resonance_stake.gd")
 const S_HOLLOW_VINES := preload("res://entities/objects/mountain/mountain_hollow_vines.gd")
 const S_ASH_HEAP := preload("res://entities/objects/mountain/mountain_ash_heap.gd")
+const S_CHAIN_BELL := preload("res://entities/objects/mountain/mountain_chain_bell.gd")
 const S_MINECART_PUZZLE := preload("res://entities/objects/mountain/mountain_minecart_puzzle.gd")
 const S_FORGE_LIFT := preload("res://entities/objects/mountain/mountain_forge_lift.gd")
 
@@ -328,6 +329,7 @@ func _run() -> void:
 		"mountain_resonance_stake": _bake_mountain_resonance_stake,
 		"mountain_hollow_vines": _bake_mountain_hollow_vines,
 		"mountain_ash_heap": _bake_mountain_ash_heap,
+		"mountain_chain_bell": _bake_mountain_chain_bell,
 		"mountain_cave_arch": _bake_mountain_cave_arch,
 		"cave_mine_timber_frame": _bake_cave_mine_timber_frame,
 		"cave_wooden_walkway": _bake_cave_wooden_walkway,
@@ -643,6 +645,42 @@ func _bake_mountain_ash_heap() -> void:
 	# Rocks là đá thấp, đi qua được → không có va chạm riêng
 	_add_cyl_col(root, "Col", Vector3(0.0, 1.3, 0.0), 1.9, 2.6, root)
 	_save_scene(root, "mountain_ash_heap")
+
+
+func _bake_mountain_chain_bell() -> void:
+	var parts := _load_glb_parts("mountain_chain_bell")
+	var root := StaticBody3D.new()
+	root.name = "MountainChainBell"
+	root.set_script(S_CHAIN_BELL)
+	var model := _add_model_root(root)
+	# Pulley / Pulley2 có gốc ngay tâm trục (quay quanh Z cục bộ) → thêm thẳng.
+	# Target có gốc ở (0,0,0) → bọc trong TargetPivot đặt ở chân bia để ngả quanh mép dưới.
+	for part_name in ["Gantry", "Pulley", "Pulley2", "Bell", "BellChain", "WeightChain", "Counterweight", "ChainLock"]:
+		_add_part(model, parts, part_name, root)
+	var pivot := Node3D.new()
+	pivot.name = "TargetPivot"
+	pivot.position = Vector3(2.0, 2.85, 0.0)
+	model.add_child(pivot)
+	pivot.owner = root
+	var target := MeshInstance3D.new()
+	target.name = "Target"
+	target.mesh = parts["Target"]["mesh"]
+	target.transform = Transform3D(parts["Target"]["xform"].basis, parts["Target"]["xform"].origin - pivot.position)
+	pivot.add_child(target)
+	target.owner = root
+	_add_box_col(root, "PostColL", Vector3(2.0, 2.5, 0.0), Vector3(0.95, 5.0, 0.95), root)
+	_add_box_col(root, "PostColR", Vector3(-2.0, 2.5, 0.0), Vector3(0.95, 5.0, 0.95), root)
+	_add_cyl_col(root, "BellCol", Vector3(0.0, 1.22, 0.0), 1.05, 2.45, root)
+	# Hộp trúng đạn đặt dưới bia theo phương đứng, ở mặt trước trụ mang bia (sau PI: x = -2.0)
+	var tb := StaticBody3D.new()
+	tb.name = "TargetBody"
+	tb.set_script(S_HIT_PART)
+	tb.set("part_id", &"target")
+	tb.position = Vector3(-2.0, 1.0, 0.55)
+	root.add_child(tb)
+	tb.owner = root
+	_add_box_col(tb, "Col", Vector3(0.0, 1.0, 0.0), Vector3(0.9, 4.2, 0.9), root)
+	_save_scene(root, "mountain_chain_bell")
 
 
 func _bake_mountain_cave_arch() -> void:

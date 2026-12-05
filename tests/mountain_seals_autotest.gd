@@ -6,6 +6,7 @@ extends SceneTree
 const STAKE_SCENE := "res://entities/objects/mountain/mountain_resonance_stake.tscn"
 const FAKE_PLAYER := "res://tests/mountain_seal_fake_player.gd"
 const VINES_SCENE := "res://entities/objects/mountain/mountain_hollow_vines.tscn"
+const BELL_SCENE := "res://entities/objects/mountain/mountain_chain_bell.tscn"
 const ASH_SCENE := "res://entities/objects/mountain/mountain_ash_heap.tscn"
 const GROUPS := ["stake", "covers"]
 var _cleared_count := 0
@@ -198,6 +199,9 @@ func _group_covers() -> void:
 	# --- Đống tro núi lửa (Quạt) ---
 	await _group_ash()
 
+	# --- Giá chuông xích (Súng) ---
+	await _group_bell()
+
 
 ## Xóa dấu "đã gỡ che" trong SaveManager (khóa theo đường dẫn node nên dễ dính giữa các ca).
 func _clear_cleared_marks() -> void:
@@ -257,4 +261,64 @@ func _group_ash() -> void:
 		check(not a.is_on, "t_ash_wrong: %s không phá được" % w)
 		(d["holder"] as Node).queue_free()
 		await frames(2)
+	_clear_cleared_marks()
+
+
+func _make_bell(weapon: StringName, tag: String) -> Dictionary:
+	_clear_cleared_marks()
+	var holder := Node3D.new()
+	holder.name = "BellHolder_%s" % tag
+	root.add_child(holder)
+	var player := (load(FAKE_PLAYER) as GDScript).new() as CharacterBody3D
+	player.set("current_weapon", weapon)
+	holder.add_child(player)
+	var b := (load(BELL_SCENE) as PackedScene).instantiate() as StaticBody3D
+	holder.add_child(b)
+	_cleared_count = 0
+	b.connect("cleared", func() -> void: _cleared_count += 1)
+	return {"holder": holder, "bell": b}
+
+
+func _group_bell() -> void:
+	var d := _make_bell(&"Gun", "gun")
+	await frames(2)
+	var b: StaticBody3D = d["bell"]
+	var tb := b.get_node("TargetBody") as StaticBody3D
+	var bell_y0: float = (b.get_node("Model/Bell") as Node3D).position.y
+	check(b.can_highlight(), "t_bell_gun: còn sáng viền")
+	tb.on_tail_hit(Vector3.ZERO, false)
+	check(b.is_on, "t_bell_gun: Súng bắn bia → is_on")
+	check(not b.can_highlight(), "t_bell_gun: hết sáng viền")
+	await frames(90)
+	var rise: float = (b.get_node("Model/Bell") as Node3D).position.y - bell_y0
+	check(rise >= 2.4, "t_bell_gun: chuông nâng >= 2.4 m (được %.2f)" % rise)
+	check((b.get_node("BellCol") as CollisionShape3D).disabled, "t_bell_gun: tắt va chạm chuông")
+	check(not (b.get_node("Model/ChainLock") as Node3D).visible, "t_bell_gun: khóa xích vỡ")
+	check(not (b.get_node("PostColL") as CollisionShape3D).disabled and not (b.get_node("PostColR") as CollisionShape3D).disabled, "t_bell_gun: giữ va chạm 2 trụ")
+	check(_cleared_count == 1, "t_bell_gun: cleared đúng 1 lần (có %d)" % _cleared_count)
+	tb.on_tail_hit(Vector3.ZERO, false)
+	check(_cleared_count == 1, "t_bell_gun: bắn tiếp không phát lại")
+	(d["holder"] as Node).queue_free()
+	await frames(2)
+
+	for w: StringName in [&"Sword", &"Hammer"]:
+		d = _make_bell(w, "wrong_%s" % w)
+		await frames(2)
+		b = d["bell"]
+		(b.get_node("TargetBody") as StaticBody3D).on_tail_hit(Vector3.ZERO, false)
+		check(not b.is_on, "t_bell_wrong: %s không phá được" % w)
+		(d["holder"] as Node).queue_free()
+		await frames(2)
+
+	d = _make_bell(&"Gun", "height")
+	await frames(2)
+	b = d["bell"]
+	tb = b.get_node("TargetBody") as StaticBody3D
+	var dy: float = tb.global_position.y - b.global_position.y
+	check(dy >= 0.5 and dy <= 1.5, "t_bell_target_height: TargetBody cách gốc %.2f m" % dy)
+	var cs := tb.get_node("Col") as CollisionShape3D
+	var top: float = tb.global_position.y + cs.position.y + (cs.shape as BoxShape3D).size.y * 0.5
+	check(top - b.global_position.y >= 4.0, "t_bell_target_height: hộp phủ tới %.2f m" % (top - b.global_position.y))
+	(d["holder"] as Node).queue_free()
+	await frames(2)
 	_clear_cleared_marks()
