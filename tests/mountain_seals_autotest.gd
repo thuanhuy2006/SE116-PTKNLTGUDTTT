@@ -5,7 +5,9 @@ extends SceneTree
 
 const STAKE_SCENE := "res://entities/objects/mountain/mountain_resonance_stake.tscn"
 const FAKE_PLAYER := "res://tests/mountain_seal_fake_player.gd"
-const GROUPS := ["stake"]
+const VINES_SCENE := "res://entities/objects/mountain/mountain_hollow_vines.tscn"
+const GROUPS := ["stake", "covers"]
+var _cleared_count := 0
 
 var passes := 0
 var failures: Array[String] = []
@@ -40,6 +42,8 @@ func _run() -> void:
 	var want: Array = GROUPS if args.is_empty() or args.has("all") else args
 	if want.has("stake"):
 		await _group_stake()
+	if want.has("covers"):
+		await _group_covers()
 	var sm := root.get_node_or_null("SaveManager")
 	if sm != null and sm.has_method("set_value"):
 		sm.call("set_value", "progress_world", "cleared_nodes", _saved_cleared)
@@ -141,3 +145,51 @@ func _group_stake() -> void:
 	check(st[0].is_latched and st[1].is_latched and st[2].is_latched, "t_stake_cover: gỡ che → cả 3 khóa")
 	(d["holder"] as Node).queue_free()
 	await frames(2)
+
+
+## Dựng 1 màn dây leo + Foxy giả (cầm `weapon`).
+func _make_vines(weapon: StringName) -> Dictionary:
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var player := (load(FAKE_PLAYER) as GDScript).new() as CharacterBody3D
+	player.set("current_weapon", weapon)
+	holder.add_child(player)
+	var v := (load(VINES_SCENE) as PackedScene).instantiate() as StaticBody3D
+	holder.add_child(v)
+	_cleared_count = 0
+	v.connect("cleared", func() -> void: _cleared_count += 1)
+	return {"holder": holder, "vines": v}
+
+
+func _group_covers() -> void:
+	print("=== covers ===")
+	# t_vines_sword
+	var d := _make_vines(&"Sword")
+	await frames(2)
+	var v: StaticBody3D = d["vines"]
+	v.on_tail_hit(Vector3.ZERO, false)
+	check(not v.is_on, "t_vines_one_hit: 1 nhát Kiếm chưa đứt")
+	check(v.can_highlight(), "t_vines_one_hit: còn sáng viền")
+	v.on_tail_hit(Vector3.ZERO, false)
+	check(v.is_on, "t_vines_sword: 2 nhát Kiếm → is_on")
+	check((v.get_node("Col") as CollisionShape3D).disabled, "t_vines_sword: tắt va chạm")
+	check(not v.can_highlight(), "t_vines_sword: hết sáng viền")
+	await frames(60)
+	check(not (v.get_node("Model/Curtain") as Node3D).visible, "t_vines_sword: Curtain ẩn sau 1 s")
+	check(not (v.get_node("Model/Blooms") as Node3D).visible, "t_vines_sword: Blooms ẩn sau 1 s")
+	check(_cleared_count == 1, "t_vines_sword: cleared đúng 1 lần (có %d)" % _cleared_count)
+	v.on_tail_hit(Vector3.ZERO, false)
+	check(_cleared_count == 1, "t_vines_sword: chém tiếp không phát lại")
+	(d["holder"] as Node).queue_free()
+	await frames(2)
+
+	# t_vines_wrong
+	for w: StringName in [&"Hammer", &"Fan", &"Gun"]:
+		d = _make_vines(w)
+		await frames(2)
+		v = d["vines"]
+		for i in 3:
+			v.on_tail_hit(Vector3.ZERO, false)
+		check(not v.is_on, "t_vines_wrong: %s không chém được" % w)
+		(d["holder"] as Node).queue_free()
+		await frames(2)

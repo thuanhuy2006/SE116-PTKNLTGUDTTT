@@ -15,6 +15,7 @@ const S_CRYSTAL_REFLECTOR := preload("res://entities/objects/mountain/crystal_re
 const S_CRYSTAL_RECEIVER := preload("res://entities/objects/mountain/crystal_receiver_pedestal.gd")
 const S_RUNE_GATE := preload("res://entities/objects/mountain/mountain_rune_gate.gd")
 const S_RESONANCE_STAKE := preload("res://entities/objects/mountain/mountain_resonance_stake.gd")
+const S_HOLLOW_VINES := preload("res://entities/objects/mountain/mountain_hollow_vines.gd")
 const S_MINECART_PUZZLE := preload("res://entities/objects/mountain/mountain_minecart_puzzle.gd")
 const S_FORGE_LIFT := preload("res://entities/objects/mountain/mountain_forge_lift.gd")
 
@@ -324,6 +325,7 @@ func _run() -> void:
 		"mountain_mining_scaffold": _bake_mountain_mining_scaffold,
 		"mountain_slate_boulder": _bake_mountain_slate_boulder,
 		"mountain_resonance_stake": _bake_mountain_resonance_stake,
+		"mountain_hollow_vines": _bake_mountain_hollow_vines,
 		"mountain_cave_arch": _bake_mountain_cave_arch,
 		"cave_mine_timber_frame": _bake_cave_mine_timber_frame,
 		"cave_wooden_walkway": _bake_cave_wooden_walkway,
@@ -615,6 +617,18 @@ func _bake_mountain_resonance_stake() -> void:
 	root.add_child(light)
 	light.owner = root
 	_save_scene(root, "mountain_resonance_stake")
+
+func _bake_mountain_hollow_vines() -> void:
+	var parts := _load_glb_parts("mountain_hollow_vines")
+	var root := StaticBody3D.new()
+	root.name = "MountainHollowVines"
+	root.set_script(S_HOLLOW_VINES)
+	var model := _add_model_root(root)
+	for part_name in ["Crown", "Curtain", "Blooms"]:
+		_add_part(model, parts, part_name, root)
+	_add_box_col(root, "Col", Vector3(0.0, 1.9, 0.15), Vector3(3.2, 3.8, 0.5), root)
+	_save_scene(root, "mountain_hollow_vines")
+
 
 func _bake_mountain_cave_arch() -> void:
 	var m := _load_glb_meshes("mountain_cave_arch")
