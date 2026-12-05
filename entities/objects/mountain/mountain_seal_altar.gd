@@ -73,6 +73,8 @@ func set_seal_lit(index: int, instant: bool) -> void:
 
 ## Xích đứt: ẩn xích + tinh thể giam + chùm hạt tím, vòng phong ấn tắt sáng.
 func break_chains(instant: bool) -> void:
+	if _chains_broken:
+		return
 	_chains_broken = true
 	for i in 3:
 		var chain := get_node_or_null("Model/Chain_%d" % (i + 1)) as Node3D
@@ -96,12 +98,17 @@ func break_chains(instant: bool) -> void:
 ## Thả bóng tối boss: bay lên 6 m rồi lao tới `fly_to` (toạ độ thế giới), thu nhỏ rồi ẩn.
 ## Coroutine – dùng `await`. `instant` = ẩn boss ngay.
 func release_boss(fly_to: Vector3, instant: bool) -> void:
-	boss_released = true
 	var boss := get_node_or_null("Boss") as Node3D
+	if boss_released:
+		# Đã thả rồi: không chạy tween lần nữa, nhưng lệnh instant vẫn ép ẩn boss
+		if instant and boss != null:
+			_hide_boss(boss)
+		return
+	boss_released = true
 	if boss == null:
 		return
 	if instant or not is_inside_tree():
-		boss.visible = false
+		_hide_boss(boss)
 		return
 	if boss.has_method("set_flying"):
 		boss.call("set_flying", true)
@@ -112,7 +119,15 @@ func release_boss(fly_to: Vector3, instant: bool) -> void:
 	dash.tween_property(boss, "position", to_local(fly_to), DASH_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	dash.tween_property(boss, "scale", Vector3.ONE * DASH_SCALE, DASH_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await dash.finished
+	_hide_boss(boss)
+
+
+## Ẩn boss và dừng vỗ cánh / _process của nó.
+func _hide_boss(boss: Node3D) -> void:
 	boss.visible = false
+	if boss.has_method("set_flying"):
+		boss.call("set_flying", false)
+	boss.set_process(false)
 
 
 ## Nhân bản material của mesh để đổi emission không ảnh hưởng resource dùng chung.

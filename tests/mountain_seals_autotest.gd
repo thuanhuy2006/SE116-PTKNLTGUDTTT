@@ -49,6 +49,7 @@ func _run() -> void:
 		await _group_covers()
 	if want.has("altar"):
 		await _group_altar()
+		await _group_altar_repeat()
 	var sm := root.get_node_or_null("SaveManager")
 	if sm != null and sm.has_method("set_value"):
 		sm.call("set_value", "progress_world", "cleared_nodes", _saved_cleared)
@@ -362,4 +363,29 @@ func _group_altar() -> void:
 	paused = false
 	check(not (b.get_node("Boss") as Node3D).visible and b.boss_released, "t_altar_pause: release_boss hoàn tất khi cây pause")
 	b.queue_free()
+	await frames(2)
+
+
+func _group_altar_repeat() -> void:
+	var a := (load(ALTAR_SCENE) as PackedScene).instantiate() as StaticBody3D
+	root.add_child(a)
+	await frames(2)
+	a.set_seal_lit(1, true)
+	a.set_seal_lit(1, false)
+	check(a.lit_count() == 1, "t_altar_repeat: set_seal_lit cùng index 2 lần vẫn 1")
+	a.break_chains(true)
+	a.break_chains(false)
+	var bursts := 0
+	for c in a.get_children():
+		if c is CPUParticles3D and (c as CPUParticles3D).one_shot:
+			bursts += 1
+	check(bursts == 0, "t_altar_repeat: break_chains lần 2 không nổ hạt")
+	await a.release_boss(Vector3(0, 30, -40), true)
+	var boss := a.get_node("Boss") as Node3D
+	check(not boss.visible and a.boss_released, "t_altar_repeat: instant ẩn boss")
+	var t0 := Time.get_ticks_msec()
+	await a.release_boss(Vector3(0, 30, -40), false)
+	check(Time.get_ticks_msec() - t0 < 500, "t_altar_repeat: release lần 2 trả về ngay")
+	check(not boss.visible and not boss.is_processing(), "t_altar_repeat: boss ẩn, ngừng _process")
+	a.queue_free()
 	await frames(2)
