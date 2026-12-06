@@ -1,55 +1,48 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/components/labeled_slider.gd" id="1_slider"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="2_body_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_semibold.ttf" id="3_val_font"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_track"]
 content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
-bg_color = Color(0.06, 0.09, 0.07, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.91, 0.75, 0.48, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
+bg_color = Color(0.082, 0.047, 0.067, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.84, 0.66, 0.34, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_grabber"]
 content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
-bg_color = Color(0.95, 0.65, 0.26, 1)
+bg_color = Color(0.88, 0.68, 0.28, 1)
 border_color = Color(1, 1, 1, 0)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_grabber_highlight"]
 content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
-bg_color = Color(1, 0.75, 0.37, 1)
+bg_color = Color(1, 0.86, 0.38, 1)
 border_color = Color(1, 1, 1, 0)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="LabeledSlider" type="VBoxContainer"]
 theme_override_constants/separation = 6
@@ -62,22 +55,24 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Head"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("2_body_font")
+theme_override_font_sizes/font_size = 19
 text = "Nhãn"
 
 [node name="Value" type="Label" parent="Head"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.65, 0.26, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.98, 0.85, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("3_val_font")
+theme_override_font_sizes/font_size = 19
 text = "0%"
 
 [node name="Slider" type="HSlider" parent="."]
-custom_minimum_size = Vector2(460, 26)
+custom_minimum_size = Vector2(460, 24)
 layout_mode = 2
 max_value = 100.0
 step = 1.0

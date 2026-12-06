@@ -16,16 +16,19 @@ const EndlessEntryOverlayScript := preload("res://ui/title/endless_entry_overlay
 const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dựng – run đã được lưu."
 
 @onready var menu: TitleMenu = $TitleMenu
+@onready var hover_pointer: TextureRect = %HoverPointer
 @onready var options_screen: OptionsScreen = %OptionsScreen
 @onready var confirm_overlay: ConfirmOverlay = %ConfirmOverlay
 @onready var endless_overlay: EndlessEntryOverlayScript = %EndlessEntryOverlay
+
+var _hovered_button: TexturedActionButton = null
 
 
 func _ready() -> void:
 	menu.get_button(&"NewGameButton").pressed.connect(_on_new_game)
 	menu.get_button(&"ContinueButton").pressed.connect(GameManager.continue_game)
 	menu.get_button(&"EndlessModeButton").pressed.connect(open_endless)
-	menu.get_button(&"SettingsButton").pressed.connect(options_screen.open)
+	menu.get_button(&"SettingsButton").pressed.connect(_on_open_options)
 	menu.get_button(&"ExitButton").pressed.connect(GameManager.quit_game)
 	options_screen.closed.connect(_focus_settings)
 	confirm_overlay.confirm_button.pressed.connect(GameManager.new_game)
@@ -41,14 +44,49 @@ func _ready() -> void:
 	var first := continue_button if not continue_button.disabled else menu.get_button(&"NewGameButton")
 	first.grab_focus.call_deferred()
 
+	for btn_name: StringName in [&"NewGameButton", &"ContinueButton", &"EndlessModeButton", &"SettingsButton", &"ExitButton"]:
+		var btn := menu.get_button(btn_name)
+		if btn != null:
+			btn.mouse_entered.connect(_on_menu_button_hovered.bind(btn))
+			btn.mouse_exited.connect(_on_menu_button_unhovered.bind(btn))
+
+
+func _on_menu_button_hovered(btn: TexturedActionButton) -> void:
+	if btn == null or btn.disabled:
+		return
+	_hovered_button = btn
+	_position_hover_pointer(btn)
+	hover_pointer.show()
+
+
+func _on_menu_button_unhovered(btn: TexturedActionButton) -> void:
+	if _hovered_button == btn:
+		_hovered_button = null
+		hover_pointer.hide()
+
+
+func _position_hover_pointer(btn: TexturedActionButton) -> void:
+	var btn_rect := btn.get_global_rect()
+	var ptr_size := hover_pointer.size
+	hover_pointer.global_position = Vector2(
+		btn_rect.position.x - ptr_size.x - 10.0,
+		btn_rect.position.y + (btn_rect.size.y - ptr_size.y) * 0.5 - 1.0
+	)
+
 
 ## Chơi mới: hỏi xác nhận khi đã có tiến trình, ngược lại bắt đầu ngay.
 func _on_new_game() -> void:
+	hover_pointer.hide()
 	if GameManager.has_progress():
 		confirm_overlay.show()
 		confirm_overlay.cancel_button.grab_focus()
 	else:
 		GameManager.new_game()
+
+
+func _on_open_options() -> void:
+	hover_pointer.hide()
+	options_screen.open()
 
 
 ## Đóng hộp xác nhận và trả focus về Chơi mới.
@@ -66,6 +104,7 @@ func _focus_settings() -> void:
 
 ## Mở bảng Chế độ Vô Tận với Kỷ lục cá nhân và trạng thái run đang lưu.
 func open_endless() -> void:
+	hover_pointer.hide()
 	_refresh_endless()
 	endless_overlay.confirm_box.hide()
 	endless_overlay.show()

@@ -3,6 +3,13 @@
 [ext_resource type="Script" path="res://ui/title/title_menu.gd" id="1_menu"]
 [ext_resource type="PackedScene" path="res://ui/components/primary_action_button.tscn" id="2_primary"]
 [ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="3_secondary"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="4_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_normal.png" id="5_tex_normal"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_hover.png" id="6_tex_hover"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_pressed.png" id="7_tex_pressed"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_disabled.png" id="8_tex_disabled"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
 [node name="TitleMenu" type="Control"]
 layout_mode = 3
@@ -17,45 +24,130 @@ script = ExtResource("1_menu")
 [node name="ButtonColumn" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
+anchors_preset = 6
+anchor_left = 1.0
 anchor_top = 0.5
-anchor_right = 0.5
+anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -60.0
-offset_right = 150.0
-offset_bottom = 302.0
+offset_left = -388.0
+offset_top = -36.0
+offset_right = -48.0
+offset_bottom = 254.0
 grow_horizontal = 1
 grow_vertical = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="NewGameButton" parent="ButtonColumn" instance=ExtResource("2_primary")]
-custom_minimum_size = Vector2(300, 58)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+size_flags_horizontal = 8
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "Chơi mới"
+alignment = 2
+clip_text = false
+texture_normal = ExtResource("5_tex_normal")
+texture_hover = ExtResource("6_tex_hover")
+texture_pressed = ExtResource("7_tex_pressed")
+texture_disabled = ExtResource("8_tex_disabled")
 
 [node name="ContinueButton" parent="ButtonColumn" instance=ExtResource("3_secondary")]
-custom_minimum_size = Vector2(300, 58)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+size_flags_horizontal = 8
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "Tiếp tục"
+alignment = 2
+clip_text = false
+texture_normal = ExtResource("5_tex_normal")
+texture_hover = ExtResource("6_tex_hover")
+texture_pressed = ExtResource("7_tex_pressed")
+texture_disabled = ExtResource("8_tex_disabled")
 
 [node name="EndlessModeButton" parent="ButtonColumn" instance=ExtResource("3_secondary")]
-custom_minimum_size = Vector2(300, 58)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+size_flags_horizontal = 8
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "Chế độ Vô Tận"
+alignment = 2
+clip_text = false
+texture_normal = ExtResource("5_tex_normal")
+texture_hover = ExtResource("6_tex_hover")
+texture_pressed = ExtResource("7_tex_pressed")
+texture_disabled = ExtResource("8_tex_disabled")
 
 [node name="SettingsButton" parent="ButtonColumn" instance=ExtResource("3_secondary")]
-custom_minimum_size = Vector2(300, 58)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+size_flags_horizontal = 8
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "Cài đặt"
+alignment = 2
+clip_text = false
+texture_normal = ExtResource("5_tex_normal")
+texture_hover = ExtResource("6_tex_hover")
+texture_pressed = ExtResource("7_tex_pressed")
+texture_disabled = ExtResource("8_tex_disabled")
 
 [node name="ExitButton" parent="ButtonColumn" instance=ExtResource("3_secondary")]
-custom_minimum_size = Vector2(300, 58)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+size_flags_horizontal = 8
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "Thoát"
+alignment = 2
+clip_text = false
+texture_normal = ExtResource("5_tex_normal")
+texture_hover = ExtResource("6_tex_hover")
+texture_pressed = ExtResource("7_tex_pressed")
+texture_disabled = ExtResource("8_tex_disabled")

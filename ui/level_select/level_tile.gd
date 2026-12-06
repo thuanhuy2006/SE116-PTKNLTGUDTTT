@@ -11,17 +11,26 @@ extends Button
 ## Chỉ số màn trên bản đồ; host gán khi dựng ô.
 @export var level_index: int = 0
 
-## Màu chữ của ô đã mở khóa.
-@export var color_unlocked: Color = Color(0.17, 0.11, 0.08)
+## Màu chữ tên màn của ô đã mở khóa.
+@export var color_unlocked: Color = Color(1.0, 0.99, 0.96)
+
+## Màu chữ mã số màn của ô đã mở khóa.
+@export var color_code_unlocked: Color = Color(1.0, 0.94, 0.77)
 
 ## Màu chữ của ô còn khóa.
-@export var color_locked: Color = Color(0.7, 0.68, 0.65)
+@export var color_locked: Color = Color(0.60, 0.56, 0.53)
 
 ## Màu chữ trạng thái "Bị chiếm".
-@export var color_occupied: Color = Color(0.45, 0.12, 0.3)
+@export var color_occupied: Color = Color(1.0, 0.94, 0.92)
 
 ## Màu chữ trạng thái "Đã hồi sinh".
-@export var color_resurrected: Color = Color(0.12, 0.38, 0.2)
+@export var color_resurrected: Color = Color(0.91, 1.0, 0.95)
+
+## Khung nhãn trạng thái "Bị chiếm".
+@export var style_occupied: StyleBox
+
+## Khung nhãn trạng thái "Đã hồi sinh".
+@export var style_resurrected: StyleBox
 
 const LOCKED_TEXT := "Chưa mở khóa"
 const OCCUPIED_TEXT := "Bị chiếm"
@@ -35,6 +44,7 @@ var _level_name := ""
 var _unlocked := true
 var _completed := false
 
+@onready var _region_tag: Label = get_node_or_null("VBox/RegionTag") as Label
 @onready var _lock: Control = $VBox/Lock
 @onready var _code: Label = $VBox/Code
 @onready var _level_name_label: Label = $VBox/LevelName
@@ -72,12 +82,18 @@ func _apply_state() -> void:
 	if not is_node_ready():
 		return
 	var fg := color_unlocked if _unlocked else color_locked
+	var code_fg := color_code_unlocked if _unlocked else color_locked
 	var status_color := color_resurrected if _completed else color_occupied
+	if _region_tag != null:
+		_region_tag.visible = _unlocked
 	_lock.visible = not _unlocked
 	_code.visible = _unlocked
-	_code.add_theme_color_override("font_color", fg)
+	_code.add_theme_color_override("font_color", code_fg)
 	_level_name_label.text = _level_name if _unlocked else LOCKED_TEXT
 	_level_name_label.add_theme_color_override("font_color", fg)
 	_status.visible = _unlocked
 	_status.text = RESURRECTED_TEXT if _completed else OCCUPIED_TEXT
 	_status.add_theme_color_override("font_color", status_color)
+	var badge_style := style_resurrected if _completed else style_occupied
+	if badge_style != null:
+		_status.add_theme_stylebox_override("normal", badge_style)
