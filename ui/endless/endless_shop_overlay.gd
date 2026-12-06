@@ -238,7 +238,7 @@ func _build_weapons_column(run: Node, unlocked_w: Array, augments: Array, editab
 	var hdr := HBoxContainer.new()
 	hdr.add_child(_small("TRANG BỊ VŨ KHÍ (4 × 3 Ô)", UITheme.COLOR_GOLD, 12, true))
 	if augments.has("omni_weapon"):
-		var ol := _small("  [Toàn Năng +30%%]", UITheme.COLOR_SUCCESS, 11, true)
+		var ol := _small("  [Toàn Năng +30%]", UITheme.COLOR_SUCCESS, 11, true)
 		ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hdr.add_child(ol)
 	vb.add_child(hdr)
@@ -802,9 +802,14 @@ func _make_item_slot_button(node_name: String, item: Variant, loc: Dictionary, a
 			top_r.add_child(_small("!", Color("#FF9D4D"), 11, true))
 		vb.add_child(top_r)
 
-		var nl := _small(String(def.display_name) if def != null else id, UITheme.COLOR_TEXT, 10)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.clip_text = true
+		var nl := make_label(String(def.display_name) if def != null else id, 10, UITheme.COLOR_TEXT, true)
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if min_sz.y >= 60.0:
+			nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			nl.max_lines_visible = 2
+		else:
+			nl.autowrap_mode = TextServer.AUTOWRAP_OFF
+			nl.clip_text = true
 		vb.add_child(nl)
 
 		var tip := "%s %s (%s)\n%s" % [String(def.display_name) if def != null else id, "★".repeat(star),

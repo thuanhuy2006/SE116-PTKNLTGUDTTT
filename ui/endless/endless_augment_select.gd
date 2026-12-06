@@ -107,16 +107,16 @@ func refresh() -> void:
 		var pad := MarginContainer.new()
 		pad.set_anchors_preset(Control.PRESET_FULL_RECT)
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pad.add_theme_constant_override(&"margin_left", roundi(card_w * 0.145))
-		pad.add_theme_constant_override(&"margin_right", roundi(card_w * 0.145))
-		pad.add_theme_constant_override(&"margin_top", roundi(card_h * 0.13))
-		pad.add_theme_constant_override(&"margin_bottom", roundi(card_h * 0.165))
+		pad.add_theme_constant_override(&"margin_left", roundi(card_w * 0.14))
+		pad.add_theme_constant_override(&"margin_right", roundi(card_w * 0.14))
+		pad.add_theme_constant_override(&"margin_top", roundi(card_h * (0.11 if _is_echo_mode else 0.125)))
+		pad.add_theme_constant_override(&"margin_bottom", roundi(card_h * (0.125 if _is_echo_mode else 0.145)))
 		pick.add_child(pad)
 
 		var inner := VBoxContainer.new()
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner.alignment = BoxContainer.ALIGNMENT_BEGIN
-		inner.add_theme_constant_override(&"separation", 6)
+		inner.add_theme_constant_override(&"separation", 4 if _is_echo_mode else 6)
 		pad.add_child(inner)
 
 		if _is_echo_mode:
@@ -146,6 +146,7 @@ func _populate_augment_card(inner: VBoxContainer, id: String, def: Resource, sca
 
 	var title_lbl := make_label((String(def.display_name) if def != null else id).to_upper(), roundi(16 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
 	title_lbl.add_theme_font_override(&"font", UITheme.bold_font())
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inner.add_child(title_lbl)
 
 	inner.add_child(_make_pill(String(badge_info.text), accent))
@@ -166,19 +167,20 @@ func _populate_echo_card(inner: VBoxContainer, id: String, def: Resource, scale_
 
 	var icon_wrap := CenterContainer.new()
 	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_wrap.add_child(UITheme.create_icon(id, Vector2(40, 40) * scale_k, accent))
+	icon_wrap.add_child(UITheme.create_icon(id, Vector2(34, 34) * scale_k, accent))
 	inner.add_child(icon_wrap)
 
-	var title_lbl := make_label((String(def.display_name) if def != null else id).to_upper(), roundi(16 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
+	var title_lbl := make_label((String(def.display_name) if def != null else id).to_upper(), roundi(15 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	inner.add_child(title_lbl)
 
 	var hint_text := String(def.weapon_hint) if def != null else "Echo"
 	inner.add_child(_make_pill("Hệ " + hint_text, accent))
 
-	var box_q := _make_skill_box("CHỦ ĐỘNG [Q]", String(def.active_description) if def != null else "", Color(0.08, 0.16, 0.24, 0.85), UITheme.COLOR_ECHO_CYAN, roundi(11.0 * scale_k))
+	var box_q := _make_skill_box("CHỦ ĐỘNG [Q]", String(def.active_description) if def != null else "", Color(0.08, 0.16, 0.24, 0.85), UITheme.COLOR_ECHO_CYAN, roundi(10.0 * scale_k))
 	inner.add_child(box_q)
 
-	var box_p := _make_skill_box("DỰ BỊ [BỊ ĐỘNG]", String(def.passive_description) if def != null else "", Color(0.14, 0.12, 0.08, 0.85), UITheme.COLOR_GOLD, roundi(11.0 * scale_k))
+	var box_p := _make_skill_box("DỰ BỊ [BỊ ĐỘNG]", String(def.passive_description) if def != null else "", Color(0.14, 0.12, 0.08, 0.85), UITheme.COLOR_GOLD, roundi(10.0 * scale_k))
 	inner.add_child(box_p)
 
 
@@ -216,6 +218,7 @@ func _make_pill(text: String, col: Color) -> CenterContainer:
 	sb.content_margin_bottom = 2
 	pc.add_theme_stylebox_override(&"panel", sb)
 	var l := make_label(text, 11, col.lightened(0.25), true, true)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(l)
 	cc.add_child(pc)

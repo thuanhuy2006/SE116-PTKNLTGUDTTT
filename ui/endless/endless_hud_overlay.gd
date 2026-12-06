@@ -178,7 +178,7 @@ func _build_widgets() -> void:
 	_echo_root.anchor_right = 1.0
 	_echo_root.anchor_top = 1.0
 	_echo_root.anchor_bottom = 1.0
-	_echo_root.offset_left = -260.0
+	_echo_root.offset_left = -282.0
 	_echo_root.offset_right = -18.0
 	_echo_root.offset_top = -188.0
 	_echo_root.offset_bottom = -100.0
@@ -212,7 +212,7 @@ func _build_widgets() -> void:
 	# Ô Echo Chính [Q]
 	_main_panel = PanelContainer.new()
 	_main_panel.name = "MainEchoHud"
-	_main_panel.custom_minimum_size = Vector2(92, 82)
+	_main_panel.custom_minimum_size = Vector2(114, 82)
 	_main_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main_panel.add_theme_stylebox_override(&"panel", UITheme.make_panel_style(Color(0.06, 0.11, 0.15, 0.92), UITheme.COLOR_ECHO_CYAN, 2, 10))
 	var m_vb := VBoxContainer.new()

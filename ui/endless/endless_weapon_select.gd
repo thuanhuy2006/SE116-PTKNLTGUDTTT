@@ -107,15 +107,16 @@ func refresh() -> void:
 
 		var inner := VBoxContainer.new()
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inner.add_theme_constant_override(&"separation", 5)
+		inner.add_theme_constant_override(&"separation", 4)
 		pad.add_child(inner)
 
 		var icon_wrap := CenterContainer.new()
 		icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon_wrap.add_child(UITheme.create_icon(String(w), Vector2(46, 46) * scale_k, accent))
+		icon_wrap.add_child(UITheme.create_icon(String(w), Vector2(40, 40) * scale_k, accent))
 		inner.add_child(icon_wrap)
 
-		var lbl := make_label(weapon_name(w).to_upper(), roundi(20 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
+		var lbl := make_label(weapon_name(w).to_upper(), roundi(19 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		inner.add_child(lbl)
 
 		var pill_cc := CenterContainer.new()
@@ -128,15 +129,18 @@ func refresh() -> void:
 		sb.content_margin_top = 2
 		sb.content_margin_bottom = 2
 		pill.add_theme_stylebox_override(&"panel", sb)
-		pill.add_child(make_label(String(meta.role), roundi(10.5 * scale_k), accent.lightened(0.2), true, true))
+		var pill_lbl := make_label(String(meta.role), roundi(10.5 * scale_k), accent.lightened(0.2), true, true)
+		pill_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		pill.add_child(pill_lbl)
 		pill_cc.add_child(pill)
 		inner.add_child(pill_cc)
 
-		var desc := make_label(String(meta.desc), roundi(11.5 * scale_k), UITheme.COLOR_TEXT, false)
+		var desc := make_label(String(meta.desc), roundi(11.0 * scale_k), UITheme.COLOR_TEXT, false)
 		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		inner.add_child(desc)
 
-		var cta := make_label("✦ BẤM ĐỂ CHỌN ✦", roundi(12 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
+		var cta := make_label("✦ BẤM ĐỂ CHỌN ✦", roundi(11.5 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
+		cta.autowrap_mode = TextServer.AUTOWRAP_OFF
 		inner.add_child(cta)
 
 		card.add_child(pick)
