@@ -23,7 +23,7 @@ func refresh() -> void:
 
 	title_label.text = "FOXY ĐÃ GỤC NGÃ!"
 	var sub := make_label(
-		"Giai đoạn %d – Trận %d · Số lần đã hồi sinh: %d" % [int(run.get("stage")), int(run.get("round_index")), used],
+		"GĐ %d-%d · Đã hồi sinh: %d" % [int(run.get("stage")), int(run.get("round_index")), used],
 		15, UITheme.COLOR_TEXT_MUTED, true)
 	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
 	content.add_child(sub)
@@ -47,7 +47,7 @@ func refresh() -> void:
 	cost_row.add_child(gl)
 	vb.add_child(cost_row)
 
-	var rec_lbl := make_label("✦ Hồi 50%% Máu Tối Đa · 3s Bất Tử · Đẩy lùi quái (Lần sau: %dG)" % next_cost,
+	var rec_lbl := make_label("Hồi 50%% HP · 3s Bất tử · Lần sau: %dG" % next_cost,
 		13, UITheme.COLOR_SUCCESS, true)
 	rec_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	vb.add_child(rec_lbl)
@@ -68,7 +68,7 @@ func refresh() -> void:
 	content.add_child(row)
 
 	if gold_now < cost:
-		var warn := make_label("Không đủ Vàng để hồi sinh. Có thể bấm 'Soi Sân Đấu' ở góc phải để xem đồ.",
+		var warn := make_label("Không đủ Vàng",
 			13, UITheme.COLOR_DANGER, true)
 		warn.autowrap_mode = TextServer.AUTOWRAP_OFF
 		content.add_child(warn)

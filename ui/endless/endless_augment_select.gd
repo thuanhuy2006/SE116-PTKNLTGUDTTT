@@ -47,9 +47,9 @@ func refresh() -> void:
 		title_label.text = "CHỌN MỘT NÂNG CẤP"
 
 	var sub_text := (
-		"Giai đoạn %d · Echo Đầu tiên vào Ô Chính [Q], các Echo sau vào Dự Bị [Bị Động]" % stage_no
+		"Giai đoạn %d · Echo đầu vào Ô Chính [Q]" % stage_no
 		if _is_echo_mode else
-		"Giai đoạn %d · Chọn 1 Lõi Nâng Cấp đồng hành suốt hành trình" % stage_no
+		"Giai đoạn %d" % stage_no
 	)
 	content.add_child(make_label(sub_text, 13, UITheme.COLOR_TEXT_MUTED, true))
 
@@ -177,10 +177,14 @@ func _populate_echo_card(inner: VBoxContainer, id: String, def: Resource, scale_
 	var hint_text := String(def.weapon_hint) if def != null else "Echo"
 	inner.add_child(_make_pill("Hệ " + hint_text, accent))
 
-	var box_q := _make_skill_box("CHỦ ĐỘNG [Q]", String(def.active_description) if def != null else "", Color(0.08, 0.16, 0.24, 0.85), UITheme.COLOR_ECHO_CYAN, roundi(10.0 * scale_k))
+	var q_body := String(def.active_description) if def != null else ""
+	q_body = q_body.trim_prefix("[Q] ")
+	var box_q := _make_skill_box("CHỦ ĐỘNG [Q]", q_body, Color(0.08, 0.16, 0.24, 0.85), UITheme.COLOR_ECHO_CYAN, roundi(10.0 * scale_k))
 	inner.add_child(box_q)
 
-	var box_p := _make_skill_box("DỰ BỊ [BỊ ĐỘNG]", String(def.passive_description) if def != null else "", Color(0.14, 0.12, 0.08, 0.85), UITheme.COLOR_GOLD, roundi(10.0 * scale_k))
+	var p_body := String(def.passive_description) if def != null else ""
+	p_body = p_body.trim_prefix("[Dự bị] ")
+	var box_p := _make_skill_box("DỰ BỊ [BỊ ĐỘNG]", p_body, Color(0.14, 0.12, 0.08, 0.85), UITheme.COLOR_GOLD, roundi(10.0 * scale_k))
 	inner.add_child(box_p)
 
 

@@ -9,25 +9,25 @@ const WEAPON_META := {
 		"frame": "forest_sword",
 		"role": "Cận Chiến Linh Hoạt",
 		"color": Color("#70E8DE"),
-		"desc": "• Combo 3 nhát nhanh, kết thúc dứt khoát.\n• Skill E: Bão Kiếm xoáy quanh Foxy.\n• Hold: Phóng sóng kiếm khí xuyên tuyến.\n• Mở khóa Tag Trang Bị [Kiếm].",
+		"desc": "• Combo 3 nhát nhanh\n• E: Bão Kiếm · Hold: Sóng kiếm\n• Tag: [Kiếm]",
 	},
 	&"Fan": {
 		"frame": "forest_swamp",
 		"role": "Cơ Động & Khống Chế",
 		"color": Color("#6EE7A0"),
-		"desc": "• Tốc chạy cao, lướt giữ thế chủ động.\n• Skill E: Triệu hồi Lốc Xoáy gom quái.\n• Hold: Thổi Cuồng Phong đẩy xa.\n• Mở khóa Tag Trang Bị [Quạt].",
+		"desc": "• Tốc chạy cao, lướt linh hoạt\n• E: Lốc Xoáy · Hold: Cuồng Phong\n• Tag: [Quạt]",
 	},
 	&"Gun": {
 		"frame": "desert",
 		"role": "Xạ Thủ Tầm Xa",
 		"color": Color("#6CB4FF"),
-		"desc": "• Bắn xa tự khóa mục tiêu (20 viên).\n• Skill E: Bật Đạn Nổ / Đại Bác.\n• Hold: Chùm Kameha xuyên thấu.\n• Mở khóa Tag Trang Bị [Súng].",
+		"desc": "• Bắn xa khóa mục tiêu (20 viên)\n• E: Đạn Nổ · Hold: Tia xuyên\n• Tag: [Súng]",
 	},
 	&"Hammer": {
 		"frame": "lava",
 		"role": "Đập Nặng & Choáng",
 		"color": Color("#FF9D4D"),
-		"desc": "• Sát thương cao, làm chậm & hất văng.\n• Skill E: Chuỗi Chấn Động 7 nhịp.\n• Hold: Nhảy đập 3 tầng tụ lực.\n• Mở khóa Tag Trang Bị [Búa].",
+		"desc": "• Đòn nặng, làm chậm & hất văng\n• E: Chấn Động 7 nhịp · Hold: Tụ lực\n• Tag: [Búa]",
 	},
 }
 
@@ -47,8 +47,8 @@ func refresh() -> void:
 	var choices: Array = run.get("weapon_choices")
 	var single := choices.size() == 1
 	var stage_no := int(run.get("stage"))
-	title_label.text = "MỞ KHÓA VŨ KHÍ CUỐI CÙNG" if single else "CHỌN VŨ KHÍ ĐỒNG HÀNH"
-	content.add_child(make_label("Giai đoạn %d · Mỗi vũ khí sở hữu 3 ô Trang Bị & nhánh Thiên Phú 0–5 riêng" % stage_no, 13, UITheme.COLOR_TEXT_MUTED, true))
+	title_label.text = "MỞ KHÓA VŨ KHÍ" if single else "CHỌN VŨ KHÍ"
+	content.add_child(make_label("Giai đoạn %d" % stage_no, 13, UITheme.COLOR_TEXT_MUTED, true))
 
 	var vp := get_viewport_rect().size
 	if vp.x <= 10.0:
@@ -135,13 +135,9 @@ func refresh() -> void:
 		pill_cc.add_child(pill)
 		inner.add_child(pill_cc)
 
-		var desc := make_label(String(meta.desc), roundi(11.0 * scale_k), UITheme.COLOR_TEXT, false)
+		var desc := make_label(String(meta.desc), roundi(11.5 * scale_k), UITheme.COLOR_TEXT, false)
 		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		inner.add_child(desc)
-
-		var cta := make_label("✦ BẤM ĐỂ CHỌN ✦", roundi(11.5 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
-		cta.autowrap_mode = TextServer.AUTOWRAP_OFF
-		inner.add_child(cta)
 
 		card.add_child(pick)
 		row.add_child(card)
