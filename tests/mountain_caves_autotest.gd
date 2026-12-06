@@ -633,18 +633,25 @@ func _run() -> void:
 		await frames(10)
 		check(bool(s3_seal.get("is_on")) and not bool(s3_chest.get("is_locked")), "Secret03_SwordSeal activates with Sword and unlocks Chest_Secret03")
 
-	var cs1 := c2.get_node_or_null("CoreResStake_1") as StaticBody3D if c2 else null
-	var cs2 := c2.get_node_or_null("CoreResStake_2") as StaticBody3D if c2 else null
-	var cs3 := c2.get_node_or_null("CoreResStake_3") as StaticBody3D if c2 else null
+	# Lõi Cộng Hưởng: 2 trụ pha lê (phát + phản chiếu) dẫn tia vào Bệ Thu
+	var cb_emit := c2.get_node_or_null("CoreBeamEmitter") as StaticBody3D if c2 else null
+	var cb_refl := c2.get_node_or_null("CoreBeamReflector") as StaticBody3D if c2 else null
+	var cb_recv := c2.get_node_or_null("CoreBeamReceiver") as StaticBody3D if c2 else null
 	var exit_gate := c2.get_node_or_null("CoreExitRuneGate") as Node3D if c2 else null
-	if cs1 != null and cs2 != null and cs3 != null and exit_gate != null:
+	var core_chest := c2.get_node_or_null("Chest_ResonanceCore") as StaticBody3D if c2 else null
+	check(cb_emit != null and cb_refl != null and cb_recv != null and exit_gate != null and core_chest != null,
+		"t_core_beam: CoreBeamEmitter/Reflector/Receiver, CoreExitRuneGate & Chest_ResonanceCore exist")
+	if cb_emit != null and cb_refl != null and cb_recv != null and exit_gate != null and core_chest != null:
+		check(not bool(cb_recv.get("is_on")) and not bool(exit_gate.get("is_open")) and bool(core_chest.get("is_locked")),
+			"t_core_beam: Receiver, CoreExitRuneGate & Chest_ResonanceCore start locked")
 		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
-		foxy.global_position = Vector3(27.5, 11.2, -78.0)
-		await frames(2)
-		foxy.spawn_hammer_shockwave_chain(7, 1.6, 1.45, 0.08, 1.6, 1.5, 14.5, Vector3(1.0, 0.0, 0.0))
+		for _i in 2:
+			cb_emit.on_tail_hit(foxy.global_position, false)
+		for _i in 2:
+			cb_refl.on_tail_hit(foxy.global_position, false)
 		await frames(60)
-		check(bool(cs1.get("is_latched")) and bool(cs2.get("is_latched")) and bool(cs3.get("is_latched")) and bool(exit_gate.get("is_open")),
-			"ResonanceCore Skill [E] Hammer lights all 3 CoreResStakes & opens CoreExitRuneGate")
+		check(bool(cb_recv.get("is_on")) and bool(exit_gate.get("is_open")) and not bool(core_chest.get("is_locked")),
+			"t_core_beam: 2 Hammer hits on Emitter + 2 on Reflector -> Receiver on, CoreExitRuneGate open, chest unlocked")
 
 	print("=== 5. Kiểm tra Hang 3 (Parkour, Arena Chính, Xe Goòng + Cầu Ray, Bia Súng Khe Nham, ForgeLift, Ấn Ký #3) & 4 Hang Phụ ===")
 	var c3 := scene.get_node_or_null("Gameplay/Cave3_MagmaMine")
@@ -657,12 +664,12 @@ func _run() -> void:
 	var mm_gate := c3.get_node_or_null("MagmaCave_InnerGate") as Node3D if c3 else null
 	var mm_hz := c3.get_node_or_null("LavaHazardZone_CaveMagma") as Area3D if c3 else null
 	var mm_elite := c3.get_node_or_null("Arena_Magma_Elite") if c3 else null
-	var ms1 := c3.get_node_or_null("MagmaCoreStake_1") as StaticBody3D if c3 else null
-	var ms2 := c3.get_node_or_null("MagmaCoreStake_2") as StaticBody3D if c3 else null
-	var ms3 := c3.get_node_or_null("MagmaCoreStake_3") as StaticBody3D if c3 else null
+	var cf_src := c3.get_node_or_null("CoreFlame_Source") as Node3D if c3 else null
+	var cf_a := c3.get_node_or_null("CoreFlame_ForgeA") as Node3D if c3 else null
+	var cf_b := c3.get_node_or_null("CoreFlame_ForgeB") as Node3D if c3 else null
 	var m3_exit := c3.get_node_or_null("MagmaExitRuneGate") as Node3D if c3 else null
-	check(cp3 != null and m3_main != null and m3_ramp != null and m3_cart != null and m3_lift != null and mm_target != null and mm_gate != null and mm_hz != null and mm_elite != null and ms1 != null and m3_exit != null,
-		"Cave 3 Hub CP, Main/Elite Arenas, RailRamp, MinecartPuzzle, ForgeLift, GunTarget & SummitCore Stakes exist")
+	check(cp3 != null and m3_main != null and m3_ramp != null and m3_cart != null and m3_lift != null and mm_target != null and mm_gate != null and mm_hz != null and mm_elite != null and cf_src != null and cf_a != null and cf_b != null and m3_exit != null,
+		"Cave 3 Hub CP, Main/Elite Arenas, RailRamp, MinecartPuzzle, ForgeLift, GunTarget & SummitCore forge braziers exist")
 
 	var m3_tboulder := c3.get_node_or_null("Magma_TrackBoulder") as StaticBody3D if c3 else null
 	if m3_ramp != null and m3_tboulder != null and m3_cart != null and m3_lift != null:
@@ -737,13 +744,27 @@ func _run() -> void:
 		var c3_ride_ok := await _ride_lift_to_top_and_step_off(m3_lift, 9.0)
 		check(c3_ride_ok, "Foxy rides Magma_ForgeLift to y=9.0m without force_go_to_top and steps onto SummitCore floor")
 
-	if ms1 != null and ms2 != null and ms3 != null and m3_exit != null:
-		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
-		foxy.global_position = Vector3(155.0, 9.2, -96.0)
-		foxy.hammer_knockup_slam(4.2, 10.0, 0.0, false, Color(0.25, 0.95, 0.45), 1)
-		await frames(35)
-		check(bool(ms1.get("is_latched")) and bool(ms2.get("is_latched")) and bool(ms3.get("is_latched")) and bool(m3_exit.get("is_open")),
-			"Cave 3 SummitCore Hold AOE lights all 3 MagmaCoreStakes (Seal #3) & opens MagmaExitRuneGate")
+	# Lõi Nhiệt Đỉnh: thổi Quạt truyền lửa Source -> ForgeA -> ForgeB
+	if cf_src != null and cf_a != null and cf_b != null and m3_exit != null:
+		var cf_chest := c3.get_node_or_null("Chest_MagmaCore") as StaticBody3D
+		check(bool(cf_src.get("is_on")) and not bool(cf_a.get("is_on")) and not bool(cf_b.get("is_on")) and not bool(m3_exit.get("is_open")),
+			"t_core_flame: only CoreFlame_Source starts lit; MagmaExitRuneGate closed")
+		foxy.switch_weapon(Foxy3D.WEAPON_FAN)
+		cf_src.apply_wind_impulse(Vector3.ZERO)
+		await frames(30)
+		check(bool(cf_a.get("is_on")) and not bool(cf_b.get("is_on")),
+			"t_core_flame: Fan wind on Source lights ForgeA but not ForgeB")
+		cf_a.apply_wind_impulse(Vector3.ZERO)
+		await frames(30)
+		check(bool(cf_b.get("is_on")) and bool(m3_exit.get("is_open")) and cf_chest != null and not bool(cf_chest.get("is_locked")),
+			"t_core_flame: Fan wind on ForgeA lights ForgeB -> MagmaExitRuneGate open & Chest_MagmaCore unlocked")
+
+	# t_no_cave_stakes: hang không còn cọc cộng hưởng nào
+	var stake_left := 0
+	for stake_n in root.get_tree().get_nodes_in_group("resonance_stake"):
+		if scene.is_ancestor_of(stake_n):
+			stake_left += 1
+	check(stake_left == 0, "t_no_cave_stakes: no resonance_stake node remains in the caves scene (found %d)" % stake_left)
 
 	if mm_target != null and mm_gate != null:
 		# Kiểm tra ChasmBarrier_GunSlot chặn nhảy qua khe nham, nhưng đạn Súng vẫn xuyên qua bắn hạ Bia quay Nam
@@ -847,28 +868,14 @@ func _run() -> void:
 	check(RegionTravel.kept_scene(EXTERIOR_SCENE) == ext, "MountainRegion stays kept in memory during cave exploration")
 
 	if arrived_caves and cave_p != null:
-		# Giải Ấn Ký #2 (CoreResStake_1) & Ấn Ký #3 (MagmaCoreStake_1) trong hang rồi thoát qua Cửa Bắc Hang 1 lên Tầng 3
-		var core1 := cave_sc.get_node_or_null("Gameplay/Cave2_CrystalCore/CoreResStake_1")
-		if core1 != null and core1.has_method("latch_permanent"):
-			core1.call("latch_permanent")
-		var mag1 := cave_sc.get_node_or_null("Gameplay/Cave3_MagmaMine/MagmaCoreStake_1")
-		if mag1 != null and mag1.has_method("latch_permanent"):
-			mag1.call("latch_permanent")
+		# Thoát qua Cửa Bắc Hang 1 lên Tầng 3
 		var p_m1_exit := cave_sc.get_node("CavePortals/CavePortal_Mine1_North") as MountainCavePortal
 		p_m1_exit.call("_on_body_entered", cave_p)
 		var back_ext := await wait_scene(EXTERIOR_SCENE, cave_sc, 5.0)
 		var ext2 := current_scene
 		var ext2_p := ext2.get("player") as Foxy3D if back_ext else null
-		var relay_c := ext2.get_node_or_null("Gameplay/MainPuzzles/CrystalSealRelay") if ext2 else null
-		var relay_m := ext2.get_node_or_null("Gameplay/MainPuzzles/MagmaSealRelay") if ext2 else null
-		if relay_c != null and relay_c.has_method("refresh_from_save"):
-			relay_c.call("refresh_from_save")
-		if relay_m != null and relay_m.has_method("refresh_from_save"):
-			relay_m.call("refresh_from_save")
 		check(back_ext and ext2 == ext and ext2_p != null and absf(ext2_p.global_position.y - 29.3) < 0.8,
 			"RegionTravel Cave1 North -> Exterior returned to same kept MountainRegion at y≈29m (pos=%s)" % [str(ext2_p.global_position) if ext2_p else "null"])
-		check(relay_c != null and bool(relay_c.get("is_on")) and relay_m != null and bool(relay_m.get("is_on")),
-			"CoreResStake_1 & MagmaCoreStake_1 solved in MountainCaves sync CrystalSealRelay & MagmaSealRelay on MountainRegion")
 
 	print("\n=== TỔNG KẾT MOUNTAIN CAVES: %d PASS / %d FAIL ===" % [passes, failures.size()])
 	var had_failures := not failures.is_empty()

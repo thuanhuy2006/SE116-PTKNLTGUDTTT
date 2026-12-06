@@ -36,7 +36,7 @@ const HINGED_RAMP_SCENE := preload("res://entities/objects/mountain/mountain_hin
 const CRYSTAL_REFLECTOR_SCENE := preload("res://entities/objects/mountain/crystal_reflector_pillar.tscn")
 const CRYSTAL_RECEIVER_SCENE := preload("res://entities/objects/mountain/crystal_receiver_pedestal.tscn")
 const RUNE_GATE_SCENE := preload("res://entities/objects/mountain/mountain_rune_gate.tscn")
-const RESONANCE_STAKE_SCENE := preload("res://entities/objects/mountain/mountain_resonance_stake.tscn")
+const WIND_FLAME_BRAZIER_SCENE := preload("res://entities/objects/desert/wind_flame_brazier.tscn")
 const STEPPING_STONE_SCENE := preload("res://entities/objects/mountain/basalt_stepping_stone.tscn")
 const MINECART_PUZZLE_SCENE := preload("res://entities/objects/mountain/mountain_minecart_puzzle.tscn")
 const FORGE_LIFT_SCENE := preload("res://entities/objects/mountain/mountain_forge_lift.tscn")
@@ -966,16 +966,31 @@ func _build_gameplay_and_decor() -> void:
 	_enemy(res_guards, E_ARMORED, _p(32.0, -75.0, 0.05), -PI * 0.25, true)
 	_enemy(res_guards, E_RANGED_A, _p(39.0, -81.0, 0.05), -PI * 0.75, true)
 
-	_hint_stone(c2, "Hint_CoreResonance", _p(27.0, -73.0),
-		"Lõi Cộng Hưởng (Ấn Ký #2): Đứng thẳng hàng hướng Đông và dùng Skill [E] Búa kích hoạt cả 3 Cọc Cộng Hưởng!")
-	var core_s1 := _resonance_stake(c2, "CoreResStake_1", _p(30.5, -78.0, 0.10), 8.0)
-	var core_s2 := _resonance_stake(c2, "CoreResStake_2", _p(35.0, -78.0, 0.10), 8.0)
-	var core_s3 := _resonance_stake(c2, "CoreResStake_3", _p(39.5, -78.0, 0.10), 8.0)
-	_link_stake_partners([core_s1, core_s2, core_s3])
+	# Lõi Cộng Hưởng: 2 trụ pha lê – emitter (180° Nam) cần 2 nhát Búa -> 270° (Đông); reflector (90° Tây) 2 nhát -> 180° (Nam) vào Bệ Thu
+	_hint_stone(c2, "Hint_CoreBeam", _p(27.0, -73.0),
+		"Lõi Cộng Hưởng: Đập Búa xoay trụ phát và trụ phản chiếu, dẫn tia sáng vào Bệ Thu để mở cổng ra!")
+	var core_emit := CRYSTAL_REFLECTOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	core_emit.name = "CoreBeamEmitter"
+	core_emit.position = _p(30.5, -82.0, 0.10)
+	core_emit.set("is_emitter", true)
+	core_emit.set("beam_angle_deg", 180.0)
+	core_emit.set("step_angle_deg", 45.0)
+	_add(c2, core_emit)
+	var core_refl := CRYSTAL_REFLECTOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	core_refl.name = "CoreBeamReflector"
+	core_refl.position = _p(39.5, -82.0, 0.10)
+	core_refl.set("is_emitter", false)
+	core_refl.set("beam_angle_deg", 90.0)
+	core_refl.set("step_angle_deg", 45.0)
+	_add(c2, core_refl)
+	var core_recv := CRYSTAL_RECEIVER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	core_recv.name = "CoreBeamReceiver"
+	core_recv.position = _p(39.5, -74.0, 0.10)
+	_add(c2, core_recv)
 
-	var core_exit_gate := _rune_gate(c2, "CoreExitRuneGate", _p(48.5, -78.0), PI * 0.5, [core_s1, core_s2, core_s3], true)
+	var core_exit_gate := _rune_gate(c2, "CoreExitRuneGate", _p(48.5, -78.0), PI * 0.5, [core_recv], true)
 	core_exit_gate.scale = Vector3(0.85, 0.90, 0.85)
-	_chest(c2, "Chest_ResonanceCore", _p(40.5, -83.5), 40, true, "Kho Báu Lõi Núi", true, [core_s1, core_s2, core_s3], "Kích hoạt đồng loạt 3 Cọc Cộng Hưởng bằng Skill [E] Búa!", "gold")
+	_chest(c2, "Chest_ResonanceCore", _p(44.0, -84.5), 40, true, "Kho Báu Lõi Núi", true, [core_recv], "Xoay 2 trụ pha lê bằng Búa dẫn tia sáng vào Bệ Thu!", "gold")
 
 	# =================================================================
 	# HANG 3: HẦM MỎ DUNG NHAM LÕI ĐỈNH (x ~ +155, 6 khoang, Ấn Ký #3)
@@ -1045,21 +1060,33 @@ func _build_gameplay_and_decor() -> void:
 	var mm_gold := _chest(c3, "Chest_MagmaEliteGold", _p(112.0, -66.0, 0.10), 45, true, "Kho Báu Tinh Anh Dung Nham", true, [], "", "gold")
 	_set_nodepath_array(magma_elite, "reward_gates", [mm_gold])
 
-	# Bệ Nâng lên Lõi Đỉnh (y=3m -> y=9m) + 3 Cọc Ấn Ký #3
+	# Bệ Nâng lên Lõi Đỉnh (y=3m -> y=9m) + câu đố lò rèn
 	var m3_lift := _forge_lift(c3, "Magma_ForgeLift", Vector3(155.0, 2.70, -82.5), 0.0, 5.88, [m3_cart], false, "Bệ Nâng Lõi Đỉnh đang khóa – phóng Xe Goòng ở nhánh Đông để kích hoạt!")
 	_prop(c3, "MagmaCore_Dais", CAVE_DAIS_SCENE, Vector3(155.0, 9.0, -96.0), 0.0, Vector3(1.35, 1.0, 1.35))
 	_prop(c3, "MagmaCore_Brazier_NW", CAVE_BRAZIER_SCENE, _p(149.0, -102.0), 0.0)
 	_prop(c3, "MagmaCore_Brazier_SW", DESERT_BRAZIER_SCENE, _p(149.0, -90.0), 0.0)
-	_hint_stone(c3, "Hint_MagmaCore", _p(149.0, -95.5),
-		"Lõi Nhiệt Đỉnh Núi (Ấn Ký #3): Đứng giữa 3 cọc và giữ chuột [Tụ Lực Búa] đập sóng xung kích mở Cổng Lên Đỉnh!")
-	var mc_s1 := _resonance_stake(c3, "MagmaCoreStake_1", _p(155.0, -98.2, 0.10), 8.0)
-	var mc_s2 := _resonance_stake(c3, "MagmaCoreStake_2", _p(153.1, -94.9, 0.10), 8.0)
-	var mc_s3 := _resonance_stake(c3, "MagmaCoreStake_3", _p(156.9, -94.9, 0.10), 8.0)
-	_link_stake_partners([mc_s1, mc_s2, mc_s3])
+	# Lõi Nhiệt Đỉnh: thổi Quạt truyền lửa Source -> Lò rèn A -> Lò rèn B
+	_hint_stone(c3, "Hint_CoreFlame", _p(149.0, -95.5),
+		"Lõi Nhiệt Đỉnh: Đứng cạnh lò đang cháy, thổi Quạt truyền lửa sang lò rèn kế bên – thắp đủ 2 lò để mở cổng ra!")
+	var cf_src := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	cf_src.name = "CoreFlame_Source"
+	cf_src.position = _p(150.5, -96.0)
+	cf_src.set("start_lit", true)
+	_add(c3, cf_src)
+	var cf_a := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	cf_a.name = "CoreFlame_ForgeA"
+	cf_a.position = _p(155.0, -99.5)
+	_add(c3, cf_a)
+	var cf_b := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	cf_b.name = "CoreFlame_ForgeB"
+	cf_b.position = _p(159.5, -96.0)
+	_add(c3, cf_b)
+	cf_src.set("linked_target", cf_src.get_path_to(cf_a))
+	cf_a.set("linked_target", cf_a.get_path_to(cf_b))
 
-	var magma_exit_gate := _rune_gate(c3, "MagmaExitRuneGate", _p(168.0, -96.0), PI * 0.5, [mc_s1, mc_s2, mc_s3], true)
+	var magma_exit_gate := _rune_gate(c3, "MagmaExitRuneGate", _p(168.0, -96.0), PI * 0.5, [cf_a, cf_b], true)
 	magma_exit_gate.scale = Vector3(0.85, 0.90, 0.85)
-	_chest(c3, "Chest_MagmaCore", _p(155.0, -103.5), 40, true, "Kho Báu Lõi Dung Nham", true, [mc_s1, mc_s2, mc_s3], "Tụ lực Búa kích hoạt 3 Cọc Cộng Hưởng Lõi Nhiệt!", "gold")
+	_chest(c3, "Chest_MagmaCore", _p(155.0, -103.5), 40, true, "Kho Báu Lõi Dung Nham", true, [cf_a, cf_b], "Thổi Quạt truyền lửa sang 2 lò rèn!", "gold")
 
 	# =================================================================
 	# HANG 4: HẦM THỢ RÈN SECRET 01 (-165, +72) (+20% & tuần tra bảo vệ)
@@ -1790,24 +1817,6 @@ func _cracked_boulder(parent: Node, node_name: String, pos: Vector3, yaw: float 
 	inst.rotation.y = yaw
 	_add(parent, inst)
 	return inst
-
-
-func _resonance_stake(parent: Node, node_name: String, pos: Vector3, reset_sec: float) -> StaticBody3D:
-	var inst := RESONANCE_STAKE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	inst.name = node_name
-	inst.position = pos
-	inst.set("reset_time", reset_sec)
-	_add(parent, inst)
-	return inst
-
-
-func _link_stake_partners(stakes: Array) -> void:
-	for s in stakes:
-		var others := []
-		for o in stakes:
-			if o != s:
-				others.append(o)
-		_set_nodepath_array(s, "latch_partners", others)
 
 
 func _hinged_ramp(parent: Node, node_name: String, pos: Vector3, yaw: float, sc: Vector3, raised_deg: float, dropped_deg: float) -> Node3D:
