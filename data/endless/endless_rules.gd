@@ -277,12 +277,6 @@ static func draw_stage_echoes(pool_ids: Array, owned: Array, rng: RandomNumberGe
 	return _draw_unique_from_pool(pool_ids, owned, rng, count, exclude, reroll_avoid)
 
 
-## Wrapper tạm trong Task 1 để EndlessRunManager cũ biên dịch được trước khi cập nhật ở Task 2.
-static func draw_augment_choices(_stage: int, pools: Dictionary, owned: Array, _echo_count: int,
-		rng: RandomNumberGenerator, count: int = AUGMENT_CHOICES, exclude: Array = []) -> Array[String]:
-	return draw_stage_augments(pools.get("standard", []), owned, rng, count, exclude)
-
-
 static func _draw_unique_from_pool(pool_ids: Array, owned: Array, rng: RandomNumberGenerator,
 		count: int, exclude: Array, reroll_avoid: String) -> Array[String]:
 	var out: Array[String] = []

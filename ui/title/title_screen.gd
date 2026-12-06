@@ -89,7 +89,8 @@ func _refresh_endless() -> void:
 		stage_text = "Giai đoạn cao nhất: %d-%d" % [best_stage, int(rec.best_round)]
 	endless_overlay.set_record(stage_text,
 		"Số Boss đã hạ: %d" % int(rec.total_bosses_defeated),
-		"Tổng số lượt chơi: %d" % int(rec.total_runs))
+		"Tổng số lượt chơi: %d" % int(rec.total_runs),
+		"Chuỗi thắng dài nhất: %d" % int(rec.get("best_win_streak", 0)))
 	var saved: Dictionary = EndlessRunManager.get_saved_run_summary()
 	var has_run := not saved.is_empty()
 	endless_overlay.continue_button.visible = has_run

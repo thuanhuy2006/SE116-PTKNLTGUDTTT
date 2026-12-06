@@ -7,34 +7,34 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 32.0
-content_margin_top = 28.0
+content_margin_top = 26.0
 content_margin_right = 32.0
-content_margin_bottom = 28.0
-bg_color = Color(0.12, 0.17, 0.14, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.91, 0.75, 0.48, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
+content_margin_bottom = 26.0
+bg_color = Color(0.08, 0.11, 0.1, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.86, 0.69, 0.36, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_record"]
 content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 18.0
 content_margin_bottom = 12.0
-bg_color = Color(0.08, 0.12, 0.1, 1)
+bg_color = Color(0.05, 0.075, 0.068, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.55, 0.45, 0.3, 1)
+border_color = Color(0.62, 0.49, 0.27, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -120,6 +120,13 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
 theme_override_font_sizes/font_size = 20
 text = "Tổng số lượt chơi: 0"
+
+[node name="RecordStreak" type="Label" parent="Center/Panel/Content/Record/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 20
+text = "Chuỗi thắng dài nhất: 0"
 
 [node name="Actions" type="VBoxContainer" parent="Center/Panel/Content"]
 layout_mode = 2

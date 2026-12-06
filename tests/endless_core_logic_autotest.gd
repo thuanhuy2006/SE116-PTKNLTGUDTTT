@@ -296,6 +296,14 @@ func t_merge() -> void:
 	check((m.weapon_items[&"Gun"] as Array).size() == 1 and int(m.weapon_items[&"Gun"][0].star) == 2
 		and (m.weapon_items[&"Sword"] as Array).is_empty() and m.bench_items.is_empty(),
 		"Manager: mua bản thứ 3 → 2★ nằm ở Súng (đang cầm), Kiếm & Kho trống")
+	# Hợp nhất cùng echo_item trên Ô Echo Chính
+	m.unlocked_echoes.assign(["echo_sword"])
+	m.main_echo = "echo_sword"
+	m.echo_item = Rules.make_item("fire_ring")
+	m.bench_items = [Rules.make_item("fire_ring"), Rules.make_item("fire_ring")]
+	m.try_auto_merge_items()
+	check(m.echo_item != null and int(m.echo_item.star) == 2 and m.bench_items.is_empty(),
+		"Manager: gộp 3 bản (1 Echo Chính + 2 Kho) → 2★ nằm trên Echo Chính")
 	m.free()
 
 
@@ -355,12 +363,12 @@ func t_augment_draw() -> void:
 # --- [7] Máy trạng thái run ----------------------------------------------------------
 
 func t_run_flow() -> void:
-	print("[7] Máy trạng thái run (autoload)")
+	print("[7] Máy trạng thái run (GĐ 1–3 Lõi, GĐ 4–6 Echo, GĐ 7+ thẳng Shop)")
 	_clear_endless_sections()
 	var progress_before = sm.get_value("progress", "started", "<none>")
 	erm.start_new_run(123)
 	check(erm.is_active and erm.state == erm.RunState.SELECT_WEAPON, "run mới → SELECT_WEAPON, is_active")
-	check(erm.stage == 1 and erm.round_index == 1 and erm.gold == 10, "GĐ 1-1, 10 Vàng khởi đầu")
+	check(erm.stage == 1 and erm.round_index == 1 and erm.gold == 8, "GĐ 1-1, 8 Vàng khởi đầu")
 	check(erm.weapon_choices.size() == 4, "GĐ 1: chọn 1 trong 4 vũ khí")
 	check(int(erm.get_record().total_runs) == 1, "Kỷ lục: tổng số lượt chơi +1")
 	check(erm.has_saved_run(), "Auto-Save ngay khi bắt đầu run")
@@ -368,56 +376,93 @@ func t_run_flow() -> void:
 	check(erm.choose_weapon(&"Gun"), "chọn Súng")
 	check(erm.current_weapon == &"Gun" and erm.has_weapon(&"Gun") and int(erm.weapon_talents[&"Gun"]) == 0,
 		"GĐ 1 tự cầm vũ khí vừa chọn, Thiên Phú 0/5")
-	check(erm.state == erm.RunState.SELECT_AUGMENT and erm.augment_choices.size() == 3, "sang chọn 1/3 Lõi")
-	var before: Array = erm.augment_choices.duplicate()
+	check(erm.state == erm.RunState.SELECT_AUGMENT and erm.augment_choices.size() == 3, "GĐ 1: sang chọn 1/3 Lõi")
 	check(erm.reroll_augment_choice(0), "Reroll miễn phí ô 1")
 	check(not erm.reroll_augment_choice(0), "mỗi ô chỉ Reroll 1 lần")
 	check(not erm.augment_choices.slice(1).has(erm.augment_choices[0]), "Lõi sau Reroll không trùng ô khác")
 	# Chọn Lõi Vua Lãi Suất (+8 Vàng) để kiểm hiệu ứng tức thời.
 	erm.augment_choices[1] = "interest_king"
-	check(erm.choose_augment(1), "chốt Lõi")
-	check(erm.has_augment("interest_king") and erm.gold == 18, "Vua Lãi Suất: +8 Vàng ngay (18)")
-	check(erm.state == erm.RunState.SHOP, "sau khi chọn Lõi → bước chuẩn bị trận X-1")
+	check(erm.choose_augment(1), "chốt Lõi 1")
+	check(erm.has_augment("interest_king") and erm.gold == 16, "Vua Lãi Suất: +8 Vàng ngay (8 + 8 = 16)")
+	check(erm.state == erm.RunState.SHOP and erm.locked_shop_offers.size() == 5, "trước trận 1-1 mở sẵn 5 ô Shop")
 	check(erm.start_combat() and erm.state == erm.RunState.COMBAT_WAVE, "vào trận 1-1 (COMBAT_WAVE)")
-	erm.add_gold(3)  # vàng rơi khi hạ quái
-	var res: Dictionary = erm.complete_round()
-	check(int(res.reward) == 6 and int(res.interest) == 2 and erm.gold == 21 + 6 + 2,
-		"thắng 1-1: +6 thưởng + 2 lãi (trên 21 Vàng) = 29")
-	check(erm.round_index == 2 and erm.state == erm.RunState.SHOP and erm.shop_exp == 2,
-		"sang 1-2, mở Shop, +2 EXP")
-	check(erm.locked_shop_offers.size() == 5, "Shop roll 5 ô")
-	for r in 3:
-		erm.start_combat()
-		erm.complete_round()
+	var res: Dictionary = erm.complete_round(0)
+	check(int(res.reward) == 5 and int(res.interest) == 1 and int(res.streak) == 0 and erm.win_streak == 1
+		and erm.gold == 16 + 5 + 1, "thắng 1-1 đúng giờ: +5 lương + 1 lãi + 0 chuỗi (streak=1) = 22")
+	check(erm.round_index == 2 and erm.state == erm.RunState.SHOP and erm.shop_exp == 2, "sang 1-2, mở Shop, +2 EXP")
+	# Thắng 1-2 đúng giờ → streak=2 → +1G chuỗi; thắng 1-3 quá giờ (overtime_tier=1) → reset streak=0
+	erm.start_combat()
+	var res2: Dictionary = erm.complete_round(0)
+	check(erm.win_streak == 2 and int(res2.streak) == 1, "thắng 1-2 đúng giờ: streak=2, thưởng chuỗi +1G")
+	erm.start_combat()
+	var res3: Dictionary = erm.complete_round(1)
+	check(erm.win_streak == 0 and int(res3.streak) == 0, "thắng 1-3 bị Cường Hóa (overtime_tier=1) → đứt chuỗi về 0")
+	erm.start_combat()
+	erm.complete_round(0)
 	check(erm.round_index == 5 and erm.is_boss_round(), "sau 1-4 → trận 1-5 là Boss")
 	check(erm.start_combat() and erm.state == erm.RunState.BOSS_COMBAT, "vào phòng Boss (BOSS_COMBAT)")
 	erm.on_player_died()
-	check(erm.state == erm.RunState.REVIVE_PROMPT and erm.next_revive_cost() == 20, "hết máu → hộp Hồi sinh 20 Vàng")
+	check(erm.state == erm.RunState.REVIVE_PROMPT and erm.next_revive_cost() == 5, "hết máu → hộp Hồi sinh 5 Vàng")
 	var g: int = erm.gold
 	erm.player_hp = 1
-	check(erm.revive() and erm.gold == g - 20 and erm.player_hp == erm.player_max_hp
-		and erm.state == erm.RunState.BOSS_COMBAT, "Hồi sinh: -20 Vàng, đầy máu, quay lại đúng trận Boss")
-	check(erm.next_revive_cost() == 40, "lần hồi sinh kế 40 Vàng")
+	var half_hp := ceili(float(erm.player_max_hp) * 0.5)
+	check(erm.revive() and erm.gold == g - 5 and erm.player_hp == half_hp
+		and erm.state == erm.RunState.BOSS_COMBAT, "Hồi sinh: -5 Vàng, hồi 50%% máu (%d), quay lại trận Boss" % half_hp)
+	check(erm.next_revive_cost() == 20, "lần hồi sinh kế 20 Vàng")
 	var bosses_before := int(erm.get_record().total_bosses_defeated)
-	erm.complete_boss()
+	erm.complete_boss(0)
 	check(erm.stage == 2 and erm.round_index == 1 and erm.bosses_defeated == 1, "hạ Boss → GĐ 2-1")
 	check(int(erm.get_record().total_bosses_defeated) == bosses_before + 1, "Kỷ lục: Boss đã hạ +1")
-	check(erm.state == erm.RunState.SELECT_WEAPON and erm.weapon_choices.size() == 3,
-		"GĐ 2: chọn 1 trong 3 vũ khí còn lại")
+	check(erm.state == erm.RunState.SELECT_WEAPON and erm.weapon_choices.size() == 3, "GĐ 2: chọn 1/3 vũ khí còn lại")
 	check(erm.choose_weapon(&"Sword") and erm.current_weapon == &"Gun", "GĐ 2 giữ vũ khí đang cầm (Súng)")
-	check(sm.get_value("progress", "started", "<none>") == progress_before,
-		"luồng run không ghi section progress")
+	check(erm.state == erm.RunState.SELECT_AUGMENT, "GĐ 2 → SELECT_AUGMENT (Lõi #2)")
+	# Qua GĐ 3 (Lõi #3) → GĐ 4 (vũ khí thứ 4 + Echo #1) → GĐ 5 (Echo #2) → GĐ 6 (Echo #3) → GĐ 7+ (thẳng SHOP)
+	erm.choose_augment(0)
+	_finish_stage_to_next(0)  # xong GĐ 2 → GĐ 3
+	check(erm.stage == 3 and erm.state == erm.RunState.SELECT_WEAPON and erm.weapon_choices.size() == 2, "GĐ 3: 1/2 vũ khí")
+	erm.choose_weapon(&"Fan")
+	check(erm.state == erm.RunState.SELECT_AUGMENT, "GĐ 3 → SELECT_AUGMENT (Lõi #3)")
+	erm.choose_augment(0)
+	_finish_stage_to_next(0)  # xong GĐ 3 → GĐ 4
+	check(erm.stage == 4 and erm.state == erm.RunState.SELECT_WEAPON and erm.weapon_choices.size() == 1, "GĐ 4: mở vũ khí thứ 4")
+	erm.choose_weapon(&"Hammer")
+	check(erm.state == erm.RunState.SELECT_ECHO and erm.echo_choices.size() == 3, "GĐ 4: sang chọn Echo #1 (SELECT_ECHO)")
+	check(erm.reroll_echo_choice(0) and not erm.reroll_echo_choice(0), "Đổi lại Echo 1 lần mỗi ô")
+	var first_echo: String = erm.echo_choices[0]
+	check(erm.choose_echo(0) and erm.main_echo == first_echo and erm.sub_echoes.is_empty(),
+		"GĐ 4: Echo #1 tự lắp vào Ô Echo Chính (%s)" % first_echo)
+	_finish_stage_to_next(0)  # xong GĐ 4 → GĐ 5
+	check(erm.stage == 5 and erm.state == erm.RunState.SELECT_ECHO and erm.echo_choices.size() == 3, "GĐ 5: thẳng SELECT_ECHO #2")
+	var second_echo: String = erm.echo_choices[1]
+	check(erm.choose_echo(1) and erm.main_echo == first_echo and erm.sub_echoes == [second_echo],
+		"GĐ 5: Echo #2 vào Ô Dự Bị 1")
+	_finish_stage_to_next(0)  # xong GĐ 5 → GĐ 6
+	check(erm.stage == 6 and erm.state == erm.RunState.SELECT_ECHO and erm.echo_choices.size() == 3, "GĐ 6: SELECT_ECHO #3")
+	var third_echo: String = erm.echo_choices[2]
+	check(erm.choose_echo(2) and erm.unlocked_echoes.size() == 3 and erm.sub_echoes == [second_echo, third_echo],
+		"GĐ 6: Echo #3 vào Ô Dự Bị 2 (đủ 1 Chính + 2 Dự Bị)")
+	check(erm.set_main_echo(third_echo) and erm.main_echo == third_echo and erm.sub_echoes.has(first_echo),
+		"hoán đổi Echo Dự Bị lên Chính")
+	_finish_stage_to_next(0)  # xong GĐ 6 → GĐ 7
+	check(erm.stage == 7 and erm.state == erm.RunState.SHOP, "GĐ 7+: không còn chọn Lõi / Echo, vào thẳng SHOP")
+	check(sm.get_value("progress", "started", "<none>") == progress_before, "luồng run không ghi section progress")
+
+
+func _finish_stage_to_next(overtime_tier: int = 0) -> void:
+	for r in 4:
+		erm.start_combat()
+		erm.complete_round(overtime_tier)
+	erm.start_combat()
+	erm.complete_boss(overtime_tier)
 
 
 # --- [8] Thao tác Shop / Kho --------------------------------------------------------
 
 func t_shop_ops() -> void:
-	print("[8] Thao tác Shop / Kho đồ")
-	erm.augment_choices[0] = "berserker"  # Lõi không đổi giá Shop để kiểm giá chuẩn
-	erm.choose_augment(0)
-	erm.start_combat()
-	erm.complete_round()
-	check(erm.state == erm.RunState.SHOP, "ở Shop GĐ 2")
+	print("[8] Thao tác Shop (khóa từng ô) / Kho đồ / Đổi Echo")
+	check(erm.state == erm.RunState.SHOP, "đang ở Shop GĐ 7")
+	erm.active_augments.erase("scholar")
+	erm.active_augments.erase("vip_customer")
 	erm.gold = 100
 	var lv_before: int = erm.shop_level
 	var exp_before: int = erm.shop_exp
@@ -427,24 +472,45 @@ func t_shop_ops() -> void:
 	var g: int = erm.gold
 	check(erm.reroll_shop() and erm.gold == g and erm.reroll_free_tokens == 0, "Làm mới dùng token miễn phí trước")
 	check(erm.reroll_shop() and erm.gold == g - 2, "Làm mới tốn 2 Vàng")
-	check(erm.toggle_shop_lock() and erm.shop_locked, "Khóa Shop")
-	var locked: Array = erm.locked_shop_offers.duplicate(true)
+	# Khóa riêng từng ô Shop (chỉ giữ ô khóa qua Làm mới & qua trận mới)
+	erm.locked_shop_offers = [
+		{"kind": "item", "id": "whetstone", "rarity": 0, "cost": 3, "sold": false, "locked": false},
+		{"kind": "item", "id": "badge_endurance", "rarity": 0, "cost": 3, "sold": false, "locked": false},
+		{"kind": "talent", "id": "Gun", "weapon": "Gun", "rarity": 0, "cost": 4, "sold": false, "locked": false},
+		{"kind": "stat", "id": "stat_max_hp", "rarity": 3, "cost": 12, "sold": false, "locked": false},
+		{"kind": "item", "id": "phoenix_heart", "rarity": 3, "cost": 12, "sold": false, "locked": false},
+	]
+	check(erm.toggle_offer_lock(0) and erm.toggle_offer_lock(3) and bool(erm.locked_shop_offers[0].locked)
+		and bool(erm.locked_shop_offers[3].locked), "khóa riêng ô 0 và ô 3")
+	var offer0: Dictionary = erm.locked_shop_offers[0].duplicate()
+	var offer3: Dictionary = erm.locked_shop_offers[3].duplicate()
+	erm.reroll_shop()
+	check(erm.locked_shop_offers[0] == offer0 and erm.locked_shop_offers[3] == offer3,
+		"Làm mới giữ nguyên ô 0 & ô 3 đã khóa")
 	erm.start_combat()
-	erm.complete_round()
-	check(erm.locked_shop_offers == locked, "Shop khóa → giữ nguyên 5 ô sang trận kế")
-	erm.toggle_shop_lock()
-	erm.locked_shop_offers = [{"kind": "item", "id": "whetstone", "rarity": 0, "cost": 3, "sold": false},
-		{"kind": "talent", "id": "Gun", "weapon": "Gun", "rarity": 0, "cost": 4, "sold": false},
-		{"kind": "stat", "id": "stat_max_hp", "rarity": 3, "cost": 12, "sold": false}]
+	erm.complete_round(0)
+	check(erm.locked_shop_offers[0] == offer0 and erm.locked_shop_offers[3] == offer3,
+		"qua trận mới giữ nguyên ô đã khóa")
 	g = erm.gold
-	check(erm.buy_offer(0) and erm.gold == g - 3 and erm.bench_items.size() == 1, "mua Trang bị → Kho Dự Bị")
-	check(not erm.buy_offer(0), "ô đã bán không mua lại được")
+	check(erm.buy_offer(0) and erm.gold == g - 3 and erm.bench_items.size() == 1
+		and bool(erm.locked_shop_offers[0].sold) and not bool(erm.locked_shop_offers[0].locked),
+		"mua ô đang khóa → vào Kho, sold=true và tự mở khóa ô")
+	check(not erm.buy_offer(0) and not erm.toggle_offer_lock(0), "ô đã bán không mua lại / không khóa được")
+	erm.locked_shop_offers[1] = {"kind": "talent", "id": "Gun", "weapon": "Gun", "rarity": 0, "cost": 4, "sold": false, "locked": false}
+	erm.locked_shop_offers[2] = {"kind": "stat", "id": "stat_max_hp", "rarity": 3, "cost": 12, "sold": false, "locked": false}
 	check(erm.buy_offer(1) and int(erm.weapon_talents[&"Gun"]) == 1, "mua Thiên Phú Súng → 1/5")
 	var hp_max: int = erm.player_max_hp
 	check(erm.buy_offer(2) and erm.player_max_hp == hp_max + 75, "Thẻ Máu Vàng: +75 Max HP")
 	check(erm.equip_from_bench(0, &"Sword") and (erm.weapon_items[&"Sword"] as Array).size() == 1,
 		"lắp Đá Mài vào Kiếm miễn phí")
 	check(erm.unequip_to_bench(&"Sword", 0) and erm.bench_items.size() == 1, "tháo về Kho Dự Bị")
+	# Lắp vào Echo Chính & giữ nguyên đồ khi hoán đổi Echo Chính
+	check(erm.equip_echo_from_bench(0) and erm.echo_item != null and String(erm.echo_item.id) == "whetstone",
+		"lắp Đá Mài vào ô Trang bị Echo Chính")
+	var next_sub: String = erm.sub_echoes[0]
+	check(erm.set_main_echo(next_sub) and erm.echo_item != null and String(erm.echo_item.id) == "whetstone",
+		"hoán đổi Echo Chính mới vẫn giữ nguyên Đồ Echo")
+	check(erm.unequip_echo() and erm.echo_item == null and erm.bench_items.size() == 1, "tháo Đồ Echo về Kho")
 	g = erm.gold
 	check(erm.sell_bench_item(0) == 2 and erm.gold == g + 2, "bán Đá Mài (3 Vàng) → hoàn 2 Vàng")
 	for i in 10:
@@ -459,60 +525,61 @@ func t_shop_ops() -> void:
 # --- [9] Save / Reload --------------------------------------------------------------
 
 func t_save_reload() -> void:
-	print("[9] Save / Reload qua SaveManager")
+	print("[9] Save / Reload SAVE_VERSION = 2 qua SaveManager")
 	erm.weapon_items[&"Sword"] = [Rules.make_item("phoenix_heart", 2)]
 	erm.bench_items = [Rules.make_item("storm_eye")]
-	erm.echo_slots = [{"echo_id": "guardian", "item": Rules.make_item("badge_endurance", 3)}]
+	erm.echo_item = Rules.make_item("badge_endurance", 3)
 	erm.ultimate_charge = 42.0
 	erm.save_run()
 	var snapshot: Dictionary = erm.to_save_dict()
-	# Bản lưu chỉ gồm primitive / Array / Dictionary.
+	check(int(snapshot.get("version", 0)) == 2, "SAVE_VERSION = 2")
 	check(_is_plain(snapshot), "endless_run chỉ chứa primitive / Array / Dictionary")
-	# Đọc lại file thật trên đĩa (không qua bộ nhớ của SaveManager).
 	var disk := ConfigFile.new()
 	check(disk.load("user://save.cfg") == OK, "đọc được user://save.cfg")
 	check(bool(disk.get_value("endless_run", "active", false)), "file có endless_run/active")
 	var on_disk: Dictionary = disk.get_value("endless_run", "state", {})
 	check(on_disk == snapshot, "dữ liệu run trên đĩa khớp to_save_dict()")
-	# Manager mới (giả lập mở lại game) nạp lại.
 	var fresh: Node = ManagerScript.new()
-	check(fresh.from_save_dict(on_disk), "manager mới nạp bản lưu")
+	check(fresh.from_save_dict(on_disk), "manager mới nạp bản lưu v2")
 	check(fresh.stage == erm.stage and fresh.round_index == erm.round_index and fresh.gold == erm.gold
-		and fresh.shop_level == erm.shop_level and fresh.shop_exp == erm.shop_exp,
-		"khôi phục Stage / Round / Vàng / Cấp Shop")
+		and fresh.shop_level == erm.shop_level and fresh.shop_exp == erm.shop_exp
+		and fresh.win_streak == erm.win_streak and fresh.best_win_streak == erm.best_win_streak,
+		"khôi phục Stage / Round / Vàng / Cấp Shop / Chuỗi thắng")
 	check(fresh.unlocked_weapons == erm.unlocked_weapons and fresh.current_weapon == erm.current_weapon
 		and fresh.weapon_talents == erm.weapon_talents, "khôi phục Vũ khí, vũ khí đang cầm, Thiên Phú")
 	check(int(fresh.weapon_items[&"Sword"][0].star) == 2 and String(fresh.bench_items[0].id) == "storm_eye"
-		and int(fresh.echo_slots[0].item.star) == 3, "khôi phục Trang bị 1★–3★ (Vũ khí, Kho, Echo)")
+		and fresh.echo_item != null and int(fresh.echo_item.star) == 3,
+		"khôi phục Trang bị 1★–3★ (Vũ khí, Kho, Echo Chính)")
+	check(fresh.unlocked_echoes == erm.unlocked_echoes and fresh.main_echo == erm.main_echo
+		and fresh.sub_echoes == erm.sub_echoes, "khôi phục 1 Echo Chính + 2 Echo Dự Bị")
 	check(fresh.active_augments == erm.active_augments and is_equal_approx(fresh.ultimate_charge, 42.0)
 		and fresh.player_max_hp == erm.player_max_hp and fresh.revives_used == erm.revives_used,
 		"khôi phục Lõi, Nộ, Máu, số lần hồi sinh")
 	fresh.free()
-	# Thoát giữa trận → Resume về bước chuẩn bị trước trận đó.
 	erm.start_combat()
 	var mid: Dictionary = erm.to_save_dict()
 	check(String(mid.state) == "SHOP" and int(mid.round) == erm.round_index,
 		"lưu giữa trận → pha Resume là SHOP cùng trận (chuẩn bị trước trận)")
 	var g_before: int = erm.gold
-	erm.add_gold(50)  # vàng nhặt giữa trận không được Auto-Save
+	erm.add_gold(50)
 	erm.leave_run()
 	check(not erm.is_active, "rời run → is_active = false (hook Story no-op)")
 	var summary: Dictionary = erm.get_saved_run_summary()
 	check(int(summary.stage) == erm.stage, "Menu đọc được GĐ của run đang lưu")
 	check(erm.resume_run() and erm.is_active and erm.state == erm.RunState.SHOP and erm.gold == g_before,
 		"Resume: vào lại SHOP trước trận, Vàng như lúc Auto-Save")
-	# Bản lưu hỏng / sai phiên bản bị từ chối.
 	var bad: Node = ManagerScript.new()
+	check(not bad.from_save_dict({"version": 1, "state": "SHOP"}), "bản lưu cũ version 1 bị từ chối an toàn")
 	check(not bad.from_save_dict({"version": 99, "state": "SHOP"}), "bản lưu sai phiên bản bị từ chối")
-	check(not bad.from_save_dict({"version": 1, "state": "INACTIVE"}), "bản lưu trạng thái INACTIVE bị từ chối")
+	check(not bad.from_save_dict({"version": 2, "state": "INACTIVE"}), "bản lưu trạng thái INACTIVE bị từ chối")
 	bad.free()
-	# Kết thúc run → ghi Kỷ lục, xóa endless_run.
 	var st: int = erm.stage
 	var out: Dictionary = erm.end_run()
 	check(erm.state == erm.RunState.RUN_SUMMARY and not erm.is_active, "Kết thúc Run → RUN_SUMMARY")
 	check(not erm.has_saved_run() and sm.get_value("endless_run", "state", null) == null, "xóa bản lưu run")
 	var rec: Dictionary = erm.get_record()
-	check(int(rec.best_stage) >= st and int(out.stage) == st, "Kỷ lục giữ Giai đoạn cao nhất")
+	check(int(rec.best_stage) >= st and int(out.stage) == st and int(rec.best_win_streak) >= int(out.best_win_streak),
+		"Kỷ lục giữ Giai đoạn cao nhất & Chuỗi thắng dài nhất")
 
 
 func _is_plain(v: Variant) -> bool:
@@ -577,6 +644,7 @@ func t_title_entry() -> void:
 	sm.set_value("endless_record", "best_round", 4)
 	sm.set_value("endless_record", "total_bosses_defeated", 2)
 	sm.set_value("endless_record", "total_runs", 5)
+	sm.set_value("endless_record", "best_win_streak", 9)
 	erm.leave_run()
 	var title: Control = (load("res://ui/title/title_screen.tscn") as PackedScene).instantiate()
 	root.add_child(title)
@@ -592,10 +660,12 @@ func t_title_entry() -> void:
 	button.pressed.emit()
 	await process_frame
 	check(overlay.visible, "bấm nút → mở bảng Vô Tận")
+	var streak_node := overlay.get_node_or_null("%RecordStreak") as Label
 	check((overlay.get_node("%RecordStage") as Label).text == "Giai đoạn cao nhất: 3-4"
 		and (overlay.get_node("%RecordBosses") as Label).text == "Số Boss đã hạ: 2"
-		and (overlay.get_node("%RecordRuns") as Label).text == "Tổng số lượt chơi: 5",
-		"hiển thị Kỷ lục cá nhân từ endless_record")
+		and (overlay.get_node("%RecordRuns") as Label).text == "Tổng số lượt chơi: 5"
+		and streak_node != null and streak_node.text == "Chuỗi thắng dài nhất: 9",
+		"hiển thị Kỷ lục cá nhân từ endless_record (kèm Chuỗi thắng)")
 	check(not overlay.continue_button.visible, "chưa có run lưu → ẩn nút Tiếp tục run")
 	check(overlay.new_run_button.has_focus(), "focus vào Bắt đầu run mới")
 	overlay.new_run_button.pressed.emit()

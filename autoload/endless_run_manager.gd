@@ -1,13 +1,10 @@
 extends Node
 
-## Autoload EndlessRunManager – nguồn sự thật duy nhất của 1 lượt chơi Chế độ Vô Tận (Endless).
-## Giữ máy trạng thái cấp Run, kinh tế (Vàng, Lợi tức, Cấp Shop), vũ khí đã mở + Thiên Phú, Trang
-## bị (3 ô / vũ khí, 1 ô / Echo, Kho Dự Bị 10 ô, tự hợp nhất 1★ → 2★ → 3★), Lõi Công Nghệ, và
-## Save / Resume qua SaveManager (CHỈ 2 section "endless_run" và "endless_record").
-## TÁCH BIỆT Cốt truyện: không đọc / ghi section progress / progress_world; mọi hook ở script dùng chung
-## phải kiểm `EndlessRunManager.is_active` và là no-op khi false.
-## Nguồn: docs/tickets/endless_mode_claude_tickets.md (TICKET-01) + GDD Endless 2026-11-28.
-## Luật thuần nằm ở data/endless/endless_rules.gd để unit-test không cần cây scene.
+## Autoload EndlessRunManager – nguồn sự thật duy nhất của 1 lượt chơi Chế độ Vô Tận (Endless Redesign).
+## Giữ máy trạng thái cấp Run, kinh tế Chiến Tranh Tiền Tệ (Vàng, Lợi tức, Chuỗi thắng nhanh, Cấp Shop,
+## Khóa từng ô hàng hóa), 4 Vũ khí (Thiên Phú + 3 ô Trang bị / vũ khí), Echo (1 Chính [Q] + 1 ô Trang bị +
+## 2 Dự Bị [Bị động]), Kho Dự Bị 10 ô, tự hợp nhất 1★ → 2★ → 3★, Lõi Nâng Cấp GĐ 1–3, Echo GĐ 4–6,
+## và Save / Resume qua SaveManager (CHỈ 2 section "endless_run" và "endless_record", SAVE_VERSION = 2).
 
 signal state_changed(new_state: int, old_state: int)
 signal gold_changed(gold: int)
@@ -19,21 +16,28 @@ signal run_ended(summary: Dictionary)
 const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
 
-enum RunState { INACTIVE, SELECT_WEAPON, SELECT_AUGMENT, COMBAT_WAVE, SHOP, BOSS_COMBAT, REVIVE_PROMPT, RUN_SUMMARY }
+enum RunState {
+	INACTIVE,
+	SELECT_WEAPON,
+	SELECT_AUGMENT,
+	SELECT_ECHO,
+	SHOP,
+	BOSS_COMBAT,
+	COMBAT_WAVE,
+	REVIVE_PROMPT,
+	RUN_SUMMARY,
+}
 const STATE_NAMES: Array[String] = [
-	"INACTIVE", "SELECT_WEAPON", "SELECT_AUGMENT", "COMBAT_WAVE", "SHOP", "BOSS_COMBAT",
-	"REVIVE_PROMPT", "RUN_SUMMARY",
+	"INACTIVE", "SELECT_WEAPON", "SELECT_AUGMENT", "SELECT_ECHO",
+	"SHOP", "BOSS_COMBAT", "COMBAT_WAVE", "REVIVE_PROMPT", "RUN_SUMMARY",
 ]
 
 const SECTION_RUN := "endless_run"
 const SECTION_RECORD := "endless_record"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const ROUNDS_PER_STAGE := 5
 const BOSS_ROUND := 5
-## Đấu trường Endless (TICKET-03). Chưa có scene thì enter_arena() trả false.
 const ARENA_SCENE := "res://levels/endless/endless_arena.tscn"
-## Vòng xoay Boss theo (Stage - 1) % 3 (TICKET-04): Elderroot (scene gốc), Vệ Thần Sa Thạch (đấu trường – chế độ
-## Boss), Pharaoh Khafra (scene gốc). Thêm Boss mới: thêm 1 phần tử ở cả 3 mảng.
 const BOSS_SCENES: Array[String] = [
 	"res://levels/forest/forest_boss.tscn",
 	ARENA_SCENE,
@@ -47,34 +51,35 @@ const BOSS_BRIDGE_SCRIPT := "res://entities/endless/endless_boss_bridge.gd"
 var state: int = RunState.INACTIVE
 var is_active: bool = false
 var stage: int = 1
-## Trận trong Giai đoạn (1..5; 5 = phòng Boss). Tên `round_index` tránh che hàm dựng sẵn round();
-## khóa lưu là "round".
 var round_index: int = 1
 var gold: int = Rules.START_GOLD
+var win_streak: int = 0
+var best_win_streak: int = 0
 var shop_level: int = 1
 var shop_exp: int = 0
 var reroll_free_tokens: int = 0
+## Giữ tạm cho EndlessShopOverlay cũ tới khi làm lại ở Task 7.
 var shop_locked: bool = false
-## Các ô Shop hiện tại; giữ nguyên sang trận sau khi shop_locked.
+## Các ô Shop hiện tại; mỗi ô có {kind, id, rarity, cost, weapon?, sold, locked}.
 var locked_shop_offers: Array = []
 var unlocked_weapons: Array[StringName] = []
 var current_weapon: StringName = &""
-## weapon -> 0..5
 var weapon_talents: Dictionary = {}
-## weapon -> Array (tối đa 3) các {id, star}
 var weapon_items: Dictionary = {}
-## Kho Dự Bị: tối đa 10 {id, star}
 var bench_items: Array = []
 var active_augments: Array[String] = []
-## Echo (Pha 2): mỗi phần tử {echo_id, item} (item = {id, star} hoặc null).
-var echo_slots: Array = []
+## Hệ thống Echo (GĐ 4–6): tối đa 3 Echo (1 Chính [Q] + 2 Dự Bị [Bị động]), 1 ô Đồ trên Echo Chính.
+var unlocked_echoes: Array[String] = []
+var main_echo: String = ""
+var sub_echoes: Array[String] = []
+var echo_item: Variant = null
+
 var player_hp: int = Rules.START_MAX_HP
 var player_max_hp: int = Rules.START_MAX_HP
 var ultimate_charge: float = 0.0
 var revives_used: int = 0
 var bosses_defeated: int = 0
 var gold_spent_after_midas: int = 0
-## stat_key -> tổng cộng thêm từ Thẻ Chỉ số / Lõi (max_hp, atk_pct, crit_rate...).
 var stat_bonuses: Dictionary = {}
 var total_gold_earned: int = 0
 var total_gold_spent: int = 0
@@ -83,13 +88,12 @@ var total_gold_spent: int = 0
 var weapon_choices: Array[StringName] = []
 var augment_choices: Array[String] = []
 var augment_rerolls_used: Array[bool] = []
+var echo_choices: Array[String] = []
+var echo_rerolls_used: Array[bool] = []
 
-## Trạng thái trận trước khi mở hộp Hồi sinh (để quay lại đúng pha).
 var _state_before_revive: int = RunState.COMBAT_WAVE
 var last_summary: Dictionary = {}
-
 var rng := RandomNumberGenerator.new()
-## EndlessCombatModifier đang gắn trên Foxy3D (TICKET-02); HurtArea3D tra qua đây.
 var combat_modifier: Node = null
 
 
@@ -98,7 +102,6 @@ func _ready() -> void:
 	rng.randomize()
 
 
-## Alias theo GDD (mục 8.3): hook ở file dùng chung có thể gọi is_run_active().
 func is_run_active() -> bool:
 	return is_active
 
@@ -115,9 +118,12 @@ func augment_count(id: String) -> int:
 	return active_augments.count(id)
 
 
+func has_echo(id: String) -> bool:
+	return unlocked_echoes.has(id)
+
+
 # --- Vòng đời run -------------------------------------------------------------
 
-## Bắt đầu run mới hoàn toàn (xóa run dở nếu có), tính +1 lượt chơi vào Kỷ lục.
 func start_new_run(seed_value: int = -1) -> void:
 	_reset_run_state()
 	if seed_value >= 0:
@@ -137,10 +143,11 @@ func _reset_run_state() -> void:
 	stage = 1
 	round_index = 1
 	gold = Rules.START_GOLD
+	win_streak = 0
+	best_win_streak = 0
 	shop_level = 1
 	shop_exp = 0
 	reroll_free_tokens = 0
-	shop_locked = false
 	locked_shop_offers = []
 	unlocked_weapons = []
 	current_weapon = &""
@@ -148,7 +155,10 @@ func _reset_run_state() -> void:
 	weapon_items = {}
 	bench_items = []
 	active_augments = []
-	echo_slots = []
+	unlocked_echoes = []
+	main_echo = ""
+	sub_echoes = []
+	echo_item = null
 	player_max_hp = Rules.START_MAX_HP
 	player_hp = player_max_hp
 	ultimate_charge = 0.0
@@ -161,12 +171,14 @@ func _reset_run_state() -> void:
 	weapon_choices = []
 	augment_choices = []
 	augment_rerolls_used = []
+	echo_choices = []
+	echo_rerolls_used = []
 	last_summary = {}
 	_state_before_revive = RunState.COMBAT_WAVE
 	state = RunState.INACTIVE
 
 
-## Pha đầu Giai đoạn: GĐ 1–4 chọn vũ khí (khi còn vũ khí chưa mở), rồi chọn Lõi.
+## Pha đầu Giai đoạn: GĐ 1–4 chọn Vũ khí; sau đó GĐ 1–3 Chọn Lõi, GĐ 4–6 Chọn Echo, GĐ 7+ thẳng SHOP.
 func _begin_stage() -> void:
 	round_index = 1
 	weapon_choices = get_remaining_weapons()
@@ -174,16 +186,32 @@ func _begin_stage() -> void:
 		_set_state(RunState.SELECT_WEAPON)
 	else:
 		weapon_choices = []
+		_enter_post_weapon_select()
+
+
+func _enter_post_weapon_select() -> void:
+	if stage <= Rules.AUGMENT_MAX_STAGE:
 		_enter_augment_select()
+	elif stage >= Rules.ECHO_MIN_STAGE and stage <= Rules.ECHO_MAX_STAGE and unlocked_echoes.size() < Rules.MAX_ECHOES:
+		_enter_echo_select()
+	else:
+		_open_shop(true)
 
 
 func _enter_augment_select() -> void:
-	augment_choices = Rules.draw_augment_choices(stage, _augment_pools(), active_augments,
-		echo_slots.size(), rng)
+	augment_choices = Rules.draw_stage_augments(Catalog.augment_ids(), active_augments, rng)
 	augment_rerolls_used = []
 	for i in augment_choices.size():
 		augment_rerolls_used.append(false)
 	_set_state(RunState.SELECT_AUGMENT)
+
+
+func _enter_echo_select() -> void:
+	echo_choices = Rules.draw_stage_echoes(Catalog.echo_ids(), unlocked_echoes, rng)
+	echo_rerolls_used = []
+	for i in echo_choices.size():
+		echo_rerolls_used.append(false)
+	_set_state(RunState.SELECT_ECHO)
 
 
 func _set_state(new_state: int) -> void:
@@ -194,16 +222,20 @@ func _set_state(new_state: int) -> void:
 	state_changed.emit(new_state, old)
 
 
-## Kết thúc run (từ chối / không đủ vàng hồi sinh): ghi Kỷ lục, xóa bản lưu run, sang Tổng kết.
+## Kết thúc run: ghi Kỷ lục (kể cả Chuỗi thắng dài nhất), xóa bản lưu run, sang Tổng kết.
 func end_run() -> Dictionary:
 	var new_record := _is_better_than_record(stage, round_index)
 	_update_record_best()
 	last_summary = {
 		"stage": stage, "round": round_index, "bosses_defeated": bosses_defeated,
+		"win_streak": win_streak, "best_win_streak": best_win_streak,
 		"gold": gold, "total_gold_earned": total_gold_earned, "total_gold_spent": total_gold_spent,
 		"unlocked_weapons": _names_to_strings(unlocked_weapons), "weapon_talents": _talents_to_save(),
 		"weapon_items": _weapon_items_to_save(), "augments": active_augments.duplicate(),
-		"echoes": echo_slots.size(), "revives_used": revives_used,
+		"unlocked_echoes": Array(unlocked_echoes), "main_echo": main_echo,
+		"sub_echoes": Array(sub_echoes),
+		"echo_item": echo_item.duplicate(true) if echo_item is Dictionary else null,
+		"revives_used": revives_used,
 		"new_record": new_record,
 	}
 	clear_saved_run()
@@ -213,13 +245,12 @@ func end_run() -> Dictionary:
 	return last_summary
 
 
-## Rời run về Menu mà không kết thúc (bản lưu giữ nguyên để Tiếp tục).
 func leave_run() -> void:
 	is_active = false
 	_set_state(RunState.INACTIVE)
 
 
-# --- Chọn vũ khí / Lõi -------------------------------------------------------
+# --- Chọn vũ khí / Lõi / Echo --------------------------------------------------
 
 func get_remaining_weapons() -> Array[StringName]:
 	var out: Array[StringName] = []
@@ -229,7 +260,6 @@ func get_remaining_weapons() -> Array[StringName]:
 	return out
 
 
-## Mở khóa vũ khí `weapon` ở pha SELECT_WEAPON (Thiên Phú 0/5, 3 ô Trang bị trống). GĐ 1 tự cầm.
 func choose_weapon(weapon: StringName) -> bool:
 	if state != RunState.SELECT_WEAPON or not weapon_choices.has(weapon):
 		return false
@@ -239,12 +269,11 @@ func choose_weapon(weapon: StringName) -> bool:
 	if current_weapon == &"":
 		current_weapon = weapon
 	weapon_choices = []
-	_enter_augment_select()
+	_enter_post_weapon_select()
 	save_run()
 	return true
 
 
-## Đổi vũ khí đang cầm (chỉ trong số đã mở).
 func set_current_weapon(weapon: StringName) -> bool:
 	if not unlocked_weapons.has(weapon):
 		return false
@@ -252,15 +281,16 @@ func set_current_weapon(weapon: StringName) -> bool:
 	return true
 
 
-## Reroll miễn phí 1 lần cho mỗi ô Lõi trong Giai đoạn.
 func reroll_augment_choice(index: int) -> bool:
 	if state != RunState.SELECT_AUGMENT or index < 0 or index >= augment_choices.size():
 		return false
 	if augment_rerolls_used[index]:
 		return false
-	var others: Array = augment_choices.duplicate()
-	var picked := Rules.draw_augment_choices(stage, _augment_pools(), active_augments,
-		echo_slots.size(), rng, 1, others)
+	var others: Array = []
+	for i in augment_choices.size():
+		if i != index:
+			others.append(augment_choices[i])
+	var picked := Rules.draw_stage_augments(Catalog.augment_ids(), active_augments, rng, 1, others, augment_choices[index])
 	if picked.is_empty():
 		return false
 	augment_choices[index] = picked[0]
@@ -269,7 +299,6 @@ func reroll_augment_choice(index: int) -> bool:
 	return true
 
 
-## Chốt Lõi ở ô `index`: áp hiệu ứng tức thời, vào bước chuẩn bị trận X-1, Auto-Save.
 func choose_augment(index: int) -> bool:
 	if state != RunState.SELECT_AUGMENT or index < 0 or index >= augment_choices.size():
 		return false
@@ -278,8 +307,63 @@ func choose_augment(index: int) -> bool:
 	augment_choices = []
 	augment_rerolls_used = []
 	round_index = 1
-	_set_state(RunState.SHOP)
+	_open_shop(true)
 	save_run()
+	return true
+
+
+func reroll_echo_choice(index: int) -> bool:
+	if state != RunState.SELECT_ECHO or index < 0 or index >= echo_choices.size():
+		return false
+	if echo_rerolls_used[index]:
+		return false
+	var others: Array = []
+	for i in echo_choices.size():
+		if i != index:
+			others.append(echo_choices[i])
+	var picked := Rules.draw_stage_echoes(Catalog.echo_ids(), unlocked_echoes, rng, 1, others, echo_choices[index])
+	if picked.is_empty():
+		return false
+	echo_choices[index] = picked[0]
+	echo_rerolls_used[index] = true
+	save_run()
+	return true
+
+
+func choose_echo(index: int) -> bool:
+	if state != RunState.SELECT_ECHO or index < 0 or index >= echo_choices.size():
+		return false
+	var id := echo_choices[index]
+	if Catalog.echo(id) == null:
+		return false
+	if not unlocked_echoes.has(id):
+		unlocked_echoes.append(id)
+		if main_echo == "":
+			main_echo = id
+		elif sub_echoes.size() < Rules.MAX_SUB_ECHOES and not sub_echoes.has(id):
+			sub_echoes.append(id)
+	echo_choices = []
+	echo_rerolls_used = []
+	round_index = 1
+	_open_shop(true)
+	save_run()
+	return true
+
+
+## Hoán đổi Echo Dự Bị `echo_id` lên Ô Echo Chính (giữ nguyên echo_item trên Ô Chính).
+func set_main_echo(echo_id: String) -> bool:
+	if not _can_manage_items():
+		return false
+	if echo_id == "" or echo_id == main_echo or not sub_echoes.has(echo_id):
+		return false
+	var idx := sub_echoes.find(echo_id)
+	var old_main := main_echo
+	main_echo = echo_id
+	if old_main != "":
+		sub_echoes[idx] = old_main
+	else:
+		sub_echoes.remove_at(idx)
+	_after_item_action()
 	return true
 
 
@@ -291,35 +375,14 @@ func _apply_augment(id: String) -> void:
 	var p: Dictionary = def.effect_params
 	if p.has("instant_gold"):
 		add_gold(int(p.instant_gold))
-	match String(def.category):
-		"echo_summon":
-			if echo_slots.size() < Rules.MAX_ECHOES:
-				echo_slots.append({"echo_id": String(p.get("echo_type", id)), "item": null})
-		"infinite":
-			if p.has("atk_pct"):
-				add_stat_bonus("atk_pct", float(p.atk_pct))
-			if p.has("max_hp"):
-				add_stat_bonus("max_hp", int(p.max_hp))
+	if id == "root_aegis" and p.has("max_hp"):
+		add_stat_bonus("max_hp", int(p.max_hp))
 	if id == "midas_ascension":
 		gold_spent_after_midas = 0
 
 
-func _augment_pools() -> Dictionary:
-	var std := Catalog.augment_ids_in_pool(0)
-	var adv_all := Catalog.augment_ids_in_pool(1)
-	var echo: Array = []
-	var mut: Array = []
-	for id in adv_all:
-		if String(Catalog.augment(id).category) == "echo_summon":
-			echo.append(id)
-		else:
-			mut.append(id)
-	return {"standard": std, "advanced": mut, "echo": echo, "infinite": Catalog.augment_ids_in_pool(2)}
-
-
 # --- Trận đấu -----------------------------------------------------------------
 
-## Vào trận hiện tại: X-1..X-4 → COMBAT_WAVE, X-5 → BOSS_COMBAT. Không Auto-Save giữa trận.
 func start_combat() -> bool:
 	if not is_active or state != RunState.SHOP:
 		return false
@@ -331,29 +394,30 @@ func is_boss_round() -> bool:
 	return round_index >= BOSS_ROUND
 
 
-## Thắng trận thường X-1..X-4: Lợi tức (trên Vàng đang giữ) + Thưởng (5 + Stage) + 2 EXP Shop,
-## sang trận kế, roll Shop (trừ khi Khóa), Auto-Save. Trả {reward, interest}.
-func complete_round() -> Dictionary:
+## Thắng trận thường X-1..X-4: tính Chuỗi thắng (reset nếu overtime_tier >= 1) + Lương + Lãi + 2 EXP.
+func complete_round(overtime_tier: int = 0) -> Dictionary:
 	if state != RunState.COMBAT_WAVE:
 		return {}
+	var streak_gold := _resolve_streak(overtime_tier)
 	var interest := current_interest()
 	var reward := Rules.round_reward(stage)
-	add_gold(reward + interest)
+	add_gold(reward + interest + streak_gold)
 	add_shop_exp(Rules.EXP_PER_ROUND)
 	round_index += 1
 	_open_shop()
 	_update_record_best()
 	save_run()
-	return {"reward": reward, "interest": interest}
+	return {"reward": reward, "interest": interest, "streak": streak_gold, "win_streak": win_streak}
 
 
-## Hạ Boss X-5: Thưởng (15 + Stage × 3) + Lợi tức + 4 EXP, sang Giai đoạn kế, Auto-Save.
-func complete_boss() -> Dictionary:
+## Hạ Boss X-5: Chuỗi thắng + Lương Boss + Lãi + 4 EXP, sang Giai đoạn kế, Auto-Save.
+func complete_boss(overtime_tier: int = 0) -> Dictionary:
 	if state != RunState.BOSS_COMBAT:
 		return {}
+	var streak_gold := _resolve_streak(overtime_tier)
 	var interest := current_interest()
 	var reward := Rules.boss_reward(stage)
-	add_gold(reward + interest)
+	add_gold(reward + interest + streak_gold)
 	add_shop_exp(Rules.EXP_PER_BOSS)
 	bosses_defeated += 1
 	var rec := get_record()
@@ -362,7 +426,16 @@ func complete_boss() -> Dictionary:
 	_begin_stage()
 	_update_record_best()
 	save_run()
-	return {"reward": reward, "interest": interest}
+	return {"reward": reward, "interest": interest, "streak": streak_gold, "win_streak": win_streak}
+
+
+func _resolve_streak(overtime_tier: int) -> int:
+	if overtime_tier > 0:
+		win_streak = 0
+		return 0
+	win_streak += 1
+	best_win_streak = maxi(best_win_streak, win_streak)
+	return Rules.streak_bonus(win_streak)
 
 
 func current_interest() -> int:
@@ -370,7 +443,6 @@ func current_interest() -> int:
 		Rules.interest_locked_for(active_augments))
 
 
-## Foxy hết máu trong trận → hộp Hồi sinh.
 func on_player_died() -> void:
 	if state == RunState.COMBAT_WAVE or state == RunState.BOSS_COMBAT:
 		_state_before_revive = state
@@ -381,7 +453,7 @@ func next_revive_cost() -> int:
 	return Rules.revive_cost(revives_used, has_augment("life_insurance"))
 
 
-## Trả vàng hồi sinh: hồi 100% HP, quay lại đúng trận đang đánh. false nếu thiếu vàng.
+## Trả vàng hồi sinh: hồi 50% Max HP, quay lại đúng trận đang đánh.
 func revive() -> bool:
 	if state != RunState.REVIVE_PROMPT:
 		return false
@@ -391,7 +463,7 @@ func revive() -> bool:
 	if cost > 0:
 		spend_gold(cost, false)
 	revives_used += 1
-	player_hp = player_max_hp
+	player_hp = mini(maxi(player_hp, ceili(float(player_max_hp) * 0.5)), player_max_hp)
 	_set_state(_state_before_revive)
 	return true
 
@@ -407,7 +479,6 @@ func add_gold(amount: int) -> void:
 	gold_changed.emit(gold)
 
 
-## Trừ vàng; false nếu không đủ. `shop_spend` = tiêu trong Shop (tính cho Hóa Thần Kim Tiền).
 func spend_gold(amount: int, shop_spend: bool = true) -> bool:
 	if amount < 0 or gold < amount:
 		return false
@@ -434,7 +505,6 @@ func add_shop_exp(amount: int) -> void:
 	shop_exp = r.y
 
 
-## Cộng chỉ số vĩnh viễn trong run; max_hp tăng cả máu hiện tại.
 func add_stat_bonus(key: String, amount: Variant) -> void:
 	stat_bonuses[key] = stat_bonuses.get(key, 0) + amount
 	if key == "max_hp":
@@ -446,13 +516,12 @@ func get_stat_bonus(key: String) -> float:
 	return float(stat_bonuses.get(key, 0.0))
 
 
-# --- Cửa hàng -----------------------------------------------------------------
+# --- Cửa hàng (Khóa từng ô & lọc Tag vũ khí đã mở) ----------------------------
 
-func _open_shop() -> void:
-	if has_augment("vip_customer"):
+func _open_shop(stage_entry: bool = false) -> void:
+	if not stage_entry and has_augment("vip_customer"):
 		reroll_free_tokens += 2 * augment_count("vip_customer")
-	if not shop_locked or locked_shop_offers.is_empty():
-		locked_shop_offers = roll_shop_offers()
+	locked_shop_offers = roll_shop_offers(locked_shop_offers)
 	_set_state(RunState.SHOP)
 	shop_changed.emit()
 
@@ -471,7 +540,6 @@ func buy_exp() -> bool:
 	return true
 
 
-## Làm mới 5 ô: ưu tiên token miễn phí, không thì 2 Vàng.
 func reroll_shop() -> bool:
 	if not _can_shop():
 		return false
@@ -479,24 +547,32 @@ func reroll_shop() -> bool:
 		reroll_free_tokens -= 1
 	elif not spend_gold(Rules.REROLL_COST):
 		return false
-	locked_shop_offers = roll_shop_offers()
+	locked_shop_offers = roll_shop_offers(locked_shop_offers)
 	_after_shop_action()
 	return true
 
 
-func toggle_shop_lock() -> bool:
-	if not _can_shop():
+## Khóa hoặc mở khóa riêng từng ô hàng hóa (không khóa được ô đã mua).
+func toggle_offer_lock(index: int) -> bool:
+	if not _can_shop() or index < 0 or index >= locked_shop_offers.size():
 		return false
-	shop_locked = not shop_locked
+	var offer: Dictionary = locked_shop_offers[index]
+	if bool(offer.get("sold", false)):
+		return false
+	offer["locked"] = not bool(offer.get("locked", false))
 	_after_shop_action()
 	return true
 
 
-## Roll 5 ô theo tỉ lệ 40% Thẻ Chỉ số / 40% Trang bị / 20% Thiên Phú và phẩm chất theo Cấp Shop.
-## Mỗi ô: {kind: "stat"|"item"|"talent", id, rarity, cost, weapon?, sold: false}.
-func roll_shop_offers() -> Array:
+## Roll 5 ô, giữ nguyên mọi ô đang `locked == true and not sold`.
+func roll_shop_offers(existing: Array = []) -> Array:
 	var out: Array = []
 	for i in Rules.SHOP_OFFER_COUNT:
+		if i < existing.size() and existing[i] is Dictionary:
+			var prev: Dictionary = existing[i]
+			if bool(prev.get("locked", false)) and not bool(prev.get("sold", false)):
+				out.append(prev.duplicate(true))
+				continue
 		out.append(_roll_offer())
 	return out
 
@@ -517,19 +593,19 @@ func _roll_offer() -> Dictionary:
 		var tdef: Resource = Catalog.talent(w)
 		var rarity := int(tdef.tier_rarities[lv]) if tdef != null else 0
 		return {"kind": "talent", "id": String(w), "weapon": String(w), "rarity": rarity,
-			"cost": Rules.talent_cost(lv), "sold": false}
+			"cost": Rules.talent_cost(lv), "sold": false, "locked": false}
 	var rarity := Rules.roll_rarity(shop_level, rng)
 	if r < talent_w + stat_w:
 		var ids: Array = Catalog.stat_cards().keys()
 		var cid := String(ids[rng.randi_range(0, ids.size() - 1)])
 		return {"kind": "stat", "id": cid, "rarity": rarity,
-			"cost": Rules.RARITY_COSTS[rarity], "sold": false}
-	var pool := Catalog.item_ids_of_rarity(rarity)
+			"cost": Rules.RARITY_COSTS[rarity], "sold": false, "locked": false}
+	var pool := Catalog.item_ids_for_weapons(rarity, unlocked_weapons)
 	var iid := String(pool[rng.randi_range(0, pool.size() - 1)])
-	return {"kind": "item", "id": iid, "rarity": rarity, "cost": Rules.RARITY_COSTS[rarity], "sold": false}
+	return {"kind": "item", "id": iid, "rarity": rarity, "cost": Rules.RARITY_COSTS[rarity],
+		"sold": false, "locked": false}
 
 
-## Mua ô Shop `index`. Thẻ Chỉ số áp ngay; Thiên Phú +1 mốc; Trang bị vào Kho Dự Bị rồi tự hợp nhất.
 func buy_offer(index: int) -> bool:
 	if not _can_shop() or index < 0 or index >= locked_shop_offers.size():
 		return false
@@ -561,6 +637,7 @@ func buy_offer(index: int) -> bool:
 		_:
 			return false
 	offer["sold"] = true
+	offer["locked"] = false
 	_after_shop_action()
 	return true
 
@@ -576,14 +653,23 @@ func _after_shop_action() -> void:
 
 # --- Trang bị & Kho đồ ---------------------------------------------------------
 
-## Còn nhận thêm được 1 bản 1★ `id` không (Kho đầy vẫn nhận nếu bản mới sẽ tự gộp ngay).
 func _can_receive_item(id: String) -> bool:
 	if bench_items.size() < Rules.BENCH_SIZE:
 		return true
 	return Rules.count_copies(_containers(_weapon_priority()), id, 1) >= 2
 
 
-## Thêm 1 bản 1★ vào Kho Dự Bị rồi tự hợp nhất. false nếu không còn chỗ.
+## Đếm số bản đang sở hữu của `item_id` (trên Vũ khí, Echo Chính và Kho); star = -1 đếm mọi sao.
+func count_owned_copies(item_id: String, star: int = -1) -> int:
+	var n := 0
+	for arr in _containers(_weapon_priority()):
+		for it in arr:
+			if it is Dictionary and String(it.get("id", "")) == item_id:
+				if star < 0 or int(it.get("star", 1)) == star:
+					n += 1
+	return n
+
+
 func add_item_to_bench(id: String, star: int = 1) -> bool:
 	if Catalog.item(id) == null:
 		return false
@@ -594,7 +680,6 @@ func add_item_to_bench(id: String, star: int = 1) -> bool:
 	return true
 
 
-## Tự hợp nhất 3 bản cùng id + sao trên Vũ khí đang cầm > Vũ khí khác > Echo > Kho Dự Bị.
 func try_auto_merge_items() -> Array:
 	var order := _weapon_priority()
 	var containers := _containers(order)
@@ -609,7 +694,6 @@ func try_auto_merge_items() -> Array:
 	return located
 
 
-## Thứ tự ưu tiên vũ khí: đang cầm trước, rồi theo thứ tự mở khóa.
 func _weapon_priority() -> Array[StringName]:
 	var order: Array[StringName] = []
 	if current_weapon != &"" and unlocked_weapons.has(current_weapon):
@@ -624,8 +708,7 @@ func _containers(order: Array[StringName]) -> Array:
 	var out: Array = []
 	for w in order:
 		out.append((weapon_items.get(w, []) as Array).duplicate())
-	for slot in echo_slots:
-		out.append([slot.get("item")] if slot.get("item") != null else [])
+	out.append([echo_item] if echo_item != null else [])
 	out.append(bench_items.duplicate())
 	return out
 
@@ -635,23 +718,20 @@ func _write_back_containers(order: Array[StringName], containers: Array) -> void
 	for w in order:
 		weapon_items[w] = Rules.compact(containers[ci])
 		ci += 1
-	for slot in echo_slots:
-		var arr: Array = Rules.compact(containers[ci])
-		slot["item"] = arr[0] if not arr.is_empty() else null
-		ci += 1
+	var echo_arr: Array = Rules.compact(containers[ci])
+	echo_item = echo_arr[0] if not echo_arr.is_empty() else null
+	ci += 1
 	bench_items = Rules.compact(containers[ci])
 
 
 func _describe_container(order: Array[StringName], ci: int) -> Dictionary:
 	if ci < order.size():
 		return {"zone": "weapon", "key": String(order[ci])}
-	ci -= order.size()
-	if ci < echo_slots.size():
-		return {"zone": "echo", "key": ci}
+	if ci == order.size():
+		return {"zone": "echo", "key": 0}
 	return {"zone": "bench", "key": ""}
 
 
-## Lắp Trang bị từ Kho Dự Bị (`bench_index`) vào vũ khí `weapon` (miễn phí, giữa các trận).
 func equip_from_bench(bench_index: int, weapon: StringName) -> bool:
 	if not _can_manage_items() or bench_index < 0 or bench_index >= bench_items.size():
 		return false
@@ -668,7 +748,6 @@ func equip_from_bench(bench_index: int, weapon: StringName) -> bool:
 	return true
 
 
-## Tháo Trang bị ô `slot_index` của `weapon` về Kho Dự Bị.
 func unequip_to_bench(weapon: StringName, slot_index: int) -> bool:
 	if not _can_manage_items() or bench_items.size() >= Rules.BENCH_SIZE:
 		return false
@@ -682,15 +761,14 @@ func unequip_to_bench(weapon: StringName, slot_index: int) -> bool:
 	return true
 
 
-## Lắp Trang bị từ Kho Dự Bị vào ô Trang bị riêng của Echo `echo_index` (mỗi Echo 1 ô; ô đã có đồ → đổi chỗ).
-func equip_echo_from_bench(bench_index: int, echo_index: int) -> bool:
+## Lắp Trang bị từ Kho Dự Bị vào ô Trang bị riêng của Echo Chính (đã có đồ → đổi chỗ).
+func equip_echo_from_bench(bench_index: int) -> bool:
 	if not _can_manage_items() or bench_index < 0 or bench_index >= bench_items.size():
 		return false
-	if echo_index < 0 or echo_index >= echo_slots.size():
+	if main_echo == "":
 		return false
-	var slot: Dictionary = echo_slots[echo_index]
-	var old = slot.get("item")
-	slot["item"] = bench_items[bench_index]
+	var old = echo_item
+	echo_item = bench_items[bench_index]
 	bench_items.remove_at(bench_index)
 	if old != null:
 		bench_items.insert(mini(bench_index, bench_items.size()), old)
@@ -699,22 +777,136 @@ func equip_echo_from_bench(bench_index: int, echo_index: int) -> bool:
 	return true
 
 
-## Tháo Trang bị của Echo `echo_index` về Kho Dự Bị.
-func unequip_echo(echo_index: int) -> bool:
-	if not _can_manage_items() or bench_items.size() >= Rules.BENCH_SIZE:
+func unequip_echo() -> bool:
+	if not _can_manage_items() or bench_items.size() >= Rules.BENCH_SIZE or echo_item == null:
 		return false
-	if echo_index < 0 or echo_index >= echo_slots.size():
-		return false
-	var slot: Dictionary = echo_slots[echo_index]
-	if slot.get("item") == null:
-		return false
-	bench_items.append(slot.get("item"))
-	slot["item"] = null
+	bench_items.append(echo_item)
+	echo_item = null
 	_after_item_action()
 	return true
 
 
-## Bán Trang bị trong Kho Dự Bị: hoàn 50% giá gốc (làm tròn lên). Trả số Vàng nhận (0 nếu lỗi).
+## Di chuyển hoặc hoán đổi Trang bị giữa Kho Dự Bị / Ô Vũ khí / Ô Đồ Echo (dùng cho kéo thả & click).
+## loc = {"zone": "bench"|"weapon"|"echo", "weapon": StringName?, "index": int}
+func swap_or_move_item(src: Dictionary, dst: Dictionary) -> bool:
+	if not _can_manage_items():
+		return false
+	var s_zone := String(src.get("zone", ""))
+	var d_zone := String(dst.get("zone", ""))
+	if s_zone == d_zone and s_zone == "echo":
+		return false
+	if s_zone == "bench" and d_zone == "weapon":
+		var w := StringName(String(dst.get("weapon", "")))
+		var si := int(src.get("index", -1))
+		var di := int(dst.get("index", -1))
+		var slots: Array = weapon_items.get(w, [])
+		if si < 0 or si >= bench_items.size() or not unlocked_weapons.has(w):
+			return false
+		if di >= 0 and di < slots.size():
+			var old = slots[di]
+			slots[di] = bench_items[si]
+			bench_items[si] = old
+			weapon_items[w] = slots
+			try_auto_merge_items()
+			_after_item_action()
+			return true
+		return equip_from_bench(si, w)
+	if s_zone == "weapon" and d_zone == "bench":
+		return unequip_to_bench(StringName(String(src.get("weapon", ""))), int(src.get("index", -1)))
+	if s_zone == "bench" and d_zone == "echo":
+		return equip_echo_from_bench(int(src.get("index", -1)))
+	if s_zone == "echo" and d_zone == "bench":
+		return unequip_echo()
+	if s_zone == "weapon" and d_zone == "echo":
+		if main_echo == "":
+			return false
+		var w := StringName(String(src.get("weapon", "")))
+		var si := int(src.get("index", -1))
+		var slots: Array = weapon_items.get(w, [])
+		if si < 0 or si >= slots.size():
+			return false
+		var old_echo = echo_item
+		echo_item = slots[si]
+		if old_echo != null:
+			slots[si] = old_echo
+		else:
+			slots.remove_at(si)
+		weapon_items[w] = slots
+		try_auto_merge_items()
+		_after_item_action()
+		return true
+	if s_zone == "echo" and d_zone == "weapon":
+		if echo_item == null:
+			return false
+		var w := StringName(String(dst.get("weapon", "")))
+		var di := int(dst.get("index", -1))
+		if not unlocked_weapons.has(w):
+			return false
+		var slots: Array = weapon_items.get(w, [])
+		if di >= 0 and di < slots.size():
+			var tmp = slots[di]
+			slots[di] = echo_item
+			echo_item = tmp
+			weapon_items[w] = slots
+			try_auto_merge_items()
+			_after_item_action()
+			return true
+		if slots.size() < Rules.WEAPON_SLOTS:
+			slots.append(echo_item)
+			weapon_items[w] = slots
+			echo_item = null
+			try_auto_merge_items()
+			_after_item_action()
+			return true
+		return false
+	if s_zone == "weapon" and d_zone == "weapon":
+		var sw := StringName(String(src.get("weapon", "")))
+		var dw := StringName(String(dst.get("weapon", "")))
+		var si := int(src.get("index", -1))
+		var di := int(dst.get("index", -1))
+		if not unlocked_weapons.has(sw) or not unlocked_weapons.has(dw):
+			return false
+		var s_slots: Array = weapon_items.get(sw, [])
+		var d_slots: Array = weapon_items.get(dw, [])
+		if si < 0 or si >= s_slots.size():
+			return false
+		if sw == dw:
+			if di >= 0 and di < d_slots.size() and di != si:
+				var tmp = d_slots[di]
+				d_slots[di] = s_slots[si]
+				s_slots[si] = tmp
+				weapon_items[sw] = s_slots
+				_after_item_action()
+				return true
+			return false
+		if di >= 0 and di < d_slots.size():
+			var tmp2 = d_slots[di]
+			d_slots[di] = s_slots[si]
+			s_slots[si] = tmp2
+			weapon_items[sw] = s_slots
+			weapon_items[dw] = d_slots
+			_after_item_action()
+			return true
+		if d_slots.size() < Rules.WEAPON_SLOTS:
+			d_slots.append(s_slots[si])
+			s_slots.remove_at(si)
+			weapon_items[sw] = s_slots
+			weapon_items[dw] = d_slots
+			_after_item_action()
+			return true
+		return false
+	if s_zone == "bench" and d_zone == "bench":
+		var si := int(src.get("index", -1))
+		var di := int(dst.get("index", -1))
+		if si >= 0 and si < bench_items.size() and di >= 0 and di < bench_items.size() and si != di:
+			var tmp3 = bench_items[di]
+			bench_items[di] = bench_items[si]
+			bench_items[si] = tmp3
+			_after_item_action()
+			return true
+	return false
+
+
 func sell_bench_item(bench_index: int) -> int:
 	if not _can_manage_items() or bench_index < 0 or bench_index >= bench_items.size():
 		return 0
@@ -727,9 +919,40 @@ func sell_bench_item(bench_index: int) -> int:
 	return price
 
 
+## Bán thẳng món đang lắp trên vũ khí hoặc Echo Chính (tiện khi kéo thả vào vùng Bán).
+func sell_equipped_item(loc: Dictionary) -> int:
+	if not _can_manage_items():
+		return 0
+	var zone := String(loc.get("zone", ""))
+	if zone == "bench":
+		return sell_bench_item(int(loc.get("index", -1)))
+	var it: Variant = null
+	if zone == "echo":
+		if echo_item == null:
+			return 0
+		it = echo_item
+		echo_item = null
+	elif zone == "weapon":
+		var w := StringName(String(loc.get("weapon", "")))
+		var idx := int(loc.get("index", -1))
+		var slots: Array = weapon_items.get(w, [])
+		if idx < 0 or idx >= slots.size():
+			return 0
+		it = slots[idx]
+		slots.remove_at(idx)
+		weapon_items[w] = slots
+	if it == null:
+		return 0
+	var def: Resource = Catalog.item(String(it.id))
+	var price := Rules.sell_price(int(def.cost) if def != null else 0, int(it.star))
+	add_gold(price)
+	_after_item_action()
+	return price
+
+
 func _can_manage_items() -> bool:
 	return is_active and (state == RunState.SHOP or state == RunState.SELECT_WEAPON \
-			or state == RunState.SELECT_AUGMENT)
+			or state == RunState.SELECT_AUGMENT or state == RunState.SELECT_ECHO)
 
 
 func _after_item_action() -> void:
@@ -737,9 +960,8 @@ func _after_item_action() -> void:
 	save_run()
 
 
-# --- Save / Resume ----------------------------------------------------------------
+# --- Save / Resume (SAVE_VERSION = 2) ------------------------------------------
 
-## Pha lưu: thoát giữa trận → Resume về bước chuẩn bị trước trận đó (SHOP cùng round).
 func _resume_state_for(s: int) -> int:
 	match s:
 		RunState.COMBAT_WAVE, RunState.BOSS_COMBAT, RunState.REVIVE_PROMPT:
@@ -747,7 +969,6 @@ func _resume_state_for(s: int) -> int:
 	return s
 
 
-## Run state → Dictionary thuần (chỉ int / float / bool / String / Array / Dictionary).
 func to_save_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
@@ -755,10 +976,11 @@ func to_save_dict() -> Dictionary:
 		"stage": stage,
 		"round": round_index,
 		"gold": gold,
+		"win_streak": win_streak,
+		"best_win_streak": best_win_streak,
 		"shop_level": shop_level,
 		"shop_exp": shop_exp,
 		"reroll_free_tokens": reroll_free_tokens,
-		"shop_locked": shop_locked,
 		"locked_shop_offers": locked_shop_offers.duplicate(true),
 		"unlocked_weapons": _names_to_strings(unlocked_weapons),
 		"current_weapon": String(current_weapon),
@@ -766,7 +988,10 @@ func to_save_dict() -> Dictionary:
 		"weapon_items": _weapon_items_to_save(),
 		"bench_items": bench_items.duplicate(true),
 		"active_augments": Array(active_augments),
-		"echo_slots": echo_slots.duplicate(true),
+		"unlocked_echoes": Array(unlocked_echoes),
+		"main_echo": main_echo,
+		"sub_echoes": Array(sub_echoes),
+		"echo_item": echo_item.duplicate(true) if echo_item is Dictionary else null,
 		"player_hp": player_hp,
 		"player_max_hp": player_max_hp,
 		"ultimate_charge": ultimate_charge,
@@ -779,10 +1004,11 @@ func to_save_dict() -> Dictionary:
 		"weapon_choices": _names_to_strings(weapon_choices),
 		"augment_choices": Array(augment_choices),
 		"augment_rerolls_used": Array(augment_rerolls_used),
+		"echo_choices": Array(echo_choices),
+		"echo_rerolls_used": Array(echo_rerolls_used),
 	}
 
 
-## Nạp run state từ Dictionary đã lưu. false nếu bản lưu hỏng / khác phiên bản.
 func from_save_dict(d: Dictionary) -> bool:
 	if int(d.get("version", -1)) != SAVE_VERSION:
 		return false
@@ -793,11 +1019,15 @@ func from_save_dict(d: Dictionary) -> bool:
 	stage = maxi(int(d.get("stage", 1)), 1)
 	round_index = clampi(int(d.get("round", 1)), 1, ROUNDS_PER_STAGE)
 	gold = maxi(int(d.get("gold", 0)), 0)
+	win_streak = maxi(int(d.get("win_streak", 0)), 0)
+	best_win_streak = maxi(int(d.get("best_win_streak", 0)), win_streak)
 	shop_level = clampi(int(d.get("shop_level", 1)), 1, Rules.SHOP_MAX_LEVEL)
 	shop_exp = maxi(int(d.get("shop_exp", 0)), 0)
 	reroll_free_tokens = maxi(int(d.get("reroll_free_tokens", 0)), 0)
-	shop_locked = bool(d.get("shop_locked", false))
 	locked_shop_offers = (d.get("locked_shop_offers", []) as Array).duplicate(true)
+	for o in locked_shop_offers:
+		if o is Dictionary and not o.has("locked"):
+			o["locked"] = false
 	for w in d.get("unlocked_weapons", []):
 		var sw := StringName(String(w))
 		if Rules.WEAPONS.has(sw) and not unlocked_weapons.has(sw):
@@ -813,12 +1043,22 @@ func from_save_dict(d: Dictionary) -> bool:
 	bench_items = _sanitize_items(d.get("bench_items", []), Rules.BENCH_SIZE)
 	for a in d.get("active_augments", []):
 		active_augments.append(String(a))
-	for e in d.get("echo_slots", []):
-		if e is Dictionary and echo_slots.size() < Rules.MAX_ECHOES:
-			var item = e.get("item")
-			var clean := _sanitize_items([item] if item != null else [], 1)
-			echo_slots.append({"echo_id": String(e.get("echo_id", "")),
-				"item": clean[0] if not clean.is_empty() else null})
+	for eid in d.get("unlocked_echoes", []):
+		var se := String(eid)
+		if Catalog.echo(se) != null and not unlocked_echoes.has(se) and unlocked_echoes.size() < Rules.MAX_ECHOES:
+			unlocked_echoes.append(se)
+	main_echo = String(d.get("main_echo", ""))
+	if main_echo != "" and not unlocked_echoes.has(main_echo):
+		main_echo = ""
+	for sid in d.get("sub_echoes", []):
+		var ss := String(sid)
+		if unlocked_echoes.has(ss) and ss != main_echo and not sub_echoes.has(ss) and sub_echoes.size() < Rules.MAX_SUB_ECHOES:
+			sub_echoes.append(ss)
+	if main_echo == "" and not unlocked_echoes.is_empty():
+		main_echo = unlocked_echoes[0]
+		sub_echoes.erase(main_echo)
+	var clean_echo_item := _sanitize_items([d.get("echo_item")] if d.get("echo_item") != null else [], 1)
+	echo_item = clean_echo_item[0] if not clean_echo_item.is_empty() else null
 	player_max_hp = maxi(int(d.get("player_max_hp", Rules.START_MAX_HP)), 1)
 	player_hp = clampi(int(d.get("player_hp", player_max_hp)), 1, player_max_hp)
 	ultimate_charge = clampf(float(d.get("ultimate_charge", 0.0)), 0.0, 100.0)
@@ -836,6 +1076,12 @@ func from_save_dict(d: Dictionary) -> bool:
 		augment_rerolls_used.append(bool(b))
 	while augment_rerolls_used.size() < augment_choices.size():
 		augment_rerolls_used.append(false)
+	for ec in d.get("echo_choices", []):
+		echo_choices.append(String(ec))
+	for eb in d.get("echo_rerolls_used", []):
+		echo_rerolls_used.append(bool(eb))
+	while echo_rerolls_used.size() < echo_choices.size():
+		echo_rerolls_used.append(false)
 	is_active = true
 	state = RunState.INACTIVE
 	_set_state(state_idx)
@@ -854,7 +1100,6 @@ func _sanitize_items(src: Variant, limit: int) -> Array:
 	return out
 
 
-## Auto-Save run hiện tại vào section "endless_run" (không chạm section khác).
 func save_run() -> void:
 	if not is_active:
 		return
@@ -873,7 +1118,6 @@ func has_saved_run() -> bool:
 			and STATE_NAMES.find(String(d.get("state", ""))) > RunState.INACTIVE
 
 
-## {stage, round} của run đang lưu (cho nút "Tiếp tục run (GĐ X-Y)"); rỗng nếu không có.
 func get_saved_run_summary() -> Dictionary:
 	if not has_saved_run():
 		return {}
@@ -881,7 +1125,6 @@ func get_saved_run_summary() -> Dictionary:
 		"round": int(_save().get_value(SECTION_RUN, "round", 1))}
 
 
-## Nạp run đã lưu. false nếu không có / hỏng.
 func resume_run() -> bool:
 	if not has_saved_run():
 		return false
@@ -907,6 +1150,7 @@ func get_record() -> Dictionary:
 		"best_round": int(_save().get_value(SECTION_RECORD, "best_round", 0)),
 		"total_bosses_defeated": int(_save().get_value(SECTION_RECORD, "total_bosses_defeated", 0)),
 		"total_runs": int(_save().get_value(SECTION_RECORD, "total_runs", 0)),
+		"best_win_streak": int(_save().get_value(SECTION_RECORD, "best_win_streak", 0)),
 	}
 
 
@@ -919,14 +1163,15 @@ func _update_record_best() -> void:
 	if _is_better_than_record(stage, round_index):
 		_set_record_value("best_stage", stage)
 		_set_record_value("best_round", round_index)
+	var rec := get_record()
+	if best_win_streak > int(rec.best_win_streak):
+		_set_record_value("best_win_streak", best_win_streak)
 
 
 func _set_record_value(key: String, value: int) -> void:
 	_save().set_value(SECTION_RECORD, key, value)
 
 
-## Autoload SaveManager tra qua cây (không dùng định danh toàn cục) để script này biên dịch được cả
-## khi được preload trước khi autoload đăng ký (CLI --headless --script, instance thử nghiệm).
 func _save() -> Node:
 	return (Engine.get_main_loop() as SceneTree).root.get_node("SaveManager")
 
@@ -949,12 +1194,10 @@ func boss_scene(p_stage: int = -1) -> String:
 	return BOSS_SCENES[boss_rotation_index(stage if p_stage < 0 else p_stage)]
 
 
-## Boss trên chính đấu trường (Vệ Thần Sa Thạch) – không đổi scene.
 func boss_in_arena(p_stage: int = -1) -> bool:
 	return boss_scene(p_stage) == ARENA_SCENE
 
 
-## Vào phòng Boss bằng scene gốc (đã ở BOSS_COMBAT). EndlessBossBridge tự gắn khi scene đổi xong.
 func go_to_boss_scene() -> bool:
 	if not is_active or state != RunState.BOSS_COMBAT or boss_in_arena():
 		return false
@@ -966,7 +1209,6 @@ func go_to_boss_scene() -> bool:
 	return true
 
 
-## Về Đấu trường (sau khi hạ Boss / Chơi lại).
 func return_to_arena() -> bool:
 	return enter_arena()
 
@@ -974,7 +1216,6 @@ func return_to_arena() -> bool:
 var _watched_scene: Node = null
 
 
-## Theo dõi đổi scene: vào scene Boss gốc trong lúc BOSS_COMBAT → gắn EndlessBossBridge vào gốc scene.
 func _process(_delta: float) -> void:
 	if not is_inside_tree():
 		return
@@ -989,9 +1230,6 @@ func _process(_delta: float) -> void:
 		load(BOSS_BRIDGE_SCRIPT).call("attach", scene)
 
 
-# --- Điều hướng scene ------------------------------------------------------------
-
-## Chuyển sang Đấu trường Endless nếu scene đã có (TICKET-03). false khi chưa có.
 func enter_arena() -> bool:
 	if not ResourceLoader.exists(ARENA_SCENE):
 		return false
