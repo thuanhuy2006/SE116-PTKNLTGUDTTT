@@ -88,14 +88,8 @@ func refresh() -> void:
 		pick.custom_minimum_size = Vector2(card_w, card_h)
 		pick.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var empty_sb := StyleBoxEmpty.new()
-		for st_name in ["normal", "hover", "pressed", "disabled"]:
+		for st_name in ["normal", "hover", "pressed", "disabled", "focus"]:
 			pick.add_theme_stylebox_override(st_name, empty_sb)
-		var foc := StyleBoxFlat.new()
-		foc.bg_color = Color(0, 0, 0, 0)
-		foc.border_color = UITheme.COLOR_GOLD_BRIGHT
-		foc.set_border_width_all(2)
-		foc.set_corner_radius_all(18)
-		pick.add_theme_stylebox_override("focus", foc)
 		pick.pressed.connect(_on_pick.bind(w))
 		pick.mouse_entered.connect(func() -> void: pick.modulate = Color(1.08, 1.07, 1.02))
 		pick.mouse_exited.connect(func() -> void: pick.modulate = Color.WHITE)

@@ -43,23 +43,23 @@ func _ensure_peek_button() -> void:
 		return
 	var btn := Button.new()
 	btn.name = "PeekButton"
-	btn.text = "  Soi Sân Đấu"
+	btn.text = "    Ẩn"
 	btn.icon = null
-	btn.custom_minimum_size = Vector2(158, 36)
+	btn.custom_minimum_size = Vector2(92, 34)
 	btn.anchor_left = 1.0
 	btn.anchor_right = 1.0
 	btn.anchor_top = 0.0
 	btn.anchor_bottom = 0.0
-	btn.offset_left = -176.0
+	btn.offset_left = -110.0
 	btn.offset_top = 14.0
 	btn.offset_right = -18.0
-	btn.offset_bottom = 50.0
+	btn.offset_bottom = 48.0
 	btn.z_index = 20
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	UITheme.apply_button_styles(btn, Color(0.08, 0.12, 0.11, 0.92), UITheme.COLOR_GOLD_DIM, 18)
+	UITheme.apply_button_styles(btn, Color(0.043, 0.102, 0.149, 0.94), UITheme.COLOR_GOLD_DIM, 17)
 	btn.add_theme_font_size_override(&"font_size", 13)
-	var eye := UITheme.create_icon("eye", Vector2(20, 20), UITheme.COLOR_GOLD_BRIGHT)
-	eye.position = Vector2(10, 8)
+	var eye := UITheme.create_icon("eye", Vector2(18, 18), UITheme.COLOR_GOLD_BRIGHT)
+	eye.position = Vector2(12, 8)
 	btn.add_child(eye)
 	btn.pressed.connect(toggle_peek)
 	add_child(btn)
@@ -77,7 +77,7 @@ func set_peek(enabled: bool) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if is_peeking else Control.MOUSE_FILTER_STOP
 	if _peek_btn != null:
 		_peek_btn.visible = allow_peek
-		_peek_btn.text = "  Quay Lại Bảng" if is_peeking else "  Soi Sân Đấu"
+		_peek_btn.text = "    Hiện" if is_peeking else "    Ẩn"
 
 
 func toggle_peek() -> void:

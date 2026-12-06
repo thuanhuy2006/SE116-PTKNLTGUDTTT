@@ -243,8 +243,7 @@ func t_rounds_and_shop() -> void:
 			check(erm.win_streak == 1, "thắng nhanh 1-1 tăng Chuỗi Thắng = 1")
 			await _shop_actions(shop)
 	check(_button_text(shop, "StartButton") == "Vào Phòng Boss: Elderroot", "sau 1-4: nút Vào Phòng Boss: Elderroot")
-	var st := shop.find_child("StageLabel", true, false) as Label
-	check(st != null and st.text.contains("BOSS: Elderroot"), "thanh trên báo trước tên Boss")
+	check(shop.find_child("StageLabel", true, false) == null, "Shop đã bỏ badge GĐ góc trên trái")
 
 
 func _shop_actions(shop: Control) -> void:

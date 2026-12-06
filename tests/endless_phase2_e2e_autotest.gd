@@ -376,7 +376,9 @@ func t_layout() -> void:
 	var start := _btn("StartButton")
 	check(start != null and VIEW.encloses(start.get_global_rect()) and start.text.contains("Boss"), "nút Vào Phòng Boss hiện đủ")
 	check(_btn("SellButton") == null, "ô Dự Bị không còn nút Bán góc phải")
-	for n in ["CloseButton", "PeekButton", "Bench_9", "Slot_Hammer_2", "EquipWeapon_Sword", "EquipWeapon_Hammer", "Offer_4", "Lock_4", "BuyExpButton", "RerollButton"]:
+	check(_btn("CloseButton") == null and _btn("StageLabel") == null, "Shop đã bỏ nút Đóng [B] và badge GĐ góc trên trái")
+	check(_btn("PeekButton") != null and _btn("PeekButton").text.strip_edges() == "Ẩn", "nút Ẩn + con mắt hiện trong pha mua đồ")
+	for n in ["PeekButton", "Bench_9", "Slot_Hammer_2", "EquipWeapon_Sword", "EquipWeapon_Hammer", "Offer_4", "Lock_4", "BuyExpButton", "RerollButton"]:
 		var b := _btn(n)
 		check(b != null and VIEW.encloses(b.get_global_rect().grow(-1.0)), "%s nằm gọn trong khung" % n)
 	shop.call("preview_hover_for", "Slot_Sword_0")
@@ -427,18 +429,18 @@ func t_layout() -> void:
 		bb.visible = true
 	await frames(3)
 	var pc_r := (gh.find_child("PlayerCluster", true, false) as Control).get_global_rect()
-	var dn_r := (gh.find_child("DayNightIndicator", true, false) as Control).get_global_rect()
+	var dn_ctrl := gh.find_child("DayNightIndicator", true, false) as Control
 	var bb_r := bb.get_global_rect()
 	var ot_r := (eh.find_child("OvertimePanel", true, false) as Control).get_global_rect()
-	var ec_r := (eh.find_child("EconomyPanel", true, false) as Control).get_global_rect()
 	var eb_r := (eh.find_child("EchoHudBox", true, false) as Control).get_global_rect()
-	check(not ot_r.intersects(pc_r) and not ot_r.intersects(ec_r) and not ec_r.intersects(dn_r) \
-			and not eb_r.intersects(bb_r) and not eb_r.intersects(ec_r),
-		"EndlessHudOverlay không đè GameHud (Overtime/Economy/Echo vs Player/DayNight/BossBar)")
+	check(eh.find_child("EconomyPanel", true, false) == null, "HUD Endless đã bỏ cụm Vàng góc trên phải")
+	check(dn_ctrl != null and not dn_ctrl.visible, "HUD Endless tắt biểu tượng Mặt Trời (1152×648)")
+	check(not ot_r.intersects(pc_r) and not eb_r.intersects(bb_r),
+		"EndlessHudOverlay không đè GameHud (Overtime/Echo vs Player/BossBar)")
 	hud_vp.queue_free()
 	await frames(1)
 
-	# Kiểm tra HUD tách biệt ở 1920x1080 (DayNightIndicator phóng theo height không đè EconomyPanel)
+	# Kiểm tra HUD tách biệt ở 1920x1080
 	var hud_fhd := SubViewport.new()
 	hud_fhd.size = Vector2i(1920, 1080)
 	hud_fhd.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -449,11 +451,10 @@ func t_layout() -> void:
 	hud_fhd.add_child(gh_f)
 	var eh_f: Control = HudOverlay.mount(hud_fhd, dt_f)
 	await frames(3)
-	var dn_f := (gh_f.find_child("DayNightIndicator", true, false) as Control).get_global_rect()
-	var ec_f := (eh_f.find_child("EconomyPanel", true, false) as Control).get_global_rect()
+	var dn_f := gh_f.find_child("DayNightIndicator", true, false) as Control
 	var ot_f := (eh_f.find_child("OvertimePanel", true, false) as Control).get_global_rect()
-	check(not ec_f.intersects(dn_f) and not ec_f.intersects(ot_f),
-		"1920x1080 EconomyPanel %s không đè DayNightIndicator %s" % [str(ec_f), str(dn_f)])
+	check(dn_f != null and not dn_f.visible and ot_f.size.x > 0.0,
+		"1920x1080 Endless tắt Mặt Trời & OvertimePanel gọn sạch")
 	hud_fhd.queue_free()
 	await frames(1)
 

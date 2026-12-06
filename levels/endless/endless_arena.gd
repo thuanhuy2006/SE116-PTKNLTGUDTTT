@@ -241,8 +241,6 @@ func _on_heal_orb_collected(_orb: Node3D, _healed: int) -> void:
 	var ot := int(director.get("overtime_tier")) if director != null and "overtime_tier" in director else 0
 	last_result = erm.call("complete_round", ot)
 	round_cleared.emit(s, r, last_result)
-	_flash("+%d Vàng thưởng · +%d Vàng lãi · +%d EXP Shop" % [int(last_result.get("reward", 0)),
-		int(last_result.get("interest", 0)), Rules.EXP_PER_ROUND], 2.6)
 	open_state_ui.call_deferred()
 
 
@@ -394,20 +392,7 @@ func _sync_player_weapons() -> void:
 
 
 func _announce_state() -> void:
-	var erm := _erm()
-	if erm == null or not bool(erm.get("is_active")):
-		return
-	match int(erm.get("state")):
-		RS_SELECT_WEAPON:
-			_flash("Giai đoạn %d – chọn vũ khí (Enter: %s)" % [int(erm.get("stage")),
-				", ".join(erm.get("weapon_choices"))], 3.0)
-		RS_SELECT_AUGMENT:
-			_flash("Chọn 1 Lõi Nâng Cấp", 3.0)
-		RS_SELECT_ECHO:
-			_flash("Giai đoạn %d – Chọn 1 Linh Ảnh Echo" % int(erm.get("stage")), 3.0)
-		RS_SHOP:
-			if heal_orb == null:
-				_flash("Nhấn Enter để vào trận %d-%d" % [int(erm.get("stage")), int(erm.get("round_index"))], 3.0)
+	pass
 
 
 func _flash(text: String, seconds: float) -> void:

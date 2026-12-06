@@ -1,8 +1,8 @@
 extends Control
 
 ## HUD bổ sung cho Chế độ Vô Tận (ADR 0005 – tách hoàn toàn khỏi GameHud cốt truyện):
-## - Đỉnh giữa: Giai đoạn/Trận + Đồng hồ Cường Hóa La Hoàn (thanh tiến trình par_time + cảnh báo Cấp Overtime).
-## - Phải trên (bên trái DayNightIndicator, không đè): Vàng + Lãi dự kiến + Chuỗi thắng.
+## - Đỉnh giữa: Giai đoạn/Trận + Đồng hồ Cường Hóa La Hoàn (ẩn chữ thừa khi mở Shop; tự ẩn khi mở modal toàn màn).
+## - Tắt DayNightIndicator (Mặt Trời) trong Endless, ẩn thông báo HudFeedback/HUD nền khi mở Chọn Lõi/Vũ khí.
 ## - Phải dưới: Kỹ năng Echo Chính [Q] (hình, cooldown, Đồ Echo) + tối đa 2 Echo Dự Bị [Bị động].
 
 const Rules := preload("res://data/endless/endless_rules.gd")
@@ -19,10 +19,6 @@ var _stage_lbl: Label
 var _timer_lbl: Label
 var _timer_bar: ProgressBar
 var _overtime_panel: PanelContainer
-var _eco_panel: PanelContainer
-var _gold_lbl: Label
-var _interest_lbl: Label
-var _streak_lbl: Label
 var _echo_root: HBoxContainer
 var _main_panel: PanelContainer
 var _main_icon_wrap: CenterContainer
@@ -69,7 +65,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_widgets()
-	resized.connect(_update_top_right_layout)
 
 
 func _build_widgets() -> void:
@@ -128,53 +123,7 @@ func _build_widgets() -> void:
 	_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_ok)
 	ot_vb.add_child(_timer_bar)
 
-	# 2. Phải trên (trái DayNightIndicator – neo động theo chiều cao viewport để không đè ở mọi độ phân giải)
-	_eco_panel = PanelContainer.new()
-	var eco_panel := _eco_panel
-	eco_panel.name = "EconomyPanel"
-	eco_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	eco_panel.anchor_left = 1.0
-	eco_panel.anchor_right = 1.0
-	eco_panel.offset_top = 18.0
-	eco_panel.offset_bottom = 76.0
-	_update_top_right_layout()
-	var sb_ec := UITheme.make_panel_style(Color(0.035, 0.082, 0.122, 0.90), UITheme.COLOR_GOLD_DIM, 1, 10)
-	sb_ec.content_margin_left = 10
-	sb_ec.content_margin_right = 10
-	sb_ec.content_margin_top = 6
-	sb_ec.content_margin_bottom = 6
-	eco_panel.add_theme_stylebox_override(&"panel", sb_ec)
-	add_child(eco_panel)
-
-	var ec_hb := HBoxContainer.new()
-	ec_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ec_hb.add_theme_constant_override(&"separation", 10)
-	eco_panel.add_child(ec_hb)
-
-	var gold_col := HBoxContainer.new()
-	gold_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gold_col.add_theme_constant_override(&"separation", 5)
-	gold_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gold_col.add_child(UITheme.create_icon("coin", Vector2(20, 20), UITheme.COLOR_GOLD_BRIGHT))
-	var g_vb := VBoxContainer.new()
-	g_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	g_vb.add_theme_constant_override(&"separation", 0)
-	_gold_lbl = _lbl("8G", 15, UITheme.COLOR_GOLD_BRIGHT, true)
-	_interest_lbl = _lbl("Lãi +0G", 10, UITheme.COLOR_TEXT_MUTED, false)
-	g_vb.add_child(_gold_lbl)
-	g_vb.add_child(_interest_lbl)
-	gold_col.add_child(g_vb)
-	ec_hb.add_child(gold_col)
-
-	var st_col := HBoxContainer.new()
-	st_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	st_col.add_theme_constant_override(&"separation", 4)
-	st_col.add_child(UITheme.create_icon("streak_flame", Vector2(18, 18), Color("#FF8B47")))
-	_streak_lbl = _lbl("×0", 14, Color("#FFAC6B"), true)
-	st_col.add_child(_streak_lbl)
-	ec_hb.add_child(st_col)
-
-	# 3. Phải dưới: Cụm [Q] Echo Chính + tối đa 2 Echo Dự Bị
+	# 2. Phải dưới: Cụm [Q] Echo Chính + tối đa 2 Echo Dự Bị
 	_echo_root = HBoxContainer.new()
 	_echo_root.name = "EchoHudBox"
 	_echo_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -266,15 +215,57 @@ func _build_widgets() -> void:
 	_echo_root.add_child(_main_panel)
 
 
-func _update_top_right_layout() -> void:
-	if _eco_panel == null or not is_instance_valid(_eco_panel):
-		return
-	var vp_h := get_viewport_rect().size.y if is_inside_tree() else 648.0
-	if vp_h <= 10.0:
-		vp_h = 648.0
-	var dn_reserved := roundf((0.148148 + 0.038580) * vp_h + 15.0)
-	_eco_panel.offset_right = -dn_reserved
-	_eco_panel.offset_left = -(dn_reserved + 250.0)
+func _host_node() -> Node:
+	var p := get_parent()
+	if p is CanvasLayer and p.get_parent() != null:
+		return p.get_parent()
+	return p
+
+
+func _find_day_night_indicator(host: Node) -> Control:
+	if host != null:
+		var dn := host.find_child("DayNightIndicator", true, false) as Control
+		if dn != null:
+			return dn
+	if not is_inside_tree():
+		return null
+	var my_vp := get_viewport()
+	for node in get_tree().get_nodes_in_group("hud"):
+		if node is Node and node.get_viewport() == my_vp:
+			var p := (node as Node).get_parent()
+			if p != null:
+				var dn := p.find_child("DayNightIndicator", true, false) as Control
+				if dn != null:
+					return dn
+	return null
+
+
+func _sync_endless_visibility(host: Node, dn: Control) -> Dictionary:
+	var full_modal_open := false
+	var shop_open := false
+	if host != null:
+		var ui_layer := host.get_node_or_null("EndlessUI")
+		if ui_layer != null:
+			for c in ui_layer.get_children():
+				if bool(c.get("is_open")) and not bool(c.get("is_peeking")):
+					if c.name == "EndlessShopOverlay":
+						shop_open = true
+					else:
+						full_modal_open = true
+
+	if dn != null:
+		dn.visible = false
+		var game_hud := dn.get_parent() as Control
+		var hud_layer := game_hud.get_parent() as CanvasLayer if game_hud != null else null
+		if hud_layer != null and hud_layer.name != HUD_LAYER_NAME:
+			hud_layer.visible = not full_modal_open
+			for sib in hud_layer.get_children():
+				if sib != game_hud and sib is CanvasItem:
+					(sib as CanvasItem).visible = not full_modal_open and not shop_open
+		elif game_hud != null:
+			game_hud.visible = not full_modal_open
+
+	return {"full_modal": full_modal_open, "shop": shop_open}
 
 
 func _lbl(txt: String, sz: int, col: Color, bold: bool) -> Label:
@@ -303,14 +294,14 @@ func _process(_delta: float) -> void:
 
 	var stg := int(erm.get("stage"))
 	var rnd := int(erm.get("round_index"))
-	var g := int(erm.get("gold"))
-	var interest := int(erm.call("current_interest"))
-	var streak := int(erm.get("win_streak"))
-	var locked_int := Rules.interest_locked_for(erm.get("active_augments"))
+	var host := _host_node()
+	var dn := _find_day_night_indicator(host)
+	var vis_state := _sync_endless_visibility(host, dn)
+	var full_modal := bool(vis_state.get("full_modal", false))
+	var shop_open := bool(vis_state.get("shop", false))
 
-	_gold_lbl.text = "%dG" % g
-	_interest_lbl.text = "Khóa lãi" if locked_int else "Lãi +%dG" % interest
-	_streak_lbl.text = "×%d" % streak
+	_overtime_panel.visible = not full_modal
+	_echo_root.visible = not full_modal and not shop_open
 
 	# Đồng hồ La Hoàn
 	var tinfo: Dictionary = {}
@@ -345,8 +336,12 @@ func _process(_delta: float) -> void:
 				_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_warn if mode == 2 else _sb_bar_ok)
 				_overtime_panel.add_theme_stylebox_override(&"panel", _sb_ot_normal)
 	else:
-		_stage_lbl.text = "GĐ %d-%d · Chuẩn Bị" % [stg, rnd]
-		_timer_lbl.text = "Mở Shop [B]"
+		var boss_next := bool(erm.call("is_boss_round"))
+		if shop_open and boss_next:
+			_stage_lbl.text = "GĐ %d-%d · BOSS: %s" % [stg, rnd, String(erm.call("boss_name", stg))]
+		else:
+			_stage_lbl.text = "GĐ %d-%d · Chuẩn Bị" % [stg, rnd]
+		_timer_lbl.text = "" if shop_open else "Mở Shop [B]"
 		_timer_bar.max_value = 1.0
 		_timer_bar.value = 0.0
 		if _last_ot_visual != 0:

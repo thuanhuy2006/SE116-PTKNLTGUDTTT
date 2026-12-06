@@ -118,6 +118,7 @@ class ShopSellDropZone extends Control:
 
 class WeaponQuadrantCanvas extends Control:
 	var active_quad: int = -1
+	var unlocked_quads: Array[bool] = [true, true, true, true]
 	var circle_radius: float = 64.0
 	var pad_outer: float = 10.0
 
@@ -130,6 +131,17 @@ class WeaponQuadrantCanvas extends Control:
 		var cy := h * 0.5
 		var center := Vector2(cx, cy)
 		var r := circle_radius
+
+		# Làm mờ nhẹ các góc phần tư vũ khí chưa mở khóa
+		for qi in 4:
+			if qi < unlocked_quads.size() and not unlocked_quads[qi]:
+				var lock_rect := Rect2()
+				match qi:
+					0: lock_rect = Rect2(4, 4, cx - 4, cy - 4)
+					1: lock_rect = Rect2(cx, 4, w - cx - 4, cy - 4)
+					2: lock_rect = Rect2(4, cy, cx - 4, h - cy - 4)
+					3: lock_rect = Rect2(cx, cy, w - cx - 4, h - cy - 4)
+				draw_rect(lock_rect, Color(0.010, 0.020, 0.028, 0.48), true)
 
 		# Làm nổi góc phần tư của vũ khí đang cầm
 		if active_quad >= 0 and active_quad < 4:
@@ -198,7 +210,10 @@ func open() -> void:
 	var run := erm()
 	if run != null and not run.is_connected("items_merged", _on_items_merged):
 		run.connect("items_merged", _on_items_merged)
+	allow_peek = not _is_read_only(run)
 	super.open()
+	if _peek_btn != null:
+		_peek_btn.visible = allow_peek
 
 
 func close() -> void:
@@ -267,6 +282,11 @@ func refresh() -> void:
 	if run == null:
 		return
 	var editable := not _is_read_only(run)
+	allow_peek = editable
+	if not allow_peek and is_peeking:
+		set_peek(false)
+	elif _peek_btn != null:
+		_peek_btn.visible = allow_peek
 	var s := int(run.get("stage"))
 	var r := int(run.get("round_index"))
 	var gold_now := int(run.get("gold"))
@@ -274,8 +294,11 @@ func refresh() -> void:
 	var augments: Array = run.get("active_augments")
 	var k := _scale_k()
 
-	# 1. Thanh góc gọn (Giai đoạn + Đóng [B])
-	content.add_child(_build_top_bar(run, s, r, editable))
+	# 1. Khoảng trống đỉnh (nhường chỗ cho thanh GĐ giữa màn hình; ẩn hoàn toàn GĐ góc trái & Đóng [B])
+	var top_spacer := Control.new()
+	top_spacer.custom_minimum_size = Vector2(0, roundf(38.0 * minf(k, 1.15)))
+	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(top_spacer)
 
 	# 2. Khung Trung Tâm 3 Tab (Vũ Khí 4 góc | Echo | Chỉ Số) — nền xung quanh mở thoáng thấy sân 3D
 	var mid_wrap := VBoxContainer.new()
@@ -305,46 +328,6 @@ func refresh() -> void:
 	content.add_child(dock_cc)
 
 	_flash_merged_slots.call_deferred()
-
-
-# --- 1. Thanh trên tinh gọn -------------------------------------------------------------------
-
-func _build_top_bar(run: Node, s: int, r: int, editable: bool) -> HBoxContainer:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override(&"separation", 8)
-
-	var boss_next := bool(run.call("is_boss_round"))
-	var stg_txt := ("GĐ %d-%d · BOSS: %s" % [s, r, String(run.call("boss_name", s))]) if boss_next else ("GĐ %d-%d" % [s, r])
-	if not editable:
-		stg_txt += " · Chỉ xem"
-
-	var stg_pill := PanelContainer.new()
-	var psb := UITheme.make_panel_style(Color(0.05, 0.08, 0.075, 0.88), UITheme.COLOR_GOLD_DIM, 1, 8)
-	psb.content_margin_left = 10
-	psb.content_margin_right = 10
-	psb.content_margin_top = 4
-	psb.content_margin_bottom = 4
-	stg_pill.add_theme_stylebox_override(&"panel", psb)
-	var stg_lbl := _small(stg_txt, UITheme.COLOR_GOLD_BRIGHT, 13, true)
-	stg_lbl.name = "StageLabel"
-	stg_pill.add_child(stg_lbl)
-	hb.add_child(stg_pill)
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(spacer)
-
-	var close_b := make_button("Đóng [B]", false, Vector2(88, 28), 12)
-	close_b.name = "CloseButton"
-	close_b.pressed.connect(close)
-	hb.add_child(close_b)
-
-	var peek_spacer := Control.new()
-	peek_spacer.custom_minimum_size = Vector2(168, 1)
-	peek_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(peek_spacer)
-	return hb
 
 
 # --- 2. Thanh 3 Tab & Khung Trung Tâm ---------------------------------------------------------
@@ -408,6 +391,12 @@ func _build_weapons_tab(run: Node, unlocked_w: Array, k: float) -> PanelContaine
 	canvas.circle_radius = 65.0 * s
 	canvas.pad_outer = 10.0 * s
 	canvas.active_quad = QUAD_WEAPONS.find(cw)
+	canvas.unlocked_quads = [
+		unlocked_w.has(&"Sword"),
+		unlocked_w.has(&"Fan"),
+		unlocked_w.has(&"Gun"),
+		unlocked_w.has(&"Hammer"),
+	]
 	panel.add_child(canvas)
 
 	var cx := bw * 0.5
@@ -459,6 +448,8 @@ func _build_weapons_tab(run: Node, unlocked_w: Array, k: float) -> PanelContaine
 		wvb.add_child(wnm)
 		wbtn.add_child(wvb)
 		wbtn.pressed.connect(_on_equip_weapon.bind(w))
+		if not unlocked:
+			wbtn.modulate = Color(0.62, 0.64, 0.66, 0.55)
 		canvas.add_child(wbtn)
 
 		# 2. 3 ô Trang bị + thanh chấm Thiên Phú kéo ra góc tương ứng bên ngoài
@@ -475,12 +466,14 @@ func _build_weapons_tab(run: Node, unlocked_w: Array, k: float) -> PanelContaine
 				"Slot_%s_%d" % [String(w), si],
 				it, loc, editable and unlocked,
 				Vector2(slot_sz, slot_sz), mismatch,
-				"" if unlocked else "·",
+				"",
 				func() -> void: _on_weapon_slot(w, si),
 				true
 			)
 			slot_btn.position = Vector2(gx + float(si) * (slot_sz + slot_gap), sy)
 			slot_btn.size = Vector2(slot_sz, slot_sz)
+			if not unlocked:
+				slot_btn.modulate = Color(0.55, 0.58, 0.60, 0.45)
 			canvas.add_child(slot_btn)
 
 		var pip_txt := "%s %d/5" % ["●".repeat(clampi(t_lv, 0, 5)) + "○".repeat(maxi(5 - t_lv, 0)), t_lv]
@@ -490,6 +483,8 @@ func _build_weapons_tab(run: Node, unlocked_w: Array, k: float) -> PanelContaine
 		tl.size = Vector2(row_w, roundf(18.0 * s))
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_right else HORIZONTAL_ALIGNMENT_LEFT
 		tl.mouse_filter = Control.MOUSE_FILTER_STOP
+		if not unlocked:
+			tl.modulate = Color(0.60, 0.62, 0.64, 0.45)
 		var td: Resource = Catalog.talent(w)
 		if td != null and "tier_descriptions" in td:
 			var tip_lines: Array[String] = ["Thiên Phú %s (%d/5):" % [weapon_name(w), t_lv]]
