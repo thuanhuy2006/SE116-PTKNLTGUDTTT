@@ -680,12 +680,74 @@ func _group_director() -> void:
 		for s: MountainResonanceStake in d["clusters"][0]:
 			sm.call("mark_cleared", s)
 	await _free_director(d)
-	d = _make_director(false, false)
+	# dựng lại ở chế độ cắt cảnh: khôi phục KHÔNG được chiếu cảnh / dừng game / đổi camera
+	d = _make_director(true, false)
 	await frames(3)
+	dir = d["dir"]
 	check(_stones_risen(d["stones"]), "t_persist: đá đã trồi tức thì")
 	check(not paused, "t_persist: không dừng game")
+	check(dir.get("playing") != true, "t_persist: không phát cắt cảnh")
+	check(root.get_viewport().get_camera_3d() == d["pcam"], "t_persist: camera vẫn là của Foxy")
+	check(dir.get("_cam") == null, "t_persist: chưa tạo camera cắt cảnh")
 	check((d["altar"] as Node).call("lit_count") == 1, "t_persist: altar.lit_count == 1")
 	check(not bool((d["rune"] as Node).get("is_open")), "t_persist: cửa rune còn đóng")
 	check(_socket_energy(d["gate"], 1) > _socket_energy(d["gate"], 2), "t_persist: socket 1 cổng sáng")
 	await _free_director(d)
+	_clear_cleared_marks()
+
+	# t_cut_queue: 2 cụm khóa cùng khung (chế độ cắt cảnh) → chiếu lần lượt, trả camera 1 lần ở cuối
+	d = _make_director(true)
+	await frames(3)
+	dir = d["dir"]
+	var order: Array = []
+	dir.connect("seal_done", func(i: int) -> void: order.append(i))
+	_hold_cluster(d["clusters"][0])
+	_hold_cluster(d["clusters"][1])
+	await frames(2)
+	var cam_leaked := false
+	t = 0.0
+	while dir.get("playing") == true and t < 12.0:
+		if vp.get_camera_3d() == d["pcam"]:
+			cam_leaked = true
+		await create_timer(0.1, true).timeout
+		t += 0.1
+	await frames(2)
+	check(order == [0, 1], "t_cut_queue: seal_done 0 rồi 1 (có %s)" % str(order))
+	check(not cam_leaked, "t_cut_queue: không trả camera giữa 2 cảnh")
+	check(vp.get_camera_3d() == d["pcam"] and not paused, "t_cut_queue: cuối cùng trả camera Foxy, bỏ dừng (%.1f s)" % t)
+	check(_stones_risen(d["stones"]) and bool((d["rune"] as Node).get("is_open")), "t_cut_queue: đá trồi + cửa rune mở")
+	await _free_director(d)
+
+	# t_seal_order: Ấn 3 khóa trước → chỉ thắp ấn, chưa phá phong ấn; đủ 3 ấn mới thả boss + mở cổng
+	d = _make_director(false)
+	await frames(3)
+	hud = d["hud"]
+	_hold_cluster(d["clusters"][2])
+	await frames(3)
+	var al: Node = d["altar"]
+	check(al.call("lit_count") == 1 and not bool(al.get("boss_released")) and not bool((d["gate"] as Node).get("is_open")), "t_seal_order: Ấn 3 sớm chỉ thắp ấn")
+	check(hud.msgs.has((d["gate"] as Node).get("locked_hint")) and not hud.msgs.has("Phong ấn đã vỡ – Cổng Đại Lò Rèn mở khóa!"), "t_seal_order: HUD nhắc cần đủ 3 ấn")
+	_hold_cluster(d["clusters"][0])
+	_hold_cluster(d["clusters"][1])
+	await create_timer(2.0).timeout
+	check(bool(al.get("boss_released")) and bool((d["gate"] as Node).get("is_open")), "t_seal_order: đủ 3 ấn → thả boss + mở cổng")
+	check(hud.msgs.has("Phong ấn đã vỡ – Cổng Đại Lò Rèn mở khóa!"), "t_seal_order: HUD phá phong ấn")
+	await _free_director(d)
+
+	# t_exit_cleanup: gỡ director giữa cắt cảnh → bỏ dừng, trả camera, khôi phục process_mode
+	d = _make_director(true)
+	await frames(3)
+	_hold_cluster(d["clusters"][0])
+	await frames(2)
+	check(paused, "t_exit_cleanup: đang cắt cảnh")
+	var dnode: Node = d["dir"]
+	dnode.get_parent().remove_child(dnode)
+	await frames(1)
+	check(not paused and vp.get_camera_3d() == d["pcam"], "t_exit_cleanup: bỏ dừng + trả camera Foxy")
+	check((d["altar"] as Node).process_mode == Node.PROCESS_MODE_INHERIT and (d["hud"] as Node).process_mode == Node.PROCESS_MODE_INHERIT, "t_exit_cleanup: khôi phục process_mode")
+	await create_timer(4.0).timeout
+	dnode.free()
+	paused = false
+	(d["holder"] as Node).queue_free()
+	await frames(3)
 	_clear_cleared_marks()

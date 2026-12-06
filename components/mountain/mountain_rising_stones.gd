@@ -44,6 +44,13 @@ func focus_point() -> Vector3:
 	return to_global(sum / float(_stones.size()))
 
 
+## Thời gian từ lúc `reveal(false)` tới khi trụ cuối trồi xong (giây) – cắt cảnh giữ ít nhất chừng này.
+func reveal_duration() -> float:
+	if _stones.is_empty():
+		return 0.0
+	return (_stones.size() - 1) * stagger + rise_time
+
+
 ## Cho các trụ trồi lên. `instant` = đặt ngay, không hiệu ứng.
 func reveal(instant: bool) -> void:
 	if revealed:
