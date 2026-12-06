@@ -1,41 +1,40 @@
 class_name MountainSealDirector
 extends Node3D
 
-## Bộ điều phối 3 Ấn Ký map Núi. Nghe `latched` của cọc đại diện mỗi cụm (`seals[i]`) → thắp ấn i trên
-## Đài Phong Ấn (`altar`) và mở thứ ấn đó khóa (`reveals[i]`: Ấn 1 trụ bazan trồi, Ấn 2 cửa Mỏ Dung Nham,
-## Ấn 3 Cổng Đại Lò Rèn); Ấn 3 còn làm xích đứt, bóng tối boss bay về phía Cổng Đại Lò Rèn.
+## Bộ điều phối 3 Ấn Ký map Núi. Nghe `latched` của cọc đại diện mỗi cụm (`seals[i]`) → thắp đĩa i trên vách
+## phong ấn của Cổng Đại Lò Rèn (`forge_gate.set_seal_lit`) và mở thứ ấn đó khóa (`reveals[i]`: Ấn 1 cổng đá lên
+## Mỏ 1, Ấn 2 trụ bazan trồi; Ấn 3 không mở gì riêng). Đủ 3 ấn (bất kể thứ tự) → vách phong ấn hạ xuống đất,
+## Cổng Đại Lò Rèn mở. Ấn 3 thắp sớm → chỉ thắp đĩa + nhắc `locked_hint`.
 ## Cắt cảnh (khi Foxy có `camera_focus_enabled` true – như `SealFace._run_queue`): cả màn dừng, camera riêng
-## đặt sẵn trước Đài → cắt sang chỗ vừa mở → trả camera, Foxy bất tử thêm 0,8 s. Nhiều cụm khóa gần nhau thì
-## chiếu lần lượt (hàng đợi), không chồng nhau. Autotest (`camera_focus_enabled` false): áp ngay, không dừng game.
+## cắt cứng: Cảnh 1 trước cổng (đĩa sáng) → Cảnh 2 chỗ vừa mở (Ấn 1, 2) → Cảnh 3 quay lại cổng (khi đủ 3 ấn: vách
+## hạ, cửa mở) → trả camera, Foxy bất tử thêm 0,8 s. Nhiều cụm khóa gần nhau thì chiếu lần lượt (hàng đợi),
+## không chồng nhau. Autotest (`camera_focus_enabled` false): áp ngay, không dừng game.
 ## Vào lại màn: cọc đã khóa (SaveManager) → áp trạng thái tức thì, không cắt cảnh.
 
 signal seal_done(index: int)
 
 ## Nạp script trực tiếp (không dùng tên lớp toàn cục) để chạy được cả khi autotest `--script`
 ## với bộ đệm lớp toàn cục chưa có các lớp mới.
-const AltarScript := preload("res://entities/objects/mountain/mountain_seal_altar.gd")
 const ForgeGateScript := preload("res://entities/objects/mountain/mountain_forge_gate.gd")
 
 const HUD_SEAL := "Ấn Ký %d / 3 đã thắp sáng!"
 const HUD_REVEAL: Array[String] = [
+	"Cổng đá lên Mỏ 1 đã mở!",
 	"Trụ bazan đã trồi lên khỏi sông dung nham!",
-	"Cửa Mỏ Dung Nham đã mở!",
-	"Phong ấn đã vỡ – Cổng Đại Lò Rèn mở khóa!",
+	"Phong ấn vỡ – Cổng Đại Lò Rèn đã mở!",
 ]
-## Bóng tối boss bay tới phía trên Cổng Đại Lò Rèn bao cao (m)
-const BOSS_FLY_HEIGHT := 25.0
 ## Foxy bất tử thêm sau cắt cảnh (giây)
 const AFTER_INVULN := 0.8
 
 ## Cọc đại diện của 3 cụm (mỗi cụm 1 cọc)
 @export var seals: Array[NodePath] = []
-@export var altar: NodePath
-## 3 node có `reveal(instant)`; phần tử 3 = Cổng Đại Lò Rèn
+## 2 node có `reveal(instant)`: [thứ Ấn 1 mở, thứ Ấn 2 mở]. Ấn 3 không có (cổng mở khi đủ 3 ấn).
 @export var reveals: Array[NodePath] = []
 @export var forge_gate: NodePath
 ## Thời gian giữ mỗi cảnh (giây)
 @export var cut_hold := 1.4
-@export var altar_cam_offset := Vector3(0, 6.5, 11.0)
+## Camera cảnh cổng: lệch theo hướng cổng (mặt trước +Z cục bộ của cổng)
+@export var gate_cam_offset := Vector3(0, 7.5, 14.0)
 @export var reveal_cam_offset := Vector3(0, 9.0, 12.5)
 
 var done: Array[bool] = [false, false, false]
@@ -64,11 +63,10 @@ func _ready() -> void:
 		if s != null and s.has_signal("latched"):
 			s.connect("latched", _on_latched.bind(i))
 	# nhớ sẵn node đích lúc còn trong cây (áp tức thì khi bị gỡ khỏi cây giữa cắt cảnh)
-	_altar()
 	_gate()
-	for i in 3:
+	for i in 2:
 		_reveal_node(i)
-	# chờ 1 khung: cọc / Đài / cổng đã `_ready` (cọc tự khôi phục trạng thái khóa từ SaveManager)
+	# chờ 1 khung: cọc / cổng đã `_ready` (cọc tự khôi phục trạng thái khóa từ SaveManager)
 	await get_tree().process_frame
 	_restore()
 
@@ -96,26 +94,19 @@ func _restore() -> void:
 		_apply_instant(i)
 
 
-## Áp tức thì kết quả của ấn i (thắp Đài, mở thứ ấn đó khóa; đủ 3 ấn → xích đứt, boss bay đi, cổng mở).
+## Áp tức thì kết quả của ấn i (thắp đĩa, mở thứ ấn đó khóa; đủ 3 ấn → vách chìm, cổng mở).
 ## Các hàm đích đều bỏ qua lệnh lặp – gọi lại sau một lần chạy hiệu ứng dở dang thì chỉ chốt trạng thái cuối.
 func _apply_instant(i: int) -> void:
 	done[i] = true
 	_queued[i] = false
-	var a := _altar()
-	if a != null:
-		a.set_seal_lit(i, true)
+	var g := _gate()
+	if g != null:
+		g.set_seal_lit(i, true)
 	var r := _seal_reveal(i)
 	if r != null:
 		r.call("reveal", true)
-	var g := _gate()
-	if g != null:
-		g.set_sockets_lit(done_count())
-	if done_count() >= 3:
-		if a != null:
-			a.break_chains(true)
-			a.release_boss(_boss_target(), true)
-		if g != null:
-			g.reveal(true)
+	if done_count() >= 3 and g != null:
+		g.reveal(true)
 
 
 ## Cắt cảnh bị cắt ngang: director rời cây, hoặc vào lại cây nhưng `_exit_tree` đã kết thúc cắt cảnh.
@@ -202,89 +193,82 @@ func _exit_tree() -> void:
 		get_tree().paused = false
 
 
-## Ấn thứ i: thắp trên Đài → mở thứ ấn đó khóa (Ấn 1, 2). Ấn thứ ba hoàn thành (bất kể chỉ số) → xích đứt,
-## boss bay đi, Cổng Đại Lò Rèn mở – giống đường khôi phục.
+## Ấn thứ i: thắp đĩa i trên vách → mở thứ ấn đó khóa (Ấn 1, 2). Ấn thứ ba hoàn thành (bất kể chỉ số) →
+## vách hạ, Cổng Đại Lò Rèn mở – giống đường khôi phục.
 func _play_one(i: int, cut: bool) -> void:
 	done[i] = true
 	var final := done_count() >= 3
-	var a := _altar()
 	var r := _seal_reveal(i)
 	var g := _gate()
-	if g != null:
-		g.set_sockets_lit(done_count())
 	if not cut:
-		if a != null:
-			a.set_seal_lit(i, false)
+		if g != null:
+			g.set_seal_lit(i, false)
+		_announce_seal(i, final)
 		if r != null:
 			r.call("reveal", false)
+			_announce_reveal(i)
 		if final:
-			if a != null:
-				a.break_chains(false)
-				a.release_boss(_boss_target(), false)
 			if g != null:
 				g.reveal(false)
-		_announce(i, final)
+			_announce_reveal(2)
 		seal_done.emit(i)
 		return
-	# Cảnh 1: Đài Phong Ấn
-	if a != null:
-		_set_always(a)
-		var ap := a.global_position
-		_cam.look_at_from_position(ap + altar_cam_offset, ap + Vector3(0, 2, 0), Vector3.UP)
-		if _cutting:
-			_cam.make_current()
-		a.set_seal_lit(i, false)
+	# Cảnh 1: trước Cổng Đại Lò Rèn – đĩa i sáng
+	if g != null:
+		_set_always(g)
+		_shot_gate(g)
+		g.set_seal_lit(i, false)
+	_announce_seal(i, final)
 	await get_tree().create_timer(cut_hold, true).timeout
 	if _aborted(cut):
 		return
-	if final and a != null and is_instance_valid(a):
-		a.break_chains(false)
-		await a.release_boss(_boss_target(), false)
-		if _aborted(cut):
-			return
-	if r == null and not final:
-		# Ấn 3 thắp sớm: chưa mở gì, chỉ nhắc
-		_announce(i, final)
-		await get_tree().create_timer(cut_hold * 0.5, true).timeout
-		if _aborted(cut):
-			return
-	# Cảnh 2: thứ vừa mở (Ấn 1, 2) rồi Cổng Đại Lò Rèn (khi đủ 3 ấn)
-	var shots: Array[Node3D] = []
+	# Cảnh 2: thứ vừa mở (Ấn 1, 2)
 	if r != null and is_instance_valid(r):
-		shots.append(r)
-	if final and g != null:
-		shots.append(g)
-	var announced := false
-	for n in shots:
-		_set_always(n)
-		var rp := _focus_of(n)
+		_set_always(r)
+		var rp := _focus_of(r)
 		_cam.look_at_from_position(rp + reveal_cam_offset, rp, Vector3.UP)
 		if _cutting:
 			_cam.make_current()
-		n.call("reveal", false)
-		if not announced:
-			announced = true
-			_announce(i, final)
+		r.call("reveal", false)
+		_announce_reveal(i)
 		var hold := cut_hold + 0.6
-		if n.has_method("reveal_duration"):
-			hold = maxf(hold, float(n.call("reveal_duration")) + 0.3)
+		if r.has_method("reveal_duration"):
+			hold = maxf(hold, float(r.call("reveal_duration")) + 0.3)
 		await get_tree().create_timer(hold, true).timeout
+		if _aborted(cut):
+			return
+	# Cảnh 3: đủ 3 ấn → quay lại cổng: vách hạ, cửa mở
+	if final and g != null and is_instance_valid(g):
+		_shot_gate(g)
+		g.reveal(false)
+		_announce_reveal(2)
+		await get_tree().create_timer(g.reveal_duration() + 0.3, true).timeout
 		if _aborted(cut):
 			return
 	seal_done.emit(i)
 
 
-## HUD sau mỗi ấn: đếm ấn + thứ vừa mở. Ấn 3 thắp khi chưa đủ → nhắc cần đủ 3 ấn.
-func _announce(i: int, final: bool) -> void:
+## Đặt camera cắt cảnh trước cổng (`gate_cam_offset` theo hướng cổng), nhìn vào vách phong ấn.
+func _shot_gate(g: ForgeGateScript) -> void:
+	var rot := g.global_transform.basis.orthonormalized()
+	var look := g.to_global(Vector3(0.0, 3.5, g.slab_offset.z))
+	_cam.look_at_from_position(g.global_position + rot * gate_cam_offset, look, Vector3.UP)
+	if _cutting:
+		_cam.make_current()
+
+
+## HUD lúc đĩa sáng: đếm ấn; Ấn 3 thắp khi chưa đủ → nhắc cần đủ 3 ấn.
+func _announce_seal(i: int, final: bool) -> void:
 	get_tree().call_group("hud", "flash_message", HUD_SEAL % done_count(), 2.2)
-	if i < 2:
-		get_tree().call_group("hud", "flash_message", HUD_REVEAL[i], 2.6)
-	elif not final:
+	if i == 2 and not final:
 		var g := _gate()
 		if g != null and g.locked_hint != "":
 			get_tree().call_group("hud", "flash_message", g.locked_hint, 2.6)
-	if final:
-		get_tree().call_group("hud", "flash_message", HUD_REVEAL[2], 2.6)
+
+
+## HUD lúc thứ k mở (0: cổng Mỏ 1, 1: trụ bazan, 2: Cổng Đại Lò Rèn).
+func _announce_reveal(k: int) -> void:
+	get_tree().call_group("hud", "flash_message", HUD_REVEAL[k], 2.6)
 
 
 func _ensure_cam() -> void:
@@ -326,10 +310,6 @@ func _resolve(path: NodePath) -> Node:
 	return n
 
 
-func _altar() -> AltarScript:
-	return _resolve(altar) as AltarScript
-
-
 func _gate() -> ForgeGateScript:
 	return _resolve(forge_gate) as ForgeGateScript
 
@@ -348,13 +328,3 @@ func _seal_reveal(i: int) -> Node3D:
 
 func _focus_of(n: Node3D) -> Vector3:
 	return n.call("focus_point") if n.has_method("focus_point") else n.global_position
-
-
-## Chỗ bóng tối boss bay tới: phía trên Cổng Đại Lò Rèn
-func _boss_target() -> Vector3:
-	if not is_inside_tree():
-		# áp tức thì lúc ngoài cây: boss chỉ bị ẩn, vị trí không dùng
-		return Vector3.ZERO
-	var g := _gate()
-	var base := g.global_position if g != null else global_position
-	return base + Vector3(0, BOSS_FLY_HEIGHT, 0)

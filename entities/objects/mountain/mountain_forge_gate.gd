@@ -1,10 +1,14 @@
 class_name MountainForgeGate
 extends StaticBody3D
 
-## Cổng Đại Lò Rèn: cổng khổng lồ vào màn boss, đóng kín (không đi vòng được) tới khi
-## xong Ấn 3. `set_sockets_lit` thắp 3 hốc ấn; `reveal` mở 2 cánh cửa vào trong và bật
-## `Goal`. API an toàn khi cây đang pause (đạo diễn cắt cảnh đặt `process_mode = ALWAYS`):
-## tween tạo trên chính node này, gọi lặp không chạy lại hoạt ảnh.
+## Cổng Đại Lò Rèn: cổng khổng lồ vào màn boss, đóng kín (không đi vòng được) tới khi đủ 3 Ấn Ký.
+## Trước 2 cánh cửa là vách phong ấn `SealSlab` (`MountainForgeSeal`, tự tạo trong `_ready` nếu scene chưa có)
+## với 3 đĩa I / II / III. `set_seal_lit(i)` thắp đĩa i + hốc ấn trên khung cổng; `reveal` hạ vách xuống
+## lòng đất rồi mới mở 2 cánh cửa vào trong và bật `Goal`. API an toàn khi cây đang pause (đạo diễn cắt cảnh
+## đặt `process_mode = ALWAYS`): tween tạo trên chính node này, gọi lặp không chạy lại hoạt ảnh.
+
+## Nạp script theo đường dẫn (không dùng tên lớp toàn cục) để autotest `--script` chạy được.
+const SealScript := preload("res://entities/objects/mountain/mountain_forge_seal.gd")
 
 const SOCKET_OFF_COLOR := Color(0.35, 0.2, 0.6)
 const SOCKET_ON_COLOR := Color(0.3, 0.95, 1.0)
@@ -17,6 +21,9 @@ const HINT_COOLDOWN_MSEC := 3000
 
 @export_file("*.tscn") var next_scene := "res://levels/forest/forest_boss.tscn"
 @export var locked_hint := "Cổng Đại Lò Rèn còn phong ấn – thắp đủ 3 Ấn Ký!"
+## Vị trí chân giữa vách phong ấn (toạ độ cục bộ cổng). Cánh cửa (đóng) ở z 1,16..1,76, LockedArea từ z 2,5:
+## vách dày 1,2 m đặt ở z 1,85 → mặt trước 2,45 (cách mặt phẳng bản lề cửa ~1 m, không chạm LockedArea).
+@export var slab_offset := Vector3(0, 0, 1.85)
 
 ## true khi cổng đã mở (đặt ngay lúc `reveal` bắt đầu).
 var is_open := false
@@ -27,6 +34,8 @@ var _lava_mat: StandardMaterial3D
 var _lava_base := 0.0
 var _tween: Tween
 var _last_hint_msec := -HINT_COOLDOWN_MSEC
+## Ấn nào đã thắp (theo chỉ số) – đếm hốc ấn kể cả khi không có vách
+var _seal_flags: Array[bool] = [false, false, false]
 
 
 func _ready() -> void:
@@ -43,6 +52,29 @@ func _ready() -> void:
 	var area := get_node_or_null("LockedArea") as Area3D
 	if area != null:
 		area.body_entered.connect(_on_locked_entered)
+	if get_node_or_null("SealSlab") == null:
+		_make_slab()
+
+
+## Vách phong ấn (con `SealSlab`), null nếu không có.
+func seal_slab() -> Node3D:
+	return get_node_or_null("SealSlab") as Node3D
+
+
+## Thời gian `reveal(false)` từ lúc bắt đầu tới khi cửa mở hẳn (giây): vách hạ rồi cửa xoay.
+func reveal_duration() -> float:
+	return SealScript.SINK_TIME + DOOR_TIME
+
+
+## Thắp Ấn i (0..2): đĩa i của vách + hốc ấn trên khung (theo số ấn đã thắp). Gọi lặp không chạy lại.
+func set_seal_lit(i: int, instant: bool) -> void:
+	if i < 0 or i >= 3:
+		return
+	_seal_flags[i] = true
+	var s := seal_slab()
+	if s != null:
+		s.call("set_disc_lit", i, instant)
+	set_sockets_lit(_seal_flags.count(true))
 
 
 ## Thắp hốc ấn 1..count (xanh lơ). Chỉ tăng, gọi count nhỏ hơn không tắt hốc đã sáng.
@@ -58,31 +90,43 @@ func set_sockets_lit(count: int) -> void:
 	_lit_count = count
 
 
-## Mở cổng: thắp đủ 3 hốc, 2 cánh xoay vào trong, tắt va chạm cửa, dung nham sáng ×3, bật `Goal`.
+## Mở cổng: thắp đủ 3 đĩa + 3 hốc, vách hạ xuống đất (va chạm vách tắt ngay), xong mới xoay 2 cánh vào trong,
+## tắt va chạm cửa, dung nham sáng ×3, bật `Goal`. `instant` (hoặc ngoài cây) = chốt trạng thái cuối ngay.
 func reveal(instant: bool) -> void:
 	if is_open:
 		if instant and _tween != null and _tween.is_valid():
 			_finish_open()
 		return
 	is_open = true
+	var direct := instant or not is_inside_tree()
+	for i in 3:
+		if not _seal_flags[i]:
+			set_seal_lit(i, true)
 	set_sockets_lit(3)
 	_set_door_collision(false)
 	if _lava_mat != null:
 		_lava_mat.emission_energy_multiplier = _lava_base * LAVA_BOOST
-	if instant or not is_inside_tree():
+	var s := seal_slab()
+	if s != null:
+		s.call("sink", direct)
+	if direct:
 		_finish_open()
 		return
-	_tween = create_tween().set_parallel(true)
+	_tween = create_tween()
+	_tween.tween_interval(float(s.call("sink_duration")) if s != null else 0.0)
 	_tween.tween_property(_door("DoorLeft"), "rotation:y", -DOOR_ANGLE, DOOR_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(_door("DoorRight"), "rotation:y", DOOR_ANGLE, DOOR_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tween.chain().tween_callback(_finish_open)
+	_tween.parallel().tween_property(_door("DoorRight"), "rotation:y", DOOR_ANGLE, DOOR_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_callback(_finish_open)
 
 
-## Đặt cửa ở góc mở cuối và bật đích.
+## Chốt vách đã chìm, cửa ở góc mở cuối và bật đích.
 func _finish_open() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = null
+	var s := seal_slab()
+	if s != null:
+		s.call("sink", true)
 	var l := _door("DoorLeft")
 	var r := _door("DoorRight")
 	if l != null:
@@ -92,6 +136,46 @@ func _finish_open() -> void:
 	var goal := get_node_or_null("Goal") as LevelGoal
 	if goal != null:
 		goal.activate()
+
+
+## Tạo vách phong ấn phủ kín khẩu độ 2 cánh cửa: rộng + 0,6 m, cao tới đỉnh cửa + 0,4 m (tính từ chân cổng).
+func _make_slab() -> void:
+	var s := SealScript.new() as Node3D
+	s.name = "SealSlab"
+	var ab := _doors_aabb()
+	if ab.size != Vector3.ZERO:
+		s.set("size", Vector3(ab.size.x + 0.6, ab.end.y + 0.4, 1.2))
+	s.position = slab_offset
+	add_child(s)
+
+
+## AABB gộp mesh 2 cánh cửa (toạ độ cục bộ cổng, lúc cửa đóng).
+func _doors_aabb() -> AABB:
+	var out := AABB()
+	var first := true
+	for n in ["DoorLeft", "DoorRight"]:
+		var d := _door(n)
+		if d == null:
+			continue
+		for c in d.find_children("*", "MeshInstance3D", true, false):
+			var mi := c as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var box := _xform_to_self(mi) * mi.get_aabb()
+			out = box if first else out.merge(box)
+			first = false
+	return out
+
+
+## Transform của node con theo toạ độ cục bộ cổng (không cần ở trong cây).
+func _xform_to_self(n: Node3D) -> Transform3D:
+	var t := n.transform
+	var p := n.get_parent()
+	while p != null and p != self:
+		if p is Node3D:
+			t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
 
 
 func _door(door_name: String) -> Node3D:

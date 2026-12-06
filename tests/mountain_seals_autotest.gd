@@ -8,14 +8,13 @@ const FAKE_PLAYER := "res://tests/mountain_seal_fake_player.gd"
 const VINES_SCENE := "res://entities/objects/mountain/mountain_hollow_vines.tscn"
 const BELL_SCENE := "res://entities/objects/mountain/mountain_chain_bell.tscn"
 const ASH_SCENE := "res://entities/objects/mountain/mountain_ash_heap.tscn"
-const ALTAR_SCENE := "res://entities/objects/mountain/mountain_seal_altar.tscn"
 const GATE_SCENE := "res://entities/objects/mountain/mountain_forge_gate.tscn"
 const STONE_SCENE := "res://entities/objects/mountain/basalt_stepping_stone.tscn"
 const RUNE_GATE_SCENE := "res://entities/objects/mountain/mountain_rune_gate.tscn"
 const RISING_SCRIPT := "res://components/mountain/mountain_rising_stones.gd"
 const DIRECTOR_SCRIPT := "res://components/mountain/mountain_seal_director.gd"
 const CHEST_SCRIPT := "res://components/pickups/treasure_chest.gd"
-const GROUPS := ["stake", "covers", "altar", "gate", "director", "savekey"]
+const GROUPS := ["stake", "covers", "gate", "director", "savekey"]
 var _cleared_count := 0
 
 var passes := 0
@@ -53,9 +52,6 @@ func _run() -> void:
 		await _group_stake()
 	if want.has("covers"):
 		await _group_covers()
-	if want.has("altar"):
-		await _group_altar()
-		await _group_altar_repeat()
 	if want.has("gate"):
 		await _group_gate()
 	if want.has("director"):
@@ -446,69 +442,6 @@ func _check_chain_and_target(b: Node, tag: String) -> void:
 	check((b.get_node("TargetBody/Col") as CollisionShape3D).disabled, "%s: tắt va chạm bia đã ngả" % tag)
 
 
-func _glyph_energy(a: Node, i: int) -> float:
-	var mi := a.get_node("Model/SealGlyph_%d" % i) as MeshInstance3D
-	return (mi.material_override as StandardMaterial3D).emission_energy_multiplier
-
-
-func _group_altar() -> void:
-	var a := (load(ALTAR_SCENE) as PackedScene).instantiate() as StaticBody3D
-	root.add_child(a)
-	await frames(2)
-	a.set_seal_lit(0, true)
-	a.set_seal_lit(1, true)
-	check(a.lit_count() == 2, "t_altar_lit: lit_count == 2")
-	check(_glyph_energy(a, 1) > _glyph_energy(a, 3), "t_altar_lit: glyph 1 sáng hơn glyph 3")
-	var shared := (a.get_node("Model/SealGlyph_3") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
-	check(shared == null or shared.emission_energy_multiplier != _glyph_energy(a, 1), "t_altar_lit: không sửa material dùng chung")
-	a.break_chains(true)
-	await a.release_boss(Vector3(0, 30, -40), false)
-	check(not (a.get_node("Boss") as Node3D).visible, "t_altar_release: Boss ẩn")
-	check(not (a.get_node("Model/Chain_2") as Node3D).visible, "t_altar_release: Chain_2 ẩn")
-	check(a.boss_released, "t_altar_release: boss_released")
-	a.queue_free()
-	await frames(2)
-
-	# Pause an toàn: đạo diễn cắt cảnh đặt ALWAYS rồi gọi API khi cây đang pause
-	var b := (load(ALTAR_SCENE) as PackedScene).instantiate() as StaticBody3D
-	root.add_child(b)
-	await frames(2)
-	paused = true
-	b.process_mode = Node.PROCESS_MODE_ALWAYS
-	b.set_seal_lit(2, false)
-	b.break_chains(false)
-	await b.release_boss(Vector3(0, 30, -40), false)
-	paused = false
-	check(not (b.get_node("Boss") as Node3D).visible and b.boss_released, "t_altar_pause: release_boss hoàn tất khi cây pause")
-	b.queue_free()
-	await frames(2)
-
-
-func _group_altar_repeat() -> void:
-	var a := (load(ALTAR_SCENE) as PackedScene).instantiate() as StaticBody3D
-	root.add_child(a)
-	await frames(2)
-	a.set_seal_lit(1, true)
-	a.set_seal_lit(1, false)
-	check(a.lit_count() == 1, "t_altar_repeat: set_seal_lit cùng index 2 lần vẫn 1")
-	a.break_chains(true)
-	a.break_chains(false)
-	var bursts := 0
-	for c in a.get_children():
-		if c is CPUParticles3D and (c as CPUParticles3D).one_shot:
-			bursts += 1
-	check(bursts == 0, "t_altar_repeat: break_chains lần 2 không nổ hạt")
-	await a.release_boss(Vector3(0, 30, -40), true)
-	var boss := a.get_node("Boss") as Node3D
-	check(not boss.visible and a.boss_released, "t_altar_repeat: instant ẩn boss")
-	var t0 := Time.get_ticks_msec()
-	await a.release_boss(Vector3(0, 30, -40), false)
-	check(Time.get_ticks_msec() - t0 < 500, "t_altar_repeat: release lần 2 trả về ngay")
-	check(not boss.visible and not boss.is_processing(), "t_altar_repeat: boss ẩn, ngừng _process")
-	a.queue_free()
-	await frames(2)
-
-
 func _gate_door_enabled(g: Node, door: String) -> bool:
 	var body := g.get_node("Model/%s" % door) as CollisionObject3D
 	var cs := body.get_node("CollisionShape3D") as CollisionShape3D
@@ -526,7 +459,32 @@ class HudStub extends Node:
 		msgs.append(text)
 
 
+## Vách phong ấn (con `SealSlab` của Cổng Đại Lò Rèn).
+func _slab(g: Node) -> Node3D:
+	return g.get_node_or_null("SealSlab") as Node3D
+
+
+## Va chạm vách: layer khác 0 và mọi CollisionShape3D đang bật.
+func _slab_collision_on(s: Node) -> bool:
+	if (s as CollisionObject3D).collision_layer == 0:
+		return false
+	for cs in s.find_children("*", "CollisionShape3D", true, false):
+		if (cs as CollisionShape3D).disabled:
+			return false
+	return true
+
+
+## Đỉnh hình vách (toạ độ thế giới) – theo AABB các mesh của vách.
+func _slab_top(s: Node) -> float:
+	var top := -INF
+	for mi in s.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		top = maxf(top, (m.global_transform * m.get_aabb()).end.y)
+	return top
+
+
 func _group_gate() -> void:
+	print("=== gate ===")
 	var g := (load(GATE_SCENE) as PackedScene).instantiate() as StaticBody3D
 	root.add_child(g)
 	await frames(2)
@@ -534,6 +492,15 @@ func _group_gate() -> void:
 	check(not goal.monitoring, "t_gate_locked: Goal.monitoring == false")
 	check(_gate_door_enabled(g, "DoorLeft") and _gate_door_enabled(g, "DoorRight"), "t_gate_locked: va chạm cửa bật")
 	check(not g.is_open, "t_gate_locked: is_open == false")
+	# t_slab_exists: vách phong ấn đứng trước 2 cánh cửa (phía LockedArea), va chạm bật
+	var slab := _slab(g)
+	check(slab != null and slab.has_method("set_disc_lit") and g.call("seal_slab") == slab, "t_slab_exists: có con SealSlab (MountainForgeSeal)")
+	if slab != null:
+		check(_slab_collision_on(slab), "t_slab_exists: va chạm vách bật")
+		var local_z: float = g.to_local(slab.global_position).z
+		var area_z: float = (g.get_node("LockedArea") as Node3D).position.z
+		check(local_z > 0.0 and area_z > 0.0, "t_slab_exists: vách ở phía LockedArea (z cục bộ %.2f)" % local_z)
+		check(not bool(slab.get("is_sunk")) and slab.call("lit_count") == 0, "t_slab_exists: chưa chìm, chưa đĩa nào sáng")
 	# Cổng khóa: Foxy vào vùng LockedArea → HUD nhắc, cooldown 3 s
 	var hud := HudStub.new()
 	hud.add_to_group("hud")
@@ -561,7 +528,7 @@ func _group_gate() -> void:
 	check(_socket_energy(g, 2) > _socket_energy(g, 3), "t_gate_sockets: lệnh lùi (1) không tắt socket 2")
 	var rot0 := (g.get_node("Model/DoorLeft") as Node3D).rotation.y
 	g.reveal(false)
-	await create_timer(2.0).timeout
+	await create_timer(float(g.call("reveal_duration")) + 0.3).timeout
 	check(g.is_open, "t_gate_reveal: is_open")
 	check(goal.monitoring, "t_gate_reveal: Goal.monitoring")
 	check(not _gate_door_enabled(g, "DoorLeft") and not _gate_door_enabled(g, "DoorRight"), "t_gate_reveal: va chạm cửa tắt")
@@ -577,12 +544,52 @@ func _group_gate() -> void:
 	hud.queue_free()
 	await frames(2)
 
+	# t_slab_disc: thắp đĩa theo chỉ số, gọi lặp không tăng
+	var dg := (load(GATE_SCENE) as PackedScene).instantiate() as StaticBody3D
+	root.add_child(dg)
+	await frames(2)
+	var ds := _slab(dg)
+	dg.call("set_seal_lit", 1, false)
+	check(ds.call("lit_count") == 1, "t_slab_disc: lit_count == 1")
+	check(float(ds.call("disc_energy", 1)) > float(ds.call("disc_energy", 0)), "t_slab_disc: đĩa 1 sáng hơn đĩa 0")
+	dg.call("set_seal_lit", 1, false)
+	dg.call("set_seal_lit", 1, true)
+	check(ds.call("lit_count") == 1, "t_slab_disc: gọi lại vẫn 1")
+	check(_socket_energy(dg, 1) > _socket_energy(dg, 2), "t_slab_disc: socket 1 sáng, 2 tối")
+	check(not dg.is_open and _slab_collision_on(ds), "t_slab_disc: thắp đĩa không mở cổng")
+	dg.queue_free()
+	await frames(2)
+
+	# t_slab_sink: reveal(false) → va chạm vách tắt NGAY; vách hạ hẳn rồi cửa mới mở
+	var sg := (load(GATE_SCENE) as PackedScene).instantiate() as StaticBody3D
+	root.add_child(sg)
+	await frames(2)
+	var ss := _slab(sg)
+	var srot0 := (sg.get_node("Model/DoorLeft") as Node3D).rotation.y
+	sg.reveal(false)
+	check((ss as CollisionObject3D).collision_layer == 0, "t_slab_sink: va chạm vách tắt ngay lúc bắt đầu hạ")
+	await frames(1)
+	check(not _slab_collision_on(ss), "t_slab_sink: khung sau vách vẫn không va chạm")
+	await create_timer(float(ss.call("sink_duration")) * 0.5).timeout
+	check(not bool(ss.get("is_sunk")) and absf((sg.get_node("Model/DoorLeft") as Node3D).rotation.y - srot0) < 0.01, "t_slab_sink: đang hạ vách – cửa chưa xoay")
+	await create_timer(float(sg.call("reveal_duration")) - float(ss.call("sink_duration")) * 0.5 + 0.3).timeout
+	check(bool(ss.get("is_sunk")), "t_slab_sink: is_sunk")
+	var top := _slab_top(ss)
+	check(top <= sg.global_position.y + 0.05, "t_slab_sink: đỉnh vách ≤ chân cổng + 0,05 (%.2f)" % top)
+	check(absf(rad_to_deg((sg.get_node("Model/DoorLeft") as Node3D).rotation.y - srot0)) >= 90.0, "t_slab_sink: cửa xoay ≥ 90°")
+	check((sg.get_node("Goal") as Area3D).monitoring, "t_slab_sink: Goal.monitoring")
+	check(is_equal_approx(float(sg.call("reveal_duration")), float(ss.call("sink_duration")) + 1.6), "t_slab_sink: reveal_duration = SINK_TIME + DOOR_TIME")
+	sg.queue_free()
+	await frames(2)
+
 	# reveal(true) tức thì + pause an toàn
 	var h := (load(GATE_SCENE) as PackedScene).instantiate() as StaticBody3D
 	root.add_child(h)
 	await frames(2)
 	h.reveal(true)
 	check(h.is_open and (h.get_node("Goal") as Area3D).monitoring and absf(rad_to_deg((h.get_node("Model/DoorRight") as Node3D).rotation.y)) >= 90.0, "t_gate_instant: reveal(true) mở ngay")
+	var hs := _slab(h)
+	check(bool(hs.get("is_sunk")) and not _slab_collision_on(hs) and _slab_top(hs) <= h.global_position.y + 0.05, "t_slab_instant: reveal(true) → vách chìm ngay")
 	h.queue_free()
 	var k := (load(GATE_SCENE) as PackedScene).instantiate() as StaticBody3D
 	root.add_child(k)
@@ -591,16 +598,17 @@ func _group_gate() -> void:
 	k.process_mode = Node.PROCESS_MODE_ALWAYS
 	k.set_sockets_lit(3)
 	k.reveal(false)
-	await create_timer(2.0, true).timeout
+	await create_timer(float(k.call("reveal_duration")) + 0.3, true).timeout
 	paused = false
-	check(k.is_open and (k.get_node("Goal") as Area3D).monitoring, "t_gate_pause: reveal hoàn tất khi cây pause")
+	check(k.is_open and (k.get_node("Goal") as Area3D).monitoring and bool(_slab(k).get("is_sunk")), "t_gate_pause: reveal hoàn tất khi cây pause")
 	k.queue_free()
 	await frames(2)
 
 
-## Dựng cảnh đủ cho bộ điều phối: Đài, Cổng Đại Lò Rèn, trụ bazan trồi (2 đá), cổng rune (không sources),
-## 3 cụm × 3 cọc, Foxy giả (có Camera3D con), HUD giả, director nối tất cả. Đường dẫn node cố định
-## (khóa SaveManager theo đường dẫn) → `clear_marks = false` để dựng lại cảnh giữ dấu đã khóa.
+## Dựng cảnh đủ cho bộ điều phối: Cổng Đại Lò Rèn, trụ bazan trồi (2 đá), cổng rune (không sources),
+## 3 cụm × 3 cọc, Foxy giả (có Camera3D con), HUD giả, director nối tất cả. Ấn 1 → cổng rune (cổng Mỏ 1),
+## Ấn 2 → trụ bazan. Đường dẫn node cố định (khóa SaveManager theo đường dẫn) → `clear_marks = false`
+## để dựng lại cảnh giữ dấu đã khóa.
 func _make_director(cut: bool, clear_marks := true) -> Dictionary:
 	if clear_marks:
 		_clear_cleared_marks()
@@ -619,10 +627,6 @@ func _make_director(cut: bool, clear_marks := true) -> Dictionary:
 	player.add_child(pcam)
 	player.position = Vector3(0, 0, 30)
 	holder.add_child(player)
-	var altar := (load(ALTAR_SCENE) as PackedScene).instantiate() as Node3D
-	altar.name = "Altar"
-	altar.position = Vector3(0, 0, -20)
-	holder.add_child(altar)
 	var gate := (load(GATE_SCENE) as PackedScene).instantiate() as Node3D
 	gate.name = "ForgeGate"
 	gate.position = Vector3(60, 0, -60)
@@ -661,14 +665,13 @@ func _make_director(cut: bool, clear_marks := true) -> Dictionary:
 	var seal_paths: Array[NodePath] = []
 	for cl: Array in clusters:
 		seal_paths.append((cl[0] as Node).get_path())
-	var reveal_paths: Array[NodePath] = [stones.get_path(), rune.get_path(), gate.get_path()]
+	var reveal_paths: Array[NodePath] = [rune.get_path(), stones.get_path()]
 	dir.set("seals", seal_paths)
-	dir.set("altar", altar.get_path())
 	dir.set("reveals", reveal_paths)
 	dir.set("forge_gate", gate.get_path())
 	holder.add_child(dir)
-	return {"holder": holder, "hud": hud, "player": player, "pcam": pcam, "altar": altar, "gate": gate,
-		"stones": stones, "rune": rune, "clusters": clusters, "dir": dir}
+	return {"holder": holder, "hud": hud, "player": player, "pcam": pcam, "gate": gate,
+		"slab": _slab(gate), "stones": stones, "rune": rune, "clusters": clusters, "dir": dir}
 
 
 func _hold_cluster(cl: Array) -> void:
@@ -701,6 +704,12 @@ func _free_director(d: Dictionary) -> void:
 	await frames(3)
 
 
+## Vách đã chìm, cổng mở, đủ 3 đĩa sáng?
+func _gate_fully_open(d: Dictionary) -> bool:
+	var s: Node = d["slab"]
+	return bool((d["gate"] as Node).get("is_open")) and bool(s.get("is_sunk")) and s.call("lit_count") == 3
+
+
 func _group_director() -> void:
 	print("=== director ===")
 	# t_stones_sunk
@@ -720,47 +729,65 @@ func _group_director() -> void:
 	check(stones.get_child_count() >= 2 and sunk, "t_stones_sunk: va chạm đá tắt")
 	check(low, "t_stones_sunk: đá thấp hơn chỗ đặt ≥ 3 m")
 
-	# t_seal1_reveal
+	# t_seal1_reveal: Ấn 1 → cổng rune (cổng Mỏ 1) mở, đĩa 0 của vách sáng
 	var hud: HudStub = d["hud"]
 	var dir: Node = d["dir"]
+	var slab: Node = d["slab"]
+	var g: Node = d["gate"]
 	var done_ids: Array = []
 	dir.connect("seal_done", func(i: int) -> void: done_ids.append(i))
 	_hold_cluster(d["clusters"][0])
-	await create_timer(2.0).timeout
-	check(_stones_risen(stones), "t_seal1_reveal: đá trồi về đúng cao độ, bật va chạm")
-	check((d["altar"] as Node).call("lit_count") == 1, "t_seal1_reveal: altar.lit_count == 1")
-	var g: Node = d["gate"]
+	await create_timer(1.0).timeout
+	check(bool((d["rune"] as Node).get("is_open")), "t_seal1_reveal: Ấn 1 → cổng rune mở")
+	check(slab.call("lit_count") == 1, "t_seal1_reveal: slab.lit_count == 1")
+	check(float(slab.call("disc_energy", 0)) > float(slab.call("disc_energy", 1)), "t_seal1_reveal: đĩa 0 sáng, đĩa 1 tối")
 	check(_socket_energy(g, 1) > _socket_energy(g, 2), "t_seal1_reveal: socket 1 cổng sáng, 2 tối")
-	check(not bool((d["rune"] as Node).get("is_open")), "t_seal1_reveal: cửa rune còn đóng")
+	check(not _stones_risen(stones), "t_seal1_reveal: trụ bazan chưa trồi")
+	check(not bool(g.get("is_open")) and not bool(slab.get("is_sunk")), "t_seal1_reveal: cổng còn đóng, vách còn đứng")
 	check(not paused, "t_seal1_reveal: không cắt cảnh → không dừng game")
-	check(hud.msgs.has("Ấn Ký 1 / 3 đã thắp sáng!") and hud.msgs.has("Trụ bazan đã trồi lên khỏi sông dung nham!"), "t_seal1_reveal: HUD Ấn 1")
+	check(hud.msgs.has("Ấn Ký 1 / 3 đã thắp sáng!") and hud.msgs.has("Cổng đá lên Mỏ 1 đã mở!"), "t_seal1_reveal: HUD Ấn 1 (có %s)" % str(hud.msgs))
 	check(done_ids == [0], "t_seal1_reveal: seal_done(0) (có %s)" % str(done_ids))
 
-	# t_seal3_gate
+	# t_seal2_reveal: Ấn 2 → trụ bazan trồi
 	_hold_cluster(d["clusters"][1])
-	await create_timer(1.0).timeout
-	check(bool((d["rune"] as Node).get("is_open")), "t_seal3_gate: Ấn 2 → cửa rune mở")
-	check(hud.msgs.has("Cửa Mỏ Dung Nham đã mở!"), "t_seal3_gate: HUD Ấn 2")
-	_hold_cluster(d["clusters"][2])
 	await create_timer(2.0).timeout
-	check(bool((d["altar"] as Node).get("boss_released")), "t_seal3_gate: Ấn 3 → boss_released")
-	check(bool(g.get("is_open")), "t_seal3_gate: Cổng Đại Lò Rèn mở")
-	check((d["altar"] as Node).call("lit_count") == 3, "t_seal3_gate: altar.lit_count == 3")
-	check(hud.msgs.has("Ấn Ký 3 / 3 đã thắp sáng!") and hud.msgs.has("Phong ấn đã vỡ – Cổng Đại Lò Rèn mở khóa!"), "t_seal3_gate: HUD Ấn 3")
+	check(_stones_risen(stones), "t_seal2_reveal: đá trồi về đúng cao độ, bật va chạm")
+	check(slab.call("lit_count") == 2 and float(slab.call("disc_energy", 1)) > float(slab.call("disc_energy", 2)), "t_seal2_reveal: đĩa 1 sáng, đĩa 2 tối")
+	check(hud.msgs.has("Trụ bazan đã trồi lên khỏi sông dung nham!"), "t_seal2_reveal: HUD Ấn 2")
+	check(not bool(g.get("is_open")), "t_seal2_reveal: cổng còn đóng")
+
+	# t_seal3_gate: đủ 3 ấn → vách chìm, cổng mở
+	_hold_cluster(d["clusters"][2])
+	await create_timer(float(g.call("reveal_duration")) + 0.5).timeout
+	check(_gate_fully_open(d), "t_seal3_gate: vách chìm, Cổng Đại Lò Rèn mở, 3 đĩa sáng")
+	check(hud.msgs.has("Ấn Ký 3 / 3 đã thắp sáng!") and hud.msgs.has("Phong ấn vỡ – Cổng Đại Lò Rèn đã mở!"), "t_seal3_gate: HUD Ấn 3")
 	check(done_ids == [0, 1, 2], "t_seal3_gate: seal_done đủ 0, 1, 2 (có %s)" % str(done_ids))
 	await _free_director(d)
 
-	# t_cut_pause
+	# t_cut_pause + t_cut_gate_first
 	d = _make_director(true)
 	await frames(3)
 	var vp := root.get_viewport()
 	check(vp.get_camera_3d() == d["pcam"], "t_cut_pause: ban đầu camera của Foxy")
 	dir = d["dir"]
+	g = d["gate"]
 	_hold_cluster(d["clusters"][0])
 	await frames(2)
 	check(paused and dir.get("playing") == true, "t_cut_pause: đang phát → cây dừng")
 	var dcam: Variant = dir.get("_cam")
 	check(dcam != null and vp.get_camera_3d() == dcam, "t_cut_pause: camera hiện tại là camera của director")
+	# t_cut_gate_first: 0,3 s đầu camera cắt cảnh nhìn cổng
+	var near_gate := true
+	var limit: float = (dir.get("gate_cam_offset") as Vector3).length() + 1.0
+	var t0 := 0.0
+	while t0 < 0.3:
+		var c3 := vp.get_camera_3d()
+		if dcam == null or c3 != dcam or c3.global_position.distance_to((g as Node3D).global_position) > limit:
+			near_gate = false
+		await create_timer(0.05, true).timeout
+		t0 += 0.05
+	check(near_gate, "t_cut_gate_first: 0,3 s đầu camera cắt cảnh ở cổng (≤ %.1f m)" % limit)
+	check(float((d["slab"] as Node).call("disc_energy", 0)) > 1.0, "t_cut_gate_first: cảnh 1 đã thắp đĩa 0")
 	# t_cut_repause
 	paused = false
 	await frames(2)
@@ -773,11 +800,11 @@ func _group_director() -> void:
 	check(dir.get("playing") != true and not paused, "t_cut_pause: xong trong ≤ 6 s, bỏ dừng (%.1f s)" % t)
 	check(vp.get_camera_3d() == d["pcam"], "t_cut_pause: trả camera của Foxy")
 	var modes_ok := true
-	for key: String in ["altar", "stones", "rune", "gate", "hud"]:
+	for key: String in ["stones", "rune", "gate", "hud"]:
 		if (d[key] as Node).process_mode != Node.PROCESS_MODE_INHERIT:
 			modes_ok = false
 	check(modes_ok, "t_cut_pause: khôi phục process_mode")
-	check((d["altar"] as Node).call("lit_count") == 1 and _stones_risen(d["stones"]), "t_cut_pause: Ấn 1 thắp + đá trồi")
+	check((d["slab"] as Node).call("lit_count") == 1 and bool((d["rune"] as Node).get("is_open")), "t_cut_pause: Ấn 1 thắp + cổng rune mở")
 	await _free_director(d)
 
 	# t_persist
@@ -793,14 +820,33 @@ func _group_director() -> void:
 	d = _make_director(true, false)
 	await frames(3)
 	dir = d["dir"]
-	check(_stones_risen(d["stones"]), "t_persist: đá đã trồi tức thì")
+	check(bool((d["rune"] as Node).get("is_open")), "t_persist: cổng rune đã mở tức thì")
 	check(not paused, "t_persist: không dừng game")
 	check(dir.get("playing") != true, "t_persist: không phát cắt cảnh")
 	check(root.get_viewport().get_camera_3d() == d["pcam"], "t_persist: camera vẫn là của Foxy")
 	check(dir.get("_cam") == null, "t_persist: chưa tạo camera cắt cảnh")
-	check((d["altar"] as Node).call("lit_count") == 1, "t_persist: altar.lit_count == 1")
-	check(not bool((d["rune"] as Node).get("is_open")), "t_persist: cửa rune còn đóng")
+	check((d["slab"] as Node).call("lit_count") == 1, "t_persist: slab.lit_count == 1")
+	check(not _stones_risen(d["stones"]), "t_persist: trụ bazan chưa trồi")
 	check(_socket_energy(d["gate"], 1) > _socket_energy(d["gate"], 2), "t_persist: socket 1 cổng sáng")
+	await _free_director(d)
+	_clear_cleared_marks()
+
+	# t_persist_all: khóa đủ 3 cụm → vào lại: đĩa sáng, vách đã chìm, cổng mở, không cắt cảnh
+	d = _make_director(false)
+	await frames(3)
+	if sm != null:
+		for cl: Array in d["clusters"]:
+			for s: MountainResonanceStake in cl:
+				sm.call("mark_cleared", s)
+	await _free_director(d)
+	d = _make_director(true, false)
+	await frames(3)
+	dir = d["dir"]
+	check(not paused and dir.get("playing") != true and dir.get("_cam") == null, "t_persist_all: không cắt cảnh, không dừng game")
+	check(root.get_viewport().get_camera_3d() == d["pcam"], "t_persist_all: camera vẫn là của Foxy")
+	check(_gate_fully_open(d), "t_persist_all: vách đã chìm, cổng mở, 3 đĩa sáng")
+	check(not _slab_collision_on(d["slab"]) and (d["gate"].get_node("Goal") as Area3D).monitoring, "t_persist_all: vách hết va chạm, Goal bật")
+	check(bool((d["rune"] as Node).get("is_open")) and _stones_risen(d["stones"]), "t_persist_all: cổng rune mở + trụ bazan trồi")
 	await _free_director(d)
 	_clear_cleared_marks()
 
@@ -827,20 +873,39 @@ func _group_director() -> void:
 	check(_stones_risen(d["stones"]) and bool((d["rune"] as Node).get("is_open")), "t_cut_queue: đá trồi + cửa rune mở")
 	await _free_director(d)
 
-	# t_seal_order: Ấn 3 khóa trước → chỉ thắp ấn, chưa phá phong ấn; đủ 3 ấn mới thả boss + mở cổng
+	# t_cut_final: cắt cảnh khi đủ 3 ấn → cảnh cuối quay lại cổng, vách chìm, cổng mở
+	d = _make_director(true)
+	await frames(3)
+	dir = d["dir"]
+	_hold_cluster(d["clusters"][0])
+	_hold_cluster(d["clusters"][1])
+	_hold_cluster(d["clusters"][2])
+	await frames(2)
+	t = 0.0
+	while dir.get("playing") == true and t < 20.0:
+		await create_timer(0.1, true).timeout
+		t += 0.1
+	await frames(2)
+	check(dir.get("playing") != true and not paused and vp.get_camera_3d() == d["pcam"], "t_cut_final: xong 3 ấn, trả camera (%.1f s)" % t)
+	check(_gate_fully_open(d), "t_cut_final: vách chìm, cổng mở, 3 đĩa sáng")
+	check((d["hud"] as HudStub).msgs.has("Phong ấn vỡ – Cổng Đại Lò Rèn đã mở!"), "t_cut_final: HUD phá phong ấn")
+	await _free_director(d)
+
+	# t_seal_order: Ấn 3 khóa trước → chỉ thắp đĩa 2, chưa phá phong ấn; đủ 3 ấn mới chìm vách + mở cổng
 	d = _make_director(false)
 	await frames(3)
 	hud = d["hud"]
+	slab = d["slab"]
 	_hold_cluster(d["clusters"][2])
 	await frames(3)
-	var al: Node = d["altar"]
-	check(al.call("lit_count") == 1 and not bool(al.get("boss_released")) and not bool((d["gate"] as Node).get("is_open")), "t_seal_order: Ấn 3 sớm chỉ thắp ấn")
-	check(hud.msgs.has((d["gate"] as Node).get("locked_hint")) and not hud.msgs.has("Phong ấn đã vỡ – Cổng Đại Lò Rèn mở khóa!"), "t_seal_order: HUD nhắc cần đủ 3 ấn")
+	check(slab.call("lit_count") == 1 and float(slab.call("disc_energy", 2)) > float(slab.call("disc_energy", 0)), "t_seal_order: Ấn 3 sớm chỉ thắp đĩa 2")
+	check(not bool((d["gate"] as Node).get("is_open")) and not bool(slab.get("is_sunk")) and _slab_collision_on(slab), "t_seal_order: cổng đóng, vách còn đứng")
+	check(hud.msgs.has((d["gate"] as Node).get("locked_hint")) and not hud.msgs.has("Phong ấn vỡ – Cổng Đại Lò Rèn đã mở!"), "t_seal_order: HUD nhắc cần đủ 3 ấn")
 	_hold_cluster(d["clusters"][0])
 	_hold_cluster(d["clusters"][1])
-	await create_timer(2.0).timeout
-	check(bool(al.get("boss_released")) and bool((d["gate"] as Node).get("is_open")), "t_seal_order: đủ 3 ấn → thả boss + mở cổng")
-	check(hud.msgs.has("Phong ấn đã vỡ – Cổng Đại Lò Rèn mở khóa!"), "t_seal_order: HUD phá phong ấn")
+	await create_timer(float((d["gate"] as Node).call("reveal_duration")) + 0.5).timeout
+	check(_gate_fully_open(d), "t_seal_order: đủ 3 ấn → vách chìm + cổng mở")
+	check(hud.msgs.has("Phong ấn vỡ – Cổng Đại Lò Rèn đã mở!"), "t_seal_order: HUD phá phong ấn")
 	await _free_director(d)
 
 	# t_exit_cleanup: gỡ director giữa cắt cảnh → bỏ dừng, trả camera, khôi phục process_mode
@@ -853,9 +918,9 @@ func _group_director() -> void:
 	dnode.get_parent().remove_child(dnode)
 	await frames(1)
 	check(not paused and vp.get_camera_3d() == d["pcam"], "t_exit_cleanup: bỏ dừng + trả camera Foxy")
-	check((d["altar"] as Node).process_mode == Node.PROCESS_MODE_INHERIT and (d["hud"] as Node).process_mode == Node.PROCESS_MODE_INHERIT, "t_exit_cleanup: khôi phục process_mode")
+	check((d["gate"] as Node).process_mode == Node.PROCESS_MODE_INHERIT and (d["hud"] as Node).process_mode == Node.PROCESS_MODE_INHERIT, "t_exit_cleanup: khôi phục process_mode")
 	await create_timer(4.0).timeout
-	check(_stones_risen(d["stones"]) and (d["altar"] as Node).call("lit_count") == 1, "t_exit_cleanup: ấn đang chiếu vẫn được áp tức thì (đá trồi, Đài thắp)")
+	check(bool((d["rune"] as Node).get("is_open")) and (d["slab"] as Node).call("lit_count") == 1, "t_exit_cleanup: ấn đang chiếu vẫn được áp tức thì (cổng rune mở, đĩa thắp)")
 	check(dnode.get("playing") != true, "t_exit_cleanup: hàng đợi kết thúc")
 	dnode.free()
 	paused = false
@@ -887,7 +952,7 @@ func _group_director() -> void:
 		t += 0.1
 	check(not cam_stolen and vp.get_camera_3d() == d["pcam"], "t_exit_reattach: không đổi sang camera cắt cảnh sau khi gắn lại")
 	check(not repaused, "t_exit_reattach: không dừng game lại")
-	check(_stones_risen(d["stones"]) and (d["altar"] as Node).call("lit_count") == 1, "t_exit_reattach: Ấn 1 vẫn có hiệu lực")
+	check(bool((d["rune"] as Node).get("is_open")) and (d["slab"] as Node).call("lit_count") == 1, "t_exit_reattach: Ấn 1 vẫn có hiệu lực")
 	check(dnode.get("playing") != true, "t_exit_reattach: hàng đợi kết thúc")
 	paused = false
 	(d["holder"] as Node).queue_free()
