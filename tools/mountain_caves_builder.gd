@@ -268,6 +268,9 @@ func _build_fine() -> void:
 	_fill_ground_rect(141.5, -76.5, 147.5, -67.5, 1, true)          # Hốc bắn Bia Súng phía Bắc nhánh Tây
 	_fill_void_rect(138.5, -77.5, 141.5, -68.5)                     # Vách đá Tây che hốc Bia Súng
 	_fill_void_rect(147.5, -77.5, 152.0, -70.0)                     # Vách đá Đông ngăn hốc Bia Súng với Bệ Nâng
+	# Nối liền hành lang Tây vào sảnh: mép khoang Hub (đa giác răng cưa) chỉ tới x ≈ 141.5 nên dải x 140.5..142.5
+	# thành vách cắt thấp cao +1.2 m kèm tường vô hình SouthRim cao 8.5 m chắn ngang lối (nhánh Tây không đi được).
+	_fill_ground_rect(139.5, -68.5, 145.5, -63.5, 1, true)
 	# Hố Bệ Nâng Hang 3 (sàn hố y=3m dừng đúng z=-84.0, mép SummitCore y=9m bắt đầu đúng z=-84.5)
 	_fill_ground_rect(152.5, -84.0, 157.5, -76.0, 1, true)
 	_fill_ground_rect(152.0, -91.0, 158.0, -84.5, 4, true)
@@ -1017,7 +1020,7 @@ func _build_gameplay_and_decor() -> void:
 	_amber(c3, "Amber_MagmaCave_1", _p(161.5, -60.5), 10)
 	_amber(c3, "Amber_MagmaCave_2", _p(159.0, -72.0), 10)
 	_hint_stone(c3, "Hint_MagmaHub", _p(159.5, -63.0),
-		"Mỏ Dung Nham Lõi Đỉnh: Tiến sang Đông hạ cầu bản lề sang bờ Tây phá đá nứt chặn ray, rồi phóng Xe Goòng mở Bệ Nâng lên Lõi Đỉnh – dùng Quạt truyền lửa lò rèn theo thứ tự để mở lối ra. Bắn hạ Bia Súng qua khe dung nham phía Bắc-Tây để mở phòng Tinh Anh!")
+		"Mỏ Dung Nham Lõi Đỉnh: Tiến sang Đông hạ cầu bản lề sang bờ Tây phá đá nứt chặn ray, rồi phóng Xe Goòng mở Bệ Nâng lên Lõi Đỉnh – dùng Quạt phụt lửa từ lò đang cháy để thắp 2 lò rèn mở lối ra. Bắn hạ Bia Súng qua khe dung nham phía Bắc-Tây để mở phòng Tinh Anh!")
 
 	# Nhánh Đông (Bắt buộc): Arena_Magma_Main + Cầu Bản Lề vượt dung nham (z=-84.5) + Đá Nứt chặn ray + Xe Goòng (z=-92.5)
 	var m3_main := _arena(c3, "Arena_Magma_Main", _p(190.0, -66.0), 9.2, "Lò Đúc Nham Thạch Đông")
@@ -1062,33 +1065,26 @@ func _build_gameplay_and_decor() -> void:
 
 	# Bệ Nâng lên Lõi Đỉnh (y=3m -> y=9m) + câu đố lò rèn
 	var m3_lift := _forge_lift(c3, "Magma_ForgeLift", Vector3(155.0, 2.70, -82.5), 0.0, 5.88, [m3_cart], false, "Bệ Nâng Lõi Đỉnh đang khóa – phóng Xe Goòng ở nhánh Đông để kích hoạt!")
-	_prop(c3, "MagmaCore_Dais", CAVE_DAIS_SCENE, Vector3(155.0, 9.0, -96.0), 0.0, Vector3(1.35, 1.0, 1.35))
-	_prop(c3, "MagmaCore_Brazier_NW", CAVE_BRAZIER_SCENE, _p(149.0, -102.0), 0.0)
+	_prop(c3, "MagmaCore_Dais", CAVE_DAIS_SCENE, Vector3(161.0, 9.0, -100.5), 0.0, Vector3(0.75, 1.0, 0.75))
+	_prop(c3, "MagmaCore_Brazier_NW", CAVE_BRAZIER_SCENE, _p(146.5, -102.8), 0.0)
 	_prop(c3, "MagmaCore_Brazier_SW", DESERT_BRAZIER_SCENE, _p(149.0, -90.0), 0.0)
-	# Lõi Nhiệt Đỉnh: thổi Quạt truyền lửa Source -> Lò rèn A -> Lò rèn B
-	_hint_stone(c3, "Hint_CoreFlame", _p(149.0, -95.5),
-		"Lõi Nhiệt Đỉnh: Đứng cạnh lò đang cháy, thổi Quạt truyền lửa sang lò rèn kế bên – thắp đủ 2 lò để mở cổng ra!")
-	var cf_src := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	cf_src.name = "CoreFlame_Source"
-	cf_src.position = _p(150.5, -96.0)
-	cf_src.set("start_lit", true)
-	_add(c3, cf_src)
-	var cf_a := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	cf_a.name = "CoreFlame_ForgeA"
-	cf_a.position = _p(155.0, -99.5)
-	_add(c3, cf_a)
-	var cf_b := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	cf_b.name = "CoreFlame_ForgeB"
-	cf_b.position = _p(159.5, -96.0)
-	_add(c3, cf_b)
-	cf_src.set("linked_target", cf_src.get_path_to(cf_a))
-	cf_a.set("linked_target", cf_a.get_path_to(cf_b))
-	cf_a.set("prerequisite_brazier", cf_a.get_path_to(cf_src))
-	cf_b.set("prerequisite_brazier", cf_b.get_path_to(cf_a))
+	# Lõi Nhiệt Đỉnh: lửa phụt hình quạt (jet_mode). Source cháy sẵn; 2 trụ đá chắn đường thẳng Source → ForgeA
+	# và ForgeA → ForgeB, nên phải vòng qua lò trung gian: Source → Relay1 → ForgeA → Relay2 → ForgeB.
+	# Decoy: lò mồi trong tầm của Source, thắp được nhưng không dẫn tới đâu.
+	_hint_stone(c3, "Hint_CoreFlame", _p(151.5, -89.5),
+		"Lõi Nhiệt Đỉnh: Quạt vào lò đang cháy – lửa phụt theo hướng em nhìn. Trụ đá chắn lửa: tìm lò trung gian để vòng qua!")
+	_core_flame(c3, "CoreFlame_Source", 147.5, -100.0, true)
+	_core_flame(c3, "CoreFlame_Relay1", 150.5, -104.5)
+	var cf_a := _core_flame(c3, "CoreFlame_ForgeA", 153.0, -100.0)
+	_core_flame(c3, "CoreFlame_Relay2", 157.0, -101.5)
+	var cf_b := _core_flame(c3, "CoreFlame_ForgeB", 157.5, -96.5)
+	_core_flame(c3, "CoreFlame_Decoy", 149.0, -94.5)
+	_flame_pillar(c3, "CoreFlame_Pillar_1", 150.3, -100.0)   # chắn Source → ForgeA
+	_flame_pillar(c3, "CoreFlame_Pillar_2", 155.3, -98.2)    # chắn ForgeA → ForgeB
 
 	var magma_exit_gate := _rune_gate(c3, "MagmaExitRuneGate", _p(168.0, -96.0), PI * 0.5, [cf_a, cf_b], true)
 	magma_exit_gate.scale = Vector3(0.85, 0.90, 0.85)
-	_chest(c3, "Chest_MagmaCore", _p(155.0, -103.5), 40, true, "Kho Báu Lõi Dung Nham", true, [cf_a, cf_b], "Thổi Quạt truyền lửa sang 2 lò rèn!", "gold")
+	_chest(c3, "Chest_MagmaCore", _p(161.0, -101.0), 40, true, "Kho Báu Lõi Dung Nham", true, [cf_a, cf_b], "Phụt lửa Quạt thắp cả 2 lò rèn!", "gold")
 
 	# =================================================================
 	# HANG 4: HẦM THỢ RÈN SECRET 01 (-165, +72) (+20% & tuần tra bảo vệ)
@@ -1810,6 +1806,66 @@ func _forge_lift(parent: Node, node_name: String, pos: Vector3, yaw: float, rise
 	if not sources.is_empty():
 		_set_nodepath_array(inst, "sources", sources)
 	return inst
+
+
+## Lò lửa Quạt chế độ phụt (jet_mode) của câu đố Lõi Nhiệt Đỉnh – không nối `linked_target` / `prerequisite_brazier`.
+func _core_flame(parent: Node, node_name: String, x: float, z: float, lit: bool = false) -> StaticBody3D:
+	var b := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	b.name = node_name
+	b.position = _p(x, z)
+	b.set("jet_mode", true)
+	b.set("start_lit", lit)
+	_add(parent, b)
+	return b
+
+
+## Trụ đá bazan chắn lửa phụt (layer 1, group `flame_blocker`): Ø ~1,6 m, cao ~3,5 m, 3 cột lục giác ghép.
+func _flame_pillar(parent: Node, node_name: String, x: float, z: float) -> StaticBody3D:
+	const H := 3.5
+	const R := 0.8
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = _p(x, z)
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.add_to_group("flame_blocker", true)
+	_add(parent, body)
+	var cs := CollisionShape3D.new()
+	cs.name = "Col"
+	var cyl := CylinderShape3D.new()
+	cyl.radius = R
+	cyl.height = H
+	cs.shape = cyl
+	cs.position.y = H * 0.5
+	_add(body, cs)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load("res://assets/textures/mountain/cooled_basalt_albedo.png") as Texture2D
+	mat.albedo_color = Color(0.46, 0.43, 0.42)
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3(0.6, 0.6, 0.6)
+	mat.roughness = 0.9
+	# [tên, lệch x, lệch z, bán kính, chiều cao, xoay]
+	var cols := [
+		["ColumnMain", 0.0, 0.0, 0.62, H, 0.0],
+		["ColumnSideA", 0.36, 0.14, 0.42, H * 0.74, 0.4],
+		["ColumnSideB", -0.26, 0.3, 0.38, H * 0.52, 0.9],
+	]
+	for c: Array in cols:
+		var mi := MeshInstance3D.new()
+		mi.name = String(c[0])
+		var hexm := CylinderMesh.new()
+		hexm.radial_segments = 6
+		hexm.rings = 1
+		hexm.top_radius = float(c[3]) * 0.92
+		hexm.bottom_radius = float(c[3])
+		hexm.height = float(c[4])
+		hexm.material = mat
+		mi.mesh = hexm
+		mi.position = Vector3(float(c[1]), float(c[4]) * 0.5, float(c[2]))
+		mi.rotation.y = float(c[5])
+		_add(body, mi)
+	return body
 
 
 func _cracked_boulder(parent: Node, node_name: String, pos: Vector3, yaw: float = 0.0) -> StaticBody3D:

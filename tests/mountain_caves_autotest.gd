@@ -97,6 +97,70 @@ func _ride_lift_to_top_and_step_off(lift: Node3D, expect_top_y: float) -> bool:
 	return true
 
 
+func _release_moves() -> void:
+	for a: String in ["left", "right", "up", "down", "jump"]:
+		Input.action_release(a)
+
+
+## Đi bộ thật (Input analog) qua lần lượt các điểm XZ. `jump_lava`: đang đứng mà 1,2 m phía trước là dung nham / hố
+## thì nhấn nhảy. Trả về true khi tới điểm cuối (trong 0,6 m). `_walk_min_x` = x nhỏ nhất đã đi tới.
+var _walk_min_x := INF
+
+
+func _walk_to(pts: Array, secs: float, tdata: ForestTerrainData = null, jump_lava := false) -> bool:
+	var idx := 0
+	_walk_min_x = foxy.global_position.x
+	for _f in int(secs * 60.0):
+		if idx >= pts.size():
+			break
+		var tgt: Vector2 = pts[idx]
+		var d := Vector2(tgt.x - foxy.global_position.x, tgt.y - foxy.global_position.z)
+		if d.length() < 0.6:
+			idx += 1
+			continue
+		d = d.normalized()
+		_release_moves()
+		if d.x > 0.0:
+			Input.action_press("right", d.x)
+		elif d.x < 0.0:
+			Input.action_press("left", -d.x)
+		if d.y > 0.0:
+			Input.action_press("down", d.y)
+		elif d.y < 0.0:
+			Input.action_press("up", -d.y)
+		if jump_lava and tdata != null and foxy.is_on_floor():
+			var ahead := Vector2(foxy.global_position.x, foxy.global_position.z) + d * 1.2
+			if tdata.height_at(ahead.x, ahead.y) < foxy.global_position.y - 1.0:
+				Input.action_press("jump")
+		await physics_frame
+		_walk_min_x = minf(_walk_min_x, foxy.global_position.x)
+	_release_moves()
+	await frames(2)
+	return idx >= pts.size()
+
+
+func _place_foxy(pos: Vector3) -> void:
+	_release_moves()
+	foxy.knockback_timer = 0.0
+	foxy.velocity = Vector3.ZERO
+	if foxy.fsm != null and foxy.fsm.states.has("idle"):
+		foxy.fsm.change_state(foxy.fsm.states.idle)
+	foxy.global_position = pos
+
+
+## Đặt Foxy (đang cầm Quạt) đứng sau lò `from_b` 1,4 m, quay mặt về `to_b`, chém (strike_objects) rồi chờ lửa bén.
+func _jet_from(from_b: Node3D, to_b: Node3D) -> void:
+	var dv := to_b.global_position - from_b.global_position
+	dv.y = 0.0
+	var dn := dv.normalized()
+	_place_foxy(from_b.global_position - dn * 1.4 + Vector3(0.0, 0.3, 0.0))
+	_face_dir(dn)
+	await frames(6)
+	_face_dir(dn)
+	foxy.strike_objects()
+	await frames(36)
+
+
 func _has_south_boundary_near(sb: Node, pt: Vector2, pad: float) -> bool:
 	if sb == null:
 		return false
@@ -257,7 +321,8 @@ func _run() -> void:
 			corridors_open = false
 			print("  Cave 2 WestArena<->Gallery blocked at x=%.1f y=%.2f" % [tx, tdata.height_at(tx, -52.0)])
 			break
-	for step_i in 16:
+	# Quét liền từ hành lang Tây (x 132) vào tận sảnh (x 148) – trước đây chỉ tới 139.5, sót gờ vách x 140.5..142.5
+	for step_i in 33:
 		var tx := 132.0 + float(step_i) * 0.5
 		if absf(tdata.height_at(tx, -66.0) - 3.0) > 0.3:
 			corridors_open = false
@@ -671,6 +736,22 @@ func _run() -> void:
 	check(cp3 != null and m3_main != null and m3_ramp != null and m3_cart != null and m3_lift != null and mm_target != null and mm_gate != null and mm_hz != null and mm_elite != null and cf_src != null and cf_a != null and cf_b != null and m3_exit != null,
 		"Cave 3 Hub CP, Main/Elite Arenas, RailRamp, MinecartPuzzle, ForgeLift, GunTarget & SummitCore forge braziers exist")
 
+	# t_cave3_main_walk: đi bộ thật từ cổng Nam → đập Đá Nứt → nhảy qua khe dung nham trên 2 phiến bazan → sảnh (155, -66)
+	var m3_boulder := c3.get_node_or_null("MagmaCave_CrackedBoulder") as StaticBody3D if c3 else null
+	if m3_boulder != null:
+		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+		_place_foxy(Vector3(155.0, tdata.height_at(155.0, -31.5) + 0.3, -31.5))
+		await frames(8)
+		var to_boulder := await _walk_to([Vector2(155.0, -37.4)], 3.0)
+		_face_dir(Vector3(0.0, 0.0, -1.0))
+		await frames(2)
+		foxy.strike_objects()
+		await frames(30)
+		var main_ok := await _walk_to([Vector2(155.0, -44.0), Vector2(155.0, -57.0), Vector2(155.0, -66.0)], 12.0, tdata, true)
+		var hub_d := Vector2(foxy.global_position.x - 155.0, foxy.global_position.z + 66.0).length()
+		check(to_boulder and bool(m3_boulder.get("is_on")) and main_ok and hub_d <= 3.0 and absf(foxy.global_position.y - 3.0) < 0.6,
+			"t_cave3_main_walk: walk South portal -> break boulder -> jump lava slot -> Hub (155,-66) (end=%s, d=%.2f)" % [str(foxy.global_position), hub_d])
+
 	var m3_tboulder := c3.get_node_or_null("Magma_TrackBoulder") as StaticBody3D if c3 else null
 	if m3_ramp != null and m3_tboulder != null and m3_cart != null and m3_lift != null:
 		# Kiểm tra LavaHazardZone_CaveMagma KHÔNG đốt Foxy đứng trên bờ & 2 phiến đá nhảy
@@ -744,26 +825,116 @@ func _run() -> void:
 		var c3_ride_ok := await _ride_lift_to_top_and_step_off(m3_lift, 9.0)
 		check(c3_ride_ok, "Foxy rides Magma_ForgeLift to y=9.0m without force_go_to_top and steps onto SummitCore floor")
 
-	# Lõi Nhiệt Đỉnh: thổi Quạt truyền lửa Source -> ForgeA -> ForgeB
-	if cf_src != null and cf_a != null and cf_b != null and m3_exit != null:
-		var cf_chest := c3.get_node_or_null("Chest_MagmaCore") as StaticBody3D
-		check(bool(cf_src.get("is_on")) and not bool(cf_a.get("is_on")) and not bool(cf_b.get("is_on")) and not bool(m3_exit.get("is_open")),
-			"t_core_flame: only CoreFlame_Source starts lit; MagmaExitRuneGate closed")
+	# Lõi Nhiệt Đỉnh: lửa phụt hình quạt (jet_mode) + 2 trụ đá chắn lửa
+	var cf_names := ["CoreFlame_Source", "CoreFlame_Relay1", "CoreFlame_ForgeA", "CoreFlame_Relay2", "CoreFlame_ForgeB", "CoreFlame_Decoy"]
+	var cf := {}
+	for cfn: String in cf_names:
+		var bn := c3.get_node_or_null(cfn) as Node3D if c3 else null
+		if bn != null:
+			cf[cfn] = bn
+	var pillars: Array[Node3D] = []
+	for pn: String in ["CoreFlame_Pillar_1", "CoreFlame_Pillar_2"]:
+		var pnode := c3.get_node_or_null(pn) as StaticBody3D if c3 else null
+		if pnode != null and pnode.is_in_group("flame_blocker") and (pnode.collision_layer & 1) != 0:
+			pillars.append(pnode)
+	var cf_chest := c3.get_node_or_null("Chest_MagmaCore") as StaticBody3D if c3 else null
+	var layout_ok := cf.size() == 6 and pillars.size() == 2 and m3_exit != null and cf_chest != null
+	if layout_ok:
+		for cfn: String in cf_names:
+			var bn: Node3D = cf[cfn]
+			var lit_ok := bool(bn.get("is_on")) == (cfn == "CoreFlame_Source")
+			var lt: NodePath = bn.get("linked_target")
+			if not bool(bn.get("jet_mode")) or not lit_ok or not lt.is_empty():
+				layout_ok = false
+				print("  CoreFlame bad layout: ", cfn, " jet=", bn.get("jet_mode"), " on=", bn.get("is_on"), " linked=", lt)
+		if bool(m3_exit.get("is_open")) or not bool(cf_chest.get("is_locked")):
+			layout_ok = false
+	check(layout_ok, "t_core_flame_layout: 6 jet-mode braziers (only Source lit, no linked_target), 2 flame_blocker pillars, exit gate closed, chest locked")
+
+	if layout_ok:
+		await frames(3)
+		var pillar_r := 0.8
+		# Đồ thị "X thắp được Y": khoảng cách ngang <= jet_length, line_clear của chính lò, chỗ đứng Foxy X - dir*1.4 đi được
+		var edges := {}
+		var blocked_pair := ""
+		var space := foxy.get_world_3d().direct_space_state
+		for xn: String in cf_names:
+			edges[xn] = []
+			var xb: Node3D = cf[xn]
+			for yn: String in cf_names:
+				if yn == xn:
+					continue
+				var yb: Node3D = cf[yn]
+				var dv := Vector2(yb.global_position.x - xb.global_position.x, yb.global_position.z - xb.global_position.z)
+				if dv.length() > float(xb.get("jet_length")):
+					continue
+				var clear := bool(xb.call("line_clear", yb))
+				if not clear:
+					for pl in pillars:
+						var pp := Vector2(pl.global_position.x, pl.global_position.z)
+						var a2 := Vector2(xb.global_position.x, xb.global_position.z)
+						var seg_t := clampf((pp - a2).dot(dv) / dv.length_squared(), 0.0, 1.0)
+						if (a2 + dv * seg_t).distance_to(pp) <= pillar_r + 0.05:
+							blocked_pair += "%s%s->%s by %s" % [", " if blocked_pair != "" else "", xn, yn, pl.name]
+					continue
+				var dn := dv.normalized()
+				var stand := Vector2(xb.global_position.x, xb.global_position.z) - dn * 1.4
+				var stand_ok := absf(tdata.height_at(stand.x, stand.y) - xb.global_position.y) <= 0.5
+				for pl in pillars:
+					if stand.distance_to(Vector2(pl.global_position.x, pl.global_position.z)) <= pillar_r + 0.45:
+						stand_ok = false
+				var q := PhysicsShapeQueryParameters3D.new()
+				var sph := SphereShape3D.new()
+				sph.radius = 0.4
+				q.shape = sph
+				q.transform = Transform3D(Basis(), Vector3(stand.x, xb.global_position.y + 1.0, stand.y))
+				q.collision_mask = 1
+				if not space.intersect_shape(q, 4).is_empty():
+					stand_ok = false
+				if stand_ok:
+					(edges[xn] as Array).append(yn)
+		# BFS từ Source
+		var dist := {"CoreFlame_Source": 0}
+		var queue: Array[String] = ["CoreFlame_Source"]
+		while not queue.is_empty():
+			var cur: String = queue.pop_front()
+			for nx: String in edges[cur]:
+				if not dist.has(nx):
+					dist[nx] = int(dist[cur]) + 1
+					queue.append(nx)
+		print("  CoreFlame graph edges=", edges, " dist=", dist, " blocked=", blocked_pair)
+		var src_edges: Array = edges["CoreFlame_Source"]
+		check(not src_edges.has("CoreFlame_ForgeA") and not src_edges.has("CoreFlame_ForgeB") and blocked_pair != ""
+			and dist.has("CoreFlame_ForgeA") and dist.has("CoreFlame_ForgeB") and int(dist.get("CoreFlame_ForgeB", 0)) >= 4,
+			"t_core_flame_graph: Source cannot light ForgeA/ForgeB directly, a pillar blocks an in-range pair (%s), both forges reachable, Source->ForgeB needs %s jets (>= 4)" % [blocked_pair, str(dist.get("CoreFlame_ForgeB", "-"))])
+
 		foxy.switch_weapon(Foxy3D.WEAPON_FAN)
-		# Không được bỏ qua chuỗi: thổi thẳng vào ForgeB khi ForgeA chưa cháy thì không cháy
-		cf_b.apply_wind_impulse(Vector3.ZERO)
-		cf_b.on_tail_hit(foxy.global_position, false)
-		await frames(30)
-		check(not bool(cf_b.get("is_on")) and not bool(cf_a.get("is_on")) and not bool(m3_exit.get("is_open")),
-			"t_core_flame: Fan on ForgeB directly does NOT light it (needs ForgeA lit first); gate stays closed")
-		cf_src.apply_wind_impulse(Vector3.ZERO)
-		await frames(30)
-		check(bool(cf_a.get("is_on")) and not bool(cf_b.get("is_on")),
-			"t_core_flame: Fan wind on Source lights ForgeA but not ForgeB")
-		cf_a.apply_wind_impulse(Vector3.ZERO)
-		await frames(30)
-		check(bool(cf_b.get("is_on")) and bool(m3_exit.get("is_open")) and cf_chest != null and not bool(cf_chest.get("is_locked")),
-			"t_core_flame: Fan wind on ForgeA lights ForgeB -> MagmaExitRuneGate open & Chest_MagmaCore unlocked")
+		# t_core_flame_decoy: phụt từ Source về Decoy -> Decoy cháy, ForgeA không
+		await _jet_from(cf["CoreFlame_Source"], cf["CoreFlame_Decoy"])
+		check(bool(cf["CoreFlame_Decoy"].get("is_on")) and not bool(cf["CoreFlame_ForgeA"].get("is_on")) and not bool(cf["CoreFlame_Relay1"].get("is_on")),
+			"t_core_flame_decoy: Fan jet from Source toward Decoy lights Decoy only (ForgeA stays dark)")
+
+		# t_core_flame_solve: Source -> Relay1 -> ForgeA -> Relay2 -> ForgeB
+		var chain := ["CoreFlame_Source", "CoreFlame_Relay1", "CoreFlame_ForgeA", "CoreFlame_Relay2", "CoreFlame_ForgeB"]
+		var chain_ok := true
+		for ci in range(chain.size() - 1):
+			await _jet_from(cf[chain[ci]], cf[chain[ci + 1]])
+			if not bool(cf[chain[ci + 1]].get("is_on")):
+				chain_ok = false
+				print("  CoreFlame solve stuck at ", chain[ci], " -> ", chain[ci + 1], " foxy=", foxy.global_position)
+				break
+		await frames(20)
+		check(chain_ok and bool(cf["CoreFlame_ForgeA"].get("is_on")) and bool(cf["CoreFlame_ForgeB"].get("is_on"))
+			and bool(m3_exit.get("is_open")) and not bool(cf_chest.get("is_locked")),
+			"t_core_flame_solve: Fan jets Source->Relay1->ForgeA->Relay2->ForgeB light both forges, open MagmaExitRuneGate & unlock Chest_MagmaCore")
+
+		# t_core_walk: từ đầu Bệ Nâng trên sàn Lõi Đỉnh (y 9; bệ tự hạ khi Foxy rời đi) đi bộ tới trước cổng ra đang mở
+		if m3_lift != null:
+			_place_foxy(Vector3(m3_lift.global_position.x, 9.3, m3_lift.global_position.z - 2.5))
+			await frames(8)
+			var core_ok := await _walk_to([Vector2(155.0, -88.0), Vector2(155.0, -91.0), Vector2(160.0, -93.0), Vector2(165.5, -96.0)], 8.0)
+			check(core_ok and absf(foxy.global_position.y - 9.0) < 0.6,
+				"t_core_walk: walk from ForgeLift top to the open MagmaExitRuneGate (end=%s)" % str(foxy.global_position))
 
 	# t_no_cave_stakes: hang không còn cọc cộng hưởng nào
 	var stake_left := 0
@@ -773,6 +944,13 @@ func _run() -> void:
 	check(stake_left == 0, "t_no_cave_stakes: no resonance_stake node remains in the caves scene (found %d)" % stake_left)
 
 	if mm_target != null and mm_gate != null:
+		# t_west_branch_walk (1/2): cổng rune còn đóng -> đi bộ Tây từ sảnh bị chặn trước cổng (x >= 136)
+		_place_foxy(Vector3(147.0, 3.3, -66.0))
+		await frames(8)
+		await _walk_to([Vector2(110.0, -66.0)], 4.0)
+		var closed_min_x := _walk_min_x
+		check(not bool(mm_gate.get("is_open")) and closed_min_x >= 136.0,
+			"t_west_branch_walk: closed MagmaCave_InnerGate stops a westward walk at the gate (min_x=%.2f >= 136)" % closed_min_x)
 		# Kiểm tra ChasmBarrier_GunSlot chặn nhảy qua khe nham, nhưng đạn Súng vẫn xuyên qua bắn hạ Bia quay Nam
 		foxy.velocity = Vector3.ZERO
 		foxy.global_position = Vector3(144.5, 3.05, -66.5)
@@ -798,6 +976,16 @@ func _run() -> void:
 			print("  DEBUG GunTarget: pos=%s los=%s aimed=%s is_on=%s gate=%s th=%s ws=%s" % [foxy.global_position, gun_los, aimed, mm_target.get("is_on"), mm_gate.get("is_open"), mm_target.is_in_group("tail_hittable"), mm_target.is_in_group("weapon_switch")])
 		check(gun_ok,
 			"MagmaCave GunTarget auto-aims & activates via real GunBullet across lava slot, opens InnerGate & leaves weapon_switch group")
+		# t_west_branch_walk (2/2): cổng đã mở -> đi bộ thẳng Tây 8 s từ sảnh tới phòng Tinh Anh (x <= 125)
+		mm_gate.call("reveal", true)
+		_place_foxy(Vector3(147.0, 3.3, -66.0))
+		await frames(8)
+		await _walk_to([Vector2(110.0, -66.0)], 8.0)
+		var open_min_x := _walk_min_x
+		check(open_min_x <= 125.0,
+			"t_west_branch_walk: open MagmaCave_InnerGate lets Foxy walk west from Hub into the Elite chamber (min_x=%.2f <= 125)" % open_min_x)
+		_place_foxy(Vector3(155.0, 3.3, -62.0))
+		await frames(4)
 
 	var c4 := scene.get_node_or_null("Gameplay/Cave4_Secret01")
 	var s1_wind := c4.get_node_or_null("Secret01_FanWindmill") as StaticBody3D if c4 else null
