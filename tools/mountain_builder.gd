@@ -27,6 +27,7 @@ const FLOW_FALL_SCENE := "res://entities/objects/water/flow_waterfall.tscn"
 const STAIR_SCENE := "res://entities/objects/desert/desert_stair.tscn"
 const LOG_BRIDGE_SCENE := "res://entities/objects/desert/desert_log_bridge.tscn"
 const STEPPING_STONE_SCENE := "res://entities/objects/mountain/basalt_stepping_stone.tscn"
+const S_RISING_STONES := "res://components/mountain/mountain_rising_stones.gd"
 const CAVE_ARCH_SCENE := "res://entities/objects/mountain/mountain_cave_arch.tscn"
 
 const K_GROUND := 0
@@ -2142,6 +2143,8 @@ func _build_stepping_stones() -> void:
 	if L.LAVA_STEPPING_STONES.is_empty():
 		return
 	var g := _group(_root, "SteppingStones")
+	# Ấn 1: trụ nằm chìm dưới dung nham tới khi bộ điều phối 3 Ấn gọi `reveal`.
+	g.set_script(load(S_RISING_STONES))
 	var stone_scene := load(STEPPING_STONE_SCENE) as PackedScene
 	for i in L.LAVA_STEPPING_STONES.size():
 		var st := stone_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D

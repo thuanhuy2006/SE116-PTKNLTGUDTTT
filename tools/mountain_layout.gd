@@ -6,7 +6,8 @@ extends RefCounted
 ## - Tầng 1 thêm tuyến khai đá & Arena01B_MineApproach trước cửa Mỏ 1.
 ## - Tầng 3 thêm lối vòng 1 chiều từ Xưởng Đá (Ấn Ký #1) qua `Bridge_QuarryToCrystal` sang Sân Hang Pha Lê.
 ## - Tầng 5 thêm chặng parkour `BasaltSteppingStone` qua Sông Dung Nham Thượng + Cột Đá Đổ tắt.
-## - Tầng 7 Đỉnh Núi: Đại Cổng `GrandCalderaGate` yêu cầu đủ 3 Ấn Ký Lò Rèn.
+## - 3 Ấn Ký ngoài trời: Ấn 1 hốc Cổ thụ (Tầng 5 Đông, trụ bazan trồi), Ấn 2 trước Mỏ Dung Nham (mở cửa mỏ),
+##   Ấn 3 Tiền Sảnh Đỉnh cạnh Đài Phong Ấn; đủ 3 ấn mở Cổng Đại Lò Rèn trên Nền Đại Lò Rèn.
 ## Công thức độ cao mặt đất: y = 2h + 1.0.
 
 const OX := -130.0
@@ -22,9 +23,31 @@ const BASE_LEVEL := -2
 const VOID_Y := -4.0
 
 const SPAWN := Vector3(0.0, 3.0, 160.0)
-const GRAND_GATE_POS := Vector3(6.0, 69.0, -144.0)
-const CITADEL_POS := Vector3(70.0, 75.0, -162.0)
-const BOSS_PORTAL_POS := Vector3(70.0, 75.0, -146.0)
+## Đại Lò Rèn lùi về Bắc (−162 → −167) nhường chỗ Cổng Đại Lò Rèn (z −151): bệ thành (sâu tới z gốc + 12,5)
+## và chảo lửa (z gốc + 13,3) cũ lấn qua chỗ cổng, cánh Đông (z gốc + 15) lấn ra trước cổng.
+const CITADEL_POS := Vector3(70.0, 75.0, -167.0)
+
+## 3 Ấn Ký ngoài trời (toạ độ XZ; y dò địa hình bằng `MountainBuilder.p_at`). Vị trí khởi đầu – Task 11 xác nhận bằng ảnh.
+## Ấn 1: Cổ thụ có hốc quay Tây Nam, dây leo che cọc A trong hốc. Dời từ (61, −94) về (63, −96,5): cọc C cũ
+## rơi lên gờ sông dung nham (z −88,4, cao 55 m), rễ Tây của cây lấn đầu dốc lên bờ Parkour.
+const SEAL1_TREE := Vector2(63.0, -96.5)
+const SEAL1_TREE_YAW_DEG := -30.0
+## Ấn 2: tro núi lửa vùi cọc A, trước cửa Mỏ Dung Nham.
+const SEAL2_CENTER := Vector2(-35.0, -118.0)
+## Cửa đá chặn Portal_Magma3_South tới khi xong Ấn 2.
+const MAGMA_DOOR_POS := Vector2(-30.0, -123.0)
+## Ấn 3: chuông xích chụp cọc A, Tiền Sảnh Đỉnh. Dời từ (5, −149) về (4, −148,5): cột phải giá chuông cũ
+## (x 7, z −151,5) cắm vào vách đá.
+const SEAL3_CENTER := Vector2(4.0, -148.5)
+## Đài Phong Ấn (thu nhỏ). Dời từ (−5, −149,5) về (−4,5, −148,5): lưng bệ cũ lấn vách đá phía Bắc ~1 m.
+const ALTAR_POS := Vector2(-4.5, -148.5)
+const ALTAR_SCALE := 0.6
+## Cổng Đại Lò Rèn (mặt trước quay Nam), thay chỗ cổng boss cũ.
+const FORGE_GATE_POS := Vector2(70.0, -151.0)
+## 2 đoạn tường vô hình nối từ mép tường cánh cổng ra quá mép Nền Đại Lò Rèn: [x0, x1] tại z = FORGE_GATE_POS.y
+const FORGE_GATE_WALLS := [Vector2(46.0, 57.0), Vector2(83.0, 94.0)]
+const FORGE_GATE_WALL_HEIGHT := 10.0
+const FORGE_GATE_WALL_THICK := 1.0
 
 ## Đa giác đất liền dãy núi Nam -> Bắc (260m x 368m)
 const LAND := [
@@ -67,7 +90,7 @@ const ZONES := [
 	["CanhDongThienThach", 27, 12, -112, 16, 12, 502],
 	["MagmaMine_Approach", 29, -30, -120, 10.5, 7.5, 505],
 
-	# Tầng 7: Đỉnh Núi, Đại Cổng 3 Ấn Ký, Đại Lò Rèn & Cổng Boss (h=34..37, y=69..75m)
+	# Tầng 7: Đỉnh Núi, Tiền Sảnh + Đài Phong Ấn, Đại Lò Rèn & Cổng Đại Lò Rèn (h=34..37, y=69..75m)
 	["TienSanhLoRen", 34, -2, -144, 13, 9.0, 601],
 	["DauTruongLoRen", 35, 26, -146, 14, 12.5, 602],
 	["ForgeBridge_EastLanding", 35, 54, -146, 5.5, 6.0, 603],
@@ -287,7 +310,7 @@ static func is_in_flat_pad(x: float, z: float) -> bool:
 		Vector4(-30, -120, 10, 7),   # MagmaMine_Approach
 		Vector4(-2, -144, 13, 9),    # TienSanhLoRen
 		Vector4(26, -146, 14, 12.5), # Arena06 DauTruongLoRen
-		Vector4(70, -154, 16, 14.5), # NenDaiLoRen & Boss Portal
+		Vector4(70, -154, 16, 14.5), # NenDaiLoRen & Cổng Đại Lò Rèn
 	]
 	for p: Vector4 in pads:
 		if absf(x - p.x) <= p.z and absf(z - p.y) <= p.w:

@@ -5,7 +5,8 @@ extends RefCounted
 ## - Tầng 1 thêm tuyến khai đá + `Arena01B_MineApproach` + `Mine1ApproachBoulder` trước cửa Mỏ 1.
 ## - Tầng 3 thêm lối vòng `Tier3ShortcutGate` (Ấn Ký #1) dẫn qua `Bridge_QuarryToCrystal` sang Sân Hang Pha Lê.
 ## - Tầng 5 chặng Parkour `BasaltSteppingStone` qua Sông Dung Nham Thượng + `MountainTopplePillar_LavaShortcut` làm cầu tắt.
-## - Tầng 7 Đỉnh Núi: Đại Cổng `GrandCalderaGate` nhận đủ 3 Ấn Ký Lò Rèn (`ForgeResStakes` + `CrystalSealRelay` + `MagmaSealRelay`).
+## - 3 Ấn Ký ngoài trời (`_build_seals`): mỗi bệ 3 Cọc Cộng Hưởng (1 cọc bị vật che: dây leo – Kiếm, tro – Quạt,
+##   chuông xích – Súng), `SealDirector` thắp Đài Phong Ấn và mở trụ bazan / cửa Mỏ Dung Nham / Cổng Đại Lò Rèn.
 
 const L := preload("res://tools/mountain_layout.gd")
 const BUILDER := preload("res://tools/mountain_builder.gd")
@@ -18,10 +19,9 @@ const S_KILL := preload("res://components/kill_zone.gd")
 const S_LAVA_HAZARD := preload("res://components/hazards/lava_hazard_zone.gd")
 const S_METEOR_ZONE := preload("res://components/hazards/volcanic_meteor_zone.gd")
 const S_CAVE_PORTAL := preload("res://components/mountain_cave_portal.gd")
-const S_SAVE_FLAG_SOURCE := preload("res://components/mountain_save_flag_source.gd")
+const S_SEAL_DIRECTOR := preload("res://components/mountain/mountain_seal_director.gd")
 const S_SEED := preload("res://components/collectible_seed.gd")
 const S_AMBER := preload("res://components/pickups/amber_pickup.gd")
-const S_GOAL := preload("res://components/level_goal.gd")
 
 const CAVES_SCENE_PATH := "res://levels/mountain/mountain_caves.tscn"
 
@@ -32,11 +32,16 @@ const TOPPLE_PILLAR_SCENE := preload("res://entities/objects/mountain/mountain_t
 const RUNE_GATE_SCENE := preload("res://entities/objects/mountain/mountain_rune_gate.tscn")
 const RESONANCE_STAKE_SCENE := preload("res://entities/objects/mountain/mountain_resonance_stake.tscn")
 const STEPPING_STONE_SCENE := preload("res://entities/objects/mountain/basalt_stepping_stone.tscn")
+const HOLLOW_VINES_SCENE := preload("res://entities/objects/mountain/mountain_hollow_vines.tscn")
+const ASH_HEAP_SCENE := preload("res://entities/objects/mountain/mountain_ash_heap.tscn")
+const CHAIN_BELL_SCENE := preload("res://entities/objects/mountain/mountain_chain_bell.tscn")
+const SEAL_ALTAR_SCENE := preload("res://entities/objects/mountain/mountain_seal_altar.tscn")
+const FORGE_GATE_SCENE := preload("res://entities/objects/mountain/mountain_forge_gate.tscn")
+const ANCIENT_TREE_SCENE := preload("res://entities/objects/trees/ancient_tree.tscn")
 
 # Scenes dùng chung
 const CHECKPOINT_SCENE := preload("res://assets/models/checkpoint/checkpoint.tscn")
 const HINT_STONE_SCENE := preload("res://entities/objects/desert/desert_hint_stone.tscn")
-const PORTAL_GOAL_SCENE := preload("res://entities/objects/desert/desert_portal_goal.tscn")
 const WEAPON_WINDMILL_SCENE := preload("res://entities/objects/desert/desert_weapon_windmill.tscn")
 const WEAPON_TARGET_SCENE := preload("res://entities/objects/desert/desert_weapon_target.tscn")
 const WOOD_CHEST_SCENE := preload("res://entities/objects/chests/wood_chest.tscn")
@@ -66,7 +71,8 @@ var _secrets: Node3D
 var _hazards: Node3D
 var _cave_portals: Node3D
 
-var _forge_stakes: Array = []
+## Thời gian một cọc giữ sáng chờ cả cụm (giây)
+const SEAL_STAKE_RESET := 6.0
 
 
 func build(builder: Object, root: Node3D) -> void:
@@ -80,6 +86,7 @@ func build(builder: Object, root: Node3D) -> void:
 	_hazards = _group(_gp, "Hazards")
 
 	_build_puzzles_and_gates()
+	_build_seals()
 	_build_cave_portals()
 	_build_hazards()
 	_build_arenas_and_goal()
@@ -92,7 +99,7 @@ func build(builder: Object, root: Node3D) -> void:
 
 
 # =====================================================================
-# A. Cơ Quan Búa Ngoài Trời & Đại Cổng 3 Ấn Ký Đỉnh Núi
+# A. Cơ Quan Búa Ngoài Trời
 # =====================================================================
 
 func _build_puzzles_and_gates() -> void:
@@ -115,32 +122,121 @@ func _build_puzzles_and_gates() -> void:
 		m1_vis.position.y = -0.52
 	_attach_anti_jump_col(m1_approach_boulder, "AntiJumpCol", Vector3(3.4, 3.6, 1.5), Vector3(0.0, 2.2, 0.0))
 
-	# 3. Cụm 3 Cọc Cộng Hưởng Tụ Lực (Hold AOE) ở Xưởng Đá Tầng 3 (46, -5, y=31m) — Ấn Ký #1
-	var f1 := _resonance_stake(_puzzles, "ForgeResStake_1", BUILDER.p_at(46.0, -7.2), 6.0)
-	var f2 := _resonance_stake(_puzzles, "ForgeResStake_2", BUILDER.p_at(44.1, -3.9), 6.0)
-	var f3 := _resonance_stake(_puzzles, "ForgeResStake_3", BUILDER.p_at(47.9, -3.9), 6.0)
-	_link_stake_partners([f1, f2, f3])
-	_forge_stakes = [f1, f2, f3]
 
-	# 4. Hai bộ tiếp sức đồng bộ Ấn Ký #2 (Hang Pha Lê) & Ấn Ký #3 (Hang Dung Nham) từ `mountain_caves.tscn`
-	var crystal_relay := S_SAVE_FLAG_SOURCE.new()
-	crystal_relay.name = "CrystalSealRelay"
-	crystal_relay.set("cleared_node_suffix", "/CoreResStake_1")
-	crystal_relay.set("flag_section", "mountain_region")
-	crystal_relay.set("flag_key", "crystal_seal_solved")
-	_add(_puzzles, crystal_relay)
+# =====================================================================
+# A2. 3 Ấn Ký ngoài trời, Đài Phong Ấn, Cổng Đại Lò Rèn & bộ điều phối
+# =====================================================================
 
-	var magma_relay := S_SAVE_FLAG_SOURCE.new()
-	magma_relay.name = "MagmaSealRelay"
-	magma_relay.set("cleared_node_suffix", "/MagmaCoreStake_1")
-	magma_relay.set("flag_section", "mountain_region")
-	magma_relay.set("flag_key", "magma_seal_solved")
-	_add(_puzzles, magma_relay)
+func _build_seals() -> void:
+	# Ấn 1 – hốc Cổ thụ (Tầng 5 Đông): dây leo (Kiếm) che cọc A trong hốc; xong → trụ bazan trồi.
+	# Toạ độ con đo cho cây scale 1, hốc quay +Z của `Seal1_Site`.
+	var site := Node3D.new()
+	site.name = "Seal1_Site"
+	site.position = BUILDER.p_at(L.SEAL1_TREE.x, L.SEAL1_TREE.y)
+	site.rotation.y = deg_to_rad(L.SEAL1_TREE_YAW_DEG)
+	_add(_puzzles, site)
+	var tree := ANCIENT_TREE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+	tree.name = "AncientTree"
+	_add(site, tree)
+	var vines := _cover(site, HOLLOW_VINES_SCENE, "HollowVines", Vector3(0.25, 0.0, 2.66))
+	var s1a := _resonance_stake(site, "Seal1_Stake_A", Vector3(0.25, -0.15, 1.86), SEAL_STAKE_RESET)
+	var s1b := _resonance_stake(site, "Seal1_Stake_B", _site_ground(site, Vector3(0.25 - 2.6, 0.0, 4.8)), SEAL_STAKE_RESET)
+	var s1c := _resonance_stake(site, "Seal1_Stake_C", _site_ground(site, Vector3(0.25 + 2.6, 0.0, 4.8)), SEAL_STAKE_RESET)
+	_link_stake_partners([s1a, s1b, s1c])
+	s1a.set("cover_source", s1a.get_path_to(vines))
 
-	# 6. Đại Cổng Cổ Ngữ Đỉnh Núi (y=69m) nhận đủ 3 Ấn Ký Lò Rèn
-	var gate_sources: Array = [crystal_relay, magma_relay]
-	gate_sources.append_array(_forge_stakes)
-	_rune_gate(_puzzles, "GrandCalderaGate", BUILDER.p_at(L.GRAND_GATE_POS.x, L.GRAND_GATE_POS.z), PI * 0.5, gate_sources, true)
+	# Ấn 2 – trước cửa Mỏ Dung Nham: tro núi lửa (Quạt) vùi cọc A; xong → cửa mỏ mở.
+	var c2 := L.SEAL2_CENTER
+	var s2a := _resonance_stake(_puzzles, "Seal2_Stake_A", BUILDER.p_at(c2.x - 2.5, c2.y - 1.5), SEAL_STAKE_RESET)
+	var ash := _cover(_puzzles, ASH_HEAP_SCENE, "AshHeap", s2a.position)
+	var s2b := _resonance_stake(_puzzles, "Seal2_Stake_B", BUILDER.p_at(c2.x + 2.5, c2.y - 1.5), SEAL_STAKE_RESET)
+	var s2c := _resonance_stake(_puzzles, "Seal2_Stake_C", BUILDER.p_at(c2.x, c2.y + 2.5), SEAL_STAKE_RESET)
+	_link_stake_partners([s2a, s2b, s2c])
+	s2a.set("cover_source", s2a.get_path_to(ash))
+	var magma_door := _rune_gate(_puzzles, "MagmaMineDoor", BUILDER.p_at(L.MAGMA_DOOR_POS.x, L.MAGMA_DOOR_POS.y), 0.0, [], true)
+	magma_door.set("announce", false)
+	magma_door.scale = Vector3(1.0, 1.0, 1.0)
+
+	# Ấn 3 – Tiền Sảnh Đỉnh: chuông xích (Súng) chụp cọc A; đủ 3 ấn → Cổng Đại Lò Rèn mở.
+	var c3 := L.SEAL3_CENTER
+	var s3a := _resonance_stake(_puzzles, "Seal3_Stake_A", BUILDER.p_at(c3.x, c3.y - 2.5), SEAL_STAKE_RESET)
+	var bell := _cover(_puzzles, CHAIN_BELL_SCENE, "ChainBell", s3a.position)
+	var s3b := _resonance_stake(_puzzles, "Seal3_Stake_B", BUILDER.p_at(c3.x - 2.2, c3.y + 1.5), SEAL_STAKE_RESET)
+	var s3c := _resonance_stake(_puzzles, "Seal3_Stake_C", BUILDER.p_at(c3.x + 2.2, c3.y + 1.5), SEAL_STAKE_RESET)
+	_link_stake_partners([s3a, s3b, s3c])
+	s3a.set("cover_source", s3a.get_path_to(bell))
+
+	var altar := SEAL_ALTAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+	altar.name = "SealAltar"
+	altar.position = BUILDER.p_at(L.ALTAR_POS.x, L.ALTAR_POS.y)
+	altar.scale = Vector3.ONE * L.ALTAR_SCALE
+	_add(_puzzles, altar)
+
+	# Cổng Đại Lò Rèn (mặt trước quay Nam) + tường vô hình 2 bên → không đi vòng qua cổng.
+	var gate := FORGE_GATE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+	gate.name = "ForgeGate"
+	gate.position = BUILDER.p_at(L.FORGE_GATE_POS.x, L.FORGE_GATE_POS.y)
+	_add(_puzzles, gate)
+	_forge_gate_walls(_puzzles, gate.position.y)
+
+	var stones := _root.get_node_or_null("SteppingStones")
+	var director := Node3D.new()
+	director.name = "SealDirector"
+	director.set_script(S_SEAL_DIRECTOR)
+	director.position = altar.position
+	_add(_puzzles, director)
+	_set_nodepath_array(director, "seals", [s1a, s2a, s3a])
+	_set_nodepath_array(director, "reveals", [stones, magma_door, gate])
+	director.set("altar", director.get_path_to(altar))
+	director.set("forge_gate", director.get_path_to(gate))
+
+
+## Vật che cọc A (dây leo / tro / chuông xích)
+func _cover(parent: Node, scene: PackedScene, node_name: String, pos: Vector3) -> Node3D:
+	var c := scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+	c.name = node_name
+	c.position = pos
+	_add(parent, c)
+	return c
+
+
+## Toạ độ cục bộ trong `site` đặt sát mặt đất (dò địa hình tại điểm thế giới tương ứng).
+func _site_ground(site: Node3D, local: Vector3) -> Vector3:
+	var w := site.transform * local
+	var g := BUILDER.p_at(w.x, w.z)
+	return Vector3(local.x, g.y - site.position.y, local.z)
+
+
+## 2 hộp tường vô hình cao `FORGE_GATE_WALL_HEIGHT` m trên mặt đất cao nhất của đoạn, chân dưới mặt đất
+## thấp nhất (đoạn Tây băng qua khe dung nham, đoạn Đông leo lên sườn núi).
+func _forge_gate_walls(parent: Node, gate_y: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = "ForgeGateWalls"
+	body.add_to_group("bullet_pass_through", true)
+	body.add_to_group("xray_ignore", true)
+	_add(parent, body)
+	var z := L.FORGE_GATE_POS.y
+	var t := L.FORGE_GATE_WALL_THICK
+	for i in L.FORGE_GATE_WALLS.size():
+		var seg: Vector2 = L.FORGE_GATE_WALLS[i]
+		var lo := gate_y
+		var hi := gate_y
+		var x := seg.x
+		while x <= seg.y + 0.01:
+			for dz in [-t, 0.0, t]:
+				var h := BUILDER.terrain_height_at(x, z + dz)
+				lo = minf(lo, h)
+				hi = maxf(hi, h)
+			x += 0.5
+		var bottom := lo - 2.0
+		var top := hi + L.FORGE_GATE_WALL_HEIGHT
+		var cs := CollisionShape3D.new()
+		cs.name = "Wall_%d" % i
+		var box := BoxShape3D.new()
+		box.size = Vector3(seg.y - seg.x, top - bottom, t)
+		cs.shape = box
+		cs.position = Vector3((seg.x + seg.y) * 0.5, (top + bottom) * 0.5, z)
+		_add(body, cs)
 
 
 func _build_cave_portals() -> void:
@@ -276,7 +372,7 @@ func _build_hazards() -> void:
 
 
 # =====================================================================
-# C. 7 Đấu Trường Ngoài Trời & Cổng Boss Trên Đỉnh Ngọn Núi (y=75m)
+# C. 7 Đấu Trường Ngoài Trời
 # =====================================================================
 
 func _build_arenas_and_goal() -> void:
@@ -361,18 +457,9 @@ func _build_arenas_and_goal() -> void:
 	_enemy(w2_06, E_ELITE_A, Vector3(-3.2, 0.05, 1.5), PI * 0.5, false)
 	_enemy(w2_06, E_GOLEM, Vector3(3.2, 0.05, 1.5), -PI * 0.5, false)
 
-	var final_chest := _chest(_arenas, "Chest_CalderaGold", BUILDER.p_at(63.0, -154.0), 50, true, "Kho Báu Đỉnh Núi", true, [], "", "gold")
-	var boss_portal := PORTAL_GOAL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Area3D
-	boss_portal.name = "MountainBossPortal"
-	boss_portal.position = BUILDER.p_at(L.BOSS_PORTAL_POS.x, L.BOSS_PORTAL_POS.z)
-	boss_portal.rotation.y = -PI * 0.5
-	boss_portal.set_script(S_GOAL)
-	boss_portal.set("next_scene", "res://levels/forest/forest_boss.tscn")
-	boss_portal.set("require_unlocked", true)
-	boss_portal.set("locked", true)
-	boss_portal.set("locked_hint", "Thanh tẩy Đấu Trường Đỉnh Núi để mở Cổng Boss!")
-	_add(_arenas, boss_portal)
-	_set_nodepath_array(a06, "reward_gates", [final_chest, boss_portal])
+	# Rương thưởng đấu trường đỉnh – phía Nam tuyến Cổng Đại Lò Rèn
+	var final_chest := _chest(_arenas, "Chest_CalderaGold", BUILDER.p_at(80.0, -146.0), 50, true, "Kho Báu Đỉnh Núi", true, [], "", "gold")
+	_set_nodepath_array(a06, "reward_gates", [final_chest])
 
 
 # =====================================================================
@@ -436,13 +523,11 @@ func _build_checkpoints() -> void:
 func _build_hint_stones() -> void:
 	var g := _group(_gp, "HintStones")
 	_hint_stone(g, "Hint_HubHammer", BUILDER.p_at(8.0, 154.0),
-		"Chân Núi Thông Đá: Nhấn [4] cầm Búa. Leo lên Cao Nguyên Thông, vượt qua 3 Mini-Dungeon hang động và thắp sáng 3 Ấn Ký Lò Rèn để mở Cổng Đỉnh Núi!")
-	_hint_stone(g, "Hint_HoldResonanceSE", BUILDER.p_at(41.5, -5.0),
-		"Bệ Cộng Hưởng Xưởng Đá (Ấn Ký #1): Đứng giữa 3 cọc và giữ chuột [Tụ Lực Búa] để thắp sáng Ấn Ký #1 cho Đại Cổng Đỉnh Núi!")
+		"Chân Núi Thông Đá: Nhấn [4] cầm Búa. Thắp 3 Ấn Ký trên núi để phá phong ấn và mở Cổng Đại Lò Rèn!")
 	_hint_stone(g, "Hint_LavaParkour", BUILDER.p_at(46.0, -110.0),
 		"Sông Dung Nham Thượng: Nhảy + Lướt qua các trụ đá bazan sang Cánh Đồng Thiên Thạch tiến về cửa Hầm Mỏ Dung Nham!")
-	_hint_stone(g, "Hint_GrandGate", BUILDER.p_at(3.5, -148.5),
-		"Đại Cổng Đỉnh Núi: Cần đủ 3 Ấn Ký — Xưởng Đá (Tầng 3), Lõi Cộng Hưởng (Hang Pha Lê), và Lõi Nhiệt Đỉnh (Mỏ Dung Nham).")
+	_hint_stone(g, "Hint_SealAltar", BUILDER.p_at(L.ALTAR_POS.x - 5.0, L.ALTAR_POS.y + 0.5),
+		"Đài Phong Ấn: 3 Ấn Ký đang trói kẻ xâm lược. Mỗi bệ có 3 Cọc Cộng Hưởng – một cọc bị che, cần vũ khí khác để gỡ.")
 
 
 func _build_kill_zone() -> void:

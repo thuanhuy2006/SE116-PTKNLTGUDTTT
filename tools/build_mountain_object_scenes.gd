@@ -507,8 +507,9 @@ func _bake_mountain_rune_gate() -> void:
 		root.add_child(door)
 		door.owner = root
 		_add_mesh(door, "Mesh", m[side_name], root)
-		var cx := -1.22 if side_name == "DoorLeft" else 1.22
-		_add_box_col(door, "Col", Vector3(cx, 2.30, 0.0), Vector3(2.40, 4.32, 0.86), root)
+		# Hộp cánh lấn qua tim cổng 1 cm (2 cánh chồng 2 cm): không còn khe giữa 2 cánh khi đóng.
+		var cx := -1.225 if side_name == "DoorLeft" else 1.225
+		_add_box_col(door, "Col", Vector3(cx, 2.30, 0.0), Vector3(2.47, 4.32, 0.86), root)
 
 	_save_scene(root, "mountain_rune_gate")
 
@@ -753,7 +754,8 @@ func _bake_mountain_forge_gate() -> void:
 		hinge.add_child(mi)
 		mi.owner = root
 		var sx := 1.0 if door == "DoorLeft" else -1.0
-		_add_box_col(hinge, "CollisionShape3D", Vector3(sx * 1.73, 3.65, -0.06), Vector3(3.5, 6.6, 0.4), root)
+		# Hộp cánh lấn qua tim cổng 2 cm (2 cánh chồng 4 cm): không còn khe giữa 2 cánh khi đóng.
+		_add_box_col(hinge, "CollisionShape3D", Vector3(sx * 1.76, 3.65, -0.06), Vector3(3.56, 6.6, 0.4), root)
 	# Va chạm khung (gốc scene, mặt trước +Z): 2 tháp + 2 tường cánh, chạm vách nên không đi vòng được.
 	for sx in [-1.0, 1.0]:
 		var tag := "L" if sx < 0.0 else "R"
