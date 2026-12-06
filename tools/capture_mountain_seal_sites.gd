@@ -1,7 +1,9 @@
 extends SceneTree
 
-## Chụp ảnh kiểm tra 3 Ấn Ký ngoài trời + Đài Phong Ấn + Cổng Đại Lò Rèn của Map Núi (CẦN renderer, không --headless):
-##   godot --path . -s tools/capture_mountain_seal_sites.gd -- <thư mục ra>
+## Chụp ảnh kiểm tra 3 Ấn Ký ngoài trời (Ấn 1 + Mine1Gate, Ấn 2 sông dung nham, Ấn 3 + xưởng rèn đổ nát ForgeRuins)
+## + Cổng Đại Lò Rèn (vách đóng / 1 đĩa sáng / mở) của Map Núi (CẦN renderer, không --headless):
+##   godot --path . -s tools/capture_mountain_seal_sites.gd -- <thư mục ra> [caves]
+## Thêm đối số `caves` → chụp Lõi Nhiệt Đỉnh + nhánh Tây Mỏ Dung Nham trong mountain_caves.tscn.
 ## Mỗi khu đặt một Camera3D riêng ở `tâm + CAM_OFFSET` nhìn tâm – đúng góc camera game của Foxy3D (CameraPivot/Camera3D:
 ## lệch (0; 16,2; 12,9), chúc 50°, FOV 40) – Foxy đứng cạnh để so tỉ lệ, chờ vài khung rồi lưu PNG. Kèm ảnh `<khu>_top`
 ## nhìn gần thẳng từ trên xuống để đọc bố cục. Chụp thêm Cổng Đại Lò Rèn sau `reveal(true)` (cổng mở) và
@@ -9,6 +11,7 @@ extends SceneTree
 ## Không ghi gì vào save: tạm xóa "progress_world/cleared_nodes" + điểm lưu rồi trả lại lúc xong.
 
 const SCENE_PATH := "res://levels/mountain/mountain_region.tscn"
+const CAVES_PATH := "res://levels/mountain/mountain_caves.tscn"
 const PUZ := "Gameplay/MainPuzzles/"
 const CAM_OFFSET := Vector3(0.0, 16.2, 12.9)
 const TOP_OFFSET := Vector3(0.0, 30.0, 3.0)
@@ -19,6 +22,7 @@ var scene: Node3D
 var foxy: Node3D
 var cam: Camera3D
 var out_dir := ""
+var caves_mode := false
 var _saved_cleared: Array = []
 var _saved_resume: Variant = null
 
@@ -34,9 +38,10 @@ func _initialize() -> void:
 		sm.call("set_value", "progress_world", "cleared_nodes", [])
 		_saved_resume = sm.call("get_value", "resume", "checkpoint", null)
 		sm.call("set_value", "resume", "checkpoint", null)
-	var packed := ResourceLoader.load(SCENE_PATH) as PackedScene
+	caves_mode = args.size() > 1 and args[1] == "caves"
+	var packed := ResourceLoader.load(CAVES_PATH if caves_mode else SCENE_PATH) as PackedScene
 	if packed == null:
-		push_error("Không nạp được " + SCENE_PATH)
+		push_error("Không nạp được scene")
 		quit(1)
 		return
 	scene = packed.instantiate() as Node3D
@@ -77,29 +82,65 @@ func _run() -> void:
 	cam.far = 400.0
 	scene.add_child(cam)
 
-	var s1 := _centroid(["Seal1_Site/Seal1_Stake_A", "Seal1_Site/Seal1_Stake_B", "Seal1_Site/Seal1_Stake_C", "Seal1_Site"])
-	var s2 := _centroid(["Seal2_Stake_A", "Seal2_Stake_B", "Seal2_Stake_C"])
-	var s3 := _centroid(["Seal3_Stake_A", "Seal3_Stake_B", "Seal3_Stake_C", "SealAltar"])
-	var fg := _pos("ForgeGate")
-	var fw := Vector3(48.0, fg.y, fg.z)
-
-	await _shot("seal1", s1, CAM_OFFSET, s1 + Vector3(-1.5, 0.0, 2.0))
-	await _shot("seal1_top", s1, TOP_OFFSET, s1 + Vector3(-1.5, 0.0, 2.0))
-	await _shot("seal2", s2, CAM_OFFSET, s2 + Vector3(0.0, 0.0, 5.0))
-	await _shot("seal3_altar", s3, CAM_OFFSET, s3 + Vector3(0.0, 0.0, 4.0))
-	await _shot("seal3_altar_top", s3, TOP_OFFSET, s3 + Vector3(0.0, 0.0, 4.0))
-	await _shot("forge_gate", fg, CAM_OFFSET * 1.3, fg + Vector3(0.0, 0.0, 5.0))
-	await _shot("forge_gate_west", fw, CAM_OFFSET * 1.3, fw + Vector3(4.0, 0.0, 4.0))
-	await _shot("forge_gate_west_top", fw, TOP_OFFSET * 1.2, fw + Vector3(4.0, 0.0, 4.0))
-
-	var gate := scene.get_node_or_null(PUZ + "ForgeGate")
-	if gate != null and gate.has_method("reveal"):
-		gate.call("reveal", true)
-	await _shot("forge_gate_open", fg, CAM_OFFSET * 1.3, fg + Vector3(0.0, 0.0, 5.0))
-
+	if caves_mode:
+		await _run_caves()
+	else:
+		await _run_region()
 	_restore_save()
 	print("=== ĐÃ CHỤP XONG: ", out_dir, " ===")
 	quit(0)
+
+
+func _run_region() -> void:
+	var s1 := _centroid(["Seal1_Site/Seal1_Stake_A", "Seal1_Site/Seal1_Stake_B", "Seal1_Site/Seal1_Stake_C", "Seal1_Site"])
+	var s2 := _centroid(["Seal2_Stake_A", "Seal2_Stake_B", "Seal2_Stake_C"])
+	var s3 := _centroid(["Seal3_Stake_A", "Seal3_Stake_B", "Seal3_Stake_C"])
+	var ruins := Vector3.ZERO
+	var rn := scene.get_node_or_null(PUZ + "ForgeRuins")
+	if rn != null and rn.get_child_count() > 0:
+		for c in rn.get_children():
+			if c is Node3D:
+				ruins += (c as Node3D).global_position
+		ruins /= float(rn.get_child_count())
+	var m1 := _pos("Mine1Gate")
+	var fg := _pos("ForgeGate")
+
+	await _shot("seal1", s1, CAM_OFFSET, s1 + Vector3(-1.5, 0.0, 2.0))
+	await _shot("seal1_top", s1, TOP_OFFSET, s1 + Vector3(-1.5, 0.0, 2.0))
+	await _shot("mine1_gate", m1, CAM_OFFSET * 1.2, m1 + Vector3(0.0, 0.0, 6.0))
+	await _shot("seal2", s2, CAM_OFFSET, s2 + Vector3(0.0, 0.0, 5.0))
+	await _shot("seal2_top", s2, TOP_OFFSET, s2 + Vector3(0.0, 0.0, 5.0))
+	await _shot("seal3", s3, CAM_OFFSET, s3 + Vector3(0.0, 0.0, 4.0))
+	await _shot("seal3_top", s3, TOP_OFFSET, s3 + Vector3(0.0, 0.0, 4.0))
+	await _shot("forge_ruins", ruins, CAM_OFFSET * 1.3, ruins + Vector3(0.0, 0.0, 6.0))
+	await _shot("forge_ruins_top", ruins, TOP_OFFSET * 1.3, ruins + Vector3(0.0, 0.0, 6.0))
+	var gate := scene.get_node_or_null(PUZ + "ForgeGate")
+	var gcam := Vector3(0.0, 7.5, 14.0)
+	await _shot("forge_gate_closed", fg + Vector3(0, 0, 1.85), gcam, fg + Vector3(0.0, 0.0, 9.0))
+	await _shot("forge_gate_top", fg, TOP_OFFSET, fg + Vector3(0.0, 0.0, 9.0))
+	if gate != null and gate.has_method("set_seal_lit"):
+		gate.call("set_seal_lit", 0, true)
+	await _shot("forge_gate_1lit", fg + Vector3(0, 0, 1.85), gcam, fg + Vector3(0.0, 0.0, 9.0))
+	if gate != null and gate.has_method("set_seal_lit"):
+		gate.call("set_seal_lit", 1, true)
+		gate.call("set_seal_lit", 2, true)
+	if gate != null and gate.has_method("reveal"):
+		gate.call("reveal", true)
+	await _frames(200)
+	await _shot("forge_gate_open", fg + Vector3(0, 0, 1.85), gcam, fg + Vector3(0.0, 0.0, 9.0))
+
+
+func _run_caves() -> void:
+	var cave := scene.get_node_or_null("Gameplay/Cave3_MagmaMine") as Node3D
+	var core := Vector3(153.0, 9.0, -100.0)
+	var src := cave.get_node_or_null("CoreFlame_Source") as Node3D if cave != null else null
+	if src != null:
+		core = Vector3(153.0, src.global_position.y, -100.0)
+	await _shot("core_flame", core, CAM_OFFSET, core + Vector3(-5.0, 0.0, 3.0))
+	await _shot("core_flame_top", core, TOP_OFFSET, core + Vector3(-5.0, 0.0, 3.0))
+	var wb := Vector3(141.5, core.y, -96.0)
+	await _shot("west_branch", wb, CAM_OFFSET, wb + Vector3(0.0, 0.0, 2.0))
+	await _shot("west_branch_top", wb, TOP_OFFSET * 1.3, wb + Vector3(0.0, 0.0, 2.0))
 
 
 ## Đặt camera ở `center + offset` nhìn `center`, Foxy đứng ở `foxy_at` (rơi xuống đất), chờ rồi lưu PNG.
