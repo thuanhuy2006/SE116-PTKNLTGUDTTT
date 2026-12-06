@@ -636,8 +636,11 @@ func begin_normal_attack_swing(is_combo_finisher: bool = false) -> int:
 	_passive_swing_seq += 1
 	_active_normal_swing_id = _passive_swing_seq
 	_active_normal_passive_gain = get_passive_gain_for_hit(current_weapon, is_combo_finisher)
-	if is_combo_finisher and combat_modifier != null:
-		combat_modifier.call("on_combo_finisher")
+	if combat_modifier != null:
+		if combat_modifier.has_method("notify_normal_swing"):
+			combat_modifier.call("notify_normal_swing", is_combo_finisher)
+		if is_combo_finisher:
+			combat_modifier.call("on_combo_finisher")
 	return _active_normal_swing_id
 
 
@@ -1562,6 +1565,7 @@ func spawn_fan_tornado(
 ) -> Node3D:
 	duration = _endless_param(&"fan_tornado_duration", duration)
 	pull_speed = _endless_param(&"fan_tornado_pull", pull_speed)
+	push_from_player_speed = _endless_param(&"fan_tornado_push", push_from_player_speed)
 	var tornado: Node3D = FAN_TORNADO_SCRIPT.new()
 	tornado.name = "FanTornado"
 	var fwd := forward()
@@ -1629,6 +1633,7 @@ func spawn_fan_wind_wave(
 	var wave_scale := _endless_param(&"fan_wave_scale", 1.0)
 	wave.max_distance *= wave_scale
 	wave.base_half_width *= wave_scale
+	wave.carry_speed *= _endless_param(&"fan_wave_push", 1.0)
 	var host := get_parent() if get_parent() != null else self
 	host.add_child(wave)
 	var start_pos := project_to_ground(global_position + fwd * 0.75)
@@ -1748,6 +1753,8 @@ func hammer_knockup_slam(
 	stun_duration = _endless_param(&"hammer_slam_stun", stun_duration)
 	var fwd := forward()
 	var slam_center := project_to_ground(global_position + fwd * 1.1)
+	if combat_modifier != null and combat_modifier.has_method("on_hammer_slam"):
+		combat_modifier.call("on_hammer_slam", slam_center)
 
 	# Hiệu ứng hố nứt lún mặt đất + mảnh đất văng lên + ánh dung nham (tùy Mốc 1 / 2 / 3)
 	var host := get_parent() if get_parent() != null else self

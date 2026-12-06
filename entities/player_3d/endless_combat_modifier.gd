@@ -76,6 +76,11 @@ var _in_proc: bool = false
 var _pending: Dictionary = {}
 var _cast_seq: int = 0
 var _cast_charged: int = 0
+var _cast_crest_seq: int = -1
+var _cast_anvil_seq: int = -1
+var _combo_finisher: bool = false
+var _combo_finisher_passive_given: bool = false
+var _aftershocks: Array[Dictionary] = []
 var _last_state: String = ""
 var _last_hp: int = -1
 var _passive_regen_acc: float = 0.0
@@ -197,15 +202,28 @@ func items_on(weapon: StringName) -> Array:
 	return all.get(weapon, all.get(String(weapon), []))
 
 
-## Tổng tham số hiệu ứng `param` của các Trang bị `item_id` trên vũ khí đang cầm (theo sao).
-## Trả 0 nếu không lắp. Bản 3★ có giá trị riêng trong mảng effect_params.
+## Kiểm tra Tag trang bị có khớp vũ khí `weapon` (hoặc chứa "universal").
+func item_tag_active(def: Resource, weapon: StringName) -> bool:
+	if def == null:
+		return false
+	if not ("tags" in def):
+		return true
+	var tags: PackedStringArray = def.tags
+	if tags.is_empty() or tags.has("universal"):
+		return true
+	return tags.has(String(weapon).to_lower())
+
+
+## Tổng tham số hiệu ứng `param` của các Trang bị `item_id` đang kích hoạt trên vũ khí đang cầm.
+## Trang bị sai Tag vẫn cộng 100% chỉ số nền, NHƯNG hiệu ứng đặc biệt không kích hoạt.
 func item_effect(item_id: String, param: String) -> float:
 	var total := 0.0
-	for it in items_on(current_weapon()):
+	var cw := current_weapon()
+	for it in items_on(cw):
 		if it == null or String(it.get("id", "")) != item_id:
 			continue
 		var def: Resource = Catalog.item(item_id)
-		if def == null:
+		if def == null or not item_tag_active(def, cw):
 			continue
 		var v = def.effect_params.get(param)
 		var star := int(it.get("star", 1))
@@ -227,27 +245,23 @@ func item_effect(item_id: String, param: String) -> float:
 	return total
 
 
-## Trang bị đang lắp trên các Echo (mảng {id, star}).
+## Trang bị đang lắp trên Ô Echo Chính (mảng 0 hoặc 1 phần tử {id, star}).
 func echo_items() -> Array:
-	var out: Array = []
-	for slot in _run_get("echo_slots", []):
-		if slot is Dictionary and slot.get("item") != null:
-			out.append(slot.get("item"))
-	return out
+	var it = _run_get("echo_item", null)
+	return [it] if it is Dictionary and not (it as Dictionary).is_empty() else []
 
 
-## Tỉ lệ truyền đồ phòng hộ Echo → Foxy: 50%, Cộng Hưởng Linh Ảnh +40% hiệu quả (→ 70%).
+## Tỉ lệ truyền đồ phòng hộ Echo Chính → Foxy: 50%.
 func echo_transfer_ratio() -> float:
-	var r := ECHO_TRANSFER_RATIO
-	if has_augment("echo_resonance"):
-		r *= 1.0 + augment_param("echo_resonance", "echo_item_eff", 0.4)
-	return r
+	return ECHO_TRANSFER_RATIO
 
 
 func has_item(item_id: String) -> bool:
-	for it in items_on(current_weapon()):
+	var cw := current_weapon()
+	for it in items_on(cw):
 		if it != null and String(it.get("id", "")) == item_id:
-			return true
+			if item_tag_active(Catalog.item(item_id), cw):
+				return true
 	if ECHO_DEFENSIVE_ITEMS.has(item_id):
 		for it in echo_items():
 			if String(it.get("id", "")) == item_id:
@@ -283,6 +297,7 @@ func refresh_stats() -> void:
 	var cw := current_weapon()
 	_add_item_stats(s, cw, 1.0)
 	_add_echo_defensive_stats(s)
+	_add_sub_echo_passive_stats(s)
 	if has_augment("omni_weapon"):
 		var ratio := augment_param("omni_weapon", "offhand_ratio", 0.3)
 		for w in _run_get("unlocked_weapons", []):
@@ -326,14 +341,15 @@ func refresh_stats() -> void:
 		stamina_regen_mult += augment_param("enduring_gladiator", "stamina_regen_pct", 0.4)
 	passive_gain_mult = 1.0 + float(s.get("passive_gain_pct", 0.0))
 	passive_cost_reduction = int(item_effect("energy_core", "reduction"))
-	damage_reduction = clampf(item_effect("badge_endurance", "reduction"), 0.0, 0.75)
+	var root_dr := augment_param("root_aegis", "damage_reduction", 0.10) if has_augment("root_aegis") else 0.0
+	damage_reduction = clampf(item_effect("badge_endurance", "reduction") + float(s.get("damage_reduction", 0.0)) + root_dr, 0.0, 0.75)
 	lifesteal_ratio = item_effect("vampiric_blade", "ratio")
 	lifesteal_cap = item_effect("vampiric_blade", "cap_per_hit")
 	if has_augment("berserker"):
 		lifesteal_ratio += missing_steps * augment_param("berserker", "lifesteal_per_10pct_missing", 0.015)
 		if lifesteal_cap <= 0.0:
 			lifesteal_cap = INF
-	armor_pen_ratio = clampf(item_effect("armor_breaker", "armor_pen"), 0.0, 1.0)
+	armor_pen_ratio = clampf(item_effect("armor_breaker", "armor_pen") + float(s.get("armor_pen_pct", 0.0)), 0.0, 1.0)
 	if cw == &"Hammer" and talent(&"Hammer") >= 5:
 		armor_pen_ratio = clampf(armor_pen_ratio + 0.35, 0.0, 1.0)
 	elite_boss_bonus = item_effect("armor_breaker", "elite_boss_bonus")
@@ -371,6 +387,23 @@ func _add_echo_defensive_stats(s: Dictionary) -> void:
 			s[String(k)] = float(s.get(String(k), 0.0)) + float(def.base_stats[k]) * mult
 
 
+func _add_sub_echo_passive_stats(s: Dictionary) -> void:
+	var main_id := String(_run_get("main_echo", ""))
+	var count := 0
+	for raw_sid in _run_get("sub_echoes", []):
+		var sid := String(raw_sid)
+		if sid == "" or sid == main_id:
+			continue
+		var def: Resource = Catalog.echo(sid)
+		if def == null:
+			continue
+		for k in def.passive_stats:
+			s[String(k)] = float(s.get(String(k), 0.0)) + float(def.passive_stats[k])
+		count += 1
+		if count >= Rules.MAX_SUB_ECHOES:
+			break
+
+
 ## Ghi các thông số đã tính lên Foxy3D (từ giá trị gốc đã lưu – không cộng dồn).
 func _apply_to_foxy() -> void:
 	foxy.max_stamina = float(_base.max_stamina) + max_stamina_bonus
@@ -379,13 +412,16 @@ func _apply_to_foxy() -> void:
 		foxy.set_stamina(foxy.max_stamina)
 	foxy.max_passive = max_passive
 	var gun_t := talent(&"Gun")
-	foxy.gun_max_ammo = int(_base.gun_max_ammo) + (8 if gun_t >= 1 else 0)
+	foxy.gun_max_ammo = int(_base.gun_max_ammo) + (8 if gun_t >= 1 else 0) + roundi(item_effect("gun_powder_pouch", "bonus_ammo"))
+	if foxy.gun_ammo > foxy.gun_max_ammo:
+		foxy.gun_ammo = foxy.gun_max_ammo
 	foxy.gun_reload_duration = float(_base.gun_reload_duration) * (0.7 if gun_t >= 1 else 1.0)
 	var gun_spd := atk_speed_mult if current_weapon() == &"Gun" else 1.0
 	var interval_mult := (0.82 if gun_t >= 2 else 1.0) / maxf(gun_spd, 0.2)
 	foxy.gun_fire_interval = float(_base.gun_fire_interval) * interval_mult
 	foxy.gun_enhanced_fire_interval = float(_base.gun_enhanced_fire_interval) * interval_mult
-	foxy.hammer_slow_duration = 1.8 if talent(&"Hammer") >= 1 else float(_base.hammer_slow_duration)
+	var base_slow := 1.8 if talent(&"Hammer") >= 1 else float(_base.hammer_slow_duration)
+	foxy.hammer_slow_duration = base_slow * (1.0 + item_effect("hammer_heavy_core", "slow_duration_bonus"))
 	var hold = _hold_state()
 	if hold != null and _base.has("hold_charge_duration"):
 		var gun_hold := current_weapon() == &"Gun" and gun_t >= 4
@@ -453,7 +489,9 @@ func adjust_param(key: StringName, base: float) -> float:
 		&"fan_tornado_duration":
 			return base + (2.0 if talent(&"Fan") >= 3 else 0.0)
 		&"fan_tornado_pull":
-			return base * (1.35 if talent(&"Fan") >= 3 else 1.0)
+			return base * (1.35 if talent(&"Fan") >= 3 else 1.0) * (1.0 + item_effect("fan_cyclone_jade", "pull_bonus"))
+		&"fan_tornado_push", &"fan_wave_push":
+			return base * (1.0 + item_effect("fan_gale_charm", "push_bonus"))
 		&"hammer_chain_count":
 			return base + (2.0 if talent(&"Hammer") >= 3 else 0.0)
 		&"hammer_slam_radius":
@@ -505,10 +543,45 @@ func on_dash_near_enemy() -> void:
 			foxy.add_passive(int(augment_param("thunder_step", "passive_gain", 1.0)))
 
 
+## Bắt đầu đòn đánh thường (gọi từ Foxy3D): giữ cờ combo finisher cho Tua Kiếm Khí.
+func notify_normal_swing(is_combo_finisher: bool) -> void:
+	_combo_finisher = is_combo_finisher
+	_combo_finisher_passive_given = false
+
+
 ## Nhát cuối combo đòn thường – Kiếm Mốc 1: phóng thêm sóng kiếm.
 func on_combo_finisher() -> void:
+	_combo_finisher = true
+	_combo_finisher_passive_given = false
 	if current_weapon() == &"Sword" and talent(&"Sword") >= 1:
 		foxy.spawn_sword_getsuga_wave(Vector3.ZERO, float(foxy.sword_damage), 9.0)
+
+
+func trigger_main_echo_active() -> bool:
+	if echo_squad != null and is_instance_valid(echo_squad):
+		return bool(echo_squad.call("trigger_active_skill"))
+	return false
+
+
+func get_echo_hud_state() -> Dictionary:
+	if echo_squad != null and is_instance_valid(echo_squad):
+		return echo_squad.call("get_hud_state")
+	return {"main_echo": "", "main_cd_left": 0.0, "main_cd_total": 0.0, "sub_echoes": []}
+
+
+func on_hammer_slam(slam_pos: Vector3) -> void:
+	if current_weapon() == &"Hammer" and has_item("hammer_seismic_anvil") and _cast_anvil_seq != _cast_seq:
+		_cast_anvil_seq = _cast_seq
+		_schedule_aftershock(slam_pos)
+
+
+func _schedule_aftershock(center: Vector3) -> void:
+	_aftershocks.append({
+		"pos": center,
+		"t": _static_param("hammer_seismic_anvil", "delay", 0.5),
+		"radius": _static_param("hammer_seismic_anvil", "radius", 4.2),
+		"dmg": item_effect("hammer_seismic_anvil", "proc_atk") * proc_atk(),
+	})
 
 
 ## Tim Phượng Hoàng: chặn đòn chí tử 1 lần / trận, hồi 35%–70% Max HP, nổ đẩy lùi. true = đã cứu.
@@ -547,6 +620,9 @@ func reset_fight() -> void:
 	basic_hit_count = 0
 	_burns.clear()
 	_weakened.clear()
+	_aftershocks.clear()
+	_combo_finisher = false
+	_combo_finisher_passive_given = false
 
 
 # --- Sát thương đi ra (hook HurtArea3D) ------------------------------------------------
@@ -584,6 +660,13 @@ func after_player_hit(area: Node, dealt: float) -> void:
 		gain_ultimate(ULT_GAIN_SKILL)
 	if p.kind == "hold" and current_weapon() == &"Fan" and talent(&"Fan") >= 4 and p.target != null:
 		_weakened[p.target.get_instance_id()] = 4.0
+	if current_weapon() == &"Sword" and has_item("sword_echo_crest") and (p.kind == "dash" or (p.kind == "skill_e" and _cast_crest_seq != _cast_seq)):
+		if p.kind == "skill_e":
+			_cast_crest_seq = _cast_seq
+		if rng.randf() < item_effect("sword_echo_crest", "chance") and p.target != null and is_instance_valid(p.target):
+			_deal_proc(p.target, item_effect("sword_echo_crest", "proc_atk") * proc_atk())
+			if p.target is Node3D:
+				Vfx.cross_slash(foxy, (p.target as Node3D).global_position, foxy.forward())
 
 
 ## Sát thương ra = gốc × atk_mult × Thiên Phú × Suy Yếu × Tinh anh/Boss × xuyên giáp + Vương Miện
@@ -595,6 +678,8 @@ func modify_outgoing_damage(raw_dmg: float, weapon: StringName, target: Node, is
 	match weapon:
 		&"Sword":
 			if is_basic and t >= 1: d *= 1.2
+			if is_basic and _combo_finisher and has_item("sword_tassel"):
+				d *= 1.0 + item_effect("sword_tassel", "finisher_bonus")
 			if is_skill_e and t >= 3: d *= 1.25
 			if is_ult and t >= 5: d *= 1.45
 		&"Fan":
@@ -602,11 +687,15 @@ func modify_outgoing_damage(raw_dmg: float, weapon: StringName, target: Node, is
 			if is_skill_e and t >= 3: d *= 1.35
 		&"Gun":
 			if is_basic and t >= 2: d *= 1.15
+			if is_basic and has_item("gun_powder_pouch") and foxy != null and int(foxy.gun_ammo) <= 0:
+				d *= 1.0 + item_effect("gun_powder_pouch", "last_shot_bonus")
 			if is_skill_e and t >= 3: d *= 1.25
 			if is_ult and t >= 5: d *= 1.45
 		&"Hammer":
 			if is_basic and t >= 1: d *= 1.25
 			if is_skill_e and t >= 3: d *= 1.3
+			if has_item("hammer_heavy_core") and is_crowd_controlled(target):
+				d *= 1.0 + item_effect("hammer_heavy_core", "cc_bonus_dmg")
 	if target != null and _weakened.has(target.get_instance_id()):
 		d *= 1.2
 	var elite := is_elite_or_boss(target)
@@ -637,6 +726,24 @@ func on_hit_enemy(target: Node, damage_dealt: float, is_crit: bool, is_basic: bo
 			foxy.health_node.heal(roundi(heal))
 	if target == null or not is_instance_valid(target):
 		return
+	if is_basic and _combo_finisher and not _combo_finisher_passive_given and current_weapon() == &"Sword" and has_item("sword_tassel"):
+		_combo_finisher_passive_given = true
+		foxy.add_passive(roundi(item_effect("sword_tassel", "passive_gain")))
+	if current_weapon() == &"Fan" and has_item("fan_gale_charm"):
+		_deal_proc(target, item_effect("fan_gale_charm", "proc_atk") * proc_atk())
+		if target is Node3D:
+			Vfx.proc_fx(foxy, (target as Node3D).global_position, &"frost")
+	if is_basic and current_weapon() == &"Gun" and has_item("gun_ricochet_scope") and damage_dealt > 0.0 and target is Node3D:
+		var bounces := roundi(item_effect("gun_ricochet_scope", "bounces"))
+		var ratio := item_effect("gun_ricochet_scope", "ratio")
+		var rad := _static_param("gun_ricochet_scope", "radius", 6.0)
+		var b_count := 0
+		for e in _enemies_near((target as Node3D).global_position, rad):
+			if e == target or b_count >= bounces:
+				continue
+			_deal_proc(e, damage_dealt * ratio)
+			Vfx.proc_fx(foxy, (e as Node3D).global_position, &"lightning")
+			b_count += 1
 	if is_basic and has_item("lightning_gauntlet"):
 		basic_hit_count += 1
 		if basic_hit_count % int(_static_param("lightning_gauntlet", "every_n_hits", 4.0)) == 0:
@@ -728,6 +835,22 @@ func is_armored(target: Node) -> bool:
 	return target != null and is_instance_valid(target) and ARMORED_SCRIPTS.has(_script_file(target))
 
 
+func is_crowd_controlled(target: Node) -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	if "endless_slow_timer" in target and float(target.get("endless_slow_timer")) > 0.0:
+		return true
+	if "slow_duration" in target and float(target.get("slow_duration")) > 0.0:
+		return true
+	if "_stun_timer" in target and float(target.get("_stun_timer")) > 0.0:
+		return true
+	if "stun_timer" in target and float(target.get("stun_timer")) > 0.0:
+		return true
+	if target.has_method("is_stunned") and bool(target.call("is_stunned")):
+		return true
+	return false
+
+
 func _script_file(n: Node) -> String:
 	var s: Script = n.get_script()
 	return s.resource_path.get_file().get_basename() if s != null else ""
@@ -766,6 +889,8 @@ func _physics_process(delta: float) -> void:
 		if float(_weakened[id]) <= 0.0:
 			_weakened.erase(id)
 	_tick_lava(delta)
+	_tick_aftershocks(delta)
+	_tick_cyclone_regen(delta)
 	_track_state()
 	if has_augment("endless_passive") and _in_combat():
 		_passive_regen_acc += delta
@@ -809,6 +934,34 @@ func _tick_lava(delta: float) -> void:
 			_lava.remove_at(i)
 
 
+func _tick_aftershocks(delta: float) -> void:
+	for i in range(_aftershocks.size() - 1, -1, -1):
+		var a := _aftershocks[i]
+		a.t = float(a.t) - delta
+		if float(a.t) <= 0.0:
+			var center: Vector3 = a.pos
+			var radius := float(a.radius)
+			var dmg := float(a.dmg)
+			for e in _enemies_near(center, radius):
+				_deal_proc(e, dmg)
+			Vfx.proc_fx(foxy, center, &"aftershock")
+			_aftershocks.remove_at(i)
+
+
+func _tick_cyclone_regen(delta: float) -> void:
+	if not _buffs.has("fan_cyclone_regen") or foxy == null or foxy.health_node == null:
+		return
+	var b: Dictionary = _buffs["fan_cyclone_regen"]
+	var rate := float(b.get("rate", 0.0))
+	if rate <= 0.0:
+		return
+	b["acc"] = float(b.get("acc", 0.0)) + float(foxy.health_node.max_hp) * rate * delta
+	if float(b["acc"]) >= 1.0:
+		var heal_i := int(floor(float(b["acc"])))
+		b["acc"] = float(b["acc"]) - float(heal_i)
+		foxy.health_node.heal(heal_i)
+
+
 func burning_count() -> int:
 	return _burns.size()
 
@@ -828,15 +981,20 @@ func _track_state() -> void:
 		notify_cast_started()
 		if s == "hold" and current_weapon() == &"Sword" and talent(&"Sword") >= 4:
 			_sword_cross_slash.call_deferred()
+		if s == "skill_e" and current_weapon() == &"Hammer" and has_item("hammer_seismic_anvil") and _cast_anvil_seq != _cast_seq:
+			_cast_anvil_seq = _cast_seq
+			_schedule_aftershock(foxy.global_position + foxy.forward() * 1.5)
 	if s == "ultimate":
 		_on_ultimate_started()
 	elif prev == "ultimate":
 		_on_ultimate_finished()
 
 
-## Bắt đầu một lượt tung Skill E / Hold: lượt này trúng lần đầu thì Nộ +10.
+## Bắt đầu một lượt tung Skill E / Hold: lượt này trúng lần đầu thì Nộ +10, kích hoạt Echo Lôi Ảnh Dự Bị & Ngọc Bội Lốc Xoáy.
 func notify_cast_started() -> void:
 	_cast_seq += 1
+	if current_weapon() == &"Fan" and has_item("fan_cyclone_jade"):
+		_buffs["fan_cyclone_regen"] = {"t": 3.0, "acc": 0.0, "rate": item_effect("fan_cyclone_jade", "heal_pct_per_sec")}
 	if echo_squad != null and is_instance_valid(echo_squad):
 		echo_squad.call("on_cast_started")
 
@@ -863,8 +1021,6 @@ func _attack_kind() -> String:
 
 
 func _on_ultimate_started() -> void:
-	if has_augment("echo_resonance") and echo_squad != null and is_instance_valid(echo_squad):
-		echo_squad.call("on_ultimate")
 	if current_weapon() == &"Gun" and talent(&"Gun") >= 5:
 		foxy.gun_ammo = foxy.gun_max_ammo
 		foxy.is_reloading_gun = false
@@ -900,8 +1056,28 @@ func _in_combat() -> bool:
 	if run == null or not is_instance_valid(run) or not ("state" in run):
 		return true
 	var st := int(run.state)
-	# COMBAT_WAVE = 3, BOSS_COMBAT = 5 (EndlessRunManager.RunState)
-	return st == 3 or st == 5
+	var wave_st := int(run.RunState.COMBAT_WAVE) if "RunState" in run else 6
+	var boss_st := int(run.RunState.BOSS_COMBAT) if "RunState" in run else 5
+	return st == wave_st or st == boss_st
+
+
+func _input(event: InputEvent) -> void:
+	if not _attached or foxy == null or not is_instance_valid(foxy) or event == null:
+		return
+	var tree := get_tree()
+	if tree != null and tree.paused:
+		return
+	if not event.is_pressed() or event.is_echo():
+		return
+	var is_q := (InputMap.has_action("time_switch") and event.is_action("time_switch")) \
+		or (event is InputEventKey and (event as InputEventKey).keycode == KEY_Q)
+	if not is_q:
+		return
+	if _in_combat():
+		trigger_main_echo_active()
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
 
 
 func _buff_value(name: String) -> float:
@@ -911,6 +1087,14 @@ func _buff_value(name: String) -> float:
 func _on_health_changed(hp: int, max_hp: int) -> void:
 	if not _syncing_hp and _last_hp >= 0 and hp < _last_hp and hp > 0:
 		gain_ultimate(ULT_GAIN_HURT)
+		if has_augment("root_aegis") and foxy != null and is_instance_valid(foxy):
+			var r := augment_param("root_aegis", "radius", 3.5)
+			var slow_dur := augment_param("root_aegis", "slow_duration", 2.0)
+			var slow_ratio := augment_param("root_aegis", "slow_ratio", 0.30)
+			for e in _enemies_near(foxy.global_position, r):
+				if foxy.has_method("apply_enemy_slow"):
+					foxy.apply_enemy_slow(e, slow_dur, clampf(1.0 - slow_ratio, 0.1, 1.0))
+			Vfx.proc_fx(foxy, foxy.global_position, &"root")
 	_last_hp = hp
 	if run != null and is_instance_valid(run) and "player_hp" in run:
 		run.player_max_hp = maxi(max_hp - item_max_hp, 1)

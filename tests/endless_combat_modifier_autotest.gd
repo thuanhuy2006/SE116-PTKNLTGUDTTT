@@ -59,8 +59,10 @@ func _run() -> void:
 	t_proc_atk()
 	t_crit()
 	await t_items()
+	await t_weapon_tags_and_new_items()
 	await t_talents()
 	await t_ultimate_charge()
+	await t_root_aegis_and_states()
 	await t_skip_cutscene()
 	_cleanup_scene()
 	erm.leave_run()
@@ -480,6 +482,135 @@ func t_items() -> void:
 	await frames(3)
 
 
+func t_weapon_tags_and_new_items() -> void:
+	print("[5b] Quy tắc Tag vũ khí & 8 Trang bị mới (1★ vs 3★)")
+	_clear_dummies()
+	for w in ALL_WEAPONS:
+		if not erm.unlocked_weapons.has(w):
+			erm.unlocked_weapons.append(w)
+		erm.weapon_items[w] = []
+		erm.weapon_talents[w] = 0
+	foxy.allowed_weapons = ALL_WEAPONS.duplicate()
+	var a := _dummy(Vector3(2, 0, 0))
+	var b := _dummy(Vector3(3.5, 0, 0))
+	var c := _dummy(Vector3(4.5, 0, 0))
+	var h = foxy.health_node
+	h.max_hp = 100
+	h.hp = 100
+
+	# Tag lệch: Tua Kiếm Khí (tag "sword") lắp trên Quạt khi cầm Quạt → giữ base_stats, KHÔNG kích nội tại Kiếm
+	foxy.switch_weapon(&"Fan")
+	equip("sword_tassel", 1, &"Fan")
+	check(near(mod.atk_mult, 1.06) and near(mod.atk_speed_mult, 1.06),
+		"Tag lệch: Tua Kiếm trên Quạt vẫn +6%% ATK & +6%% Tốc đánh (base_stats)")
+	foxy.set_passive(0)
+	foxy.begin_normal_attack_swing(true)
+	check(near(hit(a, 10.0), 10.6) and foxy.passive_stacks == 0,
+		"Tag lệch: Tua Kiếm trên Quạt không kích nội tại finisher Kiếm")
+	equip("", 1, &"Fan")
+
+	# Tua Kiếm Khí 1★/3★ trên Kiếm
+	foxy.switch_weapon(&"Sword")
+	equip("sword_tassel", 1, &"Sword")
+	foxy.set_passive(0)
+	foxy.begin_normal_attack_swing(true)
+	check(near(hit(a, 10.0), 10.6 * 1.25) and foxy.passive_stacks == 1,
+		"Tua Kiếm Khí 1★ trên Kiếm: finisher +25%% ST (%.2f) & +1 Nội tại" % mod.last_hit.get("damage", 0.0))
+	equip("sword_tassel", 3, &"Sword")
+	foxy.set_passive(0)
+	foxy.begin_normal_attack_swing(true)
+	check(near(hit(a, 10.0), 11.8 * 1.75) and foxy.passive_stacks == 3,
+		"Tua Kiếm Khí 3★ trên Kiếm: finisher +75%% ST & +3 Nội tại")
+	foxy.begin_normal_attack_swing(false)
+
+	# Kiếm Ấn Liên Hoàn 3★ (chance = 1.0): Dash / Skill E tung thêm kiếm ảnh 90% Proc ATK
+	equip("sword_echo_crest", 3, &"Sword")
+	a.reset_log()
+	mod.notify_cast_started()
+	hit(a, 10.0, "skill_e")
+	var expect_crest: float = 10.0 * (1.0 + 0.14 * 3.0) * 0.90
+	check(a.received.size() == 2 and near(a.received[1], expect_crest),
+		"Kiếm Ấn Liên Hoàn 3★: Skill E tung thêm kiếm ảnh %.2f ST (%s)" % [expect_crest, str(a.received)])
+	equip("", 1, &"Sword")
+
+	# Bùa Gió Cuộn 1★/3★ trên Quạt
+	foxy.switch_weapon(&"Fan")
+	equip("fan_gale_charm", 1, &"Fan")
+	check(near(foxy._endless_param(&"fan_wave_push", 1.0), 1.18), "Bùa Gió Cuộn 1★: đẩy lùi +18%%")
+	a.reset_log()
+	hit(a, 10.0)
+	check(a.received.size() == 2 and near(a.received[1], mod.proc_atk() * 0.25),
+		"Bùa Gió Cuộn 1★: vết gió cắt 25%% Proc ATK (%s)" % str(a.received))
+	equip("fan_gale_charm", 3, &"Fan")
+	a.reset_log()
+	hit(a, 10.0)
+	check(a.received.size() == 2 and near(a.received[1], mod.proc_atk() * 0.75),
+		"Bùa Gió Cuộn 3★: vết gió cắt 75%% Proc ATK")
+
+	# Ngọc Bội Lốc Xoáy 3★ trên Quạt
+	equip("fan_cyclone_jade", 3, &"Fan")
+	check(near(foxy._endless_param(&"fan_tornado_pull", 10.0), 10.0 * 1.90), "Ngọc Bội Lốc Xoáy 3★: hút mạnh hơn +90%%")
+	h.hp = 50
+	mod.notify_cast_started()
+	await frames(70)
+	check(h.hp > 50, "Ngọc Bội Lốc Xoáy 3★: sau chiêu Quạt hồi HP theo giây (hp=%d)" % h.hp)
+	h.hp = h.max_hp
+	equip("", 1, &"Fan")
+
+	# Bao Thuốc Súng 1★/3★ trên Súng
+	foxy.switch_weapon(&"Gun")
+	var base_ammo: int = int(mod._base.gun_max_ammo)
+	equip("gun_powder_pouch", 1, &"Gun")
+	check(foxy.gun_max_ammo == base_ammo + 4, "Bao Thuốc Súng 1★: +4 đạn (%d)" % foxy.gun_max_ammo)
+	foxy.gun_ammo = 0
+	check(near(hit(a, 10.0), 10.0 * 1.08 * 1.45), "Bao Thuốc Súng 1★: viên cuối +45%% ST")
+	equip("gun_powder_pouch", 3, &"Gun")
+	check(foxy.gun_max_ammo == base_ammo + 12, "Bao Thuốc Súng 3★: +12 đạn (%d)" % foxy.gun_max_ammo)
+	foxy.gun_ammo = 0
+	check(near(hit(a, 10.0), 10.0 * 1.24 * 2.35), "Bao Thuốc Súng 3★: viên cuối +135%% ST")
+	foxy.gun_ammo = foxy.gun_max_ammo
+
+	# Ống Ngắm Nảy Đạn 1★/3★ trên Súng
+	equip("gun_ricochet_scope", 1, &"Gun")
+	b.reset_log()
+	c.reset_log()
+	var d1 := hit(a, 10.0)
+	check(b.received.size() == 1 and near(b.received[0], d1 * 0.40) and c.received.is_empty(),
+		"Ống Ngắm Nảy Đạn 1★: nảy 1 quái 40%% ST đạn")
+	equip("gun_ricochet_scope", 3, &"Gun")
+	b.reset_log()
+	c.reset_log()
+	var d3 := hit(a, 10.0)
+	check(b.received.size() == 1 and c.received.size() == 1 and near(b.received[0], d3 * 0.75),
+		"Ống Ngắm Nảy Đạn 3★: nảy 2 quái 75%% ST đạn")
+	equip("", 1, &"Gun")
+
+	# Lõi Sắt Nặng 1★/3★ trên Búa
+	foxy.switch_weapon(&"Hammer")
+	equip("hammer_heavy_core", 1, &"Hammer")
+	check(near(foxy.hammer_slow_duration, float(mod._base.hammer_slow_duration) * 1.20),
+		"Lõi Sắt Nặng 1★: thời gian chậm +20%%")
+	a.slow_duration = 2.0
+	a.slow_mult = 0.6
+	check(near(hit(a, 10.0), 10.0 * 1.12 * 1.15), "Lõi Sắt Nặng 1★: +15%% ST lên quái đang chậm")
+	equip("hammer_heavy_core", 3, &"Hammer")
+	check(near(hit(a, 10.0), 10.0 * 1.36 * 1.45), "Lõi Sắt Nặng 3★: +45%% ST lên quái đang chậm")
+	a.slow_duration = 0.0
+
+	# Đe Chấn Địa 1★/3★ trên Búa
+	equip("hammer_seismic_anvil", 3, &"Hammer")
+	a.reset_log()
+	a.global_position = foxy.global_position + Vector3(1.5, 0, 0)
+	foxy.fsm.change_state(foxy.fsm.states.skill_e)
+	await frames(4)
+	foxy.fsm.change_state(foxy.fsm.states.idle)
+	var before_aftershock: int = a.received.size()
+	await frames(40)
+	check(a.received.size() > before_aftershock, "Đe Chấn Địa 3★: Skill E tạo dư chấn sau 0,5 s")
+	equip("", 1, &"Hammer")
+	foxy.switch_weapon(&"Sword")
+
+
 # --- [6] Thiên Phú 5 mốc × 4 vũ khí -------------------------------------------------------
 
 func t_talents() -> void:
@@ -662,6 +793,45 @@ func t_ultimate_charge() -> void:
 	h.hp = h.max_hp
 	h._invuln = 0.0
 	await frames(3)
+
+
+func t_root_aegis_and_states() -> void:
+	print("[7b] Lõi Giáp Rễ Cổ Thụ, _in_combat enum mới & Hồi sinh 50% HP")
+	_clear_dummies()
+	var UIFlow := load("res://entities/endless/endless_ui_flow.gd")
+	var rb := _rabbit(Vector3(2, 0, 0))
+	await frames(2)
+	erm.active_augments.append("root_aegis")
+	erm.add_stat_bonus("max_hp", 45)
+	mod.refresh_stats()
+	var h = foxy.health_node
+	check(h.max_hp >= 145 and mod.modify_incoming_damage(100) == 90,
+		"Giáp Rễ Cổ Thụ: +45 Max HP & giảm 10%% ST (100 -> %d)" % mod.modify_incoming_damage(100))
+	h.hp = h.max_hp
+	h._invuln = 0.0
+	h.damage(20, foxy.global_position + Vector3.FORWARD)
+	check(near(float(rb.endless_slow_timer), 2.0, 0.1) and near(float(rb.endless_slow_mult), 0.70, 0.02),
+		"Giáp Rễ Cổ Thụ: mất máu tỏa gai làm chậm quái 30%% trong 2 s")
+	erm.active_augments.erase("root_aegis")
+	erm.player_max_hp -= 45
+	mod.refresh_stats()
+
+	# _in_combat theo RunState mới
+	erm.state = erm.RunState.SELECT_ECHO
+	check(not mod._in_combat(), "_in_combat() == false ở SELECT_ECHO (enum 3)")
+	erm.state = erm.RunState.SHOP
+	check(not mod._in_combat(), "_in_combat() == false ở SHOP (enum 4)")
+	erm.state = erm.RunState.BOSS_COMBAT
+	check(mod._in_combat(), "_in_combat() == true ở BOSS_COMBAT (enum 5)")
+	erm.state = erm.RunState.COMBAT_WAVE
+	check(mod._in_combat(), "_in_combat() == true ở COMBAT_WAVE (enum 6)")
+
+	# UIFlow.revive_player hồi 50% Max HP
+	h.max_hp = 120
+	h.hp = 1
+	UIFlow.revive_player(foxy)
+	check(h.hp == 60, "EndlessUIFlow.revive_player hồi 50%% Max HP (120 -> %d)" % h.hp)
+	h.hp = h.max_hp
 
 
 # --- [8] Bỏ qua cutscene Ultimate ------------------------------------------------------------

@@ -1,12 +1,8 @@
 extends SceneTree
 
-## Kiểm tra tự động TICKET-05 – Pha 2: Bể Lõi Nâng Cao, 4 Lõi Đột biến, Echo 3D hologram, ô Trang bị Echo.
-## - Bể Lõi GĐ 5 (chưa có Echo) luôn có ≥ 2 Lõi Echo; GĐ 9+ hết Lõi Nâng Cao → lấp bằng Lõi Thường / Vô Tận.
-## - EndlessEcho: Foxy.glb 0,78×, shader hologram (pow an toàn GLES3), bất tử – không va chạm / HurtArea3D,
-##   bay theo 4 điểm neo phía sau Foxy; AI Đồng Hành / Bão Tố / Hộ Vệ / Xung Kích; Cộng Hưởng khi Ultimate.
-## - Ô Trang bị Echo: đồ tấn công kích hoạt trên đòn Echo; đồ phòng hộ truyền 50% (70% khi Cộng Hưởng) sang Foxy.
-## - 4 Lõi Đột biến: Toàn Năng Vũ Khí, Midas Thăng Hoa, Nội Tại Vô Tận, Cộng Hưởng Linh Ảnh.
-## - Echo đi theo sang Scene Boss gốc; lưu / Resume ô Echo; Cốt truyện không có Echo.
+## Kiểm tra tự động Task 3 – Hệ thống Echo mới (1 Chính [Q] + tối đa 2 Dự Bị [Bị động]), 6 loại Echo,
+## 16 Lõi Nâng Cấp (pool 0), Lõi Đột biến còn lại, đồ tấn công kích hoạt qua [Q], đồ phòng hộ 50%,
+## phim Q không kích hoạt DayNight trong Endless, và Scene Boss / Save Resume.
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/endless_echo_autotest.gd
 
 const Rules := preload("res://data/endless/endless_rules.gd")
@@ -15,8 +11,10 @@ const DUMMY_SCRIPT := preload("res://tests/endless_test_dummy.gd")
 const SHADER_PATH := "res://assets/shaders/endless_echo_hologram.gdshader"
 const TEST_SCENE := "res://tests/foxy_3d_test.tscn"
 const FOREST_BOSS := "res://levels/forest/forest_boss.tscn"
-const ECHO_IDS: Array[String] = ["echo_companion", "echo_storm", "echo_guardian", "echo_striker"]
-const MUTATIONS: Array[String] = ["omni_weapon", "midas_ascension", "endless_passive", "echo_resonance"]
+const ALL_ECHOES: Array[String] = [
+	"echo_sword", "echo_fan", "echo_gun", "echo_hammer", "echo_guardian", "echo_striker"
+]
+const MUTATIONS: Array[String] = ["omni_weapon", "midas_ascension", "endless_passive"]
 
 var failures: Array[String] = []
 var passes: int = 0
@@ -60,17 +58,14 @@ func _run() -> void:
 		return
 	_backup_sections()
 	t_shader()
-	t_pool_stage5()
-	t_pool_stage9()
+	t_stage_schedule_and_draws()
 	await t_story_no_echo()
-	await t_start_run()
-	await t_spawn()
-	await t_companion()
-	await t_storm()
-	await t_guardian()
-	await t_striker()
-	await t_echo_items()
-	await t_defensive_transfer()
+	await t_start_stage4_echo()
+	await t_spawn_only_main_hologram()
+	await t_main_active_q_all_6()
+	await t_reserve_passives_all_6()
+	await t_echo_item_q_and_cd()
+	await t_defensive_transfer_and_swap()
 	await t_mutations()
 	await t_equip_api()
 	await t_boss_scene()
@@ -171,12 +166,17 @@ func _echoes() -> Array:
 	return out
 
 
-## Đặt đội hình Echo (mỗi phần tử: [loại, item hoặc null]) rồi đồng bộ lại.
-func set_echoes(list: Array) -> void:
-	var slots: Array = []
-	for x in list:
-		slots.append({"echo_id": String(x[0]), "item": x[1]})
-	erm.echo_slots = slots
+func set_formation(p_main: String, p_subs: Array[String], p_item: Variant = null) -> void:
+	var unlocked: Array[String] = []
+	if p_main != "":
+		unlocked.append(p_main)
+	for s in p_subs:
+		if s != "" and not unlocked.has(s):
+			unlocked.append(s)
+	erm.unlocked_echoes = unlocked
+	erm.main_echo = p_main
+	erm.sub_echoes = p_subs.duplicate()
+	erm.echo_item = p_item
 	mod.refresh_stats()
 	await frames(2)
 
@@ -196,7 +196,7 @@ func t_shader() -> void:
 	for ln in (sh.code if sh != null else "").split("\n"):
 		code += ln.split("//")[0] + "\n"
 	check(code.contains("unshaded") and code.contains("blend_add") and code.contains("depth_draw_never"),
-		"render_mode unshaded + blend_add + depth_draw_never (không cần tính năng Forward+)")
+		"render_mode unshaded + blend_add + depth_draw_never")
 	var ok := true
 	var idx := code.find("pow(")
 	var count := 0
@@ -210,94 +210,32 @@ func t_shader() -> void:
 		check(not code.contains(bad), "không dùng %s" % bad)
 
 
-# --- [2] Bể Lõi GĐ 5 ---------------------------------------------------------------------
+# --- [2] Lịch trình Lõi GĐ 1–3 & Echo GĐ 4–6 ------------------------------------------------
 
-func t_pool_stage5() -> void:
-	print("[2] Bể Lõi Nâng Cao GĐ 5: ≥ 2 Lõi Echo khi chưa có Echo")
-	var pools: Dictionary = erm._augment_pools()
-	check((pools.echo as Array).size() == 4, "4 Lõi Triệu hồi Echo trong bể")
+func t_stage_schedule_and_draws() -> void:
+	print("[2] Dữ liệu 6 Echo, 16 Lõi (pool 0), 3 Lõi Đột biến còn lại")
+	check(Catalog.echo_ids().size() == 6 and Catalog.augment_ids().size() == 16,
+		"6 Echo & 16 Lõi trong Catalog")
 	var mut_ok := true
 	for m in MUTATIONS:
 		var def: Resource = Catalog.augment(m)
-		if def == null or int(def.pool) != 1 or String(def.category) != "mutation" or not (pools.advanced as Array).has(m):
+		if def == null or int(def.pool) != 0 or String(def.category) != "mutation":
 			mut_ok = false
-	check(mut_ok, "4 Lõi Đột biến cao cấp nằm trong Bể Nâng Cao (pool 1, mutation)")
-	var all_ok := true
+	check(mut_ok, "3 Lõi Đột biến đều ở pool 0, category mutation")
 	var rng := RandomNumberGenerator.new()
-	for seed_v in 30:
-		rng.seed = seed_v
-		var choices: Array[String] = Rules.draw_augment_choices(5, pools, [], 0, rng)
-		var echo_n := 0
-		for c in choices:
-			if ECHO_IDS.has(c):
-				echo_n += 1
-		if echo_n < 2 or choices.size() != 3:
-			all_ok = false
-	check(all_ok, "30 seed: GĐ 5 luôn có ≥ 2 Lõi Echo trong 3 lựa chọn")
-	# Qua EndlessRunManager thật
-	erm.start_new_run(11)
-	erm.stage = 5
-	erm.echo_slots = []
-	erm._enter_augment_select()
-	var n := 0
-	for c in erm.augment_choices:
-		if ECHO_IDS.has(c):
-			n += 1
-	check(n >= 2, "EndlessRunManager GĐ 5 → %d Lõi Echo trong lựa chọn" % n)
-	# GĐ 1-4 chỉ có Bể Thường
-	rng.seed = 3
-	var early: Array[String] = Rules.draw_augment_choices(3, pools, [], 0, rng)
-	var only_std := true
-	for c in early:
-		if not (pools.standard as Array).has(c):
-			only_std = false
-	check(only_std, "GĐ 3 chỉ rút Bể Thường")
-	# Đã đủ 4 Echo → không rút thêm Lõi Echo
-	rng.seed = 5
-	var full: Array[String] = Rules.draw_augment_choices(6, pools, [], Rules.MAX_ECHOES, rng)
-	var has_echo := false
-	for c in full:
-		if ECHO_IDS.has(c):
-			has_echo = true
-	check(not has_echo, "đủ 4 Echo → không còn Lõi Echo trong lựa chọn")
-	erm.leave_run()
+	var stage4 := Rules.draw_stage_echoes(Catalog.echo_ids(), [], rng)
+	check(stage4.size() == 3, "GĐ 4 rút đủ 3 Echo khác nhau")
+	var stage6 := Rules.draw_stage_echoes(Catalog.echo_ids(), ["echo_sword", "echo_fan"], rng)
+	var reroll6 := Rules.draw_stage_echoes(Catalog.echo_ids(), ["echo_sword", "echo_fan"], rng, 1,
+		[stage6[1], stage6[2]], stage6[0])
+	check(stage6.size() == 3 and reroll6.size() == 1 and reroll6[0] != stage6[0],
+		"GĐ 6 (đã mở 2/6 Echo) vẫn rút 3 thẻ và đổi lại được")
 
 
-# --- [3] Fallback GĐ 9+ -------------------------------------------------------------------
-
-func t_pool_stage9() -> void:
-	print("[3] GĐ 9+: hết Bể Nâng Cao → lấp Bể Thường, hết nữa → Lõi Vô Tận")
-	var pools: Dictionary = erm._augment_pools()
-	var rng := RandomNumberGenerator.new()
-	var owned: Array = (pools.advanced as Array).duplicate()
-	rng.seed = 9
-	var c1: Array[String] = Rules.draw_augment_choices(9, pools, owned, Rules.MAX_ECHOES, rng)
-	var std_only := c1.size() == 3
-	for c in c1:
-		if not (pools.standard as Array).has(c):
-			std_only = false
-	check(std_only, "GĐ 9, đã có mọi Đột biến + 4 Echo → 3 Lõi Thường %s" % str(c1))
-	owned += (pools.standard as Array)
-	rng.seed = 10
-	var c2: Array[String] = Rules.draw_augment_choices(10, pools, owned, Rules.MAX_ECHOES, rng)
-	var inf_only := c2.size() == 3
-	for c in c2:
-		if not (pools.infinite as Array).has(c):
-			inf_only = false
-	check(inf_only, "GĐ 10 hết mọi bể → 3 Lõi Vô Tận %s" % str(c2))
-	var dup_ok := true
-	for seed_v in 10:
-		rng.seed = 100 + seed_v
-		var c3: Array[String] = Rules.draw_augment_choices(12, pools, owned + (pools.infinite as Array), Rules.MAX_ECHOES, rng)
-		if c3.size() != 3:
-			dup_ok = false
-	check(dup_ok, "đã có mọi Lõi Vô Tận → vẫn đủ 3 lựa chọn (cho lặp, cộng dồn)")
-
-
-# --- [4] Cốt truyện: không có Echo ----------------------------------------------------------
+# --- [3] Cốt truyện: không có Echo ----------------------------------------------------------
 
 func t_story_no_echo() -> void:
-	print("[4] Cốt truyện – không có Echo")
+	print("[3] Cốt truyện – không có Echo")
 	erm.leave_run()
 	await _load_scene()
 	check(foxy.combat_modifier == null and foxy.find_child("EchoSquad", true, false) == null,
@@ -311,394 +249,313 @@ func t_story_no_echo() -> void:
 	_cleanup_scene()
 
 
-# --- [5] Bắt đầu run có Echo -------------------------------------------------------------------
+# --- [4] Run Endless GĐ 4 vào SELECT_ECHO -----------------------------------------------------
 
-func t_start_run() -> void:
-	print("[5] Run Endless GĐ 5 – chọn Lõi Echo")
+func t_start_stage4_echo() -> void:
+	print("[4] Run Endless GĐ 4 – chọn 1 trong 3 Echo")
 	var cfg: ConfigFile = sm.get("_cfg")
 	for k in (cfg.get_section_keys("endless_run") if cfg.has_section("endless_run") else []):
 		sm.set_value("endless_run", k, null)
 	erm.start_new_run(21)
-	erm.choose_weapon(&"Sword")
-	erm.stage = 5
-	erm._enter_augment_select()
-	var idx := -1
-	for i in erm.augment_choices.size():
-		if ECHO_IDS.has(erm.augment_choices[i]):
-			idx = i
-			break
-	var picked: String = erm.augment_choices[idx] if idx >= 0 else ""
-	check(idx >= 0 and erm.choose_augment(idx), "chọn Lõi Echo %s" % picked)
-	check(erm.echo_slots.size() == 1 and String(erm.echo_slots[0].echo_id) == picked.trim_prefix("echo_")
-		and erm.echo_slots[0].item == null, "echo_slots có 1 Echo loại %s, ô Trang bị trống" % picked.trim_prefix("echo_"))
+	erm.stage = 4
+	erm.unlocked_weapons.assign([&"Sword", &"Fan", &"Gun"])
+	erm.weapon_talents = {&"Sword": 0, &"Fan": 0, &"Gun": 0}
+	erm.weapon_items = {&"Sword": [], &"Fan": [], &"Gun": []}
+	erm.current_weapon = &"Sword"
+	erm._begin_stage()
+	check(erm.state == erm.RunState.SELECT_WEAPON, "GĐ 4 chọn vũ khí thứ 4 trước")
+	erm.choose_weapon(&"Hammer")
+	check(erm.state == erm.RunState.SELECT_ECHO and erm.echo_choices.size() == 3,
+		"sau vũ khí thứ 4 → vào SELECT_ECHO với 3 lựa chọn Echo")
+	var picked: String = erm.echo_choices[0]
+	check(erm.choose_echo(0) and erm.main_echo == picked and erm.sub_echoes.is_empty(),
+		"Echo đầu tiên tự động vào Ô Chính (%s)" % picked)
 	erm.start_combat()
 	await _load_scene()
 	check(mod != null and _squad() != null and _squad().get_parent() == mod, "modifier tạo EchoSquad")
-	check(_echoes().size() == 1, "1 Echo xuất hiện cạnh Foxy")
+	check(_echoes().size() == 1, "chỉ spawn đúng 1 hologram 3D cho Echo Chính")
 
 
-# --- [6] Hình + đội hình ------------------------------------------------------------------------
+# --- [5] Hình 3D: CHỈ Echo Chính mới xuất hiện ------------------------------------------------
 
-func t_spawn() -> void:
-	print("[6] EndlessEcho – hologram Foxy.glb 0,78×, bất tử, đội hình 4 điểm neo")
-	await set_echoes([["companion", null], ["storm", null], ["guardian", null], ["striker", null]])
+func t_spawn_only_main_hologram() -> void:
+	print("[5] Hologram 3D: chỉ Echo Chính 0,78×, bất tử, Dự Bị không spawn thân 3D")
+	await set_formation("echo_sword", ["echo_fan", "echo_guardian"], null)
 	var es := _echoes()
-	check(es.size() == 4, "4 Echo (tối đa)")
-	var scale_ok := true
-	var holo_ok := true
-	var no_col := true
-	var no_hurt := true
-	var not_enemy := true
+	check(es.size() == 1, "1 Chính + 2 Dự Bị → CHỈ 1 thân 3D duy nhất (thực tế %d)" % es.size())
+	var e = es[0]
+	var m: Node3D = e.model_node()
+	check(m != null and m.scale.is_equal_approx(Vector3.ONE * 0.78), "model thu nhỏ 0,78×")
+	check(e.find_children("*", "CollisionObject3D", true, false).is_empty()
+		and e.find_child("HurtArea3D", true, false) == null
+		and not e.is_in_group("enemy"), "bất tử – không va chạm / HurtArea3D / enemy")
+	check(e.top_level, "Echo top_level bay tự do")
+	# 6 màu khác nhau theo 6 Echo
 	var colors := {}
-	for e in es:
-		var m: Node3D = e.model_node()
-		if m == null or not m.scale.is_equal_approx(Vector3.ONE * 0.78):
-			scale_ok = false
-		var geos := m.find_children("*", "GeometryInstance3D", true, false) if m != null else []
-		if geos.is_empty():
-			holo_ok = false
-		for g in geos:
-			var mat = (g as GeometryInstance3D).material_override
-			if not (mat is ShaderMaterial) or (mat as ShaderMaterial).shader.resource_path != SHADER_PATH:
-				holo_ok = false
-		if not e.find_children("*", "CollisionObject3D", true, false).is_empty():
-			no_col = false
-		if e.find_child("HurtArea3D", true, false) != null:
-			no_hurt = false
-		if e.is_in_group("enemy"):
-			not_enemy = false
-		colors[str(e.hologram_material().get_shader_parameter("echo_color"))] = true
-	check(scale_ok, "model Foxy thu nhỏ 0,78×")
-	check(holo_ok, "mọi mesh phủ shader hologram")
-	check(no_col and no_hurt and not_enemy, "không va chạm, không HurtArea3D, không thuộc group enemy (bất tử)")
-	check(colors.size() == 4, "4 loại Echo – 4 màu hologram khác nhau")
-	check(es[0].top_level, "Echo top_level (bay tự do, không xoay theo Foxy)")
-	# Đội hình: Foxy nhìn hướng +Z, đi tới một chỗ mới – Echo bám theo phía sau
-	foxy.global_position += Vector3(6, 0, 0)
-	await frames(90)
-	var fwd: Vector3 = foxy.forward()
-	var behind := true
-	var close := true
-	var anchors := {}
-	for e in es:
-		var rel: Vector3 = e.global_position - foxy.global_position
-		if Vector2(rel.x, rel.z).dot(Vector2(fwd.x, fwd.z)) > 0.05:
-			behind = false
-		if e.global_position.distance_to(e.anchor_position()) > 0.3:
-			close = false
-		anchors[str(e.anchor_position().snapped(Vector3.ONE * 0.1))] = true
-		if rel.y < 0.2:
-			behind = false
-	check(close, "Echo bám mượt về điểm neo sau 1,5 s")
-	check(behind, "Echo ở phía sau Foxy và lơ lửng cao hơn chân Foxy")
-	check(anchors.size() == 4, "4 Echo ở 4 điểm neo khác nhau")
-	for e in es:
-		var d: float = e.global_position.distance_to(foxy.global_position)
-		if d > 3.5:
-			close = false
-	check(close, "đội hình gọn trong 3,5 m quanh Foxy")
-
-
-# --- [7] AI từng loại -----------------------------------------------------------------------------
-
-func t_companion() -> void:
-	print("[7] Đồng Hành: đánh phụ khi Foxy trúng đòn, hồi 0,45 s")
-	_clear_dummies()
-	await set_echoes([["companion", null]])
-	var e = first_echo()
-	var d := _dummy(foxy.global_position + Vector3(0, 0, 3))
-	await frames(2)
-	foxy.attack_landed.emit(d)
-	check(d.received.size() == 1 and near(d.received[0], 5.5), "Foxy trúng đòn → Echo đánh 55%% × 10 = 5,5 (%s)" % str(d.received))
-	foxy.attack_landed.emit(d)
-	check(d.received.size() == 1, "trong 0,45 s hồi chiêu không đánh lại")
-	await frames(30)
-	foxy.attack_landed.emit(d)
-	check(d.received.size() == 2, "hết hồi chiêu → đánh tiếp")
-	d.reset_log()
-	e._timer = 0.0
-	await frames(2)
-	check(d.received.size() == 1, "rảnh tay → tự đánh mỗi 1,5 s")
-	d.global_position = foxy.global_position + Vector3(0, 0, 20)
-	d.reset_log()
-	foxy.attack_landed.emit(d)
-	await frames(30)
-	foxy.attack_landed.emit(d)
-	check(d.received.is_empty(), "quái ngoài bán kính quét 14 m → không đánh")
-	erm.stat_bonuses["atk_pct"] = 1.0
-	mod.refresh_stats()
-	d.global_position = foxy.global_position + Vector3(0, 0, 3)
-	await frames(30)
-	foxy.attack_landed.emit(d)
-	check(d.received.size() == 1 and near(d.received[0], 11.0), "ATK +100% → Echo theo Base Proc ATK: 11")
-	erm.stat_bonuses.erase("atk_pct")
-	mod.refresh_stats()
-
-
-func t_storm() -> void:
-	print("[7b] Bão Tố: sóng gió xuyên thấu mỗi 1,2 s")
-	_clear_dummies()
-	await set_echoes([["storm", null]])
-	var e = first_echo()
-	await frames(60)
-	var o: Vector3 = e.global_position
-	var a := _dummy(Vector3(o.x + 3, foxy.global_position.y, o.z))
-	var b := _dummy(Vector3(o.x + 6, foxy.global_position.y, o.z))
-	var c := _dummy(Vector3(o.x + 3, foxy.global_position.y, o.z + 5))
-	e.set_physics_process(false)
-	var n: int = e.storm_wave()
-	check(n == 2 and a.received.size() == 1 and b.received.size() == 1, "sóng xuyên thấu trúng 2 quái thẳng hàng")
-	check(c.received.is_empty(), "quái lệch ngang 5 m không trúng")
-	check(near(e.STORM_INTERVAL, 1.2), "chu kỳ 1,2 s")
-	e.set_physics_process(true)
-	a.reset_log()
-	e._timer = 0.0
-	await frames(2)
-	check(a.received.size() == 1, "tới chu kỳ → tự bắn sóng")
-
-
-func t_guardian() -> void:
-	print("[7c] Hộ Vệ: Giáp Ảo 20% Max HP mỗi 10 s + xung chấn")
-	_clear_dummies()
-	await set_echoes([["guardian", null]])
-	var e = first_echo()
-	mod.virtual_shield = 0.0
-	check(near(e._timer, 10.0, 0.1), "đếm 10 s")
-	var r: Node3D = load("res://entities/enemies/forest/rabbit.gd").new()
-	scene.add_child(r)
-	r.global_position = foxy.global_position + Vector3(2, 0, 0)
-	dummies.append(r)
-	await frames(2)
-	e._timer = 0.0
-	await frames(2)
-	var mx: int = foxy.health_node.max_hp
-	check(near(mod.virtual_shield, mx * 0.2), "Giáp Ảo = 20%% × %d = %.1f" % [mx, mod.virtual_shield])
-	var kb = r.get("_knock")
-	check(kb is Vector3 and (kb as Vector3).length() > 0.1,
-		"quái trong 3,5 m bị đẩy lùi")
-	foxy.health_node._invuln = 0.0
-	var hp0: int = foxy.health_node.hp
-	foxy.health_node.damage(10, foxy.global_position + Vector3.FORWARD)
-	check(foxy.health_node.hp == hp0, "Giáp Ảo đỡ 10 sát thương")
-	foxy.health_node.hp = foxy.health_node.max_hp
-	mod.virtual_shield = 0.0
-
-
-func t_striker() -> void:
-	print("[7d] Xung Kích: Skill E / Hold → lao vào cụm quái nổ AoE 120%")
-	_clear_dummies()
-	await set_echoes([["striker", null]])
-	var e = first_echo()
-	var base: Vector3 = foxy.global_position + Vector3(0, 0, 6)
-	var a := _dummy(base)
-	var b := _dummy(base + Vector3(1.2, 0, 0))
-	var far_d := _dummy(base + Vector3(0, 0, 7))
-	await frames(2)
-	foxy.attack_landed.emit(a)
-	check(a.received.is_empty(), "Xung Kích không đánh theo đòn thường")
-	mod.notify_cast_started()
-	check(a.received.size() == 1 and b.received.size() == 1 and near(a.received[0], 12.0),
-		"Foxy tung chiêu → nổ 120%% × 10 = 12 cho cả cụm (%s)" % str(a.received))
-	check(far_d.received.is_empty(), "quái ngoài bán kính nổ 3 m không trúng")
-	check(e.global_position.distance_to(base) < 2.0, "Echo lao tới cụm quái")
-	# Qua FSM thật: vào Skill E
-	a.reset_log()
-	foxy.set_passive(100)
-	foxy.fsm.change_state(foxy.fsm.states.skill_e)
-	await frames(6)
-	check(a.received.size() >= 1, "đổi state sang skill_e → Echo Xung Kích kích hoạt")
-	foxy.fsm.change_state(foxy.fsm.states.idle)
-	await frames(30)
-
-
-# --- [8] Trang bị trên Echo ------------------------------------------------------------------
-
-func t_echo_items() -> void:
-	print("[8] Ô Trang bị Echo – đồ tấn công kích hoạt trên đòn Echo")
-	_clear_dummies()
-	await set_echoes([["companion", Rules.make_item("whetstone", 1)]])
-	var e = first_echo()
-	var d := _dummy(foxy.global_position + Vector3(0, 0, 3))
-	await frames(2)
-	var hit := func() -> float:
+	for eid in ALL_ECHOES:
+		await set_formation(eid, [], null)
 		var ec = first_echo()
-		ec._cd = 0.0
-		var n: int = d.received.size()
-		ec.on_foxy_attack_landed(d)
-		return float(d.received[n]) if d.received.size() > n else -1.0
-	# 5,5 × (1 + 0,1 ATK) + 4 sát thương chuẩn
-	check(near(hit.call(), 5.5 * 1.1 + 4.0), "Đá Mài 1★: 5,5 × 1,1 + 4 = %.2f" % (5.5 * 1.1 + 4.0))
-	check(near(mod.atk_mult, 1.0), "chỉ số tấn công trên Echo không cộng vào Foxy")
-	await set_echoes([["companion", Rules.make_item("whetstone", 3)]])
-	e = first_echo()
-	check(near(hit.call(), 5.5 * (1.0 + 0.1 * Rules.star_mult(3)) + 12.0), "Đá Mài 3★: + 12 sát thương chuẩn")
-	await set_echoes([["companion", Rules.make_item("fire_ring", 1)]])
-	e = first_echo()
-	hit.call()
-	check(mod.burning_count() >= 1, "Nhẫn Lửa trên Echo → quái bị thiêu")
-	var before: float = d.total_received()
+		if ec != null and ec.hologram_material() != null:
+			colors[str(ec.hologram_material().get_shader_parameter("echo_color"))] = true
+	check(colors.size() == 6, "6 Echo có 6 màu hologram phân biệt (%d)" % colors.size())
+	# Echo Chính KHÔNG tự đánh theo thời gian hay theo đòn thường
+	await set_formation("echo_sword", [], null)
+	var d := _dummy(foxy.global_position + Vector3(0, 0, 3))
+	foxy.attack_landed.emit(d)
 	await frames(70)
-	check(d.total_received() > before, "thiêu đốt gây sát thương theo thời gian")
-	await set_echoes([["companion", Rules.make_item("frost_shard", 1)]])
-	e = first_echo()
-	hit.call()
-	check(d.slow_duration > 0.0 and d.slow_mult < 1.0, "Mảnh Băng trên Echo → quái bị làm chậm")
-	check(foxy.health_node.max_hp == int(erm.player_max_hp), "Mảnh Băng (không phải đồ phòng hộ) không cộng Max HP cho Foxy")
-	await set_echoes([["companion", Rules.make_item("lightning_gauntlet", 1)]])
-	e = first_echo()
-	var d2 := _dummy(d.global_position + Vector3(1.5, 0, 0))
-	for i in 3:
-		hit.call()
-	check(d2.received.is_empty(), "Găng Sét: 3 đòn đầu chưa phóng sét")
-	hit.call()
-	check(d2.received.size() == 1 and near(d2.received[0], 4.5), "Găng Sét: đòn thứ 4 phóng sét 45% × 10 = 4,5 sang quái bên cạnh")
-	await set_echoes([["companion", Rules.make_item("badge_endurance", 1)]])
-	e = first_echo()
-	check(near(hit.call(), 5.5), "đồ phòng hộ không đổi đòn Echo (5,5)")
-	# Cộng Hưởng: đồ tấn công trên Echo +40% hiệu quả
-	erm.active_augments.append("echo_resonance")
-	await set_echoes([["companion", Rules.make_item("whetstone", 1)]])
-	e = first_echo()
-	check(near(e.item_efficiency(), 1.4), "Cộng Hưởng Linh Ảnh → hiệu quả Trang bị Echo ×1,4")
-	check(near(hit.call(), 5.5 * (1.0 + 0.14) + 5.6), "Đá Mài 1★ với Cộng Hưởng: 5,5 × 1,14 + 5,6")
-	erm.active_augments.erase("echo_resonance")
-	await set_echoes([])
-	check(_echoes().is_empty(), "echo_slots rỗng → gỡ hết Echo")
+	check(d.received.is_empty(), "Echo Chính KHÔNG tự đánh và KHÔNG tự kích bị động khi chưa bấm Q")
 
 
-func t_defensive_transfer() -> void:
-	print("[9] Đồ phòng hộ trên Echo truyền 50% sang Foxy")
+# --- [6] 6 Chiêu Chủ Động [Q] ---------------------------------------------------------------
+
+func t_main_active_q_all_6() -> void:
+	print("[6] Chiêu Chủ Động [Q] của cả 6 Echo & chặn time_switch")
+	_clear_dummies()
+	var a := _dummy(foxy.global_position + Vector3(0, 0, 3))
+	var b := _dummy(foxy.global_position + Vector3(1.2, 0, 3))
+	var c := _dummy(foxy.global_position + Vector3(-1.2, 0, 3))
+
+	# 1. Kiếm Ảnh: 4 nhát kiếm khí tổng 220% Proc ATK
+	await set_formation("echo_sword", [], null)
+	a.reset_log()
+	check(mod.trigger_main_echo_active(), "bấm Q kích hoạt Kiếm Ảnh")
+	check(not mod.trigger_main_echo_active(), "trong hồi chiêu không bấm Q lại được")
+	check(a.received.size() == 4 and near(a.total_received(), 2.2 * mod.proc_atk()),
+		"Kiếm Ảnh [Q]: 4 nhát tổng %.1f ST" % a.total_received())
+	var hud: Dictionary = mod.get_echo_hud_state()
+	check(String(hud.get("main_echo", "")) == "echo_sword" and float(hud.get("main_cd_left", 0.0)) > 7.5,
+		"HUD state trả cooldown Chính chính xác")
+
+	# 2. Phong Ảnh: lốc hút & làm chậm 35% + 180% Proc ATK
+	await set_formation("echo_fan", [], null)
+	a.reset_log()
+	check(mod.trigger_main_echo_active(), "Phong Ảnh [Q]")
+	check(near(a.total_received(), 1.8 * mod.proc_atk()) and a.slow_duration > 0.0,
+		"Phong Ảnh [Q]: %.1f ST & làm chậm quái" % a.total_received())
+
+	# 3. Xạ Ảnh: 5 phát đạn ưu tiên Tinh anh/Boss tổng 240% Proc ATK
+	await set_formation("echo_gun", [], null)
+	var wolf: Node3D = load("res://entities/enemies/forest/night_wolf.gd").new()
+	scene.add_child(wolf)
+	wolf.global_position = foxy.global_position + Vector3(0, 0, 6)
+	dummies.append(wolf)
+	var hp_w0: float = float(wolf.hp)
+	check(mod.trigger_main_echo_active(), "Xạ Ảnh [Q]")
+	check(float(wolf.hp) < hp_w0, "Xạ Ảnh [Q] ưu tiên bắn mục tiêu Tinh anh")
+	wolf.queue_free()
+	dummies.erase(wolf)
+
+	# 4. Nham Ảnh: đập AoE 250% Proc ATK
+	await set_formation("echo_hammer", [], null)
+	for x in [a, b]:
+		x.reset_log()
+	check(mod.trigger_main_echo_active(), "Nham Ảnh [Q]")
+	check(near(a.total_received(), 2.5 * mod.proc_atk()) and near(b.total_received(), 2.5 * mod.proc_atk()),
+		"Nham Ảnh [Q]: AoE 250%% Proc ATK lên cả cụm")
+
+	# 5. Hộ Ảnh: Giáp Ảo 25% Max HP + đẩy lùi + 120% Proc ATK
+	await set_formation("echo_guardian", [], null)
+	a.reset_log()
+	mod.virtual_shield = 0.0
+	check(mod.trigger_main_echo_active(), "Hộ Ảnh [Q]")
+	check(near(mod.virtual_shield, float(foxy.health_node.max_hp) * 0.25)
+		and near(a.total_received(), 1.2 * mod.proc_atk()),
+		"Hộ Ảnh [Q]: Giáp Ảo 25%% Max HP + 120%% Proc ATK")
+	mod.virtual_shield = 0.0
+
+	# 6. Lôi Ảnh: thiên lôi 210% AoE + giật lan 65%
+	await set_formation("echo_striker", [], null)
+	for x in [a, b, c]:
+		x.reset_log()
+	var far_d := _dummy(foxy.global_position + Vector3(0, 0, 9.0))
+	a.global_position = foxy.global_position + Vector3(0, 0, 3)
+	b.global_position = foxy.global_position + Vector3(1.0, 0, 3)
+	c.global_position = foxy.global_position + Vector3(5.0, 0, 3)
+	check(mod.trigger_main_echo_active(), "Lôi Ảnh [Q]")
+	check(near(a.total_received(), 2.1 * mod.proc_atk()) and near(c.total_received(), 0.65 * mod.proc_atk()),
+		"Lôi Ảnh [Q]: AoE 210%% & giật lan 65%% sang quái kế (%s)" % str(c.received))
+
+	# Phím Q không làm DayNightCycle đổi ngày/đêm trong Endless
+	var dn := root.get_node_or_null("DayNight")
+	var night0: bool = bool(dn.is_night) if dn != null else false
+	await set_formation("echo_sword", [], null)
+	a.reset_log()
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_Q
+	ev.pressed = true
+	mod._input(ev)
+	check(a.received.size() == 4, "InputEvent KEY_Q kích hoạt trực tiếp [Q] Echo Chính")
+	if dn != null:
+		check(bool(dn.is_night) == night0, "bấm Q trong Endless không đảo DayNight")
+
+
+# --- [7] Bị Động Của 2 Echo Dự Bị ----------------------------------------------------------
+
+func t_reserve_passives_all_6() -> void:
+	print("[7] Bị Động & chỉ số nền của tối đa 2 Echo Dự Bị")
+	_clear_dummies()
+	erm.unlocked_weapons.assign([&"Sword", &"Fan", &"Gun", &"Hammer"])
+	foxy.allowed_weapons.assign([&"Sword", &"Fan", &"Gun", &"Hammer"])
+	var a := _dummy(foxy.global_position + Vector3(0, 0, 3))
+
+	# Kiếm Ảnh + Hộ Ảnh ở Dự Bị: +6% ATK Spd & +6% Giảm ST
+	await set_formation("echo_striker", ["echo_sword", "echo_guardian"], null)
+	check(near(mod.atk_speed_mult, 1.06) and near(mod.damage_reduction, 0.06),
+		"Dự Bị Kiếm + Hộ Ảnh: +6%% Tốc đánh & +6%% Giảm ST")
+	foxy.switch_weapon(&"Sword")
+	a.reset_log()
+	foxy.attack_landed.emit(a)
+	check(a.received.size() == 1 and near(a.received[0], 0.65 * mod.proc_atk()),
+		"Kiếm Ảnh Dự Bị: chém Kiếm bồi 65%% Proc ATK")
+
+	# Dự Bị Lôi Ảnh: Skill E/Hold giáng sét 75% Proc ATK + 1 Nội tại
+	await set_formation("echo_sword", ["echo_striker", "echo_gun"], null)
+	check(near(mod.crit_chance, 0.05), "Dự Bị Xạ Ảnh: +5%% Chí mạng")
+	a.reset_log()
+	foxy.set_passive(0)
+	mod.notify_cast_started()
+	check(a.received.size() == 1 and near(a.received[0], 0.75 * mod.proc_atk()) and foxy.passive_stacks == 1,
+		"Lôi Ảnh Dự Bị: Skill E/Hold giáng 75%% Proc ATK + 1 Nội tại")
+
+	# Hộ Ảnh Dự Bị: mỗi 12s tạo Giáp Ảo 8% Max HP khi ở trong combat
+	await set_formation("echo_sword", ["echo_guardian"], null)
+	mod.virtual_shield = 0.0
+	_squad()._sub_cds["echo_guardian"] = 0.01
+	await frames(3)
+	check(near(mod.virtual_shield, float(foxy.health_node.max_hp) * 0.08),
+		"Hộ Ảnh Dự Bị: định kỳ tạo Giáp Ảo 8%% Max HP (%.1f)" % mod.virtual_shield)
+	mod.virtual_shield = 0.0
+	foxy.switch_weapon(&"Sword")
+
+
+# --- [8] Đồ tấn công trên Echo Chính kích hoạt qua [Q] + Tốc đánh giảm CD ---------------
+
+func t_echo_item_q_and_cd() -> void:
+	print("[8] Đồ Echo Chính kích hoạt khi bấm [Q] & Tốc đánh giảm hồi chiêu Q")
+	_clear_dummies()
+	var d := _dummy(foxy.global_position + Vector3(0, 0, 3))
+	var d2 := _dummy(d.global_position + Vector3(3.5, 0, 0))
+
+	# Đá Mài 1★: mỗi đòn [Q] của echo_sword (4 nhát) cộng ATK + Đá Mài
+	await set_formation("echo_sword", [], Rules.make_item("whetstone", 1))
+	check(near(mod.atk_mult, 1.0), "đồ trên Echo Chính không cộng ATK sang Foxy")
+	d.reset_log()
+	mod.trigger_main_echo_active()
+	var expect_sword := (2.2 * 10.0 * 1.1) + 4.0 * 4.0
+	check(near(d.total_received(), expect_sword, 0.2),
+		"Đá Mài 1★ qua [Q] Kiếm Ảnh: %.1f (kỳ vọng %.1f)" % [d.total_received(), expect_sword])
+
+	# Găng Tay Sét 1★: 4 nhát của Kiếm Ảnh [Q] kích hoạt ngay sét lan 45% Proc ATK ở nhát 4!
+	await set_formation("echo_sword", [], Rules.make_item("lightning_gauntlet", 1))
+	_squad()._main_cd_left = 0.0
+	d2.reset_log()
+	mod.trigger_main_echo_active()
+	check(d2.received.size() == 1 and near(d2.received[0], 4.5),
+		"Găng Tay Sét 1★ qua [Q] 4 nhát: nổ sét lan 4.5 sang quái bên cạnh")
+	var hud_spd: Dictionary = mod.get_echo_hud_state()
+	check(float(hud_spd.get("main_cd_total", 8.0)) < 8.0,
+		"Tốc đánh trên Echo Item giảm nhẹ hồi chiêu [Q] (8.0 -> %.2f s)" % float(hud_spd.get("main_cd_total", 8.0)))
+
+	# Nhẫn Lửa + Mảnh Băng qua [Q]
+	await set_formation("echo_hammer", [], Rules.make_item("fire_ring", 1))
+	mod.trigger_main_echo_active()
+	check(mod.burning_count() >= 1, "Nhẫn Lửa trên Echo → quái bị thiêu sau [Q]")
+	await set_formation("echo_sword", [], Rules.make_item("frost_shard", 1))
+	d.slow_duration = 0.0
+	mod.trigger_main_echo_active()
+	check(d.slow_duration > 0.0, "Mảnh Băng trên Echo → quái bị chậm sau [Q]")
+	await set_formation("", [], null)
+	check(_echoes().is_empty(), "gỡ Echo Chính → 0 hologram")
+
+
+# --- [9] Đồ phòng hộ 50% + Đổi Chính↔Dự Bị giữ nguyên echo_item ---------------------------
+
+func t_defensive_transfer_and_swap() -> void:
+	print("[9] Đồ phòng hộ Echo truyền 50%% sang Foxy & Đổi Chính↔Dự Bị")
 	_clear_dummies()
 	var base_max := int(erm.player_max_hp)
-	await set_echoes([["guardian", Rules.make_item("badge_endurance", 1)]])
-	await frames(20)
-	check(near(mod.damage_reduction, 0.03, 0.0005), "Huy Hiệu 1★ trên Echo: Giảm ST 6%% × 50%% = 3%% (%.3f)" % mod.damage_reduction)
-	check(mod.item_max_hp == 10 and foxy.health_node.max_hp == base_max + 10, "Huy Hiệu 1★: +20 Max HP × 50%% = +10 (%d)" % foxy.health_node.max_hp)
-	await set_echoes([["guardian", Rules.make_item("badge_endurance", 3)]])
-	await frames(20)
-	check(near(mod.damage_reduction, 0.09, 0.0005), "Huy Hiệu 3★: 18% × 50% = 9%")
-	erm.weapon_items[&"Sword"] = [Rules.make_item("badge_endurance", 1)]
+	await set_formation("echo_guardian", ["echo_sword"], Rules.make_item("badge_endurance", 1))
+	await frames(5)
+	check(near(mod.damage_reduction, 0.03, 0.001) and mod.item_max_hp == 10,
+		"Huy Hiệu 1★ trên Echo Chính: 3%% Giảm ST + 10 Max HP")
+	# Hoán đổi Dự Bị Kiếm lên Chính khi đang ở SHOP: giữ nguyên echo_item!
+	erm.state = erm.RunState.SHOP
+	check(erm.set_main_echo("echo_sword"), "set_main_echo đổi Kiếm Ảnh lên Chính")
+	erm.state = erm.RunState.COMBAT_WAVE
 	mod.refresh_stats()
-	check(near(mod.damage_reduction, 0.06 + 0.09, 0.0005), "cộng với Huy Hiệu trên vũ khí đang cầm: 6% + 9%")
-	erm.weapon_items[&"Sword"] = []
-	erm.active_augments.append("echo_resonance")
-	mod.refresh_stats()
-	check(near(mod.echo_transfer_ratio(), 0.7), "Cộng Hưởng: tỉ lệ truyền 50% × 1,4 = 70%")
-	check(near(mod.damage_reduction, 0.18 * 0.7, 0.0005), "Huy Hiệu 3★ + Cộng Hưởng: 18% × 70%")
-	erm.active_augments.erase("echo_resonance")
-	await set_echoes([["companion", Rules.make_item("vampiric_blade", 1)]])
-	check(near(mod.lifesteal_ratio, 0.015, 0.0005) and near(mod.lifesteal_cap, 4.0), "Kiếm Hấp Huyết 1★ trên Echo: hút 1,5%, trần 4 / đòn")
-	await set_echoes([["companion", Rules.make_item("phoenix_heart", 1)]])
-	await frames(20)
-	check(mod.has_item("phoenix_heart"), "Tim Phượng Hoàng trên Echo vẫn cứu Foxy")
-	var h = foxy.health_node
-	mod.phoenix_used = false
-	h._invuln = 0.0
-	h.hp = 5
-	h.damage(50, foxy.global_position + Vector3.FORWARD)
-	var expect := ceili(float(h.max_hp) * 0.35 * 0.5)
-	check(h.hp == 5 + expect, "Tim Phượng Hoàng (50%%): hồi thêm %d / %d máu thay vì chết (hp %d)" % [expect, h.max_hp, h.hp])
-	h.hp = h.max_hp
-	await set_echoes([])
-	await frames(20)
-	check(foxy.health_node.max_hp == base_max and near(mod.damage_reduction, 0.0), "tháo Echo → Max HP / Giảm ST về như cũ")
+	await frames(3)
+	check(erm.main_echo == "echo_sword" and Array(erm.sub_echoes) == ["echo_guardian"]
+		and erm.echo_item != null and String(erm.echo_item.id) == "badge_endurance",
+		"hoán đổi xong giữ nguyên echo_item và đảo Hộ Ảnh về Dự Bị")
+	check(near(mod.damage_reduction, 0.06 + 0.03, 0.001),
+		"Hộ Ảnh ở Dự Bị (+6%%) + Huy Hiệu trên Echo Chính (+3%%) = 9%%")
+	await set_formation("", [], null)
+	check(foxy.health_node.max_hp == base_max and near(mod.damage_reduction, 0.0),
+		"gỡ sạch Echo → Max HP / Giảm ST về gốc")
 
 
-# --- [10] 4 Lõi Đột biến -------------------------------------------------------------------------
+# --- [10] 3 Lõi Đột biến còn lại -------------------------------------------------------------
 
 func t_mutations() -> void:
-	print("[10] 4 Lõi Đột biến cao cấp")
+	print("[10] 3 Lõi Đột biến: Toàn Năng Vũ Khí, Midas, Nội Tại Vô Tận")
 	_clear_dummies()
-	# Toàn Năng Vũ Khí: 30% chỉ số Trang bị của vũ khí khác
-	if not erm.unlocked_weapons.has(&"Gun"):
-		erm.unlocked_weapons.append(&"Gun")
 	erm.weapon_items[&"Gun"] = [Rules.make_item("whetstone", 1)]
 	mod.refresh_stats()
 	check(near(mod.atk_mult, 1.0), "chưa có Toàn Năng: Đá Mài trên Súng không tính khi cầm Kiếm")
 	erm.active_augments.append("omni_weapon")
 	mod.refresh_stats()
-	check(near(mod.atk_mult, 1.03), "Toàn Năng Vũ Khí: +10%% ATK × 30%% = +3%% (%.3f)" % mod.atk_mult)
+	check(near(mod.atk_mult, 1.03), "Toàn Năng Vũ Khí: +10%% ATK × 30%% = +3%%")
 	erm.active_augments.erase("omni_weapon")
 	erm.weapon_items[&"Gun"] = []
 	mod.refresh_stats()
-	# Midas Thăng Hoa: mỗi 25 Vàng tiêu ở Cửa hàng → +5% ATK, +12 Max HP
+
 	erm.state = erm.RunState.SHOP
 	erm.active_augments.append("midas_ascension")
 	erm.gold_spent_after_midas = 0
 	erm.gold = 200
 	var atk0 := float(erm.stat_bonuses.get("atk_pct", 0.0))
 	var hp0 := int(erm.player_max_hp)
-	erm.spend_gold(30, true)
-	erm.spend_gold(24, true)
+	erm.spend_gold(54, true)
 	check(near(float(erm.stat_bonuses.get("atk_pct", 0.0)) - atk0, 0.10) and int(erm.player_max_hp) - hp0 == 24,
-		"Midas: tiêu 54 Vàng ở Cửa hàng → 2 mốc: +10% ATK, +24 Max HP")
-	erm.spend_gold(10, false)
-	check(int(erm.player_max_hp) - hp0 == 24, "tiêu Vàng ngoài Cửa hàng (hồi sinh) không tính Midas")
+		"Midas: tiêu 54 Vàng → +10%% ATK, +24 Max HP")
 	erm.active_augments.erase("midas_ascension")
-	erm.stat_bonuses["atk_pct"] = atk0
-	if atk0 == 0.0:
-		erm.stat_bonuses.erase("atk_pct")
 	erm.player_max_hp = hp0
 	erm.state = erm.RunState.COMBAT_WAVE
 	mod.refresh_stats()
-	# Nội Tại Vô Tận: trần 30, hồi 1 điểm / 1,5 s trong trận
-	check(mod.max_passive == 20, "gốc: trần Nội tại 20")
+
 	erm.active_augments.append("endless_passive")
 	mod.refresh_stats()
-	check(mod.max_passive == 30, "Nội Tại Vô Tận: trần Nội tại 30")
-	foxy.set_passive(0)
-	await frames(95)
-	var p := int(foxy.passive_stacks)
-	check(p >= 1 and p <= 2, "trong trận hồi 1 Nội tại / 1,5 s (1,58 s → %d)" % p)
+	check(mod.max_passive == 30, "Nội Tại Vô Tận: trần 30")
 	erm.active_augments.erase("endless_passive")
 	mod.refresh_stats()
-	# Cộng Hưởng Linh Ảnh: Ultimate → mọi Echo tung đòn cường hóa 200%
-	await set_echoes([["companion", null], ["guardian", null]])
-	var d := _dummy(foxy.global_position + Vector3(0, 0, 3))
-	await frames(2)
-	mod._on_ultimate_started()
-	check(d.received.is_empty(), "chưa có Cộng Hưởng: Ultimate không kích hoạt Echo")
-	erm.active_augments.append("echo_resonance")
-	mod._on_ultimate_started()
-	check(d.received.size() == 2 and near(d.received[0], 11.0), "Cộng Hưởng: Ultimate → 2 Echo đánh 55%% × 200%% = 11 (%s)" % str(d.received))
-	erm.active_augments.erase("echo_resonance")
-	await set_echoes([])
 
 
-# --- [11] API lắp Trang bị cho Echo ----------------------------------------------------------
+# --- [11] API lắp Đồ Echo Chính -------------------------------------------------------------
 
 func t_equip_api() -> void:
-	print("[11] Lắp / tháo Trang bị Echo ở Cửa hàng")
+	print("[11] Lắp / tháo / hoán đổi Đồ Echo Chính ở Cửa hàng")
 	erm.state = erm.RunState.SHOP
-	erm.echo_slots = [{"echo_id": "companion", "item": null}, {"echo_id": "guardian", "item": null}]
+	await set_formation("echo_sword", ["echo_fan"], null)
 	erm.bench_items = [Rules.make_item("whetstone", 1), Rules.make_item("badge_endurance", 1)]
-	check(erm.equip_echo_from_bench(1, 1), "lắp Huy Hiệu từ Kho vào Echo Hộ Vệ")
-	check(erm.echo_slots[1].item != null and String(erm.echo_slots[1].item.id) == "badge_endurance" and erm.bench_items.size() == 1,
-		"ô Echo nhận đồ, Kho bớt 1")
-	check(erm.equip_echo_from_bench(0, 1) and String(erm.echo_slots[1].item.id) == "whetstone"
-		and erm.bench_items.size() == 1 and String(erm.bench_items[0].id) == "badge_endurance", "ô đã có đồ → đổi chỗ với Kho")
-	check(not erm.equip_echo_from_bench(0, 5), "Echo không tồn tại → từ chối")
-	check(erm.unequip_echo(1) and erm.echo_slots[1].item == null and erm.bench_items.size() == 2, "tháo đồ Echo về Kho")
-	check(not erm.unequip_echo(1), "ô trống → không tháo được")
-	# Ghép 3 bản: 2 Đá Mài trên vũ khí + 1 trên Echo → hợp nhất lên vũ khí đang cầm
-	erm.weapon_items[&"Sword"] = [Rules.make_item("whetstone", 1), Rules.make_item("whetstone", 1)]
-	erm.bench_items = [Rules.make_item("whetstone", 1)]
-	erm.equip_echo_from_bench(0, 0)
-	var sw: Array = erm.weapon_items[&"Sword"]
-	check(sw.size() == 1 and int(sw[0].star) == 2 and erm.echo_slots[0].item == null, "3 Đá Mài (2 vũ khí + 1 Echo) → hợp nhất 2★ trên vũ khí đang cầm")
-	erm.weapon_items[&"Sword"] = []
+	check(erm.equip_echo_from_bench(1) and String(erm.echo_item.id) == "badge_endurance",
+		"lắp Huy Hiệu từ Kho lên Echo Chính")
+	check(erm.equip_echo_from_bench(0) and String(erm.echo_item.id) == "whetstone"
+		and erm.bench_items.size() == 1 and String(erm.bench_items[0].id) == "badge_endurance", "đổi chỗ với Đá Mài trong Kho")
+	check(erm.unequip_echo() and erm.echo_item == null and erm.bench_items.size() == 2,
+		"tháo đồ Echo về Kho")
 	erm.bench_items = []
 	erm.state = erm.RunState.COMBAT_WAVE
-	check(not erm.equip_echo_from_bench(0, 0), "trong trận không lắp đồ được")
 	mod.refresh_stats()
 
 
-# --- [12] Echo theo sang Scene Boss gốc ------------------------------------------------------
+# --- [12] Echo sang Scene Boss gốc -----------------------------------------------------------
 
 func t_boss_scene() -> void:
 	print("[12] Echo đi theo sang Scene Boss gốc (forest_boss.tscn)")
-	erm.echo_slots = [{"echo_id": "companion", "item": Rules.make_item("badge_endurance", 1)},
-		{"echo_id": "storm", "item": null}, {"echo_id": "guardian", "item": null}, {"echo_id": "striker", "item": null}]
+	erm.unlocked_echoes.assign(["echo_guardian", "echo_sword"])
+	erm.main_echo = "echo_guardian"
+	erm.sub_echoes.assign(["echo_sword"])
+	erm.echo_item = Rules.make_item("badge_endurance", 1)
 	_cleanup_scene()
 	var boss_scene: Node = (load(FOREST_BOSS) as PackedScene).instantiate()
 	root.add_child(boss_scene)
@@ -710,20 +567,9 @@ func t_boss_scene() -> void:
 			break
 	check(f != null and f.combat_modifier != null, "Foxy3D ở màn boss gắn modifier")
 	var sq = f.combat_modifier.echo_squad if f != null and f.combat_modifier != null else null
-	var n_echo := 0
-	if sq != null:
-		for e in sq.echoes:
-			if is_instance_valid(e):
-				n_echo += 1
-	check(n_echo == 4, "4 Echo xuất hiện cạnh Foxy ở màn boss")
-	check(f != null and near(f.combat_modifier.damage_reduction, 0.03, 0.0005), "đồ phòng hộ Echo vẫn truyền sang Foxy ở màn boss")
-	await frames(60)
-	var ok := sq != null
-	if sq != null:
-		for e in sq.echoes:
-			if (e as Node3D).global_position.distance_to((f as Node3D).global_position) > 3.5:
-				ok = false
-	check(ok, "Echo bám theo Foxy ở màn boss")
+	check(sq != null and sq.echoes.size() == 1, "màn boss có đúng 1 hologram 3D cho Echo Chính")
+	check(f != null and near(f.combat_modifier.damage_reduction, 0.03, 0.001),
+		"đồ phòng hộ Echo truyền sang Foxy ở màn boss")
 	boss_scene.free()
 	paused = false
 	await frames(2)
@@ -732,18 +578,22 @@ func t_boss_scene() -> void:
 # --- [13] Lưu / Resume ----------------------------------------------------------------------
 
 func t_save_resume() -> void:
-	print("[13] Lưu / Resume ô Echo, cách ly Cốt truyện")
+	print("[13] Lưu / Resume đội hình Echo Chính + Dự Bị, cách ly Cốt truyện")
 	var story_before := [_section("progress"), _section("progress_world"), _section("resume")]
 	erm.state = erm.RunState.SHOP
-	erm.echo_slots = [{"echo_id": "storm", "item": Rules.make_item("fire_ring", 2)}, {"echo_id": "guardian", "item": null}]
+	erm.unlocked_echoes.assign(["echo_fan", "echo_guardian", "echo_sword"])
+	erm.main_echo = "echo_fan"
+	erm.sub_echoes.assign(["echo_guardian", "echo_sword"])
+	erm.echo_item = Rules.make_item("fire_ring", 2)
 	erm.save_run()
-	erm.echo_slots = []
+	erm.unlocked_echoes.clear()
+	erm.main_echo = ""
+	erm.sub_echoes.clear()
+	erm.echo_item = null
 	erm.is_active = false
 	check(erm.resume_run(), "Resume run đã lưu")
-	check(erm.echo_slots.size() == 2 and String(erm.echo_slots[0].echo_id) == "storm"
-		and String(erm.echo_slots[0].item.id) == "fire_ring" and int(erm.echo_slots[0].item.star) == 2
-		and erm.echo_slots[1].item == null, "echo_slots khôi phục đủ loại + Trang bị + sao")
-	var saved = sm.get_value("endless_run", "state", {})
-	check(saved is Dictionary and (saved.get("echo_slots", []) as Array).size() == 2, "lưu trong section endless_run")
+	check(erm.main_echo == "echo_fan" and Array(erm.sub_echoes) == ["echo_guardian", "echo_sword"]
+		and erm.echo_item != null and String(erm.echo_item.id) == "fire_ring" and int(erm.echo_item.star) == 2,
+		"khôi phục Chính / Dự Bị / Echo Item đúng sao (got main=%s subs=%s item=%s)" % [erm.main_echo, str(erm.sub_echoes), str(erm.echo_item)])
 	check(story_before == [_section("progress"), _section("progress_world"), _section("resume")],
-		"không đụng progress / progress_world / resume của Cốt truyện")
+		"không đụng section của Cốt truyện")

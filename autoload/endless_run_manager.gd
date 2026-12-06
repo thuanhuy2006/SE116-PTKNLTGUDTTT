@@ -231,9 +231,9 @@ func end_run() -> Dictionary:
 		"win_streak": win_streak, "best_win_streak": best_win_streak,
 		"gold": gold, "total_gold_earned": total_gold_earned, "total_gold_spent": total_gold_spent,
 		"unlocked_weapons": _names_to_strings(unlocked_weapons), "weapon_talents": _talents_to_save(),
-		"weapon_items": _weapon_items_to_save(), "augments": active_augments.duplicate(),
-		"unlocked_echoes": Array(unlocked_echoes), "main_echo": main_echo,
-		"sub_echoes": Array(sub_echoes),
+		"weapon_items": _weapon_items_to_save(), "augments": _copy_untyped(active_augments),
+		"unlocked_echoes": _copy_untyped(unlocked_echoes), "main_echo": main_echo,
+		"sub_echoes": _copy_untyped(sub_echoes),
 		"echo_item": echo_item.duplicate(true) if echo_item is Dictionary else null,
 		"revives_used": revives_used,
 		"new_record": new_record,
@@ -987,10 +987,10 @@ func to_save_dict() -> Dictionary:
 		"weapon_talents": _talents_to_save(),
 		"weapon_items": _weapon_items_to_save(),
 		"bench_items": bench_items.duplicate(true),
-		"active_augments": Array(active_augments),
-		"unlocked_echoes": Array(unlocked_echoes),
+		"active_augments": _copy_untyped(active_augments),
+		"unlocked_echoes": _copy_untyped(unlocked_echoes),
 		"main_echo": main_echo,
-		"sub_echoes": Array(sub_echoes),
+		"sub_echoes": _copy_untyped(sub_echoes),
 		"echo_item": echo_item.duplicate(true) if echo_item is Dictionary else null,
 		"player_hp": player_hp,
 		"player_max_hp": player_max_hp,
@@ -1002,11 +1002,18 @@ func to_save_dict() -> Dictionary:
 		"total_gold_earned": total_gold_earned,
 		"total_gold_spent": total_gold_spent,
 		"weapon_choices": _names_to_strings(weapon_choices),
-		"augment_choices": Array(augment_choices),
-		"augment_rerolls_used": Array(augment_rerolls_used),
-		"echo_choices": Array(echo_choices),
-		"echo_rerolls_used": Array(echo_rerolls_used),
+		"augment_choices": _copy_untyped(augment_choices),
+		"augment_rerolls_used": _copy_untyped(augment_rerolls_used),
+		"echo_choices": _copy_untyped(echo_choices),
+		"echo_rerolls_used": _copy_untyped(echo_rerolls_used),
 	}
+
+
+func _copy_untyped(src: Array) -> Array:
+	var out: Array = []
+	for v in src:
+		out.append(v)
+	return out
 
 
 func from_save_dict(d: Dictionary) -> bool:
