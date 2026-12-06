@@ -2,14 +2,14 @@ class_name CrystalReflectorPillar
 extends StaticBody3D
 
 ## Trụ Pha Lê Phản Xạ Tia Sáng (Crystal Reflection Cave Puzzle):
-## - Dùng Búa đập vào bệ xoay để xoay trụ pha lê thêm `step_angle_deg` (mặc định 45°).
+## - Dùng Búa đập vào bệ xoay để xoay trụ pha lê thêm `step_angle_deg` (mặc định 90° – trụ chỉ quay Bắc / Tây / Nam / Đông).
 ## - Nếu `is_emitter = true`: Tự hứng tia sáng chiếu qua khe trần hang (kèm ống tia sáng vàng) và phóng tia sáng lam tím về phía trước.
 ## - Nếu `is_emitter = false`: Chỉ phóng tia phản xạ khi nhận được tia chiếu tới từ trụ pha lê khác.
 ## - Không phụ thuộc DayNight.
 
 @export var is_emitter: bool = false
 @export var beam_angle_deg: float = 0.0
-@export var step_angle_deg: float = 45.0
+@export var step_angle_deg: float = 90.0
 @export var max_length: float = 40.0
 @export var beam_height: float = 1.95
 @export var require_hammer: bool = true

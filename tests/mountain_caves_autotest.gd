@@ -622,6 +622,17 @@ func _run() -> void:
 	var s3_chest := c2.get_node_or_null("Chest_Secret03") as StaticBody3D if c2 else null
 	check(cp2 != null and c2_main != null and p1 != null and p2 != null and p3 != null and rec != null and vgate != null and c2_lift != null and tunnel_wall != null and c2_elite != null and s3_seal != null and s3_chest != null,
 		"Cave 2 Hub Checkpoint, West Arena, 3-Pillar Crystal puzzle, ForgeLift, Elite & Secret03 exist")
+	# Mọi trụ pha lê chỉ quay 4 hướng Bắc / Tây / Nam / Đông: bước 90°, hướng đầu là bội số 90°
+	var cardinal_ok := true
+	var crystal_count := 0
+	for n in get_nodes_in_group("crystal_reflector"):
+		crystal_count += 1
+		var st := float(n.get("step_angle_deg"))
+		var ang := float(n.get("beam_angle_deg"))
+		if absf(st - 90.0) > 0.01 or absf(fposmod(ang, 90.0)) > 0.01:
+			cardinal_ok = false
+			print("  trụ chéo: %s step=%.1f angle=%.1f" % [n.name, st, ang])
+	check(crystal_count >= 5 and cardinal_ok, "All %d crystal pillars rotate only N/W/S/E (step 90°, start on a cardinal)" % crystal_count)
 	if cp2 != null and p1 != null:
 		var cp2_3d := cp2 as Node3D
 		var cp2_respawn: Vector3 = cp2.call("get_respawn_position")
@@ -671,7 +682,7 @@ func _run() -> void:
 	check(foxy.global_position.x >= -10.5, "Cave 2 ChasmBarrier_CrystalMid blocks jump/walk across 14m river (x=%.2f)" % foxy.global_position.x)
 	if p1 != null and p2 != null and p3 != null and rec != null and vgate != null and c2_lift != null:
 		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
-		# P1: 0 -> 90 (2 steps of 45 -> 90); P2: 270 -> 360 (2 steps); P3: 180 -> 270 (2 steps)
+		# Mỗi nhát 90°: P1 270 -> 0 -> 90; P2 180 -> 270 -> 0; P3 90 -> 180 -> 270
 		for _i in 2:
 			p1.on_tail_hit(foxy.global_position, false)
 		for _i in 2:

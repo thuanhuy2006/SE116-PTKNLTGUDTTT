@@ -881,24 +881,24 @@ func _build_gameplay_and_decor() -> void:
 	p1.name = "CrystalReflectorPillar_1"
 	p1.position = _p(6.5, -51.5)
 	p1.set("is_emitter", true)
-	p1.set("beam_angle_deg", 0.0) # hướng Bắc bị mũi đá (z=-57.5) chắn; cần 2 nhát Búa xoay về 90.0 (hướng Tây)
-	p1.set("step_angle_deg", 45.0)
+	p1.set("beam_angle_deg", 270.0) # Đông → (1 nhát) Bắc, bị mũi đá (z=-57.5) chắn → (2 nhát) 90.0 Tây
+	p1.set("step_angle_deg", 90.0)
 	_add(c2, p1)
 
 	var p2 := CRYSTAL_REFLECTOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	p2.name = "CrystalReflectorPillar_2"
 	p2.position = _p(-21.5, -51.5)
 	p2.set("is_emitter", false)
-	p2.set("beam_angle_deg", 270.0) # cần 2 nhát Búa xoay về 0.0 (hướng Bắc)
-	p2.set("step_angle_deg", 45.0)
+	p2.set("beam_angle_deg", 180.0) # Nam → Đông → (2 nhát) 0.0 Bắc
+	p2.set("step_angle_deg", 90.0)
 	_add(c2, p2)
 
 	var p3 := CRYSTAL_REFLECTOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	p3.name = "CrystalReflectorPillar_3"
 	p3.position = _p(-21.5, -68.5)
 	p3.set("is_emitter", false)
-	p3.set("beam_angle_deg", 180.0) # cần 2 nhát Búa xoay về 270.0 (hướng Đông)
-	p3.set("step_angle_deg", 45.0)
+	p3.set("beam_angle_deg", 90.0) # Tây → Nam → (2 nhát) 270.0 Đông
+	p3.set("step_angle_deg", 90.0)
 	_add(c2, p3)
 
 	var crystal_rec := CRYSTAL_RECEIVER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
@@ -969,22 +969,22 @@ func _build_gameplay_and_decor() -> void:
 	_enemy(res_guards, E_ARMORED, _p(32.0, -75.0, 0.05), -PI * 0.25, true)
 	_enemy(res_guards, E_RANGED_A, _p(39.0, -81.0, 0.05), -PI * 0.75, true)
 
-	# Lõi Cộng Hưởng: 2 trụ pha lê – emitter (180° Nam) cần 2 nhát Búa -> 270° (Đông); reflector (90° Tây) 2 nhát -> 180° (Nam) vào Bệ Thu
+	# Lõi Cộng Hưởng: 2 trụ pha lê, mỗi nhát Búa xoay 90° (chỉ Bắc / Tây / Nam / Đông) – emitter (90° Tây) 2 nhát -> 270° (Đông); reflector (0° Bắc) 2 nhát -> 180° (Nam) vào Bệ Thu
 	_hint_stone(c2, "Hint_CoreBeam", _p(27.0, -73.0),
 		"Lõi Cộng Hưởng: Đập Búa xoay trụ phát và trụ phản chiếu, dẫn tia sáng vào Bệ Thu để mở cổng ra!")
 	var core_emit := CRYSTAL_REFLECTOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	core_emit.name = "CoreBeamEmitter"
 	core_emit.position = _p(30.5, -82.0, 0.10)
 	core_emit.set("is_emitter", true)
-	core_emit.set("beam_angle_deg", 180.0)
-	core_emit.set("step_angle_deg", 45.0)
+	core_emit.set("beam_angle_deg", 90.0)
+	core_emit.set("step_angle_deg", 90.0)
 	_add(c2, core_emit)
 	var core_refl := CRYSTAL_REFLECTOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	core_refl.name = "CoreBeamReflector"
 	core_refl.position = _p(39.5, -82.0, 0.10)
 	core_refl.set("is_emitter", false)
-	core_refl.set("beam_angle_deg", 90.0)
-	core_refl.set("step_angle_deg", 45.0)
+	core_refl.set("beam_angle_deg", 0.0)
+	core_refl.set("step_angle_deg", 90.0)
 	_add(c2, core_refl)
 	var core_recv := CRYSTAL_RECEIVER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 	core_recv.name = "CoreBeamReceiver"
