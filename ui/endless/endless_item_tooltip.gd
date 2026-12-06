@@ -205,7 +205,7 @@ func show_item(
 			Color("#6BE5FF")
 		))
 
-	# 5. Chân thẻ: Gợi ý gộp sao / thao tác nhanh
+	# 5. Chân thẻ: Gợi ý gộp sao khi xem trong Shop
 	var foot_txt := ""
 	var foot_col := UITheme.COLOR_TEXT_MUTED
 	if from_shop:
@@ -218,9 +218,6 @@ func show_item(
 			foot_col = UITheme.COLOR_GOLD
 		else:
 			foot_txt = "Gộp 3×1★ → 2★ (×1,8) → 3★ (×3,0)"
-	else:
-		if bool(options.get("editable", true)):
-			foot_txt = "Kéo xuống Shop hoặc Chuột phải để bán (+%dG)" % gold_val
 	if foot_txt != "":
 		_vbox.add_child(_make_divider(Color(0.35, 0.45, 0.50, 0.35)))
 		_vbox.add_child(_make_plain_label(foot_txt, 11, foot_col, from_shop and int(options.get("own_count", 0)) >= 2))
