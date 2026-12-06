@@ -14,6 +14,9 @@ var direction: Vector3 = Vector3.BACK
 var speed: float = 42.0
 var damage: float = 10.0
 var max_distance: float = 30.0
+## Bay 3D tới mục tiêu trên cao (Foxy3D.spawn_gun_bullet đặt khi nhắm group "gun_air_target"): dò trúng quanh chính viên
+## đạn thay vì cột đứng theo độ cao Foxy
+var aim_3d: bool = false
 var hit_radius: float = 0.58
 ## Cột trúng đạn theo độ cao (so với chân Foxy): quái thấp hơn tới `HIT_COLUMN_DOWN` m / cao hơn tới `HIT_COLUMN_UP` m
 const HIT_COLUMN_DOWN := 2.0
@@ -221,6 +224,8 @@ func _orient_visuals() -> void:
 	var flat_dir := Vector3(direction.x, 0.0, direction.z)
 	if flat_dir.length_squared() > 0.0001:
 		_visual_root.rotation.y = atan2(flat_dir.x, flat_dir.z)
+	if aim_3d:
+		_visual_root.rotation.x = -asin(clampf(direction.normalized().y, -1.0, 1.0))
 
 
 func _Despawn() -> void:
@@ -297,7 +302,7 @@ func _check_point_hit(sample_pos: Vector3) -> bool:
 		# Quét trên mặt phẳng ngang quanh vị trí viên đạn để không trượt quái cao/thấp
 		# Dò theo CỘT ĐỨNG quanh đường đạn: quái đứng thấp / cao hơn Foxy (ếch dưới nước khi Foxy trên cầu tàu, quái
 		# trên gò) vẫn trúng – trước đây khoảng cách 3D tới tâm cầu làm lệch > 0,9 m độ cao là trượt hẳn.
-		var search_pos := Vector3(sample_pos.x, caster.global_position.y + 0.75, sample_pos.z)
+		var search_pos := sample_pos if aim_3d else Vector3(sample_pos.x, caster.global_position.y + 0.75, sample_pos.z)
 		var enemies: Array = caster.call("find_enemies_in_sphere", search_pos, hit_radius + 0.35 + HIT_COLUMN_DOWN)
 		for enemy_variant in enemies:
 			var enemy := enemy_variant as Node3D
@@ -309,7 +314,7 @@ func _check_point_hit(sample_pos: Vector3) -> bool:
 			var horiz_dist := Vector2(enemy.global_position.x - sample_pos.x, enemy.global_position.z - sample_pos.z).length()
 			if horiz_dist > hit_radius + 0.55:
 				continue
-			var dy := enemy.global_position.y - caster.global_position.y
+			var dy := enemy.global_position.y - (sample_pos.y - 0.75 if aim_3d else caster.global_position.y)
 			if dy < -HIT_COLUMN_DOWN or dy > HIT_COLUMN_UP:
 				continue
 			var iid := enemy.get_instance_id()
@@ -452,7 +457,7 @@ func _explode_cannonball(pos: Vector3) -> void:
 	var center := Vector3(pos.x, pos.y, pos.z)
 
 	if caster != null and is_instance_valid(caster) and caster.has_method("find_enemies_in_sphere"):
-		var enemies: Array = caster.call("find_enemies_in_sphere", center, explosion_radius)
+		var enemies: Array = caster.call("find_enemies_in_sphere_skill" if caster.has_method("find_enemies_in_sphere_skill") else "find_enemies_in_sphere", center, explosion_radius)
 		for enemy_variant in enemies:
 			var enemy := enemy_variant as Node3D
 			if enemy == null or not is_instance_valid(enemy):

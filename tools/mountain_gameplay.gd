@@ -337,7 +337,7 @@ func _build_arenas_and_goal() -> void:
 	boss_portal.position = BUILDER.p_at(L.BOSS_PORTAL_POS.x, L.BOSS_PORTAL_POS.z)
 	boss_portal.rotation.y = -PI * 0.5
 	boss_portal.set_script(S_GOAL)
-	boss_portal.set("next_scene", "res://levels/forest/forest_boss.tscn")
+	boss_portal.set("next_scene", "res://levels/mountain/mountain_boss.tscn")
 	boss_portal.set("require_unlocked", true)
 	boss_portal.set("locked", true)
 	boss_portal.set("locked_hint", "Thanh tẩy Đấu Trường Đỉnh Núi để mở Cổng Boss!")

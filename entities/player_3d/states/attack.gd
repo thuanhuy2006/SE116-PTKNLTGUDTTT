@@ -374,6 +374,10 @@ func _enter_gun_attack() -> void:
 
 
 func _resolve_cannonball_landing_pos() -> Vector3:
+	# con trỏ trên thân Rồng Đỏ (màn boss Núi) → đại bác rơi đúng điểm đó trên thân (Foxy3D.spawn_gun_cannonball)
+	var body := foxy.get_mouse_body_aim()
+	if bool(body["valid"]):
+		return body["pos"]
 	var mouse_res := foxy.get_mouse_aim_world_position()
 	if bool(mouse_res.get("valid", false)):
 		return mouse_res["pos"]
@@ -610,6 +614,7 @@ func _update(delta: float) -> void:
 				foxy.trigger_screen_shake(0.09, 0.14, 42.0)
 				foxy.hammer_circle_strike(hammer_atk2_forward_offset, hammer_atk2_radius, hammer_atk2_push_force, true, Color(1.0, 0.44, 0.06), 0.6)
 				foxy.strike_objects()
+				foxy.hammer_ground_slam.emit(foxy.global_position + foxy.forward() * hammer_atk2_forward_offset, foxy.forward(), false)
 	else:
 		foxy.set_sword_active(active)
 		if active:
