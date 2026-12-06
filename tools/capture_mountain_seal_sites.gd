@@ -3,7 +3,8 @@ extends SceneTree
 ## Chụp ảnh kiểm tra 3 Ấn Ký ngoài trời (Ấn 1 + Mine1Gate, Ấn 2 sông dung nham, Ấn 3 + xưởng rèn đổ nát ForgeRuins)
 ## + Cổng Đại Lò Rèn (vách đóng / 1 đĩa sáng / mở) của Map Núi (CẦN renderer, không --headless):
 ##   godot --path . -s tools/capture_mountain_seal_sites.gd -- <thư mục ra> [caves]
-## Thêm đối số `caves` → chụp Lõi Nhiệt Đỉnh, nhánh Tây Mỏ Dung Nham, Lõi Cộng Hưởng, khe dung nham Xe Goòng trong mountain_caves.tscn.
+## Thêm đối số `caves` → chụp Lõi Nhiệt Đỉnh, nhánh Tây Mỏ Dung Nham, Lõi Cộng Hưởng, khe dung nham Xe Goòng, màn chắn
+## cầu bản lề Mỏ 1 trong mountain_caves.tscn. Đối số `bridges` → chỉ chụp màn chắn cột đổ Tầng 1 + cầu Secret02 ngoài trời.
 ## Mỗi khu đặt một Camera3D riêng ở `tâm + CAM_OFFSET` nhìn tâm – đúng góc camera game của Foxy3D (CameraPivot/Camera3D:
 ## lệch (0; 16,2; 12,9), chúc 50°, FOV 40) – Foxy đứng cạnh để so tỉ lệ, chờ vài khung rồi lưu PNG. Kèm ảnh `<khu>_top`
 ## nhìn gần thẳng từ trên xuống để đọc bố cục. Cổng Đại Lò Rèn chụp 3 trạng thái: vách đóng, 1 đĩa sáng
@@ -23,6 +24,7 @@ var foxy: Node3D
 var cam: Camera3D
 var out_dir := ""
 var caves_mode := false
+var bridges_mode := false
 var _saved_cleared: Array = []
 var _saved_resume: Variant = null
 
@@ -39,6 +41,7 @@ func _initialize() -> void:
 		_saved_resume = sm.call("get_value", "resume", "checkpoint", null)
 		sm.call("set_value", "resume", "checkpoint", null)
 	caves_mode = args.size() > 1 and args[1] == "caves"
+	bridges_mode = args.size() > 1 and args[1] == "bridges"
 	var packed := ResourceLoader.load(CAVES_PATH if caves_mode else SCENE_PATH) as PackedScene
 	if packed == null:
 		push_error("Không nạp được scene")
@@ -84,6 +87,8 @@ func _run() -> void:
 
 	if caves_mode:
 		await _run_caves()
+	elif bridges_mode:
+		await _run_bridges()
 	else:
 		await _run_region()
 	_restore_save()
@@ -130,6 +135,16 @@ func _run_region() -> void:
 	await _shot("forge_gate_open", fg + Vector3(0, 0, 1.85), gcam, fg + Vector3(0.0, 0.0, 9.0))
 
 
+## Màn chắn khe của cột đổ Tầng 1 và cầu bản lề Secret02 (ngoài trời).
+func _run_bridges() -> void:
+	var nw := _pos("MountainTopplePillar_NW")
+	await _shot("nw_pillar_curtain", nw + Vector3(0.0, 0.0, -4.0), CAM_OFFSET * 1.2, nw + Vector3(3.0, 0.0, 2.0))
+	var s2n := scene.get_node_or_null("Gameplay/SecretAreas/Secret02_HammerAndGunChasmTarget/Secret02_HingedRamp") as Node3D
+	if s2n != null:
+		var s2 := s2n.global_position
+		await _shot("secret02_curtain", s2, CAM_OFFSET * 1.2, s2 + Vector3(-3.0, 0.0, 3.0))
+
+
 func _run_caves() -> void:
 	var cave := scene.get_node_or_null("Gameplay/Cave3_MagmaMine") as Node3D
 	var core := Vector3(153.0, 9.0, -100.0)
@@ -146,7 +161,10 @@ func _run_caves() -> void:
 	await _shot("resonance_core", res, CAM_OFFSET * 1.3, res + Vector3(-4.0, 0.0, 4.0))
 	# Khe dung nham cắt ray Xe Goòng (cầu bản lề chưa hạ)
 	var rail := Vector3(190.0, 3.0, -86.0)
-	await _shot("rail_lava_trench", rail, CAM_OFFSET * 1.3, rail + Vector3(5.0, 0.0, 2.0))
+	await _shot("rail_lava_trench", rail, CAM_OFFSET * 1.3, rail + Vector3(8.0, 0.0, 2.0))
+	# Màn chắn cầu bản lề Mỏ 1 (suối)
+	var se1 := Vector3(-176.5, 3.0, -54.0)
+	await _shot("mine1_ramp_curtain", se1, CAM_OFFSET, se1 + Vector3(5.0, 0.0, 2.0))
 
 
 ## Đặt camera ở `center + offset` nhìn `center`, Foxy đứng ở `foxy_at` (rơi xuống đất), chờ rồi lưu PNG.

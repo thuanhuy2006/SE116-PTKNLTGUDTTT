@@ -261,9 +261,9 @@ func _build_fine() -> void:
 	_pinch_chokepoint_ns(155.0, -41.5, -37.5, 1.35, 6.5, 1)         # Cổ chai MagmaCave_CrackedBoulder
 	_fill_ground_rect(147.0, -57.5, 163.0, -42.5, 1, true)          # Khoang Khe Dung Nham Parkour
 	_fill_ground_rect(167.0, -69.5, 179.0, -62.5, 1, true)          # Hub <-> EastArena
-	_fill_ground_rect(192.5, -84.0, 198.5, -73.0, 1, true)          # EastArena <-> CartChamber (hoàn toàn trên bờ Đông)
-	_fill_ground_rect(192.0, -96.5, 202.0, -82.0, 1, true)          # Bờ Đông CartChamber
-	_fill_ground_rect(178.0, -96.5, 187.5, -82.0, 1, true)          # Bờ Tây CartChamber
+	_fill_ground_rect(195.5, -84.0, 201.5, -73.0, 1, true)          # EastArena <-> CartChamber (hoàn toàn trên bờ Đông)
+	_fill_ground_rect(194.0, -96.5, 202.0, -82.0, 1, true)          # Bờ Đông CartChamber
+	_fill_ground_rect(178.0, -96.5, 183.0, -82.0, 1, true)          # Bờ Tây CartChamber
 	_pinch_chokepoint_ew(130.0, 140.5, -66.0, 2.5, 5.5, 1)          # Hang 3: MagmaCave_InnerGate (hành lang Tây)
 	_fill_ground_rect(141.5, -76.5, 147.5, -67.5, 1, true)          # Hốc bắn Bia Súng phía Bắc nhánh Tây
 	_fill_void_rect(138.5, -77.5, 141.5, -68.5)                     # Vách đá Tây che hốc Bia Súng
@@ -298,15 +298,17 @@ func _build_fine() -> void:
 	_carve_trench_wall_to_wall(-18.5, -75.0, -4.5, -44.2, K_WATER, 0, 1, -2.5)     # Hang 2: Suối 14m ngăn Hub <-> WestGallery (không thể nhảy vượt)
 	_carve_trench_wall_to_wall(144.0, -56.5, 166.0, -44.5, K_LAVA, 0, 1, 0.8)      # Hang 3: Khe dung nham Parkour (12m)
 	_carve_trench_wall_to_wall(140.5, -73.0, 149.0, -70.0, K_LAVA, 0, 1, 0.8)      # Hang 3: Khe dung nham 3m trước hốc Bia Súng
-	_carve_trench_wall_to_wall(187.5, -103.0, 191.5, -77.0, K_LAVA, 0, 1, 0.8)     # Hang 3: Khe dung nham cắt ray Xe Goòng
+	# Hang 3: Khe dung nham cắt ray Xe Goòng – bờ Tây tới x 183, bờ Đông từ x 194 → rộng 11 m > tầm bay tối đa ~9,7 m:
+	# không nhảy / lướt qua được, phải hạ Cầu Bản Lề (không cần tường vô hình)
+	_carve_trench_wall_to_wall(182.5, -103.0, 194.5, -77.0, K_LAVA, 0, 1, 0.8)
 	_carve_trench_wall_to_wall(-177.0, 67.2, -153.0, 69.8, K_WATER, 0, 1, -2.0)    # Hang 4: Suối Secret 01
 	_carve_trench_wall_to_wall(-66.8, 62.5, -61.5, 77.5, K_WATER, 0, 1, -2.0)      # Hang 5: Suối Hang Thác Nước áp vách Tây (gọn trong lòng hang)
 
 	# Giữ 2 mặt bờ cầu cho Hang 3 Parkour & Khe Ray
 	_fill_ground_rect(151.0, -46.0, 159.0, -43.5, 1, true)
 	_fill_ground_rect(151.0, -58.5, 159.0, -55.5, 1, true)
-	_fill_ground_rect(192.0, -96.5, 202.0, -82.0, 1, true)
-	_fill_ground_rect(178.0, -96.5, 187.0, -82.0, 1, true)
+	_fill_ground_rect(194.0, -96.5, 202.0, -82.0, 1, true)
+	_fill_ground_rect(178.0, -96.5, 183.0, -82.0, 1, true)
 
 	# 5. Đá lát & Đá bazan/dung nham đặc trưng cho từng hang
 	_paint_cave_splats()
@@ -550,8 +552,8 @@ func _paint_cave_splats() -> void:
 		# Hang 3
 		[3.8, [[155.0, -28.5], [155.0, -43.5]]],
 		[3.8, [[155.0, -56.5], [155.0, -66.0], [155.0, -84.0]]],
-		[3.6, [[155.0, -66.0], [174.0, -66.0], [190.0, -66.0], [195.5, -78.0], [195.5, -92.5]]],
-		[3.4, [[185.5, -92.5], [181.5, -88.0], [185.5, -84.5]]],
+		[3.6, [[155.0, -66.0], [174.0, -66.0], [190.0, -66.0], [198.5, -78.0], [198.5, -92.5]]],
+		[3.4, [[181.5, -92.5], [179.5, -88.0], [181.5, -84.5]]],
 		[3.4, [[155.0, -66.0], [144.5, -66.5]]],
 		[3.4, [[144.5, -66.0], [135.5, -66.0], [119.0, -66.0], [112.0, -66.0]]],
 		[4.0, [[155.0, -84.5], [155.0, -96.0], [174.0, -96.0]]],
@@ -687,7 +689,7 @@ func _build_cave_water_and_lava() -> void:
 	var lava_specs := [
 		["KheDungNham_Hang3", 144.0, 166.0, -56.5, -44.5, 2.20, 0.55, true],
 		["KheDungNham_BiaSung", 140.5, 149.0, -73.0, -70.0, 2.20, 0.35, true],
-		["KheDungNham_Ray", 187.5, 191.5, -103.0, -77.0, 2.20, 0.45, false],
+		["KheDungNham_Ray", 182.5, 194.5, -103.0, -77.0, 2.20, 0.45, false],
 	]
 	for lsp: Array in lava_specs:
 		var lava_mat := (load(LAVA_MAT_PATH) as ShaderMaterial).duplicate() as ShaderMaterial
@@ -841,6 +843,7 @@ func _build_gameplay_and_decor() -> void:
 	var ramp_mine1 := _hinged_ramp(c1, "MountainHingedRamp_SE1", Vector3(-176.5, 3.0, -54.0), -PI * 0.5, Vector3.ONE * 1.25, 18.0, 0.0)
 	ramp_mine1.set("announce_camera", false)
 	ramp_mine1.set("chasm_blocker_width", 18.0)
+	ramp_mine1.set("curtain_color", Color(0.45, 0.85, 1.0))
 
 	var m1_elite := _arena(c1, "Arena_Mine1_Elite", _p(-202.0, -54.0), 8.5, "Phòng Tinh Anh Hầm Mỏ Cổ", 1)
 	var w1_m1e := m1_elite.get_node("Wave1")
@@ -1035,14 +1038,20 @@ func _build_gameplay_and_decor() -> void:
 	var m3_main_chest := _chest(c3, "Chest_MagmaMainSilver", _p(198.0, -66.0), 35, true, "Rương Lò Nham Thạch", true, [], "", "silver")
 	_set_nodepath_array(m3_main, "reward_gates", [m3_main_chest])
 
-	_prop(c3, "MagmaCave_Timber_Cart", CAVE_TIMBER_FRAME_SCENE, _p(195.5, -78.0), 0.0)
-	_lava_hazard(c3, "LavaHazardZone_CaveMagmaRay", Vector3(189.5, 1.35, -90.0), Vector3(3.4, 1.7, 24.0), _p(194.5, -84.5))
-	var m3_rail_ramp := _hinged_ramp(c3, "Magma_RailRamp", Vector3(189.5, 3.0, -84.5), -PI * 0.5, Vector3.ONE * 1.12, 18.0, 0.0)
+	_prop(c3, "MagmaCave_Timber_Cart", CAVE_TIMBER_FRAME_SCENE, _p(198.5, -78.0), 0.0)
+	_lava_hazard(c3, "LavaHazardZone_CaveMagmaRay", Vector3(188.5, 1.35, -90.0), Vector3(11.4, 1.7, 24.0), _p(198.0, -88.0))
+	# Cầu bản lề ×1,3: bản lề ở mép bờ Tây (x ≈ 182,9), mặt cầu vươn ~11,9 m tới bờ Đông (x ≈ 194,8); đá chêm dời ra
+	# bờ Đông (đứng bờ Đông đập Búa), hạ nghiêng 12° cho mặt cầu tì lên đá chêm. Khe 11 m nên không cần màn chắn.
+	var m3_rail_ramp := _hinged_ramp(c3, "Magma_RailRamp", Vector3(186.67, 3.0, -84.5), -PI * 0.5, Vector3.ONE * 1.3, 12.0, 0.0)
 	m3_rail_ramp.set("announce_camera", false)
-	m3_rail_ramp.set("chasm_blocker_width", 32.0)
-	var m3_track_boulder := _cracked_boulder(c3, "Magma_TrackBoulder", _p(185.5, -92.5), PI * 0.5)
+	m3_rail_ramp.set("chasm_blocker_width", 0.0)
+	_root.set_editable_instance(m3_rail_ramp, true)
+	var m3_wedge := m3_rail_ramp.get_node_or_null("CrackedWedge") as Node3D
+	if m3_wedge != null:
+		m3_wedge.position.z = -3.6
+	var m3_track_boulder := _cracked_boulder(c3, "Magma_TrackBoulder", _p(181.5, -92.5), PI * 0.5)
 	m3_track_boulder.set("hint_text", "Tảng đá nứt ở bờ Tây chặn đường ray – hạ Cầu Bản Lề vượt dung nham sang phá đá trước!")
-	var m3_cart := _minecart_puzzle(c3, "Magma_Minecart", Vector3(197.0, 3.0, -92.5), PI * 0.5, 13.0, [m3_track_boulder])
+	var m3_cart := _minecart_puzzle(c3, "Magma_Minecart", Vector3(200.5, 3.0, -92.5), PI * 0.5, 20.5, [m3_track_boulder])
 	m3_cart.set("blocked_hint", "Tảng đá nứt ở bờ Tây đang chặn ray – hãy hạ Cầu Bản Lề sang phá đá trước!")
 
 	# Nhánh Tây (Phụ): Khe dung nham 3m + Bia Súng -> MagmaCave_InnerGate -> Arena_Magma_Elite
@@ -1219,7 +1228,7 @@ func _build_cave_decor() -> void:
 	_decor_prop(d3, "Basalt_CoreNE", CAVE_BASALT_CLUSTER_SCENE, 163.5, -104.0, -40.0, 1.2)
 	_decor_prop(d3, "Scaffold_HubE", MINING_SCAFFOLD_SCENE, 165.5, -69.0, -90.0, 0.95)
 	_decor_prop(d3, "Crates_HubN", RUINED_CRATES_SCENE, 161.0, -74.5, 15.0)
-	_decor_prop(d3, "Supply_Cart", SUPPLY_PILE_SCENE, 198.5, -85.0, -35.0)
+	_decor_prop(d3, "Supply_Cart", SUPPLY_PILE_SCENE, 202.0, -87.0, -35.0)
 	_decor_prop(d3, "Brazier_GunSlotW", DESERT_BRAZIER_SCENE, 142.2, -67.5, 0.0)
 	_decor_prop(d3, "Brazier_GunSlotE", DESERT_BRAZIER_SCENE, 146.8, -67.5, 0.0)
 	_decor_prop(d3, "Brazier_EastEntry", DESERT_BRAZIER_SCENE, 178.0, -62.5, 0.0)

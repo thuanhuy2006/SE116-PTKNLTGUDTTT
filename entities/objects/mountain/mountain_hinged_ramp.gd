@@ -7,6 +7,8 @@ extends Node3D
 
 signal ramp_dropped
 
+const CurtainScript := preload("res://components/puzzle/chasm_curtain.gd")
+
 @export var required_weapon: StringName = &"Hammer"
 @export var raised_angle_deg: float = 18.0
 @export var dropped_angle_deg: float = 0.0
@@ -14,6 +16,9 @@ signal ramp_dropped
 @export var announce_camera: bool = false
 @export var chasm_blocker_width: float = 0.0
 @export var hint_text: String = "Đập vỡ đá chêm bằng Búa để sập cầu!"
+## Màu màn chắn khe (cam = dung nham, xanh lơ = nước / vực) và dòng HUD khi Foxy bị hất lại
+@export var curtain_color := Color(1.0, 0.55, 0.2)
+@export var curtain_hint: String = "Màn chắn phong ấn khe – hạ cầu để qua!"
 
 var is_on: bool = false
 var _hint_cd: float = 0.0
@@ -45,21 +50,14 @@ func _setup_chasm_blocker() -> void:
 	_chasm_blocker = get_node_or_null("ChasmBlocker") as StaticBody3D
 	if _chasm_blocker != null:
 		return
-	var sx := maxf(absf(scale.x), 0.1)
-	var sy := maxf(absf(scale.y), 0.1)
-	var sz := maxf(absf(scale.z), 0.1)
-	_chasm_blocker = StaticBody3D.new()
-	_chasm_blocker.name = "ChasmBlocker"
-	_chasm_blocker.collision_layer = 8
-	_chasm_blocker.collision_mask = 0
-	_chasm_blocker.add_to_group("bullet_pass_through")
-	_chasm_blocker.position = Vector3(0.0, 4.0 / sy, 0.6 / sz)
-	var cs := CollisionShape3D.new()
-	cs.name = "Col"
-	var box := BoxShape3D.new()
-	box.size = Vector3(chasm_blocker_width / sx, 16.0 / sy, 1.8 / sz)
-	cs.shape = box
-	_chasm_blocker.add_child(cs)
+	# Màn chắn nhìn thấy được giữa khe (không còn tường vô hình): hất Foxy về bờ thay vì rơi xuống khe
+	var curtain := CurtainScript.new()
+	curtain.name = "ChasmBlocker"
+	curtain.set("curtain_color", curtain_color)
+	curtain.set("hint_text", curtain_hint)
+	curtain.position = Vector3(0.0, 4.0 / maxf(absf(scale.y), 0.1), 0.6 / maxf(absf(scale.z), 0.1))
+	curtain.call("build", chasm_blocker_width, 1.8, 16.0, -5.5, 0.5, scale)
+	_chasm_blocker = curtain
 	add_child(_chasm_blocker)
 
 
@@ -137,6 +135,8 @@ func _finalize_dropped_collision(deferred: bool) -> void:
 	if _ramp_pivot != null:
 		_ramp_pivot.rotation_degrees.x = dropped_angle_deg
 	if _chasm_blocker != null:
+		if _chasm_blocker.has_method("fade_out"):
+			_chasm_blocker.call("fade_out", deferred)
 		for c in _chasm_blocker.get_children():
 			if c is CollisionShape3D:
 				if deferred:

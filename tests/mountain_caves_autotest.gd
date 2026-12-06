@@ -139,6 +139,28 @@ func _walk_to(pts: Array, secs: float, tdata: ForestTerrainData = null, jump_lav
 	return idx >= pts.size()
 
 
+## Nhảy thật bằng phím: đặt Foxy ở `start`, chạy theo `action` 0,5 s, nhảy, (`dash`: lướt trên không ở gần đỉnh),
+## chờ rơi xong. Trả về vị trí cuối.
+func _run_jump(start: Vector3, action: String, dash: bool) -> Vector3:
+	_place_foxy(start)
+	Input.action_release("dash")
+	await frames(10)
+	Input.action_press(action)
+	await frames(30)
+	Input.action_press("jump")
+	await frames(3)
+	Input.action_release("jump")
+	if dash:
+		await frames(22)
+		Input.action_press("dash")
+		await frames(3)
+		Input.action_release("dash")
+	await frames(70)
+	Input.action_release(action)
+	await frames(5)
+	return foxy.global_position
+
+
 func _place_foxy(pos: Vector3) -> void:
 	_release_moves()
 	foxy.knockback_timer = 0.0
@@ -456,11 +478,14 @@ func _run() -> void:
 	var ramp1 := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1") as Node3D
 	var ramp3 := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp") as Node3D
 	check(ramp1_cb != null and not ramp1_cb.disabled and ramp1_dc != null and ramp1_dc.disabled
-		and ramp3_cb != null and not ramp3_cb.disabled and ramp3_dc != null and ramp3_dc.disabled
+		and ramp3 != null and ramp3_cb == null and ramp3_dc != null and ramp3_dc.disabled
 		and cry_cb != null and not cry_cb.disabled and gun_cb != null and not gun_cb.disabled
 		and ramp1 != null and float(ramp1.get("raised_angle_deg")) <= 25.0
 		and ramp3 != null and float(ramp3.get("raised_angle_deg")) <= 25.0,
-		"HingedRamp ChasmBlockers, raised_angle<=25 deg, CrystalMid & GunSlot Layer-8 barriers active before solving")
+		"HingedRamp SE1 ChasmBlocker (Magma_RailRamp has none – 11 m gap), raised_angle<=25 deg, CrystalMid & GunSlot Layer-8 barriers active before solving")
+	var ramp1_curtain := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1/ChasmBlocker/Curtain") as MeshInstance3D
+	check(ramp1_curtain != null and ramp1_curtain.visible,
+		"MountainHingedRamp_SE1 ChasmBlocker is a visible curtain (ChasmCurtain), not an invisible wall")
 
 	print("=== 2. Kiểm tra 10 Cổng Trở Ra MountainRegion ===")
 	var portals := scene.get_node_or_null("CavePortals")
@@ -530,6 +555,11 @@ func _run() -> void:
 			foxy.move_and_slide()
 			await physics_frame
 		check(foxy.global_position.x >= -176.2, "Cave 1 raised HingedRamp + ChasmBlocker blocks jump/walk bypass across river (x=%.2f)" % foxy.global_position.x)
+		# Nhảy thật (chạy + nhảy + lướt) vào màn chắn: bị hất về bờ Đông khô, không rơi xuống suối, không mất máu
+		var hp_curtain := int(hp_node_c1.hp)
+		var se1_end := await _run_jump(Vector3(-164.0, 3.05, -54.0), "left", true)
+		check(se1_end.x >= -173.3 and se1_end.y >= 2.8 and int(hp_node_c1.hp) == hp_curtain,
+			"Cave 1 real run-jump-dash into SE1 curtain is pushed back onto the East bank (end=%s, hp=%d)" % [str(se1_end), int(hp_node_c1.hp)])
 		# Đứng trên bờ Đông khô thực tế (-171.8, -54.0) vung búa về hướng Tây (-X)
 		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 		foxy.velocity = Vector3.ZERO
@@ -544,6 +574,8 @@ func _run() -> void:
 		check(bool(ramp.get("is_on")) and absf(pivot.rotation_degrees.x) < 1.0
 			and cb_col != null and cb_col.disabled and deck_col != null and not deck_col.disabled,
 			"Cave 1 HingedRamp drops from East dry bank via real strike_objects(), disables ChasmBlocker & enables DeckCol")
+		check(cb_col != null and not bool(cb_col.get_parent().get("active")),
+			"Cave 1 SE1 curtain fades out (inactive) once the bridge is down")
 		check(min_ramp_drop_y >= 2.7 and foxy.global_position.y >= 3.0 and foxy.global_position.y <= 5.0 and int(hp_node_c1.hp) == hp_before_ramp,
 			"Foxy does not fall through floor or hit WaterHazard when MountainHingedRamp_SE1 drops (min_y=%.2f, end_y=%.2f, hp=%d)" % [min_ramp_drop_y, foxy.global_position.y, int(hp_node_c1.hp)])
 		# Đi bộ từ bờ Đông sang Tây qua cầu vừa hạ -> tới bờ Tây an toàn
@@ -790,25 +822,27 @@ func _run() -> void:
 				break
 		check(lava_safe_ok, "LavaHazardZone_CaveMagma does NOT burn Foxy on safe banks or stepping stones")
 
-		# Kiểm tra physics nhảy/chạy qua Magma_RailRamp khi đang dựng -> bị ChasmBlocker chặn
-		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(193.8, 3.05, -84.5)
-		await frames(4)
-		for _j in 25:
-			foxy.velocity = Vector3(-12.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, 0.0)
-			foxy.move_and_slide()
-			await physics_frame
-		check(foxy.global_position.x >= 189.2, "Cave 3 raised Magma_RailRamp + ChasmBlocker blocks jump/walk bypass (x=%.2f)" % foxy.global_position.x)
+		# Khe dung nham Xe Goòng rộng 11 m: chạy + nhảy + lướt thật từ bờ Đông không sang được bờ Tây (không có tường)
+		var rail_cross := false
+		for lane_z: float in [-84.5, -88.0, -96.0]:
+			for use_dash: bool in [false, true]:
+				var rj := await _run_jump(Vector3(201.5, 3.05, lane_z), "left", use_dash)
+				if rj.x <= 183.5 and rj.y >= 2.5:
+					rail_cross = true
+					print("  Rail lava jump crossed: z=", lane_z, " dash=", use_dash, " end=", rj)
+		check(not rail_cross and m3_ramp.get_node_or_null("ChasmBlocker") == null,
+			"Cave 3 11 m rail lava gap cannot be jumped (run + jump + air dash) and needs no ChasmBlocker")
+		foxy.get_node("Health").heal_full()
+		hp_before = int(hp_node.hp)
 
 		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 		# Thử phóng xe khi đá nứt bờ Tây còn chắn ray -> bật lùi
 		m3_cart.call("on_part_hit", &"cart", foxy.global_position, false)
 		await frames(55)
 		check(not bool(m3_cart.get("is_on")), "Magma_Minecart rebounds when Magma_TrackBoulder still blocks West rail")
-		# Đập cầu bản lề từ bờ Đông khô (193.8, -84.5) hướng Tây (-X)
+		# Đập đá chêm cầu bản lề từ bờ Đông khô (196.4, -84.5) hướng Tây (-X)
 		var hp_before_m3_ramp := int(hp_node.hp)
-		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(193.8, 3.05, -84.5)
+		_place_foxy(Vector3(196.4, 3.05, -84.5))
 		_face_dir(Vector3(-1.0, 0.0, 0.0))
 		await frames(4)
 		foxy.strike_objects()
@@ -816,28 +850,39 @@ func _run() -> void:
 		for _f in 45:
 			await physics_frame
 			min_m3_ramp_y = minf(min_m3_ramp_y, foxy.global_position.y)
-		var m3_cb_col := m3_ramp.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
-		check(m3_cb_col != null and m3_cb_col.disabled, "Magma_RailRamp disables ChasmBlocker after Hammer drop")
+		check(bool(m3_ramp.get("is_on")), "Magma_RailRamp drops when its CrackedWedge on the East bank is hit with the Hammer")
 		check(min_m3_ramp_y >= 2.7 and foxy.global_position.y >= 3.0 and int(hp_node.hp) == hp_before_m3_ramp,
 			"Foxy does not fall or take lava damage when Magma_RailRamp drops (min_y=%.2f, end_y=%.2f, hp=%d)" % [min_m3_ramp_y, foxy.global_position.y, int(hp_node.hp)])
 		# Kiểm tra đứng trên mặt cầu Magma_RailRamp sau khi hạ KHÔNG bị LavaHazardZone_CaveMagmaRay đốt
 		var hp_on_ramp_before := int(hp_node.hp)
 		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(189.5, 4.30, -84.5)
+		foxy.global_position = Vector3(188.5, 4.70, -84.5)
 		await frames(8)
-		check(int(hp_node.hp) == hp_on_ramp_before and absf(foxy.global_position.x - 189.5) < 0.8,
+		check(int(hp_node.hp) == hp_on_ramp_before and absf(foxy.global_position.x - 188.5) < 0.8 and foxy.global_position.y > 3.6,
 			"Dropped Magma_RailRamp is safe from LavaHazardZone_CaveMagmaRay")
+		# Đi bộ thật từ bờ Đông qua cầu 11 m sang bờ Tây
+		_place_foxy(Vector3(197.0, 3.05, -84.5))
+		await frames(6)
+		Input.action_press("left")
+		for _w in 180:
+			await physics_frame
+			if foxy.global_position.x <= 181.5:
+				break
+		Input.action_release("left")
+		check(foxy.global_position.x <= 181.5 and foxy.global_position.y >= 2.8 and int(hp_node.hp) == hp_on_ramp_before,
+			"Foxy walks across the dropped 11 m Magma_RailRamp from East to West bank (pos=%s, hp=%d)" % [str(foxy.global_position), int(hp_node.hp)])
 		# Sang bờ Tây đập Magma_TrackBoulder bằng strike_objects() rồi phóng xe goòng
 		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(183.4, 3.05, -92.5)
+		foxy.global_position = Vector3(179.4, 3.05, -92.5)
 		_face_dir(Vector3(1.0, 0.0, 0.0))
 		await frames(4)
 		foxy.strike_objects()
 		await frames(6)
 		m3_cart.call("on_part_hit", &"cart", foxy.global_position, false)
-		await frames(70)
+		await frames(110)
 		check(bool(m3_ramp.get("is_on")) and bool(m3_tboulder.get("is_on")) and bool(m3_cart.get("is_on")) and bool(m3_lift.get("is_unlocked")),
-			"Magma_RailRamp + Magma_TrackBoulder + Magma_Minecart dock cleanly -> unlocks Magma_ForgeLift")
+			"Magma_RailRamp + Magma_TrackBoulder + Magma_Minecart dock cleanly -> unlocks Magma_ForgeLift (ramp=%s boulder=%s cart=%s lift=%s)" % [
+				m3_ramp.get("is_on"), m3_tboulder.get("is_on"), m3_cart.get("is_on"), m3_lift.get("is_unlocked")])
 		var c3_ride_ok := await _ride_lift_to_top_and_step_off(m3_lift, 9.0)
 		check(c3_ride_ok, "Foxy rides Magma_ForgeLift to y=9.0m without force_go_to_top and steps onto SummitCore floor")
 

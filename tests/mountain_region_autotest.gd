@@ -45,6 +45,33 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## Màn chắn khe (`ChasmCurtain`): hiện hình + Foxy lao vào lúc đang trên không thì bị hất ngược ra (theo pháp tuyến màn).
+func _curtain_push_ok(curtain: Node3D) -> bool:
+	if curtain == null:
+		return false
+	var vis := curtain.get_node_or_null("Curtain") as MeshInstance3D
+	if vis == null or not vis.visible or not bool(curtain.get("active")):
+		print("  curtain không hiện / không hoạt động: ", curtain)
+		return false
+	var n := curtain.global_basis.z
+	n.y = 0.0
+	n = n.normalized()
+	foxy.knockback_timer = 0.0
+	# lệch ngang 4 m khỏi tâm màn (tránh thân cột / chân cầu đứng ngay sau tâm)
+	var lateral := curtain.global_basis.x
+	lateral.y = 0.0
+	foxy.global_position = curtain.global_position + n * 1.6 + lateral.normalized() * 4.0 + Vector3(0.0, -2.0, 0.0)
+	foxy.velocity = -n * 8.0 + Vector3(0.0, 2.0, 0.0)
+	var pushed := false
+	for _i in 6:
+		await physics_frame
+		if foxy.velocity.dot(n) > 3.0 and foxy.knockback_timer > 0.0:
+			pushed = true
+			break
+	print("  curtain push: v=", foxy.velocity, " n=", n, " pushed=", pushed)
+	return pushed
+
+
 func check(cond: bool, label: String) -> void:
 	if cond:
 		passes += 1
@@ -268,6 +295,8 @@ func _run() -> void:
 		var cbase := pillar.get_node_or_null("CrackedBase") as StaticBody3D
 		var p_blocker_col := pillar.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
 		check(p_blocker_col != null and not p_blocker_col.disabled, "MountainTopplePillar_NW ChasmBlocker starts active before toppling")
+		var p_curtain_ok := await _curtain_push_ok(pillar.get_node_or_null("ChasmBlocker") as Node3D)
+		check(p_curtain_ok, "MountainTopplePillar_NW ChasmBlocker is a visible curtain that pushes airborne Foxy back")
 		if cbase != null:
 			foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 			cbase.on_tail_hit(foxy.global_position, false)
@@ -299,11 +328,14 @@ func _run() -> void:
 		check(s2_wedge_h >= 2.0, "HingedRamp CrackedWedge mesh enlarged to support raised bridge underside (h=%.2fm)" % s2_wedge_h)
 		check(absf(s2_ramp.global_position.y - 31.0) < 0.25 and float(s2_ramp.get("raised_angle_deg")) <= 25.0 and s2_blocker_col != null and not s2_blocker_col.disabled and s2_deck_col != null and s2_deck_col.disabled,
 			"Secret02_HingedRamp placed on plateau y=31.0m, raised_angle<=25 deg, active ChasmBlocker & disabled DeckCol")
+		var s2_curtain_ok := await _curtain_push_ok(s2_ramp.get_node_or_null("ChasmBlocker") as Node3D)
+		check(s2_curtain_ok, "Secret02_HingedRamp ChasmBlocker is a visible curtain that pushes airborne Foxy back")
 		if s2_wedge != null:
 			foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 			s2_wedge.on_tail_hit(foxy.global_position, false)
 			await frames(40)
-			check(bool(s2_ramp.get("is_on")) and s2_blocker_col != null and s2_blocker_col.disabled and s2_deck_col != null and not s2_deck_col.disabled,
+			check(bool(s2_ramp.get("is_on")) and s2_blocker_col != null and s2_blocker_col.disabled and s2_deck_col != null and not s2_deck_col.disabled
+				and not bool(s2_ramp.get_node("ChasmBlocker").get("active")),
 				"Secret02_HingedRamp drops cleanly, disables ChasmBlocker & enables DeckCol")
 	if s2_barrier != null:
 		var s2_hp_node := foxy.get_node_or_null("Health")
