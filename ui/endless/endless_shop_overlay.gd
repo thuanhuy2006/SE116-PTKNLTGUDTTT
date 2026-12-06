@@ -1115,14 +1115,37 @@ func _build_tft_offer_card(run: Node, idx: int, o: Dictionary, gold_now: int, ed
 	top_pad.add_child(top_hb)
 	vb.add_child(top_pad)
 
-	# Icon giữa thẻ (lớn, thoáng, không mô tả chữ)
-	var icon_cc := CenterContainer.new()
-	icon_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_cc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	icon_cc.add_child(UITheme.create_icon(String(meta.icon), Vector2(46, 46), rcol if not sold else Color(0.4, 0.44, 0.42)))
-	vb.add_child(icon_cc)
+	# Giữa thẻ: với Chỉ số hiện Icon + Giá trị tăng (vd: Tim + "Máu +45"), loại khác hiện Icon lớn
+	var icon_tint := rcol if not sold else Color(0.4, 0.44, 0.42)
+	if kind == "stat":
+		var stat_vb := VBoxContainer.new()
+		stat_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stat_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stat_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		stat_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		stat_vb.add_theme_constant_override(&"separation", 2)
+		var sic := CenterContainer.new()
+		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sic.add_child(UITheme.create_icon(String(meta.icon), Vector2(38, 38), icon_tint))
+		stat_vb.add_child(sic)
+		var stat_lbl := _small(
+			String(meta.get("stat_summary", meta.name)),
+			rcol.lightened(0.45) if not sold else Color(0.5, 0.54, 0.52),
+			12,
+			true
+		)
+		stat_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stat_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stat_vb.add_child(stat_lbl)
+		vb.add_child(stat_vb)
+	else:
+		var icon_cc := CenterContainer.new()
+		icon_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_cc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		icon_cc.add_child(UITheme.create_icon(String(meta.icon), Vector2(46, 46), icon_tint))
+		vb.add_child(icon_cc)
 
-	# Dải chân thẻ kiểu ĐTCL: Tên ngắn + Giá G
+	# Dải chân thẻ kiểu ĐTCL: Tên ngắn (hoặc phẩm chất cho Thẻ Chỉ số) + Giá G
 	var foot := PanelContainer.new()
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fsb := UITheme.make_panel_style(Color(0.025, 0.035, 0.035, 0.92), Color(0, 0, 0, 0), 0, 6)
@@ -1136,7 +1159,9 @@ func _build_tft_offer_card(run: Node, idx: int, o: Dictionary, gold_now: int, ed
 	var fhb := HBoxContainer.new()
 	fhb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fhb.add_theme_constant_override(&"separation", 4)
-	var name_lbl := _small(String(meta.name), UITheme.COLOR_TEXT if not sold else Color(0.5, 0.54, 0.52), 11, true)
+	var foot_txt := String(meta.get("footer_name", meta.name))
+	var foot_col := (meta.get("footer_color", UITheme.COLOR_TEXT) as Color) if not sold else Color(0.5, 0.54, 0.52)
+	var name_lbl := _small(foot_txt, foot_col, 11, true)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.clip_text = true
 	fhb.add_child(name_lbl)
@@ -1266,6 +1291,31 @@ func _resolve_selected_item(run: Node) -> Variant:
 	return null
 
 
+func _format_stat_card_summary(def: Resource, rarity: int) -> String:
+	if def == null or not def.has_method("stats_for"):
+		return "+?"
+	var st: Dictionary = def.call("stats_for", rarity)
+	match String(def.id):
+		"stat_max_hp":
+			return "Máu +%d" % roundi(float(st.get("max_hp", 0)))
+		"stat_atk":
+			return "Tấn Công +%d%%" % roundi(float(st.get("atk_pct", 0.0)) * 100.0)
+		"stat_atk_speed":
+			return "Tốc Đánh +%d%%" % roundi(float(st.get("atk_speed_pct", 0.0)) * 100.0)
+		"stat_crit_rate":
+			return "TL Chí Mạng +%d%%" % roundi(float(st.get("crit_rate", 0.0)) * 100.0)
+		"stat_crit_dmg":
+			return "ST Chí Mạng +%d%%" % roundi(float(st.get("crit_dmg", 0.0)) * 100.0)
+		"stat_move_stamina":
+			return "Tốc +%d%% · TL +%d" % [
+				roundi(float(st.get("move_speed_pct", 0.0)) * 100.0),
+				roundi(float(st.get("max_stamina", 0)))
+			]
+		"stat_passive":
+			return "Nội Tại +%d%%" % roundi(float(st.get("passive_gain_pct", 0.0)) * 100.0)
+	return String(def.display_name)
+
+
 func _describe_offer(o: Dictionary) -> Dictionary:
 	var id := String(o.get("id", ""))
 	match String(o.get("kind", "")):
@@ -1282,12 +1332,24 @@ func _describe_offer(o: Dictionary) -> Dictionary:
 			}
 		"stat":
 			var d: Resource = Catalog.stat_card(id)
+			var rarity := int(o.get("rarity", 0))
+			var summary := _format_stat_card_summary(d, rarity)
+			var r_name := UITheme.rarity_name(rarity)
+			var r_col := UITheme.rarity_color(rarity).lightened(0.24)
 			return {
 				"name": String(d.display_name) if d != null else id,
+				"stat_summary": summary,
+				"footer_name": r_name,
+				"footer_color": r_col,
 				"icon": id,
 				"tag": "Chỉ Số",
 				"tag_color": Color("#79F2A8"),
-				"tooltip": "%s\n%s" % [String(d.display_name) if d != null else id, String(d.description) if d != null else ""],
+				"tooltip": "%s (%s · %s)\n%s" % [
+					String(d.display_name) if d != null else id,
+					r_name,
+					summary,
+					String(d.description) if d != null else ""
+				],
 			}
 		"talent":
 			var w := StringName(id)

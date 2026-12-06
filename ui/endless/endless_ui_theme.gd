@@ -14,6 +14,7 @@ const FRAME_PATHS := {
 	"forest_sword": "res://assets/ui/endless/frames/frame_forest_sword.png",
 }
 const ITEM_ICON_DIR := "res://assets/ui/endless/icons/items/"
+const STAT_ICON_DIR := "res://assets/ui/endless/icons/stats/"
 const WEAPON_SVG_PATHS := {
 	"sword": "res://assets/ui/icon-sword.svg",
 	"fan": "res://assets/ui/icon-fan.svg",
@@ -114,11 +115,12 @@ static func item_icon_texture(icon_id: String) -> Texture2D:
 	var key := icon_id.to_lower()
 	if _tex_cache.has(key):
 		return _tex_cache[key] as Texture2D
-	var png_path := ITEM_ICON_DIR + key + ".png"
-	if ResourceLoader.exists(png_path):
-		var tex := load(png_path) as Texture2D
-		_tex_cache[key] = tex
-		return tex
+	for base_dir in [ITEM_ICON_DIR, STAT_ICON_DIR]:
+		var png_path: String = base_dir + key + ".png"
+		if ResourceLoader.exists(png_path):
+			var tex := load(png_path) as Texture2D
+			_tex_cache[key] = tex
+			return tex
 	if WEAPON_SVG_PATHS.has(key):
 		var svg_path: String = WEAPON_SVG_PATHS[key]
 		if ResourceLoader.exists(svg_path):
@@ -172,8 +174,8 @@ static func apply_button_styles(btn: Button, bg: Color = Color(0.075, 0.165, 0.2
 
 static func create_icon(icon_id: String, min_size: Vector2 = Vector2(36, 36), tint: Color = COLOR_GOLD_BRIGHT) -> Control:
 	var key := icon_id.to_lower()
-	var png_path := ITEM_ICON_DIR + key + ".png"
-	if ResourceLoader.exists(png_path):
+	var is_custom_png := ResourceLoader.exists(ITEM_ICON_DIR + key + ".png") or ResourceLoader.exists(STAT_ICON_DIR + key + ".png")
+	if is_custom_png:
 		var tr := TextureRect.new()
 		tr.texture = item_icon_texture(key)
 		tr.custom_minimum_size = min_size
