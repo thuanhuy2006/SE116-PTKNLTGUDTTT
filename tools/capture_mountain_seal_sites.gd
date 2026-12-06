@@ -6,8 +6,8 @@ extends SceneTree
 ## Thêm đối số `caves` → chụp Lõi Nhiệt Đỉnh + nhánh Tây Mỏ Dung Nham trong mountain_caves.tscn.
 ## Mỗi khu đặt một Camera3D riêng ở `tâm + CAM_OFFSET` nhìn tâm – đúng góc camera game của Foxy3D (CameraPivot/Camera3D:
 ## lệch (0; 16,2; 12,9), chúc 50°, FOV 40) – Foxy đứng cạnh để so tỉ lệ, chờ vài khung rồi lưu PNG. Kèm ảnh `<khu>_top`
-## nhìn gần thẳng từ trên xuống để đọc bố cục. Chụp thêm Cổng Đại Lò Rèn sau `reveal(true)` (cổng mở) và
-## 2 ảnh rộng đầu Tây hàng tường cổng (sông dung nham Tây cổng – kiểm có nhảy vòng qua cổng được không).
+## nhìn gần thẳng từ trên xuống để đọc bố cục. Cổng Đại Lò Rèn chụp 3 trạng thái: vách đóng, 1 đĩa sáng
+## (`set_seal_lit`), cổng mở sau `reveal(true)`.
 ## Không ghi gì vào save: tạm xóa "progress_world/cleared_nodes" + điểm lưu rồi trả lại lúc xong.
 
 const SCENE_PATH := "res://levels/mountain/mountain_region.tscn"
