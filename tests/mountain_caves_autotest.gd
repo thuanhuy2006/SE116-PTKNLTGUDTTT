@@ -838,6 +838,8 @@ func _run() -> void:
 		if pnode != null and pnode.is_in_group("flame_blocker") and (pnode.collision_layer & 1) != 0:
 			pillars.append(pnode)
 	var cf_chest := c3.get_node_or_null("Chest_MagmaCore") as StaticBody3D if c3 else null
+	check(c3 != null and c3.get_node_or_null("MagmaCore_Brazier_NW") == null and c3.get_node_or_null("MagmaCore_Brazier_SW") == null,
+		"No decorative braziers (MagmaCore_Brazier_NW / _SW) on the Lõi Nhiệt Đỉnh puzzle floor")
 	var layout_ok := cf.size() == 6 and pillars.size() == 2 and m3_exit != null and cf_chest != null
 	if layout_ok:
 		for cfn: String in cf_names:

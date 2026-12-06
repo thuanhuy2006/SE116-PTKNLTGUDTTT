@@ -651,6 +651,13 @@ func t_region_nodes() -> void:
 	check(m1 != null and Vector2(m1.global_position.x - L.MINE1_GATE_POS.x, m1.global_position.z - L.MINE1_GATE_POS.y).length() <= 0.5
 		and (m1.get("sources") as Array).is_empty() and not bool(m1.get("announce")) and m1.has_method("reveal"),
 		"Mine1Gate (rune gate, no sources, announce off) at MINE1_GATE_POS (pos=%s)" % [str(m1.global_position) if m1 else "null"])
+	var m1_hint := scene.find_child("Hint_Mine1Gate", true, false) as Node3D
+	var hint_d := INF
+	if m1_hint != null and m1 != null:
+		hint_d = Vector2(m1_hint.global_position.x - m1.global_position.x, m1_hint.global_position.z - m1.global_position.z).length()
+	check(m1_hint != null and hint_d <= 6.0 and m1_hint.global_position.z > m1.global_position.z + 2.0
+		and String(m1_hint.get("text")).contains("Ấn Ký"),
+		"Hint_Mine1Gate stone within 6 m South of Mine1Gate, mentions Ấn Ký (dist=%.2f)" % hint_d)
 
 
 func t_cluster_reach() -> void:

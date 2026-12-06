@@ -119,6 +119,9 @@ func _build_puzzles_and_gates() -> void:
 	# khi xong Ấn 1. Khe đáy rộng ~3,6 m, cánh cửa rộng 4,9 m / cao 4,3 m (> tầm nhảy ~3 m) → kín khe ở scale 1.
 	var m1_gate := _rune_gate(_puzzles, "Mine1Gate", BUILDER.p_at(L.MINE1_GATE_POS.x, L.MINE1_GATE_POS.y), 0.0, [], true)
 	m1_gate.set("announce", false)
+	# Bia gợi ý ở miệng khe phía Nam cổng (nền phẳng 13 m, lệch Đông khỏi lối đi giữa khe x 21,7..25,3).
+	_hint_stone(_puzzles, "Hint_Mine1Gate", BUILDER.p_at(26.0, 73.5),
+		"Cổng đá Mỏ 1 bị phong ấn – thắp Ấn Ký ở gốc cổ thụ phía Tây (chém dây leo, đập Búa tụ lực)")
 
 
 # =====================================================================

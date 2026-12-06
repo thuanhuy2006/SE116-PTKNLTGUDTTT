@@ -1066,8 +1066,7 @@ func _build_gameplay_and_decor() -> void:
 	# Bệ Nâng lên Lõi Đỉnh (y=3m -> y=9m) + câu đố lò rèn
 	var m3_lift := _forge_lift(c3, "Magma_ForgeLift", Vector3(155.0, 2.70, -82.5), 0.0, 5.88, [m3_cart], false, "Bệ Nâng Lõi Đỉnh đang khóa – phóng Xe Goòng ở nhánh Đông để kích hoạt!")
 	_prop(c3, "MagmaCore_Dais", CAVE_DAIS_SCENE, Vector3(161.0, 9.0, -100.5), 0.0, Vector3(0.75, 1.0, 0.75))
-	_prop(c3, "MagmaCore_Brazier_NW", CAVE_BRAZIER_SCENE, _p(146.5, -102.8), 0.0)
-	_prop(c3, "MagmaCore_Brazier_SW", DESERT_BRAZIER_SCENE, _p(149.0, -90.0), 0.0)
+	# Không đặt lò / chậu lửa trang trí trên sàn câu đố – dễ nhầm với lò WindFlameBrazier tương tác được.
 	# Lõi Nhiệt Đỉnh: lửa phụt hình quạt (jet_mode). Source cháy sẵn; 2 trụ đá chắn đường thẳng Source → ForgeA
 	# và ForgeA → ForgeB, nên phải vòng qua lò trung gian: Source → Relay1 → ForgeA → Relay2 → ForgeB.
 	# Decoy: lò mồi trong tầm của Source, thắp được nhưng không dẫn tới đâu.
