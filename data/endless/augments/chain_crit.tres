@@ -8,6 +8,7 @@ id = "chain_crit"
 display_name = "Bạo Kích Dây Chuyền"
 pool = 0
 category = "combat"
+biome_frame = "lava"
 effect_id = "chain_crit"
 effect_params = {"passive_on_crit": 1, "stamina_delay_cut": 0.2}
 stackable = false

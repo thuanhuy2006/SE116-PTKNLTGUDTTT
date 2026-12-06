@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_echo_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "echo_gun"
+display_name = "Xạ Ảnh"
+weapon_hint = "Súng"
+color = Color(0.35, 0.72, 1.0, 1)
+active_cooldown = 8.0
+active_params = {"proc_atk": 2.4, "shots": 5, "range": 18.0}
+active_description = "[Q] (Hồi 8s): Khai hỏa 5 tia đạn linh ảnh nhắm mục tiêu nguy hiểm nhất (ưu tiên Tinh anh/Boss), gây tổng 240% Proc ATK."
+passive_cooldown = 2.8
+passive_stats = {"crit_rate": 0.05}
+passive_params = {"weapon": "Gun", "proc_atk": 0.6}
+passive_description = "[Dự bị] (Hồi 2,8s): +5% Chí mạng. Khi Foxy bắn trúng bằng Súng, phóng thêm 1 viên đạn linh ảnh gây 60% Proc ATK."

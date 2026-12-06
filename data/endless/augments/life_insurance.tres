@@ -8,6 +8,7 @@ id = "life_insurance"
 display_name = "Bảo Hiểm Sinh Mệnh"
 pool = 0
 category = "economy"
+biome_frame = "forest_swamp"
 effect_id = "life_insurance"
 effect_params = {"first_free": true, "discount": 0.35}
 stackable = false

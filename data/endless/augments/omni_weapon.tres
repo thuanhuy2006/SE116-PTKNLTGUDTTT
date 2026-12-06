@@ -6,8 +6,9 @@
 script = ExtResource("1_def")
 id = "omni_weapon"
 display_name = "Vũ Khí Toàn Năng"
-pool = 1
+pool = 0
 category = "mutation"
+biome_frame = "lava"
 effect_id = "omni_weapon"
 effect_params = {"offhand_ratio": 0.3}
 stackable = false

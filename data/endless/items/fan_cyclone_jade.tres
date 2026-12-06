@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "fan_cyclone_jade"
+display_name = "Ngọc Bội Lốc Xoáy"
+rarity = 2
+cost = 8
+tags = PackedStringArray("fan")
+base_stats = {"atk_pct": 0.14, "crit_rate": 0.10}
+effect_id = "fan_cyclone_regen"
+effect_params = {"pull_bonus": [0.30, 0.54, 0.90], "heal_pct_per_sec": [0.015, 0.027, 0.045]}
+description = "+14% ATK, +10% Chí mạng. [Quạt]: Skill E & Hold hút mạnh hơn +30% và hồi 1,5% Max HP/s cho Foxy khi xoáy (3★: 4,5%/s)."

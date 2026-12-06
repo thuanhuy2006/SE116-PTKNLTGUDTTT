@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_echo_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "echo_guardian"
+display_name = "Hộ Ảnh"
+weapon_hint = "Bảo Hộ"
+color = Color(1.0, 0.82, 0.3, 1)
+active_cooldown = 12.0
+active_params = {"proc_atk": 1.2, "shield_ratio": 0.25, "shield_duration": 6.0, "radius": 4.5, "push": 11.0}
+active_description = "[Q] (Hồi 12s): Bọc Giáp Ảo bằng 25% Max HP (6s) cho Foxy + xung chấn đẩy lùi 4,5m gây 120% Proc ATK."
+passive_cooldown = 12.0
+passive_stats = {"damage_reduction": 0.06}
+passive_params = {"shield_ratio": 0.08, "shield_duration": 4.0}
+passive_description = "[Dự bị] (Hồi 12s): Giảm 6% sát thương nhận vào. Định kỳ mỗi 12s tạo Giáp Ảo mỏng 8% Max HP (4s) cho Foxy."

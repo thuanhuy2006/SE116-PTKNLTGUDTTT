@@ -8,6 +8,7 @@ id = "abundant_vitality"
 display_name = "Sinh Lực Dồi Dào"
 pool = 0
 category = "combat"
+biome_frame = "forest_swamp"
 effect_id = "abundant_vitality"
 effect_params = {"heal_mult": 2.0, "max_hp_per_pickup": 5}
 stackable = false

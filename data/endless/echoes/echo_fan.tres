@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_echo_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "echo_fan"
+display_name = "Phong Ảnh"
+weapon_hint = "Quạt"
+color = Color(0.45, 1.0, 0.45, 1)
+active_cooldown = 9.0
+active_params = {"proc_atk": 1.8, "length": 11.0, "half_width": 1.6, "push": 11.0, "slow": 0.35, "slow_duration": 2.5}
+active_description = "[Q] (Hồi 9s): Phóng cuồng phong xuyên thấu dài 11m đẩy lùi mạnh quái, gây 180% Proc ATK & làm chậm 35% trong 2,5s."
+passive_cooldown = 5.0
+passive_stats = {"move_speed_pct": 0.06}
+passive_params = {"weapon": "Fan", "proc_atk": 0.55, "radius": 3.0, "push": 7.5}
+passive_description = "[Dự bị] (Hồi 5s): +6% Tốc chạy. Khi Foxy đánh trúng bằng Quạt, phát xung gió đẩy nhẹ quái (3m) & gây 55% Proc ATK."

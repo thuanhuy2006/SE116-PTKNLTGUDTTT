@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "hammer_heavy_core"
+display_name = "Lõi Sắt Nặng"
+rarity = 1
+cost = 5
+tags = PackedStringArray("hammer")
+base_stats = {"max_hp": 30, "atk_pct": 0.12}
+effect_id = "hammer_crush_cc"
+effect_params = {"slow_duration_bonus": [0.20, 0.36, 0.60], "cc_bonus_dmg": [0.15, 0.27, 0.45]}
+description = "+30 Max HP, +12% ATK. [Búa]: Tăng +20% thời gian làm chậm của Búa & gây thêm 15% ST lên quái đang bị chậm/choáng (3★: +45%)."

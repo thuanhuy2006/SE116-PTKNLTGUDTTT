@@ -8,6 +8,7 @@ id = "scholar"
 display_name = "Học Giả Đột Phá"
 pool = 0
 category = "economy"
+biome_frame = "desert"
 effect_id = "scholar"
 effect_params = {"buy_exp_cost": 2}
 stackable = false

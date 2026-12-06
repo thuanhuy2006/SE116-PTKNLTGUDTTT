@@ -1,13 +1,13 @@
 extends SceneTree
 
-## Kiểm tra tự động TICKET-01 – nền tảng Chế độ Vô Tận (Endless Mode):
-## - Dữ liệu: 12 Trang bị, 12 Lõi Tiêu Chuẩn + 8 Nâng Cao + 2 Vô Tận, 4 × 5 Thiên Phú, 7 Thẻ Chỉ số.
-## - Kinh tế lợi tức (mặc định / Vua Lãi Suất / Đòn Bẩy Tiền Nóng), bảng tỉ lệ Shop Lv 1–6 + ngưỡng EXP.
-## - Tự hợp nhất 1★ → 2★ → 3★ đúng ưu tiên vị trí, kể cả dây chuyền 9 × 1★ → 1 × 3★.
-## - Giá hồi sinh 20 → 40 → 70 → 110 → 160 (+ Bảo Hiểm Sinh Mệnh).
-## - Rút Lõi: GĐ 1–4 Tiêu Chuẩn, GĐ 5 bảo đảm ≥ 2 Echo, cạn bể GĐ 9+ → Tiêu Chuẩn → Vô Tận.
-## - Máy trạng thái run + Save / Reload qua SaveManager không đụng "progress" / "progress_world".
-## - Lối vào Menu chính: nút Chế độ Vô Tận, bảng Kỷ lục, Tiếp tục run (GĐ X-Y), Bắt đầu run mới.
+## Kiểm tra tự động Chế độ Vô Tận (Endless Mode Redesign):
+## - Dữ liệu: 20 Trang bị (gắn Tag vũ khí), 16 Lõi Nâng Cấp (3 khung thiên nhiên), 6 Echo Linh Ảnh,
+##   4 × 5 Thiên Phú, 7 Thẻ Chỉ số.
+## - Kinh tế Chiến Tranh Tiền Tệ (8G khởi đầu, 0G quái, Lương + Lãi 50G + Chuỗi Thắng), Shop Lv 1–6 mới.
+## - Tự hợp nhất 1★ → 2★ → 3★; Khóa riêng từng ô Shop.
+## - Giá hồi sinh 5 → 20 → 40 → 80 → 160 (+ Bảo Hiểm Sinh Mệnh), hồi 50% Max HP; Overtime La Hoàn.
+## - Lịch trình GĐ 1–3 Chọn Lõi, GĐ 4–6 Chọn Echo (1 Chính + 2 Dự Bị), GĐ 7+ thẳng vào Shop.
+## - Máy trạng thái run + Save / Reload SAVE_VERSION = 2 không đụng "progress" / "progress_world".
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/endless_core_logic_autotest.gd
 
 const Rules := preload("res://data/endless/endless_rules.gd")
@@ -105,27 +105,48 @@ func _clear_endless_sections() -> void:
 func t_data() -> void:
 	print("[1] Dữ liệu data/endless")
 	var items := Catalog.items()
-	check(items.size() == 12, "đủ 12 Trang bị (thực tế %d)" % items.size())
+	check(items.size() == 20, "đủ 20 Trang bị (thực tế %d)" % items.size())
 	var rarity_count := [0, 0, 0, 0]
 	var cost_ok := true
+	var tags_ok := true
 	for id in items:
 		var it: Resource = items[id]
 		rarity_count[int(it.rarity)] += 1
 		if int(it.cost) != Rules.RARITY_COSTS[int(it.rarity)]:
 			cost_ok = false
-	check(rarity_count == [3, 4, 3, 2], "phân bậc 3 Trắng / 4 Xanh / 3 Tím / 2 Vàng (thực tế %s)" % [rarity_count])
+		if not ("tags" in it) or (it.tags as Array).is_empty():
+			tags_ok = false
+	check(rarity_count == [5, 6, 7, 2], "phân bậc 5 Trắng / 6 Xanh / 7 Tím / 2 Vàng (thực tế %s)" % [rarity_count])
 	check(cost_ok, "giá Trang bị 3 / 5 / 8 / 12 Vàng theo phẩm chất")
+	check(tags_ok, "mọi Trang bị đều có mảng tags")
+	var sword_commons: Array[String] = Catalog.item_ids_for_weapons(0, [&"Sword"])
+	check(sword_commons.size() == 4 and sword_commons.has("sword_tassel") and not sword_commons.has("gun_powder_pouch"),
+		"lọc Trang bị Trắng cho [Kiếm]: gồm Đa dụng + Tua Kiếm, bỏ Bao Thuốc Súng (%s)" % [sword_commons])
 	check(items.has("phoenix_heart") and String(items["phoenix_heart"].effect_id) == "cheat_death",
 		"Tim Phượng Hoàng có effect cheat_death")
-	check(Catalog.augment_ids_in_pool(0).size() == 12, "12 Lõi Tiêu Chuẩn")
-	check(Catalog.augment_ids_in_pool(1).size() == 8, "8 Lõi Nâng Cao")
-	var inf := Catalog.augment_ids_in_pool(2)
-	check(inf.size() == 2 and inf.has("ultimate_boost") and inf.has("infinite_vault"),
-		"2 Lõi Vô Tận dự phòng GĐ 9+ (Tăng Cường Tối Thượng, Kho Vàng Vô Tận)")
-	var boost: Resource = Catalog.augment("ultimate_boost")
-	check(boost != null and is_equal_approx(float(boost.effect_params.atk_pct), 0.25)
-		and int(boost.effect_params.max_hp) == 35 and bool(boost.stackable),
-		"Tăng Cường Tối Thượng: +25% ATK & +35 Max HP, cộng dồn")
+	var augs := Catalog.augments()
+	var frames := {"forest_swamp": 0, "desert": 0, "lava": 0}
+	var all_pool_std := true
+	for aid in augs:
+		var adef: Resource = augs[aid]
+		if int(adef.pool) != 0:
+			all_pool_std = false
+		var bf := String(adef.get("biome_frame")) if "biome_frame" in adef else ""
+		if frames.has(bf):
+			frames[bf] += 1
+	check(augs.size() == 16 and all_pool_std, "16 Lõi Nâng Cấp trong bể GĐ 1–3 (thực tế %d)" % augs.size())
+	check(frames["forest_swamp"] == 5 and frames["desert"] == 6 and frames["lava"] == 5,
+		"khung thiên nhiên Lõi: 5 Rừng/Đầm, 6 Sa mạc, 5 Dung nham (%s)" % [frames])
+	var hot: Resource = Catalog.augment("hot_money")
+	check(hot != null and int(hot.effect_params.get("instant_gold", 0)) == 26, "Đòn Bẩy Tiền Nóng: +26 Vàng")
+	var echoes: Dictionary = Catalog.echoes()
+	var echo_ok := echoes.size() == 6
+	for eid in echoes:
+		var ed: Resource = echoes[eid]
+		if float(ed.get("active_cooldown")) <= 0.0 or float(ed.get("passive_cooldown")) <= 0.0 \
+				or String(ed.get("active_description")) == "" or String(ed.get("passive_description")) == "":
+			echo_ok = false
+	check(echo_ok, "đủ 6 Echo Linh Ảnh kèm mô tả & CD Chủ động / Bị động (thực tế %d)" % echoes.size())
 	var talents := Catalog.talents()
 	var talents_ok := talents.size() == 4
 	for w in Rules.WEAPONS:
@@ -140,10 +161,12 @@ func t_data() -> void:
 		and atk_card.cost_for(2) == 8, "Thẻ Tấn công Vàng +35%, giá Tím 8 Vàng")
 
 
-# --- [2] Lợi tức --------------------------------------------------------------
+# --- [2] Lợi tức & Kinh tế mới ----------------------------------------------------
 
 func t_interest() -> void:
-	print("[2] Kinh tế lợi tức")
+	print("[2] Kinh tế Chiến Tranh Tiền Tệ & Overtime")
+	check(Rules.START_GOLD == 8, "vàng khởi đầu 8G")
+	check(Rules.enemy_gold(0, 1) == 0 and Rules.enemy_gold(2, 5) == 0, "quái trong trận rơi 0 Vàng")
 	check(Rules.compute_interest(0) == 0 and Rules.compute_interest(9) == 0, "dưới 10 Vàng → 0 lãi")
 	check(Rules.compute_interest(10) == 1 and Rules.compute_interest(37) == 3, "10 → +1, 37 → +3")
 	check(Rules.compute_interest(50) == 5 and Rules.compute_interest(999) == 5, "trần mặc định 50 Vàng (+5)")
@@ -152,8 +175,21 @@ func t_interest() -> void:
 		"Vua Lãi Suất: trần 100 Vàng (+10)")
 	check(Rules.compute_interest(80, Rules.interest_cap_for(["hot_money"]),
 		Rules.interest_locked_for(["hot_money"])) == 0, "Đòn Bẩy Tiền Nóng: lãi luôn 0")
-	check(Rules.round_reward(1) == 6 and Rules.round_reward(4) == 9, "thưởng trận thường 5 + Stage")
-	check(Rules.boss_reward(1) == 18 and Rules.boss_reward(3) == 24, "thưởng Boss 15 + Stage × 3")
+	check(Rules.round_reward(1) == 5 and Rules.round_reward(3) == 6 and Rules.round_reward(15) == 9,
+		"lương trận thường 5 + floor((Stage-1)/2) trần 9")
+	check(Rules.boss_reward(1) == 12 and Rules.boss_reward(3) == 16, "lương Boss 10 + Stage × 2")
+	check(Rules.streak_bonus(0) == 0 and Rules.streak_bonus(1) == 0 and Rules.streak_bonus(2) == 1
+		and Rules.streak_bonus(3) == 1 and Rules.streak_bonus(4) == 2 and Rules.streak_bonus(5) == 2
+		and Rules.streak_bonus(6) == 3 and Rules.streak_bonus(10) == 3,
+		"thưởng chuỗi thắng 0..1→0 / 2..3→1 / 4..5→2 / 6+→3")
+	check(is_equal_approx(Rules.HEAL_ORB_ROUND, 0.10) and is_equal_approx(Rules.HEAL_ORB_BOSS, 0.25),
+		"cục hồi máu 10% (trận) / 25% (Boss)")
+	check(is_equal_approx(Rules.par_time_for(1), 45.0) and is_equal_approx(Rules.par_time_for(3), 55.0)
+		and is_equal_approx(Rules.par_time_for(5), 90.0), "par_time 45 / 55 / 90 s")
+	check(Rules.compute_overtime_tier(45.0, 45.0) == 0 and Rules.compute_overtime_tier(45.1, 45.0) == 1
+		and Rules.compute_overtime_tier(60.1, 45.0) == 2, "bậc overtime mỗi 15s sau par_time")
+	check(is_equal_approx(Rules.overtime_dmg_mult(2), 1.50) and is_equal_approx(Rules.overtime_speed_mult(10), 1.60),
+		"overtime +25% ST/bậc, tốc chạy trần 1.60×")
 	check(Rules.sell_price(5, 1) == 3 and Rules.sell_price(3, 2) == 5 and Rules.sell_price(12, 3) == 54,
 		"bán hoàn 50% giá gốc làm tròn lên (5 → 3, 2★ Trắng → 5, 3★ Vàng → 54)")
 
@@ -163,8 +199,8 @@ func t_interest() -> void:
 func t_shop_odds() -> void:
 	print("[3] Bảng tỉ lệ Shop Lv 1–6")
 	var expected := [
-		[0.75, 0.25, 0.0, 0.0], [0.55, 0.35, 0.10, 0.0], [0.40, 0.38, 0.20, 0.02],
-		[0.25, 0.38, 0.27, 0.10], [0.15, 0.32, 0.35, 0.18], [0.10, 0.25, 0.37, 0.28],
+		[0.80, 0.20, 0.0, 0.0], [0.60, 0.35, 0.05, 0.0], [0.42, 0.40, 0.16, 0.02],
+		[0.25, 0.40, 0.27, 0.08], [0.15, 0.30, 0.37, 0.18], [0.08, 0.22, 0.40, 0.30],
 	]
 	var match_ok := true
 	var sum_ok := true
@@ -177,18 +213,20 @@ func t_shop_odds() -> void:
 				match_ok = false
 		if not is_equal_approx(s, 1.0):
 			sum_ok = false
-	check(match_ok, "tỉ lệ phẩm chất Lv 1..6 đúng bảng GDD")
+	check(match_ok, "tỉ lệ phẩm chất Lv 1..6 đúng bảng thiết kế mới")
 	check(sum_ok, "mỗi cấp tổng tỉ lệ = 100%")
 	check(Rules.shop_level_odds(0) == Rules.shop_level_odds(1) and Rules.shop_level_odds(9) == Rules.shop_level_odds(6),
 		"cấp ngoài khoảng kẹp về 1..6")
 	var th := []
 	for lv in range(1, 7):
 		th.append(Rules.shop_exp_to_next(lv))
-	check(th == [4, 8, 14, 22, 32, 0], "ngưỡng EXP 4 / 8 / 14 / 22 / 32 (Lv 6 tối đa) – thực tế %s" % [th])
+	check(th == [4, 8, 16, 28, 44, 0], "ngưỡng EXP 4 / 8 / 16 / 28 / 44 (Lv 6 tối đa) – thực tế %s" % [th])
+	check(is_equal_approx(Rules.OFFER_WEIGHT_ITEM, 0.50) and is_equal_approx(Rules.OFFER_WEIGHT_STAT, 0.30)
+		and is_equal_approx(Rules.OFFER_WEIGHT_TALENT, 0.20), "tỉ lệ roll 50% Trang bị / 30% Chỉ số / 20% Thiên Phú")
 	check(Rules.apply_shop_exp(1, 0, 2) == Vector2i(1, 2), "+2 EXP ở Lv 1 → Lv 1 (2/4)")
 	check(Rules.apply_shop_exp(1, 2, 4) == Vector2i(2, 2), "Lv 1 (2/4) +4 → Lv 2 (2/8)")
-	check(Rules.apply_shop_exp(1, 0, 4 + 8 + 14) == Vector2i(4, 0), "lên cấp dây chuyền 1 → 4")
-	check(Rules.apply_shop_exp(5, 30, 50) == Vector2i(6, 0), "Lv 6 là tối đa, EXP về 0")
+	check(Rules.apply_shop_exp(1, 0, 4 + 8 + 16) == Vector2i(4, 0), "lên cấp dây chuyền 1 → 4")
+	check(Rules.apply_shop_exp(5, 40, 50) == Vector2i(6, 0), "Lv 6 là tối đa, EXP về 0")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var never_epic := true
@@ -199,7 +237,7 @@ func t_shop_odds() -> void:
 	var counts := [0, 0, 0, 0]
 	for i in 4000:
 		counts[Rules.roll_rarity(6, rng)] += 1
-	check(absf(counts[3] / 4000.0 - 0.28) < 0.04, "Shop Lv 6 ~28%% Huyền Thoại (thực tế %.3f)" % (counts[3] / 4000.0))
+	check(absf(counts[3] / 4000.0 - 0.30) < 0.04, "Shop Lv 6 ~30%% Huyền Thoại (thực tế %.3f)" % (counts[3] / 4000.0))
 
 
 # --- [4] Tự hợp nhất ---------------------------------------------------------------
@@ -268,79 +306,50 @@ func t_revive_cost() -> void:
 	var seq := []
 	for n in 5:
 		seq.append(Rules.revive_cost(n))
-	check(seq == [20, 40, 70, 110, 160], "20 → 40 → 70 → 110 → 160 (thực tế %s)" % [seq])
+	check(seq == [5, 20, 40, 80, 160], "5 → 20 → 40 → 80 → 160 (thực tế %s)" % [seq])
 	check(Rules.revive_cost(0, true) == 0, "Bảo Hiểm Sinh Mệnh: lần đầu miễn phí")
-	check(Rules.revive_cost(1, true) == 26 and Rules.revive_cost(2, true) == 46,
-		"Bảo Hiểm Sinh Mệnh: lần sau -35% (40 → 26, 70 → 46)")
+	check(Rules.revive_cost(1, true) == 13 and Rules.revive_cost(2, true) == 26 and Rules.revive_cost(3, true) == 52,
+		"Bảo Hiểm Sinh Mệnh: lần sau -35% (20 → 13, 40 → 26, 80 → 52)")
 
 
-# --- [6] Rút Lõi -----------------------------------------------------------------
-
-func _pools() -> Dictionary:
-	var echo: Array = []
-	var mut: Array = []
-	for id in Catalog.augment_ids_in_pool(1):
-		if String(Catalog.augment(id).category) == "echo_summon":
-			echo.append(id)
-		else:
-			mut.append(id)
-	return {"standard": Catalog.augment_ids_in_pool(0), "advanced": mut, "echo": echo,
-		"infinite": Catalog.augment_ids_in_pool(2)}
-
+# --- [6] Rút Lõi (GĐ 1–3) & Rút Echo (GĐ 4–6) ----------------------------------
 
 func t_augment_draw() -> void:
-	print("[6] Rút Lõi Công Nghệ")
+	print("[6] Rút Lõi (GĐ 1–3) & Rút Echo (GĐ 4–6)")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
-	var pools := _pools()
-	var std: Array = pools.standard
-	var c1 := Rules.draw_augment_choices(1, pools, [], 0, rng)
-	var all_std := c1.size() == 3
-	for id in c1:
-		if not std.has(id):
-			all_std = false
-	check(all_std and c1[0] != c1[1] and c1[1] != c1[2] and c1[0] != c1[2], "GĐ 1: 3 Lõi Tiêu Chuẩn không trùng")
-	var owned_std: Array = std.slice(0, 10)
-	var c4 := Rules.draw_augment_choices(4, pools, owned_std, 0, rng)
-	var ok4 := c4.size() == 3
-	for id in c4:
-		if owned_std.has(id):
-			ok4 = false
-	check(ok4, "không rút lại Lõi đã sở hữu")
-	var echo_ok := true
-	for i in 30:
-		var c5 := Rules.draw_augment_choices(5, pools, std, 0, rng)
-		var n := 0
-		for id in c5:
-			if (pools.echo as Array).has(id):
-				n += 1
-		if n < 2 or c5.size() != 3:
-			echo_ok = false
-	check(echo_ok, "GĐ 5 chưa có Echo: luôn ≥ 2 Lõi Triệu hồi Echo (30 lần rút)")
-	# GĐ 9+: sở hữu hết Nâng Cao (4 Echo + 4 Đột biến) → rơi về Tiêu Chuẩn chưa sở hữu.
-	var owned_adv: Array = (pools.advanced as Array).duplicate()
-	var owned_9: Array = owned_adv + std.slice(0, 11)
-	var c9 := Rules.draw_augment_choices(9, pools, owned_9, 4, rng)
-	var left_std: String = std[11]
-	check(c9.size() == 3 and c9.has(left_std), "GĐ 9 cạn Nâng Cao → lấp bằng Lõi Tiêu Chuẩn còn lại (%s)" % [c9])
-	var others_inf := true
-	for id in c9:
-		if id != left_std and not (pools.infinite as Array).has(id):
-			others_inf = false
-	check(others_inf, "ô còn thiếu lấp bằng Lõi Vô Tận")
-	var owned_all: Array = owned_adv + std + ["ultimate_boost", "infinite_vault"]
-	var c10 := Rules.draw_augment_choices(10, pools, owned_all, 4, rng)
-	var all_inf := c10.size() == 3
-	for id in c10:
-		if not (pools.infinite as Array).has(id):
-			all_inf = false
-	check(all_inf, "cả hai bể đều hết → 3 ô đều là Lõi Vô Tận cộng dồn (%s)" % [c10])
-	var c_echo_full := Rules.draw_augment_choices(6, pools, [], 4, rng)
-	var no_echo := true
-	for id in c_echo_full:
-		if (pools.echo as Array).has(id):
-			no_echo = false
-	check(no_echo, "đã đủ 4 Echo → không ra Lõi Triệu hồi Echo")
+	var all_augs: Array = Catalog.augments().keys()
+	var c1 := Rules.draw_stage_augments(all_augs, [], rng)
+	check(c1.size() == 3 and c1[0] != c1[1] and c1[1] != c1[2] and c1[0] != c1[2], "GĐ 1: 3 Lõi không trùng")
+	var owned_augs: Array = all_augs.slice(0, 10)
+	var c3 := Rules.draw_stage_augments(all_augs, owned_augs, rng)
+	var ok3 := c3.size() == 3
+	for id in c3:
+		if owned_augs.has(id):
+			ok3 = false
+	check(ok3, "không rút lại Lõi đã sở hữu")
+	var rr_aug := Rules.draw_stage_augments(all_augs, owned_augs, rng, 1, c3.slice(1), c3[0])
+	check(rr_aug.size() == 1 and rr_aug[0] != c3[0] and not c3.slice(1).has(rr_aug[0]) and not owned_augs.has(rr_aug[0]),
+		"Đổi Lại Lõi không trùng ô khác và không ra lại ô cũ")
+
+	var all_echoes: Array = Catalog.echo_ids()
+	var e4 := Rules.draw_stage_echoes(all_echoes, [], rng)
+	check(e4.size() == 3 and e4[0] != e4[1] and e4[1] != e4[2] and e4[0] != e4[2], "GĐ 4: rút 3 Echo không trùng")
+	# GĐ 6: đã sở hữu 2 Echo, hiện 3 thẻ trên màn hình, Đổi Lại cả 3 ô liên tiếp vẫn không kẹt và không trùng
+	var owned_e := [all_echoes[0], all_echoes[1]]
+	var e6 := Rules.draw_stage_echoes(all_echoes, owned_e, rng)
+	var e6_ok := e6.size() == 3
+	for idx in 3:
+		var others := []
+		for j in 3:
+			if j != idx:
+				others.append(e6[j])
+		var pick := Rules.draw_stage_echoes(all_echoes, owned_e, rng, 1, others, e6[idx])
+		if pick.is_empty() or owned_e.has(pick[0]) or others.has(pick[0]) or pick[0] == e6[idx]:
+			e6_ok = false
+		else:
+			e6[idx] = pick[0]
+	check(e6_ok, "GĐ 6 (đã mở 2/6 Echo): Đổi Lại cả 3 ô liên tiếp luôn hợp lệ không trùng")
 
 
 # --- [7] Máy trạng thái run ----------------------------------------------------------

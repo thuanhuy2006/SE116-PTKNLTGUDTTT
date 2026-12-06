@@ -8,6 +8,7 @@ id = "weapon_master"
 display_name = "Bậc Thầy Chuyển Vũ Khí"
 pool = 0
 category = "combat"
+biome_frame = "lava"
 effect_id = "weapon_master"
 effect_params = {"atk_bonus": 0.3, "duration": 3.5, "cooldown": 6.0}
 stackable = false

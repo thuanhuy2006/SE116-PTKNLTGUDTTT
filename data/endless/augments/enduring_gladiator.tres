@@ -8,6 +8,7 @@ id = "enduring_gladiator"
 display_name = "Đấu Sĩ Bền Bỉ"
 pool = 0
 category = "combat"
+biome_frame = "forest_swamp"
 effect_id = "enduring_gladiator"
 effect_params = {"max_stamina": 30, "stamina_regen_pct": 0.4, "dash_attack_dmg": 0.35}
 stackable = false

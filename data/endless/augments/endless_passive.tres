@@ -6,8 +6,9 @@
 script = ExtResource("1_def")
 id = "endless_passive"
 display_name = "Bất Tận Nội Tại"
-pool = 1
+pool = 0
 category = "mutation"
+biome_frame = "forest_swamp"
 effect_id = "endless_passive"
 effect_params = {"max_passive": 30, "regen_interval": 1.5}
 stackable = false

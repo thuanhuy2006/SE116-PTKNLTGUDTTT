@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_echo_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "echo_striker"
+display_name = "Lôi Ảnh"
+weapon_hint = "Lôi Điện"
+color = Color(0.78, 0.5, 1.0, 1)
+active_cooldown = 9.0
+active_params = {"proc_atk": 2.1, "radius": 3.5, "chain_targets": 3, "chain_proc_atk": 0.65}
+active_description = "[Q] (Hồi 9s): Giáng thiên lôi AoE (3,5m) vào cụm quái đông nhất gây 210% Proc ATK, giật sét lan 3 quái (65% Proc ATK)."
+passive_cooldown = 5.5
+passive_stats = {}
+passive_params = {"proc_atk": 0.75, "passive_gain": 1}
+passive_description = "[Dự bị] (Hồi 5,5s): Khi Foxy dùng Skill E hoặc Hold trúng đích, giáng 1 tia sét phụ 75% Proc ATK & hồi +1 Nội tại."

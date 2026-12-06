@@ -6,8 +6,9 @@
 script = ExtResource("1_def")
 id = "midas_ascension"
 display_name = "Hóa Thần Kim Tiền"
-pool = 1
+pool = 0
 category = "mutation"
+biome_frame = "desert"
 effect_id = "midas_ascension"
 effect_params = {"gold_step": 25, "atk_pct": 0.05, "max_hp": 12}
 stackable = false

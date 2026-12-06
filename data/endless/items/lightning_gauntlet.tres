@@ -8,6 +8,7 @@ id = "lightning_gauntlet"
 display_name = "Găng Tay Sét"
 rarity = 1
 cost = 5
+tags = PackedStringArray("universal")
 base_stats = {"atk_speed_pct": 0.08, "crit_rate": 0.06}
 effect_id = "chain_lightning"
 effect_params = {"every_n_hits": 4, "targets": 2, "proc_atk": [0.45, 0.81, 1.35]}

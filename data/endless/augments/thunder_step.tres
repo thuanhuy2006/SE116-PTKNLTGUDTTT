@@ -8,6 +8,7 @@ id = "thunder_step"
 display_name = "Bước Nhảy Lôi Điện"
 pool = 0
 category = "combat"
+biome_frame = "lava"
 effect_id = "thunder_step"
 effect_params = {"proc_atk": 0.6, "passive_gain": 1}
 stackable = false
