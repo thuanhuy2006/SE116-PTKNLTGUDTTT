@@ -281,9 +281,9 @@ func _shop_actions(shop: Control) -> void:
 	check(_press(shop, "Lock_0") and bool(erm.locked_shop_offers[0].get("locked", false)), "khóa riêng ô 0 Shop")
 	_press(shop, "Lock_0")
 	check(_press(shop, "Slot_Sword_0") and (erm.weapon_items[&"Sword"] as Array).is_empty() and erm.bench_items.size() == 1, "bấm ô đang lắp → tháo về Kho")
-	_press(shop, "Bench_0")
 	g = erm.gold
-	check(_press(shop, "SellButton") and erm.gold == g + 5 and erm.bench_items.is_empty(), "bán Đá Mài 2★ hoàn 5 Vàng (50%% × 9)")
+	shop.call("_on_quick_sell", {"zone": "bench", "index": 0})
+	check(erm.gold == g + 5 and erm.bench_items.is_empty(), "bán nhanh Đá Mài 2★ ở Kho hoàn 5 Vàng (50%% × 9)")
 	check(erm.has_saved_run(), "mọi thao tác Shop đều Auto-Save")
 
 

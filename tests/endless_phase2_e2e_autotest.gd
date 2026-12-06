@@ -375,9 +375,15 @@ func t_layout() -> void:
 	check(bad_w.is_empty(), "Tab Vũ Khí vừa 1152×648 (%s)" % ", ".join(bad_w.slice(0, 3)))
 	var start := _btn("StartButton")
 	check(start != null and VIEW.encloses(start.get_global_rect()) and start.text.contains("Boss"), "nút Vào Phòng Boss hiện đủ")
-	for n in ["SellButton", "CloseButton", "PeekButton", "Bench_9", "Slot_Hammer_2", "EquipWeapon_Sword", "EquipWeapon_Hammer", "Offer_4", "Lock_4", "BuyExpButton", "RerollButton"]:
+	check(_btn("SellButton") == null, "ô Dự Bị không còn nút Bán góc phải")
+	for n in ["CloseButton", "PeekButton", "Bench_9", "Slot_Hammer_2", "EquipWeapon_Sword", "EquipWeapon_Hammer", "Offer_4", "Lock_4", "BuyExpButton", "RerollButton"]:
 		var b := _btn(n)
 		check(b != null and VIEW.encloses(b.get_global_rect().grow(-1.0)), "%s nằm gọn trong khung" % n)
+	shop.call("preview_hover_for", "Slot_Sword_0")
+	await frames(1)
+	var tip := shop.find_child("ItemInspectTooltip", true, false) as Control
+	check(tip != null and tip.visible and VIEW.encloses(tip.get_global_rect().grow(-1.0)), "Thẻ xem chi tiết Trang bị hiện và nằm gọn 1152×648")
+	shop.call("_hide_hover_tooltip")
 	# Xác nhận 4 ô tâm vòng tròn không đè các ô Trang bị 4 góc
 	var ew_r := _btn("EquipWeapon_Sword").get_global_rect()
 	var sw2_r := _btn("Slot_Sword_2").get_global_rect()

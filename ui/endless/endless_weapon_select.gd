@@ -11,25 +11,25 @@ const WEAPON_META := {
 		"frame": "forest_sword",
 		"role": "Cận Chiến Linh Hoạt",
 		"color": Color("#70E8DE"),
-		"desc": "• Combo 3 nhát nhanh\n• E: Bão Kiếm · Hold: Sóng kiếm\n• Tag: [Kiếm]",
+		"desc": "• Combo 3 nhát nhanh\n• E: Bão Kiếm · Hold: Sóng kiếm",
 	},
 	&"Fan": {
 		"frame": "forest_swamp",
 		"role": "Cơ Động & Khống Chế",
 		"color": Color("#6EE7A0"),
-		"desc": "• Tốc chạy cao, lướt linh hoạt\n• E: Lốc Xoáy · Hold: Cuồng Phong\n• Tag: [Quạt]",
+		"desc": "• Tốc chạy cao, lướt linh hoạt\n• E: Lốc Xoáy · Hold: Cuồng Phong",
 	},
 	&"Gun": {
 		"frame": "desert",
 		"role": "Xạ Thủ Tầm Xa",
 		"color": Color("#6CB4FF"),
-		"desc": "• Bắn xa khóa mục tiêu (20 viên)\n• E: Đạn Nổ · Hold: Tia xuyên\n• Tag: [Súng]",
+		"desc": "• Bắn xa khóa mục tiêu (20 viên)\n• E: Đạn Nổ · Hold: Tia xuyên",
 	},
 	&"Hammer": {
 		"frame": "lava",
 		"role": "Đập Nặng & Choáng",
 		"color": Color("#FF9D4D"),
-		"desc": "• Đòn nặng, làm chậm & hất văng\n• E: Chấn Động 7 nhịp · Hold: Tụ lực\n• Tag: [Búa]",
+		"desc": "• Đòn nặng, làm chậm & hất văng\n• E: Chấn Động 7 nhịp · Hold: Tụ lực",
 	},
 }
 

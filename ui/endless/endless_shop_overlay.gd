@@ -12,6 +12,7 @@ const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
 const Vfx := preload("res://entities/endless/endless_vfx_helper.gd")
 const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
+const ItemTooltip := preload("res://ui/endless/endless_item_tooltip.gd")
 
 const ECHO_DEFENSIVE_ITEMS: Array[String] = ["badge_endurance", "vampiric_blade", "phoenix_heart"]
 const QUAD_WEAPONS: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
@@ -21,6 +22,7 @@ var selected_loc: Dictionary = {} # {"zone": "bench"|"weapon"|"echo", "weapon": 
 var active_tab: String = "weapons" # "weapons" | "echo" | "stats"
 var last_merge_text: String = ""
 var _pending_flash: Array = []
+var _hover_tooltip: Control = null
 
 
 class DraggableSlotButton extends Button:
@@ -33,10 +35,16 @@ class DraggableSlotButton extends Button:
 	var is_sell_target: bool = false
 	var on_drop_cb: Callable = Callable()
 	var on_quick_sell_cb: Callable = Callable()
+	var on_drag_started_cb: Callable = Callable()
+
+	func _get_tooltip(_at_position: Vector2) -> String:
+		return ""
 
 	func _get_drag_data(_at_position: Vector2) -> Variant:
 		if not allow_edit or not has_item or slot_loc.is_empty():
 			return null
+		if on_drag_started_cb.is_valid():
+			on_drag_started_cb.call()
 		if get_viewport() != null and get_viewport().gui_is_dragging():
 			var preview := PanelContainer.new()
 			var sb := UITheme.make_panel_style(Color(0.08, 0.12, 0.11, 0.92), UITheme.COLOR_GOLD_BRIGHT, 2, 8)
@@ -68,6 +76,11 @@ class DraggableSlotButton extends Button:
 			accept_event()
 			if on_quick_sell_cb.is_valid():
 				on_quick_sell_cb.call(slot_loc)
+
+
+class OfferCardButton extends Button:
+	func _get_tooltip(_at_position: Vector2) -> String:
+		return ""
 
 
 class ShopSellDropZone extends Control:
@@ -189,6 +202,7 @@ func open() -> void:
 
 
 func close() -> void:
+	_hide_hover_tooltip()
 	var run := erm()
 	if run != null and run.is_connected("items_merged", _on_items_merged):
 		run.disconnect("items_merged", _on_items_merged)
@@ -247,6 +261,7 @@ func _scale_k() -> float:
 
 
 func refresh() -> void:
+	_hide_hover_tooltip()
 	clear_children(content)
 	var run := erm()
 	if run == null:
@@ -835,39 +850,7 @@ func _build_bench_strip(run: Node, editable: bool, k: float) -> CenterContainer:
 			true
 		)
 		hb.add_child(b)
-
-	# Nút Bán gọn bên cạnh hàng Kho (vừa bấm khi đang chọn món, vừa nhận kéo thả)
-	var active_item: Variant = _resolve_selected_item(run)
-	var can_sell := editable and active_item is Dictionary
-	var sell_val := 0
-	if active_item is Dictionary:
-		var sdef: Resource = Catalog.item(String(active_item.get("id", "")))
-		sell_val = Rules.sell_price(int(sdef.cost) if sdef != null else 0, int(active_item.get("star", 1)))
-	var sell := _make_sell_drop_button(sell_val, can_sell, editable, Vector2(roundf(68.0 * minf(k, 1.24)), slot_px))
-	hb.add_child(sell)
 	return cc
-
-
-func _make_sell_drop_button(sell_val: int, can_click: bool, accept_drop: bool, min_sz: Vector2) -> Button:
-	var btn := DraggableSlotButton.new()
-	btn.name = "SellButton"
-	btn.custom_minimum_size = min_sz
-	btn.allow_edit = can_click or accept_drop
-	btn.is_sell_target = true
-	btn.on_drop_cb = _on_slot_drop
-	btn.text = "Bán\n+%dG" % sell_val if can_click else "Bán"
-	btn.disabled = not can_click
-	btn.tooltip_text = "Kéo món đồ vào đây (hoặc bấm chuột phải trực tiếp lên đồ) để Bán"
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can_click else Control.CURSOR_ARROW
-	UITheme.apply_button_styles(
-		btn,
-		Color(0.32, 0.11, 0.10, 0.96) if can_click else Color(0.11, 0.08, 0.08, 0.72),
-		UITheme.COLOR_DANGER if can_click else Color(0.45, 0.22, 0.20, 0.55), 8
-	)
-	btn.add_theme_font_size_override(&"font_size", 11)
-	if can_click:
-		btn.pressed.connect(_on_sell)
-	return btn
 
 
 # --- 4. Thanh Vàng/Lãi/Chuỗi + Dock Shop ĐTCL neo đáy ----------------------------------------
@@ -1063,7 +1046,7 @@ func _build_tft_offer_card(run: Node, idx: int, o: Dictionary, gold_now: int, ed
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
-	var offer_btn := Button.new()
+	var offer_btn := OfferCardButton.new()
 	offer_btn.name = "Offer_%d" % idx
 	offer_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
 	offer_btn.clip_contents = true
@@ -1075,6 +1058,11 @@ func _build_tft_offer_card(run: Node, idx: int, o: Dictionary, gold_now: int, ed
 	var bg_col := Color(0.03, 0.05, 0.07, 0.45) if sold else Color(rcol.r * 0.14 + 0.03, rcol.g * 0.14 + 0.06, rcol.b * 0.14 + 0.09, 0.96)
 	UITheme.apply_button_styles(offer_btn, bg_col, border_col if not sold else Color(0.22, 0.28, 0.30, 0.4), 8)
 	offer_btn.pressed.connect(_on_buy.bind(idx))
+	offer_btn.set_meta("hover_kind", "offer")
+	offer_btn.set_meta("hover_offer", o.duplicate())
+	offer_btn.set_meta("hover_own_count", own_count)
+	offer_btn.mouse_entered.connect(_on_offer_mouse_entered.bind(offer_btn, o.duplicate(), own_count))
+	offer_btn.mouse_exited.connect(_hide_hover_tooltip)
 	holder.add_child(offer_btn)
 
 	if not sold:
@@ -1209,6 +1197,7 @@ func _make_item_slot_button(node_name: String, item: Variant, loc: Dictionary, a
 	btn.allow_edit = allow_edit
 	btn.on_drop_cb = _on_slot_drop
 	btn.on_quick_sell_cb = _on_quick_sell
+	btn.on_drag_started_cb = _hide_hover_tooltip
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if allow_edit else Control.CURSOR_ARROW
 	btn.pressed.connect(on_press)
 
@@ -1254,6 +1243,10 @@ func _make_item_slot_button(node_name: String, item: Variant, loc: Dictionary, a
 			warn.offset_top = 0.0
 			btn.add_child(warn)
 
+		var zone := String(loc.get("zone", ""))
+		var echo_mode := ""
+		if zone == "echo":
+			echo_mode = "defensive" if ECHO_DEFENSIVE_ITEMS.has(id) else "offensive"
 		var tip := "%s %s (%s · Bán +%dG)\n%s\n(Chuột phải để Bán nhanh)" % [
 			String(def.display_name) if def != null else id, "★".repeat(star),
 			UITheme.rarity_name(int(def.rarity) if def != null else 0), btn.sell_value,
@@ -1261,6 +1254,20 @@ func _make_item_slot_button(node_name: String, item: Variant, loc: Dictionary, a
 		if mismatch:
 			tip += "\n⚠ LỆCH TAG: Chỉ nhận chỉ số nền, không kích hoạt nội tại!"
 		btn.tooltip_text = tip
+		var hover_opts := {
+			"from_shop": false,
+			"gold_value": btn.sell_value,
+			"tag_mismatch": mismatch,
+			"echo_mode": echo_mode,
+			"editable": allow_edit,
+			"prefer_above": zone == "bench",
+		}
+		btn.set_meta("hover_kind", "item")
+		btn.set_meta("hover_id", id)
+		btn.set_meta("hover_star", star)
+		btn.set_meta("hover_opts", hover_opts)
+		btn.mouse_entered.connect(_on_item_mouse_entered.bind(btn, id, star, hover_opts))
+		btn.mouse_exited.connect(_hide_hover_tooltip)
 	else:
 		btn.has_item = false
 		var empty_border := Color("#55C8A0") if (selected_bench >= 0 or not selected_loc.is_empty()) else Color(0.28, 0.36, 0.40, 0.65)
@@ -1600,3 +1607,65 @@ func _flash_merged_slots() -> void:
 				UIFx.spawn_spark_burst(self, slot_btn.get_global_rect().get_center(), UITheme.COLOR_GOLD_BRIGHT, 16)
 	Vfx.sfx(&"star_up", 1.15 if max_star >= 3 else 1.0)
 	_pending_flash.clear()
+
+
+func _ensure_hover_tooltip() -> Control:
+	if _hover_tooltip == null or not is_instance_valid(_hover_tooltip):
+		_hover_tooltip = ItemTooltip.new()
+		_hover_tooltip.name = "ItemInspectTooltip"
+		_hover_tooltip.top_level = true
+		add_child(_hover_tooltip)
+	return _hover_tooltip
+
+
+func _hide_hover_tooltip() -> void:
+	if _hover_tooltip != null and is_instance_valid(_hover_tooltip):
+		_hover_tooltip.visible = false
+
+
+func _on_item_mouse_entered(anchor: Control, item_id: String, star: int, opts: Dictionary) -> void:
+	if not is_inside_tree() or anchor == null or not is_instance_valid(anchor):
+		return
+	var vp := get_viewport()
+	if vp != null and vp.gui_is_dragging():
+		return
+	var tip := _ensure_hover_tooltip()
+	tip.call("show_item", item_id, star, opts)
+	tip.call("position_near", anchor.get_global_rect(), get_viewport_rect().size, bool(opts.get("prefer_above", false)))
+
+
+func _on_offer_mouse_entered(anchor: Control, offer: Dictionary, own_count: int) -> void:
+	if not is_inside_tree() or anchor == null or not is_instance_valid(anchor):
+		return
+	var vp := get_viewport()
+	if vp != null and vp.gui_is_dragging():
+		return
+	var tip := _ensure_hover_tooltip()
+	var kind := String(offer.get("kind", ""))
+	var id := String(offer.get("id", ""))
+	var cost := int(offer.get("cost", 0))
+	var sold := bool(offer.get("sold", false))
+	match kind:
+		"item":
+			tip.call("show_item", id, 1, {"from_shop": true, "gold_value": cost, "own_count": own_count})
+		"stat":
+			tip.call("show_stat_offer", Catalog.stat_card(id), int(offer.get("rarity", 0)), cost, sold)
+		"talent":
+			var w := StringName(id)
+			var cur_lv := int(erm().get("weapon_talents").get(w, 0)) if erm() != null else 0
+			tip.call("show_talent_offer", w, Catalog.talent(w), cur_lv, cost, sold)
+		_:
+			return
+	tip.call("position_near", anchor.get_global_rect(), get_viewport_rect().size, true)
+
+
+func preview_hover_for(node_name: String) -> void:
+	var btn := find_child(node_name, true, false) as Control
+	if btn == null:
+		_hide_hover_tooltip()
+		return
+	var kind := String(btn.get_meta("hover_kind", ""))
+	if kind == "item":
+		_on_item_mouse_entered(btn, String(btn.get_meta("hover_id", "")), int(btn.get_meta("hover_star", 1)), btn.get_meta("hover_opts", {}))
+	elif kind == "offer":
+		_on_offer_mouse_entered(btn, btn.get_meta("hover_offer", {}), int(btn.get_meta("hover_own_count", 0)))
