@@ -152,23 +152,36 @@ func _cast_sword(p: Dictionary) -> bool:
 
 func _cast_fan(p: Dictionary) -> bool:
 	var t := nearest_enemy(SCAN_RADIUS)
-	var radius := float(p.get("radius", 4.5))
+	var length := float(p.get("length", 11.0))
+	var half_w := float(p.get("half_width", 1.6))
+	var push := float(p.get("push", 11.0))
 	var ratio := float(p.get("proc_atk", 1.8))
-	var slow_ratio := float(p.get("slow_ratio", 0.35))
+	var slow_ratio := float(p.get("slow", 0.35))
 	var slow_dur := float(p.get("slow_duration", 2.5))
-	var pull := float(p.get("pull_speed", 10.0))
-	var center: Vector3 = _cluster_center(t, radius) if t != null else (foxy.global_position + foxy.forward() * 3.0)
-	global_position = center + Vector3.UP * HOVER
-	for e in enemies_near(center, radius):
-		if e is Node3D and foxy.has_method("apply_enemy_displacement"):
-			var to_c: Vector3 = center - (e as Node3D).global_position
-			to_c.y = 0.0
-			if to_c.length_squared() > 0.01:
-				foxy.apply_enemy_displacement(e, to_c.normalized() * pull, 0.35)
+	var origin: Vector3 = foxy.global_position
+	var dir: Vector3 = foxy.forward() if foxy.has_method("forward") else Vector3.FORWARD
+	if t != null:
+		dir = t.global_position - origin
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length_squared() > 0.01 else Vector3.FORWARD
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	global_position = origin + dir * 2.4 + Vector3.UP * HOVER
+	for e in enemies_near(origin, length + half_w):
+		if not (e is Node3D):
+			continue
+		var rel: Vector3 = (e as Node3D).global_position - origin
+		rel.y = 0.0
+		var along := rel.dot(dir)
+		var lat := absf(rel.dot(side))
+		if along < -0.5 or along > length or lat > half_w:
+			continue
+		if foxy.has_method("apply_enemy_displacement"):
+			foxy.apply_enemy_displacement(e, dir * push, 0.35)
 		if foxy.has_method("apply_enemy_slow"):
 			foxy.apply_enemy_slow(e, slow_dur, clampf(1.0 - slow_ratio, 0.1, 1.0))
 		strike(e, ratio)
-	Vfx.proc_fx(self, center, &"frost")
+	for step_m in [2.5, 6.0, 9.5]:
+		Vfx.proc_fx(self, origin + dir * step_m, &"frost")
 	_flash()
 	return true
 
@@ -302,7 +315,10 @@ func strike(target: Node, ratio: float = 1.0) -> float:
 		d *= 1.0 + item_param("armor_breaker", "elite_boss_bonus")
 	var crown := item_param("eternal_crown", "ratio")
 	if crown > 0.0 and "hp" in target and "max_hp" in target:
-		d += maxf((float(target.max_hp) - float(target.hp)) * crown, 0.0)
+		var bonus := maxf((float(target.max_hp) - float(target.hp)) * crown, 0.0)
+		if bool(mod.is_elite_or_boss(target)):
+			bonus = minf(bonus, item_param("eternal_crown", "boss_cap_proc_atk") * float(mod.proc_atk()))
+		d += bonus
 	d += item_param("whetstone", "true_damage")
 	var crit_rate := item_stat("crit_rate")
 	last_crit = crit_rate > 0.0 and rng.randf() < crit_rate
@@ -321,14 +337,13 @@ func _on_hit_effects(target: Node) -> void:
 	match _item_id():
 		"lightning_gauntlet":
 			_gauntlet_count += 1
-			if _gauntlet_count % 4 == 0:
-				var n := 0
-				for e in enemies_near((target as Node3D).global_position, 6.0):
-					if e == target or n >= 2:
-						continue
-					mod.deal_proc(e, item_param("lightning_gauntlet", "proc_atk") * float(mod.proc_atk()))
-					Vfx.proc_fx(self, (e as Node3D).global_position, &"lightning")
-					n += 1
+			var n := 0
+			for e in enemies_near((target as Node3D).global_position, 6.0):
+				if e == target or n >= 2:
+					continue
+				mod.deal_proc(e, item_param("lightning_gauntlet", "proc_atk") * float(mod.proc_atk()))
+				Vfx.proc_fx(self, (e as Node3D).global_position, &"lightning")
+				n += 1
 		"fire_ring":
 			mod.apply_burn(target, item_param("fire_ring", "proc_atk_per_sec") * float(mod.proc_atk()), 3.0)
 			Vfx.proc_fx(self, (target as Node3D).global_position, &"fire")

@@ -545,15 +545,35 @@ func t_boss_overtime() -> void:
 		and near(float(golem.recover_time), r0 / Rules.overtime_speed_mult(2), 0.01),
 		"Golem cấp 2: ST=%d, tốc=%.2f, hồi=%.2f" % [int(golem.damage), float(golem.move_speed), float(golem.recover_time)])
 	check(near(float(golem.windup_time), w0, 0.001), "Golem giữ nguyên windup_time (%.2f)" % float(golem.windup_time))
+	# Chuyển sang Pha 2 của Golem không làm mất Overtime speed / recover
+	golem.hp = golem.max_hp * 0.4
+	golem.take_hit(10.0, Vector3.FORWARD)
+	await frames(2)
+	check(int(golem.boss_phase) == 2 and near(float(golem.move_speed), 5.4 * Rules.overtime_speed_mult(2), 0.02)
+		and near(float(golem.recover_time), 0.62 / Rules.overtime_speed_mult(2), 0.01),
+		"Golem sang Pha 2 giữ nguyên Overtime tốc %.2f, hồi %.2f" % [float(golem.move_speed), float(golem.recover_time)])
 	var res: Dictionary = b.finish_boss()
 	check(erm.win_streak == 0 and int(res.get("streak", -1)) == 0,
 		"hạ Boss quá giờ → reset Chuỗi thắng về 0")
-	# Pharaoh Supernova 85% cố định dù Overtime cấp 2
+	# Pharaoh Supernova 85% cố định dù Overtime cấp 2, cộng move_speed & cooldown
 	var pharaoh = load("res://entities/enemies/desert/pharaoh_mummy_boss.gd").new()
 	check(near(float(pharaoh.ENDLESS_SUPERNOVA_RATIO), 0.85), "Pharaoh ENDLESS_SUPERNOVA_RATIO = 85%% cố định")
+	var p_spd0 := float(pharaoh.s1_speed_p1)
+	var p_cd0 := float(pharaoh.s2_supernova_cooldown)
 	b.apply_boss_overtime_for_test(pharaoh, &"pharaoh", 2)
 	check(near(float(pharaoh.ENDLESS_SUPERNOVA_RATIO), 0.85), "Sau Overtime cấp 2 vẫn giữ Supernova 85%%")
+	check(near(float(pharaoh.move_speed), p_spd0 * Rules.overtime_speed_mult(2), 0.02)
+		and near(float(pharaoh.s2_supernova_cooldown), p_cd0 / Rules.overtime_speed_mult(2), 0.02),
+		"Pharaoh Overtime cấp 2 tăng move_speed và rút cooldown")
 	pharaoh.free()
+	var elder = load("res://entities/bosses/forest/elderroot_boss.gd").new()
+	var e_gap0 := float(elder.attack_gap)
+	var e_iv0 := float(elder.seed_interval[0])
+	b.apply_boss_overtime_for_test(elder, &"elderroot", 2)
+	check(near(float(elder.attack_gap), e_gap0 / Rules.overtime_speed_mult(2), 0.01)
+		and near(float(elder.seed_interval[0]), e_iv0 / Rules.overtime_speed_mult(2), 0.01),
+		"Elderroot Overtime cấp 2 rút attack_gap và seed_interval")
+	elder.free()
 	b.queue_free()
 	arena.boss_bridge = null
 	arena.set_mode(arena.Mode.WAVE_MODE, false)

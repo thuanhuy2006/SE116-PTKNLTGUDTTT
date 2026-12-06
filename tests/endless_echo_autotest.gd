@@ -326,12 +326,19 @@ func t_main_active_q_all_6() -> void:
 	check(String(hud.get("main_echo", "")) == "echo_sword" and float(hud.get("main_cd_left", 0.0)) > 7.5,
 		"HUD state trả cooldown Chính chính xác")
 
-	# 2. Phong Ảnh: lốc hút & làm chậm 35% + 180% Proc ATK
+	# 2. Phong Ảnh: cuồng phong xuyên thấu 11m đẩy lùi + làm chậm 35% + 180% Proc ATK (xuyên cả tuyến 3m..9m, bỏ lệch trục)
 	await set_formation("echo_fan", [], null)
-	a.reset_log()
+	a.global_position = foxy.global_position + Vector3(0, 0, 3.0)
+	b.global_position = foxy.global_position + Vector3(0, 0, 9.0)
+	c.global_position = foxy.global_position + Vector3(5.0, 0, 5.0)
+	for x in [a, b, c]:
+		x.reset_log()
 	check(mod.trigger_main_echo_active(), "Phong Ảnh [Q]")
-	check(near(a.total_received(), 1.8 * mod.proc_atk()) and a.slow_duration > 0.0,
-		"Phong Ảnh [Q]: %.1f ST & làm chậm quái" % a.total_received())
+	check(near(a.total_received(), 1.8 * mod.proc_atk()) and near(b.total_received(), 1.8 * mod.proc_atk())
+		and a.slow_duration > 0.0 and c.total_received() == 0.0,
+		"Phong Ảnh [Q]: xuyên tuyến 3m..9m (a=%.1f b=%.1f & làm chậm), bỏ lệch trục 5m (c=%.1f)" % [a.total_received(), b.total_received(), c.total_received()])
+	b.global_position = foxy.global_position + Vector3(1.2, 0, 3.0)
+	c.global_position = foxy.global_position + Vector3(-1.2, 0, 3.0)
 
 	# 3. Xạ Ảnh: 5 phát đạn ưu tiên Tinh anh/Boss tổng 240% Proc ATK
 	await set_formation("echo_gun", [], null)
@@ -445,16 +452,38 @@ func t_echo_item_q_and_cd() -> void:
 	check(near(d.total_received(), expect_sword, 0.2),
 		"Đá Mài 1★ qua [Q] Kiếm Ảnh: %.1f (kỳ vọng %.1f)" % [d.total_received(), expect_sword])
 
-	# Găng Tay Sét 1★: 4 nhát của Kiếm Ảnh [Q] kích hoạt ngay sét lan 45% Proc ATK ở nhát 4!
-	await set_formation("echo_sword", [], Rules.make_item("lightning_gauntlet", 1))
+	# Găng Tay Sét 1★ trên Echo: kích hoạt thẳng tia sét lan mỗi nhát [Q] trúng (cả 1-hit lẫn 4-hit)
+	d2.global_position = d.global_position + Vector3(5.2, 0, 0)
+	await set_formation("echo_hammer", [], Rules.make_item("lightning_gauntlet", 1))
 	_squad()._main_cd_left = 0.0
 	d2.reset_log()
 	mod.trigger_main_echo_active()
 	check(d2.received.size() == 1 and near(d2.received[0], 4.5),
-		"Găng Tay Sét 1★ qua [Q] 4 nhát: nổ sét lan 4.5 sang quái bên cạnh")
+		"Găng Tay Sét 1★ trên Nham Ảnh [Q] 1-hit: nổ sét lan 4.5 ngay lần đầu")
+	d2.global_position = d.global_position + Vector3(3.5, 0, 0)
+
+	await set_formation("echo_sword", [], Rules.make_item("lightning_gauntlet", 1))
+	_squad()._main_cd_left = 0.0
+	d2.reset_log()
+	mod.trigger_main_echo_active()
+	check(d2.received.size() == 4 and near(d2.received[0], 4.5),
+		"Găng Tay Sét 1★ qua [Q] 4 nhát Kiếm Ảnh: sét lan mỗi nhát (4 lần)")
 	var hud_spd: Dictionary = mod.get_echo_hud_state()
 	check(float(hud_spd.get("main_cd_total", 8.0)) < 8.0,
 		"Tốc đánh trên Echo Item giảm nhẹ hồi chiêu [Q] (8.0 -> %.2f s)" % float(hud_spd.get("main_cd_total", 8.0)))
+
+	# Vương Miện Vĩnh Cửu trên Echo: tôn trọng trần boss_cap_proc_atk trước Tinh Anh / Boss
+	await set_formation("echo_hammer", [], Rules.make_item("eternal_crown", 1))
+	var elite_d := _dummy(foxy.global_position + Vector3(0, 0, 3))
+	elite_d.add_to_group("boss")
+	elite_d.max_hp = 100000.0
+	elite_d.hp = 1000.0
+	elite_d.reset_log()
+	_echoes()[0].strike(elite_d, 1.0)
+	check(elite_d.total_received() < 100.0,
+		"Vương Miện trên Echo áp trần Boss cap (ST=%.1f < 100)" % elite_d.total_received())
+	elite_d.queue_free()
+	dummies.erase(elite_d)
 
 	# Nhẫn Lửa + Mảnh Băng qua [Q]
 	await set_formation("echo_hammer", [], Rules.make_item("fire_ring", 1))

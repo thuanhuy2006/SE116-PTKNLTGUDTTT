@@ -18,6 +18,7 @@ var _stage_lbl: Label
 var _timer_lbl: Label
 var _timer_bar: ProgressBar
 var _overtime_panel: PanelContainer
+var _eco_panel: PanelContainer
 var _gold_lbl: Label
 var _interest_lbl: Label
 var _streak_lbl: Label
@@ -66,6 +67,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_widgets()
+	resized.connect(_update_top_right_layout)
 
 
 func _build_widgets() -> void:
@@ -124,16 +126,16 @@ func _build_widgets() -> void:
 	_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_ok)
 	ot_vb.add_child(_timer_bar)
 
-	# 2. Phải trên (trái DayNightIndicator: -386 .. -136)
-	var eco_panel := PanelContainer.new()
+	# 2. Phải trên (trái DayNightIndicator – neo động theo chiều cao viewport để không đè ở mọi độ phân giải)
+	_eco_panel = PanelContainer.new()
+	var eco_panel := _eco_panel
 	eco_panel.name = "EconomyPanel"
 	eco_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	eco_panel.anchor_left = 1.0
 	eco_panel.anchor_right = 1.0
-	eco_panel.offset_left = -386.0
-	eco_panel.offset_right = -136.0
 	eco_panel.offset_top = 18.0
 	eco_panel.offset_bottom = 76.0
+	_update_top_right_layout()
 	var sb_ec := UITheme.make_panel_style(Color(0.055, 0.08, 0.075, 0.88), UITheme.COLOR_GOLD_DIM, 1, 10)
 	sb_ec.content_margin_left = 10
 	sb_ec.content_margin_right = 10
@@ -256,6 +258,17 @@ func _build_widgets() -> void:
 
 	_main_panel.visible = false
 	_echo_root.add_child(_main_panel)
+
+
+func _update_top_right_layout() -> void:
+	if _eco_panel == null or not is_instance_valid(_eco_panel):
+		return
+	var vp_h := get_viewport_rect().size.y if is_inside_tree() else 648.0
+	if vp_h <= 10.0:
+		vp_h = 648.0
+	var dn_reserved := roundf((0.148148 + 0.038580) * vp_h + 15.0)
+	_eco_panel.offset_right = -dn_reserved
+	_eco_panel.offset_left = -(dn_reserved + 250.0)
 
 
 func _lbl(txt: String, sz: int, col: Color, bold: bool) -> Label:

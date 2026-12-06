@@ -580,6 +580,20 @@ func t_save_reload() -> void:
 	var rec: Dictionary = erm.get_record()
 	check(int(rec.best_stage) >= st and int(out.stage) == st and int(rec.best_win_streak) >= int(out.best_win_streak),
 		"Kỷ lục giữ Giai đoạn cao nhất & Chuỗi thắng dài nhất")
+	# Hồi phục player_hp vượt player_max_hp gốc khi đang lắp đồ +Max HP (không bị kẹp mất máu)
+	var hp_saver: Node = ManagerScript.new()
+	hp_saver.start_new_run(77)
+	hp_saver.choose_weapon(&"Sword")
+	hp_saver.augment_choices[0] = "scholar"
+	hp_saver.choose_augment(0)
+	hp_saver.weapon_items[&"Sword"] = [Rules.make_item("badge_endurance", 3)]
+	hp_saver.player_hp = hp_saver.player_max_hp + 55
+	var hp_dict: Dictionary = hp_saver.to_save_dict()
+	var hp_loader: Node = ManagerScript.new()
+	check(hp_loader.from_save_dict(hp_dict) and hp_loader.player_hp == hp_saver.player_max_hp + 55,
+		"from_save_dict giữ nguyên Máu có cộng từ Trang bị (%d)" % hp_loader.player_hp)
+	hp_saver.free()
+	hp_loader.free()
 
 
 func _is_plain(v: Variant) -> bool:

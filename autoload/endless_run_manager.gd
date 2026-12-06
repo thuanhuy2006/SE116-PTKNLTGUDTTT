@@ -275,7 +275,11 @@ func choose_weapon(weapon: StringName) -> bool:
 func set_current_weapon(weapon: StringName) -> bool:
 	if not unlocked_weapons.has(weapon):
 		return false
+	if current_weapon == weapon:
+		return true
 	current_weapon = weapon
+	if is_active:
+		_after_item_action()
 	return true
 
 
@@ -420,6 +424,8 @@ func complete_boss(overtime_tier: int = 0) -> Dictionary:
 	bosses_defeated += 1
 	var rec := get_record()
 	_set_record_value("total_bosses_defeated", int(rec.total_bosses_defeated) + 1)
+	if has_augment("vip_customer"):
+		reroll_free_tokens += 2 * augment_count("vip_customer")
 	stage += 1
 	_begin_stage()
 	_update_record_best()
@@ -1007,6 +1013,27 @@ func to_save_dict() -> Dictionary:
 	}
 
 
+func _compute_item_max_hp() -> int:
+	var hp_add := 0.0
+	for w in unlocked_weapons:
+		var ratio := 1.0 if w == current_weapon else (0.3 if has_augment("omni_weapon") else 0.0)
+		if ratio <= 0.0:
+			continue
+		for it in weapon_items.get(w, []):
+			if not (it is Dictionary):
+				continue
+			var def: Resource = Catalog.item(String(it.get("id", "")))
+			if def != null and "base_stats" in def:
+				hp_add += float(def.base_stats.get("max_hp", 0.0)) * Rules.star_mult(int(it.get("star", 1))) * ratio
+	if echo_item is Dictionary:
+		var eid := String(echo_item.get("id", ""))
+		if eid in ["badge_endurance", "vampiric_blade", "phoenix_heart"]:
+			var edef: Resource = Catalog.item(eid)
+			if edef != null and "base_stats" in edef:
+				hp_add += float(edef.base_stats.get("max_hp", 0.0)) * Rules.star_mult(int(echo_item.get("star", 1))) * 0.5
+	return maxi(roundi(hp_add), 0)
+
+
 func _copy_untyped(src: Array) -> Array:
 	var out: Array = []
 	for v in src:
@@ -1065,7 +1092,7 @@ func from_save_dict(d: Dictionary) -> bool:
 	var clean_echo_item := _sanitize_items([d.get("echo_item")] if d.get("echo_item") != null else [], 1)
 	echo_item = clean_echo_item[0] if not clean_echo_item.is_empty() else null
 	player_max_hp = maxi(int(d.get("player_max_hp", Rules.START_MAX_HP)), 1)
-	player_hp = clampi(int(d.get("player_hp", player_max_hp)), 1, player_max_hp)
+	player_hp = clampi(int(d.get("player_hp", player_max_hp)), 1, player_max_hp + _compute_item_max_hp())
 	ultimate_charge = clampf(float(d.get("ultimate_charge", 0.0)), 0.0, 100.0)
 	revives_used = maxi(int(d.get("revives_used", 0)), 0)
 	bosses_defeated = maxi(int(d.get("bosses_defeated", 0)), 0)

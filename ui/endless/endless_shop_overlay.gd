@@ -172,17 +172,25 @@ func _build_top_bar(run: Node, s: int, r: int, boss_next: bool, gold_now: int, a
 	var locked_int := Rules.interest_locked_for(augments)
 	var cap_int := Rules.interest_cap_for(augments)
 	var interest := int(run.call("current_interest"))
-	var g_txt := "%dG" % gold_now if locked_int else "%dG  (Lãi +%d/%dG)" % [gold_now, interest, cap_int / 10]
+	var g_txt := "%dG (Khóa lãi)" % gold_now if locked_int else "%dG (+%d/%dG)" % [gold_now, interest, cap_int / 10]
 	var g_lbl := _small(g_txt, UITheme.COLOR_GOLD_BRIGHT, 13, true)
 	g_lbl.name = "GoldLabel"
 	g_box.add_child(g_lbl)
+	var max_pips := clampi(cap_int / 10, 0, 10)
+	var pips_str := "Khóa" if locked_int else ("●".repeat(clampi(interest, 0, max_pips)) + "○".repeat(maxi(max_pips - interest, 0)))
+	var pip_lbl := _small(pips_str, UITheme.COLOR_GOLD_BRIGHT if not locked_int else UITheme.COLOR_TEXT_MUTED, 10, false)
+	var next_base := Rules.boss_reward(s) if boss_next else Rules.round_reward(s)
+	var ws := int(run.get("win_streak"))
+	var sb_bonus := Rules.streak_bonus(ws)
+	g_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	g_box.tooltip_text = "Kinh tế cuối trận:\n• Lương cơ bản: +%dG\n• Lãi giữ vàng (+1G/10G): +%dG%s\n• Chuỗi thắng nhanh (×%d): +%dG" % [
+		next_base, interest, " (Đòn Bẩy Tiền Nóng: Khóa lãi)" if locked_int else " (Trần +%dG)" % (cap_int / 10), ws, sb_bonus]
+	g_box.add_child(pip_lbl)
 	hb.add_child(g_box)
 
 	var st_box := HBoxContainer.new()
 	st_box.add_theme_constant_override(&"separation", 4)
 	st_box.add_child(UITheme.create_icon("streak_flame", Vector2(16, 16), Color("#FF8B47")))
-	var ws := int(run.get("win_streak"))
-	var sb_bonus := Rules.streak_bonus(ws)
 	st_box.add_child(_small("Chuỗi %d (+%dG)" % [ws, sb_bonus], Color("#FFAE6D"), 12, true))
 	hb.add_child(st_box)
 
@@ -275,8 +283,21 @@ func _build_weapons_column(run: Node, unlocked_w: Array, augments: Array, editab
 		var w_lbl := _small(w_str, UITheme.COLOR_ECHO_CYAN if is_cur else UITheme.COLOR_TEXT, 12, true)
 		w_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top_line.add_child(w_lbl)
-		var tl := _small("TP %d/5" % t_lv, UITheme.COLOR_GOLD, 11, true)
+		if unlocked and not is_cur and editable:
+			var eq_w := make_button("Cầm", false, Vector2(44, 20), 10)
+			eq_w.name = "EquipWeapon_%s" % String(w)
+			eq_w.pressed.connect(_on_equip_weapon.bind(w))
+			top_line.add_child(eq_w)
+		var pip_txt := "%s %d/5" % ["●".repeat(clampi(t_lv, 0, 5)) + "○".repeat(maxi(5 - t_lv, 0)), t_lv]
+		var tl := _small(pip_txt, UITheme.COLOR_GOLD, 11, true)
 		tl.name = "Talent_%s" % String(w)
+		var td: Resource = Catalog.talent(w)
+		if td != null and "tier_descriptions" in td:
+			var tip_lines: Array[String] = ["Thiên Phú %s (%d/5):" % [weapon_name(w), t_lv]]
+			for ti in mini(td.tier_descriptions.size(), 5):
+				tip_lines.append("%s Mốc %d: %s" % ["✓" if ti < t_lv else "○", ti + 1, String(td.tier_descriptions[ti])])
+			tl.mouse_filter = Control.MOUSE_FILTER_STOP
+			tl.tooltip_text = "\n".join(tip_lines)
 		top_line.add_child(tl)
 		rvb.add_child(top_line)
 
@@ -523,7 +544,36 @@ func _build_inspector_column(run: Node, editable: bool) -> PanelContainer:
 		var sell_empty := _make_sell_drop_button(0, false, editable)
 		vb.add_child(sell_empty)
 
+	vb.add_child(_build_live_stats_strip(run))
 	return panel
+
+
+func _build_live_stats_strip(run: Node) -> PanelContainer:
+	var strip := PanelContainer.new()
+	strip.name = "LiveStatsPanel"
+	var sb := UITheme.make_panel_style(Color(0.04, 0.065, 0.06, 0.92), Color(0.28, 0.36, 0.33, 0.7), 1, 6)
+	sb.content_margin_left = 7
+	sb.content_margin_right = 7
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	strip.add_theme_stylebox_override(&"panel", sb)
+	var mod = run.get("combat_modifier")
+	var hp_cur := int(run.get("player_hp"))
+	var hp_max := int(run.get("player_max_hp"))
+	var atk_pct := 100
+	var spd_pct := 100
+	var crit_pct := 0
+	if mod != null and is_instance_valid(mod):
+		atk_pct = roundi(float(mod.get("atk_mult")) * 100.0)
+		spd_pct = roundi(float(mod.get("atk_speed_mult")) * 100.0)
+		crit_pct = roundi(float(mod.get("crit_chance")) * 100.0)
+	else:
+		var atk_b := float((run.get("stat_bonuses") as Dictionary).get("atk_pct", 0.0))
+		atk_pct = roundi((1.0 + atk_b) * 100.0)
+	var lbl := make_label("Foxy: %d/%d HP · ATK %d%% · Tốc %d%% · CM %d%%" % [hp_cur, hp_max, atk_pct, spd_pct, crit_pct], 10, UITheme.COLOR_TEXT_MUTED, false)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	strip.add_child(lbl)
+	return strip
 
 
 func _make_sell_drop_button(sell_val: int, can_click: bool, accept_drop_only: bool = false) -> Button:
@@ -968,13 +1018,16 @@ func _on_weapon_slot(w: StringName, i: int) -> void:
 			inventory_changed.emit()
 			refresh()
 			return
-	# Nếu không có gì đang chọn mà bấm vào ô đang có đồ: tháo nhanh hoặc chọn
-	if selected_loc.is_empty() and i < slots.size():
+	# Nếu không có gì đang chọn mà bấm vào ô đang có đồ: tháo nhanh hoặc chọn (khi Kho đầy)
+	if selected_loc.is_empty() and i < slots.size() and slots[i] != null:
 		if bool(run.call("unequip_to_bench", w, i)):
 			selected_bench = -1
 			selected_loc.clear()
 			inventory_changed.emit()
-			refresh()
+		else:
+			selected_bench = -1
+			selected_loc = {"zone": "weapon", "weapon": w, "index": i}
+		refresh()
 
 
 func _on_echo_item_slot() -> void:
@@ -1001,7 +1054,19 @@ func _on_echo_item_slot() -> void:
 			selected_bench = -1
 			selected_loc.clear()
 			inventory_changed.emit()
-			refresh()
+		else:
+			selected_bench = -1
+			selected_loc = {"zone": "echo", "index": 0}
+		refresh()
+
+
+func _on_equip_weapon(w: StringName) -> void:
+	var run := erm()
+	if run == null or _is_read_only(run):
+		return
+	if bool(run.call("set_current_weapon", w)):
+		inventory_changed.emit()
+		refresh()
 
 
 func _on_swap_main_echo(sid: String) -> void:

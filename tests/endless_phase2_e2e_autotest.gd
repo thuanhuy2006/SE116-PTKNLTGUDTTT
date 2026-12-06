@@ -364,6 +364,10 @@ func t_layout() -> void:
 	var esq := (shop.find_child("EchoSquad", true, false) as Control).get_global_rect()
 	var b0 := _btn("Bench_0").get_global_rect()
 	check(not esq.intersects(b0), "khu Echo không đè Kho Dự Bị")
+	var old_w: StringName = erm.current_weapon
+	check(_press("EquipWeapon_Fan") and erm.current_weapon == &"Fan", "bấm Cầm đổi vũ khí đang cầm trong Shop sang Quạt")
+	_press("EquipWeapon_" + String(old_w))
+	check(erm.current_weapon == old_w, "đổi lại vũ khí ban đầu trong Shop")
 	erm.active_augments.erase("omni_weapon")
 
 	# Kiểm tra HUD tách biệt ADR 0005 không đè GameHud ở 1152×648
@@ -390,6 +394,25 @@ func t_layout() -> void:
 			and not eb_r.intersects(bb_r) and not eb_r.intersects(ec_r),
 		"EndlessHudOverlay không đè GameHud (Overtime/Economy/Echo vs Player/DayNight/BossBar)")
 	hud_vp.queue_free()
+	await frames(1)
+
+	# Kiểm tra HUD tách biệt ở 1920x1080 (DayNightIndicator phóng theo height không đè EconomyPanel)
+	var hud_fhd := SubViewport.new()
+	hud_fhd.size = Vector2i(1920, 1080)
+	hud_fhd.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(hud_fhd)
+	var dt_f := DummyHudTimer.new()
+	hud_fhd.add_child(dt_f)
+	var gh_f: Control = GameHudScene.instantiate()
+	hud_fhd.add_child(gh_f)
+	var eh_f: Control = HudOverlay.mount(hud_fhd, dt_f)
+	await frames(3)
+	var dn_f := (gh_f.find_child("DayNightIndicator", true, false) as Control).get_global_rect()
+	var ec_f := (eh_f.find_child("EconomyPanel", true, false) as Control).get_global_rect()
+	var ot_f := (eh_f.find_child("OvertimePanel", true, false) as Control).get_global_rect()
+	check(not ec_f.intersects(dn_f) and not ec_f.intersects(ot_f),
+		"1920x1080 EconomyPanel %s không đè DayNightIndicator %s" % [str(ec_f), str(dn_f)])
+	hud_fhd.queue_free()
 	await frames(1)
 
 

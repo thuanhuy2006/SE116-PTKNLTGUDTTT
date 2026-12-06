@@ -194,6 +194,8 @@ func _setup_golem() -> void:
 	boss = g
 	_capture_boss_base(boss, &"golem")
 	_apply_overtime(boss, &"golem", overtime_tier)
+	if g.has_signal(&"phase_changed"):
+		g.connect(&"phase_changed", _on_golem_phase_changed.bind(g))
 	g.call("begin_combat")
 	var hud := scene_root.get_node_or_null("HUD/GameHud")
 	if hud != null:
@@ -229,6 +231,10 @@ func _setup_pharaoh() -> void:
 		boss.set("s2_supernova_instant_kill", false)
 		_capture_boss_base(boss, &"pharaoh")
 		_apply_overtime(boss, &"pharaoh", overtime_tier)
+		if boss.has_signal(&"stage_changed"):
+			boss.connect(&"stage_changed", _on_pharaoh_changed)
+		if boss.has_signal(&"phase_changed"):
+			boss.connect(&"phase_changed", _on_pharaoh_changed)
 		boss_spawned.emit(boss)
 	if boss_controller != null:
 		boss_controller.connect("boss_defeated", _on_boss_defeated)
@@ -286,10 +292,26 @@ func finish_boss() -> Dictionary:
 	return res
 
 
+func _on_golem_phase_changed(phase: int, g_node: Node) -> void:
+	if g_node == null or not is_instance_valid(g_node):
+		return
+	var base: Dictionary = g_node.get_meta("endless_boss_base", {})
+	if phase >= 2 and not base.is_empty():
+		base.spds["move_speed"] = float(g_node.get("move_speed"))
+		base.recs["recover_time"] = float(g_node.get("recover_time"))
+		g_node.set_meta("endless_boss_base", base)
+	_apply_overtime(g_node, &"golem", overtime_tier)
+
+
+func _on_pharaoh_changed(_a = null, _b = null) -> void:
+	if boss != null and is_instance_valid(boss):
+		_apply_overtime(boss, &"pharaoh", overtime_tier)
+
+
 func _capture_boss_base(b_node: Node, b_kind: StringName) -> void:
 	if b_node == null or not is_instance_valid(b_node) or b_node.has_meta("endless_boss_base"):
 		return
-	var base := {"kind": String(b_kind), "dmgs": {}, "spds": {}, "recs": {}, "seeds": []}
+	var base := {"kind": String(b_kind), "dmgs": {}, "spds": {}, "recs": {}, "seeds": [], "seed_intervals": []}
 	var dmg_keys: Array[String] = []
 	var spd_keys: Array[String] = []
 	var rec_keys: Array[String] = []
@@ -297,11 +319,15 @@ func _capture_boss_base(b_node: Node, b_kind: StringName) -> void:
 		&"elderroot":
 			dmg_keys = ["claw_damage", "root_damage", "leap_damage", "root_touch_damage", "stomp_damage"]
 			spd_keys = ["move_speed"]
-			rec_keys = ["leap_recover", "leap_cooldown", "root_cooldown", "stomp_cooldown"]
+			rec_keys = ["leap_recover", "leap_cooldown", "root_cooldown", "stomp_cooldown", "attack_gap"]
 			var seeds = b_node.get("seed_damage")
 			if seeds != null:
 				for sv in seeds:
 					base.seeds.append(int(sv))
+			var seed_ivs = b_node.get("seed_interval")
+			if seed_ivs != null:
+				for iv in seed_ivs:
+					base.seed_intervals.append(float(iv))
 		&"golem":
 			dmg_keys = ["damage"]
 			spd_keys = ["move_speed", "charge_speed"]
@@ -310,7 +336,7 @@ func _capture_boss_base(b_node: Node, b_kind: StringName) -> void:
 			dmg_keys = ["damage", "s1_slam_damage", "s1_wave_damage", "s1_pillar_damage", "s1_lunge_damage",
 				"s2_nova_damage", "s2_pillar_damage", "s2_barrage_damage"]
 			spd_keys = ["s1_speed_p1", "s1_speed_p2", "s2_speed_p1", "s2_speed_p2"]
-			rec_keys = []
+			rec_keys = ["s2_supernova_cooldown", "s1_minion_reinforce_interval"]
 	for k in dmg_keys:
 		if k in b_node:
 			base.dmgs[k] = float(b_node.get(k))
@@ -340,9 +366,21 @@ func _apply_overtime(b_node: Node, b_kind: StringName, tier: int) -> void:
 		b_node.set(String(k), float(base.spds[k]) * ot_spd)
 	for k in base.recs:
 		b_node.set(String(k), float(base.recs[k]) / ot_spd)
+	if b_kind == &"pharaoh" and "boss_stage" in b_node and "boss_phase" in b_node and "move_speed" in b_node:
+		var stg_n := int(b_node.get("boss_stage"))
+		var ph_n := int(b_node.get("boss_phase"))
+		var sp_key := ("s%d_speed_p%d" % [clampi(stg_n, 1, 2), clampi(ph_n, 1, 2)])
+		if base.spds.has(sp_key):
+			b_node.set("move_speed", float(base.spds[sp_key]) * ot_spd)
 	var seed_arr: Array = base.get("seeds", [])
 	if not seed_arr.is_empty() and "seed_damage" in b_node:
 		var seeds := PackedInt32Array()
 		for sv in seed_arr:
 			seeds.append(maxi(roundi(float(sv) * total_dmg_mult), 1))
 		b_node.set("seed_damage", seeds)
+	var iv_arr: Array = base.get("seed_intervals", [])
+	if not iv_arr.is_empty() and "seed_interval" in b_node:
+		var ivs := PackedFloat32Array()
+		for iv in iv_arr:
+			ivs.append(float(iv) / ot_spd)
+		b_node.set("seed_interval", ivs)
