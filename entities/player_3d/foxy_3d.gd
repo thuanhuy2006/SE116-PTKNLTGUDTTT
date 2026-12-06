@@ -17,6 +17,8 @@ extends BaseCharacter
 
 ## Phát khi nhát chém trúng một vật / quái (sau khi đã gây tác dụng)
 signal attack_landed(target: Node)
+## Búa đập xuống đất (đòn 2 Attack_hammer2 hoặc chém lướt búa) – màn boss Rồng dựng đá chắn (MountainBossController)
+signal hammer_ground_slam(center: Vector3, facing: Vector3, from_dash: bool)
 ## Phát khi giá trị Nội Tại (0..20) thay đổi
 signal passive_changed(current: int, max_value: int)
 ## Phát khi giá trị Thể Lực (0..240) thay đổi
@@ -192,6 +194,8 @@ var is_camera_locked: bool = false
 var locked_camera_pos: Vector3 = Vector3.ZERO
 ## Đang lia camera xem sự kiện (CameraFocus): khóa điều khiển, Foxy không nhận sát thương
 var cinematic_lock: bool = false
+## Bật tạm trong lúc trừ máu không gây khựng (nhịp cháy của BurnStatus) – _on_health_changed không vào state Hurt
+var suppress_hurt_state: bool = false
 ## Tắt để bỏ qua mọi lần lia camera (autotest)
 var camera_focus_enabled := true
 var _focus_queue: Array = []
@@ -1667,6 +1671,15 @@ func spawn_sword_getsuga_wave(
 	var start_pos := project_to_ground(global_position + cast_dir * 0.9)
 	host.add_child(wave)
 	wave.setup(self, start_pos, cast_dir, dmg, max_dist)
+	# con trỏ trên thân Rồng Đỏ → sóng kiếm bay thẳng (3D) tới điểm đó
+	if not is_dash_slash:
+		var body := get_mouse_body_aim()
+		if bool(body["valid"]):
+			var from := start_pos + Vector3.UP * 0.8
+			var to_pt: Vector3 = body["pos"] - from
+			var tf := Vector3(to_pt.x, 0.0, to_pt.z)
+			if to_pt.length() > 1.0 and (tf.length() < 0.5 or rad_to_deg(tf.normalized().angle_to(cast_dir)) < 45.0):
+				wave.aim_at_3d(start_pos, to_pt.normalized(), to_pt.length() + 4.0)
 	wave._check_hits()
 	last_getsuga_wave = wave
 	Sfx.play(&"sword_getsuga", -1.0, 0.06)
@@ -2093,9 +2106,54 @@ func get_mouse_aim_world_position(plane_y: float = -9999.0, override_mouse_pos: 
 	return {"valid": true, "pos": ray_origin + ray_dir * t}
 
 
+## Chiếu tia từ camera qua con trỏ chuột: chạm điểm trúng đòn của mục tiêu trên cao (group "gun_air_target" – thân
+## Rồng Đỏ màn boss Núi) → {valid, pos (điểm chạm trên thân), target}. Đòn tầm xa (đạn, đại bác, Kamehameha, sóng kiếm)
+## bay 3D tới đúng điểm này. Không chạm (con trỏ trên đất / trời) → valid = false, đòn bay như thường.
+func get_mouse_body_aim() -> Dictionary:
+	var none := {"valid": false, "pos": Vector3.ZERO, "target": null}
+	if not gun_mouse_aim_enabled or not _has_mouse_aim or not is_inside_tree() or get_viewport() == null:
+		return none
+	if get_tree() == null or get_tree().get_first_node_in_group("gun_air_target") == null:
+		return none
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d()
+	if cam == null:
+		return none
+	# màn boss khóa con trỏ giữa màn hình (MountainBossController đặt _test_mouse_pos_override = tâm màn hình)
+	var mp := _test_mouse_pos_override if _test_mouse_pos_override.x >= 0.0 else vp.get_mouse_position()
+	var from := cam.project_ray_origin(mp)
+	var to := from + cam.project_ray_normal(mp) * 400.0
+	var q := PhysicsRayQueryParameters3D.create(from, to, 16)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	var excl: Array[RID] = []
+	for _i in 6:
+		q.exclude = excl
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return none
+		var col := hit["collider"] as Node
+		var owner_part := col.get_parent() if col != null else null
+		if owner_part != null and owner_part.is_in_group("gun_air_target"):
+			return {"valid": true, "pos": hit["position"], "target": owner_part}
+		if col is CollisionObject3D:
+			excl.append((col as CollisionObject3D).get_rid())
+		else:
+			return none
+	return none
+
+
 ## Tính hướng bắn theo vị trí con trỏ chuột trên mặt phẳng ngang (độ cao không đổi).
+## Con trỏ nằm trên thân mục tiêu trên cao (get_mouse_body_aim) → hướng ngang tới đúng điểm đó.
 ## Trả về Vector3.ZERO nếu chưa dùng chuột hoặc không chiếu được tia.
 func get_mouse_aim_direction(plane_y: float = -9999.0, override_mouse_pos: Vector2 = Vector2(-1.0, -1.0)) -> Vector3:
+	if override_mouse_pos.x < 0.0:
+		var body := get_mouse_body_aim()
+		if bool(body["valid"]):
+			var fd: Vector3 = body["pos"] - global_position
+			fd.y = 0.0
+			if fd.length_squared() > 0.02:
+				return fd.normalized()
 	var res := get_mouse_aim_world_position(global_position.y + 0.9 if plane_y < -9000.0 else plane_y, override_mouse_pos)
 	if not bool(res.get("valid", false)):
 		return Vector3.ZERO
@@ -2276,6 +2334,16 @@ func spawn_gun_bullet(
 	bullet.enhanced_push_speed = gun_enhanced_push_speed
 	bullet.passive_swing_id = passive_swing_id
 	bullet.passive_gain_amount = passive_gain
+	# Con trỏ chuột nằm trên thân Rồng Đỏ (màn boss Núi) và đang bắn về phía đó → đạn bay 3D tới đúng điểm con trỏ
+	# chỉ (bình thường đạn bay ngang mặt đất). Không tự nhắm đầu rồng nữa.
+	var body := get_mouse_body_aim()
+	if bool(body["valid"]):
+		var aim: Vector3 = body["pos"] - (global_position + Vector3.UP * 0.9)
+		var aim_flat := Vector3(aim.x, 0.0, aim.z)
+		if aim.length() > 0.5 and (aim_flat.length() < 0.5 or rad_to_deg(aim_flat.normalized().angle_to(shoot_dir)) < 35.0):
+			bullet.set("direction", aim.normalized())
+			bullet.set("aim_3d", true)
+			bullet.set("max_distance", maxf(float(bullet.get("max_distance")), aim.length() + 6.0))
 
 	var host := get_parent() if get_parent() != null else self
 	host.add_child(bullet)
@@ -2302,9 +2370,14 @@ func spawn_gun_cannonball(
 	var ball: Area3D = GUN_BULLET_SCRIPT.new()
 	ball.name = "GunCannonball"
 	var flat := Vector3(landing_pos.x - global_position.x, 0.0, landing_pos.z - global_position.z)
-	var horiz_dist := clampf(flat.length(), 1.5, 22.0)
+	# đích trên thân mục tiêu cao (con trỏ chỉ vào thân Rồng Đỏ – get_mouse_body_aim): rơi đúng điểm đó trong không gian
+	# chỉ khi con trỏ thật sự đang chỉ vào thân mục tiêu cao (màn boss Núi) – màn khác giữ nguyên đường đạn cũ
+	var air_shot := landing_pos.y > global_position.y + 1.2 and bool(get_mouse_body_aim()["valid"])
+	var horiz_dist := clampf(flat.length(), 1.5, 30.0 if air_shot else 22.0)
 	var shoot_dir := flat.normalized() if flat.length_squared() > 0.001 else forward()
 	var end_pos := project_to_ground(global_position + shoot_dir * horiz_dist) + Vector3(0.0, 0.25, 0.0)
+	if air_shot:
+		end_pos = Vector3(global_position.x, landing_pos.y, global_position.z) + shoot_dir * horiz_dist
 	var muzzle_pos := get_gun_muzzle_position()
 	var start_pos := Vector3(
 		global_position.x + shoot_dir.x * 0.55,
@@ -2323,6 +2396,11 @@ func spawn_gun_cannonball(
 	# Đỉnh parabol thấp, chỉ vượt nhẹ qua đầu Foxy (~1.85m trên mặt đất)
 	var peak_y := global_position.y + 1.85
 	ball.parabola_arc_lift = clampf(peak_y - (start_pos.y + end_pos.y) * 0.5, 0.45, 1.35)
+	if air_shot:
+		# bắn vồng cao rồi rơi xuống điểm đích – bay lâu hơn nên mục tiêu di chuyển dễ hụt
+		ball.parabola_arc_lift = clampf(3.0 + horiz_dist * 0.15, 3.0, 7.0)
+		ball.parabola_flight_time = clampf(horiz_dist / 12.0 + absf(end_pos.y - start_pos.y) / 25.0, 0.6, 1.6)
+		ball.set("aim_3d", true)
 	ball.explosion_radius = 2.6
 	ball.cannonball_push_speed = 6.5
 	ball.passive_swing_id = passive_swing_id
@@ -2355,6 +2433,16 @@ func spawn_gun_kameha_beam(
 	beam.caster = self
 	beam.direction = shoot_dir
 	beam.max_length = max_len
+	# con trỏ trên thân Rồng Đỏ → tia ngóc lên / chúc xuống bắn thẳng tới điểm đó
+	var body := get_mouse_body_aim()
+	var beam_from := global_position + Vector3(shoot_dir.x * 0.65, 0.85, shoot_dir.z * 0.65)
+	if bool(body["valid"]):
+		var to_pt: Vector3 = body["pos"] - beam_from
+		var tf := Vector3(to_pt.x, 0.0, to_pt.z)
+		if to_pt.length() > 1.0 and (tf.length() < 0.5 or rad_to_deg(tf.normalized().angle_to(shoot_dir)) < 40.0):
+			beam.set("aim_3d", true)
+			beam.direction = to_pt.normalized()
+			beam.max_length = maxf(max_len, to_pt.length() + 4.0)
 	beam.beam_radius = _endless_param(&"gun_beam_radius", radius)
 	if damage_override >= 0.0:
 		beam.damage = damage_override
@@ -2533,7 +2621,7 @@ func _on_health_changed(hp: int, max_hp_val: int) -> void:
 		# Chết rồi được hồi máu trước khi kịp vào Dead (Level tắt physics ngay lúc chết) → bỏ lệnh chết,
 		# không thì hồi sinh xong mới vào Dead và nằm im mãi
 		fsm._next_state = fsm.current_state
-	elif lost and hp > 0 and not is_interrupt_immune():
+	elif lost and hp > 0 and not is_interrupt_immune() and not suppress_hurt_state:
 		fsm.change_state(fsm.states.hurt)
 
 
@@ -2675,6 +2763,28 @@ func find_enemies_in_sphere(center: Vector3, radius: float) -> Array[Node3D]:
 	result.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return a.global_position.distance_squared_to(center) < b.global_position.distance_squared_to(center)
 	)
+	return result
+
+
+## Như `find_enemies_in_sphere` cho chiêu kỹ năng tầm xa (đại bác, Kamehameha, sóng kiếm): với boss nhiều phần thân
+## (group "air_skill_target" – Rồng Đỏ màn boss Núi) chỉ trúng khi vùng đòn CHẠM thật vào thân (3D) và mỗi boss trả về
+## đúng 1 điểm trúng (`skill_proxy`) để chiêu đánh nhiều nhịp không trúng nhiều phần thân cùng lúc.
+## `column` = true: vươn lên cao theo cột đứng bất kể độ cao (chỉ Bão Kiếm – giữ E Kiếm).
+func find_enemies_in_sphere_skill(center: Vector3, radius: float, column := false) -> Array[Node3D]:
+	var result := find_enemies_in_sphere(center, radius)
+	if get_tree() == null:
+		return result
+	for owner_node in get_tree().get_nodes_in_group("air_skill_target"):
+		if not owner_node.has_method("skill_proxy"):
+			continue
+		var proxy := owner_node.call("skill_proxy", center, radius, column) as Node3D
+		var kept: Array[Node3D] = []
+		for e in result:
+			if not ("boss" in e and e.get("boss") == owner_node):
+				kept.append(e)
+		if proxy != null:
+			kept.append(proxy)
+		result = kept
 	return result
 
 

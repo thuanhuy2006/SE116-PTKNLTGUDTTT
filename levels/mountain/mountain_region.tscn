@@ -1737,7 +1737,7 @@ label_text = "Kho Báu Đỉnh Núi"
 
 [node name="MountainBossPortal" parent="Gameplay/Arenas" unique_id=799487254 instance=ExtResource("43_a4cre")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 70, 75, -146)
-next_scene = "res://levels/forest/forest_boss.tscn"
+next_scene = "res://levels/mountain/mountain_boss.tscn"
 
 [node name="SecretAreas" type="Node3D" parent="Gameplay" unique_id=222476499]
 

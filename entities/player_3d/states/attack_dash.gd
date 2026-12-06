@@ -164,6 +164,7 @@ func _update(delta: float) -> void:
 			foxy.strike_objects()
 			foxy.trigger_screen_shake(hammer_dash_shake_intensity, hammer_dash_shake_duration, 45.0)
 			foxy.hammer_circle_strike(hammer_dash_forward_offset, hammer_dash_radius, hammer_dash_push_force, true, Color(1.0, 0.56, 0.14))
+			foxy.hammer_ground_slam.emit(foxy.global_position + foxy.forward() * hammer_dash_forward_offset, foxy.forward(), true)
 	else:
 		var active := t >= hit_start_ratio and t <= hit_end_ratio
 		foxy.set_sword_active(active)

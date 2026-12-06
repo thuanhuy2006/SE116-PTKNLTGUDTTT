@@ -18,6 +18,8 @@ var is_dash_slash: bool = false
 
 var shooter: Node = null
 var cast_forward: Vector3 = Vector3.FORWARD
+## Hướng bay thật (3D khi nhắm vào thân Rồng Đỏ – aim_at_3d), mặc định = cast_forward
+var move_dir: Vector3 = Vector3.ZERO
 
 var _traveled: float = 0.0
 var _fading: bool = false
@@ -47,6 +49,15 @@ func setup(p_shooter: Node, p_origin: Vector3, p_forward: Vector3, p_damage: flo
 	else:
 		position = p_origin
 		rotation.y = atan2(-cast_forward.x, -cast_forward.z)
+
+
+## Bay thẳng (3D) tới điểm trên thân mục tiêu cao: ngóc sóng kiếm theo hướng `dir`, tầm bay ít nhất `dist`
+func aim_at_3d(origin: Vector3, dir: Vector3, dist: float) -> void:
+	move_dir = dir.normalized()
+	max_distance = maxf(max_distance, dist)
+	if is_inside_tree():
+		var up := Vector3.UP if absf(move_dir.y) < 0.95 else cast_forward
+		look_at_from_position(origin, origin + move_dir, up)
 
 
 func _ready() -> void:
@@ -176,7 +187,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var step := travel_speed * delta
-	global_position += cast_forward * step
+	global_position += (move_dir if move_dir != Vector3.ZERO else cast_forward) * step
 	_traveled += step
 
 	# Hiệu ứng mở rộng uy lực nhẹ khi bay ra
@@ -202,7 +213,7 @@ func _physics_process(delta: float) -> void:
 
 func _check_hits() -> void:
 	if shooter != null and is_instance_valid(shooter) and shooter.has_method("find_enemies_in_sphere"):
-		var nearby: Array = shooter.find_enemies_in_sphere(global_position + Vector3.UP * 0.8, hit_half_width)
+		var nearby: Array = shooter.call("find_enemies_in_sphere_skill" if shooter.has_method("find_enemies_in_sphere_skill") else "find_enemies_in_sphere", global_position + Vector3.UP * 0.8, hit_half_width)
 		for enemy in nearby:
 			if enemy is Node3D and is_instance_valid(enemy):
 				_hit_enemy_target(enemy as Node3D)

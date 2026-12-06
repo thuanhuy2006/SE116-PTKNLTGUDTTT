@@ -1,0 +1,763 @@
+class_name MountainBossController
+extends Node3D
+
+## Điều phối màn boss Núi – Rồng Đỏ (levels/mountain/mountain_boss.tscn, dựng bằng tools/mountain_boss_builder.gd):
+## - Vào sân: đá thấp mọc lên quanh nửa nam + chắn miệng cầu thang (`_raise_gate`).
+## - Foxy xuất hiện ở bậc đầu cầu thang phía nam (cạnh checkpoint). Bước lên sàn tròn (`ArenaTrigger`) → CẮT CẢNH:
+##   rồng trồi lên ở mép bắc rồi bay lên → camera vòng ra sau lưng rồng, nhìn xuống thấy rồng đáp → camera lướt qua
+##   đầu rồng tới mặt Foxy → tối màn → về góc nhìn trận (khóa theo Foxy, rộng hơn, ngước lên hơn) → vào trận.
+##   Đánh lại (sau khi thua, nạp lại scene) thì bỏ cắt cảnh: rồng đứng sẵn, bước lên sàn là đánh.
+## - Camera trận `BossCam` (Camera3D riêng): người chơi xoay vòng NGANG quanh Foxy (con trỏ khóa giữa màn hình + tâm ngắm;
+##   rê chuột hoặc ← → / Z / C; dưới đất không xoay dọc, rồng bay cho ngóc lên / cúi xuống trong giới hạn). Rồng bay: camera tự quay ngang về phía rồng (bấm xoay thì tạm nhường người chơi
+##   `manual_hold` s), hạ thấp + FOV rộng, ngước lên thấy cả thân rồng, Foxy ở dưới khung (điểm nhìn ≤ `air_look_max_h`).
+##   Dưới đất: cao, xa, FOV rộng – thấy toàn cảnh sân.
+## - Búa đập đòn 2 / chém lướt búa (`Foxy3D.hammer_ground_slam`) → dựng `DragonRockWall` phía trước Foxy.
+## - Thua: hết máu, hoặc bị gió thổi văng khỏi sàn → "Foxy đã gục ngã..." → nạp lại màn này (Foxy ở checkpoint
+##   cầu thang, đánh lại từ đầu). Level của màn đặt `death_handled_externally = true`.
+## - Hạ rồng: báo HUD, phần cốt truyện sau đó làm riêng.
+## - Mây: vòng mây khối tròn (MultiMesh hình cầu) bao quanh đấu trường, dựng lúc chạy (`_build_clouds`).
+## - Rồng gọi sét (`storm_changed`) → trời, mặt trời, ánh sáng nền tối sầm lại `storm_dim` cho tia sét vàng nổi bật.
+
+@export var boss_path: NodePath
+@export var hud_path: NodePath
+@export var arena_trigger_path: NodePath
+@export var rocks_parent_path: NodePath
+## Chỗ rồng trồi lên (mép bắc sân, dưới vực) và chỗ rồng đáp
+@export var emerge_point := Vector3(0, 0, -34)
+@export var land_point := Vector3(0, 0, -8)
+## Khoảng cách đá dựng trước mặt Foxy (m)
+@export var rock_forward := 2.6
+## Tầm tự nhắm súng trong màn này (rồng bay cao 20 m – mặc định 26 m không với tới)
+@export var gun_aim_radius := 42.0
+
+@export_group("Mây / bão")
+@export var cloud_count := 1300
+@export var cloud_inner := 50.0
+@export var cloud_outer := 175.0
+## Sân (builder ghi): bán kính sàn + bề rộng cầu thang phía nam – dùng cho vòng đá mọc lên chặn lối ra
+@export var floor_radius := 45.0
+@export var stair_width := 6.0
+## Vòng đá chặn: số cụm đá quanh nửa nam (nửa bắc đã có cột bazan), độ cao tối đa (hệ số scale y)
+@export var gate_rock_count := 72
+@export var gate_rock_height := 0.85
+@export var gate_rise_time := 0.9
+@export var cloud_color := Color(0.36, 0.27, 0.27)
+## mức sáng còn lại khi rồng gọi sét (0 = tối hẳn)
+@export var storm_dim := 0.18
+@export var storm_fade := 0.6
+
+@export_group("Camera trận")
+@export var cam_fov := 62.0
+@export var air_fov := 72.0
+@export var ground_dist := 24.0
+@export var ground_pitch := 42.0
+@export var air_dist := 22.0
+@export var air_pitch := 4.0
+## Rồng bay: điểm nhìn lệch từ Foxy về phía rồng theo tỉ lệ này, nhưng không cao hơn mặt sàn quá `air_look_max_h` m
+@export var air_look_mix := 0.55
+@export var air_look_max_h := 14.0
+@export var follow_sharpness := 6.0
+@export var yaw_sharpness := 2.2
+## Trong trận con trỏ bị KHÓA giữa màn hình (ẩn, có tâm ngắm): rê chuột trái / phải xoay ngang (độ / pixel), giữ
+## ← → / Z / C cũng xoay (độ / giây). Foxy ngắm theo tâm màn hình (_test_mouse_pos_override). Dưới đất không xoay
+## dọc; rồng bay thì rê lên / xuống ngóc camera trong khoảng [−air_pitch_down, air_pitch_up] độ để canh bắn.
+@export var manual_yaw_speed := 120.0
+@export var mouse_yaw_sens := 0.18
+@export var mouse_pitch_sens := 0.12
+@export var air_pitch_up := 60.0
+## ngóc lên thì Foxy không được tụt xuống dưới mức này (tỉ lệ chiều cao màn hình) – tránh bị thanh máu boss che
+@export var foxy_screen_max := 0.84
+## vị trí tâm ngắm khi rồng bay (tỉ lệ từ mép trên màn hình: 0,25 = cao 3/4 tính từ dưới)
+@export var air_cursor_y := 0.25
+@export var air_pitch_down := 12.0
+@export var manual_hold := 2.0
+
+static var _intro_seen := false
+
+var boss: RedDragonBoss
+var player: Node3D
+var hud: Node
+var cam: Camera3D
+var _rocks_parent: Node
+var _fighting := false
+var _cutscene := false
+var _lost := false
+var _yaw := 0.0
+var _air_k := 0.0
+var _cam_ready := false
+var _manual_t := 0.0
+var _env: Environment
+var _sun: DirectionalLight3D
+var _light_base := {}
+var _storm_tw: Tween
+var _clouds: MultiMeshInstance3D
+var _mouse_dx := 0.0
+var _gate: Node3D
+var _mouse_dy := 0.0
+var _aim_pitch := 0.0
+var _crosshair: CanvasLayer
+var _cross_root: Control
+## vật có thể chắn camera (núi, cột đá viền sân / cầu thang, đá chắn lối): bị ẩn khi nằm giữa camera và Foxy / rồng
+var _occluders: Array[Dictionary] = []
+var _occ_t := 0.0
+## con trỏ ảo (pixel, theo chiều dọc màn hình): dưới đất rê lên / xuống di chuyển con trỏ (ngang luôn ở giữa);
+## rồng bay thì về giữa màn hình, rê dọc là ngóc camera
+var _cursor_y := -1.0
+
+const GATE_ROCK_SCENE := "res://entities/objects/mountain/basalt_column_cluster.tscn"
+
+
+func _ready() -> void:
+	boss = get_node_or_null(boss_path) as RedDragonBoss
+	hud = get_node_or_null(hud_path)
+	_rocks_parent = get_node_or_null(rocks_parent_path)
+	if _rocks_parent == null:
+		_rocks_parent = self
+	var lvl := get_parent()
+	player = lvl.get("player") as Node3D if lvl and "player" in lvl else null
+	if player == null:
+		player = get_tree().get_first_node_in_group("player") as Node3D
+	# chạy cả khi tạm dừng (Esc / túi đồ) để thả chuột ra, rồi khóa lại khi chơi tiếp
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_crosshair()
+	if OS.is_debug_build():
+		_build_debug_menu()
+	cam = Camera3D.new()
+	cam.name = "BossCam"
+	cam.fov = cam_fov
+	cam.far = 400.0
+	add_child(cam)
+	if boss:
+		boss.player_blown_off.connect(_on_blown_off)
+		boss.defeated.connect(_on_defeated)
+		boss.intro_step.connect(_on_intro_step)
+		if boss.has_signal("storm_changed"):
+			boss.storm_changed.connect(_on_storm)
+	var trig := get_node_or_null(arena_trigger_path) as Area3D
+	if trig:
+		trig.body_entered.connect(_on_trigger)
+	if player:
+		if player.has_signal("hammer_ground_slam"):
+			player.connect("hammer_ground_slam", _on_hammer_slam)
+		if "gun_auto_aim_radius" in player:
+			player.set("gun_auto_aim_radius", gun_aim_radius)
+		var h := player.get_node_or_null("Health")
+		if h:
+			h.died.connect(_on_player_died)
+	var root := get_parent() if get_parent() else self
+	var we := root.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	_env = we.environment if we else null
+	_sun = root.find_child("Sun", true, false) as DirectionalLight3D
+	_capture_light_base()
+	_build_clouds()
+	_collect_occluders.call_deferred()
+	# đánh lại: rồng đứng sẵn giữa sân
+	if _intro_seen and boss:
+		boss.skip_intro(land_point)
+
+
+# ================================================================== vào trận / cắt cảnh
+
+func _on_trigger(b: Node3D) -> void:
+	if _fighting or _cutscene or _lost or boss == null or not b.is_in_group("player"):
+		return
+	_raise_gate()
+	if _intro_seen:
+		_begin_fight(false)
+	else:
+		_intro_seen = true
+		_play_cutscene()
+
+
+func _play_cutscene() -> void:
+	_cutscene = true
+	_lock_player(true)
+	_face_player_to(land_point)
+	cam.make_current()
+	_cam_ready = false
+	# góc đầu: sau lưng Foxy, ngước nhìn về mép bắc nơi rồng sắp trồi lên
+	var p := player.global_position
+	var to := _flat(emerge_point - p).normalized()
+	cam.global_position = p - to * 6.0 + Vector3.UP * 3.0
+	cam.look_at(emerge_point + Vector3.UP * 6.0, Vector3.UP)
+	boss.play_intro(emerge_point, land_point)
+
+
+func _on_intro_step(step: int) -> void:
+	if not _cutscene:
+		return
+	match step:
+		1:
+			# rồng đã bay lên → camera vòng ra sau lưng rồng, cao, nhìn xuống sân (thấy Foxy rất nhỏ)
+			var p := player.global_position
+			var back := _flat(land_point - p).normalized()
+			var dest := land_point + back * 26.0 + Vector3.UP * 30.0
+			_tween_cam(dest, (land_point + p) * 0.5, 2.6)
+		2:
+			# rồng đáp: giữ góc sau lưng, hạ dần cho thấy rồng chạm đất
+			var p2 := player.global_position
+			var back2 := _flat(land_point - p2).normalized()
+			_tween_cam(land_point + back2 * 20.0 + Vector3.UP * 18.0, land_point.lerp(p2, 0.35), _boss_clip("ground_takeoff"))
+		3:
+			_finish_cutscene()
+
+
+func _finish_cutscene() -> void:
+	# lướt qua đầu rồng tới mặt Foxy
+	var p := player.global_position
+	var to_dragon := _flat(land_point - p).normalized()
+	var face := p + to_dragon * 2.6 + Vector3.UP * 1.3
+	var over := boss.head_position() + Vector3.UP * 3.0
+	var start := cam.global_position
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(k: float) -> void:
+		var pos := start.lerp(over, k * 2.0) if k < 0.5 else over.lerp(face, (k - 0.5) * 2.0)
+		cam.global_position = pos
+		var target := p + Vector3.UP * 1.0 if k > 0.3 else boss.head_position()
+		if pos.distance_to(target) > 0.05:
+			cam.look_at(target, Vector3.UP), 0.0, 1.0, 1.8)
+	await tw.finished
+	await get_tree().create_timer(0.5).timeout
+	await ScreenFade.fade_out(self, 0.45)
+	_cutscene = false
+	_cam_ready = false
+	_begin_fight(true)
+	await ScreenFade.fade_in(self, 0.6)
+
+
+func _begin_fight(from_cutscene: bool) -> void:
+	if _fighting:
+		return
+	_fighting = true
+	_lock_player(false)
+	cam.make_current()
+	_cam_ready = false
+	if hud:
+		HudContract.bind(hud, boss)
+	if not from_cutscene:
+		Sfx.play_3d(&"boss_roar", boss.focus_point(), 3.0, 0.04, 0.9)
+	boss.start_fight()
+
+
+# ================================================================== vòng đá chặn lối ra
+
+## Vào sân: đá thấp mọc lên quanh nửa nam sân (cả miệng cầu thang) + tường va chạm chắn cầu thang.
+## Nạp lại màn (thua) thì đá biến mất, Foxy lại đi từ cầu thang lên.
+func _raise_gate() -> void:
+	if _gate != null:
+		return
+	_gate = Node3D.new()
+	_gate.name = "ArenaGate"
+	_gate.top_level = true
+	add_child(_gate)
+	var c := boss.arena_center if boss else Vector3.ZERO
+	# chắn cầu thang (bật ngay – Foxy đã ở trong sân, cách mép ≥ 3 m)
+	var wall := StaticBody3D.new()
+	wall.name = "StairBlock"
+	wall.collision_layer = 1
+	wall.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(stair_width + 3.0, 10.0, 2.0)
+	cs.shape = bs
+	wall.add_child(cs)
+	_gate.add_child(wall)
+	wall.global_position = c + Vector3(0, 4.0, floor_radius + 0.4)
+	var ps := load(GATE_ROCK_SCENE) as PackedScene
+	if ps == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	var tw := create_tween().set_parallel(true)
+	for k in gate_rock_count:
+		# cả vòng, sát mép sân; bắt đầu từ cầu thang (góc π/2 = nam)
+		var a := PI * 0.5 + TAU * (float(k) + 0.5) / float(gate_rock_count) + rng.randf_range(-0.02, 0.02)
+		var r := floor_radius + rng.randf_range(0.7, 1.2)
+		var rock: Node3D = ps.instantiate()
+		rock.name = "GateRock%02d" % k
+		_gate.add_child(rock)
+		_occluders.append({"node": rock, "cone": false})
+		var s := rng.randf_range(1.1, 1.6)
+		rock.scale = Vector3(s, s * rng.randf_range(0.55, 1.0) * gate_rock_height, s)
+		rock.rotation.y = rng.randf() * TAU
+		var to := c + Vector3(cos(a) * r, -0.3, sin(a) * r)
+		rock.global_position = to + Vector3.DOWN * 7.0
+		# mọc lần lượt từ cầu thang tỏa sang 2 bên
+		var delay := absf(wrapf(a - PI * 0.5, -PI, PI)) / PI * 0.9
+		tw.tween_property(rock, "global_position", to, gate_rise_time).set_delay(delay) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if player and player.has_method("trigger_screen_shake"):
+		player.call("trigger_screen_shake", 0.35, 1.2)
+
+
+# ================================================================== camera trận
+
+# _input (không phải _unhandled_input): HUD / Control phủ màn hình có thể nuốt sự kiện chuột trước khi tới đây
+func _input(event: InputEvent) -> void:
+	if not _fighting or _lost:
+		return
+	if event is InputEventMouseMotion and not get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var rel := (event as InputEventMouseMotion).relative
+		_mouse_dx += rel.x
+		# dưới đất: rê dọc di chuyển con trỏ; trên không: ngóc camera (phần còn lại – theo _air_k)
+		var h := get_viewport().get_visible_rect().size.y
+		if _cursor_y < 0.0:
+			_cursor_y = h * 0.5
+		_cursor_y = clampf(_cursor_y + rel.y * (1.0 - _air_k), h * 0.06, h * 0.94)
+		_mouse_dy += rel.y * _air_k
+
+
+## Khóa chuột giữa màn hình khi đang đánh; thả ra khi tạm dừng / thua / thắng / rời màn
+func _update_mouse_lock() -> void:
+	# giữ Alt: thả chuột tạm thời (bấm menu test pha ở góc phải)
+	var want := _fighting and not _lost and not get_tree().paused and boss != null and not boss.is_dead() \
+		and not Input.is_physical_key_pressed(KEY_ALT)
+	if want and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif not want and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var locked := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var vs := get_viewport().get_visible_rect().size
+	if _cursor_y < 0.0:
+		_cursor_y = vs.y * 0.5
+	# rồng bay: tâm ngắm trôi về 3/4 chiều cao màn hình (tính từ dưới) – ngắm lên rồng mà Foxy vẫn ở dưới khung
+	_cursor_y = lerpf(_cursor_y, vs.y * air_cursor_y, clampf(_air_k, 0.0, 1.0) * 0.15)
+	var cur := Vector2(vs.x * 0.5, _cursor_y)
+	if _crosshair:
+		_crosshair.visible = locked
+	if _cross_root:
+		_cross_root.position = cur
+	if player and is_instance_valid(player) and "_test_mouse_pos_override" in player:
+		if locked:
+			player.set("_test_mouse_pos_override", cur)
+			player.set("_has_mouse_aim", true)
+		else:
+			player.set("_test_mouse_pos_override", Vector2(-1.0, -1.0))
+
+
+# ================================================================== TEST: chọn pha (chỉ bản debug)
+
+## Góc trên bên phải: 3 nút Pha 1 / Pha 2 / Pha 10% (hoặc phím F5 / F6 / F7). Trong trận chuột bị khóa → giữ Alt
+## để hiện chuột rồi bấm. Bản xuất (release) không có menu này.
+func _build_debug_menu() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "DebugPhaseMenu"
+	layer.layer = 60
+	add_child(layer)
+	var box := VBoxContainer.new()
+	box.anchor_left = 1.0
+	box.anchor_right = 1.0
+	box.offset_left = -190.0
+	box.offset_right = -16.0
+	box.offset_top = 190.0
+	layer.add_child(box)
+	var title := Label.new()
+	title.text = "TEST pha (giữ Alt để bấm)"
+	title.add_theme_font_size_override("font_size", 13)
+	box.add_child(title)
+	for spec in [[1, "[F5] Pha 1"], [2, "[F6] Pha 2"], [3, "[F7] Pha 10%"]]:
+		var b := Button.new()
+		b.text = String(spec[1])
+		b.focus_mode = Control.FOCUS_NONE
+		var ph: int = spec[0]
+		b.pressed.connect(func() -> void: _debug_phase(ph))
+		box.add_child(b)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not OS.is_debug_build() or not (event is InputEventKey) or not event.pressed or event.is_echo():
+		return
+	match (event as InputEventKey).physical_keycode:
+		KEY_F5: _debug_phase(1)
+		KEY_F6: _debug_phase(2)
+		KEY_F7: _debug_phase(3)
+		_: return
+	get_viewport().set_input_as_handled()
+
+
+func _debug_phase(phase: int) -> void:
+	if boss == null or boss.is_dead() or _lost or _cutscene:
+		return
+	if not _fighting:
+		# chưa vào trận: bỏ cắt cảnh, rồng đứng sẵn, dựng vòng đá rồi đánh luôn
+		_intro_seen = true
+		if not boss.visible:
+			boss.skip_intro(land_point)
+		# đưa Foxy vào trong sân trước khi vòng đá mọc (đang đứng ở cầu thang thì bị nhốt ngoài)
+		if player and _flat(player.global_position - boss.arena_center).length() > floor_radius - 4.0:
+			player.global_position = boss.arena_center + Vector3(0, 0.3, floor_radius - 10.0)
+			if player is CharacterBody3D:
+				(player as CharacterBody3D).velocity = Vector3.ZERO
+		_raise_gate()
+		_begin_fight(false)
+	boss.debug_set_phase(phase)
+
+
+func _build_crosshair() -> void:
+	_crosshair = CanvasLayer.new()
+	_crosshair.name = "Crosshair"
+	_crosshair.layer = 50
+	_crosshair.visible = false
+	add_child(_crosshair)
+	var root := Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crosshair.add_child(root)
+	_cross_root = root
+	# 4 vạch + chấm giữa, viền tối cho dễ thấy trên nền sáng
+	for spec in [[Vector2(-13, -1), Vector2(8, 2)], [Vector2(5, -1), Vector2(8, 2)], [Vector2(-1, -13), Vector2(2, 8)],
+			[Vector2(-1, 5), Vector2(2, 8)], [Vector2(-1.5, -1.5), Vector2(3, 3)]]:
+		var shadow := ColorRect.new()
+		shadow.color = Color(0, 0, 0, 0.55)
+		shadow.position = spec[0] - Vector2(1, 1)
+		shadow.size = spec[1] + Vector2(2, 2)
+		shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(shadow)
+		var bar := ColorRect.new()
+		bar.color = Color(1.0, 0.95, 0.85, 0.95)
+		bar.position = spec[0]
+		bar.size = spec[1]
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(bar)
+
+
+func _process(delta: float) -> void:
+	_update_mouse_lock()
+	if get_tree().paused:
+		return
+	if _cutscene or player == null or not is_instance_valid(player):
+		return
+	if not (_fighting or _lost) and not cam.current:
+		return
+	var air := boss != null and boss.is_airborne() and _fighting
+	# chuyển nhanh để lúc rồng đang cất cánh / đáp đã ngóc lên ngắm được
+	_air_k = move_toward(_air_k, 1.0 if air else 0.0, delta * 1.6)
+	# xoay tay quanh Foxy (chỉ ngang)
+	var turn := 0.0
+	if not _lost:
+		if Input.is_physical_key_pressed(KEY_Z) or Input.is_physical_key_pressed(KEY_LEFT):
+			turn += 1.0
+		if Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_RIGHT):
+			turn -= 1.0
+	var manual := deg_to_rad(turn * manual_yaw_speed) * delta - deg_to_rad(_mouse_dx * mouse_yaw_sens)
+	_mouse_dx = 0.0
+	# xoay dọc: chỉ khi rồng bay (canh bắn), giới hạn; xuống đất thì trả về 0
+	var p_up := deg_to_rad(air_pitch_up) * _air_k
+	var p_down := deg_to_rad(air_pitch_down) * _air_k
+	_aim_pitch = clampf(_aim_pitch - deg_to_rad(_mouse_dy * mouse_pitch_sens) * _air_k, -p_down, p_up)
+	_mouse_dy = 0.0
+	if absf(manual) > 0.00001:
+		_yaw = wrapf(_yaw + manual, -PI, PI)
+		_manual_t = manual_hold
+	_manual_t = maxf(_manual_t - delta, 0.0)
+	# rồng bay: tự quay ngang về phía rồng (khi người chơi không xoay)
+	if air and _manual_t <= 0.0:
+		var d := _flat(boss.global_position - player.global_position)
+		if d.length() > 2.0:
+			_yaw = lerp_angle(_yaw, atan2(-d.x, -d.z), 1.0 - exp(-yaw_sharpness * delta))
+	var dist := lerpf(ground_dist, air_dist, _air_k)
+	var pitch := deg_to_rad(lerpf(ground_pitch, air_pitch, _air_k))
+	# ngóc lên ngắm: camera hạ thấp sát mặt sàn sau lưng Foxy (nhìn từ dưới lên) để Foxy vẫn ở trong khung
+	pitch = maxf(pitch - maxf(_aim_pitch, 0.0) * 0.6 * _air_k, deg_to_rad(1.0) if _air_k > 0.5 else pitch)
+	dist += rad_to_deg(maxf(_aim_pitch, 0.0)) * 0.05 * _air_k
+	# ngóc lên: mở rộng FOV (tối đa ~92°) để vừa thấy rồng trên cao vừa giữ Foxy trong khung
+	cam.fov = minf(lerpf(cam_fov, air_fov, _air_k) + rad_to_deg(maxf(_aim_pitch, 0.0)) * 0.45 * _air_k, 92.0)
+	var back := Vector3(sin(_yaw), 0, cos(_yaw))   # yaw 0 → camera ở phía nam (+Z) nhìn về bắc
+	var p := player.global_position
+	var want_pos := p + back * cos(pitch) * dist + Vector3.UP * (sin(pitch) * dist + 1.0)
+	var look := p + Vector3.UP * 1.0 - back * lerpf(6.0, 3.0, _air_k)
+	if boss and _air_k > 0.0:
+		var toward := look.lerp(boss.focus_point(), air_look_mix)
+		toward.y = minf(toward.y, p.y + air_look_max_h)
+		look = look.lerp(toward, _air_k)
+	# rung màn hình của Foxy (trigger_screen_shake đẩy CameraPivot)
+	var pivot := player.get("camera_pivot") as Node3D
+	var shake := pivot.position if pivot and not pivot.top_level else Vector3.ZERO
+	if not _cam_ready:
+		cam.global_position = want_pos
+		_cam_ready = true
+	else:
+		cam.global_position = cam.global_position.lerp(want_pos, 1.0 - exp(-follow_sharpness * delta))
+	cam.look_at(look, Vector3.UP)
+	if absf(_aim_pitch) > 0.0001:
+		cam.rotate_object_local(Vector3.RIGHT, _aim_pitch)
+		# giữ Foxy trên mức foxy_screen_max: ngóc quá thì bớt góc ngóc lại
+		var vh := get_viewport().get_visible_rect().size.y
+		var foxy_pt := p + Vector3.UP * 0.4
+		if _aim_pitch > 0.0 and vh > 0.0 and not cam.is_position_behind(foxy_pt):
+			var fy := cam.unproject_position(foxy_pt).y
+			if fy > vh * foxy_screen_max:
+				var excess := (fy - vh * foxy_screen_max) / vh * deg_to_rad(cam.fov)
+				cam.rotate_object_local(Vector3.RIGHT, -minf(excess, _aim_pitch))
+				_aim_pitch = maxf(_aim_pitch - excess, 0.0)
+	cam.global_position += cam.global_basis * Vector3(shake.x, shake.y, 0.0)
+	_update_occluders(delta)
+
+
+# ================================================================== ẩn vật chắn camera
+
+func _collect_occluders() -> void:
+	var root := get_parent() if get_parent() else self
+	for n in root.find_children("*", "Node3D", true, false):
+		var nm := String(n.name)
+		if nm.begins_with("NearPeak") or nm.begins_with("Peak"):
+			var mi := n as MeshInstance3D
+			var cm := mi.mesh as CylinderMesh if mi else null
+			if cm:
+				_occluders.append({"node": mi, "cone": true, "rb": cm.bottom_radius, "rt": cm.top_radius, "h": cm.height})
+		elif nm.begins_with("RimBasalt") or nm.begins_with("StairRock") or nm.begins_with("StairBoulder"):
+			_occluders.append({"node": n, "cone": false})
+
+
+func _update_occluders(delta: float) -> void:
+	_occ_t -= delta
+	if _occ_t > 0.0 or _occluders.is_empty() or cam == null or not cam.current or player == null:
+		return
+	_occ_t = 0.08
+	var from := cam.global_position
+	var targets: Array[Vector3] = [player.global_position + Vector3.UP * 1.0]
+	if boss and boss.visible and boss.is_airborne():
+		targets.append(boss.focus_point())
+	for o in _occluders:
+		var n := o["node"] as Node3D
+		if n == null or not is_instance_valid(n):
+			continue
+		var block := false
+		for to in targets:
+			if bool(o["cone"]):
+				block = _cone_blocks(n, float(o["rb"]), float(o["rt"]), float(o["h"]), from, to)
+			else:
+				block = _aabb_blocks(n, from, to)
+			if block:
+				break
+		n.visible = not block
+
+
+## Núi hình nón (CylinderMesh): lấy mẫu dọc đoạn camera → mục tiêu, có điểm nào nằm trong nón thì chắn
+func _cone_blocks(n: Node3D, rb: float, rt: float, h: float, from: Vector3, to: Vector3) -> bool:
+	var c := n.global_position
+	var y0 := c.y - h * 0.5
+	for i in 13:
+		var q := from.lerp(to, float(i) / 12.0)
+		var k := (q.y - y0) / h
+		if k < 0.0 or k > 1.0:
+			continue
+		var r := lerpf(rb, rt, k) + 1.5
+		if Vector2(q.x - c.x, q.z - c.z).length() < r:
+			return true
+	return false
+
+
+func _aabb_blocks(n: Node3D, from: Vector3, to: Vector3) -> bool:
+	var box := AABB()
+	var first := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var mb := (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+		box = mb if first else box.merge(mb)
+		first = false
+	if first:
+		return false
+	box = box.grow(0.5)
+	return box.has_point(from) or box.intersects_segment(from, to)
+
+
+func _tween_cam(pos: Vector3, look: Vector3, time: float) -> void:
+	var from_pos := cam.global_position
+	var from_look := from_pos + (-cam.global_basis.z) * 10.0
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(k: float) -> void:
+		# vòng cung: nâng giữa đường cho camera "vòng" ra sau thay vì đi xuyên rồng
+		var mid_lift := Vector3.UP * sin(k * PI) * 6.0
+		cam.global_position = from_pos.lerp(pos, k) + mid_lift
+		var lk := from_look.lerp(look, k)
+		if boss and boss.visible:
+			lk = lk.lerp(boss.focus_point(), 0.35)
+		cam.look_at(lk, Vector3.UP), 0.0, 1.0, maxf(time, 0.3))
+
+
+# ================================================================== đá chắn
+
+func _on_hammer_slam(_center: Vector3, facing: Vector3, _from_dash: bool) -> void:
+	if not _fighting or _lost or boss == null or boss.is_dead():
+		return
+	var f := _flat(facing)
+	if f.length_squared() < 0.0001:
+		return
+	f = f.normalized()
+	var pos := player.global_position + f * rock_forward
+	pos.y = boss.arena_center.y
+	DragonRockWall.spawn(_rocks_parent, pos, f, player)
+
+
+# ================================================================== thua / thắng
+
+func _on_blown_off(dir: Vector3) -> void:
+	if _lost or player == null:
+		return
+	_lost = true
+	var h := player.get_node_or_null("Health")
+	if h:
+		h.set("immune", true)
+	_lock_player(true)
+	player.set_physics_process(false)
+	BurnStatus.extinguish(player)
+	get_tree().call_group("hud", "flash_message", "Foxy bị thổi bay khỏi đỉnh núi!", 2.0)
+	var start := player.global_position
+	var d := _flat(dir).normalized()
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		player.global_position = start + d * 38.0 * k + Vector3.UP * (10.0 * sin(k * PI * 0.8) - 18.0 * k * k)
+		player.rotation.y += 0.25, 0.0, 1.0, 1.6)
+	await tw.finished
+	_lose()
+
+
+func _on_player_died() -> void:
+	if _lost:
+		return
+	_lost = true
+	_lock_player(true)
+	await get_tree().create_timer(2.4).timeout
+	_lose()
+
+
+func _lose() -> void:
+	if not is_inside_tree():
+		return
+	await ScreenFade.fade_out(self, 1.0, "Foxy đã gục ngã...")
+	await get_tree().create_timer(0.9).timeout
+	ScreenFade.get_or_create(self).reveal_after_scene_change(0.8)
+	get_tree().reload_current_scene()
+
+
+func _exit_tree() -> void:
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _on_defeated() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_fighting = false
+	get_tree().call_group("hud", "flash_message", "Hỏa Long đã bị đánh bại!", 4.0)
+	for r in get_tree().get_nodes_in_group("dragon_rock"):
+		r.call("shatter")
+
+
+# ================================================================== mây + bão sét
+
+func _build_clouds() -> void:
+	if cloud_count <= 0:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = 16
+	mesh.rings = 8
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = cloud_color
+	mat.roughness = 1.0
+	mat.vertex_color_use_as_albedo = true
+	mat.rim_enabled = true
+	mat.rim = 0.35
+	mat.rim_tint = 0.6
+	mesh.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = cloud_count
+	var c := Vector3(global_position.x, 0.0, global_position.z)
+	var i := 0
+	# mây thành từng cụm: mỗi cụm 6–12 khối cầu chồng lên nhau
+	while i < cloud_count:
+		var a := rng.randf() * TAU
+		var size := rng.randf_range(5.0, 11.0)
+		# cụm mây (toả ±1,6×size) không được lấn vào sân: tâm cụm cách mép sàn đủ xa
+		var r := maxf(lerpf(cloud_inner, cloud_outer, pow(rng.randf(), 0.8)), floor_radius + 8.0 + size * 1.8)
+		# phía nam (+Z, sau lưng camera) mây thấp hơn để không che Foxy
+		var south := clampf(sin(a), 0.0, 1.0)
+		var base_y := rng.randf_range(-22.0, 6.0) - south * 10.0
+		# vòng gần sân: mây nằm thấp dưới mặt sàn (camera nhìn từ trên xuống không bị che)
+		if r < floor_radius + 45.0:
+			base_y = minf(base_y, -10.0 - size * 0.9)
+		var hub := c + Vector3(cos(a) * r, base_y, sin(a) * r)
+		# chừa trống quanh cầu thang / chỗ Foxy xuất hiện (phía nam): mây ở đó hạ hẳn xuống dưới
+		var to_stairs := Vector2(hub.x - c.x, maxf(0.0, (hub.z - c.z) - floor_radius - 25.0) if hub.z - c.z > floor_radius + 25.0 else 0.0)
+		if hub.z - c.z > floor_radius - 10.0 and to_stairs.length() < 30.0:
+			hub.y = rng.randf_range(-48.0, -36.0)
+		var n := mini(rng.randi_range(6, 12), cloud_count - i)
+		for k in n:
+			var off := Vector3(rng.randf_range(-1.6, 1.6), rng.randf_range(-0.4, 0.8), rng.randf_range(-1.6, 1.6)) * size
+			var sc := size * rng.randf_range(0.55, 1.0)
+			var t := Transform3D(Basis().scaled(Vector3(sc * 1.25, sc * 0.8, sc * 1.25)), hub + off)
+			mm.set_instance_transform(i, t)
+			# dưới cụm hắt ánh dung nham đỏ, trên đỉnh xám sáng
+			var lift := clampf((off.y / size + 0.4) / 1.2, 0.0, 1.0)
+			mm.set_instance_color(i, Color(1.0, 0.72, 0.62).lerp(Color(1.15, 1.1, 1.1), lift))
+			i += 1
+	_clouds = MultiMeshInstance3D.new()
+	_clouds.name = "CloudRing"
+	_clouds.multimesh = mm
+	_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_clouds.top_level = true
+	add_child(_clouds)
+	_clouds.global_transform = Transform3D.IDENTITY
+
+
+func _capture_light_base() -> void:
+	if _env:
+		_light_base["ambient"] = _env.ambient_light_energy
+		_light_base["exposure"] = _env.tonemap_exposure
+		_light_base["bg"] = _env.background_energy_multiplier
+	if _sun:
+		_light_base["sun"] = _sun.light_energy
+
+
+## Rồng gọi sét: tối sầm (on) / sáng lại (off)
+func _on_storm(on: bool) -> void:
+	if _light_base.is_empty():
+		return
+	if _storm_tw:
+		_storm_tw.kill()
+	_storm_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	var k := storm_dim if on else 1.0
+	var t := storm_fade if on else storm_fade * 2.0
+	if _env:
+		_storm_tw.tween_property(_env, "ambient_light_energy", float(_light_base["ambient"]) * k, t)
+		_storm_tw.tween_property(_env, "background_energy_multiplier", float(_light_base["bg"]) * maxf(k, 0.1), t)
+		_storm_tw.tween_property(_env, "tonemap_exposure", float(_light_base["exposure"]) * (0.7 if on else 1.0), t)
+	if _sun:
+		_storm_tw.tween_property(_sun, "light_energy", float(_light_base["sun"]) * k * 0.5 if on else float(_light_base["sun"]), t)
+	if _clouds:
+		var m := (_clouds.multimesh.mesh as SphereMesh).material as StandardMaterial3D
+		_storm_tw.tween_property(m, "albedo_color", cloud_color.darkened(0.65) if on else cloud_color, t)
+
+
+# ================================================================== tiện ích
+
+func _lock_player(on: bool) -> void:
+	if player == null:
+		return
+	if "cinematic_lock" in player:
+		player.set("cinematic_lock", on)
+	var h := player.get_node_or_null("Health")
+	if h and not _lost:
+		h.set("immune", on)
+	if on and player is CharacterBody3D:
+		(player as CharacterBody3D).velocity = Vector3.ZERO
+
+
+func _face_player_to(p: Vector3) -> void:
+	if player and player.has_method("face_direction"):
+		var d := _flat(p - player.global_position)
+		if d.length_squared() > 0.01:
+			player.call("face_direction", d.normalized(), true)
+
+
+func _boss_clip(clip: String) -> float:
+	return float(boss.call("_clip_len", clip)) if boss else 2.0
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
