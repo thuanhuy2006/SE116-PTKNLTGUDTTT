@@ -1083,6 +1083,8 @@ func _build_gameplay_and_decor() -> void:
 	_add(c3, cf_b)
 	cf_src.set("linked_target", cf_src.get_path_to(cf_a))
 	cf_a.set("linked_target", cf_a.get_path_to(cf_b))
+	cf_a.set("prerequisite_brazier", cf_a.get_path_to(cf_src))
+	cf_b.set("prerequisite_brazier", cf_b.get_path_to(cf_a))
 
 	var magma_exit_gate := _rune_gate(c3, "MagmaExitRuneGate", _p(168.0, -96.0), PI * 0.5, [cf_a, cf_b], true)
 	magma_exit_gate.scale = Vector3(0.85, 0.90, 0.85)

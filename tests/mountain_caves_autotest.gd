@@ -750,6 +750,12 @@ func _run() -> void:
 		check(bool(cf_src.get("is_on")) and not bool(cf_a.get("is_on")) and not bool(cf_b.get("is_on")) and not bool(m3_exit.get("is_open")),
 			"t_core_flame: only CoreFlame_Source starts lit; MagmaExitRuneGate closed")
 		foxy.switch_weapon(Foxy3D.WEAPON_FAN)
+		# Không được bỏ qua chuỗi: thổi thẳng vào ForgeB khi ForgeA chưa cháy thì không cháy
+		cf_b.apply_wind_impulse(Vector3.ZERO)
+		cf_b.on_tail_hit(foxy.global_position, false)
+		await frames(30)
+		check(not bool(cf_b.get("is_on")) and not bool(cf_a.get("is_on")) and not bool(m3_exit.get("is_open")),
+			"t_core_flame: Fan on ForgeB directly does NOT light it (needs ForgeA lit first); gate stays closed")
 		cf_src.apply_wind_impulse(Vector3.ZERO)
 		await frames(30)
 		check(bool(cf_a.get("is_on")) and not bool(cf_b.get("is_on")),
