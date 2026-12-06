@@ -608,6 +608,7 @@ func _update(delta: float) -> void:
 					_struck = true
 					Sfx.play(&"hammer_swing", -1.0, 0.06)
 					foxy.strike_objects()
+					foxy.thunder_on_hammer_hit(false)
 			elif combo_index == 1 and not _struck:
 				_struck = true
 				Sfx.play(&"hammer_slam", 0.5, 0.06)
@@ -615,6 +616,7 @@ func _update(delta: float) -> void:
 				foxy.hammer_circle_strike(hammer_atk2_forward_offset, hammer_atk2_radius, hammer_atk2_push_force, true, Color(1.0, 0.44, 0.06), 0.6)
 				foxy.strike_objects()
 				foxy.hammer_ground_slam.emit(foxy.global_position + foxy.forward() * hammer_atk2_forward_offset, foxy.forward(), false)
+				foxy.thunder_on_hammer_hit(true)
 	else:
 		foxy.set_sword_active(active)
 		if active:

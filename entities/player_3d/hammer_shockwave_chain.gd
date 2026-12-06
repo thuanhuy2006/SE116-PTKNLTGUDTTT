@@ -23,6 +23,8 @@ const GROUND_FISSURE_LINE_SHADER := preload("res://assets/shaders/ground_fissure
 @export var visual_fade_duration: float = 0.44
 
 var caster: Foxy3D = null
+## Thần Lôi (Ultimate Búa): mỗi vụ nổ có 1 tia sét giáng xuống
+var thunder_strikes: bool = false
 var cast_origin: Vector3 = Vector3.ZERO
 var cast_forward: Vector3 = Vector3.BACK
 
@@ -145,6 +147,8 @@ func _spawn_next_explosion() -> void:
 
 	_create_explosion_visual(idx, world_pos, radius_k, scale_mult, eruption_h)
 	_apply_explosion_hit_and_pushback(world_pos, radius_k, eruption_h, fwd)
+	if thunder_strikes and caster != null and is_instance_valid(caster):
+		caster.thunder_e_strike(world_pos, radius_k)
 
 
 func _create_explosion_visual(idx: int, world_pos: Vector3, radius_k: float, scale_mult: float, eruption_h: float) -> void:
