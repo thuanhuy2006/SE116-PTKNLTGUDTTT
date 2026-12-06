@@ -10,7 +10,11 @@ const BELL_SCENE := "res://entities/objects/mountain/mountain_chain_bell.tscn"
 const ASH_SCENE := "res://entities/objects/mountain/mountain_ash_heap.tscn"
 const ALTAR_SCENE := "res://entities/objects/mountain/mountain_seal_altar.tscn"
 const GATE_SCENE := "res://entities/objects/mountain/mountain_forge_gate.tscn"
-const GROUPS := ["stake", "covers", "altar", "gate"]
+const STONE_SCENE := "res://entities/objects/mountain/basalt_stepping_stone.tscn"
+const RUNE_GATE_SCENE := "res://entities/objects/mountain/mountain_rune_gate.tscn"
+const RISING_SCRIPT := "res://components/mountain/mountain_rising_stones.gd"
+const DIRECTOR_SCRIPT := "res://components/mountain/mountain_seal_director.gd"
+const GROUPS := ["stake", "covers", "altar", "gate", "director"]
 var _cleared_count := 0
 
 var passes := 0
@@ -53,6 +57,8 @@ func _run() -> void:
 		await _group_altar_repeat()
 	if want.has("gate"):
 		await _group_gate()
+	if want.has("director"):
+		await _group_director()
 	var sm := root.get_node_or_null("SaveManager")
 	if sm != null and sm.has_method("set_value"):
 		sm.call("set_value", "progress_world", "cleared_nodes", _saved_cleared)
@@ -481,3 +487,205 @@ func _group_gate() -> void:
 	check(k.is_open and (k.get_node("Goal") as Area3D).monitoring, "t_gate_pause: reveal hoàn tất khi cây pause")
 	k.queue_free()
 	await frames(2)
+
+
+## Dựng cảnh đủ cho bộ điều phối: Đài, Cổng Đại Lò Rèn, trụ bazan trồi (2 đá), cổng rune (không sources),
+## 3 cụm × 3 cọc, Foxy giả (có Camera3D con), HUD giả, director nối tất cả. Đường dẫn node cố định
+## (khóa SaveManager theo đường dẫn) → `clear_marks = false` để dựng lại cảnh giữ dấu đã khóa.
+func _make_director(cut: bool, clear_marks := true) -> Dictionary:
+	if clear_marks:
+		_clear_cleared_marks()
+	var holder := Node3D.new()
+	holder.name = "DirectorHolder"
+	root.add_child(holder)
+	var hud := HudStub.new()
+	hud.name = "Hud"
+	hud.add_to_group("hud")
+	holder.add_child(hud)
+	var player := (load(FAKE_PLAYER) as GDScript).new() as CharacterBody3D
+	player.name = "Player"
+	player.set("camera_focus_enabled", cut)
+	var pcam := Camera3D.new()
+	pcam.name = "PlayerCam"
+	player.add_child(pcam)
+	player.position = Vector3(0, 0, 30)
+	holder.add_child(player)
+	var altar := (load(ALTAR_SCENE) as PackedScene).instantiate() as Node3D
+	altar.name = "Altar"
+	altar.position = Vector3(0, 0, -20)
+	holder.add_child(altar)
+	var gate := (load(GATE_SCENE) as PackedScene).instantiate() as Node3D
+	gate.name = "ForgeGate"
+	gate.position = Vector3(60, 0, -60)
+	holder.add_child(gate)
+	var stones := Node3D.new()
+	stones.set_script(load(RISING_SCRIPT))
+	stones.name = "RisingStones"
+	stones.position = Vector3(-20, 0, 0)
+	for k in 2:
+		var st := (load(STONE_SCENE) as PackedScene).instantiate() as Node3D
+		st.name = "BasaltSteppingStone_%d" % (k + 1)
+		st.position = Vector3(k * 3.0, 0, 0)
+		stones.add_child(st)
+	holder.add_child(stones)
+	var rune := (load(RUNE_GATE_SCENE) as PackedScene).instantiate() as Node3D
+	rune.name = "RuneGate"
+	rune.position = Vector3(20, 0, 0)
+	holder.add_child(rune)
+	var clusters: Array = []
+	for c in 3:
+		var cl: Array[MountainResonanceStake] = []
+		for j in 3:
+			var sk := (load(STAKE_SCENE) as PackedScene).instantiate() as MountainResonanceStake
+			sk.name = "Stake_%d_%d" % [c + 1, j + 1]
+			sk.position = Vector3(c * 12.0 + j * 3.0, 0, 10)
+			holder.add_child(sk)
+			cl.append(sk)
+		for a in 3:
+			for b in 3:
+				if a != b:
+					cl[a].latch_partners.append(cl[a].get_path_to(cl[b]))
+		clusters.append(cl)
+	var dir := Node3D.new()
+	dir.set_script(load(DIRECTOR_SCRIPT))
+	dir.name = "Director"
+	var seal_paths: Array[NodePath] = []
+	for cl: Array in clusters:
+		seal_paths.append((cl[0] as Node).get_path())
+	var reveal_paths: Array[NodePath] = [stones.get_path(), rune.get_path(), gate.get_path()]
+	dir.set("seals", seal_paths)
+	dir.set("altar", altar.get_path())
+	dir.set("reveals", reveal_paths)
+	dir.set("forge_gate", gate.get_path())
+	holder.add_child(dir)
+	return {"holder": holder, "hud": hud, "player": player, "pcam": pcam, "altar": altar, "gate": gate,
+		"stones": stones, "rune": rune, "clusters": clusters, "dir": dir}
+
+
+func _hold_cluster(cl: Array) -> void:
+	for s: MountainResonanceStake in cl:
+		s.on_hammer_wave_hit(s.global_position, &"hammer_hold")
+
+
+## Đá đã về đúng cao độ đặt (0) và bật va chạm?
+func _stones_risen(stones: Node) -> bool:
+	for st in stones.get_children():
+		if not (st is StaticBody3D):
+			continue
+		if absf((st as Node3D).position.y) > 0.01:
+			return false
+		for cs in st.find_children("*", "CollisionShape3D", true, false):
+			if (cs as CollisionShape3D).disabled:
+				return false
+	return true
+
+
+func _free_director(d: Dictionary) -> void:
+	var dir: Node = d["dir"]
+	# chờ cắt cảnh (nếu có) xong rồi mới giải phóng
+	var t := 0.0
+	while is_instance_valid(dir) and dir.get("playing") == true and t < 8.0:
+		await create_timer(0.1, true).timeout
+		t += 0.1
+	paused = false
+	(d["holder"] as Node).queue_free()
+	await frames(3)
+
+
+func _group_director() -> void:
+	print("=== director ===")
+	# t_stones_sunk
+	var d := _make_director(false)
+	await frames(3)
+	var stones: Node = d["stones"]
+	var sunk := true
+	var low := true
+	for st in stones.get_children():
+		if not (st is StaticBody3D):
+			continue
+		for cs in st.find_children("*", "CollisionShape3D", true, false):
+			if not (cs as CollisionShape3D).disabled:
+				sunk = false
+		if (st as Node3D).position.y > -3.0:
+			low = false
+	check(stones.get_child_count() >= 2 and sunk, "t_stones_sunk: va chạm đá tắt")
+	check(low, "t_stones_sunk: đá thấp hơn chỗ đặt ≥ 3 m")
+
+	# t_seal1_reveal
+	var hud: HudStub = d["hud"]
+	var dir: Node = d["dir"]
+	var done_ids: Array = []
+	dir.connect("seal_done", func(i: int) -> void: done_ids.append(i))
+	_hold_cluster(d["clusters"][0])
+	await create_timer(2.0).timeout
+	check(_stones_risen(stones), "t_seal1_reveal: đá trồi về đúng cao độ, bật va chạm")
+	check((d["altar"] as Node).call("lit_count") == 1, "t_seal1_reveal: altar.lit_count == 1")
+	var g: Node = d["gate"]
+	check(_socket_energy(g, 1) > _socket_energy(g, 2), "t_seal1_reveal: socket 1 cổng sáng, 2 tối")
+	check(not bool((d["rune"] as Node).get("is_open")), "t_seal1_reveal: cửa rune còn đóng")
+	check(not paused, "t_seal1_reveal: không cắt cảnh → không dừng game")
+	check(hud.msgs.has("Ấn Ký 1 / 3 đã thắp sáng!") and hud.msgs.has("Trụ bazan đã trồi lên khỏi sông dung nham!"), "t_seal1_reveal: HUD Ấn 1")
+	check(done_ids == [0], "t_seal1_reveal: seal_done(0) (có %s)" % str(done_ids))
+
+	# t_seal3_gate
+	_hold_cluster(d["clusters"][1])
+	await create_timer(1.0).timeout
+	check(bool((d["rune"] as Node).get("is_open")), "t_seal3_gate: Ấn 2 → cửa rune mở")
+	check(hud.msgs.has("Cửa Mỏ Dung Nham đã mở!"), "t_seal3_gate: HUD Ấn 2")
+	_hold_cluster(d["clusters"][2])
+	await create_timer(2.0).timeout
+	check(bool((d["altar"] as Node).get("boss_released")), "t_seal3_gate: Ấn 3 → boss_released")
+	check(bool(g.get("is_open")), "t_seal3_gate: Cổng Đại Lò Rèn mở")
+	check((d["altar"] as Node).call("lit_count") == 3, "t_seal3_gate: altar.lit_count == 3")
+	check(hud.msgs.has("Ấn Ký 3 / 3 đã thắp sáng!") and hud.msgs.has("Phong ấn đã vỡ – Cổng Đại Lò Rèn mở khóa!"), "t_seal3_gate: HUD Ấn 3")
+	check(done_ids == [0, 1, 2], "t_seal3_gate: seal_done đủ 0, 1, 2 (có %s)" % str(done_ids))
+	await _free_director(d)
+
+	# t_cut_pause
+	d = _make_director(true)
+	await frames(3)
+	var vp := root.get_viewport()
+	check(vp.get_camera_3d() == d["pcam"], "t_cut_pause: ban đầu camera của Foxy")
+	dir = d["dir"]
+	_hold_cluster(d["clusters"][0])
+	await frames(2)
+	check(paused and dir.get("playing") == true, "t_cut_pause: đang phát → cây dừng")
+	var dcam: Variant = dir.get("_cam")
+	check(dcam != null and vp.get_camera_3d() == dcam, "t_cut_pause: camera hiện tại là camera của director")
+	# t_cut_repause
+	paused = false
+	await frames(2)
+	check(paused, "t_cut_repause: bị bỏ dừng giữa cắt cảnh → dừng lại")
+	var t := 0.0
+	while dir.get("playing") == true and t < 6.0:
+		await create_timer(0.1, true).timeout
+		t += 0.1
+	await frames(2)
+	check(dir.get("playing") != true and not paused, "t_cut_pause: xong trong ≤ 6 s, bỏ dừng (%.1f s)" % t)
+	check(vp.get_camera_3d() == d["pcam"], "t_cut_pause: trả camera của Foxy")
+	var modes_ok := true
+	for key: String in ["altar", "stones", "rune", "gate", "hud"]:
+		if (d[key] as Node).process_mode != Node.PROCESS_MODE_INHERIT:
+			modes_ok = false
+	check(modes_ok, "t_cut_pause: khôi phục process_mode")
+	check((d["altar"] as Node).call("lit_count") == 1 and _stones_risen(d["stones"]), "t_cut_pause: Ấn 1 thắp + đá trồi")
+	await _free_director(d)
+
+	# t_persist
+	d = _make_director(false)
+	await frames(3)
+	var sm := root.get_node_or_null("SaveManager")
+	check(sm != null, "t_persist: có SaveManager")
+	if sm != null:
+		for s: MountainResonanceStake in d["clusters"][0]:
+			sm.call("mark_cleared", s)
+	await _free_director(d)
+	d = _make_director(false, false)
+	await frames(3)
+	check(_stones_risen(d["stones"]), "t_persist: đá đã trồi tức thì")
+	check(not paused, "t_persist: không dừng game")
+	check((d["altar"] as Node).call("lit_count") == 1, "t_persist: altar.lit_count == 1")
+	check(not bool((d["rune"] as Node).get("is_open")), "t_persist: cửa rune còn đóng")
+	check(_socket_energy(d["gate"], 1) > _socket_energy(d["gate"], 2), "t_persist: socket 1 cổng sáng")
+	await _free_director(d)
+	_clear_cleared_marks()
