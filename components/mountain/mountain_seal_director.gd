@@ -51,6 +51,8 @@ var _prev_cam: Camera3D
 var _cutting := false
 ## Node bị đặt tạm `PROCESS_MODE_ALWAYS` → chế độ cũ
 var _modes := {}
+## Node đích đã tìm (theo NodePath) – dùng được cả khi director đang ở ngoài cây
+var _refs := {}
 
 
 func _ready() -> void:
@@ -61,6 +63,11 @@ func _ready() -> void:
 		var s := get_node_or_null(seals[i])
 		if s != null and s.has_signal("latched"):
 			s.connect("latched", _on_latched.bind(i))
+	# nhớ sẵn node đích lúc còn trong cây (áp tức thì khi bị gỡ khỏi cây giữa cắt cảnh)
+	_altar()
+	_gate()
+	for i in 3:
+		_reveal_node(i)
 	# chờ 1 khung: cọc / Đài / cổng đã `_ready` (cọc tự khôi phục trạng thái khóa từ SaveManager)
 	await get_tree().process_frame
 	_restore()
@@ -86,24 +93,34 @@ func _restore() -> void:
 		var s := get_node_or_null(seals[i])
 		if s == null or not bool(s.get("is_latched")):
 			continue
-		done[i] = true
-		var a := _altar()
-		if a != null:
-			a.set_seal_lit(i, true)
-		var r := _seal_reveal(i)
-		if r != null:
-			r.call("reveal", true)
+		_apply_instant(i)
+
+
+## Áp tức thì kết quả của ấn i (thắp Đài, mở thứ ấn đó khóa; đủ 3 ấn → xích đứt, boss bay đi, cổng mở).
+## Các hàm đích đều bỏ qua lệnh lặp – gọi lại sau một lần chạy hiệu ứng dở dang thì chỉ chốt trạng thái cuối.
+func _apply_instant(i: int) -> void:
+	done[i] = true
+	_queued[i] = false
+	var a := _altar()
+	if a != null:
+		a.set_seal_lit(i, true)
+	var r := _seal_reveal(i)
+	if r != null:
+		r.call("reveal", true)
+	var g := _gate()
+	if g != null:
+		g.set_sockets_lit(done_count())
 	if done_count() >= 3:
-		var a := _altar()
 		if a != null:
 			a.break_chains(true)
 			a.release_boss(_boss_target(), true)
-		var g := _gate()
 		if g != null:
 			g.reveal(true)
-	var fg := _gate()
-	if fg != null:
-		fg.set_sockets_lit(done_count())
+
+
+## Cắt cảnh bị cắt ngang: director rời cây, hoặc vào lại cây nhưng `_exit_tree` đã kết thúc cắt cảnh.
+func _aborted(cut: bool) -> bool:
+	return not is_inside_tree() or (cut and not _cutting)
 
 
 func _on_latched(i: int) -> void:
@@ -124,6 +141,9 @@ func _player() -> Node3D:
 ## Chiếu lần lượt các ấn đang chờ (như `SealFace._run_queue`)
 func _run_queue() -> void:
 	if not is_inside_tree():
+		# rời cây trước khi kịp chiếu: vẫn áp kết quả các ấn đang chờ
+		while not _queue.is_empty():
+			_apply_instant(_queue.pop_front())
 		playing = false
 		return
 	var p := _player()
@@ -142,11 +162,15 @@ func _run_queue() -> void:
 	while not _queue.is_empty():
 		var i: int = _queue.pop_front()
 		await _play_one(i, cut)
-		if not is_inside_tree():
-			# bị gỡ khỏi cây giữa chừng: `_exit_tree` đã dọn cắt cảnh
-			_queue.clear()
+		if _aborted(cut):
+			# bị gỡ khỏi cây giữa chừng (`_exit_tree` đã dọn cắt cảnh): ấn đang chiếu và các ấn còn chờ
+			# vẫn phải có hiệu lực → áp tức thì, không chiếu nữa
+			_apply_instant(i)
+			while not _queue.is_empty():
+				_apply_instant(_queue.pop_front())
 			playing = false
 			return
+		_queued[i] = false
 	if cut:
 		_end_cut()
 		if is_instance_valid(p):
@@ -207,21 +231,22 @@ func _play_one(i: int, cut: bool) -> void:
 		_set_always(a)
 		var ap := a.global_position
 		_cam.look_at_from_position(ap + altar_cam_offset, ap + Vector3(0, 2, 0), Vector3.UP)
-		_cam.make_current()
+		if _cutting:
+			_cam.make_current()
 		a.set_seal_lit(i, false)
 	await get_tree().create_timer(cut_hold, true).timeout
-	if not is_inside_tree():
+	if _aborted(cut):
 		return
 	if final and a != null and is_instance_valid(a):
 		a.break_chains(false)
 		await a.release_boss(_boss_target(), false)
-		if not is_inside_tree():
+		if _aborted(cut):
 			return
 	if r == null and not final:
 		# Ấn 3 thắp sớm: chưa mở gì, chỉ nhắc
 		_announce(i, final)
 		await get_tree().create_timer(cut_hold * 0.5, true).timeout
-		if not is_inside_tree():
+		if _aborted(cut):
 			return
 	# Cảnh 2: thứ vừa mở (Ấn 1, 2) rồi Cổng Đại Lò Rèn (khi đủ 3 ấn)
 	var shots: Array[Node3D] = []
@@ -234,7 +259,8 @@ func _play_one(i: int, cut: bool) -> void:
 		_set_always(n)
 		var rp := _focus_of(n)
 		_cam.look_at_from_position(rp + reveal_cam_offset, rp, Vector3.UP)
-		_cam.make_current()
+		if _cutting:
+			_cam.make_current()
 		n.call("reveal", false)
 		if not announced:
 			announced = true
@@ -243,7 +269,7 @@ func _play_one(i: int, cut: bool) -> void:
 		if n.has_method("reveal_duration"):
 			hold = maxf(hold, float(n.call("reveal_duration")) + 0.3)
 		await get_tree().create_timer(hold, true).timeout
-		if not is_inside_tree():
+		if _aborted(cut):
 			return
 	seal_done.emit(i)
 
@@ -284,18 +310,34 @@ func _restore_modes() -> void:
 	_modes.clear()
 
 
+## Tìm node theo NodePath, nhớ lại để vẫn dùng được khi director ở ngoài cây.
+func _resolve(path: NodePath) -> Node:
+	if path.is_empty():
+		return null
+	var key := String(path)
+	var cached: Variant = _refs.get(key)
+	if cached != null and is_instance_valid(cached):
+		return cached as Node
+	if path.is_absolute() and not is_inside_tree():
+		return null
+	var n := get_node_or_null(path)
+	if n != null:
+		_refs[key] = n
+	return n
+
+
 func _altar() -> AltarScript:
-	return get_node_or_null(altar) as AltarScript if not altar.is_empty() else null
+	return _resolve(altar) as AltarScript
 
 
 func _gate() -> ForgeGateScript:
-	return get_node_or_null(forge_gate) as ForgeGateScript if not forge_gate.is_empty() else null
+	return _resolve(forge_gate) as ForgeGateScript
 
 
 func _reveal_node(i: int) -> Node3D:
-	if i < 0 or i >= reveals.size() or reveals[i].is_empty():
+	if i < 0 or i >= reveals.size():
 		return null
-	var n := get_node_or_null(reveals[i]) as Node3D
+	var n := _resolve(reveals[i]) as Node3D
 	return n if n != null and n.has_method("reveal") else null
 
 
@@ -310,6 +352,9 @@ func _focus_of(n: Node3D) -> Vector3:
 
 ## Chỗ bóng tối boss bay tới: phía trên Cổng Đại Lò Rèn
 func _boss_target() -> Vector3:
+	if not is_inside_tree():
+		# áp tức thì lúc ngoài cây: boss chỉ bị ẩn, vị trí không dùng
+		return Vector3.ZERO
 	var g := _gate()
 	var base := g.global_position if g != null else global_position
 	return base + Vector3(0, BOSS_FLY_HEIGHT, 0)

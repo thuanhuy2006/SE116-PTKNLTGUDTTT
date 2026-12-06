@@ -74,7 +74,11 @@ func is_covered() -> bool:
 
 
 func on_hammer_wave_hit(_from: Vector3, source_kind: StringName) -> void:
-	if is_latched or source_kind == &"hammer_skill_e" or is_covered():
+	if is_latched or source_kind == &"hammer_skill_e":
+		return
+	if is_covered():
+		# Búa tụ lực đập trúng cọc còn bị che: nhắc như đòn thường
+		_show_cover_hint()
 		return
 	_activate()
 
@@ -182,7 +186,9 @@ func _show_cover_hint() -> void:
 		return
 	_hint_cd = 2.2
 	var c := get_node_or_null(cover_source)
-	var txt := str(c.get("blocked_hint")) if c != null else ""
+	# vật che không khai báo `blocked_hint` → get trả null: không hiện "<null>"
+	var hint: Variant = c.get("blocked_hint") if c != null else null
+	var txt := String(hint) if hint is String or hint is StringName else ""
 	if txt != "" and is_inside_tree() and get_tree() != null:
 		get_tree().call_group("hud", "flash_message", txt, 2.2)
 

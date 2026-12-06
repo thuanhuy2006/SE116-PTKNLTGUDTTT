@@ -24,6 +24,14 @@ const TARGET_TILT := deg_to_rad(80.0)
 const SHARD_COUNT := 40
 
 var _hint_cd: float = 0.0
+var _weight: Node3D = null
+var _weight_y0: float = 0.0
+## Đoạn xích thẳng đứng treo đối trọng (tách từ `WeightChain` lúc gỡ che) – kéo dài từ
+## đầu trên theo quãng rơi của đối trọng. Đoạn vắt qua ròng rọc giữ nguyên.
+var _hang: MeshInstance3D = null
+var _hang_base: Transform3D = Transform3D.IDENTITY
+var _hang_top: float = 0.0
+var _hang_len: float = 0.0
 
 
 func _ready() -> void:
@@ -75,9 +83,14 @@ func set_cleared(instant: bool) -> void:
 			pulleys.append(pl)
 	if lock != null:
 		lock.visible = false
+	# Bia đã ngả: tắt hộp va chạm đứng để không còn "bia vô hình" nuốt đạn Súng.
+	var target_col := get_node_or_null("TargetBody/Col") as CollisionShape3D
+	if target_col != null:
+		target_col.set_deferred("disabled", true)
+	_prepare_weight_chain(weight)
+	_weight_y0 = weight.position.y if weight != null else 0.0
 	if instant or not is_inside_tree():
-		if weight != null:
-			weight.position.y -= WEIGHT_DROP
+		_set_weight_drop(WEIGHT_DROP)
 		if bell != null:
 			bell.position.y += BELL_RISE
 		if bell_chain != null:
@@ -86,8 +99,8 @@ func set_cleared(instant: bool) -> void:
 			target_pivot.rotation.x = TARGET_TILT
 	else:
 		var tw := create_tween().set_parallel(true)
-		if weight != null:
-			tw.tween_property(weight, "position:y", weight.position.y - WEIGHT_DROP, WEIGHT_DROP_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		# Đối trọng và đoạn xích treo nó đi cùng một tham số → xích luôn dính đối trọng.
+		tw.tween_method(_set_weight_drop, 0.0, WEIGHT_DROP, WEIGHT_DROP_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		for n in [bell, bell_chain]:
 			if n != null:
 				tw.tween_property(n, "position:y", n.position.y + BELL_RISE, BELL_RISE_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -100,6 +113,77 @@ func set_cleared(instant: bool) -> void:
 	if sm != null and sm.has_method("mark_cleared"):
 		sm.call("mark_cleared", self)
 	cleared.emit()
+
+
+## Hạ đối trọng `d` mét (so với chỗ ban đầu) và kéo dài đoạn xích treo nó tương ứng.
+func _set_weight_drop(d: float) -> void:
+	if _weight != null:
+		_weight.position.y = _weight_y0 - d
+	if _hang != null and _hang_len > 0.001:
+		var s := (_hang_len + d) / _hang_len
+		_hang.transform = _hang_base * Transform3D(Basis.from_scale(Vector3(1.0, s, 1.0)), Vector3(0.0, _hang_top * (1.0 - s), 0.0))
+
+
+## Tách `Model/WeightChain` (một mesh gồm đoạn vắt qua 2 ròng rọc + đoạn treo thẳng
+## xuống đối trọng) thành 2 mesh: mặt nào có tâm nằm trong bề ngang đối trọng là đoạn
+## treo (`WeightChainHang`), còn lại giữ ở `WeightChain`. Không tách được → kéo dài cả xích.
+func _prepare_weight_chain(weight: Node3D) -> void:
+	_weight = weight
+	if _hang != null:
+		return
+	var chain := get_node_or_null("Model/WeightChain") as MeshInstance3D
+	if chain == null or chain.mesh == null or weight == null:
+		return
+	var src := chain.mesh
+	var wbox: AABB = chain.transform.affine_inverse() * weight.transform * (weight as VisualInstance3D).get_aabb()
+	var x0 := wbox.position.x - 0.05
+	var x1 := wbox.end.x + 0.05
+	var top_mesh := ArrayMesh.new()
+	var hang_mesh := ArrayMesh.new()
+	var split_ok := true
+	for si in src.get_surface_count():
+		var arrays: Array = src.surface_get_arrays(si)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if idx.is_empty():
+			for i in verts.size():
+				idx.append(i)
+		var top_idx := PackedInt32Array()
+		var hang_idx := PackedInt32Array()
+		for t in range(0, idx.size() - 2, 3):
+			var cx := (verts[idx[t]].x + verts[idx[t + 1]].x + verts[idx[t + 2]].x) / 3.0
+			# PackedInt32Array là kiểu giá trị – phải append thẳng vào biến đích.
+			if cx >= x0 and cx <= x1:
+				hang_idx.append_array(PackedInt32Array([idx[t], idx[t + 1], idx[t + 2]]))
+			else:
+				top_idx.append_array(PackedInt32Array([idx[t], idx[t + 1], idx[t + 2]]))
+		if top_idx.is_empty() or hang_idx.is_empty():
+			split_ok = false
+			break
+		var mat := chain.get_surface_override_material(si)
+		if mat == null:
+			mat = src.surface_get_material(si)
+		for pair: Array in [[top_mesh, top_idx], [hang_mesh, hang_idx]]:
+			var a := arrays.duplicate()
+			a[Mesh.ARRAY_INDEX] = pair[1]
+			var m: ArrayMesh = pair[0]
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			m.surface_set_material(m.get_surface_count() - 1, mat)
+	if split_ok and src.get_surface_count() > 0:
+		chain.mesh = top_mesh
+		_hang = MeshInstance3D.new()
+		_hang.name = "WeightChainHang"
+		_hang.mesh = hang_mesh
+		_hang.material_override = chain.material_override
+		_hang.cast_shadow = chain.cast_shadow
+		_hang.transform = chain.transform
+		chain.get_parent().add_child(_hang)
+	else:
+		_hang = chain
+	_hang_base = _hang.transform
+	var box := _hang.mesh.get_aabb()
+	_hang_top = box.end.y
+	_hang_len = box.size.y
 
 
 func _shake() -> void:

@@ -14,7 +14,8 @@ const STONE_SCENE := "res://entities/objects/mountain/basalt_stepping_stone.tscn
 const RUNE_GATE_SCENE := "res://entities/objects/mountain/mountain_rune_gate.tscn"
 const RISING_SCRIPT := "res://components/mountain/mountain_rising_stones.gd"
 const DIRECTOR_SCRIPT := "res://components/mountain/mountain_seal_director.gd"
-const GROUPS := ["stake", "covers", "altar", "gate", "director"]
+const CHEST_SCRIPT := "res://components/pickups/treasure_chest.gd"
+const GROUPS := ["stake", "covers", "altar", "gate", "director", "savekey"]
 var _cleared_count := 0
 
 var passes := 0
@@ -59,6 +60,8 @@ func _run() -> void:
 		await _group_gate()
 	if want.has("director"):
 		await _group_director()
+	if want.has("savekey"):
+		await _group_savekey()
 	var sm := root.get_node_or_null("SaveManager")
 	if sm != null and sm.has_method("set_value"):
 		sm.call("set_value", "progress_world", "cleared_nodes", _saved_cleared)
@@ -148,9 +151,13 @@ func _group_stake() -> void:
 	cover.name = "Cover"
 	(d["holder"] as Node).add_child(cover)
 	st[2].cover_source = st[2].get_path_to(cover)
+	var cover_hud := HudStub.new()
+	cover_hud.add_to_group("hud")
+	(d["holder"] as Node).add_child(cover_hud)
 	for s: MountainResonanceStake in st:
 		s.on_hammer_wave_hit(s.global_position, &"hammer_hold")
 	check(not st[2].is_on, "t_stake_cover: cọc bị che không sáng")
+	check(cover_hud.msgs == ["X"], "t_stake_cover: Búa tụ lực đập cọc bị che → HUD blocked_hint (có %s)" % str(cover_hud.msgs))
 	check(not st[0].is_latched and not st[1].is_latched and not st[2].is_latched, "t_stake_cover: chưa cọc nào khóa")
 	check(not st[2].can_highlight(), "t_stake_cover: bị che không sáng viền")
 	cover.set("is_on", true)
@@ -158,6 +165,29 @@ func _group_stake() -> void:
 	for s: MountainResonanceStake in st:
 		s.on_hammer_wave_hit(s.global_position, &"hammer_hold")
 	check(st[0].is_latched and st[1].is_latched and st[2].is_latched, "t_stake_cover: gỡ che → cả 3 khóa")
+	(d["holder"] as Node).queue_free()
+	await frames(2)
+
+	# t_stake_cover_nohint: vật che không có `blocked_hint` → không hiện "<null>"
+	d = _make_stakes()
+	await frames(2)
+	st = d["stakes"]
+	var src2 := GDScript.new()
+	src2.source_code = "extends Node3D
+var is_on := false
+"
+	src2.reload()
+	var cover2 := Node3D.new()
+	cover2.set_script(src2)
+	(d["holder"] as Node).add_child(cover2)
+	st[0].cover_source = st[0].get_path_to(cover2)
+	var hud2 := HudStub.new()
+	hud2.add_to_group("hud")
+	(d["holder"] as Node).add_child(hud2)
+	st[0].on_tail_hit(Vector3.ZERO, false)
+	st[0].set("_hint_cd", 0.0)
+	st[0].on_hammer_wave_hit(st[0].global_position, &"hammer_hold")
+	check(hud2.msgs.is_empty(), "t_stake_cover_nohint: không có blocked_hint → không nhắc (có %s)" % str(hud2.msgs))
 	(d["holder"] as Node).queue_free()
 	await frames(2)
 
@@ -311,6 +341,19 @@ func _group_bell() -> void:
 	check(_cleared_count == 1, "t_bell_gun: cleared đúng 1 lần (có %d)" % _cleared_count)
 	tb.on_tail_hit(Vector3.ZERO, false)
 	check(_cleared_count == 1, "t_bell_gun: bắn tiếp không phát lại")
+	_check_chain_and_target(b, "t_bell_chain_live")
+	(d["holder"] as Node).queue_free()
+	await frames(2)
+
+	# t_bell_chain_instant – nạp lại từ save: áp ngay, xích vẫn dính đối trọng.
+	d = _make_bell(&"Gun", "instant")
+	await frames(2)
+	b = d["bell"]
+	var gap0 := _chain_gap(b)
+	check(gap0 <= 0.1, "t_bell_chain_instant: trước khi gỡ xích dính đối trọng (hở %.3f m)" % gap0)
+	b.call("set_cleared", true)
+	await frames(2)
+	_check_chain_and_target(b, "t_bell_chain_instant")
 	(d["holder"] as Node).queue_free()
 	await frames(2)
 
@@ -335,6 +378,72 @@ func _group_bell() -> void:
 	(d["holder"] as Node).queue_free()
 	await frames(2)
 	_clear_cleared_marks()
+
+
+## Khóa lưu của màn vừa thêm vào root khi current_scene vẫn là màn khác (như RegionTravel:
+## add_child trước, đổi current_scene sau) phải mang đường dẫn của CHÍNH màn đó.
+func _group_savekey() -> void:
+	print("=== savekey ===")
+	var sm := root.get_node_or_null("SaveManager")
+	if sm == null or not sm.has_method("node_key"):
+		check(false, "t_savekey: có SaveManager.node_key")
+		return
+	var old_scene := (load(STAKE_SCENE) as PackedScene).instantiate()
+	root.add_child(old_scene)
+	current_scene = old_scene
+	var new_scene := (load(BELL_SCENE) as PackedScene).instantiate()
+	var chest := (load(CHEST_SCRIPT) as GDScript).new() as Node3D
+	chest.name = "ChestKeyProbe"
+	new_scene.add_child(chest)
+	var keys := {}
+	new_scene.ready.connect(func() -> void:
+		keys["ready"] = String(sm.call("node_key", new_scene.get_node("TargetBody")))
+		keys["chest"] = String(chest.call("_chest_save_id")))
+	root.add_child(new_scene)
+	await frames(1)
+	check(current_scene == old_scene, "t_savekey: current_scene vẫn là màn cũ lúc thêm màn mới")
+	var want_prefix := BELL_SCENE + "::"
+	check(String(keys.get("ready", "")).begins_with(want_prefix), "t_savekey: khóa trong _ready của màn mới mang đường dẫn màn mới (%s)" % keys.get("ready", ""))
+	check(String(keys.get("chest", "")).begins_with(want_prefix), "t_savekey: khóa rương của màn mới mang đường dẫn màn mới (%s)" % keys.get("chest", ""))
+	var k_old := String(sm.call("node_key", old_scene.get_child(0)))
+	check(k_old.begins_with(STAKE_SCENE + "::"), "t_savekey: khóa màn cũ giữ đường dẫn màn cũ (%s)" % k_old)
+	# Node gắn vào holder không có scene_file_path → như cũ (theo current_scene).
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var loose := Node3D.new()
+	holder.add_child(loose)
+	var k_loose := String(sm.call("node_key", loose))
+	check(k_loose.begins_with(STAKE_SCENE + "::"), "t_savekey: holder không có đường dẫn → dùng current_scene (%s)" % k_loose)
+	# Màn bị tách khỏi cây rồi gắn lại (RegionTravel giữ màn) → vẫn đúng khóa.
+	root.remove_child(new_scene)
+	root.add_child(new_scene)
+	var k_back := String(sm.call("node_key", new_scene.get_node("TargetBody")))
+	check(k_back == String(keys.get("ready", "")), "t_savekey: gắn lại màn → khóa không đổi")
+	current_scene = null
+	holder.queue_free()
+	new_scene.queue_free()
+	old_scene.queue_free()
+	await frames(2)
+
+
+## Khoảng hở (m) giữa đáy đoạn xích treo và nóc đối trọng, theo tọa độ thế giới.
+func _chain_gap(b: Node) -> float:
+	var hang := b.get_node_or_null("Model/WeightChainHang") as MeshInstance3D
+	if hang == null:
+		hang = b.get_node("Model/WeightChain") as MeshInstance3D
+	var w := b.get_node("Model/Counterweight") as MeshInstance3D
+	var bottom: float = (hang.global_transform * hang.get_aabb()).position.y
+	var top: float = (w.global_transform * w.get_aabb()).end.y
+	return absf(bottom - top)
+
+
+func _check_chain_and_target(b: Node, tag: String) -> void:
+	var w := b.get_node("Model/Counterweight") as Node3D
+	var gap := _chain_gap(b)
+	check(w.position.y <= -1.8, "%s: đối trọng đã rơi (y %.2f)" % [tag, w.position.y])
+	check(gap <= 0.1, "%s: đáy xích dính đối trọng sau khi rơi (hở %.3f m, đối trọng y %.2f)" % [tag, gap, w.position.y])
+	check(b.get_node_or_null("Model/WeightChainHang") != null, "%s: tách được đoạn xích treo" % tag)
+	check((b.get_node("TargetBody/Col") as CollisionShape3D).disabled, "%s: tắt va chạm bia đã ngả" % tag)
 
 
 func _glyph_energy(a: Node, i: int) -> float:
@@ -746,7 +855,40 @@ func _group_director() -> void:
 	check(not paused and vp.get_camera_3d() == d["pcam"], "t_exit_cleanup: bỏ dừng + trả camera Foxy")
 	check((d["altar"] as Node).process_mode == Node.PROCESS_MODE_INHERIT and (d["hud"] as Node).process_mode == Node.PROCESS_MODE_INHERIT, "t_exit_cleanup: khôi phục process_mode")
 	await create_timer(4.0).timeout
+	check(_stones_risen(d["stones"]) and (d["altar"] as Node).call("lit_count") == 1, "t_exit_cleanup: ấn đang chiếu vẫn được áp tức thì (đá trồi, Đài thắp)")
+	check(dnode.get("playing") != true, "t_exit_cleanup: hàng đợi kết thúc")
 	dnode.free()
+	paused = false
+	(d["holder"] as Node).queue_free()
+	await frames(3)
+	_clear_cleared_marks()
+
+	# t_exit_reattach: gỡ director giữa cắt cảnh rồi gắn lại ngay → coroutine chạy tiếp không được
+	# đổi sang camera cắt cảnh / dừng game; ấn vẫn có hiệu lực.
+	d = _make_director(true)
+	await frames(3)
+	_hold_cluster(d["clusters"][0])
+	await frames(2)
+	dnode = d["dir"]
+	var dparent := dnode.get_parent()
+	dparent.remove_child(dnode)
+	await frames(1)
+	dparent.add_child(dnode)
+	var cam_stolen := false
+	var repaused := false
+	t = 0.0
+	while t < 5.0:
+		var dc: Variant = dnode.get("_cam")
+		if dc != null and vp.get_camera_3d() == dc:
+			cam_stolen = true
+		if paused:
+			repaused = true
+		await create_timer(0.1, true).timeout
+		t += 0.1
+	check(not cam_stolen and vp.get_camera_3d() == d["pcam"], "t_exit_reattach: không đổi sang camera cắt cảnh sau khi gắn lại")
+	check(not repaused, "t_exit_reattach: không dừng game lại")
+	check(_stones_risen(d["stones"]) and (d["altar"] as Node).call("lit_count") == 1, "t_exit_reattach: Ấn 1 vẫn có hiệu lực")
+	check(dnode.get("playing") != true, "t_exit_reattach: hàng đợi kết thúc")
 	paused = false
 	(d["holder"] as Node).queue_free()
 	await frames(3)
