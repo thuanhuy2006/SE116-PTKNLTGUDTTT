@@ -4,6 +4,8 @@ extends "res://ui/endless/endless_modal_base.gd"
 
 signal weapon_chosen(weapon: StringName)
 
+const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
+
 const WEAPON_META := {
 	&"Sword": {
 		"frame": "forest_sword",
@@ -48,7 +50,16 @@ func refresh() -> void:
 	var single := choices.size() == 1
 	var stage_no := int(run.get("stage"))
 	title_label.text = "MỞ KHÓA VŨ KHÍ" if single else "CHỌN VŨ KHÍ"
-	content.add_child(make_label("Giai đoạn %d" % stage_no, 13, UITheme.COLOR_TEXT_MUTED, true))
+	UIFx.ensure_modal_backdrop(self, Color(0.24, 0.72, 0.68), "arcane_gold")
+	var sub_row := HBoxContainer.new()
+	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub_row.add_theme_constant_override(&"separation", 10)
+	sub_row.add_child(UIFx._make_wing_divider(true))
+	var sub_lbl := make_label("Giai đoạn %d" % stage_no, 13, UITheme.COLOR_GOLD, true, true)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sub_row.add_child(sub_lbl)
+	sub_row.add_child(UIFx._make_wing_divider(false))
+	content.add_child(sub_row)
 
 	var vp := get_viewport_rect().size
 	if vp.x <= 10.0:
@@ -62,6 +73,7 @@ func refresh() -> void:
 	row.name = "Choices"
 	content.add_child(row)
 
+	var w_idx := 0
 	for raw_w in choices:
 		var w := StringName(String(raw_w))
 		var meta: Dictionary = WEAPON_META.get(w, WEAPON_META[&"Sword"])
@@ -96,6 +108,9 @@ func refresh() -> void:
 		frame_tex.texture = UITheme.frame_texture(String(meta.frame))
 		pick.add_child(frame_tex)
 
+		var sheen_mat := UIFx.add_framed_card_fx(pick, String(meta.frame), accent, card_w, card_h, float(w_idx) * 0.22)
+		UIFx.attach_card_hover(pick, sheen_mat, 0.30, 0.72)
+
 		var pad := MarginContainer.new()
 		pad.set_anchors_preset(Control.PRESET_FULL_RECT)
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,7 +127,9 @@ func refresh() -> void:
 
 		var icon_wrap := CenterContainer.new()
 		icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon_wrap.add_child(UITheme.create_icon(String(w), Vector2(40, 40) * scale_k, accent))
+		icon_wrap.custom_minimum_size = Vector2(82, 82) * scale_k
+		icon_wrap.add_child(UIFx.make_core_aura(Vector2(82, 82) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.36, 0.85))
+		icon_wrap.add_child(UIFx.make_diamond_crest(roundf(58.0 * scale_k), accent, UITheme.create_icon(String(w), Vector2(32, 32) * scale_k, accent)))
 		inner.add_child(icon_wrap)
 
 		var lbl := make_label(weapon_name(w).to_upper(), roundi(19 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
@@ -141,6 +158,8 @@ func refresh() -> void:
 
 		card.add_child(pick)
 		row.add_child(card)
+		UIFx.animate_card_reveal(card, 0.04 * float(w_idx))
+		w_idx += 1
 
 
 func _on_pick(w: StringName) -> void:

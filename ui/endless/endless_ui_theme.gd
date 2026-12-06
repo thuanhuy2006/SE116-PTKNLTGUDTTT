@@ -13,6 +13,13 @@ const FRAME_PATHS := {
 	"moon_spirit": "res://assets/ui/endless/frames/frame_moon_spirit.png",
 	"forest_sword": "res://assets/ui/endless/frames/frame_forest_sword.png",
 }
+const ITEM_ICON_DIR := "res://assets/ui/endless/icons/items/"
+const WEAPON_SVG_PATHS := {
+	"sword": "res://assets/ui/icon-sword.svg",
+	"fan": "res://assets/ui/icon-fan.svg",
+	"gun": "res://assets/ui/icon-gun.svg",
+	"hammer": "res://assets/ui/icon-hammer.svg",
+}
 
 const RARITY_NAMES: Array[String] = ["Thường", "Hiếm", "Sử Thi", "Huyền Thoại"]
 const RARITY_COLORS: Array[Color] = [
@@ -22,20 +29,20 @@ const RARITY_COLORS: Array[Color] = [
 	Color("#FFB300"), # Huyền Thoại - Vàng rực
 ]
 const RARITY_BG_TINTS: Array[Color] = [
-	Color(0.11, 0.14, 0.13, 0.94),
-	Color(0.08, 0.14, 0.21, 0.95),
-	Color(0.16, 0.09, 0.20, 0.95),
-	Color(0.20, 0.15, 0.07, 0.96),
+	Color(0.055, 0.105, 0.145, 0.95),
+	Color(0.045, 0.115, 0.195, 0.96),
+	Color(0.115, 0.068, 0.180, 0.96),
+	Color(0.165, 0.118, 0.052, 0.97),
 ]
 
-const COLOR_BG_DEEP := Color(0.047, 0.067, 0.063, 0.96)
-const COLOR_PANEL := Color(0.067, 0.094, 0.086, 0.95)
-const COLOR_PANEL_ALT := Color(0.086, 0.118, 0.106, 0.95)
-const COLOR_GOLD := Color("#E6C068")
-const COLOR_GOLD_BRIGHT := Color("#FFE28A")
-const COLOR_GOLD_DIM := Color("#8A6E35")
-const COLOR_TEXT := Color("#F5F0E1")
-const COLOR_TEXT_MUTED := Color("#A8B8AF")
+const COLOR_BG_DEEP := Color(0.020, 0.047, 0.075, 0.96)     # #050C13 Deep Void
+const COLOR_PANEL := Color(0.043, 0.102, 0.149, 0.96)       # #0B1A26 Obsidian Teal
+const COLOR_PANEL_ALT := Color(0.059, 0.137, 0.196, 0.96)   # #0F2332 Raised Panel
+const COLOR_GOLD := Color("#C8AA6E")                        # LoL Antique Gold
+const COLOR_GOLD_BRIGHT := Color("#FFE28A")                 # Bright Gold Highlight
+const COLOR_GOLD_DIM := Color("#785A28")                    # Dark Brushed Brass
+const COLOR_TEXT := Color("#F0E6D2")                        # Parchment Cream
+const COLOR_TEXT_MUTED := Color("#A0B4C0")                  # Cool Muted Slate
 const COLOR_DANGER := Color("#F26D5B")
 const COLOR_SUCCESS := Color("#6EE7A0")
 const COLOR_ECHO_CYAN := Color("#6BE5FF")
@@ -44,6 +51,7 @@ static var _title_font: Font = null
 static var _body_font: SystemFont = null
 static var _bold_font: SystemFont = null
 static var _frame_cache: Dictionary = {}
+static var _tex_cache: Dictionary = {}
 
 
 static func title_font() -> Font:
@@ -102,6 +110,25 @@ static func tag_label_and_color(tag: String) -> Dictionary:
 	return {"text": "Thông Dụng", "color": Color("#C9D6CE")}
 
 
+static func item_icon_texture(icon_id: String) -> Texture2D:
+	var key := icon_id.to_lower()
+	if _tex_cache.has(key):
+		return _tex_cache[key] as Texture2D
+	var png_path := ITEM_ICON_DIR + key + ".png"
+	if ResourceLoader.exists(png_path):
+		var tex := load(png_path) as Texture2D
+		_tex_cache[key] = tex
+		return tex
+	if WEAPON_SVG_PATHS.has(key):
+		var svg_path: String = WEAPON_SVG_PATHS[key]
+		if ResourceLoader.exists(svg_path):
+			var wtex := load(svg_path) as Texture2D
+			_tex_cache[key] = wtex
+			return wtex
+	_tex_cache[key] = null
+	return null
+
+
 static func make_panel_style(bg: Color = COLOR_PANEL, border: Color = COLOR_GOLD_DIM, border_w: int = 2, radius: int = 8) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
@@ -114,6 +141,9 @@ static func make_panel_style(bg: Color = COLOR_PANEL, border: Color = COLOR_GOLD
 	s.corner_radius_top_right = radius
 	s.corner_radius_bottom_right = radius
 	s.corner_radius_bottom_left = radius
+	s.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
+	s.shadow_size = 5
+	s.shadow_offset = Vector2(0, 2)
 	return s
 
 
@@ -126,21 +156,43 @@ static func make_button_style(bg: Color, border: Color, border_w: int = 2, radiu
 	return s
 
 
-static func apply_button_styles(btn: Button, bg: Color = Color(0.11, 0.16, 0.14, 0.96), border: Color = COLOR_GOLD_DIM, radius: int = 6) -> void:
+static func apply_button_styles(btn: Button, bg: Color = Color(0.075, 0.165, 0.220, 0.96), border: Color = COLOR_GOLD_DIM, radius: int = 6) -> void:
 	btn.add_theme_font_override("font", bold_font())
 	btn.add_theme_color_override("font_color", COLOR_TEXT)
 	btn.add_theme_color_override("font_hover_color", COLOR_GOLD_BRIGHT)
 	btn.add_theme_color_override("font_pressed_color", COLOR_GOLD_BRIGHT)
-	btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.6, 0.58, 0.55))
+	btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.62, 0.65, 0.55))
 	btn.add_theme_stylebox_override("normal", make_button_style(bg, border, 2, radius))
-	btn.add_theme_stylebox_override("hover", make_button_style(bg.lightened(0.14), COLOR_GOLD, 2, radius))
-	btn.add_theme_stylebox_override("pressed", make_button_style(bg.darkened(0.18), COLOR_GOLD_BRIGHT, 2, radius))
-	btn.add_theme_stylebox_override("disabled", make_button_style(Color(0.08, 0.1, 0.09, 0.7), Color(0.28, 0.32, 0.3, 0.5), 1, radius))
+	btn.add_theme_stylebox_override("hover", make_button_style(bg.lightened(0.16), COLOR_GOLD, 2, radius))
+	btn.add_theme_stylebox_override("pressed", make_button_style(bg.darkened(0.20), COLOR_GOLD_BRIGHT, 2, radius))
+	btn.add_theme_stylebox_override("disabled", make_button_style(Color(0.04, 0.08, 0.11, 0.72), Color(0.26, 0.34, 0.38, 0.52), 1, radius))
 	var foc := make_button_style(bg, COLOR_GOLD_BRIGHT, 2, radius)
 	btn.add_theme_stylebox_override("focus", foc)
 
 
-static func create_icon(icon_id: String, min_size: Vector2 = Vector2(36, 36), tint: Color = COLOR_GOLD_BRIGHT) -> EndlessIconCanvas:
+static func create_icon(icon_id: String, min_size: Vector2 = Vector2(36, 36), tint: Color = COLOR_GOLD_BRIGHT) -> Control:
+	var key := icon_id.to_lower()
+	var png_path := ITEM_ICON_DIR + key + ".png"
+	if ResourceLoader.exists(png_path):
+		var tr := TextureRect.new()
+		tr.texture = item_icon_texture(key)
+		tr.custom_minimum_size = min_size
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr.modulate = tint if (tint.v < 0.48 or tint.a < 0.95) else Color.WHITE
+		return tr
+	if WEAPON_SVG_PATHS.has(key):
+		var wtex := item_icon_texture(key)
+		if wtex != null:
+			var wtr := TextureRect.new()
+			wtr.texture = wtex
+			wtr.custom_minimum_size = min_size
+			wtr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			wtr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			wtr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			wtr.modulate = tint
+			return wtr
 	var c := EndlessIconCanvas.new()
 	c.custom_minimum_size = min_size
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -11,6 +11,7 @@ signal inventory_changed
 const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
 const Vfx := preload("res://entities/endless/endless_vfx_helper.gd")
+const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
 
 const ECHO_DEFENSIVE_ITEMS: Array[String] = ["badge_endurance", "vampiric_blade", "phoenix_heart"]
 const QUAD_WEAPONS: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
@@ -125,23 +126,41 @@ class WeaponQuadrantCanvas extends Control:
 				1: q_rect = Rect2(cx, 4, w - cx - 4, cy - 4)
 				2: q_rect = Rect2(4, cy, cx - 4, h - cy - 4)
 				3: q_rect = Rect2(cx, cy, w - cx - 4, h - cy - 4)
-			draw_rect(q_rect, Color(0.18, 0.62, 0.66, 0.13), true)
+			draw_rect(q_rect, Color(0.14, 0.58, 0.68, 0.14), true)
+
+		# Viền góc đồng cổ trang trí 4 góc bảng
+		var bracket_col := Color(0.784, 0.667, 0.431, 0.65)
+		var b_len := 18.0
+		var m := 5.0
+		for corner in [Vector2(m, m), Vector2(w - m, m), Vector2(m, h - m), Vector2(w - m, h - m)]:
+			var sx := 1.0 if corner.x < cx else -1.0
+			var sy := 1.0 if corner.y < cy else -1.0
+			draw_line(corner, corner + Vector2(sx * b_len, 0.0), bracket_col, 2.0, true)
+			draw_line(corner, corner + Vector2(0.0, sy * b_len), bracket_col, 2.0, true)
 
 		# Đường chia 4 góc phần tư dừng ngoài viền vòng tròn tâm
-		var line_col := Color(0.72, 0.60, 0.34, 0.55)
+		var line_col := Color(0.784, 0.667, 0.431, 0.52)
 		draw_line(Vector2(cx, pad_outer), Vector2(cx, cy - r), line_col, 1.5, true)
 		draw_line(Vector2(cx, cy + r), Vector2(cx, h - pad_outer), line_col, 1.5, true)
 		draw_line(Vector2(pad_outer, cy), Vector2(cx - r, cy), line_col, 1.5, true)
 		draw_line(Vector2(cx + r, cy), Vector2(w - pad_outer, cy), line_col, 1.5, true)
 
-		# Vòng tròn tâm chứa 4 ô VK
-		draw_circle(center, r, Color(0.04, 0.065, 0.062, 0.94))
-		# Cung sáng cho góc phần tư đang cầm trong vòng tròn tâm
+		# Vòng tròn tâm Hextech / Obsidian chứa 4 ô VK
+		draw_circle(center, r + 5.0, Color(0.784, 0.667, 0.431, 0.08))
+		draw_circle(center, r, Color(0.020, 0.047, 0.075, 0.96))
+		# Cung sáng & hào quang cho góc phần tư đang cầm trong vòng tròn tâm
 		if active_quad >= 0 and active_quad < 4:
 			var start_a: float = [PI, -PI * 0.5, PI * 0.5, 0.0][active_quad]
-			draw_arc(center, r - 3.0, start_a + 0.06, start_a + PI * 0.5 - 0.06, 20, UITheme.COLOR_ECHO_CYAN, 3.0, true)
+			draw_arc(center, r - 4.0, start_a + 0.06, start_a + PI * 0.5 - 0.06, 20, Color(0.42, 0.90, 1.0, 0.28), 6.0, true)
+			draw_arc(center, r - 3.0, start_a + 0.06, start_a + PI * 0.5 - 0.06, 20, UITheme.COLOR_ECHO_CYAN, 2.8, true)
 
-		draw_arc(center, r, 0.0, TAU, 56, UITheme.COLOR_GOLD_DIM, 2.0, true)
+		draw_arc(center, r, 0.0, TAU, 56, UITheme.COLOR_GOLD, 2.2, true)
+		draw_arc(center, r - 6.0, 0.0, TAU, 48, UITheme.COLOR_GOLD_DIM, 1.1, true)
+		# Điểm nhấn 45 độ trên vành vòng tròn tâm
+		for k_ang in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
+			var pt := center + Vector2(cos(k_ang), sin(k_ang)) * (r + 1.5)
+			draw_circle(pt, 2.4, UITheme.COLOR_GOLD_BRIGHT)
+
 		# Đường chữ thập bên trong vòng tròn tâm (chừa hình thoi nhỏ ở chính giữa như phác thảo)
 		var gap := 11.0
 		draw_line(Vector2(cx, cy - r), Vector2(cx, cy - gap), line_col, 1.5, true)
@@ -151,8 +170,8 @@ class WeaponQuadrantCanvas extends Control:
 		var diamond := PackedVector2Array([
 			Vector2(cx, cy - gap), Vector2(cx + gap, cy), Vector2(cx, cy + gap), Vector2(cx - gap, cy)
 		])
-		draw_colored_polygon(diamond, Color(0.055, 0.09, 0.085, 0.96))
-		draw_polyline(PackedVector2Array([diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]]), UITheme.COLOR_GOLD_DIM, 1.2, true)
+		draw_colored_polygon(diamond, Color(0.043, 0.102, 0.149, 0.98))
+		draw_polyline(PackedVector2Array([diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]]), UITheme.COLOR_GOLD, 1.5, true)
 
 
 func _ready() -> void:
@@ -862,7 +881,7 @@ func _build_tft_dock_block(run: Node, s: int, r: int, gold_now: int, augments: A
 	wrap.add_child(eco_cc)
 
 	var eco_pill := PanelContainer.new()
-	var esb := UITheme.make_panel_style(Color(0.06, 0.095, 0.09, 0.96), UITheme.COLOR_GOLD, 1, 10)
+	var esb := UITheme.make_panel_style(UITheme.COLOR_PANEL, UITheme.COLOR_GOLD, 1, 10)
 	esb.corner_radius_bottom_left = 0
 	esb.corner_radius_bottom_right = 0
 	esb.content_margin_left = 14
@@ -914,7 +933,7 @@ func _build_tft_dock_block(run: Node, s: int, r: int, gold_now: int, augments: A
 	var dock_w := minf(vp_x - 24.0, roundf(1128.0 * minf(k, 1.24)))
 	var dock := PanelContainer.new()
 	dock.custom_minimum_size = Vector2(dock_w, roundf(138.0 * minf(k, 1.18)))
-	var dsb := UITheme.make_panel_style(Color(0.04, 0.065, 0.062, 0.96), UITheme.COLOR_GOLD, 2, 10)
+	var dsb := UITheme.make_panel_style(UITheme.COLOR_BG_DEEP, UITheme.COLOR_GOLD, 2, 10)
 	dsb.content_margin_left = 10
 	dsb.content_margin_right = 10
 	dsb.content_margin_top = 8
@@ -1047,15 +1066,29 @@ func _build_tft_offer_card(run: Node, idx: int, o: Dictionary, gold_now: int, ed
 	var offer_btn := Button.new()
 	offer_btn.name = "Offer_%d" % idx
 	offer_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	offer_btn.clip_contents = true
 	offer_btn.disabled = not editable or sold or gold_now < cost
 	offer_btn.tooltip_text = String(meta.tooltip)
 	offer_btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if offer_btn.disabled else Control.CURSOR_POINTING_HAND
 
 	var border_col := Color("#FFE26A") if merge_up else (UITheme.COLOR_ECHO_CYAN if locked else rcol)
-	var bg_col := Color(0.05, 0.06, 0.06, 0.45) if sold else Color(rcol.r * 0.14 + 0.04, rcol.g * 0.14 + 0.05, rcol.b * 0.14 + 0.05, 0.96)
-	UITheme.apply_button_styles(offer_btn, bg_col, border_col if not sold else Color(0.22, 0.25, 0.24, 0.4), 8)
+	var bg_col := Color(0.03, 0.05, 0.07, 0.45) if sold else Color(rcol.r * 0.14 + 0.03, rcol.g * 0.14 + 0.06, rcol.b * 0.14 + 0.09, 0.96)
+	UITheme.apply_button_styles(offer_btn, bg_col, border_col if not sold else Color(0.22, 0.28, 0.30, 0.4), 8)
 	offer_btn.pressed.connect(_on_buy.bind(idx))
 	holder.add_child(offer_btn)
+
+	if not sold:
+		var sheen_rect := ColorRect.new()
+		sheen_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sheen_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sheen_rect.color = Color.WHITE
+		var sheen_mat := UIFx.make_sheen_material(rcol, border_col, 0.36 if merge_up else 0.24, float(idx) * 0.19, 0.22, 0.30)
+		sheen_rect.material = sheen_mat
+		offer_btn.add_child(sheen_rect)
+		if merge_up:
+			offer_btn.add_child(UIFx.make_merge_shimmer_overlay(Color("#FFB830"), 0.88))
+		offer_btn.mouse_entered.connect(func() -> void: sheen_mat.set_shader_parameter("glow_intensity", 0.56))
+		offer_btn.mouse_exited.connect(func() -> void: sheen_mat.set_shader_parameter("glow_intensity", 0.36 if merge_up else 0.24))
 
 	var vb := VBoxContainer.new()
 	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1067,7 +1100,7 @@ func _build_tft_offer_card(run: Node, idx: int, o: Dictionary, gold_now: int, ed
 	var top_pad := MarginContainer.new()
 	top_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_pad.add_theme_constant_override(&"margin_left", 6)
-	top_pad.add_theme_constant_override(&"margin_right", 28)
+	top_pad.add_theme_constant_override(&"margin_right", 31)
 	top_pad.add_theme_constant_override(&"margin_top", 5)
 	var top_hb := HBoxContainer.new()
 	top_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1086,7 +1119,7 @@ func _build_tft_offer_card(run: Node, idx: int, o: Dictionary, gold_now: int, ed
 	var icon_cc := CenterContainer.new()
 	icon_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon_cc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	icon_cc.add_child(UITheme.create_icon(String(meta.icon), Vector2(40, 40), rcol if not sold else Color(0.4, 0.44, 0.42)))
+	icon_cc.add_child(UITheme.create_icon(String(meta.icon), Vector2(46, 46), rcol if not sold else Color(0.4, 0.44, 0.42)))
 	vb.add_child(icon_cc)
 
 	# Dải chân thẻ kiểu ĐTCL: Tên ngắn + Giá G
@@ -1177,7 +1210,7 @@ func _make_item_slot_button(node_name: String, item: Variant, loc: Dictionary, a
 		vb.add_theme_constant_override(&"separation", 1)
 		btn.add_child(vb)
 
-		var ic_sz := Vector2(24, 24) if compact_icon_only else Vector2(30, 30)
+		var ic_sz := Vector2(28, 28) if compact_icon_only else Vector2(34, 34)
 		var ic_cc := CenterContainer.new()
 		ic_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ic_cc.add_child(UITheme.create_icon(id, ic_sz, rcol))
@@ -1205,8 +1238,8 @@ func _make_item_slot_button(node_name: String, item: Variant, loc: Dictionary, a
 		btn.tooltip_text = tip
 	else:
 		btn.has_item = false
-		var empty_border := Color("#55C8A0") if (selected_bench >= 0 or not selected_loc.is_empty()) else Color(0.28, 0.34, 0.31, 0.65)
-		UITheme.apply_button_styles(btn, Color(0.045, 0.065, 0.06, 0.62), empty_border, 8)
+		var empty_border := Color("#55C8A0") if (selected_bench >= 0 or not selected_loc.is_empty()) else Color(0.28, 0.36, 0.40, 0.65)
+		UITheme.apply_button_styles(btn, Color(0.035, 0.075, 0.11, 0.78), empty_border, 8)
 		btn.text = empty_txt
 		btn.add_theme_font_size_override(&"font_size", 10)
 		btn.add_theme_color_override(&"font_color", UITheme.COLOR_TEXT_MUTED)
@@ -1279,6 +1312,9 @@ func _on_buy_exp() -> bool:
 		return false
 	Vfx.sfx(&"buy")
 	refresh()
+	var exp_btn := find_child("BuyExpButton", true, false) as Control
+	if exp_btn != null and is_inside_tree():
+		UIFx.spawn_spark_burst(self, exp_btn.get_global_rect().get_center(), Color("#54A8FF"), 10)
 	return true
 
 
@@ -1287,6 +1323,9 @@ func _on_reroll() -> bool:
 	if run == null or not bool(run.call("reroll_shop")):
 		return false
 	refresh()
+	var rr_btn := find_child("RerollShopButton", true, false) as Control
+	if rr_btn != null and is_inside_tree():
+		UIFx.spawn_spark_burst(self, rr_btn.get_global_rect().get_center(), UITheme.COLOR_GOLD_BRIGHT, 10)
 	return true
 
 
@@ -1495,5 +1534,7 @@ func _flash_merged_slots() -> void:
 				slot_btn = find_child("Bench_%d" % int(ev.get("key", 0)), true, false) as Button
 		if slot_btn != null:
 			Vfx.star_flash(slot_btn, int(ev.get("star", 2)))
+			if is_inside_tree():
+				UIFx.spawn_spark_burst(self, slot_btn.get_global_rect().get_center(), UITheme.COLOR_GOLD_BRIGHT, 16)
 	Vfx.sfx(&"star_up", 1.15 if max_star >= 3 else 1.0)
 	_pending_flash.clear()

@@ -8,6 +8,7 @@ signal augment_chosen(augment_id: String)
 signal echo_chosen(echo_id: String)
 
 const Catalog := preload("res://data/endless/endless_catalog.gd")
+const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
 
 const CAT_LABELS := {
 	"combat": {"text": "Chiến Đấu", "color": Color("#FF9D6C")},
@@ -16,6 +17,7 @@ const CAT_LABELS := {
 }
 
 var _is_echo_mode: bool = false
+var _rerolled_slot: int = -1
 
 
 func _ready() -> void:
@@ -46,12 +48,23 @@ func refresh() -> void:
 	else:
 		title_label.text = "CHỌN MỘT NÂNG CẤP"
 
+	var backdrop_col := Color(0.24, 0.72, 0.96) if _is_echo_mode else Color(0.18, 0.78, 0.62)
+	UIFx.ensure_modal_backdrop(self, backdrop_col, "moon_spirit" if _is_echo_mode else "arcane_gold")
+
 	var sub_text := (
 		"Giai đoạn %d · Echo đầu vào Ô Chính [Q]" % stage_no
 		if _is_echo_mode else
 		"Giai đoạn %d" % stage_no
 	)
-	content.add_child(make_label(sub_text, 13, UITheme.COLOR_TEXT_MUTED, true))
+	var sub_row := HBoxContainer.new()
+	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub_row.add_theme_constant_override(&"separation", 10)
+	sub_row.add_child(UIFx._make_wing_divider(true))
+	var sub_lbl := make_label(sub_text, 13, UITheme.COLOR_GOLD, true, true)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sub_row.add_child(sub_lbl)
+	sub_row.add_child(UIFx._make_wing_divider(false))
+	content.add_child(sub_row)
 
 	var vp := get_viewport_rect().size
 	if vp.x <= 10.0:
@@ -94,6 +107,7 @@ func refresh() -> void:
 
 		var def: Resource = Catalog.echo(id) if _is_echo_mode else Catalog.augment(id)
 		var frame_key := "moon_spirit" if _is_echo_mode else (String(def.biome_frame) if def != null and "biome_frame" in def else "forest_swamp")
+		var accent: Color = (def.color if def != null else UITheme.COLOR_ECHO_CYAN) if _is_echo_mode else Color(CAT_LABELS.get(String(def.category) if def != null else "combat", {"color": UITheme.COLOR_GOLD}).color)
 
 		var frame_tex := TextureRect.new()
 		frame_tex.name = "FrameTexture"
@@ -103,6 +117,9 @@ func refresh() -> void:
 		frame_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		frame_tex.texture = UITheme.frame_texture(frame_key)
 		pick.add_child(frame_tex)
+
+		var sheen_mat := UIFx.add_framed_card_fx(pick, frame_key, accent, card_w, card_h, float(i) * 0.28)
+		UIFx.attach_card_hover(pick, sheen_mat, 0.32, 0.74)
 
 		var pad := MarginContainer.new()
 		pad.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -132,6 +149,11 @@ func refresh() -> void:
 		reroll.pressed.connect(_on_reroll.bind(i))
 		col.add_child(reroll)
 		row.add_child(col)
+		if _rerolled_slot == i:
+			UIFx.animate_reroll_flip([pick])
+		elif _rerolled_slot < 0:
+			UIFx.animate_card_reveal(col, 0.045 * float(i))
+	_rerolled_slot = -1
 
 
 func _populate_augment_card(inner: VBoxContainer, id: String, def: Resource, scale_k: float) -> void:
@@ -141,7 +163,9 @@ func _populate_augment_card(inner: VBoxContainer, id: String, def: Resource, sca
 
 	var icon_wrap := CenterContainer.new()
 	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_wrap.add_child(UITheme.create_icon(id, Vector2(46, 46) * scale_k, accent))
+	icon_wrap.custom_minimum_size = Vector2(88, 88) * scale_k
+	icon_wrap.add_child(UIFx.make_core_aura(Vector2(88, 88) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.42, 0.88))
+	icon_wrap.add_child(UIFx.make_diamond_crest(roundf(62.0 * scale_k), accent, UITheme.create_icon(id, Vector2(34, 34) * scale_k, accent)))
 	inner.add_child(icon_wrap)
 
 	var title_lbl := make_label((String(def.display_name) if def != null else id).to_upper(), roundi(16 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
@@ -167,7 +191,9 @@ func _populate_echo_card(inner: VBoxContainer, id: String, def: Resource, scale_
 
 	var icon_wrap := CenterContainer.new()
 	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_wrap.add_child(UITheme.create_icon(id, Vector2(34, 34) * scale_k, accent))
+	icon_wrap.custom_minimum_size = Vector2(68, 68) * scale_k
+	icon_wrap.add_child(UIFx.make_core_aura(Vector2(68, 68) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.48, 0.92))
+	icon_wrap.add_child(UIFx.make_diamond_crest(roundf(50.0 * scale_k), accent, UITheme.create_icon(id, Vector2(28, 28) * scale_k, accent)))
 	inner.add_child(icon_wrap)
 
 	var title_lbl := make_label((String(def.display_name) if def != null else id).to_upper(), roundi(15 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
@@ -250,7 +276,11 @@ func _on_reroll(i: int) -> void:
 		return
 	var ok := bool(run.call("reroll_echo_choice", i)) if _is_echo_mode else bool(run.call("reroll_augment_choice", i))
 	if ok:
+		_rerolled_slot = i
 		refresh()
+		var card := content.get_node_or_null("Choices/Card_%d/Pick_%d" % [i, i]) as Control
+		if card != null:
+			UIFx.spawn_spark_burst(self, card.get_global_rect().get_center(), UITheme.COLOR_GOLD_BRIGHT, 14)
 
 
 func _on_pick(i: int) -> void:

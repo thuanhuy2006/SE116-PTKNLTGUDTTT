@@ -8,6 +8,7 @@ extends Control
 const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
 const UITheme := preload("res://ui/endless/endless_ui_theme.gd")
+const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
 
 const HUD_LAYER_NAME := "EndlessHUD"
 const HUD_SCENE_PATH := "res://ui/endless/endless_hud_overlay.tscn"
@@ -29,6 +30,7 @@ var _main_cd_veil: ColorRect
 var _main_cd_lbl: Label
 var _main_name_lbl: Label
 var _main_item_lbl: Label
+var _main_ready_shimmer: ColorRect
 var _sub_cards: Array[Dictionary] = []
 var _last_echo_sig: String = ""
 var _sb_ot_normal: StyleBoxFlat
@@ -84,12 +86,12 @@ func _build_widgets() -> void:
 	_overtime_panel.offset_right = 166.0
 	_overtime_panel.offset_top = 12.0
 	_overtime_panel.offset_bottom = 76.0
-	_sb_ot_normal = UITheme.make_panel_style(Color(0.055, 0.08, 0.075, 0.88), UITheme.COLOR_GOLD_DIM, 1, 10)
+	_sb_ot_normal = UITheme.make_panel_style(Color(0.035, 0.082, 0.122, 0.90), UITheme.COLOR_GOLD_DIM, 1, 10)
 	_sb_ot_normal.content_margin_left = 12
 	_sb_ot_normal.content_margin_right = 12
 	_sb_ot_normal.content_margin_top = 6
 	_sb_ot_normal.content_margin_bottom = 6
-	_sb_ot_danger = UITheme.make_panel_style(Color(0.16, 0.05, 0.05, 0.92), UITheme.COLOR_DANGER, 2, 10)
+	_sb_ot_danger = UITheme.make_panel_style(Color(0.18, 0.045, 0.055, 0.94), UITheme.COLOR_DANGER, 2, 10)
 	_sb_ot_danger.content_margin_left = 12
 	_sb_ot_danger.content_margin_right = 12
 	_sb_ot_danger.content_margin_top = 6
@@ -136,7 +138,7 @@ func _build_widgets() -> void:
 	eco_panel.offset_top = 18.0
 	eco_panel.offset_bottom = 76.0
 	_update_top_right_layout()
-	var sb_ec := UITheme.make_panel_style(Color(0.055, 0.08, 0.075, 0.88), UITheme.COLOR_GOLD_DIM, 1, 10)
+	var sb_ec := UITheme.make_panel_style(Color(0.035, 0.082, 0.122, 0.90), UITheme.COLOR_GOLD_DIM, 1, 10)
 	sb_ec.content_margin_left = 10
 	sb_ec.content_margin_right = 10
 	sb_ec.content_margin_top = 6
@@ -195,7 +197,7 @@ func _build_widgets() -> void:
 		sp.name = "SubEchoHud_%d" % i
 		sp.custom_minimum_size = Vector2(56, 68)
 		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sp.add_theme_stylebox_override(&"panel", UITheme.make_panel_style(Color(0.06, 0.09, 0.11, 0.88), UITheme.COLOR_GOLD_DIM, 1, 8))
+		sp.add_theme_stylebox_override(&"panel", UITheme.make_panel_style(Color(0.035, 0.082, 0.122, 0.90), UITheme.COLOR_GOLD_DIM, 1, 8))
 		var sv := VBoxContainer.new()
 		sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -214,9 +216,13 @@ func _build_widgets() -> void:
 	# Ô Echo Chính [Q]
 	_main_panel = PanelContainer.new()
 	_main_panel.name = "MainEchoHud"
+	_main_panel.clip_contents = true
 	_main_panel.custom_minimum_size = Vector2(114, 82)
 	_main_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main_panel.add_theme_stylebox_override(&"panel", UITheme.make_panel_style(Color(0.06, 0.11, 0.15, 0.92), UITheme.COLOR_ECHO_CYAN, 2, 10))
+	_main_panel.add_theme_stylebox_override(&"panel", UITheme.make_panel_style(Color(0.043, 0.102, 0.149, 0.94), UITheme.COLOR_ECHO_CYAN, 2, 10))
+	_main_ready_shimmer = UIFx.make_merge_shimmer_overlay(UITheme.COLOR_ECHO_CYAN, 0.56)
+	_main_ready_shimmer.visible = false
+	_main_panel.add_child(_main_ready_shimmer)
 	var m_vb := VBoxContainer.new()
 	m_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m_vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -371,6 +377,8 @@ func _process(_delta: float) -> void:
 	if main_id != "":
 		var cd_left := float(e_state.get("main_cd_left", 0.0))
 		_main_cd_veil.visible = cd_left > 0.05
+		if _main_ready_shimmer != null:
+			_main_ready_shimmer.visible = cd_left <= 0.05
 		if cd_left > 0.05:
 			_main_cd_lbl.text = "%.1fs" % cd_left
 			_main_cd_lbl.add_theme_color_override(&"font_color", UITheme.COLOR_GOLD_BRIGHT)

@@ -6,6 +6,7 @@ signal revive_chosen
 signal end_chosen
 
 const Rules := preload("res://data/endless/endless_rules.gd")
+const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
 
 var cost: int = 0
 
@@ -22,18 +23,47 @@ func refresh() -> void:
 	var next_cost := Rules.revive_cost(used + 1, insured)
 
 	title_label.text = "FOXY ĐÃ GỤC NGÃ!"
+	UIFx.ensure_modal_backdrop(self, Color(0.95, 0.34, 0.24), "lava")
+
+	var emblem_row := CenterContainer.new()
+	emblem_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emblem_row.custom_minimum_size = Vector2(92, 92)
+	emblem_row.add_child(UIFx.make_core_aura(Vector2(92, 92), Color(0.98, 0.42, 0.26), UITheme.COLOR_GOLD_BRIGHT, 0.46, 0.92))
+	emblem_row.add_child(UIFx.make_diamond_crest(66.0, Color(0.98, 0.42, 0.26), UITheme.create_icon("phoenix_heart", Vector2(36, 36), UITheme.COLOR_GOLD_BRIGHT)))
+	content.add_child(emblem_row)
+
+	var sub_row := HBoxContainer.new()
+	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub_row.add_theme_constant_override(&"separation", 10)
+	sub_row.add_child(UIFx._make_wing_divider(true))
 	var sub := make_label(
 		"GĐ %d-%d · Đã hồi sinh: %d" % [int(run.get("stage")), int(run.get("round_index")), used],
-		15, UITheme.COLOR_TEXT_MUTED, true)
+		14, UITheme.COLOR_GOLD, true, true)
 	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
-	content.add_child(sub)
+	sub_row.add_child(sub)
+	sub_row.add_child(UIFx._make_wing_divider(false))
+	content.add_child(sub_row)
 
 	var box := PanelContainer.new()
-	box.custom_minimum_size = Vector2(510, 0)
-	box.add_theme_stylebox_override(&"panel", UITheme.make_panel_style(Color(0.08, 0.11, 0.10, 0.94), UITheme.COLOR_GOLD_DIM, 1, 8))
+	box.custom_minimum_size = Vector2(520, 0)
+	box.clip_contents = true
+	var box_sb := UITheme.make_panel_style(UITheme.COLOR_PANEL, Color(0.92, 0.45, 0.30, 0.72), 2, 10)
+	box.add_theme_stylebox_override(&"panel", box_sb)
+	var sheen := ColorRect.new()
+	sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sheen.color = Color.WHITE
+	sheen.material = UIFx.make_sheen_material(Color(0.95, 0.38, 0.25), UITheme.COLOR_GOLD, 0.28, 0.1, 0.18, 0.22)
+	box.add_child(sheen)
+	var box_pad := MarginContainer.new()
+	box_pad.add_theme_constant_override(&"margin_left", 18)
+	box_pad.add_theme_constant_override(&"margin_right", 18)
+	box_pad.add_theme_constant_override(&"margin_top", 14)
+	box_pad.add_theme_constant_override(&"margin_bottom", 14)
+	box.add_child(box_pad)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override(&"separation", 8)
-	box.add_child(vb)
+	box_pad.add_child(vb)
 
 	var cost_row := make_row(10)
 	cost_row.add_child(UITheme.create_icon("coin", Vector2(22, 22), UITheme.COLOR_GOLD_BRIGHT))

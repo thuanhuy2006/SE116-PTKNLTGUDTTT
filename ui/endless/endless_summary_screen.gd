@@ -7,6 +7,7 @@ signal replay_chosen
 signal menu_chosen
 
 const Catalog := preload("res://data/endless/endless_catalog.gd")
+const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
 
 
 func refresh() -> void:
@@ -16,17 +17,32 @@ func refresh() -> void:
 		return
 	var s: Dictionary = run.get("last_summary")
 	title_label.text = "TỔNG KẾT HÀNH TRÌNH"
+	UIFx.ensure_modal_backdrop(self, UITheme.COLOR_GOLD, "arcane_gold")
 
-	var head := make_row(14)
+	var head := make_row(12)
+	head.add_child(UIFx._make_wing_divider(true))
 	var reach := make_label("Đạt Giai đoạn %d – Trận %d" % [int(s.get("stage", 1)), int(s.get("round", 1))], 22, UITheme.COLOR_GOLD_BRIGHT, true, true)
 	reach.name = "ReachLabel"
 	reach.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.add_child(reach)
 	if bool(s.get("new_record", false)):
-		var rec := make_label("★ KỶ LỤC MỚI ★", 19, Color(1.0, 0.88, 0.35), true, true)
+		var rec_pill := PanelContainer.new()
+		rec_pill.clip_contents = true
+		var rsb := UITheme.make_panel_style(Color(0.24, 0.17, 0.04, 0.96), UITheme.COLOR_GOLD_BRIGHT, 2, 8)
+		rec_pill.add_theme_stylebox_override(&"panel", rsb)
+		rec_pill.add_child(UIFx.make_merge_shimmer_overlay(UITheme.COLOR_GOLD_BRIGHT, 0.85))
+		var rpad := MarginContainer.new()
+		rpad.add_theme_constant_override(&"margin_left", 10)
+		rpad.add_theme_constant_override(&"margin_right", 10)
+		rpad.add_theme_constant_override(&"margin_top", 3)
+		rpad.add_theme_constant_override(&"margin_bottom", 3)
+		rec_pill.add_child(rpad)
+		var rec := make_label("★ KỶ LỤC MỚI ★", 16, Color(1.0, 0.92, 0.45), true, true)
 		rec.name = "NewRecordLabel"
 		rec.autowrap_mode = TextServer.AUTOWRAP_OFF
-		head.add_child(rec)
+		rpad.add_child(rec)
+		head.add_child(rec_pill)
+	head.add_child(UIFx._make_wing_divider(false))
 	content.add_child(head)
 
 	# Thanh chỉ số nhanh
@@ -146,16 +162,25 @@ func refresh() -> void:
 
 func _make_kpi(title_str: String, val_str: String, icon_id: String, accent: Color) -> PanelContainer:
 	var pc := PanelContainer.new()
-	pc.custom_minimum_size = Vector2(198, 52)
-	var sb := UITheme.make_panel_style(Color(0.08, 0.12, 0.11, 0.95), Color(accent.r, accent.g, accent.b, 0.5), 1, 8)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
+	pc.custom_minimum_size = Vector2(204, 54)
+	pc.clip_contents = true
+	var sb := UITheme.make_panel_style(UITheme.COLOR_PANEL, Color(accent.r, accent.g, accent.b, 0.58), 1, 8)
 	pc.add_theme_stylebox_override(&"panel", sb)
+	var sheen := ColorRect.new()
+	sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sheen.color = Color.WHITE
+	sheen.material = UIFx.make_sheen_material(accent, UITheme.COLOR_GOLD, 0.24, 0.15, 0.16, 0.18)
+	pc.add_child(sheen)
+	var kpad := MarginContainer.new()
+	kpad.add_theme_constant_override(&"margin_left", 10)
+	kpad.add_theme_constant_override(&"margin_right", 10)
+	kpad.add_theme_constant_override(&"margin_top", 6)
+	kpad.add_theme_constant_override(&"margin_bottom", 6)
+	pc.add_child(kpad)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override(&"separation", 8)
-	hb.add_child(UITheme.create_icon(icon_id, Vector2(26, 26), accent))
+	hb.add_child(UITheme.create_icon(icon_id, Vector2(28, 28), accent))
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override(&"separation", 0)
 	var t_l := make_label(title_str, 11, UITheme.COLOR_TEXT_MUTED)
@@ -165,14 +190,14 @@ func _make_kpi(title_str: String, val_str: String, icon_id: String, accent: Colo
 	vb.add_child(t_l)
 	vb.add_child(v_l)
 	hb.add_child(vb)
-	pc.add_child(hb)
+	kpad.add_child(hb)
 	return pc
 
 
 func _make_section_box(heading: String, min_w: float) -> PanelContainer:
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(min_w, 220)
-	var sb := UITheme.make_panel_style(Color(0.07, 0.10, 0.09, 0.94), UITheme.COLOR_GOLD_DIM, 1, 8)
+	var sb := UITheme.make_panel_style(UITheme.COLOR_PANEL, UITheme.COLOR_GOLD_DIM, 2, 9)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 10
