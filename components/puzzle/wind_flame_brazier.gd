@@ -27,6 +27,8 @@ const JET_HEIGHT := 1.2
 const JET_RAYS := 13
 const JET_GROW := 0.25
 const JET_FADE := 0.35
+## Bán kính (ngang) tìm sóng gió Quạt quanh lò để lấy hướng bay của sóng; lốc dùng max(bán kính này, pull_radius).
+const WIND_SOURCE_RADIUS := 3.0
 
 ## Hướng và độ dài từng tia của lần phụt gần nhất (để test / hình lửa)
 var last_jet_dir := Vector3.ZERO
@@ -204,13 +206,17 @@ func _find_player() -> Node3D:
 	return ps[0] as Node3D if not ps.is_empty() else null
 
 
-## Hướng phụt (ngang, chuẩn hóa): hướng gió của nguồn đòn > hướng nhìn Foxy > từ Foxy tới lò.
+## Hướng phụt (ngang, chuẩn hóa): hướng gió của nguồn đòn > hướng bay của sóng gió / lốc Quạt ở gần lò >
+## hướng nhìn Foxy > từ Foxy tới lò. Sóng gió thật gọi `apply_wind_impulse(vel)` (nguồn null, vel tỏa ra không
+## phải hướng sóng) rồi `on_tail_hit(vị trí Foxy)` – cả hai không mang hướng sóng nên phải tìm sóng quanh lò.
 func _jet_direction(source: Variant) -> Vector3:
 	var d := Vector3.ZERO
 	if source is Node:
 		var cf = (source as Node).get("cast_forward")
 		if cf is Vector3:
 			d = cf
+	if d.length_squared() < 0.0001:
+		d = _nearby_wind_dir()
 	if d.length_squared() < 0.0001:
 		var p := _find_player()
 		if p != null:
@@ -222,6 +228,37 @@ func _jet_direction(source: Variant) -> Vector3:
 	if d.length_squared() < 0.0001:
 		d = Vector3(0, 0, -1)
 	return d.normalized()
+
+
+## `cast_forward` (ngang) của sóng gió / lốc Quạt gần lò nhất trong bán kính; không có → Vector3.ZERO.
+func _nearby_wind_dir() -> Vector3:
+	if not is_inside_tree():
+		return Vector3.ZERO
+	var best := Vector3.ZERO
+	var best_d := INF
+	for grp in [&"fan_wind_wave", &"fan_tornado"]:
+		for n in get_tree().get_nodes_in_group(grp):
+			var w := n as Node3D
+			if w == null or not is_instance_valid(w) or w.is_queued_for_deletion():
+				continue
+			var cf = w.get("cast_forward")
+			if not (cf is Vector3):
+				continue
+			var flat := Vector3((cf as Vector3).x, 0.0, (cf as Vector3).z)
+			if flat.length_squared() < 0.0001:
+				continue
+			var radius := WIND_SOURCE_RADIUS
+			if grp == &"fan_tornado":
+				var pr = w.get("pull_radius")
+				if pr is float or pr is int:
+					radius = maxf(radius, float(pr))
+			var diff := w.global_position - global_position
+			diff.y = 0.0
+			var dist := diff.length()
+			if dist <= radius and dist < best_d:
+				best_d = dist
+				best = flat.normalized()
+	return best
 
 
 func _jet_origin() -> Vector3:
@@ -325,8 +362,10 @@ func _spawn_flame_jet(dir: Vector3) -> void:
 	var host := get_parent() if get_parent() != null else self
 	var root_n := Node3D.new()
 	root_n.name = "FlameJet"
+	# Lưới lửa dựng theo trục thế giới (dir là hướng thế giới) → không nhận xoay / phóng của node cha.
+	root_n.top_level = true
 	host.add_child(root_n)
-	root_n.global_position = _jet_origin()
+	root_n.global_transform = Transform3D(Basis(), _jet_origin())
 
 	var half := deg_to_rad(jet_half_angle_deg)
 	var verts := PackedVector3Array()
@@ -395,5 +434,6 @@ func _spawn_flame_jet(dir: Vector3) -> void:
 	tw.set_parallel(true)
 	tw.tween_property(root_n, "scale", Vector3.ONE, JET_GROW).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(light, "light_energy", 0.0, JET_GROW + JET_FADE)
-	tw.chain().tween_property(mat, "albedo_color:a", 0.0, JET_FADE)
+	# Lớn dần JET_GROW rồi mờ JET_FADE – bắt đầu mờ ngay lúc JET_GROW (song song với đèn tắt dần).
+	tw.tween_property(mat, "albedo_color:a", 0.0, JET_FADE).set_delay(JET_GROW)
 	tw.chain().tween_callback(root_n.queue_free)
