@@ -41,6 +41,38 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## Màn chắn `curtain` hiện, đang hoạt động và hất Foxy đang trên không lao vào nó ngược lại. `y_off`: độ cao thả Foxy
+## so với tâm hộp (phải ở trên không, trên mặt bờ); `flip`: lao vào từ phía −Z cục bộ (bờ người chơi đứng).
+func _curtain_push_ok(curtain: Node3D, y_off: float = -2.0, flip: bool = false) -> bool:
+	if curtain == null:
+		return false
+	var vis := curtain.get_node_or_null("Curtain") as MeshInstance3D
+	var band := curtain.get_node_or_null("Band") as MeshInstance3D
+	if vis == null or not vis.visible or band == null or not band.visible or not bool(curtain.get("active")):
+		print("  curtain không hiện / không hoạt động: ", curtain)
+		return false
+	var n := curtain.global_basis.z * (-1.0 if flip else 1.0)
+	n.y = 0.0
+	n = n.normalized()
+	foxy.knockback_timer = 0.0
+	curtain.set("_push_cd", 0.0)  # bỏ thời gian chờ còn lại từ bài test trước
+	# lệch ngang 4 m khỏi tâm màn (tránh thân cột / chân cầu đứng ngay sau tâm)
+	var lateral := curtain.global_basis.x
+	lateral.y = 0.0
+	foxy.global_position = curtain.global_position + n * 1.6 + lateral.normalized() * 4.0 + Vector3(0.0, y_off, 0.0)
+	foxy.velocity = -n * 8.0 + Vector3(0.0, 2.0, 0.0)
+	var pushed := false
+	for _i in 6:
+		await physics_frame
+		if foxy.velocity.dot(n) > 3.0 and foxy.knockback_timer > 0.0:
+			pushed = true
+			break
+	print("  curtain push: v=", foxy.velocity, " n=", n, " pushed=", pushed)
+	foxy.velocity = Vector3.ZERO
+	foxy.knockback_timer = 0.0
+	return pushed
+
+
 func check(cond: bool, label: String) -> void:
 	if cond:
 		passes += 1
@@ -486,6 +518,12 @@ func _run() -> void:
 	var ramp1_curtain := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1/ChasmBlocker/Curtain") as MeshInstance3D
 	check(ramp1_curtain != null and ramp1_curtain.visible,
 		"MountainHingedRamp_SE1 ChasmBlocker is a visible curtain (ChasmCurtain), not an invisible wall")
+	var cry_curtain := scene.get_node_or_null("Gameplay/Cave2_CrystalCore/ChasmBarrier_CrystalMid") as Node3D
+	var cry_push_ok := await _curtain_push_ok(cry_curtain, 0.5, false)
+	check(cry_push_ok, "Cave 2 ChasmBarrier_CrystalMid is a visible water curtain (+ band) that pushes airborne Foxy back to the East bank")
+	var gun_curtain := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/ChasmBarrier_GunSlot") as Node3D
+	var gun_push_ok := await _curtain_push_ok(gun_curtain, 0.5, false)
+	check(gun_push_ok, "Cave 3 ChasmBarrier_GunSlot is a visible lava curtain (+ band) that pushes airborne Foxy back to the South bank")
 
 	print("=== 2. Kiểm tra 10 Cổng Trở Ra MountainRegion ===")
 	var portals := scene.get_node_or_null("CavePortals")

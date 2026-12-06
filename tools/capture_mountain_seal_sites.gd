@@ -4,7 +4,8 @@ extends SceneTree
 ## + Cổng Đại Lò Rèn (vách đóng / 1 đĩa sáng / mở) của Map Núi (CẦN renderer, không --headless):
 ##   godot --path . -s tools/capture_mountain_seal_sites.gd -- <thư mục ra> [caves]
 ## Thêm đối số `caves` → chụp Lõi Nhiệt Đỉnh, nhánh Tây Mỏ Dung Nham, Lõi Cộng Hưởng, khe dung nham Xe Goòng, màn chắn
-## cầu bản lề Mỏ 1 trong mountain_caves.tscn. Đối số `bridges` → chỉ chụp màn chắn cột đổ Tầng 1 + cầu Secret02 ngoài trời.
+## cầu bản lề Mỏ 1, màn chắn sông Hang Pha Lê + khe Bia Súng trong mountain_caves.tscn. Đối số `bridges` → chỉ chụp màn
+## chắn cột đổ Tầng 1 + cầu Secret02 + màn phía dung nham Secret02 ngoài trời.
 ## Mỗi khu đặt một Camera3D riêng ở `tâm + CAM_OFFSET` nhìn tâm – đúng góc camera game của Foxy3D (CameraPivot/Camera3D:
 ## lệch (0; 16,2; 12,9), chúc 50°, FOV 40) – Foxy đứng cạnh để so tỉ lệ, chờ vài khung rồi lưu PNG. Kèm ảnh `<khu>_top`
 ## nhìn gần thẳng từ trên xuống để đọc bố cục. Cổng Đại Lò Rèn chụp 3 trạng thái: vách đóng, 1 đĩa sáng
@@ -143,6 +144,9 @@ func _run_bridges() -> void:
 	if s2n != null:
 		var s2 := s2n.global_position
 		await _shot("secret02_curtain", s2, CAM_OFFSET * 1.2, s2 + Vector3(-3.0, 0.0, 3.0))
+	# Màn chắn cố định phía dung nham Secret02 (chỉ bắn Súng qua)
+	var s2b := Vector3(86.2, 31.0, -5.0)
+	await _shot("secret02_lava_curtain", s2b, CAM_OFFSET * 1.3, s2b + Vector3(-3.5, 0.0, 2.0))
 
 
 func _run_caves() -> void:
@@ -165,6 +169,11 @@ func _run_caves() -> void:
 	# Màn chắn cầu bản lề Mỏ 1 (suối)
 	var se1 := Vector3(-176.5, 3.0, -54.0)
 	await _shot("mine1_ramp_curtain", se1, CAM_OFFSET, se1 + Vector3(5.0, 0.0, 2.0))
+	# Màn chắn cố định: sông giữa Hang Pha Lê + khe dung nham trước Bia Súng (nhánh Tây Mỏ Dung Nham)
+	var cry := Vector3(-11.5, 3.0, -59.5)
+	await _shot("crystal_mid_curtain", cry, CAM_OFFSET * 1.3, cry + Vector3(5.0, 0.0, 2.0))
+	var gun := Vector3(144.5, 3.0, -71.5)
+	await _shot("gun_slot_curtain", gun, CAM_OFFSET, gun + Vector3(0.0, 0.0, 4.0))
 
 
 ## Đặt camera ở `center + offset` nhìn `center`, Foxy đứng ở `foxy_at` (rơi xuống đất), chờ rồi lưu PNG.

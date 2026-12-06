@@ -24,6 +24,7 @@ const S_CAVE_PORTAL := preload("res://components/mountain_cave_portal.gd")
 const S_SEAL_DIRECTOR := preload("res://components/mountain/mountain_seal_director.gd")
 const S_SEED := preload("res://components/collectible_seed.gd")
 const S_AMBER := preload("res://components/pickups/amber_pickup.gd")
+const S_CHASM_CURTAIN := preload("res://components/puzzle/chasm_curtain.gd")
 
 const CAVES_SCENE_PATH := "res://levels/mountain/mountain_caves.tscn"
 
@@ -492,7 +493,8 @@ func _build_secret_areas() -> void:
 	var s2 := _group(_secrets, "Secret02_HammerAndGunChasmTarget")
 	var s2_ramp := _hinged_ramp(s2, "Secret02_HingedRamp", Vector3(67.8, 31.0, -5.0), PI * 0.5, Vector3.ONE * 1.45, 18.0, 0.0)
 	s2_ramp.set("chasm_blocker_width", 36.0)
-	_player_chasm_barrier(s2, "Secret02_LavaChasmBarrier", Vector3(86.2, 36.0, -5.0), Vector3(2.0, 20.0, 50.0))
+	_chasm_curtain(s2, "Secret02_LavaChasmBarrier", Vector3(86.2, 36.0, -5.0), PI * 0.5, 50.0, 2.0, 20.0, 31.0, 27.5, 3.0,
+		Color(1.0, 0.55, 0.2), "Bên kia là dung nham – đứng đây bắn Súng vào bia!")
 	var s2_pts: Array[Vector2] = [
 		Vector2(93.5, -17.0),
 		Vector2(98.0, -5.0),
@@ -601,20 +603,27 @@ func _attach_anti_jump_col(parent: Node3D, col_name: String, world_size: Vector3
 	_add(parent, cs)
 
 
-func _player_chasm_barrier(parent: Node, node_name: String, center: Vector3, size: Vector3) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.name = node_name
-	body.position = center
+## Màn chắn khe cố định hiện hình (`ChasmCurtain`, tự dựng lúc `_ready`): hộp va chạm layer 4 tâm `pos`, rộng `width`
+## theo trục X sau khi xoay `yaw`, dày `thickness`, cao `height`; màn sáng từ `low_y` (mặt dung nham / nước) tới
+## `ground_y` + `top_above`, dải rune ngang ở `ground_y`. Foxy lao vào trên không → hất về bờ.
+func _chasm_curtain(parent: Node, b_name: String, pos: Vector3, yaw: float, width: float, thickness: float, height: float,
+		ground_y: float, low_y: float, top_above: float, color: Color, hint: String) -> StaticBody3D:
+	var body := S_CHASM_CURTAIN.new() as StaticBody3D
+	body.name = b_name
+	body.position = pos
+	body.rotation.y = yaw
+	body.set("curtain_color", color)
+	body.set("hint_text", hint)
+	body.set("auto_width", width)
+	body.set("auto_thickness", thickness)
+	body.set("auto_height", height)
+	body.set("auto_vis_bottom", low_y - pos.y)
+	body.set("auto_vis_top", ground_y + top_above - pos.y)
+	body.set("auto_band_y", ground_y + 0.05 - pos.y)
 	body.collision_layer = 8
 	body.collision_mask = 0
 	body.add_to_group("bullet_pass_through", true)
 	_add(parent, body)
-	var cs := CollisionShape3D.new()
-	cs.name = "Col"
-	var box := BoxShape3D.new()
-	box.size = size
-	cs.shape = box
-	_add(body, cs)
 	return body
 
 

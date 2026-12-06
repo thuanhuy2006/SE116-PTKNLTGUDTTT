@@ -45,22 +45,25 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-## Màn chắn khe (`ChasmCurtain`): hiện hình + Foxy lao vào lúc đang trên không thì bị hất ngược ra (theo pháp tuyến màn).
-func _curtain_push_ok(curtain: Node3D) -> bool:
+## Màn chắn `curtain` hiện, đang hoạt động và hất Foxy đang trên không lao vào nó ngược lại. `y_off`: độ cao thả Foxy
+## so với tâm hộp (phải ở trên không, trên mặt bờ); `flip`: lao vào từ phía −Z cục bộ (bờ người chơi đứng).
+func _curtain_push_ok(curtain: Node3D, y_off: float = -2.0, flip: bool = false) -> bool:
 	if curtain == null:
 		return false
 	var vis := curtain.get_node_or_null("Curtain") as MeshInstance3D
-	if vis == null or not vis.visible or not bool(curtain.get("active")):
+	var band := curtain.get_node_or_null("Band") as MeshInstance3D
+	if vis == null or not vis.visible or band == null or not band.visible or not bool(curtain.get("active")):
 		print("  curtain không hiện / không hoạt động: ", curtain)
 		return false
-	var n := curtain.global_basis.z
+	var n := curtain.global_basis.z * (-1.0 if flip else 1.0)
 	n.y = 0.0
 	n = n.normalized()
 	foxy.knockback_timer = 0.0
+	curtain.set("_push_cd", 0.0)  # bỏ thời gian chờ còn lại từ bài test trước
 	# lệch ngang 4 m khỏi tâm màn (tránh thân cột / chân cầu đứng ngay sau tâm)
 	var lateral := curtain.global_basis.x
 	lateral.y = 0.0
-	foxy.global_position = curtain.global_position + n * 1.6 + lateral.normalized() * 4.0 + Vector3(0.0, -2.0, 0.0)
+	foxy.global_position = curtain.global_position + n * 1.6 + lateral.normalized() * 4.0 + Vector3(0.0, y_off, 0.0)
 	foxy.velocity = -n * 8.0 + Vector3(0.0, 2.0, 0.0)
 	var pushed := false
 	for _i in 6:
@@ -69,6 +72,8 @@ func _curtain_push_ok(curtain: Node3D) -> bool:
 			pushed = true
 			break
 	print("  curtain push: v=", foxy.velocity, " n=", n, " pushed=", pushed)
+	foxy.velocity = Vector3.ZERO
+	foxy.knockback_timer = 0.0
 	return pushed
 
 
@@ -350,6 +355,9 @@ func _run() -> void:
 		var hp_after_barrier := int(s2_hp_node.get("hp")) if s2_hp_node != null else 100
 		check(foxy.global_position.x <= 85.2 and hp_after_barrier == hp_before_barrier,
 			"Secret02_LavaChasmBarrier blocks Foxy from jumping across to lava side without burning (x=%.2f, hp=%d/%d)" % [foxy.global_position.x, hp_after_barrier, hp_before_barrier])
+		var s2_lava_curtain_ok := await _curtain_push_ok(s2_barrier, -1.0, true)
+		check(s2_lava_curtain_ok and s2_barrier.global_position.x < 87.0,
+			"Secret02_LavaChasmBarrier is a visible curtain (+ band) that pushes airborne Foxy back to the plateau side")
 	if s2_targets.size() == 3 and s2_chest != null:
 		foxy.switch_weapon(Foxy3D.WEAPON_GUN)
 		foxy.velocity = Vector3.ZERO

@@ -8,6 +8,8 @@ extends StaticBody3D
 ##   vì đập tường rồi rơi xuống dung nham / nước. Đứng trên mặt đất cạnh màn không bị đẩy.
 ## - `fade_out()` (cầu đã hạ / cột đã đổ): tắt va chạm + vùng đẩy, màn tan dần.
 ## Node cha có thể bị phóng to (cầu bản lề, cột đổ): `build()` nhận kích thước theo MÉT và tự chia theo scale cha.
+## Màn cố định đặt sẵn trong scene (builder – khe chỉ bắn Súng qua, sông quá rộng…): đặt `auto_width` > 0 cùng các
+## `auto_*` → tự `build()` lúc `_ready` (con không lưu trong scene). Không bao giờ tan nếu không ai gọi `fade_out`.
 
 const PUSH_SPEED := 8.5
 const PUSH_UP := 6.0
@@ -45,7 +47,7 @@ void fragment() {
 	if (flat_band) {
 		float across = smoothstep(0.0, 0.35, UV.y) * smoothstep(1.0, 0.65, UV.y);
 		float core = 1.0 - smoothstep(0.0, 0.22, abs(UV.y - 0.5));
-		a = (0.16 + core * 0.35 + rune * 0.55) * across * edge;
+		a = (0.16 + core * 0.5 + rune * 0.55) * across * edge;
 	}
 	ALBEDO = tint.rgb * a * strength * (1.0 + flash * 2.2);
 }
@@ -55,6 +57,16 @@ void fragment() {
 @export var curtain_color := Color(1.0, 0.55, 0.2)
 ## Dòng HUD khi bị hất lại (để trống = không nhắc)
 @export var hint_text := ""
+@export_group("Tự dựng (màn cố định)")
+## > 0: tự dựng lúc `_ready` với các số dưới (mét, tâm hộp = vị trí node; màn rộng theo trục X cục bộ, dày theo Z)
+@export var auto_width := 0.0
+@export var auto_thickness := 2.0
+@export var auto_height := 16.0
+## Chân / đỉnh màn sáng và độ cao dải ngang, tính từ tâm hộp (m)
+@export var auto_vis_bottom := -5.5
+@export var auto_vis_top := 0.5
+@export var auto_band_y := -3.9
+@export_group("")
 
 var active := true
 var _mat: ShaderMaterial
@@ -65,6 +77,11 @@ var _band_mat: ShaderMaterial
 var _flash := 0.0
 var _push_cd := 0.0
 var _hint_cd := 0.0
+
+
+func _ready() -> void:
+	if auto_width > 0.0 and _area == null:
+		build(auto_width, auto_thickness, auto_height, auto_vis_bottom, auto_vis_top, Vector3.ONE, auto_band_y)
 
 
 ## Dựng va chạm, màn sáng và vùng đẩy. `width` / `thickness` / `box_h` theo mét; tâm hộp đặt ở `position` (do node
