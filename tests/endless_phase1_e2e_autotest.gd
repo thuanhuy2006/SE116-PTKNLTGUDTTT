@@ -202,6 +202,8 @@ func t_weapon_and_augment() -> void:
 	var am := _modal(arena, "res://ui/endless/endless_augment_select.tscn")
 	check(am != null and bool(am.get("is_open")) and paused and not bool(wm.get("is_open")), "chuyển sang modal Chọn Lõi")
 	check(am.find_child("Choices", true, false).get_child_count() == 3, "3 thẻ Lõi")
+	check(_press(am, "PeekButton") and bool(am.get("is_peeking")), "bấm Soi Sân Thu Nhỏ")
+	check(_press(am, "PeekButton") and not bool(am.get("is_peeking")), "quay lại modal Chọn Lõi")
 	var before: String = erm.augment_choices[0]
 	check(_press(am, "Reroll_0"), "bấm Đổi miễn phí ô 1")
 	await frames(1)
@@ -220,35 +222,39 @@ func t_weapon_and_augment() -> void:
 # --- [3] 4 trận + Cửa hàng ---------------------------------------------------------------------
 
 func t_rounds_and_shop() -> void:
-	print("[3] Thắng 1-1..1-4, mua đồ & hợp nhất trong Cửa hàng")
+	print("[3] Thắng 1-1..1-4, quái 0G, chuỗi thắng & thao tác Cửa hàng")
 	var arena := _arena()
+	check(arena.get_node_or_null("EndlessHUD") != null, "Đấu trường gắn EndlessHUD (tách GameHud)")
 	var shop := _modal(arena, "res://ui/endless/endless_shop_overlay.tscn")
 	for r in range(1, 5):
 		shop = _modal(arena, "res://ui/endless/endless_shop_overlay.tscn")
 		check(_press(shop, "StartButton"), "bấm Chiến trận 1-%d" % r)
 		await frames(2)
 		check(not paused and erm.state == erm.RunState.COMBAT_WAVE and erm.round_index == r, "đang đánh trận 1-%d (không dừng game)" % r)
+		var g_before_wave: int = erm.gold
 		_shield_player()
 		await _kill_wave(arena)
+		check(erm.gold == g_before_wave, "hạ quái trong trận rơi 0 Vàng (%d = %d)" % [erm.gold, g_before_wave])
 		await _collect_orb(arena)
 		await frames(3)
 		check(erm.state == erm.RunState.SHOP and erm.round_index == r + 1 and bool(shop.get("is_open")),
 			"thắng 1-%d → Cửa hàng mở, sang trận %d" % [r, r + 1])
 		if r == 1:
+			check(erm.win_streak == 1, "thắng nhanh 1-1 tăng Chuỗi Thắng = 1")
 			await _shop_actions(shop)
 	check(_button_text(shop, "StartButton") == "Vào Phòng Boss: Elderroot", "sau 1-4: nút Vào Phòng Boss: Elderroot")
 	var st := shop.find_child("StageLabel", true, false) as Label
-	check(st != null and st.text.contains("Boss: Elderroot"), "thanh trên báo trước tên Boss")
+	check(st != null and st.text.contains("BOSS: Elderroot"), "thanh trên báo trước tên Boss")
 
 
 func _shop_actions(shop: Control) -> void:
 	erm.gold = 200
 	erm.locked_shop_offers = [
-		{"kind": "item", "id": "whetstone", "rarity": 0, "cost": 3, "sold": false},
-		{"kind": "item", "id": "whetstone", "rarity": 0, "cost": 3, "sold": false},
-		{"kind": "item", "id": "whetstone", "rarity": 0, "cost": 3, "sold": false},
-		{"kind": "stat", "id": "stat_atk", "rarity": 1, "cost": 5, "sold": false},
-		{"kind": "talent", "id": "Sword", "weapon": "Sword", "rarity": 0, "cost": 4, "sold": false},
+		{"kind": "item", "id": "whetstone", "rarity": 0, "cost": 3, "sold": false, "locked": false},
+		{"kind": "item", "id": "whetstone", "rarity": 0, "cost": 3, "sold": false, "locked": false},
+		{"kind": "item", "id": "whetstone", "rarity": 0, "cost": 3, "sold": false, "locked": false},
+		{"kind": "stat", "id": "stat_atk", "rarity": 1, "cost": 5, "sold": false, "locked": false},
+		{"kind": "talent", "id": "Sword", "weapon": "Sword", "rarity": 0, "cost": 4, "sold": false, "locked": false},
 	]
 	shop.call("refresh")
 	check(shop.find_child("Offers", true, false).get_child_count() == 5, "5 ô mặt hàng")
@@ -256,9 +262,10 @@ func _shop_actions(shop: Control) -> void:
 		_press(shop, "Offer_%d" % i)
 	await frames(1)
 	check(erm.bench_items.size() == 1 and int(erm.bench_items[0].star) == 2, "mua 3 Đá Mài 1★ → tự hợp nhất thành 2★")
-	check(String(shop.get("last_merge_text")).contains("Hợp nhất"), "hiện thông báo hợp nhất")
+	check(String(shop.get("last_merge_text")).contains("Gộp"), "hiện thông báo gộp sao")
 	check(_press(shop, "Bench_0") and int(shop.get("selected_bench")) == 0, "chọn Đá Mài 2★ trong Kho")
-	check(_press(shop, "Slot_Sword_0") and (erm.weapon_items[&"Sword"] as Array).size() == 1 and erm.bench_items.is_empty(),
+	check(_press(shop, "Slot_Sword_0") and erm.weapon_items[&"Sword"][0] is Dictionary \
+			and String(erm.weapon_items[&"Sword"][0].id) == "whetstone" and erm.bench_items.is_empty(),
 		"lắp vào ô 1 của Kiếm")
 	await frames(1)
 	var mod = _player().get("combat_modifier")
@@ -266,14 +273,14 @@ func _shop_actions(shop: Control) -> void:
 	check(_press(shop, "Offer_3") and erm.stat_bonuses.has("atk_pct"), "mua Thẻ Tấn công")
 	check(_press(shop, "Offer_4") and int(erm.weapon_talents[&"Sword"]) == 1, "mua Thiên Phú Kiếm → 1/5")
 	var tl := shop.find_child("Talent_Sword", true, false) as Label
-	check(tl != null and tl.text.contains("1 / 5"), "thanh Thiên Phú Kiếm 1 / 5")
+	check(tl != null and tl.text.contains("1/5"), "thanh Thiên Phú Kiếm 1/5")
 	var exp0: int = erm.shop_level * 100 + erm.shop_exp
 	check(_press(shop, "BuyExpButton") and erm.shop_level * 100 + erm.shop_exp > exp0, "Mua EXP")
 	var g: int = erm.gold
 	check(_press(shop, "RerollButton") and erm.gold == g - 2, "Làm mới tốn 2 Vàng")
-	check(_press(shop, "LockButton") and erm.shop_locked, "Khóa Shop")
-	_press(shop, "LockButton")
-	check(_press(shop, "Slot_Sword_0") and erm.bench_items.size() == 1, "bấm ô đang lắp → tháo về Kho")
+	check(_press(shop, "Lock_0") and bool(erm.locked_shop_offers[0].get("locked", false)), "khóa riêng ô 0 Shop")
+	_press(shop, "Lock_0")
+	check(_press(shop, "Slot_Sword_0") and (erm.weapon_items[&"Sword"] as Array).is_empty() and erm.bench_items.size() == 1, "bấm ô đang lắp → tháo về Kho")
 	_press(shop, "Bench_0")
 	g = erm.gold
 	check(_press(shop, "SellButton") and erm.gold == g + 5 and erm.bench_items.is_empty(), "bán Đá Mài 2★ hoàn 5 Vàng (50%% × 9)")
@@ -293,6 +300,7 @@ func t_elderroot() -> void:
 	await frames(4)
 	var bridge := scene.get_node_or_null("EndlessBossBridge")
 	check(bridge != null and StringName(bridge.get("kind")) == &"elderroot", "EndlessBossBridge tự gắn (Elderroot)")
+	check(scene.get_node_or_null("EndlessHUD") != null, "scene Boss gắn EndlessHUD")
 	check(bool(scene.get("death_handled_externally")), "Level.death_handled_externally = true")
 	var arena_node: Node = scene.find_child("BossArena", true, false)
 	check(StringName(arena_node.get("reward_weapon")) == &"" and int(arena_node.get("reward_amber")) == 0
@@ -325,7 +333,8 @@ func t_elderroot() -> void:
 	check(_press(rm, "ReviveButton"), "bấm Hồi sinh")
 	await frames(3)
 	check(erm.gold == gold0 - cost and erm.revives_used == 1, "trừ %d Vàng" % cost)
-	check(h.hp == h.max_hp and float(h.get("_invuln")) > 2.5, "hồi 100%% máu + bất tử 3 s")
+	var half_hp := clampi(ceili(float(h.max_hp) * 0.5), 1, int(h.max_hp))
+	check(h.hp == half_hp and float(h.get("_invuln")) > 2.5, "hồi 50%% máu (%d/%d) + bất tử 3 s" % [h.hp, h.max_hp])
 	check(is_equal_approx(float(boss.get("hp")), boss_hp), "máu Boss giữ nguyên sau hồi sinh (%.0f)" % float(boss.get("hp")))
 	check(not paused and erm.state == erm.RunState.BOSS_COMBAT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
 		"đánh tiếp đúng trận Boss, không kẹt pause / chuột")
@@ -338,7 +347,7 @@ func t_elderroot() -> void:
 	check(back != null, "hạ Boss → 2,5 s sau về Đấu trường")
 	check(erm.stage == 2 and erm.bosses_defeated == 1 and int(erm.get_record().total_bosses_defeated) == 1,
 		"sang GĐ 2, Kỷ lục Boss đã hạ +1")
-	check(erm.gold >= gold1 + 18, "thưởng Boss 15 + 1 × 3 = 18 Vàng + lãi (%d → %d)" % [gold1, erm.gold])
+	check(erm.gold >= gold1 + 12, "thưởng Boss 10 + 1 × 2 = 12 Vàng + lãi / chuỗi (%d → %d)" % [gold1, erm.gold])
 
 
 # --- [5] Vệ Thần Sa Thạch trên Đấu trường -----------------------------------------------------------
@@ -470,6 +479,7 @@ func t_pharaoh_and_summary() -> void:
 	var rec: Dictionary = erm.get_record()
 	check(int(rec.best_stage) == 3 and int(rec.best_round) == 5 and int(rec.total_bosses_defeated) == 2 and best_before >= 1,
 		"lưu Kỷ lục: GĐ 3-5, 2 Boss")
+	check(int(rec.get("best_win_streak", 0)) >= 1, "lưu Kỷ lục Chuỗi thắng tốt nhất (%d)" % int(rec.get("best_win_streak", 0)))
 	check(not erm.has_saved_run(), "xóa bản lưu run sau Tổng kết")
 	check(_press(sum, "MenuButton"), "bấm Về Menu chính")
 	var title := await _await_scene(TITLE, 300)
