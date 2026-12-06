@@ -58,8 +58,6 @@ var best_win_streak: int = 0
 var shop_level: int = 1
 var shop_exp: int = 0
 var reroll_free_tokens: int = 0
-## Giữ tạm cho EndlessShopOverlay cũ tới khi làm lại ở Task 7.
-var shop_locked: bool = false
 ## Các ô Shop hiện tại; mỗi ô có {kind, id, rarity, cost, weapon?, sold, locked}.
 var locked_shop_offers: Array = []
 var unlocked_weapons: Array[StringName] = []

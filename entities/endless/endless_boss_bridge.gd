@@ -87,6 +87,7 @@ func setup() -> void:
 			_setup_golem()
 		&"pharaoh":
 			_setup_pharaoh()
+	load("res://ui/endless/endless_hud_overlay.gd").mount(scene_root, self)
 	get_tree().call_group("hud", "flash_message", "Giai đoạn %d – Boss: %s" % [stage, _boss_title()], 3.0)
 
 

@@ -23,8 +23,11 @@ const Rules := preload("res://data/endless/endless_rules.gd")
 const RunManagerScript := preload("res://autoload/endless_run_manager.gd")
 const RS_SELECT_WEAPON := RunManagerScript.RunState.SELECT_WEAPON
 const RS_SELECT_AUGMENT := RunManagerScript.RunState.SELECT_AUGMENT
+const RS_SELECT_ECHO := RunManagerScript.RunState.SELECT_ECHO
 const RS_COMBAT_WAVE := RunManagerScript.RunState.COMBAT_WAVE
+const RS_BOSS_COMBAT := RunManagerScript.RunState.BOSS_COMBAT
 const RS_SHOP := RunManagerScript.RunState.SHOP
+const HUD_OVERLAY := preload("res://ui/endless/endless_hud_overlay.gd")
 const HEAL_ORB_SCRIPT := preload("res://entities/endless/endless_heal_orb.gd")
 const UIFlow := preload("res://entities/endless/endless_ui_flow.gd")
 const BOSS_BRIDGE_SCRIPT := preload("res://entities/endless/endless_boss_bridge.gd")
@@ -94,6 +97,7 @@ func _ready() -> void:
 	var s := int(erm.get("stage")) if erm != null and bool(erm.get("is_active")) else 1
 	apply_theme(s, false)
 	player.global_position = spawn_point.global_position
+	HUD_OVERLAY.mount(self, director)
 	_announce_state.call_deferred()
 	open_state_ui.call_deferred()
 
@@ -189,6 +193,7 @@ func start_round() -> bool:
 		if bool(erm.call("boss_in_arena")):
 			set_mode(Mode.BOSS_MODE)
 			boss_bridge = BOSS_BRIDGE_SCRIPT.attach(self)
+			HUD_OVERLAY.mount(self, boss_bridge)
 		else:
 			erm.call("go_to_boss_scene")
 		_flash("Giai đoạn %d – Phòng Boss: %s" % [s, String(erm.call("boss_name", s))], 2.5)
@@ -256,6 +261,7 @@ func on_boss_round_finished() -> void:
 		boss_bridge.queue_free()
 	boss_bridge = null
 	set_mode(Mode.WAVE_MODE)
+	HUD_OVERLAY.mount(self, director)
 	player.global_position = spawn_point.global_position
 	open_state_ui.call_deferred()
 
@@ -274,10 +280,12 @@ func open_state_ui() -> Control:
 				m.connect(&"weapon_chosen", _on_weapon_chosen)
 			m.call("open")
 			return m
-		RS_SELECT_AUGMENT:
+		RS_SELECT_AUGMENT, RS_SELECT_ECHO:
 			var m := UIFlow.get_modal(self, UIFlow.AUGMENT_SELECT)
 			if not m.is_connected(&"augment_chosen", _on_augment_chosen):
 				m.connect(&"augment_chosen", _on_augment_chosen)
+			if m.has_signal(&"echo_chosen") and not m.is_connected(&"echo_chosen", _on_augment_chosen):
+				m.connect(&"echo_chosen", _on_augment_chosen)
 			m.call("open")
 			return m
 		RS_SHOP:
@@ -337,7 +345,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key.physical_keycode != KEY_B and key.physical_keycode != KEY_TAB:
 		return
 	var erm := _erm()
-	if erm == null or not bool(erm.get("is_active")) or int(erm.get("state")) != RS_SHOP:
+	if erm == null or not bool(erm.get("is_active")):
+		return
+	var st := int(erm.get("state"))
+	if st != RS_SHOP and st != RS_COMBAT_WAVE and st != RS_BOSS_COMBAT:
 		return
 	if UIFlow.find_open_modal(self) != null:
 		return
@@ -357,6 +368,9 @@ func advance_with_defaults() -> void:
 				_sync_player_weapons()
 		RS_SELECT_AUGMENT:
 			erm.call("choose_augment", 0)
+			apply_theme(int(erm.get("stage")))
+		RS_SELECT_ECHO:
+			erm.call("choose_echo", 0)
 			apply_theme(int(erm.get("stage")))
 		RS_SHOP:
 			start_round()
@@ -388,7 +402,9 @@ func _announce_state() -> void:
 			_flash("Giai đoạn %d – chọn vũ khí (Enter: %s)" % [int(erm.get("stage")),
 				", ".join(erm.get("weapon_choices"))], 3.0)
 		RS_SELECT_AUGMENT:
-			_flash("Chọn Lõi Công Nghệ (Enter: lấy ô đầu)", 3.0)
+			_flash("Chọn 1 Lõi Nâng Cấp", 3.0)
+		RS_SELECT_ECHO:
+			_flash("Giai đoạn %d – Chọn 1 Linh Ảnh Echo" % int(erm.get("stage")), 3.0)
 		RS_SHOP:
 			if heal_orb == null:
 				_flash("Nhấn Enter để vào trận %d-%d" % [int(erm.get("stage")), int(erm.get("round_index"))], 3.0)
