@@ -273,7 +273,7 @@ func _stamp_bridge_and_pad_landings() -> void:
 
 
 func _stamp_mine1_canyon_enclosure() -> void:
-	# Dựng hẻm núi hình chữ U tự nhiên nối liền từ bờ sông phía Tây sang dãy núi Đông, chỉ chừa họng dốc đặt Mine1ApproachBoulder
+	# Dựng hẻm núi hình chữ U tự nhiên nối liền từ bờ sông phía Tây sang dãy núi Đông, chỉ chừa họng dốc đặt cổng đá Mine1Gate
 	_fill_ground_rect(21.7, 65.5, 25.3, 71.5, 6, true)
 	var sp_pts: PackedVector3Array = sloped_paths.get("Slope_Lower_ToMine1", PackedVector3Array())
 	var j0 := maxi(0, floori((46.0 - L.OZ) / L.FS))
@@ -2143,7 +2143,7 @@ func _build_stepping_stones() -> void:
 	if L.LAVA_STEPPING_STONES.is_empty():
 		return
 	var g := _group(_root, "SteppingStones")
-	# Ấn 1: trụ nằm chìm dưới dung nham tới khi bộ điều phối 3 Ấn gọi `reveal`.
+	# Ấn 2: trụ nằm chìm dưới dung nham tới khi bộ điều phối 3 Ấn gọi `reveal`.
 	g.set_script(load(S_RISING_STONES))
 	var stone_scene := load(STEPPING_STONE_SCENE) as PackedScene
 	for i in L.LAVA_STEPPING_STONES.size():
@@ -2224,7 +2224,8 @@ func _collect_placed_xf_rec(node: Node, parent_xf: Transform3D, out: Array) -> v
 			continue
 		var n3 := ch as Node3D
 		var wxf := parent_xf * n3.transform
-		if n3.scene_file_path != "":
+		# Vật trang trí xưởng rèn đổ nát (`MountainForgeRuinProp`) dựng hình lúc `_ready` nên chưa có con lúc dựng.
+		if n3.scene_file_path != "" or n3.is_in_group(&"forge_ruin"):
 			out.append([Vector2(wxf.origin.x, wxf.origin.z), 3.0])
 		elif n3.get_child_count() > 0:
 			_collect_placed_xf_rec(n3, wxf, out)

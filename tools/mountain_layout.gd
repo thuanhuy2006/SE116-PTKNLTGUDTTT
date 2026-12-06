@@ -3,11 +3,12 @@ extends RefCounted
 
 ## Bố cục Map 4 v6 — Dãy Núi Leo Tầng Mở Rộng (260m x 368m, y = 3m -> 75m, đỉnh 102m):
 ## - Khung 260m x 368m (`OX=-130, OZ=-184, FW=521, FD=737`).
-## - Tầng 1 thêm tuyến khai đá & Arena01B_MineApproach trước cửa Mỏ 1.
+## - Tầng 1 thêm tuyến khai đá & Arena01B_MineApproach trước cửa Mỏ 1 (cổng `Mine1Gate` – mở khi xong Ấn 1).
 ## - Tầng 3: Xưởng Đá Bàn Lề là bãi đánh quái (đã bỏ lối vòng / `Bridge_QuarryToCrystal` sang Sân Hang Pha Lê).
-## - Tầng 5: trụ bazan qua Sông Dung Nham Thượng – chỉ trồi lên khi Ấn 1 khóa (dẫn tới Ấn 2).
-## - 3 Ấn Ký ngoài trời: Ấn 1 hốc Cổ thụ (Tầng 5 Đông, trụ bazan trồi), Ấn 2 trước Mỏ Dung Nham (mở cửa mỏ),
-##   Ấn 3 Tiền Sảnh Đỉnh cạnh Đài Phong Ấn; đủ 3 ấn mở Cổng Đại Lò Rèn trên Nền Đại Lò Rèn.
+## - Tầng 5: trụ bazan qua Sông Dung Nham Thượng – chỉ trồi lên khi Ấn 2 khóa (dẫn tới Mỏ Dung Nham, lối vào luôn mở).
+## - 3 Ấn Ký ngoài trời: Ấn 1 hốc Cổ thụ (Tầng 1 Bãi Khai Đá Đông, mở cổng Mỏ 1), Ấn 2 tro núi lửa (Tầng 5 Đông,
+##   trụ bazan trồi), Ấn 3 Tiền Sảnh Đỉnh giữa xưởng rèn đổ nát; mỗi ấn thắp 1 đĩa trên vách phong ấn Cổng Đại Lò Rèn,
+##   đủ 3 ấn vách hạ, cổng mở.
 ## Công thức độ cao mặt đất: y = 2h + 1.0.
 
 const OX := -130.0
@@ -27,24 +28,38 @@ const SPAWN := Vector3(0.0, 3.0, 160.0)
 ## và chảo lửa (z gốc + 13,3) cũ lấn qua chỗ cổng, cánh Đông (z gốc + 15) lấn ra trước cổng.
 const CITADEL_POS := Vector3(70.0, 75.0, -167.0)
 
-## 3 Ấn Ký ngoài trời (toạ độ XZ; y dò địa hình bằng `MountainBuilder.p_at`). Vị trí khởi đầu – Task 11 xác nhận bằng ảnh.
-## Ấn 1: Cổ thụ có hốc quay Tây Nam, dây leo che cọc A trong hốc. Dời từ (61, −94) về (63, −96,5): cọc C cũ
-## rơi lên gờ sông dung nham (z −88,4, cao 55 m), rễ Tây của cây lấn đầu dốc lên bờ Parkour.
-## Task 11 (ảnh kiểm tra): dời tiếp về (64, −99,5) – gờ sông dung nham phía Nam cao hơn thềm 4 m, cọc C cũ
-## (z −90,9) chỉ cách mặt gờ ~1,4 m nên bị gờ che trước camera (chúc 50°); giờ cọc C cách gờ ~4,4 m.
-## Rễ Tây vẫn cách tim dốc lên bờ Parkour như cũ (~0,6 m so với 0,7 m).
-const SEAL1_TREE := Vector2(64.0, -99.5)
-const SEAL1_TREE_YAW_DEG := -30.0
-## Ấn 2: tro núi lửa vùi cọc A, trước cửa Mỏ Dung Nham.
-const SEAL2_CENTER := Vector2(-35.0, -118.0)
-## Cửa đá chặn Portal_Magma3_South tới khi xong Ấn 2.
-const MAGMA_DOOR_POS := Vector2(-30.0, -123.0)
+## 3 Ấn Ký ngoài trời (toạ độ XZ; y dò địa hình bằng `MountainBuilder.p_at`). Bản 2 (06/12): dời Ấn 1 / Ấn 2.
+## Ấn 1: Cổ thụ dưới chân đồi phía Bắc Bãi Khai Đá Đông (Tầng 1), hốc quay Nam (+Z), dây leo (Kiếm) che cọc A trong
+## hốc; xong → cổng Mỏ 1 mở. Thiết kế đề xuất (12; 74,5) nhưng chỗ đó là sườn đồi (y ≈ 19 m, bãi phẳng 13 m chỉ từ
+## z ≈ 76) – cọc A trong hốc sẽ treo lơ lửng 6 m. Dời về (11,5; 76,5): gốc cây đúng mép bãi phẳng, lưng tựa đồi;
+## tâm cụm cọc (11,75; 80,3) cách tâm đấu trường Arena01B (22; 82) 10,4 m (> bán kính lõi 9,8 m).
+const SEAL1_TREE := Vector2(11.5, 76.5)
+const SEAL1_TREE_YAW_DEG := 0.0
+## Cổng đá (cổng rune) chắn họng dốc lên Sân Cửa Mỏ 1, thay tảng đá nứt cũ. Họng khe rộng ~3,6 m ở đáy (x 21,7..25,3),
+## cổng rộng 7,4 m (cánh cửa phủ x 21,05..25,95, cao 4,3 m > tầm nhảy ~3 m) → kín khe, không cần phóng to.
+const MINE1_GATE_POS := Vector2(23.5, 68.5)
+## Ấn 2: tro núi lửa (Quạt) vùi cọc A, ở chỗ Ấn 1 cũ (Tầng 5 Đông, cửa ra Hang Pha Lê) = tâm 3 cọc `Seal1_Stake_*`
+## của bản cũ (62,31; −96,07) làm tròn 0,5 m; xong → trụ bazan trồi qua Sông Dung Nham Thượng.
+const SEAL2_CENTER := Vector2(62.5, -96.0)
 ## Ấn 3: chuông xích chụp cọc A, Tiền Sảnh Đỉnh. Dời từ (5, −149) về (4, −148,5): cột phải giá chuông cũ
 ## (x 7, z −151,5) cắm vào vách đá.
 const SEAL3_CENTER := Vector2(4.0, -148.5)
-## Đài Phong Ấn (thu nhỏ). Dời từ (−5, −149,5) về (−4,5, −148,5): lưng bệ cũ lấn vách đá phía Bắc ~1 m.
-const ALTAR_POS := Vector2(-4.5, -148.5)
-const ALTAR_SCALE := 0.6
+## Đồ trang trí xưởng rèn cổ đổ nát quanh sân Ấn 3: [kind, x, z, yaw_deg, scale] (`MountainForgeRuinProp`).
+## Vật cao (cờ, cột xích, giá vũ khí, lò than) ở dải chân vách Bắc (z ≤ −152,5; nền 69 m chỉ rộng x −4..4,5 ở
+## z −152,5 và x −2..4 ở z −153 – gốc vật đặt đúng trên nền, lưng lấn vào vách), vật thấp quanh sân.
+## Cách tâm cụm cọc ≥ 4,2 m, cách đường đi từ cửa hang (−12; −144) tới tâm cụm ≥ 1,5 m.
+const FORGE_RUINS := [
+	["weapon_rack", -3.2, -152.5, 0.0, 1.0],
+	["banner", -1.6, -152.9, 0.0, 1.0],
+	["cold_hearth", 0.0, -152.8, 0.0, 0.85],
+	["chain_post", 1.6, -152.9, 0.0, 1.0],
+	["bellows", -4.6, -150.4, 15.0, 1.0],
+	["anvil", -7.0, -149.6, -20.0, 1.0],
+	["slag_trough", -10.0, -148.6, 90.0, 0.9],
+	["anvil", -7.0, -137.5, 35.0, 0.9],
+	["slag_trough", 1.0, -136.6, 10.0, 1.0],
+	["bellows", -9.6, -139.2, -60.0, 0.9],
+]
 ## Cổng Đại Lò Rèn (mặt trước quay Nam), thay chỗ cổng boss cũ.
 const FORGE_GATE_POS := Vector2(70.0, -151.0)
 ## 2 đoạn tường vô hình nối từ mép tường cánh cổng ra quá mép Nền Đại Lò Rèn: [x0, x1] tại z = FORGE_GATE_POS.y
@@ -93,7 +108,7 @@ const ZONES := [
 	["CanhDongThienThach", 27, 12, -112, 16, 12, 502],
 	["MagmaMine_Approach", 29, -30, -120, 10.5, 7.5, 505],
 
-	# Tầng 7: Đỉnh Núi, Tiền Sảnh + Đài Phong Ấn, Đại Lò Rèn & Cổng Đại Lò Rèn (h=34..37, y=69..75m)
+	# Tầng 7: Đỉnh Núi, Tiền Sảnh (xưởng rèn đổ nát, Ấn 3), Đại Lò Rèn & Cổng Đại Lò Rèn (h=34..37, y=69..75m)
 	["TienSanhLoRen", 34, -2, -144, 13, 9.0, 601],
 	["DauTruongLoRen", 35, 26, -146, 14, 12.5, 602],
 	["ForgeBridge_EastLanding", 35, 54, -146, 5.5, 6.0, 603],

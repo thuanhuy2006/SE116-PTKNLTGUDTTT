@@ -2,11 +2,13 @@ class_name MountainGameplay
 extends RefCounted
 
 ## Lắp ghép toàn bộ gameplay NGOÀI TRỜI cho Map 4 v6 (`mountain_region.tscn`):
-## - Tầng 1 thêm tuyến khai đá + `Arena01B_MineApproach` + `Mine1ApproachBoulder` trước cửa Mỏ 1.
+## - Tầng 1 thêm tuyến khai đá + `Arena01B_MineApproach` + cổng đá `Mine1Gate` chắn họng dốc lên Sân Cửa Mỏ 1.
 ## - Tầng 3: Xưởng Đá Bàn Lề (`Arena03_ForgeQuarry`) – bãi đánh quái + rương, không còn lối vòng / cầu tắt sang Hang Pha Lê.
-## - Tầng 5: trụ bazan `SteppingStones` (`MountainRisingStones`) chìm dưới Sông Dung Nham Thượng, trồi lên khi Ấn 1 khóa.
+## - Tầng 5: trụ bazan `SteppingStones` (`MountainRisingStones`) chìm dưới Sông Dung Nham Thượng, trồi lên khi Ấn 2 khóa.
+##   Lối vào Mỏ Dung Nham luôn mở.
 ## - 3 Ấn Ký ngoài trời (`_build_seals`): mỗi bệ 3 Cọc Cộng Hưởng (1 cọc bị vật che: dây leo – Kiếm, tro – Quạt,
-##   chuông xích – Súng), `SealDirector` thắp Đài Phong Ấn và mở trụ bazan / cửa Mỏ Dung Nham / Cổng Đại Lò Rèn.
+##   chuông xích – Súng), `SealDirector` thắp đĩa trên vách phong ấn Cổng Đại Lò Rèn và mở cổng Mỏ 1 (Ấn 1) / trụ bazan
+##   (Ấn 2); đủ 3 ấn vách hạ, cổng mở. Sân Ấn 3 trang trí xưởng rèn cổ đổ nát (`ForgeRuins`).
 
 const L := preload("res://tools/mountain_layout.gd")
 const BUILDER := preload("res://tools/mountain_builder.gd")
@@ -35,9 +37,9 @@ const STEPPING_STONE_SCENE := preload("res://entities/objects/mountain/basalt_st
 const HOLLOW_VINES_SCENE := preload("res://entities/objects/mountain/mountain_hollow_vines.tscn")
 const ASH_HEAP_SCENE := preload("res://entities/objects/mountain/mountain_ash_heap.tscn")
 const CHAIN_BELL_SCENE := preload("res://entities/objects/mountain/mountain_chain_bell.tscn")
-const SEAL_ALTAR_SCENE := preload("res://entities/objects/mountain/mountain_seal_altar.tscn")
 const FORGE_GATE_SCENE := preload("res://entities/objects/mountain/mountain_forge_gate.tscn")
 const ANCIENT_TREE_SCENE := preload("res://entities/objects/trees/ancient_tree.tscn")
+const S_FORGE_RUIN := preload("res://entities/objects/mountain/forge_ruin_prop.gd")
 
 # Scenes dùng chung
 const CHECKPOINT_SCENE := preload("res://assets/models/checkpoint/checkpoint.tscn")
@@ -113,23 +115,19 @@ func _build_puzzles_and_gates() -> void:
 	nw_pillar.set("announce_camera", false)
 	nw_pillar.set("chasm_blocker_width", 28.0)
 
-	# 2B. Tảng đá nứt cỡ lớn chắn kín họng dốc lên Sân Cửa Mỏ 1 (Tầng 1 Đông)
-	var m1_approach_boulder := _cracked_boulder(_puzzles, "Mine1ApproachBoulder", BUILDER.p_at(23.5, 68.5, -0.22), 0.0)
-	m1_approach_boulder.scale = Vector3(2.45, 2.75, 2.00)
-	_root.set_editable_instance(m1_approach_boulder, true)
-	var m1_vis := m1_approach_boulder.get_node_or_null("Visual") as Node3D
-	if m1_vis != null:
-		m1_vis.position.y = -0.52
-	_attach_anti_jump_col(m1_approach_boulder, "AntiJumpCol", Vector3(3.4, 3.6, 1.5), Vector3(0.0, 2.2, 0.0))
+	# 2B. Cổng đá (cổng rune) chắn họng dốc lên Sân Cửa Mỏ 1 (Tầng 1 Đông) – không nguồn, chỉ bộ điều phối 3 Ấn mở
+	# khi xong Ấn 1. Khe đáy rộng ~3,6 m, cánh cửa rộng 4,9 m / cao 4,3 m (> tầm nhảy ~3 m) → kín khe ở scale 1.
+	var m1_gate := _rune_gate(_puzzles, "Mine1Gate", BUILDER.p_at(L.MINE1_GATE_POS.x, L.MINE1_GATE_POS.y), 0.0, [], true)
+	m1_gate.set("announce", false)
 
 
 # =====================================================================
-# A2. 3 Ấn Ký ngoài trời, Đài Phong Ấn, Cổng Đại Lò Rèn & bộ điều phối
+# A2. 3 Ấn Ký ngoài trời, Cổng Đại Lò Rèn (vách phong ấn) & bộ điều phối
 # =====================================================================
 
 func _build_seals() -> void:
-	# Ấn 1 – hốc Cổ thụ (Tầng 5 Đông): dây leo (Kiếm) che cọc A trong hốc; xong → trụ bazan trồi.
-	# Toạ độ con đo cho cây scale 1, hốc quay +Z của `Seal1_Site`.
+	# Ấn 1 – hốc Cổ thụ dưới chân đồi Bãi Khai Đá Đông (Tầng 1): dây leo (Kiếm) che cọc A trong hốc; xong → cổng
+	# Mỏ 1 mở. Chỉ cần Kiếm + Búa (có từ đầu map). Toạ độ con đo cho cây scale 1, hốc quay +Z của `Seal1_Site`.
 	var site := Node3D.new()
 	site.name = "Seal1_Site"
 	site.position = BUILDER.p_at(L.SEAL1_TREE.x, L.SEAL1_TREE.y)
@@ -145,7 +143,7 @@ func _build_seals() -> void:
 	_link_stake_partners([s1a, s1b, s1c])
 	s1a.set("cover_source", s1a.get_path_to(vines))
 
-	# Ấn 2 – trước cửa Mỏ Dung Nham: tro núi lửa (Quạt) vùi cọc A; xong → cửa mỏ mở.
+	# Ấn 2 – thềm cửa ra Hang Pha Lê (Tầng 5 Đông, chỗ Ấn 1 cũ): tro núi lửa (Quạt) vùi cọc A; xong → trụ bazan trồi.
 	var c2 := L.SEAL2_CENTER
 	var s2a := _resonance_stake(_puzzles, "Seal2_Stake_A", BUILDER.p_at(c2.x - 2.5, c2.y - 1.5), SEAL_STAKE_RESET)
 	var ash := _cover(_puzzles, ASH_HEAP_SCENE, "AshHeap", s2a.position)
@@ -153,9 +151,6 @@ func _build_seals() -> void:
 	var s2c := _resonance_stake(_puzzles, "Seal2_Stake_C", BUILDER.p_at(c2.x, c2.y + 2.5), SEAL_STAKE_RESET)
 	_link_stake_partners([s2a, s2b, s2c])
 	s2a.set("cover_source", s2a.get_path_to(ash))
-	var magma_door := _rune_gate(_puzzles, "MagmaMineDoor", BUILDER.p_at(L.MAGMA_DOOR_POS.x, L.MAGMA_DOOR_POS.y), 0.0, [], true)
-	magma_door.set("announce", false)
-	magma_door.scale = Vector3(1.0, 1.0, 1.0)
 
 	# Ấn 3 – Tiền Sảnh Đỉnh: chuông xích (Súng) chụp cọc A; đủ 3 ấn → Cổng Đại Lò Rèn mở.
 	var c3 := L.SEAL3_CENTER
@@ -166,11 +161,7 @@ func _build_seals() -> void:
 	_link_stake_partners([s3a, s3b, s3c])
 	s3a.set("cover_source", s3a.get_path_to(bell))
 
-	var altar := SEAL_ALTAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-	altar.name = "SealAltar"
-	altar.position = BUILDER.p_at(L.ALTAR_POS.x, L.ALTAR_POS.y)
-	altar.scale = Vector3.ONE * L.ALTAR_SCALE
-	_add(_puzzles, altar)
+	_build_forge_ruins()
 
 	# Cổng Đại Lò Rèn (mặt trước quay Nam) + tường vô hình 2 bên → không đi vòng qua cổng.
 	var gate := FORGE_GATE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
@@ -180,15 +171,32 @@ func _build_seals() -> void:
 	_forge_gate_walls(_puzzles, gate.position.y)
 
 	var stones := _root.get_node_or_null("SteppingStones")
+	var m1_gate := _puzzles.get_node_or_null("Mine1Gate")
 	var director := Node3D.new()
 	director.name = "SealDirector"
 	director.set_script(S_SEAL_DIRECTOR)
-	director.position = altar.position
+	director.position = gate.position
 	_add(_puzzles, director)
 	_set_nodepath_array(director, "seals", [s1a, s2a, s3a])
-	_set_nodepath_array(director, "reveals", [stones, magma_door, gate])
-	director.set("altar", director.get_path_to(altar))
+	_set_nodepath_array(director, "reveals", [m1_gate, stones])
 	director.set("forge_gate", director.get_path_to(gate))
+
+
+## Đồ trang trí xưởng rèn cổ đổ nát quanh sân Ấn 3 (`L.FORGE_RUINS`), mỗi vật đặt trên mặt đất dò bằng `p_at`.
+func _build_forge_ruins() -> void:
+	var g := _group(_puzzles, "ForgeRuins")
+	var counts := {}
+	for r: Array in L.FORGE_RUINS:
+		var kind := String(r[0])
+		counts[kind] = int(counts.get(kind, 0)) + 1
+		var prop := StaticBody3D.new()
+		prop.set_script(S_FORGE_RUIN)
+		prop.name = "%s_%d" % [kind, int(counts[kind])]
+		prop.set("kind", kind)
+		prop.position = BUILDER.p_at(float(r[1]), float(r[2]))
+		prop.rotation.y = deg_to_rad(float(r[3]))
+		prop.scale = Vector3.ONE * float(r[4])
+		_add(g, prop)
 
 
 ## Vật che cọc A (dây leo / tro / chuông xích)
@@ -507,7 +515,8 @@ func _build_checkpoints() -> void:
 	var g := _group(_gp, "Checkpoints")
 	var pts := [
 		["Checkpoint_Hub", 0.0, 150.0],
-		["Checkpoint_LowerQuarry", 14.0, 84.0],
+		# Lùi về Nam (14; 84 → 13; 87): chỗ cũ chỉ cách cọc C của Ấn 1 2,7 m – trụ sáng trông như cọc thứ 4.
+		["Checkpoint_LowerQuarry", 13.0, 87.0],
 		["Checkpoint_MidMountain", -18.0, 0.0],
 		["Checkpoint_CrystalMouth", -14.0, -33.0],
 		["Checkpoint_AlpineRidge", 53.0, -94.0],
@@ -526,8 +535,6 @@ func _build_hint_stones() -> void:
 		"Chân Núi Thông Đá: Nhấn [4] cầm Búa. Thắp 3 Ấn Ký trên núi để phá phong ấn và mở Cổng Đại Lò Rèn!")
 	_hint_stone(g, "Hint_LavaParkour", BUILDER.p_at(46.0, -110.0),
 		"Sông Dung Nham Thượng: Nhảy + Lướt qua các trụ đá bazan sang Cánh Đồng Thiên Thạch tiến về cửa Hầm Mỏ Dung Nham!")
-	_hint_stone(g, "Hint_SealAltar", BUILDER.p_at(L.ALTAR_POS.x - 5.0, L.ALTAR_POS.y + 0.5),
-		"Đài Phong Ấn: 3 Ấn Ký đang trói kẻ xâm lược. Mỗi bệ có 3 Cọc Cộng Hưởng – một cọc bị che, cần vũ khí khác để gỡ.")
 
 
 func _build_kill_zone() -> void:

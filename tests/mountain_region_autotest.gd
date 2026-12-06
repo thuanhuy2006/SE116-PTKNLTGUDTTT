@@ -1,7 +1,8 @@
 extends SceneTree
 
-## Kiểm tra tự động Map 4 v6 (ngoài trời, 260x368m) — Dãy Núi Leo Tầng, 3 Ấn Ký ngoài trời + Đài Phong Ấn +
-## Cổng Đại Lò Rèn, Parkour Dung Nham & 10 Cổng Hang:
+## Kiểm tra tự động Map 4 v6 (ngoài trời, 260x368m) — Dãy Núi Leo Tầng, 3 Ấn Ký ngoài trời (Ấn 1 Bãi Khai Đá Đông
+## mở cổng Mỏ 1, Ấn 2 bờ sông dung nham, Ấn 3 Tiền Sảnh Đỉnh + xưởng rèn đổ nát), vách phong ấn Cổng Đại Lò Rèn,
+## Parkour Dung Nham & 10 Cổng Hang:
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/mountain_region_autotest.gd
 
 const SCENE_PATH := "res://levels/mountain/mountain_region.tscn"
@@ -9,6 +10,10 @@ const TERRAIN_DATA_PATH := "res://levels/mountain/mountain_region_terrain.res"
 const CAVES_SCENE_PATH := "res://levels/mountain/mountain_caves.tscn"
 const PUZ := "Gameplay/MainPuzzles/"
 const SEAL1 := "Gameplay/MainPuzzles/Seal1_Site/"
+## Bố cục map (nạp theo đường dẫn – không tham chiếu tĩnh class_name)
+const L := preload("res://tools/mountain_layout.gd")
+const RUIN_KINDS := ["anvil", "bellows", "weapon_rack", "chain_post", "banner", "slag_trough", "cold_hearth"]
+const TALL_RUINS := ["banner", "chain_post", "weapon_rack", "cold_hearth"]
 
 var scene: Node3D
 var foxy: Foxy3D
@@ -210,21 +215,16 @@ func _run() -> void:
 	print("=== 4. Kiểm tra Cơ Quan Ngoài Trời & Luồng 3 Ấn Ký ===")
 	var boulder := scene.get_node_or_null("Gameplay/MainPuzzles/HubPracticeBoulder") as StaticBody3D
 	var s1_boulder := scene.get_node_or_null("Gameplay/SecretAreas/Secret01_ExternalApproach/Secret01_CrackedBoulder") as StaticBody3D
-	var m1_app_boulder := scene.get_node_or_null("Gameplay/MainPuzzles/Mine1ApproachBoulder") as StaticBody3D
-	check(boulder != null and s1_boulder != null and m1_app_boulder != null, "Hub, Secret01 & Mine1Approach CrackedBoulders exist")
-	if boulder != null and s1_boulder != null and m1_app_boulder != null:
+	check(boulder != null and s1_boulder != null, "Hub & Secret01 CrackedBoulders exist")
+	check(scene.get_node_or_null(PUZ + "Mine1ApproachBoulder") == null, "Mine1ApproachBoulder removed (replaced by Mine1Gate)")
+	if boulder != null and s1_boulder != null:
 		var s1_anti := s1_boulder.get_node_or_null("AntiJumpCol") as CollisionShape3D
-		var m1_anti := m1_app_boulder.get_node_or_null("AntiJumpCol") as CollisionShape3D
 		var s1_vis := s1_boulder.get_node_or_null("Visual") as Node3D
-		var m1_vis := m1_app_boulder.get_node_or_null("Visual") as Node3D
-		check(s1_anti != null and not s1_anti.disabled and m1_anti != null and not m1_anti.disabled,
-			"Secret01 & Mine1Approach CrackedBoulders have active AntiJumpCol chokes")
+		check(s1_anti != null and not s1_anti.disabled, "Secret01 CrackedBoulder has an active AntiJumpCol choke")
 		check(
-			m1_app_boulder.scale.x >= 2.2 and m1_app_boulder.scale.y >= 2.5
-			and s1_boulder.scale.x >= 2.0 and s1_boulder.scale.y >= 2.4
-			and m1_vis != null and absf(m1_vis.position.y + 0.52) < 0.05
+			s1_boulder.scale.x >= 2.0 and s1_boulder.scale.y >= 2.4
 			and s1_vis != null and absf(s1_vis.position.y + 0.52) < 0.05,
-			"Secret01 & Mine1Approach CrackedBoulders enlarged (>=2.0x) and Visual grounded (-0.52m)"
+			"Secret01 CrackedBoulder enlarged (>=2.0x) and Visual grounded (-0.52m)"
 		)
 		foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
 		await frames(2)
@@ -235,18 +235,9 @@ func _run() -> void:
 		await frames(2)
 		boulder.on_tail_hit(foxy.global_position, false)
 		s1_boulder.on_tail_hit(foxy.global_position, false)
-		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(23.5, (tdata.height_at(23.5, 71.3) + 0.1) if tdata != null else 13.7, 71.3)
-		if foxy.visual_root != null:
-			foxy.visual_root.rotation.y = PI
-			if foxy.forward().z > -0.5:
-				foxy.visual_root.rotation.y = 0.0
-		await frames(2)
-		foxy.strike_objects()
 		await frames(15)
-		check(bool(boulder.get("is_on")) and bool(s1_boulder.get("is_on")) and bool(m1_app_boulder.get("is_on")), "Hub, Secret01 & Mine1Approach CrackedBoulders shatter on Hammer hit (incl. real strike_objects on Mine1)")
-		check((s1_anti == null or s1_anti.disabled) and (m1_anti == null or m1_anti.disabled),
-			"Secret01 & Mine1Approach AntiJumpCol chokes disable on shatter")
+		check(bool(boulder.get("is_on")) and bool(s1_boulder.get("is_on")), "Hub & Secret01 CrackedBoulders shatter on Hammer hit")
+		check(s1_anti == null or s1_anti.disabled, "Secret01 AntiJumpCol choke disables on shatter")
 	if tdata != null:
 		var m1_sealed := true
 		for cx in range(2, 61):
@@ -257,7 +248,7 @@ func _run() -> void:
 				m1_sealed = false
 				print("  Mine1 canyon bypass gap at x=%d (max_y=%.2f)" % [cx, cy_max])
 				break
-		check(m1_sealed, "Mine1ApproachBoulder canyon seals wall-to-wall from river east edge to mountain (x=2..60)")
+		check(m1_sealed, "Mine1 canyon seals wall-to-wall from river east edge to mountain (x=2..60) except the Mine1Gate slot")
 		var s1_sealed := true
 		for cz in range(142, 159):
 			if cz >= 148 and cz <= 152:
@@ -355,11 +346,21 @@ func _run() -> void:
 		check(los_all and all_hit and locked_after_one and locked_after_two and not bool(s2_chest.get("is_locked")),
 			"All 3 lava-side Secret02 GunTargets have Gun LoS from island, take real bullets & unlock Chest_Secret02 only after all 3 (los=%s, hits=%s, l1=%s, l2=%s, l3=%s)" % [str(los_all), str(hit_states), str(locked_after_one), str(locked_after_two), str(bool(s2_chest.get("is_locked")))])
 
+	# Bãi Khai Đá Đông có đấu trường Arena01B: tạm khóa để quái không xen vào các đầu dò đi bộ / đập cọc Ấn 1.
+	var a01b := scene.get_node_or_null("Gameplay/Arenas/Arena01B_MineApproach")
+	if a01b != null:
+		a01b.set("done", true)
 	await t_region_nodes()
 	await t_cluster_reach()
-	await t_magma_door_blocks()
+	await t_seal_sites()
+	await t_mine1_gate_closed()
+	await t_magma_mouth_open()
+	await t_forge_ruins()
 	await t_forge_gate_sealed()
 	await t_seal_flow()
+	await t_mine1_gate_open()
+	if a01b != null:
+		a01b.set("done", false)
 
 	print("=== 5. Kiểm tra Dung Nham Đỉnh -> Sườn Đông & Thiên Thạch ===")
 	var khe_hz := scene.get_node_or_null("Gameplay/Hazards/LavaHazardZone_KheLoRen") as Area3D
@@ -471,8 +472,10 @@ func _run() -> void:
 	quit(1 if had_failures else 0)
 
 
+
+
 # =====================================================================
-# 3 Ấn Ký ngoài trời, Đài Phong Ấn, Cổng Đại Lò Rèn
+# 3 Ấn Ký ngoài trời, cổng Mỏ 1, xưởng rèn đổ nát, vách phong ấn Cổng Đại Lò Rèn
 # =====================================================================
 
 const SEAL_STAKES := [
@@ -511,10 +514,6 @@ func _ray_hit(from: Vector3, to: Vector3) -> Dictionary:
 	return scene.get_world_3d().direct_space_state.intersect_ray(q)
 
 
-func _is_inside(n: Variant, root_node: Node) -> bool:
-	return n is Node and root_node != null and (n == root_node or root_node.is_ancestor_of(n as Node))
-
-
 ## Đặt Foxy để tâm cú đập Búa tụ lực (trước mặt 1,1 m) rơi đúng `center`, quay về hướng `dir`, đập ngay.
 func _slam_at(center: Vector3, dir: Vector3) -> void:
 	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
@@ -538,13 +537,53 @@ func _latched(nodes: Array[Node3D]) -> bool:
 	return true
 
 
+## Đầu dò Foxy3D thật: đặt ở `start` (XZ, trên mặt đất), giữ phím di chuyển theo `dir` (XZ) tối đa `seconds` s
+## (60 khung / s), nhảy mỗi `jump_every` khung (0 = không nhảy). `stop(pos)` true → dừng sớm. Trả vị trí cuối.
+func _walk_probe(start: Vector2, dir: Vector2, seconds: float, stop: Callable = Callable(), jump_every: int = 0) -> Vector3:
+	var health := foxy.get_node_or_null("Health")
+	if health != null:
+		health.set("hp", 100)
+	foxy.knockback_timer = 0.0
+	foxy.velocity = Vector3.ZERO
+	if foxy.fsm != null and foxy.fsm.states.has("idle"):
+		foxy.fsm.change_state(foxy.fsm.states.idle)
+	foxy.global_position = Vector3(start.x, _ground_y(start.x, start.y) + 0.1, start.y)
+	await frames(4)
+	var d := dir.normalized()
+	var acts: Array = []
+	if d.x > 0.01:
+		acts.append(["right", d.x])
+	elif d.x < -0.01:
+		acts.append(["left", -d.x])
+	if d.y > 0.01:
+		acts.append(["down", d.y])
+	elif d.y < -0.01:
+		acts.append(["up", -d.y])
+	for a: Array in acts:
+		Input.action_press(String(a[0]), float(a[1]))
+	for f in int(seconds * 60.0):
+		await physics_frame
+		if jump_every > 0:
+			if f % jump_every == 0:
+				Input.action_press("jump")
+			elif f % jump_every == 6:
+				Input.action_release("jump")
+		if stop.is_valid() and bool(stop.call(foxy.global_position)):
+			break
+	for a: Array in acts:
+		Input.action_release(String(a[0]))
+	Input.action_release("jump")
+	await frames(2)
+	return foxy.global_position
+
+
 func t_region_nodes() -> void:
 	print("--- t_region_nodes ---")
 	var missing: Array[String] = []
 	var paths: Array[String] = [
 		SEAL1 + "AncientTree", SEAL1 + "HollowVines",
-		PUZ + "AshHeap", PUZ + "ChainBell", PUZ + "SealAltar", PUZ + "ForgeGate", PUZ + "ForgeGateWalls",
-		PUZ + "MagmaMineDoor", PUZ + "SealDirector",
+		PUZ + "AshHeap", PUZ + "ChainBell", PUZ + "ForgeGate", PUZ + "ForgeGateWalls",
+		PUZ + "Mine1Gate", PUZ + "SealDirector", PUZ + "ForgeRuins",
 	]
 	for c in 3:
 		for suffix in ["A", "B", "C"]:
@@ -552,18 +591,17 @@ func t_region_nodes() -> void:
 	for p in paths:
 		if scene.get_node_or_null(p) == null:
 			missing.append(p)
-	check(missing.is_empty(), "Seal sites, 9 stakes, covers, SealAltar, ForgeGate(+walls), MagmaMineDoor & SealDirector exist (missing=%s)" % str(missing))
+	check(missing.is_empty(), "Seal sites, 9 stakes, covers, ForgeGate(+walls), Mine1Gate, ForgeRuins & SealDirector exist (missing=%s)" % str(missing))
 	var leftovers: Array[String] = []
-	for nm in ["GrandCalderaGate", "ForgeResStake_1", "CrystalSealRelay", "MagmaSealRelay", "MountainBossPortal", "Hint_HoldResonanceSE", "Hint_GrandGate"]:
+	for nm in ["GrandCalderaGate", "ForgeResStake_1", "CrystalSealRelay", "MagmaSealRelay", "MountainBossPortal", "Hint_HoldResonanceSE",
+			"Hint_GrandGate", "Mine1ApproachBoulder", "MagmaMineDoor", "SealAltar", "Hint_SealAltar", "MountainShadowBoss"]:
 		if scene.find_child(nm, true, false) != null:
 			leftovers.append(nm)
-	check(leftovers.is_empty(), "Old seal system removed (GrandCalderaGate, ForgeResStake, relays, MountainBossPortal, old hints) (left=%s)" % str(leftovers))
+	check(leftovers.is_empty(), "Old seal system removed (GrandCalderaGate, relays, Mine1ApproachBoulder, MagmaMineDoor, SealAltar, Hint_SealAltar...) (left=%s)" % str(leftovers))
 	var hub_hint := scene.get_node_or_null("Gameplay/HintStones/Hint_HubHammer")
-	var altar_hint := scene.get_node_or_null("Gameplay/HintStones/Hint_SealAltar")
 	check(hub_hint != null and String(hub_hint.get("text")) == "Chân Núi Thông Đá: Nhấn [4] cầm Búa. Thắp 3 Ấn Ký trên núi để phá phong ấn và mở Cổng Đại Lò Rèn!"
-		and altar_hint != null and String(altar_hint.get("text")).begins_with("Đài Phong Ấn: 3 Ấn Ký đang trói kẻ xâm lược.")
 		and scene.get_node_or_null("Gameplay/HintStones/Hint_LavaParkour") != null,
-		"Hint_HubHammer text updated, Hint_SealAltar added next to the altar, Hint_LavaParkour kept")
+		"Hint_HubHammer text kept, Hint_LavaParkour kept")
 	# Nối dây: cọc A có vật che, cụm khóa chung, bộ điều phối trỏ đúng chỗ
 	var wiring_ok := true
 	var covers := [SEAL1 + "HollowVines", PUZ + "AshHeap", PUZ + "ChainBell"]
@@ -581,30 +619,38 @@ func t_region_nodes() -> void:
 				wiring_ok = false
 				print("  Bad latch_partners / reset_time on ", s.name)
 	var director := scene.get_node_or_null(PUZ + "SealDirector")
+	var gate := scene.get_node_or_null(PUZ + "ForgeGate")
 	if director != null:
 		var seals: Array = director.get("seals")
 		var reveals: Array = director.get("reveals")
 		var want_seals := [_stakes(0)[0] if _stakes(0).size() > 0 else null, _stakes(1)[0] if _stakes(1).size() > 0 else null, _stakes(2)[0] if _stakes(2).size() > 0 else null]
-		var want_reveals := [scene.get_node_or_null("SteppingStones"), scene.get_node_or_null(PUZ + "MagmaMineDoor"), scene.get_node_or_null(PUZ + "ForgeGate")]
-		if seals.size() != 3 or reveals.size() != 3:
+		var want_reveals := [scene.get_node_or_null(PUZ + "Mine1Gate"), scene.get_node_or_null("SteppingStones")]
+		if seals.size() != 3 or reveals.size() != 2:
 			wiring_ok = false
+			print("  Bad SealDirector sizes seals=%d reveals=%d" % [seals.size(), reveals.size()])
 		else:
 			for i in 3:
-				if director.get_node_or_null(seals[i]) != want_seals[i] or director.get_node_or_null(reveals[i]) != want_reveals[i]:
+				if director.get_node_or_null(seals[i]) != want_seals[i]:
 					wiring_ok = false
-					print("  Bad SealDirector wiring at index ", i)
-		if director.get_node_or_null(director.get("altar") as NodePath) != scene.get_node_or_null(PUZ + "SealAltar") \
-				or director.get_node_or_null(director.get("forge_gate") as NodePath) != scene.get_node_or_null(PUZ + "ForgeGate"):
+					print("  Bad SealDirector seal at index ", i)
+			for i in 2:
+				if want_reveals[i] == null or director.get_node_or_null(reveals[i]) != want_reveals[i]:
+					wiring_ok = false
+					print("  Bad SealDirector reveal at index ", i)
+		if director.get_node_or_null(director.get("forge_gate") as NodePath) != gate or "altar" in director:
 			wiring_ok = false
-			print("  Bad SealDirector altar / forge_gate")
+			print("  Bad SealDirector forge_gate / leftover altar")
 	else:
 		wiring_ok = false
 	var stones := scene.get_node_or_null("SteppingStones")
 	check(wiring_ok and stones != null and stones.has_method("reveal"),
-		"Stake A of each cluster uses its cover, clusters latch together (reset 6s), SealDirector wired to stakes/altar/SteppingStones/MagmaMineDoor/ForgeGate")
-	var altar := scene.get_node_or_null(PUZ + "SealAltar") as Node3D
-	check(altar != null and absf(altar.scale.x - 0.6) < 0.01 and absf(altar.global_position.y - _ground_y(altar.global_position.x, altar.global_position.z)) < 0.3,
-		"SealAltar scaled 0.6 and grounded on Summit forecourt")
+		"Stake A of each cluster uses its cover, clusters latch together (reset 6s), SealDirector reveals = [Mine1Gate, SteppingStones], forge_gate = ForgeGate")
+	check(gate != null and gate.get_node_or_null("SealSlab") != null and gate.has_method("set_seal_lit"),
+		"ForgeGate carries its SealSlab (3-disc seal)")
+	var m1 := scene.get_node_or_null(PUZ + "Mine1Gate") as Node3D
+	check(m1 != null and Vector2(m1.global_position.x - L.MINE1_GATE_POS.x, m1.global_position.z - L.MINE1_GATE_POS.y).length() <= 0.5
+		and (m1.get("sources") as Array).is_empty() and not bool(m1.get("announce")) and m1.has_method("reveal"),
+		"Mine1Gate (rune gate, no sources, announce off) at MINE1_GATE_POS (pos=%s)" % [str(m1.global_position) if m1 else "null"])
 
 
 func t_cluster_reach() -> void:
@@ -647,13 +693,139 @@ func t_cluster_reach() -> void:
 	check(floating.is_empty(), "All 9 stakes sit on the ground (bad=%s)" % str(floating))
 
 
-func t_magma_door_blocks() -> void:
-	print("--- t_magma_door_blocks ---")
-	var door := scene.get_node_or_null(PUZ + "MagmaMineDoor") as Node3D
-	var y := _ground_y(-30.0, -123.0) + 1.0
-	var hit := _ray_hit(Vector3(-30.0, y, -120.0), Vector3(-30.0, y, -126.0))
-	check(door != null and not bool(door.get("is_open")) and not hit.is_empty() and _is_inside(hit.get("collider"), door),
-		"MagmaMineDoor blocks Portal_Magma3_South before Seal 2 (hit=%s)" % [str(hit.get("collider")) if not hit.is_empty() else "none"])
+## Ấn 1 ở Bãi Khai Đá Đông (ngoài lõi đấu trường, cây phía Bắc cụm), Ấn 2 ở chỗ Ấn 1 cũ (tro che cọc A).
+func t_seal_sites() -> void:
+	print("--- t_seal_sites ---")
+	var c1 := _stakes(0)
+	var tree := scene.get_node_or_null(SEAL1 + "AncientTree") as Node3D
+	if c1.size() == 3 and tree != null:
+		var ctr := _centroid(c1)
+		var e := Vector2((ctr.x - 22.0) / 13.5, (ctr.z - 82.0) / 10.5).length()
+		var d_arena := Vector2(ctr.x - 22.0, ctr.z - 82.0).length()
+		check(e <= 1.0 and d_arena > 9.8,
+			"Seal 1 cluster inside EastQuarry_Approach ellipse, outside Arena01B core (ellipse=%.2f, d_arena=%.2fm, ctr=%s)" % [e, d_arena, str(ctr)])
+		check(tree.global_position.z < ctr.z - 2.0, "Seal 1 AncientTree stands North of the cluster (tree z=%.2f, cluster z=%.2f)" % [tree.global_position.z, ctr.z])
+		var ys: Array[float] = []
+		for s in c1:
+			ys.append(s.global_position.y)
+		check(ys.max() - ys.min() <= 0.6, "Seal 1 stakes at the same level (spread=%.2fm)" % (ys.max() - ys.min()))
+	else:
+		check(false, "t_seal_sites: Seal 1 cluster + tree present")
+	var c2 := _stakes(1)
+	var far: Array[String] = []
+	for s in c2:
+		var d := Vector2(s.global_position.x - L.SEAL2_CENTER.x, s.global_position.z - L.SEAL2_CENTER.y).length()
+		if d > 3.5:
+			far.append("%s(%.2f)" % [s.name, d])
+	check(c2.size() == 3 and far.is_empty(), "Seal 2 stakes within 3.5m of SEAL2_CENTER %s (far=%s)" % [str(L.SEAL2_CENTER), str(far)])
+	var ash := scene.get_node_or_null(PUZ + "AshHeap") as Node3D
+	check(ash != null and c2.size() == 3 and Vector2(ash.global_position.x - c2[0].global_position.x, ash.global_position.z - c2[0].global_position.z).length() < 0.3
+		and c2[0].get_node_or_null(c2[0].get("cover_source") as NodePath) == ash,
+		"AshHeap covers Seal2_Stake_A")
+
+
+## Cổng Mỏ 1 đóng: Foxy đi (và nhảy) thẳng Bắc từ (22, 76) vào họng dốc → bị chặn trước cổng.
+func t_mine1_gate_closed() -> void:
+	print("--- t_mine1_gate_closed ---")
+	var m1 := scene.get_node_or_null(PUZ + "Mine1Gate") as Node3D
+	if m1 == null or foxy == null:
+		check(false, "t_mine1_gate_closed: Mine1Gate + Foxy present")
+		return
+	check(not bool(m1.get("is_open")), "Mine1Gate starts closed")
+	var end := await _walk_probe(Vector2(22.0, 76.0), Vector2(0.0, -1.0), 6.0, Callable(), 40)
+	check(end.z > 66.0, "Closed Mine1Gate stops a real Foxy walking + jumping North from (22, 76) (end=%s)" % str(end))
+
+
+## Cổng Mỏ 1 mở (sau Ấn 1 / `reveal(true)`): Foxy đi thẳng Bắc tới Sân Cửa Mỏ 1 (z ≤ 61).
+func t_mine1_gate_open() -> void:
+	print("--- t_mine1_gate_open ---")
+	var m1 := scene.get_node_or_null(PUZ + "Mine1Gate") as Node3D
+	if m1 == null or foxy == null:
+		check(false, "t_mine1_gate_open: Mine1Gate + Foxy present")
+		return
+	m1.call("reveal", true)
+	await frames(3)
+	var portal := scene.get_node_or_null("Gameplay/CavePortals/Portal_Mine1_South")
+	var was_enabled := bool(portal.get("enabled")) if portal != null else false
+	if portal != null:
+		portal.set("enabled", false)
+	var end := await _walk_probe(Vector2(22.0, 76.0), Vector2(0.0, -1.0), 6.0, func(p: Vector3) -> bool: return p.z <= 61.0)
+	if portal != null:
+		portal.set("enabled", was_enabled)
+	check(bool(m1.get("is_open")) and end.z <= 61.0, "Open Mine1Gate lets a real Foxy walk North from (22, 76) to Sân Cửa Mỏ 1 (end=%s)" % str(end))
+
+
+## Lối vào Mỏ Dung Nham luôn mở: Foxy đi từ trước sân qua chỗ cửa đá cũ (−30; −123) vào tới cổng hang.
+func t_magma_mouth_open() -> void:
+	print("--- t_magma_mouth_open ---")
+	var portal := scene.get_node_or_null("Gameplay/CavePortals/Portal_Magma3_South") as Node3D
+	if portal == null or foxy == null:
+		check(false, "t_magma_mouth_open: Portal_Magma3_South + Foxy present")
+		return
+	var old_door := Vector2(-30.0, -123.0)
+	var pxz := Vector2(portal.global_position.x, portal.global_position.z)
+	# Bắt đầu cách cổng hang 6,5 m về phía ngoài, trên đường thẳng qua chỗ cửa cũ
+	var dir := (pxz - old_door).normalized()
+	var start := pxz - dir * 6.5
+	var was_enabled := bool(portal.get("enabled"))
+	portal.set("enabled", false)
+	# Dừng khi đã đi QUA chỗ cửa cũ 0,6 m (cửa cũ cách cổng hang 2 m – tới trong 3 m chưa chắc đã qua cửa)
+	var past := func(p: Vector3) -> bool: return (Vector2(p.x, p.z) - old_door).dot(dir) >= 0.6
+	var end := await _walk_probe(start, dir, 4.0, past)
+	portal.set("enabled", was_enabled)
+	var d := Vector2(end.x - pxz.x, end.z - pxz.y).length()
+	var crossed := (Vector2(end.x, end.z) - old_door).dot(dir)
+	check(d <= 3.0 and crossed >= 0.6,
+		"Magma mine mouth is open: real Foxy walks through old door spot (-30, -123) to within 3m of Portal_Magma3_South (d=%.2f, past_door=%.2f, end=%s)" % [d, crossed, str(end)])
+
+
+## Đồ trang trí xưởng rèn đổ nát quanh sân Ấn 3.
+func t_forge_ruins() -> void:
+	print("--- t_forge_ruins ---")
+	var grp := scene.get_node_or_null(PUZ + "ForgeRuins")
+	if grp == null:
+		check(false, "t_forge_ruins: ForgeRuins group present")
+		return
+	var c3 := Vector2(L.SEAL3_CENTER.x, L.SEAL3_CENTER.y)
+	var entry := Vector2.ZERO
+	for p: Array in L.PATHS:
+		if String(p[0]) == "Path_Summit_Forecourt":
+			var pts: Array = p[3]
+			entry = Vector2(float(pts[0][0]), float(pts[0][1]))
+	var kinds := {}
+	var too_close: Array[String] = []
+	var tall_south: Array[String] = []
+	var on_line: Array[String] = []
+	var bad_ground: Array[String] = []
+	var count := 0
+	for ch in grp.get_children():
+		var n := ch as Node3D
+		if n == null:
+			continue
+		count += 1
+		var k := String(n.get("kind"))
+		kinds[k] = true
+		var xz := Vector2(n.global_position.x, n.global_position.z)
+		if xz.distance_to(c3) < 4.2:
+			too_close.append(String(n.name))
+		if k in TALL_RUINS and xz.y > c3.y - 4.0:
+			tall_south.append(String(n.name))
+		var on_seg := Geometry2D.get_closest_point_to_segment(xz, entry, c3)
+		if xz.distance_to(on_seg) < 1.5:
+			on_line.append(String(n.name))
+		if absf(n.global_position.y - _ground_y(xz.x, xz.y)) > 0.3:
+			bad_ground.append(String(n.name))
+		if not n.is_in_group("xray_ignore") or n.get_node_or_null("Visual") == null:
+			bad_ground.append(String(n.name) + "(no visual / xray)")
+	var all_kinds := true
+	for k in RUIN_KINDS:
+		if not kinds.has(k):
+			all_kinds = false
+	check(count >= 9 and all_kinds, "ForgeRuins has >= 9 props covering all 7 kinds (count=%d, kinds=%s)" % [count, str(kinds.keys())])
+	check(too_close.is_empty(), "No forge ruin within 4.2m of SEAL3_CENTER (bad=%s)" % str(too_close))
+	check(tall_south.is_empty(), "Tall ruins (banner / chain_post / weapon_rack / cold_hearth) stand North (z <= SEAL3.z - 4) (bad=%s)" % str(tall_south))
+	check(on_line.is_empty(), "No forge ruin within 1.5m of the walk line courtyard entry %s -> cluster center (bad=%s)" % [str(entry), str(on_line)])
+	check(bad_ground.is_empty(), "Forge ruins grounded, built and in xray_ignore (bad=%s)" % str(bad_ground))
 
 
 func t_forge_gate_sealed() -> void:
@@ -671,6 +843,11 @@ func t_forge_gate_sealed() -> void:
 	check(gaps.is_empty(), "Locked ForgeGate + wings + ForgeGateWalls seal z=-151 from x=50 to 90 (gaps=%s)" % str(gaps))
 
 
+func _slab_lit(gate: Node) -> int:
+	var slab: Node = gate.call("seal_slab") if gate != null and gate.has_method("seal_slab") else null
+	return int(slab.call("lit_count")) if slab != null else -1
+
+
 func t_seal_flow() -> void:
 	print("--- t_seal_flow ---")
 	if foxy == null:
@@ -680,25 +857,25 @@ func t_seal_flow() -> void:
 	var vines := scene.get_node_or_null(SEAL1 + "HollowVines") as Node3D
 	var ash := scene.get_node_or_null(PUZ + "AshHeap") as Node3D
 	var bell := scene.get_node_or_null(PUZ + "ChainBell") as Node3D
-	var door := scene.get_node_or_null(PUZ + "MagmaMineDoor") as Node3D
+	var m1 := scene.get_node_or_null(PUZ + "Mine1Gate") as Node3D
 	var gate := scene.get_node_or_null(PUZ + "ForgeGate") as Node3D
 	var stones := scene.get_node_or_null("SteppingStones") as Node3D
-	var altar := scene.get_node_or_null(PUZ + "SealAltar")
 	var site := scene.get_node_or_null(SEAL1.trim_suffix("/")) as Node3D
 	var c1 := _stakes(0)
 	var c2 := _stakes(1)
 	var c3 := _stakes(2)
-	if vines == null or ash == null or bell == null or door == null or gate == null or stones == null or site == null \
+	if vines == null or ash == null or bell == null or m1 == null or gate == null or stones == null or site == null \
 			or c1.size() != 3 or c2.size() != 3 or c3.size() != 3:
 		check(false, "t_seal_flow: seal nodes present")
 		return
 
-	# --- Ấn 1: dây leo che cọc A → đập Búa chưa khóa được; chém Kiếm 2 nhát → đập Búa tụ lực → trụ bazan trồi
+	# --- Ấn 1: dây leo che cọc A → đập Búa chưa khóa được; chém Kiếm 2 nhát → đập Búa tụ lực → cổng Mỏ 1 mở
 	var stone_cols: Array[CollisionShape3D] = []
 	for cs in stones.find_children("*", "CollisionShape3D", true, false):
 		stone_cols.append(cs as CollisionShape3D)
 	check(not stone_cols.is_empty() and stone_cols.all(func(cs: CollisionShape3D) -> bool: return cs.disabled),
 		"SteppingStones start sunk with collision off (%d shapes)" % stone_cols.size())
+	check(not bool(m1.get("is_open")), "Mine1Gate closed before Seal 1")
 	var site_fwd := site.global_transform.basis.z.normalized()
 	await _slam_at(_centroid(c1), -site_fwd)
 	check(not bool(c1[0].get("is_on")) and not _latched(c1), "Seal 1: vines cover stake A – hammer slam cannot latch the cluster")
@@ -715,11 +892,12 @@ func t_seal_flow() -> void:
 	await frames(400) # cọc B, C sáng từ cú đập trước tắt lại (reset 6 s) → kiểm lại từ đầu
 	await _slam_at(_centroid(c1), -site_fwd)
 	check(_latched(c1), "Seal 1: Hammer hold slam latches all 3 stakes of cluster 1")
-	await frames(150)
-	check(stone_cols.all(func(cs: CollisionShape3D) -> bool: return not cs.disabled), "Seal 1: SteppingStones rose and enabled collision")
-	check(altar != null and int(altar.call("lit_count")) == 1 and not bool(gate.get("is_open")), "Seal 1: altar shows 1/3, ForgeGate still locked")
+	await frames(60)
+	check(bool(m1.get("is_open")) and stone_cols.all(func(cs: CollisionShape3D) -> bool: return cs.disabled),
+		"Seal 1: Mine1Gate opens, SteppingStones stay sunk")
+	check(_slab_lit(gate) == 1 and not bool(gate.get("is_open")), "Seal 1: seal slab shows 1/3, ForgeGate still locked")
 
-	# --- Ấn 2: tro vùi cọc A → Quạt thổi bay → Búa → cửa Mỏ Dung Nham mở
+	# --- Ấn 2: tro vùi cọc A → Quạt thổi bay → Búa → trụ bazan trồi
 	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 	await frames(2)
 	ash.on_tail_hit(foxy.global_position, false)
@@ -732,14 +910,11 @@ func t_seal_flow() -> void:
 	check(bool(ash.get("is_on")), "Seal 2: Fan blows the AshHeap away")
 	await _slam_at(_centroid(c2), Vector3(0, 0, -1))
 	check(_latched(c2), "Seal 2: Hammer hold slam latches all 3 stakes of cluster 2")
-	await frames(10)
-	check(bool(door.get("is_open")) and not bool(gate.get("is_open")), "Seal 2: MagmaMineDoor opens, ForgeGate still locked")
-	var my := _ground_y(-30.0, -123.0) + 1.0
-	await frames(60)
-	var door_hit := _ray_hit(Vector3(-30.0, my, -120.0), Vector3(-30.0, my, -126.0))
-	check(door_hit.is_empty() or not _is_inside(door_hit.get("collider"), door), "Seal 2: open MagmaMineDoor no longer blocks the mine mouth")
+	await frames(150)
+	check(stone_cols.all(func(cs: CollisionShape3D) -> bool: return not cs.disabled), "Seal 2: SteppingStones rose and enabled collision")
+	check(_slab_lit(gate) == 2 and not bool(gate.get("is_open")), "Seal 2: seal slab shows 2/3, ForgeGate still locked")
 
-	# --- Ấn 3: chuông xích chụp cọc A → Súng bắn bia → Búa → đủ 3 ấn, Cổng Đại Lò Rèn mở
+	# --- Ấn 3: chuông xích chụp cọc A → Súng bắn bia → Búa → đủ 3 ấn, vách hạ, Cổng Đại Lò Rèn mở
 	var target := bell.get_node_or_null("TargetBody") as Node3D
 	foxy.switch_weapon(Foxy3D.WEAPON_GUN)
 	await frames(2)
@@ -759,7 +934,7 @@ func t_seal_flow() -> void:
 	await _slam_at(_centroid(c3), Vector3(0, 0, -1))
 	check(_latched(c3), "Seal 3: Hammer hold slam latches all 3 stakes of cluster 3")
 	await frames(10)
-	check(bool(gate.get("is_open")) and altar != null and int(altar.call("lit_count")) == 3, "Seal 3: all 3 seals lit → ForgeGate opens")
+	check(bool(gate.get("is_open")) and _slab_lit(gate) == 3, "Seal 3: all 3 discs lit → ForgeGate opens")
 	gate.call("reveal", true)
 	await frames(4)
 	var gy := _ground_y(70.0, -151.0)
@@ -768,4 +943,4 @@ func t_seal_flow() -> void:
 		var h := _ray_hit(Vector3(70.0, gy + dy, -149.0), Vector3(70.0, gy + dy, -153.0))
 		if not h.is_empty():
 			open_hits.append(str(h.get("collider")))
-	check(open_hits.is_empty(), "Open ForgeGate lets Foxy through at x=70 (hits=%s)" % str(open_hits))
+	check(open_hits.is_empty(), "Open ForgeGate (slab sunk) lets Foxy through at x=70 (hits=%s)" % str(open_hits))

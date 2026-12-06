@@ -1,7 +1,7 @@
 class_name MountainRisingStones
 extends Node3D
 
-## Trụ bazan trồi (Ấn 1): các con `BasaltSteppingStone_*` nằm chìm dưới sông dung nham `sink_depth` m,
+## Trụ bazan trồi (Ấn 2): các con `BasaltSteppingStone_*` nằm chìm dưới sông dung nham `sink_depth` m,
 ## tắt va chạm. `reveal(false)` cho từng trụ trồi lên lần lượt (cách nhau `stagger` s, mỗi trụ `rise_time` s)
 ## kèm bụi + hạt lửa quanh chân, trồi xong mới bật va chạm. `reveal(true)` đặt ngay về chỗ cũ (khôi phục khi
 ## vào lại màn). An toàn khi cây đang pause nếu node này `PROCESS_MODE_ALWAYS` (tween tạo trên chính node này,
