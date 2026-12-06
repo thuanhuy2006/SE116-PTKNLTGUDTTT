@@ -233,7 +233,8 @@ func _on_heal_orb_collected(_orb: Node3D, _healed: int) -> void:
 		return
 	var s := int(erm.get("stage"))
 	var r := int(erm.get("round_index"))
-	last_result = erm.call("complete_round")
+	var ot := int(director.get("overtime_tier")) if director != null and "overtime_tier" in director else 0
+	last_result = erm.call("complete_round", ot)
 	round_cleared.emit(s, r, last_result)
 	_flash("+%d Vàng thưởng · +%d Vàng lãi · +%d EXP Shop" % [int(last_result.get("reward", 0)),
 		int(last_result.get("interest", 0)), Rules.EXP_PER_ROUND], 2.6)

@@ -36,6 +36,8 @@ var won: bool = false
 ## false: không tự đổi scene về Đấu trường sau khi thắng (autotest tự gọi).
 var auto_return: bool = true
 var heal_orb: Node3D = null
+var combat_elapsed: float = 0.0
+var overtime_tier: int = 0
 
 
 static func boss_hp_mult(p_stage: int) -> float:
@@ -64,9 +66,14 @@ static func attach(scene: Node) -> Node:
 
 func setup() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	combat_elapsed = 0.0
+	overtime_tier = 0
 	hp_mult = boss_hp_mult(stage)
 	dmg_mult = boss_dmg_mult(stage)
 	player = _find_player()
+	for n in scene_root.find_children("*", "Node", true, false):
+		if "handle_input" in n:
+			n.set("handle_input", false)
 	if "death_handled_externally" in scene_root:
 		scene_root.set("death_handled_externally", true)
 	if player != null:
@@ -81,6 +88,45 @@ func setup() -> void:
 		&"pharaoh":
 			_setup_pharaoh()
 	get_tree().call_group("hud", "flash_message", "Giai đoạn %d – Boss: %s" % [stage, _boss_title()], 3.0)
+
+
+func _physics_process(delta: float) -> void:
+	if won or boss == null or not is_instance_valid(boss):
+		return
+	var tree := get_tree()
+	if tree != null and tree.paused:
+		return
+	combat_elapsed += delta
+	var par := Rules.par_time_for(EndlessRunManager.BOSS_ROUND)
+	var next_tier := Rules.compute_overtime_tier(combat_elapsed, par)
+	if next_tier != overtime_tier:
+		overtime_tier = next_tier
+		_apply_overtime(boss, kind, overtime_tier)
+
+
+func get_combat_timer_info() -> Dictionary:
+	var par := Rules.par_time_for(EndlessRunManager.BOSS_ROUND)
+	var next_threshold := par if overtime_tier == 0 else (par + float(overtime_tier) * Rules.OVERTIME_STEP_SEC)
+	return {
+		"active": not won,
+		"elapsed": combat_elapsed,
+		"par_time": par,
+		"overtime_tier": overtime_tier,
+		"next_step_in": maxf(next_threshold - combat_elapsed, 0.0),
+	}
+
+
+func set_combat_elapsed_for_test(t: float) -> void:
+	combat_elapsed = maxf(t, 0.0)
+	var par := Rules.par_time_for(EndlessRunManager.BOSS_ROUND)
+	overtime_tier = Rules.compute_overtime_tier(combat_elapsed, par)
+	if boss != null and is_instance_valid(boss):
+		_apply_overtime(boss, kind, overtime_tier)
+
+
+func apply_boss_overtime_for_test(b_node: Node, b_kind: StringName, tier: int) -> void:
+	_capture_boss_base(b_node, b_kind)
+	_apply_overtime(b_node, b_kind, tier)
 
 
 func _boss_title() -> String:
@@ -112,12 +158,8 @@ func _setup_elderroot() -> void:
 		var mhp := float(boss.get("max_hp")) * hp_mult
 		boss.set("max_hp", mhp)
 		boss.set("hp", mhp)
-		for key in ["claw_damage", "root_damage", "leap_damage", "root_touch_damage"]:
-			boss.set(key, maxi(roundi(float(boss.get(key)) * dmg_mult), 1))
-		var seeds: PackedInt32Array = boss.get("seed_damage")
-		for i in seeds.size():
-			seeds[i] = maxi(roundi(float(seeds[i]) * dmg_mult), 1)
-		boss.set("seed_damage", seeds)
+		_capture_boss_base(boss, &"elderroot")
+		_apply_overtime(boss, &"elderroot", overtime_tier)
 		boss_spawned.emit(boss)
 
 
@@ -147,9 +189,10 @@ func _setup_golem() -> void:
 	g.set("hp", mhp)
 	var base_dmg := int(g.get("damage"))
 	if base_dmg < 5:
-		base_dmg *= LEGACY_DAMAGE_SCALE
-	g.set("damage", maxi(roundi(float(base_dmg) * dmg_mult), 1))
+		g.set("damage", base_dmg * LEGACY_DAMAGE_SCALE)
 	boss = g
+	_capture_boss_base(boss, &"golem")
+	_apply_overtime(boss, &"golem", overtime_tier)
 	g.call("begin_combat")
 	var hud := scene_root.get_node_or_null("HUD/GameHud")
 	if hud != null:
@@ -178,11 +221,13 @@ func _setup_pharaoh() -> void:
 		boss.set("max_hp", float(boss.get("stage1_max_hp")))
 		boss.set("hp", float(boss.get("stage1_max_hp")))
 		var legacy := int(boss.get("s1_slam_damage")) < 5
-		for key in ["damage", "s1_slam_damage", "s1_wave_damage", "s1_pillar_damage", "s1_lunge_damage",
-				"s2_nova_damage", "s2_pillar_damage", "s2_barrage_damage"]:
-			var v := float(boss.get(key)) * (LEGACY_DAMAGE_SCALE if legacy else 1)
-			boss.set(key, maxi(roundi(v * dmg_mult), 1))
+		if legacy:
+			for key in ["damage", "s1_slam_damage", "s1_wave_damage", "s1_pillar_damage", "s1_lunge_damage",
+					"s2_nova_damage", "s2_pillar_damage", "s2_barrage_damage"]:
+				boss.set(key, int(boss.get(key)) * LEGACY_DAMAGE_SCALE)
 		boss.set("s2_supernova_instant_kill", false)
+		_capture_boss_base(boss, &"pharaoh")
+		_apply_overtime(boss, &"pharaoh", overtime_tier)
 		boss_spawned.emit(boss)
 	if boss_controller != null:
 		boss_controller.connect("boss_defeated", _on_boss_defeated)
@@ -227,7 +272,7 @@ func finish_boss() -> Dictionary:
 	var erm := UIFlow.manager()
 	if erm == null or int(erm.get("state")) != int(erm.RunState.BOSS_COMBAT):
 		return {}
-	var res: Dictionary = erm.call("complete_boss")
+	var res: Dictionary = erm.call("complete_boss", overtime_tier)
 	boss_won.emit(stage)
 	load("res://entities/endless/endless_vfx_helper.gd").sfx(&"boss_win")
 	get_tree().call_group("hud", "flash_message", "+%d Vàng thưởng Boss · +%d lãi · +%d EXP" % [
@@ -238,3 +283,65 @@ func finish_boss() -> Dictionary:
 		else:
 			erm.call("return_to_arena")
 	return res
+
+
+func _capture_boss_base(b_node: Node, b_kind: StringName) -> void:
+	if b_node == null or not is_instance_valid(b_node) or b_node.has_meta("endless_boss_base"):
+		return
+	var base := {"kind": String(b_kind), "dmgs": {}, "spds": {}, "recs": {}, "seeds": []}
+	var dmg_keys: Array[String] = []
+	var spd_keys: Array[String] = []
+	var rec_keys: Array[String] = []
+	match b_kind:
+		&"elderroot":
+			dmg_keys = ["claw_damage", "root_damage", "leap_damage", "root_touch_damage", "stomp_damage"]
+			spd_keys = ["move_speed"]
+			rec_keys = ["leap_recover", "leap_cooldown", "root_cooldown", "stomp_cooldown"]
+			var seeds = b_node.get("seed_damage")
+			if seeds != null:
+				for sv in seeds:
+					base.seeds.append(int(sv))
+		&"golem":
+			dmg_keys = ["damage"]
+			spd_keys = ["move_speed", "charge_speed"]
+			rec_keys = ["recover_time"]
+		&"pharaoh":
+			dmg_keys = ["damage", "s1_slam_damage", "s1_wave_damage", "s1_pillar_damage", "s1_lunge_damage",
+				"s2_nova_damage", "s2_pillar_damage", "s2_barrage_damage"]
+			spd_keys = ["s1_speed_p1", "s1_speed_p2", "s2_speed_p1", "s2_speed_p2"]
+			rec_keys = []
+	for k in dmg_keys:
+		if k in b_node:
+			base.dmgs[k] = float(b_node.get(k))
+	for k in spd_keys:
+		if k in b_node:
+			base.spds[k] = float(b_node.get(k))
+	for k in rec_keys:
+		if k in b_node:
+			base.recs[k] = float(b_node.get(k))
+	b_node.set_meta("endless_boss_base", base)
+
+
+func _apply_overtime(b_node: Node, b_kind: StringName, tier: int) -> void:
+	if b_node == null or not is_instance_valid(b_node):
+		return
+	if not b_node.has_meta("endless_boss_base"):
+		_capture_boss_base(b_node, b_kind)
+	var base: Dictionary = b_node.get_meta("endless_boss_base", {})
+	if base.is_empty():
+		return
+	var ot_dmg := Rules.overtime_dmg_mult(tier)
+	var ot_spd := Rules.overtime_speed_mult(tier)
+	var total_dmg_mult := dmg_mult * ot_dmg
+	for k in base.dmgs:
+		b_node.set(String(k), maxi(roundi(float(base.dmgs[k]) * total_dmg_mult), 1))
+	for k in base.spds:
+		b_node.set(String(k), float(base.spds[k]) * ot_spd)
+	for k in base.recs:
+		b_node.set(String(k), float(base.recs[k]) / ot_spd)
+	var seed_arr: Array = base.get("seeds", [])
+	if not seed_arr.is_empty() and "seed_damage" in b_node:
+		var seeds := PackedInt32Array()
+		for sv in seed_arr:
+			seeds.append(maxi(roundi(float(sv) * total_dmg_mult), 1))
+		b_node.set("seed_damage", seeds)

@@ -47,6 +47,8 @@ var gold_awarded: int = 0
 var max_alive_seen: int = 0
 var popups_spawned: int = 0
 var last_plan: Array[Dictionary] = []
+var combat_elapsed: float = 0.0
+var overtime_tier: int = 0
 
 var _queue: Array[Dictionary] = []
 var _pending: Array[Dictionary] = []
@@ -120,6 +122,8 @@ func start_wave(p_stage: int, p_round: int) -> void:
 	killed_total = 0
 	gold_awarded = 0
 	max_alive_seen = 0
+	combat_elapsed = 0.0
+	overtime_tier = 0
 	running = true
 	if not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
@@ -160,6 +164,14 @@ func queued_count() -> int:
 func _physics_process(delta: float) -> void:
 	if not running:
 		return
+	var tree := get_tree()
+	if tree == null or not tree.paused:
+		combat_elapsed += delta
+		var par := Rules.par_time_for(round_no)
+		var next_tier := Rules.compute_overtime_tier(combat_elapsed, par)
+		if next_tier != overtime_tier:
+			overtime_tier = next_tier
+			_refresh_overtime_on_alive()
 	_prune()
 	for i in range(_pending.size() - 1, -1, -1):
 		var p: Dictionary = _pending[i]
@@ -241,19 +253,72 @@ func _spawn(entry: Dictionary, pos: Vector3) -> Node:
 	return e
 
 
+func get_combat_timer_info() -> Dictionary:
+	var par := Rules.par_time_for(round_no)
+	var next_threshold := par if overtime_tier == 0 else (par + float(overtime_tier) * Rules.OVERTIME_STEP_SEC)
+	return {
+		"active": running,
+		"elapsed": combat_elapsed,
+		"par_time": par,
+		"overtime_tier": overtime_tier,
+		"next_step_in": maxf(next_threshold - combat_elapsed, 0.0),
+	}
+
+
+func set_combat_elapsed_for_test(t: float) -> void:
+	combat_elapsed = maxf(t, 0.0)
+	var new_tier := Rules.compute_overtime_tier(combat_elapsed, Rules.par_time_for(round_no))
+	if new_tier != overtime_tier:
+		overtime_tier = new_tier
+		_refresh_overtime_on_alive()
+
+
+func _refresh_overtime_on_alive() -> void:
+	_prune()
+	for e in _alive:
+		if is_instance_valid(e):
+			_apply_overtime_to_enemy(e)
+
+
 ## Nhân chỉ số theo Giai đoạn (sau _ready của quái – lúc đó thông số data/enemies/*.tres đã nạp).
 func _apply_scaling(e: Node, tier: int) -> void:
 	var base_hp := float(e.get("max_hp"))
 	var base_dmg := int(e.get("damage"))
 	var base_speed := float(e.get("move_speed"))
-	e.set_meta("endless_base", {"max_hp": base_hp, "damage": base_dmg, "move_speed": base_speed})
+	var base_rec := float(e.get("recover_time")) if "recover_time" in e else -1.0
+	var base_cd := float(e.get("attack_cooldown")) if "attack_cooldown" in e else -1.0
+	var base_scd := float(e.get("summon_cooldown")) if "summon_cooldown" in e else -1.0
+	e.set_meta("endless_base", {
+		"max_hp": base_hp,
+		"damage": base_dmg,
+		"move_speed": base_speed,
+		"recover_time": base_rec,
+		"attack_cooldown": base_cd,
+		"summon_cooldown": base_scd,
+		"windup_time": float(e.get("windup_time")) if "windup_time" in e else -1.0,
+	})
 	e.set_meta("endless_tier", tier)
 	e.set("max_hp", base_hp * _hp_mult)
 	e.set("hp", base_hp * _hp_mult)
-	e.set("damage", maxi(roundi(float(base_dmg) * _dmg_mult), 1))
-	e.set("move_speed", base_speed * _speed_mult)
+	_apply_overtime_to_enemy(e)
 	e.set("detect_radius", enemy_detect_radius)
 	e.set("leash_radius", enemy_leash_radius)
+
+
+func _apply_overtime_to_enemy(e: Node) -> void:
+	var base: Dictionary = e.get_meta("endless_base", {})
+	if base.is_empty():
+		return
+	var ot_dmg := Rules.overtime_dmg_mult(overtime_tier)
+	var ot_spd := Rules.overtime_speed_mult(overtime_tier)
+	e.set("damage", maxi(roundi(float(base.damage) * _dmg_mult * ot_dmg), 1))
+	e.set("move_speed", float(base.move_speed) * _speed_mult * ot_spd)
+	if float(base.get("recover_time", -1.0)) > 0.0 and "recover_time" in e:
+		e.set("recover_time", float(base.recover_time) / ot_spd)
+	if float(base.get("attack_cooldown", -1.0)) > 0.0 and "attack_cooldown" in e:
+		e.set("attack_cooldown", float(base.attack_cooldown) / ot_spd)
+	if float(base.get("summon_cooldown", -1.0)) > 0.0 and "summon_cooldown" in e:
+		e.set("summon_cooldown", float(base.summon_cooldown) / ot_spd)
 
 
 func _track(e: Node) -> void:
@@ -290,11 +355,12 @@ func _on_enemy_died(enemy: Node) -> void:
 	var tier := int(enemy.get_meta("endless_tier", 0)) if enemy.has_meta("endless_tier") else 0
 	var gold := Rules.enemy_gold(tier, stage)
 	gold_awarded += gold
-	var erm := _erm()
-	if erm != null and bool(erm.get("is_active")):
-		erm.call("add_gold", gold)
-	if gold_popups and enemy is Node3D:
-		_gold_popup((enemy as Node3D).global_position + Vector3.UP * 1.6, gold)
+	if gold > 0:
+		var erm := _erm()
+		if erm != null and bool(erm.get("is_active")):
+			erm.call("add_gold", gold)
+		if gold_popups and enemy is Node3D:
+			_gold_popup((enemy as Node3D).global_position + Vector3.UP * 1.6, gold)
 	enemy_killed.emit(enemy, gold)
 
 

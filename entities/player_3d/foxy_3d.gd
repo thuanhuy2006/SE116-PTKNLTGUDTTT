@@ -1450,9 +1450,11 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	if prev_weapon != weapon_name:
 		Sfx.play(&"weapon_switch", -2.0, 0.05)
 	if is_inside_tree() and combat_modifier == null:
-		var sm := get_tree().root.get_node_or_null("SaveManager")
-		if sm:
-			sm.call("set_value", "progress", "current_weapon", String(weapon_name))
+		var erm := get_tree().root.get_node_or_null("EndlessRunManager")
+		if erm == null or not bool(erm.get("is_active")):
+			var sm := get_tree().root.get_node_or_null("SaveManager")
+			if sm:
+				sm.call("set_value", "progress", "current_weapon", String(weapon_name))
 	_gun_e_tracking = false
 	_gun_e_elapsed = 0.0
 	is_reloading_gun = false
