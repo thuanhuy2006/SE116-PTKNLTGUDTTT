@@ -3,7 +3,7 @@ extends SceneTree
 ## Chụp ảnh kiểm tra 3 Ấn Ký ngoài trời (Ấn 1 + Mine1Gate, Ấn 2 sông dung nham, Ấn 3 + xưởng rèn đổ nát ForgeRuins)
 ## + Cổng Đại Lò Rèn (vách đóng / 1 đĩa sáng / mở) của Map Núi (CẦN renderer, không --headless):
 ##   godot --path . -s tools/capture_mountain_seal_sites.gd -- <thư mục ra> [caves]
-## Thêm đối số `caves` → chụp Lõi Nhiệt Đỉnh + nhánh Tây Mỏ Dung Nham trong mountain_caves.tscn.
+## Thêm đối số `caves` → chụp Lõi Nhiệt Đỉnh, nhánh Tây Mỏ Dung Nham, Lõi Cộng Hưởng, khe dung nham Xe Goòng trong mountain_caves.tscn.
 ## Mỗi khu đặt một Camera3D riêng ở `tâm + CAM_OFFSET` nhìn tâm – đúng góc camera game của Foxy3D (CameraPivot/Camera3D:
 ## lệch (0; 16,2; 12,9), chúc 50°, FOV 40) – Foxy đứng cạnh để so tỉ lệ, chờ vài khung rồi lưu PNG. Kèm ảnh `<khu>_top`
 ## nhìn gần thẳng từ trên xuống để đọc bố cục. Cổng Đại Lò Rèn chụp 3 trạng thái: vách đóng, 1 đĩa sáng
@@ -141,6 +141,12 @@ func _run_caves() -> void:
 	var wb := Vector3(141.5, core.y, -96.0)
 	await _shot("west_branch", wb, CAM_OFFSET, wb + Vector3(0.0, 0.0, 2.0))
 	await _shot("west_branch_top", wb, TOP_OFFSET * 1.3, wb + Vector3(0.0, 0.0, 2.0))
+	# Lõi Cộng Hưởng (Hang Pha Lê): rương giữa bệ đá + 2 trụ pha lê + Bệ Thu
+	var res := Vector3(36.0, 11.0, -78.0)
+	await _shot("resonance_core", res, CAM_OFFSET * 1.3, res + Vector3(-4.0, 0.0, 4.0))
+	# Khe dung nham cắt ray Xe Goòng (cầu bản lề chưa hạ)
+	var rail := Vector3(190.0, 3.0, -86.0)
+	await _shot("rail_lava_trench", rail, CAM_OFFSET * 1.3, rail + Vector3(5.0, 0.0, 2.0))
 
 
 ## Đặt camera ở `center + offset` nhìn `center`, Foxy đứng ở `foxy_at` (rơi xuống đất), chờ rồi lưu PNG.

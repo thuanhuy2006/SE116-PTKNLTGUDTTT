@@ -993,7 +993,8 @@ func _build_gameplay_and_decor() -> void:
 
 	var core_exit_gate := _rune_gate(c2, "CoreExitRuneGate", _p(48.5, -78.0), PI * 0.5, [core_recv], true)
 	core_exit_gate.scale = Vector3(0.85, 0.90, 0.85)
-	_chest(c2, "Chest_ResonanceCore", _p(44.0, -84.5), 40, true, "Kho Báu Lõi Núi", true, [core_recv], "Xoay 2 trụ pha lê bằng Búa dẫn tia sáng vào Bệ Thu!", "gold")
+	# Rương đặt giữa bệ đá phát sáng (tâm phòng, ngoài đường tia) – trước đây ở góc Đông Bắc sau trụ cổng ra, khó thấy
+	_chest(c2, "Chest_ResonanceCore", _p(35.0, -78.0, 0.10), 40, true, "Kho Báu Lõi Núi", true, [core_recv], "Xoay 2 trụ pha lê bằng Búa dẫn tia sáng vào Bệ Thu!", "gold")
 
 	# =================================================================
 	# HANG 3: HẦM MỎ DUNG NHAM LÕI ĐỈNH (x ~ +155, 6 khoang – chuỗi lửa lò rèn: Quạt truyền lửa nguồn → A → B)

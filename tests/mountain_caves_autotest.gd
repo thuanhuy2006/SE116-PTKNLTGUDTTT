@@ -720,6 +720,11 @@ func _run() -> void:
 	if cb_emit != null and cb_refl != null and cb_recv != null and exit_gate != null and core_chest != null:
 		check(not bool(cb_recv.get("is_on")) and not bool(exit_gate.get("is_open")) and bool(core_chest.get("is_locked")),
 			"t_core_beam: Receiver, CoreExitRuneGate & Chest_ResonanceCore start locked")
+		var core_dais := c2.get_node_or_null("ResonanceCore_Dais") as Node3D
+		check(core_dais != null and Vector2(core_chest.global_position.x - core_dais.global_position.x,
+			core_chest.global_position.z - core_dais.global_position.z).length() < 1.0
+			and core_chest.global_position.y >= core_dais.global_position.y,
+			"t_core_beam: Chest_ResonanceCore sits on top of the centre dais (easy to see)")
 		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 		for _i in 2:
 			cb_emit.on_tail_hit(foxy.global_position, false)
