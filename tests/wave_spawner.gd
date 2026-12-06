@@ -9,7 +9,7 @@ extends Node3D
 ## - Có 10 đợt quái (Wave 1 -> Wave 10), số lượng tăng dần mỗi đợt, tối đa 20 con ở đợt 10.
 ## - Phím tắt hỗ trợ test nhanh:
 ##   + Phím N: Chuyển ngay sang đợt tiếp theo
-##   + Phím R: Reset lại từ Đợt 1
+##   (Phím R dành cho Nộ / Ultimate – đã bỏ phím reset đợt quái)
 
 signal wave_started(wave_index: int, total_enemies: int)
 signal wave_cleared(wave_index: int)
@@ -50,7 +50,6 @@ var _waiting_next_wave: bool = false
 var _next_wave_timer: float = 0.0
 var _status_label: Label = null
 var _n_was_down: bool = false
-var _r_was_down: bool = false
 
 
 func _ready() -> void:
@@ -91,12 +90,6 @@ func _handle_debug_hotkeys() -> void:
 		var next_idx := (current_wave % TOTAL_WAVES) + 1
 		start_wave(next_idx)
 	_n_was_down = n_down
-
-	var r_down := Input.is_key_pressed(KEY_R)
-	if r_down and not _r_was_down:
-		is_spawner_active = true
-		start_wave(1)
-	_r_was_down = r_down
 
 
 func clear_all_enemies() -> void:
@@ -237,7 +230,7 @@ func _update_hud_text() -> void:
 		_status_label.text = "ĐỢT QUÁI: 10 / 10 (HOÀN THÀNH!)   |   Bấm R: Chơi lại từ Đợt 1   |   Bấm N: Chọn đợt"
 		return
 	if _waiting_next_wave:
-		_status_label.text = "ĐỢT %d / %d ĐÃ DIỆT XONG!   |   Đợt %d (%d quái) sau %.1fs...   (N: Qua đợt · R: Reset)" % [
+		_status_label.text = "ĐỢT %d / %d ĐÃ DIỆT XONG!   |   Đợt %d (%d quái) sau %.1fs...   (N: Qua đợt)" % [
 			current_wave,
 			TOTAL_WAVES,
 			current_wave + 1,
@@ -246,7 +239,7 @@ func _update_hud_text() -> void:
 		]
 		return
 	var cfg: Array = WAVE_CONFIGS[clampi(current_wave, 1, TOTAL_WAVES) - 1] if current_wave > 0 else [0, 0, 0]
-	_status_label.text = "ĐỢT QUÁI: %d / %d   |   Còn sống: %d / %d (Bọ Nhầy: %d · Thỏ Điên: %d · Golem Gai: %d)   |   N: Đợt kế · R: Reset" % [
+	_status_label.text = "ĐỢT QUÁI: %d / %d   |   Còn sống: %d / %d (Bọ Nhầy: %d · Thỏ Điên: %d · Golem Gai: %d)   |   N: Đợt kế" % [
 		current_wave,
 		TOTAL_WAVES,
 		active_mobs.size(),
