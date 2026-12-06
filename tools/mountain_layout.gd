@@ -30,7 +30,10 @@ const CITADEL_POS := Vector3(70.0, 75.0, -167.0)
 ## 3 Ấn Ký ngoài trời (toạ độ XZ; y dò địa hình bằng `MountainBuilder.p_at`). Vị trí khởi đầu – Task 11 xác nhận bằng ảnh.
 ## Ấn 1: Cổ thụ có hốc quay Tây Nam, dây leo che cọc A trong hốc. Dời từ (61, −94) về (63, −96,5): cọc C cũ
 ## rơi lên gờ sông dung nham (z −88,4, cao 55 m), rễ Tây của cây lấn đầu dốc lên bờ Parkour.
-const SEAL1_TREE := Vector2(63.0, -96.5)
+## Task 11 (ảnh kiểm tra): dời tiếp về (64, −99,5) – gờ sông dung nham phía Nam cao hơn thềm 4 m, cọc C cũ
+## (z −90,9) chỉ cách mặt gờ ~1,4 m nên bị gờ che trước camera (chúc 50°); giờ cọc C cách gờ ~4,4 m.
+## Rễ Tây vẫn cách tim dốc lên bờ Parkour như cũ (~0,6 m so với 0,7 m).
+const SEAL1_TREE := Vector2(64.0, -99.5)
 const SEAL1_TREE_YAW_DEG := -30.0
 ## Ấn 2: tro núi lửa vùi cọc A, trước cửa Mỏ Dung Nham.
 const SEAL2_CENTER := Vector2(-35.0, -118.0)
