@@ -851,7 +851,7 @@ func _build_gameplay_and_decor() -> void:
 	_set_nodepath_array(m1_elite, "reward_gates", [m1_gold])
 
 	# =================================================================
-	# HANG 2: HANG PHA LÊ & LÕI CỘNG HƯỞNG (x ~ 0, 7 khoang, Ấn Ký #2)
+	# HANG 2: HANG PHA LÊ & LÕI CỘNG HƯỞNG (x ~ 0, 7 khoang – câu đố tia pha lê: Búa xoay trụ dẫn tia vào Bệ Thu)
 	# =================================================================
 	var c2 := _group(gp, "Cave2_CrystalCore")
 	_prop(c2, "HangPhaLe_Timber_West", CAVE_TIMBER_FRAME_SCENE, _p(-28.0, -52.0), 90.0)
@@ -952,7 +952,7 @@ func _build_gameplay_and_decor() -> void:
 	_chest(c2, "Chest_Secret03", _p(-63.0, -84.0), 35, true, "Kho Báu Hốc Pha Lê", true, [s3_seal], "Dùng Kiếm chém đứt trụ bùa để mở khóa!", "silver")
 	_seed(c2, "Seed_Secret03", _p(-65.0, -84.0))
 
-	# Nhánh Đông -> Bệ Nâng Bánh Răng -> Phòng Lõi Cộng Hưởng (y=11m, Ấn Ký #2)
+	# Nhánh Đông -> Bệ Nâng Bánh Răng -> Phòng Lõi Cộng Hưởng (y=11m, tia pha lê → cổng ra + rương)
 	var c2_lift := _forge_lift(c2, "Crystal_ForgeLift", Vector3(24.5, 2.70, -66.5), 0.0, 7.88, [crystal_rec], false, "Bệ Nâng Pha Lê đang khóa – giải câu đố 3 trụ pha lê trước!")
 	c2_lift.set("announce_camera", false)
 	_prop(c2, "ResonanceCore_Dais", CAVE_DAIS_SCENE, Vector3(35.0, 11.0, -78.0), 0.0, Vector3(1.5, 1.0, 1.5))
@@ -993,7 +993,7 @@ func _build_gameplay_and_decor() -> void:
 	_chest(c2, "Chest_ResonanceCore", _p(44.0, -84.5), 40, true, "Kho Báu Lõi Núi", true, [core_recv], "Xoay 2 trụ pha lê bằng Búa dẫn tia sáng vào Bệ Thu!", "gold")
 
 	# =================================================================
-	# HANG 3: HẦM MỎ DUNG NHAM LÕI ĐỈNH (x ~ +155, 6 khoang, Ấn Ký #3)
+	# HANG 3: HẦM MỎ DUNG NHAM LÕI ĐỈNH (x ~ +155, 6 khoang – chuỗi lửa lò rèn: Quạt truyền lửa nguồn → A → B)
 	# =================================================================
 	var c3 := _group(gp, "Cave3_MagmaMine")
 	_prop(c3, "MagmaCave_Brazier_W", DESERT_BRAZIER_SCENE, _p(152.6, -31.5), 0.0)
@@ -1017,7 +1017,7 @@ func _build_gameplay_and_decor() -> void:
 	_amber(c3, "Amber_MagmaCave_1", _p(161.5, -60.5), 10)
 	_amber(c3, "Amber_MagmaCave_2", _p(159.0, -72.0), 10)
 	_hint_stone(c3, "Hint_MagmaHub", _p(159.5, -63.0),
-		"Mỏ Dung Nham Lõi Đỉnh: Tiến sang Đông hạ cầu bản lề sang bờ Tây phá đá nứt chặn ray, rồi phóng Xe Goòng mở Bệ Nâng lên Lõi Đỉnh (Ấn Ký #3). Bắn hạ Bia Súng qua khe dung nham phía Bắc-Tây để mở phòng Tinh Anh!")
+		"Mỏ Dung Nham Lõi Đỉnh: Tiến sang Đông hạ cầu bản lề sang bờ Tây phá đá nứt chặn ray, rồi phóng Xe Goòng mở Bệ Nâng lên Lõi Đỉnh – dùng Quạt truyền lửa lò rèn theo thứ tự để mở lối ra. Bắn hạ Bia Súng qua khe dung nham phía Bắc-Tây để mở phòng Tinh Anh!")
 
 	# Nhánh Đông (Bắt buộc): Arena_Magma_Main + Cầu Bản Lề vượt dung nham (z=-84.5) + Đá Nứt chặn ray + Xe Goòng (z=-92.5)
 	var m3_main := _arena(c3, "Arena_Magma_Main", _p(190.0, -66.0), 9.2, "Lò Đúc Nham Thạch Đông")

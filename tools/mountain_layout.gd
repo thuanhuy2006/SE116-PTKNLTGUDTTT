@@ -4,8 +4,8 @@ extends RefCounted
 ## Bố cục Map 4 v6 — Dãy Núi Leo Tầng Mở Rộng (260m x 368m, y = 3m -> 75m, đỉnh 102m):
 ## - Khung 260m x 368m (`OX=-130, OZ=-184, FW=521, FD=737`).
 ## - Tầng 1 thêm tuyến khai đá & Arena01B_MineApproach trước cửa Mỏ 1.
-## - Tầng 3 thêm lối vòng 1 chiều từ Xưởng Đá (Ấn Ký #1) qua `Bridge_QuarryToCrystal` sang Sân Hang Pha Lê.
-## - Tầng 5 thêm chặng parkour `BasaltSteppingStone` qua Sông Dung Nham Thượng + Cột Đá Đổ tắt.
+## - Tầng 3: Xưởng Đá Bàn Lề là bãi đánh quái (đã bỏ lối vòng / `Bridge_QuarryToCrystal` sang Sân Hang Pha Lê).
+## - Tầng 5: trụ bazan qua Sông Dung Nham Thượng – chỉ trồi lên khi Ấn 1 khóa (dẫn tới Ấn 2).
 ## - 3 Ấn Ký ngoài trời: Ấn 1 hốc Cổ thụ (Tầng 5 Đông, trụ bazan trồi), Ấn 2 trước Mỏ Dung Nham (mở cửa mỏ),
 ##   Ấn 3 Tiền Sảnh Đỉnh cạnh Đài Phong Ấn; đủ 3 ấn mở Cổng Đại Lò Rèn trên Nền Đại Lò Rèn.
 ## Công thức độ cao mặt đất: y = 2h + 1.0.

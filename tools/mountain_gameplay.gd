@@ -3,8 +3,8 @@ extends RefCounted
 
 ## Lắp ghép toàn bộ gameplay NGOÀI TRỜI cho Map 4 v6 (`mountain_region.tscn`):
 ## - Tầng 1 thêm tuyến khai đá + `Arena01B_MineApproach` + `Mine1ApproachBoulder` trước cửa Mỏ 1.
-## - Tầng 3 thêm lối vòng `Tier3ShortcutGate` (Ấn Ký #1) dẫn qua `Bridge_QuarryToCrystal` sang Sân Hang Pha Lê.
-## - Tầng 5 chặng Parkour `BasaltSteppingStone` qua Sông Dung Nham Thượng + `MountainTopplePillar_LavaShortcut` làm cầu tắt.
+## - Tầng 3: Xưởng Đá Bàn Lề (`Arena03_ForgeQuarry`) – bãi đánh quái + rương, không còn lối vòng / cầu tắt sang Hang Pha Lê.
+## - Tầng 5: trụ bazan `SteppingStones` (`MountainRisingStones`) chìm dưới Sông Dung Nham Thượng, trồi lên khi Ấn 1 khóa.
 ## - 3 Ấn Ký ngoài trời (`_build_seals`): mỗi bệ 3 Cọc Cộng Hưởng (1 cọc bị vật che: dây leo – Kiếm, tro – Quạt,
 ##   chuông xích – Súng), `SealDirector` thắp Đài Phong Ấn và mở trụ bazan / cửa Mỏ Dung Nham / Cổng Đại Lò Rèn.
 
