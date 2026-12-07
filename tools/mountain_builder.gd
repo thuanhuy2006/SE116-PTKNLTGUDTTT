@@ -1056,46 +1056,115 @@ func _build_mountain_relief() -> void:
 
 ## Cắt thấp vách phía nam các vùng `L.SOUTH_CUTS` theo góc nhìn camera: sát mép bãi là gờ đá 1,25 m, ra xa thì dốc lên
 ## song song tia nhìn, thấp hơn tia 5 m. Hai bên rộng ra 6 m rồi mới cao dần → vách bên không che góc khung hình.
+## Không cắt chỗ đi được (kể cả của tầng khác); bờ nước / dung nham giữ cao hơn mặt chất lỏng.
 func _cut_south_cliffs() -> void:
 	const RIM := 1.25
 	const SLOPE := 16.2 / 12.9
 	const CLEAR := 5.0
 	const SIDE := 6.0
 	const SIDE_SLOPE := 1.5
-	const ARCH_H := 6.2     # mô đất ôm vòm cửa hang (`_cliff_lock`) chỉ hạ tới đỉnh vòm
+	const ARCH_H := 6.2     # mô đất ôm vòm cửa hang chỉ hạ tới đỉnh vòm
 	_fy_uncut = _fy.duplicate()
 	_south_cut.resize(_fw * _fd)
 	_south_cut.fill(0)
+	var walk := _walkable_cells()
+	var arch := _arch_mound_cells()
+	var max_dj := ceili(24.0 / L.FS)
+	var max_di := ceili(20.0 / L.FS)
 	for c: Array in L.SOUTH_CUTS:
-		var walk := _walkable_in(c)
-		var max_dj := ceili(24.0 / L.FS)
-		var max_di := ceili(20.0 / L.FS)
-		for k: int in walk:
-			if walk.has(k + _fw):
+		for j in range(maxi(0, ceili((c[1] - L.OZ) / L.FS)), mini(_fd - 1, floori((c[3] + 6.0 - L.OZ) / L.FS)) + 1):     # +6 m: dải cỏ đi được ngoài mép bãi
+			for i in range(maxi(0, ceili((c[0] - L.OX) / L.FS)), mini(_fw - 1, floori((c[2] - L.OX) / L.FS)) + 1):
+				var k := j * _fw + i
+				var y := _fy_uncut[k]
+				if not walk.has(k) or walk.has(k + _fw) or y < c[4] or y > c[5]:
+					continue
+				for dj in range(1, max_dj + 1):
+					if j + dj >= _fd:
+						break
+					var rise := maxf(RIM, SLOPE * dj * L.FS - CLEAR)
+					for di in range(-max_di, max_di + 1):
+						if i + di < 0 or i + di >= _fw:
+							continue
+						var nk := (j + dj) * _fw + i + di
+						var y_max := y + rise + SIDE_SLOPE * maxf(absf(di) * L.FS - SIDE, 0.0)
+						if y_max >= _fy[nk] or _fk[nk] != K_TREE or walk.has(nk):
+							continue
+						if arch.has(nk):
+							y_max = maxf(y_max, float(arch[nk]) + ARCH_H)
+						if y_max < _fy[nk]:
+							_fy[nk] = y_max
+							_south_cut[nk] = 1
+	# Làm mịn mặt sườn vừa cắt (chỉ lấy trung bình giữa các ô bị cắt → gờ đá giữ nguyên chiều cao)
+	for _pass in 5:
+		var src := _fy.duplicate()
+		for k in _south_cut.size():
+			if _south_cut[k] == 0 or arch.has(k):
 				continue
-			var i := k % _fw
-			var j := k / _fw
-			for dj in range(1, max_dj + 1):
-				if j + dj >= _fd:
-					break
-				var rise := maxf(RIM, SLOPE * dj * L.FS - CLEAR)
-				for di in range(-max_di, max_di + 1):
-					if i + di < 0 or i + di >= _fw:
-						continue
-					var nk := (j + dj) * _fw + i + di
-					if _fk[nk] != K_TREE or walk.has(nk):
-						continue
-					var y_max := _fy_uncut[k] + rise + SIDE_SLOPE * maxf(absf(di) * L.FS - SIDE, 0.0)
-					if _cliff_lock[nk] == 1:
-						y_max = maxf(y_max, _fy_uncut[k] + ARCH_H)
-					if y_max < _fy[nk]:
-						_fy[nk] = y_max
-						_south_cut[nk] = 1
-		_mark_south_rim(walk)
+			var sum := src[k]
+			var n := 1
+			for o: int in [-1, 1, -_fw, _fw, -_fw - 1, -_fw + 1, _fw - 1, _fw + 1]:
+				if k + o >= 0 and k + o < src.size() and _south_cut[k + o] != 0 and not arch.has(k + o):
+					sum += src[k + o]
+					n += 1
+			_fy[k] = minf(sum / n, _fy_uncut[k])
+	for r: Array in L.SOUTH_KEEPS:
+		for j in range(ceili((r[1] - L.OZ) / L.FS), floori((r[3] - L.OZ) / L.FS) + 1):
+			for i in range(ceili((r[0] - L.OX) / L.FS), floori((r[2] - L.OX) / L.FS) + 1):
+				var k := j * _fw + i
+				if _south_cut[k] != 0:
+					_fy[k] = maxf(_fy[k], minf(r[4], _fy_uncut[k]))
+	_keep_liquid_banks()
+	_mark_south_rim(walk)
 
 
-## Đánh dấu ô đặt tường gờ (2): loang từ chỗ đi được theo tầm nhảy (lên tối đa 3,6 m một lần) – ô bị cắt nào Foxy bước / nhảy
-## tới đầu tiên thì thành tường. Nhờ vậy dải mép hẹp không bị cắt (đầu bãi, sát miệng hố) cũng không hở.
+## Ô bị cắt trong 3,5 m quanh nước / dung nham: không thấp hơn mặt chất lỏng
+func _keep_liquid_banks() -> void:
+	var r := ceili(3.5 / L.FS)
+	for k in _south_cut.size():
+		if _south_cut[k] == 0:
+			continue
+		var i := k % _fw
+		var j := k / _fw
+		var bank := -INF
+		for dj in range(maxi(-r, -j), mini(r, _fd - 1 - j) + 1):
+			for di in range(maxi(-r, -i), mini(r, _fw - 1 - i) + 1):
+				var nk := k + dj * _fw + di
+				if _fk[nk] == K_WATER or _fk[nk] == K_LAVA:
+					bank = maxf(bank, _y(_fb[nk]) + 0.4)
+		if bank > _fy[k]:
+			_fy[k] = minf(bank, _fy_uncut[k])
+			if _fy[k] >= _fy_uncut[k]:
+				_south_cut[k] = 0
+
+
+## Ô → độ cao sân trước vòm, cho phần núi ngay sau / hai bên vòm cửa hang (vòm rộng 8,7 m, sâu 3 m).
+## Cửa hang quay đông / tây: vai núi phía nam (cạnh cột vòm) không giữ – cắt thấp để không che người đứng trước cửa.
+func _arch_mound_cells() -> Dictionary:
+	var out := {}
+	for cp: Array in L.EXTERIOR_CAVE_PORTALS:
+		var at := Vector2(cp[1], cp[2])
+		var yaw := deg_to_rad(float(cp[3]))
+		var fwd := Vector2(sin(yaw), cos(yaw))
+		var perp := Vector2(fwd.y, -fwd.x)
+		var sideways := absf(fwd.x) > 0.5
+		var half := 4.6 if sideways else 5.8
+		var ci := roundi((at.x - L.OX) / L.FS)
+		var cj := roundi((at.y - L.OZ) / L.FS)
+		var y := _fy_uncut[cj * _fw + ci]
+		for j in range(cj - 16, cj + 17):
+			for i in range(ci - 16, ci + 17):
+				if i < 0 or j < 0 or i >= _fw or j >= _fd:
+					continue
+				var rel := Vector2(_fx(i), _fz(j)) - at
+				if sideways and rel.y > 2.9 and rel.dot(fwd) > -1.8:
+					continue
+				if rel.dot(fwd) >= -6.2 and rel.dot(fwd) <= 2.0 and absf(rel.dot(perp)) <= half:
+					out[j * _fw + i] = y
+	return out
+
+
+## Đánh dấu ô đặt tường gờ (2): loang từ MỌI chỗ đi được của map theo tầm nhảy (lên tối đa 3,6 m một lần) – ô bị cắt nào Foxy
+## bước / nhảy tới đầu tiên thì thành tường. Nhờ vậy vách cắt không mở lối tắt mới từ phía nào, dải mép hẹp cũng không hở.
 func _mark_south_rim(walk: Dictionary) -> void:
 	var from_y := {}     # ô → độ cao chỗ đứng gần nhất để tính tầm nhảy
 	var dist := {}
@@ -1109,7 +1178,7 @@ func _mark_south_rim(walk: Dictionary) -> void:
 		head += 1
 		for o: int in [-1, 1, -_fw, _fw, -_fw - 1, -_fw + 1, _fw - 1, _fw + 1]:
 			var nk := k + o
-			if from_y.has(nk) or _fy[nk] - from_y[k] >= 3.6:
+			if nk < 0 or nk >= _fy.size() or from_y.has(nk) or _fy[nk] - from_y[k] >= 3.6:
 				continue
 			if _south_cut[nk] != 0:
 				_south_cut[nk] = 2
@@ -1119,34 +1188,24 @@ func _mark_south_rim(walk: Dictionary) -> void:
 				queue.append(nk)
 
 
-## Các ô Foxy đi tới được trong vùng [x0, z0, x1, z1, y0, y1]: loang từ nền đi được qua cả sườn cỏ thoải (dốc ≤ 50°)
-func _walkable_in(c: Array) -> Dictionary:
-	var out := {}
+## Mọi ô Foxy đi bộ tới được: nền + bậc thang, loang tiếp qua sườn cỏ thoải (dốc ≤ 50°, lệch nền gốc ≤ 3 m)
+func _walkable_cells() -> Dictionary:
+	var out := {}     # ô → độ cao nền gốc
 	var queue := PackedInt32Array()
-	var i0 := maxi(1, ceili((c[0] - L.OX) / L.FS))
-	var i1 := mini(_fw - 2, floori((c[2] - L.OX) / L.FS))
-	var j0 := maxi(1, ceili((c[1] - L.OZ) / L.FS))
-	var j1 := mini(_fd - 2, floori((c[3] - L.OZ) / L.FS))
-	for j in range(j0, j1 + 1):
-		for i in range(i0, i1 + 1):
-			var k := j * _fw + i
-			if (_fk[k] == K_GROUND or _fk[k] == K_STAIR) and _fy[k] >= c[4] and _fy[k] <= c[5]:
-				out[k] = true
-				queue.append(k)
-	# Loang lấn ra ngoài vùng 8 m: dải đất đi được vắt qua mép vùng vẫn được tính (không hở tường gờ)
-	var pad := ceili(8.0 / L.FS)
+	for k in _fk.size():
+		if _fk[k] == K_GROUND or _fk[k] == K_STAIR:
+			out[k] = _fy[k]
+			queue.append(k)
 	var head := 0
 	while head < queue.size():
 		var k := queue[head]
 		head += 1
 		for o: int in [-1, 1, -_fw, _fw]:
 			var nk := k + o
-			var ni := nk % _fw
-			var nj := nk / _fw
-			if out.has(nk) or ni < i0 - pad or ni > i1 + pad or nj < j0 - pad or nj > j1 + pad:
+			if nk < 0 or nk >= _fk.size() or out.has(nk) or _fk[nk] != K_TREE:
 				continue
-			if _fk[nk] == K_TREE and _fy[nk] >= c[4] and _fy[nk] <= c[5] and absf(_fy[nk] - _fy[k]) <= 0.6:
-				out[nk] = true
+			if absf(_fy[nk] - _fy[k]) <= 0.6 and absf(_fy[nk] - float(out[k])) <= 3.0:
+				out[nk] = out[k]
 				queue.append(nk)
 	return out
 
@@ -2341,7 +2400,7 @@ func _build_south_cut_walls() -> void:
 			while i + 1 < _fw and _south_cut[j * _fw + i + 1] == 2:
 				i += 1
 				y_top = maxf(y_top, _fy[j * _fw + i])
-			_add_wall_box(body, "SouthRim_%03d" % body.get_child_count(), Vector3((_fx(i0) + _fx(i)) * 0.5, y_top + 2.5, _fz(j)), Vector3(_fx(i) - _fx(i0) + 0.9, 9.0, 0.9))
+			_add_wall_box(body, "SouthRim_%03d" % body.get_child_count(), Vector3((_fx(i0) + _fx(i)) * 0.5, y_top + 6.0, _fz(j)), Vector3(_fx(i) - _fx(i0) + 0.2, 16.0, 0.7))     # sát gờ đá, không lấn vào lối hẹp (cổng Mỏ 1); khe chéo ≤ 0,3 m
 			i += 1
 
 

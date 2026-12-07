@@ -557,9 +557,14 @@ func _run() -> void:
 			check(low_y > drop.y - 4.0, "Mist pit at %s catches Foxy after a short fall (fell %.1f m)" % [str(drop), drop.y - low_y])
 			check(near_cp < 1.5 and foxy.is_on_floor() and min_hp == 100,
 				"Falling into the dry gorge at %s returns Foxy to a checkpoint without HP loss (pos=%s, hp=%d)" % [str(drop), str(foxy.global_position), min_hp])
-		# Vách nam Tầng 3 đã cắt thấp: camera ở trên mặt đất ≥ 2 m, không gì che Foxy, và gờ đá có tường chặn (không nhảy ra sườn núi)
+		# Vách nam đã cắt thấp (SOUTH_CUTS): camera ở trên mặt đất ≥ 2 m, không gì che Foxy, và gờ đá có tường chặn (không nhảy ra sườn núi)
 		var terr: Node3D = scene.get_node("Terrain")
-		for stand: Vector3 in [Vector3(-12.0, 29.1, 5.0), Vector3(-30.0, 29.4, 10.5), Vector3(-1.0, 29.1, 2.0), Vector3(31.0, 31.3, 8.0), Vector3(43.0, 31.9, 13.0), Vector3(50.0, 31.2, 8.0), Vector3(84.0, 31.2, 9.0)]:
+		for stand: Vector3 in [Vector3(-12.0, 29.1, 5.0), Vector3(-30.0, 29.4, 10.5), Vector3(-1.0, 29.1, 2.0), Vector3(31.0, 31.3, 8.0), Vector3(43.0, 31.9, 13.0), Vector3(50.0, 31.2, 8.0), Vector3(84.0, 31.2, 9.0),
+				# Các tầng khác (y = 0: lấy theo mặt đất): Thiên Thạch, cuối khe cột đổ, Chân Núi, sân Mỏ 1, sân Vách Giữa, bờ đông sông dung nham, dốc Mỏ Dung Nham, Tiền Sảnh
+				Vector3(13.0, 0.0, -103.0), Vector3(-60.0, 0.0, 72.0), Vector3(-32.0, 0.0, 121.0), Vector3(29.0, 0.0, 62.0), Vector3(18.0, 0.0, 62.0),
+				Vector3(79.0, 0.0, -70.0), Vector3(44.0, 0.0, -106.0), Vector3(-10.0, 0.0, -112.0), Vector3(-6.0, 0.0, -140.0)]:
+			if stand.y == 0.0:
+				stand.y = float(terr.call("height_at", stand.x, stand.z)) + 0.15
 			foxy.velocity = Vector3.ZERO
 			foxy.global_position = stand
 			await frames(20)
@@ -574,7 +579,7 @@ func _run() -> void:
 			# Tầm nhảy tối đa: nhấc lên 3 m rồi đẩy thẳng về Nam 12 m – phải bị chặn trong khu đi được
 			foxy.global_position += Vector3(0.0, 3.0, 0.0)
 			var hit := foxy.move_and_collide(Vector3(0.0, 0.0, 12.0), true)
-			check(hit != null and (hit.get_collider() as Node).name == "SouthCutBoundary", "South rim blocks jumping onto the mountain side at %s (hit %s)" % [str(stand), str((hit.get_collider() as Node).name) if hit else "-"])
+			check(hit != null and str((hit.get_collider() as Node).name) in ["SouthCutBoundary", "TerrainBody"], "South rim blocks jumping onto the mountain side at %s (hit %s)" % [str(stand), str((hit.get_collider() as Node).name) if hit else "-"])
 		arenas.process_mode = Node.PROCESS_MODE_INHERIT
 
 	print("\n=== TỔNG KẾT MOUNTAIN REGION: %d PASS / %d FAIL ===" % [passes, failures.size()])

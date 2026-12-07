@@ -239,6 +239,25 @@ const MIST_FALL := 2.5
 const SOUTH_CUTS := [
 	# Tầng 3: Cao Nguyên Giữa, Xưởng Đá Bàn Lề, hai bờ sông dung nham
 	[-34.0, -12.0, 110.0, 16.5, 28.0, 34.0],
+	# Tầng 0–1: sân Hầm Thợ Rèn (Secret01), khúc cua dốc Chân Núi, cuối khe cột đổ, thềm Hang Thác, sân cửa Mỏ 1
+	[26.0, 144.0, 42.0, 156.0, 4.5, 6.0],
+	[-44.0, 106.0, -14.0, 130.0, 5.0, 10.0],
+	[-70.0, 60.0, -60.0, 78.0, 6.0, 8.5],
+	[-56.0, 52.0, -34.0, 62.5, 12.5, 14.0],
+	[14.0, 52.0, 34.0, 66.0, 14.4, 15.6],
+	# Tầng 3: sân Hang Vách Giữa
+	[-52.0, -20.0, -36.0, -8.0, 30.0, 32.0],
+	# Tầng 5: Cánh Đồng Thiên Thạch + dốc lên Mỏ Dung Nham, bờ đông sông dung nham
+	[-34.0, -126.0, 28.0, -100.0, 54.0, 60.0],
+	[42.0, -126.0, 104.0, -58.0, 50.0, 56.5],
+	# Tầng 7: Tiền Sảnh Đỉnh
+	[-16.0, -152.0, 10.0, -132.0, 68.5, 70.0],
+]
+
+## Dải đá chắn lối phải giữ cao khi cắt vách nam (không nhảy / đi vòng qua cổng, tảng đá): [x0, z0, x1, z1, độ cao tối thiểu]
+const SOUTH_KEEPS: Array = [
+	[0.0, 68.0, 62.0, 71.0, 19.3],       # hai bên cổng Mỏ 1 (`Mine1Gate`)
+	[34.5, 152.5, 37.5, 160.0, 9.8],     # phía nam tảng đá nứt Secret01
 ]
 
 ## Đường đi phẳng ngoài trời & thềm trước cửa hang
