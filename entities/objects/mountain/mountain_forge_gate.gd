@@ -27,7 +27,8 @@ const DOOR_ANGLE := deg_to_rad(92.0)
 const DOOR_TIME := 1.6
 const HINT_COOLDOWN_MSEC := 3000
 
-@export_file("*.tscn") var next_scene := "res://levels/forest/forest_boss.tscn"
+## Màn boss sau cổng: cửa mở rồi, Foxy đi vào sảnh một đoạn ngắn (vùng `Goal`) là chuyển cảnh (như cổng boss Sa mạc)
+@export_file("*.tscn") var next_scene := "res://levels/mountain/mountain_boss.tscn"
 @export var locked_hint := "Cổng Đại Lò Rèn còn phong ấn – thắp đủ 3 Ấn Ký!"
 ## Vị trí chân giữa vách phong ấn (khung toạ độ `GATE`): lọt giữa 2 trụ cửa, trước cánh cửa (bản lề z -0,75),
 ## mặt trước ở z 0,75 – lùi sau mặt trụ 0,35 m.
@@ -52,11 +53,9 @@ func _ready() -> void:
 	_lava_mat = _own_material("Model/LavaGlow", LAVA_COLOR, LAVA_ENERGY, LAVA_ALBEDO)
 	if _lava_mat != null:
 		_lava_base = _lava_mat.emission_energy_multiplier
-	var goal := get_node_or_null("Goal") as LevelGoal
+	var goal := get_node_or_null("Goal") as Area3D
 	if goal != null:
-		goal.next_scene = next_scene
-		# Foxy nằm ở physics layer 1 (mặc định CharacterBody3D) → quét thêm layer 1.
-		goal.set_collision_mask_value(1, true)
+		goal.set("target_scene_path", next_scene)
 	var area := get_node_or_null("LockedArea") as Area3D
 	if area != null:
 		area.body_entered.connect(_on_locked_entered)
@@ -146,9 +145,9 @@ func _finish_open() -> void:
 		l.rotation.y = -DOOR_ANGLE
 	if r != null:
 		r.rotation.y = DOOR_ANGLE
-	var goal := get_node_or_null("Goal") as LevelGoal
+	var goal := get_node_or_null("Goal") as Area3D
 	if goal != null:
-		goal.activate()
+		goal.call("activate")
 
 
 ## Tạo vách phong ấn phủ kín khẩu độ 2 cánh cửa: rộng + 0,6 m, cao tới đỉnh cửa + 0,4 m (tính từ chân cổng).

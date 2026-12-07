@@ -587,6 +587,7 @@ func _group_gate() -> void:
 	root.add_child(h)
 	await frames(2)
 	h.reveal(true)
+	await frames(2)
 	check(h.is_open and (h.get_node("Goal") as Area3D).monitoring and absf(rad_to_deg((h.get_node("Model/DoorRight") as Node3D).rotation.y)) >= 90.0, "t_gate_instant: reveal(true) mở ngay")
 	var hs := _slab(h)
 	check(bool(hs.get("is_sunk")) and not _slab_collision_on(hs) and _slab_top(hs) <= h.gate_transform().origin.y + 0.05, "t_slab_instant: reveal(true) → vách chìm ngay")

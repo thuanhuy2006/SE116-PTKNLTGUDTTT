@@ -610,12 +610,18 @@ func _bake_caldera_forge_citadel() -> void:
 		root.add_child(light)
 		light.owner = root
 
-	var goal := LevelGoal.new()
+	# Lối sang màn boss: vùng vô hình trong sảnh, cách mặt cửa ~4 m (cùng cơ chế cổng boss Sa mạc, một chiều)
+	var goal := Area3D.new()
 	goal.name = "Goal"
-	goal.start_active = false
-	goal.next_scene = "res://levels/forest/forest_boss.tscn"
+	goal.set_script(load("res://components/pyramid_boss_portal.gd"))   # nạp lúc chạy: script này cần autoload
+	goal.set("start_active", false)
+	goal.set("target_scene_path", "res://levels/mountain/mountain_boss.tscn")
+	goal.set("target_portal", "SpawnPoint")
+	goal.set("transition_message", "Tiến vào Đại Lò Rèn...")
+	goal.set("one_way", true)
+	goal.collision_layer = 0
 	goal.collision_mask = 3
-	goal.transform = S_FORGE_GATE.GATE * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.0, -3.0))
+	goal.transform = S_FORGE_GATE.GATE * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.0, -5.0))
 	root.add_child(goal)
 	goal.owner = root
 	_add_box_col(goal, "CollisionShape3D", Vector3.ZERO, Vector3(6.0, 6.0, 2.0), root)

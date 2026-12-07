@@ -107,6 +107,8 @@ func _run() -> void:
 		old_player.set_physics_process(true)
 	var tree := get_tree()
 	tree.root.remove_child(_from)
+	if _one_way:
+		clear_kept()   # không quay lại được nữa → bỏ cả các màn phụ đang giữ (hang động của map Núi)
 	if _one_way or _restart:
 		_chain.erase(_from.get_instance_id())
 		_from.queue_free()
