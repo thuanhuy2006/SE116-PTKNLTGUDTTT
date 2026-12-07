@@ -12,6 +12,9 @@ extends Foxy3DState
 ##    gây thêm 1 lần bùng nổ sát thương lớn + cảnh nổ.
 ## 5. Tàu dừng trên mặt đất, Foxy nhảy xuống rời tàu, tàu tan biến, quái còn sống được trả lại
 ##    di chuyển và người chơi điều khiển lại Foxy.
+## Cầm Quạt: chiếu `Cut_Scene_Fan.ogv` rồi biến thành Rồng Gió do người chơi điều khiển (`FanWindDragonUlt`).
+## Cầm Súng: chiếu `Cut_Scene_Gun.ogv` (dừng map) rồi mới vào chiêu 4 phân thân + Siêu Kameha.
+## Cầm Búa: chiếu `Cut_Scene_Hammer.ogv` rồi Foxy vào trạng thái Thần Lôi 5 s (`Foxy3D.start_thunder_awaken`).
 
 enum Phase {
 	CUTSCENE,
@@ -32,11 +35,15 @@ const CANNON_NODE_NAMES: Array[String] = [
 
 @export_group("Assets")
 @export var cutscene_stream: VideoStream = preload("res://assets/cuscene/Cuscene_Sword.ogv")
+@export var fan_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Fan.ogv")
+@export var gun_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Gun.ogv")
+@export var hammer_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Hammer.ogv")
 @export var pirate_ship_scene: PackedScene = preload("res://assets/models/private_ship/tz_pirate_ship.glb")
 
 const EXPLOSION_FIREBALL_SHADER := preload("res://assets/shaders/explosion_fireball.gdshader")
 const ULTIMATE_AOE_DOME_SHADER := preload("res://assets/shaders/ultimate_aoe_dome.gdshader")
 const SWORD_STORM_CIRCLE_SHADER := preload("res://assets/shaders/sword_storm_circle.gdshader")
+const FAN_WIND_DRAGON_SCRIPT := preload("res://entities/player_3d/fan_wind_dragon_ult.gd")
 const KI_AURA_SHADER := preload("res://assets/shaders/ki_aura.gdshader")
 const FOXY_CLONE_MODEL_SCENE: PackedScene = preload("res://assets/models/foxy/Foxy.glb")
 
@@ -109,6 +116,11 @@ var _video_player: VideoStreamPlayer = null
 var _cutscene_finished_flag: bool = false
 var _cutscene_max_time: float = 9.5
 var _paused_tree: bool = false
+## Cutscene chiếu trước chiêu Súng / Búa: 0 = không, 1 = Súng, 2 = Búa
+enum PreCutscene { NONE, GUN, HAMMER, FAN }
+var _pre_kind: PreCutscene = PreCutscene.NONE
+## Tuyệt kỹ Quạt: node Rồng Gió đang chạy
+var _wind_dragon: Node3D = null
 
 var _fx_root: Node3D = null
 var _aoe_hit_area: HitArea3D = null
@@ -179,8 +191,15 @@ func _enter() -> void:
 	_trapped_enemies.clear()
 
 	_start_pos = foxy.global_position
+	_pre_kind = PreCutscene.NONE
 	if foxy.current_weapon == Foxy3D.WEAPON_GUN:
-		_enter_gun_ultimate()
+		_begin_pre_cutscene(PreCutscene.GUN, gun_cutscene_stream)
+		return
+	if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
+		_begin_pre_cutscene(PreCutscene.HAMMER, hammer_cutscene_stream)
+		return
+	if foxy.current_weapon == Foxy3D.WEAPON_FAN:
+		_begin_pre_cutscene(PreCutscene.FAN, fan_cutscene_stream)
 		return
 	_is_gun_ultimate = false
 	_center_pos = foxy.select_ultimate_target_center()
@@ -208,10 +227,53 @@ func _enter() -> void:
 		_cutscene_finished_flag = false
 		_cutscene_max_time = ENDLESS_SKIP_JUMP_TIME
 	else:
-		_start_cutscene()
+		_start_cutscene(cutscene_stream)
+
+
+## Súng / Búa: đứng yên chiếu cutscene (dừng map) trước khi vào chiêu
+func _begin_pre_cutscene(kind: PreCutscene, stream: VideoStream) -> void:
+	_is_gun_ultimate = false
+	_pre_kind = kind
+	_phase_elapsed = 0.0
+	foxy.movement_enabled = false
+	foxy.velocity = Vector3(0.0, foxy.velocity.y, 0.0)
+	foxy.animator.play(&"hold", 0.08, 1.0, true)
+	cutscene_skipped = skip_cutscene_in_endless and foxy.combat_modifier != null
+	if cutscene_skipped:
+		_cutscene_finished_flag = true
+		_cutscene_max_time = 0.0
+	else:
+		_start_cutscene(stream)
+
+
+func _update_pre_cutscene(_delta: float) -> void:
+	var max_wait := cutscene_duration_override if cutscene_duration_override > 0.0 and not cutscene_skipped else _cutscene_max_time
+	if not _cutscene_finished_flag and _phase_elapsed < max_wait:
+		return
+	_cleanup_cutscene()
+	var kind := _pre_kind
+	_pre_kind = PreCutscene.NONE
+	if kind == PreCutscene.GUN:
+		_enter_gun_ultimate()
+	elif kind == PreCutscene.FAN:
+		_wind_dragon = FAN_WIND_DRAGON_SCRIPT.new()
+		_wind_dragon.name = "FanWindDragonUlt"
+		_wind_dragon.set("foxy", foxy)
+		var host: Node = foxy.get_parent() if foxy.get_parent() != null else foxy
+		host.add_child(_wind_dragon)
+	else:
+		# Búa: hết cutscene → Thần Lôi, trả quyền điều khiển ngay
+		foxy.movement_enabled = true
+		foxy.ignore_gravity = false
+		foxy.start_thunder_awaken()
+		change_state(next_grounded_state())
 
 
 func _exit() -> void:
+	_pre_kind = PreCutscene.NONE
+	if _wind_dragon != null and is_instance_valid(_wind_dragon) and not bool(_wind_dragon.get("player_done")):
+		_wind_dragon.call("abort")
+	_wind_dragon = null
 	if _is_gun_ultimate:
 		_cleanup_gun_ultimate()
 		_is_gun_ultimate = false
@@ -243,6 +305,15 @@ func _exit() -> void:
 
 
 func _update(delta: float) -> void:
+	if _wind_dragon != null:
+		if not is_instance_valid(_wind_dragon) or bool(_wind_dragon.get("player_done")):
+			_wind_dragon = null
+			change_state(next_grounded_state())
+		return
+	if _pre_kind != PreCutscene.NONE:
+		_phase_elapsed += delta
+		_update_pre_cutscene(delta)
+		return
 	if _is_gun_ultimate:
 		_update_gun_ultimate(delta)
 		return
@@ -267,7 +338,7 @@ func _update(delta: float) -> void:
 
 # --- Pha 0: Cutscene & Nhảy lên cao trên tâm đòn đánh ---
 
-func _start_cutscene() -> void:
+func _start_cutscene(stream: VideoStream) -> void:
 	_cutscene_finished_flag = false
 	_cutscene_max_time = 9.5
 
@@ -293,7 +364,7 @@ func _start_cutscene() -> void:
 	_video_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_video_player.expand = true
 	_video_player.buffering_msec = 500
-	_video_player.stream = cutscene_stream
+	_video_player.stream = stream
 	_video_player.finished.connect(_on_video_finished)
 	_cutscene_layer.add_child(_video_player)
 
@@ -302,7 +373,7 @@ func _start_cutscene() -> void:
 	else:
 		foxy.add_child(_cutscene_layer)
 
-	if cutscene_stream != null:
+	if stream != null:
 		_video_player.play()
 		var stream_len := _video_player.get_stream_length()
 		if stream_len > 0.1:

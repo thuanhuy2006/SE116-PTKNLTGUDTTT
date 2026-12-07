@@ -6,17 +6,21 @@
 [ext_resource type="PackedScene" path="res://ui/options/options_screen.tscn" id="4_options"]
 [ext_resource type="PackedScene" path="res://ui/title/confirm_overlay.tscn" id="5_confirm"]
 [ext_resource type="PackedScene" path="res://ui/title/endless_entry_overlay.tscn" id="6_endless"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/title_screen_bg.jpg" id="7_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/pointer_arrow.png" id="8_pointer"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="9_body_font"]
 
-[sub_resource type="Gradient" id="Gradient_backdrop"]
-offsets = PackedFloat32Array(0, 0.45, 1)
-colors = PackedColorArray(0.98, 0.72, 0.42, 1, 0.55, 0.42, 0.45, 1, 0.1, 0.2, 0.17, 1)
+[sub_resource type="Gradient" id="Gradient_right_scrim"]
+offsets = PackedFloat32Array(0, 0.45, 0.82, 1)
+colors = PackedColorArray(0.055, 0.039, 0.086, 0.78, 0.055, 0.039, 0.086, 0.42, 0.055, 0.039, 0.086, 0.08, 0.055, 0.039, 0.086, 0)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_backdrop"]
-gradient = SubResource("Gradient_backdrop")
-width = 16
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_right_scrim"]
+gradient = SubResource("Gradient_right_scrim")
+width = 256
 height = 256
-fill_from = Vector2(0.5, 0)
-fill_to = Vector2(0.5, 1)
+fill = 1
+fill_from = Vector2(0.88, 0.72)
+fill_to = Vector2(0.52, 0.32)
 
 [node name="TitleScreen" type="Control" unique_id=2110587013]
 layout_mode = 3
@@ -35,11 +39,24 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("GradientTexture2D_backdrop")
+texture = ExtResource("7_bg")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="RightScrim" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_right_scrim")
 expand_mode = 1
 stretch_mode = 0
 
 [node name="Silhouette" type="Control" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -50,6 +67,7 @@ mouse_filter = 2
 script = ExtResource("2_silhouette")
 
 [node name="Title" type="Label" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -59,10 +77,11 @@ theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
 theme_override_constants/outline_size = 10
 theme_override_font_sizes/font_size = 64
-text = "Foxy Adventure"
+text = "Foxy: The Last Guardian"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -82,6 +101,41 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="HoverPointer" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 34.0
+offset_bottom = 15.0
+mouse_filter = 2
+texture = ExtResource("8_pointer")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Footer" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -50.0
+offset_right = -44.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.93, 0.88, 0.86)
+theme_override_colors/font_outline_color = Color(0.063, 0.031, 0.063, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 13
+text = "Ver. 1.0.0
+Foxy: The Last Guardian"
+horizontal_alignment = 2
+vertical_alignment = 2
 
 [node name="OptionsScreen" parent="." instance=ExtResource("4_options")]
 unique_name_in_owner = true

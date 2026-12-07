@@ -42,6 +42,9 @@ func _physics_process(delta: float) -> void:
 func damage(amount: int, from_pos: Vector3) -> void:
 	if _invuln > 0.0 or hp <= 0 or immune:
 		return
+	# Thần Lôi (Ultimate Búa) của Foxy3D: bất tử hoàn toàn
+	if _body != null and _body.has_method("is_damage_immune") and bool(_body.call("is_damage_immune")):
+		return
 	# Endless: giảm sát thương + Giáp Ảo, rồi Tim Phượng Hoàng chặn đòn chí tử. Cốt truyện: không có modifier.
 	var mod := _combat_modifier()
 	if mod != null:

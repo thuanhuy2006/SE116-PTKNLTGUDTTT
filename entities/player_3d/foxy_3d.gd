@@ -17,6 +17,8 @@ extends BaseCharacter
 
 ## Phát khi nhát chém trúng một vật / quái (sau khi đã gây tác dụng)
 signal attack_landed(target: Node)
+## Búa đập xuống đất (đòn 2 Attack_hammer2 hoặc chém lướt búa) – màn boss Rồng dựng đá chắn (MountainBossController)
+signal hammer_ground_slam(center: Vector3, facing: Vector3, from_dash: bool)
 ## Phát khi giá trị Nội Tại (0..20) thay đổi
 signal passive_changed(current: int, max_value: int)
 ## Phát khi giá trị Thể Lực (0..240) thay đổi
@@ -48,6 +50,8 @@ const STAMINA_BAR_HUD_SCRIPT := preload("res://entities/player_3d/stamina_bar_hu
 const CAMERA_OCCLUSION_CONTROLLER_SCRIPT := preload("res://components/camera/camera_occlusion_controller.gd")
 const COMBAT_FEEL_VFX_SCRIPT := preload("res://entities/player_3d/combat_feel_vfx.gd")
 const ENDLESS_COMBAT_MODIFIER_SCRIPT := preload("res://entities/player_3d/endless_combat_modifier.gd")
+const HAMMER_THUNDER_AWAKEN_SCRIPT := preload("res://entities/player_3d/hammer_thunder_awaken.gd")
+const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
 
 @export_group("Movement 3D")
 ## Gia tốc khi có input (m/s²)
@@ -151,6 +155,28 @@ const ENDLESS_COMBAT_MODIFIER_SCRIPT := preload("res://entities/player_3d/endles
 @export var ultimate_fallback_distance: float = 5.0
 ## Nếu bật: chỉ cho phép bấm Q khi có ít nhất 1 quái trong phạm vi tìm kiếm
 @export var ultimate_require_target: bool = false
+
+@export_group("Ultimate Búa – Thần Lôi")
+## Thời lượng trạng thái Thần Lôi sau cutscene Ultimate Búa (s): bất tử, x2 sát thương, không tốn nội tại
+@export var thunder_awaken_duration: float = 10.0
+## Hệ số nhân sát thương mọi đòn trong lúc Thần Lôi
+@export var thunder_damage_mult: float = 2.0
+## Đánh thường đòn 1: nổ sét trước mặt (khoảng cách tâm nổ, bán kính, sát thương theo tỉ lệ hammer_damage)
+@export var thunder_hit1_distance: float = 2.3
+@export var thunder_hit1_radius: float = 2.1
+@export var thunder_hit1_damage_ratio: float = 0.35
+## Đánh thường đòn 2 và chém lướt: nổ sét to hơn
+@export var thunder_hit2_distance: float = 2.8
+@export var thunder_hit2_radius: float = 3.3
+@export var thunder_hit2_damage_ratio: float = 0.6
+## Skill E: nhân phạm vi chuỗi nổ (bán kính + độ dài) và sát thương mỗi tia sét giáng xuống mỗi vụ nổ
+@export var thunder_e_range_mult: float = 2.0
+@export var thunder_e_strike_damage_ratio: float = 0.25
+## Hold attack: số tia sét giáng quanh mép vùng tròn, thời gian giáng hết, bán kính nổ và sát thương mỗi tia
+@export var thunder_hold_strike_count: int = 14
+@export var thunder_hold_storm_duration: float = 1.1
+@export var thunder_hold_strike_radius: float = 1.5
+@export var thunder_hold_damage_ratio: float = 0.3
 @export_group("")
 ## In log mỗi lần đổi state
 @export var debug_fsm: bool = false
@@ -162,6 +188,11 @@ const ENDLESS_COMBAT_MODIFIER_SCRIPT := preload("res://entities/player_3d/endles
 ## EndlessCombatModifier (entities/player_3d/endless_combat_modifier.gd) khi đang chạy run Endless;
 ## null ở Cốt truyện → mọi hook Endless trong file này là no-op.
 var combat_modifier: Node = null
+## Node hiệu ứng Thần Lôi đang chạy (null khi không trong trạng thái này)
+var thunder_awaken: Node3D = null
+## Bất tử tạm thời trong lúc tuyệt kỹ (vd. cưỡi Rồng Gió của Quạt)
+var ult_invulnerable: bool = false
+var _thunder_saved_damage: Dictionary = {}
 
 var _target_yaw: float = 0.0
 var _spawn_transform: Transform3D
@@ -192,6 +223,8 @@ var is_camera_locked: bool = false
 var locked_camera_pos: Vector3 = Vector3.ZERO
 ## Đang lia camera xem sự kiện (CameraFocus): khóa điều khiển, Foxy không nhận sát thương
 var cinematic_lock: bool = false
+## Bật tạm trong lúc trừ máu không gây khựng (nhịp cháy của BurnStatus) – _on_health_changed không vào state Hurt
+var suppress_hurt_state: bool = false
 ## Tắt để bỏ qua mọi lần lia camera (autotest)
 var camera_focus_enabled := true
 var _focus_queue: Array = []
@@ -589,7 +622,7 @@ func add_passive(amount: int) -> int:
 
 
 func spend_passive(amount: int) -> bool:
-	if amount <= 0:
+	if amount <= 0 or is_thunder_awakened():
 		return true
 	if passive_stacks < amount:
 		set_passive(0)
@@ -607,6 +640,8 @@ func get_passive_gain_for_hit(weapon: StringName = current_weapon, is_combo_fini
 
 
 func get_passive_hold_cost(weapon: StringName = current_weapon) -> int:
+	if is_thunder_awakened():
+		return 0
 	var cost: int
 	if weapon == WEAPON_GUN:
 		cost = max_passive if is_gun_enhanced else (max_passive / 2)
@@ -618,6 +653,8 @@ func get_passive_hold_cost(weapon: StringName = current_weapon) -> int:
 
 
 func get_passive_e_cost(weapon: StringName = current_weapon) -> int:
+	if is_thunder_awakened():
+		return 0
 	var cost := maxi(0, int(passive_e_cost_per_weapon.get(weapon, 6)))
 	if combat_modifier != null:
 		cost = int(combat_modifier.call("modify_e_cost", weapon, cost))
@@ -1458,18 +1495,7 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	set_gun_barrel_glow(false)
 	set_gun_kameha_lighting(false)
 	_refresh_movement_speed()
-	var dmg := sword_damage
-	if weapon_name == WEAPON_HAMMER:
-		dmg = roundi(float(hammer_damage) * 0.6)
-	elif weapon_name == WEAPON_FAN:
-		dmg = fan_damage
-	elif weapon_name == WEAPON_GUN:
-		dmg = gun_damage
-	attack_damage = dmg
-	if sword_hitbox != null:
-		sword_hitbox.damage = dmg
-	if fan_hitbox != null:
-		fan_hitbox.damage = dmg
+	_refresh_attack_damage()
 	if animator != null:
 		animator.set_weapon(weapon_name)
 	if weapon_trail != null and is_instance_valid(weapon_trail):
@@ -1478,6 +1504,22 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	if combat_modifier != null:
 		combat_modifier.call("on_weapon_switched", prev_weapon, weapon_name)
 	return true
+
+
+## Sát thương hitbox đánh thường theo vũ khí đang cầm (đọc lại sword/fan/gun/hammer_damage hiện tại)
+func _refresh_attack_damage() -> void:
+	var dmg := sword_damage
+	if current_weapon == WEAPON_HAMMER:
+		dmg = roundi(float(hammer_damage) * 0.6)
+	elif current_weapon == WEAPON_FAN:
+		dmg = fan_damage
+	elif current_weapon == WEAPON_GUN:
+		dmg = gun_damage
+	attack_damage = dmg
+	if sword_hitbox != null:
+		sword_hitbox.damage = dmg
+	if fan_hitbox != null:
+		fan_hitbox.damage = dmg
 
 
 func is_enemy_knockback_immune(enemy: Node3D) -> bool:
@@ -1669,6 +1711,15 @@ func spawn_sword_getsuga_wave(
 	var start_pos := project_to_ground(global_position + cast_dir * 0.9)
 	host.add_child(wave)
 	wave.setup(self, start_pos, cast_dir, dmg, max_dist)
+	# con trỏ trên thân Rồng Đỏ → sóng kiếm bay thẳng (3D) tới điểm đó
+	if not is_dash_slash:
+		var body := get_mouse_body_aim()
+		if bool(body["valid"]):
+			var from := start_pos + Vector3.UP * 0.8
+			var to_pt: Vector3 = body["pos"] - from
+			var tf := Vector3(to_pt.x, 0.0, to_pt.z)
+			if to_pt.length() > 1.0 and (tf.length() < 0.5 or rad_to_deg(tf.normalized().angle_to(cast_dir)) < 45.0):
+				wave.aim_at_3d(start_pos, to_pt.normalized(), to_pt.length() + 4.0)
 	wave._check_hits()
 	last_getsuga_wave = wave
 	Sfx.play(&"sword_getsuga", -1.0, 0.06)
@@ -1769,6 +1820,8 @@ func hammer_knockup_slam(
 	elif charge_tier >= 3:
 		tier_mult = 2.4
 	var slam_dmg := float(hammer_damage) * tier_mult
+	if is_thunder_awakened():
+		thunder_hold_storm(slam_center, radius)
 
 	var enemies := find_enemies_in_sphere(slam_center + Vector3.UP * 0.7, radius)
 	for enemy in enemies:
@@ -1814,6 +1867,12 @@ func spawn_hammer_shockwave_chain(
 	override_forward: Vector3 = Vector3.ZERO
 ) -> Node3D:
 	count = int(_endless_param(&"hammer_chain_count", float(count)))
+	var thunder := is_thunder_awakened()
+	if thunder:
+		# Thần Lôi: phạm vi chuỗi nổ x2 (bán kính + độ dài), mỗi vụ nổ có sét giáng xuống
+		base_rad *= thunder_e_range_mult
+		step_dist *= thunder_e_range_mult
+		first_dist *= lerpf(1.0, thunder_e_range_mult, 0.5)
 	var chain: Node3D = HAMMER_SHOCKWAVE_CHAIN_SCRIPT.new()
 	chain.name = "HammerShockwaveChain"
 	chain.caster = self
@@ -1833,6 +1892,7 @@ func spawn_hammer_shockwave_chain(
 	chain.final_scale_ratio = final_ratio
 	chain.pushback_speed = push_spd
 	chain.damage_per_explosion = float(hammer_damage) * 1.4
+	chain.thunder_strikes = thunder
 
 	var host := get_parent() if get_parent() != null else self
 	chain.position = Vector3.ZERO
@@ -2095,9 +2155,54 @@ func get_mouse_aim_world_position(plane_y: float = -9999.0, override_mouse_pos: 
 	return {"valid": true, "pos": ray_origin + ray_dir * t}
 
 
+## Chiếu tia từ camera qua con trỏ chuột: chạm điểm trúng đòn của mục tiêu trên cao (group "gun_air_target" – thân
+## Rồng Đỏ màn boss Núi) → {valid, pos (điểm chạm trên thân), target}. Đòn tầm xa (đạn, đại bác, Kamehameha, sóng kiếm)
+## bay 3D tới đúng điểm này. Không chạm (con trỏ trên đất / trời) → valid = false, đòn bay như thường.
+func get_mouse_body_aim() -> Dictionary:
+	var none := {"valid": false, "pos": Vector3.ZERO, "target": null}
+	if not gun_mouse_aim_enabled or not _has_mouse_aim or not is_inside_tree() or get_viewport() == null:
+		return none
+	if get_tree() == null or get_tree().get_first_node_in_group("gun_air_target") == null:
+		return none
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d()
+	if cam == null:
+		return none
+	# màn boss khóa con trỏ giữa màn hình (MountainBossController đặt _test_mouse_pos_override = tâm màn hình)
+	var mp := _test_mouse_pos_override if _test_mouse_pos_override.x >= 0.0 else vp.get_mouse_position()
+	var from := cam.project_ray_origin(mp)
+	var to := from + cam.project_ray_normal(mp) * 400.0
+	var q := PhysicsRayQueryParameters3D.create(from, to, 16)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	var excl: Array[RID] = []
+	for _i in 6:
+		q.exclude = excl
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return none
+		var col := hit["collider"] as Node
+		var owner_part := col.get_parent() if col != null else null
+		if owner_part != null and owner_part.is_in_group("gun_air_target"):
+			return {"valid": true, "pos": hit["position"], "target": owner_part}
+		if col is CollisionObject3D:
+			excl.append((col as CollisionObject3D).get_rid())
+		else:
+			return none
+	return none
+
+
 ## Tính hướng bắn theo vị trí con trỏ chuột trên mặt phẳng ngang (độ cao không đổi).
+## Con trỏ nằm trên thân mục tiêu trên cao (get_mouse_body_aim) → hướng ngang tới đúng điểm đó.
 ## Trả về Vector3.ZERO nếu chưa dùng chuột hoặc không chiếu được tia.
 func get_mouse_aim_direction(plane_y: float = -9999.0, override_mouse_pos: Vector2 = Vector2(-1.0, -1.0)) -> Vector3:
+	if override_mouse_pos.x < 0.0:
+		var body := get_mouse_body_aim()
+		if bool(body["valid"]):
+			var fd: Vector3 = body["pos"] - global_position
+			fd.y = 0.0
+			if fd.length_squared() > 0.02:
+				return fd.normalized()
 	var res := get_mouse_aim_world_position(global_position.y + 0.9 if plane_y < -9000.0 else plane_y, override_mouse_pos)
 	if not bool(res.get("valid", false)):
 		return Vector3.ZERO
@@ -2278,6 +2383,16 @@ func spawn_gun_bullet(
 	bullet.enhanced_push_speed = gun_enhanced_push_speed
 	bullet.passive_swing_id = passive_swing_id
 	bullet.passive_gain_amount = passive_gain
+	# Con trỏ chuột nằm trên thân Rồng Đỏ (màn boss Núi) và đang bắn về phía đó → đạn bay 3D tới đúng điểm con trỏ
+	# chỉ (bình thường đạn bay ngang mặt đất). Không tự nhắm đầu rồng nữa.
+	var body := get_mouse_body_aim()
+	if bool(body["valid"]):
+		var aim: Vector3 = body["pos"] - (global_position + Vector3.UP * 0.9)
+		var aim_flat := Vector3(aim.x, 0.0, aim.z)
+		if aim.length() > 0.5 and (aim_flat.length() < 0.5 or rad_to_deg(aim_flat.normalized().angle_to(shoot_dir)) < 35.0):
+			bullet.set("direction", aim.normalized())
+			bullet.set("aim_3d", true)
+			bullet.set("max_distance", maxf(float(bullet.get("max_distance")), aim.length() + 6.0))
 
 	var host := get_parent() if get_parent() != null else self
 	host.add_child(bullet)
@@ -2304,9 +2419,14 @@ func spawn_gun_cannonball(
 	var ball: Area3D = GUN_BULLET_SCRIPT.new()
 	ball.name = "GunCannonball"
 	var flat := Vector3(landing_pos.x - global_position.x, 0.0, landing_pos.z - global_position.z)
-	var horiz_dist := clampf(flat.length(), 1.5, 22.0)
+	# đích trên thân mục tiêu cao (con trỏ chỉ vào thân Rồng Đỏ – get_mouse_body_aim): rơi đúng điểm đó trong không gian
+	# chỉ khi con trỏ thật sự đang chỉ vào thân mục tiêu cao (màn boss Núi) – màn khác giữ nguyên đường đạn cũ
+	var air_shot := landing_pos.y > global_position.y + 1.2 and bool(get_mouse_body_aim()["valid"])
+	var horiz_dist := clampf(flat.length(), 1.5, 30.0 if air_shot else 22.0)
 	var shoot_dir := flat.normalized() if flat.length_squared() > 0.001 else forward()
 	var end_pos := project_to_ground(global_position + shoot_dir * horiz_dist) + Vector3(0.0, 0.25, 0.0)
+	if air_shot:
+		end_pos = Vector3(global_position.x, landing_pos.y, global_position.z) + shoot_dir * horiz_dist
 	var muzzle_pos := get_gun_muzzle_position()
 	var start_pos := Vector3(
 		global_position.x + shoot_dir.x * 0.55,
@@ -2325,6 +2445,11 @@ func spawn_gun_cannonball(
 	# Đỉnh parabol thấp, chỉ vượt nhẹ qua đầu Foxy (~1.85m trên mặt đất)
 	var peak_y := global_position.y + 1.85
 	ball.parabola_arc_lift = clampf(peak_y - (start_pos.y + end_pos.y) * 0.5, 0.45, 1.35)
+	if air_shot:
+		# bắn vồng cao rồi rơi xuống điểm đích – bay lâu hơn nên mục tiêu di chuyển dễ hụt
+		ball.parabola_arc_lift = clampf(3.0 + horiz_dist * 0.15, 3.0, 7.0)
+		ball.parabola_flight_time = clampf(horiz_dist / 12.0 + absf(end_pos.y - start_pos.y) / 25.0, 0.6, 1.6)
+		ball.set("aim_3d", true)
 	ball.explosion_radius = 2.6
 	ball.cannonball_push_speed = 6.5
 	ball.passive_swing_id = passive_swing_id
@@ -2357,6 +2482,16 @@ func spawn_gun_kameha_beam(
 	beam.caster = self
 	beam.direction = shoot_dir
 	beam.max_length = max_len
+	# con trỏ trên thân Rồng Đỏ → tia ngóc lên / chúc xuống bắn thẳng tới điểm đó
+	var body := get_mouse_body_aim()
+	var beam_from := global_position + Vector3(shoot_dir.x * 0.65, 0.85, shoot_dir.z * 0.65)
+	if bool(body["valid"]):
+		var to_pt: Vector3 = body["pos"] - beam_from
+		var tf := Vector3(to_pt.x, 0.0, to_pt.z)
+		if to_pt.length() > 1.0 and (tf.length() < 0.5 or rad_to_deg(tf.normalized().angle_to(shoot_dir)) < 40.0):
+			beam.set("aim_3d", true)
+			beam.direction = to_pt.normalized()
+			beam.max_length = maxf(max_len, to_pt.length() + 4.0)
 	beam.beam_radius = _endless_param(&"gun_beam_radius", radius)
 	if damage_override >= 0.0:
 		beam.damage = damage_override
@@ -2466,6 +2601,8 @@ func is_dead() -> bool:
 ## các animation tấn công khác (`attack_dash`, `hold`, `knockup`, `skill_e`, `ultimate`,
 ## và `dash` khi cầm Quạt) chỉ nhận sát thương mà không bị đẩy lùi hay ngắt vào state `hurt`.
 func is_interrupt_immune() -> bool:
+	if is_thunder_awakened():
+		return true
 	if fsm == null or fsm.current_state == null:
 		return false
 	var s := String(fsm.current_state.name).to_lower()
@@ -2535,7 +2672,7 @@ func _on_health_changed(hp: int, max_hp_val: int) -> void:
 		# Chết rồi được hồi máu trước khi kịp vào Dead (Level tắt physics ngay lúc chết) → bỏ lệnh chết,
 		# không thì hồi sinh xong mới vào Dead và nằm im mãi
 		fsm._next_state = fsm.current_state
-	elif lost and hp > 0 and not is_interrupt_immune():
+	elif lost and hp > 0 and not is_interrupt_immune() and not suppress_hurt_state:
 		fsm.change_state(fsm.states.hurt)
 
 
@@ -2677,6 +2814,28 @@ func find_enemies_in_sphere(center: Vector3, radius: float) -> Array[Node3D]:
 	result.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return a.global_position.distance_squared_to(center) < b.global_position.distance_squared_to(center)
 	)
+	return result
+
+
+## Như `find_enemies_in_sphere` cho chiêu kỹ năng tầm xa (đại bác, Kamehameha, sóng kiếm): với boss nhiều phần thân
+## (group "air_skill_target" – Rồng Đỏ màn boss Núi) chỉ trúng khi vùng đòn CHẠM thật vào thân (3D) và mỗi boss trả về
+## đúng 1 điểm trúng (`skill_proxy`) để chiêu đánh nhiều nhịp không trúng nhiều phần thân cùng lúc.
+## `column` = true: vươn lên cao theo cột đứng bất kể độ cao (chỉ Bão Kiếm – giữ E Kiếm).
+func find_enemies_in_sphere_skill(center: Vector3, radius: float, column := false) -> Array[Node3D]:
+	var result := find_enemies_in_sphere(center, radius)
+	if get_tree() == null:
+		return result
+	for owner_node in get_tree().get_nodes_in_group("air_skill_target"):
+		if not owner_node.has_method("skill_proxy"):
+			continue
+		var proxy := owner_node.call("skill_proxy", center, radius, column) as Node3D
+		var kept: Array[Node3D] = []
+		for e in result:
+			if not ("boss" in e and e.get("boss") == owner_node):
+				kept.append(e)
+		if proxy != null:
+			kept.append(proxy)
+		result = kept
 	return result
 
 
@@ -3019,3 +3178,132 @@ func _melee_valid(e: Node3D, radius: float, pref_dir: Vector3) -> bool:
 		if c != e:
 			return false
 	return true
+
+
+# --- Ultimate Búa: Thần Lôi (5 s bất tử, x2 sát thương, không tốn nội tại, đòn búa kèm sấm sét) ---
+
+func is_thunder_awakened() -> bool:
+	return thunder_awaken != null and is_instance_valid(thunder_awaken)
+
+
+## Bất tử hoàn toàn (PlayerHealth.damage hỏi hàm này trước khi trừ máu)
+func is_damage_immune() -> bool:
+	return is_thunder_awakened() or ult_invulnerable
+
+
+## Bật Thần Lôi (gọi sau cutscene Ultimate Búa). Gọi lại khi đang bật thì làm mới thời gian.
+func start_thunder_awaken(duration: float = -1.0) -> void:
+	var dur := duration if duration > 0.0 else thunder_awaken_duration
+	if is_thunder_awakened():
+		thunder_awaken.set("time_left", dur)
+		return
+	_apply_thunder_damage(true)
+	var aw: Node3D = HAMMER_THUNDER_AWAKEN_SCRIPT.new()
+	aw.name = "HammerThunderAwaken"
+	aw.set("foxy", self)
+	aw.set("duration", dur)
+	aw.set("on_finished", _on_thunder_awaken_finished)
+	add_child(aw)
+	thunder_awaken = aw
+	# Sét lớn giáng thẳng xuống người Foxy khi thức tỉnh
+	var host := get_parent() if get_parent() != null else self
+	var ground := project_to_ground(global_position)
+	THUNDER_VFX.spawn_strike(host, ground, 3.2, 1.6)
+	THUNDER_VFX.spawn_burst(host, ground, 3.6, 1.4, true)
+	Sfx.play(&"thunder_awaken", 1.0, 0.03)
+	trigger_screen_shake(0.32, 0.4, 46.0)
+
+
+## Tắt Thần Lôi ngay (vd. khi chết / test)
+func stop_thunder_awaken() -> void:
+	if is_thunder_awakened():
+		thunder_awaken.call("finish")
+
+
+func _on_thunder_awaken_finished() -> void:
+	thunder_awaken = null
+	_apply_thunder_damage(false)
+
+
+func _apply_thunder_damage(active: bool) -> void:
+	if active:
+		if _thunder_saved_damage.is_empty():
+			_thunder_saved_damage = {
+				"sword": sword_damage, "fan": fan_damage, "gun": gun_damage, "hammer": hammer_damage,
+			}
+		var m := thunder_damage_mult
+		sword_damage = roundi(float(_thunder_saved_damage["sword"]) * m)
+		fan_damage = roundi(float(_thunder_saved_damage["fan"]) * m)
+		gun_damage = roundi(float(_thunder_saved_damage["gun"]) * m)
+		hammer_damage = roundi(float(_thunder_saved_damage["hammer"]) * m)
+	elif not _thunder_saved_damage.is_empty():
+		sword_damage = int(_thunder_saved_damage["sword"])
+		fan_damage = int(_thunder_saved_damage["fan"])
+		gun_damage = int(_thunder_saved_damage["gun"])
+		hammer_damage = int(_thunder_saved_damage["hammer"])
+		_thunder_saved_damage.clear()
+	_refresh_attack_damage()
+
+
+## Đòn búa thường / chém lướt trong lúc Thần Lôi: nổ sét phía trước. big = đòn 2 / chém lướt (to hơn).
+func thunder_on_hammer_hit(big: bool) -> void:
+	if not is_thunder_awakened():
+		return
+	var fwd := forward()
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.BACK
+	var dist := thunder_hit2_distance if big else thunder_hit1_distance
+	var r := thunder_hit2_radius if big else thunder_hit1_radius
+	var ratio := thunder_hit2_damage_ratio if big else thunder_hit1_damage_ratio
+	var center := project_to_ground(global_position + fwd * dist)
+	var dmg := float(hammer_damage) * ratio
+	var host := get_parent() if get_parent() != null else self
+	var push := 9.0 if big else 6.0
+	var cb := func(p: Vector3) -> void: thunder_damage_area(p, r, dmg, push)
+	THUNDER_VFX.spawn_burst(host, center, r, 1.6 if big else 1.0, big, fwd, cb)
+	trigger_screen_shake(0.16 if big else 0.08, 0.16, 50.0)
+
+
+## Hold attack trong lúc Thần Lôi: sét giáng liên tục quanh mép vùng tròn đập búa (phạm vi giữ nguyên)
+func thunder_hold_storm(center: Vector3, radius: float) -> void:
+	var host := get_parent() if get_parent() != null else self
+	var dmg := float(hammer_damage) * thunder_hold_damage_ratio
+	var sr := thunder_hold_strike_radius
+	var cb := func(p: Vector3) -> void:
+		thunder_damage_area(p, sr, dmg, 4.0)
+		trigger_screen_shake(0.07, 0.08, 55.0)
+	THUNDER_VFX.spawn_ring_storm(host, center, radius, thunder_hold_strike_count, thunder_hold_storm_duration, sr, cb)
+
+
+## Sét giáng xuống 1 vụ nổ của chuỗi Skill E Búa
+func thunder_e_strike(pos: Vector3, radius: float) -> void:
+	var host := get_parent() if get_parent() != null else self
+	var dmg := float(hammer_damage) * thunder_e_strike_damage_ratio
+	var sr := radius * 0.6
+	var cb := func(p: Vector3) -> void: thunder_damage_area(p, sr, dmg, 0.0)
+	THUNDER_VFX.spawn_strike(host, pos, sr, 1.2, cb)
+
+
+## Sát thương sét lên quái trong vùng tròn (mỗi lần gọi trúng mỗi quái tối đa 1 lần)
+func thunder_damage_area(center: Vector3, radius: float, dmg: float, push_speed: float) -> int:
+	if not is_inside_tree() or dmg <= 0.0:
+		return 0
+	var hits := 0
+	for enemy in find_enemies_in_sphere(center + Vector3.UP * 0.6, radius):
+		if enemy == null or not is_instance_valid(enemy) or not enemy.is_in_group("enemy"):
+			continue
+		var diff := enemy.global_position - center
+		diff.y = 0.0
+		var push_dir := diff.normalized() if diff.length_squared() > 0.001 else forward()
+		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+		if hurt != null:
+			hurt.take_damage(push_dir, dmg)
+		elif enemy.has_method("take_damage"):
+			enemy.call("take_damage", dmg)
+		else:
+			continue
+		if push_speed > 0.0:
+			apply_enemy_displacement(enemy, push_dir * push_speed + Vector3.UP * 2.0, 0.3)
+		hits += 1
+		attack_landed.emit(enemy)
+	return hits

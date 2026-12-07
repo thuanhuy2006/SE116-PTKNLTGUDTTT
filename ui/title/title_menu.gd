@@ -13,13 +13,13 @@ extends Control
 
 @export_group("Button Column")
 ## Khoảng cách giữa các nút (canvas units); setter áp dụng lại bố cục.
-@export var button_spacing: int = 14:
+@export var button_spacing: int = 10:
 	set(value):
 		button_spacing = value
 		_apply_layout()
 
 ## Kích thước tối thiểu cố định của mỗi nút (canvas units); setter áp dụng lại bố cục.
-@export var button_size: Vector2 = Vector2(300, 58):
+@export var button_size: Vector2 = Vector2(0, 50):
 	set(value):
 		button_size = value
 		_apply_layout()

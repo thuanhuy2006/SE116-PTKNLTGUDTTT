@@ -60,7 +60,7 @@ func has_scene(index: int) -> bool:
 			and ResourceLoader.exists(LEVELS[index]["scene"])
 
 
-## Đã có tiến trình để "Tiếp tục" chưa (đã bấm Chơi mới ít nhất một lần).
+## Đã có tiến trình để "Tiếp tục" chưa (đã vào chơi ít nhất một màn).
 func has_progress() -> bool:
 	return SaveManager.get_value("progress", "started", false)
 
@@ -78,6 +78,7 @@ func complete_level(index: int) -> void:
 		return
 	if not completed.has(index):
 		completed.append(index)
+	SaveManager.set_value("progress", "started", true)
 	unlock_up_to(index + 1)
 	_save_progress()
 
@@ -123,10 +124,9 @@ func _save_progress() -> void:
 
 # --- Menu chính -------------------------------------------------------------
 
-## Chơi mới: xóa tiến trình cũ, bắt đầu từ màn 1.
+## Chơi mới: xóa tiến trình cũ, mở Bản đồ thế giới (chỉ lưu tiến trình khi vào màn).
 func new_game() -> void:
 	reset_progress()
-	SaveManager.set_value("progress", "started", true)
 	go_to_level_select()
 
 
@@ -146,6 +146,7 @@ func quit_game() -> void:
 func start_level(index: int) -> bool:
 	if not is_level_unlocked(index) or not has_scene(index):
 		return false
+	SaveManager.set_value("progress", "started", true)
 	current_level = index
 	_change_scene(LEVELS[index]["scene"])
 	return true

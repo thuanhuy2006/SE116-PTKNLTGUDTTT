@@ -126,6 +126,7 @@ mesh = SubResource("BoxMesh_cj7ef")
 shape = SubResource("BoxShape3D_mdg5i")
 
 [node name="Foxy3D" parent="." unique_id=380979789 instance=ExtResource("1_4utvh")]
+ultimate_requires_charge = false
 
 [node name="TrainingDummy" type="StaticBody3D" parent="." unique_id=803318077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
@@ -161,7 +162,7 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 16.0
 offset_bottom = 12.0
-text = "WASD / mũi tên: di chuyển   Space: nhảy   J: chém (nối 3 đòn)   Q: Ultimate   N: Đợt kế   R: Reset đợt"
+text = "WASD / mũi tên: di chuyển   Space: nhảy   J: chém (nối 3 đòn)   R: Ultimate   N: Đợt kế"
 
 [node name="WaveStatus" type="Label" parent="HUD" unique_id=723491823]
 offset_left = 16.0
