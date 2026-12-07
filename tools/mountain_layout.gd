@@ -59,7 +59,7 @@ const FORGE_RUINS := [
 	["slag_trough", 1.0, -136.6, 10.0, 1.0],
 	["bellows", -9.6, -139.2, -60.0, 0.9],
 ]
-## Chân Cổng Đại Lò Rèn (trên chiếu nghỉ đầu bậc thang) = gốc của scene `caldera_forge_citadel` (cổng là một phần của lò).
+## Chân Cổng Đại Lò Rèn (trên chiếu nghỉ đầu bậc thang; cổng là một phần của scene `caldera_forge_citadel`).
 const FORGE_GATE_POS := CITADEL_POS + Vector3(0.0, 2.4, 6.9)
 ## Gờ đá giữa sông dung nham và góc Tây Đại Lò Rèn: hạ từ lưỡi đá mỏng cao 18 m xuống bờ đá thấp
 ## [x0, x1, z bắc, z nam, y đỉnh]; phía bắc `z bắc` dốc dần lên vách sau.

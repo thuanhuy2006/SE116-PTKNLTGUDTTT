@@ -497,8 +497,8 @@ func _group_gate() -> void:
 	check(slab != null and slab.has_method("set_disc_lit") and g.call("seal_slab") == slab, "t_slab_exists: có con SealSlab (MountainForgeSeal)")
 	if slab != null:
 		check(_slab_collision_on(slab), "t_slab_exists: va chạm vách bật")
-		var local_z: float = g.to_local(slab.global_position).z
-		var area_z: float = (g.get_node("LockedArea") as Node3D).position.z
+		var local_z: float = (g.gate_transform().affine_inverse() * slab.global_position).z
+		var area_z: float = (g.gate_transform().affine_inverse() * (g.get_node("LockedArea") as Node3D).global_position).z
 		check(local_z > 0.0 and area_z > 0.0, "t_slab_exists: vách ở phía LockedArea (z cục bộ %.2f)" % local_z)
 		check(not bool(slab.get("is_sunk")) and slab.call("lit_count") == 0, "t_slab_exists: chưa chìm, chưa đĩa nào sáng")
 	# Cổng khóa: Foxy vào vùng LockedArea → HUD nhắc, cooldown 3 s
@@ -510,14 +510,14 @@ func _group_gate() -> void:
 	cs.shape = CapsuleShape3D.new()
 	fp.add_child(cs)
 	root.add_child(fp)
-	fp.global_position = g.to_global(Vector3(0, 1, 12))
+	fp.global_position = g.gate_transform() * Vector3(0, 1, 12)
 	await frames(2)
-	fp.global_position = g.to_global(Vector3(0, 1, 4.0))
+	fp.global_position = g.gate_transform() * Vector3(0, 1, 4.0)
 	await frames(4)
 	check(hud.msgs.size() == 1 and hud.msgs[0] == g.locked_hint, "t_gate_hint: vào vùng khóa → 1 dòng locked_hint")
-	fp.global_position = g.to_global(Vector3(0, 1, 12))
+	fp.global_position = g.gate_transform() * Vector3(0, 1, 12)
 	await frames(2)
-	fp.global_position = g.to_global(Vector3(0, 1, 4.0))
+	fp.global_position = g.gate_transform() * Vector3(0, 1, 4.0)
 	await frames(4)
 	check(hud.msgs.size() == 1, "t_gate_hint: cooldown 3 s chặn dòng thứ 2")
 	g.set_sockets_lit(2)
@@ -575,7 +575,7 @@ func _group_gate() -> void:
 	await create_timer(float(sg.call("reveal_duration")) - float(ss.call("sink_duration")) * 0.5 + 0.3).timeout
 	check(bool(ss.get("is_sunk")), "t_slab_sink: is_sunk")
 	var top := _slab_top(ss)
-	check(top <= sg.global_position.y + 0.05, "t_slab_sink: đỉnh vách ≤ chân cổng + 0,05 (%.2f)" % top)
+	check(top <= sg.gate_transform().origin.y + 0.05, "t_slab_sink: đỉnh vách ≤ chân cổng + 0,05 (%.2f)" % top)
 	check(absf(rad_to_deg((sg.get_node("Model/DoorLeft") as Node3D).rotation.y - srot0)) >= 90.0, "t_slab_sink: cửa xoay ≥ 90°")
 	check((sg.get_node("Goal") as Area3D).monitoring, "t_slab_sink: Goal.monitoring")
 	check(is_equal_approx(float(sg.call("reveal_duration")), float(ss.call("sink_duration")) + 1.6), "t_slab_sink: reveal_duration = SINK_TIME + DOOR_TIME")
@@ -589,7 +589,7 @@ func _group_gate() -> void:
 	h.reveal(true)
 	check(h.is_open and (h.get_node("Goal") as Area3D).monitoring and absf(rad_to_deg((h.get_node("Model/DoorRight") as Node3D).rotation.y)) >= 90.0, "t_gate_instant: reveal(true) mở ngay")
 	var hs := _slab(h)
-	check(bool(hs.get("is_sunk")) and not _slab_collision_on(hs) and _slab_top(hs) <= h.global_position.y + 0.05, "t_slab_instant: reveal(true) → vách chìm ngay")
+	check(bool(hs.get("is_sunk")) and not _slab_collision_on(hs) and _slab_top(hs) <= h.gate_transform().origin.y + 0.05, "t_slab_instant: reveal(true) → vách chìm ngay")
 	h.queue_free()
 	var k := (load(GATE_SCENE) as PackedScene).instantiate() as StaticBody3D
 	root.add_child(k)
@@ -782,7 +782,7 @@ func _group_director() -> void:
 	var t0 := 0.0
 	while t0 < 0.3:
 		var c3 := vp.get_camera_3d()
-		if dcam == null or c3 != dcam or c3.global_position.distance_to((g as Node3D).global_position) > limit:
+		if dcam == null or c3 != dcam or c3.global_position.distance_to(g.gate_transform().origin) > limit:
 			near_gate = false
 		await create_timer(0.05, true).timeout
 		t0 += 0.05

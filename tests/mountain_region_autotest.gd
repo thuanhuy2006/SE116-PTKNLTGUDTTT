@@ -1069,7 +1069,9 @@ func t_forge_gate_sealed() -> void:
 	check(gate != null and not bool(gate.get("is_open")), "ForgeGate starts locked")
 	if gate == null:
 		return
-	var g := gate.global_position
+	var gt: Transform3D = gate.call("gate_transform")
+	var g := gt.origin
+	check(gt.basis.z.z > 0.99, "Great Forge faces South, towards the forecourt (front=%s)" % str(gt.basis.z))
 	var forges := 0
 	for n in scene.find_children("*", "Node3D", true, false):
 		if n.scene_file_path.contains("forge_citadel") or n.scene_file_path.contains("forge_gate"):
@@ -1225,7 +1227,7 @@ func t_seal_flow() -> void:
 	check(bool(gate.get("is_open")) and _slab_lit(gate) == 3, "Seal 3: all 3 discs lit → ForgeGate opens")
 	gate.call("reveal", true)
 	await frames(4)
-	var gp := (gate as Node3D).global_position
+	var gp: Vector3 = gate.call("gate_transform").origin
 	var open_hits: Array[String] = []
 	for dy in [0.6, 1.6]:
 		var h := _ray_hit(gp + Vector3(0.0, dy, 3.0), gp + Vector3(0.0, dy, -4.0))

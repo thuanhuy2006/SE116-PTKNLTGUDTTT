@@ -9496,7 +9496,7 @@ script = ExtResource("33_o7mpy")
 kind = "bellows"
 
 [node name="GreatForge" parent="Gameplay/MainPuzzles" unique_id=805262430 instance=ExtResource("34_i2kyj")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 77.4, -160.1)
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 70, 75, -167)
 
 [node name="SealDirector" type="Node3D" parent="Gameplay/MainPuzzles" unique_id=1562899020]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 77.4, -160.1)

@@ -109,7 +109,7 @@ func _run_region() -> void:
 				ruins += (c as Node3D).global_position
 		ruins /= float(rn.get_child_count())
 	var m1 := _pos("Mine1Gate")
-	var fg := _pos("GreatForge")
+	var fg: Vector3 = scene.get_node(PUZ + "GreatForge").call("gate_transform").origin
 
 	await _shot("seal1", s1, CAM_OFFSET, s1 + Vector3(-1.5, 0.0, 2.0))
 	await _shot("seal1_top", s1, TOP_OFFSET, s1 + Vector3(-1.5, 0.0, 2.0))

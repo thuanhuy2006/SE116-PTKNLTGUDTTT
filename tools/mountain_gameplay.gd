@@ -168,7 +168,8 @@ func _build_seals() -> void:
 	# Đại Lò Rèn: một object gồm cả toà lò và cổng boss.
 	var gate := GREAT_FORGE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 	gate.name = "GreatForge"
-	gate.position = L.FORGE_GATE_POS
+	gate.position = L.CITADEL_POS
+	gate.rotation.y = PI
 	_add(_puzzles, gate)
 
 	var stones := _root.get_node_or_null("SteppingStones")
@@ -176,7 +177,7 @@ func _build_seals() -> void:
 	var director := Node3D.new()
 	director.name = "SealDirector"
 	director.set_script(S_SEAL_DIRECTOR)
-	director.position = gate.position
+	director.position = L.FORGE_GATE_POS
 	_add(_puzzles, director)
 	_set_nodepath_array(director, "seals", [s1a, s2a, s3a])
 	_set_nodepath_array(director, "reveals", [m1_gate, stones])

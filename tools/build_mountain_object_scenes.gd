@@ -531,7 +531,8 @@ func _bake_mountain_forge_hut() -> void:
 
 
 ## Đại Lò Rèn: MỘT model gồm cả toà lò, bậc thang, cổng (khung, 2 cánh, 3 hốc ấn, lửa cổng) và sảnh lò sau cửa.
-## Gốc scene = chân cổng trên chiếu nghỉ, mặt trước +Z. Trong hàm này `c` = toạ độ model Blender đổi sang (x, cao, trước).
+## Gốc scene = giữa nền toà lò, mặt trước -Z (như mọi công trình Map Núi – đặt với góc quay 180° thì quay mặt về Nam).
+## Trong hàm này `c` = (sang Đông, cao, ra trước) khi đứng ngoài sân nhìn vào lò; `at` đổi sang toạ độ scene.
 func _bake_caldera_forge_citadel() -> void:
 	var parts := _load_glb_parts("caldera_forge_citadel")
 	var root := StaticBody3D.new()
@@ -539,9 +540,11 @@ func _bake_caldera_forge_citadel() -> void:
 	root.set_script(S_FORGE_GATE)
 	# Foxy chỉ khuất sau mặt tiền khi đã bước vào cổng (đang chuyển màn) → không làm mờ cả toà lò
 	root.add_to_group("xray_ignore", true)
-	var foot := Vector3(0.0, 2.4, 6.9)
-	var model := _add_model_root(root)
-	model.position = -foot
+	var at := func(c: Vector3) -> Vector3: return Vector3(-c.x, c.y, -c.z)
+	var model := Node3D.new()
+	model.name = "Model"
+	root.add_child(model)
+	model.owner = root
 	for part_name in ["CalderaForgeCitadel", "GateSocket_1", "GateSocket_2", "GateSocket_3", "LavaGlow"]:
 		_add_part(model, parts, part_name, root)
 	# Cánh cửa: gốc glb nằm ở bản lề → StaticBody3D bản lề đặt theo xform glb (xoay quanh Y), mesh + hộp va chạm bên trong.
@@ -558,7 +561,7 @@ func _bake_caldera_forge_citadel() -> void:
 		# Hộp cánh lấn qua tim cổng 2 cm (2 cánh chồng 4 cm): không còn khe giữa 2 cánh khi đóng.
 		_add_box_col(hinge, "CollisionShape3D", Vector3(dx * 1.74, 2.95, 0.0), Vector3(3.52, 5.9, 0.4), root)
 
-	var box := func(n: String, c: Vector3, size: Vector3) -> void: _add_box_col(root, n, c - foot, size, root)
+	var box := func(n: String, c: Vector3, size: Vector3) -> void: _add_box_col(root, n, at.call(c), size, root)
 	# Thân lò chừa lòng cổng (x ±3,8, sâu 5 m) và sảnh lò (x ±6,6, z -8,8..1,9)
 	box.call("HullBackCol", Vector3(0.0, 22.0, -9.5), Vector3(33.0, 44.0, 1.4))
 	box.call("HullOverHallCol", Vector3(0.0, 28.5, -3.45), Vector3(13.2, 31.0, 10.7))
@@ -575,7 +578,7 @@ func _bake_caldera_forge_citadel() -> void:
 	var pts := PackedVector3Array()
 	for x in [-5.2, 5.2]:
 		for q: Vector2 in [Vector2(0.0, 15.5), Vector2(0.0, 11.0), Vector2(2.4, 11.5), Vector2(2.4, 11.0)]:
-			pts.append(Vector3(x, q.x, q.y) - foot)
+			pts.append(at.call(Vector3(x, q.x, q.y)))
 	wedge.points = pts
 	ramp.shape = wedge
 	root.add_child(ramp)
@@ -587,8 +590,8 @@ func _bake_caldera_forge_citadel() -> void:
 		box.call("HallPillarsCol" + tag, Vector3(sx * 5.4, 6.4, -3.6), Vector3(2.4, 8.0, 9.0))
 		box.call("ParapetHighCol" + tag, Vector3(sx * 5.8, 1.78, 9.9), Vector3(1.3, 3.55, 4.6))
 		box.call("ParapetLowCol" + tag, Vector3(sx * 5.8, 1.06, 13.7), Vector3(1.3, 2.12, 3.3))
-		_add_cyl_col(root, "BrazierCol" + tag, Vector3(sx * 5.8, 3.2, 14.5) - foot, 0.6, 2.2, root)
-		_add_cyl_col(root, "CauldronCol" + tag, Vector3(sx * 10.4, 1.35, 11.9) - foot, 2.3, 2.7, root)
+		_add_cyl_col(root, "BrazierCol" + tag, at.call(Vector3(sx * 5.8, 3.2, 14.5)), 0.6, 2.2, root)
+		_add_cyl_col(root, "CauldronCol" + tag, at.call(Vector3(sx * 10.4, 1.35, 11.9)), 2.3, 2.7, root)
 		box.call("GateJambCol" + tag, Vector3(sx * 4.15, 5.7, 7.1), Vector3(1.3, 6.6, 1.8))
 	box.call("GateArchCol", Vector3(0.0, 10.4, 6.8), Vector3(9.4, 3.6, 1.2))
 	box.call("WestWingOuterPierCol", Vector3(-30.2, 8.0, 0.0), Vector3(4.8, 36.0, 15.0))
@@ -600,7 +603,7 @@ func _bake_caldera_forge_citadel() -> void:
 			["HallLight", Vector3(0.0, 6.4, -4.0), 11.0, 2.4]]:
 		var light := OmniLight3D.new()
 		light.name = l[0]
-		light.position = (l[1] as Vector3) - foot
+		light.position = at.call(l[1])
 		light.omni_range = l[2]
 		light.light_color = Color(1.0, 0.50, 0.14)
 		light.light_energy = l[3]
@@ -612,7 +615,7 @@ func _bake_caldera_forge_citadel() -> void:
 	goal.start_active = false
 	goal.next_scene = "res://levels/forest/forest_boss.tscn"
 	goal.collision_mask = 3
-	goal.position = Vector3(0.0, 3.0, -3.0)
+	goal.transform = S_FORGE_GATE.GATE * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.0, -3.0))
 	root.add_child(goal)
 	goal.owner = root
 	_add_box_col(goal, "CollisionShape3D", Vector3.ZERO, Vector3(6.0, 6.0, 2.0), root)
@@ -620,7 +623,7 @@ func _bake_caldera_forge_citadel() -> void:
 	area.name = "LockedArea"
 	area.collision_layer = 0
 	area.collision_mask = 3
-	area.position = Vector3(0.0, 2.0, 3.0)
+	area.transform = S_FORGE_GATE.GATE * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 3.0))
 	root.add_child(area)
 	area.owner = root
 	_add_box_col(area, "CollisionShape3D", Vector3.ZERO, Vector3(9.0, 4.0, 4.0), root)

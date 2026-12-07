@@ -250,9 +250,8 @@ func _play_one(i: int, cut: bool) -> void:
 
 ## Đặt camera cắt cảnh trước cổng (`gate_cam_offset` theo hướng cổng), nhìn vào vách phong ấn.
 func _shot_gate(g: ForgeGateScript) -> void:
-	var rot := g.global_transform.basis.orthonormalized()
-	var look := g.to_global(Vector3(0.0, 4.4, g.slab_offset.z))
-	_cam.look_at_from_position(g.global_position + rot * gate_cam_offset, look, Vector3.UP)
+	var gt := g.gate_transform()
+	_cam.look_at_from_position(gt * gate_cam_offset, gt * Vector3(0.0, 4.4, g.slab_offset.z), Vector3.UP)
 	if _cutting:
 		_cam.make_current()
 

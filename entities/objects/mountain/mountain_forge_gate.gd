@@ -2,7 +2,7 @@ class_name MountainForgeGate
 extends StaticBody3D
 
 ## Đại Lò Rèn (`caldera_forge_citadel.tscn` – một model duy nhất: toà lò, bậc thang, cổng, sảnh lò sau cửa). Script lo phần
-## cổng: lối vào màn boss, đóng kín tới khi đủ 3 Ấn Ký. Gốc = chân cổng trên chiếu nghỉ, z 0 = mặt tường lò, mặt trước +Z.
+## cổng: lối vào màn boss, đóng kín tới khi đủ 3 Ấn Ký. Gốc scene = giữa nền lò, mặt trước -Z; toạ độ cổng xem `GATE`.
 ## Trước 2 cánh cửa là vách phong ấn `SealSlab` (`MountainForgeSeal`, tự tạo trong `_ready` nếu scene chưa có)
 ## với 3 đĩa I / II / III. `set_seal_lit(i)` thắp đĩa i + hốc ấn trên khung cổng; `reveal` hạ vách xuống
 ## lòng đất rồi mới mở 2 cánh cửa vào trong và bật `Goal`. API an toàn khi cây đang pause (đạo diễn cắt cảnh
@@ -10,6 +10,9 @@ extends StaticBody3D
 
 ## Nạp script theo đường dẫn (không dùng tên lớp toàn cục) để autotest `--script` chạy được.
 const SealScript := preload("res://entities/objects/mountain/mountain_forge_seal.gd")
+
+## Khung toạ độ cổng trong scene lò: gốc = chân cổng trên chiếu nghỉ (giữa mặt tường lò), +Z hướng ra sân
+const GATE := Transform3D(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1), Vector3(0, 2.4, -6.9))
 
 const SOCKET_OFF_COLOR := Color(0.35, 0.2, 0.6)
 const SOCKET_ON_COLOR := Color(0.3, 0.95, 1.0)
@@ -26,7 +29,7 @@ const HINT_COOLDOWN_MSEC := 3000
 
 @export_file("*.tscn") var next_scene := "res://levels/forest/forest_boss.tscn"
 @export var locked_hint := "Cổng Đại Lò Rèn còn phong ấn – thắp đủ 3 Ấn Ký!"
-## Vị trí chân giữa vách phong ấn (toạ độ cục bộ cổng): lọt giữa 2 trụ cửa, trước cánh cửa (bản lề z -0,75),
+## Vị trí chân giữa vách phong ấn (khung toạ độ `GATE`): lọt giữa 2 trụ cửa, trước cánh cửa (bản lề z -0,75),
 ## mặt trước ở z 0,75 – lùi sau mặt trụ 0,35 m.
 @export var slab_offset := Vector3(0, 0, 0.15)
 
@@ -59,6 +62,11 @@ func _ready() -> void:
 		area.body_entered.connect(_on_locked_entered)
 	if get_node_or_null("SealSlab") == null:
 		_make_slab()
+
+
+## Khung toạ độ cổng trong thế giới (gốc = chân cổng, +Z hướng ra sân).
+func gate_transform() -> Transform3D:
+	return (global_transform if is_inside_tree() else transform) * GATE
 
 
 ## Vách phong ấn (con `SealSlab`), null nếu không có.
@@ -150,11 +158,11 @@ func _make_slab() -> void:
 	var ab := _doors_aabb()
 	if ab.size != Vector3.ZERO:
 		s.set("size", Vector3(ab.size.x + 0.6, ab.end.y + 0.4, 1.2))
-	s.position = slab_offset
+	s.transform = GATE * Transform3D(Basis.IDENTITY, slab_offset)
 	add_child(s)
 
 
-## AABB gộp mesh 2 cánh cửa (toạ độ cục bộ cổng, lúc cửa đóng).
+## AABB gộp mesh 2 cánh cửa (khung toạ độ `GATE`, lúc cửa đóng).
 func _doors_aabb() -> AABB:
 	var out := AABB()
 	var first := true
@@ -166,13 +174,13 @@ func _doors_aabb() -> AABB:
 			var mi := c as MeshInstance3D
 			if mi.mesh == null:
 				continue
-			var box := _xform_to_self(mi) * mi.get_aabb()
+			var box := GATE.affine_inverse() * _xform_to_self(mi) * mi.get_aabb()
 			out = box if first else out.merge(box)
 			first = false
 	return out
 
 
-## Transform của node con theo toạ độ cục bộ cổng (không cần ở trong cây).
+## Transform của node con theo toạ độ scene lò (không cần ở trong cây).
 func _xform_to_self(n: Node3D) -> Transform3D:
 	var t := n.transform
 	var p := n.get_parent()
