@@ -24,8 +24,7 @@ const BASE_LEVEL := -2
 const VOID_Y := -4.0
 
 const SPAWN := Vector3(0.0, 3.0, 160.0)
-## Đại Lò Rèn lùi về Bắc (−162 → −167) nhường chỗ Cổng Đại Lò Rèn (z −151): bệ thành (sâu tới z gốc + 12,5)
-## và chảo lửa (z gốc + 13,3) cũ lấn qua chỗ cổng, cánh Đông (z gốc + 15) lấn ra trước cổng.
+## Đại Lò Rèn (mặt tiền quay Nam ở z gốc + 6,9; chiếu nghỉ cao 2,4 m rồi bậc thang xuống tới z gốc + 15).
 const CITADEL_POS := Vector3(70.0, 75.0, -167.0)
 
 ## 3 Ấn Ký ngoài trời (toạ độ XZ; y dò địa hình bằng `MountainBuilder.p_at`). Bản 2 (06/12): dời Ấn 1 / Ấn 2.
@@ -60,12 +59,11 @@ const FORGE_RUINS := [
 	["slag_trough", 1.0, -136.6, 10.0, 1.0],
 	["bellows", -9.6, -139.2, -60.0, 0.9],
 ]
-## Cổng Đại Lò Rèn (mặt trước quay Nam), thay chỗ cổng boss cũ.
-const FORGE_GATE_POS := Vector2(70.0, -151.0)
-## 2 đoạn tường vô hình nối từ mép tường cánh cổng ra quá mép Nền Đại Lò Rèn: [x0, x1] tại z = FORGE_GATE_POS.y
-const FORGE_GATE_WALLS := [Vector2(46.0, 57.0), Vector2(83.0, 94.0)]
-const FORGE_GATE_WALL_HEIGHT := 10.0
-const FORGE_GATE_WALL_THICK := 1.0
+## Cổng Đại Lò Rèn (mặt trước quay Nam): lắp trong hốc cửa giữa mặt tiền lò, đứng trên chiếu nghỉ đầu bậc thang.
+const FORGE_GATE_POS := CITADEL_POS + Vector3(0.0, 2.4, 6.9)
+## Gờ đá giữa sông dung nham và góc Tây Đại Lò Rèn: hạ từ lưỡi đá mỏng cao 18 m xuống bờ đá thấp
+## [x0, x1, z bắc, z nam, y đỉnh]; phía bắc `z bắc` dốc dần lên vách sau.
+const FORGE_WEST_RIM := [48.5, 55.0, -167.0, -155.0, 76.6]
 
 ## Đa giác đất liền dãy núi Nam -> Bắc (260m x 368m)
 const LAND := [

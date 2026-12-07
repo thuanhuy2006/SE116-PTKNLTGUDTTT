@@ -2,7 +2,7 @@
 10. Colossal Blackrock-Style Ziggurat Caldera Forge Citadel (~63.5 x 31.0 x 46.5 m above deck, -14 m foundation piers)
 Monumental Northeast volcano fortress (Method B - Stepped Iron Ziggurat Foundry & Brazier Crown):
   - Central 3-tier iron/basalt ziggurat foundry with upward-curved anvil-horn eaves, diagonal buttresses,
-    bronze zig-zag trims, 3 glowing recessed furnace-maw bays, heavy curved exhaust pipes,
+    bronze zig-zag trims, 2 glowing recessed furnace-maw bays beside the central gate opening, heavy curved exhaust pipes,
     4 Tier-3 flame brazier turrets, and crowning 12-sided blast-furnace drum with a spoked gear boiler porthole.
   - West Wing Vaulted Archway (centered X=+23.0 -> world X=166.0) straddling SongDungNham_KheLoRen / ThacDungNham_NuiLua2.
   - East Wing Slag-Spout Foundry (centered X=-23.0 -> world X=212.0, trough at (X=-23.0, Y=+17.0, Z=19.0) -> world (212, 48, -44))
@@ -17,6 +17,15 @@ import bmesh
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import mountain_kit_utils as U
+
+# Central gate opening in the Tier 1 front wall + forecourt (collision in tools/build_mountain_object_scenes.gd matches)
+GATE_HALF_W = 3.8
+GATE_TOP = 10.6
+STAIR_FRONT = 15.0
+STAIR_TREAD = 0.5
+STAIR_RISE = 0.3
+CAULDRON_X = 10.4
+CAULDRON_Y = 11.9
 
 
 def _add_anvil_horn_eaves(bm, cx: float, cy: float, z_eave: float, width: float, depth: float, thick: float, flare: float, mat_iron: int = 0, mat_bronze: int = 3) -> None:
@@ -102,24 +111,38 @@ def main() -> None:
     U.add_box(bm, (34.0, 20.0, 1.2), (0.0, -0.8, 0.6), bevel=0.10, mat_idx=2)
     U.add_box(bm, (31.6, 17.6, 1.2), (0.0, -1.4, 1.8), bevel=0.08, mat_idx=1)
 
-    # Grand Forecourt Stairway (+Y front, centered X=0, Y=+8.4..+12.8)
-    for s in range(6):
-        sy = 12.6 - s * 0.78
-        sz = 0.20 + s * 0.40
-        U.add_box(bm, (10.4, 0.90, 0.44), (0.0, sy, sz), bevel=0.04, mat_idx=2)
-    for sx in (-5.6, 5.6):
-        U.add_box(bm, (1.25, 5.2, 2.8), (sx, 10.6, 1.5), bevel=0.06, mat_idx=1)
-        _add_brazier_turret(bm, sx, 12.6, 2.5, scale=0.72, mat_iron=0, mat_bronze=3, mat_magma=4)
+    # Grand Forecourt Stairway (+Y front) leading up to a landing in front of the central gate opening.
+    # Landing Y = +7.0..+11.0 at Z = 2.4, 8 steps down to Z = 0 at Y = +15.0.
+    U.add_box(bm, (10.4, 4.2, 2.4), (0.0, 8.9, 1.2), bevel=0.04, mat_idx=2)
+    for s in range(8):
+        top = STAIR_RISE * (s + 1)
+        front = STAIR_FRONT - s * STAIR_TREAD
+        U.add_box(bm, (10.4, front - 10.9, top), (0.0, (front + 10.9) * 0.5, top * 0.5), bevel=0.03, mat_idx=2)
+    for sx in (-5.8, 5.8):
+        # Stepped parapets: high block beside the landing, low block carrying the brazier turret
+        U.add_box(bm, (1.2, 4.6, 3.3), (sx, 9.9, 1.65), bevel=0.06, mat_idx=1)
+        U.add_box(bm, (1.5, 4.8, 0.3), (sx, 9.9, 3.4), bevel=0.04, mat_idx=0)
+        U.add_box(bm, (1.2, 3.3, 1.9), (sx, 13.7, 0.95), bevel=0.06, mat_idx=1)
+        U.add_box(bm, (1.5, 3.5, 0.28), (sx, 13.75, 1.98), bevel=0.04, mat_idx=0)
+        _add_brazier_turret(bm, sx, 14.5, 2.1, scale=0.66, mat_iron=0, mat_bronze=3, mat_magma=4)
 
-    # Colossal bronze-rimmed Magma Cauldron in forecourt
-    U.add_prism(bm, sides=12, r_bot=2.25, r_top=2.68, height=1.65, center_bot=(0.0, 10.6, 2.4), bevel=0.04, mat_idx=0)
-    U.add_prism(bm, sides=12, r_bot=2.76, r_top=2.76, height=0.28, center_bot=(0.0, 10.6, 3.92), mat_idx=3)
-    U.add_prism(bm, sides=12, r_bot=2.28, r_top=2.28, height=0.18, center_bot=(0.0, 10.6, 4.10), mat_idx=4)
+    # Two bronze-rimmed magma cauldrons on stone bases flanking the stairway (the axis to the gate stays clear)
+    for cx in (-CAULDRON_X, CAULDRON_X):
+        U.add_prism(bm, sides=8, r_bot=2.5, r_top=2.3, height=0.5, center_bot=(cx, CAULDRON_Y, 0.0), rot_deg=(0.0, 0.0, 22.5), bevel=0.05, mat_idx=2)
+        U.add_prism(bm, sides=12, r_bot=1.55, r_top=2.0, height=1.5, center_bot=(cx, CAULDRON_Y, 0.5), bevel=0.04, mat_idx=0)
+        U.add_prism(bm, sides=12, r_bot=2.1, r_top=2.1, height=0.26, center_bot=(cx, CAULDRON_Y, 1.9), mat_idx=3)
+        U.add_prism(bm, sides=12, r_bot=1.72, r_top=1.72, height=0.18, center_bot=(cx, CAULDRON_Y, 2.05), mat_idx=4)
 
     # =========================================================================
     # 2. TIER 1 FOUNDRY HULL (Z = 2.4..14.5, 32 x 18 m)
     # =========================================================================
-    U.add_box(bm, (31.0, 17.0, 12.0), (0.0, -1.6, 8.4), bevel=0.14, mat_idx=1)
+    # The front 5 m is split around the central gate opening (X = +-3.8, Z = 2.4..10.6): `mountain_forge_gate`
+    # (frame, doors, seal slab) is placed in it by the map at world CITADEL_POS + (0, 2.4, 6.9).
+    U.add_box(bm, (31.0, 12.0, 12.0), (0.0, -4.1, 8.4), mat_idx=1)
+    side_w = 15.5 - GATE_HALF_W
+    for sx in (-1.0, 1.0):
+        U.add_box(bm, (side_w, 5.0, 12.0), (sx * (GATE_HALF_W + side_w * 0.5), 4.4, 8.4), mat_idx=1)
+    U.add_box(bm, (GATE_HALF_W * 2.0, 5.0, 14.4 - GATE_TOP), (0.0, 4.4, (14.4 + GATE_TOP) * 0.5), mat_idx=1)
     # Massive corner iron armor pylons
     for sx in (-14.2, 14.2):
         for sy in (5.8, -8.8):
@@ -132,8 +155,8 @@ def main() -> None:
             rot_y = 14.0 if sx < 0 else -14.0
             U.add_box(bm, (2.6, 1.7, 10.8), (sx, sy, 7.5), rot_deg=(0.0, rot_y, 0.0), bevel=0.06, mat_idx=0)
 
-    # 3 Recessed Glowing Furnace-Maw Bays on Tier 1 Front (Y = +6.95)
-    for ax, aw, ah in ((0.0, 8.8, 8.6), (-8.4, 4.4, 6.2), (8.4, 4.4, 6.2)):
+    # 2 Recessed Glowing Furnace-Maw Bays on Tier 1 Front (Y = +6.95), the gate stands between them
+    for ax, aw, ah in ((-8.4, 4.4, 6.2), (8.4, 4.4, 6.2)):
         U.add_box(bm, (1.05, 1.35, ah), (ax - aw * 0.5 - 0.5, 7.05, 2.4 + ah * 0.5), bevel=0.05, mat_idx=0)
         U.add_box(bm, (1.05, 1.35, ah), (ax + aw * 0.5 + 0.5, 7.05, 2.4 + ah * 0.5), bevel=0.05, mat_idx=0)
         U.add_box(bm, (aw + 2.2, 1.45, 1.35), (ax, 7.05, 2.4 + ah + 0.35), bevel=0.06, mat_idx=3)

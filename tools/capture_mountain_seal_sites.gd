@@ -121,19 +121,19 @@ func _run_region() -> void:
 	await _shot("forge_ruins", ruins, CAM_OFFSET * 1.3, ruins + Vector3(0.0, 0.0, 6.0))
 	await _shot("forge_ruins_top", ruins, TOP_OFFSET * 1.3, ruins + Vector3(0.0, 0.0, 6.0))
 	var gate := scene.get_node_or_null(PUZ + "ForgeGate")
-	var gcam := Vector3(0.0, 7.5, 14.0)
-	await _shot("forge_gate_closed", fg + Vector3(0, 0, 1.85), gcam, fg + Vector3(0.0, 0.0, 9.0))
+	var gcam := Vector3(0.0, 8.5, 18.0)
+	await _shot("forge_gate_closed", fg + Vector3(0, 0, 0.15), gcam, fg + Vector3(0.0, 0.0, 9.0))
 	await _shot("forge_gate_top", fg, TOP_OFFSET, fg + Vector3(0.0, 0.0, 9.0))
 	if gate != null and gate.has_method("set_seal_lit"):
 		gate.call("set_seal_lit", 0, true)
-	await _shot("forge_gate_1lit", fg + Vector3(0, 0, 1.85), gcam, fg + Vector3(0.0, 0.0, 9.0))
+	await _shot("forge_gate_1lit", fg + Vector3(0, 0, 0.15), gcam, fg + Vector3(0.0, 0.0, 9.0))
 	if gate != null and gate.has_method("set_seal_lit"):
 		gate.call("set_seal_lit", 1, true)
 		gate.call("set_seal_lit", 2, true)
 	if gate != null and gate.has_method("reveal"):
 		gate.call("reveal", true)
 	await _frames(200)
-	await _shot("forge_gate_open", fg + Vector3(0, 0, 1.85), gcam, fg + Vector3(0.0, 0.0, 9.0))
+	await _shot("forge_gate_open", fg + Vector3(0, 0, 0.15), gcam, fg + Vector3(0.0, 0.0, 9.0))
 
 
 ## Khe 15 m của cột đổ Tầng 1 và cầu bản lề Secret02 (ngoài trời): cầu còn dựng rồi đã hạ.

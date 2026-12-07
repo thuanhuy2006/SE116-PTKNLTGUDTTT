@@ -531,7 +531,7 @@ func _run() -> void:
 	var a06 := arenas.get_node_or_null("Arena06_SummitClimax") if arenas else null
 	var a06_rewards: Array = a06.get("reward_gates") if a06 != null else []
 	check(final_chest != null and final_chest.global_position.distance_to(Vector3(80.0, 75.0, -146.0)) < 0.6 and a06_rewards.size() == 1,
-		"Chest_CalderaGold moved South of the ForgeGate line (80, -146) and is Arena06's only reward (rewards=%d)" % a06_rewards.size())
+		"Chest_CalderaGold on the forecourt (80, -146) and is Arena06's only reward (rewards=%d)" % a06_rewards.size())
 	var cps := scene.get_node_or_null("Gameplay/Checkpoints")
 	check(cps != null and cps.get_child_count() == 6, "All 6 Checkpoints present (got %d)" % (cps.get_child_count() if cps else 0))
 	var cp_lower := cps.get_node_or_null("Checkpoint_LowerQuarry") if cps else null
@@ -809,7 +809,7 @@ func t_region_nodes() -> void:
 	var missing: Array[String] = []
 	var paths: Array[String] = [
 		SEAL1 + "AncientTree", SEAL1 + "HollowVines",
-		PUZ + "AshHeap", PUZ + "ChainBell", PUZ + "ForgeGate", PUZ + "ForgeGateWalls",
+		PUZ + "AshHeap", PUZ + "ChainBell", PUZ + "ForgeGate",
 		PUZ + "Mine1Gate", PUZ + "SealDirector", PUZ + "ForgeRuins",
 	]
 	for c in 3:
@@ -1062,19 +1062,39 @@ func t_forge_ruins() -> void:
 	check(bad_ground.is_empty(), "Forge ruins grounded, built and in xray_ignore (bad=%s)" % str(bad_ground))
 
 
+## Cổng nằm trong mặt tiền Đại Lò Rèn: đứng trên chiếu nghỉ, không nhô ra sân, hai bên là thân lò (không có tường vô hình)
 func t_forge_gate_sealed() -> void:
 	print("--- t_forge_gate_sealed ---")
 	var gate := scene.get_node_or_null(PUZ + "ForgeGate") as Node3D
 	check(gate != null and not bool(gate.get("is_open")), "ForgeGate starts locked")
+	if gate == null:
+		return
+	var g := gate.global_position
+	var low := INF
+	var south := -INF
+	for mi: MeshInstance3D in gate.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+		var box := mi.global_transform * mi.get_aabb()
+		low = minf(low, box.position.y)
+		south = maxf(south, box.end.z)
+	var floor_hit := _ray_hit(Vector3(g.x, g.y + 3.0, g.z + 1.8), Vector3(g.x, g.y - 3.0, g.z + 1.8))
+	var floor_y: float = floor_hit["position"].y if not floor_hit.is_empty() else -INF
+	check(absf(floor_y - low) < 0.1, "ForgeGate stands on the forge landing (gate foot %.2f, landing %.2f)" % [low, floor_y])
+	check(south - g.z < 1.6, "ForgeGate stays inside the forge facade (sticks out %.2f m)" % (south - g.z))
 	var gaps: Array[String] = []
-	var x := 50.0
-	while x <= 90.0 + 0.001:
-		var gy := _ground_y(x, -151.0)
-		for dy in [0.6, 1.6]:
-			if _ray_hit(Vector3(x, gy + dy, -149.0), Vector3(x, gy + dy, -153.0)).is_empty():
+	for k in 65:
+		var x := 54.0 + k * 0.5
+		for dy in [0.5, 1.6]:
+			if _ray_hit(Vector3(x, g.y + dy, g.z + 1.6), Vector3(x, g.y + dy, g.z - 1.5)).is_empty():
 				gaps.append("x=%.1f/+%.1f" % [x, dy])
-		x += 0.5
-	check(gaps.is_empty(), "Locked ForgeGate + wings + ForgeGateWalls seal z=-151 from x=50 to 90 (gaps=%s)" % str(gaps))
+	check(gaps.is_empty(), "Locked gate + forge facade are closed from x=54 to 86 (gaps=%s)" % str(gaps))
+	var p := await _walk_probe(Vector2(g.x, -146.0), Vector2(0, -1), 4.0)
+	check(absf(p.y - g.y) < 0.3 and p.z > g.z and p.z < g.z + 2.5, "Foxy walks up the forge steps to the locked gate (stopped at %s)" % str(p))
+	var out: Array[String] = []
+	for c: Array in [[57.0, -156.0, -1.0, -1.0], [57.0, -154.0, -1.0, -0.3], [83.0, -156.0, 1.0, -1.0], [83.0, -152.0, 1.0, -0.2]]:
+		p = await _walk_probe(Vector2(c[0], c[1]), Vector2(c[2], c[3]), 3.0, Callable(), 50)
+		if p.z < g.z - 1.0 or p.y > 80.0 or p.x < 50.0 or p.x > 92.0:
+			out.append("%s -> %s" % [str(c), str(p)])
+	check(out.is_empty(), "Jumping along both sides of the forge leads nowhere (out=%s)" % str(out))
 
 
 func _slab_lit(gate: Node) -> int:
@@ -1200,10 +1220,10 @@ func t_seal_flow() -> void:
 	check(bool(gate.get("is_open")) and _slab_lit(gate) == 3, "Seal 3: all 3 discs lit → ForgeGate opens")
 	gate.call("reveal", true)
 	await frames(4)
-	var gy := _ground_y(70.0, -151.0)
+	var gp := (gate as Node3D).global_position
 	var open_hits: Array[String] = []
 	for dy in [0.6, 1.6]:
-		var h := _ray_hit(Vector3(70.0, gy + dy, -149.0), Vector3(70.0, gy + dy, -153.0))
+		var h := _ray_hit(gp + Vector3(0.0, dy, 3.0), gp + Vector3(0.0, dy, -4.0))
 		if not h.is_empty():
 			open_hits.append(str(h.get("collider")))
 	check(open_hits.is_empty(), "Open ForgeGate (slab sunk) lets Foxy through at x=70 (hits=%s)" % str(open_hits))

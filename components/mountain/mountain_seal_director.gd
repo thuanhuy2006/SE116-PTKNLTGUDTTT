@@ -34,7 +34,7 @@ const AFTER_INVULN := 0.8
 ## Thời gian giữ mỗi cảnh (giây)
 @export var cut_hold := 1.4
 ## Camera cảnh cổng: lệch theo hướng cổng (mặt trước +Z cục bộ của cổng)
-@export var gate_cam_offset := Vector3(0, 7.5, 14.0)
+@export var gate_cam_offset := Vector3(0, 8.5, 18.0)
 @export var reveal_cam_offset := Vector3(0, 9.0, 12.5)
 
 var done: Array[bool] = [false, false, false]
@@ -251,7 +251,7 @@ func _play_one(i: int, cut: bool) -> void:
 ## Đặt camera cắt cảnh trước cổng (`gate_cam_offset` theo hướng cổng), nhìn vào vách phong ấn.
 func _shot_gate(g: ForgeGateScript) -> void:
 	var rot := g.global_transform.basis.orthonormalized()
-	var look := g.to_global(Vector3(0.0, 3.5, g.slab_offset.z))
+	var look := g.to_global(Vector3(0.0, 4.4, g.slab_offset.z))
 	_cam.look_at_from_position(g.global_position + rot * gate_cam_offset, look, Vector3.UP)
 	if _cutting:
 		_cam.make_current()

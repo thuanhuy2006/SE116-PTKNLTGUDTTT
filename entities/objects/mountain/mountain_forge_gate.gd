@@ -1,7 +1,8 @@
 class_name MountainForgeGate
 extends StaticBody3D
 
-## Cổng Đại Lò Rèn: cổng khổng lồ vào màn boss, đóng kín (không đi vòng được) tới khi đủ 3 Ấn Ký.
+## Cổng Đại Lò Rèn: cửa lò lắp trong hốc giữa mặt tiền Đại Lò Rèn (`caldera_forge_citadel`, đầu bậc thang) – lối vào
+## màn boss, đóng kín tới khi đủ 3 Ấn Ký. Gốc = chân cửa trên chiếu nghỉ, z 0 = mặt tường lò, mặt trước +Z.
 ## Trước 2 cánh cửa là vách phong ấn `SealSlab` (`MountainForgeSeal`, tự tạo trong `_ready` nếu scene chưa có)
 ## với 3 đĩa I / II / III. `set_seal_lit(i)` thắp đĩa i + hốc ấn trên khung cổng; `reveal` hạ vách xuống
 ## lòng đất rồi mới mở 2 cánh cửa vào trong và bật `Goal`. API an toàn khi cây đang pause (đạo diễn cắt cảnh
@@ -14,16 +15,20 @@ const SOCKET_OFF_COLOR := Color(0.35, 0.2, 0.6)
 const SOCKET_ON_COLOR := Color(0.3, 0.95, 1.0)
 const SOCKET_OFF_ENERGY := 0.3
 const SOCKET_ON_ENERGY := 3.0
+## Lửa sau vòm cửa + khe trụ: cùng màu lửa lò rèn; cổng khóa thì âm ỉ, mở thì rực lên bằng các miệng lò hai bên
+const LAVA_ALBEDO := Color(0.75, 0.3, 0.05)
+const LAVA_COLOR := Color(1.0, 0.42, 0.06)
+const LAVA_ENERGY := 0.9
 const LAVA_BOOST := 3.0
-const DOOR_ANGLE := deg_to_rad(100.0)
+const DOOR_ANGLE := deg_to_rad(92.0)
 const DOOR_TIME := 1.6
 const HINT_COOLDOWN_MSEC := 3000
 
 @export_file("*.tscn") var next_scene := "res://levels/forest/forest_boss.tscn"
 @export var locked_hint := "Cổng Đại Lò Rèn còn phong ấn – thắp đủ 3 Ấn Ký!"
-## Vị trí chân giữa vách phong ấn (toạ độ cục bộ cổng). Cánh cửa (đóng) ở z 1,16..1,76, LockedArea từ z 2,5:
-## vách dày 1,2 m đặt ở z 1,85 → mặt trước 2,45 (cách mặt phẳng bản lề cửa ~1 m, không chạm LockedArea).
-@export var slab_offset := Vector3(0, 0, 1.85)
+## Vị trí chân giữa vách phong ấn (toạ độ cục bộ cổng): lọt giữa 2 trụ cửa, trước cánh cửa (bản lề z -0,75),
+## mặt trước ở z 0,75 – lùi sau mặt trụ 0,35 m.
+@export var slab_offset := Vector3(0, 0, 0.15)
 
 ## true khi cổng đã mở (đặt ngay lúc `reveal` bắt đầu).
 var is_open := false
@@ -40,8 +45,8 @@ var _seal_flags: Array[bool] = [false, false, false]
 
 func _ready() -> void:
 	for i in 3:
-		_socket_mats.append(_own_material("Model/GateSocket_%d" % (i + 1), SOCKET_OFF_COLOR, SOCKET_OFF_ENERGY))
-	_lava_mat = _own_material("Model/LavaGlow", Color(1.0, 0.38, 0.05), 3.0, true)
+		_socket_mats.append(_own_material("Model/GateSocket_%d" % (i + 1), SOCKET_OFF_COLOR, SOCKET_OFF_ENERGY, SOCKET_OFF_COLOR))
+	_lava_mat = _own_material("Model/LavaGlow", LAVA_COLOR, LAVA_ENERGY, LAVA_ALBEDO)
 	if _lava_mat != null:
 		_lava_base = _lava_mat.emission_energy_multiplier
 	var goal := get_node_or_null("Goal") as LevelGoal
@@ -205,17 +210,15 @@ func _on_locked_entered(body: Node3D) -> void:
 
 
 ## Nhân bản material của mesh để đổi emission không ảnh hưởng resource dùng chung.
-func _own_material(path: String, emit_color: Color, energy: float, keep_color := false) -> StandardMaterial3D:
+func _own_material(path: String, emit_color: Color, energy: float, albedo: Color) -> StandardMaterial3D:
 	var mi := get_node_or_null(path) as MeshInstance3D
 	if mi == null or mi.mesh == null:
 		return null
 	var src := mi.mesh.surface_get_material(0) as StandardMaterial3D
 	var mat := (src.duplicate() as StandardMaterial3D) if src != null else StandardMaterial3D.new()
+	mat.albedo_color = albedo
 	mat.emission_enabled = true
-	if keep_color and src != null and src.emission_enabled:
-		energy = src.emission_energy_multiplier
-	else:
-		mat.emission = emit_color
+	mat.emission = emit_color
 	mat.emission_energy_multiplier = energy
 	mi.material_override = mat
 	return mat

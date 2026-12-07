@@ -165,12 +165,11 @@ func _build_seals() -> void:
 
 	_build_forge_ruins()
 
-	# Cổng Đại Lò Rèn (mặt trước quay Nam) + tường vô hình 2 bên → không đi vòng qua cổng.
+	# Cổng Đại Lò Rèn lắp trong hốc cửa giữa mặt tiền lò rèn (thân lò chắn 2 bên).
 	var gate := FORGE_GATE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 	gate.name = "ForgeGate"
-	gate.position = BUILDER.p_at(L.FORGE_GATE_POS.x, L.FORGE_GATE_POS.y)
+	gate.position = L.FORGE_GATE_POS
 	_add(_puzzles, gate)
-	_forge_gate_walls(_puzzles, gate.position.y)
 
 	var stones := _root.get_node_or_null("SteppingStones")
 	var m1_gate := _puzzles.get_node_or_null("Mine1Gate")
@@ -215,38 +214,6 @@ func _site_ground(site: Node3D, local: Vector3) -> Vector3:
 	var w := site.transform * local
 	var g := BUILDER.p_at(w.x, w.z)
 	return Vector3(local.x, g.y - site.position.y, local.z)
-
-
-## 2 hộp tường vô hình cao `FORGE_GATE_WALL_HEIGHT` m trên mặt đất cao nhất của đoạn, chân dưới mặt đất
-## thấp nhất (đoạn Tây băng qua khe dung nham, đoạn Đông leo lên sườn núi).
-func _forge_gate_walls(parent: Node, gate_y: float) -> void:
-	var body := StaticBody3D.new()
-	body.name = "ForgeGateWalls"
-	body.add_to_group("bullet_pass_through", true)
-	body.add_to_group("xray_ignore", true)
-	_add(parent, body)
-	var z := L.FORGE_GATE_POS.y
-	var t := L.FORGE_GATE_WALL_THICK
-	for i in L.FORGE_GATE_WALLS.size():
-		var seg: Vector2 = L.FORGE_GATE_WALLS[i]
-		var lo := gate_y
-		var hi := gate_y
-		var x := seg.x
-		while x <= seg.y + 0.01:
-			for dz in [-t, 0.0, t]:
-				var h := BUILDER.terrain_height_at(x, z + dz)
-				lo = minf(lo, h)
-				hi = maxf(hi, h)
-			x += 0.5
-		var bottom := lo - 2.0
-		var top := hi + L.FORGE_GATE_WALL_HEIGHT
-		var cs := CollisionShape3D.new()
-		cs.name = "Wall_%d" % i
-		var box := BoxShape3D.new()
-		box.size = Vector3(seg.y - seg.x, top - bottom, t)
-		cs.shape = box
-		cs.position = Vector3((seg.x + seg.y) * 0.5, (top + bottom) * 0.5, z)
-		_add(body, cs)
 
 
 func _build_cave_portals() -> void:

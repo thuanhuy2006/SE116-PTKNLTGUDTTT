@@ -253,6 +253,7 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_apply_rock_undulation()
 	_cut_south_cliffs()
 	_shape_mist_pits()
+	_lower_forge_west_rim()
 	_mark_play_bounds()
 
 	# 8. Thống kê tỷ lệ 10% Đồng bằng / 50% Núi vừa / 40% Núi cao
@@ -1316,8 +1317,8 @@ func _setup_visibility() -> void:
 			falls[k] = true
 	_vis = VISIBILITY.new()
 	_vis.add_play_area(_air_y, falls, _fy, _fw, Vector2(L.OX, L.OZ), L.FS)
-	var gate := p_at(L.FORGE_GATE_POS.x, L.FORGE_GATE_POS.y)
-	_vis.add_shot(gate + Vector3(0.0, 7.5, 14.0), gate + Vector3(0.0, 3.5, 1.85), 45.0)
+	var gate := L.FORGE_GATE_POS
+	_vis.add_shot(gate + Vector3(0.0, 8.5, 18.0), gate + Vector3(0.0, 4.4, 0.15), 45.0)
 	var stones := Vector3.ZERO
 	for p: Vector3 in L.LAVA_STEPPING_STONES:
 		stones += p / L.LAVA_STEPPING_STONES.size()
@@ -1718,6 +1719,18 @@ func _shape_mist_pits() -> void:
 				var k := j * _fw + i
 				if _fy[k] < top:
 					_fy[k] = minf(_fy[k], pit[6])
+
+
+## Hạ lưỡi đá mỏng giữa sông dung nham và góc Tây Đại Lò Rèn (`L.FORGE_WEST_RIM`) thành bờ đá thấp
+func _lower_forge_west_rim() -> void:
+	var r: Array = L.FORGE_WEST_RIM
+	for j in range(ceili((r[2] - 8.0 - L.OZ) / L.FS), floori((r[3] - L.OZ) / L.FS) + 1):
+		for i in range(ceili((r[0] - L.OX) / L.FS), floori((r[1] - L.OX) / L.FS) + 1):
+			var x := _fx(i)
+			var z := _fz(j)
+			var top: float = r[4] + 0.45 * sin(x * 1.9 + z * 0.8) + 0.3 * sin(z * 2.1)
+			var k := j * _fw + i
+			_fy[k] = minf(_fy[k], top + maxf(0.0, r[2] - z) * 3.0)
 
 
 ## (khoảng cách tới sống đá ngăn hố gần nhất, y đỉnh của nó)
