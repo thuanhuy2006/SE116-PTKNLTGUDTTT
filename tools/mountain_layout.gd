@@ -263,7 +263,7 @@ const SOUTH_CUTS := [
 const SOUTH_KEEPS: Array = [
 	[0.0, 68.0, 62.0, 71.0, 19.3],       # hai bên cổng Mỏ 1 (`Mine1Gate`)
 	[34.5, 152.5, 37.5, 160.0, 9.8],     # phía nam tảng đá nứt Secret01
-	[30.0, -130.5, 39.0, -124.0, 99.0],   # khối đá đỡ thác dung nham `ThacDungNham_KheDrop` (giữ nguyên)
+	[22.0, -132.0, 47.0, -121.5, 99.0],   # khối đá đỡ thác dung nham `ThacDungNham_KheDrop` (giữ nguyên)
 ]
 
 ## Sống núi nối khối đá sau cửa hang quay bắc vào sườn núi phía nam đã cắt thấp (không thì khối đá trơ như cái hộp):
@@ -324,18 +324,22 @@ const STAIRS := [
 const CHASMS := []
 
 ## Sông Dung Nham khởi nguồn từ Đỉnh Lò Rèn đổ thác xuống sườn Đông ngọn núi
-## [tên, tầng đáy, tầng bờ, rộng, tim dòng, (bán kính bo đầu dòng)] – Sông Thượng rộng 15 m: quá tầm bay của Quạt (~13,9 m),
+## [tên, tầng đáy, tầng bờ, rộng, tim dòng, (bán kính bo đầu dòng)]; tim dòng ghi 4 số = mặt cắt [x trái, z trái, x phải, z phải]
+## (nhìn xuôi dòng) – Khe Lò Rèn loe dần thành bàu dung nham rộng bằng thác `ThacDungNham_KheDrop`, thác rộng bằng Sông Thượng.
+## Sông Thượng rộng 15 m: quá tầm bay của Quạt (~13,9 m),
 ## chỉ sang được khi trụ bazan trồi lên (Ấn 2)
 const LAVA_RIVERS := [
-	["SongDungNham_KheLoRen", 30, 32, 7.8, [[45.5, -172], [45.5, -146], [45.0, -136.5], [41.5, -132.0], [36.5, -129.5], [34.5, -127.0], [34.5, -124.0]]],
-	["SongDungNham_Thuong", 24, 27, 15.0, [[34.5, -123.6], [33.0, -114.0], [33.0, -97.0], [40.5, -81.5], [66.0, -79.2], [90.0, -81.5]], 5.75],
+	["SongDungNham_KheLoRen", 30, 32, 7.8, [
+		[49.4, -172.0, 41.6, -172.0], [49.4, -146.0, 41.6, -146.0], [49.2, -139.0, 41.2, -138.4], [48.0, -134.5, 38.6, -135.4],
+		[45.6, -131.2, 34.8, -133.0], [43.2, -128.8, 30.8, -131.0], [42.0, -126.4, 28.0, -127.9], [41.8, -123.9, 27.2, -123.9]]],
+	["SongDungNham_Thuong", 24, 27, 15.0, [[34.5, -123.6], [34.5, -120.5], [33.0, -114.0], [33.0, -97.0], [40.5, -81.5], [66.0, -79.2], [90.0, -81.5]], 0.0],
 	["SongDungNham_Dong", 24, 27, 9.5, [[93.0, -128.0], [92.0, -104.0], [90.0, -83.0], [92.0, -58.0]]],
 	["SongDungNham_HaLuu", 13, 15, 11.0, [[94.0, -34.0], [94.0, -6.0], [96.0, 26.0]]],
 ]
 
 const LAVA_FALLS := [
 	["ThacDungNham_NuiLua1", Vector2(93.0, -143.5), Vector2(93.0, -128.0), 4.6, 94.2, 54.4, 3.0, true],
-	["ThacDungNham_KheDrop", Vector2(34.5, -124.0), Vector2(34.5, -122.85), 5.4, 64.4, 54.4, 1.5, false],
+	["ThacDungNham_KheDrop", Vector2(34.5, -124.0), Vector2(34.5, -122.85), 14.8, 64.4, 54.4, 1.5, false],
 	["ThacDungNham_DongNam", Vector2(92.0, -58.0), Vector2(94.0, -34.0), 7.2, 54.4, 30.4, 2.4, false],
 ]
 

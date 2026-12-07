@@ -51,6 +51,7 @@ var paths := {}
 var sloped_paths := {}
 var gorges := {}
 var lava_rivers := {}
+var lava_spans := {}   # tên sông → vectơ tim dòng → mép trái ở từng điểm (sông khai báo bằng mặt cắt)
 var fresh_rivers := {}
 
 var _fw := L.FW
@@ -154,7 +155,10 @@ func _parse_layout() -> void:
 	for g in L.GORGES:
 		gorges[g[0]] = PackedVector2Array(_smooth(_v2(g[3]), false))
 	for w in L.LAVA_RIVERS:
-		lava_rivers[w[0]] = PackedVector2Array(_smooth(_v2(w[4]), false))
+		if (w[4][0] as Array).size() == 4:
+			_parse_lava_sections(String(w[0]), w[4])
+		else:
+			lava_rivers[w[0]] = PackedVector2Array(_smooth(_v2(w[4]), false))
 	for fw_def in L.FRESH_RIVERS:
 		fresh_rivers[fw_def[0]] = PackedVector2Array(_smooth(_v2(fw_def[4]), false))
 
@@ -225,7 +229,10 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	for fw_def in L.FRESH_RIVERS:
 		_fwater_line(fresh_rivers[fw_def[0]], fw_def[3], K_WATER, fw_def[1], fw_def[2])
 	for w in L.LAVA_RIVERS:
-		_fwater_line(lava_rivers[w[0]], w[3], K_LAVA, w[1], w[2], float(w[5]) if w.size() > 5 else -1.0)
+		if lava_spans.has(w[0]):
+			_fpoly(_lava_outline(String(w[0])), K_LAVA, w[1], w[2])
+		else:
+			_fwater_line(lava_rivers[w[0]], w[3], K_LAVA, w[1], w[2], float(w[5]) if w.size() > 5 else -1.0)
 	_ensure_liquid_banks()
 	_carve_gorges()
 
@@ -629,12 +636,9 @@ func _carve_waterfall_cliffs() -> void:
 					_cliff_lock[k] = 1
 
 	# Khắc bậc đá & hố hứng dung nham cho ThacDungNham_KheDrop (34.5, -124.0) hướng Nam
-	var kd_origin := Vector2(34.5, -124.0)
-	var kd_fdir := Vector2(0.0, 1.0)
-	var kd_perp := Vector2(1.0, 0.0)
-	var kd_half_w := 2.7
-	var kd_i0 := maxi(0, floori((kd_origin.x - 10.0 - L.OX) / L.FS))
-	var kd_i1 := mini(_fw - 1, ceili((kd_origin.x + 10.0 - L.OX) / L.FS))
+	var kd_origin := _khe_drop_lip()
+	var kd_i0 := maxi(0, floori((kd_origin.x - 18.0 - L.OX) / L.FS))
+	var kd_i1 := mini(_fw - 1, ceili((kd_origin.x + 18.0 - L.OX) / L.FS))
 	var kd_j0 := maxi(0, floori((kd_origin.y - 10.0 - L.OZ) / L.FS))
 	var kd_j1 := mini(_fd - 1, ceili((kd_origin.y + 10.0 - L.OZ) / L.FS))
 	for j in range(kd_j0, kd_j1 + 1):
@@ -642,20 +646,14 @@ func _carve_waterfall_cliffs() -> void:
 			var k := j * _fw + i
 			if _fk[k] == K_VOID or _fk[k] == K_STAIR:
 				continue
-			var rel := Vector2(_fx(i), _fz(j)) - kd_origin
-			var s := rel.dot(kd_fdir)
-			var u := rel.dot(kd_perp)
-			if s >= -5.8 and s <= -0.20 and absf(u) <= kd_half_w + 0.9:
+			var rock := _khe_drop_rock(_fx(i), _fz(j), _fk[k] == K_LAVA)
+			if rock > 0.0:
 				_fk[k] = K_TREE
-				_fl[k] = 31
+				_fl[k] = 31 if rock < 64.4 else 32
 				_ridge_seed[k] = 1
 				_cliff_lock[k] = 1
-			elif s >= -3.5 and s <= -0.25 and absf(u) > kd_half_w + 0.9 and absf(u) <= kd_half_w + 2.8 and _fk[k] != K_LAVA:
-				_fk[k] = K_TREE
-				_fl[k] = 32
-				_ridge_seed[k] = 1
-				_cliff_lock[k] = 1
-			elif s >= 0.6 and s <= 4.5 and absf(u) <= kd_half_w + 1.8:
+			elif absf(_fx(i) - kd_origin.x) <= 7.5 and _fz(j) > kd_origin.y - 0.2 and _fz(j) <= kd_origin.y + 1.5:
+				# Chân thác: lòng Sông Thượng ăn sát vách ngưỡng đá
 				_fk[k] = K_LAVA
 				_fl[k] = 24
 				_fb[k] = 27
@@ -717,6 +715,34 @@ func _carve_waterfall_cliffs() -> void:
 				_cliff_lock[k] = 1
 
 
+## Giữa mép thác `ThacDungNham_KheDrop`
+func _khe_drop_lip() -> Vector2:
+	for f: Array in L.LAVA_FALLS:
+		if f[0] == "ThacDungNham_KheDrop":
+			return f[1]
+	return Vector2.ZERO
+
+
+## Khối đá đỡ thác `ThacDungNham_KheDrop` (hướng nam, rộng bằng lòng Sông Thượng): ngưỡng đá ngay dưới mặt dung nham cho dòng
+## tràn qua, hai vai đá ôm hai mép thác và nhô ra trước mặt thác. Trả về độ cao đá, 0 = không thuộc khối này.
+func _khe_drop_rock(x: float, z: float, is_lava: bool) -> float:
+	const HALF := 7.3        # nửa lòng thác
+	const SILL := 2.6        # bề dày ngưỡng đá
+	const SHOULDER := 3.6    # bề rộng vai đá
+	const JUT := 2.1         # vai đá nhô ra trước mép thác
+	var lip := _khe_drop_lip()
+	var s := z - lip.y
+	var u := absf(x - lip.x)
+	if u <= HALF:
+		return 63.95 if s >= -SILL and s <= -0.2 else 0.0
+	var out := u - HALF
+	# Vai đá bo tròn phía trước, mép lồi lõm theo cột bazan
+	var front := JUT - out * out * 0.22 + 0.45 * sin(x * 2.3)
+	if s < -5.5 or s > front or out > SHOULDER or (is_lava and s < -0.2):
+		return 0.0
+	return 65.6 + 0.5 * sin(x * 1.7 + z * 0.9) - 0.9 * maxf(0.0, s) - 0.35 * maxf(0.0, out - 1.5)
+
+
 func _apply_waterfall_cliff_heights() -> void:
 	for f in L.WATERFALLS:
 		var origin := Vector2(float(f[1]), float(f[2]))
@@ -740,10 +766,9 @@ func _apply_waterfall_cliff_heights() -> void:
 				if s >= -4.5 and s <= -0.25 and absf(u) <= half_w + 0.3:
 					_fy[k] = _y(h_top) - 0.6
 
-	var kd_origin := Vector2(34.5, -124.0)
-	var kd_half_w := 2.7
-	var kd_i0 := maxi(0, floori((kd_origin.x - 10.0 - L.OX) / L.FS))
-	var kd_i1 := mini(_fw - 1, ceili((kd_origin.x + 10.0 - L.OX) / L.FS))
+	var kd_origin := _khe_drop_lip()
+	var kd_i0 := maxi(0, floori((kd_origin.x - 18.0 - L.OX) / L.FS))
+	var kd_i1 := mini(_fw - 1, ceili((kd_origin.x + 18.0 - L.OX) / L.FS))
 	var kd_j0 := maxi(0, floori((kd_origin.y - 10.0 - L.OZ) / L.FS))
 	var kd_j1 := mini(_fd - 1, ceili((kd_origin.y + 10.0 - L.OZ) / L.FS))
 	for j in range(kd_j0, kd_j1 + 1):
@@ -751,12 +776,9 @@ func _apply_waterfall_cliff_heights() -> void:
 			var k := j * _fw + i
 			if _fk[k] != K_TREE or _cliff_lock[k] != 1:
 				continue
-			var s := _fz(j) - kd_origin.y
-			var u := _fx(i) - kd_origin.x
-			if s >= -5.8 and s <= -0.20 and absf(u) <= kd_half_w + 0.9:
-				_fy[k] = 63.95
-			elif s >= -3.5 and s <= -0.25 and absf(u) > kd_half_w + 0.9 and absf(u) <= kd_half_w + 2.8:
-				_fy[k] = 65.15
+			var rock := _khe_drop_rock(_fx(i), _fz(j), false)
+			if rock > 0.0:
+				_fy[k] = rock
 
 	var feed_pts := _sample_feed_stream_3d(48)
 	var wf_origin := Vector2(float(L.WATERFALLS[0][1]), float(L.WATERFALLS[0][2]))
@@ -1881,6 +1903,10 @@ func _paint_ne_volcanic_zone() -> void:
 	var north_ridge_poly := _blob(10.0, -152.0, 48.0, 26.0, 733)
 	var fall_segs: Array = []
 	for f_def in L.LAVA_FALLS:
+		if f_def[0] == "ThacDungNham_KheDrop":   # thác rộng: ôm theo mép thác, không loang tròn quanh tâm
+			var side := Vector2(float(f_def[3]) * 0.5 - 2.7, 0.0)
+			fall_segs.append([f_def[1] - side, f_def[1] + side, 2.7])
+			continue
 		fall_segs.append([f_def[1], f_def[2], float(f_def[3]) * 0.5])
 	var canyon_rivers: Array = []
 	for w_def in L.LAVA_RIVERS:
@@ -1991,8 +2017,11 @@ func _fwater_line(pts: PackedVector2Array, width: float, kind: int, bed: int, ba
 				if _fk[k] == K_VOID:
 					continue
 				var m := Vector2(_fx(i), _fz(j))
-				var behind := s == 0 and head_r >= 0.0 and (m - p0).dot(p1 - p0) < 0.0
-				if m.distance_to(Geometry2D.get_closest_point_to_segment(m, p0, p1)) <= (head_r if behind else r):
+				# Sau đầu dòng (kể cả phần bo tròn của các đoạn kế) chỉ khoét trong bán kính `head_r`
+				var behind := head_r >= 0.0 and (m - pts[0]).dot(pts[1] - pts[0]) < 0.0 and m.distance_to(pts[0]) < width
+				if behind and m.distance_to(pts[0]) > head_r:
+					continue
+				if m.distance_to(Geometry2D.get_closest_point_to_segment(m, p0, p1)) <= r:
 					_fk[k] = kind
 					_fl[k] = bed
 					_fb[k] = bank
@@ -2516,7 +2545,6 @@ func _build_lava() -> void:
 	var lava_mat: ShaderMaterial = load(LAVA_MAT)
 
 	var stream_tapers := {
-		"SongDungNham_KheLoRen": [0.0, 5.4, 0.0],
 		"SongDungNham_Thuong": [0.0, 0.0, 0.0],
 		"SongDungNham_Dong": [5.4, 7.6, 0.0],
 		"SongDungNham_HaLuu": [7.6, 0.0, 2.2],
@@ -2526,6 +2554,11 @@ func _build_lava() -> void:
 		var y_surface := _y(int(w[2])) - 0.6
 		var tap: Array = stream_tapers.get(w_name, [0.0, 0.0, 0.0])
 		_add_lava_stream_node(g, scene, lava_mat, w_name, lava_rivers[w_name], y_surface, float(w[3]) + 1.4, 0.50, 1.2, float(tap[0]), float(tap[1]), float(tap[2]))
+		if lava_spans.has(w_name):
+			var spans := PackedVector2Array()
+			for v: Vector2 in lava_spans[w_name]:
+				spans.append(v + v.normalized() * 0.7)   # lấn vào bờ như `rộng + 1,4` của các sông khác
+			g.get_node(w_name).set("left_spans", spans)
 	_build_curved_lava_falls(g, lava_mat)
 
 
@@ -3172,6 +3205,9 @@ func _trim_stream(n: Node3D) -> void:
 	if last - first + 1 < pts.size():
 		print("Cắt %s: %d / %d điểm" % [n.name, last - first + 1, pts.size()])
 		n.set("points", pts.slice(first, last + 1))
+		var spans: PackedVector2Array = n.get("left_spans")
+		if spans.size() == pts.size():
+			n.set("left_spans", spans.slice(first, last + 1))
 
 
 ## Món cảnh quan có thể lọt vào khung hình không (`sizes`: khung bao từng loại, tính một lần)
@@ -3280,6 +3316,42 @@ func _add(parent: Node, child: Node) -> void:
 	parent.add_child(child)
 	if _root != null:
 		child.owner = _root
+
+
+## Sông khai báo bằng các mặt cắt [x trái, z trái, x phải, z phải]: nối hai mép bằng Catmull-Rom → tim dòng + vectơ tới mép trái
+func _parse_lava_sections(river: String, sections: Array) -> void:
+	const STEP := 1.0
+	var cut: Array[Vector4] = []
+	for s: Array in sections:
+		cut.append(Vector4(s[0], s[1], s[2], s[3]))
+	var mid := PackedVector2Array()
+	var span := PackedVector2Array()
+	var n := cut.size()
+	for i in n - 1:
+		var p0 := cut[maxi(i - 1, 0)]
+		var p1 := cut[i]
+		var p2 := cut[i + 1]
+		var p3 := cut[mini(i + 2, n - 1)]
+		var steps := maxi(2, int((p2 - p1).length() / STEP))
+		for j in steps + (1 if i == n - 2 else 0):
+			var t := float(j) / steps
+			var v := 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t * t + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t * t * t)
+			mid.append(Vector2(v.x + v.z, v.y + v.w) * 0.5)
+			span.append(Vector2(v.x - v.z, v.y - v.w) * 0.5)
+	lava_rivers[river] = mid
+	lava_spans[river] = span
+
+
+## Viền lòng sông khai báo bằng mặt cắt
+func _lava_outline(river: String) -> PackedVector2Array:
+	var mid: PackedVector2Array = lava_rivers[river]
+	var span: PackedVector2Array = lava_spans[river]
+	var out := PackedVector2Array()
+	for i in mid.size():
+		out.append(mid[i] + span[i])
+	for i in range(mid.size() - 1, -1, -1):
+		out.append(mid[i] - span[i])
+	return out
 
 
 func _v2(arr: Array) -> Array[Vector2]:

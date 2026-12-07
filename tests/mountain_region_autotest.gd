@@ -473,6 +473,21 @@ func _run() -> void:
 	var basin_y := tdata.height_at(34.5, -122.0) if tdata != null else 999.0
 	check(lip_rock_y >= 63.2 and basin_y <= 52.0,
 		"ThacDungNham_KheDrop sits on solid cliff rock lip (lip_y=%.2f >= 63.2) above plunge basin (basin_y=%.2f <= 52.0)" % [lip_rock_y, basin_y])
+	# Thác phủ kín lòng sông bên dưới: ngưỡng đá + hai vai đá, không hở vách hai bên, không gờ đá chắn trước mặt thác
+	var fall_w: float = khe_drop.get("width") if khe_drop != null else 0.0
+	var bed_w := 0.0
+	var lip_gaps := 0
+	var fall_rocks := 0
+	for ix in range(-40, 41):
+		var fx := 34.5 + ix * 0.25
+		if tdata.height_at(fx, -121.0) < 54.0:
+			bed_w += 0.25
+		if absf(ix * 0.25) <= 10.0 and tdata.height_at(fx, -124.6) < 63.2:
+			lip_gaps += 1
+		if absf(ix * 0.25) <= 6.75 and tdata.height_at(fx, -123.5) > 60.0:
+			fall_rocks += 1
+	check(absf(fall_w - bed_w) <= 1.6 and lip_gaps == 0 and fall_rocks == 0,
+		"ThacDungNham_KheDrop is as wide as the lava river below (fall=%.1f, bed=%.1f, lip gaps=%d, rocks in front=%d)" % [fall_w, bed_w, lip_gaps, fall_rocks])
 	var lr_upper := lava_grp.get_node_or_null("SongDungNham_Thuong") if lava_grp else null
 	var lr_east := lava_grp.get_node_or_null("SongDungNham_Dong") if lava_grp else null
 	var u_pts: PackedVector3Array = lr_upper.get("points") if lr_upper else PackedVector3Array()

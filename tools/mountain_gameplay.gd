@@ -292,6 +292,13 @@ func _build_hazards() -> void:
 	khe_box.size = Vector3(9.0, 2.6, 44.0)
 	khe_cs.shape = khe_box
 	_add(khe_hz, khe_cs)
+	var pool_cs := CollisionShape3D.new()
+	pool_cs.name = "Col_FallPool"          # bàu dung nham loe rộng trước thác KheDrop
+	pool_cs.position = Vector3(-9.5, 0.0, 20.5)
+	var pool_box := BoxShape3D.new()
+	pool_box.size = Vector3(17.0, 2.6, 11.0)
+	pool_cs.shape = pool_box
+	_add(khe_hz, pool_cs)
 
 	var upper_hz := Area3D.new()
 	upper_hz.name = "LavaHazardZone_Upper"
