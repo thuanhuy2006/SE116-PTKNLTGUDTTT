@@ -8,3 +8,4 @@ display_name = "Thỏ rừng"
 move_speed = 4.2
 windup_time = 0.61
 recover_time = 1.05
+size_scale = 1.6

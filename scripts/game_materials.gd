@@ -32,13 +32,14 @@ const REGION_KIND := {"forest": AMBER, "desert": SAND_GEM, "swamp": SWAMP_SCALE}
 const DROPS := {
 	# Rừng rậm – Hổ phách rừng
 	"rabbit": 1, "bee": 1, "spider": 1, "boar": 2, "armored_beetle": 3, "night_wolf": 6, "rhino_beetle": 8,
-	"beetle_larva": 0,
+	"beetle_larva": 0, "spore_puff": 2, "thorn_seer": 1,
 	# Sa mạc – Ngọc sa thạch
 	"desert_scarab": 1, "desert_vulture": 1, "desert_sand_viper": 1, "desert_ash_adder": 1, "desert_sand_lizard": 2,
 	"desert_scorpion": 3, "desert_sandstone_golem": 4, "desert_sandstorm_wraith": 8, "desert_dune_cobra": 8,
+	"desert_glass_hopper": 2, "desert_sun_jelly": 1,
 	"desert_storm_wisp": 0, "tomb_minion": 0, "sandstone_golem_boss": 25, "pharaoh_mummy_boss": 40,
 	# Đầm lầy – Vảy đầm
-	"swamp_leech": 1, "swamp_poison_frog": 2, "swamp_mud_croc": 5,
+	"swamp_leech": 1, "swamp_poison_frog": 2, "swamp_mud_croc": 5, "swamp_mire_blob": 3, "swamp_lantern_keeper": 3,
 }
 
 ## Số lượng các loại khác Hổ phách (Hổ phách nằm ở AmberPickup.total)

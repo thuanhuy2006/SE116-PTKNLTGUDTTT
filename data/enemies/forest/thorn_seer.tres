@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+display_name = "Mắt Gai"
+max_hp = 20.0
+damage = 5
+move_speed = 3.0
+windup_time = 0.95
+recover_time = 1.8
+attack_cooldown = 1.0
+detect_radius = 10.0
+size_scale = 1.45

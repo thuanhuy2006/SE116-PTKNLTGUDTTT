@@ -10,3 +10,4 @@ move_speed = 3.6
 windup_time = 0.88
 recover_time = 1.65
 detect_radius = 9.0
+size_scale = 1.5

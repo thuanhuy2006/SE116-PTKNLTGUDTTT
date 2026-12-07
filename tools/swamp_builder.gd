@@ -41,6 +41,9 @@ const ENEMY := {
 	"golem": "res://entities/enemies/desert/desert_sandstone_golem.gd",
 	"wraith": "res://entities/enemies/desert/desert_sandstorm_wraith.gd",
 	"croc": "res://entities/enemies/swamp/swamp_mud_croc.gd",
+	# kẻ xâm lấn (12/2026): Bọc Bùn (chết thì tách đôi) + Đèn Hồn (hồi máu cho bầy)
+	"blob": "res://entities/enemies/swamp/swamp_mire_blob.gd",
+	"keeper": "res://entities/enemies/swamp/swamp_lantern_keeper.gd",
 	# quái bay quấy rối lúc chạy lũ (bay theo độ cao của Foxy – `track_player_height`)
 	"flybee": "res://entities/enemies/forest/bee.gd",
 	"flyvulture": "res://entities/enemies/desert/desert_vulture.gd",

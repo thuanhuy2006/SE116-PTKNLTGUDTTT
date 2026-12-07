@@ -36,6 +36,12 @@ extends Resource
 ## Thấy Foxy trong bán kính này (m) thì đuổi
 @export var detect_radius := 7.0
 
+@export_group("Kích thước")
+## Phóng to cả con quái (hình + va chạm + vùng nhận đòn + tầm đánh). 0 = giữ `visual_scale` đặt trong scene / _init.
+## Tinh anh còn nhân thêm `ForestEnemy.ELITE_SIZE_BOOST`. Mốc 12/2026: Foxy cao ~2,3 m, quái nhỏ ~1,2–1,6 m,
+## quái vừa ~1,7–1,9 m, quái lớn ~2,7–3 m, tinh anh ~3,5–3,9 m.
+@export_range(0.0, 4.0, 0.05) var size_scale := 0.0
+
 
 ## Thời gian thực tế trong game (đã chia attack_speed)
 func real_windup() -> float:
