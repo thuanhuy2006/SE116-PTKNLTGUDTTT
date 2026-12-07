@@ -248,8 +248,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 
 func _stamp_bridge_and_pad_landings() -> void:
 	# Tầng 1: Bờ Nam & Bắc khe LowerTopple (MountainTopplePillar_NW) + Bridge_LowerCreek
-	_fill_ground_rect(-49.0, 70.0, -39.0, 82.0, 6, false)
-	_fill_ground_rect(-50.0, 54.0, -39.0, 61.5, 6, false)
+	_fill_ground_rect(-49.0, 75.0, -39.0, 82.0, 6, false)
+	_fill_ground_rect(-50.0, 54.0, -39.0, 60.0, 6, false)
 	_fill_ground_rect(-29.0, 79.0, -22.0, 87.0, 6, false)
 	# Tầng 1: Bridge_LowerGorge qua SongNuiXanh + Hẻm núi khép kín trước Mỏ 1 & Hầm Secret01
 	_fill_ground_rect(-10.0, 82.0, -3.5, 90.0, 6, false)
@@ -260,8 +260,8 @@ func _stamp_bridge_and_pad_landings() -> void:
 	_fill_ground_rect(-1.0, -9.5, 7.0, -0.5, 14, false)
 	_fill_ground_rect(19.0, -9.5, 26.0, -0.5, 14, false)
 	# Tầng 3: Khe Secret 02
-	_fill_ground_rect(56.0, -10.0, 64.5, 0.0, 15, false)
-	_fill_ground_rect(72.0, -11.0, 85.0, 1.0, 15, true)
+	_fill_ground_rect(56.0, -10.0, 60.5, 0.0, 15, false)
+	_fill_ground_rect(75.5, -11.0, 85.0, 1.0, 15, true)
 	# Tầng 5: Hai bờ Parkour Sông Dung Nham Thượng (z = -112) & bờ Cột Đổ tắt (z = -106)
 	_fill_ground_rect(22.0, -118.0, 27.5, -104.0, 27, false)
 	_fill_ground_rect(42.0, -118.0, 49.0, -104.0, 27, false)

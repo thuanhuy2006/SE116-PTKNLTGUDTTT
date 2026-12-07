@@ -45,36 +45,55 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-## Màn chắn `curtain` hiện, đang hoạt động và hất Foxy đang trên không lao vào nó ngược lại. `y_off`: độ cao thả Foxy
-## so với tâm hộp (phải ở trên không, trên mặt bờ); `flip`: lao vào từ phía −Z cục bộ (bờ người chơi đứng).
-func _curtain_push_ok(curtain: Node3D, y_off: float = -2.0, flip: bool = false) -> bool:
-	if curtain == null:
-		return false
-	var vis := curtain.get_node_or_null("Curtain") as MeshInstance3D
-	var band := curtain.get_node_or_null("Band") as MeshInstance3D
-	if vis == null or not vis.visible or band == null or not band.visible or not bool(curtain.get("active")):
-		print("  curtain không hiện / không hoạt động: ", curtain)
-		return false
-	var n := curtain.global_basis.z * (-1.0 if flip else 1.0)
-	n.y = 0.0
-	n = n.normalized()
-	foxy.knockback_timer = 0.0
-	curtain.set("_push_cd", 0.0)  # bỏ thời gian chờ còn lại từ bài test trước
-	# lệch ngang 4 m khỏi tâm màn (tránh thân cột / chân cầu đứng ngay sau tâm)
-	var lateral := curtain.global_basis.x
-	lateral.y = 0.0
-	foxy.global_position = curtain.global_position + n * 1.6 + lateral.normalized() * 4.0 + Vector3(0.0, y_off, 0.0)
-	foxy.velocity = -n * 8.0 + Vector3(0.0, 2.0, 0.0)
-	var pushed := false
-	for _i in 6:
-		await physics_frame
-		if foxy.velocity.dot(n) > 3.0 and foxy.knockback_timer > 0.0:
-			pushed = true
-			break
-	print("  curtain push: v=", foxy.velocity, " n=", n, " pushed=", pushed)
+## Cú nhảy xa nhất của người chơi có qua được khe không: chạy thật tới mép bờ `edge` (điểm trên mặt bờ), nhảy giữ nút, lướt
+## trên không ở mấy nhịp tốt nhất, với Quạt (bay xa nhất) và Kiếm. `dir`: hướng qua khe, `gap`: bề rộng khe.
+func _best_jump_crosses(edge: Vector3, action: String, dir: Vector3, gap: float, run_up := 4.5) -> bool:
+	var best := -INF
+	for wp: StringName in [Foxy3D.WEAPON_FAN, Foxy3D.WEAPON_SWORD]:
+		for launch: float in [-0.15, 0.3]:
+			for dash_at: int in [40, 46, 50]:
+				for a: String in ["jump", "dash", action]:
+					Input.action_release(a)
+				foxy.knockback_timer = 0.0
+				foxy.velocity = Vector3.ZERO
+				foxy.fsm.change_state(foxy.fsm.states.idle)
+				foxy.switch_weapon(wp)
+				foxy.global_position = edge - dir * run_up + Vector3(0.0, 0.1, 0.0)
+				await frames(45)
+				Input.action_press(action)
+				for _i in 90:
+					await physics_frame
+					if (foxy.global_position - edge).dot(dir) >= launch:
+						break
+				Input.action_press("jump")
+				for i in 110:
+					if i == 30:
+						Input.action_release("jump")
+					if i == dash_at:
+						Input.action_press("dash")
+					elif i == dash_at + 3:
+						Input.action_release("dash")
+					await physics_frame
+					if foxy.global_position.y < edge.y - 0.6:
+						break
+					var d := (foxy.global_position - edge).dot(dir)
+					best = maxf(best, d)
+					if i > 5 and foxy.is_on_floor():
+						break
+				for a: String in ["jump", "dash", action]:
+					Input.action_release(a)
+	print("  nhảy xa nhất từ ", edge, " → ", snappedf(best, 0.01), " m / khe ", gap, " m")
 	foxy.velocity = Vector3.ZERO
-	foxy.knockback_timer = 0.0
-	return pushed
+	return best >= gap - 0.3
+
+
+## Không còn tường / màn chắn nào trên các khe (đã bỏ `ChasmCurtain`)
+func _no_gap_walls() -> bool:
+	for pat: String in ["ChasmBlocker*", "*ChasmBarrier*"]:
+		for n in scene.find_children(pat, "", true, false):
+			print("  còn tường chắn khe: ", scene.get_path_to(n))
+			return false
+	return true
 
 
 func check(cond: bool, label: String) -> void:
@@ -298,21 +317,30 @@ func _run() -> void:
 	if pillar != null:
 		var spivot := pillar.get_node_or_null("ShaftPivot") as Node3D
 		var cbase := pillar.get_node_or_null("CrackedBase") as StaticBody3D
-		var p_blocker_col := pillar.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
-		check(p_blocker_col != null and not p_blocker_col.disabled, "MountainTopplePillar_NW ChasmBlocker starts active before toppling")
-		var p_curtain_ok := await _curtain_push_ok(pillar.get_node_or_null("ChasmBlocker") as Node3D)
-		check(p_curtain_ok, "MountainTopplePillar_NW ChasmBlocker is a visible curtain that pushes airborne Foxy back")
+		check(_no_gap_walls(), "No ChasmBlocker / ChasmBarrier wall remains over any outdoor gap")
+		var nw_cross := await _best_jump_crosses(Vector3(-47.5, 13.0, 75.0), "up", Vector3.FORWARD, 15.0, 4.5)
+		check(not nw_cross, "Lower gorge (15 m) at the topple pillar cannot be jumped even with the Fan")
 		if cbase != null:
 			foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 			cbase.on_tail_hit(foxy.global_position, false)
 			await frames(45)
-			check(bool(pillar.get("is_on")) and absf(spivot.rotation_degrees.x + 90.0) < 1.5 and (p_blocker_col == null or p_blocker_col.disabled),
-				"NW TopplePillar falls to -90 deg horizontal bridge & disables ChasmBlocker")
+			check(bool(pillar.get("is_on")) and absf(spivot.rotation_degrees.x + 90.0) < 1.5,
+				"NW TopplePillar falls to -90 deg as a horizontal bridge")
+			# Nhảy lên thân cột rồi đi bộ hết 15 m sang bờ Bắc
+			foxy.velocity = Vector3.ZERO
+			foxy.global_position = pillar.global_position + Vector3(0.0, 2.9, -1.5)
+			await frames(20)
+			Input.action_press("up")
+			for _w in 240:
+				await physics_frame
+				if foxy.global_position.z <= 58.5:
+					break
+			Input.action_release("up")
+			check(foxy.global_position.z <= 58.5 and foxy.global_position.y >= 12.5, "Foxy walks along the fallen pillar to the North bank (pos=%s)" % str(foxy.global_position))
 
 	var s2_base := "Gameplay/SecretAreas/Secret02_HammerAndGunChasmTarget/"
 	var s2_chest := scene.get_node_or_null(s2_base + "Chest_Secret02") as StaticBody3D
 	var s2_ramp := scene.get_node_or_null(s2_base + "Secret02_HingedRamp") as Node3D
-	var s2_barrier := scene.get_node_or_null(s2_base + "Secret02_LavaChasmBarrier") as StaticBody3D
 	var s2_targets: Array[StaticBody3D] = []
 	var s2_pillars_ok := true
 	for i in range(1, 4):
@@ -322,42 +350,34 @@ func _run() -> void:
 			s2_pillars_ok = false
 		if t != null:
 			s2_targets.append(t)
-	check(s2_targets.size() == 3 and s2_pillars_ok and s2_chest != null and s2_ramp != null and s2_barrier != null and s2_barrier.is_in_group("bullet_pass_through"),
-		"Secret02 has 3 lava-side GunTargets on basalt pillars, LavaChasmBarrier (bullet_pass_through), HingedRamp & Chest")
+	check(s2_targets.size() == 3 and s2_pillars_ok and s2_chest != null and s2_ramp != null,
+		"Secret02 has 3 lava-side GunTargets on basalt pillars, HingedRamp & Chest")
 	if s2_ramp != null:
-		var s2_blocker_col := s2_ramp.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
 		var s2_deck_col := s2_ramp.get_node_or_null("RampPivot/RampDeck/DeckCol") as CollisionShape3D
 		var s2_wedge := s2_ramp.get_node_or_null("CrackedWedge") as StaticBody3D
 		var s2_wedge_mi := s2_ramp.get_node_or_null("CrackedWedge/Mesh") as MeshInstance3D
 		var s2_wedge_h := (s2_wedge_mi.mesh.get_aabb().size.y * s2_wedge_mi.scale.y) if (s2_wedge_mi != null and s2_wedge_mi.mesh != null) else 0.0
 		check(s2_wedge_h >= 2.0, "HingedRamp CrackedWedge mesh enlarged to support raised bridge underside (h=%.2fm)" % s2_wedge_h)
-		check(absf(s2_ramp.global_position.y - 31.0) < 0.25 and float(s2_ramp.get("raised_angle_deg")) <= 25.0 and s2_blocker_col != null and not s2_blocker_col.disabled and s2_deck_col != null and s2_deck_col.disabled,
-			"Secret02_HingedRamp placed on plateau y=31.0m, raised_angle<=25 deg, active ChasmBlocker & disabled DeckCol")
-		var s2_curtain_ok := await _curtain_push_ok(s2_ramp.get_node_or_null("ChasmBlocker") as Node3D)
-		check(s2_curtain_ok, "Secret02_HingedRamp ChasmBlocker is a visible curtain that pushes airborne Foxy back")
+		check(absf(s2_ramp.global_position.y - 31.0) < 0.25 and float(s2_ramp.get("raised_angle_deg")) <= 25.0 and s2_deck_col != null and s2_deck_col.disabled,
+			"Secret02_HingedRamp placed on plateau y=31.0m, raised_angle<=25 deg & disabled DeckCol")
+		var s2_cross := await _best_jump_crosses(Vector3(60.8, 31.0, -1.5), "right", Vector3.RIGHT, 14.6, 4.5)
+		check(not s2_cross, "Secret02 gorge (15 m) cannot be jumped even with the Fan")
 		if s2_wedge != null:
 			foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 			s2_wedge.on_tail_hit(foxy.global_position, false)
 			await frames(40)
-			check(bool(s2_ramp.get("is_on")) and s2_blocker_col != null and s2_blocker_col.disabled and s2_deck_col != null and not s2_deck_col.disabled
-				and not bool(s2_ramp.get_node("ChasmBlocker").get("active")),
-				"Secret02_HingedRamp drops cleanly, disables ChasmBlocker & enables DeckCol")
-	if s2_barrier != null:
-		var s2_hp_node := foxy.get_node_or_null("Health")
-		var hp_before_barrier := int(s2_hp_node.get("hp")) if s2_hp_node != null else 100
-		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(83.5, 31.1, -5.0)
-		await frames(4)
-		for _j in 25:
-			foxy.velocity = Vector3(12.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, 0.0)
-			foxy.move_and_slide()
-			await physics_frame
-		var hp_after_barrier := int(s2_hp_node.get("hp")) if s2_hp_node != null else 100
-		check(foxy.global_position.x <= 85.2 and hp_after_barrier == hp_before_barrier,
-			"Secret02_LavaChasmBarrier blocks Foxy from jumping across to lava side without burning (x=%.2f, hp=%d/%d)" % [foxy.global_position.x, hp_after_barrier, hp_before_barrier])
-		var s2_lava_curtain_ok := await _curtain_push_ok(s2_barrier, -1.0, true)
-		check(s2_lava_curtain_ok and s2_barrier.global_position.x < 87.0,
-			"Secret02_LavaChasmBarrier is a visible curtain (+ band) that pushes airborne Foxy back to the plateau side")
+			check(bool(s2_ramp.get("is_on")) and s2_deck_col != null and not s2_deck_col.disabled,
+				"Secret02_HingedRamp drops cleanly & enables DeckCol")
+			foxy.velocity = Vector3.ZERO
+			foxy.global_position = Vector3(56.5, 31.1, -5.0)
+			await frames(10)
+			Input.action_press("right")
+			for _w in 260:
+				await physics_frame
+				if foxy.global_position.x >= 79.0:
+					break
+			Input.action_release("right")
+			check(foxy.global_position.x >= 79.0 and foxy.global_position.y >= 30.5, "Foxy walks across the dropped Secret02 bridge (pos=%s)" % str(foxy.global_position))
 	if s2_targets.size() == 3 and s2_chest != null:
 		foxy.switch_weapon(Foxy3D.WEAPON_GUN)
 		foxy.velocity = Vector3.ZERO
@@ -485,6 +505,7 @@ func _run() -> void:
 	check(cps != null and cps.get_child_count() == 6, "All 6 Checkpoints present (got %d)" % (cps.get_child_count() if cps else 0))
 	var cp_lower := cps.get_node_or_null("Checkpoint_LowerQuarry") if cps else null
 	if river_hz != null and cp_lower != null and health != null:
+		await frames(90)
 		health.set("hp", 100)
 		foxy.velocity = Vector3.ZERO
 		foxy.global_position = Vector3(1.0, 13.15, 86.0)
@@ -497,6 +518,28 @@ func _run() -> void:
 		var cp_lower_rp: Vector3 = cp_lower.call("get_respawn_position")
 		check(foxy.global_position.distance_to(cp_lower_rp) < 1.5,
 			"Touching SongNuiXanh water teleports Foxy to nearest checkpoint Checkpoint_LowerQuarry (pos=%s, cp=%s)" % [str(foxy.global_position), str(cp_lower_rp)])
+		await frames(30)
+		var gorge_hz := scene.get_node_or_null("Gameplay/Hazards/GorgeReturnZone")
+		check(int(river_hz.get("damage_amount")) == 0 and gorge_hz != null and int(gorge_hz.get("damage_amount")) == 0,
+			"SongNuiXanh water and GorgeReturnZone deal no damage")
+		# Đáy khe cột đổ Tầng 1 đi bộ ra vào được từ Chân Núi → không bị dịch chuyển
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(-35.0, 7.2, 100.0)
+		await frames(30)
+		check(foxy.global_position.distance_to(Vector3(-35.0, 7.0, 100.0)) < 1.5, "Walkable floor of the lower gorge does not teleport Foxy (pos=%s)" % str(foxy.global_position))
+		# Rơi xuống đáy khe núi cạn: về checkpoint gần nhất, không mất máu (kể cả máu rơi cao)
+		for drop: Vector3 in [Vector3(68.0, 31.5, 4.0), Vector3(12.0, 29.5, -14.0)]:
+			foxy.velocity = Vector3.ZERO
+			foxy.global_position = drop
+			var near_cp := INF
+			var min_hp := 100
+			for _f in 120:
+				await physics_frame
+				min_hp = mini(min_hp, int(health.get("hp")))
+			for cp_n in root.get_tree().get_nodes_in_group("checkpoint"):
+				near_cp = minf(near_cp, foxy.global_position.distance_to(cp_n.call("get_respawn_position")))
+			check(near_cp < 1.5 and foxy.is_on_floor() and min_hp == 100,
+				"Falling into the dry gorge at %s returns Foxy to a checkpoint without HP loss (pos=%s, hp=%d)" % [str(drop), str(foxy.global_position), min_hp])
 
 	print("\n=== TỔNG KẾT MOUNTAIN REGION: %d PASS / %d FAIL ===" % [passes, failures.size()])
 	var had_failures := not failures.is_empty()

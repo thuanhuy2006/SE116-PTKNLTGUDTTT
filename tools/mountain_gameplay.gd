@@ -24,7 +24,6 @@ const S_CAVE_PORTAL := preload("res://components/mountain_cave_portal.gd")
 const S_SEAL_DIRECTOR := preload("res://components/mountain/mountain_seal_director.gd")
 const S_SEED := preload("res://components/collectible_seed.gd")
 const S_AMBER := preload("res://components/pickups/amber_pickup.gd")
-const S_CHASM_CURTAIN := preload("res://components/puzzle/chasm_curtain.gd")
 
 const CAVES_SCENE_PATH := "res://levels/mountain/mountain_caves.tscn"
 
@@ -112,9 +111,9 @@ func _build_puzzles_and_gates() -> void:
 	hub_chest.rotation.y = deg_to_rad(-135.0)
 
 	# 2. Cột Đá Đổ ở Tầng 1 bắc qua khe núi Gorge_LowerTopple tới Hang Nhỏ Thác Nước
-	var nw_pillar := _topple_pillar(_puzzles, "MountainTopplePillar_NW", BUILDER.p_at(-44.0, 72.5), 0.0, Vector3(1.2, 1.75, 1.2))
+	var nw_pillar := _topple_pillar(_puzzles, "MountainTopplePillar_NW", BUILDER.p_at(-44.0, 76.6), 0.0, Vector3.ONE * 1.35)
 	nw_pillar.set("announce_camera", false)
-	nw_pillar.set("chasm_blocker_width", 28.0)
+	nw_pillar.set("shaft_segments", 2)  # thân cột ~16,7 m: đổ xuống vươn hết khe 15 m
 
 	# 2B. Cổng đá (cổng rune) chắn họng dốc lên Sân Cửa Mỏ 1 (Tầng 1 Đông) – không nguồn, chỉ bộ điều phối 3 Ấn mở
 	# khi xong Ấn 1. Khe đáy rộng ~3,6 m, cánh cửa rộng 4,9 m / cao 4,3 m (> tầm nhảy ~3 m) → kín khe ở scale 1.
@@ -322,7 +321,7 @@ func _build_hazards() -> void:
 	flank_hz.position = Vector3(95.0, 29.5, -6.0)
 	flank_hz.set_script(S_LAVA_HAZARD)
 	flank_hz.set("damage_amount", 15)
-	flank_hz.set("safe_return_pos", BUILDER.p_at(75.5, -5.0))
+	flank_hz.set("safe_return_pos", BUILDER.p_at(81.0, -8.5))
 	flank_hz.collision_layer = 0
 	flank_hz.collision_mask = 3
 	_add(_hazards, flank_hz)
@@ -356,7 +355,7 @@ func _build_hazards() -> void:
 	var river_hz := Area3D.new()
 	river_hz.name = "WaterHazardZone_SongNuiXanh"
 	river_hz.set_script(S_LAVA_HAZARD)
-	river_hz.set("damage_amount", 5)
+	river_hz.set("damage_amount", 0)  # nước không trừ máu, chỉ đưa về checkpoint (dung nham mới trừ)
 	river_hz.set("safe_return_pos", BUILDER.p_at(14.0, 84.0))
 	river_hz.set("hazard_message", "Rơi xuống sông – đưa về checkpoint gần nhất!")
 	river_hz.set("return_to_nearest_checkpoint", true)
@@ -381,6 +380,38 @@ func _build_hazards() -> void:
 		r_box.size = Vector3(6.2, 4.0, seg_len + 0.6)
 		r_cs.shape = r_box
 		_add(river_hz, r_cs)
+
+	# Đáy khe núi cạn không có lối lên: lỡ rơi xuống → về checkpoint gần nhất, không mất máu. Khe LowerTopple bỏ qua: đáy
+	# khe nối bằng phẳng ra Chân Núi, người chơi đi bộ vào / ra được
+	var gorge_hz := Area3D.new()
+	gorge_hz.name = "GorgeReturnZone"
+	gorge_hz.set_script(S_LAVA_HAZARD)
+	gorge_hz.set("damage_amount", 0)
+	gorge_hz.set("hazard_message", "Rơi xuống khe núi – đưa về checkpoint gần nhất!")
+	gorge_hz.set("return_to_nearest_checkpoint", true)
+	gorge_hz.set("max_checkpoint_dist", 180.0)
+	gorge_hz.collision_layer = 0
+	gorge_hz.collision_mask = 3
+	_add(_hazards, gorge_hz)
+	for g: Array in L.GORGES:
+		if String(g[0]).begins_with("Gorge_LowerTopple"):
+			continue
+		var g_pts: PackedVector2Array = _builder.gorges.get(g[0], PackedVector2Array())
+		for gi in g_pts.size() - 1:
+			var ga: Vector2 = g_pts[gi]
+			var gb: Vector2 = g_pts[gi + 1]
+			var g_len := ga.distance_to(gb)
+			if g_len < 0.1:
+				continue
+			var g_mid := (ga + gb) * 0.5
+			var g_cs := CollisionShape3D.new()
+			g_cs.name = "Col_%s_%d" % [g[0], gi]
+			g_cs.position = Vector3(g_mid.x, float(_builder._y(int(g[2]))) + 1.0, g_mid.y)
+			g_cs.rotation.y = atan2(gb.x - ga.x, gb.y - ga.y)
+			var g_box := BoxShape3D.new()
+			g_box.size = Vector3(float(g[1]) - 0.6, 3.0, g_len + 0.6)
+			g_cs.shape = g_box
+			_add(gorge_hz, g_cs)
 
 
 # =====================================================================
@@ -491,10 +522,8 @@ func _build_secret_areas() -> void:
 
 	# 2. Secret02_HammerAndGunChasmTarget (Tầng 3 Đông)
 	var s2 := _group(_secrets, "Secret02_HammerAndGunChasmTarget")
-	var s2_ramp := _hinged_ramp(s2, "Secret02_HingedRamp", Vector3(67.8, 31.0, -5.0), PI * 0.5, Vector3.ONE * 1.45, 18.0, 0.0)
-	s2_ramp.set("chasm_blocker_width", 36.0)
-	_chasm_curtain(s2, "Secret02_LavaChasmBarrier", Vector3(86.2, 36.0, -5.0), PI * 0.5, 50.0, 2.0, 20.0, 31.0, 27.5, 3.0,
-		Color(1.0, 0.55, 0.2), "Bên kia là dung nham – đứng đây bắn Súng vào bia!")
+	var s2_ramp := _hinged_ramp(s2, "Secret02_HingedRamp", Vector3(72.15, 31.0, -5.0), PI * 0.5, Vector3.ONE * 1.35, 9.0, 0.0)
+	s2_ramp.set("deck_segments", 2)
 	var s2_pts: Array[Vector2] = [
 		Vector2(93.5, -17.0),
 		Vector2(98.0, -5.0),
@@ -508,8 +537,8 @@ func _build_secret_areas() -> void:
 		tgt.rotation.y = atan2(78.0 - xz.x, -5.0 - xz.y)
 		tgt.scale = Vector3.ONE * 1.15
 		s2_targets.append(tgt)
-	_chest(s2, "Chest_Secret02", BUILDER.p_at(78.0, -5.0), 45, true, "Kho Báu Đảo Đông", true, s2_targets, "Dùng Súng bắn hạ đủ 3 bia đá phía bên dung nham để mở khóa!", "gold")
-	_seed(s2, "Seed_Secret02", BUILDER.p_at(78.0, -2.5))
+	_chest(s2, "Chest_Secret02", BUILDER.p_at(81.5, -5.0), 45, true, "Kho Báu Đảo Đông", true, s2_targets, "Dùng Súng bắn hạ đủ 3 bia đá phía bên dung nham để mở khóa!", "gold")
+	_seed(s2, "Seed_Secret02", BUILDER.p_at(81.5, -2.5))
 
 
 # =====================================================================
@@ -601,30 +630,6 @@ func _attach_anti_jump_col(parent: Node3D, col_name: String, world_size: Vector3
 	cs.shape = box
 	cs.position = Vector3(world_offset.x / sc.x, world_offset.y / sc.y, world_offset.z / sc.z)
 	_add(parent, cs)
-
-
-## Màn chắn khe cố định hiện hình (`ChasmCurtain`, tự dựng lúc `_ready`): hộp va chạm layer 4 tâm `pos`, rộng `width`
-## theo trục X sau khi xoay `yaw`, dày `thickness`, cao `height`; màn sáng từ `low_y` (mặt dung nham / nước) tới
-## `ground_y` + `top_above`, dải rune ngang ở `ground_y`. Foxy lao vào trên không → hất về bờ.
-func _chasm_curtain(parent: Node, b_name: String, pos: Vector3, yaw: float, width: float, thickness: float, height: float,
-		ground_y: float, low_y: float, top_above: float, color: Color, hint: String) -> StaticBody3D:
-	var body := S_CHASM_CURTAIN.new() as StaticBody3D
-	body.name = b_name
-	body.position = pos
-	body.rotation.y = yaw
-	body.set("curtain_color", color)
-	body.set("hint_text", hint)
-	body.set("auto_width", width)
-	body.set("auto_thickness", thickness)
-	body.set("auto_height", height)
-	body.set("auto_vis_bottom", low_y - pos.y)
-	body.set("auto_vis_top", ground_y + top_above - pos.y)
-	body.set("auto_band_y", ground_y + 0.05 - pos.y)
-	body.collision_layer = 8
-	body.collision_mask = 0
-	body.add_to_group("bullet_pass_through", true)
-	_add(parent, body)
-	return body
 
 
 func _lava_target_pillar(parent: Node, node_name: String, xz: Vector2, base_y: float = 27.0, top_y: float = 31.16, rad_scale: float = 1.25) -> StaticBody3D:

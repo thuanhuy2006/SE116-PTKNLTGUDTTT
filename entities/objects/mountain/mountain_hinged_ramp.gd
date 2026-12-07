@@ -7,24 +7,25 @@ extends Node3D
 
 signal ramp_dropped
 
-const CurtainScript := preload("res://components/puzzle/chasm_curtain.gd")
+## Chiều dài một nhịp mặt cầu (đơn vị cục bộ, đo từ mesh `RampDeck`)
+const DECK_SEGMENT_LEN := 6.2
+## Cầu nhiều nhịp: đá chêm dời thêm ra ngoài đầu cầu để nằm trọn trên bờ người chơi đứng
+const LONG_WEDGE_SHIFT := 0.85
+const LONG_WEDGE_HEIGHT := 3.4
 
 @export var required_weapon: StringName = &"Hammer"
 @export var raised_angle_deg: float = 18.0
 @export var dropped_angle_deg: float = 0.0
 @export var drop_duration: float = 0.55
 @export var announce_camera: bool = false
-@export var chasm_blocker_width: float = 0.0
+## Số nhịp mặt cầu nối tiếp nhau (mỗi nhịp `DECK_SEGMENT_LEN` × scale) – khe càng rộng càng cần nhiều nhịp
+@export_range(1, 4) var deck_segments: int = 1
 @export var hint_text: String = "Đập vỡ đá chêm bằng Búa để sập cầu!"
-## Màu màn chắn khe (cam = dung nham, xanh lơ = nước / vực) và dòng HUD khi Foxy bị hất lại
-@export var curtain_color := Color(1.0, 0.55, 0.2)
-@export var curtain_hint: String = "Màn chắn phong ấn khe – hạ cầu để qua!"
 
 var is_on: bool = false
 var _hint_cd: float = 0.0
 var _ramp_pivot: Node3D
 var _wedge: Node3D
-var _chasm_blocker: StaticBody3D
 
 
 func _ready() -> void:
@@ -34,7 +35,7 @@ func _ready() -> void:
 		if _ramp_pivot != null:
 			_ramp_pivot.rotation_degrees.x = raised_angle_deg
 		return
-	_setup_chasm_blocker()
+	_extend_deck()
 	var sm := get_node_or_null("/root/SaveManager")
 	if sm != null and sm.has_method("is_cleared") and bool(sm.call("is_cleared", self)):
 		_apply_dropped(true)
@@ -44,21 +45,39 @@ func _ready() -> void:
 		_set_walk_colliders_disabled(true)
 
 
-func _setup_chasm_blocker() -> void:
-	if chasm_blocker_width <= 0.0:
+## Nối thêm nhịp: nhân bản mesh mặt cầu về phía đầu cầu, kéo dài hộp va chạm, dời dốc xuống + đá chêm ra đầu cầu mới
+func _extend_deck() -> void:
+	var extra := DECK_SEGMENT_LEN * float(deck_segments - 1)
+	var deck := get_node_or_null("RampPivot/RampDeck") as Node3D
+	if extra <= 0.0 or deck == null:
 		return
-	_chasm_blocker = get_node_or_null("ChasmBlocker") as StaticBody3D
-	if _chasm_blocker != null:
-		return
-	# Màn chắn nhìn thấy được giữa khe (không còn tường vô hình): hất Foxy về bờ thay vì rơi xuống khe
-	var curtain := CurtainScript.new()
-	curtain.name = "ChasmBlocker"
-	curtain.set("curtain_color", curtain_color)
-	curtain.set("hint_text", curtain_hint)
-	curtain.position = Vector3(0.0, 4.0 / maxf(absf(scale.y), 0.1), 0.6 / maxf(absf(scale.z), 0.1))
-	curtain.call("build", chasm_blocker_width, 1.8, 16.0, -5.5, 0.5, scale)
-	_chasm_blocker = curtain
-	add_child(_chasm_blocker)
+	var mesh := deck.get_node_or_null("Mesh") as MeshInstance3D
+	if mesh != null:
+		for i in range(1, deck_segments):
+			var seg := mesh.duplicate() as MeshInstance3D
+			seg.name = "Mesh_%d" % (i + 1)
+			seg.position.z -= DECK_SEGMENT_LEN * float(i)
+			deck.add_child(seg)
+	for col_name: String in ["DeckCol", "CurbL", "CurbR"]:
+		var cs := deck.get_node_or_null(col_name) as CollisionShape3D
+		if cs == null:
+			continue
+		var box := (cs.shape as BoxShape3D).duplicate() as BoxShape3D
+		box.size.z += extra
+		cs.shape = box
+		cs.position.z -= extra * 0.5
+	var exit_slope := deck.get_node_or_null("ExitSlopeCol") as Node3D
+	if exit_slope != null:
+		exit_slope.position.z -= extra
+	if _wedge != null:
+		_wedge.position.z -= extra + LONG_WEDGE_SHIFT
+		# Va chạm cao tới đầu cầu đang tì trên đá chêm: không leo lên đỉnh đá lấy đà nhảy qua khe được
+		var wcol := _wedge.get_node_or_null("WedgeCol") as CollisionShape3D
+		if wcol != null:
+			var wbox := (wcol.shape as BoxShape3D).duplicate() as BoxShape3D
+			wbox.size.y = LONG_WEDGE_HEIGHT
+			wcol.shape = wbox
+			wcol.position.y = LONG_WEDGE_HEIGHT * 0.5
 
 
 func _set_walk_colliders_disabled(disabled: bool, deferred: bool = true) -> void:
@@ -122,7 +141,7 @@ func _apply_dropped(instant: bool) -> void:
 			_ramp_pivot.rotation_degrees.x = dropped_angle_deg
 		_finalize_dropped_collision(true)
 	else:
-		# Giữ ChasmBlocker & WedgeCol bật và giữ mặt cầu tắt trong lúc đang sập
+		# Giữ WedgeCol bật và giữ mặt cầu tắt trong lúc đang sập
 		# để tránh mặt cầu StaticBody3D ép Foxy xuyên sàn hoặc Foxy lao xuống vực trước khi cầu đáp.
 		var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_ramp_pivot, "rotation_degrees:x", dropped_angle_deg, drop_duration)
@@ -134,15 +153,6 @@ func _finalize_dropped_collision(deferred: bool) -> void:
 		return
 	if _ramp_pivot != null:
 		_ramp_pivot.rotation_degrees.x = dropped_angle_deg
-	if _chasm_blocker != null:
-		if _chasm_blocker.has_method("fade_out"):
-			_chasm_blocker.call("fade_out", deferred)
-		for c in _chasm_blocker.get_children():
-			if c is CollisionShape3D:
-				if deferred:
-					c.set_deferred("disabled", true)
-				else:
-					(c as CollisionShape3D).disabled = true
 	if _wedge != null:
 		for c in _wedge.get_children():
 			if c is CollisionShape3D:

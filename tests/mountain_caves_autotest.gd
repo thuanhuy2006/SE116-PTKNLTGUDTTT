@@ -96,36 +96,55 @@ func _dialogue_busy() -> bool:
 	return busy
 
 
-## Màn chắn `curtain` hiện, đang hoạt động và hất Foxy đang trên không lao vào nó ngược lại. `y_off`: độ cao thả Foxy
-## so với tâm hộp (phải ở trên không, trên mặt bờ); `flip`: lao vào từ phía −Z cục bộ (bờ người chơi đứng).
-func _curtain_push_ok(curtain: Node3D, y_off: float = -2.0, flip: bool = false) -> bool:
-	if curtain == null:
-		return false
-	var vis := curtain.get_node_or_null("Curtain") as MeshInstance3D
-	var band := curtain.get_node_or_null("Band") as MeshInstance3D
-	if vis == null or not vis.visible or band == null or not band.visible or not bool(curtain.get("active")):
-		print("  curtain không hiện / không hoạt động: ", curtain)
-		return false
-	var n := curtain.global_basis.z * (-1.0 if flip else 1.0)
-	n.y = 0.0
-	n = n.normalized()
-	foxy.knockback_timer = 0.0
-	curtain.set("_push_cd", 0.0)  # bỏ thời gian chờ còn lại từ bài test trước
-	# lệch ngang 4 m khỏi tâm màn (tránh thân cột / chân cầu đứng ngay sau tâm)
-	var lateral := curtain.global_basis.x
-	lateral.y = 0.0
-	foxy.global_position = curtain.global_position + n * 1.6 + lateral.normalized() * 4.0 + Vector3(0.0, y_off, 0.0)
-	foxy.velocity = -n * 8.0 + Vector3(0.0, 2.0, 0.0)
-	var pushed := false
-	for _i in 6:
-		await physics_frame
-		if foxy.velocity.dot(n) > 3.0 and foxy.knockback_timer > 0.0:
-			pushed = true
-			break
-	print("  curtain push: v=", foxy.velocity, " n=", n, " pushed=", pushed)
+## Cú nhảy xa nhất của người chơi có qua được khe không: chạy thật tới mép bờ `edge` (điểm trên mặt bờ), nhảy giữ nút, lướt
+## trên không ở mấy nhịp tốt nhất, với Quạt (bay xa nhất) và Kiếm. `dir`: hướng qua khe, `gap`: bề rộng khe.
+func _best_jump_crosses(edge: Vector3, action: String, dir: Vector3, gap: float, run_up := 4.5) -> bool:
+	var best := -INF
+	for wp: StringName in [Foxy3D.WEAPON_FAN, Foxy3D.WEAPON_SWORD]:
+		for launch: float in [-0.15, 0.3]:
+			for dash_at: int in [40, 46, 50]:
+				for a: String in ["jump", "dash", action]:
+					Input.action_release(a)
+				foxy.knockback_timer = 0.0
+				foxy.velocity = Vector3.ZERO
+				foxy.fsm.change_state(foxy.fsm.states.idle)
+				foxy.switch_weapon(wp)
+				foxy.global_position = edge - dir * run_up + Vector3(0.0, 0.1, 0.0)
+				await frames(45)
+				Input.action_press(action)
+				for _i in 90:
+					await physics_frame
+					if (foxy.global_position - edge).dot(dir) >= launch:
+						break
+				Input.action_press("jump")
+				for i in 110:
+					if i == 30:
+						Input.action_release("jump")
+					if i == dash_at:
+						Input.action_press("dash")
+					elif i == dash_at + 3:
+						Input.action_release("dash")
+					await physics_frame
+					if foxy.global_position.y < edge.y - 0.6:
+						break
+					var d := (foxy.global_position - edge).dot(dir)
+					best = maxf(best, d)
+					if i > 5 and foxy.is_on_floor():
+						break
+				for a: String in ["jump", "dash", action]:
+					Input.action_release(a)
+	print("  nhảy xa nhất từ ", edge, " → ", snappedf(best, 0.01), " m / khe ", gap, " m")
 	foxy.velocity = Vector3.ZERO
-	foxy.knockback_timer = 0.0
-	return pushed
+	return best >= gap - 0.3
+
+
+## Không còn tường / màn chắn nào trên các khe (đã bỏ `ChasmCurtain`)
+func _no_gap_walls() -> bool:
+	for pat: String in ["ChasmBlocker*", "*ChasmBarrier*"]:
+		for n in scene.find_children(pat, "", true, false):
+			print("  còn tường chắn khe: ", scene.get_path_to(n))
+			return false
+	return true
 
 
 func check(cond: bool, label: String) -> void:
@@ -369,18 +388,18 @@ func _run() -> void:
 	check(south_boundary != null and south_boundary.get_child_count() >= 30,
 		"SouthCutawayBoundary auto-generated airtight rim strips (count=%d)" % (south_boundary.get_child_count() if south_boundary else 0))
 
-	# Quét ngang SuoiNgam_Mine1 (x = -176.5, z = -67..-42): không tồn tại đường đất khô đi vòng
+	# Quét ngang SuoiNgam_Mine1 (giữa suối x = -181, z = -67..-42): không tồn tại đường đất khô đi vòng
 	var stream_bypass := false
 	for step_i in 50:
 		var tz := -67.0 + float(step_i) * 0.5
-		var ty := tdata.height_at(-176.5, tz)
+		var ty := tdata.height_at(-181.0, tz)
 		if ty > 2.2 and ty < 3.6:
 			stream_bypass = true
-			print("  Stream bypass height at (-176.5, %.1f) = %.2f" % [tz, ty])
+			print("  Stream bypass height at (-181, %.1f) = %.2f" % [tz, ty])
 			break
 	check(not stream_bypass, "Cave 1 SuoiNgam_Mine1 seals wall-to-wall with zero dry bypass")
 
-	# Quét ngang SuoiNgam_CrystalMid (x = -18.5..-4.5, z = -70.5..-45.5): rộng 14m, thông suốt không tường chắn tia pha lê
+	# Quét ngang SuoiNgam_CrystalMid (x = -18.5..-3.5, z = -70.5..-45.5): rộng 15m, thông suốt không tường chắn tia pha lê
 	var cry_stream_wall := false
 	for check_x: float in [-17.5, -11.5, -5.5]:
 		for step_i in 50:
@@ -392,10 +411,10 @@ func _run() -> void:
 				break
 		if cry_stream_wall:
 			break
-	check(not cry_stream_wall, "Cave 2 14m SuoiNgam_CrystalMid stays below beam height from z=-70.5 to -45.5")
+	check(not cry_stream_wall, "Cave 2 15m SuoiNgam_CrystalMid stays below beam height from z=-70.5 to -45.5")
 	var cry_water_mi := scene.get_node_or_null("CaveWater/SuoiNgam_CrystalMid") as MeshInstance3D
 	var cry_aabb := cry_water_mi.mesh.get_aabb() if (cry_water_mi != null and cry_water_mi.mesh != null) else AABB()
-	check(cry_water_mi != null and cry_aabb.position.x <= -18.95 and (cry_aabb.position.x + cry_aabb.size.x) >= -4.05,
+	check(cry_water_mi != null and cry_aabb.position.x <= -18.95 and (cry_aabb.position.x + cry_aabb.size.x) >= -3.05,
 		"Cave 2 SuoiNgam_CrystalMid water mesh tucks cleanly into both West & East stone banks (x=%.2f..%.2f)" % [cry_aabb.position.x, cry_aabb.position.x + cry_aabb.size.x])
 
 	# Quét ngang KheDungNham_Hang3 (z = -50.5, x = 144..166) & KheDungNham_Ray (x = 189.5, z = -100..-78)
@@ -418,8 +437,8 @@ func _run() -> void:
 
 	# Quét thông hành lang đã sửa & hốc Bia Súng Hang 3
 	var corridors_open := true
-	for step_i in 22:
-		var tx := -191.0 + float(step_i) * 0.5
+	for step_i in 12:
+		var tx := -195.0 + float(step_i) * 0.5
 		if absf(tdata.height_at(tx, -54.0) - 3.0) > 0.3:
 			corridors_open = false
 			print("  Cave 1 West corridor blocked at x=%.1f y=%.2f" % [tx, tdata.height_at(tx, -54.0)])
@@ -439,7 +458,7 @@ func _run() -> void:
 			break
 	for step_j in 22:
 		var tz := -84.0 + float(step_j) * 0.5
-		if absf(tdata.height_at(195.5, tz) - 3.0) > 0.3:
+		if absf(tdata.height_at(200.0, tz) - 3.0) > 0.3:
 			corridors_open = false
 			print("  Cave 3 Cart East doorway blocked at z=%.1f y=%.2f" % [tz, tdata.height_at(195.5, tz)])
 			break
@@ -450,7 +469,7 @@ func _run() -> void:
 
 	# Kiểm tra độ sâu suối ngầm <= -1.5m & tồn tại 5 WaterHazard_*
 	var deep_water_ok := (
-		tdata.height_at(-176.5, -54.0) <= -1.5
+		tdata.height_at(-181.0, -54.0) <= -1.5
 		and tdata.height_at(0.0, -42.8) <= -1.5
 		and tdata.height_at(-11.5, -59.5) <= -2.0
 		and tdata.height_at(-165.0, 68.5) <= -1.5
@@ -556,29 +575,16 @@ func _run() -> void:
 		"All pointless cave shortcut gates/ramps and redundant Cave 1 branch props removed"
 	)
 
-	var ramp1_cb := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1/ChasmBlocker/Col") as CollisionShape3D
-	var ramp1_dc := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1/RampPivot/RampDeck/DeckCol") as CollisionShape3D
-	var ramp3_cb := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp/ChasmBlocker/Col") as CollisionShape3D
-	var ramp3_dc := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp/RampPivot/RampDeck/DeckCol") as CollisionShape3D
-	var cry_cb := scene.get_node_or_null("Gameplay/Cave2_CrystalCore/ChasmBarrier_CrystalMid/Col") as CollisionShape3D
-	var gun_cb := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/ChasmBarrier_GunSlot/Col") as CollisionShape3D
 	var ramp1 := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1") as Node3D
 	var ramp3 := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp") as Node3D
-	check(ramp1_cb != null and not ramp1_cb.disabled and ramp1_dc != null and ramp1_dc.disabled
-		and ramp3 != null and ramp3_cb == null and ramp3_dc != null and ramp3_dc.disabled
-		and cry_cb != null and not cry_cb.disabled and gun_cb != null and not gun_cb.disabled
-		and ramp1 != null and float(ramp1.get("raised_angle_deg")) <= 25.0
-		and ramp3 != null and float(ramp3.get("raised_angle_deg")) <= 25.0,
-		"HingedRamp SE1 ChasmBlocker (Magma_RailRamp has none – 11 m gap), raised_angle<=25 deg, CrystalMid & GunSlot Layer-8 barriers active before solving")
-	var ramp1_curtain := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1/ChasmBlocker/Curtain") as MeshInstance3D
-	check(ramp1_curtain != null and ramp1_curtain.visible,
-		"MountainHingedRamp_SE1 ChasmBlocker is a visible curtain (ChasmCurtain), not an invisible wall")
-	var cry_curtain := scene.get_node_or_null("Gameplay/Cave2_CrystalCore/ChasmBarrier_CrystalMid") as Node3D
-	var cry_push_ok := await _curtain_push_ok(cry_curtain, 0.5, false)
-	check(cry_push_ok, "Cave 2 ChasmBarrier_CrystalMid is a visible water curtain (+ band) that pushes airborne Foxy back to the East bank")
-	var gun_curtain := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/ChasmBarrier_GunSlot") as Node3D
-	var gun_push_ok := await _curtain_push_ok(gun_curtain, 0.5, false)
-	check(gun_push_ok, "Cave 3 ChasmBarrier_GunSlot is a visible lava curtain (+ band) that pushes airborne Foxy back to the South bank")
+	var ramps_up := ramp1 != null and ramp3 != null
+	for r: Node3D in [ramp1, ramp3]:
+		if r == null:
+			continue
+		var r_dc := r.get_node_or_null("RampPivot/RampDeck/DeckCol") as CollisionShape3D
+		ramps_up = ramps_up and r_dc != null and r_dc.disabled and float(r.get("raised_angle_deg")) <= 25.0
+	check(ramps_up, "Both cave HingedRamps start raised (<= 25 deg) with their DeckCol disabled")
+	check(_no_gap_walls(), "No ChasmBlocker / ChasmBarrier wall remains over any cave gap")
 
 	print("=== 2. Kiểm tra 10 Cổng Trở Ra MountainRegion ===")
 	var portals := scene.get_node_or_null("CavePortals")
@@ -637,26 +643,15 @@ func _run() -> void:
 		var hp_node_c1 := foxy.get_node("Health")
 		var hp_before_ramp := int(hp_node_c1.hp)
 		var pivot := ramp.get_node_or_null("RampPivot") as Node3D
-		var cb_col := ramp.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
 		var deck_col := ramp.get_node_or_null("RampPivot/RampDeck/DeckCol") as CollisionShape3D
-		# Kiểm tra physics nhảy/chạy vượt suối khi cầu đang dựng -> phải bị ChasmBlocker chặn lại
-		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(-171.8, 3.05, -54.0)
-		await frames(4)
-		for _j in 25:
-			foxy.velocity = Vector3(-12.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, 0.0)
-			foxy.move_and_slide()
-			await physics_frame
-		check(foxy.global_position.x >= -176.2, "Cave 1 raised HingedRamp + ChasmBlocker blocks jump/walk bypass across river (x=%.2f)" % foxy.global_position.x)
-		# Nhảy thật (chạy + nhảy + lướt) vào màn chắn: bị hất về bờ Đông khô, không rơi xuống suối, không mất máu
-		var hp_curtain := int(hp_node_c1.hp)
-		var se1_end := await _run_jump(Vector3(-164.0, 3.05, -54.0), "left", true)
-		check(se1_end.x >= -173.3 and se1_end.y >= 2.8 and int(hp_node_c1.hp) == hp_curtain,
-			"Cave 1 real run-jump-dash into SE1 curtain is pushed back onto the East bank (end=%s, hp=%d)" % [str(se1_end), int(hp_node_c1.hp)])
-		# Đứng trên bờ Đông khô thực tế (-171.8, -54.0) vung búa về hướng Tây (-X)
+		# Suối 15 m, cầu còn dựng: cú nhảy xa nhất (Quạt) cũng rơi xuống nước → về checkpoint, không mất máu
+		var se1_cross := await _best_jump_crosses(Vector3(-173.2, 3.0, -54.0), "left", Vector3.LEFT, 15.3, 8.0)
+		check(not se1_cross and int(hp_node_c1.hp) == hp_before_ramp,
+			"Cave 1 15 m stream cannot be jumped without the bridge and falling in costs no HP (hp=%d/%d)" % [int(hp_node_c1.hp), hp_before_ramp])
+		# Đứng trên bờ Đông khô thực tế (-170.9, -54.0) vung búa về hướng Tây (-X)
 		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(-171.8, 3.05, -54.0)
+		foxy.global_position = Vector3(-170.9, 3.05, -54.0)
 		_face_dir(Vector3(-1.0, 0.0, 0.0))
 		await frames(4)
 		foxy.strike_objects()
@@ -665,20 +660,18 @@ func _run() -> void:
 			await physics_frame
 			min_ramp_drop_y = minf(min_ramp_drop_y, foxy.global_position.y)
 		check(bool(ramp.get("is_on")) and absf(pivot.rotation_degrees.x) < 1.0
-			and cb_col != null and cb_col.disabled and deck_col != null and not deck_col.disabled,
-			"Cave 1 HingedRamp drops from East dry bank via real strike_objects(), disables ChasmBlocker & enables DeckCol")
-		check(cb_col != null and not bool(cb_col.get_parent().get("active")),
-			"Cave 1 SE1 curtain fades out (inactive) once the bridge is down")
+			and deck_col != null and not deck_col.disabled,
+			"Cave 1 HingedRamp drops from East dry bank via real strike_objects() & enables DeckCol")
 		check(min_ramp_drop_y >= 2.7 and foxy.global_position.y >= 3.0 and foxy.global_position.y <= 5.0 and int(hp_node_c1.hp) == hp_before_ramp,
 			"Foxy does not fall through floor or hit WaterHazard when MountainHingedRamp_SE1 drops (min_y=%.2f, end_y=%.2f, hp=%d)" % [min_ramp_drop_y, foxy.global_position.y, int(hp_node_c1.hp)])
 		# Đi bộ từ bờ Đông sang Tây qua cầu vừa hạ -> tới bờ Tây an toàn
 		Input.action_press("left")
-		for _w in 90:
+		for _w in 240:
 			await physics_frame
-			if foxy.global_position.x <= -181.5:
+			if foxy.global_position.x <= -191.5:
 				break
 		Input.action_release("left")
-		check(foxy.global_position.x <= -181.5 and foxy.global_position.y >= 2.8 and int(hp_node_c1.hp) == hp_before_ramp,
+		check(foxy.global_position.x <= -191.5 and foxy.global_position.y >= 2.8 and int(hp_node_c1.hp) == hp_before_ramp,
 			"Foxy walks across dropped MountainHingedRamp_SE1 to West bank safely (pos=%s, hp=%d)" % [str(foxy.global_position), int(hp_node_c1.hp)])
 		var r_gates: Array = m1_elite.get("reward_gates") if m1_elite != null else []
 		check(m1_gold != null and bool(m1_gold.get("is_locked")) and r_gates.size() == 1,
@@ -797,14 +790,10 @@ func _run() -> void:
 			"CrystalPillar_1 emits contrasting golden beam + halo + flares and focuses open Skylight beam directly onto crystal origin"
 		)
 	# Kiểm tra rào chắn sông 14m chặn Foxy nhảy qua nhưng không chặn tia pha lê
-	foxy.velocity = Vector3.ZERO
-	foxy.global_position = Vector3(-2.5, 3.05, -59.5)
-	await frames(4)
-	for _j in 25:
-		foxy.velocity = Vector3(-12.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, 0.0)
-		foxy.move_and_slide()
-		await physics_frame
-	check(foxy.global_position.x >= -10.5, "Cave 2 ChasmBarrier_CrystalMid blocks jump/walk across 14m river (x=%.2f)" % foxy.global_position.x)
+	var hp_cry := int(foxy.get_node("Health").get("hp"))
+	var cry_cross := await _best_jump_crosses(Vector3(-3.2, 3.0, -56.5), "left", Vector3.LEFT, 15.5, 4.0)
+	check(not cry_cross and int(foxy.get_node("Health").get("hp")) == hp_cry,
+		"Cave 2 15 m river cannot be jumped and falling in costs no HP (hp=%d/%d)" % [int(foxy.get_node("Health").get("hp")), hp_cry])
 	if p1 != null and p2 != null and p3 != null and rec != null and vgate != null and c2_lift != null:
 		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 		# Mỗi nhát 90°: P1 270 -> 0 -> 90; P2 180 -> 270 -> 0; P3 90 -> 180 -> 270
@@ -915,16 +904,23 @@ func _run() -> void:
 				break
 		check(lava_safe_ok, "LavaHazardZone_CaveMagma does NOT burn Foxy on safe banks or stepping stones")
 
-		# Khe dung nham Xe Goòng rộng 11 m: chạy + nhảy + lướt thật từ bờ Đông không sang được bờ Tây (không có tường)
+		# Khe dung nham Xe Goòng rộng 15 m: cú nhảy xa nhất (Quạt) từ bờ Đông không sang được bờ Tây; rơi dung nham thì mất máu
+		var hp_node_l := foxy.get_node("Health")
+		hp_node_l.set("hp", 100)
 		var rail_cross := false
-		for lane_z: float in [-84.5, -88.0, -96.0]:
-			for use_dash: bool in [false, true]:
-				var rj := await _run_jump(Vector3(201.5, 3.05, lane_z), "left", use_dash)
-				if rj.x <= 183.5 and rj.y >= 2.5:
-					rail_cross = true
-					print("  Rail lava jump crossed: z=", lane_z, " dash=", use_dash, " end=", rj)
-		check(not rail_cross and m3_ramp.get_node_or_null("ChasmBlocker") == null,
-			"Cave 3 11 m rail lava gap cannot be jumped (run + jump + air dash) and needs no ChasmBlocker")
+		for lane_z: float in [-88.5, -94.0]:
+			hp_node_l.call("heal_full")
+			if await _best_jump_crosses(Vector3(197.8, 3.0, lane_z), "left", Vector3.LEFT, 14.8, 4.5):
+				rail_cross = true
+		check(not rail_cross, "Cave 3 15 m rail lava gap cannot be jumped even with the Fan's longest air dash")
+		hp_node_l.call("heal_full")
+		hp_node_l.set("invincible_timer", 0.0)
+		await frames(90)
+		var hp_lava := int(hp_node_l.get("hp"))
+		_place_foxy(Vector3(190.5, 2.0, -92.0))
+		await frames(8)
+		check(int(hp_node_l.get("hp")) == hp_lava - 15 and foxy.global_position.x > 198.0,
+			"Falling into the rail lava costs 15 HP and returns Foxy to the East bank (hp=%d/%d, pos=%s)" % [int(hp_node_l.get("hp")), hp_lava, str(foxy.global_position)])
 		foxy.get_node("Health").heal_full()
 		hp_before = int(hp_node.hp)
 
@@ -938,7 +934,7 @@ func _run() -> void:
 					print("  Rail off rock at ", Vector2(rx, -86.3 - 0.5 * rz), " y=", rh)
 		check(rail_on_rock, "Magma_Minecart rail lies entirely on the West bank rock floor (no lava under the track)")
 		var rim_low := true
-		for sx in 21:
+		for sx in 27:
 			for sz in 10:
 				var rim_h := tdata.height_at(184.0 + 0.5 * sx, -81.5 + 0.5 * sz)
 				if rim_h > 5.2:
@@ -955,9 +951,9 @@ func _run() -> void:
 		m3_cart.call("on_part_hit", &"cart", foxy.global_position, false)
 		await frames(55)
 		check(not bool(m3_cart.get("is_on")), "Magma_Minecart rebounds when Magma_TrackBoulder still blocks West rail")
-		# Đập đá chêm cầu bản lề từ bờ Đông khô (196.4, -84.5) hướng Tây (-X)
+		# Đập đá chêm cầu bản lề từ bờ Đông khô (200.6, -84.5) hướng Tây (-X)
 		var hp_before_m3_ramp := int(hp_node.hp)
-		_place_foxy(Vector3(196.4, 3.05, -84.5))
+		_place_foxy(Vector3(200.6, 3.05, -84.5))
 		_face_dir(Vector3(-1.0, 0.0, 0.0))
 		await frames(4)
 		foxy.strike_objects()
@@ -975,17 +971,17 @@ func _run() -> void:
 		await frames(8)
 		check(int(hp_node.hp) == hp_on_ramp_before and absf(foxy.global_position.x - 188.5) < 0.8 and foxy.global_position.y > 3.6,
 			"Dropped Magma_RailRamp is safe from LavaHazardZone_CaveMagmaRay")
-		# Đi bộ thật từ bờ Đông qua cầu 11 m sang bờ Tây
-		_place_foxy(Vector3(197.0, 3.05, -84.5))
+		# Đi bộ thật từ bờ Đông qua cầu 15 m sang bờ Tây
+		_place_foxy(Vector3(202.0, 3.05, -84.5))
 		await frames(6)
 		Input.action_press("left")
-		for _w in 180:
+		for _w in 260:
 			await physics_frame
 			if foxy.global_position.x <= 181.5:
 				break
 		Input.action_release("left")
 		check(foxy.global_position.x <= 181.5 and foxy.global_position.y >= 2.8 and int(hp_node.hp) == hp_on_ramp_before,
-			"Foxy walks across the dropped 11 m Magma_RailRamp from East to West bank (pos=%s, hp=%d)" % [str(foxy.global_position), int(hp_node.hp)])
+			"Foxy walks across the dropped 15 m Magma_RailRamp from East to West bank (pos=%s, hp=%d)" % [str(foxy.global_position), int(hp_node.hp)])
 		# Ngay bờ Tây: đi bộ vòng qua xe tới đá nứt, đập đá rồi quay lại đập đuôi xe bằng strike_objects()
 		var at_boulder := await _walk_to([Vector2(181.6, -87.5), Vector2(181.6, -93.2)], 6.0)
 		_face_dir(Vector3(-1.0, 0.0, 0.0))
@@ -1133,17 +1129,7 @@ func _run() -> void:
 		var closed_min_x := _walk_min_x
 		check(not bool(mm_gate.get("is_open")) and closed_min_x >= 136.0,
 			"t_west_branch_walk: closed MagmaCave_InnerGate stops a westward walk at the gate (min_x=%.2f >= 136)" % closed_min_x)
-		# Kiểm tra ChasmBarrier_GunSlot chặn nhảy qua khe nham, nhưng đạn Súng vẫn xuyên qua bắn hạ Bia quay Nam
-		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(144.5, 3.05, -66.5)
-		await frames(4)
-		for _j in 25:
-			foxy.velocity = Vector3(0.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, -12.0)
-			foxy.move_and_slide()
-			await physics_frame
-		check(foxy.global_position.z >= -72.0 and absf(mm_target.rotation.y) < 0.05,
-			"Cave 3 ChasmBarrier_GunSlot blocks jumping over 3m lava slot (z=%.2f) & GunTarget faces South" % foxy.global_position.z)
-
+		check(absf(mm_target.rotation.y) < 0.05, "Cave 3 GunTarget faces South across the lava slot")
 		foxy.switch_weapon(Foxy3D.WEAPON_GUN)
 		foxy.velocity = Vector3.ZERO
 		foxy.global_position = Vector3(144.5, 3.05, -66.5)
@@ -1191,9 +1177,11 @@ func _run() -> void:
 		"All 3 expanded Pocket Caves contain ArenaEncounters guarding their chests")
 
 	if cp1 != null and cp2 != null:
-		foxy.get_node("Health").set("hp", 100)
+		var hp_w := foxy.get_node("Health")
+		await frames(90)  # hết bất tử của các bài trước
+		hp_w.set("hp", 60)
 		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(-176.5, 2.35, -54.0)
+		foxy.global_position = Vector3(-181.0, 2.35, -51.9)
 		await frames(8)
 		var cp1_rp: Vector3 = cp1.call("get_respawn_position")
 		check(foxy.global_position.distance_to(cp1_rp) < 1.5,
@@ -1217,7 +1205,18 @@ func _run() -> void:
 		await frames(8)
 		check(foxy.global_position.z > 69.5 and foxy.global_position.x < -150.0,
 			"Isolated Cave 4 WaterHazard_Secret01 falls back to its own dry bank instead of teleporting across void (pos=%s)" % str(foxy.global_position))
+		# Từng khung hình lúc rơi nước: máu không bao giờ tụt (checkpoint có thể hồi đầy sau đó)
+		hp_w.set("hp", 60)
+		var min_hp_w := 60
+		for wpos: Vector3 in [Vector3(-181.0, 2.35, -51.9), Vector3(-11.5, 2.35, -59.5), Vector3(-170.0, 2.35, 68.5)]:
+			foxy.velocity = Vector3.ZERO
+			foxy.global_position = wpos
+			for _f in 60:
+				await physics_frame
+				min_hp_w = mini(min_hp_w, int(hp_w.get("hp")))
+		check(min_hp_w == 60, "Falling into cave water never costs HP (min hp=%d/60)" % min_hp_w)
 
+	_check_water_zones()
 	await _check_abandoned_arena_counter()
 
 	print("=== 6. Kiểm tra Chuyển Cảnh Hai Chiều `RegionTravel` (MountainRegion <-> MountainCaves) ===")
@@ -1274,3 +1273,19 @@ func _run() -> void:
 		sm.call("set_value", "progress_chests", "opened", _saved_opened_chests)
 		sm.call("set_value", "resume", "checkpoint", _saved_resume_cp)
 	quit(1 if had_failures else 0)
+
+
+## Nước: 0 sát thương; dung nham: 15
+func _check_water_zones() -> void:
+	var ok := true
+	var n_water := 0
+	var n_lava := 0
+	for hz in root.get_tree().get_nodes_in_group("lava_hazard"):
+		var dmg := int(hz.get("damage_amount"))
+		if String(hz.name).begins_with("Water"):
+			n_water += 1
+			ok = ok and dmg == 0 and bool(hz.get("return_to_nearest_checkpoint"))
+		else:
+			n_lava += 1
+			ok = ok and dmg == 15
+	check(ok and n_water == 5 and n_lava == 3, "5 water zones deal 0 damage and return to the nearest checkpoint; 3 lava zones deal 15 (water=%d, lava=%d)" % [n_water, n_lava])

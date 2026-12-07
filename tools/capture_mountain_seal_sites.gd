@@ -136,17 +136,22 @@ func _run_region() -> void:
 	await _shot("forge_gate_open", fg + Vector3(0, 0, 1.85), gcam, fg + Vector3(0.0, 0.0, 9.0))
 
 
-## Màn chắn khe của cột đổ Tầng 1 và cầu bản lề Secret02 (ngoài trời).
+## Khe 15 m của cột đổ Tầng 1 và cầu bản lề Secret02 (ngoài trời): cầu còn dựng rồi đã hạ.
 func _run_bridges() -> void:
+	var pillar := scene.get_node_or_null("Gameplay/MainPuzzles/MountainTopplePillar_NW") as Node3D
 	var nw := _pos("MountainTopplePillar_NW")
-	await _shot("nw_pillar_curtain", nw + Vector3(0.0, 0.0, -4.0), CAM_OFFSET * 1.2, nw + Vector3(3.0, 0.0, 2.0))
+	await _shot("nw_pillar", nw + Vector3(0.0, 0.0, -6.0), CAM_OFFSET * 1.5, nw + Vector3(3.0, 0.0, 2.0))
+	if pillar != null:
+		pillar.call("_apply_toppled", true)
+		await _shot("nw_pillar_down", nw + Vector3(0.0, 0.0, -7.0), CAM_OFFSET * 1.5, nw + Vector3(3.0, 0.0, 2.0))
 	var s2n := scene.get_node_or_null("Gameplay/SecretAreas/Secret02_HammerAndGunChasmTarget/Secret02_HingedRamp") as Node3D
 	if s2n != null:
-		var s2 := s2n.global_position
-		await _shot("secret02_curtain", s2, CAM_OFFSET * 1.2, s2 + Vector3(-3.0, 0.0, 3.0))
-	# Màn chắn cố định phía dung nham Secret02 (chỉ bắn Súng qua)
+		var s2 := Vector3(68.0, 31.0, -5.0)
+		await _shot("secret02", s2, CAM_OFFSET * 1.5, Vector3(57.5, 31.0, -2.5))
+		s2n.call("_apply_dropped", true)
+		await _shot("secret02_down", s2, CAM_OFFSET * 1.5, Vector3(57.5, 31.0, -2.5))
 	var s2b := Vector3(86.2, 31.0, -5.0)
-	await _shot("secret02_lava_curtain", s2b, CAM_OFFSET * 1.3, s2b + Vector3(-3.5, 0.0, 2.0))
+	await _shot("secret02_lava", s2b, CAM_OFFSET * 1.3, s2b + Vector3(-3.5, 0.0, 2.0))
 
 
 func _run_caves() -> void:
@@ -163,19 +168,28 @@ func _run_caves() -> void:
 	# Lõi Cộng Hưởng (Hang Pha Lê): rương giữa bệ đá + 2 trụ pha lê + Bệ Thu
 	var res := Vector3(36.0, 11.0, -78.0)
 	await _shot("resonance_core", res, CAM_OFFSET * 1.3, res + Vector3(-4.0, 0.0, 4.0))
-	# Khe dung nham trước khu Xe Goòng (cầu bản lề chưa hạ) + đường ray trên bờ Tây
-	var rail := Vector3(190.0, 3.0, -86.0)
-	await _shot("rail_lava_trench", rail, CAM_OFFSET * 1.3, rail + Vector3(8.0, 0.0, 2.0))
+	# Khe dung nham trước khu Xe Goòng (cầu bản lề chưa hạ / đã hạ) + đường ray trên bờ Tây
+	var rail := Vector3(191.0, 3.0, -86.0)
+	await _shot("rail_lava", rail, CAM_OFFSET * 1.5, Vector3(201.5, 3.0, -86.0))
+	var rail_ramp := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp")
+	if rail_ramp != null:
+		rail_ramp.call("_apply_dropped", true)
+		await _shot("rail_lava_down", rail, CAM_OFFSET * 1.5, Vector3(201.5, 3.0, -86.0))
+		await _shot("rail_on_bridge", Vector3(191.0, 4.5, -84.5), CAM_OFFSET, Vector3(191.0, 4.5, -84.5))
 	var west_rail := Vector3(181.0, 3.0, -90.0)
 	await _shot("rail_west_bank", west_rail, CAM_OFFSET, west_rail + Vector3(0.6, 0.0, 4.5))
-	# Màn chắn cầu bản lề Mỏ 1 (suối)
-	var se1 := Vector3(-176.5, 3.0, -54.0)
-	await _shot("mine1_ramp_curtain", se1, CAM_OFFSET, se1 + Vector3(5.0, 0.0, 2.0))
-	# Màn chắn cố định: sông giữa Hang Pha Lê + khe dung nham trước Bia Súng (nhánh Tây Mỏ Dung Nham)
-	var cry := Vector3(-11.5, 3.0, -59.5)
-	await _shot("crystal_mid_curtain", cry, CAM_OFFSET * 1.3, cry + Vector3(5.0, 0.0, 2.0))
+	# Suối ngầm 15 m + cầu bản lề Mỏ 1
+	var se1 := Vector3(-181.0, 3.0, -54.0)
+	await _shot("mine1_stream", se1, CAM_OFFSET * 1.5, Vector3(-170.0, 3.0, -52.5))
+	var se1_ramp := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1")
+	if se1_ramp != null:
+		se1_ramp.call("_apply_dropped", true)
+		await _shot("mine1_stream_down", se1, CAM_OFFSET * 1.5, Vector3(-181.0, 4.5, -54.0))
+	# Sông giữa Hang Pha Lê + khe dung nham trước Bia Súng (nhánh Tây Mỏ Dung Nham)
+	var cry := Vector3(-11.0, 3.0, -59.5)
+	await _shot("crystal_mid", cry, CAM_OFFSET * 1.5, cry + Vector3(9.0, 0.0, 2.0))
 	var gun := Vector3(144.5, 3.0, -71.5)
-	await _shot("gun_slot_curtain", gun, CAM_OFFSET, gun + Vector3(0.0, 0.0, 4.0))
+	await _shot("gun_slot", gun, CAM_OFFSET, gun + Vector3(0.0, 0.0, 4.0))
 
 
 ## Đặt camera ở `center + offset` nhìn `center`, Foxy đứng ở `foxy_at` (rơi xuống đất), chờ rồi lưu PNG.

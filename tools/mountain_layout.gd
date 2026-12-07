@@ -220,7 +220,8 @@ const WATERFALL_FEED_STREAM := [
 const GORGES := [
 	["Gorge_LowerTopple", 8.5, 3, [[-64.0, 66.0], [-42.0, 65.0], [-33.0, 73.0], [-32.0, 86.0], [-36.0, 98.0]]],
 	["Gorge_MidPlateau", 9.0, 8, [[12.0, -48.0], [12.0, -24.0], [12.5, -5.0], [14.5, 12.0]]],
-	["Gorge_SE_Secret02", 8.5, 8, [[66.0, -24.0], [68.0, -5.0], [70.0, 14.0]]],
+	["Gorge_LowerTopple_Wide", 15.0, 3, [[-58.0, 67.5], [-40.0, 67.5]]],  # đoạn cột đổ: rộng 15 m – xa hơn tầm bay của Quạt
+	["Gorge_SE_Secret02", 15.0, 8, [[66.0, -24.0], [68.0, -5.0], [70.0, 14.0]]],
 ]
 
 ## Đường đi phẳng ngoài trời & thềm trước cửa hang

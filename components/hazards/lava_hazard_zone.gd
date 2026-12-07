@@ -3,7 +3,9 @@ extends Area3D
 
 ## Vùng dung nham gây sát thương và đưa Foxy về vị trí đứng an toàn gần nhất.
 ## Đặt bên dưới các phiến đá nhảy parkour (`BasaltSteppingStone`) trên Sông Dung Nham.
+## Dùng chung cho nước và đáy khe núi: `damage_amount` = 0 → chỉ đưa về (checkpoint gần nhất), không mất máu.
 
+## 0 = không trừ máu, không có phản ứng trúng đòn (nước, đáy khe)
 @export var damage_amount: int = 15
 @export var safe_return_pos: Vector3 = Vector3.ZERO
 @export var burn_cooldown: float = 0.85
@@ -49,7 +51,7 @@ func _on_body_entered(body: Node3D) -> void:
 func trigger_burn(body: Node3D) -> void:
 	_cd = burn_cooldown
 	var health := body.get_node_or_null("Health")
-	if health != null and health.has_method("damage"):
+	if damage_amount > 0 and health != null and health.has_method("damage"):
 		health.call("damage", damage_amount, global_position)
 	get_tree().call_group("hud", "flash_message", hazard_message, 1.5)
 	var dest := Vector3.ZERO
@@ -64,6 +66,9 @@ func trigger_burn(body: Node3D) -> void:
 	if dest != Vector3.ZERO and body is CharacterBody3D:
 		(body as CharacterBody3D).velocity = Vector3.ZERO
 		body.global_position = dest if from_checkpoint else (dest + Vector3(0.0, 0.35, 0.0))
+		# Đo lại độ cao rơi từ chỗ mới – không thì đáp xuống checkpoint thấp hơn bị trừ máu rơi cao
+		if "_air_top_y" in body:
+			body.set("_air_top_y", body.global_position.y)
 
 
 func _find_nearest_checkpoint_pos(from_pos: Vector3) -> Variant:
