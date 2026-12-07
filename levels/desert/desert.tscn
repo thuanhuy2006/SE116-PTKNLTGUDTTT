@@ -7885,14 +7885,14 @@ unlock_sources = Array[NodePath]([NodePath("../../Gameplay/MainPuzzles/Cluster3_
 raise_message = "Bánh xe nước quay — Cầu Sông Nam đã nổi lên!"
 
 [node name="Bridge_SongBac_Upper" parent="Bridges" unique_id=1690531068 instance=ExtResource("13_1a26n")]
-transform = Transform3D(-0.380233, 0, 1.9999999, 0, 1, 0, -0.92489076, 0, -0.8222224, -19, 6.84, -48)
+transform = Transform3D(-0.39700347, 0, 1.7854316, 0, 1, 0, -0.96568376, 0, -0.734011, -18.634632, 6.881468, -48.16968)
 script = ExtResource("14_0b48x")
 unlock_sources = Array[NodePath]([NodePath("../../Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle/CaveBridgeSwitch")])
 stay_raised = true
 raise_message = "Công tắc trong hang đã kéo xích – Cầu Sông Bắc đã nổi lên! Theo hàng đuốc ra cầu."
 
 [node name="Bridge_SongBac_Crossroads" type="Node3D" parent="Bridges" unique_id=1247300247]
-transform = Transform3D(-0.48685822, 0, 0.873481, 0, 1, 0, -0.873481, 0, -0.48685822, 5.2, 5, -5.4)
+transform = Transform3D(-0.48685822, 0, 0.873481, 0, 1, 0, -0.873481, 0, -0.48685822, 5.2, 4.832163, -5.4)
 script = ExtResource("15_lvswb")
 source = NodePath("../../Gameplay/Wayfinding/NorthRiverShortcutSwitch")
 sand_blocker = NodePath("../../Gameplay/Wayfinding/NorthRiverShortcutSandPile")
