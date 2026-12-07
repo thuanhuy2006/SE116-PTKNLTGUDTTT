@@ -8,7 +8,7 @@ const FAKE_PLAYER := "res://tests/mountain_seal_fake_player.gd"
 const VINES_SCENE := "res://entities/objects/mountain/mountain_hollow_vines.tscn"
 const BELL_SCENE := "res://entities/objects/mountain/mountain_chain_bell.tscn"
 const ASH_SCENE := "res://entities/objects/mountain/mountain_ash_heap.tscn"
-const GATE_SCENE := "res://entities/objects/mountain/mountain_forge_gate.tscn"
+const GATE_SCENE := "res://entities/objects/mountain/caldera_forge_citadel.tscn"
 const STONE_SCENE := "res://entities/objects/mountain/basalt_stepping_stone.tscn"
 const RUNE_GATE_SCENE := "res://entities/objects/mountain/mountain_rune_gate.tscn"
 const RISING_SCRIPT := "res://components/mountain/mountain_rising_stones.gd"
@@ -628,7 +628,7 @@ func _make_director(cut: bool, clear_marks := true) -> Dictionary:
 	player.position = Vector3(0, 0, 30)
 	holder.add_child(player)
 	var gate := (load(GATE_SCENE) as PackedScene).instantiate() as Node3D
-	gate.name = "ForgeGate"
+	gate.name = "GreatForge"
 	gate.position = Vector3(60, 0, -60)
 	holder.add_child(gate)
 	var stones := Node3D.new()

@@ -153,13 +153,10 @@ func _init_materials() -> void:
 		"ArchTorchEmber": mat_ember,
 		"AshBasalt": mat_basalt,
 		"BellBasalt": mat_basalt,
-		"ForgeGateBasalt": mat_basalt,
 		"BellStone": mat_wall,
-		"ForgeGateWall": mat_wall,
 		"BellIron": mat_iron,
 		"ForgeGateIron": mat_iron,
 		"BellBronze": mat_bronze,
-		"ForgeGateBronze": mat_bronze,
 		"AshEmber": mat_ember,
 	}
 
@@ -327,7 +324,6 @@ func _run() -> void:
 		"mountain_hollow_vines": _bake_mountain_hollow_vines,
 		"mountain_ash_heap": _bake_mountain_ash_heap,
 		"mountain_chain_bell": _bake_mountain_chain_bell,
-		"mountain_forge_gate": _bake_mountain_forge_gate,
 		"mountain_cave_arch": _bake_mountain_cave_arch,
 		"cave_mine_timber_frame": _bake_cave_mine_timber_frame,
 		"cave_wooden_walkway": _bake_cave_wooden_walkway,
@@ -534,54 +530,100 @@ func _bake_mountain_forge_hut() -> void:
 	_save_scene(root, "mountain_forge_hut")
 
 
+## Đại Lò Rèn: MỘT model gồm cả toà lò, bậc thang, cổng (khung, 2 cánh, 3 hốc ấn, lửa cổng) và sảnh lò sau cửa.
+## Gốc scene = chân cổng trên chiếu nghỉ, mặt trước +Z. Trong hàm này `c` = toạ độ model Blender đổi sang (x, cao, trước).
 func _bake_caldera_forge_citadel() -> void:
-	var m := _load_glb_meshes("caldera_forge_citadel")
+	var parts := _load_glb_parts("caldera_forge_citadel")
 	var root := StaticBody3D.new()
 	root.name = "CalderaForgeCitadel"
-	_add_mesh(root, "Mesh", m.values()[0], root)
-	# Mặt trước quay -Z. Giữa thân lò chừa hốc cửa rộng 7,6 m, sâu 5 m (z -6,9..-1,9) cho Cổng Đại Lò Rèn lắp vào.
-	_add_box_col(root, "HullBackCol", Vector3(0.0, 22.0, 4.1), Vector3(33.0, 44.0, 12.0), root)
-	_add_box_col(root, "HullOverDoorCol", Vector3(0.0, 27.3, -5.2), Vector3(7.6, 33.4, 6.6), root)
-	_add_box_col(root, "PlinthLowCol", Vector3(0.0, 0.6, 0.8), Vector3(34.0, 1.2, 20.0), root)
-	_add_box_col(root, "PlinthHighCol", Vector3(0.0, 1.8, 1.4), Vector3(31.6, 1.2, 17.6), root)
-	_add_box_col(root, "LandingCol", Vector3(0.0, 1.2, -8.9), Vector3(10.4, 2.4, 4.2), root)
+	root.set_script(S_FORGE_GATE)
+	# Foxy chỉ khuất sau mặt tiền khi đã bước vào cổng (đang chuyển màn) → không làm mờ cả toà lò
+	root.add_to_group("xray_ignore", true)
+	var foot := Vector3(0.0, 2.4, 6.9)
+	var model := _add_model_root(root)
+	model.position = -foot
+	for part_name in ["CalderaForgeCitadel", "GateSocket_1", "GateSocket_2", "GateSocket_3", "LavaGlow"]:
+		_add_part(model, parts, part_name, root)
+	# Cánh cửa: gốc glb nằm ở bản lề → StaticBody3D bản lề đặt theo xform glb (xoay quanh Y), mesh + hộp va chạm bên trong.
+	# Cánh trái kéo từ bản lề vào giữa theo +x glb, cánh phải theo -x.
+	for door in ["DoorLeft", "DoorRight"]:
+		var hinge := StaticBody3D.new()
+		hinge.name = door
+		hinge.transform = parts[door]["xform"]
+		hinge.add_to_group("xray_ignore", true)
+		model.add_child(hinge)
+		hinge.owner = root
+		_add_mesh(hinge, "Mesh", parts[door]["mesh"], root)
+		var dx := 1.0 if door == "DoorLeft" else -1.0
+		# Hộp cánh lấn qua tim cổng 2 cm (2 cánh chồng 4 cm): không còn khe giữa 2 cánh khi đóng.
+		_add_box_col(hinge, "CollisionShape3D", Vector3(dx * 1.74, 2.95, 0.0), Vector3(3.52, 5.9, 0.4), root)
+
+	var box := func(n: String, c: Vector3, size: Vector3) -> void: _add_box_col(root, n, c - foot, size, root)
+	# Thân lò chừa lòng cổng (x ±3,8, sâu 5 m) và sảnh lò (x ±6,6, z -8,8..1,9)
+	box.call("HullBackCol", Vector3(0.0, 22.0, -9.5), Vector3(33.0, 44.0, 1.4))
+	box.call("HullOverHallCol", Vector3(0.0, 28.5, -3.45), Vector3(13.2, 31.0, 10.7))
+	box.call("HullOverDoorCol", Vector3(0.0, 27.3, 5.2), Vector3(7.6, 33.4, 6.6))
+	box.call("PlinthLowCol", Vector3(0.0, 0.6, -0.8), Vector3(34.0, 1.2, 20.0))
+	box.call("PlinthHighCol", Vector3(0.0, 1.8, -1.4), Vector3(31.6, 1.2, 17.6))
+	box.call("LandingCol", Vector3(0.0, 1.2, 8.9), Vector3(10.4, 2.4, 4.2))
+	box.call("HallDaisCol", Vector3(0.0, 2.8, -7.0), Vector3(8.6, 0.8, 3.6))
+	box.call("HallAnvilCol", Vector3(0.0, 4.0, -6.7), Vector3(2.5, 1.7, 1.3))
 	# Bậc thang: dốc phẳng 31° qua mũi bậc, đi lên mượt
 	var ramp := CollisionShape3D.new()
 	ramp.name = "StairRampCol"
 	var wedge := ConvexPolygonShape3D.new()
-	wedge.points = PackedVector3Array([
-		Vector3(-5.2, 0.0, -15.5), Vector3(5.2, 0.0, -15.5), Vector3(-5.2, 0.0, -11.0), Vector3(5.2, 0.0, -11.0),
-		Vector3(-5.2, 2.4, -11.5), Vector3(5.2, 2.4, -11.5), Vector3(-5.2, 2.4, -11.0), Vector3(5.2, 2.4, -11.0),
-	])
+	var pts := PackedVector3Array()
+	for x in [-5.2, 5.2]:
+		for q: Vector2 in [Vector2(0.0, 15.5), Vector2(0.0, 11.0), Vector2(2.4, 11.5), Vector2(2.4, 11.0)]:
+			pts.append(Vector3(x, q.x, q.y) - foot)
+	wedge.points = pts
 	ramp.shape = wedge
 	root.add_child(ramp)
 	ramp.owner = root
 	for sx in [-1.0, 1.0]:
-		var tag := "W" if sx > 0.0 else "E"
-		_add_box_col(root, "HullSideCol" + tag, Vector3(sx * 10.15, 22.0, -5.2), Vector3(12.7, 44.0, 6.6), root)
-		_add_box_col(root, "ParapetHighCol" + tag, Vector3(sx * 5.8, 1.78, -9.9), Vector3(1.3, 3.55, 4.6), root)
-		_add_box_col(root, "ParapetLowCol" + tag, Vector3(sx * 5.8, 1.06, -13.7), Vector3(1.3, 2.12, 3.3), root)
-		_add_cyl_col(root, "BrazierCol" + tag, Vector3(sx * 5.8, 3.2, -14.5), 0.6, 2.2, root)
-		_add_cyl_col(root, "CauldronCol" + tag, Vector3(sx * 10.4, 1.35, -11.9), 2.3, 2.7, root)
-	_add_box_col(root, "WestWingOuterPierCol", Vector3(30.2, 8.0, 0.0), Vector3(4.8, 36.0, 15.0), root)
-	_add_box_col(root, "WestWingBridgeCol", Vector3(23.0, 20.0, 0.0), Vector3(15.0, 12.0, 14.0), root)
-	_add_box_col(root, "EastWingCol", Vector3(-23.0, 10.0, -3.5), Vector3(15.0, 38.0, 23.0), root)
-	var light := OmniLight3D.new()
-	light.name = "ForgeGlowLight"
-	light.position = Vector3(0.0, 9.5, -11.5)
-	light.omni_range = 34.0
-	light.light_color = Color(1.0, 0.50, 0.14)
-	light.light_energy = 3.0
-	root.add_child(light)
-	light.owner = root
-	var crown_light := OmniLight3D.new()
-	crown_light.name = "ForgeCrownLight"
-	crown_light.position = Vector3(0.0, 38.0, -8.5)
-	crown_light.omni_range = 36.0
-	crown_light.light_color = Color(1.0, 0.50, 0.14)
-	crown_light.light_energy = 2.6
-	root.add_child(crown_light)
-	crown_light.owner = root
+		var tag := "W" if sx < 0.0 else "E"
+		box.call("HullSideCol" + tag, Vector3(sx * 11.55, 22.0, -3.45), Vector3(9.9, 44.0, 10.7))
+		box.call("HullFrontCol" + tag, Vector3(sx * 10.15, 22.0, 5.2), Vector3(12.7, 44.0, 6.6))
+		box.call("HallPillarsCol" + tag, Vector3(sx * 5.4, 6.4, -3.6), Vector3(2.4, 8.0, 9.0))
+		box.call("ParapetHighCol" + tag, Vector3(sx * 5.8, 1.78, 9.9), Vector3(1.3, 3.55, 4.6))
+		box.call("ParapetLowCol" + tag, Vector3(sx * 5.8, 1.06, 13.7), Vector3(1.3, 2.12, 3.3))
+		_add_cyl_col(root, "BrazierCol" + tag, Vector3(sx * 5.8, 3.2, 14.5) - foot, 0.6, 2.2, root)
+		_add_cyl_col(root, "CauldronCol" + tag, Vector3(sx * 10.4, 1.35, 11.9) - foot, 2.3, 2.7, root)
+		box.call("GateJambCol" + tag, Vector3(sx * 4.15, 5.7, 7.1), Vector3(1.3, 6.6, 1.8))
+	box.call("GateArchCol", Vector3(0.0, 10.4, 6.8), Vector3(9.4, 3.6, 1.2))
+	box.call("WestWingOuterPierCol", Vector3(-30.2, 8.0, 0.0), Vector3(4.8, 36.0, 15.0))
+	box.call("WestWingBridgeCol", Vector3(-23.0, 20.0, 0.0), Vector3(15.0, 12.0, 14.0))
+	box.call("EastWingCol", Vector3(23.0, 10.0, 3.5), Vector3(15.0, 38.0, 23.0))
+
+	# [tên, vị trí, tầm, độ sáng]: lửa trước mặt tiền, lửa đỉnh lò, lửa trong sảnh sau cửa
+	for l: Array in [["ForgeGlowLight", Vector3(0.0, 9.5, 11.5), 34.0, 3.0], ["ForgeCrownLight", Vector3(0.0, 38.0, 8.5), 36.0, 2.6],
+			["HallLight", Vector3(0.0, 6.4, -4.0), 11.0, 2.4]]:
+		var light := OmniLight3D.new()
+		light.name = l[0]
+		light.position = (l[1] as Vector3) - foot
+		light.omni_range = l[2]
+		light.light_color = Color(1.0, 0.50, 0.14)
+		light.light_energy = l[3]
+		root.add_child(light)
+		light.owner = root
+
+	var goal := LevelGoal.new()
+	goal.name = "Goal"
+	goal.start_active = false
+	goal.next_scene = "res://levels/forest/forest_boss.tscn"
+	goal.collision_mask = 3
+	goal.position = Vector3(0.0, 3.0, -3.0)
+	root.add_child(goal)
+	goal.owner = root
+	_add_box_col(goal, "CollisionShape3D", Vector3.ZERO, Vector3(6.0, 6.0, 2.0), root)
+	var area := Area3D.new()
+	area.name = "LockedArea"
+	area.collision_layer = 0
+	area.collision_mask = 3
+	area.position = Vector3(0.0, 2.0, 3.0)
+	root.add_child(area)
+	area.owner = root
+	_add_box_col(area, "CollisionShape3D", Vector3.ZERO, Vector3(9.0, 4.0, 4.0), root)
 	_save_scene(root, "caldera_forge_citadel")
 
 
@@ -701,55 +743,6 @@ func _bake_mountain_chain_bell() -> void:
 	tb.owner = root
 	_add_box_col(tb, "Col", Vector3(0.0, 1.0, 0.0), Vector3(0.9, 4.2, 0.9), root)
 	_save_scene(root, "mountain_chain_bell")
-
-
-func _bake_mountain_forge_gate() -> void:
-	var parts := _load_glb_parts("mountain_forge_gate")
-	var root := StaticBody3D.new()
-	root.name = "MountainForgeGate"
-	root.set_script(S_FORGE_GATE)
-	var model := _add_model_root(root)
-	for part_name in ["Frame", "GateSocket_1", "GateSocket_2", "GateSocket_3", "LavaGlow", "Recess"]:
-		_add_part(model, parts, part_name, root)
-	# Cánh cửa: gốc glb nằm ở bản lề → StaticBody3D bản lề đặt theo xform glb (xoay quanh Y), mesh + hộp va chạm bên trong.
-	# Cánh trái kéo từ bản lề vào giữa theo +x glb, cánh phải theo -x.
-	for door in ["DoorLeft", "DoorRight"]:
-		var hinge := StaticBody3D.new()
-		hinge.name = door
-		hinge.transform = parts[door]["xform"]
-		model.add_child(hinge)
-		hinge.owner = root
-		var mi := MeshInstance3D.new()
-		mi.name = "Mesh"
-		mi.mesh = parts[door]["mesh"]
-		hinge.add_child(mi)
-		mi.owner = root
-		var sx := 1.0 if door == "DoorLeft" else -1.0
-		# Hộp cánh lấn qua tim cổng 2 cm (2 cánh chồng 4 cm): không còn khe giữa 2 cánh khi đóng.
-		_add_box_col(hinge, "CollisionShape3D", Vector3(sx * 1.74, 2.95, 0.0), Vector3(3.52, 5.9, 0.4), root)
-	# Va chạm khung (gốc scene, mặt trước +Z): 2 trụ + vòm trên cửa. Hai bên là thân lò rèn nên không đi vòng được.
-	for sx in [-1.0, 1.0]:
-		var tag := "L" if sx < 0.0 else "R"
-		_add_box_col(root, "FrameCol_Jamb" + tag, Vector3(sx * 4.15, 3.3, 0.2), Vector3(1.3, 6.6, 1.8), root)
-	_add_box_col(root, "FrameCol_Arch", Vector3(0.0, 8.0, -0.1), Vector3(9.4, 3.6, 1.2), root)
-	var goal := LevelGoal.new()
-	goal.name = "Goal"
-	goal.start_active = false
-	goal.next_scene = "res://levels/forest/forest_boss.tscn"
-	goal.collision_mask = 3
-	goal.position = Vector3(0.0, 3.0, -3.0)
-	root.add_child(goal)
-	goal.owner = root
-	_add_box_col(goal, "CollisionShape3D", Vector3.ZERO, Vector3(6.0, 6.0, 2.0), root)
-	var area := Area3D.new()
-	area.name = "LockedArea"
-	area.collision_layer = 0
-	area.collision_mask = 3
-	area.position = Vector3(0.0, 2.0, 3.0)
-	root.add_child(area)
-	area.owner = root
-	_add_box_col(area, "CollisionShape3D", Vector3.ZERO, Vector3(9.0, 4.0, 4.0), root)
-	_save_scene(root, "mountain_forge_gate")
 
 
 func _bake_mountain_cave_arch() -> void:

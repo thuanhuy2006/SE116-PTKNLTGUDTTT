@@ -525,7 +525,7 @@ func _run() -> void:
 			if ch.name.begins_with("Arena"):
 				arena_count += 1
 	check(arena_count == 7, "All 7 exterior/summit ArenaEncounters present (got %d)" % arena_count)
-	var forge_gate := scene.get_node_or_null(PUZ + "ForgeGate") as Node3D
+	var forge_gate := scene.get_node_or_null(PUZ + "GreatForge") as Node3D
 	check(forge_gate != null and forge_gate.global_position.y >= 74.5, "ForgeGate placed at Mountain Summit y>=74.5m (pos=%s)" % [str(forge_gate.global_position) if forge_gate else "null"])
 	var final_chest := arenas.get_node_or_null("Chest_CalderaGold") as Node3D if arenas else null
 	var a06 := arenas.get_node_or_null("Arena06_SummitClimax") if arenas else null
@@ -809,7 +809,7 @@ func t_region_nodes() -> void:
 	var missing: Array[String] = []
 	var paths: Array[String] = [
 		SEAL1 + "AncientTree", SEAL1 + "HollowVines",
-		PUZ + "AshHeap", PUZ + "ChainBell", PUZ + "ForgeGate",
+		PUZ + "AshHeap", PUZ + "ChainBell", PUZ + "GreatForge",
 		PUZ + "Mine1Gate", PUZ + "SealDirector", PUZ + "ForgeRuins",
 	]
 	for c in 3:
@@ -846,7 +846,7 @@ func t_region_nodes() -> void:
 				wiring_ok = false
 				print("  Bad latch_partners / reset_time on ", s.name)
 	var director := scene.get_node_or_null(PUZ + "SealDirector")
-	var gate := scene.get_node_or_null(PUZ + "ForgeGate")
+	var gate := scene.get_node_or_null(PUZ + "GreatForge")
 	if director != null:
 		var seals: Array = director.get("seals")
 		var reveals: Array = director.get("reveals")
@@ -1065,21 +1065,26 @@ func t_forge_ruins() -> void:
 ## Cổng nằm trong mặt tiền Đại Lò Rèn: đứng trên chiếu nghỉ, không nhô ra sân, hai bên là thân lò (không có tường vô hình)
 func t_forge_gate_sealed() -> void:
 	print("--- t_forge_gate_sealed ---")
-	var gate := scene.get_node_or_null(PUZ + "ForgeGate") as Node3D
+	var gate := scene.get_node_or_null(PUZ + "GreatForge") as Node3D
 	check(gate != null and not bool(gate.get("is_open")), "ForgeGate starts locked")
 	if gate == null:
 		return
 	var g := gate.global_position
+	var forges := 0
+	for n in scene.find_children("*", "Node3D", true, false):
+		if n.scene_file_path.contains("forge_citadel") or n.scene_file_path.contains("forge_gate"):
+			forges += 1
+	check(forges == 1 and gate.scene_file_path.ends_with("caldera_forge_citadel.tscn"), "Great Forge and its gate are one object (got %d)" % forges)
+	var body := gate.get_node_or_null("Model/CalderaForgeCitadel") as MeshInstance3D
+	var ground := _ground_y(g.x, g.z + 12.0)
+	check(body != null and absf(g.y - 2.4 - ground) < 0.1, "Great Forge stands on the forecourt (base %.2f, ground %.2f)" % [g.y - 2.4, ground])
 	var low := INF
-	var south := -INF
-	for mi: MeshInstance3D in gate.get_node("Model").find_children("*", "MeshInstance3D", true, false):
-		var box := mi.global_transform * mi.get_aabb()
-		low = minf(low, box.position.y)
-		south = maxf(south, box.end.z)
+	for d: Node3D in [gate.get_node("Model/DoorLeft"), gate.get_node("Model/DoorRight")]:
+		var mi := d.get_node("Mesh") as MeshInstance3D
+		low = minf(low, (mi.global_transform * mi.get_aabb()).position.y)
 	var floor_hit := _ray_hit(Vector3(g.x, g.y + 3.0, g.z + 1.8), Vector3(g.x, g.y - 3.0, g.z + 1.8))
 	var floor_y: float = floor_hit["position"].y if not floor_hit.is_empty() else -INF
-	check(absf(floor_y - low) < 0.1, "ForgeGate stands on the forge landing (gate foot %.2f, landing %.2f)" % [low, floor_y])
-	check(south - g.z < 1.6, "ForgeGate stays inside the forge facade (sticks out %.2f m)" % (south - g.z))
+	check(absf(floor_y - low) < 0.1, "Gate doors reach the landing (doors %.2f, landing %.2f)" % [low, floor_y])
 	var gaps: Array[String] = []
 	for k in 65:
 		var x := 54.0 + k * 0.5
@@ -1112,7 +1117,7 @@ func t_seal_flow() -> void:
 	var ash := scene.get_node_or_null(PUZ + "AshHeap") as Node3D
 	var bell := scene.get_node_or_null(PUZ + "ChainBell") as Node3D
 	var m1 := scene.get_node_or_null(PUZ + "Mine1Gate") as Node3D
-	var gate := scene.get_node_or_null(PUZ + "ForgeGate") as Node3D
+	var gate := scene.get_node_or_null(PUZ + "GreatForge") as Node3D
 	var stones := scene.get_node_or_null("SteppingStones") as Node3D
 	var site := scene.get_node_or_null(SEAL1.trim_suffix("/")) as Node3D
 	var c1 := _stakes(0)
@@ -1227,6 +1232,13 @@ func t_seal_flow() -> void:
 		if not h.is_empty():
 			open_hits.append(str(h.get("collider")))
 	check(open_hits.is_empty(), "Open ForgeGate (slab sunk) lets Foxy through at x=70 (hits=%s)" % str(open_hits))
+	# Sau cửa là sảnh lò rèn có sàn, không phải khoảng trống
+	var hall_gaps: Array[String] = []
+	for dz in [-2.0, -5.0, -8.0, -11.0]:
+		var h := _ray_hit(gp + Vector3(0.0, 2.0, dz), gp + Vector3(0.0, -2.0, dz))
+		if h.is_empty() or absf(h["position"].y - gp.y) > 0.1:
+			hall_gaps.append("z%+.0f" % dz)
+	check(hall_gaps.is_empty(), "Forge hall behind the gate has a level floor 11 m deep (bad=%s)" % str(hall_gaps))
 
 
 ## Số chỗ mép địa hình (đỉnh kề lỗ NAN) chênh hơn 4 m giữa hai đỉnh kề nhau – vách bị cắt lởm chởm thành cọc / dải

@@ -253,7 +253,7 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_apply_rock_undulation()
 	_cut_south_cliffs()
 	_shape_mist_pits()
-	_lower_forge_west_rim()
+	_shape_forge_ground()
 	_mark_play_bounds()
 
 	# 8. Thống kê tỷ lệ 10% Đồng bằng / 50% Núi vừa / 40% Núi cao
@@ -1721,8 +1721,9 @@ func _shape_mist_pits() -> void:
 					_fy[k] = minf(_fy[k], pit[6])
 
 
-## Hạ lưỡi đá mỏng giữa sông dung nham và góc Tây Đại Lò Rèn (`L.FORGE_WEST_RIM`) thành bờ đá thấp
-func _lower_forge_west_rim() -> void:
+## Quanh Đại Lò Rèn: hạ lưỡi đá mỏng giữa sông dung nham và góc Tây (`L.FORGE_WEST_RIM`) thành bờ đá thấp, dọn phần núi
+## nằm trong sảnh lò (`L.FORGE_HALL_RECT`)
+func _shape_forge_ground() -> void:
 	var r: Array = L.FORGE_WEST_RIM
 	for j in range(ceili((r[2] - 8.0 - L.OZ) / L.FS), floori((r[3] - L.OZ) / L.FS) + 1):
 		for i in range(ceili((r[0] - L.OX) / L.FS), floori((r[1] - L.OX) / L.FS) + 1):
@@ -1731,6 +1732,10 @@ func _lower_forge_west_rim() -> void:
 			var top: float = r[4] + 0.45 * sin(x * 1.9 + z * 0.8) + 0.3 * sin(z * 2.1)
 			var k := j * _fw + i
 			_fy[k] = minf(_fy[k], top + maxf(0.0, r[2] - z) * 3.0)
+	var hall := L.FORGE_HALL_RECT
+	for j in range(ceili((hall.position.y - L.OZ) / L.FS), floori((hall.end.y - L.OZ) / L.FS) + 1):
+		for i in range(ceili((hall.position.x - L.OX) / L.FS), floori((hall.end.x - L.OX) / L.FS) + 1):
+			_fy[j * _fw + i] = minf(_fy[j * _fw + i], L.CITADEL_POS.y)
 
 
 ## (khoảng cách tới sống đá ngăn hố gần nhất, y đỉnh của nó)

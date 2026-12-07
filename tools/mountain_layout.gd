@@ -59,11 +59,13 @@ const FORGE_RUINS := [
 	["slag_trough", 1.0, -136.6, 10.0, 1.0],
 	["bellows", -9.6, -139.2, -60.0, 0.9],
 ]
-## Cổng Đại Lò Rèn (mặt trước quay Nam): lắp trong hốc cửa giữa mặt tiền lò, đứng trên chiếu nghỉ đầu bậc thang.
+## Chân Cổng Đại Lò Rèn (trên chiếu nghỉ đầu bậc thang) = gốc của scene `caldera_forge_citadel` (cổng là một phần của lò).
 const FORGE_GATE_POS := CITADEL_POS + Vector3(0.0, 2.4, 6.9)
 ## Gờ đá giữa sông dung nham và góc Tây Đại Lò Rèn: hạ từ lưỡi đá mỏng cao 18 m xuống bờ đá thấp
 ## [x0, x1, z bắc, z nam, y đỉnh]; phía bắc `z bắc` dốc dần lên vách sau.
 const FORGE_WEST_RIM := [48.5, 55.0, -167.0, -155.0, 76.6]
+## Nền dưới sảnh lò sau cổng (x, z, rộng, sâu): hạ sườn núi nằm trong lòng toà lò xuống mặt sân, không đâm ngang sảnh
+const FORGE_HALL_RECT := Rect2(62.8, -176.4, 14.4, 12.4)
 
 ## Đa giác đất liền dãy núi Nam -> Bắc (260m x 368m)
 const LAND := [
@@ -357,7 +359,6 @@ const BUILDINGS := [
 	["mountain_mining_scaffold", Vector3(-26.0, 29.0, -9.0), -15.0, 1.0],
 	["mountain_mining_scaffold", Vector3(-23.0, 35.0, -35.0), -25.0, 1.0],
 	["mountain_mining_scaffold", Vector3(48.0, 31.0, 1.0), -135.0, 1.0],
-	["caldera_forge_citadel", CITADEL_POS, 180.0, 1.0],
 ]
 
 ## Vùng làm phẳng địa hình ngoài trời

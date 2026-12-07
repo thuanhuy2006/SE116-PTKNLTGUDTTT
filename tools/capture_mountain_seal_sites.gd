@@ -109,7 +109,7 @@ func _run_region() -> void:
 				ruins += (c as Node3D).global_position
 		ruins /= float(rn.get_child_count())
 	var m1 := _pos("Mine1Gate")
-	var fg := _pos("ForgeGate")
+	var fg := _pos("GreatForge")
 
 	await _shot("seal1", s1, CAM_OFFSET, s1 + Vector3(-1.5, 0.0, 2.0))
 	await _shot("seal1_top", s1, TOP_OFFSET, s1 + Vector3(-1.5, 0.0, 2.0))
@@ -120,7 +120,7 @@ func _run_region() -> void:
 	await _shot("seal3_top", s3, TOP_OFFSET, s3 + Vector3(0.0, 0.0, 4.0))
 	await _shot("forge_ruins", ruins, CAM_OFFSET * 1.3, ruins + Vector3(0.0, 0.0, 6.0))
 	await _shot("forge_ruins_top", ruins, TOP_OFFSET * 1.3, ruins + Vector3(0.0, 0.0, 6.0))
-	var gate := scene.get_node_or_null(PUZ + "ForgeGate")
+	var gate := scene.get_node_or_null(PUZ + "GreatForge")
 	var gcam := Vector3(0.0, 8.5, 18.0)
 	await _shot("forge_gate_closed", fg + Vector3(0, 0, 0.15), gcam, fg + Vector3(0.0, 0.0, 9.0))
 	await _shot("forge_gate_top", fg, TOP_OFFSET, fg + Vector3(0.0, 0.0, 9.0))

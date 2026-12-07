@@ -38,7 +38,7 @@ const STEPPING_STONE_SCENE := preload("res://entities/objects/mountain/basalt_st
 const HOLLOW_VINES_SCENE := preload("res://entities/objects/mountain/mountain_hollow_vines.tscn")
 const ASH_HEAP_SCENE := preload("res://entities/objects/mountain/mountain_ash_heap.tscn")
 const CHAIN_BELL_SCENE := preload("res://entities/objects/mountain/mountain_chain_bell.tscn")
-const FORGE_GATE_SCENE := preload("res://entities/objects/mountain/mountain_forge_gate.tscn")
+const GREAT_FORGE_SCENE := preload("res://entities/objects/mountain/caldera_forge_citadel.tscn")
 const ANCIENT_TREE_SCENE := preload("res://entities/objects/trees/ancient_tree.tscn")
 const S_FORGE_RUIN := preload("res://entities/objects/mountain/forge_ruin_prop.gd")
 
@@ -165,9 +165,9 @@ func _build_seals() -> void:
 
 	_build_forge_ruins()
 
-	# Cổng Đại Lò Rèn lắp trong hốc cửa giữa mặt tiền lò rèn (thân lò chắn 2 bên).
-	var gate := FORGE_GATE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-	gate.name = "ForgeGate"
+	# Đại Lò Rèn: một object gồm cả toà lò và cổng boss.
+	var gate := GREAT_FORGE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+	gate.name = "GreatForge"
 	gate.position = L.FORGE_GATE_POS
 	_add(_puzzles, gate)
 

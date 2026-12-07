@@ -7,20 +7,43 @@ Monumental Northeast volcano fortress (Method B - Stepped Iron Ziggurat Foundry 
   - West Wing Vaulted Archway (centered X=+23.0 -> world X=166.0) straddling SongDungNham_KheLoRen / ThacDungNham_NuiLua2.
   - East Wing Slag-Spout Foundry (centered X=-23.0 -> world X=212.0, trough at (X=-23.0, Y=+17.0, Z=19.0) -> world (212, 48, -44))
     feeding ThacDungNham_NuiLua1 straight out of a bronze-rimmed cantilevered magma trough.
-  - Front faces +Y (Godot -Z). Placed at CITADEL_POS = (189.0, 29.0, -61.0), rot_y = 180 deg.
+  - Front faces +Y. The grand gate (door frame, arch, 2 door leaves, 3 seal sockets) and the forge hall behind it are part
+    of this one model. Objects exported (Godot animates the small ones, see entities/objects/mountain/mountain_forge_gate.gd):
+      CalderaForgeCitadel  every static part: building, stairway, gate frame, forge hall
+      DoorLeft / DoorRight door leaves, object origin on the hinge, swing inwards (-Y)
+      GateSocket_1..3      3 seal sockets on the bronze shield above the arch
+      LavaGlow             furnace lunette above the doors + slits in the jambs (dim when locked, blazing when open)
+  - Gate foot = (0, GATE_Y, GATE_Z) = scene origin in Godot.
 """
 import math
 import os
 import sys
 import bmesh
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import mountain_kit_utils as U
 
 # Central gate opening in the Tier 1 front wall + forecourt (collision in tools/build_mountain_object_scenes.gd matches)
+GATE_Y = 6.9        # wall face
+GATE_Z = 2.4        # landing level
 GATE_HALF_W = 3.8
 GATE_TOP = 10.6
+DOOR_HALF = 3.5     # half width between the jambs
+DOOR_H = 5.8
+SPRING = 6.2        # arch springing above the landing
+RISE = 1.75
+JAMB_W = 1.2
+PLATE_TOP = 9.3
+ARC_R = (DOOR_HALF * DOOR_HALF + RISE * RISE) / (2.0 * RISE)
+ARC_CZ = SPRING + RISE - ARC_R
+ARC_A = math.asin(DOOR_HALF / ARC_R)
+# Forge hall behind the passage (Y = 1.9 back to -8.8)
+HALL_HALF_W = 6.6
+HALL_FRONT = 1.9
+HALL_BACK = -8.8
+HALL_TOP = 13.0
 STAIR_FRONT = 15.0
 STAIR_TREAD = 0.5
 STAIR_RISE = 0.3
@@ -78,6 +101,156 @@ def _add_exhaust_pipe(bm, side: float, start_x: float, cy: float, z_bot: float, 
     U.add_prism(bm, sides=8, r_bot=1.02, r_top=1.32, height=0.95, center_bot=(out_x, cy, z_bot + 6.2), bevel=0.04, mat_idx=mat_bronze)
 
 
+def _arc_point(a: float, r: float = ARC_R) -> tuple:
+    return math.sin(a) * r, GATE_Z + ARC_CZ + math.cos(a) * r
+
+
+def _extrude_profile(bm, prof, y_front: float, depth: float, mat_idx: int = 0) -> None:
+    """Polygon (x, z) extruded towards -Y."""
+    vs = [bm.verts.new((x, y_front, z)) for x, z in prof]
+    face = bm.faces.new(vs)
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    moved = [g for g in ext["geom"] if isinstance(g, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, verts=moved, vec=(0.0, -depth, 0.0))
+    faces = list({f for v in vs + moved for f in v.link_faces})
+    for f in faces:
+        f.material_index = mat_idx
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+
+
+def _add_gate_frame(bm) -> None:
+    """Jambs, segmental arch, transom and bronze shield, built into the Tier 1 front wall (materials of the building)."""
+    y, z0 = GATE_Y, GATE_Z
+    arc = [_arc_point(-ARC_A + 2.0 * ARC_A * i / 14) for i in range(15)]
+    jx = DOOR_HALF + JAMB_W * 0.5
+    for sx in (-1.0, 1.0):
+        U.add_box(bm, (JAMB_W, 1.8, SPRING), (sx * jx, y + 0.2, z0 + SPRING * 0.5), bevel=0.06, mat_idx=0)
+        U.add_box(bm, (JAMB_W + 0.16, 2.1, 0.7), (sx * jx, y + 0.2, z0 + 0.35), bevel=0.05, mat_idx=0)
+        for z in (1.5, 4.9):
+            U.add_box(bm, (JAMB_W + 0.1, 1.95, 0.36), (sx * jx, y + 0.2, z0 + z), bevel=0.03, mat_idx=5)
+            U.add_box(bm, (JAMB_W + 0.16, 2.02, 0.1), (sx * jx, y + 0.2, z0 + z + 0.22), bevel=0.02, mat_idx=3)
+        U.add_box(bm, (JAMB_W + 0.18, 2.15, 0.5), (sx * jx, y + 0.2, z0 + SPRING), bevel=0.04, mat_idx=5)
+        U.add_box(bm, (JAMB_W + 0.22, 2.22, 0.12), (sx * jx, y + 0.2, z0 + SPRING + 0.3), bevel=0.02, mat_idx=3)
+    edge = DOOR_HALF + JAMB_W
+    prof = arc + [(edge, z0 + SPRING), (edge, z0 + PLATE_TOP), (-edge, z0 + PLATE_TOP), (-edge, z0 + SPRING)]
+    _extrude_profile(bm, prof, y + 0.55, 1.2, 1)
+    U.add_box(bm, (2.0 * edge + 0.3, 1.3, 0.4), (0.0, y + 0.1, z0 + PLATE_TOP + 0.1), bevel=0.05, mat_idx=5)
+    n = 11
+    for i in range(n):
+        am = -ARC_A + 2.0 * ARC_A * (i + 0.5) / n
+        r_mid = ARC_R + 0.48
+        x, z = _arc_point(am, r_mid)
+        chord = 2.0 * r_mid * math.sin(ARC_A / n) + 0.05
+        U.add_box(bm, (chord, 1.5, 0.96), (x, y + 0.15, z), (0.0, math.degrees(am), 0.0), bevel=0.05, mat_idx=0 if i % 2 else 1)
+    U.add_box(bm, (1.0, 1.75, 1.2), (0.0, y + 0.2, z0 + SPRING + RISE + 0.42), bevel=0.06, mat_idx=3)
+    # Transom above the doors + bars in front of the furnace lunette
+    U.add_box(bm, (2.0 * DOOR_HALF, 0.7, 0.42), (0.0, y - 0.75, z0 + SPRING - 0.2), bevel=0.03, mat_idx=5)
+    for k in range(-3, 4):
+        x = k * 0.95
+        top = ARC_CZ + math.sqrt(ARC_R * ARC_R - x * x)
+        U.add_box(bm, (0.2, 0.26, top - SPRING + 0.2), (x, y - 0.55, z0 + (top + SPRING) * 0.5), bevel=0.02, mat_idx=5)
+    # Bronze shield with 3 seal sockets
+    sz = z0 + PLATE_TOP + 0.35
+    U.add_box(bm, (4.6, 0.5, 1.3), (0.0, y + 0.75, sz), bevel=0.06, mat_idx=3)
+    for dz in (-0.7, 0.7):
+        U.add_box(bm, (4.9, 0.6, 0.16), (0.0, y + 0.75, sz + dz), bevel=0.02, mat_idx=5)
+    for i in range(3):
+        U.add_prism(bm, 6, 0.5, 0.5, 0.16, ((i - 1) * 1.35, y + 0.95, sz), (-90.0, 0, 0), bevel=0.02, mat_idx=5)
+
+
+def _add_forge_hall(bm) -> None:
+    """What is seen through the open gate: ribbed passage, causeway between two lava channels, pillars, wall furnaces,
+    and a stepped dais with the great anvil in front of the main furnace mouth. Everything that matters stays low:
+    the cut-scene camera looks down through the 5.8 m high doorway."""
+    z0 = GATE_Z
+    # Passage (wall thickness): iron ribs + lintels (the walls and the ceiling are the building's own stone)
+    for py in (2.3, 1.4):
+        for sx in (-1.0, 1.0):
+            U.add_box(bm, (0.5, 0.6, 7.8), (sx * 3.65, py, z0 + 3.9), bevel=0.05, mat_idx=0)
+            U.add_box(bm, (0.6, 0.7, 0.3), (sx * 3.65, py, z0 + 1.2), bevel=0.03, mat_idx=3)
+        U.add_box(bm, (7.6, 0.6, 0.6), (0.0, py, z0 + 7.7), bevel=0.05, mat_idx=0)
+    # Causeway paving from the doors to the dais, bronze-inlaid borders
+    U.add_box(bm, (6.9, 4.0, 0.06), (0.0, 4.0, z0 + 0.01), mat_idx=2)
+    U.add_box(bm, (4.0, 7.6, 0.1), (0.0, -1.9, z0 + 0.03), mat_idx=2)
+    for sx in (-1.0, 1.0):
+        # Lava channel with iron curbs and grates lying across it
+        U.add_box(bm, (1.3, 10.4, 0.1), (sx * 2.75, -3.5, z0 + 0.02), mat_idx=4)
+        U.add_box(bm, (0.22, 10.4, 0.3), (sx * 2.06, -3.5, z0 + 0.1), bevel=0.03, mat_idx=0)
+        U.add_box(bm, (0.22, 10.4, 0.3), (sx * 3.46, -3.5, z0 + 0.1), bevel=0.03, mat_idx=0)
+        for gy in range(7):
+            U.add_box(bm, (1.3, 0.16, 0.14), (sx * 2.75, 1.0 - gy * 1.45, z0 + 0.16), mat_idx=5)
+        # Pillars carrying cross beams
+        for py in (-0.4, -3.6, -6.8):
+            U.add_box(bm, (1.7, 1.7, 0.6), (sx * 5.2, py, z0 + 0.3), bevel=0.06, mat_idx=2)
+            U.add_prism(bm, 8, 0.72, 0.6, 9.2, (sx * 5.2, py, z0 + 0.6), (0, 0, 22.5), bevel=0.04, mat_idx=0)
+            for z in (1.3, 3.9, 8.4):
+                U.add_prism(bm, 8, 0.82, 0.8, 0.3, (sx * 5.2, py, z0 + z), (0, 0, 22.5), mat_idx=3)
+        # Furnace mouths in the side walls between the pillars
+        for py in (-2.0, -5.2):
+            U.add_box(bm, (0.5, 1.9, 3.4), (sx * 6.5, py, z0 + 1.9), bevel=0.05, mat_idx=0)
+            U.add_box(bm, (0.5, 1.3, 2.5), (sx * 6.42, py, z0 + 1.75), mat_idx=4)
+            for dy in (-0.35, 0.35):
+                U.add_box(bm, (0.5, 0.14, 2.6), (sx * 6.36, py + dy, z0 + 1.75), mat_idx=5)
+            U.add_box(bm, (0.7, 2.1, 0.35), (sx * 6.4, py, z0 + 3.5), bevel=0.04, mat_idx=3)
+    for py in (-0.4, -3.6, -6.8):
+        U.add_box(bm, (12.6, 0.8, 0.8), (0.0, py, z0 + 10.0), bevel=0.06, mat_idx=0)
+    # Casting moulds with fresh ingots + a quenching barrel beside the causeway
+    for sx, py in ((-1.0, 0.9), (1.0, -2.1)):
+        U.add_box(bm, (0.95, 1.3, 0.55), (sx * 4.35, py, z0 + 0.28), bevel=0.05, mat_idx=5)
+        for k in (-1, 0, 1):
+            U.add_box(bm, (0.65, 0.22, 0.12), (sx * 4.35, py + k * 0.36, z0 + 0.58), mat_idx=4)
+    U.add_prism(bm, 10, 0.42, 0.5, 1.0, (4.3, 0.9, z0), bevel=0.03, mat_idx=5)
+    U.add_prism(bm, 10, 0.53, 0.53, 0.12, (4.3, 0.9, z0 + 0.8), mat_idx=3)
+    # Stepped dais
+    U.add_box(bm, (8.6, 3.6, 0.4), (0.0, -7.0, z0 + 0.2), bevel=0.04, mat_idx=2)
+    U.add_box(bm, (7.4, 3.0, 0.4), (0.0, -7.3, z0 + 0.6), bevel=0.04, mat_idx=2)
+    # Main furnace mouth filling the end wall
+    U.add_box(bm, (5.8, 0.4, 6.0), (0.0, -8.65, z0 + 3.8), mat_idx=4)
+    for sx in (-1.0, 1.0):
+        U.add_box(bm, (1.3, 1.3, 7.4), (sx * 3.4, -8.3, z0 + 4.2), (0.0, -sx * 5.0, 0.0), bevel=0.08, mat_idx=0)
+        U.add_box(bm, (1.5, 1.5, 0.4), (sx * 3.6, -8.3, z0 + 1.9), bevel=0.04, mat_idx=3)
+        for mx in (0.95, 2.1):
+            U.add_box(bm, (0.26, 0.3, 6.0), (sx * mx, -8.35, z0 + 3.8), bevel=0.03, mat_idx=5)
+    U.add_box(bm, (8.2, 1.5, 1.2), (0.0, -8.3, z0 + 7.3), bevel=0.08, mat_idx=3)
+    U.add_box(bm, (6.0, 0.9, 0.5), (0.0, -8.3, z0 + 1.0), bevel=0.05, mat_idx=0)
+    # Great anvil on the dais, a glowing blade on it
+    az = z0 + 0.8
+    U.add_box(bm, (2.0, 1.3, 0.5), (0.0, -6.7, az + 0.25), bevel=0.06, mat_idx=5)
+    U.add_box(bm, (1.1, 0.8, 0.7), (0.0, -6.7, az + 0.8), bevel=0.06, mat_idx=5)
+    U.add_box(bm, (2.5, 1.1, 0.6), (0.0, -6.7, az + 1.4), bevel=0.06, mat_idx=5)
+    U.add_segment(bm, (1.2, -6.7, az + 1.45), (2.3, -6.7, az + 1.6), 0.34, 0.06, 8, 5)
+    U.add_box(bm, (2.1, 0.26, 0.08), (-0.1, -6.65, az + 1.74), (0.0, 0.0, 12.0), mat_idx=4)
+
+
+def _add_gate_parts(m_iron, m_bronze) -> None:
+    """Parts that Godot moves or lights on their own: door leaves, seal sockets, gate fire."""
+    m_lava = U.make_solid_material("LavaGlow", color=(1.0, 0.45, 0.08, 1.0), roughness=0.4, emission_color=(1.0, 0.38, 0.05, 1.0), emission_strength=3.0)
+    m_glyph = U.make_solid_material("SealGlyph", color=(0.45, 0.95, 1.0, 1.0), roughness=0.25, emission_color=(0.32, 0.9, 1.0, 1.0), emission_strength=2.6)
+    for i in range(3):
+        bg = bmesh.new()
+        U.add_prism(bg, 6, 0.38, 0.38, 0.1, ((i - 1) * 1.35, GATE_Y + 1.07, GATE_Z + PLATE_TOP + 0.35), (-90.0, 0, 0), bevel=0.01)
+        U.new_mesh_object(f"GateSocket_{i + 1}", bg, [m_glyph], uv_scale=0.5)
+    bl = bmesh.new()
+    _extrude_profile(bl, [_arc_point(-ARC_A + 2.0 * ARC_A * i / 14) for i in range(15)], GATE_Y - 0.72, 0.2)
+    for sx in (-1.0, 1.0):
+        U.add_box(bl, (0.26, 0.12, 2.7), (sx * (DOOR_HALF + JAMB_W * 0.5), GATE_Y + 1.08, GATE_Z + 3.2), bevel=0.02)
+    U.new_mesh_object("LavaGlow", bl, [m_lava], uv_scale=0.5)
+    door_w = DOOR_HALF - 0.05
+    for sx, name in ((-1.0, "DoorLeft"), (1.0, "DoorRight")):
+        # Local space: hinge at x = 0, the leaf spreads towards the gate axis (-sx)
+        bd = bmesh.new()
+        cxl = -sx * door_w * 0.5
+        U.add_box(bd, (door_w, 0.35, DOOR_H - 0.05), (cxl, 0, DOOR_H * 0.5 + 0.025), bevel=0.03, mat_idx=0)
+        for z in (0.8, 2.9, 5.0):
+            U.add_box(bd, (door_w + 0.02, 0.48, 0.32), (cxl, 0, z), bevel=0.02, mat_idx=1)
+            for k in range(4):
+                U.add_prism(bd, 6, 0.1, 0.07, 0.12, (cxl - sx * (k - 1.5) * door_w * 0.24, 0.24, z), (-90.0, 0, 0), mat_idx=1)
+        U.add_box(bd, (0.28, 0.46, DOOR_H - 0.1), (-sx * (door_w - 0.2), 0, DOOR_H * 0.5), bevel=0.02, mat_idx=1)
+        U.add_prism(bd, 10, 0.42, 0.42, 0.1, (-sx * (door_w - 0.75), 0.24, 2.9), (-90.0, 0, 0), mat_idx=1)
+        ob = U.new_mesh_object(name, bd, [m_iron, m_bronze], uv_scale=0.4)
+        ob.location = Vector((sx * DOOR_HALF, GATE_Y - 0.75, GATE_Z))
+
+
 def main() -> None:
     U.reset_scene()
     m_iron = U.make_textured_material(
@@ -99,6 +272,7 @@ def main() -> None:
         emission_color=(1.0, 0.44, 0.05, 1.0),
         emission_strength=3.2,
     )
+    m_gate_iron = U.make_solid_material("ForgeGateIron", color=(0.2, 0.21, 0.25, 1.0), roughness=0.42, metallic=0.85)
 
     bm = bmesh.new()
 
@@ -136,9 +310,13 @@ def main() -> None:
     # =========================================================================
     # 2. TIER 1 FOUNDRY HULL (Z = 2.4..14.5, 32 x 18 m)
     # =========================================================================
-    # The front 5 m is split around the central gate opening (X = +-3.8, Z = 2.4..10.6): `mountain_forge_gate`
-    # (frame, doors, seal slab) is placed in it by the map at world CITADEL_POS + (0, 2.4, 6.9).
-    U.add_box(bm, (31.0, 12.0, 12.0), (0.0, -4.1, 8.4), mat_idx=1)
+    # The front 5 m is split around the central gate opening (X = +-3.8, Z = 2.4..10.6); behind it is the forge hall
+    # (X = +-6.6, Y = -8.8..1.9, Z = 2.4..13.0).
+    hall_side = 15.5 - HALL_HALF_W
+    for sx in (-1.0, 1.0):
+        U.add_box(bm, (hall_side, 12.0, 12.0), (sx * (HALL_HALF_W + hall_side * 0.5), -4.1, 8.4), mat_idx=1)
+    U.add_box(bm, (HALL_HALF_W * 2.0, HALL_BACK + 10.1, 12.0), (0.0, (HALL_BACK - 10.1) * 0.5, 8.4), mat_idx=1)
+    U.add_box(bm, (HALL_HALF_W * 2.0, HALL_FRONT - HALL_BACK, 14.4 - HALL_TOP), (0.0, (HALL_FRONT + HALL_BACK) * 0.5, (14.4 + HALL_TOP) * 0.5), mat_idx=0)
     side_w = 15.5 - GATE_HALF_W
     for sx in (-1.0, 1.0):
         U.add_box(bm, (side_w, 5.0, 12.0), (sx * (GATE_HALF_W + side_w * 0.5), 4.4, 8.4), mat_idx=1)
@@ -305,7 +483,14 @@ def main() -> None:
     U.add_prism(bm, sides=8, r_bot=1.55, r_top=1.98, height=1.25, center_bot=(-27.8, -4.0, 37.6), mat_idx=3)
     U.add_prism(bm, sides=8, r_bot=1.30, r_top=1.30, height=0.25, center_bot=(-27.8, -4.0, 38.72), mat_idx=4)
 
-    U.new_mesh_object("CalderaForgeCitadel", bm, [m_iron, m_stone, m_floor, m_bronze, m_magma], uv_scale=0.14)
+    # =========================================================================
+    # 8. GRAND GATE & FORGE HALL BEHIND IT
+    # =========================================================================
+    _add_gate_frame(bm)
+    _add_forge_hall(bm)
+
+    U.new_mesh_object("CalderaForgeCitadel", bm, [m_iron, m_stone, m_floor, m_bronze, m_magma, m_gate_iron], uv_scale=0.14)
+    _add_gate_parts(m_gate_iron, m_bronze)
     U.finalize_and_export(HERE, "caldera_forge_citadel", ground_z=False)
 
 

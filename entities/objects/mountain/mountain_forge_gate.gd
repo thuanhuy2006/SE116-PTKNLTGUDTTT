@@ -1,8 +1,8 @@
 class_name MountainForgeGate
 extends StaticBody3D
 
-## Cổng Đại Lò Rèn: cửa lò lắp trong hốc giữa mặt tiền Đại Lò Rèn (`caldera_forge_citadel`, đầu bậc thang) – lối vào
-## màn boss, đóng kín tới khi đủ 3 Ấn Ký. Gốc = chân cửa trên chiếu nghỉ, z 0 = mặt tường lò, mặt trước +Z.
+## Đại Lò Rèn (`caldera_forge_citadel.tscn` – một model duy nhất: toà lò, bậc thang, cổng, sảnh lò sau cửa). Script lo phần
+## cổng: lối vào màn boss, đóng kín tới khi đủ 3 Ấn Ký. Gốc = chân cổng trên chiếu nghỉ, z 0 = mặt tường lò, mặt trước +Z.
 ## Trước 2 cánh cửa là vách phong ấn `SealSlab` (`MountainForgeSeal`, tự tạo trong `_ready` nếu scene chưa có)
 ## với 3 đĩa I / II / III. `set_seal_lit(i)` thắp đĩa i + hốc ấn trên khung cổng; `reveal` hạ vách xuống
 ## lòng đất rồi mới mở 2 cánh cửa vào trong và bật `Goal`. API an toàn khi cây đang pause (đạo diễn cắt cảnh
