@@ -157,6 +157,9 @@ func _chunk(i0: int, j0: int, nw: int, nd: int, top: PackedByteArray, cliff: Pac
 			var b := a + 1
 			var c := a + vw
 			var e := c + 1
+			# Lỗ (xem ForestTerrainData.heights)
+			if is_nan(verts[a].y + verts[b].y + verts[c].y + verts[e].y):
+				continue
 			# Bỏ ô nằm hẳn dưới vực (không thấy được)
 			if verts[a].y <= void_y and verts[b].y <= void_y and verts[c].y <= void_y and verts[e].y <= void_y:
 				continue
@@ -171,6 +174,29 @@ func _chunk(i0: int, j0: int, nw: int, nd: int, top: PackedByteArray, cliff: Pac
 	if n == 0:
 		return null
 	idx.resize(n)
+	if n < nw * nd * 6:
+		# Chỉ giữ đỉnh có dùng (đỉnh NAN còn làm hỏng khung bao của mesh)
+		var remap := PackedInt32Array()
+		remap.resize(verts.size())
+		remap.fill(-1)
+		var used := 0
+		for q in n:
+			if remap[idx[q]] < 0:
+				remap[idx[q]] = 0
+		for v in verts.size():
+			if remap[v] < 0:
+				continue
+			remap[v] = used
+			verts[used] = verts[v]
+			cols[used] = cols[v]
+			uv2[used] = uv2[v]
+			used += 1
+		verts.resize(used)
+		norms.resize(used)
+		cols.resize(used)
+		uv2.resize(used)
+		for q in n:
+			idx[q] = remap[idx[q]]
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts

@@ -140,21 +140,35 @@ func _run() -> void:
 	var cry_y := tdata.height_at(-14.0, -36.0) if tdata != null else 0.0
 	var alpine_y := tdata.height_at(12.0, -112.0) if tdata != null else 0.0
 	var summit_y := tdata.height_at(70.0, -154.0) if tdata != null else 0.0
-	var peak_y := tdata.height_at(72.0, -170.0) if tdata != null else 0.0
 	check(
 		absf(base_y - 3.0) < 0.8
 		and absf(lower_y - 13.0) < 0.8
 		and absf(mid_y - 29.0) < 0.8
 		and absf(cry_y - 35.0) < 0.8
 		and absf(alpine_y - 55.0) < 0.8
-		and absf(summit_y - 75.0) < 0.8
-		and peak_y >= 88.0,
-		"Monotonic S->N vertical climb verified (Base=%.1f, Lower=%.1f, Mid=%.1f, Cry=%.1f, Alpine=%.1f, Summit=%.1f, Peak=%.1f)" % [base_y, lower_y, mid_y, cry_y, alpine_y, summit_y, peak_y]
+		and absf(summit_y - 75.0) < 0.8,
+		"Monotonic S->N vertical climb verified (Base=%.1f, Lower=%.1f, Mid=%.1f, Cry=%.1f, Alpine=%.1f, Summit=%.1f)" % [base_y, lower_y, mid_y, cry_y, alpine_y, summit_y]
 	)
 
-	var ridge1_y := tdata.height_at(18.0, 36.0) if tdata != null else 0.0
-	var ridge2_y := tdata.height_at(-26.0, -62.0) if tdata != null else 0.0
-	check(ridge1_y >= 40.0 and ridge2_y >= 60.0, "Mountain barrier ridges solid between plateaus (R1=%.1fm, R2=%.1fm)" % [ridge1_y, ridge2_y])
+	# Địa hình ngoài tầm camera đã bỏ (NAN) mà không lộ lỗ: mọi tia trong khung hình 21:9 đều chạm đất
+	var holes := 0
+	for h in tdata.heights:
+		holes += int(is_nan(h))
+	check(holes > tdata.heights.size() * 0.4, "Terrain the camera never sees is removed (%d%%)" % (100 * holes / tdata.heights.size()))
+	var leaks: Array[String] = []
+	var stands: Array[Vector2] = []
+	for zone: Array in L.ZONES:
+		if String(zone[0]).begins_with("VucDungNham"):
+			continue   # vực chỉ để ngắm
+		for r: float in [0.0, 0.45, 0.9]:
+			for a in (1 if r == 0.0 else 8):
+				var at := Vector2(zone[2], zone[3]) + Vector2(zone[4], zone[5]) * r * Vector2.from_angle(a * TAU / 8.0)
+				if _open_ground(tdata, at.x, at.y):
+					stands.append(at)
+	for st in stands:
+		if not _frame_covered(tdata, Vector3(st.x, tdata.height_at(st.x, st.y), st.y)):
+			leaks.append(str(st))
+	check(stands.size() > 150 and leaks.is_empty(), "No hole shows in the camera frame from %d standing points %s" % [stands.size(), str(leaks)])
 
 	var no_void_pits := true
 	if tdata != null:
@@ -586,6 +600,8 @@ func _run() -> void:
 		var spur_clear := INF
 		for sz in range(10, 31):
 			var sy := float(terr.call("height_at", -20.0, sz))
+			if is_nan(sy):
+				break   # ra khỏi tầm camera: địa hình đã bỏ
 			spur_ok = spur_ok and sy > 34.5 and sy >= float(terr.call("height_at", -20.0, sz - 1.0)) - 1.0
 			spur_clear = minf(spur_clear, 30.0 + (sz - 3.0) * 16.2 / 12.9 - sy)
 		check(spur_ok and spur_clear > 0.0, "Mine 1 North exit mound runs into the mountain side and stays below the sightline (%.1f m)" % spur_clear)
@@ -1174,3 +1190,34 @@ func t_seal_flow() -> void:
 		if not h.is_empty():
 			open_hits.append(str(h.get("collider")))
 	check(open_hits.is_empty(), "Open ForgeGate (slab sunk) lets Foxy through at x=70 (hits=%s)" % str(open_hits))
+
+
+## Bãi phẳng quanh (x, z) – chỗ Foxy đứng được
+func _open_ground(td: ForestTerrainData, x: float, z: float) -> bool:
+	var y := td.height_at(x, z)
+	for o: Vector2 in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
+		if not absf(td.height_at(x + o.x, z + o.y) - y) < 0.3:
+			return false
+	return y > 2.0
+
+
+## Các tia phủ khung hình 21:9 của camera Foxy đứng ở `foot` đều chạm địa hình (ô NAN = lỗ, tia đi xuyên)
+func _frame_covered(td: ForestTerrainData, foot: Vector3) -> bool:
+	var eye := foot + Vector3(0.0, 16.2, 12.9)
+	if not eye.y > td.height_at(eye.x, eye.z) and not is_nan(td.height_at(eye.x, eye.z)):
+		return true   # camera nằm trong vách (sát vòm cửa hang) – không thuộc phần kiểm tra này
+	var basis := Basis(Vector3.RIGHT, deg_to_rad(-50.0))
+	var tv := tan(deg_to_rad(20.0))
+	for a in range(-4, 5):
+		for b in range(-2, 3):
+			var dir := (basis * Vector3(a / 4.0 * tv * 2.33, b / 2.0 * tv, -1.0)).normalized()
+			var pt := eye
+			var hit := false
+			for step in 300:
+				pt += dir * 0.4
+				if pt.y <= td.height_at(pt.x, pt.z):
+					hit = true
+					break
+			if not hit:
+				return false
+	return true

@@ -7,6 +7,7 @@ extends RefCounted
 
 const L := preload("res://tools/mountain_layout.gd")
 const DECOR_BUILDER := preload("res://tools/mountain_decor.gd")
+const VISIBILITY := preload("res://tools/mountain_visibility.gd")
 const GAMEPLAY_BUILDER := preload("res://tools/mountain_gameplay.gd")
 const TERRAIN_SCRIPT := preload("res://components/terrain/forest_terrain.gd")
 const TERRAIN_DATA_SCRIPT := preload("res://components/terrain/forest_terrain_data.gd")
@@ -37,6 +38,12 @@ const K_STAIR := 3
 const K_LAVA := 4
 const K_VOID := 255
 
+## Hướng đèn mặt trời (trục z = hướng về phía mặt trời)
+const SUN_BASIS := Basis(
+	Vector3(0.81915206, 0, 0.57357645),
+	Vector3(0.4698463, 0.57357645, -0.6710101),
+	Vector3(-0.32898995, 0.81915206, 0.46984634))
+
 var _rng := RandomNumberGenerator.new()
 var _land: PackedVector2Array
 var paths := {}
@@ -64,6 +71,10 @@ var _fy_uncut := PackedFloat32Array()
 var _south_cut := PackedByteArray()
 ## Tường vô hình quanh vùng chơi (`_mark_play_bounds`): ô đặt tường → độ cao chỗ đứng cao nhất nhảy tới được ô đó
 var _bound_cells := {}
+## Mọi ô Foxy tới được (đứng, nhảy ngang qua, rơi xuống) → độ cao chỗ đứng cao nhất bay tới đó (`_flood_bounds`)
+var _air_y := {}
+## Phần map camera có thể thấy (`_setup_visibility`)
+var _vis: VISIBILITY
 var _ramp := {}
 var _tdata: ForestTerrainData
 var _root: Node3D
@@ -96,10 +107,12 @@ func build(output := OUTPUT) -> Error:
 	_parse_layout()
 	_build_fine()
 	_export_diagnostic_png()
+	_setup_visibility()
 
 	_root = Node3D.new()
 	_root.name = "MountainRegion"
 	_root.set_script(load(S_LEVEL))
+	_root.set("play_bounds", _play_rect())
 
 	_build_environment()
 	_build_terrain()
@@ -113,6 +126,8 @@ func build(output := OUTPUT) -> Error:
 	_build_play_bound_walls()
 	_build_gameplay()
 	_build_decor()
+	_prune_props()
+	_prune_terrain()
 
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output.get_base_dir()))
 	var packed := PackedScene.new()
@@ -1197,6 +1212,7 @@ func _arch_mound_cells() -> Dictionary:
 ## mặt vách giữa hai tầng cùng là vùng chơi không có tường (vẫn nhảy xuống được).
 func _mark_play_bounds() -> void:
 	_bound_cells.clear()
+	_air_y.clear()
 	var core := _play_core()
 	var pockets := _small_pockets(core, 130.0)
 	_flood_bounds(core, pockets, false)
@@ -1256,6 +1272,186 @@ func _flood_bounds(core: Dictionary, pockets: Dictionary, over_core: bool) -> vo
 					queue.append(nk)
 			else:
 				_bound_cells[nk] = maxf(float(_bound_cells.get(nk, -INF)), y)
+	for k: int in from_y:
+		_air_y[k] = maxf(float(_air_y.get(k, -INF)), from_y[k])
+
+
+## Khung chữ nhật (x, z) bao mọi chỗ Foxy tới được: lọt ra ngoài (đã hết địa hình) thì Level đưa về checkpoint
+func _play_rect() -> Rect2:
+	var out := Rect2()
+	for k: int in _air_y:
+		var p := Vector2(_fx(k % _fw), _fz(k / _fw))
+		out = out.expand(p) if out.has_area() else Rect2(p, Vector2.ONE * 0.1)
+	return out.grow(4.0)
+
+
+## Mọi chỗ đặt camera trong màn: theo Foxy khắp vùng tới được + 3 cảnh cắt của Ấn (MountainSealDirector)
+func _setup_visibility() -> void:
+	var falls := {}
+	for k: int in _air_y:
+		if _is_fall_cell(k):
+			falls[k] = true
+	_vis = VISIBILITY.new()
+	_vis.add_play_area(_air_y, falls, _fy, _fw, Vector2(L.OX, L.OZ), L.FS)
+	var gate := p_at(L.FORGE_GATE_POS.x, L.FORGE_GATE_POS.y)
+	_vis.add_shot(gate + Vector3(0.0, 7.5, 14.0), gate + Vector3(0.0, 3.5, 1.85), 45.0)
+	var stones := Vector3.ZERO
+	for p: Vector3 in L.LAVA_STEPPING_STONES:
+		stones += p / L.LAVA_STEPPING_STONES.size()
+	for p: Vector3 in [p_at(L.MINE1_GATE_POS.x, L.MINE1_GATE_POS.y), stones]:
+		_vis.add_shot(p + Vector3(0.0, 9.0, 12.5), p, 45.0)
+
+
+## Đỉnh địa hình cần giữ (1): thuộc ô 1 m có thể lọt vào khung hình
+func _visible_ground() -> PackedByteArray:
+	const B := 2
+	const TILE := 32
+	var keep := PackedByteArray()
+	keep.resize(_fy.size())
+	for tj in range(0, _fd - 1, TILE):
+		for ti in range(0, _fw - 1, TILE):
+			var tile := _ground_box(ti, tj, TILE)
+			var near: VISIBILITY = _vis.narrowed(tile.position, tile.end)
+			if near == null:
+				continue
+			for j in range(tj, mini(tj + TILE, _fd - 1), B):
+				for i in range(ti, mini(ti + TILE, _fw - 1), B):
+					var box := _ground_box(i, j, B)
+					if not near.sees(box.position, box.end):
+						continue
+					for b in range(j, mini(j + B, _fd - 1) + 1):
+						for a in range(i, mini(i + B, _fw - 1) + 1):
+							keep[b * _fw + a] = 1
+	return keep
+
+
+## Hộp bao mặt đất của mảng `n` × `n` ô từ đỉnh (i, j)
+func _ground_box(i: int, j: int, n: int) -> AABB:
+	var i1 := mini(i + n, _fw - 1)
+	var j1 := mini(j + n, _fd - 1)
+	var lo := INF
+	var hi := -INF
+	for b in range(j, j1 + 1):
+		for a in range(i, i1 + 1):
+			lo = minf(lo, _fy[b * _fw + a])
+			hi = maxf(hi, _fy[b * _fw + a])
+	var at := Vector3(_fx(i), lo, _fz(j))
+	return AABB(at, Vector3(_fx(i1), hi, _fz(j1)) - at)
+
+
+## Nền thấp ngoài rìa bản đồ (K_VOID) nằm trong góc nhìn nhưng khuất sau núi: chỉ giữ chỗ thông với bãi đi được trong tầm
+## khung hình mà không bị vách chắn (rìa nam Trạm Thợ Rèn).
+func _drop_hidden_rim(keep: PackedByteArray) -> void:
+	const REACH := 60          # 30 m
+	const WALL := 6.0
+	var base := _play_core()
+	var dist := {}
+	var queue := PackedInt32Array()
+	for k: int in base:
+		base[k] = _fy[k]
+		dist[k] = 0
+		queue.append(k)
+	var head := 0
+	while head < queue.size():
+		var k := queue[head]
+		head += 1
+		if dist[k] >= REACH:
+			continue
+		for o: int in [-1, 1, -_fw, _fw, -_fw - 1, -_fw + 1, _fw - 1, _fw + 1]:
+			var nk := k + o
+			if nk < 0 or nk >= _fy.size() or absi(nk % _fw - k % _fw) > 1 or dist.has(nk) or _fy[nk] > float(base[k]) + WALL:
+				continue
+			base[nk] = base[k]
+			dist[nk] = int(dist[k]) + 1
+			queue.append(nk)
+	# Mép đất sát nền đó chỉ lọt vào góc nhìn nhờ vách dựng xuống nền – bỏ theo
+	const EDGE := 3
+	for k in keep.size():
+		if _fk[k] != K_VOID or dist.has(k):
+			continue
+		for b in range(maxi(k / _fw - EDGE, 0), mini(k / _fw + EDGE, _fd - 1) + 1):
+			for a in range(maxi(k % _fw - EDGE, 0), mini(k % _fw + EDGE, _fw - 1) + 1):
+				if not dist.has(b * _fw + a):
+					keep[b * _fw + a] = 0
+	# Vụn đất sát rìa còn sót, không dính vào vùng chơi
+	const CRUMB := 400         # đỉnh (100 m²)
+	var seen := {}
+	for s in keep.size():
+		if keep[s] == 0 or seen.has(s):
+			continue
+		var part := PackedInt32Array([s])
+		seen[s] = true
+		head = 0
+		while head < part.size():
+			var k := part[head]
+			head += 1
+			for nk: int in [k - 1, k + 1, k - _fw, k + _fw]:
+				if nk >= 0 and nk < keep.size() and keep[nk] != 0 and not seen.has(nk):
+					seen[nk] = true
+					part.append(nk)
+		if part.size() < CRUMB:
+			for k in part:
+				keep[k] = 0
+
+
+## Giữ thêm mảng đỉnh núi ngoài khung hình mà bóng của nó đổ xuống vùng chơi – bỏ đi thì nắng lọt thành mảng ở chân vách.
+## Chỉ cần mặt hướng về phía mặt trời (chỗ tia từ đất đi ngược lên mặt trời chui ra khỏi núi).
+func _keep_shadow_casters(keep: PackedByteArray) -> void:
+	const STEP := 0.4
+	const R := 2
+	var sun := SUN_BASIS.z
+	var top := 0.0
+	for y in _fy:
+		top = maxf(top, y)
+	var add := {}
+	for k: int in _air_y:
+		if (k % _fw) % 2 != 0 or (k / _fw) % 2 != 0:
+			continue
+		var p := Vector3(_fx(k % _fw), _fy[k] + 0.3, _fz(k / _fw))
+		var inside := false
+		var first := -1          # chỗ chui ra gần nhất đã bị bỏ
+		while p.y < top:
+			p += sun * STEP
+			var i := roundi((p.x - L.OX) / L.FS)
+			var j := roundi((p.z - L.OZ) / L.FS)
+			if i < R or j < R or i >= _fw - R or j >= _fd - R:
+				break
+			var q := j * _fw + i
+			var under := p.y < _fy[q]
+			if inside and not under:
+				if keep[q] != 0:
+					first = -1
+					break
+				if first < 0:
+					first = q
+			inside = under
+		if first >= 0:
+			add[first] = true
+	for q: int in add:
+		for b in range(-R, R + 1):
+			for a in range(-R, R + 1):
+				keep[q + b * _fw + a] = 1
+	print("Giữ thêm %d chỗ đổ bóng xuống vùng chơi" % add.size())
+
+
+## Xóa địa hình không bao giờ lên hình (độ cao NAN = lỗ: không mesh, không va chạm) rồi lưu lại. Gọi SAU CÙNG – các bước
+## dựng trước đó còn dò độ cao ở cả phần bị xóa.
+func _prune_terrain() -> void:
+	var keep := _visible_ground()
+	_drop_hidden_rim(keep)
+	_keep_shadow_casters(keep)
+	var n := 0
+	for k in keep.size():
+		if keep[k] == 0:
+			_tdata.heights[k] = NAN
+			_tdata.splat[k * 3] = 0
+			_tdata.splat[k * 3 + 1] = 0
+			_tdata.splat[k * 3 + 2] = 0
+			n += 1
+	var err := ResourceSaver.save(_tdata, TERRAIN_DATA_PATH, ResourceSaver.FLAG_COMPRESS)
+	if err != OK:
+		push_error("Lưu terrain data thất bại: %s" % error_string(err))
+	print("Xóa địa hình không thấy được: %d / %d đỉnh (%.0f%%)" % [n, keep.size(), 100.0 * n / keep.size()])
 
 
 ## Ô → độ cao nền gốc của vùng chơi: loang từ tâm các bãi (trừ các vực dung nham chỉ để ngắm), dốc ≤ 50°, sườn cỏ lệch nền ≤ 3 m
@@ -1788,18 +1984,13 @@ func _build_environment() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.transform = Transform3D(
-		Basis(
-			Vector3(0.81915206, 0, 0.57357645),
-			Vector3(0.4698463, 0.57357645, -0.6710101),
-			Vector3(-0.32898995, 0.81915206, 0.46984634)
-		),
-		Vector3(0, 190, 0)
-	)
+	sun.transform = Transform3D(SUN_BASIS, Vector3(0, 190, 0))
 	sun.light_color = Color(1.0, 0.96, 0.88)
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 520.0
+	# Camera top-down: chỗ xa nhất trong khung hình cách ~70 m. Để xa hơn là vẽ bóng cả những tầng không lên hình.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 90.0
 	_add(env_root, sun)
 
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -2692,6 +2883,10 @@ func _build_decor() -> void:
 	items = items.filter(func(it: Array) -> bool:
 		var o := (it[1] as Transform3D).origin
 		return not is_south_cut(o.x, o.z) and pit_ridge_distance(o.x, o.z).x > 4.5)
+	var sizes := {}
+	var scattered := items.size()
+	items = items.filter(_decor_visible.bind(sizes))
+	print("Bỏ cảnh quan không thấy được: %d / %d" % [scattered - items.size(), scattered])
 	var decor_root := Node3D.new()
 	decor_root.name = "Decor"
 	var solid_root := Node3D.new()
@@ -2784,6 +2979,43 @@ func _build_decor() -> void:
 	var gp_node := _root.get_node_or_null("Gameplay")
 	if gp_node != null:
 		_root.move_child(decor_inst, gp_node.get_index())
+
+
+## Bỏ mặt nước, dung nham, công trình nằm hẳn ngoài tầm nhìn (hồ + suối trên đỉnh thác Chân Núi)
+func _prune_props() -> void:
+	for grp_name in ["Buildings", "FreshWater", "LavaRivers", "Stairs", "Bridges"]:
+		for n: Node3D in _root.get_node(grp_name).get_children():
+			var meshes := n.find_children("*", "MeshInstance3D", true, false)
+			if n is MeshInstance3D:
+				meshes.append(n)
+			var box := AABB()
+			for mi: MeshInstance3D in meshes:
+				if mi.mesh == null:
+					continue
+				var xf := Transform3D.IDENTITY
+				var p: Node = mi
+				while p is Node3D and p != _root:
+					xf = (p as Node3D).transform * xf
+					p = p.get_parent()
+				var part := xf * mi.mesh.get_aabb()
+				box = part if not box.has_surface() else box.merge(part)
+			# Hình dựng lúc chạy (FlowWater) thì không có khung bao – giữ
+			if box.has_surface() and not _vis.sees(box.position, box.end):
+				print("Bỏ %s/%s (không thấy được)" % [grp_name, n.name])
+				n.free()
+
+
+## Món cảnh quan có thể lọt vào khung hình không (`sizes`: khung bao từng loại, tính một lần)
+func _decor_visible(it: Array, sizes: Dictionary) -> bool:
+	const TREE_BOX := AABB(Vector3(-3.5, 0.0, -3.5), Vector3(7.0, 7.5, 7.0))   # ForestTree cỡ lớn nhất (hình dựng lúc chạy)
+	var path := String(it[0])
+	if not sizes.has(path):
+		var box := AABB()
+		for part: Array in _extract_decor_parts(path):
+			box = box.merge((part[1] as Transform3D) * (part[0] as Mesh).get_aabb())
+		sizes[path] = TREE_BOX if path.ends_with("forest_tree.tscn") else box
+	var world: AABB = (it[1] as Transform3D) * (sizes[path] as AABB)
+	return _vis.sees(world.position, world.end)
 
 
 func _export_diagnostic_png() -> void:
