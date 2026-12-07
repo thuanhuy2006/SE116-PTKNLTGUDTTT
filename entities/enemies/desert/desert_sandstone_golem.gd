@@ -16,6 +16,12 @@ extends ForestEnemy
 ## Chênh cao tối đa (m) giữa Foxy và mặt đất để sóng cát trúng – đang nhảy thì né được
 @export var wave_jump_clear := 0.6
 
+## Lúc nắm đấm chạm đất, tính từ đầu đòn (s)
+const SLAM_TIME := 0.18
+
+## Màu mảnh vụn / sóng (golem vùng khác đổi)
+var debris_color := Color(0.9, 0.75, 0.5)
+var wave_color := Color(0.95, 0.8, 0.5, 0.9)
 var armor := 0.0
 var _slammed := false
 var _wave_hit := false
@@ -76,7 +82,7 @@ func _build_fx() -> void:
 	_wave_mat = StandardMaterial3D.new()
 	_wave_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_wave_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_wave_mat.albedo_color = Color(0.95, 0.8, 0.5, 0.9)
+	_wave_mat.albedo_color = wave_color
 	_wave.material_override = _wave_mat
 	_wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wave.top_level = true
@@ -119,7 +125,7 @@ func damage_multiplier(_hit_dir: Vector3) -> float:
 
 
 func _break_armor() -> void:
-	_burst(Color(0.85, 0.65, 0.45), 18)
+	_burst(debris_color, 18)
 	shake_camera(0.2)
 	flash(Color(1.0, 0.9, 0.7), 0.25)
 	get_tree().call_group("hud", "flash_message", "Giáp golem đã vỡ!", 1.4)
@@ -149,16 +155,15 @@ func _attack_start() -> void:
 func _attack_update(_delta: float) -> Vector3:
 	velocity.x = 0.0
 	velocity.z = 0.0
-	if not _slammed and _state_time >= 0.18:
+	if not _slammed and _state_time >= SLAM_TIME:
 		_slammed = true
-		shake_camera(0.25)
-		_burst(Color(0.9, 0.75, 0.5), 12)
+		_slam_fx()
 		_wave.global_position = global_position + Vector3.UP * 0.1
 		_wave.scale = Vector3(0.3, 0.3, 0.3)
 		_wave.visible = true
 		_wave_mat.albedo_color.a = 0.9
 	if _slammed:
-		var k := clampf((_state_time - 0.18) / wave_time, 0.0, 1.0)
+		var k := clampf((_state_time - SLAM_TIME) / wave_time, 0.0, 1.0)
 		var r := lerpf(0.5, wave_radius, k)
 		_wave.scale = Vector3(r, 0.6, r)
 		_wave_mat.albedo_color.a = 0.9 * (1.0 - k * k)
@@ -172,6 +177,12 @@ func _attack_update(_delta: float) -> Vector3:
 			_wave.visible = false
 			end_attack()
 	return Vector3.ZERO
+
+
+## Nắm đấm chạm đất (lớp con thêm hiệu ứng của nó)
+func _slam_fx() -> void:
+	shake_camera(0.25)
+	_burst(debris_color, 12)
 
 
 ## Golem không có clip Faint / Flee: phát Dissolve (tan thành cát) rồi biến mất

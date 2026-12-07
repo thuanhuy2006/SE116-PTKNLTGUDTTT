@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_gswk1"]
+
+[resource]
+script = ExtResource("1_gswk1")
+display_name = "Thú pha lê"
+max_hp = 50.0
+damage = 10
+move_speed = 0.0
+windup_time = 1.01
+recover_time = 1.8
+detect_radius = 11.0
+size_scale = 1.1

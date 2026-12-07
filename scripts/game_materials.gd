@@ -25,7 +25,8 @@ const INFO := {
 }
 
 ## Vùng gốc của quái (thư mục script) → nguyên liệu
-const REGION_KIND := {"forest": AMBER, "desert": SAND_GEM, "swamp": SWAMP_SCALE}
+## (Núi chưa có nguyên liệu riêng → Hổ phách, như rương đặt trong map Núi)
+const REGION_KIND := {"forest": AMBER, "desert": SAND_GEM, "swamp": SWAMP_SCALE, "mountain": AMBER}
 
 ## Số nguyên liệu mỗi loại quái rơi (tên file script). Quái thường 1–2, quái khỏe 2–5, tinh anh 6–8, boss 40;
 ## quái do quái khác gọi ra (ấu trùng, hồn bão, lính lăng mộ) 0 – không farm vô hạn được. Không có trong bảng → 1.
@@ -40,6 +41,9 @@ const DROPS := {
 	"desert_storm_wisp": 0, "tomb_minion": 0, "sandstone_golem_boss": 25, "pharaoh_mummy_boss": 40,
 	# Đầm lầy – Vảy đầm
 	"swamp_leech": 1, "swamp_poison_frog": 2, "swamp_mud_croc": 5, "swamp_mire_blob": 3, "swamp_lantern_keeper": 3,
+	# Núi – Hổ phách rừng
+	"mountain_bat": 1, "mountain_mole": 2, "mountain_pangolin": 3, "mountain_crystal_beast": 2,
+	"mountain_crystal_golem": 4, "mountain_lava_golem": 5, "mountain_crystal_titan": 8, "mountain_lava_titan": 8,
 }
 
 ## Số lượng các loại khác Hổ phách (Hổ phách nằm ở AmberPickup.total)

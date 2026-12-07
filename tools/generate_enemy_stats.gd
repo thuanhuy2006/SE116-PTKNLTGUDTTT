@@ -10,7 +10,8 @@ extends SceneTree
 const DIRS := ["res://entities/enemies/forest/", "res://entities/enemies/desert/", "res://entities/enemies/swamp/",
 	"res://entities/enemies/mountain/"]
 const OUT := "res://data/enemies/"
-const SKIP := ["forest_enemy.gd"]
+## Boss / lính boss giữ số đặt trong scene (file thông số sẽ thắng số đó)
+const SKIP := ["forest_enemy.gd", "pharaoh_mummy_boss.gd", "sandstone_golem_boss.gd", "tomb_minion.gd"]
 
 
 func _initialize() -> void:
@@ -32,7 +33,8 @@ func _initialize() -> void:
 				continue
 			var e = script.new()
 			if not (e is ForestEnemy):
-				e.free()
+				if not (e is RefCounted):
+					e.free()
 				continue
 			var st := EnemyStats.new()
 			st.display_name = e.display_name
