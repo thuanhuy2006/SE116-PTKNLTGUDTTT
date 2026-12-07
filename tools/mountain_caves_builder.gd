@@ -266,6 +266,8 @@ func _build_fine() -> void:
 	_fill_ground_rect(147.0, -57.5, 163.0, -42.5, 1, true)          # Khoang Khe Dung Nham Parkour
 	_fill_ground_rect(167.0, -69.5, 179.0, -62.5, 1, true)          # Hub <-> EastArena
 	_fill_ground_rect(198.0, -84.0, 204.5, -73.0, 1, true)          # EastArena <-> CartChamber (hoàn toàn trên bờ Đông)
+	# Nối liền hành lang vào bãi: mép bãi ở đây chỉ tới x ≈ 198 (z -73), để hở là thành vách cắt thấp + tường vô hình chắn ngang lối
+	_fill_ground_rect(196.5, -74.0, 203.5, -68.5, 1, true)
 	_fill_ground_rect(198.0, -96.5, 206.0, -82.0, 1, true)          # Bờ Đông CartChamber
 	_fill_ground_rect(178.0, -96.5, 183.0, -82.0, 1, true)          # Bờ Tây CartChamber
 	_pinch_chokepoint_ew(130.0, 140.5, -66.0, 2.5, 5.5, 1)          # Hang 3: MagmaCave_InnerGate (hành lang Tây)

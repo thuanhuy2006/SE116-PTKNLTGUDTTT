@@ -882,6 +882,15 @@ func _run() -> void:
 		check(to_boulder and bool(m3_boulder.get("is_on")) and main_ok and hub_d <= 3.0 and absf(foxy.global_position.y - 3.0) < 0.6,
 			"t_cave3_main_walk: walk South portal -> break boulder -> jump lava slot -> Hub (155,-66) (end=%s, d=%.2f)" % [str(foxy.global_position), hub_d])
 
+	# t_cave3_east_walk: sảnh → đấu trường Đông → hành lang khung gỗ (từng bị tường vô hình chắn ở z -73) → bờ Đông khe Xe Goòng
+	if m3_main != null:
+		m3_main.set("monitoring", false)
+		_place_foxy(Vector3(160.0, 3.1, -66.0))
+		await frames(8)
+		var east_ok := await _walk_to([Vector2(173.0, -66.0), Vector2(192.0, -71.0), Vector2(200.0, -71.5), Vector2(201.2, -78.0), Vector2(202.5, -88.0)], 14.0)
+		check(east_ok, "t_cave3_east_walk: walk Hub -> East arena -> timber corridor -> East bank of the rail lava (end=%s)" % str(foxy.global_position))
+		m3_main.set("monitoring", true)
+
 	var m3_tboulder := c3.get_node_or_null("Magma_TrackBoulder") as StaticBody3D if c3 else null
 	if m3_ramp != null and m3_tboulder != null and m3_cart != null and m3_lift != null:
 		# Kiểm tra LavaHazardZone_CaveMagma KHÔNG đốt Foxy đứng trên bờ & 2 phiến đá nhảy
