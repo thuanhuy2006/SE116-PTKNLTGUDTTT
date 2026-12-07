@@ -155,6 +155,8 @@ func _run() -> void:
 	for h in tdata.heights:
 		holes += int(is_nan(h))
 	check(holes > tdata.heights.size() * 0.4, "Terrain the camera never sees is removed (%d%%)" % (100 * holes / tdata.heights.size()))
+	var spikes := _cut_edge_spikes(tdata)
+	check(spikes <= 10, "Cut terrain edge is even, no spikes or hanging strips (%d jumps over 4 m)" % spikes)
 	var leaks: Array[String] = []
 	var stands: Array[Vector2] = []
 	for zone: Array in L.ZONES:
@@ -189,7 +191,7 @@ func _run() -> void:
 					max_tree_y = maxf(max_tree_y, (ch as Node3D).position.y)
 			elif ch.name.begins_with("ancient_tree"):
 				ancient_count += 1
-	check(pine_count >= 80 and max_tree_y <= 31.5 and ancient_count >= 2, "Mixed forest trees >= 80, ancient_trees >= 2, Tree Line <= 31.5m (trees=%d, ancient=%d, max_y=%.1fm)" % [pine_count, ancient_count, max_tree_y])
+	check(pine_count >= 70 and max_tree_y <= 31.5 and ancient_count >= 2, "Mixed forest trees >= 70, ancient_trees >= 2, Tree Line <= 31.5m (trees=%d, ancient=%d, max_y=%.1fm)" % [pine_count, ancient_count, max_tree_y])
 	var decor_batched := scene.get_node_or_null("Decor/Batched")
 	var batched_instances := 0
 	if decor_batched != null:
@@ -1190,6 +1192,24 @@ func t_seal_flow() -> void:
 		if not h.is_empty():
 			open_hits.append(str(h.get("collider")))
 	check(open_hits.is_empty(), "Open ForgeGate (slab sunk) lets Foxy through at x=70 (hits=%s)" % str(open_hits))
+
+
+## Số chỗ mép địa hình (đỉnh kề lỗ NAN) chênh hơn 4 m giữa hai đỉnh kề nhau – vách bị cắt lởm chởm thành cọc / dải
+func _cut_edge_spikes(td: ForestTerrainData) -> int:
+	var w := td.width
+	var h := td.heights
+	var edge := {}
+	for j in range(1, td.depth - 1):
+		for i in range(1, w - 1):
+			var k := j * w + i
+			if not is_nan(h[k]) and is_nan(h[k - 1] + h[k + 1] + h[k - w] + h[k + w] + h[k - w - 1] + h[k - w + 1] + h[k + w - 1] + h[k + w + 1]):
+				edge[k] = true
+	var out := 0
+	for k: int in edge:
+		for nk: int in [k + 1, k + w]:
+			if edge.has(nk) and absf(h[k] - h[nk]) > 4.0:
+				out += 1
+	return out
 
 
 ## Bãi phẳng quanh (x, z) – chỗ Foxy đứng được

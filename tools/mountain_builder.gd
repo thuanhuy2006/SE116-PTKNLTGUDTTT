@@ -15,6 +15,7 @@ const DESERT_STAIR_SCRIPT := preload("res://entities/objects/desert/desert_stair
 
 const OUTPUT := "res://levels/mountain/mountain_region.tscn"
 const TERRAIN_DATA_PATH := "res://levels/mountain/mountain_region_terrain.res"
+const SHADOW_MESH_PATH := "res://levels/mountain/mountain_region_shadow.res"
 const DECOR_OUTPUT := "res://levels/mountain/mountain_region_decor.scn"
 const DEBUG_PNG_PATH := ".superpowers/sdd/2026-11-24-mountain-region/debug_mountain_map.png"
 
@@ -1302,8 +1303,8 @@ func _setup_visibility() -> void:
 		_vis.add_shot(p + Vector3(0.0, 9.0, 12.5), p, 45.0)
 
 
-## Đỉnh địa hình cần giữ (1): thuộc ô 1 m có thể lọt vào khung hình
-func _visible_ground() -> PackedByteArray:
+## Đỉnh địa hình cần giữ (1): thuộc ô 1 m có thể lọt vào khung hình. `hidden`: đỉnh coi như không có (_hidden_rim)
+func _visible_ground(hidden: Dictionary) -> PackedByteArray:
 	const B := 2
 	const TILE := 32
 	var keep := PackedByteArray()
@@ -1316,8 +1317,8 @@ func _visible_ground() -> PackedByteArray:
 				continue
 			for j in range(tj, mini(tj + TILE, _fd - 1), B):
 				for i in range(ti, mini(ti + TILE, _fw - 1), B):
-					var box := _ground_box(i, j, B)
-					if not near.sees(box.position, box.end):
+					var box := _ground_box(i, j, B, hidden)
+					if box.size.y < 0.0 or not near.sees(box.position, box.end):
 						continue
 					for b in range(j, mini(j + B, _fd - 1) + 1):
 						for a in range(i, mini(i + B, _fw - 1) + 1):
@@ -1325,23 +1326,27 @@ func _visible_ground() -> PackedByteArray:
 	return keep
 
 
-## Hộp bao mặt đất của mảng `n` × `n` ô từ đỉnh (i, j)
-func _ground_box(i: int, j: int, n: int) -> AABB:
+## Hộp bao mặt đất của mảng `n` × `n` ô từ đỉnh (i, j), bỏ qua các đỉnh `hidden` (toàn đỉnh bỏ qua: cao < 0)
+func _ground_box(i: int, j: int, n: int, hidden := {}) -> AABB:
 	var i1 := mini(i + n, _fw - 1)
 	var j1 := mini(j + n, _fd - 1)
 	var lo := INF
 	var hi := -INF
 	for b in range(j, j1 + 1):
 		for a in range(i, i1 + 1):
+			if hidden.has(b * _fw + a):
+				continue
 			lo = minf(lo, _fy[b * _fw + a])
 			hi = maxf(hi, _fy[b * _fw + a])
+	if lo > hi:
+		return AABB(Vector3.ZERO, Vector3(0.0, -1.0, 0.0))
 	var at := Vector3(_fx(i), lo, _fz(j))
 	return AABB(at, Vector3(_fx(i1), hi, _fz(j1)) - at)
 
 
-## Nền thấp ngoài rìa bản đồ (K_VOID) nằm trong góc nhìn nhưng khuất sau núi: chỉ giữ chỗ thông với bãi đi được trong tầm
-## khung hình mà không bị vách chắn (rìa nam Trạm Thợ Rèn).
-func _drop_hidden_rim(keep: PackedByteArray) -> void:
+## Nền thấp ngoài rìa bản đồ (K_VOID) nằm trong góc nhìn nhưng khuất sau núi – mọi chỗ K_VOID trừ chỗ thông với bãi đi được
+## trong tầm khung hình mà không bị vách chắn (rìa nam Trạm Thợ Rèn).
+func _hidden_rim() -> Dictionary:
 	const REACH := 60          # 30 m
 	const WALL := 6.0
 	var base := _play_core()
@@ -1364,90 +1369,193 @@ func _drop_hidden_rim(keep: PackedByteArray) -> void:
 			base[nk] = base[k]
 			dist[nk] = int(dist[k]) + 1
 			queue.append(nk)
-	# Mép đất sát nền đó chỉ lọt vào góc nhìn nhờ vách dựng xuống nền – bỏ theo
-	const EDGE := 3
+	var out := {}
+	for k in _fk.size():
+		if _fk[k] == K_VOID and not dist.has(k):
+			out[k] = true
+	return out
+
+
+## Lấp khe hở, vết khuyết hẹp hơn ~2 × `r` ô ở mép phần giữ lại rồi nới ra `extra` ô làm viền (đều nằm ngoài khung hình)
+func _tidy_outline(keep: PackedByteArray, r: int, extra: int) -> PackedByteArray:
+	var out := _grown(keep, r + extra, 1)
+	return _grown(out, r, 0)
+
+
+## Nới vùng có giá trị `v` ra `r` ô (đĩa tròn)
+func _grown(mask: PackedByteArray, r: int, v: int) -> PackedByteArray:
+	var out := mask.duplicate()
+	for j in _fd:
+		for i in _fw:
+			var k := j * _fw + i
+			if mask[k] != v:
+				continue
+			# Chỉ ô ở mép mới nới được ra ngoài
+			if i > 0 and i < _fw - 1 and j > 0 and j < _fd - 1 and mask[k - 1] == v and mask[k + 1] == v \
+					and mask[k - _fw] == v and mask[k + _fw] == v:
+				continue
+			for b in range(maxi(j - r, 0), mini(j + r, _fd - 1) + 1):
+				var w := int(sqrt(float(r * r - (b - j) * (b - j)) + 0.5))
+				for a in range(maxi(i - w, 0), mini(i + w, _fw - 1) + 1):
+					out[b * _fw + a] = v
+	return out
+
+
+## Độ cao mới của phần giữ lại: đỉnh vách vượt quá khung hình hạ xuống ngay trên mép khung, chân vách khuất dưới khung
+## nâng lên ngay dưới mép khung → mép cắt liền, không còn cọc / dải đá dựng lởm chởm. Đỉnh lên hình được giữ nguyên.
+func _trimmed_heights(keep: PackedByteArray) -> PackedFloat32Array:
+	const GAP := 1.0           # phần dư ngoài mép khung hình (m)
+	const TILE := 32
+	const ROUNDS := 24
+	var out := _fy.duplicate()
+	var low := PackedFloat32Array()          # khoảng được dời mà vẫn nằm ngoài khung hình
+	var high := PackedFloat32Array()
+	low.resize(out.size())
+	high.resize(out.size())
+	var loose := PackedByteArray()           # 1 = đỉnh không lên hình, được phép dời
+	loose.resize(out.size())
+	for tj in range(0, _fd, TILE):
+		for ti in range(0, _fw, TILE):
+			var at := Vector3(_fx(ti), -60.0, _fz(tj))
+			var near: VISIBILITY = _vis.narrowed(at, at + Vector3(TILE * L.FS, 260.0, TILE * L.FS))
+			for j in range(tj, mini(tj + TILE, _fd)):
+				for i in range(ti, mini(ti + TILE, _fw)):
+					var k := j * _fw + i
+					if keep[k] == 0:
+						continue
+					var span := near.span_around(_fx(i), _fz(j), _fy[k]) if near else Vector2(-INF, INF)
+					if span.x == span.y:
+						continue
+					loose[k] = 1
+					low[k] = minf(_fy[k], span.x + GAP)
+					high[k] = maxf(_fy[k], span.y - GAP)
+	# Dời về gần độ cao của mặt đất lên hình gần nhất
+	var order := PackedInt32Array()
+	var ref := {}
 	for k in keep.size():
-		if _fk[k] != K_VOID or dist.has(k):
-			continue
-		for b in range(maxi(k / _fw - EDGE, 0), mini(k / _fw + EDGE, _fd - 1) + 1):
-			for a in range(maxi(k % _fw - EDGE, 0), mini(k % _fw + EDGE, _fw - 1) + 1):
-				if not dist.has(b * _fw + a):
-					keep[b * _fw + a] = 0
-	# Vụn đất sát rìa còn sót, không dính vào vùng chơi
-	const CRUMB := 400         # đỉnh (100 m²)
-	var seen := {}
-	for s in keep.size():
-		if keep[s] == 0 or seen.has(s):
-			continue
-		var part := PackedInt32Array([s])
-		seen[s] = true
-		head = 0
-		while head < part.size():
-			var k := part[head]
-			head += 1
+		if keep[k] != 0 and loose[k] == 0:
+			ref[k] = _fy[k]
+			order.append(k)
+	var fixed := order.size()
+	var head := 0
+	while head < order.size():
+		var k := order[head]
+		head += 1
+		for nk: int in [k - 1, k + 1, k - _fw, k + _fw]:
+			if nk >= 0 and nk < keep.size() and loose[nk] != 0 and not ref.has(nk):
+				ref[nk] = ref[k]
+				out[nk] = clampf(ref[k], low[nk], high[nk])
+				order.append(nk)
+	order = order.slice(fixed)
+	for r in ROUNDS:
+		var next := out.duplicate()
+		for k in order:
+			var sum := out[k]
+			var n := 1.0
 			for nk: int in [k - 1, k + 1, k - _fw, k + _fw]:
-				if nk >= 0 and nk < keep.size() and keep[nk] != 0 and not seen.has(nk):
-					seen[nk] = true
-					part.append(nk)
-		if part.size() < CRUMB:
-			for k in part:
-				keep[k] = 0
+				if nk >= 0 and nk < out.size() and loose[nk] != 0:
+					sum += out[nk]
+					n += 1.0
+			next[k] = clampf(sum / n, low[k], high[k])
+		out = next
+	return out
 
 
-## Giữ thêm mảng đỉnh núi ngoài khung hình mà bóng của nó đổ xuống vùng chơi – bỏ đi thì nắng lọt thành mảng ở chân vách.
-## Chỉ cần mặt hướng về phía mặt trời (chỗ tia từ đất đi ngược lên mặt trời chui ra khỏi núi).
-func _keep_shadow_casters(keep: PackedByteArray) -> void:
+## Lưới chỉ đổ bóng (không hiện hình): mảng sườn núi gốc đã bị bỏ / hạ thấp mà bóng của nó đổ xuống phần còn lại – thiếu nó
+## thì nắng lọt thành mảng ở chân vách. Chỉ cần mặt hướng về mặt trời (chỗ tia từ đất đi ngược lên mặt trời chui ra khỏi núi).
+func _build_shadow_mesh(heights: PackedFloat32Array) -> void:
 	const STEP := 0.4
 	const R := 2
 	var sun := SUN_BASIS.z
 	var top := 0.0
 	for y in _fy:
 		top = maxf(top, y)
-	var add := {}
-	for k: int in _air_y:
-		if (k % _fw) % 2 != 0 or (k / _fw) % 2 != 0:
-			continue
-		var p := Vector3(_fx(k % _fw), _fy[k] + 0.3, _fz(k / _fw))
-		var inside := false
-		var first := -1          # chỗ chui ra gần nhất đã bị bỏ
-		while p.y < top:
-			p += sun * STEP
-			var i := roundi((p.x - L.OX) / L.FS)
-			var j := roundi((p.z - L.OZ) / L.FS)
-			if i < R or j < R or i >= _fw - R or j >= _fd - R:
-				break
-			var q := j * _fw + i
-			var under := p.y < _fy[q]
-			if inside and not under:
-				if keep[q] != 0:
-					first = -1
-					break
-				if first < 0:
-					first = q
-			inside = under
-		if first >= 0:
-			add[first] = true
-	for q: int in add:
-		for b in range(-R, R + 1):
-			for a in range(-R, R + 1):
-				keep[q + b * _fw + a] = 1
-	print("Giữ thêm %d chỗ đổ bóng xuống vùng chơi" % add.size())
+	var cells := {}
+	for j in range(R, _fd - R, 2):
+		for i in range(R, _fw - R, 2):
+			var k := j * _fw + i
+			if is_nan(heights[k]) or heights[k] != _fy[k]:
+				continue
+			# Chân vách: xét cả mặt vách phía trên
+			var wall := heights[k]
+			for nk: int in [k - 1, k + 1, k - _fw, k + _fw]:
+				if heights[nk] > wall:
+					wall = heights[nk]
+			var y0 := heights[k] + 0.3
+			while y0 <= wall + 0.3:
+				var q := _shadow_exit(Vector3(_fx(i), y0, _fz(j)), sun * STEP, top, heights)
+				if q >= 0:
+					cells[q] = true
+				y0 += 3.0
+	var quads := {}
+	for q: int in cells:
+		for b in range(-R, R):
+			for a in range(-R, R):
+				quads[q + b * _fw + a] = true
+	var verts := PackedVector3Array()
+	for q: int in quads:
+		var p: Array[Vector3] = []
+		for o: int in [0, 1, _fw, _fw + 1]:
+			p.append(Vector3(_fx((q + o) % _fw), _fy[q + o], _fz((q + o) / _fw)))
+		verts.append_array([p[0], p[1], p[3], p[0], p[3], p[2]])
+	if verts.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in verts:
+		st.add_vertex(v)
+	st.index()
+	ResourceSaver.save(st.commit(), SHADOW_MESH_PATH, ResourceSaver.FLAG_COMPRESS)
+	var mi := MeshInstance3D.new()
+	mi.name = "TerrainShadow"
+	mi.mesh = ResourceLoader.load(SHADOW_MESH_PATH, "", ResourceLoader.CACHE_MODE_REPLACE)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_add(_root, mi)
+	print("Lưới đổ bóng của phần núi đã bỏ: %d tam giác" % (verts.size() / 3))
 
 
-## Xóa địa hình không bao giờ lên hình (độ cao NAN = lỗ: không mesh, không va chạm) rồi lưu lại. Gọi SAU CÙNG – các bước
-## dựng trước đó còn dò độ cao ở cả phần bị xóa.
+## Ô đầu tiên mà tia từ `p` về phía mặt trời chui ra khỏi sườn núi GỐC, -1 nếu không bị che hoặc địa hình còn lại vẫn che.
+## Chỉ mặt hướng về mặt trời (chỗ tia chui ra) mới đổ bóng – tia chui vào vách rồi gặp chỗ đã bỏ thì nắng lọt qua.
+func _shadow_exit(p: Vector3, step: Vector3, top: float, heights: PackedFloat32Array) -> int:
+	var inside := false
+	var inside_left := false
+	var first := -1
+	while p.y < top:
+		p += step
+		var i := roundi((p.x - L.OX) / L.FS)
+		var j := roundi((p.z - L.OZ) / L.FS)
+		if i < 2 or j < 2 or i >= _fw - 2 or j >= _fd - 2:
+			break
+		var q := j * _fw + i
+		var under_left := p.y < heights[q]
+		if inside_left and not under_left and not is_nan(heights[q]):
+			return -1
+		inside_left = under_left
+		var under := p.y < _fy[q]
+		if inside and not under and first < 0:
+			first = q
+		inside = under
+	return first
+
+
+## Xóa địa hình không bao giờ lên hình (độ cao NAN = lỗ: không mesh, không va chạm), hạ phần vách vượt quá khung hình rồi lưu
+## lại. Gọi SAU CÙNG – các bước dựng trước đó còn dò độ cao ở cả phần bị xóa.
 func _prune_terrain() -> void:
-	var keep := _visible_ground()
-	_drop_hidden_rim(keep)
-	_keep_shadow_casters(keep)
+	var hidden := _hidden_rim()
+	var keep := _tidy_outline(_visible_ground(hidden), 6, 2)
+	for k: int in hidden:
+		keep[k] = 0
+	var heights := _trimmed_heights(keep)
 	var n := 0
 	for k in keep.size():
 		if keep[k] == 0:
-			_tdata.heights[k] = NAN
+			heights[k] = NAN
 			_tdata.splat[k * 3] = 0
 			_tdata.splat[k * 3 + 1] = 0
 			_tdata.splat[k * 3 + 2] = 0
 			n += 1
+	_build_shadow_mesh(heights)
+	_tdata.heights = heights
 	var err := ResourceSaver.save(_tdata, TERRAIN_DATA_PATH, ResourceSaver.FLAG_COMPRESS)
 	if err != OK:
 		push_error("Lưu terrain data thất bại: %s" % error_string(err))
@@ -2985,6 +3093,9 @@ func _build_decor() -> void:
 func _prune_props() -> void:
 	for grp_name in ["Buildings", "FreshWater", "LavaRivers", "Stairs", "Bridges"]:
 		for n: Node3D in _root.get_node(grp_name).get_children():
+			if n is FlowWater and not n.get("is_lake"):
+				_trim_stream(n)
+				continue
 			var meshes := n.find_children("*", "MeshInstance3D", true, false)
 			if n is MeshInstance3D:
 				meshes.append(n)
@@ -2999,10 +3110,68 @@ func _prune_props() -> void:
 					p = p.get_parent()
 				var part := xf * mi.mesh.get_aabb()
 				box = part if not box.has_surface() else box.merge(part)
+			if n is MeshInstance3D and grp_name == "LavaRivers" and _vis.sees(box.position, box.end):
+				(n as MeshInstance3D).mesh = _trimmed_mesh(n as MeshInstance3D)
 			# Hình dựng lúc chạy (FlowWater) thì không có khung bao – giữ
 			if box.has_surface() and not _vis.sees(box.position, box.end):
 				print("Bỏ %s/%s (không thấy được)" % [grp_name, n.name])
 				n.free()
+
+
+## Mesh thác dung nham chỉ còn các tam giác có thể lọt vào khung hình (đoạn giữa hai tầng chảy lơ lửng ngoài hình)
+func _trimmed_mesh(mi: MeshInstance3D) -> Mesh:
+	var src := mi.mesh as ArrayMesh
+	if src == null or src.get_surface_count() != 1:
+		return mi.mesh
+	var arr := src.surface_get_arrays(0)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx := PackedInt32Array()
+	if arr[Mesh.ARRAY_INDEX] != null:
+		idx = arr[Mesh.ARRAY_INDEX]
+	else:
+		idx = PackedInt32Array(range(verts.size()))
+	var left := PackedInt32Array()
+	for t in range(0, idx.size(), 3):
+		var box := AABB(mi.transform * verts[idx[t]], Vector3.ZERO)
+		box = box.expand(mi.transform * verts[idx[t + 1]]).expand(mi.transform * verts[idx[t + 2]])
+		if _vis.sees(box.position, box.end):
+			left.append_array([idx[t], idx[t + 1], idx[t + 2]])
+	if left.size() == idx.size() or left.is_empty():
+		return mi.mesh
+	print("Cắt %s: %d / %d tam giác" % [mi.name, left.size() / 3, idx.size() / 3])
+	arr[Mesh.ARRAY_INDEX] = left
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	out.surface_set_material(0, src.surface_get_material(0))
+	return out
+
+
+## Cắt hai đầu dòng chảy (FlowWater) nằm ngoài khung hình – đất quanh đó đã bỏ; cả dòng không thấy được thì bỏ luôn
+func _trim_stream(n: Node3D) -> void:
+	var pts: PackedVector3Array = n.get("points")
+	var half := Vector3(1.0, 0.0, 1.0) * float(n.get("width")) * 0.5
+	var first := -1
+	var last := -1
+	for i in pts.size():
+		var p := n.position + pts[i]
+		if _vis.sees(p - half, p + half):
+			last = i
+			if first < 0:
+				first = i
+	if first < 0:
+		print("Bỏ %s (không thấy được)" % n.name)
+		n.free()
+		return
+	if first > 0:
+		n.set("start_width", 0.0)
+		n.set("start_foam", 0.0)
+	if last < pts.size() - 1:
+		n.set("end_width", 0.0)
+		n.set("end_foam", 0.0)
+		n.set("end_fade", 0.0)
+	if last - first + 1 < pts.size():
+		print("Cắt %s: %d / %d điểm" % [n.name, last - first + 1, pts.size()])
+		n.set("points", pts.slice(first, last + 1))
 
 
 ## Món cảnh quan có thể lọt vào khung hình không (`sizes`: khung bao từng loại, tính một lần)
@@ -3015,7 +3184,11 @@ func _decor_visible(it: Array, sizes: Dictionary) -> bool:
 			box = box.merge((part[1] as Transform3D) * (part[0] as Mesh).get_aabb())
 		sizes[path] = TREE_BOX if path.ends_with("forest_tree.tscn") else box
 	var world: AABB = (it[1] as Transform3D) * (sizes[path] as AABB)
-	return _vis.sees(world.position, world.end)
+	if not _vis.sees(world.position, world.end):
+		return false
+	# Gốc nằm trên mép khung hình: đất dưới gốc đã bị hạ / bỏ, cây chỉ còn lơ lửng ngoài hình
+	var at := (it[1] as Transform3D).origin
+	return is_finite(_vis.span_around(at.x, at.z, at.y).y)
 
 
 func _export_diagnostic_png() -> void:

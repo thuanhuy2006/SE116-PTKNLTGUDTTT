@@ -72,6 +72,34 @@ func sees(lo: Vector3, hi: Vector3) -> bool:
 	return false
 
 
+## Ở cột thẳng đứng (x, z): độ cao lên hình cao nhất nằm dưới `y` và thấp nhất nằm trên `y` (không có = -INF / INF);
+## chính `y` lên hình được thì cả hai bằng `y`.
+func span_around(x: float, z: float, y: float) -> Vector2:
+	var out := Vector2(-INF, INF)
+	for s in _normals.size():
+		var ns := _normals[s]
+		var lv := _levels[s]
+		for i in range(0, lv.size(), 4):
+			var lo := -INF
+			var hi := INF
+			for q in 4:
+				var n := ns[q]
+				var at := (lv[i + q] - n.x * x - n.z * z) / n.y
+				if n.y < 0.0:
+					hi = minf(hi, at)
+				else:
+					lo = maxf(lo, at)
+			if lo > hi:
+				continue
+			if hi < y:
+				out.x = maxf(out.x, hi)
+			elif lo > y:
+				out.y = minf(out.y, lo)
+			else:
+				return Vector2(y, y)
+	return out
+
+
 ## Bản chỉ gồm các chỗ đặt camera có thể thấy hộp lo..hi (null = không chỗ nào): xét nhiều vật nhỏ trong hộp đó cho nhanh
 func narrowed(lo: Vector3, hi: Vector3) -> RefCounted:
 	var out: RefCounted = null
