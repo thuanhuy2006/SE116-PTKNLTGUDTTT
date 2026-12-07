@@ -59,6 +59,9 @@ var _has_target_y := PackedByteArray()
 var _ridge_seed := PackedByteArray()
 var _cliff_lock := PackedByteArray()
 var _d_play := PackedInt32Array()
+## Vách nam cắt thấp (`_cut_south_cliffs`): độ cao trước khi cắt, ô bị cắt (1), ô gờ sát chỗ đi được (2)
+var _fy_uncut := PackedFloat32Array()
+var _south_cut := PackedByteArray()
 var _ramp := {}
 var _tdata: ForestTerrainData
 var _root: Node3D
@@ -105,6 +108,7 @@ func build(output := OUTPUT) -> Error:
 	_build_stepping_stones()
 	_build_buildings()
 	_build_border_walls()
+	_build_south_cut_walls()
 	_build_gameplay()
 	_build_decor()
 
@@ -222,6 +226,7 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	# 7. Dựng địa hình phân hóa sống núi (Ridged Relief) & làm mịn có kiểm soát
 	_build_mountain_relief()
 	_apply_rock_undulation()
+	_cut_south_cliffs()
 
 	# 8. Thống kê tỷ lệ 10% Đồng bằng / 50% Núi vừa / 40% Núi cao
 	_log_terrain_area_ratios()
@@ -1047,6 +1052,113 @@ func _build_mountain_relief() -> void:
 					var nk := nj * _fw + ni
 					if _fk[nk] == K_TREE and _cliff_lock[nk] == 0:
 						_fy[nk] = maxf(_fy[nk], min_bank_y)
+
+
+## Cắt thấp vách phía nam các vùng `L.SOUTH_CUTS` theo góc nhìn camera: sát mép bãi là gờ đá 1,25 m, ra xa thì dốc lên
+## song song tia nhìn, thấp hơn tia 5 m. Hai bên rộng ra 6 m rồi mới cao dần → vách bên không che góc khung hình.
+func _cut_south_cliffs() -> void:
+	const RIM := 1.25
+	const SLOPE := 16.2 / 12.9
+	const CLEAR := 5.0
+	const SIDE := 6.0
+	const SIDE_SLOPE := 1.5
+	const ARCH_H := 6.2     # mô đất ôm vòm cửa hang (`_cliff_lock`) chỉ hạ tới đỉnh vòm
+	_fy_uncut = _fy.duplicate()
+	_south_cut.resize(_fw * _fd)
+	_south_cut.fill(0)
+	for c: Array in L.SOUTH_CUTS:
+		var walk := _walkable_in(c)
+		var max_dj := ceili(24.0 / L.FS)
+		var max_di := ceili(20.0 / L.FS)
+		for k: int in walk:
+			if walk.has(k + _fw):
+				continue
+			var i := k % _fw
+			var j := k / _fw
+			for dj in range(1, max_dj + 1):
+				if j + dj >= _fd:
+					break
+				var rise := maxf(RIM, SLOPE * dj * L.FS - CLEAR)
+				for di in range(-max_di, max_di + 1):
+					if i + di < 0 or i + di >= _fw:
+						continue
+					var nk := (j + dj) * _fw + i + di
+					if _fk[nk] != K_TREE or walk.has(nk):
+						continue
+					var y_max := _fy_uncut[k] + rise + SIDE_SLOPE * maxf(absf(di) * L.FS - SIDE, 0.0)
+					if _cliff_lock[nk] == 1:
+						y_max = maxf(y_max, _fy_uncut[k] + ARCH_H)
+					if y_max < _fy[nk]:
+						_fy[nk] = y_max
+						_south_cut[nk] = 1
+		_mark_south_rim(walk)
+
+
+## Đánh dấu ô đặt tường gờ (2): loang từ chỗ đi được theo tầm nhảy (lên tối đa 3,6 m một lần) – ô bị cắt nào Foxy bước / nhảy
+## tới đầu tiên thì thành tường. Nhờ vậy dải mép hẹp không bị cắt (đầu bãi, sát miệng hố) cũng không hở.
+func _mark_south_rim(walk: Dictionary) -> void:
+	var from_y := {}     # ô → độ cao chỗ đứng gần nhất để tính tầm nhảy
+	var dist := {}
+	var queue: Array = walk.keys()
+	for k: int in queue:
+		from_y[k] = _fy[k]
+		dist[k] = 0
+	var head := 0
+	while head < queue.size():
+		var k: int = queue[head]
+		head += 1
+		for o: int in [-1, 1, -_fw, _fw, -_fw - 1, -_fw + 1, _fw - 1, _fw + 1]:
+			var nk := k + o
+			if from_y.has(nk) or _fy[nk] - from_y[k] >= 3.6:
+				continue
+			if _south_cut[nk] != 0:
+				_south_cut[nk] = 2
+			elif dist[k] < ceili(6.0 / L.FS):
+				from_y[nk] = from_y[k]
+				dist[nk] = dist[k] + 1
+				queue.append(nk)
+
+
+## Các ô Foxy đi tới được trong vùng [x0, z0, x1, z1, y0, y1]: loang từ nền đi được qua cả sườn cỏ thoải (dốc ≤ 50°)
+func _walkable_in(c: Array) -> Dictionary:
+	var out := {}
+	var queue := PackedInt32Array()
+	var i0 := maxi(1, ceili((c[0] - L.OX) / L.FS))
+	var i1 := mini(_fw - 2, floori((c[2] - L.OX) / L.FS))
+	var j0 := maxi(1, ceili((c[1] - L.OZ) / L.FS))
+	var j1 := mini(_fd - 2, floori((c[3] - L.OZ) / L.FS))
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var k := j * _fw + i
+			if (_fk[k] == K_GROUND or _fk[k] == K_STAIR) and _fy[k] >= c[4] and _fy[k] <= c[5]:
+				out[k] = true
+				queue.append(k)
+	# Loang lấn ra ngoài vùng 8 m: dải đất đi được vắt qua mép vùng vẫn được tính (không hở tường gờ)
+	var pad := ceili(8.0 / L.FS)
+	var head := 0
+	while head < queue.size():
+		var k := queue[head]
+		head += 1
+		for o: int in [-1, 1, -_fw, _fw]:
+			var nk := k + o
+			var ni := nk % _fw
+			var nj := nk / _fw
+			if out.has(nk) or ni < i0 - pad or ni > i1 + pad or nj < j0 - pad or nj > j1 + pad:
+				continue
+			if _fk[nk] == K_TREE and _fy[nk] >= c[4] and _fy[nk] <= c[5] and absf(_fy[nk] - _fy[k]) <= 0.6:
+				out[nk] = true
+				queue.append(nk)
+	return out
+
+
+## Ô (hoặc ô sát cạnh) thuộc vách nam đã cắt thấp
+func is_south_cut(x: float, z: float) -> bool:
+	var i := clampi(roundi((x - L.OX) / L.FS), 1, _fw - 2)
+	var j := clampi(roundi((z - L.OZ) / L.FS), 1, _fd - 2)
+	for o: int in [0, -1, 1, -_fw, _fw]:
+		if _south_cut[j * _fw + i + o] != 0:
+			return true
+	return false
 
 
 func _apply_rock_undulation() -> void:
@@ -2213,6 +2325,26 @@ func _add_wall_box(parent: Node3D, n: String, center: Vector3, size: Vector3) ->
 	_add(parent, cs)
 
 
+## Tường vô hình trên gờ đá của vách nam đã cắt thấp – trước khi cắt đây là vách dựng, không leo ra sườn núi được
+func _build_south_cut_walls() -> void:
+	var body := StaticBody3D.new()
+	body.name = "SouthCutBoundary"
+	_add(_root.get_node("MountainBorder"), body)
+	for j in _fd:
+		var i := 0
+		while i < _fw:
+			if _south_cut[j * _fw + i] != 2:
+				i += 1
+				continue
+			var i0 := i
+			var y_top := _fy[j * _fw + i]
+			while i + 1 < _fw and _south_cut[j * _fw + i + 1] == 2:
+				i += 1
+				y_top = maxf(y_top, _fy[j * _fw + i])
+			_add_wall_box(body, "SouthRim_%03d" % body.get_child_count(), Vector3((_fx(i0) + _fx(i)) * 0.5, y_top + 2.5, _fz(j)), Vector3(_fx(i) - _fx(i0) + 0.9, 9.0, 0.9))
+			i += 1
+
+
 func _build_gameplay() -> void:
 	print("--- Tiến hành dựng gameplay MountainGameplay ---")
 	GAMEPLAY_BUILDER.new().build(self, _root)
@@ -2269,7 +2401,16 @@ func _build_decor() -> void:
 		if grp is Node3D:
 			_collect_placed_xf_rec(grp, (grp as Node3D).transform, placed)
 
+	# Rải theo địa hình CHƯA cắt vách nam (giữ nguyên cảnh quan cả map) rồi bỏ đồ nằm trên phần bị cắt
+	var cut_data := get_terrain_data()
+	var cut_fy := _fy
+	_cached_terrain_data = cut_data.duplicate()
+	_cached_terrain_data.heights = _fy_uncut
+	_fy = _fy_uncut
 	var items: Array = DECOR_BUILDER.new().scatter(self, placed)
+	_cached_terrain_data = cut_data
+	_fy = cut_fy
+	items = items.filter(func(it: Array) -> bool: return not is_south_cut((it[1] as Transform3D).origin.x, (it[1] as Transform3D).origin.z))
 	var decor_root := Node3D.new()
 	decor_root.name = "Decor"
 	var solid_root := Node3D.new()

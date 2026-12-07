@@ -234,6 +234,13 @@ const MIST_PITS := [
 const MIST_DROP := 2.0
 const MIST_FALL := 2.5
 
+## Vùng đi được có vách phía nam phải cắt thấp để camera (cách Foxy 12,9 m về phía nam, cao 16,2 m) không chui vào núi:
+## [x0, z0, x1, z1, y thấp nhất, y cao nhất của chỗ đi được]. Xem `MountainBuilder._cut_south_cliffs`.
+const SOUTH_CUTS := [
+	# Tầng 3: Cao Nguyên Giữa, Xưởng Đá Bàn Lề, hai bờ sông dung nham
+	[-34.0, -12.0, 110.0, 16.5, 28.0, 34.0],
+]
+
 ## Đường đi phẳng ngoài trời & thềm trước cửa hang
 const PATHS := [
 	["Path_Hub_Base", 1, 5.5, [[0, 160], [0, 148], [-6, 138]], "trail"],
