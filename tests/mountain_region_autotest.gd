@@ -200,7 +200,7 @@ func _run() -> void:
 	if stones_ok:
 		for si in 3:
 			var st := stones_grp.get_node_or_null("BasaltSteppingStone_%d" % si) as Node3D
-			if st == null or st.global_position.x < 30.0 or st.global_position.x > 39.5:
+			if st == null or st.global_position.x < 28.0 or st.global_position.x > 38.0:
 				stones_ok = false
 				break
 			stone_positions.append(st.global_position)
@@ -609,9 +609,20 @@ func _run() -> void:
 			foxy.global_position = g[0]
 			var gap_hit := foxy.move_and_collide(g[1], true)
 			check(gap_hit == null or gap_hit.get_collider() != bound, "No invisible wall over the bridged gap at %s" % str(g[0]))
-		if "upper_lava" in OS.get_cmdline_user_args():
-			await _best_jump_crosses(Vector3(40.6, 55.0, -112.0), "left", Vector3.LEFT, 12.0, 4.5)
-			await _best_jump_crosses(Vector3(40.6, 55.0, -117.0), "left", Vector3.LEFT, 12.0, 4.5)
+		# Sông Dung Nham Thượng rộng 15 m: trụ bazan còn chìm (chưa xong Ấn 2) thì Quạt cũng không bay sang được
+		for e: Vector3 in [Vector3(40.4, 55.0, -112.0), Vector3(41.7, 55.0, -121.0), Vector3(39.9, 55.1, -105.0)]:
+			var river_cross := await _best_jump_crosses(e, "left", Vector3.LEFT, 14.4, 2.5)
+			check(not river_cross, "Upper lava river cannot be jumped before Seal 2 at z=%.0f" % e.z)
+		# Cả mặt sông đã nới đều nằm trong vùng bỏng
+		for q: Vector2 in [Vector2(26.5, -112.0), Vector2(39.4, -112.0), Vector2(27.6, -122.0), Vector2(33.0, -92.0), Vector2(36.0, -86.0), Vector2(50.0, -74.0), Vector2(66.0, -85.0)]:
+			health.set("hp", 100)
+			health.set("_invuln", 0.0)
+			foxy.velocity = Vector3.ZERO
+			foxy.global_position = Vector3(q.x, 55.5, q.y)
+			await frames(70)   # dài hơn `burn_cooldown` để điểm sau không rơi vào lúc hồi
+			check(int(health.get("hp")) < 100 and foxy.global_position.distance_to(Vector3(q.x, foxy.global_position.y, q.y)) > 2.0,
+				"Falling into the widened upper river at %s burns and returns Foxy (hp=%d, pos=%s)" % [str(q), int(health.get("hp")), str(foxy.global_position)])
+		health.set("hp", 100)
 		# Khe cột đổ đã thành hố kín: từ Chân Núi nhảy lên phía Bắc bị sống đá chặn, không vào hố được
 		for wx: float in [-46.0, -42.0, -38.0, -34.0, -31.5]:
 			foxy.velocity = Vector3.ZERO
@@ -1094,6 +1105,35 @@ func t_seal_flow() -> void:
 	check(_latched(c2), "Seal 2: Hammer hold slam latches all 3 stakes of cluster 2")
 	await frames(150)
 	check(stone_cols.all(func(cs: CollisionShape3D) -> bool: return not cs.disabled), "Seal 2: SteppingStones rose and enabled collision")
+	# Trụ trồi lên: nhảy thường từng trụ (không lướt) sang được bờ Tây
+	foxy.velocity = Vector3.ZERO
+	foxy.global_position = Vector3(41.6, 55.2, -111.5)
+	await frames(20)
+	var hops: Array[Vector3] = []
+	for n in ["BasaltSteppingStone_0", "BasaltSteppingStone_1", "BasaltSteppingStone_2"]:
+		hops.append((stones.get_node(n) as Node3D).global_position)
+	hops.append(Vector3(24.2, 55.0, -111.6))
+	var hops_ok := true
+	for h: Vector3 in hops:
+		var to := Vector3(h.x - foxy.global_position.x, 0.0, h.z - foxy.global_position.z)
+		Input.action_press("left", absf(to.normalized().x))
+		Input.action_press("down" if to.z > 0.0 else "up", absf(to.normalized().z))
+		Input.action_press("jump")
+		for f_i in 90:
+			await physics_frame
+			if f_i == 8:
+				Input.action_release("jump")
+			if foxy.global_position.x <= h.x + 0.35:
+				Input.action_release("left")
+				Input.action_release("up")
+				Input.action_release("down")
+			if f_i > 8 and foxy.is_on_floor():
+				break
+		for act: String in ["left", "up", "down", "jump"]:
+			Input.action_release(act)
+		await frames(15)
+		hops_ok = hops_ok and foxy.is_on_floor() and foxy.global_position.y > 54.6 and absf(foxy.global_position.x - h.x) < 1.6
+	check(hops_ok and foxy.global_position.x < 25.4, "Plain jumps over the 3 raised stones reach the West bank (pos=%s)" % str(foxy.global_position))
 	check(_slab_lit(gate) == 2 and not bool(gate.get("is_open")), "Seal 2: seal slab shows 2/3, ForgeGate still locked")
 
 	# --- Ấn 3: chuông xích chụp cọc A → Súng bắn bia → Búa → đủ 3 ấn, vách hạ, Cổng Đại Lò Rèn mở

@@ -209,7 +209,7 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	for fw_def in L.FRESH_RIVERS:
 		_fwater_line(fresh_rivers[fw_def[0]], fw_def[3], K_WATER, fw_def[1], fw_def[2])
 	for w in L.LAVA_RIVERS:
-		_fwater_line(lava_rivers[w[0]], w[3], K_LAVA, w[1], w[2])
+		_fwater_line(lava_rivers[w[0]], w[3], K_LAVA, w[1], w[2], float(w[5]) if w.size() > 5 else -1.0)
 	_ensure_liquid_banks()
 	_carve_gorges()
 
@@ -272,7 +272,7 @@ func _stamp_bridge_and_pad_landings() -> void:
 	_fill_ground_rect(56.0, -10.0, 60.5, 0.0, 15, false)
 	_fill_ground_rect(75.5, -11.0, 85.0, 1.0, 15, true)
 	# Tầng 5: Hai bờ Parkour Sông Dung Nham Thượng (z = -112) & bờ Cột Đổ tắt (z = -106)
-	_fill_ground_rect(22.0, -118.0, 27.5, -104.0, 27, false)
+	_fill_ground_rect(20.0, -118.0, 25.0, -104.0, 27, false)
 	_fill_ground_rect(42.0, -118.0, 49.0, -104.0, 27, false)
 	# Tầng 7: Đỉnh Núi, Tiền Sảnh Đại Cổng, Đấu Trường Đỉnh, Bridge_ForgeChasm & Đại Lò Rèn
 	_fill_ground_rect(-14.0, -151.0, 10.5, -137.0, 34, true)
@@ -1643,7 +1643,8 @@ func _fline(pts: PackedVector2Array, width: float, kind: int, h: int, bank: int,
 						_fdirt[k] = maxf(_fdirt[k], 1.0 - smoothstep(r * 0.55, r, d))
 
 
-func _fwater_line(pts: PackedVector2Array, width: float, kind: int, bed: int, bank: int) -> void:
+## `head_r` ≥ 0: bán kính phần bo tròn phía sau điểm đầu dòng (đầu dòng nằm sát chân thác – không khoét vào vách sau thác)
+func _fwater_line(pts: PackedVector2Array, width: float, kind: int, bed: int, bank: int, head_r := -1.0) -> void:
 	var r := width * 0.5
 	for s in pts.size() - 1:
 		var p0 := pts[s]
@@ -1660,7 +1661,8 @@ func _fwater_line(pts: PackedVector2Array, width: float, kind: int, bed: int, ba
 				if _fk[k] == K_VOID:
 					continue
 				var m := Vector2(_fx(i), _fz(j))
-				if m.distance_to(Geometry2D.get_closest_point_to_segment(m, p0, p1)) <= r:
+				var behind := s == 0 and head_r >= 0.0 and (m - p0).dot(p1 - p0) < 0.0
+				if m.distance_to(Geometry2D.get_closest_point_to_segment(m, p0, p1)) <= (head_r if behind else r):
 					_fk[k] = kind
 					_fl[k] = bed
 					_fb[k] = bank
@@ -2190,7 +2192,7 @@ func _build_lava() -> void:
 
 	var stream_tapers := {
 		"SongDungNham_KheLoRen": [0.0, 5.4, 0.0],
-		"SongDungNham_Thuong": [7.4, 0.0, 0.0],
+		"SongDungNham_Thuong": [0.0, 0.0, 0.0],
 		"SongDungNham_Dong": [5.4, 7.6, 0.0],
 		"SongDungNham_HaLuu": [7.6, 0.0, 2.2],
 	}

@@ -263,6 +263,7 @@ const SOUTH_CUTS := [
 const SOUTH_KEEPS: Array = [
 	[0.0, 68.0, 62.0, 71.0, 19.3],       # hai bên cổng Mỏ 1 (`Mine1Gate`)
 	[34.5, 152.5, 37.5, 160.0, 9.8],     # phía nam tảng đá nứt Secret01
+	[30.0, -130.5, 39.0, -124.0, 99.0],   # khối đá đỡ thác dung nham `ThacDungNham_KheDrop` (giữ nguyên)
 ]
 
 ## Đường đi phẳng ngoài trời & thềm trước cửa hang
@@ -281,7 +282,7 @@ const PATHS := [
 	["Path_ResCore_Exit", 25, 5.4, [[45.5, -96], [53, -96]], "paving"],
 	["Path_Alpine_EastBank", 27, 5.4, [[52, -112], [44, -112]], "trail"],
 	["Path_Alpine_Pocket", 27, 4.8, [[58, -112], [64.5, -112]], "trail"],
-	["Path_Alpine_Meteor", 27, 5.8, [[25, -112], [12, -112], [-2, -112]], "trail"],
+	["Path_Alpine_Meteor", 27, 5.8, [[23, -112], [12, -112], [-2, -112]], "trail"],
 	["Path_MagmaMine_Entry", 29, 5.2, [[-30, -120], [-30, -125]], "paving"],
 	["Path_Summit_Forecourt", 34, 6.0, [[-12, -144], [6, -144]], "paving"],
 	["Path_Summit_Climax", 35, 6.2, [[16, -145], [26, -146], [39, -146]], "paving"],
@@ -317,9 +318,11 @@ const STAIRS := [
 const CHASMS := []
 
 ## Sông Dung Nham khởi nguồn từ Đỉnh Lò Rèn đổ thác xuống sườn Đông ngọn núi
+## [tên, tầng đáy, tầng bờ, rộng, tim dòng, (bán kính bo đầu dòng)] – Sông Thượng rộng 15 m: quá tầm bay của Quạt (~13,9 m),
+## chỉ sang được khi trụ bazan trồi lên (Ấn 2)
 const LAVA_RIVERS := [
 	["SongDungNham_KheLoRen", 30, 32, 7.8, [[45.5, -172], [45.5, -146], [45.0, -136.5], [41.5, -132.0], [36.5, -129.5], [34.5, -127.0], [34.5, -124.0]]],
-	["SongDungNham_Thuong", 24, 27, 11.5, [[34.5, -123.6], [34.5, -112.0], [34.5, -97.0], [42.0, -83.0], [66.0, -81.0], [90.0, -83.0]]],
+	["SongDungNham_Thuong", 24, 27, 15.0, [[34.5, -123.6], [33.0, -114.0], [33.0, -97.0], [40.5, -81.5], [66.0, -79.2], [90.0, -81.5]], 5.75],
 	["SongDungNham_Dong", 24, 27, 9.5, [[93.0, -128.0], [92.0, -104.0], [90.0, -83.0], [92.0, -58.0]]],
 	["SongDungNham_HaLuu", 13, 15, 11.0, [[94.0, -34.0], [94.0, -6.0], [96.0, 26.0]]],
 ]
@@ -332,9 +335,9 @@ const LAVA_FALLS := [
 
 ## Chặng Parkour Đá Bazan vượt Sông Dung Nham Thượng (Tầng 5, mặt đá ở y = 55.05m)
 const LAVA_STEPPING_STONES := [
-	Vector3(38.1, 54.25, -111.5),
-	Vector3(34.6, 54.25, -112.6),
-	Vector3(31.1, 54.25, -111.6),
+	Vector3(36.9, 54.25, -111.5),
+	Vector3(33.0, 54.25, -112.6),
+	Vector3(29.1, 54.25, -111.6),
 ]
 
 ## Công trình kiến trúc

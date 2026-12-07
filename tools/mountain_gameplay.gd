@@ -303,8 +303,8 @@ func _build_hazards() -> void:
 	upper_hz.collision_mask = 3
 	_add(_hazards, upper_hz)
 	for col_def: Array in [
-		["Col_Parkour", Vector3(-19.5, 0.0, -4.0), Vector3(11.5, 2.8, 30.0)],
-		["Col_SouthBend", Vector3(12.0, 0.0, 22.0), Vector3(56.0, 2.8, 12.0)],
+		["Col_Parkour", Vector3(-21.0, 0.0, 3.5), Vector3(15.0, 2.8, 45.0)],
+		["Col_SouthBend", Vector3(12.0, 0.0, 24.5), Vector3(56.0, 2.8, 15.0)],
 		["Col_EastRiver", Vector3(38.0, 0.0, 10.0), Vector3(11.5, 2.8, 72.0)],
 	]:
 		var u_cs := CollisionShape3D.new()
