@@ -59,9 +59,11 @@ var _has_target_y := PackedByteArray()
 var _ridge_seed := PackedByteArray()
 var _cliff_lock := PackedByteArray()
 var _d_play := PackedInt32Array()
-## Vách nam cắt thấp (`_cut_south_cliffs`): độ cao trước khi cắt, ô bị cắt (1), ô gờ sát chỗ đi được (2)
+## Vách nam cắt thấp (`_cut_south_cliffs`): độ cao trước khi cắt, ô bị cắt (1)
 var _fy_uncut := PackedFloat32Array()
 var _south_cut := PackedByteArray()
+## Tường vô hình quanh vùng chơi (`_mark_play_bounds`): ô đặt tường → độ cao chỗ đứng cao nhất nhảy tới được ô đó
+var _bound_cells := {}
 var _ramp := {}
 var _tdata: ForestTerrainData
 var _root: Node3D
@@ -108,7 +110,7 @@ func build(output := OUTPUT) -> Error:
 	_build_stepping_stones()
 	_build_buildings()
 	_build_border_walls()
-	_build_south_cut_walls()
+	_build_play_bound_walls()
 	_build_gameplay()
 	_build_decor()
 
@@ -228,6 +230,7 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_apply_rock_undulation()
 	_cut_south_cliffs()
 	_shape_mist_pits()
+	_mark_play_bounds()
 
 	# 8. Thống kê tỷ lệ 10% Đồng bằng / 50% Núi vừa / 40% Núi cao
 	_log_terrain_area_ratios()
@@ -1115,7 +1118,6 @@ func _cut_south_cliffs() -> void:
 				if _south_cut[k] != 0:
 					_fy[k] = maxf(_fy[k], minf(r[4], _fy_uncut[k]))
 	_keep_liquid_banks()
-	_mark_south_rim(walk)
 
 
 ## Ô bị cắt trong 3,5 m quanh nước / dung nham: không thấp hơn mặt chất lỏng
@@ -1164,29 +1166,158 @@ func _arch_mound_cells() -> Dictionary:
 	return out
 
 
-## Đánh dấu ô đặt tường gờ (2): loang từ MỌI chỗ đi được của map theo tầm nhảy (lên tối đa 3,6 m một lần) – ô bị cắt nào Foxy
-## bước / nhảy tới đầu tiên thì thành tường. Nhờ vậy vách cắt không mở lối tắt mới từ phía nào, dải mép hẹp cũng không hở.
-func _mark_south_rim(walk: Dictionary) -> void:
-	var from_y := {}     # ô → độ cao chỗ đứng gần nhất để tính tầm nhảy
+## Vùng chơi = mọi chỗ đi bộ tới được từ các bãi chính; ô đất đầu tiên NGOÀI vùng chơi mà Foxy bước / nhảy tới được thành tường
+## vô hình. Nước, dung nham, hố sương để trống (rơi xuống là về checkpoint) nhưng bờ bên kia ngoài vùng chơi thì có tường;
+## mặt vách giữa hai tầng cùng là vùng chơi không có tường (vẫn nhảy xuống được).
+func _mark_play_bounds() -> void:
+	_bound_cells.clear()
+	var core := _play_core()
+	var pockets := _small_pockets(core, 130.0)
+	_flood_bounds(core, pockets, false)
+	_flood_bounds(core, pockets, true)
+	# Bãi của tầng trên ở gần: nhảy từ đó bay xa hơn, tường phải cao hơn tầm bay ấy
+	const FAR_JUMP := 24.0
+	const BLOCK := 8          # ô gộp 4 m
+	var tops := {}
+	for k: int in core:
+		var b := Vector2i(k % _fw / BLOCK, k / _fw / BLOCK)
+		tops[b] = maxf(float(tops.get(b, -INF)), _fy[k])
+	var reach := ceili(FAR_JUMP / (BLOCK * L.FS))
+	for k: int in _bound_cells:
+		var b := Vector2i(k % _fw / BLOCK, k / _fw / BLOCK)
+		for dz in range(-reach, reach + 1):
+			for dx in range(-reach, reach + 1):
+				_bound_cells[k] = maxf(float(_bound_cells[k]), float(tops.get(b + Vector2i(dx, dz), -INF)) - 4.0)
+
+
+## Một lượt loang từ vùng chơi ra ngoài, ghi ô tường vào `_bound_cells`. `over_core`: nhảy từ tầng trên bay ngang qua bãi
+## của tầng dưới (đáp lên vách / vòm cửa hang đối diện).
+func _flood_bounds(core: Dictionary, pockets: Dictionary, over_core: bool) -> void:
+	const JUMP := 3.6          # cao hơn chỗ đứng chừng này thì không với tới
+	const MAX_OVER := 17.0     # bay qua nước / dung nham / hố / bãi dưới xa nhất (m)
+	const NEAR := 10           # đứng cách chừng này ô (5 m) ở chỗ nhỉnh hơn vẫn nhảy tới
+	var from_y := {}           # ô → độ cao chỗ đứng để tính tầm nhảy
 	var dist := {}
-	var queue: Array = walk.keys()
-	for k: int in queue:
-		from_y[k] = _fy[k]
+	var queue := PackedInt32Array()
+	for k: int in core:
+		var y := _fy[k]
+		from_y[k] = y
+		# Chỉ ô sát mép mới cần xét chỗ đứng nhỉnh hơn ở gần
+		if not (core.has(k - 1) and core.has(k + 1) and core.has(k - _fw) and core.has(k + _fw)):
+			for dz in range(-NEAR, NEAR + 1, 2):
+				for dx in range(-NEAR, NEAR + 1, 2):
+					var n := k + dz * _fw + dx
+					if core.has(n) and _fy[n] <= y + 2.0:
+						from_y[k] = maxf(float(from_y[k]), _fy[n])
 		dist[k] = 0
+		queue.append(k)
 	var head := 0
 	while head < queue.size():
-		var k: int = queue[head]
+		var k := queue[head]
 		head += 1
+		var y: float = from_y[k]
 		for o: int in [-1, 1, -_fw, _fw, -_fw - 1, -_fw + 1, _fw - 1, _fw + 1]:
 			var nk := k + o
-			if nk < 0 or nk >= _fy.size() or from_y.has(nk) or _fy[nk] - from_y[k] >= 3.6:
+			if nk < 0 or nk >= _fy.size() or _fy[nk] - y >= JUMP:
 				continue
-			if _south_cut[nk] != 0:
-				_south_cut[nk] = 2
-			elif dist[k] < ceili(6.0 / L.FS):
-				from_y[nk] = from_y[k]
-				dist[nk] = dist[k] + 1
+			var below := core.has(nk)
+			if below and not (over_core and _fy[nk] < y - JUMP):
+				continue
+			if below or _is_fall_cell(nk) or pockets.has(nk) or _between_play(nk, core):
+				if dist[k] * L.FS < MAX_OVER and y > float(from_y.get(nk, -INF)) + 0.5:
+					from_y[nk] = y
+					dist[nk] = int(dist[k]) + 1
+					queue.append(nk)
+			else:
+				_bound_cells[nk] = maxf(float(_bound_cells.get(nk, -INF)), y)
+
+
+## Ô → độ cao nền gốc của vùng chơi: loang từ tâm các bãi (trừ các vực dung nham chỉ để ngắm), dốc ≤ 50°, sườn cỏ lệch nền ≤ 3 m
+func _play_core() -> Dictionary:
+	var out := {}
+	var queue := PackedInt32Array()
+	for z: Array in L.ZONES:
+		if String(z[0]).begins_with("VucDungNham"):
+			continue
+		var k := roundi((float(z[3]) - L.OZ) / L.FS) * _fw + roundi((float(z[2]) - L.OX) / L.FS)
+		if not out.has(k):
+			out[k] = _fy[k]
+			queue.append(k)
+	var head := 0
+	while head < queue.size():
+		var k := queue[head]
+		head += 1
+		for o: int in [-1, 1, -_fw, _fw]:
+			var nk := k + o
+			if nk < _fw or nk >= _fy.size() - _fw or out.has(nk) or _south_cut[nk] != 0 or _fk[nk] == K_VOID or _is_fall_cell(nk):
+				continue
+			if absf(_fy[nk] - _fy[k]) > 0.6:
+				continue
+			if _fk[nk] == K_GROUND or _fk[nk] == K_STAIR:
+				out[nk] = _fy[nk]
 				queue.append(nk)
+			elif absf(_fy[nk] - float(out[k])) <= 3.0:
+				out[nk] = out[k]
+				queue.append(nk)
+	return out
+
+
+## Nước, dung nham hoặc dưới mặt sương của hố: rơi xuống là về checkpoint
+func _is_fall_cell(k: int) -> bool:
+	if _fk[k] == K_WATER or _fk[k] == K_LAVA:
+		return true
+	var x := _fx(k % _fw)
+	var z := _fz(k / _fw)
+	for pit: Array in L.MIST_PITS:
+		if x > pit[1] and x < pit[3] and z > pit[2] and z < pit[4] and _fy[k] < float(pit[5]) - L.MIST_DROP:
+			return true
+	return false
+
+
+## Mô đá nhỏ (< `max_area` m²) nằm lọt giữa vùng chơi: nhảy lên được, không cần tường
+func _small_pockets(core: Dictionary, max_area: float) -> Dictionary:
+	var out := {}
+	var seen := {}
+	for c: int in core:
+		for s: int in [c - 1, c + 1, c - _fw, c + _fw]:
+			if s < 0 or s >= _fy.size() or core.has(s) or seen.has(s) or _is_fall_cell(s):
+				continue
+			var cells := PackedInt32Array([s])
+			var closed := true
+			seen[s] = true
+			var head := 0
+			while head < cells.size():
+				var k := cells[head]
+				head += 1
+				if cells.size() * L.FS * L.FS > max_area:
+					closed = false
+					break
+				for o: int in [-1, 1, -_fw, _fw]:
+					var nk := k + o
+					if nk < 0 or nk >= _fy.size() or _fk[nk] == K_VOID or _is_fall_cell(nk):
+						closed = false
+					elif not core.has(nk) and not seen.has(nk):
+						seen[nk] = true
+						cells.append(nk)
+			if closed:
+				for k in cells:
+					out[k] = true
+	return out
+
+
+## Ô nằm trên mặt vách hẹp (≤ 2,5 m mỗi bên) giữa hai chỗ chơi và không cao hơn chỗ cao hơn trong hai chỗ đó
+func _between_play(k: int, core: Dictionary) -> bool:
+	for o: int in [1, _fw, _fw + 1, _fw - 1]:
+		var a := -INF
+		var b := -INF
+		for r in range(1, 6):
+			if a == -INF and core.has(k + o * r):
+				a = _fy[k + o * r]
+			if b == -INF and core.has(k - o * r):
+				b = _fy[k - o * r]
+		if a != -INF and b != -INF and _fy[k] <= maxf(a, b) + 0.6:
+			return true
+	return false
 
 
 ## Mọi ô Foxy đi bộ tới được: nền + bậc thang, loang tiếp qua sườn cỏ thoải (dốc ≤ 50°, lệch nền gốc ≤ 3 m)
@@ -2422,24 +2553,47 @@ func _add_wall_box(parent: Node3D, n: String, center: Vector3, size: Vector3) ->
 	_add(parent, cs)
 
 
-## Tường vô hình trên gờ đá của vách nam đã cắt thấp – trước khi cắt đây là vách dựng, không leo ra sườn núi được
-func _build_south_cut_walls() -> void:
+## Tường vô hình quanh vùng chơi (`_bound_cells`): gộp các ô liền nhau thành hộp dài; đạn Súng bay xuyên qua.
+## Hộp sát ô tường, không lấn vào lối hẹp (cổng Mỏ 1); khe chéo giữa hai hộp ≤ 0,3 m – Foxy không lọt.
+func _build_play_bound_walls() -> void:
+	const ABOVE := 12.0
 	var body := StaticBody3D.new()
-	body.name = "SouthCutBoundary"
+	body.name = "PlayAreaBoundary"
 	_add(_root.get_node("MountainBorder"), body)
-	for j in _fd:
-		var i := 0
-		while i < _fw:
-			if _south_cut[j * _fw + i] != 2:
-				i += 1
-				continue
-			var i0 := i
-			var y_top := _fy[j * _fw + i]
-			while i + 1 < _fw and _south_cut[j * _fw + i + 1] == 2:
-				i += 1
-				y_top = maxf(y_top, _fy[j * _fw + i])
-			_add_wall_box(body, "SouthRim_%03d" % body.get_child_count(), Vector3((_fx(i0) + _fx(i)) * 0.5, y_top + 6.0, _fz(j)), Vector3(_fx(i) - _fx(i0) + 0.2, 16.0, 0.7))     # sát gờ đá, không lấn vào lối hẹp (cổng Mỏ 1); khe chéo ≤ 0,3 m
-			i += 1
+	body.add_to_group("bullet_pass_through", true)
+	var left := _bound_cells.duplicate()
+	var keys := _bound_cells.keys()
+	keys.sort()
+	for k: int in keys:
+		if not left.has(k):
+			continue
+		var step := 1
+		var run := _bound_run(left, k, 1)
+		var run_z := _bound_run(left, k, _fw)
+		if run_z > run:
+			step = _fw
+			run = run_z
+		var lo := INF
+		var hi := -INF
+		for n in run:
+			var c := k + n * step
+			lo = minf(lo, minf(_fy[c], float(left[c])))
+			hi = maxf(hi, maxf(_fy[c], float(left[c])))
+			left.erase(c)
+		lo -= 1.0
+		hi += ABOVE
+		var length := (run - 1) * L.FS
+		var along_x := step == 1
+		var mid := Vector3(_fx(k % _fw), (lo + hi) * 0.5, _fz(k / _fw)) + (Vector3(length, 0, 0) if along_x else Vector3(0, 0, length)) * 0.5
+		_add_wall_box(body, "Bound_%04d" % body.get_child_count(), mid, Vector3(length + 0.2, hi - lo, 0.7) if along_x else Vector3(0.7, hi - lo, length + 0.2))
+
+
+## Số ô tường liền nhau từ `k` theo bước `step`, độ cao chỗ đứng lệch ≤ 4 m
+func _bound_run(cells: Dictionary, k: int, step: int) -> int:
+	var n := 1
+	while cells.has(k + n * step) and absf(float(cells[k + n * step]) - float(cells[k])) < 4.0:
+		n += 1
+	return n
 
 
 func _build_gameplay() -> void:

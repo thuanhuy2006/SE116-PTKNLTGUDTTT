@@ -561,9 +561,9 @@ func _run() -> void:
 		# Vách nam đã cắt thấp (SOUTH_CUTS): camera ở trên mặt đất ≥ 2 m, không gì che Foxy, và gờ đá có tường chặn (không nhảy ra sườn núi)
 		var terr: Node3D = scene.get_node("Terrain")
 		for stand: Vector3 in [Vector3(-12.0, 29.1, 5.0), Vector3(-30.0, 29.4, 10.5), Vector3(-1.0, 29.1, 2.0), Vector3(31.0, 31.3, 8.0), Vector3(43.0, 31.9, 13.0), Vector3(50.0, 31.2, 8.0), Vector3(84.0, 31.2, 9.0),
-				# Các tầng khác (y = 0: lấy theo mặt đất): Thiên Thạch, Chân Núi, sân Mỏ 1, sân Vách Giữa, bờ đông sông dung nham, dốc Mỏ Dung Nham, Tiền Sảnh
+				# Các tầng khác (y = 0: lấy theo mặt đất): Thiên Thạch, Chân Núi, sân Mỏ 1, sân Vách Giữa, dốc Mỏ Dung Nham, Tiền Sảnh
 				Vector3(13.0, 0.0, -103.0), Vector3(-32.0, 0.0, 121.0), Vector3(29.0, 0.0, 62.0), Vector3(18.0, 0.0, 62.0),
-				Vector3(79.0, 0.0, -70.0), Vector3(44.0, 0.0, -106.0), Vector3(-10.0, 0.0, -112.0), Vector3(-6.0, 0.0, -140.0)]:
+				Vector3(44.0, 0.0, -106.0), Vector3(-10.0, 0.0, -112.0), Vector3(-6.0, 0.0, -140.0)]:
 			if stand.y == 0.0:
 				stand.y = float(terr.call("height_at", stand.x, stand.z)) + 0.15
 			foxy.velocity = Vector3.ZERO
@@ -580,7 +580,38 @@ func _run() -> void:
 			# Tầm nhảy tối đa: nhấc lên 3 m rồi đẩy thẳng về Nam 12 m – phải bị chặn trong khu đi được
 			foxy.global_position += Vector3(0.0, 3.0, 0.0)
 			var hit := foxy.move_and_collide(Vector3(0.0, 0.0, 12.0), true)
-			check(hit != null and str((hit.get_collider() as Node).name) in ["SouthCutBoundary", "TerrainBody"], "South rim blocks jumping onto the mountain side at %s (hit %s)" % [str(stand), str((hit.get_collider() as Node).name) if hit else "-"])
+			check(hit != null and str((hit.get_collider() as Node).name) in ["PlayAreaBoundary", "TerrainBody"], "South rim blocks jumping onto the mountain side at %s (hit %s)" % [str(stand), str((hit.get_collider() as Node).name) if hit else "-"])
+		# Tường vô hình quanh vùng chơi: từ mép bãi nhấc lên 3 m (đỉnh cú nhảy) đẩy ra ngoài `far` m phải bị chặn
+		var bound := scene.find_child("PlayAreaBoundary", true, false) as StaticBody3D
+		check(bound != null and bound.is_in_group("bullet_pass_through"), "PlayAreaBoundary exists and lets bullets through")
+		for c: Array in [
+				[Vector3(88.0, 0.0, -5.0), Vector3.RIGHT, 14.0, "Secret02 bank across the lava"],
+				[Vector3(86.0, 0.0, 10.0), Vector3(0.6, 0.0, 0.8), 14.0, "Secret02 bank South end"],
+				[Vector3(86.0, 0.0, -20.0), Vector3.FORWARD, 14.0, "Secret02 bank North end"],
+				[Vector3(-23.0, 0.0, 137.0), Vector3.LEFT, 14.0, "mountain base West"],
+				[Vector3(28.0, 0.0, 162.0), Vector3.RIGHT, 20.0, "mountain base East"],
+				[Vector3(23.5, 0.0, 66.5), Vector3.RIGHT, 8.0, "Mine 1 corridor East"],
+				[Vector3(23.5, 0.0, 66.5), Vector3.LEFT, 8.0, "Mine 1 corridor West"],
+				[Vector3(-45.0, 0.0, -117.0), Vector3.LEFT, 16.0, "meteor field West"],
+				[Vector3(80.0, 0.0, -100.0), Vector3.RIGHT, 24.0, "magma mine yard across the lava"]]:
+			var at: Vector3 = c[0]
+			at.y = float(terr.call("height_at", at.x, at.z)) + 3.1
+			foxy.velocity = Vector3.ZERO
+			foxy.global_position = at
+			var wall_hit := foxy.move_and_collide((c[1] as Vector3) * float(c[2]), true)
+			check(wall_hit != null and str((wall_hit.get_collider() as Node).name) in ["PlayAreaBoundary", "TerrainBody"],
+				"Invisible wall closes: %s (hit %s)" % [c[3], str((wall_hit.get_collider() as Node).name) if wall_hit else "-"])
+		# Nhảy thật hết tầm từ bờ Secret02 qua dung nham: không sang được bờ ngoài bản đồ
+		var lava_cross := await _best_jump_crosses(Vector3(88.2, 31.0, -5.0), "right", Vector3.RIGHT, 11.8, 4.5)
+		check(not lava_cross, "Longest real jump cannot land on the bank outside the map at Secret02")
+		# Khe có cầu / hố sương không có tường: từ mép bờ này sang bờ kia thông suốt
+		for g: Array in [[Vector3(-47.5, 16.5, 75.0), Vector3(0.0, 0.0, -14.0)], [Vector3(60.8, 34.2, -1.5), Vector3(14.0, 0.0, 0.0)]]:
+			foxy.global_position = g[0]
+			var gap_hit := foxy.move_and_collide(g[1], true)
+			check(gap_hit == null or gap_hit.get_collider() != bound, "No invisible wall over the bridged gap at %s" % str(g[0]))
+		if "upper_lava" in OS.get_cmdline_user_args():
+			await _best_jump_crosses(Vector3(40.6, 55.0, -112.0), "left", Vector3.LEFT, 12.0, 4.5)
+			await _best_jump_crosses(Vector3(40.6, 55.0, -117.0), "left", Vector3.LEFT, 12.0, 4.5)
 		# Khe cột đổ đã thành hố kín: từ Chân Núi nhảy lên phía Bắc bị sống đá chặn, không vào hố được
 		for wx: float in [-46.0, -42.0, -38.0, -34.0, -31.5]:
 			foxy.velocity = Vector3.ZERO
