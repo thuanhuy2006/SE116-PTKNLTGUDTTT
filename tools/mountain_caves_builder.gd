@@ -162,6 +162,10 @@ var _fy := PackedFloat32Array()
 var _target_y := PackedFloat32Array()
 var _has_target_y := PackedByteArray()
 var _is_south_cutaway := PackedByteArray()
+## Khe dung nham có cầu bắc qua (x0, z0, x1, z1): Foxy đi trên cầu nên vách phía nam khe cũng phải cắt thấp
+## Mép nam dừng ở z -78: lấn tới -77 là khoét một rãnh dung nham vào mép bắc đấu trường EastArena
+const BRIDGED_LAVA := [182.5, -103.0, 194.5, -78.0]
+const BRIDGED_LAVA_FLOOR_Y := 3.0
 var _max_wall_y := PackedFloat32Array()
 
 var _tdata: ForestTerrainData
@@ -299,9 +303,9 @@ func _build_fine() -> void:
 	_carve_trench_wall_to_wall(-18.5, -75.0, -4.5, -44.2, K_WATER, 0, 1, -2.5)     # Hang 2: Suối 14m ngăn Hub <-> WestGallery (không thể nhảy vượt)
 	_carve_trench_wall_to_wall(144.0, -56.5, 166.0, -44.5, K_LAVA, 0, 1, 0.8)      # Hang 3: Khe dung nham Parkour (12m)
 	_carve_trench_wall_to_wall(140.5, -73.0, 149.0, -70.0, K_LAVA, 0, 1, 0.8)      # Hang 3: Khe dung nham 3m trước hốc Bia Súng
-	# Hang 3: Khe dung nham cắt ray Xe Goòng – bờ Tây tới x 183, bờ Đông từ x 194 → rộng 11 m > tầm bay tối đa ~9,7 m:
+	# Hang 3: Khe dung nham trước khu Xe Goòng – bờ Tây tới x 183, bờ Đông từ x 194 → rộng 11 m > tầm bay tối đa ~9,7 m:
 	# không nhảy / lướt qua được, phải hạ Cầu Bản Lề (không cần tường vô hình)
-	_carve_trench_wall_to_wall(182.5, -103.0, 194.5, -77.0, K_LAVA, 0, 1, 0.8)
+	_carve_trench_wall_to_wall(BRIDGED_LAVA[0], BRIDGED_LAVA[1], BRIDGED_LAVA[2], BRIDGED_LAVA[3], K_LAVA, 0, 1, 0.8)
 	_carve_trench_wall_to_wall(-177.0, 67.2, -153.0, 69.8, K_WATER, 0, 1, -2.0)    # Hang 4: Suối Secret 01
 	_carve_trench_wall_to_wall(-66.8, 62.5, -61.5, 77.5, K_WATER, 0, 1, -2.0)      # Hang 5: Suối Hang Thác Nước áp vách Tây (gọn trong lòng hang)
 
@@ -412,9 +416,11 @@ func _build_cave_perimeter_walls() -> void:
 	for gj in FD:
 		for gi in FW:
 			var gk := gj * FW + gi
-			if src_fk[gk] != K_GROUND:
-				continue
 			var gy := _target_y[gk] if _has_target_y[gk] == 1 else _y(src_fl[gk])
+			if src_fk[gk] == K_LAVA and _in_bridged_lava(_fx(gi), _fz(gj)):
+				gy = BRIDGED_LAVA_FLOOR_Y
+			elif src_fk[gk] != K_GROUND:
+				continue
 			for dj in range(1, max_dj + 1):
 				var nj := gj + dj
 				if nj >= FD:
@@ -444,6 +450,10 @@ func _build_cave_perimeter_walls() -> void:
 				_max_wall_y[k] = maxf(_max_wall_y[k], 8.5)
 			if _max_wall_y[k] < _y(_fl[k]) + 5.5:
 				_is_south_cutaway[k] = 1
+
+
+func _in_bridged_lava(x: float, z: float) -> bool:
+	return x >= BRIDGED_LAVA[0] and z >= BRIDGED_LAVA[1] and x <= BRIDGED_LAVA[2] and z <= BRIDGED_LAVA[3]
 
 
 func _finalize_cave_heights() -> void:
@@ -553,8 +563,8 @@ func _paint_cave_splats() -> void:
 		# Hang 3
 		[3.8, [[155.0, -28.5], [155.0, -43.5]]],
 		[3.8, [[155.0, -56.5], [155.0, -66.0], [155.0, -84.0]]],
-		[3.6, [[155.0, -66.0], [174.0, -66.0], [190.0, -66.0], [198.5, -78.0], [198.5, -92.5]]],
-		[3.4, [[181.5, -92.5], [179.5, -88.0], [181.5, -84.5]]],
+		[3.6, [[155.0, -66.0], [174.0, -66.0], [190.0, -66.0], [198.5, -78.0], [198.0, -84.5], [195.5, -84.5]]],
+		[3.4, [[182.0, -84.5], [179.2, -86.5], [179.2, -94.5]]],
 		[3.4, [[155.0, -66.0], [144.5, -66.5]]],
 		[3.4, [[144.5, -66.0], [135.5, -66.0], [119.0, -66.0], [112.0, -66.0]]],
 		[4.0, [[155.0, -84.5], [155.0, -96.0], [174.0, -96.0]]],
@@ -690,7 +700,7 @@ func _build_cave_water_and_lava() -> void:
 	var lava_specs := [
 		["KheDungNham_Hang3", 144.0, 166.0, -56.5, -44.5, 2.20, 0.55, true],
 		["KheDungNham_BiaSung", 140.5, 149.0, -73.0, -70.0, 2.20, 0.35, true],
-		["KheDungNham_Ray", 182.5, 194.5, -103.0, -77.0, 2.20, 0.45, false],
+		["KheDungNham_Ray", BRIDGED_LAVA[0], BRIDGED_LAVA[2], BRIDGED_LAVA[1], BRIDGED_LAVA[3], 2.20, 0.45, false],
 	]
 	for lsp: Array in lava_specs:
 		var lava_mat := (load(LAVA_MAT_PATH) as ShaderMaterial).duplicate() as ShaderMaterial
@@ -1028,7 +1038,7 @@ func _build_gameplay_and_decor() -> void:
 	_hint_stone(c3, "Hint_MagmaHub", _p(159.5, -63.0),
 		"Mỏ Dung Nham Lõi Đỉnh: Tiến sang Đông hạ cầu bản lề sang bờ Tây phá đá nứt chặn ray, rồi phóng Xe Goòng mở Bệ Nâng lên Lõi Đỉnh – dùng Quạt phụt lửa từ lò đang cháy để thắp 2 lò rèn mở lối ra. Bắn hạ Bia Súng qua khe dung nham phía Bắc-Tây để mở phòng Tinh Anh!")
 
-	# Nhánh Đông (Bắt buộc): Arena_Magma_Main + Cầu Bản Lề vượt dung nham (z=-84.5) + Đá Nứt chặn ray + Xe Goòng (z=-92.5)
+	# Nhánh Đông (Bắt buộc): Arena_Magma_Main + Cầu Bản Lề vượt dung nham (z=-84.5) → bờ Tây: Đá Nứt chặn ray + Xe Goòng (ray dọc x=179.2)
 	var m3_main := _arena(c3, "Arena_Magma_Main", _p(190.0, -66.0), 9.2, "Lò Đúc Nham Thạch Đông")
 	var w1_m3m := m3_main.get_node("Wave1")
 	_enemy(w1_m3m, E_ARMORED, Vector3(-2.5, 0.05, -2.0), 0.0, false)
@@ -1051,10 +1061,12 @@ func _build_gameplay_and_decor() -> void:
 	var m3_wedge := m3_rail_ramp.get_node_or_null("CrackedWedge") as Node3D
 	if m3_wedge != null:
 		m3_wedge.position.z = -3.6
-	var m3_track_boulder := _cracked_boulder(c3, "Magma_TrackBoulder", _p(181.5, -92.5), PI * 0.5)
-	m3_track_boulder.set("hint_text", "Tảng đá nứt ở bờ Tây chặn đường ray – hạ Cầu Bản Lề vượt dung nham sang phá đá trước!")
-	var m3_cart := _minecart_puzzle(c3, "Magma_Minecart", Vector3(200.5, 3.0, -92.5), PI * 0.5, 20.5, [m3_track_boulder])
-	m3_cart.set("blocked_hint", "Tảng đá nứt ở bờ Tây đang chặn ray – hãy hạ Cầu Bản Lề sang phá đá trước!")
+	# Đường ray nằm TRỌN trên bờ Tây, chạy lên Bắc (không vắt qua dung nham): qua cầu → đập đá nứt → phóng xe tại chỗ.
+	# Đá cách xe 5,6 m: xe bật lùi (2,8 m) dừng ngay trước mặt đá; đá vỡ thì xe chạy 6,75 m vào bệ chốt.
+	var m3_track_boulder := _cracked_boulder(c3, "Magma_TrackBoulder", _p(179.2, -93.2), 0.0)
+	m3_track_boulder.set("hint_text", "Tảng đá nứt chặn đường ray – đập Búa phá đá để xe goòng chạy qua!")
+	var m3_cart := _minecart_puzzle(c3, "Magma_Minecart", Vector3(179.2, 3.0, -87.6), 0.0, 6.75, [m3_track_boulder])
+	m3_cart.set("blocked_hint", "Tảng đá nứt phía trước đang chặn ray – hãy phá đá trước!")
 
 	# Nhánh Tây (Phụ): Khe dung nham 3m + Bia Súng -> MagmaCave_InnerGate -> Arena_Magma_Elite
 	_lava_hazard(c3, "LavaHazardZone_GunSlot", Vector3(144.5, 1.35, -71.5), Vector3(8.5, 1.7, 2.8), _p(144.5, -66.5))

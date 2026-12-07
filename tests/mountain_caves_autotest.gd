@@ -928,6 +928,28 @@ func _run() -> void:
 		foxy.get_node("Health").heal_full()
 		hp_before = int(hp_node.hp)
 
+		# Đường ray + đá chặn + bệ chốt nằm trọn trên nền đá (không vắt qua dung nham); vách phía nam cầu không che Foxy
+		var rail_on_rock := true
+		for rz in 20:
+			for rx: float in [178.3, 179.2, 180.1]:
+				var rh := tdata.height_at(rx, -86.3 - 0.5 * rz)
+				if absf(rh - 3.0) > 0.15:
+					rail_on_rock = false
+					print("  Rail off rock at ", Vector2(rx, -86.3 - 0.5 * rz), " y=", rh)
+		check(rail_on_rock, "Magma_Minecart rail lies entirely on the West bank rock floor (no lava under the track)")
+		var rim_low := true
+		for sx in 21:
+			for sz in 10:
+				var rim_h := tdata.height_at(184.0 + 0.5 * sx, -81.5 + 0.5 * sz)
+				if rim_h > 5.2:
+					rim_low = false
+					print("  Tall rock blocks camera at ", Vector2(184.0 + 0.5 * sx, -81.5 + 0.5 * sz), " y=", rim_h)
+		var arena_dry := true
+		for ax in 27:
+			arena_dry = arena_dry and tdata.height_at(181.0 + 0.5 * ax, -77.0) > 2.8
+		check(arena_dry, "Rail lava trench does not spill into the North edge of Arena_Magma_Main")
+		check(rim_low, "No tall rock South of Magma_RailRamp hides Foxy on the bridge")
+
 		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 		# Thử phóng xe khi đá nứt bờ Tây còn chắn ray -> bật lùi
 		m3_cart.call("on_part_hit", &"cart", foxy.global_position, false)
@@ -964,15 +986,19 @@ func _run() -> void:
 		Input.action_release("left")
 		check(foxy.global_position.x <= 181.5 and foxy.global_position.y >= 2.8 and int(hp_node.hp) == hp_on_ramp_before,
 			"Foxy walks across the dropped 11 m Magma_RailRamp from East to West bank (pos=%s, hp=%d)" % [str(foxy.global_position), int(hp_node.hp)])
-		# Sang bờ Tây đập Magma_TrackBoulder bằng strike_objects() rồi phóng xe goòng
-		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(179.4, 3.05, -92.5)
-		_face_dir(Vector3(1.0, 0.0, 0.0))
+		# Ngay bờ Tây: đi bộ vòng qua xe tới đá nứt, đập đá rồi quay lại đập đuôi xe bằng strike_objects()
+		var at_boulder := await _walk_to([Vector2(181.6, -87.5), Vector2(181.6, -93.2)], 6.0)
+		_face_dir(Vector3(-1.0, 0.0, 0.0))
 		await frames(4)
 		foxy.strike_objects()
-		await frames(6)
-		m3_cart.call("on_part_hit", &"cart", foxy.global_position, false)
+		await frames(30)
+		check(at_boulder and bool(m3_tboulder.get("is_on")), "Foxy walks past the cart on the West bank and breaks Magma_TrackBoulder (pos=%s)" % str(foxy.global_position))
+		var at_cart := await _walk_to([Vector2(181.6, -87.5), Vector2(179.8, -84.9)], 6.0)
+		_face_dir(Vector3(-0.15, 0.0, -1.0))
+		await frames(4)
+		foxy.strike_objects()
 		await frames(110)
+		check(at_cart and bool(m3_cart.get("is_on")), "Foxy launches Magma_Minecart from behind with the Hammer (pos=%s)" % str(foxy.global_position))
 		check(bool(m3_ramp.get("is_on")) and bool(m3_tboulder.get("is_on")) and bool(m3_cart.get("is_on")) and bool(m3_lift.get("is_unlocked")),
 			"Magma_RailRamp + Magma_TrackBoulder + Magma_Minecart dock cleanly -> unlocks Magma_ForgeLift (ramp=%s boulder=%s cart=%s lift=%s)" % [
 				m3_ramp.get("is_on"), m3_tboulder.get("is_on"), m3_cart.get("is_on"), m3_lift.get("is_unlocked")])
@@ -1211,12 +1237,18 @@ func _run() -> void:
 	ext_p.set("camera_focus_enabled", false)
 	ext_p.get_node("Health").set("hp", 77)
 	var p_m1_south := ext.get_node("Gameplay/CavePortals/Portal_Mine1_South") as MountainCavePortal
+	# Foxy đang có bong bóng nói lúc qua cổng: màn cũ bị tách khỏi cây → bong bóng phải được cất, không bám vào node đã rời cây
+	var dbox := root.get_node("DialogueManager").call("_ensure_box") as Node
+	dbox.call("show_toast", {"name": "Foxy", "color": Color.ORANGE}, "Thử bong bóng lúc qua cổng", 30.0, ext_p)
+	await frames(4)
+	var toast_before := bool(dbox.call("is_toast_visible"))
 	p_m1_south.call("_on_body_entered", ext_p)
 	var arrived_caves := await wait_scene(CAVES_SCENE, ext, 5.0)
 	var cave_sc := current_scene
 	var cave_p := cave_sc.get("player") as Foxy3D if arrived_caves else null
 	check(arrived_caves and cave_p != null and absf(cave_p.global_position.y - 3.3) < 0.8 and int(cave_p.get_node("Health").hp) == 77,
 		"RegionTravel Exterior -> MountainCaves arrived at Cave1 South floor (pos=%s, hp=%s)" % [str(cave_p.global_position) if cave_p else "null", str(cave_p.get_node("Health").hp) if cave_p else "?"])
+	check(toast_before and not bool(dbox.call("is_toast_visible")), "Speech bubble is put away when its speaker's scene is detached by the portal")
 	check(RegionTravel.kept_scene(EXTERIOR_SCENE) == ext, "MountainRegion stays kept in memory during cave exploration")
 
 	if arrived_caves and cave_p != null:

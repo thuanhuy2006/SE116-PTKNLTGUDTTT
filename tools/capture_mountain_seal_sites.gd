@@ -163,9 +163,11 @@ func _run_caves() -> void:
 	# Lõi Cộng Hưởng (Hang Pha Lê): rương giữa bệ đá + 2 trụ pha lê + Bệ Thu
 	var res := Vector3(36.0, 11.0, -78.0)
 	await _shot("resonance_core", res, CAM_OFFSET * 1.3, res + Vector3(-4.0, 0.0, 4.0))
-	# Khe dung nham cắt ray Xe Goòng (cầu bản lề chưa hạ)
+	# Khe dung nham trước khu Xe Goòng (cầu bản lề chưa hạ) + đường ray trên bờ Tây
 	var rail := Vector3(190.0, 3.0, -86.0)
 	await _shot("rail_lava_trench", rail, CAM_OFFSET * 1.3, rail + Vector3(8.0, 0.0, 2.0))
+	var west_rail := Vector3(181.0, 3.0, -90.0)
+	await _shot("rail_west_bank", west_rail, CAM_OFFSET, west_rail + Vector3(0.6, 0.0, 4.5))
 	# Màn chắn cầu bản lề Mỏ 1 (suối)
 	var se1 := Vector3(-176.5, 3.0, -54.0)
 	await _shot("mine1_ramp_curtain", se1, CAM_OFFSET, se1 + Vector3(5.0, 0.0, 2.0))
