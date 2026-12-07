@@ -338,7 +338,10 @@ func _busy() -> bool:
 	if not is_active():
 		return false
 	for a in get_tree().get_nodes_in_group(&"arena"):
-		if a.get("running") == true or a.get("fighting") == true:
+		if a.has_method("player_engaged"):
+			if a.call("player_engaged"):     # bãi mở bỏ dở ở xa không hoãn lời thoại
+				return true
+		elif a.get("running") == true or a.get("fighting") == true:
 			return true
 	var p := get_tree().get_first_node_in_group(&"player")
 	return p != null and p.get("cinematic_lock") == true

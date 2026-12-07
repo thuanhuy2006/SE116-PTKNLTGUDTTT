@@ -41,6 +41,61 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## Bộ đếm quái của đấu trường MỞ (không khóa cổng): bỏ dở rồi sang hang khác thì HUD thôi hiện và lời thoại không bị hoãn;
+## quay lại thì hiện tiếp. Hai bãi gần nhau cùng dở → hiện bãi gần Foxy nhất.
+func _check_abandoned_arena_counter() -> void:
+	print("=== 5b. Bộ đếm HUD của đấu trường bỏ dở ===")
+	var host := get_first_node_in_group("hud")
+	var counter := (host.get("hud") as Node).get_node("%Counter") as Label
+	var health := foxy.get_node("Health")
+	health.set("immune", true)
+	var m1 := scene.get_node("Gameplay/Cave1_Mine1/Arena_Mine1_Main") as Node3D
+	var cry := scene.find_child("Arena_Crystal_Main", true, false) as Node3D
+	var cry_e := scene.find_child("Arena_Crystal_Elite", true, false) as Node3D
+	var hub2 := (scene.find_child("CP_Cave3_Hub", true, false) as Node3D)
+	await _stand_at(m1, 120)
+	check(bool(m1.get("running")) and counter.visible and counter.text.contains(str(m1.get("title"))),
+		"Open arena shows enemy counter while Foxy fights in it (text='%s')" % counter.text)
+	check(_dialogue_busy(), "Dialogue is postponed while Foxy fights in the arena")
+	await _stand_at(hub2, 30)
+	check(bool(m1.get("running")) and not counter.visible,
+		"Counter hides after Foxy leaves the unfinished open arena for another cave (text='%s')" % counter.text)
+	check(not _dialogue_busy(), "Unfinished arena in another cave no longer postpones dialogue")
+	await _stand_at(m1, 30)
+	check(counter.visible and counter.text.contains(str(m1.get("title"))),
+		"Counter returns when Foxy comes back to the unfinished arena (text='%s')" % counter.text)
+	await _stand_at(cry_e, 120)
+	await _stand_at(cry, 120)
+	var t_main := counter.text
+	await _stand_at(cry_e, 20)
+	var t_elite := counter.text
+	check(bool(cry.get("running")) and bool(cry_e.get("running"))
+		and t_main.contains(str(cry.get("title"))) and t_elite.contains(str(cry_e.get("title"))),
+		"Two unfinished arenas close together -> counter shows the nearest one ('%s' / '%s')" % [t_main, t_elite])
+	health.set("immune", false)
+
+
+func _stand_at(n: Node3D, wait: int) -> void:
+	foxy.velocity = Vector3.ZERO
+	foxy.global_position = n.global_position + Vector3(0, 0.6, 0)
+	await frames(wait)
+
+
+## Hỏi DialogueManager như lúc chơi thật (test chạy bằng --script bình thường bị tắt lời thoại)
+func _dialogue_busy() -> bool:
+	var dm := root.get_node("DialogueManager")
+	var old_key: Variant = dm.get("map_key")
+	var old_scene: Variant = dm.get("_scene")
+	set_meta("dialogue_test", true)
+	dm.set("map_key", "mountain")
+	dm.set("_scene", scene)
+	var busy := bool(dm.call("_busy"))
+	dm.set("map_key", old_key)
+	dm.set("_scene", old_scene)
+	remove_meta("dialogue_test")
+	return busy
+
+
 ## Màn chắn `curtain` hiện, đang hoạt động và hất Foxy đang trên không lao vào nó ngược lại. `y_off`: độ cao thả Foxy
 ## so với tâm hộp (phải ở trên không, trên mặt bờ); `flip`: lao vào từ phía −Z cục bộ (bờ người chơi đứng).
 func _curtain_push_ok(curtain: Node3D, y_off: float = -2.0, flip: bool = false) -> bool:
@@ -1136,6 +1191,8 @@ func _run() -> void:
 		await frames(8)
 		check(foxy.global_position.z > 69.5 and foxy.global_position.x < -150.0,
 			"Isolated Cave 4 WaterHazard_Secret01 falls back to its own dry bank instead of teleporting across void (pos=%s)" % str(foxy.global_position))
+
+	await _check_abandoned_arena_counter()
 
 	print("=== 6. Kiểm tra Chuyển Cảnh Hai Chiều `RegionTravel` (MountainRegion <-> MountainCaves) ===")
 	scene.queue_free()

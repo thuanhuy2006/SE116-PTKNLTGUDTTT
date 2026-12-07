@@ -20,6 +20,8 @@ signal cleared
 @export var title := "Đấu trường"
 ## Trễ trước khi khóa cổng + thả quái; hết trễ mà Foxy đã ra khỏi vùng thì hủy (chờ lần bước vào sau)
 @export var close_delay := 0.7
+## Bãi MỞ (không có `lock_gates`): Foxy cách tâm bãi quá số mét này (mặt phẳng XZ) là đã bỏ dở trận – xem `player_engaged()`
+@export var engage_range := 28.0
 
 var running := false
 var done := false
@@ -196,6 +198,21 @@ func _player_inside() -> bool:
 		if b.is_in_group("player"):
 			return true
 	return false
+
+
+## Khoảng cách XZ từ Foxy tới tâm bãi (không có Foxy → 0)
+func player_distance() -> float:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null:
+		return 0.0
+	return Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
+
+
+## Foxy có đang thật sự đánh trận này không. Bãi khóa cổng: cứ `running` là đang đánh. Bãi mở: Foxy đi bộ / qua cổng
+## hang ra ngoài được mà trận vẫn `running` (quái còn đó, quay lại đánh tiếp) → chỉ tính khi còn ở gần bãi.
+## HUD (bộ đếm quái) và DialogueManager (hoãn lời thoại) hỏi hàm này.
+func player_engaged() -> bool:
+	return running and (not lock_gates.is_empty() or player_distance() <= engage_range)
 
 
 ## Số quái còn sống trong đợt hiện tại
