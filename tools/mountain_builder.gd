@@ -1117,7 +1117,33 @@ func _cut_south_cliffs() -> void:
 				var k := j * _fw + i
 				if _south_cut[k] != 0:
 					_fy[k] = maxf(_fy[k], minf(r[4], _fy_uncut[k]))
+	_raise_south_spurs(walk)
 	_keep_liquid_banks()
+
+
+## Sống núi `L.SOUTH_SPURS`: đỉnh bo tròn cao dần về nam, hai bên dốc đá, nhập vào sườn núi. Độ cao giữ dưới tia nhìn của camera.
+func _raise_south_spurs(walk: Dictionary) -> void:
+	const CROWN := 0.5      # phần giữa gần phẳng (tỉ lệ nửa rộng)
+	for s: Array in L.SOUTH_SPURS:
+		for j in range(ceili((s[1] - L.OZ) / L.FS), floori((s[2] - L.OZ) / L.FS) + 1):
+			var z := _fz(j)
+			var d: float = z - s[1]
+			var top: float = lerpf(s[3], s[4], minf(d / 3.5, 1.0)) + s[5] * maxf(d - 3.5, 0.0)
+			top += 0.35 * sin(z * 1.3)
+			var half: float = lerpf(s[6], s[7], d / (s[2] - s[1]))
+			for i in range(ceili((s[0] - s[7] - 2.0 - L.OX) / L.FS), floori((s[0] + s[7] + 2.0 - L.OX) / L.FS) + 1):
+				var k := j * _fw + i
+				if _south_cut[k] == 0 or walk.has(k):
+					continue
+				var x := _fx(i)
+				var wide := half + 0.7 * sin(z * 0.9 + signf(x - s[0]) * 1.7) * minf(d / 3.0, 1.0)
+				var t := absf(x - s[0]) / wide
+				if t >= 1.0:
+					continue
+				var f := 1.0 - 0.12 * minf(t / CROWN, 1.0)
+				if t > CROWN:
+					f = 0.88 * (1.0 - pow((t - CROWN) / (1.0 - CROWN), 2.2))
+				_fy[k] = minf(maxf(_fy[k], lerpf(_fy[k], top, f)), _fy_uncut[k])
 
 
 ## Ô bị cắt trong 3,5 m quanh nước / dung nham: không thấp hơn mặt chất lỏng

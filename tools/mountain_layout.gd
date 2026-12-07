@@ -266,6 +266,12 @@ const SOUTH_KEEPS: Array = [
 	[30.0, -130.5, 39.0, -124.0, 99.0],   # khối đá đỡ thác dung nham `ThacDungNham_KheDrop` (giữ nguyên)
 ]
 
+## Sống núi nối khối đá sau cửa hang quay bắc vào sườn núi phía nam đã cắt thấp (không thì khối đá trơ như cái hộp):
+## [x tim, z đầu (sau vòm), z cuối, độ cao đầu, độ cao ở z đầu + 3,5 m, dốc tiếp theo (m / m), nửa rộng đầu, nửa rộng cuối]
+const SOUTH_SPURS: Array = [
+	[-20.0, 9.5, 30.0, 35.4, 38.4, 0.45, 6.2, 10.5],     # cửa ra Mỏ 1 ở Cao Nguyên Giữa
+]
+
 ## Đường đi phẳng ngoài trời & thềm trước cửa hang
 const PATHS := [
 	["Path_Hub_Base", 1, 5.5, [[0, 160], [0, 148], [-6, 138]], "trail"],

@@ -581,6 +581,14 @@ func _run() -> void:
 			foxy.global_position += Vector3(0.0, 3.0, 0.0)
 			var hit := foxy.move_and_collide(Vector3(0.0, 0.0, 12.0), true)
 			check(hit != null and str((hit.get_collider() as Node).name) in ["PlayAreaBoundary", "TerrainBody"], "South rim blocks jumping onto the mountain side at %s (hit %s)" % [str(stand), str((hit.get_collider() as Node).name) if hit else "-"])
+		# Cửa ra Mỏ 1: khối đá sau vòm nối liền vào sườn núi (SOUTH_SPURS), vẫn thấp hơn tia nhìn khi đứng trước cửa
+		var spur_ok := true
+		var spur_clear := INF
+		for sz in range(10, 31):
+			var sy := float(terr.call("height_at", -20.0, sz))
+			spur_ok = spur_ok and sy > 34.5 and sy >= float(terr.call("height_at", -20.0, sz - 1.0)) - 1.0
+			spur_clear = minf(spur_clear, 30.0 + (sz - 3.0) * 16.2 / 12.9 - sy)
+		check(spur_ok and spur_clear > 0.0, "Mine 1 North exit mound runs into the mountain side and stays below the sightline (%.1f m)" % spur_clear)
 		# Tường vô hình quanh vùng chơi: từ mép bãi nhấc lên 3 m (đỉnh cú nhảy) đẩy ra ngoài `far` m phải bị chặn
 		var bound := scene.find_child("PlayAreaBoundary", true, false) as StaticBody3D
 		check(bound != null and bound.is_in_group("bullet_pass_through"), "PlayAreaBoundary exists and lets bullets through")
