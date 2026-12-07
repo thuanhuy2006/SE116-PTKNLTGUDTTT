@@ -251,6 +251,7 @@ func _init() -> void:
 	patrol_radius = 0.0
 	interruptible = false
 	knockback_immune = true
+	solid_to_player = false     # boss tự giữ Foxy ngoài thân (PlayerBodyBlocker)
 	start_active = false
 	sleep_distance = 0.0
 	heal_drop_chance = 0.0

@@ -64,19 +64,9 @@ func _physics_process(delta: float) -> void:
 
 
 ## Lăn trúng Foxy thì dừng lại bình thường – chỉ đâm vách / cột mới choáng
-func _hits_wall() -> bool:
-	if not is_on_wall():
-		return false
-	for i in get_slide_collision_count():
-		var c := get_slide_collision(i)
-		if absf(c.get_normal().y) < 0.7 and c.get_collider() != _player:
-			return true
-	return false
-
-
 func _attack_update(delta: float) -> Vector3:
 	var v := super(delta)
-	if state == State.ATTACK and _hit and is_on_wall():
+	if state == State.ATTACK and _hit and touching_player(0.1):
 		velocity.x = 0.0
 		velocity.z = 0.0
 		end_attack()

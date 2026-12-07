@@ -53,6 +53,7 @@ func _physics_process(delta: float) -> void:
 				play_once(&"ArmorRegen", regen_time, anim.get_animation(&"ArmorRegen").length / regen_time)
 		if _regen >= 0.0:
 			_regen += delta
+			_hold_player_outside(delta)
 			velocity = Vector3.ZERO
 			set_tint(MountainFx.LAVA_COLOR, 0.4 + 0.5 * _regen / regen_time)
 			if _regen >= regen_time:

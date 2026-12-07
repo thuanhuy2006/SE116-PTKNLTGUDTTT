@@ -56,6 +56,9 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 @export var interruptible := true
 ## Miễn đẩy lùi (quái lớn, tinh anh)
 @export var knockback_immune := false
+## Thân "đặc" với Foxy (như boss Pharaoh): Foxy chạy vào không đẩy được quái, cũng không đi xuyên – bị giữ ở mép thân.
+## Đòn vũ khí (kiếm, gió Quạt…) vẫn đẩy lùi theo `knockback_strength` / `knockback_immune`. Quái bay luôn cho đi bên dưới.
+@export var solid_to_player := true
 @export var knockback_strength := 6.0
 ## Chưa kích hoạt: ẩn, không xử lý (đợt quái của đấu trường, quái ban đêm)
 @export var start_active := true
@@ -126,6 +129,7 @@ var _target_facing := 0.0
 var _patrol_target := Vector3.ZERO
 var _away_time := 0.0
 var _knock := Vector3.ZERO
+var _ignored_player: Node3D     # Foxy đã được bỏ khỏi va chạm của quái này
 var _freeze := 0.0          # hitstop
 ## Làm chậm (apply_slow) – CHỈ có tác dụng khi run Endless đang chạy (Mảnh Băng Giá, Búa Mốc 1);
 ## Cốt truyện bỏ qua để không đổi cân bằng. endless_slow_mult = hệ số tốc độ di chuyển còn lại (0,55 = chậm 45%).
@@ -828,6 +832,7 @@ func _physics_process(delta: float) -> void:
 		anim.active = not _asleep
 	if _asleep:
 		return
+	_hold_player_outside(delta)
 	if _freeze > 0.0:
 		_freeze -= delta
 		return
@@ -927,6 +932,7 @@ func _move(want: Vector3, delta: float) -> void:
 			face(h)
 	if separation_strength > 0.0:
 		_apply_separation()
+	_stop_at_player()
 	# Đang bị làm chậm (Endless): chỉ thu nhỏ quãng đi khung này, giữ vận tốc gốc cho khung sau (không dồn hệ số)
 	var slowed := endless_slow_timer > 0.0 and endless_slow_mult < 1.0 and _knock.length_squared() <= 0.01
 	if slowed:
@@ -993,6 +999,69 @@ func _apply_separation() -> void:
 	v += push * separation_strength
 	velocity.x = v.x
 	velocity.z = v.z
+
+
+## Bán kính thân Foxy (m) và tốc độ tối đa đẩy Foxy ra khỏi thân quái (m/s)
+const PLAYER_RADIUS := 0.45
+const PLAYER_PUSH_SPEED := 14.0
+
+
+## Foxy có đang chạm thân quái không (tính thêm `margin` m)
+func touching_player(margin := 0.0) -> bool:
+	if _player == null or not is_instance_valid(_player):
+		return false
+	var d := _player.global_position - global_position
+	return d.y < scaled_height() and d.y > -1.9 		and Vector2(d.x, d.z).length() < scaled_radius() + PLAYER_RADIUS + margin
+
+
+## Giống boss Pharaoh: quái không va chạm với Foxy (nếu có thì Foxy lấn vào là quái bị hất lùi), thay vào đó Foxy bị
+## giữ ở ngoài thân. Đang lướt / chiêu cuối thì cho xuyên qua (né đòn, thoát khi bị vây) rồi trượt ra mép.
+func _hold_player_outside(delta: float) -> void:
+	_player = _find_player()
+	if _player == null:
+		return
+	if _player != _ignored_player and _player is PhysicsBody3D:
+		add_collision_exception_with(_player)
+		_ignored_player = _player
+	# Chui dưới đất / lặn (không đánh trúng được) thì cũng không chắn
+	if not solid_to_player or not uses_gravity() or not active or _hurt_area.collision_layer == 0 or not touching_player():
+		return
+	if not (_player is CharacterBody3D) or _player_passes_through():
+		return
+	var d := _player.global_position - global_position
+	d.y = 0.0
+	var l := d.length()
+	var n := d / l if l > 0.01 else forward()
+	var depth := scaled_radius() + PLAYER_RADIUS - l
+	var body := _player as CharacterBody3D
+	# Đẩy bằng move_and_collide để không ép Foxy xuyên vách; gặp dốc thì trượt theo mặt dốc
+	var hit := body.move_and_collide(n * minf(depth, PLAYER_PUSH_SPEED * delta))
+	if hit:
+		body.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
+
+
+func _player_passes_through() -> bool:
+	if bool(_player.get("cinematic_lock")):
+		return true
+	var f: Variant = _player.get("fsm")
+	if f == null or f.current_state == null:
+		return false
+	return String(f.current_state.name).to_lower() in ["dash", "attack_dash", "ultimate", "dead"]
+
+
+## Quái không lấn vào Foxy: bỏ phần vận tốc hướng vào người khi đã chạm (thay cho va chạm vật lý)
+func _stop_at_player() -> void:
+	if not solid_to_player or not uses_gravity() or not touching_player():
+		return
+	var n := global_position - _player.global_position
+	n.y = 0.0
+	if n.length_squared() < 0.0001:
+		return
+	n = n.normalized()
+	var into := velocity.x * n.x + velocity.z * n.z
+	if into < 0.0:
+		velocity.x -= n.x * into
+		velocity.z -= n.z * into
 
 
 ## Quái đi bộ có trọng lực; quái bay ghi đè = false
