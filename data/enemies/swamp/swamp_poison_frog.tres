@@ -12,3 +12,4 @@ windup_time = 1.01
 recover_time = 0.45
 attack_cooldown = 0.0
 detect_radius = 40.0
+size_scale = 1.3

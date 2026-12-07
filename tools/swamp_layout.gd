@@ -309,10 +309,10 @@ const REVEAL := [["Seal_3", "Wave_DaoTo_5", 0.0]]
 ## kích hoạt: "near" (bán kính) · "level" ([số hồ, mực]) · "source" (tên node) · "hp_below" ([tên quái, tỉ lệ])
 ## Loại "bee" tạm thay Muỗi đầm, "wraith" tạm thay Hồn đầm lầy (quái mới làm sau)
 const WAVES := [
-	["Wave_BenCo_1", "near", 14.0, 93, 359, [["leech", 88, 353, 86, 345], ["leech", 100, 354, 104, 346], ["leech", 98, 365, 100, 373], ["leech", 86, 364, 80, 370], ["rabbit", 96, 357], ["rabbit", 90, 361]]],
+	["Wave_BenCo_1", "near", 14.0, 93, 359, [["leech", 88, 353, 86, 345], ["leech", 100, 354, 104, 346], ["leech", 98, 365, 100, 373], ["leech", 86, 364, 80, 370], ["blob", 96, 357], ["rabbit", 90, 361]]],
 	["Wave_BenCo_2", "level", [0, 0], 129, 359, [["scarab", 122, 355], ["scarab", 126, 351], ["scarab", 133, 353], ["scarab", 136, 363], ["scarab", 128, 366], ["scarab", 120, 363]]],
 	["Wave_BenCo_3", "level", [0, 2], 136, 333, [["frog", 161, 319], ["frog", 152, 342], ["leech", 136, 331, 144, 336], ["leech", 130, 332, 128, 339], ["leech", 125, 329, 119, 333]]],
-	["Wave_BaiBun_1", "near", 14.0, 204.5, 330, [["beetle", 208, 325], ["beetle", 212, 335], ["boar", 199, 335], ["boar", 207, 322]]],
+	["Wave_BaiBun_1", "near", 14.0, 204.5, 330, [["beetle", 208, 325], ["beetle", 212, 335], ["keeper", 199, 335], ["boar", 207, 322]]],
 	["Wave_BaiBun_2", "level", [1, 1], 238.5, 316, [["frog", 228.5, 314], ["leech", 247, 330.5, 243, 324], ["leech", 255.5, 309, 250, 311]]],
 	["Wave_CaSau", "level", [1, 0], 238.5, 316, [["croc", CROCS[0][0], CROCS[0][1]], ["croc", CROCS[1][0], CROCS[1][1]], ["croc", CROCS[2][0], CROCS[2][1]]]],
 	["Wave_RungDuoc_1", "near", 6.5, 235.5, 218, [["spider", 233.5, 214.5], ["spider", 239, 214.5], ["bee", 236.5, 215], ["bee", 239, 217]], 0.45],
@@ -320,12 +320,12 @@ const WAVES := [
 	["Wave_RungDuoc_3", "near", 13.0, 212, 206, [["golem", 216, 210], ["scarab", 206, 211], ["scarab", 212, 214], ["scarab", 219, 205]], -9.5],
 	["Wave_RungDuoc_Bay", "source", ["FloodRun", 0], 213, 206, [["flybee", 213, 184], ["flyvulture", 203, 183], ["flyvulture", 224, 183]]],
 	# đợt 4 trên bờ cao ③ (trước lối lá sen) – không đặt quái dưới hồ / trên đường lá sen
-	["Wave_RungDuoc_4", "near", 13.0, 220, 184, [["spider", 211, 185], ["spider", 229, 184], ["vulture", 220, 181]]],
+	["Wave_RungDuoc_4", "near", 13.0, 220, 184, [["blob", 211, 185], ["spider", 229, 184], ["vulture", 220, 181]]],
 	# ④ bãi đấu nhịp triều: đợt ra theo CHU KỲ TRIỀU (`TideTree` – `TIDE_WAVES`: đợt k ra ở pha đó, khi đợt trước đã hạ);
 	# quái đất (ngập thì đứng im, miễn sát thương) · quái bơi (nổi, đánh lên gờ) · quái bay (đánh người núp trên gờ)
 	["Wave_DaoTo_1", "source", ["TideTree", 0.0], 200, 146, [["scarab", 198, 146], ["scarab", 203, 149], ["scarab", 206, 143], ["bee", 200, 141]]],
 	["Wave_DaoTo_2", "source", ["TideTree", 0.0], 200, 146, [["leech", 194, 146, 190, 148], ["leech", 206, 147, 210, 150], ["frog", 200, 151]]],
-	["Wave_DaoTo_3", "source", ["TideTree", 0.0], 200, 146, [["golem", 200, 147], ["spider", 194, 151], ["spider", 207, 142], ["vulture", 200, 144]]],
+	["Wave_DaoTo_3", "source", ["TideTree", 0.0], 200, 146, [["golem", 200, 147], ["spider", 194, 151], ["keeper", 207, 142], ["vulture", 200, 144]]],
 	["Wave_DaoTo_4", "source", ["TideTree", 0.0], 200, 146, [["croc", 200, 150], ["leech", 195, 144, 192, 146], ["leech", 205, 148, 208, 150], ["bee", 203, 145]]],
 	# tinh anh (con ĐẦU của đợt – giữ Ấn 3, `REVEAL`) + 2 Đỉa
 	["Wave_DaoTo_5", "source", ["TideTree", 0.0], 200, 146, [["wraith", 200, 146], ["leech", 197, 146, 194, 144], ["leech", 203, 150, 206, 152]]],

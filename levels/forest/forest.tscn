@@ -71,6 +71,8 @@
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="74_2y5ov"]
 [ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="75_hudhost"]
 [ext_resource type="Script" uid="uid://c66avweysmgkr" path="res://entities/npc/smith/smith_npc.gd" id="900_smith"]
+[ext_resource type="Script" uid="uid://dwrndk671tdus" path="res://entities/enemies/forest/spore_puff.gd" id="inv_spore_puff"]
+[ext_resource type="Script" uid="uid://b4p0mpblqxsdm" path="res://entities/enemies/forest/thorn_seer.gd" id="inv_thorn_seer"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8gfp8"]
 sky_top_color = Color(0.3, 0.46, 0.58, 1)
@@ -26043,17 +26045,9 @@ infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=580559826]
+[node name="SporePuff2" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=580559826]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124, 1.05, 108)
-script = ExtResource("25_2dj7c")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
-visual_scale = 1.4
-infection = 1.0
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
+script = ExtResource("inv_spore_puff")
 
 [node name="Rabbit3" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=1391993543]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138, 1.05, 101)
@@ -26247,17 +26241,9 @@ infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Rabbit3" type="CharacterBody3D" parent="Gameplay/Z4_RungTrang" unique_id=1958383590]
+[node name="ThornSeer3" type="CharacterBody3D" parent="Gameplay/Z4_RungTrang" unique_id=1958383590]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 9.05, 45)
-script = ExtResource("25_2dj7c")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
-visual_scale = 1.4
-infection = 1.0
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
+script = ExtResource("inv_thorn_seer")
 
 [node name="Rabbit4" type="CharacterBody3D" parent="Gameplay/Z4_RungTrang" unique_id=1542927584]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 9.05, 47)
@@ -28100,18 +28086,10 @@ infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave2" unique_id=1241762360]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -2.9499998, 11)
-script = ExtResource("25_2dj7c")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
+[node name="SporePuff2" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave2" unique_id=1241762360]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -2.95, 11)
+script = ExtResource("inv_spore_puff")
 start_active = false
-visual_scale = 1.4
-infection = 1.0
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Spider3" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave2" unique_id=1441718177]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -2.9499998, -7)
@@ -28232,22 +28210,10 @@ infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Bee5" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave3" unique_id=1183727980]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, -2.9499998, -4.299038)
-script = ExtResource("30_wriv4")
-display_name = "Ong rừng"
-move_speed = 4.0
-detect_radius = 8.0
-attack_range = 4.5
-windup_time = 0.6
-recover_time = 1.2
-patrol_radius = 2.5
-knockback_strength = 4.0
+[node name="ThornSeer5" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave3" unique_id=1183727980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, -2.95, -4.299038)
+script = ExtResource("inv_thorn_seer")
 start_active = false
-visual_scale = 1.35
-infection = 1.0
-model_path = "res://assets/models/enemies/forest/bee/bee.glb"
-model_offset = Vector3(0, -0.38, 0)
 
 [node name="Gate_East" type="StaticBody3D" parent="Gameplay/Z5_DauTruong" unique_id=712611575]
 transform = Transform3D(0.52999896, 0, 0.8479983, 0, 1, 0, -0.8479983, 0, 0.52999896, 168.5, 9, 23.5)
@@ -28730,18 +28696,10 @@ visual_scale = 1.4
 infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Rabbit1" type="CharacterBody3D" parent="Gameplay/HiddenAreas/Arena_H1/Wave1" unique_id=1212833975]
+[node name="SporePuff1" type="CharacterBody3D" parent="Gameplay/HiddenAreas/Arena_H1/Wave1" unique_id=1212833975]
 transform = Transform3D(-0.89442724, 0, 0.4472135, 0, 1, 0, -0.4472135, 0, -0.89442724, -4, -1.95, 7)
-script = ExtResource("25_2dj7c")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
+script = ExtResource("inv_spore_puff")
 start_active = false
-visual_scale = 1.4
-infection = 1.0
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Spider2" type="CharacterBody3D" parent="Gameplay/HiddenAreas/Arena_H1/Wave1" unique_id=1334316106]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -6, -1.95, -7)

@@ -126,6 +126,8 @@
 [ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="125_3xce2"]
 [ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="126_c2hho"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="127_73bl5"]
+[ext_resource type="Script" uid="uid://dwmtjdddnvmmm" path="res://entities/enemies/desert/desert_sun_jelly.gd" id="inv_desert_sun_jelly"]
+[ext_resource type="Script" uid="uid://bs7b6shnt4j5i" path="res://entities/enemies/desert/desert_glass_hopper.gd" id="inv_desert_glass_hopper"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rmarg"]
 sky_top_color = Color(0.28, 0.58, 0.9, 1)
@@ -13598,24 +13600,9 @@ knockback_strength = 6.5
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="DesertVulture_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=1931885905]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.6, 1)
-script = ExtResource("35_hgho0")
-hover_height = 2.0
-dive_speed = 11.0
-low_time = 1.0
-display_name = "Kền kền"
-max_hp = 30.0
-move_speed = 4.6
-turn_speed = 7.0
-detect_radius = 9.0
-attack_range = 5.5
-windup_time = 0.7
-recover_time = 1.4
-patrol_radius = 4.5
-knockback_strength = 4.0
-model_path = "res://assets/models/enemies/desert/vulture/vulture.glb"
-model_offset = Vector3(0, -0.55, 0)
+[node name="SunJelly3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=1931885905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.05, 1)
+script = ExtResource("inv_desert_sun_jelly")
 
 [node name="DesertVulture_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=149037873]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.6, 1.6, -1.6)
@@ -14110,19 +14097,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="DesertScarab_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=253189893]
+[node name="GlassHopper4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=253189893]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 3)
-script = ExtResource("34_0w55h")
-display_name = "Bọ hung"
-move_speed = 4.4
-turn_speed = 9.0
-attack_range = 2.0
-windup_time = 0.45
-patrol_radius = 2.5
-knockback_strength = 6.5
+script = ExtResource("inv_desert_glass_hopper")
 start_active = false
-model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
-model_scale = 0.9
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp" unique_id=554515609]
 
@@ -14606,25 +14584,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sand_snake/ash_adder.glb"
 model_scale = 1.1
 
-[node name="DesertVulture_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2" unique_id=2052284565]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.5, 1.6, -2.5)
-script = ExtResource("35_hgho0")
-hover_height = 2.0
-dive_speed = 11.0
-low_time = 1.0
-display_name = "Kền kền"
-max_hp = 30.0
-move_speed = 4.6
-turn_speed = 7.0
-detect_radius = 9.0
-attack_range = 5.5
-windup_time = 0.7
-recover_time = 1.4
-patrol_radius = 4.5
-knockback_strength = 4.0
+[node name="SunJelly3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2" unique_id=2052284565]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.5, 0.05, -2.5)
+script = ExtResource("inv_desert_sun_jelly")
 start_active = false
-model_path = "res://assets/models/enemies/desert/vulture/vulture.glb"
-model_offset = Vector3(0, -0.55, 0)
 
 [node name="RuinsArenaVault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=675055307]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 7, -7.5)
@@ -14714,19 +14677,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="DesertScarab_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1" unique_id=103032768]
+[node name="GlassHopper2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1" unique_id=103032768]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.2, 0.05, 2)
-script = ExtResource("34_0w55h")
-display_name = "Bọ hung"
-move_speed = 4.4
-turn_speed = 9.0
-attack_range = 2.0
-windup_time = 0.45
-patrol_radius = 2.5
-knockback_strength = 6.5
+script = ExtResource("inv_desert_glass_hopper")
 start_active = false
-model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
-model_scale = 0.9
 
 [node name="DesertScarab_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1" unique_id=857705007]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.2, 0.05, 2)
@@ -14882,25 +14836,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/vulture/vulture.glb"
 model_offset = Vector3(0, -0.55, 0)
 
-[node name="DesertVulture_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1" unique_id=1934188290]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.5, 1.6, 1)
-script = ExtResource("35_hgho0")
-hover_height = 2.0
-dive_speed = 11.0
-low_time = 1.0
-display_name = "Kền kền"
-max_hp = 30.0
-move_speed = 4.6
-turn_speed = 7.0
-detect_radius = 9.0
-attack_range = 5.5
-windup_time = 0.7
-recover_time = 1.4
-patrol_radius = 4.5
-knockback_strength = 4.0
+[node name="SunJelly1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1" unique_id=1934188290]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.5, 0.05, 1)
+script = ExtResource("inv_desert_sun_jelly")
 start_active = false
-model_path = "res://assets/models/enemies/desert/vulture/vulture.glb"
-model_offset = Vector3(0, -0.55, 0)
 
 [node name="DesertSandViper_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1" unique_id=860709006]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.2, 0.05, 3.2)
@@ -15133,19 +15072,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="DesertScarab_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=1323687701]
+[node name="GlassHopper4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=1323687701]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.05, -2)
-script = ExtResource("34_0w55h")
-display_name = "Bọ hung"
-move_speed = 4.4
-turn_speed = 9.0
-attack_range = 2.0
-windup_time = 0.45
-patrol_radius = 2.5
-knockback_strength = 6.5
+script = ExtResource("inv_desert_glass_hopper")
 start_active = false
-model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
-model_scale = 0.9
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot" unique_id=1299213198]
 

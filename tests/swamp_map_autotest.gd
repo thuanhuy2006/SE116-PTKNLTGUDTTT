@@ -732,7 +732,7 @@ func run() -> void:
 	check("one_model_per_enemy", one_model)
 	var pair: Array = []
 	for e in w1.get_children():
-		if str(e.name).begins_with("Rabbit"):
+		if str(e.name).begins_with("Rabbit") or str(e.name).begins_with("MireBlob"):
 			pair.append(e)
 	if pair.size() >= 2:
 		var at := Vector3(96, h(96, 362) + 0.1, 362)

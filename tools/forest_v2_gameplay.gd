@@ -280,7 +280,7 @@ func _zone3() -> void:
 	b._hint(g, 125, 98, "Lợn rừng gồng lên (vệt đỏ) thì né sang bên – để nó đâm vào cây sẽ choáng 2 giây!")
 	# Bờ tây (giới thiệu Lợn rừng: 1 con + 2 Thỏ)
 	_enemy(g, ForestMainBuilder.S_BOAR, 132, 112, PI / 2)
-	_enemy(g, ForestMainBuilder.S_RABBIT, 124, 108)
+	_enemy(g, ForestMainBuilder.S_SPORE_PUFF, 124, 108)
 	_enemy(g, ForestMainBuilder.S_RABBIT, 138, 101)
 	# Bờ đông (qua cầu): Lợn rừng lẻ + bầy quái vây sóc (Bọ giáp + 2 Thỏ)
 	b._hint(g, 157, 102, "Bọ giáp có mai cứng phía trước – để nó húc hụt rồi vòng ra sau lưng mà chém.")
@@ -524,7 +524,7 @@ func _zone4() -> void:
 	# Cửa Rừng trăng: giới thiệu Nhện rừng (1 con) + 2 Thỏ trên lối lên
 	b._hint(g, 74, 41, ForestMainBuilder.SPIDER_HINT)
 	_enemy(g, ForestMainBuilder.S_SPIDER, 64, 40, PI)
-	_enemy(g, ForestMainBuilder.S_RABBIT, 80, 45)
+	_enemy(g, ForestMainBuilder.S_THORN_SEER, 80, 45)
 	_enemy(g, ForestMainBuilder.S_RABBIT, 84, 47)
 	# Đền nạp trước cửa mê cung
 	_ok(70, 47, "shrine")
@@ -692,7 +692,7 @@ func _zone5() -> void:
 	var w2 := b._group(arena, "Wave2")
 	_enemy(w2, ForestMainBuilder.S_BOAR, 138, 16, 0.0, false)
 	_enemy(w2, ForestMainBuilder.S_BOAR, 163, 18, PI, false)
-	_enemy(w2, ForestMainBuilder.S_RABBIT, 145, 26, 0.0, false)
+	_enemy(w2, ForestMainBuilder.S_SPORE_PUFF, 145, 26, 0.0, false)
 	_enemy(w2, ForestMainBuilder.S_SPIDER, 152, 8, 0.0, false)
 	var w3 := b._group(arena, "Wave3")
 	_enemy(w3, ForestMainBuilder.S_BEETLE, 142, 10, 0.0, false)
@@ -700,7 +700,8 @@ func _zone5() -> void:
 	_enemy(w3, ForestMainBuilder.S_BOAR, 150, 20, 0.0, false)
 	for i in 3:
 		var a := i * TAU / 3.0
-		_enemy(w3, ForestMainBuilder.S_BEE, 152 + cos(a) * 1.5, 12 + sin(a) * 1.5, 0.0, false)
+		# con thứ ba là Mắt Gai (bắn từ xa trong lúc Bọ giáp / Lợn áp sát)
+		_enemy(w3, ForestMainBuilder.S_BEE if i < 2 else ForestMainBuilder.S_THORN_SEER, 152 + cos(a) * 1.5, 12 + sin(a) * 1.5, 0.0, false)
 	# Gốc cây thấp cho Lợn rừng đâm (ngoài 2 cụm cây giữa bãi)
 	for t in [[146, 8], [156, 22]]:
 		_ok(t[0], t[1], "stump")
@@ -835,7 +836,7 @@ func _smith_and_boss() -> void:
 
 ## H1 – bãi lá phục kích: [x, z, script, đợt]
 const H1_AMBUSH := [
-	[-2.0, 78.0, "rabbit", 0], [-10.0, 92.0, "rabbit", 0], [-12.0, 78.0, "spider", 0],
+	[-2.0, 78.0, "rabbit", 0], [-10.0, 92.0, "spore", 0], [-12.0, 78.0, "spider", 0],
 	[-6.0, 94.0, "beetle", 1], [0.0, 90.0, "rabbit", 1], [-13.0, 88.0, "rabbit", 1], [-3.0, 74.0, "spider", 1],
 ]
 
@@ -876,7 +877,8 @@ func _h1_ambush(g: Node3D) -> void:
 	arena.set("close_delay", 0.6)
 	b._add(g, arena)
 	var waves := [b._group(arena, "Wave1"), b._group(arena, "Wave2")]
-	var scripts := {"rabbit": ForestMainBuilder.S_RABBIT, "spider": ForestMainBuilder.S_SPIDER, "beetle": ForestMainBuilder.S_BEETLE}
+	var scripts := {"rabbit": ForestMainBuilder.S_RABBIT, "spider": ForestMainBuilder.S_SPIDER, "beetle": ForestMainBuilder.S_BEETLE,
+		"spore": ForestMainBuilder.S_SPORE_PUFF}
 	for a in H1_AMBUSH:
 		var e := _enemy(waves[a[3]], scripts[a[2]], a[0], a[1], atan2(-6.0 - a[0], 84.0 - a[1]), false)
 		var amb := Node3D.new()

@@ -56,6 +56,25 @@ func _ready() -> void:
 			e.connect("died", func(_x: Node) -> void: _check_done.call_deferred())
 	if _enemies().is_empty():
 		done = true
+	child_entered_tree.connect(_on_child_added)
+
+
+## Quái sinh ra GIỮA trận làm con của đợt (Bọc Bùn tách đôi…) được nhận vào đợt: tính vào "còn N quái", chết thì
+## kiểm tra xong đợt, kẹt dưới nước thì được đưa về, Foxy hồi sinh thì về chỗ cũ như quái khác.
+func _on_child_added(c: Node) -> void:
+	if c.has_method("set_active") and not _homes.has(c):
+		_adopt.call_deferred(c)
+
+
+func _adopt(c: Node) -> void:
+	if not is_instance_valid(c) or _homes.has(c) or c.get_parent() != self:
+		return
+	var h: Variant = c.get("home")
+	_homes[c] = h if (h is Vector3 and (h as Vector3) != Vector3.ZERO) else (c as Node3D).global_position
+	if c.has_signal("died"):
+		c.connect("died", func(_x: Node) -> void: _check_done.call_deferred())
+	if running:
+		_released.append(c)
 
 
 func remaining() -> int:
