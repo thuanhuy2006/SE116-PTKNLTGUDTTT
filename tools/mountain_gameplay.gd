@@ -19,6 +19,7 @@ const S_PLAYER := preload("res://entities/player_3d/foxy_3d.tscn")
 const S_ARENA := preload("res://components/arena_encounter.gd")
 const S_KILL := preload("res://components/kill_zone.gd")
 const S_LAVA_HAZARD := preload("res://components/hazards/lava_hazard_zone.gd")
+const S_GORGE_MIST := preload("res://components/mountain/gorge_mist.gd")
 const S_METEOR_ZONE := preload("res://components/hazards/volcanic_meteor_zone.gd")
 const S_CAVE_PORTAL := preload("res://components/mountain_cave_portal.gd")
 const S_SEAL_DIRECTOR := preload("res://components/mountain/mountain_seal_director.gd")
@@ -379,8 +380,8 @@ func _build_hazards() -> void:
 		r_cs.shape = r_box
 		_add(river_hz, r_cs)
 
-	# Đáy khe núi cạn không có lối lên: lỡ rơi xuống → về checkpoint gần nhất, không mất máu. Khe LowerTopple bỏ qua: đáy
-	# khe nối bằng phẳng ra Chân Núi, người chơi đi bộ vào / ra được
+	# Đáy khe núi cạn không có lối lên: lấp sương, vừa rơi khỏi miệng hố `MIST_FALL` m → về checkpoint gần nhất
+	# đã chạm, không mất máu. Khe LowerTopple bỏ qua: đáy khe nối bằng phẳng ra Chân Núi, người chơi đi bộ vào / ra được
 	var gorge_hz := Area3D.new()
 	gorge_hz.name = "GorgeReturnZone"
 	gorge_hz.set_script(S_LAVA_HAZARD)
@@ -388,28 +389,44 @@ func _build_hazards() -> void:
 	gorge_hz.set("hazard_message", "Rơi xuống khe núi – đưa về checkpoint gần nhất!")
 	gorge_hz.set("return_to_nearest_checkpoint", true)
 	gorge_hz.set("max_checkpoint_dist", 180.0)
+	gorge_hz.set("reached_checkpoints_only", true)
 	gorge_hz.collision_layer = 0
 	gorge_hz.collision_mask = 3
 	_add(_hazards, gorge_hz)
-	for g: Array in L.GORGES:
-		if String(g[0]).begins_with("Gorge_LowerTopple"):
-			continue
-		var g_pts: PackedVector2Array = _builder.gorges.get(g[0], PackedVector2Array())
-		for gi in g_pts.size() - 1:
-			var ga: Vector2 = g_pts[gi]
-			var gb: Vector2 = g_pts[gi + 1]
-			var g_len := ga.distance_to(gb)
-			if g_len < 0.1:
-				continue
-			var g_mid := (ga + gb) * 0.5
-			var g_cs := CollisionShape3D.new()
-			g_cs.name = "Col_%s_%d" % [g[0], gi]
-			g_cs.position = Vector3(g_mid.x, float(_builder._y(int(g[2]))) + 1.0, g_mid.y)
-			g_cs.rotation.y = atan2(gb.x - ga.x, gb.y - ga.y)
-			var g_box := BoxShape3D.new()
-			g_box.size = Vector3(float(g[1]) - 0.6, 3.0, g_len + 0.6)
-			g_cs.shape = g_box
-			_add(gorge_hz, g_cs)
+	for pit: Array in L.MIST_PITS:
+		var p_size := Vector2(float(pit[3]) - float(pit[1]), float(pit[4]) - float(pit[2]))
+		var p_mid := Vector2(float(pit[1]) + float(pit[3]), float(pit[2]) + float(pit[4])) * 0.5
+		var p_top := float(pit[5]) - L.MIST_FALL
+		var p_bottom: float = _builder._y(8) - 3.0
+		var p_cs := CollisionShape3D.new()
+		p_cs.name = "Col_%s" % pit[0]
+		p_cs.position = Vector3(p_mid.x, (p_top + p_bottom) * 0.5, p_mid.y)
+		var p_box := BoxShape3D.new()
+		p_box.size = Vector3(p_size.x, p_top - p_bottom, p_size.y)
+		p_cs.shape = p_box
+		_add(gorge_hz, p_cs)
+		var mist := S_GORGE_MIST.new()
+		mist.name = String(pit[0])
+		mist.cells = _pit_cells(pit, p_mid)
+		mist.position = Vector3(p_mid.x, float(pit[5]) - L.MIST_DROP, p_mid.y)
+		_add(_hazards, mist)
+
+
+## Các ô 2 m (so với `mid`) trong khung hố có địa hình thấp hơn mặt sương ở tâm hoặc mép ô
+func _pit_cells(pit: Array, mid: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var top := float(pit[5]) - L.MIST_DROP
+	var x := float(pit[1]) + 1.0
+	while x < float(pit[3]):
+		var z := float(pit[2]) + 1.0
+		while z < float(pit[4]):
+			for o: Vector2 in [Vector2.ZERO, Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				if _builder.terrain_height_at(x + o.x, z + o.y) < top:
+					out.append(Vector2(x, z) - mid)
+					break
+			z += 2.0
+		x += 2.0
+	return out
 
 
 # =====================================================================

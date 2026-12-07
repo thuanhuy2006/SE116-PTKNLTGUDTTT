@@ -86,7 +86,17 @@ func scatter(builder, extra_obstacles: Array = []) -> Array:
 	_scatter_slate_boulders()
 	_scatter_forest_flora()
 	_scatter_waterside_and_lake_flora()
+	# Lọc sau khi rải xong (không đổi chuỗi ngẫu nhiên → cảnh quan chỗ khác giữ nguyên)
+	items = items.filter(func(it: Array) -> bool: return not _in_mist_pit((it[1] as Transform3D).origin))
 	return items
+
+
+## Nằm dưới hố lấp sương (`L.MIST_PITS`)
+func _in_mist_pit(p: Vector3) -> bool:
+	for pit: Array in L.MIST_PITS:
+		if p.x > pit[1] and p.x < pit[3] and p.z > pit[2] and p.z < pit[4] and p.y < float(pit[5]) - 1.0:
+			return true
+	return false
 
 
 func _is_near_cave_portal(x: float, z: float, radius: float = 7.5) -> bool:

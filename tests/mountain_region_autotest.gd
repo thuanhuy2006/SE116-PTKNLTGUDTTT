@@ -527,8 +527,24 @@ func _run() -> void:
 		foxy.global_position = Vector3(-35.0, 7.2, 100.0)
 		await frames(30)
 		check(foxy.global_position.distance_to(Vector3(-35.0, 7.0, 100.0)) < 1.5, "Walkable floor of the lower gorge does not teleport Foxy (pos=%s)" % str(foxy.global_position))
+		# Trong khung hai hố sương, mọi chỗ đi được quanh đó (tầng 29 / 31 m, cầu, thềm) nằm trên vùng rơi
+		for stand: Vector3 in [Vector3(1.0, 29.1, -8.0), Vector3(12.5, 29.4, -5.0), Vector3(22.0, 29.6, -1.0), Vector3(28.0, 31.1, 5.0), Vector3(50.0, 31.1, -5.0), Vector3(59.0, 31.1, -6.0), Vector3(77.5, 31.1, -5.0)]:
+			foxy.velocity = Vector3.ZERO
+			foxy.global_position = stand
+			await frames(30)
+			check(Vector2(foxy.global_position.x - stand.x, foxy.global_position.z - stand.z).length() < 1.0 and absf(foxy.global_position.y - stand.y) < 1.5,
+				"Standing near the mist pits at %s is safe (pos=%s)" % [str(stand), str(foxy.global_position)])
 		# Rơi xuống đáy khe núi cạn: về checkpoint gần nhất, không mất máu (kể cả máu rơi cao)
-		for drop: Vector3 in [Vector3(68.0, 31.5, 4.0), Vector3(12.0, 29.5, -14.0)]:
+		# (rơi khỏi miệng hố một đoạn ngắn là về, kể cả ở góc xa của hố – không rơi tới đáy y 17)
+		var cp_mid: Node3D = cps.get_node("Checkpoint_MidMountain")
+		# Các mục trước đã đi qua nhiều checkpoint → đặt lại: mới chạm mỗi trạm Lưng Núi
+		for cp_n in root.get_tree().get_nodes_in_group("checkpoint"):
+			cp_n.set("activated", cp_n == cp_mid)
+		# Trạm này nằm cạnh bãi quái Arena02: cho quái đứng im, chỉ đo máu mất do rơi
+		arenas.process_mode = Node.PROCESS_MODE_DISABLED
+		health.set("hp", 100)
+		for drop: Vector3 in [Vector3(68.0, 31.5, 4.0), Vector3(12.0, 29.5, -14.0), Vector3(20.0, 29.5, -40.0), Vector3(8.0, 29.5, 8.0), Vector3(60.0, 31.5, -30.0), Vector3(60.0, 31.5, 16.0)]:
+			var low_y := drop.y
 			foxy.velocity = Vector3.ZERO
 			foxy.global_position = drop
 			var near_cp := INF
@@ -536,10 +552,12 @@ func _run() -> void:
 			for _f in 120:
 				await physics_frame
 				min_hp = mini(min_hp, int(health.get("hp")))
-			for cp_n in root.get_tree().get_nodes_in_group("checkpoint"):
-				near_cp = minf(near_cp, foxy.global_position.distance_to(cp_n.call("get_respawn_position")))
+				low_y = minf(low_y, foxy.global_position.y)
+			near_cp = foxy.global_position.distance_to(cp_mid.call("get_respawn_position"))
+			check(low_y > drop.y - 4.0, "Mist pit at %s catches Foxy after a short fall (fell %.1f m)" % [str(drop), drop.y - low_y])
 			check(near_cp < 1.5 and foxy.is_on_floor() and min_hp == 100,
 				"Falling into the dry gorge at %s returns Foxy to a checkpoint without HP loss (pos=%s, hp=%d)" % [str(drop), str(foxy.global_position), min_hp])
+		arenas.process_mode = Node.PROCESS_MODE_INHERIT
 
 	print("\n=== TỔNG KẾT MOUNTAIN REGION: %d PASS / %d FAIL ===" % [passes, failures.size()])
 	var had_failures := not failures.is_empty()

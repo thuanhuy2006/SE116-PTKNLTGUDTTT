@@ -224,6 +224,16 @@ const GORGES := [
 	["Gorge_SE_Secret02", 15.0, 8, [[66.0, -24.0], [68.0, -5.0], [70.0, 14.0]]],
 ]
 
+## Hố lấp sương hai bên Xưởng Đá Bàn Lề (Tầng 3) – đáy không có lối lên: [tên, x0, z0, x1, z1, y miệng hố]. Khung phủ
+## cả hố, lấn vào vách; trong khung, chỗ đi được luôn cao ≥ miệng hố. Cây / trang trí dưới hố bị bỏ, biển sương
+## (`GorgeMist`) thấp hơn miệng hố `MIST_DROP`, vùng rơi về checkpoint thấp hơn miệng hố `MIST_FALL`.
+const MIST_PITS := [
+	["MistPit_MidPlateau", -3.0, -60.0, 31.0, 19.0, 29.0],
+	["MistPit_Secret02", 44.0, -42.0, 81.0, 23.0, 31.0],
+]
+const MIST_DROP := 2.0
+const MIST_FALL := 2.5
+
 ## Đường đi phẳng ngoài trời & thềm trước cửa hang
 const PATHS := [
 	["Path_Hub_Base", 1, 5.5, [[0, 160], [0, 148], [-6, 138]], "trail"],

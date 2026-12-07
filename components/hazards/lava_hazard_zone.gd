@@ -13,6 +13,8 @@ extends Area3D
 @export var prefer_last_safe_pos: bool = false
 @export var return_to_nearest_checkpoint: bool = false
 @export var max_checkpoint_dist: float = 80.0
+## Chỉ xét checkpoint người chơi đã chạm (không đưa vượt lên checkpoint phía trước); chưa chạm cái nào thì xét hết
+@export var reached_checkpoints_only: bool = false
 
 var _cd: float = 0.0
 var _last_safe_pos: Vector3 = Vector3.ZERO
@@ -74,7 +76,12 @@ func trigger_burn(body: Node3D) -> void:
 func _find_nearest_checkpoint_pos(from_pos: Vector3) -> Variant:
 	var best_cp: Node3D = null
 	var best_dist := max_checkpoint_dist if max_checkpoint_dist > 0.0 else INF
-	for n in get_tree().get_nodes_in_group("checkpoint"):
+	var cps := get_tree().get_nodes_in_group("checkpoint")
+	if reached_checkpoints_only:
+		var reached := cps.filter(func(c: Node) -> bool: return bool(c.get("activated")))
+		if not reached.is_empty():
+			cps = reached
+	for n in cps:
 		var cp := n as Node3D
 		if cp == null or not is_instance_valid(cp):
 			continue
