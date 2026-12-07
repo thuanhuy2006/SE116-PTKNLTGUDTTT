@@ -381,7 +381,7 @@ func _build_hazards() -> void:
 		_add(river_hz, r_cs)
 
 	# Đáy khe núi cạn không có lối lên: lấp sương, vừa rơi khỏi miệng hố `MIST_FALL` m → về checkpoint gần nhất
-	# đã chạm, không mất máu. Khe LowerTopple bỏ qua: đáy khe nối bằng phẳng ra Chân Núi, người chơi đi bộ vào / ra được
+	# đã chạm, không mất máu
 	var gorge_hz := Area3D.new()
 	gorge_hz.name = "GorgeReturnZone"
 	gorge_hz.set_script(S_LAVA_HAZARD)
@@ -397,7 +397,7 @@ func _build_hazards() -> void:
 		var p_size := Vector2(float(pit[3]) - float(pit[1]), float(pit[4]) - float(pit[2]))
 		var p_mid := Vector2(float(pit[1]) + float(pit[3]), float(pit[2]) + float(pit[4])) * 0.5
 		var p_top := float(pit[5]) - L.MIST_FALL
-		var p_bottom: float = _builder._y(8) - 3.0
+		var p_bottom := float(pit[6]) - 3.0
 		var p_cs := CollisionShape3D.new()
 		p_cs.name = "Col_%s" % pit[0]
 		p_cs.position = Vector3(p_mid.x, (p_top + p_bottom) * 0.5, p_mid.y)

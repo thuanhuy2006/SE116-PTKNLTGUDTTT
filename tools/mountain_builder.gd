@@ -227,6 +227,7 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_build_mountain_relief()
 	_apply_rock_undulation()
 	_cut_south_cliffs()
+	_shape_mist_pits()
 
 	# 8. Thống kê tỷ lệ 10% Đồng bằng / 50% Núi vừa / 40% Núi cao
 	_log_terrain_area_ratios()
@@ -1208,6 +1209,43 @@ func _walkable_cells() -> Dictionary:
 				out[nk] = out[k]
 				queue.append(nk)
 	return out
+
+
+## Hố lấp sương (`L.MIST_PITS`): đắp sống đá ngăn khe với khu bên dưới (`L.PIT_RIDGES`) rồi khoét đáy hố xuống sâu hơn
+## lớp sương. Chạy sau `_fy_uncut` → đồ trang trí chỗ khác không đổi.
+func _shape_mist_pits() -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 77
+	noise.frequency = 0.16
+	for j in _fd:
+		for i in _fw:
+			var d := pit_ridge_distance(_fx(i), _fz(j))
+			if d.x > 5.0:
+				continue
+			var n := noise.get_noise_2d(_fx(i), _fz(j))
+			var y := d.y + n * 1.4 - maxf(d.x - 0.9 - n * 0.8, 0.0) * 4.0
+			var k := j * _fw + i
+			if y > _fy[k]:
+				_fy[k] = y
+				_fk[k] = K_TREE
+	for pit: Array in L.MIST_PITS:
+		var top := float(pit[5]) - L.MIST_DROP
+		for j in range(ceili((pit[2] - L.OZ) / L.FS), floori((pit[4] - L.OZ) / L.FS) + 1):
+			for i in range(ceili((pit[1] - L.OX) / L.FS), floori((pit[3] - L.OX) / L.FS) + 1):
+				var k := j * _fw + i
+				if _fy[k] < top:
+					_fy[k] = minf(_fy[k], pit[6])
+
+
+## (khoảng cách tới sống đá ngăn hố gần nhất, y đỉnh của nó)
+func pit_ridge_distance(x: float, z: float) -> Vector2:
+	var best := Vector2(INF, 0.0)
+	for r: Array in L.PIT_RIDGES:
+		var p := Vector2(x, z)
+		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(r[0], r[1]), Vector2(r[2], r[3])))
+		if d < best.x:
+			best = Vector2(d, r[4])
+	return best
 
 
 ## Ô (hoặc ô sát cạnh) thuộc vách nam đã cắt thấp
@@ -2469,7 +2507,9 @@ func _build_decor() -> void:
 	var items: Array = DECOR_BUILDER.new().scatter(self, placed)
 	_cached_terrain_data = cut_data
 	_fy = cut_fy
-	items = items.filter(func(it: Array) -> bool: return not is_south_cut((it[1] as Transform3D).origin.x, (it[1] as Transform3D).origin.z))
+	items = items.filter(func(it: Array) -> bool:
+		var o := (it[1] as Transform3D).origin
+		return not is_south_cut(o.x, o.z) and pit_ridge_distance(o.x, o.z).x > 4.5)
 	var decor_root := Node3D.new()
 	decor_root.name = "Decor"
 	var solid_root := Node3D.new()

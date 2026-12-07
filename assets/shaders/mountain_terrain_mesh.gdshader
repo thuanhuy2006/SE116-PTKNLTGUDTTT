@@ -129,7 +129,8 @@ void fragment() {
 	vec3 col;
 	float crack = 0.0;
 	float n3 = texture(mask_noise, wpos.xz * 0.09 + vec2(0.63, 0.21)).r;
-	if (fn.y > 0.6) {
+	// Dốc hơn ~50° (không đứng được – floor_max_angle) tô đá, thoải hơn tô mặt đất
+	if (fn.y > 0.64) {
 		vec4 gres = ground(wpos.xz, wpos.y, splat);
 		col = gres.rgb;
 		crack = gres.a;

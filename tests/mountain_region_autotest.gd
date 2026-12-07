@@ -522,11 +522,11 @@ func _run() -> void:
 		var gorge_hz := scene.get_node_or_null("Gameplay/Hazards/GorgeReturnZone")
 		check(int(river_hz.get("damage_amount")) == 0 and gorge_hz != null and int(gorge_hz.get("damage_amount")) == 0,
 			"SongNuiXanh water and GorgeReturnZone deal no damage")
-		# Đáy khe cột đổ Tầng 1 đi bộ ra vào được từ Chân Núi → không bị dịch chuyển
+		# Chân Núi ngay phía nam sống đá ngăn hố cột đổ: đứng đó không bị dịch chuyển
 		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(-35.0, 7.2, 100.0)
+		foxy.global_position = Vector3(-35.0, 7.2, 104.0)
 		await frames(30)
-		check(foxy.global_position.distance_to(Vector3(-35.0, 7.0, 100.0)) < 1.5, "Walkable floor of the lower gorge does not teleport Foxy (pos=%s)" % str(foxy.global_position))
+		check(foxy.global_position.distance_to(Vector3(-35.0, 7.0, 104.0)) < 1.5, "Base ground South of the pit ridge does not teleport Foxy (pos=%s)" % str(foxy.global_position))
 		# Trong khung hai hố sương, mọi chỗ đi được quanh đó (tầng 29 / 31 m, cầu, thềm) nằm trên vùng rơi
 		for stand: Vector3 in [Vector3(1.0, 29.1, -8.0), Vector3(12.5, 29.4, -5.0), Vector3(22.0, 29.6, -1.0), Vector3(28.0, 31.1, 5.0), Vector3(50.0, 31.1, -5.0), Vector3(59.0, 31.1, -6.0), Vector3(77.5, 31.1, -5.0)]:
 			foxy.velocity = Vector3.ZERO
@@ -543,7 +543,8 @@ func _run() -> void:
 		# Trạm này nằm cạnh bãi quái Arena02: cho quái đứng im, chỉ đo máu mất do rơi
 		arenas.process_mode = Node.PROCESS_MODE_DISABLED
 		health.set("hp", 100)
-		for drop: Vector3 in [Vector3(68.0, 31.5, 4.0), Vector3(12.0, 29.5, -14.0), Vector3(20.0, 29.5, -40.0), Vector3(8.0, 29.5, 8.0), Vector3(60.0, 31.5, -30.0), Vector3(60.0, 31.5, 16.0)]:
+		for drop: Vector3 in [Vector3(68.0, 31.5, 4.0), Vector3(12.0, 29.5, -14.0), Vector3(20.0, 29.5, -40.0), Vector3(8.0, 29.5, 8.0), Vector3(60.0, 31.5, -30.0), Vector3(60.0, 31.5, 16.0),
+				Vector3(-33.0, 13.5, 89.0), Vector3(-62.0, 13.5, 66.0), Vector3(-24.0, 13.5, 66.0), Vector3(-44.0, 13.5, 93.5)]:
 			var low_y := drop.y
 			foxy.velocity = Vector3.ZERO
 			foxy.global_position = drop
@@ -560,8 +561,8 @@ func _run() -> void:
 		# Vách nam đã cắt thấp (SOUTH_CUTS): camera ở trên mặt đất ≥ 2 m, không gì che Foxy, và gờ đá có tường chặn (không nhảy ra sườn núi)
 		var terr: Node3D = scene.get_node("Terrain")
 		for stand: Vector3 in [Vector3(-12.0, 29.1, 5.0), Vector3(-30.0, 29.4, 10.5), Vector3(-1.0, 29.1, 2.0), Vector3(31.0, 31.3, 8.0), Vector3(43.0, 31.9, 13.0), Vector3(50.0, 31.2, 8.0), Vector3(84.0, 31.2, 9.0),
-				# Các tầng khác (y = 0: lấy theo mặt đất): Thiên Thạch, cuối khe cột đổ, Chân Núi, sân Mỏ 1, sân Vách Giữa, bờ đông sông dung nham, dốc Mỏ Dung Nham, Tiền Sảnh
-				Vector3(13.0, 0.0, -103.0), Vector3(-60.0, 0.0, 72.0), Vector3(-32.0, 0.0, 121.0), Vector3(29.0, 0.0, 62.0), Vector3(18.0, 0.0, 62.0),
+				# Các tầng khác (y = 0: lấy theo mặt đất): Thiên Thạch, Chân Núi, sân Mỏ 1, sân Vách Giữa, bờ đông sông dung nham, dốc Mỏ Dung Nham, Tiền Sảnh
+				Vector3(13.0, 0.0, -103.0), Vector3(-32.0, 0.0, 121.0), Vector3(29.0, 0.0, 62.0), Vector3(18.0, 0.0, 62.0),
 				Vector3(79.0, 0.0, -70.0), Vector3(44.0, 0.0, -106.0), Vector3(-10.0, 0.0, -112.0), Vector3(-6.0, 0.0, -140.0)]:
 			if stand.y == 0.0:
 				stand.y = float(terr.call("height_at", stand.x, stand.z)) + 0.15
@@ -580,6 +581,25 @@ func _run() -> void:
 			foxy.global_position += Vector3(0.0, 3.0, 0.0)
 			var hit := foxy.move_and_collide(Vector3(0.0, 0.0, 12.0), true)
 			check(hit != null and str((hit.get_collider() as Node).name) in ["SouthCutBoundary", "TerrainBody"], "South rim blocks jumping onto the mountain side at %s (hit %s)" % [str(stand), str((hit.get_collider() as Node).name) if hit else "-"])
+		# Khe cột đổ đã thành hố kín: từ Chân Núi nhảy lên phía Bắc bị sống đá chặn, không vào hố được
+		for wx: float in [-46.0, -42.0, -38.0, -34.0, -31.5]:
+			foxy.velocity = Vector3.ZERO
+			foxy.global_position = Vector3(wx, float(terr.call("height_at", wx, 104.0)) + 3.4, 104.0)
+			var ridge_hit := foxy.move_and_collide(Vector3(0.0, 0.0, -8.0), true)
+			check(ridge_hit != null, "Rock ridge separates the topple pit from the base at x=%.1f" % wx)
+		# Rơi cao mất máu, kể cả khi lướt trên không giữa chừng (lướt từng xóa độ cao đã rơi)
+		for with_dash: bool in [false, true]:
+			foxy.velocity = Vector3.ZERO
+			health.set("hp", 100)
+			health.set("_invuln", 0.0)
+			foxy.global_position = Vector3(-16.0, 23.2, 88.0)
+			for f_i in 120:
+				if with_dash and f_i == 20:
+					Input.action_press("dash")
+				elif f_i == 24:
+					Input.action_release("dash")
+				await physics_frame
+			check(int(health.get("hp")) == 85, "Falling 10 m costs 15 HP (air dash=%s, hp=%d)" % [str(with_dash), int(health.get("hp"))])
 		arenas.process_mode = Node.PROCESS_MODE_INHERIT
 
 	print("\n=== TỔNG KẾT MOUNTAIN REGION: %d PASS / %d FAIL ===" % [passes, failures.size()])

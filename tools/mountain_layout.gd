@@ -224,12 +224,18 @@ const GORGES := [
 	["Gorge_SE_Secret02", 15.0, 8, [[66.0, -24.0], [68.0, -5.0], [70.0, 14.0]]],
 ]
 
-## Hố lấp sương hai bên Xưởng Đá Bàn Lề (Tầng 3) – đáy không có lối lên: [tên, x0, z0, x1, z1, y miệng hố]. Khung phủ
+## Hố lấp sương (hai bên Xưởng Đá Bàn Lề ở Tầng 3, khe cột đổ ở Tầng 1) – đáy không có lối lên:
+## [tên, x0, z0, x1, z1, y miệng hố, y đáy – chỗ thấp hơn mặt sương bị khoét xuống tới đây]. Khung phủ
 ## cả hố, lấn vào vách; trong khung, chỗ đi được luôn cao ≥ miệng hố. Cây / trang trí dưới hố bị bỏ, biển sương
 ## (`GorgeMist`) thấp hơn miệng hố `MIST_DROP`, vùng rơi về checkpoint thấp hơn miệng hố `MIST_FALL`.
 const MIST_PITS := [
-	["MistPit_MidPlateau", -3.0, -60.0, 31.0, 19.0, 29.0],
-	["MistPit_Secret02", 44.0, -42.0, 81.0, 23.0, 31.0],
+	["MistPit_MidPlateau", -3.0, -60.0, 31.0, 19.0, 29.0, 17.0],
+	["MistPit_Secret02", 44.0, -42.0, 81.0, 23.0, 31.0, 17.0],
+	["MistPit_LowerTopple", -74.0, 55.0, -19.0, 97.0, 13.0, 3.0],
+]
+## Sống đá đắp ngang miệng khe để khe thành hố kín: [x0, z0, x1, z1, y đỉnh] – đỉnh cao hơn tầm nhảy từ cả hai phía
+const PIT_RIDGES := [
+	[-51.0, 98.0, -30.5, 98.0, 18.0],     # cổ khe cột đổ, ngăn với Chân Núi
 ]
 const MIST_DROP := 2.0
 const MIST_FALL := 2.5
@@ -239,10 +245,9 @@ const MIST_FALL := 2.5
 const SOUTH_CUTS := [
 	# Tầng 3: Cao Nguyên Giữa, Xưởng Đá Bàn Lề, hai bờ sông dung nham
 	[-34.0, -12.0, 110.0, 16.5, 28.0, 34.0],
-	# Tầng 0–1: sân Hầm Thợ Rèn (Secret01), khúc cua dốc Chân Núi, cuối khe cột đổ, thềm Hang Thác, sân cửa Mỏ 1
+	# Tầng 0–1: sân Hầm Thợ Rèn (Secret01), khúc cua dốc Chân Núi, thềm Hang Thác, sân cửa Mỏ 1
 	[26.0, 144.0, 42.0, 156.0, 4.5, 6.0],
 	[-44.0, 106.0, -14.0, 130.0, 5.0, 10.0],
-	[-70.0, 60.0, -60.0, 78.0, 6.0, 8.5],
 	[-56.0, 52.0, -34.0, 62.5, 12.5, 14.0],
 	[14.0, 52.0, 34.0, 66.0, 14.4, 15.6],
 	# Tầng 3: sân Hang Vách Giữa
