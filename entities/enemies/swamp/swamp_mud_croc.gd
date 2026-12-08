@@ -233,6 +233,7 @@ func _attack_update(delta: float) -> Vector3:
 func _launch_spit() -> void:
 	var from := global_position + Vector3(0, 1.0, 0) + forward() * 1.2
 	var to := _spit_target
+	Sfx.play_3d(&"enemy_spit", from, -1.0, 0.08, 0.82)
 	var glob := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.35
@@ -255,6 +256,7 @@ func _launch_spit() -> void:
 			ring.visible = false
 		if is_instance_valid(glob):
 			glob.queue_free()
+		Sfx.play_3d(&"water_splash", to, -1.5, 0.08, 0.85)
 		var p := _find_player()
 		if p and p.visible:
 			var d := p.global_position - to
@@ -290,6 +292,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 		var v := get_node_or_null(break_valve)
 		if v and v.has_method("break_lever"):
 			v.call("break_lever")
+			Sfx.play_3d(&"armor_break", global_position, 0.5, 0.05, 0.85)
 			shake_camera(0.2)
 			get_tree().call_group("hud", "flash_message", "Cá sấu quật đuôi – van giữa bãi vỡ nát!", 2.0)
 
@@ -303,4 +306,5 @@ func _set_burrowed(on: bool, instant := false) -> void:
 		if instant:
 			body_pivot.position.y = -2.2
 		else:
+			Sfx.play_3d(&"water_splash", global_position, -2.0, 0.06, 0.80)
 			create_tween().tween_property(body_pivot, "position:y", -2.2, 0.9)

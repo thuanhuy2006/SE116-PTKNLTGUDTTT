@@ -188,6 +188,7 @@ func reflect_toward_boss() -> void:
 		return
 	reflected = true
 	_age = 0.0
+	Sfx.play_3d(&"fan_wind_wave", global_position, 0.5, 0.05, 1.25)
 	if _core_mat != null:
 		_core_mat.set_shader_parameter("inner_color", Color(0.95, 1.0, 1.0, 1.0))
 		_core_mat.set_shader_parameter("mid_color", BOSS_VFX.REFLECT_CYAN)
@@ -237,6 +238,7 @@ func _explode_in_place() -> void:
 	if _done:
 		return
 	_done = true
+	Sfx.play_3d(&"sword_storm_explode", global_position, 0.5, 0.06, 1.05)
 	if is_inside_tree() and get_parent() != null:
 		var ground_pos := Vector3(global_position.x, 0.0, global_position.z)
 		BOSS_VFX.spawn_slam_or_nova_impact(get_parent(), ground_pos, explosion_radius, true, false)
@@ -254,6 +256,7 @@ func _strike_boss() -> void:
 	if _done:
 		return
 	_done = true
+	Sfx.play_3d(&"hammer_slam", global_position, 1.0, 0.05, 1.10)
 	if is_inside_tree() and get_parent() != null:
 		BOSS_VFX.spawn_spark_burst(get_parent(), global_position, BOSS_VFX.REFLECT_CYAN, Color.WHITE, 14, 2.8, 3.4, 0.45)
 	hit_boss.emit(self)

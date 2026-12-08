@@ -16,12 +16,18 @@ const BGM_FOREST_NIGHT := "WAV_Faint Moonlight Glow_Loop.wav"
 const BGM_BY_SCENE: Dictionary = {
 	"res://ui/title/title_screen.tscn": "WAV_Project Time_Loop.wav",
 	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.wav",
+	"res://ui/options/options_screen.tscn": "WAV_Project Time_Loop.wav",
 	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.wav",
+	"res://levels/forest/forest_main.tscn": "WAV_A Moments Rest_Loop.wav",
 	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).wav",
-	"res://levels/desert/desert_region_v3.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
+	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
 	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness - 96kHz.wav",
 	"res://levels/swamp/swamp.tscn": "JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.wav",
 	"res://levels/swamp/swamp_boss.tscn": "Action 3 (Loop).wav",
+	"res://levels/mountain/mountain_region.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
+	"res://levels/mountain/mountain_caves.tscn": "WAV_Faint Moonlight Glow_Loop.wav",
+	"res://levels/mountain/mountain_boss.tscn": "Action 3 (Loop).wav",
+	"res://levels/endless/endless_arena.tscn": "Action 1 (Loop).wav",
 }
 const POOL_SIZE_2D := 14
 const POOL_SIZE_3D := 14
@@ -275,7 +281,7 @@ func _sync_scene_bgm() -> void:
 	if not BGM_BY_SCENE.has(_last_scene_path):
 		return
 	var filename := String(BGM_BY_SCENE[_last_scene_path])
-	if _last_scene_path == "res://levels/forest/forest.tscn":
+	if _last_scene_path in ["res://levels/forest/forest.tscn", "res://levels/forest/forest_main.tscn"]:
 		var dn := get_tree().root.get_node_or_null("DayNight")
 		if dn != null and bool(dn.get("is_night")):
 			filename = BGM_FOREST_NIGHT

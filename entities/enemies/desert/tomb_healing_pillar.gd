@@ -376,6 +376,7 @@ func _apply_wind_hit(hits: int) -> void:
 	if _wind_hits_left <= 0:
 		is_dispersed = true
 		collision_layer = 0
+		Sfx.play_3d(&"armor_break", global_position, 1.0, 0.05, 0.88)
 		if _hp_bar != null:
 			_hp_bar.visible = false
 		if _beam_pivot != null:
@@ -391,6 +392,7 @@ func _apply_wind_hit(hits: int) -> void:
 		return
 
 	var ratio := clampf(float(_wind_hits_left) / float(maxi(wind_hits_required, 1)), 0.0, 1.0)
+	Sfx.play_3d(&"hit_armor", global_position, 0.5, 0.08, 0.85)
 	_update_durability_bar()
 	if _shroud_mat != null:
 		_shroud_mat.set_shader_parameter("color_edge", BOSS_VFX.REFLECT_CYAN.lerp(BOSS_VFX.S1_SAND_GOLD, ratio))

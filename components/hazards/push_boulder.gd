@@ -25,11 +25,13 @@ func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 		return
 	var target := global_position + dir * step
 	if not _free(target):
+		Sfx.play_3d(&"hit_armor", global_position, -1.5, 0.06, 0.85)
 		var t0 := create_tween()
 		t0.tween_property(self, "position", position + dir * 0.15, 0.06)
 		t0.tween_property(self, "position", position, 0.08)
 		return
 	_moving = true
+	Sfx.play_3d(&"lever_gate", global_position, -1.0, 0.06, 0.88)
 	var t := create_tween()
 	t.tween_property(self, "global_position", target, 0.35).set_trans(Tween.TRANS_QUAD)
 	t.parallel().tween_property(get_node("Visual"), "rotation", get_node("Visual").rotation + Vector3(dir.z, 0, -dir.x) * PI, 0.35)

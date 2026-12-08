@@ -162,6 +162,7 @@ func _crash() -> void:
 	_crashed = true
 	velocity.x = 0.0
 	velocity.z = 0.0
+	Sfx.play_3d(&"armor_break", global_position, 0.5, 0.06, 0.90)
 	shake_camera(0.25)
 	_burst(Color(1.0, 0.35, 0.6), 12)
 	get_tree().call_group("hud", "flash_message", "Bọ sừng húc vào vách – choáng!", 1.4)
@@ -178,6 +179,7 @@ func damage_multiplier(_hit_dir: Vector3) -> float:
 
 
 func _spawn_larvae() -> void:
+	Sfx.play_3d(&"enemy_alert", global_position, 0.0, 0.05, 0.80)
 	get_tree().call_group("hud", "flash_message", "Bọ sừng thả bầy ấu trùng!", 1.4)
 	_burst(Color(1.0, 0.35, 0.6), 14)
 	var script: Script = load(LARVA_SCRIPT)

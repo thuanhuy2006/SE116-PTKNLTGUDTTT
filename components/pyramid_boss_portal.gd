@@ -92,6 +92,7 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	_done = true
 	_fade_started = true
+	Sfx.play(&"day_night_switch", -0.5, 0.04, 0.95)
 	reached.emit()
 
 	get_tree().call_group("hud", "flash_message", transition_message, 2.0)

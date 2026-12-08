@@ -170,6 +170,7 @@ func _attack_update(delta: float) -> Vector3:
 			if not _done and _state_time >= 0.25:
 				_done = true
 				shake_camera(0.12)
+				Sfx.play_3d(&"hammer_swing", global_position, -1.0, 0.08, 0.95)
 				_burst(Color(0.9, 0.75, 0.5), 10)
 				try_hit_player(sweep_radius)
 			if _state_time >= 0.6:
@@ -213,6 +214,7 @@ func _hide_spit_rings() -> void:
 
 func _spit_fan() -> void:
 	var mouth := global_position + Vector3.UP * 1.4 + forward() * 0.7
+	Sfx.play_3d(&"enemy_spit", mouth, -0.5, 0.08, 0.90)
 	var lands := _spit_landings()
 	for i in lands.size():
 		DesertAshAdder.VenomGlob.launch(self, mouth, lands[i], 0.85 + 0.05 * i, 5)
@@ -290,6 +292,7 @@ func _erupt() -> void:
 	if anim and anim.has_animation(&"Emerge"):
 		play_once(&"Emerge", 0.6)
 	_burst(Color(0.9, 0.75, 0.5), 16)
+	Sfx.play_3d(&"hammer_knockup_slam", global_position, 0.0, 0.06, 1.05)
 	shake_camera(0.22)
 	try_hit_player(erupt_radius, erupt_damage)
 

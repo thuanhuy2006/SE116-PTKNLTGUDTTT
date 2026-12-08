@@ -90,6 +90,7 @@ func activate() -> void:
 		return
 	is_on = true
 	_left = on_time
+	Sfx.play_3d(&"lever_gate", global_position, 0.0, 0.05, 1.10)
 	if on_time <= 0.0:
 		SaveManager.mark_cleared(self)
 		if style == Style.TARGET or weapon == &"Gun":
@@ -108,6 +109,7 @@ func activate() -> void:
 
 
 func _wrong() -> void:
+	Sfx.play_3d(&"hit_armor", global_position, -1.5, 0.05, 0.85)
 	var t := create_tween()
 	t.tween_property(_vis, "position:x", 0.07, 0.04)
 	t.tween_property(_vis, "position:x", -0.07, 0.04)

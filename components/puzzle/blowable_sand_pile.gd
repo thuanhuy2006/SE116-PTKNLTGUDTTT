@@ -219,6 +219,7 @@ func blow_away() -> void:
 		remove_from_group(&"tail_hittable")
 
 	_spawn_sand_burst()
+	Sfx.play_3d(&"fan_wind_wave", global_position, 0.0, 0.06, 0.95)
 
 	var vis := get_node_or_null("Visuals") as Node3D
 	if _anim_player != null and _anim_player.has_animation(&"blow_away"):

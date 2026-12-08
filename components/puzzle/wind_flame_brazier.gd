@@ -78,6 +78,7 @@ func ignite() -> void:
 	SaveManager.mark_cleared(self)
 	_relay_lockout = 0.25
 	_update_visual(false)
+	Sfx.play_3d(&"checkpoint", global_position, 0.0, 0.05, 1.15)
 	lit.emit(self)
 
 
@@ -105,6 +106,7 @@ func _is_fan_attack(source: Variant) -> bool:
 
 
 func _wrong_weapon() -> void:
+	Sfx.play_3d(&"hit_armor", global_position, -1.5, 0.05, 0.85)
 	_shake()
 	if _hint_cd <= 0.0 and is_inside_tree():
 		_hint_cd = 2.0
