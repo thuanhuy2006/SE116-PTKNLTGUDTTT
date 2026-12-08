@@ -66,7 +66,7 @@ func _build(dir: Vector3, reach: PackedFloat32Array, half: float, full: float, n
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_mat, "shader_parameter/jet_time", total, total)
 	tw.tween_property(glow, "position", ends[ends.size() / 2] * 0.6, LIFE * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(gm, "shader_parameter/strength", 0.6, 0.12)
+	tw.tween_property(gm, "shader_parameter/strength", 1.2, 0.12)
 	tw.tween_property(gm, "shader_parameter/strength", 0.0, total - STREAM).set_delay(STREAM)
 	tw.chain().tween_callback(queue_free)
 

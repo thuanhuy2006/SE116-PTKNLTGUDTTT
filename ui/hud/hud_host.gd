@@ -63,8 +63,13 @@ func bind() -> void:
 	if health != null and health.has_signal("changed"):
 		health.connect("changed", hud.set_player_health)
 
-	DayNight.time_changed.connect(func(is_night: bool) -> void: hud.set_day_phase(not is_night))
-	hud.set_day_phase(not DayNight.is_night, false)
+	# Map có giờ cố định (MountainMood, group "fixed_time") thì la bàn theo map, không theo DayNight
+	var fixed_time := get_tree().get_first_node_in_group(&"fixed_time")
+	if fixed_time != null and fixed_time.has_method(&"is_night"):
+		hud.set_day_phase(not bool(fixed_time.call(&"is_night")), false)
+	else:
+		DayNight.time_changed.connect(func(is_night: bool) -> void: hud.set_day_phase(not is_night))
+		hud.set_day_phase(not DayNight.is_night, false)
 
 	var holder := player.get_node_or_null("VisualRoot/RightHandAttachment/WeaponHolder")
 	if holder != null and holder.has_signal("weapon_changed"):

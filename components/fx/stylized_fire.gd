@@ -32,6 +32,11 @@ const GLOW_SHADER := preload("res://assets/shaders/fire_glow.gdshader")
 	set(v):
 		glow_radius = v
 		_rebuild()
+## Dời tâm ánh lửa khỏi ngọn lửa (m) – vật có 2 ngọn lửa chỉ cần một vầng sáng ở giữa
+@export var glow_offset := Vector3.ZERO:
+	set(v):
+		glow_offset = v
+		_rebuild()
 
 var _mat: ShaderMaterial
 var _lean_tw: Tween
@@ -157,7 +162,7 @@ static func setup_ember_look(p: CPUParticles3D, size_min: float, size_max: float
 func _make_glow() -> MeshInstance3D:
 	var mi := make_glow(glow_radius)
 	(mi.material_override as ShaderMaterial).set_shader_parameter("phase", _mat.get_shader_parameter("phase"))
-	mi.position.y = height * 0.35
+	mi.position = glow_offset + Vector3(0.0, height * 0.35, 0.0)
 	return mi
 
 

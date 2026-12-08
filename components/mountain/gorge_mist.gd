@@ -32,9 +32,25 @@ extends Node3D
 		color = v
 		_rebuild()
 
+## Nhân vào `color` theo giờ của map (MountainMood) – không lưu vào scene
+var _tint := Color.WHITE
+
+
+func _enter_tree() -> void:
+	add_to_group(&"gorge_mist")
+
 
 func _ready() -> void:
+	var mood := get_tree().get_first_node_in_group(&"fixed_time")
+	if mood != null and mood.has_method(&"mist_tint"):
+		_tint = mood.call(&"mist_tint")
 	_rebuild()
+
+
+func set_tint(c: Color) -> void:
+	if c != _tint:
+		_tint = c
+		_rebuild()
 
 
 func _rebuild() -> void:
@@ -51,7 +67,7 @@ func _rebuild() -> void:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/swamp_mist.gdshader")
 		# lớp dưới hơi sẫm hơn → nhìn ra chiều sâu
-		m.set_shader_parameter("color", color.darkened(0.55 * k))
+		m.set_shader_parameter("color", (color * _tint).darkened(0.55 * k))
 		m.set_shader_parameter("density", lerpf(top_density, 1.0, k))
 		m.set_shader_parameter("fill", pow(k, 6.0))
 		m.set_shader_parameter("edge_fade", 0.0)

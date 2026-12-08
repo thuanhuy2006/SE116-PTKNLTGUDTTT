@@ -23,7 +23,7 @@ const V_BLOSSOM_LITE := preload("res://assets/models/jungle/tree_variants/blosso
 
 const S_SLATE_BOULDER := "res://entities/objects/mountain/mountain_slate_boulder.tscn"
 const S_BASALT_CLUSTER := "res://entities/objects/mountain/basalt_column_cluster.tscn"
-const S_BRAZIER := "res://entities/objects/desert/desert_brazier.tscn"
+const S_BRAZIER := "res://entities/objects/mountain/mountain_fire_brazier.tscn"
 const S_BARREL_STACK := "res://entities/objects/desert/desert_barrel_stack.tscn"
 const S_CART_SUPPLIES := "res://entities/objects/desert/desert_cart_supplies.tscn"
 const S_RUINED_CRATES := "res://entities/objects/desert/desert_ruined_crates.tscn"

@@ -75,6 +75,7 @@ func _init_materials() -> void:
 	var mat_seam := _solid_mat("CrackSeam", Color(0.14, 0.12, 0.13), 0.95)
 
 	var mat_ember := _solid_mat("EmberGlow", Color(1.0, 0.50, 0.12), 0.40, 0.0, Color(1.0, 0.45, 0.08), 1.8)
+	var mat_coal_glow := _solid_mat("BrazierCoalGlow", Color(0.85, 0.22, 0.04), 0.80, 0.0, Color(1.0, 0.24, 0.03), 0.9)
 	var mat_magma := _solid_mat("MagmaCore", Color(1.0, 0.62, 0.12), 0.25, 0.0, Color(1.0, 0.42, 0.06), 2.8)
 	var mat_heat_rim := _solid_mat("BasaltHeatRim", Color(0.90, 0.34, 0.08), 0.55, 0.0, Color(1.0, 0.32, 0.05), 1.1)
 	var mat_rune := _solid_mat("RuneCyan", Color(0.32, 0.86, 0.98), 0.35, 0.0, Color(0.24, 0.84, 1.0), 1.6)
@@ -158,6 +159,7 @@ func _init_materials() -> void:
 		"ForgeGateIron": mat_iron,
 		"BellBronze": mat_bronze,
 		"AshEmber": mat_ember,
+		"BrazierCoalGlow": mat_coal_glow,
 	}
 
 
@@ -329,6 +331,7 @@ func _run() -> void:
 		"cave_wooden_walkway": _bake_cave_wooden_walkway,
 		"cave_minecart_set": _bake_cave_minecart_set,
 		"cave_rune_brazier_pillar": _bake_cave_rune_brazier_pillar,
+		"mountain_fire_brazier": _bake_mountain_fire_brazier,
 		"cave_stone_dais": _bake_cave_stone_dais,
 		"mountain_minecart_puzzle": _bake_mountain_minecart_puzzle,
 		"mountain_forge_lift": _bake_mountain_forge_lift,
@@ -842,6 +845,31 @@ func _bake_cave_rune_brazier_pillar() -> void:
 	root.add_child(light)
 	light.owner = root
 	_save_scene(root, "cave_rune_brazier_pillar")
+
+
+## Ngọn lửa StylizedFire (gốc = mặt than). `glow`: bán kính ánh lửa hắt – thay đèn thật (giới hạn 8 đèn / mesh).
+func _add_fire(root: Node3D, node_name: String, pos: Vector3, radius: float, height: float, glow: float, tongues := 7, embers := 10) -> void:
+	var f := StylizedFire.new()
+	f.name = node_name
+	f.position = pos
+	f.radius = radius
+	f.height = height
+	f.glow_radius = glow
+	f.tongues = tongues
+	f.embers = embers
+	root.add_child(f)
+	f.owner = root
+
+
+## Chậu lửa trang trí của map Núi (thay desert_brazier – chậu đó đậy nắp, lửa tắt sẵn để bật theo câu đố).
+func _bake_mountain_fire_brazier() -> void:
+	var m := _load_glb_meshes("mountain_fire_brazier")
+	var root := StaticBody3D.new()
+	root.name = "MountainFireBrazier"
+	_add_mesh(root, "FireBrazier", m["FireBrazier"], root)
+	_add_fire(root, "Fire", Vector3(0.0, 1.5, 0.0), 0.5, 1.35, 4.6)
+	_add_cyl_col(root, "Col", Vector3(0.0, 0.8, 0.0), 0.78, 1.6, root)
+	_save_scene(root, "mountain_fire_brazier")
 
 
 func _bake_cave_stone_dais() -> void:

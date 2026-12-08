@@ -40,6 +40,8 @@ const K_LAVA := 4
 const K_VOID := 255
 
 ## Hướng đèn mặt trời (trục z = hướng về phía mặt trời)
+## Giờ của map lúc dựng: DAY / NIGHT
+const TIME_OF_DAY := MountainMood.TimeOfDay.NIGHT
 const SUN_BASIS := Basis(
 	Vector3(0.81915206, 0, 0.57357645),
 	Vector3(0.4698463, 0.57357645, -0.6710101),
@@ -2140,8 +2142,6 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.transform = Transform3D(SUN_BASIS, Vector3(0, 190, 0))
-	sun.light_color = Color(1.0, 0.96, 0.88)
-	sun.light_energy = 1.15
 	sun.shadow_enabled = true
 	# Camera top-down: chỗ xa nhất trong khung hình cách ~70 m. Để xa hơn là vẽ bóng cả những tầng không lên hình.
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -2149,11 +2149,6 @@ func _build_environment() -> void:
 	_add(env_root, sun)
 
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.26, 0.54, 0.86)
-	sky_mat.sky_horizon_color = Color(0.74, 0.86, 0.96)
-	sky_mat.ground_horizon_color = Color(0.56, 0.64, 0.56)
-	sky_mat.ground_bottom_color = Color(0.28, 0.34, 0.28)
-
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 
@@ -2161,21 +2156,21 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.60
-	env.ambient_light_energy = 0.88
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.02
 	env.glow_enabled = true
-	env.glow_hdr_threshold = 1.05
-	env.glow_intensity = 0.50
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.72, 0.82, 0.92)
-	env.fog_density = 0.0005
 
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	we.environment = env
 	_add(env_root, we)
+
+	# Màu / độ sáng ngày – đêm nằm trong MountainMood (đổi `time_of_day` ở Inspector là cả map đổi)
+	var mood := MountainMood.new()
+	mood.name = "Mood"
+	mood.time_of_day = TIME_OF_DAY
+	_add(env_root, mood)
+	MountainMood.apply_to(sun, we, TIME_OF_DAY)
 
 
 func _build_terrain() -> void:
