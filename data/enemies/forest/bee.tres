@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_16jax")
 display_name = "Ong rừng"
+max_hp = 70.0
 move_speed = 4.0
 windup_time = 0.81
 recover_time = 1.8

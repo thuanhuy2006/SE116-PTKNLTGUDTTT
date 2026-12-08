@@ -20,6 +20,7 @@ var _mark: MeshInstance3D
 
 
 func _init() -> void:
+	role = Role.GUARD
 	display_name = "Bọ Nhảy Thủy Tinh"
 	model_path = "res://assets/models/enemies/desert/glass_hopper/glass_hopper.glb"
 	size_class = SizeClass.MEDIUM

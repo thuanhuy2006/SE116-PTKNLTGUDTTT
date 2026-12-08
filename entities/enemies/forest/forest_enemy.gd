@@ -29,6 +29,8 @@ enum SizeClass { SMALL, MEDIUM, LARGE, ELITE }
 
 const MAX_ATTACKERS := 2
 const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
+const SUPPORT_FX := preload("res://entities/enemies/support_fx.gd")
+const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 
 @export_group("Thông số")
 @export var display_name := "Quái"
@@ -64,6 +66,52 @@ const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 ## Tối ưu: Foxy ở xa hơn bấy nhiêu mét và quái đang đứng / tuần tra thì quái "ngủ" (bỏ qua vật lý, AI).
 ## 0 = không bao giờ ngủ
 @export var sleep_distance := 34.0
+
+@export_group("Phản ứng vũ khí")
+## Nhận phản ứng theo vũ khí (12/2026, `weapon_react`): Quạt đẩy / lốc nhấc bổng, Búa hất tung / choáng,
+## bị đẩy đập vào vách / quái khác thì choáng. Tắt cho boss / quái có cơ chế riêng (Ếch trên chỗ nấp) → giữ đẩy lùi cũ.
+@export var weapon_reactions := true
+## Bị đẩy đập vào vách / cây / quái khác: mất chừng này máu + choáng `wall_slam_stun` s
+@export var wall_slam_damage := 30.0
+@export var wall_slam_stun := 1.2
+## Rơi xuống đất sau khi bị hất tung / thả khỏi lốc: choáng chừng này giây (quái vừa +0,2 s)
+@export var land_stun := 1.0
+## Bị BÚA hất tung thì choáng khi rơi chỉ bằng chừng này lần `land_stun` (12/2026: Búa đã mạnh – 0,7 s)
+@export var hammer_land_mult := 0.7
+## Đẩy lùi chung khi trúng đòn nặng theo vũ khí Foxy đang cầm (× `knockback_strength`): Kiếm chỉ khựng, Súng thường
+## không đẩy (Quạt / Búa / đạn cường hóa đẩy bằng `weapon_react`)
+const HIT_KNOCK_BY_WEAPON := {&"Sword": 0.3, &"Gun": 0.0}
+
+@export_group("Vai trò (hành vi)")
+## Bộ hành vi khi đuổi đánh (12/2026) – `_do_chase` chọn theo đây:
+##   DEFAULT  – kiểu cũ: đuổi tới tầm rồi báo đòn (giới hạn 2 quái đánh cùng lúc, còn lại đứng vây)
+##   PACK     – VÂY BẦY: bao vòng quanh Foxy (`pack_ring` m ngoài tầm đánh), TỪNG CON lần lượt lao vào rồi lùi về vòng
+##   SKIRMISH – ĐÁNH RỒI CHẠY: cắn xong nhảy lùi `skirmish_retreat` s, vòng sang bên rồi vào lại
+##   RANGED   – TẦM XA: giữ khoảng cách quanh `ranged_keep` m, Foxy vào dưới `ranged_flee` m thì nhảy lùi (hồi
+##              `ranged_dodge_cd` s), bắn xong chạy ngang đổi chỗ
+##   GUARD    – HỘ VỆ: đứng chắn giữa Foxy và quái tầm xa / hỗ trợ gần nhất (`guard_radius` m), Foxy vào tầm thì đánh
+##   SUPPORT  – HỖ TRỢ: đứng sau đồng đội (`support_back` m, phía khuất Foxy), Foxy tới gần `support_flee` m thì chạy;
+##              lớp con tự quyết khi nào "đánh" (hành động hỗ trợ). Không còn đồng đội → `_support_alone_chase`.
+enum Role { DEFAULT, PACK, SKIRMISH, RANGED, GUARD, SUPPORT }
+@export var role: Role = Role.DEFAULT
+@export var pack_ring := 2.2
+@export var skirmish_retreat := 1.1
+@export var ranged_keep := 6.5
+@export var ranged_flee := 3.5
+@export var ranged_dodge_cd := 2.5
+@export var guard_radius := 10.0
+@export var support_back := 3.0
+@export var support_flee := 4.0
+
+@export_group("Điểm yếu (Súng)")
+## Điểm yếu phát sáng (12/2026): đạn Súng thường trúng gần điểm này nhân `weak_point_mult` (hiện chữ "YẾU ĐIỂM").
+## `weak_point_offset` tính trong gốc hình `Visual` (xoay theo hướng nhìn, đã nhân cỡ quái) – ví dụ (0, 1, -0.6) = trên
+## lưng phía sau → phải vòng ra sau mà bắn. 0 = không có điểm yếu. Lớp con ghi đè `weak_point_active()` để chỉ mở lúc
+## nhất định (há miệng, bành mang…).
+@export var weak_point_radius := 0.0
+@export var weak_point_offset := Vector3(0.0, 1.0, -0.6)
+@export var weak_point_mult := 2.0
+@export var weak_point_color := Color(1.0, 0.55, 0.15)
 
 @export_group("Nhịp đánh")
 ## Thông số cân bằng của loại quái (máu, sát thương, tốc độ đánh…). Để trống → tự nạp
@@ -132,6 +180,59 @@ var _freeze := 0.0          # hitstop
 var endless_slow_timer := 0.0
 var endless_slow_mult := 1.0
 var _stagger := 0.0
+## --- phản ứng vũ khí (weapon_react) ---
+var _stun_len := -1.0        # thời lượng choáng riêng của lần choáng này (−1 = stun_duration())
+var _no_stars_once := false
+var _airborne := false       # đang bay (bị hất / thả rơi) – chạm đất thì choáng
+var _air_time := 0.0
+var _land_bonus := 0.0
+var _lift_t := 0.0           # đang bị lốc Quạt nhấc bổng (giây còn lại kể từ lần lốc cuối chạm tới)
+var _lift_ground := 0.0
+var _knock_decay := 30.0
+var _slam_t := 0.0           # cửa sổ kiểm tra đập vách sau cú đẩy
+var _react_guard := {}       # loại phản ứng → thời điểm (ms) – mỗi cú chỉ tính phá thế 1 lần
+var _land_mult := 1.0
+var _reveal_t := 0.0          # vừa bị lôi ra khỏi chỗ nấp: còn giây nhận thưởng sát thương
+var _weak_mesh: MeshInstance3D
+var _weak_mat: StandardMaterial3D
+# --- khiên / hồi máu / tăng tốc (quái hỗ trợ ban cho) + thanh máu mở rộng (12/2026)
+var shield_hp := 0.0
+var shield_max := 0.0
+var _shield_src: Node = null
+var _shield_bubble: MeshInstance3D
+var _heal_icon_t := 0.0
+var _heal_acc := 0.0
+var _heal_show_t := 0.0
+var _buff_t := 0.0
+var _buff_mult := 1.0
+var _bar_shield: MeshInstance3D
+var _bar_bg_mat: StandardMaterial3D
+var _bar_fill_mat: StandardMaterial3D
+var _bar_flash := 0.0
+var _bar_flash_col := Color.WHITE
+var _armor_segs: Array[MeshInstance3D] = []
+var _icons := {}
+var _regen_ps := 0.0
+var _regen_t := 0.0
+var _heal_fx: CPUParticles3D
+var _heal_fx_t := 0.0
+var _heal_flash_t := 0.0
+var _support_shield_mat: ShaderMaterial
+var _shield_block_t := 0.0
+var _regen_ring: MeshInstance3D
+# --- vai trò
+var _retreat_t := 0.0
+var _strafe_t := 0.0
+var _strafe_dir := 1.0
+var _dodge_cd := 0.0
+var _pack_slot := 0.0
+var _pack_slot_t := 0.0
+static var _pack_turn := 0
+static var _pack_turn_until := 0
+static var _pack_next := 0
+## Bật / tắt số sát thương nổi trên đầu quái (cài đặt chung)
+static var show_damage_numbers := true
+static var _icon_tex := {}
 
 var visual: Node3D          # gốc hình (xoay theo hướng nhìn)
 var body_pivot: Node3D      # phần thân (nhún, rung)
@@ -588,7 +689,9 @@ func _build_bar() -> void:
 	_bar_fill.mesh = q2
 	var fm := StandardMaterial3D.new()
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.albedo_color = Color(0.95, 0.3, 0.55) if size_class != SizeClass.ELITE else Color(1.0, 0.6, 0.15)
+	fm.albedo_color = _bar_color()
+	_bar_fill_mat = fm
+	_bar_bg_mat = bm
 	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	fm.no_depth_test = true
 	fm.render_priority = 31
@@ -601,9 +704,10 @@ func _build_bar() -> void:
 func _update_bar() -> void:
 	var k := clampf(hp / max_hp, 0.0, 1.0)
 	# Quái lớn / tinh anh luôn hiện thanh máu; quái nhỏ chỉ hiện khi đã bị thương
-	_bar.visible = state != State.DEAD and active and (size_class >= SizeClass.LARGE or k < 0.999)
+	_bar.visible = state != State.DEAD and active and (size_class >= SizeClass.LARGE or k < 0.999 or shield_hp > 0.0 \
+			or _heal_icon_t > 0.0 or (_shows_armor() and state not in [State.IDLE, State.PATROL]))
 	(_bar_fill.mesh as QuadMesh).size.x = 0.94 * maxf(k, 0.001)
-	_bar_fill.position.x = 0.0
+	_bar_fill.position.x = -0.47 * (1.0 - k)
 
 
 ## Nhân windup / recover theo `windup_scale` / `recover_scale` (một lần, chỉ lúc chạy)
@@ -849,6 +953,10 @@ func _physics_process(delta: float) -> void:
 	_flash_update(delta)
 	if _stagger > 0.0:
 		_stagger -= delta
+	if _reveal_t > 0.0:
+		_reveal_t -= delta
+	_weak_point_update()
+	_status_update(delta)
 
 	var want := Vector3.ZERO
 	match state:
@@ -872,8 +980,9 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.CHASE if _player_in_range(detect_radius * 1.5) else State.RETURN)
 		State.STUN:
 			want = Vector3.ZERO
+			_react_air_update(delta)
 			_stun_update(delta)
-			if _state_time >= stun_duration():
+			if not _airborne and _lift_t <= 0.0 and _state_time >= _stun_total():
 				_release_token()
 				_set_state(State.CHASE)
 		State.RETURN:
@@ -898,26 +1007,42 @@ func _set_state(s: State) -> void:
 	if (state == State.RECOVER or state == State.STUN) and s != state:
 		_attack_cd = attack_cooldown
 	# choáng → vòng sao quay trên đầu (thay dòng chữ "… – choáng!"); quái tự có sao riêng (Lợn rừng: _stars) thì thôi
-	if s == State.STUN and state != State.STUN and not ("_stars" in self):
+	if s == State.STUN and state != State.STUN and not ("_stars" in self) and not _no_stars_once:
 		StunStars.attach(self, alert_height() - 0.35)
+	_no_stars_once = false
+	_role_on_state(s)
+	if s != State.STUN:
+		_stun_len = -1.0
+		if _airborne or _lift_t > 0.0:
+			_airborne = false
+			_lift_t = 0.0
+			if body_pivot:
+				body_pivot.rotation.x = 0.0
 	state = s
 	_state_time = 0.0
 
 
 func _move(want: Vector3, delta: float) -> void:
-	if uses_gravity():
+	if _lift_t > 0.0:
+		# lốc Quạt nhấc bổng: lơ lửng ở độ cao cố định trên chỗ bị nhấc
+		var lift_h := 1.7 if size_class == SizeClass.SMALL else 1.1
+		velocity.y = clampf((_lift_ground + lift_h - global_position.y) * 6.0, -6.0, 6.0)
+	elif uses_gravity() or _airborne:
 		if not is_on_floor():
 			velocity.y -= gravity * delta
 		elif velocity.y < 0.0:
 			velocity.y = 0.0
-	if knockback_immune:
+	if knockback_immune and weapon_reactions == false:
 		_knock = Vector3.ZERO
+	var knock_speed := Vector2(_knock.x, _knock.z).length()
 	if _knock.length_squared() > 0.01:
 		velocity.x = _knock.x
 		velocity.z = _knock.z
-		_knock = _knock.move_toward(Vector3.ZERO, 30.0 * delta)
+		_knock = _knock.move_toward(Vector3.ZERO, _knock_decay * delta)
+		if _knock.length_squared() <= 0.01:
+			_knock_decay = 30.0
 	elif state != State.ATTACK or not attack_controls_velocity():
-		var h := want
+		var h := want * (_buff_mult if _buff_t > 0.0 else 1.0)
 		if h.length_squared() > 0.0001 and not _ground_ahead(h.normalized()):
 			h = Vector3.ZERO
 		var cur := Vector3(velocity.x, 0, velocity.z).move_toward(h, 30.0 * delta)
@@ -936,6 +1061,21 @@ func _move(want: Vector3, delta: float) -> void:
 	if slowed:
 		velocity.x /= endless_slow_mult
 		velocity.z /= endless_slow_mult
+	if _slam_t > 0.0 or _airborne:
+		_check_hazards()
+	if _slam_t > 0.0:
+		_slam_t -= delta
+		if knock_speed > 3.5:
+			_check_wall_slam(knock_speed)
+
+
+## Bị vũ khí đẩy / hất văng vào bẫy môi trường (EnemyHazard, group "enemy_hazard") → bẫy tự trừ máu + choáng
+func _check_hazards() -> void:
+	if not weapon_reactions or state == State.DEAD:
+		return
+	for h in get_tree().get_nodes_in_group("enemy_hazard"):
+		if h.has_method("touch_enemy"):
+			h.call("touch_enemy", self)
 
 
 ## Làm chậm `duration` giây, tốc độ còn `mult` (Foxy3D.apply_enemy_slow gọi). No-op ở Cốt truyện.
@@ -1069,6 +1209,17 @@ func _do_chase(delta: float) -> Vector3:
 	var to := _to_player()
 	var dist := to.length()
 	face(to)
+	match role:
+		Role.PACK:
+			return _kit_pack(to, dist)
+		Role.SKIRMISH:
+			return _kit_skirmish(to, dist)
+		Role.RANGED:
+			return _kit_ranged(to, dist, delta)
+		Role.GUARD:
+			return _kit_guard(to, dist)
+		Role.SUPPORT:
+			return _kit_support(to, dist)
 	if dist <= attack_range and not attack_on_cooldown() and _can_start_attack():
 		if _take_token():
 			_set_state(State.WINDUP)
@@ -1215,10 +1366,35 @@ func damage_multiplier(_hit_dir: Vector3) -> float:
 func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if state == State.DEAD or not active:
 		return
-	var mult := damage_multiplier(hit_dir)
-	hp -= amount * mult
+	var base_mult := damage_multiplier(hit_dir)
+	var bonus := _mechanic_bonus()
+	var mult := base_mult * bonus if base_mult <= 1.0 else maxf(base_mult, bonus)
+	var weak := _weak_point_struck()
+	if weak:
+		mult = maxf(mult, 1.0) * weak_point_mult
+		_weak_point_fx()
+		_on_weak_point_hit()
+	var dmg := amount * mult
+	# khiên (Sứa Khiên): đỡ sát thương trước máu; khiên còn thì không bị đẩy / ngắt
+	var absorbed := 0.0
+	if shield_hp > 0.0 and dmg > 0.0:
+		if dmg < shield_hp:
+			shield_hp -= dmg
+			absorbed = dmg
+			dmg = 0.0
+			_shield_hit_fx()
+		else:
+			absorbed = shield_hp
+			dmg -= shield_hp
+			shield_hp = 0.0
+			_shield_broken()
+	hp -= dmg
 	_update_bar()
-	var heavy := mult >= 0.99
+	var blocked := base_mult < 0.99 and not weak
+	_damage_number(dmg, absorbed, blocked, weak, bonus > 1.01)
+	if blocked:
+		_bar_pulse(Color(0.6, 0.7, 0.85))
+	var heavy := mult >= 0.99 and absorbed <= 0.0
 	Sfx.play_3d(&"hit_enemy" if heavy else &"hit_armor", global_position, 0.0, 0.08)
 	flash(Color.WHITE if heavy else Color(0.6, 0.8, 1.0), 0.12)
 	_freeze = 0.07 if heavy else 0.04
@@ -1227,12 +1403,20 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if hp <= 0.0:
 		_die(hit_dir)
 		return
-	if not knockback_immune and heavy:
+	if not knockback_immune and heavy and shield_hp <= 0.0:
 		var d := hit_dir
 		d.y = 0.0
 		if d.length_squared() > 0.0001:
-			_knock = d.normalized() * knockback_strength
-	if interruptible and heavy and (state == State.WINDUP or state == State.ATTACK) and size_class == SizeClass.SMALL:
+			_knock = d.normalized() * knockback_strength * float(HIT_KNOCK_BY_WEAPON.get(_hit_weapon(), 1.0))
+	# đòn nặng ngắt báo đòn của quái nhỏ – trừ đạn Súng (12/2026: Súng bắn nhanh + xa, không được ngắt đòn).
+	# Quái hỗ trợ KHÔNG bị ngắt (muốn dừng hỗ trợ phải hạ nó).
+	if interruptible and heavy and role != Role.SUPPORT and (state == State.WINDUP or state == State.ATTACK) and size_class == SizeClass.SMALL \
+			and _hit_weapon() != &"Gun":
+		_release_token()
+		_set_state(State.RECOVER)
+		_state_time = recover_time * 0.4
+	elif weak and state == State.WINDUP and _weak_point_interrupts():
+		# trúng điểm yếu lúc đang báo đòn (vd. mũ Nấm Hồi đang phồng) → ngắt
 		_release_token()
 		_set_state(State.RECOVER)
 		_state_time = recover_time * 0.4
@@ -1241,6 +1425,16 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if state not in [State.WINDUP, State.ATTACK, State.STUN]:
 		play_once(&"Hurt", 0.3)
 	_on_hit_reaction(heavy)
+
+
+## Lớp con: trúng điểm yếu
+func _on_weak_point_hit() -> void:
+	pass
+
+
+## Trúng điểm yếu lúc đang báo đòn thì ngắt đòn (lớp con bật)
+func _weak_point_interrupts() -> bool:
+	return false
 
 
 func _on_hit_reaction(_heavy: bool) -> void:
@@ -1257,6 +1451,426 @@ func trap_hit(amount: float, from_pos: Vector3) -> void:
 	if state != State.DEAD:
 		_release_token()
 		_set_state(State.STUN)
+
+
+# ------------------------------------------------------------------ phản ứng vũ khí (12/2026)
+## Foxy3D.apply_enemy_displacement gọi thay cho việc tự gán vận tốc. `kind`:
+##   fan_push   – gió / nhát Quạt: đẩy lùi theo cỡ quái (quái bay bị thổi rơi), ngắt đòn quái nhỏ / vừa,
+##                bị đẩy đập vào vách / cây / quái khác → mất máu + choáng
+##   fan_pull   – lốc Quạt (E): quái nhỏ / vừa bị nhấc bổng giữa lốc (không đánh được), lốc tan → rơi bịch, choáng
+##   hammer     – nhát Búa thường: quái nhỏ bị hất tung, quái vừa bị ngắt đòn + đẩy
+##   hammer_launch / hammer_slam – sóng chấn / đập tích lực / tường đá trồi: hất tung quái nhỏ + vừa (lớn: choáng)
+##   gun        – đạn Súng cường hóa đẩy nhẹ (Súng KHÔNG ngắt đòn – 12/2026)
+##   launch     – hất lên (Kiếm hất / chiêu khác)
+## Tinh anh không bị xô đẩy (bỏ thanh phá thế 12/2026): chỉ sóng chấn / đập tích lực của Búa làm khựng lúc đang báo đòn.
+## Lời giải riêng từng tinh anh nằm trong lớp con.
+## Trả về true = đã xử lý (Foxy không gán vận tốc kiểu cũ nữa).
+func weapon_react(kind: StringName, vel: Vector3, stun_hint := 0.0) -> bool:
+	if not weapon_reactions:
+		return false
+	if state == State.DEAD or not active:
+		return true
+	if shield_hp > 0.0:
+		if _react_first(kind):
+			_shield_shimmer()
+			if _shield_block_t <= 0.0:
+				_shield_block_t = 1.2
+				float_text("KHIÊN ĐỠ!", SUPPORT_FX.SHIELD, global_position + Vector3.UP * (scaled_height() + 0.7))
+		return true
+	var vh := Vector3(vel.x, 0.0, vel.z)
+	var first := _react_first(kind)
+	if size_class == SizeClass.ELITE:
+		if first and kind in [&"hammer_launch", &"hammer_slam"] and state == State.WINDUP:
+			flash(Color(1.0, 0.9, 0.5), 0.15)
+			_react_stun(0.5, false)
+		return true
+	var push := _push_factor()
+	match kind:
+		&"fan_push":
+			if not uses_gravity() and not knockback_immune:
+				# quái bay bị gió thổi rơi xuống đất
+				_knock_push(vh * push, 20.0)
+				if first:
+					_launch(maxf(vel.y, 2.0), 0.0)
+				return true
+			# Quạt đẩy mạnh (12/2026: 17 m/s, tắt 20 m/s² → quái nhỏ văng ~7 m, quái vừa ~4 m)
+			_knock_push(vh * push, 20.0)
+			if first:
+				_interrupt(0.5)
+			if push > 0.0 and vel.y > 0.5 and size_class == SizeClass.SMALL:
+				velocity.y = maxf(velocity.y, vel.y)
+		&"fan_pull":
+			if knockback_immune or size_class == SizeClass.LARGE:
+				_knock_push(vh * 0.25 * (0.0 if knockback_immune else 1.0), 30.0)
+				return true
+			if _lift_t <= 0.0:
+				_lift_start()
+			_lift_t = 0.35
+			_knock = vh
+			_knock_decay = 30.0
+		&"hammer":
+			_knock_push(vh * push, 22.0)
+			if first:
+				if size_class == SizeClass.SMALL and not knockback_immune:
+					_launch(7.0, 0.0)
+					_land_mult = hammer_land_mult
+				else:
+					_interrupt(0.55)
+		&"hammer_launch", &"hammer_slam":
+			if size_class == SizeClass.LARGE or knockback_immune:
+				if first and not _armored():
+					_react_stun(maxf(stun_hint, 1.2))
+				elif first:
+					_interrupt(0.4)
+				return true
+			_knock_push(vh * push * 0.6, 22.0)
+			if first or not _airborne:
+				_launch(clampf(vel.y, 7.5, 11.0), stun_hint)
+				_land_mult = hammer_land_mult
+		&"gun":
+			_knock_push(vh * push * 0.7, 22.0)
+		&"launch":
+			if size_class == SizeClass.SMALL and not knockback_immune:
+				_launch(clampf(vel.y, 5.0, 9.0), 0.0)
+			elif first:
+				_interrupt(0.45)
+		_:
+			_knock_push(vh * push, 30.0)
+			if push > 0.0 and vel.y > 0.5:
+				velocity.y = maxf(velocity.y, vel.y * push)
+	return true
+
+
+## Búa đập tích lực gọi thêm sau `weapon_react` (Foxy3D.hammer_knockup_slam)
+func apply_stun(duration: float, _knockdown := false) -> void:
+	if not weapon_reactions or state == State.DEAD or duration <= 0.0:
+		return
+	if size_class == SizeClass.ELITE:
+		return
+	if _airborne:
+		_land_bonus = maxf(_land_bonus, duration)
+	elif size_class != SizeClass.LARGE or not _armored():
+		_react_stun(duration)
+
+
+## Quạt (Foxy3D.apply_enemy_displacement gọi khi đang cầm Quạt / có gió) – đã xử lý trong weapon_react
+func apply_wind_impulse(_vel: Vector3) -> void:
+	pass
+
+
+func _push_factor() -> float:
+	if knockback_immune:
+		return 0.0
+	match size_class:
+		SizeClass.SMALL: return 1.0
+		SizeClass.MEDIUM: return 0.75
+		SizeClass.LARGE: return 0.3
+	return 0.0
+
+
+## Còn giáp (lớp con có `armor` > 0, ví dụ Golem sa thạch)
+func _armored() -> bool:
+	return ("armor" in self) and float(get("armor")) > 0.0
+
+
+## Mỗi cú (cùng loại) chỉ tính một lần trong 0,25 s (15 khung vật lý) – Foxy gọi displacement 2 lần / cú, lốc gọi mỗi khung hình
+func _react_first(kind: StringName) -> bool:
+	var now := Engine.get_physics_frames()
+	var last := int(_react_guard.get(kind, -100000))
+	_react_guard[kind] = now
+	return now - last > 15
+
+
+func _knock_push(h: Vector3, decay: float) -> void:
+	if h.length_squared() < 0.04:
+		return
+	_knock = h
+	_knock_decay = decay
+	_slam_t = 0.5
+
+
+## Ngắt đòn đang báo / đang ra (quái nhỏ / vừa): khựng `t` s, không sao choáng
+func _interrupt(t: float) -> void:
+	if size_class >= SizeClass.LARGE:
+		return
+	if state == State.WINDUP or state == State.ATTACK:
+		flash(Color(1.0, 0.9, 0.5), 0.12)
+		_react_stun(t, false)
+
+
+## Choáng `t` s (cộng dồn khi đang choáng). `stars` = vòng sao quay (choáng ngắn – khựng – thì không)
+func _react_stun(t: float, stars := true) -> void:
+	if state == State.DEAD or shield_hp > 0.0:
+		return
+	_release_token()
+	if state == State.STUN:
+		_stun_len = maxf(_stun_total(), _state_time + t)
+		return
+	_no_stars_once = not stars
+	_set_state(State.STUN)
+	_stun_len = t
+	play_once(&"Stun", t)
+
+
+func _stun_total() -> float:
+	return _stun_len if _stun_len > 0.0 else stun_duration()
+
+
+## Hất tung: bay lên `up` m/s, lộn vòng; chạm đất → choáng land_stun (+ `bonus`)
+func _launch(up: float, bonus: float) -> void:
+	if state == State.DEAD:
+		return
+	_release_token()
+	if state != State.STUN:
+		_no_stars_once = true
+		_set_state(State.STUN)
+		_stun_len = 99.0
+	_airborne = true
+	_air_time = 0.0
+	_lift_t = 0.0
+	_land_bonus = maxf(_land_bonus, bonus)
+	velocity.y = maxf(velocity.y, up)
+	_burst(Color(0.85, 0.75, 0.6), 6)
+	play_once(&"Hurt", 0.4)
+
+
+func _lift_start() -> void:
+	_release_token()
+	_lift_ground = global_position.y
+	if state != State.STUN:
+		_no_stars_once = true
+		_set_state(State.STUN)
+	_stun_len = 99.0
+	_airborne = false
+	_air_time = 0.0
+	play_once(&"Hurt", 0.4)
+
+
+func _react_air_update(delta: float) -> void:
+	if _lift_t > 0.0:
+		_lift_t -= delta
+		if body_pivot:
+			body_pivot.rotation.y += delta * 9.0
+		if _lift_t <= 0.0:
+			# lốc tan / ra khỏi lốc → rơi
+			_airborne = true
+			_air_time = 0.0
+			velocity.y = 0.0
+		return
+	if not _airborne:
+		return
+	_air_time += delta
+	if body_pivot:
+		body_pivot.rotation.x += delta * 10.0
+	# quái bay không va chạm mặt đất (ong…) → tự dò mặt đất để đáp
+	if not uses_gravity() and velocity.y <= 0.0:
+		var gy := _probe_floor()
+		if gy != INF and global_position.y <= gy + 0.05:
+			global_position.y = gy
+			velocity.y = 0.0
+			_land()
+			return
+	if (_air_time > 0.15 and is_on_floor() and velocity.y <= 0.05) or _air_time > 3.0:
+		_land()
+
+
+func _probe_floor() -> float:
+	var from := global_position + Vector3.UP * 0.6
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 30.0, 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return float((hit["position"] as Vector3).y) if not hit.is_empty() else INF
+
+
+func _land() -> void:
+	_airborne = false
+	if body_pivot:
+		body_pivot.rotation = Vector3(0.0, 0.0, 0.0)
+	var t := (land_stun + (0.2 if size_class == SizeClass.MEDIUM else 0.0)) * _land_mult + _land_bonus
+	_land_mult = 1.0
+	_land_bonus = 0.0
+	_stun_len = _state_time + t
+	StunStars.attach(self, alert_height() - 0.35)
+	_burst(Color(0.75, 0.65, 0.5), 10)
+	shake_camera(0.08)
+	Sfx.play_3d(&"land", global_position, 4.0, 0.06, 0.7)
+	play_once(&"Stun", t)
+
+
+## Đang bị đẩy (Quạt / Búa) mà đập vào vách / cây / quái khác → choáng + mất máu (quái kia cũng bị)
+func _check_wall_slam(speed: float) -> void:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_normal()
+		if n.y > 0.55:
+			continue
+		var col := c.get_collider() as Node
+		if col != null and col.is_in_group("player"):
+			continue
+		_wall_slam(Vector3(n.x, 0.0, n.z).normalized(), null)
+		return
+	# quái không va chạm nhau → tự dò quái đứng ngay hướng bị đẩy
+	var dir := Vector3(_knock.x, 0.0, _knock.z)
+	if dir.length_squared() < 0.01:
+		return
+	dir = dir.normalized()
+	for o in get_tree().get_nodes_in_group("enemy"):
+		if o == self or not (o is ForestEnemy):
+			continue
+		var e := o as ForestEnemy
+		if not e.active or e.state == State.DEAD:
+			continue
+		var d := e.global_position - global_position
+		if absf(d.y) > 1.5:
+			continue
+		d.y = 0.0
+		if d.length() < scaled_radius() + e.scaled_radius() + 0.35 and d.normalized().dot(dir) > 0.4:
+			_wall_slam(-dir, e)
+			return
+
+
+func _wall_slam(normal: Vector3, other: ForestEnemy) -> void:
+	_slam_t = 0.0
+	var hit_dir := -normal if normal.length_squared() > 0.01 else forward()
+	_burst(Color(0.8, 0.7, 0.55), 12)
+	shake_camera(0.14)
+	Sfx.play_3d(&"hammer_slam", global_position, -1.0, 0.05, 1.25)
+	take_hit(wall_slam_damage, hit_dir)
+	_knock = normal * 2.0   # nảy ngược khỏi vách (take_hit vừa đặt đẩy lùi vào vách)
+	_knock_decay = 30.0
+	if state != State.DEAD:
+		_react_stun(wall_slam_stun)
+	if other != null and other.weapon_reactions and other.state != State.DEAD:
+		other.take_hit(wall_slam_damage * 0.6, hit_dir)
+		if other.state != State.DEAD:
+			if other.size_class != SizeClass.ELITE:
+				other._knock_push(hit_dir * 6.0 * other._push_factor(), 18.0)
+				other._react_stun(wall_slam_stun * 0.8)
+
+
+func _hit_weapon() -> StringName:
+	var p := _player if _player != null else _find_player()
+	if p != null and "current_weapon" in p:
+		return StringName(p.get("current_weapon"))
+	return &""
+
+
+## Thưởng sát thương theo cơ chế (12/2026): đang choáng do vũ khí / va đập / phá thế (`_stun_len` riêng) ×1,5 (Kiếm
+## kết liễu ×2); đang bay (bị hất / trong lốc) ×1,3. Quái có hệ số riêng > 1 (Lợn / Bọ sừng choáng ×1,5) lấy số lớn hơn.
+func _mechanic_bonus() -> float:
+	# vừa bị lôi ra khỏi chỗ nấp (cả quái tắt weapon_reactions, ví dụ Ếch)
+	if _reveal_t > 0.0 and state == State.STUN:
+		return 2.0 if _hit_weapon() == &"Sword" else 1.5
+	if not weapon_reactions:
+		return 1.0
+	if _airborne or _lift_t > 0.0:
+		return 1.3
+	if state == State.STUN and _stun_len > 0.0:
+		return 2.0 if _hit_weapon() == &"Sword" else 1.5
+	return 1.0
+
+
+# ------------------------------------------------------------------ điểm yếu Súng (12/2026)
+func weak_point_active() -> bool:
+	return weak_point_radius > 0.0 and state != State.DEAD and active
+
+
+func weak_point_global() -> Vector3:
+	if visual == null:
+		return global_position
+	return visual.to_global(weak_point_offset)
+
+
+## Đạn Súng thường vừa trúng (GunBullet đặt meta `gun_hit_pos` / `gun_hit_frame` ngay trước take_damage) gần điểm yếu
+func _weak_point_struck() -> bool:
+	if not weak_point_active() or not has_meta(&"gun_hit_frame"):
+		return false
+	if int(get_meta(&"gun_hit_frame")) != Engine.get_physics_frames():
+		return false
+	var hp_pos: Vector3 = get_meta(&"gun_hit_pos")
+	var wp := weak_point_global()
+	var r := weak_point_radius * total_scale()
+	var dh := Vector2(hp_pos.x - wp.x, hp_pos.z - wp.z).length()
+	return dh <= r + 0.35 and absf(hp_pos.y - wp.y) <= r + 0.9
+
+
+func _weak_point_fx() -> void:
+	flash(weak_point_color, 0.18)
+	_burst(weak_point_color, 12)
+	Sfx.play_3d(&"armor_break", global_position, 0.0, 0.05, 1.35)
+	float_text("YẾU ĐIỂM!", weak_point_color, weak_point_global() + Vector3.UP * 0.5)
+
+
+## Chữ nổi lên rồi mờ dần (YẾU ĐIỂM, LỘ DIỆN…)
+func float_text(text: String, col: Color, at: Vector3) -> void:
+	if not is_inside_tree():
+		return
+	var dn := DAMAGE_NUMBERS.of(get_tree())
+	if dn:
+		dn.call("text", at, text, col, 20)
+
+
+## Quả cầu phát sáng nhấp nháy ở điểm yếu – chỉ hiện khi `weak_point_active()`
+func _weak_point_update() -> void:
+	if weak_point_radius <= 0.0 or visual == null:
+		return
+	if _weak_mesh == null:
+		_weak_mesh = MeshInstance3D.new()
+		_weak_mesh.name = "WeakPoint"
+		var sm := SphereMesh.new()
+		sm.radius = weak_point_radius * 0.45
+		sm.height = weak_point_radius * 0.9
+		sm.radial_segments = 12
+		sm.rings = 6
+		_weak_mesh.mesh = sm
+		_weak_mat = StandardMaterial3D.new()
+		_weak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_weak_mat.albedo_color = weak_point_color
+		_weak_mat.emission_enabled = true
+		_weak_mat.emission = weak_point_color
+		_weak_mesh.material_override = _weak_mat
+		_weak_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visual.add_child(_weak_mesh)
+		_weak_mesh.position = weak_point_offset / maxf(visual.scale.x, 0.01)
+	var on := weak_point_active()
+	_weak_mesh.visible = on
+	if on:
+		var k := 0.85 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
+		_weak_mesh.scale = Vector3.ONE * k
+
+
+# ------------------------------------------------------------------ phục kích (12/2026)
+## Quái ẩn nấp (Bọ cạp, Rắn cát, Hổ mang, Cá sấu chúa, Ếch phun độc, Đỉa) ghi đè các hàm dưới và tự vào group "ambush".
+## Foxy3D.ambush_probe(kind, tâm, bán kính) gọi `ambush_hit` khi đòn vũ khí trúng vùng dấu hiệu (gò cát, bọt bùn, gợn
+## nước…) của quái đang ẩn: kind = &"hammer" (đập đất / sóng chấn), &"gun" (đạn trúng dấu hiệu), &"fan" (gió).
+## Trả về true = có tác dụng (đạn Súng dừng lại ở đó).
+func is_ambush_hidden() -> bool:
+	return false
+
+
+func ambush_marker_pos() -> Vector3:
+	return global_position
+
+
+func ambush_marker_radius() -> float:
+	return scaled_radius() + 0.4
+
+
+func ambush_hit(_kind: StringName, _from: Vector3) -> bool:
+	return false
+
+
+## Bị lôi ra khỏi chỗ nấp: choáng `t` s, trong lúc đó nhận ×1,5 (Kiếm ×2) – kể cả quái tắt `weapon_reactions`
+func reveal_stun(t: float) -> void:
+	if state == State.DEAD:
+		return
+	_reveal_t = t + 0.15
+	flash(Color(1.0, 0.9, 0.5), 0.2)
+	_burst(Color(0.9, 0.78, 0.5), 14)
+	shake_camera(0.14)
+	Sfx.play_3d(&"hammer_slam", global_position, -3.0, 0.05, 1.2)
+	float_text("LỘ DIỆN!", Color(1.0, 0.85, 0.35), global_position + Vector3.UP * (scaled_height() + 0.6))
+	_react_stun(t)
 
 
 func _die(hit_dir: Vector3) -> void:
@@ -1279,8 +1893,8 @@ func _die(hit_dir: Vector3) -> void:
 	_purify(hit_dir)
 
 
-## Hạ quái tích Nộ cho Foxy (chiêu R): theo độ khó quái (số nguyên liệu rơi) – quái thường ~9, khỏe ~18,
-## tinh anh ~30, boss tối đa 35; quái do quái khác gọi ra 4.
+## Hạ quái thưởng thêm chút Nộ (chiêu R) – nguồn chính là sát thương gây ra (HurtArea3D → Foxy3D.gain_ultimate_from_hit):
+## theo độ khó quái (số nguyên liệu rơi) – thường ~4–5, khỏe ~8, tinh anh tối đa 12; quái do quái khác gọi ra 1.
 func _grant_ultimate_charge() -> void:
 	if not is_inside_tree():
 		return
@@ -1288,7 +1902,7 @@ func _grant_ultimate_charge() -> void:
 	if p == null or not p.has_method("add_ultimate_charge"):
 		return
 	var n := int(GameMaterials.enemy_drop(self)[1])
-	p.call("add_ultimate_charge", 4.0 if n <= 0 else minf(6.0 + 3.0 * float(n), 35.0))
+	p.call("add_ultimate_charge", 1.0 if n <= 0 else minf(2.0 + 1.5 * float(n), 12.0))
 
 
 ## Thanh tẩy: tinh thể tan, màu trở lại tự nhiên, chạy đi rồi biến mất
@@ -1583,3 +2197,595 @@ func _release_token() -> void:
 func _exit_tree() -> void:
 	if not Engine.is_editor_hint():
 		_release_token()
+
+
+# ================================================================== thanh máu mở rộng / khiên / hồi máu (12/2026)
+## Màu thanh máu: tinh anh cam, còn lại hồng
+func _bar_color() -> Color:
+	return Color(1.0, 0.6, 0.15) if size_class == SizeClass.ELITE else Color(0.95, 0.3, 0.55)
+
+
+## Giáp mài mòn (lớp con: Golem sa thạch) – thanh xám xanh chia ô trên thanh máu. 0 = không có
+func armor_value() -> float:
+	return 0.0
+
+
+func armor_max_value() -> float:
+	return 0.0
+
+
+## Giáp một hướng (mai / càng chắn phía trước) – biểu tượng khiên cạnh thanh máu
+func has_directional_armor() -> bool:
+	return "front_armor" in self and float(get("front_armor")) < 0.99
+
+
+## Đang nổi giận (lớp con) – biểu tượng "!" đỏ
+func status_enraged() -> bool:
+	return false
+
+
+func _shows_armor() -> bool:
+	return armor_max_value() > 0.0 or has_directional_armor()
+
+
+## Hồi máu (quái hỗ trợ gọi). Hạt "+" xanh bay lên quanh thân, thân nháy xanh, số "+N" gộp mỗi 0,5 s,
+## thanh máu nháy xanh + biểu tượng "+" 1 s
+func heal(amount: float, _source: Node = null) -> float:
+	if state == State.DEAD or amount <= 0.0:
+		return 0.0
+	var before := hp
+	hp = minf(hp + amount, max_hp)
+	var got := hp - before
+	_heal_icon_t = 1.0
+	_heal_fx_t = 0.6
+	if got > 0.0:
+		_heal_acc += got
+		_update_bar()
+		_bar_pulse(SUPPORT_FX.HEAL)
+		if _heal_flash_t <= 0.0:
+			_heal_flash_t = 1.0
+			flash(SUPPORT_FX.HEAL, 0.15)
+	return got
+
+
+## Hồi máu theo thời gian (`per_sec` máu/s trong `secs` s, đi đâu cũng hồi) – hạt hồi máu của Nấm Hồi
+func add_regen(per_sec: float, secs: float, _source: Node = null) -> void:
+	if state == State.DEAD:
+		return
+	_regen_ps = maxf(_regen_ps if _regen_t > 0.0 else 0.0, per_sec)
+	_regen_t = maxf(_regen_t, secs)
+	_heal_fx_t = 0.6
+
+
+func is_regenerating() -> bool:
+	return _regen_t > 0.0
+
+
+## Khiên hấp thụ sát thương (Sứa Khiên). `source` chết / bị free → khiên vỡ
+func add_shield(amount: float, source: Node = null) -> void:
+	if state == State.DEAD or amount <= 0.0:
+		return
+	shield_max = maxf(amount, shield_hp)
+	shield_hp = maxf(shield_hp, amount)
+	_shield_src = source
+	_ensure_shield_bubble()
+	_update_bar()
+	_shield_bubble.scale = Vector3.ONE * _bubble_size() * 0.2
+	create_tween().tween_property(_shield_bubble, "scale", Vector3.ONE * _bubble_size(), 0.35) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	SUPPORT_FX.ground_pulse(get_parent(), global_position, _bubble_size() * 1.6, SUPPORT_FX.SHIELD, 0.45)
+	Sfx.play_3d(&"gun_enhance_toggle", global_position, -4.0, 0.05, 1.25)
+	float_text("KHIÊN!", SUPPORT_FX.SHIELD, global_position + Vector3.UP * (scaled_height() + 0.7))
+
+
+func has_shield_from(source: Node) -> bool:
+	return shield_hp > 0.0 and _shield_src == source
+
+
+func break_shield() -> void:
+	if shield_hp <= 0.0:
+		return
+	shield_hp = 0.0
+	_shield_broken()
+
+
+func _shield_broken() -> void:
+	_shield_src = null
+	if _shield_bubble:
+		_shield_bubble.visible = false
+	var c := global_position + Vector3.UP * scaled_height() * 0.5
+	SUPPORT_FX.burst(get_parent(), c, SUPPORT_FX.SHIELD, 36, 6.5, 0.24)
+	SUPPORT_FX.ground_pulse(get_parent(), global_position, _bubble_size() * 2.0, SUPPORT_FX.SHIELD, 0.4)
+	shake_camera(0.12)
+	Sfx.play_3d(&"armor_break", global_position, 1.0, 0.05, 1.25)
+	float_text("VỠ KHIÊN!", SUPPORT_FX.SHIELD, global_position + Vector3.UP * (scaled_height() + 0.7))
+	_update_bar()
+
+
+## Khiên đỡ một đòn: bùng sáng
+func _shield_hit_fx() -> void:
+	if _support_shield_mat:
+		_support_shield_mat.set_shader_parameter("hit", 1.0)
+		create_tween().tween_method(func(v: float) -> void:
+			if _support_shield_mat:
+				_support_shield_mat.set_shader_parameter("hit", v), 1.0, 0.0, 0.3)
+	Sfx.play_3d(&"hit_armor", global_position, -1.0, 0.06, 1.35)
+
+
+func _shield_shimmer() -> void:
+	_shield_hit_fx()
+	if _shield_bubble:
+		var tw := create_tween()
+		tw.tween_property(_shield_bubble, "scale", Vector3.ONE * _bubble_size() * 1.12, 0.06)
+		tw.tween_property(_shield_bubble, "scale", Vector3.ONE * _bubble_size(), 0.15)
+
+
+func _bubble_size() -> float:
+	return maxf(scaled_radius(), scaled_height() * 0.5) * 1.35 + 0.2
+
+
+func _ensure_shield_bubble() -> void:
+	if _shield_bubble == null:
+		_shield_bubble = MeshInstance3D.new()
+		_shield_bubble.name = "ShieldBubble"
+		var sm := SphereMesh.new()
+		sm.radius = 1.0
+		sm.height = 2.0
+		sm.radial_segments = 32
+		sm.rings = 16
+		_shield_bubble.mesh = sm
+		_support_shield_mat = SUPPORT_FX.shield_material(SUPPORT_FX.SHIELD)
+		_shield_bubble.material_override = _support_shield_mat
+		_shield_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_shield_bubble.add_to_group("no_hit_flash")
+		add_child(_shield_bubble)
+	_shield_bubble.position.y = scaled_height() * 0.5
+	_shield_bubble.scale = Vector3.ONE * _bubble_size()
+	_shield_bubble.visible = true
+
+
+## Tăng tốc tạm (Đèn Hồn nối dây): `mult` × tốc độ đi trong `secs` giây (gọi lại để giữ)
+func apply_buff(secs: float, mult: float) -> void:
+	_buff_t = maxf(_buff_t, secs)
+	_buff_mult = mult
+
+
+func _bar_pulse(c: Color) -> void:
+	_bar_flash = 0.25
+	_bar_flash_col = c
+
+
+## Số sát thương (vẽ trên màn hình – ui/hud/damage_numbers.gd): trắng thường · xám nhỏ "CHẶN" · vàng cam to (điểm yếu /
+## thưởng cơ chế) · vàng nhạt (vào khiên). Cùng loại trong 0,45 s cộng dồn vào một số.
+func _damage_number(dmg: float, absorbed: float, blocked: bool, weak: bool, bonus: bool) -> void:
+	if not show_damage_numbers or not is_inside_tree():
+		return
+	var dn := DAMAGE_NUMBERS.of(get_tree())
+	if dn == null:
+		return
+	var top := global_position + Vector3.UP * (scaled_height() + 0.35)
+	var id := get_instance_id() * 8
+	if absorbed >= 0.5:
+		dn.call("pop", top, absorbed, "", Color(1.0, 0.9, 0.5), 18, id + 1)
+	if dmg < 0.5:
+		return
+	if weak or bonus:
+		dn.call("pop", top, dmg, "", Color(1.0, 0.68, 0.12), 26, id + 2, "!")
+	elif blocked:
+		dn.call("pop", top, dmg, "", Color(0.75, 0.77, 0.8), 16, id + 3, " CHẶN")
+	else:
+		dn.call("pop", top, dmg, "", Color.WHITE, 20, id + 4)
+
+
+## Mỗi khung: giảm hẹn giờ trạng thái, số hồi máu, cập nhật thanh máu (hướng camera, lớp giáp / khiên, biểu tượng)
+func _status_update(delta: float) -> void:
+	_shield_block_t -= delta
+	_heal_flash_t -= delta
+	if _regen_t > 0.0:
+		_regen_t -= delta
+		heal(_regen_ps * delta)
+		if _regen_ring == null:
+			_regen_ring = SUPPORT_FX.regen_ring(maxf(scaled_radius(), 0.4) * 1.6)
+			_regen_ring.add_to_group("no_hit_flash")
+			add_child(_regen_ring)
+		_regen_ring.visible = _regen_t > 0.0 and state != State.DEAD
+		_regen_ring.rotation.y += delta * 1.5
+		(_regen_ring.material_override as StandardMaterial3D).albedo_color.a = 0.55 + 0.35 * sin(Time.get_ticks_msec() * 0.008)
+	elif _regen_ring and _regen_ring.visible:
+		_regen_ring.visible = false
+	if _heal_fx_t > 0.0 or (_heal_fx and _heal_fx.emitting):
+		_heal_fx_t -= delta
+		if _heal_fx == null:
+			_heal_fx = SUPPORT_FX.heal_particles(maxf(scaled_radius(), 0.35), scaled_height())
+			add_child(_heal_fx)
+		_heal_fx.emitting = _heal_fx_t > 0.0 and state != State.DEAD
+	if _support_shield_mat and shield_hp > 0.0:
+		_support_shield_mat.set_shader_parameter("fill", clampf(shield_hp / maxf(shield_max, 1.0), 0.0, 1.0))
+	if _buff_t > 0.0:
+		_buff_t -= delta
+	if _heal_icon_t > 0.0:
+		_heal_icon_t -= delta
+		if _heal_icon_t <= 0.0:
+			_update_bar()
+	_heal_show_t -= delta
+	if _heal_acc >= 0.5 and _heal_show_t <= 0.0:
+		_heal_show_t = 0.8
+		if show_damage_numbers:
+			var dn := DAMAGE_NUMBERS.of(get_tree())
+			if dn:
+				dn.call("pop", global_position + Vector3.UP * (scaled_height() + 0.5), _heal_acc, "+", Color(0.25, 0.95, 0.35), 20)
+		_heal_acc = 0.0
+	if _shield_src != null and not is_instance_valid(_shield_src):
+		break_shield()
+	if _bar == null or not _bar.visible:
+		return
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam:
+		var s := 1.4 if size_class == SizeClass.ELITE else 1.0
+		_bar.global_basis = cam.global_basis.orthonormalized().scaled(Vector3.ONE * s)
+	if _bar_flash > 0.0:
+		_bar_flash -= delta
+		_bar_bg_mat.albedo_color = Color(0.08, 0.05, 0.1).lerp(_bar_flash_col, clampf(_bar_flash / 0.25, 0.0, 1.0) * 0.8)
+	_bar_layers_update()
+
+
+func _bar_layers_update() -> void:
+	# khiên: lớp vàng trắng phủ trên thanh máu (độ dài theo khiên / máu tối đa)
+	if shield_hp > 0.0:
+		if _bar_shield == null:
+			_bar_shield = _bar_quad(Color(1.0, 0.93, 0.6, 0.9), Vector2(0.94, 0.05), 32)
+			_bar_shield.position.y = 0.0
+		var ks := clampf(shield_hp / maxf(max_hp, 1.0), 0.04, 1.0)
+		(_bar_shield.mesh as QuadMesh).size.x = 0.94 * ks
+		_bar_shield.position.x = -0.47 * (1.0 - ks)
+		_bar_shield.visible = true
+	elif _bar_shield:
+		_bar_shield.visible = false
+	# giáp mài mòn: 6 ô xám xanh phía trên thanh máu
+	var amax := armor_max_value()
+	if amax > 0.0:
+		if _armor_segs.is_empty():
+			for i in 6:
+				var q := _bar_quad(Color(0.62, 0.74, 0.88), Vector2(0.145, 0.05), 31)
+				q.position = Vector3(-0.47 + 0.0775 + i * 0.157, 0.095, 0.0)
+				_armor_segs.append(q)
+		var a := clampf(armor_value() / amax, 0.0, 1.0) * 6.0
+		for i in 6:
+			var f := clampf(a - i, 0.0, 1.0)
+			_armor_segs[i].visible = f > 0.01
+			_armor_segs[i].scale = Vector3(maxf(f, 0.01), 1.0, 1.0)
+	# biểu tượng
+	_set_icon(&"armor", has_directional_armor(), Vector3(-0.62, 0.0, 0.0))
+	var right := 0.62
+	for key in [&"heal", &"speed", &"enrage"]:
+		var on: bool = (key == &"heal" and (_heal_icon_t > 0.0 or _regen_t > 0.0)) or (key == &"speed" and _buff_t > 0.0) \
+				or (key == &"enrage" and status_enraged())
+		_set_icon(key, on, Vector3(right, 0.0, 0.0))
+		if on:
+			right += 0.17
+
+
+func _bar_quad(col: Color, size: Vector2, prio: int) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = size
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = col
+	m.no_depth_test = true
+	m.render_priority = prio
+	mi.material_override = m
+	_bar.add_child(mi)
+	return mi
+
+
+func _set_icon(key: StringName, on: bool, pos: Vector3) -> void:
+	var sp: Sprite3D = _icons.get(key)
+	if not on:
+		if sp:
+			sp.visible = false
+		return
+	if sp == null:
+		sp = Sprite3D.new()
+		sp.texture = _icon_texture(key)
+		sp.pixel_size = 0.0055
+		sp.no_depth_test = true
+		sp.render_priority = 33
+		sp.shaded = false
+		_bar.add_child(sp)
+		_icons[key] = sp
+	sp.position = pos
+	sp.visible = true
+
+
+## Biểu tượng 32 × 32 vẽ bằng code (không cần ảnh): khiên · dấu cộng · mũi tên đôi · dấu chấm than
+static func _icon_texture(key: StringName) -> Texture2D:
+	if _icon_tex.has(key):
+		return _icon_tex[key]
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var dark := Color(0.05, 0.04, 0.06, 1)
+	match key:
+		&"armor":
+			for y in 30:
+				var hw := 12.0 if y < 15 else 12.0 * (1.0 - float(y - 15) / 15.0)
+				for x in 32:
+					var dx := absf(x - 15.5)
+					if dx <= hw + 1.5:
+						img.set_pixel(x, y + 1, dark)
+					if dx <= hw:
+						img.set_pixel(x, y + 1, Color(0.6, 0.72, 0.88) if dx > hw - 2.5 or y < 3 else Color(0.36, 0.46, 0.62))
+		&"shield_gold":
+			for y in 30:
+				var hw2 := 12.0 if y < 15 else 12.0 * (1.0 - float(y - 15) / 15.0)
+				for x in 32:
+					var dx2 := absf(x - 15.5)
+					if dx2 <= hw2 + 1.5:
+						img.set_pixel(x, y + 1, dark)
+					if dx2 <= hw2:
+						img.set_pixel(x, y + 1, Color(1.0, 0.92, 0.55) if dx2 > hw2 - 2.5 or y < 3 else Color(0.95, 0.7, 0.2))
+		&"heal":
+			for y in 32:
+				for x in 32:
+					var inb := (absf(x - 15.5) <= 5.5 and y >= 3 and y <= 28) or (absf(y - 15.5) <= 5.5 and x >= 3 and x <= 28)
+					var inn := (absf(x - 15.5) <= 3.5 and y >= 5 and y <= 26) or (absf(y - 15.5) <= 3.5 and x >= 5 and x <= 26)
+					if inb:
+						img.set_pixel(x, y, dark)
+					if inn:
+						img.set_pixel(x, y, Color(0.4, 1.0, 0.55))
+		&"speed":
+			for y in 32:
+				for x in 32:
+					for ox in [4, 15]:
+						var d := absf((x - ox) - (10.0 - absf(y - 15.5) * 0.7))
+						if d <= 3.2 and x - ox >= 0 and x - ox <= 13:
+							img.set_pixel(x, y, Color(0.5, 0.95, 1.0) if d <= 2.0 else dark)
+		&"enrage":
+			for y in 32:
+				for x in 32:
+					var r := Vector2(x - 15.5, y - 15.5).length()
+					if r <= 15.0:
+						img.set_pixel(x, y, dark if r > 13.0 else Color(0.9, 0.18, 0.12))
+					if absf(x - 15.5) <= 2.0 and ((y >= 6 and y <= 19) or (y >= 23 and y <= 26)):
+						img.set_pixel(x, y, Color.WHITE)
+	var tex := ImageTexture.create_from_image(img)
+	_icon_tex[key] = tex
+	return tex
+
+
+# ================================================================== bộ hành vi theo vai trò (12/2026)
+func _try_attack(dist: float) -> bool:
+	if dist <= attack_range and not attack_on_cooldown() and _can_start_attack() and _take_token():
+		_set_state(State.WINDUP)
+		_windup_start()
+		return true
+	return false
+
+
+func _side_dir(to: Vector3) -> Vector3:
+	return to.normalized().cross(Vector3.UP) * _strafe_dir
+
+
+## VÂY BẦY: chia chỗ đều trên vòng quanh Foxy, mỗi lượt chỉ 1 con trong bầy được lao vào
+func _kit_pack(to: Vector3, dist: float) -> Vector3:
+	var me := get_instance_id()
+	var now := Time.get_ticks_msec()
+	if _pack_turn != 0 and (not is_instance_id_valid(_pack_turn) or now > _pack_turn_until):
+		_pack_turn = 0
+	if _pack_turn == 0 and now >= _pack_next and not attack_on_cooldown() and _can_start_attack():
+		_pack_turn = me
+		_pack_turn_until = now + 3500
+	if _pack_turn == me:
+		if _try_attack(dist):
+			return Vector3.ZERO
+		return to.normalized() * move_speed * 1.15 + _separation() * move_speed * 0.4
+	# chỗ trên vòng (tính lại mỗi 0,5 s theo thứ tự id trong bầy quanh Foxy)
+	_pack_slot_t -= get_physics_process_delta_time()
+	if _pack_slot_t <= 0.0:
+		_pack_slot_t = 0.5
+		var ids: Array[int] = []
+		for e in get_tree().get_nodes_in_group("enemy"):
+			var fe := e as ForestEnemy
+			if fe and fe.role == Role.PACK and fe.active and fe.state != State.DEAD \
+					and fe.global_position.distance_to(_player.global_position) < 16.0:
+				ids.append(fe.get_instance_id())
+		ids.sort()
+		var i := maxi(ids.find(me), 0)
+		_pack_slot = TAU * float(i) / float(maxi(ids.size(), 1))
+	var ang := _pack_slot + float(now) * 0.00035
+	var slot := _player.global_position + Vector3(cos(ang), 0.0, sin(ang)) * (attack_range + pack_ring)
+	var d := slot - global_position
+	d.y = 0.0
+	var v := d.normalized() * move_speed * clampf(d.length() / 1.5, 0.0, 1.0) if d.length() > 0.3 else Vector3.ZERO
+	return v + _separation() * move_speed * 0.6
+
+
+## ĐÁNH RỒI CHẠY: cắn xong lùi chéo `skirmish_retreat` s, rồi vòng vào từ bên
+func _kit_skirmish(to: Vector3, dist: float) -> Vector3:
+	if _retreat_t > 0.0:
+		_retreat_t -= get_physics_process_delta_time()
+		return (-to.normalized() + _side_dir(to) * 0.6).normalized() * move_speed * 1.15
+	if _try_attack(dist):
+		return Vector3.ZERO
+	var keep := attack_range * 0.9
+	if dist > keep:
+		return (to.normalized() + _side_dir(to) * 0.45).normalized() * move_speed + _separation() * move_speed * 0.4
+	return _side_dir(to) * move_speed * 0.4
+
+
+## TẦM XA: giữ quãng `ranged_keep`, quá gần thì nhảy lùi, bắn xong / chờ thì chạy ngang đổi chỗ
+func _kit_ranged(to: Vector3, dist: float, delta: float) -> Vector3:
+	_dodge_cd = maxf(_dodge_cd - delta, 0.0)
+	_strafe_t -= delta
+	if _strafe_t <= 0.0:
+		_strafe_t = _rng.randf_range(1.6, 2.6)
+		_strafe_dir = -_strafe_dir
+	var away := -to.normalized()
+	if dist < ranged_flee:
+		if _dodge_cd <= 0.0 and _ground_ahead(away):
+			_dodge_cd = ranged_dodge_cd
+			_knock_push(away * 8.5, 16.0)
+			_slam_t = 0.0   # tự nhảy lùi: không tính đập vách / dính bẫy
+			if uses_gravity() and is_on_floor():
+				velocity.y = 4.0
+			play_once(&"Hurt", 0.25)
+			return Vector3.ZERO
+		return (away + _side_dir(to) * 0.5).normalized() * move_speed
+	if dist >= ranged_keep - 1.5 and _try_attack(dist):
+		return Vector3.ZERO
+	if dist > minf(attack_range, ranged_keep + 1.5):
+		return to.normalized() * move_speed
+	if dist < ranged_keep - 1.0:
+		return (away + _side_dir(to) * 0.4).normalized() * move_speed * 0.8
+	return _side_dir(to) * move_speed * 0.55 + _separation() * move_speed * 0.4
+
+
+## Đồng đội "tuyến sau" cần che chắn: quái tầm xa / hỗ trợ, hoặc lớp có `keep_distance` (Rắn tro, Thằn lằn, Mắt Gai…)
+func is_backline() -> bool:
+	return role == Role.RANGED or role == Role.SUPPORT or "keep_distance" in self
+
+
+func _nearest_ally(pred: Callable, radius: float) -> ForestEnemy:
+	var best: ForestEnemy = null
+	var bd := radius
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var fe := e as ForestEnemy
+		if fe == null or fe == self or not fe.active or fe.state == State.DEAD or not pred.call(fe):
+			continue
+		var d := fe.global_position.distance_to(global_position)
+		if d < bd:
+			bd = d
+			best = fe
+	return best
+
+
+## HỘ VỆ: đứng chắn giữa Foxy và đồng đội tuyến sau gần nhất; Foxy vào tầm thì đánh
+func _kit_guard(to: Vector3, dist: float) -> Vector3:
+	if _try_attack(dist):
+		return Vector3.ZERO
+	var ward := _nearest_ally(func(fe: ForestEnemy) -> bool: return fe.is_backline(), guard_radius)
+	if ward == null:
+		return to.normalized() * move_speed if dist > attack_range * 0.9 else Vector3.ZERO
+	var w := ward.global_position
+	var dir := _player.global_position - w
+	dir.y = 0.0
+	var spot := w + dir.normalized() * minf(2.6, dir.length() * 0.5)
+	var d := spot - global_position
+	d.y = 0.0
+	if d.length() < 0.35:
+		return Vector3.ZERO
+	return d.normalized() * move_speed * clampf(d.length(), 0.3, 1.2)
+
+
+## HỖ TRỢ: đứng sau đồng đội gần nhất (phía khuất Foxy), Foxy áp sát thì chạy; lớp con quyết định lúc "đánh"
+func _kit_support(to: Vector3, dist: float) -> Vector3:
+	var ally := _nearest_ally(func(fe: ForestEnemy) -> bool: return fe.role != Role.SUPPORT, 12.0)
+	if ally == null:
+		return _support_alone_chase(to, dist)
+	if dist < support_flee:
+		# chạy chậm (0,8 × tốc độ) – để đuổi kịp mà hạ (cách duy nhất dừng quái hỗ trợ)
+		return (-to.normalized() + _side_dir(to) * 0.6).normalized() * move_speed * 0.8
+	# hành động hỗ trợ không chiếm lượt đánh (giới hạn 2 quái đánh cùng lúc chỉ cho quái đánh trực tiếp)
+	if not attack_on_cooldown() and _can_start_attack():
+		_set_state(State.WINDUP)
+		_windup_start()
+		return Vector3.ZERO
+	var a := ally.global_position
+	var back := a - _player.global_position
+	back.y = 0.0
+	var spot := a + back.normalized() * support_back
+	var d := spot - global_position
+	d.y = 0.0
+	if d.length() < 0.4:
+		return _side_dir(to) * move_speed * 0.15
+	return d.normalized() * move_speed * clampf(d.length() / 2.0, 0.3, 1.0) + _separation() * move_speed * 0.4
+
+
+## Hỗ trợ không còn đồng đội: mặc định đuổi đánh như kiểu cũ (lớp con ghi đè)
+func _support_alone_chase(to: Vector3, dist: float) -> Vector3:
+	if _try_attack(dist):
+		return Vector3.ZERO
+	return to.normalized() * move_speed if dist > attack_range * 0.9 else Vector3.ZERO
+
+
+func _role_on_state(s: State) -> void:
+	if role == Role.PACK and _pack_turn == get_instance_id() and s in [State.CHASE, State.STUN, State.RETURN, State.DEAD, State.IDLE]:
+		_pack_turn = 0
+		_pack_next = Time.get_ticks_msec() + 450
+	if role == Role.SKIRMISH and state == State.RECOVER and s == State.CHASE:
+		_retreat_t = skirmish_retreat
+		_strafe_dir = 1.0 if _rng.randf() < 0.5 else -1.0
+		if uses_gravity() and is_on_floor():
+			velocity.y = 3.5
+	if role == Role.RANGED and state == State.RECOVER and s == State.CHASE:
+		_strafe_t = _rng.randf_range(1.2, 1.8)
+		_strafe_dir = 1.0 if _rng.randf() < 0.5 else -1.0
+
+
+## Dây nối phát sáng (Sứa Khiên → quái có khiên, Đèn Hồn → quái được hồi): 2 trụ lồng nhau dùng shader support_beam
+## (lõi sáng mảnh + quầng mờ rộng, nhịp sáng chạy dọc dây từ quái hỗ trợ sang đồng đội). `update_tether` kéo giữa 2 điểm.
+func make_tether(col: Color, thick := 0.05) -> MeshInstance3D:
+	var outer := _beam_cyl(thick * 3.2, SUPPORT_FX.beam_material(col, 0.55))
+	outer.top_level = true
+	add_child(outer)
+	var core := _beam_cyl(thick, SUPPORT_FX.beam_material(col.lightened(0.35), 1.8))
+	outer.add_child(core)
+	outer.set_meta(&"core", core)
+	return outer
+
+
+func _beam_cyl(r: float, mat: ShaderMaterial) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = 1.0
+	cm.radial_segments = 8
+	cm.rings = 1
+	cm.cap_top = false
+	cm.cap_bottom = false
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## `strength` 0..1 nhân độ sáng; `flicker` 0..1 = chập chờn (tia đang hình thành)
+func update_tether(mi: MeshInstance3D, a: Vector3, b: Vector3, strength := 1.0, flicker := 0.0) -> void:
+	var d := b - a
+	var l := d.length()
+	if l < 0.05:
+		mi.visible = false
+		return
+	mi.visible = true
+	var up := d / l
+	var x := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT).normalized()
+	var z := x.cross(up).normalized()
+	mi.global_transform = Transform3D(Basis(x, up * l, z), (a + b) * 0.5)
+	var core: MeshInstance3D = mi.get_meta(&"core") if mi.has_meta(&"core") else null
+	for m in [mi, core]:
+		if m == null:
+			continue
+		var sm := (m as MeshInstance3D).material_override as ShaderMaterial
+		sm.set_shader_parameter("beam_len", l)
+		sm.set_shader_parameter("flicker", flicker)
+	(mi.material_override as ShaderMaterial).set_shader_parameter("intensity", 0.55 * strength)
+	if core:
+		(core.material_override as ShaderMaterial).set_shader_parameter("intensity", 1.8 * strength)
+
+
+## Đồng đội (không phải hỗ trợ) trong `r` m
+func allies_near(r: float) -> Array:
+	var out: Array = []
+	if not is_inside_tree():
+		return out
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var fe := e as ForestEnemy
+		if fe == null or fe == self or not fe.active or fe.state == State.DEAD or fe.role == Role.SUPPORT:
+			continue
+		var d := fe.global_position - global_position
+		if absf(d.y) < 3.0 and Vector2(d.x, d.z).length() <= r:
+			out.append(fe)
+	return out

@@ -236,7 +236,7 @@ func t_zone2_chain() -> bool:
 	while int(hive.get("state")) == 2 and guard < 60 * 50:
 		for bb in get_root().get_tree().get_nodes_in_group("enemy"):
 			if String(bb.name).begins_with("HiveBee") and bb.get("active") and not bb.call("is_dead"):
-				bb.call("trap_hit", 5.0, bb.global_position + Vector3(1, 0, 0))
+				bb.call("trap_hit", 80.0, bb.global_position + Vector3(1, 0, 0))   # máu ong 70 (cân bằng 12/2026)
 				break
 		p.get_node("Health").heal_full()
 		await frames(20)

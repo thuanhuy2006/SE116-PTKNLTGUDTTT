@@ -234,6 +234,8 @@ func _keep_player_outside_body() -> void:
 
 func _init() -> void:
 	display_name = "Pharaoh Khafra"
+	weapon_reactions = false   # boss có cơ chế riêng
+	add_to_group("boss")
 	size_class = SizeClass.ELITE
 	model_path = "res://assets/models/enemies/desert/pharaoh_khafra/pharaoh_khafra.glb"
 	model_scale = 1.3

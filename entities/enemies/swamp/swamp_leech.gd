@@ -5,6 +5,8 @@ extends ForestEnemy
 ## Đỉa (GDD 5.1.5) – Nhỏ · Bầy. Trồi lên từ nước (vòng gợn nước báo trước `emerge_warn` s rồi nhảy lên bờ / bè),
 ## bò sát theo Foxy, báo đòn như Thỏ rừng (dấu "!" + vệt đỏ đúng quãng lao, 0,15 s cuối khóa hướng) rồi lao bám:
 ## trúng thì mất `damage` máu và bị chậm `slow_mult` trong `slow_time` s (đỉa bám hút máu). Máu 2 nhát kiếm.
+## Phục kích (12/2026): lúc đang trồi (vòng gợn nước → nhảy / bò lên) mà Búa đập đất / sóng chấn trúng → đỉa bị đánh văng
+## xuống nước, chết luôn (tính là hạ – trận bè vẫn đếm).
 
 @export var lunge_speed := 7.0
 @export var lunge_time := 0.3
@@ -18,9 +20,12 @@ extends ForestEnemy
 
 var _bit := false
 var _emerging := false
+var _emerge_tw: Tween
+var _emerge_ripple: Node3D
 
 
 func _init() -> void:
+	role = Role.PACK
 	display_name = "Đỉa"
 	model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 	model_scale = 1.3
@@ -64,8 +69,11 @@ func emerge(from: Vector3, onto: Vector3) -> void:
 	set_active(false)
 	global_position = from
 	home = onto
+	add_to_group("ambush")
 	var ripple := _ripple(from)
+	_emerge_ripple = ripple
 	var tw := create_tween()
+	_emerge_tw = tw
 	tw.tween_interval(emerge_warn)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(ripple):
@@ -118,6 +126,33 @@ func pop_alert(secs: float) -> void:
 
 func is_emerging() -> bool:
 	return _emerging
+
+
+func is_ambush_hidden() -> bool:
+	return _emerging and state != State.DEAD
+
+
+func ambush_marker_radius() -> float:
+	return 1.1
+
+
+func ambush_hit(kind: StringName, from: Vector3) -> bool:
+	if kind != &"hammer" or not _emerging:
+		return false
+	if _emerge_tw and _emerge_tw.is_valid():
+		_emerge_tw.kill()
+	if is_instance_valid(_emerge_ripple):
+		_emerge_ripple.queue_free()
+	_emerging = false
+	if not active:
+		set_active(true)
+	set_physics_process(true)
+	_splash(global_position)
+	float_text("VĂNG XUỐNG NƯỚC!", Color(0.6, 0.9, 1.0), global_position + Vector3.UP * 1.2)
+	var d := global_position - from
+	d.y = 0.0
+	_die(d)
+	return true
 
 
 func _ripple(at: Vector3) -> Node3D:

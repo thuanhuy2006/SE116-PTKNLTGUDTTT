@@ -1018,6 +1018,13 @@ class _EnemyWhiteFlash:
 		_life = maxf(duration, 0.03)
 
 	func _should_skip(root: Node, mi: Node) -> bool:
+		# Hiệu ứng gắn vào quái nhưng không thuộc thân (sương Nấm Hồi, dây nối, khiên, vòng hồi máu – 12/2026): node
+		# `top_level` hoặc thuộc group "no_hit_flash" (tính cả node cha tới gốc quái) → không phủ trắng
+		var n := mi
+		while n != null and n != root:
+			if n.is_in_group("no_hit_flash") or (n is Node3D and (n as Node3D).top_level):
+				return true
+			n = n.get_parent()
 		var path := String(root.get_path_to(mi)).to_lower()
 		for kw in SKIP_KEYWORDS:
 			if path.contains(kw):

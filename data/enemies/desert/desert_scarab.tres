@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_q8jxt")
 display_name = "Bọ hung"
+max_hp = 60.0
 move_speed = 4.4
 windup_time = 0.61
 recover_time = 1.2

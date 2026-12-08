@@ -40,6 +40,9 @@ const DROPS := {
 	"desert_storm_wisp": 0, "tomb_minion": 0, "sandstone_golem_boss": 25, "pharaoh_mummy_boss": 40,
 	# Đầm lầy – Vảy đầm
 	"swamp_leech": 1, "swamp_poison_frog": 2, "swamp_mud_croc": 5, "swamp_mire_blob": 3, "swamp_lantern_keeper": 3,
+	# Núi (12/2026 – chưa có nguyên liệu riêng: rơi loại mặc định cho tới khi thêm vào REGION_KIND)
+	"mountain_bat": 1, "mountain_mole": 1, "mountain_pangolin": 2, "mountain_crystal_beast": 2,
+	"mountain_crystal_golem": 4, "mountain_lava_golem": 8,
 }
 
 ## Số lượng các loại khác Hổ phách (Hổ phách nằm ở AmberPickup.total)

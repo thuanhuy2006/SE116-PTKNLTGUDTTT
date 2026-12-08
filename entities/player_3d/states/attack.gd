@@ -400,7 +400,8 @@ func _fire_gun_bullet(is_moving: bool, play_anim: bool = true) -> void:
 		var land_pos := _resolve_cannonball_landing_pos()
 		last_gun_bullet = foxy.spawn_gun_cannonball(land_pos, 2.5, shot_id, foxy.get_active_normal_passive_gain())
 	else:
-		last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir, -1.0, 0.5, 0.60, shot_id, foxy.get_active_normal_passive_gain())
+		# hệ số 1,0 (trước 0,5 → đạn thường chỉ 2 ST/viên, yếu hơn đại bác 12,5 + nổ lan quá nhiều)
+		last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir, -1.0, 1.0, 0.60, shot_id, foxy.get_active_normal_passive_gain())
 	if play_anim:
 		if is_moving:
 			foxy.animator.play(&"gun_run_shoot", 0.08, gun_run_shoot_speed)
@@ -629,7 +630,7 @@ func _update(delta: float) -> void:
 					Sfx.play(slash_ids[mini(combo_index, slash_ids.size() - 1)], -1.0, 0.06)
 				foxy.strike_objects()
 			if foxy.current_weapon == Foxy3D.WEAPON_FAN:
-				foxy.sweep_fan_hitbox()
+				foxy.sweep_fan_hitbox(1.45, 1.3 if combo_index == 2 else 1.0)   # nhát 3 thổi mạnh nhất
 				if combo_index == 2 and not _fan3_wind_spawned and t >= fan_atk3_wind_ratio:
 					_fan3_wind_spawned = true
 					last_fan3_wind_wave = foxy.spawn_fan_wind_wave(false, fan_atk3_wind_distance, fan_atk3_wind_push_speed, foxy.get_active_normal_swing_id(), foxy.get_active_normal_passive_gain())

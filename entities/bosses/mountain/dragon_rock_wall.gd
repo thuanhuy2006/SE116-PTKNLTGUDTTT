@@ -1,9 +1,10 @@
 class_name DragonRockWall
 extends StaticBody3D
 
-## Tảng đá chắn – chỉ có ở màn boss Rồng (levels/mountain/mountain_boss.tscn).
-## Foxy đập búa đòn 2 (Attack_hammer2) hoặc chém lướt búa → tảng đá trồi lên phía trước (MountainBossController
-## nhận signal `hammer_ground_slam` của Foxy3D rồi gọi `DragonRockWall.spawn`).
+## Tảng đá chắn của Búa. Foxy đập búa đòn 2 (Attack_hammer2) hoặc chém lướt búa → tảng đá trồi lên phía trước:
+## màn boss Rồng (levels/mountain/mountain_boss.tscn) – MountainBossController nhận signal `hammer_ground_slam`;
+## mọi màn khác (12/2026) – Foxy3D tự dựng khi đang giao chiến (`_on_hammer_ground_slam_rock`). Chặn đạn quái (va chạm
+## layer 1), quái lao húc (Lợn, Bọ sừng…) đâm vào thì choáng.
 ## - Chắn lửa (phun dưới đất / trên không), gió thổi, sét lớn ở 10% – khi nằm giữa rồng và Foxy (`shelters`).
 ## - Chịu được đúng 1 đòn của rồng: đòn nào được nó chắn thì hết đòn đó đá vỡ vụn (`mark_blocked` → boss gọi `shatter`).
 ## - Không chắn gì thì tự tan sau `lifetime` (10 s). Tối đa `MAX_ROCKS` (2) tảng – tảng thứ 3 thay tảng cũ nhất.
@@ -15,7 +16,8 @@ const VISUAL := "res://entities/objects/mountain/mountain_slate_boulder.tscn"
 
 @export var lifetime := 10.0
 @export var half_width := 2.0
-@export var height := 2.8
+## 4,5 m (12/2026, trước 2,8): cao hơn tầm nhảy của Foxy (đỉnh ~3 m) → không dùng làm bệ nhảy được
+@export var height := 4.5
 @export var bonk_damage := 60.0
 
 var blocked := false
@@ -105,7 +107,7 @@ func _rise(caster: Node3D) -> void:
 			continue
 		var push := d.normalized() if d.length() > 0.05 else -global_basis.z
 		if caster and caster.has_method("apply_enemy_displacement"):
-			caster.call("apply_enemy_displacement", n, push * 6.0 + Vector3.UP * 10.0, 0.6)
+			caster.call("apply_enemy_displacement", n, push * 6.0 + Vector3.UP * 10.0, 0.6, &"hammer_launch")
 
 
 func _physics_process(delta: float) -> void:

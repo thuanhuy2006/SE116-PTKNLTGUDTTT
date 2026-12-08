@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_dfkvv"]
+
+[resource]
+script = ExtResource("1_dfkvv")
+display_name = "Dơi hang"
+max_hp = 45.0
+damage = 6
+move_speed = 4.2
+windup_time = 0.45
+recover_time = 0.9
+detect_radius = 6.0
+size_scale = 1.0

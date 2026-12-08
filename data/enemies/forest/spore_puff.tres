@@ -4,12 +4,12 @@
 
 [resource]
 script = ExtResource("1_stats")
-display_name = "Nấm Phình"
-max_hp = 30.0
+display_name = "Nấm Hồi"
+max_hp = 55.0
 damage = 10
 move_speed = 2.6
 windup_time = 1.1
 recover_time = 1.8
 attack_cooldown = 0.8
-detect_radius = 7.0
+detect_radius = 10.0
 size_scale = 1.5
