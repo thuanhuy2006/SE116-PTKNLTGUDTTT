@@ -332,6 +332,7 @@ func _run() -> void:
 		"cave_minecart_set": _bake_cave_minecart_set,
 		"cave_rune_brazier_pillar": _bake_cave_rune_brazier_pillar,
 		"mountain_fire_brazier": _bake_mountain_fire_brazier,
+		"mountain_torches": _bake_mountain_torches,
 		"cave_stone_dais": _bake_cave_stone_dais,
 		"mountain_minecart_puzzle": _bake_mountain_minecart_puzzle,
 		"mountain_forge_lift": _bake_mountain_forge_lift,
@@ -870,6 +871,30 @@ func _bake_mountain_fire_brazier() -> void:
 	_add_fire(root, "Fire", Vector3(0.0, 1.5, 0.0), 0.5, 1.35, 4.6)
 	_add_cyl_col(root, "Col", Vector3(0.0, 0.8, 0.0), 0.78, 1.6, root)
 	_save_scene(root, "mountain_fire_brazier")
+
+
+## 4 mẫu đuốc map Núi (một .glb, mỗi mẫu một scene). Bảng: mesh, va chạm [bán kính, cao], các ngọn lửa [vị trí, bán kính, cao], ánh lửa.
+func _bake_mountain_torches() -> void:
+	var m := _load_glb_meshes("mountain_torches")
+	var specs := {
+		"post": ["TorchPost", [0.32, 2.3], [[Vector3(0.0, 2.24, 0.0), 0.22, 0.85]], 5.4],
+		"tripod": ["TorchTripod", [0.42, 1.7], [[Vector3(0.0, 1.68, 0.0), 0.30, 0.9]], 5.4],
+		"pillar": ["TorchPillar", [0.55, 2.7], [[Vector3(0.86, 2.26, 0.0), 0.17, 0.7], [Vector3(-0.86, 2.26, 0.0), 0.17, 0.7]], 6.0],
+		"stake": ["TorchStake", [0.18, 1.25], [[Vector3(0.12, 1.22, 0.0), 0.14, 0.6]], 4.4],
+	}
+	for key: String in specs:
+		var sp: Array = specs[key]
+		var root := StaticBody3D.new()
+		root.name = "Mountain" + String(sp[0])
+		_add_mesh(root, String(sp[0]), m[sp[0]], root)
+		var fires: Array = sp[2]
+		for i in fires.size():
+			# Nhiều ngọn lửa → chỉ ngọn đầu có ánh lửa, tâm dời về giữa
+			_add_fire(root, "Fire%d" % i, fires[i][0], fires[i][1], fires[i][2], float(sp[3]) if i == 0 else 0.0, 5, 5)
+			if i == 0 and fires.size() > 1:
+				(root.get_node("Fire0") as StylizedFire).glow_offset = Vector3(-(fires[0][0] as Vector3).x, 0.0, 0.5)
+		_add_cyl_col(root, "Col", Vector3(0.0, sp[1][1] * 0.5, 0.0), sp[1][0], sp[1][1], root)
+		_save_scene(root, "mountain_torch_" + key)
 
 
 func _bake_cave_stone_dais() -> void:

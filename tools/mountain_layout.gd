@@ -168,6 +168,35 @@ const BRIDGES := [
 	["Bridge_ForgeChasm", 38.0, -146.0, 53.0, -146.0, 4.6, 35],
 ]
 
+## Đuốc trang trí ngoài trời: [mẫu, x, z, góc quay]. Mẫu = đuôi tên scene `entities/objects/mountain/mountain_torch_<mẫu>.tscn`:
+## post (cọc gỗ 2,4 m) · tripod (giá sắt) · pillar (cột bazan 2 đuốc) · stake (cắm đất 1,3 m – đặt được ở mép NAM, không che Foxy).
+## Đấu trường chỉ đặt sát mép. Cây / đồ trang trí rải trúng chỗ đuốc thì tự bỏ.
+const TORCHES := [
+	# Trạm Thợ Rèn, dốc Chân Núi (z ≥ 92)
+	["post", 25.0, 147.2, 0], ["tripod", 8.6, 138.6, 0], ["post", -1.0, 132.8, 148], ["stake", -13.6, 131.9, 176],
+	["post", -17.7, 120.0, 205], ["post", -28.7, 114.5, 234], ["post", -18.9, 103.8, 262], ["post", -21.3, 94.0, 290],
+	# Cao Nguyên Thông Xanh, thềm thác, Bãi Khai Đá Đông, sân Mỏ 1
+	["stake", -7.0, 90.0, 0], ["stake", -20.4, 89.0, 0], ["stake", 9.8, 87.8, 0], ["stake", -43.4, 82.8, 0],
+	["pillar", -7.2, 82.0, 0], ["tripod", 32.8, 80.5, 0], ["pillar", -22.4, 79.8, 0], ["post", 19.4, 75.6, 0],
+	["post", 27.0, 75.4, 0], ["post", 17.6, 60.5, 0], ["post", 30.4, 60.5, 70], ["post", -47.0, 54.4, 0],
+	# Cao Nguyên Giữa Núi, Xưởng Đá, sân Hang Pha Lê
+	["stake", -8.4, 7.2, 0], ["stake", -30.5, 5.5, 154], ["stake", 33.5, 5.5, 308], ["stake", 47.7, 5.1, 231],
+	["post", -25.6, 2.2, 0], ["post", -13.6, 2.2, 0], ["stake", 21.6, -0.6, 120], ["stake", 3.4, -1.4, 0],
+	["post", -32.1, -7.8, 0], ["pillar", 3.4, -8.8, 0], ["pillar", 21.4, -9.4, 0], ["post", 58.0, -9.6, 0],
+	["post", -37.7, -11.7, 222], ["post", -25.6, -12.3, 77], ["post", 49.9, -13.9, 154], ["post", 31.2, -14.5, 0],
+	["post", 40.0, -16.6, 77], ["post", -44.5, -17.8, 0], ["post", -18.2, -20.1, 185], ["stake", -29.8, -23.9, 195],
+	["stake", -17.2, -30.1, 205], ["tripod", -19.0, -40.2, 0], ["tripod", -9.4, -41.8, 0],
+	# Sông Dung Nham Thượng, Cánh Đồng Thiên Thạch, cửa Mỏ Dung Nham
+	["tripod", 49.0, -92.4, 0], ["stake", 2.4, -103.5, 25], ["stake", 21.6, -103.5, 308], ["post", 47.0, -107.4, 0],
+	["stake", 60.6, -108.2, 60], ["stake", -19.6, -112.8, 195], ["post", 60.6, -115.9, 0], ["post", -1.5, -116.7, 0],
+	["post", 24.9, -117.6, 231], ["post", -8.9, -118.3, 222], ["post", -34.0, -121.6, 0], ["post", -26.0, -121.6, 0],
+	["post", 5.7, -122.1, 77], ["post", 17.1, -122.5, 154],
+	# Đỉnh: Tiền Sảnh, đấu trường, nền Đại Lò Rèn
+	["stake", 31.4, -135.6, 154], ["stake", 19.6, -136.0, 231], ["tripod", 66.0, -139.6, 0], ["stake", 36.4, -141.4, 0],
+	["stake", 54.6, -141.8, 120], ["pillar", 36.6, -150.4, 0], ["pillar", 54.6, -150.4, 0], ["tripod", 16.1, -153.4, 0],
+	["tripod", 23.5, -155.8, 0], ["tripod", 32.0, -156.2, 77],
+]
+
 ## 10 Cổng Hang Chuyển Scene Hai Chiều (`MountainCavePortal` <-> `res://levels/mountain/mountain_caves.tscn`)
 const EXTERIOR_CAVE_PORTALS := [
 	["Portal_Mine1_South", 24.0, 54.5, 0.0, "CavePortal_Mine1_South", "Vào Hầm Mỏ Đá Cổ...", Color(1.0, 0.82, 0.52, 1.0), 180.0],

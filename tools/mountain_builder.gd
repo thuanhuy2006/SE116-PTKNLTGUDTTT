@@ -129,6 +129,7 @@ func build(output := OUTPUT) -> Error:
 	_build_border_walls()
 	_build_play_bound_walls()
 	_build_gameplay()
+	_build_torches()
 	_build_decor()
 	_prune_props()
 	_prune_terrain()
@@ -3017,6 +3018,37 @@ func _extract_decor_parts(path: String) -> Array:
 	return out
 
 
+## Đuốc trang trí theo `MountainLayout.TORCHES` (nhóm `Torches` – sửa / xoá từng cây trong editor được)
+func _build_torches() -> void:
+	var g := _group(_root, "Torches")
+	var count := {}
+	for t: Array in L.TORCHES:
+		var kind := String(t[0])
+		var x := float(t[1])
+		var z := float(t[2])
+		var lo := terrain_height_at(x, z)
+		var hi := lo
+		for o: Vector2 in [Vector2(0.5, 0.0), Vector2(-0.5, 0.0), Vector2(0.0, 0.5), Vector2(0.0, -0.5)]:
+			var h := terrain_height_at(x + o.x, z + o.y)
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+		if hi - lo > 0.75:
+			push_warning("Đuốc %s (%.1f; %.1f) đứng trên chỗ dốc %.2f m" % [kind, x, z, hi - lo])
+		count[kind] = int(count.get(kind, 0)) + 1
+		var inst := (load("res://entities/objects/mountain/mountain_torch_%s.tscn" % kind) as PackedScene).instantiate() as Node3D
+		inst.name = "Torch_%s_%02d" % [kind, count[kind]]
+		inst.position = Vector3(x, minf(terrain_height_at(x, z), lo + 0.15), z)
+		inst.rotation.y = deg_to_rad(float(t[3]))
+		_add(g, inst)
+
+
+func _on_torch(x: float, z: float) -> bool:
+	for t: Array in L.TORCHES:
+		if Vector2(x - float(t[1]), z - float(t[2])).length() < 1.5:
+			return true
+	return false
+
+
 func _build_decor() -> void:
 	print("--- Tiến hành rải cảnh quan MountainDecor ---")
 	var placed: Array = []
@@ -3036,7 +3068,7 @@ func _build_decor() -> void:
 	_fy = cut_fy
 	items = items.filter(func(it: Array) -> bool:
 		var o := (it[1] as Transform3D).origin
-		return not is_south_cut(o.x, o.z) and pit_ridge_distance(o.x, o.z).x > 4.5)
+		return not is_south_cut(o.x, o.z) and pit_ridge_distance(o.x, o.z).x > 4.5 and not _on_torch(o.x, o.z))
 	var sizes := {}
 	var scattered := items.size()
 	items = items.filter(_decor_visible.bind(sizes))
