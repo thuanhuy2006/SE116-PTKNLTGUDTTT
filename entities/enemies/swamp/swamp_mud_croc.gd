@@ -6,6 +6,8 @@ extends DesertScorpion
 ## được). Nước ngập mặt bùn (`water` – SwampWaterLevel: mặt nước ≥ chỗ nó nằm + `wet_above`, ví dụ bắn van dâng tạm) và
 ## Foxy trong `wake_radius` → trồi lên, đuổi cắn; nước rút → lặn lại xuống bùn (máu giữ nguyên). Chết → phát `died`
 ## (ấn đá giữ bằng `GaugeGear.reveal_on` hiện ra).
+## Phục kích (12/2026, chỉ kiểu vùi bùn – `always_up` tắt): gò bùn không trườn theo. Bắn trúng gò `pokes_to_wake` lần
+## → nổi giận trồi lên đánh `forced_up_time` s (kể cả lúc nước rút). Búa đập trúng gò → bị hất lên, choáng `flip_time` s.
 
 @export var water: NodePath
 @export var wet_above := 0.1
@@ -37,6 +39,10 @@ var _spit_target := Vector3.ZERO
 var _spit_ring: MeshInstance3D
 
 var _was_wet := false
+@export var pokes_to_wake := 3
+@export var forced_up_time := 15.0
+var _pokes := 0
+var _forced_up_t := 0.0
 
 
 func _init() -> void:
@@ -101,7 +107,8 @@ func _physics_process(delta: float) -> void:
 		super(delta)
 		return
 	if not Engine.is_editor_hint() and active and state != State.DEAD:
-		var wet := is_wet()
+		_forced_up_t = maxf(_forced_up_t - delta, 0.0)
+		var wet := is_wet() or _forced_up_t > 0.0
 		if wet and _burrowed and _emerging < 0.0:
 			_player = _find_player()
 			if _player and _player_in_range(wake_radius):
@@ -119,6 +126,35 @@ func _do_patrol(_delta: float) -> Vector3:
 	if always_up:
 		return super(_delta)
 	return Vector3.ZERO
+
+
+func is_ambush_hidden() -> bool:
+	return not always_up and super()
+
+
+func ambush_marker_radius() -> float:
+	return 1.8
+
+
+func ambush_hit(kind: StringName, _from: Vector3) -> bool:
+	match kind:
+		&"gun":
+			_pokes += 1
+			_burst(Color(0.35, 0.3, 0.18), 8)
+			if _pokes >= pokes_to_wake:
+				_pokes = 0
+				_forced_up_t = forced_up_time
+				_was_wet = true
+				_emerge()
+				get_tree().call_group("hud", "flash_message", "Cá sấu chúa nổi giận trồi khỏi bùn!", 1.8)
+			return true
+		&"hammer":
+			_force_out()
+			_forced_up_t = forced_up_time
+			_was_wet = true
+			reveal_stun(flip_time)
+			return true
+	return false
 
 
 ## Ban đêm không đổi nhịp đòn khi là boss thường (giữ thời gian báo đòn từng đòn)

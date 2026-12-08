@@ -131,6 +131,7 @@ var last_hammer_leap_peak_y: float = 0.0
 
 
 func _enter() -> void:
+	foxy.clear_fan_sweep_hits()
 	_elapsed = 0.0
 	_struck = false
 	_spin_wind_spawned = false
@@ -305,7 +306,12 @@ func _update(delta: float) -> void:
 		if not _getsuga_spawned and t >= sword_getsuga_spawn_ratio:
 			_getsuga_spawned = true
 			var wave_dist := maxf(sword_detect_range, foxy.skill_e_detect_radius) + 1.0
-			foxy.spawn_sword_getsuga_wave(foxy.forward(), float(foxy.sword_damage) * 1.9, wave_dist)
+			# con trỏ trên thân Rồng Đỏ (màn boss Núi) → quay về phía đó, sóng kiếm bay tới đúng điểm con trỏ
+			if bool(foxy.get_mouse_body_aim()["valid"]):
+				var aim_dir := foxy.get_mouse_aim_direction()
+				if aim_dir != Vector3.ZERO:
+					foxy.face_direction(aim_dir, true)
+			foxy.spawn_sword_getsuga_wave(foxy.forward(), float(foxy.sword_damage) * foxy.sword_hold_wave_mult, wave_dist)
 
 	if _elapsed >= _duration:
 		change_state(next_grounded_state())

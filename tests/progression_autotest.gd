@@ -103,11 +103,13 @@ func t_swamp_fall_and_death() -> void:
 	# rơi xuống hồ ①
 	p.global_position = Vector3(70, 1.0, 330)
 	p.velocity = Vector3.ZERO
-	var hid := false
+	var dark := false
 	for i in 240:
 		await physics_frame
-		hid = hid or not p.visible
-	check("fall_back_to_checkpoint", hid and current_scene == lv and p.visible and p.global_position.distance_to(cp.global_position) < 4.0, "pos=%s" % p.global_position)
+		var sf := get_root().get_node_or_null("ScreenFade")
+		dark = dark or (sf != null and (sf.get("_rect") as ColorRect).color.a > 0.9)
+	# 12/2026: rơi → màn tối dần (chuyển cảnh) rồi mới về checkpoint, sáng lại
+	check("fall_back_to_checkpoint", dark and current_scene == lv and p.visible and p.global_position.distance_to(cp.global_position) < 4.0, "pos=%s" % p.global_position)
 	check("fall_keeps_hp", hp_of(lv) == hp0 and hp0 < 100, "hp %d → %d" % [hp0, hp_of(lv)])
 	# hết máu → chơi lại map từ đầu, xóa điểm lưu + trạng thái vật / rương của map, Hổ phách về số lúc vào map
 	sm.call("set_value", "progress_world", "cleared_nodes", [SWAMP + "::/root/Swamp/X", FOREST + "::/root/ForestV2/Y"])
@@ -117,13 +119,11 @@ func t_swamp_fall_and_death() -> void:
 	AmberPickup.total += 7
 	GameMaterials.add(GameMaterials.SWAMP_SCALE, 4)
 	p.get_node("Health").call("damage", 999.0, p.global_position + Vector3(1, 0, 0))
-	var lv2 := await wait_new_scene(lv)
-	check("death_reloads_map", lv2 != null and lv2.scene_file_path == SWAMP and not is_instance_valid(lv))
-	if lv2 == null:
-		return
-	var p2 := lv2.get("player") as Node3D
-	var enc2 := lv2.get_node("Gameplay/RaftStage/RaftEncounter")
-	check("death_restarts_from_raft", p2.global_position.z > 400.0 and not bool(enc2.get("done")) and hp_of(lv2) == 100, "pos=%s" % p2.global_position)
+	# 12/2026: hết máu → Foxy gục ngã (state dead) → màn tối → về Menu chính (không hồi sinh tại checkpoint)
+	await frames(60)
+	check("death_plays_dead_anim", current_scene == lv and p.visible and str(p.get("fsm").get("current_state").name).to_lower() == "dead")
+	var lv2 := await wait_new_scene(lv, 15.0)
+	check("death_goes_to_menu", lv2 != null and lv2.scene_file_path == "res://ui/title/title_screen.tscn" and not is_instance_valid(lv))
 	check("death_clears_resume", sm.call("get_value", "resume", "checkpoint", null) == null)
 	var cl: Array = sm.call("get_value", "progress_world", "cleared_nodes", [])
 	check("death_resets_map_state_only", cl.size() == 1 and str(cl[0]).begins_with(FOREST), str(cl))
@@ -152,13 +152,7 @@ func t_forest_boss_death() -> void:
 	var p := lv.get("player") as Node3D
 	p.get_node("Health").call("damage", 999.0, p.global_position + Vector3(1, 0, 0))
 	var fl := await wait_new_scene(lv, 20.0)
-	check("boss_death_back_to_map", fl != null and fl.scene_file_path == FOREST)
-	if fl == null:
-		return
-	await frames(30)
-	var cp := fl.find_child("Checkpoint07", true, false) as Node3D
-	var fp := fl.get("player") as Node3D
-	check("boss_death_at_last_checkpoint", cp != null and fp.global_position.distance_to(cp.global_position) < 5.0, "pos=%s" % fp.global_position)
+	check("boss_death_goes_to_menu", fl != null and fl.scene_file_path == "res://ui/title/title_screen.tscn")
 	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
 	check("boss_death_keeps_resume", r is Array and r[1] == "Checkpoint07", str(r))
 
@@ -173,11 +167,18 @@ func t_desert_complete() -> void:
 	var ctrl := lv.get_node("PyramidBossRoomController")
 	ctrl.call("_on_boss_died", null)
 	await frames(30)
-	var portal := lv.get_node("Gameplay/ReturnPortal") as Node3D
+	# 12/2026: mở nắp quan tài → nhặt Súng → hoàn thành map
+	var reward := ctrl.get("reward") as Node
+	reward.call("open")
+	await frames(70)
 	var p := lv.get("player") as CharacterBody3D
-	p.global_position = portal.global_position + Vector3(0, 0.5, 0)
-	await frames(60)
-	check("pharaoh_exit_completes_desert", done[0] and current_scene == lv, "scene=%s" % current_scene)
+	var pk := reward.get("pickup") as Node3D
+	p.global_position = pk.global_position + Vector3(0, 0.3, 0)
+	for i in 400:
+		await physics_frame
+		if done[0]:
+			break
+	check("pharaoh_reward_completes_desert", done[0] and current_scene == lv, "scene=%s" % current_scene)
 	check("desert_complete_opens_swamp", gm.call("is_level_completed", 1) and gm.call("is_level_unlocked", 2))
 	# xong map → khiêu chiến lại là chơi lại từ đầu: xóa trạng thái map + màn boss, giữ map khác
 	var cl: Array = sm.call("get_value", "progress_world", "cleared_nodes", [])

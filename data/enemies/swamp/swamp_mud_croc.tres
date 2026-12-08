@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_xqhsm")
 display_name = "Cá sấu chúa"
-max_hp = 240.0
+max_hp = 380.0
 damage = 14
 move_speed = 3.4
 windup_time = 0.94
 recover_time = 1.65
 detect_radius = 16.0
+size_scale = 1.15

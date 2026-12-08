@@ -17,6 +17,10 @@ const GLB_SAND_PILE_PATH := "res://assets/models/puzzles/desert/desert_blowable_
 @export var visual_scale: Vector3 = Vector3.ONE
 
 var is_blown: bool = false
+## Nguồn cho cổng / cầu (`RootGate.sources`…): bật khi đã bị thổi bay
+var is_on: bool:
+	get:
+		return is_blown
 var _anim_player: AnimationPlayer
 var _tween: Tween
 var _last_hint_ms: int = -10000
@@ -25,7 +29,8 @@ var _last_hint_ms: int = -10000
 func _init() -> void:
 	collision_layer = 1 | 4
 	collision_mask = 0
-	_ensure_collision_shape()
+	# Không tạo CollisionShape3D ở đây: lúc _init node con lưu trong scene chưa được thêm → tạo sớm sẽ trùng tên
+	# "CollisionShape3D" (lỗi "incoming node's name clashes" khi mở map). _ready / builder gọi _ensure_collision_shape().
 
 
 func _ready() -> void:

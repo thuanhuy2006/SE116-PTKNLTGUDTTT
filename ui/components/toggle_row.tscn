@@ -2,25 +2,58 @@
 
 [ext_resource type="Script" path="res://ui/components/toggle_row.gd" id="1_toggle"]
 [ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="2_button"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="3_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="4_body_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toggle_normal"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.11, 0.065, 0.085, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.75, 0.58, 0.32, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toggle_hover"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.22, 0.12, 0.12, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.894, 0.361, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toggle_pressed"]
-content_margin_left = 12.0
-content_margin_top = 12.0
-content_margin_right = 12.0
-content_margin_bottom = 12.0
-bg_color = Color(0.95, 0.65, 0.26, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.91, 0.75, 0.48, 1)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.88, 0.68, 0.28, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.894, 0.42, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
 [node name="ToggleRow" type="HBoxContainer"]
 script = ExtResource("1_toggle")
@@ -29,17 +62,27 @@ title = "Nhãn"
 [node name="Title" type="Label" parent="."]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("4_body_font")
+theme_override_font_sizes/font_size = 19
 text = "Nhãn"
 
 [node name="Button" parent="." instance=ExtResource("2_button")]
-custom_minimum_size = Vector2(130, 42)
+custom_minimum_size = Vector2(126, 40)
 layout_mode = 2
-theme_override_colors/font_pressed_color = Color(0.17, 0.11, 0.08, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_focus_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_pressed_color = Color(0.11, 0.06, 0.08, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.11, 0.06, 0.08, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_toggle_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_toggle_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_toggle_pressed")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_toggle_pressed")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 toggle_mode = true
 text = "Tắt"

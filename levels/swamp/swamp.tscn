@@ -99,6 +99,8 @@
 [ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="97_lxygp"]
 [ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="98_xlfbr"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="99_xtqnp"]
+[ext_resource type="Script" uid="uid://ciusp5eqthwae" path="res://entities/enemies/swamp/swamp_mire_blob.gd" id="inv_swamp_mire_blob"]
+[ext_resource type="Script" uid="uid://b8q05lxfq5yic" path="res://entities/enemies/swamp/swamp_lantern_keeper.gd" id="inv_swamp_lantern_keeper"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ksd7i"]
 sky_top_color = Color(0.36, 0.42, 0.38, 1)
@@ -3823,8 +3825,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(86, 2, 345)
 
 [node name="Leech_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_1" unique_id=1866963977]
@@ -3844,8 +3844,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(104, 2, 346)
 
 [node name="Leech_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_1" unique_id=1389431864]
@@ -3865,8 +3863,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(100, 2, 373)
 
 [node name="Leech_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_1" unique_id=479393332]
@@ -3886,20 +3882,12 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(80, 2, 370)
 
-[node name="Rabbit_5" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_1" unique_id=1491063114]
+[node name="MireBlob5" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_1" unique_id=1491063114]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 4.5, -2)
-script = ExtResource("53_p0xby")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
+script = ExtResource("inv_swamp_mire_blob")
 start_active = false
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Rabbit_6" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_1" unique_id=700179851]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 4.5, 2)
@@ -3910,6 +3898,8 @@ attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
 start_active = false
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Wave_BenCo_2" type="Node3D" parent="Gameplay/Waves" unique_id=1844080741]
@@ -3931,8 +3921,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_2" unique_id=1650750915]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.5, -8)
@@ -3947,8 +3935,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_2" unique_id=1597192700]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, -6)
@@ -3963,8 +3949,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Scarab_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_2" unique_id=896758225]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.5, 4)
@@ -3979,8 +3963,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Scarab_5" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_2" unique_id=813198601]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.5, 7)
@@ -3995,8 +3977,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Scarab_6" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_2" unique_id=1452965400]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.68634355, 4)
@@ -4011,8 +3991,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Wave_BenCo_3" type="Node3D" parent="Gameplay/Waves" unique_id=1778353027]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 136, 0, 333)
@@ -4043,8 +4021,6 @@ attack_cooldown = 0.0
 model_path = "res://assets/models/enemies/swamp/poison_frog/poison_frog.glb"
 model_scale = 1.45
 heal_drop_chance = 0.0
-drops_material = null
-material_drop = null
 
 [node name="Frog_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_3" unique_id=1581435697]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 4.05, 9)
@@ -4068,8 +4044,6 @@ attack_cooldown = 0.0
 model_path = "res://assets/models/enemies/swamp/poison_frog/poison_frog.glb"
 model_scale = 1.45
 heal_drop_chance = 0.0
-drops_material = null
-material_drop = null
 
 [node name="Leech_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_3" unique_id=758426137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, -2)
@@ -4088,8 +4062,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(144, 4, 336)
 
 [node name="Leech_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_3" unique_id=480603669]
@@ -4109,8 +4081,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(128, 4, 339)
 
 [node name="Leech_5" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BenCo_3" unique_id=517653401]
@@ -4130,8 +4100,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(119, 4, 333)
 
 [node name="Wave_BaiBun_1" type="Node3D" parent="Gameplay/Waves" unique_id=1354226288]
@@ -4154,10 +4122,10 @@ patrol_radius = 1.5
 interruptible = false
 knockback_strength = 3.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
-drops_material = null
-material_drop = null
 
 [node name="Beetle_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BaiBun_1" unique_id=1831352595]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 4.5, 5)
@@ -4175,32 +4143,15 @@ patrol_radius = 1.5
 interruptible = false
 knockback_strength = 3.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
-drops_material = null
-material_drop = null
 
-[node name="Boar_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BaiBun_1" unique_id=856529416]
+[node name="LanternKeeper3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BaiBun_1" unique_id=856529416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 4.5, 5)
-script = ExtResource("57_rrxyi")
-display_name = "Lợn rừng"
-size_class = 1
-max_hp = 60.0
-damage = 15
-move_speed = 3.2
-turn_speed = 6.0
-detect_radius = 9.0
-attack_range = 8.0
-windup_time = 1.0
-recover_time = 1.0
-patrol_radius = 2.0
-interruptible = false
-knockback_immune = true
+script = ExtResource("inv_swamp_lantern_keeper")
 start_active = false
-model_path = "res://assets/models/enemies/forest/boar/boar.glb"
-model_scale = 1.35
-drops_material = null
-material_drop = null
 
 [node name="Boar_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BaiBun_1" unique_id=1557194135]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 4.5, -8)
@@ -4219,10 +4170,10 @@ patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
 start_active = false
+visual_scale = 1.25
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
-drops_material = null
-material_drop = null
 
 [node name="Wave_BaiBun_2" type="Node3D" parent="Gameplay/Waves" unique_id=532907553]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 238.5, 0, 316)
@@ -4254,8 +4205,6 @@ attack_cooldown = 0.0
 model_path = "res://assets/models/enemies/swamp/poison_frog/poison_frog.glb"
 model_scale = 1.45
 heal_drop_chance = 0.0
-drops_material = null
-material_drop = null
 
 [node name="Leech_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BaiBun_2" unique_id=801747668]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 3.5611165, 14.5)
@@ -4274,8 +4223,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(243, 2, 324)
 
 [node name="Leech_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_BaiBun_2" unique_id=1177696922]
@@ -4295,8 +4242,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(250, 2, 311)
 
 [node name="Wave_CaSau" type="Node3D" parent="Gameplay/Waves" unique_id=881876836]
@@ -4334,8 +4279,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/crocodile/crocodile.glb"
 model_scale = 1.6
 heal_drop_chance = 0.0
-drops_material = null
-material_drop = null
 
 [node name="MudCroc_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_CaSau" unique_id=1271223345]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.5, -5.5)
@@ -4363,8 +4306,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/crocodile/crocodile.glb"
 model_scale = 1.6
 heal_drop_chance = 0.0
-drops_material = null
-material_drop = null
 
 [node name="MudCroc_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_CaSau" unique_id=1707614743]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.5, 8)
@@ -4392,8 +4333,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/crocodile/crocodile.glb"
 model_scale = 1.6
 heal_drop_chance = 0.0
-drops_material = null
-material_drop = null
 
 [node name="Wave_RungDuoc_1" type="Node3D" parent="Gameplay/Waves" unique_id=705279840]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 235.5, 0.45, 218)
@@ -4414,10 +4353,10 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
-drops_material = null
-material_drop = null
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_1" unique_id=203702011]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.050000012, -3.5)
@@ -4433,10 +4372,10 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
-drops_material = null
-material_drop = null
 
 [node name="Bee_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_1" unique_id=1526550202]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.050000012, -3)
@@ -4450,10 +4389,10 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
-drops_material = null
-material_drop = null
 
 [node name="Bee_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_1" unique_id=1974632659]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.050000012, -1)
@@ -4467,10 +4406,10 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
-drops_material = null
-material_drop = null
 
 [node name="Wave_RungDuoc_2" type="Node3D" parent="Gameplay/Waves" unique_id=326604309]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 235.5, -4.5, 197.5)
@@ -4491,10 +4430,10 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
-drops_material = null
-material_drop = null
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_2" unique_id=1120542447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.05000019, 2.5)
@@ -4510,10 +4449,10 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
-drops_material = null
-material_drop = null
 
 [node name="Bee_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_2" unique_id=354049778]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.05000019, -3.5)
@@ -4527,10 +4466,10 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
-drops_material = null
-material_drop = null
 
 [node name="Bee_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_2" unique_id=1533870795]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.05000019, -1.5)
@@ -4544,10 +4483,10 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
-drops_material = null
-material_drop = null
 
 [node name="Bee_5" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_2" unique_id=194775145]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.05000019, 2.5)
@@ -4561,10 +4500,10 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
-drops_material = null
-material_drop = null
 
 [node name="Wave_RungDuoc_3" type="Node3D" parent="Gameplay/Waves" unique_id=311641699]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 212, -9.5, 206)
@@ -4592,8 +4531,6 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sandstone_golem/sandstone_golem.glb"
 model_scale = 1.1
 heal_drop_chance = 0.5
-drops_material = null
-material_drop = null
 
 [node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_3" unique_id=135103420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.05000019, 5)
@@ -4608,8 +4545,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_3" unique_id=1874810083]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05000019, 8)
@@ -4624,8 +4559,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Scarab_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_3" unique_id=205970066]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.05000019, -1)
@@ -4640,8 +4573,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Wave_RungDuoc_Bay" type="Node3D" parent="Gameplay/Waves" unique_id=50426490]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 213, 0, 206)
@@ -4669,10 +4600,10 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
-drops_material = null
-material_drop = null
 
 [node name="Flyvulture_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_Bay" unique_id=358169235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 4.5, -23)
@@ -4695,8 +4626,6 @@ knockback_strength = 4.0
 start_active = false
 model_path = "res://assets/models/enemies/desert/vulture/vulture.glb"
 model_offset = Vector3(0, -0.55, 0)
-drops_material = null
-material_drop = null
 
 [node name="Flyvulture_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_Bay" unique_id=318974581]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 4.5, -23)
@@ -4719,32 +4648,16 @@ knockback_strength = 4.0
 start_active = false
 model_path = "res://assets/models/enemies/desert/vulture/vulture.glb"
 model_offset = Vector3(0, -0.55, 0)
-drops_material = null
-material_drop = null
 
 [node name="Wave_RungDuoc_4" type="Node3D" parent="Gameplay/Waves" unique_id=325387222]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 0, 184)
 script = ExtResource("51_fnr1t")
 radius = 13.0
 
-[node name="Spider_1" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_4" unique_id=1454856960]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 4.3432794, 1)
-script = ExtResource("59_7rhok")
-display_name = "Nhện rừng"
-max_hp = 30.0
-move_speed = 3.6
-turn_speed = 9.0
-detect_radius = 9.0
-attack_range = 6.5
-windup_time = 0.65
-recover_time = 1.1
-patrol_radius = 2.5
-knockback_strength = 5.0
+[node name="MireBlob1" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_4" unique_id=1454856960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 4.3433, 1)
+script = ExtResource("inv_swamp_mire_blob")
 start_active = false
-model_path = "res://assets/models/enemies/forest/spider/spider.glb"
-model_scale = 1.2
-drops_material = null
-material_drop = null
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_4" unique_id=508212712]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 4.5, 0)
@@ -4760,10 +4673,10 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
-drops_material = null
-material_drop = null
 
 [node name="Vulture_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_RungDuoc_4" unique_id=1985664823]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, -3)
@@ -4784,8 +4697,6 @@ knockback_strength = 4.0
 start_active = false
 model_path = "res://assets/models/enemies/desert/vulture/vulture.glb"
 model_offset = Vector3(0, -0.55, 0)
-drops_material = null
-material_drop = null
 
 [node name="Wave_DaoTo_1" type="Node3D" parent="Gameplay/Waves" unique_id=2132866425]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, 146)
@@ -4808,8 +4719,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_1" unique_id=937771626]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.5, 3)
@@ -4824,8 +4733,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_1" unique_id=1892615717]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.5, -3)
@@ -4840,8 +4747,6 @@ knockback_strength = 6.5
 start_active = false
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
-drops_material = null
-material_drop = null
 
 [node name="Bee_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_1" unique_id=1111065471]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -5)
@@ -4855,10 +4760,10 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
-drops_material = null
-material_drop = null
 
 [node name="Wave_DaoTo_2" type="Node3D" parent="Gameplay/Waves" unique_id=1040448538]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, 146)
@@ -4885,8 +4790,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(190, 0, 148)
 
 [node name="Leech_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_2" unique_id=40523286]
@@ -4906,8 +4809,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(210, 0, 150)
 
 [node name="Frog_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_2" unique_id=2006376506]
@@ -4932,8 +4833,6 @@ attack_cooldown = 0.0
 model_path = "res://assets/models/enemies/swamp/poison_frog/poison_frog.glb"
 model_scale = 1.45
 heal_drop_chance = 0.0
-drops_material = null
-material_drop = null
 
 [node name="Wave_DaoTo_3" type="Node3D" parent="Gameplay/Waves" unique_id=1685660430]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, 146)
@@ -4964,8 +4863,6 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sandstone_golem/sandstone_golem.glb"
 model_scale = 1.1
 heal_drop_chance = 0.5
-drops_material = null
-material_drop = null
 
 [node name="Spider_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_3" unique_id=1170171276]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 3.25, 5)
@@ -4981,29 +4878,15 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
-drops_material = null
-material_drop = null
 
-[node name="Spider_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_3" unique_id=246908231]
+[node name="LanternKeeper3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_3" unique_id=246908231]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.5, -4)
-script = ExtResource("59_7rhok")
-display_name = "Nhện rừng"
-max_hp = 30.0
-move_speed = 3.6
-turn_speed = 9.0
-detect_radius = 9.0
-attack_range = 6.5
-windup_time = 0.65
-recover_time = 1.1
-patrol_radius = 2.5
-knockback_strength = 5.0
+script = ExtResource("inv_swamp_lantern_keeper")
 start_active = false
-model_path = "res://assets/models/enemies/forest/spider/spider.glb"
-model_scale = 1.2
-drops_material = null
-material_drop = null
 
 [node name="Vulture_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_3" unique_id=1805756464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -2)
@@ -5024,8 +4907,6 @@ knockback_strength = 4.0
 start_active = false
 model_path = "res://assets/models/enemies/desert/vulture/vulture.glb"
 model_offset = Vector3(0, -0.55, 0)
-drops_material = null
-material_drop = null
 
 [node name="Wave_DaoTo_4" type="Node3D" parent="Gameplay/Waves" unique_id=1438767965]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, 146)
@@ -5061,8 +4942,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/crocodile/crocodile.glb"
 model_scale = 1.6
 heal_drop_chance = 0.0
-drops_material = null
-material_drop = null
 
 [node name="Leech_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_4" unique_id=1902549921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.5, -2)
@@ -5081,8 +4960,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(192, 0, 146)
 
 [node name="Leech_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_4" unique_id=1049424956]
@@ -5102,8 +4979,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(208, 0, 150)
 
 [node name="Bee_4" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_4" unique_id=415699198]
@@ -5118,10 +4993,10 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
-drops_material = null
-material_drop = null
 
 [node name="Wave_DaoTo_5" type="Node3D" parent="Gameplay/Waves" unique_id=914852495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, 146)
@@ -5153,8 +5028,6 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sandstorm_wraith/sandstorm_wraith.glb"
 model_scale = 1.35
 heal_drop_chance = 1.0
-drops_material = null
-material_drop = null
 
 [node name="Leech_2" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_5" unique_id=626161716]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.5, 0)
@@ -5173,8 +5046,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(194, 0, 144)
 
 [node name="Leech_3" type="CharacterBody3D" parent="Gameplay/Waves/Wave_DaoTo_5" unique_id=2110053326]
@@ -5194,8 +5065,6 @@ start_active = false
 model_path = "res://assets/models/enemies/swamp/leech/leech.glb"
 model_scale = 1.3
 heal_drop_chance = 0.08
-drops_material = null
-material_drop = null
 metadata/emerge_from = Vector3(206, 0, 152)
 
 [node name="DebugStart" type="Node" parent="Gameplay" unique_id=993064517]

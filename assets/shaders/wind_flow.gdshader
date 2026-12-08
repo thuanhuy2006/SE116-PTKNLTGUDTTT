@@ -67,11 +67,11 @@ void fragment() {
 	float density = clamp(wisp + strand * 0.32, 0.0, 1.0);
 	float mask = smoothstep(threshold, threshold + max(feather, 0.05), density);
 
-	// Hòa tan mềm ở hai đầu (U) và hai mép (V)
-	float u_fade = smoothstep(0.0, max(edge_fade_u.x, 0.001), UV.x)
-		* smoothstep(1.0, 1.0 - max(edge_fade_u.y, 0.001), UV.x);
-	float v_fade = smoothstep(0.0, max(edge_fade_v.x, 0.001), UV.y)
-		* smoothstep(1.0, 1.0 - max(edge_fade_v.y, 0.001), UV.y);
+	// Hòa tan mềm ở hai đầu (U) và hai mép (V); đặt 0.0 để tắt fade giúp vòng/phễu 360° liền mạch
+	float u_fade = (edge_fade_u.x > 0.001 ? smoothstep(0.0, edge_fade_u.x, UV.x) : 1.0)
+		* (edge_fade_u.y > 0.001 ? smoothstep(1.0, 1.0 - edge_fade_u.y, UV.x) : 1.0);
+	float v_fade = (edge_fade_v.x > 0.001 ? smoothstep(0.0, edge_fade_v.x, UV.y) : 1.0)
+		* (edge_fade_v.y > 0.001 ? smoothstep(1.0, 1.0 - edge_fade_v.y, UV.y) : 1.0);
 
 	float alpha = clamp(mask * u_fade * v_fade * COLOR.a * alpha_strength, 0.0, 1.0);
 	float core_mix = smoothstep(0.42, 0.95, density + strand * 0.22);

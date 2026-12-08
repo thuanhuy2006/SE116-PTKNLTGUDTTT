@@ -664,6 +664,8 @@ func _update_explosion_fade(delta: float) -> void:
 
 func _find_nearby_enemies(radius: float) -> Array[Node3D]:
 	if caster != null and is_instance_valid(caster) and caster.has_method("find_enemies_in_sphere"):
+		if caster.has_method("find_enemies_in_sphere_skill"):
+			return caster.call("find_enemies_in_sphere_skill", global_position + Vector3.UP * 0.8, radius, true)
 		return caster.call("find_enemies_in_sphere", global_position + Vector3.UP * 0.8, radius)
 	var result: Array[Node3D] = []
 	if get_tree() == null:

@@ -4,22 +4,22 @@ extends Control
 
 ## Cột nút hành động của màn hình tiêu đề: Control chỉ nắm bố cục và kích thước,
 ## không biết nút làm gì. Nền do host sở hữu; component không có Backdrop.
-## Bố cục cố định của màn hình tiêu đề trước khi migrate: bốn nút 300x58, font 28 đặt
-## trong scene, spacing 14, cột soi gương VBox cũ với anchors centre và offset
-## (-150, -60, 150, 230) nên đỉnh cột luôn ở H/2 - 60. Không đọc viewport, không có
+## Bố cục cố định của màn hình tiêu đề: năm nút 300x58 (thêm "Chế độ Vô Tận" – TICKET-01 Endless),
+## font 28 đặt trong scene, spacing 14, cột soi gương VBox cũ với anchors centre và offset
+## (-150, -60, 150, 302) nên đỉnh cột luôn ở H/2 - 60. Không đọc viewport, không có
 ## tỉ lệ 16:9 của prototype đã nghỉ. Spacing để int vì `separation` của
 ## VBoxContainer là int. Host đặt instance full rect; anchors của cột lo vị trí.
 ## Component không connect `pressed`, không đổi scene / quit / chuột / pause / save; host lo phần đó.
 
 @export_group("Button Column")
 ## Khoảng cách giữa các nút (canvas units); setter áp dụng lại bố cục.
-@export var button_spacing: int = 14:
+@export var button_spacing: int = 10:
 	set(value):
 		button_spacing = value
 		_apply_layout()
 
 ## Kích thước tối thiểu cố định của mỗi nút (canvas units); setter áp dụng lại bố cục.
-@export var button_size: Vector2 = Vector2(300, 58):
+@export var button_size: Vector2 = Vector2(0, 50):
 	set(value):
 		button_size = value
 		_apply_layout()

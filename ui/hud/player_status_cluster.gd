@@ -67,14 +67,14 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		_reapply_layout()
 		layout_changed.emit()
 ## Kích thước đầy đủ của thanh năng lượng tối thượng (298 x 16 @ 648p).
-@export var ultimate_width_ratio: float = 0.459877:
+@export var ultimate_width_ratio: float = 0.490741:
 	set(v):
 		if v == ultimate_width_ratio:
 			return
 		ultimate_width_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
-@export var ultimate_height_ratio: float = 0.024691:
+@export var ultimate_height_ratio: float = 0.009259:
 	set(v):
 		if v == ultimate_height_ratio:
 			return
@@ -170,7 +170,7 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		ultimate_max_value = v
 		_apply_gauge_preview_value(_ultimate_meter, ultimate_value, ultimate_max_value)
 ## Hiện hay ẩn nhãn số trên thanh năng lượng tối thượng.
-@export var ultimate_show_value: bool = true:
+@export var ultimate_show_value: bool = false:
 	set(v):
 		ultimate_show_value = v
 		_apply_gauge_show_value(_ultimate_meter, ultimate_show_value)
@@ -254,12 +254,16 @@ func apply_viewport_height(h: float) -> void:
 	var ww := roundf(weapon_width_ratio * h)
 	var wh := roundf(weapon_height_ratio * h)
 	var col_w := maxf(hw, maxf(uw, ww))
-	var col_h := hh + uh + wh + 2.0 * float(spacing)
+	# Vạch Nộ dính liền dưới thanh HP (không khoảng cách); khoảng cách thường chỉ còn giữa Nộ và thanh vũ khí
+	var col_h := hh + uh + wh + float(spacing)
 	_avatar.diameter = d
 	_apply_avatar()
 	_avatar.position = Vector2.ZERO
 	_avatar.size = Vector2.ONE * d
-	_column.add_theme_constant_override("separation", spacing)
+	_column.add_theme_constant_override("separation", 0)
+	var gap := _column.get_node_or_null("UltimateGap") as Control
+	if gap != null:
+		gap.custom_minimum_size = Vector2(1.0, float(spacing))
 	_column.position = Vector2(tuck, col_top)
 	_column.size = Vector2(col_w, col_h)
 	_apply_gauge_layout(_health_bar, Vector2(hw, hh), tuck, corner_r)

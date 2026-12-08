@@ -56,10 +56,11 @@ func rebuild_blocks() -> void:
 		remove_child(old_blocks)
 		old_blocks.queue_free()
 
-	var old_visual := get_node_or_null("Visual")
-	if old_visual != null:
-		remove_child(old_visual)
-		old_visual.queue_free()
+	# Xóa MỌI hình cũ ("Visual", "Visual2", "Visual3"… – bản lưu trong scene cũ bị trùng tên nên Godot đổi tên thêm số)
+	for c in get_children():
+		if String(c.name).begins_with("Visual"):
+			remove_child(c)
+			c.queue_free()
 
 	var glb_path := ""
 	var base_w := 6.2
@@ -96,9 +97,9 @@ func rebuild_blocks() -> void:
 			if visual_node is Node3D:
 				visual_node.scale = Vector3(sx, sy, sz)
 			_apply_warm_sandstone_materials(visual_node)
+			# KHÔNG gán owner: hình dựng lại mỗi lần _ready, không lưu vào scene (gán owner thì mỗi lần mở / lưu
+			# desert.tscn trong editor lại sinh thêm Visual2, Visual3… → scene phình ra, merge xung đột)
 			add_child(visual_node)
-			if owner != null:
-				visual_node.owner = owner
 
 	_update_collision()
 
@@ -123,6 +124,7 @@ func _apply_warm_sandstone_materials(node: Node) -> void:
 			stack.append(c)
 
 
+## Khối va chạm dựng lại mỗi lần _ready – KHÔNG gán owner (gán thì editor lưu Col_* vào scene màn mỗi lần mở)
 func _update_collision() -> void:
 	for c in get_children():
 		if c is CollisionShape3D:
@@ -143,8 +145,6 @@ func _update_collision() -> void:
 		cs_base.shape = box_base
 		cs_base.position = Vector3(0.0, col_base_h * 0.5, 0.0)
 		add_child(cs_base)
-		if owner != null:
-			cs_base.owner = owner
 
 		var cs_upper := CollisionShape3D.new()
 		cs_upper.name = "Col_Upper"
@@ -153,8 +153,6 @@ func _update_collision() -> void:
 		cs_upper.shape = box_upper
 		cs_upper.position = Vector3(0.0, base_h + CELL * 0.5, -total_d * 0.1)
 		add_child(cs_upper)
-		if owner != null:
-			cs_upper.owner = owner
 	else:
 		var col_h := maxf(total_h, ANTI_CLIMB_HEIGHT) if block_roof_climb else total_h
 		var cs := CollisionShape3D.new()
@@ -164,5 +162,3 @@ func _update_collision() -> void:
 		cs.shape = box
 		cs.position = Vector3(0.0, col_h * 0.5, 0.0)
 		add_child(cs)
-		if owner != null:
-			cs.owner = owner

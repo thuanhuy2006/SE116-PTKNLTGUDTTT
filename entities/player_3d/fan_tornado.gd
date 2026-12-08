@@ -23,7 +23,7 @@ const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 ## Tốc độ lốc xoáy trôi chậm về phía trước sau khi đã tới vị trí mục tiêu (m/s)
 @export var slow_drift_speed: float = 1.25
 @export var tick_interval: float = 0.6
-@export var tick_damage: float = 10.0
+@export var tick_damage: float = 9.0
 
 var caster: Foxy3D = null
 var cast_origin: Vector3 = Vector3.ZERO
@@ -254,9 +254,17 @@ func _add_flow_mat(params: Dictionary, base_alpha_val: float) -> ShaderMaterial:
 	return mat
 
 
+## Tiếng lốc (1,15 s) ngắn hơn lốc (`duration` 3 s) → phát lại nhỏ dần ở các mốc này khi lốc còn cuốn
+const WHOOSH_REPEAT := [1.1, 2.2]
+var _whoosh_i := 0
+
+
 func _physics_process(delta: float) -> void:
 	elapsed += delta
 	_tick_timer += delta
+	if _whoosh_i < WHOOSH_REPEAT.size() and elapsed >= float(WHOOSH_REPEAT[_whoosh_i]) and elapsed < duration - 0.3:
+		Sfx.play_3d(&"fan_tornado", global_position, -4.0 - 2.0 * float(_whoosh_i), 0.06, 0.95)
+		_whoosh_i += 1
 
 	var fwd := cast_forward
 	fwd.y = 0.0
@@ -409,7 +417,7 @@ func _pull_enemies(_delta: float, deal_tick: bool) -> void:
 			vel = to_tornado * 5.0 + fwd * slow_drift_speed
 
 		pulled_enemies_count += 1
-		caster.apply_enemy_displacement(enemy, vel, 0.22)
+		caster.apply_enemy_displacement(enemy, vel, 0.22, &"fan_pull")
 
 		if deal_tick and tick_damage > 0.0:
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D

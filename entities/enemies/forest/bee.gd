@@ -22,6 +22,10 @@ var _alt := 0.0           # độ cao hiện tại so với mặt đất ở nh�
 
 
 func _init() -> void:
+	role = Role.PACK
+	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
+	visual_scale = 1.35
+	infection = 1.0
 	display_name = "Ong rừng"
 	model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 	model_offset = Vector3(0, -0.38, 0)
@@ -77,6 +81,10 @@ func _build_visual() -> void:
 
 
 func _move(want: Vector3, delta: float) -> void:
+	# bị Quạt thổi rơi / Búa hất / lốc nhấc: rơi theo trọng lực như quái đi bộ (ForestEnemy.weapon_react)
+	if _airborne or _lift_t > 0.0:
+		super(want, delta)
+		return
 	# Bay: tự điều khiển độ cao, không trọng lực
 	var target_alt := hover_height
 	if state == State.ATTACK:

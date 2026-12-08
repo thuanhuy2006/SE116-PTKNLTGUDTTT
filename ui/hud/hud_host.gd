@@ -53,6 +53,7 @@ func bind() -> void:
 	if _bound or hud == null or player == null:
 		return
 	_bound = true
+	_ensure_feedback()
 
 	# Tổng hổ phách hiện hành (static, số nguyên) — đẩy trước các nguồn signal để màn hình
 	# không trống ở khung đầu; `set_amber_total` tự hiện nhãn.
@@ -80,6 +81,14 @@ func bind() -> void:
 		if stacks != null and max_stacks != null:
 			hud.set_weapon_resource(stacks, max_stacks)
 
+	# Nộ (chiêu R): tích khi hạ quái – vạch mảnh dưới thanh HP, đầy thì phát sáng
+	if player.has_signal("ultimate_charge_changed"):
+		player.connect("ultimate_charge_changed", hud.set_ultimate_charge)
+		var uc: Variant = player.get("ultimate_charge")
+		var um: Variant = player.get("ultimate_charge_max")
+		if uc != null and um != null:
+			hud.set_ultimate_charge(uc, um)
+
 
 func _on_weapon_changed(weapon: Node3D) -> void:
 	hud.set_active_weapon(GameHud.weapon_index(weapon.name) if weapon != null else -1)
@@ -94,13 +103,217 @@ func _on_weapon_changed(weapon: Node3D) -> void:
 func flash_message(text: String, seconds := 2.5) -> void:
 	if hud == null:
 		return
+	if _dialogue_intercept("flash", text):
+		return
+	_route_notice(text, seconds)
+
+
+## ── phân loại thông báo theo data/ui/notice_rules.json (12/2026) ──
+## hide → bỏ · title → tiêu đề lớn · warn → cảnh báo ngắn · track → thẻ tiến độ · replace → rút gọn chữ;
+## còn lại → thẻ thông báo kem (hàng đợi bên dưới). Chưa có HudFeedback (test dựng tay) → mọi dòng vào thẻ kem.
+const NOTICE_RULES := "res://data/ui/notice_rules.json"
+static var _rules: Dictionary = {}
+static var _rules_loaded := false
+var _fx: HudFeedback
+
+
+static func notice_rules() -> Dictionary:
+	if not _rules_loaded:
+		_rules_loaded = true
+		if FileAccess.file_exists(NOTICE_RULES):
+			var j := JSON.new()
+			if j.parse(FileAccess.get_file_as_string(NOTICE_RULES)) == OK and j.data is Dictionary:
+				_rules = j.data
+			else:
+				push_warning("HudHost: lỗi JSON %s dòng %d: %s" % [NOTICE_RULES, j.get_error_line(), j.get_error_message()])
+	return _rules
+
+
+static func _rule_hit(pattern: String, text: String) -> bool:
+	if pattern.begins_with("re:"):
+		var re := RegEx.create_from_string(pattern.substr(3))
+		return re != null and re.is_valid() and re.search(text) != null
+	return text.contains(pattern)
+
+
+## Trả về [kiểu, chữ hiển thị]: kiểu = "hide" | "title" | "warn" | "track" | "notice".
+static func classify_notice(text: String) -> Array:
+	var r := notice_rules()
+	for p in r.get("hide", []):
+		if _rule_hit(str(p), text):
+			return ["hide", text]
+	for p in r.get("title", []):
+		if _rule_hit(str(p), text):
+			return ["title", text]
+	var w: Dictionary = r.get("warn", {})
+	for p in w:
+		if _rule_hit(str(p), text):
+			return ["warn", str(w[p])]
+	for p in r.get("track", []):
+		if _rule_hit(str(p), text):
+			return ["track", text]
+	var rp: Dictionary = r.get("replace", {})
+	for p in rp:
+		if _rule_hit(str(p), text):
+			return ["notice", str(rp[p])]
+	return ["notice", text]
+
+
+## Tách tiêu đề: phần tới dấu "!" đầu tiên (hoặc trước " – " / " — ") là dòng lớn, phần còn lại là dòng nhỏ.
+static func split_title(text: String) -> Array:
+	var t := text.strip_edges()
+	var i := t.find("!")
+	if i >= 0 and i < t.length() - 1:
+		return [t.substr(0, i + 1).strip_edges(), t.substr(i + 1).strip_edges()]
+	for sep in [" – ", " — "]:
+		var k := t.find(sep)
+		if k > 0 and not t.ends_with("!") :
+			return [t.substr(0, k).strip_edges(), t.substr(k + sep.length()).strip_edges()]
+	return [t, ""]
+
+
+func _route_notice(text: String, seconds: float) -> void:
+	var c := classify_notice(text) if _fx != null else ["notice", text]
+	match c[0]:
+		"hide":
+			return
+		"title":
+			var parts := split_title(text)
+			_fx.title(parts[0], parts[1], maxf(seconds, 3.0))
+		"warn":
+			_fx.warn(c[1], clampf(seconds, 2.0, 3.0))
+		"track":
+			_fx.track(text)
+		_:
+			_queue_notice(c[1], seconds)
+
+
+func _ensure_feedback() -> void:
+	if _fx != null or hud == null:
+		return
+	var layer := hud.get_parent()
+	if layer == null:
+		return
+	_fx = HudFeedback.new()
+	_fx.hud = hud
+	layer.add_child.call_deferred(_fx)
+
+
+## Nhặt nguyên liệu (amber_pickup): icon bay vào túi đồ + dòng "+N tên · tổng" nhỏ cạnh túi.
+func pickup_feed(kind: String, amount: int, total: int, world_pos := Vector3.INF) -> void:
+	if hud == null or amount <= 0:
+		return
+	if _fx != null:
+		_fx.pickup(kind, amount, total, world_pos)
+	else:
+		_queue_notice("+%d %s (%d)" % [amount, GameMaterials.display_name(kind), total], 1.2)
+
+
+## Vừa nhận Bí kíp Hộ Vệ (SmithNPC) → hiện nút Cây kỹ năng
+func refresh_skill_button() -> void:
+	if _fx != null:
+		_fx.refresh_skill()
+
+
+## Hồi máu (health_pickup): số "+N" xanh cạnh thanh máu thay cho dòng chữ.
+func heal_feedback(amount: int) -> void:
+	if hud == null:
+		return
+	if _fx != null:
+		_fx.heal(amount)
+	else:
+		_queue_notice("+%d máu" % amount, 1.0)
+
+
+## ── hàng đợi thông báo (12/2026): không để các dòng chồng / cướp chỗ nhau ──
+## - Khung thoại đang mở → thông báo chờ tới khi đóng.
+## - Đang hiện một dòng → dòng mới xếp hàng (trùng thì bỏ, tối đa 4), hiện lần lượt;
+##   dòng đang hiện được rút ngắn còn ≤ 1,6 s khi có dòng chờ.
+## - Dòng nhặt đồ ("+…") thay thế ngay dòng nhặt đồ đang hiện (nhặt liền tay không dồn hàng) – chỉ còn dùng khi
+##   chưa có HudFeedback; bình thường nhặt đồ / hồi máu đi qua pickup_feed / heal_feedback.
+const NOTICE_MAX_QUEUE := 4
+var _notice_queue: Array = []        # [[text, seconds], …]
+var _notice_text := ""
+var _notice_left := 0.0              # giây còn lại của dòng đang hiện (đếm theo thời gian game trong _process)
+
+
+func _dialogue_box_open() -> bool:
+	var box := get_node_or_null("/root/DialogueBox")
+	return box != null and box.has_method("is_open") and bool(box.call("is_open"))
+
+
+func _queue_notice(text: String, seconds: float) -> void:
+	var showing := _notice_left > 0.0
+	if not showing and _notice_queue.is_empty() and not _dialogue_box_open():
+		_show_notice(text, seconds)
+		return
+	if showing and text.begins_with("+") and _notice_text.begins_with("+") and _notice_queue.is_empty():
+		_show_notice(text, seconds)
+		return
+	if text == _notice_text and showing:
+		return
+	for q in _notice_queue:
+		if q[0] == text:
+			return
+	if _notice_queue.size() >= NOTICE_MAX_QUEUE:
+		_notice_queue.pop_front()
+	_notice_queue.append([text, seconds])
+	# đang có dòng chờ → dòng hiện tại không giữ quá lâu
+	_notice_left = minf(_notice_left, 1.6)
+
+
+## Khung thoại vừa mở (DialogueManager gọi): giấu ngay dòng đang hiện – game tạm dừng nên dòng đó sẽ đứng yên
+## sau khung thoại; còn đủ lâu thì xếp lại đầu hàng để hiện tiếp khi khung đóng.
+func hide_notice() -> void:
+	if hud == null:
+		return
+	if _notice_left > 0.4 and _notice_text != "":
+		_notice_queue.push_front([_notice_text, minf(_notice_left, 2.0)])
+	_notice_left = 0.0
+	_notice_text = ""
+	hud.set_message("", 0.0)
+
+
+func _show_notice(text: String, seconds: float) -> void:
+	_notice_text = text
+	_notice_left = seconds
 	hud.set_message(text, seconds)
+
+
+func _pump_notices(delta: float) -> void:
+	_notice_left = maxf(_notice_left - delta, 0.0)
+	if _notice_queue.is_empty() or _dialogue_box_open():
+		return
+	if _notice_left > 0.0:
+		return
+	var q: Array = _notice_queue.pop_front()
+	_show_notice(str(q[0]), float(q[1]))
 
 
 func show_hint(text: String) -> void:
 	if hud == null:
 		return
+	if _dialogue_intercept("hint", text):
+		return
+	# 12/2026: bia đá gợi ý → Foxy tự đọc thành bong bóng nhắc (không còn dòng chữ trắng dưới màn hình);
+	# cùng một bia trong 25 s thì không nhắc lại. Lời thoại không chạy (autotest) → dòng Hint cũ.
+	var dm := get_node_or_null("/root/DialogueManager")
+	if dm != null and bool(dm.call("is_active")):
+		var now := Time.get_ticks_msec()
+		if now - int(_hint_said.get(text, -100000)) > 25000:
+			_hint_said[text] = now
+			dm.call("say", "foxy", text, true)
+		return
 	hud.show_hint(text)
+
+
+var _hint_said := {}
+
+
+## Dòng hướng dẫn cũ đã được chuyển thành lời nhân vật (data/dialogue/<map>.json) → DialogueManager phát thay
+func _dialogue_intercept(kind: String, text: String) -> bool:
+	var dm := get_node_or_null("/root/DialogueManager")
+	return dm != null and bool(dm.call("intercept", kind, text))
 
 
 ## Owner-match legacy xử lý phía GameHud: chỉ xóa khi `text` khớp lần show gần nhất.
@@ -124,17 +337,42 @@ func _process(_delta: float) -> void:
 		return
 	_poll_counter()
 	_poll_zone_readout()
+	_pump_notices(_delta)
 
 
 ## Poll group "arena" rồi "challenge" (last-wins) → một slot counter; tách khỏi `_process`
 ## để mỗi vòng poll giữ một trách nhiệm (chuỗi compose sẵn, host không tự đặt chữ).
+## Thử thách (group "challenge") – Foxy rời xa nơi đang diễn ra (quá `COUNTER_RANGE` m, đo mặt phẳng XZ) thì thôi hiện bộ đếm
+## – ví dụ bỏ bầy ong ở bãi ong đi khu khác. Đấu trường (group "arena") khóa cổng / di chuyển (bè) nên không lọc. Node tự đặt tầm bằng thuộc tính `counter_range` (≤ 0 = luôn hiện). Node không phải Node3D luôn hiện.
+const COUNTER_RANGE := 28.0
+
+
+func _counter_near(n: Node) -> bool:
+	if not (n is Node3D) or player == null or not is_instance_valid(player) or not player.is_inside_tree():
+		return true
+	var r: Variant = n.get("counter_range")
+	var rr := float(r) if r != null else COUNTER_RANGE
+	if rr <= 0.0:
+		return true
+	var c: Vector3 = n.call("counter_center") if n.has_method("counter_center") else (n as Node3D).global_position
+	var d := player.global_position - c
+	d.y = 0.0
+	return d.length() <= rr
+
+
 func _poll_counter() -> void:
 	var text := ""
 	for a in get_tree().get_nodes_in_group("arena"):
 		if a.get("running") == true:
-			text = "%s – còn %d quái" % [a.get("title"), a.call("remaining")]
+			var waves: Variant = a.get("_waves")
+			var w: Variant = a.get("wave")
+			if waves is Array and (waves as Array).size() > 1 and w is int and int(w) >= 0:
+				text = "%s – Đợt %d/%d – còn %d quái" % [a.get("title"), mini(int(w) + 1, (waves as Array).size()),
+					(waves as Array).size(), a.call("remaining")]
+			else:
+				text = "%s – còn %d quái" % [a.get("title"), a.call("remaining")]
 	for c in get_tree().get_nodes_in_group("challenge"):
-		if c.get("running") == true:
+		if c.get("running") == true and _counter_near(c):
 			text = c.call("status_text")
 	hud.set_counter(text)
 
@@ -145,12 +383,12 @@ func _poll_counter() -> void:
 ## "+N Hổ phách rừng" 1.2 s CHỈ khi amount > 0 — call site resync region-travel
 ## (components/region_travel.gd) truyền amount 0 để đồng bộ lại tổng khi về khu và KHÔNG được
 ## flash. Guard `hud == null` cùng quy tắc ba phương thức cầu nối phía trên.
-func add_amber(amount: int, total: int) -> void:
+func add_amber(amount: int, total: int, world_pos := Vector3.INF) -> void:
 	if hud == null:
 		return
 	hud.set_amber_total(total)
 	if amount > 0:
-		hud.set_message("+%d Hổ phách rừng" % amount, 1.2)
+		pickup_feed("amber", amount, total, world_pos)
 
 
 ## Boss shield: bridge legacy `call_group("hud", "set_boss_shield", ...)` của

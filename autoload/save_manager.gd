@@ -27,6 +27,13 @@ func set_value(section: String, key: String, value: Variant) -> void:
 		_cfg.set_value(section, key, value)
 	_cfg.save(SAVE_PATH)
 
+## Xóa cả một mục (vd "dialogue", "story") – dùng khi Chơi mới.
+func clear_section(section: String) -> void:
+	if _cfg.has_section(section):
+		_cfg.erase_section(section)
+		_cfg.save(SAVE_PATH)
+
+
 func clear() -> void:
 	_cfg = ConfigFile.new()
 	_cfg.save(SAVE_PATH)

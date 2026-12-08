@@ -13,6 +13,10 @@ var _bit := false
 
 
 func _init() -> void:
+	role = Role.SKIRMISH
+	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
+	visual_scale = 1.4
+	infection = 1.0
 	display_name = "Thỏ rừng"
 	model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 	size_class = SizeClass.SMALL

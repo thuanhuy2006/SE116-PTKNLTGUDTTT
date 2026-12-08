@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+display_name = "Bọ Nhảy Thủy Tinh"
+max_hp = 150.0
+damage = 10
+move_speed = 3.2
+windup_time = 1.0
+recover_time = 1.6
+attack_cooldown = 1.0
+detect_radius = 9.0
+size_scale = 1.5

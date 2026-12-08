@@ -5,8 +5,9 @@
 [resource]
 script = ExtResource("1_cwckm")
 display_name = "Nhện rừng"
-max_hp = 30.0
+max_hp = 80.0
 move_speed = 3.6
 windup_time = 0.88
 recover_time = 1.65
 detect_radius = 9.0
+size_scale = 1.5

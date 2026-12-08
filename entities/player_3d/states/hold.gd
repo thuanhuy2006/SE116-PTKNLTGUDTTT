@@ -15,6 +15,8 @@ const FAN_HOLD_WIND_VFX_SCRIPT := preload("res://entities/player_3d/fan_hold_win
 
 ## Thời gian giữ tối thiểu (giây) để kích hoạt đòn Knockup (Kiếm / Quạt / Súng)
 @export var charge_duration: float = 1.0
+## Hệ số tốc độ tụ lực khi giữ chuột / giữ E: 1.5 = đạt mốc ra đòn (và các mốc tier Búa) nhanh hơn x1.5
+@export var charge_speed_mult: float = 1.5
 ## Biên độ rung nhẹ (m) khi đã tụ lực đủ mốc kích hoạt và tiếp tục giữ
 @export var shake_amplitude: float = 0.008
 ## Tần số rung (rad/s) khi đang tụ lực ở frame cuối
@@ -60,7 +62,7 @@ var _gun_charge_sfx: bool = false
 
 
 func _enter() -> void:
-	hold_time = initial_hold_time
+	hold_time = initial_hold_time * charge_speed_mult
 	initial_hold_time = 0.0
 	_handing_off_to_knockup = false
 	_sfx_tier_played = 0
@@ -130,7 +132,7 @@ func _compute_charge_tier(t: float) -> int:
 
 
 func _update(delta: float) -> void:
-	hold_time += delta
+	hold_time += delta * charge_speed_mult
 	if obj.knockback_timer <= 0.0:
 		obj.velocity.x = 0.0
 		obj.velocity.z = 0.0

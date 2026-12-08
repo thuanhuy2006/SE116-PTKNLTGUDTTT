@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "chain_crit"
+display_name = "Bạo Kích Dây Chuyền"
+pool = 0
+category = "combat"
+effect_id = "chain_crit"
+effect_params = {"passive_on_crit": 1, "stamina_delay_cut": 0.2}
+stackable = false
+description = "Đòn chí mạng hồi thêm 1 Nội tại và giảm 0,2 s thời gian chờ hồi Thể lực."

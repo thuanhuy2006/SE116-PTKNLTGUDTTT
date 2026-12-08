@@ -8,6 +8,7 @@ extends Node
 
 const DESERT_TERRAIN_FADE_SHADER := preload("res://assets/shaders/desert_terrain_fade.gdshader")
 const FOREST_TERRAIN_FADE_SHADER := preload("res://assets/shaders/forest_terrain_fade.gdshader")
+const MOUNTAIN_TERRAIN_FADE_SHADER := preload("res://assets/shaders/mountain_terrain_fade.gdshader")
 const DESERT_FOLIAGE_FADE_SHADER := preload("res://assets/shaders/desert_foliage_fade.gdshader")
 
 const CELL_SIZE := 16.0
@@ -17,6 +18,11 @@ const CELL_SIZE := 16.0
 @export var fade_in_speed: float = 7.5
 @export var fade_out_speed: float = 5.5
 @export var focus_height: float = 1.0
+## Vật mảnh (dây thừng, lan can, cột nhỏ…): cạnh lớn thứ hai của khung bao < giá trị này (m) → không tính là vật che
+@export var thin_size: float = 0.35
+## Số điểm trên thân Foxy (trong 5) phải bị khuất mới bắt đầu làm mờ – vật chỉ che một góc nhỏ thì bỏ qua.
+## Đang mờ thì chỉ cần còn che 1 điểm là giữ mờ (tránh nhấp nháy ở mép).
+@export var min_blocked_samples: int = 2
 
 var _player: Node3D
 var _mesh_grid: Dictionary = {}       # Vector2i -> Array (MeshInstance3D)
@@ -426,7 +432,8 @@ func _collect_grid_occluders(
 					continue
 				var already := _active_entries.has(id)
 				var samples := expanded_samples if already else base_samples
-				if _mesh_blocks_sightline(mi, cam_pos, feet_pos, samples, cam_fwd_xz):
+				var need := 1 if already else min_blocked_samples
+				if _mesh_blocks_sightline(mi, cam_pos, feet_pos, samples, cam_fwd_xz, need):
 					triggered_objs[obj_id] = true
 					if _object_meshes.has(obj_id):
 						_mark_object_group(out, obj_id)
@@ -571,13 +578,19 @@ func _mesh_blocks_sightline(
 	cam_pos: Vector3,
 	feet_pos: Vector3,
 	samples: Array[Vector3],
-	cam_fwd_xz: Vector3
+	cam_fwd_xz: Vector3,
+	need := 1
 ) -> bool:
-	# Kiểm tra chính xác theo tia Camera -> thân Player (OBB + TriangleMesh), tránh ẩn oan khi chỉ đứng sát tường/vật thể
+	# Kiểm tra chính xác theo tia Camera -> thân Player (OBB + TriangleMesh), tránh ẩn oan khi chỉ đứng sát tường/vật thể.
+	# Chỉ tính là che khi ít nhất `need` điểm trên thân bị khuất; vật mảnh (dây, lan can, cột nhỏ) không bao giờ tính.
 	var local_aabb := mi.get_aabb()
 	var gxf := mi.global_transform
 	var waabb: AABB = gxf * local_aabb
 	if waabb.end.y <= feet_pos.y + 0.40:
+		return false
+	var dims := [waabb.size.x, waabb.size.y, waabb.size.z]
+	dims.sort()
+	if float(dims[1]) < thin_size:
 		return false
 	if absf(gxf.basis.determinant()) < 1e-6:
 		return false
@@ -602,6 +615,9 @@ func _mesh_blocks_sightline(
 	if candidates.is_empty():
 		return false
 
+	if candidates.size() < need:
+		return false
+	var blocked := 0
 	var tm := _get_triangle_mesh(mi.mesh)
 	if tm != null:
 		for c_v in candidates:
@@ -612,7 +628,9 @@ func _mesh_blocks_sightline(
 				continue
 			var hit_world: Vector3 = gxf * (hit["position"] as Vector3)
 			if hit_world.y > feet_pos.y + 0.35 and (sp - hit_world).dot(cam_fwd_xz) > 0.12:
-				return true
+				blocked += 1
+				if blocked >= need:
+					return true
 		return false
 
 	for c_v in candidates:
@@ -621,7 +639,9 @@ func _mesh_blocks_sightline(
 			var sp: Vector3 = c[0]
 			var hit_world: Vector3 = gxf * (c[3] as Vector3)
 			if hit_world.y > feet_pos.y + 0.35 and (sp - hit_world).dot(cam_fwd_xz) > 0.12:
-				return true
+				blocked += 1
+				if blocked >= need:
+					return true
 	return false
 
 
@@ -643,6 +663,8 @@ func _can_convert_material(mat: Material, allow_water: bool) -> bool:
 			or sp.ends_with("desert_terrain_fade.gdshader")
 			or sp.ends_with("forest_terrain_mesh.gdshader")
 			or sp.ends_with("forest_terrain_fade.gdshader")
+			or sp.ends_with("mountain_terrain_mesh.gdshader")
+			or sp.ends_with("mountain_terrain_fade.gdshader")
 			or sp.ends_with("desert_foliage.gdshader")
 			or sp.ends_with("desert_foliage_fade.gdshader")
 		):
@@ -684,6 +706,12 @@ func _get_or_build_template(orig_mat: Material, is_chunk: bool, allow_water: boo
 		elif sp.ends_with("forest_terrain_mesh.gdshader") or sp.ends_with("forest_terrain_fade.gdshader"):
 			var d := sm.duplicate(false) as ShaderMaterial
 			d.shader = FOREST_TERRAIN_FADE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
+		elif sp.ends_with("mountain_terrain_mesh.gdshader") or sp.ends_with("mountain_terrain_fade.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = MOUNTAIN_TERRAIN_FADE_SHADER
 			d.set_shader_parameter(&"fade_alpha", 1.0)
 			d.set_shader_parameter(&"clip_above_player", is_chunk)
 			tmpl = d

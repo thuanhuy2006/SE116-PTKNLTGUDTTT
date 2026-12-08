@@ -1,0 +1,728 @@
+extends SceneTree
+
+## Kiểm tra tự động Scene Hang Động hợp nhất v6 (`levels/mountain/mountain_caves.tscn`)
+## + Kiểm thử chuyển scene hai chiều `RegionTravel` qua lại với `levels/mountain/mountain_region.tscn`.
+## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/mountain_caves_autotest.gd
+
+const CAVES_SCENE := "res://levels/mountain/mountain_caves.tscn"
+const EXTERIOR_SCENE := "res://levels/mountain/mountain_region.tscn"
+const CAVES_TERRAIN_DATA := "res://levels/mountain/mountain_caves_terrain.res"
+
+var scene: Node3D
+var foxy: Foxy3D
+var passes := 0
+var failures: Array[String] = []
+var _saved_cleared_nodes: Array = []
+
+
+func _initialize() -> void:
+	CameraFocus.ON_SCREEN_DIST
+	var sm := root.get_node_or_null("SaveManager")
+	if sm != null and sm.has_method("get_value") and sm.has_method("set_value"):
+		var prev: Array = sm.call("get_value", "progress_world", "cleared_nodes", [])
+		_saved_cleared_nodes = prev.duplicate()
+		sm.call("set_value", "progress_world", "cleared_nodes", [])
+	var packed := ResourceLoader.load(CAVES_SCENE) as PackedScene
+	if packed == null:
+		push_error("Cannot load " + CAVES_SCENE)
+		quit(1)
+		return
+	scene = packed.instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	foxy = scene.get_node_or_null("Player") as Foxy3D
+	_run.call_deferred()
+
+
+func check(cond: bool, label: String) -> void:
+	if cond:
+		passes += 1
+		print("  PASS  ", label)
+	else:
+		failures.append(label)
+		print("  FAIL  ", label)
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _face_dir(dir: Vector3) -> void:
+	var d := Vector3(dir.x, 0.0, dir.z)
+	if d.length_squared() < 0.0001:
+		return
+	var yaw := atan2(d.x, d.z)
+	foxy.visual_root.rotation.y = yaw
+	foxy._target_yaw = yaw
+
+
+func _walk_north(n_frames: int) -> void:
+	Input.action_press("up")
+	await frames(n_frames)
+	Input.action_release("up")
+
+
+func _ride_lift_to_top_and_step_off(lift: Node3D, expect_top_y: float) -> bool:
+	foxy.knockback_timer = 0.0
+	foxy.velocity = Vector3.ZERO
+	if foxy.fsm != null and foxy.fsm.states.has("idle"):
+		foxy.fsm.change_state(foxy.fsm.states.idle)
+	foxy.global_position = lift.global_position + Vector3(0.0, 0.55, 0.0)
+	_face_dir(Vector3(0.0, 0.0, -1.0))
+	var reached_top := false
+	for _i in 200:
+		await physics_frame
+		if absf(foxy.global_position.y - expect_top_y) <= 0.65:
+			reached_top = true
+			break
+	if not reached_top:
+		print("  Lift ride failed to reach top: lift=", lift.name,
+			" foxy_pos=", foxy.global_position, " expect=", expect_top_y,
+			" unlocked=", lift.get("is_unlocked"), " h=", lift.get("current_height"),
+			" target=", lift.get("_target_height"))
+		return false
+	await _walk_north(36)
+	var dz := lift.global_position.z - foxy.global_position.z
+	if dz < 1.9 or absf(foxy.global_position.y - expect_top_y) > 0.75:
+		print("  Step-off upper floor failed: lift=", lift.name, " pos=", foxy.global_position, " dz=", dz)
+		return false
+	return true
+
+
+func _has_south_boundary_near(sb: Node, pt: Vector2, pad: float) -> bool:
+	if sb == null:
+		return false
+	for c in sb.get_children():
+		var cs := c as CollisionShape3D
+		if cs == null or cs.disabled or not (cs.shape is BoxShape3D):
+			continue
+		var sz := (cs.shape as BoxShape3D).size
+		var half_x := sz.x * 0.5 + pad
+		var half_z := sz.z * 0.5 + pad
+		if absf(pt.x - cs.global_position.x) <= half_x and absf(pt.y - cs.global_position.z) <= half_z:
+			return true
+	return false
+
+
+func wait_scene(path: String, not_this: Node = null, limit := 5.0) -> bool:
+	for i in int(limit * 60):
+		await physics_frame
+		if current_scene and current_scene.scene_file_path == path and current_scene != not_this and not RegionTravel.busy:
+			return true
+	return false
+
+
+func _run() -> void:
+	await frames(8)
+	if foxy != null and "camera_focus_enabled" in foxy:
+		foxy.set("camera_focus_enabled", false)
+
+	print("=== 1. Kiểm tra Địa hình 7 Hang Cách Ly v6 (961x641), Mở Nóc & Tường Nam Cắt Thấp ===")
+	check(scene != null, "MountainCaves scene instantiated")
+	await frames(16)
+	check(foxy != null and foxy.is_on_floor(), "Foxy3D exists and stands on Cave1 South entry floor")
+	check(root.get_tree().get_nodes_in_group("cave_roof_fader").is_empty(), "Zero CaveRoofFader roofs (caves are open-top cutaway)")
+
+	var tdata := ResourceLoader.load(CAVES_TERRAIN_DATA) as ForestTerrainData
+	check(tdata != null and tdata.width == 961 and tdata.depth == 641, "Cave terrain data dimensions 961x641")
+
+	var gap_1 := tdata.height_at(-85.0, -50.0) if tdata else 0.0
+	var gap_2 := tdata.height_at(85.0, -50.0) if tdata else 0.0
+	var gap_ns := tdata.height_at(0.0, 0.0) if tdata else 0.0
+	check(gap_1 <= -8.0 and gap_2 <= -8.0 and gap_ns <= -8.0, "Void gaps isolate all 7 cave islands (g1=%.1f, g2=%.1f, ns=%.1f)" % [gap_1, gap_2, gap_ns])
+
+	var c1_south_wall := tdata.height_at(-165.0, -27.5) if tdata else 0.0
+	var c1_north_wall := tdata.height_at(-160.0, -96.5) if tdata else 0.0
+	var c2_south_wall := tdata.height_at(-6.0, -31.0) if tdata else 0.0
+	var c2_north_wall := tdata.height_at(36.0, -91.5) if tdata else 0.0
+	var c4_south_wall := tdata.height_at(-171.0, 86.5) if tdata else 0.0
+	var c4_north_wall := tdata.height_at(-165.0, 50.0) if tdata else 0.0
+	check(
+		c1_south_wall >= 3.8 and c1_south_wall <= 5.2 and c1_north_wall >= 15.0
+		and c2_south_wall >= 3.8 and c2_south_wall <= 5.2 and c2_north_wall >= 18.0
+		and c4_south_wall >= 3.8 and c4_south_wall <= 5.2 and c4_north_wall >= 10.5,
+		"South cutaway walls stay low (%.1f, %.1f, %.1f) while North walls stay tall (%.1f, %.1f, %.1f)" % [c1_south_wall, c2_south_wall, c4_south_wall, c1_north_wall, c2_north_wall, c4_north_wall]
+	)
+	var interior_sightline_ok := true
+	var south_checks := [
+		["UpperExit_S", Vector2(-160.0, -72.5), 9.0],
+		["CartGallery_S", Vector2(-124.0, -65.5), 3.0],
+		["Secret03_S", Vector2(-63.0, -73.5), 3.0],
+		["ResonanceCore_S", Vector2(30.0, -68.5), 11.0],
+		["SummitCore_S", Vector2(155.0, -85.0), 9.0],
+		["CartChamber_S", Vector2(195.0, -79.0), 3.0],
+	]
+	for sc: Array in south_checks:
+		var pt: Vector2 = sc[1]
+		var fy := float(sc[2])
+		var wy := tdata.height_at(pt.x, pt.y) if tdata else 999.0
+		if wy > fy + 2.6:
+			interior_sightline_ok = false
+			print("  Interior south sightline blocked at ", sc[0], " wy=", wy, " floor_y=", fy)
+	check(interior_sightline_ok, "Interior cave south walls cut down <= floor_y + 2.6m (clear south camera)")
+
+	var cave_liquids_aligned := true
+	for lgrp_name: String in ["CaveWater", "CaveLava"]:
+		var lgrp := scene.get_node_or_null(lgrp_name)
+		if lgrp != null:
+			for ch in lgrp.get_children():
+				var mi := ch as MeshInstance3D
+				if mi == null or mi.mesh == null:
+					continue
+				for s_idx in mi.mesh.get_surface_count():
+					var arrs := mi.mesh.surface_get_arrays(s_idx)
+					var verts: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
+					for v: Vector3 in verts:
+						if tdata != null and tdata.height_at(v.x, v.z) <= -8.0:
+							cave_liquids_aligned = false
+							print("  Liquid vertex over K_VOID in ", mi.name, " at ", v)
+							break
+					if not cave_liquids_aligned:
+						break
+				if not cave_liquids_aligned:
+					break
+	check(cave_liquids_aligned, "All CaveWater & CaveLava mesh vertices sit strictly inside carved cave bounds (0 K_VOID overhang)")
+
+	print("=== 1B. Kiểm tra Chống Nhảy Tắt / Đi Vòng Vật Chặn & Viền Nam Kín ===")
+	var south_boundary := scene.get_node_or_null("SouthCutawayBoundary")
+	check(south_boundary != null and south_boundary.get_child_count() >= 30,
+		"SouthCutawayBoundary auto-generated airtight rim strips (count=%d)" % (south_boundary.get_child_count() if south_boundary else 0))
+
+	# Quét ngang SuoiNgam_Mine1 (x = -176.5, z = -67..-42): không tồn tại đường đất khô đi vòng
+	var stream_bypass := false
+	for step_i in 50:
+		var tz := -67.0 + float(step_i) * 0.5
+		var ty := tdata.height_at(-176.5, tz)
+		if ty > 2.2 and ty < 3.6:
+			stream_bypass = true
+			print("  Stream bypass height at (-176.5, %.1f) = %.2f" % [tz, ty])
+			break
+	check(not stream_bypass, "Cave 1 SuoiNgam_Mine1 seals wall-to-wall with zero dry bypass")
+
+	# Quét ngang SuoiNgam_CrystalMid (x = -18.5..-4.5, z = -70.5..-45.5): rộng 14m, thông suốt không tường chắn tia pha lê
+	var cry_stream_wall := false
+	for check_x: float in [-17.5, -11.5, -5.5]:
+		for step_i in 50:
+			var tz := -70.5 + float(step_i) * 0.5
+			var ty := tdata.height_at(check_x, tz)
+			if ty > 2.2:
+				cry_stream_wall = true
+				print("  CrystalMid water blockage at (%.1f, %.1f) = %.2f" % [check_x, tz, ty])
+				break
+		if cry_stream_wall:
+			break
+	check(not cry_stream_wall, "Cave 2 14m SuoiNgam_CrystalMid stays below beam height from z=-70.5 to -45.5")
+
+	# Quét ngang KheDungNham_Hang3 (z = -50.5, x = 144..166) & KheDungNham_Ray (x = 189.5, z = -100..-78)
+	var lava_bypass := false
+	for step_i in 45:
+		var tx := 144.0 + float(step_i) * 0.5
+		var ty := tdata.height_at(tx, -50.5)
+		if ty > 1.8 and ty < 4.2:
+			lava_bypass = true
+			print("  Lava bypass height at (%.1f, -50.5) = %.2f" % [tx, ty])
+			break
+	for step_j in 45:
+		var tz := -100.0 + float(step_j) * 0.5
+		var ty := tdata.height_at(189.5, tz)
+		if ty > 1.8 and ty < 4.2:
+			lava_bypass = true
+			print("  Ray lava bypass height at (189.5, %.1f) = %.2f" % [tz, ty])
+			break
+	check(not lava_bypass, "Cave 3 KheDungNham_Hang3 & KheDungNham_Ray seal wall-to-wall with zero dry bypass")
+
+	# Quét thông hành lang đã sửa & hốc Bia Súng Hang 3
+	var corridors_open := true
+	for step_i in 22:
+		var tx := -191.0 + float(step_i) * 0.5
+		if absf(tdata.height_at(tx, -54.0) - 3.0) > 0.3:
+			corridors_open = false
+			print("  Cave 1 West corridor blocked at x=%.1f y=%.2f" % [tx, tdata.height_at(tx, -54.0)])
+			break
+	for step_i in 18:
+		var tx := -34.0 + float(step_i) * 0.5
+		if absf(tdata.height_at(tx, -52.0) - 3.0) > 0.3:
+			corridors_open = false
+			print("  Cave 2 WestArena<->Gallery blocked at x=%.1f y=%.2f" % [tx, tdata.height_at(tx, -52.0)])
+			break
+	for step_i in 16:
+		var tx := 132.0 + float(step_i) * 0.5
+		if absf(tdata.height_at(tx, -66.0) - 3.0) > 0.3:
+			corridors_open = false
+			print("  Cave 3 West doorway blocked at x=%.1f y=%.2f" % [tx, tdata.height_at(tx, -66.0)])
+			break
+	for step_j in 22:
+		var tz := -84.0 + float(step_j) * 0.5
+		if absf(tdata.height_at(195.5, tz) - 3.0) > 0.3:
+			corridors_open = false
+			print("  Cave 3 Cart East doorway blocked at z=%.1f y=%.2f" % [tz, tdata.height_at(195.5, tz)])
+			break
+	if absf(tdata.height_at(144.5, -74.8) - 3.0) > 0.3 or tdata.height_at(144.5, -71.5) > 1.2:
+		corridors_open = false
+		print("  Cave 3 GunTarget alcove bad floor/lava at north=%.2f, lava=%.2f" % [tdata.height_at(144.5, -74.8), tdata.height_at(144.5, -71.5)])
+	check(corridors_open, "All cave corridors (C1 West, C2 West, C3 West, C3 Cart East) & C3 GunTarget alcove verified")
+
+	# Kiểm tra độ sâu suối ngầm <= -1.5m & tồn tại 5 WaterHazard_*
+	var deep_water_ok := (
+		tdata.height_at(-176.5, -54.0) <= -1.5
+		and tdata.height_at(0.0, -42.8) <= -1.5
+		and tdata.height_at(-11.5, -59.5) <= -2.0
+		and tdata.height_at(-165.0, 68.5) <= -1.5
+		and tdata.height_at(-64.5, 69.0) <= -1.5
+	)
+	var wh_names := [
+		"Gameplay/Cave1_Mine1/WaterHazard_Mine1",
+		"Gameplay/Cave2_CrystalCore/WaterHazard_CrystalVestibule",
+		"Gameplay/Cave2_CrystalCore/WaterHazard_CrystalMid",
+		"Gameplay/Cave4_Secret01/WaterHazard_Secret01",
+		"Gameplay/Cave5_PocketWaterfall/WaterHazard_PocketWF",
+	]
+	for wn in wh_names:
+		if scene.get_node_or_null(wn) == null:
+			deep_water_ok = false
+			print("  Missing WaterHazard ", wn)
+	check(deep_water_ok, "All 5 underground streams have deep un-jumpable beds (<= -1.5m) with WaterHazard return zones")
+
+	# Kiểm tra không có prop nào bị đẩy lên vách đá (12m) ở cả 7 hang
+	var no_floating_props := true
+	var gp_node := scene.get_node_or_null("Gameplay")
+	if gp_node != null:
+		for cave_grp in gp_node.get_children():
+			for child in cave_grp.get_children():
+				var n3d := child as Node3D
+				if n3d == null:
+					continue
+				if n3d is Area3D or n3d.name.begins_with("CorridorPatrol") or n3d.name.begins_with("Patrol_") or n3d.name.begins_with("ResonanceCore_Guards") or n3d.name.begins_with("ChasmBarrier_"):
+					continue
+				if "StepStone" in n3d.name or "ForgeLift" in n3d.name or "Walkway" in n3d.name or "Ramp" in n3d.name:
+					continue
+				var ty := tdata.height_at(n3d.global_position.x, n3d.global_position.z)
+				if absf(n3d.global_position.y - ty) > 0.45 or not (absf(ty - 3.0) < 0.25 or absf(ty - 4.2) < 0.25 or absf(ty - 9.0) < 0.25 or absf(ty - 11.0) < 0.25):
+					no_floating_props = false
+					print("  Prop on cliff/bad height: ", cave_grp.name, "/", n3d.name, " pos=", n3d.global_position, " ty=", ty)
+	check(no_floating_props, "Zero props perched on 12m walls across all 7 caves")
+
+	# Kiểm tra 3 CrackedBoulders cổ chai có AntiJumpCol bật sẵn
+	var boulder_specs := [
+		["Gameplay/Cave2_CrystalCore/HiddenTunnel_CrackedWall", Vector3(0, 0, 1), 3.0],
+		["Gameplay/Cave2_CrystalCore/Secret03_CrackedBoulder", Vector3(1, 0, 0), 3.0],
+		["Gameplay/Cave3_MagmaMine/MagmaCave_CrackedBoulder", Vector3(1, 0, 0), 3.0],
+	]
+	var boulders_sealed := true
+	for bs: Array in boulder_specs:
+		var bnode := scene.get_node_or_null(String(bs[0])) as StaticBody3D
+		var aj := bnode.get_node_or_null("AntiJumpCol") as CollisionShape3D if bnode else null
+		if bnode == null or aj == null or aj.disabled:
+			boulders_sealed = false
+			print("  Missing/disabled AntiJumpCol on ", bs[0])
+			break
+		var perp: Vector3 = bs[1]
+		var floor_y := float(bs[2])
+		var pt_a := Vector2(bnode.global_position.x + perp.x * 2.1, bnode.global_position.z + perp.z * 2.1)
+		var pt_b := Vector2(bnode.global_position.x - perp.x * 2.1, bnode.global_position.z - perp.z * 2.1)
+		var y_a := tdata.height_at(pt_a.x, pt_a.y)
+		var y_b := tdata.height_at(pt_b.x, pt_b.y)
+		var ok_a := y_a >= floor_y + 4.5 or (y_a >= floor_y + 1.0 and _has_south_boundary_near(south_boundary, pt_a, 1.6))
+		var ok_b := y_b >= floor_y + 4.5 or (y_b >= floor_y + 1.0 and _has_south_boundary_near(south_boundary, pt_b, 1.6))
+		var top_y := aj.global_position.y + (aj.shape as BoxShape3D).size.y * 0.5 * bnode.scale.y
+		if top_y < floor_y + 6.5 or not ok_a or not ok_b:
+			boulders_sealed = false
+			print("  Boulder choke leak on ", bs[0], " top_y=", top_y, " flanks=(", y_a, ", ", y_b, ") ok=(", ok_a, ", ", ok_b, ")")
+			break
+	check(boulders_sealed, "All 3 bottleneck CrackedBoulders are pinched inside narrow rock chokes with active AntiJumpCol")
+
+	# Kiểm tra các RuneGate kẹp vách kín (đã bỏ 2 cổng tắt)
+	var gate_specs := [
+		["Gameplay/Cave2_CrystalCore/CrystalCaveVaultGate", Vector3(0, 0, 1), 3.0, false],
+		["Gameplay/Cave2_CrystalCore/CoreExitRuneGate", Vector3(0, 0, 1), 11.0, false],
+		["Gameplay/Cave3_MagmaMine/MagmaCave_InnerGate", Vector3(0, 0, 1), 3.0, false],
+		["Gameplay/Cave3_MagmaMine/MagmaExitRuneGate", Vector3(0, 0, 1), 9.0, false],
+		["Gameplay/Cave4_Secret01/Secret01_Gate", Vector3(1, 0, 0), 3.0, true],
+	]
+	var gates_sealed := true
+	for gs: Array in gate_specs:
+		var gnode := scene.get_node_or_null(String(gs[0])) as Node3D
+		if gnode == null:
+			gates_sealed = false
+			print("  Missing gate ", gs[0])
+			break
+		var perp: Vector3 = gs[1]
+		var floor_y := float(gs[2])
+		var need_tall := bool(gs[3])
+		var pt_a := Vector2(gnode.global_position.x + perp.x * 3.2, gnode.global_position.z + perp.z * 3.2)
+		var pt_b := Vector2(gnode.global_position.x - perp.x * 3.2, gnode.global_position.z - perp.z * 3.2)
+		var y_a := tdata.height_at(pt_a.x, pt_a.y)
+		var y_b := tdata.height_at(pt_b.x, pt_b.y)
+		var ok_a := y_a >= floor_y + 5.0 if need_tall else (y_a >= floor_y + 5.0 or (y_a >= floor_y + 1.0 and _has_south_boundary_near(south_boundary, pt_a, 2.0)))
+		var ok_b := y_b >= floor_y + 5.0 if need_tall else (y_b >= floor_y + 5.0 or (y_b >= floor_y + 1.0 and _has_south_boundary_near(south_boundary, pt_b, 2.0)))
+		if not ok_a or not ok_b:
+			gates_sealed = false
+			print("  Gate flank leak on ", gs[0], " flanks=(", y_a, ", ", y_b, ") ok=(", ok_a, ", ", ok_b, ")")
+			break
+	check(gates_sealed, "All 5 MountainRuneGates embed cleanly into flanking rock walls with zero walk-around gaps")
+
+	check(
+		scene.get_node_or_null("Gameplay/Cave1_Mine1/Mine1_EastShortcutGate") == null
+		and scene.get_node_or_null("Gameplay/Cave2_CrystalCore/CrystalShortcutRamp") == null
+		and scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_EastShortcutGate") == null
+		and scene.get_node_or_null("Gameplay/Cave1_Mine1/Mine1_BranchCrackedWall") == null
+		and scene.get_node_or_null("Gameplay/Cave1_Mine1/Mine1_BranchStake") == null,
+		"All pointless cave shortcut gates/ramps and redundant Cave 1 branch props removed"
+	)
+
+	var ramp1_cb := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1/ChasmBlocker/Col") as CollisionShape3D
+	var ramp1_dc := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1/RampPivot/RampDeck/DeckCol") as CollisionShape3D
+	var ramp3_cb := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp/ChasmBlocker/Col") as CollisionShape3D
+	var ramp3_dc := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp/RampPivot/RampDeck/DeckCol") as CollisionShape3D
+	var cry_cb := scene.get_node_or_null("Gameplay/Cave2_CrystalCore/ChasmBarrier_CrystalMid/Col") as CollisionShape3D
+	var gun_cb := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/ChasmBarrier_GunSlot/Col") as CollisionShape3D
+	var ramp1 := scene.get_node_or_null("Gameplay/Cave1_Mine1/MountainHingedRamp_SE1") as Node3D
+	var ramp3 := scene.get_node_or_null("Gameplay/Cave3_MagmaMine/Magma_RailRamp") as Node3D
+	check(ramp1_cb != null and not ramp1_cb.disabled and ramp1_dc != null and ramp1_dc.disabled
+		and ramp3_cb != null and not ramp3_cb.disabled and ramp3_dc != null and ramp3_dc.disabled
+		and cry_cb != null and not cry_cb.disabled and gun_cb != null and not gun_cb.disabled
+		and ramp1 != null and float(ramp1.get("raised_angle_deg")) <= 25.0
+		and ramp3 != null and float(ramp3.get("raised_angle_deg")) <= 25.0,
+		"HingedRamp ChasmBlockers, raised_angle<=25 deg, CrystalMid & GunSlot Layer-8 barriers active before solving")
+
+	print("=== 2. Kiểm tra 10 Cổng Trở Ra MountainRegion ===")
+	var portals := scene.get_node_or_null("CavePortals")
+	check(portals != null and portals.get_child_count() == 10, "All 10 return MountainCavePortals present (got %d)" % (portals.get_child_count() if portals else 0))
+	var portals_ok := portals != null and portals.get_child_count() == 10
+	if portals_ok:
+		for pnode in portals.get_children():
+			var p := pnode as MountainCavePortal
+			if p == null or not p.enabled or p.target_scene != EXTERIOR_SCENE or p.target_portal == "":
+				portals_ok = false
+				break
+			var at := p.arrive_transform()
+			var ty := tdata.height_at(at.origin.x, at.origin.z) if tdata else -999.0
+			if ty <= -8.0 or absf(ty - (at.origin.y - 0.3)) > 1.2:
+				portals_ok = false
+				print("  Bad cave arrival for ", p.name, " arrive=", at.origin, " terrain_y=", ty)
+				break
+	check(portals_ok, "All 10 CavePortals point to mountain_region.tscn and arrive on flat walkable cave floor")
+
+	print("=== 3. Kiểm tra Hang 1 (Hub+CP, Arena Chính, Xe Goòng + Blocker, Bệ Nâng & Nhánh Tây) ===")
+	var c1 := scene.get_node_or_null("Gameplay/Cave1_Mine1")
+	var cp1 := c1.get_node_or_null("CP_Cave1_Hub") if c1 else null
+	var m1_main := c1.get_node_or_null("Arena_Mine1_Main") if c1 else null
+	var m1_tboulder := c1.get_node_or_null("Mine1_TrackBoulder") as StaticBody3D if c1 else null
+	var m1_cart := c1.get_node_or_null("Mine1_Minecart") as Node3D if c1 else null
+	var m1_lift := c1.get_node_or_null("Mine1_ForgeLift") as Node3D if c1 else null
+	var ramp := c1.get_node_or_null("MountainHingedRamp_SE1") as Node3D if c1 else null
+	var m1_elite := c1.get_node_or_null("Arena_Mine1_Elite") if c1 else null
+	check(cp1 != null and m1_main != null and m1_tboulder != null and m1_cart != null and m1_lift != null and ramp != null and m1_elite != null,
+		"Cave 1 Hub Checkpoint, Main/Elite Arenas, TrackBoulder, MinecartPuzzle, ForgeLift & HingedRamp exist")
+
+	if m1_cart != null and m1_tboulder != null and m1_lift != null:
+		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+		check(not bool(m1_lift.get("is_unlocked")), "Mine1_ForgeLift starts locked before Minecart docks")
+		# Thử phóng khi đá nứt còn chắn ray -> bị bật lùi, chưa khóa chốt
+		m1_cart.call("on_part_hit", &"cart", foxy.global_position, false)
+		await frames(60)
+		check(not bool(m1_cart.get("is_on")), "Mine1_Minecart rebounds when TrackBoulder still blocks rail")
+		# Phá đá nứt rồi phóng xe -> khớp chốt, mở ForgeLift
+		m1_tboulder.on_tail_hit(foxy.global_position, false)
+		await frames(6)
+		m1_cart.call("on_part_hit", &"cart", foxy.global_position, false)
+		await frames(70)
+		check(bool(m1_cart.get("is_on")) and bool(m1_lift.get("is_unlocked")),
+			"Mine1_Minecart docks after clearing TrackBoulder -> unlocks ForgeLift")
+		var c1_ride_ok := await _ride_lift_to_top_and_step_off(m1_lift, 9.0)
+		check(c1_ride_ok, "Foxy rides Mine1_ForgeLift to y=9.0m without force_go_to_top and steps onto upper floor")
+
+	var m1_gold := c1.get_node_or_null("Chest_Mine1EliteGold") as StaticBody3D if c1 else null
+	if ramp != null:
+		var pivot := ramp.get_node_or_null("RampPivot") as Node3D
+		var cb_col := ramp.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
+		var deck_col := ramp.get_node_or_null("RampPivot/RampDeck/DeckCol") as CollisionShape3D
+		# Kiểm tra physics nhảy/chạy vượt suối khi cầu đang dựng -> phải bị ChasmBlocker chặn lại
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(-171.8, 3.05, -54.0)
+		await frames(4)
+		for _j in 25:
+			foxy.velocity = Vector3(-12.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, 0.0)
+			foxy.move_and_slide()
+			await physics_frame
+		check(foxy.global_position.x >= -176.2, "Cave 1 raised HingedRamp + ChasmBlocker blocks jump/walk bypass across river (x=%.2f)" % foxy.global_position.x)
+		# Đứng trên bờ Đông khô thực tế (-171.8, -54.0) vung búa về hướng Tây (-X)
+		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(-171.8, 3.05, -54.0)
+		_face_dir(Vector3(-1.0, 0.0, 0.0))
+		await frames(4)
+		foxy.strike_objects()
+		await frames(40)
+		check(bool(ramp.get("is_on")) and absf(pivot.rotation_degrees.x) < 1.0
+			and cb_col != null and cb_col.disabled and deck_col != null and not deck_col.disabled,
+			"Cave 1 HingedRamp drops from East dry bank via real strike_objects(), disables ChasmBlocker & enables DeckCol")
+		var r_gates: Array = m1_elite.get("reward_gates") if m1_elite != null else []
+		check(m1_gold != null and bool(m1_gold.get("is_locked")) and r_gates.size() == 1,
+			"Chest_Mine1EliteGold stays locked until Arena_Mine1_Elite reward_gates unlocks it")
+
+	print("=== 4. Kiểm tra Hang 2 (Mạch 3 Pha Lê, Sông 14m, Mũi Đá Chắn, ForgeLift, Secret03 & Lõi Skill [E]) ===")
+	var c2 := scene.get_node_or_null("Gameplay/Cave2_CrystalCore")
+	var cp2 := c2.get_node_or_null("CP_Cave2_Hub") if c2 else null
+	var c2_main := c2.get_node_or_null("Arena_Crystal_Main") if c2 else null
+	var p1 := c2.get_node_or_null("CrystalReflectorPillar_1") as StaticBody3D if c2 else null
+	var p2 := c2.get_node_or_null("CrystalReflectorPillar_2") as StaticBody3D if c2 else null
+	var p3 := c2.get_node_or_null("CrystalReflectorPillar_3") as StaticBody3D if c2 else null
+	var rec := c2.get_node_or_null("CrystalReceiverPedestal") as StaticBody3D if c2 else null
+	var vgate := c2.get_node_or_null("CrystalCaveVaultGate") as Node3D if c2 else null
+	var c2_lift := c2.get_node_or_null("Crystal_ForgeLift") as Node3D if c2 else null
+	var tunnel_wall := c2.get_node_or_null("HiddenTunnel_CrackedWall") as StaticBody3D if c2 else null
+	var c2_elite := c2.get_node_or_null("Arena_Crystal_Elite") if c2 else null
+	var s3_seal := c2.get_node_or_null("Secret03_SwordSeal") as StaticBody3D if c2 else null
+	var s3_chest := c2.get_node_or_null("Chest_Secret03") as StaticBody3D if c2 else null
+	check(cp2 != null and c2_main != null and p1 != null and p2 != null and p3 != null and rec != null and vgate != null and c2_lift != null and tunnel_wall != null and c2_elite != null and s3_seal != null and s3_chest != null,
+		"Cave 2 Hub Checkpoint, West Arena, 3-Pillar Crystal puzzle, ForgeLift, Elite & Secret03 exist")
+	if rec != null and vgate != null and c2_lift != null:
+		await frames(12)
+		check(not bool(rec.get("is_on")) and not bool(vgate.get("is_open")) and not bool(c2_lift.get("is_unlocked")) and tdata.height_at(6.5, -59.5) >= 8.0,
+			"Cave 2 rock peninsula (>=8m) blocks P1 beam at 0 deg; Receiver, VaultGate & ForgeLift start LOCKED")
+	# Kiểm tra rào chắn sông 14m chặn Foxy nhảy qua nhưng không chặn tia pha lê
+	foxy.velocity = Vector3.ZERO
+	foxy.global_position = Vector3(-2.5, 3.05, -59.5)
+	await frames(4)
+	for _j in 25:
+		foxy.velocity = Vector3(-12.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, 0.0)
+		foxy.move_and_slide()
+		await physics_frame
+	check(foxy.global_position.x >= -10.5, "Cave 2 ChasmBarrier_CrystalMid blocks jump/walk across 14m river (x=%.2f)" % foxy.global_position.x)
+	if p1 != null and p2 != null and p3 != null and rec != null and vgate != null and c2_lift != null:
+		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+		# P1: 0 -> 90 (2 steps of 45 -> 90); P2: 270 -> 360 (2 steps); P3: 180 -> 270 (2 steps)
+		for _i in 2:
+			p1.on_tail_hit(foxy.global_position, false)
+		for _i in 2:
+			p2.on_tail_hit(foxy.global_position, false)
+		for _i in 2:
+			p3.on_tail_hit(foxy.global_position, false)
+		await frames(40)
+		var p2_pivot := p2.get_node_or_null("TurntablePivot") as Node3D
+		check(bool(rec.get("is_on")) and bool(vgate.get("is_open")) and bool(c2_lift.get("is_unlocked"))
+			and p2_pivot != null and absf(fposmod(p2_pivot.rotation_degrees.y, 360.0)) < 1.5,
+			"3-pillar Crystal relay (P1->P2->P3->Receiver) solves circuit smoothly & unlocks VaultGate + Crystal_ForgeLift")
+		var c2_ride_ok := await _ride_lift_to_top_and_step_off(c2_lift, 11.0)
+		check(c2_ride_ok, "Foxy rides Crystal_ForgeLift to y=11.0m without force_go_to_top and steps onto ResonanceCore floor")
+	if s3_seal != null and s3_chest != null:
+		foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
+		s3_seal.on_tail_hit(foxy.global_position, false)
+		await frames(10)
+		check(bool(s3_seal.get("is_on")) and not bool(s3_chest.get("is_locked")), "Secret03_SwordSeal activates with Sword and unlocks Chest_Secret03")
+
+	var cs1 := c2.get_node_or_null("CoreResStake_1") as StaticBody3D if c2 else null
+	var cs2 := c2.get_node_or_null("CoreResStake_2") as StaticBody3D if c2 else null
+	var cs3 := c2.get_node_or_null("CoreResStake_3") as StaticBody3D if c2 else null
+	var exit_gate := c2.get_node_or_null("CoreExitRuneGate") as Node3D if c2 else null
+	if cs1 != null and cs2 != null and cs3 != null and exit_gate != null:
+		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+		foxy.global_position = Vector3(27.5, 11.2, -78.0)
+		await frames(2)
+		foxy.spawn_hammer_shockwave_chain(7, 1.6, 1.45, 0.08, 1.6, 1.5, 14.5, Vector3(1.0, 0.0, 0.0))
+		await frames(60)
+		check(bool(cs1.get("is_latched")) and bool(cs2.get("is_latched")) and bool(cs3.get("is_latched")) and bool(exit_gate.get("is_open")),
+			"ResonanceCore Skill [E] Hammer lights all 3 CoreResStakes & opens CoreExitRuneGate")
+
+	print("=== 5. Kiểm tra Hang 3 (Parkour, Arena Chính, Xe Goòng + Cầu Ray, Bia Súng Khe Nham, ForgeLift, Ấn Ký #3) & 4 Hang Phụ ===")
+	var c3 := scene.get_node_or_null("Gameplay/Cave3_MagmaMine")
+	var cp3 := c3.get_node_or_null("CP_Cave3_Hub") if c3 else null
+	var m3_main := c3.get_node_or_null("Arena_Magma_Main") if c3 else null
+	var m3_ramp := c3.get_node_or_null("Magma_RailRamp") as Node3D if c3 else null
+	var m3_cart := c3.get_node_or_null("Magma_Minecart") as Node3D if c3 else null
+	var m3_lift := c3.get_node_or_null("Magma_ForgeLift") as Node3D if c3 else null
+	var mm_target := c3.get_node_or_null("MagmaCave_GunTarget") as StaticBody3D if c3 else null
+	var mm_gate := c3.get_node_or_null("MagmaCave_InnerGate") as Node3D if c3 else null
+	var mm_hz := c3.get_node_or_null("LavaHazardZone_CaveMagma") as Area3D if c3 else null
+	var mm_elite := c3.get_node_or_null("Arena_Magma_Elite") if c3 else null
+	var ms1 := c3.get_node_or_null("MagmaCoreStake_1") as StaticBody3D if c3 else null
+	var ms2 := c3.get_node_or_null("MagmaCoreStake_2") as StaticBody3D if c3 else null
+	var ms3 := c3.get_node_or_null("MagmaCoreStake_3") as StaticBody3D if c3 else null
+	var m3_exit := c3.get_node_or_null("MagmaExitRuneGate") as Node3D if c3 else null
+	check(cp3 != null and m3_main != null and m3_ramp != null and m3_cart != null and m3_lift != null and mm_target != null and mm_gate != null and mm_hz != null and mm_elite != null and ms1 != null and m3_exit != null,
+		"Cave 3 Hub CP, Main/Elite Arenas, RailRamp, MinecartPuzzle, ForgeLift, GunTarget & SummitCore Stakes exist")
+
+	var m3_tboulder := c3.get_node_or_null("Magma_TrackBoulder") as StaticBody3D if c3 else null
+	if m3_ramp != null and m3_tboulder != null and m3_cart != null and m3_lift != null:
+		# Kiểm tra LavaHazardZone_CaveMagma KHÔNG đốt Foxy đứng trên bờ & 2 phiến đá nhảy
+		var hp_node := foxy.get_node("Health")
+		var hp_before := int(hp_node.hp)
+		var safe_pts := [
+			Vector3(155.0, 3.05, -44.5),
+			Vector3(155.0, 3.45, -48.5),
+			Vector3(155.0, 3.45, -52.5),
+			Vector3(155.0, 3.05, -56.2),
+		]
+		var lava_safe_ok := true
+		for sp: Vector3 in safe_pts:
+			foxy.velocity = Vector3.ZERO
+			foxy.global_position = sp
+			await frames(8)
+			if int(hp_node.hp) < hp_before or foxy.global_position.distance_to(sp) > 1.0:
+				lava_safe_ok = false
+				print("  Lava hazard burned Foxy at safe pos=", sp, " new_pos=", foxy.global_position, " hp=", hp_node.hp)
+				break
+		check(lava_safe_ok, "LavaHazardZone_CaveMagma does NOT burn Foxy on safe banks or stepping stones")
+
+		# Kiểm tra physics nhảy/chạy qua Magma_RailRamp khi đang dựng -> bị ChasmBlocker chặn
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(193.8, 3.05, -84.5)
+		await frames(4)
+		for _j in 25:
+			foxy.velocity = Vector3(-12.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, 0.0)
+			foxy.move_and_slide()
+			await physics_frame
+		check(foxy.global_position.x >= 189.2, "Cave 3 raised Magma_RailRamp + ChasmBlocker blocks jump/walk bypass (x=%.2f)" % foxy.global_position.x)
+
+		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+		# Thử phóng xe khi đá nứt bờ Tây còn chắn ray -> bật lùi
+		m3_cart.call("on_part_hit", &"cart", foxy.global_position, false)
+		await frames(55)
+		check(not bool(m3_cart.get("is_on")), "Magma_Minecart rebounds when Magma_TrackBoulder still blocks West rail")
+		# Đập cầu bản lề từ bờ Đông khô (193.8, -84.5) hướng Tây (-X)
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(193.8, 3.05, -84.5)
+		_face_dir(Vector3(-1.0, 0.0, 0.0))
+		await frames(4)
+		foxy.strike_objects()
+		await frames(40)
+		var m3_cb_col := m3_ramp.get_node_or_null("ChasmBlocker/Col") as CollisionShape3D
+		check(m3_cb_col != null and m3_cb_col.disabled, "Magma_RailRamp disables ChasmBlocker after Hammer drop")
+		# Kiểm tra đứng trên mặt cầu Magma_RailRamp sau khi hạ KHÔNG bị LavaHazardZone_CaveMagmaRay đốt
+		var hp_on_ramp_before := int(hp_node.hp)
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(189.5, 4.30, -84.5)
+		await frames(8)
+		check(int(hp_node.hp) == hp_on_ramp_before and absf(foxy.global_position.x - 189.5) < 0.8,
+			"Dropped Magma_RailRamp is safe from LavaHazardZone_CaveMagmaRay")
+		# Sang bờ Tây đập Magma_TrackBoulder bằng strike_objects() rồi phóng xe goòng
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(183.4, 3.05, -92.5)
+		_face_dir(Vector3(1.0, 0.0, 0.0))
+		await frames(4)
+		foxy.strike_objects()
+		await frames(6)
+		m3_cart.call("on_part_hit", &"cart", foxy.global_position, false)
+		await frames(70)
+		check(bool(m3_ramp.get("is_on")) and bool(m3_tboulder.get("is_on")) and bool(m3_cart.get("is_on")) and bool(m3_lift.get("is_unlocked")),
+			"Magma_RailRamp + Magma_TrackBoulder + Magma_Minecart dock cleanly -> unlocks Magma_ForgeLift")
+		var c3_ride_ok := await _ride_lift_to_top_and_step_off(m3_lift, 9.0)
+		check(c3_ride_ok, "Foxy rides Magma_ForgeLift to y=9.0m without force_go_to_top and steps onto SummitCore floor")
+
+	if ms1 != null and ms2 != null and ms3 != null and m3_exit != null:
+		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+		foxy.global_position = Vector3(155.0, 9.2, -96.0)
+		foxy.hammer_knockup_slam(4.2, 10.0, 0.0, false, Color(0.25, 0.95, 0.45), 1)
+		await frames(35)
+		check(bool(ms1.get("is_latched")) and bool(ms2.get("is_latched")) and bool(ms3.get("is_latched")) and bool(m3_exit.get("is_open")),
+			"Cave 3 SummitCore Hold AOE lights all 3 MagmaCoreStakes (Seal #3) & opens MagmaExitRuneGate")
+
+	if mm_target != null and mm_gate != null:
+		# Kiểm tra ChasmBarrier_GunSlot chặn nhảy qua khe nham, nhưng đạn Súng vẫn xuyên qua bắn hạ Bia quay Nam
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(144.5, 3.05, -66.5)
+		await frames(4)
+		for _j in 25:
+			foxy.velocity = Vector3(0.0, 9.0 if _j == 0 else foxy.velocity.y - 0.35, -12.0)
+			foxy.move_and_slide()
+			await physics_frame
+		check(foxy.global_position.z >= -72.0 and absf(mm_target.rotation.y) < 0.05,
+			"Cave 3 ChasmBarrier_GunSlot blocks jumping over 3m lava slot (z=%.2f) & GunTarget faces South" % foxy.global_position.z)
+
+		foxy.switch_weapon(Foxy3D.WEAPON_GUN)
+		foxy.velocity = Vector3.ZERO
+		foxy.global_position = Vector3(144.5, 3.05, -66.5)
+		_face_dir(Vector3(0.0, 0.0, -1.0))
+		await frames(4)
+		var gun_los := bool(foxy.call("_has_gun_line_of_sight", mm_target))
+		var aimed := foxy.aim_at_nearest_enemy() as Node3D
+		foxy.spawn_gun_bullet(Vector3(0.0, 0.0, -1.0))
+		await frames(30)
+		var gun_ok := gun_los and aimed == mm_target and bool(mm_target.get("is_on")) and bool(mm_gate.get("is_open")) and not mm_target.is_in_group("tail_hittable") and not mm_target.is_in_group("weapon_switch")
+		if not gun_ok:
+			print("  DEBUG GunTarget: pos=%s los=%s aimed=%s is_on=%s gate=%s th=%s ws=%s" % [foxy.global_position, gun_los, aimed, mm_target.get("is_on"), mm_gate.get("is_open"), mm_target.is_in_group("tail_hittable"), mm_target.is_in_group("weapon_switch")])
+		check(gun_ok,
+			"MagmaCave GunTarget auto-aims & activates via real GunBullet across lava slot, opens InnerGate & leaves weapon_switch group")
+
+	var c4 := scene.get_node_or_null("Gameplay/Cave4_Secret01")
+	var s1_wind := c4.get_node_or_null("Secret01_FanWindmill") as StaticBody3D if c4 else null
+	var s1_gate := c4.get_node_or_null("Secret01_Gate") as Node3D if c4 else null
+	var s1_patrol := c4.get_node_or_null("Patrol_Secret01") if c4 else null
+	check(s1_wind != null and s1_gate != null and s1_patrol != null and s1_patrol.get_child_count() >= 2,
+		"Cave 4 Secret01 FanWindmill, Gate & guards exist")
+	if s1_wind != null and s1_gate != null:
+		foxy.switch_weapon(Foxy3D.WEAPON_FAN)
+		s1_wind.on_tail_hit(foxy.global_position, false)
+		await frames(30)
+		check(bool(s1_wind.get("is_on")) and bool(s1_gate.get("is_open")), "Secret01_FanWindmill opens Secret01_Gate")
+
+	var wf_arena := scene.get_node_or_null("Gameplay/Cave5_PocketWaterfall/Arena_PocketWaterfall")
+	var mc_arena := scene.get_node_or_null("Gameplay/Cave6_PocketMidCliff/Arena_PocketMidCliff")
+	var vl_arena := scene.get_node_or_null("Gameplay/Cave7_PocketVolcano/Arena_PocketVolcano")
+	var wf_chest := scene.get_node_or_null("Gameplay/Cave5_PocketWaterfall/Chest_PocketWaterfall")
+	var mc_chest := scene.get_node_or_null("Gameplay/Cave6_PocketMidCliff/Chest_PocketMidCliff")
+	var vl_chest := scene.get_node_or_null("Gameplay/Cave7_PocketVolcano/Chest_PocketVolcano")
+	check(wf_arena != null and mc_arena != null and vl_arena != null and wf_chest != null and mc_chest != null and vl_chest != null,
+		"All 3 expanded Pocket Caves contain ArenaEncounters guarding their chests")
+
+	print("=== 6. Kiểm tra Chuyển Cảnh Hai Chiều `RegionTravel` (MountainRegion <-> MountainCaves) ===")
+	scene.queue_free()
+	await frames(4)
+	RegionTravel.clear_kept()
+	var sm := root.get_node_or_null("SaveManager")
+	if sm != null and sm.has_method("set_value"):
+		sm.call("set_value", "progress_world", "cleared_nodes", [])
+
+	var ext := (ResourceLoader.load(EXTERIOR_SCENE) as PackedScene).instantiate() as Node3D
+	root.add_child(ext)
+	current_scene = ext
+	await frames(8)
+	var ext_p := ext.get("player") as Foxy3D
+	ext_p.set("camera_focus_enabled", false)
+	ext_p.get_node("Health").set("hp", 77)
+	var p_m1_south := ext.get_node("Gameplay/CavePortals/Portal_Mine1_South") as MountainCavePortal
+	p_m1_south.call("_on_body_entered", ext_p)
+	var arrived_caves := await wait_scene(CAVES_SCENE, ext, 5.0)
+	var cave_sc := current_scene
+	var cave_p := cave_sc.get("player") as Foxy3D if arrived_caves else null
+	check(arrived_caves and cave_p != null and absf(cave_p.global_position.y - 3.3) < 0.8 and int(cave_p.get_node("Health").hp) == 77,
+		"RegionTravel Exterior -> MountainCaves arrived at Cave1 South floor (pos=%s, hp=%s)" % [str(cave_p.global_position) if cave_p else "null", str(cave_p.get_node("Health").hp) if cave_p else "?"])
+	check(RegionTravel.kept_scene(EXTERIOR_SCENE) == ext, "MountainRegion stays kept in memory during cave exploration")
+
+	if arrived_caves and cave_p != null:
+		# Giải Ấn Ký #2 (CoreResStake_1) & Ấn Ký #3 (MagmaCoreStake_1) trong hang rồi thoát qua Cửa Bắc Hang 1 lên Tầng 3
+		var core1 := cave_sc.get_node_or_null("Gameplay/Cave2_CrystalCore/CoreResStake_1")
+		if core1 != null and core1.has_method("latch_permanent"):
+			core1.call("latch_permanent")
+		var mag1 := cave_sc.get_node_or_null("Gameplay/Cave3_MagmaMine/MagmaCoreStake_1")
+		if mag1 != null and mag1.has_method("latch_permanent"):
+			mag1.call("latch_permanent")
+		var p_m1_exit := cave_sc.get_node("CavePortals/CavePortal_Mine1_North") as MountainCavePortal
+		p_m1_exit.call("_on_body_entered", cave_p)
+		var back_ext := await wait_scene(EXTERIOR_SCENE, cave_sc, 5.0)
+		var ext2 := current_scene
+		var ext2_p := ext2.get("player") as Foxy3D if back_ext else null
+		var relay_c := ext2.get_node_or_null("Gameplay/MainPuzzles/CrystalSealRelay") if ext2 else null
+		var relay_m := ext2.get_node_or_null("Gameplay/MainPuzzles/MagmaSealRelay") if ext2 else null
+		if relay_c != null and relay_c.has_method("refresh_from_save"):
+			relay_c.call("refresh_from_save")
+		if relay_m != null and relay_m.has_method("refresh_from_save"):
+			relay_m.call("refresh_from_save")
+		check(back_ext and ext2 == ext and ext2_p != null and absf(ext2_p.global_position.y - 29.3) < 0.8,
+			"RegionTravel Cave1 North -> Exterior returned to same kept MountainRegion at y≈29m (pos=%s)" % [str(ext2_p.global_position) if ext2_p else "null"])
+		check(relay_c != null and bool(relay_c.get("is_on")) and relay_m != null and bool(relay_m.get("is_on")),
+			"CoreResStake_1 & MagmaCoreStake_1 solved in MountainCaves sync CrystalSealRelay & MagmaSealRelay on MountainRegion")
+
+	print("\n=== TỔNG KẾT MOUNTAIN CAVES: %d PASS / %d FAIL ===" % [passes, failures.size()])
+	var had_failures := not failures.is_empty()
+	if had_failures:
+		print("FAILED: ", failures)
+	RegionTravel.clear_kept()
+	if is_instance_valid(current_scene):
+		current_scene.queue_free()
+		await frames(2)
+	if sm != null and sm.has_method("set_value"):
+		sm.call("set_value", "progress_world", "cleared_nodes", _saved_cleared_nodes)
+	quit(1 if had_failures else 0)

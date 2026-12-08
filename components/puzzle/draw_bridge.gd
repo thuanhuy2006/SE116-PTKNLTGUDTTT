@@ -27,6 +27,8 @@ extends Node3D
 			_build()
 			_apply(preview if Engine.is_editor_hint() else (1.0 if is_down else 0.0))
 @export var lower_message := ""
+## Ổ khóa tinh thể tím trên dây đối trọng (dễ nhận chỗ cần bắn từ camera trên cao)
+@export var show_target := true
 ## Xem trước trong editor: 0 = dựng đứng, 1 = đã hạ
 @export_range(0.0, 1.0) var preview := 0.0:
 	set(v):
@@ -52,6 +54,7 @@ const WEIGHT_Y := 1.3
 
 
 func _ready() -> void:
+	add_to_group(&"xray_ignore")   # cầu là mặt đi – không làm mờ khi Foxy đứng ở đầu cầu
 	_build()
 	_src = get_node_or_null(source) if not source.is_empty() else null
 	is_down = false
@@ -223,7 +226,12 @@ func _build() -> void:
 		add_child(wheel)
 		# dây dài từ ròng rọc thả xuống, đối trọng treo thấp (ngang tầm mép vực) để đứng bên này vẫn thấy và bắn được
 		var rope_len := FRAME_H + 0.35 - WEIGHT_Y
-		_rope = _box(Vector3(0.07, rope_len, 0.07), dark)
+		var rope_mat := StandardMaterial3D.new()
+		rope_mat.albedo_color = Color(0.85, 0.7, 0.42)
+		rope_mat.emission_enabled = true
+		rope_mat.emission = Color(1.0, 0.75, 0.35)
+		rope_mat.emission_energy_multiplier = 0.6
+		_rope = _box(Vector3(0.13, rope_len, 0.13), rope_mat)
 		_rope.position = Vector3(0, WEIGHT_Y + rope_len * 0.5, -1.2)
 		add_child(_rope)
 		_weight = Node3D.new()
@@ -251,6 +259,10 @@ func _build() -> void:
 		band.mesh = tm
 		band.material_override = iron
 		_weight.add_child(band)
+		# 12/2026: ổ khóa tinh thể tím (của bọn xâm chiếm) trên dây giữ đối trọng – người chơi đứng bên này vực
+		# nhận ra "chỗ cần bắn" dù camera nhìn từ trên xuống (quy ước: tinh thể tím phát sáng = phá được)
+		if show_target:
+			_weight.add_child(_make_target())
 	for i in 2:
 		var ch := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
@@ -292,3 +304,112 @@ static func _box(size: Vector3, mat: Material) -> MeshInstance3D:
 ## Vị trí đối trọng (thế giới) – builder đặt WeaponObstacle ẩn hình trùng chỗ này
 func weight_global() -> Vector3:
 	return global_transform * Vector3(0, WEIGHT_Y, -1.2)
+
+
+
+var _target: Node3D
+var _glow_mat: StandardMaterial3D
+
+
+## Ổ khóa tinh thể tím của bọn xâm chiếm buộc trên dây giữ đối trọng – cùng loại tinh thể trên lưng quái bị nhiễm
+## (quy ước chung: thấy tinh thể tím phát sáng = phá được). Súng bắn trúng đối trọng → tinh thể vỡ, dây tuột.
+func _make_target() -> Node3D:
+	var root := Node3D.new()
+	root.name = "CrystalLock"
+	root.position = Vector3(0, 0.75, 0)
+	var col := Color(0.62, 0.18, 1.0)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 2.2
+	m.roughness = 0.2
+	_glow_mat = m
+	var shards := [[Vector3(0, 0.05, 0), 0.62, Vector3(0, 0, 0)], [Vector3(0.2, -0.05, 0.05), 0.42, Vector3(0, 0, -0.7)],
+		[Vector3(-0.2, -0.04, -0.05), 0.45, Vector3(0.2, 0, 0.75)], [Vector3(0.05, -0.08, 0.2), 0.36, Vector3(0.8, 0, 0.1)],
+		[Vector3(-0.05, -0.08, -0.22), 0.34, Vector3(-0.8, 0, -0.1)]]
+	for sh in shards:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = float(sh[1]) * 0.32
+		cm.height = float(sh[1])
+		cm.radial_segments = 5
+		cm.rings = 1
+		mi.mesh = cm
+		mi.material_override = m
+		mi.position = sh[0] + Vector3(0, float(sh[1]) * 0.4, 0)
+		mi.rotation = sh[2]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	# dây quấn quanh chân cụm tinh thể
+	var wrap := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.16
+	tm.outer_radius = 0.24
+	wrap.mesh = tm
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.85, 0.7, 0.42)
+	wrap.material_override = wm
+	wrap.position.y = -0.05
+	root.add_child(wrap)
+	# quầng tím mờ (nhìn xuyên vật cản, cỡ cố định trên màn hình – người chơi thấy từ bên này vực)
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var r := Vector2(x - 31.5, y - 31.5).length() / 31.5
+			img.set_pixel(x, y, Color(0.7, 0.3, 1.0, clampf(1.0 - r, 0.0, 1.0) * clampf(1.0 - r, 0.0, 1.0) * 0.8))
+	var halo := Sprite3D.new()
+	halo.texture = ImageTexture.create_from_image(img)
+	halo.pixel_size = 0.03
+	halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	halo.no_depth_test = true
+	halo.shaded = false
+	halo.render_priority = 18
+	halo.position.y = 0.3
+	root.add_child(halo)
+	_target = root
+	return root
+
+
+func _process(_delta: float) -> void:
+	if Engine.is_editor_hint() or _target == null or not is_instance_valid(_target):
+		return
+	if _cut:
+		if _target.visible:
+			_shatter()
+		return
+	var t := Time.get_ticks_msec() * 0.001
+	_target.rotation.y = t * 0.6
+	if _glow_mat:
+		_glow_mat.emission_energy_multiplier = 1.8 + 0.8 * sin(t * 4.0)
+
+
+## Tinh thể vỡ tung (mảnh tím bay ra) rồi ẩn
+func _shatter() -> void:
+	var at := _target.global_position
+	_target.visible = false
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = 24
+	p.lifetime = 0.9
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 6.0
+	p.gravity = Vector3(0, -12, 0)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.12, 0.12, 0.12)
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color(0.7, 0.3, 1.0)
+	mm.emission_enabled = true
+	mm.emission = Color(0.7, 0.3, 1.0)
+	mm.emission_energy_multiplier = 2.0
+	bm.material = mm
+	p.mesh = bm
+	p.top_level = true
+	add_child(p)
+	p.global_position = at
+	p.emitting = true
+	get_tree().create_timer(1.5).timeout.connect(p.queue_free)

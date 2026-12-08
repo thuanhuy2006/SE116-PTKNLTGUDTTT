@@ -163,6 +163,9 @@ func _physics_process(delta: float) -> void:
 func _has_fan_wind_source() -> bool:
 	if not is_inside_tree() or get_tree() == null:
 		return false
+	# Endless chưa mở Quạt: mọi vũ khí (cận chiến + đạn Súng) đều phá / đánh bật được (chống soft-lock)
+	if load("res://data/endless/endless_hooks.gd").no_fan_fallback():
+		return true
 	if not get_tree().get_nodes_in_group(&"fan_wind_wave").is_empty():
 		return true
 	if not get_tree().get_nodes_in_group(&"fan_tornado").is_empty():

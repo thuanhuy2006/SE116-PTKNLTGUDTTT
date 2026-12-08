@@ -30,17 +30,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/jungle/rock/rock_b_mesh.tres" id="28_5bwc6"]
 [ext_resource type="Script" uid="uid://drax65m45ngu8" path="res://components/pickups/amber_pickup.gd" id="29_gh6hg"]
 [ext_resource type="Script" uid="uid://dvjnbf3ito3qd" path="res://entities/enemies/forest/bee.gd" id="30_wriv4"]
-[ext_resource type="Script" uid="uid://cocypxqk8xx5k" path="res://components/puzzle/flower_vine_post.gd" id="31_dam7i"]
-[ext_resource type="Script" uid="uid://cppo1wg3e7a2w" path="res://components/puzzle/vine_puzzle.gd" id="32_qjrpx"]
-[ext_resource type="PackedScene" path="res://assets/models/jungle/flower/flower_bush_yellow_bloom.tscn" id="33_f5w7d"]
-[ext_resource type="PackedScene" path="res://assets/models/jungle/flower/flower_bush_pink_bloom.tscn" id="34_xx0co"]
-[ext_resource type="PackedScene" path="res://assets/models/jungle/flower/flower_bush_blue_bloom.tscn" id="35_aqcpu"]
 [ext_resource type="Script" uid="uid://c31ypfotvb8to" path="res://components/puzzle/beehive_trap.gd" id="36_rc1aw"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/flora/dead_oak.tscn" id="37_twnw3"]
 [ext_resource type="Texture2D" uid="uid://xs0p6h2wq43o" path="res://assets/textures/tree_bark_painted.png" id="38_4hm3c"]
 [ext_resource type="Script" uid="uid://dq82pf3d4fhdi" path="res://components/puzzle/root_gate.gd" id="39_nybc6"]
 [ext_resource type="Script" uid="uid://d4k83nfp0hyjy" path="res://entities/objects/hedge/hedge_wall.gd" id="40_htyxq"]
-[ext_resource type="Script" uid="uid://b1h3cadtlj516" path="res://entities/npc/squirrel/squirrel_thief.gd" id="41_xc4wk"]
+[ext_resource type="Script" uid="uid://dvvg3klhrg64m" path="res://entities/npc/squirrel/squirrel_bud_runner.gd" id="41_xc4wk"]
 [ext_resource type="Script" uid="uid://d4ibcihboe4xx" path="res://entities/npc/squirrel/squirrel_rescue.gd" id="42_t57cq"]
 [ext_resource type="Script" uid="uid://qiegd6505yxb" path="res://entities/enemies/forest/boar.gd" id="43_bv4co"]
 [ext_resource type="Script" uid="uid://bv6xpeqm14m4x" path="res://entities/enemies/forest/armored_beetle.gd" id="44_1hl7j"]
@@ -75,6 +70,9 @@
 [ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="73_hudui"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="74_2y5ov"]
 [ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="75_hudhost"]
+[ext_resource type="Script" uid="uid://c66avweysmgkr" path="res://entities/npc/smith/smith_npc.gd" id="900_smith"]
+[ext_resource type="Script" uid="uid://dwrndk671tdus" path="res://entities/enemies/forest/spore_puff.gd" id="inv_spore_puff"]
+[ext_resource type="Script" uid="uid://b4p0mpblqxsdm" path="res://entities/enemies/forest/thorn_seer.gd" id="inv_thorn_seer"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8gfp8"]
 sky_top_color = Color(0.3, 0.46, 0.58, 1)
@@ -4300,21 +4298,6 @@ radius = 1.0
 height = 3.0
 radius = 1.0
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_fvg8t"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_id0j2"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_uwy1n"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_n8qvy"]
 height = 4.0
 radius = 0.4
@@ -4335,104 +4318,11 @@ size = Vector3(0.6, 6, 8.600006)
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wgn8n"]
 albedo_color = Color(0.5, 0.52, 0.5, 1)
 
-[sub_resource type="SphereMesh" id="SphereMesh_ibw2j"]
-radius = 0.22
-height = 0.44
-radial_segments = 8
-rings = 4
-
-[sub_resource type="SphereMesh" id="SphereMesh_otkt7"]
-radius = 0.22
-height = 0.44
-radial_segments = 8
-rings = 4
-
-[sub_resource type="SphereMesh" id="SphereMesh_qidti"]
-radius = 0.22
-height = 0.44
-radial_segments = 8
-rings = 4
-
-[sub_resource type="SphereMesh" id="SphereMesh_6aaye"]
-radius = 0.22
-height = 0.44
-radial_segments = 8
-rings = 4
-
-[sub_resource type="SphereMesh" id="SphereMesh_22q0d"]
-radius = 0.22
-height = 0.44
-radial_segments = 8
-rings = 4
-
 [sub_resource type="SphereMesh" id="SphereMesh_fdog7"]
 radius = 0.22
 height = 0.44
 radial_segments = 8
 rings = 4
-
-[sub_resource type="SphereMesh" id="SphereMesh_ifghc"]
-radius = 0.22
-height = 0.44
-radial_segments = 8
-rings = 4
-
-[sub_resource type="SphereMesh" id="SphereMesh_hfhqb"]
-radius = 0.22
-height = 0.44
-radial_segments = 8
-rings = 4
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_se8wu"]
-albedo_color = Color(0.45, 0.3, 0.17, 1)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_oiq6c"]
-top_radius = 0.09
-bottom_radius = 0.09
-height = 1.0
-radial_segments = 8
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_de81k"]
-top_radius = 0.09
-bottom_radius = 0.09
-height = 1.0
-radial_segments = 8
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_8gk0b"]
-top_radius = 0.09
-bottom_radius = 0.09
-height = 1.0
-radial_segments = 8
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8vy2m"]
-shading_mode = 0
-albedo_color = Color(1, 0.45, 0.1, 1)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_6efaj"]
-top_radius = 0.0
-bottom_radius = 0.22
-height = 0.9
-radial_segments = 8
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e7v7p"]
-shading_mode = 0
-albedo_color = Color(1, 0.7, 0.2, 1)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_sprf6"]
-top_radius = 0.0
-bottom_radius = 0.17
-height = 0.7
-radial_segments = 8
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eej7e"]
-shading_mode = 0
-albedo_color = Color(1, 0.95, 0.6, 1)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_jicvs"]
-top_radius = 0.0
-bottom_radius = 0.12
-height = 0.5
-radial_segments = 8
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_s3dko"]
 size = Vector3(0.6, 6, 10)
@@ -6810,6 +6700,9 @@ height = 0.44
 radial_segments = 8
 rings = 4
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_se8wu"]
+albedo_color = Color(0.45, 0.3, 0.17, 1)
+
 [sub_resource type="CylinderMesh" id="CylinderMesh_4p1qc"]
 top_radius = 0.09
 bottom_radius = 0.09
@@ -6858,40 +6751,6 @@ bottom_radius = 0.12
 height = 0.5
 radial_segments = 8
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_0mi2o"]
-radius = 0.6
-height = 1.8
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ieq1b"]
-albedo_color = Color(0.45, 0.42, 0.5, 1)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_qfwaf"]
-top_radius = 0.55
-bottom_radius = 0.65
-height = 1.3
-radial_segments = 8
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dvmt0"]
-albedo_color = Color(0.6, 0.58, 0.62, 1)
-
-[sub_resource type="SphereMesh" id="SphereMesh_xeogg"]
-radius = 0.45
-height = 0.9
-radial_segments = 8
-rings = 4
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_obrkw"]
-albedo_color = Color(0.5, 0.33, 0.2, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_7aw8c"]
-size = Vector3(0.8, 0.9, 0.1)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kdakk"]
-albedo_color = Color(0.3, 0.3, 0.34, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_ayfsp"]
-size = Vector3(1, 0.6, 0.5)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_7vo6d"]
 size = Vector3(15, 6, 18)
 
@@ -6918,6 +6777,7 @@ script = ExtResource("1_66ctg")
 player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
 restart_on_death = true
+play_bounds = Rect2(-24, -46, 232, 203)
 
 [node name="Environment" type="Node3D" parent="." unique_id=206024552]
 
@@ -7424,7 +7284,7 @@ material_override = SubResource("StandardMaterial3D_dq2x8")
 mesh = SubResource("BoxMesh_2bcey")
 
 [node name="Underground" type="MeshInstance3D" parent="." unique_id=905214023]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, -11, 56)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 91.10728, -11.209961, 58.38083)
 material_override = SubResource("StandardMaterial3D_yvd3l")
 mesh = SubResource("BoxMesh_to7p1")
 
@@ -20347,6 +20207,13 @@ size = 4
 variant = ExtResource("11_coxd0")
 cast_shadows = false
 
+[node name="Tree_86_97" parent="Forest" unique_id=166981174 instance=ExtResource("10_kic8j")]
+process_mode = 4
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 121.20273, 1, 144.28922)
+size = 4
+variant = ExtResource("11_coxd0")
+cast_shadows = false
+
 [node name="Tree_89_96" parent="Forest" unique_id=705396821 instance=ExtResource("10_kic8j")]
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145, 1, 141)
@@ -20413,6 +20280,18 @@ cast_shadows = false
 [node name="Tree_82_97" parent="Forest" unique_id=919345969 instance=ExtResource("10_kic8j")]
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 131, 1, 143)
+size = 4
+cast_shadows = false
+
+[node name="Tree_82_99" parent="Forest" unique_id=333541204 instance=ExtResource("10_kic8j")]
+process_mode = 4
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 129.05902, 1, 145.06342)
+size = 2
+cast_shadows = false
+
+[node name="Tree_82_98" parent="Forest" unique_id=319798591 instance=ExtResource("10_kic8j")]
+process_mode = 4
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140.2109, 1, 146.08405)
 size = 4
 cast_shadows = false
 
@@ -20652,6 +20531,12 @@ cast_shadows = false
 [node name="Tree_83_100" parent="Forest" unique_id=341581370 instance=ExtResource("10_kic8j")]
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 133, 1, 149)
+size = 4
+cast_shadows = false
+
+[node name="Tree_83_101" parent="Forest" unique_id=1931745928 instance=ExtResource("10_kic8j")]
+process_mode = 4
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118.3467, 1, 144.60141)
 size = 4
 cast_shadows = false
 
@@ -25898,7 +25783,7 @@ mesh = SubResource("CylinderMesh_urg00")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 147)
 
 [node name="Checkpoint02" parent="Gameplay" unique_id=28915700 instance=ExtResource("23_yfm6j")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 99, 5, 79)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.670715, 5, 75.14996)
 
 [node name="Checkpoint03" parent="Gameplay" unique_id=180193432 instance=ExtResource("23_yfm6j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 121, 1, 99)
@@ -25926,6 +25811,8 @@ move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/Z1_BiaRung" unique_id=2005970679]
@@ -25936,6 +25823,8 @@ move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Rabbit3" type="CharacterBody3D" parent="Gameplay/Z1_BiaRung" unique_id=45026100]
@@ -25946,6 +25835,8 @@ move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Log4" type="StaticBody3D" parent="Gameplay/Z1_BiaRung" unique_id=692529305]
@@ -25987,61 +25878,6 @@ amount = 5
 
 [node name="Z2_BaiHoaOng" type="Node3D" parent="Gameplay" unique_id=1002103412]
 
-[node name="Hint_36_96" type="Area3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=1020154725]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 5, 96)
-script = ExtResource("24_4gsgd")
-text = "Ong bay cao – nhảy lên rồi chém (Space rồi chuột trái). Thấy bóng đỏ dưới đất thì né (chuột phải)."
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Z2_BaiHoaOng/Hint_36_96" unique_id=1154958670]
-shape = SubResource("BoxShape3D_fvg8t")
-
-[node name="Stone" type="MeshInstance3D" parent="Gameplay/Z2_BaiHoaOng/Hint_36_96" unique_id=1872678662]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.4, 0)
-material_override = SubResource("StandardMaterial3D_id0j2")
-mesh = SubResource("CylinderMesh_uwy1n")
-
-[node name="Bee1" type="CharacterBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=1044001892]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 3.05, 91)
-script = ExtResource("30_wriv4")
-display_name = "Ong rừng"
-move_speed = 4.0
-detect_radius = 8.0
-attack_range = 4.5
-windup_time = 0.6
-recover_time = 1.2
-patrol_radius = 2.5
-knockback_strength = 4.0
-model_path = "res://assets/models/enemies/forest/bee/bee.glb"
-model_offset = Vector3(0, -0.38, 0)
-
-[node name="Bee2" type="CharacterBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=268635618]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.25, 3.05, 92.29904)
-script = ExtResource("30_wriv4")
-display_name = "Ong rừng"
-move_speed = 4.0
-detect_radius = 8.0
-attack_range = 4.5
-windup_time = 0.6
-recover_time = 1.2
-patrol_radius = 2.5
-knockback_strength = 4.0
-model_path = "res://assets/models/enemies/forest/bee/bee.glb"
-model_offset = Vector3(0, -0.38, 0)
-
-[node name="Bee3" type="CharacterBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=631353237]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.25, 3.05, 89.70096)
-script = ExtResource("30_wriv4")
-display_name = "Ong rừng"
-move_speed = 4.0
-detect_radius = 8.0
-attack_range = 4.5
-windup_time = 0.6
-recover_time = 1.2
-patrol_radius = 2.5
-knockback_strength = 4.0
-model_path = "res://assets/models/enemies/forest/bee/bee.glb"
-model_offset = Vector3(0, -0.38, 0)
-
 [node name="Rabbit4" type="CharacterBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=128387420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 3.05, 86)
 script = ExtResource("25_2dj7c")
@@ -26050,57 +25886,31 @@ move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Rabbit5" type="CharacterBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=979999745]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 3.05, 92)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 3.05, 93)
 script = ExtResource("25_2dj7c")
 display_name = "Thỏ rừng"
 move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="VinePost1" type="StaticBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=242061506]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 3, 80)
-script = ExtResource("31_dam7i")
-flower = "yellow"
-
-[node name="VinePost2" type="StaticBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=707397653]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 3, 84)
-script = ExtResource("31_dam7i")
-
-[node name="VinePost3" type="StaticBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=1568826212]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 3, 90)
-script = ExtResource("31_dam7i")
-flower = "blue"
-bloomed = false
-closed_text = "Dây leo khép nụ – thiếu nụ hoa."
-
-[node name="VinePuzzle" type="Node3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=1598358784]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 3, 85)
-script = ExtResource("32_qjrpx")
-posts = Array[NodePath]([NodePath("../VinePost1"), NodePath("../VinePost2"), NodePath("../VinePost3")])
-
-[node name="FlowerOrder1" parent="Gameplay/Z2_BaiHoaOng" unique_id=113681002 instance=ExtResource("33_f5w7d")]
-transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 32, 3, 72)
-
-[node name="FlowerOrder2" parent="Gameplay/Z2_BaiHoaOng" unique_id=651514794 instance=ExtResource("34_xx0co")]
-transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 36, 3, 72)
-
-[node name="FlowerOrder3" parent="Gameplay/Z2_BaiHoaOng" unique_id=1497186249 instance=ExtResource("35_aqcpu")]
-transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 40, 3, 72)
-
 [node name="BeehiveTrap" type="Node3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=1011513]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 5.7, 89)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 5.7, 82.5)
 script = ExtResource("36_rc1aw")
-target = NodePath("../VinePost3")
-picked_text = "Đã lấy lại nụ hoa!"
-waves = PackedInt32Array(3, 4, 5)
+has_item = false
+waves = PackedInt32Array(3, 4, 4)
+reward_amber = 10
 
 [node name="HiveTree" type="StaticBody3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=664237118]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 3, 87.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 3, 80.8)
 
 [node name="Shape0" type="CollisionShape3D" parent="Gameplay/Z2_BaiHoaOng/HiveTree" unique_id=874595188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
@@ -26117,9 +25927,10 @@ mesh = SubResource("CylinderMesh_nd11x")
 [node name="Gate_NgaBa" type="Node3D" parent="Gameplay/Z2_BaiHoaOng" unique_id=139796138]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 58, 3, 79.2)
 script = ExtResource("39_nybc6")
-sources = Array[NodePath]([NodePath("../VinePuzzle")])
+sources = Array[NodePath]([NodePath("../../Squirrel/Squirrel_S1")])
 stay_open = true
 open_depth = 4.2
+announce = false
 
 [node name="Bars" type="Node3D" parent="Gameplay/Z2_BaiHoaOng/Gate_NgaBa" unique_id=1773556178]
 
@@ -26140,84 +25951,20 @@ shape = SubResource("BoxShape3D_1tvyf")
 
 [node name="NgaBa" type="Node3D" parent="Gameplay" unique_id=1738693252]
 
+[node name="Smith" type="StaticBody3D" parent="Gameplay/NgaBa" unique_id=1708822931]
+transform = Transform3D(0.856, 0, -0.517, 0, 1, 0, 0.517, 0, 0.856, 89.5, 5, 69.2)
+script = ExtResource("900_smith")
+squirrel_found = NodePath("../../Squirrel/Squirrel_S1")
+squirrel_rescue = NodePath("../../Squirrel/Squirrel_S2_Rescue")
+squirrel_spot = Vector3(88, 5, 70.6)
+
 [node name="Campfire" type="Node3D" parent="Gameplay/NgaBa" unique_id=1981169120 groups=["campfire"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93, 5, 75)
-
-[node name="Stone0" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=540122092]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.12, 0)
-material_override = SubResource("StandardMaterial3D_wgn8n")
-mesh = SubResource("SphereMesh_ibw2j")
-
-[node name="Stone1" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=2086431793]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.53033006, 0.12, 0.53033006)
-material_override = SubResource("StandardMaterial3D_wgn8n")
-mesh = SubResource("SphereMesh_otkt7")
-
-[node name="Stone2" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=1673790202]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5924254e-17, 0.12, 0.75)
-material_override = SubResource("StandardMaterial3D_wgn8n")
-mesh = SubResource("SphereMesh_qidti")
-
-[node name="Stone3" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=1639228725]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.53033006, 0.12, 0.53033006)
-material_override = SubResource("StandardMaterial3D_wgn8n")
-mesh = SubResource("SphereMesh_6aaye")
-
-[node name="Stone4" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=63060684]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0.12, 9.184851e-17)
-material_override = SubResource("StandardMaterial3D_wgn8n")
-mesh = SubResource("SphereMesh_22q0d")
 
 [node name="Stone5" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=1118551261]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.53033006, 0.12, -0.53033006)
 material_override = SubResource("StandardMaterial3D_wgn8n")
 mesh = SubResource("SphereMesh_fdog7")
-
-[node name="Stone6" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=1978291418]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3777277e-16, 0.12, -0.75)
-material_override = SubResource("StandardMaterial3D_wgn8n")
-mesh = SubResource("SphereMesh_ifghc")
-
-[node name="Stone7" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=1843701056]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.53033006, 0.12, -0.53033006)
-material_override = SubResource("StandardMaterial3D_wgn8n")
-mesh = SubResource("SphereMesh_hfhqb")
-
-[node name="Wood0" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=1873788715]
-transform = Transform3D(0.9689124, -0.24740396, 0, -1.0814371e-08, -4.2352507e-08, -1, 0.24740396, 0.9689124, -4.371139e-08, 0, 0.2, 0)
-material_override = SubResource("StandardMaterial3D_se8wu")
-mesh = SubResource("CylinderMesh_oiq6c")
-
-[node name="Wood1" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=1453714516]
-transform = Transform3D(0.6987143, 0.7154008, -3.7855173e-08, -1.0814371e-08, -4.2352507e-08, -1, -0.7154008, 0.6987143, -2.1855692e-08, 0, 0.2, 0)
-material_override = SubResource("StandardMaterial3D_se8wu")
-mesh = SubResource("CylinderMesh_de81k")
-
-[node name="Wood2" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=373623059]
-transform = Transform3D(-0.27019817, 0.96280473, -3.7855173e-08, -1.0814371e-08, -4.2352507e-08, -1, -0.96280473, -0.27019817, 2.1855696e-08, 0, 0.2, 0)
-material_override = SubResource("StandardMaterial3D_se8wu")
-mesh = SubResource("CylinderMesh_8gk0b")
-
-[node name="Flame0" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=179568186]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-material_override = SubResource("StandardMaterial3D_8vy2m")
-mesh = SubResource("CylinderMesh_6efaj")
-
-[node name="Flame1" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=396289480]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
-material_override = SubResource("StandardMaterial3D_e7v7p")
-mesh = SubResource("CylinderMesh_sprf6")
-
-[node name="Flame2" type="MeshInstance3D" parent="Gameplay/NgaBa/Campfire" unique_id=547436812]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
-material_override = SubResource("StandardMaterial3D_eej7e")
-mesh = SubResource("CylinderMesh_jicvs")
-
-[node name="Light" type="OmniLight3D" parent="Gameplay/NgaBa/Campfire" unique_id=637251681]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
-light_color = Color(1, 0.65, 0.3, 1)
-light_energy = 1.6
-omni_range = 8.0
 
 [node name="Gate_North" type="Node3D" parent="Gameplay/NgaBa" unique_id=341331009]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 90.6, 5, 60.5)
@@ -26246,13 +25993,14 @@ shape = SubResource("BoxShape3D_s3dko")
 [node name="Squirrel" type="Node3D" parent="Gameplay" unique_id=10096335]
 
 [node name="Squirrel_S1" type="Node3D" parent="Gameplay/Squirrel" unique_id=296882262]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 3, 90)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.2, 3, 80.8)
 script = ExtResource("41_xc4wk")
-route = PackedVector3Array(36, 3, 90, 44, 3, 86, 49, 3, 84, 44, 3, 78, 34, 3, 80, 28, 3, 88, 24.5, 3, 88.5, 22.4, 3, 88.2)
-intro_text = "Sóc trộm ngắt mất nụ hoa của cọc dây leo số 3 rồi chạy! Đuổi theo – chém lúc nó dừng lại trêu!"
-throw_target = NodePath("../../Z2_BaiHoaOng/BeehiveTrap")
-throw_text = "Sóc nhét nụ hoa vào tổ ong! Chém tổ ong để lấy lại."
-carry_text = "Sóc ngậm nụ hoa chạy về phía tổ ong ở góc bãi! Bám theo xem nó giấu ở đâu."
+hive = NodePath("../../Z2_BaiHoaOng/BeehiveTrap")
+bud_point = Vector3(28, 3, 82.9)
+exit_point = Vector3(63, 3, 79.2)
+route = PackedVector3Array(27.2, 3, 80.8, 28.6, 3, 82.2, 35.4, 3, 83.2, 46, 3, 82.4, 56.3, 3, 80.8)
+trigger_radius = 9.5
+run_speed = 6.5
 
 [node name="Squirrel_S2_Rescue" type="Node3D" parent="Gameplay/Squirrel" unique_id=1818045116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 162, 1, 112)
@@ -26266,7 +26014,7 @@ requires = NodePath("../Squirrel_S1")
 [node name="Hint_125_98" type="Area3D" parent="Gameplay/Z3_ThungLung" unique_id=1982563465]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 125, 3, 98)
 script = ExtResource("24_4gsgd")
-text = "Lợn rừng gồng lên (vệt đỏ) thì né sang bên – để nó đâm vào cây sẽ choáng 2 giây!"
+text = "Lợn gồng lên là sắp húc – mình né sang bên cho nó đâm sầm vào cây!"
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/Z3_ThungLung/Hint_125_98" unique_id=1035522887]
 shape = SubResource("BoxShape3D_q5pm7")
@@ -26292,18 +26040,14 @@ recover_time = 1.0
 patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
+visual_scale = 1.25
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=580559826]
+[node name="SporePuff2" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=580559826]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124, 1.05, 108)
-script = ExtResource("25_2dj7c")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
+script = ExtResource("inv_spore_puff")
 
 [node name="Rabbit3" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=1391993543]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138, 1.05, 101)
@@ -26313,12 +26057,14 @@ move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Hint_157_102" type="Area3D" parent="Gameplay/Z3_ThungLung" unique_id=1183741004]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 157, 3, 102)
 script = ExtResource("24_4gsgd")
-text = "Bọ giáp có mai cứng phía trước – để nó húc hụt rồi vòng ra sau lưng mà chém."
+text = "Mai bọ cứng quá… để nó húc hụt rồi vòng ra sau lưng chém!"
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/Z3_ThungLung/Hint_157_102" unique_id=655540253]
 shape = SubResource("BoxShape3D_jel6q")
@@ -26344,6 +26090,8 @@ recover_time = 1.0
 patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
+visual_scale = 1.25
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
@@ -26362,6 +26110,8 @@ recover_time = 1.1
 patrol_radius = 1.5
 interruptible = false
 knockback_strength = 3.0
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
@@ -26373,6 +26123,8 @@ move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Rabbit8" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=485268500]
@@ -26383,6 +26135,8 @@ move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="RootNetwork_NgaBaNorth" type="Node3D" parent="Gameplay/Z3_ThungLung" unique_id=1007894801]
@@ -26459,7 +26213,7 @@ shape = SubResource("BoxShape3D_66jng")
 [node name="Hint_74_41" type="Area3D" parent="Gameplay/Z4_RungTrang" unique_id=1804176654]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 11, 41)
 script = ExtResource("24_4gsgd")
-text = "Nhện rừng rung người là sắp phun tơ – trúng tơ thì chạy chậm. Né sang ngang, hoặc lướt áp sát mà chém!"
+text = "Nhện rung người là sắp phun tơ – lướt né sang ngang rồi áp sát chém!"
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/Z4_RungTrang/Hint_74_41" unique_id=1675411095]
 shape = SubResource("BoxShape3D_lm27l")
@@ -26482,18 +26236,14 @@ windup_time = 0.65
 recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
-[node name="Rabbit3" type="CharacterBody3D" parent="Gameplay/Z4_RungTrang" unique_id=1958383590]
+[node name="ThornSeer3" type="CharacterBody3D" parent="Gameplay/Z4_RungTrang" unique_id=1958383590]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 9.05, 45)
-script = ExtResource("25_2dj7c")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
+script = ExtResource("inv_thorn_seer")
 
 [node name="Rabbit4" type="CharacterBody3D" parent="Gameplay/Z4_RungTrang" unique_id=1542927584]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 9.05, 47)
@@ -26503,6 +26253,8 @@ move_speed = 4.2
 attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Shrine_MazeEntry" type="StaticBody3D" parent="Gameplay/Z4_RungTrang" unique_id=1265766281]
@@ -27306,6 +27058,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -27323,6 +27077,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -27361,6 +27117,8 @@ patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
 start_active = false
+visual_scale = 1.2
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
@@ -27382,6 +27140,8 @@ patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
 start_active = false
+visual_scale = 1.2
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/wolf/wolf.glb"
 model_scale = 1.3
 heal_drop_chance = 1.0
@@ -28145,7 +27905,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 9, 21)
 [node name="RopeBridge" type="Node3D" parent="Gameplay" unique_id=313853272]
 
 [node name="AncientRopeBridge" parent="Gameplay/RopeBridge" unique_id=685189318 instance=ExtResource("57_qnsba")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.5, 9, -14)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.5, 9.12, -14)
 span_length = 42.5
 deck_width = 3.4
 sag = 0.35
@@ -28199,6 +27959,8 @@ attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
 start_active = false
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Rabbit1" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave1" unique_id=960237974]
@@ -28210,6 +27972,8 @@ attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
 start_active = false
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave1" unique_id=715838263]
@@ -28221,6 +27985,8 @@ attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
 start_active = false
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Bee3" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave1" unique_id=808433766]
@@ -28235,6 +28001,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -28250,6 +28018,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -28265,6 +28035,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -28287,6 +28059,8 @@ patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
 start_active = false
+visual_scale = 1.25
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
@@ -28307,19 +28081,15 @@ patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
 start_active = false
+visual_scale = 1.25
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
-[node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave2" unique_id=1241762360]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -2.9499998, 11)
-script = ExtResource("25_2dj7c")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
+[node name="SporePuff2" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave2" unique_id=1241762360]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -2.95, 11)
+script = ExtResource("inv_spore_puff")
 start_active = false
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Spider3" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave2" unique_id=1441718177]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -2.9499998, -7)
@@ -28335,6 +28105,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -28356,6 +28128,8 @@ patrol_radius = 1.5
 interruptible = false
 knockback_strength = 3.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
@@ -28375,6 +28149,8 @@ patrol_radius = 1.5
 interruptible = false
 knockback_strength = 3.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
@@ -28395,6 +28171,8 @@ patrol_radius = 2.0
 interruptible = false
 knockback_immune = true
 start_active = false
+visual_scale = 1.25
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/boar/boar.glb"
 model_scale = 1.35
 
@@ -28410,6 +28188,8 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
@@ -28425,23 +28205,15 @@ recover_time = 1.2
 patrol_radius = 2.5
 knockback_strength = 4.0
 start_active = false
+visual_scale = 1.35
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/bee/bee.glb"
 model_offset = Vector3(0, -0.38, 0)
 
-[node name="Bee5" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave3" unique_id=1183727980]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, -2.9499998, -4.299038)
-script = ExtResource("30_wriv4")
-display_name = "Ong rừng"
-move_speed = 4.0
-detect_radius = 8.0
-attack_range = 4.5
-windup_time = 0.6
-recover_time = 1.2
-patrol_radius = 2.5
-knockback_strength = 4.0
+[node name="ThornSeer5" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave3" unique_id=1183727980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, -2.95, -4.299038)
+script = ExtResource("inv_thorn_seer")
 start_active = false
-model_path = "res://assets/models/enemies/forest/bee/bee.glb"
-model_offset = Vector3(0, -0.38, 0)
 
 [node name="Gate_East" type="StaticBody3D" parent="Gameplay/Z5_DauTruong" unique_id=712611575]
 transform = Transform3D(0.52999896, 0, 0.8479983, 0, 1, 0, -0.8479983, 0, 0.52999896, 168.5, 9, 23.5)
@@ -28772,7 +28544,7 @@ mesh = SubResource("CylinderMesh_dpuki")
 [node name="Hint_131_2" type="Area3D" parent="Gameplay/Z5_DauTruong" unique_id=2033805184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 131, 11, 2)
 script = ExtResource("24_4gsgd")
-text = "Đấu trường: bước vào là lối sau lưng khép lại – hạ hết 3 đợt quái để mở lối lên bãi thợ rèn."
+text = "Bước vào là cổng sau lưng khép lại… phải hạ hết 3 đợt quái mới đi tiếp được!"
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/Z5_DauTruong/Hint_131_2" unique_id=1659890913]
 shape = SubResource("BoxShape3D_aj568")
@@ -28869,39 +28641,6 @@ light_color = Color(1, 0.65, 0.3, 1)
 light_energy = 1.6
 omni_range = 8.0
 
-[node name="Blacksmith_NPC" type="StaticBody3D" parent="Gameplay/Smith_Boss" unique_id=144882422 groups=["npc"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 9, -32)
-
-[node name="Shape0" type="CollisionShape3D" parent="Gameplay/Smith_Boss/Blacksmith_NPC" unique_id=1107190813]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("CapsuleShape3D_0mi2o")
-
-[node name="Body" type="MeshInstance3D" parent="Gameplay/Smith_Boss/Blacksmith_NPC" unique_id=333019443]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
-material_override = SubResource("StandardMaterial3D_ieq1b")
-mesh = SubResource("CylinderMesh_qfwaf")
-
-[node name="Head" type="MeshInstance3D" parent="Gameplay/Smith_Boss/Blacksmith_NPC" unique_id=589905184]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
-material_override = SubResource("StandardMaterial3D_dvmt0")
-mesh = SubResource("SphereMesh_xeogg")
-
-[node name="Apron" type="MeshInstance3D" parent="Gameplay/Smith_Boss/Blacksmith_NPC" unique_id=169199563]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0.55)
-material_override = SubResource("StandardMaterial3D_obrkw")
-mesh = SubResource("BoxMesh_7aw8c")
-
-[node name="Anvil" type="MeshInstance3D" parent="Gameplay/Smith_Boss/Blacksmith_NPC" unique_id=1415827091]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0.3, 0.3)
-material_override = SubResource("StandardMaterial3D_kdakk")
-mesh = SubResource("BoxMesh_ayfsp")
-
-[node name="Name" type="Label3D" parent="Gameplay/Smith_Boss/Blacksmith_NPC" unique_id=1076893000]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
-billboard = 1
-text = "Thợ rèn"
-font_size = 64
-
 [node name="TreeTunnel_ToBoss" type="Area3D" parent="Gameplay/Smith_Boss" unique_id=531936835]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 156, 9, -39.2)
 script = ExtResource("61_ryesu")
@@ -28953,18 +28692,14 @@ attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
 start_active = false
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
-[node name="Rabbit1" type="CharacterBody3D" parent="Gameplay/HiddenAreas/Arena_H1/Wave1" unique_id=1212833975]
+[node name="SporePuff1" type="CharacterBody3D" parent="Gameplay/HiddenAreas/Arena_H1/Wave1" unique_id=1212833975]
 transform = Transform3D(-0.89442724, 0, 0.4472135, 0, 1, 0, -0.4472135, 0, -0.89442724, -4, -1.95, 7)
-script = ExtResource("25_2dj7c")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
+script = ExtResource("inv_spore_puff")
 start_active = false
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Spider2" type="CharacterBody3D" parent="Gameplay/HiddenAreas/Arena_H1/Wave1" unique_id=1334316106]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -6, -1.95, -7)
@@ -28980,6 +28715,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -29001,6 +28738,8 @@ patrol_radius = 1.5
 interruptible = false
 knockback_strength = 3.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
@@ -29013,6 +28752,8 @@ attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
 start_active = false
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Rabbit2" type="CharacterBody3D" parent="Gameplay/HiddenAreas/Arena_H1/Wave2" unique_id=1707130962]
@@ -29024,6 +28765,8 @@ attack_range = 1.9
 windup_time = 0.45
 recover_time = 0.7
 start_active = false
+visual_scale = 1.4
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
 
 [node name="Spider3" type="CharacterBody3D" parent="Gameplay/HiddenAreas/Arena_H1/Wave2" unique_id=508195221]
@@ -29040,6 +28783,8 @@ recover_time = 1.1
 patrol_radius = 2.5
 knockback_strength = 5.0
 start_active = false
+visual_scale = 1.3
+infection = 1.0
 model_path = "res://assets/models/enemies/forest/spider/spider.glb"
 model_scale = 1.2
 
@@ -29101,7 +28846,7 @@ locked_hint = "Rương bị phong ấn – hạ hết bầy quái phục kích!"
 [node name="H2_Tower" type="Node3D" parent="Gameplay/HiddenAreas" unique_id=1739398158]
 
 [node name="DrawBridge_H2" type="Node3D" parent="Gameplay/HiddenAreas/H2_Tower" unique_id=1655285992]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 191, 9, 13.3)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 191, 9.12, 13.3)
 script = ExtResource("67_uflis")
 source = NodePath("../Counterweight_H2_Sung")
 length = 11.2
@@ -29121,6 +28866,7 @@ source = NodePath("../Counterweight_H2_Sung")
 model_rotation = Vector3(0, 0, -75)
 model_scale = 2.6
 model_offset = Vector3(-0.7, 0.2, 0)
+focus_node = NodePath("../Counterweight_H2_Sung")
 
 [node name="Watchtower" type="StaticBody3D" parent="Gameplay/HiddenAreas/H2_Tower" unique_id=1974712615]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 196, 9, -5)
@@ -29148,7 +28894,7 @@ label_text = "Rương khu ẩn H2 (Súng)"
 [node name="Lore_Watchtower" type="Area3D" parent="Gameplay/HiddenAreas/H2_Tower" unique_id=1295161739]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 197.4, 17.7, -3.2)
 script = ExtResource("24_4gsgd")
-text = "Bia đá «Người canh tháp»: Xưa kia người giữ rừng đứng trên tháp này canh lửa cho Cổ thụ Mẹ. Đêm vầng sáng lạ rơi xuống, ngọn lửa trên tháp tắt và từ đó không ai thắp lại…"
+text = "Bia đá Tháp Canh Gió"
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/HiddenAreas/H2_Tower/Lore_Watchtower" unique_id=1196626638]
 shape = SubResource("BoxShape3D_fllse")

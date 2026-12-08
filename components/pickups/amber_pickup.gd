@@ -139,11 +139,12 @@ func _collect() -> void:
 		if sm:
 			sm.call("set_value", "progress", "amber", total)
 		collected.emit(amount)
-		get_tree().call_group("hud", "add_amber", amount, total)
+		get_tree().call_group("hud", "add_amber", amount, total, global_position)
 	else:
 		var now := GameMaterials.add(kind, amount)
 		collected.emit(amount)
-		get_tree().call_group("hud", "flash_message", "+%d %s (%d)" % [amount, GameMaterials.display_name(kind), now], 1.2)
+		# 12/2026: icon bay vào túi đồ + dòng "+N" nhỏ cạnh túi (HudFeedback) thay cho dòng chữ giữa màn hình
+		get_tree().call_group("hud", "pickup_feed", kind, amount, now, global_position)
 	var t := create_tween().set_parallel()
 	t.tween_property(_vis, "position:y", 2.2, 0.35).set_trans(Tween.TRANS_QUAD)
 	t.tween_property(_vis, "scale", Vector3.ONE * 0.1, 0.35)

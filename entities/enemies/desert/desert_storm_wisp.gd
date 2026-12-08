@@ -13,6 +13,7 @@ var _hit := false
 
 
 func _init() -> void:
+	role = Role.PACK
 	display_name = "Hồn bão"
 	model_path = "res://assets/models/enemies/desert/sandstorm_wraith/storm_wisp.glb"
 	model_scale = 1.2

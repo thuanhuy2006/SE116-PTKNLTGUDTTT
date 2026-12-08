@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "weapon_master"
+display_name = "Bậc Thầy Chuyển Vũ Khí"
+pool = 0
+category = "combat"
+effect_id = "weapon_master"
+effect_params = {"atk_bonus": 0.3, "duration": 3.5, "cooldown": 6.0}
+stackable = false
+description = "Đổi vũ khí trong combat: xung năng lượng & +30% ATK trong 3,5 s (hồi chiêu 6 s)."

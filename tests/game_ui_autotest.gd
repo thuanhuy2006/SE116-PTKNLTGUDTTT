@@ -73,10 +73,11 @@ func _run() -> void:
 	check(title.scene_file_path == gm.TITLE_SCENE, "mở game → menu chính")
 	var new_game_button = title.menu.get_button(&"NewGameButton")
 	var continue_button = title.menu.get_button(&"ContinueButton")
+	var endless_button = title.menu.get_button(&"EndlessModeButton")
 	var settings_button = title.menu.get_button(&"SettingsButton")
 	var exit_button = title.menu.get_button(&"ExitButton")
-	var menu_buttons := [new_game_button, continue_button, settings_button, exit_button]
-	check(texts(menu_buttons) == ["Chơi mới", "Tiếp tục", "Cài đặt", "Thoát"], "4 nút theo GDD: %s" % ", ".join(texts(menu_buttons)))
+	var menu_buttons := [new_game_button, continue_button, endless_button, settings_button, exit_button]
+	check(texts(menu_buttons) == ["Chơi mới", "Tiếp tục", "Chế độ Vô Tận", "Cài đặt", "Thoát"], "5 nút (GDD + Chế độ Vô Tận): %s" % ", ".join(texts(menu_buttons)))
 	check(absf(new_game_button.get_global_rect().get_center().x - vp.x * 0.5) < 4.0, "cột nút ở giữa màn hình")
 	check(continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
 	check(exit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")
@@ -196,7 +197,7 @@ func _run() -> void:
 	await wait_frames(5)
 	var sel := current_scene
 	check(sel.scene_file_path == gm.LEVEL_SELECT_SCENE, "Chơi mới → Bản đồ thế giới")
-	check(gm.has_progress(), "đã có tiến trình để Tiếp tục")
+	check(not gm.has_progress(), "chưa chọn màn → chưa lưu tiến trình để Tiếp tục")
 	var grid: GridContainer = sel.tiles[0].get_parent()
 	var preview_left := false
 	for child in grid.get_children():
@@ -223,12 +224,12 @@ func _run() -> void:
 		all_scenes = all_scenes and gm.has_scene(i)
 	check(gm.LEVELS.size() == 3 and all_scenes, "3 map: Rừng rậm, Sa mạc v3, Đầm lầy – đều có scene")
 	gm.reset_progress()
-	autoload("SaveManager").set_value("progress", "started", true)
 
 	print("== Vào màn 1")
 	sel.tiles[0].pressed.emit()
 	await wait_frames(20)
 	var level := current_scene
+	check(gm.has_progress(), "vào màn 1 → đã có tiến trình để Tiếp tục")
 	check(level is Level and level.scene_file_path == gm.LEVELS[0]["scene"], "bấm màn 1 → màn Rừng rậm")
 	var player: Node = get_nodes_in_group("player")[0]
 	check(player != null, "màn có Foxy")

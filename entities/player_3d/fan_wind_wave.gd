@@ -268,6 +268,7 @@ func _sweep_enemies_along_path(fwd: Vector3, progress: float) -> void:
 	var width_ratio := current_width_scale / maxf(start_width_scale, 0.1)
 	var active_radius := base_half_width * width_ratio
 	var enemies := caster.find_enemies_in_sphere(global_position + Vector3.UP * 0.8, active_radius)
+	caster.ambush_probe(&"fan", global_position, active_radius)
 
 	for enemy in enemies:
 		if enemy == null or not is_instance_valid(enemy):
@@ -284,7 +285,7 @@ func _sweep_enemies_along_path(fwd: Vector3, progress: float) -> void:
 		var vel := push_dir * cur_carry + Vector3(0.0, 1.4 if is_heavy_gust else 0.4, 0.0)
 		var stun_t := 0.38 if is_heavy_gust else 0.18
 
-		caster.apply_enemy_displacement(enemy, vel, stun_t)
+		caster.apply_enemy_displacement(enemy, vel, stun_t, &"fan_push")
 		swept_enemies_count += 1
 
 		# Gây sát thương đúng 1 lần cho mỗi mục tiêu bị làn gió quét trúng
@@ -293,10 +294,10 @@ func _sweep_enemies_along_path(fwd: Vector3, progress: float) -> void:
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 			if hurt != null:
 				hurt.take_damage(push_dir, damage)
-				caster.apply_enemy_displacement(enemy, vel, stun_t)
+				caster.apply_enemy_displacement(enemy, vel, stun_t, &"fan_push")
 			elif enemy.has_method("take_damage"):
 				enemy.call("take_damage", damage)
-				caster.apply_enemy_displacement(enemy, vel, stun_t)
+				caster.apply_enemy_displacement(enemy, vel, stun_t, &"fan_push")
 			if passive_swing_id > 0 and passive_gain_amount > 0 and caster.has_method("award_normal_attack_passive"):
 				caster.award_normal_attack_passive(passive_swing_id, passive_gain_amount)
 			if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):

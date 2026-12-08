@@ -254,11 +254,24 @@ func _init_bgm_players() -> void:
 		)
 
 
+## Bản export phân biệt HOA / thường trong đường dẫn (Windows / editor thì không): thư mục trên máy dev từng là
+## `sfx` trong khi code + git dùng `SFX` → bản export mất hết SFX. Thử đúng tên trước, rồi biến thể chữ thường / HOA.
+func _find_audio(dir: String, file: String) -> String:
+	var base := dir.trim_suffix("/").get_base_dir()
+	var leaf := dir.trim_suffix("/").get_file()
+	for d: String in [dir, "%s/%s/" % [base, leaf.to_lower()], "%s/%s/" % [base, leaf.to_upper()]]:
+		var p := "%s%s" % [d, file]
+		if ResourceLoader.exists(p):
+			return p
+	return ""
+
+
 func _load_bgm(filename: String) -> AudioStream:
 	if _bgm_cache.has(filename):
 		return _bgm_cache[filename] as AudioStream
-	var path := "%s%s" % [BGM_DIR, filename]
-	if not ResourceLoader.exists(path):
+	var path := _find_audio(BGM_DIR, filename)
+	if path == "":
+		push_warning("AudioManager: không tìm thấy BGM '%s' (%s)" % [filename, BGM_DIR])
 		_bgm_cache[filename] = null
 		return null
 	var res := load(path) as AudioStream
@@ -298,9 +311,12 @@ func _init_pools() -> void:
 	for _i in POOL_SIZE_3D:
 		var p3 := AudioStreamPlayer3D.new()
 		p3.bus = SFX_BUS
-		# Camera top-down cách Foxy ~21 m (0, 16.2, 12.9) nên unit_size ~20 m để âm 3D quanh người chơi không bị suy hao
-		p3.unit_size = 20.0
-		p3.max_distance = 55.0
+		# Camera top-down cách Foxy ~21 m (0, 16.2, 12.9), sàn boss lùi xa ×1,35 → ~28 m. unit_size 28 để âm 3D quanh
+		# người chơi (kể cả ở sàn boss) không bị suy hao; tắt lọc cắt tiếng cao theo khoảng cách (mặc định Godot −24 dB) –
+		# khoảng cách camera top-down không phải khoảng cách thật, lọc làm tiếng gió / nổ / boss bị đục và nhỏ hẳn.
+		p3.unit_size = 28.0
+		p3.max_distance = 70.0
+		p3.attenuation_filter_db = 0.0
 		# Mở trần max_db (mặc định Godot 3.0 dB) để các SFX 3D được bù gain không bị kẹp âm lượng
 		p3.max_db = 12.0
 		add_child(p3)
@@ -314,8 +330,9 @@ func _effective_sfx_db(id: StringName, volume_db: float) -> float:
 func _load_sfx(id: StringName) -> AudioStream:
 	if _sfx_cache.has(id):
 		return _sfx_cache[id] as AudioStream
-	var path := "%ssfx_%s.wav" % [SFX_DIR, String(id)]
-	if not ResourceLoader.exists(path):
+	var path := _find_audio(SFX_DIR, "sfx_%s.wav" % String(id))
+	if path == "":
+		push_warning("AudioManager: không tìm thấy SFX '%s' (%s)" % [id, SFX_DIR])
 		_sfx_cache[id] = null
 		return null
 	var res := load(path) as AudioStream

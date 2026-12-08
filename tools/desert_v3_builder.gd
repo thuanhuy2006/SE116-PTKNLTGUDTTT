@@ -304,12 +304,18 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_ensure_waterfall_banks()
 	# Giữ thềm h=4 (y=9.0m) bên trái chiếu nghỉ phẳng tuyệt đối tới x=-8.2 (không bị hành lang bờ sông SongBac_T3 hạ xuống h=3)
 	_fill_ground_rect(-8.2, -42.5, 18.5, -35.0, 4, false)
+	# 12/2026: đền Tháp Canh kéo dài ra tới mép sông (h=4) – bỏ dải bờ sông h=2 bên hông (hẻm cũ) từ z -5 tới mép
+	# lối nhỏ xuống cầu đá ngầm (z -1.3); chỉ đổi ô đất, giữ nguyên ô nước
+	_fill_land_rect(-14.6, -5.0, -4.0, -1.3, 4)
 
 	# 4b. Đảo giữa hồ (SAU LAKES để không bị K_WATER đè mất)
 	_build_islands()
 
 	# 4c. Vách đá 3 mặt (anti-bypass cliff_lock) bao quanh 4 Secret Zones
 	_build_enclosures()
+
+	# 4d. Vách cồn cát chặn lối tắt (BARRIERS): ô đất → cồn cát rìa h=5, nối rìa ngoài nên có tường vô hình bao quanh
+	_build_barriers()
 
 	# 5. Bậc thang sa mạc (Tạo chiếu nghỉ 2 đầu & dốc tuyến tính để Foxy leo mượt mà)
 	for s in L.STAIRS:
@@ -1260,6 +1266,44 @@ func _seed_ridge_poly(poly: PackedVector2Array, h: int) -> void:
 				_ridge_seed[k] = 1
 
 
+## Ô thuộc vách chặn BARRIERS (1) – tính như cồn cát rìa ngoài khi đặt tường vô hình (vách nằm giữa map vẫn có tường)
+var _barrier := PackedByteArray()
+
+
+func _build_barriers() -> void:
+	_barrier.resize(_fw * _fd)
+	_barrier.fill(0)
+	for br in L.BARRIERS:
+		var i_min := maxi(0, floori((float(br[0]) - L.OX) / L.FS))
+		var i_max := mini(_fw - 1, ceili((float(br[2]) - L.OX) / L.FS))
+		var j_min := maxi(0, floori((float(br[1]) - L.OZ) / L.FS))
+		var j_max := mini(_fd - 1, ceili((float(br[3]) - L.OZ) / L.FS))
+		for j in range(j_min, j_max + 1):
+			for i in range(i_min, i_max + 1):
+				var k := j * _fw + i
+				if _fk[k] == K_VOID or _fk[k] == K_WATER:
+					continue
+				_fk[k] = K_TREE
+				_fl[k] = 5
+				_ridge_seed[k] = 1
+				_barrier[k] = 1
+				_fpaving[k] = 0.0
+				_fdirt[k] = 0.0
+
+
+func _fill_land_rect(x0: float, z0: float, x1: float, z1: float, h: int) -> void:
+	var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
+	var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
+	var j_min := maxi(0, floori((z0 - L.OZ) / L.FS))
+	var j_max := mini(_fd - 1, ceili((z1 - L.OZ) / L.FS))
+	for j in range(j_min, j_max + 1):
+		for i in range(i_min, i_max + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_GROUND or _fk[k] == K_TREE:
+				_fk[k] = K_GROUND
+				_fl[k] = h
+
+
 func _fill_ground_rect(x0: float, z0: float, x1: float, z1: float, h: int, paved: bool) -> void:
 	var i_min := maxi(0, floori((x0 - L.OX) / L.FS))
 	var i_max := mini(_fw - 1, ceili((x1 - L.OX) / L.FS))
@@ -1681,8 +1725,8 @@ func _ensure_flow_water_mesh(fw: Node3D, is_lake: bool = false) -> void:
 				mat.render_priority = -1
 				mat.set_shader_parameter(&"ripple_height", 0.012)
 				mat.set_shader_parameter(&"streak_amount", 0.18)
-		if _root != null:
-			mi.owner = _root
+		# Không gán owner: mesh "Water" do FlowWater tự dựng lúc chạy, lưu vào scene sẽ trùng tên khi nạp
+		mi.owner = null
 
 
 func _ensure_waterfall_mesh(fall: Node3D) -> void:
@@ -1723,8 +1767,7 @@ func _ensure_waterfall_mesh(fall: Node3D) -> void:
 			Vector3(-f_width * 0.5 - 0.1, -f_height - 0.1, -f_lip - 0.1),
 			Vector3(f_width + 0.2, f_height + 0.3, f_lip + f_bend + 0.3)
 		)
-		if _root != null:
-			w_mi.owner = _root
+		# không đổi owner: giữ là node con của instance thác (lưu dạng ghi đè) – đổi owner sẽ thành node mới trùng tên
 	if p_mi != null and p_mi.mesh is PlaneMesh:
 		var spread: float = float(fall.get("pool_spread"))
 		p_mi.position = Vector3(0.0, -f_height + 0.08, f_bend)
@@ -1738,8 +1781,7 @@ func _ensure_waterfall_mesh(fall: Node3D) -> void:
 			pmat.set_shader_parameter(&"spread", spread)
 			pm.material = pmat
 		p_mi.mesh = pm
-		if _root != null:
-			p_mi.owner = _root
+		# không đổi owner: giữ là node con của instance thác (lưu dạng ghi đè) – đổi owner sẽ thành node mới trùng tên
 
 
 func _build_bridges() -> void:
@@ -1808,7 +1850,7 @@ func _build_border_walls() -> void:
 	body.name = "InvisibleBoundaryWalls"
 	_add(border, body)
 
-	var outer := _compute_outer_perimeter_mask()
+	var outer := _wall_mask()
 	for j in range(_fd):
 		var run_start := -1
 		for i in range(_fw + 1):
@@ -1838,6 +1880,16 @@ func _build_border_walls() -> void:
 	_add_wall_box(body, "Wall_South", Vector3(cx, 25, max_z), Vector3(span_x, 60, 4))
 	_add_wall_box(body, "Wall_West", Vector3(min_x, 25, cz), Vector3(4, 60, span_z))
 	_add_wall_box(body, "Wall_East", Vector3(max_x, 25, cz), Vector3(4, 60, span_z))
+
+
+## Vùng đặt tường vô hình: cồn cát rìa ngoài + vách chặn BARRIERS
+func _wall_mask() -> PackedByteArray:
+	var outer := _compute_outer_perimeter_mask()
+	if _barrier.size() == outer.size():
+		for k in outer.size():
+			if _barrier[k] == 1:
+				outer[k] = 1
+	return outer
 
 
 func _compute_outer_perimeter_mask() -> PackedByteArray:

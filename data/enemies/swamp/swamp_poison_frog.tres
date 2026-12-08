@@ -5,10 +5,11 @@
 [resource]
 script = ExtResource("1_4ctx3")
 display_name = "Ếch phun độc"
-max_hp = 50.0
+max_hp = 35.0
 damage = 10
 move_speed = 0.0
 windup_time = 1.01
 recover_time = 0.45
 attack_cooldown = 0.0
 detect_radius = 40.0
+size_scale = 1.3

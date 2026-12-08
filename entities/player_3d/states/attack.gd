@@ -276,7 +276,7 @@ func _start_swing(first: bool) -> void:
 	var clip: StringName = combo_clips[combo_index]
 	_timing = _timing_for(combo_index)
 	_clip_len = foxy.animator.get_length(clip)
-	_speed = _current_anim_speed()
+	_speed = _current_anim_speed() * foxy.get_attack_speed_mult()
 	_anim_pos_elapsed = 0.0
 	var ap := foxy.animator.anim_player
 	if ap != null:
@@ -374,6 +374,10 @@ func _enter_gun_attack() -> void:
 
 
 func _resolve_cannonball_landing_pos() -> Vector3:
+	# con trỏ trên thân Rồng Đỏ (màn boss Núi) → đại bác rơi đúng điểm đó trên thân (Foxy3D.spawn_gun_cannonball)
+	var body := foxy.get_mouse_body_aim()
+	if bool(body["valid"]):
+		return body["pos"]
 	var mouse_res := foxy.get_mouse_aim_world_position()
 	if bool(mouse_res.get("valid", false)):
 		return mouse_res["pos"]
@@ -396,7 +400,8 @@ func _fire_gun_bullet(is_moving: bool, play_anim: bool = true) -> void:
 		var land_pos := _resolve_cannonball_landing_pos()
 		last_gun_bullet = foxy.spawn_gun_cannonball(land_pos, 2.5, shot_id, foxy.get_active_normal_passive_gain())
 	else:
-		last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir, -1.0, 0.5, 0.60, shot_id, foxy.get_active_normal_passive_gain())
+		# hệ số 1,0 (trước 0,5 → đạn thường chỉ 2 ST/viên, yếu hơn đại bác 12,5 + nổ lan quá nhiều)
+		last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir, -1.0, 1.0, 0.60, shot_id, foxy.get_active_normal_passive_gain())
 	if play_anim:
 		if is_moving:
 			foxy.animator.play(&"gun_run_shoot", 0.08, gun_run_shoot_speed)
@@ -604,12 +609,15 @@ func _update(delta: float) -> void:
 					_struck = true
 					Sfx.play(&"hammer_swing", -1.0, 0.06)
 					foxy.strike_objects()
+					foxy.thunder_on_hammer_hit(false)
 			elif combo_index == 1 and not _struck:
 				_struck = true
 				Sfx.play(&"hammer_slam", 0.5, 0.06)
 				foxy.trigger_screen_shake(0.09, 0.14, 42.0)
 				foxy.hammer_circle_strike(hammer_atk2_forward_offset, hammer_atk2_radius, hammer_atk2_push_force, true, Color(1.0, 0.44, 0.06), 0.6)
 				foxy.strike_objects()
+				foxy.hammer_ground_slam.emit(foxy.global_position + foxy.forward() * hammer_atk2_forward_offset, foxy.forward(), false)
+				foxy.thunder_on_hammer_hit(true)
 	else:
 		foxy.set_sword_active(active)
 		if active:
@@ -622,7 +630,7 @@ func _update(delta: float) -> void:
 					Sfx.play(slash_ids[mini(combo_index, slash_ids.size() - 1)], -1.0, 0.06)
 				foxy.strike_objects()
 			if foxy.current_weapon == Foxy3D.WEAPON_FAN:
-				foxy.sweep_fan_hitbox()
+				foxy.sweep_fan_hitbox(1.45, 1.3 if combo_index == 2 else 1.0)   # nhát 3 thổi mạnh nhất
 				if combo_index == 2 and not _fan3_wind_spawned and t >= fan_atk3_wind_ratio:
 					_fan3_wind_spawned = true
 					last_fan3_wind_wave = foxy.spawn_fan_wind_wave(false, fan_atk3_wind_distance, fan_atk3_wind_push_speed, foxy.get_active_normal_swing_id(), foxy.get_active_normal_passive_gain())

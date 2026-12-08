@@ -2,7 +2,8 @@
 class_name MessageBanner
 extends Label
 
-## Notification (GLOSSARY): banner thông báo ngắn giữa dưới, tự mờ dần sau một khoảng giữ.
+## Notification (GLOSSARY): thẻ thông báo ngắn (nền kem bo tròn, chữ sẫm – cùng kiểu khung thoại) phía trên giữa
+## màn hình dưới cụm HUD, tự mờ dần sau một khoảng giữ. Xếp hàng / chống chồng chéo: hud_host._queue_notice.
 ## Parity HUD legacy: giữ alpha đầy trong `duration - 0.4` s rồi mờ về 0 trong
 ## 0,4 s cuối (legacy đếm ngược `_msg_left` mỗi khung với `alpha = clampf(_msg_left / 0.4)`;
 ## bản này gói cùng chuỗi vào Tween, không `_process`). Gọi lại giữa chừng: kill tween đang

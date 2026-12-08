@@ -32,6 +32,21 @@ var respawn_position := Vector3.ZERO
 ## Checkpoint group cũ (checkpoint trước boss) – giờ mọi checkpoint đều lưu; giữ hằng số cho code cũ tham chiếu
 const RESUME_GROUP := "resume_checkpoint"
 var is_respawning := false
+## Chết (hết máu) khi đang chơi thật: chờ hoạt ảnh gục ngã bấy nhiêu giây → màn tối + chữ → về Menu chính
+## Tối ưu theo khoảng cách (DistanceCuller): ẩn mesh nhỏ, mờ đèn, dừng hạt khi ở xa
+@export var distance_culling := true
+## Lưới an toàn (12/2026): Foxy ra ngoài vùng chơi (mặt phẳng XZ: x = position.x … end.x, z = position.y … end.y)
+## hoặc rơi thấp hơn `bounds_min_y` → về checkpoint như rơi vực. Rect2 rỗng = tắt.
+@export var play_bounds := Rect2()
+@export var bounds_min_y := -30.0
+var _bounds_t := 0.0
+@export var death_anim_time := 2.4
+## Chế độ Vô Tận: EndlessBossBridge đặt true và tự xử lý Foxy hết máu (Hồi sinh bằng Vàng / Tổng kết Run) –
+## Level không chạy luồng chết của Cốt truyện (về Menu / chơi lại map). Mặc định false (Cốt truyện giữ nguyên).
+@export var death_handled_externally := false
+## Rơi vực / nước: màn tối dần (giây) → đưa về checkpoint → sáng dần
+@export var fall_fade_out := 0.45
+@export var fall_fade_in := 0.55
 
 func _ready() -> void:
 	respawn_position = spawn_point.global_position if spawn_point else Vector3.ZERO
@@ -47,6 +62,11 @@ func _ready() -> void:
 		kz.player_fell.connect(_on_player_fell.bind(bool(kz.get("instant_respawn"))))
 	for goal in get_tree().get_nodes_in_group("level_goal"):
 		goal.reached.connect(_on_goal_reached)
+	# Ẩn vật / tắt đèn / dừng hạt ở xa (chỉ lúc chơi – xem components/distance_culler.gd)
+	if distance_culling and not Engine.is_editor_hint():
+		var dc: Node = preload("res://components/distance_culler.gd").new()
+		dc.name = "DistanceCuller"
+		add_child(dc)
 	var notes := get_node_or_null("EditorNotes")
 	if notes:
 		notes.visible = show_notes_in_game
@@ -162,11 +182,20 @@ func _on_player_fell(body: Node3D, instant: bool = false) -> void:
 
 ## Hết máu: map → chơi lại từ đầu map; màn boss → về checkpoint gần nhất của map (xem đầu file)
 func _on_player_died(body: Node3D) -> void:
+	if death_handled_externally:
+		return
 	_respawn(body, false, true)
 
 
 func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 	if is_respawning:
+		return
+	# Đang chơi thật (màn là current_scene): chết → hoạt ảnh gục ngã rồi về Menu; rơi → chuyển cảnh tối/sáng
+	if is_inside_tree() and get_tree().current_scene == self:
+		if died:
+			_death_to_menu(body)
+		else:
+			_fall_with_fade(body)
 		return
 	if instant:
 		if body is CharacterBody3D:
@@ -211,6 +240,54 @@ func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 	# Đấu trường đang đánh dở thì tạm dừng + mở cổng (ArenaEncounter.on_player_respawned)
 	get_tree().call_group("arena", "on_player_respawned")
 
+## Hết máu (12/2026): Foxy gục ngã tại chỗ (state Dead) → đợi hết hoạt ảnh → màn tối + "Foxy đã gục ngã..." → Menu chính.
+## Tiến trình: map chơi lại từ đầu như trước (`restart_on_death` + map); màn boss giữ checkpoint gần nhất của map.
+func _death_to_menu(body: Node3D) -> void:
+	is_respawning = true
+	if body is CharacterBody3D:
+		(body as CharacterBody3D).velocity = Vector3.ZERO
+	await get_tree().create_timer(death_anim_time).timeout
+	if not is_inside_tree():
+		return
+	if restart_on_death and restart_scene == "":
+		var sm := _save_manager()
+		if sm:
+			reset_map_progress(sm, scene_file_path)
+			var a0: Variant = sm.call("get_value", "run", _amber_key(scene_file_path), null)
+			if a0 is Dictionary:
+				GameMaterials.restore(a0)
+	await ScreenFade.fade_out(self, 1.0, "Foxy đã gục ngã...")
+	await get_tree().create_timer(0.9).timeout
+	var fade := ScreenFade.get_or_create(self)
+	fade.reveal_after_scene_change(0.8)
+	var gm := get_tree().root.get_node_or_null("GameManager")
+	if gm and gm.has_method("go_to_title"):
+		gm.call("go_to_title")
+	else:
+		get_tree().change_scene_to_file("res://ui/title/title_screen.tscn")
+
+
+## Rơi vực / nước (12/2026): màn tối dần → đưa về checkpoint gần nhất (giữ máu) → sáng dần
+func _fall_with_fade(body: Node3D) -> void:
+	is_respawning = true
+	if body is CharacterBody3D:
+		(body as CharacterBody3D).velocity = Vector3.ZERO
+	await ScreenFade.fade_out(self, fall_fade_out)
+	if not is_inside_tree():
+		return
+	body.set_physics_process(false)
+	if body is CharacterBody3D:
+		(body as CharacterBody3D).velocity = Vector3.ZERO
+	body.global_position = respawn_position
+	if "_air_top_y" in body:
+		body.set("_air_top_y", body.global_position.y)
+	get_tree().call_group("arena", "on_player_respawned")
+	await get_tree().create_timer(0.15).timeout
+	body.set_physics_process(true)
+	is_respawning = false
+	await ScreenFade.fade_in(self, fall_fade_in)
+
+
 func _on_goal_reached() -> void:
 	print("Hoàn thành màn: ", name)
 	var sm := _save_manager()
@@ -222,3 +299,19 @@ func _on_goal_reached() -> void:
 			sm.call("set_value", "run", _amber_key(map_path()), null)
 	get_tree().call_group("hud", "flash_message", complete_message, 6.0)
 	level_completed.emit()
+
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint() or not is_instance_valid(player) or is_respawning:
+		return
+	_bounds_t -= delta
+	if _bounds_t > 0.0:
+		return
+	_bounds_t = 0.25
+	var p := player.global_position
+	var out := p.y < bounds_min_y
+	if play_bounds.has_area():
+		out = out or not play_bounds.has_point(Vector2(p.x, p.z))
+	if out:
+		_on_player_fell(player)

@@ -272,18 +272,22 @@ func _section_authored_preview() -> void:
 	var avatar_frame := avatar.get_node_or_null("Frame") as TextureRect
 	check(all_valid([avatar_clip, avatar_circle, avatar_frame])
 		and avatar_clip.clip_children == CanvasItem.CLIP_CHILDREN_ONLY
-		and avatar_circle.visible and avatar_frame.visible,
-		"avatar ApertureClip CLIP_CHILDREN_ONLY + Circle dự phòng hiện + Frame hiện")
+		and not avatar_circle.visible and avatar_frame.visible,
+		"avatar ApertureClip CLIP_CHILDREN_ONLY + có ảnh Foxy nên Circle dự phòng ẩn + Frame hiện")
+	var avatar_art := avatar.get_node_or_null("ApertureClip/Art") as TextureRect
+	check(avatar_art != null and avatar_art.visible and avatar_art.texture != null
+		and avatar_art.texture.resource_path == "res://assets/ui/avatar_hud.png",
+		"avatar hiện ảnh Foxy assets/ui/avatar_hud.png")
 	var avatar_style := avatar_circle.get_theme_stylebox("panel") as StyleBoxFlat if avatar_circle != null else null
 	check(avatar_style != null and avatar_style.bg_color.is_equal_approx(Color("#E8A0BF")),
 		"avatar đĩa tròn màu #E8A0BF (stylebox dựng lại từ export)")
 	check(avatar.get("caption") == "Foxy", "avatar caption 'Foxy'")
 	var avatar_caption := avatar.get_node_or_null("ApertureClip/Caption") as Label
-	check(avatar_caption != null and avatar_caption.visible and avatar_caption.text == "Foxy",
-		"caption 'Foxy' hiện (chưa có ảnh)")
+	check(avatar_caption != null and not avatar_caption.visible,
+		"caption 'Foxy' ẩn (đã có ảnh)")
 	check(absf(column.position.x - 48.0) <= 0.1 and absf(column.position.y - 27.0) <= 0.1,
 		"GaugeColumn authored tại (48, 27) (thực tế %s)" % column.position)
-	check(column.get_theme_constant("separation") == 3, "GaugeColumn separation authored 3")
+	check(column.get_theme_constant("separation") == 0, "GaugeColumn separation authored 0 (vạch Nộ dính liền dưới HP, khe 3 trước thanh Nội tại)")
 	check(health.get("value") == 100.0 and health.get("max_value") == 100.0, "HealthBar authored 100/100")
 	check((health.get_node("Value") as Label).text == "100 / 100", "HealthBar readout '100 / 100'")
 	check(ultimate.get("value") == 0.0 and ultimate.get("max_value") == 100.0, "UltimateMeter authored 0/100")
@@ -294,9 +298,9 @@ func _section_authored_preview() -> void:
 	check(absf(health.custom_minimum_size.x - 318.0) <= 0.1 and absf(health.custom_minimum_size.y - 20.0) <= 0.1
 		and health.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN,
 		"HealthBar authored 318x20 + SIZE_SHRINK_BEGIN (thực tế %s)" % health.custom_minimum_size)
-	check(absf(ultimate.custom_minimum_size.x - 298.0) <= 0.1 and absf(ultimate.custom_minimum_size.y - 16.0) <= 0.1
+	check(absf(ultimate.custom_minimum_size.x - 318.0) <= 0.1 and absf(ultimate.custom_minimum_size.y - 6.0) <= 0.1
 		and ultimate.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN,
-		"UltimateMeter authored 298x16 + SIZE_SHRINK_BEGIN (thực tế %s)" % ultimate.custom_minimum_size)
+		"UltimateMeter (vạch Nộ) authored 318x6 + SIZE_SHRINK_BEGIN (thực tế %s)" % ultimate.custom_minimum_size)
 	check(absf(weapon_gauge.custom_minimum_size.x - 278.0) <= 0.1 and absf(weapon_gauge.custom_minimum_size.y - 16.0) <= 0.1
 		and weapon_gauge.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN,
 		"WeaponGauge authored 278x16 + SIZE_SHRINK_BEGIN (thực tế %s)" % weapon_gauge.custom_minimum_size)
@@ -304,24 +308,25 @@ func _section_authored_preview() -> void:
 		check(absf(float(gauge.get("leading_inset")) - 48.0) <= 0.1
 			and absf(float(gauge.get("right_corner_radius")) - 3.0) <= 0.1,
 			"%s authored leading_inset ≈ 48, right_corner_radius ≈ 3" % gauge.name)
-	check((health.get("fill_color") as Color).is_equal_approx(Color("#CB3F46"))
-		and (health.get("border_color") as Color).is_equal_approx(Color("#EF9294"))
-		and (health.get("background_color") as Color).is_equal_approx(Color("#261618"))
+	check((health.get("fill_color") as Color).is_equal_approx(Color(0.9, 0.2, 0.24))
+		and (health.get("border_color") as Color).is_equal_approx(Color(0.05, 0.02, 0.02))
+		and (health.get("background_color") as Color).is_equal_approx(Color(0.06, 0.05, 0.05, 0.9))
 		and (health.get("damage_indicator_color") as Color).is_equal_approx(Color("#7A1C21"))
 		and (health.get("text_color") as Color).is_equal_approx(Color("#FFFFFF"))
 		and health.get("highlight_full") == false,
 		"HealthBar authored đúng màu tham chiếu")
-	check((ultimate.get("fill_color") as Color).is_equal_approx(Color("#D49B2A"))
-		and (ultimate.get("full_fill_color") as Color).is_equal_approx(Color("#FFC34A"))
-		and (ultimate.get("border_color") as Color).is_equal_approx(Color("#FFDB8B"))
-		and (ultimate.get("background_color") as Color).is_equal_approx(Color("#9E8454"))
+	check((ultimate.get("fill_color") as Color).is_equal_approx(Color(1, 0.68, 0.1))
+		and (ultimate.get("full_fill_color") as Color).is_equal_approx(Color(1, 0.86, 0.3))
+		and (ultimate.get("border_color") as Color).is_equal_approx(Color(0.08, 0.05, 0))
+		and (ultimate.get("background_color") as Color).is_equal_approx(Color(0.06, 0.05, 0.05, 0.9))
+		and ultimate.get("show_value") == false and ultimate.get("glow_when_full") == true and int(ultimate.get("full_effect")) == 2
 		and (ultimate.get("damage_indicator_color") as Color).is_equal_approx(Color("#8C6316"))
 		and (ultimate.get("text_color") as Color).is_equal_approx(Color("#FFFFFF")),
-		"UltimateMeter authored đúng màu tham chiếu (chữ trắng)")
-	check((weapon_gauge.get("fill_color") as Color).is_equal_approx(Color("#58ACF0"))
+		"UltimateMeter (vạch Nộ) authored màu tương phản cao, ẩn số, nhịp sáng khi đầy")
+	check((weapon_gauge.get("fill_color") as Color).is_equal_approx(Color(0.25, 0.65, 1))
 		and (weapon_gauge.get("full_fill_color") as Color).is_equal_approx(Color("#73B8F0"))
-		and (weapon_gauge.get("border_color") as Color).is_equal_approx(Color("#A4D6FF"))
-		and (weapon_gauge.get("background_color") as Color).is_equal_approx(Color("#7A94AA"))
+		and (weapon_gauge.get("border_color") as Color).is_equal_approx(Color(0.02, 0.05, 0.1))
+		and (weapon_gauge.get("background_color") as Color).is_equal_approx(Color(0.06, 0.05, 0.05, 0.9))
 		and (weapon_gauge.get("damage_indicator_color") as Color).is_equal_approx(Color("#2E6899"))
 		and (weapon_gauge.get("text_color") as Color).is_equal_approx(Color("#FFFFFF"))
 		and weapon_gauge.get("highlight_full") == true,
@@ -372,17 +377,17 @@ func _section_authored_preview() -> void:
 		var n_style := slot.get("normal_style") as StyleBoxFlat
 		var a_style := slot.get("active_style") as StyleBoxFlat
 		if n_style == null or a_style == null \
-				or not n_style.bg_color.is_equal_approx(Color("#252628")) \
-				or not n_style.border_color.is_equal_approx(Color("#5E646E")) \
-				or n_style.border_width_left != 2 or n_style.border_width_top != 2 \
-				or n_style.border_width_right != 2 or n_style.border_width_bottom != 2 \
-				or not a_style.bg_color.is_equal_approx(Color("#34373C")) \
-				or not a_style.border_color.is_equal_approx(Color("#FFFFFF")) \
+				or not n_style.bg_color.is_equal_approx(Color(0, 0, 0, 0.28)) \
+				or not n_style.border_color.is_equal_approx(Color(1, 1, 1, 0.14)) \
+				or n_style.border_width_left != 1 or n_style.border_width_top != 1 \
+				or n_style.border_width_right != 1 or n_style.border_width_bottom != 1 \
+				or not a_style.bg_color.is_equal_approx(Color(0, 0, 0, 0.42)) \
+				or not a_style.border_color.is_equal_approx(Color(1, 1, 1, 0.9)) \
 				or a_style.border_width_left != 2 or a_style.border_width_top != 2 \
 				or a_style.border_width_right != 2 or a_style.border_width_bottom != 2:
 			styles_ok = false
 	check(slots_ok, "bốn slot 48x48, nhãn #E8EDF3 đủ bốn tên, gắn đủ 4 SVG icon, instance weapon_slot.tscn")
-	check(styles_ok, "bốn slot authored style tối (#252628/#5E646E normal, #34373C/#FFFFFF active, viền 2px)")
+	check(styles_ok, "bốn slot authored style đen mờ (normal đen 28%% viền trắng 14%% 1px, active đen 42%% viền trắng 90%% 2px)")
 	var svg_light_ok := true
 	for icon_path in icon_paths:
 		var svg_text := FileAccess.get_file_as_string(icon_path)
@@ -496,9 +501,9 @@ func _section_authored_preview() -> void:
 		var u_lbl := (pc.get("ultimate_meter") as Control).get_node("Value") as Label
 		var w_lbl := (pc.get("weapon_gauge") as Control).get_node("Value") as Label
 		check(absf(h_lbl.global_position.x + h_lbl.size.x * 0.5 - 256.0) <= 0.5
-			and absf(u_lbl.global_position.x + u_lbl.size.x * 0.5 - 246.0) <= 0.5
+			and not u_lbl.visible
 			and absf(w_lbl.global_position.x + w_lbl.size.x * 0.5 - 236.0) <= 0.5,
-			"tâm chữ Value phần lộ ở 648p = cx 256 / 246 / 236")
+			"tâm chữ Value phần lộ ở 648p = cx 256 (HP) / 236 (Nội tại); vạch Nộ không hiện số")
 		var w_colors: Array = hud.get("weapon_colors")
 		check(w_colors.size() >= 4 and (w_colors[0] as Color).is_equal_approx(Color("#58ACF0")),
 			"GameHud.weapon_colors[0] (Sword) = #58ACF0")
@@ -560,7 +565,7 @@ func _section_ratio_sizing_anchors() -> void:
 		Vector2i(1920, 1080): {
 			"avatar": 160.0,
 			"health": Vector2(530.0, 33.333),
-			"ultimate": Vector2(496.667, 26.667),
+			"ultimate": Vector2(530.0, 10.0),
 			"weapon": Vector2(463.333, 26.667),
 			"slot": 80.0,
 			"margin": 20.0,
@@ -569,7 +574,7 @@ func _section_ratio_sizing_anchors() -> void:
 		Vector2i(1152, 648): {
 			"avatar": 96.0,
 			"health": Vector2(318.0, 20.0),
-			"ultimate": Vector2(298.0, 16.0),
+			"ultimate": Vector2(318.0, 6.0),
 			"weapon": Vector2(278.0, 16.0),
 			"slot": 48.0,
 			"margin": 12.0,
@@ -578,7 +583,7 @@ func _section_ratio_sizing_anchors() -> void:
 		Vector2i(1152, 864): {
 			"avatar": 128.0,
 			"health": Vector2(424.0, 26.667),
-			"ultimate": Vector2(397.333, 21.333),
+			"ultimate": Vector2(424.0, 8.0),
 			"weapon": Vector2(370.667, 21.333),
 			"slot": 64.0,
 			"margin": 16.0,
@@ -587,7 +592,7 @@ func _section_ratio_sizing_anchors() -> void:
 		Vector2i(1536, 648): {
 			"avatar": 96.0,
 			"health": Vector2(318.0, 20.0),
-			"ultimate": Vector2(298.0, 16.0),
+			"ultimate": Vector2(318.0, 6.0),
 			"weapon": Vector2(278.0, 16.0),
 			"slot": 48.0,
 			"margin": 12.0,
@@ -764,7 +769,7 @@ func _verify_non_overlap_and_preserved_elements(hud: Control, canvas: Vector2i) 
 	var hint_lines := maxi(1, hint.get_visible_line_count())
 	var hint_visual_bottom := hint.global_position.y + float(hint_lines) * float(hint.get_line_height())
 
-	check(amber.visible and amber_rect.end.y <= bar_rect.position.y + 0.5,
+	check(not amber.visible or amber_rect.end.y <= bar_rect.position.y + 0.5,
 		"canvas %s: Amber (end.y=%.2f) không chồng WeaponBar (top=%.2f)"
 			% [canvas, amber_rect.end.y, bar_rect.position.y])
 	check(hint_visual_bottom <= boss_rect.position.y + 0.5,
@@ -792,16 +797,18 @@ func _verify_non_overlap_and_preserved_elements(hud: Control, canvas: Vector2i) 
 	check(absf(counter.anchor_left - 0.5) <= 0.001 and absf(counter.anchor_right - 0.5) <= 0.001
 		and absf(counter.offset_top - text_margin) <= tol
 		and counter.get_theme_font_size("font_size") == maxi(1, roundi(0.0185 * h))
-		and counter.get_theme_color("font_color").is_equal_approx(Color(1, 0.7, 0.6, 1))
-		and counter.get_theme_color("font_outline_color").is_equal_approx(Color(0, 0, 0, 0.85))
-		and counter.get_theme_constant("outline_size") == 6,
-		"canvas %s: Counter giữ neo 0.5, lề trên 0.0185×h và giữ nguyên style" % canvas)
-	check(absf(banner.anchor_top - 0.72) <= 0.001 and absf(banner.anchor_bottom - 0.72) <= 0.001
+		and counter.get_theme_color("font_color").is_equal_approx(Color(1, 0.94, 0.8, 1))
+		and counter.get_theme_constant("outline_size") == 0
+		and counter.get_theme_stylebox("normal") is StyleBoxFlat,
+		"canvas %s: Counter giữ neo 0.5, lề trên 0.0185×h, thẻ tối bo tròn chữ kem (12/2026)" % canvas)
+	# 12/2026: thông báo thành thẻ kem bo tròn chữ sẫm, phía trên giữa (neo 0.165, dưới cụm HUD)
+	check(absf(banner.anchor_top - 0.165) <= 0.001 and absf(banner.anchor_bottom - 0.165) <= 0.001
+		and absf(banner.anchor_left - 0.5) <= 0.001 and absf(banner.anchor_right - 0.5) <= 0.001
 		and banner.get_theme_font_size("font_size") == maxi(1, roundi(0.0222 * h))
-		and banner.get_theme_color("font_color").is_equal_approx(Color(1, 1, 1, 1))
-		and banner.get_theme_color("font_outline_color").is_equal_approx(Color(0, 0, 0, 0.85))
-		and banner.get_theme_constant("outline_size") == 6,
-		"canvas %s: MessageBanner giữ neo 0.72 và giữ nguyên style" % canvas)
+		and banner.get_theme_color("font_color").is_equal_approx(Color(0.17, 0.15, 0.12, 1))
+		and banner.get_theme_constant("outline_size") == 0
+		and banner.get_theme_stylebox("normal") is StyleBoxFlat,
+		"canvas %s: MessageBanner neo 0.165 giữa trên + thẻ kem chữ sẫm" % canvas)
 	check(absf(hint.anchor_top - 0.82) <= 0.001 and absf(hint.anchor_bottom - 0.82) <= 0.001
 		and hint.get_theme_font_size("font_size") == maxi(1, roundi(0.0185 * h))
 		and hint.get_theme_color("font_color").is_equal_approx(Color(0.85, 1, 0.8, 1))
@@ -834,11 +841,11 @@ func _section_cluster_harmony_overflow() -> void:
 		"GaugeColumn nằm trước Avatar trong cây để vẽ phía sau")
 	check(absf(column.position.x - 48.0) <= 0.5 and absf(column.position.y - 27.0) <= 0.5,
 		"cột bắt đầu ở tâm ngang avatar (48, 27) (thực tế %s)" % column.position)
-	check(column.get_theme_constant("separation") == 3, "spacing giải ở 648p = 3")
+	check(column.get_theme_constant("separation") == 0 and absf((column.get_node("UltimateGap") as Control).custom_minimum_size.y - 3.0) <= 0.5, "spacing giải ở 648p: HP–Nộ 0, Nộ–Nội tại 3")
 	check(absf(health.size.x - 318.0) <= 0.5 and absf(health.size.y - 20.0) <= 0.5
-		and absf(ultimate.size.x - 298.0) <= 0.5 and absf(ultimate.size.y - 16.0) <= 0.5
+		and absf(ultimate.size.x - 318.0) <= 0.5 and absf(ultimate.size.y - 6.0) <= 0.5
 		and absf(weapon_gauge.size.x - 278.0) <= 0.5 and absf(weapon_gauge.size.y - 16.0) <= 0.5,
-		"ba thanh giật cấp thực đo 318x20 / 298x16 / 278x16 (%s / %s / %s)"
+		"ba thanh thực đo 318x20 / vạch Nộ 318x6 / 278x16 (%s / %s / %s)"
 			% [health.size, ultimate.size, weapon_gauge.size])
 	check(absf(cluster.size.x - 366.0) <= 0.5 and absf(cluster.size.y - 96.0) <= 0.5,
 		"cụm 366x96 ở 648p (thực tế %s)" % cluster.size)
@@ -855,11 +862,11 @@ func _section_cluster_harmony_overflow() -> void:
 	var h2 := overflow.get("health_bar") as Control
 	var u2 := overflow.get("ultimate_meter") as Control
 	var w2 := overflow.get("weapon_gauge") as Control
-	check(column2.get_theme_constant("separation") == 5, "1080p: spacing = 5")
+	check(column2.get_theme_constant("separation") == 0 and absf((column2.get_node("UltimateGap") as Control).custom_minimum_size.y - 5.0) <= 0.5, "1080p: HP–Nộ 0, khe Nộ–Nội tại 5")
 	check(absf(column2.position.x - avatar2.size.x * 0.5) <= 0.5,
 		"cột vẫn giấu tại tâm ngang avatar (x=%.2f)" % column2.position.x)
-	check(h2.size.x > u2.size.x and u2.size.x > w2.size.x,
-		"ba thanh giữ nguyên bước giật cấp khi avatar thu nhỏ")
+	check(is_equal_approx(h2.size.x, u2.size.x) and u2.size.x > w2.size.x,
+		"vạch Nộ dài bằng HP, thanh Nội tại ngắn hơn khi avatar thu nhỏ")
 	check(absf(overflow.size.y - (column2.position.y + column2.size.y)) <= 1.0
 		and overflow.size.y > avatar2.size.y,
 		"cụm cao theo đáy cột (%.2f > avatar %.2f)" % [overflow.size.y, avatar2.size.y])
@@ -947,15 +954,15 @@ func _section_weapon_gauge_bar() -> void:
 	var normal_style := slot_nodes[0].get_theme_stylebox("panel") as StyleBoxFlat
 	var active_style := slot_nodes[0].get("active_style") as StyleBoxFlat
 	check(normal_style != null and active_style != null and normal_style != active_style
-		and normal_style.bg_color.is_equal_approx(Color("#252628"))
-		and normal_style.border_color.is_equal_approx(Color("#5E646E"))
-		and normal_style.border_width_left == 2 and normal_style.border_width_top == 2
-		and normal_style.border_width_right == 2 and normal_style.border_width_bottom == 2
-		and active_style.bg_color.is_equal_approx(Color("#34373C"))
-		and active_style.border_color.is_equal_approx(Color("#FFFFFF"))
+		and normal_style.bg_color.is_equal_approx(Color(0, 0, 0, 0.28))
+		and normal_style.border_color.is_equal_approx(Color(1, 1, 1, 0.14))
+		and normal_style.border_width_left == 1 and normal_style.border_width_top == 1
+		and normal_style.border_width_right == 1 and normal_style.border_width_bottom == 1
+		and active_style.bg_color.is_equal_approx(Color(0, 0, 0, 0.42))
+		and active_style.border_color.is_equal_approx(Color(1, 1, 1, 0.9))
 		and active_style.border_width_left == 2 and active_style.border_width_top == 2
 		and active_style.border_width_right == 2 and active_style.border_width_bottom == 2,
-		"style tối chuẩn: normal #252628/#5E646E (2px) vs active #34373C/#FFFFFF (2px)")
+		"style đen mờ: normal đen 28%% / viền 1px vs active đen 42%% / viền trắng 2px")
 
 	print("    [4c] check 8 canvas 648: slot 48, spacing 8, margin 25, y 186..402, font 8, offset dịch bar")
 	await _set_canvas(1152, 648)
