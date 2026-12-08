@@ -188,7 +188,7 @@ func _t_jet_tornado_dir() -> void:
 
 
 ## Lò nằm dưới node cha xoay 90° (+ phóng 1,5): hình lửa không nhận phép biến đổi của cha –
-## global_basis = đơn vị, tia giữa vẽ đúng last_jet_dir.
+## global_basis = đơn vị, luồng lửa vẽ đúng quanh last_jet_dir.
 func _t_jet_rotated_parent() -> void:
 	var w := _world()
 	var rot := Node3D.new()
@@ -214,46 +214,43 @@ func _t_jet_rotated_parent() -> void:
 		var gb := jet.global_basis
 		check(gb.x.is_equal_approx(Vector3.RIGHT) and gb.y.is_equal_approx(Vector3.UP) and gb.z.is_equal_approx(Vector3.BACK),
 			"jet_rotated_parent: global_basis đơn vị (%s)" % str(gb))
-		var mi: MeshInstance3D = null
-		for c in jet.get_children():
-			if c is MeshInstance3D:
-				mi = c
+		var mi := jet.get_node_or_null("Flames") as MeshInstance3D
 		var ok := false
 		if mi != null and mi.mesh != null:
-			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-			# Tia giữa (i = 6) = đỉnh thứ 2 của tam giác 6.
-			var tip := mi.global_transform * verts[6 * 3 + 1] - mi.global_transform.origin
-			tip.y = 0.0
+			# Đỉnh = điểm cuối đường bay của từng cụm lửa: trung bình phải nằm trên last_jet_dir, không cụm nào ra ngoài nón
 			var d: Vector3 = b.get("last_jet_dir")
-			ok = tip.length() > 0.1 and tip.normalized().dot(d) > 0.99
-		check(ok, "jet_rotated_parent: tia giữa vẽ theo last_jet_dir")
+			var sum := Vector3.ZERO
+			var inside := true
+			for v in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+				var e := mi.global_basis * v
+				e.y = 0.0
+				sum += e
+				inside = inside and e.length() <= float(b.get("jet_length")) + 0.01 					and e.normalized().dot(d) >= cos(deg_to_rad(float(b.get("jet_half_angle_deg")) + 0.5))
+			ok = inside and sum.length() > 0.1 and sum.normalized().dot(d) > 0.99
+		check(ok, "jet_rotated_parent: luồng lửa nằm trong nón quanh last_jet_dir")
 	(w.holder as Node).queue_free()
 	await frames(2)
 
 
-## Lửa lớn dần JET_GROW 0,25 s rồi mờ JET_FADE 0,35 s – bắt đầu mờ ngay lúc JET_GROW (không chờ đèn tắt 0,6 s).
+## Luồng lửa phun rồi tan trong FlameJet.STREAM + LIFE (~0,95 s), xong tự giải phóng; đòn kế (hồi 0,35 s) không chờ nó.
 func _t_jet_fade_timing() -> void:
 	var w := _world()
 	var s := _brazier(w, Vector3.ZERO, true)
 	await frames(3)
 	s.call("on_tail_hit", w.player)
 	await frames(1)
-	var jet: Node3D = null
+	var mat: ShaderMaterial = null
 	for c in (w.holder as Node).get_children():
 		if String(c.name).begins_with("FlameJet"):
-			jet = c as Node3D
-	var mat: StandardMaterial3D = null
-	if jet != null:
-		for c in jet.get_children():
-			if c is MeshInstance3D:
-				mat = (c as MeshInstance3D).material_override as StandardMaterial3D
+			mat = (c.get_node("Flames") as MeshInstance3D).material_override as ShaderMaterial
 	check(mat != null, "jet_fade: có vật liệu lửa")
 	if mat != null:
-		await frames(26)   # ~0,45 s sau khi phụt: đang mờ dần
-		var a := mat.albedo_color.a
-		check(a < 0.8 and a > 0.05, "jet_fade: 0,45 s đã mờ một phần (a=%.2f)" % a)
-		await frames(14)   # ~0,68 s: đã giải phóng
-		check(_jets(w) == 0, "jet_fade: giải phóng sau ~0,6 s (còn %d)" % _jets(w))
+		await frames(26)   # ~0,45 s sau khi phụt
+		var t := float(mat.get_shader_parameter("jet_time"))
+		check(t > 0.35 and t < 0.55, "jet_fade: luồng lửa chạy theo thời gian thật (t=%.2f)" % t)
+		check(_jets(w) == 1, "jet_fade: 0,45 s vẫn còn luồng lửa")
+		await frames(38)   # ~1,08 s: đã giải phóng
+		check(_jets(w) == 0, "jet_fade: giải phóng sau ~0,95 s (còn %d)" % _jets(w))
 	(w.holder as Node).queue_free()
 	await frames(2)
 

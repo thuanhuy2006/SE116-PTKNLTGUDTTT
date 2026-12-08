@@ -25,8 +25,10 @@ var relay_lock_message := ""
 
 const JET_HEIGHT := 1.2
 const JET_RAYS := 13
+## Lửa lan hết `jet_length` trong chừng này giây – lò đích bén trễ theo khoảng cách (hình lửa: xem FlameJet)
 const JET_GROW := 0.25
-const JET_FADE := 0.35
+## Độ cao mặt than trong lò (m) – gốc ngọn lửa, miệng luồng lửa phụt
+const FIRE_HEIGHT := 1.68
 ## Bán kính (ngang) tìm sóng gió Quạt quanh lò để lấy hướng bay của sóng; lốc dùng max(bán kính này, pull_radius).
 const WIND_SOURCE_RADIUS := 3.0
 
@@ -36,7 +38,6 @@ var last_jet_reach := PackedFloat32Array()
 
 var is_on: bool = false
 var _flame: Node3D
-var _light: OmniLight3D
 var _hint_cd: float = 0.0
 var _wind_cd: float = 0.0
 var _relay_lockout: float = 0.0
@@ -49,7 +50,6 @@ func _ready() -> void:
 	add_to_group(&"no_gun_auto_aim")
 	add_to_group(&"wind_flame_brazier")
 	_flame = get_node_or_null("Visual/FlameCore") as Node3D
-	_light = get_node_or_null("OmniLight3D") as OmniLight3D
 	is_on = start_lit or (persist and SaveManager.is_cleared(self))
 	_update_visual(true)
 
@@ -163,8 +163,6 @@ func _shake() -> void:
 func _update_visual(instant: bool) -> void:
 	if _flame == null:
 		_flame = get_node_or_null("Visual/FlameCore") as Node3D
-	if _light == null:
-		_light = get_node_or_null("OmniLight3D") as OmniLight3D
 
 	if _flame != null:
 		_flame.visible = is_on
@@ -172,31 +170,26 @@ func _update_visual(instant: bool) -> void:
 			_flame.scale = Vector3(0.25, 0.25, 0.25)
 			var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_property(_flame, "scale", Vector3.ONE, 0.28)
-	if _light != null:
-		_light.light_energy = 2.2 if is_on else 0.0
 
 
+## Truyền lửa kiểu cũ (`linked_target`): một luồng lửa hẹp phụt thẳng sang đài đích.
 func _spawn_wind_streak(target: Node) -> void:
 	if not is_inside_tree() or not (target is Node3D):
 		return
-	var t3 := target as Node3D
 	var host := get_parent() if get_parent() != null else self
-	var orb := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.24
-	sph.height = 0.48
-	orb.mesh = sph
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.72, 0.22)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.55, 0.12)
-	mat.emission_energy_multiplier = 3.0
-	orb.material_override = mat
-	host.add_child(orb)
-	orb.global_position = global_position + Vector3(0.0, 1.85, 0.0)
-	var tw := orb.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(orb, "global_position", t3.global_position + Vector3(0.0, 1.85, 0.0), 0.22)
-	tw.tween_callback(orb.queue_free)
+	var diff := (target as Node3D).global_position - global_position
+	var rise := diff.y
+	diff.y = 0.0
+	if diff.length() < 0.1:
+		return
+	var dir := diff.normalized()
+	var reach := PackedFloat32Array()
+	reach.resize(JET_RAYS)
+	reach.fill(diff.length())
+	var from := global_position + Vector3(0.0, FIRE_HEIGHT, 0.0)
+	FlameJet.spawn(host, from + Vector3(0, rise, 0), dir, reach, deg_to_rad(4.0), diff.length(),
+		Vector3(0, -rise, 0), 1.1)
+	_gust(dir)
 
 
 func _find_player() -> Node3D:
@@ -355,85 +348,17 @@ func _damage_enemies(dir: Vector3) -> void:
 			e.call("take_damage", jet_damage)
 
 
-## Hình lửa quạt: tam giác theo last_jet_reach, cộng sáng, lớn dần rồi mờ.
+## Hình luồng lửa theo last_jet_reach + ngọn lửa trên lò bị gió xô theo.
 func _spawn_flame_jet(dir: Vector3) -> void:
 	if not is_inside_tree():
 		return
 	var host := get_parent() if get_parent() != null else self
-	var root_n := Node3D.new()
-	root_n.name = "FlameJet"
-	# Lưới lửa dựng theo trục thế giới (dir là hướng thế giới) → không nhận xoay / phóng của node cha.
-	root_n.top_level = true
-	host.add_child(root_n)
-	root_n.global_transform = Transform3D(Basis(), _jet_origin())
+	FlameJet.spawn(host, _jet_origin(), dir, last_jet_reach, deg_to_rad(jet_half_angle_deg), jet_length,
+		Vector3(0.0, FIRE_HEIGHT - JET_HEIGHT, 0.0))
+	_gust(dir)
 
-	var half := deg_to_rad(jet_half_angle_deg)
-	var verts := PackedVector3Array()
-	var cols := PackedColorArray()
-	var core := Color(1.0, 0.5, 0.1, 0.95)
-	var edge := Color(1.0, 0.92, 0.55, 0.0)
-	for i in JET_RAYS - 1:
-		var a0 := lerpf(-half, half, float(i) / float(JET_RAYS - 1))
-		var a1 := lerpf(-half, half, float(i + 1) / float(JET_RAYS - 1))
-		verts.append(Vector3.ZERO)
-		cols.append(core)
-		verts.append(dir.rotated(Vector3.UP, a0) * last_jet_reach[i])
-		cols.append(edge)
-		verts.append(dir.rotated(Vector3.UP, a1) * last_jet_reach[i + 1])
-		cols.append(edge)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_COLOR] = cols
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = Color(1, 1, 1, 1)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root_n.add_child(mi)
 
-	var sparks := CPUParticles3D.new()
-	sparks.emitting = true
-	sparks.one_shot = true
-	sparks.amount = 24
-	sparks.lifetime = 0.5
-	sparks.explosiveness = 0.9
-	sparks.direction = dir
-	sparks.spread = jet_half_angle_deg
-	sparks.initial_velocity_min = 3.0
-	sparks.initial_velocity_max = jet_length
-	sparks.gravity = Vector3(0, -2.0, 0)
-	sparks.scale_amount_min = 0.05
-	sparks.scale_amount_max = 0.12
-	var sm := SphereMesh.new()
-	sm.radius = 0.5
-	sm.height = 1.0
-	sparks.mesh = sm
-	var smat := StandardMaterial3D.new()
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	smat.albedo_color = Color(1.0, 0.7, 0.25)
-	sparks.material_override = smat
-	root_n.add_child(sparks)
-
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.6, 0.2)
-	light.light_energy = 3.0
-	light.omni_range = jet_length * 0.8
-	root_n.add_child(light)
-
-	root_n.scale = Vector3(0.1, 1.0, 0.1)
-	var tw := root_n.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(root_n, "scale", Vector3.ONE, JET_GROW).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(light, "light_energy", 0.0, JET_GROW + JET_FADE)
-	# Lớn dần JET_GROW rồi mờ JET_FADE – bắt đầu mờ ngay lúc JET_GROW (song song với đèn tắt dần).
-	tw.tween_property(mat, "albedo_color:a", 0.0, JET_FADE).set_delay(JET_GROW)
-	tw.chain().tween_callback(root_n.queue_free)
+func _gust(dir: Vector3) -> void:
+	var fire := _flame as StylizedFire
+	if fire != null:
+		fire.gust(dir * 1.1 - Vector3(0, 0.35, 0), FlameJet.STREAM * 0.8)

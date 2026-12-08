@@ -154,7 +154,8 @@ func _apply(n: Variant) -> Array:
 			continue
 		var mi := c as MeshInstance3D
 		var nm := String(mi.name)
-		if mi.mesh == null or nm.begins_with("Halo") or nm.begins_with("Icon") or (mi.get_parent() and String(mi.get_parent().name).begins_with("Icon")):
+		# Lửa, khối hắt sáng… (group no_highlight): phủ viền lên sẽ lộ hình khối
+		if mi.mesh == null or mi.is_in_group(&"no_highlight") or nm.begins_with("Halo") or nm.begins_with("Icon") or (mi.get_parent() and String(mi.get_parent().name).begins_with("Icon")):
 			continue
 		var m := ShaderMaterial.new()
 		m.shader = SHADER
