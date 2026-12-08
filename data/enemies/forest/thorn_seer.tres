@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_stats")
 display_name = "Mắt Gai"
-max_hp = 20.0
+max_hp = 70.0
 damage = 5
 move_speed = 3.0
 windup_time = 0.95

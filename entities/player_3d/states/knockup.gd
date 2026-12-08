@@ -131,6 +131,7 @@ var last_hammer_leap_peak_y: float = 0.0
 
 
 func _enter() -> void:
+	foxy.clear_fan_sweep_hits()
 	_elapsed = 0.0
 	_struck = false
 	_spin_wind_spawned = false
@@ -310,7 +311,7 @@ func _update(delta: float) -> void:
 				var aim_dir := foxy.get_mouse_aim_direction()
 				if aim_dir != Vector3.ZERO:
 					foxy.face_direction(aim_dir, true)
-			foxy.spawn_sword_getsuga_wave(foxy.forward(), float(foxy.sword_damage) * 1.9, wave_dist)
+			foxy.spawn_sword_getsuga_wave(foxy.forward(), float(foxy.sword_damage) * foxy.sword_hold_wave_mult, wave_dist)
 
 	if _elapsed >= _duration:
 		change_state(next_grounded_state())

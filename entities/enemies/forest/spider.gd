@@ -22,6 +22,8 @@ var _aim := Vector3.ZERO
 
 
 func _init() -> void:
+	role = Role.RANGED
+	ranged_keep = 6.0
 	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
 	visual_scale = 1.3
 	infection = 1.0
@@ -155,6 +157,24 @@ class WebShot:
 	var velocity := Vector3.ZERO
 	var max_dist := 9.0
 	var _dist := 0.0
+	var deflected := false
+
+	func _enter_tree() -> void:
+		add_to_group("enemy_projectile")
+
+	## Quạt phản: tơ bay ngược về nhện, trúng quái → mất máu + dính tơ choáng 1,2 s
+	func fan_deflect(src: Vector3) -> void:
+		if deflected:
+			return
+		deflected = true
+		var PD = load("res://entities/enemies/projectile_deflect.gd")
+		var t: Vector3 = PD.target_for(get_tree(), spider, global_position)
+		var dir := (t - global_position) if t != Vector3.INF else (global_position - src)
+		dir.y = 0.0 if t == Vector3.INF else dir.y
+		velocity = dir.normalized() * velocity.length() * 1.3
+		_dist = 0.0
+		max_dist = 14.0
+		PD.mark(self)
 
 	func _ready() -> void:
 		var m := StandardMaterial3D.new()
@@ -190,6 +210,22 @@ class WebShot:
 			look_at(to, Vector3.UP)
 		var q := PhysicsRayQueryParameters3D.create(from, to, 1)
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if deflected:
+			for e in get_tree().get_nodes_in_group("enemy"):
+				var en := e as ForestEnemy
+				if en and en.active and not en.is_dead() and Geometry3D.get_closest_point_to_segment(en.global_position + Vector3.UP * 0.5, from, to).distance_to(en.global_position + Vector3.UP * 0.5) < 0.9:
+					en.take_hit(15.0, velocity.normalized())
+					if not en.is_dead():
+						en._react_stun(1.2)
+						en.float_text("DÍNH TƠ!", Color(0.9, 0.95, 1.0), en.global_position + Vector3.UP * 1.6)
+					queue_free()
+					return
+			if not hit.is_empty() or _dist >= max_dist:
+				queue_free()
+				return
+			global_position = to
+			_dist += step.length()
+			return
 		for p in get_tree().get_nodes_in_group("player"):
 			var pn := p as Node3D
 			if pn and Geometry3D.get_closest_point_to_segment(pn.global_position + Vector3.UP * 0.6, from, to).distance_to(pn.global_position + Vector3.UP * 0.6) < 0.6:

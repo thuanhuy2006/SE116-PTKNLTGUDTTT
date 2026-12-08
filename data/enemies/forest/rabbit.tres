@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_ibl1b")
 display_name = "Thỏ rừng"
+max_hp = 75.0
 move_speed = 4.2
 windup_time = 0.61
 recover_time = 1.05

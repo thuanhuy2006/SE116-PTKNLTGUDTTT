@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5m7muuujiu35"
-path.s3tc="res://.godot/imported/Gnome_2Sided_Gnome_2Sided_Texture.png-37791aa91d572755eece548c398d1b5d.s3tc.ctex"
+path.s3tc="res://.godot/imported/Gnome_2Sided_Gnome_2Sided_Texture.png-fb346fac2020af683dd60223f5c8ecac.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -14,8 +14,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://entities/npc/gnome/Gnome_2Sided_Gnome_2Sided_Texture.png"
-dest_files=["res://.godot/imported/Gnome_2Sided_Gnome_2Sided_Texture.png-37791aa91d572755eece548c398d1b5d.s3tc.ctex"]
+source_file="res://assets/models/npc/gnome/Gnome_2Sided_Gnome_2Sided_Texture.png"
+dest_files=["res://.godot/imported/Gnome_2Sided_Gnome_2Sided_Texture.png-fb346fac2020af683dd60223f5c8ecac.s3tc.ctex"]
 
 [params]
 

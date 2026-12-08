@@ -21,6 +21,7 @@ func _initialize() -> void:
 	dn = get_root().get_node("DayNight")
 	root_enemies = lvl.get_node("DesertEnemies")
 	await frames(10)
+	p.call("switch_weapon", &"Sword")   # vũ khí lưu trong save (test khác để Búa / Súng) đổi số sát thương
 	var names: Array = ALL if which == "all" else which.split(",")
 	var fails := 0
 	for n in names:
@@ -182,6 +183,8 @@ func t_lizard() -> bool:
 
 func t_golem() -> bool:
 	var e := first("DesertSandstoneGolem")
+	# đứng trước mặt golem
+	p.global_position = e.global_position + e.forward() * 3.0 + Vector3.UP * 0.3
 	var hp0: float = e.hp
 	e.take_hit(10.0, e.forward())
 	var armored: float = hp0 - e.hp
@@ -202,9 +205,12 @@ func t_night_wraith() -> bool:
 	await near(e, 4.0)
 	var attacked := await await_attack(e, 6.0)
 	e.disperse_storm()
-	for i in 10:
+	# máu theo cân bằng 12/2026 (×2,2) – đánh tới khi gọi hồn bão (dưới mốc máu), tối đa 40 nhát
+	for i in 40:
 		e.take_hit(10.0, e.forward())
 		await frames(6)
+		if lvl.find_children("*", "CharacterBody3D", true, false).any(func(w): return w is DesertStormWisp):
+			break
 	await secs(1.5)
 	var wisps := 0
 	for w in lvl.find_children("*", "CharacterBody3D", true, false):
@@ -218,7 +224,8 @@ func t_night_wraith() -> bool:
 func t_viper() -> bool:
 	# Mổ lao: Foxy đứng yên trong tầm thì trúng; sau cú mổ nhận x1,5 sát thương
 	var e := first("DesertSandViper")
-	await near(e, 3.5)
+	# ngụy trang (12/2026): chỉ lộ + mổ phủ đầu khi Foxy vào `ambush_radius` 3 m
+	await near(e, 2.5)
 	var attacked := await await_attack(e, 6.0)
 	var exposed := false
 	for i in 40:
@@ -266,18 +273,16 @@ func t_cobra() -> bool:
 		if spit and erupted:
 			break
 	var hurt: bool = p.get_node("Health").hp < hp0
-	# Dưới 50% máu gọi rắn
-	for i in 16:
-		if e.is_dead() or e._burrowing:
+	# Dưới 50% máu LỘT DA (12/2026 – thay cho gọi rắn): để lại 1 bộ da CobraSkin
+	for i in 40:
+		if e.is_dead() or e._burrowing or e.hp < e.max_hp * 0.5:
 			break
 		e.take_hit(10.0, e.forward())
 		await frames(4)
 	await secs(1.0)
-	var vipers := 0
-	for v in lvl.find_children("SummonViper*", "CharacterBody3D", true, false):
-		vipers += 1
-	print("   phun: ", spit, " độn thổ: ", burrowed, " trồi lên: ", erupted, " Foxy mất máu: ", hurt, " rắn gọi: ", vipers)
-	return spit and burrowed and erupted and hurt and vipers == 2 and await kill(e, 80)
+	var skins := lvl.find_children("CobraSkin*", "CharacterBody3D", true, false).size()
+	print("   phun: ", spit, " độn thổ: ", burrowed, " trồi lên: ", erupted, " Foxy mất máu: ", hurt, " da lột: ", skins)
+	return spit and burrowed and erupted and hurt and skins == 1 and await kill(e, 80)
 
 
 ## Báo đòn: dấu "!" hiện trong WINDUP (sáng hẳn lúc sắp ra đòn), ẩn sau khi ra đòn; hết hồi chiêu phải chờ

@@ -108,6 +108,7 @@ const GATE_ROCK_SCENE := "res://entities/objects/mountain/basalt_column_cluster.
 
 
 func _ready() -> void:
+	add_to_group(&"rock_wall_handler")   # màn Rồng tự dựng đá (Foxy3D không dựng tường đá chung)
 	boss = get_node_or_null(boss_path) as RedDragonBoss
 	hud = get_node_or_null(hud_path)
 	_rocks_parent = get_node_or_null(rocks_parent_path)

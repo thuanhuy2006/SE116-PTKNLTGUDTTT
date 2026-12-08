@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_dfkvv"]
+
+[resource]
+script = ExtResource("1_dfkvv")
+display_name = "Chuột chũi"
+max_hp = 70.0
+damage = 9
+move_speed = 3.0
+windup_time = 0.7
+recover_time = 1.0
+detect_radius = 7.0
+size_scale = 1.0

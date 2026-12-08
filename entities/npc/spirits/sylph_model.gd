@@ -13,7 +13,7 @@ extends Node3D
 		if is_inside_tree():
 			_apply_strength()
 @export var animate := true
-## Phóng to model (glb cao ~1,28 m) – 1,4 cho dễ thấy từ camera trên cao, cao ~1,8 m
+
 @export var model_scale := 1.4
 
 const GLOW := Color(0.45, 1.0, 0.55)

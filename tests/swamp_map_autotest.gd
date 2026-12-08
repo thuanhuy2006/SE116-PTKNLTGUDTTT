@@ -486,7 +486,7 @@ func raft_section() -> void:
 		await physics_frame
 		t += 1
 	check("starts_after_intro", enc.get("running") and t > 120, "frames=%d" % t)
-	check("hud_text", str(enc.call("status_text")) == "Hạ quái: 0 / 25")
+	check("hud_text", str(enc.call("status_text")) == "Hạ quái: 0 / 20")
 	# --- đỉa trồi lên: gợn nước báo trước, rồi nhảy lên bè
 	await secs(0.5)
 	var ls := leeches()
@@ -570,7 +570,7 @@ func raft_section() -> void:
 		p.call("switch_weapon", &"Sword")
 	enc.set("phases", phases0)
 	# --- giai đoạn 3: nhiều đỉa hơn, 2–3 ếch
-	enc.set("kills", 19)
+	enc.set("kills", 15)
 	var maxl := 0
 	var maxf := 0
 	for i in 600:

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_kg28m")
 display_name = "Sói đêm"
-max_hp = 200.0
+max_hp = 300.0
 damage = 20
 move_speed = 5.2
 windup_time = 0.68

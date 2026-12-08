@@ -90,6 +90,9 @@ func _initialize() -> void:
 	await t_jelly()
 	await t_blob()
 	await t_keeper()
+	await t_spore_heal()
+	await t_jelly_shield()
+	await t_bars_roles()
 	print("DONE fails=%d" % fails)
 	quit(1 if fails > 0 else 0)
 
@@ -301,49 +304,167 @@ func t_blob() -> void:
 
 
 func t_keeper() -> void:
-	print("— Đèn Hồn")
+	print("— Đèn Hồn (dây linh hồn, 12/2026)")
 	var o := next_origin()
-	await reset_player(o + Vector3(0, 0, 8.0))
+	await reset_player(o + Vector3(0, 0, 9.0))
 	var e: SwampLanternKeeper = spawn("res://entities/enemies/swamp/swamp_lantern_keeper.gd", o)
 	var ally := spawn("res://entities/enemies/forest/boar.gd", o + Vector3(2.5, 0, -1.0))
 	ally.detect_radius = 0.0       # đứng yên làm bia
 	await frames(5)
 	ally.hp = 10.0
 	var hp0 := hp.hp
-	var saw_heal_ring := false
+	var tethered := false
+	var fast := false
+	for i in 300:
+		await physics_frame
+		p.velocity = Vector3.ZERO
+		tethered = tethered or e._tethers.has(ally)
+		fast = fast or ally._buff_t > 0.0
+		if ally.hp > 25.0:
+			break
+	check(tethered and ally.hp > 25.0, "nối dây linh hồn hồi máu liên tục (10 → %.0f)" % ally.hp)
+	check(fast, "quái được nối dây tăng tốc")
+	check(hp.hp == hp0, "Foxy đứng xa không bị giật")
+	await frames(40)
+	check(not e._orbs.is_empty() or e._orb_t > 0.0, "đốm sáng chạy dọc dây")
+	# Không bị ngắt: đánh trúng Đèn Hồn dây vẫn giữ; chỉ chết mới đứt
+	e.take_hit(5.0, Vector3(0, 0, -1))
+	await frames(20)
+	check(e._tethers.has(ally), "trúng đòn vẫn giữ dây (không ngắt)")
+	var h1 := ally.hp
+	e.take_hit(999.0, Vector3(0, 0, -1))
+	await frames(60)
+	check(ally.hp - h1 < 2.0 and e._tethers.is_empty(), "Đèn Hồn chết → dây đứt, ngừng hồi")
+	await clear_enemies()
+
+
+func t_spore_heal() -> void:
+	print("— Nấm Hồi (sương hồi máu)")
+	var o := next_origin()
+	await reset_player(o + Vector3(0, 0, 12.0))
+	var e: ForestSporePuff = spawn("res://entities/enemies/forest/spore_puff.gd", o + Vector3(0, 0, -3.0))
+	var ally := spawn("res://entities/enemies/forest/boar.gd", o + Vector3(1.5, 0, 0.0))
+	var ally2 := spawn("res://entities/enemies/forest/rabbit.gd", o + Vector3(-1.5, 0, 0.0))
+	ally.detect_radius = 0.0
+	ally2.detect_radius = 0.0
+	e.detect_radius = 20.0
+	await frames(150)
+	var fog: Node3D = e._fog
+	check(fog != null and fog.healing(), "Nấm Hồi tỏa sương (đã tụ đủ)")
+	check(e.global_position.distance_to(o) < 2.0, "nấm đi về giữa bầy (cách tâm %.1f m)" % e.global_position.distance_to(o))
+	ally.hp = 10.0
+	ally2.hp = 10.0
+	await frames(60)
+	check(ally.hp > 12.0 and ally2.hp > 12.0, "quái trong sương được hồi (%.1f / %.1f)" % [ally.hp, ally2.hp])
+	var self_hp := e.hp
+	e.hp = 20.0
+	await frames(30)
+	check(is_equal_approx(e.hp, 20.0), "nấm không tự hồi")
+	e.hp = self_hp
+	# Quạt thổi tan sương → ngừng hồi một lúc, rồi tụ lại
+	p.call("ambush_probe", &"fan", fog.global_position + Vector3(2, 0, 0), 1.0)
+	await frames(40)
+	var h1 := ally.hp
+	await frames(120)
+	check(not fog.healing() and ally.hp - h1 < 0.5, "Quạt thổi tan sương → ngừng hồi (%.1f → %.1f)" % [h1, ally.hp])
+	await frames(60 * 7)
+	check(fog.healing(), "sau ~6 s sương tụ lại")
+	# Nấm chết → sương tan
+	e.take_hit(999.0, Vector3(0, 0, -1))
+	await frames(70)
+	check(not is_instance_valid(fog), "nấm chết → sương tan")
+	await clear_enemies()
+
+
+func t_jelly_shield() -> void:
+	print("— Sứa Khiên (có đồng đội)")
+	var o := next_origin()
+	await reset_player(o + Vector3(0, 0, 10.0))
+	var e: DesertSunJelly = spawn("res://entities/enemies/desert/desert_sun_jelly.gd", o)
+	var ally := spawn("res://entities/enemies/forest/boar.gd", o + Vector3(2.0, 0, -1.0))
+	ally.detect_radius = 0.0
+	e._shield_t = 0.0
+	await frames(5)
+	for i in 400:
+		await physics_frame
+		p.velocity = Vector3.ZERO
+		if ally.shield_hp > 0.0:
+			break
+	check(ally.shield_hp > 0.0 and ally.has_shield_from(e), "nối tia sáng → quái nhận khiên (%.0f)" % ally.shield_hp)
+	await frames(5)
+	check(e._tethers.has(ally), "tia nối giữ nguyên khi khiên còn")
+	var hp_a := ally.hp
+	var pos := ally.global_position
+	p.set("current_weapon", &"Sword")
+	ally.take_hit(10.0, Vector3(0, 0, -1))
+	check(is_equal_approx(ally.hp, hp_a), "Kiếm đánh vào khiên không mất máu")
+	p.apply_enemy_displacement(ally, Vector3(0, 0, -12), 0.4, &"fan_push")
+	p.apply_enemy_displacement(ally, Vector3(0, 9, -6), 0.5, &"hammer_slam")
+	await frames(2)
+	check(ally._knock.length() < 0.1 and not ally._airborne and ally.state != ForestEnemy.State.STUN, "còn khiên thì không bị đẩy / choáng (đẩy %.2f, st %d, khiên %.0f)" % [ally._knock.length(), ally.state, ally.shield_hp])
+	e.take_hit(999.0, Vector3(0, 0, -1))
+	await frames(3)
+	check(ally.shield_hp <= 0.0, "sứa chết → khiên vỡ ngay")
+	await clear_enemies()
+
+
+func t_bars_roles() -> void:
+	print("— Thanh máu mở rộng + vai trò")
+	var o := next_origin()
+	await reset_player(o + Vector3(0, 0, 12.0))
+	var g := spawn("res://entities/enemies/desert/desert_sandstone_golem.gd", o)
+	var b := spawn("res://entities/enemies/forest/armored_beetle.gd", o + Vector3(3, 0, 0))
+	g.detect_radius = 0.0
+	b.detect_radius = 0.0
+	await frames(5)
+	g.take_hit(5.0, Vector3(0, 0, -1))
+	b.take_hit(5.0, Vector3(0, 0, -1))
+	await frames(12)
+	var segs := 0
+	for s in g._armor_segs:
+		if (s as Node3D).visible:
+			segs += 1
+	check(g._armor_segs.size() == 6 and segs >= 5, "Golem: thanh giáp 6 ô trên thanh máu (%d ô sáng)" % segs)
+	check(b._icons.has(&"armor") and (b._icons[&"armor"] as Node3D).visible, "Bọ giáp: biểu tượng khiên cạnh thanh máu")
+	await clear_enemies()
+	# Nhện (tầm xa): Foxy áp sát → nhảy lùi
+	await reset_player(o + Vector3(0, 0, 12.0))
+	var sp := spawn("res://entities/enemies/forest/spider.gd", o)
+	await frames(30)
+	put_player(sp.global_position + Vector3(0, 0, 2.0))
+	await frames(2)
+	var d0 := sp.global_position.distance_to(p.global_position)
+	for i in 60:
+		await physics_frame
+		p.velocity = Vector3.ZERO
+	check(sp.global_position.distance_to(p.global_position) > d0 + 1.5, "Nhện: Foxy áp sát thì lùi (%.1f → %.1f m)" % [d0, sp.global_position.distance_to(p.global_position)])
+	# Bọ giáp (hộ vệ) đứng chắn giữa Foxy và Nhện
+	var gb := spawn("res://entities/enemies/forest/armored_beetle.gd", o + Vector3(4, 0, -3))
+	put_player(sp.global_position + Vector3(0, 0, 9.0))
+	sp.detect_radius = 0.0
+	sp.set("ranged_flee", 0.0)
+	gb.detect_radius = 20.0
+	for i in 300:
+		await physics_frame
+		p.velocity = Vector3.ZERO
+	var to_p := (p.global_position - sp.global_position)
+	var to_b := (gb.global_position - sp.global_position)
+	check(to_b.length() < 4.5 and to_p.normalized().dot(to_b.normalized()) > 0.6, "Bọ giáp đứng chắn trước Nhện (cách %.1f m, dot %.2f)" % [to_b.length(), to_p.normalized().dot(to_b.normalized())])
+	await clear_enemies()
+	# Bầy Bọ hung: mỗi lúc tối đa 1 con lao vào
+	await reset_player(o + Vector3(0, 0, 6.0))
+	var pack: Array = []
+	for i in 5:
+		pack.append(spawn("res://entities/enemies/desert/desert_scarab.gd", o + Vector3(i - 2, 0, 0)))
+	var max_att := 0
 	for i in 600:
 		await physics_frame
 		p.velocity = Vector3.ZERO
-		if e.state == ForestEnemy.State.WINDUP and e._heal_ring.visible:
-			saw_heal_ring = true
-		if ally.hp > 10.0:
-			break
-	check(saw_heal_ring, "giơ đèn có vòng xanh")
-	check(is_equal_approx(ally.hp, 10.0 + e.heal_amount), "đèn lóe hồi máu cho quái khác (10 → %.0f)" % ally.hp)
-	check(hp.hp == hp0, "Foxy đứng xa không bị giật")
-	check(e.global_position.distance_to(p.global_position) > 3.5, "còn bầy thì giữ khoảng cách (%.1f m)" % e.global_position.distance_to(p.global_position))
-	# chém lúc giơ đèn → ngắt, không hồi máu
-	ally.hp = 10.0
-	var cut := false
-	for i in 900:
-		await physics_frame
-		p.velocity = Vector3.ZERO
-		if e.state == ForestEnemy.State.WINDUP and e._state_time > 0.3:
-			e.take_hit(10.0, Vector3(0, 0, -1))
-			cut = e.state != ForestEnemy.State.WINDUP
-			break
-	await frames(40)
-	check(cut and is_equal_approx(ally.hp, 10.0), "chém lúc đang giơ đèn thì ngắt, bầy không được hồi máu")
-	# một mình: mò tới giật
-	ally.queue_free()
-	await frames(5)
-	await reset_player(e.global_position + Vector3(0, 0, 7.0))
-	hp0 = hp.hp
-	for i in 900:
-		await physics_frame
-		p.velocity = Vector3.ZERO
-		if hp.hp < hp0:
-			break
-	check(hp.hp == hp0 - e.damage and e.global_position.distance_to(p.global_position) < 4.5,
-		"một mình thì mò tới giật Foxy (máu %d → %d, cách %.1f m)" % [hp0, hp.hp, e.global_position.distance_to(p.global_position)])
+		hp.hp = 100
+		var n := 0
+		for e in pack:
+			if is_instance_valid(e) and (e.state == ForestEnemy.State.WINDUP or e.state == ForestEnemy.State.ATTACK):
+				n += 1
+		max_att = maxi(max_att, n)
+	check(max_att == 1, "Bầy vây quanh, từng con lần lượt lao vào (tối đa cùng lúc: %d)" % max_att)
 	await clear_enemies()

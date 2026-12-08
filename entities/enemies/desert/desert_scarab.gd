@@ -15,6 +15,7 @@ var _hit := false
 
 
 func _init() -> void:
+	role = Role.PACK
 	display_name = "Bọ hung"
 	model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 	model_scale = 0.9

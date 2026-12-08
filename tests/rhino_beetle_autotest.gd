@@ -39,9 +39,10 @@ func _initialize() -> void:
 	await frames(30)
 	var hp: PlayerHealth = p.get_node("Health")
 	hp.heal_full()
-	p.global_position = b.global_position + Vector3(0, 0.3, 5.0)
+	p.global_position = b.global_position + Vector3(0, 0.3, 3.0)   # 12/2026: chỉ húc khi Foxy áp sát (< 4 m)
 	p.velocity = Vector3.ZERO
 	b._summon_cd = 99.0       # đòn đầu: húc
+	b._dive_cd = 99.0
 	var saw_alert := false
 	var saw_lane := false
 	var hit := false

@@ -13,7 +13,7 @@ extends ForestEnemy
 @export var generation := 0
 ## Con nhỏ: cỡ so với con lớn, máu, sát thương
 @export var child_scale := 0.6
-@export var child_hp := 20.0
+@export var child_hp := 45.0
 @export var child_damage := 5
 
 var _bit := false

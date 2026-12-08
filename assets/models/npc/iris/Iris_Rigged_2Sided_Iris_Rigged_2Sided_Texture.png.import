@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bs6hqfhmcqm2e"
-path.s3tc="res://.godot/imported/Iris_Rigged_2Sided_Iris_Rigged_2Sided_Texture.png-0970fa3c43c573f39750df57025a0b92.s3tc.ctex"
+path.s3tc="res://.godot/imported/Iris_Rigged_2Sided_Iris_Rigged_2Sided_Texture.png-689843a317313eb89a39c1f97bd9edee.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -14,8 +14,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://entities/npc/iris/Iris_Rigged_2Sided_Iris_Rigged_2Sided_Texture.png"
-dest_files=["res://.godot/imported/Iris_Rigged_2Sided_Iris_Rigged_2Sided_Texture.png-0970fa3c43c573f39750df57025a0b92.s3tc.ctex"]
+source_file="res://assets/models/npc/iris/Iris_Rigged_2Sided_Iris_Rigged_2Sided_Texture.png"
+dest_files=["res://.godot/imported/Iris_Rigged_2Sided_Iris_Rigged_2Sided_Texture.png-689843a317313eb89a39c1f97bd9edee.s3tc.ctex"]
 
 [params]
 

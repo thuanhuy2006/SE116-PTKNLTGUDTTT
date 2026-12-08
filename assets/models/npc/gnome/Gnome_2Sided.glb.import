@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://b3twpv4hb1s5"
-path="res://.godot/imported/Gnome_2Sided.glb-36222497625b797674147c3c7103c384.scn"
+path="res://.godot/imported/Gnome_2Sided.glb-61c4b8a21cd7bad27332dee91018e4f8.scn"
 
 [deps]
 
-source_file="res://entities/npc/gnome/Gnome_2Sided.glb"
-dest_files=["res://.godot/imported/Gnome_2Sided.glb-36222497625b797674147c3c7103c384.scn"]
+source_file="res://assets/models/npc/gnome/Gnome_2Sided.glb"
+dest_files=["res://.godot/imported/Gnome_2Sided.glb-61c4b8a21cd7bad27332dee91018e4f8.scn"]
 
 [params]
 

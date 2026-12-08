@@ -15,6 +15,11 @@ var fails := 0
 
 
 func _initialize() -> void:
+	# save sạch phần liên quan (test khác có thể để lại Quạt đã nhận → tái đấu, hoặc vũ khí đang cầm)
+	var sm0 := get_root().get_node_or_null("SaveManager")
+	if sm0:
+		sm0.call("set_value", "progress", "weapon_fan", null)
+		sm0.call("set_value", "progress", "current_weapon", null)
 	lvl = load("res://levels/forest/forest_boss.tscn").instantiate()
 	get_root().add_child(lvl)
 	p = lvl.get_node("Player")
