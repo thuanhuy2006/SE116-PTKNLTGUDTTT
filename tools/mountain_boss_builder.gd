@@ -133,7 +133,9 @@ func build(output := OUTPUT) -> Error:
 	host.set("player", player)
 	# thua do controller xử lý (về checkpoint cầu thang, đánh lại), không về Menu
 	_root.set("death_handled_externally", true)
-	_root.set("restart_on_death", false)
+	# màn boss thuộc map Núi: thoát giữa trận thì vào lại ở checkpoint gần nhất của map
+	_root.set("restart_on_death", true)
+	_root.set("restart_scene", "res://levels/mountain/mountain_region.tscn")
 	_root.set("bounds_min_y", -60.0)
 	# Controller
 	var ctl := Node3D.new()
@@ -512,6 +514,8 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.shadow_enabled = true
+	# 2 tầng bóng (4 tầng tốn gấp đôi draw call)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 70.0
 	sun.light_energy = 0.75
 	sun.light_color = Color(1.0, 0.72, 0.55)

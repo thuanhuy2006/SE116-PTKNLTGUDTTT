@@ -74,7 +74,7 @@ func _run() -> void:
 	check("drop_table", tbl_ok)
 	# mọi script quái (ForestEnemy) thuộc đúng 1 vùng
 	var all_ok := true
-	for region in ["forest", "desert", "swamp"]:
+	for region in ["forest", "desert", "swamp", "mountain"]:
 		for f in DirAccess.get_files_at("res://entities/enemies/%s" % region):
 			if not f.ends_with(".gd"):
 				continue

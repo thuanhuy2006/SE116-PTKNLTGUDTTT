@@ -314,6 +314,11 @@ var _bubble_pos_ok := false
 
 
 func _place_bubble(delta := 0.0) -> void:
+	# Người nói vừa rời cây scene (qua cổng: RegionTravel tách màn cũ ra giữ trong bộ nhớ) → cất bong bóng
+	if is_instance_valid(bubble_anchor) and not bubble_anchor.is_inside_tree():
+		bubble_anchor = null
+		hide_toast()
+		return
 	var vp := get_viewport()
 	var vs := vp.get_visible_rect().size
 	var bsz := _bubble_panel.get_combined_minimum_size()

@@ -216,6 +216,55 @@ def add_prism(
     return faces
 
 
+def add_segment(
+    bm: bmesh.types.BMesh,
+    a,
+    b,
+    r_a: float = 0.2,
+    r_b: float = 0.2,
+    sides: int = 6,
+    mat_idx: int = 0,
+    twist_deg: float = 0.0,
+) -> list:
+    """Lăng trụ thuôn nối điểm a → b (bán kính r_a ở a, r_b ở b) – dùng cho xương, sừng, xích, thanh sắt."""
+    va, vb = Vector(a), Vector(b)
+    d = vb - va
+    h = d.length
+    if h < 1e-5:
+        return []
+    q = Vector((0.0, 0.0, 1.0)).rotation_difference(d.normalized())
+    m = Matrix.Translation(va) @ q.to_matrix().to_4x4() @ Matrix.Rotation(math.radians(twist_deg), 4, "Z")
+    m = m @ Matrix.Translation((0.0, 0.0, h * 0.5))
+    ret = bmesh.ops.create_cone(
+        bm, cap_ends=True, cap_tris=False, segments=sides, radius1=r_a, radius2=max(r_b, 0.0005), depth=h, matrix=m
+    )
+    faces = list({f for v in ret["verts"] for f in v.link_faces})
+    for f in faces:
+        f.material_index = mat_idx
+    return faces
+
+
+def add_chain(bm: bmesh.types.BMesh, a, b, link_len: float = 0.34, thick: float = 0.045, mat_idx: int = 0) -> None:
+    """Xích sắt từ a tới b: các mắt xích (vòng dẹt 8 cạnh) xoay xen kẽ 90°."""
+    va, vb = Vector(a), Vector(b)
+    d = vb - va
+    n = max(2, int(d.length / (link_len * 0.78)))
+    q = Vector((0.0, 0.0, 1.0)).rotation_difference(d.normalized())
+    for i in range(n):
+        c = va + d * ((i + 0.5) / n)
+        rot = q.to_matrix().to_4x4() @ Matrix.Rotation(math.radians(90.0 * (i % 2)), 4, "Z")
+        w = link_len * 0.34
+        hh = link_len * 0.5
+        for sx in (-1.0, 1.0):
+            p0 = c + (rot @ Vector((sx * w, 0.0, -hh + thick)))
+            p1 = c + (rot @ Vector((sx * w, 0.0, hh - thick)))
+            add_segment(bm, p0, p1, thick, thick, 5, mat_idx)
+        for sz in (-1.0, 1.0):
+            p0 = c + (rot @ Vector((-w - thick * 0.6, 0.0, sz * (hh - thick))))
+            p1 = c + (rot @ Vector((w + thick * 0.6, 0.0, sz * (hh - thick))))
+            add_segment(bm, p0, p1, thick, thick, 5, mat_idx)
+
+
 def add_faceted_rock(
     bm: bmesh.types.BMesh,
     radius_xyz=(1.0, 1.0, 1.0),

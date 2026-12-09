@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dumitf6t3up3o"
+path="res://.godot/imported/Sultan Madness.ogg-1c6c4fe9a4075a7143dc1ca152b37bb0.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/audio/BGM/Sultan Madness.ogg"
+dest_files=["res://.godot/imported/Sultan Madness.ogg-1c6c4fe9a4075a7143dc1ca152b37bb0.oggvorbisstr"]
+
+[params]
+
+loop=true
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

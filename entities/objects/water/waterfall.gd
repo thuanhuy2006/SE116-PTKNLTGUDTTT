@@ -74,6 +74,12 @@ extends Node3D
 		water_material_override = value
 		_update()
 
+## Tuỳ chọn ghi đè ShaderMaterial của vùng sóng chân thác (Pool)
+@export var pool_material_override: ShaderMaterial = null:
+	set(value):
+		pool_material_override = value
+		_update()
+
 const POOL_BACK := 0.4
 const POOL_LIFT := 0.08
 
@@ -83,6 +89,7 @@ const POOL_LIFT := 0.08
 @onready var _mist: CPUParticles3D = $Mist
 @onready var _lip_spray: CPUParticles3D = $LipSpray
 var _applied_mat_src: ShaderMaterial = null
+var _applied_pool_mat_src: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -132,6 +139,9 @@ func _update() -> void:
 	_pool.position = Vector3(0.0, -height + POOL_LIFT, r)
 	var pool_mesh := _pool.mesh as PlaneMesh
 	if pool_mesh and pool_spread > 0.0:
+		if pool_material_override != null and _applied_pool_mat_src != pool_material_override:
+			pool_mesh.material = pool_material_override.duplicate()
+			_applied_pool_mat_src = pool_material_override
 		pool_mesh.size = Vector2(width + pool_spread * 2.0, pool_spread + POOL_BACK)
 		pool_mesh.center_offset = Vector3(0.0, 0.0, (pool_spread - POOL_BACK) * 0.5)
 		pool_mesh.subdivide_width = clampi(int(pool_mesh.size.x * sc.x * 4.0), 4, 256)

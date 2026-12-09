@@ -49,6 +49,12 @@ extends Node3D
 		end_width = v
 		_rebuild()
 @export var taper_length := 2.5
+## Vectơ từ tim dòng tới mép trái (nhìn xuôi dòng) ở từng điểm của `points` – dòng loe rộng / bẻ cong gấp mà dải nước
+## không gập vào nhau. Để trống = dùng `width`, `start_width`, `end_width`, mặt cắt vuông góc với dòng
+@export var left_spans := PackedVector2Array():
+	set(v):
+		left_spans = v
+		_rebuild()
 @export var is_lake := false:
 	set(v):
 		is_lake = v
@@ -126,9 +132,12 @@ func _ribbon() -> Array:
 			w = lerpf(start_width, width, smoothstep(0.0, taper_length, dist))
 		if end_width > 0.0 and total - dist < taper_length:
 			w = lerpf(end_width, w, smoothstep(0.0, taper_length, total - dist))
+		var half := left * w * 0.5
+		if left_spans.size() == n:
+			half = left_spans[i]
 		for k in across:
 			var u := float(k) / (across - 1)
-			var o := left * (0.5 - u) * w
+			var o := half * (1.0 - 2.0 * u)
 			verts.append(Vector3(points[i].x + o.x, points[i].y, points[i].z + o.y))
 			uvs.append(Vector2(u * width, dist))   # UV.x theo bề rộng gốc để vệt sáng không bị co
 			norms.append(Vector3.UP)

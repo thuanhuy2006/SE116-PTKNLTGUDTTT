@@ -1011,14 +1011,16 @@ func is_slowed() -> bool:
 func _update_fall_damage() -> void:
 	var pos := global_position
 	var on_floor := is_on_floor()
-	if pos.distance_to(_last_pos) > 3.0 or ignore_gravity:
+	# Chiêu treo người trên không (Búa E, chiêu cuối) thì đo lại; lướt trên không vẫn rơi → không xóa độ cao đã rơi
+	var dashing: bool = fsm != null and fsm.states.has("dash") and fsm.current_state == fsm.states.dash
+	if pos.distance_to(_last_pos) > 3.0 or (ignore_gravity and not dashing):
 		_air_top_y = pos.y
 	_last_pos = pos
 	if on_floor:
 		if not _was_on_floor:
 			var drop := _air_top_y - pos.y
-			if drop >= fall_damage_height and health_node.hp > 0 and no_fall_damage <= 0:
-				var dmg := fall_damage_base + fall_damage_per_step * int((drop - fall_damage_height) / maxf(fall_damage_step, 0.1))
+			if drop >= fall_damage_height - 0.05 and health_node.hp > 0 and no_fall_damage <= 0:
+				var dmg := fall_damage_base + fall_damage_per_step * int(maxf(drop - fall_damage_height + 0.05, 0.0) / maxf(fall_damage_step, 0.1))
 				health_node.damage(dmg, pos + forward() * 0.5)
 				trigger_screen_shake(0.25, 0.2, 40.0)
 				Sfx.play(&"player_fall_damage", 0.0, 0.05)

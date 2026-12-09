@@ -281,7 +281,7 @@ func _zone3() -> void:
 	# Bờ tây (giới thiệu Lợn rừng: 1 con + 2 Thỏ)
 	_enemy(g, ForestMainBuilder.S_BOAR, 132, 112, PI / 2)
 	_enemy(g, ForestMainBuilder.S_SPORE_PUFF, 124, 108)
-	_enemy(g, ForestMainBuilder.S_RABBIT, 138, 101)
+	_enemy(g, ForestMainBuilder.S_SICKLE_MANTIS, 138, 101)   # Bọ Ngựa Liềm: ném 2 liềm vòng về – né xong là lúc tay không
 	# Bờ đông (qua cầu): Lợn rừng lẻ + bầy quái vây sóc (Bọ giáp + 2 Thỏ)
 	b._hint(g, 157, 102, "Bọ giáp có mai cứng phía trước – để nó húc hụt rồi vòng ra sau lưng mà chém.")
 	_enemy(g, ForestMainBuilder.S_BOAR, 158, 124, 0.0)
@@ -696,7 +696,7 @@ func _zone5() -> void:
 	_enemy(w2, ForestMainBuilder.S_SPIDER, 152, 8, 0.0, false)
 	var w3 := b._group(arena, "Wave3")
 	_enemy(w3, ForestMainBuilder.S_BEETLE, 142, 10, 0.0, false)
-	_enemy(w3, ForestMainBuilder.S_BEETLE, 160, 26, 0.0, false)
+	_enemy(w3, ForestMainBuilder.S_BRAMBLE_WARDEN, 160, 26, 0.0, false)   # Gác Gai: thế thủ phản đòn
 	_enemy(w3, ForestMainBuilder.S_BOAR, 150, 20, 0.0, false)
 	for i in 3:
 		var a := i * TAU / 3.0

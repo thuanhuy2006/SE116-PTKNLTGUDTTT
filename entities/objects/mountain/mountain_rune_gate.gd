@@ -14,6 +14,10 @@ signal opened
 @export var announce: bool = true
 
 var is_open: bool = false
+## Bí danh của `is_open` cho bộ điều phối 3 Ấn (`MountainSealDirector`).
+var revealed: bool:
+	get:
+		return is_open
 var _locked_open: bool = false
 var _announced: bool = false
 var _age: float = 0.0
@@ -88,6 +92,29 @@ func open(_announce_flag: bool = false) -> void:
 	_locked_open = true
 	if not is_open:
 		_set_open(true)
+
+
+## Mở cửa do bộ điều phối 3 Ấn gọi (cắt cảnh đã lo camera → không tự lia `CameraFocus`).
+## `instant` = đặt 2 cánh về vị trí mở ngay, không tween (khôi phục khi vào lại màn).
+func reveal(instant: bool) -> void:
+	_announced = true
+	if not instant:
+		open()
+		return
+	_locked_open = true
+	if _tween:
+		_tween.kill()
+	_tween = null
+	var was_open := is_open
+	is_open = true
+	_set_door_colliders_disabled(_door_left, true)
+	_set_door_colliders_disabled(_door_right, true)
+	if _door_left != null:
+		_door_left.position.x = -slide_distance
+	if _door_right != null:
+		_door_right.position.x = slide_distance
+	if not was_open:
+		opened.emit()
 
 
 func close(_announce_flag: bool = false) -> void:

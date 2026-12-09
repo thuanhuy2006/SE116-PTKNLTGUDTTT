@@ -14,6 +14,7 @@ extends StaticBody3D
 signal opened
 signal unlocked
 
+const SAVE_MANAGER_SCRIPT := preload("res://autoload/save_manager.gd")
 const CHEST_VISUAL_PATH := "res://assets/models/desert/desert_treasure_chest/desert_treasure_chest_visual.tscn"
 const TIER_VISUAL_PATHS := {
 	"wood": "res://assets/models/chests/wood_chest_visual.tscn",
@@ -54,10 +55,10 @@ var _seal_rings: Array[Node3D] = []
 var _seal_mats: Array[StandardMaterial3D] = []
 var _last_far_hint_ms := -10000
 
+## Cùng dạng khóa với SaveManager.node_key (màn = tổ tiên ngay dưới root, không dùng
+## current_scene – màn vừa nạp qua RegionTravel chưa là current_scene lúc `_ready`).
 func _chest_save_id() -> String:
-	var sc := get_tree().current_scene
-	var sp := sc.scene_file_path if sc else ""
-	return "%s::%s" % [sp, String(get_path())]
+	return "%s::%s" % [SAVE_MANAGER_SCRIPT.scene_path_of(self), String(get_path())]
 
 func _ready() -> void:
 	is_locked = start_locked or (not unlock_sources.is_empty())

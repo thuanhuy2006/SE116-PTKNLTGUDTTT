@@ -2,6 +2,7 @@ class_name PyramidBossPortal
 extends LevelGoal
 
 ## Cổng dịch chuyển hai chiều giữa Đại Kim Tự Tháp (`desert_region_v3.tscn`) và Lăng Mộ Pharaoh (`pyramid_boss_room.tscn`).
+## Cổng Đại Lò Rèn (map Núi → `mountain_boss.tscn`) cũng dùng script này, một chiều (`one_way`).
 ## Không tham gia group `level_goal` để tránh kích hoạt `Level._on_goal_reached()` -> `GameManager` mở menu chọn màn.
 
 @export_file("*.tscn") var target_scene_path: String = "res://levels/desert/pyramid_boss_room.tscn"
@@ -10,6 +11,8 @@ extends LevelGoal
 @export var fade_duration: float = 0.25
 @export var auto_change_scene: bool = true
 @export var invisible_trigger: bool = true
+## Một chiều: màn đang rời được giải phóng (màn tới không có cổng về)
+@export var one_way: bool = false
 
 var _fade_started := false
 var _arrival_cooldown: float = 0.0
@@ -108,7 +111,7 @@ func _on_body_entered(body: Node3D) -> void:
 		_fade_started = false
 		if "cinematic_lock" in body:
 			body.set("cinematic_lock", false)
-		RegionTravel.go(self, target_scene_path, dest_portal, false)
+		RegionTravel.go(self, target_scene_path, dest_portal, one_way)
 		return
 
 	_play_fade_and_switch()

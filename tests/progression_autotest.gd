@@ -1,6 +1,7 @@
 extends SceneTree
-# Tiến trình 3 map (Rừng rậm → Sa mạc v3 → Đầm lầy) + lưu / chết:
-# - Bản đồ thế giới chỉ có 3 map; màn boss thuộc map của nó; hoàn thành map mở map kế.
+# Tiến trình 4 map (Rừng rậm → Sa mạc → Đầm lầy → Núi) + lưu / chết:
+# - Bản đồ thế giới có 4 map; màn boss (và hang Núi) thuộc map của nó; hoàn thành map mở map kế
+#   (Đầm lầy chưa có boss → Núi mở cùng lúc với Đầm lầy).
 # - Rơi nước / vực → về checkpoint gần nhất, giữ nguyên máu. Hết máu trong map → chơi lại map từ đầu (xóa điểm lưu +
 #   trạng thái vật của map). Hết máu trong màn boss → nạp lại map ở checkpoint gần nhất. Vào lại map còn điểm lưu →
 #   bắt đầu ở checkpoint (Đầm lầy: dựng lại tiến trình tới đảo đó). Hạ Pharaoh + qua cổng ra → hoàn thành Sa mạc.
@@ -76,12 +77,17 @@ func hp_of(lv: Node) -> int:
 
 func t_levels() -> void:
 	var lv: Array = gm.get("LEVELS")
-	check("three_maps", lv.size() == 3 and lv[0]["scene"] == FOREST and lv[1]["scene"] == DESERT and lv[2]["scene"] == SWAMP)
-	check("boss_belongs_to_map", int(gm.call("_index_of_scene", FOREST_BOSS)) == 0 and int(gm.call("_index_of_scene", DESERT_BOSS)) == 1)
+	check("four_maps", lv.size() == 4 and lv[0]["scene"] == FOREST and lv[1]["scene"] == DESERT and lv[2]["scene"] == SWAMP
+		and lv[3]["scene"] == "res://levels/mountain/mountain_region.tscn")
+	check("boss_belongs_to_map", int(gm.call("_index_of_scene", FOREST_BOSS)) == 0 and int(gm.call("_index_of_scene", DESERT_BOSS)) == 1
+		and int(gm.call("_index_of_scene", "res://levels/mountain/mountain_boss.tscn")) == 3)
+	check("caves_belong_to_mountain", int(gm.call("_index_of_scene", "res://levels/mountain/mountain_caves.tscn")) == 3)
 	gm.call("complete_level", 0)
-	check("forest_done_opens_desert", gm.call("is_level_unlocked", 1) and not gm.call("is_level_unlocked", 2))
+	check("forest_done_opens_desert", gm.call("is_level_unlocked", 1) and not gm.call("is_level_unlocked", 2)
+		and not gm.call("is_level_unlocked", 3))
 	gm.call("complete_level", 1)
-	check("desert_done_opens_swamp", gm.call("is_level_unlocked", 2))
+	# Đầm lầy chưa có boss → Núi mở cùng lúc với Đầm lầy
+	check("desert_done_opens_swamp_and_mountain", gm.call("is_level_unlocked", 2) and gm.call("is_level_unlocked", 3))
 	gm.call("reset_progress")
 
 

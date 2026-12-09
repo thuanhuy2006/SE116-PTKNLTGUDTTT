@@ -285,6 +285,12 @@ func disperse_storm(by_fan := false) -> void:
 		_update_bar()
 
 
+## Gió Quạt (sóng gió / lốc / đòn quạt) thổi tan bão – Foxy3D.apply_enemy_displacement gọi (12/2026)
+func apply_wind_impulse(_vel: Vector3 = Vector3.ZERO) -> void:
+	if storm_active:
+		disperse_storm()
+
+
 func _set_storm_visible(on: bool) -> void:
 	for c in _storm.get_children():
 		var mi := c as MeshInstance3D
@@ -296,6 +302,9 @@ func _set_storm_visible(on: bool) -> void:
 
 
 func damage_multiplier(_hit_dir: Vector3) -> float:
+	if storm_active and player_weapon() == W_FAN:
+		disperse_storm()      # đòn quạt cũng tạt tan bão (đòn này đã ăn đủ sát thương)
+		return 1.0
 	if storm_active and _block_txt_cd <= 0.0 and is_inside_tree():
 		_block_txt_cd = 1.2
 		float_text("BÃO CHẶN!", Color(0.95, 0.8, 0.5), global_position + Vector3.UP * (scaled_height() + 0.5))

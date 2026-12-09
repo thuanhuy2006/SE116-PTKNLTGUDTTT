@@ -63,8 +63,13 @@ func bind() -> void:
 	if health != null and health.has_signal("changed"):
 		health.connect("changed", hud.set_player_health)
 
-	DayNight.time_changed.connect(func(is_night: bool) -> void: hud.set_day_phase(not is_night))
-	hud.set_day_phase(not DayNight.is_night, false)
+	# Map có giờ cố định (MountainMood, group "fixed_time") thì la bàn theo map, không theo DayNight
+	var fixed_time := get_tree().get_first_node_in_group(&"fixed_time")
+	if fixed_time != null and fixed_time.has_method(&"is_night"):
+		hud.set_day_phase(not bool(fixed_time.call(&"is_night")), false)
+	else:
+		DayNight.time_changed.connect(func(is_night: bool) -> void: hud.set_day_phase(not is_night))
+		hud.set_day_phase(not DayNight.is_night, false)
 
 	var holder := player.get_node_or_null("VisualRoot/RightHandAttachment/WeaponHolder")
 	if holder != null and holder.has_signal("weapon_changed"):
@@ -325,7 +330,7 @@ func hide_hint(text: String) -> void:
 
 ## Counter (GLOSSARY — spec §Step 2): poll group "arena" mỗi khung, cùng nhịp HUD legacy:
 ## đấu trường nào `running` thì đẩy chuỗi compose sẵn (nhiều arena đang
-## chạy thì bản khớp CUỐI cùng thắng — parity vòng lặp legacy); không có → đẩy rỗng (GameHud
+## chạy thì bãi GẦN Foxy nhất thắng; bằng nhau / node không đo được khoảng cách → bản khớp CUỐI); không có → đẩy rỗng (GameHud
 ## tự ẩn). Duck-type get()/call() vì poll phải hoạt động với mọi node trong group, không phụ
 ## thuộc class ArenaEncounter.
 ## quét TIẾP group "challenge" NGAY SAU group "arena" — thử thách nào `running` thì
@@ -343,7 +348,8 @@ func _process(_delta: float) -> void:
 ## Poll group "arena" rồi "challenge" (last-wins) → một slot counter; tách khỏi `_process`
 ## để mỗi vòng poll giữ một trách nhiệm (chuỗi compose sẵn, host không tự đặt chữ).
 ## Thử thách (group "challenge") – Foxy rời xa nơi đang diễn ra (quá `COUNTER_RANGE` m, đo mặt phẳng XZ) thì thôi hiện bộ đếm
-## – ví dụ bỏ bầy ong ở bãi ong đi khu khác. Đấu trường (group "arena") khóa cổng / di chuyển (bè) nên không lọc. Node tự đặt tầm bằng thuộc tính `counter_range` (≤ 0 = luôn hiện). Node không phải Node3D luôn hiện.
+## – ví dụ bỏ bầy ong ở bãi ong đi khu khác. Đấu trường `ArenaEncounter` tự trả lời `player_engaged()` (bãi mở bỏ dở ở xa
+## thì không hiện; nhiều bãi cùng dở → bãi gần Foxy nhất); node "arena" khác (bè, đợt quái Đầm lầy) không lọc. Node tự đặt tầm bằng thuộc tính `counter_range` (≤ 0 = luôn hiện). Node không phải Node3D luôn hiện.
 const COUNTER_RANGE := 28.0
 
 
@@ -362,8 +368,17 @@ func _counter_near(n: Node) -> bool:
 
 func _poll_counter() -> void:
 	var text := ""
+	var best := INF
 	for a in get_tree().get_nodes_in_group("arena"):
 		if a.get("running") == true:
+			var dist := 0.0
+			if a.has_method("player_engaged"):
+				if not a.call("player_engaged"):
+					continue
+				dist = float(a.call("player_distance"))
+			if dist > best:
+				continue
+			best = dist
 			var waves: Variant = a.get("_waves")
 			var w: Variant = a.get("wave")
 			if waves is Array and (waves as Array).size() > 1 and w is int and int(w) >= 0:

@@ -8,7 +8,8 @@ extends Resource
 @export var spacing := 0.5
 @export var width := 0
 @export var depth := 0
-## Độ cao mặt đất (m) của từng đỉnh, theo hàng (z) rồi cột (x)
+## Độ cao mặt đất (m) của từng đỉnh, theo hàng (z) rồi cột (x). NAN = lỗ: không có địa hình (map Núi bỏ phần
+## không bao giờ lên hình) – ForestTerrain không dựng mesh / va chạm ô có đỉnh NAN, `height_at` ở đó trả về NAN
 @export var heights := PackedFloat32Array()
 ## Bản đồ trộn lớp nền, 3 byte / đỉnh: R đất lộ, G lá khô, B rêu
 @export var splat := PackedByteArray()

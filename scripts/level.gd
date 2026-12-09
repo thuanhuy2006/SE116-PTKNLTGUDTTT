@@ -67,6 +67,10 @@ func _ready() -> void:
 		var dc: Node = preload("res://components/distance_culler.gd").new()
 		dc.name = "DistanceCuller"
 		add_child(dc)
+	# Mức đồ họa người chơi chọn (bóng mặt trời / glow) – autoload SettingsManager
+	var settings := get_tree().root.get_node_or_null("SettingsManager")
+	if settings and not Engine.is_editor_hint():
+		settings.call("apply_graphics_to", self)
 	var notes := get_node_or_null("EditorNotes")
 	if notes:
 		notes.visible = show_notes_in_game
@@ -111,6 +115,7 @@ static func reset_map_progress(sm: Node, map_path: String) -> void:
 	var boss := map_boss_scene(map_path)
 	if boss != "":
 		paths.append(boss)
+	paths.append_array(map_part_scenes(map_path))
 	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
 	if r is Array and (r as Array).size() >= 1 and paths.has(str(r[0])):
 		sm.call("set_value", "resume", "checkpoint", null)
@@ -155,6 +160,18 @@ static func map_boss_scene(map_path: String) -> String:
 	return ""
 
 
+## Các scene khác thuộc map (GameManager.LEVELS[i].parts – hang Núi)
+static func map_part_scenes(map_path: String) -> Array:
+	var ml := Engine.get_main_loop() as SceneTree
+	var gm := ml.root.get_node_or_null("GameManager") if ml else null
+	if gm == null:
+		return []
+	for lv in gm.get("LEVELS"):
+		if str(lv.get("scene", "")) == map_path:
+			return (lv.get("parts", []) as Array).duplicate()
+	return []
+
+
 ## Map chứa màn này (màn boss → map của nó)
 func map_path() -> String:
 	return restart_scene if restart_on_death and restart_scene != "" else scene_file_path
@@ -167,7 +184,8 @@ static func _amber_key(map: String) -> String:
 
 
 func _on_checkpoint_reached(checkpoint: Node3D) -> void:
-	if get_tree().current_scene == self and scene_file_path != "":
+	# checkpoint trong màn boss chỉ dùng tại chỗ – điểm lưu vẫn là checkpoint của map chứa nó
+	if get_tree().current_scene == self and scene_file_path != "" and map_path() == scene_file_path:
 		var sm := _save_manager()
 		if sm:
 			sm.call("set_value", "resume", "checkpoint", [scene_file_path, String(checkpoint.name)])
