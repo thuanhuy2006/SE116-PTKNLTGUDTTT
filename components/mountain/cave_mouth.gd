@@ -2,8 +2,8 @@ class_name CaveMouth
 extends Node3D
 
 ## Màn sáng lấp lòng cửa hang ngoài trời map Núi (con của `MountainCavePortal`). Sau cửa chỉ là đất – bước vào là
-## dịch chuyển sang scene hang – nên màn sáng che kín lòng vòm: lõi sáng thấp giữa cửa, vòng tối dần ra mép, tia
-## sáng tỏa, sương sáng trôi (`cave_mouth_glow.gdshader`); vài tia sáng hắt từ miệng cửa xuống đất
+## dịch chuyển sang scene hang – nên màn sáng che kín lòng vòm: lõi sáng thấp giữa cửa, vòng tối dần ra mép, sương
+## sáng trôi (`cave_mouth_glow.gdshader`); vài tia sáng hắt từ miệng cửa xuống đất
 ## (`cave_mouth_ray.gdshader`), vệt sáng trên đất, đèn màu hang và hạt bay ra theo kiểu hang.
 ## Gốc node = chân giữa lòng vòm, +Z quay ra ngoài.
 
@@ -42,7 +42,6 @@ func _build() -> void:
 	curtain_mat.set_shader_parameter("glow", g)
 	curtain_mat.set_shader_parameter("core", g.lerp(Color(1, 1, 1), 0.78))
 	curtain_mat.set_shader_parameter("rim", Color(g.r * 0.13, g.g * 0.13, g.b * 0.13))
-	curtain_mat.set_shader_parameter("ray_count", 7.0 if style == Style.MAGMA else 9.0)
 	_mats.append(curtain_mat)
 	var card := MeshInstance3D.new()
 	card.name = "Curtain"
