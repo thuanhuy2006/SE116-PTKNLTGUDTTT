@@ -35,6 +35,7 @@ const CRACKED_BOULDER_SCENE := preload("res://entities/objects/mountain/mountain
 const HINGED_RAMP_SCENE := preload("res://entities/objects/mountain/mountain_hinged_ramp.tscn")
 const CRYSTAL_REFLECTOR_SCENE := preload("res://entities/objects/mountain/crystal_reflector_pillar.tscn")
 const CRYSTAL_RECEIVER_SCENE := preload("res://entities/objects/mountain/crystal_receiver_pedestal.tscn")
+const RESONANCE_STAKE_SCENE := preload("res://entities/objects/mountain/mountain_resonance_stake.tscn")
 const RUNE_GATE_SCENE := preload("res://entities/objects/mountain/mountain_rune_gate.tscn")
 const WIND_FLAME_BRAZIER_SCENE := preload("res://entities/objects/desert/wind_flame_brazier.tscn")
 const STEPPING_STONE_SCENE := preload("res://entities/objects/mountain/basalt_stepping_stone.tscn")
@@ -122,9 +123,11 @@ const CHAMBERS := [
 	["MagmaMine_EliteChamber", 1, 119.0, -66.0, 12.5, 10.2, 515, 0.15],
 	["MagmaMine_SummitCore", 4, 155.0, -96.0, 12.5, 10.5, 516, 0.14],
 
-	# --- Hang 4: Hầm Thợ Rèn Secret 01 (-165, +72) ---
+	# --- Hang 4: Hầm Thợ Rèn Secret 01 – khu hướng dẫn Búa, 1 cửa duy nhất, đi thẳng lên Bắc ---
 	["Secret01_Entry", 1, -165.0, 82.0, 8.5, 4.2, 611, 0.13],
-	["Secret01_Vault", 1, -165.0, 62.5, 10.8, 9.2, 612, 0.14],
+	["Secret01_Practice", 1, -165.0, 62.0, 10.5, 7.0, 612, 0.13],
+	["Secret01_Arena", 1, -165.0, 36.0, 13.0, 10.5, 613, 0.12],
+	["Secret01_Vault", 1, -165.0, 9.0, 9.5, 7.5, 614, 0.13],
 
 	# --- Hang 5: Hang Nhỏ Thác Nước (-55, +72, +25% diện tích) ---
 	["Pocket_Waterfall", 1, -55.0, 70.0, 11.5, 9.8, 621, 0.15],
@@ -282,8 +285,10 @@ func _build_fine() -> void:
 	_fill_ground_rect(152.0, -91.0, 158.0, -84.5, 4, true)
 	_pinch_chokepoint_ew(164.5, 175.0, -96.0, 2.5, 6.0, 4)          # MagmaExitRuneGate -> Portal Đông
 
-	# --- Hang 4: Secret 01 ---
-	_pinch_chokepoint_ns(-165.0, 70.0, 78.5, 2.5, 6.5, 1)           # Cổ chai Secret01_Gate
+	# --- Hang 4: Secret 01 (Entry → Sảnh Tập → Bãi Thử Búa → cổng → Hầm Kho Báu, ngõ cụt) ---
+	_fill_ground_rect(-168.0, 68.0, -162.0, 79.0, 1, true)          # Entry <-> Sảnh Tập
+	_fill_ground_rect(-168.0, 45.5, -162.0, 56.0, 1, true)          # Sảnh Tập <-> Bãi Thử Búa
+	_pinch_chokepoint_ns(-165.0, 15.5, 26.5, 2.5, 6.5, 1)           # Cổ chai Secret01_Gate (Bãi Thử Búa <-> Hầm Kho Báu)
 
 	# --- 3 Hang nhỏ (+25% diện tích + cổ cửa vào + bậc thềm rương phía Bắc) ---
 	for px_c: float in [-55.0, 55.0, 165.0]:
@@ -575,8 +580,7 @@ func _paint_cave_splats() -> void:
 		[3.4, [[144.5, -66.0], [135.5, -66.0], [119.0, -66.0], [112.0, -66.0]]],
 		[4.0, [[155.0, -84.5], [155.0, -96.0], [174.0, -96.0]]],
 		# Hang 4..7
-		[3.6, [[-165.0, 85.0], [-165.0, 72.0]]],
-		[3.6, [[-165.0, 66.0], [-165.0, 56.0]]],
+		[3.6, [[-165.0, 85.0], [-165.0, 62.0], [-165.0, 36.0], [-165.0, 9.0]]],
 		[3.8, [[-55.0, 82.0], [-55.0, 70.5], [-52.5, 62.5]]],
 		[3.8, [[55.0, 82.0], [55.0, 70.5], [55.0, 62.5]]],
 		[3.8, [[165.0, 82.0], [165.0, 70.5], [165.0, 62.5]]],
@@ -588,7 +592,7 @@ func _paint_cave_splats() -> void:
 		[-160.0, -54.0, 6.2], [-126.0, -54.0, 6.0], [-202.0, -54.0, 5.5], [-160.0, -82.0, 5.0],
 		[4.5, -58.5, 5.5], [-43.0, -52.0, 5.8], [-63.0, -61.0, 5.5], [36.0, -78.0, 6.5],
 		[155.0, -66.0, 6.2], [190.0, -66.0, 5.8], [119.0, -66.0, 5.5], [155.0, -96.0, 6.2],
-		[-165.0, 62.5, 5.0], [-52.5, 70.5, 5.2], [55.0, 70.5, 5.2], [165.0, 70.5, 5.2],
+		[-165.0, 36.0, 6.0], [-165.0, 9.0, 4.6], [-52.5, 70.5, 5.2], [55.0, 70.5, 5.2], [165.0, 70.5, 5.2],
 	]
 	for pd: Array in cave_pads:
 		_paint_cave_pad(float(pd[0]), float(pd[1]), float(pd[2]))
@@ -687,7 +691,6 @@ func _build_cave_water_and_lava() -> void:
 		["SuoiNgam_Mine1", BRIDGED_STREAM[0], BRIDGED_STREAM[2], BRIDGED_STREAM[1], BRIDGED_STREAM[3], 2.55, 0.85, false],
 		["SuoiNgam_HangPhaLe", -15.0, 12.0, -44.5, -41.4, 2.548, 0.85, true],
 		["SuoiNgam_CrystalMid", -18.5, -3.5, -75.0, -44.5, 2.55, 0.75, false],
-		["SuoiNgam_Secret01", -177.0, -153.0, 67.2, 69.8, 2.55, 0.55, true],
 		["SuoiNgam_PocketWF", -66.8, -61.5, 62.5, 77.5, 2.55, 0.50, false],
 	]
 	for sp: Array in water_specs:
@@ -1111,21 +1114,55 @@ func _build_gameplay_and_decor() -> void:
 	# HANG 4: HẦM THỢ RÈN SECRET 01 (-165, +72) (+20% & tuần tra bảo vệ)
 	# =================================================================
 	var c4 := _group(gp, "Cave4_Secret01")
-	var s1_wind := _weapon_switch(c4, "Secret01_FanWindmill", _p(-170.5, 81.2), 0, &"Fan", 0.0)
-	var s1_gate := _rune_gate(c4, "Secret01_Gate", _p(-165.0, 74.5), 0.0, [s1_wind], true)
-	s1_gate.scale = Vector3(0.85, 0.90, 0.85)
-	_prop(c4, "Secret01_Walkway", CAVE_WALKWAY_SCENE, Vector3(-165.0, 3.0, 68.5), 0.0, Vector3(1.0, 1.0, 0.78))
-	_water_hazard(c4, "WaterHazard_Secret01", Vector3(-165.0, 0.17, 68.5), Vector3(23.0, 4.7, 2.0), _p(-165.0, 72.0))
-	_prop(c4, "Secret01_Timber_1", CAVE_TIMBER_FRAME_SCENE, _p(-165.0, 79.0), 0.0)
+	# Sảnh vào: checkpoint + khung gỗ chống lò ở lối lên Sảnh Tập
+	_checkpoint(c4, "CP_Secret01_Entry", _p(-170.0, 81.0))
+	_prop(c4, "Secret01_Timber_1", CAVE_TIMBER_FRAME_SCENE, _p(-165.0, 74.0), 0.0)
 	_prop(c4, "Secret01_Minecart", CAVE_MINECART_SCENE, _p(-159.0, 81.2), -35.0)
-	var s1_guards := _group(c4, "Patrol_Secret01")
-	_enemy(s1_guards, E_PANGOLIN, _p(-168.0, 61.5, 0.05), 0.0, true)
-	_enemy(s1_guards, E_BAT, _p(-162.0, 61.5, 1.6), 0.0, true)
-	_prop(c4, "Secret01_Dais", CAVE_DAIS_SCENE, _p(-165.0, 56.5), 0.0)
-	_prop(c4, "Secret01_Brazier_L", CAVE_BRAZIER_SCENE, _p(-169.0, 56.0), 0.0)
-	_prop(c4, "Secret01_Brazier_R", CAVE_BRAZIER_SCENE, _p(-161.0, 56.0), 0.0)
-	_chest(c4, "Chest_Secret01", _p(-165.0, 56.0, 0.10), 45, true, "Kho Báu Hầm Thợ Rèn", false, [], "", "gold")
-	_seed(c4, "Seed_Secret01", _p(-162.5, 56.0, 0.10))
+
+	# Sảnh Tập: quái cơ bản của map Núi (vũ khí nào cũng đánh được) – làm quen trước khi vào bãi Búa
+	_hint_stone(c4, "Hint_Secret01_Basics", _p(-157.5, 66.5),
+		"Dơi hang bay sà xuống mổ, Chuột chũi đào đất rồi trồi lên ở vòng đỏ – thấy vòng đỏ thì lướt ra!")
+	var s1_basics := _group(c4, "Patrol_Secret01")
+	_enemy(s1_basics, E_BAT, _p(-169.0, 60.5, 1.6), 0.0, true)
+	_enemy(s1_basics, E_BAT, _p(-161.0, 60.5, 1.6), 0.0, true)
+	_enemy(s1_basics, E_MOLE, _p(-165.0, 58.0, 0.05), 0.0, true)
+
+	# Bãi Thử Búa: quái khắc chế vũ khí khác (Tê tê cuộn – vảy chặn đòn, Golem pha lê – giáp đá) → Búa
+	_prop(c4, "Secret01_Timber_2", CAVE_TIMBER_FRAME_SCENE, _p(-165.0, 51.0), 0.0)
+	_hint_stone(c4, "Hint_Secret01_Hammer", _p(-159.0, 50.0),
+		"Tê tê cuộn tròn và Golem pha lê bọc giáp: Kiếm, Quạt, Súng chỉ gây rất ít sát thương. Nhấn 4 cầm Búa – Búa lật ngửa Tê tê và mài vỡ giáp Golem!")
+	var s1_arena := _arena(c4, "Arena_Secret01_Hammer", _p(-165.0, 36.0), 9.5, "Bãi Thử Búa")
+	var s1_w1 := s1_arena.get_node("Wave1")
+	_enemy(s1_w1, E_PANGOLIN, Vector3(-3.0, 0.05, -2.5), 0.0, false)
+	_enemy(s1_w1, E_PANGOLIN, Vector3(3.0, 0.05, -2.5), 0.0, false)
+	var s1_w2 := s1_arena.get_node("Wave2")
+	_enemy(s1_w2, E_CRYSTAL_GOLEM, Vector3(0.0, 0.05, -4.0), 0.0, false)
+	_enemy(s1_w2, E_PANGOLIN, Vector3(-4.0, 0.05, 1.5), 0.0, false)
+	_prop(c4, "Secret01_Brazier_ArenaW", FIRE_BRAZIER_SCENE, _p(-175.5, 30.0), 0.0)
+	_prop(c4, "Secret01_Brazier_ArenaE", FIRE_BRAZIER_SCENE, _p(-154.5, 30.0), 0.0)
+	# thắng bãi → cổng đá vào Hầm Kho Báu mở
+	var s1_gate := _rune_gate(c4, "Secret01_Gate", _p(-165.0, 21.0), 0.0, [s1_arena], true)
+	s1_gate.scale = Vector3(0.85, 0.90, 0.85)
+
+	# Hầm Kho Báu: cụm 3 Cọc Cộng Hưởng (luật của 3 Ấn Ký) – cả 3 cọc sáng cùng lúc thì rương mở
+	_hint_stone(c4, "Hint_Secret01_Stakes", _p(-158.0, 13.5),
+		"Cọc Cộng Hưởng: đập Búa vào cọc – cọc sáng 6 giây. Làm cả 3 cọc cùng sáng (hoặc giữ chuột tụ lực đập trúng cả 3) để mở rương!")
+	var st_a := _resonance_stake(c4, "Secret01_Stake_A", _p(-165.0, 13.4))
+	var st_b := _resonance_stake(c4, "Secret01_Stake_B", _p(-167.7, 9.0))
+	var st_c := _resonance_stake(c4, "Secret01_Stake_C", _p(-162.3, 9.0))
+	var stakes := [st_a, st_b, st_c]
+	for s in stakes:
+		var others := []
+		for o in stakes:
+			if o != s:
+				others.append(o)
+		_set_nodepath_array(s, "latch_partners", others)
+	_prop(c4, "Secret01_Dais", CAVE_DAIS_SCENE, _p(-165.0, 4.0), 0.0)
+	_prop(c4, "Secret01_Brazier_L", CAVE_BRAZIER_SCENE, _p(-169.5, 3.5), 0.0)
+	_prop(c4, "Secret01_Brazier_R", CAVE_BRAZIER_SCENE, _p(-160.5, 3.5), 0.0)
+	_chest(c4, "Chest_Secret01", _p(-165.0, 3.5, 0.10), 45, true, "Kho Báu Hầm Thợ Rèn", true, stakes,
+		"Làm cả 3 Cọc Cộng Hưởng cùng sáng để mở rương!", "gold")
+	_seed(c4, "Seed_Secret01", _p(-162.5, 3.5, 0.10))
 
 	# =================================================================
 	# HANG 5: HANG NHỎ THÁC NƯỚC (-55, +72, +25% & Arena canh rương)
@@ -1311,7 +1348,9 @@ func _build_lighting() -> void:
 		["L_C2_Lift", Vector3(24.5, 9.0, -64.0), Color(0.48, 0.92, 1.0), 2.2, 22.0],
 		["L_M3_Cart", Vector3(190.5, 9.0, -90.0), Color(1.0, 0.52, 0.22), 2.4, 24.0],
 		["L_M3_Parkour", Vector3(155.0, 8.5, -50.5), Color(1.0, 0.48, 0.18), 2.5, 22.0],
-		["L_S01", Vector3(-165.0, 8.5, 68.0), Color(1.0, 0.76, 0.42), 2.5, 26.0],
+		["L_S01", Vector3(-165.0, 8.5, 66.0), Color(1.0, 0.76, 0.42), 2.4, 24.0],
+		["L_S01_Arena", Vector3(-165.0, 9.5, 36.0), Color(1.0, 0.72, 0.40), 2.6, 28.0],
+		["L_S01_Vault", Vector3(-165.0, 8.5, 9.0), Color(1.0, 0.70, 0.36), 2.4, 22.0],
 		["L_WF", Vector3(-55.0, 8.5, 70.0), Color(0.50, 0.92, 1.0), 2.5, 24.0],
 		["L_MC", Vector3(55.0, 8.5, 70.0), Color(0.58, 0.86, 1.0), 2.5, 24.0],
 		["L_VL", Vector3(165.0, 8.5, 70.0), Color(1.0, 0.50, 0.22), 2.6, 24.0],
@@ -1870,6 +1909,15 @@ func _flame_pillar(parent: Node, node_name: String, x: float, z: float) -> Stati
 		mi.rotation.y = float(c[5])
 		_add(body, mi)
 	return body
+
+
+func _resonance_stake(parent: Node, node_name: String, pos: Vector3) -> StaticBody3D:
+	var inst := RESONANCE_STAKE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	inst.name = node_name
+	inst.position = pos
+	inst.set("reset_time", 6.0)
+	_add(parent, inst)
+	return inst
 
 
 func _cracked_boulder(parent: Node, node_name: String, pos: Vector3, yaw: float = 0.0) -> StaticBody3D:

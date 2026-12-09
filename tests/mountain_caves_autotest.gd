@@ -336,7 +336,7 @@ func _run() -> void:
 	var c2_south_wall := tdata.height_at(-6.0, -31.0) if tdata else 0.0
 	var c2_north_wall := tdata.height_at(36.0, -91.5) if tdata else 0.0
 	var c4_south_wall := tdata.height_at(-171.0, 86.5) if tdata else 0.0
-	var c4_north_wall := tdata.height_at(-165.0, 50.0) if tdata else 0.0
+	var c4_north_wall := tdata.height_at(-165.0, -2.5) if tdata else 0.0
 	check(
 		c1_south_wall >= 3.8 and c1_south_wall <= 5.2 and c1_north_wall >= 15.0
 		and c2_south_wall >= 3.8 and c2_south_wall <= 5.2 and c2_north_wall >= 18.0
@@ -472,21 +472,19 @@ func _run() -> void:
 		tdata.height_at(-181.0, -54.0) <= -1.5
 		and tdata.height_at(0.0, -42.8) <= -1.5
 		and tdata.height_at(-11.5, -59.5) <= -2.0
-		and tdata.height_at(-165.0, 68.5) <= -1.5
 		and tdata.height_at(-64.5, 69.0) <= -1.5
 	)
 	var wh_names := [
 		"Gameplay/Cave1_Mine1/WaterHazard_Mine1",
 		"Gameplay/Cave2_CrystalCore/WaterHazard_CrystalVestibule",
 		"Gameplay/Cave2_CrystalCore/WaterHazard_CrystalMid",
-		"Gameplay/Cave4_Secret01/WaterHazard_Secret01",
 		"Gameplay/Cave5_PocketWaterfall/WaterHazard_PocketWF",
 	]
 	for wn in wh_names:
 		if scene.get_node_or_null(wn) == null:
 			deep_water_ok = false
 			print("  Missing WaterHazard ", wn)
-	check(deep_water_ok, "All 5 underground streams have deep un-jumpable beds (<= -1.5m) with WaterHazard return zones")
+	check(deep_water_ok, "All 4 underground streams have deep un-jumpable beds (<= -1.5m) with WaterHazard return zones")
 
 	# Kiểm tra không có prop nào bị đẩy lên vách đá (12m) ở cả 7 hang
 	var no_floating_props := true
@@ -542,7 +540,7 @@ func _run() -> void:
 		["Gameplay/Cave2_CrystalCore/CoreExitRuneGate", Vector3(0, 0, 1), 11.0, false],
 		["Gameplay/Cave3_MagmaMine/MagmaCave_InnerGate", Vector3(0, 0, 1), 3.0, false],
 		["Gameplay/Cave3_MagmaMine/MagmaExitRuneGate", Vector3(0, 0, 1), 9.0, false],
-		["Gameplay/Cave4_Secret01/Secret01_Gate", Vector3(1, 0, 0), 3.0, true],
+		["Gameplay/Cave4_Secret01/Secret01_Gate", Vector3(1, 0, 0), 3.0, false],
 	]
 	var gates_sealed := true
 	for gs: Array in gate_specs:
@@ -1123,12 +1121,13 @@ func _run() -> void:
 			check(core_ok and absf(foxy.global_position.y - 9.0) < 0.6,
 				"t_core_walk: walk from ForgeLift top to the open MagmaExitRuneGate (end=%s)" % str(foxy.global_position))
 
-	# t_no_cave_stakes: hang không còn cọc cộng hưởng nào
+	# t_no_cave_stakes: cọc cộng hưởng trong hang chỉ còn cụm 3 cọc dạy Búa ở Hầm Thợ Rèn (Secret01)
 	var stake_left := 0
+	var c4_root := scene.get_node_or_null("Gameplay/Cave4_Secret01")
 	for stake_n in root.get_tree().get_nodes_in_group("resonance_stake"):
-		if scene.is_ancestor_of(stake_n):
+		if scene.is_ancestor_of(stake_n) and not (c4_root != null and c4_root.is_ancestor_of(stake_n)):
 			stake_left += 1
-	check(stake_left == 0, "t_no_cave_stakes: no resonance_stake node remains in the caves scene (found %d)" % stake_left)
+	check(stake_left == 0, "t_no_cave_stakes: no resonance_stake outside the Secret01 Hammer tutorial (found %d)" % stake_left)
 
 	if mm_target != null and mm_gate != null:
 		# t_west_branch_walk (1/2): cổng rune còn đóng -> đi bộ Tây từ sảnh bị chặn trước cổng (x >= 136)
@@ -1164,17 +1163,48 @@ func _run() -> void:
 		_place_foxy(Vector3(155.0, 3.3, -62.0))
 		await frames(4)
 
+	# Hang 4 Secret01 = khu hướng dẫn Búa: Sảnh Tập (quái cơ bản) → Bãi Thử Búa (Tê tê + Golem pha lê) → cổng → 3 cọc mở rương
 	var c4 := scene.get_node_or_null("Gameplay/Cave4_Secret01")
-	var s1_wind := c4.get_node_or_null("Secret01_FanWindmill") as StaticBody3D if c4 else null
+	var s1_arena := c4.get_node_or_null("Arena_Secret01_Hammer") if c4 else null
 	var s1_gate := c4.get_node_or_null("Secret01_Gate") as Node3D if c4 else null
+	var s1_chest := c4.get_node_or_null("Chest_Secret01") if c4 else null
 	var s1_patrol := c4.get_node_or_null("Patrol_Secret01") if c4 else null
-	check(s1_wind != null and s1_gate != null and s1_patrol != null and s1_patrol.get_child_count() >= 2,
-		"Cave 4 Secret01 FanWindmill, Gate & guards exist")
-	if s1_wind != null and s1_gate != null:
-		foxy.switch_weapon(Foxy3D.WEAPON_FAN)
-		s1_wind.on_tail_hit(foxy.global_position, false)
+	var s1_stakes: Array = []
+	for sn in ["Secret01_Stake_A", "Secret01_Stake_B", "Secret01_Stake_C"]:
+		var sk := c4.get_node_or_null(sn) if c4 else null
+		if sk != null:
+			s1_stakes.append(sk)
+	check(s1_arena != null and s1_gate != null and s1_chest != null and s1_patrol != null and s1_patrol.get_child_count() >= 3 and s1_stakes.size() == 3,
+		"Cave 4 Secret01 tutorial: basics patrol, Hammer arena, vault gate, 3 stakes & chest exist")
+	if s1_arena != null:
+		var hammer_foes := 0
+		var total_foes := 0
+		for wn in ["Wave1", "Wave2"]:
+			for e in s1_arena.get_node(wn).get_children():
+				total_foes += 1
+				if e is MountainPangolin or e is MountainCrystalGolem:
+					hammer_foes += 1
+		check(total_foes >= 4 and hammer_foes == total_foes,
+			"Bãi Thử Búa only spawns Hammer-countered foes (Pangolin / Crystal Golem): %d/%d" % [hammer_foes, total_foes])
+	if s1_gate != null and s1_arena != null:
+		check(not bool(s1_gate.get("is_open")), "Secret01_Gate stays shut before Bãi Thử Búa is cleared")
+		s1_arena.set("done", true)
 		await frames(30)
-		check(bool(s1_wind.get("is_on")) and bool(s1_gate.get("is_open")), "Secret01_FanWindmill opens Secret01_Gate")
+		check(bool(s1_gate.get("is_open")), "Clearing Bãi Thử Búa opens Secret01_Gate to the vault")
+	if s1_chest != null and s1_stakes.size() == 3:
+		check(bool(s1_chest.get("is_locked")), "Chest_Secret01 starts sealed")
+		foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
+		s1_stakes[0].on_tail_hit(foxy.global_position, false)
+		await frames(6)
+		check(bool(s1_stakes[0].get("is_on")) and not bool(s1_stakes[0].get("is_latched")) and bool(s1_chest.get("is_locked")),
+			"One lit stake alone does not latch or unlock the chest")
+		s1_stakes[1].on_tail_hit(foxy.global_position, false)
+		s1_stakes[2].on_tail_hit(foxy.global_position, false)
+		await frames(30)
+		var all_latched := true
+		for sk in s1_stakes:
+			all_latched = all_latched and bool(sk.get("is_latched"))
+		check(all_latched and not bool(s1_chest.get("is_locked")), "All 3 stakes lit together latch and unlock Chest_Secret01")
 
 	var wf_arena := scene.get_node_or_null("Gameplay/Cave5_PocketWaterfall/Arena_PocketWaterfall")
 	var mc_arena := scene.get_node_or_null("Gameplay/Cave6_PocketMidCliff/Arena_PocketMidCliff")
@@ -1209,15 +1239,10 @@ func _run() -> void:
 		check(foxy.global_position.distance_to(cp2_rp) < 1.5,
 			"Touching Cave 2 deep water teleports Foxy to nearest checkpoint CP_Cave2_Hub (pos=%s, cp=%s)" % [str(foxy.global_position), str(cp2_rp)])
 
-		foxy.velocity = Vector3.ZERO
-		foxy.global_position = Vector3(-170.0, 2.35, 68.5)
-		await frames(8)
-		check(foxy.global_position.z > 69.5 and foxy.global_position.x < -150.0,
-			"Isolated Cave 4 WaterHazard_Secret01 falls back to its own dry bank instead of teleporting across void (pos=%s)" % str(foxy.global_position))
 		# Từng khung hình lúc rơi nước: máu không bao giờ tụt (checkpoint có thể hồi đầy sau đó)
 		hp_w.set("hp", 60)
 		var min_hp_w := 60
-		for wpos: Vector3 in [Vector3(-181.0, 2.35, -51.9), Vector3(-11.5, 2.35, -59.5), Vector3(-170.0, 2.35, 68.5)]:
+		for wpos: Vector3 in [Vector3(-181.0, 2.35, -51.9), Vector3(-11.5, 2.35, -59.5)]:
 			foxy.velocity = Vector3.ZERO
 			foxy.global_position = wpos
 			for _f in 60:
@@ -1297,4 +1322,4 @@ func _check_water_zones() -> void:
 		else:
 			n_lava += 1
 			ok = ok and dmg == 15
-	check(ok and n_water == 5 and n_lava == 3, "5 water zones deal 0 damage and return to the nearest checkpoint; 3 lava zones deal 15 (water=%d, lava=%d)" % [n_water, n_lava])
+	check(ok and n_water == 4 and n_lava == 3, "4 water zones deal 0 damage and return to the nearest checkpoint; 3 lava zones deal 15 (water=%d, lava=%d)" % [n_water, n_lava])

@@ -237,6 +237,9 @@ func _build_cave_portals() -> void:
 		portal.set("transition_message", msg)
 		portal.set("glow_color", glow_col)
 		portal.set("arrive_distance", arrive_dist)
+		if pname == "Portal_Secret01":
+			# Hầm Thợ Rèn = khu hướng dẫn Búa ngay đầu map: lần đầu tới mép đông sân Trạm Thợ Rèn, camera lia tới cửa hang
+			portal.set("announce_distance", 23.0)
 		_add(_cave_portals, portal)
 
 

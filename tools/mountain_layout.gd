@@ -190,7 +190,8 @@ const BRIDGES := [
 ## Đấu trường chỉ đặt sát mép. Cây / đồ trang trí rải trúng chỗ đuốc thì tự bỏ.
 const TORCHES := [
 	# Trạm Thợ Rèn, dốc Chân Núi (z ≥ 92)
-	["post", 25.0, 147.2, 0], ["tripod", 8.6, 138.6, 0], ["post", -1.0, 132.8, 148], ["stake", -13.6, 131.9, 176],
+	["post", 25.0, 148.0, 0], ["tripod", 8.6, 138.6, 0], ["post", 28.0, 148.0, 0], ["stake", 24.0, 152.1, 0],
+	["stake", 30.0, 152.1, 0], ["stake", 17.0, 153.3, 0], ["post", -1.0, 132.8, 148], ["stake", -13.6, 131.9, 176],
 	["post", -17.7, 120.0, 205], ["post", -28.7, 114.5, 234], ["post", -18.9, 103.8, 262], ["post", -21.3, 94.0, 290],
 	# Cao Nguyên Thông Xanh, thềm thác, Bãi Khai Đá Đông, sân Mỏ 1
 	["stake", -7.0, 90.0, 0], ["stake", -20.4, 89.0, 0], ["stake", 9.8, 87.8, 0], ["stake", -43.4, 82.8, 0],
@@ -321,7 +322,7 @@ const SOUTH_SPURS: Array = [
 ## Đường đi phẳng ngoài trời & thềm trước cửa hang
 const PATHS := [
 	["Path_Hub_Base", 1, 5.5, [[0, 160], [0, 148], [-6, 138]], "trail"],
-	["Path_Hub_Secret01", 2, 3.6, [[22, 150], [37.5, 150]], "trail"],
+	["Path_Hub_Secret01", 2, 5.0, [[22, 150], [37.5, 150]], "paving"],
 	["Path_Lower_Plateau", 6, 5.4, [[-16, 88], [-7, 86], [-4, 86]], "trail"],
 	["Path_Lower_ToCreek", 6, 4.8, [[-18, 86], [-27, 83]], "trail"],
 	["Path_Lower_ToppleRim", 6, 4.8, [[-39, 79], [-43, 74]], "trail"],
@@ -365,6 +366,7 @@ const STAIRS := [
 	[22.0, -9.0, 27.0, -1.0, "E", 14, 15],     # Cầu Giữa -> Xưởng Đá Bàn Lề (29m -> 31m)
 	[9.5, -148.0, 14.5, -140.0, "E", 34, 35],  # Tiền Sảnh Đại Cổng -> Đấu Trường Đỉnh (69m -> 71m)
 	[56.0, -150.0, 62.0, -142.0, "E", 35, 37], # Cầu Khe Lò Rèn -> Nền Đại Lò Rèn (71m -> 75m)
+	[17.5, 147.5, 22.0, 152.5, "E", 1, 2],     # Sân Trạm Thợ Rèn -> lối Hầm Thợ Rèn (Secret01, khu hướng dẫn Búa)
 ]
 
 const CHASMS := []
