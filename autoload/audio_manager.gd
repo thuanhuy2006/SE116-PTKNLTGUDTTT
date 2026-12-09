@@ -12,16 +12,20 @@ const SFX_DIR := "res://assets/audio/SFX/"
 const BGM_DIR := "res://assets/audio/BGM/"
 const BGM_VOLUME_DB := -6.0
 const BGM_CROSSFADE_SEC := 1.2
-const BGM_FOREST_NIGHT := "WAV_Faint Moonlight Glow_Loop.wav"
+const BGM_FOREST_NIGHT := "WAV_Faint Moonlight Glow_Loop.ogg"
 const BGM_BY_SCENE: Dictionary = {
-	"res://ui/title/title_screen.tscn": "WAV_Project Time_Loop.wav",
-	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.wav",
-	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.wav",
-	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).wav",
-	"res://levels/desert/desert_region_v3.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
-	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness - 96kHz.wav",
-	"res://levels/swamp/swamp.tscn": "JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.wav",
-	"res://levels/swamp/swamp_boss.tscn": "Action 3 (Loop).wav",
+	"res://ui/title/title_screen.tscn": "WAV_Project Time_Loop.ogg",
+	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.ogg",
+	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.ogg",
+	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).ogg",
+	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",
+	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness.ogg",
+	"res://levels/swamp/swamp.tscn": "JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.ogg",
+	"res://levels/swamp/swamp_boss.tscn": "Action 3 (Loop).ogg",
+	# Núi chưa có nhạc riêng: map để ban đêm → nhạc đêm; hang dùng chung bài nên đi qua cửa hang nhạc không ngắt
+	"res://levels/mountain/mountain_region.tscn": "WAV_Faint Moonlight Glow_Loop.ogg",
+	"res://levels/mountain/mountain_caves.tscn": "WAV_Faint Moonlight Glow_Loop.ogg",
+	"res://levels/mountain/mountain_boss.tscn": "Action 3 (Loop).ogg",
 }
 const POOL_SIZE_2D := 14
 const POOL_SIZE_3D := 14
