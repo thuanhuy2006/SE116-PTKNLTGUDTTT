@@ -18,15 +18,15 @@ const TOP := 3.0             ## đỉnh thân (dưới đầu trụ)
 const SLOT_W := 0.24         ## nửa bề rộng khe thước nước
 const SLOT_Y0 := 0.95
 const SLOT_Y1 := 2.6
-const MARKS := [1.22, 1.78, 2.34]   ## vạch Thấp / Vừa / Cao
+const MARKS := SwampShapes.PILLAR_MARKS   ## vạch Thấp / Vừa / Cao
 const LEVER_X := 2.0
 const LEVER_SCALE := 1.25
 const ARM_ROOT := Vector3(0, -0.25, 0.04)
 const ARM_TIP := Vector3(0, 1.0, -0.16)
 ## góc gạt (rad, quanh x – đổ về trước)
-const PULL := 0.95
+const PULL := SwampShapes.PILLAR_PULL
 ## màu phao theo mực nước (như mắt van `WaterLever` color_level): Thấp nâu bùn · Vừa xanh lá · Cao xanh nước
-const LEVEL_COLORS := [Color(0.62, 0.42, 0.24), Color(0.42, 0.66, 0.3), Color(0.3, 0.62, 0.95)]
+const LEVEL_COLORS := SwampShapes.PILLAR_LEVEL_COLORS
 
 static var _rng := RandomNumberGenerator.new()
 ## màu đá hiện hành (nhân với độ sáng từng viên)

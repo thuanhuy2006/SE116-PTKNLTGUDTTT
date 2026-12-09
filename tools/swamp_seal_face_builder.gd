@@ -9,12 +9,12 @@ extends RefCounted
 ## Đơn vị mét. Chạy tools/build_swamp_seal_face.gd (headless được) → `OUT`.
 
 const OUT := "res://assets/models/swamp/props/seal_face.tscn"
-const W := 3.1               ## nửa bề ngang tấm đá
-const H := 4.8               ## cao tấm đá
+const W := SwampShapes.SEAL_W               ## nửa bề ngang tấm đá
+const H := SwampShapes.SEAL_H               ## cao tấm đá
 const STEP := 0.14           ## lưới chạm khắc
-const MOUTH_W := 1.25        ## nửa bề ngang miệng
-const MOUTH_Y0 := 1.05       ## chân vòm miệng
-const MOUTH_RISE := 1.05     ## vòm miệng cao thêm
+const MOUTH_W := SwampShapes.SEAL_MOUTH_W        ## nửa bề ngang miệng
+const MOUTH_Y0 := SwampShapes.SEAL_MOUTH_Y0       ## chân vòm miệng
+const MOUTH_RISE := SwampShapes.SEAL_MOUTH_RISE     ## vòm miệng cao thêm
 const MOUTH_DEPTH := 1.2     ## sâu lòng miệng (vào trong tấm đá)
 const PLATE_BACK := -1.5     ## mặt sau tấm đá (cắm vào vách)
 const EYE_Y := 2.95
@@ -25,7 +25,7 @@ const SOCK_W := 0.36
 const SOCK_H := 0.5
 const FRAME := 1.3
 const SEAL_COLOR := Color(0.55, 0.4, 0.9)
-const SEAL_GLOW := Color(0.7, 0.5, 1.0)
+const SEAL_GLOW := SwampShapes.SEAL_GLOW
 
 static var _rng := RandomNumberGenerator.new()
 

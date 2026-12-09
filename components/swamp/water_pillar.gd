@@ -70,8 +70,8 @@ func _update_float(k: float) -> void:
 		elif wy > a:
 			f = float(i - 1) + (wy - a) / maxf(b - a, 0.001)
 			break
-	var marks: Array = SwampWaterPillarBuilder.MARKS
-	var cols: Array = SwampWaterPillarBuilder.LEVEL_COLORS
+	var marks: Array = SwampShapes.PILLAR_MARKS
+	var cols: Array = SwampShapes.PILLAR_LEVEL_COLORS
 	# hồ 3 mức ↔ 3 vạch; hồ ít / nhiều mức hơn thì kéo giãn tỉ lệ
 	var t := f / maxf(float(levels.size() - 1), 1.0) * float(marks.size() - 1)
 	var i0 := clampi(int(floor(t)), 0, marks.size() - 1)

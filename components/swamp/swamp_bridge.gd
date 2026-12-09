@@ -272,7 +272,7 @@ func _box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot_y: float
 	parent.add_child(mi)
 
 
-## Gỗ mục (texture ván – tools/swamp_plank_kit.gd); chưa bake thì vỏ cây sơn tay như cũ
+## Gỗ mục (texture ván – components/swamp/swamp_plank_kit.gd); chưa bake thì vỏ cây sơn tay như cũ
 func _bark(tint: Color) -> StandardMaterial3D:
 	if ResourceLoader.exists(SwampPlankKit.DIR + "planks_wood_tile.png"):
 		return SwampPlankKit.wood_material(tint).duplicate() as StandardMaterial3D

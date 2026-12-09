@@ -58,15 +58,15 @@ func _ready() -> void:
 	for i in seals.size():
 		_placed.append(false)
 		_queued.append(false)
-	var hw := SwampSealFaceBuilder.W
-	var mw := SwampSealFaceBuilder.MOUTH_W
-	var mt := SwampSealFaceBuilder.MOUTH_Y0 + SwampSealFaceBuilder.MOUTH_RISE
+	var hw := SwampShapes.SEAL_W
+	var mw := SwampShapes.SEAL_MOUTH_W
+	var mt := SwampShapes.SEAL_MOUTH_Y0 + SwampShapes.SEAL_MOUTH_RISE
 	for sx: float in [-1.0, 1.0]:
 		_box(Vector3(hw - mw - 0.1, 3.0, 1.6), Vector3(sx * (mw + 0.1 + (hw - mw - 0.1) * 0.5), 1.5, -0.55))
-	_box(Vector3(hw * 2.0 - 0.6, SwampSealFaceBuilder.H - mt, 1.6), Vector3(0, mt + (SwampSealFaceBuilder.H - mt) * 0.5, -0.55))
+	_box(Vector3(hw * 2.0 - 0.6, SwampShapes.SEAL_H - mt, 1.6), Vector3(0, mt + (SwampShapes.SEAL_H - mt) * 0.5, -0.55))
 	_mouth_block = _box(Vector3(mw * 2.0, mt, 0.8), Vector3(0, mt * 0.5, 0.15))
 	_light = OmniLight3D.new()
-	_light.light_color = SwampSealFaceBuilder.SEAL_GLOW
+	_light.light_color = SwampShapes.SEAL_GLOW
 	_light.light_energy = 0.0
 	_light.omni_range = 5.0
 	_light.position = Vector3(0, 3.0, 1.2)
@@ -242,9 +242,9 @@ func _burst(at: Vector3) -> void:
 	m.height = 0.1
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = SwampSealFaceBuilder.SEAL_GLOW
+	mat.albedo_color = SwampShapes.SEAL_GLOW
 	mat.emission_enabled = true
-	mat.emission = SwampSealFaceBuilder.SEAL_GLOW
+	mat.emission = SwampShapes.SEAL_GLOW
 	mat.emission_energy_multiplier = 3.0
 	m.material = mat
 	ps.mesh = m
