@@ -13,7 +13,7 @@ roughness = 0.86
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hdqut"]
 resource_name = "StoneFloor"
-albedo_color = Color(0.99, 0.98, 0.95, 1)
+albedo_color = Color(1.22, 1.12, 0.92, 1)
 albedo_texture = ExtResource("3_1bdxr")
 metallic_specular = 0.28
 roughness = 0.84

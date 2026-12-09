@@ -62,7 +62,8 @@ func _solid_mat(mat_name: String, col: Color, rough: float = 0.7, metallic: floa
 
 func _init_materials() -> void:
 	var mat_base_rock := _tex_mat("BaseRock", "base_rock_albedo.png", Color(0.96, 0.95, 0.92), 0.88)
-	var mat_floor := _tex_mat("StoneFloor", "stone_floor_albedo.png", Color(0.99, 0.98, 0.95), 0.84)
+	# Ảnh đá lát ngả xanh dương: nhân màu ấm → đá xám ấm, khớp đá lát địa hình Núi (natural_ground)
+	var mat_floor := _tex_mat("StoneFloor", "stone_floor_albedo.png", Color(1.22, 1.12, 0.92), 0.84)
 	var mat_wall := _tex_mat("StoneWall", "stone_wall_albedo.png", Color(0.98, 0.96, 0.92), 0.86)
 	var mat_basalt := _tex_mat("CooledBasalt", "cooled_basalt_albedo.png", Color(0.92, 0.94, 1.0), 0.86)
 	var mat_cliff := _tex_mat("CliffRock", "cliff_rock_albedo.png", Color(0.95, 0.93, 0.89), 0.88)

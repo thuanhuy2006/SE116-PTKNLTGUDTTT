@@ -46,6 +46,8 @@ const IVY := ["flora/ivy"]
 const REEDS := ["grass/reeds"]
 const LILY := "flora/lily"
 const PEBBLES := ["rock/pebble_a", "rock/pebble_b", "rock/pebble_c"]
+## Đá dẹt (chỉ lấy hình, rải dạng non-solid → không va chạm)
+const SLABS := ["rock/slab_a", "rock/slab_b"]
 const STUMPS := ["stump/stump_small", "stump/stump_medium", "stump/stump_large"]
 const LOG := "wood/wood"
 const DEAD := ["flora/dead_oak", "flora/dead_small"]
@@ -86,6 +88,7 @@ func scatter(builder, extra_obstacles: Array = []) -> Array:
 	_scatter_slate_boulders()
 	_scatter_forest_flora()
 	_scatter_waterside_and_lake_flora()
+	_scatter_ground_edges()
 	# Lọc sau khi rải xong (không đổi chuỗi ngẫu nhiên → cảnh quan chỗ khác giữ nguyên)
 	items = items.filter(func(it: Array) -> bool: return not _in_mist_pit((it[1] as Transform3D).origin))
 	return items
@@ -496,6 +499,62 @@ func _scatter_waterside_and_lake_flora() -> void:
 		var px := cx + cos(ang) * rx * rad
 		var pz := cz + sin(ang) * rz * rad
 		items.append([J + LILY + ".tscn", _xf(Vector3(px, y_surf, pz), rng.randf_range(0.65, 1.05)), false])
+
+
+## Mép đất / đá lát / đường mòn: bụi cỏ thấp + sỏi phía cỏ, sỏi + đá dẹt lún phía đất → mép có độ nổi thay vì
+## chỉ là vạch màu. Giữa bãi đất lác đác đá dẹt. RNG riêng (rải sau cùng) → mọi thứ rải trước giữ nguyên chỗ.
+func _scatter_ground_edges() -> void:
+	var er := RandomNumberGenerator.new()
+	er.seed = 20261209
+	var saved := rng
+	rng = er
+	var step := 1.0
+	var z := -160.0
+	while z < 168.0:
+		var x := -112.0
+		while x < 108.0:
+			_ground_edge_at(x + er.randf_range(-0.4, 0.4), z + er.randf_range(-0.4, 0.4))
+			x += step
+		z += step
+	rng = saved
+
+
+func _ground_edge_at(x: float, z: float) -> void:
+	if not b.is_walkable_ground(x, z):
+		return
+	var sp: Vector3 = b.get_splat_weights(x, z)
+	if sp.z > 0.25:
+		return
+	var e := maxf(sp.x, sp.y)
+	var dx := absf(_ground_cover(x + 1.0, z) - _ground_cover(x - 1.0, z))
+	var dz := absf(_ground_cover(x, z + 1.0) - _ground_cover(x, z - 1.0))
+	var is_edge := maxf(dx, dz) > 0.5 or (e > 0.15 and e < 0.75)
+	var inner := not is_edge and sp.x > 0.7 and sp.y < 0.2
+	if not is_edge and not inner:
+		return
+	if rng.randf() > (0.17 if is_edge else 0.012):
+		return
+	if _is_near_cave_portal(x, z, 5.0) or _is_near_bridge_or_stair(x, z, 1.5) or b.is_near_water(x, z, 2.0):
+		return
+	var y: float = b.terrain_height_at(x, z)
+	if y <= L.VOID_Y + 0.5 or y > 40.0 or not _is_flat_enough(x, z, 0.45):
+		return
+	var p := Vector3(x, y, z)
+	if inner or (e >= 0.45 and rng.randf() < 0.4):
+		# Đá dẹt lún nửa chừng vào đất
+		var sc := rng.randf_range(0.45, 0.8) if not inner else rng.randf_range(0.6, 1.0)
+		items.append([J + String(SLABS[rng.randi() % SLABS.size()]) + ".tscn", _xf(p + Vector3(0.0, -0.16 * sc, 0.0), sc), false])
+	elif e >= 0.45:
+		_roll_cluster(p, PEBBLES, Vector2i(1, 3), Vector2(0.6, 1.0))
+	elif rng.randf() < 0.65:
+		_roll_cluster(p, GRASS_SHORT, Vector2i(1, 3), Vector2(0.8, 1.2))
+	else:
+		_roll_cluster(p, PEBBLES, Vector2i(1, 2), Vector2(0.6, 0.95))
+
+
+func _ground_cover(x: float, z: float) -> float:
+	var sp: Vector3 = b.get_splat_weights(x, z)
+	return maxf(sp.x, sp.y)
 
 
 func _roll_cluster(pos: Vector3, list: Array, cluster: Vector2i, sc: Vector2) -> void:

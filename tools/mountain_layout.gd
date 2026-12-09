@@ -43,6 +43,23 @@ const SEAL2_CENTER := Vector2(62.5, -96.0)
 ## Ấn 3: chuông xích chụp cọc A, Tiền Sảnh Đỉnh. Dời từ (5, −149) về (4, −148,5): cột phải giá chuông cũ
 ## (x 7, z −151,5) cắm vào vách đá.
 const SEAL3_CENTER := Vector2(4.0, -148.5)
+## Bãi đất tự nhiên (12/2026): bãi giữa thiên nhiên tô đất nện lẫn sỏi, mép loang không đều – không lát đá.
+## [cx, cz, rx, rz, seed, tên]. Sân có công trình (trạm thợ rèn, đấu trường đỉnh, Đại Lò Rèn, thềm cửa hang
+## Pha Lê / Mỏ Dung Nham) và Cánh Đồng Thiên Thạch vẫn lát đá (`_mark_splat_blob`).
+const NATURAL_CLEARINGS := [
+	[22.0, 82.0, 10.0, 8.0, 207, "Bãi Khai Đá Đông"],
+	[24.0, 60.0, 8.0, 6.0, 206, "Sân Cửa Hang 1"],
+	[-18.0, -2.0, 11.0, 8.0, 301, "Cao Nguyên Giữa Núi"],
+	[40.0, -5.0, 11.0, 8.0, 304, "Xưởng Đá"],
+	[-14.0, -44.0, 7.0, 5.0, 309, "Thềm Cửa Hang Pha Lê"],
+]
+## Mảng đá lát vỡ quanh cơ quan / checkpoint trong bãi đất tự nhiên: [x, z, bán kính, seed] – đá lát báo
+## "chỗ này có cơ quan". Cụm 3 cọc Ấn 1: tâm cụm = gốc Cổ thụ + (0,25; 3,8).
+const STONE_PADS := [
+	[SEAL1_TREE.x + 0.25, SEAL1_TREE.y + 3.8, 4.2, 811],
+	[13.0, 87.0, 2.6, 812],     # Checkpoint_LowerQuarry
+	[-18.0, 0.0, 2.8, 813],     # Checkpoint_MidMountain
+]
 ## Đồ trang trí xưởng rèn cổ đổ nát quanh sân Ấn 3: [kind, x, z, yaw_deg, scale] (`MountainForgeRuinProp`).
 ## Vật cao (cờ, cột xích, giá vũ khí, lò than) ở dải chân vách Bắc (z ≤ −152,5; nền 69 m chỉ rộng x −4..4,5 ở
 ## z −152,5 và x −2..4 ở z −153 – gốc vật đặt đúng trên nền, lưng lấn vào vách), vật thấp quanh sân.

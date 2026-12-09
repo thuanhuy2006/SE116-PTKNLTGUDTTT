@@ -216,16 +216,16 @@ func _build_fine(save_to_disk: bool = true) -> void:
 
 	# Đá lát điểm nhấn & bazan tại các bãi ngoài trời v6 (260x368m)
 	_mark_splat_blob(0, 152, 13, 11, 101, true, false)        # Trạm thợ rèn Chân Núi
-	_mark_splat_blob(22, 82, 10, 8, 207, true, false)         # Bãi Khai Đá Đông
-	_mark_splat_blob(24, 60, 8, 6, 206, true, false)          # Sân Cửa Hang 1
-	_mark_splat_blob(-18, -2, 11, 8, 301, true, false)        # Cao Nguyên Giữa Núi
-	_mark_splat_blob(40, -5, 11, 8, 304, true, false)         # Bệ Cọc Búa Xưởng Đá
-	_mark_splat_blob(-14, -44, 7, 5, 309, true, false)        # Thềm Cửa Hang Pha Lê
 	_mark_splat_blob(53, -96, 8, 6, 501, true, false)         # Thềm Ra Hang Pha Lê
 	_mark_splat_blob(12, -112, 13, 10, 502, true, true)       # Cánh Đồng Thiên Thạch
 	_mark_splat_blob(-30, -120, 8, 5, 505, true, true)        # Thềm Cửa Mỏ Dung Nham
 	_mark_splat_blob(26, -146, 14, 12, 602, true, false)      # Đấu trường Đỉnh Lò Rèn
 	_mark_splat_blob(70, -154, 18, 16, 604, true, true)       # Nền Đại Lò Rèn Đỉnh Núi
+	# Bãi giữa thiên nhiên: đất nện, chỉ lát đá quanh cơ quan
+	for c in L.NATURAL_CLEARINGS:
+		_mark_splat_clearing(c[0], c[1], c[2], c[3], c[4])
+	for p in L.STONE_PADS:
+		_mark_splat_pad(p[0], p[1], p[2], p[3])
 	_paint_ne_volcanic_zone()
 
 	# 4. Sông Núi Xanh, Sông Dung Nham & Khe Núi Tự Nhiên (0 hố K_VOID)
@@ -1817,15 +1817,58 @@ func _log_terrain_area_ratios() -> void:
 		])
 
 
+## Splat lưu vào địa hình. Đất (s.r) và đá lát (s.g) được làm mềm (box blur 2 lượt, 1,5 m / 2,5 m) để shader
+## có dải chuyển tiếp: mép đá lát → vành đất nện → cỏ. Chỉ làm mềm phần lưu ra – _fdirt / _fpaving (rải đồ trang
+## trí, get_splat_weights) giữ nguyên. Ô bậc đất mòn (s.r > 0,5, s.g 0,18..0,68 – shader đọc thành bậc thang)
+## giữ nguyên số; ô khác sau khi làm mềm mà rơi vào khoảng mã đó thì hạ s.r xuống 0,49 (shader vẫn tô đất nhờ vành
+## quanh đá lát).
 func _build_splat_bytes() -> PackedByteArray:
 	var n := _fw * _fd
+	var worn := PackedByteArray()
+	worn.resize(n)
+	for k in n:
+		worn[k] = 1 if _fdirt[k] > 0.5 and _fpaving[k] > 0.18 and _fpaving[k] < 0.68 else 0
+	var dirt := _box_blur(_fdirt, 1)
+	var pav := _box_blur(_fpaving, 2)
 	var out := PackedByteArray()
 	out.resize(n * 3)
 	for k in n:
-		out[k * 3 + 0] = clampi(roundi(clampf(_fdirt[k], 0.0, 1.0) * 255.0), 0, 255)
-		out[k * 3 + 1] = clampi(roundi(clampf(_fpaving[k], 0.0, 1.0) * 255.0), 0, 255)
+		var r := _fdirt[k]
+		var g := _fpaving[k]
+		if worn[k] == 0:
+			r = maxf(r, dirt[k])
+			g = pav[k]
+			if r > 0.5 and g > 0.18 and g < 0.68:
+				r = 0.49
+		out[k * 3 + 0] = clampi(roundi(clampf(r, 0.0, 1.0) * 255.0), 0, 255)
+		out[k * 3 + 1] = clampi(roundi(clampf(g, 0.0, 1.0) * 255.0), 0, 255)
 		out[k * 3 + 2] = clampi(roundi(clampf(_fbasalt[k], 0.0, 1.0) * 255.0), 0, 255)
 	return out
+
+
+## Box blur 2 lượt (gần Gauss) bán kính `rad` ô trên lưới mịn.
+func _box_blur(src: PackedFloat32Array, rad: int) -> PackedFloat32Array:
+	var v := src
+	var span := float(2 * rad + 1)
+	for _pass in 2:
+		for axis in 2:
+			var o := PackedFloat32Array()
+			o.resize(v.size())
+			var n := _fw if axis == 0 else _fd
+			var m := _fd if axis == 0 else _fw
+			var st := 1 if axis == 0 else _fw
+			for b in m:
+				var base := b * _fw if axis == 0 else b
+				var acc := 0.0
+				for a in range(-rad, n):
+					if a + rad < n:
+						acc += v[base + (a + rad) * st]
+					if a - rad - 1 >= 0:
+						acc -= v[base + (a - rad - 1) * st]
+					if a >= 0:
+						o[base + a * st] = acc / span
+			v = o
+	return v
 
 
 func _fx(i: int) -> float:
@@ -1916,6 +1959,46 @@ func _mark_splat_blob(cx: float, cz: float, rx: float, rz: float, seed_val: int,
 					_fpaving[k] = 1.0
 				if is_basalt:
 					_fbasalt[k] = maxf(_fbasalt[k], 0.58)
+
+
+## Bãi đất tự nhiên: độ phủ đất (s.r) giảm dần ra mép, mép lượn theo nhiễu (không phải hình bầu dục đều).
+func _mark_splat_clearing(cx: float, cz: float, rx: float, rz: float, seed_val: int) -> void:
+	var ns := FastNoiseLite.new()
+	ns.seed = seed_val
+	ns.frequency = 0.09
+	var i0 := maxi(0, floori((cx - rx * 1.6 - L.OX) / L.FS))
+	var i1 := mini(_fw - 1, ceili((cx + rx * 1.6 - L.OX) / L.FS))
+	var j0 := maxi(0, floori((cz - rz * 1.6 - L.OZ) / L.FS))
+	var j1 := mini(_fd - 1, ceili((cz + rz * 1.6 - L.OZ) / L.FS))
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID:
+				continue
+			var x := _fx(i)
+			var z := _fz(j)
+			var q := Vector2((x - cx) / rx, (z - cz) / rz).length() + ns.get_noise_2d(x, z) * 0.55
+			if q >= 1.1:
+				continue
+			var cover := clampf((1.1 - q) * 2.2, 0.0, 1.0) * (0.78 + 0.4 * ns.get_noise_2d(x * 1.7 + 40.0, z * 1.7))
+			_fdirt[k] = maxf(_fdirt[k], clampf(cover, 0.0, 1.0))
+
+
+## Mảng đá lát nhỏ mép lượn (quanh cơ quan trong bãi đất tự nhiên).
+func _mark_splat_pad(cx: float, cz: float, radius: float, seed_val: int) -> void:
+	var ns := FastNoiseLite.new()
+	ns.seed = seed_val
+	ns.frequency = 0.18
+	var reach := radius + 1.8
+	for j in range(maxi(0, floori((cz - reach - L.OZ) / L.FS)), mini(_fd - 1, ceili((cz + reach - L.OZ) / L.FS)) + 1):
+		for i in range(maxi(0, floori((cx - reach - L.OX) / L.FS)), mini(_fw - 1, ceili((cx + reach - L.OX) / L.FS)) + 1):
+			var k := j * _fw + i
+			if _fk[k] == K_VOID:
+				continue
+			var x := _fx(i)
+			var z := _fz(j)
+			if Vector2(x - cx, z - cz).length() < radius + ns.get_noise_2d(x, z) * 1.6:
+				_fpaving[k] = 1.0
 
 
 func _paint_ne_volcanic_zone() -> void:
@@ -2192,12 +2275,13 @@ func _build_stairs() -> void:
 
 	var mat_cap := StandardMaterial3D.new()
 	mat_cap.albedo_texture = load("res://assets/textures/mountain/stone_floor_albedo.png")
-	mat_cap.albedo_color = Color(0.98, 0.97, 0.94)
+	# Ảnh đá lát ngả xanh dương: nhân màu ấm để ra đá xám ấm, khớp đá lát của địa hình (natural_ground)
+	mat_cap.albedo_color = Color(1.22, 1.12, 0.92)
 	mat_cap.roughness = 0.84
 
 	var mat_body := StandardMaterial3D.new()
 	mat_body.albedo_texture = load("res://assets/textures/mountain/stone_wall_albedo.png")
-	mat_body.albedo_color = Color(0.96, 0.94, 0.90)
+	mat_body.albedo_color = Color(1.16, 1.08, 0.92)
 	mat_body.roughness = 0.86
 
 	var n_st := 0
