@@ -3,7 +3,7 @@ extends Resource
 ## Bể quái Chế độ Vô Tận (TICKET-03): danh sách loại quái EndlessWaveDirector được phép gọi ra.
 ## Mỗi phần tử: {id, script, tier, region, weight, gold}
 ## - tier: 0 quái nhỏ, 1 quái trung / nặng, 2 Tinh Anh (X-4 bắt buộc ≥ 1 con).
-## - region: "forest" / "desert" – tông Giai đoạn ưu tiên quái cùng vùng.
+## - region: "forest" / "desert" / "swamp" / "mountain" – tông Giai đoạn (xoay vòng 4 vùng) ưu tiên quái cùng vùng.
 ## - gold: Vàng rơi khi hạ (quái nhỏ 1 → 2 từ GĐ 3; trung 3; Tinh Anh 7) – xem EndlessRules.enemy_gold().
 ## Thêm quái Đầm lầy / Núi đá sau này: thêm 1 phần tử vào `entries` của data/endless/enemy_pool.tres.
 ## `summons`: quái do quái khác gọi ra (ấu trùng, hồn bão…) – chỉ để tính Vàng, không tự gọi ra đợt.

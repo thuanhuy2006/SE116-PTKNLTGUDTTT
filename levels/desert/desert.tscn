@@ -128,6 +128,10 @@
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="127_73bl5"]
 [ext_resource type="Script" uid="uid://dwmtjdddnvmmm" path="res://entities/enemies/desert/desert_sun_jelly.gd" id="inv_desert_sun_jelly"]
 [ext_resource type="Script" uid="uid://bs7b6shnt4j5i" path="res://entities/enemies/desert/desert_glass_hopper.gd" id="inv_desert_glass_hopper"]
+[ext_resource type="Script" uid="uid://duwcu0243ucdc" path="res://entities/enemies/desert/desert_mirror_mite.gd" id="inv_desert_mirror_mite"]
+[ext_resource type="Script" uid="uid://bwaodvcpimt7o" path="res://entities/enemies/desert/desert_dune_maw.gd" id="inv_desert_dune_maw"]
+[ext_resource type="Script" uid="uid://dfxtjwt77y64b" path="res://entities/enemies/desert/desert_twin_linker.gd" id="inv_desert_twin_linker"]
+[ext_resource type="Script" uid="uid://b5b0qh283oot3" path="res://entities/enemies/desert/desert_beacon_eye.gd" id="inv_desert_beacon_eye"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rmarg"]
 sky_top_color = Color(0.28, 0.58, 0.9, 1)
@@ -13808,41 +13812,15 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sand_lizard/sand_lizard.glb"
 model_scale = 1.2
 
-[node name="DesertSandViper_2" type="CharacterBody3D" parent="Gameplay/Arenas/BasinFireRitual/Wave2" unique_id=18113620]
+[node name="TwinLinker2" type="CharacterBody3D" parent="Gameplay/Arenas/BasinFireRitual/Wave2" unique_id=18113620]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.05, -2.8)
-script = ExtResource("42_hlywo")
-display_name = "Rắn cát"
-max_hp = 30.0
-damage = 10
-move_speed = 3.8
-turn_speed = 7.0
-detect_radius = 7.5
-attack_range = 4.2
-windup_time = 0.6
-recover_time = 0.4
-patrol_radius = 2.0
-knockback_strength = 5.0
+script = ExtResource("inv_desert_twin_linker")
 start_active = false
-model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
-model_scale = 1.1
 
-[node name="DesertSandViper_3" type="CharacterBody3D" parent="Gameplay/Arenas/BasinFireRitual/Wave2" unique_id=335193451]
+[node name="TwinLinker3" type="CharacterBody3D" parent="Gameplay/Arenas/BasinFireRitual/Wave2" unique_id=335193451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.05, -2.8)
-script = ExtResource("42_hlywo")
-display_name = "Rắn cát"
-max_hp = 30.0
-damage = 10
-move_speed = 3.8
-turn_speed = 7.0
-detect_radius = 7.5
-attack_range = 4.2
-windup_time = 0.6
-recover_time = 0.4
-patrol_radius = 2.0
-knockback_strength = 5.0
+script = ExtResource("inv_desert_twin_linker")
 start_active = false
-model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
-model_scale = 1.1
 
 [node name="DesertAshAdder_4" type="CharacterBody3D" parent="Gameplay/Arenas/BasinFireRitual/Wave2" unique_id=1963963685]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.8, 0.05, 2.5)
@@ -14061,41 +14039,15 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/scorpion/scorpion.glb"
 model_scale = 1.15
 
-[node name="DesertSandViper_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=896233808]
+[node name="TwinLinker2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=896233808]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.8, 0.05, 2)
-script = ExtResource("42_hlywo")
-display_name = "Rắn cát"
-max_hp = 30.0
-damage = 10
-move_speed = 3.8
-turn_speed = 7.0
-detect_radius = 7.5
-attack_range = 4.2
-windup_time = 0.6
-recover_time = 0.4
-patrol_radius = 2.0
-knockback_strength = 5.0
+script = ExtResource("inv_desert_twin_linker")
 start_active = false
-model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
-model_scale = 1.1
 
-[node name="DesertSandViper_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=459102]
+[node name="TwinLinker3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=459102]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.8, 0.05, 2)
-script = ExtResource("42_hlywo")
-display_name = "Rắn cát"
-max_hp = 30.0
-damage = 10
-move_speed = 3.8
-turn_speed = 7.0
-detect_radius = 7.5
-attack_range = 4.2
-windup_time = 0.6
-recover_time = 0.4
-patrol_radius = 2.0
-knockback_strength = 5.0
+script = ExtResource("inv_desert_twin_linker")
 start_active = false
-model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
-model_scale = 1.1
 
 [node name="GlassHopper4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=253189893]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 3)
@@ -14144,23 +14096,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sand_snake/ash_adder.glb"
 model_scale = 1.1
 
-[node name="DesertAshAdder_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2" unique_id=626910213]
+[node name="BeaconEye2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2" unique_id=626910213]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.8, 0.05, 2.2)
-script = ExtResource("40_p6tlm")
-display_name = "Rắn tro"
-max_hp = 30.0
-move_speed = 3.3
-turn_speed = 7.0
-detect_radius = 10.0
-leash_radius = 14.0
-attack_range = 8.0
-windup_time = 0.7
-recover_time = 1.4
-patrol_radius = 2.0
-knockback_strength = 5.0
+script = ExtResource("inv_desert_beacon_eye")
 start_active = false
-model_path = "res://assets/models/enemies/desert/sand_snake/ash_adder.glb"
-model_scale = 1.1
 
 [node name="DesertVulture_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2" unique_id=2005997535]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 1.5)
@@ -14300,25 +14239,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/vulture/vulture.glb"
 model_offset = Vector3(0, -0.55, 0)
 
-[node name="DesertScorpion_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1" unique_id=2106983254]
+[node name="MirrorMite4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1" unique_id=2106983254]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
-script = ExtResource("39_n7vxa")
-display_name = "Bọ cạp"
-size_class = 1
-max_hp = 70.0
-damage = 10
-move_speed = 3.2
-turn_speed = 4.0
-detect_radius = 8.0
-attack_range = 2.0
-windup_time = 0.6
-recover_time = 1.0
-patrol_radius = 0.0
-interruptible = false
-knockback_strength = 3.5
+script = ExtResource("inv_desert_mirror_mite")
 start_active = false
-model_path = "res://assets/models/enemies/desert/scorpion/scorpion.glb"
-model_scale = 1.15
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard" unique_id=77725499]
 
@@ -14504,25 +14428,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/scorpion/scorpion.glb"
 model_scale = 1.15
 
-[node name="DesertScorpion_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1" unique_id=1098846571]
+[node name="DuneMaw4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1" unique_id=1098846571]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.8, 0.05, 2.5)
-script = ExtResource("39_n7vxa")
-display_name = "Bọ cạp"
-size_class = 1
-max_hp = 70.0
-damage = 10
-move_speed = 3.2
-turn_speed = 4.0
-detect_radius = 8.0
-attack_range = 2.0
-windup_time = 0.6
-recover_time = 1.0
-patrol_radius = 0.0
-interruptible = false
-knockback_strength = 3.5
+script = ExtResource("inv_desert_dune_maw")
 start_active = false
-model_path = "res://assets/models/enemies/desert/scorpion/scorpion.glb"
-model_scale = 1.15
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau" unique_id=820113284]
 
@@ -14698,25 +14607,10 @@ model_scale = 0.9
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena08_BoSongNam" unique_id=486371996]
 
-[node name="DesertScorpion_0" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2" unique_id=1517675912]
+[node name="MirrorMite0" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2" unique_id=1517675912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -1.5)
-script = ExtResource("39_n7vxa")
-display_name = "Bọ cạp"
-size_class = 1
-max_hp = 70.0
-damage = 10
-move_speed = 3.2
-turn_speed = 4.0
-detect_radius = 8.0
-attack_range = 2.0
-windup_time = 0.6
-recover_time = 1.0
-patrol_radius = 0.0
-interruptible = false
-knockback_strength = 3.5
+script = ExtResource("inv_desert_mirror_mite")
 start_active = false
-model_path = "res://assets/models/enemies/desert/scorpion/scorpion.glb"
-model_scale = 1.15
 
 [node name="DesertSandLizard_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2" unique_id=1980854280]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.2, 0.05, 2.2)
@@ -14915,25 +14809,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sand_snake/ash_adder.glb"
 model_scale = 1.1
 
-[node name="DesertScorpion_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2" unique_id=749492703]
+[node name="DuneMaw2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2" unique_id=749492703]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 2.5)
-script = ExtResource("39_n7vxa")
-display_name = "Bọ cạp"
-size_class = 1
-max_hp = 70.0
-damage = 10
-move_speed = 3.2
-turn_speed = 4.0
-detect_radius = 8.0
-attack_range = 2.0
-windup_time = 0.6
-recover_time = 1.0
-patrol_radius = 0.0
-interruptible = false
-knockback_strength = 3.5
+script = ExtResource("inv_desert_dune_maw")
 start_active = false
-model_path = "res://assets/models/enemies/desert/scorpion/scorpion.glb"
-model_scale = 1.15
 
 [node name="DesertSandLizard_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2" unique_id=386570378]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 4)
@@ -15038,25 +14917,10 @@ start_active = false
 model_path = "res://assets/models/enemies/desert/sand_lizard/sand_lizard.glb"
 model_scale = 1.2
 
-[node name="DesertSandLizard_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=361940983]
+[node name="BeaconEye2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=361940983]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.5, 0.05, 2.8)
-script = ExtResource("41_8raxc")
-display_name = "Thằn lằn phun cát"
-size_class = 1
-max_hp = 50.0
-damage = 10
-move_speed = 3.4
-turn_speed = 8.0
-detect_radius = 11.0
-leash_radius = 14.0
-attack_range = 9.0
-windup_time = 0.7
-recover_time = 1.3
-patrol_radius = 2.0
-knockback_strength = 4.5
+script = ExtResource("inv_desert_beacon_eye")
 start_active = false
-model_path = "res://assets/models/enemies/desert/sand_lizard/sand_lizard.glb"
-model_scale = 1.2
 
 [node name="DesertScarab_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=797610323]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.05, -2)

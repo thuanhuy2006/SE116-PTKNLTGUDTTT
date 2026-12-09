@@ -5,8 +5,15 @@ extends ForestEnemy
 ## Bọc Bùn (kẻ xâm lấn, 12/2026 – chưa có trong GDD) – Vừa · Tách đôi. Khối nhầy ba mắt nhảy lóc cóc tới rồi
 ## lao táp (vệt đỏ như Thỏ). Bị hạ thì VỠ thành `split_count` Bọc Bùn con (nhỏ, nhanh, ít máu, không rơi nguyên
 ## liệu, không tách nữa) văng ra hai bên – đừng đứng sát lúc kết liễu, và giữ sức cho lũ con.
+## KHẮC KIẾM + QUẠT (map Đầm lầy → cần Súng): thân nhầy dính – gió Quạt không đẩy được (`knockback_immune`); mỗi
+## đòn cận chiến làm bùn TÉ lên Foxy đứng sát (chậm `splash_slow` trong `splash_time` giây); hạ bằng cận chiến thì
+## tách đôi, còn bị ĐẠN SÚNG hạ thì nổ gọn – không tách.
 
 @export var lunge_speed := 6.5
+@export_group("Khắc chế")
+@export var splash_slow := 0.6
+@export var splash_time := 1.2
+@export_group("")
 @export var lunge_time := 0.34
 @export var split_count := 2
 ## 0 = con lớn (chết thì tách), 1 = con nhỏ sinh ra từ cú tách
@@ -31,6 +38,25 @@ func _init() -> void:
 	recover_time = 1.1
 	patrol_radius = 2.5
 	knockback_strength = 4.5
+	knockback_immune = true
+
+
+## Cận chiến: bùn té lên Foxy đứng sát → chậm (hồi chung với phản đòn – 1 lần mỗi chuỗi chém)
+func damage_multiplier(_hit_dir: Vector3) -> float:
+	if melee_weapon() and _thorn_cd <= 0.0 and _player_near(2.4):
+		_thorn_cd = 0.9
+		_burst(Color(0.3, 0.42, 0.22), 10)
+		if _player.has_method("apply_player_slow"):
+			_player.call("apply_player_slow", splash_slow, splash_time)
+	return 1.0
+
+
+func _player_near(r: float) -> bool:
+	_player = _find_player() if is_inside_tree() else null
+	if _player == null:
+		return false
+	var d := _player.global_position - global_position
+	return absf(d.y) < 2.0 and Vector2(d.x, d.z).length() <= r + maxf(total_scale() - 1.0, 0.0) * body_radius()
 
 
 func body_radius() -> float:
@@ -91,7 +117,10 @@ func _attack_update(_delta: float) -> Vector3:
 
 func _die(hit_dir: Vector3) -> void:
 	if generation == 0 and split_count > 0 and is_inside_tree():
-		_split(hit_dir)
+		if player_weapon() == W_GUN:
+			_burst(Color(0.72, 0.89, 0.42), 16)        # đạn bắn nổ gọn – không tách
+		else:
+			_split(hit_dir)
 	super(hit_dir)
 
 

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_7cbrv"]
+
+[resource]
+script = ExtResource("1_7cbrv")
+display_name = "Kỳ Nhông Than"
+max_hp = 70.0
+damage = 10
+move_speed = 3.6
+windup_time = 1.22
+recover_time = 2.25
+detect_radius = 11.0
+size_scale = 1.3

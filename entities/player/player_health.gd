@@ -71,6 +71,14 @@ func damage(amount: int, from_pos: Vector3) -> void:
 		died.emit()
 
 
+## Hút máu từ từ (Đỉa bám người): trừ thẳng, không bất tử / không đẩy lùi, không bao giờ hút chết (còn 1 máu thì thôi).
+func drain(amount: int) -> void:
+	if hp <= 1 or immune or amount <= 0:
+		return
+	hp = maxi(hp - amount, 1)
+	changed.emit(hp, max_hp)
+
+
 ## EndlessCombatModifier của Foxy3D (null với Foxy sprite / Cốt truyện).
 func _combat_modifier() -> Node:
 	if _body == null or not ("combat_modifier" in _body):
