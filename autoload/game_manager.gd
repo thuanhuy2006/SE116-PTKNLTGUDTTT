@@ -3,13 +3,20 @@ extends Node
 ## Luồng game (GDD 8.1, 9.6 – GameManager):
 ##   Menu chính → Bản đồ thế giới (chọn màn) → Gameplay; hoàn thành màn → Bản đồ thế giới.
 ## - Danh sách 10 màn (GDD 6.2), tiến trình mở khóa / đã hoàn thành (lưu qua SaveManager).
-## - HUD và menu tạm dừng KHÔNG nằm ở đây (HUD trong game dùng bản ui/hud/ của nhánh dev).
+## - HUD KHÔNG nằm ở đây (HUD trong game dùng bản ui/hud/ của nhánh dev).
+## - Cài đặt trong lúc chơi: Esc trong màn chơi (Level) mở đúng lớp phủ Cài đặt của menu chính
+##   (ui/options/options_screen.tscn) và dừng game tới khi đóng (xem `_open_ingame_options`); cả Đấu trường Vô tận.
 
 signal progress_changed
 
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const LEVEL_SELECT_SCENE := "res://ui/level_select/level_select.tscn"
 const INVENTORY_SCENE := "res://ui/inventory/inventory_ui.tscn"
+const OPTIONS_SCENE := "res://ui/options/options_screen.tscn"
+## Lớp vẽ của Cài đặt trong lúc chơi: trên HUD / túi đồ (20) / bảng kỹ năng (70), dưới màn tối ScreenFade (90).
+const OPTIONS_LAYER := 80
+## Đấu trường Vô tận không phải Level nhưng cũng mở được Cài đặt bằng Esc (= EndlessRunManager.ARENA_SCENE).
+const ENDLESS_ARENA_SCENE := "res://levels/endless/endless_arena.tscn"
 
 ## Thời gian chờ sau khi về đích rồi mới quay lại Bản đồ thế giới (đọc thông báo hoàn thành).
 const RETURN_DELAY := 3.0
@@ -34,6 +41,8 @@ var current_level := -1
 
 var _last_scene: Node
 var _returning := false
+## Chế độ chuột trước khi mở Cài đặt trong lúc chơi (trận Rồng khóa chuột giữa màn hình) – trả lại khi đóng.
+var _options_mouse_mode := Input.MOUSE_MODE_VISIBLE
 
 
 func _ready() -> void:
@@ -212,9 +221,78 @@ func _ensure_inventory_layer(scene: Node) -> void:
 	scene.add_child(layer)
 
 
+# --- Cài đặt trong lúc chơi (Esc) ---------------------------------------------
+
+## Lớp phủ Cài đặt của màn chơi (tạo lần đầu cần dùng). Cùng scene với Cài đặt ở menu chính.
+func _ingame_options(scene: Node) -> OptionsScreen:
+	var existing := scene.get_node_or_null("OptionsLayer/OptionsScreen") as OptionsScreen
+	if existing != null:
+		return existing
+	var packed := load(OPTIONS_SCENE) as PackedScene
+	if packed == null:
+		return null
+	var layer := CanvasLayer.new()
+	layer.name = "OptionsLayer"
+	layer.layer = OPTIONS_LAYER
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	var options := packed.instantiate() as OptionsScreen
+	options.name = "OptionsScreen"
+	options.visible = false
+	layer.add_child(options)
+	scene.add_child(layer)
+	options.closed.connect(_on_ingame_options_closed)
+	return options
+
+
+## Cài đặt trong lúc chơi đang mở?
+func is_ingame_options_open() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return false
+	var options := scene.get_node_or_null("OptionsLayer/OptionsScreen") as Control
+	return options != null and options.visible
+
+
+## Esc trong màn chơi → mở Cài đặt, dừng game. Không mở khi game đang dừng vì thứ khác (khung thoại, cắt cảnh,
+## chiêu cuối, túi đồ…), đang chuyển màn hoặc Foxy đã gục (màn đang tối dần về Menu) – trả về false để Esc giữ
+## nguyên tác dụng cũ (vd giữ Esc bỏ qua lời thoại).
+func _open_ingame_options(scene: Node) -> bool:
+	if get_tree().paused or RegionTravel.busy or is_ingame_options_open() or _player_down():
+		return false
+	var options := _ingame_options(scene)
+	if options == null:
+		return false
+	_options_mouse_mode = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = true
+	options.open()
+	return true
+
+
+func _player_down() -> bool:
+	var player := get_tree().get_first_node_in_group("player")
+	var health := player.get_node_or_null("Health") if player else null
+	return health != null and int(health.get("hp")) <= 0
+
+
+func _on_ingame_options_closed() -> void:
+	get_tree().paused = false
+	Input.mouse_mode = _options_mouse_mode
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var scene := get_tree().current_scene
-	if not (scene is Level):
+	if scene == null:
+		return
+	var is_level := scene is Level
+	if not is_level and scene.scene_file_path != ENDLESS_ARENA_SCENE:
+		return
+	# Esc khi Cài đặt đang mở do lớp phủ tự xử lý (đóng) – tới đây chỉ còn Esc lúc đang chơi
+	if event.is_action_pressed("ui_cancel") and not event.is_echo():
+		if _open_ingame_options(scene):
+			get_viewport().set_input_as_handled()
+		return
+	if not is_level or is_ingame_options_open():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode

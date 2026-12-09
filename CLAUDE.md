@@ -2,6 +2,8 @@
 
 Hướng dẫn cho Claude (và thành viên mới) khi làm việc trong project này. Trả lời và viết comment bằng tiếng Việt, giữ tên biến / hàm / node bằng tiếng Anh.
 
+**Đợt tối ưu hiệu năng (ưu tiên bản web trên điện thoại, 12/2026) theo dõi trong [`PROCESS.md`](PROCESS.md)** – kế hoạch 3 giai đoạn, số đo gốc, quyết định, câu hỏi mở, nhật ký. Làm việc tối ưu / làm tiếp đợt này: đọc file đó trước, làm xong việc nào thì cập nhật trạng thái + nhật ký trong đó. Công cụ đo: `tools/perf/`.
+
 Tài liệu thiết kế gốc: **GDD v2 (24/10/2026)** – `GDD_Foxy_Adventure.docx`. Khi CLAUDE.md và GDD khác nhau về *thiết kế*, theo GDD; khi khác nhau về *code hiện có*, CLAUDE.md mô tả đúng hiện trạng.
 
 ## Tổng quan
@@ -467,6 +469,7 @@ Quy ước: scene và script riêng của nó nằm cùng thư mục trong `enti
 **Hiện có trong project.godot** (chưa chuyển sang GDD): `right/left/up/down` (WASD + mũi tên), `jump` (Space, K), `attack` (J), `attack2` (I), `dash` (L), `echo` (Q, O – di sản), `echo_cancel` (R – di sản), `ultimate` (Q – **trùng phím với `echo`**), `time_switch` (U), `interact` (E). Foxy3D đổi vũ khí bằng phím 1 / 4 (không qua action).
 - Khi chuyển sang bộ phím GDD: bỏ `echo`, `echo_cancel`; thêm action chuột và `skill`, `weapon_1..5`; sửa qua `tools/init_input_map.gd` (sửa `ACTIONS` rồi chạy) để script và project.godot đồng bộ.
 - Đọc input qua tên action; di chuyển dùng `Input.get_vector("left", "right", "up", "down")`.
+- **Esc (`ui_cancel`) trong lúc chơi** (12/2026): mở đúng lớp phủ Cài đặt của menu chính (`ui/options/options_screen.tscn`, gắn vào màn qua `OptionsLayer`, CanvasLayer 80) và dừng game; Esc / "Xong" đóng, game chạy tiếp, trả lại chế độ chuột (trận Rồng khóa chuột). Code ở `GameManager._open_ingame_options` – chạy ở mọi `Level` + Đấu trường Vô tận; KHÔNG mở khi game đang dừng vì thứ khác (khung thoại – giữ Esc vẫn bỏ qua lời thoại, cắt cảnh, chiêu cuối, túi đồ / bảng kỹ năng tự xử lý Esc), đang chuyển màn (`RegionTravel.busy`) hoặc Foxy đã gục; Tab / B không mở túi đồ khi Cài đặt đang mở. Test: `tests/ingame_options_autotest.gd`.
 
 ## Code di sản (Echo và bản 2.5D)
 
