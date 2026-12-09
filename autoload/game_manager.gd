@@ -16,10 +16,13 @@ const RETURN_DELAY := 3.0
 
 ## Các map hiện có (mỗi map hiện một ô trên Bản đồ thế giới). Màn boss là scene riêng nhưng THUỘC map (`boss`):
 ## đánh boss xong mới tính hoàn thành map, mở map kế. `scene` rỗng = map chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
+## `parts`: scene khác cũng thuộc map (hang Núi – đi qua cửa hang bằng RegionTravel).
 const LEVELS: Array[Dictionary] = [
 	{"code": "1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn", "boss": "res://levels/forest/forest_boss.tscn"},
 	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn"},
 	{"code": "3", "name": "Đầm lầy", "scene": "res://levels/swamp/swamp.tscn", "boss": ""},
+	{"code": "4", "name": "Núi", "scene": "res://levels/mountain/mountain_region.tscn", "boss": "res://levels/mountain/mountain_boss.tscn",
+		"parts": ["res://levels/mountain/mountain_caves.tscn"]},
 ]
 
 ## Số màn đã mở khóa (màn 1 luôn mở).
@@ -48,7 +51,13 @@ func _process(_delta: float) -> void:
 # --- Tiến trình -------------------------------------------------------------
 
 func is_level_unlocked(index: int) -> bool:
-	return index >= 0 and index < unlocked_count
+	if index < 0 or index >= LEVELS.size():
+		return false
+	if index < unlocked_count:
+		return true
+	# Map trước chưa có màn boss (chưa hoàn thành được – Đầm lầy) thì không chặn map này: mở cùng lúc với map trước.
+	# Map trước có boss rồi thì tự về thứ tự thường (xong map trước mới mở).
+	return index > 0 and str(LEVELS[index - 1].get("boss", "")) == "" and is_level_unlocked(index - 1)
 
 
 func is_level_completed(index: int) -> bool:
@@ -226,9 +235,11 @@ func _on_level_completed() -> void:
 		go_to_level_select()
 
 
-## Map chứa scene `path` (chính map hoặc màn boss của map)
+## Map chứa scene `path` (chính map, màn boss hoặc một phần khác của map – `parts`)
 func _index_of_scene(path: String) -> int:
 	for i in LEVELS.size():
 		if LEVELS[i]["scene"] == path or (str(LEVELS[i].get("boss", "")) != "" and LEVELS[i]["boss"] == path):
+			return i
+		if (LEVELS[i].get("parts", []) as Array).has(path):
 			return i
 	return -1

@@ -1,7 +1,7 @@
 class_name LevelSelect
 extends Control
 
-## Bản đồ thế giới (GDD 8.1, 8.3) - bản rút gọn: các map trong GameManager.LEVELS (Rừng rậm, Sa mạc, Đầm lầy) xếp thành lưới.
+## Bản đồ thế giới (GDD 8.1, 8.3) - bản rút gọn: các map trong GameManager.LEVELS (Rừng rậm, Sa mạc, Đầm lầy, Núi) xếp thành một hàng 4 ô.
 ## Host luồng của màn chọn màn: đọc tiến trình từ GameManager, đẩy trạng thái vào từng ô,
 ## nối tín hiệu của ô và nút về màn hình tiêu đề.
 ## Scene tác giả lưới "Preview" để mở trong editor thấy bố cục; _ready xoá lưới đó rồi dựng

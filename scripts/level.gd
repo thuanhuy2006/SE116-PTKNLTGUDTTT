@@ -115,6 +115,7 @@ static func reset_map_progress(sm: Node, map_path: String) -> void:
 	var boss := map_boss_scene(map_path)
 	if boss != "":
 		paths.append(boss)
+	paths.append_array(map_part_scenes(map_path))
 	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
 	if r is Array and (r as Array).size() >= 1 and paths.has(str(r[0])):
 		sm.call("set_value", "resume", "checkpoint", null)
@@ -157,6 +158,18 @@ static func map_boss_scene(map_path: String) -> String:
 		if str(lv.get("scene", "")) == map_path:
 			return str(lv.get("boss", ""))
 	return ""
+
+
+## Các scene khác thuộc map (GameManager.LEVELS[i].parts – hang Núi)
+static func map_part_scenes(map_path: String) -> Array:
+	var ml := Engine.get_main_loop() as SceneTree
+	var gm := ml.root.get_node_or_null("GameManager") if ml else null
+	if gm == null:
+		return []
+	for lv in gm.get("LEVELS"):
+		if str(lv.get("scene", "")) == map_path:
+			return (lv.get("parts", []) as Array).duplicate()
+	return []
 
 
 ## Map chứa màn này (màn boss → map của nó)
