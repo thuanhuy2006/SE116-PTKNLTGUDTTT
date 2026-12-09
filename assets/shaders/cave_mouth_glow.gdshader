@@ -1,6 +1,6 @@
 // Màn sáng lấp lòng cửa hang ngoài trời map Núi (`CaveMouth`): che kín lòng vòm (sau cửa chỉ là đất – vào cửa là
-// dịch chuyển sang scene hang). Đục ở giữa, mép mờ hòa vào trụ vòm; lõi sáng ở thấp giữa cửa như ánh sáng từ sâu
-// trong hang hắt ra, quanh lõi là các vòng tối dần (gợi chiều sâu), sương sáng trôi ra.
+// dịch chuyển sang scene hang). Đục ở giữa, mép mờ hòa vào trụ vòm; vùng giữa sáng đều như ánh sáng từ sâu
+// trong hang hắt ra, ra mép là các vòng tối dần (gợi chiều sâu), sương sáng trôi ra.
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 
@@ -31,11 +31,10 @@ void fragment() {
 	vec2 q = (p - c) * vec2(1.0, 1.25);
 	float r = length(q);
 
-	// nền: viền tối ở mép → màu hang → lõi nhỏ trắng ấm (dốc gắt – thấy rõ "miệng sáng" giữa khung tối)
+	// nền: viền tối ở mép → màu hang → sáng đều ở giữa, không có điểm sáng chói
 	float depth = clamp(1.0 - r / 1.05, 0.0, 1.0);
 	vec3 col = mix(rim.rgb, glow.rgb * 0.45, smoothstep(0.0, 0.35, depth));
-	col = mix(col, glow.rgb * 0.95, smoothstep(0.3, 0.7, depth));
-	col = mix(col, core.rgb * 1.15, smoothstep(0.72, 0.95, depth));
+	col = mix(col, mix(glow.rgb, core.rgb, 0.25) * 0.95, smoothstep(0.3, 0.75, depth));
 
 	// vòng tối nhẹ quanh lõi (khung đá trong hầm) trôi dần ra ngoài
 	float rings = 0.5 + 0.5 * sin(r * 13.0 - TIME * 1.1 + fbm(q * 3.0) * 2.0);
