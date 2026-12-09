@@ -167,7 +167,8 @@ static func _amber_key(map: String) -> String:
 
 
 func _on_checkpoint_reached(checkpoint: Node3D) -> void:
-	if get_tree().current_scene == self and scene_file_path != "":
+	# checkpoint trong màn boss chỉ dùng tại chỗ – điểm lưu vẫn là checkpoint của map chứa nó
+	if get_tree().current_scene == self and scene_file_path != "" and map_path() == scene_file_path:
 		var sm := _save_manager()
 		if sm:
 			sm.call("set_value", "resume", "checkpoint", [scene_file_path, String(checkpoint.name)])

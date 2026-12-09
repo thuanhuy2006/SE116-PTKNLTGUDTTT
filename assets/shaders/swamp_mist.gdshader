@@ -11,12 +11,19 @@ uniform float scale = 0.07;
 uniform float soft_depth = 0.6;
 uniform vec3 player_pos = vec3(0.0, -1000.0, 0.0);
 uniform float clear_radius = 3.5;
+// 0 = từng đám rời (đầm lầy), 1 = kín đều (GorgeMist – đáy hố map Núi)
+uniform float fill = 0.0;
+// 1 = mép tấm mờ tròn, 0 = giữ tới mép tấm
+uniform float edge_fade = 1.0;
 uniform sampler2D depth_texture : hint_depth_texture, filter_linear;
 
 varying vec3 wpos;
 
+// Không dùng sin(): sai số làm tròn trên GPU làm hai ô cạnh nhau lệch giá trị → sương lộ mảng vuông
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 float noise(vec2 p) {
@@ -66,5 +73,5 @@ void fragment() {
 	float near_cam = smoothstep(3.0, 9.0, length(wpos - CAMERA_POSITION_WORLD));
 	float near_foxy = smoothstep(clear_radius, clear_radius * 2.2, length(wpos.xz - player_pos.xz));
 	ALBEDO = color.rgb;
-	ALPHA = clamp(cloud * density * edge * soft * near_cam * near_foxy, 0.0, 1.0);
+	ALPHA = clamp(mix(cloud, 1.0, fill) * density * mix(1.0, edge, edge_fade) * soft * near_cam * near_foxy, 0.0, 1.0);
 }

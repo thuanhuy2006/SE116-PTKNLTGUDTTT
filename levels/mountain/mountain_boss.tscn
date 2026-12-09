@@ -604,6 +604,8 @@ radius = 42.0
 script = ExtResource("1_dxkpm")
 player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
+restart_on_death = true
+restart_scene = "res://levels/mountain/mountain_region.tscn"
 bounds_min_y = -60.0
 death_handled_externally = true
 

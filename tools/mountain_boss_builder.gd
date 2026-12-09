@@ -133,7 +133,9 @@ func build(output := OUTPUT) -> Error:
 	host.set("player", player)
 	# thua do controller xử lý (về checkpoint cầu thang, đánh lại), không về Menu
 	_root.set("death_handled_externally", true)
-	_root.set("restart_on_death", false)
+	# màn boss thuộc map Núi: thoát giữa trận thì vào lại ở checkpoint gần nhất của map
+	_root.set("restart_on_death", true)
+	_root.set("restart_scene", "res://levels/mountain/mountain_region.tscn")
 	_root.set("bounds_min_y", -60.0)
 	# Controller
 	var ctl := Node3D.new()

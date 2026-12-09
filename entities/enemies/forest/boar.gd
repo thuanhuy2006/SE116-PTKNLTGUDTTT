@@ -12,6 +12,9 @@ extends ForestEnemy
 ## Chỉ lao khi Foxy cách ít nhất bấy nhiêu m (gần hơn thì húc ngắn)
 @export var min_charge_distance := 2.5
 
+## Dòng HUD khi đâm vách (lớp con đổi tên)
+var crash_message := "Lợn rừng đâm vào cây – choáng!"
+
 var _dir := Vector3.ZERO
 var _travel := 0.0
 var _hit := false
@@ -173,7 +176,7 @@ func _crash() -> void:
 	_set_state(State.STUN)
 	if _stars:
 		_stars.visible = true
-	get_tree().call_group("hud", "flash_message", "Lợn rừng đâm vào cây – choáng!", 1.2)
+	get_tree().call_group("hud", "flash_message", crash_message, 1.2)
 
 
 func stun_duration() -> float:

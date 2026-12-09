@@ -4,21 +4,21 @@
 [ext_resource type="Texture2D" path="res://assets/textures/mountain/stone_wall_albedo.png" id="2_kt3fm"]
 [ext_resource type="Texture2D" path="res://assets/textures/mountain/stone_floor_albedo.png" id="3_1bdxr"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ybxmc"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f0r8d"]
 resource_name = "StoneWall"
 albedo_color = Color(0.98, 0.96, 0.92, 1)
 albedo_texture = ExtResource("2_kt3fm")
 metallic_specular = 0.28
 roughness = 0.86
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rr53n"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hdqut"]
 resource_name = "StoneFloor"
-albedo_color = Color(0.99, 0.98, 0.95, 1)
+albedo_color = Color(1.22, 1.12, 0.92, 1)
 albedo_texture = ExtResource("3_1bdxr")
 metallic_specular = 0.28
 roughness = 0.84
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sqyap"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rojo6"]
 resource_name = "RuneCyan"
 albedo_color = Color(0.32, 0.86, 0.98, 1)
 metallic_specular = 0.35
@@ -27,7 +27,7 @@ emission_enabled = true
 emission = Color(0.24, 0.84, 1, 1)
 emission_energy_multiplier = 1.6
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_f0r8d"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_dmyxe"]
 resource_name = "mountain_rune_gate_GateFrame"
 _surfaces = [{
 "aabb": AABB(-3.68, 0.625, -0.76, 7.36, 4.705, 1.52),
@@ -35,7 +35,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 396,
 "index_data": PackedByteArray("AgAKAAQADgAUABIAGgAgAB4AJgAuACgAMgA4ADYAPgBGAEAASgBQAE4AVgBcAFoAMAAJAAAAMAA1AAkADABFADwADAARAEUAHwApAC8AHwAhACkAVAAtACQAVABZAC0AGABJAEwAGAAdAEkAAwAiABsAAwAGACIAWwBRAEsAWwBdAFEATwA6ADMATwBSADoAPwBeAFcAPwBCAF4ANwBBAEcANwA5AEEABQATABUABQALABMAJwAWAA8AJwAqABYAAQBNADEAAQAZAE0ARAAIADQARAAQAAgAFwAjAAcAFwArACMAPQAlAA0APQBVACUALABIABwALABYAEgAXwA7AFMAXwBDADsAYgBqAGQAbgB0AHIAegCAAH4AhgCOAIgAkgCYAJYAngCmAKAAqgCwAK4AtgC8ALoAeACpAKwAeAB9AKkAZQBzAHUAZQBrAHMAbAClAJwAbABxAKUAfwCJAI8AfwCBAIkAkABpAGAAkACVAGkAtACNAIQAtAC5AI0AnwC+ALcAnwCiAL4AlwChAKcAlwCZAKEAuwCxAKsAuwC9ALEArwCaAJMArwCyAJoAYwCCAHsAYwBmAIIAhwB2AG8AhwCKAHYAYQCtAJEAYQB5AK0ApABoAJQApABwAGgAdwCDAGcAdwCLAIMAnQCFAG0AnQC1AIUAjACoAHwAjAC4AKgAvwCbALMAvwCjAJsAwgDKAMQAzgDUANIA2gDgAN4A5gDuAOgA8gD4APYA/gAGAQABCgEQAQ4BFgEcARoB2AAJAQwB2ADdAAkBzAAFAfwAzADRAAUB3wDpAO8A3wDhAOkAFAHtAOQAFAEZAe0A8ADJAMAA8AD1AMkAwwDiANsAwwDGAOIA/wAeARcB/wACAR4B9wABAQcB9wD5AAEBGwERAQsBGwEdAREBDwH6APMADwESAfoAxQDTANUAxQDLANMA5wDWAM8A5wDqANYAwQANAfEAwQDZAA0BBAHIAPQABAHQAMgA1wDjAMcA1wDrAOMA/QDlAM0A/QAVAeUA7AAIAdwA7AAYAQgBHwH7ABMBHwEDAfsA"),
-"material": SubResource("StandardMaterial3D_ybxmc"),
+"material": SubResource("StandardMaterial3D_f0r8d"),
 "name": "GateWall",
 "primitive": 3,
 "uv_scale": Vector4(2.0608, 2.4256, 0, 0),
@@ -47,7 +47,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 924,
 "index_data": PackedByteArray("AgAIAAYADgAUABIAGgAiABwAJgAsACoAMgA6ADQAPgBEAEIASgBQAE4AVgBeAFgAGwAKAAMAGwAeAAoABwAVAA8ABwAJABUAEwAuACcAEwAWAC4AKwAdACMAKwAtAB0ASAAhABgASABNACEAJABdAFQAJAApAF0AWQBPAFEAWQBfAE8AMwBSAEsAMwA2AFIAVwBGAD8AVwBaAEYAQwA1ADsAQwBFADUAAAA5ADAAAAAFADkAPAANABAAPABBAA0AGQAxAEkAGQABADEACwAvABcACwAfAC8AOAAMAEAAOAAEAAwAVQARACUAVQA9ABEAIABcACgAIABMAFwAUwBHAFsAUwA3AEcAYgBqAGQAbgB0AHIAegCAAH4AhgCOAIgAkgCYAJYAngCmAKAAqgCwAK4AtgC8ALoAeACpAKwAeAB9AKkAtACNAIQAtAC5AI0AYwCCAHsAYwBmAIIAZQBzAHUAZQBrAHMAkABpAGAAkACVAGkAbAClAJwAbABxAKUAnwC+ALcAnwCiAL4AlwChAKcAlwCZAKEAuwCxAKsAuwC9ALEArwCaAJMArwCyAJoAfwCJAI8AfwCBAIkAhwB2AG8AhwCKAHYAYQCtAJEAYQB5AK0ApABoAJQApABwAGgAdwCDAGcAdwCLAIMAnQCFAG0AnQC1AIUAjACoAHwAjAC4AKgAvwCbALMAvwCjAJsAwgDKAMQAzgDUANIA2gDgAN4A5gDuAOgA8gD4APYA/gAGAQABCgEQAQ4BFgEcARoB2AAJAQwB2ADdAAkBwwDiANsAwwDGAOIAxQDTANUAxQDLANMAzAAFAfwAzADRAAUB8ADJAMAA8AD1AMkA3wDpAO8A3wDhAOkA/wAeARcB/wACAR4B9wABAQcB9wD5AAEBGwERAQsBGwEdAREBDwH6APMADwESAfoAFAHtAOQAFAEZAe0A5wDWAM8A5wDqANYAwQANAfEAwQDZAA0BBAHIAPQABAHQAMgA1wDjAMcA1wDrAOMA/QDlAM0A/QAVAeUA7AAIAdwA7AAYAQgBHwH7ABMBHwEDAfsAIgEqASQBLgE0ATIBOgFAAT4BRgFOAUgBUgFYAVYBXgFmAWABagFwAW4BdgF8AXoBUAEpASABUAFVASkBPwFJAU8BPwFBAUkBdAFNAUQBdAF5AU0BIwFCATsBIwEmAUIBOAFpAWwBOAE9AWkBJQEzATUBJQErATMBewFxAWsBewF9AXEBbwFaAVMBbwFyAVoBXwF+AXcBXwFiAX4BVwFhAWcBVwFZAWEBLAFlAVwBLAExAWUBRwE2AS8BRwFKATYBIQFtAVEBIQE5AW0BZAEoAVQBZAEwASgBNwFDAScBNwFLAUMBXQFFAS0BXQF1AUUBTAFoATwBTAF4AWgBfwFbAXMBfwFjAVsBggGKAYQBjgGUAZIBmgGgAZ4BpgGuAagBsgG4AbYBvgHGAcABygHQAc4B1gHcAdoBsAGJAYABsAG1AYkB1AGtAaQB1AHZAa0BgwGiAZsBgwGGAaIBhQGTAZUBhQGLAZMBmAHJAcwBmAGdAckBjAHFAbwBjAGRAcUB2wHRAcsB2wHdAdEBzwG6AbMBzwHSAboBvwHeAdcBvwHCAd4BtwHBAccBtwG5AcEBnwGpAa8BnwGhAakBpwGWAY8BpwGqAZYBgQHNAbEBgQGZAc0BxAGIAbQBxAGQAYgBlwGjAYcBlwGrAaMBvQGlAY0BvQHVAaUBrAHIAZwBrAHYAcgB3wG7AdMB3wHDAbsB4gHqAeQB7gH0AfIB+gEAAv4BBgIOAggCEgIYAhYCHgImAiACKgIwAi4CNgI8AjoCEALpAeABEAIVAukB4wECAvsB4wHmAQIC5QHzAfUB5QHrAfMB7AElAhwC7AHxASUC+AEpAiwC+AH9ASkC/wEJAg8C/wEBAgkCOwIxAisCOwI9AjECLwIaAhMCLwIyAhoCHwI+AjcCHwIiAj4CFwIhAicCFwIZAiECNAINAgQCNAI5Ag0CBwL2Ae8BBwIKAvYB4QEtAhEC4QH5AS0CJALoARQCJALwAegB9wEDAucB9wELAgMCHQIFAu0BHQI1AgUCDAIoAvwBDAI4AigCPwIbAjMCPwIjAhsCQgJKAkQCTgJUAlICWgJgAl4CZgJuAmgCcgJ4AnYCfgKGAoACigKQAo4ClgKcApoCWAKJAowCWAJdAokCXwJpAm8CXwJhAmkClAJtAmQClAKZAm0CQwJiAlsCQwJGAmICcAJJAkACcAJ1AkkCRQJTAlUCRQJLAlMCfwKeApcCfwKCAp4CdwKBAocCdwJ5AoECmwKRAosCmwKdApECjwJ6AnMCjwKSAnoCTAKFAnwCTAJRAoUCZwJWAk8CZwJqAlYCQQKNAnECQQJZAo0ChAJIAnQChAJQAkgCVwJjAkcCVwJrAmMCfQJlAk0CfQKVAmUCbAKIAlwCbAKYAogCnwJ7ApMCnwKDAnsC"),
-"material": SubResource("StandardMaterial3D_rr53n"),
+"material": SubResource("StandardMaterial3D_hdqut"),
 "name": "GateTrim",
 "primitive": 3,
 "uv_scale": Vector4(2.0664, 2.4648, 0, 0),
@@ -59,7 +59,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 396,
 "index_data": PackedByteArray("AgALAAYADAAUABEAGgAiAB8AJAAtACgAMAA4ADUAPgBHAEIASQBQAEwAVgBeAFsAMgAJAAAAMgA2AAkABAASABYABAAKABIADgBGADwADgATAEYAHgAqAC4AHgAgACoAGABKAE4AGAAdAEoAVAAvACYAVABaAC8AWQBSAEsAWQBcAFIATQA5ADEATQBRADkAPwBfAFcAPwBDAF8ANwBAAEUANwA6AEAAAwAjABsAAwAHACMAJQAVAA0AJQApABUAAQBPADMAAQAZAE8ARAAIADQARAAQAAgAFwAhAAUAFwArACEAPQAnAA8APQBVACcALABIABwALABYAEgAXQA7AFMAXQBBADsAYgBqAGQAbgB0AHIAegCAAH4AhgCOAIgAkgCYAJYAngCmAKAAqgCwAK4AtgC8ALoAeACpAKwAeAB9AKkAtACNAIQAtAC5AI0AYwCCAHsAYwBmAIIAZQBzAHUAZQBrAHMAkABpAGAAkACVAGkAbAClAJwAbABxAKUAnwC+ALcAnwCiAL4AlwChAKcAlwCZAKEAuwCxAKsAuwC9ALEArwCaAJMArwCyAJoAfwCJAI8AfwCBAIkAhwB2AG8AhwCKAHYAYQCtAJEAYQB5AK0ApABoAJQApABwAGgAdwCDAGcAdwCLAIMAnQCFAG0AnQC1AIUAjACoAHwAjAC4AKgAvwCbALMAvwCjAJsAwgDKAMQAzgDUANIA2gDgAN4A5gDuAOgA8gD4APYA/gAGAQABCgEQAQ4BFgEcARoB8ADJAMAA8AD1AMkAzAAFAfwAzADRAAUB3wDpAO8A3wDhAOkAFAHtAOQAFAEZAe0A2AAJAQwB2ADdAAkBwwDiANsAwwDGAOIAGwERAQsBGwEdAREBDwH6APMADwESAfoA/wAeARcB/wACAR4B9wABAQcB9wD5AAEBxQDTANUAxQDLANMA5wDWAM8A5wDqANYAwQANAfEAwQDZAA0BBAHIAPQABAHQAMgA1wDjAMcA1wDrAOMA/QDlAM0A/QAVAeUA7AAIAdwA7AAYAQgBHwH7ABMBHwEDAfsA"),
-"material": SubResource("StandardMaterial3D_sqyap"),
+"material": SubResource("StandardMaterial3D_rojo6"),
 "name": "GateRune",
 "primitive": 3,
 "uv_scale": Vector4(1.8088, 2.4816, 0, 0),
@@ -68,23 +68,23 @@ _surfaces = [{
 }]
 blend_shape_mode = 0
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_hdqut"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_yenuc"]
 size = Vector3(1.3, 5.8, 1.56)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_rojo6"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_ts6el"]
 size = Vector3(1.3, 5.8, 1.56)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_dmyxe"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_hqevy"]
 size = Vector3(7.4, 1.35, 1.6)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_00yru"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t0c3w"]
 resource_name = "ForgedBronze"
 albedo_color = Color(0.58, 0.41, 0.22, 1)
 metallic = 0.74
 metallic_specular = 0.35
 roughness = 0.45
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_yenuc"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_tgkwb"]
 resource_name = "mountain_rune_gate_DoorLeft"
 _surfaces = [{
 "aabb": AABB(-2.42, 0.13999987, -0.34, 2.4, 4.32, 0.68),
@@ -92,7 +92,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 132,
 "index_data": PackedByteArray("AgAIAAYADgAUABIAGgAiABwAJgAsACoAMgA6ADQAPgBEAEIASgBQAE4AVgBeAFgAGwAKAAMAGwAeAAoABwAVAA8ABwAJABUAEwAuACcAEwAWAC4AKwAdACMAKwAtAB0ASAAhABgASABNACEAJABdAFQAJAApAF0AWQBPAFEAWQBfAE8AMwBSAEsAMwA2AFIAVwBGAD8AVwBaAEYAQwA1ADsAQwBFADUAAAA5ADAAAAAFADkAPAANABAAPABBAA0AGQAxAEkAGQABADEACwAvABcACwAfAC8AOAAMAEAAOAAEAAwAVQARACUAVQA9ABEAIABcACgAIABMAFwAUwBHAFsAUwA3AEcA"),
-"material": SubResource("StandardMaterial3D_rr53n"),
+"material": SubResource("StandardMaterial3D_hdqut"),
 "name": "GateTrim",
 "primitive": 3,
 "uv_scale": Vector4(1.452, 2.204, 0, 0),
@@ -104,7 +104,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 132,
 "index_data": PackedByteArray("AgAKAAQADgAUABIAGgAgAB4AJgAuACgAMgA4ADYAPgBGAEAASgBQAE4AVgBcAFoAGABJAEwAGAAdAEkAVAAtACQAVABZAC0AAwAiABsAAwAGACIABQATABUABQALABMAMAAJAAAAMAA1AAkADABFADwADAARAEUAPwBeAFcAPwBCAF4ANwBBAEcANwA5AEEAWwBRAEsAWwBdAFEATwA6ADMATwBSADoAHwApAC8AHwAhACkAJwAWAA8AJwAqABYAAQBNADEAAQAZAE0ARAAIADQARAAQAAgAFwAjAAcAFwArACMAPQAlAA0APQBVACUALABIABwALABYAEgAXwA7AFMAXwBDADsA"),
-"material": SubResource("StandardMaterial3D_ybxmc"),
+"material": SubResource("StandardMaterial3D_f0r8d"),
 "name": "GateWall",
 "primitive": 3,
 "uv_scale": Vector4(1.2780001, 2.228, 0, 0),
@@ -116,7 +116,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 264,
 "index_data": PackedByteArray("AgAKAAQADgAUABIAGgAgAB4AJgAuACgAMgA4ADYAPgBGAEAASgBQAE4AVgBcAFoAMAAJAAAAMAA1AAkADABFADwADAARAEUAHwApAC8AHwAhACkAVAAtACQAVABZAC0AGABJAEwAGAAdAEkAAwAiABsAAwAGACIAWwBRAEsAWwBdAFEATwA6ADMATwBSADoAPwBeAFcAPwBCAF4ANwBBAEcANwA5AEEABQATABUABQALABMAJwAWAA8AJwAqABYAAQBNADEAAQAZAE0ARAAIADQARAAQAAgAFwAjAAcAFwArACMAPQAlAA0APQBVACUALABIABwALABYAEgAXwA7AFMAXwBDADsAYgBqAGQAbgB0AHIAegCAAH4AhgCOAIgAkgCYAJYAngCmAKAAqgCwAK4AtgC8ALoAeACpAKwAeAB9AKkAYwCCAHsAYwBmAIIAZQBzAHUAZQBrAHMAbAClAJwAbABxAKUAkABpAGAAkACVAGkAfwCJAI8AfwCBAIkAnwC+ALcAnwCiAL4AlwChAKcAlwCZAKEAuwCxAKsAuwC9ALEArwCaAJMArwCyAJoAtACNAIQAtAC5AI0AhwB2AG8AhwCKAHYAYQCtAJEAYQB5AK0ApABoAJQApABwAGgAdwCDAGcAdwCLAIMAnQCFAG0AnQC1AIUAjACoAHwAjAC4AKgAvwCbALMAvwCjAJsA"),
-"material": SubResource("StandardMaterial3D_00yru"),
+"material": SubResource("StandardMaterial3D_t0c3w"),
 "name": "GateBronze",
 "primitive": 3,
 "uv_scale": Vector4(1.44, 2.246, 0, 0),
@@ -128,7 +128,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 132,
 "index_data": PackedByteArray("AgAKAAQADgAUABIAGgAgAB4AJgAuACgAMgA4ADYAPgBGAEAASgBQAE4AVgBcAFoAMAAJAAAAMAA1AAkAHwApAC8AHwAhACkAVAAtACQAVABZAC0AAwAiABsAAwAGACIAGABJAEwAGAAdAEkABQATABUABQALABMAWwBRAEsAWwBdAFEATwA6ADMATwBSADoAPwBeAFcAPwBCAF4ANwBBAEcANwA5AEEADABFADwADAARAEUAJwAWAA8AJwAqABYAAQBNADEAAQAZAE0ARAAIADQARAAQAAgAFwAjAAcAFwArACMAPQAlAA0APQBVACUALABIABwALABYAEgAXwA7AFMAXwBDADsA"),
-"material": SubResource("StandardMaterial3D_sqyap"),
+"material": SubResource("StandardMaterial3D_rojo6"),
 "name": "GateRune",
 "primitive": 3,
 "uv_scale": Vector4(0.3, 2.258, 0, 0),
@@ -137,10 +137,10 @@ _surfaces = [{
 }]
 blend_shape_mode = 0
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_ts6el"]
-size = Vector3(2.4, 4.32, 0.86)
+[sub_resource type="BoxShape3D" id="BoxShape3D_r05dw"]
+size = Vector3(2.47, 4.32, 0.86)
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_hqevy"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_s0f6t"]
 resource_name = "mountain_rune_gate_DoorRight"
 _surfaces = [{
 "aabb": AABB(0.01999998, 0.13999987, -0.34, 2.4, 4.32, 0.68),
@@ -148,7 +148,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 132,
 "index_data": PackedByteArray("AgAIAAYADgAUABIAGgAiABwAJgAsACoAMgA6ADQAPgBEAEIASgBQAE4AVgBeAFgAGwAKAAMAGwAeAAoABwAVAA8ABwAJABUAEwAuACcAEwAWAC4AKwAdACMAKwAtAB0ASAAhABgASABNACEAJABdAFQAJAApAF0AWQBPAFEAWQBfAE8AMwBSAEsAMwA2AFIAVwBGAD8AVwBaAEYAQwA1ADsAQwBFADUAAAA5ADAAAAAFADkAPAANABAAPABBAA0AGQAxAEkAGQABADEACwAvABcACwAfAC8AOAAMAEAAOAAEAAwAVQARACUAVQA9ABEAIABcACgAIABMAFwAUwBHAFsAUwA3AEcA"),
-"material": SubResource("StandardMaterial3D_rr53n"),
+"material": SubResource("StandardMaterial3D_hdqut"),
 "name": "GateTrim",
 "primitive": 3,
 "uv_scale": Vector4(1.452, 2.204, 0, 0),
@@ -160,7 +160,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 132,
 "index_data": PackedByteArray("AgAKAAQADgAUABIAGgAgAB4AJgAuACgAMgA4ADYAPgBGAEAASgBQAE4AVgBcAFoAGABJAEwAGAAdAEkAVAAtACQAVABZAC0AAwAiABsAAwAGACIABQATABUABQALABMAMAAJAAAAMAA1AAkADABFADwADAARAEUAPwBeAFcAPwBCAF4ANwBBAEcANwA5AEEAWwBRAEsAWwBdAFEATwA6ADMATwBSADoAHwApAC8AHwAhACkAJwAWAA8AJwAqABYAAQBNADEAAQAZAE0ARAAIADQARAAQAAgAFwAjAAcAFwArACMAPQAlAA0APQBVACUALABIABwALABYAEgAXwA7AFMAXwBDADsA"),
-"material": SubResource("StandardMaterial3D_ybxmc"),
+"material": SubResource("StandardMaterial3D_f0r8d"),
 "name": "GateWall",
 "primitive": 3,
 "uv_scale": Vector4(1.2780001, 2.228, 0, 0),
@@ -172,7 +172,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 264,
 "index_data": PackedByteArray("AgAKAAQADgAUABIAGgAgAB4AJgAuACgAMgA4ADYAPgBGAEAASgBQAE4AVgBcAFoAMAAJAAAAMAA1AAkADABFADwADAARAEUAHwApAC8AHwAhACkAVAAtACQAVABZAC0AGABJAEwAGAAdAEkAAwAiABsAAwAGACIAWwBRAEsAWwBdAFEATwA6ADMATwBSADoAPwBeAFcAPwBCAF4ANwBBAEcANwA5AEEABQATABUABQALABMAJwAWAA8AJwAqABYAAQBNADEAAQAZAE0ARAAIADQARAAQAAgAFwAjAAcAFwArACMAPQAlAA0APQBVACUALABIABwALABYAEgAXwA7AFMAXwBDADsAYgBqAGQAbgB0AHIAegCAAH4AhgCOAIgAkgCYAJYAngCmAKAAqgCwAK4AtgC8ALoAeACpAKwAeAB9AKkAYwCCAHsAYwBmAIIAZQBzAHUAZQBrAHMAbAClAJwAbABxAKUAkABpAGAAkACVAGkAfwCJAI8AfwCBAIkAnwC+ALcAnwCiAL4AlwChAKcAlwCZAKEAuwCxAKsAuwC9ALEArwCaAJMArwCyAJoAtACNAIQAtAC5AI0AhwB2AG8AhwCKAHYAYQCtAJEAYQB5AK0ApABoAJQApABwAGgAdwCDAGcAdwCLAIMAnQCFAG0AnQC1AIUAjACoAHwAjAC4AKgAvwCbALMAvwCjAJsA"),
-"material": SubResource("StandardMaterial3D_00yru"),
+"material": SubResource("StandardMaterial3D_t0c3w"),
 "name": "GateBronze",
 "primitive": 3,
 "uv_scale": Vector4(1.44, 2.246, 0, 0),
@@ -184,7 +184,7 @@ _surfaces = [{
 "format": 34896613399,
 "index_count": 132,
 "index_data": PackedByteArray("AgAKAAQADgAUABIAGgAgAB4AJgAuACgAMgA4ADYAPgBGAEAASgBQAE4AVgBcAFoAMAAJAAAAMAA1AAkAHwApAC8AHwAhACkAVAAtACQAVABZAC0AAwAiABsAAwAGACIAGABJAEwAGAAdAEkABQATABUABQALABMAWwBRAEsAWwBdAFEATwA6ADMATwBSADoAPwBeAFcAPwBCAF4ANwBBAEcANwA5AEEADABFADwADAARAEUAJwAWAA8AJwAqABYAAQBNADEAAQAZAE0ARAAIADQARAAQAAgAFwAjAAcAFwArACMAPQAlAA0APQBVACUALABIABwALABYAEgAXwA7AFMAXwBDADsA"),
-"material": SubResource("StandardMaterial3D_sqyap"),
+"material": SubResource("StandardMaterial3D_rojo6"),
 "name": "GateRune",
 "primitive": 3,
 "uv_scale": Vector4(0.3, 2.258, 0, 0),
@@ -193,43 +193,43 @@ _surfaces = [{
 }]
 blend_shape_mode = 0
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_t0c3w"]
-size = Vector3(2.4, 4.32, 0.86)
+[sub_resource type="BoxShape3D" id="BoxShape3D_2wxx5"]
+size = Vector3(2.47, 4.32, 0.86)
 
-[node name="MountainRuneGate" type="Node3D" unique_id=1771732926]
+[node name="MountainRuneGate" type="Node3D" unique_id=801320608]
 script = ExtResource("1_r0o3q")
 
-[node name="GateFrame" type="StaticBody3D" parent="." unique_id=857917227]
+[node name="GateFrame" type="StaticBody3D" parent="." unique_id=887318924]
 
-[node name="Mesh" type="MeshInstance3D" parent="GateFrame" unique_id=379817118]
-mesh = SubResource("ArrayMesh_f0r8d")
+[node name="Mesh" type="MeshInstance3D" parent="GateFrame" unique_id=328964469]
+mesh = SubResource("ArrayMesh_dmyxe")
 
-[node name="PillarL" type="CollisionShape3D" parent="GateFrame" unique_id=179253566]
+[node name="PillarL" type="CollisionShape3D" parent="GateFrame" unique_id=577686441]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 2.9, 0)
-shape = SubResource("BoxShape3D_hdqut")
+shape = SubResource("BoxShape3D_yenuc")
 
-[node name="PillarR" type="CollisionShape3D" parent="GateFrame" unique_id=1298613349]
+[node name="PillarR" type="CollisionShape3D" parent="GateFrame" unique_id=1266755616]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 2.9, 0)
-shape = SubResource("BoxShape3D_rojo6")
-
-[node name="Lintel" type="CollisionShape3D" parent="GateFrame" unique_id=299242052]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.08, 0)
-shape = SubResource("BoxShape3D_dmyxe")
-
-[node name="DoorLeft" type="StaticBody3D" parent="." unique_id=530244664]
-
-[node name="Mesh" type="MeshInstance3D" parent="DoorLeft" unique_id=2025598398]
-mesh = SubResource("ArrayMesh_yenuc")
-
-[node name="Col" type="CollisionShape3D" parent="DoorLeft" unique_id=948860812]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.22, 2.3, 0)
 shape = SubResource("BoxShape3D_ts6el")
 
-[node name="DoorRight" type="StaticBody3D" parent="." unique_id=642873374]
+[node name="Lintel" type="CollisionShape3D" parent="GateFrame" unique_id=1046229267]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.08, 0)
+shape = SubResource("BoxShape3D_hqevy")
 
-[node name="Mesh" type="MeshInstance3D" parent="DoorRight" unique_id=409516037]
-mesh = SubResource("ArrayMesh_hqevy")
+[node name="DoorLeft" type="StaticBody3D" parent="." unique_id=190027830]
 
-[node name="Col" type="CollisionShape3D" parent="DoorRight" unique_id=1421837173]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.22, 2.3, 0)
-shape = SubResource("BoxShape3D_t0c3w")
+[node name="Mesh" type="MeshInstance3D" parent="DoorLeft" unique_id=1647633692]
+mesh = SubResource("ArrayMesh_tgkwb")
+
+[node name="Col" type="CollisionShape3D" parent="DoorLeft" unique_id=301276177]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.225, 2.3, 0)
+shape = SubResource("BoxShape3D_r05dw")
+
+[node name="DoorRight" type="StaticBody3D" parent="." unique_id=309156302]
+
+[node name="Mesh" type="MeshInstance3D" parent="DoorRight" unique_id=683095051]
+mesh = SubResource("ArrayMesh_s0f6t")
+
+[node name="Col" type="CollisionShape3D" parent="DoorRight" unique_id=711005336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.225, 2.3, 0)
+shape = SubResource("BoxShape3D_2wxx5")

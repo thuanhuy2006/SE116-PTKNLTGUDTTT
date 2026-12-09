@@ -25,7 +25,8 @@ const INFO := {
 }
 
 ## Vùng gốc của quái (thư mục script) → nguyên liệu
-const REGION_KIND := {"forest": AMBER, "desert": SAND_GEM, "swamp": SWAMP_SCALE}
+## (Núi chưa có nguyên liệu riêng → Hổ phách, như rương đặt trong map Núi)
+const REGION_KIND := {"forest": AMBER, "desert": SAND_GEM, "swamp": SWAMP_SCALE, "mountain": AMBER}
 
 ## Số nguyên liệu mỗi loại quái rơi (tên file script). Quái thường 1–2, quái khỏe 2–5, tinh anh 6–8, boss 40;
 ## quái do quái khác gọi ra (ấu trùng, hồn bão, lính lăng mộ) 0 – không farm vô hạn được. Không có trong bảng → 1.
@@ -43,10 +44,9 @@ const DROPS := {
 	"swamp_leech": 1, "swamp_poison_frog": 2, "swamp_mud_croc": 5, "swamp_mire_blob": 3, "swamp_lantern_keeper": 3,
 	"swamp_bloat_drifter": 1, "swamp_moss_phantom": 2, "swamp_brood_mother": 3, "swamp_mirage_wisp": 2,
 	"swamp_brood_egg": 0,
-	# Núi đá – chưa có nguyên liệu riêng (rơi Hổ phách)
+	# Núi đá – Hổ phách rừng (chưa có nguyên liệu riêng)
 	"mountain_prism_tortoise": 4, "mountain_spike_roller": 3, "mountain_lodestone_mite": 3,
 	"mountain_menhir_caller": 4, "mountain_ember_salamander": 3,
-	# Núi (12/2026 – chưa có nguyên liệu riêng: rơi loại mặc định cho tới khi thêm vào REGION_KIND)
 	"mountain_bat": 1, "mountain_mole": 1, "mountain_pangolin": 2, "mountain_crystal_beast": 2,
 	"mountain_crystal_golem": 4, "mountain_lava_golem": 8,
 }
