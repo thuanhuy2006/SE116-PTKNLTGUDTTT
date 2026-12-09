@@ -1253,6 +1253,8 @@ light_color = Color(0.84, 0.65, 0.44, 1)
 light_energy = 0.5
 shadow_enabled = true
 shadow_opacity = 0.55
+directional_shadow_mode = 1
+directional_shadow_max_distance = 60.0
 
 [node name="TombFillLight" type="DirectionalLight3D" parent="Environment" unique_id=1318455514]
 transform = Transform3D(-0.81915206, -0.32898995, 0.46984634, 0, 0.81915206, 0.57357645, -0.57357645, 0.46984634, -0.6710101, 0, 0, 0)

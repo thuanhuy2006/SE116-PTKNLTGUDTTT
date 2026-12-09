@@ -93,6 +93,10 @@ func _ready() -> void:
 	var erm := _erm()
 	var s := int(erm.get("stage")) if erm != null and bool(erm.get("is_active")) else 1
 	apply_theme(s, false)
+	# Mức đồ họa người chơi chọn (bóng mặt trời / glow) – autoload SettingsManager
+	var settings := get_tree().root.get_node_or_null("SettingsManager")
+	if settings != null:
+		settings.call("apply_graphics_to", self)
 	player.global_position = spawn_point.global_position
 	_announce_state.call_deferred()
 	open_state_ui.call_deferred()

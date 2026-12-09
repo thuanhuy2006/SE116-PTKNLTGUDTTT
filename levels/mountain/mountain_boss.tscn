@@ -616,6 +616,7 @@ transform = Transform3D(0.90630776, -0.34618863, 0.24240388, 0, 0.57357645, 0.81
 light_color = Color(1, 0.72, 0.55, 1)
 light_energy = 0.75
 shadow_enabled = true
+directional_shadow_mode = 1
 directional_shadow_max_distance = 70.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="Environment" unique_id=644576040]

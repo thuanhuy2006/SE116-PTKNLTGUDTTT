@@ -652,7 +652,9 @@ func _build_environment() -> void:
 	sun.light_energy = 0.44
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.52
-	sun.directional_shadow_max_distance = 160.0
+	# 2 tầng bóng, 60 m – camera cách Foxy ~21 m, xa hơn không lên hình (4 tầng / 160 m tốn gấp đôi draw call)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 60.0
 	_add(env_root, sun)
 
 	var env := Environment.new()

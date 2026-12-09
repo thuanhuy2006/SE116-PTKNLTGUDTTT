@@ -67,6 +67,10 @@ func _ready() -> void:
 		var dc: Node = preload("res://components/distance_culler.gd").new()
 		dc.name = "DistanceCuller"
 		add_child(dc)
+	# Mức đồ họa người chơi chọn (bóng mặt trời / glow) – autoload SettingsManager
+	var settings := get_tree().root.get_node_or_null("SettingsManager")
+	if settings and not Engine.is_editor_hint():
+		settings.call("apply_graphics_to", self)
 	var notes := get_node_or_null("EditorNotes")
 	if notes:
 		notes.visible = show_notes_in_game

@@ -6865,7 +6865,8 @@ light_color = Color(0.84, 0.86, 0.96, 1)
 light_energy = 0.44
 shadow_enabled = true
 shadow_opacity = 0.52
-directional_shadow_max_distance = 160.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 60.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="Environment" unique_id=784222116]
 environment = SubResource("Environment_njjsw")

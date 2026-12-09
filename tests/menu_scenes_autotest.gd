@@ -41,7 +41,7 @@ const REQUIRED_NODES: Dictionary = {
 	"res://ui/options/options_screen.tscn": ["Dim", "Center/OptionsPanel", "%KeybindOverlay"],
 	"res://ui/options/options_panel.tscn": [
 		"Content/Title", "Content/Music", "Content/Sfx", "Content/Shake",
-		"Content/Fullscreen", "Content/KeysButton", "Content/DoneButton",
+		"Content/Fullscreen", "Content/Graphics", "Content/KeysButton", "Content/DoneButton",
 	],
 	"res://ui/options/keybind_overlay.tscn": [
 		"Center/Panel/Content/Scroll/Pad/Rows",
