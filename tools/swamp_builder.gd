@@ -44,6 +44,12 @@ const ENEMY := {
 	# kẻ xâm lấn (12/2026): Bọc Bùn (chết thì tách đôi) + Đèn Hồn (hồi máu cho bầy)
 	"blob": "res://entities/enemies/swamp/swamp_mire_blob.gd",
 	"keeper": "res://entities/enemies/swamp/swamp_lantern_keeper.gd",
+	# khắc chế Kiếm + Quạt (12/2026 – cần Súng): Túi Độc Trôi (nổ khi bị chọc) + Bóng Rêu (hóa sương khi bị áp sát)
+	"bloat": "res://entities/enemies/swamp/swamp_bloat_drifter.gd",
+	"moss": "res://entities/enemies/swamp/swamp_moss_phantom.gd",
+	# moveset mới (12/2026): Mẹ Trứng (ném trứng nở Đỉa) + Ảo Ảnh Sương (phân thân, đổi chỗ quanh Foxy)
+	"brood": "res://entities/enemies/swamp/swamp_brood_mother.gd",
+	"mirage": "res://entities/enemies/swamp/swamp_mirage_wisp.gd",
 	# quái bay quấy rối lúc chạy lũ (bay theo độ cao của Foxy – `track_player_height`)
 	"flybee": "res://entities/enemies/forest/bee.gd",
 	"flyvulture": "res://entities/enemies/desert/desert_vulture.gd",

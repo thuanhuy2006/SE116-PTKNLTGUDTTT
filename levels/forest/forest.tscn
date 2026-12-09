@@ -73,6 +73,8 @@
 [ext_resource type="Script" uid="uid://c66avweysmgkr" path="res://entities/npc/smith/smith_npc.gd" id="900_smith"]
 [ext_resource type="Script" uid="uid://dwrndk671tdus" path="res://entities/enemies/forest/spore_puff.gd" id="inv_spore_puff"]
 [ext_resource type="Script" uid="uid://b4p0mpblqxsdm" path="res://entities/enemies/forest/thorn_seer.gd" id="inv_thorn_seer"]
+[ext_resource type="Script" uid="uid://ctkvdjhccuget" path="res://entities/enemies/forest/sickle_mantis.gd" id="inv_sickle_mantis"]
+[ext_resource type="Script" uid="uid://bxx2wcvxikmf8" path="res://entities/enemies/forest/bramble_warden.gd" id="inv_bramble_warden"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8gfp8"]
 sky_top_color = Color(0.3, 0.46, 0.58, 1)
@@ -26049,17 +26051,9 @@ model_scale = 1.35
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124, 1.05, 108)
 script = ExtResource("inv_spore_puff")
 
-[node name="Rabbit3" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=1391993543]
+[node name="SickleMantis3" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=1391993543]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138, 1.05, 101)
-script = ExtResource("25_2dj7c")
-display_name = "Thỏ rừng"
-move_speed = 4.2
-attack_range = 1.9
-windup_time = 0.45
-recover_time = 0.7
-visual_scale = 1.4
-infection = 1.0
-model_path = "res://assets/models/enemies/forest/rabbit/rabbit.glb"
+script = ExtResource("inv_sickle_mantis")
 
 [node name="Hint_157_102" type="Area3D" parent="Gameplay/Z3_ThungLung" unique_id=1183741004]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 157, 3, 102)
@@ -28133,26 +28127,10 @@ infection = 1.0
 model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
 model_scale = 1.15
 
-[node name="ArmoredBeetle1" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave3" unique_id=1067464116]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -2.9499998, 11)
-script = ExtResource("44_1hl7j")
-display_name = "Bọ giáp tím"
-size_class = 1
-max_hp = 70.0
-damage = 10
-move_speed = 1.9
-turn_speed = 1.6
-attack_range = 2.2
-windup_time = 0.7
-recover_time = 1.1
-patrol_radius = 1.5
-interruptible = false
-knockback_strength = 3.0
+[node name="BrambleWarden1" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave3" unique_id=1067464116]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -2.95, 11)
+script = ExtResource("inv_bramble_warden")
 start_active = false
-visual_scale = 1.3
-infection = 1.0
-model_path = "res://assets/models/enemies/forest/purple_beetle/purple_beetle.glb"
-model_scale = 1.15
 
 [node name="Boar2" type="CharacterBody3D" parent="Gameplay/Z5_DauTruong/Arena/Wave3" unique_id=107858259]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -2.9499998, 5)

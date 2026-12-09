@@ -266,6 +266,7 @@ var _warn_lane_mat: StandardMaterial3D
 var _attack_cd := 0.0
 var _pace_applied := false
 var _base_scale := -1.0
+var _thorn_cd := 0.0
 
 static var _attackers: Array[int] = []
 static var _rng := RandomNumberGenerator.new()
@@ -399,6 +400,55 @@ func _build_body() -> void:
 ## Độ cao thêm của vùng nhận đòn (quái bay ghi đè)
 func hurt_offset_y() -> float:
 	return 0.0
+
+
+## Đặt lại độ cao vùng nhận đòn + thanh máu theo `hurt_offset_y()` hiện tại (quái đổi độ cao lúc chạy: bay lên / rơi xuống)
+func refresh_hurt_height() -> void:
+	if _hurt_area and _hurt_area.get_child_count() > 0:
+		(_hurt_area.get_child(0) as Node3D).position.y = scaled_height() * 0.5 + hurt_offset_y()
+	if _bar:
+		_bar.position.y = scaled_height() + hurt_offset_y() + 0.55
+
+
+# ---------- Khắc chế vũ khí (12/2026) ----------
+# Quái map sau khắc chế vũ khí map trước để người chơi phải dùng vũ khí của map mới:
+# Sa mạc khắc Kiếm (cần Quạt), Đầm lầy khắc Kiếm + Quạt (cần Súng), Núi khắc Kiếm + Quạt + Súng (cần Búa).
+const W_SWORD := &"Sword"
+const W_FAN := &"Fan"
+const W_GUN := &"Gun"
+const W_HAMMER := &"Hammer"
+
+
+## Vũ khí Foxy đang cầm (đòn vừa trúng gần như luôn là của vũ khí này; "" nếu không rõ – vd. Foxy sprite cũ)
+func player_weapon() -> StringName:
+	var p := _find_player() if is_inside_tree() else null
+	if p == null:
+		return &""
+	var w: Variant = p.get("current_weapon")
+	return StringName(w) if w != null else &""
+
+
+## Đòn cận chiến (Kiếm / Quạt / Búa – không phải Súng)
+func melee_weapon() -> bool:
+	var w := player_weapon()
+	return w != W_GUN and w != &""
+
+
+## Phản đòn: Foxy đứng trong `reach` m (tính từ thân) thì mất `amount` máu – gai / mảnh vỡ bắn ngược lại.
+## Hồi 0,7 s để một chuỗi chém chỉ dính 1 lần.
+func thorns(amount: int, reach: float, color: Color) -> void:
+	if _thorn_cd > 0.0:
+		return
+	var p := _find_player() if is_inside_tree() else null
+	if p == null:
+		return
+	_player = p
+	var d := p.global_position - global_position
+	if absf(d.y) > 2.0 or Vector2(d.x, d.z).length() > reach + maxf(total_scale() - 1.0, 0.0) * body_radius():
+		return
+	_thorn_cd = 0.7
+	_burst(color, 8)
+	hurt_player(amount)
 
 
 ## Nạp model .glb vào `body_pivot` (nếu có `model_path`). Trả về false nếu không có model → dựng bằng code.
@@ -942,6 +992,8 @@ func _physics_process(delta: float) -> void:
 	_state_time += delta
 	if _attack_cd > 0.0:
 		_attack_cd -= delta
+	if _thorn_cd > 0.0:
+		_thorn_cd -= delta
 	if global_position.y < home.y - 12.0:
 		# Rơi khỏi bản đồ (bị đẩy xuống vực): về chỗ cũ
 		global_position = home

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+display_name = "Túi Độc Trôi"
+max_hp = 20.0
+damage = 15
+move_speed = 2.0
+windup_time = 1.2
+recover_time = 0.6
+attack_cooldown = 0.8
+detect_radius = 10.0
+size_scale = 1.4

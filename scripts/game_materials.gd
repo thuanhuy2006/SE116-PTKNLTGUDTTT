@@ -32,14 +32,20 @@ const REGION_KIND := {"forest": AMBER, "desert": SAND_GEM, "swamp": SWAMP_SCALE}
 const DROPS := {
 	# Rừng rậm – Hổ phách rừng
 	"rabbit": 1, "bee": 1, "spider": 1, "boar": 2, "armored_beetle": 3, "night_wolf": 6, "rhino_beetle": 8,
-	"beetle_larva": 0, "spore_puff": 2, "thorn_seer": 1,
+	"beetle_larva": 0, "spore_puff": 2, "thorn_seer": 1, "sickle_mantis": 2, "bramble_warden": 3,
 	# Sa mạc – Ngọc sa thạch
 	"desert_scarab": 1, "desert_vulture": 1, "desert_sand_viper": 1, "desert_ash_adder": 1, "desert_sand_lizard": 2,
 	"desert_scorpion": 3, "desert_sandstone_golem": 4, "desert_sandstorm_wraith": 8, "desert_dune_cobra": 8,
-	"desert_glass_hopper": 2, "desert_sun_jelly": 1,
+	"desert_glass_hopper": 2, "desert_sun_jelly": 1, "desert_mirror_mite": 2, "desert_dune_maw": 3,
+	"desert_beacon_eye": 2, "desert_twin_linker": 1,
 	"desert_storm_wisp": 0, "tomb_minion": 0, "sandstone_golem_boss": 25, "pharaoh_mummy_boss": 40,
 	# Đầm lầy – Vảy đầm
 	"swamp_leech": 1, "swamp_poison_frog": 2, "swamp_mud_croc": 5, "swamp_mire_blob": 3, "swamp_lantern_keeper": 3,
+	"swamp_bloat_drifter": 1, "swamp_moss_phantom": 2, "swamp_brood_mother": 3, "swamp_mirage_wisp": 2,
+	"swamp_brood_egg": 0,
+	# Núi đá – chưa có nguyên liệu riêng (rơi Hổ phách)
+	"mountain_prism_tortoise": 4, "mountain_spike_roller": 3, "mountain_lodestone_mite": 3,
+	"mountain_menhir_caller": 4, "mountain_ember_salamander": 3,
 	# Núi (12/2026 – chưa có nguyên liệu riêng: rơi loại mặc định cho tới khi thêm vào REGION_KIND)
 	"mountain_bat": 1, "mountain_mole": 1, "mountain_pangolin": 2, "mountain_crystal_beast": 2,
 	"mountain_crystal_golem": 4, "mountain_lava_golem": 8,
