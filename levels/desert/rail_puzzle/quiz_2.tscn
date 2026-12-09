@@ -1,0 +1,581 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/desert/rail_puzzle/rail_puzzle_demo.gd" id="1_5yl0g"]
+[ext_resource type="Script" path="res://levels/desert/rail_puzzle/puzzle_rail_manager.gd" id="2_q7wsd"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_fixed_straight.glb" id="3_mvt6i"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_fixed_corner.glb" id="4_rjkik"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_fixed_half.glb" id="5_ebolh"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_day_corner.glb" id="6_orom8"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_night_corner.glb" id="7_1js6o"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_night_straight.glb" id="8_crn3m"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/pad_start_blue.glb" id="9_5d20d"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/pad_goal_red.glb" id="10_wtbhw"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/pad_station_grey.glb" id="11_jlr2s"]
+[ext_resource type="Script" path="res://levels/desert/rail_puzzle/rail_switch_totem.gd" id="12_d3cv5"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_day_night_totem.glb" id="13_fmnx5"]
+[ext_resource type="Script" path="res://levels/desert/rail_puzzle/reset_pedestal.gd" id="14_gyg5o"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_reset_pedestal.glb" id="15_akoen"]
+[ext_resource type="Script" path="res://levels/desert/rail_puzzle/puzzle_ball.gd" id="16_go5od"]
+[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/puzzle_ball_orb.glb" id="17_ld1lw"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0v2cc"]
+size = Vector3(1.86, 0.12, 1.86)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nevri"]
+size = Vector3(1.88, 0.12, 1.88)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6xux2"]
+size = Vector3(1.8, 0.12, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5w0df"]
+size = Vector3(1.8, 0.12, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ugob1"]
+size = Vector3(1.8, 0.12, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_83lvb"]
+size = Vector3(1.8, 0.12, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kcsj1"]
+size = Vector3(1.8, 0.12, 1.8)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_fjx48"]
+height = 2.4
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0473x"]
+size = Vector3(0.9, 1.1, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q5fq6"]
+albedo_color = Color(1, 0.9, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.8, 0.1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_p4sto"]
+top_radius = 0.0
+bottom_radius = 0.22
+height = 0.5
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1uufg"]
+radius = 0.55
+
+[node name="Quiz2" type="Node3D" unique_id=7495777]
+script = ExtResource("1_5yl0g")
+puzzle_level = 2
+level_index = 2
+
+[node name="RailManager" type="Node3D" parent="." unique_id=679884712]
+script = ExtResource("2_q7wsd")
+puzzle_level = 2
+level_index = 2
+
+[node name="FixedRails" type="Node3D" parent="RailManager" unique_id=1970752642]
+
+[node name="rail_fixed_straight" type="Node3D" parent="RailManager/FixedRails" unique_id=9008572 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16, 0, 2)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(8, 1)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="rail_fixed_corner" type="Node3D" parent="RailManager/FixedRails" unique_id=1182328123 instance=ExtResource("4_rjkik")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18, 0, 2)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(9, 1)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@50" type="Node3D" parent="RailManager/FixedRails" unique_id=1685943942 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14, 0, 2)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(7, 1)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@51" type="Node3D" parent="RailManager/FixedRails" unique_id=1035030947 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12, 0, 2)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(6, 1)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@52" type="Node3D" parent="RailManager/FixedRails" unique_id=1836895530 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 2)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(5, 1)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@53" type="Node3D" parent="RailManager/FixedRails" unique_id=686212715 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 2)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(4, 1)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@54" type="Node3D" parent="RailManager/FixedRails" unique_id=1499843065 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6, 0, 2)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(3, 1)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@55" type="Node3D" parent="RailManager/FixedRails" unique_id=1287339458 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 4, 0, 2)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(2, 1)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@56" type="Node3D" parent="RailManager/FixedRails" unique_id=454610856 instance=ExtResource("4_rjkik")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 2, 0, 2)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(1, 1)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@57" type="Node3D" parent="RailManager/FixedRails" unique_id=2036181727 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 4)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(1, 2)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@58" type="Node3D" parent="RailManager/FixedRails" unique_id=667881049 instance=ExtResource("4_rjkik")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 6)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(1, 3)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@59" type="Node3D" parent="RailManager/FixedRails" unique_id=841981658 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 4, 0, 6)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(2, 3)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@60" type="Node3D" parent="RailManager/FixedRails" unique_id=386287616 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6, 0, 6)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(3, 3)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="rail_fixed_half" type="Node3D" parent="RailManager/FixedRails" unique_id=142483651 instance=ExtResource("5_ebolh")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6, 0, 6)
+metadata/piece_type = "half"
+metadata/cell = Vector2i(3, 3)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@61" type="Node3D" parent="RailManager/FixedRails" unique_id=976101827 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 4)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(9, 2)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@62" type="Node3D" parent="RailManager/FixedRails" unique_id=1862984187 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 6)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(9, 3)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@63" type="Node3D" parent="RailManager/FixedRails" unique_id=2108878715 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 8)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(9, 4)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@64" type="Node3D" parent="RailManager/FixedRails" unique_id=985907033 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 10)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(9, 5)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@65" type="Node3D" parent="RailManager/FixedRails" unique_id=468622717 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 12)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(9, 6)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@66" type="Node3D" parent="RailManager/FixedRails" unique_id=1392586027 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 14)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(9, 7)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@67" type="Node3D" parent="RailManager/FixedRails" unique_id=1280189102 instance=ExtResource("4_rjkik")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18, 0, 16)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(9, 8)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@68" type="Node3D" parent="RailManager/FixedRails" unique_id=125988354 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16, 0, 16)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(8, 8)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@69" type="Node3D" parent="RailManager/FixedRails" unique_id=597721017 instance=ExtResource("5_ebolh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 16)
+metadata/piece_type = "half"
+metadata/cell = Vector2i(8, 8)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@70" type="Node3D" parent="RailManager/FixedRails" unique_id=1909520045 instance=ExtResource("4_rjkik")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 8, 0, 4)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(4, 2)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@71" type="Node3D" parent="RailManager/FixedRails" unique_id=1140910125 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 4)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(5, 2)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@72" type="Node3D" parent="RailManager/FixedRails" unique_id=214750271 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12, 0, 4)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(6, 2)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@73" type="Node3D" parent="RailManager/FixedRails" unique_id=1839703289 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14, 0, 4)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(7, 2)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@74" type="Node3D" parent="RailManager/FixedRails" unique_id=1594056175 instance=ExtResource("4_rjkik")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 16, 0, 4)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(8, 2)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@75" type="Node3D" parent="RailManager/FixedRails" unique_id=957084456 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 6)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(5, 3)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@76" type="Node3D" parent="RailManager/FixedRails" unique_id=2028956122 instance=ExtResource("4_rjkik")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 12, 0, 6)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(6, 3)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@77" type="Node3D" parent="RailManager/FixedRails" unique_id=1583127507 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 8)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(3, 4)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@78" type="Node3D" parent="RailManager/FixedRails" unique_id=2090899184 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 10)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(3, 5)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@79" type="Node3D" parent="RailManager/FixedRails" unique_id=660448229 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 8)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(4, 4)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@80" type="Node3D" parent="RailManager/FixedRails" unique_id=213571242 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 10)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(4, 5)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@81" type="Node3D" parent="RailManager/FixedRails" unique_id=1533133831 instance=ExtResource("5_ebolh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 12)
+metadata/piece_type = "half"
+metadata/cell = Vector2i(4, 6)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@82" type="Node3D" parent="RailManager/FixedRails" unique_id=732898370 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 8)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(6, 4)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@83" type="Node3D" parent="RailManager/FixedRails" unique_id=1991854153 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 10)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(6, 5)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@84" type="Node3D" parent="RailManager/FixedRails" unique_id=1444321523 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 12)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(6, 6)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@85" type="Node3D" parent="RailManager/FixedRails" unique_id=1802716375 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 14)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(6, 7)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@86" type="Node3D" parent="RailManager/FixedRails" unique_id=1088479857 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 6)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(8, 3)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@87" type="Node3D" parent="RailManager/FixedRails" unique_id=538125642 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 8)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(8, 4)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@88" type="Node3D" parent="RailManager/FixedRails" unique_id=180054982 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 12)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(8, 6)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@89" type="Node3D" parent="RailManager/FixedRails" unique_id=643810042 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 14)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(8, 7)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@90" type="Node3D" parent="RailManager/FixedRails" unique_id=1942707219 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14, 0, 16)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(7, 8)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@91" type="Node3D" parent="RailManager/FixedRails" unique_id=1108511506 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 16)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(4, 8)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@92" type="Node3D" parent="RailManager/FixedRails" unique_id=398233809 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 16)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(5, 8)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@93" type="Node3D" parent="RailManager/FixedRails" unique_id=532003520 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 14)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(2, 7)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@94" type="Node3D" parent="RailManager/FixedRails" unique_id=805059992 instance=ExtResource("4_rjkik")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 16)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(2, 8)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@95" type="Node3D" parent="RailManager/FixedRails" unique_id=1616411288 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6, 0, 16)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(3, 8)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@96" type="Node3D" parent="RailManager/FixedRails" unique_id=651265603 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 18)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(6, 9)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@97" type="Node3D" parent="RailManager/FixedRails" unique_id=291464092 instance=ExtResource("4_rjkik")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12, 0, 20)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(6, 10)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@98" type="Node3D" parent="RailManager/FixedRails" unique_id=1352004133 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 20)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(5, 10)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@99" type="Node3D" parent="RailManager/FixedRails" unique_id=552183480 instance=ExtResource("3_mvt6i")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 20)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(4, 10)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@100" type="Node3D" parent="RailManager/FixedRails" unique_id=1386054847 instance=ExtResource("5_ebolh")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 6, 0, 20)
+metadata/piece_type = "half"
+metadata/cell = Vector2i(3, 10)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="@Node3D@103" type="Node3D" parent="RailManager/FixedRails" unique_id=668325243 instance=ExtResource("5_ebolh")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 2, 0, 12)
+metadata/piece_type = "half"
+metadata/cell = Vector2i(1, 6)
+metadata/kit_prefix = "rail_fixed_"
+
+[node name="OrangeSwitchRails" type="Node3D" parent="RailManager" unique_id=259900308]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.085, 0)
+
+[node name="rail_switch_day_corner" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=862010627 instance=ExtResource("6_orom8")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4, 0, 12)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(2, 6)
+metadata/kit_prefix = "rail_switch_day_"
+metadata/base_rot_y = 180.0
+
+[node name="@Node3D@101" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=259966265 instance=ExtResource("6_orom8")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 6)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(4, 3)
+metadata/kit_prefix = "rail_switch_day_"
+metadata/base_rot_y = 90.0
+
+[node name="@Node3D@104" type="Node3D" parent="RailManager/OrangeSwitchRails" unique_id=2123503903 instance=ExtResource("6_orom8")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12, 0, 16)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(6, 8)
+metadata/kit_prefix = "rail_switch_day_"
+metadata/base_rot_y = 90.0
+
+[node name="InactiveSwitchRails" type="Node3D" parent="RailManager" unique_id=1478957597]
+
+[node name="rail_switch_night_corner" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1480490908 instance=ExtResource("7_1js6o")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 4, 0, 12)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(2, 6)
+metadata/kit_prefix = "rail_switch_night_"
+metadata/base_rot_y = 270.0
+
+[node name="@Node3D@102" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=1004392268 instance=ExtResource("7_1js6o")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 8, 0, 6)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(4, 3)
+metadata/kit_prefix = "rail_switch_night_"
+metadata/base_rot_y = 270.0
+
+[node name="@Node3D@105" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=772984498 instance=ExtResource("7_1js6o")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 12, 0, 16)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(6, 8)
+metadata/kit_prefix = "rail_switch_night_"
+metadata/base_rot_y = 270.0
+
+[node name="@Node3D@106" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=21232967 instance=ExtResource("7_1js6o")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6, 0, 12)
+metadata/piece_type = "corner"
+metadata/cell = Vector2i(3, 6)
+metadata/kit_prefix = "rail_switch_night_"
+metadata/base_rot_y = 90.0
+
+[node name="rail_switch_night_straight" type="Node3D" parent="RailManager/InactiveSwitchRails" unique_id=587891340 instance=ExtResource("8_crn3m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 10)
+metadata/piece_type = "straight"
+metadata/cell = Vector2i(8, 5)
+metadata/kit_prefix = "rail_switch_night_"
+metadata/base_rot_y = 0.0
+
+[node name="StartPad" type="StaticBody3D" parent="." unique_id=450771575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 2)
+
+[node name="Model" type="Node3D" parent="StartPad" unique_id=783785905 instance=ExtResource("9_5d20d")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StartPad" unique_id=670466211]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+shape = SubResource("BoxShape3D_0v2cc")
+
+[node name="GoalPad" type="StaticBody3D" parent="." unique_id=1738321374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 12)
+
+[node name="Model" type="Node3D" parent="GoalPad" unique_id=1719832779 instance=ExtResource("10_wtbhw")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GoalPad" unique_id=1583132194]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+shape = SubResource("BoxShape3D_nevri")
+
+[node name="GoalAuraLight" type="OmniLight3D" parent="GoalPad" unique_id=1689929132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+light_color = Color(0.95, 0.25, 0.2, 1)
+light_energy = 2.0
+omni_range = 3.5
+
+[node name="GrayStations" type="Node3D" parent="." unique_id=1467293336]
+
+[node name="Station_8_2" type="StaticBody3D" parent="GrayStations" unique_id=144491190]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 4)
+
+[node name="Model" type="Node3D" parent="GrayStations/Station_8_2" unique_id=1444544141 instance=ExtResource("11_jlr2s")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_8_2" unique_id=571687187]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+shape = SubResource("BoxShape3D_6xux2")
+
+[node name="Station_3_3" type="StaticBody3D" parent="GrayStations" unique_id=789856277]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 6)
+
+[node name="Model" type="Node3D" parent="GrayStations/Station_3_3" unique_id=1146039753 instance=ExtResource("11_jlr2s")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_3_3" unique_id=2024102180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+shape = SubResource("BoxShape3D_5w0df")
+
+[node name="Station_6_3" type="StaticBody3D" parent="GrayStations" unique_id=968302345]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 6)
+
+[node name="Model" type="Node3D" parent="GrayStations/Station_6_3" unique_id=1443603823 instance=ExtResource("11_jlr2s")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_6_3" unique_id=431491942]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+shape = SubResource("BoxShape3D_ugob1")
+
+[node name="Station_4_8" type="StaticBody3D" parent="GrayStations" unique_id=1054327098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 16)
+
+[node name="Model" type="Node3D" parent="GrayStations/Station_4_8" unique_id=1917510894 instance=ExtResource("11_jlr2s")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_4_8" unique_id=1152322313]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+shape = SubResource("BoxShape3D_83lvb")
+
+[node name="Station_8_8" type="StaticBody3D" parent="GrayStations" unique_id=759448848]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 16)
+
+[node name="Model" type="Node3D" parent="GrayStations/Station_8_8" unique_id=209615408 instance=ExtResource("11_jlr2s")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GrayStations/Station_8_8" unique_id=606420968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+shape = SubResource("BoxShape3D_kcsj1")
+
+[node name="RailSwitch" type="StaticBody3D" parent="." unique_id=1623148230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 10)
+script = ExtResource("12_d3cv5")
+
+[node name="Visual" type="Node3D" parent="RailSwitch" unique_id=1392459780]
+
+[node name="TotemModel" type="Node3D" parent="RailSwitch/Visual" unique_id=29425444 instance=ExtResource("13_fmnx5")]
+
+[node name="OmniLight3D" type="OmniLight3D" parent="RailSwitch" unique_id=1928581284]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+light_color = Color(0.76, 0.22, 0.96, 1)
+light_energy = 2.4
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RailSwitch" unique_id=2119760676]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_fjx48")
+
+[node name="ResetPedestal" type="StaticBody3D" parent="." unique_id=512440422]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0, 2)
+script = ExtResource("14_gyg5o")
+
+[node name="PedestalModel" type="Node3D" parent="ResetPedestal" unique_id=1945425392 instance=ExtResource("15_akoen")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ResetPedestal" unique_id=604245631]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("BoxShape3D_0473x")
+
+[node name="PuzzleBall" type="AnimatableBody3D" parent="." unique_id=1309531342]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.65, 2)
+script = ExtResource("16_go5od")
+
+[node name="Visual" type="Node3D" parent="PuzzleBall" unique_id=740910688]
+
+[node name="OrbModel" type="Node3D" parent="PuzzleBall/Visual" unique_id=550553132 instance=ExtResource("17_ld1lw")]
+
+[node name="HintArrow" type="Node3D" parent="PuzzleBall" unique_id=284775586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+visible = false
+
+[node name="@MeshInstance3D@107" type="MeshInstance3D" parent="PuzzleBall/HintArrow" unique_id=1657323653]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_q5fq6")
+mesh = SubResource("CylinderMesh_p4sto")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PuzzleBall" unique_id=693845990]
+shape = SubResource("SphereShape3D_1uufg")

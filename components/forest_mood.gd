@@ -1,0 +1,63 @@
+class_name ForestMood
+extends Node
+
+## Tông màu chung cho cả map rừng, đổi theo ngày – đêm (không đổi theo khu):
+##   - Ngày: âm u, mát (xanh lam lục) – đúng giá trị Environment đặt sẵn trong ForestV2Builder._build_environment.
+##   - Đêm: tím xanh, sương thấp sát mặt đất.
+## Chuyển dần cùng lúc mặt trời / mặt trăng đổi (theo `current_time` của day_night_cylce trên đèn Sun).
+## Sương thấp bám độ cao MẶT ĐẤT dưới Foxy (sương theo độ cao của Godot tính theo y thế giới – dời mức sương theo
+## địa hình thì ở thung lũng hay cao nguyên đều mờ như nhau; dò địa hình chứ không lấy y của Foxy để khi Foxy nhảy /
+## đứng trên cành, cầu thì sương không phủ dày cả vùng bên dưới).
+## Tia nắng xiên (LightShafts) chỉ hiện ban ngày.
+
+@export var environment: WorldEnvironment
+@export var sun: DirectionalLight3D
+@export var terrain: ForestTerrain
+## Mức sương thấp ban đêm so với mặt đất (m)
+@export var haze_offset := 0.6
+@export var shaft_color := Color(1.0, 0.93, 0.75)
+@export var shaft_strength := 1.0
+
+const NIGHT := {
+	"fog": Color(0.42, 0.36, 0.62), "fog_density": 0.75, "fog_end": 68.0, "height_density": 0.4,
+	"ambient": Color(0.5, 0.44, 0.7), "ambient_energy": 0.72, "saturation": 0.9, "contrast": 1.12,
+}
+
+var _day := {}
+var _player: Node3D
+
+
+func _ready() -> void:
+	if environment and environment.environment:
+		var env := environment.environment
+		_day = {
+			"fog": env.fog_light_color, "fog_density": env.fog_density, "fog_end": env.fog_depth_end,
+			"height_density": 0.0, "ambient": env.ambient_light_color, "ambient_energy": env.ambient_light_energy,
+			"saturation": env.adjustment_saturation, "contrast": env.adjustment_contrast,
+		}
+
+
+func _process(_delta: float) -> void:
+	var day := 1.0
+	if sun and sun.get("current_time") != null:
+		var t: float = sun.get("current_time")
+		day = smoothstep(0.22, 0.32, t) * (1.0 - smoothstep(0.68, 0.78, t))
+	LightShafts.set_mood(shaft_color, shaft_strength * day)
+	if _day.is_empty():
+		return
+	var env := environment.environment
+	var n := 1.0 - day
+	env.fog_light_color = (_day["fog"] as Color).lerp(NIGHT["fog"], n)
+	env.fog_density = lerpf(_day["fog_density"], NIGHT["fog_density"], n)
+	env.fog_depth_end = lerpf(_day["fog_end"], NIGHT["fog_end"], n)
+	env.fog_height_density = lerpf(_day["height_density"], NIGHT["height_density"], n)
+	env.ambient_light_color = (_day["ambient"] as Color).lerp(NIGHT["ambient"], n)
+	env.ambient_light_energy = lerpf(_day["ambient_energy"], NIGHT["ambient_energy"], n)
+	env.adjustment_saturation = lerpf(_day["saturation"], NIGHT["saturation"], n)
+	env.adjustment_contrast = lerpf(_day["contrast"], NIGHT["contrast"], n)
+	if n > 0.0:
+		if _player == null or not is_instance_valid(_player):
+			_player = get_tree().get_first_node_in_group("player") as Node3D
+		if _player:
+			var p := _player.global_position
+			env.fog_height = (terrain.height_at(p.x, p.z) if terrain else p.y) + haze_offset

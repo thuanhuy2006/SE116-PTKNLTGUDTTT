@@ -1,0 +1,909 @@
+class_name CameraOcclusionController
+extends Node
+
+## Universal whole-object smooth occlusion fader.
+## Detects any world geometry blocking the tight Camera3D -> player sightline and smoothly fades
+## entire logical objects (stonework, gates, buildings, water inside aqueducts, trees, foliage,
+## cave roofs, and cliff chunks) to translucent alpha, then restores exact original materials.
+
+const DESERT_TERRAIN_FADE_SHADER := preload("res://assets/shaders/desert_terrain_fade.gdshader")
+const FOREST_TERRAIN_FADE_SHADER := preload("res://assets/shaders/forest_terrain_fade.gdshader")
+const MOUNTAIN_TERRAIN_FADE_SHADER := preload("res://assets/shaders/mountain_terrain_fade.gdshader")
+const DESERT_FOLIAGE_FADE_SHADER := preload("res://assets/shaders/desert_foliage_fade.gdshader")
+
+const CELL_SIZE := 16.0
+
+@export var min_alpha: float = 0.12
+@export var occlude_radius: float = 1.05
+@export var fade_in_speed: float = 7.5
+@export var fade_out_speed: float = 5.5
+@export var focus_height: float = 1.0
+## Vật mảnh (dây thừng, lan can, cột nhỏ…): cạnh lớn thứ hai của khung bao < giá trị này (m) → không tính là vật che
+@export var thin_size: float = 0.35
+## Số điểm trên thân Foxy (trong 5) phải bị khuất mới bắt đầu làm mờ – vật chỉ che một góc nhỏ thì bỏ qua.
+## Đang mờ thì chỉ cần còn che 1 điểm là giữ mờ (tránh nhấp nháy ở mép).
+@export var min_blocked_samples: int = 2
+
+var _player: Node3D
+var _mesh_grid: Dictionary = {}       # Vector2i -> Array (MeshInstance3D)
+var _indexed_ids: Dictionary = {}     # int (mi id) -> true
+var _mesh_obj_ids: Dictionary = {}    # int (mi id) -> int (obj_root id)
+var _object_meshes: Dictionary = {}   # int (obj_root id) -> Array (MeshInstance3D)
+var _terrain_chunks: Array = []       # Array (MeshInstance3D)
+var _template_cache: Dictionary = {}  # Vector2i(orig_mat id, variant) -> Material
+var _tri_mesh_cache: Dictionary = {}  # int (mesh instance_id) -> Variant (TriangleMesh hoặc null)
+var _active_entries: Dictionary = {}  # int (mi id) -> Dictionary
+var _pending_nodes: Array = []
+var _needs_initial_scan: bool = true
+
+
+func _ready() -> void:
+	if not is_in_group(&"camera_occlusion_controller"):
+		add_to_group(&"camera_occlusion_controller")
+	_player = get_parent() as Node3D
+	if get_tree() != null and not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+	_needs_initial_scan = true
+
+
+func _exit_tree() -> void:
+	if get_tree() != null and get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
+	for entry_id in _active_entries.keys():
+		_deactivate_entry(_active_entries[entry_id])
+	_active_entries.clear()
+	_tri_mesh_cache.clear()
+
+
+func _on_node_added(node: Node) -> void:
+	if _needs_initial_scan or node == null or _player == null:
+		return
+	if node == _player or _player.is_ancestor_of(node):
+		return
+	if node is MeshInstance3D or node is Node3D:
+		_pending_nodes.append(node)
+
+
+func rebuild_index() -> void:
+	_mesh_grid.clear()
+	_indexed_ids.clear()
+	_mesh_obj_ids.clear()
+	_object_meshes.clear()
+	_terrain_chunks.clear()
+	_tri_mesh_cache.clear()
+	_pending_nodes.clear()
+	_needs_initial_scan = false
+	var scan_root := _find_scan_root()
+	if scan_root != null:
+		_scan_subtree(scan_root, scan_root)
+
+
+func _find_scan_root() -> Node:
+	if get_tree() != null and get_tree().current_scene != null:
+		return get_tree().current_scene
+	if _player != null:
+		var cur: Node = _player
+		var root_vp: Node = get_tree().root if get_tree() != null else null
+		while cur.get_parent() != null and cur.get_parent() != root_vp:
+			cur = cur.get_parent()
+		return cur
+	return null
+
+
+func _scan_subtree(root_node: Node, scan_root: Node) -> void:
+	var stack: Array = [root_node]
+	while not stack.is_empty():
+		var cur_v: Variant = stack.pop_back()
+		if not is_instance_valid(cur_v):
+			continue
+		var cur := cur_v as Node
+		if cur == null or not cur.is_inside_tree() or cur == _player:
+			continue
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if not _indexed_ids.has(mi.get_instance_id()) and not _is_excluded_mesh(mi, scan_root):
+				_register_mesh(mi, scan_root)
+		for child in cur.get_children():
+			stack.append(child)
+
+
+func _is_terrain_chunk(mi: MeshInstance3D) -> bool:
+	if mi.name.begins_with("TerrainChunk_"):
+		return true
+	var p := mi.get_parent()
+	if p != null and (p.name == "Terrain" or p is ForestTerrain):
+		return true
+	return false
+
+
+func _has_structure_ancestor(mi: MeshInstance3D, scan_root: Node) -> bool:
+	var cur: Node = mi.get_parent()
+	while cur != null and cur != scan_root:
+		if cur is StaticBody3D or cur is AnimatableBody3D or cur is RootGate or cur is CaveRoofFader:
+			return true
+		cur = cur.get_parent()
+	return false
+
+
+func _resolve_object_root(mi: MeshInstance3D, scan_root: Node) -> Node:
+	var cur: Node = mi.get_parent()
+	while cur != null and cur != scan_root:
+		if (
+			cur is StaticBody3D
+			or cur is AnimatableBody3D
+			or cur is RootGate
+			or cur is CaveRoofFader
+			or not cur.scene_file_path.is_empty()
+		):
+			return cur
+		cur = cur.get_parent()
+	return mi
+
+
+func _is_excluded_mesh(mi: MeshInstance3D, scan_root: Node) -> bool:
+	if mi.mesh == null:
+		return true
+	var cur: Node = mi
+	while cur != null:
+		if cur == _player or cur is CharacterBody3D:
+			return true
+		if (
+			cur.is_in_group(&"player")
+			or cur.is_in_group(&"enemy")
+			or cur.is_in_group(&"enemies")
+			or cur.is_in_group(&"xray_ignore")
+			or cur.is_in_group(&"pickup")
+			or cur.is_in_group(&"amber")
+			or cur.is_in_group(&"chest")
+		):
+			return true
+		var lname := cur.name.to_lower()
+		if (
+			lname.begins_with("chest")
+			or lname.begins_with("amber")
+			or lname.begins_with("seed_")
+			or lname.begins_with("checkpoint")
+			or lname.begins_with("gunbullet")
+			or lname.begins_with("fantornado")
+			or lname.begins_with("swordstorm")
+			or lname.begins_with("weapon_")
+			or lname.begins_with("vfx")
+		):
+			return true
+		if cur == scan_root:
+			break
+		cur = cur.get_parent()
+	var allow_water := _has_structure_ancestor(mi, scan_root)
+	return not _has_any_convertible_material(mi, allow_water)
+
+
+func _has_any_convertible_material(mi: MeshInstance3D, allow_water: bool) -> bool:
+	if mi.material_override != null:
+		return _can_convert_material(mi.material_override, allow_water)
+	if mi.mesh == null:
+		return false
+	for s in range(mi.mesh.get_surface_count()):
+		var mat := mi.get_surface_override_material(s)
+		if mat == null:
+			mat = mi.mesh.surface_get_material(s)
+		if mat != null and _can_convert_material(mat, allow_water):
+			return true
+	return false
+
+
+func _is_dynamic_moving_ancestor(mi: MeshInstance3D) -> bool:
+	var cur: Node = mi.get_parent()
+	while cur != null:
+		var scr := cur.get_script() as Script
+		if (
+			cur is AqueductRotatableTrough
+			or cur is RootGate
+			or cur is AnimatableBody3D
+			or (scr != null and (
+				String(scr.resource_path).ends_with("lift_platform.gd")
+				or String(scr.resource_path).ends_with("source_driven_bridge.gd")
+			))
+		):
+			return true
+		cur = cur.get_parent()
+	return false
+
+
+func _register_mesh(mi: MeshInstance3D, scan_root: Node) -> void:
+	var id := mi.get_instance_id()
+	_indexed_ids[id] = true
+	if _is_terrain_chunk(mi):
+		_terrain_chunks.append(mi)
+		return
+
+	var obj_root := _resolve_object_root(mi, scan_root)
+	var obj_id := obj_root.get_instance_id()
+	_mesh_obj_ids[id] = obj_id
+	if not _object_meshes.has(obj_id):
+		_object_meshes[obj_id] = []
+	(_object_meshes[obj_id] as Array).append(mi)
+
+	var pad := 3.5 if _is_dynamic_moving_ancestor(mi) else 0.35
+	var waabb: AABB = mi.global_transform * mi.get_aabb()
+	var min_cx := floori((waabb.position.x - pad) / CELL_SIZE)
+	var max_cx := floori((waabb.end.x + pad) / CELL_SIZE)
+	var min_cz := floori((waabb.position.z - pad) / CELL_SIZE)
+	var max_cz := floori((waabb.end.z + pad) / CELL_SIZE)
+	for cx in range(min_cx, max_cx + 1):
+		for cz in range(min_cz, max_cz + 1):
+			var key := Vector2i(cx, cz)
+			if not _mesh_grid.has(key):
+				_mesh_grid[key] = []
+			(_mesh_grid[key] as Array).append(mi)
+
+
+func _get_active_camera() -> Camera3D:
+	if get_viewport() != null:
+		var vp_cam := get_viewport().get_camera_3d()
+		if vp_cam != null and is_instance_valid(vp_cam):
+			return vp_cam
+	if _player != null:
+		var piv_cam := _player.get_node_or_null("CameraPivot/Camera3D") as Camera3D
+		if piv_cam != null and is_instance_valid(piv_cam):
+			return piv_cam
+	return null
+
+
+func _process(delta: float) -> void:
+	if _player == null or not is_instance_valid(_player) or not _player.is_inside_tree():
+		return
+	var scan_root := _find_scan_root()
+	if _needs_initial_scan:
+		rebuild_index()
+	elif not _pending_nodes.is_empty():
+		var batch := _pending_nodes.duplicate()
+		_pending_nodes.clear()
+		for n_v in batch:
+			if not is_instance_valid(n_v):
+				continue
+			var n := n_v as Node
+			if n != null and n.is_inside_tree():
+				_scan_subtree(n, scan_root)
+
+	var cam := _get_active_camera()
+	if cam == null or not cam.is_inside_tree():
+		return
+
+	var feet_pos := _player.global_position
+	var target_pos := feet_pos + Vector3(0.0, focus_height, 0.0)
+	var cam_pos := cam.global_position
+	var to_p := target_pos - cam_pos
+	var L := to_p.length()
+	var cam_fwd := -cam.global_transform.basis.z
+	var along := to_p.dot(cam_fwd)
+	var cos_ang := along / maxf(L, 0.001)
+	var camera_tracking_player := along > 0.5 and along < 80.0 and cos_ang > 0.72
+
+	RenderingServer.global_shader_parameter_set(&"xray_player_pos", target_pos)
+
+	var occluding_ids: Dictionary = {}
+	if camera_tracking_player and L > 0.5:
+		var cam_dir := to_p / L
+		var cam_fwd_xz := Vector3(cam_dir.x, 0.0, cam_dir.z)
+		if cam_fwd_xz.length() > 0.001:
+			cam_fwd_xz = cam_fwd_xz.normalized()
+		else:
+			cam_fwd_xz = Vector3(0.0, 0.0, -1.0)
+		var cam_right_xz := Vector3(cam.global_transform.basis.x.x, 0.0, cam.global_transform.basis.x.z)
+		if cam_right_xz.length() > 0.001:
+			cam_right_xz = cam_right_xz.normalized()
+		else:
+			cam_right_xz = Vector3(1.0, 0.0, 0.0)
+
+		_collect_grid_occluders(occluding_ids, cam_pos, feet_pos, target_pos, cam_fwd_xz, cam_right_xz, scan_root)
+		_collect_cave_fader_occluders(occluding_ids)
+		_collect_terrain_occluders(occluding_ids, cam_pos, feet_pos, target_pos, cam_fwd_xz, cam_right_xz)
+
+	for id_v in occluding_ids.keys():
+		if not _active_entries.has(id_v):
+			var raw_mi: Variant = occluding_ids[id_v]
+			if not is_instance_valid(raw_mi):
+				continue
+			var mi := raw_mi as MeshInstance3D
+			var entry := _activate_mesh(mi, scan_root)
+			if not entry.is_empty():
+				_active_entries[id_v] = entry
+
+	var to_remove: Array[int] = []
+	for id_v in _active_entries.keys():
+		var id := int(id_v)
+		var entry: Dictionary = _active_entries[id]
+		var raw_mi: Variant = entry.get("mi")
+		if not is_instance_valid(raw_mi):
+			to_remove.append(id)
+			continue
+		var mi := raw_mi as MeshInstance3D
+		if mi == null or not mi.is_inside_tree():
+			_deactivate_entry(entry)
+			to_remove.append(id)
+			continue
+		var is_occ := occluding_ids.has(id)
+		var target_fade := 1.0 if is_occ else 0.0
+		var speed := fade_in_speed if is_occ else fade_out_speed
+		var fade := move_toward(float(entry["fade"]), target_fade, speed * delta)
+		entry["fade"] = fade
+		var current_alpha := lerpf(1.0, min_alpha, fade)
+		_apply_entry_fade(mi, entry, current_alpha)
+		if not is_occ and fade <= 0.001:
+			_deactivate_entry(entry)
+			to_remove.append(id)
+
+	for id in to_remove:
+		_active_entries.erase(id)
+
+
+func _mark_object_group(out: Dictionary, obj_id: int) -> void:
+	if not _object_meshes.has(obj_id):
+		return
+	var group_arr: Array = _object_meshes[obj_id]
+	var has_dead := false
+	for m_v in group_arr:
+		if not is_instance_valid(m_v):
+			has_dead = true
+			continue
+		var m := m_v as MeshInstance3D
+		if m != null and m.is_inside_tree() and m.is_visible_in_tree():
+			out[m.get_instance_id()] = m
+	if has_dead:
+		var alive: Array = []
+		for x in group_arr:
+			if is_instance_valid(x):
+				alive.append(x)
+		if alive.is_empty():
+			_object_meshes.erase(obj_id)
+		else:
+			_object_meshes[obj_id] = alive
+
+
+func _get_triangle_mesh(mesh: Mesh) -> TriangleMesh:
+	if mesh == null:
+		return null
+	var mid := mesh.get_instance_id()
+	if _tri_mesh_cache.has(mid):
+		return _tri_mesh_cache[mid] as TriangleMesh
+	var tm: TriangleMesh = mesh.generate_triangle_mesh()
+	_tri_mesh_cache[mid] = tm
+	return tm
+
+
+func _build_body_samples(feet_pos: Vector3, cam_right_xz: Vector3, expanded: bool) -> Array[Vector3]:
+	var samples: Array[Vector3] = [
+		feet_pos + Vector3(0.0, 0.95, 0.0),
+		feet_pos + Vector3(0.0, 1.65, 0.0),
+		feet_pos + Vector3(0.0, 0.50, 0.0),
+		feet_pos + Vector3(0.0, 1.05, 0.0) - cam_right_xz * 0.24,
+		feet_pos + Vector3(0.0, 1.05, 0.0) + cam_right_xz * 0.24,
+	]
+	if expanded:
+		samples.append(feet_pos + Vector3(0.0, 1.05, 0.0) - cam_right_xz * 0.32)
+		samples.append(feet_pos + Vector3(0.0, 1.05, 0.0) + cam_right_xz * 0.32)
+	return samples
+
+
+func _collect_grid_occluders(
+	out: Dictionary,
+	cam_pos: Vector3,
+	feet_pos: Vector3,
+	target_pos: Vector3,
+	cam_fwd_xz: Vector3,
+	cam_right_xz: Vector3,
+	_scan_root: Node
+) -> void:
+	var min_x := minf(cam_pos.x, target_pos.x) - 4.0
+	var max_x := maxf(cam_pos.x, target_pos.x) + 4.0
+	var min_z := minf(cam_pos.z, target_pos.z) - 4.0
+	var max_z := maxf(cam_pos.z, target_pos.z) + 4.0
+	var min_cx := floori(min_x / CELL_SIZE)
+	var max_cx := floori(max_x / CELL_SIZE)
+	var min_cz := floori(min_z / CELL_SIZE)
+	var max_cz := floori(max_z / CELL_SIZE)
+	var seen_meshes: Dictionary = {}
+	var triggered_objs: Dictionary = {}
+	var base_samples := _build_body_samples(feet_pos, cam_right_xz, false)
+	var expanded_samples := _build_body_samples(feet_pos, cam_right_xz, true)
+
+	for cx in range(min_cx, max_cx + 1):
+		for cz in range(min_cz, max_cz + 1):
+			var key := Vector2i(cx, cz)
+			if not _mesh_grid.has(key):
+				continue
+			var bucket: Array = _mesh_grid[key]
+			var has_dead := false
+			for mi_v in bucket:
+				if not is_instance_valid(mi_v):
+					has_dead = true
+					continue
+				var mi := mi_v as MeshInstance3D
+				if mi == null or not mi.is_inside_tree():
+					continue
+				var id := mi.get_instance_id()
+				if seen_meshes.has(id):
+					continue
+				seen_meshes[id] = true
+				if not mi.is_visible_in_tree():
+					continue
+				var obj_id := int(_mesh_obj_ids.get(id, id))
+				if triggered_objs.has(obj_id):
+					continue
+				var already := _active_entries.has(id)
+				var samples := expanded_samples if already else base_samples
+				var need := 1 if already else min_blocked_samples
+				if _mesh_blocks_sightline(mi, cam_pos, feet_pos, samples, cam_fwd_xz, need):
+					triggered_objs[obj_id] = true
+					if _object_meshes.has(obj_id):
+						_mark_object_group(out, obj_id)
+					else:
+						out[id] = mi
+			if has_dead:
+				var alive: Array = []
+				for x in bucket:
+					if is_instance_valid(x):
+						alive.append(x)
+				if alive.is_empty():
+					_mesh_grid.erase(key)
+				else:
+					_mesh_grid[key] = alive
+
+
+func _collect_cave_fader_occluders(out: Dictionary) -> void:
+	if get_tree() == null:
+		return
+	for f_v in get_tree().get_nodes_in_group(&"cave_roof_fader"):
+		if not is_instance_valid(f_v):
+			continue
+		var fader := f_v as Node
+		if fader == null or not fader.has_method(&"is_player_inside_cave"):
+			continue
+		if not bool(fader.call(&"is_player_inside_cave")):
+			continue
+		var roof_np = fader.get("roof_mesh_path")
+		if roof_np is NodePath:
+			var rmi := fader.get_node_or_null(roof_np) as MeshInstance3D
+			if rmi != null and is_instance_valid(rmi) and rmi.is_inside_tree():
+				out[rmi.get_instance_id()] = rmi
+		var extra_paths = fader.get("extra_fade_paths")
+		if extra_paths is Array:
+			for np_v in extra_paths:
+				if not (np_v is NodePath):
+					continue
+				var enode := fader.get_node_or_null(np_v as NodePath)
+				if enode == null:
+					continue
+				var emi := enode as MeshInstance3D
+				if emi == null:
+					emi = enode.get_node_or_null("Mesh") as MeshInstance3D
+				if emi != null and is_instance_valid(emi) and emi.is_inside_tree():
+					var eid := emi.get_instance_id()
+					var obj_id := int(_mesh_obj_ids.get(eid, eid))
+					if _object_meshes.has(obj_id):
+						_mark_object_group(out, obj_id)
+					else:
+						out[eid] = emi
+
+
+func _collect_terrain_occluders(
+	out: Dictionary,
+	cam_pos: Vector3,
+	feet_pos: Vector3,
+	_target_pos: Vector3,
+	cam_fwd_xz: Vector3,
+	cam_right_xz: Vector3
+) -> void:
+	if _terrain_chunks.is_empty():
+		return
+	var ray_targets := _build_body_samples(feet_pos, cam_right_xz, false)
+	var space := _player.get_world_3d().direct_space_state if _player.get_world_3d() != null else null
+	if space != null:
+		var base_exclude: Array[RID] = []
+		if _player is CollisionObject3D:
+			base_exclude.append((_player as CollisionObject3D).get_rid())
+		for rt in ray_targets:
+			var ray_vec := rt - cam_pos
+			var seg_len := ray_vec.length()
+			if seg_len <= 0.7:
+				continue
+			var seg_end := rt - (ray_vec / seg_len) * 0.14
+			var excl := base_exclude.duplicate()
+			for _hop in range(4):
+				var q := PhysicsRayQueryParameters3D.create(cam_pos, seg_end, 1, excl)
+				var res := space.intersect_ray(q)
+				if res.is_empty():
+					break
+				var col_obj := res["collider"] as Object
+				if col_obj == null:
+					break
+				var is_terrain := (col_obj is Node) and (
+					(col_obj as Node).name == "TerrainBody"
+					or (col_obj as Node).get_parent() is ForestTerrain
+				)
+				if is_terrain:
+					var hit_pos: Vector3 = res["position"]
+					if hit_pos.y > feet_pos.y + 0.45 and (rt - hit_pos).dot(cam_fwd_xz) > 0.12:
+						_mark_chunks_near_point(out, hit_pos)
+					break
+				if col_obj is CollisionObject3D:
+					excl.append((col_obj as CollisionObject3D).get_rid())
+				else:
+					break
+
+	var inside_cave := false
+	if get_tree() != null:
+		for f_v in get_tree().get_nodes_in_group(&"cave_roof_fader"):
+			if not is_instance_valid(f_v):
+				continue
+			var fader := f_v as Node
+			if fader != null and fader.has_method(&"is_player_inside_cave") and bool(fader.call(&"is_player_inside_cave")):
+				inside_cave = true
+				break
+	if inside_cave:
+		var exp_targets := _build_body_samples(feet_pos, cam_right_xz, true)
+		for ch_v in _terrain_chunks:
+			if not is_instance_valid(ch_v):
+				continue
+			var chunk := ch_v as MeshInstance3D
+			if chunk == null or not chunk.is_inside_tree() or not chunk.is_visible_in_tree():
+				continue
+			var cid := chunk.get_instance_id()
+			if out.has(cid):
+				continue
+			var waabb: AABB = chunk.global_transform * chunk.get_aabb()
+			if waabb.end.y > feet_pos.y + 2.5:
+				var samples := exp_targets if _active_entries.has(cid) else ray_targets
+				if _mesh_blocks_sightline(chunk, cam_pos, feet_pos, samples, cam_fwd_xz):
+					out[cid] = chunk
+
+
+func _mark_chunks_near_point(out: Dictionary, pt: Vector3) -> void:
+	for ch_v in _terrain_chunks:
+		if not is_instance_valid(ch_v):
+			continue
+		var chunk := ch_v as MeshInstance3D
+		if chunk == null or not chunk.is_inside_tree() or not chunk.is_visible_in_tree():
+			continue
+		var waabb: AABB = chunk.global_transform * chunk.get_aabb()
+		if (
+			pt.x >= waabb.position.x - 3.0 and pt.x <= waabb.end.x + 3.0
+			and pt.z >= waabb.position.z - 3.0 and pt.z <= waabb.end.z + 3.0
+		):
+			out[chunk.get_instance_id()] = chunk
+
+
+func _mesh_blocks_sightline(
+	mi: MeshInstance3D,
+	cam_pos: Vector3,
+	feet_pos: Vector3,
+	samples: Array[Vector3],
+	cam_fwd_xz: Vector3,
+	need := 1
+) -> bool:
+	# Kiểm tra chính xác theo tia Camera -> thân Player (OBB + TriangleMesh), tránh ẩn oan khi chỉ đứng sát tường/vật thể.
+	# Chỉ tính là che khi ít nhất `need` điểm trên thân bị khuất; vật mảnh (dây, lan can, cột nhỏ) không bao giờ tính.
+	var local_aabb := mi.get_aabb()
+	var gxf := mi.global_transform
+	var waabb: AABB = gxf * local_aabb
+	if waabb.end.y <= feet_pos.y + 0.40:
+		return false
+	var dims := [waabb.size.x, waabb.size.y, waabb.size.z]
+	dims.sort()
+	if float(dims[1]) < thin_size:
+		return false
+	if absf(gxf.basis.determinant()) < 1e-6:
+		return false
+
+	var inv_xf := gxf.affine_inverse()
+	var candidates: Array = []
+	for sp in samples:
+		var ray_vec := sp - cam_pos
+		var seg_len := ray_vec.length()
+		if seg_len <= 0.7:
+			continue
+		var ray_dir := ray_vec / seg_len
+		var seg_start := cam_pos + ray_dir * 0.50
+		var seg_end := sp - ray_dir * 0.14
+		var local_start: Vector3 = inv_xf * seg_start
+		var local_end: Vector3 = inv_xf * seg_end
+		var aabb_hit: Variant = local_aabb.intersects_segment(local_start, local_end)
+		if aabb_hit == null and not local_aabb.has_point(local_start):
+			continue
+		candidates.append([sp, local_start, local_end, aabb_hit])
+
+	if candidates.is_empty():
+		return false
+
+	if candidates.size() < need:
+		return false
+	var blocked := 0
+	var tm := _get_triangle_mesh(mi.mesh)
+	if tm != null:
+		for c_v in candidates:
+			var c: Array = c_v
+			var sp: Vector3 = c[0]
+			var hit: Dictionary = tm.intersect_segment(c[1] as Vector3, c[2] as Vector3)
+			if hit.is_empty():
+				continue
+			var hit_world: Vector3 = gxf * (hit["position"] as Vector3)
+			if hit_world.y > feet_pos.y + 0.35 and (sp - hit_world).dot(cam_fwd_xz) > 0.12:
+				blocked += 1
+				if blocked >= need:
+					return true
+		return false
+
+	for c_v in candidates:
+		var c: Array = c_v
+		if c[3] is Vector3:
+			var sp: Vector3 = c[0]
+			var hit_world: Vector3 = gxf * (c[3] as Vector3)
+			if hit_world.y > feet_pos.y + 0.35 and (sp - hit_world).dot(cam_fwd_xz) > 0.12:
+				blocked += 1
+				if blocked >= need:
+					return true
+	return false
+
+
+func _can_convert_material(mat: Material, allow_water: bool) -> bool:
+	if mat is StandardMaterial3D:
+		var std := mat as StandardMaterial3D
+		if std.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+			return false
+		if std.blend_mode != BaseMaterial3D.BLEND_MODE_MIX:
+			return false
+		return true
+	if mat is ShaderMaterial:
+		var sm := mat as ShaderMaterial
+		if sm.shader == null:
+			return false
+		var sp := sm.shader.resource_path
+		if (
+			sp.ends_with("desert_terrain_mesh.gdshader")
+			or sp.ends_with("desert_terrain_fade.gdshader")
+			or sp.ends_with("forest_terrain_mesh.gdshader")
+			or sp.ends_with("forest_terrain_fade.gdshader")
+			or sp.ends_with("mountain_terrain_mesh.gdshader")
+			or sp.ends_with("mountain_terrain_fade.gdshader")
+			or sp.ends_with("desert_foliage.gdshader")
+			or sp.ends_with("desert_foliage_fade.gdshader")
+		):
+			return true
+		if allow_water and (
+			sp.ends_with("flow_water.gdshader")
+			or sp.ends_with("flow_waterfall.gdshader")
+			or sp.ends_with("flow_waterfall_pool.gdshader")
+		):
+			return true
+	return false
+
+
+func _get_or_build_template(orig_mat: Material, is_chunk: bool, allow_water: bool) -> Material:
+	var oid := orig_mat.get_instance_id()
+	var cache_key := Vector2i(oid, 1 if is_chunk else 0)
+	if _template_cache.has(cache_key):
+		return _template_cache[cache_key] as Material
+
+	var tmpl: Material = null
+	if orig_mat is StandardMaterial3D:
+		var std := orig_mat as StandardMaterial3D
+		if std.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or std.blend_mode != BaseMaterial3D.BLEND_MODE_MIX:
+			return null
+		var dup := std.duplicate(false) as StandardMaterial3D
+		dup.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		tmpl = dup
+	elif orig_mat is ShaderMaterial:
+		var sm := orig_mat as ShaderMaterial
+		if sm.shader == null:
+			return null
+		var sp := sm.shader.resource_path
+		if sp.ends_with("desert_terrain_mesh.gdshader") or sp.ends_with("desert_terrain_fade.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = DESERT_TERRAIN_FADE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
+		elif sp.ends_with("forest_terrain_mesh.gdshader") or sp.ends_with("forest_terrain_fade.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = FOREST_TERRAIN_FADE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
+		elif sp.ends_with("mountain_terrain_mesh.gdshader") or sp.ends_with("mountain_terrain_fade.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = MOUNTAIN_TERRAIN_FADE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
+		elif sp.ends_with("desert_foliage.gdshader") or sp.ends_with("desert_foliage_fade.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = DESERT_FOLIAGE_FADE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			tmpl = d
+		elif allow_water and (
+			sp.ends_with("flow_water.gdshader")
+			or sp.ends_with("flow_waterfall.gdshader")
+			or sp.ends_with("flow_waterfall_pool.gdshader")
+		):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			tmpl = d
+
+	if tmpl != null:
+		_template_cache[cache_key] = tmpl
+	return tmpl
+
+
+func _is_live_water_shader(mat: Material) -> bool:
+	if not (mat is ShaderMaterial):
+		return false
+	var sm := mat as ShaderMaterial
+	if sm.shader == null:
+		return false
+	var sp := sm.shader.resource_path
+	return (
+		sp.ends_with("flow_water.gdshader")
+		or sp.ends_with("flow_waterfall.gdshader")
+		or sp.ends_with("flow_waterfall_pool.gdshader")
+	)
+
+
+func _make_mat_record(orig_mat: Material, is_chunk: bool, allow_water: bool) -> Dictionary:
+	if allow_water and _is_live_water_shader(orig_mat):
+		return {
+			"mat": orig_mat,
+			"kind": &"shader",
+			"in_place": true,
+			"base_alpha": 1.0,
+		}
+	var tmpl := _get_or_build_template(orig_mat, is_chunk, allow_water)
+	if tmpl == null:
+		return {}
+	if tmpl is StandardMaterial3D:
+		var s := tmpl.duplicate(false) as StandardMaterial3D
+		return {
+			"mat": s,
+			"kind": &"std",
+			"in_place": false,
+			"base_alpha": (orig_mat as StandardMaterial3D).albedo_color.a,
+		}
+	var sh := tmpl.duplicate(false) as ShaderMaterial
+	sh.set_shader_parameter(&"fade_alpha", 1.0)
+	return {
+		"mat": sh,
+		"kind": &"shader",
+		"in_place": false,
+		"base_alpha": 1.0,
+	}
+
+
+func _activate_mesh(mi: MeshInstance3D, scan_root: Node) -> Dictionary:
+	if mi == null or not is_instance_valid(mi):
+		return {}
+	var is_chunk := _is_terrain_chunk(mi)
+	var allow_water := not is_chunk and _has_structure_ancestor(mi, scan_root)
+	var orig_shadow := mi.cast_shadow
+	var mat_records: Array = []
+
+	if mi.material_override != null:
+		var rec := _make_mat_record(mi.material_override, is_chunk, allow_water)
+		if rec.is_empty():
+			return {}
+		var orig_ov := mi.material_override
+		if not bool(rec.get("in_place", false)):
+			mi.material_override = rec["mat"] as Material
+		mat_records.append(rec)
+		return {
+			"mi": mi,
+			"fade": 0.0,
+			"orig_shadow": orig_shadow,
+			"use_override": true,
+			"orig_override": orig_ov,
+			"orig_surfaces": [],
+			"mat_records": mat_records,
+		}
+
+	if mi.mesh == null:
+		return {}
+	var orig_surfaces: Array = []
+	for s in range(mi.mesh.get_surface_count()):
+		var orig_surf_ov := mi.get_surface_override_material(s)
+		var eff_mat: Material = orig_surf_ov if orig_surf_ov != null else mi.mesh.surface_get_material(s)
+		if eff_mat == null:
+			continue
+		var rec := _make_mat_record(eff_mat, is_chunk, allow_water)
+		if rec.is_empty():
+			continue
+		var mat_inst := rec["mat"] as Material
+		if not bool(rec.get("in_place", false)):
+			mi.set_surface_override_material(s, mat_inst)
+			orig_surfaces.append({
+				"surface": s,
+				"orig": orig_surf_ov,
+				"active": mat_inst,
+			})
+		mat_records.append(rec)
+
+	if mat_records.is_empty():
+		return {}
+	return {
+		"mi": mi,
+		"fade": 0.0,
+		"orig_shadow": orig_shadow,
+		"use_override": false,
+		"orig_override": null,
+		"orig_surfaces": orig_surfaces,
+		"mat_records": mat_records,
+	}
+
+
+func _apply_entry_fade(mi: MeshInstance3D, entry: Dictionary, current_alpha: float) -> void:
+	var orig_shadow := entry.get("orig_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_ON) as GeometryInstance3D.ShadowCastingSetting
+	if orig_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		mi.cast_shadow = orig_shadow if current_alpha >= 0.75 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat_records: Array = entry.get("mat_records", [])
+	for r_v in mat_records:
+		var r: Dictionary = r_v
+		var m: Variant = r.get("mat")
+		if r["kind"] == &"std" and m is StandardMaterial3D:
+			var std := m as StandardMaterial3D
+			var col := std.albedo_color
+			col.a = float(r["base_alpha"]) * current_alpha
+			std.albedo_color = col
+		elif m is ShaderMaterial:
+			(m as ShaderMaterial).set_shader_parameter(&"fade_alpha", current_alpha)
+
+
+func _deactivate_entry(entry: Dictionary) -> void:
+	var mat_records: Array = entry.get("mat_records", [])
+	for r_v in mat_records:
+		var r: Dictionary = r_v
+		if bool(r.get("in_place", false)) and r.get("mat") is ShaderMaterial:
+			var sm := r["mat"] as ShaderMaterial
+			if is_instance_valid(sm):
+				sm.set_shader_parameter(&"fade_alpha", 1.0)
+	var raw_mi: Variant = entry.get("mi")
+	if not is_instance_valid(raw_mi):
+		return
+	var mi := raw_mi as MeshInstance3D
+	if mi == null:
+		return
+	mi.cast_shadow = entry.get("orig_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_ON) as GeometryInstance3D.ShadowCastingSetting
+	if bool(entry.get("use_override", false)):
+		if not mat_records.is_empty() and not bool((mat_records[0] as Dictionary).get("in_place", false)) and mi.material_override == (mat_records[0] as Dictionary).get("mat"):
+			mi.material_override = entry.get("orig_override") as Material
+	else:
+		var orig_surfaces: Array = entry.get("orig_surfaces", [])
+		for rec_v in orig_surfaces:
+			var rec: Dictionary = rec_v
+			var s := int(rec["surface"])
+			if mi.get_surface_override_material(s) == rec["active"]:
+				mi.set_surface_override_material(s, rec["orig"] as Material)
+
+
+func get_active_occluder_count() -> int:
+	return _active_entries.size()
+
+
+func is_mesh_occluding(mi: MeshInstance3D) -> bool:
+	if mi == null or not is_instance_valid(mi):
+		return false
+	return _active_entries.has(mi.get_instance_id())
+
+
+func get_mesh_fade(mi: MeshInstance3D) -> float:
+	if mi == null or not is_instance_valid(mi):
+		return 0.0
+	var id := mi.get_instance_id()
+	if not _active_entries.has(id):
+		return 0.0
+	return float((_active_entries[id] as Dictionary).get("fade", 0.0))
+
+
+func get_mesh_alpha(mi: MeshInstance3D) -> float:
+	if mi == null or not is_instance_valid(mi):
+		return 1.0
+	var id := mi.get_instance_id()
+	if not _active_entries.has(id):
+		return 1.0
+	return lerpf(1.0, min_alpha, float((_active_entries[id] as Dictionary).get("fade", 0.0)))

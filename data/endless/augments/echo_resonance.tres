@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "echo_resonance"
+display_name = "Cộng Hưởng Linh Ảnh"
+pool = 1
+category = "mutation"
+effect_id = "echo_resonance"
+effect_params = {"echo_item_eff": 0.4}
+stackable = false
+description = "Echo +40% hiệu quả Trang bị và đồng loạt tung đòn cường hóa khi Foxy dùng Ultimate."

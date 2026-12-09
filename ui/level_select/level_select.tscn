@@ -1,0 +1,309 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/level_select/level_select.gd" id="1_select"]
+[ext_resource type="Script" path="res://ui/common/forest_silhouette.gd" id="2_silhouette"]
+[ext_resource type="PackedScene" path="res://ui/level_select/level_tile.tscn" id="3_tile"]
+[ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="4_button"]
+[ext_resource type="PackedScene" path="res://ui/components/menu_notice.tscn" id="5_notice"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/level_select_bg.jpg" id="6_bg"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="7_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/gold_divider.png" id="8_divider"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_normal.png" id="9_btn_normal"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/btn_hover_center.png" id="10_btn_hover"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/btn_pressed_center.png" id="11_btn_pressed"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_disabled.png" id="12_btn_disabled"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/pointer_arrow.png" id="13_pointer"]
+[ext_resource type="Shader" path="res://assets/shaders/living_sunset_bg.gdshader" id="14_bg_shader"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/fx_leaf.png" id="15_fx_leaf"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/fx_mote.png" id="16_fx_mote"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_living_sunset"]
+shader = ExtResource("14_bg_shader")
+shader_parameter/enable_foxy_motion = false
+shader_parameter/protect_logo = false
+shader_parameter/wind_strength = 0.9
+
+[sub_resource type="Gradient" id="Gradient_leaf_fade"]
+offsets = PackedFloat32Array(0, 0.14, 0.78, 1)
+colors = PackedColorArray(1, 0.96, 0.78, 0, 1, 0.96, 0.82, 0.88, 0.95, 0.84, 0.62, 0.78, 0.9, 0.74, 0.5, 0)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_mote_add"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_mote_fade"]
+offsets = PackedFloat32Array(0, 0.22, 0.72, 1)
+colors = PackedColorArray(1, 0.92, 0.64, 0, 1, 0.94, 0.72, 0.75, 1, 0.78, 0.42, 0.55, 1, 0.68, 0.3, 0)
+
+[sub_resource type="Gradient" id="Gradient_top_scrim"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.071, 0.047, 0.102, 0.56, 0.071, 0.047, 0.102, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_top_scrim"]
+gradient = SubResource("Gradient_top_scrim")
+width = 16
+height = 256
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="Gradient" id="Gradient_bottom_scrim"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.055, 0.035, 0.071, 0, 0.055, 0.035, 0.071, 0.62)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bottom_scrim"]
+gradient = SubResource("Gradient_bottom_scrim")
+width = 16
+height = 256
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
+
+[node name="LevelSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_select")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+material = SubResource("ShaderMaterial_living_sunset")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_bg")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="BackdropFX" type="Control" parent="."]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DriftingLeaves" type="CPUParticles2D" parent="BackdropFX"]
+position = Vector2(180, 140)
+amount = 12
+texture = ExtResource("15_fx_leaf")
+lifetime = 9.0
+preprocess = 6.0
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(220, 130)
+direction = Vector2(1, 0.42)
+spread = 22.0
+gravity = Vector2(6, 14)
+initial_velocity_min = 40.0
+initial_velocity_max = 82.0
+angular_velocity_min = -75.0
+angular_velocity_max = 75.0
+angle_max = 360.0
+scale_amount_min = 0.3
+scale_amount_max = 0.62
+color_ramp = SubResource("Gradient_leaf_fade")
+
+[node name="SunsetMotes" type="CPUParticles2D" parent="BackdropFX"]
+material = SubResource("CanvasItemMaterial_mote_add")
+position = Vector2(580, 440)
+amount = 28
+texture = ExtResource("16_fx_mote")
+lifetime = 6.5
+preprocess = 5.0
+randomness = 0.4
+emission_shape = 3
+emission_rect_extents = Vector2(560, 260)
+direction = Vector2(0.55, -0.85)
+spread = 45.0
+gravity = Vector2(4, -5)
+initial_velocity_min = 10.0
+initial_velocity_max = 26.0
+scale_amount_min = 0.16
+scale_amount_max = 0.45
+color_ramp = SubResource("Gradient_mote_fade")
+
+[node name="AtmosphericWash" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.063, 0.039, 0.086, 0.14)
+
+[node name="TopScrim" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 220.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_top_scrim")
+expand_mode = 1
+
+[node name="BottomScrim" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -180.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_bottom_scrim")
+expand_mode = 1
+
+[node name="Silhouette" type="Control" parent="."]
+visible = false
+modulate = Color(1, 1, 1, 0.6)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_silhouette")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 42.0
+offset_bottom = 106.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.973, 0.91, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 8
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 50
+text = "BẢN ĐỒ THẾ GIỚI"
+horizontal_alignment = 1
+
+[node name="TitleDivider" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 106.0
+offset_right = 250.0
+offset_bottom = 122.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("8_divider")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 36.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Grid" type="GridContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/h_separation = 34
+theme_override_constants/v_separation = 24
+columns = 3
+
+[node name="Preview1" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview2" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview3" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview4" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview5" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview6" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview7" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview8" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview9" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="Preview10" parent="Center/Grid" instance=ExtResource("3_tile")]
+layout_mode = 2
+
+[node name="BackPointer" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 42.0
+offset_top = -57.0
+offset_right = 72.0
+offset_bottom = -43.0
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("13_pointer")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BackButton" parent="." instance=ExtResource("4_button")]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = -74.0
+offset_right = 80.0
+offset_bottom = -26.0
+grow_horizontal = 1
+custom_minimum_size = Vector2(0, 48)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "Về màn hình tiêu đề"
+alignment = 0
+clip_text = false
+texture_normal = ExtResource("9_btn_normal")
+texture_hover = ExtResource("10_btn_hover")
+texture_pressed = ExtResource("11_btn_pressed")
+texture_disabled = ExtResource("12_btn_disabled")
+
+[node name="Notice" parent="." instance=ExtResource("5_notice")]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -124.0
+grow_horizontal = 2
+grow_vertical = 1
+theme_override_colors/font_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("7_font")
+text = ""

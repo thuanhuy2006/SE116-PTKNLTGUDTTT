@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_p6r4s"]
+
+[resource]
+script = ExtResource("1_p6r4s")
+display_name = "Ảo Ảnh Sương"
+max_hp = 50.0
+damage = 10
+move_speed = 2.6
+windup_time = 1.22
+recover_time = 2.4
+detect_radius = 11.0
+size_scale = 0.9

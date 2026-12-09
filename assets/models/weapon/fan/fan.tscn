@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://mqjl56sw2hnw" path="res://assets/models/weapon/fan/chinese_hand_fan.glb" id="1_fan"]
+
+[node name="Fan" instance=ExtResource("1_fan")]
+
+[node name="Sketchfab_model" parent="." index="0"]
+transform = Transform3D(0, 0.22, 0, -0.22, 0, 0, 0, 0, 0.22, 0, 0.12, 0)

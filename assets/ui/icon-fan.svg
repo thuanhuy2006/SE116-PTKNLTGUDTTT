@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <mask id="fan-cutout">
+      <rect width="128" height="128" fill="#FFFFFF" />
+      <!-- Negative-Space Gaps Between Lower Ribs -->
+      <g stroke="#000000" stroke-width="2.2" stroke-linecap="round">
+        <line x1="36" y1="92" x2="36" y2="54" />
+        <line x1="36" y1="92" x2="48" y2="56" />
+        <line x1="36" y1="92" x2="59" y2="62" />
+        <line x1="36" y1="92" x2="68" y2="71" />
+        <line x1="36" y1="92" x2="73" y2="82" />
+      </g>
+      <!-- Subtle Rib Lines Across Canopy -->
+      <g stroke="#000000" stroke-width="1.2" opacity="0.85">
+        <line x1="36" y1="52" x2="36" y2="24" />
+        <line x1="49" y1="54" x2="59" y2="27" />
+        <line x1="60" y1="60" x2="79" y2="39" />
+        <line x1="69" y1="69" x2="94" y2="58" />
+        <line x1="74" y1="80" x2="103" y2="81" />
+      </g>
+      <!-- Hollow Pivot Ring Center -->
+      <circle cx="32" cy="96" r="3.2" fill="#000000" />
+    </mask>
+  </defs>
+
+  <g fill="#E8EDF3" mask="url(#fan-cutout)">
+    <!-- Scalloped Fan Leaf Canopy -->
+    <path d="M 24,52 L 24,22 Q 36,18 48,23 Q 61,23 72,31 Q 84,35 92,46 Q 102,54 106,68 Q 112,80 109,94 L 74,94 A 42,42 0 0,0 24,52 Z" />
+    <!-- Radiating Lower Staves converging to Pivot (36, 92) -->
+    <polygon points="24,52 36,52 40,94 31,94" />
+    <polygon points="36,52 76,82 74,94 35,96" />
+    <!-- Pivot Pin Boss and Tassel Ring -->
+    <circle cx="32" cy="96" r="7" />
+    <path d="M 27,102 L 20,114 L 25,116 L 31,104 Z" />
+  </g>
+</svg>

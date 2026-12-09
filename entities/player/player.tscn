@@ -1,18 +1,31 @@
 [gd_scene format=3 uid="uid://bdxjduova28d8"]
 
 [ext_resource type="Script" uid="uid://chg0evcp15ksk" path="res://entities/player/player.gd" id="1_qek5x"]
-[ext_resource type="Texture2D" uid="uid://cwkkl08airpta" path="res://assets/sprites/foxy/fox_hat/foxy_hat_sprite_sheet.png" id="2_gmlin"]
+[ext_resource type="Texture2D" uid="uid://cg7gd0p1bm8sp" path="res://assets/sprites/foxy/fox_hat/foxy_hat_full_sheet.png" id="2_afbqv"]
 [ext_resource type="AnimationLibrary" uid="uid://bxn6hb7ky7gfi" path="res://entities/player/player_anims.tres" id="3_lvxji"]
 [ext_resource type="Script" uid="uid://cvxl4x2hqupvs" path="res://entities/player/states/player_state.gd" id="4_qek5x"]
+[ext_resource type="Script" uid="uid://cadee5d0ru01n" path="res://scripts/node3d_factory.gd" id="4_yqrof"]
+[ext_resource type="PackedScene" uid="uid://v3wcnnfj2tiu" path="res://entities/player/bullet/PlayerBullet.tscn" id="5_3wlsy"]
 [ext_resource type="Script" uid="uid://bytwgpxy1wbb3" path="res://entities/player/states/idle.gd" id="5_5gtgg"]
 [ext_resource type="Script" uid="uid://kx1fr4p8vy0f" path="res://entities/player/states/run.gd" id="6_h17s1"]
+[ext_resource type="Script" uid="uid://tk87dt4fo5b0" path="res://scripts/scriptsHeapler/hit_area_3d.gd" id="6_we0b7"]
 [ext_resource type="Script" uid="uid://dpcr7kcoh7xdh" path="res://entities/player/states/jump.gd" id="7_je7p5"]
+[ext_resource type="Script" uid="uid://cbdtvr3wha8y4" path="res://scripts/scriptsHeapler/hurt_area_3d.gd" id="7_mtric"]
 [ext_resource type="Script" uid="uid://cqn00yvsknulb" path="res://entities/player/states/fall.gd" id="8_fm80t"]
 [ext_resource type="Script" uid="uid://bprseuwl7yflq" path="res://entities/player/states/wall_cling.gd" id="9_5gtgg"]
+[ext_resource type="Script" uid="uid://dwdycmw2b8pmd" path="res://entities/player/states/attack_2.gd" id="10_gx6sm"]
 [ext_resource type="Texture2D" uid="uid://bvpevvhiied60" path="res://assets/sprites/smoke/jump_smoke_1.png" id="10_j3ovn"]
 [ext_resource type="Texture2D" uid="uid://dscfmk07sstk8" path="res://assets/sprites/smoke/jump_smoke_2.png" id="11_afbqv"]
+[ext_resource type="Script" uid="uid://bynwte3mk8idm" path="res://entities/player/states/attack.gd" id="12_3wlsy"]
 [ext_resource type="Texture2D" uid="uid://dd0sqkm8gqnjg" path="res://assets/sprites/smoke/jump_smoke_3.png" id="12_gx6sm"]
 [ext_resource type="Texture2D" uid="uid://cporyd1i4s10" path="res://assets/sprites/smoke/jump_smoke_4.png" id="13_yqrof"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5bdln"]
+size = Vector3(1.6, 1.6, 1.6)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_nmd57"]
+radius = 0.6
+height = 1.6
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_5bdln"]
 
@@ -37,24 +50,56 @@ animations = [{
 }]
 
 [node name="Player" type="CharacterBody3D" unique_id=1031472584]
+collision_mask = 9
 floor_max_angle = 0.87266463
 script = ExtResource("1_qek5x")
 metadata/_custom_type_script = "uid://clw03abs2j8ss"
 
 [node name="Sprite3D" type="Sprite3D" parent="." unique_id=1208229796]
+transform = Transform3D(1, 0, 0, 0, 1.41421, 0, 0, 0, 1, 0, 0, 0)
 offset = Vector2(0, 22)
 pixel_size = 0.0625
-billboard = 1
+billboard = 2
 shaded = true
 alpha_cut = 1
 texture_filter = 0
-texture = ExtResource("2_gmlin")
+texture = ExtResource("2_afbqv")
 hframes = 4
-vframes = 15
+vframes = 19
 frame = 16
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=74456628]
 libraries/ = ExtResource("3_lvxji")
+
+[node name="Direction" type="Node3D" parent="." unique_id=533214400]
+
+[node name="BulletFactory" type="Marker3D" parent="Direction" unique_id=115146204]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1.6)
+script = ExtResource("4_yqrof")
+product_packed_scene = ExtResource("5_3wlsy")
+target_container_name = &"Bullets"
+metadata/_custom_type_script = "uid://cadee5d0ru01n"
+
+[node name="HitArea3D" type="Area3D" parent="Direction" unique_id=136052633]
+collision_layer = 0
+collision_mask = 16
+script = ExtResource("6_we0b7")
+metadata/_custom_type_script = "uid://tk87dt4fo5b0"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Direction/HitArea3D" unique_id=880200599]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 1)
+shape = SubResource("BoxShape3D_5bdln")
+disabled = true
+
+[node name="HurtArea3D" type="Area3D" parent="Direction" unique_id=731419339]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("7_mtric")
+metadata/_custom_type_script = "uid://cbdtvr3wha8y4"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Direction/HurtArea3D" unique_id=1589912741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CapsuleShape3D_nmd57")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1560543326]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -78,14 +123,20 @@ script = ExtResource("8_fm80t")
 [node name="WallCling" type="Node" parent="States" unique_id=73142336]
 script = ExtResource("9_5gtgg")
 
+[node name="Attack" type="Node" parent="States" unique_id=654434743]
+script = ExtResource("12_3wlsy")
+
+[node name="Attack2" type="Node" parent="States" unique_id=2030494888]
+script = ExtResource("10_gx6sm")
+
 [node name="Camera3D" type="Camera3D" parent="." unique_id=872500155]
 transform = Transform3D(1, 0, 0, 0, 0.7071067, 0.7071067, 0, -0.7071067, 0.7071067, 0, 30, 30)
 fov = 30.0
 
 [node name="Jump_Effect" type="AnimatedSprite3D" parent="." unique_id=321775893]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07357478, 0)
+transform = Transform3D(1, 0, 0, 0, 1.41421, 0, 0, 0, 1, 0, -0.07357478, 0)
 pixel_size = 0.0625
-billboard = 1
+billboard = 2
 alpha_cut = 1
 texture_filter = 0
 sprite_frames = SubResource("SpriteFrames_5bdln")

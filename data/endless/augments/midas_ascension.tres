@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "midas_ascension"
+display_name = "Hóa Thần Kim Tiền"
+pool = 1
+category = "mutation"
+effect_id = "midas_ascension"
+effect_params = {"gold_step": 25, "atk_pct": 0.05, "max_hp": 12}
+stackable = false
+description = "Mỗi 25 Vàng tiêu trong Shop (từ khi nhận Lõi): vĩnh viễn +5% ATK và +12 Max HP."

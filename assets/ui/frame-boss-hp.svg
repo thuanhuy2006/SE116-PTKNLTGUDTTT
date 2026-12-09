@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 136" width="1760" height="136">
+  <defs>
+    <linearGradient id="dragon-steel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6B737B" />
+      <stop offset="45%" stop-color="#2D3238" />
+      <stop offset="100%" stop-color="#111417" />
+    </linearGradient>
+    <linearGradient id="dragon-trim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#785A32" />
+      <stop offset="50%" stop-color="#D9B675" />
+      <stop offset="100%" stop-color="#785A32" />
+    </linearGradient>
+    <linearGradient id="rail-recess" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#111418" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#1D2127" stop-opacity="0.88" />
+    </linearGradient>
+    <radialGradient id="dragon-eye" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF0A8" />
+      <stop offset="50%" stop-color="#FF9B1A" />
+      <stop offset="100%" stop-color="#8C1D00" />
+    </radialGradient>
+    <radialGradient id="dragon-rivet" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#F6DF9F" />
+      <stop offset="60%" stop-color="#B8893E" />
+      <stop offset="100%" stop-color="#4A3416" />
+    </radialGradient>
+    <!-- Left Dragon Head scaled uniformly 1.25x (x=4..99, y=31.5..129, clear of aperture) -->
+    <g id="dragon-head-left" transform="translate(4, 94) scale(1.25) translate(-4, -76)">
+      <!-- Swept Cranial Horns -->
+      <path d="M 64,54 C 46,32 24,26 4,30 C 22,38 38,46 52,58 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.4" />
+      <path d="M 58,60 C 42,46 24,42 10,48 C 26,52 38,58 50,66 Z" fill="#1E2226" stroke="url(#dragon-trim)" stroke-width="1.2" />
+      <!-- Upper Skull and Snout -->
+      <path d="M 74,48 L 56,50 L 34,56 L 14,66 L 20,74 L 38,70 L 54,72 L 68,66 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.6" />
+      <!-- Upper Fangs -->
+      <polygon points="20,73 23,81 27,72" fill="#EAE3D2" />
+      <polygon points="31,71 34,79 38,70" fill="#EAE3D2" />
+      <!-- Lower Roaring Jaw -->
+      <path d="M 70,86 L 52,94 L 26,93 L 18,85 L 28,83 L 48,83 L 64,78 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.5" />
+      <!-- Lower Fangs -->
+      <polygon points="24,84 27,77 30,84" fill="#EAE3D2" />
+      <polygon points="35,83 38,77 41,83" fill="#EAE3D2" />
+      <!-- Cheek Plate and Neck Collar -->
+      <path d="M 78,44 L 62,56 L 56,76 L 62,96 L 78,104 L 80,99 L 69,76 L 80,53 Z" fill="#23272C" stroke="url(#dragon-trim)" stroke-width="1.6" />
+      <path d="M 64,58 L 57,76 L 64,94" fill="none" stroke="url(#dragon-trim)" stroke-width="1.2" />
+      <!-- Glowing Amber Eye -->
+      <polygon points="37,61 48,58 45,65" fill="url(#dragon-eye)" />
+    </g>
+  </defs>
+
+  <!-- Hollow Bar Outer Frame (Transparent Hexagonal Aperture x=92..1668, y=64..124) -->
+  <path fill-rule="evenodd" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="2" d="M 99,54 L 122,30 L 1638,30 L 1661,54 L 1676,94 L 1658,129 L 102,129 L 84,94 Z
+           M 107,64 L 92,94 L 107,124 L 1653,124 L 1668,94 L 1653,64 Z" />
+
+  <!-- Upper Rail Recessed Flanking Bays (x=132..792 and x=968..1628, y=35..59) -->
+  <path d="M 142,35 L 784,35 L 792,59 L 132,59 Z" fill="url(#rail-recess)" stroke="url(#dragon-trim)" stroke-width="1.1" />
+  <path d="M 976,35 L 1618,35 L 1628,59 L 968,59 Z" fill="url(#rail-recess)" stroke="url(#dragon-trim)" stroke-width="1.1" />
+
+  <!-- Dark Inner Frame Shadow Ring -->
+  <path fill-rule="evenodd" fill="#0B0D10" fill-opacity="0.72" d="M 104,61 L 1656,61 L 1671,94 L 1656,126 L 104,126 L 89,94 Z
+           M 107,64 L 92,94 L 107,124 L 1653,124 L 1668,94 L 1653,64 Z" />
+
+  <!-- Inner Gold Frame Lip -->
+  <polygon points="107,64 1653,64 1668,94 1653,124 107,124 92,94" fill="none" stroke="#E6C78A" stroke-width="1.3" />
+
+  <!-- Shoulder Gold Rivets -->
+  <g id="frame-rivets">
+    <circle cx="118" cy="47" r="2.6" fill="url(#dragon-rivet)" stroke="#171A1D" stroke-width="0.8" />
+    <circle cx="1642" cy="47" r="2.6" fill="url(#dragon-rivet)" stroke="#171A1D" stroke-width="0.8" />
+  </g>
+
+  <!-- Bottom Center Claw Finial (y=124..136, uniform 1.5x scale) -->
+  <g id="boss-bottom-finial" transform="translate(880, 124) scale(1.5) translate(-350, -100)">
+    <path d="M 318,100 L 326,106 L 332,100 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.2" />
+    <path d="M 382,100 L 374,106 L 368,100 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.2" />
+    <path d="M 332,100 L 350,108 L 368,100 L 357,100 L 350,104 L 343,100 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.4" />
+  </g>
+
+  <!-- Left Dragon Head (x=4..99) -->
+  <use href="#dragon-head-left" />
+
+  <!-- Right Dragon Head (Mirrored, x=1661..1756) -->
+  <use href="#dragon-head-left" transform="translate(1760, 0) scale(-1, 1)" />
+
+  <!-- Top Center Dragon Skull Crest (y=6..63.8, uniform 1.23x scale, clear of aperture) -->
+  <g id="boss-center-crest" transform="translate(880, 6) scale(1.23) translate(-350, -6)">
+    <!-- Flanking Wing Spikes -->
+    <path d="M 326,44 L 278,30 L 298,44 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.4" />
+    <path d="M 374,44 L 422,30 L 402,44 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.4" />
+    <!-- Swept Crest Horns -->
+    <path d="M 338,24 C 328,12 316,7 302,6 C 314,15 322,23 329,34 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.4" />
+    <path d="M 362,24 C 372,12 384,7 398,6 C 386,15 378,23 371,34 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.4" />
+    <!-- Central Dragon Skull Shield -->
+    <path d="M 350,10 L 366,22 L 373,40 L 350,52 L 327,40 L 334,22 Z" fill="url(#dragon-steel)" stroke="url(#dragon-trim)" stroke-width="1.8" />
+    <!-- Nasal Ridge and Fangs -->
+    <path d="M 350,18 L 355,36 L 350,46 L 345,36 Z" fill="#171A1D" stroke="url(#dragon-trim)" stroke-width="1" />
+    <polygon points="338,44 341,53 345,47" fill="#EAE3D2" />
+    <polygon points="362,44 359,53 355,47" fill="#EAE3D2" />
+    <!-- Dual Glowing Amber Eyes -->
+    <polygon points="335,31 345,34 338,38" fill="url(#dragon-eye)" />
+    <polygon points="365,31 355,34 362,38" fill="url(#dragon-eye)" />
+  </g>
+</svg>

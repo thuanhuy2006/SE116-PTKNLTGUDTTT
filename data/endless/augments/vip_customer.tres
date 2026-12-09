@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "vip_customer"
+display_name = "Khách Hàng VIP"
+pool = 0
+category = "economy"
+effect_id = "vip_customer"
+effect_params = {"free_rerolls_per_shop": 2}
+stackable = false
+description = "Mỗi lần mở Shop sau trận nhận 2 lượt Làm mới miễn phí (cộng dồn nếu không dùng)."

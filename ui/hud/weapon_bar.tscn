@@ -1,0 +1,94 @@
+[gd_scene format=3 uid="uid://dwbar8hud5gam"]
+
+[ext_resource type="Script" uid="uid://dpxy2x4gr5lk4" path="res://ui/hud/weapon_bar.gd" id="1_bar"]
+[ext_resource type="PackedScene" path="res://ui/hud/weapon_slot.tscn" id="2_slot"]
+[ext_resource type="Texture2D" uid="uid://xu3xl6c0ed25" path="res://assets/ui/icon-sword.svg" id="3_sword"]
+[ext_resource type="Texture2D" uid="uid://82jblqr712fh" path="res://assets/ui/icon-fan.svg" id="4_fan"]
+[ext_resource type="Texture2D" uid="uid://b5b7sk3g1h27t" path="res://assets/ui/icon-gun.svg" id="5_gun"]
+[ext_resource type="Texture2D" uid="uid://b2xttlbiq6esh" path="res://assets/ui/icon-hammer.svg" id="6_hammer"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_normal"]
+bg_color = Color(0, 0, 0, 0.28)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.14)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_active"]
+bg_color = Color(0, 0, 0, 0.42)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="WeaponBar" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 47.99995
+offset_bottom = 215.9998
+mouse_filter = 2
+script = ExtResource("1_bar")
+slot_normal_style = SubResource("StyleBoxFlat_bar_normal")
+slot_active_style = SubResource("StyleBoxFlat_bar_active")
+sword_icon = ExtResource("3_sword")
+fan_icon = ExtResource("4_fan")
+gun_icon = ExtResource("5_gun")
+hammer_icon = ExtResource("6_hammer")
+
+[node name="Slots" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="SlotSword" parent="Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+key_label = "1"
+custom_minimum_size = Vector2(47.99995, 47.99995)
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar_active")
+icon = ExtResource("3_sword")
+normal_style = SubResource("StyleBoxFlat_bar_normal")
+active_style = SubResource("StyleBoxFlat_bar_active")
+active = true
+
+[node name="SlotFan" parent="Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+key_label = "2"
+custom_minimum_size = Vector2(47.99995, 47.99995)
+weapon_name = "Fan"
+icon = ExtResource("4_fan")
+normal_style = SubResource("StyleBoxFlat_bar_normal")
+active_style = SubResource("StyleBoxFlat_bar_active")
+
+[node name="SlotGun" parent="Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+key_label = "3"
+custom_minimum_size = Vector2(47.99995, 47.99995)
+weapon_name = "Gun"
+icon = ExtResource("5_gun")
+normal_style = SubResource("StyleBoxFlat_bar_normal")
+active_style = SubResource("StyleBoxFlat_bar_active")
+
+[node name="SlotHammer" parent="Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+key_label = "4"
+custom_minimum_size = Vector2(47.99995, 47.99995)
+weapon_name = "Hammer"
+icon = ExtResource("6_hammer")
+normal_style = SubResource("StyleBoxFlat_bar_normal")
+active_style = SubResource("StyleBoxFlat_bar_active")

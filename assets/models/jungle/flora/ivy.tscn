@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/flora_card.gdshader" id="1_vroee"]
+[ext_resource type="Texture2D" path="res://assets/textures/flora/ivy.png" id="2_lwcsf"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/flora/ivy_mesh.res" id="3_k1vbv"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6ljf7"]
+render_priority = 0
+shader = ExtResource("1_vroee")
+shader_parameter/tex = ExtResource("2_lwcsf")
+shader_parameter/color = Color(0.36, 0.7, 0.3, 1)
+shader_parameter/shade_color = Color(0.12, 0.36, 0.18, 1)
+shader_parameter/shade_bottom = null
+shader_parameter/shade_top = 0.41026282
+shader_parameter/detail = null
+shader_parameter/light_steps = null
+shader_parameter/flat_normal = true
+shader_parameter/sway = 0.0
+shader_parameter/tint_variation = null
+
+[node name="Ivy" type="Node3D" unique_id=904325763]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1335292976]
+material_override = SubResource("ShaderMaterial_6ljf7")
+cast_shadow = 0
+mesh = ExtResource("3_k1vbv")

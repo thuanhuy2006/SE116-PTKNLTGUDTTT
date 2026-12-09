@@ -1,6 +1,8 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://dmlitvb3e7hdr"]
 
-[ext_resource type="Shader" path="res://assets/shaders/sea_water.gdshader" id="1_sea"]
+[ext_resource type="Shader" uid="uid://cx176pbgfyhyb" path="res://assets/shaders/sea_water.gdshader" id="1_sea"]
+[ext_resource type="Script" uid="uid://dwx0cbnpn3ve4" path="res://entities/objects/sea_water.gd" id="2_sea_script"]
+[ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="3_fpuy4"]
 
 [sub_resource type="FastNoiseLite" id="Noise_streaks"]
 noise_type = 3
@@ -8,16 +10,16 @@ seed = 7
 frequency = 0.06
 
 [sub_resource type="NoiseTexture2D" id="NoiseTex_streaks"]
-seamless = true
 noise = SubResource("Noise_streaks")
+seamless = true
 
 [sub_resource type="FastNoiseLite" id="Noise_uv"]
 noise_type = 3
 seed = 23
 
 [sub_resource type="NoiseTexture2D" id="NoiseTex_uv"]
-seamless = true
 noise = SubResource("Noise_uv")
+seamless = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sea"]
 render_priority = 20
@@ -55,7 +57,20 @@ size = Vector2(200, 200)
 subdivide_width = 199
 subdivide_depth = 199
 
-[node name="SeaWater" type="MeshInstance3D"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_5bdln"]
+size = Vector3(200, 2, 200)
+
+[node name="SeaWater" type="MeshInstance3D" unique_id=326902095]
 cast_shadow = 0
 extra_cull_margin = 4.0
 mesh = SubResource("PlaneMesh_sea")
+script = ExtResource("2_sea_script")
+
+[node name="KillZone" type="Area3D" parent="." unique_id=1772229749 groups=["floating", "kill_zone"]]
+collision_mask = 2
+script = ExtResource("3_fpuy4")
+metadata/_custom_type_script = "uid://crvkrt3kfpmwi"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="KillZone" unique_id=151191491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6607056, 0)
+shape = SubResource("BoxShape3D_5bdln")

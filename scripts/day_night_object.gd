@@ -5,7 +5,7 @@
 class_name DayNightObject
 extends Node3D
 
-enum ActiveTime { DAY, NIGHT }
+enum ActiveTime { DAY, NIGHT, BOTH }
 
 ## Vật thể "tồn tại" vào ban ngày hay ban đêm
 @export var active_time: ActiveTime = ActiveTime.DAY
@@ -40,6 +40,8 @@ func _physics_process(_delta: float) -> void:
 		_set_alpha(1.0, false)
 
 func _should_be_active(night: bool) -> bool:
+	if active_time == ActiveTime.BOTH:
+		return true
 	return night == (active_time == ActiveTime.NIGHT)
 
 
@@ -88,6 +90,7 @@ func _overlaps_player() -> bool:
 		var q := PhysicsShapeQueryParameters3D.new()
 		q.shape = s.shape
 		q.transform = s.global_transform
+		q.exclude = ForestTerrain.query_exclude()
 		for hit in space.intersect_shape(q, 8):
 			if hit.collider and hit.collider.is_in_group("player"):
 				return true
@@ -110,6 +113,8 @@ func _collect_materials(node: Node) -> void:
 				# Nhân bản material để mỗi vật thể mờ/rõ độc lập
 				var copy := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 				copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				# Vẽ sau mặt nước (sea_water dùng render_priority 20), nếu không nước sẽ phủ lên vật thể
+				copy.render_priority = 21
 				mi.set_surface_override_material(i, copy)
 				_materials.append(copy)
 	for c in node.get_children():

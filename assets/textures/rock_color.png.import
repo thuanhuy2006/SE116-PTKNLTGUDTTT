@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://sqwb1ub2cw42"
-path.s3tc="res://.godot/imported/rock_color.png-2908bc9969d092a5d70c22a016c710dc.s3tc.ctex"
+path.s3tc="res://.godot/imported/rock_color.png-8ccca74e7e9100a947289eac8fda8c0d.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://Assets/Textures/rock_color.png"
-dest_files=["res://.godot/imported/rock_color.png-2908bc9969d092a5d70c22a016c710dc.s3tc.ctex"]
+source_file="res://assets/textures/rock_color.png"
+dest_files=["res://.godot/imported/rock_color.png-8ccca74e7e9100a947289eac8fda8c0d.s3tc.ctex"]
 
 [params]
 

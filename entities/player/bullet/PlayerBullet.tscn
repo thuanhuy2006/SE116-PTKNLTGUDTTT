@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://v3wcnnfj2tiu"]
+
+[ext_resource type="Script" uid="uid://dxo1w27imguu2" path="res://entities/player/bullet/player_bullet.gd" id="1_tnt4i"]
+[ext_resource type="Texture2D" uid="uid://bt58j480ytbo7" path="res://assets/sprites/foxy/fox_hat/Player_Bullet.png" id="2_w8ji0"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_tnt4i"]
+radius = 0.3
+
+[node name="PlayerBullet" type="Area3D" unique_id=241092937]
+collision_layer = 32
+collision_mask = 17
+script = ExtResource("1_tnt4i")
+metadata/_custom_type_script = "uid://tk87dt4fo5b0"
+
+[node name="Sprite3D" type="Sprite3D" parent="." unique_id=704314807]
+pixel_size = 0.0625
+billboard = 1
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("2_w8ji0")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=43427915]
+shape = SubResource("SphereShape3D_tnt4i")

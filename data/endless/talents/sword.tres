@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_talent_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+weapon = "Sword"
+display_name = "Thiên Phú Kiếm"
+tier_costs = PackedInt32Array(4, 6, 8, 10, 14)
+tier_rarities = PackedInt32Array(0, 1, 1, 2, 3)
+tier_names = PackedStringArray("Đòn thường", "Nhịp & Nội tại", "Skill E", "Hold", "Thức tỉnh Ultimate")
+tier_descriptions = PackedStringArray("+20% ST đòn thường; nhát cuối combo phóng thêm sóng kiếm.", "Tốc độ chuỗi chém +12%; mỗi đòn trúng +1 Nội tại.", "SwordStorm +30% bán kính, +1,5 s tồn tại, +25% ST.", "Hold giảm 2 Nội tại tiêu thụ và thêm 1 nhát chém nổ chéo.", "Ultimate +45% ST; sau khi tung chiêu +30% Tốc đánh trong 6 s.")

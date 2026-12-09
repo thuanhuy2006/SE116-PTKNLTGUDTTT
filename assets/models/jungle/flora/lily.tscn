@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/flora_card.gdshader" id="1_tpuoe"]
+[ext_resource type="Texture2D" path="res://assets/textures/flora/lily.png" id="2_bqavr"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/flora/lily_mesh.res" id="3_awqcw"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0nddu"]
+render_priority = 0
+shader = ExtResource("1_tpuoe")
+shader_parameter/tex = ExtResource("2_bqavr")
+shader_parameter/color = Color(0.42, 0.74, 0.36, 1)
+shader_parameter/shade_color = Color(0.3, 0.6, 0.3, 1)
+shader_parameter/shade_bottom = null
+shader_parameter/shade_top = 0.2
+shader_parameter/detail = 0.6
+shader_parameter/light_steps = null
+shader_parameter/flat_normal = true
+shader_parameter/sway = 0.0
+shader_parameter/tint_variation = null
+
+[node name="Lily" type="Node3D" unique_id=1908758154]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=891476901]
+material_override = SubResource("ShaderMaterial_0nddu")
+cast_shadow = 0
+mesh = ExtResource("3_awqcw")

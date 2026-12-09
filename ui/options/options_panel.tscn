@@ -1,0 +1,127 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/options/options_panel.gd" id="1_panel"]
+[ext_resource type="PackedScene" path="res://ui/components/labeled_slider.tscn" id="2_slider"]
+[ext_resource type="PackedScene" path="res://ui/components/toggle_row.tscn" id="3_toggle"]
+[ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="4_secondary"]
+[ext_resource type="PackedScene" path="res://ui/components/primary_action_button.tscn" id="5_primary"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="6_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/ornate_panel.png" id="7_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/gold_divider.png" id="8_divider"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_normal.png" id="9_btn_normal"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/btn_hover_center.png" id="10_btn_hover"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/btn_pressed_center.png" id="11_btn_pressed"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_disabled.png" id="12_btn_disabled"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
+content_margin_left = 48.0
+content_margin_top = 36.0
+content_margin_right = 48.0
+content_margin_bottom = 36.0
+texture = ExtResource("7_panel")
+texture_margin_left = 48.0
+texture_margin_top = 48.0
+texture_margin_right = 48.0
+texture_margin_bottom = 48.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
+
+[node name="OptionsPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(580, 0)
+theme_override_styles/panel = SubResource("StyleBoxTexture_panel")
+script = ExtResource("1_panel")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.85, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("6_font")
+theme_override_font_sizes/font_size = 32
+text = "CÀI ĐẶT"
+horizontal_alignment = 1
+
+[node name="Divider" type="TextureRect" parent="Content"]
+custom_minimum_size = Vector2(380, 14)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("8_divider")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Music" parent="Content" instance=ExtResource("2_slider")]
+layout_mode = 2
+title = "Nhạc nền"
+value = 80.0
+
+[node name="Sfx" parent="Content" instance=ExtResource("2_slider")]
+layout_mode = 2
+title = "Hiệu ứng âm thanh"
+value = 80.0
+
+[node name="Shake" parent="Content" instance=ExtResource("2_slider")]
+layout_mode = 2
+title = "Độ rung màn hình"
+value = 100.0
+
+[node name="Fullscreen" parent="Content" instance=ExtResource("3_toggle")]
+layout_mode = 2
+title = "Toàn màn hình"
+
+[node name="BottomDivider" type="TextureRect" parent="Content"]
+custom_minimum_size = Vector2(320, 12)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("8_divider")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeysButton" parent="Content" instance=ExtResource("4_secondary")]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("6_font")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "Đổi phím"
+clip_text = false
+texture_normal = ExtResource("9_btn_normal")
+texture_hover = ExtResource("10_btn_hover")
+texture_pressed = ExtResource("11_btn_pressed")
+texture_disabled = ExtResource("12_btn_disabled")
+
+[node name="DoneButton" parent="Content" instance=ExtResource("5_primary")]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("6_font")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "Xong"
+clip_text = false
+texture_normal = ExtResource("9_btn_normal")
+texture_hover = ExtResource("10_btn_hover")
+texture_pressed = ExtResource("11_btn_pressed")
+texture_disabled = ExtResource("12_btn_disabled")

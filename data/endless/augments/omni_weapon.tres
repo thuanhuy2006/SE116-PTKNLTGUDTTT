@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "omni_weapon"
+display_name = "Vũ Khí Toàn Năng"
+pool = 1
+category = "mutation"
+effect_id = "omni_weapon"
+effect_params = {"offhand_ratio": 0.3}
+stackable = false
+description = "Trang bị trên 3 vũ khí không cầm vẫn truyền 30% chỉ số nền sang Foxy."

@@ -1,0 +1,301 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/title/endless_entry_overlay.gd" id="1_entry"]
+[ext_resource type="PackedScene" path="res://ui/components/primary_action_button.tscn" id="2_primary"]
+[ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="3_secondary"]
+[ext_resource type="PackedScene" path="res://ui/components/menu_notice.tscn" id="4_notice"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="5_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="12_body_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/ornate_panel.png" id="6_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/gold_divider.png" id="7_divider"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_normal.png" id="8_btn_normal"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/btn_hover_center.png" id="9_btn_hover"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/btn_pressed_center.png" id="10_btn_pressed"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_disabled.png" id="11_btn_disabled"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
+content_margin_left = 48.0
+content_margin_top = 36.0
+content_margin_right = 48.0
+content_margin_bottom = 36.0
+texture = ExtResource("6_panel")
+texture_margin_left = 48.0
+texture_margin_top = 48.0
+texture_margin_right = 48.0
+texture_margin_bottom = 48.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_record"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+bg_color = Color(0.082, 0.047, 0.067, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.84, 0.66, 0.34, 0.55)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
+
+[node name="EndlessEntryOverlay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_entry")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.04, 0.02, 0.06, 0.68)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_panel")
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.85, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 32
+text = "CHẾ ĐỘ VÔ TẬN"
+horizontal_alignment = 1
+
+[node name="Divider" type="TextureRect" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(380, 14)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("7_divider")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Record" type="PanelContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_record")
+
+[node name="Lines" type="VBoxContainer" parent="Center/Panel/Content/Record"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RecordTitle" type="Label" parent="Center/Panel/Content/Record/Lines"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.77, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.9)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 19
+text = "KỶ LỤC CÁ NHÂN"
+horizontal_alignment = 1
+
+[node name="RecordStage" type="Label" parent="Center/Panel/Content/Record/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_fonts/font = ExtResource("12_body_font")
+theme_override_font_sizes/font_size = 18
+text = "Giai đoạn cao nhất: —"
+
+[node name="RecordBosses" type="Label" parent="Center/Panel/Content/Record/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_fonts/font = ExtResource("12_body_font")
+theme_override_font_sizes/font_size = 18
+text = "Số Boss đã hạ: 0"
+
+[node name="RecordRuns" type="Label" parent="Center/Panel/Content/Record/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_fonts/font = ExtResource("12_body_font")
+theme_override_font_sizes/font_size = 18
+text = "Tổng số lượt chơi: 0"
+
+[node name="Actions" type="VBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ContinueRunButton" parent="Center/Panel/Content/Actions" instance=ExtResource("3_secondary")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "Tiếp tục run (GĐ 1-1)"
+clip_text = false
+texture_normal = ExtResource("8_btn_normal")
+texture_hover = ExtResource("9_btn_hover")
+texture_pressed = ExtResource("10_btn_pressed")
+texture_disabled = ExtResource("11_btn_disabled")
+
+[node name="NewRunButton" parent="Center/Panel/Content/Actions" instance=ExtResource("2_primary")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "Bắt đầu run mới"
+clip_text = false
+texture_normal = ExtResource("8_btn_normal")
+texture_hover = ExtResource("9_btn_hover")
+texture_pressed = ExtResource("10_btn_pressed")
+texture_disabled = ExtResource("11_btn_disabled")
+
+[node name="CloseButton" parent="Center/Panel/Content/Actions" instance=ExtResource("3_secondary")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "Đóng"
+clip_text = false
+texture_normal = ExtResource("8_btn_normal")
+texture_hover = ExtResource("9_btn_hover")
+texture_pressed = ExtResource("10_btn_pressed")
+texture_disabled = ExtResource("11_btn_disabled")
+
+[node name="ConfirmBox" type="VBoxContainer" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ConfirmDivider" type="TextureRect" parent="Center/Panel/Content/ConfirmBox"]
+custom_minimum_size = Vector2(320, 12)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("7_divider")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ConfirmMessage" type="Label" parent="Center/Panel/Content/ConfirmBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("12_body_font")
+theme_override_font_sizes/font_size = 18
+text = "Bắt đầu run mới sẽ xóa run đang dở.
+Bạn có chắc không?"
+horizontal_alignment = 1
+
+[node name="ConfirmActions" type="HBoxContainer" parent="Center/Panel/Content/ConfirmBox"]
+layout_mode = 2
+theme_override_constants/separation = 64
+alignment = 1
+
+[node name="ConfirmNewRunButton" parent="Center/Panel/Content/ConfirmBox/ConfirmActions" instance=ExtResource("2_primary")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "Run mới"
+clip_text = false
+texture_normal = ExtResource("8_btn_normal")
+texture_hover = ExtResource("9_btn_hover")
+texture_pressed = ExtResource("10_btn_pressed")
+texture_disabled = ExtResource("11_btn_disabled")
+
+[node name="CancelNewRunButton" parent="Center/Panel/Content/ConfirmBox/ConfirmActions" instance=ExtResource("3_secondary")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "Hủy"
+clip_text = false
+texture_normal = ExtResource("8_btn_normal")
+texture_hover = ExtResource("9_btn_hover")
+texture_pressed = ExtResource("10_btn_pressed")
+texture_disabled = ExtResource("11_btn_disabled")
+
+[node name="Notice" parent="Center/Panel/Content" instance=ExtResource("4_notice")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.95)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("12_body_font")
+theme_override_font_sizes/font_size = 16
+text = ""
+autowrap_mode = 3

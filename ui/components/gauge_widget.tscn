@@ -1,0 +1,85 @@
+[gd_scene format=3 uid="uid://dahjmdulivnvj"]
+
+[ext_resource type="Script" uid="uid://bfk3hk0k5mx4p" path="res://ui/components/gauge_widget.gd" id="1_gauge"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track_preview"]
+bg_color = Color(0, 0, 0, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 1)
+
+[sub_resource type="Gradient" id="Gradient_fill_light"]
+offsets = PackedFloat32Array(0, 0.25, 0.62, 1)
+colors = PackedColorArray(1, 1, 1, 0.22, 1, 1, 1, 0.42, 0, 0, 0, 0.26, 0, 0, 0, 0.78)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_fill_light"]
+gradient = SubResource("Gradient_fill_light")
+width = 1
+height = 64
+fill_to = Vector2(0, 1)
+
+[node name="GaugeWidget" type="Control" unique_id=608595328]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 180.0144
+offset_bottom = 14.3856
+mouse_filter = 2
+script = ExtResource("1_gauge")
+
+[node name="Track" type="Panel" parent="." unique_id=1912216139]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_track_preview")
+
+[node name="DamageFill" type="ColorRect" parent="." unique_id=1877341372]
+layout_mode = 0
+offset_left = 179.0144
+offset_top = 1.0
+offset_right = 179.0144
+offset_bottom = 13.3856
+mouse_filter = 2
+color = Color(0.545098, 0, 0, 1)
+
+[node name="Fill" type="ColorRect" parent="." unique_id=1076062986]
+clip_contents = true
+layout_mode = 0
+offset_left = 1.0
+offset_top = 1.0
+offset_right = 179.0144
+offset_bottom = 13.3856
+mouse_filter = 2
+color = Color(0.898039, 0.223529, 0.207843, 1)
+
+[node name="LightGradient" type="TextureRect" parent="Fill"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_fill_light")
+expand_mode = 1
+
+[node name="Value" type="Label" parent="." unique_id=387526264]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 7
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BorderOverlay" type="Panel" parent="."]
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

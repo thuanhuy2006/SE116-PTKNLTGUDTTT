@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://3yhn0gg6dogb"
+path="res://.godot/imported/Checkpoint Game Sound Effect [hKStOzH6q6M].mp3-35edd9649fc648fe65bd0034cd325811.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/SFX/Checkpoint Game Sound Effect [hKStOzH6q6M].mp3"
+dest_files=["res://.godot/imported/Checkpoint Game Sound Effect [hKStOzH6q6M].mp3-35edd9649fc648fe65bd0034cd325811.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

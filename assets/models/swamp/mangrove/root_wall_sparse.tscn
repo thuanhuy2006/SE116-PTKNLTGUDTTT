@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/models/swamp/mangrove/mangrove_bark.tres" id="1_pu5q4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/root_wall_sparse_roots.res" id="2_rsecy"]
+[ext_resource type="Shader" path="res://assets/shaders/tree.gdshader" id="3_f5cuy"]
+[ext_resource type="Texture2D" path="res://assets/textures/leaf_masks/leaf_round.png" id="4_nlqbx"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/root_wall_sparse_leaves.res" id="5_74qx5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/mangrove/root_wall_sparse_moss.res" id="6_3unqn"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1f01m"]
+render_priority = 0
+shader = ExtResource("3_f5cuy")
+shader_parameter/color = Color(0.25, 0.31, 0.14, 1)
+shader_parameter/shade_color = Color(0.05, 0.09, 0.04, 1)
+shader_parameter/shade_bottom = 3.0513372
+shader_parameter/shade_top = 4.5169177
+shader_parameter/alpha = ExtResource("4_nlqbx")
+shader_parameter/leaves_scale = 0.09
+shader_parameter/leaf_bend_amount = 0.7
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.3
+shader_parameter/tint_variation = 0.22
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u7it7"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[node name="RootWall" type="Node3D" unique_id=1810113639]
+
+[node name="Roots" type="MeshInstance3D" parent="." unique_id=1429009081]
+material_override = ExtResource("1_pu5q4")
+mesh = ExtResource("2_rsecy")
+
+[node name="Leaves" type="MeshInstance3D" parent="." unique_id=1066554297]
+material_override = SubResource("ShaderMaterial_1f01m")
+mesh = ExtResource("5_74qx5")
+
+[node name="Moss" type="MeshInstance3D" parent="." unique_id=252329961]
+material_override = SubResource("StandardMaterial3D_u7it7")
+cast_shadow = 0
+mesh = ExtResource("6_3unqn")

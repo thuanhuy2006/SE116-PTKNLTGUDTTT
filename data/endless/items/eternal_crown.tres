@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "eternal_crown"
+display_name = "Vương Miện Vĩnh Cửu"
+rarity = 3
+cost = 12
+base_stats = {"atk_pct": 0.25, "max_hp": 40}
+effect_id = "missing_hp_damage"
+effect_params = {"ratio": [0.1, 0.15, 0.2], "boss_cap_proc_atk": [3.0, 5.4, 9.0]}
+description = "+25% ATK, +40 Max HP. Gây thêm 10% máu đã mất của quái (có trần theo ATK với Boss); 3★ gấp đôi."

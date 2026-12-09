@@ -19,7 +19,7 @@ func _exit() -> void:
 		obj.wall_coyote_timer = obj.wall_coyote_time
 
 func _update(delta: float) -> void:
-	if Input.is_action_just_pressed("jump"):
+	if is_action_pressed("jump"):
 		obj.wall_jump(_wall_normal)
 		_jumped = true
 		change_state(fsm.states.jump)

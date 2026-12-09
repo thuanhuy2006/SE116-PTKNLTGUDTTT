@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://c6torn_tent_large_v2"]
+
+[ext_resource type="PackedScene" uid="uid://dlr27khrn2m7r" path="res://assets/models/desert/desert_tent_large.glb" id="1_tent_large_glb"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_left"]
+size = Vector3(0.3, 3.2, 3.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_right"]
+size = Vector3(0.3, 3.2, 3.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_back"]
+size = Vector3(5.2, 3.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_roof"]
+size = Vector3(5.4, 0.4, 4.0)
+
+[node name="TornTentLarge" type="StaticBody3D" unique_id=1165259584]
+
+[node name="desert_tent_large" parent="." instance=ExtResource("1_tent_large_glb")]
+
+[node name="CollisionWallLeft" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 1.6, 0)
+shape = SubResource("BoxShape3D_wall_left")
+
+[node name="CollisionWallRight" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.6, 0)
+shape = SubResource("BoxShape3D_wall_right")
+
+[node name="CollisionWallBack" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 1.85)
+shape = SubResource("BoxShape3D_wall_back")
+
+[node name="CollisionRoof" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
+shape = SubResource("BoxShape3D_roof")

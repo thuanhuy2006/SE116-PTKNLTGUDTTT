@@ -1,0 +1,13 @@
+{
+	"foxy":    {"name": "Foxy",         "color": "#ff9a3c", "pitch": 1.25, "glyph": "F", "portrait": "res://assets/ui/portraits/foxy.png"},
+	"sylph":   {"name": "Sylph",        "color": "#8fe8a8", "pitch": 1.55, "glyph": "S", "portrait": "res://assets/ui/portraits/sylph.png", "spirit": true, "model": "res://entities/npc/spirits/sylph_model.gd"},
+	"destina": {"name": "Destina",      "color": "#ffd66e", "pitch": 1.05, "glyph": "D", "spirit": true},
+	"gnome":   {"name": "Gnome",        "color": "#c99c66", "pitch": 0.72, "glyph": "G", "spirit": true},
+	"kiko":    {"name": "Kiko",         "color": "#ff9a52", "pitch": 1.30, "glyph": "K"},
+	"vorath":  {"name": "Vorath",       "color": "#b77bff", "pitch": 0.55, "glyph": "V"},
+	"squirrel":{"name": "Sóc",          "color": "#e0aa6a", "pitch": 1.85, "glyph": "Sóc", "portrait": "res://assets/ui/portraits/squirrel.png"},
+	"smith":   {"name": "Thợ rèn Smith",  "color": "#a9b6c6", "pitch": 0.85, "glyph": "R", "portrait": "res://assets/ui/portraits/smith.png"},
+	"bazu":    {"name": "Lão Lạc Đà Bazu", "color": "#d9b07a", "pitch": 0.80, "glyph": "B"},
+	"mira":    {"name": "Mira",         "color": "#7fd6c8", "pitch": 1.40, "glyph": "M"},
+	"lom":     {"name": "Cụ Ếch Lom",   "color": "#7fbf5a", "pitch": 0.95, "glyph": "L"}
+}

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/puzzle/aqueduct_sluice_gate.gd" id="1_pgm45"]
+
+[node name="AqueductSluiceGate" type="StaticBody3D" unique_id=1113654791]
+script = ExtResource("1_pgm45")

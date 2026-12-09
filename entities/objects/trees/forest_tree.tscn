@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/objects/trees/forest_tree.gd" id="1_tree"]
+[ext_resource type="PackedScene" uid="uid://cdrodknewbdeh" path="res://assets/models/jungle/tree/tree.tscn" id="2_model"]
+[ext_resource type="ArrayMesh" uid="uid://x3iqjjxr43w6" path="res://assets/models/jungle/bush/tree.tres" id="3_bush"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cell"]
+size = Vector3(2, 16, 2)
+
+[node name="ForestTree" type="StaticBody3D"]
+collision_mask = 0
+script = ExtResource("1_tree")
+
+[node name="Visual" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(0.245, 0, 0, 0, 0.245, 0, 0, 0, 0.245, 0, 0, 0)
+
+[node name="Bush" type="MeshInstance3D" parent="."]
+visible = false
+mesh = ExtResource("3_bush")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
+shape = SubResource("BoxShape3D_cell")

@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://ctfhnbkjd30qx"]
+
+[ext_resource type="PackedScene" uid="uid://bk1noym8yn521" path="res://assets/models/button/TelePlatform.glb" id="1_a5tn7"]
+[ext_resource type="Script" uid="uid://bkb7m4eclr6aw" path="res://components/puzzle/pressure_switch.gd" id="2_swscr"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_area"]
+size = Vector3(1.8, 1.2, 1.8)
+
+[node name="TelePlatform" type="Area3D" unique_id=1531852598 node_paths=PackedStringArray("plate")]
+script = ExtResource("2_swscr")
+plate = NodePath("Model/Button")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1483313380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_area")
+
+[node name="Model" parent="." unique_id=1116084366 instance=ExtResource("1_a5tn7")]

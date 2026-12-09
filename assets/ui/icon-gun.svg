@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <mask id="pistol-cutout">
+      <rect width="128" height="128" fill="#FFFFFF" />
+      <!-- Trigger Guard Interior Hole -->
+      <ellipse cx="56" cy="79" rx="5.5" ry="4" transform="rotate(-38 56 79)" fill="#000000" />
+      <!-- Barrel Under-Rib Groove -->
+      <line x1="62" y1="63" x2="98" y2="35" stroke="#000000" stroke-width="1.6" />
+    </mask>
+  </defs>
+
+  <g fill="#E8EDF3" mask="url(#pistol-cutout)">
+    <!-- Barrel and Flared Muzzle -->
+    <polygon points="52,58 100,21 106,20 111,27 109,32 61,69" />
+    <!-- Front Sight Bead -->
+    <polygon points="98,22 101,17 104,20" />
+    <!-- Cocked Flintlock Hammer -->
+    <path d="M 48,60 C 42,52 44,44 50,41 L 54,45 C 50,47 50,51 54,55 Z" />
+    <!-- Wooden Stock and Curved Buttstock -->
+    <path d="M 62,68 L 49,78 C 43,84 40,94 36,104 C 32,110 23,111 19,105 C 16,99 20,91 26,84 C 33,76 41,66 52,58 Z" />
+    <!-- Buttstock Pommel Cap -->
+    <circle cx="26" cy="103" r="9.5" />
+    <!-- Trigger Guard Loop and Trigger -->
+    <ellipse cx="56" cy="79" rx="9" ry="7" transform="rotate(-38 56 79)" />
+    <path d="M 55,74 L 54,80" stroke="#E8EDF3" stroke-width="2.2" stroke-linecap="round" />
+  </g>
+</svg>

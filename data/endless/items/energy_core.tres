@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "energy_core"
+display_name = "Lõi Nạp Năng Lượng"
+rarity = 2
+cost = 8
+base_stats = {"atk_speed_pct": 0.12}
+effect_id = "passive_cost_reduction"
+effect_params = {"reduction": [2, 3, 4], "min_cost": 1}
+description = "+12% Tốc đánh. Giảm 2 điểm Nội tại tiêu thụ của Skill E & Hold (tối thiểu 1)."

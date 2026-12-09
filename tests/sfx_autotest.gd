@@ -1,0 +1,149 @@
+extends SceneTree
+
+## Tự kiểm tra tích hợp bộ 53 SFX và AudioManager / Sfx (chạy headless):
+## `godot --headless --path . --script res://tests/sfx_autotest.gd`
+
+const SFX_IDS: Array[StringName] = [
+	&"footstep_grass", &"footstep_stone", &"footstep_water", &"jump", &"land",
+	&"dash", &"stamina_empty", &"weapon_switch", &"player_hurt", &"player_fall_damage", &"player_death",
+	&"sword_slash_1", &"sword_slash_2", &"sword_slash_3", &"sword_charge_ready",
+	&"sword_getsuga", &"sword_storm_loop", &"sword_storm_explode",
+	&"fan_swing", &"fan_wind_wave", &"fan_tornado",
+	&"gun_shot", &"gun_reload", &"gun_enhance_toggle", &"gun_cannonball",
+	&"gun_kameha_charge", &"gun_kameha_beam",
+	&"hammer_swing", &"hammer_slam", &"hammer_charge_tier", &"hammer_knockup_slam", &"hammer_shockwave",
+	&"ult_cannon_fire", &"ult_big_explosion",
+	&"hit_enemy", &"hit_armor", &"armor_break", &"enemy_alert", &"enemy_purify", &"enemy_spit", &"boss_roar",
+	&"object_cut", &"water_splash", &"plank_creak_break", &"lever_gate",
+	&"day_night_switch", &"checkpoint", &"chest_open",
+	&"pickup_material", &"pickup_heal", &"weapon_unlock",
+	&"ui_click", &"ui_hover",
+]
+
+const MODIFIED_SCRIPTS: Array[String] = [
+	"res://scripts/sfx.gd",
+	"res://autoload/audio_manager.gd",
+	"res://entities/player_3d/foxy_3d.gd",
+	"res://entities/player_3d/sword_storm.gd",
+	"res://entities/player_3d/hammer_shockwave_chain.gd",
+	"res://entities/player_3d/states/move.gd",
+	"res://entities/player_3d/states/jump.gd",
+	"res://entities/player_3d/states/fall.gd",
+	"res://entities/player_3d/states/dash.gd",
+	"res://entities/player_3d/states/attack.gd",
+	"res://entities/player_3d/states/attack_dash.gd",
+	"res://entities/player_3d/states/hold.gd",
+	"res://entities/player_3d/states/skill_e.gd",
+	"res://entities/player_3d/states/ultimate.gd",
+	"res://entities/player_3d/states/hurt.gd",
+	"res://entities/player_3d/states/dead.gd",
+	"res://entities/enemies/forest/forest_enemy.gd",
+	"res://entities/enemies/forest/boar.gd",
+	"res://entities/enemies/forest/spider.gd",
+	"res://entities/enemies/desert/desert_sandstone_golem.gd",
+	"res://entities/enemies/desert/desert_sand_lizard.gd",
+	"res://entities/enemies/desert/desert_ash_adder.gd",
+	"res://entities/enemies/desert/pharaoh_mummy_boss.gd",
+	"res://entities/enemies/desert/sandstone_golem_boss.gd",
+	"res://entities/enemies/swamp/swamp_poison_frog.gd",
+	"res://entities/bosses/forest/elderroot_boss.gd",
+	"res://components/checkpoint.gd",
+	"res://components/day_night_zone.gd",
+	"res://components/kill_zone.gd",
+	"res://components/pickups/amber_pickup.gd",
+	"res://components/pickups/health_pickup.gd",
+	"res://components/pickups/treasure_chest.gd",
+	"res://components/pickups/weapon_pickup.gd",
+	"res://components/puzzle/cuttable_vine.gd",
+	"res://components/puzzle/choppable_log.gd",
+	"res://components/puzzle/vine_wall.gd",
+	"res://components/puzzle/root_knot.gd",
+	"res://components/puzzle/vine_gate.gd",
+	"res://components/puzzle/root_gate.gd",
+	"res://components/puzzle/portcullis.gd",
+	"res://components/swamp/water_lever.gd",
+	"res://components/swamp/dam_gate.gd",
+	"res://components/swamp/rotten_plank.gd",
+	"res://components/swamp/seal_face.gd",
+	"res://components/swamp/swamp_water_level.gd",
+	"res://ui/inventory/inventory_ui.gd",
+]
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var failed := 0
+
+	# 1. Mọi script đã chỉnh phải biên dịch sạch không lỗi
+	for path in MODIFIED_SCRIPTS:
+		var res := load(path)
+		if res == null:
+			push_error("FAIL load script: %s" % path)
+			failed += 1
+
+	# 2. Kiểm tra AudioManager & tải được đủ 53 file WAV
+	var am := root.get_node_or_null("AudioManager")
+	if am == null:
+		push_error("FAIL: AudioManager autoload không tồn tại")
+		quit(1)
+		return
+
+	if AudioServer.get_bus_index(&"Music") == -1 or AudioServer.get_bus_index(&"SFX") == -1:
+		push_error("FAIL: Thiếu bus Music hoặc SFX")
+		failed += 1
+
+	for id in SFX_IDS:
+		var stream = am.call("_load_sfx", id)
+		if not (stream is AudioStream):
+			push_error("FAIL: Không tải được SFX '%s'" % String(id))
+			failed += 1
+
+	# 2b. Kiểm tra tải được đủ nhạc nền BGM
+	var bgm_files := [
+		"WAV_Project Time_Loop.wav",
+		"WAV_A Moments Rest_Loop.wav",
+		"WAV_Faint Moonlight Glow_Loop.wav",
+		"Action 1 (Loop).wav",
+		"JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
+		"Sultan Madness - 96kHz.wav",
+		"JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.wav",
+		"Action 3 (Loop).wav",
+	]
+	for bgm in bgm_files:
+		var bstream = am.call("_load_bgm", bgm)
+		if not (bstream is AudioStream):
+			push_error("FAIL: Không tải được BGM '%s'" % bgm)
+			failed += 1
+	am.call("play_bgm", "WAV_Project Time_Loop.wav", 0.0)
+	am.call("stop_bgm", 0.0)
+
+	# 3. Kiểm tra phát 2D / 3D / loop qua facade Sfx không lỗi runtime
+	Sfx.play(&"sword_slash_1")
+	Sfx.play_3d(&"hit_enemy", Vector3(1, 0, 2))
+	Sfx.start_loop(&"sword_storm_loop")
+	if not am.get("_loops").has(&"sword_storm_loop"):
+		push_error("FAIL: start_loop không đăng ký loop")
+		failed += 1
+	Sfx.stop_loop(&"sword_storm_loop")
+	if am.get("_loops").has(&"sword_storm_loop"):
+		push_error("FAIL: stop_loop không xóa loop")
+		failed += 1
+
+	# 4. Kiểm tra gắn nút UI tự động
+	var btn := Button.new()
+	root.add_child(btn)
+	await process_frame
+	if not btn.has_meta(&"_sfx_bound"):
+		push_error("FAIL: BaseButton mới thêm chưa được gắn SFX tự động")
+		failed += 1
+	btn.queue_free()
+
+	if failed > 0:
+		printerr("SFX AUTOTEST FAILED (%d errors)" % failed)
+		quit(1)
+		return
+	print("SFX AUTOTEST PASSED: %d scripts compiled, %d/%d WAVs loaded, 2D/3D/loop/UI OK." % [MODIFIED_SCRIPTS.size(), SFX_IDS.size(), SFX_IDS.size()])
+	quit(0)

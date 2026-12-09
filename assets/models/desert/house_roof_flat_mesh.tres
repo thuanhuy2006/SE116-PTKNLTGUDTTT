@@ -1,0 +1,27 @@
+[gd_resource type="ArrayMesh" format=4 uid="uid://kwraw7bihm2k"]
+
+[ext_resource type="Shader" uid="uid://blsflyf7uyi7m" path="res://assets/shaders/desert_foliage.gdshader" id="1_r2mab"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
+render_priority = 0
+shader = ExtResource("1_r2mab")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/light_steps = 3.0
+shader_parameter/rim_strength = 0.28
+shader_parameter/tint_variation = 0.08
+shader_parameter/wind_sway = 0.0
+shader_parameter/sway_start_y = 0.4
+shader_parameter/emission = Color(0, 0, 0, 1)
+shader_parameter/emission_energy = 0.0
+
+[resource]
+_surfaces = [{
+"aabb": AABB(-1, 0, -1, 2, 1.72, 2),
+"attribute_data": PackedByteArray("poJQ/6aCUP+mglD/poJQ/6aCUP+mglD/vJNb/7yTW/+8k1v/vJNb/7yTW/+8k1v/wJlj/8CZY//AmWP/wJlj/8CZY//AmWP/rYhU/62IVP+tiFT/rYhU/62IVP+tiFT/vJNb/7yTW/+8k1v/vJNb/7yTW/+8k1v/"),
+"format": 34359738383,
+"material": SubResource("ShaderMaterial_qniel"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 30,
+"vertex_data": PackedByteArray("AACAvwAAAAAAAIC/AACAv/Yo3D8AAIC/AACAP/Yo3D8AAIC/AACAvwAAAAAAAIC/AACAP/Yo3D8AAIC/AACAPwAAAAAAAIC/AACAPwAAAAAAAIC/AACAP/Yo3D8AAIC/AACAP/Yo3D8AAIA/AACAPwAAAAAAAIC/AACAP/Yo3D8AAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAP/Yo3D8AAIA/AACAv/Yo3D8AAIA/AACAPwAAAAAAAIA/AACAv/Yo3D8AAIA/AACAvwAAAAAAAIA/AACAvwAAAAAAAIA/AACAv/Yo3D8AAIA/AACAv/Yo3D8AAIC/AACAvwAAAAAAAIA/AACAv/Yo3D8AAIC/AACAvwAAAAAAAIC/AACAv/Yo3D8AAIC/AACAv/Yo3D8AAIA/AACAP/Yo3D8AAIA/AACAv/Yo3D8AAIC/AACAP/Yo3D8AAIA/AACAP/Yo3D8AAIC/qqr/f21bbZsys8xM7ERhp/9f/18ys8yMqqr/f21bbZv/X/9fMrPMjKoq/3+RpNq2qir/f5Gk2rb/X/9fMrPMjDIzMjPMTMzMqir/f5Gk2rYyMzIzzEzMzAAAVNVtW22bAABU1W1bbZsyMzIzzEzMzP/f/x84jnGcAABU1W1bbZv/3/8fOI5xnP//qaqRpNq2//+pqpGk2rb/3/8fOI5xnDKzzEzsRGGn//+pqpGk2rYys8xM7ERhp6qq/39tW22bMrPMTOxEYaf/3/8fOI5xnDIzMjPMTMzMMrPMTOxEYacyMzIzzEzMzP9f/18ys8yM")
+}]

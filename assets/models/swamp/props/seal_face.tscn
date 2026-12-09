@@ -1,0 +1,90 @@
+[gd_scene format=4]
+
+[ext_resource type="Material" path="res://assets/models/jungle/rock/rock_moss_material.tres" id="1_atca8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/seal_face_face.res" id="2_8qsyu"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/seal_face_mouthdark.res" id="3_ks4ys"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/seal_face_sockets.res" id="4_c0364"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/seal_face_jawstone.res" id="5_gos8l"]
+[ext_resource type="Material" path="res://assets/models/swamp/mangrove/mangrove_bark.tres" id="6_7j1bf"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/seal_face_roots.res" id="7_by83w"]
+[ext_resource type="ArrayMesh" path="res://assets/models/swamp/props/seal_face_mouthrootsmesh.res" id="8_khfm8"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xf00c"]
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fndt8"]
+albedo_color = Color(0.55, 0.4, 0.9, 1)
+metallic = 0.6
+roughness = 0.35
+emission_enabled = true
+emission = Color(0.7, 0.5, 1, 1)
+emission_energy_multiplier = 1.3
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_b7mhn"]
+_surfaces = [{
+"aabb": AABB(-0.288, -0.41, -0.2, 0.576, 0.82, 0.4),
+"format": 34359738375,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAAAAIXr0T4AAAAAvHSTPgAAAAAAAAAAAAAAAAAAAADNzEw+vHSTPgAAAAAAAAAAAAAAAIXr0b4AAAAAAAAAAAAAAADNzEw+AAAAAIXr0b4AAAAAvHSTvgAAAAAAAAAAAAAAAAAAAADNzEw+vHSTvgAAAAAAAAAAAAAAAIXr0T4AAAAAAAAAAAAAAADNzEw+AAAAAIXr0T4AAAAAAAAAAAAAAADNzEy+vHSTPgAAAAAAAAAAvHSTPgAAAAAAAAAAAAAAAAAAAADNzEy+AAAAAIXr0b4AAAAAAAAAAIXr0b4AAAAAAAAAAAAAAADNzEy+vHSTvgAAAAAAAAAAvHSTvgAAAAAAAAAAAAAAAAAAAADNzEy+AAAAAIXr0T4AAAAA/3///wAA/7////9//3//v/9//3//fwCA////f/9//7//fwAAAAD/v/9//3//fwCA/38AAAAA/78AAP9//3//v/9//3//fwCAAAD/f/9//7//f///AAD/v/9//3//fwCA/3///wAA/7///////38AgP///3//f/+/////f/9//7///////38AgP9/AAAAAP+//38AAAAA/7///////38AgAAA/3//f/+/AAD/f/9//7///////38AgP9///8AAP+/")
+}]
+
+[node name="SealFace" type="Node3D" unique_id=1869969867]
+
+[node name="Face" type="MeshInstance3D" parent="." unique_id=1179900000]
+material_override = ExtResource("1_atca8")
+mesh = ExtResource("2_8qsyu")
+
+[node name="MouthDark" type="MeshInstance3D" parent="." unique_id=1145175449]
+material_override = SubResource("StandardMaterial3D_xf00c")
+mesh = ExtResource("3_ks4ys")
+
+[node name="Sockets" type="MeshInstance3D" parent="." unique_id=1793931825]
+material_override = ExtResource("1_atca8")
+mesh = ExtResource("4_c0364")
+
+[node name="Jaw" type="Node3D" parent="." unique_id=1388290000]
+
+[node name="JawStone" type="MeshInstance3D" parent="Jaw" unique_id=1455668501]
+material_override = ExtResource("1_atca8")
+mesh = ExtResource("5_gos8l")
+
+[node name="Roots" type="MeshInstance3D" parent="." unique_id=1977122691]
+material_override = ExtResource("6_7j1bf")
+mesh = ExtResource("7_by83w")
+
+[node name="MouthRoots" type="Node3D" parent="." unique_id=1377191545]
+
+[node name="MouthRootsMesh" type="MeshInstance3D" parent="MouthRoots" unique_id=932659285]
+material_override = ExtResource("6_7j1bf")
+mesh = ExtResource("8_khfm8")
+
+[node name="Socket_1" type="Marker3D" parent="." unique_id=1158500931]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0.44711572)
+
+[node name="Gem_1" type="MeshInstance3D" parent="." unique_id=1274470082]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.95, 0.44711572)
+visible = false
+material_override = SubResource("StandardMaterial3D_fndt8")
+mesh = SubResource("ArrayMesh_b7mhn")
+
+[node name="Socket_2" type="Marker3D" parent="." unique_id=1783599597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 2.95, 0.7113148)
+
+[node name="Gem_2" type="MeshInstance3D" parent="." unique_id=260285012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 2.95, 0.7113148)
+visible = false
+material_override = SubResource("StandardMaterial3D_fndt8")
+mesh = SubResource("ArrayMesh_b7mhn")
+
+[node name="Socket_3" type="Marker3D" parent="." unique_id=284402208]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 2.95, 0.7113148)
+
+[node name="Gem_3" type="MeshInstance3D" parent="." unique_id=824039928]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 2.95, 0.7113148)
+visible = false
+material_override = SubResource("StandardMaterial3D_fndt8")
+mesh = SubResource("ArrayMesh_b7mhn")

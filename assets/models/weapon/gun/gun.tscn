@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://rr3r6efb60eh" path="res://assets/models/weapon/gun/9_mm.glb" id="1_9mm"]
+
+[node name="Gun" type="Node3D"]
+
+[node name="GunPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.94, -0.34, 0, 0.34, 0.94, 0, 0.06, 0)
+
+[node name="Model" parent="GunPivot" instance=ExtResource("1_9mm")]
+transform = Transform3D(-0.0025, 0, 0, 0, -0.00119485, -0.00219595, 0, -0.00219595, 0.00119485, -0.11, 0.205, 0.0925)
+
+[node name="Clip_low" parent="GunPivot/Model/Sketchfab_model/9802e292a2ae42f48e80a378550dae7e_fbx/RootNode" index="6"]
+visible = false
+
+[node name="Plane001" parent="GunPivot/Model/Sketchfab_model/9802e292a2ae42f48e80a378550dae7e_fbx/RootNode" index="7"]
+visible = false
+
+[node name="MuzzlePoint" type="Node3D" parent="GunPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, -0.1)

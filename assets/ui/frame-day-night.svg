@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="astrolabe-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D591" />
+      <stop offset="50%" stop-color="#9C783E" />
+      <stop offset="100%" stop-color="#3D2D14" />
+    </linearGradient>
+    <linearGradient id="astrolabe-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#272D38" />
+      <stop offset="100%" stop-color="#101318" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Astrolabe Arc Brackets -->
+  <g fill="none" stroke="url(#astrolabe-gold)" stroke-width="2.5" stroke-linecap="round">
+    <path d="M 48,48 A 116,116 0 0,0 48,208" />
+    <path d="M 208,48 A 116,116 0 0,1 208,208" />
+  </g>
+
+  <!-- Hollow Bezel Ring (r=110 outer, r=88 transparent inner aperture) -->
+  <path fill-rule="evenodd" fill="url(#astrolabe-dark)" stroke="url(#astrolabe-gold)" stroke-width="3" d="M 128,18 A 110,110 0 1,1 127.9,18 Z M 128,40 A 88,88 0 1,0 128.1,40 Z" />
+
+  <!-- Inner and Outer Gold Rim Rings -->
+  <circle cx="128" cy="128" r="106" fill="none" stroke="#F7DF9E" stroke-width="1.2" opacity="0.75" />
+  <circle cx="128" cy="128" r="99" fill="none" stroke="url(#astrolabe-gold)" stroke-width="1.5" stroke-dasharray="2 8" />
+  <circle cx="128" cy="128" r="88" fill="none" stroke="url(#astrolabe-gold)" stroke-width="3.5" />
+
+  <!-- Corner Astrolabe Nodes -->
+  <g fill="url(#astrolabe-gold)" stroke="#1E170B" stroke-width="1.5">
+    <circle cx="48" cy="48" r="5.5" />
+    <circle cx="208" cy="48" r="5.5" />
+    <circle cx="48" cy="208" r="5.5" />
+    <circle cx="208" cy="208" r="5.5" />
+  </g>
+
+  <!-- North Pointer (Noon Indicator) -->
+  <g>
+    <polygon points="128,4 139,22 128,42 117,22" fill="url(#astrolabe-gold)" stroke="#241B0D" stroke-width="1.5" />
+    <polygon points="128,10 133,22 128,34 123,22" fill="#FFE285" />
+  </g>
+
+  <!-- South Pointer (Midnight Indicator) -->
+  <g>
+    <polygon points="128,252 139,234 128,214 117,234" fill="url(#astrolabe-gold)" stroke="#241B0D" stroke-width="1.5" />
+    <polygon points="128,246 133,234 128,222 123,234" fill="#7EB4F2" />
+  </g>
+
+  <!-- West and East Horizon Finials -->
+  <polygon points="6,128 24,119 38,128 24,137" fill="url(#astrolabe-gold)" stroke="#241B0D" stroke-width="1.5" />
+  <polygon points="250,128 232,119 218,128 232,137" fill="url(#astrolabe-gold)" stroke="#241B0D" stroke-width="1.5" />
+</svg>

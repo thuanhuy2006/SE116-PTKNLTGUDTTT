@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://c6desert_campfire_v2"]
+
+[ext_resource type="PackedScene" uid="uid://cv12f05u0d41n" path="res://assets/models/desert/desert_campfire.glb" id="1_campfire_glb"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_base"]
+height = 0.5
+radius = 1.15
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_tripod"]
+height = 1.4
+radius = 0.45
+
+[node name="DesertExtinguishedCampfire" type="StaticBody3D" unique_id=141560785]
+
+[node name="desert_campfire" parent="." instance=ExtResource("1_campfire_glb")]
+
+[node name="CollisionBase" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("CylinderShape3D_base")
+
+[node name="CollisionTripod" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+shape = SubResource("CylinderShape3D_tripod")

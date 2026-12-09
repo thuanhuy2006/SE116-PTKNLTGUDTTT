@@ -4,6 +4,8 @@ func _enter() -> void:
 	obj.change_animation("fall")
 
 func _update(_delta: float) -> void:
+	if control_dash():
+		return
 	obj.try_ledge_correction(_delta)
 	control_jump()
 	

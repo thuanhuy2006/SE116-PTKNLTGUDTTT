@@ -1,0 +1,47 @@
+// Sương đêm phủ một vùng (NightFog): lớp mặt phẳng nằm ngang có nhiễu trôi chậm,
+// khoét "lỗ" sáng quanh các điểm (Foxy, đàn đom đóm, vệt đom đóm bay qua).
+// Dùng được với GL Compatibility (không cần volumetric fog).
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+
+uniform vec4 fog_color : source_color = vec4(0.5, 0.56, 0.7, 1.0);
+uniform float density = 0.9;
+// 0 = tắt (ban ngày), 1 = dày nhất
+uniform float fade = 1.0;
+// Vùng sương (x0, z0, x1, z1) – mép mỏng dần trong `edge` mét
+uniform vec4 rect = vec4(0.0, 0.0, 10.0, 10.0);
+uniform float edge = 3.0;
+uniform sampler2D noise_tex : repeat_enable, filter_linear;
+uniform float noise_offset = 0.0;
+// Lỗ sương: (x, z, bán kính, độ trong 0..1)
+uniform int hole_count = 0;
+uniform vec4 holes[24];
+// Camera nghiêng nhìn từ phía nam: lỗ trên lớp sương cao h mét phải dời về phía camera (+Z) h·cot(góc chúc)
+uniform float hole_shift_z = 0.0;
+
+varying vec3 wpos;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 p = wpos.xz;
+	float n1 = texture(noise_tex, p * 0.035 + vec2(TIME * 0.012 + noise_offset, TIME * 0.007)).r;
+	float n2 = texture(noise_tex, p * 0.09 - vec2(TIME * 0.018, noise_offset)).r;
+	float a = density * (0.72 + 0.28 * n1) * (0.85 + 0.15 * n2);
+	float ex = min(p.x - rect.x, rect.z - p.x);
+	float ez = min(p.y - rect.y, rect.w - p.y);
+	a *= smoothstep(0.0, edge, min(ex, ez));
+	for (int i = 0; i < 24; i++) {
+		if (i >= hole_count) {
+			break;
+		}
+		vec4 h = holes[i];
+		float d = length(p - (h.xy + vec2(0.0, hole_shift_z)));
+		float clear = 1.0 - smoothstep(h.z * 0.45, h.z, d);
+		a *= 1.0 - clear * h.w;
+	}
+	ALBEDO = fog_color.rgb;
+	ALPHA = clamp(a * fade, 0.0, 1.0);
+}

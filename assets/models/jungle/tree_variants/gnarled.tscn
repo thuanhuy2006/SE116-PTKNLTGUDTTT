@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/tree_bark_painted.png" id="1_flb3h"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/tree_variants/gnarled_bark.res" id="2_cdc5d"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/tree_variants/gnarled_moss.res" id="3_7kk78"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u8fwf"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_flb3h")
+uv1_scale = Vector3(0.6, 0.4, 0.6)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5xfri"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[node name="GnarledTree" type="Node3D" unique_id=1048354600]
+
+[node name="Bark" type="MeshInstance3D" parent="." unique_id=2146387427]
+material_override = SubResource("StandardMaterial3D_u8fwf")
+mesh = ExtResource("2_cdc5d")
+
+[node name="Moss" type="MeshInstance3D" parent="." unique_id=1685758040]
+material_override = SubResource("StandardMaterial3D_5xfri")
+cast_shadow = 0
+mesh = ExtResource("3_7kk78")

@@ -1,3 +1,9 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# File tạm editor Godot tạo khi lưu scene
+*.tmp
+
+# Bản lưu dự phòng của Blender
+*.blend1

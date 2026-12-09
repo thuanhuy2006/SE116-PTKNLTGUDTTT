@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/objects/desert/destructible_container.gd" id="1_destructible_container"]
+
+[node name="DestructibleContainer" type="StaticBody3D"]
+script = ExtResource("1_destructible_container")

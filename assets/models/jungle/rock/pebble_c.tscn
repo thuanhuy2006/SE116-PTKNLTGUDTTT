@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/rock/pebble_c_mesh.tres" id="1_p78f8"]
+
+[node name="PebbleC" type="Node3D" unique_id=857484058]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=528592058]
+mesh = ExtResource("1_p78f8")

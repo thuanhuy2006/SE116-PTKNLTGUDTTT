@@ -1,0 +1,104 @@
+class_name NightFog
+extends Node3D
+
+## Sương dày ban đêm phủ vùng `rect` (x0, z0, x1, z1 – mét thế giới) ở độ cao `floor_y`.
+## Ban ngày tan dần. Khoét lỗ sáng quanh Foxy (bán kính `player_radius`) và quanh mọi node thuộc group
+## "fog_clearer" có hàm `fog_clear_points() -> Array[Vector4]` (x, z, bán kính, độ trong) – ví dụ đàn đom đóm.
+## Hai lớp mặt phẳng (thấp dày, cao mỏng) để nhìn từ camera nghiêng vẫn có chiều sâu.
+
+const SHADER := preload("res://assets/shaders/night_fog.gdshader")
+const MAX_HOLES := 24
+
+@export var rect := Vector4(0, 0, 20, 20)
+@export var floor_y := 1.0
+@export var density := 0.92
+## Lỗ quanh Foxy (0 = sương phủ kín cả Foxy – chỉ có đom đóm / vật phát sáng soi đường)
+@export var player_radius := 3.2
+@export var fade_speed := 1.2
+## Góc chúc camera (độ) – để lỗ sương nằm đúng trên đầu Foxy khi nhìn nghiêng
+@export var camera_pitch_deg := 50.0
+
+var _mats: Array[ShaderMaterial] = []
+var _fade := 0.0
+var _player: Node3D
+
+
+func _ready() -> void:
+	add_to_group("night_fog")
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.02
+	noise.fractal_octaves = 3
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.noise = noise
+	var size := Vector2(rect.z - rect.x, rect.w - rect.y)
+	var center := Vector3((rect.x + rect.z) / 2.0, 0, (rect.y + rect.w) / 2.0)
+	# Lớp thấp ở 2,4 m: cao hơn vách bụi mê cung và cả đầu Foxy (che kín khi không có đom đóm)
+	var layers := [[2.4, density, 0.0], [3.6, density * 0.6, 0.37]]
+	for i in layers.size():
+		var mi := MeshInstance3D.new()
+		mi.name = "FogLayer%d" % i
+		var pm := PlaneMesh.new()
+		pm.size = size
+		pm.subdivide_width = 0
+		pm.subdivide_depth = 0
+		mi.mesh = pm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := ShaderMaterial.new()
+		m.shader = SHADER
+		m.set_shader_parameter("noise_tex", tex)
+		m.set_shader_parameter("rect", rect)
+		m.set_shader_parameter("density", layers[i][1])
+		m.set_shader_parameter("noise_offset", layers[i][2])
+		m.set_shader_parameter("hole_shift_z", (layers[i][0] - 0.8) / tan(deg_to_rad(camera_pitch_deg)))
+		m.render_priority = 10 + i
+		mi.material_override = m
+		mi.top_level = true
+		add_child(mi)
+		mi.global_position = center + Vector3(0, floor_y + layers[i][0], 0)
+		_mats.append(m)
+	_fade = 1.0 if DayNight.is_night else 0.0
+	_apply_fade()
+
+
+func _process(delta: float) -> void:
+	var target := 1.0 if DayNight.is_night else 0.0
+	if not is_equal_approx(_fade, target):
+		_fade = move_toward(_fade, target, fade_speed * delta)
+		_apply_fade()
+	if _fade <= 0.001:
+		return
+	var holes: Array[Vector4] = []
+	if _player == null or not is_instance_valid(_player):
+		var ps := get_tree().get_nodes_in_group("player")
+		_player = ps[0] if ps.size() > 0 else null
+	if _player and player_radius > 0.0:
+		holes.append(Vector4(_player.global_position.x, _player.global_position.z, player_radius, 0.95))
+	for n in get_tree().get_nodes_in_group("fog_clearer"):
+		if n.has_method("fog_clear_points"):
+			for h: Vector4 in n.fog_clear_points():
+				if holes.size() >= MAX_HOLES:
+					break
+				holes.append(h)
+	var arr := PackedVector4Array()
+	arr.resize(MAX_HOLES)
+	for i in holes.size():
+		arr[i] = holes[i]
+	for m in _mats:
+		m.set_shader_parameter("holes", arr)
+		m.set_shader_parameter("hole_count", holes.size())
+
+
+func _apply_fade() -> void:
+	for m in _mats:
+		m.set_shader_parameter("fade", _fade)
+	for c in get_children():
+		if c is MeshInstance3D:
+			c.visible = _fade > 0.001
+
+
+## Điểm (x, z) có đang bị sương che không (dùng cho test / AI)
+func is_foggy() -> bool:
+	return _fade > 0.5

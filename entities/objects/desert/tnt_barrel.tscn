@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/objects/desert/tnt_barrel.gd" id="1_mxbv0"]
+
+[node name="TntBarrel" type="StaticBody3D" unique_id=1122233556]
+script = ExtResource("1_mxbv0")

@@ -1,0 +1,138 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/level_select/level_tile.gd" id="1_tile"]
+[ext_resource type="Script" path="res://ui/level_select/lock_icon.gd" id="2_lock"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="3_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_semibold.ttf" id="10_badge_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/level_select/tile_normal.png" id="4_tex_normal"]
+[ext_resource type="Texture2D" path="res://assets/ui/level_select/tile_hover.png" id="5_tex_hover"]
+[ext_resource type="Texture2D" path="res://assets/ui/level_select/tile_pressed.png" id="6_tex_pressed"]
+[ext_resource type="Texture2D" path="res://assets/ui/level_select/tile_disabled.png" id="7_tex_disabled"]
+[ext_resource type="Texture2D" path="res://assets/ui/level_select/badge_occupied.png" id="8_badge_occ"]
+[ext_resource type="Texture2D" path="res://assets/ui/level_select/badge_resurrected.png" id="9_badge_res"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tile_normal"]
+texture = ExtResource("4_tex_normal")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tile_hover"]
+texture = ExtResource("5_tex_hover")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tile_pressed"]
+texture = ExtResource("6_tex_pressed")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tile_disabled"]
+texture = ExtResource("7_tex_disabled")
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_tile_focus"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_badge_occupied"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+texture = ExtResource("8_badge_occ")
+texture_margin_left = 12.0
+texture_margin_top = 8.0
+texture_margin_right = 12.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_badge_resurrected"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+texture = ExtResource("9_badge_res")
+texture_margin_left = 12.0
+texture_margin_top = 8.0
+texture_margin_right = 12.0
+texture_margin_bottom = 8.0
+
+[node name="LevelTile" type="Button"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 246.0
+offset_bottom = 290.0
+custom_minimum_size = Vector2(246, 290)
+theme_override_colors/font_color = Color(1, 0.99, 0.96, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_pressed_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_colors/font_focus_color = Color(1, 0.99, 0.96, 1)
+theme_override_colors/font_disabled_color = Color(0.6, 0.56, 0.53, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxTexture_tile_normal")
+theme_override_styles/hover = SubResource("StyleBoxTexture_tile_hover")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_tile_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_tile_disabled")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_tile_focus")
+script = ExtResource("1_tile")
+style_occupied = SubResource("StyleBoxTexture_badge_occupied")
+style_resurrected = SubResource("StyleBoxTexture_badge_resurrected")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="RegionTag" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.7, 0.45, 0.92)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.85)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 15
+text = "KHU VỰC"
+horizontal_alignment = 1
+
+[node name="Lock" type="Control" parent="VBox"]
+visible = false
+custom_minimum_size = Vector2(56, 68)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("2_lock")
+
+[node name="Code" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.77, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.95)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 54
+text = "Preview"
+horizontal_alignment = 1
+
+[node name="LevelName" type="Label" parent="VBox"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.99, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 24
+text = "Preview"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Status" type="Label" parent="VBox"]
+custom_minimum_size = Vector2(156, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 0.94, 0.92, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.7)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("10_badge_font")
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxTexture_badge_occupied")
+text = "Bị chiếm"
+horizontal_alignment = 1
+vertical_alignment = 1

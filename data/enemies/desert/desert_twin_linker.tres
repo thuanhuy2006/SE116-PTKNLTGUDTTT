@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_04by6"]
+
+[resource]
+script = ExtResource("1_04by6")
+display_name = "Bọ Song Sinh"
+max_hp = 30.0
+damage = 10
+move_speed = 4.2
+windup_time = 1.08
+recover_time = 1.5
+detect_radius = 10.0
+size_scale = 1.1

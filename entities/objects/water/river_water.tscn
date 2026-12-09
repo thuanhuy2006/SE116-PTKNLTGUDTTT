@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/objects/water/river_water.gd" id="1_script"]
+[ext_resource type="Shader" path="res://assets/shaders/river_water.gdshader" id="2_shader"]
+
+[sub_resource type="FastNoiseLite" id="Noise_streaks"]
+noise_type = 3
+seed = 11
+frequency = 0.03
+
+[sub_resource type="NoiseTexture2D" id="NoiseTex_streaks"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("Noise_streaks")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_river"]
+resource_local_to_scene = true
+shader = ExtResource("2_shader")
+shader_parameter/size = Vector2(3, 8)
+shader_parameter/pixel_size = 0.125
+shader_parameter/color_deep = Color(0.333, 0.537, 0.827, 1)
+shader_parameter/color_mid = Color(0.384, 0.604, 0.835, 1)
+shader_parameter/color_light = Color(0.62, 0.8, 0.95, 1)
+shader_parameter/color_foam = Color(0.976, 0.996, 1, 1)
+shader_parameter/emission_strength = 0.1
+shader_parameter/flow_speed = 1.5
+shader_parameter/bank_slowdown = 0.35
+shader_parameter/streak_across = 0.3
+shader_parameter/streak_along = 0.04
+shader_parameter/band_mid = 0.45
+shader_parameter/band_light = 0.58
+shader_parameter/band_foam = 0.67
+shader_parameter/meander = 0.5
+shader_parameter/bank_foam = 0.15
+shader_parameter/start_foam = 1.2
+shader_parameter/end_foam = 0.0
+shader_parameter/ripple_height = 0.03
+shader_parameter/noise_sampler = SubResource("NoiseTex_streaks")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_river"]
+resource_local_to_scene = true
+material = SubResource("ShaderMaterial_river")
+size = Vector2(3, 8)
+center_offset = Vector3(0, 0, 4)
+subdivide_width = 9
+subdivide_depth = 24
+
+[node name="RiverWater" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Water" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = SubResource("PlaneMesh_river")

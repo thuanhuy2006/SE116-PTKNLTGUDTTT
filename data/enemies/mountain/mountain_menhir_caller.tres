@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_a0wso"]
+
+[resource]
+script = ExtResource("1_a0wso")
+display_name = "Thầy Cột Đá"
+max_hp = 100.0
+damage = 15
+move_speed = 2.2
+windup_time = 1.49
+recover_time = 1.95
+detect_radius = 12.0
+size_scale = 1.0

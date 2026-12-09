@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://ir8fhgaqxea7"]
+
+[ext_resource type="PackedScene" uid="uid://b3xnu4y83f87t" path="res://assets/models/checkpoint/Checkpoint.glb" id="1_r6hke"]
+[ext_resource type="Script" uid="uid://bvyx1v4fmrcj6" path="res://components/checkpoint.gd" id="3_cpscr"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_area"]
+size = Vector3(4, 4, 4)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_pillar"]
+height = 2.7
+radius = 0.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gem"]
+albedo_color = Color(0.7, 0.8, 0.95, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_gem"]
+material = SubResource("StandardMaterial3D_gem")
+radius = 0.22
+height = 0.44
+radial_segments = 8
+rings = 4
+
+[node name="Checkpoint" type="Area3D" unique_id=717517474 node_paths=PackedStringArray("stone", "respawn_marker")]
+script = ExtResource("3_cpscr")
+stone = NodePath("Stone")
+respawn_marker = NodePath("RespawnPoint")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=2033869999]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("BoxShape3D_area")
+
+[node name="Model" parent="." unique_id=782694022 instance=ExtResource("1_r6hke")]
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=1780495572]
+
+[node name="Shape" type="CollisionShape3D" parent="Body" unique_id=578415332]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("CylinderShape3D_pillar")
+
+[node name="Stone" type="MeshInstance3D" parent="." unique_id=1837767656]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 0)
+mesh = SubResource("SphereMesh_gem")
+
+[node name="RespawnPoint" type="Marker3D" parent="." unique_id=1447050922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 2.2)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_0lwc2"]
+
+[resource]
+script = ExtResource("1_0lwc2")
+display_name = "Mẹ Trứng"
+max_hp = 70.0
+move_speed = 2.3
+windup_time = 1.22
+recover_time = 2.1
+detect_radius = 11.0
+size_scale = 1.35

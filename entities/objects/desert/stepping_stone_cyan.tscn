@@ -1,0 +1,39 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://components/puzzle/tidal_stepping_stone.gd" id="1_0epj7"]
+[ext_resource type="Shader" path="res://assets/shaders/desert_foliage.gdshader" id="2_53b6q"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qniel"]
+render_priority = 0
+shader = ExtResource("2_53b6q")
+shader_parameter/tint = null
+shader_parameter/light_steps = null
+shader_parameter/rim_strength = null
+shader_parameter/tint_variation = 0.08
+shader_parameter/wind_sway = 0.0
+shader_parameter/sway_start_y = null
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_64dny"]
+_surfaces = [{
+"aabb": AABB(-1.175, -0.35, -1.175, 2.35, 0.74, 2.35),
+"attribute_data": PackedByteArray("MYmY/zGJmP8xiZj/MYmY/zGJmP8xiZj/OJyt/zicrf84nK3/OJyt/zicrf84nK3/QqGx/0Khsf9CobH/QqGx/0Khsf9CobH/M4+f/zOPn/8zj5//M4+f/zOPn/8zj5//QrfM/0K3zP9Ct8z/QrfM/0K3zP9Ct8z/OqGz/zqhs/86obP/OqGz/zqhs/86obP/QrfM/0K3zP9Ct8z/QrfM/0K3zP9Ct8z/S7vO/0u7zv9Lu87/S7vO/0u7zv9Lu87/PKi7/zyou/88qLv/PKi7/zyou/88qLv/cuXv/3Ll7/9y5e//cuXv/3Ll7/9y5e//mNvg/5jb4P+Y2+D/mNvg/5jb4P+Y2+D/rfn//635//+t+f//rfn//635//+t+f//sfr//7H6//+x+v//sfr//7H6//+x+v//n+Xq/5/l6v+f5er/n+Xq/5/l6v+f5er/rfn//635//+t+f//rfn//635//+t+f//"),
+"format": 34359738383,
+"material": SubResource("ShaderMaterial_qniel"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 90,
+"vertex_data": PackedByteArray("ZmaWvzMzs75mZpa/mpmJv8zMzD2amYm/mpmJP8zMzD2amYm/ZmaWvzMzs75mZpa/mpmJP8zMzD2amYm/ZmaWPzMzs75mZpa/ZmaWPzMzs75mZpa/mpmJP8zMzD2amYm/mpmJP8zMzD2amYk/ZmaWPzMzs75mZpa/mpmJP8zMzD2amYk/ZmaWPzMzs75mZpY/ZmaWPzMzs75mZpY/mpmJP8zMzD2amYk/mpmJv8zMzD2amYk/ZmaWPzMzs75mZpY/mpmJv8zMzD2amYk/ZmaWvzMzs75mZpY/ZmaWvzMzs75mZpY/mpmJv8zMzD2amYk/mpmJv8zMzD2amYm/ZmaWvzMzs75mZpY/mpmJv8zMzD2amYm/ZmaWvzMzs75mZpa/mpmJv8zMzD2amYm/mpmJv8zMzD2amYk/mpmJP8zMzD2amYk/mpmJv8zMzD2amYm/mpmJP8zMzD2amYk/mpmJP8zMzD2amYm/mpmJv83MzD2amYm/j8J1v3sUrj6PwnW/j8J1P3sUrj6PwnW/mpmJv83MzD2amYm/j8J1P3sUrj6PwnW/mpmJP83MzD2amYm/mpmJP83MzD2amYm/j8J1P3sUrj6PwnW/j8J1P3sUrj6PwnU/mpmJP83MzD2amYm/j8J1P3sUrj6PwnU/mpmJP83MzD2amYk/mpmJP83MzD2amYk/j8J1P3sUrj6PwnU/j8J1v3sUrj6PwnU/mpmJP83MzD2amYk/j8J1v3sUrj6PwnU/mpmJv83MzD2amYk/mpmJv83MzD2amYk/j8J1v3sUrj6PwnU/j8J1v3sUrj6PwnW/mpmJv83MzD2amYk/j8J1v3sUrj6PwnW/mpmJv83MzD2amYm/j8J1v3sUrj6PwnW/j8J1v3sUrj6PwnU/j8J1P3sUrj6PwnU/j8J1v3sUrj6PwnW/j8J1P3sUrj6PwnU/j8J1P3sUrj6PwnW/PQoXv3sUrj49Che/ZmYGvxWuxz5mZga/ZmYGPxWuxz5mZga/PQoXv3sUrj49Che/ZmYGPxWuxz5mZga/PQoXP3sUrj49Che/PQoXP3sUrj49Che/ZmYGPxWuxz5mZga/ZmYGPxWuxz5mZgY/PQoXP3sUrj49Che/ZmYGPxWuxz5mZgY/PQoXP3sUrj49Chc/PQoXP3sUrj49Chc/ZmYGPxWuxz5mZgY/ZmYGvxWuxz5mZgY/PQoXP3sUrj49Chc/ZmYGvxWuxz5mZgY/PQoXv3sUrj49Chc/PQoXv3sUrj49Chc/ZmYGvxWuxz5mZgY/ZmYGvxWuxz5mZga/PQoXv3sUrj49Chc/ZmYGvxWuxz5mZga/PQoXv3sUrj49Che/ZmYGvxWuxz5mZga/ZmYGvxWuxz5mZgY/ZmYGPxWuxz5mZgY/ZmYGvxWuxz5mZga/ZmYGPxWuxz5mZgY/ZmYGPxWuxz5mZga/6KK5aDxQA5XJrC9DyTnpp7Zk21E+NeiJ6KK5aDxQA5W2ZNtRPjXoiS46uWggphXELjq5aCCmFcS2ZNtRPjXoidA8yiyHRdHNLjq5aCCmFcTQPMosh0XRzUUX6CJsWbKlRRfoImxZsqXQPMosh0XRzdrRSRvuda6eRRfoImxZsqXa0Ukb7nWunrno0UVFl4quuejRRUWXiq7a0Ukb7nWunsmsL0PJOemnuejRRUWXiq7JrC9DyTnpp+iiuWg8UAOVyawvQ8k56afa0Ukb7nWuntA8yiyHRdHNyawvQ8k56afQPMosh0XRzbZk21E+NeiJ15yIVio93pZ2prI5IS7ZqetoO0WMEpuc15yIVio93pbraDtFjBKbnE9GiFYcfqPaT0aIVhx+o9rraDtFjBKbnExGdyb0PMTNT0aIVhx+o9pMRncm9DzEzXYp2BxyTmKwdinYHHJOYrBMRncm9DzEzTvFExd6XoendinYHHJOYrA7xRMXel6Hp4jWsDkXf46liNawORd/jqU7xRMXel6Hp3amsjkhLtmpiNawORd/jqV2prI5IS7ZqdeciFYqPd6WdqayOSEu2ak7xRMXel6Hp0xGdyb0PMTNdqayOSEu2alMRncm9DzEzetoO0WMEpucjJKmN7Afg6IkmbglRRuJrwJx9izjBHHSjJKmN7Afg6ICcfYs4wRx0uVapjfqK6PV5VqmN+oro9UCcfYs4wRx0kdaJRk4KPLK5VqmN+oro9VHWiUZOCjyylhIjBKhK8C/WEiMEqErwL9HWiUZOCjyyvas/A4AN9yzWEiMEqErwL/2rPwOADfcs6a3GSV3RyqtprcZJXdHKq32rPwOADfcsySZuCVFG4mvprcZJXdHKq0kmbglRRuJr4ySpjewH4OiJJm4JUUbia/2rPwOADfcs0daJRk4KPLKJJm4JUUbia9HWiUZOCjyygJx9izjBHHS")
+}]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7ys3f"]
+size = Vector3(2.15, 0.65, 2.15)
+
+[node name="SteppingStoneCyan" type="AnimatableBody3D" unique_id=414388674]
+script = ExtResource("1_0epj7")
+
+[node name="Visual" type="MeshInstance3D" parent="." unique_id=1646401502]
+mesh = SubResource("ArrayMesh_64dny")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1267017900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+shape = SubResource("BoxShape3D_7ys3f")
