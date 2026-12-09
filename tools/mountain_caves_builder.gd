@@ -1113,11 +1113,11 @@ func _build_gameplay_and_decor() -> void:
 	var c4 := _group(gp, "Cave4_Secret01")
 	# Không có checkpoint trong hang: điểm lưu vẫn là checkpoint ngoài sân, ra khỏi hang không bị "lùi" tiến trình
 	_prop(c4, "Secret01_Timber_1", CAVE_TIMBER_FRAME_SCENE, _p(-165.0, 72.0), 0.0)
-	_prop(c4, "Secret01_Minecart", CAVE_MINECART_SCENE, _p(-159.0, 81.2), -35.0)
+	_prop(c4, "Secret01_Minecart", CAVE_MINECART_SCENE, _pf(-159.0, 81.2, 1.9), -35.0)
 
 	# Bãi Thử Búa (bãi quái duy nhất): quái cơ bản của map Núi lẫn quái khắc chế vũ khí khác (Tê tê cuộn – vảy chặn
 	# đòn, Golem pha lê – giáp đá) → phải đổi sang Búa
-	_hint_stone(c4, "Hint_Secret01_Hammer", _p(-159.0, 72.0),
+	_hint_stone(c4, "Hint_Secret01_Hammer", _pf(-170.5, 79.5, 0.9),
 		"Tê tê cuộn tròn và Golem pha lê bọc giáp: Kiếm, Quạt, Súng chỉ gây rất ít sát thương. Nhấn 4 cầm Búa – Búa lật ngửa Tê tê và mài vỡ giáp Golem!")
 	var s1_arena := _arena(c4, "Arena_Secret01_Hammer", _p(-165.0, 58.0), 9.5, "Bãi Thử Búa")
 	var s1_w1 := s1_arena.get_node("Wave1")
@@ -1128,14 +1128,14 @@ func _build_gameplay_and_decor() -> void:
 	_enemy(s1_w2, E_CRYSTAL_GOLEM, Vector3(0.0, 0.05, -4.0), 0.0, false)
 	_enemy(s1_w2, E_PANGOLIN, Vector3(-4.0, 0.05, 1.5), 0.0, false)
 	_enemy(s1_w2, E_MOLE, Vector3(4.0, 0.05, 1.5), 0.0, false)
-	_prop(c4, "Secret01_Brazier_ArenaW", FIRE_BRAZIER_SCENE, _p(-175.5, 52.0), 0.0)
-	_prop(c4, "Secret01_Brazier_ArenaE", FIRE_BRAZIER_SCENE, _p(-154.5, 52.0), 0.0)
+	_prop(c4, "Secret01_Brazier_ArenaW", FIRE_BRAZIER_SCENE, _pf(-175.0, 52.0, 1.1), 0.0)
+	_prop(c4, "Secret01_Brazier_ArenaE", FIRE_BRAZIER_SCENE, _pf(-155.0, 52.0, 1.1), 0.0)
 	# thắng bãi → cổng đá vào Hầm Kho Báu mở
 	var s1_gate := _rune_gate(c4, "Secret01_Gate", _p(-165.0, 43.0), 0.0, [s1_arena], true)
 	s1_gate.scale = Vector3(0.85, 0.90, 0.85)
 
 	# Hầm Kho Báu: cụm 3 Cọc Cộng Hưởng (luật của 3 Ấn Ký) – cả 3 cọc sáng cùng lúc thì rương mở
-	_hint_stone(c4, "Hint_Secret01_Stakes", _p(-158.0, 35.5),
+	_hint_stone(c4, "Hint_Secret01_Stakes", _pf(-158.5, 35.5, 0.9),
 		"Cọc Cộng Hưởng: đập Búa vào cọc – cọc sáng 6 giây. Làm cả 3 cọc cùng sáng (hoặc giữ chuột tụ lực đập trúng cả 3) để mở rương!")
 	var st_a := _resonance_stake(c4, "Secret01_Stake_A", _p(-165.0, 35.4))
 	var st_b := _resonance_stake(c4, "Secret01_Stake_B", _p(-167.7, 31.0))
@@ -1148,8 +1148,8 @@ func _build_gameplay_and_decor() -> void:
 				others.append(o)
 		_set_nodepath_array(s, "latch_partners", others)
 	_prop(c4, "Secret01_Dais", CAVE_DAIS_SCENE, _p(-165.0, 26.0), 0.0)
-	_prop(c4, "Secret01_Brazier_L", CAVE_BRAZIER_SCENE, _p(-169.5, 25.5), 0.0)
-	_prop(c4, "Secret01_Brazier_R", CAVE_BRAZIER_SCENE, _p(-160.5, 25.5), 0.0)
+	_prop(c4, "Secret01_Brazier_L", CAVE_BRAZIER_SCENE, _pf(-169.5, 25.5, 1.0), 0.0)
+	_prop(c4, "Secret01_Brazier_R", CAVE_BRAZIER_SCENE, _pf(-160.5, 25.5, 1.0), 0.0)
 	_chest(c4, "Chest_Secret01", _p(-165.0, 25.5, 0.10), 45, true, "Kho Báu Hầm Thợ Rèn", true, stakes,
 		"Làm cả 3 Cọc Cộng Hưởng cùng sáng để mở rương!", "gold")
 	_seed(c4, "Seed_Secret01", _p(-162.5, 25.5, 0.10))
@@ -1275,10 +1275,13 @@ func _build_cave_decor() -> void:
 
 	# --- Hang 4..7: Hang Phụ ---
 	var d4 := _group(dc, "Decor_Cave4_7")
-	_decor_prop(d4, "Cart_S01", CART_SUPPLIES_SCENE, -176.0, 62.5, 35.0)
-	_decor_prop(d4, "Barrels_S01", BARREL_STACK_SCENE, -154.0, 62.5, -35.0)
-	_decor_prop(d4, "Fern_S01_1", FERN_SCENE, -173.5, 66.0, 15.0, 1.05)
-	_decor_prop(d4, "Fern_S01_2", FERN_SCENE, -157.0, 66.0, -45.0, 1.0)
+	# đồ Hầm Thợ Rèn: đặt ở chỗ sàn phẳng gần nhất (_floor_spot) – không lẹm vào vách / đứng trên gờ
+	for s01 in [["Cart_S01", CART_SUPPLIES_SCENE, -175.0, 63.0, 35.0, 1.0, 1.7],
+			["Barrels_S01", BARREL_STACK_SCENE, -155.0, 63.0, -35.0, 1.0, 1.3],
+			["Fern_S01_1", FERN_SCENE, -172.5, 66.0, 15.0, 1.05, 0.8],
+			["Fern_S01_2", FERN_SCENE, -158.0, 66.5, -45.0, 1.0, 0.8]]:
+		var fs := _floor_spot(float(s01[2]), float(s01[3]), float(s01[6]))
+		_decor_prop(d4, String(s01[0]), s01[1], fs.x, fs.y, float(s01[4]), float(s01[5]))
 
 	_decor_prop(d4, "Dais_WF", CAVE_DAIS_SCENE, -52.5, 62.5, 0.0, 0.85)
 	_decor_prop(d4, "Brazier_WF_StepW", FIRE_BRAZIER_SCENE, -55.5, 67.0, 0.0)
@@ -1406,6 +1409,45 @@ func _build_player_and_hud() -> void:
 
 func _p(x: float, z: float, dy: float = 0.0) -> Vector3:
 	return Vector3(x, _terrain_h(x, z) + dy, z)
+
+
+## Chỗ sàn phẳng gần (x, z) nhất: tâm ở mặt sàn thấp nhất quanh đó (không đứng trên gờ vách) và cả vòng bán kính
+## `clear` không chạm vách (đồ không lẹm vào đá). Tìm theo vòng tròn nở dần ≤ 6 m; không thấy thì giữ chỗ cũ.
+func _floor_spot(x: float, z: float, clear: float = 1.2) -> Vector2:
+	var floor_y := INF
+	for dx in range(-6, 7, 2):
+		for dz in range(-6, 7, 2):
+			var fh := _terrain_h(x + dx, z + dz)
+			if fh > VOID_Y + 0.5:
+				floor_y = minf(floor_y, fh)
+	var rad := 0.0
+	while rad <= 6.0:
+		var steps := maxi(1, int(rad * 4.0))
+		for k in steps:
+			var a := TAU * float(k) / float(steps)
+			var cx := x + cos(a) * rad
+			var cz := z + sin(a) * rad
+			if _flat_disc(cx, cz, clear, floor_y):
+				return Vector2(cx, cz)
+		rad += 0.5
+	return Vector2(x, z)
+
+
+func _flat_disc(cx: float, cz: float, clear: float, floor_y: float) -> bool:
+	if absf(_terrain_h(cx, cz) - floor_y) > 0.06:
+		return false
+	for ring in [clear * 0.5, clear]:
+		for k in 12:
+			var a := TAU * float(k) / 12.0
+			if absf(_terrain_h(cx + cos(a) * ring, cz + sin(a) * ring) - floor_y) > 0.06:
+				return false
+	return true
+
+
+## _p tại chỗ sàn phẳng gần nhất (đồ trang trí sát vách hang)
+func _pf(x: float, z: float, clear: float = 1.2, dy: float = 0.0) -> Vector3:
+	var s := _floor_spot(x, z, clear)
+	return _p(s.x, s.y, dy)
 
 
 func _terrain_h(x: float, z: float) -> float:

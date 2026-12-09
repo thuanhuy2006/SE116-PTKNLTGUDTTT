@@ -558,7 +558,7 @@ func _build_checkpoints() -> void:
 
 func _build_hint_stones() -> void:
 	var g := _group(_gp, "HintStones")
-	_hint_stone(g, "Hint_HubHammer", BUILDER.p_at(14.5, 153.5),
+	_hint_stone(g, "Hint_HubHammer", BUILDER.p_at(13.5, 152.8),
 		"Chân Núi Thông Đá: Nhấn [4] cầm Búa. Thắp 3 Ấn Ký trên núi để phá phong ấn và mở Cổng Đại Lò Rèn!")
 	_hint_stone(g, "Hint_LavaParkour", BUILDER.p_at(46.0, -110.0),
 		"Sông Dung Nham Thượng: Nhảy + Lướt qua các trụ đá bazan sang Cánh Đồng Thiên Thạch tiến về cửa Hầm Mỏ Dung Nham!")
