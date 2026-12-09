@@ -336,7 +336,7 @@ func _run() -> void:
 	var c2_south_wall := tdata.height_at(-6.0, -31.0) if tdata else 0.0
 	var c2_north_wall := tdata.height_at(36.0, -91.5) if tdata else 0.0
 	var c4_south_wall := tdata.height_at(-171.0, 86.5) if tdata else 0.0
-	var c4_north_wall := tdata.height_at(-165.0, -2.5) if tdata else 0.0
+	var c4_north_wall := tdata.height_at(-165.0, 19.5) if tdata else 0.0
 	check(
 		c1_south_wall >= 3.8 and c1_south_wall <= 5.2 and c1_north_wall >= 15.0
 		and c2_south_wall >= 3.8 and c2_south_wall <= 5.2 and c2_north_wall >= 18.0
@@ -1163,19 +1163,26 @@ func _run() -> void:
 		_place_foxy(Vector3(155.0, 3.3, -62.0))
 		await frames(4)
 
-	# Hang 4 Secret01 = khu hướng dẫn Búa: Sảnh Tập (quái cơ bản) → Bãi Thử Búa (Tê tê + Golem pha lê) → cổng → 3 cọc mở rương
+	# Hang 4 Secret01 = khu hướng dẫn Búa: Bãi Thử Búa (quái cơ bản + Tê tê / Golem pha lê) → cổng → 3 cọc mở rương; không checkpoint
 	var c4 := scene.get_node_or_null("Gameplay/Cave4_Secret01")
 	var s1_arena := c4.get_node_or_null("Arena_Secret01_Hammer") if c4 else null
 	var s1_gate := c4.get_node_or_null("Secret01_Gate") as Node3D if c4 else null
 	var s1_chest := c4.get_node_or_null("Chest_Secret01") if c4 else null
-	var s1_patrol := c4.get_node_or_null("Patrol_Secret01") if c4 else null
 	var s1_stakes: Array = []
 	for sn in ["Secret01_Stake_A", "Secret01_Stake_B", "Secret01_Stake_C"]:
 		var sk := c4.get_node_or_null(sn) if c4 else null
 		if sk != null:
 			s1_stakes.append(sk)
-	check(s1_arena != null and s1_gate != null and s1_chest != null and s1_patrol != null and s1_patrol.get_child_count() >= 3 and s1_stakes.size() == 3,
-		"Cave 4 Secret01 tutorial: basics patrol, Hammer arena, vault gate, 3 stakes & chest exist")
+	var s1_cps := 0
+	if c4 != null:
+		for n in c4.find_children("*", "", true, false):
+			if n.is_in_group("checkpoint"):
+				s1_cps += 1
+	check(s1_arena != null and s1_gate != null and s1_chest != null and s1_stakes.size() == 3 and s1_cps == 0
+		and c4.get_node_or_null("Patrol_Secret01") == null,
+		"Cave 4 Secret01 tutorial: one Hammer arena (no extra patrol), vault gate, 3 stakes & chest, no checkpoint")
+	check(tdata.height_at(-165.0, 68.5) >= 2.5 and tdata.height_at(-170.0, 68.5) >= 2.5,
+		"Cave 4 Secret01 has no pit / stream right after the entrance")
 	if s1_arena != null:
 		var hammer_foes := 0
 		var total_foes := 0
@@ -1184,8 +1191,8 @@ func _run() -> void:
 				total_foes += 1
 				if e is MountainPangolin or e is MountainCrystalGolem:
 					hammer_foes += 1
-		check(total_foes >= 4 and hammer_foes == total_foes,
-			"Bãi Thử Búa only spawns Hammer-countered foes (Pangolin / Crystal Golem): %d/%d" % [hammer_foes, total_foes])
+		check(total_foes >= 5 and hammer_foes >= 3 and hammer_foes < total_foes,
+			"Bãi Thử Búa mixes basic foes with Hammer-countered ones (Pangolin / Crystal Golem): %d/%d" % [hammer_foes, total_foes])
 	if s1_gate != null and s1_arena != null:
 		check(not bool(s1_gate.get("is_open")), "Secret01_Gate stays shut before Bãi Thử Búa is cleared")
 		s1_arena.set("done", true)

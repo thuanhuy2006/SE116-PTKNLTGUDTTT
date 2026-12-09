@@ -125,9 +125,8 @@ const CHAMBERS := [
 
 	# --- Hang 4: Hầm Thợ Rèn Secret 01 – khu hướng dẫn Búa, 1 cửa duy nhất, đi thẳng lên Bắc ---
 	["Secret01_Entry", 1, -165.0, 82.0, 8.5, 4.2, 611, 0.13],
-	["Secret01_Practice", 1, -165.0, 62.0, 10.5, 7.0, 612, 0.13],
-	["Secret01_Arena", 1, -165.0, 36.0, 13.0, 10.5, 613, 0.12],
-	["Secret01_Vault", 1, -165.0, 9.0, 9.5, 7.5, 614, 0.13],
+	["Secret01_Arena", 1, -165.0, 58.0, 13.0, 10.5, 613, 0.12],
+	["Secret01_Vault", 1, -165.0, 31.0, 9.5, 7.5, 614, 0.13],
 
 	# --- Hang 5: Hang Nhỏ Thác Nước (-55, +72, +25% diện tích) ---
 	["Pocket_Waterfall", 1, -55.0, 70.0, 11.5, 9.8, 621, 0.15],
@@ -286,9 +285,8 @@ func _build_fine() -> void:
 	_pinch_chokepoint_ew(164.5, 175.0, -96.0, 2.5, 6.0, 4)          # MagmaExitRuneGate -> Portal Đông
 
 	# --- Hang 4: Secret 01 (Entry → Sảnh Tập → Bãi Thử Búa → cổng → Hầm Kho Báu, ngõ cụt) ---
-	_fill_ground_rect(-168.0, 68.0, -162.0, 79.0, 1, true)          # Entry <-> Sảnh Tập
-	_fill_ground_rect(-168.0, 45.5, -162.0, 56.0, 1, true)          # Sảnh Tập <-> Bãi Thử Búa
-	_pinch_chokepoint_ns(-165.0, 15.5, 26.5, 2.5, 6.5, 1)           # Cổ chai Secret01_Gate (Bãi Thử Búa <-> Hầm Kho Báu)
+	_fill_ground_rect(-168.0, 66.0, -162.0, 79.0, 1, true)          # Entry <-> Bãi Thử Búa
+	_pinch_chokepoint_ns(-165.0, 37.5, 48.5, 2.5, 6.5, 1)           # Cổ chai Secret01_Gate (Bãi Thử Búa <-> Hầm Kho Báu)
 
 	# --- 3 Hang nhỏ (+25% diện tích + cổ cửa vào + bậc thềm rương phía Bắc) ---
 	for px_c: float in [-55.0, 55.0, 165.0]:
@@ -313,7 +311,6 @@ func _build_fine() -> void:
 	# Hang 3: Khe dung nham trước khu Xe Goòng – bờ Tây tới x 183, bờ Đông từ x 198 → rộng 15 m. Tầm bay xa nhất (chạy +
 	# nhảy + lướt đúng nhịp): Kiếm / Búa / Súng ~11,5–12 m, Quạt ~13,5 m → phải hạ Cầu Bản Lề, không cần tường chặn
 	_carve_trench_wall_to_wall(BRIDGED_LAVA[0], BRIDGED_LAVA[1], BRIDGED_LAVA[2], BRIDGED_LAVA[3], K_LAVA, 0, 1, 0.8)
-	_carve_trench_wall_to_wall(-177.0, 67.2, -153.0, 69.8, K_WATER, 0, 1, -2.0)    # Hang 4: Suối Secret 01
 	_carve_trench_wall_to_wall(-66.8, 62.5, -61.5, 77.5, K_WATER, 0, 1, -2.0)      # Hang 5: Suối Hang Thác Nước áp vách Tây (gọn trong lòng hang)
 
 	# Giữ 2 mặt bờ cầu cho Hang 3 Parkour & Khe Ray
@@ -580,7 +577,7 @@ func _paint_cave_splats() -> void:
 		[3.4, [[144.5, -66.0], [135.5, -66.0], [119.0, -66.0], [112.0, -66.0]]],
 		[4.0, [[155.0, -84.5], [155.0, -96.0], [174.0, -96.0]]],
 		# Hang 4..7
-		[3.6, [[-165.0, 85.0], [-165.0, 62.0], [-165.0, 36.0], [-165.0, 9.0]]],
+		[3.6, [[-165.0, 85.0], [-165.0, 58.0], [-165.0, 31.0]]],
 		[3.8, [[-55.0, 82.0], [-55.0, 70.5], [-52.5, 62.5]]],
 		[3.8, [[55.0, 82.0], [55.0, 70.5], [55.0, 62.5]]],
 		[3.8, [[165.0, 82.0], [165.0, 70.5], [165.0, 62.5]]],
@@ -592,7 +589,7 @@ func _paint_cave_splats() -> void:
 		[-160.0, -54.0, 6.2], [-126.0, -54.0, 6.0], [-202.0, -54.0, 5.5], [-160.0, -82.0, 5.0],
 		[4.5, -58.5, 5.5], [-43.0, -52.0, 5.8], [-63.0, -61.0, 5.5], [36.0, -78.0, 6.5],
 		[155.0, -66.0, 6.2], [190.0, -66.0, 5.8], [119.0, -66.0, 5.5], [155.0, -96.0, 6.2],
-		[-165.0, 36.0, 6.0], [-165.0, 9.0, 4.6], [-52.5, 70.5, 5.2], [55.0, 70.5, 5.2], [165.0, 70.5, 5.2],
+		[-165.0, 58.0, 6.0], [-165.0, 31.0, 4.6], [-52.5, 70.5, 5.2], [55.0, 70.5, 5.2], [165.0, 70.5, 5.2],
 	]
 	for pd: Array in cave_pads:
 		_paint_cave_pad(float(pd[0]), float(pd[1]), float(pd[2]))
@@ -1114,42 +1111,35 @@ func _build_gameplay_and_decor() -> void:
 	# HANG 4: HẦM THỢ RÈN SECRET 01 (-165, +72) (+20% & tuần tra bảo vệ)
 	# =================================================================
 	var c4 := _group(gp, "Cave4_Secret01")
-	# Sảnh vào: checkpoint + khung gỗ chống lò ở lối lên Sảnh Tập
-	_checkpoint(c4, "CP_Secret01_Entry", _p(-170.0, 81.0))
-	_prop(c4, "Secret01_Timber_1", CAVE_TIMBER_FRAME_SCENE, _p(-165.0, 74.0), 0.0)
+	# Không có checkpoint trong hang: điểm lưu vẫn là checkpoint ngoài sân, ra khỏi hang không bị "lùi" tiến trình
+	_prop(c4, "Secret01_Timber_1", CAVE_TIMBER_FRAME_SCENE, _p(-165.0, 72.0), 0.0)
 	_prop(c4, "Secret01_Minecart", CAVE_MINECART_SCENE, _p(-159.0, 81.2), -35.0)
 
-	# Sảnh Tập: quái cơ bản của map Núi (vũ khí nào cũng đánh được) – làm quen trước khi vào bãi Búa
-	_hint_stone(c4, "Hint_Secret01_Basics", _p(-157.5, 66.5),
-		"Dơi hang bay sà xuống mổ, Chuột chũi đào đất rồi trồi lên ở vòng đỏ – thấy vòng đỏ thì lướt ra!")
-	var s1_basics := _group(c4, "Patrol_Secret01")
-	_enemy(s1_basics, E_BAT, _p(-169.0, 60.5, 1.6), 0.0, true)
-	_enemy(s1_basics, E_BAT, _p(-161.0, 60.5, 1.6), 0.0, true)
-	_enemy(s1_basics, E_MOLE, _p(-165.0, 58.0, 0.05), 0.0, true)
-
-	# Bãi Thử Búa: quái khắc chế vũ khí khác (Tê tê cuộn – vảy chặn đòn, Golem pha lê – giáp đá) → Búa
-	_prop(c4, "Secret01_Timber_2", CAVE_TIMBER_FRAME_SCENE, _p(-165.0, 51.0), 0.0)
-	_hint_stone(c4, "Hint_Secret01_Hammer", _p(-159.0, 50.0),
+	# Bãi Thử Búa (bãi quái duy nhất): quái cơ bản của map Núi lẫn quái khắc chế vũ khí khác (Tê tê cuộn – vảy chặn
+	# đòn, Golem pha lê – giáp đá) → phải đổi sang Búa
+	_hint_stone(c4, "Hint_Secret01_Hammer", _p(-159.0, 72.0),
 		"Tê tê cuộn tròn và Golem pha lê bọc giáp: Kiếm, Quạt, Súng chỉ gây rất ít sát thương. Nhấn 4 cầm Búa – Búa lật ngửa Tê tê và mài vỡ giáp Golem!")
-	var s1_arena := _arena(c4, "Arena_Secret01_Hammer", _p(-165.0, 36.0), 9.5, "Bãi Thử Búa")
+	var s1_arena := _arena(c4, "Arena_Secret01_Hammer", _p(-165.0, 58.0), 9.5, "Bãi Thử Búa")
 	var s1_w1 := s1_arena.get_node("Wave1")
-	_enemy(s1_w1, E_PANGOLIN, Vector3(-3.0, 0.05, -2.5), 0.0, false)
-	_enemy(s1_w1, E_PANGOLIN, Vector3(3.0, 0.05, -2.5), 0.0, false)
+	_enemy(s1_w1, E_BAT, Vector3(-3.5, 1.6, -3.0), 0.0, false)
+	_enemy(s1_w1, E_BAT, Vector3(3.5, 1.6, -3.0), 0.0, false)
+	_enemy(s1_w1, E_PANGOLIN, Vector3(0.0, 0.05, -2.5), 0.0, false)
 	var s1_w2 := s1_arena.get_node("Wave2")
 	_enemy(s1_w2, E_CRYSTAL_GOLEM, Vector3(0.0, 0.05, -4.0), 0.0, false)
 	_enemy(s1_w2, E_PANGOLIN, Vector3(-4.0, 0.05, 1.5), 0.0, false)
-	_prop(c4, "Secret01_Brazier_ArenaW", FIRE_BRAZIER_SCENE, _p(-175.5, 30.0), 0.0)
-	_prop(c4, "Secret01_Brazier_ArenaE", FIRE_BRAZIER_SCENE, _p(-154.5, 30.0), 0.0)
+	_enemy(s1_w2, E_MOLE, Vector3(4.0, 0.05, 1.5), 0.0, false)
+	_prop(c4, "Secret01_Brazier_ArenaW", FIRE_BRAZIER_SCENE, _p(-175.5, 52.0), 0.0)
+	_prop(c4, "Secret01_Brazier_ArenaE", FIRE_BRAZIER_SCENE, _p(-154.5, 52.0), 0.0)
 	# thắng bãi → cổng đá vào Hầm Kho Báu mở
-	var s1_gate := _rune_gate(c4, "Secret01_Gate", _p(-165.0, 21.0), 0.0, [s1_arena], true)
+	var s1_gate := _rune_gate(c4, "Secret01_Gate", _p(-165.0, 43.0), 0.0, [s1_arena], true)
 	s1_gate.scale = Vector3(0.85, 0.90, 0.85)
 
 	# Hầm Kho Báu: cụm 3 Cọc Cộng Hưởng (luật của 3 Ấn Ký) – cả 3 cọc sáng cùng lúc thì rương mở
-	_hint_stone(c4, "Hint_Secret01_Stakes", _p(-158.0, 13.5),
+	_hint_stone(c4, "Hint_Secret01_Stakes", _p(-158.0, 35.5),
 		"Cọc Cộng Hưởng: đập Búa vào cọc – cọc sáng 6 giây. Làm cả 3 cọc cùng sáng (hoặc giữ chuột tụ lực đập trúng cả 3) để mở rương!")
-	var st_a := _resonance_stake(c4, "Secret01_Stake_A", _p(-165.0, 13.4))
-	var st_b := _resonance_stake(c4, "Secret01_Stake_B", _p(-167.7, 9.0))
-	var st_c := _resonance_stake(c4, "Secret01_Stake_C", _p(-162.3, 9.0))
+	var st_a := _resonance_stake(c4, "Secret01_Stake_A", _p(-165.0, 35.4))
+	var st_b := _resonance_stake(c4, "Secret01_Stake_B", _p(-167.7, 31.0))
+	var st_c := _resonance_stake(c4, "Secret01_Stake_C", _p(-162.3, 31.0))
 	var stakes := [st_a, st_b, st_c]
 	for s in stakes:
 		var others := []
@@ -1157,12 +1147,12 @@ func _build_gameplay_and_decor() -> void:
 			if o != s:
 				others.append(o)
 		_set_nodepath_array(s, "latch_partners", others)
-	_prop(c4, "Secret01_Dais", CAVE_DAIS_SCENE, _p(-165.0, 4.0), 0.0)
-	_prop(c4, "Secret01_Brazier_L", CAVE_BRAZIER_SCENE, _p(-169.5, 3.5), 0.0)
-	_prop(c4, "Secret01_Brazier_R", CAVE_BRAZIER_SCENE, _p(-160.5, 3.5), 0.0)
-	_chest(c4, "Chest_Secret01", _p(-165.0, 3.5, 0.10), 45, true, "Kho Báu Hầm Thợ Rèn", true, stakes,
+	_prop(c4, "Secret01_Dais", CAVE_DAIS_SCENE, _p(-165.0, 26.0), 0.0)
+	_prop(c4, "Secret01_Brazier_L", CAVE_BRAZIER_SCENE, _p(-169.5, 25.5), 0.0)
+	_prop(c4, "Secret01_Brazier_R", CAVE_BRAZIER_SCENE, _p(-160.5, 25.5), 0.0)
+	_chest(c4, "Chest_Secret01", _p(-165.0, 25.5, 0.10), 45, true, "Kho Báu Hầm Thợ Rèn", true, stakes,
 		"Làm cả 3 Cọc Cộng Hưởng cùng sáng để mở rương!", "gold")
-	_seed(c4, "Seed_Secret01", _p(-162.5, 3.5, 0.10))
+	_seed(c4, "Seed_Secret01", _p(-162.5, 25.5, 0.10))
 
 	# =================================================================
 	# HANG 5: HANG NHỎ THÁC NƯỚC (-55, +72, +25% & Arena canh rương)
@@ -1285,11 +1275,10 @@ func _build_cave_decor() -> void:
 
 	# --- Hang 4..7: Hang Phụ ---
 	var d4 := _group(dc, "Decor_Cave4_7")
-	_decor_prop(d4, "Cart_S01", CART_SUPPLIES_SCENE, -172.5, 60.5, 35.0)
-	_decor_prop(d4, "Barrels_S01", BARREL_STACK_SCENE, -157.5, 60.5, -35.0)
-	_decor_prop(d4, "Fern_S01_1", FERN_SCENE, -171.5, 65.5, 15.0, 1.05)
-	_decor_prop(d4, "Fern_S01_2", FERN_SCENE, -159.0, 65.5, -45.0, 1.0)
-	_decor_prop(d4, "Reeds_S01", REEDS_SCENE, -157.0, 66.2, 20.0, 1.1)
+	_decor_prop(d4, "Cart_S01", CART_SUPPLIES_SCENE, -176.0, 62.5, 35.0)
+	_decor_prop(d4, "Barrels_S01", BARREL_STACK_SCENE, -154.0, 62.5, -35.0)
+	_decor_prop(d4, "Fern_S01_1", FERN_SCENE, -173.5, 66.0, 15.0, 1.05)
+	_decor_prop(d4, "Fern_S01_2", FERN_SCENE, -157.0, 66.0, -45.0, 1.0)
 
 	_decor_prop(d4, "Dais_WF", CAVE_DAIS_SCENE, -52.5, 62.5, 0.0, 0.85)
 	_decor_prop(d4, "Brazier_WF_StepW", FIRE_BRAZIER_SCENE, -55.5, 67.0, 0.0)
@@ -1348,9 +1337,9 @@ func _build_lighting() -> void:
 		["L_C2_Lift", Vector3(24.5, 9.0, -64.0), Color(0.48, 0.92, 1.0), 2.2, 22.0],
 		["L_M3_Cart", Vector3(190.5, 9.0, -90.0), Color(1.0, 0.52, 0.22), 2.4, 24.0],
 		["L_M3_Parkour", Vector3(155.0, 8.5, -50.5), Color(1.0, 0.48, 0.18), 2.5, 22.0],
-		["L_S01", Vector3(-165.0, 8.5, 66.0), Color(1.0, 0.76, 0.42), 2.4, 24.0],
-		["L_S01_Arena", Vector3(-165.0, 9.5, 36.0), Color(1.0, 0.72, 0.40), 2.6, 28.0],
-		["L_S01_Vault", Vector3(-165.0, 8.5, 9.0), Color(1.0, 0.70, 0.36), 2.4, 22.0],
+		["L_S01", Vector3(-165.0, 8.5, 78.0), Color(1.0, 0.76, 0.42), 2.2, 20.0],
+		["L_S01_Arena", Vector3(-165.0, 9.5, 58.0), Color(1.0, 0.72, 0.40), 2.6, 28.0],
+		["L_S01_Vault", Vector3(-165.0, 8.5, 31.0), Color(1.0, 0.70, 0.36), 2.4, 22.0],
 		["L_WF", Vector3(-55.0, 8.5, 70.0), Color(0.50, 0.92, 1.0), 2.5, 24.0],
 		["L_MC", Vector3(55.0, 8.5, 70.0), Color(0.58, 0.86, 1.0), 2.5, 24.0],
 		["L_VL", Vector3(165.0, 8.5, 70.0), Color(1.0, 0.50, 0.22), 2.6, 24.0],

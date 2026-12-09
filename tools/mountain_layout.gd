@@ -23,7 +23,7 @@ const FD := 737 # VD * FINE + 1
 const BASE_LEVEL := -2
 const VOID_Y := -4.0
 
-const SPAWN := Vector3(0.0, 3.0, 160.0)
+const SPAWN := Vector3(10.0, 3.0, 159.0)   # lệch về Đông: vừa vào map đã thấy bậc lên lối Hầm Thợ Rèn (x 17,5)
 ## Đại Lò Rèn (mặt tiền quay Nam ở z gốc + 6,9; chiếu nghỉ cao 2,4 m rồi bậc thang xuống tới z gốc + 15).
 const CITADEL_POS := Vector3(70.0, 75.0, -167.0)
 

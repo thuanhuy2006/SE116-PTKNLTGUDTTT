@@ -541,7 +541,7 @@ func _build_secret_areas() -> void:
 func _build_checkpoints() -> void:
 	var g := _group(_gp, "Checkpoints")
 	var pts := [
-		["Checkpoint_Hub", 0.0, 150.0],
+		["Checkpoint_Hub", 5.0, 155.0],   # cạnh điểm xuất phát (10; 159)
 		# Lùi về Nam (14; 84 → 13; 87): chỗ cũ chỉ cách cọc C của Ấn 1 2,7 m – trụ sáng trông như cọc thứ 4.
 		["Checkpoint_LowerQuarry", 13.0, 87.0],
 		["Checkpoint_MidMountain", -18.0, 0.0],
@@ -558,7 +558,7 @@ func _build_checkpoints() -> void:
 
 func _build_hint_stones() -> void:
 	var g := _group(_gp, "HintStones")
-	_hint_stone(g, "Hint_HubHammer", BUILDER.p_at(8.0, 154.0),
+	_hint_stone(g, "Hint_HubHammer", BUILDER.p_at(14.5, 153.5),
 		"Chân Núi Thông Đá: Nhấn [4] cầm Búa. Thắp 3 Ấn Ký trên núi để phá phong ấn và mở Cổng Đại Lò Rèn!")
 	_hint_stone(g, "Hint_LavaParkour", BUILDER.p_at(46.0, -110.0),
 		"Sông Dung Nham Thượng: Nhảy + Lướt qua các trụ đá bazan sang Cánh Đồng Thiên Thạch tiến về cửa Hầm Mỏ Dung Nham!")

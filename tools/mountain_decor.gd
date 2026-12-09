@@ -162,8 +162,8 @@ func _place_hub_and_quarry_props() -> void:
 		[S_BRAZIER, 26.5, 56.5, 0.0],
 		[S_BARREL_STACK, 33.0, 1.0, 40.0],
 		[S_CART_SUPPLIES, 49.0, -11.0, -60.0],
-		[S_BRAZIER, -3.5, 151.0, 0.0],
-		[S_BRAZIER, 3.5, 151.0, 0.0],
+		[S_BRAZIER, 1.5, 156.0, 0.0],
+		[S_BRAZIER, 8.5, 156.0, 0.0],
 		# Lò lửa cũ (4,5; −148,5) nằm đúng tâm cụm cọc Ấn 3 (chỗ đứng đập Búa) → dời sát vách, cạnh giá chuông.
 		[S_BRAZIER, 8.5, -150.5, 0.0],
 		[S_BRAZIER, 4.5, -139.5, 0.0],
