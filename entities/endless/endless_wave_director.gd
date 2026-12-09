@@ -231,6 +231,10 @@ func _spawn(entry: Dictionary, pos: Vector3) -> Node:
 	e.name = String(entry.get("id", "Enemy"))
 	e.set("drops_material", false)
 	e.set("start_active", true)
+	# thuộc tính riêng của loại trong bể (vd Cá sấu bùn `always_up` – kiểu luôn nổi như map Đầm lầy)
+	var props: Dictionary = entry.get("props", {})
+	for k in props:
+		e.set(StringName(k), props[k])
 	e.position = pos
 	_spawning = true
 	add_child(e)
