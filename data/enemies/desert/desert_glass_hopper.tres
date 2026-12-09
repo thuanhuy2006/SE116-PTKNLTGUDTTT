@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_stats")
 display_name = "Bọ Nhảy Thủy Tinh"
-max_hp = 40.0
+max_hp = 150.0
 damage = 10
 move_speed = 3.2
 windup_time = 1.0

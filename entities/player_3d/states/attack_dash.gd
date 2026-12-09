@@ -84,6 +84,7 @@ var _gun_spin_ring: MeshInstance3D = null
 
 
 func _enter() -> void:
+	foxy.clear_fan_sweep_hits()
 	_elapsed = 0.0
 	_struck = false
 	_wave_spawned = false

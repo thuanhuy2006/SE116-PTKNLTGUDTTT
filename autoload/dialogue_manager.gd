@@ -349,6 +349,11 @@ func _busy() -> bool:
 
 func _process(delta: float) -> void:
 	_toast_clock += delta
+	# Cổng Rễ (RegionTravel) đổi màn bằng cách gán thẳng `current_scene` – SceneTree KHÔNG phát `scene_changed`
+	# → tự phát hiện, không thì vào màn boss từ map rừng lời thoại tắt hết (is_active() false: _scene vẫn là map cũ)
+	var cs := get_tree().current_scene
+	if cs != null and cs != _scene:
+		_on_scene_changed()
 	if not _toast_queue.is_empty() and is_instance_valid(_box) and not _box.is_open() \
 			and (not _box.is_toast_visible() or (_toast_clock - _toast_at) * 1000.0 >= TOAST_MIN_MS):
 		var q: Array = _toast_queue.pop_front()

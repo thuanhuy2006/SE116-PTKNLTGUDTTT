@@ -3,7 +3,7 @@ extends Node3D
 
 ## Tuyệt kỹ Quạt – Rồng Gió (chạy sau cutscene `Cut_Scene_Fan`):
 ## 1. EMERGE: Foxy biến mất, Rồng Gió (`WindDragon_Fly.glb`) trồi lên từ chỗ Foxy đứng, bão cát cuộn quanh.
-## 2. CONTROL (`control_time` 7 s): người chơi điều khiển rồng bay (WASD). Quái thường trong bán kính
+## 2. CONTROL (`control_time` 3,5 s (12/2026: rút ngắn, nhịp lốc `capture_tick_damage` 20 để giữ tổng ~500)): người chơi điều khiển rồng bay (WASD). Quái thường trong bán kính
 ##    `suck_radius` (= bán kính hút của lốc xoáy Skill E Quạt) bị hút lên xoay quanh đầu rồng. Boss không bị hút.
 ## 3. ASCEND: rồng ngóc đầu bay thẳng lên trời (mang theo quái).
 ## 4. DIVE: rồng trút thẳng xuống đất tại chỗ Foxy (thân Foxy ẩn đi theo rồng ở mặt đất).
@@ -18,7 +18,7 @@ const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
 enum Phase { EMERGE, CONTROL, ASCEND, DIVE, BLAST }
 
 ## Thời gian người chơi điều khiển rồng (s)
-var control_time: float = 7.0
+var control_time: float = 3.5
 ## Bán kính hút quái quanh rồng (m) – bằng bán kính hút lốc xoáy Skill E Quạt
 var suck_radius: float = 6.5
 ## Tốc độ bay của rồng (m/s)
@@ -37,7 +37,7 @@ var capture_tick_interval: float = 0.25
 ## Hệ số phóng camera lúc nổ để thấy trọn quả cầu
 var blast_camera_zoom_mult: float = 2
 ## Sát thương vụ nổ lên mỗi quái trong cầu
-var blast_damage: float = 150.0
+var blast_damage: float = 120.0
 ## Lực văng quái khi nổ (m/s)
 var blast_push: float = 22.0
 ## Hệ số phóng camera ra trong lúc cưỡi rồng
@@ -222,6 +222,10 @@ var _storm_light: OmniLight3D = null
 var _storm_fade: float = 0.0
 
 var _captured: Dictionary = {}   # instance_id -> {node, phys, proc, slot}
+## Quái không cuốn lên được (tinh anh / quái lớn không bị đẩy / BOSS) nằm trong vùng lốc: đứng tại chỗ nhưng vẫn bị gió
+## cắt theo nhịp như quái bị cuốn (12/2026 – trước đây không mất máu gì). Boss nhiều phần nhận đòn (Rồng Đỏ) chỉ tính
+## 1 nhịp / lần cho cả con.
+var _cut_ticks: Dictionary = {}  # instance_id -> giây tới nhịp sau
 var _capture_slot: int = 0
 
 var _blast_root: Node3D = null
@@ -447,6 +451,7 @@ func _update_control(delta: float) -> void:
 	var tilt := sin(_t * 2.1) * 0.08
 	_head_dir = _head_dir.slerp((_yaw_dir + Vector3.UP * tilt).normalized(), clampf(delta * 6.0, 0.0, 1.0)).normalized()
 	_capture_enemies()
+	_cut_uncapturable(delta)
 	if _t >= control_time:
 		foxy.velocity = Vector3.ZERO
 		_ascend_from = _head_pos
@@ -726,6 +731,51 @@ func _is_boss(enemy: Node) -> bool:
 		return true
 	var p := enemy.get_parent()
 	return p != null and p.is_in_group("boss")
+
+
+func _cut_uncapturable(delta: float) -> void:
+	var center := _storm_center()
+	var inside := {}
+	for enemy in foxy.find_enemies_in_sphere(center + Vector3.UP * 1.0, suck_radius):
+		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+			continue
+		if not enemy.is_in_group("enemy") or not _is_boss(enemy):
+			continue
+		if _enemy_dead(enemy):
+			continue
+		# gộp các phần nhận đòn của cùng một boss thành một nhịp
+		var owner_node: Node = enemy
+		var anc: Node = enemy
+		for k in 3:
+			if anc == null:
+				break
+			if anc.is_in_group("boss"):
+				owner_node = anc
+				break
+			anc = anc.get_parent()
+		var id := owner_node.get_instance_id()
+		if inside.has(id):
+			continue
+		inside[id] = true
+		var t := float(_cut_ticks.get(id, capture_tick_interval * 0.5)) - delta
+		if t <= 0.0:
+			t = capture_tick_interval
+			var dir := enemy.global_position - _head_pos
+			dir.y = 0.0
+			dir = dir.normalized() if dir.length_squared() > 0.001 else Vector3.FORWARD
+			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+			if hurt != null:
+				hurt.take_damage(dir, capture_tick_damage)
+			elif enemy.has_method("take_damage"):
+				enemy.call("take_damage", capture_tick_damage)
+			foxy.attack_landed.emit(enemy)
+			var p := enemy.global_position + Vector3.UP * 0.9
+			_spawn_slash(p, 1.8)
+			_spawn_slash(p + Vector3(0.1, 0.2, 0.0), 1.4)
+		_cut_ticks[id] = t
+	for id in _cut_ticks.keys():
+		if not inside.has(id):
+			_cut_ticks.erase(id)
 
 
 func _capture_enemies() -> void:

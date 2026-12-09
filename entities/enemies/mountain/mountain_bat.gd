@@ -2,42 +2,118 @@
 class_name MountainBat
 extends InfectedBee
 
-## Dơi hang (map Núi) – Nhỏ · Bay, Bầy. Lượn quanh tổ, vọt lên (vòng đỏ dưới đất chỗ Foxy đứng) rồi bổ nhào cắn.
-## Sau cú bổ nhào ở sát đất `low_time` giây → lúc dễ chém nhất. Dùng lại đường bay của Ong rừng (`InfectedBee`),
-## bay nhanh và nghỉ ngắn hơn.
+## Dơi hang (map Núi, 12/2026 – chưa có trong GDD) – Nhỏ · Bay, Bầy (Role.PACK), PHỤC KÍCH. Kế thừa Ong rừng (bay lượn,
+## bổ nhào cắn rồi ở sát đất `low_time` s – lúc dễ chém nhất).
+## - Mới vào: TREO NGƯỢC ở độ cao `hang_height` (trần hang / vách đá; clip Hang), không lượn, không nhắm được bằng Kiếm.
+## - Foxy tới gần `drop_radius` → cả đàn trong `flock_radius` quanh đó cùng thả mình xuống, rít lên rồi lượn vây.
+## - Búa đập đất / sóng chấn trúng vùng bên dưới (Foxy3D.ambush_probe kind hammer) → đàn đang treo bị chấn RƠI BỊCH
+##   xuống đất, choáng (đáp đất = land_stun, ×1,5 – Kiếm ×2).
+## - Quạt thổi trúng dơi đang bay → rơi xuống đất (sẵn trong ForestEnemy.weapon_react cho quái bay).
+
+@export var hang := true
+@export var hang_height := 4.2
+@export var drop_radius := 5.0
+@export var flock_radius := 7.0
+
+var _hanging := false
 
 
 func _init() -> void:
-	visual_scale = 1.0
-	infection = 0.0
+	super()
 	display_name = "Dơi hang"
 	model_path = "res://assets/models/enemies/mountain/bat/bat.glb"
-	model_scale = 1.0
-	model_offset = Vector3(0, -0.6, 0)
-	size_class = SizeClass.SMALL
-	max_hp = 20.0
-	damage = 5
-	move_speed = 5.0
-	turn_speed = 9.0
-	attack_range = 5.0
-	windup_time = 0.55
-	recover_time = 0.9
-	patrol_radius = 3.0
-	detect_radius = 9.0
-	knockback_strength = 5.0
+	model_offset = Vector3.ZERO
+	infection = 0.0
+	visual_scale = 1.0
+	max_hp = 45.0
+	damage = 6
+	move_speed = 4.6
 	hover_height = 1.6
-	dive_speed = 12.0
-	low_time = 0.8
+	dive_speed = 11.0
+	patrol_radius = 2.0
+	detect_radius = 9.0
 
 
-func body_radius() -> float:
-	return 0.35
+func _ready() -> void:
+	super()
+	if Engine.is_editor_hint():
+		return
+	add_to_group("ambush")
+	if hang:
+		_set_hanging(true)
 
-func body_height() -> float:
-	return 0.6
+
+func _set_hanging(on: bool) -> void:
+	_hanging = on
+	if on:
+		_alt = hang_height
+		_bar.visible = false
+	elif _alt > hover_height:
+		_alt = hang_height
 
 
-func _build_visual() -> void:
-	add_part(sphere(0.5), Color(0.25, 0.27, 0.42), Vector3(0, 0.3, 0), Vector3.ONE * 0.5)
-	for s in [-1, 1]:
-		add_part(box(Vector3(0.6, 0.04, 0.35)), Color(0.2, 0.22, 0.36), Vector3(0.45 * s, 0.35, 0))
+func is_hanging() -> bool:
+	return _hanging
+
+
+func _do_patrol(delta: float) -> Vector3:
+	if _hanging:
+		if _player_in_range(drop_radius):
+			_drop_flock()
+		return Vector3.ZERO
+	return super(delta)
+
+
+## Cả đàn treo quanh đây cùng thả xuống
+func _drop_flock() -> void:
+	for e in get_tree().get_nodes_in_group("ambush"):
+		if e is MountainBat and (e as MountainBat).is_hanging() and (e as Node3D).global_position.distance_to(global_position) <= flock_radius:
+			(e as MountainBat)._drop(false)
+
+
+func _drop(stunned: bool) -> void:
+	if not _hanging:
+		return
+	_hanging = false
+	_burst(Color(0.45, 0.4, 0.5), 6)
+	if stunned:
+		reveal_stun(0.1)
+		_launch(0.0, 0.6)    # rơi tự do xuống đất → choáng khi chạm đất
+	else:
+		play_once(&"Alert", 0.4)
+		Sfx.play_3d(&"enemy_alert", global_position, -4.0, 0.1, 1.5)
+		_set_state(State.CHASE)
+
+
+func _move(want: Vector3, delta: float) -> void:
+	if _hanging:
+		velocity = Vector3.ZERO
+		global_position.y = move_toward(global_position.y, _ground_y() + hang_height, 6.0 * delta)
+		return
+	super(want, delta)
+
+
+func anim_for_state(speed: float) -> StringName:
+	if _hanging:
+		return &"Hang"
+	return super(speed)
+
+
+# ---------- Phục kích ----------
+func is_ambush_hidden() -> bool:
+	return _hanging and active and state != State.DEAD
+
+
+func ambush_marker_pos() -> Vector3:
+	return Vector3(global_position.x, _ground_y(), global_position.z)
+
+
+func ambush_marker_radius() -> float:
+	return 1.6
+
+
+func ambush_hit(kind: StringName, _from: Vector3) -> bool:
+	if kind != &"hammer" or not _hanging:
+		return false
+	_drop(true)
+	return true

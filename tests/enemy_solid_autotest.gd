@@ -5,8 +5,9 @@ extends SceneTree
 
 const ENEMIES := [
 	"forest/rabbit", "forest/armored_beetle", "forest/boar", "desert/desert_scarab", "desert/desert_sandstone_golem",
-	"swamp/swamp_mire_blob", "mountain/mountain_mole", "mountain/mountain_pangolin", "mountain/mountain_crystal_beast",
-	"mountain/mountain_crystal_golem", "mountain/mountain_lava_golem", "mountain/mountain_crystal_titan",
+	"swamp/swamp_mire_blob", "mountain/mountain_pangolin", "mountain/mountain_crystal_beast",
+	"mountain/mountain_crystal_golem", "mountain/mountain_lava_golem",
+	"mountain/mountain_prism_tortoise", "mountain/mountain_spike_roller",
 ]
 
 var lvl: Node3D
@@ -35,13 +36,15 @@ func put(at: Vector3) -> void:
 
 
 ## Quái đứng yên, không để ý Foxy
-func spawn(path: String, at: Vector3) -> ForestEnemy:
+func spawn(path: String, at: Vector3, props := {}) -> ForestEnemy:
 	for o in get_nodes_in_group("enemy"):
 		(o as Node).free()
 	var e: ForestEnemy = (load("res://entities/enemies/%s.gd" % path) as Script).new()
 	e.use_type_stats = true
 	e.sleep_distance = 0.0
 	e.patrol_radius = 0.0
+	for k in props:
+		e.set(k, props[k])
 	lvl.add_child(e)
 	e.detect_radius = 0.0
 	e._attack_cd = 9999.0
@@ -61,6 +64,7 @@ func _initialize() -> void:
 	root.add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Foxy3D")
+	p.set("current_weapon", &"Sword")
 	if not p.is_in_group("player"):
 		p.add_to_group("player")
 	p.set("camera_focus_enabled", false)
@@ -107,13 +111,15 @@ func t_walk(path: String) -> void:
 	await frames(10)
 
 
-## Chém kiếm vẫn đẩy lùi quái nhỏ như cũ (cảm giác đánh)
+## Chém kiếm / đòn cận chiến vẫn đẩy lùi quái nhỏ như cũ (cảm giác đánh)
 func t_slash() -> void:
 	print("== Chém")
+	p.set("current_weapon", &"Hammer")
 	var e := spawn("forest/rabbit", Vector3(0, 0.05, 0))
 	put(Vector3(0, 0.05, 20))
 	await frames(5)
 	e.take_hit(5.0, Vector3(0, 0, -1))
+	p.set("current_weapon", &"Sword")
 	var back := 0.0
 	for i in 30:
 		await physics_frame
@@ -170,7 +176,7 @@ func t_corner() -> void:
 ## Quái bay trên đầu: đi bên dưới được, không đẩy nó
 func t_flyer() -> void:
 	print("== Quái bay")
-	var e := spawn("mountain/mountain_bat", Vector3(0, 1.6, 0))
+	var e := spawn("mountain/mountain_bat", Vector3(0, 1.6, 0), {"hang": false})
 	await frames(40)
 	var at := e.global_position
 	put(Vector3(0, 0.05, 3.0))

@@ -26,6 +26,7 @@ signal stamina_changed(current: float, max_value: float)
 ## Phát khi Nộ (năng lượng chiêu tối thượng R) thay đổi – tích bằng cách hạ quái (ForestEnemy._die)
 signal ultimate_charge_changed(current: float, max_value: float)
 
+const PROJECTILE_DEFLECT := preload("res://entities/enemies/projectile_deflect.gd")
 const ULTIMATE_STATE := preload("res://entities/player_3d/states/ultimate.gd")
 const SKILL_E_STATE := preload("res://entities/player_3d/states/skill_e.gd")
 const DASH_STATE := preload("res://entities/player_3d/states/dash.gd")
@@ -74,10 +75,28 @@ const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
 @export var strike_height: float = 0.8
 @export var strike_radius: float = 1.0
 ## Sát thương đòn đánh theo từng loại vũ khí (búa gấp 3 lần kiếm)
-@export var sword_damage: int = 10
-@export var fan_damage: int = 10
+## Cân bằng 12/2026 (máu quái ×2,3–3): Kiếm 13 / nhát; Quạt 7 (~0,7× Kiếm, bù bằng khống chế);
+## Súng – đạn thường = gun_damage × `gun_bullet_scale` = 4 / viên (0,13 s, băng 20 + nạp 0,85 s → ~22 ST/s đơn mục tiêu),
+## đạn cường hóa = gun_damage × `gun_cannonball_scale` × 2,5 = 12,5 nổ lan / 0,675 s (~18 ST/s nhưng trúng cả đám + đẩy);
+## chiêu E / chiêu cuối của Súng vẫn tính theo gun_damage; Búa 55 (đánh thường ×0,6 =
+## 33 – chậm nên mỗi nhát nặng, ~1,5× Kiếm). Đánh boss nhân thêm `boss_weapon_mult` (giữ nhịp trận boss như trước).
+@export var sword_damage: int = 13
+@export var fan_damage: int = 5
 @export var gun_damage: int = 10
-@export var hammer_damage: int = 150
+@export var gun_bullet_scale: float = 0.4
+@export var gun_cannonball_scale: float = 0.5
+@export var hammer_damage: int = 45
+## Chiêu kỹ năng theo vũ khí (cân bằng 12/2026 bản 4 – đo bằng tests/skill_damage_audit.gd): gió Hold Quạt = fan_damage ×
+## `fan_hold_damage_mult`; sóng chém Hold Kiếm = sword_damage × `sword_hold_wave_mult`; mỗi nổ E Búa = hammer_damage ×
+## `hammer_e_mult`
+@export var fan_hold_damage_mult: float = 6.0
+@export var sword_hold_wave_mult: float = 3.2
+@export var hammer_e_mult: float = 1.1
+## Hệ số sát thương lên boss (node trong group "boss") theo vũ khí đang cầm – HurtArea3D áp
+## TẠM TẮT (12/2026): boss nhận đúng sát thương vũ khí như quái thường – cần thì giảm máu boss thay vì nhân hệ số.
+## Bật lại `boss_weapon_mult_enabled` để HurtArea3D nhân `boss_weapon_mult` theo vũ khí đang cầm.
+@export var boss_weapon_mult_enabled := false
+@export var boss_weapon_mult := {&"Sword": 0.8, &"Fan": 2.0, &"Gun": 1.25, &"Hammer": 3.3}
 ## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) mặc định đã mở khóa sẵn.
 @export var dash_attack_unlocked: bool = true
 @export_group("Hỗ trợ nhắm khi chém (soft-lock)")
@@ -204,6 +223,14 @@ var _was_on_floor: bool = true
 var _last_pos: Vector3 = Vector3.ZERO
 ## Bị làm chậm (tơ nhện…): còn bao nhiêu giây
 var _player_slow_t: float = 0.0
+## TRÚNG ĐỘC (Hổ mang, 12/2026): mất `_poison_dmg` máu mỗi `POISON_TICK` s trong `_poison_t` s – không đẩy lùi, không
+## ngắt đòn, không làm chết (dừng ở 1 máu); bất tử / Thần Lôi thì không mất.
+const POISON_TICK := 1.0
+var _poison_t := 0.0
+var _poison_dmg := 0
+var _poison_tick_t := 0.0
+var _poison_fx: Node3D
+const POISON_COLOR := Color(0.72, 0.35, 1.0)
 var _player_slow_mult: float = 1.0
 var _last_ultimate_target_id: int = 0
 ## Quái mục tiêu gần nhất vừa được chọn khi kích hoạt Ultimate (lưu qua instance_id để an toàn khi quái bị xóa)
@@ -231,6 +258,8 @@ var _focus_queue: Array = []
 var _focusing := false
 ## Tên vũ khí đang cầm: &"Sword" (phím 1, mặc định), &"Fan" (phím 2/3), hoặc &"Hammer" (phím 4)
 var current_weapon: StringName = WEAPON_SWORD
+## Nhát Quạt thường đẩy quái lùi với vận tốc này (m/s, quái nhỏ ~3 m; quái vừa ×0,65) – xem ForestEnemy.weapon_react
+var fan_swing_push := 17.0
 var _pending_hold_time: float = 0.0
 var _fan_sweep_hit_ids: Dictionary = {}
 var _hammer_swing_hit_ids: Dictionary = {}
@@ -295,9 +324,13 @@ const WEAPON_HAMMER := &"Hammer"
 	WEAPON_GUN: 6,
 	WEAPON_HAMMER: 6,
 }
+## Nội tại tự hồi theo thời gian (cốt truyện; Endless giữ luật riêng): +1 mỗi `passive_regen_interval` giây
+## (0 = tắt). Đánh trúng vẫn cộng thêm theo `passive_gain_per_weapon`.
+@export var passive_regen_interval: float = 1.5
 @export_group("")
 
 var passive_stacks: int = 0
+var _passive_regen_t: float = 0.0
 var passive_hud: Control = null
 var _passive_swing_seq: int = 0
 var _active_normal_swing_id: int = 0
@@ -409,13 +442,18 @@ func _ready() -> void:
 	hurt_area.hurt.connect(_on_hurt)
 	sword_hitbox.hitted.connect(func(area: Area3D) -> void: attack_landed.emit(area))
 	if fan_hitbox != null:
-		fan_hitbox.hitted.connect(func(area: Area3D) -> void: attack_landed.emit(area))
+		# 12/2026: vùng Quạt vật lý KHÔNG tự gây sát thương mỗi lần quái lọt vào (quái bị đẩy ra rồi lọt lại → 1 nhát
+		# tính 2–3 lần, Quạt thực tế 15 / nhát). Gộp chung danh sách đã trúng của `sweep_fan_hitbox`: mỗi quái 1 lần / nhát.
+		if fan_hitbox.area_entered.is_connected(fan_hitbox._on_area_entered):
+			fan_hitbox.area_entered.disconnect(fan_hitbox._on_area_entered)
+		fan_hitbox.area_entered.connect(_on_fan_area_entered)
 	attack_landed.connect(_on_attack_landed_passive)
 	attack_landed.connect(_on_attack_landed_combat_vfx)
 	_setup_passive_hud()
 	stamina = max_stamina
 	_setup_stamina_hud()
 	_setup_combat_vfx()
+	hammer_ground_slam.connect(_on_hammer_ground_slam_rock)
 
 	fsm = FSM.new(self, $States, $States/Idle, debug_fsm)
 	super._ready()
@@ -577,6 +615,66 @@ var ultimate_charge: float = 0.0
 var _ult_hint_cd_ms: int = -10000
 
 
+## Nộ tích theo sát thương gây ra cho quái / boss (HurtArea3D.take_damage gọi `gain_ultimate_from_hit`):
+## mỗi đòn = clamp(sát thương × `ult_charge_per_damage`, min, max); trúng boss × `ult_charge_boss_mult`.
+## Không tích trong lúc / ngay sau chiêu R (`ult_charge_lockout` giây); mỗi khung hình tối đa `ult_charge_frame_cap`.
+@export var ult_charge_per_damage: float = 0.1
+@export var ult_charge_hit_min: float = 0.4
+@export var ult_charge_hit_max: float = 3.0
+@export var ult_charge_boss_mult: float = 2.5
+@export var ult_charge_frame_cap: float = 6.0
+@export var ult_charge_lockout: float = 1.5
+## Bất tử thêm sau khi chiêu R kết thúc (s) – tránh dính đòn ngay khung hình trả quyền điều khiển
+@export var ult_immune_grace: float = 0.6
+var _ult_lock_t: float = 0.0
+var _ult_immune_t: float = 0.0
+var _ult_hit_frame: int = -1
+var _ult_hit_frame_sum: float = 0.0
+
+
+func _in_ultimate_state() -> bool:
+	return fsm != null and fsm.current_state != null and String(fsm.current_state.name).to_lower() == "ultimate"
+
+
+func gain_ultimate_from_hit(damage: float, is_boss: bool = false) -> void:
+	if damage <= 0.0 or combat_modifier != null or is_dead():
+		return
+	if _ult_lock_t > 0.0 or _in_ultimate_state() or is_thunder_awakened():
+		return
+	var g := clampf(damage * ult_charge_per_damage, ult_charge_hit_min, ult_charge_hit_max)
+	var cap := ult_charge_frame_cap
+	if is_boss:
+		g *= ult_charge_boss_mult
+		cap *= ult_charge_boss_mult
+	var f := Engine.get_physics_frames()
+	if f != _ult_hit_frame:
+		_ult_hit_frame = f
+		_ult_hit_frame_sum = 0.0
+	g = minf(g, cap - _ult_hit_frame_sum)
+	if g <= 0.0:
+		return
+	_ult_hit_frame_sum += g
+	add_ultimate_charge(g)
+
+
+func _update_passive_regen(delta: float) -> void:
+	if _in_ultimate_state():
+		_ult_lock_t = ult_charge_lockout
+		_ult_immune_t = ult_immune_grace
+	else:
+		_ult_lock_t = maxf(_ult_lock_t - delta, 0.0)
+		_ult_immune_t = maxf(_ult_immune_t - delta, 0.0)
+	if passive_regen_interval <= 0.0 or combat_modifier != null or is_dead():
+		return
+	if passive_stacks >= max_passive:
+		_passive_regen_t = 0.0
+		return
+	_passive_regen_t += delta
+	if _passive_regen_t >= passive_regen_interval:
+		_passive_regen_t -= passive_regen_interval
+		add_passive(1)
+
+
 func set_ultimate_charge(value: float) -> void:
 	var v := clampf(value, 0.0, ultimate_charge_max)
 	if is_equal_approx(v, ultimate_charge):
@@ -724,7 +822,10 @@ func _physics_process(delta: float) -> void:
 
 	super._physics_process(delta)
 	_update_stamina(delta)
+	_update_passive_regen(delta)
 	_update_fall_damage()
+	if _poison_t > 0.0:
+		_update_poison(delta)
 	if _player_slow_t > 0.0:
 		_player_slow_t -= delta
 		if _player_slow_t <= 0.0:
@@ -733,6 +834,129 @@ func _physics_process(delta: float) -> void:
 	_update_facing(delta)
 	_update_gun_e_hold(delta)
 	_update_screen_shake(delta)
+
+
+func apply_poison(dmg_per_tick: int, secs: float) -> void:
+	var fresh := _poison_t <= 0.0
+	if fresh:
+		_poison_tick_t = POISON_TICK * 0.5   # nhịp độc đầu tiên sau nửa giây
+		_poison_dmg = 0
+	_poison_t = maxf(_poison_t, secs)
+	_poison_dmg = maxi(_poison_dmg, dmg_per_tick)
+	trigger_poison_screen_effect(0.8)
+	_set_poison_fx(true)
+	if fresh:
+		var dn := preload("res://ui/hud/damage_numbers.gd").of(get_tree())
+		if dn:
+			dn.call("text", global_position + Vector3.UP * 2.6, "TRÚNG ĐỘC!", POISON_COLOR, 20)
+
+
+func is_poisoned() -> bool:
+	return _poison_t > 0.0
+
+
+## Mất máu KHÔNG đẩy lùi / không ngắt / không khung bất tử (độc, vũng độc…). Không làm chết: dừng ở 1 máu.
+func take_dot_damage(amount: int, show_number := true) -> void:
+	var h := get_node_or_null("Health")
+	if h == null or amount <= 0 or bool(h.get("immune")) or is_damage_immune():
+		return
+	var cur := int(h.get("hp"))
+	if cur <= 1:
+		return
+	var nh := maxi(cur - amount, 1)
+	h.set("hp", nh)
+	h.emit_signal("changed", nh, int(h.get("max_hp")))
+	if show_number:
+		var dn := preload("res://ui/hud/damage_numbers.gd").of(get_tree())
+		if dn:
+			dn.call("pop", global_position + Vector3.UP * 2.2, float(cur - nh), "-", POISON_COLOR, 18)
+
+
+func _update_poison(delta: float) -> void:
+	_poison_t -= delta
+	_poison_tick_t -= delta
+	trigger_poison_screen_effect(0.3)   # viền độc giữ suốt lúc trúng độc
+	if _poison_fx:
+		var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 6.0)
+		(_poison_fx.get_node("Ring") as Node3D).scale = Vector3.ONE * (0.9 + 0.15 * k)
+		(_poison_fx.get_node("Light") as OmniLight3D).light_energy = 0.8 + 0.8 * k
+	if _poison_tick_t <= 0.0:
+		_poison_tick_t = POISON_TICK
+		take_dot_damage(_poison_dmg)
+		if _poison_fx:
+			(_poison_fx.get_node("Bubbles") as CPUParticles3D).restart()
+	if _poison_t <= 0.0:
+		_poison_dmg = 0
+		_set_poison_fx(false)
+
+
+## Hiệu ứng trúng độc quanh Foxy: bọt tím sủi lên, vòng tím dưới chân nhịp đập, đèn tím (bật / tắt theo trạng thái)
+func _set_poison_fx(on: bool) -> void:
+	if not on:
+		if _poison_fx:
+			_poison_fx.queue_free()
+			_poison_fx = null
+		return
+	if _poison_fx:
+		return
+	_poison_fx = Node3D.new()
+	_poison_fx.name = "PoisonFX"
+	add_child(_poison_fx)
+	var bub := CPUParticles3D.new()
+	bub.name = "Bubbles"
+	bub.amount = 34
+	bub.lifetime = 1.1
+	bub.preprocess = 0.5
+	bub.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	bub.emission_sphere_radius = 0.55
+	bub.position = Vector3(0, 0.9, 0)
+	bub.direction = Vector3.UP
+	bub.spread = 25.0
+	bub.gravity = Vector3(0, 1.6, 0)
+	bub.initial_velocity_min = 0.4
+	bub.initial_velocity_max = 1.1
+	bub.scale_amount_min = 0.6
+	bub.scale_amount_max = 1.3
+	var sm := SphereMesh.new()
+	sm.radius = 0.1
+	sm.height = 0.2
+	sm.radial_segments = 8
+	sm.rings = 4
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.albedo_color = Color(POISON_COLOR.r, POISON_COLOR.g, POISON_COLOR.b, 0.85)
+	bm.vertex_color_use_as_albedo = true
+	sm.material = bm
+	bub.mesh = sm
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.85, 0.6, 1.0, 1.0))
+	grad.set_color(1, Color(0.55, 0.2, 0.85, 0.0))
+	bub.color_ramp = grad
+	_poison_fx.add_child(bub)
+	var ring := MeshInstance3D.new()
+	ring.name = "Ring"
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.62
+	tm.outer_radius = 0.78
+	tm.rings = 24
+	tm.ring_segments = 4
+	ring.mesh = tm
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.albedo_color = Color(POISON_COLOR.r, POISON_COLOR.g, POISON_COLOR.b, 0.7)
+	ring.material_override = rm
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position = Vector3(0, 0.06, 0)
+	_poison_fx.add_child(ring)
+	var light := OmniLight3D.new()
+	light.name = "Light"
+	light.light_color = POISON_COLOR
+	light.omni_range = 2.6
+	light.light_energy = 1.2
+	light.position = Vector3(0, 1.1, 0)
+	_poison_fx.add_child(light)
 
 
 ## Bật/tắt trạng thái chạy nước rút sau Dash (ZZZ: 0.8x bình thường, 1.1x sau Dash tới khi dừng hẳn)
@@ -960,7 +1184,8 @@ func _check_changed_animation() -> void:
 ## Bật / tắt vùng gây sát thương của vũ khí (HitArea3D → HurtArea3D của quái)
 func set_sword_active(active: bool) -> void:
 	if sword_hitbox_shape != null:
-		sword_hitbox_shape.set_deferred("disabled", not active)
+		# cầm Quạt thì vùng Kiếm (vô hình) không bật – trước 12/2026 nó cũng chém trúng → Quạt ăn 2 lần sát thương / nhát
+		sword_hitbox_shape.set_deferred("disabled", not (active and (fan_hitbox_shape == null or current_weapon != WEAPON_FAN)))
 	if fan_hitbox_shape != null:
 		fan_hitbox_shape.set_deferred("disabled", not (active and current_weapon == WEAPON_FAN))
 
@@ -991,6 +1216,17 @@ func set_weapon_trail_override(
 ) -> void:
 	if weapon_trail != null and is_instance_valid(weapon_trail):
 		weapon_trail.set_color_override(active, color, core, volume_scale)
+
+
+func _on_fan_area_entered(area: Area3D) -> void:
+	if area == null or not is_instance_valid(area) or area == hurt_area or not area.has_method("take_damage"):
+		return
+	var iid := area.get_instance_id()
+	if _fan_sweep_hit_ids.has(iid):
+		return
+	_fan_sweep_hit_ids[iid] = true
+	fan_hitbox.hit(area)
+	attack_landed.emit(area)
 
 
 func clear_fan_sweep_hits() -> void:
@@ -1040,6 +1276,7 @@ func hammer_circle_strike(
 		global_position.y,
 		global_position.z + fwd.z * center_offset_forward
 	)
+	ambush_probe(&"hammer", strike_center, radius)
 
 	if show_ring:
 		var host := get_parent() if get_parent() != null else self
@@ -1069,14 +1306,14 @@ func hammer_circle_strike(
 		var vel := push_dir * push_speed + Vector3(0.0, 1.0, 0.0)
 
 		var strike_dmg := float(hammer_damage) * damage_mult
-		apply_enemy_displacement(enemy, vel, 0.34)
+		apply_enemy_displacement(enemy, vel, 0.34, &"hammer")
 		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 		if hurt != null:
 			hurt.take_damage(push_dir, strike_dmg)
-			apply_enemy_displacement(enemy, vel, 0.34)
+			apply_enemy_displacement(enemy, vel, 0.34, &"hammer")
 		elif enemy.has_method("take_damage"):
 			enemy.call("take_damage", strike_dmg)
-			apply_enemy_displacement(enemy, vel, 0.34)
+			apply_enemy_displacement(enemy, vel, 0.34, &"hammer")
 
 		if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
 			var hit_from := global_position if ("interact_range" in enemy) else strike_center
@@ -1213,15 +1450,15 @@ func spawn_fan_circle_wind_burst(
 		diff.y = 0.0
 		var push_dir := diff.normalized() if diff.length_squared() > 0.001 else fwd
 		var vel := push_dir * push_speed + Vector3(0.0, 1.2, 0.0)
-		apply_enemy_displacement(enemy, vel, 0.32)
+		apply_enemy_displacement(enemy, vel, 0.32, &"fan_push")
 		if deal_hit_damage:
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 			if hurt != null:
 				hurt.take_damage(push_dir, float(fan_damage))
-				apply_enemy_displacement(enemy, vel, 0.32)
+				apply_enemy_displacement(enemy, vel, 0.32, &"fan_push")
 			elif enemy.has_method("take_damage"):
 				enemy.call("take_damage", float(fan_damage))
-				apply_enemy_displacement(enemy, vel, 0.32)
+				apply_enemy_displacement(enemy, vel, 0.32, &"fan_push")
 		if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
 			enemy.call("on_tail_hit", center, false)
 		pushed += 1
@@ -1230,11 +1467,12 @@ func spawn_fan_circle_wind_burst(
 
 
 ## Quét sát thương theo vị trí cây quạt đang bay (đặc biệt cho Attack_fan2 khi quạt bay 1 vòng rộng quanh trước mặt)
-func sweep_fan_hitbox(radius: float = 1.45) -> void:
+func sweep_fan_hitbox(radius: float = 1.45, push_mult: float = 1.0) -> void:
 	if weapon_holder == null or not is_inside_tree() or get_world_3d() == null:
 		return
 	var fan_pos := weapon_holder.global_position
 	var sweep_center := Vector3(fan_pos.x, global_position.y + strike_height, fan_pos.z)
+	ambush_probe(&"fan", sweep_center, radius + 1.2)
 	var query := PhysicsShapeQueryParameters3D.new()
 	var sphere := SphereShape3D.new()
 	sphere.radius = radius
@@ -1263,6 +1501,13 @@ func sweep_fan_hitbox(radius: float = 1.45) -> void:
 				elif sword_hitbox != null:
 					sword_hitbox.hit(col)
 				attack_landed.emit(col)
+				# nhát Quạt thường đẩy lùi quái (12/2026) – quái nhỏ bay xa, đập vách thì choáng
+				var pe := col.get_parent() as Node3D
+				if pe != null and pe.is_in_group("enemy") and pe.has_method("weapon_react"):
+					var away := pe.global_position - global_position
+					away.y = 0.0
+					away = away.normalized() if away.length_squared() > 0.001 else forward()
+					apply_enemy_displacement(pe, (away * 0.75 + forward() * 0.25).normalized() * fan_swing_push * push_mult + Vector3.UP * 0.6, 0.3, &"fan_push")
 		var n: Node = col
 		while n != null and not n.is_in_group("tail_hittable"):
 			n = n.get_parent()
@@ -1529,9 +1774,39 @@ func is_enemy_knockback_immune(enemy: Node3D) -> bool:
 
 
 ## Tác động vận tốc cưỡng bức (đẩy lùi hoặc hút vào lốc xoáy) lên mọi loại quái
-func apply_enemy_displacement(enemy: Node3D, vel: Vector3, stun_duration: float = 0.45) -> void:
+## `kind` (12/2026): loại tác động để quái phản ứng riêng (`ForestEnemy.weapon_react`): fan_push, fan_pull, hammer,
+## hammer_launch, hammer_slam, gun, launch… Để trống = suy theo vũ khí đang cầm.
+## Phục kích (12/2026): đòn vũ khí trúng vùng dấu hiệu (gò cát, bọt bùn, gợn nước…) của quái đang ẩn (group "ambush",
+## ForestEnemy.is_ambush_hidden) → gọi `ambush_hit(kind, center)`. kind: &"hammer" | &"fan" | &"gun". Trả số quái bị tác động.
+func ambush_probe(kind: StringName, center: Vector3, radius: float) -> int:
+	if not is_inside_tree():
+		return 0
+	var n := 0
+	if kind == &"fan":
+		# Quạt phản mọi đạn của quái trong vùng gió (entities/enemies/projectile_deflect.gd)
+		PROJECTILE_DEFLECT.deflect_near(get_tree(), center, radius, global_position)
+	for e in get_tree().get_nodes_in_group("ambush"):
+		if e == null or not is_instance_valid(e) or not e.has_method("ambush_hit"):
+			continue
+		if not bool(e.call("is_ambush_hidden")):
+			continue
+		var p: Vector3 = e.call("ambush_marker_pos")
+		if absf(p.y - center.y) > 3.0:
+			continue
+		if Vector2(p.x - center.x, p.z - center.z).length() > radius + float(e.call("ambush_marker_radius")):
+			continue
+		if bool(e.call("ambush_hit", kind, center)):
+			n += 1
+	return n
+
+
+func apply_enemy_displacement(enemy: Node3D, vel: Vector3, stun_duration: float = 0.45, kind: StringName = &"") -> void:
 	if enemy == null or not is_instance_valid(enemy):
 		return
+	if enemy.has_method("weapon_react"):
+		var k := kind if kind != &"" else _weapon_react_kind()
+		if bool(enemy.call("weapon_react", k, vel, stun_duration)):
+			return
 	if enemy.has_method("apply_wind_impulse"):
 		var has_wind_proj := get_tree() != null and (
 			not get_tree().get_nodes_in_group("fan_wind_wave").is_empty()
@@ -1565,12 +1840,66 @@ func knockup_enemies_in_front(up_speed: float = 9.0) -> void:
 	var center := global_position + Vector3.UP * strike_height + forward() * strike_distance
 	var enemies := find_enemies_in_sphere(center, strike_radius * 1.6)
 	for enemy in enemies:
+		if enemy.has_method("weapon_react") and bool(enemy.call("weapon_react", &"launch", Vector3(0.0, up_speed, 0.0), 0.0)):
+			continue
 		if is_enemy_knockback_immune(enemy):
 			continue
 		if enemy is CharacterBody3D:
 			(enemy as CharacterBody3D).velocity.y = maxf((enemy as CharacterBody3D).velocity.y, up_speed)
 		elif enemy.has_method("launch_up"):
 			enemy.call("launch_up", up_speed)
+
+
+## Tường đá của Búa ở MỌI màn (12/2026): đòn Búa thứ 2 / chém lướt Búa (signal `hammer_ground_slam`) dựng
+## `DragonRockWall` trước mặt khi đang giao chiến (có quái còn sống trong `rock_wall_enemy_range` m) – chặn đạn của quái,
+## quái lao húc đâm vào thì choáng, quái đứng chỗ đá trồi bị hất tung. Màn có xử lý riêng (màn Rồng – node trong group
+## `rock_wall_handler`) thì để màn đó tự dựng.
+var rock_wall_enabled := true
+var rock_wall_forward := 2.6
+var rock_wall_enemy_range := 14.0
+var _rock_wall_cd := 0.0
+
+
+func _on_hammer_ground_slam_rock(_center: Vector3, facing: Vector3, _from_dash: bool) -> void:
+	if not rock_wall_enabled or not is_inside_tree():
+		return
+	var tree := get_tree()
+	if not tree.get_nodes_in_group(&"rock_wall_handler").is_empty():
+		return
+	var now := Time.get_ticks_msec() * 0.001
+	if now < _rock_wall_cd:
+		return
+	var near := false
+	for e in tree.get_nodes_in_group(&"enemy"):
+		var n := e as Node3D
+		if n == null or not is_instance_valid(n) or not n.is_visible_in_tree():
+			continue
+		if n.has_method("is_dead") and bool(n.call("is_dead")):
+			continue
+		if "active" in n and not bool(n.get("active")):
+			continue
+		if n.global_position.distance_to(global_position) <= rock_wall_enemy_range:
+			near = true
+			break
+	if not near:
+		return
+	var f := Vector3(facing.x, 0.0, facing.z)
+	if f.length_squared() < 0.0001:
+		f = forward()
+	f = f.normalized()
+	var pos := project_to_ground(global_position + f * rock_wall_forward)
+	if absf(pos.y - global_position.y) > 1.6:
+		return   # trước mặt là vực / bậc cao – không dựng
+	_rock_wall_cd = now + 0.9
+	DragonRockWall.spawn(get_parent() if get_parent() != null else self, pos, f, self)
+
+
+func _weapon_react_kind() -> StringName:
+	match current_weapon:
+		WEAPON_FAN: return &"fan_push"
+		WEAPON_HAMMER: return &"hammer"
+		WEAPON_GUN: return &"gun"
+	return &"sword"
 
 
 ## Đẩy lùi các quái phía trước mặt bay ra xa (dùng cho state Knockup khi cầm Quạt - Knockup_fan)
@@ -1587,12 +1916,12 @@ func pushback_enemies_in_front(push_speed: float = 24.0, radius: float = 4.8) ->
 		# Trộn hướng đẩy thẳng phía trước mặt với hướng tâm để đẩy văng xa dứt khoát
 		push_dir = (push_dir * 0.65 + fwd * 0.35).normalized()
 		var vel := push_dir * push_speed + Vector3(0.0, 2.2, 0.0)
-		apply_enemy_displacement(enemy, vel, 0.65)
+		apply_enemy_displacement(enemy, vel, 0.65, &"fan_push")
 		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 		if hurt != null:
 			hurt.take_damage(push_dir, float(attack_damage))
 			# Ghi đè lại vận tốc đẩy xa sau khi HurtArea3D xử lý knockback mặc định
-			apply_enemy_displacement(enemy, vel, 0.65)
+			apply_enemy_displacement(enemy, vel, 0.65, &"fan_push")
 
 
 ## Triệu hồi Lốc Xoáy (`FanTornado`) bắn ra từ người chơi, to dần về vị trí mục tiêu rồi trôi chậm về phía trước
@@ -1648,7 +1977,8 @@ func spawn_fan_wind_wave(
 	wave.caster = self
 	wave.cast_forward = fwd
 	wave.is_heavy_gust = is_heavy_gust
-	wave.damage = float(fan_damage)
+	# gió tụ lực (Hold) mạnh hơn hẳn gió nhát 3 (cân bằng 12/2026: fan_damage chỉ 5)
+	wave.damage = float(fan_damage) * (fan_hold_damage_mult if is_heavy_gust else 1.0)
 	wave.passive_swing_id = passive_swing_id
 	wave.passive_gain_amount = passive_gain
 
@@ -1801,6 +2131,7 @@ func hammer_knockup_slam(
 	stun_duration = _endless_param(&"hammer_slam_stun", stun_duration)
 	var fwd := forward()
 	var slam_center := project_to_ground(global_position + fwd * 1.1)
+	ambush_probe(&"hammer", slam_center, radius + 0.6)
 
 	# Hiệu ứng hố nứt lún mặt đất + mảnh đất văng lên + ánh dung nham (tùy Mốc 1 / 2 / 3)
 	var host := get_parent() if get_parent() != null else self
@@ -1839,14 +2170,14 @@ func hammer_knockup_slam(
 		var vel := push_dir * push_speed + Vector3(0.0, 2.4 if knockdown else 1.4, 0.0)
 		var eff_stun := maxf(0.45, stun_duration)
 
-		apply_enemy_displacement(enemy, vel, eff_stun)
+		apply_enemy_displacement(enemy, vel, eff_stun, &"hammer_slam")
 		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 		if hurt != null:
 			hurt.take_damage(push_dir, slam_dmg)
-			apply_enemy_displacement(enemy, vel, eff_stun)
+			apply_enemy_displacement(enemy, vel, eff_stun, &"hammer_slam")
 		elif enemy.has_method("take_damage"):
 			enemy.call("take_damage", slam_dmg)
-			apply_enemy_displacement(enemy, vel, eff_stun)
+			apply_enemy_displacement(enemy, vel, eff_stun, &"hammer_slam")
 
 		if (stun_duration > 0.0 or knockdown) and enemy.has_method("apply_stun"):
 			enemy.call("apply_stun", stun_duration, knockdown)
@@ -1891,7 +2222,7 @@ func spawn_hammer_shockwave_chain(
 	chain.base_radius = base_rad
 	chain.final_scale_ratio = final_ratio
 	chain.pushback_speed = push_spd
-	chain.damage_per_explosion = float(hammer_damage) * 1.4
+	chain.damage_per_explosion = float(hammer_damage) * hammer_e_mult
 	chain.thunder_strikes = thunder
 
 	var host := get_parent() if get_parent() != null else self
@@ -2376,7 +2707,7 @@ func spawn_gun_bullet(
 	bullet.caster = self
 	bullet.direction = shoot_dir
 	bullet.speed = gun_bullet_speed if spd <= 0.0 else spd
-	bullet.damage = float(gun_damage) * damage_mult
+	bullet.damage = float(gun_damage) * gun_bullet_scale * damage_mult
 	bullet.is_enhanced = is_gun_enhanced
 	if is_gun_enhanced and _endless_param(&"gun_enhanced_pierce", 0.0) > 0.0:
 		bullet.piercing = true
@@ -2436,7 +2767,7 @@ func spawn_gun_cannonball(
 
 	ball.caster = self
 	ball.direction = shoot_dir
-	ball.damage = float(gun_damage) * damage_mult
+	ball.damage = float(gun_damage) * gun_cannonball_scale * damage_mult
 	ball.is_enhanced = true
 	ball.is_parabolic = true
 	ball.parabola_start = start_pos
@@ -2677,6 +3008,8 @@ func _on_health_changed(hp: int, max_hp_val: int) -> void:
 
 
 func _on_died() -> void:
+	_poison_t = 0.0
+	_set_poison_fx(false)
 	set_gun_kameha_lighting(false)
 	if fsm != null:
 		fsm.change_state(fsm.states.dead)
@@ -3187,8 +3520,9 @@ func is_thunder_awakened() -> bool:
 
 
 ## Bất tử hoàn toàn (PlayerHealth.damage hỏi hàm này trước khi trừ máu)
+## Tung chiêu R (state Ultimate – cả cutscene) và `ult_immune_grace` giây sau đó cũng bất tử.
 func is_damage_immune() -> bool:
-	return is_thunder_awakened() or ult_invulnerable
+	return is_thunder_awakened() or ult_invulnerable or _in_ultimate_state() or _ult_immune_t > 0.0
 
 
 ## Bật Thần Lôi (gọi sau cutscene Ultimate Búa). Gọi lại khi đang bật thì làm mới thời gian.
@@ -3245,6 +3579,14 @@ func _apply_thunder_damage(active: bool) -> void:
 	_refresh_attack_damage()
 
 
+## Sát thương Búa GỐC (chưa nhân `thunder_damage_mult`) – sét Thần Lôi tính theo số này (12/2026: sét không ×2,
+## chỉ đòn Búa mới ×2)
+func _thunder_base_hammer() -> float:
+	if is_thunder_awakened() and _thunder_saved_damage.has("hammer"):
+		return float(_thunder_saved_damage["hammer"])
+	return float(hammer_damage)
+
+
 ## Đòn búa thường / chém lướt trong lúc Thần Lôi: nổ sét phía trước. big = đòn 2 / chém lướt (to hơn).
 func thunder_on_hammer_hit(big: bool) -> void:
 	if not is_thunder_awakened():
@@ -3256,7 +3598,7 @@ func thunder_on_hammer_hit(big: bool) -> void:
 	var r := thunder_hit2_radius if big else thunder_hit1_radius
 	var ratio := thunder_hit2_damage_ratio if big else thunder_hit1_damage_ratio
 	var center := project_to_ground(global_position + fwd * dist)
-	var dmg := float(hammer_damage) * ratio
+	var dmg := _thunder_base_hammer() * ratio
 	var host := get_parent() if get_parent() != null else self
 	var push := 9.0 if big else 6.0
 	var cb := func(p: Vector3) -> void: thunder_damage_area(p, r, dmg, push)
@@ -3267,7 +3609,7 @@ func thunder_on_hammer_hit(big: bool) -> void:
 ## Hold attack trong lúc Thần Lôi: sét giáng liên tục quanh mép vùng tròn đập búa (phạm vi giữ nguyên)
 func thunder_hold_storm(center: Vector3, radius: float) -> void:
 	var host := get_parent() if get_parent() != null else self
-	var dmg := float(hammer_damage) * thunder_hold_damage_ratio
+	var dmg := _thunder_base_hammer() * thunder_hold_damage_ratio
 	var sr := thunder_hold_strike_radius
 	var cb := func(p: Vector3) -> void:
 		thunder_damage_area(p, sr, dmg, 4.0)
@@ -3278,7 +3620,7 @@ func thunder_hold_storm(center: Vector3, radius: float) -> void:
 ## Sét giáng xuống 1 vụ nổ của chuỗi Skill E Búa
 func thunder_e_strike(pos: Vector3, radius: float) -> void:
 	var host := get_parent() if get_parent() != null else self
-	var dmg := float(hammer_damage) * thunder_e_strike_damage_ratio
+	var dmg := _thunder_base_hammer() * thunder_e_strike_damage_ratio
 	var sr := radius * 0.6
 	var cb := func(p: Vector3) -> void: thunder_damage_area(p, sr, dmg, 0.0)
 	THUNDER_VFX.spawn_strike(host, pos, sr, 1.2, cb)

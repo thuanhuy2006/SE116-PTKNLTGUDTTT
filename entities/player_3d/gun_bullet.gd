@@ -297,6 +297,13 @@ func _sweep_hits(from_pos: Vector3, to_pos: Vector3) -> bool:
 func _check_point_hit(sample_pos: Vector3) -> bool:
 	var hit_anything := false
 
+	# 0. Phục kích (12/2026): đạn trúng dấu hiệu quái đang ẩn (gò cát, bọt bùn…) → lôi nó ra, đạn dừng ở đó
+	if not is_parabolic and caster != null and is_instance_valid(caster) and caster.has_method("ambush_probe"):
+		var ground_pos := sample_pos if aim_3d else Vector3(sample_pos.x, caster.global_position.y, sample_pos.z)
+		if int(caster.call("ambush_probe", &"gun", ground_pos, hit_radius)) > 0:
+			_spawn_hit_spark(sample_pos)
+			return true
+
 	# 1. Kiểm tra quái qua helper của Foxy3D (bỏ qua khối đẩy/đụn cát/gương phản xạ thuộc no_gun_auto_aim)
 	if caster != null and is_instance_valid(caster) and caster.has_method("find_enemies_in_sphere"):
 		# Quét trên mặt phẳng ngang quanh vị trí viên đạn để không trượt quái cao/thấp
@@ -428,6 +435,9 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 		push_dir = push_dir.normalized()
 
 	var kb_vec := push_dir if is_enhanced else push_dir * 0.25
+	# điểm yếu (ForestEnemy._weak_point_struck): chỗ đạn trúng, chỉ có hiệu lực trong khung vật lý này
+	enemy.set_meta(&"gun_hit_pos", impact_pos)
+	enemy.set_meta(&"gun_hit_frame", Engine.get_physics_frames())
 	var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 	if hurt != null:
 		hurt.take_damage(kb_vec, damage)
@@ -441,7 +451,7 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 	# Nếu đang bật trạng thái cường hóa (Skill E) → đẩy lùi mục tiêu trúng đạn!
 	if is_enhanced and caster != null and is_instance_valid(caster) and caster.has_method("apply_enemy_displacement"):
 		var vel := push_dir * enhanced_push_speed + Vector3(0.0, 1.35, 0.0)
-		caster.call("apply_enemy_displacement", enemy, vel, 0.42)
+		caster.call("apply_enemy_displacement", enemy, vel, 0.42, &"gun")
 
 	_spawn_hit_spark(impact_pos)
 	if passive_swing_id > 0 and passive_gain_amount > 0 and caster != null and is_instance_valid(caster) and caster.has_method("award_normal_attack_passive"):
@@ -454,6 +464,8 @@ func _explode_cannonball(pos: Vector3) -> void:
 	if _exploded:
 		return
 	_exploded = true
+	if caster != null and is_instance_valid(caster) and caster.has_method("ambush_probe"):
+		caster.call("ambush_probe", &"gun", pos, explosion_radius)
 	var center := Vector3(pos.x, pos.y, pos.z)
 
 	if caster != null and is_instance_valid(caster) and caster.has_method("find_enemies_in_sphere"):
@@ -480,7 +492,7 @@ func _explode_cannonball(pos: Vector3) -> void:
 				enemy.call("on_tail_hit", center, true)
 
 			if caster.has_method("apply_enemy_displacement"):
-				caster.call("apply_enemy_displacement", enemy, push_dir * cannonball_push_speed, 0.22)
+				caster.call("apply_enemy_displacement", enemy, push_dir * cannonball_push_speed, 0.22, &"gun")
 			if passive_swing_id > 0 and passive_gain_amount > 0 and caster.has_method("award_normal_attack_passive"):
 				caster.call("award_normal_attack_passive", passive_swing_id, passive_gain_amount)
 			if caster.has_signal("attack_landed"):

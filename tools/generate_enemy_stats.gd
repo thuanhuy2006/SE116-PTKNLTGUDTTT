@@ -10,8 +10,9 @@ extends SceneTree
 const DIRS := ["res://entities/enemies/forest/", "res://entities/enemies/desert/", "res://entities/enemies/swamp/",
 	"res://entities/enemies/mountain/"]
 const OUT := "res://data/enemies/"
-## Boss / lính boss giữ số đặt trong scene (file thông số sẽ thắng số đó)
-const SKIP := ["forest_enemy.gd", "pharaoh_mummy_boss.gd", "sandstone_golem_boss.gd", "tomb_minion.gd"]
+## Boss / lính lăng mộ đặt số trong màn boss; trứng của Mẹ Trứng đặt số trong code (không dùng file thông số)
+const SKIP := ["forest_enemy.gd", "pharaoh_mummy_boss.gd", "sandstone_golem_boss.gd", "tomb_minion.gd",
+	"swamp_brood_egg.gd"]
 
 
 func _initialize() -> void:
@@ -33,7 +34,7 @@ func _initialize() -> void:
 				continue
 			var e = script.new()
 			if not (e is ForestEnemy):
-				if not (e is RefCounted):
+				if e is Object and not (e is RefCounted):
 					e.free()
 				continue
 			var st := EnemyStats.new()

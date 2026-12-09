@@ -14,6 +14,7 @@ func _initialize() -> void:
 	scene = (load("res://tests/foxy_3d_test.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	foxy = scene.get_node("Foxy3D")
+	foxy.passive_regen_interval = 0.0   # các check nội tại đo chính xác số tầng – tắt tự hồi
 	_run.call_deferred()
 
 
@@ -643,7 +644,7 @@ func _run() -> void:
 	check(foxy.switch_weapon(Foxy3D.WEAPON_FAN), "đổi sang vũ khí Fan thành công")
 	await frames(2)
 	check(ap.current_animation == "Idle_fan", "cầm Fan phát Idle_fan (anim=%s)" % ap.current_animation)
-	check(foxy.sword_hitbox.damage == foxy.sword_damage, "sát thương Fan = %d" % foxy.sword_hitbox.damage)
+	check(foxy.sword_hitbox.damage == foxy.fan_damage, "sát thương Fan = %d" % foxy.sword_hitbox.damage)
 
 	# Dash_fan: chuột phải phát Dash_fan, nhấn chuột trái trong lúc Dash_fan KHÔNG chuyển sang attack_dash,
 	# đồng thời spam gió tròn hất mọi thứ xung quanh ra xa dọc theo đường dash
@@ -836,7 +837,7 @@ func _run() -> void:
 	check(foxy.switch_weapon(Foxy3D.WEAPON_HAMMER), "đổi sang vũ khí Hammer thành công")
 	await frames(2)
 	check(ap.current_animation == "Idle_hammer", "cầm Hammer phát Idle_hammer (anim=%s)" % ap.current_animation)
-	check(foxy.sword_hitbox.damage == 90 and foxy.attack_damage == 90, "sát thương đánh thường Hammer x0.6 (damage=%d)" % foxy.sword_hitbox.damage)
+	check(foxy.sword_hitbox.damage == 27 and foxy.attack_damage == 27, "sát thương đánh thường Hammer x0.6 (damage=%d)" % foxy.sword_hitbox.damage)
 	check(foxy.fsm.states.attack.hammer_animation_speed < foxy.fsm.states.attack.animation_speed, "animation của Hammer chậm hơn kiếm (%.2f < %.2f)" % [foxy.fsm.states.attack.hammer_animation_speed, foxy.fsm.states.attack.animation_speed])
 	var seen_hm: Array[String] = []
 	await tap("attack")
@@ -852,7 +853,7 @@ func _run() -> void:
 			await physics_frame
 		n += 1
 	check(seen_hm == ["Attack_hammer1", "Attack_hammer2"], "chuỗi combo 2 đòn của Búa: %s" % [seen_hm])
-	check(dummy.last_damage == 90.0, "mục tiêu nhận đúng 90 sát thương đánh thường từ Búa (last_damage=%.1f)" % dummy.last_damage)
+	check(dummy.last_damage == 27.0, "mục tiêu nhận đúng 27 sát thương đánh thường từ Búa (last_damage=%.1f)" % dummy.last_damage)
 
 	# Kiểm tra Attack_hammer1 (collider tròn bao quanh/trước mặt Foxy + đẩy lùi nhẹ + làm chậm 1s)
 	# và Attack_hammer2 (chỉ gây sát thương tròn khi đập búa xuống đất + đẩy lùi nhẹ + làm chậm 1s)
@@ -889,8 +890,8 @@ func _run() -> void:
 	await frames(8)
 	var d_atk2_after := foxy.global_position.distance_to(atk_hm_mob.global_position)
 	check(hp_atk2_early < hp_atk1_0, "Attack_hammer1 dùng collider tròn bao quanh/trước mặt Foxy đánh trúng quái lệch bên và đẩy lùi nhẹ")
-	check(checked_atk2_early and is_equal_approx(hp_atk2_early, hp_atk1_0 - 90.0) and atk_hm_mob.hp < hp_atk2_early and d_atk2_after > 1.5, "Attack_hammer2 chưa gây sát thương khi giơ búa, chỉ gây sát thương tròn + đẩy lùi nhẹ khi đập búa xuống đất (hp %.1f -> %.1f)" % [hp_atk2_early, atk_hm_mob.hp])
-	check(foxy.hammer_damage == 150, "Sát thương Búa tăng x5 (hammer_damage=%d)" % foxy.hammer_damage)
+	check(checked_atk2_early and is_equal_approx(hp_atk2_early, hp_atk1_0 - 27.0) and atk_hm_mob.hp < hp_atk2_early and d_atk2_after > 1.5, "Attack_hammer2 chưa gây sát thương khi giơ búa, chỉ gây sát thương tròn + đẩy lùi nhẹ khi đập búa xuống đất (hp %.1f -> %.1f)" % [hp_atk2_early, atk_hm_mob.hp])
+	check(foxy.hammer_damage == 45, "Sát thương Búa (cân bằng 12/2026: 45) (hammer_damage=%d)" % foxy.hammer_damage)
 	check(atk_hm_mob.is_slowed() and is_equal_approx(foxy.hammer_slow_duration, 1.0), "đòn đánh của Búa gây làm chậm quái trong 1s sau khi trúng đòn (slow_timer=%.2fs)" % atk_hm_mob.slow_timer)
 	atk_hm_mob.queue_free()
 
@@ -1019,7 +1020,7 @@ func _run() -> void:
 				pos_arr = p_arr.duplicate()
 			push_hits = maxi(push_hits, int(hm_chain.get("total_pushback_hits")))
 		await physics_frame
-	check(is_instance_valid(hm_chain) and is_equal_approx(float(hm_chain.get("damage_per_explosion")), 210.0) and max_hm_e_y > 0.35, "Skill_e_hammer hất tung quái lên cao (max_y=%.2fm) và gây dmg x1.4 (210)" % max_hm_e_y)
+	check(is_instance_valid(hm_chain) and is_equal_approx(float(hm_chain.get("damage_per_explosion")), 49.5) and max_hm_e_y > 0.35, "Skill_e_hammer hất tung quái lên cao (max_y=%.2fm) và gây dmg x1.4 (210)" % max_hm_e_y)
 	var dist_hm_e1 := foxy.global_position.distance_to(hm_mob.global_position)
 	check(chain_count == 7, "Skill_e_hammer tạo đúng 7 vụ nổ hình tròn tiến về phía trước (count=%d)" % chain_count)
 	var growing_ok := radii.size() == 7 and float(radii[6]) > float(radii[3]) and float(radii[3]) > float(radii[0]) and is_equal_approx(float(radii[6]) / float(radii[0]), 1.5)

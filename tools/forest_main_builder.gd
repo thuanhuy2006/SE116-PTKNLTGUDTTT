@@ -70,6 +70,9 @@ const S_RABBIT := "res://entities/enemies/forest/rabbit.gd"
 ## Kẻ xâm lấn (12/2026): Nấm Phình (nổ bào tử quanh mình) + Mắt Gai (bắn mũi gai từ xa)
 const S_SPORE_PUFF := "res://entities/enemies/forest/spore_puff.gd"
 const S_THORN_SEER := "res://entities/enemies/forest/thorn_seer.gd"
+## Moveset mới (12/2026): Bọ Ngựa Liềm (liềm vòng về) + Gác Gai (thế thủ phản đòn)
+const S_SICKLE_MANTIS := "res://entities/enemies/forest/sickle_mantis.gd"
+const S_BRAMBLE_WARDEN := "res://entities/enemies/forest/bramble_warden.gd"
 const S_BEE := "res://entities/enemies/forest/bee.gd"
 const S_BOAR := "res://entities/enemies/forest/boar.gd"
 const S_BEETLE := "res://entities/enemies/forest/armored_beetle.gd"

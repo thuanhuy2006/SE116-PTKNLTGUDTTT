@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_mxqlg")
 display_name = "Linh thể bão cát"
-max_hp = 250.0
+max_hp = 560.0
 damage = 15
 move_speed = 3.6
 windup_time = 1.08

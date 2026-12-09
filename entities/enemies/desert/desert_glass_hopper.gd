@@ -6,20 +6,33 @@ extends ForestEnemy
 ## trong tầm `attack_range` thì thụp người, vòng đỏ hiện ở CHỖ FOXY ĐỨNG (bám theo tới lúc khóa) rồi bật nhảy theo
 ## cung đáp xuống đúng vòng đó – ai còn trong vòng `land_radius` thì mất máu. Đáp xong cắm chân xuống cát đứng yên
 ## `recover_time` giây (lúc phản công). Né: rời khỏi vòng đỏ khi nó đã khóa.
+## KHẮC KIẾM (map Sa mạc → cần Quạt): vỏ pha lê – Kiếm chỉ gây `sword_mult` sát thương và mỗi chuỗi chém bắn mảnh
+## pha lê ngược vào Foxy đứng sát. Quạt (đòn quạt hoặc gió / lốc) LẬT NGỬA nó: nằm giãy `flip_time` giây, nhận
+## `flipped_mult` sát thương từ mọi vũ khí – lúc đó chém bằng Kiếm mới đau.
 
 ## Thời gian bay (giây) – càng dài càng dễ né
 @export var leap_time := 0.62
 @export var land_radius := 2.2
 ## Nhảy xa nhất (m) tính từ chỗ đứng
 @export var max_leap := 7.5
+@export_group("Khắc chế")
+@export var sword_mult := 0.35
+@export var shard_damage := 5
+@export var flip_time := 2.6
+@export var flipped_mult := 1.5
+
+const GLASS := Color(0.5, 0.88, 0.98)
 
 var _target := Vector3.ZERO
 var _landed := false
 var _land_t := 0.0
 var _mark: MeshInstance3D
+var _flipped := false
+var _flip_tw: Tween
 
 
 func _init() -> void:
+	role = Role.GUARD
 	display_name = "Bọ Nhảy Thủy Tinh"
 	model_path = "res://assets/models/enemies/desert/glass_hopper/glass_hopper.glb"
 	size_class = SizeClass.MEDIUM
@@ -59,6 +72,64 @@ func _set_state(s: State) -> void:
 	super(s)
 	if _mark and s != State.WINDUP and s != State.ATTACK:
 		_mark.visible = false
+	if _flipped and s != State.STUN:
+		_set_flipped(false)
+
+
+# ---------- Khắc chế: vỏ pha lê / lật ngửa ----------
+
+func damage_multiplier(_hit_dir: Vector3) -> float:
+	if _flipped:
+		return flipped_mult
+	if player_weapon() == W_SWORD:
+		thorns(shard_damage, 2.3, GLASS)
+		return sword_mult
+	return 1.0
+
+
+func take_hit(amount: float, hit_dir: Vector3) -> void:
+	var fan := player_weapon() == W_FAN
+	super(amount, hit_dir)
+	if fan:
+		flip()
+
+
+## Gió Quạt (sóng gió / lốc / gió quanh mình) – Foxy3D.apply_enemy_displacement gọi
+func apply_wind_impulse(_vel: Vector3 = Vector3.ZERO) -> void:
+	flip()
+
+
+func is_flipped() -> bool:
+	return _flipped
+
+
+## Lật ngửa: choáng `flip_time` giây, chân chổng lên trời
+func flip() -> void:
+	if _flipped or state == State.DEAD or not active:
+		return
+	_release_token()
+	velocity = Vector3.ZERO
+	_set_state(State.STUN)
+	_set_flipped(true)
+	_burst(GLASS, 10)
+	Sfx.play_3d(&"armor_break", global_position, -3.0, 0.1)
+
+
+func stun_duration() -> float:
+	return flip_time if _flipped else super()
+
+
+func _set_flipped(on: bool) -> void:
+	_flipped = on
+	var n: Node3D = model if model else body_pivot
+	if n == null:
+		return
+	if _flip_tw:
+		_flip_tw.kill()
+	var base_y := model_offset.y if n == model else 0.0
+	_flip_tw = create_tween().set_parallel()
+	_flip_tw.tween_property(n, "rotation:z", PI if on else 0.0, 0.25).set_trans(Tween.TRANS_BACK)
+	_flip_tw.tween_property(n, "position:y", base_y + (0.95 if on else 0.0), 0.25)
 
 
 ## Mặt đất dưới điểm `p` (không có thì trả về INF – ví dụ Foxy đang ở trên vực)

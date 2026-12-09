@@ -18,6 +18,7 @@ var _clang_cd := 0.0
 
 
 func _init() -> void:
+	role = Role.GUARD
 	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
 	visual_scale = 1.3
 	infection = 1.0

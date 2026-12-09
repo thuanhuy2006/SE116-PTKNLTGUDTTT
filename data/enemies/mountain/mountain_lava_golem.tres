@@ -1,14 +1,14 @@
 [gd_resource type="Resource" script_class="EnemyStats" format=3]
 
-[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_o6t6h"]
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_dfkvv"]
 
 [resource]
-script = ExtResource("1_o6t6h")
+script = ExtResource("1_dfkvv")
 display_name = "Golem dung nham"
-max_hp = 160.0
-damage = 20
-move_speed = 1.7
-windup_time = 1.35
-recover_time = 2.1
-detect_radius = 9.0
-size_scale = 1.0
+max_hp = 600.0
+damage = 22
+move_speed = 1.8
+windup_time = 1.2
+recover_time = 1.8
+detect_radius = 12.0
+size_scale = 1.3

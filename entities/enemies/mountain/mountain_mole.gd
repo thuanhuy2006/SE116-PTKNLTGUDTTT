@@ -1,223 +1,124 @@
 @tool
 class_name MountainMole
-extends ForestEnemy
+extends DesertScorpion
 
-## Chuột chũi (map Núi) – Vừa · Đào đất. Hai đòn:
-## - ĐÀO ĐẤT (Foxy ở xa): chui xuống (không đánh trúng được), gò đất chạy theo Foxy tối đa `dig_time` giây, dừng lại –
-##   vòng đỏ tại chỗ `lock_time` giây – rồi trồi lên cào trong `erupt_radius` m. Trồi xong đứng sõng `exposed_time` giây.
-## - CÀO (Foxy áp sát): vồ 2 tay tầm gần, vòng đỏ trước mặt.
-## Luôn trồi ở đúng chỗ gò đất (không dịch chuyển tới chân Foxy): chạy ra khỏi vòng đỏ là né.
+## Chuột chũi (map Núi, 12/2026 – chưa có trong GDD) – Nhỏ · PHỤC KÍCH. Kế thừa Bọ cạp (DesertScorpion): vùi dưới đất,
+## gò đất trườn theo Foxy, tới gần thì trồi lên cắn (clip Dig / Emerge). Không có càng chắn phía trước.
+## - Mỗi lần chui lên để lại HỐ ĐẤT (`DirtHole`) – Foxy bước vào bị chậm `hole_slow` trong lúc đứng trong hố.
+## - Búa đập trúng gò → bật lên ngửa bụng choáng (như Bọ cạp); Súng bắn trúng gò → trồi sớm + nổi giận.
 
-enum Move { CLAW, DIG }
-
-@export var claw_trigger := 2.6
-@export var claw_reach := 1.3
-@export var dig_speed := 7.5
-@export var dig_time := 1.8
-@export var lock_time := 0.55
-@export var erupt_radius := 1.8
-@export var exposed_time := 0.9
-
-const SINK := -1.6
-const DIRT := Color(0.42, 0.36, 0.32)
-
-var _cur_move: Move = Move.DIG
-var _phase := 0
-var _phase_t := 0.0
-var _hit := false
-var _under := false
-var _mound: MeshInstance3D
+@export var hole_life := 6.0
+@export_range(0.1, 1.0) var hole_slow := 0.6
 
 
 func _init() -> void:
+	super()
 	display_name = "Chuột chũi"
 	model_path = "res://assets/models/enemies/mountain/mole/mole.glb"
-	size_class = SizeClass.MEDIUM
-	max_hp = 40.0
-	damage = 10
-	move_speed = 3.4
-	turn_speed = 8.0
-	attack_range = 7.5
-	windup_time = 0.5
-	recover_time = 0.8
+	model_scale = 1.0
+	size_class = SizeClass.SMALL
+	max_hp = 70.0
+	damage = 9
+	move_speed = 3.6
+	attack_range = 1.8
+	windup_time = 0.55
+	recover_time = 0.9
 	detect_radius = 9.0
-	patrol_radius = 2.5
-	knockback_strength = 5.0
+	emerge_radius = 3.5
+	front_armor = 1.0
+	sting_reach = 1.7
+	knockback_strength = 4.5
+	interruptible = true
 
 
 func body_radius() -> float:
-	return 0.45
+	return 0.4
 
 func body_height() -> float:
-	return 1.15
-
-
-func attack_anim_time() -> float:
-	return 0.5
-
-
-func _build_visual() -> void:
-	add_part(sphere(0.5), Color(0.28, 0.28, 0.34), Vector3(0, 0.55, 0), Vector3(0.9, 1.1, 0.85))
-	for s in [-1, 1]:
-		add_part(sphere(0.5), Color(0.8, 0.55, 0.6), Vector3(0.4 * s, 0.45, 0.35), Vector3.ONE * 0.3)
+	return 0.7
 
 
 func _build_fx() -> void:
-	_mound = MeshInstance3D.new()
-	_mound.name = "DirtMound"
-	var s := SphereMesh.new()
-	s.radius = 0.75
-	s.height = 0.7
-	s.radial_segments = 9
-	s.rings = 4
-	_mound.mesh = s
-	var m := StandardMaterial3D.new()
-	m.albedo_color = DIRT
-	m.roughness = 1.0
-	_mound.material_override = m
-	_mound.scale = Vector3(1.1, 0.6, 1.5)
-	_mound.visible = false
-	add_child(_mound)
-
-
-## Đang ở dưới đất (không nhận đòn)
-func is_underground() -> bool:
-	return _under
-
-
-func _windup_start() -> void:
 	super()
-	_cur_move = Move.CLAW if _to_player().length() < claw_trigger else Move.DIG
+	var m := _mound.material_override as StandardMaterial3D
+	m.albedo_color = Color(0.42, 0.32, 0.24)
+	_mound.scale = Vector3(1.0, 0.45, 1.0)
 
 
-func _windup_update(delta: float) -> void:
-	super(delta)
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
-	if _cur_move == Move.CLAW:
-		var r := claw_reach * (0.4 + 0.6 * k)
-		_ring.position = forward() * _claw_offset() + Vector3.UP * 0.05
-		_ring.scale = Vector3(r, 0.05, r)
-	else:
-		_ring.scale = Vector3(1, 0.05, 1) * (1.3 - 0.8 * k)
+func _set_burrowed(on: bool, instant := false) -> void:
+	super(on, instant)
+	if on and not instant and anim and anim.has_animation(&"Dig"):
+		play_once(&"Dig", 0.6)
 
 
-func _claw_offset() -> float:
-	return 0.6 + scaled_radius()
-
-
-func _attack_start() -> void:
+func _emerge() -> void:
 	super()
-	_ring.position = Vector3(0, 0.05, 0)
-	_hit = false
-	_next_phase(0)
-	if _cur_move == Move.DIG:
-		_play_fit(&"Dig", 0.45)
-		_burst(DIRT, 8)
+	DirtHole.spawn(get_parent(), global_position, hole_life, hole_slow)
 
 
-## Phát một clip vừa khít `secs` giây
-func _play_fit(clip: StringName, secs: float) -> void:
-	if anim and anim.has_animation(clip):
-		play_once(clip, secs, anim.get_animation(clip).length / secs)
+func _force_out() -> void:
+	super()
+	DirtHole.spawn(get_parent(), global_position, hole_life, hole_slow)
 
 
-func _attack_update(delta: float) -> Vector3:
-	velocity.x = 0.0
-	velocity.z = 0.0
-	if _cur_move == Move.CLAW:
-		if not _hit and _state_time >= 0.18:
-			_hit = true
-			try_hit_player(claw_reach, -1, global_position + forward() * _claw_offset())
-		if _state_time >= 0.5:
-			end_attack()
-		return Vector3.ZERO
-	_phase_t += delta
-	match _phase:
-		0:  # chui xuống
-			body_pivot.position.y = lerpf(0.0, SINK, clampf(_phase_t / 0.45, 0.0, 1.0))
-			if _phase_t >= 0.45:
-				_set_under(true)
-				_next_phase(1)
-		1:  # gò đất chạy theo Foxy
-			body_pivot.position.y = SINK
-			var to := _to_player()
-			if to.length() < 0.5 or _phase_t >= dig_time:
-				_next_phase(2)
-				_ring.visible = true
-				_ring_mat.albedo_color.a = 0.85
-			elif _ground_ahead(to.normalized()):
-				var v := to.normalized() * dig_speed
-				velocity.x = v.x
-				velocity.z = v.z
-				_mound.rotation.y = atan2(v.x, v.z)
-				_mound.scale.y = 0.6 + 0.12 * sin(_phase_t * 26.0)
-		2:  # vòng đỏ khóa tại chỗ
-			var k := clampf(_phase_t / lock_time, 0.0, 1.0)
-			_ring.scale = Vector3(erupt_radius, 0.05, erupt_radius) * (0.35 + 0.65 * k)
-			_mound.scale = Vector3(1.1 + 0.3 * k, 0.6 + 0.4 * k, 1.5)
-			if _phase_t >= lock_time:
-				_erupt()
-		3:  # trồi lên, đứng sõng
-			body_pivot.position.y = lerpf(SINK, 0.0, clampf(_phase_t / 0.18, 0.0, 1.0))
-			if _phase_t >= 0.3 + exposed_time:
-				end_attack()
-	return Vector3.ZERO
+## Hố đất: đĩa đất tối + viền đất xới, Foxy đứng trong bị chậm. Tự lấp sau `life` s.
+class DirtHole:
+	extends Node3D
 
+	const RADIUS := 1.1
+	var life := 6.0
+	var slow := 0.6
+	var _t := 0.0
+	var _mat: StandardMaterial3D
 
-func _next_phase(p: int) -> void:
-	_phase = p
-	_phase_t = 0.0
+	static func spawn(parent: Node, at: Vector3, secs: float, slow_mult: float) -> DirtHole:
+		if parent == null:
+			return null
+		var h := DirtHole.new()
+		h.name = "DirtHole"
+		h.life = secs
+		h.slow = slow_mult
+		parent.add_child(h)
+		h.global_position = at + Vector3.UP * 0.03
+		return h
 
+	func _ready() -> void:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = RADIUS
+		cm.bottom_radius = RADIUS * 0.8
+		cm.height = 0.05
+		cm.radial_segments = 16
+		mi.mesh = cm
+		_mat = StandardMaterial3D.new()
+		_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat.albedo_color = Color(0.2, 0.14, 0.1, 0.9)
+		_mat.roughness = 1.0
+		mi.material_override = _mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		var rim := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = RADIUS * 0.9
+		tm.outer_radius = RADIUS * 1.2
+		tm.rings = 16
+		tm.ring_segments = 5
+		rim.mesh = tm
+		var rm := StandardMaterial3D.new()
+		rm.albedo_color = Color(0.45, 0.34, 0.24)
+		rm.roughness = 1.0
+		rim.material_override = rm
+		rim.scale = Vector3(1, 0.5, 1)
+		add_child(rim)
 
-func _erupt() -> void:
-	_ring.visible = false
-	_set_under(false)
-	_next_phase(3)
-	_play_fit(&"Emerge", 0.5)
-	_burst(DIRT, 14)
-	shake_camera(0.12)
-	Sfx.play_3d(&"armor_break", global_position, -5.0, 0.1)
-	try_hit_player(erupt_radius, -1, global_position)
-
-
-func _set_under(on: bool) -> void:
-	_under = on
-	_hurt_area.collision_layer = 0 if on or not active else 16
-	_mound.visible = on
-	if on:
-		_mound.scale = Vector3(1.1, 0.6, 1.5)
-		_bar.visible = false
-	else:
-		_update_bar()
-
-
-## Rời đòn bằng đường nào (choáng, chết, trận tạm dừng) cũng phải trồi lên mặt đất
-func _set_state(s: State) -> void:
-	if s != State.ATTACK:
-		if _under:
-			_set_under(false)
-		if state == State.ATTACK:
-			body_pivot.position.y = 0.0
-			_ring.visible = false
-		if s != State.WINDUP:
-			_ring.position = Vector3(0, 0.05, 0)
-	super(s)
-
-
-func set_active(on: bool) -> void:
-	if _under:
-		_set_under(false)
-		body_pivot.position.y = 0.0
-	super(on)
-
-
-func _anim_update(delta: float, speed: float) -> void:
-	# Lúc đào đất, độ cao thân do code điều khiển
-	if state == State.ATTACK and _cur_move == Move.DIG:
-		if anim and _anim_lock > 0.0:
-			_anim_lock -= delta
-		elif anim and anim.current_animation != &"Idle":
-			anim.speed_scale = 1.0
-			anim.play(&"Idle")
-		return
-	super(delta, speed)
+	func _physics_process(delta: float) -> void:
+		_t += delta
+		for pl in get_tree().get_nodes_in_group("player"):
+			var pn := pl as Node3D
+			var d := pn.global_position - global_position
+			if absf(d.y) < 1.2 and Vector2(d.x, d.z).length() <= RADIUS and pn.has_method("apply_player_slow"):
+				pn.call("apply_player_slow", slow, 0.3)
+		if _t > life - 0.6:
+			scale = Vector3.ONE * clampf((life - _t) / 0.6, 0.05, 1.0)
+		if _t >= life:
+			queue_free()
