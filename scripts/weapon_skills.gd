@@ -3,12 +3,12 @@ extends RefCounted
 
 ## Cây kỹ năng vũ khí (12/2026). Mỗi vũ khí một cây: ô "basic" (combo 3 đòn / Súng bắn liên tục) mở sẵn, mọi ô khác
 ## phải trả nguyên liệu (`GameMaterials`) để mở; ô bên phải chỉ mở được khi các ô `req` (bên trái) đã mở.
-## Chưa mở ô chỉ số / Hold+ thì vũ khí yếu hơn (`Foxy3D._apply_skill_stats`) – mở hết cây = sức mạnh đầy đủ (số trong Foxy3D).
+## Chỉ khóa 4 kỹ năng: E, Hold, Chém lướt, R (Foxy3D.skill_ok) – không có ô chỉ số, vũ khí luôn đủ sức mạnh.
 ##
 ## Định giá (`tools/material_budget.gd` đo nguyên liệu từng map):
 ## - 85% giá cây = nguyên liệu của map mà vũ khí đó mới có (Kiếm – Rừng Hổ phách, Quạt – Sa mạc Ngọc sa thạch,
 ##   Súng – Đầm lầy Vảy đầm), đúng bằng lượng nhặt được ở KHU CHÍNH map đó (đã trừ phần 15% của vũ khí trước).
-## - 15% còn lại (ô Hold+) = nguyên liệu của map sau → qua map sau là mở đủ cây.
+## - 15% còn lại (ô Chém lướt) = nguyên liệu của map sau → qua map sau là mở đủ cây.
 ## - Búa (vũ khí cuối): toàn bộ Đá hỏa tinh, khám phá ~75% map Núi là mở đủ.
 ##
 ## Khóa chỉ có hiệu lực khi chơi thật (SceneTree không có script riêng) và KHÔNG ở chế độ Vô tận; autotest (--script)
@@ -25,57 +25,39 @@ const WEAPONS := [&"Sword", &"Fan", &"Gun", &"Hammer"]
 const WEAPON_FLAG := {&"Sword": "", &"Fan": "weapon_fan", &"Gun": "weapon_gun", &"Hammer": "weapon_hammer"}
 const WEAPON_NAME := {&"Sword": "Kiếm", &"Fan": "Quạt", &"Gun": "Súng", &"Hammer": "Búa"}
 
-## Hệ số khi CHƯA mở ô tương ứng (mở rồi = 1). Foxy3D nhân vào số gốc.
-const POWER_LOCKED := 0.75        # Kiếm / Búa / Quạt: sát thương
-const FAN_PUSH_LOCKED := 0.7      # Quạt: lực đẩy
-const HOLD_LOCKED := 0.5          # Kiếm sóng chém / Quạt gió nặng / Súng Kameha
-const HAMMER_TIER_LOCKED := 2     # Búa: tích lực tối đa mức 2 khi chưa mở Hold+
-const GUN_FIRE_INTERVAL_LOCKED := 0.20
-const GUN_AMMO_LOCKED := 12
-const GUN_RELOAD_LOCKED := 1.4
-
 ## Mỗi ô: id, tên, mô tả ngắn (dưới ô vuông), mô tả, giá {loại: số}, ô cần mở trước, vị trí trên lưới (cột, hàng – UI vẽ theo).
-## Bố cục: basic → E → R ; basic → Chém lướt → ô chỉ số … ; Chém lướt → Hold → Hold+.
-## Ô cha luôn nằm giữa (theo hàng) các ô con của nó; R cùng hàng E, cột cuối cùng cột Hold+.
+## Bố cục (12/2026 bản 2 – chỉ khóa 4 kỹ năng, không còn ô chỉ số): basic → E và Hold (CÙNG CỘT 1, E trên – Hold dưới);
+## E → R ; Hold → Chém lướt (cùng cột 2). Ô cha nằm giữa các ô con. UI có thêm bố cục dọc (`SkillTreePage.vertical_layout`:
+## cột ↔ hàng – E và Hold cùng HÀNG 2).
+## Giá: E + Hold + R = nguyên liệu khu chính map mà vũ khí mới có (85%); Chém lướt (15%) trả bằng nguyên liệu map sau.
 const TREES := {
 	&"Sword": [
-		{"id": "basic", "name": "Combo kiếm", "short": "Chuỗi chém 3 nhát", "desc": "Chuỗi chém 3 nhát. Chưa mở Lưỡi bén thì chỉ đạt 75% sát thương.", "cost": {}, "req": [], "pos": Vector2(0, 1.5)},
-		{"id": "e", "name": "Bão kiếm (E)", "short": "Vòng bão kiếm quanh mình", "desc": "Mở chiêu E: vòng bão kiếm quét quanh Foxy.", "cost": {"amber": 19}, "req": ["basic"], "pos": Vector2(1, 0)},
-		{"id": "ult", "name": "Tàu ma (R)", "short": "2 tàu ma càn quét", "desc": "Mở chiêu cuối: gọi 2 tàu ma càn quét rồi kết liễu.", "cost": {"amber": 58}, "req": ["e"], "pos": Vector2(3, 0)},
-		{"id": "dash", "name": "Chém lướt", "short": "Lướt rồi lao chém", "desc": "Bấm chém trong lúc lướt để lao chém.", "cost": {"amber": 14}, "req": ["basic"], "pos": Vector2(1, 3)},
-		{"id": "power", "name": "Lưỡi bén", "short": "Sát thương 75% → 100%", "desc": "Sát thương kiếm từ 75% lên 100%.", "cost": {"amber": 33}, "req": ["dash"], "pos": Vector2(2, 2)},
-		{"id": "hold", "name": "Sóng chém (Hold)", "short": "Giữ chuột: sóng chém", "desc": "Giữ chuột trái để tụ lực rồi phóng sóng chém. Chỉ đạt 50% sức mạnh tới khi mở Sóng chém+.", "cost": {"amber": 24}, "req": ["dash"], "pos": Vector2(2, 4)},
-		{"id": "hold_plus", "name": "Sóng chém+", "short": "Sóng chém đủ sức", "desc": "Sóng chém đạt đủ sức mạnh. Cần Ngọc sa thạch của Sa mạc.", "cost": {"sand_gem": 26}, "req": ["hold"], "pos": Vector2(3, 4)},
+		{"id": "basic", "name": "Combo kiếm", "short": "Chuỗi chém 3 nhát", "desc": "Chuỗi chém 3 nhát.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
+		{"id": "e", "name": "Bão kiếm (E)", "short": "Vòng bão kiếm quanh mình", "desc": "Mở chiêu E: vòng bão kiếm quét quanh Foxy.", "cost": {"amber": 30}, "req": ["basic"], "pos": Vector2(1, 0.5)},
+		{"id": "hold", "name": "Sóng chém (Hold)", "short": "Giữ chuột: sóng chém", "desc": "Giữ chuột trái để tụ lực rồi phóng sóng chém.", "cost": {"amber": 38}, "req": ["basic"], "pos": Vector2(1, 3.5)},
+		{"id": "ult", "name": "Tàu ma (R)", "short": "2 tàu ma càn quét", "desc": "Mở chiêu cuối: gọi 2 tàu ma càn quét rồi kết liễu.", "cost": {"amber": 80}, "req": ["e"], "pos": Vector2(2, 0.5)},
+		{"id": "dash", "name": "Chém lướt", "short": "Lướt rồi lao chém", "desc": "Bấm chém trong lúc lướt để lao chém. Cần Ngọc sa thạch của Sa mạc.", "cost": {"sand_gem": 26}, "req": ["hold"], "pos": Vector2(2, 3.5)},
 	],
 	&"Fan": [
-		{"id": "basic", "name": "Combo quạt", "short": "Chuỗi quạt 3 nhát", "desc": "Chuỗi quạt 3 nhát, thổi đẩy quái và phản đạn. Chưa mở Lưỡi gió / Gió mạnh thì sát thương 75%, lực đẩy 70%.", "cost": {}, "req": [], "pos": Vector2(0, 1.5)},
-		{"id": "e", "name": "Lốc xoáy (E)", "short": "Lốc hút, nhấc bổng quái", "desc": "Mở chiêu E: lốc xoáy hút và nhấc bổng quái.", "cost": {"sand_gem": 19}, "req": ["basic"], "pos": Vector2(1, 0)},
-		{"id": "ult", "name": "Rồng Gió (R)", "short": "Rồng Gió cuốn quái", "desc": "Mở chiêu cuối: Rồng Gió cuốn quái rồi nổ tung.", "cost": {"sand_gem": 55}, "req": ["e"], "pos": Vector2(3, 0)},
-		{"id": "dash", "name": "Chém lướt", "short": "Lướt rồi lao quạt", "desc": "Bấm quạt trong lúc lướt để lao quạt.", "cost": {"sand_gem": 13}, "req": ["basic"], "pos": Vector2(1, 3)},
-		{"id": "blade", "name": "Lưỡi gió", "short": "Sát thương 75% → 100%", "desc": "Sát thương quạt từ 75% lên 100%.", "cost": {"sand_gem": 21}, "req": ["dash"], "pos": Vector2(2, 2)},
-		{"id": "gust", "name": "Gió mạnh", "short": "Lực đẩy 70% → 100%", "desc": "Lực đẩy của quạt từ 70% lên 100% (quái văng xa hơn, đập vách mạnh hơn).", "cost": {"sand_gem": 21}, "req": ["blade"], "pos": Vector2(3, 2)},
-		{"id": "hold", "name": "Gió nặng (Hold)", "short": "Giữ chuột: gió nặng", "desc": "Giữ chuột trái để tụ một luồng gió nặng. Chỉ đạt 50% sức mạnh tới khi mở Gió nặng+.", "cost": {"sand_gem": 21}, "req": ["dash"], "pos": Vector2(2, 4)},
-		{"id": "hold_plus", "name": "Gió nặng+", "short": "Gió nặng đủ sức", "desc": "Gió nặng đạt đủ sức mạnh. Cần Vảy đầm của Đầm lầy.", "cost": {"swamp_scale": 26}, "req": ["hold"], "pos": Vector2(3, 4)},
+		{"id": "basic", "name": "Combo quạt", "short": "Chuỗi quạt 3 nhát", "desc": "Chuỗi quạt 3 nhát, thổi đẩy quái và phản đạn.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
+		{"id": "e", "name": "Lốc xoáy (E)", "short": "Lốc hút, nhấc bổng quái", "desc": "Mở chiêu E: lốc xoáy hút và nhấc bổng quái.", "cost": {"sand_gem": 30}, "req": ["basic"], "pos": Vector2(1, 0.5)},
+		{"id": "hold", "name": "Gió nặng (Hold)", "short": "Giữ chuột: gió nặng", "desc": "Giữ chuột trái để tụ một luồng gió nặng.", "cost": {"sand_gem": 38}, "req": ["basic"], "pos": Vector2(1, 3.5)},
+		{"id": "ult", "name": "Rồng Gió (R)", "short": "Rồng Gió cuốn quái", "desc": "Mở chiêu cuối: Rồng Gió cuốn quái rồi nổ tung.", "cost": {"sand_gem": 82}, "req": ["e"], "pos": Vector2(2, 0.5)},
+		{"id": "dash", "name": "Lướt gió", "short": "Lướt bung vòng gió", "desc": "Mỗi cú lướt bung liên tiếp các vòng gió hất quái ra hai bên đường lướt. Cần Vảy đầm của Đầm lầy.", "cost": {"swamp_scale": 26}, "req": ["hold"], "pos": Vector2(2, 3.5)},
 	],
 	&"Gun": [
-		{"id": "basic", "name": "Bắn liên tục", "short": "Giữ chuột bắn liên tục", "desc": "Giữ chuột trái để bắn liên tục. Chưa nâng cấp: 0,20 s/viên, băng 12 viên, nạp đạn 1,4 s.", "cost": {}, "req": [], "pos": Vector2(0, 1.25)},
-		{"id": "e", "name": "Đạn đại bác (E)", "short": "Bật / tắt đạn nổ lan", "desc": "Nhấn nhanh E để bật / tắt đạn đại bác nổ lan.", "cost": {"swamp_scale": 9}, "req": ["basic"], "pos": Vector2(1, 0)},
-		{"id": "ult", "name": "Phân thân (R)", "short": "Phân thân + Kameha", "desc": "Mở chiêu cuối: phân thân cùng bắn rồi xả Kameha lớn.", "cost": {"swamp_scale": 30}, "req": ["e"], "pos": Vector2(3, 0)},
-		{"id": "dash", "name": "Lướt bắn", "short": "Lướt rồi bắn", "desc": "Bấm bắn trong lúc lướt để lướt bắn.", "cost": {"swamp_scale": 6}, "req": ["basic"], "pos": Vector2(1, 2.5)},
-		{"id": "trigger", "name": "Cò nhẹ", "short": "0,20 → 0,13 s/viên", "desc": "Tốc bắn từ 0,20 lên 0,13 s/viên.", "cost": {"swamp_scale": 23}, "req": ["dash"], "pos": Vector2(2, 1)},
-		{"id": "mag", "name": "Băng đạn lớn", "short": "Băng 12 → 20 viên", "desc": "Băng đạn từ 12 lên 20 viên.", "cost": {"swamp_scale": 23}, "req": ["dash"], "pos": Vector2(2, 2)},
-		{"id": "reload", "name": "Nạp nhanh", "short": "Nạp 1,4 → 0,85 s", "desc": "Thời gian nạp đạn từ 1,4 xuống 0,85 s.", "cost": {"swamp_scale": 23}, "req": ["dash"], "pos": Vector2(2, 3)},
-		{"id": "hold", "name": "Kameha (Hold)", "short": "Giữ E: tia Kameha", "desc": "Giữ E để tụ tia Kameha. Chỉ đạt 50% sức mạnh tới khi mở Kameha+.", "cost": {"swamp_scale": 12}, "req": ["dash"], "pos": Vector2(2, 4)},
-		{"id": "hold_plus", "name": "Kameha+", "short": "Kameha đủ sức", "desc": "Tia Kameha đạt đủ sức mạnh. Cần Đá hỏa tinh của Núi đá.", "cost": {"fire_stone": 22}, "req": ["hold"], "pos": Vector2(3, 4)},
+		{"id": "basic", "name": "Bắn liên tục", "short": "Giữ chuột bắn liên tục", "desc": "Giữ chuột trái để bắn liên tục.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
+		{"id": "e", "name": "Đạn đại bác (E)", "short": "Bật / tắt đạn nổ lan", "desc": "Nhấn nhanh E để bật / tắt đạn đại bác nổ lan.", "cost": {"swamp_scale": 26}, "req": ["basic"], "pos": Vector2(1, 0.5)},
+		{"id": "hold", "name": "Kameha (Hold)", "short": "Giữ E: tia Kameha", "desc": "Giữ E để tụ tia Kameha.", "cost": {"swamp_scale": 32}, "req": ["basic"], "pos": Vector2(1, 3.5)},
+		{"id": "ult", "name": "Phân thân (R)", "short": "Phân thân + Kameha", "desc": "Mở chiêu cuối: phân thân cùng bắn rồi xả Kameha lớn.", "cost": {"swamp_scale": 68}, "req": ["e"], "pos": Vector2(2, 0.5)},
+		{"id": "dash", "name": "Lướt bắn", "short": "Lướt rồi bắn", "desc": "Bấm bắn trong lúc lướt để lướt bắn. Cần Đá hỏa tinh của Núi đá.", "cost": {"fire_stone": 22}, "req": ["hold"], "pos": Vector2(2, 3.5)},
 	],
 	&"Hammer": [
-		{"id": "basic", "name": "Combo búa", "short": "Chuỗi đập 3 nhát", "desc": "Chuỗi đập 3 nhát, đòn 2 dựng tường đá. Chưa mở Sức nặng thì chỉ đạt 75% sát thương.", "cost": {}, "req": [], "pos": Vector2(0, 1.5)},
-		{"id": "e", "name": "Sóng chấn (E)", "short": "Chuỗi nổ chấn động", "desc": "Mở chiêu E: chuỗi nổ chấn động lan về phía trước.", "cost": {"fire_stone": 107}, "req": ["basic"], "pos": Vector2(1, 0)},
-		{"id": "ult", "name": "Thần Lôi (R)", "short": "Thức tỉnh Thần Lôi", "desc": "Mở chiêu cuối: thức tỉnh Thần Lôi, đòn búa kèm sét.", "cost": {"fire_stone": 284}, "req": ["e"], "pos": Vector2(3, 0)},
-		{"id": "dash", "name": "Chém lướt búa", "short": "Lướt rồi lao đập", "desc": "Bấm đập trong lúc lướt để lao đập.", "cost": {"fire_stone": 71}, "req": ["basic"], "pos": Vector2(1, 3)},
-		{"id": "power", "name": "Sức nặng", "short": "Sát thương 75% → 100%", "desc": "Sát thương búa từ 75% lên 100%.", "cost": {"fire_stone": 142}, "req": ["dash"], "pos": Vector2(2, 2)},
-		{"id": "hold", "name": "Tích lực (Hold)", "short": "Giữ chuột: tích lực", "desc": "Giữ chuột trái để tích lực rồi đập. Chỉ tích tới mức 2 tới khi mở Tích lực+.", "cost": {"fire_stone": 106}, "req": ["dash"], "pos": Vector2(2, 4)},
-		{"id": "hold_plus", "name": "Tích lực+", "short": "Mở tích lực mức 3", "desc": "Mở mức tích lực 3 (đập mạnh nhất).", "cost": {"fire_stone": 142}, "req": ["hold"], "pos": Vector2(3, 4)},
+		{"id": "basic", "name": "Combo búa", "short": "Chuỗi đập 2 nhát", "desc": "Chuỗi đập 2 nhát: quét vòng rồi đập đất, đòn 2 dựng tường đá.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
+		{"id": "e", "name": "Sóng chấn (E)", "short": "Chuỗi nổ chấn động", "desc": "Mở chiêu E: chuỗi nổ chấn động lan về phía trước.", "cost": {"fire_stone": 170}, "req": ["basic"], "pos": Vector2(1, 0.5)},
+		{"id": "hold", "name": "Tích lực (Hold)", "short": "Giữ chuột: tích lực", "desc": "Giữ chuột trái để tích lực rồi đập.", "cost": {"fire_stone": 213}, "req": ["basic"], "pos": Vector2(1, 3.5)},
+		{"id": "ult", "name": "Thần Lôi (R)", "short": "Thức tỉnh Thần Lôi", "desc": "Mở chiêu cuối: thức tỉnh Thần Lôi, đòn búa kèm sét.", "cost": {"fire_stone": 327}, "req": ["e"], "pos": Vector2(2, 0.5)},
+		{"id": "dash", "name": "Chém lướt búa", "short": "Lướt rồi lao đập", "desc": "Bấm đập trong lúc lướt để lao đập.", "cost": {"fire_stone": 142}, "req": ["hold"], "pos": Vector2(2, 3.5)},
 	],
 }
 

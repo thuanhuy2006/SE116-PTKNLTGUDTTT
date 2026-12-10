@@ -131,6 +131,9 @@ var _drop_badge: PanelContainer
 var _drop_label: Label
 var _effect_label: Label
 var _skill_page: Control
+var _page_rects: Array[ColorRect] = []   # 2 mặt giấy (shader cổ thư) – tab Kỹ năng tô sậm hơn
+## Màu giấy tab Kỹ năng: sậm hơn giấy túi đồ một chút để các ô kỹ năng nổi lên
+const SKILL_PAPER := Color(0.76, 0.70, 0.59)
 var _tab_buttons := {}
 var tab := TAB_ITEMS
 
@@ -438,6 +441,7 @@ func _build_ui() -> void:
 	_skill_page = SKILL_PAGE_SCRIPT.new()
 	_skill_page.visible = false
 	_book_frame.add_child(_skill_page)
+	_skill_page.connect("close_requested", close)
 	var ty := 96.0
 	for t in [[TAB_ITEMS, "Túi đồ"], [TAB_SKILLS, "Kỹ năng"]]:
 		var b := BookmarkTab.new()
@@ -481,6 +485,7 @@ func _add_page_stack(parent: Control, pos: Vector2, page_size: Vector2, is_left:
 	mat.set_shader_parameter("page_seed", 17.0 if is_left else 43.0)
 	page.material = mat
 	parent.add_child(page)
+	_page_rects.append(page)
 
 
 func _make_page_style(bg: Color, is_left: bool) -> StyleBoxFlat:
@@ -720,6 +725,9 @@ func set_tab(t: String) -> void:
 	_skill_page.visible = skills
 	_left_content.visible = not skills
 	_right_content.visible = not skills
+	var paper := SKILL_PAPER if skills else Color(0.8706, 0.8157, 0.7098)
+	for pr in _page_rects:
+		(pr.material as ShaderMaterial).set_shader_parameter("base_color", paper)
 	if skills:
 		var w: StringName = &"Sword"
 		var foxy := get_tree().get_first_node_in_group("player") if is_inside_tree() else null

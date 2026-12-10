@@ -82,11 +82,16 @@ func _enter() -> void:
 	if last_dash_vfx != null:
 		dash_vfx_count += 1
 
+	_fan_wind = foxy.current_weapon == Foxy3D.WEAPON_FAN and foxy.skill_ok("dash", Foxy3D.WEAPON_FAN, false)
 	if foxy.current_weapon == Foxy3D.WEAPON_FAN:
 		foxy.set_weapon_trail_active(true, true)
+	if _fan_wind:
 		foxy.spawn_fan_circle_wind_burst(fan_dash_wind_radius, fan_dash_wind_push_force, false)
 		fan_dash_burst_count += 1
 		_next_fan_wind_time = fan_dash_wind_interval
+
+
+var _fan_wind := false   # đã mở ô Lướt gió → cú lướt cầm Quạt bung vòng gió
 
 
 func _exit() -> void:
@@ -102,7 +107,8 @@ func _update(delta: float) -> void:
 	# Khi cầm Quạt (Fan): chuột phải chỉ thực hiện Dash_fan, nhấn chuột trái không chuyển sang Attack_Dash,
 	# đồng thời liên tục tạo gió tròn hất mọi thứ ra trên đường dash (kiểu spam)
 	if foxy.current_weapon == Foxy3D.WEAPON_FAN:
-		while _elapsed >= _next_fan_wind_time:
+		# Lướt gió (ô "dash" của cây Quạt) chưa mở thì chỉ lướt thường, không bung gió
+		while _fan_wind and _elapsed >= _next_fan_wind_time:
 			foxy.spawn_fan_circle_wind_burst(fan_dash_wind_radius, fan_dash_wind_push_force, false)
 			fan_dash_burst_count += 1
 			_next_fan_wind_time += maxf(fan_dash_wind_interval, 0.02)

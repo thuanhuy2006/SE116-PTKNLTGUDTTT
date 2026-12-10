@@ -100,12 +100,6 @@ const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
 ## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém). Khi chơi thật còn cần mở ô "dash" của
 ## Cây kỹ năng (`WeaponSkills`) cho vũ khí đang cầm.
 @export var dash_attack_unlocked: bool = true
-## Hệ số sát thương tia Kameha (Hold Súng) – Cây kỹ năng đặt 0,5 khi chưa mở Kameha+
-var gun_kameha_mult := 1.0
-## Mức tích lực tối đa của Búa (Hold) – Cây kỹ năng đặt 2 khi chưa mở Tích lực+
-var hammer_max_charge_tier := 3
-## Số gốc của các chỉ số Cây kỹ năng giảm khi chưa mở (chụp lần đầu `_apply_skill_stats`)
-var _skill_base := {}
 var _skill_hint_ms := 0
 @export_group("Hỗ trợ nhắm khi chém (soft-lock)")
 ## Vòng tròn ưu tiên 360° kiểu ZZZ quanh Foxy (m): có quái trong phạm vi này thì bỏ qua hướng phím đang giữ,
@@ -466,8 +460,6 @@ func _ready() -> void:
 	fsm = FSM.new(self, $States, $States/Idle, debug_fsm)
 	super._ready()
 	_attach_endless_modifier()
-	add_to_group(WeaponSkills.LISTENER_GROUP)
-	_apply_skill_stats()
 
 
 ## Run Endless đang chạy (EndlessRunManager.is_active) → gắn EndlessCombatModifier. Cốt truyện: không làm gì.
@@ -790,38 +782,6 @@ func skill_ok(id: String, weapon: StringName = current_weapon, hint := true) -> 
 			var nd := WeaponSkills.node(weapon, id)
 			get_tree().call_group("hud", "flash_message", "Chưa mở %s – mở trong Cây kỹ năng (K)" % str(nd.get("name", id)), 1.8)
 	return false
-
-
-func _on_weapon_skills_changed() -> void:
-	_apply_skill_stats()
-
-
-## Chỉ số theo Cây kỹ năng: chưa mở ô chỉ số / Hold+ thì vũ khí yếu hơn (số gốc = số đặt trong Foxy3D = mở hết cây).
-## Khóa không áp dụng (autotest, Vô tận) thì không đụng tới chỉ số.
-func _apply_skill_stats() -> void:
-	if not WeaponSkills.enforced():
-		return
-	if _skill_base.is_empty():
-		_skill_base = {
-			"sword_damage": sword_damage, "sword_hold_wave_mult": sword_hold_wave_mult,
-			"fan_damage": fan_damage, "fan_swing_push": fan_swing_push, "fan_hold_damage_mult": fan_hold_damage_mult,
-			"gun_fire_interval": gun_fire_interval, "gun_max_ammo": gun_max_ammo, "gun_reload_duration": gun_reload_duration,
-			"hammer_damage": hammer_damage,
-		}
-	var b := _skill_base
-	var has := func(w: StringName, id: String) -> bool: return WeaponSkills.owned(w, id)
-	sword_damage = int(b["sword_damage"]) if has.call(WEAPON_SWORD, "power") else maxi(1, roundi(float(b["sword_damage"]) * WeaponSkills.POWER_LOCKED))
-	sword_hold_wave_mult = float(b["sword_hold_wave_mult"]) * (1.0 if has.call(WEAPON_SWORD, "hold_plus") else WeaponSkills.HOLD_LOCKED)
-	fan_damage = int(b["fan_damage"]) if has.call(WEAPON_FAN, "blade") else maxi(1, roundi(float(b["fan_damage"]) * WeaponSkills.POWER_LOCKED))
-	fan_swing_push = float(b["fan_swing_push"]) * (1.0 if has.call(WEAPON_FAN, "gust") else WeaponSkills.FAN_PUSH_LOCKED)
-	fan_hold_damage_mult = float(b["fan_hold_damage_mult"]) * (1.0 if has.call(WEAPON_FAN, "hold_plus") else WeaponSkills.HOLD_LOCKED)
-	gun_fire_interval = float(b["gun_fire_interval"]) if has.call(WEAPON_GUN, "trigger") else WeaponSkills.GUN_FIRE_INTERVAL_LOCKED
-	gun_max_ammo = int(b["gun_max_ammo"]) if has.call(WEAPON_GUN, "mag") else WeaponSkills.GUN_AMMO_LOCKED
-	gun_ammo = mini(gun_ammo, gun_max_ammo)
-	gun_reload_duration = float(b["gun_reload_duration"]) if has.call(WEAPON_GUN, "reload") else WeaponSkills.GUN_RELOAD_LOCKED
-	gun_kameha_mult = 1.0 if has.call(WEAPON_GUN, "hold_plus") else WeaponSkills.HOLD_LOCKED
-	hammer_damage = int(b["hammer_damage"]) if has.call(WEAPON_HAMMER, "power") else maxi(1, roundi(float(b["hammer_damage"]) * WeaponSkills.POWER_LOCKED))
-	hammer_max_charge_tier = 3 if has.call(WEAPON_HAMMER, "hold_plus") else WeaponSkills.HAMMER_TIER_LOCKED
 
 
 func begin_normal_attack_swing(is_combo_finisher: bool = false) -> int:
@@ -2888,7 +2848,7 @@ func spawn_gun_kameha_beam(
 	if damage_override >= 0.0:
 		beam.damage = damage_override
 	else:
-		beam.damage = float(gun_damage) * (31.5 if is_gun_enhanced else 12.0) * gun_kameha_mult
+		beam.damage = float(gun_damage) * (31.5 if is_gun_enhanced else 12.0)
 	if beam_duration > 0.0:
 		beam.duration = beam_duration
 	beam.is_enhanced = is_gun_enhanced
