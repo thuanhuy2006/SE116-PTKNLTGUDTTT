@@ -90,6 +90,7 @@ func reset_progress() -> void:
 	AmberPickup.total = 0
 	SaveManager.set_value("progress", "amber", 0)
 	GameMaterials.reset_all()
+	WeaponSkills.reset_all()
 	SaveManager.set_value("progress", "started", false)
 	SaveManager.set_value("progress", "weapon_fan", null)
 	SaveManager.set_value("progress", "weapon_gun", null)
@@ -114,6 +115,7 @@ func _load_progress() -> void:
 	completed = SaveManager.get_value("progress", "completed", []).duplicate()
 	AmberPickup.total = int(SaveManager.get_value("progress", "amber", 0))
 	GameMaterials.load_saved(SaveManager)
+	WeaponSkills.load_saved()
 
 
 func _save_progress() -> void:

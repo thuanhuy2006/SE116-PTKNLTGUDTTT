@@ -13630,7 +13630,7 @@ model_offset = Vector3(0, -0.55, 0)
 [node name="AmberReward1" type="Area3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=553219423]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.4, 0)
 script = ExtResource("36_k7vfk")
-amount = 5
+amount = 1
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/AmberReward1" unique_id=2084701371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
@@ -13646,7 +13646,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_bewuc")
 [node name="AmberReward2" type="Area3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=351443681]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.4, 0)
 script = ExtResource("36_k7vfk")
-amount = 5
+amount = 1
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/AmberReward2" unique_id=448606660]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
@@ -13662,7 +13662,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_k5sl8")
 [node name="AmberReward3" type="Area3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=199897412]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 1.2)
 script = ExtResource("36_k7vfk")
-amount = 5
+amount = 1
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol/AmberReward3" unique_id=1590299700]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
@@ -13677,6 +13677,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_efudg")
 
 [node name="Chest_SouthValleyPatrol" parent="Gameplay/Arenas" unique_id=1095122296 instance=ExtResource("37_lngdu")]
 transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -52.5, 3, 46.5)
+amber = 2
 label_text = "Rương Gỗ Thung Lũng"
 
 [node name="BasinFireRitual" type="Area3D" parent="Gameplay/Arenas" unique_id=1723072844]
@@ -13960,12 +13961,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 1, -28)
 
 [node name="Chest_FireRitual" parent="Gameplay/Arenas" unique_id=667903441 instance=ExtResource("46_3pern")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 1, -28)
-amber = 60
+amber = 6
 label_text = "Rương Đài Lửa Gió"
 
 [node name="Seed_FireRitual" type="Area3D" parent="Gameplay/Arenas" unique_id=825413832]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.2, 1, -28)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/Arenas/Seed_FireRitual" unique_id=869610112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -14128,12 +14130,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 3, 42.5)
 
 [node name="Chest_BanditVault" parent="Gameplay/Arenas" unique_id=434046071 instance=ExtResource("50_xtoo7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 3, 42.5)
+amber = 3
 heal = true
 label_text = "Rương Trại Cướp"
 
 [node name="Seed_BanditCamp" type="Area3D" parent="Gameplay/Arenas" unique_id=1443557979]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.8, 3, 42.5)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/Arenas/Seed_BanditCamp" unique_id=1222711307]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -14331,7 +14335,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 11, -49.5)
 
 [node name="Chest_Arena04" parent="Gameplay/Arenas" unique_id=789085871 instance=ExtResource("46_3pern")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 11, -49.5)
-amber = 20
+amber = 3
 label_text = "Rương Tiền Sảnh Đền"
 
 [node name="Arena05_RuinsPlateau" type="Area3D" parent="Gameplay/Arenas" unique_id=1172210422]
@@ -14505,7 +14509,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 7, -7.5)
 
 [node name="Chest_Arena05" parent="Gameplay/Arenas" unique_id=1935607277 instance=ExtResource("46_3pern")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 7, -7.5)
-amber = 20
+amber = 3
 label_text = "Rương Cao Nguyên Tàn Tích"
 
 [node name="NextMapPortalGoal" type="Area3D" parent="Gameplay/Arenas" unique_id=1057324453]
@@ -14521,6 +14525,7 @@ shape = SubResource("BoxShape3D_jv6f7")
 [node name="Seed_AoLangArena" type="Area3D" parent="Gameplay/Arenas" unique_id=478190451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -101.5, 3, 29.2)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/Arenas/Seed_AoLangArena" unique_id=1661419849]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -14679,13 +14684,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 3, 72.5)
 
 [node name="Chest_Arena08" parent="Gameplay/Arenas" unique_id=1609748486 instance=ExtResource("50_xtoo7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 3, 72.5)
+amber = 3
 heal = true
 label_text = "Rương Bờ Sông Nam"
 
 [node name="Amber_Arena08" type="Area3D" parent="Gameplay/Arenas" unique_id=169478617]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.2, 3, 72.5)
 script = ExtResource("36_k7vfk")
-amount = 5
+amount = 1
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/Arenas/Amber_Arena08" unique_id=2143606068]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
@@ -14841,11 +14847,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 3, 14.8)
 
 [node name="Chest_Arena09" parent="Gameplay/Arenas" unique_id=455556871 instance=ExtResource("50_xtoo7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 3, 14.8)
+amber = 3
 label_text = "Rương Thảo Nguyên Ốc Đảo"
 
 [node name="Seed_Arena09" type="Area3D" parent="Gameplay/Arenas" unique_id=792521535]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.8, 3, 14.8)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/Arenas/Seed_Arena09" unique_id=585689722]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -15028,12 +15036,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118.3, 5, 44)
 
 [node name="ZiplineSquareChest" parent="Gameplay/Arenas" unique_id=892921976 instance=ExtResource("46_3pern")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118.3, 5, 44)
-amber = 25
+amber = 3
 label_text = "Kho Báu Cáp Trượt"
 
 [node name="ZiplineSeed" type="Area3D" parent="Gameplay/Arenas" unique_id=1361416370]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118.3, 5, 45.8)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/Arenas/ZiplineSeed" unique_id=1217102424]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -15055,27 +15064,27 @@ shape = SubResource("SphereShape3D_b1njo")
 
 [node name="Chest_VillageBazaar" parent="Gameplay/MainPuzzles" unique_id=663787319 instance=ExtResource("37_lngdu")]
 transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.9659258, -78.5, 3, 29)
-amber = 10
+amber = 2
 label_text = "Rương Gỗ Chợ Làng"
 
 [node name="Chest_Crossroads" parent="Gameplay/MainPuzzles" unique_id=224470871 instance=ExtResource("37_lngdu")]
 transform = Transform3D(0.8480481, 0, -0.52991927, 0, 1, 0, 0.52991927, 0, 0.8480481, -10.7, 3, 34.1)
-amber = 10
+amber = 2
 label_text = "Rương Gỗ Ngã Tư"
 
 [node name="Chest_BanditCampTent" parent="Gameplay/MainPuzzles" unique_id=649757957 instance=ExtResource("37_lngdu")]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 58.5, 3, 64.5)
-amber = 10
+amber = 2
 label_text = "Rương Gỗ Trại Cướp"
 
 [node name="Chest_AvenueGuard" parent="Gameplay/MainPuzzles" unique_id=748427598 instance=ExtResource("37_lngdu")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 68, 7, -7.5)
-amber = 10
+amber = 2
 label_text = "Rương Gỗ Đại Lộ"
 
 [node name="Chest_TempleApproach" parent="Gameplay/MainPuzzles" unique_id=624909268 instance=ExtResource("37_lngdu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 11, -44.8)
-amber = 10
+amber = 2
 label_text = "Rương Gỗ Tiền Sảnh Đền"
 
 [node name="Puzzle03_TempleTorchHieroglyph" type="Node3D" parent="Gameplay/MainPuzzles" unique_id=648265323]
@@ -15105,7 +15114,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -3.85)
 
 [node name="Chest_TempleSanctum" parent="Gameplay/MainPuzzles/Puzzle03_TempleTorchHieroglyph" unique_id=1761538756 instance=ExtResource("46_3pern")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -3.85)
-amber = 20
+amber = 3
 label_text = "Di Vật Đền Cổ"
 unlock_sources = Array[NodePath]([NodePath("../TempleSwordSeal_West"), NodePath("../TempleSwordSeal_East")])
 locked_hint = "Dùng Búa phá đá chắn rồi dùng Kiếm chém đứt 2 Trụ Dây Bùa Cổ hai bên Đền để giải phong ấn!"
@@ -15113,6 +15122,7 @@ locked_hint = "Dùng Búa phá đá chắn rồi dùng Kiếm chém đứt 2 Tr�
 [node name="Seed_TempleSanctum" type="Area3D" parent="Gameplay/MainPuzzles/Puzzle03_TempleTorchHieroglyph" unique_id=628331325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 1.4, -3.85)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Puzzle03_TempleTorchHieroglyph/Seed_TempleSanctum" unique_id=43482538]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -15150,12 +15160,13 @@ transform = Transform3D(0.52991927, 0, -0.8480481, 0, 1, 0, 0.8480481, 0, 0.5299
 
 [node name="OasisIslandChest" parent="Gameplay/MainPuzzles/Cluster1_AoLangHoOcDao/HoOcDaoPuzzle" unique_id=297310031 instance=ExtResource("59_bwt5x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 3, 48)
-amber = 20
+amber = 3
 label_text = "Kho Báu Đảo Ốc Đảo"
 
 [node name="OasisIslandSeed" type="Area3D" parent="Gameplay/MainPuzzles/Cluster1_AoLangHoOcDao/HoOcDaoPuzzle" unique_id=2013504293]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.1, 3, 48)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster1_AoLangHoOcDao/HoOcDaoPuzzle/OasisIslandSeed" unique_id=1309482219]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -15381,7 +15392,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.2, 5, 25)
 
 [node name="ConCatPuzzleChest" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=2137986876 instance=ExtResource("46_3pern")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.2, 5, 25)
-amber = 20
+amber = 3
 label_text = "Rương Sân Cồn Cát"
 unlock_sources = Array[NodePath]([NodePath("../ConCatSocket_1Cell"), NodePath("../ConCatSocket_2Cell")])
 locked_hint = "Dùng Quạt thổi bay đụn cát và đẩy 2 khối đá vào đúng ổ để mở khóa rương!"
@@ -15389,6 +15400,7 @@ locked_hint = "Dùng Quạt thổi bay đụn cát và đẩy 2 khối đá vào
 [node name="ConCatSeed" type="Area3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle" unique_id=1880736491]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.2, 5, 23)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatSeed" unique_id=1254043553]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -15420,6 +15432,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 1, 59.8)
 
 [node name="Chest_SongNamWheel" parent="Gameplay/MainPuzzles/Cluster3_SongNam" unique_id=285785566 instance=ExtResource("50_xtoo7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 1, 59.8)
+amber = 3
 heal = true
 label_text = "Rương Bờ Sông Nam"
 unlock_sources = Array[NodePath]([NodePath("../SongNamWaterWheel")])
@@ -15539,6 +15552,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.4, 1, -64.6)
 
 [node name="Chest_AqueductSide" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=2046144287 instance=ExtResource("50_xtoo7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.4, 1, -64.6)
+amber = 2
 label_text = "Rương Phụ Máng Nước"
 unlock_sources = Array[NodePath]([NodePath("../AqueductSideWheel")])
 locked_hint = "Dẫn dòng nước xuống nhánh phụ làm quay bánh xe để mở phong ấn!"
@@ -15740,12 +15754,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -86, 1, -77.2)
 
 [node name="Chest_AqueductGunPuzzle" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=525915162 instance=ExtResource("59_bwt5x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -86, 1, -77.2)
-amber = 25
+amber = 3
 label_text = "Kho Báu Hang Máng Nước"
 
 [node name="Seed_Aqueduct" type="Area3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=698675483]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -86, 1, -75)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle/Seed_Aqueduct" unique_id=1831153625]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -15933,13 +15948,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 5, 70)
 
 [node name="Chest_S01" parent="Gameplay/SecretAreas/Secret01_HammerCliffGrotto" unique_id=2123603411 instance=ExtResource("103_bw0hy")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -62, 5, 70)
-amber = 15
+amber = 6
 heal = true
 label_text = "Bí Mật Hang Búa"
 
 [node name="Seed_S01" type="Area3D" parent="Gameplay/SecretAreas/Secret01_HammerCliffGrotto" unique_id=1299772350]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.8, 5, 70)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/SecretAreas/Secret01_HammerCliffGrotto/Seed_S01" unique_id=691527216]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -16077,12 +16093,13 @@ open_depth = 4.2
 
 [node name="Chest_S02" parent="Gameplay/SecretAreas/Secret02_FanBuriedOasisVault" unique_id=1258834979 instance=ExtResource("103_bw0hy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.75, 3, 21.8)
-amber = 15
+amber = 6
 label_text = "Kho Báu Ốc Đảo Kín"
 
 [node name="Seed_S02" type="Area3D" parent="Gameplay/SecretAreas/Secret02_FanBuriedOasisVault" unique_id=502483928]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.35, 3, 21.8)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/SecretAreas/Secret02_FanBuriedOasisVault/Seed_S02" unique_id=2141918711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -16139,12 +16156,13 @@ shape = SubResource("BoxShape3D_kqyeq")
 
 [node name="Chest_S03" parent="Gameplay/SecretAreas/Secret03_GunLakeTargetIsland" unique_id=969295132 instance=ExtResource("103_bw0hy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.2, 7, -77.5)
-amber = 20
+amber = 8
 label_text = "Kho Báu Hồ Núi"
 
 [node name="Seed_S03" type="Area3D" parent="Gameplay/SecretAreas/Secret03_GunLakeTargetIsland" unique_id=1829745776]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.6, 7, -77.5)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/SecretAreas/Secret03_GunLakeTargetIsland/Seed_S03" unique_id=800706371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -16196,12 +16214,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 7, -34)
 
 [node name="Chest_S04" parent="Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt" unique_id=1703750106 instance=ExtResource("59_bwt5x")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 12, -34)
-amber = 25
+amber = 10
 label_text = "Kho Báu Lưỡng Khí"
 
 [node name="Seed_S04" type="Area3D" parent="Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt" unique_id=1235489394]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.5, 12, -34)
 script = ExtResource("47_ku6g5")
+material_amount = 1
 
 [node name="Visual" type="Node3D" parent="Gameplay/SecretAreas/Secret04_HammerAndFanRuinsCrypt/Seed_S04" unique_id=532785583]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

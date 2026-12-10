@@ -196,11 +196,13 @@ func _is_dynamic_moving_ancestor(mi: MeshInstance3D) -> bool:
 	while cur != null:
 		var scr := cur.get_script() as Script
 		if (
-			cur is AqueductRotatableTrough
-			or cur is RootGate
+			cur is RootGate
 			or cur is AnimatableBody3D
 			or (scr != null and (
-				String(scr.resource_path).ends_with("lift_platform.gd")
+				# so tên file thay vì `is AqueductRotatableTrough`: script đó gọi autoload SaveManager trực tiếp →
+				# tham chiếu kiểu làm Foxy3D không biên dịch được trong autotest (--script)
+				String(scr.resource_path).ends_with("aqueduct_rotatable_trough.gd")
+				or String(scr.resource_path).ends_with("lift_platform.gd")
 				or String(scr.resource_path).ends_with("source_driven_bridge.gd")
 			))
 		):

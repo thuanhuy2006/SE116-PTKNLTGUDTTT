@@ -111,7 +111,7 @@ func _update(delta: float) -> void:
 			_queued_attack = true
 
 		# Chém lướt là kỹ năng mở khóa sau; chưa mở thì giữ lệnh chém tới khi hết lướt (ra đòn chém thường)
-		if _queued_attack and foxy.dash_attack_unlocked and fsm.states.has("attack_dash"):
+		if _queued_attack and foxy.dash_attack_unlocked and foxy.skill_ok("dash", foxy.current_weapon, false) and fsm.states.has("attack_dash"):
 			change_state(fsm.states.attack_dash)
 			return
 

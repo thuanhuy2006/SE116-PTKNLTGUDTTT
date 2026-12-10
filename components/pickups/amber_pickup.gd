@@ -14,7 +14,7 @@ signal collected(amount: int)
 static var total := 0
 
 @export var amount := 1
-@export_enum("amber", "sand_gem", "swamp_scale") var kind := "amber"
+@export_enum("amber", "sand_gem", "swamp_scale", "fire_stone") var kind := "amber"
 ## Rơi xong thì tự bay về Foxy khi Foxy ở trong `magnet_radius` (quái rơi đồ – chết trên mặt nước / chỗ khó với)
 @export var magnet := false
 @export var magnet_radius := 12.0
@@ -176,6 +176,18 @@ static func _build_visual(n: int, k_kind := "amber") -> Node3D:
 			var sc := Vis.node(v, "Gem", Vis.sphere(0.3 * k, 0.6 * k), m, Vector3.ZERO)
 			sc.scale = Vector3(1.0, 0.28, 1.25)
 			sc.rotation = Vector3(1.1, 0.0, 0.2)
+		"fire_stone":
+			# khối đá núi lửa sẫm có lõi lửa: lõi cam rực + 3 mảnh đá đen ôm quanh
+			var core := Vis.node(v, "Gem", Vis.sphere(0.22 * k, 0.44 * k), m, Vector3.ZERO)
+			core.scale = Vector3(1.0, 1.2, 1.0)
+			var rock := StandardMaterial3D.new()
+			rock.albedo_color = Color(0.16, 0.11, 0.1)
+			rock.roughness = 0.85
+			for i in 3:
+				var a := TAU * i / 3.0
+				var sh := Vis.node(v, "Shard%d" % i, Vis.cyl(0.0, 0.13 * k, 0.4 * k, 4), rock,
+					Vector3(cos(a), 0.0, sin(a)) * 0.17 * k)
+				sh.rotation = Vector3(sin(a) * 0.5, a, -cos(a) * 0.5)
 		_:
 			var gem := Vis.node(v, "Gem", Vis.sphere(0.28 * k, 0.5 * k), m, Vector3.ZERO)
 			gem.scale = Vector3(0.85, 1.15, 0.85)

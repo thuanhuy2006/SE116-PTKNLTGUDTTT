@@ -121,7 +121,7 @@ func _exit() -> void:
 
 func _compute_charge_tier(t: float) -> int:
 	if foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
-		if t >= hammer_tier3_time:
+		if t >= hammer_tier3_time and foxy.hammer_max_charge_tier >= 3:
 			return 3
 		elif t >= hammer_tier2_time:
 			return 2

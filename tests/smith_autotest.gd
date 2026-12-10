@@ -137,15 +137,14 @@ func _run() -> void:
 			if m["id"] == "skill_book":
 				has = true
 		check("inventory_has_book", has)
-	# ---- K mở bảng Cây kỹ năng (dừng game), K đóng
+	# ---- K mở tab Cây kỹ năng của túi đồ (dừng game), K đóng
 	await key(KEY_K)
 	await frames(10)
 	await shot("skill_panel")
-	var panel: Node = fx.get("_skill_panel")
-	check("skill_panel_open", is_instance_valid(panel) and paused)
+	check("skill_panel_open", inv != null and inv.visible and inv.get("tab") == "skills" and paused)
 	await key(KEY_K)
-	await frames(5)
-	check("skill_panel_closed", not is_instance_valid(fx.get("_skill_panel")) and not paused)
+	await frames(30)
+	check("skill_panel_closed", inv != null and not inv.visible and not paused)
 	# ---- Chơi mới → mất Bí kíp (nhận lại theo cốt truyện)
 	root.get_node("GameManager").call("reset_progress")
 	check("new_game_clears_book", sm.call("get_value", "progress", "skill_book", false) != true)
