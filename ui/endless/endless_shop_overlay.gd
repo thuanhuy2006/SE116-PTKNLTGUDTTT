@@ -427,8 +427,10 @@ func _on_weapon_slot(w: StringName, i: int) -> void:
 	var slots: Array = (run.get("weapon_items") as Dictionary).get(w, [])
 	if i < slots.size():
 		run.call("unequip_to_bench", w, i)
+		Sfx.play(&"weapon_switch", -3.5, 0.06, 0.95)
 	elif selected_bench >= 0:
 		run.call("equip_from_bench", selected_bench, w)
+		Sfx.play(&"weapon_switch", -3.5, 0.06, 1.08)
 		selected_bench = -1
 	_after_action()
 
@@ -440,9 +442,11 @@ func _on_echo_slot(i: int) -> void:
 		return
 	if selected_bench >= 0:
 		run.call("equip_echo_from_bench", selected_bench, i)
+		Sfx.play(&"weapon_switch", -3.5, 0.06, 1.08)
 		selected_bench = -1
 	else:
 		run.call("unequip_echo", i)
+		Sfx.play(&"weapon_switch", -3.5, 0.06, 0.95)
 	_after_action()
 
 
@@ -451,6 +455,7 @@ func _on_sell() -> void:
 	if run == null or selected_bench < 0:
 		return
 	run.call("sell_bench_item", selected_bench)
+	Sfx.play(&"pickup_material", -2.0, 0.05, 0.85)
 	selected_bench = -1
 	_after_action()
 

@@ -46,6 +46,10 @@ func _on_body_entered(body: Node3D) -> void:
 
 func trigger_burn(body: Node3D) -> void:
 	_cd = burn_cooldown
+	if damage_amount > 0:
+		Sfx.play_3d(&"water_splash", body.global_position, -1.5, 0.08, 0.72)
+	else:
+		Sfx.play_3d(&"water_splash", body.global_position, -2.5, 0.08, 1.0)
 	var health := body.get_node_or_null("Health")
 	if health != null and health.has_method("damage"):
 		health.call("damage", damage_amount, global_position)

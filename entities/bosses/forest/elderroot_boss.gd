@@ -348,9 +348,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if state == State.ROAR or state == State.SHIELD or state == State.DRAIN:
 		_spark(Color(0.6, 1.0, 1.0), 6)
 		_shake(0.05)
-		Sfx.play_3d(&"hit_armor", global_position, 0.0, 0.06)
 		return
-	Sfx.play_3d(&"hit_enemy", global_position, 2.0, 0.08)
 	_hit_times.append(_clock)
 	var mult := stun_mult if state == State.STUN else (exposed_mult if state == State.EXPOSED else 1.0)
 	if state == State.EXPOSED:
@@ -969,7 +967,7 @@ func _on_flower_cut(_f: Node3D) -> void:
 			alive += 1
 	_shake(0.1)
 	if alive == 0 and state in [State.SHIELD, State.ROAR]:
-		Sfx.play_3d(&"armor_break", global_position, 1.0, 0.04)
+		Sfx.play_3d(&"wood_break", global_position, 1.0, 0.04)
 		_break_shield()
 
 
@@ -1429,7 +1427,7 @@ func _start_exposed(time: float, stuck: bool) -> void:
 	# lõi ngực nhấp nháy sáng: "đánh vào đây"
 	_spark_at(_core_pos(), Color(0.85, 0.55, 1.0), 16)
 	_shake(0.12)
-	Sfx.play_3d(&"armor_break", _core_pos(), 1.0, 0.04, 0.8)
+	Sfx.play_3d(&"wood_break", _core_pos(), 1.0, 0.04, 0.8)
 	var dm := get_node_or_null("/root/DialogueManager")
 	if dm and exposed_line != "":
 		dm.call("start", exposed_line, false)
@@ -1936,7 +1934,7 @@ func _wind_burst() -> void:
 	_vignette(Color(0.75, 1.0, 0.9), 0.6, 0.05)
 	Sfx.play(&"fan_tornado", 3.0, 0.03, 0.9)
 	Sfx.play(&"fan_wind_wave", 2.0, 0.03, 0.8)
-	Sfx.play(&"armor_break", 0.0, 0.04, 0.7)
+	Sfx.play(&"wood_break", 0.0, 0.04, 0.7)
 	get_tree().create_timer(0.1).timeout.connect(func() -> void: _vignette_off(0.7))
 	if _player:
 		_player.set("cinematic_lock", false)

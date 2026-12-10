@@ -653,7 +653,7 @@ func _apply_wind_hit(hits: int) -> void:
 		can_be_attacked = false
 		collision_layer = 0
 		remove_from_group(&"tomb_healing_pillar")
-		Sfx.play_3d(&"armor_break", global_position, 1.0, 0.05, 0.88)
+		Sfx.play_3d(&"stone_break", global_position, 1.0, 0.05, 0.88)
 		if _hp_bar != null:
 			_hp_bar.visible = false
 		if _heal_stream_root != null:
@@ -677,7 +677,6 @@ func _apply_wind_hit(hits: int) -> void:
 		return
 
 	# Vỡ & thổi tan cát các mảng vừa mất từ dưới lên trên
-	Sfx.play_3d(&"hit_armor", global_position, 0.5, 0.08, 0.85)
 	for t_idx in range(prev_broken, new_broken):
 		var delay := float(t_idx - prev_broken) * 0.08
 		_detach_and_dissolve_tier(t_idx, delay, false)

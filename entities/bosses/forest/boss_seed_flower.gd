@@ -134,7 +134,6 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 		return
 	if closed:
 		_spark(Color(0.8, 0.9, 1.0), 6)
-		Sfx.play_3d(&"hit_armor", global_position, -0.5, 0.06, 1.15)
 		return
 	_hp -= 1
 	_flash = 0.12

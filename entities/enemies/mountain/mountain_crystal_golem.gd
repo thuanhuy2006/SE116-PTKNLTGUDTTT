@@ -54,7 +54,6 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 
 func _reflect_shard(hit_dir: Vector3) -> void:
 	flash(CRYSTAL, 0.08)
-	Sfx.play_3d(&"hit_armor", global_position, -2.0, 0.06, 1.5)
 	if _reflect_cd > 0.0:
 		return
 	_reflect_cd = 0.35

@@ -107,6 +107,7 @@ func _process(delta: float) -> void:
 			_gnaw(delta)
 			if _state_t >= gnaw_time:
 				is_on = true
+				Sfx.play_3d(&"lever_gate", global_position, -1.5, 0.05, 1.0)
 				SaveManager.mark_cleared(self)
 				get_tree().call_group("hud", "flash_message", gate_text, 3.0)
 				_say_text("Xong rồi!")
@@ -134,6 +135,7 @@ func _start_run() -> void:
 	_state_t = 0.0
 	visible = true
 	_area.monitorable = false
+	Sfx.play_3d(&"jump", global_position, -2.0, 0.08, 1.45)
 	_say_text("Chít chít!")
 	get_tree().call_group("hud", "flash_message", grab_text, 2.5)
 	started.emit()
@@ -205,6 +207,7 @@ func _take_bud() -> void:
 			gm.emission_energy_multiplier = 2.0
 			mi.set_surface_override_material(0, gm)
 	_amber_gem.visible = true
+	Sfx.play_3d(&"pickup_material", global_position, -1.5, 0.06, 1.25)
 	_say_text("Của tớ!")
 
 

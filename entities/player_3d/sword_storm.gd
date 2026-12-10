@@ -16,6 +16,7 @@ extends Node3D
 const SWORD_SCENE := preload("res://assets/models/weapon/sword/legendsword.tscn")
 const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_circle.gdshader")
 const FIREBALL_SHADER: Shader = preload("res://assets/shaders/explosion_fireball.gdshader")
+const SLASH_SFX_IDS: Array[StringName] = [&"sword_slash_1", &"sword_slash_2", &"sword_slash_3"]
 
 enum Phase {
 	EXPAND_AND_ORBIT,
@@ -62,6 +63,8 @@ var plunge_order_indices: Array[int] = []
 
 var _elapsed: float = 0.0
 var _orbit_angle: float = 0.0
+var _orbit_sfx_timer: float = 0.52
+var _orbit_sfx_idx: int = 1
 var _plunge_elapsed: float = 0.0
 var _all_impaled_time: float = -1.0
 var _explode_elapsed: float = 0.0
@@ -102,6 +105,10 @@ func _ready() -> void:
 	_extract_sword_mesh()
 	_build_ground_circle()
 	_build_swords()
+
+
+func _exit_tree() -> void:
+	Sfx.stop_loop(&"sword_storm_loop")
 
 
 func is_finished() -> bool:
@@ -263,6 +270,8 @@ func trigger_ascend_and_plunge() -> void:
 	impaled_count = 0
 	plunge_order_indices.clear()
 	_plunge_hit_enemies.clear()
+	# Tiếng "vụt" một nhịp vút lên trời kiểu phim tu tiên khi toàn bộ kiếm bay lên
+	Sfx.play_3d(&"sword_ascend_whoosh", global_position, 1.0, 0.03, 1.0)
 
 	if caster != null and is_instance_valid(caster):
 		if caster.has_method("project_to_ground"):
@@ -312,6 +321,13 @@ func _update_expand_and_orbit(delta: float) -> void:
 			global_position = caster.global_position
 
 	_orbit_angle += orbit_angular_speed * delta
+	# Khi giữ E lâu: phát từng nhịp lướt kiếm rời rạc (mỗi ~0.52s 1 tiếng, không xếp chồng)
+	_orbit_sfx_timer -= delta
+	if _orbit_sfx_timer <= 0.0:
+		_orbit_sfx_timer = 0.52
+		var slash_id: StringName = SLASH_SFX_IDS[_orbit_sfx_idx % SLASH_SFX_IDS.size()]
+		_orbit_sfx_idx += 1
+		Sfx.play_3d(slash_id, global_position, -2.5, 0.05, 0.96)
 	var expand_t := clampf(_elapsed / maxf(expand_duration, 0.01), 0.0, 1.0)
 	var expand_ease := 1.0 - pow(1.0 - expand_t, 3.0)
 	if _ground_circle_mesh != null:
@@ -437,6 +453,9 @@ func _on_single_sword_impaled(sword_idx: int) -> void:
 	# Hiệu ứng tia chớp và vòng xung kích tại điểm từng thanh kiếm cắm xuống đất
 	if sword_idx >= 0 and sword_idx < _landing_pos.size() and is_inside_tree():
 		var land_local := Vector3(_landing_pos[sword_idx].x, 0.05, _landing_pos[sword_idx].z)
+		if impaled_count == 1:
+			# Một tiếng lao xuống cắm đất gọn gàng (không xếp chồng)
+			Sfx.play_3d(&"sword_getsuga", global_position, -0.5, 0.04, 1.15)
 		var spark := Node3D.new()
 		spark.position = land_local
 		add_child(spark)
@@ -504,6 +523,7 @@ func _trigger_ring_explosion() -> void:
 	phase = Phase.EXPLODED
 	_explode_elapsed = 0.0
 	explosion_damage_dealt = true
+	Sfx.stop_loop(&"sword_storm_loop")
 	Sfx.play_3d(&"sword_storm_explode", global_position, 1.0, 0.04)
 	var explode_dmg := base_sword_damage * explosion_damage_multiplier
 	last_explosion_damage = explode_dmg

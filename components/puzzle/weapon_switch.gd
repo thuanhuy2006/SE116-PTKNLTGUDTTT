@@ -106,7 +106,6 @@ func _disable_permanently() -> void:
 
 
 func _wrong() -> void:
-	Sfx.play_3d(&"hit_armor", global_position, -1.5, 0.05, 0.85)
 	var t := create_tween()
 	t.tween_property(_vis, "position:x", 0.07, 0.04)
 	t.tween_property(_vis, "position:x", -0.07, 0.04)

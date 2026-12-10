@@ -25,7 +25,6 @@ func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 		return
 	var target := global_position + dir * step
 	if not _free(target):
-		Sfx.play_3d(&"hit_armor", global_position, -1.5, 0.06, 0.85)
 		var t0 := create_tween()
 		t0.tween_property(self, "position", position + dir * 0.15, 0.06)
 		t0.tween_property(self, "position", position, 0.08)

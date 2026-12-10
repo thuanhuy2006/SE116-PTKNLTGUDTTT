@@ -116,7 +116,6 @@ func _is_fan_attack(source: Variant) -> bool:
 
 
 func _wrong_weapon() -> void:
-	Sfx.play_3d(&"hit_armor", global_position, -1.5, 0.05, 0.85)
 	_shake()
 	if _hint_cd <= 0.0 and is_inside_tree():
 		_hint_cd = 2.0

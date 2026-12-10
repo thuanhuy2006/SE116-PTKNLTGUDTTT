@@ -190,7 +190,7 @@ func _break() -> void:
 		tl.chain().tween_callback(func() -> void: _visual.visible = false)
 		cleared.emit()
 		return
-	Sfx.play_3d(&"armor_break", global_position, 0.0, 0.06)
+	Sfx.play_3d(&"stone_break" if kind == Kind.BOULDER else &"armor_break", global_position, 0.0, 0.06)
 	var t := create_tween()
 	t.tween_property(_visual, "scale", Vector3(1.3, 0.05, 1.3), 0.3).set_trans(Tween.TRANS_BACK)
 	t.tween_callback(func() -> void: _visual.visible = false)

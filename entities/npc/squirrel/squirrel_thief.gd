@@ -300,7 +300,6 @@ func on_tail_hit(_from_pos: Vector3, _from_echo: bool) -> void:
 		return
 	hits += 1
 	hit_taken.emit(hits)
-	Sfx.play_3d(&"hit_enemy", global_position, -1.0, 0.08, 1.35)
 	_jumping = false
 	var scene_root := get_tree().current_scene if get_tree().current_scene else get_parent()
 	var drop := global_position
