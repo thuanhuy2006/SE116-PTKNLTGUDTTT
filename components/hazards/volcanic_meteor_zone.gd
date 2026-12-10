@@ -91,11 +91,13 @@ func force_spawn_meteor(target_pos: Vector3) -> Node3D:
 	tw.tween_property(rock, "position:y", 0.4, telegraph_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(ring, "scale", Vector3(1.08, 1.0, 1.08), telegraph_time)
 	tw.tween_callback(func(): _on_meteor_impact(meteor_root, target_pos, ring, rock))
+	Sfx.play_3d(&"fan_wind_wave", target_pos + Vector3.UP * 4.0, -4.0, 0.08, 0.65)
 	return meteor_root
 
 
 func _on_meteor_impact(meteor_root: Node3D, target_pos: Vector3, ring: MeshInstance3D, rock: MeshInstance3D) -> void:
 	last_impact_count += 1
+	Sfx.play_3d(&"hammer_knockup_slam", target_pos, 0.5, 0.08, 0.78)
 	for p_var in get_tree().get_nodes_in_group("player"):
 		var p := p_var as Node3D
 		if p == null or not is_instance_valid(p):

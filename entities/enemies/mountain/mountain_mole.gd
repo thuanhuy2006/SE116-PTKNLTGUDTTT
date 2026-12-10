@@ -47,17 +47,21 @@ func _build_fx() -> void:
 
 func _set_burrowed(on: bool, instant := false) -> void:
 	super(on, instant)
-	if on and not instant and anim and anim.has_animation(&"Dig"):
-		play_once(&"Dig", 0.6)
+	if on and not instant:
+		Sfx.play_3d(&"land", global_position, -1.5, 0.08, 0.85)
+		if anim and anim.has_animation(&"Dig"):
+			play_once(&"Dig", 0.6)
 
 
 func _emerge() -> void:
 	super()
+	Sfx.play_3d(&"hammer_shockwave", global_position, -2.5, 0.08, 1.25)
 	DirtHole.spawn(get_parent(), global_position, hole_life, hole_slow)
 
 
 func _force_out() -> void:
 	super()
+	Sfx.play_3d(&"armor_break", global_position, -1.0, 0.06, 1.15)
 	DirtHole.spawn(get_parent(), global_position, hole_life, hole_slow)
 
 

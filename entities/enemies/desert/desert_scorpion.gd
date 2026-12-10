@@ -245,6 +245,7 @@ func _emerge() -> void:
 	_burrowed = false
 	_hurt_area.collision_layer = 16
 	_emerging = 0.0
+	Sfx.play_3d(&"hammer_shockwave", global_position, -2.0, 0.08, 1.15)
 	_burst(Color(0.9, 0.75, 0.5), 10)
 	shake_camera(0.08)
 	if anim and anim.has_animation(&"Emerge"):

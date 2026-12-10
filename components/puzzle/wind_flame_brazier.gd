@@ -115,6 +115,7 @@ func ignite() -> void:
 		SaveManager.mark_cleared(self)
 	_relay_lockout = 0.25
 	_update_visual(false)
+	Sfx.play_3d(&"checkpoint", global_position, 0.0, 0.05, 1.15)
 	lit.emit(self)
 
 

@@ -33,6 +33,7 @@ static func ignite(body: Node, dmg: int, every: float, after: float, after_dmg: 
 	if b._in_fire <= 0.0 and b._after <= 0.0:
 		b._tick = 0.0   # vừa bước vào: trừ máu ngay nhịp đầu
 		b._first = true
+		Sfx.play(&"fan_wind_wave", -3.0, 0.08, 0.85)
 	b._in_fire = 0.12
 	b._after = maxf(b._after, after)
 

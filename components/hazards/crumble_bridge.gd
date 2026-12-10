@@ -29,6 +29,7 @@ func _physics_process(delta: float) -> void:
 	if _t < 0.0:
 		if _player_on():
 			_t = crumble_time
+			Sfx.play_3d(&"plank_creak_break", global_position, -1.5, 0.06, 1.05)
 		return
 	_t -= delta
 	_vis.position.x = sin(Time.get_ticks_msec() * 0.08) * 0.06
@@ -36,6 +37,7 @@ func _physics_process(delta: float) -> void:
 		_t = -1.0
 		_down = respawn_time
 		_shape.set_deferred("disabled", true)
+		Sfx.play_3d(&"plank_creak_break", global_position, 0.5, 0.06, 0.80)
 		var tw := create_tween()
 		tw.tween_property(_vis, "position:y", -3.0, 0.4)
 		tw.tween_callback(func(): _vis.visible = false)
