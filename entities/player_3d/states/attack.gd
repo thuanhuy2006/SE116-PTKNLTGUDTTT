@@ -624,7 +624,10 @@ func _update(delta: float) -> void:
 			if not _struck:
 				_struck = true
 				if foxy.current_weapon == Foxy3D.WEAPON_FAN:
-					Sfx.play(&"fan_swing", -1.5, 0.07)
+					# Nhát 1 gọn nhanh, nhát 2 trầm rộng hơn, nhát 3 nhẹ mở đà cho làn gió fan_wind_wave
+					var fan_vol := -1.0 if combo_index == 0 else (-0.5 if combo_index == 1 else -2.5)
+					var fan_pitch := 1.06 if combo_index == 0 else (0.94 if combo_index == 1 else 0.88)
+					Sfx.play(&"fan_swing", fan_vol, 0.05, fan_pitch)
 				else:
 					var slash_ids: Array[StringName] = [&"sword_slash_1", &"sword_slash_2", &"sword_slash_3"]
 					Sfx.play(slash_ids[mini(combo_index, slash_ids.size() - 1)], -1.0, 0.06)

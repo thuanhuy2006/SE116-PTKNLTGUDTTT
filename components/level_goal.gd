@@ -29,6 +29,7 @@ func _on_body_entered(body: Node3D) -> void:
 	if _done or not body.is_in_group("player"):
 		return
 	_done = true
+	Sfx.play(&"checkpoint", 0.0, 0.03, 1.08)
 	reached.emit()
 	if next_scene != "" and _in_current_scene():
 		get_tree().call_group("hud", "flash_message", "Tiến vào…", next_delay)

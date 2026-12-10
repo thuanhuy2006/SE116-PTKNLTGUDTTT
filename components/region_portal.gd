@@ -142,6 +142,7 @@ func on_arrived() -> void:
 func _on_body_entered(b: Node3D) -> void:
 	if not enabled or _cool > 0.0 or not b.is_in_group("player") or target_scene == "":
 		return
+	Sfx.play(&"day_night_switch", -0.5, 0.04, 1.10)
 	RegionTravel.go(self, target_scene, target_portal, one_way)
 
 

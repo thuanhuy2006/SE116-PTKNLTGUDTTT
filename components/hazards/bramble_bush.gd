@@ -45,6 +45,7 @@ func on_tail_hit(_from: Vector3, from_echo: bool) -> void:
 		return
 	_cut = regrow_time
 	_shape.set_deferred("disabled", true)
+	Sfx.play_3d(&"object_cut", global_position, -0.5, 0.08)
 	create_tween().tween_property(_vis, "scale", Vector3(1, 0.1, 1), 0.2)
 
 

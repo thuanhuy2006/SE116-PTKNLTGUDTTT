@@ -30,6 +30,7 @@ func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 		t0.tween_property(self, "position", position, 0.08)
 		return
 	_moving = true
+	Sfx.play_3d(&"lever_gate", global_position, -1.0, 0.06, 0.88)
 	var t := create_tween()
 	t.tween_property(self, "global_position", target, 0.35).set_trans(Tween.TRANS_QUAD)
 	t.parallel().tween_property(get_node("Visual"), "rotation", get_node("Visual").rotation + Vector3(dir.z, 0, -dir.x) * PI, 0.35)

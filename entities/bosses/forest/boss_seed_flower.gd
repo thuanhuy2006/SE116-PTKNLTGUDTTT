@@ -111,6 +111,7 @@ func shoot(close_after: bool) -> void:
 	sd.rotation.x = PI
 	add_child(sd)
 	sd.global_position = _mouth.global_position
+	Sfx.play_3d(&"enemy_spit", _mouth.global_position, -1.0, 0.08, 0.85)
 	var t2 := sd.create_tween()
 	t2.tween_property(sd, "global_position:y", sd.global_position.y + 16.0, 0.55).set_ease(Tween.EASE_IN)
 	t2.tween_callback(sd.queue_free)
@@ -138,6 +139,7 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	_flash = 0.12
 	_bud_mat.emission = Color(1, 1, 1)
 	_spark(Color(0.75, 0.6, 0.85), 8)
+	Sfx.play_3d(&"object_cut", global_position, -0.5, 0.08, 1.05)
 	var tw := create_tween()
 	tw.tween_property(_head, "scale", Vector3(1.25, 0.8, 1.25), 0.06)
 	tw.tween_property(_head, "scale", Vector3.ONE, 0.15)
@@ -150,6 +152,7 @@ func _wither() -> void:
 	remove_from_group("tail_hittable")
 	collision_layer = 0
 	_spark(Color(0.7, 0.55, 0.85), 26)
+	Sfx.play_3d(&"plank_creak_break", global_position, 0.5, 0.06, 1.05)
 	cut.emit(self)
 	var tw := create_tween()
 	tw.tween_property(_head, "position:y", height * 0.3, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
