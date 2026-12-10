@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_brazier/tex_brazier_metal.png" id="1_kn6td"]
+
+[resource]
+resource_name = "mat_brazier_metal"
+cull_mode = 2
+albedo_texture = ExtResource("1_kn6td")
+metallic = 0.65
+roughness = 0.45
+metadata/_gltf_primary_texture_coord = 0

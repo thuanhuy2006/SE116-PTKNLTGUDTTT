@@ -82,7 +82,7 @@
 [ext_resource type="Script" uid="uid://8kbslewc2qb4" path="res://components/puzzle/aqueduct_water_wheel.gd" id="81_fuw2l"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_root_gate.tscn" id="82_pqpsu"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_pressure_switch.tscn" id="83_13571"]
-[ext_resource type="Texture2D" uid="uid://bfqpk7cvt1are" path="res://assets/models/desert/aqueduct_pillar_straight/aqueduct_pillar_straight_tex_aqueduct_sandstone.png" id="84_8o2ik"]
+[ext_resource type="Texture2D" uid="uid://dlywnf12tj61o" path="res://assets/models/desert/aqueduct_pillar_straight/tex_aqueduct_sandstone.png" id="84_8o2ik"]
 [ext_resource type="Script" uid="uid://chcmd1rsjdhi4" path="res://components/puzzle/cave_roof_fader.gd" id="85_oqfre"]
 [ext_resource type="Script" uid="uid://btj34sf5waxk7" path="res://components/puzzle/guide_tour.gd" id="86_8fvx4"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_quarry_crane.tscn" id="87_ptmdn"]

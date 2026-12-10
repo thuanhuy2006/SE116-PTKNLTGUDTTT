@@ -1,8 +1,8 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://components/puzzle/lift_platform.gd" id="1_lg35b"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_lift_platform/desert_lift_platform_tex_lift_stone.png" id="2_firh2"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_lift_platform/desert_lift_platform_tex_lift_rune.png" id="3_gjq67"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_lift_platform/tex_lift_stone.png" id="2_firh2"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_lift_platform/tex_lift_rune.png" id="3_gjq67"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ij1ih"]
 resource_name = "mat_lift_stone"

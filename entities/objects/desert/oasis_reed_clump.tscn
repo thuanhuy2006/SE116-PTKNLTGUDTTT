@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_reed_clump/oasis_reed_clump_tex_reed_blade.png" id="1_pewxa"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_reed_clump/oasis_reed_clump_tex_cattail_head.png" id="2_x1c8e"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_reed_clump/tex_reed_blade.png" id="1_pewxa"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_reed_clump/tex_cattail_head.png" id="2_x1c8e"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_si3k7"]
 resource_name = "mat_mud_base"

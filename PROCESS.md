@@ -33,21 +33,29 @@ Nguyên tắc chung:
 | Giai đoạn | Tiến độ |
 |---|---|
 | 0 – Làm trước khi lập kế hoạch này | xong (3 việc) |
-| A – Mở được và chơi được trên điện thoại | 0 / 5 |
+| A – Mở được và chơi được trên điện thoại | 0 / 5 (A2 xong phần web máy tính) |
 | B – Mượt hơn (cả web máy tính) | 0 / 6 |
 | C – Việc lớn, làm sau | 0 / 3 |
 
-Việc kế tiếp: **A1 – Nén ảnh cho điện thoại** (cần chốt câu hỏi mở Q1 trước).
+**Thứ tự làm hiện tại (từ 2026-12-09, web máy tính trước):** A2 (cắt gói – có lợi cho cả 2 bản) → B1 → B2 → B4 → B3
+→ B6 → rồi mới tới phần chỉ dành cho điện thoại: A1 → A3 → A4 → A5 → B5. Giai đoạn C sau cùng.
+
+Việc kế tiếp: **B1 – Biên dịch shader sẵn trong màn chờ** (A2 phần web máy tính đã xong: gói 233,9 → 131,2 MB; phần
+điện thoại của A2 làm cùng A1).
 
 ## Quyết định đã chốt
 
-- 2026-12-09: ưu tiên số 1 là chơi được trên **web điện thoại**; máy tính / bản tải về xếp sau.
+- 2026-12-09: mục tiêu cuối là chơi được trên **web điện thoại**; bản tải về xếp sau.
+- 2026-12-09 (sau): **làm web máy tính trước**, phần chỉ dành cho điện thoại (A1, A3, A4, A5, B5) làm sau – xem "Thứ tự
+  làm hiện tại".
+- itch.io giới hạn bản HTML5: mỗi file sau giải nén ≤ 200 MB, tổng ≤ 500 MB (https://itch.io/docs/creators/html5) –
+  gói `.pck` phải nằm dưới 200 MB.
 - Mức đồ họa Thấp / Vừa / Cao đã có (`SettingsManager.graphics_quality`); mức Di động sẽ thêm ở A3.
 - Nhạc nền là OGG (đã đổi từ WAV).
 
 ## Câu hỏi mở (cần người dùng / nhóm quyết)
 
-- **Q1** (chặn A1): làm 2 bản web riêng (máy tính: ảnh nén S3TC · điện thoại: ETC2/ASTC – gói nhỏ) hay 1 bản chứa cả 2
+- **Q1** (chặn A1 – chưa cần vì đang làm web máy tính trước): làm 2 bản web riêng (máy tính: ảnh nén S3TC · điện thoại: ETC2/ASTC – gói nhỏ) hay 1 bản chứa cả 2
   kiểu nén (gói to gần gấp đôi phần ảnh)? Đề xuất: 2 bản. Nếu 2 bản: đưa lên itch.io thế nào (2 trang / 1 trang có 2 file /
   trang HTML tự chuyển theo thiết bị)?
 - **Q2** (A2): bản điện thoại có giữ 2 video cắt cảnh (`Cut_Scene_Fan.ogv` 8,1 MB, `Cuscene_Sword.ogv` 3,6 MB) không?
@@ -123,13 +131,15 @@ Hiện trạng liên quan điện thoại:
     "Web" cho máy tính; hoặc 1 preset bật cả hai.
   - Xong khi: file `.import` của ảnh VRAM có thêm bản `etc2`/`astc`; xuất được bản điện thoại; trên Android bộ nhớ
     texture xấp xỉ như máy tính (không gấp 4–8 lần).
-- [ ] **A2. Cắt gói điện thoại < 100 MB**
-  - Hạ `process/size_limit` ảnh không cần to (sửa trong file `.import` hoặc tab Import của editor): Rồng 4096 → 1024;
-    vũ khí 2048 → 512 (trên tay Foxy rất nhỏ trên màn hình); NPC 2048 → 1024 / 512; `Foxy_Image_2` 2048 → 1024 (nhân
-    vật chính – chụp ảnh so trước / sau). Chụp ảnh so sánh trong game trước khi chốt.
-  - Loại file không tham chiếu: chạy `tools/perf/export_size.py`, grep từng tên file (đường dẫn ghép chuỗi lúc chạy dò
-    không ra), thêm vào `exclude_filter` của preset; chơi thử bản xuất qua đủ 4 map + boss.
-  - Video cắt cảnh theo Q2.
+- [~] **A2. Cắt gói điện thoại < 100 MB** – phần web máy tính XONG (2026-12-10, xem Nhật ký); còn phần điện thoại.
+  - [x] Hạ `process/size_limit`: Rồng 4096 → 1024, vũ khí + Foxy 2048 → 512 (31 file `.import`; ảnh so trước / sau gần
+    như không khác). NPC Iris / Gnome / Destina không cần hạ – không dùng, đã loại khỏi gói.
+  - [x] Loại file không dùng: `exclude_filter` chung cho 2 preset (Web + Windows Desktop), kiểm bằng
+    `tools/perf/check_export.py` (bắt buộc chạy trước mỗi lần xuất).
+  - [x] Gộp ảnh trùng do `.glb` tự trích ra: vật liệu chung `assets/materials/glb_shared/` (`tools/dedupe_glb_textures.gd`),
+    scene / script trỏ về ảnh gốc, bản sao bị loại khỏi gói.
+  - [ ] Phần điện thoại (< 100 MB): video cắt cảnh theo Q2; có thể hạ ảnh đồ Sa mạc 512 → 256 (~28 MB, cần chụp ảnh so
+    sánh + hỏi nhóm vì đổi độ nét); gói điện thoại còn phụ thuộc A1 (nén ETC2/ASTC).
   - Xong khi: bản xuất điện thoại < 100 MB, chơi thử không thiếu tài nguyên.
 - [ ] **A3. Mức đồ họa "Di động"** (tự bật trên web điện thoại)
   - Trong `autoload/settings_manager.gd`: thêm mức (hoặc dựa trên Thấp) chọn mặc định khi
@@ -186,6 +196,15 @@ Hiện trạng liên quan điện thoại:
   `godot --path . --windowed --resolution 1280x720 --script res://tools/perf/render_probe.gd -- [lọc] [q=0|1|2]`
   (`godot` = file exe Godot 4.7.2 trên máy; cỡ cửa sổ thật in ở dòng đầu).
 - **Dung lượng gói + file không tham chiếu**: `python tools/perf/export_size.py .`
+- **Kiểm bộ lọc xuất (chạy trước MỖI lần xuất / sau khi thêm mẫu loại)**:
+  `GODOT=<exe Godot> python tools/perf/check_export.py [--preset Web] [--unused N] [--suggest] [--try "mẫu1, mẫu2"]`
+  – báo lỗi (thoát mã 1) nếu file được xuất tham chiếu tới file bị loại (đường dẫn, uid, `class_name`, phụ thuộc file
+  nhị phân / `.glb` đọc bằng `tools/perf/dump_deps.gd`); `--unused` liệt kê file được xuất mà không đi tới từ
+  project.godot; `--suggest` đề xuất mẫu loại. Đường dẫn ghép lúc chạy (`"%s.glb" % …`, `DirAccess`) được tính theo thư
+  mục + đuôi file script nhắc tới – thêm kiểu nạp động mới thì chạy thử gói xuất.
+- **Xuất gói không cần export template**: `godot --headless --path . --export-pack "Web" <ra.pck>` (~20 s); kích cỡ từng
+  phần: `python tools/perf/pck_list.py <ra.pck> --top 30 --depth 3`. Chạy thử màn từ gói:
+  `godot --headless --main-pack <ra.pck> --script <script nạp lần lượt các màn>` (script nằm ngoài gói).
 - **Lưu ý khi chạy test**: `tests/game_ui_autotest.gd` xóa `user://save.cfg` ở đầu và cuối → sao lưu save trước
   (`%APPDATA%/Godot/app_userdata/Foxy_Echo of the wild/save.cfg`).
 - **Test đang lỗi từ trước** (đừng tốn công tìm – không do đợt tối ưu này):
@@ -198,6 +217,21 @@ Hiện trạng liên quan điện thoại:
 - **2026-12-09** – Giai đoạn 0 xong (commit `b7d490d`, `969425b`, `5b41b4f`, đã push `perf/game-optimization`). Khảo sát
   web điện thoại, đo số gốc (bảng trên), lập kế hoạch A / B / C, tạo file này + `tools/perf/render_probe.gd` +
   `tools/perf/export_size.py`. Việc kế tiếp: A1 (chờ Q1).
+- **2026-12-10** – A2 phần web máy tính (nhánh `perf/game-optimization`, CHƯA commit). Gói `.pck` preset Web
+  **233,9 → 131,2 MB** (ảnh `.png` 98,9 → 34,6 MB), dưới giới hạn 200 MB / file của itch.io:
+  - hạ cỡ ảnh Rồng / Foxy / vũ khí (233,9 → 172,5 MB cùng với bước loại file);
+  - `exclude_filter` chung 2 preset: test, công cụ dựng, model / ảnh không dùng (`assets/models/mountain/*`, NPC Destina
+    / Gnome / Iris, model rương cũ, ~30 glb Sa mạc không dùng, `levels/test/*`, `forest_main*`, ảnh quiz `.jpg` gốc…);
+  - gộp ảnh trùng do glb trích ra: 59 glb → 91 vật liệu chung `assets/materials/glb_shared/`, 30 scene `.tscn` +
+    `aqueduct_mesh_kit.gd` trỏ về ảnh gốc, ~220 bản sao bị loại (172,5 → 131,2 MB cùng vòng loại cuối). Ảnh chụp 10 model
+    trước / sau giống từng pixel, riêng Quạt lệch sắc rất nhẹ (normal map nén khác) – mắt không thấy.
+  - **Lỗi có sẵn được sửa**: preset cũ loại cả `tools/` → trong bản xuất map Đầm lầy lỗi 781 script (class
+    `SwampPlankKit`, `SwampLayout`… nằm trong `tools/`). Nay loại theo mẫu cụ thể; nạp thử 11 màn từ gói mới: 0 lỗi.
+  - Công cụ mới: `tools/perf/check_export.py` (+ `tools/perf/dump_deps.gd`), `tools/dedupe_glb_textures.gd`,
+    `tools/perf/pck_list.py` – xem "Công cụ đo".
+  - Phần lớn còn lại trong gói: ảnh 34,6 · glb 24 · `.res` 19,4 · `.scn` 16 · video 15 · nhạc 13,5 MB. Ảnh đồ Sa mạc
+    (512 px) là khối ảnh lớn nhất còn lại – hạ 256 tiết kiệm ~28 MB nhưng đổi độ nét, chưa làm (chờ nhóm).
+  - Test: xuất gói + nạp lần lượt 11 màn từ gói (`--main-pack`), `check_export.py` OK cả 2 preset.
 
 ## Nguồn tham khảo
 

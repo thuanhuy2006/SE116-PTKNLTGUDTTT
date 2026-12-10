@@ -5,10 +5,10 @@ extends RefCounted
 ## Shared procedural stone & water mesh builders for modular @tool aqueduct pieces.
 ## Ensures consistent sandstone triplanar tiling and upward (+Y) CW water winding.
 
-const TEX_SANDSTONE := "res://assets/models/desert/aqueduct_pillar_straight/aqueduct_pillar_straight_tex_aqueduct_sandstone.png"
-const TEX_MOSS := "res://assets/models/desert/aqueduct_pillar_straight/aqueduct_pillar_straight_tex_aqueduct_moss_trim.png"
-const TEX_BRONZE := "res://assets/models/desert/aqueduct_rotatable_trough/aqueduct_rotatable_trough_tex_rot_bronze_gear.png"
-const TEX_TARGET := "res://assets/models/desert/aqueduct_rotatable_trough/aqueduct_rotatable_trough_tex_paddle_target.png"
+const TEX_SANDSTONE := "res://assets/models/desert/aqueduct_pillar_straight/tex_aqueduct_sandstone.png"
+const TEX_MOSS := "res://assets/models/desert/aqueduct_pillar_straight/tex_aqueduct_moss_trim.png"
+const TEX_BRONZE := "res://assets/models/desert/aqueduct_rotatable_trough/tex_rot_bronze_gear.png"
+const TEX_TARGET := "res://assets/models/desert/aqueduct_rotatable_trough/tex_paddle_target.png"
 const FLOW_WATER_MAT_PATH := "res://assets/materials/flow_water_material.tres"
 const FLOW_FALL_SCENE_PATH := "res://entities/objects/water/flow_waterfall.tscn"
 

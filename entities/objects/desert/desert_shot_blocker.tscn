@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_shot_blocker/desert_shot_blocker_tex_blocker_stone.png" id="1_7r4ju"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_shot_blocker/desert_shot_blocker_tex_blocker_bronze.png" id="2_yuhc5"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_shot_blocker/tex_blocker_stone.png" id="1_7r4ju"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_shot_blocker/tex_blocker_bronze.png" id="2_yuhc5"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7nf2v"]
 resource_name = "mat_blocker_stone"
