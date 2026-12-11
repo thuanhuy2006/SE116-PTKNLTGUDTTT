@@ -61,6 +61,28 @@ func tap(b: Control, index := 3) -> void:
 	await frames(2)
 
 
+## Giữ nút chém `ms` mili giây (giờ game) rồi thả, theo dõi Foxy tới khi đứng yên: có quét vũ khí / vào tụ lực / ra
+## đòn tụ lực không
+func _press_attack(p: Node, b: Control, ms: int) -> Dictionary:
+	var seen := {"slash": false, "hold": false, "knockup": false}
+	var t := 0.0
+	touch(4, center_of(b), true)
+	var down := true
+	while t < ms / 1000.0 + 1.2:
+		await physics_frame
+		t += 1.0 / Engine.physics_ticks_per_second
+		if down and t >= ms / 1000.0:
+			down = false
+			touch(4, center_of(b), false)
+		var st: Object = (p.get("fsm") as Object).get("current_state")
+		var n := str(st.get("name")).to_lower()
+		if n == "attack" and float(st.get("_elapsed")) > 0.0 and float(st.call("_t")) >= (st.get("_timing") as Vector4).z:
+			seen["slash"] = true
+		if n == "hold" or n == "knockup":
+			seen[n] = true
+	return seen
+
+
 func _run() -> void:
 	var sm := root.get_node_or_null("SaveManager")
 	if sm:
@@ -116,6 +138,19 @@ func _run() -> void:
 	var x0 := p.global_position.x
 	await frames(30)
 	check("foxy_runs_right", p.global_position.x - x0 > 1.0, "dx=%.2f" % (p.global_position.x - x0))
+	# kéo ngón tay ra rất xa: đế đứng yên, chỉ núm chạm mép; kéo ngược lại thì đổi hướng ngay
+	var stick := ctl.get("stick") as Control
+	var base0: Vector2 = stick.call("base_center")
+	drag(0, start + Vector2(420, 0))
+	await frames(2)
+	check("stick_base_fixed_while_dragging", (stick.call("base_center") as Vector2).distance_to(base0) < 0.5,
+		"%s -> %s" % [base0, stick.call("base_center")])
+	check("stick_full_right", Input.get_action_strength("right") > 0.99)
+	drag(0, start + Vector2(-60, 0))
+	await frames(2)
+	check("stick_turns_back", Input.get_action_strength("left") > 0.3, "%.2f" % Input.get_action_strength("left"))
+	drag(0, start + Vector2(90, 0))
+	await frames(2)
 
 	# ---- ngón thứ 2: nhảy trong lúc giữ joystick
 	var jump := ctl.call("button", &"jump") as Control
@@ -142,6 +177,31 @@ func _run() -> void:
 	await frames(2)
 	check("attack_released", p.get("touch_attack_held") == false and not Input.is_action_pressed("attack"))
 	await frames(60)
+
+	# ---- chạm nút chém cỡ ngón tay thật (0,1–0,3 s) luôn ra nhát chém, không rơi vào tụ lực; giữ lâu mới tụ lực
+	for w: StringName in [&"Sword", &"Fan", &"Hammer"]:
+		p.call("switch_weapon", w)
+		await frames(20)
+		for ms: int in [100, 200, 300]:
+			p.set("passive_stacks", 20)
+			var seen := await _press_attack(p, atk, ms)
+			check("tap_%dms_%s_slashes" % [ms, w], seen["slash"] and not seen["hold"], str(seen))
+			await frames(30)
+	p.call("switch_weapon", &"Sword")
+	await frames(20)
+	p.set("passive_stacks", 20)
+	var long := await _press_attack(p, atk, 1800)
+	check("long_press_charges", long["hold"] and long["knockup"], str(long))
+	await frames(90)
+
+	# ---- mất tín hiệu nhấc ngón (trình duyệt nuốt) → lần chạm sau cùng số ngón vẫn ăn
+	touch(2, center_of(atk), true)
+	await frames(2)
+	touch(2, center_of(jump), true)
+	await frames(2)
+	check("stale_touch_recovers", Input.is_action_pressed("jump") and not Input.is_action_pressed("attack"))
+	touch(2, center_of(jump), false)
+	await frames(90)
 
 	# ---- đổi vũ khí
 	await tap(ctl.call("button", &"weapon_hammer") as Control)

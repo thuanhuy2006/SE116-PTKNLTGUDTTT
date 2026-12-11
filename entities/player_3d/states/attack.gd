@@ -538,7 +538,9 @@ func _update(delta: float) -> void:
 
 	# Nếu đang giữ chuột trái (hoặc nút chém cảm ứng) từ đầu đòn 1 vượt ngưỡng ngắn → chuyển sang Hold (tụ lực) trước khi chém trúng (Súng dùng giữ E để tụ Kameha)
 	var hold_trigger := foxy.current_weapon != Foxy3D.WEAPON_GUN and (foxy.is_hold_attack_input() or (foxy.current_weapon == Foxy3D.WEAPON_HAMMER and foxy.is_attack_held()))
-	var can_hold := foxy.can_afford_hold_passive()
+	# Cảm ứng: một cú chạm ngón tay dài 0,1–0,3 s (> ngưỡng chuột) → chém trọn nhát 1 trước, còn giữ tới hết nhát mới tụ lực
+	# (`_pending_hold_time` cuối hàm). Rẽ sớm như chuột thì chạm bình thường cũng rơi vào Hold rồi về Idle, không chém được.
+	var can_hold := foxy.can_afford_hold_passive() and not foxy.touch_mode
 	if combo_index == 0 and _held_from_start and hold_trigger and can_hold and _elapsed >= mouse_hold_threshold:
 		if fsm.states.has("hold"):
 			var hold_st: FSMState = fsm.states.hold

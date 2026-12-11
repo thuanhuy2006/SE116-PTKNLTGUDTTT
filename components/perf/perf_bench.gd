@@ -418,6 +418,21 @@ func _run() -> void:
 		if not OS.has_feature("web"):
 			get_tree().quit()
 		return
+	if _param("play") != "" and _foxy != null:   # `play=1`: chơi tự do (thử nút cảm ứng), ghi trạng thái Foxy mỗi lần đổi
+		_foxy.set("cinematic_lock", false)
+		_foxy.set("passive_stacks", 20)
+		_walk = false
+		var last := ""
+		var moved := false
+		while is_instance_valid(_foxy):
+			var st := _fight_state()
+			var run := Input.get_action_strength("right") > 0.5
+			if st != last or run != moved:
+				last = st
+				moved = run
+				_out("%d:%s%s x=%.1f" % [Time.get_ticks_msec(), st, "+phải" if run else "", (_foxy as Node3D).global_position.x])
+			await get_tree().process_frame
+		return
 	if _param("dist") != "":   # `dist=<giây>`: phân bố thời gian khung + khung chậm vì đâu – đứng yên rồi chạy vòng
 		var sec := float(_param("dist")) if _param("dist").is_valid_float() else 12.0
 		_walk = false

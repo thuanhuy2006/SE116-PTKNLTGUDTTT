@@ -20,8 +20,9 @@ signal look_dragged(relative: Vector2)
 @export_range(0.0, 0.8) var stick_zone_top: float = 0.28
 ## Núm chạm mép khi ngón cái cách tâm đế = bán kính đế × hệ số này
 @export_range(0.4, 1.5) var stick_reach: float = 0.85
-## Ngón cái trượt xa hơn bán kính đế × hệ số này thì đế trượt theo
-@export_range(1.0, 3.0) var stick_follow: float = 1.6
+## Đặt ngón cái trong vòng bán kính đế × hệ số này thì đế giữ nguyên chỗ; đặt xa hơn thì đế hiện tại chỗ ngón cái.
+## Đã đặt rồi thì đế đứng yên tới khi nhấc ngón – kéo xa tới đâu cũng chỉ núm chạm mép.
+@export_range(0.0, 2.0) var stick_home_reach: float = 1.15
 ## Thử trên máy tính: chuột trái = ngón chạm số 0
 @export var mouse_as_touch: bool = false
 
@@ -123,8 +124,8 @@ func _to_local(p: Vector2) -> Vector2:
 
 
 func _press(index: int, pos: Vector2) -> bool:
-	if _touch.has(index):
-		return true
+	if _touch.has(index):   # trình duyệt nuốt mất tín hiệu nhấc ngón → nhả nút cũ, không thì ngón này chết luôn
+		_release(index)
 	var b := _button_at(pos)
 	if b != null:
 		_touch[index] = b
@@ -136,9 +137,9 @@ func _press(index: int, pos: Vector2) -> bool:
 		_stick_index = index
 		_touch[index] = stick
 		var r := stick.radius()
-		var m := r * 0.15
-		var c := Vector2(clampf(p.x, r + m, size.x - r - m), clampf(p.y, r + m, size.y - r - m))
-		stick.set_base_center(c)
+		if p.distance_to(stick.base_center()) > r * stick_home_reach:
+			var m := r * 0.15
+			stick.set_base_center(Vector2(clampf(p.x, r + m, size.x - r - m), clampf(p.y, r + m, size.y - r - m)))
 		stick.set_active(true)
 		_move_stick(p)
 		return true
@@ -166,13 +167,7 @@ func _button_at(pos: Vector2) -> TouchButton:
 func _move_stick(p: Vector2) -> void:
 	var r := stick.radius()
 	var c := stick.base_center()
-	var off := p - c
-	var follow := r * stick_follow
-	if off.length() > follow:
-		stick.set_base_center(c + off.normalized() * (off.length() - follow))
-		c = stick.base_center()
-		off = p - c
-	var v := (off / maxf(1.0, r * stick_reach)).limit_length(1.0)
+	var v := ((p - c) / maxf(1.0, r * stick_reach)).limit_length(1.0)
 	stick.set_knob(v)
 	stick_changed.emit(v)
 

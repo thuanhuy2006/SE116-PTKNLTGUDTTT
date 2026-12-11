@@ -566,7 +566,7 @@ Hiện trạng liên quan điện thoại:
     `ingame_options` 19, `loading_screen` – đều đạt; `foxy_3d` 343 / 4 FAIL (chạy trên commit `1d624e9` chưa sửa: y hệt 4 mục đó).
   - **Chưa đo trên điện thoại** (máy đang được dùng). Lượt cần chạy: `dist=15`, `fight=12`, `terrainlite=0` so với `1`, toàn màn hình.
 
-- **2026-12-11 (chiều) – lúc đánh trên điện thoại: hết đứng hình do shader, vào màn 150 → 40 s** (chưa commit)
+- **2026-12-11 (chiều) – lúc đánh trên điện thoại: hết đứng hình do shader, vào màn 150 → 40 s** (commit `5fe69ac`)
   - **Chờ GPU mỗi khung**: lúc đưa hình lên màn, mã emscripten hỏi `getParameter(SCISSOR_TEST)` – Chrome phải chờ GPU xong hết mới
     trả lời (~18 ms / khung lúc đánh). Đổi thành `isEnabled` (cùng giá trị, không chờ).
   - **Biên dịch shader khi cần**: Godot dựng 5 chương trình / shader dù chỉ dùng 1–2 (~0,8 s / shader trên máy thử; map Rừng 642
@@ -600,6 +600,14 @@ Hiện trạng liên quan điện thoại:
     40,5 / 36,4 → bản nhẹ hơn ~2–4 FPS. **Mốc 45 FPS chưa đạt** (đi lại ~39–42; lúc đánh chưa đo bỏ khóa).
   - Test: `foxy_3d` 343 / 4 FAIL (4 mục cũ), `weapon_react` 26, `enemy_solid` 33, `combat_vfx` 17, `enemy_lab` 42, `invaders` 105, `movesets` 79,
     `mountain_enemies` 69, `forest_boss` 45, `endless_combat_modifier` 112, `shader_warmup` 16; `check_export` đạt cả 2 preset web.
+
+- **2026-12-11 (cuối chiều) – sửa 2 lỗi cảm ứng người dùng báo khi chơi thử**
+  - Nút Chém "cứ tụ lực, không đánh được": chạm > 0,14 s (ngưỡng giữ chuột) là vào Hold, thả sớm thì về Idle, không ra nhát nào. Ở
+    `touch_mode` giờ chém trọn nhát 1, còn giữ mới tụ lực (`attack.gd`).
+  - Đế joystick trượt theo ngón tay: giờ đứng yên khi kéo (`stick_home_reach`, bỏ `stick_follow`).
+  - Tìm thêm khi viết test: trình duyệt nuốt tín hiệu nhấc ngón thì ngón đó chết luôn → lần chạm sau tự nhả nút cũ.
+  - Test `touch_controls` 63 (thêm chạm 100 / 200 / 300 ms × Kiếm, Quạt, Búa). Máy thật: 3 lần chạm 200 ms → 3 nhát chém; kéo xa → đế đứng
+    yên; giữ 1,8 s → nhát 1 rồi tụ lực + tung đòn. Công cụ: `?bench=0&play=1` = vào map chơi tự do, ghi trạng thái Foxy vào tiêu đề tab.
 
 ## Nguồn tham khảo
 
