@@ -24,7 +24,8 @@ const K_WATER := 4
 ## Cây: trồng tới TREE_VIEW_V2 ô quanh chỗ đi được; xác suất giữ cây theo khoảng cách (dày hơn map cũ)
 const TREE_VIEW_V2 := 10
 const TREE_KEEP_V2 := [1.0, 1.0, 0.7, 0.45, 0.25, 0.25, 0.25, 0.15, 0.15, 0.12, 0.12]
-const FAR_KEEP := 0.1
+## Cây ngoài tầm chơi (xa lối đi hơn TREE_VIEW_V2) – 12/2026: bỏ hẳn (ngoài tầm camera, chỉ tốn máy)
+const FAR_KEEP := 0.0
 ## Mặt nước thấp hơn mép bờ (m)
 const WATER_DROP := 0.6
 
@@ -45,6 +46,11 @@ var _land: PackedVector2Array
 
 
 func build(output := V2_OUTPUT) -> Error:
+	# Không dựng ở chế độ headless: RenderingServer giả không giữ dữ liệu MultiMesh → cỏ, hoa, dương xỉ, nấm… lưu
+	# vào forest_v2_decor.scn bị rỗng (mất hết decor). Chạy trong editor (File → Run) hoặc có driver đồ họa.
+	if DisplayServer.get_name() == "headless":
+		push_error("ForestV2Builder: không chạy được ở chế độ headless (decor MultiMesh sẽ bị rỗng)")
+		return ERR_UNAVAILABLE
 	_rng.seed = 2611
 	_parse_v2()
 	# Tường cây mê cung Rừng trăng (đổi ô 2 m thành ô cây trước khi trồng cây)
@@ -509,6 +515,25 @@ func _build_fine() -> void:
 			_:
 				_fy[k] = _y(_fl[k])
 	# Ô cây giữ độ cao cũ theo đỉnh mịn ở tâm ô (cây / vật đặt trên ô dùng đúng mặt đất)
+	# 12/2026: địa hình ngoài tầm camera (ô 2 m không thuộc vùng nhìn thấy, kể cả 1 ô lề) → hạ xuống dưới void_y để
+	# ForestTerrain không dựng tam giác (bỏ hẳn phần đất không ai nhìn thấy – nhẹ cho Web / Mobile)
+	var seen := _visible_cells()
+	var culled := 0
+	for j in _fd:
+		for i in _fw:
+			var c := _cell(_fx(i), _fz(j))
+			var vis := false
+			for dz in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					if seen.has(c + Vector2i(dx, dz)):
+						vis = true
+						break
+				if vis:
+					break
+			if not vis:
+				_fy[j * _fw + i] = ForestTerrain.VOID_Y - 4.0
+				culled += 1
+	print("Địa hình: bỏ %d / %d đỉnh ngoài tầm nhìn" % [culled, n])
 	_tdata = ForestTerrainData.new()
 	_tdata.origin = Vector2(-V_OX, -V_OZ)
 	_tdata.spacing = FS

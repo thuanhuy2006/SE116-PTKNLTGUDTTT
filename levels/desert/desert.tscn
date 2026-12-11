@@ -13,7 +13,6 @@
 [ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="12_ksngf"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_log_bridge.tscn" id="13_1a26n"]
 [ext_resource type="Script" uid="uid://bml6q1d7pe1qb" path="res://components/puzzle/source_driven_bridge.gd" id="14_0b48x"]
-[ext_resource type="Script" uid="uid://cst4ci3n1uiqx" path="res://components/puzzle/submerged_monolith_bridge.gd" id="15_lvswb"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_house_1f.tscn" id="16_l8xvc"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_house_2f.tscn" id="17_guc6i"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_bazaar_shop.tscn" id="18_velx6"]
@@ -126,12 +125,12 @@
 [ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="125_3xce2"]
 [ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="126_c2hho"]
 [ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="127_73bl5"]
-[ext_resource type="Script" uid="uid://dwmtjdddnvmmm" path="res://entities/enemies/desert/desert_sun_jelly.gd" id="inv_desert_sun_jelly"]
+[ext_resource type="Script" uid="uid://b5b0qh283oot3" path="res://entities/enemies/desert/desert_beacon_eye.gd" id="inv_desert_beacon_eye"]
+[ext_resource type="Script" uid="uid://bwaodvcpimt7o" path="res://entities/enemies/desert/desert_dune_maw.gd" id="inv_desert_dune_maw"]
 [ext_resource type="Script" uid="uid://bs7b6shnt4j5i" path="res://entities/enemies/desert/desert_glass_hopper.gd" id="inv_desert_glass_hopper"]
 [ext_resource type="Script" uid="uid://duwcu0243ucdc" path="res://entities/enemies/desert/desert_mirror_mite.gd" id="inv_desert_mirror_mite"]
-[ext_resource type="Script" uid="uid://bwaodvcpimt7o" path="res://entities/enemies/desert/desert_dune_maw.gd" id="inv_desert_dune_maw"]
+[ext_resource type="Script" uid="uid://dwmtjdddnvmmm" path="res://entities/enemies/desert/desert_sun_jelly.gd" id="inv_desert_sun_jelly"]
 [ext_resource type="Script" uid="uid://dfxtjwt77y64b" path="res://entities/enemies/desert/desert_twin_linker.gd" id="inv_desert_twin_linker"]
-[ext_resource type="Script" uid="uid://b5b0qh283oot3" path="res://entities/enemies/desert/desert_beacon_eye.gd" id="inv_desert_beacon_eye"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rmarg"]
 sky_top_color = Color(0.28, 0.58, 0.9, 1)
@@ -5762,19 +5761,19 @@ size = Vector3(0.35, 0.05, 0.18)
 [sub_resource type="SphereShape3D" id="SphereShape3D_r0nq6"]
 radius = 0.8
 
-[sub_resource type="Resource" id="Resource_m2ulc"]
+[sub_resource type="Resource" id="Resource_cq360"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot1_t0"
 script = ExtResource("79_68gkx")
 shape = 1
 
-[sub_resource type="Resource" id="Resource_y5vkp"]
+[sub_resource type="Resource" id="Resource_pc60j"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot2_t0"
 script = ExtResource("79_68gkx")
 shape = 1
 
-[sub_resource type="Resource" id="Resource_nafmb"]
+[sub_resource type="Resource" id="Resource_506bv"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot3_t0"
 script = ExtResource("79_68gkx")
@@ -5782,33 +5781,33 @@ height = 3.1
 shape = 1
 base_rot_steps = 3
 
-[sub_resource type="Resource" id="Resource_yp60e"]
+[sub_resource type="Resource" id="Resource_tcxqr"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot3_t1"
 script = ExtResource("79_68gkx")
 base_rot_steps = 1
 
-[sub_resource type="Resource" id="Resource_ycrm4"]
+[sub_resource type="Resource" id="Resource_3a0jc"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_c2w_t0"
 script = ExtResource("79_68gkx")
 height = 3.1
 base_rot_steps = 1
 
-[sub_resource type="Resource" id="Resource_cq360"]
+[sub_resource type="Resource" id="Resource_j3njd"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_c2w_t1"
 script = ExtResource("79_68gkx")
 shape = 1
 
-[sub_resource type="Resource" id="Resource_pc60j"]
+[sub_resource type="Resource" id="Resource_x8bc7"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_rot4_t0"
 script = ExtResource("79_68gkx")
 height = 3.1
 shape = 1
 
-[sub_resource type="Resource" id="Resource_506bv"]
+[sub_resource type="Resource" id="Resource_o65d6"]
 resource_local_to_scene = true
 resource_name = "AqTierV4_cave_t0"
 script = ExtResource("79_68gkx")
@@ -6197,24 +6196,28 @@ width = 17.4
 flow_speed = 1.2
 start_fade = 2.4
 end_fade = 2.6
+left_spans = PackedVector2Array()
 
 [node name="SongBac_T3" parent="Water" unique_id=970424542 instance=ExtResource("10_f05w3")]
 points = PackedVector3Array(-24, 6.72, -60, -23.614258, 6.72, -59.07422, -23.101563, 6.72, -57.84375, -22.49121, 6.72, -56.378906, -21.8125, 6.72, -54.75, -21.094727, 6.72, -53.027344, -20.367188, 6.72, -51.28125, -19.65918, 6.72, -49.58203, -19, 6.72, -48, -18.34082, 6.72, -46.41797, -17.632813, 6.72, -44.71875, -16.905273, 6.72, -42.972656, -16.1875, 6.72, -41.25, -15.508789, 6.72, -39.621094, -14.8984375, 6.72, -38.15625, -14.385742, 6.72, -36.92578, -14.015385, 6.72, -36.036922)
 width = 16.9
 flow_speed = 1.2
 start_fade = 2.4
+left_spans = PackedVector2Array()
 
 [node name="SongBac_AqueductFeed" parent="Water" unique_id=964727249 instance=ExtResource("10_f05w3")]
 points = PackedVector3Array(-32, 6.72, -61, -33.45556, 6.72, -60.7037, -35.52222, 6.72, -60.296295, -37.5, 6.72, -60, -39.3, 6.72, -59.925922, -41.011112, 6.72, -59.962963, -42.2, 6.72, -60)
 width = 4.4
 flow_speed = 1.2
 start_fade = 2.4
+left_spans = PackedVector2Array()
 
 [node name="SongBac_T2" parent="Water" unique_id=300574452 instance=ExtResource("10_f05w3")]
 points = PackedVector3Array(-14.201801, 4.72, -36.565044, -13.663923, 4.72, -35.058983, -13.224966, 4.72, -33.829903, -12.703704, 4.72, -32.37037, -12.120713, 4.72, -30.737997, -11.49657, 4.72, -28.990396, -10.851851, 4.72, -27.185184, -10.207132, 4.72, -25.379972, -9.582991, 4.72, -23.632374, -9, 4.72, -22, -8.449932, 4.72, -20.427984, -7.9080935, 4.72, -18.831276, -7.37037, 4.72, -17.222221, -6.8326473, 4.72, -15.613169, -6.2908096, 4.72, -14.016459, -5.740741, 4.72, -12.444444, -5.1783266, 4.72, -10.909464, -4.599451, 4.72, -9.423868, -4, 4.72, -8, -3.2841797, 4.72, -6.4643555, -2.5234375, 4.72, -4.9804688, -1.7353516, 4.72, -3.5454102, -0.9375, 4.72, -2.15625, -0.14746094, 4.72, -0.8100586, 0.6171875, 4.72, 0.49609375, 1.3388672, 4.72, 1.7651367, 2, 4.72, 3, 2.8287039, 4.72, 4.6597223, 3.6296296, 4.72, 6.3333335, 4.375, 4.72, 7.9375, 5.0370374, 4.72, 9.388888, 5.5879626, 4.72, 10.604166, 5.9832854, 4.72, 11.463659)
 width = 16.9
 flow_speed = 1.2
 start_foam = 1.8
+left_spans = PackedVector2Array()
 
 [node name="SongBac_T1" parent="Water" unique_id=115088295 instance=ExtResource("10_f05w3")]
 points = PackedVector3Array(5.7330246, 2.72, 10.962669, 6.585185, 2.72, 12.677778, 7.414815, 2.72, 14.377778, 8.2, 2.72, 16.2, 8.66875, 2.72, 17.56797, 9.1, 2.72, 19.018751, 9.53125, 2.72, 20.510157, 10, 2.72, 22, 10.519531, 2.72, 23.497658, 11.068749, 2.72, 25.01875, 11.6335945, 2.72, 26.53047, 12.2, 2.72, 28, 13.044445, 2.72, 30.074074, 13.9, 2.72, 32.092594, 14.5, 2.72, 33.5)
@@ -6222,23 +6225,27 @@ width = 16.9
 flow_speed = 1.2
 start_foam = 1.8
 end_fade = 2.6
+left_spans = PackedVector2Array()
 
 [node name="AoLang" parent="Water" unique_id=698244026 instance=ExtResource("10_f05w3")]
 points = PackedVector3Array(-94.68887, 2.705, 30.642843, -94.68887, 2.705, 38.17271, -94.68887, 2.705, 45.702576)
 width = 17.56238708496094
 flow_speed = 0.15
+left_spans = PackedVector2Array()
 is_lake = true
 
 [node name="HoOcDao" parent="Water" unique_id=1798288391 instance=ExtResource("10_f05w3")]
 points = PackedVector3Array(26.146921, 2.705, 29.000751, 26.146921, 2.705, 47.153297, 26.146921, 2.705, 65.30585)
 width = 43.955432987213136
 flow_speed = 0.15
+left_spans = PackedVector2Array()
 is_lake = true
 
 [node name="HoNui" parent="Water" unique_id=107332834 instance=ExtResource("10_f05w3")]
 points = PackedVector3Array(-26.345161, 6.705, -70.250916, -26.345161, 6.705, -62.56299, -26.345161, 6.705, -54.875065)
 width = 19.661235427856447
 flow_speed = 0.15
+left_spans = PackedVector2Array()
 is_lake = true
 
 [node name="Fall_SongBac_1" parent="Water" unique_id=1500046344 instance=ExtResource("11_r0eyn")]
@@ -7897,15 +7904,6 @@ unlock_sources = Array[NodePath]([NodePath("../../Gameplay/MainPuzzles/Cluster4_
 stay_raised = true
 raise_message = "Công tắc trong hang đã kéo xích – Cầu Sông Bắc đã nổi lên! Theo hàng đuốc ra cầu."
 
-[node name="Bridge_SongBac_Crossroads" type="Node3D" parent="Bridges" unique_id=1247300247]
-transform = Transform3D(-0.48685822, 0, 0.873481, 0, 1, 0, -0.873481, 0, -0.48685822, 5.2, 4.832163, -5.4)
-script = ExtResource("15_lvswb")
-source = NodePath("../../Gameplay/Wayfinding/NorthRiverShortcutSwitch")
-sand_blocker = NodePath("../../Gameplay/Wayfinding/NorthRiverShortcutSandPile")
-length = 13.967104
-conduit_start_local = Vector3(0.79329276, 0, 2.2739153)
-use_camera_focus = true
-
 [node name="Buildings" type="Node3D" parent="." unique_id=1777616807]
 
 [node name="desert_house_1f" parent="Buildings" unique_id=591475867 instance=ExtResource("16_l8xvc")]
@@ -7963,7 +7961,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.5, 3, 61)
 transform = Transform3D(-0.3803565, 0, -0.815677, 0, 0.9, 0, 0.815677, 0, -0.3803565, 15.2, 5, -14.5)
 
 [node name="@StaticBody3D@13" parent="Buildings" unique_id=830873126 instance=ExtResource("18_velx6")]
-transform = Transform3D(0.37190405, 0, 0.79755086, 0, 0.88, 0, -0.79755086, 0, 0.37190405, 4.5, 5, -11.8)
+transform = Transform3D(0.044111133, 0, 0.87889385, 0, 0.8800001, 0, -0.87889385, 0, 0.044111133, 4.843546, 5, -15.769498)
 
 [node name="@StaticBody3D@14" parent="Buildings" unique_id=775722622 instance=ExtResource("22_eyrbl")]
 transform = Transform3D(-0.76604444, 0, -0.64278764, 0, 1, 0, 0.64278764, 0, -0.76604444, 15.5, 5, -21.5)
@@ -13575,6 +13573,7 @@ attack_range = 2.0
 windup_time = 0.45
 patrol_radius = 2.5
 knockback_strength = 6.5
+role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
@@ -13588,6 +13587,7 @@ attack_range = 2.0
 windup_time = 0.45
 patrol_radius = 2.5
 knockback_strength = 6.5
+role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
@@ -13601,12 +13601,28 @@ attack_range = 2.0
 windup_time = 0.45
 patrol_radius = 2.5
 knockback_strength = 6.5
+role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
 [node name="SunJelly3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=1931885905]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.05, 1)
 script = ExtResource("inv_desert_sun_jelly")
+display_name = "Sứa Khiên"
+max_hp = 30.0
+damage = 10
+move_speed = 2.4
+turn_speed = 6.0
+detect_radius = 11.0
+leash_radius = 14.0
+attack_range = 9.0
+windup_time = 1.0
+recover_time = 1.4
+patrol_radius = 2.5
+knockback_strength = 6.5
+role = 5
+support_back = 3.5
+model_path = "res://assets/models/enemies/desert/sun_jelly/sun_jelly.glb"
 
 [node name="DesertVulture_4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena01_SouthValleyPatrol" unique_id=149037873]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.6, 1.6, -1.6)
@@ -13815,12 +13831,36 @@ model_scale = 1.2
 [node name="TwinLinker2" type="CharacterBody3D" parent="Gameplay/Arenas/BasinFireRitual/Wave2" unique_id=18113620]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.05, -2.8)
 script = ExtResource("inv_desert_twin_linker")
+display_name = "Bọ Song Sinh"
+max_hp = 30.0
+damage = 10
+move_speed = 4.2
+detect_radius = 10.0
+leash_radius = 16.0
+attack_range = 6.0
+windup_time = 0.8
+recover_time = 1.0
+patrol_radius = 2.0
+interruptible = false
 start_active = false
+model_path = "res://assets/models/enemies/desert/twin_linker/twin_linker.glb"
 
 [node name="TwinLinker3" type="CharacterBody3D" parent="Gameplay/Arenas/BasinFireRitual/Wave2" unique_id=335193451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.05, -2.8)
 script = ExtResource("inv_desert_twin_linker")
+display_name = "Bọ Song Sinh"
+max_hp = 30.0
+damage = 10
+move_speed = 4.2
+detect_radius = 10.0
+leash_radius = 16.0
+attack_range = 6.0
+windup_time = 0.8
+recover_time = 1.0
+patrol_radius = 2.0
+interruptible = false
 start_active = false
+model_path = "res://assets/models/enemies/desert/twin_linker/twin_linker.glb"
 
 [node name="DesertAshAdder_4" type="CharacterBody3D" parent="Gameplay/Arenas/BasinFireRitual/Wave2" unique_id=1963963685]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.8, 0.05, 2.5)
@@ -13860,6 +13900,7 @@ patrol_radius = 1.5
 interruptible = false
 knockback_immune = true
 start_active = false
+role = 4
 model_path = "res://assets/models/enemies/desert/sandstone_golem/sandstone_golem.glb"
 model_scale = 1.1
 heal_drop_chance = 0.5
@@ -14042,17 +14083,55 @@ model_scale = 1.15
 [node name="TwinLinker2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=896233808]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.8, 0.05, 2)
 script = ExtResource("inv_desert_twin_linker")
+display_name = "Bọ Song Sinh"
+max_hp = 30.0
+damage = 10
+move_speed = 4.2
+detect_radius = 10.0
+leash_radius = 16.0
+attack_range = 6.0
+windup_time = 0.8
+recover_time = 1.0
+patrol_radius = 2.0
+interruptible = false
 start_active = false
+model_path = "res://assets/models/enemies/desert/twin_linker/twin_linker.glb"
 
 [node name="TwinLinker3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=459102]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.8, 0.05, 2)
 script = ExtResource("inv_desert_twin_linker")
+display_name = "Bọ Song Sinh"
+max_hp = 30.0
+damage = 10
+move_speed = 4.2
+detect_radius = 10.0
+leash_radius = 16.0
+attack_range = 6.0
+windup_time = 0.8
+recover_time = 1.0
+patrol_radius = 2.0
+interruptible = false
 start_active = false
+model_path = "res://assets/models/enemies/desert/twin_linker/twin_linker.glb"
 
 [node name="GlassHopper4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave1" unique_id=253189893]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 3)
 script = ExtResource("inv_desert_glass_hopper")
+display_name = "Bọ Nhảy Thủy Tinh"
+size_class = 1
+max_hp = 40.0
+damage = 10
+move_speed = 3.2
+detect_radius = 9.0
+leash_radius = 14.0
+attack_range = 6.0
+windup_time = 0.8
+recover_time = 1.2
+patrol_radius = 2.5
+knockback_strength = 4.5
 start_active = false
+role = 4
+model_path = "res://assets/models/enemies/desert/glass_hopper/glass_hopper.glb"
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp" unique_id=554515609]
 
@@ -14074,6 +14153,7 @@ patrol_radius = 1.5
 interruptible = false
 knockback_immune = true
 start_active = false
+role = 4
 model_path = "res://assets/models/enemies/desert/sandstone_golem/sandstone_golem.glb"
 model_scale = 1.1
 heal_drop_chance = 0.5
@@ -14099,7 +14179,21 @@ model_scale = 1.1
 [node name="BeaconEye2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2" unique_id=626910213]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.8, 0.05, 2.2)
 script = ExtResource("inv_desert_beacon_eye")
+display_name = "Mắt Hải Đăng"
+size_class = 1
+max_hp = 60.0
+damage = 15
+move_speed = 1.8
+turn_speed = 4.0
+detect_radius = 12.0
+leash_radius = 18.0
+attack_range = 10.0
+windup_time = 1.0
+recover_time = 1.4
+patrol_radius = 1.5
+knockback_immune = true
 start_active = false
+model_path = "res://assets/models/enemies/desert/beacon_eye/beacon_eye.glb"
 
 [node name="DesertVulture_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena03_OasisBanditCamp/Wave2" unique_id=2005997535]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 1.5)
@@ -14242,7 +14336,21 @@ model_offset = Vector3(0, -0.55, 0)
 [node name="MirrorMite4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard/Wave1" unique_id=2106983254]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 script = ExtResource("inv_desert_mirror_mite")
+display_name = "Bọ Khiên Gương"
+size_class = 1
+max_hp = 60.0
+damage = 10
+move_speed = 3.0
+turn_speed = 9.0
+detect_radius = 9.0
+leash_radius = 14.0
+attack_range = 4.0
+windup_time = 0.75
+recover_time = 1.2
+patrol_radius = 2.5
+knockback_strength = 3.0
 start_active = false
+model_path = "res://assets/models/enemies/desert/mirror_mite/mirror_mite.glb"
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena04_TempleCourtyard" unique_id=77725499]
 
@@ -14264,6 +14372,8 @@ patrol_radius = 2.5
 interruptible = false
 knockback_immune = true
 start_active = false
+role = 3
+ranged_keep = 7.0
 model_path = "res://assets/models/enemies/desert/sandstorm_wraith/sandstorm_wraith.glb"
 model_scale = 1.35
 heal_drop_chance = 1.0
@@ -14283,6 +14393,7 @@ recover_time = 0.4
 patrol_radius = 2.0
 knockback_strength = 5.0
 start_active = false
+role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
@@ -14301,6 +14412,7 @@ recover_time = 0.4
 patrol_radius = 2.0
 knockback_strength = 5.0
 start_active = false
+role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
@@ -14364,6 +14476,7 @@ patrol_radius = 1.5
 interruptible = false
 knockback_immune = true
 start_active = false
+role = 4
 model_path = "res://assets/models/enemies/desert/sandstone_golem/sandstone_golem.glb"
 model_scale = 1.1
 heal_drop_chance = 0.5
@@ -14431,7 +14544,21 @@ model_scale = 1.15
 [node name="DuneMaw4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave1" unique_id=1098846571]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.8, 0.05, 2.5)
 script = ExtResource("inv_desert_dune_maw")
+display_name = "Miệng Cồn Cát"
+size_class = 1
+max_hp = 70.0
+damage = 15
+move_speed = 1.5
+turn_speed = 5.0
+detect_radius = 10.0
+leash_radius = 14.0
+attack_range = 9.0
+windup_time = 0.8
+recover_time = 1.3
+patrol_radius = 1.5
+knockback_immune = true
 start_active = false
+model_path = "res://assets/models/enemies/desert/dune_maw/dune_maw.glb"
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau" unique_id=820113284]
 
@@ -14453,6 +14580,8 @@ patrol_radius = 2.5
 interruptible = false
 knockback_immune = true
 start_active = false
+role = 3
+ranged_keep = 7.0
 model_path = "res://assets/models/enemies/desert/sandstorm_wraith/sandstorm_wraith.glb"
 model_scale = 1.35
 heal_drop_chance = 1.0
@@ -14496,7 +14625,22 @@ model_scale = 1.1
 [node name="SunJelly3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena05_RuinsPlateau/Wave2" unique_id=2052284565]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.5, 0.05, -2.5)
 script = ExtResource("inv_desert_sun_jelly")
+display_name = "Sứa Khiên"
+max_hp = 30.0
+damage = 10
+move_speed = 2.4
+turn_speed = 6.0
+detect_radius = 11.0
+leash_radius = 14.0
+attack_range = 9.0
+windup_time = 1.0
+recover_time = 1.4
+patrol_radius = 2.5
+knockback_strength = 6.5
 start_active = false
+role = 5
+support_back = 3.5
+model_path = "res://assets/models/enemies/desert/sun_jelly/sun_jelly.glb"
 
 [node name="RuinsArenaVault_Vault" type="Node3D" parent="Gameplay/Arenas" unique_id=675055307]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 7, -7.5)
@@ -14565,6 +14709,7 @@ recover_time = 0.4
 patrol_radius = 2.0
 knockback_strength = 5.0
 start_active = false
+role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
@@ -14583,13 +14728,28 @@ recover_time = 0.4
 patrol_radius = 2.0
 knockback_strength = 5.0
 start_active = false
+role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
 [node name="GlassHopper2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1" unique_id=103032768]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.2, 0.05, 2)
 script = ExtResource("inv_desert_glass_hopper")
+display_name = "Bọ Nhảy Thủy Tinh"
+size_class = 1
+max_hp = 40.0
+damage = 10
+move_speed = 3.2
+detect_radius = 9.0
+leash_radius = 14.0
+attack_range = 6.0
+windup_time = 0.8
+recover_time = 1.2
+patrol_radius = 2.5
+knockback_strength = 4.5
 start_active = false
+role = 4
+model_path = "res://assets/models/enemies/desert/glass_hopper/glass_hopper.glb"
 
 [node name="DesertScarab_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave1" unique_id=857705007]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.2, 0.05, 2)
@@ -14602,6 +14762,7 @@ windup_time = 0.45
 patrol_radius = 2.5
 knockback_strength = 6.5
 start_active = false
+role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
@@ -14610,7 +14771,21 @@ model_scale = 0.9
 [node name="MirrorMite0" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2" unique_id=1517675912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -1.5)
 script = ExtResource("inv_desert_mirror_mite")
+display_name = "Bọ Khiên Gương"
+size_class = 1
+max_hp = 60.0
+damage = 10
+move_speed = 3.0
+turn_speed = 9.0
+detect_radius = 9.0
+leash_radius = 14.0
+attack_range = 4.0
+windup_time = 0.75
+recover_time = 1.2
+patrol_radius = 2.5
+knockback_strength = 3.0
 start_active = false
+model_path = "res://assets/models/enemies/desert/mirror_mite/mirror_mite.glb"
 
 [node name="DesertSandLizard_1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena08_BoSongNam/Wave2" unique_id=1980854280]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.2, 0.05, 2.2)
@@ -14733,7 +14908,22 @@ model_offset = Vector3(0, -0.55, 0)
 [node name="SunJelly1" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1" unique_id=1934188290]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.5, 0.05, 1)
 script = ExtResource("inv_desert_sun_jelly")
+display_name = "Sứa Khiên"
+max_hp = 30.0
+damage = 10
+move_speed = 2.4
+turn_speed = 6.0
+detect_radius = 11.0
+leash_radius = 14.0
+attack_range = 9.0
+windup_time = 1.0
+recover_time = 1.4
+patrol_radius = 2.5
+knockback_strength = 6.5
 start_active = false
+role = 5
+support_back = 3.5
+model_path = "res://assets/models/enemies/desert/sun_jelly/sun_jelly.glb"
 
 [node name="DesertSandViper_2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave1" unique_id=860709006]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.2, 0.05, 3.2)
@@ -14750,6 +14940,7 @@ recover_time = 0.4
 patrol_radius = 2.0
 knockback_strength = 5.0
 start_active = false
+role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
@@ -14768,6 +14959,7 @@ recover_time = 0.4
 patrol_radius = 2.0
 knockback_strength = 5.0
 start_active = false
+role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
@@ -14812,7 +15004,21 @@ model_scale = 1.1
 [node name="DuneMaw2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2" unique_id=749492703]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 2.5)
 script = ExtResource("inv_desert_dune_maw")
+display_name = "Miệng Cồn Cát"
+size_class = 1
+max_hp = 70.0
+damage = 15
+move_speed = 1.5
+turn_speed = 5.0
+detect_radius = 10.0
+leash_radius = 14.0
+attack_range = 9.0
+windup_time = 0.8
+recover_time = 1.3
+patrol_radius = 1.5
+knockback_immune = true
 start_active = false
+model_path = "res://assets/models/enemies/desert/dune_maw/dune_maw.glb"
 
 [node name="DesertSandLizard_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena09_HoOcDaoMeadow/Wave2" unique_id=386570378]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.05, 4)
@@ -14893,6 +15099,7 @@ patrol_radius = 1.5
 interruptible = false
 knockback_immune = true
 start_active = false
+role = 4
 model_path = "res://assets/models/enemies/desert/sandstone_golem/sandstone_golem.glb"
 model_scale = 1.1
 heal_drop_chance = 0.5
@@ -14920,7 +15127,21 @@ model_scale = 1.2
 [node name="BeaconEye2" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=361940983]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3.5, 0.05, 2.8)
 script = ExtResource("inv_desert_beacon_eye")
+display_name = "Mắt Hải Đăng"
+size_class = 1
+max_hp = 60.0
+damage = 15
+move_speed = 1.8
+turn_speed = 4.0
+detect_radius = 12.0
+leash_radius = 18.0
+attack_range = 10.0
+windup_time = 1.0
+recover_time = 1.4
+patrol_radius = 1.5
+knockback_immune = true
 start_active = false
+model_path = "res://assets/models/enemies/desert/beacon_eye/beacon_eye.glb"
 
 [node name="DesertScarab_3" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=797610323]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.05, -2)
@@ -14933,13 +15154,28 @@ windup_time = 0.45
 patrol_radius = 2.5
 knockback_strength = 6.5
 start_active = false
+role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
 [node name="GlassHopper4" type="CharacterBody3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot/Wave1" unique_id=1323687701]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.05, -2)
 script = ExtResource("inv_desert_glass_hopper")
+display_name = "Bọ Nhảy Thủy Tinh"
+size_class = 1
+max_hp = 40.0
+damage = 10
+move_speed = 3.2
+detect_radius = 9.0
+leash_radius = 14.0
+attack_range = 6.0
+windup_time = 0.8
+recover_time = 1.2
+patrol_radius = 2.5
+knockback_strength = 4.5
 start_active = false
+role = 4
+model_path = "res://assets/models/enemies/desert/glass_hopper/glass_hopper.glb"
 
 [node name="Wave2" type="Node3D" parent="Gameplay/Arenas/Arena14_QuangTruongCapTruot" unique_id=1299213198]
 
@@ -14980,6 +15216,7 @@ recover_time = 0.4
 patrol_radius = 2.0
 knockback_strength = 5.0
 start_active = false
+role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
@@ -14998,6 +15235,7 @@ recover_time = 0.4
 patrol_radius = 2.0
 knockback_strength = 5.0
 start_active = false
+role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
@@ -15441,7 +15679,7 @@ open_arch_underneath = true
 
 [node name="AqueductRotTrough_1" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=80785569 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.8, 1, -60)
-tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_m2ulc")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_cq360")])
 target_face = 1
 
 [node name="AqueductPillar_DeadN" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=1563841931 instance=ExtResource("77_awdly")]
@@ -15457,7 +15695,7 @@ open_arch_underneath = true
 
 [node name="AqueductRotTrough_2" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=968752490 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.8, 1, -51.8)
-tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_y5vkp")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_pc60j")])
 current_face = 2
 target_face = 3
 
@@ -15475,7 +15713,7 @@ open_arch_underneath = true
 [node name="AqueductRotTrough_3" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=828083559 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 1, -51.8)
 tier_count = 2
-tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_nafmb"), SubResource("Resource_yp60e")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_506bv"), SubResource("Resource_tcxqr")])
 
 [node name="AqueductPillar_2TierBridge" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=1803422021 instance=ExtResource("77_awdly")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -69.1, 1, -51.8)
@@ -15486,7 +15724,7 @@ lower_tier_enabled = true
 [node name="Corner_2TierW" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=590454029 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -73.4, 1, -51.8)
 tier_count = 2
-tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_ycrm4"), SubResource("Resource_cq360")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_3a0jc"), SubResource("Resource_j3njd")])
 is_fixed = true
 
 [node name="AqueductPillar_HighDrop" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=2120811506 instance=ExtResource("77_awdly")]
@@ -15507,7 +15745,7 @@ open_arch_underneath = true
 
 [node name="AqueductRotTrough_4" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=556547757 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 1, -59.5)
-tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_pc60j")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_x8bc7")])
 current_face = 1
 target_face = 2
 
@@ -15558,7 +15796,7 @@ drop_to_height = 1.25
 
 [node name="Corner_CaveTurn" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=803661423 instance=ExtResource("78_o7yiu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80.2, 1, -51.8)
-tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_506bv")])
+tiers = Array[ExtResource("79_68gkx")]([SubResource("Resource_o65d6")])
 is_fixed = true
 
 [node name="AqueductPillar_CaveN1" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/AqueductGunPuzzle" unique_id=1936792267 instance=ExtResource("77_awdly")]
@@ -16220,15 +16458,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("SphereShape3D_gsqry")
 
 [node name="Wayfinding" type="Node3D" parent="Gameplay" unique_id=309792337]
-
-[node name="NorthRiverShortcutSwitch" parent="Gameplay/Wayfinding" unique_id=1297957529 instance=ExtResource("83_13571")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 5, -7.2)
-blocker_path = NodePath("../NorthRiverShortcutSandPile")
-
-[node name="NorthRiverShortcutSandPile" parent="Gameplay/Wayfinding" unique_id=1905981124 instance=ExtResource("68_doxdp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 5, -7.2)
-block_size = Vector3(1.65, 1.45, 1.65)
-visual_scale = Vector3(0.84, 0.88, 0.84)
 
 [node name="Signposts" type="Node3D" parent="Gameplay/Wayfinding" unique_id=1604318889]
 

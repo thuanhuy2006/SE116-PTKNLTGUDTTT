@@ -3,12 +3,15 @@ extends Node3D
 
 ## Bộ rễ lớn nuôi một bụi gai chắn lối (màn Rừng): các củ rễ (`knots`, RootKnot) nối bằng gân rễ (`branches`)
 ## chụm về một điểm rồi chạy thành thân rễ (`trunk`) tới bụi gai. Người chơi lần theo gân rễ để tìm củ rễ.
-## Chém đứt một củ → gân rễ của nó khô sẫm dần về điểm chụm. Đứt hết → thân rễ khô dần về phía bụi gai,
+## Chém đứt một củ → gân rễ của nó khô sẫm dần về điểm chụm rồi rút xuống đất, biến mất (cùng củ rễ). Đứt hết → thân rễ khô dần về phía bụi gai,
 ## tới nơi thì `is_on = true` (nguồn cho RootGate – bụi gai chìm xuống), phát `opened`.
 ## Đường rễ khai báo bằng tọa độ XZ thế giới; độ cao dò bằng tia xuống địa hình (GridMap) lúc chạy,
 ## đoạn qua kênh / hồ thì rễ nằm chìm nửa dưới mặt nước (`water_y`).
 
 signal opened
+## Thân rễ héo dần từ điểm chụm về phía bụi gai: phát khi đoạn rễ tại `pos` bắt đầu héo (Mạch gió Sylph nghe để mở
+## đúng lúc rễ héo tới nó – trước khi cổng ở cuối thân rễ mở)
+signal trunk_withered(pos: Vector3)
 
 const STEP := 0.5
 const CHUNK := 6
@@ -58,9 +61,16 @@ func _physics_process(_delta: float) -> void:
 		return
 	_built = true
 	set_physics_process(false)
-	for b in branches:
-		_branch_chunks.append(_build_path(b, branch_radius, trunk_radius * 0.9, 11 + _branch_chunks.size()))
+	for i in branches.size():
+		# Củ đã đứt (khôi phục từ save) → không dựng gân của nó
+		if i < _knots.size() and _knots[i].is_cut:
+			_branch_chunks.append([])
+			continue
+		_branch_chunks.append(_build_path(branches[i], branch_radius, trunk_radius * 0.9, 11 + i))
 	_trunk_chunks = _build_path(trunk, trunk_radius, trunk_radius * 0.8, 7)
+	if _left <= 0 and not _knots.is_empty():
+		for mi: MeshInstance3D in _trunk_chunks:
+			(mi.material_override as ShaderMaterial).set_shader_parameter("wither", 1.0)
 
 
 func _on_knot_cut(k: RootKnot) -> void:
@@ -69,11 +79,12 @@ func _on_knot_cut(k: RootKnot) -> void:
 	var delay := 0.0
 	if i >= 0 and i < _branch_chunks.size():
 		delay = _wither(_branch_chunks[i], 0.0, 0.07)
+		_retract(_branch_chunks[i], 0.45, 0.07)
 	if _left > 0:
 		get_tree().call_group("hud", "flash_message", knot_text % _left, 2.5)
 		return
 	get_tree().call_group("hud", "flash_message", all_text, 3.0)
-	var end := _wither(_trunk_chunks, delay, 0.045)
+	var end := _wither(_trunk_chunks, delay, 0.045, true)
 	var t := create_tween()
 	t.tween_interval(end + 0.2)
 	t.tween_callback(func() -> void:
@@ -83,15 +94,29 @@ func _on_knot_cut(k: RootKnot) -> void:
 
 
 ## Khô dần từng đoạn, trả về thời điểm đoạn cuối khô xong
-func _wither(chunks: Array, start: float, step: float) -> float:
+func _wither(chunks: Array, start: float, step: float, announce := false) -> float:
 	var t := start
 	for mi: MeshInstance3D in chunks:
 		var m := mi.material_override as ShaderMaterial
 		var tw := create_tween()
 		tw.tween_interval(t)
+		if announce:
+			var c := mi.global_transform * mi.get_aabb().get_center()
+			tw.tween_callback(func() -> void: trunk_withered.emit(c))
 		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("wither", v), 0.0, 1.0, 0.35)
 		t += step
 	return t + 0.35
+
+
+## Gân rễ của củ đã đứt: héo xong thì lần lượt (từ củ về điểm chụm) rút xuống đất rồi ẩn
+func _retract(chunks: Array, start: float, step: float) -> void:
+	var t := start
+	for mi: MeshInstance3D in chunks:
+		var tw := create_tween()
+		tw.tween_interval(t)
+		tw.tween_property(mi, "position:y", -0.9, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void: mi.visible = false)
+		t += step
 
 
 # ---------------------------------------------------------------------
