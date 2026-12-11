@@ -10,7 +10,8 @@ uniform vec4 color: source_color;
 uniform vec4 shade_color: source_color = vec4(0.0, 0.427, 0.282, 1.0);
 uniform float shade_bottom = 4.0;
 uniform float shade_top = 22.0;
-uniform sampler2D alpha : filter_nearest;
+// Có mipmap: cây ở xa đọc ảnh lá thu nhỏ (đọc ảnh đầy đủ làm tràn bộ nhớ đệm ảnh của GPU điện thoại)
+uniform sampler2D alpha : filter_nearest_mipmap;
 uniform float leaves_scale = 1.0;
 uniform float leaf_bend_amount = 0.7;
 uniform float light_steps = 3.0;
@@ -57,5 +58,5 @@ void vertex() {
 void fragment() {
 	ALBEDO = mix(shade_color.rgb, color.rgb, v_shade) * (1.0 + v_tint) * (FRONT_FACING ? v_light : v_light_back);
 	ALPHA = texture(alpha, UV).r;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALPHA_SCISSOR_THRESHOLD = 0.4;
 }

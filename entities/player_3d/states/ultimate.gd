@@ -38,7 +38,8 @@ const CANNON_NODE_NAMES: Array[String] = [
 @export var fan_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Fan.ogv")
 @export var gun_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Gun.ogv")
 @export var hammer_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Hammer.ogv")
-@export var pirate_ship_scene: PackedScene = preload("res://assets/models/private_ship/tz_pirate_ship.glb")
+const PIRATE_SHIP := preload("res://assets/models/private_ship/tz_pirate_ship.glb")
+@export var pirate_ship_scene: PackedScene = PIRATE_SHIP
 
 const EXPLOSION_FIREBALL_SHADER := preload("res://assets/shaders/explosion_fireball.gdshader")
 const ULTIMATE_AOE_DOME_SHADER := preload("res://assets/shaders/ultimate_aoe_dome.gdshader")
@@ -46,6 +47,11 @@ const SWORD_STORM_CIRCLE_SHADER := preload("res://assets/shaders/sword_storm_cir
 const FAN_WIND_DRAGON_SCRIPT := preload("res://entities/player_3d/fan_wind_dragon_ult.gd")
 const KI_AURA_SHADER := preload("res://assets/shaders/ki_aura.gdshader")
 const FOXY_CLONE_MODEL_SCENE: PackedScene = preload("res://assets/models/foxy/Foxy.glb")
+## Mesh phân thân: 1 bề mặt 7,7k tam giác màu đỉnh (tools/build_light_meshes.gd) thay 9 bề mặt 51k tam giác × 4 phân thân
+const FOXY_CLONE_MESH := preload("res://assets/models/foxy/foxy_clone_mesh.res")
+const MeshMerge := preload("res://components/perf/mesh_merge.gd")
+const CLONE_GUN_SCENE := preload("res://assets/models/weapon/gun/gun.tscn")
+static var _clone_gun: Mesh = null
 
 @export_group("Range & Damage")
 ## Bán kính vùng sát thương hình cầu tại tâm đòn đánh (m)
@@ -135,6 +141,8 @@ var _dive_wake_node: Node3D = null
 var _ship_north: Node3D = null
 var _ship_south: Node3D = null
 var _ship_dive: Node3D = null
+## Hai tàu ma dựng sẵn lúc đang chiếu cảnh cắt (mỗi tàu một khung khác nhau) – dựng cả hai lúc cảnh cắt vừa tắt làm khựng
+var _ready_ships: Array[Node3D] = []
 
 var _cannon_timer: float = 0.0
 var _damage_tick_timer: float = 0.0
@@ -285,6 +293,9 @@ func _exit() -> void:
 	_ship_north = null
 	_ship_south = null
 	_ship_dive = null
+	for s in _ready_ships:
+		s.free()
+	_ready_ships.clear()
 	_aoe_hit_area = null
 	_aoe_visual_sphere = null
 	_aoe_visual_ring = null
@@ -407,6 +418,9 @@ func _update_cutscene_phase(_delta: float) -> void:
 	var eased := 1.0 - pow(1.0 - jump_t, 3.0)
 	foxy.global_position = _start_pos.lerp(_sky_pos, eased)
 
+	if _ready_ships.size() < 2 and _phase_elapsed > 0.8 * float(_ready_ships.size() + 1):
+		_ready_ships.append(_create_pirate_ship_node(true, ghost_ship_alpha, true))
+
 	var max_wait := cutscene_duration_override if cutscene_duration_override > 0.0 and not cutscene_skipped else _cutscene_max_time
 	if _cutscene_finished_flag or _phase_elapsed >= max_wait:
 		foxy.global_position = _sky_pos
@@ -422,6 +436,7 @@ func _begin_ships_enter_phase() -> void:
 
 	_fx_root = Node3D.new()
 	_fx_root.name = "UltimateArenaFX"
+	_fx_root.add_to_group(&"xray_ignore")
 	var parent_node := foxy.get_parent() if foxy.get_parent() != null else foxy
 	parent_node.add_child(_fx_root)
 	_fx_root.global_position = _center_pos
@@ -430,14 +445,14 @@ func _begin_ships_enter_phase() -> void:
 	_capture_and_pin_enemies_in_aoe()
 
 	# Tàu 1 (phía Bắc tâm đòn đánh, -Z): chạy từ Trái (-X) sang Phải (+X), mạn đại bác quay về +Z (vào tâm)
-	_ship_north = _create_pirate_ship_node(true, ghost_ship_alpha, true)
+	_ship_north = _take_ghost_ship()
 	_ship_north.name = "GhostShipNorth"
 	_fx_root.add_child(_ship_north)
 	_ship_north.rotation = Vector3(0.0, PI * 0.5, 0.0)
 	_ship_north.global_position = _center_pos + Vector3(-ship_travel_half_distance, 0.0, -ship_side_distance)
 
 	# Tàu 2 (phía Nam tâm đòn đánh, +Z): chạy từ Phải (+X) sang Trái (-X), mạn đại bác quay về -Z (vào tâm)
-	_ship_south = _create_pirate_ship_node(true, ghost_ship_alpha, true)
+	_ship_south = _take_ghost_ship()
 	_ship_south.name = "GhostShipSouth"
 	_fx_root.add_child(_ship_south)
 	_ship_south.rotation = Vector3(0.0, -PI * 0.5, 0.0)
@@ -612,6 +627,10 @@ func _update_dismount_phase(_delta: float) -> void:
 
 # --- Khởi tạo & Điều khiển Tàu Hải Tặc (tz_pirate_ship.glb) ---
 
+func _take_ghost_ship() -> Node3D:
+	return _ready_ships.pop_back() if not _ready_ships.is_empty() else _create_pirate_ship_node(true, ghost_ship_alpha, true)
+
+
 func _create_pirate_ship_node(is_ghost: bool, alpha: float, flip_x: bool) -> Node3D:
 	var wrapper := Node3D.new()
 	if pirate_ship_scene == null:
@@ -646,6 +665,24 @@ func _create_pirate_ship_node(is_ghost: bool, alpha: float, flip_x: bool) -> Nod
 	return wrapper
 
 
+static func _ship_material(base: Material) -> StandardMaterial3D:
+	var copy := base.duplicate() as StandardMaterial3D if base is StandardMaterial3D else StandardMaterial3D.new()
+	copy.cull_mode = BaseMaterial3D.CULL_DISABLED
+	copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return copy
+
+
+## Vẽ trước shader lúc vào màn (ShaderWarmup): bản trong suốt của vật liệu tàu chỉ có lúc tung chiêu
+static func warm_materials() -> Array[Material]:
+	var out: Array[Material] = []
+	var ship := PIRATE_SHIP.instantiate()
+	for mi: MeshInstance3D in ship.find_children("*", "MeshInstance3D", true, false):
+		for si in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+			out.append(_ship_material(mi.get_active_material(si)))
+	ship.free()
+	return out
+
+
 func _prepare_ship_meshes(node: Node, is_ghost: bool, alpha: float, out_mats: Array[StandardMaterial3D]) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
@@ -654,13 +691,7 @@ func _prepare_ship_meshes(node: Node, is_ghost: bool, alpha: float, out_mats: Ar
 		if mi.mesh != null:
 			for si in mi.mesh.get_surface_count():
 				var base_mat := mi.get_active_material(si)
-				var copy: StandardMaterial3D
-				if base_mat is StandardMaterial3D:
-					copy = (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
-				else:
-					copy = StandardMaterial3D.new()
-				copy.cull_mode = BaseMaterial3D.CULL_DISABLED
-				copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				var copy := _ship_material(base_mat)
 				if is_ghost:
 					copy.albedo_color = Color(0.82, 0.95, 1.0, alpha)
 				else:
@@ -788,16 +819,29 @@ func _spawn_burst_extra(mesh_node: Node3D, mat: Material, light: OmniLight3D, st
 	})
 
 
+static var _balls := {}
+static var _shell_mats: Array[StandardMaterial3D] = []
+static var _shell_tail: CylinderMesh = null
+
+
+## Hình cầu dùng chung cho đạn / chớp nòng / khối nổ (tạo hình mới cho từng viên thì mỗi viên thêm mấy bộ đệm GPU)
+static func _ball_mesh(radius: float, segs: int, rings: int) -> SphereMesh:
+	var key := Vector3(radius, segs, rings)
+	if not _balls.has(key):
+		var m := SphereMesh.new()
+		m.radius = radius
+		m.height = radius * 2.0
+		m.radial_segments = segs
+		m.rings = rings
+		_balls[key] = m
+	return _balls[key]
+
+
 func _spawn_cannon_muzzle_flash(muzzle_pos: Vector3) -> void:
 	if _fx_root == null or not is_instance_valid(_fx_root):
 		return
 	var flash := MeshInstance3D.new()
-	var smesh := SphereMesh.new()
-	smesh.radius = 0.42
-	smesh.height = 0.84
-	smesh.radial_segments = 12
-	smesh.rings = 6
-	flash.mesh = smesh
+	flash.mesh = _ball_mesh(0.42, 12, 6)
 	var fmat := _make_additive_mat(Color(1.0, 0.76, 0.28, 0.92), 4.0)
 	flash.material_override = fmat
 	_fx_root.add_child(flash)
@@ -812,41 +856,33 @@ func _spawn_cannonball(from_pos: Vector3, to_pos: Vector3) -> void:
 	proj.name = "MoltenCannonball"
 
 	var core := MeshInstance3D.new()
-	var smesh := SphereMesh.new()
-	smesh.radius = 0.24
-	smesh.height = 0.48
-	smesh.radial_segments = 14
-	smesh.rings = 8
-	core.mesh = smesh
-	var core_mat := StandardMaterial3D.new()
-	core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	core_mat.albedo_color = Color(1.0, 0.92, 0.55, 1.0)
-	core_mat.emission_enabled = true
-	core_mat.emission = Color(1.0, 0.55, 0.14, 1.0)
-	core_mat.emission_energy_multiplier = 4.6
-	core.material_override = core_mat
+	core.mesh = _ball_mesh(0.24, 14, 8)
+	if _shell_mats.is_empty():   # mọi viên đạn chung 3 vật liệu + 1 hình đuôi
+		var core_mat := StandardMaterial3D.new()
+		core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		core_mat.albedo_color = Color(1.0, 0.92, 0.55, 1.0)
+		core_mat.emission_enabled = true
+		core_mat.emission = Color(1.0, 0.55, 0.14, 1.0)
+		core_mat.emission_energy_multiplier = 4.6
+		_shell_mats = [core_mat, _make_additive_mat(Color(1.0, 0.45, 0.08, 0.52), 2.4), _make_additive_mat(Color(1.0, 0.52, 0.12, 0.58), 2.6)]
+		_shell_tail = CylinderMesh.new()
+		_shell_tail.top_radius = 0.02
+		_shell_tail.bottom_radius = 0.26
+		_shell_tail.height = 1.75
+		_shell_tail.radial_segments = 10
+	core.material_override = _shell_mats[0]
 	proj.add_child(core)
 
 	var corona := MeshInstance3D.new()
-	var cmesh := SphereMesh.new()
-	cmesh.radius = 0.40
-	cmesh.height = 0.80
-	cmesh.radial_segments = 12
-	cmesh.rings = 6
-	corona.mesh = cmesh
-	corona.material_override = _make_additive_mat(Color(1.0, 0.45, 0.08, 0.52), 2.4)
+	corona.mesh = _ball_mesh(0.40, 12, 6)
+	corona.material_override = _shell_mats[1]
 	proj.add_child(corona)
 
 	var tail := MeshInstance3D.new()
-	var tmesh := CylinderMesh.new()
-	tmesh.top_radius = 0.02
-	tmesh.bottom_radius = 0.26
-	tmesh.height = 1.75
-	tmesh.radial_segments = 10
-	tail.mesh = tmesh
+	tail.mesh = _shell_tail
 	tail.position = Vector3(0.0, 0.0, 0.9)
 	tail.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	tail.material_override = _make_additive_mat(Color(1.0, 0.52, 0.12, 0.58), 2.6)
+	tail.material_override = _shell_mats[2]
 	proj.add_child(tail)
 
 	_fx_root.add_child(proj)
@@ -901,12 +937,7 @@ func _spawn_explosion_block(world_pos: Vector3, max_scale: float = 1.8, duration
 	if _fx_root == null or not is_instance_valid(_fx_root):
 		return
 	var fireball := MeshInstance3D.new()
-	var smesh := SphereMesh.new()
-	smesh.radius = 0.48
-	smesh.height = 0.96
-	smesh.radial_segments = 16
-	smesh.rings = 10
-	fireball.mesh = smesh
+	fireball.mesh = _ball_mesh(0.48, 16, 10)
 
 	var mat := ShaderMaterial.new()
 	mat.shader = EXPLOSION_FIREBALL_SHADER
@@ -1289,6 +1320,24 @@ func _enter_gun_ultimate() -> void:
 	_spawn_gun_ult_clones()
 
 
+## Súng của phân thân: gộp 1 lần lúc vào màn rồi dùng chung. Gộp lúc tung chiêu là khựng nặng trên web – đọc mesh đã nạp
+## (`surface_get_arrays`) bắt CPU chờ GPU, 4 khẩu × 8 khối từng tốn tới ~0,8 s trên điện thoại.
+static func _clone_gun_mesh() -> Mesh:
+	if _clone_gun == null:
+		var g := CLONE_GUN_SCENE.instantiate() as Node3D
+		var mi := MeshMerge.merge(g)
+		if mi != null:
+			for k in mi.mesh.get_surface_count():
+				(mi.mesh as ArrayMesh).surface_set_material(k, mi.get_surface_override_material(k))
+			_clone_gun = mi.mesh
+		g.free()
+	return _clone_gun
+
+
+func _ready() -> void:
+	_clone_gun_mesh()
+
+
 func _spawn_gun_ult_clones() -> void:
 	var host: Node = foxy.get_parent() if foxy.get_parent() != null else foxy
 	var src_gun := foxy.weapon_holder.get_node_or_null("Gun") as Node3D if foxy.weapon_holder != null else null
@@ -1310,17 +1359,18 @@ func _spawn_gun_ult_clones() -> void:
 
 		var tint := Color(0.28, 0.85, 1.0, 0.75) if i == 0 else Color(1.0, 0.62, 0.18, 0.75)
 		var mat_ov := StandardMaterial3D.new()
-		mat_ov.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat_ov.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		mat_ov.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat_ov.albedo_color = tint
+		# màu gốc (màu đỉnh) + sắc phát sáng trong 1 lần vẽ – trước là lớp phủ cộng sáng vẽ thêm lần nữa
+		mat_ov.vertex_color_use_as_albedo = true
+		mat_ov.roughness = 0.9
 		mat_ov.emission_enabled = true
 		mat_ov.emission = Color(tint.r, tint.g, tint.b)
-		mat_ov.emission_energy_multiplier = 1.6
+		mat_ov.emission_energy_multiplier = tint.a
 		for child in model.find_children("*", "MeshInstance3D", true, false):
 			var mi := child as MeshInstance3D
 			if mi != null:
-				mi.material_overlay = mat_ov
+				mi.mesh = FOXY_CLONE_MESH
+				mi.material_override = mat_ov
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 		if src_gun != null:
 			var sk := model.find_child("Skeleton3D", true, false) as Skeleton3D
@@ -1330,10 +1380,11 @@ func _spawn_gun_ult_clones() -> void:
 					var att := BoneAttachment3D.new()
 					att.bone_name = "WeaponHolder"
 					sk.add_child(att)
-					var gun_copy := src_gun.duplicate() as Node3D
-					if gun_copy != null:
-						gun_copy.visible = true
-						att.add_child(gun_copy)
+					var gun_copy := MeshInstance3D.new()
+					gun_copy.mesh = _clone_gun_mesh()
+					gun_copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					gun_copy.transform = src_gun.transform
+					att.add_child(gun_copy)
 
 		var ap := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if ap != null and ap.has_animation(&"Attack_gun1"):
@@ -1420,7 +1471,7 @@ func _update_gun_ultimate(delta: float) -> void:
 				clone.rotation.y = atan2(out_dir.x, out_dir.z)
 				var mat := entry["mat"] as StandardMaterial3D
 				if mat != null:
-					mat.albedo_color.a = clampf(1.0 - r_prog, 0.0, 1.0) * 0.75
+					mat.emission_energy_multiplier = clampf(1.0 - r_prog, 0.0, 1.0) * 0.75
 
 			# Camera lia & zoom to lại chỗ Foxy thật đang tụ lực ở ngoài vùng camera
 			foxy.lock_camera_to(_center_pos.lerp(foxy.global_position + Vector3(0.0, 0.35, 0.0), r_prog))

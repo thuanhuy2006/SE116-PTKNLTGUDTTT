@@ -38,6 +38,15 @@ static var _low_canopies := {}   # Mesh nguồn → Mesh đã rút gọn (dùng 
 ## Điện thoại: tán lá vẽ bằng shader không tính đèn từng điểm ảnh (ánh sáng cel tính ở đỉnh – xem tree_mobile.gdshader);
 ## ForestMood đẩy đèn mặt trời / sáng môi trường vào qua `update_mobile_light`
 const MOBILE_LEAF_SHADER := preload("res://assets/shaders/tree_mobile.gdshader")
+## Lõi đặc bên trong tán (điện thoại): vẽ trước để lá khuất sau nó khỏi phải tô (xem tree_core_mobile.gdshader)
+const MOBILE_CORE_SHADER := preload("res://assets/shaders/tree_core_mobile.gdshader")
+## Vỏ thân cây trên điện thoại (đọc ảnh 1 lần, ánh sáng ở đỉnh)
+const MOBILE_BARK_SHADER := preload("res://assets/shaders/tree_bark_mobile.gdshader")
+## Bán kính lõi so với tán (0..1)
+const CORE_FILL := 0.74
+static var _core_meshes := {}   # Mesh tán nguồn → Mesh lõi
+static var _core_mats := {}     # vật liệu lá gốc → vật liệu lõi
+static var _bark_mats := {}     # vật liệu vỏ thân gốc → bản điện thoại
 static var _m_light: Array = []   # [hướng tới mặt trời, màu × năng lượng nắng (Vector3), sáng môi trường (Vector3)]
 
 ## Vật liệu lá theo cỡ (shader tán lá phóng to lá theo tỉ lệ của cây hai lần, nên phải bù leaves_scale)
@@ -148,6 +157,61 @@ func _apply() -> void:
 			_apply_mobile_light(m)
 		_leaf_mats[key] = m
 	leaves.set_surface_override_material(0, m)
+	_apply_core(v, leaves, canopy, base)
+	_apply_bark(v, leaves)
+
+
+## Điện thoại: thân cây đổi vật liệu chiếu 3 mặt + tính đèn từng điểm ảnh sang tree_bark_mobile.gdshader
+func _apply_bark(v: Node3D, leaves: MeshInstance3D) -> void:
+	if not _mobile_bark():
+		return
+	for c in v.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or mi == leaves or mi.mesh == null or mi.mesh.get_surface_count() != 1 or mi.material_override != null:
+			continue
+		var src := mi.get_active_material(0) as StandardMaterial3D
+		if src == null or src.albedo_texture == null or not (src.uv1_triplanar and src.uv1_world_triplanar):
+			continue
+		var m: ShaderMaterial = _bark_mats.get(src)
+		if m == null:
+			m = ShaderMaterial.new()
+			m.shader = MOBILE_BARK_SHADER
+			m.set_shader_parameter(&"albedo", src.albedo_color)
+			m.set_shader_parameter(&"bark", src.albedo_texture)
+			m.set_shader_parameter(&"uv_scale", src.uv1_scale)
+			_apply_mobile_light(m)
+			_bark_mats[src] = m
+		mi.material_override = m
+
+
+func _apply_core(v: Node3D, leaves: MeshInstance3D, canopy: Mesh, base: ShaderMaterial) -> void:
+	var core := v.get_node_or_null("Core") as MeshInstance3D
+	var mesh: Mesh = core_mesh(canopy) if _mobile_core() else null
+	if mesh == null:
+		if core != null:
+			core.visible = false
+		return
+	if core == null:
+		core = MeshInstance3D.new()
+		core.name = "Core"
+		v.add_child(core)
+	core.visible = true
+	core.mesh = mesh
+	core.transform = leaves.transform
+	core.layers = leaves.layers
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m: ShaderMaterial = _core_mats.get(base)
+	if m == null:
+		m = ShaderMaterial.new()
+		m.shader = MOBILE_CORE_SHADER
+		m.render_priority = -1   # vẽ trước lá
+		for p: StringName in [&"color", &"shade_color", &"shade_bottom", &"shade_top", &"light_steps", &"tint_variation"]:
+			var val: Variant = base.get_shader_parameter(p)
+			if val != null:
+				m.set_shader_parameter(p, val)
+		_apply_mobile_light(m)
+		_core_mats[base] = m
+	core.material_override = m
 
 
 static func _settings() -> Node:
@@ -177,10 +241,14 @@ static func update_mobile_light(dir: Vector3, sun: Color, ambient: Color) -> voi
 	_m_light = [dir.normalized(), Vector3(sun.r, sun.g, sun.b), Vector3(ambient.r, ambient.g, ambient.b)]
 	for m in _leaf_mats.values():
 		_apply_mobile_light(m)
+	for m in _core_mats.values():
+		_apply_mobile_light(m)
+	for m in _bark_mats.values():
+		_apply_mobile_light(m)
 
 
 static func _apply_mobile_light(m: ShaderMaterial) -> void:
-	if m == null or m.shader != MOBILE_LEAF_SHADER or _m_light.is_empty():
+	if m == null or not (m.shader == MOBILE_LEAF_SHADER or m.shader == MOBILE_CORE_SHADER or m.shader == MOBILE_BARK_SHADER) or _m_light.is_empty():
 		return
 	m.set_shader_parameter(&"m_sun_dir", _m_light[0])
 	m.set_shader_parameter(&"m_sun_color", _m_light[1])
@@ -192,6 +260,20 @@ static func _mobile_leaves() -> bool:
 		return false
 	var tree := Engine.get_main_loop() as SceneTree
 	return tree == null or not tree.has_meta(&"no_leaf_lite")   # công cụ đo: `nolite=1` giữ shader lá đầy đủ
+
+
+static func _mobile_core() -> bool:
+	if not _mobile_leaves():
+		return false
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree == null or not tree.has_meta(&"no_leaf_core")   # công cụ đo: `nocore=1`
+
+
+static func _mobile_bark() -> bool:
+	if not _mobile_leaves():
+		return false
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree == null or not tree.has_meta(&"no_bark_lite")   # công cụ đo: `nobark=1`
 
 
 static func _on_mobile() -> bool:
@@ -220,14 +302,16 @@ static func low_canopy(mesh: Mesh) -> Mesh:
 	if mobile and tree != null:   # công cụ đo (`leafkeep=` / `leafgrow=`) thử số lá / cỡ lá khác mà không phải xuất lại
 		keep = int(tree.get_meta(&"leaf_keep", keep))
 		grow = float(tree.get_meta(&"leaf_grow", grow))
-	var out := decimate_canopy(src, keep, grow)
+	var out := decimate_canopy(src, keep, grow, _canopy_shape(mesh) if _mobile_core() else {}, mobile)
 	_low_canopies[mesh] = out
 	return out
 
 
 ## Giữ 1 / keep số lá của tán (mỗi lá = 4 đỉnh liền nhau, như Tree.glb và tools/tree_variant_builder.gd), phóng lá giữ
 ## lại quanh tâm `grow` lần. Mesh không theo bố cục 4 đỉnh / lá thì trả về nguyên mesh.
-static func decimate_canopy(mesh: Mesh, keep: int, grow: float) -> Mesh:
+## `shape` (từ `_canopy_shape`): bỏ lá nằm lọt trong lõi đặc; `top_first`: xếp lá trên cao trước – camera nhìn từ trên xuống
+## nên lá trên che lá dưới, vẽ trước thì lá dưới bị loại ở bước thử độ sâu.
+static func decimate_canopy(mesh: Mesh, keep: int, grow: float, shape := {}, top_first := false) -> Mesh:
 	if mesh == null or mesh.get_surface_count() != 1:
 		return mesh
 	var src: Array = mesh.surface_get_arrays(0)
@@ -243,9 +327,18 @@ static func decimate_canopy(mesh: Mesh, keep: int, grow: float) -> Mesh:
 	var nuv := PackedVector2Array()
 	var ncol := PackedColorArray()
 	var idx := PackedInt32Array()
+	var picked := []   # [độ cao, chỉ số lá]
 	for q in v.size() / 4:
 		if (q * 7919) % keep != 0:
 			continue
+		var c0 := (v[q * 4] + v[q * 4 + 1] + v[q * 4 + 2] + v[q * 4 + 3]) / 4.0
+		if not shape.is_empty() and _in_core(shape, c0, 0.85):
+			continue
+		picked.append([c0.y, q])
+	if top_first:
+		picked.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for e: Array in picked:
+		var q: int = e[1]
 		var c := (v[q * 4] + v[q * 4 + 1] + v[q * 4 + 2] + v[q * 4 + 3]) / 4.0
 		var base := nv.size()
 		for k in 4:
@@ -279,6 +372,108 @@ static func decimate_canopy(mesh: Mesh, keep: int, grow: float) -> Mesh:
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	out.surface_set_material(0, mesh.surface_get_material(0))
+	return out
+
+
+const CORE_RINGS := 5      # vòng ngang (không kể 2 đỉnh)
+const CORE_SIDES := 8
+
+
+## Dáng tán nhìn từ tâm: {"c" tâm, "h" nửa khung bao, "r" bán kính theo hướng (trong không gian khung bao = hình cầu 1)}
+static func _canopy_shape(mesh: Mesh) -> Dictionary:
+	if mesh == null or mesh.get_surface_count() != 1:
+		return {}
+	var v: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if v.size() < 160 or v.size() % 4 != 0:
+		return {}
+	var pts := PackedVector3Array()
+	var box := AABB((v[0] + v[1] + v[2] + v[3]) / 4.0, Vector3.ZERO)
+	for q in v.size() / 4:
+		var p := (v[q * 4] + v[q * 4 + 1] + v[q * 4 + 2] + v[q * 4 + 3]) / 4.0
+		pts.append(p)
+		box = box.expand(p)
+	var h := (box.size * 0.5).max(Vector3.ONE * 0.1)
+	var c := box.get_center()
+	var r := PackedFloat32Array()
+	for d in _core_dirs():
+		var along := []
+		for p in pts:
+			var u := (p - c) / h
+			var l := u.length()
+			if l > 0.01 and u.dot(d) > l * 0.86:
+				along.append(l)
+		along.sort()
+		r.append(float(along[int(along.size() * 0.85)]) * CORE_FILL if along.size() > 2 else 0.12)
+		if d.y < -0.2:
+			r[-1] *= 0.72   # đáy tán thưa lá: lõi thò ra thành khối sẫm (rõ nhất ở cây thông)
+	return {"c": c, "h": h, "r": r}
+
+
+static func _core_dirs() -> PackedVector3Array:
+	var out := PackedVector3Array([Vector3.UP])
+	for i in CORE_RINGS:
+		var th := PI * float(i + 1) / float(CORE_RINGS + 1)
+		for k in CORE_SIDES:
+			var ph := TAU * (float(k) + 0.5 * float(i % 2)) / float(CORE_SIDES)
+			out.append(Vector3(sin(th) * cos(ph), cos(th), sin(th) * sin(ph)))
+	out.append(Vector3.DOWN)
+	return out
+
+
+static func _in_core(shape: Dictionary, p: Vector3, k: float) -> bool:
+	var u: Vector3 = (p - (shape["c"] as Vector3)) / (shape["h"] as Vector3)
+	var l := u.length()
+	if l < 0.01:
+		return true
+	var best := -2.0
+	var rad := 0.0
+	var dirs := _core_dirs()
+	for i in dirs.size():
+		var d := dirs[i].dot(u) / l
+		if d > best:
+			best = d
+			rad = (shape["r"] as PackedFloat32Array)[i]
+	return l < rad * k
+
+
+## Khối đặc bên trong tán `canopy` (~80 tam giác, dùng chung mọi cây cùng kiểu)
+static func core_mesh(canopy: Mesh) -> Mesh:
+	if canopy == null:
+		return null
+	if _core_meshes.has(canopy):
+		return _core_meshes[canopy]
+	var shape := _canopy_shape(canopy)
+	var out: ArrayMesh = null
+	if not shape.is_empty():
+		var dirs := _core_dirs()
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		for i in dirs.size():
+			var h: Vector3 = shape["h"]
+			v.append((shape["c"] as Vector3) + dirs[i] * (shape["r"] as PackedFloat32Array)[i] * h)
+			n.append((dirs[i] / h).normalized())
+		var idx := PackedInt32Array()
+		var last := dirs.size() - 1
+		for k in CORE_SIDES:
+			var k2 := (k + 1) % CORE_SIDES
+			idx.append_array([0, 1 + k, 1 + k2])
+			for i in CORE_RINGS - 1:
+				var a := 1 + i * CORE_SIDES
+				var b := a + CORE_SIDES
+				if i % 2 == 0:   # vòng dưới lệch nửa bước tới
+					idx.append_array([a + k, b + k, a + k2, a + k2, b + k, b + k2])
+				else:
+					idx.append_array([a + k, b + k2, a + k2, a + k, b + k, b + k2])
+			var e := 1 + (CORE_RINGS - 1) * CORE_SIDES
+			idx.append_array([last, e + k2, e + k])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = n
+		arr[Mesh.ARRAY_INDEX] = idx
+		out = ArrayMesh.new()
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_core_meshes[canopy] = out
 	return out
 
 

@@ -160,6 +160,8 @@ class HealFog:
 	extends Node3D
 
 	const SHADER := preload("res://assets/shaders/heal_fog.gdshader")
+	## Camera xa hơn mức này (m) thì sương không cập nhật
+	const FAR := 60.0
 
 	var owner_puff: Node3D
 	var radius := 6.5
@@ -287,6 +289,9 @@ class HealFog:
 		else:
 			_fade = minf(_fade + delta / regrow_time, 1.0)
 		var c := global_position
+		var cam := get_viewport().get_camera_3d()
+		if cam != null and cam.global_position.distance_squared_to(c) > FAR * FAR:
+			return   # ngoài khung hình, quái quanh đó cũng đang ngủ – khỏi đẩy tham số / trôi sương
 		for m in _mats:
 			m.set_shader_parameter("center", c)
 			m.set_shader_parameter("fade", _fade)

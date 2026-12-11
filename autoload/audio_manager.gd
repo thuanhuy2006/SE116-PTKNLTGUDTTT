@@ -325,6 +325,25 @@ func _effective_sfx_db(id: StringName, volume_db: float) -> float:
 	return volume_db + float(SFX_GAIN_DB.get(id, 0.0))
 
 
+## Nạp sẵn mọi SFX lúc màn tải còn hiện (Level._warmup, 1 lần / lượt chạy). Không thì lần phát đầu tiên của mỗi tiếng phải đọc
+## file – và trên web còn chép cả đoạn âm sang trình duyệt – ngay giữa trận đánh.
+func prepare_sfx() -> void:
+	if _sfx_ready:
+		return
+	_sfx_ready = true
+	var t := Time.get_ticks_msec()
+	for f: String in ResourceLoader.list_directory(SFX_DIR):
+		if not f.begins_with("sfx_") or f.get_extension() != "wav":
+			continue
+		var s := _load_sfx(StringName(f.get_basename().trim_prefix("sfx_")))
+		if s != null and OS.has_feature("web") and s.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(s):
+			AudioServer.register_stream_as_sample(s)
+	print("AudioManager: nạp sẵn %d SFX, %d ms" % [_sfx_cache.size(), Time.get_ticks_msec() - t])
+
+
+var _sfx_ready := false
+
+
 func _load_sfx(id: StringName) -> AudioStream:
 	if _sfx_cache.has(id):
 		return _sfx_cache[id] as AudioStream

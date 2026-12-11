@@ -11,6 +11,7 @@ var _label: Label
 var _acc := 0.0
 var _frames := 0
 var _worst := 0.0
+var _last := 0
 
 
 static func wanted() -> bool:
@@ -40,9 +41,12 @@ func _ready() -> void:
 	add_child(_label)
 
 
-func _process(delta: float) -> void:
-	# thời gian thật (không theo khựng đòn time_scale)
-	var dt := delta / maxf(Engine.time_scale, 0.001)
+func _process(_delta: float) -> void:
+	# Đồng hồ thật. KHÔNG tính từ delta / time_scale: khựng đòn đặt time_scale 0,035–0,1 ở bước vật lý, lúc delta của khung đó
+	# đã tính xong → một khung 33 ms bị chia thành 400–900 ms, ô này từng báo 1–13 FPS mỗi lần trúng đòn dù game chạy 30.
+	var now := Time.get_ticks_usec()
+	var dt := (now - _last) / 1e6 if _last > 0 else 0.0
+	_last = now
 	_acc += dt
 	_frames += 1
 	_worst = maxf(_worst, dt)

@@ -40,6 +40,7 @@ var _active_entries: Dictionary = {}  # int (mi id) -> Dictionary
 var _pending_nodes: Array = []
 var _needs_initial_scan: bool = true
 var _occ_cache: Dictionary = {}       # kết quả lần dò gần nhất (int mi id -> MeshInstance3D)
+var _mobile: bool = false
 var _occ_wait: float = 0.0            # giây còn lại tới lần dò kế tiếp
 
 
@@ -50,6 +51,8 @@ func _ready() -> void:
 	if get_tree() != null and not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
 	_needs_initial_scan = true
+	var sm := get_tree().root.get_node_or_null(^"SettingsManager")
+	_mobile = sm != null and bool(sm.call(&"is_mobile"))
 
 
 func _exit_tree() -> void:
@@ -96,7 +99,20 @@ func _find_scan_root() -> Node:
 	return null
 
 
-func _scan_subtree(root_node: Node, scan_root: Node) -> void:
+## Gọi lúc màn tải còn hiện (Level._warmup): lập chỉ mục + dựng sẵn lưới tam giác của mọi vật có thể che Foxy.
+## `generate_triangle_mesh` đọc ngược mesh từ GPU – để tới lần đầu đi ngang sau cây cổ thụ mới dựng thì khựng.
+func prepare() -> void:
+	if _player == null or not _player.is_inside_tree():
+		return
+	rebuild_index()
+	for bucket: Array in _mesh_grid.values():
+		for mi: MeshInstance3D in bucket:
+			_get_triangle_mesh(mi.mesh)
+
+
+## `runtime`: node sinh ra lúc đang chơi – chỉ tính công trình có thân va chạm (tường đá, cột, cầu…). Hiệu ứng chiêu, đạn,
+## mảnh vụn không phải vật che; trước 12/2026 chúng cũng bị dựng lưới tam giác (Rồng Gió: khựng 1,2 s trên điện thoại).
+func _scan_subtree(root_node: Node, scan_root: Node, runtime := false) -> void:
 	var stack: Array = [root_node]
 	while not stack.is_empty():
 		var cur_v: Variant = stack.pop_back()
@@ -107,7 +123,8 @@ func _scan_subtree(root_node: Node, scan_root: Node) -> void:
 			continue
 		if cur is MeshInstance3D:
 			var mi := cur as MeshInstance3D
-			if not _indexed_ids.has(mi.get_instance_id()) and not _is_excluded_mesh(mi, scan_root):
+			if not _indexed_ids.has(mi.get_instance_id()) and not (runtime and not _has_structure_ancestor(mi, scan_root)) \
+					and not _is_excluded_mesh(mi, scan_root):
 				_register_mesh(mi, scan_root)
 		for child in cur.get_children():
 			stack.append(child)
@@ -269,7 +286,7 @@ func _process(delta: float) -> void:
 				continue
 			var n := n_v as Node
 			if n != null and n.is_inside_tree():
-				_scan_subtree(n, scan_root)
+				_scan_subtree(n, scan_root, true)
 
 	var cam := _get_active_camera()
 	if cam == null or not cam.is_inside_tree():
@@ -297,7 +314,7 @@ func _process(delta: float) -> void:
 	else:
 		occluding_ids = {}
 		_occ_cache = occluding_ids
-		_occ_wait = check_interval
+		_occ_wait = maxf(check_interval, 0.2) if _mobile else check_interval   # mỗi lượt dò ~1,7 ms trên điện thoại
 		var cam_dir := to_p / L
 		var cam_fwd_xz := Vector3(cam_dir.x, 0.0, cam_dir.z)
 		if cam_fwd_xz.length() > 0.001:

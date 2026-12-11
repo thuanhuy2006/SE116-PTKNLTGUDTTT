@@ -1125,7 +1125,11 @@ func _move(want: Vector3, delta: float) -> void:
 	if slowed:
 		velocity.x *= endless_slow_mult
 		velocity.z *= endless_slow_mult
-	move_and_slide()
+	if _can_rest():
+		_rest_skips += 1
+	else:
+		_rest_skips = 0
+		move_and_slide()
 	if slowed:
 		velocity.x /= endless_slow_mult
 		velocity.z /= endless_slow_mult
@@ -1135,6 +1139,19 @@ func _move(want: Vector3, delta: float) -> void:
 		_slam_t -= delta
 		if knock_speed > 3.5:
 			_check_wall_slam(knock_speed)
+
+
+## Số bước liền nhau được bỏ qua va chạm khi đứng yên (sau đó chạy 1 bước thật để còn rơi nếu sàn dưới chân mất)
+const REST_SKIP_MAX := 4
+var _rest_skips := 0
+
+
+## Đứng yên hẳn trên đất (gồng đòn, hồi chiêu, choáng, chờ lượt): move_and_slide không đổi gì nhưng là phần đắt nhất của
+## mỗi con quái (12/2026, đo trên điện thoại ~1 ms / con / bước).
+func _can_rest() -> bool:
+	return _rest_skips < REST_SKIP_MAX and state != State.ATTACK and not _airborne and _lift_t <= 0.0 and _slam_t <= 0.0 \
+		and uses_gravity() and is_on_floor() and velocity.length_squared() < 0.0004 \
+		and get_platform_velocity().length_squared() < 0.0001
 
 
 ## Bị vũ khí đẩy / hất văng vào bẫy môi trường (EnemyHazard, group "enemy_hazard") → bẫy tự trừ máu + choáng

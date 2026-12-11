@@ -199,6 +199,9 @@ func _apply_render_scale() -> void:
 ## động trông giật (chưa bật nội suy vật lý). Code đếm theo bước vật lý phải quy theo `Engine.physics_ticks_per_second`.
 const MOBILE_PHYSICS_TICKS := 30
 const MOBILE_MAX_FPS := 30
+## Khung chậm (hiệu ứng nặng) không được chạy bù quá 2 bước vật lý: mặc định 8 làm 1 khung 130 ms kéo theo khung sau gánh
+## 4 bước (~14 ms / bước lúc đánh) → khựng dây chuyền. Dưới 15 FPS thì game chậm lại thay vì giật.
+const MOBILE_MAX_PHYSICS_STEPS := 2
 
 
 func _apply_mobile_runtime() -> void:
@@ -206,6 +209,7 @@ func _apply_mobile_runtime() -> void:
 		return
 	Engine.physics_ticks_per_second = MOBILE_PHYSICS_TICKS
 	Engine.max_fps = MOBILE_MAX_FPS
+	Engine.max_physics_steps_per_frame = MOBILE_MAX_PHYSICS_STEPS
 
 
 ## Điện thoại / máy tính bảng (bản web trên trình duyệt di động hoặc bản Android / iOS).

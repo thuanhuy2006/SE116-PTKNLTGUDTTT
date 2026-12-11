@@ -145,7 +145,9 @@ func set_value(current: float, max_val: float) -> void:
 		return # bằng giá trị: không đổi gì, không restart grace
 	value = new_current
 	max_value = max_val
-	_commit_display()
+	# chỉ đổi số: style khung / chữ không phụ thuộc giá trị (dựng lại chúng mỗi đòn trúng tốn hơn cả phần tính sát thương)
+	_apply_fill_color()
+	_update_readout()
 	if new_current > previous:
 		# Hồi máu: hủy mọi tween, chỉ báo tan ngay (không có hoạt ảnh hồi máu trong giao này).
 		_cut_indicator()

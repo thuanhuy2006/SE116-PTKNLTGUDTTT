@@ -322,6 +322,12 @@ Hiện trạng liên quan điện thoại:
   tắt từng node đang xử lý để đo (máy tính – nhiễu ~0,3 ms); `trees=1`: đếm cây / tam giác trong khung hình. Không ghi
   save của người chơi (mức đồ họa đặt thẳng biến). Lúc đo đừng chạm máy.
 
+- **Đo từng hành động (2026-12-11)**: `acts=1&nocap=1` – đo riêng lúc trống, máu thấp, trúng đòn, quái vây, rồi với từng vũ khí: chém,
+  chém + 4 quái, E, R; mỗi lượt Foxy về đúng một chỗ, khóa chạm. `actsel=<chuỗi>` chỉ chạy lượt có tên chứa chuỗi, `actsec=<giây>`
+  độ dài mỗi lượt. Dòng "khung > 45 ms" tách lý / kịch bản / vẽ + node vừa sinh ra.
+- **Tìm chỗ khựng trong trận (2026-12-11)**: `fight=10` in FPS thật mỗi nửa giây (đúng nhịp ô FPS); thêm `fcost=1` → thời gian bước vật lý của Foxy / quái
+  và các bước Foxy > 7 ms kèm trạng thái; `micro=1` → µs / lần gọi các hàm nặng. Quái bench gọi ra giữa trận gây khung 70–120 ms, màn thật không có.
+  Hàm script nào nặng: chạy máy tính với `-d --profiling`.
 - Tham số thêm 2026-12-11: `missmat=1` (máy tính, cùng `fight=`): in vật liệu hiện ra lúc đánh mà chưa được vẽ trước
   (`tools/perf/missing_mats.gd`). Trên trang web: `nolazy=1` tắt `gl_lazy.js`, `cold=1` không cho Chrome dùng lại shader đã lưu;
   `window.__glz` = số chương trình game đòi / thật sự biên dịch + thời điểm từng lần.
@@ -614,6 +620,59 @@ Hiện trạng liên quan điện thoại:
     Cài đặt → giả lập chuột trái; game chạy tiếp, tắt giả lập lúc ngón chưa nhấc → chuột trái giả kẹt "đang giữ" mãi.
   - Sửa: `TouchHost._stop_mouse_emulation()` báo nhấc mọi ngón rồi mới tắt. Test `touch_controls` 71 (4 mục trượt trên bản chưa sửa).
   - Trang Web Mobile vào lại toàn màn hình ở cú chạm kế khi đã thoát ra (ngoài toàn màn hình nút nhỏ 30%, dễ bấm trượt).
+
+- **2026-12-11 (đêm) – tụt FPS khi đánh quái / tung chiêu / bị đánh**
+  - Đo trên REDMI, map Rừng, mức Thấp, bỏ khóa 30 (`acts=1&nocap=1`), cùng một chỗ đứng; FPS trung bình · khung lâu nhất (trước → sau):
+
+    | Lúc | FPS | Khung lâu nhất |
+    |---|---|---|
+    | Đứng yên | 40 → 42 | 49 → 98 ms |
+    | Máu thấp | 33 → 39 | 70 → 60 ms |
+    | Bị đánh liên tục | 38 → 43 | 59 → 48 ms |
+    | Chém Kiếm + 4 quái | 30 → 41 | 101 → 82 ms |
+    | E Kiếm + 4 quái | 26 → 39 | 133 → 74 ms |
+    | Chém Quạt + 4 quái | 34 → 36 | 68 → 74 ms |
+    | Chém Súng + 4 quái | 32 → 39 | 76 → 51 ms |
+    | R Súng | 32 → 34 | 328 → 130 ms |
+    | Chém Búa + 4 quái | 27 → 34 | 88 → 72 ms |
+    | E Búa + 4 quái | 31 → 36 | 79 → 67 ms |
+    | R Búa | 34 → 38 | 234 → 113 ms |
+
+    R Quạt 40 → 35 nhưng lần đo trước Foxy đứng chỗ khác (ít vật hơn) – không so được. Mỗi bên mới đo 1 lượt, chênh 1–2 FPS là nhiễu.
+  - Nguyên nhân → sửa: lớp phủ toàn màn hình đọc lại ảnh màn hình → `screen_vfx_overlay_lite` + lưới · kiếm 19,5k tam giác (5 lớp trùng)
+    → 3,6k, kiếm của bão kiếm 532 · 4 phân thân Foxy 51k tam giác → 7,7k / 1 bề mặt, súng phân thân gộp sẵn 1 lần (gộp lúc tung chiêu từng
+    khựng 868 ms) · tia sét Thần Lôi dựng lại ~3.800 đỉnh mỗi khung → hình dựng sẵn · hào quang Búa / thanh máu HUD dựng lại mỗi lần ·
+    quái đứng yên bỏ `move_and_slide` · tối đa 2 bước vật lý / khung trên điện thoại.
+  - Test: `foxy_3d` 343 / 4 FAIL (4 mục cũ), `combat_vfx` 17, `gauge_widget` 143, `weapon_react` 26, `enemy_solid` 33, `shader_warmup` 16, `invaders`
+    105, `hud` 478, `enemy_lab` 42, `movesets` 79, `touch_controls` 71; `check_export` đạt cả 2 preset web.
+  - Còn lại: R Súng / R Búa khựng ~110–130 ms lúc vừa hết cắt cảnh; chém Búa + 4 quái còn 6% khung > 50 ms; các map khác chưa đo.
+
+- **2026-12-11 (đêm, tiếp) – "đánh quái tụt về 9 FPS, bị đánh 17 → 13 FPS" ở mức Thấp** (chưa commit)
+  - **Ô FPS đo sai lúc khựng đòn**: lấy `delta / time_scale`, lúc khựng (time_scale 0,08 trong 65–130 ms) ra 1–13 FPS dù game vẫn vẽ ~30 →
+    `fps_overlay.gd` đo bằng đồng hồ thật. Phần lớn con số 9 là do đây; tụt thật trước khi sửa là 13–25.
+  - Đo trận đánh tự động (REDMI 42–43°C, khóa 30, `fight=10`, vòng 2; trung bình · nửa giây thấp nhất):
+
+    | Vũ khí | Trước | Sau (lượt 1) | Sau (lượt 2, kèm sửa chiêu R) |
+    |---|---|---|---|
+    | Kiếm | 25,5 · 21 | 29,7 · 26 | 28,3 · 23 |
+    | Quạt | 28,3 · 23 | 30,0 · 26 | 29,2 · 22 |
+    | Súng | 26,2 · 20 | 29,9 · 26 | 28,3 · 21 |
+    | Búa | 23,0 · 16 | 29,8 · 25 | 25,9 · 18 |
+
+    Chênh giữa 2 lượt "sau" là máy nóng + trận đánh ngẫu nhiên (lượt 2 không thêm việc gì cho đòn thường).
+  - Nguyên nhân → sửa (đòn thường): vệt chém dựng bằng ImmediateMesh từng đỉnh (Búa 6,1 ms / khung trên máy) → mảng + ArrayMesh, nhanh
+    3–8 lần · dò vật che / vật sáng viền loại sớm theo khoảng cách, dò thưa hơn trên điện thoại · hố nứt Búa 67 mảnh rời → 1 mesh + `FxBatch`
+    · sóng gió, lốc Quạt, hố nứt dựng lại lưới mỗi lần tung → giữ trong `WindVfxHelpers` và dựng sẵn lúc vào màn · đá chắn của Búa nạp lại
+    scene từ đĩa mỗi lần → `preload` · SFX nạp hết lúc màn tải · đồ trang trí gộp mesh (Bác Thợ Rèn 48 → 8 lần vẽ, đền, bậc thang).
+  - **Chiêu R** (`acts=1&actsel=R&actsec=15`):
+    - Quạt đứng hình **1,2 s** lúc hết cảnh cắt: `CameraOcclusionController` coi con rồng là vật che và dựng lưới 326.890 tam giác (đọc ngược
+      từ GPU) → chỉ xét công trình có thân va chạm khi vật sinh ra lúc đang chơi; vật của màn dựng sẵn lưới lúc màn tải. Model rồng rút còn
+      40.000 tam giác (11,3 → 1,3 MB, gói .pck 132 → 126,8 MB). Nhiễu của bão cát / quả cầu đọc từ ảnh thay công thức, 700 hạt cát do GPU
+      tự dời: lúc cưỡi rồng 11–17 → 22–29 FPS.
+    - Kiếm: hai tàu ma dựng rải trong lúc chiếu cảnh cắt + vẽ trước shader trong suốt của tàu: thấp nhất 6 → 13–19 FPS.
+  - Không có lợi, đã bỏ: cỏ tính đèn ở đỉnh, vẽ mặt đất sau cùng. Vỏ cây bản nhẹ (`tree_bark_mobile`) giữ lại nhưng không đo được lợi.
+  - **Còn tụt**: lúc tàu bắn của R Kiếm 13–22 FPS, quả cầu nổ cuối R Quạt 8–11 FPS (~1,5 s, camera lùi xa gấp đôi nên thấy nhiều cây), 4 phân
+    thân của R Súng 14–20 FPS. Bước vật lý nền ~4 ms / bước (Jolt, không phụ thuộc số vật trong màn) – không cắt được bằng script.
 
 ## Nguồn tham khảo
 

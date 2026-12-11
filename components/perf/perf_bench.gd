@@ -79,7 +79,16 @@ static func requested_map() -> int:
 	return int(v) if v.is_valid_int() else -1
 
 
+static var _param_cache := {}   # bản web đọc tham số qua JavaScript (~0,3 ms / lần) – đọc lại mỗi bước vật lý thì hỏng số đo
+
+
 static func _param(key: String) -> String:
+	if not _param_cache.has(key):
+		_param_cache[key] = _read_param(key)
+	return _param_cache[key]
+
+
+static func _read_param(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with(key + "="):
 			return a.substr(key.length() + 1)
@@ -105,6 +114,12 @@ func _ready() -> void:
 		load("res://components/perf/shader_warmup.gd").set("opt_profile", true)
 	if _param("leafkeep").is_valid_int():   # tán lá điện thoại: giữ 1 / N lá (ForestTree.MOBILE_KEEP)
 		get_tree().set_meta("leaf_keep", int(_param("leafkeep")))
+	if _param("nocore") != "":   # `nocore=1`: tán điện thoại không có lõi đặc (ForestTree.core_mesh)
+		get_tree().set_meta("no_leaf_core", true)
+	if _param("nobark") != "":   # `nobark=1`: thân cây điện thoại giữ vật liệu đầy đủ
+		get_tree().set_meta("no_bark_lite", true)
+	if _param("nosort") != "":   # `nosort=1`: cây gộp không xếp gần → xa
+		get_tree().set_meta("no_tree_sort", true)
 	if _param("leafgrow").is_valid_float():   # tán lá điện thoại: phóng lá ×x (ForestTree.MOBILE_GROW)
 		get_tree().set_meta("leaf_grow", float(_param("leafgrow")))
 	if _param("nolite") != "":   # `nolite=1`: tán lá điện thoại giữ shader đầy đủ (so với bản không tính đèn)
@@ -445,6 +460,20 @@ func _run() -> void:
 			_walk = true
 			_walk_c = (_foxy as Node3D).global_position - Vector3(WALK_R, 0.0, 0.0)
 			await _dist_report(sec * 2.0)
+		_out("XONG")
+		if not OS.has_feature("web"):
+			get_tree().quit()
+		return
+	if _param("micro") != "":   # `micro=1`: bấm giờ từng hàm nặng lúc đánh (µs / lần) – tìm chỗ tốn của bước vật lý
+		_walk = false
+		await _micro_report()
+		_out("XONG")
+		if not OS.has_feature("web"):
+			get_tree().quit()
+		return
+	if _param("acts") != "":   # `acts=1` (nên kèm `nocap=1`): tách riêng từng hành động – trúng đòn, máu thấp, chém, giữ, E, R
+		_walk = false
+		await _acts_report()
 		_out("XONG")
 		if not OS.has_feature("web"):
 			get_tree().quit()
@@ -886,6 +915,185 @@ var _fight_t := 0.0
 var _fight_mobs: Array[Node3D] = []
 
 
+var _act := ""            # hành động đang lặp trong `acts`
+var _act_t := 0.0
+
+
+## Mỗi hành động một lượt đo riêng. `actsel=<chuỗi>`: chỉ chạy lượt có tên chứa chuỗi đó (+ lượt "trống" đầu / cuối).
+## Gọi `fn` n lần trong một bước vật lý, trả quái / Foxy về chỗ cũ sau mỗi lần
+func _micro(label: String, body: Node3D, fn: Callable, n := 24) -> void:
+	await get_tree().physics_frame
+	var xf := body.global_transform if body != null else Transform3D.IDENTITY
+	var vel: Variant = body.get("velocity") if body != null else null
+	var us := 0
+	for i in n:
+		var t := Time.get_ticks_usec()
+		fn.call()
+		us += Time.get_ticks_usec() - t
+		if body != null:
+			body.global_transform = xf
+			if vel != null:
+				body.set("velocity", vel)
+	_out("  %-34s %6d µs" % [label, us / n])
+
+
+func _micro_report() -> void:
+	var foxy := _foxy as CharacterBody3D
+	foxy.set("cinematic_lock", false)
+	var mobs: Array[CharacterBody3D] = []
+	for i in 4:
+		var mob := (load("res://entities/enemies/forest/%s.gd" % FIGHT_MOBS[i]) as Script).new() as CharacterBody3D
+		get_tree().current_scene.add_child(mob)
+		var ang := float(i) * TAU / 4.0
+		mob.global_position = foxy.global_position + Vector3(cos(ang) * 3.0, 0.3, sin(ang) * 3.0)
+		mobs.append(mob)
+	await get_tree().create_timer(1.2).timeout
+	for m in mobs:
+		m.set_physics_process(false)
+	foxy.set_physics_process(false)
+	var d := 1.0 / Engine.physics_ticks_per_second
+	for round_i in 2:
+		_out("— lượt %d" % (round_i + 1))
+		await _micro("(gọi rỗng)", null, func() -> void: pass)
+		for m: CharacterBody3D in [mobs[0], mobs[1]]:
+			var nm := (m.get_script() as Script).resource_path.get_file().get_basename()
+			m.velocity = (foxy.global_position - m.global_position).normalized() * 3.0
+			for sl: int in [6, 2, 1]:
+				m.max_slides = sl
+				await _micro("%s move_and_slide ×%d" % [nm, sl], m, func() -> void: m.move_and_slide())
+			m.max_slides = 6
+			var snap := m.floor_snap_length
+			m.floor_snap_length = 0.0
+			await _micro(nm + " move_and_slide không bám sàn", m, func() -> void: m.move_and_slide())
+			m.floor_snap_length = snap
+			await _micro(nm + " cả _physics_process", m, func() -> void: m.call("_physics_process", d))
+			await _micro(nm + " _move", m, func() -> void: m.call("_move", Vector3.RIGHT, d))
+			await _micro(nm + " _apply_separation", m, func() -> void: m.call("_apply_separation"))
+			await _micro(nm + " _ground_ahead", m, func() -> void: m.call("_ground_ahead", Vector3.RIGHT))
+			await _micro(nm + " _do_chase", m, func() -> void: m.call("_do_chase", d))
+			await _micro(nm + " _anim_update", m, func() -> void: m.call("_anim_update", d, 3.0))
+			await _micro(nm + " _status_update", m, func() -> void: m.call("_status_update", d))
+			await _micro(nm + " _hold_player_outside", m, func() -> void: m.call("_hold_player_outside", d))
+			await _micro(nm + " _weak_point + _flash", m, func() -> void: m.call("_weak_point_update"); m.call("_flash_update", d))
+			var an := m.get("anim") as AnimationPlayer
+			if an != null:
+				await _micro(nm + " AnimationPlayer.advance", null, func() -> void: an.advance(0.001))
+			await _micro(nm + " đổi chỗ + xoay", m, func() -> void: m.global_position += Vector3(0.01, 0, 0))
+		await _micro("Foxy cả _physics_process", foxy, func() -> void: foxy.call("_physics_process", d))
+		foxy.velocity = Vector3(3, -1, 0)
+		await _micro("Foxy move_and_slide", foxy, func() -> void: foxy.move_and_slide())
+		await _micro("Foxy _update_movement", foxy, func() -> void: foxy.call("_update_movement", d))
+		await _micro("Foxy đổi chỗ", foxy, func() -> void: foxy.global_position += Vector3(0.01, 0, 0))
+		for fn_name: String in ["_update_stamina", "_update_passive_regen", "_update_facing", "_update_gun_e_hold", "_update_screen_shake", "tick_abilities"]:
+			await _micro("Foxy " + fn_name, foxy, func() -> void: foxy.call(fn_name, d))
+		for n in get_tree().root.find_children("*", "AnimationPlayer", true, false):
+			if foxy.is_ancestor_of(n) and (n as AnimationPlayer).is_playing():
+				var fa := n as AnimationPlayer
+				await _micro("Foxy AnimationPlayer.advance", null, func() -> void: fa.advance(0.001))
+		for n in get_tree().root.find_children("*", "", true, false):
+			var sc := n.get_script() as Script
+			if sc == null:
+				continue
+			match sc.resource_path.get_file():
+				"interact_highlight.gd":
+					await _micro("viền sáng _scan", null, func() -> void: n.call("_scan"), 8)
+					await _micro("viền sáng _process", null, func() -> void: n.set("_scan_t", 9.0); n.call("_process", d), 8)
+				"camera_occlusion_controller.gd":
+					await _micro("vật che: dò lưới", null, func() -> void: n.call("_process", 1.0), 8)
+				"tree_batcher.gd":
+					await _micro("gộp cây refresh", null, func() -> void: n.call("refresh", get_viewport().get_camera_3d()), 8)
+				"weapon_slash_trail.gd":
+					for w: StringName in [&"Sword", &"Hammer"]:
+						var cfg: Dictionary = (n.get("weapon_configs") as Dictionary)[w]
+						var st := []
+						for k in 8:
+							var rot := Basis(Vector3.UP, 0.3 * k)
+							st.append({"style": cfg.style, "base": foxy.global_position + rot * Vector3(1, 1, 0), "tip": foxy.global_position + rot * Vector3(2.4, 1.4, 0),
+								"age": 0.2 - 0.025 * k, "lifetime": 0.3, "color": cfg.color, "core": cfg.core,
+								"radius_radial": 0.64, "radius_perp": 0.5, "volume_scale": 1.0})
+						var strokes: Array[Array] = [st]
+						n.set("_strokes", strokes)
+						await _micro("vệt chém %s (8 điểm)" % w, null, func() -> void: n.call("_rebuild_mesh"), 8)
+					n.call("clear_trail")
+		# cả bước vật lý khi 4 quái + Foxy đứng im
+	for m in mobs:
+		m.queue_free()
+
+
+func _acts_report() -> void:
+	var list := [["trống", "Sword", 0], ["máu thấp", "Sword", 0], ["trúng đòn", "Sword", 0], ["trống", "Sword", 0], ["quái vây", "Sword", 4]]
+	for w: String in ["Sword", "Fan", "Gun", "Hammer"]:
+		list.append_array([["chém", w, 0], ["chém", w, 4], ["E", w, 4], ["R", w, 4]])
+	list.append(["trống", "Sword", 0])
+	var only := _param("actsel")
+	get_viewport().set_disable_input(true)   # ai chạm vào máy giữa chừng thì số đo hỏng
+	var spot := (_foxy as Node3D).global_position
+	for k in list.size():
+		var e: Array = list[k]
+		var name := "%s %s%s" % [e[0], e[1], " + %d quái" % e[2] if int(e[2]) > 0 else ""]
+		if only != "" and k != 0 and k != list.size() - 1 and not name.contains(only):
+			continue
+		_foxy.call("switch_weapon", StringName(str(e[1])))
+		_foxy.set("cinematic_lock", false)
+		(_foxy as Node3D).global_position = spot   # mọi lượt đứng cùng chỗ, cùng khung cảnh
+		_foxy.set("velocity", Vector3.ZERO)
+		for i in int(e[2]):
+			var mob := (load("res://entities/enemies/forest/%s.gd" % FIGHT_MOBS[i]) as Script).new() as Node3D
+			get_tree().current_scene.add_child(mob)
+			var ang := float(i) * TAU / 4.0
+			mob.global_position = (_foxy as Node3D).global_position + Vector3(cos(ang) * 2.4, 0.3, sin(ang) * 2.4)
+			mob.set("hp", 99999)   # không chết giữa lượt
+			_fight_mobs.append(mob)
+		await _wait(1.0)
+		_act = str(e[0])
+		_act_t = 0.0
+		_dist_label = name
+		await _dist_report(float(_param("actsec")) if _param("actsec").is_valid_float() else (7.0 if _act == "R" else 4.0))
+		_act = ""
+		_fight_release()
+		var vfx: Object = _foxy.get_node_or_null("CombatFeelVfx")
+		if vfx == null:
+			vfx = _foxy.get("combat_vfx")
+		if vfx != null:
+			vfx.set("_low_hp_target", 0.0)
+		var wait_end := Time.get_ticks_msec() + 15000
+		while Time.get_ticks_msec() < wait_end and (get_tree().paused or _fight_state() in ["ultimate", "skille", "skill_e"]):
+			await get_tree().process_frame
+		for m in _fight_mobs:
+			if is_instance_valid(m):
+				m.queue_free()
+		_fight_mobs.clear()
+		await _wait(2.5)
+	_dist_label = ""
+
+
+func _act_step(delta: float) -> void:
+	var before := _act_t
+	_act_t += delta
+	var foxy := _foxy as Node3D
+	var hp := foxy.get_node_or_null("Health")
+	if hp:
+		hp.set("immune", true)
+	foxy.set("passive_stacks", 20)
+	var vfx: Object = foxy.get_node_or_null("CombatFeelVfx")
+	if vfx == null:
+		vfx = foxy.get("combat_vfx")
+	match _act:
+		"máu thấp":
+			vfx.set("_low_hp_target", 0.85)
+		"trúng đòn":
+			if before == 0.0 or int(_act_t) != int(before):
+				vfx.call("on_player_damaged", 60, 100)
+		"chém":
+			_fight_tap("attack", fmod(_act_t, 0.4) < 0.25)
+		"E":
+			_fight_tap("skill_e", fmod(_act_t, 4.0) < 0.1)   # dài hơn 4 s thì tung lại
+		"R":
+			if before == 0.0:
+				foxy.set("ultimate_charge", foxy.get("ultimate_charge_max"))
+			_fight_tap("ultimate", _act_t < 0.1)
+
+
 func _fight_release() -> void:
 	for act: String in ["attack", "skill_e", "ultimate"]:
 		if InputMap.has_action(act):
@@ -893,6 +1101,32 @@ func _fight_release() -> void:
 
 
 ## Tự đánh: giữ đủ quái quanh Foxy, chém đều 0,25 s bấm / 0,15 s nhả, E ở 30% và 50%, R ở 65% thời gian. Foxy bất tử.
+## `fcost=1`: trong trận, máy đo tự gọi _physics_process của Foxy và từng quái để bấm giờ → tách Foxy / quái / phần còn lại
+var _fc := [0, 0, 0, 0, 0, 0]   # bước, µs Foxy, µs quái, µs cả bước, µs Foxy lớn nhất, số lần con quái
+var _fc_spikes := PackedStringArray()   # bước Foxy > 7 ms: giây trong trận, trạng thái trước → sau
+
+
+func _fight_cost(delta: float) -> void:
+	var t := Time.get_ticks_usec()
+	_foxy.set_physics_process(false)
+	var st0 := _fight_state()
+	_foxy.call("_physics_process", delta)
+	var f := Time.get_ticks_usec() - t
+	_fc[1] += f
+	_fc[4] = maxi(_fc[4], f)
+	if f > 7000:
+		_fc_spikes.append("%.1fs %s→%s %d ms" % [_fight_t, st0, _fight_state(), f / 1000])
+	for m in _fight_mobs:
+		if not is_instance_valid(m) or not (m as Node).is_inside_tree():
+			continue
+		(m as Node).set_physics_process(false)
+		t = Time.get_ticks_usec()
+		(m as Node).call("_physics_process", delta)
+		_fc[2] += Time.get_ticks_usec() - t
+		_fc[5] += 1
+	_fc[0] += 1
+
+
 func _fight_step(delta: float) -> void:
 	var before := _fight_t
 	_fight_t += delta
@@ -938,6 +1172,11 @@ func _fight_tap(act: String, down: bool) -> void:
 func _physics_process(delta: float) -> void:
 	if _fight > 0.0 and _foxy != null and is_instance_valid(_foxy):
 		_fight_step(delta)
+		if _param("fcost") != "":
+			_fight_cost(delta)
+		return
+	if _act != "" and _foxy != null and is_instance_valid(_foxy):
+		_act_step(delta)
 		return
 	if not _walk or _foxy == null or not is_instance_valid(_foxy):
 		return
@@ -1079,8 +1318,17 @@ func _dist_report(sec: float) -> void:
 				st0 += " p" + str(Vector3i(((g as Light3D).global_position * 2.0).round()))
 			was_on[g] = [on0, st0]
 	var end := Time.get_ticks_usec() + int(sec * 1e6)
+	var win := [0.0, 0, Time.get_ticks_usec(), []]   # FPS thật từng nửa giây – đúng nhịp ô FPS (`?fps=1`) hiện
 	while Time.get_ticks_usec() < end:
 		await get_tree().process_frame
+		var now_w := Time.get_ticks_usec()
+		win[0] += (now_w - int(win[2])) / 1e6
+		win[2] = now_w
+		win[1] += 1
+		if win[0] >= 0.5:
+			win[3].append(roundi(win[1] / win[0]))
+			win[0] = 0.0
+			win[1] = 0
 		if watch:
 			var cam := get_viewport().get_camera_3d()
 			var cam_planes: Array[Plane] = []
@@ -1137,6 +1385,7 @@ func _dist_report(sec: float) -> void:
 	_out("%s: %d khung · %.1f FPS · p50 %.0f · p90 %.0f · p99 %.0f · max %.0f ms · >34 ms %d%% · >50 ms %d%%" % [
 		_dist_label if _dist_label != "" else ("đang chạy" if _walk else "đứng yên"), n, n / (total / 1000.0), srt[n / 2], srt[int(n * 0.9)],
 		srt[mini(n - 1, int(n * 0.99))], srt[n - 1], 100 * int(slow[0]) / n, 100 * over50 / n])
+	_out("  FPS thật mỗi nửa giây: thấp nhất %s · %s" % [str((win[3] as Array).min()), " ".join(PackedStringArray((win[3] as Array).map(str)))])
 	var dcv := PackedInt32Array()
 	for fr in _frames:
 		if (fr as Array).size() > 5:
@@ -1144,6 +1393,14 @@ func _dist_report(sec: float) -> void:
 	if not dcv.is_empty() and _foxy != null and is_instance_valid(_foxy):
 		var d0 := dcv[0]
 		dcv.sort()
+		if int(_fc[0]) > 0:
+			var st: float = _fc[0]
+			_out("  bước vật lý: Foxy %.2f ms (lớn nhất %.1f) · quái %.2f ms (%.1f con, %.2f ms / con) · số bước %d" % [_fc[1] / st / 1000.0, _fc[4] / 1000.0,
+				_fc[2] / st / 1000.0, _fc[5] / st, _fc[2] / maxf(_fc[5], 1) / 1000.0, _fc[0]])
+			if not _fc_spikes.is_empty():
+				_out("  bước Foxy > 7 ms: " + " · ".join(_fc_spikes))
+			_fc_spikes.clear()
+			_fc = [0, 0, 0, 0, 0, 0]
 		_out("  lần vẽ: đầu %d · giữa %d · nhiều nhất %d · Foxy ở %s" % [d0, dcv[dcv.size() / 2], dcv[dcv.size() - 1],
 			str(Vector3i((_foxy as Node3D).global_position.round()))])
 	var worst := []
@@ -1159,7 +1416,8 @@ func _dist_report(sec: float) -> void:
 			for k in [i - 2, i - 1, i, i + 1]:
 				if k >= 0 and k < _frames.size() and (_frames[k] as Array).size() > 5:
 					dcs += ("/" if dcs != "" else "") + str(int(_frames[k][5]))
-			worst.append("%.1fs:%.0f(dc %s)%s" % [tsum / 1000.0, float(_frames[i][0]), dcs,
+			worst.append("%.1fs:%.0f=lý %.0f×%d+kịch %.0f+vẽ %.0f(dc %s)%s" % [tsum / 1000.0, float(_frames[i][0]), float(_frames[i][1]), int(_frames[i][2]),
+				float(_frames[i][3]), float(_frames[i][4]), dcs,
 				(" [" + ",".join(news.slice(0, 6)) + "]") if not news.is_empty() else ""])
 	_out("  khung > 45 ms (giây:ms): " + " ".join(worst.slice(0, 30)))
 	if _param("vischg") != "":   # mọi node thêm vào cây trong lượt ghi, theo giây
@@ -1381,6 +1639,24 @@ func _apply_one(step: String, on: bool) -> void:
 					(c as CanvasLayer).visible = false
 				elif _saved.has(c):
 					(c as CanvasLayer).visible = _saved[c]
+		"tắt vùng", "tắt va cây", "tắt va đất", "dừng bước vật lý":   # chi phí bước vật lý: Area3D dò / thân cây / địa hình / _physics_process
+			for n in get_tree().root.find_children("*", "", true, false):
+				if step == "tắt vùng" and n is Area3D:
+					if on:
+						_saved[n] = (n as Area3D).monitoring
+						(n as Area3D).monitoring = false
+					elif _saved.has(n):
+						(n as Area3D).monitoring = _saved[n]
+				elif step == "tắt va cây" and n is ForestTree or step == "tắt va đất" and n is StaticBody3D and n.has_meta("terrain_generated"):
+					for c in n.get_children():
+						if c is CollisionShape3D:
+							(c as CollisionShape3D).disabled = on
+				elif step == "dừng bước vật lý" and n != self and n != _foxy and not (n is _Edge):
+					if on and n.is_physics_processing():
+						_saved[n] = true
+						n.set_physics_process(false)
+					elif not on and _saved.has(n):
+						n.set_physics_process(true)
 		"tán đặc gộp":   # tán cây gộp vẽ bằng vật liệu đặc (không cắt viền lá) – thử chi phí tô điểm ảnh
 			for bt in get_tree().get_nodes_in_group(&"tree_batcher"):
 				for mmi in (bt as Node).get_children():
@@ -1388,12 +1664,18 @@ func _apply_one(step: String, on: bool) -> void:
 						continue
 					var gi := mmi as MultiMeshInstance3D
 					var m := gi.material_override as ShaderMaterial
-					if on and m != null and m.shader != null and m.shader.resource_path.ends_with("tree.gdshader"):
-						if _solid_mat == null:
-							_solid_mat = StandardMaterial3D.new()
-							_solid_mat.albedo_color = Color(0.2, 0.55, 0.25)
+					if on and m != null and m.shader != null and m.shader.resource_path.get_file() in ["tree.gdshader", "tree_mobile.gdshader"]:
+						if _solid_shader == null:   # cùng shader, bỏ phần cắt viền lá
+							_solid_shader = Shader.new()
+							var keep_lines := PackedStringArray()
+							for ln in m.shader.code.split("\n"):
+								if not ln.strip_edges().begins_with("ALPHA"):
+									keep_lines.append(ln)
+							_solid_shader.code = "\n".join(keep_lines)
 						_saved[gi] = m
-						gi.material_override = _solid_mat
+						var sol := m.duplicate() as ShaderMaterial
+						sol.shader = _solid_shader
+						gi.material_override = sol
 					elif not on and _saved.has(gi):
 						gi.material_override = _saved[gi]
 		"ẩn thân gộp", "ẩn tán gộp", "ẩn bụi gộp":   # phần cây trong TreeBatcher
@@ -1447,6 +1729,7 @@ func _apply_one(step: String, on: bool) -> void:
 
 var _tiny_mesh: Mesh
 var _solid_mat: StandardMaterial3D
+var _solid_shader: Shader
 
 
 ## Thí nghiệm trên cây: ẩn tán / ẩn thân / tán còn 1 lá (giữ draw call) / lá vật liệu đặc (không cắt alpha)

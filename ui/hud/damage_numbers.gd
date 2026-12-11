@@ -13,17 +13,19 @@ const NODE_NAME := "DamageNumbers"
 
 var _entries: Array = []     # {label, world, value, prefix, suffix, key, age, size}
 var _by_key := {}
+static var _cur: Node = null   # lớp đang dùng – vào cây ở cuối khung (call_deferred) nên nhiều đòn trong khung đầu không tạo thừa lớp
 
 
 ## Lấy (tạo nếu chưa có) lớp số dưới /root
 static func of(tree: SceneTree) -> Node:
 	if tree == null:
 		return null
-	var n := tree.root.get_node_or_null(NODE_NAME)
+	var n: Node = _cur if is_instance_valid(_cur) and not _cur.is_queued_for_deletion() else tree.root.get_node_or_null(NODE_NAME)
 	if n == null:
 		n = load("res://ui/hud/damage_numbers.gd").new()
 		n.name = NODE_NAME
 		tree.root.add_child.call_deferred(n)
+		_cur = n
 	return n
 
 

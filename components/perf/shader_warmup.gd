@@ -47,9 +47,12 @@ const MAX_DEPTH := 8
 const SPRITE_PROPS := ["billboard", "shaded", "double_sided", "transparent", "alpha_cut", "no_depth_test",
 	"fixed_size", "texture_filter", "alpha_antialiasing_mode"]
 const INSTANCED_TYPES := ["MultiMeshInstance3D", "CPUParticles3D", "GPUParticles3D"]
-const PC_SHADERS := ["flow_water.gdshader", "forest_terrain_mesh.gdshader", "forest_terrain_fade.gdshader"]
-const MOBILE_SHADERS := ["flow_water_lite.gdshader", "forest_terrain_lite.gdshader", "forest_terrain_fade_lite.gdshader",
-	"tree_mobile.gdshader"]
+const PC_SHADERS := ["flow_water.gdshader", "screen_vfx_overlay.gdshader", "forest_terrain_mesh.gdshader", "forest_terrain_fade.gdshader"]
+const MOBILE_SHADERS := ["flow_water_lite.gdshader", "screen_vfx_overlay_lite.gdshader", "forest_terrain_lite.gdshader", "forest_terrain_fade_lite.gdshader",
+	"tree_mobile.gdshader", "tree_core_mobile.gdshader", "tree_bark_mobile.gdshader"]
+## Shader 2D vẽ trên lưới (OverlayGrid) – bản dựng cho mesh khác bản dựng cho ô vuông nên phải vẽ trước bằng lưới
+const OverlayGrid := preload("res://components/perf/overlay_grid.gd")
+const GRID_SHADERS := ["screen_vfx_overlay_lite.gdshader"]
 const RUNTIME_CATALOG := "res://data/perf/runtime_materials.tres"
 
 static var _running := 0
@@ -146,7 +149,9 @@ func _run(level: Node, progress: Callable, keep_key: String) -> int:
 	layer.layer = 1
 	add_child(layer)
 	for k in _canvas.size():
-		var r := ColorRect.new()
+		var cm := _canvas[k] as ShaderMaterial
+		var on_grid := cm != null and cm.shader.resource_path.get_file() in GRID_SHADERS
+		var r: Control = (OverlayGrid.new() as Control) if on_grid else ColorRect.new()
 		r.size = Vector2(8, 8)
 		r.position = Vector2(8 + (k % 40) * 10, 8 + (k / 40) * 10)
 		r.material = _canvas[k]

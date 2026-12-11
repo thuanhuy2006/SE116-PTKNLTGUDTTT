@@ -12,8 +12,11 @@ extends Node3D
 ## Trong suốt tuyệt kỹ Foxy bất tử (`Foxy3D.ult_invulnerable`).
 ## `player_done` = true khi người chơi được điều khiển Foxy lại (state Ultimate thoát), node tự hủy sau khi cầu mờ hết.
 
-const DRAGON_SCENE := preload("res://assets/models/WindDragon/WindDragon_Fly.glb")
+## Bản 40.000 tam giác (gốc WindDragon_Fly.glb 326.890 – không đưa vào gói xuất), dựng bằng tools/blender/reduce_wind_dragon.py
+const DRAGON_SCENE := preload("res://assets/models/WindDragon/WindDragon_Fly_light.glb")
 const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
+const STORM_GRAIN := preload("res://assets/models/fx/storm_grain.tres")
+const WARM_INSTANCED := [STORM_GRAIN]   # ShaderWarmup vẽ trước cả bản MultiMesh
 
 enum Phase { EMERGE, CONTROL, ASCEND, DIVE, BLAST }
 
@@ -67,23 +70,12 @@ uniform float alpha = 0.55;
 uniform float speed = 1.6;
 uniform float seed = 0.0;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-// Nhiễu lặp lại theo chu kỳ `period` trên trục x để không lộ mối nối quanh trụ
-float pnoise(vec2 p, float period) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = hash(vec2(mod(i.x, period), i.y));
-	float b = hash(vec2(mod(i.x + 1.0, period), i.y));
-	float c = hash(vec2(mod(i.x, period), i.y + 1.0));
-	float d = hash(vec2(mod(i.x + 1.0, period), i.y + 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
+uniform sampler2D noise_tex : repeat_enable, filter_linear;
 
 void fragment() {
-	float u = fract(UV.x + TIME * speed * 0.22 + seed);
-	float n = pnoise(vec2(u * 16.0, UV.y * 3.0 + seed * 7.0), 16.0) * 0.6
-		+ pnoise(vec2(u * 40.0, UV.y * 7.0 + seed * 3.0), 40.0) * 0.4;
+	float u = UV.x + TIME * speed * 0.22 + seed;
+	float n = textureLod(noise_tex, vec2(u, (UV.y * 3.0 + seed * 7.0) / 16.0), 0.0).r * 0.6
+		+ textureLod(noise_tex, vec2(u * 2.0, (UV.y * 7.0 + seed * 3.0) / 16.0), 0.0).r * 0.4;
 	float streak = smoothstep(0.34, 0.75, n);
 	float edge = smoothstep(0.0, 0.22, UV.y) * smoothstep(1.0, 0.78, UV.y);
 	ALBEDO = sand_color.rgb * (0.75 + 0.45 * n);
@@ -91,17 +83,14 @@ void fragment() {
 }
 """
 
+## Nhiễu đọc từ ảnh (12/2026 – trước đây tính bằng công thức, 8–16 lần / điểm ảnh × 12 lớp phủ kín màn hình: GPU điện thoại
+## nghẽn). Kênh R lặp lại sau 16 ô, kênh G sau 6 ô; `pnoise(p, chu_kỳ)`: chu kỳ phải là bội của 16 hoặc 6.
+const NOISE_TEX := preload("res://assets/textures/wind_noise_16_6.png")
 const NOISE_FUNCS := """
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+uniform sampler2D noise_tex : repeat_enable, filter_linear;
 float pnoise(vec2 p, float period) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = hash(vec2(mod(i.x, period), i.y));
-	float b = hash(vec2(mod(i.x + 1.0, period), i.y));
-	float c = hash(vec2(mod(i.x, period), i.y + 1.0));
-	float d = hash(vec2(mod(i.x + 1.0, period), i.y + 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+	vec2 t = mod(period, 16.0) < 0.5 ? textureLod(noise_tex, p / 16.0, 0.0).rr : textureLod(noise_tex, p / 6.0, 0.0).gg;
+	return t.x;
 }
 """
 
@@ -124,9 +113,9 @@ void fragment() {
 	float ang = (atan(q.y, q.x) + 3.14159265) / 6.2831853;
 	float sw = fract(ang + r * 0.9 - TIME * swirl_speed * 0.35);
 	float sw2 = fract(ang - r * 0.6 + TIME * swirl_speed * 0.22);
-	float l1 = pnoise(vec2(sw * 24.0, r * 26.0), 24.0);
+	float l1 = pnoise(vec2(sw * 24.0, r * 26.0), 6.0);
 	float l2 = pnoise(vec2(sw * 48.0, r * 60.0 - TIME * 3.0), 48.0);
-	float l3 = pnoise(vec2(sw2 * 36.0, r * 40.0 + TIME * 2.0), 36.0);
+	float l3 = pnoise(vec2(sw2 * 36.0, r * 40.0 + TIME * 2.0), 6.0);
 	float streaks = smoothstep(0.6, 0.9, l1) * 0.55 + smoothstep(0.64, 0.92, l2) * 0.5 + smoothstep(0.68, 0.95, l3) * 0.4;
 	float swirl_band = smoothstep(0.35, 0.75, pnoise(vec2(sw * 6.0, r * 5.0), 6.0));
 	vec3 col = mix(edge_color.rgb, mid_color.rgb, smoothstep(0.05, 0.8, facing));
@@ -158,8 +147,8 @@ void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float d = length(p);
 	float ang = (atan(p.y, p.x) + 3.14159265) / 6.2831853;
-	float n = pnoise(vec2(ang * 10.0 + TIME * 0.15, d * 5.0 - TIME * 0.6), 10.0) * 0.6
-		+ pnoise(vec2(ang * 22.0 - TIME * 0.25, d * 11.0), 22.0) * 0.4;
+	float n = pnoise(vec2(ang * 12.0 + TIME * 0.15, d * 5.0 - TIME * 0.6), 6.0) * 0.6
+		+ pnoise(vec2(ang * 16.0 - TIME * 0.25, d * 11.0), 16.0) * 0.4;
 	float inner = smoothstep(0.6, 0.7, d);
 	float outer = 1.0 - smoothstep(0.78 + n * 0.12, 1.0, d);
 	float halo = inner * outer;
@@ -216,11 +205,12 @@ var _model: Node3D = null
 var _storm_root: Node3D = null
 var _ribbons: Array[MeshInstance3D] = []
 var _ribbon_mats: Array[ShaderMaterial] = []
-var _grains_mm: MultiMesh = null
-var _grains: Array[Dictionary] = []
 var _storm_light: OmniLight3D = null
 var _storm_fade: float = 0.0
 
+## Quái trong vùng hút, dò lại 10 lần / giây
+var _near: Array = []
+var _scan_wait := 0.0
 var _captured: Dictionary = {}   # instance_id -> {node, phys, proc, slot}
 ## Quái không cuốn lên được (tinh anh / quái lớn không bị đẩy / BOSS) nằm trong vùng lốc: đứng tại chỗ nhưng vẫn bị gió
 ## cắt theo nhịp như quái bị cuốn (12/2026 – trước đây không mất máu gì). Boss nhiều phần nhận đòn (Rồng Đỏ) chỉ tính
@@ -242,6 +232,7 @@ var _smoke: MeshInstance3D = null
 var _smoke_mat: ShaderMaterial = null
 var _slashes: Array[Dictionary] = []
 static var _slash_shader: Shader = null
+static var _slash_quad: QuadMesh = null
 static var _smoke_shader: Shader = null
 
 
@@ -256,6 +247,8 @@ static func _make_shaders() -> void:
 	_smoke_shader.code = SMOKE_SHADER
 	_slash_shader = Shader.new()
 	_slash_shader.code = SLASH_SHADER
+	for sh: Shader in [_ribbon_shader, _blast_shader, _smoke_shader]:
+		sh.set_default_texture_parameter("noise_tex", NOISE_TEX)
 
 
 ## Vẽ trước shader lúc vào màn (ShaderWarmup) – 4 shader tạo từ chuỗi
@@ -271,6 +264,7 @@ static func warm_materials() -> Array[Material]:
 
 func _ready() -> void:
 	top_level = true
+	add_to_group(&"xray_ignore")
 	global_transform = Transform3D.IDENTITY
 	if foxy == null:
 		push_warning("FanWindDragonUlt: chưa gán foxy")
@@ -374,37 +368,23 @@ func _build_storm() -> void:
 		_ribbons.append(mi)
 		_ribbon_mats.append(mat)
 
-	# Hạt cát bay vòng (MultiMesh billboard)
-	var grain_mat := StandardMaterial3D.new()
-	grain_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	grain_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	grain_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	grain_mat.albedo_color = Color(SAND_COLOR.r, SAND_COLOR.g, SAND_COLOR.b, 0.85)
-	grain_mat.vertex_color_use_as_albedo = true
-	var q := QuadMesh.new()
-	q.size = Vector2(0.22, 0.22)
-	q.material = grain_mat
-	_grains_mm = MultiMesh.new()
-	_grains_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_grains_mm.use_colors = true
-	_grains_mm.mesh = q
-	var count := 700
-	_grains_mm.instance_count = count
+	# Hạt cát bay vòng: MultiMesh, shader `storm_grain` tự dời từng hạt theo TIME
+	var grains := MultiMesh.new()
+	grains.transform_format = MultiMesh.TRANSFORM_3D
+	grains.use_colors = true
+	grains.use_custom_data = true
+	grains.mesh = STORM_GRAIN
+	grains.instance_count = 700
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	for i in range(count):
-		_grains.append({
-			"ang": rng.randf() * TAU,
-			"r": rng.randf_range(1.0, storm_radius * 1.05),
-			"h": rng.randf_range(0.1, 13.0),
-			"spd": rng.randf_range(1.4, 3.4) * (1.0 if rng.randf() < 0.8 else -1.0),
-			"bob": rng.randf() * TAU,
-			"sz": rng.randf_range(0.6, 1.8),
-		})
+	for i in grains.instance_count:
+		grains.set_instance_transform(i, Transform3D.IDENTITY)
+		grains.set_instance_custom_data(i, Color(rng.randf() * TAU, rng.randf_range(1.0, storm_radius * 1.05), rng.randf_range(0.1, 13.0),
+			rng.randf_range(1.4, 3.4) * (1.0 if rng.randf() < 0.8 else -1.0)))
 		var shade := rng.randf_range(0.75, 1.1)
-		_grains_mm.set_instance_color(i, Color(shade, shade * 0.95, shade * 0.85, rng.randf_range(0.5, 0.95)))
+		grains.set_instance_color(i, Color(shade, shade * 0.95, shade * 0.85, rng.randf_range(0.5, 0.95)))
 	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = _grains_mm
+	mmi.multimesh = grains
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 30, 40))
 	_storm_root.add_child(mmi)
@@ -472,7 +452,11 @@ func _update_control(delta: float) -> void:
 	_head_pos = _head_pos.lerp(_anchor + _yaw_dir * 4.5 + Vector3.UP * (fly_height + wave), clampf(delta * 10.0, 0.0, 1.0))
 	var tilt := sin(_t * 2.1) * 0.08
 	_head_dir = _head_dir.slerp((_yaw_dir + Vector3.UP * tilt).normalized(), clampf(delta * 6.0, 0.0, 1.0)).normalized()
-	_capture_enemies()
+	_scan_wait -= delta
+	if _scan_wait <= 0.0:
+		_scan_wait = 0.1
+		_near = foxy.find_enemies_in_sphere(_storm_center() + Vector3.UP, suck_radius)
+		_capture_enemies()
 	_cut_uncapturable(delta)
 	if _t >= control_time:
 		foxy.velocity = Vector3.ZERO
@@ -727,18 +711,6 @@ func _update_storm(delta: float, _k: float) -> void:
 		_ribbons[i].rotation.y += delta * (1.8 + float(i) * 0.6) * (1.0 if i % 2 == 0 else -1.0)
 	if _storm_light != null:
 		_storm_light.light_energy = 1.6 * _storm_fade
-	if _grains_mm == null:
-		return
-	var tnow := float(Time.get_ticks_msec()) * 0.001
-	for i in range(_grains.size()):
-		var g: Dictionary = _grains[i]
-		g["ang"] = float(g["ang"]) + float(g["spd"]) * delta
-		var a := float(g["ang"])
-		var r := float(g["r"])
-		var h := float(g["h"]) + sin(tnow * 2.0 + float(g["bob"])) * 0.8
-		var p := Vector3(cos(a) * r, h, sin(a) * r)
-		var t := Transform3D(Basis().scaled(Vector3.ONE * float(g["sz"])), p)
-		_grains_mm.set_instance_transform(i, t)
 
 
 func _is_boss(enemy: Node) -> bool:
@@ -751,11 +723,11 @@ func _is_boss(enemy: Node) -> bool:
 
 
 func _cut_uncapturable(delta: float) -> void:
-	var center := _storm_center()
 	var inside := {}
-	for enemy in foxy.find_enemies_in_sphere(center + Vector3.UP * 1.0, suck_radius):
-		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+	for e: Variant in _near:
+		if not is_instance_valid(e) or (e as Node).is_queued_for_deletion():
 			continue
+		var enemy := e as Node3D
 		if not enemy.is_in_group("enemy") or not _is_boss(enemy):
 			continue
 		if _enemy_dead(enemy):
@@ -796,8 +768,7 @@ func _cut_uncapturable(delta: float) -> void:
 
 
 func _capture_enemies() -> void:
-	var center := _storm_center()
-	for enemy in foxy.find_enemies_in_sphere(center + Vector3.UP * 1.0, suck_radius):
+	for enemy: Node3D in _near:
 		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
 			continue
 		if not enemy.is_in_group("enemy") or _is_boss(enemy):
@@ -895,9 +866,9 @@ func _spawn_slash(pos: Vector3, size: float) -> void:
 	mat.shader = _slash_shader
 	mat.set_shader_parameter("rot", randf() * TAU)
 	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(1.0, 1.0)
-	mi.mesh = q
+	if _slash_quad == null:
+		_slash_quad = QuadMesh.new()
+	mi.mesh = _slash_quad
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

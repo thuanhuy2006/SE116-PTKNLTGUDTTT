@@ -462,6 +462,19 @@ func _ready() -> void:
 	fsm = FSM.new(self, $States, $States/Idle, debug_fsm)
 	super._ready()
 	_attach_endless_modifier()
+	if not Engine.is_editor_hint():
+		_prewarm_vfx()
+
+
+## Dựng sẵn mesh hiệu ứng Quạt / Búa lúc vào màn (giữ trong WindVfxHelpers, các lần sau không tốn) – trước 12/2026 dựng
+## ngay lúc tung chiêu làm khựng 16–60 ms trên điện thoại
+func _prewarm_vfx() -> void:
+	FAN_WIND_WAVE_SCRIPT.prewarm()
+	FAN_TORNADO_SCRIPT.prewarm()
+	var kn := get_node_or_null("States/Knockup")
+	for t in [1, 2, 3]:
+		var r: Variant = kn.get("hammer_tier%d_radius" % t) if kn != null else null
+		HAMMER_CRATER_VFX_SCRIPT.prewarm(t, float(r) if r != null else [4.2, 5.6, 7.5][t - 1])
 
 
 ## Run Endless đang chạy (EndlessRunManager.is_active) → gắn EndlessCombatModifier. Cốt truyện: không làm gì.
@@ -2558,10 +2571,26 @@ func get_mouse_aim_direction(plane_y: float = -9999.0, override_mouse_pos: Vecto
 	return dir.normalized()
 
 
+var _aim_cache: Array[Node3D] = []
+var _aim_cache_frame := -1
+var _aim_cache_key := Vector4.INF
+
+
+## Quái / vật trong tầm ngắm – bắn súng hỏi 2 lần mỗi bước vật lý (xoay người rồi bắn), tìm 1 lần dùng chung
+func _aim_candidates(radius: float) -> Array[Node3D]:
+	var key := Vector4(global_position.x, global_position.y, global_position.z, radius)
+	var fr := Engine.get_physics_frames()
+	if fr != _aim_cache_frame or key != _aim_cache_key:
+		_aim_cache_frame = fr
+		_aim_cache_key = key
+		_aim_cache = find_enemies_in_sphere(global_position, radius)
+	return _aim_cache
+
+
 ## Tự động tìm mục tiêu gần nhất trong phạm vi và xoay mặt Foxy về hướng mục tiêu đó ngay lập tức
 func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	var search_rad := gun_auto_aim_radius if max_range <= 0.0 else max_range
-	var candidates := find_enemies_in_sphere(global_position, search_rad)
+	var candidates := _aim_candidates(search_rad)
 	# Ưu tiên công tắc giải đố đang đứng sát bên (<= 8.5m, có LOS) nếu không có quái sống ở gần (<= 12m),
 	# tránh quái ở Arena xa (> 12m) cướp góc xoay của Foxy khi đang bắn máng nước.
 	var my_xz := Vector2(global_position.x, global_position.z)

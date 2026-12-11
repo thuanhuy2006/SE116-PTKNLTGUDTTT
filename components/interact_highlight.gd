@@ -16,6 +16,8 @@ extends Node
 ## Vật có thể tắt viền nền bằng `show_ambient() -> bool`; vật không có script riêng (bia trò bắn bia) không có viền nền.
 
 const SHADER := preload("res://assets/shaders/interact_highlight.gdshader")
+## Vật dài có `highlight_point` (mành dây leo, thước nước) có thể vươn xa gốc node từng này mét
+const FAR_MARGIN := 16.0
 const GRASS_WIND := "res://assets/shaders/grass_wind.gdshader"
 
 @export var radius := 3.5
@@ -80,7 +82,12 @@ func _scan() -> void:
 		_items[n].on = false
 		_items[n].amb = false
 	var all: Array = get_tree().get_nodes_in_group("tail_hittable") + get_tree().get_nodes_in_group("highlightable")
+	var far := maxf(ambient_radius, radius) + FAR_MARGIN
+	var far2 := far * far
 	for n in all:
+		# vật ở xa hẳn: loại ngay bằng 1 phép đo (map có ~70 vật, đa số ở xa – 12/2026: lượt quét 1,2 ms trên điện thoại)
+		if is_instance_valid(n) and n is Node3D and (n as Node3D).global_position.distance_squared_to(from) > far2:
+			continue
 		var near := _eligible(n, from)
 		var amb := ambient_radius > 0.0 and _ambient_ok(n) and _eligible(n, from, ambient_radius, max_height_diff * 2.5)
 		if not near and not amb:

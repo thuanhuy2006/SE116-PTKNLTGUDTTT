@@ -15,8 +15,10 @@ extends Node3D
 
 const FxBatch := preload("res://components/perf/fx_batch.gd")
 ## Vẽ bằng MultiMesh lúc chạy → ShaderWarmup vẽ trước bản instancing
-const WARM_INSTANCED := [SWORD_SCENE]
+const WARM_INSTANCED := [STORM_SWORD_MESH]
 const SWORD_SCENE := preload("res://assets/models/weapon/sword/legendsword.tscn")
+## Kiếm nhẹ (532 tam giác) cho 30 thanh bão kiếm – bản cầm tay nhân 30 làm GPU điện thoại tụt còn ~10 khung / giây
+const STORM_SWORD_MESH := preload("res://assets/models/weapon/sword/legendsword_storm.res")
 const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_circle.gdshader")
 const FIREBALL_SHADER: Shader = preload("res://assets/shaders/explosion_fireball.gdshader")
 
@@ -123,7 +125,7 @@ func _extract_sword_mesh() -> void:
 		if not children.is_empty():
 			var mi := children[0] as MeshInstance3D
 			if mi != null and mi.mesh != null:
-				_shared_sword_mesh = mi.mesh
+				_shared_sword_mesh = STORM_SWORD_MESH
 				_shared_sword_transform = mi.transform
 		inst.free()
 

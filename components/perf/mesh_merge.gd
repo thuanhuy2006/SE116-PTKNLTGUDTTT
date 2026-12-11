@@ -63,6 +63,74 @@ static func merge(root: Node3D, min_parts := 2, merged_name := "Merged") -> Mesh
 	return out
 
 
+static var _color_mat: StandardMaterial3D = null
+
+
+## Gộp các khối MÀU TRƠN (StandardMaterial3D không ảnh, không trong suốt, không tự sáng) là con TRỰC TIẾP của `root` thành
+## đúng 1 lần vẽ: màu vật liệu nướng vào màu đỉnh. Dùng cho nhân vật / đồ vật dựng bằng code từ nhiều khối mỗi khối một màu
+## (Bác Thợ Rèn: 48 khối → 6 lần vẽ). Bộ phận cử động riêng thì để dưới Node3D riêng rồi gộp từng bộ phận.
+static func merge_colors(root: Node3D, merged_name := "Merged") -> MeshInstance3D:
+	var tree := Engine.get_main_loop() as SceneTree
+	if root == null or (tree != null and tree.has_meta(&"no_mesh_merge")):
+		return null
+	var parts: Array[MeshInstance3D] = []
+	for c in root.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or mi.mesh == null or not mi.visible or mi.get_child_count() > 0 or mi.mesh.get_surface_count() != 1:
+			continue
+		var m := mi.get_active_material(0) as StandardMaterial3D
+		if m == null or m.albedo_texture != null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.emission_enabled:
+			continue
+		parts.append(mi)
+	if parts.size() < 2:
+		return null
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var col := PackedColorArray()
+	var idx := PackedInt32Array()
+	for mi in parts:
+		var a := mi.mesh.surface_get_arrays(0)
+		var src: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var base := v.size()
+		v.append_array(mi.transform * src)
+		var nb := mi.transform.basis.inverse().transposed()   # khối co giãn không đều
+		for nn in (a[Mesh.ARRAY_NORMAL] as PackedVector3Array):
+			n.append((nb * nn).normalized())
+		var c := PackedColorArray()
+		c.resize(src.size())
+		c.fill((mi.get_active_material(0) as StandardMaterial3D).albedo_color)
+		col.append_array(c)
+		if a[Mesh.ARRAY_INDEX] == null:
+			idx.append_array(PackedInt32Array(range(base, base + src.size())))
+		else:
+			for i in (a[Mesh.ARRAY_INDEX] as PackedInt32Array):
+				idx.append(base + i)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	if _color_mat == null:
+		_color_mat = StandardMaterial3D.new()
+		_color_mat.vertex_color_use_as_albedo = true
+		_color_mat.vertex_color_is_srgb = true
+		_color_mat.roughness = (parts[0].get_active_material(0) as StandardMaterial3D).roughness
+	var out := MeshInstance3D.new()
+	out.name = merged_name
+	out.mesh = am
+	out.material_override = _color_mat
+	out.cast_shadow = parts[0].cast_shadow
+	out.layers = parts[0].layers
+	for mi in parts:
+		root.remove_child(mi)
+		mi.queue_free()
+	root.add_child(out)
+	return out
+
+
 ## Transform của `n` tính trong hệ của `top` (không cần nằm trong cây scene)
 static func _relative(n: Node3D, top: Node3D) -> Transform3D:
 	var xf := Transform3D.IDENTITY

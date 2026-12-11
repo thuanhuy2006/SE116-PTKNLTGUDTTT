@@ -29,6 +29,7 @@ var respawn_position := Vector3.ZERO
 @export_file("*.tscn") var restart_scene := ""
 ## Thông báo khi về đích (hoàn thành map)
 @export var complete_message := "Hoàn thành khu Rừng! Hệ sinh thái đã hồi sinh."
+const MESH_MERGE := preload("res://components/perf/mesh_merge.gd")
 ## Checkpoint group cũ (checkpoint trước boss) – giờ mọi checkpoint đều lưu; giữ hằng số cho code cũ tham chiếu
 const RESUME_GROUP := "resume_checkpoint"
 var is_respawning := false
@@ -67,6 +68,12 @@ func _ready() -> void:
 		kz.player_fell.connect(_on_player_fell.bind(bool(kz.get("instant_respawn"))))
 	for goal in get_tree().get_nodes_in_group("level_goal"):
 		goal.reached.connect(_on_goal_reached)
+	# Bậc thang (mỗi bậc 2 khối): mỗi cầu thang gộp còn 2 lần vẽ
+	var stairs := get_node_or_null("Stairs")
+	if stairs != null and not Engine.is_editor_hint():
+		for st in stairs.get_children():
+			if st is Node3D:
+				MESH_MERGE.merge(st)
 	# Ẩn vật / tắt đèn / dừng hạt ở xa (chỉ lúc chơi – xem components/distance_culler.gd)
 	if distance_culling and not Engine.is_editor_hint():
 		var dc: Node = preload("res://components/distance_culler.gd").new()
@@ -107,6 +114,10 @@ func _warmup() -> void:
 		var i: int = gm.call("_index_of_scene", scene_file_path)
 		if i >= 0:
 			group = "map%d" % i
+	get_tree().call_group(&"camera_occlusion_controller", &"prepare")
+	var am := tree.root.get_node_or_null("AudioManager")
+	if am and am.has_method("prepare_sfx"):
+		am.call("prepare_sfx")
 	await ShaderWarmup.warm(self, func(t: float) -> void:
 		ls.report(base + (1.0 - base) * t), group)
 	tree.paused = was_paused

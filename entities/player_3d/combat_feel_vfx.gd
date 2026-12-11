@@ -11,6 +11,9 @@ extends Node
 
 const FxBatch := preload("res://components/perf/fx_batch.gd")
 const OVERLAY_SHADER := preload("res://assets/shaders/screen_vfx_overlay.gdshader")
+## Điện thoại: bản không đọc lại ảnh màn hình, vẽ trên lưới thưa (OverlayGrid)
+const OVERLAY_SHADER_LITE := preload("res://assets/shaders/screen_vfx_overlay_lite.gdshader")
+const OverlayGrid := preload("res://components/perf/overlay_grid.gd")
 
 ## Ngưỡng tỉ lệ máu bắt đầu hiện viền đỏ cảnh báo (0.35 = còn <= 35% HP)
 @export_range(0.1, 0.6, 0.05) var low_hp_threshold: float = 0.35
@@ -28,7 +31,7 @@ const OVERLAY_SHADER := preload("res://assets/shaders/screen_vfx_overlay.gdshade
 var foxy: Foxy3D = null
 
 var _canvas_layer: CanvasLayer = null
-var _overlay_rect: ColorRect = null
+var _overlay_rect: Control = null
 var _overlay_mat: ShaderMaterial = null
 
 # Trạng thái hiệu ứng màn hình (0..1)
@@ -107,15 +110,16 @@ func _setup_screen_overlay() -> void:
 	_canvas_layer.layer = 0
 	add_child(_canvas_layer)
 
-	_overlay_rect = ColorRect.new()
+	var settings := get_node_or_null("/root/SettingsManager")
+	var lite := settings != null and bool(settings.call("is_mobile"))
+	_overlay_rect = (OverlayGrid.new() as Control) if lite else ColorRect.new()
 	_overlay_rect.name = "ScreenVfxOverlay"
 	_overlay_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_overlay_rect.color = Color(1.0, 1.0, 1.0, 1.0)
 	_overlay_rect.visible = false
 
 	_overlay_mat = ShaderMaterial.new()
-	_overlay_mat.shader = OVERLAY_SHADER
+	_overlay_mat.shader = OVERLAY_SHADER_LITE if lite else OVERLAY_SHADER
 	_overlay_rect.material = _overlay_mat
 	_canvas_layer.add_child(_overlay_rect)
 
@@ -1010,6 +1014,7 @@ class _EnemyHitImpact:
 	const MAX_SPLATS := 8
 
 	var _built: bool = false
+	var _light := false   # điện thoại mức Thấp: bớt nửa số tia / giọt (mỗi mảnh dời bằng script mỗi khung)
 	var _age: float = 0.0
 	var _fx: Node3D = null
 	var _rings: Array = []     # [ô, màu, trễ, sống, cỡ cuối]
@@ -1024,6 +1029,7 @@ class _EnemyHitImpact:
 
 	func build() -> void:
 		_fx = FxBatch.of(self)
+		_light = FxBatch.lights_off(self)
 		# Hệ trục hướng về camera để vòng sáng & vệt sáng luôn nằm trên mặt phẳng màn hình
 		var cam: Camera3D = null
 		if get_viewport() != null:
@@ -1062,7 +1068,7 @@ class _EnemyHitImpact:
 		_fx = null
 
 	func _build_streaks() -> void:
-		var count := 12 if scale_mult >= 1.2 else 9
+		var count := (12 if scale_mult >= 1.2 else 9) if not _light else 6
 		# Hướng tia ưu tiên lệch theo hướng đòn đánh (chiếu lên mặt phẳng màn hình)
 		var bias := Vector2(hit_dir.dot(_right), hit_dir.dot(_up))
 		var bias_ang := atan2(bias.y, bias.x) if bias.length_squared() > 0.0001 else 0.0
@@ -1082,7 +1088,7 @@ class _EnemyHitImpact:
 
 	func _build_blood() -> void:
 		_mist = _fx.take(FxBatch.SPHERE_MIX)   # sương máu bung nhanh tại điểm trúng
-		var count := 14 if scale_mult >= 1.2 else 10
+		var count := (14 if scale_mult >= 1.2 else 10) if not _light else 5
 		var side := hit_dir.cross(Vector3.UP).normalized()
 		for i in count:
 			var vel := hit_dir * randf_range(5.5, 9.5) + side * randf_range(-2.8, 2.8) + Vector3(0.0, randf_range(1.8, 3.8), 0.0)

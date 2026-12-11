@@ -11,6 +11,23 @@ const WIND_FLOW_SHADER := preload("res://assets/shaders/wind_flow.gdshader")
 const WIND_GROUND_RING_SHADER := preload("res://assets/shaders/wind_ground_ring.gdshader")
 
 
+## Mesh đã dựng, dùng chung cho mọi lần tung chiêu (đừng sửa mesh lấy từ đây – đổi nhìn bằng material_override).
+## 12/2026: dựng lại mỗi lần làm khựng 16–55 ms trên điện thoại (sóng gió nhát Quạt 3, hố nứt đập Búa…).
+const MAX_KEPT := 96
+static var _kept := {}
+
+
+static func cached(key: String) -> ArrayMesh:
+	return _kept.get(key)
+
+
+static func keep(key: String, mesh: ArrayMesh) -> ArrayMesh:
+	if _kept.size() >= MAX_KEPT:
+		_kept.clear()
+	_kept[key] = mesh
+	return mesh
+
+
 static func create_wind_flow_material(params: Dictionary = {}) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = WIND_FLOW_SHADER
@@ -105,6 +122,10 @@ static func build_crescent_gust_mesh(
 	arc_segments: int = 28,
 	chord_segments: int = 5
 ) -> ArrayMesh:
+	var key := "crescent_gust|%s|%s|%s|%s|%s|%s|%s" % [span_half_angle_deg, radius, sweep_depth, chord_depth, arch_height, arc_segments, chord_segments]
+	var kept := cached(key)
+	if kept != null:
+		return kept
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half_rad := deg_to_rad(span_half_angle_deg)
@@ -143,7 +164,7 @@ static func build_crescent_gust_mesh(
 			st.add_index(c)
 			st.add_index(d)
 
-	return st.commit()
+	return keep(key, st.commit())
 
 
 ## Dựng vỏ phễu lốc xoáy cong hình loa mở rộng tự nhiên lên trên (mở 2 đầu, xoắn nhẹ hữu cơ).
@@ -157,6 +178,10 @@ static func build_vortex_funnel_mesh(
 	twist_turns: float = 1.35,
 	ripple_amp: float = 0.07
 ) -> ArrayMesh:
+	var key := "vortex_funnel|%s|%s|%s|%s|%s|%s|%s|%s" % [height, r_bottom, r_top, flare_power, radial_segments, height_segments, twist_turns, ripple_amp]
+	var kept := cached(key)
+	if kept != null:
+		return kept
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
@@ -196,7 +221,7 @@ static func build_vortex_funnel_mesh(
 			st.add_index(c)
 			st.add_index(d)
 
-	return st.commit()
+	return keep(key, st.commit())
 
 
 ## Dựng nón khí động học rẽ gió bọc quanh Foxy khi lướt (đầu thuôn tại +Z, mở rộng về -Z).
@@ -206,6 +231,10 @@ static func build_speed_cone_mesh(
 	radial_segments: int = 28,
 	length_segments: int = 10
 ) -> ArrayMesh:
+	var key := "speed_cone|%s|%s|%s|%s" % [cone_length, max_radius, radial_segments, length_segments]
+	var kept := cached(key)
+	if kept != null:
+		return kept
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
@@ -240,11 +269,15 @@ static func build_speed_cone_mesh(
 			st.add_index(d)
 			st.add_index(c)
 
-	return st.commit()
+	return keep(key, st.commit())
 
 
 ## Dựng hạt gió / tia tốc độ hình thoi nhọn 2 đầu (mặt kép).
 static func build_diamond_fleck_mesh(half_w: float = 0.055, half_l: float = 0.22) -> ArrayMesh:
+	var key := "diamond_fleck|%s|%s" % [half_w, half_l]
+	var kept := cached(key)
+	if kept != null:
+		return kept
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := Vector3.UP
@@ -280,4 +313,4 @@ static func build_diamond_fleck_mesh(half_w: float = 0.055, half_l: float = 0.22
 	st.add_index(0)
 	st.add_index(2)
 	st.add_index(3)
-	return st.commit()
+	return keep(key, st.commit())

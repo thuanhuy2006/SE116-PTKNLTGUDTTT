@@ -261,8 +261,12 @@ func refresh(cam: Camera3D) -> void:
 	var planes := frustum_planes(cam)
 	var vis := _candidate_rect(cam)
 	var sig := PackedInt32Array()
-	for cx in range(vis.position.x, vis.end.x + 1):
-		for cz in range(vis.position.y, vis.end.y + 1):
+	# vẽ ô GẦN camera trước (camera nhìn về −Z): lá ở xa nằm sau lá gần bị loại ở bước thử độ sâu, khỏi tô chồng
+	var zs := range(vis.position.y, vis.end.y + 1)
+	if cam.global_basis.z.z > 0.0 and not get_tree().has_meta(&"no_tree_sort"):   # công cụ đo: `nosort=1`
+		zs.reverse()
+	for cz: int in zs:
+		for cx in range(vis.position.x, vis.end.x + 1):
 			var ci: int = _cell_of.get(Vector2i(cx, cz), -1)
 			if ci >= 0 and aabb_in_frustum(_cell_aabb[ci], planes, margin):
 				sig.append(ci)

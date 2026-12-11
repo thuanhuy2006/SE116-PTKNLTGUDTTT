@@ -12,7 +12,9 @@ extends StaticBody3D
 ## Group "dragon_rock".
 
 const MAX_ROCKS := 2
-const VISUAL := "res://entities/objects/mountain/mountain_slate_boulder.tscn"
+## preload: giữ scene trong bộ nhớ – nạp lại từ đĩa mỗi lần dựng đá làm khựng 10–30 ms trên điện thoại
+const VISUAL := preload("res://entities/objects/mountain/mountain_slate_boulder.tscn")
+static var _dust_mesh: BoxMesh
 
 @export var lifetime := 10.0
 @export var half_width := 2.0
@@ -62,7 +64,7 @@ func _ready() -> void:
 	cs.shape = bs
 	cs.position.y = height * 0.5
 	add_child(cs)
-	var ps := load(VISUAL) as PackedScene
+	var ps := VISUAL as PackedScene
 	if ps:
 		_visual = ps.instantiate() as Node3D
 		if _visual is CollisionObject3D:
@@ -175,12 +177,13 @@ func _dust(n: int) -> void:
 	p.initial_velocity_min = 2.0
 	p.initial_velocity_max = 6.0
 	p.gravity = Vector3(0, -12, 0)
-	var m := BoxMesh.new()
-	m.size = Vector3.ONE * 0.25
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.22, 0.2, 0.2)
-	m.material = mat
-	p.mesh = m
+	if _dust_mesh == null:
+		_dust_mesh = BoxMesh.new()
+		_dust_mesh.size = Vector3.ONE * 0.25
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.22, 0.2, 0.2)
+		_dust_mesh.material = mat
+	p.mesh = _dust_mesh
 	var host: Node = get_parent() if get_parent() != null else self
 	host.add_child(p)
 	p.global_position = global_position + Vector3.UP * 0.5
