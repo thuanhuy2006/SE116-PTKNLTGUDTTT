@@ -8,7 +8,7 @@ extends Control
 ## - Mỗi ô: ô vuông nền tối + biểu tượng kỹ năng (`WeaponSkills.icon_texture`, chưa có ảnh → `SkillIcons` vẽ bằng code)
 ##   + quầng sáng màu vũ khí. 3 trạng thái: CHƯA HỌC ĐƯỢC = tối + ổ khóa; HỌC ĐƯỢC (đủ điều kiện + nguyên liệu) = sáng,
 ##   quầng sáng như ô đã học; ĐÃ HỌC = sáng + dấu tích xanh góc dưới trái.
-## - Trang phải: số nguyên liệu đang có, ảnh lớn ô đang chọn, tên, giá (đỏ khi thiếu), mô tả, nút [ Mở khóa ].
+## - Trang phải: số nguyên liệu đang có, ảnh lớn ô đang chọn, tên, giá (đỏ khi thiếu), mô tả, nút Mở khóa.
 ## - Chưa có Bí kíp Hộ Vệ (Bác Thợ Rèn) thì cả cây bị khóa (`WeaponSkills.tree_available`).
 
 signal unlocked(weapon: StringName, id: String)
@@ -25,9 +25,21 @@ const TAB_Y := 110.0
 const INFO_ICON := Rect2(948, 104, 260, 260)
 const INFO_X := 790.0
 const INFO_W := 576.0
-const PILL_RECT := Rect2(800, 458, 556, 42)
+const PILL_RECT := Rect2(800, 496, 556, 42)   # nhãn giá 1 dòng – nhiều điều kiện thì cao thêm PILL_LINE / dòng
+const PILL_LINE := 26.0
 const BUTTON_RECT := Rect2(950, 664, 256, 58)
+const DESC_RECT := Rect2(800, 542, 560, 106)   # khung mô tả (cuộn được)
 const MAT_ORDER := ["amber", "sand_gem", "swamp_scale", "fire_stone"]
+
+## Ô kỹ năng ở trang trái: dòng đậm = TÊN kỹ năng, dòng nhạt = LOẠI kỹ năng
+const KIND_LABEL := {
+	"basic": "Tấn công thường",
+	"hold": "Trọng kích",
+	"dash": "Tấn công khi lướt",
+	"e": "Chiến kỹ",
+	"ult": "Tuyệt kỹ",
+}
+
 
 const C_INK := Color("#3A2B1C")
 const C_INK_SOFT := Color("#6B5741")
@@ -54,7 +66,9 @@ var _tabs := {}                 # weapon -> Button
 var _node_btns := {}            # id -> SkillNodeButton
 var _tree_layer: Control
 var _info_title: Label
-var _info_desc: Label
+var _pill_rect := PILL_RECT
+var _info_kind: Label
+var _info_desc: RichTextLabel
 var _info_cost: RichTextLabel
 var _info_icon: SkillNodeButton
 var _unlock_btn: Button
@@ -165,6 +179,13 @@ func _build() -> void:
 	_info_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_info_title)
 
+	# loại kỹ năng (Tấn công thường / Chiến kỹ / …) – dòng nhạt dưới tên, như ô ở trang trái
+	_info_kind = _label("", SLOT.make_book_font(false, true, 400), 22, C_INK_SOFT)
+	_info_kind.position = Vector2(INFO_X, 456)
+	_info_kind.size = Vector2(INFO_W, 32)
+	_info_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_info_kind)
+
 	_info_cost = RichTextLabel.new()
 	_info_cost.name = "Cost"
 	_info_cost.bbcode_enabled = true
@@ -177,16 +198,42 @@ func _build() -> void:
 	_info_cost.add_theme_color_override("default_color", C_INK)
 	add_child(_info_cost)
 
-	_info_desc = _label("", SLOT.make_book_font(false, true, 400), 24, C_INK_SOFT)
-	_info_desc.position = Vector2(INFO_X, 514)
-	_info_desc.size = Vector2(INFO_W, 136)
-	_info_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_info_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# mô tả chiêu: chữ vừa đọc, dài quá thì cuộn (con lăn chuột / kéo thanh cuộn mảnh bên phải)
+	_info_desc = RichTextLabel.new()
+	_info_desc.name = "Desc"
+	_info_desc.bbcode_enabled = true
+	_info_desc.scroll_active = true
+	_info_desc.fit_content = false
+	_info_desc.mouse_filter = Control.MOUSE_FILTER_STOP
+	_info_desc.position = DESC_RECT.position
+	_info_desc.size = DESC_RECT.size
+	_info_desc.add_theme_font_override("normal_font", _body_font)
+	_info_desc.add_theme_font_override("bold_font", _bold_font)
+	_info_desc.add_theme_font_size_override("normal_font_size", 20)
+	_info_desc.add_theme_font_size_override("bold_font_size", 20)
+	_info_desc.add_theme_color_override("default_color", C_INK)
+	_info_desc.add_theme_constant_override("line_separation", 3)
+	var sb_bar := _info_desc.get_v_scroll_bar()
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.42, 0.33, 0.22, 0.18)
+	track.set_corner_radius_all(3)
+	track.content_margin_left = 3
+	track.content_margin_right = 3
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = Color(0.42, 0.31, 0.18, 0.7)
+	grab.set_corner_radius_all(3)
+	var grab_hi := grab.duplicate() as StyleBoxFlat
+	grab_hi.bg_color = Color(0.55, 0.38, 0.16, 0.9)
+	sb_bar.add_theme_stylebox_override("scroll", track)
+	sb_bar.add_theme_stylebox_override("grabber", grab)
+	sb_bar.add_theme_stylebox_override("grabber_highlight", grab_hi)
+	sb_bar.add_theme_stylebox_override("grabber_pressed", grab_hi)
+	sb_bar.custom_minimum_size.x = 6
 	add_child(_info_desc)
 
 	_unlock_btn = UnlockButton.new()
 	_unlock_btn.name = "UnlockButton"
-	_unlock_btn.text = "[ Mở khóa ]"
+	_unlock_btn.text = "Mở khóa"
 	_unlock_btn.position = BUTTON_RECT.position
 	_unlock_btn.size = BUTTON_RECT.size
 	_unlock_btn.add_theme_font_override("font", _bold_font)
@@ -249,8 +296,8 @@ func _rebuild_nodes() -> void:
 		b.name = "Node_%s" % nd["id"]
 		b.node_id = nd["id"]
 		b.weapon = weapon
-		b.text = nd["name"]
-		b.short = str(nd.get("short", ""))
+		b.text = str(nd["name"])
+		b.short = str(KIND_LABEL.get(str(nd["id"]), ""))
 		b.position = node_pos(nd["pos"])
 		b.size = NODE_SIZE
 		b.add_theme_font_override("font", _bold_font)
@@ -303,34 +350,46 @@ func _apply_state(b: SkillNodeButton, id: String) -> void:
 
 func _refresh_info(avail: bool) -> void:
 	var nd := WeaponSkills.node(weapon, selected)
-	for c in [_info_title, _info_desc, _info_cost, _unlock_btn, _info_icon]:
+	for c in [_info_title, _info_kind, _info_desc, _info_cost, _unlock_btn, _info_icon]:
 		(c as Control).visible = avail
 	if not avail or nd.is_empty():
 		return
 	_apply_state(_info_icon, selected)
 	_info_icon.queue_redraw()
 	_info_title.text = str(nd["name"])
+	_info_kind.text = str(KIND_LABEL.get(selected, ""))
 	_info_desc.text = str(nd["desc"])
+	_info_desc.scroll_to_line(0)
 	var owned := WeaponSkills.owned(weapon, selected)
+	# nhãn giá: mỗi điều kiện mở khóa một dòng, nhãn cao thêm theo số dòng
+	var lines: Array = []
 	if selected == "basic":
-		_info_cost.text = "[center][color=#3E6B2E]Kỹ năng gốc – có sẵn[/color][/center]"
+		lines.append("[color=#3E6B2E]Kỹ năng gốc – có sẵn[/color]")
 	elif owned:
-		_info_cost.text = "[center][color=#3E6B2E]Đã học[/color][/center]"
+		lines.append("[color=#3E6B2E]Đã học[/color]")
 	else:
-		var parts: Array = []
 		var cost: Dictionary = nd["cost"]
 		for k in cost:
 			var have := GameMaterials.count(str(k))
 			var col := "#3E6B2E" if have >= int(cost[k]) else "#A3321F"
-			parts.append("[color=%s]%s %d / %d[/color]" % [col, GameMaterials.display_name(str(k)), have, int(cost[k])])
-		var line := "Cần: " + "  ·  ".join(parts)
+			lines.append("Cần [color=%s]%s %d / %d[/color]" % [col, GameMaterials.display_name(str(k)), have, int(cost[k])])
 		if not WeaponSkills.reqs_met(weapon, selected):
-			line += "  ·  [color=#A3321F]%s[/color]" % str(WeaponSkills.check(weapon, selected)[1])
-		_info_cost.text = "[center]%s[/center]" % line
+			lines.append("[color=#A3321F]%s[/color]" % str(WeaponSkills.check(weapon, selected)[1]))
+	_info_cost.text = "[center]%s[/center]" % "\n".join(lines)
+	_pill_rect = Rect2(PILL_RECT.position, Vector2(PILL_RECT.size.x, PILL_RECT.size.y + PILL_LINE * (lines.size() - 1)))
+	_info_cost.position = _pill_rect.position + Vector2(10, 8)
+	_info_cost.size = _pill_rect.size - Vector2(20, 10)
+	# đã học / kỹ năng gốc: ẩn nút Mở khóa, mô tả dùng luôn chỗ của nút
+	var learned := owned or selected == "basic"
+	_unlock_btn.visible = not learned
 	var ok := bool(WeaponSkills.check(weapon, selected)[0])
 	_unlock_btn.disabled = not ok
-	_unlock_btn.text = "Đã học" if owned or selected == "basic" else "[ Mở khóa ]"
+	_unlock_btn.text = "Mở khóa"
 	_unlock_btn.queue_redraw()
+	var dy := _pill_rect.end.y + 12.0
+	var bottom := BUTTON_RECT.end.y if learned else BUTTON_RECT.position.y - 14.0
+	_info_desc.position = Vector2(DESC_RECT.position.x, dy)
+	_info_desc.size = Vector2(DESC_RECT.size.x, maxf(bottom - dy, 40.0))
 
 
 func try_unlock() -> void:
@@ -355,10 +414,7 @@ func _draw() -> void:
 	var pill := StyleBoxFlat.new()
 	pill.bg_color = Color(0.42, 0.33, 0.22, 0.22)
 	pill.set_corner_radius_all(21)
-	draw_style_box(pill, PILL_RECT)
-	# vạch mảnh ngăn mô tả và nút
-	var ly := BUTTON_RECT.position.y - 18
-	draw_line(Vector2(INFO_X + 120, ly), Vector2(INFO_X + INFO_W - 120, ly), Color(0.45, 0.36, 0.25, 0.35), 1.5)
+	draw_style_box(pill, _pill_rect)
 
 
 ## Lớp đường nối giữa các ô vuông (đường gấp khúc kiểu sơ đồ: ngang – dọc – ngang, nối mép ô vuông)
@@ -514,12 +570,17 @@ class SkillNodeButton extends Button:
 		# tên + mô tả ngắn bên dưới ô
 		var f := get_theme_font("font")
 		var fs := get_theme_font_size("font_size")
-		var ink := C_INK if lit or reachable else Color(C_INK, 0.55)
+		var ink := C_INK      # chữ luôn rõ – chỉ biểu tượng ô khóa mới tối
 		var ty := SQUARE + 10 + fs
-		draw_string(f, Vector2(0, ty), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, ink)
+		# tên dài: được lấn sang nửa khe giữa 2 cột, vẫn dài quá thì thu nhỏ chữ cho vừa (không đè tên ô bên cạnh)
+		var span := COL_W - 26.0   # chừa khe ~26 px giữa tên 2 ô cạnh nhau
+		var nfs := fs
+		while nfs > 14 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > span:
+			nfs -= 1
+		draw_string(f, Vector2(-(span - size.x) * 0.5, ty), text, HORIZONTAL_ALIGNMENT_CENTER, span, nfs, ink)
 		if short != "" and small_font:
 			draw_string(small_font, Vector2(0, ty + 20), short, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15,
-				C_INK_SOFT if lit or reachable else Color(C_INK_SOFT, 0.6))
+				C_INK_SOFT)
 
 	func _lock(c: Vector2, k: float) -> void:
 		var col := Color("#E2D5B8")
@@ -603,7 +664,7 @@ class WeaponTab extends Button:
 			draw_arc(lc + Vector2(0, -1), 4.0, PI, TAU, 8, Color(C_INK, 0.5), 2.0)
 
 
-## Nút [ Mở khóa ]: sáng vàng khi mở được, xám khi chưa
+## Nút Mở khóa: sáng vàng khi mở được, xám khi chưa
 class UnlockButton extends Button:
 	func _ready() -> void:
 		flat = true

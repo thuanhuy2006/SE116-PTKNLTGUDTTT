@@ -66,9 +66,9 @@ func give(kind: String, n: int) -> void:
 func t_prices() -> void:
 	print("[1] Giá cây theo quy tắc 85% map của vũ khí + 15% map sau")
 	var want := {
-		&"Sword": {"amber": 148, "sand_gem": 26},
-		&"Fan": {"sand_gem": 150, "swamp_scale": 26},
-		&"Gun": {"swamp_scale": 126, "fire_stone": 22},
+		&"Sword": {"amber": 185},
+		&"Fan": {"sand_gem": 220},
+		&"Gun": {"swamp_scale": 190},
 		&"Hammer": {"fire_stone": 852},
 	}
 	for w in want:
@@ -143,15 +143,17 @@ func t_unlock_rules() -> void:
 	give("amber", 200)
 	check(not WeaponSkills.unlock(&"Sword", "ult"), "R chưa mở E → không mở được")
 	check(not WeaponSkills.unlock(&"Sword", "dash"), "Chém lướt chưa mở Hold → không mở được")
-	check(WeaponSkills.unlock(&"Sword", "e") and GameMaterials.count("amber") == 170, "mở E trừ 30 Hổ phách (còn %d)" % GameMaterials.count("amber"))
+	check(WeaponSkills.unlock(&"Sword", "e") and GameMaterials.count("amber") == 168, "mở E trừ 32 Hổ phách (còn %d)" % GameMaterials.count("amber"))
 	check(WeaponSkills.unlock(&"Sword", "ult"), "mở E xong là mở được R ngay")
 	check(not WeaponSkills.unlock(&"Sword", "e"), "đã mở thì không mở lại")
 	check(WeaponSkills.unlock(&"Sword", "hold"), "mở Hold")
-	check(not WeaponSkills.unlock(&"Sword", "dash"), "Chém lướt cần Ngọc sa thạch (map sau)")
-	give("sand_gem", 26)
-	check(WeaponSkills.unlock(&"Sword", "dash") and GameMaterials.count("sand_gem") == 0, "có Ngọc sa thạch → mở Chém lướt")
+	check(GameMaterials.count("amber") == 200 - 32 - 85 - 40, "E + R + Hold trừ đúng Hổ phách (còn %d)" % GameMaterials.count("amber"))
+	give("amber", 20)
+	give("sand_gem", 999)
+	check(not WeaponSkills.unlock(&"Sword", "dash"), "Chém lướt cần 28 Hổ phách – có Ngọc sa thạch cũng không mở được")
+	give("amber", 28)
+	check(WeaponSkills.unlock(&"Sword", "dash") and GameMaterials.count("amber") == 0, "đủ Hổ phách → mở Chém lướt")
 	check(WeaponSkills.count_owned(&"Sword") == 5, "Kiếm mở đủ 5 ô")
-	check(GameMaterials.count("amber") == 200 - 148, "tổng Hổ phách đã dùng = 148")
 	sm().call("set_value", "progress", "weapon_fan", null)
 	give("sand_gem", 999)
 	check(not WeaponSkills.unlock(&"Fan", "e"), "chưa có Quạt → không mở được cây Quạt")
@@ -230,7 +232,7 @@ func t_ui() -> void:
 	check(not btn.disabled, "đủ Hổ phách cho E: nút sáng")
 	btn.pressed.emit()
 	await frames(1)
-	check(WeaponSkills.owned(&"Sword", "e") and GameMaterials.count("amber") == 10, "bấm Mở khóa → mở E, trừ nguyên liệu")
+	check(WeaponSkills.owned(&"Sword", "e") and GameMaterials.count("amber") == 8, "bấm Mở khóa → mở E, trừ nguyên liệu")
 	page.call("select_node", "ult")
 	check(btn.disabled, "R: đã mở E nhưng thiếu nguyên liệu → nút tắt")
 	tabs[&"Gun"].pressed.emit()

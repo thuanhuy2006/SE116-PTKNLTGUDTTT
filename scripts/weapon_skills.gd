@@ -6,9 +6,11 @@ extends RefCounted
 ## Chỉ khóa 4 kỹ năng: E, Hold, Chém lướt, R (Foxy3D.skill_ok) – không có ô chỉ số, vũ khí luôn đủ sức mạnh.
 ##
 ## Định giá (`tools/material_budget.gd` đo nguyên liệu từng map):
-## - 85% giá cây = nguyên liệu của map mà vũ khí đó mới có (Kiếm – Rừng Hổ phách, Quạt – Sa mạc Ngọc sa thạch,
-##   Súng – Đầm lầy Vảy đầm), đúng bằng lượng nhặt được ở KHU CHÍNH map đó (đã trừ phần 15% của vũ khí trước).
-## - 15% còn lại (ô Chém lướt) = nguyên liệu của map sau → qua map sau là mở đủ cây.
+## - Cả cây của một vũ khí chỉ dùng MỘT loại nguyên liệu – của map mà vũ khí đó mới có (Kiếm – Hổ phách rừng,
+##   Quạt – Ngọc sa thạch, Súng – Vảy đầm).
+## - Khu chính của map đó chứa 80% tổng giá cây (Kiếm 148 / 185, Quạt 176 / 220, Súng 152 / 190); 20% còn lại
+##   nhặt ở map SAU từ quái cũ của map trước đặt sang (quái rơi nguyên liệu theo vùng gốc – GameMaterials.DROPS)
+##   → qua map sau mới mở đủ cây.
 ## - Búa (vũ khí cuối): toàn bộ Đá hỏa tinh, khám phá ~75% map Núi là mở đủ.
 ##
 ## Khóa chỉ có hiệu lực khi chơi thật (SceneTree không có script riêng) và KHÔNG ở chế độ Vô tận; autotest (--script)
@@ -29,35 +31,35 @@ const WEAPON_NAME := {&"Sword": "Kiếm", &"Fan": "Quạt", &"Gun": "Súng", &"H
 ## Bố cục (12/2026 bản 2 – chỉ khóa 4 kỹ năng, không còn ô chỉ số): basic → E và Hold (CÙNG CỘT 1, E trên – Hold dưới);
 ## E → R ; Hold → Chém lướt (cùng cột 2). Ô cha nằm giữa các ô con. UI có thêm bố cục dọc (`SkillTreePage.vertical_layout`:
 ## cột ↔ hàng – E và Hold cùng HÀNG 2).
-## Giá: E + Hold + R = nguyên liệu khu chính map mà vũ khí mới có (85%); Chém lướt (15%) trả bằng nguyên liệu map sau.
+## Giá: cả cây một loại nguyên liệu; 80% có ở khu chính map của vũ khí, 20% từ quái cũ đặt ở map sau.
 const TREES := {
 	&"Sword": [
-		{"id": "basic", "name": "Combo kiếm", "short": "Chuỗi chém 3 nhát", "desc": "Chuỗi chém 3 nhát.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
-		{"id": "e", "name": "Bão kiếm (E)", "short": "Vòng bão kiếm quanh mình", "desc": "Mở chiêu E: vòng bão kiếm quét quanh Foxy.", "cost": {"amber": 30}, "req": ["basic"], "pos": Vector2(1, 0.5)},
-		{"id": "hold", "name": "Sóng chém (Hold)", "short": "Giữ chuột: sóng chém", "desc": "Giữ chuột trái để tụ lực rồi phóng sóng chém.", "cost": {"amber": 38}, "req": ["basic"], "pos": Vector2(1, 3.5)},
-		{"id": "ult", "name": "Tàu ma (R)", "short": "2 tàu ma càn quét", "desc": "Mở chiêu cuối: gọi 2 tàu ma càn quét rồi kết liễu.", "cost": {"amber": 80}, "req": ["e"], "pos": Vector2(2, 0.5)},
-		{"id": "dash", "name": "Chém lướt", "short": "Lướt rồi lao chém", "desc": "Bấm chém trong lúc lướt để lao chém. Cần Ngọc sa thạch của Sa mạc.", "cost": {"sand_gem": 26}, "req": ["hold"], "pos": Vector2(2, 3.5)},
+		{"id": "basic", "name": "Tam Liên Trảm", "short": "Chuỗi chém 3 nhát", "desc": "Foxy thực hiện tối đa 3 đòn chém liên tiếp.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
+		{"id": "e", "name": "Vạn Kiếm Quy Tông", "short": "Vòng bão kiếm quanh mình", "desc": "Foxy tiêu hao 6 tầng nội tại, triệu hồi trận pháp bão kiếm xoay quanh người, rồi lệnh cho bão kiếm bay lên, giáng xuống khu vực xung quanh và phát nổ.\n[b]Nhấn giữ[/b]\nFoxy duy trì trận pháp bão kiếm để liên tục chém kẻ địch xung quanh, mỗi giây tiêu hao thêm 5 tầng nội tại. Khi thả phím hoặc cạn nội tại, bão kiếm bay lên, giáng xuống rồi phát nổ.", "cost": {"amber": 32}, "req": ["basic"], "pos": Vector2(1, 0.5)},
+		{"id": "hold", "name": "Thập Tự Phá Lãng", "short": "Giữ chuột: sóng chém", "desc": "Foxy tập trung tụ lực, sau đó tiêu hao 8 tầng nội tại để chém hất tung kẻ địch phía trước và phóng ra một luồng sóng chém thập tự xuyên qua mọi kẻ địch trên đường bay. Nếu thả phím trước khi tụ lực hoàn tất, chiêu thức bị hủy và không tiêu hao nội tại.", "cost": {"amber": 40}, "req": ["basic"], "pos": Vector2(1, 3.5)},
+		{"id": "ult", "name": "Huyễn Hạm Oanh Kích", "short": "2 tàu ảo ảnh nã pháo", "desc": "Chỉ có thể thi triển khi nộ khí đầy. Foxy hồi tưởng về những chuyến hải trình đã qua, triệu hồi hai ảo ảnh tàu hải tặc nã pháo vào khu vực mục tiêu. Sau đó Foxy cưỡi chiếc tàu thứ ba lao thẳng xuống, gây lượng lớn sát thương cho kẻ địch trong phạm vi.", "cost": {"amber": 85}, "req": ["e"], "pos": Vector2(2, 0.5)},
+		{"id": "dash", "name": "Tật Phong Trảm", "short": "Lướt rồi lao chém", "desc": "Khi đang lướt, Foxy tận dụng quán tính lao tới, chém một nhát kèm luồng kiếm khí ngắn gây sát thương mạnh hơn lên kẻ địch trên đường đi.", "cost": {"amber": 28}, "req": ["hold"], "pos": Vector2(2, 3.5)},
 	],
 	&"Fan": [
-		{"id": "basic", "name": "Combo quạt", "short": "Chuỗi quạt 3 nhát", "desc": "Chuỗi quạt 3 nhát, thổi đẩy quái và phản đạn.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
-		{"id": "e", "name": "Lốc xoáy (E)", "short": "Lốc hút, nhấc bổng quái", "desc": "Mở chiêu E: lốc xoáy hút và nhấc bổng quái.", "cost": {"sand_gem": 30}, "req": ["basic"], "pos": Vector2(1, 0.5)},
-		{"id": "hold", "name": "Gió nặng (Hold)", "short": "Giữ chuột: gió nặng", "desc": "Giữ chuột trái để tụ một luồng gió nặng.", "cost": {"sand_gem": 38}, "req": ["basic"], "pos": Vector2(1, 3.5)},
-		{"id": "ult", "name": "Rồng Gió (R)", "short": "Rồng Gió cuốn quái", "desc": "Mở chiêu cuối: Rồng Gió cuốn quái rồi nổ tung.", "cost": {"sand_gem": 82}, "req": ["e"], "pos": Vector2(2, 0.5)},
-		{"id": "dash", "name": "Lướt gió", "short": "Lướt bung vòng gió", "desc": "Mỗi cú lướt bung liên tiếp các vòng gió hất quái ra hai bên đường lướt. Cần Vảy đầm của Đầm lầy.", "cost": {"swamp_scale": 26}, "req": ["hold"], "pos": Vector2(2, 3.5)},
+		{"id": "basic", "name": "Thanh Phong Phiến Vũ", "short": "Chuỗi quạt 3 nhát", "desc": "Foxy thực hiện tối đa 3 đòn quạt liên tiếp và có thể đánh bật đạn của chúng ngược trở lại.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
+		{"id": "e", "name": "Liệt Phong Toàn Quyển", "short": "Lốc hút, nhấc bổng quái", "desc": "Foxy tiêu hao 6 tầng nội tại, vung quạt phóng ra một cơn lốc xoáy hướng về kẻ địch gần nhất. Cơn lốc hút kẻ địch xung quanh vào tâm, nhấc bổng mục tiêu cỡ nhỏ và vừa lên không trung, đồng thời liên tục gây sát thương trong thời gian tồn tại.", "cost": {"sand_gem": 38}, "req": ["basic"], "pos": Vector2(1, 0.5)},
+		{"id": "hold", "name": "Hồi Phong Phá Trận", "short": "Giữ chuột: gió nặng", "desc": "Foxy tập trung tụ lực, sau đó tiêu hao 8 tầng nội tại để xoay người bung ra vòng gió đẩy lùi kẻ địch xung quanh, rồi quạt mạnh tạo luồng cuồng phong càn quét và gây choáng ngắn lên kẻ địch phía trước. Nếu thả phím trước khi tụ lực hoàn tất, chiêu thức bị hủy và không tiêu hao nội tại.", "cost": {"sand_gem": 47}, "req": ["basic"], "pos": Vector2(1, 3.5)},
+		{"id": "ult", "name": "Phong Long Giáng Thế", "short": "Rồng Gió cuốn quái", "desc": "Chỉ có thể thi triển khi nộ khí đầy. Foxy đánh thức cơn thịnh nộ của gió trời, triệu hồi Rồng Gió và dẫn dắt nó lướt khắp chiến trường, cuốn kẻ địch vào dòng xoáy quanh đầu rồng. Sau đó Rồng Gió vút lên tầng không rồi lao thẳng xuống, giải phóng một vụ nổ gió càn quét toàn bộ khu vực.", "cost": {"sand_gem": 102}, "req": ["e"], "pos": Vector2(2, 0.5)},
+		{"id": "dash", "name": "Ngự Phong Hành", "short": "Lướt bung vòng gió", "desc": "Khi lướt, Foxy mượn sức gió liên tục bung ra các vòng khí lưu dọc đường đi, hất văng kẻ địch sang hai bên.", "cost": {"sand_gem": 33}, "req": ["hold"], "pos": Vector2(2, 3.5)},
 	],
 	&"Gun": [
-		{"id": "basic", "name": "Bắn liên tục", "short": "Giữ chuột bắn liên tục", "desc": "Giữ chuột trái để bắn liên tục.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
-		{"id": "e", "name": "Đạn đại bác (E)", "short": "Bật / tắt đạn nổ lan", "desc": "Nhấn nhanh E để bật / tắt đạn đại bác nổ lan.", "cost": {"swamp_scale": 26}, "req": ["basic"], "pos": Vector2(1, 0.5)},
-		{"id": "hold", "name": "Kameha (Hold)", "short": "Giữ E: tia Kameha", "desc": "Giữ E để tụ tia Kameha.", "cost": {"swamp_scale": 32}, "req": ["basic"], "pos": Vector2(1, 3.5)},
-		{"id": "ult", "name": "Phân thân (R)", "short": "Phân thân + Kameha", "desc": "Mở chiêu cuối: phân thân cùng bắn rồi xả Kameha lớn.", "cost": {"swamp_scale": 68}, "req": ["e"], "pos": Vector2(2, 0.5)},
-		{"id": "dash", "name": "Lướt bắn", "short": "Lướt rồi bắn", "desc": "Bấm bắn trong lúc lướt để lướt bắn. Cần Đá hỏa tinh của Núi đá.", "cost": {"fire_stone": 22}, "req": ["hold"], "pos": Vector2(2, 3.5)},
+		{"id": "basic", "name": "Liên Hoàn Xạ Kích", "short": "Giữ chuột bắn liên tục", "desc": "Foxy nhấn giữ để khai hỏa liên thanh, có thể vừa di chuyển vừa bắn. Mỗi băng đạn chứa 20 viên, khi cạn sẽ tự động nạp lại.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
+		{"id": "e", "name": "Bạo Liệt Pháo Đạn", "short": "Bật / tắt đạn nổ lan", "desc": "Foxy chuyển khẩu súng sang chế độ đạn đại bác. Đạn đại bác bay theo quỹ đạo vòng cung tới vị trí ngắm rồi phát nổ, gây sát thương diện rộng lên kẻ địch trong phạm vi. Nhấn lần nữa để trở về đạn thường. Chiến kỹ này không tiêu hao nội tại.", "cost": {"swamp_scale": 33}, "req": ["basic"], "pos": Vector2(1, 0.5)},
+		{"id": "hold", "name": "Cực Quang Xung Pháo", "short": "Giữ E: tia Kameha", "desc": "Foxy nhấn giữ phím chiến kỹ để tụ lực, sau đó tiêu hao 10 tầng nội tại để bắn ra một chùm quang pháo xuyên qua mọi kẻ địch trên đường đi. Khi đang ở chế độ đạn đại bác, uy lực của chùm quang pháo gia tăng vượt trội nhưng tiêu hao 20 tầng nội tại. Nếu thả phím trước khi tụ lực hoàn tất, chiêu thức bị hủy và không tiêu hao nội tại.", "cost": {"swamp_scale": 41}, "req": ["basic"], "pos": Vector2(1, 3.5)},
+		{"id": "ult", "name": "Tứ Ảnh Cực Quang", "short": "Phân thân + Kameha", "desc": "Chỉ có thể thi triển khi nộ khí đầy. Foxy thoắt ẩn thoắt hiện, triệu hồi bốn phân thân vây quanh mục tiêu để xả đạn dồn dập. Ngay khi các phân thân rút lui, Foxy tụ toàn bộ năng lượng rồi khai hỏa chùm cực quang khổng lồ, quét sạch mọi kẻ địch trên đường đi.", "cost": {"swamp_scale": 87}, "req": ["e"], "pos": Vector2(2, 0.5)},
+		{"id": "dash", "name": "Hồi Toàn Tán Xạ", "short": "Lướt rồi bắn", "desc": "Khi đang lướt, Foxy xoay tròn thân mình và trút một loạt đạn tỏa ra mọi hướng, gây sát thương lên kẻ địch xung quanh. Loạt đạn này không làm tiêu hao băng đạn.", "cost": {"swamp_scale": 29}, "req": ["hold"], "pos": Vector2(2, 3.5)},
 	],
 	&"Hammer": [
-		{"id": "basic", "name": "Combo búa", "short": "Chuỗi đập 2 nhát", "desc": "Chuỗi đập 2 nhát: quét vòng rồi đập đất, đòn 2 dựng tường đá.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
-		{"id": "e", "name": "Sóng chấn (E)", "short": "Chuỗi nổ chấn động", "desc": "Mở chiêu E: chuỗi nổ chấn động lan về phía trước.", "cost": {"fire_stone": 170}, "req": ["basic"], "pos": Vector2(1, 0.5)},
-		{"id": "hold", "name": "Tích lực (Hold)", "short": "Giữ chuột: tích lực", "desc": "Giữ chuột trái để tích lực rồi đập.", "cost": {"fire_stone": 213}, "req": ["basic"], "pos": Vector2(1, 3.5)},
-		{"id": "ult", "name": "Thần Lôi (R)", "short": "Thức tỉnh Thần Lôi", "desc": "Mở chiêu cuối: thức tỉnh Thần Lôi, đòn búa kèm sét.", "cost": {"fire_stone": 327}, "req": ["e"], "pos": Vector2(2, 0.5)},
-		{"id": "dash", "name": "Chém lướt búa", "short": "Lướt rồi lao đập", "desc": "Bấm đập trong lúc lướt để lao đập.", "cost": {"fire_stone": 142}, "req": ["hold"], "pos": Vector2(2, 3.5)},
+		{"id": "basic", "name": "Trọng Chùy Khai Sơn", "short": "Chuỗi đập 2 nhát", "desc": "Foxy thực hiện tối đa 2 đòn búa nặng: quét một vòng rồi nện mạnh xuống đất, làm chậm kẻ địch trúng đòn. Khi có kẻ địch ở gần, đòn nện đất sẽ dựng lên một bức tường đá chắn trước mặt.", "cost": {}, "req": [], "pos": Vector2(0, 2)},
+		{"id": "e", "name": "Địa Mạch Chấn Ba", "short": "Chuỗi nổ chấn động", "desc": "Foxy tiêu hao 6 tầng nội tại, nện búa xuống đất tạo ra chuỗi chấn động lan dần về phía trước, hất tung kẻ địch trên đường đi.", "cost": {"fire_stone": 170}, "req": ["basic"], "pos": Vector2(1, 0.5)},
+		{"id": "hold", "name": "Thiên Giáng Liệt Địa", "short": "Giữ chuột: tích lực", "desc": "Foxy tụ lực qua ba cấp độ, hào quang chuyển dần từ xanh sang vàng rồi đỏ. Khi thả phím, Foxy tiêu hao 8 tầng nội tại, bật nhảy tới vị trí ngắm và giáng búa xuống mặt đất. Cấp tụ lực càng cao, phạm vi và sát thương càng lớn, thời gian làm choáng kẻ địch càng lâu. Nếu thả phím trước khi đạt cấp đầu tiên, chiêu thức bị hủy và không tiêu hao nội tại.", "cost": {"fire_stone": 213}, "req": ["basic"], "pos": Vector2(1, 3.5)},
+		{"id": "ult", "name": "Lôi Thần Giáng Lâm", "short": "Thức tỉnh Thần Lôi", "desc": "Chỉ có thể thi triển khi nộ khí đầy. Foxy hiệu triệu sấm sét từ tầng không, thức tỉnh sức mạnh Lôi Thần giúp miễn nhiễm toàn bộ sát thương nhận vào trong 10 giây. Trong thời gian duy trì, mọi đòn đánh đều gây sát thương gấp đôi kèm theo hiệu ứng sét đánh, đồng thời Chiến kỹ và Trọng kích không tiêu hao nội tại.", "cost": {"fire_stone": 327}, "req": ["e"], "pos": Vector2(2, 0.5)},
+		{"id": "dash", "name": "Xung Phong Liệt Thạch", "short": "Lướt rồi lao đập", "desc": "Khi đang lướt, Foxy lăn người lao tới rồi nện búa xuống đất, gây sát thương lên kẻ địch xung quanh. Khi có kẻ địch ở gần, cú nện sẽ dựng lên một bức tường đá chắn trước mặt.", "cost": {"fire_stone": 142}, "req": ["hold"], "pos": Vector2(2, 3.5)},
 	],
 }
 
