@@ -609,6 +609,12 @@ Hiện trạng liên quan điện thoại:
   - Test `touch_controls` 63 (thêm chạm 100 / 200 / 300 ms × Kiếm, Quạt, Búa). Máy thật: 3 lần chạm 200 ms → 3 nhát chém; kéo xa → đế đứng
     yên; giữ 1,8 s → nhát 1 rồi tụ lực + tung đòn. Công cụ: `?bench=0&play=1` = vào map chơi tự do, ghi trạng thái Foxy vào tiêu đề tab.
 
+- **2026-12-11 (tối) – lỗi "không đánh được, cứ tụ lực" trên điện thoại: nguyên nhân gốc** (người dùng chơi lại xác nhận đã ổn)
+  - Máy ghi `?trace=1` bắt được đúng lúc lỗi: nút Chém nhận đủ, bước vật lý không thấy `attack` lần nào. Chạm qua lời thoại / lia camera /
+    Cài đặt → giả lập chuột trái; game chạy tiếp, tắt giả lập lúc ngón chưa nhấc → chuột trái giả kẹt "đang giữ" mãi.
+  - Sửa: `TouchHost._stop_mouse_emulation()` báo nhấc mọi ngón rồi mới tắt. Test `touch_controls` 71 (4 mục trượt trên bản chưa sửa).
+  - Trang Web Mobile vào lại toàn màn hình ở cú chạm kế khi đã thoát ra (ngoài toàn màn hình nút nhỏ 30%, dễ bấm trượt).
+
 ## Nguồn tham khảo
 
 - Godot – Exporting for the Web (4.7): https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html

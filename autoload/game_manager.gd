@@ -52,6 +52,9 @@ func _ready() -> void:
 	var fps_overlay: Script = load("res://components/perf/fps_overlay.gd")
 	if fps_overlay.call("wanted"):
 		get_tree().root.add_child.call_deferred(fps_overlay.new())
+	var touch_trace: Script = load("res://components/perf/touch_trace.gd")
+	if touch_trace.call("wanted"):
+		get_tree().root.add_child.call_deferred(touch_trace.new())
 	# ?bench=<số map>: đo hiệu năng tự động trên máy thật (components/perf/perf_bench.gd)
 	var bench_script: Script = load("res://components/perf/perf_bench.gd")
 	var bench_map: int = bench_script.call("requested_map")

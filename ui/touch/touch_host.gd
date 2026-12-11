@@ -34,6 +34,8 @@ const AXES: Array[StringName] = [&"left", &"right", &"up", &"down"]
 ## Action gửi thẳng theo id nút
 const ACTION_BUTTONS: Array[StringName] = [&"attack", &"jump", &"dash", &"skill_e", &"ultimate", &"time_switch"]
 
+const MAX_TOUCHES := 10
+
 ## -1 = tự nhận (mặc định) · 0 = tắt · 1 = bật (test)
 static var force := -1
 
@@ -112,9 +114,27 @@ func _process(_delta: float) -> void:
 		if not play:
 			controls.release_all()
 			_release_all()
-		Input.emulate_mouse_from_touch = not play
+			Input.emulate_mouse_from_touch = true
+		else:
+			_stop_mouse_emulation()
 	if play:
 		_refresh_buttons()
+
+
+## Tắt giả lập chuột khi vào chơi. Ngón tay có thể CÒN trên màn hình (vừa chạm để qua lời thoại / màn tải): tắt ngay thì
+## engine không bao giờ thấy chuột giả nhấc lên → chuột trái (= `attack`) kẹt ở trạng thái giữ, bấm nút Chém không còn
+## "vừa bấm", Foxy cứ tụ lực. Vì vậy báo nhấc mọi ngón TRƯỚC khi tắt – ngón đang đóng vai chuột thì chuột giả nhả theo,
+## ngón khác không ảnh hưởng.
+func _stop_mouse_emulation() -> void:
+	if not Input.emulate_mouse_from_touch:
+		return
+	for i in MAX_TOUCHES:
+		var up := InputEventScreenTouch.new()
+		up.index = i
+		up.pressed = false
+		Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	Input.emulate_mouse_from_touch = false
 
 
 ## Đang chơi được (hiện nút): màn của Foxy là màn hiện tại, game không dừng, không cắt cảnh / chết / chuyển màn

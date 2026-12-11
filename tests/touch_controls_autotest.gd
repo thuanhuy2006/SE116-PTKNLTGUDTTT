@@ -203,6 +203,30 @@ func _run() -> void:
 	touch(2, center_of(jump), false)
 	await frames(90)
 
+	# ---- chạm để qua lời thoại / lia camera (nút đang ẩn, chạm giả lập chuột), game chạy tiếp khi ngón CHƯA nhấc:
+	# chuột trái giả không được kẹt ở trạng thái giữ – kẹt thì `attack` không bao giờ "vừa bấm" nữa, Foxy cứ tụ lực
+	# (như trên điện thoại: chuột vẫn gán cho `attack` – máy tính không màn cảm ứng thì TouchHost đã gỡ)
+	host.call("_restore_mouse_actions")
+	ctl.set("mouse_as_touch", false)
+	for round_i in 2:
+		p.set("cinematic_lock", true)
+		await frames(4)
+		check("emulate_mouse_on_when_hidden_%d" % round_i, Input.emulate_mouse_from_touch and not ctl.visible)
+		touch(0, vp * 0.5, true)
+		await frames(2)
+		check("hidden_tap_is_mouse_%d" % round_i, Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
+		p.set("cinematic_lock", false)
+		await frames(4)
+		touch(0, vp * 0.5, false)
+		await frames(4)
+		check("attack_not_stuck_%d" % round_i, not Input.is_action_pressed("attack") and not p.call("is_attack_held")
+			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
+		var after := await _press_attack(p, atk, 100)
+		check("tap_slashes_after_resume_%d" % round_i, after["slash"] and not after["hold"], str(after))
+		await frames(30)
+	host.call("_strip_mouse_actions")
+	ctl.set("mouse_as_touch", true)
+
 	# ---- đổi vũ khí
 	await tap(ctl.call("button", &"weapon_hammer") as Control)
 	check("weapon_hammer", p.get("current_weapon") == &"Hammer", str(p.get("current_weapon")))

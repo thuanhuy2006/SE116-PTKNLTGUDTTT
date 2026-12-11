@@ -422,6 +422,10 @@ func _run() -> void:
 		_foxy.set("cinematic_lock", false)
 		_foxy.set("passive_stacks", 20)
 		_walk = false
+		for k in int(_param("foes")) if _param("foes").is_valid_int() else 0:   # `foes=<n>`: n Thỏ vây quanh Foxy
+			var mob: Node3D = (load("res://entities/enemies/forest/rabbit.gd") as Script).new()
+			_scene.add_child(mob)
+			mob.global_position = (_foxy as Node3D).global_position + Vector3(cos(k * 2.1), 0.1, sin(k * 2.1)) * 4.0
 		var last := ""
 		var moved := false
 		while is_instance_valid(_foxy):
