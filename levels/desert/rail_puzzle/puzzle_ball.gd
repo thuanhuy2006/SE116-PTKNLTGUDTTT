@@ -130,6 +130,21 @@ func reset_to_start() -> void:
 	_update_current_grid()
 
 
+## Câu đố đã giải từ trước (nạp lại màn / chết ở boss rồi quay lại): đặt bóng nằm sẵn trên ô đích, sáng vàng, không đẩy được nữa.
+func set_solved_at_goal() -> void:
+	_solved = true
+	is_rolling = false
+	if rail_manager != null:
+		position = rail_manager.grid_to_world(rail_manager.get_goal_cell(), rail_manager.ball_y_offset) + Vector3(0.0, 0.8, 0.0)
+	_update_current_grid()
+	if _goal_light == null or not is_instance_valid(_goal_light):
+		_goal_light = OmniLight3D.new()
+		_goal_light.light_color = Color(1.0, 0.85, 0.2)
+		_goal_light.light_energy = 3.5
+		_goal_light.omni_range = 6.0
+		add_child(_goal_light)
+
+
 func reset_ball_position() -> void:
 	reset_to_start()
 

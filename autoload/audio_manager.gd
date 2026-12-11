@@ -14,33 +14,35 @@ const BGM_VOLUME_DB := 0.0
 ## Giảm đều mặt bằng SFX để nhạc nền nghe rõ khi chiến đấu (giữ nguyên tỉ lệ giữa các vũ khí).
 const SFX_MASTER_TRIM_DB := -4.0
 const BGM_CROSSFADE_SEC := 1.2
-const BGM_FOREST_NIGHT := "WAV_Faint Moonlight Glow_Loop.wav"
+const BGM_FOREST_NIGHT := "WAV_Faint Moonlight Glow_Loop.ogg"
 const BGM_BY_SCENE: Dictionary = {
-	"res://ui/title/title_screen.tscn": "WAV_Project Time_Loop.wav",
-	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.wav",
-	"res://ui/options/options_screen.tscn": "WAV_Project Time_Loop.wav",
-	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.wav",
-	"res://levels/forest/forest_main.tscn": "WAV_A Moments Rest_Loop.wav",
-	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).wav",
-	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
-	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness - 96kHz.wav",
-	"res://levels/swamp/swamp.tscn": "JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.wav",
-	"res://levels/swamp/swamp_boss.tscn": "Action 3 (Loop).wav",
-	"res://levels/mountain/mountain_region.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
-	"res://levels/mountain/mountain_caves.tscn": "WAV_Faint Moonlight Glow_Loop.wav",
-	"res://levels/mountain/mountain_boss.tscn": "Action 3 (Loop).wav",
-	"res://levels/endless/endless_arena.tscn": "Action 1 (Loop).wav",
+	"res://ui/title/title_screen.tscn": "WAV_Project Time_Loop.ogg",
+	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.ogg",
+	"res://ui/options/options_screen.tscn": "WAV_Project Time_Loop.ogg",
+	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.ogg",
+	"res://levels/forest/forest_main.tscn": "WAV_A Moments Rest_Loop.ogg",
+	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).ogg",
+	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",
+	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness.ogg",
+	"res://levels/swamp/swamp.tscn": "JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.ogg",
+	"res://levels/swamp/swamp_boss.tscn": "Action 3 (Loop).ogg",
+	# Núi chưa có nhạc riêng: map để ban đêm → nhạc đêm; hang dùng chung bài nên đi qua cửa hang nhạc không ngắt
+	"res://levels/mountain/mountain_region.tscn": "WAV_Faint Moonlight Glow_Loop.ogg",
+	"res://levels/mountain/mountain_caves.tscn": "WAV_Faint Moonlight Glow_Loop.ogg",
+	"res://levels/mountain/mountain_boss.tscn": "Action 3 (Loop).ogg",
+	"res://levels/endless/endless_arena.tscn": "Action 1 (Loop).ogg",
 }
 ## Cân bằng âm lượng giữa 8 bài BGM (trước đây lệch tới ~17 dB giữa nhạc Menu/Rừng và Sa mạc/Đầm lầy).
+## Khóa theo tên file OGG (bản OGG chuyển từ đúng các file WAV gốc, giữ mức âm lượng).
 const BGM_GAIN_DB: Dictionary = {
-	"WAV_Project Time_Loop.wav": 8.5,
-	"WAV_Faint Moonlight Glow_Loop.wav": 6.5,
-	"WAV_A Moments Rest_Loop.wav": 5.0,
-	"Action 3 (Loop).wav": 3.5,
-	"Action 1 (Loop).wav": 3.0,
-	"JDSherbert - Ambiences Music Pack - Desert Sirocco.wav": -5.5,
-	"Sultan Madness - 96kHz.wav": -6.0,
-	"JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.wav": -8.0,
+	"WAV_Project Time_Loop.ogg": 8.5,
+	"WAV_Faint Moonlight Glow_Loop.ogg": 6.5,
+	"WAV_A Moments Rest_Loop.ogg": 5.0,
+	"Action 3 (Loop).ogg": 3.5,
+	"Action 1 (Loop).ogg": 3.0,
+	"JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg": -5.5,
+	"Sultan Madness.ogg": -6.0,
+	"JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.ogg": -8.0,
 }
 const POOL_SIZE_2D := 14
 const POOL_SIZE_3D := 14

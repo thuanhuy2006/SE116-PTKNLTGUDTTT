@@ -223,7 +223,7 @@ func _pull() -> void:
 	if _arm_tw:
 		_arm_tw.kill()
 	_arm_tw = create_tween()
-	_arm_tw.tween_property(a, "rotation:x", SwampWaterPillarBuilder.PULL, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_arm_tw.tween_property(a, "rotation:x", SwampShapes.PILLAR_PULL, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_arm_tw.tween_interval(0.45)
 	_arm_tw.tween_property(a, "rotation:x", 0.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var pl := get_tree().get_first_node_in_group("player")
@@ -239,7 +239,7 @@ func _jiggle() -> void:
 	if _arm_tw:
 		_arm_tw.kill()
 	_arm_tw = create_tween()
-	_arm_tw.tween_property(a, "rotation:x", SwampWaterPillarBuilder.PULL * 0.3, 0.1).set_trans(Tween.TRANS_SINE)
+	_arm_tw.tween_property(a, "rotation:x", SwampShapes.PILLAR_PULL * 0.3, 0.1).set_trans(Tween.TRANS_SINE)
 	_arm_tw.tween_property(a, "rotation:x", -0.05, 0.12)
 	_arm_tw.tween_property(a, "rotation:x", 0.0, 0.18)
 

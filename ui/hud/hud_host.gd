@@ -108,6 +108,14 @@ func _on_weapon_changed(weapon: Node3D) -> void:
 func flash_message(text: String, seconds := 2.5) -> void:
 	if hud == null:
 		return
+	# Camera đang lướt tới chỗ vừa thay đổi (CameraFocus): chờ tới nơi rồi mới hiện chữ, và giữ camera đủ lâu để đọc
+	if player != null and player.has_method("is_focus_traveling") and bool(player.call("is_focus_traveling")):
+		while is_instance_valid(player) and bool(player.call("is_focus_traveling")):
+			await get_tree().process_frame
+		if not is_instance_valid(self) or hud == null:
+			return
+	if player != null and player.has_method("extend_focus_hold"):
+		player.call("extend_focus_hold", clampf(0.8 + text.length() * 0.045, 2.5, 5.0))
 	if _dialogue_intercept("flash", text):
 		return
 	_route_notice(text, seconds)

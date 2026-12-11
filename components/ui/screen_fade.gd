@@ -71,6 +71,12 @@ func reveal_after_scene_change(duration := 0.8) -> void:
 	await _fade(0.0, duration, "", _rect.color)
 
 
+## Che đen ngay (không mờ dần)
+func cover() -> void:
+	_rect.color = Color(0, 0, 0, 1)
+	_label.modulate.a = 0.0
+
+
 ## Gỡ ngay (dùng khi đổi scene xong mà vẫn đang tối)
 func clear() -> void:
 	_rect.color.a = 0.0

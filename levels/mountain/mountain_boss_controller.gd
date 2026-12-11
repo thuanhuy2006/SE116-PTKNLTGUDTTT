@@ -617,7 +617,9 @@ func _on_player_died() -> void:
 		return
 	_lost = true
 	_lock_player(true)
-	await get_tree().create_timer(2.4).timeout
+	# 12/2026: cùng hiệu ứng gục ngã với các màn khác (khựng hình, chậm 0,4×, mất màu + viền đỏ, camera tiến gần)
+	FallDeathFx.death_begin(self, player)
+	await get_tree().create_timer(FallDeathFx.DEATH_TOTAL_REAL_SEC, true, false, true).timeout
 	_lose()
 
 
@@ -625,6 +627,7 @@ func _lose() -> void:
 	if not is_inside_tree():
 		return
 	await ScreenFade.fade_out(self, 1.0, "Foxy đã gục ngã...")
+	FallDeathFx.death_end(self)
 	await get_tree().create_timer(0.9).timeout
 	ScreenFade.get_or_create(self).reveal_after_scene_change(0.8)
 	get_tree().reload_current_scene()

@@ -5,6 +5,7 @@ extends Node
 ## Âm lượng nhạc / SFX nằm ở AudioManager.
 
 signal bindings_changed
+signal graphics_changed
 
 ## Các hành động cho phép đổi phím: [tên action, tên hiển thị]. Action nào không có trong
 ## Input Map của project thì tự bỏ qua.
@@ -31,15 +32,36 @@ const KEY_NAMES := {
 	"Alt": "Alt", "Tab": "Tab", "Backspace": "Xóa lùi",
 }
 
+## Mức đồ họa (12/2026 – game lag trên web / máy yếu). Áp dụng:
+## - toàn cục (`_apply_graphics_global`): tỉ lệ render 3D của cửa sổ (UI 2D vẫn nét), cỡ atlas bóng đổ;
+## - từng màn (`apply_graphics_to`, Level / đấu trường Vô tận gọi lúc `_ready`): bóng mặt trời, glow.
+enum Quality { LOW, MEDIUM, HIGH }
+const QUALITY_NAMES: PackedStringArray = ["Thấp", "Vừa", "Cao"]
+## Tỉ lệ render 3D theo mức (nhân thêm hệ số trần độ phân giải bên dưới).
+const QUALITY_SCALE: Array[float] = [0.6, 0.8, 1.0]
+## Không render 3D cao hơn số pixel này: màn 1440p / 4K vẫn render ~1080p rồi phóng lên
+## (laptop màn phân giải cao + GPU tích hợp là trường hợp lag nhất).
+const MAX_RENDER_HEIGHT := 1080.0
+## Cỡ atlas bóng mặt trời / bóng đèn điểm theo mức (0 = tắt bóng đèn điểm).
+const DIR_SHADOW_ATLAS: Array[int] = [2048, 2048, 4096]
+const POS_SHADOW_ATLAS: Array[int] = [0, 1024, 2048]
+const _META_SHADOW := &"gfx_shadow"
+const _META_GLOW := &"gfx_glow"
+
 var fullscreen := true
 ## Hệ số rung màn hình 0..1 (0 = tắt rung). Code rung camera nhân với hệ số này.
 var screen_shake := 1.0
+## Mức đồ họa hiện tại (Quality). Mặc định chọn theo GPU – xem `_default_quality`.
+var graphics_quality: int = Quality.MEDIUM
 
 
 func _ready() -> void:
 	fullscreen = SaveManager.get_value("settings", "fullscreen", _is_fullscreen_now())
 	screen_shake = SaveManager.get_value("settings", "screen_shake", 1.0)
+	graphics_quality = clampi(int(SaveManager.get_value("settings", "graphics_quality", _default_quality())), 0, 2)
 	_apply_fullscreen()
+	_apply_graphics_global()
+	get_tree().root.size_changed.connect(_apply_render_scale)
 	for entry in REBINDABLE:
 		var saved: Variant = SaveManager.get_value("keys", entry[0], null)
 		if saved is Dictionary and InputMap.has_action(entry[0]):
@@ -72,6 +94,69 @@ func _apply_fullscreen() -> void:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	elif _is_fullscreen_now():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+# --- Đồ họa ------------------------------------------------------------------
+
+func set_graphics_quality(value: int) -> void:
+	graphics_quality = clampi(value, 0, 2)
+	SaveManager.set_value("settings", "graphics_quality", graphics_quality)
+	_apply_graphics_global()
+	var scene := get_tree().current_scene
+	if scene != null:
+		apply_graphics_to(scene)
+	graphics_changed.emit()
+
+
+func graphics_quality_name(value: int = graphics_quality) -> String:
+	return QUALITY_NAMES[clampi(value, 0, 2)]
+
+
+## Tỉ lệ render 3D đang dùng = hệ số theo mức × trần độ phân giải (`MAX_RENDER_HEIGHT`).
+func render_scale() -> float:
+	var h := float(get_tree().root.size.y)
+	var cap := minf(1.0, MAX_RENDER_HEIGHT / h) if h > 0.0 else 1.0
+	return clampf(QUALITY_SCALE[graphics_quality] * cap, 0.25, 1.0)
+
+
+## Áp mức đồ họa cho một màn vừa nạp: bóng mặt trời (tắt ở mức Thấp) và glow (tắt ở mức Thấp).
+## Giá trị gốc của scene giữ trong meta nên đổi mức qua lại không làm mất thiết lập của màn.
+func apply_graphics_to(scene: Node) -> void:
+	var low := graphics_quality == Quality.LOW
+	for n in scene.find_children("*", "DirectionalLight3D", true, false):
+		var light := n as DirectionalLight3D
+		if not light.has_meta(_META_SHADOW):
+			light.set_meta(_META_SHADOW, light.shadow_enabled)
+		light.shadow_enabled = bool(light.get_meta(_META_SHADOW)) and not low
+	for n in scene.find_children("*", "WorldEnvironment", true, false):
+		var env := (n as WorldEnvironment).environment
+		if env == null:
+			continue
+		if not env.has_meta(_META_GLOW):
+			env.set_meta(_META_GLOW, env.glow_enabled)
+		env.glow_enabled = bool(env.get_meta(_META_GLOW)) and not low
+
+
+func _apply_graphics_global() -> void:
+	var root := get_tree().root
+	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	root.positional_shadow_atlas_size = POS_SHADOW_ATLAS[graphics_quality]
+	RenderingServer.directional_shadow_atlas_set_size(DIR_SHADOW_ATLAS[graphics_quality], true)
+	_apply_render_scale()
+
+
+func _apply_render_scale() -> void:
+	get_tree().root.scaling_3d_scale = render_scale()
+
+
+## Mặc định: GPU rời (tên có GeForce / Radeon RX / Arc…) → Cao, còn lại (GPU tích hợp, trình duyệt
+## không cho biết tên GPU) → Vừa. Renderer Compatibility luôn báo loại GPU là "khác" nên phải đoán theo tên.
+func _default_quality() -> int:
+	var gpu := RenderingServer.get_video_adapter_name().to_lower()
+	for key in ["geforce", "rtx", "gtx", "quadro", "radeon rx", "radeon pro", "arc a", "arc b"]:
+		if gpu.contains(key):
+			return Quality.HIGH
+	return Quality.MEDIUM
 
 
 # --- Đổi phím --------------------------------------------------------------

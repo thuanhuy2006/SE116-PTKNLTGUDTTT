@@ -90,6 +90,8 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 		return
 	if _swarm != null or path.size() < 2:
 		return
+	if not WeaponGate.check(self, &"Sword", _from):
+		return
 	release()
 
 
@@ -207,3 +209,8 @@ func fog_clear_points() -> Array[Vector4]:
 ## Vị trí đàn (test / sóc)
 func swarm_position() -> Vector3:
 	return _swarm.global_position if _swarm else Vector3.INF
+
+
+## "Vũ khí là chìa khóa" (12/2026): chỉ Kiếm tác dụng – huy hiệu InteractHighlight hiện icon Kiếm, vũ khí khác nảy lại
+func interact_weapon() -> StringName:
+	return &"Sword"

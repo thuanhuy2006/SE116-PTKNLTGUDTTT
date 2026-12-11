@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="24_6727t"]
 [ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="25_i3mmr"]
 [ext_resource type="Script" path="res://levels/desert/pyramid_boss_room_controller.gd" id="26_unr53"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="27_hudhost"]
 
 [sub_resource type="Environment" id="Environment_qqbh5"]
 background_mode = 1
@@ -1253,6 +1254,8 @@ light_color = Color(0.84, 0.65, 0.44, 1)
 light_energy = 0.5
 shadow_enabled = true
 shadow_opacity = 0.55
+directional_shadow_mode = 1
+directional_shadow_max_distance = 60.0
 
 [node name="TombFillLight" type="DirectionalLight3D" parent="Environment" unique_id=1318455514]
 transform = Transform3D(-0.81915206, -0.32898995, 0.46984634, 0, 0.81915206, 0.57357645, -0.57357645, 0.46984634, -0.6710101, 0, 0, 0)
@@ -3363,7 +3366,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.25, 0)
 
 [node name="GameHud" parent="HUD" unique_id=1805811045 instance=ExtResource("24_6727t")]
 
-[node name="HudHost" type="Node" parent="." unique_id=1990659469]
+[node name="HudHost" type="Node" parent="." unique_id=1990659469 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("27_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("25_i3mmr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.25, 0)

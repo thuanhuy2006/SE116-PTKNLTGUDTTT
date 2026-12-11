@@ -424,3 +424,8 @@ func _particle_mesh(size: Vector2, billboard: bool) -> Mesh:
 	b.size = Vector3(size.x, size.y, size.x)
 	b.material = mat
 	return b
+
+
+## Huy hiệu InteractHighlight: icon vũ khí cần dùng (12/2026)
+func interact_weapon() -> StringName:
+	return &"Gun"

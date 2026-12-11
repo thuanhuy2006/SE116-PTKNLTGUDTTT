@@ -103,21 +103,21 @@ func _run() -> void:
 
 	# 2b. Kiểm tra tải được đủ nhạc nền BGM
 	var bgm_files := [
-		"WAV_Project Time_Loop.wav",
-		"WAV_A Moments Rest_Loop.wav",
-		"WAV_Faint Moonlight Glow_Loop.wav",
-		"Action 1 (Loop).wav",
-		"JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
-		"Sultan Madness - 96kHz.wav",
-		"JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.wav",
-		"Action 3 (Loop).wav",
+		"WAV_Project Time_Loop.ogg",
+		"WAV_A Moments Rest_Loop.ogg",
+		"WAV_Faint Moonlight Glow_Loop.ogg",
+		"Action 1 (Loop).ogg",
+		"JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",
+		"Sultan Madness.ogg",
+		"JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.ogg",
+		"Action 3 (Loop).ogg",
 	]
 	for bgm in bgm_files:
 		var bstream = am.call("_load_bgm", bgm)
 		if not (bstream is AudioStream):
 			push_error("FAIL: Không tải được BGM '%s'" % bgm)
 			failed += 1
-	am.call("play_bgm", "WAV_Project Time_Loop.wav", 0.0)
+	am.call("play_bgm", "WAV_Project Time_Loop.ogg", 0.0)
 	am.call("stop_bgm", 0.0)
 
 	# 3. Kiểm tra phát 2D / 3D / loop qua facade Sfx không lỗi runtime

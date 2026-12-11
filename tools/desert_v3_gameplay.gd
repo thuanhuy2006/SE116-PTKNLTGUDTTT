@@ -1384,7 +1384,7 @@ func _wall_pillar(parent: Node, pillar_name: String, at: Vector2, scale_y: float
 func _build_checkpoints() -> void:
 	var g := _group(_gp, "Checkpoints")
 	var pts := [
-		["Checkpoint_VillageGate", -70.0, 39.8],
+		["Checkpoint_VillageGate", -92.0, 46.2],   # 12/2026: sát điểm xuất phát (-92; 48) – vào màn là kích hoạt ngay
 		["Checkpoint_Crossroads", -28.2, 20.0],
 		["Checkpoint_Basin", -35.0, -17.0],
 		["Checkpoint_Temple", 5.5, -47.5],

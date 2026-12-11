@@ -308,3 +308,8 @@ func _spawn_dust() -> void:
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(p.lifetime + 0.2).timeout.connect(p.queue_free)
+
+
+## Huy hiệu InteractHighlight: icon vũ khí cần dùng (12/2026)
+func interact_weapon() -> StringName:
+	return &"Hammer"

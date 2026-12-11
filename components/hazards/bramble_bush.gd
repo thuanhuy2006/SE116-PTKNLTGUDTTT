@@ -43,6 +43,8 @@ func is_cut() -> bool:
 func on_tail_hit(_from: Vector3, from_echo: bool) -> void:
 	if from_echo or _cut > 0.0:
 		return
+	if not WeaponGate.check(self, &"Sword", _from):
+		return
 	_cut = regrow_time
 	_shape.set_deferred("disabled", true)
 	Sfx.play_3d(&"object_cut", global_position, -0.5, 0.08)
@@ -78,3 +80,8 @@ static func make(n: String, pos: Vector3) -> BrambleBush:
 	b.add_child(a2)
 	Vis.shape(a2, Vis.box_shape(Vector3(2.15, 2.0, 2.15)), Vector3(0, 1.0, 0))
 	return b
+
+
+## "Vũ khí là chìa khóa" (12/2026): chỉ Kiếm tác dụng – huy hiệu InteractHighlight hiện icon Kiếm, vũ khí khác nảy lại
+func interact_weapon() -> StringName:
+	return &"Sword"

@@ -255,6 +255,11 @@ var suppress_hurt_state: bool = false
 ## Tắt để bỏ qua mọi lần lia camera (autotest)
 var camera_focus_enabled := true
 var _focus_queue: Array = []
+## Lia camera (CameraFocus): thời gian lướt đi / về và thời gian dừng tối thiểu (12/2026 – trước 1,1 s / không có tối thiểu)
+const FOCUS_TRAVEL := 1.4
+const FOCUS_MIN_HOLD := 2.5
+var _focus_traveling := false
+var _focus_text_hold := 0.0
 var _focusing := false
 ## Tên vũ khí đang cầm: &"Sword" (phím 1, mặc định), &"Fan" (phím 2/3), hoặc &"Hammer" (phím 4)
 var current_weapon: StringName = WEAPON_SWORD
@@ -3253,19 +3258,26 @@ func _run_focus() -> void:
 	is_camera_locked = true
 	camera_pivot.top_level = true
 	camera_pivot.global_position = global_position
-	## Thời gian camera lướt đi / về (chậm để người chơi theo kịp hướng)
-	var travel := 1.1
+	## Thời gian camera lướt đi / về (12/2026: chậm hơn để người chơi theo kịp hướng; dừng tối thiểu FOCUS_MIN_HOLD để kịp đọc chữ)
+	var travel := FOCUS_TRAVEL
 	while not _focus_queue.is_empty():
 		var item: Array = _focus_queue.pop_front()
+		var hold := maxf(float(item[1]), FOCUS_MIN_HOLD)
 		var hp := get_node_or_null("Health")
-		if hp:
-			hp.set("_invuln", maxf(float(hp.get("_invuln")), travel * 2.0 + float(item[1]) + 0.3))
+		if hp and hp.has_method("grant_quiet_immunity"):
+			# bất tử không nhấp nháy trong lúc lia (không còn mượn _invuln của trúng đòn)
+			hp.call("grant_quiet_immunity", travel * 2.0 + hold + 0.3)
+		_focus_traveling = true
 		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_property(camera_pivot, "global_position", item[0], travel)
 		await tw.finished
+		_focus_traveling = false
 		if (item[2] as Callable).is_valid():
 			(item[2] as Callable).call()
-		await get_tree().create_timer(float(item[1])).timeout
+		# thông báo vừa hiện (chờ camera tới mới hiện) dài thì dừng lâu hơn cho kịp đọc
+		hold = maxf(hold, _focus_text_hold)
+		_focus_text_hold = 0.0
+		await get_tree().create_timer(hold).timeout
 	var back := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	back.tween_method(func(k: float) -> void: camera_pivot.global_position = camera_pivot.global_position.lerp(global_position, k), 0.0, 1.0, travel)
 	await back.finished
@@ -3279,6 +3291,17 @@ func _run_focus() -> void:
 
 func is_focusing() -> bool:
 	return _focusing
+
+
+## Camera đang lướt tới chỗ cần xem (chưa tới nơi) – HUD giữ thông báo lại tới khi camera tới
+func is_focus_traveling() -> bool:
+	return _focusing and _focus_traveling
+
+
+## HUD báo vừa hiện một thông báo dài `sec` giây trong lúc lia → camera dừng ở đó ít nhất chừng ấy
+func extend_focus_hold(sec: float) -> void:
+	if _focusing:
+		_focus_text_hold = maxf(_focus_text_hold, sec)
 
 
 var _cam_zoom := 1.0

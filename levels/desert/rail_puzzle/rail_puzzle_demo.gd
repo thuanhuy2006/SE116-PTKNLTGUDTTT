@@ -65,6 +65,14 @@ func _ready() -> void:
 	if not embedded_mode:
 		_update_hud_status(rail_manager.is_orange_mode if rail_manager != null else false)
 
+	# Đã giải ở lượt trước (thoát game / chết ở màn boss rồi vào lại từ checkpoint): giữ nguyên trạng thái đã giải.
+	# PyramidGateController đứng SAU Quiz1/Quiz2 trong cây nên _ready của nó đọc được is_on = true → thắp 2 ổ khóa, mở cửa ngay.
+	# Chết trong map (chơi lại từ đầu) / hoàn thành map: Level.reset_map_progress xóa khóa này như mọi câu đố khác.
+	if embedded_mode and not Engine.is_editor_hint():
+		var sm := get_node_or_null(^"/root/SaveManager")
+		if sm != null and bool(sm.call(&"is_cleared", self)):
+			_restore_solved()
+
 
 func _cleanup_standalone_nodes() -> void:
 	for node_name in ["SunLight", "WorldEnvironment", "SandFloor", "GridLines", "DayNightZone", "Foxy3D", "PuzzleHUD"]:
@@ -463,10 +471,28 @@ func reset_ball_position() -> void:
 
 func _on_puzzle_solved() -> void:
 	is_on = true
+	if embedded_mode and not Engine.is_editor_hint():
+		var sm := get_node_or_null(^"/root/SaveManager")
+		if sm != null:
+			sm.call(&"mark_cleared", self)
 	puzzle_solved.emit()
 	if _hud_win_panel != null:
 		_hud_win_panel.visible = true
 
+	var goal_node := get_node_or_null("GoalPad")
+	if goal_node == null:
+		goal_node = get_node_or_null("GoalPlatform")
+	if goal_node != null:
+		var aura := goal_node.get_node_or_null("GoalAuraLight") as OmniLight3D
+		if aura != null:
+			aura.light_color = Color(1.0, 0.85, 0.2)
+			aura.light_energy = 5.0
+
+
+func _restore_solved() -> void:
+	is_on = true
+	if ball != null:
+		ball.set_solved_at_goal()
 	var goal_node := get_node_or_null("GoalPad")
 	if goal_node == null:
 		goal_node = get_node_or_null("GoalPlatform")

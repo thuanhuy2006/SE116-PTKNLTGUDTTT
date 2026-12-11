@@ -68,6 +68,8 @@ func _process(delta: float) -> void:
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if is_cut:
 		return
+	if not WeaponGate.check(self, &"Sword", _from):
+		return
 	_hits += 1
 	Sfx.play_3d(&"object_cut", global_position, -1.0, 0.08)
 	var tw := create_tween()
@@ -113,3 +115,8 @@ func _burst(n: int) -> void:
 		tw.tween_property(c, "global_position:y", global_position.y + 0.05, 0.3).set_ease(Tween.EASE_IN)
 		tw.tween_interval(0.4)
 		tw.tween_callback(c.queue_free)
+
+
+## "Vũ khí là chìa khóa" (12/2026): chỉ Kiếm tác dụng – huy hiệu InteractHighlight hiện icon Kiếm, vũ khí khác nảy lại
+func interact_weapon() -> StringName:
+	return &"Sword"
