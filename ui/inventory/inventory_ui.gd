@@ -13,7 +13,11 @@ signal closed
 signal slot_selected(index: int, item_data: Dictionary)
 
 const SLOT_SCRIPT := preload("res://ui/inventory/inventory_slot.gd")
-const ROUGH_PAPER_SHADER := preload("res://assets/shaders/rough_parchment_page.gdshader")
+const ROUGH_PAPER_SHADER_PATH := "res://assets/shaders/rough_parchment_page.gdshader"   # chỉ công cụ dựng ảnh dùng
+const PAGE_LEFT_TEX := preload("res://assets/ui/baked/book_page_left.webp")
+const PAGE_RIGHT_TEX := preload("res://assets/ui/baked/book_page_right.webp")
+## Bề rộng ảnh mỗi trang (đơn vị khung sách 1440 × 800)
+const PAGE_BAKE_W := 736.0
 
 const BOOK_SIZE := Vector2(1440, 800)
 const GRID_SIZE := Vector2(600, 600)
@@ -189,39 +193,10 @@ func _build_ui() -> void:
 	_right_wing.owner = self
 	_right_wing.unique_name_in_owner = true
 
-	# Các lớp mép giấy xếp chồng dưới đáy (trang trái & trang phải) — không có viền đen/bìa tối bao ngoài
-	_add_page_stack(_left_wing, Vector2(18, 14), Vector2(688, 752), true)
-	_add_page_stack(_right_wing, Vector2(734, 14), Vector2(688, 752), false)
-
-	# Lớp chất liệu giấy hơi sần sùi, vết ố mờ và vết sứt nhẹ ở mép trang (tách theo từng cánh sách để gập mở tự nhiên)
-	var rough_paper_left := BookRoughPaperCanvas.new(-1)
-	rough_paper_left.name = "BookRoughPaper"
-	rough_paper_left.position = Vector2.ZERO
-	rough_paper_left.size = BOOK_SIZE
-	_left_wing.add_child(rough_paper_left)
-	rough_paper_left.owner = self
-	rough_paper_left.unique_name_in_owner = true
-
-	var rough_paper_right := BookRoughPaperCanvas.new(1)
-	rough_paper_right.name = "BookRoughPaperRight"
-	rough_paper_right.position = Vector2.ZERO
-	rough_paper_right.size = BOOK_SIZE
-	_right_wing.add_child(rough_paper_right)
-
-	# Các đường kẻ mảnh mô phỏng độ dày của các lớp trang giấy ở cạnh trái và cạnh phải của sổ
-	var page_edges_left := BookPageEdgesCanvas.new(-1)
-	page_edges_left.name = "BookPageEdges"
-	page_edges_left.position = Vector2.ZERO
-	page_edges_left.size = BOOK_SIZE
-	_left_wing.add_child(page_edges_left)
-	page_edges_left.owner = self
-	page_edges_left.unique_name_in_owner = true
-
-	var page_edges_right := BookPageEdgesCanvas.new(1)
-	page_edges_right.name = "BookPageEdgesRight"
-	page_edges_right.position = Vector2.ZERO
-	page_edges_right.size = BOOK_SIZE
-	_right_wing.add_child(page_edges_right)
+	# Mặt giấy 2 trang (xấp giấy, giấy sần, thớ giấy, mép trang): ảnh vẽ sẵn, mỗi trang 1 lần vẽ.
+	# Vẽ trực tiếp tốn ~3.400 lần vẽ MỖI KHUNG (mỗi thớ giấy 1 lần) + shader nhiễu → điện thoại còn 12 FPS lúc mở túi.
+	_add_baked_page(_left_wing, PAGE_LEFT_TEX, Vector2.ZERO, "BookRoughPaper")
+	_add_baked_page(_right_wing, PAGE_RIGHT_TEX, Vector2(BOOK_SIZE.x - PAGE_BAKE_W, 0.0), "BookRoughPaperRight")
 
 	# Gáy sách ở giữa
 	_spine_canvas = BookSpineCanvas.new()
@@ -420,7 +395,35 @@ func _build_ui() -> void:
 	_flip_overlay.unique_name_in_owner = true
 
 
-func _add_page_stack(parent: Control, pos: Vector2, page_size: Vector2, is_left: bool) -> void:
+func _add_baked_page(parent: Control, tex: Texture2D, pos: Vector2, page_name: String) -> void:
+	var r := TextureRect.new()
+	r.name = page_name
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.position = pos
+	r.size = Vector2(PAGE_BAKE_W, BOOK_SIZE.y)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	r.owner = self
+	r.unique_name_in_owner = true
+
+
+## Vẽ trực tiếp mặt giấy 1 trang (không dùng trong game – `tools/build_ui_bakes.gd` gọi để dựng 2 ảnh PAGE_*_TEX).
+## Sửa hình giấy ở đây / ở các lớp Book*Canvas thì chạy lại công cụ đó.
+static func make_live_page(is_left: bool) -> Control:
+	var wing := Control.new()
+	wing.size = BOOK_SIZE
+	_add_page_stack(wing, Vector2(18, 14) if is_left else Vector2(734, 14), Vector2(688, 752), is_left)
+	var paper := BookRoughPaperCanvas.new(-1 if is_left else 1)
+	paper.size = BOOK_SIZE
+	wing.add_child(paper)
+	var edges := BookPageEdgesCanvas.new(-1 if is_left else 1)
+	edges.size = BOOK_SIZE
+	wing.add_child(edges)
+	return wing
+
+
+static func _add_page_stack(parent: Control, pos: Vector2, page_size: Vector2, is_left: bool) -> void:
 	# Các lớp trang xếp chồng bên dưới với mép sờn hữu cơ đồng bộ với mặt giấy cổ thư Mẫu C
 	var stack_canvas := BookPageStackCanvas.new(pos, page_size, is_left)
 	stack_canvas.name = "PageStackLeft" if is_left else "PageStackRight"
@@ -437,7 +440,7 @@ func _add_page_stack(parent: Control, pos: Vector2, page_size: Vector2, is_left:
 	page.color = Color.WHITE
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
-	mat.shader = ROUGH_PAPER_SHADER
+	mat.shader = load(ROUGH_PAPER_SHADER_PATH)
 	mat.set_shader_parameter("page_size", page_size)
 	mat.set_shader_parameter("pad_px", pad)
 	mat.set_shader_parameter("is_left", 1.0 if is_left else 0.0)

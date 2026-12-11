@@ -118,8 +118,14 @@ func _warmup() -> void:
 	var am := tree.root.get_node_or_null("AudioManager")
 	if am and am.has_method("prepare_sfx"):
 		am.call("prepare_sfx")
+		am.call("prepare_bgm", scene_file_path)
+	var dm := tree.root.get_node_or_null("DialogueManager")
+	if dm:
+		dm.call("prepare_begin", self)
 	await ShaderWarmup.warm(self, func(t: float) -> void:
 		ls.report(base + (1.0 - base) * t), group)
+	if is_instance_valid(dm):
+		dm.call("prepare_end")
 	tree.paused = was_paused
 	ls.release()
 

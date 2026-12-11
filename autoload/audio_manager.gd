@@ -341,6 +341,22 @@ func prepare_sfx() -> void:
 	print("AudioManager: nạp sẵn %d SFX, %d ms" % [_sfx_cache.size(), Time.get_ticks_msec() - t])
 
 
+## Nạp sẵn nhạc của màn (map Rừng: cả nhạc đêm). Web phát nhạc bằng mẫu âm: lần phát đầu giải nén CẢ BÀI – làm lúc màn tải,
+## không thì đổi ngày đêm lần đầu bị đứng hình.
+func prepare_bgm(scene_path: String) -> void:
+	if not BGM_BY_SCENE.has(scene_path):
+		return
+	var files: Array[String] = [String(BGM_BY_SCENE[scene_path])]
+	if scene_path == "res://levels/forest/forest.tscn":
+		files.append(BGM_FOREST_NIGHT)
+	var t := Time.get_ticks_msec()
+	for f in files:
+		var s := _load_bgm(f)
+		if s != null and OS.has_feature("web") and s.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(s):
+			AudioServer.register_stream_as_sample(s)
+	print("AudioManager: nạp sẵn nhạc màn, %d ms" % [Time.get_ticks_msec() - t])
+
+
 var _sfx_ready := false
 
 

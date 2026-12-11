@@ -471,6 +471,13 @@ func _run() -> void:
 		if not OS.has_feature("web"):
 			get_tree().quit()
 		return
+	if _param("ui") != "":   # `ui=1`: đổi ngày đêm, khung thoại, bong bóng nhắc, túi đồ – từng phần một (`uisel=<chuỗi>` chọn lượt)
+		_walk = false
+		await _ui_report()
+		_out("XONG")
+		if not OS.has_feature("web"):
+			get_tree().quit()
+		return
 	if _param("acts") != "":   # `acts=1` (nên kèm `nocap=1`): tách riêng từng hành động – trúng đòn, máu thấp, chém, giữ, E, R
 		_walk = false
 		await _acts_report()
@@ -1065,6 +1072,80 @@ func _acts_report() -> void:
 		_fight_mobs.clear()
 		await _wait(2.5)
 	_dist_label = ""
+
+
+## Một lượt đo của `ui=1`: gọi `start` rồi ghi khung hình `sec` giây
+func _ui_lap(label: String, sec: float, start := Callable()) -> void:
+	var only := _param("uisel")
+	if start.is_valid():
+		start.call()
+	if only != "" and not label.contains(only):
+		await _wait(sec)
+		return
+	var glz := _gl_programs()
+	_dist_label = label
+	await _dist_report(sec)
+	_dist_label = ""
+	if glz >= 0:
+		_out("  chương trình shader biên dịch thêm: %d" % (_gl_programs() - glz))
+
+
+func _gl_programs() -> int:
+	if not OS.has_feature("web"):
+		return -1
+	var v: Variant = JavaScriptBridge.eval("window.__glz ? window.__glz.linked : -1")
+	return int(v) if v != null else -1
+
+
+func _ui_report() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # khung thoại / túi đồ dừng game
+	get_viewport().set_disable_input(true)
+	_foxy.set("cinematic_lock", false)
+	await _wait(2.0)
+	await _ui_lap("trống", 3.0)
+	# --- ngày đêm (lần 1 = lần đầu trong lượt chơi, lần 2 = đã đổi rồi)
+	var dn := get_node(^"/root/DayNight")
+	for k in 2:
+		await _ui_lap("ngày sang đêm lần %d" % (k + 1), 4.0, dn.set_night.bind(true))
+		await _ui_lap("đêm đứng yên %d" % (k + 1), 2.0)
+		await _ui_lap("đêm sang ngày lần %d" % (k + 1), 4.0, dn.set_night.bind(false))
+	# --- lời thoại
+	var dm := get_node(^"/root/DialogueManager")
+	get_tree().remove_meta("no_dialogue")
+	dm.call("_on_scene_changed")
+	var txt := "Cảm ơn em đã tới, Foxy. Khu rừng này đang yếu dần, [b]Lõi Sự sống[/b] bị bọn chúng bám kín. Em hãy đi theo tiếng gió, ta sẽ chỉ đường cho em tới chỗ Cổ thụ Mẹ."
+	for k in 2:
+		await _ui_lap("khung thoại lần %d" % (k + 1), 5.0, dm.say.bind("sylph", txt, false))
+		if k == 1:
+			var box: Object = dm.get("_box")
+			var sp: Node3D = dm.get("_spirit")
+			if sp != null:
+				await _ui_lap("khung thoại ẩn tinh linh", 2.0, sp.set_process.bind(false) if not sp.visible else sp.hide)
+			(box.get("_frame") as Control).hide()
+			await _ui_lap("khung thoại ẩn khung", 2.0)
+			(box.get("_frame") as Control).show()
+		(dm.get("_box") as Object).call("close")
+		await _wait(1.5)
+	await _ui_lap("bong bóng nhắc", 4.0, dm.say.bind("sylph", "Cẩn thận, phía trước có tổ ong!", true))
+	await _wait(3.0)
+	get_tree().set_meta("no_dialogue", true)
+	# --- túi đồ
+	var gm := get_node(^"/root/GameManager")
+	for k in 2:
+		await _ui_lap("mở túi đồ lần %d" % (k + 1), 1.0, gm.toggle_inventory)
+		await _ui_lap("túi đồ đang mở %d" % (k + 1), 3.0)
+		if k == 1:
+			var inv: Node = get_tree().current_scene.get_node("InventoryLayer/InventoryUI")
+			for nm in ["BookRoughPaper*", "Page?*", "PageStack*"]:
+				for c in inv.find_children(nm, "CanvasItem", true, false):
+					(c as CanvasItem).hide()
+				await _ui_lap("túi đồ ẩn %s" % nm, 2.0)
+			get_viewport().disable_3d = true
+			await _ui_lap("túi đồ tắt cảnh 3D", 2.0)
+			get_viewport().disable_3d = false
+		gm.toggle_inventory()
+		await _wait(1.5)
+	await _ui_lap("trống cuối", 3.0)
 
 
 func _act_step(delta: float) -> void:

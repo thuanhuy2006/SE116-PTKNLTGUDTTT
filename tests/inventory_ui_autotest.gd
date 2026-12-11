@@ -90,7 +90,7 @@ func _run() -> void:
 	var close_btn := inv.get_node_or_null("%CloseButton") as Button
 	var inv_header := inv.get_node_or_null("%InventoryHeader") as Label
 	var footer_hint := inv.get_node_or_null("%FooterHintLabel") as Label
-	var page_edges := inv.get_node_or_null("%BookPageEdges") as Control
+	var right_paper := inv.get_node_or_null("%BookRoughPaperRight") as TextureRect
 	var rough_paper := inv.get_node_or_null("%BookRoughPaper") as Control
 	check(book.get_node_or_null("BookCover") == null and book.get_node_or_null("CoverShadow") == null and book.get_node_or_null("SoftDropShadow") == null, "đã bỏ hoàn toàn viền đen/bìa tối ngoài cùng của sổ")
 	check(rough_paper != null, "có lớp chất liệu giấy hơi sần sùi / vết giấy cũ nhẹ (%BookRoughPaper)")
@@ -99,7 +99,7 @@ func _run() -> void:
 	check(drop_label.get_theme_font_size("font_size") == 20, "giữ cỡ chữ nhãn vị trí rơi 20px SemiBold Sans-Serif bạn đã chỉnh")
 	check(effect_label.get_theme_font_size("font_size") == 24 and effect_label.get_theme_color("font_color").is_equal_approx(Color("#4A3F35")), "giữ cỡ chữ đoạn mô tả 24px màu nâu sẫm #4A3F35 bạn đã chỉnh")
 	check(footer_hint != null and footer_hint.text.contains("[Chuột trái]") and footer_hint.text.contains("[ESC]"), "có dòng gợi ý phím tắt ở sát đáy trang phải")
-	check(page_edges != null, "có lớp đường kẻ mảnh mô phỏng độ dày trang giấy hai bên sổ")
+	check(rough_paper is TextureRect and right_paper != null and (rough_paper as TextureRect).texture != null, "mặt giấy 2 trang là ảnh vẽ sẵn (vẽ trực tiếp tốn ~3.400 lần vẽ mỗi khung)")
 	inv.call("open", 24)
 	if close_btn != null:
 		close_btn.pressed.emit()

@@ -328,6 +328,8 @@ Hiện trạng liên quan điện thoại:
 - **Tìm chỗ khựng trong trận (2026-12-11)**: `fight=10` in FPS thật mỗi nửa giây (đúng nhịp ô FPS); thêm `fcost=1` → thời gian bước vật lý của Foxy / quái
   và các bước Foxy > 7 ms kèm trạng thái; `micro=1` → µs / lần gọi các hàm nặng. Quái bench gọi ra giữa trận gây khung 70–120 ms, màn thật không có.
   Hàm script nào nặng: chạy máy tính với `-d --profiling`.
+- **`ui=1` (2026-12-11)**: đo đổi ngày đêm 2 lượt, khung thoại, bong bóng nhắc, túi đồ – kèm số shader biên dịch thêm mỗi lượt; `uisel=<chuỗi>` chọn lượt,
+  kèm `at=Checkpoint04` để đứng ở Rừng trăng.
 - Tham số thêm 2026-12-11: `missmat=1` (máy tính, cùng `fight=`): in vật liệu hiện ra lúc đánh mà chưa được vẽ trước
   (`tools/perf/missing_mats.gd`). Trên trang web: `nolazy=1` tắt `gl_lazy.js`, `cold=1` không cho Chrome dùng lại shader đã lưu;
   `window.__glz` = số chương trình game đòi / thật sự biên dịch + thời điểm từng lần.
@@ -647,7 +649,7 @@ Hiện trạng liên quan điện thoại:
     105, `hud` 478, `enemy_lab` 42, `movesets` 79, `touch_controls` 71; `check_export` đạt cả 2 preset web.
   - Còn lại: R Súng / R Búa khựng ~110–130 ms lúc vừa hết cắt cảnh; chém Búa + 4 quái còn 6% khung > 50 ms; các map khác chưa đo.
 
-- **2026-12-11 (đêm, tiếp) – "đánh quái tụt về 9 FPS, bị đánh 17 → 13 FPS" ở mức Thấp** (chưa commit)
+- **2026-12-11 (đêm, tiếp) – "đánh quái tụt về 9 FPS, bị đánh 17 → 13 FPS" ở mức Thấp** (commit `9c3deaa`)
   - **Ô FPS đo sai lúc khựng đòn**: lấy `delta / time_scale`, lúc khựng (time_scale 0,08 trong 65–130 ms) ra 1–13 FPS dù game vẫn vẽ ~30 →
     `fps_overlay.gd` đo bằng đồng hồ thật. Phần lớn con số 9 là do đây; tụt thật trước khi sửa là 13–25.
   - Đo trận đánh tự động (REDMI 42–43°C, khóa 30, `fight=10`, vòng 2; trung bình · nửa giây thấp nhất):
@@ -673,6 +675,28 @@ Hiện trạng liên quan điện thoại:
   - Không có lợi, đã bỏ: cỏ tính đèn ở đỉnh, vẽ mặt đất sau cùng. Vỏ cây bản nhẹ (`tree_bark_mobile`) giữ lại nhưng không đo được lợi.
   - **Còn tụt**: lúc tàu bắn của R Kiếm 13–22 FPS, quả cầu nổ cuối R Quạt 8–11 FPS (~1,5 s, camera lùi xa gấp đôi nên thấy nhiều cây), 4 phân
     thân của R Súng 14–20 FPS. Bước vật lý nền ~4 ms / bước (Jolt, không phụ thuộc số vật trong màn) – không cắt được bằng script.
+
+- **2026-12-11 (khuya) – tụt FPS lúc đổi ngày đêm, hiện lời thoại, mở túi đồ** (commit ngay sau `9c3deaa`)
+  - Đo bằng chế độ mới `ui=1`, REDMI, mức Thấp, đứng ở cửa Rừng trăng (Checkpoint04), khóa 30 (trước → sau):
+
+    | Lúc | Trước | Sau |
+    |---|---|---|
+    | Ngày → đêm lần đầu | đứng hình mấy giây (nửa giây thấp nhất 1 FPS), 30 shader biên dịch | 29,7 FPS, thấp nhất 26, 0 shader |
+    | Các lần đổi giờ sau | thấp nhất 20–27, khung lâu nhất 273 ms | thấp nhất 27–28, khung lâu nhất 85 ms |
+    | Khung thoại lần đầu (nửa giây đầu) | 16 FPS | 25 FPS, sau đó 30 |
+    | Túi đồ đang mở | 11 FPS | 30 FPS |
+
+    Giữa mê cung (Checkpoint05, sương + đom đóm): đổi giờ thấp nhất 27, đêm đứng yên 30.
+  - Nguyên nhân → sửa:
+    - Túi đồ 3.590 lần vẽ mỗi khung (mỗi thớ giấy 1 `draw_polyline`) + shader giấy nhiễu nhiều tầng → 2 trang là ảnh vẽ sẵn.
+    - Mặt trời bị ẩn 1–2 khung lúc qua chân trời → cả màn đổi sang biến thể shader "không có đèn trời" → đèn luôn hiện, năng lượng về 0.
+    - Nhạc đêm: web giải nén cả bài lúc phát lần đầu → `AudioManager.prepare_bgm` lúc màn tải.
+    - Trời vẽ lại ảnh phản chiếu 6 mặt mỗi khung lúc mặt trời đổi (~180 lần vẽ) → điện thoại: `sky_mode` LIGHT_ONLY.
+    - Khung thoại: cụm lá ~100 lần vẽ → ảnh; khung, bộ chữ, Sylph dựng sẵn lúc màn tải (`DialogueManager.prepare_begin / _end`).
+  - Còn lại: 1 khung ~75–100 ms đúng lúc giờ đổi xong. Các màn có cơ quan ngày đêm khác (Sa mạc) chưa đo.
+  - Test: `dialogue` 11, `smith` 17, `materials` 11, `ingame_options` 19, `shader_warmup` 16, `loading_screen` 24, `hud_feedback` 28, `touch_controls`
+    71, `forest_boss` 45, `enemy_lab` 42, `mountain_region` 200 đạt. Trượt có sẵn từ trước (chạy lại trên `8beba4e` trượt y hệt): `progression` 3,
+    `region_travel` 2. `forest_v2` 1 (`wolves` đếm cả 2 thỏ sói tru gọi ra – kịch bản cũ chờ đúng 2 con), `inventory_ui` 1 (chữ gợi ý cũ "[ESC]"), `desert_enemies` không chạy được (tìm `desert_region.tscn` đã đổi tên).
 
 ## Nguồn tham khảo
 
