@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b11m0hviwiw6i"
 path.s3tc="res://.godot/imported/sandstone_temple_tex_temple_sandstone_dark.png-1f1d2920b3c721b476f68cb51c296c44.s3tc.ctex"
+path.etc2="res://.godot/imported/sandstone_temple_tex_temple_sandstone_dark.png-1f1d2920b3c721b476f68cb51c296c44.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/sandstone_temple/sandstone_temple_tex_temple_sandstone_dark.png"
-dest_files=["res://.godot/imported/sandstone_temple_tex_temple_sandstone_dark.png-1f1d2920b3c721b476f68cb51c296c44.s3tc.ctex"]
+dest_files=["res://.godot/imported/sandstone_temple_tex_temple_sandstone_dark.png-1f1d2920b3c721b476f68cb51c296c44.s3tc.ctex", "res://.godot/imported/sandstone_temple_tex_temple_sandstone_dark.png-1f1d2920b3c721b476f68cb51c296c44.etc2.ctex"]
 
 [params]
 

@@ -13,6 +13,9 @@ extends Node3D
 ## 3. Khi tất cả kiếm đã cắm xuống tạo thành vòng tròn (`EXPLODED` → `FINISHED`):
 ##    - Tất cả kiếm đồng loạt phát nổ, gây thêm 1 lần sát thương bằng x3 sát thương cơ bản của kiếm.
 
+const FxBatch := preload("res://components/perf/fx_batch.gd")
+## Vẽ bằng MultiMesh lúc chạy → ShaderWarmup vẽ trước bản instancing
+const WARM_INSTANCED := [SWORD_SCENE]
 const SWORD_SCENE := preload("res://assets/models/weapon/sword/legendsword.tscn")
 const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_circle.gdshader")
 const FIREBALL_SHADER: Shader = preload("res://assets/shaders/explosion_fireball.gdshader")
@@ -83,6 +86,7 @@ var _explosion_hit_enemies: Dictionary = {}
 
 var _shared_sword_mesh: Mesh = null
 var _shared_sword_transform: Transform3D = Transform3D.IDENTITY
+var _sword_parts: Array = []   # [MultiMesh, lệch so với node kiếm]
 var _blade_glow_mat: StandardMaterial3D = null
 var _wing_trail_mat: StandardMaterial3D = null
 var _ground_circle_mesh: MeshInstance3D = null
@@ -157,25 +161,11 @@ func _build_ground_circle() -> void:
 
 
 func _build_swords() -> void:
-	_blade_glow_mat = StandardMaterial3D.new()
-	_blade_glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_blade_glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_blade_glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_blade_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# vật liệu cùng kiểu với FxBatch (đã vẽ trước), màu riêng
+	_blade_glow_mat = FxBatch._material(FxBatch.BOX_ADD)
 	_blade_glow_mat.albedo_color = Color(1.0, 0.82, 0.30, 0.68)
-	_blade_glow_mat.emission_enabled = true
-	_blade_glow_mat.emission = Color(1.0, 0.70, 0.18)
-	_blade_glow_mat.emission_energy_multiplier = 3.0
-
-	_wing_trail_mat = StandardMaterial3D.new()
-	_wing_trail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_wing_trail_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_wing_trail_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_wing_trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_wing_trail_mat = FxBatch._material(FxBatch.BOX_ADD)
 	_wing_trail_mat.albedo_color = Color(1.0, 0.88, 0.42, 0.52)
-	_wing_trail_mat.emission_enabled = true
-	_wing_trail_mat.emission = Color(1.0, 0.76, 0.24)
-	_wing_trail_mat.emission_energy_multiplier = 3.2
 
 	var glow_cyl := CylinderMesh.new()
 	glow_cyl.top_radius = 0.015
@@ -191,6 +181,15 @@ func _build_swords() -> void:
 	fallback_blade.size = Vector3(0.12, 1.75, 0.04)
 
 	var total := maxi(1, layer_count) * maxi(2, swords_per_layer)
+	# 3 phần của mọi thanh kiếm = 3 MultiMesh (30 kiếm trước đây tốn 90 lần vẽ); node StormSword_i chỉ giữ vị trí
+	if _shared_sword_mesh != null:
+		# Trong legendsword.tscn, lưỡi kiếm hướng theo trục +Y (từ 0 tới ~2.05m)
+		_add_sword_part(_shared_sword_mesh, null, total,
+			Transform3D(_shared_sword_transform.basis.scaled(Vector3(0.88, 0.88, 0.88)), Vector3(0.0, -0.75, 0.0)))
+	else:
+		_add_sword_part(fallback_blade, _blade_glow_mat, total, Transform3D.IDENTITY)
+	_add_sword_part(glow_cyl, _blade_glow_mat, total, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.15, 0.0)))
+	_add_sword_part(wake_mesh, _wing_trail_mat, total, Transform3D(Basis.IDENTITY, Vector3(0.0, -0.05, 0.0)))
 	for i in range(total):
 		var l_idx := i / maxi(2, swords_per_layer)
 		var idx_in_l := i % maxi(2, swords_per_layer)
@@ -201,31 +200,6 @@ func _build_swords() -> void:
 		var pivot := Node3D.new()
 		pivot.name = "StormSword_%d" % (i + 1)
 		add_child(pivot)
-
-		var mesh_inst := MeshInstance3D.new()
-		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if _shared_sword_mesh != null:
-			mesh_inst.mesh = _shared_sword_mesh
-			# Trong legendsword.tscn, lưỡi kiếm hướng theo trục +Y (từ 0 tới ~2.05m)
-			mesh_inst.transform = Transform3D(_shared_sword_transform.basis.scaled(Vector3(0.88, 0.88, 0.88)), Vector3(0.0, -0.75, 0.0))
-		else:
-			mesh_inst.mesh = fallback_blade
-			mesh_inst.material_override = _blade_glow_mat
-		pivot.add_child(mesh_inst)
-
-		var glow_inst := MeshInstance3D.new()
-		glow_inst.mesh = glow_cyl
-		glow_inst.material_override = _blade_glow_mat
-		glow_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		glow_inst.position = Vector3(0.0, 0.15, 0.0)
-		pivot.add_child(glow_inst)
-
-		var wake_inst := MeshInstance3D.new()
-		wake_inst.mesh = wake_mesh
-		wake_inst.material_override = _wing_trail_mat
-		wake_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		wake_inst.position = Vector3(0.0, -0.05, 0.0)
-		pivot.add_child(wake_inst)
 
 		# Đặt vị trí ban đầu sát quanh người chơi (tản ra khi bắt đầu)
 		var init_r := 0.30
@@ -242,6 +216,30 @@ func _build_swords() -> void:
 		_landing_pos.append(Vector3.ZERO)
 		_stagger_delay.append(0.0)
 		_sword_impaled.append(false)
+	_sync_sword_parts()
+
+
+func _add_sword_part(mesh: Mesh, mat: Material, total: int, offset: Transform3D) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = total
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "StormSwords"
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-8, -2, -8), Vector3(16, 14, 16))
+	add_child(mi)
+	_sword_parts.append([mm, offset])
+
+
+func _sync_sword_parts() -> void:
+	for part: Array in _sword_parts:
+		var mm: MultiMesh = part[0]
+		var offset: Transform3D = part[1]
+		for i in _swords.size():
+			mm.set_instance_transform(i, _swords[i].transform * offset)
 
 
 ## Xoay node kiếm sao cho trục +Y (mũi kiếm) hướng theo `tip_dir`
@@ -302,6 +300,7 @@ func _physics_process(delta: float) -> void:
 			_update_explosion_fade(delta)
 		Phase.FINISHED:
 			queue_free()
+	_sync_sword_parts()
 
 
 func _update_expand_and_orbit(delta: float) -> void:
@@ -437,47 +436,15 @@ func _on_single_sword_impaled(sword_idx: int) -> void:
 	# Hiệu ứng tia chớp và vòng xung kích tại điểm từng thanh kiếm cắm xuống đất
 	if sword_idx >= 0 and sword_idx < _landing_pos.size() and is_inside_tree():
 		var land_local := Vector3(_landing_pos[sword_idx].x, 0.05, _landing_pos[sword_idx].z)
-		var spark := Node3D.new()
-		spark.position = land_local
-		add_child(spark)
-
-		var smat := StandardMaterial3D.new()
-		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		smat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		smat.albedo_color = Color(1.0, 0.82, 0.30, 0.86)
-		smat.emission_enabled = true
-		smat.emission = Color(1.0, 0.72, 0.18)
-		smat.emission_energy_multiplier = 4.0
-
-		var ring := TorusMesh.new()
-		ring.inner_radius = 0.22
-		ring.outer_radius = 0.36
-		ring.rings = 14
-		ring.ring_segments = 6
-		var ring_mi := MeshInstance3D.new()
-		ring_mi.mesh = ring
-		ring_mi.material_override = smat
-		ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		spark.add_child(ring_mi)
-
-		var pillar := CylinderMesh.new()
-		pillar.top_radius = 0.02
-		pillar.bottom_radius = 0.16
-		pillar.height = 1.65
-		pillar.radial_segments = 8
-		var pillar_mi := MeshInstance3D.new()
-		pillar_mi.mesh = pillar
-		pillar_mi.material_override = smat
-		pillar_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pillar_mi.position = Vector3(0.0, 0.82, 0.0)
-		spark.add_child(pillar_mi)
-
-		var tw := spark.create_tween()
-		tw.tween_property(spark, "scale", Vector3(2.1, 1.35, 2.1), 0.18)
-		tw.parallel().tween_property(smat, "albedo_color:a", 0.0, 0.18)
-		tw.tween_callback(spark.queue_free)
+		# vòng xung kích + cột sáng nhọn, to dần ×(2,1; 1,35; 2,1) rồi tắt trong 0,18 s
+		var at := global_transform * Transform3D(Basis.IDENTITY, land_local)
+		var big := at.scaled_local(Vector3(2.1, 1.35, 2.1))
+		var col := Color(1.0, 0.82, 0.30, 0.86)
+		var fx := FxBatch.of(self)
+		var ring := Transform3D(Basis.from_scale(Vector3.ONE * 0.72), Vector3.ZERO)
+		fx.flash(FxBatch.RING_ADD, at * ring, big * ring, col, 0.18)
+		var pillar := Transform3D(Basis.from_scale(Vector3(0.16, 1.65, 0.16)), Vector3.ZERO)
+		fx.flash(FxBatch.CONE_ADD, at * pillar, big * pillar, col, 0.18)
 
 	# Khi kiếm đâm xuống đất: gây 1 lần sát thương cơ bản của kiếm cho quái trong vùng vòng tròn kiếm
 	_apply_plunge_ring_damage()

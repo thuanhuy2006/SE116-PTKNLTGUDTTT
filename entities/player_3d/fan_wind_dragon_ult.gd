@@ -245,6 +245,30 @@ static var _slash_shader: Shader = null
 static var _smoke_shader: Shader = null
 
 
+static func _make_shaders() -> void:
+	if _ribbon_shader != null:
+		return
+	_ribbon_shader = Shader.new()
+	_ribbon_shader.code = SAND_RIBBON_SHADER
+	_blast_shader = Shader.new()
+	_blast_shader.code = BLAST_SHADER
+	_smoke_shader = Shader.new()
+	_smoke_shader.code = SMOKE_SHADER
+	_slash_shader = Shader.new()
+	_slash_shader.code = SLASH_SHADER
+
+
+## Vẽ trước shader lúc vào màn (ShaderWarmup) – 4 shader tạo từ chuỗi
+static func warm_materials() -> Array[Material]:
+	_make_shaders()
+	var out: Array[Material] = []
+	for sh: Shader in [_ribbon_shader, _blast_shader, _smoke_shader, _slash_shader]:
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		out.append(m)
+	return out
+
+
 func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
@@ -312,9 +336,7 @@ func _build_dragon() -> void:
 
 
 func _build_storm() -> void:
-	if _ribbon_shader == null:
-		_ribbon_shader = Shader.new()
-		_ribbon_shader.code = SAND_RIBBON_SHADER
+	_make_shaders()
 	_storm_root = Node3D.new()
 	_storm_root.name = "SandStorm"
 	add_child(_storm_root)
@@ -522,9 +544,7 @@ func _begin_blast(center: Vector3) -> void:
 
 
 func _build_blast(center: Vector3) -> void:
-	if _blast_shader == null:
-		_blast_shader = Shader.new()
-		_blast_shader.code = BLAST_SHADER
+	_make_shaders()
 	_blast_root = Node3D.new()
 	_blast_root.name = "WindBlast"
 	add_child(_blast_root)
@@ -544,9 +564,6 @@ func _build_blast(center: Vector3) -> void:
 	_blast_root.add_child(_blast_shell)
 	_blast_shell.scale = Vector3.ONE * 0.3
 
-	if _smoke_shader == null:
-		_smoke_shader = Shader.new()
-		_smoke_shader.code = SMOKE_SHADER
 	_smoke_mat = ShaderMaterial.new()
 	_smoke_mat.shader = _smoke_shader
 	_smoke_mat.render_priority = -1
@@ -873,9 +890,7 @@ func _capture_tick(id: int, enemy: Node3D) -> void:
 
 
 func _spawn_slash(pos: Vector3, size: float) -> void:
-	if _slash_shader == null:
-		_slash_shader = Shader.new()
-		_slash_shader.code = SLASH_SHADER
+	_make_shaders()
 	var mat := ShaderMaterial.new()
 	mat.shader = _slash_shader
 	mat.set_shader_parameter("rot", randf() * TAU)

@@ -69,6 +69,8 @@ extends Node3D
 @export var foxy_screen_max := 0.84
 ## vị trí tâm ngắm khi rồng bay (tỉ lệ từ mép trên màn hình: 0,25 = cao 3/4 tính từ dưới)
 @export var air_cursor_y := 0.25
+## Độ nhạy vuốt xoay camera trên màn hình cảm ứng (so với rê chuột)
+@export var touch_look_scale := 1.6
 @export var air_pitch_down := 12.0
 @export var manual_hold := 2.0
 
@@ -109,6 +111,7 @@ const GATE_ROCK_SCENE := "res://entities/objects/mountain/basalt_column_cluster.
 
 func _ready() -> void:
 	add_to_group(&"rock_wall_handler")   # màn Rồng tự dựng đá (Foxy3D không dựng tường đá chung)
+	add_to_group(&"touch_look")          # bản điện thoại: vuốt nửa phải màn hình xoay camera (TouchHost)
 	boss = get_node_or_null(boss_path) as RedDragonBoss
 	hud = get_node_or_null(hud_path)
 	_rocks_parent = get_node_or_null(rocks_parent_path)
@@ -298,14 +301,23 @@ func _input(event: InputEvent) -> void:
 	if not _fighting or _lost:
 		return
 	if event is InputEventMouseMotion and not get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var rel := (event as InputEventMouseMotion).relative
-		_mouse_dx += rel.x
-		# dưới đất: rê dọc di chuyển con trỏ; trên không: ngóc camera (phần còn lại – theo _air_k)
-		var h := get_viewport().get_visible_rect().size.y
-		if _cursor_y < 0.0:
-			_cursor_y = h * 0.5
-		_cursor_y = clampf(_cursor_y + rel.y * (1.0 - _air_k), h * 0.06, h * 0.94)
-		_mouse_dy += rel.y * _air_k
+		_apply_look((event as InputEventMouseMotion).relative)
+
+
+## Vuốt trên màn hình cảm ứng (TouchHost gọi qua group "touch_look") – như rê chuột lúc khóa con trỏ
+func touch_look(rel: Vector2) -> void:
+	if _fighting and not _lost and not get_tree().paused:
+		_apply_look(rel * touch_look_scale)
+
+
+func _apply_look(rel: Vector2) -> void:
+	_mouse_dx += rel.x
+	# dưới đất: rê dọc di chuyển con trỏ; trên không: ngóc camera (phần còn lại – theo _air_k)
+	var h := get_viewport().get_visible_rect().size.y
+	if _cursor_y < 0.0:
+		_cursor_y = h * 0.5
+	_cursor_y = clampf(_cursor_y + rel.y * (1.0 - _air_k), h * 0.06, h * 0.94)
+	_mouse_dy += rel.y * _air_k
 
 
 ## Khóa chuột giữa màn hình khi đang đánh; thả ra khi tạm dừng / thua / thắng / rời màn
@@ -313,11 +325,17 @@ func _update_mouse_lock() -> void:
 	# giữ Alt: thả chuột tạm thời (bấm menu test pha ở góc phải)
 	var want := _fighting and not _lost and not get_tree().paused and boss != null and not boss.is_dead() \
 		and not Input.is_physical_key_pressed(KEY_ALT)
-	if want and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	# điều khiển cảm ứng: điện thoại không khóa được chuột – vuốt thay rê chuột, tâm ngắm vẫn hiện, Súng ngắm theo tâm
+	var touch := player != null and is_instance_valid(player) and player.get("touch_mode") == true
+	if touch:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		player.set("gun_mouse_aim_enabled", want)
+	elif want and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif not want and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var locked := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var locked := want if touch else Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var vs := get_viewport().get_visible_rect().size
 	if _cursor_y < 0.0:
 		_cursor_y = vs.y * 0.5

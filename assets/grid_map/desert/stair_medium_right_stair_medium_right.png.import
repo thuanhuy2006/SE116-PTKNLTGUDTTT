@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj7tmtr35u2k0"
 path.s3tc="res://.godot/imported/stair_medium_right_stair_medium_right.png-26a71260c45ac64bcda4ac7a4ea0a923.s3tc.ctex"
+path.etc2="res://.godot/imported/stair_medium_right_stair_medium_right.png-26a71260c45ac64bcda4ac7a4ea0a923.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/grid_map/desert/stair_medium_right_stair_medium_right.png"
-dest_files=["res://.godot/imported/stair_medium_right_stair_medium_right.png-26a71260c45ac64bcda4ac7a4ea0a923.s3tc.ctex"]
+dest_files=["res://.godot/imported/stair_medium_right_stair_medium_right.png-26a71260c45ac64bcda4ac7a4ea0a923.s3tc.ctex", "res://.godot/imported/stair_medium_right_stair_medium_right.png-26a71260c45ac64bcda4ac7a4ea0a923.etc2.ctex"]
 
 [params]
 

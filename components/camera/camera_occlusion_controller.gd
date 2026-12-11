@@ -8,6 +8,7 @@ extends Node
 
 const DESERT_TERRAIN_FADE_SHADER := preload("res://assets/shaders/desert_terrain_fade.gdshader")
 const FOREST_TERRAIN_FADE_SHADER := preload("res://assets/shaders/forest_terrain_fade.gdshader")
+const FOREST_TERRAIN_FADE_LITE_SHADER := preload("res://assets/shaders/forest_terrain_fade_lite.gdshader")
 const MOUNTAIN_TERRAIN_FADE_SHADER := preload("res://assets/shaders/mountain_terrain_fade.gdshader")
 const DESERT_FOLIAGE_FADE_SHADER := preload("res://assets/shaders/desert_foliage_fade.gdshader")
 
@@ -23,6 +24,9 @@ const CELL_SIZE := 16.0
 ## Số điểm trên thân Foxy (trong 5) phải bị khuất mới bắt đầu làm mờ – vật chỉ che một góc nhỏ thì bỏ qua.
 ## Đang mờ thì chỉ cần còn che 1 điểm là giữ mờ (tránh nhấp nháy ở mép).
 @export var min_blocked_samples: int = 2
+## Dò lại vật che mỗi chừng này giây (không phải mỗi khung – rừng dày có hàng trăm mesh dọc tia nhìn, dò bằng
+## GDScript tốn ~0,8 ms / khung trên máy tính, ~5 ms trên điện thoại; 12/2026). Độ mờ vẫn chuyển mượt mỗi khung.
+@export var check_interval: float = 0.1
 
 var _player: Node3D
 var _mesh_grid: Dictionary = {}       # Vector2i -> Array (MeshInstance3D)
@@ -35,6 +39,8 @@ var _tri_mesh_cache: Dictionary = {}  # int (mesh instance_id) -> Variant (Trian
 var _active_entries: Dictionary = {}  # int (mi id) -> Dictionary
 var _pending_nodes: Array = []
 var _needs_initial_scan: bool = true
+var _occ_cache: Dictionary = {}       # kết quả lần dò gần nhất (int mi id -> MeshInstance3D)
+var _occ_wait: float = 0.0            # giây còn lại tới lần dò kế tiếp
 
 
 func _ready() -> void:
@@ -281,8 +287,17 @@ func _process(delta: float) -> void:
 
 	RenderingServer.global_shader_parameter_set(&"xray_player_pos", target_pos)
 
-	var occluding_ids: Dictionary = {}
-	if camera_tracking_player and L > 0.5:
+	var occluding_ids: Dictionary = _occ_cache
+	_occ_wait -= delta
+	if _occ_wait > 0.0:
+		pass   # dùng lại kết quả lần dò trước
+	elif not (camera_tracking_player and L > 0.5):
+		occluding_ids = {}
+		_occ_cache = occluding_ids
+	else:
+		occluding_ids = {}
+		_occ_cache = occluding_ids
+		_occ_wait = check_interval
 		var cam_dir := to_p / L
 		var cam_fwd_xz := Vector3(cam_dir.x, 0.0, cam_dir.z)
 		if cam_fwd_xz.length() > 0.001:
@@ -663,6 +678,8 @@ func _can_convert_material(mat: Material, allow_water: bool) -> bool:
 			or sp.ends_with("desert_terrain_fade.gdshader")
 			or sp.ends_with("forest_terrain_mesh.gdshader")
 			or sp.ends_with("forest_terrain_fade.gdshader")
+			or sp.ends_with("forest_terrain_lite.gdshader")
+			or sp.ends_with("forest_terrain_fade_lite.gdshader")
 			or sp.ends_with("mountain_terrain_mesh.gdshader")
 			or sp.ends_with("mountain_terrain_fade.gdshader")
 			or sp.ends_with("desert_foliage.gdshader")
@@ -671,6 +688,7 @@ func _can_convert_material(mat: Material, allow_water: bool) -> bool:
 			return true
 		if allow_water and (
 			sp.ends_with("flow_water.gdshader")
+			or sp.ends_with("flow_water_lite.gdshader")
 			or sp.ends_with("flow_waterfall.gdshader")
 			or sp.ends_with("flow_waterfall_pool.gdshader")
 		):
@@ -709,6 +727,12 @@ func _get_or_build_template(orig_mat: Material, is_chunk: bool, allow_water: boo
 			d.set_shader_parameter(&"fade_alpha", 1.0)
 			d.set_shader_parameter(&"clip_above_player", is_chunk)
 			tmpl = d
+		elif sp.ends_with("forest_terrain_lite.gdshader") or sp.ends_with("forest_terrain_fade_lite.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = FOREST_TERRAIN_FADE_LITE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
 		elif sp.ends_with("mountain_terrain_mesh.gdshader") or sp.ends_with("mountain_terrain_fade.gdshader"):
 			var d := sm.duplicate(false) as ShaderMaterial
 			d.shader = MOUNTAIN_TERRAIN_FADE_SHADER
@@ -722,6 +746,7 @@ func _get_or_build_template(orig_mat: Material, is_chunk: bool, allow_water: boo
 			tmpl = d
 		elif allow_water and (
 			sp.ends_with("flow_water.gdshader")
+			or sp.ends_with("flow_water_lite.gdshader")
 			or sp.ends_with("flow_waterfall.gdshader")
 			or sp.ends_with("flow_waterfall_pool.gdshader")
 		):
@@ -743,6 +768,7 @@ func _is_live_water_shader(mat: Material) -> bool:
 	var sp := sm.shader.resource_path
 	return (
 		sp.ends_with("flow_water.gdshader")
+		or sp.ends_with("flow_water_lite.gdshader")
 		or sp.ends_with("flow_waterfall.gdshader")
 		or sp.ends_with("flow_waterfall_pool.gdshader")
 	)

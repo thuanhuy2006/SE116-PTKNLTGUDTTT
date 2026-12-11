@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1r3j31t4x0og"
 path.s3tc="res://.godot/imported/stone_wall_ao.png-7410415d535a39b981d95ab9cb12c569.s3tc.ctex"
+path.etc2="res://.godot/imported/stone_wall_ao.png-7410415d535a39b981d95ab9cb12c569.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/mountain/stone_wall_ao.png"
-dest_files=["res://.godot/imported/stone_wall_ao.png-7410415d535a39b981d95ab9cb12c569.s3tc.ctex"]
+dest_files=["res://.godot/imported/stone_wall_ao.png-7410415d535a39b981d95ab9cb12c569.s3tc.ctex", "res://.godot/imported/stone_wall_ao.png-7410415d535a39b981d95ab9cb12c569.etc2.ctex"]
 
 [params]
 

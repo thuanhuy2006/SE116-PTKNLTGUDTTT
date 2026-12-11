@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bojqdsykc7smv"
 path.s3tc="res://.godot/imported/tex_crumble_rope.png-8878708fbc6969f65aa50e633dc434e1.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_crumble_rope.png-8878708fbc6969f65aa50e633dc434e1.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_crumble_bridge/tex_crumble_rope.png"
-dest_files=["res://.godot/imported/tex_crumble_rope.png-8878708fbc6969f65aa50e633dc434e1.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_crumble_rope.png-8878708fbc6969f65aa50e633dc434e1.s3tc.ctex", "res://.godot/imported/tex_crumble_rope.png-8878708fbc6969f65aa50e633dc434e1.etc2.ctex"]
 
 [params]
 

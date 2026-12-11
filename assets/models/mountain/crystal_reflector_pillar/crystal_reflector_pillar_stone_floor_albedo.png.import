@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5ffc3jbiff15"
 path.s3tc="res://.godot/imported/crystal_reflector_pillar_stone_floor_albedo.png-3a965013d467af37892ae7f5491feea2.s3tc.ctex"
+path.etc2="res://.godot/imported/crystal_reflector_pillar_stone_floor_albedo.png-3a965013d467af37892ae7f5491feea2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mountain/crystal_reflector_pillar/crystal_reflector_pillar_stone_floor_albedo.png"
-dest_files=["res://.godot/imported/crystal_reflector_pillar_stone_floor_albedo.png-3a965013d467af37892ae7f5491feea2.s3tc.ctex"]
+dest_files=["res://.godot/imported/crystal_reflector_pillar_stone_floor_albedo.png-3a965013d467af37892ae7f5491feea2.s3tc.ctex", "res://.godot/imported/crystal_reflector_pillar_stone_floor_albedo.png-3a965013d467af37892ae7f5491feea2.etc2.ctex"]
 
 [params]
 

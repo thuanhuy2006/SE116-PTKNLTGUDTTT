@@ -118,6 +118,8 @@ func is_active() -> bool:
 ## Autotest (chạy bằng --script: SceneTree có script riêng) không bị lời thoại dừng game – trừ test lời thoại
 ## tự bật bằng `set_meta("dialogue_test", true)` trên SceneTree.
 func _allowed_here() -> bool:
+	if get_tree().has_meta("no_dialogue"):   # chế độ đo hiệu năng (PerfBench) – không dừng game giữa lúc đo
+		return false
 	return get_tree().get_script() == null or get_tree().has_meta("dialogue_test")
 
 

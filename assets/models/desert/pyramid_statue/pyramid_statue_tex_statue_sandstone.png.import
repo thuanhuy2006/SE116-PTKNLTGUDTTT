@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b61dx88kwg7id"
 path.s3tc="res://.godot/imported/pyramid_statue_tex_statue_sandstone.png-08b3d0d3f2ad8987f338851792ef02a8.s3tc.ctex"
+path.etc2="res://.godot/imported/pyramid_statue_tex_statue_sandstone.png-08b3d0d3f2ad8987f338851792ef02a8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/pyramid_statue/pyramid_statue_tex_statue_sandstone.png"
-dest_files=["res://.godot/imported/pyramid_statue_tex_statue_sandstone.png-08b3d0d3f2ad8987f338851792ef02a8.s3tc.ctex"]
+dest_files=["res://.godot/imported/pyramid_statue_tex_statue_sandstone.png-08b3d0d3f2ad8987f338851792ef02a8.s3tc.ctex", "res://.godot/imported/pyramid_statue_tex_statue_sandstone.png-08b3d0d3f2ad8987f338851792ef02a8.etc2.ctex"]
 
 [params]
 

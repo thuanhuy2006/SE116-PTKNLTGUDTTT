@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://rwp2a6xv6a1g"
 path.s3tc="res://.godot/imported/BattleHammer_normal.png-4de570dfcebfec2c6f84e4e74333e485.s3tc.ctex"
+path.etc2="res://.godot/imported/BattleHammer_normal.png-4de570dfcebfec2c6f84e4e74333e485.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/foxy/textures/BattleHammer_normal.png"
-dest_files=["res://.godot/imported/BattleHammer_normal.png-4de570dfcebfec2c6f84e4e74333e485.s3tc.ctex"]
+dest_files=["res://.godot/imported/BattleHammer_normal.png-4de570dfcebfec2c6f84e4e74333e485.s3tc.ctex", "res://.godot/imported/BattleHammer_normal.png-4de570dfcebfec2c6f84e4e74333e485.etc2.ctex"]
 
 [params]
 

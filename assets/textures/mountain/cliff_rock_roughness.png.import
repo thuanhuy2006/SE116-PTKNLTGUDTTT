@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://fn8w6ymc2fhw"
 path.s3tc="res://.godot/imported/cliff_rock_roughness.png-65ae379112b2e946943e4df3dd23cece.s3tc.ctex"
+path.etc2="res://.godot/imported/cliff_rock_roughness.png-65ae379112b2e946943e4df3dd23cece.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/mountain/cliff_rock_roughness.png"
-dest_files=["res://.godot/imported/cliff_rock_roughness.png-65ae379112b2e946943e4df3dd23cece.s3tc.ctex"]
+dest_files=["res://.godot/imported/cliff_rock_roughness.png-65ae379112b2e946943e4df3dd23cece.s3tc.ctex", "res://.godot/imported/cliff_rock_roughness.png-65ae379112b2e946943e4df3dd23cece.etc2.ctex"]
 
 [params]
 

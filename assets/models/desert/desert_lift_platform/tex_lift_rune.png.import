@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://48glsma2lw67"
 path.s3tc="res://.godot/imported/tex_lift_rune.png-efc36d42e2a2bcad0af6bb2b092d760f.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_lift_rune.png-efc36d42e2a2bcad0af6bb2b092d760f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_lift_platform/tex_lift_rune.png"
-dest_files=["res://.godot/imported/tex_lift_rune.png-efc36d42e2a2bcad0af6bb2b092d760f.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_lift_rune.png-efc36d42e2a2bcad0af6bb2b092d760f.s3tc.ctex", "res://.godot/imported/tex_lift_rune.png-efc36d42e2a2bcad0af6bb2b092d760f.etc2.ctex"]
 
 [params]
 

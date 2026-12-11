@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c55ksveqqtpy2"
 path.s3tc="res://.godot/imported/aqueduct_rotatable_trough_tex_rot_pillar_stone.png-22cc26b34404a6c25a8b4fff5c5911a3.s3tc.ctex"
+path.etc2="res://.godot/imported/aqueduct_rotatable_trough_tex_rot_pillar_stone.png-22cc26b34404a6c25a8b4fff5c5911a3.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/aqueduct_rotatable_trough/aqueduct_rotatable_trough_tex_rot_pillar_stone.png"
-dest_files=["res://.godot/imported/aqueduct_rotatable_trough_tex_rot_pillar_stone.png-22cc26b34404a6c25a8b4fff5c5911a3.s3tc.ctex"]
+dest_files=["res://.godot/imported/aqueduct_rotatable_trough_tex_rot_pillar_stone.png-22cc26b34404a6c25a8b4fff5c5911a3.s3tc.ctex", "res://.godot/imported/aqueduct_rotatable_trough_tex_rot_pillar_stone.png-22cc26b34404a6c25a8b4fff5c5911a3.etc2.ctex"]
 
 [params]
 

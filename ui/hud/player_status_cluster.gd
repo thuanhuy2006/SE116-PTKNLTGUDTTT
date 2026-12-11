@@ -303,6 +303,12 @@ func _reapply_layout() -> void:
 
 
 ## Đẩy ảnh, màu nền và caption xuống CircularFrameWidget Avatar.
+## Bố cục cảm ứng (điện thoại): avatar cắt tròn bằng shader thay cho clip_children (đắt trên GPU điện thoại)
+func set_touch_layout(on: bool) -> void:
+	if _avatar != null:
+		_avatar.shader_mask = on
+
+
 func _apply_avatar() -> void:
 	if not is_node_ready() or _avatar == null:
 		return

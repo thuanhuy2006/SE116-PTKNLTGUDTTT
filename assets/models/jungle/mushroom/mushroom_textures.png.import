@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj2xwkql10162"
 path.s3tc="res://.godot/imported/mushroom_textures.png-d894792e6aec6cfec7bcb22e08bfdcdc.s3tc.ctex"
+path.etc2="res://.godot/imported/mushroom_textures.png-d894792e6aec6cfec7bcb22e08bfdcdc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/jungle/mushroom/mushroom_textures.png"
-dest_files=["res://.godot/imported/mushroom_textures.png-d894792e6aec6cfec7bcb22e08bfdcdc.s3tc.ctex"]
+dest_files=["res://.godot/imported/mushroom_textures.png-d894792e6aec6cfec7bcb22e08bfdcdc.s3tc.ctex", "res://.godot/imported/mushroom_textures.png-d894792e6aec6cfec7bcb22e08bfdcdc.etc2.ctex"]
 
 [params]
 

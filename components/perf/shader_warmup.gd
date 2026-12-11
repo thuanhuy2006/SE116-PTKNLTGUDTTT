@@ -1,0 +1,692 @@
+class_name ShaderWarmup
+extends Node3D
+
+## Vẽ trước (biên dịch sẵn) shader của một màn trong lúc màn hình còn tối – B1 trong PROCESS.md.
+##
+## Vì sao: renderer Compatibility biên dịch shader lúc vật được vẽ LẦN ĐẦU. Bộ đệm shader trống (bản web thì lần nào
+## cũng trống – WebGL không lưu shader đã biên dịch) → khung đầu của map đứng 5–23 s, quái / hiệu ứng / đèn hiện ra lần
+## đầu giữa trận lại khựng.
+##
+## Cách làm:
+##   - Gom vật liệu: mọi GeometryInstance3D trong màn (kể cả node đang ẩn – quái đợt sau, hiệu ứng chờ), vật liệu 2D,
+##     và tài nguyên trong HẰNG SỐ của script gắn trên node (preload shader / vật liệu / mesh / scene hiệu ứng – đi đệ
+##     quy qua script cha, script và scene được preload; bỏ qua scene của màn khác).
+##   - Camera riêng đặt rất cao trên màn (không thấy vật nào của màn) + từng lô ô vuông nhỏ trước camera, mỗi ô một vật
+##     liệu, dùng chung World3D / môi trường / mặt trời có bóng của màn → biên dịch đúng biến thể màn cần (lượt cơ bản,
+##     lượt mặt trời có bóng, bóng đổ, độ sâu; bản instancing cho MultiMesh / hạt).
+##   - Mỗi lô vẽ 2 khung: không / có đèn điểm ở gần (đèn điểm không bóng vẽ chung lượt cơ bản → biến thể riêng; hiệu
+##     ứng chiêu, checkpoint… bật đèn điểm lúc chạy). Khung có đèn CHỈ cho vật liệu cần (`_needs_omni`): Foxy, quái, mặt
+##     đất (ForestTerrain) và vật nằm trong tầm một OmniLight3D có sẵn trong màn – mỗi biến thể tốn ~0,1–0,3 s biên dịch.
+##   - Vật liệu lấy từ hằng số script (hiệu ứng) chỉ vẽ bản thường, không đèn; bỏ shader / vật liệu của vùng khác (tên
+##     file bắt đầu `desert_`, `mountain_`… khi đang ở map Rừng – chủ yếu shader địa hình / tán cây mà
+##     CameraOcclusionController nạp sẵn cho mọi map), trừ vùng có shader đang dùng trong màn.
+##   - Cỡ lô tự chỉnh theo thời gian khung → trang web không treo, có % tiến độ.
+##   - Giữ tham chiếu vật liệu / shader đã vẽ của các scene thuộc cùng một map (`_keep`, nhóm `keep_key`) → chết / chơi
+##     lại / ra Menu rồi vào lại / đi map ↔ màn boss không phải biên dịch lại (shader GL bị xóa khi không còn vật liệu
+##     nào dùng). Sang map khác thì nhả.
+##   - Vật liệu tạo bằng code lúc chạy (StandardMaterial3D.new()…): theo danh mục `RUNTIME_CATALOG` – mỗi script
+##     trong màn kéo theo các tổ hợp tính năng vật liệu nó tạo (dựng lại danh mục khi sửa code tạo vật liệu).
+## Không bắt được: ShaderMaterial / Shader tạo bằng code (Shader.new() + code chuỗi), script chỉ được gọi qua
+## class_name mà không gắn / preload trong màn – những thứ này vẫn biên dịch lúc hiện ra lần đầu.
+##
+## Dùng: `await ShaderWarmup.warm(level, func(t: float): …, "map0")` – Level tự gọi khi vào màn (`warmup_shaders`).
+
+## Ô vuông mỗi lô: tối đa COLS × COLS
+const COLS := 8
+const SPACING := 0.55
+const DISTANCE := 6.0
+## Camera vẽ trước đặt cao hơn gốc màn chừng này (ngoài tầm mọi vật của màn)
+const HEIGHT := 3000.0
+const BATCH_START := 6
+const BATCH_MAX := 64
+## Lô vẽ nhanh hơn ngưỡng này (ms, cả 2 khung) thì tăng gấp đôi cỡ lô, chậm hơn FRAME_SLOW_MS thì giảm nửa
+const FRAME_FAST_MS := 80.0
+const FRAME_SLOW_MS := 500.0
+## Không đi sâu quá chừng này lớp hằng số script / scene lồng nhau
+const MAX_DEPTH := 8
+const SPRITE_PROPS := ["billboard", "shaded", "double_sided", "transparent", "alpha_cut", "no_depth_test",
+	"fixed_size", "texture_filter", "alpha_antialiasing_mode"]
+const INSTANCED_TYPES := ["MultiMeshInstance3D", "CPUParticles3D", "GPUParticles3D"]
+const PC_SHADERS := ["flow_water.gdshader", "forest_terrain_mesh.gdshader", "forest_terrain_fade.gdshader"]
+const MOBILE_SHADERS := ["flow_water_lite.gdshader", "forest_terrain_lite.gdshader", "forest_terrain_fade_lite.gdshader",
+	"tree_mobile.gdshader"]
+const RUNTIME_CATALOG := "res://data/perf/runtime_materials.tres"
+
+static var _running := 0
+static var _keep_group := ""
+static var _keep: Dictionary = {}   # đường dẫn scene → [vật liệu]
+static var _quad: QuadMesh
+static var _white: ImageTexture
+## Số liệu lần chạy gần nhất (cho công cụ đo): items, canvas, frames, ms
+static var last_stats := {}
+static var last_keys: Array[String] = []
+## Tùy chọn (công cụ đo bật / tắt để so): vẽ thêm khung có đèn điểm; đọc hằng số script; vẽ cả bản instancing cho
+## vật liệu lấy từ hằng số script
+static var opt_omni := true
+static var opt_scripts := true
+static var opt_script_instanced := false
+## Vẽ trước cả vật liệu tạo bằng code lúc chạy (danh mục RUNTIME_CATALOG)
+static var opt_runtime := true
+static var _catalog: Resource
+## Công cụ đo: lô 1 mục, ghi thời gian từng mục vào last_stats["profile"] = [[ms, mô tả], …]
+static var opt_profile := false
+
+var runtime_added := 0          # số mẫu vật liệu tạo lúc chạy đã thêm (để đo)
+var _items: Array = []          # {"mat", "inst", "shadow", "omni"} | {"node": GeometryInstance3D, "omni"}
+var _from_script := false       # đang đọc hằng số script → mục mới không vẽ khung có đèn
+var _item_of: Dictionary = {}   # khóa vật liệu → chỉ số trong _items
+var _canvas: Array = []
+var _canvas_keys: Dictionary = {}
+var _sprite_keys: Dictionary = {}
+var _seen: Dictionary = {}      # script / scene / mesh đã duyệt (instance id)
+var _skip_scenes: Dictionary = {}
+var _active := false
+var _omni_all := false           # mục mới của vật đang duyệt cần biến thể có đèn
+var _lights: Array = []          # [vị trí, tầm] của OmniLight3D trong màn
+var _other_regions: Array = []   # tên vùng khác (lọc hằng số script)
+const REGIONS := ["forest", "desert", "swamp", "mountain", "endless"]
+
+
+static func is_running() -> bool:
+	return _running > 0
+
+
+## Vẽ trước shader của `level` (đã ở trong cây). `progress.call(t)` với t 0..1 sau mỗi lô. `keep_key` = nhóm giữ
+## shader (vd map + màn boss + hang của nó); rỗng = không giữ. Trả về số mục đã vẽ.
+static func warm(level: Node, progress := Callable(), keep_key := "") -> int:
+	var w := ShaderWarmup.new()
+	w.name = "ShaderWarmup"
+	w.process_mode = Node.PROCESS_MODE_ALWAYS
+	level.add_child(w)
+	var n: int = await w._run(level, progress, keep_key)
+	if is_instance_valid(w):
+		w.queue_free()
+	return n
+
+
+func _run(level: Node, progress: Callable, keep_key: String) -> int:
+	_running += 1
+	_active = true
+	var t0 := Time.get_ticks_msec()
+	_skip_scenes = _level_scene_paths()
+	var region := ""
+	var sp := level.scene_file_path
+	if sp.begins_with("res://levels/"):
+		region = sp.trim_prefix("res://levels/").get_slice("/", 0)
+	for r: String in REGIONS:
+		if r != region and region != "":
+			_other_regions.append(r)
+	_collect(level)
+	var vp := get_viewport()
+	var prev_cam := vp.get_camera_3d()
+	var cam := Camera3D.new()
+	cam.name = "WarmCamera"
+	if prev_cam:
+		cam.fov = prev_cam.fov
+		cam.near = prev_cam.near
+		cam.far = prev_cam.far
+		cam.cull_mask = prev_cam.cull_mask
+		cam.environment = prev_cam.environment
+		cam.attributes = prev_cam.attributes
+		cam.projection = prev_cam.projection
+		cam.size = prev_cam.size
+	add_child(cam)
+	var origin := (level as Node3D).global_position if level is Node3D else Vector3.ZERO
+	cam.global_transform = Transform3D(Basis.IDENTITY, origin + Vector3.UP * HEIGHT)
+	cam.make_current()
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = DISTANCE
+	lamp.light_energy = 0.6
+	lamp.shadow_enabled = false
+	lamp.visible = false
+	cam.add_child(lamp)
+	lamp.position = Vector3(0, 0, -DISTANCE + 1.5)
+	# 2D: vẽ một lần ở lớp dưới màn tối, giữ tới cuối
+	var layer := CanvasLayer.new()
+	layer.layer = 1
+	add_child(layer)
+	for k in _canvas.size():
+		var r := ColorRect.new()
+		r.size = Vector2(8, 8)
+		r.position = Vector2(8 + (k % 40) * 10, 8 + (k / 40) * 10)
+		r.material = _canvas[k]
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(r)
+	# điện thoại mức Thấp: đèn điểm không chiếu lên vật nào (SettingsManager.point_lights_off) → khỏi vẽ lượt có đèn
+	var settings := get_node_or_null("/root/SettingsManager")
+	var use_omni := opt_omni and not (settings != null and settings.has_method("point_lights_off") \
+			and bool(settings.call("point_lights_off")))
+	var total := _items.size()
+	var done := 0
+	var batch := BATCH_START
+	var frames := 0
+	var profile: Array = []
+	if opt_profile:
+		batch = 1
+	if total == 0:
+		await _next_frame()
+		frames += 1
+	while done < total:
+		var group := Node3D.new()
+		cam.add_child(group)
+		var end := mini(done + batch, total)
+		var no_lamp: Array[Node] = []
+		var lit := 0
+		for k in range(done, end):
+			var node := _place(group, _items[k], k - done)
+			if _items[k].get("omni", false):
+				lit += 1
+			else:
+				no_lamp.append(node)
+		var f0 := Time.get_ticks_usec()
+		lamp.visible = false
+		await _next_frame()
+		frames += 1
+		if use_omni and lit > 0:
+			for node in no_lamp:
+				node.free()
+			lamp.visible = true
+			await _next_frame()
+			frames += 1
+		var dt := (Time.get_ticks_usec() - f0) / 1000.0
+		group.free()
+		if opt_profile:
+			profile.append([dt, _describe(_items[done])])
+		done = end
+		if opt_profile:
+			batch = 1
+		elif dt < FRAME_FAST_MS:
+			batch = mini(batch * 2, BATCH_MAX)
+		elif dt > FRAME_SLOW_MS:
+			batch = maxi(batch / 2, 1)
+		if progress.is_valid():
+			progress.call(float(done) / float(total))
+	if is_instance_valid(prev_cam) and vp.get_camera_3d() == cam:
+		prev_cam.make_current()
+	_remember(keep_key, level.scene_file_path)
+	last_stats = {"items": total, "canvas": _canvas.size(), "frames": frames, "ms": Time.get_ticks_msec() - t0,
+		"runtime": runtime_added}
+	if opt_profile:
+		last_stats["profile"] = profile
+	_active = false
+	_running -= 1
+	return total
+
+
+## Chờ tới khi khung vừa đặt vật đã được vẽ xong. Bản headless (server / autotest) không vẽ khung nào nên
+## frame_post_draw không bao giờ phát → chờ khung xử lý thay (không biên dịch gì, chỉ chạy đúng luồng).
+func _next_frame() -> void:
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw
+
+
+# --- Gom vật liệu ------------------------------------------------------------
+
+func _collect(root: Node) -> void:
+	_lights.clear()
+	for l: Node in root.find_children("*", "OmniLight3D", true, false):
+		var o := l as OmniLight3D
+		if not o.shadow_enabled and o.light_energy > 0.0:
+			_lights.append([o.global_position, o.omni_range])
+	var scripts: Array[Script] = []
+	var script_ids := {}
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n == self:
+			continue
+		stack.append_array(n.get_children())
+		if n is GeometryInstance3D:
+			_omni_all = _needs_omni(n as GeometryInstance3D) or n is CPUParticles3D or n is GPUParticles3D   # hạt bay vào tầm đèn bất kỳ lúc nào
+			_from_geometry(n as GeometryInstance3D)
+			_omni_all = false
+		elif n is CanvasItem:
+			_add_canvas((n as CanvasItem).material)
+		var s: Variant = n.get_script()
+		if s is Script and not script_ids.has((s as Script).get_instance_id()):
+			script_ids[(s as Script).get_instance_id()] = true
+			scripts.append(s)
+	if not opt_scripts:
+		return
+	# vùng có shader / vật liệu đang dùng trong màn (vd Đầm lầy dùng forest_terrain_mesh) thì không lọc
+	for it: Dictionary in _items:
+		if not it.has("mat"):
+			continue
+		var m: Material = it["mat"]
+		var path := (m as ShaderMaterial).shader.resource_path if m is ShaderMaterial else m.resource_path
+		var file := path.get_file()
+		for r: String in _other_regions.duplicate():
+			if file.begins_with(r + "_"):
+				_other_regions.erase(r)
+	_from_script = true
+	for s: Script in scripts:
+		_scan_script(s, 0)
+	_from_script = false
+
+
+func _from_geometry(g: GeometryInstance3D) -> void:
+	var shadow := g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if g is Label3D or g is SpriteBase3D:
+		_add_sprite_like(g, false)
+		if g.material_override:
+			_add_mat(g.material_override, false, shadow)
+		return
+	var inst := g is MultiMeshInstance3D or g is CPUParticles3D or g is GPUParticles3D
+	_add_mat(g.material_overlay, inst, false)
+	if g.material_override:
+		_add_mat(g.material_override, inst, shadow)
+		return
+	if g is MeshInstance3D:
+		var mi := g as MeshInstance3D
+		if mi.mesh:
+			for i in mi.mesh.get_surface_count():
+				var m: Material = mi.get_surface_override_material(i) if i < mi.get_surface_override_material_count() else null
+				_add_mat(m if m else mi.mesh.surface_get_material(i), false, shadow)
+	elif g is MultiMeshInstance3D:
+		var mm := (g as MultiMeshInstance3D).multimesh
+		if mm:
+			_add_mesh(mm.mesh, true, shadow)
+	elif g is CPUParticles3D:
+		_add_mesh((g as CPUParticles3D).mesh, true, shadow)
+	elif g is GPUParticles3D:
+		var gp := g as GPUParticles3D
+		for i in gp.draw_passes:
+			_add_mesh(gp.get_draw_pass_mesh(i), true, shadow)
+
+
+func _add_mesh(mesh: Mesh, inst: bool, shadow: bool) -> void:
+	if mesh == null:
+		return
+	for i in mesh.get_surface_count():
+		_add_mat(mesh.surface_get_material(i), inst, shadow)
+
+
+func _add_mat(m: Material, inst: bool, shadow: bool) -> void:
+	if m == null:
+		return
+	var key := ""
+	if m is ShaderMaterial:
+		var sh := (m as ShaderMaterial).shader
+		if sh == null:
+			return
+		match sh.get_mode():
+			Shader.MODE_SPATIAL:
+				key = "s%d_%d" % [sh.get_instance_id(), int(inst)]
+			Shader.MODE_CANVAS_ITEM:
+				_add_canvas(m)
+				return
+			_:
+				return
+	elif m is BaseMaterial3D:
+		key = "m%d_%d" % [m.get_instance_id(), int(inst)]
+	elif m is CanvasItemMaterial:
+		_add_canvas(m)
+		return
+	else:
+		return
+	var omni := _omni_all and not _from_script
+	if _item_of.has(key):
+		var it: Dictionary = _items[_item_of[key]]
+		if shadow:
+			it["shadow"] = true
+		if omni:
+			it["omni"] = true
+	else:
+		_item_of[key] = _items.size()
+		_items.append({"mat": m, "inst": inst, "shadow": shadow, "omni": omni})
+	if m.next_pass:
+		_add_mat(m.next_pass, inst, false)
+
+
+func _add_canvas(m: Material) -> void:
+	if m == null:
+		return
+	var key := ""
+	if m is ShaderMaterial:
+		var sh := (m as ShaderMaterial).shader
+		if sh == null or sh.get_mode() != Shader.MODE_CANVAS_ITEM:
+			return
+		key = "s%d" % sh.get_instance_id()
+	elif m is CanvasItemMaterial:
+		var c := m as CanvasItemMaterial
+		key = "c%d_%d_%d" % [c.blend_mode, c.light_mode, int(c.particles_animation)]
+	else:
+		return
+	if not _canvas_keys.has(key):
+		_canvas_keys[key] = true
+		_canvas.append(m)
+
+
+## Label3D / Sprite3D: vật liệu do engine sinh theo cờ (billboard, shaded, alpha cut…) → vẽ một bản sao mỗi bộ cờ
+func _add_sprite_like(g: GeometryInstance3D, owned: bool) -> void:
+	var is_label := g is Label3D
+	var key := "L" if is_label else "S"
+	for p: String in SPRITE_PROPS:
+		key += "|" + str(g.get(p))
+	if is_label:
+		key += "|%d" % ((g as Label3D).font.get_instance_id() if (g as Label3D).font else 0)
+	if not _sprite_keys.has(key):
+		_sprite_keys[key] = true
+		var copy: GeometryInstance3D
+		if is_label:
+			var l := Label3D.new()
+			l.text = "Ag"
+			l.font = (g as Label3D).font
+			l.font_size = 32
+			l.outline_size = (g as Label3D).outline_size
+			copy = l
+		else:
+			var sp := Sprite3D.new()
+			sp.texture = _white_tex()
+			copy = sp
+		for p: String in SPRITE_PROPS:
+			var v: Variant = g.get(p)
+			if v != null:
+				copy.set(p, v)
+		copy.pixel_size = 0.02 if is_label else 0.4
+		_items.append({"node": copy, "omni": false})
+	if owned:
+		g.free()
+
+
+func _scan_script(s: Script, depth: int) -> void:
+	if s == null or depth > MAX_DEPTH or _seen.has(s.get_instance_id()):
+		return
+	_seen[s.get_instance_id()] = true
+	_add_runtime_materials(s.resource_path)
+	for v: Variant in s.get_script_constant_map().values():
+		_scan_value(v, depth + 1)
+	# `const WARM_INSTANCED := [scene / mesh]`: vật script vẽ bằng MultiMesh lúc chạy → vẽ trước cả bản instancing
+	for v: Variant in s.get_script_constant_map().get("WARM_INSTANCED", []):
+		if v is Mesh:
+			_add_mesh(v, true, false)
+		elif v is PackedScene:
+			var inst := (v as PackedScene).instantiate()
+			for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
+				_add_mesh(mi.mesh, true, false)
+			inst.free()
+	# `static func warm_materials() -> Array[Material]`: vật liệu danh mục không suy ra được (tạo qua hàm rồi sửa tiếp)
+	for m: Dictionary in s.get_script_method_list():
+		if str(m["name"]) == "warm_materials":
+			for v: Variant in s.call("warm_materials"):
+				_add_mat(v as Material, false, false)
+			break
+	_scan_script(s.get_base_script(), depth + 1)
+
+
+## Vật liệu tạo bằng code lúc chạy của script này (danh mục `RUNTIME_CATALOG` – dựng bằng
+## tools/build_runtime_material_catalog.gd): mỗi tổ hợp tính năng một mẫu. Mẫu có tính đèn thì vẽ cả khung có đèn điểm
+## (khúc gỗ lăn qua đèn lồng…), mẫu đặc thì đổ bóng.
+func _add_runtime_materials(path: String) -> void:
+	if not opt_runtime or path == "":
+		return
+	if _catalog == null:
+		_catalog = load(RUNTIME_CATALOG) if ResourceLoader.exists(RUNTIME_CATALOG) else Resource.new()
+		if _catalog.has_method("restore"):
+			_catalog.call("restore")
+	var by: Variant = _catalog.get("by_script")
+	if not (by is Dictionary) or not (by as Dictionary).has(path):
+		return
+	var mats: Array = _catalog.get("materials")
+	var inst: PackedByteArray = _catalog.get("instanced")
+	for k: int in (by as Dictionary)[path]:
+		if k >= mats.size():
+			continue
+		var m := mats[k] as BaseMaterial3D
+		if m == null:
+			continue
+		var lit := m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED
+		var solid := m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+		var is_inst := k < inst.size() and inst[k] == 1
+		_add_mat(m, is_inst, lit and solid)
+		var key := "m%d_%d" % [m.get_instance_id(), int(is_inst)]
+		if _item_of.has(key):
+			_items[_item_of[key]]["omni"] = true
+		runtime_added += 1
+
+
+## Shader chỉ dùng trên máy tính / chỉ dùng trên điện thoại (cặp đầy đủ ↔ bản nhẹ): script giữ cả hai trong hằng số,
+## mỗi máy chỉ vẽ trước bản của mình.
+func _other_device(v: Variant) -> bool:
+	var sh := v as Shader if v is Shader else ((v as ShaderMaterial).shader if v is ShaderMaterial else null)
+	if sh == null:
+		return false
+	var settings := get_node_or_null("/root/SettingsManager")
+	var mobile := settings != null and bool(settings.call("is_mobile"))
+	return sh.resource_path.get_file() in (PC_SHADERS if mobile else MOBILE_SHADERS)
+
+
+## Hằng số script (hiệu ứng, đạn…): vẽ bản thường; bản instancing chỉ khi bật opt_script_instanced
+func _scan_value(v: Variant, depth: int) -> void:
+	if depth > MAX_DEPTH:
+		return
+	if (v is Shader or v is Material) and (_other_region(v) or _other_device(v)):
+		return
+	if v is Material:
+		_add_mat(v, false, true)
+		if opt_script_instanced:
+			_add_mat(v, true, false)
+	elif v is Shader:
+		var sh := v as Shader
+		if sh.get_mode() == Shader.MODE_SPATIAL:
+			var sm := ShaderMaterial.new()
+			sm.shader = sh
+			_add_mat(sm, false, true)
+			if opt_script_instanced:
+				_add_mat(sm, true, false)
+		elif sh.get_mode() == Shader.MODE_CANVAS_ITEM:
+			var cm := ShaderMaterial.new()
+			cm.shader = sh
+			_add_canvas(cm)
+	elif v is Mesh:
+		if not _seen.has((v as Mesh).get_instance_id()):
+			_seen[(v as Mesh).get_instance_id()] = true
+			_add_mesh(v, false, true)
+	elif v is PackedScene:
+		_scan_scene(v, depth)
+	elif v is Script:
+		_scan_script(v, depth)
+	elif v is Array:
+		for x: Variant in v:
+			_scan_value(x, depth + 1)
+	elif v is Dictionary:
+		for x: Variant in (v as Dictionary).values():
+			_scan_value(x, depth + 1)
+
+
+## Scene được preload (hiệu ứng, đạn, quái gọi ra…): đọc vật liệu từ SceneState, không tạo node (không chạy script)
+func _scan_scene(ps: PackedScene, depth: int) -> void:
+	if ps == null or depth > MAX_DEPTH or _seen.has(ps.get_instance_id()):
+		return
+	_seen[ps.get_instance_id()] = true
+	if _skip_scenes.has(ps.resource_path):
+		return
+	var st := ps.get_state()
+	for i in st.get_node_count():
+		var type := st.get_node_type(i)
+		var inst := INSTANCED_TYPES.has(type)
+		var sub := st.get_node_instance(i)
+		if sub:
+			_scan_scene(sub, depth + 1)
+		var sprite: GeometryInstance3D = null
+		if type == "Label3D" or type == "Sprite3D" or type == "AnimatedSprite3D":
+			sprite = Label3D.new() if type == "Label3D" else Sprite3D.new()
+		for j in st.get_node_property_count(i):
+			var v: Variant = st.get_node_property_value(i, j)
+			var pname := st.get_node_property_name(i, j)
+			if sprite and (SPRITE_PROPS.has(pname) or pname == "font"):
+				sprite.set(pname, v)
+			if v is Script:
+				_scan_script(v, depth + 1)
+			elif v is Material:
+				_add_mat(v, inst, true)
+			elif v is Mesh:
+				_add_mesh(v, inst, true)
+			elif v is MultiMesh:
+				_add_mesh((v as MultiMesh).mesh, true, true)
+			elif v is PackedScene:
+				_scan_scene(v, depth + 1)
+		if sprite:
+			_add_sprite_like(sprite, true)
+
+
+## Foxy, quái, mặt đất và vật trong tầm đèn điểm có sẵn → cần biến thể có đèn điểm
+func _needs_omni(g: GeometryInstance3D) -> bool:
+	var a: Node = g
+	while a != null:
+		if a.is_in_group("player") or a.is_in_group("enemy") or a is CharacterBody3D:
+			return true
+		var sc: Variant = a.get_script()
+		if sc is Script and (sc as Script).get_global_name() == &"ForestTerrain":
+			return true
+		a = a.get_parent()
+	if _lights.is_empty():
+		return false
+	var box := g.global_transform * g.get_aabb()
+	for l: Array in _lights:
+		var p: Vector3 = l[0]
+		var r: float = l[1]
+		var c := p.clamp(box.position, box.end)
+		if c.distance_squared_to(p) <= r * r:
+			return true
+	return false
+
+
+## Shader / vật liệu (lấy từ hằng số script) của vùng khác: tên file (của nó hoặc shader của nó) bắt đầu `desert_`…
+func _other_region(r: Resource) -> bool:
+	if _other_regions.is_empty():
+		return false
+	var files := [r.resource_path.get_file()]
+	if r is ShaderMaterial and (r as ShaderMaterial).shader:
+		files.append((r as ShaderMaterial).shader.resource_path.get_file())
+	for reg: String in _other_regions:
+		for f: String in files:
+			if f.begins_with(reg + "_"):
+				return true
+	return false
+
+
+## Đường dẫn scene của các màn (map / boss / phần) – hằng số script trỏ tới màn khác thì không vẽ trước màn đó
+static func _level_scene_paths() -> Dictionary:
+	var out := {}
+	var ml := Engine.get_main_loop() as SceneTree
+	var gm: Node = ml.root.get_node_or_null("GameManager") if ml else null
+	if gm == null:
+		return out
+	for e: Variant in gm.get("LEVELS"):
+		if e is Dictionary:
+			for k: String in ["scene", "boss"]:
+				if str(e.get(k, "")) != "":
+					out[str(e[k])] = true
+			for p: Variant in e.get("parts", []):
+				out[str(p)] = true
+	return out
+
+
+# --- Vẽ ------------------------------------------------------------------------
+
+func _place(group: Node3D, item: Dictionary, slot: int) -> Node:
+	var pos := Vector3((slot % COLS - (COLS - 1) * 0.5) * SPACING, (slot / COLS - (COLS - 1) * 0.5) * SPACING, -DISTANCE)
+	if item.has("node"):
+		var node: GeometryInstance3D = item["node"]
+		var dup := node.duplicate(0) as GeometryInstance3D
+		dup.position = pos
+		if dup is CPUParticles3D:   # hạt: có sẵn vài hạt sống ngay khung đầu, gần camera
+			var cp := dup as CPUParticles3D
+			cp.visible = true
+			cp.local_coords = true
+			cp.one_shot = false
+			cp.emitting = true
+			cp.preprocess = minf(cp.lifetime, 1.0)
+			cp.scale = Vector3.ONE * 0.3
+		group.add_child(dup)
+		return dup
+	var gi: GeometryInstance3D
+	if item["inst"]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = _quad_mesh()
+		mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D.IDENTITY)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		gi = mmi
+	else:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _quad_mesh()
+		gi = mi
+	gi.material_override = item["mat"]
+	gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if item["shadow"] \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gi.position = pos
+	group.add_child(gi)
+	return gi
+
+
+func _describe(it: Dictionary) -> String:
+	if it.has("node"):
+		return "%s (sprite)" % (it["node"] as Node).get_class()
+	var m: Material = it["mat"]
+	var what := ""
+	if m is ShaderMaterial:
+		var sh := (m as ShaderMaterial).shader
+		what = "shader " + (sh.resource_path if sh.resource_path != "" else "built-in %d" % sh.get_instance_id())
+	else:
+		what = "%s %s" % [m.get_class(), m.resource_path if m.resource_path != "" else m.resource_name]
+	return "%s%s%s%s" % [what, " INST" if it["inst"] else "", " SHADOW" if it["shadow"] else "", " OMNI" if it["omni"] else ""]
+
+
+func _remember(keep_key: String, scene_path: String) -> void:
+	if keep_key == "":
+		return
+	if keep_key != _keep_group:
+		_keep.clear()
+		_keep_group = keep_key
+	var keep: Array = []
+	var miss: Script = null   # công cụ đo `missmat=1` (PerfBench, không có trong gói xuất): khóa của từng mục đã vẽ
+	if get_tree().has_meta("warmup_keys"):
+		miss = load("res://" + "tools/perf/missing_mats.gd")
+		last_keys.clear()
+	for it: Dictionary in _items:
+		if it.has("mat"):
+			keep.append(it["mat"])
+			if miss != null:
+				last_keys.append(str(miss.call("key_of", it["mat"])) + (" |INST" if it["inst"] else ""))
+	keep.append_array(_canvas)
+	_keep[scene_path] = keep
+
+
+## Nhả shader đang giữ (vd khi cần bộ nhớ)
+static func release_kept() -> void:
+	_keep.clear()
+	_keep_group = ""
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for it: Dictionary in _items:
+			if it.has("node") and is_instance_valid(it["node"]):
+				(it["node"] as Node).free()
+		_items.clear()
+		if _active:   # màn bị giải phóng giữa chừng
+			_active = false
+			_running -= 1
+
+
+static func _quad_mesh() -> QuadMesh:
+	if _quad == null:
+		_quad = QuadMesh.new()
+		_quad.size = Vector2(0.45, 0.45)
+	return _quad
+
+
+static func _white_tex() -> ImageTexture:
+	if _white == null:
+		var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		_white = ImageTexture.create_from_image(img)
+	return _white

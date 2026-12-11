@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2puhin0ctdk5"
 path.s3tc="res://.godot/imported/tex_pharaoh_body.png-82a3b98d00ccd0a695e17a66aa2bdbe6.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_pharaoh_body.png-82a3b98d00ccd0a695e17a66aa2bdbe6.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/enemies/desert/pharaoh_khafra/tex_pharaoh_body.png"
-dest_files=["res://.godot/imported/tex_pharaoh_body.png-82a3b98d00ccd0a695e17a66aa2bdbe6.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_pharaoh_body.png-82a3b98d00ccd0a695e17a66aa2bdbe6.s3tc.ctex", "res://.godot/imported/tex_pharaoh_body.png-82a3b98d00ccd0a695e17a66aa2bdbe6.etc2.ctex"]
 
 [params]
 

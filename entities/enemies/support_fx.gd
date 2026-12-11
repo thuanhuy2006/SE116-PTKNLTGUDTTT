@@ -185,6 +185,18 @@ static func burst(host: Node, at: Vector3, col: Color, count := 24, speed := 4.0
 	host.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 
+static func _halo_mat(col: Color) -> StandardMaterial3D:
+	var m := _sprite_mat(texture(&"dot"), col)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.vertex_color_use_as_albedo = false
+	return m
+
+
+## Vẽ trước shader lúc vào màn (ShaderWarmup)
+static func warm_materials() -> Array[Material]:
+	return [_halo_mat(Color.WHITE)]
+
+
 ## Quả cầu sáng có quầng + đuôi hạt (hạt hồi máu của Nấm Hồi, đốm sáng chạy dọc dây Đèn Hồn)
 static func glow_orb(col: Color, r := 0.16, trail := true) -> Node3D:
 	var root := Node3D.new()
@@ -205,10 +217,7 @@ static func glow_orb(col: Color, r := 0.16, trail := true) -> Node3D:
 	var hq := QuadMesh.new()
 	hq.size = Vector2(r * 6.0, r * 6.0)
 	halo.mesh = hq
-	var hm := _sprite_mat(texture(&"dot"), Color(col.r, col.g, col.b, 0.9))
-	hm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	hm.vertex_color_use_as_albedo = false
-	halo.material_override = hm
+	halo.material_override = _halo_mat(Color(col.r, col.g, col.b, 0.9))
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(halo)
 	if trail:

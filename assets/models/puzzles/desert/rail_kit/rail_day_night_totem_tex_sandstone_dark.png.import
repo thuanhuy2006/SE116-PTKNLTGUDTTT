@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ca0uhau3ddg1l"
 path.s3tc="res://.godot/imported/rail_day_night_totem_tex_sandstone_dark.png-95fe52fe8f67322cd5a0fb90320e13f3.s3tc.ctex"
+path.etc2="res://.godot/imported/rail_day_night_totem_tex_sandstone_dark.png-95fe52fe8f67322cd5a0fb90320e13f3.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/rail_day_night_totem_tex_sandstone_dark.png"
-dest_files=["res://.godot/imported/rail_day_night_totem_tex_sandstone_dark.png-95fe52fe8f67322cd5a0fb90320e13f3.s3tc.ctex"]
+dest_files=["res://.godot/imported/rail_day_night_totem_tex_sandstone_dark.png-95fe52fe8f67322cd5a0fb90320e13f3.s3tc.ctex", "res://.godot/imported/rail_day_night_totem_tex_sandstone_dark.png-95fe52fe8f67322cd5a0fb90320e13f3.etc2.ctex"]
 
 [params]
 

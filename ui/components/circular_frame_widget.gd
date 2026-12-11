@@ -13,6 +13,8 @@ extends Control
 
 ## Thời lượng xoay nửa vòng giữa hai mặt của đĩa xoay (giây).
 const DIAL_TURN_DURATION := 0.35
+## Mặt nạ tròn bằng shader trên ảnh tĩnh (thay CLIP_CHILDREN_ONLY) – xem `shader_mask`
+const CIRCLE_MASK_SHADER := preload("res://ui/components/circle_mask.gdshader")
 ## Khoảng lệch trục xoay dưới tâm lỗ mở theo tỷ lệ đường kính (96 / 256 = 0.375).
 const DIAL_ORBIT_RATIO := 0.375
 
@@ -73,6 +75,17 @@ var _dial_secondary_texture: Texture2D = null
 var _dial_index := 0
 ## Tween xoay đang chạy (hủy gọn khi đổi chiều hoặc mất ảnh).
 var _dial_tween: Tween = null
+var _mask_mat: ShaderMaterial = null
+
+## Cắt tròn ảnh tĩnh bằng shader mặt nạ thay cho CLIP_CHILDREN_ONLY (chủ sở hữu bật khi ở bố cục cảm ứng / điện thoại):
+## clip_children buộc renderer Compatibility vẽ qua bộ đệm phụ mỗi khung – ~4 ms / khung trên điện thoại thử (12/2026).
+## Không áp cho đĩa xoay (ảnh xoay quanh tâm khác – vẫn cần clip).
+@export var shader_mask := false:
+	set(v):
+		if v == shader_mask:
+			return
+		shader_mask = v
+		_refresh()
 
 
 func _ready() -> void:
@@ -120,7 +133,12 @@ func _refresh() -> void:
 	var half_inner := inner_d * 0.5
 	var orbit := DIAL_ORBIT_RATIO * diameter
 
-	_aperture_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	var cheap := shader_mask and not _is_dial_mode()
+	_aperture_clip.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED if cheap else CanvasItem.CLIP_CHILDREN_ONLY
+	if cheap and _mask_mat == null:
+		_mask_mat = ShaderMaterial.new()
+		_mask_mat.shader = CIRCLE_MASK_SHADER
+	_art.material = _mask_mat if cheap else null
 	_aperture_clip.position = Vector2(inset, inset)
 	_aperture_clip.size = Vector2.ONE * inner_d
 
@@ -188,7 +206,11 @@ func _make_round_style(color: Color, radius: int) -> StyleBoxFlat:
 func _apply_aperture_and_circle_styles(inner_d: float) -> void:
 	var radius := roundi(inner_d / 2.0)
 	# Mặt nạ cắt tròn trắng đặc: CLIP_CHILDREN_ONLY ẩn bản thân Panel và chỉ giữ phần con nằm bên trong.
-	_aperture_clip.add_theme_stylebox_override("panel", _make_round_style(Color.WHITE, radius))
+	# Không clip (shader_mask) thì Panel không được vẽ đĩa trắng → nền rỗng.
+	if _aperture_clip.clip_children == CanvasItem.CLIP_CHILDREN_DISABLED:
+		_aperture_clip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	else:
+		_aperture_clip.add_theme_stylebox_override("panel", _make_round_style(Color.WHITE, radius))
 	_circle.add_theme_stylebox_override("panel", _make_round_style(fallback_color, radius))
 
 

@@ -31,8 +31,11 @@ func _initialize() -> void:
 	check(not b.active, "chưa tới lượt thì ẩn")
 	check(b.model != null and b.anim != null and b.anim.has_animation(&"Summon"), "nạp model + clip Summon")
 	var mi := b.model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var mat := mi.mesh.surface_get_material(0) as BaseMaterial3D
-	check(mat.vertex_color_use_as_albedo, "material dùng màu đỉnh (bóng khe) làm albedo")
+	# thân gộp 1 lần vẽ (EnemyBody): màu đỉnh nướng vào mesh gộp, shader đọc COLOR; không gộp thì vật liệu gốc bật màu đỉnh
+	var body := preload("res://entities/enemies/enemy_body.gd")
+	var mat: Material = mi.material_override if mi.material_override else mi.get_active_material(0)
+	var merged := mat is ShaderMaterial and (mat as ShaderMaterial).shader == body.SHADER
+	check(merged or (mat is BaseMaterial3D and (mat as BaseMaterial3D).vertex_color_use_as_albedo), "thân dùng màu đỉnh (bóng khe) làm albedo")
 	# Cho đấu trường "chạy tới đợt 4": bật thẳng con bọ, đặt Foxy trước mặt nó
 	b.spawn_in()
 	b.sleep_distance = 0.0

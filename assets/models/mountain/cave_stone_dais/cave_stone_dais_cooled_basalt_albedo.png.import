@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3sttiy1n85co"
 path.s3tc="res://.godot/imported/cave_stone_dais_cooled_basalt_albedo.png-2fb735c98fdc2d25a2e9787df4fe4f61.s3tc.ctex"
+path.etc2="res://.godot/imported/cave_stone_dais_cooled_basalt_albedo.png-2fb735c98fdc2d25a2e9787df4fe4f61.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mountain/cave_stone_dais/cave_stone_dais_cooled_basalt_albedo.png"
-dest_files=["res://.godot/imported/cave_stone_dais_cooled_basalt_albedo.png-2fb735c98fdc2d25a2e9787df4fe4f61.s3tc.ctex"]
+dest_files=["res://.godot/imported/cave_stone_dais_cooled_basalt_albedo.png-2fb735c98fdc2d25a2e9787df4fe4f61.s3tc.ctex", "res://.godot/imported/cave_stone_dais_cooled_basalt_albedo.png-2fb735c98fdc2d25a2e9787df4fe4f61.etc2.ctex"]
 
 [params]
 

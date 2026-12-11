@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpeeka4eb73uh"
 path.s3tc="res://.godot/imported/desert_tent_small_tex_nomad_straw_mat.png-1e406f052429d77a0796fc8dcda44ffa.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_tent_small_tex_nomad_straw_mat.png-1e406f052429d77a0796fc8dcda44ffa.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/camp/desert_tent_small_tex_nomad_straw_mat.png"
-dest_files=["res://.godot/imported/desert_tent_small_tex_nomad_straw_mat.png-1e406f052429d77a0796fc8dcda44ffa.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_tent_small_tex_nomad_straw_mat.png-1e406f052429d77a0796fc8dcda44ffa.s3tc.ctex", "res://.godot/imported/desert_tent_small_tex_nomad_straw_mat.png-1e406f052429d77a0796fc8dcda44ffa.etc2.ctex"]
 
 [params]
 

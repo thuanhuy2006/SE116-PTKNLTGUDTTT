@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ct574t33h1dv7"
 path.s3tc="res://.godot/imported/tex_brazier_bronze.png-fe0e9f1da8509ca54fb9d91e0e5ea4a8.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_brazier_bronze.png-fe0e9f1da8509ca54fb9d91e0e5ea4a8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/wind_flame_brazier/tex_brazier_bronze.png"
-dest_files=["res://.godot/imported/tex_brazier_bronze.png-fe0e9f1da8509ca54fb9d91e0e5ea4a8.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_brazier_bronze.png-fe0e9f1da8509ca54fb9d91e0e5ea4a8.s3tc.ctex", "res://.godot/imported/tex_brazier_bronze.png-fe0e9f1da8509ca54fb9d91e0e5ea4a8.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bv3ik3fc30dcw"
 path.s3tc="res://.godot/imported/Foxy_eye.png-315d04c8ebfb20ce8c9ee3523ff1107b.s3tc.ctex"
+path.etc2="res://.godot/imported/Foxy_eye.png-315d04c8ebfb20ce8c9ee3523ff1107b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/foxy/Foxy_eye.png"
-dest_files=["res://.godot/imported/Foxy_eye.png-315d04c8ebfb20ce8c9ee3523ff1107b.s3tc.ctex"]
+dest_files=["res://.godot/imported/Foxy_eye.png-315d04c8ebfb20ce8c9ee3523ff1107b.s3tc.ctex", "res://.godot/imported/Foxy_eye.png-315d04c8ebfb20ce8c9ee3523ff1107b.etc2.ctex"]
 
 [params]
 

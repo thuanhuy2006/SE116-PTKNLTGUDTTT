@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://buhwdv4lh821m"
 path.s3tc="res://.godot/imported/song_nam_water_wheel_tex_desert_wood.png-b399e7a492ff08ef6d23d651ed3b7a95.s3tc.ctex"
+path.etc2="res://.godot/imported/song_nam_water_wheel_tex_desert_wood.png-b399e7a492ff08ef6d23d651ed3b7a95.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/song_nam_water_wheel/song_nam_water_wheel_tex_desert_wood.png"
-dest_files=["res://.godot/imported/song_nam_water_wheel_tex_desert_wood.png-b399e7a492ff08ef6d23d651ed3b7a95.s3tc.ctex"]
+dest_files=["res://.godot/imported/song_nam_water_wheel_tex_desert_wood.png-b399e7a492ff08ef6d23d651ed3b7a95.s3tc.ctex", "res://.godot/imported/song_nam_water_wheel_tex_desert_wood.png-b399e7a492ff08ef6d23d651ed3b7a95.etc2.ctex"]
 
 [params]
 

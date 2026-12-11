@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7oc837f0c2lm"
 path.s3tc="res://.godot/imported/tex_plank_log_rope.png-ded65f36af48eb3e98d94bb4273ce5d9.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_plank_log_rope.png-ded65f36af48eb3e98d94bb4273ce5d9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/oasis_floating_plank/tex_plank_log_rope.png"
-dest_files=["res://.godot/imported/tex_plank_log_rope.png-ded65f36af48eb3e98d94bb4273ce5d9.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_plank_log_rope.png-ded65f36af48eb3e98d94bb4273ce5d9.s3tc.ctex", "res://.godot/imported/tex_plank_log_rope.png-ded65f36af48eb3e98d94bb4273ce5d9.etc2.ctex"]
 
 [params]
 

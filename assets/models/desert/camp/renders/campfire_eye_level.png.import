@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dm86ntenq7r24"
 path.s3tc="res://.godot/imported/campfire_eye_level.png-a1e4d2b26b049e6c5045a40de3871879.s3tc.ctex"
+path.etc2="res://.godot/imported/campfire_eye_level.png-a1e4d2b26b049e6c5045a40de3871879.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/camp/renders/campfire_eye_level.png"
-dest_files=["res://.godot/imported/campfire_eye_level.png-a1e4d2b26b049e6c5045a40de3871879.s3tc.ctex"]
+dest_files=["res://.godot/imported/campfire_eye_level.png-a1e4d2b26b049e6c5045a40de3871879.s3tc.ctex", "res://.godot/imported/campfire_eye_level.png-a1e4d2b26b049e6c5045a40de3871879.etc2.ctex"]
 
 [params]
 

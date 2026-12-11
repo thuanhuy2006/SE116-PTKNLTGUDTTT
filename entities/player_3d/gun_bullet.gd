@@ -9,6 +9,8 @@ extends Area3D
 ## - Tương thích với câu đố `WindChimeTotem` (group `"player_bullet"`, tên có `"Bullet"`),
 ##   `WeaponObstacle` (`Kind.EYE_SWITCH` -> `clear_obstacle()`), và `tail_hittable`.
 
+const FxBatch := preload("res://components/perf/fx_batch.gd")
+
 var caster: Node3D = null
 var direction: Vector3 = Vector3.BACK
 var speed: float = 42.0
@@ -47,8 +49,13 @@ var _bounce_count: int = 0
 var _reflected_in_step: bool = false
 var _is_despawned: bool = false
 var _visual_root: Node3D
-var _core_mat: StandardMaterial3D
-var _trail_mat: StandardMaterial3D
+var _query: PhysicsShapeQueryParameters3D
+## Kết quả dò chung của bước đang bay (`_gather_step`)
+var _near_enemies: Array = []
+var _near_solid := false
+var _near_ambush := false
+## Hình viên đạn thường [thường, cường hóa] – 1 mesh 2 bề mặt (lõi, vệt) dùng chung mọi viên
+static var _shared_mesh: Array[ArrayMesh] = [null, null]
 
 
 func _ready() -> void:
@@ -131,82 +138,13 @@ func _build_visuals() -> void:
 	var core_color := Color(1.0, 0.45, 0.18) if is_enhanced else Color(1.0, 0.88, 0.32)
 	var glow_color := Color(0.25, 0.95, 1.0) if is_enhanced else Color(0.35, 0.88, 1.0)
 
-	_core_mat = StandardMaterial3D.new()
-	_core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_core_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_core_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_core_mat.albedo_color = Color(core_color.r, core_color.g, core_color.b, 0.96)
-	_core_mat.emission_enabled = true
-	_core_mat.emission = core_color
-	_core_mat.emission_energy_multiplier = 4.2 if is_enhanced else 3.0
-
-	_trail_mat = StandardMaterial3D.new()
-	_trail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_trail_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_trail_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_trail_mat.albedo_color = Color(glow_color.r, glow_color.g, glow_color.b, 0.68 if is_enhanced else 0.50)
-	_trail_mat.emission_enabled = true
-	_trail_mat.emission = glow_color
-	_trail_mat.emission_energy_multiplier = 3.2 if is_enhanced else 2.2
-
-	var r_scale := 1.38 if is_enhanced else 1.08
-
-	# Đầu đạn năng lượng phát sáng rực
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.14 * r_scale
-	head_mesh.height = 0.28 * r_scale
-	head_mesh.radial_segments = 12
-	head_mesh.rings = 6
-	var head_mi := MeshInstance3D.new()
-	head_mi.mesh = head_mesh
-	head_mi.material_override = _core_mat
-	head_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	head_mi.position = Vector3(0.0, 0.0, 0.08 * r_scale)
-	_visual_root.add_child(head_mi)
-
-	# Mũi nhọn khí động học phía trước
-	var tip_mesh := CylinderMesh.new()
-	tip_mesh.top_radius = 0.01 * r_scale
-	tip_mesh.bottom_radius = 0.11 * r_scale
-	tip_mesh.height = 0.34 * r_scale
-	tip_mesh.radial_segments = 10
-	var tip_mi := MeshInstance3D.new()
-	tip_mi.mesh = tip_mesh
-	tip_mi.material_override = _core_mat
-	tip_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tip_mi.rotation.x = PI * 0.5
-	tip_mi.position = Vector3(0.0, 0.0, 0.22 * r_scale)
-	_visual_root.add_child(tip_mi)
-
-	# Đuôi vệt đạn kéo dài theo trục Z cục bộ
-	var streak_mesh := CylinderMesh.new()
-	streak_mesh.top_radius = 0.015 * r_scale
-	streak_mesh.bottom_radius = 0.11 * r_scale
-	streak_mesh.height = 1.35 * r_scale
-	streak_mesh.radial_segments = 10
-	var streak_mi := MeshInstance3D.new()
-	streak_mi.mesh = streak_mesh
-	streak_mi.material_override = _trail_mat
-	streak_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	streak_mi.rotation.x = PI * 0.5
-	streak_mi.position = Vector3(0.0, 0.0, -0.62 * r_scale)
-	_visual_root.add_child(streak_mi)
-
-	# Vỏ halo ngoài nhẹ
-	var halo_mesh := CylinderMesh.new()
-	halo_mesh.top_radius = 0.04 * r_scale
-	halo_mesh.bottom_radius = 0.18 * r_scale
-	halo_mesh.height = 0.80 * r_scale
-	halo_mesh.radial_segments = 10
-	var halo_mi := MeshInstance3D.new()
-	halo_mi.mesh = halo_mesh
-	halo_mi.material_override = _trail_mat
-	halo_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	halo_mi.rotation.x = PI * 0.5
-	halo_mi.position = Vector3(0.0, 0.0, -0.25 * r_scale)
-	_visual_root.add_child(halo_mi)
+	var mi := MeshInstance3D.new()
+	mi.name = "Bullet"
+	mi.mesh = _bullet_mesh(is_enhanced, core_color, glow_color)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_visual_root.add_child(mi)
+	if FxBatch.lights_off(self):
+		return
 
 	# Nguồn sáng rọi mặt đất/tường khi viên đạn bay qua
 	var bullet_light := OmniLight3D.new()
@@ -216,6 +154,64 @@ func _build_visuals() -> void:
 	bullet_light.omni_range = 3.8 if is_enhanced else 2.8
 	bullet_light.shadow_enabled = false
 	_visual_root.add_child(bullet_light)
+
+
+## Lõi (đầu tròn + mũi nhọn) và vệt (đuôi dài + vỏ quầng) gộp thành 2 bề mặt, dựng 1 lần – bắn 7–8 viên / giây mà mỗi viên
+## tự tạo 4 mesh + 2 vật liệu thì tốn cả lúc tạo lẫn lúc vẽ.
+static func _bullet_mesh(enhanced: bool, core_color: Color, glow_color: Color) -> ArrayMesh:
+	var slot := 1 if enhanced else 0
+	if _shared_mesh[slot] != null:
+		return _shared_mesh[slot]
+	var core_mat := StandardMaterial3D.new()
+	core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	core_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	core_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	core_mat.albedo_color = Color(core_color.r, core_color.g, core_color.b, 0.96)
+	core_mat.emission_enabled = true
+	core_mat.emission = core_color
+	core_mat.emission_energy_multiplier = 4.2 if enhanced else 3.0
+
+	var trail_mat := StandardMaterial3D.new()
+	trail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	trail_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	trail_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	trail_mat.albedo_color = Color(glow_color.r, glow_color.g, glow_color.b, 0.68 if enhanced else 0.50)
+	trail_mat.emission_enabled = true
+	trail_mat.emission = glow_color
+	trail_mat.emission_energy_multiplier = 3.2 if enhanced else 2.2
+
+	var r_scale := 1.38 if enhanced else 1.08
+
+	var head := SphereMesh.new()
+	head.radius = 0.14 * r_scale
+	head.height = 0.28 * r_scale
+	head.radial_segments = 12
+	head.rings = 6
+	var lie := Basis(Vector3.RIGHT, PI * 0.5)   # trụ dựng đứng → nằm dọc theo hướng bay (+Z)
+	var core := SurfaceTool.new()
+	core.append_from(head, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.08 * r_scale)))
+	core.append_from(_cone(0.01, 0.11, 0.34, r_scale), 0, Transform3D(lie, Vector3(0.0, 0.0, 0.22 * r_scale)))
+	var trail := SurfaceTool.new()
+	trail.append_from(_cone(0.015, 0.11, 1.35, r_scale), 0, Transform3D(lie, Vector3(0.0, 0.0, -0.62 * r_scale)))
+	trail.append_from(_cone(0.04, 0.18, 0.80, r_scale), 0, Transform3D(lie, Vector3(0.0, 0.0, -0.25 * r_scale)))
+	var mesh := core.commit()
+	mesh = trail.commit(mesh)
+	mesh.surface_set_material(0, core_mat)
+	mesh.surface_set_material(1, trail_mat)
+	_shared_mesh[slot] = mesh
+	return mesh
+
+
+static func _cone(top: float, bottom: float, height: float, k: float) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.top_radius = top * k
+	m.bottom_radius = bottom * k
+	m.height = height * k
+	m.radial_segments = 10
+	m.rings = 1
+	return m
 
 
 func _orient_visuals() -> void:
@@ -279,6 +275,7 @@ func _sweep_hits(from_pos: Vector3, to_pos: Vector3) -> bool:
 	var seg := to_pos - from_pos
 	var seg_len := seg.length()
 	var steps := maxi(1, int(ceil(seg_len / maxf(hit_radius * 0.75, 0.25))))
+	_gather_step(from_pos.lerp(to_pos, 0.5), seg_len * 0.5)
 
 	for i in range(1, steps + 1):
 		var ratio := float(i) / float(steps)
@@ -294,26 +291,66 @@ func _sweep_hits(from_pos: Vector3, to_pos: Vector3) -> bool:
 	return hit_any
 
 
+## Dò một lần cho cả quãng bay của bước này (tâm `mid`, nửa dài `half`): quái có thể trúng, có vật cản / công tắc nào gần
+## không, có quái phục kích nào đang ẩn không. Các điểm dò dọc đường chỉ xét kỹ khi có thứ để xét – trước đây mỗi điểm
+## tự quét lại từ đầu (4 điểm / bước × mọi viên đạn) làm bước vật lý trên điện thoại lên 50–70 ms.
+func _gather_step(mid: Vector3, half: float) -> void:
+	_near_enemies.clear()
+	_near_ambush = false
+	var has_caster := caster != null and is_instance_valid(caster)
+	if has_caster and caster.has_method("find_enemies_in_sphere"):
+		var center := mid if aim_3d else Vector3(mid.x, caster.global_position.y + 0.75, mid.z)
+		_near_enemies.assign(caster.call("find_enemies_in_sphere", center, _search_radius() + half))
+	for n: Node in get_tree().get_nodes_in_group("ambush"):
+		if n.has_method("is_ambush_hidden") and bool(n.call("is_ambush_hidden")):
+			_near_ambush = true
+			break
+	if _query == null:
+		_query = PhysicsShapeQueryParameters3D.new()
+		_query.shape = SphereShape3D.new()
+		_query.collision_mask = 25
+		_query.collide_with_areas = true
+		_query.collide_with_bodies = true
+	var ex: Array[RID] = ForestTerrain.query_exclude().duplicate()
+	if caster is CollisionObject3D and has_caster:
+		ex.append((caster as CollisionObject3D).get_rid())
+	_query.exclude = ex
+	(_query.shape as SphereShape3D).radius = hit_radius + half
+	_query.transform = Transform3D(Basis.IDENTITY, mid)
+	_near_solid = not get_world_3d().direct_space_state.intersect_shape(_query, 1).is_empty()
+	(_query.shape as SphereShape3D).radius = hit_radius
+
+
+func _search_radius() -> float:
+	return hit_radius + 0.35 + HIT_COLUMN_DOWN
+
+
 func _check_point_hit(sample_pos: Vector3) -> bool:
 	var hit_anything := false
 
 	# 0. Phục kích (12/2026): đạn trúng dấu hiệu quái đang ẩn (gò cát, bọt bùn…) → lôi nó ra, đạn dừng ở đó
-	if not is_parabolic and caster != null and is_instance_valid(caster) and caster.has_method("ambush_probe"):
+	if _near_ambush and not is_parabolic and caster != null and is_instance_valid(caster) and caster.has_method("ambush_probe"):
 		var ground_pos := sample_pos if aim_3d else Vector3(sample_pos.x, caster.global_position.y, sample_pos.z)
 		if int(caster.call("ambush_probe", &"gun", ground_pos, hit_radius)) > 0:
 			_spawn_hit_spark(sample_pos)
 			return true
 
 	# 1. Kiểm tra quái qua helper của Foxy3D (bỏ qua khối đẩy/đụn cát/gương phản xạ thuộc no_gun_auto_aim)
-	if caster != null and is_instance_valid(caster) and caster.has_method("find_enemies_in_sphere"):
+	if not _near_enemies.is_empty() and caster != null and is_instance_valid(caster):
 		# Quét trên mặt phẳng ngang quanh vị trí viên đạn để không trượt quái cao/thấp
 		# Dò theo CỘT ĐỨNG quanh đường đạn: quái đứng thấp / cao hơn Foxy (ếch dưới nước khi Foxy trên cầu tàu, quái
 		# trên gò) vẫn trúng – trước đây khoảng cách 3D tới tâm cầu làm lệch > 0,9 m độ cao là trượt hẳn.
 		var search_pos := sample_pos if aim_3d else Vector3(sample_pos.x, caster.global_position.y + 0.75, sample_pos.z)
-		var enemies: Array = caster.call("find_enemies_in_sphere", search_pos, hit_radius + 0.35 + HIT_COLUMN_DOWN)
-		for enemy_variant in enemies:
+		var search_r := _search_radius()
+		if _near_enemies.size() > 1:   # gần điểm dò nhất trước
+			_near_enemies = _near_enemies.filter(func(e: Variant) -> bool: return is_instance_valid(e))
+			_near_enemies.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+				return a.global_position.distance_squared_to(search_pos) < b.global_position.distance_squared_to(search_pos))
+		for enemy_variant: Variant in _near_enemies:
+			if not is_instance_valid(enemy_variant):
+				continue
 			var enemy := enemy_variant as Node3D
-			if enemy == null or not is_instance_valid(enemy):
+			if enemy.global_position.distance_to(search_pos) > search_r or (enemy.has_method("is_dead") and enemy.is_dead()):
 				continue
 			if enemy.is_in_group("no_gun_auto_aim") or enemy.has_method("try_reflect_bullet"):
 				continue
@@ -334,20 +371,9 @@ func _check_point_hit(sample_pos: Vector3) -> bool:
 				return true
 
 	# 2. Quét vật lý trực tiếp cho gương phản xạ, công tắc câu đố và vật cản chắn đạn
-	if is_inside_tree() and get_world_3d() != null:
-		var query := PhysicsShapeQueryParameters3D.new()
-		var sph := SphereShape3D.new()
-		sph.radius = hit_radius
-		query.shape = sph
-		query.transform = Transform3D(Basis.IDENTITY, sample_pos)
-		query.collision_mask = 25
-		query.collide_with_areas = true
-		query.collide_with_bodies = true
-		var ex: Array[RID] = ForestTerrain.query_exclude().duplicate()
-		if caster is CollisionObject3D and is_instance_valid(caster):
-			ex.append((caster as CollisionObject3D).get_rid())
-		query.exclude = ex
-		var hits := get_world_3d().direct_space_state.intersect_shape(query, 16)
+	if _near_solid and is_inside_tree() and get_world_3d() != null:
+		_query.transform = Transform3D(Basis.IDENTITY, sample_pos)
+		var hits := get_world_3d().direct_space_state.intersect_shape(_query, 16)
 
 		# 2a. Ưu tiên xử lý khối Gương Phản Xạ 90° (DesertReflectorBlock)
 		for hit in hits:
@@ -681,58 +707,25 @@ func _spawn_hit_spark(pos: Vector3) -> void:
 	var host := get_parent()
 	if host == null:
 		return
-	var spark := Node3D.new()
-	spark.name = "GunBulletImpact"
-	host.add_child(spark)
-	spark.global_position = pos
-
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var col := Color(1.0, 0.45, 0.18, 0.85) if is_enhanced else Color(0.4, 0.92, 1.0, 0.78)
-	mat.albedo_color = col
-	mat.emission_enabled = true
-	mat.emission = Color(col.r, col.g, col.b)
-	mat.emission_energy_multiplier = 3.5
-
-	var sph := SphereMesh.new()
 	var r := 0.34 if is_enhanced else 0.22
-	sph.radius = r
-	sph.height = r * 2.0
-	sph.radial_segments = 10
-	sph.rings = 5
-	var mi := MeshInstance3D.new()
-	mi.mesh = sph
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	spark.add_child(mi)
+	var grow := 2.35 if is_enhanced else 1.85
+	var fx := FxBatch.of(self)
+	var ball := Transform3D(Basis.from_scale(Vector3.ONE * r), pos)
+	fx.flash(FxBatch.SPHERE_ADD, ball, ball.scaled_local(Vector3.ONE * grow), col, 0.16)
+	var ring := Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * r * 2.3), pos)
+	fx.flash(FxBatch.RING_ADD, ring, ring.scaled_local(Vector3.ONE * grow), Color(0.55, 0.96, 1.0, 0.78), 0.16)
 
-	var ring_mat := mat.duplicate() as StandardMaterial3D
-	ring_mat.albedo_color = Color(0.55, 0.96, 1.0, 0.78)
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = r * 0.65
-	ring_mesh.outer_radius = r * 1.15
-	ring_mesh.rings = 16
-	ring_mesh.ring_segments = 8
-	var ring_mi := MeshInstance3D.new()
-	ring_mi.mesh = ring_mesh
-	ring_mi.material_override = ring_mat
-	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring_mi.rotation.x = PI * 0.5
-	spark.add_child(ring_mi)
-
+	if FxBatch.lights_off(self):
+		return
 	var impact_light := OmniLight3D.new()
+	impact_light.name = "GunBulletImpact"
 	impact_light.light_color = Color(col.r, col.g, col.b)
 	impact_light.light_energy = 2.6 if is_enhanced else 1.8
 	impact_light.omni_range = 3.5
 	impact_light.shadow_enabled = false
-	spark.add_child(impact_light)
-
-	var tw := spark.create_tween()
-	tw.tween_property(spark, "scale", Vector3.ONE * (2.35 if is_enhanced else 1.85), 0.16)
-	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.16)
-	tw.parallel().tween_property(ring_mat, "albedo_color:a", 0.0, 0.16)
-	tw.parallel().tween_property(impact_light, "light_energy", 0.0, 0.16)
-	tw.tween_callback(spark.queue_free)
+	host.add_child(impact_light)
+	impact_light.global_position = pos
+	var tw := impact_light.create_tween()
+	tw.tween_property(impact_light, "light_energy", 0.0, 0.16)
+	tw.tween_callback(impact_light.queue_free)

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvewot6crjnqr"
 path.s3tc="res://.godot/imported/desert_tent_large_tex_nomad_canvas_striped.png-d6ff920d6fa59331a4fedc77831ca53b.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_tent_large_tex_nomad_canvas_striped.png-d6ff920d6fa59331a4fedc77831ca53b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_tent_large_tex_nomad_canvas_striped.png"
-dest_files=["res://.godot/imported/desert_tent_large_tex_nomad_canvas_striped.png-d6ff920d6fa59331a4fedc77831ca53b.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_tent_large_tex_nomad_canvas_striped.png-d6ff920d6fa59331a4fedc77831ca53b.s3tc.ctex", "res://.godot/imported/desert_tent_large_tex_nomad_canvas_striped.png-d6ff920d6fa59331a4fedc77831ca53b.etc2.ctex"]
 
 [params]
 

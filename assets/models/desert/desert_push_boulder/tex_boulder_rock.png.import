@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5oqwfnrdd21g"
 path.s3tc="res://.godot/imported/tex_boulder_rock.png-87e448553c0cac52eb136446dfb2ecf5.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_boulder_rock.png-87e448553c0cac52eb136446dfb2ecf5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_push_boulder/tex_boulder_rock.png"
-dest_files=["res://.godot/imported/tex_boulder_rock.png-87e448553c0cac52eb136446dfb2ecf5.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_boulder_rock.png-87e448553c0cac52eb136446dfb2ecf5.s3tc.ctex", "res://.godot/imported/tex_boulder_rock.png-87e448553c0cac52eb136446dfb2ecf5.etc2.ctex"]
 
 [params]
 

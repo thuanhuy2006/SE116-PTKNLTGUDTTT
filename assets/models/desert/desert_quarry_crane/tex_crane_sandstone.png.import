@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cihemcv84l5u7"
 path.s3tc="res://.godot/imported/tex_crane_sandstone.png-e62008b652138f4927f70171b9e8d275.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_crane_sandstone.png-e62008b652138f4927f70171b9e8d275.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_quarry_crane/tex_crane_sandstone.png"
-dest_files=["res://.godot/imported/tex_crane_sandstone.png-e62008b652138f4927f70171b9e8d275.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_crane_sandstone.png-e62008b652138f4927f70171b9e8d275.s3tc.ctex", "res://.godot/imported/tex_crane_sandstone.png-e62008b652138f4927f70171b9e8d275.etc2.ctex"]
 
 [params]
 

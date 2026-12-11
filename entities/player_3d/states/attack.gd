@@ -536,8 +536,8 @@ func _update(delta: float) -> void:
 	if not foxy.is_attack_held():
 		_held_from_start = false
 
-	# Nếu đang giữ chuột trái từ đầu đòn 1 vượt ngưỡng ngắn → chuyển sang Hold (tụ lực) trước khi chém trúng (Súng dùng giữ E để tụ Kameha)
-	var hold_trigger := foxy.current_weapon != Foxy3D.WEAPON_GUN and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or (foxy.current_weapon == Foxy3D.WEAPON_HAMMER and foxy.is_attack_held()))
+	# Nếu đang giữ chuột trái (hoặc nút chém cảm ứng) từ đầu đòn 1 vượt ngưỡng ngắn → chuyển sang Hold (tụ lực) trước khi chém trúng (Súng dùng giữ E để tụ Kameha)
+	var hold_trigger := foxy.current_weapon != Foxy3D.WEAPON_GUN and (foxy.is_hold_attack_input() or (foxy.current_weapon == Foxy3D.WEAPON_HAMMER and foxy.is_attack_held()))
 	var can_hold := foxy.can_afford_hold_passive()
 	if combo_index == 0 and _held_from_start and hold_trigger and can_hold and _elapsed >= mouse_hold_threshold:
 		if fsm.states.has("hold"):

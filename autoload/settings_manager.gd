@@ -42,11 +42,18 @@ const QUALITY_SCALE: Array[float] = [0.6, 0.8, 1.0]
 ## Không render 3D cao hơn số pixel này: màn 1440p / 4K vẫn render ~1080p rồi phóng lên
 ## (laptop màn phân giải cao + GPU tích hợp là trường hợp lag nhất).
 const MAX_RENDER_HEIGHT := 1080.0
+## Điện thoại: Vừa / Cao render tối đa 720 dòng (màn 6–7" mật độ điểm ảnh rất cao, nhìn gần như không khác 1080 mà
+## đỡ cho GPU – bóng + glow tốn theo số điểm ảnh). Thấp giữ nguyên 0,6.
+const MOBILE_MAX_RENDER_HEIGHT := 720.0
+## Điện thoại, mức Thấp: tỉ lệ render 3D 0,5 thay vì 0,6 (12/2026: GPU điện thoại nghẽn ở số điểm ảnh phải tô – khung
+## game nhỏ hơn ~30% thì máy thử giữ được 30 FPS đều, p90 ~32 ms)
+const MOBILE_LOW_SCALE := 0.5
 ## Cỡ atlas bóng mặt trời / bóng đèn điểm theo mức (0 = tắt bóng đèn điểm).
 const DIR_SHADOW_ATLAS: Array[int] = [2048, 2048, 4096]
 const POS_SHADOW_ATLAS: Array[int] = [0, 1024, 2048]
 const _META_SHADOW := &"gfx_shadow"
 const _META_GLOW := &"gfx_glow"
+const _META_LIGHT_MASK := &"light_mask_full"
 
 var fullscreen := true
 ## Hệ số rung màn hình 0..1 (0 = tắt rung). Code rung camera nhân với hệ số này.
@@ -58,10 +65,13 @@ var graphics_quality: int = Quality.MEDIUM
 func _ready() -> void:
 	fullscreen = SaveManager.get_value("settings", "fullscreen", _is_fullscreen_now())
 	screen_shake = SaveManager.get_value("settings", "screen_shake", 1.0)
-	graphics_quality = clampi(int(SaveManager.get_value("settings", "graphics_quality", _default_quality())), 0, 2)
+	graphics_quality = clampi(int(SaveManager.get_value("settings", _quality_key(), _default_quality())), 0, 2)
 	_apply_fullscreen()
+	_apply_mobile_runtime()
 	_apply_graphics_global()
 	get_tree().root.size_changed.connect(_apply_render_scale)
+	if is_mobile():
+		get_tree().node_added.connect(_on_node_added)
 	for entry in REBINDABLE:
 		var saved: Variant = SaveManager.get_value("keys", entry[0], null)
 		if saved is Dictionary and InputMap.has_action(entry[0]):
@@ -100,7 +110,7 @@ func _apply_fullscreen() -> void:
 
 func set_graphics_quality(value: int) -> void:
 	graphics_quality = clampi(value, 0, 2)
-	SaveManager.set_value("settings", "graphics_quality", graphics_quality)
+	SaveManager.set_value("settings", _quality_key(), graphics_quality)
 	_apply_graphics_global()
 	var scene := get_tree().current_scene
 	if scene != null:
@@ -116,13 +126,21 @@ func graphics_quality_name(value: int = graphics_quality) -> String:
 func render_scale() -> float:
 	var h := float(get_tree().root.size.y)
 	var cap := minf(1.0, MAX_RENDER_HEIGHT / h) if h > 0.0 else 1.0
-	return clampf(QUALITY_SCALE[graphics_quality] * cap, 0.25, 1.0)
+	var s: float = QUALITY_SCALE[graphics_quality] * cap
+	if h > 0.0 and is_mobile():
+		s = minf(s, MOBILE_MAX_RENDER_HEIGHT / h)
+		if graphics_quality == Quality.LOW:
+			s = minf(s, MOBILE_LOW_SCALE)
+	return clampf(s, 0.25, 1.0)
 
 
 ## Áp mức đồ họa cho một màn vừa nạp: bóng mặt trời (tắt ở mức Thấp) và glow (tắt ở mức Thấp).
 ## Giá trị gốc của scene giữ trong meta nên đổi mức qua lại không làm mất thiết lập của màn.
 func apply_graphics_to(scene: Node) -> void:
 	var low := graphics_quality == Quality.LOW
+	if is_mobile():
+		for n in scene.find_children("*", "Light3D", true, false):
+			_apply_point_light(n)
 	for n in scene.find_children("*", "DirectionalLight3D", true, false):
 		var light := n as DirectionalLight3D
 		if not light.has_meta(_META_SHADOW):
@@ -137,6 +155,33 @@ func apply_graphics_to(scene: Node) -> void:
 		env.glow_enabled = bool(env.get_meta(_META_GLOW)) and not low
 
 
+## Điện thoại mức Thấp: đèn điểm / đèn rọi (OmniLight3D, SpotLight3D) không chiếu lên vật nào.
+## Renderer Compatibility có biến thể shader riêng cho "vật có đèn điểm gần": vật nào lần đầu lọt vào tầm một đèn (đèn
+## checkpoint, đèn của chiêu thức, 49 script tạo đèn lúc chơi…) là biên dịch lại shader → giật 100–460 ms mỗi vật liệu.
+## Đặt `light_cull_mask` = 0 (không đụng visible / energy – các script vẫn bật tắt, tween như thường) thì không có biến
+## thể đó; ShaderWarmup cũng khỏi vẽ lượt có đèn → vào màn nhanh hơn. Quầng sáng / lửa tự phát sáng giữ nguyên.
+func point_lights_off() -> bool:
+	return is_mobile() and graphics_quality == Quality.LOW and not get_tree().has_meta(&"keep_point_lights")
+
+
+func _on_node_added(n: Node) -> void:
+	if n is Light3D:
+		_apply_point_light(n)
+
+
+func _apply_point_light(n: Node) -> void:
+	if not (n is OmniLight3D or n is SpotLight3D):
+		return
+	var light := n as Light3D
+	if point_lights_off():
+		if not light.has_meta(_META_LIGHT_MASK):
+			light.set_meta(_META_LIGHT_MASK, light.light_cull_mask)
+		light.light_cull_mask = 0
+	elif light.has_meta(_META_LIGHT_MASK):
+		light.light_cull_mask = int(light.get_meta(_META_LIGHT_MASK))
+		light.remove_meta(_META_LIGHT_MASK)
+
+
 func _apply_graphics_global() -> void:
 	var root := get_tree().root
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
@@ -149,9 +194,58 @@ func _apply_render_scale() -> void:
 	get_tree().root.scaling_3d_scale = render_scale()
 
 
-## Mặc định: GPU rời (tên có GeForce / Radeon RX / Arc…) → Cao, còn lại (GPU tích hợp, trình duyệt
-## không cho biết tên GPU) → Vừa. Renderer Compatibility luôn báo loại GPU là "khác" nên phải đoán theo tên.
+## Điện thoại: vật lý 30 lần / giây + khóa 30 FPS (đo trên máy thật 12/2026: mỗi bước vật lý ~3 ms, ở ~20 FPS mỗi khung
+## phải chạy 3 bước → 30 Hz nhanh hơn ~5 ms / khung). Hai thứ đi đôi: vật lý 30 Hz mà khung hình cao hơn 30 thì chuyển
+## động trông giật (chưa bật nội suy vật lý). Code đếm theo bước vật lý phải quy theo `Engine.physics_ticks_per_second`.
+const MOBILE_PHYSICS_TICKS := 30
+const MOBILE_MAX_FPS := 30
+
+
+func _apply_mobile_runtime() -> void:
+	if not is_mobile():
+		return
+	Engine.physics_ticks_per_second = MOBILE_PHYSICS_TICKS
+	Engine.max_fps = MOBILE_MAX_FPS
+
+
+## Điện thoại / máy tính bảng (bản web trên trình duyệt di động hoặc bản Android / iOS).
+## Thử trên máy tính: `?mobile=1` / `?mobile=0` trên URL bản web, `-- mobile=1` khi chạy Godot. Kết quả nhớ lại (mỗi
+## cây gọi hàm này).
+static var _mobile := -1
+
+
+static func is_mobile() -> bool:
+	if _mobile < 0:
+		_mobile = 1 if _detect_mobile() else 0
+	return _mobile == 1
+
+
+static func _detect_mobile() -> bool:
+	for arg in OS.get_cmdline_user_args():   # thử trên máy tính: godot … -- mobile=1
+		if arg == "mobile=1":
+			return true
+	if OS.has_feature("web"):
+		var forced: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('mobile') || ''", true)
+		if str(forced) == "1":
+			return true
+		if str(forced) == "0":
+			return false
+	return OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("android") or OS.has_feature("ios")
+
+
+## Mức đồ họa lưu riêng cho điện thoại ("graphics_quality_mobile", 12/2026): bản điện thoại trước đây dùng chung khóa
+## với máy tính nên có máy đã lưu mức Cao (~7 FPS) – khóa mới cho mọi điện thoại về mặc định Thấp một lần.
+static func _quality_key() -> String:
+	return "graphics_quality_mobile" if is_mobile() else "graphics_quality"
+
+
+## Mặc định: điện thoại → Thấp (đo trên máy thật 12/2026: mức Vừa bật bóng mặt trời, bóng vẽ lại toàn bộ tán lá thêm
+## một lượt – GPU điện thoại nghẽn ở xử lý đỉnh nên chỉ còn ~9 FPS, Thấp ~17); GPU rời (tên có GeForce / Radeon RX /
+## Arc…) → Cao; còn lại (GPU tích hợp, trình duyệt không cho biết tên GPU) → Vừa. Renderer Compatibility luôn báo
+## loại GPU là "khác" nên phải đoán theo tên.
 func _default_quality() -> int:
+	if is_mobile():
+		return Quality.LOW
 	var gpu := RenderingServer.get_video_adapter_name().to_lower()
 	for key in ["geforce", "rtx", "gtx", "quadro", "radeon rx", "radeon pro", "arc a", "arc b"]:
 		if gpu.contains(key):

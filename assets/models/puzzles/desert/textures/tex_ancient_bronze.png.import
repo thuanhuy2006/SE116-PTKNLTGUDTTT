@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgy3n1bkxg44a"
 path.s3tc="res://.godot/imported/tex_ancient_bronze.png-c6ef6fd23808cff2f88ab3737abfa94f.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_ancient_bronze.png-c6ef6fd23808cff2f88ab3737abfa94f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/puzzles/desert/textures/tex_ancient_bronze.png"
-dest_files=["res://.godot/imported/tex_ancient_bronze.png-c6ef6fd23808cff2f88ab3737abfa94f.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_ancient_bronze.png-c6ef6fd23808cff2f88ab3737abfa94f.s3tc.ctex", "res://.godot/imported/tex_ancient_bronze.png-c6ef6fd23808cff2f88ab3737abfa94f.etc2.ctex"]
 
 [params]
 

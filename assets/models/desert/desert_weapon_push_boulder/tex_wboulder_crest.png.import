@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgwq4ixcdx14y"
 path.s3tc="res://.godot/imported/tex_wboulder_crest.png-33700e372e85d4a74af6170625891d71.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_wboulder_crest.png-33700e372e85d4a74af6170625891d71.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_weapon_push_boulder/tex_wboulder_crest.png"
-dest_files=["res://.godot/imported/tex_wboulder_crest.png-33700e372e85d4a74af6170625891d71.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_wboulder_crest.png-33700e372e85d4a74af6170625891d71.s3tc.ctex", "res://.godot/imported/tex_wboulder_crest.png-33700e372e85d4a74af6170625891d71.etc2.ctex"]
 
 [params]
 

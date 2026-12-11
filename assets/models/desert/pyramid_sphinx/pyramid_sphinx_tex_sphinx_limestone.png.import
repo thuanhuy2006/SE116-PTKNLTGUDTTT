@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://f2m5m0a3rlfr"
 path.s3tc="res://.godot/imported/pyramid_sphinx_tex_sphinx_limestone.png-847f225f05726697f852aef3d0f8dfc5.s3tc.ctex"
+path.etc2="res://.godot/imported/pyramid_sphinx_tex_sphinx_limestone.png-847f225f05726697f852aef3d0f8dfc5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/pyramid_sphinx/pyramid_sphinx_tex_sphinx_limestone.png"
-dest_files=["res://.godot/imported/pyramid_sphinx_tex_sphinx_limestone.png-847f225f05726697f852aef3d0f8dfc5.s3tc.ctex"]
+dest_files=["res://.godot/imported/pyramid_sphinx_tex_sphinx_limestone.png-847f225f05726697f852aef3d0f8dfc5.s3tc.ctex", "res://.godot/imported/pyramid_sphinx_tex_sphinx_limestone.png-847f225f05726697f852aef3d0f8dfc5.etc2.ctex"]
 
 [params]
 

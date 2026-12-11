@@ -7,10 +7,10 @@ extends Node
 ## `restart(level, scene)`: chết trong màn boss → màn tối → nạp mới `scene` (map rừng) từ đầu.
 ## Máu, nội tại, vũ khí đang cầm của Foxy được chép sang Foxy của màn tới (mỗi màn có node Player riêng);
 ## Hổ phách dùng biến tĩnh `AmberPickup.total` nên tự đồng bộ.
-## Màn chuyển: màn đen mờ dần 0,35 s → đổi màn → hiện lại 0,4 s.
+## Màn chuyển: màn tải (LoadingScreen) hiện dần 0,35 s → nạp màn tới chạy nền (màn cũ tạm dừng) → đổi màn → màn tới
+## là Level mới thì giữ màn tải tiếp trong lúc vẽ trước shader → màn tải chạy tới 100% rồi mờ đi.
 
 const FADE_OUT := 0.35
-const FADE_IN := 0.4
 
 static var _kept := {}
 static var _chain := {}   # instance id các màn thuộc chuyến đi hiện tại
@@ -19,7 +19,7 @@ static var busy := false
 var _from: Node
 var _target_scene := ""
 var _target_portal := ""
-var _rect: ColorRect
+var _ls: LoadingScreen
 var _one_way := false
 var _restart := false
 
@@ -83,14 +83,6 @@ static func clear_kept() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var layer := CanvasLayer.new()
-	layer.layer = 120
-	add_child(layer)
-	_rect = ColorRect.new()
-	_rect.color = Color(0.02, 0.04, 0.03, 0.0)
-	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_rect)
 	_run()
 
 
@@ -99,13 +91,24 @@ func _run() -> void:
 	if old_player:
 		old_player.set_physics_process(false)
 		old_player.velocity = Vector3.ZERO
-	var tw := create_tween()
-	tw.tween_property(_rect, "color:a", 1.0, FADE_OUT)
-	await tw.finished
+	var tree := get_tree()
+	_ls = LoadingScreen.open(self, FADE_OUT)
+	await _ls.wait_opened()
 	var state := _grab(old_player)
 	if old_player:
 		old_player.set_physics_process(true)
-	var tree := get_tree()
+	# nạp màn tới khi màn cũ còn trong cây nhưng tạm dừng (quái không đánh Foxy dưới màn tải)
+	var to: Node = null if _restart else kept_scene(_target_scene)
+	var packed: PackedScene = null
+	if to == null:
+		var was_paused := tree.paused
+		tree.paused = true
+		packed = await _ls.load_packed(_target_scene, 0.0, LoadingScreen.LOAD_SHARE)
+		tree.paused = was_paused
+		if packed == null:
+			packed = load(_target_scene) as PackedScene
+	else:
+		_ls.report(LoadingScreen.LOAD_SHARE)
 	tree.root.remove_child(_from)
 	if _one_way:
 		clear_kept()   # không quay lại được nữa → bỏ cả các màn phụ đang giữ (hang động của map Núi)
@@ -115,10 +118,9 @@ func _run() -> void:
 	elif _from.scene_file_path != "":
 		# giữ màn cũ (tách khỏi cây – không chạy, không vẽ)
 		_kept[_from.scene_file_path] = _from
-	var to: Node = null if _restart else kept_scene(_target_scene)
 	_kept.erase(_target_scene)
 	if to == null:
-		to = (load(_target_scene) as PackedScene).instantiate()
+		to = packed.instantiate()
 		_chain[to.get_instance_id()] = true
 	tree.root.add_child(to)
 	tree.current_scene = to
@@ -148,10 +150,8 @@ func _run() -> void:
 	if dest and dest.has_method("on_arrived"):
 		dest.call("on_arrived")
 	tree.call_group("hud", "add_amber", 0, AmberPickup.total)
-	await tree.process_frame
-	var tw2 := create_tween()
-	tw2.tween_property(_rect, "color:a", 0.0, FADE_IN)
-	await tw2.finished
+	await tree.process_frame   # Level._warmup (deferred trong _ready của màn mới) kịp giữ màn tải
+	_ls.release()
 	busy = false
 	queue_free()
 

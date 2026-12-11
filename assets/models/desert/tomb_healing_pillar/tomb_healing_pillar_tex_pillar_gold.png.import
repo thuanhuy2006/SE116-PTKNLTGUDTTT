@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://4prmtfkc6leo"
 path.s3tc="res://.godot/imported/tomb_healing_pillar_tex_pillar_gold.png-177976b4b034ebc5a1713559feee96f8.s3tc.ctex"
+path.etc2="res://.godot/imported/tomb_healing_pillar_tex_pillar_gold.png-177976b4b034ebc5a1713559feee96f8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/tomb_healing_pillar/tomb_healing_pillar_tex_pillar_gold.png"
-dest_files=["res://.godot/imported/tomb_healing_pillar_tex_pillar_gold.png-177976b4b034ebc5a1713559feee96f8.s3tc.ctex"]
+dest_files=["res://.godot/imported/tomb_healing_pillar_tex_pillar_gold.png-177976b4b034ebc5a1713559feee96f8.s3tc.ctex", "res://.godot/imported/tomb_healing_pillar_tex_pillar_gold.png-177976b4b034ebc5a1713559feee96f8.etc2.ctex"]
 
 [params]
 

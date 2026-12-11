@@ -13,6 +13,8 @@ const CLIFF_JITTER := 0.2
 ## Độ chênh (m) với đỉnh kề để tính là vách
 const CLIFF_STEP := 0.9
 const VOID_Y := -8.0
+const FULL_SHADER_PATH := "res://assets/shaders/forest_terrain_mesh.gdshader"
+const LITE_SHADER_PATH := "res://assets/shaders/forest_terrain_lite.gdshader"
 
 @export var data: ForestTerrainData:
 	set(v):
@@ -40,20 +42,63 @@ static func query_exclude() -> Array[RID]:
 	return _body_rids
 
 
+## Mọi ForestTerrain đang trong cây cảnh – `height_any` tra độ cao không cần biết node địa hình nào
+static var _all: Array[ForestTerrain] = []
+
+
+## Độ cao mặt địa hình tại (x, z) theo dữ liệu lưới (không cần va chạm) của địa hình đầu tiên phủ điểm đó; NAN nếu không
+## có (ngoài mọi địa hình / lỗ đã cắt ở map Núi). Dùng lúc dựng (ví dụ FlowWater ghi độ sâu nước vào màu đỉnh).
+static func height_any(x: float, z: float) -> float:
+	for t in _all:
+		if not is_instance_valid(t) or t.data == null:
+			continue
+		var fx := (x - t.global_position.x - t.data.origin.x) / t.data.spacing
+		var fz := (z - t.global_position.z - t.data.origin.y) / t.data.spacing
+		if fx < 0.0 or fz < 0.0 or fx > t.data.width - 1 or fz > t.data.depth - 1:
+			continue
+		var h := t.height_at(x, z)
+		if not is_nan(h):
+			return h
+	return NAN
+
+
 func _exit_tree() -> void:
+	_all.erase(self)
 	for c in get_children():
 		if c is StaticBody3D:
 			_body_rids.erase((c as StaticBody3D).get_rid())
 
 
 func _enter_tree() -> void:
+	if not _all.has(self):
+		_all.append(self)
 	for c in get_children():
 		if c is StaticBody3D and not _body_rids.has((c as StaticBody3D).get_rid()):
 			_body_rids.append((c as StaticBody3D).get_rid())
 
 
 func _ready() -> void:
+	material = lite_swap(material)
 	rebuild()
+
+
+## Điện thoại: vật liệu mặt đất rừng / đầm lầy đổi sang shader bản nhẹ (cùng tên tham số). Trả về bản sao – file .tres
+## gốc giữ nguyên. Vật liệu khác (Sa mạc, Núi) và máy tính / editor: trả lại như cũ.
+static var lite_force := -1   # công cụ đo / test: 1 = luôn đổi, 0 = không đổi, −1 = theo thiết bị
+
+
+static func lite_swap(mat: Material) -> Material:
+	var sm := mat as ShaderMaterial
+	if sm == null or sm.shader == null or sm.shader.resource_path != FULL_SHADER_PATH or Engine.is_editor_hint() or lite_force == 0:
+		return mat
+	if lite_force != 1:
+		var tree := Engine.get_main_loop() as SceneTree
+		var settings := tree.root.get_node_or_null(^"SettingsManager") if tree != null else null
+		if settings == null or not bool(settings.call(&"is_mobile")):
+			return mat
+	var lite := sm.duplicate() as ShaderMaterial
+	lite.shader = load(LITE_SHADER_PATH)
+	return lite
 
 
 func rebuild() -> void:

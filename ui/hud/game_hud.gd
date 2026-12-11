@@ -117,6 +117,14 @@ var _active_weapon_index := -1
 ## gần nhất).
 var _hint_owner := ""
 
+## Bố cục bản cảm ứng (`set_touch_layout`): thanh vũ khí trái và vòng ngày-đêm ẩn (nút trên màn hình thay thế),
+## thanh máu boss thu nhỏ lên giữa-trên để không đè cụm nút chiến đấu góc dưới.
+var _touch_layout := false
+## Thanh boss ở bố cục cảm ứng: tỉ lệ bề ngang / chiều cao so với bố cục thường
+const TOUCH_BOSS_SCALE := Vector2(0.5, 0.72)
+## Vùng đọc khu ngày-đêm ở bố cục cảm ứng: đỉnh theo tỉ lệ chiều cao (dưới nút túi đồ / cài đặt góc phải-trên)
+const TOUCH_ZONE_TOP_RATIO := 0.118
+
 
 func _ready() -> void:
 	_indicator = _resolve_indicator()
@@ -125,6 +133,8 @@ func _ready() -> void:
 	refresh_layout()
 	# Đẩy trạng thái tĩnh lúc khởi động (snap ngay, không xoay giữa chừng lúc mở màn).
 	_apply_day_phase(false)
+	if _touch_layout:
+		set_touch_layout(true)
 
 
 ## Nối `layout_changed` của ba composite vào refresh_layout (ADR 0004 Rule 1): con báo lên
@@ -159,9 +169,18 @@ func refresh_layout() -> void:
 		_indicator.size = Vector2.ONE * dn_diameter
 		var dn_margin := roundf(day_night_margin_ratio * h)
 		_indicator.position = Vector2(vp.x - dn_margin - dn_diameter, dn_margin)
-	var boss_size: Vector2 = _boss_bar.apply_viewport_size(vp)
 	var boss_margin := _boss_bar.margin_ratio * h
-	_boss_bar.position = Vector2((vp.x - boss_size.x) * 0.5, h - boss_margin - boss_size.y)
+	if _touch_layout:
+		var bs: Vector2 = _boss_bar.apply_viewport_size(vp * TOUCH_BOSS_SCALE)
+		var bx := (vp.x - bs.x) * 0.5
+		var by := boss_margin
+		# màn hẹp: thanh boss chạm cụm máu trái-trên → xuống dưới cụm
+		if bx < _cluster.position.x + _cluster.size.x + boss_margin:
+			by = _cluster.position.y + _cluster.size.y + boss_margin
+		_boss_bar.position = Vector2(bx, by)
+	else:
+		var boss_size: Vector2 = _boss_bar.apply_viewport_size(vp)
+		_boss_bar.position = Vector2((vp.x - boss_size.x) * 0.5, h - boss_margin - boss_size.y)
 	# Bề mặt chữ: cỡ chữ theo tỷ lệ chiều cao; Counter lề trên theo tỷ lệ margin.
 	# Banner/Hint đặt dọc bằng anchor 0.72/0.82 trong scene — tự theo viewport, refresh_layout
 	# chỉ nạp cỡ chữ.
@@ -179,7 +198,21 @@ func refresh_layout() -> void:
 	# cơ sở nên một lần lưu editor không sinh diff (ADR 0004).
 	_zone_readout.add_theme_font_size_override("font_size", maxi(1, roundi(zone_readout_font_ratio * h)))
 	_zone_readout.offset_top = roundf((day_night_margin_ratio + day_night_diameter_ratio) * h)
+	if _touch_layout:
+		_zone_readout.offset_top = roundf(TOUCH_ZONE_TOP_RATIO * h)
 	_zone_readout.offset_right = -roundf(day_night_margin_ratio * h)
+
+
+## Bố cục cho điều khiển cảm ứng (bản điện thoại): ẩn thanh vũ khí trái + vòng ngày-đêm, thanh máu boss lên trên.
+func set_touch_layout(on: bool) -> void:
+	_touch_layout = on
+	if not is_node_ready():
+		return   # _ready áp lại
+	_weapon_bar.visible = not on
+	if _indicator != null:
+		_indicator.visible = not on
+	_cluster.set_touch_layout(on)
+	refresh_layout()
 
 
 ## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).

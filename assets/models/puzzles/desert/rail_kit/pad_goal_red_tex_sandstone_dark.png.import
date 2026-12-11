@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtekq4wa4xwhc"
 path.s3tc="res://.godot/imported/pad_goal_red_tex_sandstone_dark.png-912daa9ff54757b0f7444d3e6aa0dca2.s3tc.ctex"
+path.etc2="res://.godot/imported/pad_goal_red_tex_sandstone_dark.png-912daa9ff54757b0f7444d3e6aa0dca2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/pad_goal_red_tex_sandstone_dark.png"
-dest_files=["res://.godot/imported/pad_goal_red_tex_sandstone_dark.png-912daa9ff54757b0f7444d3e6aa0dca2.s3tc.ctex"]
+dest_files=["res://.godot/imported/pad_goal_red_tex_sandstone_dark.png-912daa9ff54757b0f7444d3e6aa0dca2.s3tc.ctex", "res://.godot/imported/pad_goal_red_tex_sandstone_dark.png-912daa9ff54757b0f7444d3e6aa0dca2.etc2.ctex"]
 
 [params]
 

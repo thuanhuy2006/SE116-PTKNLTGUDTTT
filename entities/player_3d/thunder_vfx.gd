@@ -189,6 +189,11 @@ static func make_ring_material(core: Color = CORE_COLOR, glow: Color = GLOW_COLO
 	return m
 
 
+## Vẽ trước shader lúc vào màn (ShaderWarmup) – 3 shader tạo từ chuỗi
+static func warm_materials() -> Array[Material]:
+	return [bolt_material(), make_glow_material(), make_ring_material()]
+
+
 static func _rand_unit(rng: RandomNumberGenerator) -> Vector3:
 	var v := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
 	return v.normalized() if v.length_squared() > 0.0001 else Vector3.RIGHT

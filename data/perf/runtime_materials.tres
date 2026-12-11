@@ -1,0 +1,625 @@
+[gd_resource type="Resource" format=4]
+
+[ext_resource type="Script" path="res://components/perf/runtime_material_catalog.gd" id="1_hhw2s"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0mxvr"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i1iyq"]
+emission_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aexgg"]
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t4rpe"]
+transparency = 1
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pay1b"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_04va7"]
+shading_mode = 0
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_i5j5m"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5okv7"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fpgx1"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_knkdn"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u118n"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l16xy"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4huft"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qlln5"]
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lllsc"]
+transparency = 1
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_np2cm"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hcxby"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2oxir"]
+cull_mode = 2
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+emission_enabled = true
+emission_texture = SubResource("PlaceholderTexture2D_i5j5m")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w7plx"]
+transparency = 1
+emission_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cyylv"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7p272"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c0jh3"]
+transparency = 1
+cull_mode = 2
+emission_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bnhpb"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qsatf"]
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cbpml"]
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+emission_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a8e4j"]
+transparency = 1
+cull_mode = 1
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gh71c"]
+no_depth_test = true
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tp2fn"]
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0y6ol"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_me8f1"]
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qtv55"]
+transparency = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u36ne"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b1lgc"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mfjy8"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_08sxv"]
+shading_mode = 0
+billboard_mode = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pqyit"]
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hlaa2"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+rim_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_51qbf"]
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0p277"]
+rim_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v4ysf"]
+cull_mode = 2
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_45lop"]
+shading_mode = 0
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mk8or"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hlmrx"]
+transparency = 1
+blend_mode = 1
+depth_draw_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wwx67"]
+transparency = 1
+depth_draw_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v4lo4"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o1kcg"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nkxqb"]
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+emission_enabled = true
+emission_texture = SubResource("PlaceholderTexture2D_i5j5m")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_filta"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_24wbv"]
+transparency = 1
+shading_mode = 0
+disable_fog = true
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+disable_receive_shadows = true
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x5yem"]
+no_depth_test = true
+shading_mode = 0
+billboard_mode = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_34qqh"]
+transparency = 1
+depth_draw_mode = 2
+shading_mode = 0
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+billboard_mode = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tlmto"]
+shading_mode = 0
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uxg0d"]
+transparency = 1
+blend_mode = 1
+cull_mode = 1
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_efqnm"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tqpsr"]
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7no8e"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_63n3p"]
+albedo_texture = SubResource("PlaceholderTexture2D_i5j5m")
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2lu88"]
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0w3pw"]
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fyb2o"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sm5rh"]
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hxnoi"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tli5i"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kq58k"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+depth_draw_mode = 2
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qqbnc"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+depth_draw_mode = 2
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g7udw"]
+vertex_color_use_as_albedo = true
+rim_enabled = true
+
+[resource]
+script = ExtResource("1_hhw2s")
+materials = Array[Material]([SubResource("StandardMaterial3D_0mxvr"), SubResource("StandardMaterial3D_i1iyq"), SubResource("StandardMaterial3D_aexgg"), SubResource("StandardMaterial3D_t4rpe"), SubResource("StandardMaterial3D_pay1b"), SubResource("StandardMaterial3D_04va7"), SubResource("StandardMaterial3D_5okv7"), SubResource("StandardMaterial3D_fpgx1"), SubResource("StandardMaterial3D_knkdn"), SubResource("StandardMaterial3D_u118n"), SubResource("StandardMaterial3D_l16xy"), SubResource("StandardMaterial3D_4huft"), SubResource("StandardMaterial3D_qlln5"), SubResource("StandardMaterial3D_lllsc"), SubResource("StandardMaterial3D_np2cm"), SubResource("StandardMaterial3D_hcxby"), SubResource("StandardMaterial3D_2oxir"), SubResource("StandardMaterial3D_w7plx"), SubResource("StandardMaterial3D_cyylv"), SubResource("StandardMaterial3D_7p272"), SubResource("StandardMaterial3D_c0jh3"), SubResource("StandardMaterial3D_bnhpb"), SubResource("StandardMaterial3D_qsatf"), SubResource("StandardMaterial3D_cbpml"), SubResource("StandardMaterial3D_a8e4j"), SubResource("StandardMaterial3D_gh71c"), SubResource("StandardMaterial3D_tp2fn"), SubResource("StandardMaterial3D_0y6ol"), SubResource("StandardMaterial3D_me8f1"), SubResource("StandardMaterial3D_qtv55"), SubResource("StandardMaterial3D_u36ne"), SubResource("StandardMaterial3D_b1lgc"), SubResource("StandardMaterial3D_mfjy8"), SubResource("StandardMaterial3D_08sxv"), SubResource("StandardMaterial3D_pqyit"), SubResource("StandardMaterial3D_hlaa2"), SubResource("StandardMaterial3D_51qbf"), SubResource("StandardMaterial3D_0p277"), SubResource("StandardMaterial3D_v4ysf"), SubResource("StandardMaterial3D_45lop"), SubResource("StandardMaterial3D_mk8or"), SubResource("StandardMaterial3D_hlmrx"), SubResource("StandardMaterial3D_wwx67"), SubResource("StandardMaterial3D_v4lo4"), SubResource("StandardMaterial3D_o1kcg"), SubResource("StandardMaterial3D_nkxqb"), SubResource("StandardMaterial3D_filta"), SubResource("StandardMaterial3D_24wbv"), SubResource("StandardMaterial3D_x5yem"), SubResource("StandardMaterial3D_34qqh"), SubResource("StandardMaterial3D_tlmto"), SubResource("StandardMaterial3D_uxg0d"), SubResource("StandardMaterial3D_efqnm"), SubResource("StandardMaterial3D_tqpsr"), SubResource("StandardMaterial3D_7no8e"), SubResource("StandardMaterial3D_63n3p"), SubResource("StandardMaterial3D_2lu88"), SubResource("StandardMaterial3D_0w3pw"), SubResource("StandardMaterial3D_fyb2o"), SubResource("StandardMaterial3D_sm5rh"), SubResource("StandardMaterial3D_hxnoi"), SubResource("StandardMaterial3D_tli5i"), SubResource("StandardMaterial3D_kq58k"), SubResource("StandardMaterial3D_qqbnc"), SubResource("StandardMaterial3D_g7udw")])
+instanced = PackedByteArray("AAAAAAAAAQEBAQEAAAAAAQAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAQAAAAAAAAABAAABAQAAAAAAAAAAAAA=")
+by_script = {
+"res://components/boss_arena.gd": PackedInt32Array(0, 1, 2, 3),
+"res://components/checkpoint.gd": PackedInt32Array(1, 3, 4, 5),
+"res://components/collectible_seed.gd": PackedInt32Array(11, 17),
+"res://components/desert_ambience.gd": PackedInt32Array(6, 7, 8),
+"res://components/desert_zone_fx.gd": PackedInt32Array(8, 9),
+"res://components/dialogue/spirit_presence.gd": PackedInt32Array(13, 14),
+"res://components/enemy/enemy_hazard.gd": PackedInt32Array(11),
+"res://components/fireflies.gd": PackedInt32Array(11, 17),
+"res://components/forest_ambience.gd": PackedInt32Array(7, 10),
+"res://components/fx/stun_stars.gd": PackedInt32Array(2),
+"res://components/fx/stylized_fire.gd": PackedInt32Array(15),
+"res://components/hazards/bounce_mushroom.gd": PackedInt32Array(5, 11, 17),
+"res://components/hazards/bramble_bush.gd": PackedInt32Array(11, 17),
+"res://components/hazards/burn_status.gd": PackedInt32Array(2),
+"res://components/hazards/crumble_bridge.gd": PackedInt32Array(11, 17),
+"res://components/hazards/lava_flow.gd": PackedInt32Array(16),
+"res://components/hazards/push_boulder.gd": PackedInt32Array(11, 17),
+"res://components/hazards/rolling_log_spawner.gd": PackedInt32Array(11, 17),
+"res://components/hazards/spore_mushroom.gd": PackedInt32Array(11, 17),
+"res://components/hazards/vis.gd": PackedInt32Array(11, 17),
+"res://components/hazards/volcanic_meteor_zone.gd": PackedInt32Array(1, 13),
+"res://components/mountain/cave_mouth.gd": PackedInt32Array(5),
+"res://components/mountain/mountain_rising_stones.gd": PackedInt32Array(5, 13),
+"res://components/perf/fx_batch.gd": PackedInt32Array(18, 19),
+"res://components/perf/perf_bench.gd": PackedInt32Array(3, 11),
+"res://components/perf/runtime_material_catalog.gd": PackedInt32Array(11, 17),
+"res://components/pickups/amber_pickup.gd": PackedInt32Array(1, 11, 17),
+"res://components/pickups/health_pickup.gd": PackedInt32Array(1, 11),
+"res://components/pickups/treasure_chest.gd": PackedInt32Array(11, 17, 20),
+"res://components/pickups/weapon_pickup.gd": PackedInt32Array(2, 11, 12, 21),
+"res://components/puzzle/ancient_zipline.gd": PackedInt32Array(11),
+"res://components/puzzle/aqueduct_catch_basin.gd": PackedInt32Array(1, 12, 22, 23),
+"res://components/puzzle/aqueduct_mesh_kit.gd": PackedInt32Array(1, 12, 22, 23),
+"res://components/puzzle/aqueduct_rotatable_trough.gd": PackedInt32Array(1, 12, 22, 23),
+"res://components/puzzle/aqueduct_sluice_gate.gd": PackedInt32Array(1, 12, 22, 23),
+"res://components/puzzle/aqueduct_straight_pillar.gd": PackedInt32Array(1, 12, 22, 23),
+"res://components/puzzle/beehive_trap.gd": PackedInt32Array(5, 11, 17, 21, 24, 25),
+"res://components/puzzle/bell.gd": PackedInt32Array(11),
+"res://components/puzzle/boss_vault_chest_reward.gd": PackedInt32Array(17),
+"res://components/puzzle/choppable_log.gd": PackedInt32Array(11),
+"res://components/puzzle/cuttable_vine.gd": PackedInt32Array(1, 11),
+"res://components/puzzle/draw_bridge.gd": PackedInt32Array(1, 11, 12),
+"res://components/puzzle/fan_solar_mirror.gd": PackedInt32Array(4),
+"res://components/puzzle/firefly_lantern.gd": PackedInt32Array(11, 17),
+"res://components/puzzle/flower_vine_post.gd": PackedInt32Array(11, 17, 26),
+"res://components/puzzle/hanging_log.gd": PackedInt32Array(11, 17),
+"res://components/puzzle/hieroglyph_dial.gd": PackedInt32Array(11),
+"res://components/puzzle/light_obelisk.gd": PackedInt32Array(11),
+"res://components/puzzle/lily_step.gd": PackedInt32Array(1, 11, 27),
+"res://components/puzzle/portcullis.gd": PackedInt32Array(11),
+"res://components/puzzle/pressure_switch.gd": PackedInt32Array(11, 28),
+"res://components/puzzle/root_knot.gd": PackedInt32Array(11, 17),
+"res://components/puzzle/sandstorm_barrier.gd": PackedInt32Array(20),
+"res://components/puzzle/shooting_gallery.gd": PackedInt32Array(1, 2, 11, 12),
+"res://components/puzzle/solar_mirror.gd": PackedInt32Array(3),
+"res://components/puzzle/submerged_monolith_bridge.gd": PackedInt32Array(3, 4, 11, 29),
+"res://components/puzzle/sun_moon_shrine.gd": PackedInt32Array(2, 12, 22),
+"res://components/puzzle/sun_moon_totem.gd": PackedInt32Array(11),
+"res://components/puzzle/sun_seal_slab.gd": PackedInt32Array(1, 12, 22, 23),
+"res://components/puzzle/thorn_hedge.gd": PackedInt32Array(1, 11),
+"res://components/puzzle/vine_gate.gd": PackedInt32Array(1, 11),
+"res://components/puzzle/vine_wall.gd": PackedInt32Array(11, 17),
+"res://components/puzzle/watchtower.gd": PackedInt32Array(11),
+"res://components/puzzle/weapon_hint.gd": PackedInt32Array(0, 11),
+"res://components/puzzle/weapon_obstacle.gd": PackedInt32Array(1, 11, 30),
+"res://components/puzzle/weapon_push_boulder.gd": PackedInt32Array(11, 17),
+"res://components/puzzle/weapon_switch.gd": PackedInt32Array(11, 17),
+"res://components/puzzle/wind_chime_totem.gd": PackedInt32Array(11),
+"res://components/region_portal.gd": PackedInt32Array(2, 11, 12),
+"res://components/swamp/capsized_hull.gd": PackedInt32Array(11, 12),
+"res://components/swamp/chime_puzzle.gd": PackedInt32Array(1, 11),
+"res://components/swamp/dam_gate.gd": PackedInt32Array(11, 12),
+"res://components/swamp/drain_debris.gd": PackedInt32Array(1, 3, 11),
+"res://components/swamp/ferry_bell.gd": PackedInt32Array(1, 3, 11),
+"res://components/swamp/floating_prop.gd": PackedInt32Array(1, 11, 12),
+"res://components/swamp/flood_run.gd": PackedInt32Array(4),
+"res://components/swamp/fog_bank.gd": PackedInt32Array(4),
+"res://components/swamp/gauge_gear.gd": PackedInt32Array(1, 11, 31),
+"res://components/swamp/lily_anchor.gd": PackedInt32Array(1, 11),
+"res://components/swamp/mangrove_atmosphere.gd": PackedInt32Array(29, 32),
+"res://components/swamp/mangrove_tree.gd": PackedInt32Array(11, 12),
+"res://components/swamp/raft_pier.gd": PackedInt32Array(1, 11),
+"res://components/swamp/rope_post.gd": PackedInt32Array(1, 11, 12),
+"res://components/swamp/rotten_plank.gd": PackedInt32Array(11),
+"res://components/swamp/seal_face.gd": PackedInt32Array(2),
+"res://components/swamp/seal_gate.gd": PackedInt32Array(1, 11, 12, 31),
+"res://components/swamp/sluice_yard.gd": PackedInt32Array(11, 12),
+"res://components/swamp/stilt_house.gd": PackedInt32Array(1, 11, 12),
+"res://components/swamp/swamp_bridge.gd": PackedInt32Array(11, 12),
+"res://components/swamp/swamp_drift.gd": PackedInt32Array(11),
+"res://components/swamp/swamp_perch.gd": PackedInt32Array(11, 12),
+"res://components/swamp/swamp_raft.gd": PackedInt32Array(1, 5, 11, 12),
+"res://components/swamp/swamp_water_level.gd": PackedInt32Array(26),
+"res://components/swamp/water_gauge.gd": PackedInt32Array(1, 5, 11, 12),
+"res://components/swamp/water_lever.gd": PackedInt32Array(1, 5, 11, 12),
+"res://components/swamp/water_stake.gd": PackedInt32Array(1, 11),
+"res://components/swamp/water_tower.gd": PackedInt32Array(1, 11, 12),
+"res://entities/bosses/forest/boss_seed_flower.gd": PackedInt32Array(1, 2, 11, 34, 35, 36, 37),
+"res://entities/bosses/forest/elderroot_boss.gd": PackedInt32Array(0, 1, 2, 3, 4, 11, 12, 13, 33, 34, 35, 36, 37),
+"res://entities/bosses/forest/seed_flower_model.gd": PackedInt32Array(1, 2, 11, 34, 35, 36, 37),
+"res://entities/bosses/mountain/dragon_rock_wall.gd": PackedInt32Array(11),
+"res://entities/bosses/mountain/red_dragon_boss.gd": PackedInt32Array(2, 4),
+"res://entities/endless/endless_heal_orb.gd": PackedInt32Array(1),
+"res://entities/endless/endless_vfx_helper.gd": PackedInt32Array(21, 31),
+"res://entities/endless/endless_wave_director.gd": PackedInt32Array(2),
+"res://entities/enemies/desert/desert_ash_adder.gd": PackedInt32Array(3, 5, 45),
+"res://entities/enemies/desert/desert_beacon_eye.gd": PackedInt32Array(21, 38),
+"res://entities/enemies/desert/desert_dune_cobra.gd": PackedInt32Array(11),
+"res://entities/enemies/desert/desert_dune_maw.gd": PackedInt32Array(11),
+"res://entities/enemies/desert/desert_sand_lizard.gd": PackedInt32Array(5, 11),
+"res://entities/enemies/desert/desert_sand_viper.gd": PackedInt32Array(3, 5, 11),
+"res://entities/enemies/desert/desert_sandstone_golem.gd": PackedInt32Array(3, 11),
+"res://entities/enemies/desert/desert_sandstorm_wraith.gd": PackedInt32Array(11, 46),
+"res://entities/enemies/desert/desert_scorpion.gd": PackedInt32Array(11),
+"res://entities/enemies/desert/desert_sun_jelly.gd": PackedInt32Array(21),
+"res://entities/enemies/desert/desert_twin_linker.gd": PackedInt32Array(21, 38),
+"res://entities/enemies/desert/desert_vulture.gd": PackedInt32Array(21, 38),
+"res://entities/enemies/desert/pharaoh_boss_vfx.gd": PackedInt32Array(11, 31),
+"res://entities/enemies/desert/sandstone_golem_boss.gd": PackedInt32Array(3),
+"res://entities/enemies/desert/tomb_healing_pillar.gd": PackedInt32Array(2, 5, 31),
+"res://entities/enemies/enemy_fx.gd": PackedInt32Array(21, 38),
+"res://entities/enemies/forest/boar.gd": PackedInt32Array(3, 5),
+"res://entities/enemies/forest/forest_enemy.gd": PackedInt32Array(1, 2, 3, 11, 26, 47, 48),
+"res://entities/enemies/forest/night_wolf.gd": PackedInt32Array(3),
+"res://entities/enemies/forest/sickle_mantis.gd": PackedInt32Array(21, 38),
+"res://entities/enemies/forest/spider.gd": PackedInt32Array(1, 3),
+"res://entities/enemies/forest/spore_puff.gd": PackedInt32Array(3, 49),
+"res://entities/enemies/forest/thorn_seer.gd": PackedInt32Array(5),
+"res://entities/enemies/hanging_spider.gd": PackedInt32Array(11, 17),
+"res://entities/enemies/low_poly_mob.gd": PackedInt32Array(1, 2, 11, 33, 39, 40),
+"res://entities/enemies/mountain/mountain_crystal_beast.gd": PackedInt32Array(1, 5),
+"res://entities/enemies/mountain/mountain_ember_salamander.gd": PackedInt32Array(21, 38),
+"res://entities/enemies/mountain/mountain_lava_golem.gd": PackedInt32Array(1),
+"res://entities/enemies/mountain/mountain_lodestone_mite.gd": PackedInt32Array(5),
+"res://entities/enemies/mountain/mountain_menhir_caller.gd": PackedInt32Array(11, 21, 38),
+"res://entities/enemies/mountain/mountain_mole.gd": PackedInt32Array(11, 29),
+"res://entities/enemies/mountain/mountain_prism_tortoise.gd": PackedInt32Array(3),
+"res://entities/enemies/support_fx.gd": PackedInt32Array(5, 41, 42, 43, 44),
+"res://entities/enemies/swamp/swamp_bloat_drifter.gd": PackedInt32Array(3),
+"res://entities/enemies/swamp/swamp_brood_mother.gd": PackedInt32Array(21, 38),
+"res://entities/enemies/swamp/swamp_leech.gd": PackedInt32Array(3, 5, 21, 38),
+"res://entities/enemies/swamp/swamp_mirage_wisp.gd": PackedInt32Array(21, 38),
+"res://entities/enemies/swamp/swamp_moss_phantom.gd": PackedInt32Array(11),
+"res://entities/enemies/swamp/swamp_mud_croc.gd": PackedInt32Array(11, 29),
+"res://entities/enemies/swamp/swamp_poison_frog.gd": PackedInt32Array(1, 5, 26),
+"res://entities/enemies/thorn_beetle.gd": PackedInt32Array(11, 17),
+"res://entities/npc/smith/smith_npc.gd": PackedInt32Array(11, 17, 50),
+"res://entities/npc/spirits/sylph_model.gd": PackedInt32Array(5, 14),
+"res://entities/npc/squirrel/squirrel_bud_runner.gd": PackedInt32Array(11, 17, 51, 52, 53),
+"res://entities/npc/squirrel/squirrel_thief.gd": PackedInt32Array(11, 17),
+"res://entities/objects/day_night_objects/climb_vine.gd": PackedInt32Array(11),
+"res://entities/objects/day_night_objects/thorn_vine.gd": PackedInt32Array(11),
+"res://entities/objects/desert/blast_rock_pile.gd": PackedInt32Array(54),
+"res://entities/objects/desert/desert_modular_house.gd": PackedInt32Array(12),
+"res://entities/objects/desert/desert_stair.gd": PackedInt32Array(55, 56),
+"res://entities/objects/desert/destructible_container.gd": PackedInt32Array(11, 54),
+"res://entities/objects/desert/pyramid_sealed_door.gd": PackedInt32Array(31, 45, 57),
+"res://entities/objects/desert/tnt_barrel.gd": PackedInt32Array(3, 19, 54),
+"res://entities/objects/mountain/crystal_receiver_pedestal.gd": PackedInt32Array(11),
+"res://entities/objects/mountain/crystal_reflector_pillar.gd": PackedInt32Array(58),
+"res://entities/objects/mountain/forge_ruin_prop.gd": PackedInt32Array(1, 11, 55),
+"res://entities/objects/mountain/mountain_ash_heap.gd": PackedInt32Array(33),
+"res://entities/objects/mountain/mountain_chain_bell.gd": PackedInt32Array(33),
+"res://entities/objects/mountain/mountain_cracked_boulder.gd": PackedInt32Array(11),
+"res://entities/objects/mountain/mountain_forge_seal.gd": PackedInt32Array(1, 3, 12),
+"res://entities/objects/mountain/mountain_hollow_vines.gd": PackedInt32Array(59),
+"res://entities/objects/mountain/mountain_resonance_stake.gd": PackedInt32Array(1),
+"res://entities/player_3d/combat_feel_vfx.gd": PackedInt32Array(3),
+"res://entities/player_3d/dash_vfx.gd": PackedInt32Array(0),
+"res://entities/player_3d/fan_hold_wind_vfx.gd": PackedInt32Array(60),
+"res://entities/player_3d/fan_tornado.gd": PackedInt32Array(0),
+"res://entities/player_3d/fan_wind_dragon_ult.gd": PackedInt32Array(61),
+"res://entities/player_3d/fan_wind_wave.gd": PackedInt32Array(0),
+"res://entities/player_3d/foxy_3d.gd": PackedInt32Array(3, 11, 19, 40, 60),
+"res://entities/player_3d/gun_bullet.gd": PackedInt32Array(1, 40, 60),
+"res://entities/player_3d/gun_kameha_beam.gd": PackedInt32Array(60),
+"res://entities/player_3d/gun_kameha_charge_vfx.gd": PackedInt32Array(40, 60),
+"res://entities/player_3d/hammer_crater_vfx.gd": PackedInt32Array(0, 17, 29),
+"res://entities/player_3d/hammer_ki_aura.gd": PackedInt32Array(40),
+"res://entities/player_3d/hammer_shockwave_chain.gd": PackedInt32Array(17),
+"res://entities/player_3d/hammer_slam_impact_vfx.gd": PackedInt32Array(29, 40),
+"res://entities/player_3d/hammer_thunder_awaken.gd": PackedInt32Array(40),
+"res://entities/player_3d/states/attack_dash.gd": PackedInt32Array(60),
+"res://entities/player_3d/states/hold.gd": PackedInt32Array(40),
+"res://entities/player_3d/states/skill_e.gd": PackedInt32Array(40),
+"res://entities/player_3d/states/ultimate.gd": PackedInt32Array(2, 11, 40, 62, 63),
+"res://entities/player_3d/sword_storm.gd": PackedInt32Array(60),
+"res://entities/player_3d/weapon_slash_trail.gd": PackedInt32Array(11),
+"res://levels/desert/desert_v3_pyramid_gate_controller.gd": PackedInt32Array(5, 31, 57),
+"res://levels/desert/rail_puzzle/puzzle_ball.gd": PackedInt32Array(1),
+"res://levels/desert/rail_puzzle/rail_puzzle_demo.gd": PackedInt32Array(11),
+"res://levels/endless/endless_arena.gd": PackedInt32Array(11),
+"res://levels/mountain/mountain_boss_controller.gd": PackedInt32Array(64)
+}
+hidden_props = {
+0: {
+"emission_enabled": true
+},
+2: {
+"emission_enabled": true
+},
+7: {
+"emission_enabled": true
+},
+10: {
+"emission_enabled": true
+},
+13: {
+"emission_enabled": true
+},
+32: {
+"emission_enabled": true
+},
+40: {
+"emission_enabled": true
+},
+58: {
+"emission_enabled": true
+},
+60: {
+"emission_enabled": true
+},
+62: {
+"emission_enabled": true
+}
+}

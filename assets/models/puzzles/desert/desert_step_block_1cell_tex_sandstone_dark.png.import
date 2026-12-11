@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://sk5qmuc6v1oj"
 path.s3tc="res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/desert_step_block_1cell_tex_sandstone_dark.png"
-dest_files=["res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.s3tc.ctex", "res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.etc2.ctex"]
 
 [params]
 

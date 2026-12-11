@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3dlogaetqe1v"
 path.s3tc="res://.godot/imported/leaf_alpha.png-3d5e6a4f37b1dd025c27fcbb579effba.s3tc.ctex"
+path.etc2="res://.godot/imported/leaf_alpha.png-3d5e6a4f37b1dd025c27fcbb579effba.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/leaf_alpha.png"
-dest_files=["res://.godot/imported/leaf_alpha.png-3d5e6a4f37b1dd025c27fcbb579effba.s3tc.ctex"]
+dest_files=["res://.godot/imported/leaf_alpha.png-3d5e6a4f37b1dd025c27fcbb579effba.s3tc.ctex", "res://.godot/imported/leaf_alpha.png-3d5e6a4f37b1dd025c27fcbb579effba.etc2.ctex"]
 
 [params]
 

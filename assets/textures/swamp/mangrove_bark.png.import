@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://0ka1ob18qsox"
 path.s3tc="res://.godot/imported/mangrove_bark.png-ee9f7178490a3924a7d1b5e5fe3bb681.s3tc.ctex"
+path.etc2="res://.godot/imported/mangrove_bark.png-ee9f7178490a3924a7d1b5e5fe3bb681.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/swamp/mangrove_bark.png"
-dest_files=["res://.godot/imported/mangrove_bark.png-ee9f7178490a3924a7d1b5e5fe3bb681.s3tc.ctex"]
+dest_files=["res://.godot/imported/mangrove_bark.png-ee9f7178490a3924a7d1b5e5fe3bb681.s3tc.ctex", "res://.godot/imported/mangrove_bark.png-ee9f7178490a3924a7d1b5e5fe3bb681.etc2.ctex"]
 
 [params]
 

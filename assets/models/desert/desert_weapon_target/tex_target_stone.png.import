@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://drh0s7484rckw"
 path.s3tc="res://.godot/imported/tex_target_stone.png-d6267708980bef3fc337a6a5b2eede51.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_target_stone.png-d6267708980bef3fc337a6a5b2eede51.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_weapon_target/tex_target_stone.png"
-dest_files=["res://.godot/imported/tex_target_stone.png-d6267708980bef3fc337a6a5b2eede51.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_target_stone.png-d6267708980bef3fc337a6a5b2eede51.s3tc.ctex", "res://.godot/imported/tex_target_stone.png-d6267708980bef3fc337a6a5b2eede51.etc2.ctex"]
 
 [params]
 

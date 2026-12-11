@@ -107,7 +107,7 @@ func _update(delta: float) -> void:
 			fan_dash_burst_count += 1
 			_next_fan_wind_time += maxf(fan_dash_wind_interval, 0.02)
 	else:
-		if is_action_pressed("attack") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		if is_action_pressed("attack") or foxy.is_hold_attack_input():
 			_queued_attack = true
 
 		# Chém lướt là kỹ năng mở khóa sau; chưa mở thì giữ lệnh chém tới khi hết lướt (ra đòn chém thường)

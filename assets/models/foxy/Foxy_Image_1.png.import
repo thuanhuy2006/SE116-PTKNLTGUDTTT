@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://brra05o3qol0d"
 path.s3tc="res://.godot/imported/Foxy_Image_1.png-85908eacd60fe83bae4acacb2b0e032f.s3tc.ctex"
+path.etc2="res://.godot/imported/Foxy_Image_1.png-85908eacd60fe83bae4acacb2b0e032f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/foxy/Foxy_Image_1.png"
-dest_files=["res://.godot/imported/Foxy_Image_1.png-85908eacd60fe83bae4acacb2b0e032f.s3tc.ctex"]
+dest_files=["res://.godot/imported/Foxy_Image_1.png-85908eacd60fe83bae4acacb2b0e032f.s3tc.ctex", "res://.godot/imported/Foxy_Image_1.png-85908eacd60fe83bae4acacb2b0e032f.etc2.ctex"]
 
 [params]
 

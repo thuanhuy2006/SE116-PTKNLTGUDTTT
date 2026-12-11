@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://0b848uwx8pe7"
 path.s3tc="res://.godot/imported/tex_sandstone_main.png-f453f82f28ddebe67736852e1d508477.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_sandstone_main.png-f453f82f28ddebe67736852e1d508477.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/puzzles/desert/textures/tex_sandstone_main.png"
-dest_files=["res://.godot/imported/tex_sandstone_main.png-f453f82f28ddebe67736852e1d508477.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_sandstone_main.png-f453f82f28ddebe67736852e1d508477.s3tc.ctex", "res://.godot/imported/tex_sandstone_main.png-f453f82f28ddebe67736852e1d508477.etc2.ctex"]
 
 [params]
 

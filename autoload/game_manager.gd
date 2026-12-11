@@ -48,6 +48,17 @@ var _options_mouse_mode := Input.MOUSE_MODE_VISIBLE
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_progress()
+	# ?fps=1 (web) / -- fps: ô FPS để đo trên máy thật
+	var fps_overlay: Script = load("res://components/perf/fps_overlay.gd")
+	if fps_overlay.call("wanted"):
+		get_tree().root.add_child.call_deferred(fps_overlay.new())
+	# ?bench=<số map>: đo hiệu năng tự động trên máy thật (components/perf/perf_bench.gd)
+	var bench_script: Script = load("res://components/perf/perf_bench.gd")
+	var bench_map: int = bench_script.call("requested_map")
+	if bench_map >= 0:
+		var bench: Node = bench_script.new()
+		bench.set("map_index", bench_map)
+		get_tree().root.add_child.call_deferred(bench)
 
 
 func _process(_delta: float) -> void:
@@ -164,9 +175,11 @@ func quit_game() -> void:
 func start_level(index: int) -> bool:
 	if not is_level_unlocked(index) or not has_scene(index):
 		return false
+	if LoadingScreen.is_open():   # đang tải màn khác (bấm 2 lần)
+		return false
 	SaveManager.set_value("progress", "started", true)
 	current_level = index
-	_change_scene(LEVELS[index]["scene"])
+	_change_scene(LEVELS[index]["scene"], true)
 	return true
 
 
@@ -181,11 +194,15 @@ func go_to_level_select() -> void:
 	_change_scene(LEVEL_SELECT_SCENE)
 
 
-func _change_scene(path: String) -> void:
+## `loading`: hiện màn tải (LoadingScreen) và nạp màn chạy nền – dùng khi vào màn chơi; menu thì đổi thẳng.
+func _change_scene(path: String, loading := false) -> void:
 	get_tree().paused = false
 	_returning = false
 	RegionTravel.clear_kept()   # bỏ các màn đang giữ để đi qua lại bằng Cổng Rễ (map rừng / màn boss)
-	get_tree().change_scene_to_file(path)
+	if loading:
+		LoadingScreen.change_scene(get_tree(), path)
+	else:
+		get_tree().change_scene_to_file(path)
 
 
 # --- Khi đổi scene ----------------------------------------------------------
@@ -296,11 +313,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
-		if code == KEY_TAB or code == KEY_B:
-			var inv := scene.get_node_or_null("InventoryLayer/InventoryUI")
-			if inv != null and inv.has_method("toggle"):
-				get_viewport().set_input_as_handled()
-				inv.call("toggle", AmberPickup.total)
+		if (code == KEY_TAB or code == KEY_B) and toggle_inventory():
+			get_viewport().set_input_as_handled()
+
+
+## Mở Cài đặt giữa trận như bấm Esc (nút bánh răng của điều khiển cảm ứng). false nếu không mở được lúc này.
+func open_pause_menu() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null or (not scene is Level and scene.scene_file_path != ENDLESS_ARENA_SCENE):
+		return false
+	return _open_ingame_options(scene)
+
+
+## Mở / đóng túi đồ như phím Tab / B (nút túi của điều khiển cảm ứng). false nếu màn không có túi đồ.
+func toggle_inventory() -> bool:
+	var scene := get_tree().current_scene
+	if not scene is Level or is_ingame_options_open():
+		return false
+	var inv := scene.get_node_or_null("InventoryLayer/InventoryUI")
+	if inv == null or not inv.has_method("toggle"):
+		return false
+	inv.call("toggle", AmberPickup.total)
+	return true
 
 
 func _on_level_completed() -> void:

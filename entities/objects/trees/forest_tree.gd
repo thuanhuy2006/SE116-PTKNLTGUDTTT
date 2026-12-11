@@ -24,6 +24,21 @@ const USE_LITE_CANOPY := true
 const LITE_CANOPY := preload("res://assets/models/jungle/tree/tree_canopy_lite.tres")
 ## Bù kích thước lá khi dùng tán rút gọn (ít lá hơn nên mỗi lá to hơn một chút)
 const LITE_LEAF_SCALE := 1.3
+## Mức đồ họa Thấp (mặc định trên điện thoại): tán chỉ giữ 1 / LOW_KEEP số lá của tán nhẹ, mỗi lá phóng LOW_GROW lần
+## quanh tâm lá để tán vẫn kín. Đo trên điện thoại thật (12/2026): GPU nghẽn ở số ĐỈNH của lá (thay tán bằng 1 lá,
+## giữ nguyên draw call → nhanh hơn ~7 ms / khung; giảm độ phân giải thì không đổi). Cây kiểu mới dùng tán đầy
+## (`<kiểu>_canopy.res`, ~8.800 tam giác) cũng đổi sang tán nhẹ trước khi rút.
+const LOW_KEEP := 3
+const LOW_GROW := 1.45
+## Điện thoại: còn 1/5 số lá, phóng lá ×1,45 (12/2026, đo máy thật: GPU nghẽn ở diện tích lá phải tô chồng – ×1,8 tán
+## kín nhưng tô nhiều; ×1,45 bớt ~35% diện tích, tán thoáng hơn chút; ×1,25 thưa rõ)
+const MOBILE_KEEP := 5
+const MOBILE_GROW := 1.45
+static var _low_canopies := {}   # Mesh nguồn → Mesh đã rút gọn (dùng chung cho mọi cây)
+## Điện thoại: tán lá vẽ bằng shader không tính đèn từng điểm ảnh (ánh sáng cel tính ở đỉnh – xem tree_mobile.gdshader);
+## ForestMood đẩy đèn mặt trời / sáng môi trường vào qua `update_mobile_light`
+const MOBILE_LEAF_SHADER := preload("res://assets/shaders/tree_mobile.gdshader")
+static var _m_light: Array = []   # [hướng tới mặt trời, màu × năng lượng nắng (Vector3), sáng môi trường (Vector3)]
 
 ## Vật liệu lá theo cỡ (shader tán lá phóng to lá theo tỉ lệ của cây hai lần, nên phải bù leaves_scale)
 static var _leaf_mats := {}
@@ -53,12 +68,18 @@ static var _leaf_mats := {}
 
 func _ready() -> void:
 	_apply()
-	if not cast_shadows:
+	if not cast_shadows or _on_mobile():
 		_apply_shadows()
+	if not Engine.is_editor_hint():
+		var sm := _settings()
+		if sm != null and sm.has_signal(&"graphics_changed"):
+			sm.connect(&"graphics_changed", _apply)   # đổi mức đồ họa giữa chừng → đổi tán ngay
 
 
 func _apply_shadows() -> void:
-	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# điện thoại: cây không đổ bóng ở mọi mức (bóng vẽ lại cả tán lá – GPU điện thoại nghẽn ở số đỉnh)
+	var on := cast_shadows and not _on_mobile()
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for g in find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = mode
 
@@ -112,16 +133,153 @@ func _apply() -> void:
 	var base := leaves.get_meta("orig_mat") as ShaderMaterial
 	if base == null:
 		return
-	if USE_LITE_CANOPY and variant == null:
-		leaves.mesh = LITE_CANOPY
+	if not leaves.has_meta("orig_mesh"):
+		leaves.set_meta("orig_mesh", leaves.mesh)
+	var canopy: Mesh = LITE_CANOPY if USE_LITE_CANOPY and variant == null else leaves.get_meta("orig_mesh") as Mesh
+	leaves.mesh = low_canopy(canopy) if _low_quality() else canopy
 	var key := "%d|%d" % [size, base.get_instance_id()]
 	var m: ShaderMaterial = _leaf_mats.get(key)
 	if m == null:
 		m = base.duplicate() as ShaderMaterial
 		var ls = base.get_shader_parameter("leaves_scale")
 		m.set_shader_parameter("leaves_scale", leaf_scale_factor() * (float(ls) if ls != null else 1.0) / scale_of(size))
+		if _mobile_leaves():
+			m.shader = MOBILE_LEAF_SHADER
+			_apply_mobile_light(m)
 		_leaf_mats[key] = m
 	leaves.set_surface_override_material(0, m)
+
+
+static func _settings() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null("SettingsManager") if tree != null else null
+
+
+## Dùng tán rút gọn? Mức đồ họa Thấp / Vừa, hoặc điện thoại ở mọi mức (trong editor luôn coi là không – editor hiện tán
+## bình thường). Vừa thêm từ 12/2026: máy tính GPU tích hợp (Intel UHD) ở mức Vừa – tán 1/3 bớt ~700k tam giác,
+## GPU nhanh hơn ~5,6 ms; mức Cao giữ tán đầy.
+static func _low_quality() -> bool:
+	if Engine.is_editor_hint():
+		return false
+	var sm := _settings()
+	return sm != null and (int(sm.get("graphics_quality")) <= 1 or bool(sm.call("is_mobile")))
+
+
+## Gộp hình cây thành MultiMesh theo khung hình (components/perf/tree_batcher.gd – Level gọi lúc vào màn)?
+## Chỉ trên điện thoại: cây gộp không đổ bóng từ ngoài khung hình, thân cây không mờ khi che Foxy.
+static func batching_wanted() -> bool:
+	return _on_mobile()
+
+
+## Đèn cho tán lá bản điện thoại (ForestMood gọi khi trời đổi): `dir` hướng TỚI mặt trời (thế giới = trục +Z của đèn
+## DirectionalLight3D), `sun` = màu × năng lượng nắng (0 khi đèn tắt), `ambient` = màu × năng lượng sáng môi trường
+static func update_mobile_light(dir: Vector3, sun: Color, ambient: Color) -> void:
+	_m_light = [dir.normalized(), Vector3(sun.r, sun.g, sun.b), Vector3(ambient.r, ambient.g, ambient.b)]
+	for m in _leaf_mats.values():
+		_apply_mobile_light(m)
+
+
+static func _apply_mobile_light(m: ShaderMaterial) -> void:
+	if m == null or m.shader != MOBILE_LEAF_SHADER or _m_light.is_empty():
+		return
+	m.set_shader_parameter(&"m_sun_dir", _m_light[0])
+	m.set_shader_parameter(&"m_sun_color", _m_light[1])
+	m.set_shader_parameter(&"m_ambient", _m_light[2])
+
+
+static func _mobile_leaves() -> bool:
+	if not _on_mobile():
+		return false
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree == null or not tree.has_meta(&"no_leaf_lite")   # công cụ đo: `nolite=1` giữ shader lá đầy đủ
+
+
+static func _on_mobile() -> bool:
+	if Engine.is_editor_hint():
+		return false
+	var sm := _settings()
+	return sm != null and bool(sm.call("is_mobile"))
+
+
+## Tán dùng ở mức Thấp cho tán `mesh`: tán đầy của cây kiểu mới → tán nhẹ cùng kiểu, rồi giữ 1 / LOW_KEEP số lá
+static func low_canopy(mesh: Mesh) -> Mesh:
+	if mesh == null:
+		return null
+	if _low_canopies.has(mesh):
+		return _low_canopies[mesh]
+	var src := mesh
+	var path := mesh.resource_path
+	if path.ends_with("_canopy.res") and not path.ends_with("_lite_canopy.res"):
+		var lite_path := path.replace("_canopy.res", "_lite_canopy.res")
+		if ResourceLoader.exists(lite_path):
+			src = load(lite_path) as Mesh
+	var mobile := _on_mobile()
+	var keep := MOBILE_KEEP if mobile else LOW_KEEP
+	var grow := MOBILE_GROW if mobile else LOW_GROW
+	var tree := Engine.get_main_loop() as SceneTree
+	if mobile and tree != null:   # công cụ đo (`leafkeep=` / `leafgrow=`) thử số lá / cỡ lá khác mà không phải xuất lại
+		keep = int(tree.get_meta(&"leaf_keep", keep))
+		grow = float(tree.get_meta(&"leaf_grow", grow))
+	var out := decimate_canopy(src, keep, grow)
+	_low_canopies[mesh] = out
+	return out
+
+
+## Giữ 1 / keep số lá của tán (mỗi lá = 4 đỉnh liền nhau, như Tree.glb và tools/tree_variant_builder.gd), phóng lá giữ
+## lại quanh tâm `grow` lần. Mesh không theo bố cục 4 đỉnh / lá thì trả về nguyên mesh.
+static func decimate_canopy(mesh: Mesh, keep: int, grow: float) -> Mesh:
+	if mesh == null or mesh.get_surface_count() != 1:
+		return mesh
+	var src: Array = mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
+	if v.size() == 0 or v.size() % 4 != 0:
+		return mesh
+	var n: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = src[Mesh.ARRAY_TEX_UV]
+	var col: Variant = src[Mesh.ARRAY_COLOR]
+	var src_idx: Variant = src[Mesh.ARRAY_INDEX]
+	var nv := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var nuv := PackedVector2Array()
+	var ncol := PackedColorArray()
+	var idx := PackedInt32Array()
+	for q in v.size() / 4:
+		if (q * 7919) % keep != 0:
+			continue
+		var c := (v[q * 4] + v[q * 4 + 1] + v[q * 4 + 2] + v[q * 4 + 3]) / 4.0
+		var base := nv.size()
+		for k in 4:
+			var i := q * 4 + k
+			nv.append(c + (v[i] - c) * grow)
+			nn.append(n[i] if n.size() > i else Vector3.UP)
+			nuv.append(uv[i] if uv.size() > i else Vector2.ZERO)
+			if col != null and (col as PackedColorArray).size() > i:
+				ncol.append((col as PackedColorArray)[i])
+		# thứ tự tam giác của lá gốc (6 chỉ số / lá) nếu đúng bố cục, không thì (0,1,2) (0,3,1) như Tree.glb
+		var tri := PackedInt32Array([base, base + 1, base + 2, base, base + 3, base + 1])
+		if src_idx != null and (src_idx as PackedInt32Array).size() >= (q + 1) * 6:
+			var own := PackedInt32Array()
+			for k in 6:
+				var j: int = (src_idx as PackedInt32Array)[q * 6 + k] - q * 4
+				if j < 0 or j > 3:
+					own.clear()
+					break
+				own.append(base + j)
+			if own.size() == 6:
+				tri = own
+		idx.append_array(tri)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = nv
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_TEX_UV] = nuv
+	if ncol.size() == nv.size():
+		arr[Mesh.ARRAY_COLOR] = ncol
+	arr[Mesh.ARRAY_INDEX] = idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	out.surface_set_material(0, mesh.surface_get_material(0))
+	return out
 
 
 static func leaf_scale_factor() -> float:

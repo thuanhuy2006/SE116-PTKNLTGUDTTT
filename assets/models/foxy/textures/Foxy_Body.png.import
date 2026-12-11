@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://32vtqeim2pts"
 path.s3tc="res://.godot/imported/Foxy_Body.png-20d936ab6f1b429ffe5dc85aa8a7b0db.s3tc.ctex"
+path.etc2="res://.godot/imported/Foxy_Body.png-20d936ab6f1b429ffe5dc85aa8a7b0db.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/foxy/textures/Foxy_Body.png"
-dest_files=["res://.godot/imported/Foxy_Body.png-20d936ab6f1b429ffe5dc85aa8a7b0db.s3tc.ctex"]
+dest_files=["res://.godot/imported/Foxy_Body.png-20d936ab6f1b429ffe5dc85aa8a7b0db.s3tc.ctex", "res://.godot/imported/Foxy_Body.png-20d936ab6f1b429ffe5dc85aa8a7b0db.etc2.ctex"]
 
 [params]
 

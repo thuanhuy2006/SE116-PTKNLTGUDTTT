@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d34is0rgnggmm"
 path.s3tc="res://.godot/imported/tex_chain_target.png-05d000e5b172cbacc0f742281cd5955e.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_chain_target.png-05d000e5b172cbacc0f742281cd5955e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/aqueduct_sluice_gate/tex_chain_target.png"
-dest_files=["res://.godot/imported/tex_chain_target.png-05d000e5b172cbacc0f742281cd5955e.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_chain_target.png-05d000e5b172cbacc0f742281cd5955e.s3tc.ctex", "res://.godot/imported/tex_chain_target.png-05d000e5b172cbacc0f742281cd5955e.etc2.ctex"]
 
 [params]
 

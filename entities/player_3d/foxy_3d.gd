@@ -42,6 +42,7 @@ const HAMMER_SLAM_IMPACT_VFX_SCRIPT := preload("res://entities/player_3d/hammer_
 const GUN_BULLET_SCRIPT := preload("res://entities/player_3d/gun_bullet.gd")
 const GUN_KAMEHA_BEAM_SCRIPT := preload("res://entities/player_3d/gun_kameha_beam.gd")
 const GUN_KAMEHA_CHARGE_VFX_SCRIPT := preload("res://entities/player_3d/gun_kameha_charge_vfx.gd")
+const FxBatch := preload("res://components/perf/fx_batch.gd")
 const WEAPON_SLASH_TRAIL_SCRIPT := preload("res://entities/player_3d/weapon_slash_trail.gd")
 const WIND_VFX_HELPERS := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 const DASH_VFX_SCRIPT := preload("res://entities/player_3d/dash_vfx.gd")
@@ -254,6 +255,11 @@ var cinematic_lock: bool = false
 var suppress_hurt_state: bool = false
 ## Tắt để bỏ qua mọi lần lia camera (autotest)
 var camera_focus_enabled := true
+## Điều khiển cảm ứng (TouchHost bật): bỏ qua chuột trái đọc thẳng và ngắm Súng theo chuột – trên điện thoại chuột là
+## chạm giả lập, chạm nút nào cũng thành "bấm chuột"
+var touch_mode := false
+## Đang giữ nút chém trên màn hình cảm ứng (TouchHost) – như giữ chuột trái: đòn Hold
+var touch_attack_held := false
 var _focus_queue: Array = []
 var _focusing := false
 ## Tên vũ khí đang cầm: &"Sword" (phím 1, mặc định), &"Fan" (phím 2/3), hoặc &"Hammer" (phím 4)
@@ -401,7 +407,6 @@ var last_gun_target: Node3D:
 @onready var fan_hitbox_shape: CollisionShape3D = get_node_or_null("VisualRoot/RightHandAttachment/WeaponHolder/FanHitbox/CollisionShape3D")
 @onready var hurt_area: HurtArea3D = $HurtArea3D
 @onready var health_node: PlayerHealth = $Health
-@onready var ultimate_range_area: Area3D = get_node_or_null("UltimateRangeArea")
 @onready var camera_pivot: Node3D = get_node_or_null("CameraPivot")
 
 
@@ -419,7 +424,6 @@ func _ready() -> void:
 	set_sword_active(false)
 	_setup_weapon_trail()
 	_setup_weapons()
-	_setup_ultimate_range_area()
 	# Vật tương tác được (group tail_hittable) sáng nhẹ khi Foxy đứng gần
 	var hl := InteractHighlight.new()
 	hl.name = "InteractHighlight"
@@ -642,7 +646,7 @@ func gain_ultimate_from_hit(damage: float, is_boss: bool = false) -> void:
 	if _ult_lock_t > 0.0 or _in_ultimate_state() or is_thunder_awakened():
 		return
 	var g := clampf(damage * ult_charge_per_damage, ult_charge_hit_min, ult_charge_hit_max)
-	var cap := ult_charge_frame_cap
+	var cap := ult_charge_frame_cap * 60.0 / Engine.physics_ticks_per_second   # trần theo khung vật lý 60 Hz
 	if is_boss:
 		g *= ult_charge_boss_mult
 		cap *= ult_charge_boss_mult
@@ -1048,11 +1052,21 @@ func is_action_just_pressed(action_name: String) -> bool:
 	return Input.is_action_just_pressed(action_name)
 
 
-## Kiểm tra nút tấn công (chuột trái / action "attack") có đang được nhấn giữ hay không
+## Kiểm tra nút tấn công (chuột trái / action "attack" / nút chém cảm ứng) có đang được nhấn giữ hay không
 func is_attack_held() -> bool:
 	if cinematic_lock:
 		return false
-	return Input.is_action_pressed("attack") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	return Input.is_action_pressed("attack") or touch_attack_held or _mouse_left_held()
+
+
+## Giữ để ra đòn Hold (tụ lực): chuột trái giữ thật hoặc giữ nút chém cảm ứng (phím đổi gán cho "attack" không tính)
+func is_hold_attack_input() -> bool:
+	return touch_attack_held or _mouse_left_held()
+
+
+## Chuột trái đang giữ – trừ khi đang dùng điều khiển cảm ứng (chuột lúc đó chỉ là chạm giả lập)
+func _mouse_left_held() -> bool:
+	return not touch_mode and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
 ## Kiểm tra nút kỹ năng E (action "skill_e" hoặc phím E) có đang được nhấn giữ hay không
@@ -1695,7 +1709,7 @@ func _find_scene_in(folder: String) -> PackedScene:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion or event is InputEventMouseButton:
+	if (event is InputEventMouseMotion or event is InputEventMouseButton) and not touch_mode:
 		_has_mouse_aim = true
 	if _is_weapon_key(event, &"weapon_sword", [KEY_1, KEY_KP_1]):
 		switch_weapon(WEAPON_SWORD)
@@ -2851,77 +2865,33 @@ func _spawn_gun_muzzle_flash(pos: Vector3) -> void:
 	if not is_inside_tree():
 		return
 	var host := get_parent() if get_parent() != null else self
-	var flash := Node3D.new()
-	flash.name = "GunMuzzleFlash"
-	host.add_child(flash)
-	flash.global_position = pos
 	var fwd := forward()
-	if fwd.length_squared() > 0.0001:
-		flash.rotation.y = atan2(fwd.x, fwd.z)
-
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var yaw := atan2(fwd.x, fwd.z) if fwd.length_squared() > 0.0001 else 0.0
 	var col := Color(1.0, 0.48, 0.18, 0.92) if is_gun_enhanced else Color(0.45, 0.92, 1.0, 0.88)
-	mat.albedo_color = col
-	mat.emission_enabled = true
-	mat.emission = Color(col.r, col.g, col.b)
-	mat.emission_energy_multiplier = 4.6
+	# cầu sáng + nón nhọn về phía trước (+Z) + vòng xung kích ở đầu nòng, to dần ×1,95 rồi tắt trong 0,1 s
+	var fx := FxBatch.of(self)
+	var at := Transform3D(Basis(Vector3.UP, yaw), pos)
+	var tip := Basis(Vector3.RIGHT, PI * 0.5)   # trục +Y của nón / vòng → +Z
+	var parts := [[FxBatch.SPHERE_ADD, Transform3D(Basis.from_scale(Vector3.ONE * 0.16), Vector3.ZERO)],
+		[FxBatch.CONE_ADD, Transform3D(tip * Basis.from_scale(Vector3(0.13, 0.42, 0.13)), Vector3(0, 0, 0.01))],
+		[FxBatch.RING_ADD, Transform3D(tip * Basis.from_scale(Vector3.ONE * 0.42), Vector3(0, 0, 0.06))]]
+	for p: Array in parts:
+		fx.flash(p[0], at * (p[1] as Transform3D), at.scaled_local(Vector3.ONE * 1.95) * (p[1] as Transform3D), col, 0.10)
 
-	var sph := SphereMesh.new()
-	sph.radius = 0.16
-	sph.height = 0.32
-	sph.radial_segments = 10
-	sph.rings = 5
-	var mi := MeshInstance3D.new()
-	mi.mesh = sph
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	flash.add_child(mi)
-
-	# Tia chớp hình nón nhọn hướng về phía trước
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.01
-	cone.bottom_radius = 0.13
-	cone.height = 0.42
-	cone.radial_segments = 8
-	var cone_mi := MeshInstance3D.new()
-	cone_mi.mesh = cone
-	cone_mi.material_override = mat
-	cone_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	cone_mi.rotation.x = PI * 0.5
-	cone_mi.position = Vector3(0.0, 0.0, 0.22)
-	flash.add_child(cone_mi)
-
-	# Vòng xung kích tỏa ra tại đầu nòng
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 0.12
-	ring_mesh.outer_radius = 0.20
-	ring_mesh.rings = 14
-	ring_mesh.ring_segments = 6
-	var ring_mi := MeshInstance3D.new()
-	ring_mi.mesh = ring_mesh
-	ring_mi.material_override = mat
-	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring_mi.rotation.x = PI * 0.5
-	ring_mi.position = Vector3(0.0, 0.0, 0.06)
-	flash.add_child(ring_mi)
-
+	if FxBatch.lights_off(self):
+		return
 	# Chớp sáng động rọi nền & tường khi bóp cò
 	var m_light := OmniLight3D.new()
+	m_light.name = "GunMuzzleFlash"
 	m_light.light_color = Color(1.0, 0.52, 0.22) if is_gun_enhanced else Color(0.32, 0.88, 1.0)
 	m_light.light_energy = 2.8 if is_gun_enhanced else 2.2
 	m_light.omni_range = 4.2
 	m_light.shadow_enabled = false
-	flash.add_child(m_light)
-
-	var tw := flash.create_tween()
-	tw.tween_property(flash, "scale", Vector3.ONE * 1.95, 0.10)
-	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.10)
-	tw.parallel().tween_property(m_light, "light_energy", 0.0, 0.10)
-	tw.tween_callback(flash.queue_free)
+	host.add_child(m_light)
+	m_light.global_position = pos
+	var tw := m_light.create_tween()
+	tw.tween_property(m_light, "light_energy", 0.0, 0.10)
+	tw.tween_callback(m_light.queue_free)
 
 
 func is_dead() -> bool:
@@ -3028,26 +2998,6 @@ func revive() -> void:
 
 # --- Ultimate (Phím Q) & Camera Lock ---
 
-func _setup_ultimate_range_area() -> void:
-	if ultimate_range_area == null:
-		ultimate_range_area = Area3D.new()
-		ultimate_range_area.name = "UltimateRangeArea"
-		ultimate_range_area.collision_layer = 0
-		# Quét cả body thế giới / quái (layer 1, 4) và HurtArea3D của quái (layer 5 = mask 16)
-		ultimate_range_area.collision_mask = 25
-		var cs := CollisionShape3D.new()
-		cs.name = "CollisionShape3D"
-		var sph := SphereShape3D.new()
-		sph.radius = ultimate_search_radius
-		cs.shape = sph
-		ultimate_range_area.add_child(cs)
-		add_child(ultimate_range_area)
-	else:
-		var cs := ultimate_range_area.get_node_or_null("CollisionShape3D") as CollisionShape3D
-		if cs != null and cs.shape is SphereShape3D:
-			(cs.shape as SphereShape3D).radius = ultimate_search_radius
-
-
 func can_cast_ultimate() -> bool:
 	if not is_ultimate_ready():
 		var now := Time.get_ticks_msec()
@@ -3060,7 +3010,7 @@ func can_cast_ultimate() -> bool:
 	return true
 
 
-## Tìm quái gần nhất trong vùng collision rộng `UltimateRangeArea` của Foxy3D.
+## Tìm quái gần nhất trong bán kính `ultimate_search_radius` quanh Foxy3D.
 func find_nearest_ultimate_target() -> Node3D:
 	var candidates := find_enemies_in_sphere(global_position, ultimate_search_radius)
 	if candidates.is_empty():
@@ -3110,36 +3060,39 @@ func select_ultimate_target_center() -> Vector3:
 	return project_to_ground(global_position + forward() * ultimate_fallback_distance)
 
 
+var _sphere_query: PhysicsShapeQueryParameters3D
+
+
 ## Tìm toàn bộ quái trong hình cầu tâm `center`, bán kính `radius`, sắp xếp từ gần đến xa `center`.
+## Gọi rất nhiều lần mỗi bước vật lý (đạn Súng, lốc, sóng gió…) nên phải nhẹ (12/2026): quái / vật đánh được lấy từ
+## group và loại theo khoảng cách TRƯỚC khi xét kỹ; quét vật lý chỉ để bắt thứ ngoài group (vùng nhận đòn layer 5, thân
+## quái layer 3) nên bỏ layer 1 – cây, vách đá trước đây chiếm gần hết kết quả. Cầm Quạt / đang có gió thì quét cả
+## layer 1 (vật `wind_pushable`).
 func find_enemies_in_sphere(center: Vector3, radius: float) -> Array[Node3D]:
 	var found_map: Dictionary = {}
-
-	# 1. Lấy từ UltimateRangeArea nếu vùng đang active
-	if ultimate_range_area != null and is_inside_tree():
-		for body in ultimate_range_area.get_overlapping_bodies():
-			_try_collect_enemy(body, center, radius, found_map)
-		for area in ultimate_range_area.get_overlapping_areas():
-			_try_collect_enemy(area, center, radius, found_map)
-
-	# 2. Quét hình cầu vật lý trực tiếp tại `center` với bán kính `radius`
-	if is_inside_tree() and get_world_3d() != null:
-		var query := PhysicsShapeQueryParameters3D.new()
-		var sphere := SphereShape3D.new()
-		sphere.radius = radius
-		query.shape = sphere
-		query.transform = Transform3D(Basis.IDENTITY, center)
-		query.exclude = _query_exclude()
-		query.collide_with_bodies = true
-		query.collide_with_areas = true
-		for hit in get_world_3d().direct_space_state.intersect_shape(query, 32):
-			if hit.has("collider"):
-				_try_collect_enemy(hit["collider"] as Node, center, radius, found_map)
-
-	# 3. Quét thêm theo group "enemy" và "tail_hittable" (cho các quái Node3D / AnimatableBody3D)
-	if get_tree() != null:
-		for g in ["enemy", "tail_hittable"]:
-			for n in get_tree().get_nodes_in_group(g):
+	if not is_inside_tree():
+		return []
+	var tree := get_tree()
+	var r2 := radius * radius
+	for g: StringName in [&"enemy", &"tail_hittable"]:
+		for n: Node in tree.get_nodes_in_group(g):
+			if n is Node3D and (n as Node3D).global_position.distance_squared_to(center) <= r2:
 				_try_collect_enemy(n, center, radius, found_map)
+
+	if get_world_3d() != null:
+		if _sphere_query == null:
+			_sphere_query = PhysicsShapeQueryParameters3D.new()
+			_sphere_query.shape = SphereShape3D.new()
+			_sphere_query.collide_with_bodies = true
+			_sphere_query.collide_with_areas = true
+		(_sphere_query.shape as SphereShape3D).radius = radius
+		_sphere_query.transform = Transform3D(Basis.IDENTITY, center)
+		var wind := current_weapon == WEAPON_FAN or not tree.get_nodes_in_group("fan_wind_wave").is_empty() \
+				or not tree.get_nodes_in_group("fan_tornado").is_empty()
+		_sphere_query.collision_mask = 0xFFFFFFFF if wind else 0xFFFFFFFE
+		_sphere_query.exclude = _query_exclude()
+		for hit in get_world_3d().direct_space_state.intersect_shape(_sphere_query, 32):
+			_try_collect_enemy(hit["collider"] as Node, center, radius, found_map)
 
 	var result: Array[Node3D] = []
 	for enemy: Node3D in found_map.values():

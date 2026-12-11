@@ -1,0 +1,225 @@
+extends SceneTree
+
+## Điều khiển cảm ứng bản điện thoại (ui/touch/ – TouchHost + TouchControls):
+## - HudHost tạo TouchHost khi `TouchHost.wanted()` (test ép `TouchHost.force = 1`); HUD đổi bố cục (ẩn thanh vũ khí trái,
+##   vòng ngày-đêm, sổ / cây kỹ năng; thanh boss lên trên). Không có nút Tương tác.
+## - Joystick: chạm vùng trái + kéo → action left/right/up/down theo độ mạnh, Foxy chạy; nhấc ngón → về 0.
+## - Nhiều ngón: giữ joystick + chạm nhảy cùng lúc.
+## - Nút: nhảy, chém (giữ = touch_attack_held), 4 vũ khí, Nộ mờ khi chưa đầy, túi đồ, Cài đặt (dừng game → ẩn nút,
+##   nhả mọi phím, bật lại giả lập chuột).
+## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/touch_controls_autotest.gd
+
+const LEVEL := "res://levels/forest/forest_boss.tscn"
+var _fails := 0
+
+
+func check(n: String, ok: bool, extra := "") -> void:
+	print("CHECK %s %s %s" % [n, "PASS" if ok else "FAIL", extra])
+	if not ok:
+		_fails += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+## Toạ độ canvas (như get_global_rect) → toạ độ cửa sổ (cửa sổ headless chỉ 64 × 64, sự kiện được phóng về canvas)
+func win(p: Vector2) -> Vector2:
+	return root.get_final_transform() * p
+
+
+func touch(index: int, pos: Vector2, down: bool) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = index
+	ev.position = win(pos)
+	ev.pressed = down
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+
+func drag(index: int, pos: Vector2) -> void:
+	var ev := InputEventScreenDrag.new()
+	ev.index = index
+	ev.position = win(pos)
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+
+func center_of(b: Control) -> Vector2:
+	return b.get_global_rect().get_center()
+
+
+func tap(b: Control, index := 3) -> void:
+	touch(index, center_of(b), true)
+	await frames(2)
+	touch(index, center_of(b), false)
+	await frames(2)
+
+
+func _run() -> void:
+	var sm := root.get_node_or_null("SaveManager")
+	if sm:
+		sm.call("set_value", "resume", "checkpoint", null)
+	var touch_host_script: Script = load("res://ui/touch/touch_host.gd")
+	touch_host_script.set("force", 0)
+	check("not_wanted_on_desktop", not bool(touch_host_script.call("wanted")))
+	touch_host_script.set("force", 1)
+	change_scene_to_file(LEVEL)
+	await frames(60)
+	var lv := current_scene
+	check("level_loaded", lv != null and lv.scene_file_path == LEVEL)
+	var p := lv.get("player") as CharacterBody3D
+	p.set("camera_focus_enabled", false)
+	var host := lv.find_child("TouchHost", true, false)
+	check("touch_host_created", host != null)
+	if host == null:
+		_finish()
+		return
+	var ctl := host.get("controls") as Control
+	check("controls_in_hud_layer", ctl != null and ctl.get_parent() is CanvasLayer)
+	check("controls_visible", ctl != null and ctl.is_visible_in_tree())
+	check("no_interact_button", ctl.call("button", &"interact") == null)
+	check("emulate_mouse_off_in_play", not Input.emulate_mouse_from_touch)
+	check("foxy_touch_mode", p.get("touch_mode") == true and p.get("gun_mouse_aim_enabled") == false)
+
+	# ---- bố cục HUD
+	var hud := lv.find_child("GameHud", true, false) as Control
+	if hud == null:
+		hud = host.get("hud") as Control
+	var wbar := hud.get_node("%WeaponBar") as Control
+	check("weapon_bar_hidden", not wbar.visible)
+	var boss := hud.get_node("%BossBar") as Control
+	check("boss_bar_top", boss.position.y < hud.size.y * 0.3, "y=%.0f" % boss.position.y)
+	var fb := host.get("feedback") as Control
+	check("feedback_bag_hidden", fb != null and not (fb.get("bag") as Control).visible)
+	var dn := ctl.call("button", &"time_switch") as Control
+	check("day_night_hidden_outside_zone", dn != null and not dn.visible)
+	var vp := ctl.size
+	for id: StringName in [&"attack", &"skill_e", &"ultimate", &"jump", &"dash", &"weapon_sword", &"weapon_hammer", &"bag", &"settings"]:
+		var b := ctl.call("button", id) as Control
+		var r := b.get_global_rect() if b != null else Rect2()
+		check("button_on_screen_%s" % id, b != null and Rect2(Vector2.ZERO, vp).encloses(r), str(r))
+
+	# ---- joystick: chạm vùng trái, kéo sang phải
+	var start := Vector2(vp.x * 0.18, vp.y * 0.72)
+	touch(0, start, true)
+	await frames(1)
+	drag(0, start + Vector2(90, 0))
+	await frames(2)
+	check("stick_right_strength", Input.get_action_strength("right") > 0.6, "%.2f" % Input.get_action_strength("right"))
+	check("stick_left_zero", Input.get_action_strength("left") < 0.01)
+	var x0 := p.global_position.x
+	await frames(30)
+	check("foxy_runs_right", p.global_position.x - x0 > 1.0, "dx=%.2f" % (p.global_position.x - x0))
+
+	# ---- ngón thứ 2: nhảy trong lúc giữ joystick
+	var jump := ctl.call("button", &"jump") as Control
+	touch(1, center_of(jump), true)
+	await frames(3)
+	check("jump_while_moving", p.velocity.y > 1.0 and Input.get_action_strength("right") > 0.6, "vy=%.2f" % p.velocity.y)
+	touch(1, center_of(jump), false)
+	await frames(2)
+	check("jump_released", not Input.is_action_pressed("jump"))
+	touch(0, start + Vector2(90, 0), false)
+	await frames(2)
+	check("stick_release_zero", Input.get_action_strength("right") < 0.01 and Input.get_vector("left", "right", "up", "down") == Vector2.ZERO)
+	await frames(60)
+
+	# ---- chém: giữ nút = touch_attack_held, Foxy vào Attack
+	var atk := ctl.call("button", &"attack") as Control
+	touch(2, center_of(atk), true)
+	await frames(3)
+	check("attack_held_flag", p.get("touch_attack_held") == true and bool(p.call("is_hold_attack_input")))
+	var fsm: Object = p.get("fsm")
+	var st: Object = fsm.get("current_state") if fsm != null else null
+	check("attack_state", st != null and str(st.get("name")).to_lower().contains("attack"), str(st.get("name")) if st else "")
+	touch(2, center_of(atk), false)
+	await frames(2)
+	check("attack_released", p.get("touch_attack_held") == false and not Input.is_action_pressed("attack"))
+	await frames(60)
+
+	# ---- đổi vũ khí
+	await tap(ctl.call("button", &"weapon_hammer") as Control)
+	check("weapon_hammer", p.get("current_weapon") == &"Hammer", str(p.get("current_weapon")))
+	await frames(2)
+	check("hammer_button_active", (ctl.call("button", &"weapon_hammer") as Object).get("_active") == true)
+	check("attack_icon_follows_weapon", (atk as Object).get("icon") == load("res://assets/ui/icon-hammer.svg"))
+	await tap(ctl.call("button", &"weapon_sword") as Control)
+	check("weapon_sword_back", p.get("current_weapon") == &"Sword")
+
+	# ---- Nộ chưa đầy → nút mờ + vòng tiến độ
+	p.set("ultimate_charge", 40.0)
+	await frames(2)
+	var ult := ctl.call("button", &"ultimate") as Object
+	check("ult_dimmed", ult.get("_dimmed") == true and absf(float(ult.get("_progress")) - 0.4) < 0.01)
+
+	# ---- giữ joystick rồi mở Cài đặt → nhả hết, ẩn nút, bật giả lập chuột
+	touch(0, start, true)
+	await frames(1)
+	drag(0, start + Vector2(0, -90))
+	await frames(2)
+	check("stick_up_before_pause", Input.get_action_strength("up") > 0.6)
+	await tap(ctl.call("button", &"settings") as Control)
+	await frames(3)
+	var opts := lv.get_node_or_null("OptionsLayer/OptionsScreen") as Control
+	check("settings_opens_options", opts != null and opts.visible and paused)
+	if opts == null:
+		_finish()
+		return
+	check("controls_hidden_when_paused", not ctl.visible)
+	check("released_on_pause", Input.get_action_strength("up") < 0.01)
+	check("emulate_mouse_on_when_paused", Input.emulate_mouse_from_touch)
+	touch(0, start, false)
+	((opts.get("panel") as Node).get("done_button") as BaseButton).pressed.emit()
+	await frames(3)
+	check("controls_back_after_close", not paused and ctl.visible and not Input.emulate_mouse_from_touch)
+
+	# ---- túi đồ
+	await tap(ctl.call("button", &"bag") as Control)
+	await frames(3)
+	var inv := lv.get_node_or_null("InventoryLayer/InventoryUI") as Control
+	check("bag_opens_inventory", inv != null and inv.visible)
+	check("controls_hidden_in_inventory", not ctl.visible)
+	var gm := root.get_node_or_null("GameManager")
+	if gm != null:
+		gm.call("toggle_inventory")
+	await frames(10)
+	check("inventory_closed", inv == null or not inv.visible)
+	check("controls_back_after_inventory", ctl.visible)
+
+	# ---- chạm giữa màn (không trúng nút, ngoài vùng joystick) không bị nuốt, không chém
+	var looks: Array[Vector2] = []
+	ctl.connect("look_dragged", func(rel: Vector2) -> void: looks.append(rel))
+	touch(4, Vector2(vp.x * 0.55, vp.y * 0.3), true)
+	await frames(2)
+	check("empty_touch_no_attack", not Input.is_action_pressed("attack") and p.get("touch_attack_held") == false)
+	var ev := InputEventScreenDrag.new()
+	ev.index = 4
+	ev.position = win(Vector2(vp.x * 0.55 + 40, vp.y * 0.3))
+	ev.relative = root.get_final_transform().basis_xform(Vector2(40, 0))
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await frames(2)
+	check("right_half_swipe_looks", looks.size() == 1 and absf(looks[0].x - 40.0) < 1.0, str(looks))
+	touch(4, Vector2(vp.x * 0.55 + 40, vp.y * 0.3), false)
+	# vuốt nửa trái chỗ trống phía trên (ngoài vùng joystick) không xoay camera
+	touch(5, Vector2(vp.x * 0.3, vp.y * 0.1), true)
+	ev.index = 5
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await frames(2)
+	check("left_top_no_look", looks.size() == 1)
+	touch(5, Vector2(vp.x * 0.3, vp.y * 0.1), false)
+	_finish()
+
+
+func _finish() -> void:
+	load("res://ui/touch/touch_host.gd").set("force", -1)
+	Input.emulate_mouse_from_touch = true
+	print("TOUCH CONTROLS: %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])
+	quit(1 if _fails > 0 else 0)

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cberrdm1pf28e"
 path.s3tc="res://.godot/imported/rail_day_night_totem_tex_amber_crystal.png-ec4024e1c18cbdb72bf732c2ba7a4d68.s3tc.ctex"
+path.etc2="res://.godot/imported/rail_day_night_totem_tex_amber_crystal.png-ec4024e1c18cbdb72bf732c2ba7a4d68.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/rail_day_night_totem_tex_amber_crystal.png"
-dest_files=["res://.godot/imported/rail_day_night_totem_tex_amber_crystal.png-ec4024e1c18cbdb72bf732c2ba7a4d68.s3tc.ctex"]
+dest_files=["res://.godot/imported/rail_day_night_totem_tex_amber_crystal.png-ec4024e1c18cbdb72bf732c2ba7a4d68.s3tc.ctex", "res://.godot/imported/rail_day_night_totem_tex_amber_crystal.png-ec4024e1c18cbdb72bf732c2ba7a4d68.etc2.ctex"]
 
 [params]
 

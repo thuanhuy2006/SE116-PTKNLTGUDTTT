@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bku77kkoodsel"
 path.s3tc="res://.godot/imported/arena_wall_broken_corner_bricks_084_albedo.png-ec38427dc1f7b42debd3bbda132a80f5.s3tc.ctex"
+path.etc2="res://.godot/imported/arena_wall_broken_corner_bricks_084_albedo.png-ec38427dc1f7b42debd3bbda132a80f5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/v3_kit/arena_wall_broken_corner_bricks_084_albedo.png"
-dest_files=["res://.godot/imported/arena_wall_broken_corner_bricks_084_albedo.png-ec38427dc1f7b42debd3bbda132a80f5.s3tc.ctex"]
+dest_files=["res://.godot/imported/arena_wall_broken_corner_bricks_084_albedo.png-ec38427dc1f7b42debd3bbda132a80f5.s3tc.ctex", "res://.godot/imported/arena_wall_broken_corner_bricks_084_albedo.png-ec38427dc1f7b42debd3bbda132a80f5.etc2.ctex"]
 
 [params]
 

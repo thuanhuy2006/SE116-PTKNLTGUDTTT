@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmi5a487eo3rd"
 path.s3tc="res://.godot/imported/pyramid_statue_tex_statue_obsidian.png-a3c725a1e80bad7500cadadcfc782b38.s3tc.ctex"
+path.etc2="res://.godot/imported/pyramid_statue_tex_statue_obsidian.png-a3c725a1e80bad7500cadadcfc782b38.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/pyramid_statue/pyramid_statue_tex_statue_obsidian.png"
-dest_files=["res://.godot/imported/pyramid_statue_tex_statue_obsidian.png-a3c725a1e80bad7500cadadcfc782b38.s3tc.ctex"]
+dest_files=["res://.godot/imported/pyramid_statue_tex_statue_obsidian.png-a3c725a1e80bad7500cadadcfc782b38.s3tc.ctex", "res://.godot/imported/pyramid_statue_tex_statue_obsidian.png-a3c725a1e80bad7500cadadcfc782b38.etc2.ctex"]
 
 [params]
 

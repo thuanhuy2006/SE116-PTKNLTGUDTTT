@@ -255,6 +255,9 @@ var anim: AnimationPlayer
 var _anim_lock := 0.0
 var _tint_mat: ShaderMaterial
 var _dark_mat: ShaderMaterial
+var _body_merged := false   # thân đã gộp bằng EnemyBody (nháy trắng đi qua shader, không cần lớp phủ)
+const FxBatch := preload("res://components/perf/fx_batch.gd")
+const EnemyBody := preload("res://entities/enemies/enemy_body.gd")
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
 const DARK_SHADER := preload("res://assets/shaders/enemy_infect_darken.gdshader")
 ## Dấu "!" sáng hẳn bấy nhiêu giây cuối trước khi ra đòn
@@ -477,9 +480,13 @@ func _build_model() -> bool:
 	if not Engine.is_editor_hint():
 		# Lớp phủ màu riêng từng con (material của .glb dùng chung giữa các con cùng loại)
 		_tint_mat = ShaderMaterial.new()
-		_tint_mat.shader = TINT_SHADER
+		_tint_mat.shader = EnemyBody.SHADER
 		_tint_mat.set_shader_parameter("infection", infection)
 		_tint_mat.set_shader_parameter("seed", randf() * 10.0)
+		if EnemyBody.apply(model, _tint_mat):   # gộp cả thân + lớp phủ thành 1 lần vẽ
+			_body_merged = true
+			return true
+		_tint_mat.shader = TINT_SHADER
 		var over: Material = _tint_mat
 		if infection > 0.0:
 			# nhiễm: nhuộm tối ngả tím trước (nhân màu), rồi cộng gân / viền sáng (next_pass) – bớt vẻ dễ thương
@@ -582,11 +589,13 @@ func _add_model_crystals() -> void:
 	var cx := ab.get_center().x
 	var k := clampf(minf(ab.size.y, ab.size.z) * 0.3, 0.12, 0.36)
 	var col := Color(0.42, 0.08, 0.78)
-	add_part(cone(k * 0.32, k, 5), col, Vector3(cx, y, cz), Vector3.ONE, Vector3(-0.7, 0, 0), null, 1.6).add_to_group("infection")
-	add_part(cone(k * 0.26, k * 0.75, 5), col, Vector3(cx - k * 0.3, y - k * 0.12, cz + k * 0.25), Vector3.ONE,
-		Vector3(-0.55, 0, 0.5), null, 1.6).add_to_group("infection")
-	add_part(cone(k * 0.22, k * 0.6, 5), col, Vector3(cx + k * 0.3, y - k * 0.15, cz - k * 0.2), Vector3.ONE,
-		Vector3(-0.85, 0, -0.45), null, 1.6).add_to_group("infection")
+	# 3 tinh thể cùng màu gộp 1 mesh, gốc ở chỗ mọc để lúc thanh tẩy co lại tại chỗ
+	var st := SurfaceTool.new()
+	for c: Array in [[k * 0.32, k, Vector3.ZERO, Vector3(-0.7, 0, 0)],
+			[k * 0.26, k * 0.75, Vector3(-k * 0.3, -k * 0.12, k * 0.25), Vector3(-0.55, 0, 0.5)],
+			[k * 0.22, k * 0.6, Vector3(k * 0.3, -k * 0.15, -k * 0.2), Vector3(-0.85, 0, -0.45)]]:
+		st.append_from(cone(c[0], c[1], 5), 0, Transform3D(Basis.from_euler(c[3]), c[2]))
+	add_part(st.commit(), col, Vector3(cx, y, cz), Vector3.ONE, Vector3.ZERO, null, 1.6).add_to_group("infection")
 
 
 ## Biến đổi của `n` so với `root` (không cần ở trong cây – dựng lúc _ready trước khi tính global)
@@ -627,11 +636,12 @@ func _add_eye_glare() -> void:
 		var mi := m as MeshInstance3D
 		if mi.mesh == null or mi.skeleton.is_empty():
 			continue
-		for i in mi.mesh.get_surface_count():
-			var mat := mi.mesh.surface_get_material(i) as BaseMaterial3D
+		var src := EnemyBody.source_mesh(mi)
+		for i in src.get_surface_count():
+			var mat := src.surface_get_material(i) as BaseMaterial3D
 			if mat == null or not EYE_GLARE_MATS.has(mat.resource_name):
 				continue
-			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			var verts: PackedVector3Array = src.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 			var to_sk := _rel_transform(mi, sk)
 			for side in [-1.0, 1.0]:
 				var lo := Vector3.INF
@@ -1154,7 +1164,9 @@ func _endless_active() -> bool:
 
 
 static var _sep_frame := -1
-static var _sep_list: Array = []
+static var _sep_list: Array[ForestEnemy] = []
+static var _sep_r := PackedFloat32Array()   # bán kính thân của từng con trong `_sep_list`
+static var _sep_r_max := 0.0
 
 
 ## Tách khỏi quái khác đang đứng chồng lên nhau (quái không va chạm nhau – tránh kẹt đội hình nhưng không để dính
@@ -1162,22 +1174,37 @@ static var _sep_list: Array = []
 func _apply_separation() -> void:
 	var fr := Engine.get_physics_frames()
 	if fr != _sep_frame:
+		# lập 1 lần mỗi bước, chỉ quái đang hoạt động và thức (map có ~40 con, đa số ngủ ở xa)
 		_sep_frame = fr
-		_sep_list = get_tree().get_nodes_in_group("enemy")
+		_sep_list.clear()
+		_sep_r.clear()
+		_sep_r_max = 0.0
+		for o: Node in get_tree().get_nodes_in_group("enemy"):
+			var f := o as ForestEnemy
+			if f == null or not f.active or f._asleep or f.state == State.DEAD:
+				continue
+			var fr_r := f.scaled_radius()
+			_sep_list.append(f)
+			_sep_r.append(fr_r)
+			_sep_r_max = maxf(_sep_r_max, fr_r)
 	var push := Vector3.ZERO
 	var v := Vector3(velocity.x, 0, velocity.z)
-	for o in _sep_list:
-		if o == self or not is_instance_valid(o) or not (o is ForestEnemy):
+	var pos := global_position
+	var my_r := scaled_radius() + 0.3
+	var far2 := (my_r + _sep_r_max) * (my_r + _sep_r_max)
+	for i in _sep_list.size():
+		var e: ForestEnemy = _sep_list[i] if is_instance_valid(_sep_list[i]) else null
+		if e == null or e == self:
 			continue
-		var e := o as ForestEnemy
-		if not e.active or e.state == State.DEAD:
-			continue
-		var dv := global_position - e.global_position
+		var dv := pos - e.global_position
 		if absf(dv.y) > 1.5:
 			continue
 		dv.y = 0.0
-		var r := scaled_radius() + e.scaled_radius() + 0.3
-		var l := dv.length()
+		var l2 := dv.length_squared()
+		if l2 >= far2 or not e.active or e.state == State.DEAD:
+			continue
+		var r := my_r + _sep_r[i]
+		var l := sqrt(l2)
 		if l >= r:
 			continue
 		if l < 0.01:
@@ -1694,12 +1721,13 @@ func _armored() -> bool:
 	return ("armor" in self) and float(get("armor")) > 0.0
 
 
-## Mỗi cú (cùng loại) chỉ tính một lần trong 0,25 s (15 khung vật lý) – Foxy gọi displacement 2 lần / cú, lốc gọi mỗi khung hình
+## Mỗi cú (cùng loại) chỉ tính một lần trong 0,25 s (15 khung vật lý ở 60 Hz – quy theo tần số vật lý đang dùng)
+## – Foxy gọi displacement 2 lần / cú, lốc gọi mỗi khung hình
 func _react_first(kind: StringName) -> bool:
 	var now := Engine.get_physics_frames()
 	var last := int(_react_guard.get(kind, -100000))
 	_react_guard[kind] = now
-	return now - last > 15
+	return now - last > roundi(Engine.physics_ticks_per_second * 0.25)
 
 
 func _knock_push(h: Vector3, decay: float) -> void:
@@ -2140,6 +2168,14 @@ func _flash_update(delta: float) -> void:
 			set_tint(Color.WHITE, 0.0)
 
 
+## Nháy trắng lúc trúng đòn (CombatFeelVfx): true = thân tự nháy qua shader, không cần phủ thêm lớp trắng
+func set_hit_flash(amount: float) -> bool:
+	if not _body_merged:
+		return false
+	_tint_mat.set_shader_parameter("flash", amount)
+	return true
+
+
 func set_tint(color: Color, amount: float) -> void:
 	if _tint_mat:
 		_tint_mat.set_shader_parameter("tint", Color(color.r, color.g, color.b, clampf(amount * 0.75, 0.0, 1.0)))
@@ -2177,26 +2213,8 @@ func shake_camera(strength: float) -> void:
 
 ## Vài mảnh nhỏ bắn ra (không dùng GPUParticles cho nhẹ và chạy được headless)
 func _burst(color: Color, count: int) -> void:
-	if not is_inside_tree():
-		return
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = color
-	var mesh := box(Vector3.ONE * 0.12)
-	var parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
-	var origin := global_position + Vector3.UP * (scaled_height() * 0.6 + hurt_offset_y())
-	for i in count:
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(mi)
-		mi.global_position = origin
-		var dir := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(0.3, 1.2), _rng.randf_range(-1, 1)).normalized()
-		var t := mi.create_tween().set_parallel()
-		t.tween_property(mi, "global_position", origin + dir * _rng.randf_range(0.6, 1.2), 0.3).set_ease(Tween.EASE_OUT)
-		t.tween_property(mi, "scale", Vector3.ZERO, 0.3).set_delay(0.05)
-		t.chain().tween_callback(mi.queue_free)
+	if is_inside_tree():   # mảnh vụn gộp chung mọi quái (1 lần vẽ)
+		FxBatch.of(self).burst(global_position + Vector3.UP * (scaled_height() * 0.6 + hurt_offset_y()), color, count)
 
 
 ## Hoạt ảnh thủ tục: nhún khi đi (lớp con ghi đè để thêm)

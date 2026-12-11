@@ -47,6 +47,11 @@ var _bounds_t := 0.0
 ## Rơi vực / nước: màn tối dần (giây) → đưa về checkpoint → sáng dần
 @export var fall_fade_out := 0.45
 @export var fall_fade_in := 0.55
+## Vào màn (chơi thật): màn tải (LoadingScreen – "ĐANG TẢI... %") trong lúc vẽ trước shader của màn (ShaderWarmup –
+## WebGL không lưu shader đã biên dịch nên bản web lần nào cũng phải biên dịch; không vẽ trước thì khung đầu đứng
+## 5–23 s và khựng khi quái / hiệu ứng hiện ra lần đầu). Game tạm dừng tới khi xong. Autotest (--script) bỏ qua, trừ
+## khi SceneTree có meta "warmup_test".
+@export var warmup_shaders := true
 
 func _ready() -> void:
 	respawn_position = spawn_point.global_position if spawn_point else Vector3.ZERO
@@ -67,6 +72,10 @@ func _ready() -> void:
 		var dc: Node = preload("res://components/distance_culler.gd").new()
 		dc.name = "DistanceCuller"
 		add_child(dc)
+	# Điện thoại: gộp hình cây thành MultiMesh theo khung hình (components/perf/tree_batcher.gd) – trước khi vẽ trước
+	# shader để bản instancing của vật liệu cây cũng được vẽ trước
+	if not Engine.is_editor_hint():
+		load("res://components/perf/tree_batcher.gd").call("batch_level", self)
 	# Mức đồ họa người chơi chọn (bóng mặt trời / glow) – autoload SettingsManager
 	var settings := get_tree().root.get_node_or_null("SettingsManager")
 	if settings and not Engine.is_editor_hint():
@@ -75,6 +84,33 @@ func _ready() -> void:
 	if notes:
 		notes.visible = show_notes_in_game
 	_apply_resume.call_deferred()
+	if warmup_shaders and not Engine.is_editor_hint():
+		_warmup.call_deferred()
+
+
+## Vẽ trước shader khi màn vừa thành current_scene (vào từ menu, chết chơi lại, Cổng Rễ nạp màn mới). Màn giữ trong
+## bộ nhớ rồi gắn lại (RegionTravel) không chạy lại _ready nên không vẽ lại.
+func _warmup() -> void:
+	if not is_inside_tree() or get_tree().current_scene != self:
+		return
+	var tree := get_tree()
+	if tree.get_script() != null and not tree.has_meta("warmup_test"):
+		return
+	# vào từ menu / qua cổng thì màn tải đang mở sẵn – giữ tiếp; chết chơi lại / F6 thì hiện ngay (chưa thấy màn chơi)
+	var ls := LoadingScreen.open(self, 0.0)
+	var base := ls.progress()
+	var was_paused := tree.paused
+	tree.paused = true
+	var group := scene_file_path
+	var gm := tree.root.get_node_or_null("GameManager")
+	if gm and gm.has_method("_index_of_scene"):
+		var i: int = gm.call("_index_of_scene", scene_file_path)
+		if i >= 0:
+			group = "map%d" % i
+	await ShaderWarmup.warm(self, func(t: float) -> void:
+		ls.report(base + (1.0 - base) * t), group)
+	tree.paused = was_paused
+	ls.release()
 
 
 static func _save_manager() -> Node:
