@@ -271,7 +271,9 @@ func _run() -> void:
 	sun.light_energy = 0.50
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.55
-	sun.directional_shadow_max_distance = 100.0
+	# 2 tầng bóng, 60 m – camera trận boss cách Foxy ~28 m (4 tầng / 100 m tốn gấp đôi draw call)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 60.0
 	env_grp.add_child(sun)
 
 	var fill := DirectionalLight3D.new()

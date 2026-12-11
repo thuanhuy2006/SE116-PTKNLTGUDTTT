@@ -447,7 +447,6 @@ func take_hit(amount: float, hit_dir: Vector3, part: Node = null) -> void:
 	if act == Act.ROAR or (act == Act.FINAL and _final_r >= 0.0):
 		_spark_at(focus_point(), Color(1.0, 0.9, 0.5), 6)
 		return
-	Sfx.play_3d(&"hit_enemy", focus_point(), 2.0, 0.08)
 	_flash = 0.1
 	if _tint:
 		_tint.set_shader_parameter("tint", Color(1, 1, 1, 0.55))
@@ -895,6 +894,7 @@ func _claw_update(delta: float) -> void:
 		_struck = true
 		_clear_telegraph()
 		_shake(0.12)
+		Sfx.play_3d(&"hammer_swing", focus_point(), 1.5, 0.06, 0.72)
 		if _player and _in_sector(_player.global_position, claw_range * model_scale, claw_half_angle):
 			_hurt_player(claw_damage, _fwd())
 	if ct >= Lc:
@@ -923,7 +923,7 @@ func _slam_update(delta: float) -> void:
 		var c := _slam_center()
 		_shake(0.3)
 		_dust_ring(c, slam_radius * model_scale)
-		Sfx.play_3d(&"hammer_slam", c, 3.0, 0.05, 0.7)
+		Sfx.play_3d(&"hammer_slam", c, 1.0, 0.05, 0.7)
 		if _player and _flat(_player.global_position - c).length() <= slam_radius * model_scale:
 			_hurt_player(slam_damage, _player.global_position - c)
 		if _sub >= slam_hit_ratios.size():
@@ -968,8 +968,10 @@ func _fire_update(delta: float) -> void:
 	# thời gian clip (lấy hơi chạy chậm, phun chạy tốc độ thường)
 	var was_before := _fire_ct < on_t
 	_fire_ct += delta * (on_t / (on_t + fire_extra_warn) if was_before else 1.0)
-	if was_before and _fire_ct >= on_t and _anim:
-		_anim.speed_scale = 1.0
+	if was_before and _fire_ct >= on_t:
+		if _anim:
+			_anim.speed_scale = 1.0
+		Sfx.play_3d(&"fan_tornado", _mouth_pos(), 2.0, 0.04, 0.65)
 	if _player:
 		_face(_player.global_position, delta * (fire_track_speed / maxf(turn_speed, 0.01)) if _fire_ct > on_t else delta)
 	var on := _fire_ct >= on_t and _fire_ct <= L * fire_off_ratio
@@ -1077,6 +1079,7 @@ func _update_strikes(delta: float) -> void:
 				(s["ring"] as Node).queue_free()
 			_bolt(p2 + Vector3(_rng.randf_range(-3, 3), 28.0, _rng.randf_range(-3, 3)), p2, 0.35, Color(1.0, 0.95, 0.7), 0.18)
 			_spark_at(p2, Color(1.0, 0.9, 0.4), 8)
+			Sfx.play_3d(&"thunder_strike", p2, 0.5, 0.1, 0.95)
 			if _player and _flat(_player.global_position - p2).length() <= strike_radius:
 				_hurt_player(roar_strike_damage, _player.global_position - p2)
 
@@ -1162,6 +1165,7 @@ func _air_fire_update(delta: float) -> void:
 		_sub = 1
 		_t = 0.0
 		_play("air_fire_breath_loop", 0.0)
+		Sfx.play_3d(&"fan_tornado", _mouth_pos(), 2.0, 0.04, 0.68)
 		if _patch:
 			_patch.visible = true
 	if _sub == 1:
@@ -1285,6 +1289,7 @@ func _land_update(delta: float) -> void:
 			if _t >= _clip_len("ground_takeoff"):
 				_settle_ground()
 				_shake(0.25)
+				Sfx.play_3d(&"hammer_slam", global_position, 1.0, 0.05, 0.72)
 				_start_wind()
 
 
@@ -1292,6 +1297,7 @@ func _fall_update(_delta: float) -> void:
 	if _t >= _clip_len("air_hurt_fall"):
 		_settle_ground()
 		_shake(0.35)
+		Sfx.play_3d(&"hammer_knockup_slam", global_position, 1.5, 0.05, 0.70)
 		_dust_ring(global_position, 9.0 * model_scale)
 		_set_act(Act.DOWN_WAIT)
 		_downed_fire_t = 2.5

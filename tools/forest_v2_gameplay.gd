@@ -36,8 +36,22 @@ func build() -> void:
 	_zone5()
 	_smith_and_boss()
 	_hidden_areas()
+	_infection_tint()
 	if warnings > 0:
 		push_warning("ForestV2Gameplay: %d vị trí không nằm trên ô đi được (xem cảnh báo ở trên)" % warnings)
+
+
+## Vật tương tác được của map Rừng nhuộm tím "bị nhiễm" (12/2026) – cổng sóc cắn (Gate_NgaBa, Gate_Cave) giữ nguyên
+func _infection_tint() -> void:
+	var tint := InfectionTint.new()
+	tint.name = "InfectionTint"
+	b._add(gp, tint)
+	var paths: Array[NodePath] = []
+	for p in ["Z1_BiaRung/VineWall_Z1", "Z1_BiaRung/Log4", "Z3_ThungLung/RootNetwork_NgaBaNorth", "Z3_ThungLung/RootKnot1",
+			"Z3_ThungLung/RootKnot2", "Z3_ThungLung/RootKnot3", "NgaBa/Gate_North", "HiddenAreas/LeafPile_H1_Quat"]:
+		if gp.get_node_or_null(p) != null:
+			paths.append(NodePath("../" + p))
+	tint.targets = paths
 
 
 # =====================================================================
@@ -600,6 +614,8 @@ func _zone4() -> void:
 	var wp: Array[NodePath] = [clear.get_path_to(w1), clear.get_path_to(w2)]
 	clear.set("enemies", wp)
 	clear.set("zone", clear.get_path_to(zone))
+	# vùng sau mê cung (hõm + bãi sói): sói còn sống thì không cho gọi trời sáng (tránh kẹt khi hết năng lượng đổi giờ)
+	clear.set("guard_rect", Vector4(12, -14, 68, 29))
 	var thorn := ThornHedge.make("ThornGate_WolfBridge", b._p(66, -6.8), 9.0, atan2(10.0, -8.0), 2.8, 1.6)
 	b._add(g, thorn)
 	thorn.set("open_source", thorn.get_path_to(clear))

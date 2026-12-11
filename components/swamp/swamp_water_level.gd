@@ -245,6 +245,8 @@ func _check_submerged() -> void:
 	var k := get_node_or_null(kill)
 	if k and k.has_signal("player_fell"):
 		Sfx.play_3d(&"water_splash", p.global_position, 0.0, 0.06)
+		# hiệu ứng rơi xuống NƯỚC (nước bắn tung + Foxy chìm – FallDeathFx), không phải rơi vực
+		p.set_meta(&"fall_kind", "water")
 		k.emit_signal("player_fell", p)
 
 

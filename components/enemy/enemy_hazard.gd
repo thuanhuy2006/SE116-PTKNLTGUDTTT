@@ -74,7 +74,6 @@ func touch_enemy(e: Node3D) -> bool:
 	if e.has_method("float_text"):
 		e.call("float_text", "DÍNH BẪY!", Color(1.0, 0.45, 0.3), e.global_position + Vector3.UP * 1.8)
 	_shake_fx()
-	Sfx.play_3d(&"hit_enemy", global_position, 2.0, 0.08, 0.8)
 	return true
 
 

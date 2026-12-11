@@ -98,3 +98,8 @@ func _find_player() -> Node3D:
 		return null
 	var ps := get_tree().get_nodes_in_group("player")
 	return ps[0] as Node3D if ps.size() > 0 else null
+
+
+## Huy hiệu InteractHighlight: icon vũ khí cần dùng (12/2026)
+func interact_weapon() -> StringName:
+	return &"Sword"

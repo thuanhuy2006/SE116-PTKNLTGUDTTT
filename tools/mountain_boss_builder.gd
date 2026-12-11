@@ -514,6 +514,8 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.shadow_enabled = true
+	# 2 tầng bóng (4 tầng tốn gấp đôi draw call)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 70.0
 	sun.light_energy = 0.75
 	sun.light_color = Color(1.0, 0.72, 0.55)

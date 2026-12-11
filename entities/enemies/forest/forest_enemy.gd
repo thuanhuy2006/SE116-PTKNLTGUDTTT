@@ -1516,7 +1516,6 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if blocked:
 		_bar_pulse(Color(0.6, 0.7, 0.85))
 	var heavy := mult >= 0.99 and absorbed <= 0.0
-	Sfx.play_3d(&"hit_enemy" if heavy else &"hit_armor", global_position, 0.0, 0.08)
 	flash(Color.WHITE if heavy else Color(0.6, 0.8, 1.0), 0.12)
 	_freeze = 0.07 if heavy else 0.04
 	shake_camera(0.12 if heavy else 0.06)
@@ -2430,7 +2429,6 @@ func _shield_hit_fx() -> void:
 		create_tween().tween_method(func(v: float) -> void:
 			if _support_shield_mat:
 				_support_shield_mat.set_shader_parameter("hit", v), 1.0, 0.0, 0.3)
-	Sfx.play_3d(&"hit_armor", global_position, -1.0, 0.06, 1.35)
 
 
 func _shield_shimmer() -> void:

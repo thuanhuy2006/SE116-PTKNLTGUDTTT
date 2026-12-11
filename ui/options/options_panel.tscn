@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/common/btn_hover_center.png" id="10_btn_hover"]
 [ext_resource type="Texture2D" path="res://assets/ui/common/btn_pressed_center.png" id="11_btn_pressed"]
 [ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_disabled.png" id="12_btn_disabled"]
+[ext_resource type="PackedScene" path="res://ui/components/choice_row.tscn" id="13_choice"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
 content_margin_left = 48.0
@@ -72,6 +73,11 @@ value = 100.0
 [node name="Fullscreen" parent="Content" instance=ExtResource("3_toggle")]
 layout_mode = 2
 title = "Toàn màn hình"
+
+[node name="Graphics" parent="Content" instance=ExtResource("13_choice")]
+layout_mode = 2
+title = "Chất lượng đồ họa"
+index = 1
 
 [node name="BottomDivider" type="TextureRect" parent="Content"]
 custom_minimum_size = Vector2(320, 12)

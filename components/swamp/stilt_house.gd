@@ -29,7 +29,7 @@ extends StaticBody3D
 	set(v):
 		model = v
 		_rebuild()
-## Sàn lát ván gỗ mục (gói ván – tools/swamp_plank_kit.gd) thay sàn hộp + nan cũ (gờ gỗ hố lũ ③, cầu tàu)
+## Sàn lát ván gỗ mục (gói ván – components/swamp/swamp_plank_kit.gd) thay sàn hộp + nan cũ (gờ gỗ hố lũ ③, cầu tàu)
 @export var plank_deck := false:
 	set(v):
 		plank_deck = v

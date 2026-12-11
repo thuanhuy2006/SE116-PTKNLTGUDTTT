@@ -216,9 +216,9 @@ grow_vertical = 2
 
 [node name="Grid" type="GridContainer" parent="Center"]
 layout_mode = 2
-theme_override_constants/h_separation = 34
+theme_override_constants/h_separation = 26
 theme_override_constants/v_separation = 24
-columns = 3
+columns = 4
 
 [node name="Preview1" parent="Center/Grid" instance=ExtResource("3_tile")]
 layout_mode = 2

@@ -155,7 +155,6 @@ func _attack_update(delta: float) -> Vector3:
 			_facing = _target_facing
 			_burst(Color(0.6, 0.5, 0.4), 8)
 			shake_camera(0.08)
-			Sfx.play_3d(&"hit_armor", global_position, 0.0, 0.08, 0.8)
 			_rolled_hit = false
 			break
 		_state_time = roll_time

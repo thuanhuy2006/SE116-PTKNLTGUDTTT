@@ -143,6 +143,8 @@ func _set_vine(color: String) -> void:
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if is_cut:
 		return
+	if not WeaponGate.check(self, &"Sword", _from):
+		return
 	if not bloomed:
 		_shake(0.06)
 		if _msg_cd <= 0.0:
@@ -193,3 +195,8 @@ func _shake(a: float) -> void:
 	t.tween_property(_vine_root, "rotation:z", a, 0.05)
 	t.tween_property(_vine_root, "rotation:z", -a, 0.08)
 	t.tween_property(_vine_root, "rotation:z", 0.0, 0.08)
+
+
+## "Vũ khí là chìa khóa" (12/2026): chỉ Kiếm tác dụng – huy hiệu InteractHighlight hiện icon Kiếm, vũ khí khác nảy lại
+func interact_weapon() -> StringName:
+	return &"Sword"

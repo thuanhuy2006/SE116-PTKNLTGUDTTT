@@ -57,6 +57,7 @@ func _physics_process(delta: float) -> void:
 	if on != is_on:
 		is_on = on
 		_update_visual()
+		Sfx.play_3d(&"ui_click", global_position, 0.5, 0.04, 0.85 if is_on else 0.70)
 		toggled.emit(is_on)
 
 

@@ -44,7 +44,7 @@ func _ready() -> void:
 	add_child(_vis)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(absf(position.x * 31.0 + position.z * 17.0))
-	# ván gỗ mục (gói ván – tools/swamp_plank_kit.gd); mỗi ván một bản vật liệu (mờ khi chắn camera)
+	# ván gỗ mục (gói ván – components/swamp/swamp_plank_kit.gd); mỗi ván một bản vật liệu (mờ khi chắn camera)
 	var kit := SwampPlankKit.material()
 	var rot: StandardMaterial3D = (kit.duplicate() as StandardMaterial3D) if kit else StandardMaterial3D.new()
 	if bridge:

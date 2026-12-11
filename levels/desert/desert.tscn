@@ -16952,7 +16952,7 @@ open_message = "Lửa đã thắp – lối xuống Tiền đền đã mở!"
 [node name="Checkpoints" type="Node3D" parent="Gameplay" unique_id=981690249]
 
 [node name="Checkpoint_VillageGate" parent="Gameplay/Checkpoints" unique_id=982808508 instance=ExtResource("124_il8ic")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 3, 39.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -92, 3, 46.2)
 
 [node name="Checkpoint_Crossroads" parent="Gameplay/Checkpoints" unique_id=1352538906 instance=ExtResource("124_il8ic")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.2, 5, 20)

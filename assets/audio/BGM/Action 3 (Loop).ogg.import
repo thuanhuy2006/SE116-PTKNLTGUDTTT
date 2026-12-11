@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cedaptxp4k2vk"
+path="res://.godot/imported/Action 3 (Loop).ogg-a9e23a34a63d78f76231e2b247a3f8fb.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/audio/BGM/Action 3 (Loop).ogg"
+dest_files=["res://.godot/imported/Action 3 (Loop).ogg-a9e23a34a63d78f76231e2b247a3f8fb.oggvorbisstr"]
+
+[params]
+
+loop=true
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
