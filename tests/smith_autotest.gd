@@ -100,7 +100,7 @@ func _run() -> void:
 	hive.call("disturb")
 	await frames(90)
 	check("bee_counter_near", counter.visible and counter.text.contains("ong"), counter.text)
-	p.global_position = smith.global_position + Vector3(0, 1, 12)
+	p.global_position = smith.global_position + Vector3(0, 1, -12)   # v3: Ngã ba sát bãi ong – đi lên phía bắc cho đủ xa tổ ong
 	await frames(30)
 	check("bee_counter_hidden_far", not counter.visible, counter.text)
 	# ---- chưa gặp sóc: bác không có chuyện gì (không "!")
