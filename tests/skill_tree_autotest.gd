@@ -1,0 +1,263 @@
+extends SceneTree
+## Kiểm tra Cây kỹ năng vũ khí (WeaponSkills + Foxy3D + tab Kỹ năng trong túi đồ).
+## godot --headless --fixed-fps 60 --path . --script res://tests/skill_tree_autotest.gd
+## Test tự lưu / trả lại mục "skills", nguyên liệu, cờ Bí kíp / vũ khí trong save.
+
+var fails := 0
+var lvl: Node
+var p: Foxy3D
+var _saved := {}
+
+
+func check(ok: bool, what: String) -> void:
+	print("  %s  %s" % ["PASS" if ok else "FAIL", what])
+	if not ok:
+		fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func sm() -> Node:
+	return root.get_node_or_null("SaveManager")
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_backup()
+	t_prices()
+	t_enforce_switch()
+	await t_foxy_locked()
+	t_unlock_rules()
+	await t_foxy_unlocked()
+	await t_ui()
+	_restore()
+	print("DONE fails=%d" % fails)
+	quit(1 if fails > 0 else 0)
+
+
+func _backup() -> void:
+	_saved["skills"] = sm().call("get_value", "skills", "unlocked", null)
+	for k in ["skill_book", "weapon_fan", "weapon_gun", "weapon_hammer"]:
+		_saved[k] = sm().call("get_value", "progress", k, null)
+	_saved["mats"] = GameMaterials.snapshot()
+
+
+func _restore() -> void:
+	sm().call("set_value", "skills", "unlocked", _saved["skills"])
+	for k in ["skill_book", "weapon_fan", "weapon_gun", "weapon_hammer"]:
+		sm().call("set_value", "progress", k, _saved[k])
+	GameMaterials.restore(_saved["mats"])
+	WeaponSkills.load_saved()
+	remove_meta("skill_tree_test")
+
+
+func give(kind: String, n: int) -> void:
+	GameMaterials.set_count(kind, n)
+
+
+# ---------------------------------------------------------------------------
+
+func t_prices() -> void:
+	print("[1] Giá cây theo quy tắc 85% map của vũ khí + 15% map sau")
+	var want := {
+		&"Sword": {"amber": 185},
+		&"Fan": {"sand_gem": 220},
+		&"Gun": {"swamp_scale": 190},
+		&"Hammer": {"fire_stone": 852},
+	}
+	for w in want:
+		var got := WeaponSkills.total_cost(w)
+		check(got == want[w], "%s: %s" % [w, got])
+	for w in WeaponSkills.WEAPONS:
+		var basic := WeaponSkills.node(w, "basic")
+		check(basic["cost"].is_empty() and basic["req"].is_empty(), "%s: ô Cơ bản mở sẵn" % w)
+		check(WeaponSkills.node(w, "ult")["req"] == ["e"], "%s: R chỉ cần mở E" % w)
+		check(WeaponSkills.nodes(w).size() == 5, "%s: chỉ có Cơ bản + E, Hold, Chém lướt, R" % w)
+		check(WeaponSkills.node(w, "e")["req"] == ["basic"] and WeaponSkills.node(w, "hold")["req"] == ["basic"], "%s: E và Hold sau Cơ bản" % w)
+		check(WeaponSkills.node(w, "dash")["req"] == ["hold"], "%s: Chém lướt sau Hold" % w)
+		var pe: Vector2 = WeaponSkills.node(w, "e")["pos"]
+		var ph: Vector2 = WeaponSkills.node(w, "hold")["pos"]
+		check(pe.x == ph.x, "%s: E và Hold cùng cột" % w)
+
+
+func t_enforce_switch() -> void:
+	print("[2] Khóa chỉ áp dụng khi chơi thật")
+	check(not WeaponSkills.enforced(), "autotest (--script) không khóa")
+	check(WeaponSkills.is_unlocked(&"Sword", "ult"), "autotest: R dùng được")
+	set_meta("skill_tree_test", true)
+	check(WeaponSkills.enforced(), "meta skill_tree_test → khóa")
+	WeaponSkills.reset_all()
+	sm().call("set_value", "progress", "skill_book", null)
+	check(not WeaponSkills.tree_available(), "chưa có Bí kíp → cây bị phong ấn")
+	give("amber", 999)
+	check(not WeaponSkills.unlock(&"Sword", "e"), "chưa có Bí kíp thì không mở được")
+	sm().call("set_value", "progress", "skill_book", true)
+	check(WeaponSkills.tree_available(), "có Bí kíp → mở cây")
+	give("amber", 0)
+
+
+func _spawn_foxy() -> void:
+	if is_instance_valid(lvl):
+		lvl.queue_free()
+		await frames(2)
+	lvl = load("res://tests/foxy_3d_test.tscn").instantiate()
+	for n in ["WaveSpawner", "TrainingDummy"]:
+		var c := lvl.get_node_or_null(n)
+		if c:
+			lvl.remove_child(c)
+			c.free()
+	root.add_child(lvl)
+	p = lvl.get_node("Foxy3D")
+	await frames(5)
+
+
+func t_foxy_locked() -> void:
+	print("[3] Foxy3D khi cây còn khóa")
+	WeaponSkills.reset_all()
+	await _spawn_foxy()
+	check(p.sword_damage == 13 and p.fan_damage == 5 and p.hammer_damage == 45, "không còn giảm sát thương khi cây khóa")
+	check(is_equal_approx(p.gun_fire_interval, 0.13) and p.gun_max_ammo == 20, "Súng giữ tốc bắn / băng đạn gốc")
+	p.passive_stacks = p.max_passive
+	p.ultimate_charge = p.ultimate_charge_max
+	check(not p.can_afford_e_passive(), "E bị khóa (đủ nội tại vẫn không dùng được)")
+	check(not p.can_afford_hold_passive(), "Hold bị khóa")
+	check(not p.can_cast_ultimate(), "R bị khóa (đủ Nộ vẫn không dùng được)")
+	check(not p.skill_ok("dash", Foxy3D.WEAPON_SWORD, false), "chém lướt bị khóa")
+	p.current_weapon = Foxy3D.WEAPON_GUN
+	check(not p.toggle_gun_enhancement() and not p.is_gun_enhanced, "Súng: E (đạn đại bác) bị khóa")
+	p.current_weapon = Foxy3D.WEAPON_SWORD
+
+
+func t_unlock_rules() -> void:
+	print("[4] Quy tắc mở khóa")
+	WeaponSkills.reset_all()
+	give("amber", 0)
+	give("sand_gem", 0)
+	check(not bool(WeaponSkills.check(&"Sword", "e")[0]), "thiếu nguyên liệu → không mở được")
+	give("amber", 200)
+	check(not WeaponSkills.unlock(&"Sword", "ult"), "R chưa mở E → không mở được")
+	check(not WeaponSkills.unlock(&"Sword", "dash"), "Chém lướt chưa mở Hold → không mở được")
+	check(WeaponSkills.unlock(&"Sword", "e") and GameMaterials.count("amber") == 168, "mở E trừ 32 Hổ phách (còn %d)" % GameMaterials.count("amber"))
+	check(WeaponSkills.unlock(&"Sword", "ult"), "mở E xong là mở được R ngay")
+	check(not WeaponSkills.unlock(&"Sword", "e"), "đã mở thì không mở lại")
+	check(WeaponSkills.unlock(&"Sword", "hold"), "mở Hold")
+	check(GameMaterials.count("amber") == 200 - 32 - 85 - 40, "E + R + Hold trừ đúng Hổ phách (còn %d)" % GameMaterials.count("amber"))
+	give("amber", 20)
+	give("sand_gem", 999)
+	check(not WeaponSkills.unlock(&"Sword", "dash"), "Chém lướt cần 28 Hổ phách – có Ngọc sa thạch cũng không mở được")
+	give("amber", 28)
+	check(WeaponSkills.unlock(&"Sword", "dash") and GameMaterials.count("amber") == 0, "đủ Hổ phách → mở Chém lướt")
+	check(WeaponSkills.count_owned(&"Sword") == 5, "Kiếm mở đủ 5 ô")
+	sm().call("set_value", "progress", "weapon_fan", null)
+	give("sand_gem", 999)
+	check(not WeaponSkills.unlock(&"Fan", "e"), "chưa có Quạt → không mở được cây Quạt")
+	# lưu qua save
+	WeaponSkills.load_saved()
+	check(WeaponSkills.owned(&"Sword", "dash"), "nạp lại từ save vẫn còn")
+
+
+func t_foxy_unlocked() -> void:
+	print("[5] Foxy3D sau khi mở")
+	await _spawn_foxy()
+	check(p.skill_ok("dash", Foxy3D.WEAPON_SWORD, false), "chém lướt dùng được")
+	p.passive_stacks = p.max_passive
+	p.ultimate_charge = p.ultimate_charge_max
+	check(p.can_afford_e_passive() and p.can_afford_hold_passive() and p.can_cast_ultimate(), "E / Hold / R dùng được")
+	# mở 1 ô lúc đang chơi → dùng được ngay
+	sm().call("set_value", "progress", "weapon_gun", true)
+	give("swamp_scale", 999)
+	p.current_weapon = Foxy3D.WEAPON_GUN
+	check(not p.toggle_gun_enhancement(), "Súng: E chưa mở")
+	WeaponSkills.unlock(&"Gun", "e")
+	check(p.toggle_gun_enhancement() and p.is_gun_enhanced, "mở E Súng → bật đạn đại bác ngay")
+	p.toggle_gun_enhancement()
+	# Quạt: ô "dash" = Lướt gió (cú lướt bung vòng gió) – chưa mở thì lướt thường
+	sm().call("set_value", "progress", "weapon_fan", true)
+	give("sand_gem", 999)
+	p.current_weapon = Foxy3D.WEAPON_FAN
+	var dst = p.fsm.states.dash
+	dst.fan_dash_burst_count = 0
+	p.fsm.change_state(dst)
+	await frames(30)
+	check(dst.fan_dash_burst_count == 0, "Quạt: chưa mở Lướt gió → lướt không bung gió")
+	WeaponSkills.unlock(&"Fan", "hold")
+	WeaponSkills.unlock(&"Fan", "dash")
+	p.fsm.change_state(p.fsm.states.idle)
+	await frames(5)
+	p.fsm.change_state(dst)
+	await frames(30)
+	check(dst.fan_dash_burst_count > 0, "Quạt: mở Lướt gió → lướt bung vòng gió (%d)" % dst.fan_dash_burst_count)
+	p.fsm.change_state(p.fsm.states.idle)
+	await frames(5)
+	p.current_weapon = Foxy3D.WEAPON_SWORD
+	# Vô tận / autotest: không khóa
+	remove_meta("skill_tree_test")
+	WeaponSkills.reset_all()
+	await _spawn_foxy()
+	check(p.skill_ok("dash", Foxy3D.WEAPON_HAMMER, false), "không khóa → mọi kỹ năng dùng được")
+	set_meta("skill_tree_test", true)
+
+
+func t_ui() -> void:
+	print("[6] Tab Kỹ năng trong túi đồ")
+	WeaponSkills.reset_all()
+	sm().call("set_value", "progress", "weapon_fan", null)
+	sm().call("set_value", "progress", "weapon_gun", true)
+	give("amber", 40)
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var inv: Control = load("res://ui/inventory/inventory_ui.tscn").instantiate()
+	inv.visible = false
+	layer.add_child(inv)
+	await frames(2)
+	inv.call("open_skills")
+	await frames(2)
+	var page: Control = inv.get("_skill_page")
+	check(inv.visible and page.visible and inv.get("tab") == "skills", "K mở thẳng tab Kỹ năng")
+	var tabs: Dictionary = page.get("_tabs")
+	check(tabs[&"Fan"].disabled and tabs[&"Hammer"].disabled, "tab Quạt / Búa chưa có vũ khí → khóa")
+	check(not tabs[&"Gun"].disabled, "tab Súng đã có vũ khí → mở")
+	var btn: Button = page.get("_unlock_btn")
+	page.call("select_node", "basic")
+	check(btn.disabled, "ô Cơ bản: nút mở khóa tắt")
+	page.call("select_node", "ult")
+	check(btn.disabled, "R chưa mở E: nút tắt")
+	page.call("select_node", "e")
+	check(not btn.disabled, "đủ Hổ phách cho E: nút sáng")
+	btn.pressed.emit()
+	await frames(1)
+	check(WeaponSkills.owned(&"Sword", "e") and GameMaterials.count("amber") == 8, "bấm Mở khóa → mở E, trừ nguyên liệu")
+	page.call("select_node", "ult")
+	check(btn.disabled, "R: đã mở E nhưng thiếu nguyên liệu → nút tắt")
+	tabs[&"Gun"].pressed.emit()
+	await frames(1)
+	check(page.get("weapon") == &"Gun" and (page.get("_node_btns") as Dictionary).size() == 5, "chuyển sang cây Súng (5 ô)")
+	var nb: Dictionary = page.get("_node_btns")
+	check(nb["e"].position.x == nb["hold"].position.x and nb["e"].position.y < nb["hold"].position.y, "cây ngang: E trên, Hold dưới cùng cột")
+	check(nb["ult"].position.x > nb["e"].position.x and nb["dash"].position.x == nb["ult"].position.x, "cây ngang: R / Chém lướt ở cột 3")
+	var s_tex: Dictionary = {}
+	for id in nb:
+		var b = nb[id]
+		s_tex[id] = [b.owned, b.learnable(), b.bright()]
+	check(s_tex["basic"][0] and s_tex["basic"][2], "ô Cơ bản: đã học (sáng)")
+	check(not s_tex["ult"][2], "Súng R chưa học được → tối + khóa")
+	var right_edge := 0.0
+	for id in nb:
+		right_edge = maxf(right_edge, nb[id].position.x + nb[id].size.x)
+	check(right_edge < 706.0, "cây nằm gọn trang trái (mép phải %d)" % int(right_edge))
+	var mats: Array = inv.get("_page_rects")
+	var col: Color = (mats[0].material as ShaderMaterial).get_shader_parameter("base_color")
+	check(col.r < 0.85, "tab Kỹ năng: giấy sậm hơn túi đồ")
+	inv.call("set_tab", "items")
+	check(not page.visible, "về tab Túi đồ")
+	col = (mats[0].material as ShaderMaterial).get_shader_parameter("base_color")
+	check(col.r > 0.86, "tab Túi đồ: giấy về màu cũ")
+	inv.call("close")
+	await frames(2)
+	layer.queue_free()

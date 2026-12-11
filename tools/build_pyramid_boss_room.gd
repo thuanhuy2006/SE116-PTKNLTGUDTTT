@@ -804,7 +804,7 @@ func _run() -> void:
 	chest.name = "BossVictoryChest"
 	chest.position = Vector3(24.8, 0.55, 3.3)
 	chest.rotation.y = -PI * 0.5
-	chest.set("amber", 100)
+	chest.set("amber", 15)  # 12/2026: tổng Sa mạc ~175 (tools/material_budget.gd)
 	chest.set("heal", true)
 	chest.set("label_text", "Kho Báu Pharaoh")
 	gp.add_child(chest)

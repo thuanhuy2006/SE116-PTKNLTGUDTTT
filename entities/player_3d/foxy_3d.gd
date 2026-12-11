@@ -97,8 +97,10 @@ const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
 ## Bật lại `boss_weapon_mult_enabled` để HurtArea3D nhân `boss_weapon_mult` theo vũ khí đang cầm.
 @export var boss_weapon_mult_enabled := false
 @export var boss_weapon_mult := {&"Sword": 0.8, &"Fan": 2.0, &"Gun": 1.25, &"Hammer": 3.3}
-## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) mặc định đã mở khóa sẵn.
+## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém). Khi chơi thật còn cần mở ô "dash" của
+## Cây kỹ năng (`WeaponSkills`) cho vũ khí đang cầm.
 @export var dash_attack_unlocked: bool = true
+var _skill_hint_ms := 0
 @export_group("Hỗ trợ nhắm khi chém (soft-lock)")
 ## Vòng tròn ưu tiên 360° kiểu ZZZ quanh Foxy (m): có quái trong phạm vi này thì bỏ qua hướng phím đang giữ,
 ## tự quay sang quái gần nhất và lướt tới tấn công.
@@ -765,11 +767,26 @@ func get_passive_e_cost(weapon: StringName = current_weapon) -> int:
 
 
 func can_afford_hold_passive(weapon: StringName = current_weapon) -> bool:
-	return passive_stacks >= get_passive_hold_cost(weapon)
+	return skill_ok("hold", weapon, false) and passive_stacks >= get_passive_hold_cost(weapon)
 
 
 func can_afford_e_passive(weapon: StringName = current_weapon) -> bool:
-	return passive_stacks >= get_passive_e_cost(weapon)
+	return skill_ok("e", weapon) and passive_stacks >= get_passive_e_cost(weapon)
+
+
+# ---------- Cây kỹ năng (WeaponSkills) ----------
+
+## Kỹ năng `id` của vũ khí đã mở chưa ("e", "dash", "hold", "ult"…). `hint` – chưa mở thì nhắc trên HUD (tối đa 1 lần / 2 s).
+func skill_ok(id: String, weapon: StringName = current_weapon, hint := true) -> bool:
+	if WeaponSkills.is_unlocked(weapon, id):
+		return true
+	if hint and is_inside_tree():
+		var now := Time.get_ticks_msec()
+		if now - _skill_hint_ms > 2000:
+			_skill_hint_ms = now
+			var nd := WeaponSkills.node(weapon, id)
+			get_tree().call_group("hud", "flash_message", "Chưa mở %s – mở trong Cây kỹ năng (K)" % str(nd.get("name", id)), 1.8)
+	return false
 
 
 func begin_normal_attack_swing(is_combo_finisher: bool = false) -> int:
@@ -1106,7 +1123,9 @@ func _update_gun_e_hold(delta: float) -> void:
 		_gun_e_elapsed += delta
 		if _gun_e_elapsed >= gun_e_hold_threshold:
 			_gun_e_tracking = false
-			if can_afford_hold_passive(WEAPON_GUN) and fsm != null and fsm.states.has("hold"):
+			if not skill_ok("hold", WEAPON_GUN):
+				_gun_e_elapsed = 0.0
+			elif can_afford_hold_passive(WEAPON_GUN) and fsm != null and fsm.states.has("hold"):
 				var hold_st: FSMState = fsm.states.hold
 				if "initial_hold_time" in hold_st:
 					hold_st.set("initial_hold_time", _gun_e_elapsed)
@@ -2258,6 +2277,8 @@ func get_gun_muzzle_position() -> Vector3:
 
 ## Bật / tắt trạng thái cường hóa của Súng (nhấn E lần 1 bật phát sáng quanh súng + đẩy lùi, nhấn E lần 2 tắt)
 func toggle_gun_enhancement() -> bool:
+	if not is_gun_enhanced and not skill_ok("e", WEAPON_GUN):
+		return false
 	set_gun_enhanced(not is_gun_enhanced)
 	Sfx.play(&"gun_enhance_toggle", -1.5, 0.04, 1.05 if is_gun_enhanced else 0.88)
 	return is_gun_enhanced
@@ -3054,6 +3075,8 @@ func _setup_ultimate_range_area() -> void:
 
 
 func can_cast_ultimate() -> bool:
+	if not skill_ok("ult"):
+		return false
 	if not is_ultimate_ready():
 		var now := Time.get_ticks_msec()
 		if now - _ult_hint_cd_ms > 1500 and is_inside_tree():

@@ -3317,7 +3317,7 @@ heal_drop_chance = 0.0
 
 [node name="BossVictoryChest" parent="Gameplay" unique_id=297310031 instance=ExtResource("19_nv6y2")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 24.8, 0.55, 3.3)
-amber = 100
+amber = 15
 label_text = "Kho Báu Pharaoh"
 
 [node name="NorthVaultChest" type="StaticBody3D" parent="Gameplay" unique_id=1603743304]

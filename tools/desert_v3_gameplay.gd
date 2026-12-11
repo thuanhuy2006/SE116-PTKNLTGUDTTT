@@ -258,10 +258,10 @@ func _build_arenas() -> void:
 	_enemy(a01, S_SCARAB, Vector3(0.4, 0.05, 2.2), PI, true)
 	_enemy(a01, S_SUN_JELLY, Vector3(-1.6, 0.05, 1.0), 0.0, true)
 	_enemy(a01, S_VULTURE, Vector3(1.6, 1.6, -1.6), -PI * 0.5, true)
-	_amber(a01, "AmberReward1", Vector3(-1.0, 0.4, 0.0), 5)
-	_amber(a01, "AmberReward2", Vector3(1.0, 0.4, 0.0), 5)
-	_amber(a01, "AmberReward3", Vector3(0.0, 0.4, 1.2), 5)
-	var a01_wood := _chest(_arenas, "Chest_SouthValleyPatrol", BUILDER.p_at(-52.5, 46.5), 12, false, "Rương Gỗ Thung Lũng", false, [], "", "wood")
+	_amber(a01, "AmberReward1", Vector3(-1.0, 0.4, 0.0), 1)
+	_amber(a01, "AmberReward2", Vector3(1.0, 0.4, 0.0), 1)
+	_amber(a01, "AmberReward3", Vector3(0.0, 0.4, 1.2), 1)
+	var a01_wood := _chest(_arenas, "Chest_SouthValleyPatrol", BUILDER.p_at(-52.5, 46.5), 2, false, "Rương Gỗ Thung Lũng", false, [], "", "wood")
 	a01_wood.rotation.y = deg_to_rad(30.0)
 
 	# 2. Nghi thức Đài Lửa Gió (thử thách phụ Lòng chảo Tây Bắc, 12/2026 – gộp Đấu trường 02 + đài lửa gió cũ):
@@ -284,7 +284,7 @@ func _build_arenas() -> void:
 	_enemy(w2_03, S_VULTURE, Vector3(0.0, 1.6, 1.5), 0.0, false)
 	var a03_chest_pos := BUILDER.p_at(64.0, 42.5)
 	_vault_plinth(_arenas, "BanditVault", a03_chest_pos)
-	var a03_chest := _chest(_arenas, "Chest_BanditVault", a03_chest_pos, 25, true, "Rương Trại Cướp", true, [], "", "silver")
+	var a03_chest := _chest(_arenas, "Chest_BanditVault", a03_chest_pos, 3, true, "Rương Trại Cướp", true, [], "", "silver")
 	_set_nodepath_array(a03, "reward_gates", [a03_chest])
 	_seed(_arenas, "Seed_BanditCamp", BUILDER.p_at(65.8, 42.5))
 
@@ -303,7 +303,7 @@ func _build_arenas() -> void:
 	_enemy(w2_04, S_SAND_LIZARD, Vector3(-3.8, 0.05, -1.5), 0.0, false)
 	var a04_chest_pos := BUILDER.p_at(22.5, -49.5)
 	_vault_plinth(_arenas, "TempleCourtyardVault", a04_chest_pos)
-	var a04_chest := _chest(_arenas, "Chest_Arena04", a04_chest_pos, 20, true, "Rương Tiền Sảnh Đền", true, [], "", "gold")
+	var a04_chest := _chest(_arenas, "Chest_Arena04", a04_chest_pos, 3, true, "Rương Tiền Sảnh Đền", true, [], "", "gold")
 	_set_nodepath_array(a04, "reward_gates", [a04_chest])
 
 	# 5. Arena05_RuinsPlateau ((42, -4), CaoNguyenTanTich — Elite: Sandstorm Wraith)
@@ -321,7 +321,7 @@ func _build_arenas() -> void:
 	_enemy(w2_05, S_SUN_JELLY, Vector3(3.5, 0.05, -2.5), -PI * 0.5, false)
 	var a05_chest_pos := BUILDER.p_at(33.5, -7.5)
 	_vault_plinth(_arenas, "RuinsArenaVault", a05_chest_pos)
-	var a05_chest := _chest(_arenas, "Chest_Arena05", a05_chest_pos, 20, true, "Rương Cao Nguyên Tàn Tích", true, [], "", "gold")
+	var a05_chest := _chest(_arenas, "Chest_Arena05", a05_chest_pos, 3, true, "Rương Cao Nguyên Tàn Tích", true, [], "", "gold")
 	_set_nodepath_array(a05, "reward_gates", [a05_chest])
 
 	# Tường vô hình chuyển cảnh vào phòng Boss riêng ngay sau cửa hầm phía Tây của Kim Tự Tháp (115.0, 7.0, -4.0 — rút ~80% quãng đường từ cửa 113.2)
@@ -362,9 +362,9 @@ func _build_arenas() -> void:
 	_enemy(w2_08, S_VULTURE, Vector3(-1.5, 1.6, 0.5), 0.0, false)
 	var a08_chest_pos := BUILDER.p_at(-24.0, 72.5)
 	_vault_plinth(_arenas, "Arena08Vault", a08_chest_pos)
-	var a08_chest := _chest(_arenas, "Chest_Arena08", a08_chest_pos, 25, true, "Rương Bờ Sông Nam", true, [], "", "silver")
+	var a08_chest := _chest(_arenas, "Chest_Arena08", a08_chest_pos, 3, true, "Rương Bờ Sông Nam", true, [], "", "silver")
 	_set_nodepath_array(a08, "reward_gates", [a08_chest])
-	_amber(_arenas, "Amber_Arena08", BUILDER.p_at(-22.2, 72.5), 5)
+	_amber(_arenas, "Amber_Arena08", BUILDER.p_at(-22.2, 72.5), 1)
 
 	# 9. Arena09_HoOcDaoMeadow ((28, 21), HoOcDao NE)
 	var a09 := _arena(_arenas, "Arena09_HoOcDaoMeadow", BUILDER.p_at(28.0, 21.0), 8.5, "Đồng Cỏ Hồ Ốc Đảo")
@@ -380,7 +380,7 @@ func _build_arenas() -> void:
 	_enemy(w2_09, S_SAND_LIZARD, Vector3(0.0, 0.05, 4.0), PI, false)
 	var a09_chest_pos := BUILDER.p_at(28.0, 14.8)
 	_vault_plinth(_arenas, "Arena09Vault", a09_chest_pos)
-	var a09_chest := _chest(_arenas, "Chest_Arena09", a09_chest_pos, 25, false, "Rương Thảo Nguyên Ốc Đảo", true, [], "", "silver")
+	var a09_chest := _chest(_arenas, "Chest_Arena09", a09_chest_pos, 3, false, "Rương Thảo Nguyên Ốc Đảo", true, [], "", "silver")
 	_set_nodepath_array(a09, "reward_gates", [a09_chest])
 	_seed(_arenas, "Seed_Arena09", BUILDER.p_at(29.8, 14.8))
 
@@ -403,7 +403,7 @@ func _build_arenas() -> void:
 	_enemy(w2_14, S_VULTURE, Vector3(1.5, 1.6, 3.2), PI, false)
 	var a14_chest_pos := BUILDER.p_at(118.3, 44.0)
 	_vault_plinth(_arenas, "ZiplineSquareVault", a14_chest_pos)
-	var a14_chest := _chest(_arenas, "ZiplineSquareChest", a14_chest_pos, 25, true, "Kho Báu Cáp Trượt", true, [], "", "gold")
+	var a14_chest := _chest(_arenas, "ZiplineSquareChest", a14_chest_pos, 3, true, "Kho Báu Cáp Trượt", true, [], "", "gold")
 	_set_nodepath_array(_arena14, "reward_gates", [a14_chest])
 	_seed(_arenas, "ZiplineSeed", BUILDER.p_at(118.3, 45.8))
 
@@ -414,15 +414,15 @@ func _build_arenas() -> void:
 
 func _build_main_puzzles() -> void:
 	# 5 Rương Gỗ (rương thường, mặc định KHÔNG khóa) rải ở các điểm khám phá & tiền đồn
-	var w_bazaar := _chest(_main_puzzles, "Chest_VillageBazaar", BUILDER.p_at(-78.5, 29.0), 10, false, "Rương Gỗ Chợ Làng", false, [], "", "wood")
+	var w_bazaar := _chest(_main_puzzles, "Chest_VillageBazaar", BUILDER.p_at(-78.5, 29.0), 2, false, "Rương Gỗ Chợ Làng", false, [], "", "wood")
 	w_bazaar.rotation.y = deg_to_rad(15.0)
-	var w_cross := _chest(_main_puzzles, "Chest_Crossroads", BUILDER.p_at(-10.7, 34.1), 10, false, "Rương Gỗ Ngã Tư", false, [], "", "wood")
+	var w_cross := _chest(_main_puzzles, "Chest_Crossroads", BUILDER.p_at(-10.7, 34.1), 2, false, "Rương Gỗ Ngã Tư", false, [], "", "wood")
 	w_cross.rotation.y = deg_to_rad(-32.0)
-	var w_tent := _chest(_main_puzzles, "Chest_BanditCampTent", BUILDER.p_at(58.5, 64.5), 10, false, "Rương Gỗ Trại Cướp", false, [], "", "wood")
+	var w_tent := _chest(_main_puzzles, "Chest_BanditCampTent", BUILDER.p_at(58.5, 64.5), 2, false, "Rương Gỗ Trại Cướp", false, [], "", "wood")
 	w_tent.rotation.y = deg_to_rad(-45.0)
-	var w_avenue := _chest(_main_puzzles, "Chest_AvenueGuard", BUILDER.p_at(68.0, -7.5), 10, false, "Rương Gỗ Đại Lộ", false, [], "", "wood")
+	var w_avenue := _chest(_main_puzzles, "Chest_AvenueGuard", BUILDER.p_at(68.0, -7.5), 2, false, "Rương Gỗ Đại Lộ", false, [], "", "wood")
 	w_avenue.rotation.y = deg_to_rad(-90.0)
-	_chest(_main_puzzles, "Chest_TempleApproach", BUILDER.p_at(22.5, -44.8), 10, false, "Rương Gỗ Tiền Sảnh Đền", false, [], "", "wood")
+	_chest(_main_puzzles, "Chest_TempleApproach", BUILDER.p_at(22.5, -44.8), 2, false, "Rương Gỗ Tiền Sảnh Đền", false, [], "", "wood")
 
 	# 3. Puzzle03_TempleTorchHieroglyph ((14, -68.5) trên DenCoSaThach, y = 13.0m):
 	#    Đền Cổ Pylon Ai Cập cỡ lớn + Câu đố Kiếm & Búa (Đập đá nứt + Chém đứt 2 Trụ Dây Bùa Kiếm -> mở Rương Di Vật trên Bệ Thờ nội điện)
@@ -453,7 +453,7 @@ func _build_main_puzzles() -> void:
 
 	var v03_pos := Vector3(0.0, 1.40, -3.85)
 	_vault_plinth(p03, "TempleSanctum", v03_pos)
-	_chest(p03, "Chest_TempleSanctum", v03_pos, 20, true, "Di Vật Đền Cổ", true, [seal_w, seal_e], "Dùng Búa phá đá chắn rồi dùng Kiếm chém đứt 2 Trụ Dây Bùa Cổ hai bên Đền để giải phong ấn!", "gold")
+	_chest(p03, "Chest_TempleSanctum", v03_pos, 3, true, "Di Vật Đền Cổ", true, [seal_w, seal_e], "Dùng Búa phá đá chắn rồi dùng Kiếm chém đứt 2 Trụ Dây Bùa Cổ hai bên Đền để giải phong ấn!", "gold")
 	_seed(p03, "Seed_TempleSanctum", Vector3(1.25, 1.40, -3.85))
 
 	# -----------------------------------------------------------------
@@ -482,7 +482,7 @@ func _build_main_puzzles() -> void:
 		p_node.rotation.y = float(pk[3])
 		_add(hoocdao, p_node)
 
-	_chest(hoocdao, "OasisIslandChest", Vector3(25.5, 3.0, 48.0), 20, true, "Kho Báu Đảo Ốc Đảo", false, [], "", "gold")
+	_chest(hoocdao, "OasisIslandChest", Vector3(25.5, 3.0, 48.0), 3, true, "Kho Báu Đảo Ốc Đảo", false, [], "", "gold")
 	_seed(hoocdao, "OasisIslandSeed", Vector3(27.1, 3.0, 48.0))
 
 	# -----------------------------------------------------------------
@@ -595,7 +595,7 @@ func _build_main_puzzles() -> void:
 
 	var concat_chest_pos := Vector3(-52.2, ct_y, 25.0)
 	_vault_plinth(ct, "ConCatPuzzle", concat_chest_pos)
-	_chest(ct, "ConCatPuzzleChest", concat_chest_pos, 20, true, "Rương Sân Cồn Cát", true, [sock1, sock2], "Dùng Quạt thổi bay đụn cát và đẩy 2 khối đá vào đúng ổ để mở khóa rương!", "gold")
+	_chest(ct, "ConCatPuzzleChest", concat_chest_pos, 3, true, "Rương Sân Cồn Cát", true, [sock1, sock2], "Dùng Quạt thổi bay đụn cát và đẩy 2 khối đá vào đúng ổ để mở khóa rương!", "gold")
 	_seed(ct, "ConCatSeed", Vector3(-52.2, ct_y, 23.0))
 
 	# -----------------------------------------------------------------
@@ -612,7 +612,7 @@ func _build_main_puzzles() -> void:
 		_set_nodepath_array(bridge_sn, "unlock_sources", [ww])
 	var sn_chest_pos := BUILDER.p_at(-29.5, 59.8)
 	_vault_plinth(c3, "SongNamVault", sn_chest_pos)
-	_chest(c3, "Chest_SongNamWheel", sn_chest_pos, 25, true, "Rương Bờ Sông Nam", true, [ww], "Đập Bánh Xe Nước để mở cầu và giải phong ấn!", "silver")
+	_chest(c3, "Chest_SongNamWheel", sn_chest_pos, 3, true, "Rương Bờ Sông Nam", true, [ww], "Đập Bánh Xe Nước để mở cầu và giải phong ấn!", "silver")
 
 	# -----------------------------------------------------------------
 	# GDD Cluster 4: Đập & Máng Nước Tây Bắc (Gun), Đài Lửa Quạt (Fan) & Thác Nước Đền (2 WindChimes)
@@ -706,7 +706,7 @@ func _build_main_puzzles() -> void:
 
 	var side_chest_pos := Vector3(-60.40, 1.0, -64.60)
 	_vault_plinth(aq_grp, "AqueductSideVault", side_chest_pos)
-	_chest(aq_grp, "Chest_AqueductSide", side_chest_pos, 25, false, "Rương Phụ Máng Nước", true, [side_wheel], "Dẫn dòng nước xuống nhánh phụ làm quay bánh xe để mở phong ấn!", "silver")
+	_chest(aq_grp, "Chest_AqueductSide", side_chest_pos, 2, false, "Rương Phụ Máng Nước", true, [side_wheel], "Dẫn dòng nước xuống nhánh phụ làm quay bánh xe để mở phong ấn!", "silver")
 
 	_aq_pillar(aq_grp, "AqueductPillar_LowReturn", Vector3(-64.80, 1.0, -55.65), 0.0, 3.10, 3.50, 0, 1.25, true)
 	_aq_pillar(aq_grp, "AqueductPillar_LowWest", Vector3(-76.80, 1.0, -51.80), PI * 0.5, 3.10, 2.60, 0, 1.25, false)
@@ -797,7 +797,7 @@ func _build_main_puzzles() -> void:
 
 	var aq_chest_pos := Vector3(-86.0, 1.0, -77.2)
 	_vault_plinth(aq_grp, "AqueductVault", aq_chest_pos)
-	var aq_chest := _chest(aq_grp, "Chest_AqueductGunPuzzle", aq_chest_pos, 25, true, "Kho Báu Hang Máng Nước", false, [], "", "gold")
+	var aq_chest := _chest(aq_grp, "Chest_AqueductGunPuzzle", aq_chest_pos, 3, true, "Kho Báu Hang Máng Nước", false, [], "", "gold")
 	aq_chest.rotation.y = 0.0
 	_seed(aq_grp, "Seed_Aqueduct", Vector3(-86.0, 1.0, -75.0))
 
@@ -934,7 +934,7 @@ func _build_secret_areas() -> void:
 	_enclose_mouth(s01, "Secret01Mouth", s01_mouth_pos, PI * 0.5, 4.8, 6.0, 4.5, 2.0, false)
 	var s01_chest_pos := BUILDER.p_at(-62.0, 70.0)
 	_vault_plinth(s01, "Secret01Vault", s01_chest_pos)
-	var s01_chest := _chest(s01, "Chest_S01", s01_chest_pos, 15, true, "Bí Mật Hang Búa", false, [], "", "silver")
+	var s01_chest := _chest(s01, "Chest_S01", s01_chest_pos, 6, true, "Bí Mật Hang Búa", false, [], "", "silver")
 	s01_chest.rotation.y = PI * 0.5
 	_seed(s01, "Seed_S01", BUILDER.p_at(-58.8, 70.0))
 
@@ -1041,7 +1041,7 @@ func _build_secret_areas() -> void:
 	s02_target.rotation.y = PI * 0.25
 	var s02_gate_pos := BUILDER.p_at(-5.75, 27.0 + 7.22)
 	_root_gate(s02, "Gate_S02", s02_gate_pos, 0.0, 4.8, 5.6, [s02_target], true, true)
-	var s02_chest := _chest(s02, "Chest_S02", BUILDER.p_at(-5.75, 21.8), 15, false, "Kho Báu Ốc Đảo Kín", false, [], "", "silver")
+	var s02_chest := _chest(s02, "Chest_S02", BUILDER.p_at(-5.75, 21.8), 6, false, "Kho Báu Ốc Đảo Kín", false, [], "", "silver")
 	s02_chest.rotation.y = 0.0
 	_seed(s02, "Seed_S02", BUILDER.p_at(-4.35, 21.8))
 
@@ -1063,7 +1063,7 @@ func _build_secret_areas() -> void:
 	var s03_gate_pos := BUILDER.p_at(-26.0, -73.5)
 	_root_gate(s03, "Gate_S03", s03_gate_pos, 0.0, 4.8, 4.4, [s03_target], true, true)
 	_enclose_mouth(s03, "Secret03Mouth", s03_gate_pos, 0.0, 4.8, 8.5, 5.0, 2.0, false)
-	_chest(s03, "Chest_S03", BUILDER.p_at(-26.2, -77.5), 20, false, "Kho Báu Hồ Núi", false, [], "", "silver")
+	_chest(s03, "Chest_S03", BUILDER.p_at(-26.2, -77.5), 8, false, "Kho Báu Hồ Núi", false, [], "", "silver")
 	_seed(s03, "Seed_S03", BUILDER.p_at(-24.6, -77.5))
 
 	# 5. Secret04_HammerAndFanRuinsCrypt (Loại 1: Đá chặn BlastRockPile cỡ lớn đặt lùi ra ngoài miệng hẻm z=-21.0 — Búa; bên trong dùng bệ nâng tự chạy)
@@ -1087,7 +1087,7 @@ func _build_secret_areas() -> void:
 	plinth.position = BUILDER.p_at(40.0, -34.0)
 	_add(s04, plinth)
 
-	_chest(s04, "Chest_S04", BUILDER.p_at(40.0, -34.0, 5.0), 25, true, "Kho Báu Lưỡng Khí", false, [], "", "gold")
+	_chest(s04, "Chest_S04", BUILDER.p_at(40.0, -34.0, 5.0), 10, true, "Kho Báu Lưỡng Khí", false, [], "", "gold")
 	_seed(s04, "Seed_S04", BUILDER.p_at(41.5, -34.0, 5.0))
 
 
@@ -1313,7 +1313,7 @@ func _build_fire_ritual() -> void:
 
 	var chest_pos := BUILDER.p_at(-46.0, -28.0)
 	_vault_plinth(_arenas, "FireRitualVault", chest_pos)
-	var chest := _chest(_arenas, "Chest_FireRitual", chest_pos, 60, true, "Rương Đài Lửa Gió", true, [], "", "gold")
+	var chest := _chest(_arenas, "Chest_FireRitual", chest_pos, 6, true, "Rương Đài Lửa Gió", true, [], "", "gold")
 	_set_nodepath_array(a, "reward_gates", [chest])
 	_seed(_arenas, "Seed_FireRitual", BUILDER.p_at(-44.2, -28.0))
 	_hint_stone(_arenas, "Hint_FireRitual", BUILDER.p_at(-37.0, -20.0),
@@ -2042,8 +2042,13 @@ func _chest(
 	return c
 
 
+## Hạt mầm Sa mạc đổi thành nguyên liệu (12/2026: tổng nguyên liệu Sa mạc ~175 – xem tools/material_budget.gd)
+const SEED_MATERIAL := 1
+
+
 func _seed(parent: Node, seed_name: String, pos: Vector3) -> Area3D:
 	var s: Area3D = S_SEED.make(seed_name, pos)
+	s.set("material_amount", SEED_MATERIAL)
 	_add(parent, s)
 	return s
 
