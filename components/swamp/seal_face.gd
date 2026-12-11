@@ -180,8 +180,8 @@ func _run_queue() -> void:
 			if is_instance_valid(h):
 				h.process_mode = huds[h]
 		var hp := p.get_node_or_null("Health") if is_instance_valid(p) else null
-		if hp:
-			hp.set("_invuln", maxf(float(hp.get("_invuln")), 0.8))
+		if hp and hp.has_method("grant_quiet_immunity"):
+			hp.call("grant_quiet_immunity", 0.8)
 	placing = false
 
 

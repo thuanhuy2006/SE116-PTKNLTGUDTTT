@@ -544,7 +544,7 @@ func _build_secret_areas() -> void:
 func _build_checkpoints() -> void:
 	var g := _group(_gp, "Checkpoints")
 	var pts := [
-		["Checkpoint_Hub", 5.0, 155.0],   # cạnh điểm xuất phát (10; 159)
+		["Checkpoint_Hub", 11.5, 157.2],   # 12/2026: sát điểm xuất phát (10; 159) – vào màn là kích hoạt ngay
 		# Lùi về Nam (14; 84 → 13; 87): chỗ cũ chỉ cách cọc C của Ấn 1 2,7 m – trụ sáng trông như cọc thứ 4.
 		["Checkpoint_LowerQuarry", 13.0, 87.0],
 		["Checkpoint_MidMountain", -18.0, 0.0],

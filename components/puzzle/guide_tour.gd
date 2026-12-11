@@ -44,4 +44,4 @@ func play() -> void:
 		var cb := func() -> void:
 			if msg != "":
 				get_tree().call_group("hud", "flash_message", msg, hold + 1.6)
-		CameraFocus.show(self, stops[i], hold, cb)
+		CameraFocus.show(self, stops[i], hold, cb, true)

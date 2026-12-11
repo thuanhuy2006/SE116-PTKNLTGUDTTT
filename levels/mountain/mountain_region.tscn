@@ -11136,7 +11136,7 @@ cells = PackedVector2Array(-24.5, -20, -24.5, -18, -24.5, -16, -24.5, -14, -22.5
 [node name="Checkpoints" type="Node3D" parent="Gameplay" unique_id=1743217005]
 
 [node name="Checkpoint_Hub" parent="Gameplay/Checkpoints" unique_id=717517474 instance=ExtResource("58_1ultt")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 3, 155)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 3, 157.2)
 
 [node name="Checkpoint_LowerQuarry" parent="Gameplay/Checkpoints" unique_id=485658981 instance=ExtResource("58_1ultt")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 13, 87)

@@ -64,13 +64,27 @@ func toggle() -> void:
 	if _player and is_locked(_player.global_position):
 		get_tree().call_group("hud", "flash_message", lock_text, 2.0)
 		return
-	if use_charges:
+	var current_night := bool(dn.get("is_night")) if dn != null else zone_night
+	# Vùng canh (EnemyClearSource.guard_rect): chặn gọi trời sáng khi quái đêm canh lối còn sống,
+	# hoặc cho đổi về đêm miễn phí nếu đang kẹt ở ban ngày (tránh kẹt vĩnh viễn sau mê cung Rừng trăng)
+	var free := false
+	if _player:
+		for g in get_tree().get_nodes_in_group(&"day_night_guard"):
+			if not g.has_method(&"time_switch_rule"):
+				continue
+			var rule := int(g.call(&"time_switch_rule", self, _player.global_position, current_night))
+			if rule == 1:
+				get_tree().call_group("hud", "flash_message", str(g.get("guard_text")), 2.4)
+				return
+			if rule == 2:
+				free = true
+				get_tree().call_group("hud", "flash_message", str(g.get("guard_free_text")), 2.4)
+	if use_charges and not free:
 		if charges <= 0:
 			get_tree().call_group("hud", "flash_message", empty_text, 2.2)
 			return
 		charges -= 1
 		charges_changed.emit(charges)
-	var current_night := bool(dn.get("is_night")) if dn != null else zone_night
 	zone_night = not current_night
 	SaveManager.set_node_state(self, zone_night)
 	if dn != null:

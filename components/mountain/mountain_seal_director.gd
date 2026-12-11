@@ -166,8 +166,8 @@ func _run_queue() -> void:
 		_end_cut()
 		if is_instance_valid(p):
 			var hp := p.get_node_or_null("Health")
-			if hp != null and "_invuln" in hp:
-				hp.set("_invuln", maxf(float(hp.get("_invuln")), AFTER_INVULN))
+			if hp != null and hp.has_method("grant_quiet_immunity"):
+				hp.call("grant_quiet_immunity", AFTER_INVULN)
 	playing = false
 
 

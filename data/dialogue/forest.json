@@ -130,9 +130,6 @@
 		"forest.beetle_block": {"mode": "toast", "pages": [
 			["sylph", "Mai nó chặn đòn rồi – vòng ra sau lưng!"]
 		]},
-		"forest.boar_stun": {"mode": "toast", "pages": [
-			["sylph", "Đâm trúng cây rồi! Nó choáng kìa – chém mau!"]
-		]},
 		"forest.wolf_howl": {"mode": "toast", "pages": [
 			["sylph", "Sói tru gọi thỏ tới rồi – hạ con sói trước!"]
 		]},
@@ -171,7 +168,6 @@
 		{"id": "forest.arena_clear", "on": "flash", "match": "đã được thanh tẩy! Đường tắt"},
 		{"id": "forest.boss_core", "on": "flash", "match": "Vỏ vỡ – Elderroot quỵ xuống"},
 		{"id": "forest.beetle_block", "on": "flash", "match": "Mai giáp chặn đòn"},
-		{"id": "forest.boar_stun", "on": "flash", "match": "Lợn rừng đâm vào cây"},
 		{"id": "forest.wolf_howl", "on": "flash", "match": "Sói đêm tru gọi bầy thỏ"},
 		{"id": "forest.rhino_stun", "on": "flash", "match": "Bọ sừng húc vào vách"},
 		{"id": "forest.rhino_larva", "on": "flash", "match": "Bọ sừng thả bầy ấu trùng"},

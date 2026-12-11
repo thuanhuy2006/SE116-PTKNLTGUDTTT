@@ -157,7 +157,13 @@ func start_level(index: int) -> bool:
 		return false
 	SaveManager.set_value("progress", "started", true)
 	current_level = index
-	_change_scene(LEVELS[index]["scene"])
+	var path: String = LEVELS[index]["scene"]
+	# checkpoint đã lưu nằm trong scene phụ của map (hang Núi) → vào thẳng scene đó (Level đặt Foxy tại checkpoint)
+	var r: Variant = SaveManager.get_value("resume", "checkpoint", null)
+	if r is Array and (r as Array).size() >= 2 and (LEVELS[index].get("parts", []) as Array).has(str(r[0])) \
+			and ResourceLoader.exists(str(r[0])):
+		path = str(r[0])
+	_change_scene(path)
 	return true
 
 

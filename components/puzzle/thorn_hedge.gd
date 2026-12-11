@@ -67,9 +67,17 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 		var msg := locked_text if _source != null else "Gai cứng như sắt, chém không đứt – đêm xuống gai mới cuộn lại."
 		get_tree().call_group("hud", "flash_message", msg, 1.8)
 		return
+	if not WeaponGate.check(self, &"Sword", _from):
+		return
 	_cut_left = regrow_time
 	_apply(false, false)
 	get_tree().call_group("hud", "flash_message", "Chém dọn dây leo gai – %d giây nữa mọc lại" % int(regrow_time), 1.4)
+
+
+## InteractHighlight (12/2026): chỉ đánh dấu bụi gai CHÉM ĐƯỢC đang chắn. Gai sắt (cổng mê cung Rừng trăng – chỉ đổi giờ
+## mới qua) và bụi gai có nguồn mở (đầu cầu treo – phải hạ sói) không phải vật tương tác → không hiện biểu tượng.
+func can_highlight() -> bool:
+	return cuttable and _source == null and is_active and _cut_left <= 0.0
 
 
 ## Có nguồn mở: chắn tới khi nguồn bật, không theo giờ
@@ -174,3 +182,8 @@ static func make(n: String, pos: Vector3, width: float, yaw := 0.0, height := 2.
 	hurt.add_child(hs)
 	h.add_child(hurt)
 	return h
+
+
+## "Vũ khí là chìa khóa" (12/2026): chỉ Kiếm tác dụng – huy hiệu InteractHighlight hiện icon Kiếm, vũ khí khác nảy lại
+func interact_weapon() -> StringName:
+	return &"Sword"
