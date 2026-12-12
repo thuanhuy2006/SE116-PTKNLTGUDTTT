@@ -31,6 +31,10 @@ const RESET_PEDESTAL_PATH := "res://assets/models/puzzles/desert/desert_reset_pe
 		level_index = clampi(v, 1, 3)
 
 @export_range(1, 3) var level_index: int = 1
+## Bố cục bàn (12/2026). Có giá trị thì bỏ qua `level_index` (3 bàn cũ viết cứng).
+@export var layout: RailLayout
+## Quả cầu bắt đầu NGUỘI: đẩy chỉ rung, phải thổi lửa vào (đài lửa `linked_target` = PuzzleBall) mới lăn được.
+@export var cold_start := false
 
 var is_on: bool = false
 
@@ -96,7 +100,12 @@ func _setup_rail_manager() -> void:
 		rail_manager.name = "RailManager"
 		add_child(rail_manager)
 
-	rail_manager.puzzle_level = level_index
+	if layout != null:
+		if rail_manager.layout != layout:
+			rail_manager.layout = layout
+		rail_manager.set_rail_mode(layout.start_orange)
+	else:
+		rail_manager.puzzle_level = level_index
 	rail_manager.cell_size = 2.0
 	if not rail_manager.puzzle_solved.is_connected(_on_puzzle_solved):
 		rail_manager.puzzle_solved.connect(_on_puzzle_solved)
@@ -299,7 +308,14 @@ func _setup_pads_and_totem() -> void:
 			var pad := _create_pad_node("Station_%d_%d" % [st.x, st.y], PAD_STATION_PATH, st_pos, Vector3(1.80, 0.12, 1.80))
 			stations_group.add_child(pad)
 
-	# 4. Trụ Công Tắc Xoay Đường Ray cục bộ đặt tại totem_cell giữa sân
+	# 4. Trụ Công Tắc Xoay Đường Ray cục bộ đặt tại totem_cell giữa sân (bàn không có trụ: bỏ trụ)
+	if not rail_manager.has_totem():
+		var old_totem := get_node_or_null("RailSwitch")
+		if old_totem != null:
+			remove_child(old_totem)
+			old_totem.queue_free()
+		totem = null
+		return
 	var switch_pos := rail_manager.grid_to_world(rail_manager.get_totem_cell(), 0.0)
 	totem = get_node_or_null("RailSwitch")
 	if totem == null:
@@ -384,6 +400,8 @@ func _setup_reset_pedestal() -> void:
 
 	var start_pos := rail_manager.grid_to_world(rail_manager.get_start_cell(), 0.0)
 	var pedestal_pos := start_pos + Vector3(2.5, 0.0, 0.0)
+	if layout != null and layout.reset_cell.x >= 0:
+		pedestal_pos = rail_manager.grid_to_world(layout.reset_cell, 0.0)
 
 	var pedestal := StaticBody3D.new()
 	pedestal.name = "ResetPedestal"
@@ -422,6 +440,7 @@ func _setup_ball() -> void:
 	var ball_y := rail_manager.ball_y_offset if rail_manager != null else 0.65
 	ball.position = rail_manager.grid_to_world(rail_manager.get_start_cell(), ball_y)
 	ball.set_rail_manager(rail_manager)
+	ball.set_cold(cold_start)
 	if not ball.reached_goal.is_connected(_on_puzzle_solved):
 		ball.reached_goal.connect(_on_puzzle_solved)
 
@@ -452,12 +471,29 @@ func _can_handle_local_hotkey() -> bool:
 		return true
 	if is_on or rail_manager == null or not is_inside_tree():
 		return false
-	var center := rail_manager.grid_to_global(rail_manager.get_totem_cell(), 0.0)
+	return player_on_board(16.0)
+
+
+## Tâm bàn (toàn cục) – dùng cho phím F, bài dạy, cứu kẹt
+func board_center() -> Vector3:
+	if rail_manager == null:
+		return global_position
+	var gs := rail_manager.get_grid_size()
+	var local := Vector3(float(gs.x - 1) * 0.5 * rail_manager.cell_size, 0.0, float(gs.y - 1) * 0.5 * rail_manager.cell_size)
+	return to_global(local) if is_inside_tree() else local
+
+
+## Foxy cách mép bàn không quá `margin` m
+func player_on_board(margin: float = 4.0) -> bool:
+	if rail_manager == null or not is_inside_tree():
+		return false
+	var gs := rail_manager.get_grid_size()
+	var half := Vector2(float(gs.x - 1), float(gs.y - 1)) * 0.5 * rail_manager.cell_size
 	for p in get_tree().get_nodes_in_group(&"player"):
 		if p is Node3D:
-			var d := (p as Node3D).global_position - center
-			d.y = 0.0
-			if d.length() <= 16.0:
+			var lp := to_local((p as Node3D).global_position)
+			var c := Vector2(lp.x, lp.z) - half
+			if absf(c.x) <= half.x + margin and absf(c.y) <= half.y + margin:
 				return true
 	return false
 

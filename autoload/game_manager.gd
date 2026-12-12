@@ -108,6 +108,8 @@ func reset_progress() -> void:
 	# lời thoại đã xem + mức hồi phục tinh linh (DialogueManager) – chơi lại từ đầu cốt truyện
 	SaveManager.clear_section("dialogue")
 	SaveManager.clear_section("story")
+	# bài dạy cơ chế đã học (MechanicLesson – thổi lửa / ray đẩy bóng ở map Sa mạc)
+	SaveManager.clear_section("lessons")
 	var dm := get_node_or_null("/root/DialogueManager")
 	if dm and dm.has_method("reset"):
 		dm.call("reset")

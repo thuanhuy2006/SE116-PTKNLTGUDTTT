@@ -2,11 +2,11 @@ class_name DesertV3Wayfinding
 extends RefCounted
 
 ## Module dẫn đường tự nhiên (Diegetic Wayfinding) và lối tắt Sa Mạc Desert V3:
-## - Lối tắt Bờ Đông Sông Bắc: Đụn cát vùi công tắc trên Bờ Đông — thổi bay bằng Quạt rồi giẫm công tắc để cầu phiến đá ngầm trồi lên nối về Ngã Tư & nâng Cầu Sông Bắc
+## - (Đã bỏ 12/2026: lối tắt Bờ Đông Sông Bắc – đụn cát + công tắc + cầu phiến đá ngầm; nhóm gỡ khỏi scene ở fix_map)
 ## - Signposts: 5 biển chỉ hướng (mũi tên trỏ +X khi rot_y = 0)
 ## - MainRouteBanners: 14 cờ dẫn đường dọc hai bên Tuyến Chính
 ## - OasisForkSoftening: Hàng rào vỡ + đá thấp làm dịu ngã rẽ phải vào Ốc Đảo mà vẫn giữ hành lang >= 5.0m
-## - BasinExitTorchTrail: Hàng đuốc dẫn lối ra khỏi Lòng Chảo Tây Bắc bật sáng khi Bánh Xe Hang quay
+## - BasinExitTorchTrail: Hàng đuốc dẫn lối ra khỏi Lòng Chảo Tây Bắc bật sáng khi bàn ray nâng Cầu Sông Bắc giải xong
 ## - SanctuaryTerrace: Trang trí vành đai Tháp Canh Cổ (Concept C), giữ trống giữa sân & mép Nam thấp <= 2.0m
 
 const BUILDER := preload("res://tools/desert_v3_builder.gd")
@@ -43,7 +43,7 @@ const MAIN_ROUTE_BANNER_COORDS: Array[Vector2] = [
 	Vector2(53.5, -8.2),
 ]
 
-## Hàng đuốc dẫn từ cửa Hang Bắc ra cầu Sông Bắc (bừng sáng khi công tắc trong hang nâng cầu). 12/2026: không đặt
+## Hàng đuốc dẫn ra cầu Sông Bắc (bừng sáng khi bàn ray Lòng chảo nâng cầu). 12/2026: không đặt
 ## trên lối cầu thang Đông Bắc (x -39.5..-27, z -48..-42) – 2 đuốc cuối đứng 2 bên chân / đầu thang.
 const EXIT_TORCH_COORDS: Array[Vector2] = [
 	Vector2(-74.0, -50.0),
@@ -61,7 +61,7 @@ var _banner_scene: PackedScene
 
 
 ## Dựng toàn bộ node dẫn đường và lối tắt dưới Gameplay/Wayfinding.
-func build(builder: Object, root: Node3D, gp: Node3D, cave_wheel: Node) -> Node3D:
+func build(builder: Object, root: Node3D, gp: Node3D, bridge_puzzle: Node) -> Node3D:
 	_root = root
 	_signpost_scene = _load_optional_scene(SIGNPOST_SCENE_PATH)
 	_banner_scene = _load_optional_scene(WAYMARKER_BANNER_SCENE_PATH)
@@ -79,76 +79,16 @@ func build(builder: Object, root: Node3D, gp: Node3D, cave_wheel: Node) -> Node3
 	elif _root != null:
 		_add(_root, wf)
 
-	_build_north_river_shortcut(builder, wf)
 	_build_signposts(builder, wf)
 	_build_main_route_banners(builder, wf)
 	_build_oasis_fork_softening(builder, wf)
-	_build_basin_exit_torch_trail(builder, wf, cave_wheel)
+	_build_basin_exit_torch_trail(builder, wf, bridge_puzzle)
 	_build_sanctuary_terrace(builder, wf)
 
 	if _root != null:
 		wf.owner = _root
 		_set_owner_recursive(wf, _root)
 	return wf
-
-
-func _build_north_river_shortcut(builder: Object, wf: Node3D) -> void:
-	var sw_pos := _p_at(builder, 6.8, -7.2)
-	var north_sw := _pressure_switch(wf, "NorthRiverShortcutSwitch", sw_pos, false)
-
-	var sand_pile := DESERT_BLOWABLE_SAND_PILE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	sand_pile.name = "NorthRiverShortcutSandPile"
-	sand_pile.position = sw_pos
-	sand_pile.set("restore_on_reset", false)
-	sand_pile.set("block_size", Vector3(1.65, 1.45, 1.65))
-	sand_pile.set("visual_scale", Vector3(0.84, 0.88, 0.84))
-	if sand_pile.has_method("_ensure_collision_shape"):
-		sand_pile.call("_ensure_collision_shape")
-	var sand_vis := sand_pile.get_node_or_null("Visuals") as Node3D
-	if sand_vis != null:
-		sand_vis.scale = Vector3(0.84, 0.88, 0.84)
-	_add(wf, sand_pile)
-	north_sw.set("blocker_path", north_sw.get_path_to(sand_pile))
-
-	if _root == null:
-		return
-
-	var bridges_group := _root.get_node_or_null("Bridges")
-	if bridges_group != null:
-		var old_cross := bridges_group.get_node_or_null("Bridge_SongBac_Crossroads")
-		if old_cross != null:
-			bridges_group.remove_child(old_cross)
-			old_cross.free()
-
-		var east := Vector3(5.2, 5.0, -5.4)
-		var west := Vector3(-7.0, 5.0, 1.4)
-		var dir := west - east
-		dir.y = 0.0
-		var yaw := atan2(-dir.x, -dir.z)
-		var bridge_xf := Transform3D(Basis(Vector3.UP, yaw), east)
-		var conduit_start_local := bridge_xf.affine_inverse() * sw_pos
-
-		var bridge := S_MONOLITH_BRIDGE.new() as Node3D
-		bridge.name = "Bridge_SongBac_Crossroads"
-		bridge.position = east
-		bridge.rotation.y = yaw
-		bridge.set("length", dir.length())
-		bridge.set("width", 3.8)
-		bridge.set("slab_count", 5)
-		bridge.set("conduit_start_local", conduit_start_local)
-		bridge.set("use_camera_focus", true)
-		bridge.set("rise_message", "Các phiến đá ngầm dưới Sông Bắc đã trồi lên nối về Ngã Tư!")
-		_add(bridges_group, bridge)
-		bridge.set("source", bridge.get_path_to(north_sw))
-		bridge.set("sand_blocker", bridge.get_path_to(sand_pile))
-
-	var north_bridge := _root.get_node_or_null("Bridges/Bridge_SongBac_North")
-	if north_bridge != null:
-		north_bridge.set_script(S_SOURCE_BRIDGE)
-		north_bridge.set("stay_raised", true)
-		north_bridge.set("submerged_offset", -1.35)
-		north_bridge.set("raise_message", "")
-		_set_nodepath_array(north_bridge, "unlock_sources", [north_sw])
 
 
 func _build_signposts(builder: Object, wf: Node3D) -> void:

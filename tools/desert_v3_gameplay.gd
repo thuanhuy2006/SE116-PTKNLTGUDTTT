@@ -19,6 +19,12 @@ const S_GATE_CONTROLLER := preload("res://levels/desert/desert_v3_pyramid_gate_c
 const S_AQUEDUCT_FLOW_CTRL := preload("res://components/puzzle/aqueduct_flow_controller.gd")
 const S_AQUEDUCT_WATER_WHEEL := preload("res://components/puzzle/aqueduct_water_wheel.gd")
 const S_CAVE_ROOF_FADER := preload("res://components/puzzle/cave_roof_fader.gd")
+## 12/2026: câu đố Sa mạc chỉ còn Thổi lửa + Ray đẩy bóng (docs/superpowers/specs/2026-12-11-desert-fire-rail-ramp-design.md)
+const S_RAIL_CTRL := preload("res://levels/desert/rail_puzzle/rail_puzzle_demo.gd")
+const S_LESSON := preload("res://components/puzzle/mechanic_lesson.gd")
+const RAIL_LAYOUT_DIR := "res://data/puzzles/rail/"
+## Cứu kẹt: đứng trong câu đố chừng này giây không tiến triển → 1 câu nhắc
+const RESCUE_AFTER := 90.0
 
 const QUIZ1_SCENE := preload("res://levels/desert/rail_puzzle/quiz_1.tscn")
 const QUIZ2_SCENE := preload("res://levels/desert/rail_puzzle/quiz_2.tscn")
@@ -159,8 +165,8 @@ var _main_puzzles: Node3D
 var _secret_areas: Node3D
 var _arena14: Area3D
 var _boulder_mesh: Mesh
-var _aqueduct_cave_wheel: Node
-var _cave_bridge_switch: Node
+## Câu đố nâng Cầu Sông Bắc (Ray 2) – hàng đuốc dẫn ra cầu (Wayfinding) sáng theo nó
+var _bridge_puzzle: Node
 
 
 func build(builder: Object, root: Node3D) -> void:
@@ -179,7 +185,7 @@ func build(builder: Object, root: Node3D) -> void:
 	if ResourceLoader.exists("res://tools/desert_v3_wayfinding.gd"):
 		var wf_script := ResourceLoader.load("res://tools/desert_v3_wayfinding.gd") as GDScript
 		if wf_script != null:
-			wf_script.new().build(builder, _root, _gp, _cave_bridge_switch if _cave_bridge_switch != null else _aqueduct_cave_wheel)
+			wf_script.new().build(builder, _root, _gp, _bridge_puzzle)
 	_build_progression()
 	_build_checkpoints()
 	_build_hint_stones()
@@ -193,19 +199,23 @@ func build(builder: Object, root: Node3D) -> void:
 # =====================================================================
 
 func _build_quizzes_and_grand_gate() -> void:
-	# 1. Quiz 1 Pit (center (74, -28), floor y = 5.8m)
-	var quiz1: Node3D = QUIZ1_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	quiz1.name = "Quiz1"
-	quiz1.position = Vector3(65.0, 5.81, -38.0)
-	quiz1.set("embedded_mode", true)
-	_add(_quizzes, quiz1)
-
-	# 2. Quiz 2 Pit (center (74, 20), floor y = 5.8m)
-	var quiz2: Node3D = QUIZ2_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	quiz2.name = "Quiz2"
-	quiz2.position = Vector3(64.0, 5.81, 9.0)
-	quiz2.set("embedded_mode", true)
-	_add(_quizzes, quiz2)
+	# 1. Hố Bắc (tâm (74, -28), sàn y 5,8): "Ray 4" – 2 cụm ray đổi hướng cùng lúc, 4 thao tác (12/2026)
+	var quiz1 := _rail_board(_quizzes, "Quiz1", Vector2(66.0, -36.0), "pyramid_north", false, 5.8)
+	# 2. Hố Nam (tâm (74, 20)): "Lửa + Ray" – quả cầu NGUỘI; đài lửa phía Nam ô xuất phát (cách 3,5 m) chỉ cháy khi
+	#    hố Bắc đã giải (PyramidQuizGuide thắp) → Quạt thổi vào đài → cầu bén lửa → đẩy được (5 thao tác + 1 thổi)
+	var quiz2 := _rail_board(_quizzes, "Quiz2", Vector2(65.0, 11.0), "pyramid_south", true, 5.8)
+	var q2_fire := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	q2_fire.name = "Quiz2_FireBrazier"
+	q2_fire.position = Vector3(67.0, 5.8, 28.5)
+	q2_fire.set("start_lit", false)
+	_add(_quizzes, q2_fire)
+	q2_fire.set("linked_target", q2_fire.get_path_to(quiz2.get_node("PuzzleBall")))
+	q2_fire.set("prerequisite_brazier", q2_fire.get_path_to(quiz1))
+	# Hố Bắc là lần thứ 4 gặp ray: chỉ dạy trụ xoay nếu người chơi đã bỏ qua Hang Bắc (Ray 3)
+	_lesson(_quizzes, "Lesson_Quiz1_Switch", Vector2(78.0, -30.0), Vector2(78.0, -32.0), &"rail_switch", quiz1,
+		quiz1.get_node("RailManager"), &"is_orange_mode", 5.0)
+	_rescue(_quizzes, "Rescue_Quiz1", quiz1, "desert.rescue_pyramid_north")
+	_rescue(_quizzes, "Rescue_Quiz2", quiz2, "desert.rescue_pyramid_south")
 
 	# 3. Cửa Đá Đôi Phong Ấn ngay lối vào Kim Tự Tháp (X=113.2, Z=-4.0, mặt chính quay Tây -X)
 	var sealed_door: Node3D = PYRAMID_SEALED_DOOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
@@ -486,7 +496,7 @@ func _build_main_puzzles() -> void:
 	_seed(hoocdao, "OasisIslandSeed", Vector3(27.1, 3.0, 48.0))
 
 	# -----------------------------------------------------------------
-	# GDD Cluster 2: Cồn Cát (Quicksand, Sokoban 7x5 giới hạn viền + chướng ngại đá + Quạt thổi cát)
+	# GDD Cluster 2: Cồn Cát – "Ray 1" (12/2026, thay Sokoban + đụn cát): lần đầu gặp ray, nhánh phụ
 	# -----------------------------------------------------------------
 	var c2 := _group(_main_puzzles, "Cluster2_ConCat")
 	# Cát lún: đã bỏ toàn bộ (12/2026)
@@ -494,8 +504,7 @@ func _build_main_puzzles() -> void:
 	var ct := _group(c2, "ConCatTerracePuzzle")
 	var ct_y := BUILDER.terrain_height_at(-42.0, 25.0)
 
-	# Viền đá hình chữ nhật thấp (0.58m) bao trọn lưới 7x5 (x in [-49..-35], z in [20..30]):
-	# Chặn cứng ray_low (+0.50m) của DesertStepBlock không bị đẩy ra ngoài, nhưng Foxy vẫn nhảy qua thoải mái.
+	# Viền đá thấp (0,58 m) bao trọn bàn ray 7×5 (x -49..-35, z 20..30) – khung sân, Foxy nhảy qua thoải mái.
 	var border_frame := _group(ct, "ConCatBorderFrame")
 	var curb_mat := _make_sandstone_mat(Color(0.80, 0.65, 0.45), false)
 	var cap_mat := _make_sandstone_mat(Color(0.64, 0.49, 0.34), true)
@@ -514,250 +523,108 @@ func _build_main_puzzles() -> void:
 	]:
 		_add_wall_box(border_frame, corner[0], corner[1], Vector3(0.62, 0.70, 0.62), cap_mat)
 
-	# 8 chướng ngại vật đá & trụ sa thạch trên các ô lưới 2.0m nhằm tạo mê cung đẩy khối
-	var obs_grp := _group(ct, "ConCatObstacles")
-	for obs in [
-		["Obstacle_Boulder_0_0", BOULDER_SCENE, -48.0, 21.0, 0.78, 0.0],
-		["Obstacle_RuinPillar_2_0", RUIN_PILLAR_SCENE, -44.0, 21.0, 0.82, 0.0],
-		["Obstacle_Boulder_6_0", BOULDER_SCENE, -36.0, 21.0, 0.78, PI * 0.5],
-		["Obstacle_SandstonePillar_3_1", PILLAR_SCENE, -42.0, 23.0, 0.84, 0.0],
-		["Obstacle_RuinPillar_0_2", RUIN_PILLAR_SCENE, -48.0, 25.0, 0.82, PI * 0.5],
-		["Obstacle_Boulder_2_3", BOULDER_SCENE, -44.0, 27.0, 0.78, PI],
-		["Obstacle_SandstonePillar_4_3", PILLAR_SCENE, -40.0, 27.0, 0.84, PI * 0.5],
-		["Obstacle_Boulder_0_4", BOULDER_SCENE, -48.0, 29.0, 0.78, -PI * 0.5],
-	]:
-		var prop := (obs[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-		prop.name = obs[0]
-		prop.position = Vector3(float(obs[2]), ct_y, float(obs[3]))
-		prop.scale = Vector3.ONE * float(obs[4])
-		prop.rotation.y = float(obs[5])
-		_add(obs_grp, prop)
-
-	var sock1: Area3D = S_SOCKET_PLATE.new()
-	sock1.name = "ConCatSocket_1Cell"
-	sock1.position = Vector3(-46.0, ct_y, 23.0)
-	sock1.set("required_height_cells", 1)
-	sock1.set("max_horizontal_dist", 0.65)
-	_add(ct, sock1)
-	sock1.call("_ensure_collision_shape")
-	sock1.call("_build_visuals")
-
-	var sock2: Area3D = S_SOCKET_PLATE.new()
-	sock2.name = "ConCatSocket_2Cell"
-	sock2.position = Vector3(-46.0, ct_y, 29.0)
-	sock2.set("required_height_cells", 2)
-	sock2.set("max_horizontal_dist", 0.65)
-	_add(ct, sock2)
-	sock2.call("_ensure_collision_shape")
-	sock2.call("_build_visuals")
-
-	_set_nodepath_array(sock1, "sibling_sockets", [sock2])
-	_set_nodepath_array(sock2, "sibling_sockets", [sock1])
-
-	# 4 đụn cát chỉ dùng Quạt thổi bay (bắt buộc mở đường trước khi đẩy 2 khối về ổ)
-	var sand_piles: Array = []
-	for sp_def in [
-		["ConCatSandPile_1", -44.0, 23.0],
-		["ConCatSandPile_2", -42.0, 25.0],
-		["ConCatSandPile_3", -46.0, 27.0],
-		["ConCatSandPile_4", -38.0, 29.0],
-	]:
-		sand_piles.append(_blowable_sand_pile(
-			ct, sp_def[0], Vector3(float(sp_def[1]), ct_y, float(sp_def[2])),
-			0.0, true, Vector3(1.65, 1.65, 1.65), Vector3(0.88, 0.90, 0.92)
-		))
-
-	var blk1: AnimatableBody3D = S_STEP_BLOCK.new()
-	blk1.name = "ConCatBlock_1Cell"
-	blk1.position = Vector3(-38.0, ct_y, 23.0)
-	blk1.set("height_cells", 1)
-	blk1.set("step_size", 2.0)
-	blk1.set("spawn_global_position", blk1.position)
-	_add(ct, blk1)
-	blk1.call("_rebuild_collision_and_visuals")
-
-	var blk2: AnimatableBody3D = S_STEP_BLOCK.new()
-	blk2.name = "ConCatBlock_2Cell"
-	blk2.position = Vector3(-38.0, ct_y, 27.0)
-	blk2.set("height_cells", 2)
-	blk2.set("step_size", 2.0)
-	blk2.set("spawn_global_position", blk2.position)
-	_add(ct, blk2)
-	blk2.call("_rebuild_collision_and_visuals")
-
-	var reset_ped: StaticBody3D = S_RESET_PEDESTAL.new()
-	reset_ped.name = "ConCatResetPedestal"
-	reset_ped.position = Vector3(-33.0, ct_y, 28.0)
-	_add(ct, reset_ped)
-	_set_nodepath_array(reset_ped, "target_nodes", [blk1, blk2, sand_piles[0], sand_piles[1], sand_piles[2], sand_piles[3]])
-	reset_ped.call("_ensure_collision_shape")
-	reset_ped.call("_build_visuals")
+	# Đường chữ L, 1 trạm, không trụ xoay: đẩy Tây → đẩy Nam (2 thao tác). Bài dạy ray nếu đây là lần đầu gặp.
+	var concat_rail := _rail_board(ct, "ConCatRail", Vector2(-48.0, 21.0), "con_cat", false, ct_y)
+	_lesson(ct, "Lesson_ConCat_Rail", Vector2(-36.0, 23.0), Vector2(-38.0, 23.0), &"rail", concat_rail,
+		concat_rail.get_node("PuzzleBall"), &"current_grid")
+	_rescue(ct, "Rescue_ConCat", concat_rail, "desert.rescue_rail")
 
 	var concat_chest_pos := Vector3(-52.2, ct_y, 25.0)
 	_vault_plinth(ct, "ConCatPuzzle", concat_chest_pos)
-	_chest(ct, "ConCatPuzzleChest", concat_chest_pos, 3, true, "Rương Sân Cồn Cát", true, [sock1, sock2], "Dùng Quạt thổi bay đụn cát và đẩy 2 khối đá vào đúng ổ để mở khóa rương!", "gold")
+	_chest(ct, "ConCatPuzzleChest", concat_chest_pos, 3, true, "Rương Sân Cồn Cát", true, [concat_rail], "Đưa quả cầu theo đường ray tới bệ đỏ để mở rương!", "gold")
 	_seed(ct, "ConCatSeed", Vector3(-52.2, ct_y, 23.0))
 
 	# -----------------------------------------------------------------
-	# GDD Cluster 3: Sông Nam WaterWheel -> Bridge_SongNam nổi lên + SealedChest bờ Nam
+	# GDD Cluster 3: Sông Nam – "Lửa 0" (12/2026, thay bánh xe nước): lần đầu gặp thổi lửa, nhánh phụ.
+	#   1 đài cháy → 1 đài đầu cầu (5 m, 1 thao tác) → Cầu Sông Nam nổi + rương bờ Nam hết phong ấn
 	# -----------------------------------------------------------------
 	var c3 := _group(_main_puzzles, "Cluster3_SongNam")
-	var ww := _make_water_wheel(c3, "SongNamWaterWheel", Vector3(-30.0, 2.35, 50.8), 0.0, 8.0, 10.0)
+	_jet_brazier(c3, "SongNamFire_Source", Vector2(-32.0, 42.5), true, Vector2(-27.0, 42.8))
+	var sn_dst := _jet_brazier(c3, "SongNamFire_Bridge", Vector2(-27.0, 42.8), false, Vector2(-24.0, 50.0))
+	_lesson(c3, "Lesson_SongNam_Fire", Vector2(-33.7, 42.4), Vector2(-27.0, 42.8), &"fire", sn_dst, sn_dst, &"is_on")
+	_rescue(c3, "Rescue_SongNam", sn_dst, "desert.rescue_fire", Vector2(-29.5, 42.6), sn_dst, &"is_on", 8.0)
 	var bridge_sn := _root.get_node_or_null("Bridges/Bridge_SongNam")
 	if bridge_sn != null:
 		bridge_sn.set_script(S_SOURCE_BRIDGE)
-		bridge_sn.set("stay_raised", false)
+		bridge_sn.set("stay_raised", true)
 		bridge_sn.set("submerged_offset", -1.35)
-		bridge_sn.set("raise_message", "Bánh xe nước quay — Cầu Sông Nam đã nổi lên!")
-		_set_nodepath_array(bridge_sn, "unlock_sources", [ww])
+		bridge_sn.set("raise_message", "Lửa bén đài đầu cầu – Cầu Sông Nam đã nổi lên!")
+		_set_nodepath_array(bridge_sn, "unlock_sources", [sn_dst])
 	var sn_chest_pos := BUILDER.p_at(-29.5, 59.8)
 	_vault_plinth(c3, "SongNamVault", sn_chest_pos)
-	_chest(c3, "Chest_SongNamWheel", sn_chest_pos, 3, true, "Rương Bờ Sông Nam", true, [ww], "Đập Bánh Xe Nước để mở cầu và giải phong ấn!", "silver")
+	_chest(c3, "Chest_SongNam", sn_chest_pos, 3, true, "Rương Bờ Sông Nam", true, [sn_dst], "Thổi lửa sang đài đầu cầu để mở phong ấn!", "silver")
 
 	# -----------------------------------------------------------------
 	# GDD Cluster 4: Đập & Máng Nước Tây Bắc (Gun), Đài Lửa Quạt (Fan) & Thác Nước Đền (2 WindChimes)
 	# -----------------------------------------------------------------
 	var c4 := _group(_main_puzzles, "Cluster4_NorthDamAndFalls")
 
-	# 4a. Cụm Máng Nước 2 Tầng Đan Chéo (1.50m rộng, Tầng Cao 5.72m bằng mặt suối nguồn & Tầng Thấp 3.10m) + Vòng Lặp Phía Bắc + Hang Bắc hướng Nam
-	var aq_grp := _group(c4, "AqueductGunPuzzle")
-	var sluice := AQUEDUCT_MOD_SLUICE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	sluice.name = "AqueductSluiceGate"
-	sluice.position = Vector3(-47.00, 1.0, -60.00)
-	sluice.rotation.y = PI * 0.5
-	sluice.set("trough_height", 5.72)
-	sluice.set("trough_width", 1.50)
-	sluice.set("sluice_half_length", 1.50)
-	sluice.set("target_height", 1.65)
-	sluice.set("intake_funnel_enabled", true)
-	sluice.set("funnel_length", 3.50)
-	sluice.set("funnel_wide_width", 3.20)
-	sluice.set("start_open", true) # 12/2026: nước chảy sẵn từ đầu – người chơi chỉ xoay máng
-	_add(aq_grp, sluice)
+	# 4a. Lòng chảo Tây Bắc (12/2026 – bỏ máng nước, bánh xe, công tắc trong hang, chuyến lia 3 điểm):
+	#     "Ray 2" phía Đông (tuyến chính: 2 trạm, 1 ngã rẽ sai, không trụ – nâng Cầu Sông Bắc) và
+	#     "Ray 3" trước Hang Bắc (nhánh phụ: lần đầu có trụ xoay ray – mở cửa hang, trong hang có rương vàng)
+	var basin_rail := _rail_board(c4, "BasinRail", Vector2(-62.0, -60.0), "basin", false, 1.0)
+	_lesson(c4, "Lesson_Basin_Rail", Vector2(-60.0, -50.0), Vector2(-60.0, -52.0), &"rail", basin_rail,
+		basin_rail.get_node("PuzzleBall"), &"current_grid")
+	_rescue(c4, "Rescue_Basin", basin_rail, "desert.rescue_basin")
+	var basin_chest_pos := Vector3(-60.4, 1.0, -64.6)
+	_vault_plinth(c4, "BasinRailVault", basin_chest_pos)
+	_chest(c4, "Chest_BasinRail", basin_chest_pos, 2, false, "Rương Lòng Chảo", true, [basin_rail], "Đưa quả cầu tới bệ đỏ để mở phong ấn!", "silver")
 
-	# --- Tầng Cao (5.72m = world 6.72m ngang mặt SongBac_AqueductFeed) ---
-	_aq_pillar(aq_grp, "AqueductPillar_E1", Vector3(-51.10, 1.0, -60.00), PI * 0.5, 5.72, 5.20, 0, 3.10, true)
-	_aq_rot(aq_grp, "AqueductRotTrough_1", Vector3(-55.80, 1.0, -60.00), [
-		_aq_tier_spec(5.72, 1, 0, 1.50, 2.10, "rot1_t0"), # ELBOW_L
-	], 0, 1, false) # xoay 1 nấc (đang đổ vào trụ cụt phía Bắc – nước tràn ra cho thấy sai hướng)
-	_aq_pillar(aq_grp, "AqueductPillar_DeadN", Vector3(-55.80, 1.0, -63.80), PI, 5.72, 3.40, 2, 0.08, false)
-	_aq_pillar(aq_grp, "AqueductPillar_MidE", Vector3(-55.80, 1.0, -55.90), 0.0, 5.72, 4.00, 0, 3.10, true)
+	# Phế tích máng nước cũ – chỉ trang trí, không có logic
+	for rp in [
+		["AqueductRuin_East", PILLAR_SCENE, Vector3(-46.0, 1.0, -65.0), 0.35, 0.95],
+		["AqueductRuin_Mid", RUIN_PILLAR_SCENE, Vector3(-67.0, 1.0, -62.5), 1.10, 1.10],
+	]:
+		var ruin := (rp[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		ruin.name = String(rp[0])
+		ruin.position = rp[2]
+		ruin.rotation.y = float(rp[3])
+		ruin.scale = Vector3.ONE * float(rp[4])
+		_add(c4, ruin)
 
-	var rot2 := _aq_rot(aq_grp, "AqueductRotTrough_2", Vector3(-55.80, 1.0, -51.80), [
-		_aq_tier_spec(5.72, 1, 0, 1.50, 2.10, "rot2_t0"), # ELBOW_L
-	], 2, 3, false) # xoay 1 nấc
+	var bridge_sb := _root.get_node_or_null("Bridges/Bridge_SongBac_Upper")
+	if bridge_sb != null:
+		bridge_sb.set_script(S_SOURCE_BRIDGE)
+		bridge_sb.set("stay_raised", true)
+		bridge_sb.set("submerged_offset", -1.35)
+		bridge_sb.set("raise_message", "Quả cầu chạm bệ đỏ – Cầu Sông Bắc đã nổi lên! Theo hàng đuốc ra cầu.")
+		_set_nodepath_array(bridge_sb, "unlock_sources", [basin_rail])
+		# Chỉnh tay của nhóm trong desert.tscn (fix_map, 12/2026): cầu dịch / xoay cho khớp 2 bờ
+		bridge_sb.transform = str_to_var("Transform3D(-0.39700347, 0, 1.7854316, 0, 1, 0, -0.96568376, 0, -0.734011, -18.634632, 6.881468, -48.16968)")
+	_bridge_puzzle = basin_rail
 
-	_aq_pillar(aq_grp, "AqueductPillar_DeadE", Vector3(-52.00, 1.0, -51.80), PI * 0.5, 5.72, 3.40, 2, 0.08, false)
-	_aq_pillar(aq_grp, "AqueductPillar_HighCrossE", Vector3(-60.30, 1.0, -51.80), PI * 0.5, 5.72, 4.80, 0, 3.10, true)
+	# Nghi thức Đài Lửa Gió (phụ) chỉ bắt đầu khi Cầu Sông Bắc đã nổi – không lẫn với việc chính
+	var ritual := _arenas.get_node_or_null("BasinFireRitual")
+	var ritual_src := _arenas.get_node_or_null("RitualBrazier_Source")
+	if ritual != null and ritual_src != null:
+		ritual.set("source_unlock", ritual.get_path_to(basin_rail))
+		ritual_src.set("start_lit", false)
+		ritual_src.set("prerequisite_brazier", ritual_src.get_path_to(basin_rail))
 
-	# --- Nút Giao 2 Tầng Cầu Pont-du-Gard tại Rot3 (face 2 = BẪY: tầng cao thông nhưng tầng thấp chặn!) ---
-	_aq_rot(aq_grp, "AqueductRotTrough_3", Vector3(-64.80, 1.0, -51.80), [
-		_aq_tier_spec(3.10, 1, 3, 1.50, 2.10, "rot3_t0"), # Tier 0 Low: ELBOW_L base_rot=3 (face 2=E<->S chặn Bắc, face 0=W<->N nhận LowReturn từ Bắc!)
-		_aq_tier_spec(5.72, 0, 1, 1.50, 2.10, "rot3_t1"), # Tier 1 High: STRAIGHT base_rot=1 (face 2 & face 0 đều E<->W!)
-	], 0, 0, false) # đặt sẵn đúng hướng – bỏ góc bẫy 180° khỏi tuyến chính
-
-	_aq_pillar(aq_grp, "AqueductPillar_2TierBridge", Vector3(-69.10, 1.0, -51.80), PI * 0.5, 5.72, 4.40, 0, 3.10, true, true, 3.10)
-
-	_aq_rot(aq_grp, "Corner_2TierW", Vector3(-73.40, 1.0, -51.80), [
-		_aq_tier_spec(3.10, 0, 1, 1.50, 2.10, "c2w_t0"), # Tier 0 Low fixed: STRAIGHT E<->W
-		_aq_tier_spec(5.72, 1, 0, 1.50, 2.10, "c2w_t1"), # Tier 1 High fixed: ELBOW_L N<->E rẽ lên phía Bắc!
-	], 0, 0, true)
-
-	# --- Vòng Lặp Phía Bắc (lấp đầy sân trống Bắc X[-75..-59], Z[-66..-53]) ---
-	_aq_pillar(aq_grp, "AqueductPillar_HighDrop", Vector3(-73.40, 1.0, -56.15), PI, 5.72, 4.50, 1, 3.10, true)
-
-	var drop_basin := AQUEDUCT_MOD_BASIN_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	drop_basin.name = "DropBasin"
-	drop_basin.position = Vector3(-73.40, 1.0, -59.50)
-	drop_basin.rotation.y = PI * 0.5
-	drop_basin.set("basin_mode", 0) # DROP_RECEIVER
-	drop_basin.set("basin_height", 3.10)
-	drop_basin.set("pool_size", Vector2(3.00, 3.00))
-	drop_basin.set("trough_width", 1.50)
-	drop_basin.set("exit_arm_length", 2.10)
-	_add(aq_grp, drop_basin)
-
-	# --- Tầng Thấp (3.10m): Bể Hứng -> Rot4 -> Nhánh Phụ Bắc (Rương Bạc) hoặc Về Nam tới Rot3 -> Hang Bắc ---
-	_aq_pillar(aq_grp, "AqueductPillar_LowFeed", Vector3(-69.10, 1.0, -59.50), PI * 0.5, 3.10, 4.40, 0, 1.25, true)
-
-	var rot4 := _aq_rot(aq_grp, "AqueductRotTrough_4", Vector3(-64.80, 1.0, -59.50), [
-		_aq_tier_spec(3.10, 1, 0, 1.50, 2.10, "rot4_t0"), # ELBOW_L: face 2=S<->W (về Rot3), face 3=W<->N (SideSpout)
-	], 1, 2, false)
-
-	_aq_pillar(aq_grp, "AqueductPillar_SideSpout", Vector3(-64.80, 1.0, -62.60), PI, 3.10, 2.00, 1, 1.25, false)
-
-	var side_wheel := SONG_NAM_WATER_WHEEL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	side_wheel.name = "AqueductSideWheel"
-	side_wheel.set_script(S_AQUEDUCT_WATER_WHEEL)
-	side_wheel.position = Vector3(-64.80, 0.70, -64.80)
-	side_wheel.rotation.y = PI * 0.5
-	side_wheel.scale = Vector3(0.88, 0.88, 0.88)
-	_add(aq_grp, side_wheel)
-
-	var side_pool := AQUEDUCT_MOD_BASIN_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	side_pool.name = "SideWheelPool"
-	side_pool.position = Vector3(-64.80, 1.0, -64.80)
-	side_pool.set("basin_mode", 1) # WHEEL_POOL
-	side_pool.set("basin_height", 1.25)
-	side_pool.set("pool_size", Vector2(3.00, 3.00))
-	side_pool.set("trough_width", 1.50)
-	_add(aq_grp, side_pool)
-	side_pool.set("target_wheel_path", side_pool.get_path_to(side_wheel))
-
-	var side_chest_pos := Vector3(-60.40, 1.0, -64.60)
-	_vault_plinth(aq_grp, "AqueductSideVault", side_chest_pos)
-	_chest(aq_grp, "Chest_AqueductSide", side_chest_pos, 2, false, "Rương Phụ Máng Nước", true, [side_wheel], "Dẫn dòng nước xuống nhánh phụ làm quay bánh xe để mở phong ấn!", "silver")
-
-	_aq_pillar(aq_grp, "AqueductPillar_LowReturn", Vector3(-64.80, 1.0, -55.65), 0.0, 3.10, 3.50, 0, 1.25, true)
-	_aq_pillar(aq_grp, "AqueductPillar_LowWest", Vector3(-76.80, 1.0, -51.80), PI * 0.5, 3.10, 2.60, 0, 1.25, false)
-	_aq_rot(aq_grp, "Corner_CaveTurn", Vector3(-80.20, 1.0, -51.80), [
-		_aq_tier_spec(3.10, 1, 0, 1.50, 2.10, "cave_t0"), # Fixed ELBOW_L N<->E
-	], 0, 0, true)
-	_aq_pillar(aq_grp, "AqueductPillar_CaveN1", Vector3(-80.20, 1.0, -56.40), PI, 3.10, 5.00, 0, 1.25, true)
-	_aq_pillar(aq_grp, "AqueductPillar_CaveSpout2", Vector3(-80.20, 1.0, -61.40), PI, 3.10, 5.00, 1, 1.25, false)
-
-	var cave_wheel := SONG_NAM_WATER_WHEEL_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	cave_wheel.name = "AqueductCaveWaterWheel"
-	cave_wheel.set_script(S_AQUEDUCT_WATER_WHEEL)
-	cave_wheel.position = Vector3(-80.20, 0.75, -65.00)
-	cave_wheel.rotation.y = PI * 0.5
-	cave_wheel.scale = Vector3(1.05, 1.05, 1.05)
-	_add(aq_grp, cave_wheel)
-	_aqueduct_cave_wheel = cave_wheel
-
-	var cave_pool := AQUEDUCT_MOD_BASIN_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	cave_pool.name = "CaveWheelPool"
-	cave_pool.position = Vector3(-80.20, 1.0, -65.00)
-	cave_pool.set("basin_mode", 1) # WHEEL_POOL
-	cave_pool.set("basin_height", 1.25)
-	cave_pool.set("pool_size", Vector2(3.20, 3.20))
-	cave_pool.set("trough_width", 1.50)
-	_add(aq_grp, cave_pool)
-	cave_pool.set("target_wheel_path", cave_pool.get_path_to(cave_wheel))
+	var aq_grp := _group(c4, "NorthCave")
+	var cave_rail := _rail_board(aq_grp, "CaveRail", Vector2(-86.0, -64.0), "cave", false, 1.0)
+	_lesson(aq_grp, "Lesson_Cave_Rail", Vector2(-74.0, -58.0), Vector2(-76.0, -58.0), &"rail", cave_rail,
+		cave_rail.get_node("PuzzleBall"), &"current_grid")
+	_lesson(aq_grp, "Lesson_Cave_Switch", Vector2(-84.0, -56.0), Vector2(-84.0, -58.0), &"rail_switch", cave_rail,
+		cave_rail.get_node("RailManager"), &"is_orange_mode", 5.0)
+	_rescue(aq_grp, "Rescue_Cave", cave_rail, "desert.rescue_cave")
 
 	# Chi tiết phế tích trang trí nhẹ ven vách Bắc để góc Tây Bắc bớt trống nhưng không cản đường đi
 	var nw_ruin_p := PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-	nw_ruin_p.name = "AqueductNorthRuinPillar_W"
+	nw_ruin_p.name = "NorthRuinPillar_W"
 	nw_ruin_p.position = Vector3(-76.8, 1.0, -65.4)
 	nw_ruin_p.rotation.y = 0.45
 	nw_ruin_p.scale = Vector3(0.85, 0.90, 0.85)
 	_add(aq_grp, nw_ruin_p)
 
-	# --- Hang Phía Bắc hướng Nam (-86.0, -76.5) + Cổng Đá, Mái Đất Liền & Mờ Camera, Đuốc, Tường Chắn Anti-Softlock & Truyền Động Tời ---
-
+	# --- Hang Phía Bắc hướng Nam (-86.0, -76.5): cổng đá mở khi Ray 3 giải xong, mái đất liền + mờ camera, đuốc ---
 	var cave_gate_pos := Vector3(-86.0, 1.0, -69.8)
-	var cave_gate := _root_gate(aq_grp, "AqueductCaveGate", cave_gate_pos, 0.0, 4.8, 4.8, [cave_wheel], false, true, 3.2) # mở rồi giữ mở (12/2026: bỏ tấm thoát hiểm – trong hang chỉ còn 1 công tắc nâng cầu)
+	var cave_gate := _root_gate(aq_grp, "NorthCaveGate", cave_gate_pos, 0.0, 4.8, 4.8, [cave_rail], false, true, 3.2)
 	cave_gate.set("open_upward", true)
-	cave_gate.set("open_message", "Bánh xe nước quay – cửa Hang Bắc đã mở! Vào hang đứng lên công tắc đá để nâng Cầu Sông Bắc.")
-	# Công tắc nâng cầu trong hang (12/2026): cầu Sông Bắc chỉ nổi khi Foxy đứng lên công tắc này
-	var bridge_switch := _pressure_switch(aq_grp, "CaveBridgeSwitch", Vector3(-86.0, 1.0, -73.0), false)
-	bridge_switch.scale = Vector3(1.35, 1.0, 1.35)
-	_cave_bridge_switch = bridge_switch
-	_hint_stone(aq_grp, "Hint_CaveBridgeSwitch", Vector3(-88.4, 1.0, -73.6),
-		"Công tắc đá trong hang nối xích với Cầu Sông Bắc: đứng lên công tắc để nâng cầu, rồi theo hàng đuốc ra cầu.")
-	_enclose_mouth(aq_grp, "AqueductCaveMouth", cave_gate_pos, 0.0, 4.8, 8.5, 4.2, 2.4, true)
+	cave_gate.set("open_message", "Quả cầu chạm bệ đỏ – cửa Hang Bắc đã mở!")
+	_enclose_mouth(aq_grp, "NorthCaveMouth", cave_gate_pos, 0.0, 4.8, 8.5, 4.2, 2.4, true)
 
-	var arch_grp := _group(aq_grp, "AqueductCaveArchway")
+	var arch_grp := _group(aq_grp, "NorthCaveArchway")
 	var arch_mat := AqueductMeshKit.make_sandstone_mat()
 	_add_wall_box(arch_grp, "ArchJamb_W", Vector3(-88.8, 3.8, -69.6), Vector3(1.2, 5.6, 1.4), arch_mat)
 	_add_wall_box(arch_grp, "ArchJamb_E", Vector3(-83.2, 3.8, -69.6), Vector3(1.2, 5.6, 1.4), arch_mat)
@@ -773,17 +640,11 @@ func _build_main_puzzles() -> void:
 		torch.position = t_spec[1]
 		_add(arch_grp, torch)
 
-	var wing_wall := _add_wall_box(aq_grp, "CaveAntiSoftlockWingWall", Vector3(-82.4, 4.2, -66.3), Vector3(1.1, 6.4, 11.6), arch_mat)
-	wing_wall.add_to_group(&"bullet_blocker")
-
-	# Cơ cấu truyền động âm tường & ròng rọc giấu trong lanh-tô cổng (không lộ trục giữa sân)
-	var winch_grp := _group(aq_grp, "AqueductWheelWinchLink")
+	# Ròng rọc + xích kéo cổng giấu trong lanh-tô (trang trí)
+	var winch_grp := _group(aq_grp, "CaveGateWinch")
 	var bronze_mat := _make_sandstone_mat(Color(0.62, 0.45, 0.24), false)
 	bronze_mat.metallic = 0.55
 	bronze_mat.roughness = 0.35
-	AqueductMeshKit.add_box_mesh(winch_grp, "WheelWallSleeve", Vector3(0.28, 0.90, 0.90), Vector3(-81.82, 2.05, -65.0), arch_mat)
-	AqueductMeshKit.add_box_mesh(winch_grp, "WheelAxleStub", Vector3(1.65, 0.22, 0.22), Vector3(-81.05, 2.05, -65.0), bronze_mat)
-	AqueductMeshKit.add_box_mesh(winch_grp, "ConduitGrate_E", Vector3(0.42, 0.04, 4.40), Vector3(-83.12, 1.02, -67.2), bronze_mat)
 	var lintel_recess := AqueductMeshKit.add_box_mesh(winch_grp, "LintelWinchRecess", Vector3(3.80, 0.42, 0.44), Vector3(-86.0, 5.82, -69.75), bronze_mat)
 	var pulley_w := AqueductMeshKit.add_box_mesh(winch_grp, "PulleySlot_W", Vector3(0.46, 0.20, 0.42), Vector3(-87.35, 5.66, -69.75), arch_mat)
 	var pulley_e := AqueductMeshKit.add_box_mesh(winch_grp, "PulleySlot_E", Vector3(0.46, 0.20, 0.42), Vector3(-84.65, 5.66, -69.75), arch_mat)
@@ -793,36 +654,11 @@ func _build_main_puzzles() -> void:
 
 	_build_aqueduct_cave_roof(aq_grp, [arch_lintel, lintel_recess, pulley_w, pulley_e, chain_w, chain_e])
 
-	aq_grp.set_script(S_AQUEDUCT_FLOW_CTRL)
-
 	var aq_chest_pos := Vector3(-86.0, 1.0, -77.2)
-	_vault_plinth(aq_grp, "AqueductVault", aq_chest_pos)
-	var aq_chest := _chest(aq_grp, "Chest_AqueductGunPuzzle", aq_chest_pos, 3, true, "Kho Báu Hang Máng Nước", false, [], "", "gold")
+	_vault_plinth(aq_grp, "NorthCaveVault", aq_chest_pos)
+	var aq_chest := _chest(aq_grp, "Chest_NorthCave", aq_chest_pos, 3, true, "Kho Báu Hang Bắc", false, [], "", "gold")
 	aq_chest.rotation.y = 0.0
-	_seed(aq_grp, "Seed_Aqueduct", Vector3(-86.0, 1.0, -75.0))
-
-	var bridge_sb := _root.get_node_or_null("Bridges/Bridge_SongBac_Upper")
-	if bridge_sb != null:
-		bridge_sb.set_script(S_SOURCE_BRIDGE)
-		bridge_sb.set("stay_raised", true)
-		bridge_sb.set("submerged_offset", -1.35)
-		bridge_sb.set("raise_message", "Công tắc trong hang đã kéo xích – Cầu Sông Bắc đã nổi lên! Theo hàng đuốc ra cầu.")
-		_set_nodepath_array(bridge_sb, "unlock_sources", [bridge_switch])
-
-	# Dẫn đường Lòng chảo: lần đầu xuống chân thang Đông Nam → lia camera: cầu chìm → cửa hang → máng nước
-	var tour: Node3D = (load("res://components/puzzle/guide_tour.gd") as GDScript).new()
-	tour.name = "BasinGuideTour"
-	tour.position = Vector3(-32.0, 1.0, -16.0)
-	_add(c4, tour)
-	tour.set("radius", 4.5)
-	var tour_stops: Array[Vector3] = [Vector3(-19.0, 3.0, -48.0), Vector3(-86.0, 3.0, -69.8), Vector3(-55.8, 5.5, -56.0)]
-	var tour_msgs: Array[String] = [
-		"Cầu Sông Bắc – lối đi tiếp – đang chìm dưới nước.",
-		"Công tắc nâng cầu nằm trong Hang Bắc. Cửa hang chỉ mở khi bánh xe nước trước cửa quay.",
-		"Nước đã chảy sẵn trong máng: đánh vào các trụ xoay để xoay máng, dẫn nước tới bánh xe trước cửa hang.",
-	]
-	tour.set("stops", tour_stops)
-	tour.set("messages", tour_msgs)
+	_seed(aq_grp, "Seed_NorthCave", Vector3(-86.0, 1.0, -75.0))
 
 	# 4b. Đài lửa gió cũ ở góc Tây Nam: đã gộp vào Nghi thức Đài Lửa Gió (_build_fire_ritual) cạnh chân thang Đông Nam.
 
@@ -1106,34 +942,18 @@ func _build_progression() -> void:
 	var g := _group(_gp, "Progression")
 	# 1. Cổng Làng: mở sẵn từ đầu (12/2026) – không còn cổng gỗ / đấu trường Ao Làng.
 
-	# 2. Hẻm Ngã Tư → Lòng chảo Tây Bắc (chỗ thắt 4 m ở z -3.2): vách đá phong ấn mặt trời. 2 tượng gương xoay bằng Quạt:
-	#    gương bên bờ sông hứng nắng (cột nắng từ trời) → gương giữa hẻm → đĩa mặt trời trên vách → vách hạ xuống.
-	var slab: StaticBody3D = (load("res://components/puzzle/sun_seal_slab.gd") as GDScript).new()
-	slab.name = "SunSeal_CanyonBasin"
-	slab.position = BUILDER.p_at(-22.0, -1.0)
-	slab.position.z = -4.8
-	slab.set("size", Vector3(4.6, 6.4, 1.2))
-	slab.set("disc_height", 1.9)
-	slab.set("open_message", "Đĩa mặt trời rực sáng – vách đá đã hạ, đường xuống Lòng chảo Tây Bắc đã mở!")
-	_add(g, slab)
-	var fan_mirror := load("res://components/puzzle/fan_solar_mirror.gd") as GDScript
-	for ms in [
-		["SunMirror_Sky", Vector2(-12.4, -1.6), true, 90.0, 24.0],
-		["SunMirror_Relay", Vector2(-25.2, -1.6), false, 45.0, 16.0],
-	]:
-		var v: Vector2 = ms[1]
-		var m := SOLAR_MIRROR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-		m.set_script(fan_mirror)
-		m.name = String(ms[0])
-		m.position = BUILDER.p_at(v.x, v.y)
-		m.scale = Vector3.ONE * 1.2
-		m.set("is_emitter", bool(ms[2]))
-		m.set("beam_angle_deg", float(ms[3]))
-		m.set("max_length", float(ms[4]))
-		m.set("beam_height", 1.75)
-		_add(g, m)
-	_hint_stone(g, "Hint_SunSeal", BUILDER.p_at(-19.0, 3.0),
-		"Cổng phong ấn mặt trời của đền: dùng Quạt thổi để xoay 2 tượng gương. Gương sát bờ sông hứng nắng – xoay cho tia sáng chiếu ngang sân sang gương phía Tây, rồi rọi chéo vào đĩa mặt trời trên cổng.")
+	# 2. Đền Tháp Canh → Lòng chảo Tây Bắc: "Lửa 1" (12/2026, thay 2 gương + vách phong ấn mặt trời) – tuyến chính,
+	#    nguồn → đài giữa → đài cổng (5 + 4,5 m, 2 thao tác, phải đổi chỗ đứng). Đài cổng cháy → cổng rễ ở GIỮA tường
+	#    Bắc của đền (x -24,3..-19,7, z -4,8) hạ xuống, mở bậc xuống phía Bắc.
+	_jet_brazier(g, "TowerFire_Source", Vector2(-27.5, 5.5), true, Vector2(-28.0, 0.5))
+	var tw_mid := _jet_brazier(g, "TowerFire_Relay", Vector2(-28.0, 0.5), false, Vector2(-25.8, -3.4))
+	var tw_gate := _jet_brazier(g, "TowerFire_Gate", Vector2(-25.8, -3.4), false, Vector2(-22.0, -4.8))
+	var tw_pos := BUILDER.p_at(-22.0, -1.0)
+	tw_pos.z = -4.8
+	var g_tower := _root_gate(g, "Gate_WatchtowerBasin", tw_pos, 0.0, 4.6, 6.4, [tw_gate], true, true, 6.6)
+	g_tower.set("open_message", "Lửa bén đài cổng – lối xuống Lòng chảo Tây Bắc đã mở!")
+	_lesson(g, "Lesson_Tower_Fire", Vector2(-27.33, 7.2), Vector2(-28.0, 0.5), &"fire", tw_gate, tw_mid, &"is_on")
+	_rescue(g, "Rescue_Tower", tw_gate, "desert.rescue_fire", Vector2(-27.0, 1.0), tw_gate, &"is_on", 9.0)
 	# Tường đổ nát dọc mép Bắc thềm Tháp Canh + vành cồn cát trên Lòng chảo (không nhảy tắt xuống Lòng chảo được)
 	_ruin_wall_line(g, "BasinRimWall", [
 		Vector2(-89.0, -6.3), Vector2(-84.0, -5.6), Vector2(-80.0, -5.4), Vector2(-77.0, -5.0), Vector2(-74.5, -4.4),
@@ -1171,32 +991,21 @@ func _build_progression() -> void:
 		Vector2(17.0, -31.0), Vector2(23.5, -31.0),
 	])
 
-	# 4. Bậc xuống Tiền đền (chỗ thắt 8 m giữa bậc z -31): hạ Đấu trường 04 + dùng Quạt thổi lửa từ đài nguồn sang
-	#    2 đài lửa hai bên đầu bậc
-	var a04 := _arenas.get_node_or_null("Arena04_TempleCourtyard")
-	var b_pts := [
-		["TempleBrazier_Source", BUILDER.p_at(10.2, -45.6), true, Vector2(8.6, -36.6)],
-		["TempleBrazier_West", BUILDER.p_at(8.6, -36.6), false, Vector2(18.6, -36.6)],
-		["TempleBrazier_East", BUILDER.p_at(18.6, -36.6), false, Vector2(12.5, -31.0)],
+	# 4. Bậc xuống Tiền đền (chỗ thắt 8 m giữa bậc z -31): "Lửa 2" (12/2026) – nguồn ở cuối thềm phía Tây, người chơi
+	#    mang lửa về cổng qua 3 chặng so le (5,4 · 5,6 · 5,5 m – mỗi chặng đổi hướng đứng), không còn bài dạy.
+	#    Cổng chỉ cần đài cuối cháy (bỏ điều kiện hạ Đấu trường 04 – trận + rương của nó vẫn còn).
+	var t_pts := [
+		["TempleFire_Source", Vector2(-5.0, -38.5), true, Vector2(0.0, -36.4)],
+		["TempleFire_2", Vector2(0.0, -36.4), false, Vector2(4.8, -39.2)],
+		["TempleFire_3", Vector2(4.8, -39.2), false, Vector2(9.4, -36.2)],
+		["TempleFire_Gate", Vector2(9.4, -36.2), false, Vector2(12.5, -31.0)],
 	]
-	var braziers: Array[StaticBody3D] = []
-	for bs in b_pts:
-		var bz := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
-		bz.name = String(bs[0])
-		bz.position = bs[1]
-		var to: Vector2 = bs[3]
-		var look := Vector3(to.x, 0.0, to.y) - Vector3((bs[1] as Vector3).x, 0.0, (bs[1] as Vector3).z)
-		bz.rotation.y = atan2(-look.x, -look.z)
-		bz.set("start_lit", bool(bs[2]))
-		_add(g, bz)
-		braziers.append(bz)
-	for bi in braziers.size():
-		if bi > 0:
-			braziers[bi].set("prerequisite_brazier", braziers[bi].get_path_to(braziers[bi - 1]))
-		if bi < braziers.size() - 1:
-			braziers[bi].set("linked_target", braziers[bi].get_path_to(braziers[bi + 1]))
-	var g4 := _root_gate(g, "Gate_TempleDescent", BUILDER.p_at(12.5, -31.0), 0.0, 8.8, 5.0, [a04, braziers[2]], true, true, 5.0)
+	var t_braziers: Array[StaticBody3D] = []
+	for bs in t_pts:
+		t_braziers.append(_jet_brazier(g, String(bs[0]), bs[1], bool(bs[2]), bs[3]))
+	var g4 := _root_gate(g, "Gate_TempleDescent", BUILDER.p_at(12.5, -31.0), 0.0, 8.8, 5.0, [t_braziers[3]], true, true, 5.0)
 	g4.set("open_message", "Lửa đã thắp – lối xuống Tiền đền đã mở!")
+	_rescue(g, "Rescue_Temple", t_braziers[3], "desert.rescue_temple", Vector2(2.2, -37.8), t_braziers[3], &"is_on", 12.0)
 
 	# Cửa Kim Tự Tháp: 2 hàng đuốc tắt nối 2 ổ khóa với miệng 2 hố câu đố + làn lửa chỉ đường + lia camera khi xuống hố
 	var guide := (load("res://components/puzzle/pyramid_quiz_guide.gd") as GDScript).new() as Node3D
@@ -1231,8 +1040,15 @@ func _build_progression() -> void:
 		guide.set("door", guide.get_path_to(door))
 	var pits: Array[Vector3] = [Vector3(74.0, 5.8, -28.0), Vector3(74.0, 5.8, 20.0)]
 	guide.set("pit_centers", pits)
-	var msgs: Array[String] = ["Đẩy quả cầu theo đường ray tới bệ đỏ – trụ xoay giữa sân đổi hướng các đoạn ray", "Đẩy quả cầu theo đường ray tới bệ đỏ – trụ xoay giữa sân đổi hướng các đoạn ray"]
+	# Hố Bắc: chỉ lia camera (đã quen ray). Hố Nam: 1 câu về quả cầu nguội (lần đầu ghép lửa với ray).
+	var msgs: Array[String] = ["", "Quả cầu nguội – thổi lửa từ đài bên cạnh vào cầu rồi mới đẩy được."]
 	guide.set("pit_messages", msgs)
+	guide.set("sequential", true)
+	guide.set("locked_message", "Lửa ở hố này đã tắt – hãy giải hố phía Bắc trước.")
+	var q2_fire := _quizzes.get_node_or_null("Quiz2_FireBrazier")
+	if q2_fire != null:
+		var ign: Array[NodePath] = [guide.get_path_to(q2_fire)]
+		guide.set("ignite_after_first", ign)
 
 
 ## Nghi thức Đài Lửa Gió – "lửa gọi quái" (FireRitualArena). Tâm bãi (-46, -28) cách chân thang Đông Nam ~16 m.
@@ -1316,8 +1132,6 @@ func _build_fire_ritual() -> void:
 	var chest := _chest(_arenas, "Chest_FireRitual", chest_pos, 6, true, "Rương Đài Lửa Gió", true, [], "", "gold")
 	_set_nodepath_array(a, "reward_gates", [chest])
 	_seed(_arenas, "Seed_FireRitual", BUILDER.p_at(-44.2, -28.0))
-	_hint_stone(_arenas, "Hint_FireRitual", BUILDER.p_at(-37.0, -20.0),
-		"Nghi thức Đài Lửa Gió: dùng Quạt thổi lửa từ đài đang cháy sang đài kế tiếp. Mỗi lần lửa bén, một bầy quái kéo tới – hạ hết mới truyền lửa tiếp được. Thắp đủ 4 đài để mở rương.")
 
 
 ## Dãy tường đổ nát (asset arena_wall_straight_ew + trụ arena_wall_gate_pillar, có va chạm thật) chạy theo đường gấp
@@ -1402,21 +1216,15 @@ func _build_checkpoints() -> void:
 func _build_hint_stones() -> void:
 	var g := _group(_gp, "HintStones")
 	_hint_stone(g, "Hint_Village", BUILDER.p_at(-86.5, 43.2),
-		"Phím [J] quất đuôi để tấn công / kích hoạt cơ quan, [Cách] nhảy, [Shift] lướt né.")
+		"Chuột trái để đánh và kích hoạt cơ quan, [Cách] nhảy, [Shift] hoặc chuột phải để lướt né.")
 	_hint_stone(g, "Hint_AoLangOasis", BUILDER.p_at(-0.5, 36.8),
 		"Hồ Ốc Đảo: Nhảy qua các tấm ván bè và thùng gỗ nổi ở cửa sông Tây Bắc để ra Đảo Giữa Hồ!")
-	_hint_stone(g, "Hint_ConCat", BUILDER.p_at(-32.8, 22.5),
-		"Cồn Cát: Dùng Quạt thổi bay các đụn cát chắn lối rồi luồn lách đẩy 2 khối đá (1 tầng & 2 tầng) vào đúng ổ trong khung đá! Đánh trụ ngọc để đặt lại.")
-	_hint_stone(g, "Hint_Avenue", BUILDER.p_at(66.0, 0.5),
-		"Cửa Kim Tự Tháp có 2 ổ khóa lửa. Mỗi hàng đuốc tắt từ cửa dẫn tới 1 hố câu đố (Bắc / Nam) – giải hố nào thì hàng đuốc đó cháy và ổ khóa đó sáng.")
 	_hint_stone(g, "Hint_Crossroads", BUILDER.p_at(-26.8, 21.2),
-		"Những hang đá nứt cần Búa, đụn cát cần Quạt, và công tắc mắt xa cần Súng. Hãy quay lại khi đã có đủ vũ khí!")
+		"Những hang đá nứt cần Búa, công tắc mắt xa cần Súng. Hãy quay lại khi đã có đủ vũ khí!")
 	_hint_stone(g, "Hint_Summit", Vector3(99.5, 7.0, 2.2),
 		"Đại Kim Tự Tháp Pharaoh sừng sững phía trước! Hãy bước thẳng vào cửa hầm phía Tây để đối đầu Vệ Thần Lăng Mộ.")
 	_hint_stone(g, "Hint_Zipline", BUILDER.p_at(102.5, 44.0),
 		"Quảng Trường Sa Mạc: Thanh tẩy quái vật nơi đây để mở cổng trở về bờ Đông Ốc Đảo!")
-	_hint_stone(g, "Hint_NWBasin", BUILDER.p_at(-34.0, -15.5),
-		"Lòng chảo Tây Bắc: cầu Sông Bắc (phía Đông Bắc) đang chìm. Xoay các máng để dẫn nước tới bánh xe trước Hang Bắc – cửa hang mở – vào hang đứng lên công tắc đá để nâng cầu. Đài lửa gió bên cạnh là thử thách phụ có rương thưởng.")
 
 
 func _build_kill_zone() -> void:
@@ -1658,6 +1466,88 @@ func _aq_rot(
 	r.set("target_face", tgt_face)
 	_add(parent, r)
 	return r
+
+
+## Bàn ray đẩy bóng dựng từ RailLayout (`data/puzzles/rail/<file>.tres`, 12/2026). Gốc node = ô (0, 0); node con
+## (ray, bệ, trụ, quả cầu) bake sẵn vào scene để thấy trong editor. `y` NAN = theo mặt đất ở gốc.
+func _rail_board(parent: Node, board_name: String, origin: Vector2, layout_file: String, cold := false, y := NAN) -> Node3D:
+	var c: Node3D = S_RAIL_CTRL.new()
+	c.name = board_name
+	var h := BUILDER.terrain_height_at(origin.x, origin.y) if is_nan(y) else y
+	c.position = Vector3(origin.x, h + 0.01, origin.y)
+	c.set("embedded_mode", true)
+	c.set("layout", load(RAIL_LAYOUT_DIR + layout_file + ".tres"))
+	c.set("cold_start", cold)
+	_add(parent, c)
+	c.call("build_scene_nodes", _root)
+	return c
+
+
+## Đài lửa thổi bằng Quạt kiểu PHỤT (jet_mode): lửa theo hướng Foxy vung, tầm 6 m, nón ±25° – luật dùng chung map Núi
+func _jet_brazier(parent: Node, bname: String, at: Vector2, lit: bool, face_to: Vector2) -> StaticBody3D:
+	var bz := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
+	bz.name = bname
+	bz.position = BUILDER.p_at(at.x, at.y)
+	var look := Vector3(face_to.x - at.x, 0.0, face_to.y - at.y)
+	bz.rotation.y = atan2(-look.x, -look.z)
+	bz.set("start_lit", lit)
+	bz.set("jet_mode", true)
+	_add(parent, bz)
+	return bz
+
+
+## Câu dạy lần đầu gặp cơ chế (MechanicLesson): đứng ở `at`, vung về phía `face`; khóa học xong khi `watch.prop` đổi
+const LESSON_TEXT := {
+	&"fire": "Đứng sau đài lửa, vung Quạt (phím 2) về phía đài kia.",
+	&"rail": "Đánh vào quả cầu – nó lăn ra xa phía bạn đứng.",
+	&"rail_switch": "Đánh trụ giữa sân để đổi hướng đoạn ray sáng.",
+}
+
+
+func _lesson(parent: Node, lname: String, at: Vector2, face: Vector2, key: StringName, puzzle: Node, watched: Node,
+		prop: StringName, radius := 9.0) -> Node3D:
+	var l: Node3D = S_LESSON.new()
+	l.name = lname
+	l.position = BUILDER.p_at(at.x, at.y, 0.02)
+	var d := Vector3(face.x - at.x, 0.0, face.y - at.y)
+	l.rotation.y = atan2(-d.x, -d.z)
+	l.set("lesson_key", key)
+	l.set("radius", radius)
+	l.set("lesson_line", "desert.lesson_" + String(key))
+	l.set("lesson_text", LESSON_TEXT.get(key, ""))
+	_add(parent, l)
+	l.set("puzzle", l.get_path_to(puzzle))
+	l.set("watch", l.get_path_to(watched))
+	l.set("watch_prop", prop)
+	return l
+
+
+## Cứu kẹt cho 1 câu đố: Foxy đứng trong vùng câu đố RESCUE_AFTER giây không tiến triển → `line_id` một lần.
+## Bàn ray: tâm bàn + bán kính phủ bàn, tiến triển = quả cầu đổi ô. Đài lửa: `center` + `watched` = đài cuối.
+func _rescue(parent: Node, rname: String, puzzle: Node, line_id: String, center := Vector2(INF, INF), watched: Node = null,
+		prop: StringName = &"current_grid", radius := 0.0) -> Node3D:
+	var l: Node3D = S_LESSON.new()
+	l.name = rname
+	var ctr := center
+	var r := radius
+	if puzzle.has_method("board_center"):
+		var lay := puzzle.get("layout") as Resource
+		var gs: Vector2i = lay.get("grid_size") if lay != null else Vector2i(8, 8)
+		var half := Vector2(float(gs.x - 1), float(gs.y - 1))   # ô 2 m → nửa cạnh = (n - 1) m
+		var p3 := (puzzle as Node3D).position
+		ctr = Vector2(p3.x + half.x, p3.z + half.y)
+		r = half.length() + 2.0
+		if watched == null:
+			watched = puzzle.get_node("PuzzleBall")
+	l.position = BUILDER.p_at(ctr.x, ctr.y, 0.02)
+	l.set("radius", r)
+	l.set("rescue_line", line_id)
+	l.set("rescue_after", RESCUE_AFTER)
+	_add(parent, l)
+	l.set("puzzle", l.get_path_to(puzzle))
+	l.set("watch", l.get_path_to(watched))
+	l.set("watch_prop", prop)
+	return l
 
 
 func _group(parent: Node, group_name: String) -> Node3D:

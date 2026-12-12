@@ -1503,7 +1503,9 @@ func _build_environment() -> void:
 	sun.light_color = Color(1.0, 0.94, 0.82)
 	sun.light_energy = 0.72
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 340.0
+	# Chỉnh tay của nhóm (fix_map, 12/2026): bóng 2 tầng, 35 m – 4 tầng / 340 m tốn gấp đôi draw call
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 35.0
 	sun.set_script(load(S_CYCLE))
 	sun.set("sun", sun)
 	sun.set("current_time", 0.5)

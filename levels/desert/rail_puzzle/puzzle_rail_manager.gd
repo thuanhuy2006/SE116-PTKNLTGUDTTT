@@ -42,6 +42,14 @@ var _level_index: int = 1
 
 var _is_orange_mode: bool = false
 
+## Bố cục đọc từ dữ liệu (12/2026 – các bàn ray map Sa mạc). Trống = 3 bàn cũ theo `level_index`.
+@export var layout: RailLayout:
+	set(v):
+		layout = v
+		_load_level_layout()
+		if _visuals_built:
+			_rebuild_rail_visuals()
+
 @export var is_orange_mode: bool = false:
 	get:
 		return _is_orange_mode
@@ -102,6 +110,8 @@ func get_cell_size() -> float:
 
 
 func get_grid_size() -> Vector2i:
+	if layout != null:
+		return layout.grid_size
 	match _level_index:
 		1:
 			return Vector2i(10, 11) # 10 cột x 11 hàng
@@ -114,6 +124,8 @@ func get_grid_size() -> Vector2i:
 
 
 func get_start_cell() -> Vector2i:
+	if layout != null:
+		return layout.start_cell
 	match _level_index:
 		1:
 			return Vector2i(8, 1)  # Quiz 1 Start (Xanh)
@@ -126,6 +138,8 @@ func get_start_cell() -> Vector2i:
 
 
 func get_goal_cell() -> Vector2i:
+	if layout != null:
+		return layout.goal_cell
 	match _level_index:
 		1:
 			return Vector2i(5, 5)  # Quiz 1 Goal (Đỏ)
@@ -137,7 +151,10 @@ func get_goal_cell() -> Vector2i:
 			return Vector2i(5, 5)
 
 
+## (-1, -1) = bàn không có trụ xoay (`has_totem()`)
 func get_totem_cell() -> Vector2i:
+	if layout != null:
+		return layout.totem_cell
 	match _level_index:
 		1:
 			return Vector2i(4, 4)  # Trụ Nhật Nguyệt Quiz 1 (khoảng trống trung tâm)
@@ -149,7 +166,13 @@ func get_totem_cell() -> Vector2i:
 			return Vector2i(4, 4)
 
 
+func has_totem() -> bool:
+	return layout == null or layout.has_totem()
+
+
 func get_station_cells() -> Array[Vector2i]:
+	if layout != null:
+		return layout.stations
 	match _level_index:
 		1:
 			return [
@@ -186,10 +209,12 @@ func get_stations() -> Array[Vector2i]:
 
 
 func get_inactive_mode_name() -> String:
-	return "Ray TÍM" if _level_index == 1 else "Ray HỒNG"
+	return "Ray TÍM" if (layout != null or _level_index == 1) else "Ray HỒNG"
 
 
 func get_inactive_color() -> Color:
+	if layout != null:
+		return layout.inactive_color
 	if _level_index == 1:
 		return Color(0.76, 0.22, 0.96) # Tím
 	return Color(0.95, 0.20, 0.64)     # Hồng Magenta
@@ -328,7 +353,7 @@ func compute_roll_waypoints(start_cell: Vector2i, push_dir: Vector2i) -> Array[V
 
 ## Xử lý các nút gộp hướng một chiều (như nút trung tâm (6, 6) ở Màn 3 khi Hồng)
 func _get_forced_direction(cell: Vector2i, in_dir: Vector2i) -> Vector2i:
-	if _level_index == 3 and not is_orange_mode:
+	if layout == null and _level_index == 3 and not is_orange_mode:
 		if cell == Vector2i(6, 6) and in_dir != Vector2i(0, -1):
 			return Vector2i(0, 1)
 	return Vector2i.ZERO
@@ -387,6 +412,15 @@ func _load_level_layout() -> void:
 	_fixed_edges.clear()
 	_orange_edges.clear()
 	_inactive_edges.clear()
+
+	if layout != null:
+		for c in layout.fixed_chains:
+			_add_chain(_fixed_edges, RailLayout.expand_chain(c))
+		for c in layout.orange_chains:
+			_add_chain(_orange_edges, RailLayout.expand_chain(c))
+		for c in layout.purple_chains:
+			_add_chain(_inactive_edges, RailLayout.expand_chain(c))
+		return
 
 	match _level_index:
 		1:
