@@ -6249,7 +6249,7 @@ material_override = SubResource("StandardMaterial3D_o7qt0")
 mesh = SubResource("BoxMesh_vq07k")
 
 [node name="Underground" type="MeshInstance3D" parent="." unique_id=506765283]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, -11, 55.94492)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93.89123, -11.033081, 56.021763)
 material_override = SubResource("StandardMaterial3D_tldng")
 mesh = SubResource("BoxMesh_cmyh5")
 
@@ -6768,15 +6768,9 @@ cast_shadows = false
 
 [node name="Tree_28_16" parent="Forest" unique_id=778421545 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 9, -19)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.996193, 9, -16.08905)
 size = 4
 variant = ExtResource("11_a6i5b")
-cast_shadows = false
-
-[node name="Tree_29_16" parent="Forest" unique_id=871664275 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 9, -19)
-size = 4
 cast_shadows = false
 
 [node name="Tree_34_16" parent="Forest" unique_id=1574810710 instance=ExtResource("10_qv4ve")]
@@ -6885,12 +6879,6 @@ process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 167, 9, -19)
 size = 4
 variant = ExtResource("11_a6i5b")
-cast_shadows = false
-
-[node name="Tree_28_17" parent="Forest" unique_id=1579639038 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 9, -17)
-size = 4
 cast_shadows = false
 
 [node name="Tree_29_17" parent="Forest" unique_id=826080697 instance=ExtResource("10_qv4ve")]
@@ -7111,15 +7099,8 @@ cast_shadows = false
 
 [node name="Tree_28_19" parent="Forest" unique_id=473520366 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.886904, 9, -13)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.886904, 9, -11.225159)
 size = 4
-cast_shadows = false
-
-[node name="Tree_30_19" parent="Forest" unique_id=156788087 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 9, -13)
-size = 4
-variant = ExtResource("11_a6i5b")
 cast_shadows = false
 
 [node name="Tree_34_19" parent="Forest" unique_id=1927094713 instance=ExtResource("10_qv4ve")]
@@ -7260,13 +7241,6 @@ variant = ExtResource("12_irl5i")
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187, 9, -13)
 variant = ExtResource("14_bxkt3")
-
-[node name="Tree_28_20" parent="Forest" unique_id=1212269315 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 9, -11)
-size = 4
-variant = ExtResource("15_1yi1u")
-cast_shadows = false
 
 [node name="Tree_29_20" parent="Forest" unique_id=1075930948 instance=ExtResource("10_qv4ve")]
 process_mode = 4
@@ -7663,7 +7637,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.877275, 9, -6.2946014)
 
 [node name="Tree_29_23" parent="Forest" unique_id=622460561 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 9, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.013725, 9, -4.2684326)
 size = 4
 
 [node name="Tree_30_23" parent="Forest" unique_id=1910389739 instance=ExtResource("10_qv4ve")]
@@ -7764,20 +7738,10 @@ size = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 191, 9, -5)
 size = 1
 
-[node name="Tree_21_24" parent="Forest" unique_id=54603381 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 9, -3)
-size = 4
-variant = ExtResource("15_1yi1u")
-cast_shadows = false
-
 [node name="Tree_28_24" parent="Forest" unique_id=801779290 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 9, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 9, -0.97540283)
 variant = ExtResource("16_kagh0")
-
-[node name="Tree_29_24" parent="Forest" unique_id=1400048359 instance=ExtResource("10_qv4ve")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 9, -3)
 
 [node name="Tree_30_24" parent="Forest" unique_id=1349181781 instance=ExtResource("10_qv4ve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 9, -3)
@@ -7898,10 +7862,6 @@ process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 9, -2.025116)
 size = 4
 cast_shadows = false
-
-[node name="Tree_28_25" parent="Forest" unique_id=30576518 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 9, -1)
 
 [node name="Tree_29_25" parent="Forest" unique_id=895678126 instance=ExtResource("10_qv4ve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 9, -1)
@@ -8036,17 +7996,13 @@ cast_shadows = false
 
 [node name="Tree_26_26" parent="Forest" unique_id=553477072 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 9, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 9, 3.2506714)
 size = 4
 variant = ExtResource("11_a6i5b")
 cast_shadows = false
 
-[node name="Tree_28_26" parent="Forest" unique_id=1696400016 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 9, 1)
-
 [node name="Tree_29_26" parent="Forest" unique_id=1612616925 instance=ExtResource("10_qv4ve")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 9, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.152443, 9, 1)
 size = 1
 variant = ExtResource("16_kagh0")
 
@@ -8061,7 +8017,7 @@ size = 1
 
 [node name="Tree_51_26" parent="Forest" unique_id=320008560 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 9, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 9, -0.6091919)
 size = 1
 
 [node name="Tree_53_26" parent="Forest" unique_id=2125725708 instance=ExtResource("10_qv4ve")]
@@ -8184,13 +8140,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 9, 3)
 size = 1
 variant = ExtResource("16_kagh0")
 
-[node name="Tree_51_27" parent="Forest" unique_id=1434340442 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 9, 3)
-size = 2
-variant = ExtResource("11_a6i5b")
-cast_shadows = false
-
 [node name="Tree_65_27" parent="Forest" unique_id=447858112 instance=ExtResource("10_qv4ve")]
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97, 9, 3)
@@ -8292,13 +8241,7 @@ size = 1
 
 [node name="Tree_51_28" parent="Forest" unique_id=1410794142 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 9, 5)
-size = 4
-cast_shadows = false
-
-[node name="Tree_53_28" parent="Forest" unique_id=1504377510 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 9, 5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70.08654, 9, 2.1312866)
 size = 4
 cast_shadows = false
 
@@ -8448,7 +8391,7 @@ cast_shadows = false
 
 [node name="Tree_53_29" parent="Forest" unique_id=1960615612 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 9, 7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 9, 5.317444)
 size = 4
 variant = ExtResource("13_xh5cq")
 cast_shadows = false
@@ -9250,12 +9193,12 @@ size = 1
 
 [node name="Tree_34_35" parent="Forest" unique_id=1994503178 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 9, 19)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 9, 17.002228)
 variant = ExtResource("12_irl5i")
 
 [node name="Tree_40_35" parent="Forest" unique_id=752418170 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 9, 19)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 9, 15.308838)
 size = 4
 cast_shadows = false
 
@@ -9296,12 +9239,6 @@ size = 1
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 161, 9, 19)
 variant = ExtResource("12_irl5i")
-
-[node name="Tree_16_36" parent="Forest" unique_id=673681903 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 9, 21)
-size = 4
-cast_shadows = false
 
 [node name="Tree_21_36" parent="Forest" unique_id=246131459 instance=ExtResource("10_qv4ve")]
 process_mode = 4
@@ -9412,12 +9349,12 @@ size = 2
 
 [node name="Tree_34_37" parent="Forest" unique_id=703182162 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 9, 23)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.450607, 9, 23)
 size = 4
 
 [node name="Tree_39_37" parent="Forest" unique_id=1759364816 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 9, 23)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.922546, 9, 18.819519)
 size = 4
 cast_shadows = false
 
@@ -9494,7 +9431,7 @@ size = 4
 
 [node name="Tree_23_38" parent="Forest" unique_id=1187380747 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9, 25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.832748, 9, 25)
 variant = ExtResource("12_irl5i")
 
 [node name="Tree_24_38" parent="Forest" unique_id=690905592 instance=ExtResource("10_qv4ve")]
@@ -9523,7 +9460,7 @@ cast_shadows = false
 
 [node name="Tree_39_38" parent="Forest" unique_id=188449460 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 9, 25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.459305, 9, 18.485962)
 size = 4
 cast_shadows = false
 
@@ -9621,14 +9558,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 9, 27)
 size = 4
 cast_shadows = false
 
-[node name="Tree_23_39" parent="Forest" unique_id=479671402 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9, 27)
-size = 1
-
 [node name="Tree_24_39" parent="Forest" unique_id=1849495768 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 9, 27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.27356, 9, 28.394592)
 size = 1
 
 [node name="Tree_25_39" parent="Forest" unique_id=1894800624 instance=ExtResource("10_qv4ve")]
@@ -9652,7 +9584,7 @@ variant = ExtResource("16_kagh0")
 
 [node name="Tree_36_39" parent="Forest" unique_id=1177539530 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.691933, 9, 25.751389)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.84101, 9, 15.065598)
 
 [node name="Tree_37_39" parent="Forest" unique_id=206133976 instance=ExtResource("10_qv4ve")]
 process_mode = 4
@@ -9794,15 +9726,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 9, 29)
 size = 4
 cast_shadows = false
 
-[node name="Tree_21_40" parent="Forest" unique_id=1570603664 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 9, 29)
-size = 4
-cast_shadows = false
-
 [node name="Tree_22_40" parent="Forest" unique_id=68915888 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 9, 29)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.943581, 9, 26.900635)
 size = 4
 variant = ExtResource("15_1yi1u")
 cast_shadows = false
@@ -10009,12 +9935,6 @@ process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187, 9, 29)
 size = 1
 
-[node name="Tree_21_41" parent="Forest" unique_id=168083851 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 9, 31)
-size = 4
-cast_shadows = false
-
 [node name="Tree_22_41" parent="Forest" unique_id=7172840 instance=ExtResource("10_qv4ve")]
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 9, 31)
@@ -10024,7 +9944,7 @@ cast_shadows = false
 
 [node name="Tree_23_41" parent="Forest" unique_id=776495291 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9, 31)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.270226, 9, 31)
 size = 4
 variant = ExtResource("11_a6i5b")
 cast_shadows = false
@@ -10221,7 +10141,7 @@ cast_shadows = false
 
 [node name="Tree_23_42" parent="Forest" unique_id=373265190 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9, 33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9, 35.33246)
 size = 4
 cast_shadows = false
 
@@ -10237,7 +10157,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 9, 33)
 
 [node name="Tree_51_42" parent="Forest" unique_id=1344704855 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 9, 33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.80817, 9, 35.27411)
 size = 4
 cast_shadows = false
 
@@ -10446,13 +10366,9 @@ variant = ExtResource("12_irl5i")
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 9, 35)
 
-[node name="Tree_51_43" parent="Forest" unique_id=766234669 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 9, 35)
-
 [node name="Tree_52_43" parent="Forest" unique_id=331948140 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71, 9, 35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70.06946, 9, 35)
 variant = ExtResource("12_irl5i")
 
 [node name="Tree_53_43" parent="Forest" unique_id=1980614396 instance=ExtResource("10_qv4ve")]
@@ -10555,7 +10471,7 @@ cast_shadows = false
 
 [node name="Tree_20_44" parent="Forest" unique_id=1112770236 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.501856, 9, 35.452618)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.444757, 9, 37.068584)
 size = 4
 cast_shadows = false
 
@@ -10593,9 +10509,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 9, 37)
 [node name="Tree_49_44" parent="Forest" unique_id=962145699 instance=ExtResource("10_qv4ve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 9, 37)
 variant = ExtResource("12_irl5i")
-
-[node name="Tree_50_44" parent="Forest" unique_id=671657397 instance=ExtResource("10_qv4ve")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67, 9, 37)
 
 [node name="Tree_51_44" parent="Forest" unique_id=2102477041 instance=ExtResource("10_qv4ve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 9, 37)
@@ -10644,12 +10557,6 @@ process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 147, 9, 37)
 size = 4
 variant = ExtResource("11_a6i5b")
-cast_shadows = false
-
-[node name="Tree_21_45" parent="Forest" unique_id=1977833 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.300165, 9, 37.829006)
-size = 4
 cast_shadows = false
 
 [node name="Tree_25_45" parent="Forest" unique_id=322157308 instance=ExtResource("10_qv4ve")]
@@ -14446,7 +14353,7 @@ cast_shadows = false
 
 [node name="Tree_54_81" parent="Forest" unique_id=1808715284 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75, 1, 111)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75, 1, 115.57733)
 size = 4
 variant = ExtResource("17_wljxg")
 cast_shadows = false
@@ -14669,12 +14576,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 1, 117)
 size = 4
 cast_shadows = false
 
-[node name="Tree_49_84" parent="Forest" unique_id=1214175565 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 1, 117)
-size = 4
-cast_shadows = false
-
 [node name="Tree_51_84" parent="Forest" unique_id=1115148075 instance=ExtResource("10_qv4ve")]
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69, 1, 117)
@@ -14856,12 +14757,6 @@ size = 4
 variant = ExtResource("17_wljxg")
 cast_shadows = false
 
-[node name="Tree_48_86" parent="Forest" unique_id=2780517 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 1, 121)
-size = 4
-cast_shadows = false
-
 [node name="Tree_52_86" parent="Forest" unique_id=955522236 instance=ExtResource("10_qv4ve")]
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71, 1, 121)
@@ -14956,13 +14851,6 @@ size = 4
 variant = ExtResource("13_xh5cq")
 cast_shadows = false
 
-[node name="Tree_53_87" parent="Forest" unique_id=1369115929 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 1, 123)
-size = 4
-variant = ExtResource("13_xh5cq")
-cast_shadows = false
-
 [node name="Tree_15_88" parent="Forest" unique_id=1833555664 instance=ExtResource("10_qv4ve")]
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1, 125)
@@ -14994,12 +14882,6 @@ process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 1, 125)
 size = 4
 variant = ExtResource("17_wljxg")
-cast_shadows = false
-
-[node name="Tree_53_88" parent="Forest" unique_id=1244236428 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 1, 125)
-size = 4
 cast_shadows = false
 
 [node name="Tree_18_89" parent="Forest" unique_id=1232661719 instance=ExtResource("10_qv4ve")]

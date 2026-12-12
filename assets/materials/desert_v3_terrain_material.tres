@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://dmom7x2vrqrac"]
 
-[ext_resource type="Shader" uid="uid://dkkfx8o62qf8r" path="res://assets/shaders/desert_terrain_mesh.gdshader" id="1_deshd"]
+[ext_resource type="Shader" uid="uid://by3qkin0ktr8" path="res://assets/shaders/desert_terrain_mesh.gdshader" id="1_deshd"]
 [ext_resource type="Texture2D" uid="uid://d28ijxh718dmh" path="res://assets/textures/desert/sand_v3.png" id="2_sand"]
 [ext_resource type="Texture2D" uid="uid://cmv34wffl166a" path="res://assets/textures/desert/dirt_cracked_v3.png" id="3_dirt"]
 [ext_resource type="Texture2D" uid="uid://bh6y5uoh4le10" path="res://assets/textures/desert/sandstone_paving_v3.png" id="4_pav"]
