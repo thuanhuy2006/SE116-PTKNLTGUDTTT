@@ -21,10 +21,23 @@ extends Resource
 @export var purple_chains: Array[PackedVector2Array] = []
 @export var start_orange := true
 @export var inactive_color := Color(0.76, 0.22, 0.96)
+## Trụ xoay thứ 2 (12/2026): đổi cụm ray riêng của nó, độc lập với trụ 1. (-1, -1) = không có.
+@export var totem2_cell := Vector2i(-1, -1)
+## Ray chỉ nối khi trụ 2 ở màu cam / tím
+@export var orange2_chains: Array[PackedVector2Array] = []
+@export var purple2_chains: Array[PackedVector2Array] = []
+@export var start_orange2 := true
+## Đích phụ (bệ đỏ nhỏ): cầu dừng ở đó như ở trạm và bật nguồn riêng (vd. mở rương), đẩy đi tiếp được.
+## Bàn có đích phụ thì đích chính cũng không giữ cầu lại – đi qua lại giữa các đích theo thứ tự nào cũng được.
+@export var side_goals: Array[Vector2i] = []
 
 
 func has_totem() -> bool:
 	return totem_cell.x >= 0 and totem_cell.y >= 0
+
+
+func has_totem2() -> bool:
+	return totem2_cell.x >= 0 and totem2_cell.y >= 0
 
 
 ## Tách chuỗi điểm góc thành từng cặp ô kề nhau

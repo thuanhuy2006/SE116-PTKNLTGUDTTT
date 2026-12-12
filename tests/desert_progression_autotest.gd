@@ -5,7 +5,7 @@ extends SceneTree
 ## Kiểm: cổng Làng mở sẵn, không cát lún, tường đổ nát chặn nhảy tắt; cầu Sông Nam đi được ngay (không đài lửa,
 ## rương không khóa); Con Cát "Ray 0" (dạy, giải → rương bạc); đền Tháp Canh "Lửa 1" (lần đầu gặp lửa: dạy, Kiếm không
 ## thổi được, 3 đài theo thứ tự → cổng);
-## Lòng chảo "Ray 1" → cầu Sông Bắc + hàng đuốc + đài nguồn Nghi thức cháy; Nghi thức Đài Lửa Gió; Hang Bắc "Ray 2"
+## Lòng chảo – bàn ray gộp 2 trụ 2 đích: bệ phụ → rương bạc; đích chính → cầu Sông Bắc + cửa Hang Bắc + hàng đuốc + đài nguồn Nghi thức; Nghi thức Đài Lửa Gió
 ## → cửa hang; bậc Tiền đền "Lửa 2" (4 đài); 2 hố Kim Tự Tháp tuần tự (hố Nam khóa tới khi xong hố Bắc, cầu nguội
 ## cần thổi lửa); sông không nhảy Quạt qua được.
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/desert_progression_autotest.gd
@@ -150,7 +150,8 @@ func _run() -> void:
 	await walk(-19.5, -16.0, 2.0)
 	check("canyon_pass", p.global_position.z < -12.0 and p.global_position.y > 3.0, "pos=%s" % p.global_position)
 
-	# ---- 5. Lòng chảo "Ray 1": cầu Sông Bắc chìm tới khi giải ray; giải → cầu nổi + hàng đuốc + đài nguồn Nghi thức cháy
+	# ---- 5. Lòng chảo – bàn ray gộp (2 trụ, 2 đích): bệ phụ Tây → rương bạc; đích chính Đông → cầu Sông Bắc nổi
+	#        + cửa Hang Bắc mở + hàng đuốc + đài nguồn Nghi thức cháy
 	var c4 := "Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/"
 	var basin := node(c4 + "BasinRail")
 	var bridge := node("Bridges/Bridge_SongBac_Upper")
@@ -159,9 +160,17 @@ func _run() -> void:
 		rb.append(node("Gameplay/Arenas/" + nm))
 	check("bridge_down_at_start", not bool(bridge.get("is_raised")))
 	check("ritual_source_cold_before_basin", rb[0] != null and not bool(rb[0].get("is_on")))
-	await put(-60.0, 1.3, -50.0)
+	var cave_gate := node(c4 + "NorthCave/NorthCaveGate")
+	check("cave_gate_closed", not bool(cave_gate.get("is_open")))
+	check("basin_merged_board", node(c4 + "NorthCave/CaveRail") == null and basin.get_node_or_null("RailSwitch2") != null and basin.get_node_or_null("SideGoal_1") != null)
+	await put(-64.5, 1.3, -53.0)
 	await frames(30)
 	check("basin_no_lesson_rerun", not bool(node(c4 + "Lesson_Basin_Rail").get("active")))
+	var bchest := node(c4 + "Chest_BasinRail")
+	check("basin_chest_locked", bool(bchest.get("is_locked")))
+	basin.get_node("SideGoal_1").call("activate")
+	await frames(30)
+	check("basin_chest_by_side_goal", not bool(bchest.get("is_locked")) and not bool(bridge.get("is_raised")))
 	await solve(basin)
 	await frames(90)
 	check("north_bridge_raised_announced", bool(bridge.get("is_raised")) and _msgs.any(func(m): return m.contains("Cầu Sông Bắc đã nổi")), str(_msgs.slice(-2)))
@@ -172,7 +181,7 @@ func _run() -> void:
 			if c.get("is_lit") == true:
 				lit_n += 1
 	check("exit_trail_lit", lit_n >= 4, "lit=%d" % lit_n)
-	check("basin_chest_unlocked", not bool(node(c4 + "Chest_BasinRail").get("is_locked")))
+	check("cave_gate_open_with_basin", bool(cave_gate.get("is_open")) and _msgs.any(func(m): return m.contains("Hang Bắc")))
 	check("ritual_source_lit_after_basin", bool(rb[0].get("is_on")))
 
 	# ---- 6. Nghi thức Đài Lửa Gió (phụ): thổi sang đài 2 → đợt quái; còn quái thì không truyền tiếp; đủ 4 đài → rương
@@ -201,13 +210,6 @@ func _run() -> void:
 	check("ritual_chest_unlocked", rchest != null and not bool(rchest.get("is_locked")))
 	var fchest := node("Gameplay/Arenas/Chest_FireRitualFight")
 	check("ritual_fight_chest_unlocked", fchest != null and not bool(fchest.get("is_locked")) and fchest.global_position.distance_to(rit.global_position) < 9.0)
-
-	# ---- 7. Hang Bắc "Ray 2": cửa hang đóng tới khi giải ray (có công tắc đổi hướng)
-	var cave_gate := node(c4 + "NorthCave/NorthCaveGate")
-	check("cave_gate_closed", not bool(cave_gate.get("is_open")))
-	await solve(node(c4 + "NorthCave/CaveRail"))
-	await frames(120)
-	check("cave_gate_open_announced", bool(cave_gate.get("is_open")) and _msgs.any(func(m): return m.contains("Hang Bắc")))
 
 	# ---- 8. Bậc xuống Tiền đền "Lửa 2": tường dọc mép thềm, cổng chặn; 4 đài theo thứ tự → cổng mở (không cần Đấu trường 04)
 	check("arena12_removed", node("Gameplay/Arenas/Arena12_ThacNuocDen") == null)

@@ -7,6 +7,8 @@ extends AnimatableBody3D
 
 signal reached_station(station_cell: Vector2i)
 signal reached_goal
+## Cầu dừng ở đích phụ (RailLayout.side_goals) – vẫn đẩy đi tiếp được
+signal reached_side_goal(cell: Vector2i)
 ## Cầu nguội được thổi lửa vào (12/2026 – hố Nam Kim Tự Tháp)
 signal ignited
 
@@ -323,7 +325,13 @@ func _on_roll_finished() -> void:
 	if rail_manager != null:
 		if rail_manager.is_goal(current_grid):
 			reached_goal.emit()
-			_celebrate_goal()
+			if rail_manager.goal_holds_ball():
+				_celebrate_goal()
+			else:
+				_station_feedback()
+		elif rail_manager.is_side_goal(current_grid):
+			reached_side_goal.emit(current_grid)
+			_station_feedback()
 		elif rail_manager.is_station(current_grid):
 			reached_station.emit(current_grid)
 			_station_feedback()

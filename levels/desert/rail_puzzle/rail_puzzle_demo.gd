@@ -15,6 +15,7 @@ signal puzzle_solved
 const BALL_SCRIPT := preload("res://levels/desert/rail_puzzle/puzzle_ball.gd")
 const RAIL_MGR_SCRIPT := preload("res://levels/desert/rail_puzzle/puzzle_rail_manager.gd")
 const SWITCH_SCRIPT := preload("res://levels/desert/rail_puzzle/rail_switch_totem.gd")
+const SIDE_GOAL_SCRIPT := preload("res://levels/desert/rail_puzzle/rail_side_goal.gd")
 const FOXY_SCENE := preload("res://entities/player_3d/foxy_3d.tscn")
 
 const PAD_START_PATH := "res://assets/models/puzzles/desert/rail_kit/pad_start_blue.glb"
@@ -41,6 +42,7 @@ var is_on: bool = false
 var rail_manager: PuzzleRailManager
 var ball: PuzzleBall
 var totem: Node3D
+var totem2: Node3D
 var foxy: CharacterBody3D
 
 var _hud_status_label: Label
@@ -308,6 +310,37 @@ func _setup_pads_and_totem() -> void:
 			var pad := _create_pad_node("Station_%d_%d" % [st.x, st.y], PAD_STATION_PATH, st_pos, Vector3(1.80, 0.12, 1.80))
 			stations_group.add_child(pad)
 
+	# 3b. Bệ đích phụ (RailLayout.side_goals): bệ đỏ, cầu dừng ở đó bật nguồn riêng (vd. rương)
+	var sides := rail_manager.get_side_goals()
+	for si in sides.size():
+		var sg_name := "SideGoal_%d" % (si + 1)
+		var sg_pos := rail_manager.grid_to_world(sides[si], 0.0)
+		var sg := get_node_or_null(sg_name)
+		if sg == null:
+			sg = _create_pad_node(sg_name, PAD_GOAL_PATH, sg_pos, Vector3(1.88, 0.12, 1.88))
+			var sg_aura := OmniLight3D.new()
+			sg_aura.name = "GoalAuraLight"
+			sg_aura.light_color = Color(0.95, 0.25, 0.2)
+			sg_aura.light_energy = 2.0
+			sg_aura.omni_range = 3.5
+			sg_aura.position = Vector3(0, 0.3, 0)
+			sg.add_child(sg_aura)
+			sg.set_script(SIDE_GOAL_SCRIPT)
+			add_child(sg)
+		else:
+			sg.position = sg_pos
+		sg.set("cell", sides[si])
+
+	# 3c. Trụ xoay thứ 2 (cụm ray riêng)
+	if rail_manager.has_totem2():
+		totem2 = get_node_or_null("RailSwitch2")
+		if totem2 == null:
+			totem2 = _create_totem_node("RailSwitch2", rail_manager.grid_to_world(rail_manager.get_totem2_cell(), 0.0))
+			add_child(totem2)
+		totem2.set("switch_index", 1)
+		if totem2.has_method(&"sync_visual"):
+			totem2.call(&"sync_visual", rail_manager.get_mode(1), rail_manager.get_inactive_color())
+
 	# 4. Trụ Công Tắc Xoay Đường Ray cục bộ đặt tại totem_cell giữa sân (bàn không có trụ: bỏ trụ)
 	if not rail_manager.has_totem():
 		var old_totem := get_node_or_null("RailSwitch")
@@ -443,16 +476,26 @@ func _setup_ball() -> void:
 	ball.set_cold(cold_start)
 	if not ball.reached_goal.is_connected(_on_puzzle_solved):
 		ball.reached_goal.connect(_on_puzzle_solved)
+	if not ball.reached_side_goal.is_connected(_on_side_goal):
+		ball.reached_side_goal.connect(_on_side_goal)
 
 
-func toggle_rail_switch(animate: bool = true) -> bool:
+func toggle_rail_switch(animate: bool = true, idx: int = 0) -> bool:
 	if rail_manager == null:
 		return false
 	if ball != null and ball.is_rolling:
-		return rail_manager.is_orange_mode
-	var is_orange := rail_manager.toggle_rail_mode(animate)
-	_update_hud_status(is_orange)
+		return rail_manager.get_mode(idx)
+	var is_orange := rail_manager.toggle_rail_mode_idx(idx, animate)
+	if idx == 0:
+		_update_hud_status(is_orange)
 	return is_orange
+
+
+## Cầu dừng ở đích phụ → bật bệ đó
+func _on_side_goal(cell: Vector2i) -> void:
+	for ch in get_children():
+		if ch.get_script() == SIDE_GOAL_SCRIPT and ch.get(&"cell") == cell:
+			ch.call(&"activate")
 
 
 func _on_rail_switch_toggled(is_orange: bool) -> void:
@@ -506,6 +549,8 @@ func reset_ball_position() -> void:
 
 
 func _on_puzzle_solved() -> void:
+	if is_on and rail_manager != null and not rail_manager.goal_holds_ball():
+		return
 	is_on = true
 	if embedded_mode and not Engine.is_editor_hint():
 		var sm := get_node_or_null(^"/root/SaveManager")
@@ -527,7 +572,7 @@ func _on_puzzle_solved() -> void:
 
 func _restore_solved() -> void:
 	is_on = true
-	if ball != null:
+	if ball != null and (rail_manager == null or rail_manager.goal_holds_ball()):
 		ball.set_solved_at_goal()
 	var goal_node := get_node_or_null("GoalPad")
 	if goal_node == null:

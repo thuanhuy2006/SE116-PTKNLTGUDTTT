@@ -165,7 +165,7 @@ var _main_puzzles: Node3D
 var _secret_areas: Node3D
 var _arena14: Area3D
 var _boulder_mesh: Mesh
-## Câu đố nâng Cầu Sông Bắc (Ray 2) – hàng đuốc dẫn ra cầu (Wayfinding) sáng theo nó
+## Câu đố nâng Cầu Sông Bắc (bàn ray Lòng chảo) – hàng đuốc dẫn ra cầu (Wayfinding) sáng theo nó
 var _bridge_puzzle: Node
 
 
@@ -211,7 +211,7 @@ func _build_quizzes_and_grand_gate() -> void:
 	_add(_quizzes, q2_fire)
 	q2_fire.set("linked_target", q2_fire.get_path_to(quiz2.get_node("PuzzleBall")))
 	q2_fire.set("prerequisite_brazier", q2_fire.get_path_to(quiz1))
-	# Hố Bắc là lần thứ 4 gặp ray: chỉ dạy trụ xoay nếu người chơi đã bỏ qua Hang Bắc (Ray 3)
+	# Trụ xoay đã dạy ở bàn ray Lòng chảo (tuyến chính) – câu này chỉ là dự phòng
 	_lesson(_quizzes, "Lesson_Quiz1_Switch", Vector2(78.0, -30.0), Vector2(78.0, -32.0), &"rail_switch", quiz1,
 		quiz1.get_node("RailManager"), &"is_orange_mode", 5.0)
 	_rescue(_quizzes, "Rescue_Quiz1", quiz1, "desert.rescue_pyramid_north")
@@ -531,21 +531,23 @@ func _build_main_puzzles() -> void:
 	# -----------------------------------------------------------------
 	var c4 := _group(_main_puzzles, "Cluster4_NorthDamAndFalls")
 
-	# 4a. Lòng chảo Tây Bắc (12/2026 – bỏ máng nước, bánh xe, công tắc trong hang, chuyến lia 3 điểm):
-	#     "Ray 2" phía Đông (tuyến chính: 2 trạm, 1 ngã rẽ sai, không trụ – nâng Cầu Sông Bắc) và
-	#     "Ray 3" trước Hang Bắc (nhánh phụ: lần đầu có trụ xoay ray – mở cửa hang, trong hang có rương vàng)
-	var basin_rail := _rail_board(c4, "BasinRail", Vector2(-62.0, -60.0), "basin", false, 1.0)
-	_lesson(c4, "Lesson_Basin_Rail", Vector2(-60.0, -50.0), Vector2(-60.0, -52.0), &"rail", basin_rail,
+	# 4a. Lòng chảo Tây Bắc (12/2026 – gộp 2 bàn ray cũ "Ray 1" + "Ray 2" Hang Bắc thành MỘT bàn, 2 trụ xoay, 2 đích):
+	#     cầu xuất phát giữa bàn → lần đầu lăn thẳng về Tây tới bệ đỏ phụ (mở rương bạc); đẩy cầu quay lại,
+	#     xoay trụ 1 (Tây) cho cầu rẽ Bắc lên trạm, xoay trụ 2 (Đông) để ray thông sang bệ đích Đông
+	#     → nâng Cầu Sông Bắc + mở cửa Hang Bắc. Bố cục: data/puzzles/rail/basin.tres
+	var basin_rail := _rail_board(c4, "BasinRail", Vector2(-84.0, -64.0), "basin", false, 1.0)
+	_lesson(c4, "Lesson_Basin_Rail", Vector2(-64.5, -56.0), Vector2(-68.0, -56.0), &"rail", basin_rail,
 		basin_rail.get_node("PuzzleBall"), &"current_grid")
+	_lesson(c4, "Lesson_Basin_Switch", Vector2(-76.0, -58.6), Vector2(-78.0, -60.0), &"rail_switch", basin_rail,
+		basin_rail.get_node("RailManager"), &"is_orange_mode", 5.0)
 	_rescue(c4, "Rescue_Basin", basin_rail, "desert.rescue_basin")
-	var basin_chest_pos := Vector3(-60.4, 1.0, -64.6)
+	var basin_chest_pos := Vector3(-82.0, 1.0, -51.4)
 	_vault_plinth(c4, "BasinRailVault", basin_chest_pos)
-	_chest(c4, "Chest_BasinRail", basin_chest_pos, 2, false, "Rương Lòng Chảo", true, [basin_rail], "Đưa quả cầu tới bệ đỏ để mở phong ấn!", "silver")
+	_chest(c4, "Chest_BasinRail", basin_chest_pos, 2, false, "Rương Lòng Chảo", true, [basin_rail.get_node("SideGoal_1")], "Đưa quả cầu tới bệ đỏ phía Tây để mở phong ấn!", "silver")
 
 	# Phế tích máng nước cũ – chỉ trang trí, không có logic
 	for rp in [
 		["AqueductRuin_East", PILLAR_SCENE, Vector3(-46.0, 1.0, -65.0), 0.35, 0.95],
-		["AqueductRuin_Mid", RUIN_PILLAR_SCENE, Vector3(-67.0, 1.0, -62.5), 1.10, 1.10],
 	]:
 		var ruin := (rp[1] as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		ruin.name = String(rp[0])
@@ -574,12 +576,7 @@ func _build_main_puzzles() -> void:
 		ritual_src.set("prerequisite_brazier", ritual_src.get_path_to(basin_rail))
 
 	var aq_grp := _group(c4, "NorthCave")
-	var cave_rail := _rail_board(aq_grp, "CaveRail", Vector2(-86.0, -64.0), "cave", false, 1.0)
-	_lesson(aq_grp, "Lesson_Cave_Rail", Vector2(-74.0, -58.0), Vector2(-76.0, -58.0), &"rail", cave_rail,
-		cave_rail.get_node("PuzzleBall"), &"current_grid")
-	_lesson(aq_grp, "Lesson_Cave_Switch", Vector2(-84.0, -56.0), Vector2(-84.0, -58.0), &"rail_switch", cave_rail,
-		cave_rail.get_node("RailManager"), &"is_orange_mode", 5.0)
-	_rescue(aq_grp, "Rescue_Cave", cave_rail, "desert.rescue_cave")
+	var cave_rail := basin_rail  # bàn ray gộp (đích chính) mở luôn cửa Hang Bắc
 
 	# Chi tiết phế tích trang trí nhẹ ven vách Bắc để góc Tây Bắc bớt trống nhưng không cản đường đi
 	var nw_ruin_p := PILLAR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
@@ -589,7 +586,7 @@ func _build_main_puzzles() -> void:
 	nw_ruin_p.scale = Vector3(0.85, 0.90, 0.85)
 	_add(aq_grp, nw_ruin_p)
 
-	# --- Hang Phía Bắc hướng Nam (-86.0, -76.5): cổng đá mở khi Ray 3 giải xong, mái đất liền + mờ camera, đuốc ---
+	# --- Hang Phía Bắc hướng Nam (-86.0, -76.5): cổng đá mở khi bàn ray Lòng chảo tới đích chính, mái đất liền + mờ camera, đuốc ---
 	var cave_gate_pos := Vector3(-86.0, 1.0, -69.8)
 	var cave_gate := _root_gate(aq_grp, "NorthCaveGate", cave_gate_pos, 0.0, 4.8, 4.8, [cave_rail], false, true, 3.2)
 	cave_gate.set("open_upward", true)

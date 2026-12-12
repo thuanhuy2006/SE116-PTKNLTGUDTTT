@@ -26,10 +26,7 @@
 			["destina", "Cầu lăn ngược phía ngươi đứng. Đổi chỗ đứng rồi đánh lại."]
 		]},
 		"desert.rescue_basin": {"mode": "toast", "seconds": 4.5, "pages": [
-			["destina", "Dừng cầu ở chỗ rẽ trước, rồi đánh từ phía bên kia."]
-		]},
-		"desert.rescue_cave": {"mode": "toast", "seconds": 4.5, "pages": [
-			["destina", "Ray sáng chưa nối tới bệ. Đánh trụ giữa sân để đổi hướng."]
+			["destina", "Mỗi trụ đổi một chỗ rẽ. Đánh trụ gần chỗ rẽ đó rồi đẩy cầu lại."]
 		]},
 		"desert.rescue_temple": {"mode": "toast", "seconds": 4.5, "pages": [
 			["destina", "Đi lần lượt: từ đài đang cháy sang đài gần nó nhất."]

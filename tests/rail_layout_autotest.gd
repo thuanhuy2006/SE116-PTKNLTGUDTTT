@@ -12,8 +12,7 @@ const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), 
 ## tên file → [thao tác tối thiểu, số trạng thái, có trụ]
 const EXPECT := {
 	"con_cat": [2, 3, false],
-	"basin": [3, 5, false],
-	"cave": [3, 9, true],
+	"basin": [4, 0, true],
 	"pyramid_north": [4, 15, true],
 	"pyramid_south": [5, 24, true],
 }
@@ -44,6 +43,7 @@ func _run() -> void:
 	for f in EXPECT:
 		await _t_layout(f)
 	await _t_cold_ball()
+	await _t_basin_two_goals()
 	print("=== %d PASS / %d FAIL ===" % [passes, failures.size()])
 	for f in failures:
 		print("  FAILED: ", f)
@@ -60,29 +60,35 @@ func _controller(file: String, cold := false) -> Node3D:
 	return c
 
 
-## Duyệt mọi trạng thái (ô cầu, màu ray) như người chơi: đẩy 4 hướng + gạt trụ (nếu có)
+## Duyệt mọi trạng thái (ô cầu, màu ray trụ 1, màu ray trụ 2) như người chơi: đẩy 4 hướng + gạt từng trụ (nếu có)
 func _solve(mgr: PuzzleRailManager) -> Dictionary:
-	var start := [mgr.get_start_cell(), mgr.is_orange_mode]
+	var start := [mgr.get_start_cell(), mgr.get_mode(0), mgr.get_mode(1)]
 	var dist := {start: 0}
 	var adj := {}
 	var stand := {}
 	var queue: Array = [start]
 	var goal := mgr.get_goal_cell()
+	var holds := mgr.goal_holds_ball()
+	var side_hit := {}
 	while not queue.is_empty():
 		var s: Array = queue.pop_front()
 		var cell: Vector2i = s[0]
-		var orange: bool = s[1]
-		if cell == goal:
+		if mgr.is_side_goal(cell):
+			side_hit[cell] = true
+		if cell == goal and holds:
 			continue
 		var nexts: Array = []
-		mgr.set_rail_mode(orange)
+		mgr.set_rail_mode_idx(0, s[1])
+		mgr.set_rail_mode_idx(1, s[2])
 		for d in DIRS:
 			var r := mgr.compute_roll_path(cell, d)
 			if not r.is_empty():
-				nexts.append([r["end_cell"], orange])
+				nexts.append([r["end_cell"], s[1], s[2]])
 				stand[cell - d] = true
 		if mgr.has_totem():
-			nexts.append([cell, not orange])
+			nexts.append([cell, not s[1], s[2]])
+		if mgr.has_totem2():
+			nexts.append([cell, s[1], not s[2]])
 		adj[s] = nexts
 		for n in nexts:
 			if not dist.has(n):
@@ -105,7 +111,7 @@ func _solve(mgr: PuzzleRailManager) -> Dictionary:
 					ok[k] = true
 					changed = true
 					break
-	return {"best": best, "states": dist.size(), "traps": dist.size() - ok.size(), "stand": stand}
+	return {"best": best, "states": dist.size(), "traps": dist.size() - ok.size(), "stand": stand, "sides": side_hit.size()}
 
 
 func _t_layout(file: String) -> void:
@@ -114,11 +120,17 @@ func _t_layout(file: String) -> void:
 	await frames(2)
 	var mgr := c.get("rail_manager") as PuzzleRailManager
 	var exp: Array = EXPECT[file]
-	var start_mode := mgr.is_orange_mode
+	var start_mode := mgr.get_mode(0)
+	var start_mode2 := mgr.get_mode(1)
 	var r := _solve(mgr)
-	mgr.set_rail_mode(start_mode)
+	mgr.set_rail_mode_idx(0, start_mode)
+	mgr.set_rail_mode_idx(1, start_mode2)
 	check(int(r.best) == int(exp[0]), "%s: tối thiểu %d thao tác (được %d)" % [file, exp[0], r.best])
-	check(int(r.states) == int(exp[1]), "%s: %d trạng thái (được %d)" % [file, exp[1], r.states])
+	if int(exp[1]) > 0:
+		check(int(r.states) == int(exp[1]), "%s: %d trạng thái (được %d)" % [file, exp[1], r.states])
+	else:
+		print("  INFO  %s: %d trạng thái" % [file, r.states])
+	check(int(r.sides) == mgr.get_side_goals().size(), "%s: tới được mọi đích phụ (%d)" % [file, r.sides])
 	check(int(r.traps) == 0, "%s: không có trạng thái kẹt (%d)" % [file, r.traps])
 	check(mgr.has_totem() == bool(exp[2]), "%s: có trụ xoay = %s" % [file, exp[2]])
 	check((c.get_node_or_null("RailSwitch") != null) == bool(exp[2]), "%s: node RailSwitch đúng với bố cục" % file)
@@ -127,6 +139,11 @@ func _t_layout(file: String) -> void:
 	check(not stand.has(layout.reset_cell), "%s: bệ đặt lại không ở chỗ đứng đẩy" % file)
 	if mgr.has_totem():
 		check(not stand.has(mgr.get_totem_cell()), "%s: trụ không ở chỗ đứng đẩy" % file)
+	if mgr.has_totem2():
+		check(not stand.has(mgr.get_totem2_cell()), "%s: trụ 2 không ở chỗ đứng đẩy" % file)
+		check(c.get_node_or_null("RailSwitch2") != null, "%s: có node RailSwitch2" % file)
+	for si in mgr.get_side_goals().size():
+		check(c.get_node_or_null("SideGoal_%d" % (si + 1)) != null, "%s: có bệ đích phụ %d" % [file, si + 1])
 	var ped := c.get_node_or_null("ResetPedestal") as Node3D
 	check(ped != null and ped.position.distance_to(mgr.grid_to_world(layout.reset_cell)) < 0.01, "%s: bệ đặt lại ở reset_cell" % file)
 	# Thử thật: đẩy theo lời giải ngắn nhất bằng quả cầu
@@ -178,4 +195,40 @@ func _t_cold_ball() -> void:
 	c.queue_free()
 	b.queue_free()
 	player.queue_free()
+	await frames(2)
+
+
+## Bàn Lòng chảo: lăn thật – lần đầu tới bệ đỏ phụ (mở rương), đẩy quay lại, xoay 2 trụ, tới đích chính
+func _t_basin_two_goals() -> void:
+	print("-- basin: 2 trụ, 2 đích (lăn thật)")
+	var c := _controller("basin")
+	await frames(2)
+	var mgr := c.get("rail_manager") as PuzzleRailManager
+	var ball := c.get("ball") as PuzzleBall
+	var side := c.get_node("SideGoal_1")
+	var push := func(dir: Vector2i) -> void:
+		ball.try_push_from_player(mgr.grid_to_global(ball.current_grid - dir))
+		for i in 400:
+			await physics_frame
+			if not ball.is_rolling:
+				break
+	await push.call(Vector2i(-1, 0))
+	check(ball.current_grid == Vector2i(1, 4) and bool(side.get("is_on")) and not bool(c.get("is_on")), "đẩy Tây → tới bệ phụ, bật nguồn rương (cầu ở %s)" % ball.current_grid)
+	await push.call(Vector2i(1, 0))
+	check(ball.current_grid == mgr.get_start_cell(), "đẩy Đông từ bệ phụ → cầu quay lại ô xuất phát (%s)" % ball.current_grid)
+	c.call("toggle_rail_switch", false, 0)
+	await push.call(Vector2i(-1, 0))
+	check(ball.current_grid == Vector2i(5, 1), "xoay trụ 1 → cầu rẽ Bắc lên trạm (5, 1) (%s)" % ball.current_grid)
+	await push.call(Vector2i(1, 0))
+	check(ball.current_grid == Vector2i(11, 3) and not bool(c.get("is_on")), "trụ 2 chưa xoay → cầu vào đầu cụt (11, 3) (%s)" % ball.current_grid)
+	await push.call(Vector2i(0, -1))
+	check(ball.current_grid == Vector2i(5, 1), "đẩy ngược khỏi đầu cụt → cầu về trạm (5, 1) (%s)" % ball.current_grid)
+	(c.get_node("RailSwitch2") as Node).call("on_tail_hit", Vector3.ZERO, false)
+	await frames(2)
+	check(not mgr.get_mode(1) and mgr.get_mode(0) == false, "đánh trụ 2 → chỉ cụm ray trụ 2 đổi")
+	await push.call(Vector2i(1, 0))
+	check(ball.current_grid == mgr.get_goal_cell() and bool(c.get("is_on")), "xoay trụ 2 → cầu tới đích chính, bàn is_on (%s)" % ball.current_grid)
+	await push.call(Vector2i(-1, 0))
+	check(ball.current_grid == Vector2i(5, 1) and bool(c.get("is_on")), "đích chính không giữ cầu – đẩy về được, vẫn is_on")
+	c.queue_free()
 	await frames(2)

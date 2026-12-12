@@ -7,6 +7,8 @@ extends StaticBody3D
 signal toggled(is_orange: bool)
 
 @export var interact_radius: float = 3.2
+## Trụ số mấy của bàn (0 = trụ 1, 1 = trụ 2 – RailLayout.totem2_cell): mỗi trụ đổi cụm ray riêng
+@export var switch_index := 0
 var interact_range: float = 3.2
 
 var _cooldown: float = 0.0
@@ -29,7 +31,7 @@ func _ready() -> void:
 	var parent := get_parent()
 	var mgr := parent.get_node_or_null("RailManager") if parent != null else null
 	if mgr != null:
-		var is_orange := bool(mgr.get(&"is_orange_mode"))
+		var is_orange := bool(mgr.call(&"get_mode", switch_index)) if mgr.has_method(&"get_mode") else bool(mgr.get(&"is_orange_mode"))
 		var inactive_col: Color = mgr.call(&"get_inactive_color") if mgr.has_method(&"get_inactive_color") else Color(0.76, 0.22, 0.96)
 		sync_visual(is_orange, inactive_col)
 	else:
@@ -70,9 +72,9 @@ func _trigger_switch() -> void:
 	var mgr := parent.get_node_or_null("RailManager") if parent != null else null
 	var is_orange: bool = false
 	if parent != null and parent.has_method(&"toggle_rail_switch"):
-		is_orange = bool(parent.call(&"toggle_rail_switch", true))
-	elif mgr != null and mgr.has_method(&"toggle_rail_mode"):
-		is_orange = bool(mgr.call(&"toggle_rail_mode", true))
+		is_orange = bool(parent.call(&"toggle_rail_switch", true, switch_index))
+	elif mgr != null and mgr.has_method(&"toggle_rail_mode_idx"):
+		is_orange = bool(mgr.call(&"toggle_rail_mode_idx", switch_index, true))
 
 	var inactive_col: Color = mgr.call(&"get_inactive_color") if (mgr != null and mgr.has_method(&"get_inactive_color")) else Color(0.76, 0.22, 0.96)
 	var mode_name: String = String(mgr.call(&"get_inactive_mode_name")) if (mgr != null and mgr.has_method(&"get_inactive_mode_name")) else "Ray TÍM"
