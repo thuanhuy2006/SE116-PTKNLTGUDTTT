@@ -145,6 +145,15 @@ const ELITE_SIZE_BOOST := 1.8
 ## Dấu hiệu bị nhiễm (0..1): viền tím phát sáng + gân tím chạy trên thân (shader enemy_tint) và cụm tinh thể tím trên lưng
 ## (quái dùng model). Tan đi khi thanh tẩy.
 @export_range(0.0, 1.0) var infection := 0.0
+## TẮT 12/2026 (góp ý: lớp phủ tím trên mọi quái Rừng làm các loài trông giống nhau, lệch tông map) – quái giữ
+## màu gốc của model, không nhuộm tím / gân tím / tinh thể lưng. Giá trị `infection` vẫn giữ trong scene / _init,
+## bật lại bằng hằng này nếu cần.
+const SHOW_INFECTION := false
+
+
+## Mức nhiễm dùng để vẽ (0 khi tắt hiển thị nhiễm)
+func infection_look() -> float:
+	return infection if SHOW_INFECTION else 0.0
 ## Quầng sáng quanh mắt phát sáng của model (12/2026, phong cách hung tợn): mắt quái nhỏ vài px ở góc camera
 ## top-down, quầng sáng (billboard, bám xương Head) giữ "hai đốm mắt rực" đọc được từ xa. 0 = tắt.
 @export var eye_glare := 1.0
@@ -321,7 +330,7 @@ func _ready() -> void:
 	if not _build_model():
 		_build_visual()
 	else:
-		if infection > 0.0:
+		if infection_look() > 0.0:
 			_add_model_crystals()
 		if eye_glare > 0.0 and not Engine.is_editor_hint():
 			_add_eye_glare()
@@ -483,14 +492,14 @@ func _build_model() -> bool:
 		# Lớp phủ màu riêng từng con (material của .glb dùng chung giữa các con cùng loại)
 		_tint_mat = ShaderMaterial.new()
 		_tint_mat.shader = TINT_SHADER
-		_tint_mat.set_shader_parameter("infection", infection)
+		_tint_mat.set_shader_parameter("infection", infection_look())
 		_tint_mat.set_shader_parameter("seed", randf() * 10.0)
 		var over: Material = _tint_mat
-		if infection > 0.0:
+		if infection_look() > 0.0:
 			# nhiễm: nhuộm tối ngả tím trước (nhân màu), rồi cộng gân / viền sáng (next_pass) – bớt vẻ dễ thương
 			_dark_mat = ShaderMaterial.new()
 			_dark_mat.shader = DARK_SHADER
-			_dark_mat.set_shader_parameter("amount", infection)
+			_dark_mat.set_shader_parameter("amount", infection_look())
 			_dark_mat.next_pass = _tint_mat
 			over = _dark_mat
 		for m in model.find_children("*", "MeshInstance3D", true, false):
@@ -2125,12 +2134,12 @@ func _purify(hit_dir: Vector3) -> void:
 ## Quái dùng model: ngất (Faint, sáng trắng) → tỉnh dậy chạy đi (Flee) → thu nhỏ biến mất
 func _purify_model(hit_dir: Vector3) -> void:
 	# dấu hiệu nhiễm tan đi: gân / viền tím tắt dần, tinh thể co lại
-	if _tint_mat and infection > 0.0:
+	if _tint_mat and infection_look() > 0.0:
 		var ti := create_tween()
 		ti.tween_method(func(v: float) -> void:
 			_tint_mat.set_shader_parameter("infection", v)
 			if _dark_mat:
-				_dark_mat.set_shader_parameter("amount", v), infection, 0.0, 0.5)
+				_dark_mat.set_shader_parameter("amount", v), infection_look(), 0.0, 0.5)
 	for c in find_children("*", "MeshInstance3D", true, false):
 		if c.is_in_group("infection"):
 			create_tween().tween_property(c, "scale", Vector3.ZERO, 0.3)
