@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://b5uvviyb078t8"]
+
+[ext_resource type="PackedScene" uid="uid://dxlvjvbnfxyv3" path="res://entities/bosses/Eldeross/Elderroot_Boss.glb" id="1_glb"]
+
+[node name="ElderrootFinisherPose" unique_id=361337612 instance=ExtResource("1_glb")]
+
+[node name="Skeleton3D" parent="Elderroot_Armature" parent_id_path=PackedInt32Array(860371394) index="0" unique_id=1120135721]
+bones/1/position = Vector3(0, 1.4699999, 0)
+bones/1/rotation = Quaternion(0.085, -0.39, 0, 1)
+bones/2/rotation = Quaternion(0.076403, 0.4, 0, 0.997077)
+bones/3/rotation = Quaternion(0.162998, -0.2, -0.16, 0.956954)
+bones/4/rotation = Quaternion(-0.38456297, 0, 0, 0.92309874)
+bones/5/rotation = Quaternion(-2.933057e-08, 0.7414526, 0.6710053, -3.240992e-08)
+bones/6/rotation = Quaternion(0.355317, 0, 0, 0.994439)
+bones/7/rotation = Quaternion(-0.2571447, 0, 0, 0.96637297)
+bones/8/rotation = Quaternion(0.244752, 0.357519, 0.245248, -0.497519)
+bones/9/rotation = Quaternion(-0.49554735, -0.51793385, 0.19602294, 0.66914296)
+bones/10/rotation = Quaternion(-0.25237706, -0.17033264, 0.046283063, 0.951394)
+bones/11/rotation = Quaternion(-0.12464663, -0.014123647, -0.017796597, 0.99194103)
+bones/12/rotation = Quaternion(0.379752, -0.197519, -0.265248, -0.677519)
+bones/13/rotation = Quaternion(-0.270547, 3.057934, -0.396023, 1.039143)
+bones/14/rotation = Quaternion(-1.862377, -0.164667, -0.426283, 0.916394)
+bones/15/rotation = Quaternion(-0.044647, 0.974124, -0.262203, 0.991941)
+bones/16/rotation = Quaternion(0.9844175, 0.09569556, 0.06827218, 0.13078006)
+bones/17/rotation = Quaternion(0.3311095, -0.0038822223, 0.084982164, 0.9397497)
+bones/18/rotation = Quaternion(-0.77704906, -0.04875529, -0.0030017258, 0.62754184)
+bones/19/rotation = Quaternion(0.984417, -0.095696, 0.136728, 0.13078)
+bones/20/rotation = Quaternion(0.3311095, 0.0038822223, -0.084982164, 0.9397497)
+bones/21/rotation = Quaternion(-0.77704906, 0.04875529, 0.0030017258, 0.62754184)

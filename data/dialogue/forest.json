@@ -127,6 +127,9 @@
 		"forest.boss_wind_shield": {"mode": "toast", "once": false, "seconds": 3.5, "pages": [
 			["sylph", "Khiên gió giữ cậu rồi – hạ gục hắn đi, Foxy!"]
 		]},
+		"forest.boss_finish": {"mode": "toast", "once": false, "seconds": 2.8, "pages": [
+			["sylph", "Đây là cơ hội – kết liễu hắn đi, Foxy!"]
+		]},
 		"forest.beetle_block": {"mode": "toast", "pages": [
 			["sylph", "Mai nó chặn đòn rồi – vòng ra sau lưng!"]
 		]},
