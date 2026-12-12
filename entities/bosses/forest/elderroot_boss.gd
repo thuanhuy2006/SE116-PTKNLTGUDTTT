@@ -4,16 +4,18 @@ extends CharacterBody3D
 ## Boss Rừng rậm – Elderroot, kẻ xâm lược ngoài hành tinh chiếm Cổ thụ Mẹ, hút sinh khí khu rừng (và sức mạnh của Sylph) (màn boss levels/forest/forest_boss.tscn).
 ## Model `Elderroot_Boss.glb` (cao ~5,3 m, quay mặt +Z; clip Spawn_Intro, Idle, Walk, Attack_Claw, Skill1_RootEruption,
 ## Skill2_ThornBarrage, Skill3_EchoRoar, Hit, Death). Không chia giai đoạn:
-## - Đòn thường: CÀO (Foxy ở gần, hình quạt đỏ báo trước `claw_windup` s) và RỄ TRỒI (vệt tím chạy về phía Foxy rồi
-##   rễ đâm lên dọc vệt).
-## - Mốc máu `thresholds` (70% / 30%): sát thương bị chặn đúng tại mốc → gầm, khoác vỏ sáng (không nhận sát thương,
-##   đánh vào nảy tia lửa), mọc 3 bông hoa (`BossSeedFlower`) ở `flower_points`. Hoa bắn hạt lên trời; cứ
-##   `seed_interval` s hạt rơi xuống `seed_count` vòng (vòng báo trước `seed_warn` s, `seed_targeted` vòng rơi đúng chỗ
-##   Foxy). Chém đứt cả 3 hoa → vỏ vỡ, boss quỵ `stun_time` s, nhận ×`stun_mult` sát thương.
-##   Mốc 30% khó hơn: hạt dày + nhanh hơn, hoa khép nụ 1 s sau mỗi lần bắn (không chém được), chỗ hạt rơi mọc mầm
-##   gai 3 s (đứng vào bị chậm), boss vẫn gọi rễ trồi mỗi `shield_root_every` s.
-##   (12/2026: bỏ mầm gai làm chậm, hoa khép nụ 0,6 s; vỡ vỏ ở cả 2 mốc rơi 1 bình máu `heal_orb_amount`.)
-## - Từ sau vỏ 70%: DẬM RỄ – Foxy đứng sau lưng boss ≥ `stomp_back_time` s → vòng tím báo `stomp_windup` s rồi rễ
+## 12/2026 (Trang) – 3 pha:
+## - PHA 1 (900 → 2/3 máu): chỉ CÀO, NHẢY ĐẬP và MƯA HẠT (mỗi lần 1 đợt hạt rồi đổi đòn, hồi `volley_cooldown` s).
+## - MỐC 2/3 (`thresholds[0]`): boss nhảy về `wall_point` (sát vách núi phía bắc), dựng TƯỜNG GAI tím quanh mình
+##   (không nhận sát thương, Foxy bị đẩy ra ngoài), rồi gọi RỄ TRỒI `wall_waves` đợt (mỗi đợt 2–4 vệt chạy từ mép sân,
+##   hướng bất kỳ, đan chéo qua chỗ Foxy), cách nhau `wall_wave_gap` s; đợt cuối là RỄ XOÁY toả từ boss quét 1 vòng
+##   theo chiều kim đồng hồ. Xong thì tường gai sụp, boss xuống
+##   sân đánh tiếp với đủ bộ đòn (cào, nhảy đập, mưa hạt, rễ trồi, dậm rễ).
+## - MỐC 1 MÁU (`thresholds[1]` = 0 → chặn ở 1 máu): boss nhảy về giữa sân, khoác vỏ, mọc 3 bông hoa (có thanh máu);
+##   boss chỉ MƯA HẠT liên tục (hoa bắn hạt, cứ `seed_interval[0]` s một đợt). Chém đứt cả 3 hoa → vỏ vỡ, boss gầm
+##   (clip Spawn_Intro) rồi choáng `final_stun` s – đánh 1 nhát là chết.
+## - Rễ trồi: báo `root_windup` (0,4 s), dài `root_length` (30 m), đâm lên `root_speed` m/s, đứng `root_linger` (0,5 s) rồi sụp.
+## - Từ sau mốc 2/3: DẬM RỄ – Foxy đứng sau lưng boss ≥ `stomp_back_time` s → vòng tím báo `stomp_windup` s rồi rễ
 ##   đâm lên quanh thân boss, hất Foxy ra (chặn kiểu đứng sau lưng chém mãi).
 ## - SƠ HỞ (phản công): nhảy đập trượt Foxy → tay kẹt dưới đất `leap_stuck_time` s; cào trượt `claw_miss_to_stagger`
 ##   nhát liền → loạng choạng `claw_stagger_time` s. Trong lúc sơ hở lõi ngực nhấp nháy sáng – nhận ×`exposed_mult`.
@@ -39,7 +41,7 @@ const BARK_TEX := "res://assets/textures/tree_bark_painted.png"
 const MODEL_SCALE := 1.6
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
 
-enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, STOMP, DRAIN, EXPOSED }
+enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, STOMP, DRAIN, EXPOSED, VOLLEY, WALL }
 
 @export var display_name := "Elderroot – Kẻ Xâm Lược"
 @export var max_hp := 900.0
@@ -57,10 +59,16 @@ enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, 
 @export var claw_half_angle := 55.0
 @export var claw_windup := 0.73
 @export var root_damage := 12
-@export var root_windup := 1.0
-@export var root_length := 15.0
+## 12/2026 (Trang): rễ trồi nhanh hơn + xa gấp đôi (cũ: báo 1,0 s, dài 15 m, chạy 30 m/s)
+@export var root_windup := 0.8
+@export var root_length := 30.0
+## tốc độ rễ đâm lên dọc vệt (m/s)
+@export var root_speed := 90.0
 @export var root_width := 1.8
 @export var attack_gap := 0.7
+## MƯA HẠT (đòn thường): hồi chiêu (s), chỉ dùng khi Foxy cách xa hơn `volley_min_dist` m
+@export var volley_cooldown := 7.0
+@export var volley_min_dist := 3.0
 ## xác suất cào 2 nhát liên tiếp (nhát 2 xoay theo Foxy ≤ `combo_turn` độ, báo ngắn hơn); sau mốc 30% dùng số thứ 2
 @export var combo_chance := PackedFloat32Array([0.35, 0.6])
 @export var combo_turn := 45.0
@@ -86,11 +94,11 @@ enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, 
 @export var root_cooldown := 4.5
 ## rễ đã trồi còn đứng trên sân `root_linger` s: Foxy chạm (chân thấp hơn `root_clear` m so với mặt đất) mất
 ## `root_touch_damage`, bị hất ngang khỏi vệt rễ; nhảy qua thì không sao
-@export var root_linger := 2.5
+@export var root_linger := 0.8
 @export var root_touch_damage := 8
-@export var root_clear := 1.15
-## rễ trồi lên hết cỡ (~2 m) rồi lún xuống chừng này m, nằm lại cao ~1,1 m
-@export var root_settle := 0.9
+@export var root_clear := 0.85
+## rễ trồi lên hết cỡ (~2 m) rồi lún xuống chừng này m, nằm lại cao ~0,8 m (12/2026, Trang: thấp cho dễ nhảy qua)
+@export var root_settle := 1.2
 @export var enrage_speed := 1.1
 ## sau mốc 30%: cào xong có xác suất này nối 1 vệt rễ trồi
 @export var enrage_root_chance := 0.5
@@ -143,9 +151,6 @@ enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, 
 @export var seeds_per_zone := PackedInt32Array([3, 4])
 @export var stun_time := PackedFloat32Array([5.0, 6.0])
 @export var stun_mult := 1.5
-@export var shield_root_every := 3.0
-## số vệt rễ mỗi lần gọi trong lúc khoác vỏ (chỉ mốc 30% gọi rễ)
-@export var shield_root_lanes := 1
 ## sau mốc 30%: hồi rễ trồi nhân hệ số này (gọi thường hơn, mỗi lần vẫn 1 vệt)
 @export var enrage_root_cd := 0.45
 ## thời gian gầm khoác vỏ (s) – trước 2,4
@@ -157,6 +162,25 @@ enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, 
 @export var move_radius := 11.0
 ## bán kính vỏ khiên (Foxy bị đẩy ra ngoài, không đứng lọt vào trong vỏ)
 @export var shell_radius := 4.9
+@export_group("Pha tường gai (mốc 2/3)")
+## chỗ boss nhảy về dựng tường gai (toạ độ thế giới)
+@export var wall_point := Vector3(0, 0, -12)
+@export var wall_radius := 5.2
+## số đợt rễ trồi thường (mỗi đợt ngẫu nhiên `wall_lanes_min`–`wall_lanes_max` vệt), cách nhau `wall_wave_gap` s; đợt cuối là RỄ XOÁY:
+## `swirl_lanes` vệt toả ra từ boss lần lượt quét theo chiều kim đồng hồ, bắt đầu từ bên phải
+@export var wall_waves := 8
+@export var wall_wave_gap := 1.75
+## số vệt rễ mỗi đợt (ngẫu nhiên trong khoảng)
+@export var wall_lanes_min := 2
+@export var wall_lanes_max := 3
+@export var swirl_lanes := 24
+@export var swirl_step := 0.1
+@export var wall_first_delay := 1.5
+@export_group("Pha hoa (mốc 1 máu)")
+## hạ 3 hoa → boss gầm rồi choáng chừng này giây
+@export var final_stun := 3.0
+## số vòng hạt rơi mỗi đợt mưa hạt trong pha hoa (đòn thường dùng seed_count[0])
+@export var final_seed_count := 6
 
 var hp := 900.0
 var state := State.DORMANT
@@ -167,7 +191,13 @@ var _t := 0.0
 var _atk_cd := 1.5
 var _root_cd := 2.0
 var _seed_t := 0.0
-var _shield_root_t := 0.0
+var _volley_cd := 5.0
+var _roared := false
+var _wall: Array[Node3D] = []
+var _wall_r := 0.0
+var _wall_wave := 0
+var _wall_t := 0.0
+var _stun_roar := false
 var _chain_root := false
 var _hit_done := false
 var _intro_done := false
@@ -280,7 +310,7 @@ func body_radius() -> float:
 
 
 func is_invulnerable() -> bool:
-	return state in [State.DORMANT, State.INTRO, State.ROAR, State.SHIELD, State.DEAD, State.DRAIN]
+	return state in [State.DORMANT, State.INTRO, State.ROAR, State.SHIELD, State.DEAD, State.DRAIN, State.WALL]
 
 
 func hp_ratio() -> float:
@@ -313,8 +343,10 @@ func start_fight() -> void:
 func reset_for_retry() -> void:
 	if state == State.DEAD or state == State.DORMANT:
 		return
-	if state in [State.ROAR, State.SHIELD]:
+	if state in [State.ROAR, State.SHIELD, State.WALL]:
 		_pending_shield = shield_index
+	_wall_clear()
+	_stun_roar = false
 	_clear_fx()
 	_clear_flowers()
 	_shell_clear()
@@ -328,7 +360,7 @@ func reset_for_retry() -> void:
 	shield_index = -1
 	_set_tint_shield(false)
 	get_tree().call_group("hud", "set_boss_shield", false)
-	hp = max_hp * (thresholds[_next_th - 1] if _next_th > 0 else 1.0)
+	hp = _th_hp(_next_th - 1) if _next_th > 0 else max_hp
 	_model.rotation = Vector3.ZERO
 	_model.position = Vector3.ZERO
 	_rig.scale = Vector3.ONE
@@ -345,7 +377,7 @@ func reset_for_retry() -> void:
 func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if state == State.DEAD or state == State.DORMANT or state == State.INTRO:
 		return
-	if state == State.ROAR or state == State.SHIELD or state == State.DRAIN:
+	if state == State.ROAR or state == State.SHIELD or state == State.DRAIN or state == State.WALL:
 		_spark(Color(0.6, 1.0, 1.0), 6)
 		_shake(0.05)
 		return
@@ -354,8 +386,8 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if state == State.EXPOSED:
 		_spark_at(_core_pos(), Color(0.9, 0.6, 1.0), 10)
 	var nhp := hp - amount * mult
-	if _next_th < thresholds.size() and nhp <= max_hp * thresholds[_next_th]:
-		hp = max_hp * thresholds[_next_th]
+	if _next_th < thresholds.size() and nhp <= _th_hp(_next_th):
+		hp = _th_hp(_next_th)
 		_next_th += 1
 		boss_health_changed.emit(hp, max_hp)
 		_enter_shield(_next_th - 1)
@@ -379,6 +411,11 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 		_die()
 
 
+## Máu tại mốc `i` (làm tròn; mốc 0 → chặn ở 1 máu)
+func _th_hp(i: int) -> float:
+	return maxf(roundf(max_hp * thresholds[i]), 1.0)
+
+
 # ------------------------------------------------------------------ vòng xử lý
 
 func _physics_process(delta: float) -> void:
@@ -389,13 +426,13 @@ func _physics_process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
 		if _flash <= 0.0:
-			_set_tint_shield(state == State.ROAR or state == State.SHIELD)
-	if state == State.SHIELD or state == State.ROAR:
+			_set_tint_shield(state == State.ROAR or state == State.SHIELD or state == State.WALL)
+	if state == State.SHIELD or state == State.ROAR or state == State.WALL:
 		var k := 0.25 + 0.12 * sin(Time.get_ticks_msec() * 0.006)
 		if _flash <= 0.0:
 			_tint.set_shader_parameter("tint", Color(0.45, 0.95, 1.0, k))
 	_update_lanes(delta)
-	if state == State.ROAR or state == State.SHIELD:
+	if state == State.ROAR or state == State.SHIELD or state == State.WALL:
 		_shell_push()
 	if not is_on_floor():
 		velocity.y -= 24.0 * delta
@@ -415,11 +452,14 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			_atk_cd -= delta * sp
 			_root_cd -= delta * sp
+			_volley_cd -= delta * sp
 			_chase(delta * sp)
 		State.CLAW:
 			_claw_update(sp)
 		State.ROOT:
 			_root_update(sp)
+		State.VOLLEY:
+			_volley_update(sp)
 		State.LEAP:
 			_leap_update(sp)
 		State.STOMP:
@@ -430,13 +470,16 @@ func _physics_process(delta: float) -> void:
 			_drain_update(delta)
 		State.ROAR:
 			var hop_t := HOP_TIME if _hop else 0.0
+			# 12/2026: hoa khép nụ chỉ còn một nửa thời gian cũ (cũ: hết gầm + 0,5 s)
+			if _t >= (hop_t + roar_time + 0.5) * 0.5:
+				_bloom_flowers()
 			if _hop and _t < HOP_TIME:
 				velocity = Vector3.ZERO
 				var k := _t / HOP_TIME
 				var hp3 := _leap_from.lerp(_leap_to, k)
 				hp3.y = _leap_from.y + sin(PI * k) * 3.0
 				global_position = hp3
-			elif _hop and _shell == null:
+			elif _hop and not _roared:
 				global_position = _leap_to
 				var tw2 := _rig.create_tween()
 				tw2.tween_property(_rig, "scale", Vector3(1.12, 0.85, 1.12), 0.06)
@@ -444,10 +487,15 @@ func _physics_process(delta: float) -> void:
 				_dust_ring(global_position, 5.5, 0.45)
 				_dust_puff(global_position, 16)
 				_roar_start()
-			if _t >= roar_time + hop_t:
+			if _t >= roar_time + hop_t and shield_index == 0:
+				_set_state(State.WALL)
+				_wall_wave = 0
+				_wall_t = wall_first_delay
+				_play("Idle")
+			elif _t >= roar_time + hop_t:
 				_set_state(State.SHIELD)
+				_bloom_flowers()
 				_seed_t = 0.5
-				_shield_root_t = shield_root_every * 0.5
 				_play("Idle", 0.35)
 				# gù xuống, co mình trong vỏ (đứng yên tới khi vỏ vỡ)
 				var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -455,7 +503,16 @@ func _physics_process(delta: float) -> void:
 				tw.parallel().tween_property(_model, "position", Vector3(0, -1.3, -0.9), 0.6)
 		State.SHIELD:
 			_shield_update(delta)
+		State.WALL:
+			_wall_update(delta)
 		State.STUN:
+			if _stun_roar and _t >= _clip_len("Spawn_Intro"):
+				# gầm xong → quỵ xuống choáng
+				_stun_roar = false
+				_play("Hit")
+				var tws := create_tween()
+				tws.tween_property(_model, "rotation:x", 0.12, 0.4).set_trans(Tween.TRANS_BACK)
+				tws.parallel().tween_property(_model, "position", Vector3(0, -1.0, -0.8), 0.4)
 			if _t >= _stun_len:
 				_model.rotation = Vector3.ZERO
 				_model.position = Vector3.ZERO
@@ -513,7 +570,9 @@ func _chase(delta: float) -> void:
 	var facing := rad_to_deg(global_basis.z.angle_to(to.normalized())) if d > 0.1 else 0.0
 	if d < claw_range + claw_lunge - 0.4 and facing < 45.0:
 		_start_claw()
-	elif _root_cd <= 0.0 and d > 2.5:
+	elif _volley_cd <= 0.0 and d > volley_min_dist:
+		_start_volley()
+	elif _root_cd <= 0.0 and d > 2.5 and _next_th >= 1:   # pha 1 (trước mốc 2/3) không có rễ trồi
 		_start_root(1)
 
 
@@ -710,25 +769,30 @@ func cast_roots(n: int) -> void:
 		to = global_basis.z
 	var base := to.normalized()
 	for i in n:
-		var ang := 0.0 if n == 1 else deg_to_rad(-18.0 + 36.0 * float(i) / float(n - 1))
+		var ang := 0.0 if n == 1 else deg_to_rad(-25.0 + 50.0 * float(i) / float(n - 1))
 		var dir := base.rotated(Vector3.UP, ang)
 		var origin := global_position + dir * 2.3
 		origin.y = global_position.y
-		var lane := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(root_width, 1.0)
-		lane.mesh = pm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.65, 0.2, 1.0, 0.35)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.emission_enabled = true
-		mat.emission = Color(0.6, 0.2, 1.0)
-		lane.material_override = mat
-		_fx.add_child(lane)
-		lane.global_position = origin + Vector3.UP * 0.06
-		lane.rotation.y = atan2(dir.x, dir.z)
-		_lanes.append({"mesh": lane, "mat": mat, "origin": origin, "dir": dir, "t": 0.0, "erupted": 0.0, "hit": false, "spikes": []})
+		_add_lane(origin, dir, root_length)
+
+
+## Một vệt rễ trồi từ `origin` theo `dir`, dài `length` m (`delay` s sau mới bắt đầu báo)
+func _add_lane(origin: Vector3, dir: Vector3, length: float, delay := 0.0) -> void:
+	var lane := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(root_width, 1.0)
+	lane.mesh = pm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.65, 0.2, 1.0, 0.35)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.emission_enabled = true
+	mat.emission = Color(0.6, 0.2, 1.0)
+	lane.material_override = mat
+	_fx.add_child(lane)
+	lane.global_position = origin + Vector3.UP * 0.06
+	lane.rotation.y = atan2(dir.x, dir.z)
+	_lanes.append({"mesh": lane, "mat": mat, "origin": origin, "dir": dir, "t": -delay, "erupted": 0.0, "hit": false, "spikes": [], "len": length})
 
 
 func _root_update(sp: float) -> void:
@@ -748,14 +812,15 @@ func _update_lanes(delta: float) -> void:
 		var lane: MeshInstance3D = L["mesh"]
 		var dir: Vector3 = L["dir"]
 		var origin: Vector3 = L["origin"]
+		var rlen: float = L.get("len", root_length)
 		if t < wt:
-			var g := clampf(t / (wt * 0.7), 0.0, 1.0) * root_length
+			var g := clampf(t / (wt * 0.7), 0.0, 1.0) * rlen
 			lane.scale = Vector3(1, 1, maxf(g, 0.01))
 			lane.global_position = origin + dir * g * 0.5 + Vector3.UP * 0.06
 			(L["mat"] as StandardMaterial3D).albedo_color.a = 0.3 + 0.3 * clampf(t / wt, 0.0, 1.0)
 			continue
 		# rễ đâm lên lần lượt dọc vệt (~30 m/s)
-		var reach := minf((t - wt) * 30.0, root_length)
+		var reach := minf((t - wt) * root_speed, rlen)
 		var done: float = L["erupted"]
 		if done <= 0.0 and reach > 0.0:
 			Sfx.play_3d(&"hammer_shockwave", origin + dir * 3.0, 3.5, 0.07, 0.82)
@@ -777,14 +842,14 @@ func _update_lanes(delta: float) -> void:
 			var side := q - dir * along
 			side.y = 0.0
 			var feet := _player.global_position.y - origin.y
-			if along > -0.6 and along < minf(done, root_length) + 0.6 and side.length() < root_width * 0.5 + 0.45 and feet < root_clear:
+			if along > -0.6 and along < minf(done, rlen) + 0.6 and side.length() < root_width * 0.5 + 0.45 and feet < root_clear:
 				var push := side.normalized() if side.length() > 0.05 else dir.cross(Vector3.UP).normalized()
 				_hurt_player(root_touch_damage, push)
 		if t > wt + root_linger:
 			for s in L["spikes"]:
 				if is_instance_valid(s):
 					var tw := (s as Node3D).create_tween()
-					tw.tween_property(s, "position:y", (s as Node3D).position.y - 1.6, 0.35)
+					tw.tween_property(s, "position:y", (s as Node3D).position.y - 1.6, 0.18)
 					tw.tween_callback((s as Node3D).queue_free)
 			lane.queue_free()
 			_lanes.remove_at(i)
@@ -888,6 +953,7 @@ func _enter_shield(idx: int) -> void:
 	_exposed_clear()
 	shield_index = idx
 	_clear_lanes()
+	_clear_seeds()   # mưa hạt (đòn thường) đang rơi thì tắt – lúc khoác vỏ không có đòn nào
 	if _cone:
 		_cone.queue_free()
 		_cone = null
@@ -901,14 +967,17 @@ func _enter_shield(idx: int) -> void:
 		_anim.speed_scale = 1.0
 	_set_state(State.ROAR)
 	_set_tint_shield(true)
-	_spawn_flowers(idx)
-	# nhảy lùi về chỗ đứng ban đầu (giữa sàn, xa mép / cổng) rồi mới gầm + khoác vỏ
-	var to_home := _home - global_position
+	_roared = false
+	if idx >= 1:
+		_spawn_flowers(idx)
+	# mốc 2/3: nhảy về `wall_point` dựng tường gai; mốc 1 máu: nhảy về chỗ đứng ban đầu (giữa sàn) rồi khoác vỏ
+	var target := wall_point if idx == 0 else _home
+	var to_home := target - global_position
 	to_home.y = 0.0
 	_hop = to_home.length() > 1.0
 	if _hop:
 		_leap_from = global_position
-		_leap_to = Vector3(_home.x, global_position.y, _home.z)
+		_leap_to = Vector3(target.x, global_position.y, target.z)
 		_play("Idle", 0.4)
 		var tw := _rig.create_tween()
 		tw.tween_property(_rig, "scale", Vector3(0.92, 1.1, 0.92), 0.12)
@@ -916,7 +985,10 @@ func _enter_shield(idx: int) -> void:
 		_roar_start()
 	shield_started.emit(idx)
 	get_tree().call_group("hud", "set_boss_shield", true)
-	get_tree().call_group("hud", "flash_message", "Elderroot khoác vỏ cứng – chém đứt 3 bông hoa!", 2.6)
+	if idx == 0:
+		get_tree().call_group("hud", "flash_message", "Elderroot dựng tường gai – né rễ trồi!", 2.6)
+	else:
+		get_tree().call_group("hud", "flash_message", "Elderroot khoác vỏ cứng – chém đứt 3 bông hoa!", 2.6)
 	if _flowers.size() > 0:
 		var c := Vector3.ZERO
 		for f in _flowers:
@@ -928,14 +1000,22 @@ func _roar_start() -> void:
 	_play("Skill3_EchoRoar")
 	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
 	_shake(0.25)
-	_shell_on()
+	_roared = true
+	if shield_index == 0:
+		_wall_on()
+	else:
+		_shell_on()
 
 
 ## Vỏ khiên là vật cản thật với Foxy: đứng trong bán kính vỏ (đang nở dần) thì bị đẩy ra mép ngoài
 func _shell_push() -> void:
-	if _shell == null or _player == null or not is_instance_valid(_player):
+	var r := 0.0
+	if _shell != null:
+		r = shell_radius * _shell.scale.x + 0.45
+	elif _wall_r > 0.0:
+		r = _wall_r + 0.7
+	if r <= 0.0 or _player == null or not is_instance_valid(_player):
 		return
-	var r := shell_radius * _shell.scale.x + 0.45
 	var q := _player.global_position - global_position
 	q.y = 0.0
 	if absf(_player.global_position.y - global_position.y) > 5.0 or q.length() >= r:
@@ -952,7 +1032,7 @@ func _spawn_flowers(idx: int) -> void:
 	for p in flower_points:
 		var f := BossSeedFlower.new()
 		f.hits = flower_hits[mini(idx, flower_hits.size() - 1)]
-		f.closing = idx >= 1
+		f.closing = false   # 12/2026: pha hoa giống pha 1 cũ – hoa không khép nụ sau mỗi lần bắn
 		f.sealed = true   # khép nụ, chém không đứt tới loạt hạt đầu tiên
 		get_parent().add_child(f)
 		f.global_position = p
@@ -971,32 +1051,62 @@ func _on_flower_cut(_f: Node3D) -> void:
 		_break_shield()
 
 
+## Pha hoa (mốc 1 máu): boss chỉ mưa hạt liên tục – hoa bắn hạt, cứ `seed_interval[0]` s một đợt (như pha 1 cũ)
 func _shield_update(delta: float) -> void:
+	_update_shell(delta)
 	_seed_t -= delta
 	if _seed_t <= 0.0:
-		_seed_t = seed_interval[mini(shield_index, seed_interval.size() - 1)]
-		_volley()
-	_update_shell(delta)
-	if shield_index >= 1:
-		_shield_root_t -= delta
-		if _shield_root_t <= 0.0:
-			_shield_root_t = shield_root_every
-			_play("Skill1_RootEruption")
-			cast_roots(shield_root_lanes)
+		_seed_t = seed_interval[0]
+		_volley(true)
 
 
-func _volley() -> void:
-	var idx := mini(shield_index, seed_count.size() - 1)
-	var n := seed_count[idx]
-	var aimed := seed_targeted[idx]
-	var warn := seed_warn[idx]
-	var alive: Array[Node3D] = []
+func _bloom_flowers() -> void:
 	for f in _flowers:
-		if is_instance_valid(f) and not bool(f.get("dead")):
-			alive.append(f)
-			f.call("shoot", shield_index >= 1)
-	if alive.is_empty():
-		return
+		if is_instance_valid(f) and not bool(f.get("dead")) and bool(f.get("sealed")):
+			f.call("bloom")
+
+
+## MƯA HẠT (đòn thường): boss gầm phun hạt lên trời, hạt rơi xuống các vòng báo trước
+func _start_volley() -> void:
+	_set_state(State.VOLLEY)
+	_play("Skill2_ThornBarrage", enrage_speed if _enraged() else 1.0)
+	_volley()
+
+
+func _volley_update(sp: float) -> void:
+	if _t >= maxf(1.0, _clip_len("Skill2_ThornBarrage")) / sp:
+		_volley_cd = volley_cooldown * (0.75 if _enraged() else 1.0)
+		_atk_cd = attack_gap
+		_set_state(State.CHASE)
+
+
+## `from_flowers`: pha hoa – hoa bắn hạt lên trời (không còn hoa thì thôi); không thì hạt vọt lên từ ngực boss
+func _volley(from_flowers := false) -> void:
+	var idx := 0
+	var n := final_seed_count if from_flowers else seed_count[idx]
+	var aimed := seed_targeted[mini(idx, seed_targeted.size() - 1)]
+	var warn := seed_warn[mini(idx, seed_warn.size() - 1)]
+	if from_flowers:
+		var alive := 0
+		for f in _flowers:
+			if is_instance_valid(f) and not bool(f.get("dead")):
+				alive += 1
+				f.call("shoot", false)
+		if alive == 0:
+			return
+		_play("Skill2_ThornBarrage")
+	var from := _core_pos()
+	for i in (0 if from_flowers else 4):
+		var sd := SeedFlowerModel.seed_node(1.0)
+		sd.rotation.x = PI
+		_fx.add_child(sd)
+		sd.global_position = from
+		var t2 := sd.create_tween()
+		t2.tween_interval(0.08 * i)
+		t2.tween_property(sd, "global_position", from + Vector3(_rng.randf_range(-2, 2), 16.0, _rng.randf_range(-2, 2)), 0.55).set_ease(Tween.EASE_IN)
+		t2.tween_callback(sd.queue_free)
+	if not from_flowers:
+		Sfx.play_3d(&"enemy_spit", from, 0.0, 0.08, 0.8)
 	var spots: Array[Vector3] = []
 	for i in n:
 		var p: Vector3
@@ -1011,13 +1121,12 @@ func _volley() -> void:
 		var s := SeedStrike.new()
 		s.warn = warn
 		s.radius = seed_radius
-		s.damage = seed_damage[idx]
+		s.damage = seed_damage[mini(idx, seed_damage.size() - 1)]
 		s.sprout = false   # 12/2026: bỏ mầm gai làm chậm ở mốc 30%
 		s.seeds = seeds_per_zone[mini(idx, seeds_per_zone.size() - 1)]
 		s.boss = self
 		_fx.add_child(s)
 		s.global_position = p
-	_play("Skill2_ThornBarrage")
 
 
 func _random_floor_point(avoid: Array[Vector3]) -> Vector3:
@@ -1182,22 +1291,24 @@ func _break_shield() -> void:
 	_set_tint_shield(false)
 	_shell_break()
 	_set_state(State.STUN)
-	_stun_len = stun_time[clampi(idx, 0, stun_time.size() - 1)]
-	_play("Hit")
+	# 12/2026: gầm lên (clip lúc boss hiện ra) rồi choáng `final_stun` s
+	_stun_roar = true
+	_stun_len = _clip_len("Spawn_Intro") + final_stun
+	_model.rotation = Vector3.ZERO
+	_model.position = Vector3.ZERO
+	_play("Spawn_Intro")
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
 	_drop_heal_orb()
-	# quỵ xuống: hạ thấp, lùi người lại (không đổ người đè lên Foxy phía trước)
-	var tw := create_tween()
-	tw.tween_property(_model, "rotation:x", 0.12, 0.4).set_trans(Tween.TRANS_BACK)
-	tw.parallel().tween_property(_model, "position", Vector3(0, -1.0, -0.8), 0.4)
 	_spark(Color(0.5, 1.0, 0.9), 24)
 	_shake(0.3)
 	shield_broken.emit(idx)
 	get_tree().call_group("hud", "set_boss_shield", false)
-	get_tree().call_group("hud", "flash_message", "Vỏ vỡ – Elderroot quỵ xuống! Tấn công lõi!", 2.2)
+	get_tree().call_group("hud", "flash_message", "Vỏ vỡ – Elderroot gầm lên rồi choáng! Kết liễu nó!", 2.2)
 
 
 func _die() -> void:
 	_set_state(State.DEAD)
+	_wall_clear()
 	_exposed_clear()
 	_drain_cleanup()
 	_wind_off(true)
@@ -2549,3 +2660,116 @@ class ThornSprout extends Node3D:
 			var tw := create_tween()
 			tw.tween_property(self, "scale", Vector3.ONE * 0.05, 0.25)
 			tw.tween_callback(queue_free)
+
+
+# ---- Pha tường gai (mốc 2/3): vòng gai + rễ tím quanh boss, boss gọi rễ trồi theo đợt rồi tường sụp
+
+func _wall_on() -> void:
+	_wall_clear()
+	_wall_r = wall_radius
+	var n := 22
+	for i in n:
+		var a := TAU * float(i) / float(n) + _rng.randf_range(-0.08, 0.08)
+		var p := global_position + Vector3(cos(a), 0, sin(a)) * wall_radius
+		p.y = global_position.y
+		var s: Node3D
+		if i % 2 == 0:
+			var k := _rng.randf_range(1.1, 1.4)
+			s = _spike_ex(p, Vector3(k, k * 1.4, k), Vector3.ZERO, 0.0)
+		else:
+			s = _thorn(p, _rng.randf_range(2.4, 3.4))
+		_wall.append(s)
+	_dust_ring(global_position, wall_radius + 1.0, 0.45)
+	_dust_puff(global_position, 20)
+	Sfx.play_3d(&"hammer_knockup_slam", global_position, 1.0, 0.04, 0.85)
+	_shake(0.3)
+
+
+func _wall_update(delta: float) -> void:
+	if _player:
+		var to := _player.global_position - global_position
+		to.y = 0.0
+		_face(to, delta)
+	if _anim and not _anim.is_playing():
+		_play("Idle")
+	_wall_t -= delta
+	if _wall_t > 0.0:
+		return
+	if _wall_wave < wall_waves:
+		_wall_wave += 1
+		_play("Skill1_RootEruption")
+		_cross_roots(_rng.randi_range(wall_lanes_min, wall_lanes_max))
+		_wall_t = wall_wave_gap
+	elif _wall_wave == wall_waves:
+		_wall_wave += 1
+		_play("Skill1_RootEruption")
+		_swirl_roots()
+		_wall_t = swirl_step * swirl_lanes + root_windup + root_linger + 1.0
+	else:
+		_wall_drop()
+
+
+## Pha tường gai: `n` vệt rễ chạy từ mép sân (hướng bất kỳ, không cần từ boss) cắt ngang qua chỗ Foxy, các vệt
+## lệch hướng nhau → đan chéo tại Foxy
+func _cross_roots(n: int) -> void:
+	if _player == null:
+		return
+	var c := arena_center
+	var base := _rng.randf() * TAU
+	for i in n:
+		var a := base + PI * float(i) / float(n) + _rng.randf_range(-0.25, 0.25)
+		var d := Vector3(sin(a), 0, -cos(a))
+		var f := _player.global_position + Vector3(_rng.randf_range(-1.0, 1.0), 0, _rng.randf_range(-1.0, 1.0)) * (0.0 if i == 0 else 1.0)
+		f.y = global_position.y
+		# điểm xuất phát: giao của đường thẳng qua Foxy (ngược hướng d) với vòng sân
+		var q := f - c
+		q.y = 0.0
+		var qd := q.dot(d)
+		var disc := qd * qd - q.length_squared() + arena_radius * arena_radius
+		if disc <= 0.0:
+			disc = 1.0
+		var back := qd + sqrt(disc)
+		var origin := f - d * back
+		origin.y = global_position.y
+		_add_lane(origin, d, maxf(2.0 * sqrt(disc), back + 4.0))
+
+
+## Đòn cuối pha tường gai – RỄ XOÁY: các vệt rễ toả ra từ boss, lần lượt quét 1 vòng theo chiều kim đồng hồ
+## (nhìn từ trên xuống, cổng ở dưới), bắt đầu từ bên phải
+func _swirl_roots() -> void:
+	var c := global_position
+	var length := arena_radius * 2.0
+	for i in swirl_lanes:
+		var a := PI * 0.5 + TAU * float(i) / float(swirl_lanes)
+		var dir := Vector3(sin(a), 0, -cos(a))   # a = 0 → bắc (-Z), a tăng → theo chiều kim đồng hồ
+		_add_lane(c + dir * (wall_radius + 0.6), dir, length, swirl_step * i)
+
+
+func _wall_drop() -> void:
+	for s in _wall:
+		if is_instance_valid(s):
+			var tw := s.create_tween()
+			tw.tween_interval(_rng.randf_range(0.0, 0.25))
+			tw.tween_property(s, "position:y", s.position.y - 3.5, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(s.queue_free)
+	_wall.clear()
+	_wall_r = 0.0
+	_dust_ring(global_position, wall_radius + 1.0, 0.45)
+	Sfx.play_3d(&"wood_break", global_position, 1.0, 0.04)
+	shield_index = -1
+	_set_tint_shield(false)
+	get_tree().call_group("hud", "set_boss_shield", false)
+	get_tree().call_group("hud", "flash_message", "Tường gai sụp – Elderroot xuống sân!", 2.2)
+	_far_t = 0.0
+	_leap_cd = 1.0
+	_atk_cd = 0.8
+	_root_cd = 3.0
+	_set_state(State.CHASE)
+
+
+func _wall_clear() -> void:
+	for s in _wall:
+		if is_instance_valid(s):
+			s.queue_free()
+	_wall.clear()
+	_wall_r = 0.0

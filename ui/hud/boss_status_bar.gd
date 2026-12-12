@@ -3,7 +3,7 @@ class_name BossStatusBar
 extends Control
 
 ## Thanh máu boss (căn giữa-dưới, ẩn mặc định): chứa một GaugeWidget nằm gọn trong khẩu độ
-## của khung rồng Frame (frame-boss-hp.svg) vẽ đè phía trên (ADR 0007). set_value chuyển
+## của khung rồng Frame (frame_boss_dragon.png, ThreeSliceFrame) vẽ đè phía trên (ADR 0007). set_value chuyển
 ## tiếp thẳng; set_active bật/tắt visible. Gauge vẫn cập nhật khi thanh đang ẩn, nên giá trị
 ## xếp hàng hiện ngay lập tức khi trận gặp boss bắt đầu.
 ## Đặc tả nguồn: ADR 0009 (sizing theo trục chính có giới hạn biên, giữ nguyên tỷ lệ SVG),
@@ -27,46 +27,32 @@ signal layout_changed
 const VIEWPORT_WIDTH_SETTING := "display/window/size/viewport_width"
 const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
-## Tỷ lệ khung mặc định của frame-boss-hp.svg (1760x136).
-const DEFAULT_FRAME_ASPECT := 1760.0 / 136.0
+## Khung rồng vàng (assets/ui/frame_boss_dragon.png, 1608x300) vẽ bằng ThreeSliceFrame: đầu rồng
+## (trái) và mũi nhọn (phải) giữ tỷ lệ, chỉ đoạn viền thẳng ở giữa được kéo dài theo chiều rộng thanh.
+## Mọi số dưới đây là pixel ảnh.
+## Đoạn giữa được kéo dài (viền thẳng trơn, không có gai)
+@export var frame_slice_left: float = 900.0:
+	set(v):
+		frame_slice_left = v
+		_apply_frame_texture()
+		_reapply_layout()
+@export var frame_slice_right: float = 1150.0:
+	set(v):
+		frame_slice_right = v
+		_apply_frame_texture()
+		_reapply_layout()
+## Ô trống trong khung – nơi đặt thanh máu
+@export var frame_aperture: Rect2 = Rect2(238, 149, 1248, 64):
+	set(v):
+		frame_aperture = v
+		_apply_frame_texture()
+		_reapply_layout()
+## Vùng tên boss (trên viền, sau đầu rồng) và dải dấu giai đoạn (trên viền, trước mũi phải): x0, x1, y0, y1
+const TITLE_PX := Vector4(470.0, 880.0, 92.0, 140.0)
+const PIPS_PX := Vector4(930.0, 1215.0, 92.0, 140.0)
 
-## Vùng rãnh trên hai bên đầu lâu trung tâm (trong không gian 1760x136).
-const TITLE_LEFT_RATIO := 152.0 / 1760.0
-const TITLE_RIGHT_RATIO := 772.0 / 1760.0
-const PIPS_LEFT_RATIO := 988.0 / 1760.0
-const PIPS_RIGHT_RATIO := 1608.0 / 1760.0
-const RAIL_TOP_RATIO := 30.0 / 136.0
-const RAIL_BOTTOM_RATIO := 62.0 / 136.0
-
-## Tỷ lệ khẩu độ lục giác trong không gian 1760x136 của frame-boss-hp.svg (ADR 0007):
-## x = 92..1668 (rộng 1576 -> 788 px @ 648p), y = 64..124 (cao 60 -> 30 px @ 648p).
-@export var aperture_left_ratio: float = 92.0 / 1760.0:
-	set(v):
-		if v == aperture_left_ratio:
-			return
-		aperture_left_ratio = v
-		_reapply_layout()
-@export var aperture_top_ratio: float = 64.0 / 136.0:
-	set(v):
-		if v == aperture_top_ratio:
-			return
-		aperture_top_ratio = v
-		_reapply_layout()
-@export var aperture_width_ratio: float = 1576.0 / 1760.0:
-	set(v):
-		if v == aperture_width_ratio:
-			return
-		aperture_width_ratio = v
-		_reapply_layout()
-@export var aperture_height_ratio: float = 60.0 / 136.0:
-	set(v):
-		if v == aperture_height_ratio:
-			return
-		aperture_height_ratio = v
-		_reapply_layout()
-
-## Tỷ lệ chiều rộng khung theo chiều rộng viewport (880 / 1152 @ 648p) và giới hạn chiều cao
-## theo chiều cao viewport (68 / 648 @ 648p) theo ADR 0009.
+## Tỷ lệ chiều rộng khung theo chiều rộng viewport (880 / 1152 @ 648p) và chiều cao khung theo
+## chiều cao viewport (96 / 648 @ 648p – khung rồng cao hơn khung cũ; thanh máu bên trong ≈ 20 px).
 @export var bar_width_viewport_ratio: float = 0.763889:
 	set(v):
 		if v == bar_width_viewport_ratio:
@@ -74,7 +60,7 @@ const RAIL_BOTTOM_RATIO := 62.0 / 136.0
 		bar_width_viewport_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
-@export var bar_height_ratio: float = 0.104938:
+@export var bar_height_ratio: float = 0.148148:
 	set(v):
 		if v == bar_height_ratio:
 			return
@@ -193,7 +179,7 @@ var _shield_applied := false
 var _shield_restore := Color()
 
 @onready var _gauge: GaugeWidget = %Gauge
-@onready var _frame: TextureRect = $Frame
+@onready var _frame: ThreeSliceFrame = $Frame
 @onready var _title_label: Label = %Title
 @onready var _stage_pips: HBoxContainer = %StagePips
 
@@ -215,51 +201,45 @@ func _ready() -> void:
 		))
 
 
-## Đặt cỡ khung ngoài theo ADR 0009 (trục rộng từ vp.x bị chặn bởi lề ngang và trần chiều cao
-## từ vp.y, giữ đúng tỷ lệ gốc của Frame SVG), rồi căn Gauge, Title và StagePips khớp rãnh.
+## Đặt cỡ khung: chiều cao theo bar_height_ratio, chiều rộng theo bar_width_viewport_ratio (chặn bởi
+## lề ngang). Khung 3 lát nên đổi chiều rộng chỉ kéo dài đoạn giữa; Gauge đặt khít ô trống của khung.
 func apply_viewport_size(vp: Vector2) -> Vector2:
 	_viewport_size = vp
-	var aspect := DEFAULT_FRAME_ASPECT
-	if frame_texture != null:
-		var tex_size := frame_texture.get_size()
-		if tex_size.y > 0.0:
-			aspect = tex_size.x / tex_size.y
+	var ts := frame_texture.get_size() if frame_texture != null else Vector2(1608, 300)
 	var side_margin := horizontal_margin_ratio * vp.y
-	var max_w := minf(bar_width_viewport_ratio * vp.x, maxf(1.0, vp.x - 2.0 * side_margin))
-	var max_h := maxf(1.0, bar_height_ratio * vp.y)
-	var outer_w := max_w
-	var outer_h := outer_w / aspect
-	if outer_h > max_h:
-		outer_h = max_h
-		outer_w = outer_h * aspect
+	var outer_w := minf(bar_width_viewport_ratio * vp.x, maxf(1.0, vp.x - 2.0 * side_margin))
+	var outer_h := maxf(1.0, bar_height_ratio * vp.y)
+	var s := outer_h / ts.y
+	# màn quá hẹp: 2 đầu khung không đủ chỗ → thu nhỏ cả khung
+	var caps := (frame_slice_left + ts.x - frame_slice_right) * s
+	if caps > outer_w:
+		s *= outer_w / caps
+		outer_h = ts.y * s
 	var outer_size := Vector2(outer_w, outer_h)
 	size = outer_size
-	var gauge_size := Vector2(
-		outer_size.x * aperture_width_ratio,
-		outer_size.y * aperture_height_ratio,
-	)
-	_gauge.custom_minimum_size = gauge_size
-	_gauge.position = Vector2(
-		outer_size.x * aperture_left_ratio,
-		outer_size.y * aperture_top_ratio,
-	)
-	_gauge.size = gauge_size
 	_frame.position = Vector2.ZERO
 	_frame.size = outer_size
-	var rail_top := outer_size.y * RAIL_TOP_RATIO
-	var rail_h := outer_size.y * (RAIL_BOTTOM_RATIO - RAIL_TOP_RATIO)
+	_frame.queue_redraw()
+	var g_left := frame_aperture.position.x * s
+	var g_right := outer_w - (ts.x - frame_aperture.end.x) * s
+	var gauge_size := Vector2(maxf(1.0, g_right - g_left), frame_aperture.size.y * s)
+	_gauge.custom_minimum_size = gauge_size
+	_gauge.position = Vector2(g_left, frame_aperture.position.y * s)
+	_gauge.size = gauge_size
 	if _title_label != null:
-		var title_left := outer_size.x * TITLE_LEFT_RATIO
-		var title_w := outer_size.x * (TITLE_RIGHT_RATIO - TITLE_LEFT_RATIO)
-		_title_label.position = Vector2(title_left, rail_top)
-		_title_label.size = Vector2(title_w, rail_h)
-		_title_label.add_theme_font_size_override("font_size", maxi(1, roundi(outer_size.y * (11.0 / 68.0))))
-		_title_label.add_theme_constant_override("outline_size", maxi(1, roundi(outer_size.y * (3.0 / 68.0))))
+		var tx0 := _frame.map_x(TITLE_PX.x)
+		var tx1 := _frame.map_x(TITLE_PX.y)
+		_title_label.position = Vector2(tx0, TITLE_PX.z * s)
+		_title_label.size = Vector2(tx1 - tx0, (TITLE_PX.w - TITLE_PX.z) * s)
+		_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_title_label.add_theme_font_size_override("font_size", maxi(1, roundi(outer_size.y * (14.0 / 96.0))))
+		_title_label.add_theme_constant_override("outline_size", maxi(1, roundi(outer_size.y * (4.0 / 96.0))))
 	if _stage_pips != null:
-		var pips_left := outer_size.x * PIPS_LEFT_RATIO
-		var pips_w := outer_size.x * (PIPS_RIGHT_RATIO - PIPS_LEFT_RATIO)
-		_stage_pips.position = Vector2(pips_left, rail_top)
-		_stage_pips.size = Vector2(pips_w, rail_h)
+		var px0 := _frame.map_x(PIPS_PX.x)
+		var px1 := _frame.map_x(PIPS_PX.y)
+		_stage_pips.position = Vector2(px0, PIPS_PX.z * s)
+		_stage_pips.size = Vector2(px1 - px0, (PIPS_PX.w - PIPS_PX.z) * s)
+		_stage_pips.alignment = BoxContainer.ALIGNMENT_END
 		_apply_stage_pips()
 	return outer_size
 
@@ -274,6 +254,9 @@ func _apply_frame_texture() -> void:
 	if not is_node_ready():
 		return
 	_frame.texture = frame_texture
+	_frame.slice_left = frame_slice_left
+	_frame.slice_right = frame_slice_right
+	_frame.aperture = frame_aperture
 	_frame.visible = frame_texture != null
 
 
@@ -298,7 +281,7 @@ func _apply_stage_pips() -> void:
 	var max_pips := _stage_pips.get_child_count()
 	var shown_stages := mini(stage_count, max_pips)
 	var lit_stages := clampi(current_stage, 0, shown_stages)
-	var ref_h := size.y if size.y > 0.0 else 68.0
+	var ref_h := (size.y if size.y > 0.0 else 96.0) * (68.0 / 96.0)
 	var pip_size := Vector2(roundf(ref_h * (14.0 / 68.0)), roundf(ref_h * (9.0 / 68.0)))
 	var pip_sep := maxi(1, roundi(ref_h * (5.0 / 68.0)))
 	var corner_r := maxi(1, roundi(ref_h * (2.0 / 68.0)))
