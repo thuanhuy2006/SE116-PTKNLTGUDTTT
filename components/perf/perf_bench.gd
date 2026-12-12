@@ -124,6 +124,8 @@ func _ready() -> void:
 		get_tree().set_meta("leaf_grow", float(_param("leafgrow")))
 	if _param("nolite") != "":   # `nolite=1`: tán lá điện thoại giữ shader đầy đủ (so với bản không tính đèn)
 		get_tree().set_meta("no_leaf_lite", true)
+	if _param("mistlite").is_valid_int():   # `mistlite=0|1`: ép sương đầy đủ / bản nhẹ (MistLite)
+		load("res://components/fx/mist_lite.gd").set("force", int(_param("mistlite")))
 	if _param("terrainlite").is_valid_int():   # `terrainlite=0|1`: ép shader mặt đất đầy đủ / bản nhẹ
 		load("res://components/terrain/forest_terrain.gd").set("lite_force", int(_param("terrainlite")))
 	if _param("nomerge") != "":   # `nomerge=1`: không gộp mesh (MeshMerge) – so với khi chưa gộp
@@ -209,8 +211,13 @@ func _run() -> void:
 		_out("map %d không có" % map_index)
 		return
 	gm.set("current_level", map_index)
+	_pick_mobs()
 	var t0 := Time.get_ticks_msec()
-	LoadingScreen.change_scene(tree, str(levels[map_index]["scene"]))
+	# `boss=1`: vào màn boss của map (rỗng → map)
+	var path := str(levels[map_index]["scene"])
+	if _param("boss") != "" and str(levels[map_index].get("boss", "")) != "":
+		path = str(levels[map_index]["boss"])
+	LoadingScreen.change_scene(tree, path)
 	var limit := Time.get_ticks_msec() + 900000
 	while Time.get_ticks_msec() < limit:
 		if tree.current_scene is Level and not LoadingScreen.is_open():
@@ -455,11 +462,21 @@ func _run() -> void:
 	if _param("dist") != "":   # `dist=<giây>`: phân bố thời gian khung + khung chậm vì đâu – đứng yên rồi chạy vòng
 		var sec := float(_param("dist")) if _param("dist").is_valid_float() else 12.0
 		_walk = false
+		var dmiss: Node = null
+		if _param("missmat") != "" and not OS.has_feature("web"):   # vật liệu hiện ra lúc đứng / chạy mà chưa vẽ trước
+			dmiss = (load("res://" + "tools/perf/missing_mats.gd") as Script).new() as Node
+			add_child(dmiss)
+			dmiss.call("start")
 		await _dist_report(sec)
 		if _foxy != null:
 			_walk = true
 			_walk_c = (_foxy as Node3D).global_position - Vector3(WALK_R, 0.0, 0.0)
 			await _dist_report(sec * 2.0)
+		if dmiss != null:
+			var df: Dictionary = dmiss.get("found")
+			for k: String in df:
+				print("CHƯA VẼ TRƯỚC: %s\n    %s" % [df[k], k])
+			_out("chưa vẽ trước: %d vật liệu" % df.size())
 		_out("XONG")
 		if not OS.has_feature("web"):
 			get_tree().quit()
@@ -915,7 +932,25 @@ func _growth_report() -> void:
 	_growth_base = now
 
 
-const FIGHT_MOBS := ["rabbit", "rabbit", "boar", "spider"]
+## Quái gọi ra khi đánh thử – quái của map đang đo (`mobs=<a,b,…>` – đường dẫn dưới entities/enemies/, bỏ ".gd").
+const REGION_MOBS := [
+	["forest/rabbit", "forest/rabbit", "forest/boar", "forest/spider"],
+	["desert/desert_scarab", "desert/desert_scorpion", "desert/desert_sand_lizard", "desert/desert_sandstone_golem"],
+	["swamp/swamp_leech", "swamp/swamp_mire_blob", "swamp/swamp_mud_croc", "swamp/swamp_moss_phantom"],
+	["mountain/mountain_pangolin", "mountain/mountain_mole", "mountain/mountain_crystal_beast", "mountain/mountain_crystal_golem"],
+]
+var FIGHT_MOBS: Array = []
+
+
+func _mob_script(kind: String) -> Script:
+	return load("res://entities/enemies/%s.gd" % kind) as Script
+
+
+func _pick_mobs() -> void:
+	if _param("mobs") != "":
+		FIGHT_MOBS = Array(_param("mobs").split(","))
+	else:
+		FIGHT_MOBS = REGION_MOBS[clampi(map_index, 0, REGION_MOBS.size() - 1)]
 var _dist_label := ""
 var _fight := 0.0        # > 0: đang tự đánh, = số giây của lượt
 var _fight_t := 0.0
@@ -949,7 +984,7 @@ func _micro_report() -> void:
 	foxy.set("cinematic_lock", false)
 	var mobs: Array[CharacterBody3D] = []
 	for i in 4:
-		var mob := (load("res://entities/enemies/forest/%s.gd" % FIGHT_MOBS[i]) as Script).new() as CharacterBody3D
+		var mob := _mob_script(FIGHT_MOBS[i]).new() as CharacterBody3D
 		get_tree().current_scene.add_child(mob)
 		var ang := float(i) * TAU / 4.0
 		mob.global_position = foxy.global_position + Vector3(cos(ang) * 3.0, 0.3, sin(ang) * 3.0)
@@ -1045,7 +1080,7 @@ func _acts_report() -> void:
 		(_foxy as Node3D).global_position = spot   # mọi lượt đứng cùng chỗ, cùng khung cảnh
 		_foxy.set("velocity", Vector3.ZERO)
 		for i in int(e[2]):
-			var mob := (load("res://entities/enemies/forest/%s.gd" % FIGHT_MOBS[i]) as Script).new() as Node3D
+			var mob := _mob_script(FIGHT_MOBS[i]).new() as Node3D
 			get_tree().current_scene.add_child(mob)
 			var ang := float(i) * TAU / 4.0
 			mob.global_position = (_foxy as Node3D).global_position + Vector3(cos(ang) * 2.4, 0.3, sin(ang) * 2.4)
@@ -1224,7 +1259,7 @@ func _fight_step(delta: float) -> void:
 			_fight_kills += 1
 	if int(_fight_t * 2.0) != int(before * 2.0) and _fight_mobs.size() < FIGHT_MOBS.size():
 		var kind: String = FIGHT_MOBS[randi() % FIGHT_MOBS.size()]
-		var mob := (load("res://entities/enemies/forest/%s.gd" % kind) as Script).new() as Node3D
+		var mob := _mob_script(kind).new() as Node3D
 		get_tree().current_scene.add_child(mob)
 		var ang := randf() * TAU
 		mob.global_position = foxy.global_position + Vector3(cos(ang) * 3.0, 0.3, sin(ang) * 3.0)
@@ -1708,6 +1743,41 @@ func _apply_one(step: String, on: bool) -> void:
 		"tắt hạt":
 			for p in _parts:
 				p.visible = not on
+		"tắt bóng trời":   # bóng đổ của DirectionalLight3D (mức Vừa / Cao bật)
+			for l in _scene.find_children("*", "DirectionalLight3D", true, false):
+				if on:
+					_saved[l] = (l as Light3D).shadow_enabled
+					(l as Light3D).shadow_enabled = false
+				elif _saved.has(l):
+					(l as Light3D).shadow_enabled = _saved[l]
+		"tắt glow":
+			for w in _scene.find_children("*", "WorldEnvironment", true, false):
+				var env := (w as WorldEnvironment).environment
+				if env == null:
+					continue
+				if on:
+					_saved[env] = env.glow_enabled
+					env.glow_enabled = false
+				elif _saved.has(env):
+					env.glow_enabled = _saved[env]
+		"tắt đèn điểm":   # OmniLight3D / SpotLight3D không chiếu lên vật nào (như điện thoại mức Thấp)
+			for l in get_tree().root.find_children("*", "Light3D", true, false):
+				if not (l is OmniLight3D or l is SpotLight3D):
+					continue
+				if on:
+					_saved[l] = (l as Light3D).light_cull_mask
+					(l as Light3D).light_cull_mask = 0
+				elif _saved.has(l):
+					(l as Light3D).light_cull_mask = _saved[l]
+		"ẩn ánh lửa":   # khối ánh lửa fire_glow (đọc bộ đệm độ sâu) của StylizedFire / lửa phụt
+			for g in _scene.find_children("*", "MeshInstance3D", true, false):
+				var sm := (g as MeshInstance3D).material_override as ShaderMaterial
+				if sm != null and sm.shader != null and sm.shader.resource_path.get_file().begins_with("fire_glow"):
+					if on:
+						_saved[g] = (g as Node3D).visible
+						(g as Node3D).visible = false
+					elif _saved.has(g):
+						(g as Node3D).visible = _saved[g]
 		"ẩn hết":
 			for g in _groups:
 				g.visible = not on

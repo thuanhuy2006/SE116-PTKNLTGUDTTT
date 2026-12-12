@@ -330,6 +330,9 @@ Hiện trạng liên quan điện thoại:
   Hàm script nào nặng: chạy máy tính với `-d --profiling`.
 - **`ui=1` (2026-12-11)**: đo đổi ngày đêm 2 lượt, khung thoại, bong bóng nhắc, túi đồ – kèm số shader biên dịch thêm mỗi lượt; `uisel=<chuỗi>` chọn lượt,
   kèm `at=Checkpoint04` để đứng ở Rừng trăng.
+- Tham số thêm 2026-12-12: `boss=1` (vào màn boss của map `bench=`), `mobs=<a,b,…>` (quái gọi ra khi `fight=` – mặc định quái của map),
+  bước `ẩn ánh lửa`, `missmat=1` chạy được cả với `dist=`; trang web `?glsrc=1` → `window.__glz.src` (tên biến của từng shader vừa biên dịch).
+  Chiều 2026-12-12: bước `tắt bóng trời`, `tắt glow`, `tắt đèn điểm` (tách chi phí mức Vừa), `mistlite=0|1` (ép sương đầy đủ / bản nhẹ).
 - Tham số thêm 2026-12-11: `missmat=1` (máy tính, cùng `fight=`): in vật liệu hiện ra lúc đánh mà chưa được vẽ trước
   (`tools/perf/missing_mats.gd`). Trên trang web: `nolazy=1` tắt `gl_lazy.js`, `cold=1` không cho Chrome dùng lại shader đã lưu;
   `window.__glz` = số chương trình game đòi / thật sự biên dịch + thời điểm từng lần.
@@ -697,6 +700,68 @@ Hiện trạng liên quan điện thoại:
   - Test: `dialogue` 11, `smith` 17, `materials` 11, `ingame_options` 19, `shader_warmup` 16, `loading_screen` 24, `hud_feedback` 28, `touch_controls`
     71, `forest_boss` 45, `enemy_lab` 42, `mountain_region` 200 đạt. Trượt có sẵn từ trước (chạy lại trên `8beba4e` trượt y hệt): `progression` 3,
     `region_travel` 2. `forest_v2` 1 (`wolves` đếm cả 2 thỏ sói tru gọi ra – kịch bản cũ chờ đúng 2 con), `inventory_ui` 1 (chữ gợi ý cũ "[ESC]"), `desert_enemies` không chạy được (tìm `desert_region.tscn` đã đổi tên).
+
+- **2026-12-12 – map Sa mạc + màn boss Lăng Mộ Pharaoh trên điện thoại** (chưa commit)
+  - Đo REDMI, mức Thấp, khóa 30, mỗi chỗ đứng yên 10 s rồi chạy vòng 20 s (`dist=10&at=<checkpoint>`); `boss=1` mới để vào màn
+    boss của map. Trước → sau (FPS nửa giây thấp nhất khi chạy · khung lâu nhất):
+
+    | Chỗ | Trước | Sau |
+    |---|---|---|
+    | Làng (xuất phát) | 23 · 189 ms | 30 · 42 ms |
+    | Ngã Tư | 26 · 109 ms (600–760 lần vẽ) | 29 · 96 ms (212–324 lần vẽ) |
+    | Lòng chảo Tây Bắc | 18 · 242 ms (vẽ 12,5 ms / khung) | 30 · 44 ms (vẽ 4,5 ms) |
+    | Đền Tháp Canh | 21 · 137 ms | 29 · 51 ms |
+    | Ốc Đảo / Tàn tích / Chân Kim Tự Tháp | 25–30 · ≤ 134 ms | (chưa đo lại – trước đã ổn) |
+    | Màn boss, chạy quanh sàn | 13 · 410 ms | 30 · 41 ms |
+
+    Đánh quái Sa mạc (máy đo giờ gọi quái của map: Bọ hung, Bọ cạp, Thằn lằn, Golem – `REGION_MOBS`, `mobs=` để chọn), vòng 2:
+    Kiếm 29,6 · Quạt 29,8 · Súng 29,9 · Búa 28,3 FPS; vòng đầu Súng / Búa tụt 14–17 lúc hiệu ứng hiện lần đầu (như ở Rừng). Màn boss
+    đánh: 30 FPS (khung 34 s trong lượt đo là Foxy tự đánh lạc ra cổng ra Lăng Mộ → tải map Sa mạc, không phải lỗi).
+  - Nguyên nhân → sửa:
+    - Khựng 15–120 ms mỗi lần một vật liệu bị giải phóng rồi tạo lại: `gl_lazy.js` xóa chương trình đã biên dịch khi không còn ai dùng → giữ
+      lại tối đa 400 chương trình rảnh (`IDLE_MAX`) để dùng lại. Thêm `?glsrc=1` → `__glz.src` ghi tên biến của shader vừa biên dịch.
+    - Ánh lửa `fire_glow` (đọc bộ đệm độ sâu + ảnh màn hình) của 4 đài lửa Lòng chảo: ~9 ms / khung → điện thoại dùng
+      `fire_glow_lite.gdshader` (tấm sáng tròn trên mặt đất, đặt theo 5 tia dò xuống, lấy độ cao giữa); lửa phụt không có ánh lửa.
+      Map Núi (100+ đuốc / chậu) cũng hưởng. Máy đo: bước `ẩn ánh lửa`.
+    - Ngã Tư: 2 khối đá đẩy + bệ reset + ổ khối của câu đố Con Cát = ~420 lần vẽ (model .glb nhiều mảnh) → `Level.MERGE_MODELS` gộp
+      lúc vào màn (cả lều, bếp lửa tắt). Hình y hệt (so ảnh chụp).
+    - Cột / tường bị làm mờ khi che Foxy đổi sang vật liệu trong suốt – biến thể shader chưa vẽ trước (màn boss: 2 lần khựng 333–410 ms) →
+      `CameraOcclusionController.prepare()` dựng sẵn bản mờ (mỗi tổ hợp tính năng một mẫu) dưới node ẩn `FadeWarmup` cho ShaderWarmup
+      vẽ trước. Máy đo: `missmat=1` giờ chạy cả với `dist=`.
+  - Còn lại: chạm checkpoint / bia gợi ý mỗi vòng chạy vẫn có khung script 15–20 ms (do máy đo chạy vòng qua đó); thời gian vào map Sa mạc
+    44–58 s; nhà trong làng mỗi nhà 7–12 vật liệu (~40 lần vẽ khi đứng ở làng); quiz 1–2 (đường ray) chưa đo; Đầm lầy, Núi, màn boss Rừng / Núi chưa đo.
+  - Test: `desert_progression` 43, `test_desert_area3_puzzles` 67, `test_rail_quiz_scenes` 113, `shader_warmup` 16, `flame_jet` 27,
+    `fire_glow_lite` (mới) 7, `mountain_region` 200 đạt. `test_pyramid_boss_room` 115/1 – mục va thân Pharaoh trượt y hệt trên `1de31fc`.
+
+- **2026-12-12 (chiều) – mức đồ họa Vừa trên điện thoại** (chưa commit)
+  - Mức Vừa trên điện thoại khác Thấp: bóng mặt trời, glow, đèn điểm, khung 3D 720 dòng (Thấp ×0,5). Đo REDMI, khóa 30,
+    đứng yên 10 s + chạy vòng 20 s (`q=1&dist=10`); tách từng phần bằng `nocap=1&steps=…` (bước mới `tắt bóng trời`, `tắt glow`,
+    `tắt đèn điểm`). FPS nửa giây thấp nhất khi chạy · khung lâu nhất · % khung > 50 ms:
+
+    | Chỗ | Trước | Sau |
+    |---|---|---|
+    | Rừng – xuất phát / Rừng trăng | 30 · 45 ms / 25 · 150 ms (1%) | (đã ổn, không đổi) |
+    | Sa mạc – Lòng chảo | 25 · 110 ms · 9% | 27 · 53 ms · 0% |
+    | Đầm lầy – Bãi Bùn | 20 · 160 ms · 9% (đứng yên 24 FPS) | 25 · 88 ms · 0% (trung bình 29,9) |
+    | Núi – xuất phát | 27 · 84 ms · 31% | 29 · 57 ms · 0% |
+
+    Đánh quái Sa mạc mức Vừa (vòng 2): Kiếm 29,6 · Quạt 27,2 · Súng 26,6 · Búa 27,3 – chậm hơn Thấp 1–3 FPS (bóng của quái / hiệu ứng);
+    phần nặng chung của cả 2 mức là bước vật lý lúc đông quái (11–17 ms / khung). Điện thoại nóng dần trong buổi đo (pin 34 → 38 °C).
+  - Nguyên nhân → sửa:
+    - Đèn điểm (Lòng chảo: 14 đèn đuốc / lửa / checkpoint quanh Foxy – Compatibility vẽ thêm lượt cho vật trong tầm đèn, vật mới lọt vào
+      tầm thì biên dịch thêm biến thể): tắt đi 30 → 45 FPS, p90 56 → 32 ms → `SettingsManager.point_lights_off()` giờ đúng cho cả mức Vừa
+      trên điện thoại (chỉ Cao giữ đèn). Bóng mặt trời (+350 lần vẽ, −3 FPS) và glow (~0) giữ – đó là phần Vừa hơn Thấp.
+    - Mặt đất Núi: ẩn địa hình 28,5 → 55 FPS – `mountain_terrain_mesh` đọc ảnh ~20 lần / điểm (vách ~30) → bản nhẹ
+      `mountain_terrain_lite.gdshader` (+ `mountain_terrain_fade_lite`, phần chung `.gdshaderinc`): nhiễu tính ở đỉnh, mỗi vân đọc 1 lần,
+      lớp đá cao / bazan / dung nham / đá lát chỉ đọc khi có, vách 1 lần đọc theo mặt chiếu chính. `ForestTerrain.LITE_SHADERS` đổi trên
+      điện thoại. Không nhiễu: 29 → 35 FPS. So ảnh `terrainlite=0|1` – khác rõ nhất là vân đá lát mịn hơn (bỏ lớp vân thứ 2).
+    - Sương Đầm lầy `swamp_mist` đọc bộ đệm độ sâu → CPU chờ GPU mỗi khung (Bãi Bùn: phần vẽ 21 ms, ẩn `Decor` còn 6) → điện thoại dùng
+      `swamp_mist_lite.gdshader` (`components/fx/mist_lite.gd`): độ cao mặt đất ghi ở UV2.x của lưới đỉnh tấm sương (mép chạm đất vẫn mờ),
+      nhiễu mây đọc từ ảnh `wind_noise_16_6.png`. Dùng ở `MangroveAtmosphere` (Đầm lầy) và `GorgeMist` (hố sương Núi). Bãi Bùn: phần vẽ
+      21 → 7 ms. Máy đo: `mistlite=0|1`.
+  - Còn lại: Đầm lầy lúc mở màn trên bè (`bench=2`, 28 FPS, p99 ~100 ms – chưa tách); Rừng trăng có lúc 25 FPS khi chạy; ảnh chụp Đầm lầy
+    trên máy tính (`mobile=1 snap=`) ra cảnh như chìm dưới nước ở cả bản đầy đủ – chưa tìm hiểu; hang Núi / boss Núi / boss Rừng chưa đo ở mức Vừa.
+  - Test: `shader_warmup` 16, `mountain_region` 200, `fire_glow_lite` 7 đạt.
 
 ## Nguồn tham khảo
 

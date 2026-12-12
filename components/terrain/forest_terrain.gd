@@ -15,6 +15,11 @@ const CLIFF_STEP := 0.9
 const VOID_Y := -8.0
 const FULL_SHADER_PATH := "res://assets/shaders/forest_terrain_mesh.gdshader"
 const LITE_SHADER_PATH := "res://assets/shaders/forest_terrain_lite.gdshader"
+## Shader đầy đủ → bản nhẹ cho điện thoại (cùng tên tham số). Núi thêm 12/2026 (mặt đất Núi ~17 ms / khung trên máy thử).
+const LITE_SHADERS := {
+	FULL_SHADER_PATH: LITE_SHADER_PATH,
+	"res://assets/shaders/mountain_terrain_mesh.gdshader": "res://assets/shaders/mountain_terrain_lite.gdshader",
+}
 
 @export var data: ForestTerrainData:
 	set(v):
@@ -82,14 +87,14 @@ func _ready() -> void:
 	rebuild()
 
 
-## Điện thoại: vật liệu mặt đất rừng / đầm lầy đổi sang shader bản nhẹ (cùng tên tham số). Trả về bản sao – file .tres
-## gốc giữ nguyên. Vật liệu khác (Sa mạc, Núi) và máy tính / editor: trả lại như cũ.
+## Điện thoại: vật liệu mặt đất rừng / đầm lầy / Núi đổi sang shader bản nhẹ (`LITE_SHADERS`, cùng tên tham số). Trả về
+## bản sao – file .tres gốc giữ nguyên. Vật liệu khác (Sa mạc) và máy tính / editor: trả lại như cũ.
 static var lite_force := -1   # công cụ đo / test: 1 = luôn đổi, 0 = không đổi, −1 = theo thiết bị
 
 
 static func lite_swap(mat: Material) -> Material:
 	var sm := mat as ShaderMaterial
-	if sm == null or sm.shader == null or sm.shader.resource_path != FULL_SHADER_PATH or Engine.is_editor_hint() or lite_force == 0:
+	if sm == null or sm.shader == null or not LITE_SHADERS.has(sm.shader.resource_path) or Engine.is_editor_hint() or lite_force == 0:
 		return mat
 	if lite_force != 1:
 		var tree := Engine.get_main_loop() as SceneTree
@@ -97,7 +102,7 @@ static func lite_swap(mat: Material) -> Material:
 		if settings == null or not bool(settings.call(&"is_mobile")):
 			return mat
 	var lite := sm.duplicate() as ShaderMaterial
-	lite.shader = load(LITE_SHADER_PATH)
+	lite.shader = load(LITE_SHADERS[sm.shader.resource_path])
 	return lite
 
 

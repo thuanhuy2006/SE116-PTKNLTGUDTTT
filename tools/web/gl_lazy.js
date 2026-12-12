@@ -20,6 +20,12 @@
 
 	var S = window.__glz = { asked: 0, linked: 0, shared: 0, ms: 0, log: [] };
 	var cache = new Map();	// mã nguồn → {r: chương trình thật, n: số nơi dùng}
+	// Chương trình không còn ai dùng (n = 0) KHÔNG xóa ngay mà giữ lại tối đa IDLE_MAX cái (bỏ cái cũ nhất): vật liệu bị
+	// giải phóng rồi tạo lại (hiệu ứng sinh ra rồi mất, shader nạp bằng load()) khỏi phải biên dịch lại – trước đây mỗi lần
+	// như vậy khựng 15–120 ms trên điện thoại.
+	var idle = new Set(), IDLE_MAX = 400;
+	var SRC = new URLSearchParams(location.search).get('glsrc');
+	if (SRC) S.src = [];
 	var cur = null;	// trạng thái chương trình đang chọn
 	function st(p) { return p._z || (p._z = { p: p, sh: [], at: [], tf: null, ok: false, e: null, L: {}, u: new Map(), b: [], bb: {}, A: null }); }
 	function Loc(s, name) { this.s = s; this.name = name; this.r = undefined; }
@@ -49,6 +55,7 @@
 		var e = cache.get(key);
 		if (e) {
 			S.shared++;
+			idle.delete(e);
 		} else {
 			var t0 = performance.now(), hs = [];
 			s.sh.forEach(function (h) {
@@ -70,6 +77,10 @@
 			var dt = performance.now() - t0;
 			S.ms += dt;
 			S.log.push([t0 | 0, dt | 0]);
+			if (SRC) {	// `?glsrc=1`: ghi tên các biến của shader vừa biên dịch (để biết shader nào) vào __glz.src
+				var names = (s.sh.map(function (h) { return h._src; }).join('\n').match(/\b(?:uniform|in)\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+\w+/g) || []);
+				S.src.push([t0 | 0, dt | 0, names.slice(-10).map(function (x) { return x.split(/\s+/).pop(); }).join(',')]);
+			}
 			if (S.log.length > 2000) S.log.shift();
 		}
 		e.n++;
@@ -126,7 +137,15 @@
 	P.deleteProgram = function (p) {
 		if (!p) return;
 		var s = st(p), e = s.e;
-		if (e && --e.n === 0) { cache.delete(e.key); O.deleteProgram.call(this, e.r); }
+		if (e && --e.n === 0) {
+			idle.add(e);
+			if (idle.size > IDLE_MAX) {
+				var old = idle.values().next().value;
+				idle.delete(old);
+				cache.delete(old.key);
+				O.deleteProgram.call(this, old.r);
+			}
+		}
 		if ((!e || e.r !== p)) O.deleteProgram.call(this, p);
 	};
 	Object.keys(O).forEach(function (n) {

@@ -47,9 +47,10 @@ const MAX_DEPTH := 8
 const SPRITE_PROPS := ["billboard", "shaded", "double_sided", "transparent", "alpha_cut", "no_depth_test",
 	"fixed_size", "texture_filter", "alpha_antialiasing_mode"]
 const INSTANCED_TYPES := ["MultiMeshInstance3D", "CPUParticles3D", "GPUParticles3D"]
-const PC_SHADERS := ["flow_water.gdshader", "screen_vfx_overlay.gdshader", "forest_terrain_mesh.gdshader", "forest_terrain_fade.gdshader"]
-const MOBILE_SHADERS := ["flow_water_lite.gdshader", "screen_vfx_overlay_lite.gdshader", "forest_terrain_lite.gdshader", "forest_terrain_fade_lite.gdshader",
-	"tree_mobile.gdshader", "tree_core_mobile.gdshader", "tree_bark_mobile.gdshader"]
+const PC_SHADERS := ["fire_glow.gdshader", "flow_water.gdshader", "screen_vfx_overlay.gdshader", "forest_terrain_mesh.gdshader", "forest_terrain_fade.gdshader",
+	"mountain_terrain_mesh.gdshader", "mountain_terrain_fade.gdshader"]
+const MOBILE_SHADERS := ["fire_glow_lite.gdshader", "flow_water_lite.gdshader", "screen_vfx_overlay_lite.gdshader", "forest_terrain_lite.gdshader", "forest_terrain_fade_lite.gdshader",
+	"tree_mobile.gdshader", "tree_core_mobile.gdshader", "tree_bark_mobile.gdshader", "mountain_terrain_lite.gdshader", "mountain_terrain_fade_lite.gdshader"]
 ## Shader 2D vẽ trên lưới (OverlayGrid) – bản dựng cho mesh khác bản dựng cho ô vuông nên phải vẽ trước bằng lưới
 const OverlayGrid := preload("res://components/perf/overlay_grid.gd")
 const GRID_SHADERS := ["screen_vfx_overlay_lite.gdshader"]
@@ -157,7 +158,7 @@ func _run(level: Node, progress: Callable, keep_key: String) -> int:
 		r.material = _canvas[k]
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(r)
-	# điện thoại mức Thấp: đèn điểm không chiếu lên vật nào (SettingsManager.point_lights_off) → khỏi vẽ lượt có đèn
+	# điện thoại mức Thấp + Vừa: đèn điểm không chiếu lên vật nào (SettingsManager.point_lights_off) → khỏi vẽ lượt có đèn
 	var settings := get_node_or_null("/root/SettingsManager")
 	var use_omni := opt_omni and not (settings != null and settings.has_method("point_lights_off") \
 			and bool(settings.call("point_lights_off")))

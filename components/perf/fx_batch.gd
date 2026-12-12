@@ -36,7 +36,7 @@ static func of(n: Node) -> Node3D:
 	return b
 
 
-## Đèn điểm đang tắt (điện thoại mức Thấp – SettingsManager.point_lights_off) → khỏi tạo đèn chớp. Tìm autoload qua cây
+## Đèn điểm đang tắt (điện thoại mức Thấp + Vừa – SettingsManager.point_lights_off) → khỏi tạo đèn chớp. Tìm autoload qua cây
 ## vì test chạy bằng `--script` biên dịch trước khi có autoload.
 static func lights_off(n: Node) -> bool:
 	var sm := n.get_tree().root.get_node_or_null(^"SettingsManager")

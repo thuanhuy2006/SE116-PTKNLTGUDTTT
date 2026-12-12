@@ -155,13 +155,15 @@ func apply_graphics_to(scene: Node) -> void:
 		env.glow_enabled = bool(env.get_meta(_META_GLOW)) and not low
 
 
-## Điện thoại mức Thấp: đèn điểm / đèn rọi (OmniLight3D, SpotLight3D) không chiếu lên vật nào.
+## Điện thoại mức Thấp + Vừa: đèn điểm / đèn rọi (OmniLight3D, SpotLight3D) không chiếu lên vật nào (mức Vừa thêm 12/2026:
+## đo REDMI ở Lòng chảo Sa mạc – 14 đèn đuốc / lửa quanh Foxy, tắt đi 30 → 45 FPS, p90 56 → 32 ms; mức Vừa vẫn hơn Thấp ở
+## bóng mặt trời, glow, khung 3D 720 dòng). Chỉ mức Cao giữ đèn điểm.
 ## Renderer Compatibility có biến thể shader riêng cho "vật có đèn điểm gần": vật nào lần đầu lọt vào tầm một đèn (đèn
 ## checkpoint, đèn của chiêu thức, 49 script tạo đèn lúc chơi…) là biên dịch lại shader → giật 100–460 ms mỗi vật liệu.
 ## Đặt `light_cull_mask` = 0 (không đụng visible / energy – các script vẫn bật tắt, tween như thường) thì không có biến
 ## thể đó; ShaderWarmup cũng khỏi vẽ lượt có đèn → vào màn nhanh hơn. Quầng sáng / lửa tự phát sáng giữ nguyên.
 func point_lights_off() -> bool:
-	return is_mobile() and graphics_quality == Quality.LOW and not get_tree().has_meta(&"keep_point_lights")
+	return is_mobile() and graphics_quality <= Quality.MEDIUM and not get_tree().has_meta(&"keep_point_lights")
 
 
 func _on_node_added(n: Node) -> void:

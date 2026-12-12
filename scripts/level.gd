@@ -54,6 +54,27 @@ var _bounds_t := 0.0
 ## khi SceneTree có meta "warmup_test".
 @export var warmup_shaders := true
 
+## Mô hình .glb tĩnh gồm nhiều mảnh (mỗi mảnh 1 lần vẽ): gộp mỗi vật thành 1 mesh / vật liệu lúc vào màn. Đo ở Ngã Tư map
+## Sa mạc: 2 khối đá đẩy + bệ reset + 2 ổ khối = ~450 lần vẽ (cả khung hình nên ~150). Chỉ thêm model mà KHÔNG có code
+## nào tìm / đổi từng mảnh của nó sau lúc vào màn (đổi vật liệu thì phải xong trong `_ready` – vật liệu được giữ nguyên).
+const MERGE_MODELS := [
+	"res://assets/models/puzzles/desert/desert_step_block_1cell.glb",
+	"res://assets/models/puzzles/desert/desert_step_block_2cell.glb",
+	"res://assets/models/puzzles/desert/desert_socket_plate_1cell.glb",
+	"res://assets/models/puzzles/desert/desert_socket_plate_2cell.glb",
+	"res://assets/models/puzzles/desert/desert_reset_pedestal.glb",
+	"res://assets/models/desert/desert_tent_small.glb",
+	"res://assets/models/desert/desert_tent_large.glb",
+	"res://assets/models/desert/desert_campfire.glb",
+]
+
+
+func _merge_static_models(root: Node) -> void:
+	for n in root.find_children("*", "Node3D", true, false):
+		if n.scene_file_path in MERGE_MODELS:
+			MESH_MERGE.merge(n as Node3D)
+
+
 func _ready() -> void:
 	respawn_position = spawn_point.global_position if spawn_point else Vector3.ZERO
 	if player:
@@ -74,6 +95,8 @@ func _ready() -> void:
 		for st in stairs.get_children():
 			if st is Node3D:
 				MESH_MERGE.merge(st)
+	if not Engine.is_editor_hint():
+		_merge_static_models(self)
 	# Ẩn vật / tắt đèn / dừng hạt ở xa (chỉ lúc chơi – xem components/distance_culler.gd)
 	if distance_culling and not Engine.is_editor_hint():
 		var dc: Node = preload("res://components/distance_culler.gd").new()

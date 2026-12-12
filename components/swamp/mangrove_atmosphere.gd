@@ -1,6 +1,8 @@
 class_name MangroveAtmosphere
 extends Node3D
 
+const MistLite := preload("res://components/fx/mist_lite.gd")
+
 ## Không khí đầm lầy cho MỘT đảo (mỗi đảo một node, hồ riêng `lake`) – chỉ hiệu ứng, không va chạm, không ảnh hưởng
 ## gameplay. Đảo ③ Rừng Đước bật thêm bào tử (`spores`) + sương nền dày (`world_env`); đảo khác chỉ sương + bọt khí:
 ##  - Sương là là: các tấm sương (shader `swamp_mist.gdshader`) nằm trên mặt nước / mặt đất ở `mist_spots`
@@ -48,7 +50,8 @@ var _tick := 0.0
 func _ready() -> void:
 	_rng.seed = 4242
 	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://assets/shaders/swamp_mist.gdshader")
+	_mat.shader = MistLite.shader()   # điện thoại: bản nhẹ không đọc bộ đệm độ sâu
+	MistLite.setup(_mat)
 	_mat.set_shader_parameter("density", mist_density)
 	_pit_mat = _mat.duplicate() as ShaderMaterial
 	_pit_mat.set_shader_parameter("density", 0.32)
@@ -100,15 +103,19 @@ func _ready() -> void:
 
 func _add_sheet(s: Vector3, lift: float, mat: ShaderMaterial, pit: bool) -> void:
 	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
 	var sz := _rng.randf_range(mist_size.x, mist_size.y) * (0.7 if pit else 1.0)
-	pm.size = Vector2(sz, sz * _rng.randf_range(0.6, 1.0))
-	mi.mesh = pm
+	var size := Vector2(sz, sz * _rng.randf_range(0.6, 1.0))
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.rotation.y = _rng.randf() * TAU
 	mi.position = Vector3(s.x, s.y + lift, s.z)
 	add_child(mi)
+	if MistLite.wanted():   # bản nhẹ: lưới đỉnh ghi độ cao mặt đất (mép chạm đất mờ mềm)
+		mi.mesh = MistLite.sheet_mesh(size, mi.global_transform)
+	else:
+		var pm := PlaneMesh.new()
+		pm.size = size
+		mi.mesh = pm
 	_mist.append([mi, s.y, lift, pit])
 
 

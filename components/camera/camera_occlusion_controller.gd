@@ -10,6 +10,7 @@ const DESERT_TERRAIN_FADE_SHADER := preload("res://assets/shaders/desert_terrain
 const FOREST_TERRAIN_FADE_SHADER := preload("res://assets/shaders/forest_terrain_fade.gdshader")
 const FOREST_TERRAIN_FADE_LITE_SHADER := preload("res://assets/shaders/forest_terrain_fade_lite.gdshader")
 const MOUNTAIN_TERRAIN_FADE_SHADER := preload("res://assets/shaders/mountain_terrain_fade.gdshader")
+const MOUNTAIN_TERRAIN_FADE_LITE_SHADER := preload("res://assets/shaders/mountain_terrain_fade_lite.gdshader")
 const DESERT_FOLIAGE_FADE_SHADER := preload("res://assets/shaders/desert_foliage_fade.gdshader")
 
 const CELL_SIZE := 16.0
@@ -108,6 +109,71 @@ func prepare() -> void:
 	for bucket: Array in _mesh_grid.values():
 		for mi: MeshInstance3D in bucket:
 			_get_triangle_mesh(mi.mesh)
+	_add_fade_warmup()
+
+
+## Bản mờ (trong suốt) của vật liệu vật che là biến thể shader KHÁC bản thường – trước 12/2026 chưa được vẽ trước nên
+## lần đầu một cột / tường che Foxy thì trình duyệt điện thoại biên dịch thêm ~100 ms mỗi vật liệu (màn boss Sa mạc:
+## khựng 333–410 ms khi chạy quanh sàn). Dựng sẵn bản mờ – mỗi tổ hợp tính năng một mẫu – vào các ô ẩn dưới node
+## `FadeWarmup` để ShaderWarmup (chạy ngay sau, cùng lúc màn tải) vẽ trước.
+func _add_fade_warmup() -> void:
+	var old := get_node_or_null("FadeWarmup")
+	if old != null:
+		old.free()
+	var holder := Node3D.new()
+	holder.name = "FadeWarmup"
+	holder.visible = false
+	var seen := {}
+	var quad := QuadMesh.new()
+	var meshes: Array = _terrain_chunks.duplicate()
+	for bucket: Array in _mesh_grid.values():
+		meshes.append_array(bucket)
+	var done_mi := {}
+	for mi_v: Variant in meshes:
+		var mi := mi_v as MeshInstance3D
+		if mi == null or not is_instance_valid(mi) or done_mi.has(mi.get_instance_id()):
+			continue
+		done_mi[mi.get_instance_id()] = true
+		var is_chunk := _is_terrain_chunk(mi)
+		var mats: Array[Material] = []
+		if mi.material_override != null:
+			mats.append(mi.material_override)
+		elif mi.mesh != null:
+			for si in mi.mesh.get_surface_count():
+				var m := mi.get_surface_override_material(si)
+				mats.append(m if m != null else mi.mesh.surface_get_material(si))
+		for m in mats:
+			if m == null or not _can_convert_material(m, not is_chunk):
+				continue
+			var t := _get_or_build_template(m, is_chunk, not is_chunk)
+			if t == null:
+				continue
+			var key := _feature_key(t)
+			if seen.has(key):
+				continue
+			seen[key] = true
+			var w := MeshInstance3D.new()
+			w.mesh = quad
+			w.material_override = t
+			holder.add_child(w)
+	add_child(holder)
+
+
+## Tổ hợp tính năng của vật liệu (StandardMaterial3D cùng cờ / cùng chỗ có ảnh dùng chung một shader); ShaderMaterial
+## theo shader.
+static func _feature_key(m: Material) -> String:
+	if m is ShaderMaterial:
+		return "sh%d" % ((m as ShaderMaterial).shader.get_instance_id() if (m as ShaderMaterial).shader else 0)
+	var parts := PackedStringArray([m.get_class()])
+	for p: Dictionary in m.get_property_list():
+		if not (int(p["usage"]) & PROPERTY_USAGE_STORAGE):
+			continue
+		var t := int(p["type"])
+		if t == TYPE_BOOL or t == TYPE_INT:
+			parts.append("%s=%s" % [p["name"], m.get(p["name"])])
+		elif t == TYPE_OBJECT:
+			parts.append("%s:%d" % [p["name"], int(m.get(p["name"]) != null)])
+	return ",".join(parts)
 
 
 ## `runtime`: node sinh ra lúc đang chơi – chỉ tính công trình có thân va chạm (tường đá, cột, cầu…). Hiệu ứng chiêu, đạn,
@@ -699,6 +765,8 @@ func _can_convert_material(mat: Material, allow_water: bool) -> bool:
 			or sp.ends_with("forest_terrain_fade_lite.gdshader")
 			or sp.ends_with("mountain_terrain_mesh.gdshader")
 			or sp.ends_with("mountain_terrain_fade.gdshader")
+			or sp.ends_with("mountain_terrain_lite.gdshader")
+			or sp.ends_with("mountain_terrain_fade_lite.gdshader")
 			or sp.ends_with("desert_foliage.gdshader")
 			or sp.ends_with("desert_foliage_fade.gdshader")
 		):
@@ -753,6 +821,12 @@ func _get_or_build_template(orig_mat: Material, is_chunk: bool, allow_water: boo
 		elif sp.ends_with("mountain_terrain_mesh.gdshader") or sp.ends_with("mountain_terrain_fade.gdshader"):
 			var d := sm.duplicate(false) as ShaderMaterial
 			d.shader = MOUNTAIN_TERRAIN_FADE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
+		elif sp.ends_with("mountain_terrain_lite.gdshader") or sp.ends_with("mountain_terrain_fade_lite.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = MOUNTAIN_TERRAIN_FADE_LITE_SHADER
 			d.set_shader_parameter(&"fade_alpha", 1.0)
 			d.set_shader_parameter(&"clip_above_player", is_chunk)
 			tmpl = d
