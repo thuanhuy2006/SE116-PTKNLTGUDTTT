@@ -217,6 +217,9 @@ func _run() -> void:
 	var path := str(levels[map_index]["scene"])
 	if _param("boss") != "" and str(levels[map_index].get("boss", "")) != "":
 		path = str(levels[map_index]["boss"])
+	var parts: Array = levels[map_index].get("parts", [])
+	if _param("part").is_valid_int() and int(_param("part")) < parts.size():   # `part=<i>`: scene phụ của map (hang Núi: part=0)
+		path = str(parts[int(_param("part"))])
 	LoadingScreen.change_scene(tree, path)
 	var limit := Time.get_ticks_msec() + 900000
 	while Time.get_ticks_msec() < limit:
@@ -257,6 +260,16 @@ func _run() -> void:
 		return
 	if _nocap:
 		Engine.max_fps = 0
+	if _param("cap").is_valid_int():   # `cap=<n>`: khóa FPS ở n (thử 45 trên điện thoại)
+		Engine.max_fps = int(_param("cap"))
+	if _param("hz").is_valid_int():   # `hz=<n>`: số bước vật lý / giây (điện thoại mặc định 30)
+		Engine.physics_ticks_per_second = int(_param("hz"))
+	if _param("nohl") != "" and _foxy != null:   # `nohl=1`: tắt viền sáng vật tương tác (InteractHighlight)
+		var ih := (_foxy as Node).get_node_or_null("InteractHighlight")
+		if ih != null:
+			ih.process_mode = Node.PROCESS_MODE_DISABLED
+	if _param("interp") != "":   # `interp=1`: bật nội suy vật lý (vật lý 30 Hz mà khung hình cao hơn vẫn mượt)
+		get_tree().physics_interpolation = true
 	if _param("walk") != "" and _foxy != null:
 		_walk = true
 		_walk_c = (_foxy as Node3D).global_position - Vector3(WALK_R, 0.0, 0.0)
@@ -947,7 +960,9 @@ func _mob_script(kind: String) -> Script:
 
 
 func _pick_mobs() -> void:
-	if _param("mobs") != "":
+	if _param("mobs") == "0":   # `mobs=0`: không thả quái thêm (đánh boss của màn)
+		FIGHT_MOBS = []
+	elif _param("mobs") != "":
 		FIGHT_MOBS = Array(_param("mobs").split(","))
 	else:
 		FIGHT_MOBS = REGION_MOBS[clampi(map_index, 0, REGION_MOBS.size() - 1)]

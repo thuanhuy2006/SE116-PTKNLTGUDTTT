@@ -115,6 +115,7 @@ func set_graphics_quality(value: int) -> void:
 	var scene := get_tree().current_scene
 	if scene != null:
 		apply_graphics_to(scene)
+	_apply_scene_fps()
 	graphics_changed.emit()
 
 
@@ -207,11 +208,48 @@ const MOBILE_MAX_PHYSICS_STEPS := 2
 
 
 func _apply_mobile_runtime() -> void:
+	set_process(is_mobile())
 	if not is_mobile():
 		return
 	Engine.physics_ticks_per_second = MOBILE_PHYSICS_TICKS
 	Engine.max_fps = MOBILE_MAX_FPS
 	Engine.max_physics_steps_per_frame = MOBILE_MAX_PHYSICS_STEPS
+
+
+## Màn nhẹ chạy 45 FPS trên điện thoại (12/2026, đo trên máy thật mức Thấp, bỏ khóa: boss Rừng ~55–60 FPS, trận Rồng
+## ~50, 3 đấu trường hang Núi ~58–60). Vật lý đi cùng (45 lần / giây – mỗi khung đúng 1 bước, chuyển động đều); màn
+## này ít vật thể nên mỗi bước vật lý chỉ ~1,5–4 ms. Map ngoài trời giữ 30 (trận đông quái: bước vật lý 11–17 ms).
+## Chỉ ở mức đồ họa ≤ `MOBILE_FAST_MAX_QUALITY` – mức cao hơn không giữ nổi 45, khóa 45 chỉ làm khung hình không đều.
+const MOBILE_FAST_FPS := 45
+const MOBILE_FAST_MAX_QUALITY := Quality.LOW
+const MOBILE_FAST_SCENES: PackedStringArray = [
+	"res://levels/forest/forest_boss.tscn",
+	"res://levels/mountain/mountain_boss.tscn",
+	"res://levels/mountain/mountain_caves.tscn",
+]
+var _fps_scene: Node = null
+
+
+## (chỉ chạy trên điện thoại) màn hiện tại đổi → đặt lại khóa FPS + số bước vật lý theo màn
+func _process(_delta: float) -> void:
+	var cs := get_tree().current_scene
+	if cs != _fps_scene:
+		_fps_scene = cs
+		_apply_scene_fps()
+
+
+func mobile_fps_for(scene: Node) -> int:
+	if scene != null and graphics_quality <= MOBILE_FAST_MAX_QUALITY and scene.scene_file_path in MOBILE_FAST_SCENES:
+		return MOBILE_FAST_FPS
+	return MOBILE_MAX_FPS
+
+
+func _apply_scene_fps() -> void:
+	if not is_mobile() or not is_inside_tree():
+		return
+	var fps := mobile_fps_for(get_tree().current_scene)
+	Engine.physics_ticks_per_second = fps
+	Engine.max_fps = fps
 
 
 ## Điện thoại / máy tính bảng (bản web trên trình duyệt di động hoặc bản Android / iOS).

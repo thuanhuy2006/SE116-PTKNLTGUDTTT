@@ -413,12 +413,13 @@ func _scan_script(s: Script, depth: int) -> void:
 			for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
 				_add_mesh(mi.mesh, true, false)
 			inst.free()
-	# `static func warm_materials() -> Array[Material]`: vật liệu danh mục không suy ra được (tạo qua hàm rồi sửa tiếp)
+	# `static func warm_materials() -> Array[Material]`: vật liệu danh mục không suy ra được (tạo qua hàm rồi sửa tiếp);
+	# `static func warm_instanced_materials()`: như trên nhưng vẽ theo instancing (vật liệu mesh của CPUParticles3D / MultiMesh)
 	for m: Dictionary in s.get_script_method_list():
-		if str(m["name"]) == "warm_materials":
-			for v: Variant in s.call("warm_materials"):
-				_add_mat(v as Material, false, false)
-			break
+		var mname := str(m["name"])
+		if mname == "warm_materials" or mname == "warm_instanced_materials":
+			for v: Variant in s.call(mname):
+				_add_mat(v as Material, mname == "warm_instanced_materials", false)
 	_scan_script(s.get_base_script(), depth + 1)
 
 

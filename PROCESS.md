@@ -763,6 +763,50 @@ Hiện trạng liên quan điện thoại:
     trên máy tính (`mobile=1 snap=`) ra cảnh như chìm dưới nước ở cả bản đầy đủ – chưa tìm hiểu; hang Núi / boss Núi / boss Rừng chưa đo ở mức Vừa.
   - Test: `shader_warmup` 16, `mountain_region` 200, `fire_glow_lite` 7 đạt.
 
+- **2026-12-12 (tối) – màn boss Rừng, trận Rồng, hang Núi: 45 FPS trên điện thoại** (chưa commit)
+  - Đo REDMI mức Thấp, bỏ khóa (`nocap=1`), đánh boss thật (`fight=12&mobs=0` – không gọi thêm quái). FPS trung bình mỗi vòng:
+
+    | Chỗ | Trước | Sau |
+    |---|---|---|
+    | Boss Rừng – đứng yên / đánh tới trước mốc 30% | 60 / ~55 | (không đổi) |
+    | Boss Rừng – từ mốc 30% (3 hoa hạt) | 37–40, 600–700 lần vẽ | 52–58, 160–230 lần vẽ |
+    | Trận Rồng | không vào được trận (xem dưới) → sửa xong: ~47, 280–340 lần vẽ | 45–54, 116–222 lần vẽ |
+    | Hang Núi – đấu trường Mỏ 1 / Pha Lê / Dung Nham | 60 / 58,5 / 60, không khung > 50 ms | (không đổi) |
+
+  - **Trận Rồng hỏng từ commit 5fe69ac**: `mountain_boss_controller.gd` dòng `var touch := player != null and … == true` là lỗi
+    biên dịch (không suy được kiểu) → cả script không nạp, rồng không xuất hiện, cả bản web. Sửa: `var touch: bool = …`.
+  - Hoa hạt của Elderroot (`SeedFlowerModel`): mỗi hoa 77 MeshInstance3D (thân xoắn, 3 tầng cánh, 10 xúc tu…) – 3 hoa + viền sáng
+    tương tác ≈ 460 lần vẽ. Giờ dựng trên CPU (`commit_to_arrays`, không đọc ngược mesh từ GPU) thành 1 mesh thân + 1 mesh đầu hoa;
+    hé / nở = đổi giữa 6 mesh tư thế dựng sẵn (`POSES`, `BossSeedFlower._set_open`), giữ trong bộ nhớ tĩnh theo chiều cao; quả hạt
+    1 mesh 2 bề mặt. Ảnh trước / sau gần như giống hệt. 3 hoa: 231 → 6 mesh.
+  - Trận Rồng: 30 cột bazan quanh sân + 21 đá bậc thang + 6 tảng đá + đá cổng mọc lên (mỗi tảng 1 lần vẽ) → `ProxyBatch`
+    (`components/perf/proxy_batch.gd`): gom các mesh giống nhau thành 1 MultiMesh, mesh gốc giữ nguyên (`layers` = 0) để code ẩn / hiện
+    / dời chúng vẫn chạy; `sync()` chép vị trí + ẩn hiện sang MultiMesh (controller gọi khi vật che đổi, và mỗi khung trong lúc đá cổng
+    đang mọc). Máy tính: 260–350 → 140–190 lần vẽ.
+  - **Khóa 45 FPS theo màn** (`SettingsManager.MOBILE_FAST_SCENES`: boss Rừng, boss Núi, hang Núi; chỉ mức Thấp): đổi màn
+    (`current_scene`) thì đặt `max_fps` + `physics_ticks_per_second` = 45 (mỗi khung 1 bước vật lý, không giật), về map → 30.
+    Trận Rồng khóa 45 (`p222`): 43–45 FPS trung bình mỗi vòng, đúng 1 bước vật lý / khung, thấp nhất nửa giây 33–40. Map ngoài trời giữ
+    30 (trận đông quái bước vật lý 11–17 ms). Mức Vừa không bật: boss Rừng mức Vừa bỏ khóa chỉ 35–40.
+  - Khựng ở boss Rừng (trước: 150–440 ms, 1–2 lần mỗi vòng 12 s; ~210 ms lúc 3 hoa mọc, ~300 ms loạt hạt đầu). `missmat=1` trên máy
+    tính: 8 vật liệu chưa vẽ trước – bản MỜ của hoa / hạt (hoa là `StaticBody3D` sinh lúc chơi → `CameraOcclusionController` coi là vật
+    che, đổi sang vật liệu trong suốt lần đầu là biến thể shader mới; còn `generate_triangle_mesh` đọc ngược mỗi mesh tư thế hoa từ GPU)
+    + bản instancing của 5 kiểu tia bụi / vỏ gỗ / tia lửa CPUParticles3D. Sửa:
+    - `SeedFlowerModel._commit` dựng sẵn `TriangleMesh` từ dữ liệu CPU, gắn meta `occ_tri` trên mesh → bộ làm mờ dùng luôn.
+    - Group `fade_warm` (`CameraOcclusionController.FADE_WARM_GROUP`): mesh thuộc group được dựng sẵn bản mờ lúc màn tải. Elderroot
+      `_prewarm_flowers()` thêm 1 bông + 2 hạt mẫu ẩn dưới boss (vừa dựng sẵn hình trong bộ nhớ tĩnh, vừa cho ShaderWarmup vẽ trước).
+    - Hạt bay (`seed_node`) vào `xray_ignore` – không phải vật che.
+    - ShaderWarmup đọc thêm `static func warm_instanced_materials()` (như `warm_materials` nhưng vẽ bản instancing); vật liệu tia bụi
+      của Elderroot / hoa tách thành hàm tĩnh dùng chung cho cả 2 chỗ. Preload `boss_seed_flower.gd` + `seed_flower_model.gd` trong
+      elderroot để ShaderWarmup quét được (trước chỉ gọi qua class_name).
+    - Sau (`missmat`: 0 vật liệu). Điện thoại bỏ khóa (`p225`): 52–58 FPS, khung lâu nhất mỗi vòng 39–66 ms (1 lần 110 ms), lúc hoa
+      mọc 56 ms. Khóa 45 (`p226`): 6 / 8 vòng 44–45 FPS; 2 vòng cuối 38–41 – bước vật lý 7–18 ms lúc bắn Súng / đập Búa + máy nóng
+      sau 2 lần đo liền.
+  - Còn lại: thang bộ trận Rồng khựng 1 lần ~115 ms; boss Rừng đoạn cuối trận bước vật lý nặng hơn (chưa tách).
+  - Tham số `PerfBench` thêm: `part=<i>` (scene `parts` của map – hang Núi), `mobs=0` (không gọi quái), `cap=<n>` / `hz=<n>` (đặt
+    khóa FPS / số bước vật lý), `interp=1` (bật nội suy vật lý), `nohl=1` (tắt viền sáng tương tác). Đo hang: đặt Foxy ở tâm đấu trường
+    (`at=Arena_Crystal_Main`) – đứng cạnh cổng hang thì vòng chạy đi vào cổng, đổi scene, đo đứng.
+  - Test: `forest_boss` 45, `forest_boss_rematch` 2, `mountain_boss_gate` 15, `shader_warmup` 16 đạt.
+
 ## Nguồn tham khảo
 
 - Godot – Exporting for the Web (4.7): https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html

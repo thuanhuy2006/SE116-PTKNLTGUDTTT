@@ -36,6 +36,9 @@ var _mesh_obj_ids: Dictionary = {}    # int (mi id) -> int (obj_root id)
 var _object_meshes: Dictionary = {}   # int (obj_root id) -> Array (MeshInstance3D)
 var _terrain_chunks: Array = []       # Array (MeshInstance3D)
 var _template_cache: Dictionary = {}  # Vector2i(orig_mat id, variant) -> Material
+## MeshInstance3D (thường ẩn) thuộc group này: vật liệu của nó được dựng sẵn bản mờ lúc màn tải dù chưa phải vật che –
+## cho vật che sinh ra lúc đang chơi (`prepare()` chỉ thấy vật đã có trong màn)
+const FADE_WARM_GROUP := &"fade_warm"
 var _tri_mesh_cache: Dictionary = {}  # int (mesh instance_id) -> Variant (TriangleMesh hoặc null)
 var _active_entries: Dictionary = {}  # int (mi id) -> Dictionary
 var _pending_nodes: Array = []
@@ -128,6 +131,10 @@ func _add_fade_warmup() -> void:
 	var meshes: Array = _terrain_chunks.duplicate()
 	for bucket: Array in _mesh_grid.values():
 		meshes.append_array(bucket)
+	# vật che chỉ sinh ra giữa trận (hoa hạt của Elderroot…): mẫu ẩn thuộc group `fade_warm` để dựng sẵn bản mờ
+	for n: Node in get_tree().get_nodes_in_group(FADE_WARM_GROUP):
+		if n is MeshInstance3D:
+			meshes.append(n)
 	var done_mi := {}
 	for mi_v: Variant in meshes:
 		var mi := mi_v as MeshInstance3D
@@ -464,7 +471,8 @@ func _get_triangle_mesh(mesh: Mesh) -> TriangleMesh:
 	var mid := mesh.get_instance_id()
 	if _tri_mesh_cache.has(mid):
 		return _tri_mesh_cache[mid] as TriangleMesh
-	var tm: TriangleMesh = mesh.generate_triangle_mesh()
+	# mesh dựng bằng code có thể gắn sẵn lưới tam giác (meta `occ_tri`) – khỏi đọc ngược từ GPU
+	var tm: TriangleMesh = mesh.get_meta(&"occ_tri") if mesh.has_meta(&"occ_tri") else mesh.generate_triangle_mesh()
 	_tri_mesh_cache[mid] = tm
 	return tm
 
