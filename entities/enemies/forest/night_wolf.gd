@@ -311,7 +311,7 @@ func _ensure_lane() -> void:
 ## k: 0..1 độ dài vệt đã hiện; locked: đã khóa hướng (sáng hẳn)
 func _show_lane(k: float, locked: bool) -> void:
 	_ensure_lane()
-	_lane.visible = true
+	_lane.visible = shows_warn_lane()
 	_lane.global_rotation = Vector3(0, _facing, 0)
 	# độ dài vệt = quãng vồ thật (vồ co giãn theo khoảng cách tới Foxy)
 	var base_len := pounce_speed * pounce_time + pounce_hit_reach

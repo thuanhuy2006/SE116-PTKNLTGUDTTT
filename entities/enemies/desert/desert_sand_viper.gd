@@ -267,7 +267,7 @@ func _strike_speed() -> float:
 func _windup_start() -> void:
 	super()
 	_ring.visible = false
-	_lane.visible = true
+	_lane.visible = shows_warn_lane()
 	_lane.scale = Vector3(1, 1, strike_reach)
 	_lane.position = Vector3(0, 0.06, strike_reach * 0.5)
 

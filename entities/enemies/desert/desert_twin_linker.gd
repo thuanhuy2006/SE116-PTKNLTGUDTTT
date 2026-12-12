@@ -267,10 +267,11 @@ func _update_tether(_delta: float) -> void:
 		return
 	_tether.visible = true
 	_tether.global_transform = Transform3D(Basis.looking_at((b - a).normalized(), Vector3.UP), mid)
-	var flick := 0.08 + 0.05 * sin(Time.get_ticks_msec() * 0.05)
-	_tether.scale = Vector3(flick, flick, l)
 	var hot := state == State.WINDUP or state == State.ATTACK
-	_tether_mat.albedo_color = (Color(1, 0.25, 0.15, 0.9) if fmod(_state_time, 0.16) < 0.08 else Color(1, 0.8, 0.3, 0.9)) if hot \
+	# siết vào: dây điện tích điện – to ra, chớp trắng xanh (không dùng màu đỏ báo đòn)
+	var flick := (0.13 if hot else 0.08) + 0.05 * sin(Time.get_ticks_msec() * 0.05)
+	_tether.scale = Vector3(flick, flick, l)
+	_tether_mat.albedo_color = (Color(1, 1, 1, 0.95) if fmod(_state_time, 0.12) < 0.06 else Color(ARC.r, ARC.g, ARC.b, 0.95)) if hot \
 		else Color(ARC.r, ARC.g, ARC.b, 0.8)
 	# chạm dây
 	if _player == null or _tether_cd > 0.0:

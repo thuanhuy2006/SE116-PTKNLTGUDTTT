@@ -45,6 +45,7 @@ func _initialize() -> void:
 	b._dive_cd = 99.0
 	var saw_alert := false
 	var saw_lane := false
+	var saw_pose := false
 	var hit := false
 	var hp0 := hp.hp
 	for i in 300:
@@ -52,11 +53,12 @@ func _initialize() -> void:
 		if b.state == ForestEnemy.State.WINDUP:
 			saw_alert = saw_alert or b.is_alert_visible()
 			saw_lane = saw_lane or (b._warn_lane != null and b._warn_lane.visible)
+			saw_pose = saw_pose or (b._pose != null and b._pose.rotation.x < -0.05)
 		if hp.hp < hp0:
 			hit = true
 			break
 		p.velocity = Vector3.ZERO
-	check(saw_alert and saw_lane, "báo đòn húc: dấu ! + vệt đỏ (%s, %s)" % [saw_alert, saw_lane])
+	check(saw_alert and saw_pose and not saw_lane, "báo đòn húc: dấu ! + ngả người lấy đà, không vệt đỏ (%s, %s, %s)" % [saw_alert, saw_pose, saw_lane])
 	check(hit, "húc sừng trúng Foxy đứng yên (máu %d → %d)" % [hp0, hp.hp])
 	# Kỹ năng: gọi ấu trùng
 	await frames(120)
