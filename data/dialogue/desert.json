@@ -41,10 +41,7 @@
 			["destina", "Cầu nguội thì chưa lăn. Quạt lửa từ đài cạnh nó trước."]
 		]},
 
-		"desert.songnam_bridge": {"mode": "toast", "seconds": 3.5, "restore": 0.2, "pages": [
-			["destina", "Ngươi thấy không? Lửa bén là cầu nổi lên ngay."]
-		]},
-		"desert.tower_open": {"mode": "play", "restore": 0.35, "pages": [
+		"desert.tower_open": {"mode": "play", "restore": 0.3, "pages": [
 			["destina", "Ngươi cảm thấy không? Tia nắng đầu tiên đã trở về với ta."],
 			["destina", "Lối xuống [b]Lòng chảo Tây Bắc[/b] đã mở. Cây cầu Sông Bắc chìm từ lâu – hãy tìm cách nâng nó lên."]
 		]},
@@ -88,7 +85,6 @@
 	},
 	"triggers": [
 		{"id": "desert.arrive", "on": "start", "scene": "desert.tscn"},
-		{"id": "desert.songnam_bridge", "on": "flash", "match": "Cầu Sông Nam đã nổi lên"},
 		{"id": "desert.tower_open", "on": "flash", "match": "lối xuống Lòng chảo Tây Bắc đã mở"},
 		{"id": "desert.basin_arrive", "on": "near", "node": "Gameplay/Checkpoints/Checkpoint_Basin", "r": 10, "scene": "desert.tscn"},
 		{"id": "desert.basin_bridge", "on": "flash", "match": "Cầu Sông Bắc đã nổi lên"},

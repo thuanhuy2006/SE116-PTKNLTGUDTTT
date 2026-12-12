@@ -2,8 +2,9 @@ extends SceneTree
 
 ## Tuyến chính map Sa mạc (bản "lửa + ray", 12/2026): chỉ còn 2 cơ chế – thổi lửa bằng Quạt (WindFlameBrazier) và
 ## đẩy bóng trên ray (RailPuzzleController) – độ khó tăng dần, lần gặp đầu có câu dạy (MechanicLesson), lần sau không.
-## Kiểm: cổng Làng mở sẵn, không cát lún, tường đổ nát chặn nhảy tắt; Sông Nam "Lửa 0" (dạy, Kiếm không thổi được,
-## lửa bén → cầu nổi); Con Cát "Ray 0" (dạy, giải → rương); đền Tháp Canh "Lửa 1" (không dạy lại, 3 đài → cổng);
+## Kiểm: cổng Làng mở sẵn, không cát lún, tường đổ nát chặn nhảy tắt; cầu Sông Nam đi được ngay (không đài lửa,
+## rương không khóa); Con Cát "Ray 0" (dạy, giải → rương bạc); đền Tháp Canh "Lửa 1" (lần đầu gặp lửa: dạy, Kiếm không
+## thổi được, 3 đài theo thứ tự → cổng);
 ## Lòng chảo "Ray 1" → cầu Sông Bắc + hàng đuốc + đài nguồn Nghi thức cháy; Nghi thức Đài Lửa Gió; Hang Bắc "Ray 2"
 ## → cửa hang; bậc Tiền đền "Lửa 2" (4 đài); 2 hố Kim Tự Tháp tuần tự (hố Nam khóa tới khi xong hố Bắc, cầu nguội
 ## cần thổi lửa); sông không nhảy Quạt qua được.
@@ -88,23 +89,15 @@ func _run() -> void:
 	check("village_gate_open_at_start", p.global_position.x > -60.0, "x=%.1f" % p.global_position.x)
 	var pits := lv.find_children("*", "Node3D", true, false).filter(func(n): return n.get_script() != null and String(n.get_script().resource_path).ends_with("quicksand_pit.gd"))
 	check("no_quicksand", pits.is_empty(), "n=%d" % pits.size())
-	# ---- 2. Sông Nam "Lửa 0": lần đầu gặp lửa → câu dạy; Kiếm không thổi được; Quạt thổi sang đài đầu cầu → cầu nổi
+	# ---- 2. Sông Nam: cầu thường đi được ngay, không còn đài lửa / bài dạy, rương bờ Nam không phong ấn
 	var c3 := "Gameplay/MainPuzzles/Cluster3_SongNam/"
-	var sn_src := node(c3 + "SongNamFire_Source")
-	var sn_dst := node(c3 + "SongNamFire_Bridge")
-	var bridge_sn := node("Bridges/Bridge_SongNam")
-	var n0 := _msgs.size()
-	await put(-33.7, 3.3, 42.4)
-	await frames(30)
-	check("fire_lesson_shown", bool(node(c3 + "Lesson_SongNam_Fire").get("active")) and _msgs.slice(n0).any(func(m): return m.contains("Quạt")), str(_msgs.slice(n0)))
-	check("songnam_bridge_down", not bool(bridge_sn.get("is_raised")))
-	p.call("switch_weapon", &"Sword")
-	sn_src.call("on_tail_hit", p, false)
-	await frames(20)
-	check("sword_cant_blow_fire", not bool(sn_dst.get("is_on")))
-	await fan(sn_src, sn_dst)
-	await frames(120)
-	check("songnam_bridge_raised", bool(sn_dst.get("is_on")) and bool(bridge_sn.get("is_raised")))
+	check("songnam_no_fire", node(c3 + "SongNamFire_Source") == null and node(c3 + "SongNamFire_Bridge") == null and node(c3 + "Lesson_SongNam_Fire") == null)
+	check("songnam_chest_open", not bool(node(c3 + "Chest_SongNam").get("is_locked")))
+	check("no_shortcut_path", lv.find_children("P_Crossroads_BridgeWest*", "", true, false).is_empty())
+	await put(-24.0, 3.3, 39.0)
+	await walk(-24.0, 65.0, 6.0)
+	check("songnam_bridge_walkable", p.global_position.z > 60.0 and p.global_position.y > 2.0, "pos=%s" % p.global_position)
+	var n0 := 0
 
 	# ---- 3. Con Cát "Ray 0": câu dạy ray, giải → rương mở khóa
 	var ct := "Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/"
@@ -118,7 +111,7 @@ func _run() -> void:
 	await solve(concat)
 	check("concat_chest_unlocked", not bool(chest_ct.get("is_locked")))
 
-	# ---- 3b. Tường đổ nát chặn nhảy tắt (kiểm sau Sông Nam: tới thềm Tháp Canh trước thì bài dạy lửa bật ở đó)
+	# ---- 3b. Tường đổ nát chặn nhảy tắt
 	await put(-28.0, 9.4, 0.0)
 	await walk(-28.0, -10.0, 3.0)
 	check("terrace_north_wall", p.global_position.z > -4.6 and p.global_position.y > 8.0, "pos=%s" % p.global_position)
@@ -130,21 +123,26 @@ func _run() -> void:
 	check("basin_rim_wall", p.global_position.z > -3.5 and p.global_position.y > 8.0, "pos=%s" % p.global_position)
 
 
-	# ---- 4. Đền Tháp Canh "Lửa 1": cổng chặn hẻm; không dạy lại; 3 đài nối nhau → cổng mở → xuống Lòng chảo
+	# ---- 4. Đền Tháp Canh "Lửa 1": cổng chặn hẻm; lần đầu gặp lửa → dạy; 3 đài nối nhau → cổng mở → xuống Lòng chảo
 	await put(-22.0, 9.4, -1.5)
 	await walk(-22.0, -10.0, 3.0)
 	check("canyon_blocked", p.global_position.z > -4.2 and p.global_position.y > 8.0, "pos=%s" % p.global_position)
 	n0 = _msgs.size()
 	await put(-27.33, 9.4, 7.2)
 	await frames(30)
-	check("tower_no_second_lesson", MechanicLesson.learned(&"fire") and not bool(prog.get_node("Lesson_Tower_Fire").get("active")) and not _msgs.slice(n0).any(func(m): return m.contains("Đứng sau đài lửa")))
+	check("fire_lesson_at_tower", not MechanicLesson.learned(&"fire") and bool(prog.get_node("Lesson_Tower_Fire").get("active")) and _msgs.any(func(m): return m.contains("Quạt (phím 2)")))
 	var tf := [prog.get_node("TowerFire_Source"), prog.get_node("TowerFire_Relay"), prog.get_node("TowerFire_Gate")]
+	p.call("switch_weapon", &"Sword")
+	tf[0].call("on_tail_hit", p, false)
+	await frames(20)
+	check("sword_cant_blow_fire", not bool(tf[1].get("is_on")))
 	await fan(tf[1], tf[2])
 	await frames(20)
 	check("tower_chain_needs_order", not bool(tf[2].get("is_on")))
 	await fan(tf[0], tf[1])
 	await fan(tf[1], tf[2])
 	await frames(200)
+	check("fire_lesson_learned", MechanicLesson.learned(&"fire") and not bool(prog.get_node("Lesson_Tower_Fire").get("active")))
 	check("tower_gate_opens", bool(g_tower.get("is_open")) and _msgs.any(func(m): return m.contains("Lòng chảo")), str(_msgs.slice(-2)))
 	await put(-22.0, 9.4, -1.5)
 	await walk(-22.0, -7.0, 2.0)
@@ -180,7 +178,7 @@ func _run() -> void:
 	# ---- 6. Nghi thức Đài Lửa Gió (phụ): thổi sang đài 2 → đợt quái; còn quái thì không truyền tiếp; đủ 4 đài → rương
 	var rit := node("Gameplay/Arenas/BasinFireRitual")
 	p.call("switch_weapon", &"Fan")
-	await put(-41.5, 1.3, -24.0)
+	await put(-69.5, 1.3, -24.0)
 	rb[0].call("on_tail_hit", p, false)
 	await frames(20)
 	check("ritual_wave1_spawned", bool(rb[1].get("is_on")) and int(rit.call("remaining")) > 0 and bool(rit.get("running")), "rem=%d" % int(rit.call("remaining")))

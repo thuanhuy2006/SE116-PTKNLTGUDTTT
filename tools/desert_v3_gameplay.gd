@@ -504,24 +504,7 @@ func _build_main_puzzles() -> void:
 	var ct := _group(c2, "ConCatTerracePuzzle")
 	var ct_y := BUILDER.terrain_height_at(-42.0, 25.0)
 
-	# Viền đá thấp (0,58 m) bao trọn bàn ray 7×5 (x -49..-35, z 20..30) – khung sân, Foxy nhảy qua thoải mái.
-	var border_frame := _group(ct, "ConCatBorderFrame")
-	var curb_mat := _make_sandstone_mat(Color(0.80, 0.65, 0.45), false)
-	var cap_mat := _make_sandstone_mat(Color(0.64, 0.49, 0.34), true)
-	for edge in [
-		["BorderNorth", Vector3(-42.0, ct_y + 0.29, 19.79), Vector3(14.84, 0.58, 0.42)],
-		["BorderSouth", Vector3(-42.0, ct_y + 0.29, 30.21), Vector3(14.84, 0.58, 0.42)],
-		["BorderWest", Vector3(-49.21, ct_y + 0.29, 25.0), Vector3(0.42, 0.58, 10.00)],
-		["BorderEast", Vector3(-34.79, ct_y + 0.29, 25.0), Vector3(0.42, 0.58, 10.00)],
-	]:
-		_add_wall_box(border_frame, edge[0], edge[1], edge[2], curb_mat)
-	for corner in [
-		["CornerNW", Vector3(-49.21, ct_y + 0.35, 19.79)],
-		["CornerNE", Vector3(-34.79, ct_y + 0.35, 19.79)],
-		["CornerSW", Vector3(-49.21, ct_y + 0.35, 30.21)],
-		["CornerSE", Vector3(-34.79, ct_y + 0.35, 30.21)],
-	]:
-		_add_wall_box(border_frame, corner[0], corner[1], Vector3(0.62, 0.70, 0.62), cap_mat)
+	# Viền đá bao sân (khung của câu đẩy khối đá cũ) đã bỏ (12/2026) – bàn ray nằm thẳng trên nền cát.
 
 	# Đường chữ L, 1 trạm, không trụ xoay: đẩy Tây → đẩy Nam (2 thao tác). Bài dạy ray nếu đây là lần đầu gặp.
 	var concat_rail := _rail_board(ct, "ConCatRail", Vector2(-48.0, 21.0), "con_cat", false, ct_y)
@@ -531,28 +514,17 @@ func _build_main_puzzles() -> void:
 
 	var concat_chest_pos := Vector3(-52.2, ct_y, 25.0)
 	_vault_plinth(ct, "ConCatPuzzle", concat_chest_pos)
-	_chest(ct, "ConCatPuzzleChest", concat_chest_pos, 3, true, "Rương Sân Cồn Cát", true, [concat_rail], "Đưa quả cầu theo đường ray tới bệ đỏ để mở rương!", "gold")
+	_chest(ct, "ConCatPuzzleChest", concat_chest_pos, 3, true, "Rương Sân Cồn Cát", true, [concat_rail], "Đưa quả cầu theo đường ray tới bệ đỏ để mở rương!", "silver")
 	_seed(ct, "ConCatSeed", Vector3(-52.2, ct_y, 23.0))
 
 	# -----------------------------------------------------------------
-	# GDD Cluster 3: Sông Nam – "Lửa 0" (12/2026, thay bánh xe nước): lần đầu gặp thổi lửa, nhánh phụ.
-	#   1 đài cháy → 1 đài đầu cầu (5 m, 1 thao tác) → Cầu Sông Nam nổi + rương bờ Nam hết phong ấn
+	# GDD Cluster 3: Sông Nam (12/2026): cầu Sông Nam là cầu thường, đi được ngay từ đầu (đã bỏ 2 đài lửa "Lửa 0"
+	#   và bánh xe nước) – rương bờ Nam không còn phong ấn. Lần đầu gặp thổi lửa giờ là đền Tháp Canh (tuyến chính).
 	# -----------------------------------------------------------------
 	var c3 := _group(_main_puzzles, "Cluster3_SongNam")
-	_jet_brazier(c3, "SongNamFire_Source", Vector2(-32.0, 42.5), true, Vector2(-27.0, 42.8))
-	var sn_dst := _jet_brazier(c3, "SongNamFire_Bridge", Vector2(-27.0, 42.8), false, Vector2(-24.0, 50.0))
-	_lesson(c3, "Lesson_SongNam_Fire", Vector2(-33.7, 42.4), Vector2(-27.0, 42.8), &"fire", sn_dst, sn_dst, &"is_on")
-	_rescue(c3, "Rescue_SongNam", sn_dst, "desert.rescue_fire", Vector2(-29.5, 42.6), sn_dst, &"is_on", 8.0)
-	var bridge_sn := _root.get_node_or_null("Bridges/Bridge_SongNam")
-	if bridge_sn != null:
-		bridge_sn.set_script(S_SOURCE_BRIDGE)
-		bridge_sn.set("stay_raised", true)
-		bridge_sn.set("submerged_offset", -1.35)
-		bridge_sn.set("raise_message", "Lửa bén đài đầu cầu – Cầu Sông Nam đã nổi lên!")
-		_set_nodepath_array(bridge_sn, "unlock_sources", [sn_dst])
 	var sn_chest_pos := BUILDER.p_at(-29.5, 59.8)
 	_vault_plinth(c3, "SongNamVault", sn_chest_pos)
-	_chest(c3, "Chest_SongNam", sn_chest_pos, 3, true, "Rương Bờ Sông Nam", true, [sn_dst], "Thổi lửa sang đài đầu cầu để mở phong ấn!", "silver")
+	_chest(c3, "Chest_SongNam", sn_chest_pos, 3, true, "Rương Bờ Sông Nam", false, [], "", "silver")
 
 	# -----------------------------------------------------------------
 	# GDD Cluster 4: Đập & Máng Nước Tây Bắc (Gun), Đài Lửa Quạt (Fan) & Thác Nước Đền (2 WindChimes)
@@ -710,29 +682,19 @@ func _build_northwest_basin_excavation(c4: Node3D) -> void:
 		# 3. Trại Khai Quật Trung Tâm (giữa Arena 02 [-52,-34], Đài Lửa [-72,-22] và Máng Nước [z<=-50])
 		["ExcavationTent_Command", TORN_TENT_LARGE_SCENE, Vector3(-65.0, 1.0, -38.5), deg_to_rad(35.0), 1.05],
 		["ExcavationTent_Miner1", TORN_TENT_SMALL_SCENE, Vector3(-60.5, 1.0, -44.2), deg_to_rad(-25.0), 1.05],
-		["ExcavationTent_Miner2", TORN_TENT_SMALL_SCENE, Vector3(-76.8, 1.0, -38.0), deg_to_rad(75.0), 1.05],
 		["ExcavationCampfire", CAMPFIRE_SCENE, Vector3(-70.2, 1.0, -39.5), 0.0, 1.05],
-		["CampSupplyPile", SUPPLY_PILE_SCENE, Vector3(-67.8, 1.0, -43.2), 0.50, 1.10],
-		["CampBarrels", BARREL_STACK_SCENE, Vector3(-73.8, 1.0, -42.6), -0.40, 1.05],
-		["CampPottery", POTTERY_GROUP_SCENE, Vector3(-68.5, 1.0, -36.2), 0.20, 1.15],
 
 		# 4. Khu Phế Tích Nửa Chôn Vùi & Bãi Đá Khai Quật (Tây Nam & Nam)
 		["ExcavatedRuinHouse_SW", RUINED_HOUSE_A_SCENE, Vector3(-90.0, 0.45, -21.5), deg_to_rad(65.0), 1.08],
 		["ExcavatedRuinHouse_S", RUINED_HOUSE_B_SCENE, Vector3(-45.5, 0.50, -14.2), deg_to_rad(-15.0), 1.05],
 		["ExcavatedSarcophagus_W", PYRAMID_SARCOPHAGUS_SCENE, Vector3(-85.5, 0.85, -31.0), deg_to_rad(25.0), 1.15],
-		["ExcavatedCanopicJars_W", PYRAMID_CANOPIC_SCENE, Vector3(-84.0, 1.0, -29.2), 0.40, 1.20],
 		["QuarryCart_West", CART_SUPPLIES_SCENE, Vector3(-84.5, 1.0, -42.0), deg_to_rad(110.0), 1.05],
 		["QuarryCrates_West", RUINED_CRATES_SCENE, Vector3(-86.5, 1.0, -45.5), 0.30, 1.05],
 		["QuarryFence_West", BROKEN_FENCE_SCENE, Vector3(-83.5, 1.0, -35.5), PI * 0.5, 1.10],
 		["QuarryCart_South", CART_BARREL_SCENE, Vector3(-62.5, 1.0, -13.8), deg_to_rad(-15.0), 1.05],
 
 		# Vành Đai Cột Cổ Đại Khai Quật bao quanh Arena 02 (ngoài bán kính 10.6m) & khu Đài Lửa
-		["ArenaRimPillar_NW", RUIN_PILLAR_SCENE, Vector3(-59.8, 1.0, -26.2), 0.25, 1.15],
-		["ArenaRimPillar_SW", RUIN_PILLAR_SCENE, Vector3(-59.8, 1.0, -41.8), 1.40, 1.15],
-		["ArenaRimPillar_NE", RUIN_PILLAR_SCENE, Vector3(-43.8, 1.0, -26.2), -0.60, 1.15],
-		["ArenaRimPillar_SE", RUIN_PILLAR_SCENE, Vector3(-43.8, 1.0, -41.8), 2.10, 1.15],
 		["FanRimPillar_N", RUIN_PILLAR_SCENE, Vector3(-76.5, 1.0, -12.5), 0.50, 1.15],
-		["FanRimPillar_W", RUIN_PILLAR_SCENE, Vector3(-83.8, 1.0, -25.8), -1.10, 1.15],
 		["ExcavationPillar_W1", PILLAR_SCENE, Vector3(-92.5, 1.0, -45.5), 0.40, 1.15],
 		["ExcavationPillar_S1", PILLAR_SCENE, Vector3(-68.0, 1.0, -12.5), 1.20, 1.15],
 
@@ -1051,9 +1013,12 @@ func _build_progression() -> void:
 		guide.set("ignite_after_first", ign)
 
 
-## Nghi thức Đài Lửa Gió – "lửa gọi quái" (FireRitualArena). Tâm bãi (-46, -28) cách chân thang Đông Nam ~16 m.
+## Nghi thức Đài Lửa Gió – "lửa gọi quái" (FireRitualArena). Tâm bãi (-74, -27) – khoảng trống phía Tây Lòng chảo
+## (12/2026 dời từ (-46, -28) cạnh chân thang Đông Nam).
+const RITUAL_C := Vector2(-74.0, -27.0)
+
 func _build_fire_ritual() -> void:
-	var center := BUILDER.p_at(-46.0, -28.0)
+	var center := BUILDER.p_at(RITUAL_C.x, RITUAL_C.y)
 	var a: Area3D = (load("res://components/fire_ritual_arena.gd") as GDScript).new()
 	a.name = "BasinFireRitual"
 	a.position = center
@@ -1090,12 +1055,12 @@ func _build_fire_ritual() -> void:
 	_enemy(waves[2], S_VULTURE, Vector3(-1.6, 1.6, 1.0), 0.0, false)
 	_enemy(waves[2], S_VULTURE, Vector3(1.6, 1.6, -1.6), 0.0, false)
 
-	# 4 đài lửa quanh bãi: nguồn ở góc Đông Bắc (gần thang, cháy sẵn – thấy ngay) → Tây Bắc → Tây Nam → Đông Nam
+	# 4 đài lửa quanh bãi: nguồn ở góc Đông Nam (gần thang Đông Nam – phía người chơi tới) → Tây Nam → Tây Bắc → Đông Bắc
 	var b_pts := [
-		["RitualBrazier_Source", Vector2(-40.0, -22.5), true],
-		["RitualBrazier_2", Vector2(-52.0, -22.5), false],
-		["RitualBrazier_3", Vector2(-52.0, -33.5), false],
-		["RitualBrazier_4", Vector2(-40.0, -33.5), false],
+		["RitualBrazier_Source", RITUAL_C + Vector2(6.0, 5.5), true],
+		["RitualBrazier_2", RITUAL_C + Vector2(-6.0, 5.5), false],
+		["RitualBrazier_3", RITUAL_C + Vector2(-6.0, -5.5), false],
+		["RitualBrazier_4", RITUAL_C + Vector2(6.0, -5.5), false],
 	]
 	var braziers: Array[StaticBody3D] = []
 	for bs in b_pts:
@@ -1103,7 +1068,7 @@ func _build_fire_ritual() -> void:
 		var bz := WIND_FLAME_BRAZIER_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
 		bz.name = String(bs[0])
 		bz.position = BUILDER.p_at(v.x, v.y)
-		var look := Vector3(-46.0 - v.x, 0.0, -28.0 - v.y)
+		var look := Vector3(RITUAL_C.x - v.x, 0.0, RITUAL_C.y - v.y)
 		bz.rotation.y = atan2(-look.x, -look.z)
 		bz.scale = Vector3.ONE * 1.25
 		bz.set("start_lit", bool(bs[2]))
@@ -1127,11 +1092,11 @@ func _build_fire_ritual() -> void:
 	beacon.position = Vector3(0.0, 3.2, 0.0)
 	_add(braziers[0], beacon)
 
-	var chest_pos := BUILDER.p_at(-46.0, -28.0)
+	var chest_pos := BUILDER.p_at(RITUAL_C.x, RITUAL_C.y)
 	_vault_plinth(_arenas, "FireRitualVault", chest_pos)
 	var chest := _chest(_arenas, "Chest_FireRitual", chest_pos, 6, true, "Rương Đài Lửa Gió", true, [], "", "gold")
 	_set_nodepath_array(a, "reward_gates", [chest])
-	_seed(_arenas, "Seed_FireRitual", BUILDER.p_at(-44.2, -28.0))
+	_seed(_arenas, "Seed_FireRitual", BUILDER.p_at(RITUAL_C.x + 1.8, RITUAL_C.y))
 
 
 ## Dãy tường đổ nát (asset arena_wall_straight_ew + trụ arena_wall_gate_pillar, có va chạm thật) chạy theo đường gấp

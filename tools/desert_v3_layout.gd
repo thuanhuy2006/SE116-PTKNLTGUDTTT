@@ -248,8 +248,8 @@ const ARENAS := [
 const PATHS := [
 	["P_Spawn", 1, 5.0, [[-92, 48], [-85, 44], [-80, 39], [-78, 36]], "paving"],
 	["P_VillageNorthStreet", 1, 4.6, [[-78, 36], [-78.5, 26], [-85, 21.5], [-96, 21.5], [-105, 22]], "dirt"],
-	["P_VillageWestLoop", 1, 4.4, [[-105, 22], [-107.5, 29], [-107.5, 37], [-107.0, 43]], "dirt"],
-	["P_VillageSouthLane", 1, 4.4, [[-92, 48], [-85, 49.5], [-78, 46.5], [-78, 39]], "dirt"],
+	["P_VillageWestLoop", 1, 4.4, [[-105, 22], [-107.5, 29], [-108.5, 34.5]], "dirt"],
+	["P_VillageSouthLane", 1, 4.4, [[-89, 47.5], [-85, 48.5], [-78, 46.5], [-78, 39]], "dirt"],
 	["P_VillageEast_Low", 1, 5.5, [[-78, 36], [-63.5, 36], [-58.5, 36]], "paving"],
 	["P_VillageSouthRiver_North", 1, 5.0, [[-58.5, 36.0], [-48.0, 41.0], [-36.0, 41.5], [-24.0, 41.5], [-24.0, 42.4]], "dirt"],
 	["P_ConCat_ToCrossroads", 2, 5.2, [[-42, 26], [-30, 24], [-22.5, 22.8]], "dirt"],
@@ -261,7 +261,7 @@ const PATHS := [
 	["P_NorthOasis_Pier", 1, 4.5, [[2.0, 35.0], [6.5, 34.5], [8.5, 35.5]], "dirt"],
 	["P_EastBandit", 1, 5.0, [[28, 21], [42, 26], [52, 36], [55, 46], [64, 55]], "dirt"],
 	["P_OasisRuins_StairApproach", 1, 6.5, [[28, 21], [36.0, 23.0], [42.5, 23.0], [42.5, 20.5]], "dirt"],
-	["P_Crossroads_BridgeWest", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-9.2, 8.5], [-8.5, 4.0], [-7.0, 1.4]], "dirt"],
+	# P_Crossroads_BridgeWest (Ngã Tư → cầu đá lối tắt Sông Bắc) đã bỏ 12/2026 – cầu lối tắt không còn
 	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-5.75, 38.0], [-5.75, 34.2]], "dirt"],
 	# 12/2026: tuyến chính đi qua đền Tháp Canh (cổng phong ấn ở mép Bắc z -4.8) rồi xuống bậc phía Bắc
 	["P_TempleSunGate", 4, 4.6, [[-22.5, 5.5], [-22.0, 0.0], [-22.0, -4.6]], "paving"],
@@ -321,7 +321,8 @@ const WATERS := [
 
 ## Hồ nước: [tên, bed, bank, poly_pts]
 const LAKES := [
-	["AoLang", 0, 1, [[-103, 36], [-94, 31.5], [-87, 35], [-87, 42.5], [-93, 45.0], [-102, 42]]],
+	# 12/2026: mở rộng về phía Tây tới mép Sông Nam (đầu sông rộng 16 m ở (-103, 42) → x -111..-95) – hồ liền với sông
+	["AoLang", 0, 1, [[-103, 35], [-94, 31.5], [-87, 35], [-87, 42.5], [-93, 45.5], [-101, 46.5], [-111, 45.5], [-111.5, 41.5], [-108, 38.5]]],
 	["HoOcDao", 0, 1, [
 		[10.5, 36.5], [13.5, 32.2], [20.0, 30.0], [34.0, 31.0],
 		[45.5, 36.5], [48.0, 47.5], [44.0, 60.0], [31.0, 64.0],
@@ -444,11 +445,11 @@ const BUILDINGS := [
 	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-107.0, 3.0, 14.5), "rot_y": deg_to_rad(60.0), "scale": 0.92},
 	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-114.5, 3.0, 23.5), "rot_y": deg_to_rad(82.0), "scale": 0.95},
 	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-115.0, 3.0, 33.5), "rot_y": deg_to_rad(95.0), "scale": 0.92},
-	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-113.5, 3.0, 42.5), "rot_y": deg_to_rad(115.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-97.0, 3.0, 27.0), "rot_y": deg_to_rad(8.0), "scale": 0.92},  # 12/2026: dời từ bờ Tây hồ (-113,5; 42,5 – nay là nước)
 	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-71.0, 3.0, 23.2), "rot_y": deg_to_rad(-82.0), "scale": 0.92},
 	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-73.0, 3.0, 46.0), "rot_y": deg_to_rad(-140.0), "scale": 0.85},
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-95.0, 3.0, 54.0), "rot_y": deg_to_rad(150.0), "scale": 0.90},
-	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-84.5, 3.0, 54.5), "rot_y": deg_to_rad(175.0), "scale": 0.88},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-91.8, 3.0, 50.8), "rot_y": deg_to_rad(165.0), "scale": 0.90},  # 12/2026: lùi khỏi mép sông
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-81.5, 3.0, 51.2), "rot_y": deg_to_rad(178.0), "scale": 0.88},  # 12/2026: lùi khỏi mép sông
 	{"scene": "res://entities/objects/desert/desert_dry_well.tscn", "pos": Vector3(-75.5, 3.0, 39.2), "rot_y": 0.0},
 	{"scene": "res://entities/objects/desert/desert_gate_tower.tscn", "pos": Vector3(-63.5, 3.0, 36.0), "rot_y": deg_to_rad(90.0), "scale": 1.5},
 
