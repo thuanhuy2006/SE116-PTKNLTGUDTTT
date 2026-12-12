@@ -181,6 +181,8 @@ func _run() -> void:
 	await put(-69.5, 1.3, -24.0)
 	rb[0].call("on_tail_hit", p, false)
 	await frames(20)
+	var fc0 := node("Gameplay/Arenas/Chest_FireRitualFight")
+	check("ritual_fight_chest_locked", fc0 != null and bool(fc0.get("is_locked")))
 	check("ritual_wave1_spawned", bool(rb[1].get("is_on")) and int(rit.call("remaining")) > 0 and bool(rit.get("running")), "rem=%d" % int(rit.call("remaining")))
 	rb[1].call("on_tail_hit", p, false)
 	await frames(20)
@@ -197,6 +199,8 @@ func _run() -> void:
 	check("ritual_done", bool(rit.get("is_on")) and rb.all(func(b): return bool(b.get("is_on"))), "lit=%s" % str(rb.map(func(b): return b.get("is_on"))))
 	var rchest := node("Gameplay/Arenas/Chest_FireRitual")
 	check("ritual_chest_unlocked", rchest != null and not bool(rchest.get("is_locked")))
+	var fchest := node("Gameplay/Arenas/Chest_FireRitualFight")
+	check("ritual_fight_chest_unlocked", fchest != null and not bool(fchest.get("is_locked")) and fchest.global_position.distance_to(rit.global_position) < 9.0)
 
 	# ---- 7. Hang Bắc "Ray 2": cửa hang đóng tới khi giải ray (có công tắc đổi hướng)
 	var cave_gate := node(c4 + "NorthCave/NorthCaveGate")

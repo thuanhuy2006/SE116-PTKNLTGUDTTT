@@ -1013,12 +1013,14 @@ func _build_progression() -> void:
 		guide.set("ignite_after_first", ign)
 
 
-## Nghi thức Đài Lửa Gió – "lửa gọi quái" (FireRitualArena). Tâm bãi (-74, -27) – khoảng trống phía Tây Lòng chảo
-## (12/2026 dời từ (-46, -28) cạnh chân thang Đông Nam).
+## Nghi thức Đài Lửa Gió – "lửa gọi quái" (FireRitualArena). 4 đài lửa + rương vàng quanh `RITUAL_C` (-74, -27) –
+## khoảng trống phía Tây Lòng chảo; bãi quái (node arena, vùng kích hoạt, 3 đợt quái) + rương bạc ở `RITUAL_FIGHT`
+## (-46, -28) cạnh chân thang Đông Nam (12/2026). Lửa bén ở đài nào thì quái kéo tới bãi phía Đông.
 const RITUAL_C := Vector2(-74.0, -27.0)
+const RITUAL_FIGHT := Vector2(-46.0, -28.0)
 
 func _build_fire_ritual() -> void:
-	var center := BUILDER.p_at(RITUAL_C.x, RITUAL_C.y)
+	var center := BUILDER.p_at(RITUAL_FIGHT.x, RITUAL_FIGHT.y)
 	var a: Area3D = (load("res://components/fire_ritual_arena.gd") as GDScript).new()
 	a.name = "BasinFireRitual"
 	a.position = center
@@ -1095,7 +1097,11 @@ func _build_fire_ritual() -> void:
 	var chest_pos := BUILDER.p_at(RITUAL_C.x, RITUAL_C.y)
 	_vault_plinth(_arenas, "FireRitualVault", chest_pos)
 	var chest := _chest(_arenas, "Chest_FireRitual", chest_pos, 6, true, "Rương Đài Lửa Gió", true, [], "", "gold")
-	_set_nodepath_array(a, "reward_gates", [chest])
+	# Rương bạc bị khóa ở bãi quái – mở cùng rương vàng khi thắp đủ 4 đài (hạ hết 3 đợt)
+	var fight_chest_pos := BUILDER.p_at(RITUAL_FIGHT.x, RITUAL_FIGHT.y - 6.5)
+	_vault_plinth(_arenas, "FireRitualFightVault", fight_chest_pos)
+	var fight_chest := _chest(_arenas, "Chest_FireRitualFight", fight_chest_pos, 3, true, "Rương Bãi Quái Đài Lửa", true, [], "", "silver")
+	_set_nodepath_array(a, "reward_gates", [chest, fight_chest])
 	_seed(_arenas, "Seed_FireRitual", BUILDER.p_at(RITUAL_C.x + 1.8, RITUAL_C.y))
 
 
@@ -1163,7 +1169,7 @@ func _wall_pillar(parent: Node, pillar_name: String, at: Vector2, scale_y: float
 func _build_checkpoints() -> void:
 	var g := _group(_gp, "Checkpoints")
 	var pts := [
-		["Checkpoint_VillageGate", -92.0, 46.2],   # 12/2026: sát điểm xuất phát (-92; 48) – vào màn là kích hoạt ngay
+		["Checkpoint_VillageGate", -105.2, 31.2],  # 12/2026: sát điểm xuất phát (-107,5; 33) – vào màn là kích hoạt ngay
 		["Checkpoint_Crossroads", -28.2, 20.0],
 		["Checkpoint_Basin", -35.0, -17.0],
 		["Checkpoint_Temple", 5.5, -47.5],

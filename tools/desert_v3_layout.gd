@@ -18,7 +18,7 @@ const FD := 449 # VD * FINE + 1 = 112 * 4 + 1
 const BASE_LEVEL := -2
 const VOID_Y := -4.0
 
-const SPAWN := Vector3(-92.0, 3.0, 48.0)
+const SPAWN := Vector3(-107.5, 3.0, 33.0)  # 12/2026: cuối lối đất bờ Tây Bắc Ao Làng (chỗ cũ (-92; 48) nay sát hồ + nhà)
 const GRAND_GATE_POS := Vector3(92.0, 7.0, -4.0)
 const PYRAMID_POS := Vector3(156.0, 7.0, -4.0)
 
@@ -246,7 +246,7 @@ const ARENAS := [
 ## Đường mòn kết nối các khu vực: [tên, h, bề rộng (m), [tọa độ...], kiểu splat ("dirt"|"paving")]
 ## Quy tắc: Đường hoang dã / nối khu dùng đất & đường mòn ("dirt"); lối dẫn vào khu công trình/kiến trúc dùng gạch ("paving") + cầu thang.
 const PATHS := [
-	["P_Spawn", 1, 5.0, [[-92, 48], [-85, 44], [-80, 39], [-78, 36]], "paving"],
+	# P_Spawn (lát đá từ điểm xuất phát cũ (-92; 48) tới quảng trường) đã bỏ 12/2026 – điểm xuất phát nay ở cuối P_VillageWestLoop
 	["P_VillageNorthStreet", 1, 4.6, [[-78, 36], [-78.5, 26], [-85, 21.5], [-96, 21.5], [-105, 22]], "dirt"],
 	["P_VillageWestLoop", 1, 4.4, [[-105, 22], [-107.5, 29], [-108.5, 34.5]], "dirt"],
 	["P_VillageSouthLane", 1, 4.4, [[-89, 47.5], [-85, 48.5], [-78, 46.5], [-78, 39]], "dirt"],

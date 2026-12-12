@@ -474,7 +474,7 @@ func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
 		var v_rot: float = float(vp[3])
 		var v_sc: float = float(vp[4])
 		var v2 := Vector2(vx, vz)
-		if v2.distance_to(Vector2(-92.0, 48.0)) < 5.5:
+		if v2.distance_to(Vector2(-106.5, 32.0)) < 5.5:
 			continue
 		if v2.distance_to(Vector2(-70.0, 39.8)) < 3.5:
 			continue
@@ -829,7 +829,7 @@ func _scatter_open_dunes(b_in: RefCounted, rng_in: RandomNumberGenerator) -> voi
 
 func _is_blocked_from_border_prop(px: float, pz: float) -> bool:
 	var p := Vector2(px, pz)
-	if p.distance_to(Vector2(-92.0, 48.0)) < 5.0:
+	if p.distance_to(Vector2(-106.5, 32.0)) < 5.0:
 		return true
 	if p.distance_to(Vector2(-70.0, 39.8)) < 3.5:
 		return true
