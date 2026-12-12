@@ -27,6 +27,15 @@ extends Node3D
 @export var land_point := Vector3(0, 0, -8)
 ## Khoảng cách đá dựng trước mặt Foxy (m)
 @export var rock_forward := 2.6
+@export_group("Gió hất vào vách")
+## Gió của rồng hất Foxy bay tới vách đấu trường: mất bấy nhiêu máu khi đập vào vách
+@export var wind_wall_damage := 5
+## Vách = floor_radius − margin
+@export var wind_wall_margin := 1.5
+@export var wind_fly_speed := 32.0
+@export var wind_fly_arc := 2.5
+@export var wind_wall_stun := 0.4
+@export_group("")
 ## Tầm tự nhắm súng trong màn này (rồng bay cao 20 m – mặc định 26 m không với tới)
 @export var gun_aim_radius := 42.0
 
@@ -82,6 +91,7 @@ var _rocks_parent: Node
 var _fighting := false
 var _cutscene := false
 var _lost := false
+var _blown := false
 var _yaw := 0.0
 var _air_k := 0.0
 var _cam_ready := false
@@ -592,24 +602,50 @@ func _on_hammer_slam(_center: Vector3, facing: Vector3, _from_dash: bool) -> voi
 # ================================================================== thua / thắng
 
 func _on_blown_off(dir: Vector3) -> void:
-	if _lost or player == null:
+	# 12/2026 (Trang): gió KHÔNG thổi rơi khỏi đỉnh núi nữa – hất Foxy bay theo hướng gió tới khi đập vào
+	# vách đấu trường (bán kính floor_radius − wind_wall_margin), mất `wind_wall_damage` máu, choáng ngắn.
+	if _lost or _blown or player == null:
 		return
-	_lost = true
-	var h := player.get_node_or_null("Health")
-	if h:
-		h.set("immune", true)
-	_lock_player(true)
-	player.set_physics_process(false)
+	_blown = true
 	BurnStatus.extinguish(player)
-	get_tree().call_group("hud", "flash_message", "Foxy bị thổi bay khỏi đỉnh núi!", 2.0)
+	if "cinematic_lock" in player:
+		player.set("cinematic_lock", true)
+	if player is CharacterBody3D:
+		(player as CharacterBody3D).velocity = Vector3.ZERO
+	player.set_physics_process(false)
+	var c := boss.arena_center if boss else Vector3.ZERO
 	var start := player.global_position
 	var d := _flat(dir).normalized()
+	if d.length_squared() < 0.01:
+		d = _flat(start - c).normalized()
+	if d.length_squared() < 0.01:
+		d = Vector3.FORWARD
+	var p := Vector2(start.x - c.x, start.z - c.z)
+	var v := Vector2(d.x, d.z)
+	var R := maxf(floor_radius - wind_wall_margin, 2.0)
+	var pd := p.dot(v)
+	var disc := pd * pd - (p.length_squared() - R * R)
+	var dist := maxf(-pd + sqrt(maxf(disc, 0.0)), 0.0)
+	var dur := maxf(dist / maxf(wind_fly_speed, 1.0), 0.15)
 	var tw := create_tween()
 	tw.tween_method(func(k: float) -> void:
-		player.global_position = start + d * 38.0 * k + Vector3.UP * (10.0 * sin(k * PI * 0.8) - 18.0 * k * k)
-		player.rotation.y += 0.25, 0.0, 1.0, 1.6)
+		if is_instance_valid(player):
+			player.global_position = start + d * dist * k + Vector3.UP * (wind_fly_arc * sin(k * PI))
+			player.rotation.y += 0.25, 0.0, 1.0, dur)
 	await tw.finished
-	_lose()
+	if not is_instance_valid(player):
+		return
+	player.set_physics_process(true)
+	if player.has_method("trigger_screen_shake"):
+		player.call("trigger_screen_shake", 0.3, 0.3)
+	var h := player.get_node_or_null("Health")
+	if h and not _lost:
+		h.set("immune", false)
+		h.call("damage", wind_wall_damage, player.global_position + d)
+	await get_tree().create_timer(wind_wall_stun).timeout
+	if is_instance_valid(player) and not _lost and not _cutscene and "cinematic_lock" in player:
+		player.set("cinematic_lock", false)
+	_blown = false
 
 
 func _on_player_died() -> void:

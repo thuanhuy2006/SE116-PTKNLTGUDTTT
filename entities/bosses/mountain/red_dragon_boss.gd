@@ -8,7 +8,7 @@ extends CharacterBody3D
 ## Origin nên tách Origin ra sẽ kéo giãn cánh. Thay vào đó để clip tự nâng cả bộ xương, Rig giữ ở `_alt_base`, còn
 ## `_alt` (độ cao gameplay) = `_alt_base` + độ cao xương Origin; hết clip thì chuyển độ cao sang Rig (`_end_clip_motion`).
 ##
-## GIAI ĐOẠN (máu: pha 1 `phase1_hp` 3000 – thanh riêng; pha 2 `phase2_hp` 5000 với các mốc 75 / 50 / 10 %):
+## GIAI ĐOẠN (máu: pha 1 `phase1_hp` 1500 – thanh riêng; pha 2 `phase2_hp` 2500 với các mốc 75 / 50 / 10 %):
 ## - P1 (dưới đất): tiến / lùi, cào tay phải, đập 2 tay, phun lửa. Mất quá `rage_ratio` máu trong `rage_window` s →
 ##   QUẠO: đập mạnh 2 tay 2 lần. Tụt xuống 50% → phun lửa NGAY; dưới 50% phun lửa dày hơn.
 ## - Hết máu pha 1 → P2_ROAR: gầm (`ground_phase2_transition`), sét từ cánh (hiệu ứng) + nhiều sét con giật quanh
@@ -19,7 +19,7 @@ extends CharacterBody3D
 ## - 50%: bay lên – AIR_C: như AIR_A nhưng lửa to hơn (`air_fire_scale_c`).
 ## - 10%: `air_hurt_fall` quỵ ngã xuống đất – DOWNED: hết sức đánh, đứng chờ; Foxy giữ khoảng cách (> `downed_near`)
 ##   thì phun lửa mỗi `downed_fire_interval` s; Foxy lại gần và đánh nó → SÉT LỚN (đồng quy): lan từ rồng ra toàn
-##   sân – nấp sau đá ở ngoài `final_kill_radius` thì máu về 1, còn lại chết. Đá trong `final_kill_radius` nổ vỡ.
+##   sân – đứng ngoài `final_kill_radius` thì sống (máu về 1), còn lại chết. Đá trong `final_kill_radius` nổ vỡ.
 ## - Hết máu → `ground_death`, phát `defeated`.
 ## Đá chắn: group "dragon_rock" (DragonRockWall) – mỗi đòn được đá chắn thì hết đòn đá vỡ.
 ## Trúng đòn: các DragonHitPart gắn vào xương (đầu, cổ, ngực, bụng, hông, đuôi, tay, chân, cánh).
@@ -43,8 +43,8 @@ enum Stage { DORMANT, P1, P2_ROAR, AIR_A, GROUND_B, AIR_C, DOWNED, DEAD }
 enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, TAKEOFF, HOVER, AIR_FIRE, DIVE, LAND, FALL, DOWN_WAIT, FINAL, DEATH }
 
 @export var display_name := "Hỏa Long – Chúa Tể Đỉnh Núi"
-@export var phase1_hp := 3000.0
-@export var phase2_hp := 5000.0
+@export var phase1_hp := 1500.0
+@export var phase2_hp := 2500.0
 ## Phóng to model (1 = đúng kích thước Blender: dài ~32 m, sải cánh ~47 m, đầu cao ~3,6 m). Mọi tầm đánh nhân theo.
 @export var model_scale := 1.0
 ## Độ cao bay chuẩn (đơn vị model – nhân `model_scale`). Thấp hơn thì cánh / đuôi xuyên đất.
@@ -64,13 +64,13 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 @export var back_chance := 0.3
 
 @export_group("Cào / đập")
-@export var claw_damage := 20
+@export var claw_damage := 10
 ## Tầm cào tính từ tâm rồng (tay phải với tới ~5,9 m ở giữa cú quét – đo từ clip ground_attack_claw_swipe_r)
 @export var claw_range := 6.8
 @export var claw_half_angle := 70.0
 ## thời điểm móng vuốt quét qua (tỉ lệ clip: tay phải hạ từ trên cao xuống ~0,58 s / 1,62 s)
 @export var claw_hit_ratio := 0.36
-@export var slam_damage := 30
+@export var slam_damage := 15
 ## tâm cú đập cách thân rồng về phía trước (2 bàn tay chạm đất ở z ≈ −3,3, x ≈ ±2,6)
 @export var slam_reach := 3.6
 @export var slam_radius := 4.0
@@ -88,7 +88,7 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 @export var rush_max_time := 2.5
 
 @export_group("Lửa")
-@export var fire_tick_damage := 8
+@export var fire_tick_damage := 4
 @export var fire_range := 85.0
 ## Báo trước thêm từng này giây (vùng lửa hiện trên đất → mới phun): clip lấy hơi chạy chậm lại cho khớp
 @export var fire_extra_warn := 2.5
@@ -111,7 +111,7 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 @export var air_gap_a := 3.2
 @export var air_gap_c := 2.6
 @export var dive_speed := 26.0
-@export var dive_damage := 25
+@export var dive_damage := 12
 @export var dive_low := 3.0
 @export var bite_radius := 5.0
 ## TÁP ở frame ~8 của air_dive_bite (≈ 0,29 s)
@@ -130,7 +130,7 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 @export var roar_time := 3.4
 @export var roar_strike_radius := 18.0
 @export var roar_strike_count := 26
-@export var roar_strike_damage := 15
+@export var roar_strike_damage := 8
 @export var strike_radius := 2.2
 @export var strike_warn := 0.8
 
@@ -139,6 +139,8 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 @export var downed_fire_interval := 4.0
 @export var final_charge := 2.0
 @export var final_kill_radius := 7.0
+## Sống sót vụ tự bạo (đứng ngoài final_kill_radius) thì máu về 1
+@export var final_survive_hp_to_one := true
 @export var final_spread_speed := 22.0
 
 var stage: Stage = Stage.DORMANT
@@ -1329,7 +1331,7 @@ func _down_wait_update(delta: float) -> void:
 
 ## TỰ BẠO (mốc 10%): Foxy đánh trúng khi đứng gần (≤ downed_near), hoặc máu về 0. Trong `final_charge` s rồng gầm,
 ## quanh mình bọc 1 khối cầu sáng vàng + sấm chớp; hết giờ khối cầu co lại rồi nổ lan ra khắp màn, sét đánh khắp nơi.
-## Sống sót: đứng ngoài `final_kill_radius` VÀ có đá chắn giữa rồng và Foxy (máu về 1). Xong vụ nổ rồng chết.
+## Sống sót: chỉ cần đứng ngoài `final_kill_radius` (máu về 1). Xong vụ nổ rồng chết.
 func _start_final() -> void:
 	_final_started = true
 	_cancel_attack_fx()
@@ -1502,17 +1504,17 @@ func _final_update(delta: float) -> void:
 
 func _resolve_final() -> void:
 	var d := _flat_dist(_player.global_position)
-	var rock: Node = null
-	if d > final_kill_radius:
-		rock = _shelter(global_position, _player.global_position)
 	var h := _player.get_node_or_null("Health")
 	if h == null:
 		return
 	_bolt(_player.global_position + Vector3(0, 26, 0), _player.global_position + Vector3.UP * 0.5, 0.45, Color(1, 1, 0.85), 0.2)
-	if rock:
-		rock.call("mark_blocked")
-		_blocked_rocks.append(rock)
-		if int(h.get("hp")) > 1:
+	# 12/2026 (Trang): chỉ cần chạy đủ xa (ngoài final_kill_radius) là sống – không cần đá chắn
+	if d > final_kill_radius:
+		var rock := _shelter(global_position, _player.global_position)
+		if rock:
+			rock.call("mark_blocked")
+			_blocked_rocks.append(rock)
+		if final_survive_hp_to_one and int(h.get("hp")) > 1:
 			h.set("hp", 1)
 			h.emit_signal("changed", 1, int(h.get("max_hp")))
 		if _player.has_method("trigger_screen_shake"):
