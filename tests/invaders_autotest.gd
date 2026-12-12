@@ -173,17 +173,20 @@ func t_seer() -> void:
 	var e: ForestThornSeer = spawn("res://entities/enemies/forest/thorn_seer.gd", o)
 	var hp0 := hp.hp
 	var saw_lane := false
+	var saw_pose := false
 	var saw_bolt := false
 	for i in 500:
 		await physics_frame
 		p.velocity = Vector3.ZERO
 		if e.state == ForestEnemy.State.WINDUP and e._warn_lane != null and e._warn_lane.visible:
 			saw_lane = true
+		if e.state == ForestEnemy.State.WINDUP and e._pose != null and e._pose.rotation.x < -0.05:
+			saw_pose = true
 		if lvl.get_node_or_null("ThornBolt") != null:
 			saw_bolt = true
 		if hp.hp < hp0:
 			break
-	check(saw_lane, "nhắm có vệt đỏ")
+	check(not saw_lane and saw_pose, "báo đòn bằng động tác lấy đà, không vẽ vệt đỏ (vệt %s, ngả người %s)" % [saw_lane, saw_pose])
 	check(saw_bolt and hp.hp == hp0 - e.damage, "mũi gai trúng Foxy đứng yên (máu %d → %d)" % [hp0, hp.hp])
 	await clear_enemies()
 

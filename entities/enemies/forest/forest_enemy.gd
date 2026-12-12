@@ -251,6 +251,8 @@ var _bar_fill: MeshInstance3D
 var _hurt_area: HurtArea3D
 ## Model + AnimationPlayer (khi có model_path)
 var model: Node3D
+## Nút trung gian Body → Pose → Model: tư thế LẤY ĐÀ / BUNG ĐÒN (`_pose_update`) – không đụng body_pivot mà lớp con dùng
+var _pose: Node3D
 var anim: AnimationPlayer
 var _anim_lock := 0.0
 var _tint_mat: ShaderMaterial
@@ -466,7 +468,10 @@ func _build_model() -> bool:
 	model.name = "Model"
 	model.scale = Vector3.ONE * model_scale
 	model.position = model_offset
-	body_pivot.add_child(model)
+	_pose = Node3D.new()
+	_pose.name = "Pose"
+	body_pivot.add_child(_pose)
+	_pose.add_child(model)
 	var aps := model.find_children("*", "AnimationPlayer", true, false)
 	if aps.size() > 0:
 		anim = aps[0] as AnimationPlayer
@@ -839,6 +844,54 @@ func _alert_base_scale() -> float:
 	return 1.0
 
 
+## Vệt đỏ đường thẳng báo đòn (lao / húc / mổ / bắn thẳng) – 12/2026: BỎ ở quái NHỎ và TINH ANH (đòn cơ bản, báo bằng
+## động tác lấy đà `_pose_update`); quái vừa / lớn vẫn có. Mọi kiểu báo khác (vòng đỏ, nháy đỏ, dấu "!") giữ nguyên.
+func shows_warn_lane() -> bool:
+	return size_class != SizeClass.SMALL and size_class != SizeClass.ELITE
+
+
+## Tư thế lấy đà lúc gồng (WINDUP) và bung người lúc ra đòn – độ mạnh chung (0 = tắt)
+@export var windup_pose := 1.0
+
+
+## Tư thế lấy đà / bung đòn trên nút `_pose` (quái dùng model): gồng = ngả người ra sau + co thấp + lùi nhẹ, 0,2 s cuối
+## run rẩy; ra đòn = chồm tới, vươn dài rồi trả về. Đọc được từ camera top-down mà không cần vẽ gì lên đất.
+func _pose_update(delta: float) -> void:
+	if _pose == null:
+		return
+	var rot := Vector3.ZERO
+	var sc := Vector3.ONE
+	var pos := Vector3.ZERO
+	var p := windup_pose
+	if p > 0.0 and state == State.WINDUP and not _airborne:
+		var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+		var e := k * k * (3.0 - 2.0 * k)
+		rot.x = -0.3 * e * p
+		sc = Vector3(1.0 + 0.07 * e * p, 1.0 - 0.12 * e * p, 1.0 + 0.07 * e * p)
+		pos.z = -0.18 * e * p
+		var left := windup_time - _state_time
+		if left < 0.22:
+			rot.z = sin(_state_time * 70.0) * 0.05 * p
+			pos.x = sin(_state_time * 90.0) * 0.03 * p
+		_pose.rotation = rot
+		_pose.scale = sc
+		_pose.position = pos
+		return
+	if p > 0.0 and state == State.ATTACK and _state_time < 0.22:
+		var r := 1.0 - _state_time / 0.22
+		rot.x = 0.26 * r * p
+		sc = Vector3(1.0 - 0.05 * r * p, 1.0 + 0.1 * r * p, 1.0 - 0.05 * r * p)
+		pos.z = 0.22 * r * p
+		_pose.rotation = rot
+		_pose.scale = sc
+		_pose.position = pos
+		return
+	var t := minf(delta * 12.0, 1.0)
+	_pose.rotation = _pose.rotation.lerp(Vector3.ZERO, t)
+	_pose.scale = _pose.scale.lerp(Vector3.ONE, t)
+	_pose.position = _pose.position.lerp(Vector3.ZERO, t)
+
+
 ## Hiện / cập nhật dấu "!" – `elapsed`: giây từ lúc bắt đầu báo đòn (bật lên), `remaining`: giây còn lại tới
 ## lúc ra đòn (≤ ALERT_BRIGHT_TIME thì sáng hẳn, to hơn). Lớp cha tự gọi mỗi frame trong WINDUP; lớp con gọi
 ## thêm khi báo đòn ngoài WINDUP (ví dụ khựng giữa 2 cú vồ của sói) rồi `hide_alert()` lúc ra đòn.
@@ -887,6 +940,9 @@ func windup_locked() -> bool:
 ## Dùng cho đòn lao / húc / mổ / bắn thẳng: gọi mỗi frame trong `_windup_update`; tự ẩn khi rời WINDUP
 ## (hoặc gọi `hide_lane()`).
 func show_lane(length: float, width: float, grow := 1.0, locked := false, start := 0.0) -> void:
+	if not shows_warn_lane():
+		hide_lane()
+		return
 	if Engine.is_editor_hint() or visual == null:
 		return
 	if _warn_lane == null:
@@ -1049,6 +1105,7 @@ func _physics_process(delta: float) -> void:
 	_update_facing(delta)
 	if model:
 		_anim_update(delta, Vector2(velocity.x, velocity.z).length())
+		_pose_update(delta)
 	else:
 		_animate(delta, Vector2(velocity.x, velocity.z).length())
 

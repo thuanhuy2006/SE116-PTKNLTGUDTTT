@@ -84,7 +84,7 @@ func _windup_start() -> void:
 	_ring.visible = _slash
 	if _player:
 		_aim = _player.global_position
-	if not _slash:
+	if not _slash and shows_warn_lane():
 		_make_dots()
 
 

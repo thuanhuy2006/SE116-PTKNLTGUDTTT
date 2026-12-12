@@ -289,7 +289,7 @@ func _land() -> void:
 		_dive_ring.visible = false
 	shake_camera(0.25)
 	_burst(Color(1.0, 0.35, 0.6), 16)
-	ForestEnemy.SUPPORT_FX.burst(get_parent(), global_position + Vector3.UP * 0.2, Color(0.9, 0.8, 0.6), 14, 4.0, 0.2)
+	EnemyFx.impact(get_parent(), global_position + Vector3.UP * 0.05, dive_radius, Color(1.0, 0.45, 0.7), Color(0.8, 0.72, 0.6))
 	try_hit_player(dive_radius, dive_damage, global_position)
 
 

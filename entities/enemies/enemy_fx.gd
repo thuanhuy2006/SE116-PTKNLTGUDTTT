@@ -136,6 +136,167 @@ static func scene_parent(node: Node) -> Node:
 	return cs if cs != null else node.get_parent()
 
 
+
+const SUPPORT := preload("res://entities/enemies/support_fx.gd")
+const ROCK_MESHES := ["res://assets/models/jungle/rock/rock_a_mesh.tres", "res://assets/models/jungle/rock/rock_b_mesh.tres",
+	"res://assets/models/jungle/rock/rock_c_mesh.tres"]
+
+
+## Va chạm mạnh xuống đất (đập, rơi, nổ – 12/2026: nhiều chiêu quái trước đây chỉ có vài hạt nhỏ, nhìn từ camera
+## top-down gần như không thấy): chớp đĩa sáng, vòng sóng lan, bụi mềm cuộn lên, mảnh đá văng. `dust` = màu bụi.
+static func impact(parent: Node, at: Vector3, radius: float, color: Color, dust := Color(0.82, 0.74, 0.6)) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	var disc := ground_disc(radius * 0.4, color.lightened(0.5), 0.75)
+	parent.add_child(disc)
+	disc.global_position = at + Vector3.UP * 0.04
+	var ring := ground_ring(radius * 0.3, color.lightened(0.25), 0.95)
+	parent.add_child(ring)
+	ring.global_position = at + Vector3.UP * 0.06
+	(ring.mesh as TorusMesh).inner_radius = 0.7
+	var tw := parent.create_tween().set_parallel(true)
+	tw.tween_property(disc, "scale", Vector3(radius, 1, radius), 0.22).set_ease(Tween.EASE_OUT)
+	tw.tween_property(disc.material_override, "albedo_color:a", 0.0, 0.3)
+	tw.tween_property(ring, "scale", Vector3(radius * 1.35, 0.08, radius * 1.35), 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(ring.material_override, "albedo_color:a", 0.0, 0.45)
+	tw.chain().tween_callback(func() -> void:
+		disc.queue_free()
+		ring.queue_free())
+	# bụi mềm (quầng tròn mờ) cuộn lên + mảnh đá văng
+	SUPPORT.burst(parent, at + Vector3.UP * 0.4, dust, int(10 + radius * 6), 2.5 + radius, 0.9 + radius * 0.25, &"dot")
+	burst(parent, at + Vector3.UP * 0.3, dust.darkened(0.35), int(8 + radius * 4), 4.0 + radius)
+
+
+## Hình một tảng đá thật (mesh đá rừng) cỡ `size` m, tô màu `col` – cho đá ném / rơi
+static func rock_visual(size: float, col: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var path: String = ROCK_MESHES[randi() % ROCK_MESHES.size()]
+	var mesh := load(path) as Mesh
+	if mesh == null:
+		var sm := SphereMesh.new()
+		sm.radius = size * 0.5
+		sm.height = size
+		mesh = sm
+	mi.mesh = mesh
+	var aabb := mesh.get_aabb()
+	var k := size / maxf(maxf(aabb.size.x, aabb.size.y), maxf(aabb.size.z, 0.01))
+	mi.scale = Vector3.ONE * k
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 1.0
+	mi.material_override = m
+	return mi
+
+
+## Vệt bụi bám theo vật bay (top_level = false, tọa độ thế giới) – gắn làm con của vật
+static func dust_trail(host: Node3D, col: Color, size := 0.5) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 18
+	p.lifetime = 0.45
+	p.local_coords = false
+	p.direction = Vector3.UP
+	p.spread = 60.0
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 0.8
+	p.gravity = Vector3.ZERO
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 1.0))
+	curve.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = curve
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	p.mesh = q
+	p.material_override = SUPPORT._sprite_mat(SUPPORT.texture(&"dot"), col, false)
+	host.add_child(p)
+	p.emitting = true
+	return p
+
+
+## Sóng cát / bụi lan tròn trên đất (Golem đập đất…): vành dày + bụi cuộn dọc vành, lớn dần tới `radius` trong
+## `secs` giây rồi tan. Chỉ là hình – lớp gọi tự tính trúng đòn.
+class DustWave:
+	extends Node3D
+
+	var radius := 4.0
+	var secs := 0.6
+	var color := Color(0.9, 0.78, 0.55)
+	var _t := 0.0
+	var _ring: MeshInstance3D
+	var _inner: MeshInstance3D
+	var _dust: CPUParticles3D
+
+	static func spawn(parent: Node, at: Vector3, r: float, time: float, col: Color) -> DustWave:
+		var w := DustWave.new()
+		w.radius = r
+		w.secs = time
+		w.color = col
+		parent.add_child(w)
+		w.global_position = at
+		return w
+
+	func _ready() -> void:
+		_ring = MeshInstance3D.new()
+		var t := TorusMesh.new()
+		t.inner_radius = 0.62
+		t.outer_radius = 1.0
+		t.rings = 36
+		t.ring_segments = 6
+		_ring.mesh = t
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 1.0
+		m.emission_enabled = true
+		m.emission = color * 0.35
+		_ring.material_override = m
+		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_ring)
+		_inner = EnemyFx.ground_disc(0.5, color.darkened(0.25), 0.4)
+		_inner.top_level = false
+		add_child(_inner)
+		_dust = CPUParticles3D.new()
+		_dust.amount = 60
+		_dust.lifetime = 0.55
+		_dust.local_coords = false
+		_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		_dust.emission_ring_axis = Vector3.UP
+		_dust.emission_ring_height = 0.1
+		_dust.emission_ring_radius = 0.5
+		_dust.emission_ring_inner_radius = 0.3
+		_dust.direction = Vector3.UP
+		_dust.spread = 35.0
+		_dust.initial_velocity_min = 1.5
+		_dust.initial_velocity_max = 3.0
+		_dust.gravity = Vector3(0, -3, 0)
+		var curve := Curve.new()
+		curve.add_point(Vector2(0.0, 0.6))
+		curve.add_point(Vector2(0.4, 1.0))
+		curve.add_point(Vector2(1.0, 0.0))
+		_dust.scale_amount_curve = curve
+		var q := QuadMesh.new()
+		q.size = Vector2(0.8, 0.8)
+		_dust.mesh = q
+		_dust.material_override = SUPPORT._sprite_mat(SUPPORT.texture(&"dot"), color.lightened(0.1), false)
+		add_child(_dust)
+		_dust.emitting = true
+
+	func _process(delta: float) -> void:
+		_t += delta
+		var k := clampf(_t / maxf(secs, 0.01), 0.0, 1.0)
+		var r := lerpf(0.5, radius, 1.0 - pow(1.0 - k, 2.0))
+		_ring.scale = Vector3(r, 0.9, r)
+		_inner.scale = Vector3(r * 0.9, 1, r * 0.9)
+		(_ring.material_override as StandardMaterial3D).albedo_color.a = 0.95 * (1.0 - k * k)
+		(_inner.material_override as StandardMaterial3D).albedo_color.a = 0.35 * (1.0 - k)
+		_dust.emission_ring_radius = r
+		_dust.emission_ring_inner_radius = maxf(r - 0.35, 0.0)
+		if k >= 1.0:
+			_dust.emitting = false
+			_ring.visible = false
+			_inner.visible = false
+			if _t > secs + 0.7:
+				queue_free()
+
 ## Vòng báo dưới đất lớn dần trong `delay` giây rồi NỔ: Foxy trong `radius` (và không nhảy cao nếu `jump_safe`)
 ## mất `damage`. `on_blast(pos)` gọi lúc nổ (thêm hiệu ứng riêng).
 class Blast:
@@ -148,6 +309,9 @@ class Blast:
 	var color := RED
 	var jump_safe := false
 	var on_blast: Callable
+	## Vật rơi từ trên xuống trúng đúng lúc nổ (xương của Kền kền…) – đặt trước khi vào cây: `drop_visual`, `drop_height`
+	var drop_visual: Node3D
+	var drop_height := 3.0
 	var _t := 0.0
 	var _ring: MeshInstance3D
 	var _disc: MeshInstance3D
@@ -169,6 +333,9 @@ class Blast:
 		add_child(_ring)
 		_disc = EnemyFx.ground_disc(radius * 0.1, color, 0.3)
 		add_child(_disc)
+		if drop_visual:
+			add_child(drop_visual)
+			drop_visual.position = Vector3.UP * drop_height
 
 	func _physics_process(delta: float) -> void:
 		if _done:
@@ -179,6 +346,9 @@ class Blast:
 		_disc.global_position = global_position
 		_disc.scale = Vector3(radius * k, 1, radius * k)
 		(_ring.material_override as StandardMaterial3D).albedo_color.a = 0.5 + 0.45 * k
+		if drop_visual:
+			drop_visual.position = Vector3.UP * (drop_height * (1.0 - k * k) + 0.15)
+			drop_visual.rotation += Vector3(7.0, 4.0, 0.0) * delta
 		if _t < delay:
 			return
 		_done = true
@@ -191,8 +361,8 @@ class Blast:
 				EnemyFx.hurt(owner_enemy, pl, damage, global_position)
 		if on_blast.is_valid():
 			on_blast.call(global_position)
-		EnemyFx.burst(get_parent(), global_position + Vector3.UP * 0.2, color.lightened(0.3), 12, 4.0)
-		Sfx.play_3d(&"hammer_slam", global_position, -10.0, 0.1)
+		EnemyFx.impact(get_parent(), global_position, radius, color, color.lightened(0.45))
+		Sfx.play_3d(&"hammer_slam", global_position, -8.0, 0.1)
 		queue_free()
 
 
