@@ -265,8 +265,8 @@ const PATHS := [
 	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-5.75, 38.0], [-5.75, 34.2]], "dirt"],
 	# 12/2026: tuyến chính đi qua đền Tháp Canh (cổng phong ấn ở mép Bắc z -4.8) rồi xuống bậc phía Bắc
 	["P_TempleSunGate", 4, 4.6, [[-22.5, 5.5], [-22.0, 0.0], [-22.0, -4.6]], "paving"],
-	["P_CrossroadsCanyon", 2, 4.6, [[-22.0, -13.2], [-20.5, -15.0], [-19.5, -16.0]], "dirt"],
-	["P_Basin_UpperExit", 3, 5.0, [[-29.4, -43.9], [-28.0, -44.3]], "dirt"],
+	["P_CrossroadsCanyon", 2, 5.2, [[-22.0, -13.2], [-21.5, -17.5], [-24.2, -17.5]], "dirt"],
+	["P_Basin_UpperExit", 3, 5.0, [[-30.5, -45.0], [-28.0, -44.3]], "dirt"],
 	["P_UpperRiverEast", 3, 4.8, [[-10.0, -51.7], [-8.6, -51.7], [-7.0, -51.5]], "dirt"],
 	["P_HoNui_EastShore", 3, 4.2, [[-11.0, -51.5], [-13.5, -56.5], [-15.8, -60.5]], "dirt"],
 	["P_WatchtowerAscent_Approach", 2, 5.0, [[-22.5, 22.8], [-22.5, 21]], "dirt"],
@@ -295,8 +295,8 @@ const STAIRS := [
 	[-27, 32, -21, 38, "N", 1, 2],       # Bờ Bắc Sông Nam (h=1) -> Ngã Tư Crossroads (h=2)
 	[-25.5, 9.5, -19.5, 21.0, "N", 2, 4],# Ngã Tư (h=2) -> Tháp Canh Cổ (h=4) — gộp dài 11.5m
 	[-24.3, -13.2, -19.7, -5.4, "S", 2, 4],  # Sau cổng phong ấn mặt trời: đền Tháp Canh (h=4) -> xuống thềm Bắc (h=2)
-	[-30.5, -19.0, -20.0, -13.0, "E", 0, 2],    # Loi vao Vung Trung Tay Bac (h=0 <- h=2)
-	[-39.5, -48.0, -27.0, -42.0, "E", 0, 3],    # Loi ra Vung Trung Tay Bac (h=0) -> Ho Nui (h=3)
+	[-32.5, -20.5, -24.2, -14.5, "E", 0, 2],    # Loi vao Vung Trung Tay Bac (h=0 <- h=2, dịch Tây Bắc tránh đè thang dọc)
+	[-43.0, -48.0, -30.5, -42.0, "E", 0, 3],    # Loi ra Vung Trung Tay Bac (h=0) -> Ho Nui (h=3, dịch Tây tạo chiếu nghỉ trước cầu)
 	[18.0, -6.5, 24.0, -0.5, "E", 2, 3], # Ngã tư (h=2) -> Cao nguyên tàn tích (h=3)
 	[39.5, 10.0, 45.5, 21.0, "N", 1, 3], # Ốc Đảo Bắc (h=1) -> Cao nguyên tàn tích (h=3)
 	[11.0, -35.5, 17.0, -25.5, "N", 2, 4], # Lối giữa đền (h=2) -> Chiếu nghỉ h=4
@@ -398,7 +398,7 @@ const WALK_CLEAR_CIRCLES := [
 	[51.0, 24.0, 6.5],    # North Oasis cliff rim clearing
 	[64.0, 55.0, 14.0],   # Bandit camp / Arena 03
 	[64.0, 42.5, 5.0],    # BanditVault North rim
-	[-34.0, -16.0, 6.0],  # Vung Trung Tay Bac SE stair foot & hint stone
+	[-36.5, -17.5, 6.5],  # Vung Trung Tay Bac SE stair foot & checkpoint
 	[-52.0, -34.0, 11.0], # Arena 02 Vung Trung Tay Bac
 	[-73.0, -22.0, 12.0], # Vung Trung Tay Bac SW Fan brazier zone
 	[-64.0, -54.0, 18.5], # Aqueduct 2-tier wide network & dead-end spurs
@@ -406,7 +406,7 @@ const WALK_CLEAR_CIRCLES := [
 	[-86.0, -66.5, 7.5],  # South-facing North Cave approach courtyard & gate
 	[-86.0, -76.5, 6.5],  # North Cave interior (Gold Chest)
 	[-64.8, -62.5, 8.5],  # Aqueduct northern side branch + SideWheel + Silver Chest
-	[-41.5, -45.0, 5.5],  # Vung Trung Tay Bac NE exit stair foot
+	[-45.0, -45.0, 5.5],  # Vung Trung Tay Bac NE exit stair foot
 	[-9.5, -51.2, 5.0],   # Đường phẳng h=3 nối Cầu Sông Bắc Trên -> Chân cầu thang Đông
 	[-15.8, -60.5, 3.8],  # Bờ Đông Hồ Núi (điểm nhảy Parkour sang Secret03)
 	[-5.5, -38.5, 8.5],   # Chiếu nghỉ h=4 Trái / Arena 12 mới & rương
@@ -460,8 +460,8 @@ const BUILDINGS := [
 	{"scene": "res://entities/objects/desert/desert_extinguished_campfire.tscn", "pos": Vector3(64.5, 3.0, 61.0), "rot_y": 0.0},
 
 	# Khu Trạm Dừng Chân Bờ Đông Sông Bắc (h = 2, y = 5.0m) - Giãn cách quanh sân lửa trại & né mép sông/đường
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(15.2, 5.0, -14.5), "rot_y": deg_to_rad(-115.0), "scale": 0.90},
-	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(4.5, 5.0, -11.8), "rot_y": deg_to_rad(65.0), "scale": 0.88},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(15.6, 5.0, -10.0), "rot_y": deg_to_rad(-110.0), "scale": 0.90},
+	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(4.2, 5.0, -19.2), "rot_y": deg_to_rad(72.0), "scale": 0.88},
 	{"scene": "res://entities/objects/desert/torn_tent_small.tscn", "pos": Vector3(15.5, 5.0, -21.5), "rot_y": deg_to_rad(-140.0)},
 	{"scene": "res://entities/objects/desert/desert_extinguished_campfire.tscn", "pos": Vector3(8.5, 5.0, -12.5), "rot_y": 0.4},
 

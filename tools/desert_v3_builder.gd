@@ -223,6 +223,8 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_fill_ground_rect(-63.5, 33.0, -11.0, 41.0, 1, false)  # Thềm dưới làm phẳng toàn bộ vùng xanh lá bên phải cầu thang (h=1, y=3.0m)
 	_fill_ground_rect(-15.5, 25.0, -11.0, 33.0, 1, false)  # Hành lang thấp sát tường tròn để nối liền vách đá lên trên (h=1, y=3.0m)
 	_fill_ground_rect(-76.0, 2.0, -52.0, 8.5, 4, false)    # Lấp liền mạch dải vách CanyonWalls phía Bắc Cổng Làng (h=4, y=9.0m)
+	_fill_ground_rect(-63.5, 2.0, -32.5, 9.5, 4, false)    # Đỉnh đồi cát CanyonWalls_S nối phẳng tới mép Tây sân Tháp Canh (h=4, y=9.0m)
+	_fill_ground_rect(-63.5, 10.5, -25.8, 18.0, 2, false)  # Hạ nền h=2 sát chân vách z=10.5 tạo vách dốc đứng 4m từ Cổng Làng tới sát cầu thang Tháp Canh
 	_fill_ground_rect(-72.0, 18.0, -63.5, 50.0, 1, false)  # Nền phẳng h=1 (3.0m) phía Tây 2 cánh Cổng Làng (chừa sườn dốc mượt z=8.5..18.0)
 	_fill_ground_rect(-63.5, 33.0, -45.0, 50.0, 1, false)  # Nền phẳng h=1 (3.0m) phía Đông cánh Nam Cổng Làng tới bờ sông
 	_fill_ground_rect(-76.0, 56.0, -38.0, 84.0, 1, false)  # Nền tự nhiên h=1 (3.0m) bao quanh đồi Secret 01 tách biệt
@@ -230,9 +232,10 @@ func _build_fine(save_to_disk: bool = true) -> void:
 	_fill_ground_rect(-1.0, -25.5, 23.5, 6.0, 2, false)    # Thềm phẳng h=2 (5.0m) phía Đông SongBac_T2 tới chân vách Cao nguyên Tàn tích
 	_fill_ground_rect(-100.0, -68.0, -39.5, -10.0, 0, false) # Đáy Lòng Chảo Tây-Bắc đồng nhất h=0 (y=1.0m)
 	_fill_ground_rect(-95.0, -72.0, -75.0, -66.0, 0, false) # Sân tiếp cận cửa Hang Phía Bắc hướng Nam & Bánh Xe Nước (h=0, y=1.0m)
-	_fill_ground_rect(-39.5, -36.0, -30.5, -10.0, 0, false)  # Hành lang lối vào Đông-Nam Lòng Chảo h=0 (y=1.0m) tới chân thang x=-30.5
+	_fill_ground_rect(-39.5, -36.0, -32.5, -10.0, 0, false)  # Hành lang lối vào Đông-Nam Lòng Chảo h=0 (y=1.0m) tới chân thang x=-32.5
+	_fill_ground_rect(-24.2, -20.8, -18.5, -13.0, 2, false)  # Chiếu nghỉ phẳng h=2 (y=5.0m) góc chữ L nối chân thang dọc (-13.2) với đầu thang ngang (-24.2)
 	_fill_ground_rect(-45.5, -64.0, -34.0, -56.0, 3, false)  # Thềm vách đá Đông-Bắc (h=3, y=7.0m) đỡ suối nguồn máng nước tới x=-45.5
-	_fill_ground_rect(-27.0, -50.0, -21.0, -40.0, 3, false)  # Chiếu nghỉ đỉnh cầu thang Đông-Bắc nối phẳng Bridge_SongBac_Upper (h=3, y=7.0m)
+	_fill_ground_rect(-32.8, -50.0, -21.0, -40.0, 3, false)  # Chiếu nghỉ đỉnh cầu thang Đông-Bắc nối phẳng Bridge_SongBac_Upper (h=3, y=7.0m) & ôm gọn vai trên cầu thang
 
 	# 3. Đường mòn (đã chia tách theo từng bậc cao độ)
 	for p in L.PATHS:
@@ -1847,27 +1850,98 @@ func _build_buildings() -> void:
 
 func _build_border_walls() -> void:
 	## Đặt tường vô hình dọc ranh giới giữa địa hình chơi được và cồn cát rìa ngoài (không chặn đảo K_TREE bên trong).
+	const WALL_H := 30.0
+	const WALL_CY := 12.0
+	const WALL_THICK := 1.2
+	const KEEPOUT_RAD := 1.4
+
 	var border := _group(_root, "DesertBorder")
 	var body := StaticBody3D.new()
 	body.name = "InvisibleBoundaryWalls"
 	_add(border, body)
 
 	var outer := _wall_mask()
-	for j in range(_fd):
-		var run_start := -1
-		for i in range(_fw + 1):
-			var is_wall := false
-			if i < _fw:
-				var idx := j * _fw + i
-				is_wall = outer[idx] == 1 and _touches_playable(i, j, outer)
-			if is_wall:
-				if run_start == -1:
-					run_start = i
-			elif run_start != -1:
-				var cx_run := 0.5 * (_fx(run_start) + _fx(i - 1))
-				var sx_run := float(i - run_start) * L.FS
-				_add_wall_box(body, "Wall_r%d_c%d" % [j, run_start], Vector3(cx_run, 25.0, _fz(j)), Vector3(sx_run, 60.0, L.FS))
-				run_start = -1
+	var loops := _extract_wall_loops(outer)
+	var keepout_pts := _wall_keepout_points()
+	var seg_idx := 0
+	for raw_loop in loops:
+		var mn: Vector2 = raw_loop[0]
+		var mx: Vector2 = raw_loop[0]
+		for p: Vector2 in raw_loop:
+			mn = Vector2(minf(mn.x, p.x), minf(mn.y, p.y))
+			mx = Vector2(maxf(mx.x, p.x), maxf(mx.y, p.y))
+		var bbox_sz := mx - mn
+		var bbox_span := maxf(bbox_sz.x, bbox_sz.y)
+		if bbox_sz.x * bbox_sz.y < 4.0:
+			continue
+		var max_in := 1.8 if bbox_span > 80.0 else 1.2
+		var max_out := 12.0 if bbox_span > 80.0 else 3.2
+		var is_outer := bbox_span > 80.0
+		var water_flags := _compute_water_boundary_flags(raw_loop, outer) if is_outer else PackedByteArray()
+		var simp := _simplify_wall_loop(raw_loop, max_in, max_out, keepout_pts, KEEPOUT_RAD, water_flags)
+		simp = _sharpen_wall_corners(simp, outer, is_outer, keepout_pts, KEEPOUT_RAD)
+		simp = _merge_collinear_wall_edges(simp, outer, is_outer, keepout_pts, KEEPOUT_RAD)
+		simp = _sharpen_wall_corners(simp, outer, is_outer, keepout_pts, KEEPOUT_RAD)
+		simp = _merge_collinear_wall_edges(simp, outer, is_outer, keepout_pts, KEEPOUT_RAD)
+		var n := simp.size()
+		if n < 3:
+			var bsz := Vector2(maxf(bbox_sz.x, WALL_THICK), maxf(bbox_sz.y, WALL_THICK))
+			var bmid := (mn + mx) * 0.5
+			_add_wall_box(body, "Wall_Seg_%d" % seg_idx, Vector3(bmid.x, WALL_CY, bmid.y), Vector3(bsz.x, WALL_H, bsz.y))
+			seg_idx += 1
+			continue
+		for k in n:
+			var a: Vector2 = simp[k]
+			var b: Vector2 = simp[(k + 1) % n]
+			var seg := b - a
+			var seg_len := seg.length()
+			if seg_len < 0.05:
+				continue
+			var t := seg / seg_len
+			var n_out := Vector2(t.y, -t.x)
+			var prev_pt: Vector2 = simp[(k - 1 + n) % n]
+			var next_pt: Vector2 = simp[(k + 2) % n]
+			var prev_seg := a - prev_pt
+			var next_seg := next_pt - b
+			var ext_a := 0.0
+			if prev_seg.length_squared() > 0.0001:
+				var prev_t := prev_seg.normalized()
+				if prev_t.x * t.y - prev_t.y * t.x > 0.01:
+					var cos_a := clampf(prev_t.dot(t), -0.85, 0.999)
+					var tan_ha := sqrt((1.0 - cos_a) / maxf(1.0 + cos_a, 0.08))
+					ext_a = clampf(WALL_THICK * 0.5 * tan_ha, WALL_THICK * 0.5, WALL_THICK * 1.5)
+			var ext_b := 0.0
+			if next_seg.length_squared() > 0.0001:
+				var next_t := next_seg.normalized()
+				if t.x * next_t.y - t.y * next_t.x > 0.01:
+					var cos_b := clampf(t.dot(next_t), -0.85, 0.999)
+					var tan_hb := sqrt((1.0 - cos_b) / maxf(1.0 + cos_b, 0.08))
+					ext_b = clampf(WALL_THICK * 0.5 * tan_hb, WALL_THICK * 0.5, WALL_THICK * 1.5)
+			var a2 := a - t * ext_a
+			var b2 := b + t * ext_b
+			var mid := (a2 + b2) * 0.5 + n_out * (WALL_THICK * 0.5)
+			var box_len := a2.distance_to(b2)
+			var yaw := atan2(-t.y, t.x)
+			# Chừa trống lối vào cổng Boss Kim Tự Tháp (z in -8.2..+0.2, tâm -4.0): kéo hai tường mặt Tây ôm sát chân Kim Tự Tháp (x=118.6) ăn vào 2 trụ cổng ColPylonNorth/South
+			if absf(mid.x - 119.25) < 2.5 and absf(t.y) > 0.95:
+				const PYR_WALL_X := 118.6
+				var z_min := minf(a2.y, b2.y)
+				var z_max := maxf(a2.y, b2.y)
+				if z_max > -8.2 and z_min < 0.2:
+					if z_min < -8.2:
+						_add_wall_box(body, "Wall_Seg_%d" % seg_idx, Vector3(PYR_WALL_X, WALL_CY, 0.5 * (z_min + -8.2)), Vector3(WALL_THICK, WALL_H, -8.2 - z_min))
+						seg_idx += 1
+					if z_max > 0.2:
+						_add_wall_box(body, "Wall_Seg_%d" % seg_idx, Vector3(PYR_WALL_X, WALL_CY, 0.5 * (0.2 + z_max)), Vector3(WALL_THICK, WALL_H, z_max - 0.2))
+						seg_idx += 1
+					continue
+			_add_wall_box(body, "Wall_Seg_%d" % seg_idx, Vector3(mid.x, WALL_CY, mid.y), Vector3(box_len, WALL_H, WALL_THICK), yaw)
+			seg_idx += 1
+
+	# Chặn đồi cát CanyonWalls_S / CanyonWalls_SW phía Tây đền Tháp Canh và phía Bắc Làng (vành ngoài, giữ trống lòng đồi để không đụng autotest basin_rim_wall)
+	_add_wall_box(body, "Wall_CanyonDune_E", Vector3(-32.2, WALL_CY, 4.6), Vector3(1.0, WALL_H, 10.0))
+	_add_wall_box(body, "Wall_CanyonDune_S", Vector3(-48.0, WALL_CY, 9.2), Vector3(32.6, WALL_H, 1.0))
+	_add_wall_box(body, "Wall_CanyonDune_VillageN", Vector3(-94.5, WALL_CY, 10.2), Vector3(63.0, WALL_H, 1.0))
 
 	# Khung tường an toàn ngoài cùng (fallback nếu người chơi vượt khỏi lưới)
 	var min_x: float = L.OX
@@ -1878,19 +1952,466 @@ func _build_border_walls() -> void:
 	var cz: float = 0.5 * (min_z + max_z)
 	var span_x: float = (max_x - min_x) + 4.0
 	var span_z: float = (max_z - min_z) + 6.0
-	_add_wall_box(body, "Wall_North", Vector3(cx, 25, min_z), Vector3(span_x, 60, 4))
-	_add_wall_box(body, "Wall_South", Vector3(cx, 25, max_z), Vector3(span_x, 60, 4))
-	_add_wall_box(body, "Wall_West", Vector3(min_x, 25, cz), Vector3(4, 60, span_z))
-	_add_wall_box(body, "Wall_East", Vector3(max_x, 25, cz), Vector3(4, 60, span_z))
+	_add_wall_box(body, "Wall_North", Vector3(cx, WALL_CY, min_z), Vector3(span_x, WALL_H, 4))
+	_add_wall_box(body, "Wall_South", Vector3(cx, WALL_CY, max_z), Vector3(span_x, WALL_H, 4))
+	_add_wall_box(body, "Wall_West", Vector3(min_x, WALL_CY, cz), Vector3(4, WALL_H, span_z))
+	_add_wall_box(body, "Wall_East", Vector3(max_x, WALL_CY, cz), Vector3(4, WALL_H, span_z))
+	print("  [BorderWalls] %d segments (%d loops) + 7 fixed = %d total (height=%.0fm)" % [seg_idx, loops.size(), body.get_child_count(), WALL_H])
 
 
-## Vùng đặt tường vô hình: cồn cát rìa ngoài + vách chặn BARRIERS
+func _extract_wall_loops(outer: PackedByteArray) -> Array:
+	var stride := _fw + 1
+	var adj := {}
+	for j in range(_fd):
+		var row_base := j * _fw
+		for i in range(_fw):
+			if outer[row_base + i] != 0:
+				continue
+			# Cạnh có hướng sao cho miền chơi được (0) luôn ở bên trái, miền cấm (1) ở bên phải
+			if j > 0 and outer[(j - 1) * _fw + i] == 1:
+				var u0 := j * stride + i
+				var v0 := j * stride + (i + 1)
+				_push_adj_edge(adj, u0, v0)
+			if i + 1 < _fw and outer[row_base + i + 1] == 1:
+				var u1 := j * stride + (i + 1)
+				var v1 := (j + 1) * stride + (i + 1)
+				_push_adj_edge(adj, u1, v1)
+			if j + 1 < _fd and outer[(j + 1) * _fw + i] == 1:
+				var u2 := (j + 1) * stride + (i + 1)
+				var v2 := (j + 1) * stride + i
+				_push_adj_edge(adj, u2, v2)
+			if i > 0 and outer[row_base + i - 1] == 1:
+				var u3 := (j + 1) * stride + i
+				var v3 := j * stride + i
+				_push_adj_edge(adj, u3, v3)
+
+	var loops: Array = []
+	var start_keys := adj.keys()
+	for sk in start_keys:
+		while adj.has(sk):
+			var arr: Array = adj[sk]
+			if arr.is_empty():
+				adj.erase(sk)
+				break
+			var cur: int = int(sk)
+			var nxt: int = int(arr.pop_front())
+			if arr.is_empty():
+				adj.erase(sk)
+			var raw_vks: Array[int] = [cur]
+			var prev_dir := _vk_dir(cur, nxt, stride)
+			while nxt != int(sk):
+				raw_vks.append(nxt)
+				if not adj.has(nxt):
+					break
+				var cand_arr: Array = adj[nxt]
+				if cand_arr.is_empty():
+					adj.erase(nxt)
+					break
+				var pick_idx := 0
+				if cand_arr.size() > 1:
+					var best_turn := -INF
+					for ci in cand_arr.size():
+						var cdir := _vk_dir(nxt, int(cand_arr[ci]), stride)
+						var turn := prev_dir.x * cdir.y - prev_dir.y * cdir.x
+						if turn > best_turn:
+							best_turn = turn
+							pick_idx = ci
+				var chosen: int = int(cand_arr[pick_idx])
+				cand_arr.remove_at(pick_idx)
+				if cand_arr.is_empty():
+					adj.erase(nxt)
+				prev_dir = _vk_dir(nxt, chosen, stride)
+				cur = nxt
+				nxt = chosen
+
+			var pts := _collapse_collinear_vks(raw_vks, stride)
+			if pts.size() >= 3:
+				loops.append(pts)
+	return loops
+
+
+func _push_adj_edge(adj: Dictionary, u: int, v: int) -> void:
+	if not adj.has(u):
+		adj[u] = [v]
+	else:
+		(adj[u] as Array).append(v)
+
+
+func _vk_dir(u: int, v: int, stride: int) -> Vector2:
+	var dx := (v % stride) - (u % stride)
+	var dz := (v / stride) - (u / stride)
+	return Vector2(float(dx), float(dz)).normalized()
+
+
+func _collapse_collinear_vks(vks: Array[int], stride: int) -> Array[Vector2]:
+	var raw: Array[Vector2] = []
+	for vk in vks:
+		var vx := vk % stride
+		var vz := vk / stride
+		raw.append(Vector2(L.OX + (float(vx) - 0.5) * L.FS, L.OZ + (float(vz) - 0.5) * L.FS))
+	var out: Array[Vector2] = []
+	var n := raw.size()
+	for i in n:
+		var p_prev: Vector2 = raw[(i - 1 + n) % n]
+		var p_cur: Vector2 = raw[i]
+		var p_next: Vector2 = raw[(i + 1) % n]
+		var d1 := (p_cur - p_prev).normalized()
+		var d2 := (p_next - p_cur).normalized()
+		if absf(d1.x * d2.y - d1.y * d2.x) > 0.001 or d1.dot(d2) < 0.0:
+			out.append(p_cur)
+	return out
+
+
+func _wall_keepout_points() -> Array[Vector2]:
+	var pts: Array[Vector2] = [
+		Vector2(L.SPAWN.x, L.SPAWN.z),
+		(L.QUIZ1_PIT as Rect2).get_center(),
+		(L.QUIZ2_PIT as Rect2).get_center(),
+		Vector2(105.0, -4.0),
+		Vector2(113.2, -4.0),
+		Vector2(115.0, -4.0),
+		Vector2(118.3, 44.0),
+		Vector2(-86.0, -76.5),
+		Vector2(-86.0, -70.5),
+	]
+	for ar in L.ARENAS:
+		pts.append(Vector2(float(ar[1]), float(ar[2])))
+	for isl in L.ISLANDS:
+		pts.append(Vector2(float(isl[2]), float(isl[3])))
+	for st in L.STAIRS:
+		pts.append(Vector2((float(st[0]) + float(st[2])) * 0.5, (float(st[1]) + float(st[3])) * 0.5))
+	for br in L.BRIDGES:
+		pts.append(Vector2((float(br[1]) + float(br[3])) * 0.5, (float(br[2]) + float(br[4])) * 0.5))
+	for sk_key in L.SECRETS.keys():
+		var sp: Vector3 = L.SECRETS[sk_key]
+		pts.append(Vector2(sp.x, sp.z))
+	for pd in L.PATHS:
+		var arr: Array = pd[3]
+		for pt in arr:
+			pts.append(Vector2(float(pt[0]), float(pt[1])))
+	return pts
+
+
+func _compute_water_boundary_flags(pts: Array[Vector2], outer: PackedByteArray) -> PackedByteArray:
+	var flags := PackedByteArray()
+	flags.resize(pts.size())
+	for k in pts.size():
+		var p: Vector2 = pts[k]
+		var cx := clampi(roundi((p.x - L.OX) / L.FS), 0, _fw - 1)
+		var cz := clampi(roundi((p.y - L.OZ) / L.FS), 0, _fd - 1)
+		var has_water := false
+		var has_dry_playable := false
+		for dj in range(-5, 6):
+			var nj := cz + dj
+			if nj < 0 or nj >= _fd:
+				continue
+			var rb := nj * _fw
+			for di in range(-5, 6):
+				var ni := cx + di
+				if ni < 0 or ni >= _fw:
+					continue
+				var idx := rb + ni
+				if outer[idx] == 0:
+					var kd := _fk[idx]
+					if kd == K_WATER:
+						has_water = true
+					elif kd != K_VOID:
+						has_dry_playable = true
+						break
+			if has_dry_playable:
+				break
+		flags[k] = 1 if (has_water and not has_dry_playable) else 0
+	return flags
+
+
+func _seg_hits_dry_playable(a: Vector2, b: Vector2, outer: PackedByteArray, pad: float = 0.25) -> bool:
+	var seg := b - a
+	var length := seg.length()
+	if length < 2.6:
+		return false
+	var steps := maxi(3, ceili(length / 1.0))
+	var pad_cells := 0 if pad <= 0.25 else maxi(1, ceili(pad / L.FS))
+	for s in range(1, steps):
+		var t := float(s) / float(steps)
+		var p := a.lerp(b, t)
+		if p.distance_to(a) < 1.1 or p.distance_to(b) < 1.1:
+			continue
+		var cx := clampi(roundi((p.x - L.OX) / L.FS), 0, _fw - 1)
+		var cz := clampi(roundi((p.y - L.OZ) / L.FS), 0, _fd - 1)
+		for dj in range(-pad_cells, pad_cells + 1):
+			var nj := cz + dj
+			if nj < 0 or nj >= _fd:
+				continue
+			var rb := nj * _fw
+			for di in range(-pad_cells, pad_cells + 1):
+				var ni := cx + di
+				if ni < 0 or ni >= _fw:
+					continue
+				var idx := rb + ni
+				if outer[idx] == 0:
+					var kd := _fk[idx]
+					if kd != K_VOID and kd != K_WATER:
+						return true
+	return false
+
+
+func _seg_clear_keepout(a: Vector2, b: Vector2, keepout_pts: Array[Vector2], keepout_rad: float) -> bool:
+	if keepout_pts.is_empty():
+		return true
+	var mn_x := minf(a.x, b.x) - keepout_rad
+	var mx_x := maxf(a.x, b.x) + keepout_rad
+	var mn_y := minf(a.y, b.y) - keepout_rad
+	var mx_y := maxf(a.y, b.y) + keepout_rad
+	var ab := b - a
+	var ab_len2 := maxf(ab.length_squared(), 0.0001)
+	for kp in keepout_pts:
+		if kp.x < mn_x or kp.x > mx_x or kp.y < mn_y or kp.y > mx_y:
+			continue
+		var proj := clampf((kp - a).dot(ab) / ab_len2, 0.0, 1.0)
+		if kp.distance_to(a + ab * proj) < keepout_rad:
+			return false
+	return true
+
+
+func _is_pyr_protected(p: Vector2) -> bool:
+	return p.x >= 116.5 and p.y >= -45.0 and p.y <= 38.0
+
+
+func _simplify_wall_loop(pts: Array[Vector2], max_inward: float, max_outward: float, keepout_pts: Array[Vector2] = [], keepout_rad: float = 1.4, water_flags: PackedByteArray = PackedByteArray()) -> Array[Vector2]:
+	var n := pts.size()
+	if n <= 3:
+		return pts
+	var use_w := water_flags.size() == n
+	var idx1 := 1
+	var best_d2 := -1.0
+	var p0: Vector2 = pts[0]
+	for k in range(1, n):
+		var d2 := p0.distance_squared_to(pts[k])
+		if d2 > best_d2:
+			best_d2 = d2
+			idx1 = k
+
+	var c1: Array[Vector2] = []
+	var w1 := PackedByteArray()
+	for k in range(0, idx1 + 1):
+		c1.append(pts[k])
+		if use_w:
+			w1.append(water_flags[k])
+	var c2: Array[Vector2] = []
+	var w2 := PackedByteArray()
+	for k in range(idx1, n):
+		c2.append(pts[k])
+		if use_w:
+			w2.append(water_flags[k])
+	c2.append(pts[0])
+	if use_w:
+		w2.append(water_flags[0])
+
+	var s1 := _rdp_asymmetric(c1, 0, c1.size() - 1, max_inward, max_outward, keepout_pts, keepout_rad, w1)
+	var s2 := _rdp_asymmetric(c2, 0, c2.size() - 1, max_inward, max_outward, keepout_pts, keepout_rad, w2)
+
+	var out: Array[Vector2] = []
+	for k in range(0, s1.size() - 1):
+		out.append(s1[k])
+	for k in range(0, s2.size() - 1):
+		out.append(s2[k])
+	return out
+
+
+func _rdp_asymmetric(chain: Array[Vector2], i0: int, i1: int, max_inward: float, max_outward: float, keepout_pts: Array[Vector2], keepout_rad: float, wflags: PackedByteArray = PackedByteArray()) -> Array[Vector2]:
+	var a: Vector2 = chain[i0]
+	var b: Vector2 = chain[i1]
+	if i1 - i0 <= 1:
+		return [a, b]
+	var use_w := wflags.size() == chain.size()
+	var best_k := -1
+	var best_err := 0.0
+	for k in range(i0 + 1, i1):
+		var is_w := use_w and wflags[k] == 1
+		var m_in := 2.2 if is_w else max_inward
+		var m_out := 28.0 if is_w else max_outward
+		var err := _seg_point_err(a, b, chain[k], m_in, m_out)
+		if err > best_err:
+			best_err = err
+			best_k = k
+	var must_split := best_err > 1.0 and best_k != -1
+	if not must_split and a.x >= 117.0 and b.x >= 117.0 and minf(a.y, b.y) < 34.0 and maxf(a.y, b.y) > 36.0:
+		must_split = true
+		if best_k == -1:
+			best_k = (i0 + i1) / 2
+	if not must_split and not _seg_clear_keepout(a, b, keepout_pts, keepout_rad):
+		must_split = true
+		if best_k == -1:
+			best_k = (i0 + i1) / 2
+	if must_split and best_k != -1:
+		var left := _rdp_asymmetric(chain, i0, best_k, max_inward, max_outward, keepout_pts, keepout_rad, wflags)
+		var right := _rdp_asymmetric(chain, best_k, i1, max_inward, max_outward, keepout_pts, keepout_rad, wflags)
+		var merged: Array[Vector2] = []
+		for p in left:
+			merged.append(p)
+		for ri in range(1, right.size()):
+			merged.append(right[ri])
+		return merged
+	return [a, b]
+
+
+func _sharpen_wall_corners(pts_in: Array[Vector2], outer: PackedByteArray, is_outer: bool, keepout_pts: Array[Vector2], keepout_rad: float) -> Array[Vector2]:
+	## Gom cụm 1..6 cạnh bo tròn ngoài thành 1 góc giao sắc nét (~90°) nằm hẳn phía ngoài vùng chơi được (không bóp góc chữ U).
+	var pts := pts_in.duplicate()
+	if pts.size() < 5:
+		return pts
+	var max_ext := 18.0 if is_outer else 8.0
+	var min_x := float(L.OX) + 2.5
+	var max_x := float(L.OX + L.VW * L.CELL) - 2.5
+	var min_z := float(L.OZ) + 2.5
+	var max_z := float(L.OZ + L.VD * L.CELL) - 2.5
+
+	var changed := true
+	while changed and pts.size() >= 5:
+		changed = false
+		var n := pts.size()
+		for i in range(n):
+			var idx_prev := (i - 1 + n) % n
+			var p_prev: Vector2 = pts[idx_prev]
+			var p_i: Vector2 = pts[i]
+			var ea := p_i - p_prev
+			if ea.length() < 0.2:
+				continue
+			var ta := ea.normalized()
+			var na_out := Vector2(ta.y, -ta.x)
+
+			var collapsed := false
+			for m in range(1, mini(7, n - 3)):
+				var j := (i + m) % n
+				var idx_next := (j + 1) % n
+				var p_j: Vector2 = pts[j]
+				var p_next: Vector2 = pts[idx_next]
+				var eb := p_next - p_j
+				if eb.length() < 0.2:
+					continue
+				var tb := eb.normalized()
+				var denom := ta.x * tb.y - ta.y * tb.x
+				# Chỉ gộp góc lồi (~20°..107°), tuyệt đối không gộp góc quay đầu 180° (chữ U)
+				if denom <= 0.30 or ta.dot(tb) < -0.30:
+					continue
+				var d := p_j - p_i
+				var u := (d.x * tb.y - d.y * tb.x) / denom
+				var v := (ta.x * d.y - ta.y * d.x) / denom
+				if u <= 0.05 or v <= 0.05 or u > max_ext or v > max_ext:
+					continue
+				var corner := p_i + ta * u
+				if corner.x < min_x or corner.x > max_x or corner.y < min_z or corner.y > max_z:
+					continue
+				if is_outer:
+					var prot := false
+					for step_k in range(-1, m + 2):
+						if _is_pyr_protected(pts[(i + step_k + n) % n]):
+							prot = true
+							break
+					if prot or _is_pyr_protected(corner):
+						continue
+				var nb_out := Vector2(tb.y, -tb.x)
+				var inside_ok := true
+				for step_k in range(0, m + 1):
+					var q: Vector2 = pts[(i + step_k) % n]
+					if (q - p_prev).dot(na_out) > 0.15 or (q - corner).dot(nb_out) > 0.15:
+						inside_ok = false
+						break
+				if not inside_ok:
+					continue
+				if not _seg_clear_keepout(p_prev, corner, keepout_pts, keepout_rad) or not _seg_clear_keepout(corner, p_next, keepout_pts, keepout_rad):
+					continue
+				if _seg_hits_dry_playable(p_i, corner, outer, 0.25) or _seg_hits_dry_playable(corner, p_j, outer, 0.25):
+					continue
+
+				# Thay thế các đỉnh p_i..p_j bằng đúng 1 đỉnh góc corner
+				var remove_set := {}
+				for step_k in range(1, m + 1):
+					remove_set[(i + step_k) % n] = true
+				var next_pts: Array[Vector2] = []
+				for idx_all in range(n):
+					if idx_all == i:
+						next_pts.append(corner)
+					elif not remove_set.has(idx_all):
+						next_pts.append(pts[idx_all])
+				pts = next_pts
+				changed = true
+				collapsed = true
+				break
+			if collapsed:
+				break
+	return pts
+
+
+func _merge_collinear_wall_edges(pts_in: Array[Vector2], outer: PackedByteArray, is_outer: bool, keepout_pts: Array[Vector2], keepout_rad: float) -> Array[Vector2]:
+	var pts := pts_in.duplicate()
+	var changed := true
+	while changed and pts.size() > 4:
+		changed = false
+		var wflags := _compute_water_boundary_flags(pts, outer) if is_outer else PackedByteArray()
+		var n := pts.size()
+		for i in range(n):
+			var a: Vector2 = pts[(i - 1 + n) % n]
+			var p: Vector2 = pts[i]
+			var b: Vector2 = pts[(i + 1) % n]
+			if is_outer and (_is_pyr_protected(a) or _is_pyr_protected(p) or _is_pyr_protected(b)):
+				continue
+			var d0 := p - a
+			var d1 := b - p
+			if d0.length() < 0.05 or d1.length() < 0.05:
+				continue
+			var t0 := d0.normalized()
+			var t1 := d1.normalized()
+			var is_w := is_outer and wflags.size() == n and wflags[i] == 1
+			var max_cross := 0.45 if is_w else 0.28
+			var min_dot := 0.84 if is_w else 0.90
+			if absf(t0.x * t1.y - t0.y * t1.x) > max_cross or t0.dot(t1) < min_dot:
+				continue
+			var m_in := 2.2 if is_w else (1.6 if is_outer else 1.1)
+			var m_out := 26.0 if is_w else (12.0 if is_outer else 3.0)
+			var err := _seg_point_err(a, b, p, m_in, m_out)
+			if err > 1.0:
+				continue
+			if not _seg_clear_keepout(a, b, keepout_pts, keepout_rad):
+				continue
+			if _seg_hits_dry_playable(a, b, outer, 0.0):
+				continue
+			pts.remove_at(i)
+			changed = true
+			break
+	return pts
+
+
+func _seg_point_err(a: Vector2, b: Vector2, p: Vector2, max_inward: float, max_outward: float) -> float:
+	var ab := b - a
+	var ab_len := ab.length()
+	if ab_len < 0.001:
+		return p.distance_to(a) / max_inward
+	var t := ab / ab_len
+	var u := (p - a).dot(t)
+	if u < -0.05 or u > ab_len + 0.05:
+		return minf(p.distance_to(a), p.distance_to(b)) / max_inward
+	var n_out := Vector2(t.y, -t.x)
+	var s := (p - a).dot(n_out)
+	return (s / max_inward) if s > 0.0 else (-s / max_outward)
+
+
+## Vùng đặt tường vô hình: cồn cát rìa ngoài + vách chặn BARRIERS + toàn bộ vùng từ mặt Tây Kim Tự Tháp trở về sau
 func _wall_mask() -> PackedByteArray:
 	var outer := _compute_outer_perimeter_mask()
 	if _barrier.size() == outer.size():
 		for k in outer.size():
 			if _barrier[k] == 1:
 				outer[k] = 1
+	# Chặn phía trên (Bắc), phía sau và phía phải (Đông) Kim Tự Tháp ngay sát mặt trái (Tây) Kim Tự Tháp:
+	# x >= 119.0 (z <= 35.0, ăn sâu 1 m vào thân ColWingNorth/South 118..131 nên kín khít 2 bên mặt Tây và không đè P_RuinsToTerrace[4] ở 118),
+	# và x >= 122.0 (z > 35.0, bịt dải Đông Nam sau Quảng Trường Cáp Trượt, giữ thoáng ZiplineSquareChest ở 118.3).
+	for j in range(_fd):
+		var limit_x := 119.0 if _fz(j) <= 35.0 else 122.0
+		var row_base := j * _fw
+		for i in range(_fw):
+			if _fx(i) >= limit_x:
+				outer[row_base + i] = 1
 	return outer
 
 
@@ -2010,7 +2531,7 @@ func _emit_water_kill_run(kz: Area3D, shape_idx: int, j: int, i0: int, i1: int, 
 	return shape_idx + 1
 
 
-func _add_wall_box(parent: Node3D, n: String, center: Vector3, size: Vector3) -> void:
+func _add_wall_box(parent: Node3D, n: String, center: Vector3, size: Vector3, rot_y: float = 0.0) -> void:
 	## Tạo CollisionShape3D dạng hộp (gán owner=_root để PackedScene lưu được).
 	var cs := CollisionShape3D.new()
 	cs.name = n
@@ -2018,6 +2539,8 @@ func _add_wall_box(parent: Node3D, n: String, center: Vector3, size: Vector3) ->
 	shape.size = size
 	cs.shape = shape
 	cs.position = center
+	if absf(rot_y) > 0.0001:
+		cs.rotation.y = rot_y
 	_add(parent, cs)
 
 

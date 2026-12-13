@@ -52,6 +52,7 @@ func _run() -> void:
 
 func _controller(file: String, cold := false) -> Node3D:
 	var c := (load(CTRL) as GDScript).new() as Node3D
+	c.name = "RailTest_%d" % Time.get_ticks_usec()  # tên riêng: không dính trạng thái "đã giải" lưu từ lần chạy trước
 	c.set("embedded_mode", true)
 	c.set("layout", load("res://data/puzzles/rail/%s.tres" % file))
 	c.set("cold_start", cold)
@@ -198,37 +199,37 @@ func _t_cold_ball() -> void:
 	await frames(2)
 
 
-## Bàn Lòng chảo: lăn thật – lần đầu tới bệ đỏ phụ (mở rương), đẩy quay lại, xoay 2 trụ, tới đích chính
+## Bàn Lòng chảo: lăn thật – 1 trụ đổi cả 2 ngã ba. Đầu VÀNG: cầu ở ô Đông Bắc không ra được → TÍM: về ô giữa
+## → VÀNG lại: tới đích
 func _t_basin_two_goals() -> void:
-	print("-- basin: 2 trụ, 2 đích (lăn thật)")
+	print("-- basin: 1 trụ, 2 ngã ba (lăn thật)")
 	var c := _controller("basin")
 	await frames(2)
 	var mgr := c.get("rail_manager") as PuzzleRailManager
 	var ball := c.get("ball") as PuzzleBall
-	var side := c.get_node("SideGoal_1")
 	var push := func(dir: Vector2i) -> void:
 		ball.try_push_from_player(mgr.grid_to_global(ball.current_grid - dir))
 		for i in 400:
 			await physics_frame
 			if not ball.is_rolling:
 				break
-	await push.call(Vector2i(-1, 0))
-	check(ball.current_grid == Vector2i(1, 4) and bool(side.get("is_on")) and not bool(c.get("is_on")), "đẩy Tây → tới bệ phụ, bật nguồn rương (cầu ở %s)" % ball.current_grid)
+	check(mgr.is_orange_mode and c.get_node_or_null("RailSwitch2") == null, "1 trụ, bắt đầu VÀNG")
+	await push.call(Vector2i(0, 1))
+	check(ball.current_grid == Vector2i(7, 6), "vàng: cầu dừng trước ngã ba Đông Nam (%s)" % ball.current_grid)
 	await push.call(Vector2i(1, 0))
-	check(ball.current_grid == mgr.get_start_cell(), "đẩy Đông từ bệ phụ → cầu quay lại ô xuất phát (%s)" % ball.current_grid)
-	c.call("toggle_rail_switch", false, 0)
-	await push.call(Vector2i(-1, 0))
-	check(ball.current_grid == Vector2i(5, 1), "xoay trụ 1 → cầu rẽ Bắc lên trạm (5, 1) (%s)" % ball.current_grid)
-	await push.call(Vector2i(1, 0))
-	check(ball.current_grid == Vector2i(11, 3) and not bool(c.get("is_on")), "trụ 2 chưa xoay → cầu vào đầu cụt (11, 3) (%s)" % ball.current_grid)
-	await push.call(Vector2i(0, -1))
-	check(ball.current_grid == Vector2i(5, 1), "đẩy ngược khỏi đầu cụt → cầu về trạm (5, 1) (%s)" % ball.current_grid)
-	(c.get_node("RailSwitch2") as Node).call("on_tail_hit", Vector3.ZERO, false)
+	check(ball.current_grid == mgr.get_start_cell(), "đẩy ngược về ô Đông Bắc (%s)" % ball.current_grid)
+	(c.get_node("RailSwitch") as Node).call("on_tail_hit", Vector3.ZERO, false)
 	await frames(2)
-	check(not mgr.get_mode(1) and mgr.get_mode(0) == false, "đánh trụ 2 → chỉ cụm ray trụ 2 đổi")
-	await push.call(Vector2i(1, 0))
-	check(ball.current_grid == mgr.get_goal_cell() and bool(c.get("is_on")), "xoay trụ 2 → cầu tới đích chính, bàn is_on (%s)" % ball.current_grid)
+	check(not mgr.is_orange_mode, "đánh trụ → TÍM")
 	await push.call(Vector2i(-1, 0))
-	check(ball.current_grid == Vector2i(5, 1) and bool(c.get("is_on")), "đích chính không giữ cầu – đẩy về được, vẫn is_on")
+	check(ball.current_grid == Vector2i(6, 4), "tím: đẩy Tây → qua ngã ba Tây Bắc về ô giữa (%s)" % ball.current_grid)
+	await push.call(Vector2i(0, 1))
+	check(ball.current_grid == mgr.get_start_cell(), "tím: từ ô giữa đẩy Nam → quay về ô Đông Bắc (%s)" % ball.current_grid)
+	await push.call(Vector2i(0, 1))
+	check(ball.current_grid == Vector2i(6, 4), "tím: đẩy Nam → qua ngã ba Đông Nam về ô giữa (%s)" % ball.current_grid)
+	(c.get_node("RailSwitch") as Node).call("on_tail_hit", Vector3.ZERO, false)
+	await frames(2)
+	await push.call(Vector2i(-1, 0))
+	check(ball.current_grid == mgr.get_goal_cell() and bool(c.get("is_on")), "vàng lại: đẩy Tây → tới đích (%s)" % ball.current_grid)
 	c.queue_free()
 	await frames(2)

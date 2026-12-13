@@ -91,7 +91,7 @@ func _scene_radius(path: String, scale_f: float = 1.0) -> float:
 		return 2.4 * scale_f
 	if path.contains("aqueduct_sluice_gate") or path.contains("aqueduct_pillar_straight"):
 		return 2.2 * scale_f
-	if path.contains("wind_flame_brazier"):
+	if path.contains("wind_flame_brazier") or path.contains("wind_fireball_brazier"):
 		return 1.2 * scale_f
 	if path.contains("oasis_date_palm_cluster"):
 		return 2.2 * scale_f
@@ -375,8 +375,8 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 		[S_PALM, -0.9, -18.6, 1.2, 0.95],               # Rìa Tây Bắc sạp hàng (cách tâm sạp 7.32m)
 		[S_PALM, 19.9, -19.0, -1.1, 0.90],              # Rìa Đông Bắc giữa nhà 1F (6.51m) & lều nhỏ (5.06m)
 		[S_CACTUS_CLUSTER, 16.8, 2.5, 0.4, 0.95],       # Góc Đông Nam bờ cao
-		[S_AGAVE, 12.2, -9.8, 0.5, 0.85],               # Cụm agave sân Nam nhà 1F
-		[S_AGAVE, 3.5, -17.2, 1.9, 0.85],               # Cụm agave sau sạp hàng Bazaar
+		[S_AGAVE, 14.5, -15.6, 0.5, 0.85],              # Cụm agave sân Bắc nhà 1F
+		[S_AGAVE, 4.2, -11.8, 1.9, 0.85],               # Cụm agave bãi cát Nam sạp hàng Bazaar
 		[S_AGAVE, 8.0, -23.0, -0.7, 0.85],              # Cụm agave rìa Bắc bên Tây lối lên North Stair
 		[S_AGAVE, 8.5, 2.2, 0.9, 0.90],                 # Cụm agave bờ Nam nhìn xuống thác SongBac_T2
 	]
@@ -510,14 +510,14 @@ func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
 			_add_batched(String(vpf[0]), Vector3(vfx, vfy, vfz), float(vpf[3]))
 
 	var settlement_flora := [
-		# Cụm sân Nam nhà 1F (quanh ~(12.8, -11.0))
-		[S_SHRUB, 12.6, -10.5, 0.85],
-		[S_GRASS, 13.5, -9.8, 1.05],
-		[S_GRASS, 11.5, -10.3, 0.95],
-		# Cụm sau sạp hàng Bazaar (quanh ~(4.2, -15.2))
-		[S_SHRUB, 4.2, -15.8, 0.85],
-		[S_GRASS, 3.4, -16.1, 1.00],
-		[S_GRASS, 4.6, -16.6, 0.95],
+		# Cụm sân Bắc nhà 1F (quanh ~(14.2, -15.2))
+		[S_SHRUB, 14.2, -15.2, 0.85],
+		[S_GRASS, 15.4, -15.8, 1.05],
+		[S_GRASS, 13.2, -14.8, 0.95],
+		# Cụm bãi cát Nam sạp hàng Bazaar (quanh ~(4.0, -11.6))
+		[S_SHRUB, 4.0, -12.2, 0.85],
+		[S_GRASS, 3.4, -11.4, 1.00],
+		[S_GRASS, 4.8, -11.0, 0.95],
 		# Cụm rìa Bắc & rìa Đông lều (tránh trục đường (9.5,-19.5)->(14,-25.5))
 		[S_SHRUB, 8.4, -23.5, 0.80],
 		[S_GRASS, 7.3, -23.3, 1.05],

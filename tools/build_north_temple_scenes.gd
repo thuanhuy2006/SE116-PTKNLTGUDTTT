@@ -189,18 +189,34 @@ func _bake_sword_seal() -> bool:
 			push_error("GLB %s thiếu mesh %s (có: %s)" % [SEAL_GLB, req, str(meshes.keys())])
 			return false
 
-	var mat_stone := _make_tex_mat("mat_seal_stone", _load_tex(SEAL_TEX_STONE), Color(0.95, 0.90, 0.82), 0.88, 0.0)
-	var mat_dark := _make_tex_mat("mat_seal_stone_dark", _load_tex(SEAL_TEX_STONE), Color(0.72, 0.64, 0.54), 0.90, 0.0)
-	var mat_bronze := _make_tex_mat("mat_seal_bronze", _load_tex(SEAL_TEX_METAL), Color(0.95, 0.84, 0.52), 0.38, 0.72)
-	var mat_cloth := _make_tex_mat("mat_seal_cloth", _load_tex(SEAL_TEX_CLOTH), Color(0.96, 0.92, 0.88), 0.78, 0.0)
+	var mat_stone := _make_tex_mat("mat_seal_stone", _load_tex(SEAL_TEX_STONE), Color(0.96, 0.91, 0.83), 0.86, 0.0)
+	var mat_dark := _make_tex_mat("mat_seal_stone_dark", _load_tex(SEAL_TEX_STONE), Color(0.70, 0.60, 0.48), 0.90, 0.0)
+	var mat_bronze := _make_tex_mat("mat_seal_bronze", _load_tex(SEAL_TEX_METAL), Color(0.98, 0.86, 0.50), 0.34, 0.78)
+	var mat_cloth := _make_tex_mat("mat_seal_cloth", _load_tex(SEAL_TEX_CLOTH), Color(0.76, 0.62, 0.48), 0.92, 0.0)
 	var mat_core := StandardMaterial3D.new()
 	mat_core.resource_name = "mat_seal_core"
-	mat_core.albedo_color = Color(0.24, 0.92, 0.78)
-	mat_core.roughness = 0.18
+	mat_core.albedo_color = Color(0.24, 0.94, 0.80)
+	mat_core.roughness = 0.16
 	mat_core.metallic = 0.10
 	mat_core.emission_enabled = true
-	mat_core.emission = Color(0.18, 0.95, 0.80)
-	mat_core.emission_energy_multiplier = 1.4
+	mat_core.emission = Color(0.18, 0.96, 0.82)
+	mat_core.emission_energy_multiplier = 2.0
+
+	var mat_thorn := StandardMaterial3D.new()
+	mat_thorn.resource_name = "mat_seal_thorn"
+	mat_thorn.albedo_color = Color(0.78, 0.66, 0.46)
+	mat_thorn.roughness = 0.84
+	mat_thorn.metallic = 0.0
+	mat_thorn.metallic_specular = 0.20
+
+	var mat_rune := StandardMaterial3D.new()
+	mat_rune.resource_name = "mat_seal_rune"
+	mat_rune.albedo_color = Color(0.20, 0.88, 0.80)
+	mat_rune.roughness = 0.25
+	mat_rune.metallic = 0.05
+	mat_rune.emission_enabled = true
+	mat_rune.emission = Color(0.16, 0.92, 0.82)
+	mat_rune.emission_energy_multiplier = 1.2
 
 	var table := {
 		"mat_seal_stone": mat_stone,
@@ -208,6 +224,8 @@ func _bake_sword_seal() -> bool:
 		"mat_seal_bronze": mat_bronze,
 		"mat_seal_cloth": mat_cloth,
 		"mat_seal_core": mat_core,
+		"mat_seal_thorn": mat_thorn,
+		"mat_seal_rune": mat_rune,
 	}
 
 	var root_body := StaticBody3D.new()
@@ -228,9 +246,9 @@ func _bake_sword_seal() -> bool:
 	cs.name = "CollisionShape3D"
 	var cyl := CylinderShape3D.new()
 	cyl.radius = 0.72
-	cyl.height = 3.00
+	cyl.height = 3.30
 	cs.shape = cyl
-	cs.position = Vector3(0.0, 1.50, 0.0)
+	cs.position = Vector3(0.0, 1.65, 0.0)
 	root_body.add_child(cs)
 	cs.owner = root_body
 

@@ -5,7 +5,7 @@ extends SceneTree
 ## Kiểm: cổng Làng mở sẵn, không cát lún, tường đổ nát chặn nhảy tắt; cầu Sông Nam đi được ngay (không đài lửa,
 ## rương không khóa); Con Cát "Ray 0" (dạy, giải → rương bạc); đền Tháp Canh "Lửa 1" (lần đầu gặp lửa: dạy, Kiếm không
 ## thổi được, 3 đài theo thứ tự → cổng);
-## Lòng chảo – bàn ray gộp 2 trụ 2 đích: bệ phụ → rương bạc; đích chính → cầu Sông Bắc + cửa Hang Bắc + hàng đuốc + đài nguồn Nghi thức; Nghi thức Đài Lửa Gió
+## Lòng chảo – bàn ray gộp 1 trụ 2 ngã ba: đích → cầu Sông Bắc + cửa Hang Bắc + hàng đuốc + đài nguồn Nghi thức; Nghi thức Đài Lửa Gió
 ## → cửa hang; bậc Tiền đền "Lửa 2" (4 đài); 2 hố Kim Tự Tháp tuần tự (hố Nam khóa tới khi xong hố Bắc, cầu nguội
 ## cần thổi lửa); sông không nhảy Quạt qua được.
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/desert_progression_autotest.gd
@@ -121,6 +121,18 @@ func _run() -> void:
 	await put(-52.0, 9.4, 1.0)
 	await walk(-52.0, -12.0, 3.0)
 	check("basin_rim_wall", p.global_position.z > -3.5 and p.global_position.y > 8.0, "pos=%s" % p.global_position)
+	await put(-28.0, 9.4, 4.0)
+	await walk(-40.0, 4.0, 3.0)
+	check("terrace_west_wall", p.global_position.x > -32.2 and p.global_position.y > 8.0, "pos=%s" % p.global_position)
+	await put(-46.0, 5.4, 14.0)
+	await walk(-46.0, 5.0, 3.0)
+	check("canyon_dune_south_wall", p.global_position.z > 9.4 and p.global_position.y < 7.0, "pos=%s" % p.global_position)
+	await put(-31.0, 5.4, 14.0)
+	await walk(-31.0, 5.0, 3.0)
+	check("canyon_dune_corner_cliff", p.global_position.z > 9.4 and p.global_position.y < 7.0, "pos=%s" % p.global_position)
+	await put(-91.0, 3.4, 12.2)
+	await walk(-91.0, 4.0, 3.0)
+	check("canyon_dune_village_n_wall", p.global_position.z > 9.8, "pos=%s" % p.global_position)
 
 
 	# ---- 4. Đền Tháp Canh "Lửa 1": cổng chặn hẻm; lần đầu gặp lửa → dạy; 3 đài nối nhau → cổng mở → xuống Lòng chảo
@@ -128,7 +140,7 @@ func _run() -> void:
 	await walk(-22.0, -10.0, 3.0)
 	check("canyon_blocked", p.global_position.z > -4.2 and p.global_position.y > 8.0, "pos=%s" % p.global_position)
 	n0 = _msgs.size()
-	await put(-27.33, 9.4, 7.2)
+	await put(-27.0, 9.4, 5.25)
 	await frames(30)
 	check("fire_lesson_at_tower", not MechanicLesson.learned(&"fire") and bool(prog.get_node("Lesson_Tower_Fire").get("active")) and _msgs.any(func(m): return m.contains("Quạt (phím 2)")))
 	var tf := [prog.get_node("TowerFire_Source"), prog.get_node("TowerFire_Relay"), prog.get_node("TowerFire_Gate")]
@@ -139,6 +151,9 @@ func _run() -> void:
 	await fan(tf[1], tf[2])
 	await frames(20)
 	check("tower_chain_needs_order", not bool(tf[2].get("is_on")))
+	await fan(tf[0], tf[2])
+	await frames(20)
+	check("tower_cant_skip_relay", not bool(tf[2].get("is_on")))
 	await fan(tf[0], tf[1])
 	await fan(tf[1], tf[2])
 	await frames(200)
@@ -149,9 +164,12 @@ func _run() -> void:
 	await walk(-22.0, -13.5, 2.5)
 	await walk(-19.5, -16.0, 2.0)
 	check("canyon_pass", p.global_position.z < -12.0 and p.global_position.y > 3.0, "pos=%s" % p.global_position)
+	await walk(-22.0, -17.5, 2.0)
+	await walk(-34.5, -17.5, 4.0)
+	check("canyon_west_stair_walk", p.global_position.x < -31.5 and p.global_position.y < 2.0, "pos=%s" % p.global_position)
 
-	# ---- 5. Lòng chảo – bàn ray gộp (2 trụ, 2 đích): bệ phụ Tây → rương bạc; đích chính Đông → cầu Sông Bắc nổi
-	#        + cửa Hang Bắc mở + hàng đuốc + đài nguồn Nghi thức cháy
+	# ---- 5. Lòng chảo – bàn ray gộp (1 trụ đổi 2 ngã ba, 1 đích): đích → cầu Sông Bắc nổi
+	#        + cửa Hang Bắc mở + hàng đuốc
 	var c4 := "Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/"
 	var basin := node(c4 + "BasinRail")
 	var bridge := node("Bridges/Bridge_SongBac_Upper")
@@ -159,18 +177,13 @@ func _run() -> void:
 	for nm in ["RitualBrazier_Source", "RitualBrazier_2", "RitualBrazier_3", "RitualBrazier_4"]:
 		rb.append(node("Gameplay/Arenas/" + nm))
 	check("bridge_down_at_start", not bool(bridge.get("is_raised")))
-	check("ritual_source_cold_before_basin", rb[0] != null and not bool(rb[0].get("is_on")))
+	check("ritual_source_lit_at_start", rb[0] != null and bool(rb[0].get("is_on")))
 	var cave_gate := node(c4 + "NorthCave/NorthCaveGate")
 	check("cave_gate_closed", not bool(cave_gate.get("is_open")))
-	check("basin_merged_board", node(c4 + "NorthCave/CaveRail") == null and basin.get_node_or_null("RailSwitch2") != null and basin.get_node_or_null("SideGoal_1") != null)
-	await put(-64.5, 1.3, -53.0)
+	check("basin_merged_board", node(c4 + "NorthCave/CaveRail") == null and basin.get_node_or_null("RailSwitch") != null and basin.get_node_or_null("RailSwitch2") == null and node(c4 + "Chest_BasinRail") == null)
+	await put(-60.0, 1.3, -61.0)
 	await frames(30)
 	check("basin_no_lesson_rerun", not bool(node(c4 + "Lesson_Basin_Rail").get("active")))
-	var bchest := node(c4 + "Chest_BasinRail")
-	check("basin_chest_locked", bool(bchest.get("is_locked")))
-	basin.get_node("SideGoal_1").call("activate")
-	await frames(30)
-	check("basin_chest_by_side_goal", not bool(bchest.get("is_locked")) and not bool(bridge.get("is_raised")))
 	await solve(basin)
 	await frames(90)
 	check("north_bridge_raised_announced", bool(bridge.get("is_raised")) and _msgs.any(func(m): return m.contains("Cầu Sông Bắc đã nổi")), str(_msgs.slice(-2)))
@@ -182,33 +195,36 @@ func _run() -> void:
 				lit_n += 1
 	check("exit_trail_lit", lit_n >= 4, "lit=%d" % lit_n)
 	check("cave_gate_open_with_basin", bool(cave_gate.get("is_open")) and _msgs.any(func(m): return m.contains("Hang Bắc")))
-	check("ritual_source_lit_after_basin", bool(rb[0].get("is_on")))
+	await put(-45.0, 1.3, -45.0)
+	await walk(-28.0, -45.0, 4.5)
+	check("basin_ne_stair_walk", p.global_position.x > -30.5 and p.global_position.y > 6.4, "pos=%s" % p.global_position)
 
-	# ---- 6. Nghi thức Đài Lửa Gió (phụ): thổi sang đài 2 → đợt quái; còn quái thì không truyền tiếp; đủ 4 đài → rương
+	# ---- 6. Cụm 4 trụ cầu lửa (tầm 12 m) độc lập với bãi quái Lòng Chảo; có trụ chắn cạnh Đông ép bắn 1 chiều
 	var rit := node("Gameplay/Arenas/BasinFireRitual")
-	p.call("switch_weapon", &"Fan")
-	await put(-69.5, 1.3, -24.0)
-	rb[0].call("on_tail_hit", p, false)
-	await frames(20)
-	var fc0 := node("Gameplay/Arenas/Chest_FireRitualFight")
-	check("ritual_fight_chest_locked", fc0 != null and bool(fc0.get("is_locked")))
-	check("ritual_wave1_spawned", bool(rb[1].get("is_on")) and int(rit.call("remaining")) > 0 and bool(rit.get("running")), "rem=%d" % int(rit.call("remaining")))
-	rb[1].call("on_tail_hit", p, false)
-	await frames(20)
-	check("ritual_locked_while_enemies", not bool(rb[2].get("is_on")) and _msgs.any(func(m): return m.contains("hạ hết quái")))
+	var rchest := node("Gameplay/Arenas/Chest_FireRitual")
+	var fchest := node("Gameplay/Arenas/Chest_FireRitualFight")
+	check("ritual_chests_locked_initially", rchest != null and bool(rchest.get("is_locked")) and fchest != null and bool(fchest.get("is_locked")))
+	await fan(rb[0], rb[3])
+	await frames(15)
+	check("ritual_blocker_forces_direction", node("Gameplay/Arenas/RitualFlameBlocker_East") != null and not bool(rb[3].get("is_on")))
+	await fan(rb[0], rb[1])
+	await fan(rb[1], rb[2])
+	await fan(rb[2], rb[3])
+	await frames(25)
+	check("ritual_fire_independent_of_combat", rb.all(func(b): return bool(b.get("is_on"))) and not bool(rit.get("running")) and int(rit.call("remaining")) == 0, "lit=%s rem=%d" % [str(rb.map(func(b): return b.get("is_on"))), int(rit.call("remaining"))])
+	check("ritual_chest_unlocked", rchest != null and not bool(rchest.get("is_locked")))
+	check("ritual_fight_chest_still_locked", fchest != null and bool(fchest.get("is_locked")))
+	# Độc lập: bước vào bãi quái phía Đông mới bắt đầu đợt quái → dọn 3 đợt mở rương bạc
+	await put(rit.global_position.x, rit.global_position.y + 0.4, rit.global_position.z)
+	await frames(70)
+	check("basin_fight_starts_on_enter", bool(rit.get("running")) and int(rit.call("remaining")) > 0, "running=%s rem=%d" % [rit.get("running"), int(rit.call("remaining"))])
 	for wi in 3:
 		var wave_node := rit.get_node("Wave%d" % (wi + 1))
 		for e in wave_node.get_children():
 			if e.has_method("is_dead") and not bool(e.call("is_dead")):
 				e.call("_die", Vector3.FORWARD)
-		await frames(150)
-		if wi < 2:
-			rb[wi + 1].call("on_tail_hit", p, false)
-			await frames(20)
-	check("ritual_done", bool(rit.get("is_on")) and rb.all(func(b): return bool(b.get("is_on"))), "lit=%s" % str(rb.map(func(b): return b.get("is_on"))))
-	var rchest := node("Gameplay/Arenas/Chest_FireRitual")
-	check("ritual_chest_unlocked", rchest != null and not bool(rchest.get("is_locked")))
-	var fchest := node("Gameplay/Arenas/Chest_FireRitualFight")
+		await frames(120)
+	check("basin_fight_done", bool(rit.get("is_on")))
 	check("ritual_fight_chest_unlocked", fchest != null and not bool(fchest.get("is_locked")) and fchest.global_position.distance_to(rit.global_position) < 9.0)
 
 	# ---- 8. Bậc xuống Tiền đền "Lửa 2": tường dọc mép thềm, cổng chặn; 4 đài theo thứ tự → cổng mở (không cần Đấu trường 04)
@@ -220,20 +236,31 @@ func _run() -> void:
 	await walk(13.0, -24.0, 3.0)
 	check("temple_descent_blocked", p.global_position.z < -30.0, "z=%.1f" % p.global_position.z)
 	var tp := [prog.get_node("TempleFire_Source"), prog.get_node("TempleFire_2"), prog.get_node("TempleFire_3"), prog.get_node("TempleFire_Gate")]
-	for i in 3:
-		await fan(tp[i], tp[i + 1])
+	await fan(tp[0], tp[1])
+	await frames(20)
+	await fan(tp[1], tp[3])
+	await frames(40)
+	check("temple_blocker_stops_shortcut", not bool(tp[3].get("is_on")))
+	await fan(tp[1], tp[2])
+	await frames(45)
+	await fan(tp[2], tp[3])
 	await frames(120)
 	check("temple_chain_lit", tp.all(func(b): return bool(b.get("is_on"))))
 	check("temple_gate_opens", bool(g4.get("is_open")) and _msgs.any(func(m): return m.contains("Tiền đền")))
 
-	# ---- 9. Kim Tự Tháp: 2 hàng đuốc, hố Nam khóa tới khi xong hố Bắc, cầu hố Nam nguội → thổi lửa mới lăn
+	# ---- 9. Kim Tự Tháp: 2 hàng đuốc, 2 bàn rail_puzzle (quiz_1.tscn / quiz_2.tscn) không còn cầu nguội / khóa tuần tự
 	var guide := node("Gameplay/Quizzes/PyramidQuizGuide")
 	var t1 := node("Gameplay/Quizzes/QuizTorchTrail_1")
+	var t2 := node("Gameplay/Quizzes/QuizTorchTrail_2")
 	var q1 := node("Gameplay/Quizzes/Quiz1")
 	var q2 := node("Gameplay/Quizzes/Quiz2")
+	var ctrl := node("Gameplay/Quizzes/PyramidGateController")
 	var q2_fire := node("Gameplay/Quizzes/Quiz2_FireBrazier")
+	var ball1 := q1.get_node_or_null("PuzzleBall")
 	var ball2 := q2.get_node_or_null("PuzzleBall")
-	check("quiz_trails", guide != null and t1 != null and t1.get_child_count() >= 4 and not bool(t1.get_child(0).get("is_lit")))
+	check("quiz_scenes_restored", q1 != null and q2 != null and int(q1.get("puzzle_level")) == 1 and int(q2.get("puzzle_level")) == 2 and bool(q1.get("embedded_mode")) and bool(q2.get("embedded_mode")) and q1.get_node_or_null("RailSwitch") != null and q2.get_node_or_null("RailSwitch") != null and q2_fire == null)
+	check("quiz_balls_not_cold", ball1 != null and not bool(ball1.get("cold")) and ball2 != null and not bool(ball2.get("cold")))
+	check("quiz_trails", guide != null and t1 != null and t1.get_child_count() >= 4 and not bool(t1.get_child(0).get("is_lit")) and t2 != null and t2.get_child_count() >= 4)
 	await put(104.0, 7.3, -4.0)
 	var seen_wave := false
 	for i in 90:
@@ -242,22 +269,19 @@ func _run() -> void:
 			if bool(c.get("is_lit")):
 				seen_wave = true
 	check("door_wave_runs", seen_wave)
-	check("quiz2_cold_and_unlit", ball2 != null and bool(ball2.get("cold")) and not bool(q2_fire.get("is_on")))
-	n0 = _msgs.size()
-	await put(74.0, 6.1, 20.0)
-	await frames(30)
-	check("quiz2_locked_message", _msgs.slice(n0).any(func(m): return m.contains("phía Bắc")), str(_msgs.slice(n0)))
 	await solve(q1)
 	await frames(30)
-	var all_lit := true
+	var all_lit_1 := true
 	for c in t1.get_children():
-		all_lit = all_lit and bool(c.get("is_lit"))
-	check("solved_trail_lit", all_lit)
-	check("quiz2_brazier_lit_after_q1", bool(q2_fire.get("is_on")))
-	p.call("switch_weapon", &"Fan")
-	q2_fire.call("on_tail_hit", p, false)
-	await frames(20)
-	check("quiz2_ball_warmed", ball2 != null and not bool(ball2.get("cold")))
+		all_lit_1 = all_lit_1 and bool(c.get("is_lit"))
+	check("solved_trail_lit", all_lit_1)
+	check("quiz1_only_not_unlocked", ctrl != null and bool(ctrl.get("quiz1_solved")) and not bool(ctrl.get("gate_unlocked")))
+	await solve(q2)
+	await frames(30)
+	var all_lit_2 := true
+	for c in t2.get_children():
+		all_lit_2 = all_lit_2 and bool(c.get("is_lit"))
+	check("quiz2_trail_lit_and_gate_unlocked", all_lit_2 and ctrl != null and bool(ctrl.get("quiz2_solved")) and bool(ctrl.get("gate_unlocked")))
 
 	# ---- 6. Sông 14 m: cầm Quạt + chạy nhanh (sprint) + nhảy + lướt trên không ở đỉnh (bay xa nhất ~10,8 m trên nền
 	#      phẳng) vẫn rơi xuống Sông Nam (đoạn thẳng, mép bờ Bắc z ~48, bờ Nam z ~62)
@@ -308,7 +332,7 @@ func fan(from: Node3D, to: Node3D) -> void:
 	f.cast_forward = d.normalized()
 	lv.add_child(f)
 	from.call("on_tail_hit", f, false)
-	await frames(45)
+	await frames(55)
 	f.queue_free()
 
 

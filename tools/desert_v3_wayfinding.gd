@@ -30,10 +30,9 @@ const MAIN_ROUTE_BANNER_COORDS: Array[Vector2] = [
 	Vector2(-27.6, 37.6),
 	Vector2(-20.4, 37.6),
 	Vector2(-16.2, 16.5),
-	Vector2(-20.0, 7.0),
 	Vector2(-17.5, -9.5),
-	Vector2(-21.0, -19.2),
-	Vector2(-21.0, -12.8),
+	Vector2(-21.0, -21.0),
+	Vector2(-19.0, -13.4),
 	Vector2(-25.5, -43.0),
 	Vector2(3.2, -48.2),
 	Vector2(10.5, -24.5),
@@ -44,12 +43,12 @@ const MAIN_ROUTE_BANNER_COORDS: Array[Vector2] = [
 ]
 
 ## Hàng đuốc dẫn ra cầu Sông Bắc (bừng sáng khi bàn ray Lòng chảo nâng cầu). 12/2026: không đặt
-## trên lối cầu thang Đông Bắc (x -39.5..-27, z -48..-42) – 2 đuốc cuối đứng 2 bên chân / đầu thang.
+## trên lối cầu thang Đông Bắc (x -43..-30.5, z -48..-42) – 2 đuốc cuối đứng 2 bên chân / đầu thang.
 const EXIT_TORCH_COORDS: Array[Vector2] = [
 	Vector2(-74.0, -50.0),
 	Vector2(-64.0, -48.0),
 	Vector2(-54.0, -46.0),
-	Vector2(-44.0, -49.6),
+	Vector2(-47.5, -47.2),
 	Vector2(-29.0, -41.0),
 ]
 
@@ -100,7 +99,7 @@ func _build_signposts(builder: Object, wf: Node3D) -> void:
 	for spec in [
 		["Sign_SouthRiver", -27.8, 41.2, PI * 0.5],
 		["Sign_Crossroads", -19.2, 23.2, atan2(0.76, 0.65)],
-		["Sign_NWBasinEntry", -18.8, -12.6, PI],
+		["Sign_NWBasinEntry", -18.8, -16.5, PI],
 		["Sign_MountainLake", -10.5, -54.5, 0.0],
 		["Sign_NorthRiverStop", 11.8, -6.5, 0.0],
 	]:
@@ -167,54 +166,32 @@ func _build_basin_exit_torch_trail(builder: Object, wf: Node3D, cave_wheel: Node
 
 
 func _build_sanctuary_terrace(builder: Object, wf: Node3D) -> void:
-	# Concept C ("Thánh Đài Cổ Vật") trên ThapCanhCo (h=4, nền phẳng 20m x 15m):
-	# Giữ trống giữa sân x in [-28.5..-16.5], z in [-2.0..+7.5] & giữ mép Nam <= 2.0m để camera 40° không bị khuất.
+	# Thánh Đài Tháp Canh (h=4, nền phẳng x in [-32..-14], z in [-4.8..9.5]):
+	# Tinh gọn tối đa đạo cụ về vành ngoài đối xứng (6 vật) để làm nổi bật 3 đài lửa & giữ mép Nam <= 2.0m.
 	var terrace := _group(wf, "SanctuaryTerrace")
 	var anubis_scene := _load_optional_scene(ANUBIS_STATUE_SCENE_PATH)
-	var stele_scene := _load_optional_scene(HIEROGLYPH_STELE_SCENE_PATH)
-	var relief_scene := _load_optional_scene(RUIN_RELIEF_SCENE_PATH)
 
-	# 4 đuốc góc sân (cao ~1.8m <= 2.0m, đặt gọn trên mặt phẳng h=4 y=9.0m)
+	# 2 đuốc thấp (<= 2.0m) đối xứng hai bên đầu cầu thang lên sân (tâm cầu thang x = -22.5)
 	for torch_spec in [
-		["TerraceTorch_NW", -31.2, -3.2],
-		["TerraceTorch_NE", -17.0, 1.2],
-		["TerraceTorch_SW", -31.2, 8.4],
-		["TerraceTorch_SE", -14.8, 8.4],
+		["TerraceTorch_SW", -26.8, 8.6],
+		["TerraceTorch_SE", -18.2, 8.6],
 	]:
 		_spawn_torch(terrace, String(torch_spec[0]), _p_at(builder, float(torch_spec[1]), float(torch_spec[2])), true)
 
-	# Tượng Anubis & Bia Chữ Tượng Hình dọc vành Bắc/Tây/Đông (tránh tâm sân [-28.5..-16.5], không đặt mép Nam)
+	# 2 tượng Anubis đối xứng hai bên cổng phong ấn (tâm cổng x = -22.0, cách đài lửa >= 2.3m)
 	if anubis_scene != null:
 		for spec in [
-			["AnubisStatue_NW", -26.8, -3.4, 0.0],
-			["AnubisStatue_NE", -18.6, -3.4, 0.0],
+			["AnubisStatue_NW", -26.4, -3.5, 0.0],
+			["AnubisStatue_NE", -17.6, -3.5, 0.0],
 		]:
 			_spawn_prop(terrace, anubis_scene, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
 
-	if stele_scene != null:
-		for spec in [
-			["HieroglyphStele_W", -31.0, 0.5, PI * 0.5],
-			["HieroglyphStele_E", -15.6, 0.5, -PI * 0.5],
-		]:
-			_spawn_prop(terrace, stele_scene, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
-
-	# Trụ tàn tích góc Bắc & hai bên sườn (cao 3.55m -> tuyệt đối không đặt ở mép Nam)
+	# 2 trụ tàn tích neo 2 góc sau phía Bắc (không chắn tầm nhìn từ phía Nam)
 	for spec in [
-		["RuinPillar_NW", -29.6, -3.4, 0.0],
-		["RuinPillar_NE", -17.0, -3.2, 0.0],
-		["RuinPillar_W", -31.0, 4.8, 0.3],
-		["RuinPillar_E", -15.4, 4.8, -0.3],
+		["RuinPillar_NW", -30.2, -3.4, 0.0],
+		["RuinPillar_NE", -15.0, -3.4, 0.0],
 	]:
 		_spawn_prop(terrace, RUIN_PILLAR_SCENE, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
-
-	# Phù điêu thấp (~1.3m <= 2.0m) viền mép Nam hai bên lối cầu thang & sườn Tây/Đông
-	if relief_scene != null:
-		for spec in [
-			["RuinRelief_SW", -28.4, 8.4, 0.0],
-			["RuinRelief_SE", -16.6, 8.4, 0.0],
-			["RuinRelief_W", -31.0, -2.0, PI * 0.5],
-		]:
-			_spawn_prop(terrace, relief_scene, String(spec[0]), _p_at(builder, float(spec[1]), float(spec[2])), float(spec[3]))
 
 
 func _spawn_prop(parent: Node, scene: PackedScene, prop_name: String, pos: Vector3, yaw: float) -> Node3D:
