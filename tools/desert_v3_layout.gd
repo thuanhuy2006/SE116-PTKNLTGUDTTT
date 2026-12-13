@@ -18,7 +18,7 @@ const FD := 449 # VD * FINE + 1 = 112 * 4 + 1
 const BASE_LEVEL := -2
 const VOID_Y := -4.0
 
-const SPAWN := Vector3(-92.0, 3.0, 48.0)
+const SPAWN := Vector3(-107.5, 3.0, 33.0)  # 12/2026: cuối lối đất bờ Tây Bắc Ao Làng (chỗ cũ (-92; 48) nay sát hồ + nhà)
 const GRAND_GATE_POS := Vector3(92.0, 7.0, -4.0)
 const PYRAMID_POS := Vector3(156.0, 7.0, -4.0)
 
@@ -246,10 +246,10 @@ const ARENAS := [
 ## Đường mòn kết nối các khu vực: [tên, h, bề rộng (m), [tọa độ...], kiểu splat ("dirt"|"paving")]
 ## Quy tắc: Đường hoang dã / nối khu dùng đất & đường mòn ("dirt"); lối dẫn vào khu công trình/kiến trúc dùng gạch ("paving") + cầu thang.
 const PATHS := [
-	["P_Spawn", 1, 5.0, [[-92, 48], [-85, 44], [-80, 39], [-78, 36]], "paving"],
+	# P_Spawn (lát đá từ điểm xuất phát cũ (-92; 48) tới quảng trường) đã bỏ 12/2026 – điểm xuất phát nay ở cuối P_VillageWestLoop
 	["P_VillageNorthStreet", 1, 4.6, [[-78, 36], [-78.5, 26], [-85, 21.5], [-96, 21.5], [-105, 22]], "dirt"],
-	["P_VillageWestLoop", 1, 4.4, [[-105, 22], [-107.5, 29], [-107.5, 37], [-107.0, 43]], "dirt"],
-	["P_VillageSouthLane", 1, 4.4, [[-92, 48], [-85, 49.5], [-78, 46.5], [-78, 39]], "dirt"],
+	["P_VillageWestLoop", 1, 4.4, [[-105, 22], [-107.5, 29], [-108.5, 34.5]], "dirt"],
+	["P_VillageSouthLane", 1, 4.4, [[-89, 47.5], [-85, 48.5], [-78, 46.5], [-78, 39]], "dirt"],
 	["P_VillageEast_Low", 1, 5.5, [[-78, 36], [-63.5, 36], [-58.5, 36]], "paving"],
 	["P_VillageSouthRiver_North", 1, 5.0, [[-58.5, 36.0], [-48.0, 41.0], [-36.0, 41.5], [-24.0, 41.5], [-24.0, 42.4]], "dirt"],
 	["P_ConCat_ToCrossroads", 2, 5.2, [[-42, 26], [-30, 24], [-22.5, 22.8]], "dirt"],
@@ -261,12 +261,12 @@ const PATHS := [
 	["P_NorthOasis_Pier", 1, 4.5, [[2.0, 35.0], [6.5, 34.5], [8.5, 35.5]], "dirt"],
 	["P_EastBandit", 1, 5.0, [[28, 21], [42, 26], [52, 36], [55, 46], [64, 55]], "dirt"],
 	["P_OasisRuins_StairApproach", 1, 6.5, [[28, 21], [36.0, 23.0], [42.5, 23.0], [42.5, 20.5]], "dirt"],
-	["P_Crossroads_BridgeWest", 2, 4.6, [[-22.5, 22.8], [-18.0, 21.8], [-15.2, 18.8], [-11.5, 14.0], [-9.2, 8.5], [-8.5, 4.0], [-7.0, 1.4]], "dirt"],
+	# P_Crossroads_BridgeWest (Ngã Tư → cầu đá lối tắt Sông Bắc) đã bỏ 12/2026 – cầu lối tắt không còn
 	["P_Secret02_SouthApproach", 1, 5.0, [[-1.5, 38.5], [-5.75, 38.0], [-5.75, 34.2]], "dirt"],
 	# 12/2026: tuyến chính đi qua đền Tháp Canh (cổng phong ấn ở mép Bắc z -4.8) rồi xuống bậc phía Bắc
 	["P_TempleSunGate", 4, 4.6, [[-22.5, 5.5], [-22.0, 0.0], [-22.0, -4.6]], "paving"],
-	["P_CrossroadsCanyon", 2, 4.6, [[-22.0, -13.2], [-20.5, -15.0], [-19.5, -16.0]], "dirt"],
-	["P_Basin_UpperExit", 3, 5.0, [[-29.4, -43.9], [-28.0, -44.3]], "dirt"],
+	["P_CrossroadsCanyon", 2, 5.2, [[-22.0, -13.2], [-21.5, -17.5], [-24.2, -17.5]], "dirt"],
+	["P_Basin_UpperExit", 3, 5.0, [[-30.5, -45.0], [-28.0, -44.3]], "dirt"],
 	["P_UpperRiverEast", 3, 4.8, [[-10.0, -51.7], [-8.6, -51.7], [-7.0, -51.5]], "dirt"],
 	["P_HoNui_EastShore", 3, 4.2, [[-11.0, -51.5], [-13.5, -56.5], [-15.8, -60.5]], "dirt"],
 	["P_WatchtowerAscent_Approach", 2, 5.0, [[-22.5, 22.8], [-22.5, 21]], "dirt"],
@@ -295,8 +295,8 @@ const STAIRS := [
 	[-27, 32, -21, 38, "N", 1, 2],       # Bờ Bắc Sông Nam (h=1) -> Ngã Tư Crossroads (h=2)
 	[-25.5, 9.5, -19.5, 21.0, "N", 2, 4],# Ngã Tư (h=2) -> Tháp Canh Cổ (h=4) — gộp dài 11.5m
 	[-24.3, -13.2, -19.7, -5.4, "S", 2, 4],  # Sau cổng phong ấn mặt trời: đền Tháp Canh (h=4) -> xuống thềm Bắc (h=2)
-	[-30.5, -19.0, -20.0, -13.0, "E", 0, 2],    # Loi vao Vung Trung Tay Bac (h=0 <- h=2)
-	[-39.5, -48.0, -27.0, -42.0, "E", 0, 3],    # Loi ra Vung Trung Tay Bac (h=0) -> Ho Nui (h=3)
+	[-32.5, -20.5, -24.2, -14.5, "E", 0, 2],    # Loi vao Vung Trung Tay Bac (h=0 <- h=2, dịch Tây Bắc tránh đè thang dọc)
+	[-43.0, -48.0, -30.5, -42.0, "E", 0, 3],    # Loi ra Vung Trung Tay Bac (h=0) -> Ho Nui (h=3, dịch Tây tạo chiếu nghỉ trước cầu)
 	[18.0, -6.5, 24.0, -0.5, "E", 2, 3], # Ngã tư (h=2) -> Cao nguyên tàn tích (h=3)
 	[39.5, 10.0, 45.5, 21.0, "N", 1, 3], # Ốc Đảo Bắc (h=1) -> Cao nguyên tàn tích (h=3)
 	[11.0, -35.5, 17.0, -25.5, "N", 2, 4], # Lối giữa đền (h=2) -> Chiếu nghỉ h=4
@@ -321,7 +321,8 @@ const WATERS := [
 
 ## Hồ nước: [tên, bed, bank, poly_pts]
 const LAKES := [
-	["AoLang", 0, 1, [[-103, 36], [-94, 31.5], [-87, 35], [-87, 42.5], [-93, 45.0], [-102, 42]]],
+	# 12/2026: mở rộng về phía Tây tới mép Sông Nam (đầu sông rộng 16 m ở (-103, 42) → x -111..-95) – hồ liền với sông
+	["AoLang", 0, 1, [[-103, 35], [-94, 31.5], [-87, 35], [-87, 42.5], [-93, 45.5], [-101, 46.5], [-111, 45.5], [-111.5, 41.5], [-108, 38.5]]],
 	["HoOcDao", 0, 1, [
 		[10.5, 36.5], [13.5, 32.2], [20.0, 30.0], [34.0, 31.0],
 		[45.5, 36.5], [48.0, 47.5], [44.0, 60.0], [31.0, 64.0],
@@ -397,7 +398,7 @@ const WALK_CLEAR_CIRCLES := [
 	[51.0, 24.0, 6.5],    # North Oasis cliff rim clearing
 	[64.0, 55.0, 14.0],   # Bandit camp / Arena 03
 	[64.0, 42.5, 5.0],    # BanditVault North rim
-	[-34.0, -16.0, 6.0],  # Vung Trung Tay Bac SE stair foot & hint stone
+	[-36.5, -17.5, 6.5],  # Vung Trung Tay Bac SE stair foot & checkpoint
 	[-52.0, -34.0, 11.0], # Arena 02 Vung Trung Tay Bac
 	[-73.0, -22.0, 12.0], # Vung Trung Tay Bac SW Fan brazier zone
 	[-64.0, -54.0, 18.5], # Aqueduct 2-tier wide network & dead-end spurs
@@ -405,7 +406,7 @@ const WALK_CLEAR_CIRCLES := [
 	[-86.0, -66.5, 7.5],  # South-facing North Cave approach courtyard & gate
 	[-86.0, -76.5, 6.5],  # North Cave interior (Gold Chest)
 	[-64.8, -62.5, 8.5],  # Aqueduct northern side branch + SideWheel + Silver Chest
-	[-41.5, -45.0, 5.5],  # Vung Trung Tay Bac NE exit stair foot
+	[-45.0, -45.0, 5.5],  # Vung Trung Tay Bac NE exit stair foot
 	[-9.5, -51.2, 5.0],   # Đường phẳng h=3 nối Cầu Sông Bắc Trên -> Chân cầu thang Đông
 	[-15.8, -60.5, 3.8],  # Bờ Đông Hồ Núi (điểm nhảy Parkour sang Secret03)
 	[-5.5, -38.5, 8.5],   # Chiếu nghỉ h=4 Trái / Arena 12 mới & rương
@@ -444,11 +445,11 @@ const BUILDINGS := [
 	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-107.0, 3.0, 14.5), "rot_y": deg_to_rad(60.0), "scale": 0.92},
 	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-114.5, 3.0, 23.5), "rot_y": deg_to_rad(82.0), "scale": 0.95},
 	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-115.0, 3.0, 33.5), "rot_y": deg_to_rad(95.0), "scale": 0.92},
-	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-113.5, 3.0, 42.5), "rot_y": deg_to_rad(115.0), "scale": 0.92},
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-97.0, 3.0, 27.0), "rot_y": deg_to_rad(8.0), "scale": 0.92},  # 12/2026: dời từ bờ Tây hồ (-113,5; 42,5 – nay là nước)
 	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(-71.0, 3.0, 23.2), "rot_y": deg_to_rad(-82.0), "scale": 0.92},
 	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-73.0, 3.0, 46.0), "rot_y": deg_to_rad(-140.0), "scale": 0.85},
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-95.0, 3.0, 54.0), "rot_y": deg_to_rad(150.0), "scale": 0.90},
-	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-84.5, 3.0, 54.5), "rot_y": deg_to_rad(175.0), "scale": 0.88},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(-91.8, 3.0, 50.8), "rot_y": deg_to_rad(165.0), "scale": 0.90},  # 12/2026: lùi khỏi mép sông
+	{"scene": "res://entities/objects/desert/desert_house_2f.tscn", "pos": Vector3(-81.5, 3.0, 51.2), "rot_y": deg_to_rad(178.0), "scale": 0.88},  # 12/2026: lùi khỏi mép sông
 	{"scene": "res://entities/objects/desert/desert_dry_well.tscn", "pos": Vector3(-75.5, 3.0, 39.2), "rot_y": 0.0},
 	{"scene": "res://entities/objects/desert/desert_gate_tower.tscn", "pos": Vector3(-63.5, 3.0, 36.0), "rot_y": deg_to_rad(90.0), "scale": 1.5},
 
@@ -459,8 +460,8 @@ const BUILDINGS := [
 	{"scene": "res://entities/objects/desert/desert_extinguished_campfire.tscn", "pos": Vector3(64.5, 3.0, 61.0), "rot_y": 0.0},
 
 	# Khu Trạm Dừng Chân Bờ Đông Sông Bắc (h = 2, y = 5.0m) - Giãn cách quanh sân lửa trại & né mép sông/đường
-	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(15.2, 5.0, -14.5), "rot_y": deg_to_rad(-115.0), "scale": 0.90},
-	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(4.5, 5.0, -11.8), "rot_y": deg_to_rad(65.0), "scale": 0.88},
+	{"scene": "res://entities/objects/desert/desert_house_1f.tscn", "pos": Vector3(15.6, 5.0, -10.0), "rot_y": deg_to_rad(-110.0), "scale": 0.90},
+	{"scene": "res://entities/objects/desert/desert_bazaar_shop.tscn", "pos": Vector3(4.2, 5.0, -19.2), "rot_y": deg_to_rad(72.0), "scale": 0.88},
 	{"scene": "res://entities/objects/desert/torn_tent_small.tscn", "pos": Vector3(15.5, 5.0, -21.5), "rot_y": deg_to_rad(-140.0)},
 	{"scene": "res://entities/objects/desert/desert_extinguished_campfire.tscn", "pos": Vector3(8.5, 5.0, -12.5), "rot_y": 0.4},
 

@@ -1,7 +1,52 @@
 [gd_scene format=3 uid="uid://ir8fhgaqxea7"]
 
 [ext_resource type="PackedScene" uid="uid://b3xnu4y83f87t" path="res://assets/models/checkpoint/Checkpoint.glb" id="1_r6hke"]
+[ext_resource type="Shader" uid="uid://bdat37krxdckh" path="res://assets/shaders/nextpass.gdshader" id="2_s20m7"]
+[ext_resource type="Shader" uid="uid://mm25hoyc2nea" path="res://assets/shaders/checkpoint.gdshader" id="2_tnhlw"]
 [ext_resource type="Script" uid="uid://bvyx1v4fmrcj6" path="res://components/checkpoint.gd" id="3_cpscr"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tnhlw"]
+render_priority = 0
+shader = ExtResource("2_s20m7")
+shader_parameter/outline_color = Color(0.2, 0.22, 0.3, 1)
+shader_parameter/outline_width = 0.03
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4eun3"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_tnhlw")
+shader = ExtResource("2_s20m7")
+shader_parameter/outline_color = Color(0.2, 0.22, 0.3, 1)
+shader_parameter/outline_width = 0.03
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_q25r3"]
+noise_type = 2
+frequency = 0.05
+cellular_return_type = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_q25r3"]
+noise = SubResource("FastNoiseLite_q25r3")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1holl"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_4eun3")
+shader = ExtResource("2_tnhlw")
+shader_parameter/top_color = Color(0.85, 0.9, 0.92, 1)
+shader_parameter/stone_main_color = Color(0.68, 0.73, 0.71, 1)
+shader_parameter/stone_dark_tone = Color(0.52, 0.55, 0.6, 1)
+shader_parameter/base_dark_color = Color(0.38, 0.4, 0.48, 1)
+shader_parameter/moss_tint = Color(0.58, 0.66, 0.58, 1)
+shader_parameter/pillar_height = 1.80000006175
+shader_parameter/top_fade_start = 0.82
+shader_parameter/base_fade_end = 0.2
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_q25r3")
+shader_parameter/noise_scale = 0.10000000149012
+shader_parameter/vertical_stretch = 0.35
+shader_parameter/grain_strength = 0.16
+shader_parameter/moss_amount = 0.45
+shader_parameter/shadow_tint = Color(0.28, 0.3, 0.42, 1)
+shader_parameter/shadow_threshold = 0.45
+shader_parameter/shadow_softness = 0.05
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_area"]
 size = Vector3(4, 4, 4)
@@ -30,6 +75,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("BoxShape3D_area")
 
 [node name="Model" parent="." unique_id=782694022 instance=ExtResource("1_r6hke")]
+
+[node name="Checkpoint" parent="Model" index="0" unique_id=936708178]
+surface_material_override/0 = SubResource("ShaderMaterial_1holl")
 
 [node name="Body" type="StaticBody3D" parent="." unique_id=1780495572]
 

@@ -1,0 +1,97 @@
+{
+	"lines": {
+		"desert.arrive": {"mode": "play", "restore": 0.1, "pages": [
+			["bazu", "Một con cáo đến từ rừng xanh? Hiếm đấy. Nắng ở đây tắt từ hôm [b]Kim Tự Tháp[/b] phát sáng tím…"],
+			["bazu", "Nếu cậu tìm bà ấy – [b]tinh linh ánh sáng[/b] – thì đi qua Ngã Tư, lên [b]đền Tháp Canh[/b]. Đừng để nắng lừa cậu đấy."],
+			["destina", "…Người bảo vệ nhỏ. Ta là [b]Destina[/b]. Ta chỉ còn hiện được trong ánh nắng phản chiếu thế này thôi."],
+			["destina", "Lửa và nắng là một. Mỗi đài lửa ngươi thắp lại, ta sẽ sáng thêm một chút."]
+		]},
+
+		"desert.lesson_fire": {"mode": "play", "pages": [
+			["destina", "Gió của Sylph đang ở trong tay ngươi. Đứng sau đài đang cháy, nhìn về đài tắt kia – rồi vung [b]Quạt (phím 2)[/b]."],
+			["destina", "Ngọn lửa sẽ cưỡi gió mà sang. Đài nào cũng chỉ cần một ngọn lửa trước nó."]
+		]},
+		"desert.lesson_rail": {"mode": "play", "pages": [
+			["destina", "Quả cầu đá kia lăn theo đường ray. Đánh vào nó – nó sẽ lăn [b]ra xa phía ngươi đứng[/b]."],
+			["destina", "Đưa nó tới [b]bệ tròn sáng[/b]. Đừng vội, người bảo vệ nhỏ – đường ray nào rồi cũng dẫn tới nơi."]
+		]},
+		"desert.lesson_rail_switch": {"mode": "toast", "seconds": 4.0, "pages": [
+			["destina", "Đánh trụ giữa sân – đoạn ray sáng sẽ đổi hướng."]
+		]},
+
+		"desert.rescue_fire": {"mode": "toast", "seconds": 4.5, "pages": [
+			["destina", "Đứng hẳn sau đài cháy, quay mặt về đài tắt rồi hãy quạt."]
+		]},
+		"desert.rescue_rail": {"mode": "toast", "seconds": 4.5, "pages": [
+			["destina", "Cầu lăn ngược phía ngươi đứng. Đổi chỗ đứng rồi đánh lại."]
+		]},
+		"desert.rescue_basin": {"mode": "toast", "seconds": 4.5, "pages": [
+			["destina", "Trụ đổi cả hai chỗ rẽ cùng lúc. Lăn cầu về ô giữa trước, rồi xoay lại."]
+		]},
+		"desert.rescue_temple": {"mode": "toast", "seconds": 4.5, "pages": [
+			["destina", "Đi lần lượt: từ đài đang cháy sang đài gần nó nhất."]
+		]},
+		"desert.rescue_pyramid_north": {"mode": "toast", "seconds": 4.5, "pages": [
+			["destina", "Đổi hướng ray trước, rồi mới đánh quả cầu."]
+		]},
+		"desert.rescue_pyramid_south": {"mode": "toast", "seconds": 4.5, "pages": [
+			["destina", "Cầu nguội thì chưa lăn. Quạt lửa từ đài cạnh nó trước."]
+		]},
+
+		"desert.tower_open": {"mode": "play", "restore": 0.3, "pages": [
+			["destina", "Ngươi cảm thấy không? Tia nắng đầu tiên đã trở về với ta."],
+			["destina", "Lối xuống [b]Lòng chảo Tây Bắc[/b] đã mở. Cây cầu Sông Bắc chìm từ lâu – hãy tìm cách nâng nó lên."]
+		]},
+		"desert.basin_arrive": {"mode": "play", "pages": [
+			["destina", "Đường ray ở lòng chảo dài hơn, có cả chỗ rẽ. Lần này ta sẽ không chỉ từng bước nữa."],
+			["destina", "Ngươi đã biết cách rồi. Mặt trời chưa từng phụ ai kiên nhẫn chờ nó."]
+		]},
+		"desert.basin_bridge": {"mode": "toast", "seconds": 3.5, "restore": 0.45, "pages": [
+			["destina", "Cầu Sông Bắc đã nổi! Theo hàng đuốc ra cầu."]
+		]},
+		"desert.cave_open": {"mode": "toast", "seconds": 3.5, "pages": [
+			["destina", "Cửa Hang Bắc mở rồi. Trong đó có thứ đáng để ngươi ghé."]
+		]},
+		"desert.fire_ritual": {"mode": "play", "pages": [
+			["destina", "Những đài lửa này từng sáng suốt đêm. Truyền lửa từ đài này sang đài kia bằng gió…"],
+			["destina", "…nhưng mỗi ngọn lửa sẽ gọi bọn chúng tới đấy. Thắp đủ bốn đài, rương của người canh lửa sẽ mở."]
+		]},
+		"desert.temple_mira": {"mode": "play", "pages": [
+			["mira", "Ủa, bạn cũng tới đây à? Mình là [b]Mira[/b], khảo cổ. Bậc xuống Tiền đền bị phong bằng lửa rồi."],
+			["mira", "Mình đoán ra rồi: đài cháy ở cuối thềm phía Tây, phải chuyền lửa qua mấy đài mới tới đài cổng. Chỉ là mình không có gió để quạt…"],
+			["destina", "Lần này đường lửa vòng hơn, người bảo vệ nhỏ. Nhìn kỹ đài nào gần đài nào."]
+		]},
+		"desert.temple_open": {"mode": "toast", "seconds": 3.5, "restore": 0.6, "pages": [
+			["destina", "Lửa đã thắp – lối xuống Tiền đền đã mở."]
+		]},
+		"desert.pyramid_door": {"mode": "play", "restore": 0.75, "pages": [
+			["destina", "Cửa lăng có hai ổ khóa lửa. Mỗi hàng đuốc tắt dẫn tới một hố câu đố."],
+			["destina", "Giải [b]hố phía Bắc[/b] trước – lửa của nó sẽ thắp đài cho hố phía Nam. Ngươi đã sẵn sàng rồi."]
+		]},
+		"desert.pyramid_open": {"mode": "play", "restore": 0.85, "pages": [
+			["destina", "Cả hai ổ khóa đã sáng. Khafra đang ngủ trong lăng…"],
+			["destina", "Ngài từng là một vị vua hiền. Bọn chúng đã đánh thức ngài bằng thứ ánh sáng tím đó. Hãy cho ngài được yên nghỉ."]
+		]},
+		"desert.boss_intro": {"mode": "play", "restore": 0.9, "pages": [
+			["destina", "Đây là lăng của [b]Khafra[/b]. Ta cảm được ngài đang trở mình trong quan tài phía Đông…"],
+			["destina", "Hãy cẩn thận, người bảo vệ nhỏ. Ánh sáng tím kia không còn là ngài nữa."]
+		]},
+		"desert.freed": {"mode": "toast", "seconds": 5.0, "restore": 1.0, "pages": [
+			["destina", "Súng Thái Dương – mảnh nắng ta giữ cho ngươi. Giờ hãy tới đầm lầy."]
+		]}
+	},
+	"triggers": [
+		{"id": "desert.arrive", "on": "start", "scene": "desert.tscn"},
+		{"id": "desert.tower_open", "on": "flash", "match": "lối xuống Lòng chảo Tây Bắc đã mở"},
+		{"id": "desert.basin_arrive", "on": "near", "node": "Gameplay/Checkpoints/Checkpoint_Basin", "r": 10, "scene": "desert.tscn"},
+		{"id": "desert.basin_bridge", "on": "flash", "match": "Cầu Sông Bắc đã nổi lên"},
+		{"id": "desert.cave_open", "on": "flash", "match": "cửa Hang Bắc đã mở"},
+		{"id": "desert.fire_ritual", "on": "near", "node": "Gameplay/Arenas/BasinFireRitual", "r": 12, "scene": "desert.tscn"},
+		{"id": "desert.temple_mira", "on": "near", "node": "Gameplay/Progression/Gate_TempleDescent", "r": 14, "scene": "desert.tscn"},
+		{"id": "desert.temple_open", "on": "flash", "match": "lối xuống Tiền đền đã mở"},
+		{"id": "desert.pyramid_door", "on": "near", "node": "Gameplay/Quizzes/PyramidSealedDoor", "r": 16, "scene": "desert.tscn"},
+		{"id": "desert.pyramid_open", "on": "flash", "match": "Cả 2 ổ khóa đã sáng"},
+		{"id": "desert.boss_intro", "on": "flash", "match": "Tiến lại gần Ngôi Mộ Pharaoh"},
+		{"id": "desert.freed", "on": "flash", "match": "Sa mạc đã được giải phóng"}
+	]
+}

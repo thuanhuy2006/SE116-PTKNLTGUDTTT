@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/jungle/tree/Trê.glb" id="1_glb"]
+[ext_resource type="Script" path="res://assets/models/jungle/tree/anime_tree_style.gd" id="2_style"]
+
+[node name="Tre1" type="Node3D"]
+script = ExtResource("2_style")
+color_top = Color(0.28, 0.74, 0.25, 1)
+color_bottom = Color(0.09, 0.28, 0.11, 1)
+color_alt_top = Color(0.32, 0.77, 0.27, 1)
+color_alt_bottom = Color(0.1, 0.3, 0.12, 1)
+height_min = 9.0
+height_max = 46.0
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]
+transform = Transform3D(0.606, 0, 0, 0, 0.606, 0, 0, 0, 0.606, 23.028, -1.2, 65.448)

@@ -4,6 +4,8 @@ extends SceneTree
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/flame_jet_autotest.gd
 
 const BRAZIER_SCENE := "res://entities/objects/desert/wind_flame_brazier.tscn"
+const FIREBALL_BRAZIER_SCENE := "res://entities/objects/desert/wind_fireball_brazier.tscn"
+const BALL_SCRIPT := "res://levels/desert/rail_puzzle/puzzle_ball.gd"
 const FAKE_PLAYER := "res://tests/flame_jet_fake_player.gd"
 const HUD_SRC := "extends Node\nvar lines := 0\nfunc _ready() -> void:\n\tadd_to_group(\"hud\")\nfunc flash_message(_t = \"\", _d = 0.0) -> void:\n\tlines += 1\n"
 const WAVE_SRC := "extends Node3D\nvar cast_forward := Vector3(1, 0, 0)\nfunc _ready() -> void:\n\tadd_to_group(\"fan_wind_wave\")\n"
@@ -44,6 +46,12 @@ func _run() -> void:
 	await _t_jet_through_lit()
 	await _t_legacy()
 	await _t_jet_cooldown()
+	await _t_fireball_range()
+	await _t_fireball_blocked()
+	await _t_fireball_stops_at_first_and_passes_lit()
+	await _t_fireball_fan_interop()
+	await _t_aim_preview_and_turret()
+	await _t_jet_ignites_cold_puzzle_ball()
 	print("=== %d PASS / %d FAIL ===" % [passes, failures.size()])
 	for f in failures:
 		print("  FAILED: ", f)
@@ -71,6 +79,17 @@ func _brazier(w: Dictionary, pos: Vector3, lit := false, jet := true) -> Node3D:
 	b.set("persist", false)
 	b.set("start_lit", lit)
 	b.set("jet_mode", jet)
+	b.position = pos
+	(w.holder as Node).add_child(b)
+	return b
+
+
+func _fireball_brazier(w: Dictionary, pos: Vector3, lit := false) -> Node3D:
+	var b := (load(FIREBALL_BRAZIER_SCENE) as PackedScene).instantiate() as Node3D
+	b.set("persist", false)
+	b.set("start_lit", lit)
+	b.set("jet_mode", true)
+	b.set("fireball_mode", true)
 	b.position = pos
 	(w.holder as Node).add_child(b)
 	return b
@@ -318,5 +337,127 @@ func _t_jet_cooldown() -> void:
 	s.call("on_tail_hit", w.player)
 	await frames(4)
 	check(_jets(w) == 1, "jet_cooldown: chỉ 1 hình lửa (%d)" % _jets(w))
+	(w.holder as Node).queue_free()
+	await frames(2)
+
+
+func _t_fireball_range() -> void:
+	var w := _world()
+	var s := _fireball_brazier(w, Vector3.ZERO, true)
+	var far_ok := _brazier(w, Vector3(0, 0, -10.5))
+	var off_line := _brazier(w, Vector3(2.5, 0, -8.0))
+	await frames(3)
+	check(is_equal_approx(float(s.call("effective_fireball_length")), 12.0), "fireball_range: tầm 12 m (2x nón quạt)")
+	s.call("on_tail_hit", w.player)
+	await frames(50)
+	check(bool(far_ok.get("is_on")), "fireball_range: bắn trúng 10,5 m")
+	check(not bool(off_line.get("is_on")), "fireball_range: lệch đường thẳng không bén")
+	(w.holder as Node).queue_free()
+	await frames(2)
+
+	var w2 := _world()
+	var s2 := _fireball_brazier(w2, Vector3.ZERO, true)
+	var too_far := _brazier(w2, Vector3(0, 0, -13.0))
+	await frames(3)
+	s2.call("on_tail_hit", w2.player)
+	await frames(55)
+	check(not bool(too_far.get("is_on")), "fireball_range: quá 12 m (13 m) không tới")
+	(w2.holder as Node).queue_free()
+	await frames(2)
+
+
+func _t_fireball_blocked() -> void:
+	var w := _world()
+	var s := _fireball_brazier(w, Vector3.ZERO, true)
+	var target := _brazier(w, Vector3(0, 0, -9.0))
+	var wall := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.2, 3.0, 1.2)
+	cs.shape = box
+	wall.add_child(cs)
+	wall.position = Vector3(0, 1.5, -4.0)
+	(w.holder as Node).add_child(wall)
+	await frames(3)
+	s.call("on_tail_hit", w.player)
+	await frames(40)
+	check(not bool(target.get("is_on")), "fireball_blocked: bị vật cản chặn không bén đích sau lưng")
+	check(float(s.get("last_fireball_reach")) < 4.5, "fireball_blocked: dừng ở vật cản (%.2f)" % float(s.get("last_fireball_reach")))
+	(w.holder as Node).queue_free()
+	await frames(2)
+
+
+func _t_fireball_stops_at_first_and_passes_lit() -> void:
+	var w := _world()
+	var s := _fireball_brazier(w, Vector3.ZERO, true)
+	_brazier(w, Vector3(0, 0, -3.5), true)
+	var b1 := _brazier(w, Vector3(0, 0, -7.0), false)
+	var b2 := _brazier(w, Vector3(0, 0, -10.5), false)
+	await frames(3)
+	s.call("on_tail_hit", w.player)
+	await frames(45)
+	check(bool(b1.get("is_on")), "fireball_first_unlit: xuyên lò đang cháy và thắp lò tắt đầu tiên")
+	check(not bool(b2.get("is_on")), "fireball_first_unlit: dừng ở lò đầu, không xuyên thắp lò thứ 2")
+	(w.holder as Node).queue_free()
+	await frames(2)
+
+
+func _t_fireball_fan_interop() -> void:
+	var w := _world()
+	var fan_src := _brazier(w, Vector3.ZERO, true)
+	var fb_mid := _fireball_brazier(w, Vector3(0, 0, -4.5), false)
+	var fan_end := _brazier(w, Vector3(0, 0, -15.0), false)
+	await frames(3)
+	fan_src.call("on_tail_hit", w.player)
+	await frames(35)
+	check(bool(fb_mid.get("is_on")), "interop: quạt thắp trụ cầu lửa")
+	fb_mid.call("on_tail_hit", w.player)
+	await frames(50)
+	check(bool(fan_end.get("is_on")), "interop: trụ cầu lửa bắn thắp trụ quạt")
+	(w.holder as Node).queue_free()
+	await frames(2)
+
+
+func _t_aim_preview_and_turret() -> void:
+	var w := _world(Vector3(0, 0, 1))
+	var fb := _fireball_brazier(w, Vector3.ZERO, true)
+	var tgt := _brazier(w, Vector3(0, 0, -9.0))
+	var p := w.player as Node3D
+	p.position = Vector3(-2.0, 0, 0)
+	await frames(25)
+	check(bool(fb.call("is_aim_preview_visible")), "aim_preview: hiện vùng ngắm khi Foxy đứng gần (<= 3.5m)")
+	var head := fb.get_node_or_null("Visual/TurretHead") as Node3D
+	var aim_fwd := (-head.global_transform.basis.z) if head != null else Vector3.ZERO
+	aim_fwd.y = 0.0
+	check(head != null and aim_fwd.normalized().dot(Vector3(1, 0, 0)) > 0.9, "aim_preview: nòng pháo xoay theo tọa độ Foxy đứng Tây -> nhắm Đông (%s)" % str(aim_fwd))
+	p.position = Vector3(0, 0, 2.0)
+	await frames(25)
+	aim_fwd = (-head.global_transform.basis.z) if head != null else Vector3.ZERO
+	aim_fwd.y = 0.0
+	check(head != null and aim_fwd.normalized().dot(Vector3(0, 0, -1)) > 0.9, "aim_preview: nòng pháo đổi sang Bắc khi Foxy đi xuống Nam (%s)" % str(aim_fwd))
+	_wind_node(w, WAVE_SRC, Vector3(0.5, 0.8, 0.5))
+	await frames(2)
+	fb.call("on_tail_hit", p.global_position, false)
+	await frames(45)
+	var shot_dir: Vector3 = fb.get("last_jet_dir")
+	check(shot_dir.dot(Vector3(0, 0, -1)) > 0.99 and bool(tgt.get("is_on")), "aim_preview: bắn thực tế ở gần khớp tọa độ Foxy, không lệch theo sóng/hướng nhìn (%s)" % str(shot_dir))
+	p.position = Vector3(0, 0, 10.0)
+	await frames(3)
+	check(not bool(fb.call("is_aim_preview_visible")), "aim_preview: ẩn khi Foxy đi xa (> 3.5m)")
+	(w.holder as Node).queue_free()
+	await frames(2)
+
+
+func _t_jet_ignites_cold_puzzle_ball() -> void:
+	var w := _world()
+	var s := _brazier(w, Vector3.ZERO, true)
+	var ball := (load(BALL_SCRIPT) as GDScript).new() as Node3D
+	ball.position = Vector3(0, 0, -3.5)
+	(w.holder as Node).add_child(ball)
+	ball.call("set_cold", true)
+	await frames(3)
+	s.call("on_tail_hit", w.player)
+	await frames(30)
+	check(not bool(ball.get("cold")) and bool(ball.get("is_on")), "jet_cold_ball: phun quạt làm nóng quả cầu nguội")
 	(w.holder as Node).queue_free()
 	await frames(2)
