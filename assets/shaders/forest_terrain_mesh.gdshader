@@ -28,6 +28,8 @@ uniform float dirt_scale = 0.25;
 // Nhuộm lớp đất lộ (trắng = giữ nguyên texture; map Đầm lầy nhuộm nâu bùn ướt)
 uniform vec4 dirt_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform float leaves_scale = 0.3;
+// Nhuộm lớp lá rụng mặt đất sang xanh lá đậm đồng tông với cỏ
+uniform vec4 leaves_tint : source_color = vec4(0.16, 0.36, 0.12, 1.0);
 // Đá vách: lặp theo ngang / dọc (texture đá không vuông)
 uniform vec2 rock_scale = vec2(0.22, 0.3);
 // Độ mạnh từng lớp (nhân vào giá trị trong splat)
@@ -66,6 +68,8 @@ vec3 ground(vec2 p, vec3 s) {
 	grass *= mix(grass_cool.rgb, grass_warm.rgb, smoothstep(0.3, 0.7, r2));
 	vec3 dirt = texture(dirt_tex, p * dirt_scale).rgb * dirt_tint.rgb;
 	vec4 leaves = texture(leaves_tex, p * leaves_scale);
+	float leaves_luma = clamp(dot(leaves.rgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
+	vec3 leaves_col = mix(leaves_tint.rgb, grass * 0.56, 0.45) * mix(0.62, 1.35, leaves_luma);
 	vec3 moss = grass_raw * moss_tint.rgb * mix(0.9, 1.05, n3_pre(p));
 	float n1 = texture(mask_noise, p * 0.08).r;
 	float n2 = texture(mask_noise, p * 0.11 + vec2(0.31, 0.77)).r;
@@ -74,7 +78,7 @@ vec3 ground(vec2 p, vec3 s) {
 	vec3 col = grass;
 	col = mix(col, moss, layer(s.b * moss_strength, n3) * 0.85);
 	col = mix(col, dirt, layer(s.r * dirt_strength, mix(n1, gl * 2.0, 0.3)));
-	col = mix(col, leaves.rgb, layer(s.g * leaves_strength, n2) * leaves.a);
+	col = mix(col, leaves_col, layer(s.g * leaves_strength, n2) * leaves.a);
 	return col;
 }
 

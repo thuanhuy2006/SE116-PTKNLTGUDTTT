@@ -140,7 +140,16 @@ func _build_well() -> void:
 	cm.bottom_radius = radius * 0.9
 	cm.height = 0.3
 	cm.radial_segments = 10
-	floor_mi.mesh = cm
+	var st_stone := SurfaceTool.new()
+	st_stone.create_from(cm, 0)
+	var mdt := MeshDataTool.new()
+	var stone_mesh := st_stone.commit()
+	mdt.create_from_surface(stone_mesh, 0)
+	for vi in mdt.get_vertex_count():
+		mdt.set_vertex_color(vi, Color(0.42, 0.45, 0.40, 0.88))
+	stone_mesh.clear_surfaces()
+	mdt.commit_to_surface(stone_mesh)
+	floor_mi.mesh = stone_mesh
 	var moss := "res://assets/models/jungle/rock/rock_moss_material.tres"
 	if ResourceLoader.exists(moss):
 		floor_mi.material_override = load(moss)
