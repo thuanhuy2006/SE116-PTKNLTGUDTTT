@@ -2,20 +2,24 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c80g2fo1rahfs"
-path="res://.godot/imported/quiz_1_day.jpg-fff6a3a1094563610a2efed805cfce9d.ctex"
+uid="uid://crgajiwfl2j3t"
+path.s3tc="res://.godot/imported/wind_fireball_brazier_tex_brazier_ember_flame.png-71e601a4fd87b19e62f137a294d3199d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "39454e98537ed9ebdcbee0bb87c651d7"
 }
 
 [deps]
 
-source_file="res://levels/desert/rail_puzzle/quiz_1_day.jpg"
-dest_files=["res://.godot/imported/quiz_1_day.jpg-fff6a3a1094563610a2efed805cfce9d.ctex"]
+source_file="res://assets/models/desert/wind_fireball_brazier/wind_fireball_brazier_tex_brazier_ember_flame.png"
+dest_files=["res://.godot/imported/wind_fireball_brazier_tex_brazier_ember_flame.png-71e601a4fd87b19e62f137a294d3199d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

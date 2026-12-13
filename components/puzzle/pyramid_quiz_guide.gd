@@ -19,10 +19,17 @@ extends Node3D
 @export var pit_centers: Array[Vector3] = []
 @export var pit_half_size := Vector2(13.0, 13.0)
 @export var pit_messages: Array[String] = []
+## Lần lượt (12/2026): làn lửa chỉ chạy tới hố CHƯA GIẢI ĐẦU TIÊN; xuống hố sau khi hố trước chưa giải → `locked_message`
+@export var sequential := false
+@export var locked_message := ""
+## Giải xong hố đầu tiên → `ignite()` các node này (đài lửa hố Nam) + lia camera tới đài
+@export var ignite_after_first: Array[NodePath] = []
 
 var _wave_cd := 0.0
 var _visited: Array[bool] = []
 var _waving: Array[bool] = []
+var _first_done := false
+var _locked_cd := 0.0
 
 
 func _ready() -> void:
@@ -60,6 +67,7 @@ func _physics_process(delta: float) -> void:
 	if p == null:
 		return
 	_wave_cd = maxf(_wave_cd - delta, 0.0)
+	_locked_cd = maxf(_locked_cd - delta, 0.0)
 	var d := get_node_or_null(door) as Node3D
 	if d and _wave_cd <= 0.0 and p.global_position.distance_to(d.global_position) <= wave_radius:
 		var any := false
@@ -67,8 +75,13 @@ func _physics_process(delta: float) -> void:
 			if not is_solved(i):
 				_run_wave(i)
 				any = true
+				if sequential:
+					break
 		if any:
 			_wave_cd = wave_interval
+	if not _first_done and is_solved(0):
+		_first_done = true
+		_ignite_next()
 	for i in pit_centers.size():
 		if _visited[i]:
 			continue
@@ -106,8 +119,23 @@ func _run_wave(i: int) -> void:
 	tw.tween_callback(func() -> void: _waving[i] = false)
 
 
+func _ignite_next() -> void:
+	for np in ignite_after_first:
+		var n := get_node_or_null(np) as Node3D
+		if n == null or bool(n.get("is_on")) or not n.has_method("ignite"):
+			continue
+		n.call("ignite")
+		CameraFocus.show(self, n.global_position, 1.4)
+
+
 func _show_pit(i: int) -> void:
 	if is_solved(i):
+		return
+	if sequential and i > 0 and not is_solved(i - 1):
+		_visited[i] = false   # giải hố trước rồi quay lại thì vẫn lia camera như thường
+		if locked_message != "" and _locked_cd <= 0.0:
+			_locked_cd = 8.0
+			get_tree().call_group("hud", "flash_message", locked_message, 3.0)
 		return
 	var q := _quiz(i) as Node3D
 	if q == null:

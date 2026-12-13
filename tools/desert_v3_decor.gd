@@ -91,7 +91,7 @@ func _scene_radius(path: String, scale_f: float = 1.0) -> float:
 		return 2.4 * scale_f
 	if path.contains("aqueduct_sluice_gate") or path.contains("aqueduct_pillar_straight"):
 		return 2.2 * scale_f
-	if path.contains("wind_flame_brazier"):
+	if path.contains("wind_flame_brazier") or path.contains("wind_fireball_brazier"):
 		return 1.2 * scale_f
 	if path.contains("oasis_date_palm_cluster"):
 		return 2.2 * scale_f
@@ -233,7 +233,7 @@ func _is_clear_of_structures(x: float, z: float) -> bool:
 	# 7. Khoảng an toàn Vùng Trũng Tây Bắc Stage 3 (Máng nước, Đài lửa Quạt, Đấu trường trung tâm)
 	if x >= -86.0 and x <= -44.0 and z >= -67.5 and z <= -49.0:
 		return false
-	if p.distance_to(Vector2(-73.0, -22.0)) <= 11.5:
+	if p.distance_to(Vector2(-74.0, -27.0)) <= 12.5:  # Nghi thức Đài Lửa Gió (12/2026)
 		return false
 	if p.distance_to(Vector2(-52.0, -34.0)) <= 10.5:
 		return false
@@ -375,8 +375,8 @@ func _place_fixed_landmarks(b_in: RefCounted) -> void:
 		[S_PALM, -0.9, -18.6, 1.2, 0.95],               # Rìa Tây Bắc sạp hàng (cách tâm sạp 7.32m)
 		[S_PALM, 19.9, -19.0, -1.1, 0.90],              # Rìa Đông Bắc giữa nhà 1F (6.51m) & lều nhỏ (5.06m)
 		[S_CACTUS_CLUSTER, 16.8, 2.5, 0.4, 0.95],       # Góc Đông Nam bờ cao
-		[S_AGAVE, 12.2, -9.8, 0.5, 0.85],               # Cụm agave sân Nam nhà 1F
-		[S_AGAVE, 3.5, -17.2, 1.9, 0.85],               # Cụm agave sau sạp hàng Bazaar
+		[S_AGAVE, 14.5, -15.6, 0.5, 0.85],              # Cụm agave sân Bắc nhà 1F
+		[S_AGAVE, 4.2, -11.8, 1.9, 0.85],               # Cụm agave bãi cát Nam sạp hàng Bazaar
 		[S_AGAVE, 8.0, -23.0, -0.7, 0.85],              # Cụm agave rìa Bắc bên Tây lối lên North Stair
 		[S_AGAVE, 8.5, 2.2, 0.9, 0.90],                 # Cụm agave bờ Nam nhìn xuống thác SongBac_T2
 	]
@@ -449,7 +449,7 @@ func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
 		[S_OASIS_PALM_CLUSTER, -104.5, 34.2, 0.8, 0.90],
 		[S_PALM_TWIN, -90.5, 30.8, -0.5, 0.92],
 		[S_PALM, -86.2, 31.8, 1.4, 0.95],
-		[S_OASIS_PALM_CLUSTER, -104.8, 43.8, -1.2, 0.90],
+		[S_OASIS_PALM_CLUSTER, -112.8, 38.2, -1.2, 0.90],
 		[S_PALM, -96.5, 46.2, 0.3, 0.90],
 		[S_PALM, -82.8, 43.8, -0.8, 0.90],
 		[S_MARKET_STALL, -83.2, 27.2, deg_to_rad(18.0), 0.95],
@@ -462,9 +462,9 @@ func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
 		[S_CART_BARREL, -78.2, 18.0, deg_to_rad(-18.0), 0.95],
 		[S_BARREL_STACK, -109.5, 39.2, -0.8, 0.95],
 		[S_CAMPFIRE, -105.5, 37.5, 0.3, 1.00],
-		[S_CAMPFIRE, -89.2, 53.2, -0.5, 1.00],
+		[S_CAMPFIRE, -86.8, 53.0, -0.5, 1.00],
 		[S_POTTERY, -77.2, 42.5, 1.1, 1.00],
-		[S_POTTERY, -91.2, 52.8, 2.0, 1.00],
+		[S_POTTERY, -86.4, 49.6, 2.0, 1.00],
 		[S_BARREL_STACK, -78.2, 51.2, 1.2, 0.95],
 	]
 	for vp in village_props:
@@ -474,7 +474,7 @@ func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
 		var v_rot: float = float(vp[3])
 		var v_sc: float = float(vp[4])
 		var v2 := Vector2(vx, vz)
-		if v2.distance_to(Vector2(-92.0, 48.0)) < 5.5:
+		if v2.distance_to(Vector2(-106.5, 32.0)) < 5.5:
 			continue
 		if v2.distance_to(Vector2(-70.0, 39.8)) < 3.5:
 			continue
@@ -496,7 +496,7 @@ func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
 		[S_SHRUB, -85.2, 30.8, 0.85], [S_GRASS, -85.9, 31.3, 1.05],
 		[S_SHRUB, -91.2, 28.0, 0.80], [S_GRASS, -90.4, 28.5, 1.00],
 		[S_SHRUB, -82.5, 42.8, 0.85], [S_GRASS, -83.1, 43.4, 1.05],
-		[S_SHRUB, -89.8, 51.8, 0.80], [S_GRASS, -90.5, 52.3, 1.00],
+		[S_SHRUB, -87.6, 51.2, 0.80], [S_GRASS, -88.0, 51.8, 1.00],
 		[S_SHRUB, -104.2, 36.2, 0.85], [S_GRASS, -103.6, 35.6, 1.00],
 		[S_SHRUB, -76.8, 40.8, 0.80], [S_GRASS, -76.2, 41.3, 0.95],
 	]
@@ -510,14 +510,14 @@ func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
 			_add_batched(String(vpf[0]), Vector3(vfx, vfy, vfz), float(vpf[3]))
 
 	var settlement_flora := [
-		# Cụm sân Nam nhà 1F (quanh ~(12.8, -11.0))
-		[S_SHRUB, 12.6, -10.5, 0.85],
-		[S_GRASS, 13.5, -9.8, 1.05],
-		[S_GRASS, 11.5, -10.3, 0.95],
-		# Cụm sau sạp hàng Bazaar (quanh ~(4.2, -15.2))
-		[S_SHRUB, 4.2, -15.8, 0.85],
-		[S_GRASS, 3.4, -16.1, 1.00],
-		[S_GRASS, 4.6, -16.6, 0.95],
+		# Cụm sân Bắc nhà 1F (quanh ~(14.2, -15.2))
+		[S_SHRUB, 14.2, -15.2, 0.85],
+		[S_GRASS, 15.4, -15.8, 1.05],
+		[S_GRASS, 13.2, -14.8, 0.95],
+		# Cụm bãi cát Nam sạp hàng Bazaar (quanh ~(4.0, -11.6))
+		[S_SHRUB, 4.0, -12.2, 0.85],
+		[S_GRASS, 3.4, -11.4, 1.00],
+		[S_GRASS, 4.8, -11.0, 0.95],
 		# Cụm rìa Bắc & rìa Đông lều (tránh trục đường (9.5,-19.5)->(14,-25.5))
 		[S_SHRUB, 8.4, -23.5, 0.80],
 		[S_GRASS, 7.3, -23.3, 1.05],
@@ -563,10 +563,8 @@ func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
 		[S_DEAD_TREE, -42.0, -32.0, -0.4, 1.15],
 		[S_CACTUS_SAGUARO, -86.5, -13.5, 0.5, 1.10],
 		[S_CACTUS_SAGUARO, -93.8, -65.0, -0.8, 1.15],
-		[S_CACTUS_CLUSTER, -78.5, -34.0, 1.1, 1.05],
 		[S_CACTUS_CLUSTER, -56.0, -45.5, -0.6, 1.05],
 		[S_AGAVE, -82.0, -39.0, 0.9, 1.00],
-		[S_AGAVE, -62.0, -33.5, -1.2, 1.00],
 	]
 	for bps in basin_perimeter_solids:
 		var bp_path: String = bps[0]
@@ -587,8 +585,6 @@ func _place_aolang_and_village_scenery(b_in: RefCounted) -> void:
 		[S_SHRUB, -84.0, -13.5, 0.95], [S_GRASS, -82.5, -13.0, 1.15],
 		[S_SHRUB, -71.5, -12.8, 1.00], [S_GRASS, -70.2, -12.5, 1.10],
 		[S_SHRUB, -52.0, -13.5, 0.95], [S_GRASS, -53.2, -13.2, 1.10],
-		[S_SHRUB, -63.0, -36.5, 0.90], [S_GRASS, -61.8, -37.2, 1.05],
-		[S_SHRUB, -75.5, -40.5, 0.95], [S_GRASS, -74.5, -41.2, 1.10],
 		[S_SHRUB, -41.5, -29.5, 0.95], [S_GRASS, -40.8, -30.5, 1.10],
 	]
 	for bf in basin_flora:
@@ -833,7 +829,7 @@ func _scatter_open_dunes(b_in: RefCounted, rng_in: RandomNumberGenerator) -> voi
 
 func _is_blocked_from_border_prop(px: float, pz: float) -> bool:
 	var p := Vector2(px, pz)
-	if p.distance_to(Vector2(-92.0, 48.0)) < 5.0:
+	if p.distance_to(Vector2(-106.5, 32.0)) < 5.0:
 		return true
 	if p.distance_to(Vector2(-70.0, 39.8)) < 3.5:
 		return true
