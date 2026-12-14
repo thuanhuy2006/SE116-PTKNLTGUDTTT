@@ -15,6 +15,7 @@ signal puzzle_solved
 const BALL_SCRIPT := preload("res://levels/desert/rail_puzzle/puzzle_ball.gd")
 const RAIL_MGR_SCRIPT := preload("res://levels/desert/rail_puzzle/puzzle_rail_manager.gd")
 const SWITCH_SCRIPT := preload("res://levels/desert/rail_puzzle/rail_switch_totem.gd")
+const SIDE_GOAL_SCRIPT := preload("res://levels/desert/rail_puzzle/rail_side_goal.gd")
 const FOXY_SCENE := preload("res://entities/player_3d/foxy_3d.tscn")
 
 const PAD_START_PATH := "res://assets/models/puzzles/desert/rail_kit/pad_start_blue.glb"
@@ -31,12 +32,17 @@ const RESET_PEDESTAL_PATH := "res://assets/models/puzzles/desert/desert_reset_pe
 		level_index = clampi(v, 1, 3)
 
 @export_range(1, 3) var level_index: int = 1
+## Bố cục bàn (12/2026). Có giá trị thì bỏ qua `level_index` (3 bàn cũ viết cứng).
+@export var layout: RailLayout
+## Quả cầu bắt đầu NGUỘI: đẩy chỉ rung, phải thổi lửa vào (đài lửa `linked_target` = PuzzleBall) mới lăn được.
+@export var cold_start := false
 
 var is_on: bool = false
 
 var rail_manager: PuzzleRailManager
 var ball: PuzzleBall
 var totem: Node3D
+var totem2: Node3D
 var foxy: CharacterBody3D
 
 var _hud_status_label: Label
@@ -65,6 +71,14 @@ func _ready() -> void:
 	if not embedded_mode:
 		_update_hud_status(rail_manager.is_orange_mode if rail_manager != null else false)
 
+	# Đã giải ở lượt trước (thoát game / chết ở màn boss rồi vào lại từ checkpoint): giữ nguyên trạng thái đã giải.
+	# PyramidGateController đứng SAU Quiz1/Quiz2 trong cây nên _ready của nó đọc được is_on = true → thắp 2 ổ khóa, mở cửa ngay.
+	# Chết trong map (chơi lại từ đầu) / hoàn thành map: Level.reset_map_progress xóa khóa này như mọi câu đố khác.
+	if embedded_mode and not Engine.is_editor_hint():
+		var sm := get_node_or_null(^"/root/SaveManager")
+		if sm != null and bool(sm.call(&"is_cleared", self)):
+			_restore_solved()
+
 
 func _cleanup_standalone_nodes() -> void:
 	for node_name in ["SunLight", "WorldEnvironment", "SandFloor", "GridLines", "DayNightZone", "Foxy3D", "PuzzleHUD"]:
@@ -88,7 +102,12 @@ func _setup_rail_manager() -> void:
 		rail_manager.name = "RailManager"
 		add_child(rail_manager)
 
-	rail_manager.puzzle_level = level_index
+	if layout != null:
+		if rail_manager.layout != layout:
+			rail_manager.layout = layout
+		rail_manager.set_rail_mode(layout.start_orange)
+	else:
+		rail_manager.puzzle_level = level_index
 	rail_manager.cell_size = 2.0
 	if not rail_manager.puzzle_solved.is_connected(_on_puzzle_solved):
 		rail_manager.puzzle_solved.connect(_on_puzzle_solved)
@@ -291,7 +310,45 @@ func _setup_pads_and_totem() -> void:
 			var pad := _create_pad_node("Station_%d_%d" % [st.x, st.y], PAD_STATION_PATH, st_pos, Vector3(1.80, 0.12, 1.80))
 			stations_group.add_child(pad)
 
-	# 4. Trụ Công Tắc Xoay Đường Ray cục bộ đặt tại totem_cell giữa sân
+	# 3b. Bệ đích phụ (RailLayout.side_goals): bệ đỏ, cầu dừng ở đó bật nguồn riêng (vd. rương)
+	var sides := rail_manager.get_side_goals()
+	for si in sides.size():
+		var sg_name := "SideGoal_%d" % (si + 1)
+		var sg_pos := rail_manager.grid_to_world(sides[si], 0.0)
+		var sg := get_node_or_null(sg_name)
+		if sg == null:
+			sg = _create_pad_node(sg_name, PAD_GOAL_PATH, sg_pos, Vector3(1.88, 0.12, 1.88))
+			var sg_aura := OmniLight3D.new()
+			sg_aura.name = "GoalAuraLight"
+			sg_aura.light_color = Color(0.95, 0.25, 0.2)
+			sg_aura.light_energy = 2.0
+			sg_aura.omni_range = 3.5
+			sg_aura.position = Vector3(0, 0.3, 0)
+			sg.add_child(sg_aura)
+			sg.set_script(SIDE_GOAL_SCRIPT)
+			add_child(sg)
+		else:
+			sg.position = sg_pos
+		sg.set("cell", sides[si])
+
+	# 3c. Trụ xoay thứ 2 (cụm ray riêng)
+	if rail_manager.has_totem2():
+		totem2 = get_node_or_null("RailSwitch2")
+		if totem2 == null:
+			totem2 = _create_totem_node("RailSwitch2", rail_manager.grid_to_world(rail_manager.get_totem2_cell(), 0.0))
+			add_child(totem2)
+		totem2.set("switch_index", 1)
+		if totem2.has_method(&"sync_visual"):
+			totem2.call(&"sync_visual", rail_manager.get_mode(1), rail_manager.get_inactive_color())
+
+	# 4. Trụ Công Tắc Xoay Đường Ray cục bộ đặt tại totem_cell giữa sân (bàn không có trụ: bỏ trụ)
+	if not rail_manager.has_totem():
+		var old_totem := get_node_or_null("RailSwitch")
+		if old_totem != null:
+			remove_child(old_totem)
+			old_totem.queue_free()
+		totem = null
+		return
 	var switch_pos := rail_manager.grid_to_world(rail_manager.get_totem_cell(), 0.0)
 	totem = get_node_or_null("RailSwitch")
 	if totem == null:
@@ -376,6 +433,8 @@ func _setup_reset_pedestal() -> void:
 
 	var start_pos := rail_manager.grid_to_world(rail_manager.get_start_cell(), 0.0)
 	var pedestal_pos := start_pos + Vector3(2.5, 0.0, 0.0)
+	if layout != null and layout.reset_cell.x >= 0:
+		pedestal_pos = rail_manager.grid_to_world(layout.reset_cell, 0.0)
 
 	var pedestal := StaticBody3D.new()
 	pedestal.name = "ResetPedestal"
@@ -414,18 +473,29 @@ func _setup_ball() -> void:
 	var ball_y := rail_manager.ball_y_offset if rail_manager != null else 0.65
 	ball.position = rail_manager.grid_to_world(rail_manager.get_start_cell(), ball_y)
 	ball.set_rail_manager(rail_manager)
+	ball.set_cold(cold_start)
 	if not ball.reached_goal.is_connected(_on_puzzle_solved):
 		ball.reached_goal.connect(_on_puzzle_solved)
+	if not ball.reached_side_goal.is_connected(_on_side_goal):
+		ball.reached_side_goal.connect(_on_side_goal)
 
 
-func toggle_rail_switch(animate: bool = true) -> bool:
+func toggle_rail_switch(animate: bool = true, idx: int = 0) -> bool:
 	if rail_manager == null:
 		return false
 	if ball != null and ball.is_rolling:
-		return rail_manager.is_orange_mode
-	var is_orange := rail_manager.toggle_rail_mode(animate)
-	_update_hud_status(is_orange)
+		return rail_manager.get_mode(idx)
+	var is_orange := rail_manager.toggle_rail_mode_idx(idx, animate)
+	if idx == 0:
+		_update_hud_status(is_orange)
 	return is_orange
+
+
+## Cầu dừng ở đích phụ → bật bệ đó
+func _on_side_goal(cell: Vector2i) -> void:
+	for ch in get_children():
+		if ch.get_script() == SIDE_GOAL_SCRIPT and ch.get(&"cell") == cell:
+			ch.call(&"activate")
 
 
 func _on_rail_switch_toggled(is_orange: bool) -> void:
@@ -444,12 +514,29 @@ func _can_handle_local_hotkey() -> bool:
 		return true
 	if is_on or rail_manager == null or not is_inside_tree():
 		return false
-	var center := rail_manager.grid_to_global(rail_manager.get_totem_cell(), 0.0)
+	return player_on_board(16.0)
+
+
+## Tâm bàn (toàn cục) – dùng cho phím F, bài dạy, cứu kẹt
+func board_center() -> Vector3:
+	if rail_manager == null:
+		return global_position
+	var gs := rail_manager.get_grid_size()
+	var local := Vector3(float(gs.x - 1) * 0.5 * rail_manager.cell_size, 0.0, float(gs.y - 1) * 0.5 * rail_manager.cell_size)
+	return to_global(local) if is_inside_tree() else local
+
+
+## Foxy cách mép bàn không quá `margin` m
+func player_on_board(margin: float = 4.0) -> bool:
+	if rail_manager == null or not is_inside_tree():
+		return false
+	var gs := rail_manager.get_grid_size()
+	var half := Vector2(float(gs.x - 1), float(gs.y - 1)) * 0.5 * rail_manager.cell_size
 	for p in get_tree().get_nodes_in_group(&"player"):
 		if p is Node3D:
-			var d := (p as Node3D).global_position - center
-			d.y = 0.0
-			if d.length() <= 16.0:
+			var lp := to_local((p as Node3D).global_position)
+			var c := Vector2(lp.x, lp.z) - half
+			if absf(c.x) <= half.x + margin and absf(c.y) <= half.y + margin:
 				return true
 	return false
 
@@ -462,11 +549,31 @@ func reset_ball_position() -> void:
 
 
 func _on_puzzle_solved() -> void:
+	if is_on and rail_manager != null and not rail_manager.goal_holds_ball():
+		return
 	is_on = true
+	if embedded_mode and not Engine.is_editor_hint():
+		var sm := get_node_or_null(^"/root/SaveManager")
+		if sm != null:
+			sm.call(&"mark_cleared", self)
 	puzzle_solved.emit()
 	if _hud_win_panel != null:
 		_hud_win_panel.visible = true
 
+	var goal_node := get_node_or_null("GoalPad")
+	if goal_node == null:
+		goal_node = get_node_or_null("GoalPlatform")
+	if goal_node != null:
+		var aura := goal_node.get_node_or_null("GoalAuraLight") as OmniLight3D
+		if aura != null:
+			aura.light_color = Color(1.0, 0.85, 0.2)
+			aura.light_energy = 5.0
+
+
+func _restore_solved() -> void:
+	is_on = true
+	if ball != null and (rail_manager == null or rail_manager.goal_holds_ball()):
+		ball.set_solved_at_goal()
 	var goal_node := get_node_or_null("GoalPad")
 	if goal_node == null:
 		goal_node = get_node_or_null("GoalPlatform")

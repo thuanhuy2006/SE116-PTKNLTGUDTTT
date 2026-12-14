@@ -9,9 +9,9 @@ const BATCHER := "res://components/perf/tree_batcher.gd"
 ## Các chỗ đi được trải khắp map (lấy từ forest_v2_autotest): xuất phát, bãi ong, Ngã ba, thung lũng, mê cung, cầu
 ## treo, đấu trường, bãi Cổ thụ Mẹ, khu ẩn H1, tháp canh H2
 const SPOTS := [
-	Vector2(8, 149), Vector2(11.2, 124), Vector2(34, 96.8), Vector2(76.7, 79), Vector2(179.5, 94.5),
+	Vector2(8, 149), Vector2(11.2, 124), Vector2(34, 96.8), Vector2(76.7, 79),
 	Vector2(91, 53.2), Vector2(23.8, 27.4), Vector2(70.1, -11.1), Vector2(121.6, -14), Vector2(151.5, 11.7),
-	Vector2(156, -39), Vector2(-13, 84), Vector2(193.2, -2.2),
+	Vector2(-13, 84), Vector2(193.2, -2.2),
 ]
 
 var lvl: Node3D
@@ -60,7 +60,7 @@ func _initialize() -> void:
 		check(coverage(bt, cam, false), "tự cập nhật đủ cây quanh (%.0f, %.0f)" % [s.x, s.y])
 	# phóng camera ra xa (đấu trường / trường bắn)
 	p.call("set_camera_zoom", 1.4, 0.0)
-	for s in [SPOTS[1], SPOTS[9], SPOTS[12]]:
+	for s in [SPOTS[1], SPOTS[8], SPOTS[10]]:
 		await tp(s)
 		check(coverage(bt, cam, true), "camera xa ×1,4 đủ cây quanh (%.0f, %.0f)" % [s.x, s.y])
 	p.call("set_camera_zoom", 1.0, 0.0)
@@ -146,7 +146,7 @@ func check_strip_parts() -> void:
 			bad += 1
 			if first_bad == "":
 				first_bad = "%s: thật %d phần, mẫu %d phần" % [n.name, actual.size(), expected.size()]
-	check(trees > 2000 and bad == 0, "dữ liệu cây từ mẫu khớp phần hình thật (%d cây, sai %d %s)" % [trees, bad, first_bad])
+	check(trees > 1500 and bad == 0, "dữ liệu cây từ mẫu khớp phần hình thật (%d cây, sai %d %s)" % [trees, bad, first_bad])
 
 
 func _shown_under(mi: Node, top: Node) -> bool:

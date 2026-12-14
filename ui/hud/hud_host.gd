@@ -109,6 +109,14 @@ func _on_weapon_changed(weapon: Node3D) -> void:
 func flash_message(text: String, seconds := 2.5) -> void:
 	if hud == null:
 		return
+	# Camera đang lướt tới chỗ vừa thay đổi (CameraFocus): chờ tới nơi rồi mới hiện chữ, và giữ camera đủ lâu để đọc
+	if player != null and player.has_method("is_focus_traveling") and bool(player.call("is_focus_traveling")):
+		while is_instance_valid(player) and bool(player.call("is_focus_traveling")):
+			await get_tree().process_frame
+		if not is_instance_valid(self) or hud == null:
+			return
+	if player != null and player.has_method("extend_focus_hold"):
+		player.call("extend_focus_hold", clampf(0.8 + text.length() * 0.045, 2.5, 5.0))
 	if _dialogue_intercept("flash", text):
 		return
 	_route_notice(text, seconds)
@@ -362,6 +370,7 @@ func _process(_delta: float) -> void:
 	_poll_counter()
 	_poll_zone_readout()
 	_pump_notices(_delta)
+	_poll_weapon_locks(_delta)
 
 
 ## Poll group "arena" rồi "challenge" (last-wins) → một slot counter; tách khỏi `_process`
@@ -434,6 +443,20 @@ func set_boss_shield(on: bool) -> void:
 	hud.set_boss_shield(on)
 
 
+## Tên boss / dấu giai đoạn trên BossBar: bridge `call_group("hud", "set_boss_title" | "set_boss_stages", ...)`
+## của Elderroot (rework 2 pha) — forward thẳng sang setter của HUD.
+func set_boss_title(title: String) -> void:
+	if hud == null:
+		return
+	hud.set_boss_title(title)
+
+
+func set_boss_stages(current_stage: int, stage_count: int) -> void:
+	if hud == null:
+		return
+	hud.set_boss_stages(current_stage, stage_count)
+
+
 ## ── Vùng đọc khu ngày-đêm ──────────────────────────────────────────
 ## Poll group "day_night_zone" mỗi khung, cùng nhịp HUD legacy: zone nào
 ## `player_inside` (bản KHỚP CUỐI cùng thắng — parity vòng lặp legacy) thì compose chuỗi đọc
@@ -468,3 +491,26 @@ func _player_pos() -> Vector3:
 	return player.global_position \
 		if player != null and is_instance_valid(player) and player.is_inside_tree() \
 		else Vector3.INF
+
+
+var _lock_t := 0.0
+var _locks_sent: Array = []
+
+
+## Ô vũ khí chưa nhận hiện ổ khóa (Cốt truyện; Vô tận dùng allowed_weapons của Foxy). Kiểm 2 lần / giây – nhận vũ khí
+## giữa màn (bệ vũ khí, Sylph trao Quạt) thì ô tự mở khóa.
+func _poll_weapon_locks(delta: float) -> void:
+	_lock_t -= delta
+	if _lock_t > 0.0 or not hud.has_method("set_weapon_locks"):
+		return
+	_lock_t = 0.5
+	var locks: Array = []
+	var allowed: Variant = player.get("allowed_weapons") if player != null else null
+	for w in GameHud.WEAPON_ORDER:
+		if allowed is Array and not (allowed as Array).is_empty():
+			locks.append(not (allowed as Array).has(w))
+		else:
+			locks.append(WeaponSkills.enforced() and not WeaponSkills.has_weapon(w))
+	if locks != _locks_sent:
+		_locks_sent = locks
+		hud.set_weapon_locks(locks)

@@ -98,8 +98,10 @@ const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
 ## Bật lại `boss_weapon_mult_enabled` để HurtArea3D nhân `boss_weapon_mult` theo vũ khí đang cầm.
 @export var boss_weapon_mult_enabled := false
 @export var boss_weapon_mult := {&"Sword": 0.8, &"Fan": 2.0, &"Gun": 1.25, &"Hammer": 3.3}
-## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém) mặc định đã mở khóa sẵn.
+## Chém lướt (Attack_Dash / Hammer_dash / Gun_dash: đang lướt bấm chém). Khi chơi thật còn cần mở ô "dash" của
+## Cây kỹ năng (`WeaponSkills`) cho vũ khí đang cầm.
 @export var dash_attack_unlocked: bool = true
+var _skill_hint_ms := 0
 @export_group("Hỗ trợ nhắm khi chém (soft-lock)")
 ## Vòng tròn ưu tiên 360° kiểu ZZZ quanh Foxy (m): có quái trong phạm vi này thì bỏ qua hướng phím đang giữ,
 ## tự quay sang quái gần nhất và lướt tới tấn công.
@@ -205,6 +207,7 @@ const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
 ## Vũ khí được phép đổi sang. Rỗng = mọi vũ khí như Cốt truyện; Endless chỉ cho vũ khí đã mở khóa.
 @export var allowed_weapons: Array[StringName] = []
 @export_group("")
+var _weapon_locked_msg_ms := -10000
 ## EndlessCombatModifier (entities/player_3d/endless_combat_modifier.gd) khi đang chạy run Endless;
 ## null ở Cốt truyện → mọi hook Endless trong file này là no-op.
 var combat_modifier: Node = null
@@ -261,6 +264,11 @@ var touch_mode := false
 ## Đang giữ nút chém trên màn hình cảm ứng (TouchHost) – như giữ chuột trái: đòn Hold
 var touch_attack_held := false
 var _focus_queue: Array = []
+## Lia camera (CameraFocus): thời gian lướt đi / về và thời gian dừng tối thiểu (12/2026 – trước 1,1 s / không có tối thiểu)
+const FOCUS_TRAVEL := 1.4
+const FOCUS_MIN_HOLD := 2.5
+var _focus_traveling := false
+var _focus_text_hold := 0.0
 var _focusing := false
 ## Tên vũ khí đang cầm: &"Sword" (phím 1, mặc định), &"Fan" (phím 2/3), hoặc &"Hammer" (phím 4)
 var current_weapon: StringName = WEAPON_SWORD
@@ -777,11 +785,26 @@ func get_passive_e_cost(weapon: StringName = current_weapon) -> int:
 
 
 func can_afford_hold_passive(weapon: StringName = current_weapon) -> bool:
-	return passive_stacks >= get_passive_hold_cost(weapon)
+	return skill_ok("hold", weapon, false) and passive_stacks >= get_passive_hold_cost(weapon)
 
 
 func can_afford_e_passive(weapon: StringName = current_weapon) -> bool:
-	return passive_stacks >= get_passive_e_cost(weapon)
+	return skill_ok("e", weapon) and passive_stacks >= get_passive_e_cost(weapon)
+
+
+# ---------- Cây kỹ năng (WeaponSkills) ----------
+
+## Kỹ năng `id` của vũ khí đã mở chưa ("e", "dash", "hold", "ult"…). `hint` – chưa mở thì nhắc trên HUD (tối đa 1 lần / 2 s).
+func skill_ok(id: String, weapon: StringName = current_weapon, hint := true) -> bool:
+	if WeaponSkills.is_unlocked(weapon, id):
+		return true
+	if hint and is_inside_tree():
+		var now := Time.get_ticks_msec()
+		if now - _skill_hint_ms > 2000:
+			_skill_hint_ms = now
+			var nd := WeaponSkills.node(weapon, id)
+			get_tree().call_group("hud", "flash_message", "Chưa mở %s – mở trong Cây kỹ năng (K)" % str(nd.get("name", id)), 1.8)
+	return false
 
 
 func begin_normal_attack_swing(is_combo_finisher: bool = false) -> int:
@@ -1128,7 +1151,9 @@ func _update_gun_e_hold(delta: float) -> void:
 		_gun_e_elapsed += delta
 		if _gun_e_elapsed >= gun_e_hold_threshold:
 			_gun_e_tracking = false
-			if can_afford_hold_passive(WEAPON_GUN) and fsm != null and fsm.states.has("hold"):
+			if not skill_ok("hold", WEAPON_GUN):
+				_gun_e_elapsed = 0.0
+			elif can_afford_hold_passive(WEAPON_GUN) and fsm != null and fsm.states.has("hold"):
 				var hold_st: FSMState = fsm.states.hold
 				if "initial_hold_time" in hold_st:
 					hold_st.set("initial_hold_time", _gun_e_elapsed)
@@ -1751,6 +1776,15 @@ func switch_weapon(weapon_name: StringName) -> bool:
 		return false
 	if not allowed_weapons.is_empty() and not allowed_weapons.has(weapon_name):
 		return false
+	# Cốt truyện: chỉ đổi sang vũ khí đã nhận (Quạt – boss Rừng, Súng – boss Sa mạc, Búa – xong Đầm lầy)
+	if allowed_weapons.is_empty() and combat_modifier == null and WeaponSkills.enforced() and not WeaponSkills.has_weapon(weapon_name):
+		if is_inside_tree() and current_weapon != weapon_name:
+			var now := Time.get_ticks_msec()
+			if now - _weapon_locked_msg_ms > 1500:
+				_weapon_locked_msg_ms = now
+				get_tree().call_group("hud", "flash_message", WeaponSkills.locked_text(weapon_name), 2.0)
+				Sfx.play(&"stamina_empty", -6.0, 0.03)
+		return false
 	if weapon_holder.switch_to(weapon_name) == null:
 		return false
 	var prev_weapon := current_weapon
@@ -2280,6 +2314,8 @@ func get_gun_muzzle_position() -> Vector3:
 
 ## Bật / tắt trạng thái cường hóa của Súng (nhấn E lần 1 bật phát sáng quanh súng + đẩy lùi, nhấn E lần 2 tắt)
 func toggle_gun_enhancement() -> bool:
+	if not is_gun_enhanced and not skill_ok("e", WEAPON_GUN):
+		return false
 	set_gun_enhanced(not is_gun_enhanced)
 	Sfx.play(&"gun_enhance_toggle", -1.5, 0.04, 1.05 if is_gun_enhanced else 0.88)
 	return is_gun_enhanced
@@ -3028,6 +3064,8 @@ func revive() -> void:
 # --- Ultimate (Phím Q) & Camera Lock ---
 
 func can_cast_ultimate() -> bool:
+	if not skill_ok("ult"):
+		return false
 	if not is_ultimate_ready():
 		var now := Time.get_ticks_msec()
 		if now - _ult_hint_cd_ms > 1500 and is_inside_tree():
@@ -3235,19 +3273,26 @@ func _run_focus() -> void:
 	is_camera_locked = true
 	camera_pivot.top_level = true
 	camera_pivot.global_position = global_position
-	## Thời gian camera lướt đi / về (chậm để người chơi theo kịp hướng)
-	var travel := 1.1
+	## Thời gian camera lướt đi / về (12/2026: chậm hơn để người chơi theo kịp hướng; dừng tối thiểu FOCUS_MIN_HOLD để kịp đọc chữ)
+	var travel := FOCUS_TRAVEL
 	while not _focus_queue.is_empty():
 		var item: Array = _focus_queue.pop_front()
+		var hold := maxf(float(item[1]), FOCUS_MIN_HOLD)
 		var hp := get_node_or_null("Health")
-		if hp:
-			hp.set("_invuln", maxf(float(hp.get("_invuln")), travel * 2.0 + float(item[1]) + 0.3))
+		if hp and hp.has_method("grant_quiet_immunity"):
+			# bất tử không nhấp nháy trong lúc lia (không còn mượn _invuln của trúng đòn)
+			hp.call("grant_quiet_immunity", travel * 2.0 + hold + 0.3)
+		_focus_traveling = true
 		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_property(camera_pivot, "global_position", item[0], travel)
 		await tw.finished
+		_focus_traveling = false
 		if (item[2] as Callable).is_valid():
 			(item[2] as Callable).call()
-		await get_tree().create_timer(float(item[1])).timeout
+		# thông báo vừa hiện (chờ camera tới mới hiện) dài thì dừng lâu hơn cho kịp đọc
+		hold = maxf(hold, _focus_text_hold)
+		_focus_text_hold = 0.0
+		await get_tree().create_timer(hold).timeout
 	var back := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	back.tween_method(func(k: float) -> void: camera_pivot.global_position = camera_pivot.global_position.lerp(global_position, k), 0.0, 1.0, travel)
 	await back.finished
@@ -3261,6 +3306,17 @@ func _run_focus() -> void:
 
 func is_focusing() -> bool:
 	return _focusing
+
+
+## Camera đang lướt tới chỗ cần xem (chưa tới nơi) – HUD giữ thông báo lại tới khi camera tới
+func is_focus_traveling() -> bool:
+	return _focusing and _focus_traveling
+
+
+## HUD báo vừa hiện một thông báo dài `sec` giây trong lúc lia → camera dừng ở đó ít nhất chừng ấy
+func extend_focus_hold(sec: float) -> void:
+	if _focusing:
+		_focus_text_hold = maxf(_focus_text_hold, sec)
 
 
 var _cam_zoom := 1.0

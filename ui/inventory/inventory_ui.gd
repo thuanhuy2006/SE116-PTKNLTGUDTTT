@@ -18,6 +18,10 @@ const PAGE_LEFT_TEX := preload("res://assets/ui/baked/book_page_left.webp")
 const PAGE_RIGHT_TEX := preload("res://assets/ui/baked/book_page_right.webp")
 ## Bề rộng ảnh mỗi trang (đơn vị khung sách 1440 × 800)
 const PAGE_BAKE_W := 736.0
+const SKILL_PAGE_SCRIPT := preload("res://ui/inventory/skill_tree_page.gd")
+## Tab đang mở: túi đồ hoặc Cây kỹ năng (12/2026 – 2 nhãn sổ bên trái cuốn sách; phím K mở thẳng tab kỹ năng)
+const TAB_ITEMS := "items"
+const TAB_SKILLS := "skills"
 
 const BOOK_SIZE := Vector2(1440, 800)
 const GRID_SIZE := Vector2(600, 600)
@@ -38,7 +42,7 @@ const COLOR_EFFECT := Color("#4A3F35")
 const COLOR_HINT_FOOTER := Color("#6B5741")
 const COLOR_INK_LETTERPRESS := Color(1.0, 0.965, 0.878, 0.42)
 
-## Nguyên liệu trong túi đồ = 3 nguyên liệu nâng cấp có thật trong game (`GameMaterials`), mỗi map một loại – rơi từ quái
+## Nguyên liệu trong túi đồ = 4 nguyên liệu nâng cấp có thật trong game (`GameMaterials`), mỗi map một loại – rơi từ quái
 ## (mỗi loại quái cố định 1 loại theo vùng gốc) và rương (theo map). Số lượng đồng bộ lúc mở túi đồ (`sync_from_game_state`).
 const DEFAULT_MATERIALS: Array[Dictionary] = [
 	{
@@ -70,6 +74,16 @@ const DEFAULT_MATERIALS: Array[Dictionary] = [
 		"icon_type": "scale",
 		"color": Color("#6E9447"),
 		"accent": Color("#C6E08A"),
+	},
+	{
+		"id": "fire_stone",
+		"name": "Đá Hỏa Tinh",
+		"count": 0,
+		"drop_location": "Vị trí rơi: Núi Đá · Quái núi & Rương",
+		"effect": "Khối đá núi lửa còn ấm, lõi đỏ rực như than hồng. Rơi từ quái núi (Dơi, Tê tê, Golem pha lê…) ở bất kỳ map nào và từ rương ở Núi Đá. Dùng để nâng cấp kỹ năng Búa.",
+		"icon_type": "fire_stone",
+		"color": Color("#C2452A"),
+		"accent": Color("#FFB24A"),
 	},
 ]
 
@@ -120,6 +134,12 @@ var _item_title: Label
 var _drop_badge: PanelContainer
 var _drop_label: Label
 var _effect_label: Label
+var _skill_page: Control
+var _page_rects: Array[TextureRect] = []   # 2 ảnh trang sách đã nướng – tab Kỹ năng tô sậm nhẹ qua modulate
+## Màu modulate cho ảnh trang giấy ở tab Kỹ năng (sậm hơn giấy túi đồ một chút để các ô kỹ năng nổi lên)
+const SKILL_PAGE_MODULATE := Color(0.84, 0.82, 0.80, 1.0)
+var _tab_buttons := {}
+var tab := TAB_ITEMS
 
 
 func _init() -> void:
@@ -391,6 +411,27 @@ func _build_ui() -> void:
 	_flip_overlay.size = BOOK_SIZE
 	_flip_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_book_frame.add_child(_flip_overlay)
+
+	# --- Cây kỹ năng: tờ giấy trải ngang 2 trang (ẩn khi ở tab túi đồ) + 2 nhãn sổ bên trái ---
+	_skill_page = SKILL_PAGE_SCRIPT.new()
+	_skill_page.visible = false
+	_book_frame.add_child(_skill_page)
+	_skill_page.connect("close_requested", close)
+	var ty := 96.0
+	for t in [[TAB_ITEMS, "Túi đồ"], [TAB_SKILLS, "Kỹ năng"]]:
+		var b := BookmarkTab.new()
+		b.name = "Tab_" + str(t[0])
+		b.text = str(t[1])
+		b.position = Vector2(-58, ty)
+		b.size = Vector2(70, 150)
+		b.add_theme_font_override("font", SLOT_SCRIPT.make_book_font(true, false, 700))
+		b.add_theme_font_size_override("font_size", 20)
+		b.pressed.connect(set_tab.bind(str(t[0])))
+		_book_frame.add_child(b)
+		_book_frame.move_child(b, 0)
+		_tab_buttons[t[0]] = b
+		ty += 166.0
+	_update_tab_buttons()
 	_flip_overlay.owner = self
 	_flip_overlay.unique_name_in_owner = true
 
@@ -406,6 +447,7 @@ func _add_baked_page(parent: Control, tex: Texture2D, pos: Vector2, page_name: S
 	parent.add_child(r)
 	r.owner = self
 	r.unique_name_in_owner = true
+	_page_rects.append(r)
 
 
 ## Vẽ trực tiếp mặt giấy 1 trang (không dùng trong game – `tools/build_ui_bakes.gd` gọi để dựng 2 ảnh PAGE_*_TEX).
@@ -513,6 +555,8 @@ func _apply_open_progress(p: float) -> void:
 	if _right_content != null:
 		_right_content.modulate.a = clampf((right_spread - 0.34) / 0.60, 0.0, 1.0)
 
+	if _skill_page != null:
+		_skill_page.modulate.a = clampf((minf(left_spread, right_spread) - 0.34) / 0.6, 0.0, 1.0)
 	if _flip_overlay != null:
 		_flip_overlay.set_flip_state(_open_progress, _anim_opening, left_spread, right_spread)
 
@@ -639,6 +683,8 @@ func sync_from_game_state(amber_override: int = -1) -> void:
 func open(amber_override: int = -1) -> void:
 	var was_closed := (not visible) or (not _is_open)
 	sync_from_game_state(amber_override)
+	if tab == TAB_SKILLS:
+		_skill_page.call("refresh")
 	_is_open = true
 	_anim_opening = true
 	_acquire_tree_pause()
@@ -673,12 +719,50 @@ func close() -> void:
 		closed.emit()
 
 
+## Đổi tab túi đồ / Cây kỹ năng
+func set_tab(t: String) -> void:
+	if t == tab and is_inside_tree():
+		return
+	tab = t
+	var skills := tab == TAB_SKILLS
+	_skill_page.visible = skills
+	_left_content.visible = not skills
+	_right_content.visible = not skills
+	var page_mod := SKILL_PAGE_MODULATE if skills else Color.WHITE
+	for pr in _page_rects:
+		pr.modulate = page_mod
+	if skills:
+		var w: StringName = &"Sword"
+		var foxy := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+		if foxy != null and "current_weapon" in foxy:
+			w = foxy.get("current_weapon")
+		_skill_page.call("open_with", w)
+	else:
+		sync_from_game_state()
+	_update_tab_buttons()
+	Sfx.play(&"ui_click", -5.0, 0.04)
+
+
+func _update_tab_buttons() -> void:
+	for k in _tab_buttons:
+		var b: BookmarkTab = _tab_buttons[k]
+		b.active = k == tab
+		b.queue_redraw()
+
+
+## Mở thẳng vào Cây kỹ năng (phím K / nút trên HUD)
+func open_skills() -> void:
+	open()
+	set_tab(TAB_SKILLS)
+
+
 func toggle(amber_override: int = -1) -> void:
 	Sfx.play(&"ui_click", -4.0, 0.04)
 	if visible and _is_open:
 		close()
 	else:
 		open(amber_override)
+		set_tab(TAB_ITEMS)
 
 
 func _input(event: InputEvent) -> void:
@@ -689,6 +773,12 @@ func _input(event: InputEvent) -> void:
 		if code == KEY_TAB or code == KEY_B or event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			close()
+		elif code == KEY_K:
+			get_viewport().set_input_as_handled()
+			if tab == TAB_SKILLS:
+				close()
+			else:
+				set_tab(TAB_SKILLS)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -709,6 +799,36 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
+
+
+## Nhãn sổ dọc thò ra mép trái cuốn sách (Túi đồ / Kỹ năng) – nhãn đang chọn sáng và nhô ra hơn
+class BookmarkTab extends Button:
+	var active := false
+
+	func _ready() -> void:
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			add_theme_color_override(k, Color(0, 0, 0, 0))
+
+	func _draw() -> void:
+		var off := 0.0 if active else 12.0
+		var r := Rect2(Vector2(off, 0), size - Vector2(off, 0))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#E9DCC1") if active else Color("#9C8E74")
+		sb.border_color = Color("#4E3B28")
+		sb.set_border_width_all(3 if active else 2)
+		sb.corner_radius_top_left = 12
+		sb.corner_radius_bottom_left = 12
+		draw_style_box(sb, r)
+		var f := get_theme_font("font")
+		var fs := get_theme_font_size("font_size")
+		var col := Color("#2F2014") if active else Color("#2F2014", 0.7)
+		# chữ dọc: vẽ từng ký tự của mỗi từ xếp chồng theo chiều dọc
+		draw_set_transform(Vector2(r.position.x + r.size.x * 0.5 + fs * 0.35, size.y * 0.5), -PI * 0.5)
+		draw_string(f, Vector2(-size.y * 0.5, 0), text, HORIZONTAL_ALIGNMENT_CENTER, size.y, fs, col)
+		draw_set_transform(Vector2.ZERO)
 
 
 ## Node con duy nhất trong %PreviewBox: vẽ bóng dập chìm nhẹ và hình lớn của nguyên liệu đang chọn.

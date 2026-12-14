@@ -95,9 +95,9 @@ func _on_quiz_solved(idx: int, immediate: bool = false) -> void:
 				if _gate != null and _gate.has_method(&"open"):
 					_gate.call(&"open", true)
 				gate_opened.emit()
-				_flash_hud("Cả 2 Quiz đã hoàn thành — Cửa Kim Tự Tháp đã mở!", 3.0)
+				_flash_hud("Cả 2 ổ khóa đã sáng – Cửa Kim Tự Tháp đã mở!", 3.0)
 		else:
-			_flash_hud("Đã giải Quiz %d (1/2) — Ổ khóa Kim Tự Tháp đã thắp sáng!" % idx, 2.5)
+			_flash_hud("Ổ khóa thứ %s đã thắp sáng!" % ("nhất" if idx == 1 else "hai"), 2.5)
 		return
 
 	# Gameplay thực tế: bắn quả cầu lửa từ bàn đích Quiz tới ổ khóa & lia camera theo dõi toàn bộ
@@ -115,7 +115,7 @@ func _on_quiz_solved(idx: int, immediate: bool = false) -> void:
 				return
 			if _gate.has_method(&"set_lock_lit"):
 				_gate.call(&"set_lock_lit", idx, true, true)
-			_flash_hud("Cả 2 Quiz đã hoàn thành — Cửa Kim Tự Tháp đang mở!", 3.5)
+			_flash_hud("Cả 2 ổ khóa đã sáng – Cửa Kim Tự Tháp đang mở!", 3.5)
 			if is_inside_tree():
 				get_tree().create_timer(0.45).timeout.connect(func() -> void:
 					if is_instance_valid(_gate) and _gate.has_method(&"open"):
@@ -128,7 +128,7 @@ func _on_quiz_solved(idx: int, immediate: bool = false) -> void:
 				return
 			if _gate.has_method(&"set_lock_lit"):
 				_gate.call(&"set_lock_lit", idx, true, true)
-			_flash_hud("Đã giải Quiz %d (1/2) — Ổ khóa Kim Tự Tháp đã thắp sáng!" % idx, 2.8)
+			_flash_hud("Ổ khóa thứ %s đã thắp sáng!" % ("nhất" if idx == 1 else "hai"), 2.8)
 		)
 
 

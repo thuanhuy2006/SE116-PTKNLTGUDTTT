@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cdbyqk6sobeut"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_80si5"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/sandstone_paving_v3.png" id="2_mdem6"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/dirt_cracked_v3.png" id="3_d3kmb"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_normal.png" id="4_bycju"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_albedo.png" id="5_pxw7o"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_roughness.png" id="6_lt40j"]
+[ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_80si5"]
+[ext_resource type="Texture2D" uid="uid://bh6y5uoh4le10" path="res://assets/textures/desert/sandstone_paving_v3.png" id="2_mdem6"]
+[ext_resource type="Texture2D" uid="uid://cmv34wffl166a" path="res://assets/textures/desert/dirt_cracked_v3.png" id="3_d3kmb"]
+[ext_resource type="Texture2D" uid="uid://nqq1xs4dh30s" path="res://assets/textures/desert/bricks_084_normal.png" id="4_bycju"]
+[ext_resource type="Texture2D" uid="uid://cmkirgtm0o3d8" path="res://assets/textures/desert/bricks_084_albedo.png" id="5_pxw7o"]
+[ext_resource type="Texture2D" uid="uid://1h66x4ncie3i" path="res://assets/textures/desert/bricks_084_roughness.png" id="6_lt40j"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/purple_ancient_gate.tscn" id="7_5aaj2"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_cover_pillar.tscn" id="8_xf0wy"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_statue.tscn" id="9_kd7j6"]
@@ -17,15 +17,16 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_pottery_group.tscn" id="15_ls6at"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_torch.tscn" id="16_qd8dx"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_brazier.tscn" id="17_ecx3o"]
-[ext_resource type="Script" path="res://entities/enemies/desert/pharaoh_mummy_boss.gd" id="18_mvb8m"]
+[ext_resource type="Script" uid="uid://d2o5gk4564wpl" path="res://entities/enemies/desert/pharaoh_mummy_boss.gd" id="18_mvb8m"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest.tscn" id="19_nv6y2"]
-[ext_resource type="Script" path="res://components/puzzle/boss_vault_chest_reward.gd" id="20_5183r"]
+[ext_resource type="Script" uid="uid://b72al6ovkkjmo" path="res://components/puzzle/boss_vault_chest_reward.gd" id="20_5183r"]
 [ext_resource type="PackedScene" path="res://assets/models/chests/gold_chest_visual.tscn" id="21_pvqak"]
-[ext_resource type="Script" path="res://components/pyramid_boss_portal.gd" id="22_lfjm3"]
-[ext_resource type="Script" path="res://components/kill_zone.gd" id="23_s2sa5"]
-[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="24_6727t"]
-[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="25_i3mmr"]
-[ext_resource type="Script" path="res://levels/desert/pyramid_boss_room_controller.gd" id="26_unr53"]
+[ext_resource type="Script" uid="uid://bkogoar6h23ru" path="res://components/pyramid_boss_portal.gd" id="22_lfjm3"]
+[ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="23_s2sa5"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="24_6727t"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="25_i3mmr"]
+[ext_resource type="Script" uid="uid://ry73a5r2m0qg" path="res://levels/desert/pyramid_boss_room_controller.gd" id="26_unr53"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="27_hudhost"]
 
 [sub_resource type="Environment" id="Environment_qqbh5"]
 background_mode = 1
@@ -3293,6 +3294,9 @@ shape = SubResource("BoxShape3D_gxv33")
 [node name="PharaohKhafraBoss" type="CharacterBody3D" parent="Gameplay" unique_id=1346156562]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 24.8, 0.2, 0)
 script = ExtResource("18_mvb8m")
+stage1_max_hp = 500.0
+s1_pillar_heal_per_sec = 4.0
+stage2_max_hp = 750.0
 display_name = "Pharaoh Khafra"
 size_class = 3
 max_hp = 1000.0
@@ -3308,15 +3312,17 @@ recover_time = 1.5
 patrol_radius = 0.0
 interruptible = false
 knockback_immune = true
+solid_to_player = false
 start_active = false
 sleep_distance = 0.0
+weapon_reactions = false
 model_path = "res://assets/models/enemies/desert/pharaoh_khafra/pharaoh_khafra.glb"
 model_scale = 1.3
 heal_drop_chance = 0.0
 
 [node name="BossVictoryChest" parent="Gameplay" unique_id=297310031 instance=ExtResource("19_nv6y2")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 24.8, 0.55, 3.3)
-amber = 100
+amber = 15
 label_text = "Kho Báu Pharaoh"
 
 [node name="NorthVaultChest" type="StaticBody3D" parent="Gameplay" unique_id=1603743304]
@@ -3365,7 +3371,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.25, 0)
 
 [node name="GameHud" parent="HUD" unique_id=1805811045 instance=ExtResource("24_6727t")]
 
-[node name="HudHost" type="Node" parent="." unique_id=1990659469]
+[node name="HudHost" type="Node" parent="." unique_id=1990659469 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("27_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("25_i3mmr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.25, 0)

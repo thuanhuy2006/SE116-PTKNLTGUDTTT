@@ -259,6 +259,30 @@ func _run() -> void:
 	await tap(ctl.call("button", &"weapon_sword") as Control)
 	check("weapon_sword_back", p.get("current_weapon") == &"Sword")
 
+	# ---- ẩn nút vũ khí chưa mở khóa (Story + Endless allowed_weapons), riêng edit layout vẫn hiện đủ
+	var wf := ctl.call("button", &"weapon_fan") as Control
+	var wg := ctl.call("button", &"weapon_gun") as Control
+	var wh := ctl.call("button", &"weapon_hammer") as Control
+	var ws := ctl.call("button", &"weapon_sword") as Control
+	set_meta("skill_tree_test", true)
+	await frames(2)
+	check("locked_weapons_hidden_story", ws.visible and not wf.visible and not wg.visible and not wh.visible)
+	if sm != null:
+		sm.call("set_value", "progress", "weapon_fan", true)
+	await frames(2)
+	check("unlocked_fan_shown_story", ws.visible and wf.visible and not wg.visible and not wh.visible)
+	remove_meta("skill_tree_test")
+	if sm != null:
+		sm.call("set_value", "progress", "weapon_fan", false)
+	var typed_allowed: Array[StringName] = [&"Sword", &"Gun"]
+	p.set("allowed_weapons", typed_allowed)
+	await frames(2)
+	check("endless_allowed_weapons_shown", ws.visible and not wf.visible and wg.visible and not wh.visible)
+	var empty_allowed: Array[StringName] = []
+	p.set("allowed_weapons", empty_allowed)
+	await frames(2)
+	check("all_weapons_restored", ws.visible and wf.visible and wg.visible and wh.visible)
+
 	# ---- Nộ chưa đầy → nút mờ + vòng tiến độ
 	p.set("ultimate_charge", 40.0)
 	await frames(2)
@@ -385,6 +409,8 @@ func _run() -> void:
 
 
 func _finish() -> void:
+	if has_meta("skill_tree_test"):
+		remove_meta("skill_tree_test")
 	load("res://ui/touch/touch_host.gd").set("force", -1)
 	load("res://autoload/settings_manager.gd").set("_mobile", -1)
 	var sm := root.get_node_or_null("SaveManager")

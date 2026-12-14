@@ -125,7 +125,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 		var hammer: bool = _player != null and _player.get("current_weapon") == &"Hammer"
 		armor = maxf(armor - amount * (hammer_armor_mult if hammer else 1.0), 0.0)
 		if armor <= 0.0:
-			Sfx.play_3d(&"armor_break", global_position, 0.5, 0.05)
+			Sfx.play_3d(&"stone_break", global_position, 0.5, 0.05)
 			_break_armor()
 		elif _clang_cd <= 0.0 and not hammer:
 			_clang_cd = 3.0
@@ -209,8 +209,9 @@ func _attack_update(_delta: float) -> Vector3:
 		_burst(Color(0.9, 0.75, 0.5), 12)
 		_wave.global_position = global_position + Vector3.UP * 0.1
 		_wave.scale = Vector3(0.3, 0.3, 0.3)
-		_wave.visible = true
-		_wave_mat.albedo_color.a = 0.9
+		_wave.visible = false   # vành mảnh cũ (khó thấy) – thay bằng sóng cát DustWave + va chạm đất
+		EnemyFx.impact(EnemyFx.scene_parent(self), global_position + Vector3.UP * 0.05, 2.2, Color(1.0, 0.85, 0.55), Color(0.86, 0.74, 0.52))
+		EnemyFx.DustWave.spawn(EnemyFx.scene_parent(self), global_position + Vector3.UP * 0.1, wave_radius, wave_time, Color(0.88, 0.74, 0.5))
 	if _slammed:
 		var k := clampf((_state_time - 0.18) / wave_time, 0.0, 1.0)
 		var r := lerpf(0.5, wave_radius, k)
@@ -247,7 +248,7 @@ func boulder_returned(dmg: float) -> void:
 		float_text("VỠ GIÁP!", Color(1.0, 0.8, 0.45), global_position + Vector3.UP * (scaled_height() + 0.6))
 		_update_bar()
 		if armor <= 0.0:
-			Sfx.play_3d(&"armor_break", global_position, 0.5, 0.05)
+			Sfx.play_3d(&"stone_break", global_position, 0.5, 0.05)
 			_break_armor()
 			_release_token()
 			_react_stun(1.2)
@@ -315,18 +316,10 @@ class ThrownBoulder:
 		add_to_group("enemy_projectile")
 
 	func _ready() -> void:
-		_mesh = MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.45
-		sm.height = 0.8
-		sm.radial_segments = 7
-		sm.rings = 4
-		_mesh.mesh = sm
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.7, 0.55, 0.38)
-		m.roughness = 1.0
-		_mesh.material_override = m
+		# tảng đá thật (mesh đá) to ~1,3 m + vệt bụi cát kéo theo (trước: quả cầu trơn 0,9 m, khó nhận ra)
+		_mesh = EnemyFx.rock_visual(1.3, Color(0.78, 0.62, 0.42))
 		add_child(_mesh)
+		EnemyFx.dust_trail(self, Color(0.85, 0.72, 0.5), 0.7)
 
 	func fan_deflect(_src: Vector3) -> void:
 		if deflected:
@@ -365,5 +358,9 @@ class ThrownBoulder:
 						var h := pn.get_node_or_null("Health")
 						if h:
 							h.damage(damage, to)
-		ForestEnemy.SUPPORT_FX.burst(host, to + Vector3.UP * 0.3, Color(0.85, 0.7, 0.5), 16, 4.0, 0.22)
+		if not deflected:
+			EnemyFx.impact(host, Vector3(to.x, EnemyFx.ground_y(self, to, to.y), to.z), RADIUS, Color(1.0, 0.82, 0.5), Color(0.85, 0.72, 0.5))
+			Sfx.play_3d(&"stone_break", to, -4.0, 0.08)
+		else:
+			ForestEnemy.SUPPORT_FX.burst(host, to + Vector3.UP * 0.3, Color(0.85, 0.7, 0.5), 16, 4.0, 0.22)
 		queue_free()

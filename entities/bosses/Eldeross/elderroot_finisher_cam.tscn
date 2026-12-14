@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://1ypsnkwiu8ai"]
+
+[ext_resource type="PackedScene" uid="uid://b5uvviyb078t8" path="res://entities/bosses/Eldeross/elderroot_finisher_pose.tscn" id="1_pose"]
+[ext_resource type="PackedScene" uid="uid://bo4abta0783gd" path="res://assets/models/foxy/Foxy.glb" id="2_foxy"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+size = Vector2(30, 30)
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.36, 0.5, 0.32, 1)
+
+[node name="ElderrootFinisherCam" type="Node3D" unique_id=402371197]
+
+[node name="Floor" type="MeshInstance3D" parent="." unique_id=347776924]
+mesh = SubResource("PlaneMesh_floor")
+surface_material_override/0 = SubResource("Mat_floor")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1062577779]
+transform = Transform3D(0.866025, 0.25, -0.433013, 0, 0.866025, 0.5, 0.5, -0.433013, 0.75, 0, 10, 0)
+
+[node name="Boss" parent="." unique_id=1715481241 instance=ExtResource("1_pose")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 0, 0)
+
+[node name="Foxy" parent="." unique_id=1121381019 instance=ExtResource("2_foxy")]
+transform = Transform3D(-0.7, 0, 0, 0, 0.7, 0, 0, 0, -0.7, 0, 0, 8)
+
+[node name="Camera" type="Camera3D" parent="." unique_id=195107729]
+transform = Transform3D(0.9574507, 0.09341698, 0.27305952, 0.017909499, 0.9251056, -0.37928742, -0.28804076, 0.36803934, 0.8840699, 1.9288156, 0.608636, 9.729519)
+fov = 60.0

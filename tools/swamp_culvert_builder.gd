@@ -12,18 +12,18 @@ extends RefCounted
 ## tường quay về −z.
 
 const OUT := "res://assets/models/swamp/props/culvert.tscn"
-const R := 1.05            ## bán kính lòng vòm
+const R := SwampShapes.CULVERT_R            ## bán kính lòng vòm
 const SPRING := 0.35       ## độ cao chân vòm so với gốc (mặt nước)
 const FOOT := -0.9         ## đáy tường (chìm dưới nước)
 const WALL_W := 5.4
-const WALL_TOP := 2.35
-const RING := 0.42         ## bề dày đá nêm vòm cuốn
+const WALL_TOP := SwampShapes.CULVERT_WALL_TOP
+const RING := SwampShapes.CULVERT_RING         ## bề dày đá nêm vòm cuốn
 const WING_DEG := 65.0       ## góc quay tường cánh: chĩa ra PHÍA TRƯỚC (về ao), xòe ra ngoài 25° – kè 2 bờ lạch dẫn nước vào cống
 const WING_LEN := 2.6
 const DEPTH := 0.55        ## bề dày tường (đá thò ra trước mặt vữa)
 const TUNNEL_LEN := 1.6       ## lòng cống ngắn, cuối bịt đen (đất đắp ngay sau – xem SwampBuilder._apply_drain_berms)
-const PAVE_W := 2.35          ## nửa bề rộng sàn đá lát trên nóc cống (che chỗ đất trũng dưới nóc)
-const PAVE_LEN := 3.1         ## sàn đá lát kéo từ sau tường đầu tới đây (z)
+const PAVE_W := SwampShapes.CULVERT_PAVE_W          ## nửa bề rộng sàn đá lát trên nóc cống (che chỗ đất trũng dưới nóc)
+const PAVE_LEN := SwampShapes.CULVERT_PAVE_LEN         ## sàn đá lát kéo từ sau tường đầu tới đây (z)
 
 static var _rng := RandomNumberGenerator.new()
 

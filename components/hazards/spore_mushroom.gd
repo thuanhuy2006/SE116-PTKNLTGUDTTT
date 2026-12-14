@@ -37,6 +37,7 @@ func _physics_process(delta: float) -> void:
 		_t = interval
 		if not is_covered():
 			_puff = puff_time
+			Sfx.play_3d(&"enemy_spit", global_position, -2.0, 0.08, 0.80)
 			if _cloud:
 				_cloud.visible = true
 

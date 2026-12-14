@@ -10,12 +10,15 @@ const MUSIC_BUS := &"Music"
 const SFX_BUS := &"SFX"
 const SFX_DIR := "res://assets/audio/SFX/"
 const BGM_DIR := "res://assets/audio/BGM/"
-const BGM_VOLUME_DB := -6.0
+const BGM_VOLUME_DB := 0.0
+## Giảm đều mặt bằng SFX để nhạc nền nghe rõ khi chiến đấu (giữ nguyên tỉ lệ giữa các vũ khí).
+const SFX_MASTER_TRIM_DB := -4.0
 const BGM_CROSSFADE_SEC := 1.2
 const BGM_FOREST_NIGHT := "WAV_Faint Moonlight Glow_Loop.ogg"
 const BGM_BY_SCENE: Dictionary = {
 	"res://ui/title/title_screen.tscn": "WAV_Project Time_Loop.ogg",
 	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.ogg",
+	"res://ui/options/options_screen.tscn": "WAV_Project Time_Loop.ogg",
 	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.ogg",
 	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).ogg",
 	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",
@@ -26,10 +29,28 @@ const BGM_BY_SCENE: Dictionary = {
 	"res://levels/mountain/mountain_region.tscn": "WAV_Faint Moonlight Glow_Loop.ogg",
 	"res://levels/mountain/mountain_caves.tscn": "WAV_Faint Moonlight Glow_Loop.ogg",
 	"res://levels/mountain/mountain_boss.tscn": "Action 3 (Loop).ogg",
+	"res://levels/endless/endless_arena.tscn": "Action 1 (Loop).ogg",
+}
+## Cân bằng âm lượng giữa 8 bài BGM (trước đây lệch tới ~17 dB giữa nhạc Menu/Rừng và Sa mạc/Đầm lầy).
+## Khóa theo tên file OGG (bản OGG chuyển từ đúng các file WAV gốc, giữ mức âm lượng).
+const BGM_GAIN_DB: Dictionary = {
+	"WAV_Project Time_Loop.ogg": 8.5,
+	"WAV_Faint Moonlight Glow_Loop.ogg": 6.5,
+	"WAV_A Moments Rest_Loop.ogg": 5.0,
+	"Action 3 (Loop).ogg": 3.5,
+	"Action 1 (Loop).ogg": 3.0,
+	"JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg": -5.5,
+	"Sultan Madness.ogg": -6.0,
+	"JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.ogg": -8.0,
 }
 const POOL_SIZE_2D := 14
 const POOL_SIZE_3D := 14
 const MIN_GAP_MS := 28
+## Khoảng giãn tối thiểu riêng cho âm nhặt đồ để tránh chồng nhiều tiếng cùng lúc khi nam châm hút cả cụm vật phẩm.
+const MIN_GAP_BY_SFX: Dictionary = {
+	&"pickup_material": 80,
+	&"pickup_heal": 80,
+}
 
 ## Bù âm lượng (dB) theo từng SFX để cân bằng các file WAV có mức RMS / độ to cảm nhận thấp hơn mặt bằng chung
 ## (đặc biệt là bộ WAV stereo mới thay cho Búa, Quạt, Kiếm, Súng, Checkpoint, Rương).
@@ -40,8 +61,8 @@ const SFX_GAIN_DB: Dictionary = {
 	&"hammer_charge_tier": 5.5,
 	&"hammer_knockup_slam": 5.5,
 	&"hammer_shockwave": 5.5,
-	# Quạt (WAV stereo đỉnh thấp -4.4..-6.4 dB, nghe khá nhỏ khi giao tranh)
-	&"fan_swing": 5.5,
+	# Quạt (WAV gió stereo tự nhiên, cân đều nhát phất và làn gió)
+	&"fan_swing": 1.5,
 	&"fan_wind_wave": 5.0,
 	&"fan_tornado": 5.0,
 	# Kiếm (WAV stereo RMS thấp -22..-25 dB)
@@ -50,17 +71,26 @@ const SFX_GAIN_DB: Dictionary = {
 	&"sword_slash_3": 5.5,
 	&"sword_charge_ready": 4.5,
 	&"sword_getsuga": 5.5,
+	&"sword_ascend_whoosh": 3.5,
 	&"sword_storm_loop": 6.0,
 	&"sword_storm_explode": 3.0,
 	# Súng (2 file WAV stereo mới thay nhỏ hơn gun_cannonball / gun_kameha_beam)
 	&"gun_shot": 4.0,
 	&"gun_reload": 5.5,
-	# Tương tác & phản hồi bị nhỏ so với mặt bằng chung
+	# Bộ Thần Lôi (Ultimate Búa)
+	&"thunder_strike": 4.0,
+	&"thunder_awaken": 3.0,
+	&"thunder_crackle": 1.5,
+	# Tương tác & phản hồi cân bằng với mặt bằng chung
 	&"checkpoint": 4.5,
 	&"chest_open": 4.5,
-	&"stamina_empty": 4.0,
+	&"stamina_empty": 5.0,
 	&"jump": 2.5,
 	&"land": 2.0,
+	&"ui_click": 2.5,
+	&"lever_gate": 2.5,
+	&"stone_break": 3.5,
+	&"wood_break": 2.5,
 }
 
 ## Âm lượng 0..1 (0 = tắt tiếng).
@@ -207,15 +237,16 @@ func play_bgm(filename: String, fade_sec: float = BGM_CROSSFADE_SEC) -> void:
 	new_p.stream = stream
 	if _bgm_tween != null and _bgm_tween.is_valid():
 		_bgm_tween.kill()
+	var target_db := _effective_bgm_db(filename)
 	if fade_sec <= 0.05:
 		old_p.stop()
-		new_p.volume_db = BGM_VOLUME_DB
+		new_p.volume_db = target_db
 		new_p.play()
 		return
 	new_p.volume_db = -40.0
 	new_p.play()
 	_bgm_tween = create_tween().set_parallel(true)
-	_bgm_tween.tween_property(new_p, "volume_db", BGM_VOLUME_DB, fade_sec)
+	_bgm_tween.tween_property(new_p, "volume_db", target_db, fade_sec)
 	if old_p.playing:
 		_bgm_tween.tween_property(old_p, "volume_db", -40.0, fade_sec)
 		_bgm_tween.chain().tween_callback(old_p.stop)
@@ -301,6 +332,10 @@ func _sync_scene_bgm() -> void:
 	play_bgm(filename)
 
 
+func _effective_bgm_db(filename: String) -> float:
+	return BGM_VOLUME_DB + float(BGM_GAIN_DB.get(filename, 0.0))
+
+
 func _init_pools() -> void:
 	for _i in POOL_SIZE_2D:
 		var p := AudioStreamPlayer.new()
@@ -324,7 +359,7 @@ func _init_pools() -> void:
 
 
 func _effective_sfx_db(id: StringName, volume_db: float) -> float:
-	return volume_db + float(SFX_GAIN_DB.get(id, 0.0))
+	return volume_db + SFX_MASTER_TRIM_DB + float(SFX_GAIN_DB.get(id, 0.0))
 
 
 ## Nạp sẵn mọi SFX lúc màn tải còn hiện (Level._warmup, 1 lần / lượt chạy). Không thì lần phát đầu tiên của mỗi tiếng phải đọc
@@ -424,7 +459,8 @@ func _load_sfx(id: StringName) -> AudioStream:
 func _can_play(id: StringName) -> bool:
 	var now := Time.get_ticks_msec()
 	var prev := int(_last_play_ms.get(id, -1000))
-	if now - prev < MIN_GAP_MS:
+	var gap := int(MIN_GAP_BY_SFX.get(id, MIN_GAP_MS))
+	if now - prev < gap:
 		return false
 	_last_play_ms[id] = now
 	return true

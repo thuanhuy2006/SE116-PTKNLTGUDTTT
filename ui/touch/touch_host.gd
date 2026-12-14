@@ -168,12 +168,23 @@ func _can_play() -> bool:
 	return not (_region_travel != null and _region_travel.get("busy") == true)
 
 
+func _weapon_unlocked(wn: StringName) -> bool:
+	var allowed: Variant = player.get("allowed_weapons")
+	if allowed is Array and not (allowed as Array).is_empty():
+		return (allowed as Array).has(wn)
+	if player.get("combat_modifier") == null and WeaponSkills.enforced():
+		return WeaponSkills.has_weapon(wn)
+	return true
+
+
 func _refresh_buttons() -> void:
 	var w: Variant = player.get("current_weapon")
 	for id: StringName in WEAPON_BUTTONS:
 		var b := controls.button(id)
 		if b != null:
-			b.set_active(w == WEAPON_BUTTONS[id])
+			var wn: StringName = WEAPON_BUTTONS[id]
+			b.visible = _weapon_unlocked(wn)
+			b.set_active(w == wn)
 	var atk := controls.button(&"attack")
 	if atk != null and WEAPON_ICONS.has(w):
 		atk.set_icon(WEAPON_ICONS[w])

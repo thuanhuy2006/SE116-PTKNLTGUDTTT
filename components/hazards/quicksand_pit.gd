@@ -53,6 +53,7 @@ func _physics_process(delta: float) -> void:
 		_sink_timers[id] = t
 		if t >= max_sink_time:
 			_sink_timers[id] = 0.0
+			Sfx.play_3d(&"water_splash", b.global_position, -0.5, 0.06, 0.78)
 			var h := b.get_node_or_null("Health")
 			if h and h.has_method("damage"):
 				h.damage(damage, global_position)

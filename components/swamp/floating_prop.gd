@@ -867,7 +867,7 @@ func _build_boat(cs: CollisionShape3D) -> void:
 	_vis.add_child(lamp)
 
 
-## Gỗ mục (texture ván – tools/swamp_plank_kit.gd); chưa bake thì vỏ cây sơn tay như cũ
+## Gỗ mục (texture ván – components/swamp/swamp_plank_kit.gd); chưa bake thì vỏ cây sơn tay như cũ
 func _bark(tint: Color) -> StandardMaterial3D:
 	if ResourceLoader.exists(SwampPlankKit.DIR + "planks_wood_tile.png"):
 		return SwampPlankKit.wood_material(tint, false).duplicate() as StandardMaterial3D

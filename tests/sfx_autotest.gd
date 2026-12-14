@@ -7,13 +7,13 @@ const SFX_IDS: Array[StringName] = [
 	&"footstep_grass", &"footstep_stone", &"footstep_water", &"jump", &"land",
 	&"dash", &"stamina_empty", &"weapon_switch", &"player_hurt", &"player_fall_damage", &"player_death",
 	&"sword_slash_1", &"sword_slash_2", &"sword_slash_3", &"sword_charge_ready",
-	&"sword_getsuga", &"sword_storm_loop", &"sword_storm_explode",
+	&"sword_getsuga", &"sword_ascend_whoosh", &"sword_storm_loop", &"sword_storm_explode",
 	&"fan_swing", &"fan_wind_wave", &"fan_tornado",
 	&"gun_shot", &"gun_reload", &"gun_enhance_toggle", &"gun_cannonball",
 	&"gun_kameha_charge", &"gun_kameha_beam",
 	&"hammer_swing", &"hammer_slam", &"hammer_charge_tier", &"hammer_knockup_slam", &"hammer_shockwave",
 	&"ult_cannon_fire", &"ult_big_explosion",
-	&"hit_enemy", &"hit_armor", &"armor_break", &"enemy_alert", &"enemy_purify", &"enemy_spit", &"boss_roar",
+	&"armor_break", &"stone_break", &"wood_break", &"enemy_alert", &"enemy_purify", &"enemy_spit", &"boss_roar",
 	&"object_cut", &"water_splash", &"plank_creak_break", &"lever_gate",
 	&"day_night_switch", &"checkpoint", &"chest_open",
 	&"pickup_material", &"pickup_heal", &"weapon_unlock",
@@ -122,7 +122,7 @@ func _run() -> void:
 
 	# 3. Kiểm tra phát 2D / 3D / loop qua facade Sfx không lỗi runtime
 	Sfx.play(&"sword_slash_1")
-	Sfx.play_3d(&"hit_enemy", Vector3(1, 0, 2))
+	Sfx.play_3d(&"armor_break", Vector3(1, 0, 2))
 	Sfx.start_loop(&"sword_storm_loop")
 	if not am.get("_loops").has(&"sword_storm_loop"):
 		push_error("FAIL: start_loop không đăng ký loop")

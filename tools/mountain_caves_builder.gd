@@ -878,7 +878,7 @@ func _build_gameplay_and_decor() -> void:
 	_set_nodepath_array(m1_elite, "reward_gates", [m1_gold])
 
 	# =================================================================
-	# HANG 2: HANG PHA LÊ & LÕI CỘNG HƯỞNG (x ~ 0, 7 khoang – câu đố tia pha lê: Búa xoay trụ dẫn tia vào Bệ Thu)
+	# HANG 2: HANG PHA LÊ & LÕI CỘNG HƯỞNG (x ~ 0, 7 khoang – câu đố tia pha lê: Quạt xoay trụ dẫn tia vào Bệ Thu)
 	# =================================================================
 	var c2 := _group(gp, "Cave2_CrystalCore")
 	_prop(c2, "HangPhaLe_Timber_West", CAVE_TIMBER_FRAME_SCENE, _p(-28.0, -52.0), 90.0)
@@ -992,7 +992,7 @@ func _build_gameplay_and_decor() -> void:
 	_enemy(res_guards, E_PANGOLIN, _p(32.0, -75.0, 0.05), -PI * 0.25, true)
 	_enemy(res_guards, E_BEAST, _p(39.0, -81.0, 0.05), -PI * 0.75, true)
 
-	# Lõi Cộng Hưởng: 2 trụ pha lê, mỗi nhát Búa xoay 90° (chỉ Bắc / Tây / Nam / Đông) – emitter (90° Tây) 2 nhát -> 270° (Đông); reflector (0° Bắc) 2 nhát -> 180° (Nam) vào Bệ Thu
+	# Lõi Cộng Hưởng: 2 trụ pha lê, mỗi cú Quạt xoay 90° (chỉ Bắc / Tây / Nam / Đông) – emitter (90° Tây) 2 nhát -> 270° (Đông); reflector (0° Bắc) 2 nhát -> 180° (Nam) vào Bệ Thu
 	_hint_stone(c2, "Hint_CoreBeam", _p(27.0, -73.0),
 		"Lõi Cộng Hưởng: Đập Búa xoay trụ phát và trụ phản chiếu, dẫn tia sáng vào Bệ Thu để mở cổng ra!")
 	var core_emit := CRYSTAL_REFLECTOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as StaticBody3D
@@ -1017,7 +1017,7 @@ func _build_gameplay_and_decor() -> void:
 	var core_exit_gate := _rune_gate(c2, "CoreExitRuneGate", _p(48.5, -78.0), PI * 0.5, [core_recv], true)
 	core_exit_gate.scale = Vector3(0.85, 0.90, 0.85)
 	# Rương đặt giữa bệ đá phát sáng (tâm phòng, ngoài đường tia) – trước đây ở góc Đông Bắc sau trụ cổng ra, khó thấy
-	_chest(c2, "Chest_ResonanceCore", _p(35.0, -78.0, 0.10), 40, true, "Kho Báu Lõi Núi", true, [core_recv], "Xoay 2 trụ pha lê bằng Búa dẫn tia sáng vào Bệ Thu!", "gold")
+	_chest(c2, "Chest_ResonanceCore", _p(35.0, -78.0, 0.10), 40, true, "Kho Báu Lõi Núi", true, [core_recv], "Xoay 2 trụ pha lê bằng Quạt dẫn tia sáng vào Bệ Thu!", "gold")
 
 	# =================================================================
 	# HANG 3: HẦM MỎ DUNG NHAM LÕI ĐỈNH (x ~ +155, 6 khoang – chuỗi lửa lò rèn: Quạt truyền lửa nguồn → A → B)

@@ -157,7 +157,7 @@ func shatter() -> void:
 	remove_from_group("dragon_rock")
 	collision_layer = 0
 	_dust(22)
-	Sfx.play_3d(&"armor_break", global_position, -1.0, 0.08)
+	Sfx.play_3d(&"stone_break", global_position, -0.5, 0.08)
 	if _visual:
 		var tw := create_tween()
 		tw.tween_property(_visual, "scale", _visual.scale * Vector3(1.15, 0.05, 1.15), 0.35)

@@ -42,6 +42,8 @@ func _process(_delta: float) -> void:
 	if n >= seals.size() and seals.size() > 0:
 		is_open = true
 		_block.disabled = true
+		Sfx.play_3d(&"weapon_unlock", global_position, 0.5, 0.02)
+		Sfx.play_3d(&"lever_gate", global_position, 0.5, 0.04, 0.78)
 		var tw := create_tween()
 		tw.tween_property(_barrier, "scale", Vector3(1, 0.02, 1), 1.0)
 		tw.tween_callback(_barrier.hide)

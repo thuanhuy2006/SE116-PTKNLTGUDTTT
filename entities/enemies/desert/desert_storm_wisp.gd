@@ -76,6 +76,7 @@ func _windup_update(delta: float) -> void:
 func _attack_start() -> void:
 	super()
 	_hit = false
+	Sfx.play_3d(&"dash", global_position, -2.5, 0.08, 1.18)
 
 
 func _attack_update(_delta: float) -> Vector3:

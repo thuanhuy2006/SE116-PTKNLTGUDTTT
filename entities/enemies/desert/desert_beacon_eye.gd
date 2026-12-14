@@ -112,9 +112,9 @@ func _windup_update(delta: float) -> void:
 	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
 	_place(_beam, _a0, beam_length * (0.3 + 0.7 * k), 0.35)
 	_beam_mat.albedo_color = Color(1, 0.2, 0.1, 0.35 + 0.3 * k)
-	_beam.visible = true
+	_beam.visible = shows_warn_lane()   # vệt báo góc quét – tắt 12/2026 (báo đòn bằng mắt tụ sáng + run)
 	_place(_ghost, _a1, beam_length, 0.35)
-	_ghost.visible = true
+	_ghost.visible = shows_warn_lane()
 	_target_facing = _a0
 	body_pivot.position.x = sin(_state_time * 50.0) * 0.03
 

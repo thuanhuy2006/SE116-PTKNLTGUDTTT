@@ -43,7 +43,9 @@ func _ready() -> void:
 		# Súng không tự nhắm vào đống lá; gió Quạt (sóng gió / lốc) tìm thấy và gọi apply_wind_impulse
 		add_to_group("no_gun_auto_aim")
 		add_to_group("wind_pushable")
-	if SaveManager.is_cleared(self):
+	# tra autoload lúc chạy (không tham chiếu tĩnh) – test chạy bằng --script chưa đăng ký autoload lúc biên dịch
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm != null and sm.call("is_cleared", self):
 		_done = true
 		is_on = true
 		_shape.set_deferred("disabled", true)
@@ -179,16 +181,20 @@ func clear_obstacle() -> void:
 func _break() -> void:
 	_done = true
 	is_on = true
-	SaveManager.mark_cleared(self)
+	var save_mgr := get_node_or_null("/root/SaveManager")
+	if save_mgr != null:
+		save_mgr.call("mark_cleared", self)
 	_shape.set_deferred("disabled", true)
 	remove_from_group("tail_hittable")
 	if kind == Kind.LEAF_PILE and model != null:
+		Sfx.play_3d(&"fan_wind_wave", global_position, -0.5, 0.06, 1.12)
 		_leaf_burst()
 		var tl := create_tween().set_parallel()
 		tl.tween_property(_visual, "scale", Vector3(1.15, 0.02, 1.15), 0.7).set_trans(Tween.TRANS_SINE)
 		tl.chain().tween_callback(func() -> void: _visual.visible = false)
 		cleared.emit()
 		return
+	Sfx.play_3d(&"stone_break" if kind == Kind.BOULDER else &"armor_break", global_position, 0.0, 0.06)
 	var t := create_tween()
 	t.tween_property(_visual, "scale", Vector3(1.3, 0.05, 1.3), 0.3).set_trans(Tween.TRANS_BACK)
 	t.tween_callback(func() -> void: _visual.visible = false)

@@ -1,7 +1,8 @@
 class_name GameMaterials
 extends RefCounted
 
-## Nguyên liệu nâng cấp – mỗi map một loại (GDD 3.7): Hổ phách rừng (Rừng rậm) · Ngọc sa thạch (Sa mạc) · Vảy đầm (Đầm lầy).
+## Nguyên liệu nâng cấp – mỗi map một loại (GDD 3.7): Hổ phách rừng (Rừng rậm) · Ngọc sa thạch (Sa mạc) · Vảy đầm (Đầm lầy)
+## · Đá hỏa tinh (Núi đá). Dùng để mở Cây kỹ năng vũ khí (`WeaponSkills`).
 ## - Quái: mỗi LOẠI quái rơi cố định 1 loại nguyên liệu theo vùng gốc của nó (thư mục script `entities/enemies/<vùng>/`),
 ##   sang map khác vẫn rơi đúng loại đó (Ong / Golem ở Đầm lầy vẫn rơi Hổ phách / Ngọc sa thạch). Số lượng: `DROPS`.
 ## - Rương / phần thưởng đặt trong map: rơi nguyên liệu của MAP đó (`kind_for_scene` – theo thư mục `levels/<map>/`).
@@ -13,7 +14,8 @@ extends RefCounted
 const AMBER := "amber"
 const SAND_GEM := "sand_gem"
 const SWAMP_SCALE := "swamp_scale"
-const KINDS := [AMBER, SAND_GEM, SWAMP_SCALE]
+const FIRE_STONE := "fire_stone"
+const KINDS := [AMBER, SAND_GEM, SWAMP_SCALE, FIRE_STONE]
 
 const PICKUP_SCRIPT := "res://components/pickups/amber_pickup.gd"
 
@@ -22,11 +24,11 @@ const INFO := {
 	AMBER: {"name": "Hổ phách rừng", "color": Color(1.0, 0.68, 0.18), "glow": Color(1.0, 0.55, 0.1)},
 	SAND_GEM: {"name": "Ngọc sa thạch", "color": Color(0.32, 0.78, 0.72), "glow": Color(0.25, 0.85, 0.7)},
 	SWAMP_SCALE: {"name": "Vảy đầm", "color": Color(0.45, 0.62, 0.3), "glow": Color(0.55, 0.8, 0.35)},
+	FIRE_STONE: {"name": "Đá hỏa tinh", "color": Color(0.85, 0.3, 0.16), "glow": Color(1.0, 0.45, 0.12)},
 }
 
 ## Vùng gốc của quái (thư mục script) → nguyên liệu
-## (Núi chưa có nguyên liệu riêng → Hổ phách, như rương đặt trong map Núi)
-const REGION_KIND := {"forest": AMBER, "desert": SAND_GEM, "swamp": SWAMP_SCALE, "mountain": AMBER}
+const REGION_KIND := {"forest": AMBER, "desert": SAND_GEM, "swamp": SWAMP_SCALE, "mountain": FIRE_STONE}
 
 ## Số nguyên liệu mỗi loại quái rơi (tên file script). Quái thường 1–2, quái khỏe 2–5, tinh anh 6–8, boss 40;
 ## quái do quái khác gọi ra (ấu trùng, hồn bão, lính lăng mộ) 0 – không farm vô hạn được. Không có trong bảng → 1.
@@ -34,12 +36,12 @@ const DROPS := {
 	# Rừng rậm – Hổ phách rừng
 	"rabbit": 1, "bee": 1, "spider": 1, "boar": 2, "armored_beetle": 3, "night_wolf": 6, "rhino_beetle": 8,
 	"beetle_larva": 0, "spore_puff": 2, "thorn_seer": 1, "sickle_mantis": 2, "bramble_warden": 3,
-	# Sa mạc – Ngọc sa thạch
-	"desert_scarab": 1, "desert_vulture": 1, "desert_sand_viper": 1, "desert_ash_adder": 1, "desert_sand_lizard": 2,
-	"desert_scorpion": 3, "desert_sandstone_golem": 4, "desert_sandstorm_wraith": 8, "desert_dune_cobra": 8,
-	"desert_glass_hopper": 2, "desert_sun_jelly": 1, "desert_mirror_mite": 2, "desert_dune_maw": 3,
-	"desert_beacon_eye": 2, "desert_twin_linker": 1,
-	"desert_storm_wisp": 0, "tomb_minion": 0, "sandstone_golem_boss": 25, "pharaoh_mummy_boss": 40,
+	# Sa mạc – Ngọc sa thạch (12/2026: giảm để tổng nguyên liệu khu chính Sa mạc ~175 như các map khác)
+	"desert_scarab": 1, "desert_vulture": 1, "desert_sand_viper": 1, "desert_ash_adder": 1, "desert_sand_lizard": 1,
+	"desert_scorpion": 1, "desert_sandstone_golem": 2, "desert_sandstorm_wraith": 3, "desert_dune_cobra": 3,
+	"desert_glass_hopper": 1, "desert_sun_jelly": 1, "desert_mirror_mite": 1, "desert_dune_maw": 1,
+	"desert_beacon_eye": 1, "desert_twin_linker": 1,
+	"desert_storm_wisp": 0, "tomb_minion": 0, "sandstone_golem_boss": 25, "pharaoh_mummy_boss": 15,
 	# Đầm lầy – Vảy đầm
 	"swamp_leech": 1, "swamp_poison_frog": 2, "swamp_mud_croc": 5, "swamp_mire_blob": 3, "swamp_lantern_keeper": 3,
 	"swamp_bloat_drifter": 1, "swamp_moss_phantom": 2, "swamp_brood_mother": 3, "swamp_mirage_wisp": 2,
@@ -157,6 +159,8 @@ static func kind_for_scene(path: String) -> String:
 		return SAND_GEM
 	if path.contains("/levels/swamp/"):
 		return SWAMP_SCALE
+	if path.contains("/levels/mountain/"):
+		return FIRE_STONE
 	return AMBER
 
 

@@ -98,7 +98,7 @@ func _run() -> void:
 	check(item_title.get_theme_font_size("font_size") == 48, "giữ cỡ chữ tên vật phẩm 48px Bold bạn đã chỉnh")
 	check(drop_label.get_theme_font_size("font_size") == 20, "giữ cỡ chữ nhãn vị trí rơi 20px SemiBold Sans-Serif bạn đã chỉnh")
 	check(effect_label.get_theme_font_size("font_size") == 24 and effect_label.get_theme_color("font_color").is_equal_approx(Color("#4A3F35")), "giữ cỡ chữ đoạn mô tả 24px màu nâu sẫm #4A3F35 bạn đã chỉnh")
-	check(footer_hint != null and footer_hint.text.contains("[Chuột trái]") and footer_hint.text.contains("[ESC]"), "có dòng gợi ý phím tắt ở sát đáy trang phải")
+	check(footer_hint != null and footer_hint.text.contains("[Chuột trái]") and (footer_hint.text.contains("[B]") or footer_hint.text.contains("[ESC]")), "có dòng gợi ý phím tắt ở sát đáy trang phải")
 	check(rough_paper is TextureRect and right_paper != null and (rough_paper as TextureRect).texture != null, "mặt giấy 2 trang là ảnh vẽ sẵn (vẽ trực tiếp tốn ~3.400 lần vẽ mỗi khung)")
 	inv.call("open", 24)
 	if close_btn != null:

@@ -7,6 +7,10 @@ extends AnimatableBody3D
 
 signal reached_station(station_cell: Vector2i)
 signal reached_goal
+## Cầu dừng ở đích phụ (RailLayout.side_goals) – vẫn đẩy đi tiếp được
+signal reached_side_goal(cell: Vector2i)
+## Cầu nguội được thổi lửa vào (12/2026 – hố Nam Kim Tự Tháp)
+signal ignited
 
 @export var roll_speed: float = 8.0 # Tốc độ lăn mượt mà 8.0 m/s
 @export var ball_radius: float = 0.55 # Bán kính 0.55m khớp mô hình puzzle_ball_orb.glb
@@ -27,6 +31,17 @@ var _rot_tween: Tween
 var _reject_tween: Tween
 var _goal_light: OmniLight3D
 var _solved: bool = false
+
+## Cầu NGUỘI (xám): đẩy chỉ rung; `ignite()` (đài lửa `linked_target`) → bùng cháy, lăn được. Cầu thường luôn "cháy".
+var cold := false
+## = đã cháy (đài lửa đọc `is_on` để biết còn cần thắp không)
+var is_on: bool:
+	get:
+		return not cold
+var _cold_hint_cd := 0.0
+## Bàn có cầu nguội: khi đã cháy thì hiện lửa bám cầu (cầu thường không có lửa)
+var _was_cold := false
+var _fire_fx: Node3D
 
 
 func _ready() -> void:
@@ -51,7 +66,9 @@ func _update_current_grid() -> void:
 			current_grid = rail_manager.world_to_grid(position)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _cold_hint_cd > 0.0:
+		_cold_hint_cd -= delta
 	if is_rolling or _solved:
 		if _hint_arrow != null:
 			_hint_arrow.visible = false
@@ -101,6 +118,12 @@ func try_push_from_player(player_pos: Vector3) -> bool:
 	var push_dir := _snap_cardinal_dir(diff)
 
 	_update_current_grid()
+	if cold:
+		_shake_reject(Vector3(float(push_dir.x), 0.0, float(push_dir.y)))
+		if _cold_hint_cd <= 0.0 and is_inside_tree():
+			_cold_hint_cd = 2.5
+			get_tree().call_group("hud", "flash_message", "Quả cầu còn nguội – thổi lửa vào trước!", 2.2)
+		return false
 	var waypoints: Array[Vector3] = rail_manager.compute_roll_waypoints(current_grid, push_dir)
 	if waypoints.is_empty():
 		_shake_reject(Vector3(float(push_dir.x), 0.0, float(push_dir.y)))
@@ -130,8 +153,108 @@ func reset_to_start() -> void:
 	_update_current_grid()
 
 
+## Câu đố đã giải từ trước (nạp lại màn / chết ở boss rồi quay lại): đặt bóng nằm sẵn trên ô đích, sáng vàng, không đẩy được nữa.
+func set_solved_at_goal() -> void:
+	if cold:
+		cold = false
+		_apply_cold_visual()
+	_solved = true
+	is_rolling = false
+	if rail_manager != null:
+		position = rail_manager.grid_to_world(rail_manager.get_goal_cell(), rail_manager.ball_y_offset) + Vector3(0.0, 0.8, 0.0)
+	_update_current_grid()
+	if _goal_light == null or not is_instance_valid(_goal_light):
+		_goal_light = OmniLight3D.new()
+		_goal_light.light_color = Color(1.0, 0.85, 0.2)
+		_goal_light.light_energy = 3.5
+		_goal_light.omni_range = 6.0
+		add_child(_goal_light)
+
+
 func reset_ball_position() -> void:
 	reset_to_start()
+
+
+## Đặt trạng thái nguội lúc dựng bàn (không hiệu ứng)
+func set_cold(v: bool) -> void:
+	cold = v
+	_was_cold = _was_cold or v
+	_apply_cold_visual()
+
+
+## Thổi lửa vào cầu nguội: bùng cháy, từ giờ đẩy lăn được (bệ đặt lại không làm nguội lại)
+func ignite() -> void:
+	if not cold:
+		return
+	cold = false
+	_apply_cold_visual()
+	if _visual != null and is_inside_tree():
+		var t := create_tween()
+		t.tween_property(_visual, "scale", Vector3.ONE * 1.25, 0.12)
+		t.tween_property(_visual, "scale", Vector3.ONE, 0.22)
+		Sfx.play_3d(&"checkpoint", global_position, 0.0, 0.05, 0.9)
+	ignited.emit()
+
+
+func _apply_cold_visual() -> void:
+	if _visual == null:
+		return
+	for n in _visual.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if cold:
+			if not mi.has_meta(&"cold_mat"):
+				var m := StandardMaterial3D.new()
+				m.albedo_color = Color(0.42, 0.42, 0.44)
+				m.roughness = 0.85
+				mi.set_meta(&"cold_mat", m)
+			mi.material_override = mi.get_meta(&"cold_mat") as Material
+		else:
+			mi.material_override = null
+	if not cold and _was_cold and _fire_fx == null and is_inside_tree():
+		_fire_fx = _make_fire_fx()
+		add_child(_fire_fx)
+	if _fire_fx != null:
+		_fire_fx.visible = not cold
+
+
+## Lửa bám quả cầu: đèn cam + tàn lửa bay lên (gắn vào gốc, không vào Visual – không quay theo cầu lăn)
+func _make_fire_fx() -> Node3D:
+	var root := Node3D.new()
+	root.name = "FireFX"
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.55, 0.15)
+	light.light_energy = 2.2
+	light.omni_range = 4.0
+	light.position = Vector3(0, 0.4, 0)
+	root.add_child(light)
+	var p := CPUParticles3D.new()
+	p.amount = 24
+	p.lifetime = 0.8
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = ball_radius * 0.9
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.gravity = Vector3(0, 2.5, 0)
+	p.initial_velocity_min = 0.3
+	p.initial_velocity_max = 0.9
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var q := QuadMesh.new()
+	q.size = Vector2(0.14, 0.14)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	p.mesh = q
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.8, 0.3, 1.0))
+	g.set_color(1, Color(1.0, 0.25, 0.05, 0.0))
+	p.color_ramp = g
+	root.add_child(p)
+	return root
 
 
 func _start_roll(waypoints: Array[Vector3]) -> void:
@@ -202,7 +325,13 @@ func _on_roll_finished() -> void:
 	if rail_manager != null:
 		if rail_manager.is_goal(current_grid):
 			reached_goal.emit()
-			_celebrate_goal()
+			if rail_manager.goal_holds_ball():
+				_celebrate_goal()
+			else:
+				_station_feedback()
+		elif rail_manager.is_side_goal(current_grid):
+			reached_side_goal.emit(current_grid)
+			_station_feedback()
 		elif rail_manager.is_station(current_grid):
 			reached_station.emit(current_grid)
 			_station_feedback()

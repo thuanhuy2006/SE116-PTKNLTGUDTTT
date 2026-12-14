@@ -73,6 +73,13 @@ func ensure_loaded() -> Node3D:
 	return _quiz
 
 
+## Truy vấn node con bên trong scene câu đố đã nạp lười (vd. RailManager, PuzzleBall dưới `QuizRoot`).
+func get_inner_node(rel_path: NodePath) -> Node:
+	if _quiz == null or not is_instance_valid(_quiz):
+		return null
+	return _quiz.get_node_or_null(rel_path)
+
+
 func _on_child_solved() -> void:
 	var already := is_on
 	is_on = true

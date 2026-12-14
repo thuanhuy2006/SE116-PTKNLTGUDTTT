@@ -145,6 +145,15 @@ const ELITE_SIZE_BOOST := 1.8
 ## Dấu hiệu bị nhiễm (0..1): viền tím phát sáng + gân tím chạy trên thân (shader enemy_tint) và cụm tinh thể tím trên lưng
 ## (quái dùng model). Tan đi khi thanh tẩy.
 @export_range(0.0, 1.0) var infection := 0.0
+## TẮT 12/2026 (góp ý: lớp phủ tím trên mọi quái Rừng làm các loài trông giống nhau, lệch tông map) – quái giữ
+## màu gốc của model, không nhuộm tím / gân tím / tinh thể lưng. Giá trị `infection` vẫn giữ trong scene / _init,
+## bật lại bằng hằng này nếu cần.
+const SHOW_INFECTION := false
+
+
+## Mức nhiễm dùng để vẽ (0 khi tắt hiển thị nhiễm)
+func infection_look() -> float:
+	return infection if SHOW_INFECTION else 0.0
 ## Quầng sáng quanh mắt phát sáng của model (12/2026, phong cách hung tợn): mắt quái nhỏ vài px ở góc camera
 ## top-down, quầng sáng (billboard, bám xương Head) giữ "hai đốm mắt rực" đọc được từ xa. 0 = tắt.
 @export var eye_glare := 1.0
@@ -269,6 +278,8 @@ var _bar_fill: MeshInstance3D
 var _hurt_area: HurtArea3D
 ## Model + AnimationPlayer (khi có model_path)
 var model: Node3D
+## Nút trung gian Body → Pose → Model: tư thế LẤY ĐÀ / BUNG ĐÒN (`_pose_update`) – không đụng body_pivot mà lớp con dùng
+var _pose: Node3D
 var anim: AnimationPlayer
 var _anim_lock := 0.0
 var _tint_mat: ShaderMaterial
@@ -340,7 +351,7 @@ func _ready() -> void:
 	if not _build_model():
 		_build_visual()
 	else:
-		if infection > 0.0:
+		if infection_look() > 0.0:
 			_add_model_crystals()
 		if eye_glare > 0.0 and not Engine.is_editor_hint():
 			_add_eye_glare()
@@ -487,7 +498,10 @@ func _build_model() -> bool:
 	model.name = "Model"
 	model.scale = Vector3.ONE * model_scale
 	model.position = model_offset
-	body_pivot.add_child(model)
+	_pose = Node3D.new()
+	_pose.name = "Pose"
+	body_pivot.add_child(_pose)
+	_pose.add_child(model)
 	var aps := model.find_children("*", "AnimationPlayer", true, false)
 	if aps.size() > 0:
 		anim = aps[0] as AnimationPlayer
@@ -499,18 +513,18 @@ func _build_model() -> bool:
 		# Lớp phủ màu riêng từng con (material của .glb dùng chung giữa các con cùng loại)
 		_tint_mat = ShaderMaterial.new()
 		_tint_mat.shader = EnemyBody.SHADER
-		_tint_mat.set_shader_parameter("infection", infection)
+		_tint_mat.set_shader_parameter("infection", infection_look())
 		_tint_mat.set_shader_parameter("seed", randf() * 10.0)
 		if EnemyBody.apply(model, _tint_mat, model_path):   # gộp cả thân + lớp phủ thành 1 lần vẽ
 			_body_merged = true
 			return true
 		_tint_mat.shader = TINT_SHADER
 		var over: Material = _tint_mat
-		if infection > 0.0:
+		if infection_look() > 0.0:
 			# nhiễm: nhuộm tối ngả tím trước (nhân màu), rồi cộng gân / viền sáng (next_pass) – bớt vẻ dễ thương
 			_dark_mat = ShaderMaterial.new()
 			_dark_mat.shader = DARK_SHADER
-			_dark_mat.set_shader_parameter("amount", infection)
+			_dark_mat.set_shader_parameter("amount", infection_look())
 			_dark_mat.next_pass = _tint_mat
 			over = _dark_mat
 		for m in model.find_children("*", "MeshInstance3D", true, false):
@@ -898,6 +912,54 @@ func _alert_base_scale() -> float:
 	return 1.0
 
 
+## Vệt đỏ đường thẳng báo đòn (lao / húc / mổ / bắn thẳng) – 12/2026: BỎ ở quái NHỎ và TINH ANH (đòn cơ bản, báo bằng
+## động tác lấy đà `_pose_update`); quái vừa / lớn vẫn có. Mọi kiểu báo khác (vòng đỏ, nháy đỏ, dấu "!") giữ nguyên.
+func shows_warn_lane() -> bool:
+	return size_class != SizeClass.SMALL and size_class != SizeClass.ELITE
+
+
+## Tư thế lấy đà lúc gồng (WINDUP) và bung người lúc ra đòn – độ mạnh chung (0 = tắt)
+@export var windup_pose := 1.0
+
+
+## Tư thế lấy đà / bung đòn trên nút `_pose` (quái dùng model): gồng = ngả người ra sau + co thấp + lùi nhẹ, 0,2 s cuối
+## run rẩy; ra đòn = chồm tới, vươn dài rồi trả về. Đọc được từ camera top-down mà không cần vẽ gì lên đất.
+func _pose_update(delta: float) -> void:
+	if _pose == null:
+		return
+	var rot := Vector3.ZERO
+	var sc := Vector3.ONE
+	var pos := Vector3.ZERO
+	var p := windup_pose
+	if p > 0.0 and state == State.WINDUP and not _airborne:
+		var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+		var e := k * k * (3.0 - 2.0 * k)
+		rot.x = -0.3 * e * p
+		sc = Vector3(1.0 + 0.07 * e * p, 1.0 - 0.12 * e * p, 1.0 + 0.07 * e * p)
+		pos.z = -0.18 * e * p
+		var left := windup_time - _state_time
+		if left < 0.22:
+			rot.z = sin(_state_time * 70.0) * 0.05 * p
+			pos.x = sin(_state_time * 90.0) * 0.03 * p
+		_pose.rotation = rot
+		_pose.scale = sc
+		_pose.position = pos
+		return
+	if p > 0.0 and state == State.ATTACK and _state_time < 0.22:
+		var r := 1.0 - _state_time / 0.22
+		rot.x = 0.26 * r * p
+		sc = Vector3(1.0 - 0.05 * r * p, 1.0 + 0.1 * r * p, 1.0 - 0.05 * r * p)
+		pos.z = 0.22 * r * p
+		_pose.rotation = rot
+		_pose.scale = sc
+		_pose.position = pos
+		return
+	var t := minf(delta * 12.0, 1.0)
+	_pose.rotation = _pose.rotation.lerp(Vector3.ZERO, t)
+	_pose.scale = _pose.scale.lerp(Vector3.ONE, t)
+	_pose.position = _pose.position.lerp(Vector3.ZERO, t)
+
+
 ## Hiện / cập nhật dấu "!" – `elapsed`: giây từ lúc bắt đầu báo đòn (bật lên), `remaining`: giây còn lại tới
 ## lúc ra đòn (≤ ALERT_BRIGHT_TIME thì sáng hẳn, to hơn). Lớp cha tự gọi mỗi frame trong WINDUP; lớp con gọi
 ## thêm khi báo đòn ngoài WINDUP (ví dụ khựng giữa 2 cú vồ của sói) rồi `hide_alert()` lúc ra đòn.
@@ -946,6 +1008,9 @@ func windup_locked() -> bool:
 ## Dùng cho đòn lao / húc / mổ / bắn thẳng: gọi mỗi frame trong `_windup_update`; tự ẩn khi rời WINDUP
 ## (hoặc gọi `hide_lane()`).
 func show_lane(length: float, width: float, grow := 1.0, locked := false, start := 0.0) -> void:
+	if not shows_warn_lane():
+		hide_lane()
+		return
 	if Engine.is_editor_hint() or visual == null:
 		return
 	if _warn_lane == null:
@@ -1108,6 +1173,7 @@ func _physics_process(delta: float) -> void:
 	_update_facing(delta)
 	if model:
 		_anim_update(delta, Vector2(velocity.x, velocity.z).length())
+		_pose_update(delta)
 	else:
 		_animate(delta, Vector2(velocity.x, velocity.z).length())
 
@@ -1628,7 +1694,6 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if blocked:
 		_bar_pulse(Color(0.6, 0.7, 0.85))
 	var heavy := mult >= 0.99 and absorbed <= 0.0
-	Sfx.play_3d(&"hit_enemy" if heavy else &"hit_armor", global_position, 0.0, 0.08)
 	flash(Color.WHITE if heavy else Color(0.6, 0.8, 1.0), 0.12)
 	_freeze = 0.07 if heavy else 0.04
 	shake_camera(0.12 if heavy else 0.06)
@@ -2182,12 +2247,12 @@ func _purify(hit_dir: Vector3) -> void:
 ## Quái dùng model: ngất (Faint, sáng trắng) → tỉnh dậy chạy đi (Flee) → thu nhỏ biến mất
 func _purify_model(hit_dir: Vector3) -> void:
 	# dấu hiệu nhiễm tan đi: gân / viền tím tắt dần, tinh thể co lại
-	if _tint_mat and infection > 0.0:
+	if _tint_mat and infection_look() > 0.0:
 		var ti := create_tween()
 		ti.tween_method(func(v: float) -> void:
 			_tint_mat.set_shader_parameter("infection", v)
 			if _dark_mat:
-				_dark_mat.set_shader_parameter("amount", v), infection, 0.0, 0.5)
+				_dark_mat.set_shader_parameter("amount", v), infection_look(), 0.0, 0.5)
 	for c in find_children("*", "MeshInstance3D", true, false):
 		if c.is_in_group("infection"):
 			create_tween().tween_property(c, "scale", Vector3.ZERO, 0.3)
@@ -2533,7 +2598,6 @@ func _shield_hit_fx() -> void:
 		create_tween().tween_method(func(v: float) -> void:
 			if _support_shield_mat:
 				_support_shield_mat.set_shader_parameter("hit", v), 1.0, 0.0, 0.3)
-	Sfx.play_3d(&"hit_armor", global_position, -1.0, 0.06, 1.35)
 
 
 func _shield_shimmer() -> void:

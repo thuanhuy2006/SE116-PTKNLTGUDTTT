@@ -73,7 +73,8 @@ func _on_enter(b: Node3D) -> void:
 			g.call("close")
 	if b.has_method("set_camera_zoom"):
 		b.call("set_camera_zoom", camera_zoom, 1.0)
-	CameraFocus.show(_boss, (_boss as Node3D).global_position + Vector3.UP * 2.5, 2.2)
+	if not _boss.has_method("handles_intro_camera"):
+		CameraFocus.show(_boss, (_boss as Node3D).global_position + Vector3.UP * 2.5, 2.2)
 	_boss.call("start_fight")
 	fight_started.emit()
 

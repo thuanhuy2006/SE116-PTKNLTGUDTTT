@@ -81,6 +81,8 @@ func _build() -> void:
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if _done:
 		return
+	if not WeaponGate.check(self, &"Sword", _from):
+		return
 	_hits += 1
 	Sfx.play_3d(&"object_cut", global_position, -1.0, 0.08)
 	var t := create_tween()
@@ -124,3 +126,8 @@ func _chips() -> void:
 		t.tween_property(mi, "rotation", Vector3(randf() * 6, randf() * 6, 0), 0.45)
 		t.chain().tween_property(mi, "scale", Vector3.ZERO, 0.3).set_delay(0.6)
 		t.chain().tween_callback(mi.queue_free)
+
+
+## "Vũ khí là chìa khóa" (12/2026): chỉ Kiếm tác dụng – huy hiệu InteractHighlight hiện icon Kiếm, vũ khí khác nảy lại
+func interact_weapon() -> StringName:
+	return &"Sword"

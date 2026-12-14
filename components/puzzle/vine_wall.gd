@@ -75,6 +75,8 @@ func _ready() -> void:
 func on_tail_hit(from: Vector3, _from_echo: bool) -> void:
 	if is_cut:
 		return
+	if not WeaponGate.check(self, &"Sword", from):
+		return
 	is_cut = true
 	is_on = true
 	Sfx.play_3d(&"object_cut", global_position, -0.5, 0.08)
@@ -106,3 +108,8 @@ func can_highlight() -> bool:
 func highlight_point(from: Vector3) -> Vector3:
 	var l := to_local(from)
 	return to_global(Vector3(clampf(l.x, -width / 2.0, width / 2.0), 1.0, 0.0))
+
+
+## "Vũ khí là chìa khóa" (12/2026): chỉ Kiếm tác dụng – huy hiệu InteractHighlight hiện icon Kiếm, vũ khí khác nảy lại
+func interact_weapon() -> StringName:
+	return &"Sword"
