@@ -228,7 +228,6 @@ func _attack_update(_delta: float) -> Vector3:
 				var big := _shield_target.size_class >= SizeClass.LARGE
 				_shield_target.add_shield(shield_amount_big if big else shield_amount, self)
 				_shielded.append(_shield_target)
-				Sfx.play_3d(&"enemy_purify", global_position, -4.0, 0.08, 1.3)
 			_shield_t = shield_cd
 		if _state_time >= 0.4:
 			_shield_target = null

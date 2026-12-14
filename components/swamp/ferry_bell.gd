@@ -56,7 +56,7 @@ func ring() -> bool:
 		tw.tween_property(_bell, "rotation:z", 0.0, 0.25)
 	var f := get_node_or_null(ferry)
 	var ok := f != null and f.has_method("call_to") and bool(f.call("call_to", at_end))
-	Sfx.play_3d(&"pickup_material", global_position, 0.5, 0.04, 0.78 if ok else 0.62)
+	Sfx.play_3d(&"bell_chime", global_position, 0.5, 0.04, 0.78 if ok else 0.62)
 	_wave(Color(1.0, 0.85, 0.4) if ok else Color(0.6, 0.6, 0.6))
 	if ok:
 		get_tree().call_group("hud", "flash_message", "Gọi phà về bến…", 1.6)

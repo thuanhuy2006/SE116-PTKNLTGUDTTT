@@ -81,7 +81,6 @@ func _drop(stunned: bool) -> void:
 		_launch(0.0, 0.6)    # rơi tự do xuống đất → choáng khi chạm đất
 	else:
 		play_once(&"Alert", 0.4)
-		Sfx.play_3d(&"enemy_alert", global_position, -4.0, 0.1, 1.5)
 		_set_state(State.CHASE)
 
 

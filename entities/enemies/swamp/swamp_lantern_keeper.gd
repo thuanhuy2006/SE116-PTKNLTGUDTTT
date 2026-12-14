@@ -119,7 +119,6 @@ func _update_tethers(delta: float) -> void:
 			_tether_mesh[best] = make_tether(Color(HEAL_COLOR.r, HEAL_COLOR.g, HEAL_COLOR.b, 0.8), 0.05)
 			_retether_t = 0.6
 			SUPPORT_FX.ground_pulse(get_parent(), best.global_position, 1.6, HEAL_COLOR, 0.4)
-			Sfx.play_3d(&"enemy_purify", global_position, -6.0, 0.08, 1.4)
 
 
 ## Đốm sáng xanh chạy dọc từng dây từ đèn sang đồng đội (mỗi 0,45 s một đốm, bay 0,5 s, chạm đích bùng "+")
@@ -201,7 +200,6 @@ func _attack_update(_delta: float) -> Vector3:
 		_pulsed = true
 		_burst(HEAL_COLOR, 12)
 		flash(HEAL_COLOR, 0.25)
-		Sfx.play_3d(&"enemy_purify", global_position, -5.0, 0.1)
 		try_hit_player(zap_radius)
 	if _state_time >= 0.55:
 		end_attack()

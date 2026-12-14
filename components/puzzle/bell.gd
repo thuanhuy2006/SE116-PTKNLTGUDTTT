@@ -20,7 +20,7 @@ func _ready() -> void:
 
 
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
-	Sfx.play_3d(&"pickup_material", global_position, 0.5, 0.04, 0.92)
+	Sfx.play_3d(&"bell_chime", global_position, 0.5, 0.04, 0.92)
 	rung.emit(self)
 	flash(Color(1, 1, 0.6))
 
