@@ -6,6 +6,7 @@ extends Node
 
 signal bindings_changed
 signal graphics_changed
+signal touch_layout_changed
 
 ## Các hành động cho phép đổi phím: [tên action, tên hiển thị]. Action nào không có trong
 ## Input Map của project thì tự bỏ qua.
@@ -55,11 +56,17 @@ const _META_SHADOW := &"gfx_shadow"
 const _META_GLOW := &"gfx_glow"
 const _META_LIGHT_MASK := &"light_mask_full"
 
+const TOUCH_LAYOUT_SECTION := "touch_layout"
+const TOUCH_SCALE_MIN := 0.6
+const TOUCH_SCALE_MAX := 1.5
+
 var fullscreen := true
 ## Hệ số rung màn hình 0..1 (0 = tắt rung). Code rung camera nhân với hệ số này.
 var screen_shake := 1.0
 ## Mức đồ họa hiện tại (Quality). Mặc định chọn theo GPU – xem `_default_quality`.
 var graphics_quality: int = Quality.MEDIUM
+## Bố cục nút cảm ứng tùy chỉnh: id -> {"x": 0..1, "y": 0..1, "scale": 0.6..1.5}
+var touch_layout: Dictionary = {}
 
 
 func _ready() -> void:
@@ -76,6 +83,7 @@ func _ready() -> void:
 		var saved: Variant = SaveManager.get_value("keys", entry[0], null)
 		if saved is Dictionary and InputMap.has_action(entry[0]):
 			_set_primary(entry[0], _event_from_dict(saved))
+	_load_touch_layout()
 
 
 # --- Toàn màn hình / rung --------------------------------------------------
@@ -403,3 +411,44 @@ func _event_from_dict(d: Dictionary) -> InputEvent:
 	var k := InputEventKey.new()
 	k.physical_keycode = d.get("code", KEY_NONE)
 	return k
+
+
+# --- Bố cục nút cảm ứng ------------------------------------------------------
+
+func get_touch_layout() -> Dictionary:
+	return touch_layout.duplicate(true)
+
+
+func set_touch_layout(layout: Dictionary) -> void:
+	touch_layout = _sanitize_touch_layout(layout)
+	SaveManager.set_value(TOUCH_LAYOUT_SECTION, "items", touch_layout if not touch_layout.is_empty() else null)
+	SaveManager.flush()
+	touch_layout_changed.emit()
+
+
+func reset_touch_layout() -> void:
+	set_touch_layout({})
+
+
+func _load_touch_layout() -> void:
+	var raw: Variant = SaveManager.get_value(TOUCH_LAYOUT_SECTION, "items", {})
+	touch_layout = _sanitize_touch_layout(raw)
+
+
+func _sanitize_touch_layout(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	for k in (raw as Dictionary).keys():
+		var v: Variant = (raw as Dictionary)[k]
+		if not (v is Dictionary):
+			continue
+		var d := v as Dictionary
+		if not (d.has("x") and d.has("y")):
+			continue
+		out[String(k)] = {
+			"x": clampf(float(d.get("x", 0.5)), 0.0, 1.0),
+			"y": clampf(float(d.get("y", 0.5)), 0.0, 1.0),
+			"scale": clampf(float(d.get("scale", 1.0)), TOUCH_SCALE_MIN, TOUCH_SCALE_MAX),
+		}
+	return out

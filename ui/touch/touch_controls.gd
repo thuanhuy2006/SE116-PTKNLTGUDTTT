@@ -25,6 +25,8 @@ signal look_dragged(relative: Vector2)
 @export_range(0.0, 2.0) var stick_home_reach: float = 1.15
 ## Thử trên máy tính: chuột trái = ngón chạm số 0
 @export var mouse_as_touch: bool = false
+## Chế độ chỉnh bố cục: không đọc chạm gameplay, hiện cả nút Ngày / Đêm
+@export var edit_mode: bool = false
 
 @onready var stick: TouchStick = %Stick
 
@@ -33,12 +35,19 @@ var _touch := {}                # index chạm -> TouchButton hoặc stick
 var _stick_index := -1
 var _look_index := -1
 var _mouse_down := false
+var _defaults := {}             # id -> {"offsets": Vector4, "size": Vector2}
+var _layout := {}               # id String -> {"x": float, "y": float, "scale": float}
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for n in find_children("*", "TouchButton", true, false):
 		_buttons.append(n as TouchButton)
+	_capture_defaults()
+	if edit_mode:
+		var dn := button(&"time_switch")
+		if dn != null:
+			dn.visible = true
 
 
 ## Nút theo id (null nếu không có)
@@ -63,6 +72,8 @@ func _notification(what: int) -> void:
 		release_all()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		release_all()
+	elif what == NOTIFICATION_RESIZED and not _layout.is_empty():
+		_reapply_layout.call_deferred()
 
 
 func release_all() -> void:
@@ -73,7 +84,7 @@ func release_all() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if edit_mode or not is_visible_in_tree():
 		return
 	if mouse_as_touch and (event is InputEventMouseButton or event is InputEventMouseMotion):
 		event = _mouse_to_touch(event)
@@ -133,7 +144,9 @@ func _press(index: int, pos: Vector2) -> bool:
 		button_changed.emit(b.id, true)
 		return true
 	var p := _to_local(pos)
-	if stick != null and _stick_index < 0 and p.x <= size.x * stick_zone_width and p.y >= size.y * stick_zone_top:
+	var on_stick := stick != null and p.distance_to(stick.base_center()) <= stick.radius() * stick_home_reach
+	var in_zone := p.x <= size.x * stick_zone_width and p.y >= size.y * stick_zone_top
+	if stick != null and _stick_index < 0 and (on_stick or in_zone):
 		_stick_index = index
 		_touch[index] = stick
 		var r := stick.radius()
@@ -182,3 +195,159 @@ func _release(index: int) -> void:
 	elif o is TouchButton:
 		(o as TouchButton).set_down(false)
 		button_changed.emit((o as TouchButton).id, false)
+
+
+# --- Tùy chỉnh bố cục (vị trí & kích cỡ) -------------------------------------
+
+func control_by_id(id: StringName) -> Control:
+	if id == &"stick":
+		return stick
+	return button(id)
+
+
+func editable_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if stick != null:
+		out.append(&"stick")
+	for b in _buttons:
+		if b != null and b.id != &"":
+			out.append(b.id)
+	return out
+
+
+func set_edit_mode(on: bool) -> void:
+	edit_mode = on
+	if on:
+		release_all()
+		var dn := button(&"time_switch")
+		if dn != null:
+			dn.visible = true
+
+
+func apply_layout(layout: Dictionary) -> void:
+	_layout = layout.duplicate(true)
+	_reapply_layout()
+
+
+func set_control_center_and_scale(id: StringName, center_local: Vector2, scale_val: float) -> Dictionary:
+	var entry := _place_control(id, center_local, scale_val)
+	if not entry.is_empty():
+		_layout[String(id)] = entry
+	return entry
+
+
+func control_rect_local(id: StringName) -> Rect2:
+	var ctrl := control_by_id(id)
+	if ctrl == null:
+		return Rect2()
+	return Rect2(_parent_origin(ctrl) + ctrl.position, ctrl.size)
+
+
+func control_center_local(id: StringName) -> Vector2:
+	return control_rect_local(id).get_center()
+
+
+func control_scale(id: StringName) -> float:
+	var ctrl := control_by_id(id)
+	var def: Variant = _defaults.get(id)
+	if ctrl == null or not (def is Dictionary):
+		return 1.0
+	var base_sz := (def as Dictionary).get("size", Vector2.ZERO) as Vector2
+	if base_sz.x <= 1.0:
+		return 1.0
+	return clampf(ctrl.size.x / base_sz.x, 0.6, 1.5)
+
+
+func hit_editable(local_pos: Vector2) -> StringName:
+	var best_id: StringName = &""
+	var best_d := INF
+	for b in _buttons:
+		if b == null or not b.visible:
+			continue
+		var r := control_rect_local(b.id)
+		var c := r.get_center()
+		var rad := maxf(minf(r.size.x, r.size.y) * 0.5 * 1.15, 24.0)
+		var d := local_pos.distance_to(c)
+		if d <= rad and d < best_d:
+			best_d = d
+			best_id = b.id
+	if best_id != &"":
+		return best_id
+	if stick != null and stick.visible:
+		var sr := control_rect_local(&"stick")
+		var rad := maxf(minf(sr.size.x, sr.size.y) * 0.5 * 1.08, 30.0)
+		if local_pos.distance_to(sr.get_center()) <= rad:
+			return &"stick"
+	return &""
+
+
+func _capture_defaults() -> void:
+	_defaults.clear()
+	for id: StringName in editable_ids():
+		var ctrl := control_by_id(id)
+		if ctrl == null:
+			continue
+		_defaults[id] = {
+			"offsets": Vector4(ctrl.offset_left, ctrl.offset_top, ctrl.offset_right, ctrl.offset_bottom),
+			"size": Vector2(ctrl.offset_right - ctrl.offset_left, ctrl.offset_bottom - ctrl.offset_top),
+		}
+
+
+func _reapply_layout() -> void:
+	for id: StringName in _defaults.keys():
+		var ctrl := control_by_id(id)
+		if ctrl == null:
+			continue
+		var off: Vector4 = (_defaults[id] as Dictionary)["offsets"]
+		ctrl.offset_left = off.x
+		ctrl.offset_top = off.y
+		ctrl.offset_right = off.z
+		ctrl.offset_bottom = off.w
+		if ctrl is TouchStick:
+			(ctrl as TouchStick).set_home_from_current()
+		elif ctrl is TouchButton:
+			ctrl.queue_redraw()
+	if _layout.is_empty() or size.x <= 1.0 or size.y <= 1.0:
+		return
+	for id: StringName in editable_ids():
+		var key := String(id)
+		if not _layout.has(key) or not (_layout[key] is Dictionary):
+			continue
+		var entry := _layout[key] as Dictionary
+		var sc := clampf(float(entry.get("scale", 1.0)), 0.6, 1.5)
+		var center := Vector2(
+			clampf(float(entry.get("x", 0.5)), 0.0, 1.0) * size.x,
+			clampf(float(entry.get("y", 0.5)), 0.0, 1.0) * size.y
+		)
+		_place_control(id, center, sc)
+
+
+func _place_control(id: StringName, center_local: Vector2, scale_val: float) -> Dictionary:
+	var ctrl := control_by_id(id)
+	var def: Variant = _defaults.get(id)
+	if ctrl == null or not (def is Dictionary):
+		return {}
+	var sc := clampf(scale_val, 0.6, 1.5)
+	var base_sz := (def as Dictionary)["size"] as Vector2
+	var sz := base_sz * sc
+	var half := sz * 0.5
+	var max_pos := Vector2(maxf(half.x, size.x - half.x), maxf(half.y, size.y - half.y))
+	var clamped := Vector2(clampf(center_local.x, half.x, max_pos.x), clampf(center_local.y, half.y, max_pos.y))
+	ctrl.size = sz
+	ctrl.position = (clamped - half) - _parent_origin(ctrl)
+	if ctrl is TouchStick:
+		(ctrl as TouchStick).set_home_from_current()
+	elif ctrl is TouchButton:
+		ctrl.queue_redraw()
+	return {
+		"x": clamped.x / maxf(size.x, 1.0),
+		"y": clamped.y / maxf(size.y, 1.0),
+		"scale": sc,
+	}
+
+
+func _parent_origin(ctrl: Control) -> Vector2:
+	var p := ctrl.get_parent() as Control
+	if p != null and p != self:
+		return p.position
+	return Vector2.ZERO

@@ -64,6 +64,10 @@ func _run() -> void:
 	check("focus_on_first_row", opts != null and get_root().gui_get_focus_owner() == (opts.get("panel") as Node).get("music").get("slider"))
 	check("mouse_visible", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
 
+	# ---- Nút Về Menu hiện trong trận
+	var menu_btn := (opts.get("panel") as Node).get("menu_button") as BaseButton
+	check("menu_button_visible_ingame", menu_btn != null and menu_btn.visible)
+
 	# ---- Tab không mở túi đồ chồng lên Cài đặt
 	await press(KEY_TAB)
 	var inv := lv.get_node_or_null("InventoryLayer/InventoryUI") as Control
@@ -105,7 +109,13 @@ func _run() -> void:
 	await press(KEY_ESCAPE)
 	check("no_open_when_player_down", not opts.visible)
 
-	# ---- Đấu trường Vô tận
+	# ---- Đấu trường Vô tận: mở Cài đặt và Về Menu giữ run
+	var erm := root.get_node_or_null("EndlessRunManager")
+	if erm != null:
+		erm.call("start_new_run", 123)
+		erm.call("choose_weapon", &"Sword")
+		erm.call("choose_augment", 0)
+		erm.call("start_combat")
 	change_scene_to_file(ENDLESS)
 	await frames(90)
 	var arena := current_scene
@@ -116,7 +126,45 @@ func _run() -> void:
 		check("endless_esc_opens_options", eopts != null and eopts.visible and paused)
 		await press(KEY_ESCAPE)
 		check("endless_esc_closes", eopts != null and not eopts.visible and not paused)
+		await press(KEY_ESCAPE)
+		var e_menu_btn := (eopts.get("panel") as Node).get("menu_button") as BaseButton
+		check("endless_menu_btn_visible", e_menu_btn != null and e_menu_btn.visible)
+		e_menu_btn.pressed.emit()
+		await frames(10)
+		check("endless_exit_to_title", current_scene != null and current_scene.scene_file_path == "res://ui/title/title_screen.tscn")
+		check("endless_run_saved_on_exit", erm != null and bool(erm.call("has_saved_run")) and not bool(erm.get("is_active")))
 
+	# ---- Cốt truyện: Về Menu lưu tiến trình và bật Tiếp tục ở TitleScreen
+	if sm:
+		sm.call("set_value", "resume", "checkpoint", ["res://levels/forest/forest.tscn", "Checkpoint01"])
+	change_scene_to_file(LEVEL)
+	await frames(60)
+	var lv2 := current_scene
+	var p2 := lv2.get("player") as CharacterBody3D
+	if p2 != null:
+		p2.set("camera_focus_enabled", false)
+	await press(KEY_ESCAPE)
+	var opts2 := options_of(lv2)
+	((opts2.get("panel") as Node).get("menu_button") as BaseButton).pressed.emit()
+	await frames(10)
+	var title := current_scene
+	check("story_exit_to_title", title != null and title.scene_file_path == "res://ui/title/title_screen.tscn")
+	check("story_progress_saved", sm != null and bool(sm.call("get_value", "progress", "started", false))
+		and sm.call("get_value", "resume", "checkpoint", null) == ["res://levels/forest/forest.tscn", "Checkpoint01"])
+	var cont_btn := title.get("menu").call("get_button", &"ContinueButton") as BaseButton if title != null else null
+	check("title_continue_enabled", cont_btn != null and not cont_btn.disabled)
+	if title != null:
+		title.get("menu").call("get_button", &"SettingsButton").pressed.emit()
+		await frames(3)
+		var topts := title.get("options_screen") as Control
+		var t_menu_btn := (topts.get("panel") as Node).get("menu_button") as Control
+		check("menu_button_hidden_on_title", t_menu_btn != null and not t_menu_btn.visible)
+		topts.call("close")
+
+	if erm != null:
+		erm.call("clear_saved_run")
+	if sm != null:
+		sm.call("clear")
 	paused = false
 	print("DONE fails=", _fails)
-	quit()
+	quit(1 if _fails > 0 else 0)

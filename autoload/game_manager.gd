@@ -208,6 +208,29 @@ func start_level(index: int) -> bool:
 	return true
 
 
+## Thoát màn chơi hiện tại về Menu chính, đảm bảo lưu tiến trình (Cốt truyện & Chế độ Vô Tận).
+func exit_to_title() -> void:
+	var scene := get_tree().current_scene
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	if erm != null and bool(erm.get("is_active")):
+		var st := int(erm.get("state"))
+		# Chỉ ghi đè save ở pha an toàn; giữa đợt quái / boss giữ bản auto-save trước trận.
+		if st == EndlessRunManager.RunState.SELECT_WEAPON or st == EndlessRunManager.RunState.SELECT_AUGMENT or st == EndlessRunManager.RunState.SHOP:
+			erm.call("save_run")
+		SaveManager.flush()
+		erm.call("leave_run")
+	elif scene is Level:
+		SaveManager.set_value("progress", "started", true)
+		var player := get_tree().get_first_node_in_group("player")
+		if player != null and "current_weapon" in player:
+			SaveManager.set_value("progress", "current_weapon", String(player.get("current_weapon")))
+		SaveManager.flush()
+	else:
+		SaveManager.flush()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	go_to_title()
+
+
 func go_to_title() -> void:
 	current_level = -1
 	_change_scene(TITLE_SCENE)
@@ -314,7 +337,7 @@ func _open_ingame_options(scene: Node) -> bool:
 	_options_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
-	options.open()
+	options.open(true)
 	return true
 
 

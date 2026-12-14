@@ -96,12 +96,27 @@ func _ready() -> void:
 		feedback.call("set_touch_layout", true)
 	if _desktop_test:
 		_strip_mouse_actions()
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm != null and sm.has_signal(&"touch_layout_changed"):
+		sm.connect(&"touch_layout_changed", _apply_saved_layout)
+	_apply_saved_layout.call_deferred()
 
 
 func _exit_tree() -> void:
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm != null and sm.has_signal(&"touch_layout_changed") and sm.is_connected(&"touch_layout_changed", _apply_saved_layout):
+		sm.disconnect(&"touch_layout_changed", _apply_saved_layout)
 	_release_all()
 	Input.emulate_mouse_from_touch = true
 	_restore_mouse_actions()
+
+
+func _apply_saved_layout() -> void:
+	if controls == null or not is_instance_valid(controls):
+		return
+	var sm := get_node_or_null("/root/SettingsManager")
+	if sm != null and sm.has_method(&"get_touch_layout"):
+		controls.apply_layout(sm.call(&"get_touch_layout") as Dictionary)
 
 
 func _process(_delta: float) -> void:

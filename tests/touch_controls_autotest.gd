@@ -83,10 +83,33 @@ func _press_attack(p: Node, b: Control, ms: int) -> Dictionary:
 	return seen
 
 
+func _canvas_drag(canvas: Control, from_pos: Vector2, to_pos: Vector2) -> void:
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_LEFT
+	mb.pressed = true
+	mb.position = from_pos
+	canvas.gui_input.emit(mb)
+	await frames(1)
+	var mm := InputEventMouseMotion.new()
+	mm.position = to_pos
+	mm.relative = to_pos - from_pos
+	mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+	canvas.gui_input.emit(mm)
+	await frames(1)
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = to_pos
+	canvas.gui_input.emit(up)
+	await frames(1)
+
+
 func _run() -> void:
 	var sm := root.get_node_or_null("SaveManager")
 	if sm:
-		sm.call("set_value", "resume", "checkpoint", null)
+		sm.call("clear")
+	var sm_script: Script = load("res://autoload/settings_manager.gd")
+	sm_script.set("_mobile", 1)
 	var touch_host_script: Script = load("res://ui/touch/touch_host.gd")
 	touch_host_script.set("force", 0)
 	check("not_wanted_on_desktop", not bool(touch_host_script.call("wanted")))
@@ -259,9 +282,68 @@ func _run() -> void:
 	check("released_on_pause", Input.get_action_strength("up") < 0.01)
 	check("emulate_mouse_on_when_paused", Input.emulate_mouse_from_touch)
 	touch(0, start, false)
-	((opts.get("panel") as Node).get("done_button") as BaseButton).pressed.emit()
+	var opt_panel := opts.get("panel") as Node
+	check("mobile_fullscreen_hidden", not (opt_panel.get("fullscreen") as Control).visible)
+	check("mobile_keys_button_renamed", (opt_panel.get("keys_button") as Button).text == "Tùy chỉnh nút")
+	check("ingame_menu_button_visible", (opt_panel.get("menu_button") as Control).visible)
+
+	# ---- Tùy chỉnh vị trí & kích cỡ nút cảm ứng (kiểu MOBA / PUBGM)
+	var atk_default_rect := atk.get_global_rect()
+	var atk_default_center := atk_default_rect.get_center()
+	var stick_default_center: Vector2 = stick.call("base_center")
+	(opt_panel.get("keys_button") as BaseButton).pressed.emit()
 	await frames(3)
+	var layout_ov := opts.get("touch_layout") as Control
+	check("touch_layout_overlay_opens", layout_ov != null and layout_ov.visible and not (opt_panel as Control).visible)
+	var preview_ctl := layout_ov.get("preview_controls") as Control
+	var preview_dn := preview_ctl.call("button", &"time_switch") as Control
+	check("preview_shows_day_night", preview_dn != null and preview_dn.visible)
+	var layout_canvas := layout_ov.get("canvas") as Control
+	var atk_preview_center: Vector2 = preview_ctl.call("control_center_local", &"attack")
+	var atk_target := Vector2(vp.x * 0.62, vp.y * 0.45)
+	await _canvas_drag(layout_canvas, atk_preview_center, atk_target)
+	(layout_ov.get("size_slider") as Range).value = 130.0
+	await frames(2)
+	check("selected_label_attack", (layout_ov.get("selected_label") as Label).text == "Đánh thường")
+	check("size_value_130", (layout_ov.get("size_value_label") as Label).text == "130%")
+	var stick_preview_center: Vector2 = preview_ctl.call("control_center_local", &"stick")
+	var stick_target := Vector2(vp.x * 0.34, vp.y * 0.56)
+	await _canvas_drag(layout_canvas, stick_preview_center, stick_target)
+	(layout_ov.get("apply_button") as BaseButton).pressed.emit()
+	await frames(3)
+	check("touch_layout_overlay_closes_on_apply", not layout_ov.visible and (opt_panel as Control).visible)
+	(opt_panel.get("done_button") as BaseButton).pressed.emit()
+	await frames(4)
 	check("controls_back_after_close", not paused and ctl.visible and not Input.emulate_mouse_from_touch)
+	var atk_new_rect := atk.get_global_rect()
+	check("attack_moved_after_save", atk_new_rect.get_center().distance_to(atk_target) < 4.0, str(atk_new_rect.get_center()))
+	check("attack_scaled_130", absf(atk_new_rect.size.x - atk_default_rect.size.x * 1.3) < 2.0, str(atk_new_rect.size))
+	check("stick_moved_after_save", (stick.call("base_center") as Vector2).distance_to(stick_target) < 4.0, str(stick.call("base_center")))
+	# kéo joystick ở vị trí mới rồi nhả → phải giữ đúng vị trí mới
+	touch(0, stick_target, true)
+	await frames(1)
+	drag(0, stick_target + Vector2(60, 0))
+	await frames(2)
+	check("custom_stick_works", Input.get_action_strength("right") > 0.5)
+	touch(0, stick_target + Vector2(60, 0), false)
+	await frames(2)
+	check("custom_stick_resets_to_custom_home", (stick.call("base_center") as Vector2).distance_to(stick_target) < 4.0)
+	check("touch_layout_persisted", sm != null and sm.call("get_value", "touch_layout", "items", null) is Dictionary)
+
+	# ---- Khôi phục mặc định bố cục nút
+	await tap(ctl.call("button", &"settings") as Control)
+	await frames(3)
+	(opt_panel.get("keys_button") as BaseButton).pressed.emit()
+	await frames(3)
+	(layout_ov.get("reset_button") as BaseButton).pressed.emit()
+	await frames(2)
+	(layout_ov.get("apply_button") as BaseButton).pressed.emit()
+	await frames(2)
+	(opt_panel.get("done_button") as BaseButton).pressed.emit()
+	await frames(3)
+	check("attack_reset_position", atk.get_global_rect().get_center().distance_to(atk_default_center) < 2.0)
+	check("attack_reset_size", absf(atk.get_global_rect().size.x - atk_default_rect.size.x) < 2.0)
+	check("stick_reset_position", (stick.call("base_center") as Vector2).distance_to(stick_default_center) < 2.0)
 
 	# ---- túi đồ
 	await tap(ctl.call("button", &"bag") as Control)
@@ -304,6 +386,10 @@ func _run() -> void:
 
 func _finish() -> void:
 	load("res://ui/touch/touch_host.gd").set("force", -1)
+	load("res://autoload/settings_manager.gd").set("_mobile", -1)
+	var sm := root.get_node_or_null("SaveManager")
+	if sm != null:
+		sm.call("clear")
 	Input.emulate_mouse_from_touch = true
 	print("TOUCH CONTROLS: %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	quit(1 if _fails > 0 else 0)

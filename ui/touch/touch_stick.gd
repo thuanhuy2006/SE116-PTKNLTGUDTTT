@@ -58,6 +58,12 @@ func reset_base() -> void:
 	set_active(false)
 
 
+## Cập nhật vị trí gốc về đúng offset hiện tại (dùng sau khi áp dụng bố cục tùy chỉnh)
+func set_home_from_current() -> void:
+	_home = Vector4(offset_left, offset_top, offset_right, offset_bottom)
+	queue_redraw()
+
+
 func set_knob(v: Vector2) -> void:
 	if _knob != v:
 		_knob = v.limit_length(1.0)
