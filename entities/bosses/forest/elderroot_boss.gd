@@ -4,7 +4,16 @@ extends CharacterBody3D
 ## Boss Rừng rậm – Elderroot, kẻ xâm lược ngoài hành tinh chiếm Cổ thụ Mẹ, hút sinh khí khu rừng (và sức mạnh của Sylph) (màn boss levels/forest/forest_boss.tscn).
 ## Model `Elderroot_Boss.glb` (cao ~5,3 m, quay mặt +Z; clip Spawn_Intro, Idle, Walk, Attack_Claw, Skill1_RootEruption,
 ## Skill2_ThornBarrage, Skill3_EchoRoar, Hit, Death). Không chia giai đoạn:
-## 12/2026 (Trang) – 3 pha:
+## 12/2026 (rework, 2 pha – xem "REWORK" cuối file): CẢNH MỞ ĐẦU (~9 s, bấm bất kỳ phím / chạm để bỏ qua; đánh lại
+## chỉ gầm 2 s) → PHA 1 "Kẻ Gác Cổng" (100% → 50%): cào (1–2 nhát), nhảy đập (bóng boss lớn dần chỗ rơi, trượt → kẹt tay),
+## GỌI HOA HẠT (tối đa `flower_max`, chém hoa để dừng hạt hoặc bỏ mặc mà đánh boss) → CHUYỂN PHA (50%, cảnh 3–4 s, không
+## sát thương): nhảy về mép bắc (`wall_point`), gầm, ô nhiễm tím lan ra sân, hoa héo → PHA 2 "Rễ Trỗi Dậy" (50% → 1 máu):
+## đứng cắm rễ tại chỗ, RỄ TRỒI (tay cắm xuống đất, gò đất chạy trước, rễ đâm lên sau, `erupt_speed` m/s – không vạch báo),
+## DẬM RỄ khi Foxy áp sát lâu (nhấc chân + thân sáng tím, không vòng báo); sau mỗi `erupts_per_rest` lần rễ trồi thì kiệt sức
+## `exhausted_time` s (lõi sáng, ×`exposed_mult`) → 1 MÁU: dừng mọi đòn, CẢNH KẾT LIỄU (chỉ là cảnh – Foxy bất tử, bấm 1 lần).
+## Bỏ: Hút Sinh Khí, tường gai + đợt rễ, pha vỏ + 3 hoa, nổi điên 30%, sơ hở do cào trượt, mưa hạt từ ngực boss.
+## (Mô tả cũ bên dưới giữ để tham khảo các hàm còn dùng lại.)
+## 12/2026 (Trang) – 3 pha (CŨ):
 ## - PHA 1 (900 → 2/3 máu): chỉ CÀO, NHẢY ĐẬP và MƯA HẠT (mỗi lần 1 đợt hạt rồi đổi đòn, hồi `volley_cooldown` s).
 ## - MỐC 2/3 (`thresholds[0]`): boss nhảy về `wall_point` (sát vách núi phía bắc), dựng TƯỜNG GAI tím quanh mình
 ##   (không nhận sát thương, Foxy bị đẩy ra ngoài), rồi gọi RỄ TRỒI `wall_waves` đợt (mỗi đợt 2–4 vệt chạy từ mép sân,
@@ -43,11 +52,40 @@ const BARK_TEX := "res://assets/textures/tree_bark_painted.png"
 const MODEL_SCALE := 1.6
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
 
-enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, STOMP, DRAIN, EXPOSED, VOLLEY, WALL, FINISH }
+enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, STOMP, DRAIN, EXPOSED, VOLLEY, WALL, FINISH, TRANSITION, PLANT, SUMMON, ERUPT }
 
 @export var display_name := "Elderroot – Kẻ Xâm Lược"
 @export var max_hp := 900.0
-@export var thresholds := PackedFloat32Array([0.7, 0.3])
+## [mốc chuyển pha 2, mốc cảnh kết liễu (0 → chặn ở 1 máu)]
+@export var thresholds := PackedFloat32Array([0.5, 0.0])
+@export_group("Rework 2 pha")
+## Pha 1 – Gọi Hoa Hạt: tối đa từng này hoa cùng lúc; mỗi lần gọi 1–2 hoa; chỉ gọi lại khi không còn hoa nào
+@export var flower_max := 2
+## hồi chiêu sau khi bông hoa cuối bị chém (s)
+@export var flower_summon_cd := 16.0
+## lần gọi hoa đầu tiên sau khi vào trận (s)
+@export var flower_first_delay := 6.0
+## mỗi hoa bắn 1 loạt hạt vào chỗ Foxy cứ chừng này giây
+@export var flower_fire_interval := 3.2
+@export var flower_summon_hits := 3
+## Pha 2 – Rễ Trồi: báo bằng điệu bộ `erupt_windup` s, gò đất chạy `erupt_speed` m/s, rễ đâm lên sau gò `erupt_lag` m
+@export var erupt_windup := 0.85
+@export var erupt_speed := 16.0
+@export var erupt_lag := 1.6
+@export var erupt_length := 30.0
+## giãn cách giữa 2 lần rễ trồi (s) – khoảng thở
+@export var erupt_gap := 1.6
+## sau chừng này lần rễ trồi thì kiệt sức `exhausted_time` s
+@export var erupts_per_rest := 3
+@export var exhausted_time := 3.0
+## Dậm Rễ pha 2: Foxy đứng trong `stomp_range` quá chừng này giây
+@export var stomp_near_time := 1.2
+## Cảnh mở đầu: lời Sylph (data/dialogue/forest.json)
+@export var intro_line := "forest.boss_intro"
+@export var phase2_banner := "Pha 2 – Rễ Trỗi Dậy"
+## Cào: phát đoạn lấy đà chậm lại (×) cho dễ đọc + vuốt sáng cam đỏ dần tới lúc vung
+@export var claw_tell_slow := 0.7
+@export_group("")
 @export var move_speed := 3.4
 @export var turn_speed := 5.5
 ## tốc độ đi ứng với clip Walk phát ×1 (để bước chân khớp tốc độ, không trượt)
@@ -125,7 +163,7 @@ enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, 
 @export var stomp_back_time := 0.5
 @export var stomp_hits := 4
 @export var stomp_hit_window := 3.0
-@export var stomp_windup := 0.8
+@export var stomp_windup := 1.2
 @export var stomp_radius := 5.6
 @export var stomp_damage := 12
 @export var stomp_cooldown := 5.0
@@ -340,11 +378,16 @@ func body_radius() -> float:
 
 
 func is_invulnerable() -> bool:
-	return state in [State.DORMANT, State.INTRO, State.ROAR, State.SHIELD, State.DEAD, State.DRAIN, State.WALL, State.FINISH]
+	return state in [State.DORMANT, State.INTRO, State.ROAR, State.SHIELD, State.DEAD, State.DRAIN, State.WALL, State.FINISH, State.TRANSITION]
 
 
 func hp_ratio() -> float:
 	return hp / max_hp
+
+
+## BossArena: boss tự lo camera lúc vào trận (cảnh mở đầu) – sàn đấu không lia camera tới boss nữa
+func handles_intro_camera() -> bool:
+	return true
 
 
 ## Bắt đầu trận (lần đầu có màn trồi lên; đánh lại sau khi chết thì gầm ngắn)
@@ -353,31 +396,34 @@ func start_fight() -> void:
 		return
 	_player = get_tree().get_first_node_in_group("player") as Node3D
 	add_to_group("enemy")
-	_model.visible = true
 	boss_active_changed.emit(true)
 	boss_health_changed.emit(hp, max_hp)
+	get_tree().call_group("hud", "set_boss_title", display_name.split("–")[0].strip_edges())
+	get_tree().call_group("hud", "set_boss_stages", 2 if _next_th >= 1 else 1, 2)
+	_summon_cd = flower_first_delay
 	if not _intro_done:
 		_intro_done = true
-		_set_state(State.INTRO)
-		_play("Spawn_Intro")
-		Sfx.play_3d(&"boss_roar", global_position, 0.5, 0.04, 0.92)
-	elif _pending_shield >= 0:
-		var idx := _pending_shield
-		_pending_shield = -1
-		_enter_shield(idx)
+		_play_intro()
+	elif _next_th >= 2:
+		_model.visible = true
+		_start_final()
 	else:
-		_set_state(State.CHASE)
+		_model.visible = true
+		_short_roar()
 
 
 ## Foxy chết / rơi giữa trận: dọn sân, giữ mốc đã qua, chờ vào lại
 func reset_for_retry() -> void:
 	if state == State.DEAD or state == State.DORMANT:
 		return
-	if state in [State.ROAR, State.SHIELD, State.WALL]:
-		_pending_shield = shield_index
-	if state == State.FINISH:
-		_pending_shield = 1
+	_phase_id += 1
+	_intro_id += 1
+	_intro_skippable = false
+	_title_off()
+	_claw_glow(-1.0)
+	_stomp_tips_off()
 	_finish_cleanup(true)
+	_cine_end()
 	_wall_clear()
 	_stun_roar = false
 	_clear_fx()
@@ -388,6 +434,8 @@ func reset_for_retry() -> void:
 	_wind_off(false)
 	_drain_done = false
 	_claw_miss = 0
+	_near_t = 0.0
+	_erupt_count = 0
 	_back_t = 0.0
 	_stomp_cd = 0.0
 	shield_index = -1
@@ -412,7 +460,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 		return
 	if state == State.FINISH:
 		return
-	if state == State.ROAR or state == State.SHIELD or state == State.DRAIN or state == State.WALL:
+	if state == State.ROAR or state == State.SHIELD or state == State.DRAIN or state == State.WALL or state == State.TRANSITION:
 		_spark(Color(0.6, 1.0, 1.0), 6)
 		_shake(0.05)
 		return
@@ -425,12 +473,10 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 		hp = _th_hp(_next_th)
 		_next_th += 1
 		boss_health_changed.emit(hp, max_hp)
-		_enter_shield(_next_th - 1)
-		return
-	if not _drain_done and drain_at > 0.0 and _next_th >= thresholds.size() and nhp <= max_hp * drain_at and nhp > 0.0:
-		hp = max_hp * drain_at
-		boss_health_changed.emit(hp, max_hp)
-		_start_drain()
+		if _next_th == 1:
+			_enter_phase2()
+		else:
+			_start_final()
 		return
 	hp = maxf(nhp, 0.0)
 	boss_health_changed.emit(hp, max_hp)
@@ -481,13 +527,22 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	var sp := enrage_speed if _enraged() else 1.0
 	match state:
-		State.INTRO:
-			if _t >= _clip_len("Spawn_Intro"):
-				_set_state(State.CHASE)
+		State.INTRO, State.TRANSITION:
+			velocity = Vector3.ZERO
+			var hi := _player_health()
+			if hi and hi.has_method("grant_quiet_immunity"):
+				hi.call("grant_quiet_immunity", 0.5)
+		State.PLANT:
+			_plant_update(delta)
+		State.SUMMON:
+			_summon_update()
+		State.ERUPT:
+			_erupt_update()
 		State.CHASE:
 			_atk_cd -= delta * sp
 			_root_cd -= delta * sp
 			_volley_cd -= delta * sp
+			_summon_cd -= delta * sp
 			_chase(delta * sp)
 		State.CLAW:
 			_claw_update(sp)
@@ -564,13 +619,17 @@ func _physics_process(delta: float) -> void:
 				_atk_cd = 0.6
 				_set_state(State.CHASE)
 	_update_wind(delta)
-	var airborne := (state == State.LEAP and _t >= leap_windup / sp) or (state == State.ROAR and _hop and _t < HOP_TIME)
+	_flowers_tick(delta)
+	_zoom_tick(delta)
+	var airborne := (state == State.LEAP and _t >= leap_windup / sp) or (state == State.ROAR and _hop and _t < HOP_TIME) \
+			or state == State.TRANSITION
 	if not airborne:
 		move_and_slide()
 
 
+## Rework 2 pha: bỏ nổi điên
 func _enraged() -> bool:
-	return _next_th >= thresholds.size() and shield_index < 0
+	return false
 
 
 func _chase(delta: float) -> void:
@@ -609,12 +668,11 @@ func _chase(delta: float) -> void:
 	if _atk_cd > 0.0:
 		return
 	var facing := rad_to_deg(global_basis.z.angle_to(to.normalized())) if d > 0.1 else 0.0
-	if d < claw_range + claw_lunge - 0.4 and facing < 45.0:
+	# Gọi Hoa Hạt ưu tiên khi đã hồi (là chiêu đứng tại chỗ – Foxy đứng gần cũng gọi)
+	if _summon_ready():
+		_start_summon()
+	elif d < claw_range + claw_lunge - 0.4 and facing < 45.0:
 		_start_claw()
-	elif _volley_cd <= 0.0 and d > volley_min_dist:
-		_start_volley()
-	elif _root_cd <= 0.0 and d > 2.5 and _next_th >= 1:   # pha 1 (trước mốc 2/3) không có rễ trồi
-		_start_root(1)
 
 
 func _face(to: Vector3, delta: float) -> void:
@@ -641,27 +699,29 @@ func _start_claw(combo := false) -> void:
 				var want := atan2(to.x, to.z)
 				var diff := wrapf(want - rotation.y, -PI, PI)
 				rotation.y += clampf(diff, -deg_to_rad(combo_turn), deg_to_rad(combo_turn))
-		_play("Attack_Claw", sp)
+		_play("Attack_Claw", sp * 0.85)
 		if _anim:
 			_anim.seek(claw_windup * (1.0 - combo_windup_scale), true)
 	else:
-		_play("Attack_Claw", sp)
-	# lấy đà: co người lại rồi bung ra đúng lúc vung
-	var wt := claw_windup * _windup_mult / sp
+		_play("Attack_Claw", sp * claw_tell_slow)
+	_claw_glow(0.0)
+	# lấy đà: co người lại, ngả ra sau giơ vuốt, rồi bung ra đúng lúc vung
+	var wt := claw_windup * _windup_mult / (sp * _claw_tell())
+	var tb := create_tween()
+	tb.tween_property(_model, "rotation:x", -0.16, wt * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tb.tween_property(_model, "rotation:x", 0.12, wt * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tb.tween_property(_model, "rotation:x", 0.0, 0.3).set_trans(Tween.TRANS_SINE)
 	var tw := _rig.create_tween()
 	tw.tween_property(_rig, "scale", Vector3(1.07, 0.92, 1.07), wt * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_rig, "scale", Vector3(0.95, 1.07, 0.95), wt * 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_property(_rig, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	# hình quạt cố định trên đất (không trôi theo cú nhào): phủ đúng vùng tay vung tới sau khi nhào
-	_cone = _sector_mesh(claw_range + claw_lunge, claw_half_angle, Color(1.0, 0.15, 0.1, 0.35))
-	_cone.top_level = true
-	add_child(_cone)
-	_cone.global_transform = Transform3D(global_basis, global_position + Vector3(0, 0.06, 0))
+	# Rework 12/2026: không vẽ hình quạt đỏ – báo bằng điệu bộ (co người lấy đà, giơ vuốt) của clip Attack_Claw
 
 
 func _claw_update(sp: float) -> void:
-	var wt := claw_windup * _windup_mult / sp
+	var wt := claw_windup * _windup_mult / (sp * _claw_tell())
 	if not _hit_done:
+		_claw_glow(clampf(_t / wt, 0.0, 1.0))
 		if _cone:
 			var k := clampf(_t / wt, 0.0, 1.0)
 			(_cone.material_override as StandardMaterial3D).albedo_color.a = 0.2 + 0.4 * k
@@ -672,6 +732,9 @@ func _claw_update(sp: float) -> void:
 			velocity = global_basis.z * (claw_lunge / (wt * 0.45))
 		if _t >= wt:
 			_hit_done = true
+			_claw_glow(-1.0)
+			if _anim:
+				_anim.speed_scale = sp
 			if _cone:
 				_cone.queue_free()
 				_cone = null
@@ -699,15 +762,8 @@ func _claw_update(sp: float) -> void:
 		_start_claw(true)
 	elif _t >= (_clip_len("Attack_Claw") - (claw_windup * (1.0 - _windup_mult))) / sp + 0.1:
 		_atk_cd = attack_gap
-		if _claw_miss >= claw_miss_to_stagger:
-			_claw_miss = 0
-			_start_exposed(claw_stagger_time, false)
-		elif _stomp_ready():
-			_start_stomp()
-		elif _enraged() and _rng.randf() < enrage_root_chance:
-			_start_root(1)
-		else:
-			_set_state(State.CHASE)
+		_claw_miss = 0
+		_set_state(State.CHASE)
 
 
 # ---- Nhảy đập (áp sát khi Foxy đứng xa)
@@ -729,9 +785,11 @@ func _start_leap() -> void:
 		off = off.normalized() * move_radius
 	_leap_to = Vector3(arena_center.x + off.x, global_position.y, arena_center.z + off.z)
 	rotation.y = atan2(dir.x, dir.z)
-	_leap_ring = _ring_mesh(leap_radius, Color(1.0, 0.15, 0.1, 0.25))
+	# báo bằng BÓNG của boss trên chỗ rơi (lớn dần, đậm dần) – không vòng đỏ
+	_leap_ring = _shadow_disc(leap_radius)
 	_fx.add_child(_leap_ring)
-	_leap_ring.global_position = _leap_to + Vector3.UP * 0.07
+	_leap_ring.global_position = _leap_to + Vector3.UP * 0.2
+	_shadow_set(_leap_ring, 0.35, 0.35)
 	_play("Idle", 0.4)
 	# ngồi thụp lấy đà
 	var tw := _rig.create_tween()
@@ -745,7 +803,7 @@ func _leap_update(sp: float) -> void:
 	velocity = Vector3.ZERO
 	if _t < wt:
 		if _leap_ring:
-			(_leap_ring.material_override as StandardMaterial3D).albedo_color.a = 0.25 + 0.35 * (_t / wt)
+			_shadow_set(_leap_ring, 0.35 + 0.1 * (_t / wt), 0.35 + 0.15 * (_t / wt))
 		return
 	if _t < wt + at:
 		if _rig.scale.y < 0.9:
@@ -758,7 +816,7 @@ func _leap_update(sp: float) -> void:
 		p.y = _leap_from.y + sin(PI * k) * leap_height
 		global_position = p
 		if _leap_ring:
-			(_leap_ring.material_override as StandardMaterial3D).albedo_color.a = 0.6 + 0.3 * sin(_t * 30.0)
+			_shadow_set(_leap_ring, lerpf(0.45, 1.0, k * k), lerpf(0.5, 0.85, k))
 		return
 	if not _hit_done:
 		_hit_done = true
@@ -774,6 +832,7 @@ func _leap_update(sp: float) -> void:
 		tw.tween_property(_rig, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		_hitstop(0.08)
 		_shake(0.35)
+		_zoom_punch()
 		Sfx.play_3d(&"hammer_knockup_slam", _leap_to, 1.0, 0.05, 0.78)
 		_dust_ring(_leap_to, leap_radius + 1.5, 0.5)
 		_dust_puff(_leap_to, 24)
@@ -848,6 +907,10 @@ func _update_lanes(delta: float) -> void:
 		var L: Dictionary = _lanes[i]
 		L["t"] = float(L["t"]) + delta
 		var t: float = L["t"]
+		if L.get("bulge", false):
+			if _update_bulge(L):
+				_lanes.remove_at(i)
+			continue
 		var lane: MeshInstance3D = L["mesh"]
 		var dir: Vector3 = L["dir"]
 		var origin: Vector3 = L["origin"]
@@ -1354,6 +1417,10 @@ func _break_shield() -> void:
 
 func _die() -> void:
 	_set_state(State.DEAD)
+	_corruption_off()
+	_flowers_wither()
+	_claw_glow(-1.0)
+	_stomp_tips_off()
 	_wall_clear()
 	_finish_cleanup(false)
 	_exposed_clear()
@@ -1561,7 +1628,17 @@ func _start_exposed(time: float, stuck: bool) -> void:
 	if _anim:
 		_anim.speed_scale = 1.0
 	var tw := create_tween()
-	if stuck:
+	if _resting:
+		# pha 2: kiệt sức sau loạt rễ trồi – gục đầu, rũ người về trước, thở dốc
+		_resting = false
+		_play("Hit", 0.5)
+		tw.tween_property(_model, "rotation:x", 0.38, 0.4).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(_model, "position", Vector3(0, -1.0, 0.4), 0.4)
+		tw.tween_callback(func() -> void:
+			if state == State.EXPOSED and _anim:
+				_anim.speed_scale = 0.05)
+		_dust_puff(global_position, 12)
+	elif stuck:
 		# tay cắm xuống đất: chúi người về trước, đứng khựng (dừng clip giữa chừng)
 		_play("Skill1_RootEruption", 1.0)
 		tw.tween_property(_model, "rotation:x", 0.32, 0.25).set_trans(Tween.TRANS_BACK)
@@ -1599,7 +1676,11 @@ func _exposed_update(delta: float) -> void:
 		_exposed_clear()
 		_hit_times.clear()
 		_atk_cd = attack_gap * 0.5
-		_set_state(State.CHASE)
+		if _next_th >= 1:
+			_atk_cd = erupt_gap
+			_set_state(State.PLANT)
+		else:
+			_set_state(State.CHASE)
 	elif _t >= _exposed_len - 0.35 and _model.rotation.x > 0.05:
 		# rút tay lên, đứng thẳng lại
 		if _anim:
@@ -1645,25 +1726,37 @@ func _start_stomp() -> void:
 	_hit_done = false
 	_back_t = 0.0
 	_stomp_cd = stomp_cooldown
-	_stomp_ring = _ring_mesh(stomp_radius, Color(0.65, 0.2, 1.0, 0.2))
-	_fx.add_child(_stomp_ring)
-	_stomp_ring.global_position = global_position + Vector3.UP * 0.07
+	_near_t = 0.0
 	_play("Idle", 0.4)
-	# nhấc người, dồn sức xuống chân
+	# Báo bằng ĐIỆU BỘ (không vòng báo): nhấc một chân lên cao (nghiêng thân sang bên), thân sáng tím dần,
+	# bụi gom về quanh chân
 	var tw := _rig.create_tween()
-	tw.tween_property(_rig, "scale", Vector3(0.94, 1.1, 0.94), stomp_windup * 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_dust_puff(global_position, 6)
+	tw.tween_property(_rig, "scale", Vector3(0.94, 1.12, 0.94), stomp_windup * 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var tl := create_tween()
+	tl.tween_property(_model, "rotation:z", 0.34, stomp_windup * 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tl.parallel().tween_property(_model, "position:y", 1.0, stomp_windup * 0.75).set_trans(Tween.TRANS_SINE)
+	_dust_gather(global_position, 4.5, stomp_windup)
+	_stomp_tips_on()
 	Sfx.play_3d(&"hammer_charge_tier", global_position, 1.0, 0.03, 0.6)
 
 
 func _stomp_update(sp: float) -> void:
 	var wt := stomp_windup / sp
 	if not _hit_done:
-		if is_instance_valid(_stomp_ring):
-			var k := clampf(_t / wt, 0.0, 1.0)
-			(_stomp_ring.material_override as StandardMaterial3D).albedo_color.a = 0.2 + 0.35 * k + 0.1 * sin(_t * 28.0)
+		var k := clampf(_t / wt, 0.0, 1.0)
+		if _flash <= 0.0:
+			_tint.set_shader_parameter("tint", Color(0.72, 0.28, 1.0, 0.06 + 0.28 * k + 0.06 * sin(_t * 26.0)))
+		if _core_mat:
+			_core_mat.emission_energy_multiplier = 2.6 + 3.0 * k
 		if _t < wt:
 			return
+		_tint.set_shader_parameter("tint", Color(1, 1, 1, 0.0))
+		if _core_mat:
+			_core_mat.emission_energy_multiplier = 2.6
+		_stomp_tips_off()
+		var tz := create_tween()
+		tz.tween_property(_model, "rotation:z", 0.0, 0.08)
+		tz.parallel().tween_property(_model, "position:y", 0.0, 0.08)
 		_hit_done = true
 		if is_instance_valid(_stomp_ring):
 			_stomp_ring.queue_free()
@@ -1699,7 +1792,11 @@ func _stomp_update(sp: float) -> void:
 		return
 	if _t >= wt + 0.8 / sp:
 		_atk_cd = attack_gap
-		_set_state(State.CHASE)
+		if _next_th >= 1:
+			_atk_cd = erupt_gap * 0.6
+			_set_state(State.PLANT)
+		else:
+			_set_state(State.CHASE)
 
 
 # ---- Bình máu khi vỏ vỡ (cả 2 mốc)
@@ -2553,26 +2650,23 @@ class SeedStrike extends Node3D:
 	const DROP := 14.0
 
 	func _ready() -> void:
-		var ring := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = radius - 0.14
-		tm.outer_radius = radius
-		tm.rings = 32
-		ring.mesh = tm
-		ring.scale = Vector3(1, 0.15, 1)
-		ring.position.y = 0.06
-		ring.material_override = _mat(Color(1.0, 0.45, 0.15, 0.9))
-		add_child(ring)
+		# Rework 12/2026: báo bằng BÓNG hạt lớn dần trên đất (không vòng cam) – hạt rơi càng gần bóng càng đậm, to
 		_fill = MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = radius
 		cm.bottom_radius = radius
 		cm.height = 0.02
-		cm.radial_segments = 32
+		cm.radial_segments = 28
 		_fill.mesh = cm
-		_fill.material_override = _mat(Color(1.0, 0.35, 0.1, 0.3))
-		_fill.position.y = 0.05
-		_fill.scale = Vector3(0.05, 1, 0.05)
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color(0.05, 0.03, 0.08, 0.12)
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.albedo_texture = ElderrootBoss.shadow_tex()
+		sm.render_priority = 2
+		_fill.material_override = sm
+		_fill.position.y = 0.2
+		_fill.scale = Vector3(0.3, 1, 0.3)
 		add_child(_fill)
 		# nhiều hạt rơi gần như cùng lúc ở các điểm khác nhau trong vùng
 		for i in seeds:
@@ -2599,8 +2693,9 @@ class SeedStrike extends Node3D:
 
 	func _process(delta: float) -> void:
 		_t += delta
-		_fill.scale = Vector3.ONE * clampf(_t / warn, 0.05, 1.0)
-		_fill.scale.y = 1.0
+		var kk := clampf(_t / warn, 0.0, 1.0)
+		_fill.scale = Vector3(lerpf(0.3, 1.0, kk * kk), 1.0, lerpf(0.3, 1.0, kk * kk))
+		(_fill.material_override as StandardMaterial3D).albedo_color.a = lerpf(0.2, 0.75, kk)
 		_check_hit()
 		for i in _seed_nodes.size():
 			var sd := _seed_nodes[i]
@@ -3055,6 +3150,10 @@ func _start_finisher() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _intro_skippable and _is_skip_input(event):
+		get_viewport().set_input_as_handled()
+		_intro_skip()
+		return
 	# F5 (chỉ bản debug): vào thẳng cảnh kết liễu – Foxy đặt sẵn gần boss
 	if OS.is_debug_build() and event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
 			and (event as InputEventKey).keycode == KEY_F5:
@@ -3533,3 +3632,993 @@ func _clear_arm_pose() -> void:
 		_skel.reset_bone_poses()
 	_pose_from.clear()
 	_pose_to.clear()
+
+
+# =====================================================================================================================
+# REWORK 12/2026 – 2 pha + cảnh mở đầu + báo đòn bằng điệu bộ / bóng (xem đầu file)
+# =====================================================================================================================
+
+var _phase_id := 0
+var _intro_id := 0
+var _intro_skippable := false
+var _summon_cd := 6.0
+var _near_t := 0.0
+var _erupt_count := 0
+var _resting := false
+var _corruption: MeshInstance3D
+var _sun: DirectionalLight3D
+var _sun_energy := -1.0
+var _title_layer: CanvasLayer
+var _zoom_t := 0.0
+var _last_zoom := 1.35
+static var _shadow_tex_cache: Texture2D
+
+
+## Bóng tròn mềm (tâm đậm, mép mờ) dùng chung cho mọi báo đòn kiểu "bóng vật sắp rơi"
+static func shadow_tex() -> Texture2D:
+	if _shadow_tex_cache == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.6, Color(1, 1, 1, 0.85))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		gt.width = 128
+		gt.height = 128
+		_shadow_tex_cache = gt
+	return _shadow_tex_cache
+
+
+func _shadow_disc(r: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(r * 2.0, r * 2.0)
+	mi.mesh = pm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.04, 0.02, 0.06, 0.15)
+	m.albedo_texture = shadow_tex()
+	m.render_priority = 2
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+func _shadow_set(mi: MeshInstance3D, sc: float, alpha: float) -> void:
+	if not is_instance_valid(mi):
+		return
+	mi.scale = Vector3(sc, 1.0, sc)
+	(mi.material_override as StandardMaterial3D).albedo_color.a = alpha
+
+
+## Bụi / lá khô gom về quanh chân trong `time` s (báo Dậm Rễ – không vẽ vòng)
+func _dust_gather(at: Vector3, r: float, time: float) -> void:
+	var p := CPUParticles3D.new()
+	p.amount = 40
+	p.lifetime = minf(time, 0.9)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = r
+	p.emission_ring_inner_radius = r * 0.8
+	p.emission_ring_height = 0.2
+	p.radial_accel_min = -9.0
+	p.radial_accel_max = -6.0
+	p.gravity = Vector3(0, 0.6, 0)
+	p.initial_velocity_min = 0.0
+	p.initial_velocity_max = 0.3
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE * 0.1
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.55, 0.42, 0.28)
+	bm.material = mat
+	p.mesh = bm
+	_fx.add_child(p)
+	p.global_position = at + Vector3.UP * 0.15
+	p.emitting = true
+	get_tree().create_timer(time + 1.0).timeout.connect(p.queue_free)
+
+
+## Đất văng nhẹ ở đầu gò đất (rễ trồi pha 2)
+func _dirt_kick(at: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = 7
+	p.lifetime = 0.55
+	p.direction = Vector3.UP
+	p.spread = 45.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 4.0
+	p.gravity = Vector3(0, -12, 0)
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE * 0.13
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.38, 0.27, 0.16)
+	bm.material = mat
+	p.mesh = bm
+	_fx.add_child(p)
+	p.global_position = at + Vector3.UP * 0.2
+	p.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+
+
+# ---- Camera trong trận: khung hình theo khoảng cách Foxy – boss, đập nhẹ khi đòn lớn
+
+func _zoom_tick(delta: float) -> void:
+	if _player == null or not _player.has_method("set_camera_zoom"):
+		return
+	if not (state in [State.CHASE, State.CLAW, State.LEAP, State.SUMMON, State.PLANT, State.ERUPT, State.STOMP, State.EXPOSED]):
+		return
+	_zoom_t -= delta
+	if _zoom_t > 0.0:
+		return
+	_zoom_t = 0.4
+	var d := Vector2(_player.global_position.x - global_position.x, _player.global_position.z - global_position.z).length()
+	var z := clampf(1.2 + (d - 6.0) * 0.022, 1.2, 1.6)
+	if absf(z - _last_zoom) > 0.04:
+		_last_zoom = z
+		_player.call("set_camera_zoom", z, 0.9)
+
+
+func _zoom_punch() -> void:
+	if _player == null or not _player.has_method("set_camera_zoom"):
+		return
+	_player.call("set_camera_zoom", _last_zoom * 0.9, 0.06)
+	get_tree().create_timer(0.12).timeout.connect(func() -> void:
+		if is_instance_valid(_player):
+			_player.call("set_camera_zoom", _last_zoom, 0.45))
+
+
+# ---- Pha 1: Gọi Hoa Hạt
+
+func _alive_flowers() -> int:
+	var n := 0
+	for f in _flowers:
+		if is_instance_valid(f) and not bool(f.get("dead")):
+			n += 1
+	return n
+
+
+func _summon_ready() -> bool:
+	return _next_th < 1 and _summon_cd <= 0.0 and _alive_flowers() == 0
+
+
+func _start_summon() -> void:
+	_set_state(State.SUMMON)
+	_hit_done = false
+	_play("Skill2_ThornBarrage")
+	var tw := _rig.create_tween()
+	tw.tween_property(_rig, "scale", Vector3(1.08, 0.9, 1.08), 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_rig, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK)
+
+
+func _summon_update() -> void:
+	velocity = Vector3.ZERO
+	if not _hit_done and _t >= 0.55:
+		_hit_done = true
+		_shake(0.15)
+		_dust_ring(global_position, 4.0, 0.4)
+		Sfx.play_3d(&"hammer_slam", global_position, 0.0, 0.05, 0.85)
+		var n := mini(flower_max - _alive_flowers(), 2 if _rng.randf() < 0.6 else 1)
+		_spawn_summon(n)
+	if _t >= maxf(1.3, _clip_len("Skill2_ThornBarrage") * 0.85):
+		_atk_cd = attack_gap
+		_set_state(State.CHASE)
+
+
+func _spawn_summon(n: int) -> void:
+	var cands: Array[Vector3] = []
+	for q in flower_points:
+		cands.append(q)
+	for i in 8:
+		var a := TAU * float(i) / 8.0
+		cands.append(arena_center + Vector3(cos(a), 0, sin(a)) * (arena_radius - 3.5))
+	cands.shuffle()
+	var picked: Array[Vector3] = []
+	for c in cands:
+		if picked.size() >= n:
+			break
+		var pp := Vector3(c.x, global_position.y, c.z)
+		if _player and Vector2(pp.x - _player.global_position.x, pp.z - _player.global_position.z).length() < 5.0:
+			continue
+		if Vector2(pp.x - global_position.x, pp.z - global_position.z).length() < 4.5:
+			continue
+		var ok := true
+		for f in _flowers:
+			if is_instance_valid(f) and f.global_position.distance_to(pp) < 5.0:
+				ok = false
+		for q in picked:
+			if q.distance_to(pp) < 5.0:
+				ok = false
+		if ok:
+			picked.append(pp)
+	for i in picked.size():
+		var f := BossSeedFlower.new()
+		f.hits = flower_summon_hits
+		f.closing = false
+		f.sealed = false
+		get_parent().add_child(f)
+		f.global_position = picked[i]
+		f.set_meta("fire_t", 1.8 + 0.9 * i)
+		f.cut.connect(_on_summon_cut)
+		_flowers.append(f)
+		_dust_puff(picked[i], 14)
+	if picked.size() > 0:
+		get_tree().call_group("hud", "flash_message", "Hoa hạt mọc lên – chém hoa để dừng mưa hạt!", 2.2)
+
+
+func _on_summon_cut(_f: Node3D) -> void:
+	_shake(0.08)
+	if _alive_flowers() == 0:
+		_summon_cd = flower_summon_cd
+
+
+func _flowers_tick(delta: float) -> void:
+	if _flowers.is_empty() or state in [State.DEAD, State.FINISH, State.TRANSITION, State.INTRO, State.DORMANT]:
+		return
+	for f in _flowers.duplicate():
+		if not is_instance_valid(f) or bool(f.get("dead")):
+			_flowers.erase(f)
+			continue
+		var ft := float(f.get_meta("fire_t", flower_fire_interval)) - delta
+		if ft <= 0.0:
+			ft = flower_fire_interval
+			_flower_fire(f)
+		f.set_meta("fire_t", ft)
+
+
+func _flower_fire(f: Node3D) -> void:
+	if _player == null:
+		return
+	f.call("shoot", false)
+	var s := SeedStrike.new()
+	s.warn = seed_warn[0]
+	s.radius = seed_radius * 0.85
+	s.damage = seed_damage[0]
+	s.sprout = false
+	s.seeds = 3
+	s.boss = self
+	_fx.add_child(s)
+	s.global_position = Vector3(_player.global_position.x, arena_center.y, _player.global_position.z)
+
+
+func _flowers_wither() -> void:
+	for f in _flowers:
+		if is_instance_valid(f) and not bool(f.get("dead")) and f.has_method("_wither"):
+			f.call("_wither")
+	_flowers.clear()
+
+
+# ---- Chuyển pha (50%): cảnh 3–4 s, Foxy không mất máu
+
+func _enter_phase2() -> void:
+	_phase_id += 1
+	var my := _phase_id
+	_claw_glow(-1.0)
+	_stomp_tips_off()
+	_exposed_clear()
+	_clear_lanes()
+	_clear_seeds()
+	_flowers_wither()
+	if _cone:
+		_cone.queue_free()
+		_cone = null
+	if is_instance_valid(_leap_ring):
+		_leap_ring.queue_free()
+	_leap_ring = null
+	_model.rotation = Vector3.ZERO
+	_model.position = Vector3.ZERO
+	_rig.scale = Vector3.ONE
+	if _anim:
+		_anim.speed_scale = 1.0
+	_set_state(State.TRANSITION)
+	get_tree().call_group("hud", "set_boss_stages", 2, 2)
+	var target := Vector3(wall_point.x, global_position.y, wall_point.z)
+	var face := arena_center - target
+	face.y = 0.0
+	var fdir := face.normalized() if face.length() > 0.1 else Vector3.BACK
+	var side := fdir.cross(Vector3.UP).normalized()
+	_cine_begin()
+	_cam_set(target + fdir * 10.0 + side * 3.5 + Vector3.UP * 1.0, target + Vector3.UP * 4.5)
+	# nhảy lùi về mép bắc
+	_play("Idle", 0.4)
+	var from := global_position
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		var q := from.lerp(target, k)
+		q.y = from.y + sin(PI * k) * 4.0
+		global_position = q, 0.0, 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+	create_tween().tween_property(self, "rotation:y", atan2(fdir.x, fdir.z), 0.6)
+	await get_tree().create_timer(0.85).timeout
+	if my != _phase_id or state != State.TRANSITION:
+		return
+	global_position = target
+	_dust_ring(target, 5.5, 0.45)
+	_dust_puff(target, 18)
+	_shake(0.3)
+	# gầm + ô nhiễm lan ra sân
+	_play("Skill3_EchoRoar")
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
+	_corruption_on(false)
+	_cam_to(target + fdir * 7.0 + side * 2.4 + Vector3.UP * 0.6, target + Vector3.UP * 5.8, 1.4)
+	await get_tree().create_timer(roar_time).timeout
+	if my != _phase_id or state != State.TRANSITION:
+		return
+	get_tree().call_group("hud", "flash_message", phase2_banner, 2.4)
+	if is_instance_valid(_prev_cam):
+		_cam_to(_prev_cam.global_position, _player.global_position if _player else arena_center, 0.6)
+	await get_tree().create_timer(0.65).timeout
+	if my != _phase_id or state != State.TRANSITION:
+		return
+	_cine_end()
+	_erupt_count = 0
+	_near_t = 0.0
+	_atk_cd = 1.0
+	_play("Idle")
+	_set_state(State.PLANT)
+
+
+## Ô nhiễm tím phủ sân + trời tối lại (pha 2). `instant` khi vào lại sau khi chết
+func _corruption_on(instant: bool) -> void:
+	if not is_instance_valid(_corruption):
+		_corruption = MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(arena_radius * 2.3, arena_radius * 2.3)
+		_corruption.mesh = pm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.45, 0.1, 0.6, 0.0)
+		m.albedo_texture = shadow_tex()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.emission_enabled = true
+		m.emission = Color(0.35, 0.05, 0.5)
+		_corruption.material_override = m
+		_corruption.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		get_parent().add_child(_corruption)
+		_corruption.global_position = Vector3(arena_center.x, global_position.y + 0.035, arena_center.z)
+	var mat := _corruption.material_override as StandardMaterial3D
+	if _sun == null:
+		_sun = get_tree().current_scene.find_child("Sun", true, false) as DirectionalLight3D
+		if _sun:
+			_sun_energy = _sun.light_energy
+	_dark_env(true, 0.0 if instant else 2.0)
+	if instant:
+		_corruption.scale = Vector3.ONE
+		mat.albedo_color.a = 0.32
+		return
+	_corruption.scale = Vector3(0.05, 1, 0.05)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(_corruption, "scale", Vector3.ONE, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.32, 1.2)
+
+
+func _corruption_off() -> void:
+	if is_instance_valid(_corruption):
+		var c := _corruption
+		_corruption = null
+		var tw := c.create_tween()
+		tw.tween_property(c.material_override, "albedo_color:a", 0.0, 2.0)
+		tw.tween_callback(c.queue_free)
+	_dark_env(false, 2.5)
+
+
+# ---- Pha 2: đứng cắm rễ ở mép bắc
+
+func _plant_update(delta: float) -> void:
+	velocity = Vector3.ZERO
+	if _player == null:
+		return
+	var to := _player.global_position - global_position
+	to.y = 0.0
+	var d := to.length()
+	_face(to, delta * 0.6)
+	_play("Idle")
+	_atk_cd -= delta
+	_stomp_cd -= delta
+	_near_t = _near_t + delta if d < stomp_range else maxf(_near_t - delta, 0.0)
+	if _stomp_cd <= 0.0 and d < stomp_range and (_near_t >= stomp_near_time or _recent_hits() >= stomp_hits):
+		_start_stomp()
+		return
+	if _atk_cd <= 0.0:
+		_start_erupt()
+
+
+func _start_erupt() -> void:
+	_set_state(State.ERUPT)
+	_hit_done = false
+	_play("Skill1_RootEruption", 0.8)
+	var tw := _rig.create_tween()
+	tw.tween_property(_rig, "scale", Vector3(0.95, 1.08, 0.95), erupt_windup * 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_rig, "scale", Vector3(1.1, 0.88, 1.1), 0.1)
+	tw.tween_property(_rig, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _erupt_update() -> void:
+	velocity = Vector3.ZERO
+	if not _hit_done:
+		var k := clampf(_t / erupt_windup, 0.0, 1.0)
+		if _player and k < 0.6:
+			var to := _player.global_position - global_position
+			to.y = 0.0
+			_face(to, get_physics_process_delta_time())
+		# gân tay sáng tím dần
+		if _flash <= 0.0:
+			_tint.set_shader_parameter("tint", Color(0.72, 0.28, 1.0, 0.08 + 0.35 * k))
+		if _core_mat:
+			_core_mat.emission_energy_multiplier = 2.6 + 2.5 * k
+		if _t < erupt_windup:
+			return
+		_hit_done = true
+		_tint.set_shader_parameter("tint", Color(1, 1, 1, 0.0))
+		if _core_mat:
+			_core_mat.emission_energy_multiplier = 2.6
+		var hands := global_position + global_basis.z * 2.6
+		_shake(0.2)
+		_dust_ring(hands, 3.0, 0.35)
+		_dust_puff(hands, 12)
+		Sfx.play_3d(&"hammer_slam", hands, 1.0, 0.05, 0.8)
+		var n := 3 if hp_ratio() <= 0.3 else 2
+		var base := global_basis.z
+		if _player:
+			var to2 := _player.global_position - global_position
+			to2.y = 0.0
+			if to2.length() > 0.5:
+				base = to2.normalized()
+		var angs: Array = [-25.0, 0.0, 25.0] if n == 3 else ([0.0, 25.0] if _rng.randf() < 0.5 else [0.0, -25.0])
+		for a in angs:
+			var dir := base.rotated(Vector3.UP, deg_to_rad(a))
+			_add_bulge_lane(Vector3(hands.x, global_position.y, hands.z), dir, erupt_length)
+	elif _t >= erupt_windup + 1.0:
+		_erupt_count += 1
+		if _erupt_count >= erupts_per_rest:
+			_erupt_count = 0
+			_resting = true
+			_start_exposed(exhausted_time, false)
+		else:
+			_atk_cd = erupt_gap
+			_set_state(State.PLANT)
+
+
+## Một vệt rễ pha 2: gò đất (đất văng) chạy trước với `erupt_speed`, rễ đâm lên sau gò `erupt_lag` m – không vạch báo
+func _add_bulge_lane(origin: Vector3, dir: Vector3, length: float) -> void:
+	var bm := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.85
+	sm.height = 0.7
+	sm.radial_segments = 10
+	sm.rings = 5
+	bm.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.36, 0.25, 0.15)
+	m.roughness = 1.0
+	bm.material_override = m
+	_fx.add_child(bm)
+	bm.global_position = origin
+	bm.visible = false
+	_lanes.append({"bulge": true, "mesh": bm, "origin": origin, "dir": dir, "t": 0.0, "erupted": 0.0, "dirt": -1.0,
+		"hit": false, "spikes": [], "len": length})
+
+
+## Trả về true khi vệt đã xong (rễ rút hết)
+func _update_bulge(L: Dictionary) -> bool:
+	var t: float = L["t"]
+	var origin: Vector3 = L["origin"]
+	var dir: Vector3 = L["dir"]
+	var rlen: float = L["len"]
+	var bm: MeshInstance3D = L["mesh"]
+	var front := t * erupt_speed
+	if is_instance_valid(bm):
+		if front <= rlen:
+			bm.visible = true
+			var p := origin + dir * front
+			bm.global_position = p + Vector3.UP * 0.02
+			bm.scale = Vector3(1.0 + 0.18 * sin(t * 41.0), 0.9 + 0.2 * sin(t * 23.0), 1.0 + 0.18 * cos(t * 37.0))
+			if front - float(L["dirt"]) >= 0.9:
+				L["dirt"] = front
+				_dirt_kick(p)
+		else:
+			bm.visible = false
+	var reach := clampf(front - erupt_lag, 0.0, rlen)
+	var done: float = L["erupted"]
+	if done <= 0.0 and reach > 0.0:
+		Sfx.play_3d(&"hammer_shockwave", origin + dir * 2.0, 2.5, 0.07, 0.82)
+	while done < reach:
+		var sp := origin + dir * clampf(done + 0.3, 0.3, maxf(rlen - 0.3, 0.3))
+		done += 1.5
+		_spike(sp, L)
+		if not L["hit"] and _player:
+			var q := _player.global_position - sp
+			if q.y > -0.5 and q.y < root_clear and Vector2(q.x, q.z).length() < root_width * 0.5 + 0.6:
+				L["hit"] = true
+				_hurt_player(root_damage)
+	L["erupted"] = done
+	var t_end := (rlen + erupt_lag) / erupt_speed
+	if _player and done > 0.0 and t < t_end + root_linger:
+		var q2 := _player.global_position - origin
+		var along := q2.dot(dir)
+		var side := q2 - dir * along
+		side.y = 0.0
+		var feet := _player.global_position.y - origin.y
+		if along > -0.6 and along < minf(done, rlen) + 0.6 and side.length() < root_width * 0.5 + 0.45 and feet < root_clear:
+			var push := side.normalized() if side.length() > 0.05 else dir.cross(Vector3.UP).normalized()
+			_hurt_player(root_touch_damage, push)
+	if t > t_end + root_linger:
+		for s in L["spikes"]:
+			if is_instance_valid(s):
+				var tw := (s as Node3D).create_tween()
+				tw.tween_property(s, "position:y", (s as Node3D).position.y - 1.6, 0.18)
+				tw.tween_callback((s as Node3D).queue_free)
+		if is_instance_valid(bm):
+			bm.queue_free()
+		return true
+	return false
+
+
+# ---- 1 máu: dừng mọi đòn → cảnh kết liễu (không nguy hiểm, bấm 1 lần)
+
+func _start_final() -> void:
+	_phase_id += 1
+	_claw_glow(-1.0)
+	_stomp_tips_off()
+	_exposed_clear()
+	_clear_lanes()
+	_clear_seeds()
+	_flowers_wither()
+	if _cone:
+		_cone.queue_free()
+		_cone = null
+	if is_instance_valid(_leap_ring):
+		_leap_ring.queue_free()
+	_leap_ring = null
+	_model.rotation = Vector3.ZERO
+	_model.position = Vector3.ZERO
+	_rig.scale = Vector3.ONE
+	_tint.set_shader_parameter("tint", Color(1, 1, 1, 0.0))
+	if _anim:
+		_anim.speed_scale = 1.0
+	_cine_end()
+	_start_finisher()
+
+
+# ---- Đánh lại sau khi chết: gầm ngắn 2 s rồi vào pha đang dở
+
+func _short_roar() -> void:
+	_phase_id += 1
+	var my := _phase_id
+	_set_state(State.TRANSITION)
+	if _next_th >= 1:
+		var target := Vector3(wall_point.x, global_position.y, wall_point.z)
+		global_position = target
+		var face := arena_center - target
+		face.y = 0.0
+		if face.length() > 0.1:
+			rotation.y = atan2(face.x, face.z)
+		_corruption_on(true)
+	_play("Skill3_EchoRoar")
+	Sfx.play_3d(&"boss_roar", global_position, 0.6, 0.04)
+	_shake(0.2)
+	await get_tree().create_timer(2.0).timeout
+	if my != _phase_id or state != State.TRANSITION:
+		return
+	_atk_cd = 1.0
+	_play("Idle")
+	_set_state(State.PLANT if _next_th >= 1 else State.CHASE)
+
+
+# ---- Camera cảnh
+
+func _cine_begin() -> void:
+	if is_instance_valid(_cine_cam):
+		return
+	var vp := get_viewport()
+	_prev_cam = vp.get_camera_3d() if vp else null
+	_cine_cam = Camera3D.new()
+	_cine_cam.name = "BossCineCamera"
+	_cine_cam.fov = 55.0
+	_cine_cam.far = 400.0
+	get_tree().current_scene.add_child(_cine_cam)
+	if _prev_cam:
+		_cine_cam.global_transform = _prev_cam.global_transform
+	_cine_look = global_position + Vector3.UP * 3.0
+	_cine_base = _cine_cam.global_position
+	_cine_cam.make_current()
+	if _player and is_instance_valid(_player):
+		_player.set("cinematic_lock", true)
+		_player.set("velocity", Vector3.ZERO)
+
+
+func _cine_end() -> void:
+	if is_instance_valid(_cine_cam) and state != State.FINISH:
+		if is_instance_valid(_prev_cam):
+			_prev_cam.make_current()
+		_cine_cam.queue_free()
+		_cine_cam = null
+	if _player and is_instance_valid(_player) and state != State.FINISH:
+		_player.set("cinematic_lock", false)
+
+
+func _cam_set(pos: Vector3, look: Vector3) -> void:
+	if not is_instance_valid(_cine_cam):
+		return
+	_cine_base = pos
+	_cine_look = look
+	_cine_cam.global_position = pos
+	if not pos.is_equal_approx(look):
+		_cine_cam.look_at(look, Vector3.UP)
+
+
+# ---- Cảnh mở đầu (~9 s, bỏ qua được)
+
+func _iwait(sec: float, my: int) -> bool:
+	await get_tree().create_timer(sec).timeout
+	return my == _intro_id and state == State.INTRO
+
+
+func _play_intro() -> void:
+	_intro_id += 1
+	var my := _intro_id
+	_set_state(State.INTRO)
+	_model.visible = false
+	_cine_begin()
+	_intro_skippable = true
+	var fl := global_position.y
+	# 1) Foxy bước vào trảng, cổng rễ đóng sau lưng
+	var pp := _player.global_position if _player else arena_center + Vector3(0, 0, 10)
+	var to := global_position - pp
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.1 else Vector3.FORWARD
+	var side := dir.cross(Vector3.UP).normalized()
+	_cam_set(pp - dir * 6.0 + side * 2.0 + Vector3.UP * 3.2, pp + dir * 12.0 + Vector3.UP * 3.0)
+	_cam_to(pp - dir * 4.8 + side * 1.6 + Vector3.UP * 2.8, pp + dir * 12.0 + Vector3.UP * 4.0, 1.8)
+	if not await _iwait(1.8, my):
+		return
+	# 2) góc thấp ngước lên Cổ thụ Mẹ bị nhiễm, mạch tím đập dọc thân
+	var tree := _mother_tree_pos()
+	var c2 := Vector3(tree.x + 7.0, fl + 0.8, tree.z + 11.5)
+	_cam_set(c2, Vector3(tree.x, fl + 2.0, tree.z))
+	_cam_to(c2 + Vector3(-0.6, 0.2, -0.6), Vector3(tree.x, fl + 13.0, tree.z), 2.2)
+	_tree_pulse(Vector3(tree.x, fl, tree.z), 2.4)
+	if not await _iwait(2.2, my):
+		return
+	# 3) Elderroot xé thân cây trồi ra, lá văng tung
+	_model.visible = true
+	_play("Spawn_Intro")
+	var L := _clip_len("Spawn_Intro")
+	var bp := global_position
+	var fwd := global_basis.z
+	var rs := fwd.cross(Vector3.UP).normalized()
+	_cam_set(bp + fwd * 11.0 + rs * 3.0 + Vector3.UP * 1.2, bp + Vector3.UP * 4.0)
+	_dust_puff(bp, 22)
+	_spark(Color(0.45, 0.85, 0.3), 26)
+	if not await _iwait(L * 0.6, my):
+		return
+	# 4) gầm cận cảnh + rung + bảng tên + lời Sylph
+	Sfx.play_3d(&"boss_roar", bp, 1.0, 0.04, 0.92)
+	_shake(0.35)
+	_cam_to(bp + fwd * 6.5 - rs * 2.5 + Vector3.UP * 0.6, bp + Vector3.UP * 6.5, 0.35)
+	_title_on()
+	_sylph(intro_line)
+	if not await _iwait(maxf(L * 0.4, 0.5) + 1.2, my):
+		return
+	# 5) camera về góc chơi
+	if is_instance_valid(_prev_cam):
+		_cam_to(_prev_cam.global_position, _player.global_position if _player else bp, 0.8)
+	if not await _iwait(0.8, my):
+		return
+	_intro_end(false)
+
+
+func _is_skip_input(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		return (event as InputEventKey).pressed and not (event as InputEventKey).echo
+	if event is InputEventMouseButton:
+		return (event as InputEventMouseButton).pressed
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).pressed
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).pressed
+	return false
+
+
+func _intro_skip() -> void:
+	_intro_id += 1
+	_intro_end(true)
+
+
+func _intro_end(skipped: bool) -> void:
+	_intro_skippable = false
+	_title_off()
+	_cine_end()
+	_model.visible = true
+	if skipped:
+		_play("Idle")
+	_atk_cd = 1.2
+	_summon_cd = flower_first_delay
+	_set_state(State.CHASE)
+
+
+func _mother_tree_pos() -> Vector3:
+	var t := get_tree().current_scene.find_child("MotherTree", true, false) as Node3D
+	if t:
+		return t.global_position
+	return global_position + Vector3(0, 0, -12)
+
+
+func _tree_pulse(at: Vector3, time: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.7, 0.2, 1.0)
+	l.omni_range = 14.0
+	l.light_energy = 0.0
+	get_parent().add_child(l)
+	l.global_position = at + Vector3(0, 5.0, 3.0)
+	var tw := l.create_tween()
+	for i in 3:
+		tw.tween_property(l, "light_energy", 5.0, time / 6.0).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(l, "light_energy", 1.0, time / 6.0).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(l, "light_energy", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
+
+
+func _title_on() -> void:
+	_title_off()
+	_title_layer = CanvasLayer.new()
+	_title_layer.layer = 55
+	get_tree().current_scene.add_child(_title_layer)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_END
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.modulate.a = 0.0
+	_title_layer.add_child(box)
+	var parts := display_name.split("–", true, 1)
+	var big := Label.new()
+	big.text = parts[0].strip_edges().to_upper()
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	big.add_theme_font_size_override("font_size", 64)
+	big.add_theme_color_override("font_color", Color(0.9, 0.7, 1.0))
+	big.add_theme_color_override("font_outline_color", Color(0.1, 0.02, 0.15))
+	big.add_theme_constant_override("outline_size", 12)
+	box.add_child(big)
+	if parts.size() > 1:
+		var sub := Label.new()
+		sub.text = parts[1].strip_edges()
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub.add_theme_font_size_override("font_size", 26)
+		sub.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
+		sub.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.08))
+		sub.add_theme_constant_override("outline_size", 8)
+		box.add_child(sub)
+	var pad := Control.new()
+	pad.custom_minimum_size = Vector2(0, 120)
+	box.add_child(pad)
+	box.create_tween().tween_property(box, "modulate:a", 1.0, 0.3)
+
+
+func _title_off() -> void:
+	if is_instance_valid(_title_layer):
+		var l := _title_layer
+		_title_layer = null
+		var box := l.get_child(0) as Control
+		if box:
+			var tw := box.create_tween()
+			tw.tween_property(box, "modulate:a", 0.0, 0.4)
+			tw.tween_callback(l.queue_free)
+		else:
+			l.queue_free()
+
+
+# ---- Rework 12/2026 (vòng 2): trời tối rõ ở pha 2, báo Cào / Dậm Rễ rõ hơn
+
+var _env: Environment
+var _env_orig: Dictionary = {}
+var _sky: ProceduralSkyMaterial
+var _spores: CPUParticles3D
+const DARK_ENV := {
+	"ambient_light_color": Color(0.45, 0.3, 0.6), "ambient_light_energy": 0.35,
+	"fog_light_color": Color(0.3, 0.14, 0.4), "fog_density": 0.85, "fog_depth_begin": 12.0,
+}
+const DARK_SKY := {
+	"sky_top_color": Color(0.1, 0.04, 0.16), "sky_horizon_color": Color(0.28, 0.1, 0.34),
+	"ground_horizon_color": Color(0.22, 0.12, 0.26), "ground_bottom_color": Color(0.08, 0.05, 0.1),
+}
+
+
+## Pha 2: trời tím sẫm, nắng yếu hẳn và ngả tím, sương tím dày, bào tử tím trôi trên sân. `on = false` → trả lại
+func _dark_env(on: bool, time: float) -> void:
+	if _env == null:
+		var we := get_tree().current_scene.find_child("WorldEnvironment", true, false) as WorldEnvironment
+		if we == null or we.environment == null:
+			return
+		_env = we.environment.duplicate(true) as Environment
+		we.environment = _env
+		_sky = (_env.sky.sky_material as ProceduralSkyMaterial) if _env.sky else null
+		for k in DARK_ENV:
+			_env_orig[k] = _env.get(k)
+		if _sky:
+			for k in DARK_SKY:
+				_env_orig["sky:" + k] = _sky.get(k)
+		if _sun == null:
+			_sun = get_tree().current_scene.find_child("Sun", true, false) as DirectionalLight3D
+		if _sun:
+			_env_orig["sun_e"] = _sun.light_energy
+			_env_orig["sun_c"] = _sun.light_color
+	var tw: Tween = create_tween().set_parallel() if time > 0.0 else null
+	for k in DARK_ENV:
+		var v: Variant = DARK_ENV[k] if on else _env_orig[k]
+		if tw:
+			tw.tween_property(_env, k, v, time)
+		else:
+			_env.set(k, v)
+	if _sky:
+		for k in DARK_SKY:
+			var v2: Variant = DARK_SKY[k] if on else _env_orig["sky:" + k]
+			if tw:
+				tw.tween_property(_sky, k, v2, time)
+			else:
+				_sky.set(k, v2)
+	if _sun:
+		var e: float = float(_env_orig["sun_e"]) * (0.35 if on else 1.0)
+		var c: Color = Color(0.72, 0.55, 1.0) if on else _env_orig["sun_c"]
+		if tw:
+			tw.tween_property(_sun, "light_energy", e, time)
+			tw.tween_property(_sun, "light_color", c, time)
+		else:
+			_sun.light_energy = e
+			_sun.light_color = c
+	if on and not is_instance_valid(_spores):
+		_spores = CPUParticles3D.new()
+		_spores.amount = 70
+		_spores.lifetime = 6.0
+		_spores.preprocess = 6.0
+		_spores.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_spores.emission_box_extents = Vector3(arena_radius, 2.5, arena_radius)
+		_spores.direction = Vector3.UP
+		_spores.spread = 30.0
+		_spores.gravity = Vector3(0, 0.25, 0)
+		_spores.initial_velocity_min = 0.1
+		_spores.initial_velocity_max = 0.4
+		var sm := SphereMesh.new()
+		sm.radius = 0.06
+		sm.height = 0.12
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.85, 0.5, 1.0)
+		m.emission_enabled = true
+		m.emission = Color(0.75, 0.3, 1.0)
+		m.emission_energy_multiplier = 3.0
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.material = m
+		_spores.mesh = sm
+		get_parent().add_child(_spores)
+		_spores.global_position = Vector3(arena_center.x, global_position.y + 2.5, arena_center.z)
+	elif not on and is_instance_valid(_spores):
+		_spores.emitting = false
+		get_tree().create_timer(6.5).timeout.connect(_spores.queue_free)
+		_spores = null
+
+
+## Cào: phát chậm đoạn lấy đà (nhát 2 của combo chậm ít hơn)
+func _claw_tell() -> float:
+	return 0.85 if _combo else claw_tell_slow
+
+
+var _claw_lights: Array[Node3D] = []
+var _claw_flashed := false
+
+
+## Vuốt sáng cam đỏ dần trong lúc lấy đà (k 0 → 1), loé sáng ở 70%; k < 0 → tắt
+func _claw_glow(k: float) -> void:
+	if _claw_lights.is_empty() and k >= 0.0:
+		var sk := _model.find_child("Skeleton3D", true, false) as Skeleton3D
+		if sk == null:
+			return
+		for bn in ["Hand.L", "Hand.R"]:
+			if sk.find_bone(bn) < 0:
+				continue
+			var ba := BoneAttachment3D.new()
+			ba.bone_name = bn
+			sk.add_child(ba)
+			var g := Node3D.new()
+			ba.add_child(g)
+			var orb := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.55
+			sm.height = 1.1
+			orb.mesh = sm
+			var m := StandardMaterial3D.new()
+			m.albedo_color = Color(1.0, 0.55, 0.2, 0.8)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.4, 0.1)
+			m.emission_energy_multiplier = 4.0
+			orb.material_override = m
+			orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			g.add_child(orb)
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.45, 0.15)
+			l.omni_range = 6.0
+			g.add_child(l)
+			_claw_lights.append(g)
+	if k < 0.0:
+		_claw_flashed = false
+		for g in _claw_lights:
+			g.visible = false
+		return
+	for g in _claw_lights:
+		g.visible = true
+		var pulse := 1.0 + 0.25 * sin(_t * 30.0)
+		g.scale = Vector3.ONE * lerpf(0.3, 1.0, k) * pulse
+		(g.get_child(1) as OmniLight3D).light_energy = lerpf(1.0, 7.0, k)
+	if k >= 0.7 and not _claw_flashed:
+		_claw_flashed = true
+		for g in _claw_lights:
+			_spark_at(g.global_position, Color(1.0, 0.7, 0.3), 10)
+		Sfx.play_3d(&"hammer_charge_tier", global_position, 1.0, 0.03, 1.3)
+
+
+var _stomp_tips: Array[Node3D] = []
+
+
+## Dậm Rễ: trong lúc nhấc chân, ngọn rễ tím nhú khỏi mặt đất quanh thân và rung bần bật (vùng sắp bị rễ đâm) –
+## không vẽ vòng; dậm xuống thì ngọn rễ rút đi, rễ thật đâm lên
+func _stomp_tips_on() -> void:
+	_stomp_tips_off()
+	for ring in [[3.0, 9], [stomp_radius - 0.6, 14]]:
+		var r: float = ring[0]
+		var n: int = ring[1]
+		for i in n:
+			var a := TAU * float(i) / float(n) + _rng.randf_range(-0.1, 0.1)
+			var p := global_position + Vector3(cos(a) * r, 0, sin(a) * r)
+			var s := Node3D.new()
+			_fx.add_child(s)
+			var mi := MeshInstance3D.new()
+			mi.mesh = _root_mesh
+			for k in _root_mesh.get_surface_count():
+				var nm := _root_mesh.surface_get_material(k).resource_name if _root_mesh.surface_get_material(k) else ""
+				if _root_mats.has(nm):
+					mi.set_surface_override_material(k, _root_mats[nm])
+			mi.scale = Vector3.ONE * _rng.randf_range(0.6, 0.8)
+			mi.material_override = _tip_mat()
+			s.add_child(mi)
+			s.rotation.y = _rng.randf() * TAU
+			var top := _root_mesh.get_aabb().end.y * mi.scale.y
+			s.global_position = Vector3(p.x, p.y - top - 0.2, p.z)
+			var up_y := p.y - top + _rng.randf_range(0.6, 0.9)
+			var tw := s.create_tween()
+			tw.tween_interval(_rng.randf_range(0.0, 0.35))
+			tw.tween_property(s, "global_position:y", up_y, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			# rung bần bật
+			var tr := s.create_tween().set_loops(12)
+			tr.tween_property(mi, "position:x", 0.06, 0.04)
+			tr.tween_property(mi, "position:x", -0.06, 0.04)
+			_stomp_tips.append(s)
+			if i % 3 == 0:
+				var wr: WeakRef = weakref(s)
+				get_tree().create_timer(_rng.randf_range(0.2, 0.6)).timeout.connect(func() -> void:
+					if wr.get_ref() != null:
+						_dirt_kick(p))
+
+
+func _stomp_tips_off() -> void:
+	for s in _stomp_tips:
+		if is_instance_valid(s):
+			s.queue_free()
+	_stomp_tips.clear()
+
+
+var _tip_mat_cache: StandardMaterial3D
+
+
+## Ngọn rễ báo Dậm Rễ: tím hồng phát sáng – nổi trên nền tối của pha 2
+func _tip_mat() -> StandardMaterial3D:
+	if _tip_mat_cache == null:
+		_tip_mat_cache = StandardMaterial3D.new()
+		_tip_mat_cache.albedo_color = Color(0.85, 0.35, 1.0)
+		_tip_mat_cache.emission_enabled = true
+		_tip_mat_cache.emission = Color(0.8, 0.25, 1.0)
+		_tip_mat_cache.emission_energy_multiplier = 2.5
+	return _tip_mat_cache
