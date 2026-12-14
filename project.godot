@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [audio]
 
 buses/default_bus_layout="res://default_bus_layout.tres"
+driver/output_latency.web=100
 
 [autoload]
 
