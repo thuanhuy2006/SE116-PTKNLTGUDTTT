@@ -23,6 +23,7 @@ var _has_safe_pos: bool = false
 
 func _ready() -> void:
 	add_to_group("lava_hazard")
+	collision_mask |= 4
 	monitoring = true
 	monitorable = false
 	body_entered.connect(_on_body_entered)
@@ -45,6 +46,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
+	if body.is_in_group("enemy") and body.has_method("respawn_to_home"):
+		if not body.has_method("can_hazard_respawn") or bool(body.call("can_hazard_respawn")):
+			body.call("respawn_to_home", &"lava" if damage_amount > 0 else &"water")
+		return
 	if _cd > 0.0 or not body.is_in_group("player"):
 		return
 	trigger_burn(body)

@@ -18,6 +18,8 @@ var _sink_timers: Dictionary = {}
 
 func _ready() -> void:
 	_area = get_node_or_null("SinkArea") as Area3D
+	if _area != null:
+		_area.collision_mask |= 4
 	_visual = get_node_or_null("Visual") as Node3D
 
 
@@ -31,6 +33,17 @@ func _physics_process(delta: float) -> void:
 		return
 	var active_ids: Array[int] = []
 	for b: Node3D in _area.get_overlapping_bodies():
+		if b.is_in_group("enemy") and b.has_method("respawn_to_home"):
+			if b.has_method("can_hazard_respawn") and not bool(b.call("can_hazard_respawn")):
+				continue
+			var eid := b.get_instance_id()
+			active_ids.append(eid)
+			var et: float = float(_sink_timers.get(eid, 0.0)) + delta
+			_sink_timers[eid] = et
+			if et >= 1.2:
+				_sink_timers.erase(eid)
+				b.call("respawn_to_home", &"quicksand")
+			continue
 		if not (b.is_in_group("player") or b.name == "Player"):
 			continue
 		var id := b.get_instance_id()

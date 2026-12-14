@@ -69,6 +69,10 @@ func uses_gravity() -> bool:
 	return false
 
 
+func can_hazard_respawn() -> bool:
+	return false
+
+
 func attack_anim_time() -> float:
 	return 0.4
 
