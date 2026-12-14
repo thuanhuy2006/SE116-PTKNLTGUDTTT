@@ -49,12 +49,6 @@ static var _leaf_mats := {}
 		cast_shadows = v
 		if is_node_ready():
 			_apply_shadows()
-## Chỉ giữ collider chặn biên 2×16×2m, ẩn hình cây (dùng để bỏ cây nhỏ hoặc tỉa thưa mà không hở tường)
-@export var collider_only := false:
-	set(v):
-		collider_only = v
-		if is_node_ready():
-			_apply()
 
 
 func _ready() -> void:
@@ -85,14 +79,6 @@ func _apply() -> void:
 	if v == null:
 		return
 	var alt := get_node_or_null("Variant") as Node3D
-	if collider_only:
-		v.visible = false
-		if alt:
-			alt.free()
-		var bush_only := get_node_or_null("Bush") as Node3D
-		if bush_only:
-			bush_only.visible = false
-		return
 	if variant:
 		if alt == null or alt.get_meta("src", "") != variant.resource_path:
 			if alt:
