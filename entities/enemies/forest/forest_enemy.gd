@@ -263,7 +263,23 @@ var _ground_ok := true
 var _ground_t := 0.0
 var _ground_dir := Vector3.ZERO
 var _ground_pos := Vector3.ZERO
+var _last_want_sq := 0.0
+var _respawn_cd := 0.0
+var _hazard_check_t := 0.0
+var _embed_t := 0.0
+var _fall_stuck_t := 0.0
+var _water_t := 0.0
+var _wall_stuck_t := 0.0
+var _wall_stuck_anchor := Vector3.ZERO
+var _embed_shape: SphereShape3D = null
 var _bar_sig: Array = []
+
+const HAZARD_CHECK_INTERVAL := 0.25
+const EMBED_STUCK_TIME := 0.75
+const WALL_STUCK_TIME := 3.0
+const AIR_STUCK_TIME := 2.5
+const WATER_SUBMERGE_DEPTH := 0.65
+const WATER_STUCK_TIME := 0.45
 
 var visual: Node3D          # gốc hình (xoay theo hướng nhìn)
 var body_pivot: Node3D      # phần thân (nhún, rung)
@@ -336,6 +352,7 @@ func _ready() -> void:
 	attack_range += (total_scale() - 1.0) * body_radius()
 	hp = max_hp
 	home = global_position
+	_wall_stuck_anchor = home
 	_patrol_target = home
 	_facing = rotation.y
 	rotation.y = 0.0
@@ -802,24 +819,27 @@ func _build_bar() -> void:
 	_bar.position.y = scaled_height() + hurt_offset_y() + 0.55
 	add_child(_bar)
 	var bg := MeshInstance3D.new()
+	bg.name = "Bg"
 	bg.mesh = _get_shared_bar_bg_mesh()
 	var bm := StandardMaterial3D.new()
 	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bm.albedo_color = Color(0.08, 0.05, 0.1)
-	bm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	bm.no_depth_test = true
 	bm.render_priority = 30
 	bg.material_override = bm
 	_bar.add_child(bg)
 	_bar_fill = MeshInstance3D.new()
+	_bar_fill.name = "Fill"
 	_bar_fill.mesh = _get_shared_unit_quad()
 	_bar_fill.scale = Vector3(0.94, 0.07, 1.0)
+	_bar_fill.position.z = 0.002
 	var fm := StandardMaterial3D.new()
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.albedo_color = _bar_color()
 	_bar_fill_mat = fm
 	_bar_bg_mat = bm
-	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	fm.no_depth_test = true
 	fm.render_priority = 31
 	_bar_fill.material_override = fm
@@ -828,13 +848,24 @@ func _build_bar() -> void:
 	_bar.visible = false
 
 
+func _align_bar_to_camera() -> void:
+	if _bar == null or not is_inside_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var s := 1.4 if size_class == SizeClass.ELITE else 1.0
+		_bar.global_basis = cam.global_basis.orthonormalized().scaled(Vector3.ONE * s)
+
+
 func _update_bar() -> void:
 	var k := clampf(hp / max_hp, 0.0, 1.0)
 	# Quái lớn / tinh anh luôn hiện thanh máu; quái nhỏ chỉ hiện khi đã bị thương
 	_bar.visible = state != State.DEAD and active and (size_class >= SizeClass.LARGE or k < 0.999 or shield_hp > 0.0 \
 			or _heal_icon_t > 0.0 or (_shows_armor() and state not in [State.IDLE, State.PATROL]))
 	_bar_fill.scale = Vector3(0.94 * maxf(k, 0.001), 0.07, 1.0)
-	_bar_fill.position.x = -0.47 * (1.0 - k)
+	_bar_fill.position = Vector3(-0.47 * (1.0 - k), 0.0, 0.002)
+	if _bar.visible:
+		_align_bar_to_camera()
 
 
 ## Nhân windup / recover theo `windup_scale` / `recover_scale` (một lần, chỉ lúc chạy)
@@ -1123,13 +1154,10 @@ func _physics_process(delta: float) -> void:
 		_attack_cd -= delta
 	if _thorn_cd > 0.0:
 		_thorn_cd -= delta
-	if global_position.y < home.y - 12.0:
-		# Rơi khỏi bản đồ (bị đẩy xuống vực): về chỗ cũ
-		global_position = home
-		velocity = Vector3.ZERO
-		_knock = Vector3.ZERO
-		_release_token()
-		_set_state(State.IDLE)
+	if _respawn_cd > 0.0:
+		_respawn_cd = maxf(_respawn_cd - delta, 0.0)
+	if global_position.y < home.y - 12.0 or global_position.y < -60.0:
+		respawn_to_home(&"deadzone")
 	_player = _find_player()
 	_flash_update(delta)
 	if _stagger > 0.0:
@@ -1169,7 +1197,9 @@ func _physics_process(delta: float) -> void:
 		State.RETURN:
 			want = _do_return(delta)
 
+	_last_want_sq = Vector2(want.x, want.z).length_squared()
 	_move(want, delta)
+	_check_stuck_and_hazards(delta)
 	_update_facing(delta)
 	if model:
 		_anim_update(delta, Vector2(velocity.x, velocity.z).length())
@@ -2707,14 +2737,140 @@ func _status_update(delta: float) -> void:
 		break_shield()
 	if _bar == null or not _bar.visible:
 		return
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam:
-		var s := 1.4 if size_class == SizeClass.ELITE else 1.0
-		_bar.global_basis = cam.global_basis.orthonormalized().scaled(Vector3.ONE * s)
+	_align_bar_to_camera()
 	if _bar_flash > 0.0:
 		_bar_flash -= delta
 		_bar_bg_mat.albedo_color = Color(0.08, 0.05, 0.1).lerp(_bar_flash_col, clampf(_bar_flash / 0.25, 0.0, 1.0) * 0.8)
 	_bar_layers_update()
+
+
+## Quái có được tự hồi sinh về `home` khi rơi nước / dung nham / deadzone / kẹt tường không.
+## Boss và quái đang ẩn nấp phục kích (đỉa đang trồi, bọ cạp/chuột chũi độn thổ, ếch lặn) trả false.
+func can_hazard_respawn() -> bool:
+	return active and state != State.DEAD and not is_in_group("boss") and not is_ambush_hidden()
+
+
+func _safe_home_pos() -> Vector3:
+	if is_inside_tree() and uses_gravity():
+		var space := get_world_3d().direct_space_state
+		if space != null:
+			var q := PhysicsRayQueryParameters3D.create(home + Vector3.UP * 2.5, home - Vector3.UP * 4.0, 1)
+			q.collide_with_areas = false
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty():
+				return (hit["position"] as Vector3) + Vector3.UP * 0.08
+	return home + Vector3.UP * 0.12
+
+
+## Đưa quái hồi sinh lại về điểm xuất phát `home` khi rơi nước / dung nham / deadzone / kẹt tường hoặc đất.
+func respawn_to_home(reason: StringName = &"hazard") -> void:
+	if not can_hazard_respawn() or _respawn_cd > 0.0:
+		return
+	_respawn_cd = 0.6
+	var burst_col := Color(0.6, 0.55, 0.45)
+	if reason == &"water":
+		burst_col = Color(0.45, 0.72, 0.95)
+	elif reason == &"lava":
+		burst_col = Color(1.0, 0.42, 0.12)
+	_burst(burst_col, 8)
+	var dest := _safe_home_pos()
+	global_position = dest
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
+	_knock = Vector3.ZERO
+	_airborne = false
+	_lift_t = 0.0
+	_slam_t = 0.0
+	_embed_t = 0.0
+	_fall_stuck_t = 0.0
+	_water_t = 0.0
+	_wall_stuck_t = 0.0
+	_wall_stuck_anchor = dest
+	if body_pivot:
+		body_pivot.rotation.x = 0.0
+	_release_token()
+	_set_state(State.IDLE)
+	_burst(Color(0.85, 0.92, 1.0), 8)
+
+
+func _check_stuck_and_hazards(delta: float) -> void:
+	if not can_hazard_respawn() or _respawn_cd > 0.0:
+		_hazard_check_t = 0.0
+		_embed_t = 0.0
+		_fall_stuck_t = 0.0
+		_water_t = 0.0
+		_wall_stuck_t = 0.0
+		return
+	_hazard_check_t += delta
+	if _hazard_check_t < HAZARD_CHECK_INTERVAL:
+		return
+	var dt := _hazard_check_t
+	_hazard_check_t = 0.0
+
+	# 1. Chìm dưới mực nước Đầm lầy
+	if uses_gravity() and is_inside_tree():
+		var lm := SwampLakeMap.find(get_tree())
+		if lm:
+			var c := lm.ctrl_at(global_position)
+			if c:
+				var wy := float(c.call("water_y"))
+				if global_position.y < wy - WATER_SUBMERGE_DEPTH and home.y > wy - WATER_SUBMERGE_DEPTH:
+					_water_t += dt
+					if _water_t >= WATER_STUCK_TIME:
+						respawn_to_home(&"water")
+						return
+				else:
+					_water_t = 0.0
+			else:
+				_water_t = 0.0
+
+	# 2. Kẹt lọt vào trong tường / mặt đất (thăm dò khối cầu thu nhỏ ở giữa thân)
+	if uses_gravity() and is_inside_tree():
+		var space := get_world_3d().direct_space_state
+		if space != null:
+			var center_y := maxf(scaled_height() * 0.45, 0.25)
+			var r := clampf(minf(scaled_radius() * 0.4, center_y - 0.08), 0.08, 0.6)
+			if _embed_shape == null:
+				_embed_shape = SphereShape3D.new()
+			_embed_shape.radius = r
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = _embed_shape
+			q.collision_mask = 1
+			q.collide_with_bodies = true
+			q.collide_with_areas = false
+			q.exclude = [get_rid()]
+			q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * center_y)
+			if not space.intersect_shape(q, 1).is_empty():
+				_embed_t += dt
+				if _embed_t >= EMBED_STUCK_TIME:
+					respawn_to_home(&"stuck_wall")
+					return
+			else:
+				_embed_t = 0.0
+
+	# 3. Rơi hoặc lơ lửng kẹt ngoài sàn quá lâu
+	if uses_gravity() and not is_on_floor() and not _airborne and _lift_t <= 0.0:
+		_fall_stuck_t += dt
+		if _fall_stuck_t >= AIR_STUCK_TIME or (velocity.y < -14.0 and _fall_stuck_t >= 1.2):
+			respawn_to_home(&"deadzone")
+			return
+	else:
+		_fall_stuck_t = 0.0
+
+	# 4. Đang cố di chuyển nhưng bị kẹt cứng vào tường
+	if state in [State.CHASE, State.RETURN] and _last_want_sq > 0.25 and is_on_wall() and not touching_player() and not _airborne and _lift_t <= 0.0:
+		if _wall_stuck_t <= 0.0:
+			_wall_stuck_anchor = global_position
+		if Vector2(global_position.x - _wall_stuck_anchor.x, global_position.z - _wall_stuck_anchor.z).length_squared() < 0.35 * 0.35:
+			_wall_stuck_t += dt
+			if _wall_stuck_t >= WALL_STUCK_TIME:
+				respawn_to_home(&"stuck_wall")
+				return
+		else:
+			_wall_stuck_t = 0.0
+			_wall_stuck_anchor = global_position
+	else:
+		_wall_stuck_t = 0.0
 
 
 func _bar_layers_update() -> void:
@@ -2740,7 +2896,7 @@ func _bar_layers_update() -> void:
 			_bar_shield.position.y = 0.0
 		var ks := clampf(shield_hp / maxf(max_hp, 1.0), 0.04, 1.0)
 		_bar_shield.scale = Vector3(0.94 * ks, 0.05, 1.0)
-		_bar_shield.position.x = -0.47 * (1.0 - ks)
+		_bar_shield.position = Vector3(-0.47 * (1.0 - ks), 0.0, 0.004)
 		_bar_shield.visible = true
 	elif _bar_shield:
 		_bar_shield.visible = false

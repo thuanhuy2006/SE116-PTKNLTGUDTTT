@@ -28,7 +28,7 @@ var _mat: StandardMaterial3D
 
 func _ready() -> void:
 	collision_layer = 0
-	collision_mask = 2 | 1
+	collision_mask = 1 | 2 | 4
 	monitoring = true
 	monitorable = false
 	add_to_group("lava_hazard")
@@ -134,3 +134,6 @@ func _physics_process(delta: float) -> void:
 	for b in get_overlapping_bodies():
 		if b.is_in_group("player"):
 			BurnStatus.ignite(b, tick_damage, tick_time, afterburn, afterburn_damage)
+		elif b.is_in_group("enemy") and b.has_method("respawn_to_home"):
+			if not b.has_method("can_hazard_respawn") or bool(b.call("can_hazard_respawn")):
+				b.call("respawn_to_home", &"lava")

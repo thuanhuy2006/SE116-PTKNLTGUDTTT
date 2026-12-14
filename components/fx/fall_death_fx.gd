@@ -7,7 +7,8 @@ extends RefCounted
 ##     khựng hình 0,15 s + chớp trắng nhẹ + tiếng "thụp" trầm → game chậm 0,4× trong 2 s, màn mất màu + viền đỏ,
 ##     camera tiến gần và xoay nhẹ quanh Foxy, nhạc nền nhỏ dần → Level giữ thêm ~1 s rồi mới tối màn.
 ##     `death_end(level)` gỡ lớp phủ / trả tốc độ game trước khi đổi scene.
-##   - `fall_begin(level, body, kind)`: "water" → nước bắn tung, Foxy chìm xuống; "void" → camera đứng lại nhìn Foxy
+##   - `fall_begin(level, body, kind)`: "water" → nước bắn tung, Foxy chìm xuống; "lava" → như nước nhưng tóe lửa cam
+##     (map Núi); "void" → camera đứng lại nhìn Foxy
 ##     rơi khuất. Trả về câu chữ hiện lúc màn mờ (Level đưa vào ScreenFade).
 ##   - `respawn_flash(body)`: vòng sáng + Foxy bật nhẹ ở chỗ quay lại.
 ## Không đổi máu (rơi vực / nước giữ nguyên máu như cũ).
@@ -111,7 +112,7 @@ static func death_end(level: Node) -> void:
 
 # ------------------------------------------------------------------ rơi
 
-## kind: "water" | "void". Trả về dòng chữ để hiện khi màn mờ.
+## kind: "water" | "lava" | "void". Trả về dòng chữ để hiện khi màn mờ.
 static func fall_begin(level: Node, body: Node3D, kind: String) -> String:
 	if body == null or not body.is_inside_tree():
 		return ""
@@ -119,13 +120,15 @@ static func fall_begin(level: Node, body: Node3D, kind: String) -> String:
 	if body.has_method("lock_camera_to"):
 		var cp := body.get_node_or_null("CameraPivot") as Node3D
 		body.call("lock_camera_to", cp.global_position if cp != null else body.global_position)
-	if kind == "water":
+	if kind == "water" or kind == "lava":
 		var surface := body.global_position
-		_splash(level, surface)
+		_splash(level, surface, kind == "lava")
 		var vis := body.get_node_or_null("VisualRoot") as Node3D
 		if vis != null:
 			var tw := body.create_tween()
 			tw.tween_property(vis, "position:y", vis.position.y - 1.4, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		if kind == "lava":
+			return "Rơi vào dung nham – quay lại chỗ an toàn"
 		return "Rơi xuống nước – quay lại chỗ an toàn"
 	return "Rơi xuống vực – quay lại chỗ an toàn"
 
@@ -249,7 +252,7 @@ static func _remove_overlay(level: Node) -> void:
 		layer.queue_free()
 
 
-static func _splash(level: Node, at: Vector3) -> void:
+static func _splash(level: Node, at: Vector3, lava: bool = false) -> void:
 	var host: Node = level
 	var root := Node3D.new()
 	root.name = "WaterSplash"
@@ -258,7 +261,7 @@ static func _splash(level: Node, at: Vector3) -> void:
 	var drop_mat := StandardMaterial3D.new()
 	drop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	drop_mat.albedo_color = Color(0.85, 0.95, 1.0, 0.9)
+	drop_mat.albedo_color = Color(1.0, 0.55, 0.15, 0.95) if lava else Color(0.85, 0.95, 1.0, 0.9)
 	var dm := SphereMesh.new()
 	dm.radius = 0.5
 	dm.height = 1.0
@@ -292,7 +295,7 @@ static func _splash(level: Node, at: Vector3) -> void:
 	var rm := StandardMaterial3D.new()
 	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rm.albedo_color = Color(0.9, 0.97, 1.0, 0.8)
+	rm.albedo_color = Color(1.0, 0.6, 0.2, 0.85) if lava else Color(0.9, 0.97, 1.0, 0.8)
 	ring.material_override = rm
 	ring.scale = Vector3(0.4, 0.3, 0.4)
 	root.add_child(ring)

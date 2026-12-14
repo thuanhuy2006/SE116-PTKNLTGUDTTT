@@ -7,3 +7,6 @@
 
 # Bản lưu dự phòng của Blender
 *.blend1
+
+# Python cache
+__pycache__/
