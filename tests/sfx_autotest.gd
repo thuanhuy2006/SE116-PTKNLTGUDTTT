@@ -91,9 +91,32 @@ func _run() -> void:
 		quit(1)
 		return
 
-	if AudioServer.get_bus_index(&"Music") == -1 or AudioServer.get_bus_index(&"SFX") == -1:
-		push_error("FAIL: Thiếu bus Music hoặc SFX")
+	if not ResourceLoader.exists("res://default_bus_layout.tres") or not (load("res://default_bus_layout.tres") is AudioBusLayout):
+		push_error("FAIL: Thiếu hoặc sai kiểu res://default_bus_layout.tres")
 		failed += 1
+
+	var master_idx := AudioServer.get_bus_index(&"Master")
+	var music_idx := AudioServer.get_bus_index(&"Music")
+	var sfx_idx := AudioServer.get_bus_index(&"SFX")
+	if master_idx != 0 or music_idx != 1 or sfx_idx != 2:
+		push_error("FAIL: Thứ tự bus sai (Master=%d, Music=%d, SFX=%d; cần 0, 1, 2)" % [master_idx, music_idx, sfx_idx])
+		failed += 1
+	else:
+		if AudioServer.get_bus_send(music_idx) != &"Master" or AudioServer.get_bus_send(sfx_idx) != &"Master":
+			push_error("FAIL: Bus Music hoặc SFX không gửi về Master")
+			failed += 1
+		if AudioServer.get_bus_effect_count(sfx_idx) < 1 or not (AudioServer.get_bus_effect(sfx_idx, 0) is AudioEffectLimiter):
+			push_error("FAIL: Bus SFX thiếu AudioEffectLimiter ở slot 0")
+			failed += 1
+		if AudioServer.is_bus_mute(master_idx):
+			push_error("FAIL: Bus Master đang bị tắt tiếng")
+			failed += 1
+		if float(am.get("music_volume")) > 0.001 and AudioServer.is_bus_mute(music_idx):
+			push_error("FAIL: Bus Music bị tắt tiếng dù music_volume > 0")
+			failed += 1
+		if float(am.get("sfx_volume")) > 0.001 and AudioServer.is_bus_mute(sfx_idx):
+			push_error("FAIL: Bus SFX bị tắt tiếng dù sfx_volume > 0")
+			failed += 1
 
 	for id in SFX_IDS:
 		var stream = am.call("_load_sfx", id)

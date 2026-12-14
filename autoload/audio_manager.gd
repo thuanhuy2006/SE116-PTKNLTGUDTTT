@@ -1,7 +1,7 @@
 extends Node
 
 ## Âm lượng nhạc nền và hiệu ứng âm thanh (GDD 8.3 – Cài đặt) + pool phát SFX 2D/3D.
-## Tự tạo 2 bus "Music" và "SFX" (gửi về Master) nếu project chưa có.
+## Dựng sẵn ở `default_bus_layout.tres`; `_ensure_bus` chỉ là dự phòng nếu thiếu bus.
 ## AudioStreamPlayer phát nhạc nền đặt bus = "Music", tiếng hiệu ứng đặt bus = "SFX".
 
 signal volume_changed(bus_name: StringName, value: float)
@@ -504,8 +504,10 @@ func _bind_button_sfx(btn: BaseButton) -> void:
 func _ensure_bus(bus_name: StringName) -> void:
 	if AudioServer.get_bus_index(bus_name) != -1:
 		return
-	AudioServer.add_bus()
-	var idx := AudioServer.bus_count - 1
+	# Truyền chỉ số cuối tường minh thay vì mặc định -1: bản Web (Godot 4.3–4.7, Sample playback)
+	# có lỗi GodotAudio.Bus.addAt(-1) đẩy bus mới lên đầu mảng và ngắt bus Master khỏi loa.
+	var idx := AudioServer.bus_count
+	AudioServer.add_bus(idx)
 	AudioServer.set_bus_name(idx, bus_name)
 	AudioServer.set_bus_send(idx, &"Master")
 
