@@ -1,97 +1,98 @@
 [gd_scene format=3 uid="uid://dboss2basahud"]
 
 [ext_resource type="Script" uid="uid://etpd6d0bnadb" path="res://ui/hud/boss_status_bar.gd" id="1_boss"]
-[ext_resource type="PackedScene" path="res://ui/components/gauge_widget.tscn" id="2_gauge"]
-[ext_resource type="Texture2D" uid="uid://dxbfnamjdnjrh" path="res://assets/ui/frame-boss-hp.svg" id="3_frame"]
+[ext_resource type="PackedScene" uid="uid://dahjmdulivnvj" path="res://ui/components/gauge_widget.tscn" id="2_gauge"]
+[ext_resource type="Texture2D" uid="uid://djj31e22wc40" path="res://assets/ui/frame_boss_dragon.png" id="3_frame"]
+[ext_resource type="Script" uid="uid://w1rs03md8fo7" path="res://ui/components/three_slice_frame.gd" id="4_slice"]
+[ext_resource type="Texture2D" uid="uid://dxbfnamjdnjrh" path="res://assets/ui/frame-boss-hp.svg" id="5_dw3oo"]
 
-[node name="BossStatusBar" type="Control"]
+[node name="BossStatusBar" type="Control" unique_id=1469969210]
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_right = 880.0
-offset_bottom = 68.0
+offset_right = 880.0001
+offset_bottom = 95.9999
 mouse_filter = 2
 script = ExtResource("1_boss")
 frame_texture = ExtResource("3_frame")
-shield_fill_color = Color(0.55, 0.6, 0.65, 1)
 stage_active_color = Color(0.960784, 0.772549, 0.258824, 1)
 stage_active_border_color = Color(1, 0.94902, 0.698039, 1)
 stage_inactive_color = Color(0.101961, 0.113725, 0.133333, 1)
 stage_inactive_border_color = Color(0.470588, 0.352941, 0.196078, 1)
 
-[node name="Gauge" parent="." instance=ExtResource("2_gauge")]
+[node name="Gauge" parent="." unique_id=1249443738 instance=ExtResource("2_gauge")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(788, 30)
+custom_minimum_size = Vector2(764.80023, 20.47998)
 layout_mode = 0
-offset_left = 46.0
-offset_top = 32.0
-offset_right = 834.0
-offset_bottom = 62.0
+offset_left = 76.15993
+offset_top = 47.67995
+offset_right = 840.96014
+offset_bottom = 68.15993
 fill_color = Color(0.921569, 0.203922, 0.203922, 1)
-text_color = Color(1, 1, 1, 1)
 border_color = Color(0, 0, 0, 0)
 background_color = Color(0.109804, 0.082353, 0.082353, 1)
 damage_indicator_color = Color(0.545098, 0, 0, 1)
 
-[node name="Frame" type="TextureRect" parent="."]
-layout_mode = 0
-offset_right = 880.0
-offset_bottom = 68.0
+[node name="Frame" type="Control" parent="." unique_id=1372241682]
+anchors_preset = 0
+offset_right = 880.0001
+offset_bottom = 95.9999
 mouse_filter = 2
-texture = ExtResource("3_frame")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("4_slice")
+texture = ExtResource("5_dw3oo")
+slice_left = 900.0
+slice_right = 1150.0
+aperture = Rect2(238, 149, 1248, 64)
 
-[node name="Title" type="Label" parent="."]
+[node name="Title" type="Label" parent="." unique_id=1252281138]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 76.0
-offset_top = 15.0
-offset_right = 386.0
-offset_bottom = 31.0
-mouse_filter = 2
+offset_left = 150.39984
+offset_top = 29.43997
+offset_right = 281.5997
+offset_bottom = 45.439972
 theme_override_colors/font_color = Color(0.952941, 0.905882, 0.788235, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
-horizontal_alignment = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
 vertical_alignment = 1
 clip_text = true
 
-[node name="StagePips" type="HBoxContainer" parent="."]
+[node name="StagePips" type="HBoxContainer" parent="." unique_id=492760796]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 494.0
-offset_top = 15.0
-offset_right = 804.0
-offset_bottom = 31.0
+offset_left = 341.45258
+offset_top = 29.43997
+offset_right = 754.24023
+offset_bottom = 44.799953
 mouse_filter = 2
 theme_override_constants/separation = 5
+alignment = 2
 
-[node name="Pip1" type="Panel" parent="StagePips"]
+[node name="Pip1" type="Panel" parent="StagePips" unique_id=154589139]
 visible = false
 custom_minimum_size = Vector2(14, 9)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="Pip2" type="Panel" parent="StagePips"]
+[node name="Pip2" type="Panel" parent="StagePips" unique_id=499915828]
 visible = false
 custom_minimum_size = Vector2(14, 9)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="Pip3" type="Panel" parent="StagePips"]
+[node name="Pip3" type="Panel" parent="StagePips" unique_id=1289083141]
 visible = false
 custom_minimum_size = Vector2(14, 9)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="Pip4" type="Panel" parent="StagePips"]
+[node name="Pip4" type="Panel" parent="StagePips" unique_id=2088979946]
 visible = false
 custom_minimum_size = Vector2(14, 9)
 layout_mode = 2

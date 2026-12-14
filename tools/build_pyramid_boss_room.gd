@@ -271,7 +271,9 @@ func _run() -> void:
 	sun.light_energy = 0.50
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.55
-	sun.directional_shadow_max_distance = 100.0
+	# 2 tầng bóng, 60 m – camera trận boss cách Foxy ~28 m (4 tầng / 100 m tốn gấp đôi draw call)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 60.0
 	env_grp.add_child(sun)
 
 	var fill := DirectionalLight3D.new()
@@ -802,7 +804,7 @@ func _run() -> void:
 	chest.name = "BossVictoryChest"
 	chest.position = Vector3(24.8, 0.55, 3.3)
 	chest.rotation.y = -PI * 0.5
-	chest.set("amber", 100)
+	chest.set("amber", 15)  # 12/2026: tổng Sa mạc ~175 (tools/material_budget.gd)
 	chest.set("heal", true)
 	chest.set("label_text", "Kho Báu Pharaoh")
 	gp.add_child(chest)

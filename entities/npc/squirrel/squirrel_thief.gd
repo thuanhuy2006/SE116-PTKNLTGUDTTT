@@ -337,6 +337,7 @@ func _after_tumble() -> void:
 ## Ném món đồ đang ngậm theo đường vòng cung tới `tgt`
 func _throw_item(tgt: Node3D) -> void:
 	_amber_gem.visible = false
+	Sfx.play_3d(&"jump", global_position, -0.5, 0.06, 1.30)
 	_say_text("Ném nè!")
 	get_tree().call_group("hud", "flash_message", throw_text, 2.5)
 	var item := MeshInstance3D.new()
@@ -466,6 +467,7 @@ func _finish_encounter() -> void:
 
 
 func _reward_at_nest() -> void:
+	Sfx.play_3d(&"chest_open", nest, 0.0, 0.04, 1.10)
 	var scene_root := get_tree().current_scene if get_tree().current_scene else get_parent()
 	AmberPickup.spawn(scene_root, nest + Vector3(0, 0.6, 1.2), nest_amber)
 	var h := HealthPickup.new()

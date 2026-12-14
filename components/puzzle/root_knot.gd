@@ -48,8 +48,8 @@ func _ready() -> void:
 	Vis.shape(_area, Vis.box_shape(Vector3(3.4, 1.8, 1.2) * size), Vector3(0, 0.9 * size, 0))
 	if SaveManager.is_cleared(self):
 		is_cut = true
-		_vis.scale = Vector3(size * 1.05, size * 0.35, size * 1.1)
-		_mat.set_shader_parameter("wither", 1.0)
+		# Đã đứt từ trước: củ rễ không còn (không để xác rễ gây nhầm "còn phải chém")
+		_vis.visible = false
 		for s in _shapes:
 			s.set_deferred("disabled", true)
 		_area.set_deferred("monitorable", false)
@@ -68,6 +68,8 @@ func _process(delta: float) -> void:
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if is_cut:
 		return
+	if not WeaponGate.check(self, &"Sword", _from):
+		return
 	_hits += 1
 	Sfx.play_3d(&"object_cut", global_position, -1.0, 0.08)
 	var tw := create_tween()
@@ -85,6 +87,13 @@ func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	var t2 := create_tween().set_parallel()
 	t2.tween_property(_vis, "scale", Vector3(size * 1.05, size * 0.35, size * 1.1), 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	t2.tween_method(func(v: float) -> void: _mat.set_shader_parameter("wither", v), 0.0, 1.0, 0.9)
+	# Rồi teo hẳn, rút xuống đất và biến mất (kèm một đợt vụn) – người chơi biết củ này đã xong
+	var t3 := create_tween()
+	t3.tween_interval(1.0)
+	t3.tween_callback(_burst.bind(10))
+	t3.tween_property(_vis, "scale", Vector3(size * 1.15, size * 0.02, size * 1.15), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t3.parallel().tween_property(_vis, "position:y", -0.25 * size, 0.6)
+	t3.tween_callback(func() -> void: _vis.visible = false)
 	for s in _shapes:
 		s.set_deferred("disabled", true)
 	_area.set_deferred("monitorable", false)
@@ -113,3 +122,8 @@ func _burst(n: int) -> void:
 		tw.tween_property(c, "global_position:y", global_position.y + 0.05, 0.3).set_ease(Tween.EASE_IN)
 		tw.tween_interval(0.4)
 		tw.tween_callback(c.queue_free)
+
+
+## "Vũ khí là chìa khóa" (12/2026): chỉ Kiếm tác dụng – huy hiệu InteractHighlight hiện icon Kiếm, vũ khí khác nảy lại
+func interact_weapon() -> StringName:
+	return &"Sword"

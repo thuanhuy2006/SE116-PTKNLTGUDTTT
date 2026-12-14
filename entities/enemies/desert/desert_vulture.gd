@@ -108,8 +108,20 @@ func _attack_update(delta: float) -> Vector3:
 			face(_run_dir)
 			if _run_done >= _next_bomb:
 				_next_bomb += bomb_step
-				var b := EnemyFx.Blast.spawn(self, Vector3(global_position.x, _ground_y(), global_position.z), bomb_radius, bomb_fuse, damage, Color(1, 0.3, 0.15))
-				b.on_blast = func(at: Vector3) -> void: EnemyFx.burst(get_parent(), at + Vector3.UP * 0.3, Color(0.92, 0.88, 0.75), 6, 3.0)
+				var b := EnemyFx.Blast.new()
+				b.owner_enemy = self
+				b.radius = bomb_radius
+				b.delay = bomb_fuse
+				b.damage = damage
+				b.color = Color(1, 0.45, 0.2)
+				# khúc xương rơi từ chân kền kền xuống, chạm đất thì nổ (trước: chỉ có vòng đỏ hiện trên đất)
+				b.drop_visual = _bone_visual()
+				var at := Vector3(global_position.x, _ground_y(), global_position.z)
+				var gy := EnemyFx.ground_y(self, at)   # cùng cách dò đất như EnemyFx.Blast.spawn
+				b.drop_height = maxf(global_position.y - gy, 1.5)
+				EnemyFx.scene_parent(self).add_child(b)
+				b.global_position = Vector3(at.x, gy + 0.05, at.z)
+				b.on_blast = func(at: Vector3) -> void: EnemyFx.burst(get_parent(), at + Vector3.UP * 0.3, Color(0.92, 0.88, 0.75), 10, 4.0)
 			if _run_done >= _dive_target.distance_to(_run_from) or _state_time > 3.0:
 				_phase = 1
 				_state_time = 0.0
@@ -135,3 +147,34 @@ func anim_for_state(speed: float) -> StringName:
 	if state == State.ATTACK and _phase == 0:
 		return &"Move"
 	return super(speed)
+
+
+## Khúc xương (2 đầu khớp + thân) màu ngà – vật thả của Kền kền
+func _bone_visual() -> Node3D:
+	var root := Node3D.new()
+	var col := Color(0.93, 0.89, 0.78)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.55, 0.3) * 0.35
+	var shaft := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.08
+	c.bottom_radius = 0.08
+	c.height = 0.7
+	shaft.mesh = c
+	shaft.material_override = m
+	shaft.rotation.z = PI * 0.5
+	root.add_child(shaft)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var knob := MeshInstance3D.new()
+			var sp := SphereMesh.new()
+			sp.radius = 0.11
+			sp.height = 0.22
+			knob.mesh = sp
+			knob.material_override = m
+			knob.position = Vector3(0.36 * sx, 0.0, 0.07 * sz)
+			root.add_child(knob)
+	root.scale = Vector3.ONE * 1.6
+	return root

@@ -163,6 +163,16 @@ func set_active_weapon(index: int) -> void:
 	active_weapon_index = index
 
 
+## Khóa / mở từng ô (theo thứ tự WEAPON_ORDER của GameHud)
+func set_locked_weapons(locks: Array) -> void:
+	if not is_node_ready() or _slots == null:
+		return
+	for i in mini(locks.size(), _slots.get_child_count()):
+		var slot := _slots.get_child(i) as WeaponSlot
+		if slot != null:
+			slot.locked = bool(locks[i])
+
+
 ## Đẩy bộ style bình thường và sáng xuống từng WeaponSlot con.
 func _apply_slot_styles() -> void:
 	if not is_node_ready() or _slots == null:

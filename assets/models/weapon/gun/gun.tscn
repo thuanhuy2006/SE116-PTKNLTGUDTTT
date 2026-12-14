@@ -18,3 +18,5 @@ visible = false
 
 [node name="MuzzlePoint" type="Node3D" parent="GunPivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, -0.1)
+
+[editable path="GunPivot/Model"]

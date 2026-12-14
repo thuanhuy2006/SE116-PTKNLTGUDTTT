@@ -45,8 +45,8 @@ func _ready() -> void:
 		var c: Node3D = ps.instantiate()
 		c.scale = Vector3.ONE * s
 		add_child(c)
-	var mouth := SwampCulvertBuilder.R * s
-	var side := (SwampCulvertBuilder.R + SwampCulvertBuilder.RING) * s
+	var mouth := SwampShapes.CULVERT_R * s
+	var side := (SwampShapes.CULVERT_R + SwampShapes.CULVERT_RING) * s
 	var wood := _forest_wood()
 	var dark := _flat(Color(0.18, 0.17, 0.15))
 	# vòng sắt 2 bên miệng cống (buộc dây)
@@ -174,9 +174,9 @@ func _ready() -> void:
 	add_child(deck)
 	var dcs := CollisionShape3D.new()
 	var dbs := BoxShape3D.new()
-	var top := (SwampCulvertBuilder.WALL_TOP - 0.16) * s
-	var plen := SwampCulvertBuilder.PAVE_LEN * s
-	dbs.size = Vector3(SwampCulvertBuilder.PAVE_W * 2.0 * s, 1.2, plen + 0.3)
+	var top := (SwampShapes.CULVERT_WALL_TOP - 0.16) * s
+	var plen := SwampShapes.CULVERT_PAVE_LEN * s
+	dbs.size = Vector3(SwampShapes.CULVERT_PAVE_W * 2.0 * s, 1.2, plen + 0.3)
 	dcs.shape = dbs
 	dcs.position = Vector3(0, top - 0.6, plen * 0.5)
 	deck.add_child(dcs)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RailLayout" format=3]
+
+[ext_resource type="Script" path="res://levels/desert/rail_puzzle/rail_layout.gd" id="1_agj8d"]
+
+[resource]
+script = ExtResource("1_agj8d")
+grid_size = Vector2i(10, 9)
+start_cell = Vector2i(1, 7)
+goal_cell = Vector2i(1, 2)
+stations = Array[Vector2i]([Vector2i(4, 7), Vector2i(6, 5), Vector2i(2, 5), Vector2i(4, 2)])
+totem_cell = Vector2i(8, 5)
+reset_cell = Vector2i(0, 5)
+fixed_chains = Array[PackedVector2Array]([PackedVector2Array(1, 7, 4, 7, 4, 6), PackedVector2Array(5, 5, 6, 5, 6, 3), PackedVector2Array(3, 5, 2, 5), PackedVector2Array(7, 2, 8, 2), PackedVector2Array(5, 2, 1, 2), PackedVector2Array(4, 2, 4, 1, 6, 1)])
+orange_chains = Array[PackedVector2Array]([PackedVector2Array(4, 6, 4, 5, 3, 5), PackedVector2Array(6, 3, 6, 2, 5, 2)])
+purple_chains = Array[PackedVector2Array]([PackedVector2Array(4, 6, 4, 5, 5, 5), PackedVector2Array(6, 3, 6, 2, 7, 2)])
+start_orange = false

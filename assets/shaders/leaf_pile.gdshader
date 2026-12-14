@@ -11,6 +11,10 @@ uniform float round_normal = 0.6;
 uniform float light_steps = 3.0;
 uniform float detail = 0.7;
 uniform float inner_dark = 0.55;
+// "Bị nhiễm" (InfectionTint – vật tương tác map Rừng): 0 = lá thu bình thường, 1 = tím nhiễm + gân hồng phát sáng
+uniform float infect = 0.0;
+uniform vec3 infect_color : source_color = vec3(0.5, 0.16, 0.72);
+uniform vec3 infect_vein : source_color = vec3(1.0, 0.35, 0.95);
 
 varying float v_depth;
 varying vec3 v_color;
@@ -33,6 +37,12 @@ void fragment() {
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 1.0;
+	if (infect > 0.0) {
+		float lum = dot(ALBEDO, vec3(0.3, 0.55, 0.15));
+		ALBEDO = mix(ALBEDO, infect_color * (0.55 + lum * 1.6), infect);
+		float vein = smoothstep(0.55, 0.9, t.r) * (0.55 + 0.45 * sin(TIME * 2.2 + v_depth * 9.0 + UV.x * 20.0));
+		EMISSION = infect_vein * vein * 0.6 * infect * (1.0 - v_depth);
+	}
 	// mặt sau tấm lá hơi tối hơn
 	if (!FRONT_FACING) {
 		ALBEDO *= 0.8;

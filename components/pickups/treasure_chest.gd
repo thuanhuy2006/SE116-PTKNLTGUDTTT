@@ -54,6 +54,20 @@ var _seal: Node3D
 var _seal_rings: Array[Node3D] = []
 var _seal_mats: Array[StandardMaterial3D] = []
 var _last_far_hint_ms := -10000
+# Nắp "thở" (12/2026 – rương mở được: vài giây nắp hé lên rồi đóng, ánh vàng hắt ra từ khe; Foxy lại gần → rương nhún)
+const BREATH_ANGLE := 0.17
+const BREATH_TIME := 1.0
+const HOP_RANGE := 3.4
+var _breath_t := 0.0
+var _breath_period := 3.4
+var _hop_cd := 0.0
+var _player_near := false
+var _leak: MeshInstance3D
+var _leak_mat: StandardMaterial3D
+var _leak_halo: MeshInstance3D
+var _halo_mat: StandardMaterial3D
+var _leak_sparks: CPUParticles3D
+var _breath_rng := RandomNumberGenerator.new()
 
 ## Cùng dạng khóa với SaveManager.node_key (màn = tổ tiên ngay dưới root, không dùng
 ## current_scene – màn vừa nạp qua RegionTravel chưa là current_scene lúc `_ready`).
@@ -79,10 +93,176 @@ func _ready() -> void:
 			if _lid != null:
 				_lid.rotation.x = -1.90
 	_sync_seal_visual()
+	_breath_rng.randomize()
+	_breath_t = _breath_rng.randf_range(0.0, 2.5)
+	_breath_period = _breath_rng.randf_range(3.0, 4.2)
 
 
 func can_highlight() -> bool:
 	return (not is_open) and (not is_locked)
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_update_breath(delta)
+
+
+## Nắp "thở" + ánh vàng từ khe khi rương MỞ ĐƯỢC (không khóa, chưa mở). Rương khóa / đã mở: nắp yên, tắt ánh sáng.
+func _update_breath(delta: float) -> void:
+	var active := not is_open and not is_locked and _lid != null and is_instance_valid(_lid) \
+		and not (_anim != null and _anim.is_playing())
+	if not active:
+		if _leak != null and _leak.visible:
+			_leak.visible = false
+			_leak_halo.visible = false
+		return
+	_ensure_leak_fx()
+	_hop_cd = maxf(0.0, _hop_cd - delta)
+	# Foxy vừa lại gần → nhún một nhịp + hé nắp cao hơn
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	var near := false
+	if p != null:
+		var d := p.global_position - global_position
+		near = Vector2(d.x, d.z).length() <= HOP_RANGE and absf(d.y) < 3.0
+	if near and not _player_near and _hop_cd <= 0.0:
+		_hop_cd = 4.0
+		_hop()
+	_player_near = near
+	_breath_t += delta
+	if _breath_t >= _breath_period:
+		_breath_t = 0.0
+		_breath_period = _breath_rng.randf_range(3.0, 4.2)
+		if _leak_sparks != null:
+			_leak_sparks.restart()
+			_leak_sparks.emitting = true
+	var u := clampf(_breath_t / BREATH_TIME, 0.0, 1.0)
+	var open_k := sin(u * PI) if _breath_t < BREATH_TIME else 0.0
+	open_k = ease(open_k, 0.7)
+	# rung nhẹ lúc nắp đóng xuống (như có gì bên trong đẩy)
+	var wobble := 0.0
+	if _breath_t >= BREATH_TIME and _breath_t < BREATH_TIME + 0.25:
+		wobble = sin((_breath_t - BREATH_TIME) * 50.0) * 0.012 * (1.0 - (_breath_t - BREATH_TIME) / 0.25)
+	_lid.rotation.x = -BREATH_ANGLE * open_k * (1.6 if _player_near else 1.0) + wobble
+	var glow := 0.18 + 0.82 * open_k
+	_leak_mat.albedo_color.a = glow
+	_halo_mat.albedo_color.a = 0.75 * open_k
+	_leak.visible = true
+	_leak_halo.visible = open_k > 0.02
+
+
+func _hop() -> void:
+	if _visual == null or not is_instance_valid(_visual):
+		return
+	var base_p := _visual.position
+	var base_s := _visual.scale
+	var tw := create_tween()
+	tw.tween_property(_visual, "position:y", base_p.y + 0.14, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(_visual, "scale", Vector3(base_s.x * 0.95, base_s.y * 1.06, base_s.z * 0.95), 0.12)
+	tw.tween_property(_visual, "position:y", base_p.y, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(_visual, "scale", base_s, 0.14)
+	tw.tween_property(_visual, "scale", Vector3(base_s.x * 1.06, base_s.y * 0.93, base_s.z * 1.06), 0.06)
+	tw.tween_property(_visual, "scale", base_s, 0.12).set_trans(Tween.TRANS_BACK)
+	_breath_t = 0.0
+	if _leak_sparks != null:
+		_leak_sparks.restart()
+		_leak_sparks.emitting = true
+
+
+## Ánh vàng trong lòng rương (tấm phát sáng ngay dưới nắp – chỉ lộ ra khi nắp hé) + quầng sáng trên khe + hạt lấp lánh
+func _ensure_leak_fx() -> void:
+	if _leak != null:
+		return
+	var host: Node3D = _visual if _visual != null else self
+	var top_y := 0.5
+	var size := Vector3(1.2, 0.0, 0.75)
+	var base_mi := host.get_node_or_null("ChestBase") as MeshInstance3D
+	if base_mi == null:
+		base_mi = host.get_node_or_null("Box") as MeshInstance3D
+	if base_mi != null and base_mi.mesh != null:
+		var ab := base_mi.transform * base_mi.get_aabb()
+		top_y = ab.end.y
+		size = Vector3(ab.size.x, 0.0, ab.size.z)
+	var center_z := 0.0
+	if base_mi != null and base_mi.mesh != null:
+		center_z = (base_mi.transform * base_mi.get_aabb()).get_center().z
+	var col := Color(1.0, 0.8, 0.35)
+	_leak_mat = StandardMaterial3D.new()
+	_leak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_leak_mat.albedo_color = Color(col.r, col.g, col.b, 0.2)
+	_leak_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_leak_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_leak_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_leak = MeshInstance3D.new()
+	_leak.name = "Halo_BreathLeak"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(size.x * 0.82, 0.04, size.z * 0.78)
+	_leak.mesh = bm
+	_leak.material_override = _leak_mat
+	_leak.position = Vector3(0, top_y - 0.03, center_z)
+	_leak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	host.add_child(_leak)
+	# quầng sáng mềm (billboard) ngay trên khe nắp
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 0.9, 0.6, 1))
+	grad.set_color(1, Color(1, 0.7, 0.2, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 0.0)
+	gt.width = 64
+	gt.height = 64
+	_halo_mat = StandardMaterial3D.new()
+	_halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_halo_mat.albedo_texture = gt
+	_halo_mat.albedo_color = Color(1, 0.85, 0.45, 0.0)
+	_halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_halo_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_halo_mat.no_depth_test = false
+	_leak_halo = MeshInstance3D.new()
+	_leak_halo.name = "Halo_BreathGlow"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(size.x * 1.5, size.x * 1.0)
+	_leak_halo.mesh = qm
+	_leak_halo.material_override = _halo_mat
+	_leak_halo.position = Vector3(0, top_y + 0.15, center_z + size.z * 0.2)
+	_leak_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	host.add_child(_leak_halo)
+	# vài hạt lấp lánh bay lên mỗi lần nắp hé
+	_leak_sparks = CPUParticles3D.new()
+	_leak_sparks.name = "BreathSparks"
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.09, 0.09)
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.albedo_color = Color(1, 0.9, 0.5)
+	smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	smat.vertex_color_use_as_albedo = true
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	sq.material = smat
+	_leak_sparks.mesh = sq
+	_leak_sparks.one_shot = true
+	_leak_sparks.emitting = false
+	_leak_sparks.amount = 4
+	_leak_sparks.lifetime = 1.1
+	_leak_sparks.explosiveness = 0.6
+	_leak_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_leak_sparks.emission_box_extents = Vector3(size.x * 0.35, 0.02, size.z * 0.3)
+	_leak_sparks.direction = Vector3.UP
+	_leak_sparks.spread = 18.0
+	_leak_sparks.gravity = Vector3(0, 0.4, 0)
+	_leak_sparks.initial_velocity_min = 0.6
+	_leak_sparks.initial_velocity_max = 1.1
+	var sg := Gradient.new()
+	sg.set_color(0, Color(1, 0.95, 0.6, 1))
+	sg.set_color(1, Color(1, 0.7, 0.2, 0))
+	_leak_sparks.color_ramp = sg
+	_leak_sparks.position = Vector3(0, top_y, center_z)
+	_leak_sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	host.add_child(_leak_sparks)
 
 
 func _physics_process(delta: float) -> void:
@@ -99,13 +279,13 @@ func _physics_process(delta: float) -> void:
 	for i in range(_seal_rings.size()):
 		var ring := _seal_rings[i]
 		if ring != null and is_instance_valid(ring):
-			ring.rotate_y((1.35 if i % 2 == 0 else -1.65) * delta)
+			ring.rotate_y((0.55 if i % 2 == 0 else -0.7) * delta)
 	if _seal != null and is_instance_valid(_seal):
 		var gem := _seal.get_node_or_null("Halo_SealGem") as Node3D
 		if gem == null:
 			gem = _seal.get_node_or_null("SealGem") as Node3D
 		if gem != null:
-			gem.rotate_y(2.1 * delta)
+			gem.rotate_y(1.0 * delta)
 			gem.position.y = 1.48 + sin(Time.get_ticks_msec() * 0.004) * 0.07
 	if not unlock_sources.is_empty():
 		var states: Array[bool] = []
@@ -201,20 +381,21 @@ func _ensure_seal_visual() -> void:
 						mi.name = "Halo_%s" % mi.name
 					if mi.material_override is StandardMaterial3D:
 						var dup := (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+						# phong ấn màu lạnh (12/2026)
+						dup.albedo_color = Color(0.55, 0.68, 0.85, dup.albedo_color.a)
+						if dup.emission_enabled:
+							dup.emission = Color(0.42, 0.6, 0.9)
 						mi.material_override = dup
 						_seal_mats.append(dup)
 
 
 func _make_seal_material(primary: bool) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	if chest_tier == "silver":
-		m.albedo_color = Color(0.45, 0.88, 1.0, 0.80) if primary else Color(0.70, 0.90, 1.0, 0.68)
-		m.emission = Color(0.32, 0.86, 1.0) if primary else Color(0.62, 0.90, 1.0)
-	else:
-		m.albedo_color = Color(1.0, 0.64, 0.18, 0.80) if primary else Color(1.0, 0.44, 0.14, 0.68)
-		m.emission = Color(1.0, 0.68, 0.18) if primary else Color(1.0, 0.46, 0.14)
+	# 12/2026: phong ấn màu lạnh (xám xanh) – khác hẳn ánh vàng ấm của rương MỞ ĐƯỢC
+	m.albedo_color = Color(0.55, 0.68, 0.85, 0.7) if primary else Color(0.62, 0.72, 0.84, 0.55)
+	m.emission = Color(0.42, 0.6, 0.9) if primary else Color(0.5, 0.62, 0.82)
 	m.emission_enabled = true
-	m.emission_energy_multiplier = 1.65 if primary else 1.25
+	m.emission_energy_multiplier = 1.15 if primary else 0.9
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.22

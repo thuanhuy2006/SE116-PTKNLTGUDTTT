@@ -616,6 +616,7 @@ transform = Transform3D(0.90630776, -0.34618863, 0.24240388, 0, 0.57357645, 0.81
 light_color = Color(1, 0.72, 0.55, 1)
 light_energy = 0.75
 shadow_enabled = true
+directional_shadow_mode = 1
 directional_shadow_max_distance = 70.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="Environment" unique_id=644576040]
@@ -1665,6 +1666,8 @@ width = 1.92
 [node name="RedDragon" type="CharacterBody3D" parent="Gameplay" unique_id=375007742]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -12)
 script = ExtResource("10_bb8ev")
+phase1_hp = 1000.0
+phase2_hp = 1500.0
 arena_radius = 35.0
 slam_hit_ratios = PackedFloat32Array(0.245, 0.47)
 

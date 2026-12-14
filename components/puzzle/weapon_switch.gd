@@ -83,6 +83,7 @@ func activate() -> void:
 		return
 	is_on = true
 	_left = on_time
+	Sfx.play_3d(&"lever_gate", global_position, 0.0, 0.05, 1.10)
 	if on_time <= 0.0:
 		SaveManager.mark_cleared(self)
 		_disable_permanently()

@@ -58,6 +58,15 @@ extends Panel
 		active = v
 		_refresh_styles()
 
+## Vũ khí chưa nhận (Cốt truyện): ô tối hẳn, icon thành bóng đen, vẽ ổ khóa vàng ở giữa
+@export var locked: bool = false:
+	set(v):
+		if v == locked:
+			return
+		locked = v
+		_refresh_styles()
+		queue_redraw()
+
 @onready var _icon: TextureRect = $Icon
 @onready var _name_label: Label = $Name
 @onready var _key: Label = get_node_or_null("Key") as Label
@@ -81,6 +90,12 @@ func _refresh_styles() -> void:
 		return
 	# Ô không được chọn mờ đi (chỉ runtime – trong editor giữ rõ để chỉnh)
 	modulate = Color.WHITE if active or Engine.is_editor_hint() else Color(1, 1, 1, inactive_alpha)
+	if locked and not Engine.is_editor_hint():
+		modulate = Color(1, 1, 1, 0.75)
+	if _icon:
+		_icon.self_modulate = Color(0.12, 0.12, 0.14, 0.9) if locked else Color.WHITE
+	if _key:
+		_key.modulate.a = 0.4 if locked else 1.0
 	var style: StyleBox = active_style if active else normal_style
 	if style == null:
 		remove_theme_stylebox_override("panel")
@@ -117,3 +132,21 @@ func _apply_appearance() -> void:
 	if _key != null:
 		_key.text = key_label
 		_key.visible = key_label != ""
+
+
+
+func _draw() -> void:
+	if not locked:
+		return
+	# ổ khóa: thân bo góc + quai cung, màu vàng đồng
+	var s := size.x
+	var c := Vector2(size.x * 0.5, size.y * 0.56)
+	var bw := s * 0.36
+	var bh := s * 0.28
+	var gold := Color(0.95, 0.78, 0.35)
+	draw_arc(c + Vector2(0, -bh * 0.5), bw * 0.32, PI, TAU, 16, gold, maxf(2.0, s * 0.06))
+	var body := StyleBoxFlat.new()
+	body.bg_color = gold
+	body.set_corner_radius_all(int(maxf(2.0, s * 0.05)))
+	draw_style_box(body, Rect2(c - Vector2(bw * 0.5, bh * 0.5), Vector2(bw, bh)))
+	draw_circle(c + Vector2(0, -bh * 0.05), s * 0.035, Color(0.25, 0.18, 0.08))

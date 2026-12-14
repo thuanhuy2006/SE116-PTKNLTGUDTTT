@@ -278,6 +278,7 @@ func disperse_storm(by_fan := false) -> void:
 	_storm_time = 0.0
 	_off_time = fan_off_time if by_fan else storm_off_time
 	_set_storm_visible(false)
+	Sfx.play_3d(&"armor_break", global_position, 0.5, 0.05, 1.10)
 	_burst(Color(0.95, 0.85, 0.6), 18 if by_fan else 10)
 	if by_fan:
 		float_text("TAN BÃO!", Color(0.6, 0.95, 1.0), global_position + Vector3.UP * (scaled_height() + 0.6))
@@ -367,6 +368,7 @@ func _summon() -> void:
 	get_tree().call_group("hud", "flash_message", "Linh thể bão cát gọi hồn bão!", 1.6)
 	_summoning = 1.0
 	play_once(&"Summon", 1.0)
+	Sfx.play_3d(&"fan_tornado", global_position, -1.5, 0.06, 1.15)
 	_burst(Color(0.95, 0.8, 0.5), 12)
 	var script: Script = load(WISP_SCRIPT)
 	for i in summon_count:

@@ -23,6 +23,7 @@ func _ready() -> void:
 	panel.sfx.slider.value_changed.connect(_on_slider_changed.bind(panel.sfx, AudioManager.set_sfx_volume))
 	panel.shake.slider.value_changed.connect(_on_slider_changed.bind(panel.shake, SettingsManager.set_screen_shake))
 	panel.fullscreen.button.toggled.connect(_on_fullscreen_toggled)
+	panel.graphics.button.pressed.connect(_on_graphics_pressed)
 	panel.keys_button.pressed.connect(_open_keybinds)
 	panel.done_button.pressed.connect(close)
 	keybinds.reset_button.pressed.connect(SettingsManager.reset_bindings)
@@ -41,6 +42,7 @@ func open() -> void:
 	panel.sfx.set_value(AudioManager.sfx_volume * 100.0)
 	panel.shake.set_value(SettingsManager.screen_shake * 100.0)
 	panel.fullscreen.set_on(SettingsManager.fullscreen)
+	panel.graphics.set_index(SettingsManager.graphics_quality)
 	_hide_keybinds()
 	show()
 	panel.music.slider.grab_focus()
@@ -120,6 +122,13 @@ func _on_slider_changed(value: float, row: LabeledSlider, setter: Callable) -> v
 func _on_fullscreen_toggled(on: bool) -> void:
 	panel.fullscreen.set_on(on)
 	SettingsManager.set_fullscreen(on)
+
+
+## Bấm nút đồ họa → sang mức kế tiếp (Thấp → Vừa → Cao → Thấp), áp dụng và lưu ngay.
+func _on_graphics_pressed() -> void:
+	var next := panel.graphics.next_index()
+	panel.graphics.set_index(next)
+	SettingsManager.set_graphics_quality(next)
 
 
 func _unhandled_input(event: InputEvent) -> void:

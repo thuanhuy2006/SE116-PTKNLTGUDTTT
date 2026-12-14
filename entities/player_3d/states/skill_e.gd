@@ -203,7 +203,8 @@ func _enter() -> void:
 
 	# Chế độ Kiếm: Bật Aura phát sáng trên người Foxy + triệu hồi Bão Kiếm 3 tầng + phát Skill_e_sword1
 	_setup_aura()
-	Sfx.start_loop(&"sword_storm_loop", -3.0)
+	# Tiếng "xoẹt" sắc gọn khi kiếm bắt đầu xuất hiện (không xếp chồng loop)
+	Sfx.play(&"sword_slash_1", 0.5, 0.03, 1.12)
 	last_sword_storm = foxy.spawn_sword_storm(
 		storm_layer_count,
 		storm_swords_per_layer,
@@ -302,7 +303,6 @@ func _update(delta: float) -> void:
 
 
 func _start_phase_2() -> void:
-	Sfx.stop_loop(&"sword_storm_loop")
 	_in_phase_2 = true
 	_phase2_elapsed = 0.0
 	is_holding_e1_last_frame = false

@@ -2,7 +2,9 @@ class_name CrystalReflectorPillar
 extends StaticBody3D
 
 ## Trụ Pha Lê Phản Xạ Tia Sáng (Crystal Reflection Cave Puzzle):
-## - Dùng Búa đập vào bệ xoay để xoay trụ pha lê thêm `step_angle_deg` (mặc định 90° – trụ chỉ quay Bắc / Tây / Nam / Đông).
+## - Dùng QUẠT (đòn quạt / sóng gió) để xoay trụ pha lê thêm `step_angle_deg` (mặc định 90° – Bắc → Tây → Nam → Đông),
+##   giống thử thách xoay gương mặt trời ở Sa mạc (12/2026: trước dùng Búa). Mỗi lần xoay cách nhau ≥ `turn_cooldown` giây
+##   – một đòn đánh gọi trúng nhiều lần (đòn chém + sóng gió) trước đây xoay 2 nấc = 180° nên trụ chỉ đổi Bắc ↔ Nam.
 ## - Nếu `is_emitter = true`: Tự hứng tia sáng chiếu qua khe trần hang (kèm ống tia sáng vàng) và phóng tia sáng lam tím về phía trước.
 ## - Nếu `is_emitter = false`: Chỉ phóng tia phản xạ khi nhận được tia chiếu tới từ trụ pha lê khác.
 ## - Không phụ thuộc DayNight.
@@ -12,11 +14,14 @@ extends StaticBody3D
 @export var step_angle_deg: float = 90.0
 @export var max_length: float = 40.0
 @export var beam_height: float = 1.95
-@export var require_hammer: bool = true
-@export var hint_text: String = "Trụ pha lê rất nặng – dùng Búa để xoay hướng tia sáng!"
+## Vũ khí xoay được trụ (&"" = vũ khí nào cũng được)
+@export var turn_weapon: StringName = &"Fan"
+@export var turn_cooldown: float = 0.4
+@export var hint_text: String = "Trụ pha lê đứng trên bệ xoay – dùng Quạt thổi để xoay hướng tia sáng!"
 
 var _powered_by_other: float = 0.0
 var _hint_cd: float = 0.0
+var _turn_cd: float = 0.0
 var _anim_t: float = 0.0
 var _visual_yaw_deg: float = 0.0
 var _pivot_node: Node3D
@@ -38,6 +43,9 @@ func _ready() -> void:
 		return
 	add_to_group("tail_hittable")
 	add_to_group("crystal_reflector")
+	if turn_weapon == &"Fan":
+		add_to_group(&"wind_pushable")
+		add_to_group(&"no_gun_auto_aim")
 	_pivot_node = get_node_or_null("TurntablePivot") as Node3D
 
 	_setup_beam_visuals()
@@ -251,6 +259,7 @@ void fragment() {
 func _process(delta: float) -> void:
 	if _hint_cd > 0.0:
 		_hint_cd -= delta
+	_turn_cd = maxf(_turn_cd - delta, 0.0)
 	_anim_t += delta
 	if _beam_halo != null and _beam_halo.visible:
 		var p := 1.0 + 0.09 * sin(_anim_t * 6.5)
@@ -266,12 +275,25 @@ func can_highlight() -> bool:
 
 
 func on_tail_hit(_attacker_pos: Vector3, _from_echo: bool) -> void:
-	if require_hammer:
-		var ps := get_tree().get_nodes_in_group("player")
-		var p: Node3D = ps[0] as Node3D if not ps.is_empty() else null
-		if p == null or p.get("current_weapon") != &"Hammer":
+	if turn_weapon != &"":
+		var p := get_tree().get_first_node_in_group("player")
+		if p == null or StringName(p.get("current_weapon")) != turn_weapon:
 			_shake_wrong()
 			return
+	_turn()
+
+
+## Sóng gió của Quạt (fan_wind_wave / lốc) chạm trụ
+func apply_wind_impulse(_vel: Vector3 = Vector3.ZERO) -> void:
+	if turn_weapon == &"Fan":
+		_turn()
+
+
+func _turn() -> void:
+	if _turn_cd > 0.0:
+		return
+	_turn_cd = turn_cooldown
+	Sfx.play_3d(&"lever_gate", global_position, -2.0, 0.05)
 	_visual_yaw_deg += step_angle_deg
 	beam_angle_deg = fposmod(beam_angle_deg + step_angle_deg, 360.0)
 	_apply_rotation(false)
@@ -394,3 +416,13 @@ func _physics_process(delta: float) -> void:
 	if _impact_flare != null:
 		_impact_flare.visible = active and did_hit and not hit_is_crystal and actual_len < max_length - 0.05
 		_impact_flare.global_position = hit_pos
+
+
+## Huy hiệu InteractHighlight: icon vũ khí cần dùng (12/2026)
+func interact_weapon() -> StringName:
+	return turn_weapon
+
+
+## InteractHighlight: chỉ tính khối trụ + bệ xoay (bỏ tia sáng / cột nắng dài – đốm sáng, huy hiệu lệch khỏi trụ)
+func highlight_root() -> Node:
+	return _pivot_node if _pivot_node != null else self
