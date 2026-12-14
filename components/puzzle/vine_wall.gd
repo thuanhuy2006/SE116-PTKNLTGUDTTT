@@ -8,7 +8,12 @@ extends StaticBody3D
 
 signal cut
 
-const VINE_DIR := "res://assets/models/jungle/vine/"
+const VINE_SCENES := {
+	"green": preload("res://assets/models/jungle/vine/vine_curtain_large_green.tscn"),
+	"pink": preload("res://assets/models/jungle/vine/vine_curtain_large_pink.tscn"),
+	"yellow": preload("res://assets/models/jungle/vine/vine_curtain_large_yellow.tscn"),
+	"blue": preload("res://assets/models/jungle/vine/vine_curtain_large_blue.tscn"),
+}
 ## Kích thước model vine_curtain_large (rộng × cao)
 const CURTAIN_W := 2.6
 const CURTAIN_H := 3.0
@@ -42,7 +47,8 @@ func _ready() -> void:
 		root.position = Vector3(-half + step * (i + 0.5), height - 0.05, 0.05 if i % 2 == 0 else -0.05)
 		add_child(root)
 		var color: String = flowers[i % flowers.size()] if flowers.size() > 0 else "green"
-		var v: Node3D = (load(VINE_DIR + "vine_curtain_large_%s.tscn" % color) as PackedScene).instantiate()
+		var pck: PackedScene = VINE_SCENES.get(color, VINE_SCENES["green"])
+		var v: Node3D = pck.instantiate()
 		v.scale = Vector3(step / CURTAIN_W * 1.15, (height - 0.1) / CURTAIN_H, 1.0)
 		root.add_child(v)
 		_strands.append(root)

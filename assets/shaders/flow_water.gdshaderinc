@@ -68,6 +68,8 @@ uniform bool lite_vertex_depth = false;
 // Lòng suối / sông dốc đứng → dải nông thật chỉ vài cm; bản đầy đủ đo độ dày dọc tia nhìn (sát vách mỏng) nên bọt bờ
 // và màu cạn rộng hơn – nén độ sâu ghi sẵn theo hệ số này cho giống
 uniform float lite_depth_k = 0.3;
+// bản không trong suốt (WATER_OPAQUE): màu đáy pha vào sát bờ
+uniform vec4 lite_bed_color : source_color = vec4(0.32, 0.31, 0.22, 1.0);
 
 varying vec3 w_normal;
 
@@ -252,10 +254,18 @@ void fragment() {
 	}
 
 #ifdef WATER_LITE
+#ifdef WATER_OPAQUE
+	// bản không trong suốt: sát bờ pha về màu đáy thay cho trong dần (đo 12/2026 – mặt hồ trong suốt trên điện thoại
+	// tốn gấp đôi: lượt trong suốt + vẫn tô cả đáy hồ / cỏ dưới nước)
+	col = mix(lite_bed_color.rgb, col, mix(lite_shore_alpha, 1.0, smoothstep(0.0, 0.9, depth_shore)));
+#else
 	alpha *= mix(lite_shore_alpha, 1.0, smoothstep(0.0, 0.9, depth_shore));   // sát bờ trong dần – thấy đáy
 #endif
+#endif
 	ALBEDO = col;
+#ifndef WATER_OPAQUE
 	ALPHA = alpha * fade_alpha;
+#endif
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.35;
 	EMISSION = col * emission_strength;

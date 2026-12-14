@@ -12,6 +12,57 @@ const SRC_META := &"body_src_mesh"
 
 static var enabled := true
 static var _cache := {}   # mesh gốc → ArrayMesh gộp (null = không gộp được)
+## Vật liệu mắt có quầng sáng (ForestEnemy.eye_glare)
+const EYE_MATS := ["EyeGlow", "WolfEye", "LavaEye"]
+const EYE_META := &"eye_boxes"
+static var _eye_cache := {}   # "id mesh gốc:bề mặt" → [[lo, hi], …]
+
+## Mesh gộp + khung bao mắt dựng sẵn cạnh model (tools/build_enemy_bodies.gd): `<model>_body<k>.res`, k = thứ tự
+## MeshInstance3D trong model. Tính lúc chạy thì đọc ngược mesh từ GPU + duyệt đỉnh bằng GDScript – web điện thoại
+## ~130–230 ms (thân) + 100–200 ms (mắt) cho mỗi loại quái lần đầu xuất hiện.
+static func baked_path(model_path: String, k: int) -> String:
+	return "%s_body%d.res" % [model_path.get_basename(), k] if model_path != "" else ""
+
+
+static func _use_baked(src: Mesh, model_path: String, k: int) -> void:
+	if src == null or _cache.has(src):
+		return
+	var bp := baked_path(model_path, k)
+	if bp == "" or not ResourceLoader.exists(bp):
+		return
+	var baked := load(bp) as ArrayMesh
+	if baked == null:
+		return
+	_cache[src] = baked
+	var boxes: Variant = baked.get_meta(EYE_META, {})
+	if boxes is Dictionary:
+		for si: Variant in (boxes as Dictionary):
+			_eye_cache["%d:%d" % [src.get_instance_id(), int(si)]] = (boxes as Dictionary)[si]
+
+
+## Khung bao 2 mắt (trái / phải) của bề mặt `surface` – nhớ theo mesh (đọc ngược GPU một lần cho mỗi loại)
+static func eye_boxes(src: Mesh, surface: int) -> Array:
+	var key := "%d:%d" % [src.get_instance_id(), surface]
+	if _eye_cache.has(key):
+		return _eye_cache[key]
+	var out := compute_eye_boxes(src, surface)
+	_eye_cache[key] = out
+	return out
+
+
+static func compute_eye_boxes(src: Mesh, surface: int) -> Array:
+	var verts: PackedVector3Array = src.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+	var out := []
+	for side in [-1.0, 1.0]:
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for v in verts:
+			if (v.x >= 0.0) == (side > 0.0):
+				lo = lo.min(v)
+				hi = hi.max(v)
+		if lo.x != INF:
+			out.append([lo, hi])
+	return out
 
 
 static func merged(src: Mesh) -> ArrayMesh:
@@ -102,12 +153,14 @@ static func _merge(src: Mesh) -> ArrayMesh:
 
 
 ## Đổi mọi mesh của `model` sang mesh gộp + vật liệu `mat`. Có mesh không gộp được → không đổi gì, trả về false.
-static func apply(model: Node, mat: ShaderMaterial) -> bool:
+static func apply(model: Node, mat: ShaderMaterial, model_path := "") -> bool:
 	if not enabled:
 		return false
 	var list := model.find_children("*", "MeshInstance3D", true, false)
 	if list.is_empty():
 		return false
+	for k in list.size():
+		_use_baked((list[k] as MeshInstance3D).mesh, model_path, k)
 	for m: MeshInstance3D in list:
 		if merged(m.mesh) == null:
 			return false

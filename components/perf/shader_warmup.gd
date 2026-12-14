@@ -30,6 +30,13 @@ extends Node3D
 ## class_name mà không gắn / preload trong màn – những thứ này vẫn biên dịch lúc hiện ra lần đầu.
 ##
 ## Dùng: `await ShaderWarmup.warm(level, func(t: float): …, "map0")` – Level tự gọi khi vào màn (`warmup_shaders`).
+##
+## `split` (điện thoại, 12/2026): màn tải CHỈ chờ phần cần ngay – 2D, sprite / chữ 3D / hạt, vật liệu không thử độ sâu,
+## rồi 2 khung vẽ bằng camera thật ở chỗ xuất phát (mọi thứ trong khung hình biên dịch luôn). Phần còn lại vẽ dần trong
+## lúc chơi (`_background`): vài vật liệu mỗi khung, đặt dọc tia nhìn của camera thật nhưng chôn sâu dưới mặt đất chỗ
+## Foxy đứng (vẫn được vẽ → biên dịch đúng biến thể của màn, nhưng bị mặt đất che), khung nào có biên dịch thì nghỉ vài
+## khung. Đo trên điện thoại (Mali-G57): mỗi chương trình shader ~55–70 ms, mỗi map 136–195 chương trình → vẽ trước
+## hết thì màn tải thêm 10–15 s; phần nhìn thấy lúc vào màn chỉ ~50 chương trình.
 
 ## Ô vuông mỗi lô: tối đa COLS × COLS
 const COLS := 8
@@ -48,9 +55,9 @@ const SPRITE_PROPS := ["billboard", "shaded", "double_sided", "transparent", "al
 	"fixed_size", "texture_filter", "alpha_antialiasing_mode"]
 const INSTANCED_TYPES := ["MultiMeshInstance3D", "CPUParticles3D", "GPUParticles3D"]
 const PC_SHADERS := ["fire_glow.gdshader", "flow_water.gdshader", "screen_vfx_overlay.gdshader", "forest_terrain_mesh.gdshader", "forest_terrain_fade.gdshader",
-	"mountain_terrain_mesh.gdshader", "mountain_terrain_fade.gdshader"]
-const MOBILE_SHADERS := ["fire_glow_lite.gdshader", "flow_water_lite.gdshader", "screen_vfx_overlay_lite.gdshader", "forest_terrain_lite.gdshader", "forest_terrain_fade_lite.gdshader",
-	"tree_mobile.gdshader", "tree_core_mobile.gdshader", "tree_bark_mobile.gdshader", "mountain_terrain_lite.gdshader", "mountain_terrain_fade_lite.gdshader"]
+	"desert_terrain_mesh.gdshader", "desert_terrain_fade.gdshader", "mountain_terrain_mesh.gdshader", "mountain_terrain_fade.gdshader"]
+const MOBILE_SHADERS := ["fire_glow_lite.gdshader", "flow_water_lite.gdshader", "flow_water_opaque_lite.gdshader", "screen_vfx_overlay_lite.gdshader", "forest_terrain_lite.gdshader", "forest_terrain_fade_lite.gdshader",
+	"desert_terrain_lite.gdshader", "desert_terrain_fade_lite.gdshader", "tree_mobile.gdshader", "tree_core_mobile.gdshader", "tree_bark_mobile.gdshader", "mountain_terrain_lite.gdshader", "mountain_terrain_fade_lite.gdshader"]
 ## Shader 2D vẽ trên lưới (OverlayGrid) – bản dựng cho mesh khác bản dựng cho ô vuông nên phải vẽ trước bằng lưới
 const OverlayGrid := preload("res://components/perf/overlay_grid.gd")
 const GRID_SHADERS := ["screen_vfx_overlay_lite.gdshader"]
@@ -67,6 +74,14 @@ static var last_keys: Array[String] = []
 ## Tùy chọn (công cụ đo bật / tắt để so): vẽ thêm khung có đèn điểm; đọc hằng số script; vẽ cả bản instancing cho
 ## vật liệu lấy từ hằng số script
 static var opt_omni := true
+## Phần chờ (split) có được vẽ dần trong lúc chơi không. TẮT (đo 13/12 trên điện thoại, map Rừng mức Vừa): mỗi lần biên
+## dịch chặn ~140 ms (máy thử không có KHR_parallel_shader_compile), vẽ dần ~190 chương trình làm khựng 150–850 ms liên tục
+## 20–30 s sau khi vào màn (18 FPS). Tắt đi: shader chỉ biên dịch khi vật thật sự hiện ra – đứng / chạy 32–36 FPS, chỉ
+## khựng lần đầu tung một chiêu / gặp một loại quái. Bật lại để thử: `bg=1` (PerfBench).
+static var opt_background := false
+## Phần chờ (split): hiệu ứng vũ khí / chiêu của Foxy (mọi thứ đọc từ hằng số script trong entities/player_3d/) vẫn vẽ ở
+## màn tải – chắc chắn dùng tới, lần đầu vẽ trên điện thoại khựng 150–420 ms (trình điều khiển biên dịch lúc vẽ thật).
+static var opt_player_now := true
 static var opt_scripts := true
 static var opt_script_instanced := false
 ## Vẽ trước cả vật liệu tạo bằng code lúc chạy (danh mục RUNTIME_CATALOG)
@@ -74,10 +89,24 @@ static var opt_runtime := true
 static var _catalog: Resource
 ## Công cụ đo: lô 1 mục, ghi thời gian từng mục vào last_stats["profile"] = [[ms, mô tả], …]
 static var opt_profile := false
+## Vẽ dần trong lúc chơi: lô tối đa / khung chậm hơn chừng này (ms – có biên dịch) thì nghỉ `BG_COOL` khung
+## Phần chờ (split): số khung tối đa vẽ bằng camera thật
+const SPLIT_MAX_FRAMES := 10
+const BG_MAX := 16
+const BG_MAX_COMPILE := 4
+const BG_SLOW_MS := 40.0
+const BG_COOL := 3
+const BG_COOL_MOBILE := 5
+## Điểm đặt: dọc tia nhìn, xa hơn Foxy chừng này (m) – dưới mặt đất chỗ Foxy đứng; thu nhỏ lô (vật lọt ra cũng chỉ ~1 px)
+const BG_BURY := 30.0
+const BG_SCALE := 0.05
+## Phần vẽ dần đang chạy (công cụ đo / test): {"items", "done", "ms", "slow"}
+static var bg_stats := {}
 
 var runtime_added := 0          # số mẫu vật liệu tạo lúc chạy đã thêm (để đo)
 var _items: Array = []          # {"mat", "inst", "shadow", "omni"} | {"node": GeometryInstance3D, "omni"}
 var _from_script := false       # đang đọc hằng số script → mục mới không vẽ khung có đèn
+var _player_scan := false       # đang đọc script của Foxy (entities/player_3d/) → mục vẽ ngay cả khi split
 var _item_of: Dictionary = {}   # khóa vật liệu → chỉ số trong _items
 var _canvas: Array = []
 var _canvas_keys: Dictionary = {}
@@ -87,7 +116,13 @@ var _skip_scenes: Dictionary = {}
 var _active := false
 var _omni_all := false           # mục mới của vật đang duyệt cần biến thể có đèn
 var _lights: Array = []          # [vị trí, tầm] của OmniLight3D trong màn
+var _later: Array = []           # split: mục vẽ dần trong lúc chơi
+var _prof_linked := 0            # opt_profile: số chương trình đã biên dịch ở mục trước
+var _cur_d := -1.0               # khoảng cách tới Foxy của vật đang duyệt (−1: hằng số script – vẽ dần trước tiên)
+var _player_pos := Vector3.ZERO
+var _has_player := false
 var _other_regions: Array = []   # tên vùng khác (lọc hằng số script)
+var _region_used := {}           # tên file shader / vật liệu vùng khác mà màn đang dùng (không lọc)
 const REGIONS := ["forest", "desert", "swamp", "mountain", "endless"]
 
 
@@ -97,22 +132,31 @@ static func is_running() -> bool:
 
 ## Vẽ trước shader của `level` (đã ở trong cây). `progress.call(t)` với t 0..1 sau mỗi lô. `keep_key` = nhóm giữ
 ## shader (vd map + màn boss + hang của nó); rỗng = không giữ. Trả về số mục đã vẽ.
-static func warm(level: Node, progress := Callable(), keep_key := "") -> int:
+static func warm(level: Node, progress := Callable(), keep_key := "", split := false) -> int:
 	var w := ShaderWarmup.new()
 	w.name = "ShaderWarmup"
 	w.process_mode = Node.PROCESS_MODE_ALWAYS
+	w.add_to_group(&"no_distance_cull")   # DistanceCuller không đặt tầm ẩn cho ô vẽ dần (nhỏ, ở xa)
+	w.add_to_group(&"xray_ignore")
 	level.add_child(w)
-	var n: int = await w._run(level, progress, keep_key)
+	var n: int = await w._run(level, progress, keep_key, split)
 	if is_instance_valid(w):
-		w.queue_free()
+		if w._later.is_empty() or not opt_background:
+			w.queue_free()
+		else:
+			w._background()   # tự giải phóng khi xong
 	return n
 
 
-func _run(level: Node, progress: Callable, keep_key: String) -> int:
+func _run(level: Node, progress: Callable, keep_key: String, split := false) -> int:
 	_running += 1
 	_active = true
 	var t0 := Time.get_ticks_msec()
 	_skip_scenes = _level_scene_paths()
+	var pl := get_tree().get_first_node_in_group(&"player") as Node3D
+	_has_player = pl != null and pl.is_inside_tree()
+	if _has_player:
+		_player_pos = pl.global_position
 	var region := ""
 	var sp := level.scene_file_path
 	if sp.begins_with("res://levels/"):
@@ -121,6 +165,16 @@ func _run(level: Node, progress: Callable, keep_key: String) -> int:
 		if r != region and region != "":
 			_other_regions.append(r)
 	_collect(level)
+	LoadingScreen.mark("shader: gom vật liệu")
+	var now: Array = _items
+	if split:
+		now = []
+		for it: Dictionary in _items:
+			if it.has("node") or _no_depth(it["mat"]) or (opt_player_now and bool(it.get("player", false))):
+				now.append(it)
+			else:
+				_later.append(it)
+		_later.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.get("d", -1.0)) < float(y.get("d", -1.0)))
 	var vp := get_viewport()
 	var prev_cam := vp.get_camera_3d()
 	var cam := Camera3D.new()
@@ -162,11 +216,12 @@ func _run(level: Node, progress: Callable, keep_key: String) -> int:
 	var settings := get_node_or_null("/root/SettingsManager")
 	var use_omni := opt_omni and not (settings != null and settings.has_method("point_lights_off") \
 			and bool(settings.call("point_lights_off")))
-	var total := _items.size()
+	var total := now.size()
 	var done := 0
 	var batch := BATCH_START
 	var frames := 0
 	var profile: Array = []
+	_prof_linked = _glz_linked()
 	if opt_profile:
 		batch = 1
 	if total == 0:
@@ -179,8 +234,8 @@ func _run(level: Node, progress: Callable, keep_key: String) -> int:
 		var no_lamp: Array[Node] = []
 		var lit := 0
 		for k in range(done, end):
-			var node := _place(group, _items[k], k - done)
-			if _items[k].get("omni", false):
+			var node := _place(group, now[k], k - done)
+			if now[k].get("omni", false):
 				lit += 1
 			else:
 				no_lamp.append(node)
@@ -197,7 +252,8 @@ func _run(level: Node, progress: Callable, keep_key: String) -> int:
 		var dt := (Time.get_ticks_usec() - f0) / 1000.0
 		group.free()
 		if opt_profile:
-			profile.append([dt, _describe(_items[done])])
+			profile.append([dt, "%s (+%d chương trình)" % [_describe(now[done]), _glz_linked() - _prof_linked]])
+			_prof_linked = _glz_linked()
 		done = end
 		if opt_profile:
 			batch = 1
@@ -209,14 +265,171 @@ func _run(level: Node, progress: Callable, keep_key: String) -> int:
 			progress.call(float(done) / float(total))
 	if is_instance_valid(prev_cam) and vp.get_camera_3d() == cam:
 		prev_cam.make_current()
+	cam.free()
+	layer.free()   # ô 2D mồi đã vẽ – không để hiện trong lúc chơi (phần vẽ dần giữ node này)
+	LoadingScreen.mark("shader: vẽ vật liệu")
+	if split:
+		# khung nhìn thật ở chỗ xuất phát (game đang dừng – bộ gộp cây chưa tự chọn ô): vật liệu trong khung hình biên dịch
+		var game_cam := vp.get_camera_3d()
+		if game_cam != null:
+			get_tree().call_group(&"tree_batcher", &"refresh", game_cam)
+		# cho game chạy vài khung dưới màn tải (hạt bắt đầu bay, quái cử động…) tới khi 2 khung liền không biên dịch gì
+		var tree := get_tree()
+		var was_paused := tree.paused
+		tree.paused = false
+		var calm := 0
+		var linked := _glz_linked()
+		for i in SPLIT_MAX_FRAMES:
+			var f1 := Time.get_ticks_usec()
+			await _next_frame()
+			frames += 1
+			if not is_instance_valid(self):
+				return total
+			# web: khung yên = không biên dịch chương trình mới (máy chậm thì khung nào cũng > BG_SLOW_MS – hang Núi từng
+			# chạy đủ SPLIT_MAX_FRAMES); nền khác: theo thời gian khung
+			var now_linked := _glz_linked()
+			var quiet := now_linked == linked if now_linked >= 0 else (Time.get_ticks_usec() - f1) / 1000.0 < BG_SLOW_MS
+			if opt_profile:
+				profile.append([(Time.get_ticks_usec() - f1) / 1000.0, "khung thật #%d (+%d chương trình)" % [i, now_linked - linked]])
+			linked = now_linked
+			calm = calm + 1 if quiet else 0
+			var calm_need := 1 if now_linked >= 0 else 2
+			if calm >= calm_need and i >= 2:
+				break
+		tree.paused = was_paused
+		LoadingScreen.mark("shader: khung thật (%d)" % frames)
+		if progress.is_valid():
+			progress.call(1.0)
 	_remember(keep_key, level.scene_file_path)
 	last_stats = {"items": total, "canvas": _canvas.size(), "frames": frames, "ms": Time.get_ticks_msec() - t0,
 		"runtime": runtime_added}
+	if split:
+		last_stats["later"] = _later.size()
+		last_stats["player_now"] = now.filter(func(it: Dictionary) -> bool: return bool(it.get("player", false))).size()
+		var kinds := {}
+		for it: Dictionary in now:
+			var k := (it["node"] as Node).get_class() if it.has("node") else _describe(it)
+			kinds[k] = int(kinds.get(k, 0)) + 1
+		last_stats["now_kinds"] = kinds
 	if opt_profile:
 		last_stats["profile"] = profile
 	_active = false
 	_running -= 1
 	return total
+
+
+## Tổ hợp tính năng của BaseMaterial3D (cờ / kiểu / có ảnh hay không) – cùng tổ hợp thì cùng shader
+static func _feature_key(m: Material) -> String:
+	var parts := PackedStringArray([m.get_class()])
+	for p: Dictionary in m.get_property_list():
+		if not (int(p["usage"]) & PROPERTY_USAGE_STORAGE):
+			continue
+		var t := int(p["type"])
+		if t == TYPE_BOOL or t == TYPE_INT:
+			parts.append("%s=%s" % [p["name"], m.get(p["name"])])
+		elif t == TYPE_OBJECT:
+			parts.append("%s:%d" % [p["name"], int(m.get(p["name"]) != null)])
+	return ",".join(parts)
+
+
+## Thêm vật dưới `root` vào phần đang vẽ dần (split) – vd. bản mờ của vật che dựng sau khi màn tải đóng. Trả về false nếu
+## không còn phần vẽ dần nào đang chạy.
+static func enqueue(root: Node) -> bool:
+	if _bg_inst == null or not is_instance_valid(_bg_inst) or root == null:
+		return false
+	var w := _bg_inst
+	var n0 := w._items.size()
+	w._collect(root)
+	for k in range(n0, w._items.size()):
+		w._later.append(w._items[k])
+	bg_stats["items"] = w._later.size()
+	return true
+
+
+static var _bg_inst: ShaderWarmup = null
+
+
+## Số chương trình shader đã biên dịch (lớp đệm WebGL `tools/web/gl_lazy.js`), −1 nếu không có
+static func _glz_linked() -> int:
+	if not OS.has_feature("web"):
+		return -1
+	var v: Variant = JavaScriptBridge.eval("window.__glz ? window.__glz.linked : -1", true)
+	return int(v) if v != null else -1
+
+
+## Vật liệu không thử độ sâu (vẽ đè lên mọi thứ) – chôn dưới đất cũng hiện → vẽ trước luôn trong màn tải
+static func _no_depth(m: Material) -> bool:
+	if m is BaseMaterial3D:
+		return (m as BaseMaterial3D).no_depth_test
+	if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
+		return (m as ShaderMaterial).shader.code.contains("depth_test_disabled")
+	return false
+
+
+## Vẽ dần phần còn lại trong lúc chơi (split). Mỗi khung một lô nhỏ đặt dọc tia nhìn của camera đang dùng, chôn dưới mặt
+## đất chỗ Foxy đứng; khung có biên dịch (chậm) → lô nhỏ lại + nghỉ vài khung, khung nhanh → lô gấp đôi.
+func _background() -> void:
+	var t0 := Time.get_ticks_msec()
+	var i := 0
+	var batch := 1
+	var slow := 0
+	bg_stats = {"items": _later.size(), "done": 0, "ms": 0, "slow": 0}
+	_bg_inst = self
+	# đợi màn tải đóng hẳn – không chen vào lúc màn tải đang mờ đi (người chơi vẫn đang chờ)
+	while LoadingScreen.is_open():
+		await _next_frame()
+		if not is_instance_valid(self):
+			return
+	t0 = Time.get_ticks_msec()
+	while i < _later.size():
+		if not is_instance_valid(self):
+			return
+		if not is_inside_tree():   # màn tạm tách khỏi cây (RegionTravel giữ màn) – chờ
+			if DisplayServer.get_name() == "headless":
+				await (Engine.get_main_loop() as SceneTree).process_frame
+			else:
+				await RenderingServer.frame_post_draw
+			continue
+		var cam := get_viewport().get_camera_3d()
+		if cam == null or not cam.is_inside_tree():
+			await _next_frame()
+			continue
+		var group := Node3D.new()
+		add_child(group)
+		group.top_level = true
+		var fwd := -cam.global_basis.z
+		var d := 12.0
+		var pl := get_tree().get_first_node_in_group(&"player") as Node3D
+		if pl != null and pl.is_inside_tree():
+			d = cam.global_position.distance_to(pl.global_position)
+		group.global_transform = Transform3D(cam.global_basis.orthonormalized().scaled(Vector3.ONE * BG_SCALE),
+				cam.global_position + fwd * (d + BG_BURY))
+		var end := mini(i + batch, _later.size())
+		for k in range(i, end):
+			_place(group, _later[k], k - i)
+		var prev_linked := _glz_linked()
+		var f0 := Time.get_ticks_usec()
+		await _next_frame()
+		if not is_instance_valid(self):
+			return
+		var dt := (Time.get_ticks_usec() - f0) / 1000.0
+		var now_linked := _glz_linked()
+		group.free()
+		i = end
+		bg_stats["done"] = i
+		var compiled := prev_linked >= 0 and now_linked > prev_linked
+		if compiled or dt > BG_SLOW_MS:
+			slow += 1
+			batch = 1
+			for c in BG_COOL_MOBILE:
+				await _next_frame()
+				if not is_instance_valid(self):
+					return
+		elif dt < 20.0:
+			batch = mini(batch + 1, BG_MAX_COMPILE)
+	bg_stats["ms"] = Time.get_ticks_msec() - t0
+	bg_stats["slow"] = slow
+	queue_free()
 
 
 ## Chờ tới khi khung vừa đặt vật đã được vẽ xong. Bản headless (server / autotest) không vẽ khung nào nên
@@ -232,10 +445,13 @@ func _next_frame() -> void:
 
 func _collect(root: Node) -> void:
 	_lights.clear()
-	for l: Node in root.find_children("*", "OmniLight3D", true, false):
-		var o := l as OmniLight3D
-		if not o.shadow_enabled and o.light_energy > 0.0:
-			_lights.append([o.global_position, o.omni_range])
+	var settings := get_node_or_null("/root/SettingsManager")
+	var lights_off := settings != null and settings.has_method("point_lights_off") and bool(settings.call("point_lights_off"))
+	if not lights_off:
+		for l: Node in root.find_children("*", "OmniLight3D", true, false):
+			var o := l as OmniLight3D
+			if not o.shadow_enabled and o.light_energy > 0.0:
+				_lights.append([o.global_position, o.omni_range])
 	var scripts: Array[Script] = []
 	var script_ids := {}
 	var stack: Array[Node] = [root]
@@ -246,6 +462,7 @@ func _collect(root: Node) -> void:
 		stack.append_array(n.get_children())
 		if n is GeometryInstance3D:
 			_omni_all = _needs_omni(n as GeometryInstance3D) or n is CPUParticles3D or n is GPUParticles3D   # hạt bay vào tầm đèn bất kỳ lúc nào
+			_cur_d = (n as Node3D).global_position.distance_to(_player_pos) if _has_player and (n as Node3D).is_inside_tree() else 0.0
 			_from_geometry(n as GeometryInstance3D)
 			_omni_all = false
 		elif n is CanvasItem:
@@ -256,19 +473,30 @@ func _collect(root: Node) -> void:
 			scripts.append(s)
 	if not opt_scripts:
 		return
-	# vùng có shader / vật liệu đang dùng trong màn (vd Đầm lầy dùng forest_terrain_mesh) thì không lọc
+	# shader / vật liệu vùng khác mà màn đang dùng (vd Rừng dùng desert_foliage của rương / cầu treo, Đầm lầy dùng
+	# forest_terrain_mesh) thì không lọc – cả bản mờ khi che camera của nó (`_fade`, `_fade_lite`); shader khác của vùng đó vẫn lọc
+	# (trước đây dùng 1 shader là bỏ lọc cả vùng: map Rừng vẽ trước desert_terrain_fade_lite ~110 ms trên điện thoại)
 	for it: Dictionary in _items:
 		if not it.has("mat"):
 			continue
 		var m: Material = it["mat"]
 		var path := (m as ShaderMaterial).shader.resource_path if m is ShaderMaterial else m.resource_path
 		var file := path.get_file()
-		for r: String in _other_regions.duplicate():
+		for r: String in _other_regions:
 			if file.begins_with(r + "_"):
-				_other_regions.erase(r)
+				var base := file.get_basename()
+				_region_used[file] = true
+				_region_used[base + "_fade." + file.get_extension()] = true
+				if base.ends_with("_lite"):
+					_region_used[base.trim_suffix("_lite") + "_fade_lite." + file.get_extension()] = true
 	_from_script = true
+	_cur_d = -1.0
+	# script của Foxy trước: hiệu ứng dùng chung với quái vẫn được đánh dấu "của Foxy" (vẽ ngay khi split)
+	scripts.sort_custom(func(a: Script, b: Script) -> bool: return _is_player_script(a) and not _is_player_script(b))
 	for s: Script in scripts:
+		_player_scan = _is_player_script(s)
 		_scan_script(s, 0)
+	_player_scan = false
 	_from_script = false
 
 
@@ -309,6 +537,10 @@ func _add_mesh(mesh: Mesh, inst: bool, shadow: bool) -> void:
 		_add_mat(mesh.surface_get_material(i), inst, shadow)
 
 
+static func _is_player_script(s: Script) -> bool:
+	return s != null and s.resource_path.begins_with("res://entities/player_3d/")
+
+
 func _add_mat(m: Material, inst: bool, shadow: bool) -> void:
 	if m == null:
 		return
@@ -327,6 +559,10 @@ func _add_mat(m: Material, inst: bool, shadow: bool) -> void:
 				return
 	elif m is BaseMaterial3D:
 		key = "m%d_%d" % [m.get_instance_id(), int(inst)]
+		if (m as BaseMaterial3D).no_depth_test:
+			# vật liệu vẽ đè (thanh máu, dấu "!" của từng quái…): mỗi con một bản chỉ khác màu, cùng shader → vẽ 1 bản
+			# (Sa mạc: 140 thanh máu từng tốn ~2 s màn tải trên điện thoại)
+			key = "nd%s_%d" % [_feature_key(m).md5_text(), int(inst)]
 	elif m is CanvasItemMaterial:
 		_add_canvas(m)
 		return
@@ -339,9 +575,12 @@ func _add_mat(m: Material, inst: bool, shadow: bool) -> void:
 			it["shadow"] = true
 		if omni:
 			it["omni"] = true
+		it["d"] = minf(float(it["d"]), _cur_d)
+		if _player_scan:
+			it["player"] = true
 	else:
 		_item_of[key] = _items.size()
-		_items.append({"mat": m, "inst": inst, "shadow": shadow, "omni": omni})
+		_items.append({"mat": m, "inst": inst, "shadow": shadow, "omni": omni, "d": _cur_d, "player": _player_scan})
 	if m.next_pass:
 		_add_mat(m.next_pass, inst, false)
 
@@ -568,6 +807,9 @@ func _other_region(r: Resource) -> bool:
 	var files := [r.resource_path.get_file()]
 	if r is ShaderMaterial and (r as ShaderMaterial).shader:
 		files.append((r as ShaderMaterial).shader.resource_path.get_file())
+	for f: String in files:
+		if _region_used.has(f):
+			return false
 	for reg: String in _other_regions:
 		for f: String in files:
 			if f.begins_with(reg + "_"):

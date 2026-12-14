@@ -5,6 +5,8 @@ extends Node3D
 ## Bản nhẹ của shader nước cho điện thoại (không đọc bộ đệm độ sâu / màn hình – xem flow_water_lite.gdshader)
 const FULL_SHADER := preload("res://assets/shaders/flow_water.gdshader")
 const LITE_SHADER := preload("res://assets/shaders/flow_water_lite.gdshader")
+## Bản nhẹ không trong suốt (vẽ ở lượt đặc, che đáy hồ) – dòng / hồ không dùng mờ đầu – cuối
+const OPAQUE_LITE_SHADER := preload("res://assets/shaders/flow_water_opaque_lite.gdshader")
 
 ## Dòng nước chảy theo đường cong (sông, suối) – shader flow_water.gdshader (màu theo độ sâu, bọt bờ,
 ## vệt sáng trôi xuôi dòng). Không có va chạm.
@@ -94,8 +96,8 @@ func _rebuild() -> void:
 		_mi.mesh = null
 		return
 	var m: ShaderMaterial = material.duplicate() if material else null
-	lite_swap(m)
-	var lite := m != null and m.shader == LITE_SHADER
+	lite_swap(m, start_fade <= 0.0 and end_fade <= 0.0)
+	var lite := m != null and (m.shader == LITE_SHADER or m.shader == OPAQUE_LITE_SHADER)
 	var res := _ribbon(lite)
 	_mi.mesh = res[0]
 	if m:
@@ -181,10 +183,11 @@ func _ribbon(depth_colors := false) -> Array:
 
 ## Điện thoại: đổi vật liệu nước dùng shader đầy đủ sang bản nhẹ (cùng tên tham số nên giữ nguyên mọi thông số).
 ## Trong editor / máy tính giữ nguyên.
-static func lite_swap(m: ShaderMaterial) -> void:
+## `opaque`: dùng bản không trong suốt (`OPAQUE_LITE_SHADER`) – chỉ khi không cần mờ đầu / cuối dòng
+static func lite_swap(m: ShaderMaterial, opaque := false) -> void:
 	if m == null or m.shader != FULL_SHADER or Engine.is_editor_hint():
 		return
 	var tree := Engine.get_main_loop() as SceneTree
 	var sm := tree.root.get_node_or_null("SettingsManager") if tree != null else null
 	if sm != null and bool(sm.call("is_mobile")):
-		m.shader = LITE_SHADER
+		m.shader = OPAQUE_LITE_SHADER if opaque else LITE_SHADER

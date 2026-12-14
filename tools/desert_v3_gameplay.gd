@@ -20,8 +20,9 @@ const S_AQUEDUCT_FLOW_CTRL := preload("res://components/puzzle/aqueduct_flow_con
 const S_AQUEDUCT_WATER_WHEEL := preload("res://components/puzzle/aqueduct_water_wheel.gd")
 const S_CAVE_ROOF_FADER := preload("res://components/puzzle/cave_roof_fader.gd")
 
-const QUIZ1_SCENE := preload("res://levels/desert/rail_puzzle/quiz_1.tscn")
-const QUIZ2_SCENE := preload("res://levels/desert/rail_puzzle/quiz_2.tscn")
+const QUIZ1_SCENE_PATH := "res://levels/desert/rail_puzzle/quiz_1.tscn"
+const QUIZ2_SCENE_PATH := "res://levels/desert/rail_puzzle/quiz_2.tscn"
+const LAZY_QUIZ_SLOT_SCRIPT := preload("res://components/puzzle/lazy_quiz_slot.gd")
 const BOULDER_SCENE := preload("res://entities/objects/desert/sandstone_boulder.tscn")
 const PILLAR_SCENE := preload("res://entities/objects/desert/sandstone_pillar.tscn")
 const RUIN_PILLAR_SCENE := preload("res://entities/objects/desert/ruin_pillar.tscn")
@@ -193,17 +194,19 @@ func build(builder: Object, root: Node3D) -> void:
 # =====================================================================
 
 func _build_quizzes_and_grand_gate() -> void:
-	# 1. Quiz 1 Pit (center (74, -28), floor y = 5.8m)
-	var quiz1: Node3D = QUIZ1_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	# 1. Quiz 1 Pit (center (74, -28), floor y = 5.8m) – nạp lười khi Foxy lại gần
+	var quiz1 := LAZY_QUIZ_SLOT_SCRIPT.new() as Node3D
 	quiz1.name = "Quiz1"
 	quiz1.position = Vector3(65.0, 5.81, -38.0)
+	quiz1.set("quiz_scene_path", QUIZ1_SCENE_PATH)
 	quiz1.set("embedded_mode", true)
 	_add(_quizzes, quiz1)
 
-	# 2. Quiz 2 Pit (center (74, 20), floor y = 5.8m)
-	var quiz2: Node3D = QUIZ2_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	# 2. Quiz 2 Pit (center (74, 20), floor y = 5.8m) – nạp lười khi Foxy lại gần
+	var quiz2 := LAZY_QUIZ_SLOT_SCRIPT.new() as Node3D
 	quiz2.name = "Quiz2"
 	quiz2.position = Vector3(64.0, 5.81, 9.0)
+	quiz2.set("quiz_scene_path", QUIZ2_SCENE_PATH)
 	quiz2.set("embedded_mode", true)
 	_add(_quizzes, quiz2)
 

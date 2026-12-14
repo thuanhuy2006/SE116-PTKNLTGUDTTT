@@ -49,7 +49,7 @@ const MOBILE_MAX_RENDER_HEIGHT := 720.0
 ## game nhỏ hơn ~30% thì máy thử giữ được 30 FPS đều, p90 ~32 ms)
 const MOBILE_LOW_SCALE := 0.5
 ## Cỡ atlas bóng mặt trời / bóng đèn điểm theo mức (0 = tắt bóng đèn điểm).
-const DIR_SHADOW_ATLAS: Array[int] = [2048, 2048, 4096]
+const DIR_SHADOW_ATLAS: Array[int] = [256, 2048, 4096]
 const POS_SHADOW_ATLAS: Array[int] = [0, 1024, 2048]
 const _META_SHADOW := &"gfx_shadow"
 const _META_GLOW := &"gfx_glow"
@@ -139,21 +139,26 @@ func render_scale() -> float:
 ## Giá trị gốc của scene giữ trong meta nên đổi mức qua lại không làm mất thiết lập của màn.
 func apply_graphics_to(scene: Node) -> void:
 	var low := graphics_quality == Quality.LOW
-	if is_mobile():
-		for n in scene.find_children("*", "Light3D", true, false):
+	var mob := is_mobile()
+	var stack: Array[Node] = [scene]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if mob and (n is OmniLight3D or n is SpotLight3D):
 			_apply_point_light(n)
-	for n in scene.find_children("*", "DirectionalLight3D", true, false):
-		var light := n as DirectionalLight3D
-		if not light.has_meta(_META_SHADOW):
-			light.set_meta(_META_SHADOW, light.shadow_enabled)
-		light.shadow_enabled = bool(light.get_meta(_META_SHADOW)) and not low
-	for n in scene.find_children("*", "WorldEnvironment", true, false):
-		var env := (n as WorldEnvironment).environment
-		if env == null:
-			continue
-		if not env.has_meta(_META_GLOW):
-			env.set_meta(_META_GLOW, env.glow_enabled)
-		env.glow_enabled = bool(env.get_meta(_META_GLOW)) and not low
+		elif n is DirectionalLight3D:
+			var light := n as DirectionalLight3D
+			if not light.has_meta(_META_SHADOW):
+				light.set_meta(_META_SHADOW, light.shadow_enabled)
+			light.shadow_enabled = bool(light.get_meta(_META_SHADOW)) and not low
+		elif n is WorldEnvironment:
+			var env := (n as WorldEnvironment).environment
+			if env == null:
+				continue
+			if not env.has_meta(_META_GLOW):
+				env.set_meta(_META_GLOW, env.glow_enabled)
+			env.glow_enabled = bool(env.get_meta(_META_GLOW)) and not low
 
 
 ## Điện thoại mức Thấp + Vừa: đèn điểm / đèn rọi (OmniLight3D, SpotLight3D) không chiếu lên vật nào (mức Vừa thêm 12/2026:
@@ -211,6 +216,9 @@ func _apply_mobile_runtime() -> void:
 	set_process(is_mobile())
 	if not is_mobile():
 		return
+	# KHÔNG bật nội suy vật lý (thử 12/2026: vật lý 30 Hz + khóa 45 FPS + nội suy → vật dời trong _process / tween khựng,
+	# map ngoài trời không giữ nổi 45 nên khung hình không đều). Số bước vật lý luôn = khóa FPS của màn: mỗi khung 1 bước.
+	get_tree().physics_interpolation = false
 	Engine.physics_ticks_per_second = MOBILE_PHYSICS_TICKS
 	Engine.max_fps = MOBILE_MAX_FPS
 	Engine.max_physics_steps_per_frame = MOBILE_MAX_PHYSICS_STEPS
@@ -218,8 +226,8 @@ func _apply_mobile_runtime() -> void:
 
 ## Màn nhẹ chạy 45 FPS trên điện thoại (12/2026, đo trên máy thật mức Thấp, bỏ khóa: boss Rừng ~55–60 FPS, trận Rồng
 ## ~50, 3 đấu trường hang Núi ~58–60). Vật lý đi cùng (45 lần / giây – mỗi khung đúng 1 bước, chuyển động đều); màn
-## này ít vật thể nên mỗi bước vật lý chỉ ~1,5–4 ms. Map ngoài trời giữ 30 (trận đông quái: bước vật lý 11–17 ms).
-## Chỉ ở mức đồ họa ≤ `MOBILE_FAST_MAX_QUALITY` – mức cao hơn không giữ nổi 45, khóa 45 chỉ làm khung hình không đều.
+## này ít vật thể nên mỗi bước vật lý chỉ ~1,5–4 ms. Map ngoài trời giữ 30: đo 13/12 mức Vừa khóa 45 → map Rừng chạy
+## 19–44 FPS (trung bình 36), khung hình không đều – khóa 30 đều hơn. Chỉ ở mức đồ họa ≤ `MOBILE_FAST_MAX_QUALITY`.
 const MOBILE_FAST_FPS := 45
 const MOBILE_FAST_MAX_QUALITY := Quality.LOW
 const MOBILE_FAST_SCENES: PackedStringArray = [

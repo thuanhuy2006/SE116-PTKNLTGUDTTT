@@ -29,6 +29,7 @@ func _initialize() -> void:
 	p.set("cinematic_lock", true)
 	p.get_node("Health").set("immune", true)
 	await frames(10)
+	check_strip_parts()
 	var made: Array = load(BATCHER).call("batch_level", lvl, true)
 	check(made.size() >= 1, "tạo được bộ gộp cây (%d bộ)" % made.size())
 	var bt: Node = made[0] if made.size() > 0 else null
@@ -79,8 +80,82 @@ func _initialize() -> void:
 	bt.call("set_cell_size", 4.0)
 	await frames(3)
 	check(coverage(bt, cam, true), "ô 4 m: đủ cây trong khung")
+	# cây bỏ node hình lúc vào cây (điện thoại): chỉ còn dữ liệu, bộ gộp vẫn vẽ đúng
+	var tree_script: Script = load("res://entities/objects/trees/forest_tree.gd")
+	tree_script.set("strip_test", true)
+	var nt: Node3D = load("res://entities/objects/trees/forest_tree.tscn").instantiate()
+	nt.set("size", 2)
+	nt.position = Vector3(p.global_position.x + 3.0, p.global_position.y, p.global_position.z - 3.0)
+	var forest_parent: Node = (parts[0] as Node).get_parent()
+	while forest_parent != null and not (forest_parent.get_script() == tree_script):
+		forest_parent = forest_parent.get_parent()
+	forest_parent = forest_parent.get_parent() if forest_parent != null else lvl
+	forest_parent.add_child(nt)
+	tree_script.set("strip_test", false)
+	var left := nt.find_children("*", "MeshInstance3D", true, false).size()
+	var mp: Array = nt.get("mobile_parts")
+	check(left == 0 and mp.size() >= 2, "cây mới bỏ node hình lúc vào cây (còn %d mesh, %d phần dữ liệu)" % [left, mp.size()])
+	var made2: Array = load(BATCHER).call("batch_level", forest_parent, true)
+	var bt2: Node = null
+	for b2: Node in made2:
+		if b2.get_parent() == forest_parent and (b2.get("_trees") as Array).has(nt):
+			bt2 = b2
+	check(bt2 != null and int(bt2.call("kind_count")) > 0, "bộ gộp nhận cây chỉ có dữ liệu")
+	if bt2 != null:
+		await frames(3)
+		bt2.call("refresh", cam)
+		check(int(bt2.call("shown_instances")) >= mp.size(), "cây chỉ có dữ liệu được vẽ (%d bản sao)" % int(bt2.call("shown_instances")))
 	print("DONE fails=", fails)
 	quit()
+
+
+## Dữ liệu từ mẫu (ForestTree.strip_parts – dùng khi bỏ node hình trên điện thoại) khớp đúng phần hình đang hiện của
+## từng cây thật: cùng mesh, cùng vật liệu, cùng transform
+func check_strip_parts() -> void:
+	var trees := 0
+	var bad := 0
+	var first_bad := ""
+	for n in lvl.find_children("*", "StaticBody3D", true, false):
+		if not n.has_method("strip_parts"):
+			continue
+		trees += 1
+		var actual: Array = []
+		for m in n.find_children("*", "MeshInstance3D", true, false):
+			var mi := m as MeshInstance3D
+			if mi.mesh == null or mi.mesh.get_surface_count() != 1 or not _shown_under(mi, n):
+				continue
+			var mat := mi.material_override
+			if mat == null:
+				mat = mi.get_surface_override_material(0)
+			if mat == null:
+				mat = mi.mesh.surface_get_material(0)
+			actual.append([mi.mesh, mat, mi.global_transform])
+		var expected: Array = n.call("strip_parts")
+		var ok := actual.size() == expected.size()
+		if ok:
+			for e: Array in expected:
+				var hit := false
+				for a: Array in actual:
+					if a[0] == e[0] and a[1] == e[1] and (a[2] as Transform3D).is_equal_approx(e[2]):
+						hit = true
+						break
+				if not hit:
+					ok = false
+					break
+		if not ok:
+			bad += 1
+			if first_bad == "":
+				first_bad = "%s: thật %d phần, mẫu %d phần" % [n.name, actual.size(), expected.size()]
+	check(trees > 2000 and bad == 0, "dữ liệu cây từ mẫu khớp phần hình thật (%d cây, sai %d %s)" % [trees, bad, first_bad])
+
+
+func _shown_under(mi: Node, top: Node) -> bool:
+	var cur := mi
+	while cur != null and cur != top:
+		if cur is Node3D and not (cur as Node3D).visible:
+			return false
+		cur = cur.get_parent()
+	return cur == top
 
 
 ## Mọi phần cây lọt màn hình nằm trong ô đang gộp; số bản sao = số phần cây của các ô đang gộp

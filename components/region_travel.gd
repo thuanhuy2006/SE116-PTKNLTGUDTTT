@@ -144,6 +144,10 @@ func _run() -> void:
 				pl.call("face_direction", -dest.global_basis.z, true)
 		pl.velocity = Vector3.ZERO
 		_apply(pl, state)
+		pl.reset_physics_interpolation()
+		var piv := pl.get("camera_pivot") as Node3D
+		if piv != null:
+			piv.reset_physics_interpolation()
 		var cam := pl.find_child("Camera3D", true, false) as Camera3D
 		if cam:
 			cam.make_current()

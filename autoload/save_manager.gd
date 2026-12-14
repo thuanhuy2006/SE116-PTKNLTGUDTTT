@@ -6,10 +6,47 @@ extends Node
 const SAVE_PATH := "user://save.cfg"
 
 var _cfg := ConfigFile.new()
+var _dirty := false
+var _flush_queued := false
 
 
 func _ready() -> void:
 	_cfg.load(SAVE_PATH)  # chưa có file thì bắt đầu rỗng
+
+
+func _exit_tree() -> void:
+	flush()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED \
+			or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		flush()
+
+
+func _is_autotest() -> bool:
+	return get_tree() != null and get_tree().get_script() != null
+
+
+func flush() -> void:
+	if not _dirty:
+		return
+	_dirty = false
+	_flush_queued = false
+	_cfg.save(SAVE_PATH)
+
+
+func _flush_deferred() -> void:
+	flush()
+
+
+func _mark_dirty() -> void:
+	_dirty = true
+	if _is_autotest() or not is_inside_tree():
+		flush()
+	elif not _flush_queued:
+		_flush_queued = true
+		_flush_deferred.call_deferred()
 
 
 func get_value(section: String, key: String, default: Variant = null) -> Variant:
@@ -23,20 +60,23 @@ func set_value(section: String, key: String, value: Variant) -> void:
 	if value == null:
 		if _cfg.has_section_key(section, key):
 			_cfg.erase_section_key(section, key)
+		else:
+			return
 	else:
 		_cfg.set_value(section, key, value)
-	_cfg.save(SAVE_PATH)
+	_mark_dirty()
 
 ## Xóa cả một mục (vd "dialogue", "story") – dùng khi Chơi mới.
 func clear_section(section: String) -> void:
 	if _cfg.has_section(section):
 		_cfg.erase_section(section)
-		_cfg.save(SAVE_PATH)
+		_mark_dirty()
 
 
 func clear() -> void:
 	_cfg = ConfigFile.new()
-	_cfg.save(SAVE_PATH)
+	_dirty = true
+	flush()
 
 ## Khóa lưu "<đường dẫn màn>::<đường dẫn node>". Màn = node tổ tiên nằm ngay dưới root
 ## (không dùng `current_scene`: RegionTravel thêm màn mới vào root TRƯỚC khi đổi

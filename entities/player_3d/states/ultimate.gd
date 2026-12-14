@@ -51,7 +51,16 @@ const FOXY_CLONE_MODEL_SCENE: PackedScene = preload("res://assets/models/foxy/Fo
 const FOXY_CLONE_MESH := preload("res://assets/models/foxy/foxy_clone_mesh.res")
 const MeshMerge := preload("res://components/perf/mesh_merge.gd")
 const CLONE_GUN_SCENE := preload("res://assets/models/weapon/gun/gun.tscn")
+const FxBatch := preload("res://components/perf/fx_batch.gd")
 static var _clone_gun: Mesh = null
+static var _clone_mats: Array[StandardMaterial3D] = []
+
+
+static func _is_mobile_node(ctx: Node) -> bool:
+	if ctx == null or not ctx.is_inside_tree():
+		return false
+	var sm := ctx.get_tree().root.get_node_or_null(^"SettingsManager")
+	return sm != null and bool(sm.call(&"is_mobile"))
 
 @export_group("Range & Damage")
 ## Bán kính vùng sát thương hình cầu tại tâm đòn đánh (m)
@@ -349,9 +358,46 @@ func _update(delta: float) -> void:
 
 # --- Pha 0: Cutscene & Nhảy lên cao trên tâm đòn đánh ---
 
+## Bản video cho điện thoại: `<tên>_mobile.ogv` 640×360 cạnh bản gốc 960×540 (quay lại bằng Movie Maker của Godot).
+## Bản web không có luồng phụ → giải mã Theora + đẩy khung lên GPU chạy trên luồng chính, bản gốc tốn ~80 ms / khung
+## trên máy thử (cắt cảnh chỉ ~10 FPS); số điểm ảnh còn 44%.
+func _video_for_device(stream: VideoStream) -> VideoStream:
+	if stream == null or not _is_mobile_node(foxy):
+		return stream
+	var p := stream.resource_path.get_basename() + "_mobile.ogv"
+	if ResourceLoader.exists(p):
+		var m := load(p) as VideoStream
+		if m != null:
+			return m
+	return stream
+
+
+## Video phủ kín màn hình → khỏi vẽ cảnh 3D phía sau (vẽ lại 3D trước khi hết video `CUTSCENE_3D_LEAD` s để vật mới
+## sinh trong lúc chiếu – tàu ma của Kiếm… – kịp biên dịch shader sau màn đen)
+const CUTSCENE_3D_LEAD := 0.5
+var _hid_vp: Viewport = null
+
+
+func _set_scene_3d(on: bool) -> void:
+	if on:
+		if _hid_vp != null and is_instance_valid(_hid_vp):
+			_hid_vp.disable_3d = false
+		_hid_vp = null
+		return
+	if _hid_vp != null or foxy == null or not foxy.is_inside_tree() or foxy.get_viewport().disable_3d:
+		return
+	_hid_vp = foxy.get_viewport()
+	_hid_vp.disable_3d = true
+	# rời màn giữa lúc chiếu (đổi màn, thua) → không để viewport gốc kẹt ở chế độ không vẽ 3D
+	var cb := _set_scene_3d.bind(true)
+	if not foxy.tree_exiting.is_connected(cb):
+		foxy.tree_exiting.connect(cb, CONNECT_ONE_SHOT)
+
+
 func _start_cutscene(stream: VideoStream) -> void:
 	_cutscene_finished_flag = false
 	_cutscene_max_time = 9.5
+	stream = _video_for_device(stream)
 
 	# Đóng băng toàn map trong lúc phát cutscene (chỉ Foxy và CanvasLayer cutscene chạy)
 	foxy.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -392,6 +438,13 @@ func _start_cutscene(stream: VideoStream) -> void:
 		if DisplayServer.get_name() == "headless" and cutscene_duration_override < 0.0:
 			# Trong chế độ headless không có audio output nên VideoStreamTheora có thể không tự phát hết 9s
 			_cutscene_max_time = minf(_cutscene_max_time, 0.4)
+		if _cutscene_max_time > CUTSCENE_3D_LEAD + 0.5:
+			_set_scene_3d(false)
+			var layer := _cutscene_layer
+			foxy.get_tree().create_timer(maxf(_cutscene_max_time - 0.5 - CUTSCENE_3D_LEAD, 0.0), true).timeout.connect(
+				func() -> void:
+					if layer == _cutscene_layer:
+						_set_scene_3d(true))
 	else:
 		_cutscene_finished_flag = true
 
@@ -401,6 +454,7 @@ func _on_video_finished() -> void:
 
 
 func _cleanup_cutscene() -> void:
+	_set_scene_3d(true)
 	if _cutscene_layer != null and is_instance_valid(_cutscene_layer):
 		_cutscene_layer.queue_free()
 	_cutscene_layer = null
@@ -621,6 +675,7 @@ func _update_dismount_phase(_delta: float) -> void:
 
 	if t >= 1.0:
 		foxy.global_position = _dismount_land_pos
+		foxy.reset_physics_interpolation()
 		_release_trapped_enemies()
 		change_state(next_grounded_state())
 
@@ -966,8 +1021,9 @@ func _spawn_explosion_block(world_pos: Vector3, max_scale: float = 1.8, duration
 func _spawn_big_explosion_burst(center: Vector3) -> void:
 	Sfx.play_3d(&"ult_big_explosion", center, 1.5, 0.03)
 	_spawn_explosion_block(center + Vector3(0.0, 1.1, 0.0), 5.4, 0.56)
-	for i in 16:
-		var angle := (TAU * float(i)) / 16.0
+	var ring_count := 8 if _is_mobile_node(foxy) else 16
+	for i in ring_count:
+		var angle := (TAU * float(i)) / float(ring_count)
 		var dist := randf_range(0.8, aoe_radius * 0.9)
 		var pos := center + Vector3(cos(angle) * dist, randf_range(0.35, 2.5), sin(angle) * dist)
 		_spawn_explosion_block(pos, randf_range(2.0, 3.6), randf_range(0.34, 0.52))
@@ -1025,14 +1081,15 @@ func _spawn_big_explosion_burst(center: Vector3) -> void:
 	pillar.global_position = center + Vector3(0.0, 3.6, 0.0)
 	_spawn_burst_extra(pillar, pmat, null, Vector3(0.55, 0.65, 0.55), Vector3(1.35, 1.15, 1.35), 0.52, 0.0, 0.92)
 
-	# Ánh sáng rọi mạnh khoảnh khắc tàu đâm xuống
-	var burst_light := OmniLight3D.new()
-	burst_light.light_color = Color(1.0, 0.58, 0.18, 1.0)
-	burst_light.light_energy = 4.0
-	burst_light.omni_range = aoe_radius * 2.6
-	_fx_root.add_child(burst_light)
-	burst_light.global_position = center + Vector3(0.0, 2.2, 0.0)
-	_spawn_burst_extra(burst_light, null, burst_light, Vector3.ONE, Vector3.ONE, 0.55, 4.0)
+	if not FxBatch.lights_off(foxy):
+		# Ánh sáng rọi mạnh khoảnh khắc tàu đâm xuống
+		var burst_light := OmniLight3D.new()
+		burst_light.light_color = Color(1.0, 0.58, 0.18, 1.0)
+		burst_light.light_energy = 4.0
+		burst_light.omni_range = aoe_radius * 2.6
+		_fx_root.add_child(burst_light)
+		burst_light.global_position = center + Vector3(0.0, 2.2, 0.0)
+		_spawn_burst_extra(burst_light, null, burst_light, Vector3.ONE, Vector3.ONE, 0.55, 4.0)
 
 
 func _update_explosions(delta: float) -> void:
@@ -1153,12 +1210,13 @@ func _setup_spherical_aoe() -> void:
 	rim.material_override = _aoe_rim_mat
 	_fx_root.add_child(rim)
 
-	_aoe_light = OmniLight3D.new()
-	_aoe_light.light_color = Color(1.0, 0.54, 0.18, 1.0)
-	_aoe_light.light_energy = 2.4
-	_aoe_light.omni_range = aoe_radius * 2.4
-	_aoe_light.position = Vector3(0.0, 1.4, 0.0)
-	_fx_root.add_child(_aoe_light)
+	if not FxBatch.lights_off(foxy):
+		_aoe_light = OmniLight3D.new()
+		_aoe_light.light_color = Color(1.0, 0.54, 0.18, 1.0)
+		_aoe_light.light_energy = 2.4
+		_aoe_light.omni_range = aoe_radius * 2.4
+		_aoe_light.position = Vector3(0.0, 1.4, 0.0)
+		_fx_root.add_child(_aoe_light)
 
 
 func _capture_and_pin_enemies_in_aoe() -> void:
@@ -1297,6 +1355,7 @@ func _enter_gun_ultimate() -> void:
 	away = away.normalized()
 	var vantage := _find_in_bounds_gun_vantage(_center_pos, away, gun_ult_vantage_distance)
 	foxy.global_position = vantage
+	foxy.reset_physics_interpolation()
 	var to_tgt := _center_pos - foxy.global_position
 	to_tgt.y = 0.0
 	if to_tgt.length_squared() > 0.001:
@@ -1325,7 +1384,7 @@ func _enter_gun_ultimate() -> void:
 static func _clone_gun_mesh() -> Mesh:
 	if _clone_gun == null:
 		var g := CLONE_GUN_SCENE.instantiate() as Node3D
-		var mi := MeshMerge.merge(g)
+		var mi := MeshMerge.merge(g, 2, "Merged", true)
 		if mi != null:
 			for k in mi.mesh.get_surface_count():
 				(mi.mesh as ArrayMesh).surface_set_material(k, mi.get_surface_override_material(k))
@@ -1338,10 +1397,28 @@ func _ready() -> void:
 	_clone_gun_mesh()
 
 
+static func _shared_clone_mat(is_cyan: bool) -> StandardMaterial3D:
+	if _clone_mats.is_empty():
+		for tint in [Color(0.28, 0.85, 1.0, 0.75), Color(1.0, 0.62, 0.18, 0.75)]:
+			var m := StandardMaterial3D.new()
+			# màu gốc (màu đỉnh) + sắc phát sáng trong 1 lần vẽ – trước là lớp phủ cộng sáng vẽ thêm lần nữa
+			m.vertex_color_use_as_albedo = true
+			m.roughness = 0.9
+			m.emission_enabled = true
+			m.emission = Color(tint.r, tint.g, tint.b)
+			m.emission_energy_multiplier = tint.a
+			_clone_mats.append(m)
+	var mat := _clone_mats[0 if is_cyan else 1]
+	mat.emission_energy_multiplier = 0.75
+	return mat
+
+
 func _spawn_gun_ult_clones() -> void:
 	var host: Node = foxy.get_parent() if foxy.get_parent() != null else foxy
 	var src_gun := foxy.weapon_holder.get_node_or_null("Gun") as Node3D if foxy.weapon_holder != null else null
 	var angles := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
+	var cyan_mat := _shared_clone_mat(true)
+	var orange_mat := _shared_clone_mat(false)
 	for i in range(4):
 		var ang: float = angles[i]
 		var out_dir := Vector3(cos(ang), 0.0, sin(ang)).normalized()
@@ -1357,14 +1434,7 @@ func _spawn_gun_ult_clones() -> void:
 		model.name = "Model"
 		clone.add_child(model)
 
-		var tint := Color(0.28, 0.85, 1.0, 0.75) if i == 0 else Color(1.0, 0.62, 0.18, 0.75)
-		var mat_ov := StandardMaterial3D.new()
-		# màu gốc (màu đỉnh) + sắc phát sáng trong 1 lần vẽ – trước là lớp phủ cộng sáng vẽ thêm lần nữa
-		mat_ov.vertex_color_use_as_albedo = true
-		mat_ov.roughness = 0.9
-		mat_ov.emission_enabled = true
-		mat_ov.emission = Color(tint.r, tint.g, tint.b)
-		mat_ov.emission_energy_multiplier = tint.a
+		var mat_ov := cyan_mat if i == 0 else orange_mat
 		for child in model.find_children("*", "MeshInstance3D", true, false):
 			var mi := child as MeshInstance3D
 			if mi != null:

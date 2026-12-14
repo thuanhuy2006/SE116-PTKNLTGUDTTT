@@ -22,7 +22,7 @@ const MOTE_PATH := "res://assets/ui/title_menu/fx_mote.png"
 const TEXT := "ĐANG TẢI..."
 ## Phần thanh dành cho nạp scene (phần còn lại cho vẽ trước shader)
 const LOAD_SHARE := 0.3
-const FADE_OUT := 0.45
+const FADE_OUT := 0.3
 const BarScript := preload("res://ui/loading/loading_bar.gd")
 const TEXT_SHADER := preload("res://ui/loading/loading_text.gdshader")
 const FONT_SIZE := 26
@@ -31,6 +31,12 @@ signal opened
 signal closed
 
 static var _inst: LoadingScreen
+## Mốc thời gian lần vào màn gần nhất ([[ms, nhãn], …] – PerfBench in ra để tách thời gian tải); `change_scene` xóa lại
+static var trace: Array = []
+
+
+static func mark(label: String) -> void:
+	trace.append([Time.get_ticks_msec(), label])
 
 var _hold := 0
 var _target := 0.0
@@ -74,9 +80,13 @@ static func open(from: Node, fade := 0.3) -> LoadingScreen:
 ## Đổi scene có màn tải: hiện màn tải → nạp scene chạy nền (thanh 0 → LOAD_SHARE) → đổi scene → thả.
 ## Màn mới là Level thì Level giữ màn tải tiếp trong lúc vẽ trước shader.
 static func change_scene(tree: SceneTree, path: String) -> void:
-	var ls := open(tree.root, 0.3)
+	trace.clear()
+	mark("bắt đầu")
+	var ls := open(tree.root, 0.15)
 	await ls.wait_opened()
+	mark("màn tải hiện")
 	var packed := await ls.load_packed(path, 0.0, LOAD_SHARE)
+	mark("nạp scene")
 	if packed == null:
 		ls.release()
 		tree.change_scene_to_file(path)
@@ -85,7 +95,9 @@ static func change_scene(tree: SceneTree, path: String) -> void:
 		push_error("LoadingScreen: không đổi được sang %s" % path)
 		ls.release()
 		return
+	mark("tạo node")
 	await tree.scene_changed
+	mark("vào cây")
 	await tree.process_frame   # để Level._warmup (gọi deferred trong _ready) kịp giữ màn tải
 	ls.release()
 
@@ -348,7 +360,7 @@ func _process(delta: float) -> void:
 		_target = 1.0
 	var gap := _target - _shown
 	if gap > 0.0:
-		var speed := gap * (6.0 if _closing else 3.0) + (0.6 if _closing else 0.08)
+		var speed := gap * (10.0 if _closing else 3.0) + (1.5 if _closing else 0.08)
 		_shown = minf(_shown + speed * dt, _target)
 	_zoom_t += dt
 	if _bg:
@@ -360,7 +372,7 @@ func _process(delta: float) -> void:
 		_bar.call("advance", dt)
 	if _closing and not _fading and _shown >= 0.999:
 		_full_t += dt
-		if _full_t >= 0.2:
+		if _full_t >= 0.05:
 			_close()
 
 
@@ -378,6 +390,7 @@ func _close() -> void:
 		if _hold > 0:   # có bên mở lại trong lúc đang mờ đi
 			_show(0.0)
 			return
+		mark("màn tải đóng")
 		closed.emit()
 		if _inst == self:
 			_inst = null

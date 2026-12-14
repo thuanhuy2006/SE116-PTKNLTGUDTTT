@@ -72,6 +72,8 @@ class _Edge extends Node:
 	func _physics_process(_d: float) -> void:
 		if first:
 			bench._edge_physics()
+		else:
+			bench._edge_physics_end()
 
 
 static func requested_map() -> int:
@@ -147,7 +149,19 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+## Thời gian _physics_process của các node (từ node đầu tới node cuối) trong lượt đo – phần còn lại của "vật lý" là bước
+## Jolt, tín hiệu va chạm (flush), tín hiệu process_frame
+var _phys_nodes_acc := 0.0
+var _phys_step_t0 := 0
+
+
+func _edge_physics_end() -> void:
+	if _recording and _phys_step_t0 > 0:
+		_phys_nodes_acc += (Time.get_ticks_usec() - _phys_step_t0) / 1000.0
+
+
 func _edge_physics() -> void:
+	_phys_step_t0 = Time.get_ticks_usec()
 	if not _recording:
 		return
 	if not _phys_open:
@@ -180,6 +194,64 @@ func _edge_process(first: bool) -> void:
 	elif _recording:
 		_acc_script += (now - _proc_t0) / 1000.0
 		_cur_script = (now - _proc_t0) / 1000.0
+
+
+var _ready_cost: Array = []   # [ms, tên] – `loadprof=1`
+var _ready_last := 0
+var _ready_sum := {}
+var _ready_cnt := {}
+
+
+## `loadprof=1`: mỗi node vừa vào cây → nghe tín hiệu `ready` của nó; thời gian giữa 2 lần `ready` liên tiếp ≈ _ready của
+## node sau (các con đã xong trước) – gán cho node đó
+## Cũng đo lúc VÀO CÂY: `node_added` phát ngay sau khi node vào cây (thứ tự trước – sau), khoảng giữa 2 sự kiện liên tiếp
+## (vào cây / ready) ≈ việc của node này lúc vào cây (đăng ký vào renderer, thân vật lý…) – gộp theo lớp / script
+var _enter_sum := {}
+var _enter_top: Array = []
+var _enter_cnt := {}
+
+
+func _on_load_node_added(n: Node) -> void:
+	n.ready.connect(_on_load_node_ready.bind(n), CONNECT_ONE_SHOT)
+	var now := Time.get_ticks_usec()
+	var tr: Array = LoadingScreen.trace
+	if not tr.is_empty() and str(tr[-1][1]) == "tạo node" and _ready_last > 0:
+		var key := (n.get_script() as Script).resource_path.get_file() if n.get_script() != null else n.get_class()
+		var edt := (now - _ready_last) / 1000.0
+		_enter_sum[key] = float(_enter_sum.get(key, 0.0)) + edt
+		_enter_cnt[key] = int(_enter_cnt.get(key, 0)) + 1
+		if edt >= 8.0:
+			var pth := str(n.name)
+			var par := n.get_parent()
+			for k in 3:
+				if par == null:
+					break
+				pth = str(par.name) + "/" + pth
+				par = par.get_parent()
+			_enter_top.append([int(edt), pth])
+	_ready_last = now
+
+
+func _on_load_node_ready(n: Node) -> void:
+	var now := Time.get_ticks_usec()
+	var tr: Array = LoadingScreen.trace
+	if tr.is_empty() or str(tr[-1][1]) != "tạo node":   # chỉ đo trong lúc các node của màn chạy _ready
+		_ready_last = now
+		return
+	if _ready_last > 0:
+		var dt := (now - _ready_last) / 1000.0
+		# gộp theo script (không script: theo lớp) – nhiều node nhỏ (cây, đồ trang trí) cộng lại mới thấy
+		var key := (n.get_script() as Script).resource_path.get_file() if n.get_script() != null else n.get_class()
+		_ready_sum[key] = float(_ready_sum.get(key, 0.0)) + dt
+		_ready_cnt[key] = int(_ready_cnt.get(key, 0)) + 1
+		if dt >= 5:
+			var nm := str(n.name)
+			if n.get_script() != null:
+				nm += "(" + str((n.get_script() as Script).resource_path.get_file()) + ")"
+			if n.get_parent() != null:
+				nm = str(n.get_parent().name) + "/" + nm
+			_ready_cost.append([int(dt), nm])
+	_ready_last = now
 
 
 func _out(line: String) -> void:
@@ -220,6 +292,19 @@ func _run() -> void:
 	var parts: Array = levels[map_index].get("parts", [])
 	if _param("part").is_valid_int() and int(_param("part")) < parts.size():   # `part=<i>`: scene phụ của map (hang Núi: part=0)
 		path = str(parts[int(_param("part"))])
+	if _param("nostrip") != "":   # `nostrip=1`: cây điện thoại giữ node hình (ForestTree._strip_visuals) – so sánh
+		tree.set_meta(&"no_tree_strip", true)
+	if _param("rectcol") != "":   # `rectcol=1`: va chạm mặt đất dạng lưới chữ nhật như cũ (không đệm vuông)
+		ForestTerrain.square_collision = false
+	if _param("bg") != "":   # `bg=1|0`: vẽ dần phần shader còn lại trong lúc chơi (mặc định tắt – chỉ biên dịch khi vật hiện ra)
+		ShaderWarmup.opt_background = _param("bg") != "0"
+	if _param("pnow") != "":   # `pnow=0|1`: hiệu ứng chiêu của Foxy vẽ ở màn tải (mặc định bật) hay chờ lúc dùng lần đầu
+		ShaderWarmup.opt_player_now = _param("pnow") != "0"
+	if _param("nowarm") != "":   # `nowarm=1`: bỏ vẽ trước shader (Level._warmup) – đo phần còn lại của thời gian vào màn
+		tree.set_meta(&"no_warmup", true)
+	if _param("loadprof") != "":   # `loadprof=1`: đo _ready từng node lúc vào màn, in các node lâu nhất
+		tree.node_added.connect(_on_load_node_added)
+		tree.set_meta(&"occ_prof", true)
 	LoadingScreen.change_scene(tree, path)
 	var limit := Time.get_ticks_msec() + 900000
 	while Time.get_ticks_msec() < limit:
@@ -268,8 +353,8 @@ func _run() -> void:
 		var ih := (_foxy as Node).get_node_or_null("InteractHighlight")
 		if ih != null:
 			ih.process_mode = Node.PROCESS_MODE_DISABLED
-	if _param("interp") != "":   # `interp=1`: bật nội suy vật lý (vật lý 30 Hz mà khung hình cao hơn vẫn mượt)
-		get_tree().physics_interpolation = true
+	if _param("interp") != "":   # `interp=1|0`: bật / tắt nội suy vật lý (vật lý 30 Hz mà khung hình cao hơn vẫn mượt)
+		get_tree().physics_interpolation = _param("interp") != "0"
 	if _param("walk") != "" and _foxy != null:
 		_walk = true
 		_walk_c = (_foxy as Node3D).global_position - Vector3(WALK_R, 0.0, 0.0)
@@ -306,9 +391,14 @@ func _run() -> void:
 	if _param("wprof") != "":
 		var st: Dictionary = load("res://components/perf/shader_warmup.gd").get("last_stats")
 		var hits := []
-		for e: Variant in st.get("profile", []):
+		var prof: Array = st.get("profile", []).duplicate()
+		prof.sort_custom(func(x: Variant, y: Variant) -> bool: return float(x[0]) > float(y[0]))
+		var sum := 0.0
+		for e: Variant in prof:
+			sum += float(e[0])
 			if str(e[1]).contains(_param("wprof")):
 				hits.append("%.0fms %s" % [float(e[0]), str(e[1])])
+		_out("vẽ trước: tổng các mục %.0f ms / %d mục" % [sum, prof.size()])
 		_out("vẽ trước có '%s': %d mục · %s" % [_param("wprof"), hits.size(), " | ".join(hits.slice(0, 40))])
 	if _param("wcheck") != "":   # `wcheck=<tên node>`: vật liệu của node đó (và con) có nằm trong danh sách đã vẽ trước?
 		var kept := {}
@@ -393,6 +483,55 @@ func _run() -> void:
 				ls.append("%s(%d)" % [c.name, c.find_children("*", "CanvasItem", true, false).size()])
 		_out("lớp 2D: " + ", ".join(ls))
 	_out("map %d vào màn %.1f s · vẽ trước %s" % [map_index, (Time.get_ticks_msec() - t0) / 1000.0, str(load("res://components/perf/shader_warmup.gd").get("last_stats"))])
+	var tr: Array = LoadingScreen.trace
+	var phases := []
+	for i in range(1, tr.size()):
+		phases.append("%s %.1f" % [tr[i][1], (int(tr[i][0]) - int(tr[i - 1][0])) / 1000.0])
+	_out("các bước vào màn (s): " + " · ".join(phases))
+	var gm_boot := tree.root.get_node_or_null("GameManager")
+	if gm_boot != null and gm_boot.get("common_load_ms") != null:
+		_out("nạp sẵn lúc khởi động: %d ms" % int(gm_boot.get("common_load_ms")))
+	if tree.node_added.is_connected(_on_load_node_added):
+		tree.node_added.disconnect(_on_load_node_added)
+		_ready_cost.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		var top := []
+		for e: Array in _ready_cost.slice(0, 30):
+			top.append("%s %d" % [e[1], e[0]])
+		var total := 0
+		for e: Array in _ready_cost:
+			total += int(e[0])
+		_out("_ready lâu nhất (ms, tổng %d / %d node): %s" % [total, _ready_cost.size(), " · ".join(top)])
+		var keys := _ready_sum.keys()
+		keys.sort_custom(func(x: Variant, y: Variant) -> bool: return float(_ready_sum[x]) > float(_ready_sum[y]))
+		var by := []
+		for k: Variant in keys.slice(0, 30):
+			by.append("%s %d×%d" % [k, int(_ready_sum[k]), int(_ready_cnt[k])])
+		_out("_ready theo script (ms × số node): " + " · ".join(by))
+		var ek := _enter_sum.keys()
+		ek.sort_custom(func(x: Variant, y: Variant) -> bool: return float(_enter_sum[x]) > float(_enter_sum[y]))
+		var eb := []
+		var et := 0.0
+		for k: Variant in ek:
+			et += float(_enter_sum[k])
+		for k: Variant in ek.slice(0, 25):
+			eb.append("%s %d×%d" % [k, int(_enter_sum[k]), int(_enter_cnt[k])])
+		_out("vào cây theo lớp (ms × số node, tổng %d): %s" % [int(et), " · ".join(eb)])
+		_enter_top.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		var et2 := []
+		for e: Array in _enter_top.slice(0, 40):
+			et2.append("%s %d" % [e[1], e[0]])
+		_out("vào cây lâu nhất (ms, %d node ≥ 8 ms): %s" % [_enter_top.size(), " · ".join(et2)])
+		var oc: Variant = tree.get_meta(&"occ_prof", null)
+		if oc is Dictionary:
+			var ok := (oc as Dictionary).keys()
+			ok.sort_custom(func(x: Variant, y: Variant) -> bool: return int(oc[x][0]) > int(oc[y][0]))
+			var tot := 0
+			for k: Variant in ok:
+				tot += int(oc[k][0])
+			var lines := []
+			for k: Variant in ok.slice(0, 25):
+				lines.append("%s %d ms (%d tg)" % [k, int(oc[k][0]) / 1000, int(oc[k][2])])
+			_out("lưới vật che: %d mesh, %d ms · %s" % [ok.size(), tot / 1000, " · ".join(lines)])
 	var root := tree.root
 	var dpr: Variant = JavaScriptBridge.eval("window.devicePixelRatio", true) if OS.has_feature("web") else 1.0
 	var q_now: int = int(sm.get("graphics_quality")) if sm != null else -1
@@ -472,6 +611,30 @@ func _run() -> void:
 				_out("%d:%s%s x=%.1f" % [Time.get_ticks_msec(), st, "+phải" if run else "", (_foxy as Node3D).global_position.x])
 			await get_tree().process_frame
 		return
+	if _param("portal") != "" and _foxy != null:   # `portal=<tên>`: đi vào cổng đó (RegionPortal), chờ màn tới vào xong
+		var gate := get_tree().current_scene.find_child(_param("portal"), true, false) as Node3D
+		if gate == null:
+			_out("không có cổng %s" % _param("portal"))
+		else:
+			var from := get_tree().current_scene
+			var tg := Time.get_ticks_msec()
+			(_foxy as Node3D).global_position = gate.global_position + Vector3(0.0, 0.3, 0.0)
+			while get_tree().current_scene == from and Time.get_ticks_msec() - tg < 30000:
+				await get_tree().process_frame
+			while LoadingScreen.is_open() and Time.get_ticks_msec() - tg < 90000:
+				await get_tree().process_frame
+			var sc := get_tree().current_scene
+			_out("qua cổng %s → %s sau %.1f s" % [_param("portal"), sc.scene_file_path.get_file() if sc != null else "-",
+				(Time.get_ticks_msec() - tg) / 1000.0])
+			await _wait(5.0)
+			_out("5 s sau: %d khung · Foxy %s" % [Engine.get_frames_drawn(), str((_foxy as Node3D).global_position.round())
+				if is_instance_valid(_foxy) and (_foxy as Node3D).is_inside_tree() else "(Foxy mới)"])
+		_out("XONG")
+		if not OS.has_feature("web"):
+			get_tree().quit()
+		return
+	if _param("pre").is_valid_float():   # `pre=<giây>`: chờ thêm trước khi đo (qua lúc shader còn biên dịch dần)
+		await _wait(float(_param("pre")))
 	if _param("dist") != "":   # `dist=<giây>`: phân bố thời gian khung + khung chậm vì đâu – đứng yên rồi chạy vòng
 		var sec := float(_param("dist")) if _param("dist").is_valid_float() else 12.0
 		_walk = false
@@ -480,17 +643,25 @@ func _run() -> void:
 			dmiss = (load("res://" + "tools/perf/missing_mats.gd") as Script).new() as Node
 			add_child(dmiss)
 			dmiss.call("start")
+		var glz0 := _gl_programs()
 		await _dist_report(sec)
+		if glz0 >= 0:
+			_out("  biên dịch shader lúc đứng: %d" % (_gl_programs() - glz0))
 		if _foxy != null:
 			_walk = true
 			_walk_c = (_foxy as Node3D).global_position - Vector3(WALK_R, 0.0, 0.0)
+			glz0 = _gl_programs()
 			await _dist_report(sec * 2.0)
+			if glz0 >= 0:
+				_out("  biên dịch shader lúc chạy: %d" % (_gl_programs() - glz0))
 		if dmiss != null:
 			var df: Dictionary = dmiss.get("found")
 			for k: String in df:
 				print("CHƯA VẼ TRƯỚC: %s\n    %s" % [df[k], k])
 			_out("chưa vẽ trước: %d vật liệu" % df.size())
 		_out("XONG")
+		if _param("linger").is_valid_float():   # `linger=<giây>`: máy tính – chạy tiếp chừng đó giây rồi mới thoát
+			await _wait(float(_param("linger")))
 		if not OS.has_feature("web"):
 			get_tree().quit()
 		return
@@ -534,10 +705,14 @@ func _run() -> void:
 				await _dist_report(fsec)
 				_fight = 0.0
 				_fight_release()
+				_fight_cost_restore()
 				# chờ chiêu R (cắt cảnh dừng game) xong hẳn rồi mới đổi vũ khí
-				var wait_end := Time.get_ticks_msec() + 20000
+				var wait0 := Time.get_ticks_msec()
+				var wait_end := wait0 + 20000
 				while Time.get_ticks_msec() < wait_end and (get_tree().paused or _fight_state() in ["ultimate", "skille"]):
 					await get_tree().process_frame
+				if Time.get_ticks_msec() - wait0 > 300:
+					_out("  chờ hết chiêu %.1f s · %s" % [(Time.get_ticks_msec() - wait0) / 1000.0, _ult_phase_text()])
 				if _param("dcsrc") != "":
 					_src_report()
 				else:
@@ -603,6 +778,7 @@ func _run() -> void:
 ## Đếm node đang chạy _process / _physics_process theo script (chỗ tốn CPU tiềm năng)
 func _processing_summary() -> String:
 	var counts := {}
+	var pc := {}
 	var total_p := 0
 	var total_ph := 0
 	var stack: Array[Node] = [_scene]
@@ -610,6 +786,19 @@ func _processing_summary() -> String:
 		var n: Node = stack.pop_back()
 		var p := n.is_processing()
 		var ph := n.is_physics_processing()
+		if n is CollisionObject3D and (n as CollisionObject3D).is_inside_tree():
+			var co := n as CollisionObject3D
+			var k := "vùng" if co is Area3D else ("di động" if co is AnimatableBody3D else ("nhân vật" if co is CharacterBody3D else ("tĩnh" if co is StaticBody3D else "khác")))
+			if co is Area3D and not (co as Area3D).monitoring and not (co as Area3D).monitorable:
+				k = "vùng tắt"
+			elif co.process_mode == Node.PROCESS_MODE_DISABLED or co.get_parent() == null:
+				k = "tắt"
+			pc[k] = int(pc.get(k, 0)) + 1
+			var sh := 0
+			for o in co.get_shape_owners():
+				if not co.is_shape_owner_disabled(o):
+					sh += co.shape_owner_get_shape_count(o)
+			pc[k + " hình"] = int(pc.get(k + " hình", 0)) + sh
 		if p or ph:
 			total_p += int(p)
 			total_ph += int(ph)
@@ -623,7 +812,13 @@ func _processing_summary() -> String:
 	var top: PackedStringArray = []
 	for k in keys.slice(0, 10):
 		top.append("%s %d" % [k, counts[k]])
-	return "đang xử lý: %d _process, %d _physics · %s" % [total_p, total_ph, ", ".join(top)]
+	var pcs: PackedStringArray = []
+	for k in pc.keys():
+		pcs.append("%s %d" % [k, pc[k]])
+	_out("thân va chạm: " + ", ".join(pcs))
+	return "đang xử lý: %d _process, %d _physics · %s · vật lý: %d vật hoạt động, %d cặp va chạm, %d đảo" % [total_p,
+		total_ph, ", ".join(top), Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),
+		Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS), Performance.get_monitor(Performance.PHYSICS_3D_ISLAND_COUNT)]
 
 
 ## So số node theo (lớp | script | cha) trước / sau `sec` giây: in các nhóm tăng / giảm nhiều nhất.
@@ -1225,6 +1420,21 @@ func _act_step(delta: float) -> void:
 			_fight_tap("ultimate", _act_t < 0.1)
 
 
+## Pha chiêu R đang chạy (tìm chiêu kẹt): trạng thái, pha Súng, thời gian trong pha, time_scale
+func _ult_phase_text() -> String:
+	var fsm: Variant = _foxy.get("fsm")
+	var st: Object = null
+	if fsm != null:
+		var states: Variant = (fsm as Object).get("states")
+		if states is Dictionary:
+			st = (states as Dictionary).get("ultimate")
+	if st == null:
+		return "trạng thái %s" % _fight_state()
+	return "trạng thái %s · súng %s pha %s · trong pha %.1f s · time_scale %.2f · dừng %s · vũ khí %s" % [_fight_state(),
+		str(st.get("_is_gun_ultimate")), str(st.get("_gun_ult_phase")), float(st.get("_phase_elapsed")), Engine.time_scale,
+		str(get_tree().paused), str(_foxy.get("current_weapon"))]
+
+
 func _fight_release() -> void:
 	for act: String in ["attack", "skill_e", "ultimate"]:
 		if InputMap.has_action(act):
@@ -1256,6 +1466,18 @@ func _fight_cost(delta: float) -> void:
 		_fc[2] += Time.get_ticks_usec() - t
 		_fc[5] += 1
 	_fc[0] += 1
+
+
+## Hết vòng đánh: trả lại vật lý cho Foxy + quái mà `_fight_cost` đã tắt để tự bấm giờ (không thì lúc chờ giữa 2 vòng
+## Foxy đứng hình – chiêu R kẹt mãi, vòng sau bắt đầu giữa chiêu R của vũ khí trước)
+func _fight_cost_restore() -> void:
+	if _param("fcost") == "":
+		return
+	if _foxy != null and is_instance_valid(_foxy):
+		_foxy.set_physics_process(true)
+	for m in _fight_mobs:
+		if is_instance_valid(m):
+			(m as Node).set_physics_process(true)
 
 
 func _fight_step(delta: float) -> void:
@@ -1300,6 +1522,9 @@ func _fight_tap(act: String, down: bool) -> void:
 		Input.action_release(act)
 
 
+var _portals_off := false
+
+
 func _physics_process(delta: float) -> void:
 	if _fight > 0.0 and _foxy != null and is_instance_valid(_foxy):
 		_fight_step(delta)
@@ -1309,8 +1534,13 @@ func _physics_process(delta: float) -> void:
 	if _act != "" and _foxy != null and is_instance_valid(_foxy):
 		_act_step(delta)
 		return
-	if not _walk or _foxy == null or not is_instance_valid(_foxy):
+	if not _walk or _foxy == null or not is_instance_valid(_foxy) or not (_foxy as Node).is_inside_tree():
 		return
+	if not _portals_off:   # vòng chạy thử không lọt vào cửa sang màn khác (Hang Núi: Foxy cũ bị tách khỏi màn → bản web sập)
+		_portals_off = true
+		for rp: Node in get_tree().root.find_children("*", "Area3D", true, false):
+			if rp is RegionPortal:
+				(rp as RegionPortal).set_enabled(false)
 	_walk_a += WALK_SPEED / WALK_R * delta
 	var p := _walk_c + Vector3(cos(_walk_a), 0.0, sin(_walk_a)) * WALK_R
 	var f := _foxy as Node3D
@@ -1425,6 +1655,7 @@ func _dist_report(sec: float) -> void:
 	_frames.clear()
 	_added.clear()
 	_added_frame.clear()
+	_phys_nodes_acc = 0.0
 	if not get_tree().node_added.is_connected(_on_node_added_rec):
 		get_tree().node_added.connect(_on_node_added_rec)
 	_rec_frames = true
@@ -1517,6 +1748,12 @@ func _dist_report(sec: float) -> void:
 		_dist_label if _dist_label != "" else ("đang chạy" if _walk else "đứng yên"), n, n / (total / 1000.0), srt[n / 2], srt[int(n * 0.9)],
 		srt[mini(n - 1, int(n * 0.99))], srt[n - 1], 100 * int(slow[0]) / n, 100 * over50 / n])
 	_out("  FPS thật mỗi nửa giây: thấp nhất %s · %s" % [str((win[3] as Array).min()), " ".join(PackedStringArray((win[3] as Array).map(str)))])
+	var tot_ph := 0.0
+	for fr: Array in _frames:
+		tot_ph += float(fr[1])
+	_out("  vật lý / khung: %.1f ms = node _physics_process %.1f + còn lại (Jolt, tín hiệu, việc đầu khung) %.1f" % [
+		tot_ph / maxf(1.0, _frames.size()), _phys_nodes_acc / maxf(1.0, _frames.size()),
+		(tot_ph - _phys_nodes_acc) / maxf(1.0, _frames.size())])
 	var dcv := PackedInt32Array()
 	for fr in _frames:
 		if (fr as Array).size() > 5:
@@ -1805,7 +2042,7 @@ func _apply_one(step: String, on: bool) -> void:
 					(c as CanvasLayer).visible = false
 				elif _saved.has(c):
 					(c as CanvasLayer).visible = _saved[c]
-		"tắt vùng", "tắt va cây", "tắt va đất", "dừng bước vật lý":   # chi phí bước vật lý: Area3D dò / thân cây / địa hình / _physics_process
+		"tắt vùng", "tắt va cây", "tắt va đất", "dừng bước vật lý", "dừng vật nổi", "dừng script trừ vật nổi":   # chi phí bước vật lý: Area3D dò / thân cây / địa hình / _physics_process (vật nổi = AnimatableBody3D)
 			for n in get_tree().root.find_children("*", "", true, false):
 				if step == "tắt vùng" and n is Area3D:
 					if on:
@@ -1817,7 +2054,8 @@ func _apply_one(step: String, on: bool) -> void:
 					for c in n.get_children():
 						if c is CollisionShape3D:
 							(c as CollisionShape3D).disabled = on
-				elif step == "dừng bước vật lý" and n != self and n != _foxy and not (n is _Edge):
+				elif (step == "dừng bước vật lý" or step == "dừng vật nổi" and n is AnimatableBody3D
+						or step == "dừng script trừ vật nổi" and not (n is AnimatableBody3D)) and n != self and n != _foxy and not (n is _Edge):
 					if on and n.is_physics_processing():
 						_saved[n] = true
 						n.set_physics_process(false)
@@ -1886,6 +2124,11 @@ func _apply_one(step: String, on: bool) -> void:
 			if step.begins_with("ẩn lớp "):   # ẩn 1 CanvasLayer theo tên node
 				for c in get_tree().root.find_children(step.substr(7), "CanvasLayer", true, false):
 					(c as CanvasLayer).visible = not on
+				return
+			if step.begins_with("ẩn nút "):   # ẩn 1 node theo đường dẫn trong màn (vd Decor/Mangroves)
+				var nd := _scene.get_node_or_null(NodePath(step.substr(7))) as Node3D
+				if nd != null:
+					nd.visible = not on
 				return
 			if step.begins_with("ẩn "):
 				for g in _groups:

@@ -42,6 +42,7 @@ var _player: Node3D
 var _env: Environment
 var _fog0 := []
 var _inside := 0.0
+var _last_inside := -1.0
 var _bubble_acc := 0.0
 var _rng := RandomNumberGenerator.new()
 var _tick := 0.0
@@ -130,15 +131,19 @@ func _process(delta: float) -> void:
 		if _player == null:
 			return
 	var pp := _player.global_position
-	_mat.set_shader_parameter("player_pos", pp)
-	_pit_mat.set_shader_parameter("player_pos", pp)
-	var inside := area.has_point(Vector2(pp.x, pp.z))
+	var p2 := Vector2(pp.x, pp.z)
+	var inside := area.has_point(p2)
+	if inside or area.grow(65.0).has_point(p2):
+		_mat.set_shader_parameter("player_pos", pp)
+		_pit_mat.set_shader_parameter("player_pos", pp)
 	# bào tử bám Foxy
 	_spores.emitting = inside and spores
-	_spores.global_position = pp + Vector3(0, 1.4, -1.0)
-	# sương nền
+	if _spores.emitting:
+		_spores.global_position = pp + Vector3(0, 1.4, -1.0)
+	# sương nền – chỉ ghi WorldEnvironment khi giá trị hòa thực sự đổi (tránh 4 đảo ghi đè nhau mỗi khung)
 	_inside = move_toward(_inside, 1.0 if inside else 0.0, delta / maxf(fog_time, 0.01))
-	if _env and not _fog0.is_empty():
+	if _env and not _fog0.is_empty() and not is_equal_approx(_inside, _last_inside):
+		_last_inside = _inside
 		var t := smoothstep(0.0, 1.0, _inside)
 		_env.fog_light_color = (_fog0[0] as Color).lerp(fog_color, t)
 		_env.fog_depth_begin = lerpf(_fog0[1], fog_begin, t)

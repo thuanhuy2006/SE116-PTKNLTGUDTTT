@@ -13,6 +13,9 @@ extends Resource
 @export var heights := PackedFloat32Array()
 ## Bản đồ trộn lớp nền, 3 byte / đỉnh: R đất lộ, G lá khô, B rêu
 @export var splat := PackedByteArray()
+## Dữ liệu va chạm vuông đã chia spacing + đệm NaN (HeightMapShape3D) dựng sẵn để đỡ tính lúc vào màn
+@export var collision_size := 0
+@export var collision_heights := PackedFloat32Array()
 
 
 func index(i: int, j: int) -> int:

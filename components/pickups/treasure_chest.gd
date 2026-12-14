@@ -54,6 +54,7 @@ var _seal: Node3D
 var _seal_rings: Array[Node3D] = []
 var _seal_mats: Array[StandardMaterial3D] = []
 var _last_far_hint_ms := -10000
+static var _visual_cache := {}
 
 ## Cùng dạng khóa với SaveManager.node_key (màn = tổ tiên ngay dưới root, không dùng
 ## current_scene – màn vừa nạp qua RegionTravel chưa là current_scene lúc `_ready`).
@@ -79,6 +80,7 @@ func _ready() -> void:
 			if _lid != null:
 				_lid.rotation.x = -1.90
 	_sync_seal_visual()
+	set_physics_process(is_locked)
 
 
 func can_highlight() -> bool:
@@ -230,6 +232,7 @@ func unlock() -> void:
 	if not is_locked:
 		return
 	is_locked = false
+	set_physics_process(false)
 	unlocked.emit()
 	if _seal != null and is_instance_valid(_seal):
 		_seal.set_meta("dissolving", true)
@@ -285,7 +288,11 @@ func _build() -> void:
 	if v_path == CHEST_VISUAL_PATH and amber >= 25:
 		sc = 1.12
 	if ResourceLoader.exists(v_path):
-		var v_pck := load(v_path) as PackedScene
+		var v_pck: PackedScene = _visual_cache.get(v_path)
+		if v_pck == null:
+			v_pck = load(v_path) as PackedScene
+			if v_pck != null:
+				_visual_cache[v_path] = v_pck
 		if v_pck != null:
 			var inst := v_pck.instantiate() as Node3D
 			inst.name = "Visual"

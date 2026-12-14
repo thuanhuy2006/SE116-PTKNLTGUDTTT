@@ -136,9 +136,14 @@ static func notice_rules() -> Dictionary:
 	return _rules
 
 
+static var _regex_cache := {}
+
 static func _rule_hit(pattern: String, text: String) -> bool:
 	if pattern.begins_with("re:"):
-		var re := RegEx.create_from_string(pattern.substr(3))
+		var re: RegEx = _regex_cache.get(pattern)
+		if re == null and not _regex_cache.has(pattern):
+			re = RegEx.create_from_string(pattern.substr(3))
+			_regex_cache[pattern] = re
 		return re != null and re.is_valid() and re.search(text) != null
 	return text.contains(pattern)
 

@@ -134,7 +134,13 @@ func _on_quiz_solved(idx: int, immediate: bool = false) -> void:
 
 func _get_quiz_fireball_origin(idx: int) -> Vector3:
 	var q: Node = _quiz1 if idx == 1 else _quiz2
-	if q == null or not (q is Node3D):
+	if q == null:
+		return global_position + Vector3(0.0, 2.0, 0.0)
+	if q.has_method(&"ensure_loaded"):
+		var loaded: Variant = q.call(&"ensure_loaded")
+		if loaded is Node3D:
+			q = loaded
+	if not (q is Node3D):
 		return global_position + Vector3(0.0, 2.0, 0.0)
 	for child_name in ["GoalPad", "GoalPlatform", "PuzzleBall"]:
 		var n := q.get_node_or_null(child_name)

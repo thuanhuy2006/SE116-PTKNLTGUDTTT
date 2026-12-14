@@ -56,6 +56,10 @@ var _near_solid := false
 var _near_ambush := false
 ## Hình viên đạn thường [thường, cường hóa] – 1 mesh 2 bề mặt (lõi, vệt) dùng chung mọi viên
 static var _shared_mesh: Array[ArrayMesh] = [null, null]
+static var _cannon_core_mesh: SphereMesh = null
+static var _cannon_core_mat: StandardMaterial3D = null
+static var _cannon_aura_mesh: SphereMesh = null
+static var _cannon_aura_mat: StandardMaterial3D = null
 
 
 func _ready() -> void:
@@ -88,45 +92,52 @@ func _build_visuals() -> void:
 	add_child(_visual_root)
 
 	if is_parabolic:
+		if _cannon_core_mesh == null:
+			var bm := SphereMesh.new()
+			bm.radius = 0.22
+			bm.height = 0.44
+			bm.radial_segments = 14
+			bm.rings = 8
+			_cannon_core_mesh = bm
+			var bmat := StandardMaterial3D.new()
+			bmat.albedo_color = Color(0.18, 0.16, 0.20, 1.0)
+			bmat.metallic = 0.78
+			bmat.roughness = 0.32
+			bmat.emission_enabled = true
+			bmat.emission = Color(1.0, 0.42, 0.12)
+			bmat.emission_energy_multiplier = 0.9
+			_cannon_core_mat = bmat
+			var am := SphereMesh.new()
+			am.radius = 0.28
+			am.height = 0.56
+			am.radial_segments = 12
+			am.rings = 6
+			_cannon_aura_mesh = am
+			var amat := StandardMaterial3D.new()
+			amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			amat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			amat.albedo_color = Color(1.0, 0.52, 0.18, 0.42)
+			amat.emission_enabled = true
+			amat.emission = Color(1.0, 0.44, 0.12)
+			amat.emission_energy_multiplier = 2.4
+			_cannon_aura_mat = amat
 		# Đạn tròn đại bác cỡ nhỏ + viền rực cam khi bật Skill E
 		var ball := MeshInstance3D.new()
 		ball.name = "CannonballCore"
-		var bm := SphereMesh.new()
-		bm.radius = 0.22
-		bm.height = 0.44
-		bm.radial_segments = 14
-		bm.rings = 8
-		ball.mesh = bm
-		var bmat := StandardMaterial3D.new()
-		bmat.albedo_color = Color(0.18, 0.16, 0.20, 1.0)
-		bmat.metallic = 0.78
-		bmat.roughness = 0.32
-		bmat.emission_enabled = true
-		bmat.emission = Color(1.0, 0.42, 0.12)
-		bmat.emission_energy_multiplier = 0.9
-		ball.material_override = bmat
+		ball.mesh = _cannon_core_mesh
+		ball.material_override = _cannon_core_mat
 		ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_visual_root.add_child(ball)
 
 		var aura := MeshInstance3D.new()
-		var am := SphereMesh.new()
-		am.radius = 0.28
-		am.height = 0.56
-		am.radial_segments = 12
-		am.rings = 6
-		aura.mesh = am
-		var amat := StandardMaterial3D.new()
-		amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		amat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		amat.albedo_color = Color(1.0, 0.52, 0.18, 0.42)
-		amat.emission_enabled = true
-		amat.emission = Color(1.0, 0.44, 0.12)
-		amat.emission_energy_multiplier = 2.4
-		aura.material_override = amat
+		aura.mesh = _cannon_aura_mesh
+		aura.material_override = _cannon_aura_mat
 		aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_visual_root.add_child(aura)
 
+		if FxBatch.lights_off(self):
+			return
 		var c_light := OmniLight3D.new()
 		c_light.light_color = Color(1.0, 0.55, 0.20)
 		c_light.light_energy = 1.6

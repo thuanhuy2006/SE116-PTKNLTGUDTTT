@@ -25,8 +25,7 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sandstone_temple.tscn" id="24_npd7m"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_stepped_shell.tscn" id="25_ielvk"]
 [ext_resource type="PackedScene" path="res://levels/desert/desert_decor.scn" id="26_1kbox"]
-[ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_1.tscn" id="27_a7t77"]
-[ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_2.tscn" id="28_0w8r4"]
+[ext_resource type="Script" path="res://components/puzzle/lazy_quiz_slot.gd" id="27_lazyq"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_sealed_door.tscn" id="29_qotlb"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_torch.tscn" id="30_yp35e"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_sphinx.tscn" id="31_a7tln"]
@@ -13467,12 +13466,16 @@ shape = SubResource("BoxShape3D_sfuxp")
 
 [node name="Quizzes" type="Node3D" parent="Gameplay" unique_id=1685110312]
 
-[node name="Quiz1" parent="Gameplay/Quizzes" unique_id=64265632 instance=ExtResource("27_a7t77")]
+[node name="Quiz1" type="Node3D" parent="Gameplay/Quizzes" unique_id=64265632]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 5.81, -38)
+script = ExtResource("27_lazyq")
+quiz_scene_path = "res://levels/desert/rail_puzzle/quiz_1.tscn"
 embedded_mode = true
 
-[node name="Quiz2" parent="Gameplay/Quizzes" unique_id=7495777 instance=ExtResource("28_0w8r4")]
+[node name="Quiz2" type="Node3D" parent="Gameplay/Quizzes" unique_id=7495777]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 5.81, 9)
+script = ExtResource("27_lazyq")
+quiz_scene_path = "res://levels/desert/rail_puzzle/quiz_2.tscn"
 embedded_mode = true
 
 [node name="PyramidSealedDoor" parent="Gameplay/Quizzes" unique_id=1278854831 instance=ExtResource("29_qotlb")]

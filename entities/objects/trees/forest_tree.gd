@@ -102,6 +102,116 @@ func _notification(what: int) -> void:
 func _enter_tree() -> void:
 	if Engine.is_editor_hint():
 		set_notify_transform(true)
+	elif mobile_parts.is_empty() and get_node_or_null("Visual") != null and _strip_wanted():
+		_strip_visuals()
+
+
+## Cây vẽ gộp (TreeBatcher – điện thoại): bỏ hẳn node hình (Visual / Bush / Variant) ngay lúc vào cây, trước khi chúng
+## vào cây – chỉ giữ dữ liệu các phần hình cho TreeBatcher. Map Rừng 2.610 cây: mỗi cây ~4 MeshInstance3D + 1 scene kiểu
+## cây tạo lúc chạy; đăng ký từng node vào renderer / dựng scene kiểu cây tốn ~8–10 s lúc vào màn trên web điện thoại.
+## [[mesh, vật liệu, Transform3D thế giới, tên phần ("Cylinder" thân, "Icosphere" tán, "Core" lõi, "Bush" bụi)]]
+var mobile_parts: Array = []
+## Test: bỏ node hình cả trên máy tính (tests/tree_batcher_autotest.gd)
+static var strip_test := false
+static var _templates := {}   # "kiểu|cỡ" → [[mesh, vật liệu, transform so với gốc hình, tên phần]]
+const SCENE := "res://entities/objects/trees/forest_tree.tscn"
+
+
+## Chỉ khi chắc chắn có bộ gộp: cây nằm trong một màn `Level` (Level._ready gọi TreeBatcher.batch_level)
+func _strip_wanted() -> bool:
+	if not (strip_test or batching_wanted()):
+		return false
+	var st := Engine.get_main_loop() as SceneTree
+	if st != null and st.has_meta(&"no_tree_strip"):   # công cụ đo: `nostrip=1`
+		return false
+	var p := get_parent()
+	while p != null:
+		if p.get(&"warmup_shaders") != null:
+			return true
+		p = p.get_parent()
+	return false
+
+
+## Phần hình của cây này (thế giới) tính từ mẫu – giống hệt các MeshInstance3D đang hiện sau `_apply` (test so khớp)
+func strip_parts() -> Array:
+	var gx := global_transform
+	var pos := gx.origin
+	var base: Transform3D
+	if size == Size.BUSH:
+		base = gx * Transform3D(Basis(Vector3.UP, _rand(pos, 73.1561) * TAU), Vector3.ZERO)
+	else:
+		base = gx * visual_transform(pos, size)
+	var parts: Array = []
+	for t: Array in _template(variant, size):
+		parts.append([t[0], t[1], base * (t[2] as Transform3D), t[3]])
+	return parts
+
+
+func _strip_visuals() -> void:
+	mobile_parts = strip_parts()
+	for nm in ["Visual", "Bush", "Variant"]:
+		var c := get_node_or_null(nm)
+		if c != null:
+			remove_child(c)
+			graveyard.append(c)   # giải phóng dần sau khi vào màn (TreeBatcher) – không làm trong lúc màn tải
+
+
+## Node hình đã gỡ, chờ giải phóng (TreeBatcher giải phóng dần mỗi khung khi màn tải đã đóng)
+static var graveyard: Array[Node] = []
+
+
+## Giải phóng tối đa `n` node trong `graveyard`; trả về số còn lại
+static func drain_graveyard(n: int) -> int:
+	var k := 0
+	while k < n and not graveyard.is_empty():
+		var c: Node = graveyard.pop_back()
+		if is_instance_valid(c):
+			c.free()
+		k += 1
+	return graveyard.size()
+
+
+## Phần hình của một kiểu cây ở một cỡ – dựng 1 cây mẫu ngoài cây scene, chạy `_apply` như cây thật (cùng mesh / vật
+## liệu dùng chung), rồi lấy transform từng phần so với gốc hình (bỏ độ lệch / góc xoay ngẫu nhiên theo vị trí).
+static func _template(v: PackedScene, s: int) -> Array:
+	var key := "%s|%d" % [v.resource_path if v != null else "", s]
+	if _templates.has(key):
+		return _templates[key]
+	var proto := (load(SCENE) as PackedScene).instantiate() as Node3D
+	proto.set(&"size", s)
+	proto.set(&"variant", v)
+	proto.call(&"_apply")   # ngoài cây scene: vị trí = gốc tọa độ
+	var root_inv := Transform3D.IDENTITY
+	if s == Size.BUSH:
+		root_inv = Transform3D(Basis(Vector3.UP, _rand(Vector3.ZERO, 73.1561) * TAU), Vector3.ZERO).affine_inverse()
+	else:
+		root_inv = visual_transform(Vector3.ZERO, s).affine_inverse()
+	var out: Array = []
+	for m in proto.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or mi.mesh.get_surface_count() != 1:
+			continue
+		var rel := Transform3D.IDENTITY
+		var cur: Node = mi
+		var shown := true
+		while cur != null and cur != proto:
+			if cur is Node3D:
+				if not (cur as Node3D).visible:
+					shown = false
+					break
+				rel = (cur as Node3D).transform * rel
+			cur = cur.get_parent()
+		if not shown:
+			continue
+		var mat := mi.material_override
+		if mat == null:
+			mat = mi.get_surface_override_material(0)
+		if mat == null:
+			mat = mi.mesh.surface_get_material(0)
+		out.append([mi.mesh, mat, root_inv * rel, String(mi.name)])
+	proto.free()
+	_templates[key] = out
+	return out
 
 
 func _apply() -> void:
@@ -276,7 +386,29 @@ static func _mobile_bark() -> bool:
 	return tree == null or not tree.has_meta(&"no_bark_lite")   # công cụ đo: `nobark=1`
 
 
+## Công cụ dựng sẵn tán điện thoại (tools/build_mobile_canopies.gd) – coi như đang chạy trên điện thoại
+static var force_mobile := false
+
+
+## File tán / lõi tán điện thoại dựng sẵn cạnh mesh tán gốc (tools/build_mobile_canopies.gd). Tính lúc chạy thì phải đọc
+## ngược mesh tán từ GPU rồi duyệt từng lá bằng GDScript – web điện thoại ~150–320 ms mỗi kiểu cây lúc vào màn.
+static func baked_path(mesh: Mesh, what: String) -> String:
+	var p := mesh.resource_path if mesh != null else ""
+	if p == "" or p.contains("::"):
+		return ""
+	return "%s_mobile_%s.res" % [p.get_basename(), what]
+
+
+static func _baked(mesh: Mesh, what: String) -> Mesh:
+	if force_mobile:
+		return null
+	var bp := baked_path(mesh, what)
+	return load(bp) as Mesh if bp != "" and ResourceLoader.exists(bp) else null
+
+
 static func _on_mobile() -> bool:
+	if force_mobile:
+		return true
 	if Engine.is_editor_hint():
 		return false
 	var sm := _settings()
@@ -299,6 +431,11 @@ static func low_canopy(mesh: Mesh) -> Mesh:
 	var keep := MOBILE_KEEP if mobile else LOW_KEEP
 	var grow := MOBILE_GROW if mobile else LOW_GROW
 	var tree := Engine.get_main_loop() as SceneTree
+	if mobile and _mobile_core() and not (tree != null and (tree.has_meta(&"leaf_keep") or tree.has_meta(&"leaf_grow"))):
+		var baked := _baked(mesh, "leaves")
+		if baked != null:
+			_low_canopies[mesh] = baked
+			return baked
 	if mobile and tree != null:   # công cụ đo (`leafkeep=` / `leafgrow=`) thử số lá / cỡ lá khác mà không phải xuất lại
 		keep = int(tree.get_meta(&"leaf_keep", keep))
 		grow = float(tree.get_meta(&"leaf_grow", grow))
@@ -442,6 +579,10 @@ static func core_mesh(canopy: Mesh) -> Mesh:
 		return null
 	if _core_meshes.has(canopy):
 		return _core_meshes[canopy]
+	var baked := _baked(canopy, "core")
+	if baked != null:
+		_core_meshes[canopy] = baked
+		return baked
 	var shape := _canopy_shape(canopy)
 	var out: ArrayMesh = null
 	if not shape.is_empty():

@@ -52,7 +52,7 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if water_material:
 		var mat := water_material.duplicate() as ShaderMaterial
-		FlowWater.lite_swap(mat)   # điện thoại: shader nước bản nhẹ
+		FlowWater.lite_swap(mat, true)   # điện thoại: shader nước bản nhẹ, không trong suốt
 		mat.set_shader_parameter(&"width", 8000.0)
 		mat.set_shader_parameter(&"length_m", 8000.0)
 		material_override = mat

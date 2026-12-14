@@ -18,10 +18,13 @@ const Y_BELOW := 22.0
 const Y_ABOVE := 14.0
 ## Xa nhất (m) dọc tia nhìn được tính – sương phủ kín từ ~75 m
 const MAX_REACH := 110.0
+const MOBILE_MAX_REACH := 85.0
 ## Thử lại vùng nhìn khi camera dời quá chừng này (m – nhỏ hơn `margin` nên cây mép khung không bị hụt) hoặc sau
 ## chừng này giây
 const MOVE_EPS := 1.5
 const RECHECK := 0.5
+## Số node hình cây đã gỡ được giải phóng mỗi khung
+const GRAVE_PER_FRAME := 30
 
 ## Cạnh ô (m). Ô nhỏ → ít cây thừa ngoài khung hình nhưng nhiều ô phải thử hơn.
 @export var cell_size := 8.0
@@ -160,6 +163,12 @@ func _build() -> void:
 		var cb := Callable(tree, "_apply")
 		if sm != null and sm.has_signal(&"graphics_changed") and sm.is_connected(&"graphics_changed", cb):
 			sm.disconnect(&"graphics_changed", cb)
+		# cây đã bỏ node hình lúc vào cây (ForestTree._strip_visuals) → chỉ còn dữ liệu
+		var mp: Variant = tree.get(&"mobile_parts")
+		if mp is Array and not (mp as Array).is_empty():
+			for pd: Array in mp:
+				_add_data(pd[0], pd[1], pd[2], String(pd[3]), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, 1)
+			continue
 		for m in tree.find_children("*", "MeshInstance3D", true, false):
 			var mi := m as MeshInstance3D
 			if mi.mesh == null or mi.mesh.get_surface_count() != 1 or not _shown_within(mi, tree):
@@ -194,14 +203,19 @@ func _add_part(mi: MeshInstance3D) -> void:
 		mat = mi.get_surface_override_material(0)
 	if mat == null:
 		mat = mi.mesh.surface_get_material(0)
-	var key := "%d|%d" % [mi.mesh.get_instance_id(), mat.get_instance_id() if mat else 0]
+	_add_data(mi.mesh, mat, mi.global_transform, String(mi.name), mi.cast_shadow, mi.layers)
+	mi.visible = false
+	_parts.append(mi)
+
+
+func _add_data(mesh: Mesh, mat: Material, xf: Transform3D, part: String, shadow: int, layers: int) -> void:
+	var key := "%d|%d" % [mesh.get_instance_id(), mat.get_instance_id() if mat else 0]
 	var k: int = _kind_of.get(key, -1)
 	if k < 0:
 		k = _kinds.size()
 		_kind_of[key] = k
-		_kinds.append({"mesh": mi.mesh, "mat": mat, "shadow": mi.cast_shadow, "layers": mi.layers, "part": String(mi.name)})
-	var xf := mi.global_transform
-	var box: AABB = xf * mi.get_aabb()
+		_kinds.append({"mesh": mesh, "mat": mat, "shadow": shadow, "layers": layers, "part": part})
+	var box: AABB = xf * mesh.get_aabb()
 	var c := Vector2i(floori(xf.origin.x / cell_size), floori(xf.origin.z / cell_size))
 	var ci: int = _cell_of.get(c, -1)
 	if ci < 0:
@@ -220,8 +234,6 @@ func _add_part(mi: MeshInstance3D) -> void:
 	d[k] = arr
 	var ka: Dictionary = _cell_kind_aabb[ci]
 	ka[k] = (ka[k] as AABB).merge(box) if ka.has(k) else box
-	mi.visible = false
-	_parts.append(mi)
 
 
 static func _shown_within(mi: Node, top: Node) -> bool:
@@ -234,6 +246,9 @@ static func _shown_within(mi: Node, top: Node) -> bool:
 
 
 func _process(delta: float) -> void:
+	# node hình cây đã gỡ lúc vào màn (ForestTree._strip_visuals): giải phóng dần khi màn tải đã đóng
+	if not ForestTree.graveyard.is_empty() and not LoadingScreen.is_open():
+		ForestTree.drain_graveyard(GRAVE_PER_FRAME)
 	if not _batched or _kinds.is_empty():
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -324,7 +339,9 @@ func _candidate_rect(cam: Camera3D) -> Rect2i:
 		y_ref = pl.global_position.y
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
-	var reach := minf(cam.far, MAX_REACH)
+	var sm := get_tree().root.get_node_or_null("SettingsManager")
+	var mob := sm != null and bool(sm.call("is_mobile"))
+	var reach := minf(cam.far, MOBILE_MAX_REACH if mob else MAX_REACH)
 	for sp: Vector2 in [Vector2.ZERO, Vector2(size.x, 0.0), Vector2(0.0, size.y), size, size * 0.5]:
 		var o := cam.project_ray_origin(sp)
 		var d := cam.project_ray_normal(sp)

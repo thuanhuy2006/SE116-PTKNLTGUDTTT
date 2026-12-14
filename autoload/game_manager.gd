@@ -45,9 +45,31 @@ var _returning := false
 var _options_mouse_mode := Input.MOUSE_MODE_VISIBLE
 
 
+## Tài nguyên mọi map đều dùng – nạp 1 lần lúc khởi động và giữ suốt lượt chơi, mỗi lần vào map khỏi nạp lại. Đo 12/2026:
+## riêng `foxy_3d.tscn` (script Foxy + các script hiệu ứng nó nạp theo) ~40% thời gian nạp scene của mọi map (máy tính
+## 1,4–1,9 s, điện thoại nhiều lần hơn). Bản web không có luồng phụ nên nạp lúc khởi động (màn khởi động của engine).
+const COMMON_RESOURCES := [
+	"res://entities/player_3d/foxy_3d.tscn",
+	"res://entities/enemies/forest/forest_enemy.gd",
+	"res://ui/hud/hud_host.gd",
+	"res://ui/hud/game_hud.tscn",
+	"res://ui/touch/touch_controls.tscn",
+]
+var _common: Array[Resource] = []
+## Thời gian nạp sẵn lúc khởi động (ms) – công cụ đo
+var common_load_ms := 0
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_progress()
+	if get_tree().get_script() == null:   # không nạp trong autotest (--script)
+		var t0 := Time.get_ticks_msec()
+		for path: String in COMMON_RESOURCES:
+			var r := load(path)
+			if r != null:
+				_common.append(r)
+		common_load_ms = Time.get_ticks_msec() - t0
 	# ?fps=1 (web) / -- fps: ô FPS để đo trên máy thật
 	var fps_overlay: Script = load("res://components/perf/fps_overlay.gd")
 	if fps_overlay.call("wanted"):
@@ -219,26 +241,33 @@ func _on_scene_changed(scene: Node) -> void:
 	# màn boss / map rừng đi qua lại bằng Cổng Rễ (RegionTravel) → cùng một màn có thể thành current_scene nhiều lần
 	if not scene.level_completed.is_connected(_on_level_completed):
 		scene.level_completed.connect(_on_level_completed)
-	_ensure_inventory_layer(scene)
 
 
-func _ensure_inventory_layer(scene: Node) -> void:
-	if scene.get_node_or_null("InventoryLayer") != null:
-		return
+func _ensure_inventory_layer(scene: Node) -> Control:
+	var existing := scene.get_node_or_null("InventoryLayer/InventoryUI") as Control
+	if existing != null:
+		return existing
 	if not ResourceLoader.exists(INVENTORY_SCENE):
-		return
+		return null
 	var packed := load(INVENTORY_SCENE) as PackedScene
 	if packed == null:
-		return
+		return null
 	var layer := CanvasLayer.new()
 	layer.name = "InventoryLayer"
 	layer.layer = 20
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.visible = false
 	var inv := packed.instantiate() as Control
 	inv.name = "InventoryUI"
 	inv.visible = false
 	layer.add_child(inv)
 	scene.add_child(layer)
+	if inv.has_signal("closed"):
+		inv.connect("closed", func() -> void:
+			if is_instance_valid(layer):
+				layer.visible = false
+		)
+	return inv
 
 
 # --- Cài đặt trong lúc chơi (Esc) ---------------------------------------------
@@ -333,10 +362,15 @@ func toggle_inventory() -> bool:
 	var scene := get_tree().current_scene
 	if not scene is Level or is_ingame_options_open():
 		return false
-	var inv := scene.get_node_or_null("InventoryLayer/InventoryUI")
+	var inv := _ensure_inventory_layer(scene)
 	if inv == null or not inv.has_method("toggle"):
 		return false
+	var layer := inv.get_parent() as CanvasLayer
+	if layer != null:
+		layer.visible = true
 	inv.call("toggle", AmberPickup.total)
+	if layer != null and not inv.visible:
+		layer.visible = false
 	return true
 
 

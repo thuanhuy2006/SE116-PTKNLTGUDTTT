@@ -18,6 +18,7 @@ const LITE_SHADER_PATH := "res://assets/shaders/forest_terrain_lite.gdshader"
 ## Shader đầy đủ → bản nhẹ cho điện thoại (cùng tên tham số). Núi thêm 12/2026 (mặt đất Núi ~17 ms / khung trên máy thử).
 const LITE_SHADERS := {
 	FULL_SHADER_PATH: LITE_SHADER_PATH,
+	"res://assets/shaders/desert_terrain_mesh.gdshader": "res://assets/shaders/desert_terrain_lite.gdshader",
 	"res://assets/shaders/mountain_terrain_mesh.gdshader": "res://assets/shaders/mountain_terrain_lite.gdshader",
 }
 
@@ -107,6 +108,7 @@ static func lite_swap(mat: Material) -> Material:
 
 
 func rebuild() -> void:
+	_pending.clear()
 	for c in get_children():
 		if c.has_meta("terrain_generated"):
 			if c is StaticBody3D:
@@ -123,98 +125,288 @@ func height_at(x: float, z: float) -> float:
 	return data.height_at(x - global_position.x, z - global_position.z) + global_position.y if data else 0.0
 
 
+## (12/2026) viết lại cho nhanh – cùng kết quả từng byte với bản cũ: không tạo mảng / Vector2i trong vòng lặp, đọc độ cao
+## từ mảng số (không chép Vector3), chỉ số tính sẵn theo hàng. Web điện thoại: dựng địa hình ~3–4 s → ~1 s lúc vào màn.
 func _build_meshes() -> void:
 	var w := data.width
 	var d := data.depth
+	var cx := ceili(float(w - 1) / CHUNK)
+	var cz := ceili(float(d - 1) / CHUNK)
+	_pending.clear()
+	var focus := _stream_focus() if _stream_wanted() else []
+	var first := true
+	var near := []
+	for b in cz:
+		for a in cx:
+			if focus.is_empty() or _chunk_dist(a, b, focus) <= STREAM_RADIUS:
+				_make_chunk(a, b)
+				first = false
+			else:
+				near.append(Vector2i(a, b))
+	if first and not near.is_empty():   # luôn có ít nhất 1 mảng (vẽ trước shader lấy vật liệu từ đây)
+		near.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return _chunk_dist(p.x, p.y, focus) < _chunk_dist(q.x, q.y, focus))
+		var c0: Vector2i = near.pop_front()
+		_make_chunk(c0.x, c0.y)
+	_pending = near
+	var tree := get_tree() if is_inside_tree() else null
+	if not _pending.is_empty() and tree != null and not tree.process_frame.is_connected(_stream_step):
+		tree.process_frame.connect(_stream_step)
+
+
+## ---- Dựng dần (điện thoại, 12/2026): lúc vào màn chỉ dựng mảng mặt đất quanh Foxy / camera (`STREAM_RADIUS`), mảng xa
+## dựng khi Foxy / camera lại gần – mỗi mảng là vòng lặp GDScript trên 4.096 ô (~15–40 ms trên điện thoại thử; Hang Núi
+## 150 mảng từng tốn ~3,5 s lúc vào màn). Chỉ phần hình – va chạm (HeightMapShape3D) vẫn dựng đủ ngay.
+const STREAM_RADIUS := 80.0
+## Mảng trong bán kính này dựng ngay trong khung (vừa hồi sinh / camera lia xa); ngoài nó tới STREAM_RADIUS mỗi khung 1 mảng
+const STREAM_URGENT := 44.0
+## Số khung giữa 2 lần xét mảng cần dựng
+const STREAM_EVERY := 3
+var _stream_tick := 0
+const STREAM_MOVE_EPS := 3.0
+const STREAM_TICK := 0.2
+static var stream_force := -1   # test: 1 = luôn dựng dần, 0 = không, −1 = theo thiết bị (điện thoại)
+var _pending: Array = []        # Vector2i mảng chưa dựng
+var _last_stream_focus: Array = []
+var _stream_wait_t: float = 0.0
+
+
+func _stream_wanted() -> bool:
+	if Engine.is_editor_hint() or stream_force == 0 or not is_inside_tree():
+		return false
+	if stream_force == 1:
+		return true
+	var tree := get_tree()
+	var settings := tree.root.get_node_or_null(^"SettingsManager") if tree != null else null
+	return settings != null and bool(settings.call(&"is_mobile"))
+
+
+## Điểm cần có mặt đất (tọa độ cục bộ của địa hình): Foxy, điểm xuất phát, camera đang dùng và chỗ camera nhìn xuống
+func _stream_focus() -> Array:
+	var pts := []
+	if not is_inside_tree():
+		return pts
+	var tree := get_tree()
+	var lv: Node = self
+	while lv != null and lv.get(&"warmup_shaders") == null:
+		lv = lv.get_parent()
+	var nodes: Array = tree.get_nodes_in_group(&"player")
+	if lv != null:
+		nodes.append(lv.get(&"player"))
+		nodes.append(lv.get(&"spawn_point"))
+	for n: Variant in nodes:
+		if n is Node3D and is_instance_valid(n) and (n as Node3D).is_inside_tree():
+			pts.append(to_local((n as Node3D).global_position))
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null:
+		pts.append(to_local(cam.global_position))
+		var fwd := -cam.global_transform.basis.z
+		if fwd.y < -0.05:   # chỗ tia nhìn chạm mặt đất ở độ cao của địa phận (ước lượng theo y của địa hình)
+			var t := (global_position.y - cam.global_position.y) / fwd.y
+			pts.append(to_local(cam.global_position + fwd * clampf(t, 0.0, 120.0)))
+	return pts
+
+
+func _chunk_dist(a: int, b: int, focus: Array) -> float:
+	var sp := data.spacing
+	var half := CHUNK * sp * 0.5
+	var c := Vector2(data.origin.x + a * CHUNK * sp + half, data.origin.y + b * CHUNK * sp + half)
+	var best := INF
+	for p: Vector3 in focus:
+		best = minf(best, c.distance_to(Vector2(p.x, p.z)))
+	return maxf(best - half, 0.0)
+
+
+func _stream_step() -> void:
+	if not is_inside_tree() or data == null:
+		return
+	if _pending.is_empty():
+		get_tree().process_frame.disconnect(_stream_step)
+		return
+	if LoadingScreen.is_open():
+		return
+	_stream_tick += 1
+	if _stream_tick % STREAM_EVERY != 0:   # xét mỗi vài khung (trên điện thoại vòng xét ~0,3 ms)
+		return
+	var focus := _stream_focus()
+	if focus.is_empty():
+		return
+	var moved := _last_stream_focus.size() != focus.size()
+	if not moved:
+		for k in focus.size():
+			if (focus[k] as Vector3).distance_squared_to(_last_stream_focus[k] as Vector3) > STREAM_MOVE_EPS * STREAM_MOVE_EPS:
+				moved = true
+				break
+	if not moved:
+		_stream_wait_t += get_process_delta_time()
+		if _stream_wait_t < STREAM_TICK:
+			return
+	_stream_wait_t = 0.0
+	_last_stream_focus = focus
+	var best := -1
+	var best_d := INF
+	var urgent: Array[int] = []
+	for i in _pending.size():
+		var c: Vector2i = _pending[i]
+		var dist := _chunk_dist(c.x, c.y, focus)
+		if dist <= STREAM_URGENT:
+			urgent.append(i)
+		elif dist < best_d:
+			best_d = dist
+			best = i
+	if not urgent.is_empty():
+		urgent.reverse()
+		for i in urgent:
+			var c: Vector2i = _pending[i]
+			_pending.remove_at(i)
+			_make_chunk(c.x, c.y)
+		return
+	if best >= 0 and best_d <= STREAM_RADIUS:
+		var c: Vector2i = _pending[best]
+		_pending.remove_at(best)
+		_make_chunk(c.x, c.y)
+
+
+## Số mảng chưa dựng (test)
+func pending_chunks() -> int:
+	return _pending.size()
+
+
+func _make_chunk(a: int, b: int) -> void:
+	var w := data.width
+	var d := data.depth
+	var i0 := a * CHUNK
+	var j0 := b * CHUNK
+	var nw := mini(CHUNK, w - 1 - i0)
+	var nd := mini(CHUNK, d - 1 - j0)
+	var flags := _region_flags(i0, j0, nw + 1, nd + 1)
+	var mi := _chunk(i0, j0, nw, nd, flags[0], flags[1])
+	if mi:
+		mi.name = "TerrainChunk_%d_%d" % [a, b]
+		mi.set_meta("terrain_generated", true)
+		add_child(mi)
+
+
+## Cờ "mép trên vách" và "đỉnh vách" (lệch ngang) cho các đỉnh i0..i0+vw-1, j0..j0+vd-1 (so với 4 đỉnh kề trên cả lưới)
+func _region_flags(i0: int, j0: int, vw: int, vd: int) -> Array:
+	var w := data.width
+	var d := data.depth
 	var hs := data.heights
-	# Cờ "mép trên vách" và độ lệch ngang của từng đỉnh vách
 	var top := PackedByteArray()
-	top.resize(w * d)
+	top.resize(vw * vd)
 	var cliff := PackedByteArray()
-	cliff.resize(w * d)
-	for j in d:
-		for i in w:
-			var k := j * w + i
+	cliff.resize(vw * vd)
+	var step := CLIFF_STEP
+	for jj in vd:
+		var j := j0 + jj
+		var row := j * w
+		var up_ok := j + 1 < d
+		var dn_ok := j > 0
+		for ii in vw:
+			var i := i0 + ii
+			var k := row + i
 			var h := hs[k]
 			var hi := false
 			var lo := false
 			var any := false
-			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var ni: int = i + o.x
-				var nj: int = j + o.y
-				if ni < 0 or nj < 0 or ni >= w or nj >= d:
-					continue
-				var diff := h - hs[nj * w + ni]
-				if diff > CLIFF_STEP:
-					hi = true
-				if diff < -0.25:
-					lo = true
-				if absf(diff) > CLIFF_STEP:
-					any = true
-			top[k] = 1 if (hi and not lo) else 0
-			cliff[k] = 1 if any else 0
-	var cx := ceili(float(w - 1) / CHUNK)
-	var cz := ceili(float(d - 1) / CHUNK)
-	for b in cz:
-		for a in cx:
-			var mi := _chunk(a * CHUNK, b * CHUNK, mini(CHUNK, w - 1 - a * CHUNK), mini(CHUNK, d - 1 - b * CHUNK), top, cliff)
-			if mi:
-				mi.name = "TerrainChunk_%d_%d" % [a, b]
-				mi.set_meta("terrain_generated", true)
-				add_child(mi)
+			var diff := 0.0
+			if i + 1 < w:
+				diff = h - hs[k + 1]
+				hi = hi or diff > step
+				lo = lo or diff < -0.25
+				any = any or absf(diff) > step
+			if i > 0:
+				diff = h - hs[k - 1]
+				hi = hi or diff > step
+				lo = lo or diff < -0.25
+				any = any or absf(diff) > step
+			if up_ok:
+				diff = h - hs[k + w]
+				hi = hi or diff > step
+				lo = lo or diff < -0.25
+				any = any or absf(diff) > step
+			if dn_ok:
+				diff = h - hs[k - w]
+				hi = hi or diff > step
+				lo = lo or diff < -0.25
+				any = any or absf(diff) > step
+			var v := jj * vw + ii
+			if hi and not lo:
+				top[v] = 1
+			if any:
+				cliff[v] = 1
+	return [top, cliff]
 
 
 func _chunk(i0: int, j0: int, nw: int, nd: int, top: PackedByteArray, cliff: PackedByteArray) -> MeshInstance3D:
 	var w := data.width
 	var hs := data.heights
 	var sp := data.spacing
+	var ox := data.origin.x
+	var oz := data.origin.y
 	var vw := nw + 1
 	var vd := nd + 1
+	var nv := vw * vd
 	var verts := PackedVector3Array()
-	verts.resize(vw * vd)
+	verts.resize(nv)
+	var ys := PackedFloat32Array()
+	ys.resize(nv)
 	var norms := PackedVector3Array()
-	norms.resize(vw * vd)
+	norms.resize(nv)
+	norms.fill(Vector3.UP)
 	var cols := PackedColorArray()
-	cols.resize(vw * vd)
+	cols.resize(nv)
 	var uv2 := PackedVector2Array()
-	uv2.resize(vw * vd)
+	uv2.resize(nv)
 	var spl := data.splat
 	var has_spl := spl.size() >= w * data.depth * 3
+	if not has_spl:
+		cols.fill(Color.BLACK)
+	var jit := 2.0 * CLIFF_JITTER
 	for j in vd:
+		var gj := j0 + j
+		var z0 := oz + gj * sp
+		var krow := gj * w + i0
+		var vrow := j * vw
 		for i in vw:
 			var gi := i0 + i
-			var gj := j0 + j
-			var k := gj * w + gi
-			var x := data.origin.x + gi * sp
-			var z := data.origin.y + gj * sp
-			if cliff[k]:
-				x += (_hash(gi, gj, 1) - 0.5) * 2.0 * CLIFF_JITTER
-				z += (_hash(gi, gj, 2) - 0.5) * 2.0 * CLIFF_JITTER
-			var v := j * vw + i
-			verts[v] = Vector3(x, hs[k], z)
-			norms[v] = Vector3.UP
+			var k := krow + i
+			var x := ox + gi * sp
+			var z := z0
+			var v := vrow + i
+			if cliff[v]:
+				x += (_hash(gi, gj, 1) - 0.5) * jit
+				z += (_hash(gi, gj, 2) - 0.5) * jit
+			var y := hs[k]
+			verts[v] = Vector3(x, y, z)
+			ys[v] = y
 			if has_spl:
-				cols[v] = Color(spl[k * 3] / 255.0, spl[k * 3 + 1] / 255.0, spl[k * 3 + 2] / 255.0)
-			else:
-				cols[v] = Color.BLACK
-			uv2[v] = Vector2(top[k], 0.0)
+				var k3 := k * 3
+				cols[v] = Color(spl[k3] / 255.0, spl[k3 + 1] / 255.0, spl[k3 + 2] / 255.0)
+			if top[v]:
+				uv2[v] = Vector2(1.0, 0.0)
 	var idx := PackedInt32Array()
 	idx.resize(nw * nd * 6)
 	var n := 0
+	var vy := void_y
 	for j in nd:
+		var arow := j * vw
 		for i in nw:
-			var a := j * vw + i
+			var a := arow + i
 			var b := a + 1
 			var c := a + vw
 			var e := c + 1
+			var ya := ys[a]
+			var yb := ys[b]
+			var yc := ys[c]
+			var ye := ys[e]
 			# Lỗ (xem ForestTerrainData.heights)
-			if is_nan(verts[a].y + verts[b].y + verts[c].y + verts[e].y):
+			if is_nan(ya + yb + yc + ye):
 				continue
 			# Bỏ ô nằm hẳn dưới vực (không thấy được)
-			if verts[a].y <= void_y and verts[b].y <= void_y and verts[c].y <= void_y and verts[e].y <= void_y:
+			if ya <= vy and yb <= vy and yc <= vy and ye <= vy:
 				continue
 			# Chọn đường chéo theo hướng chênh ít hơn → mép vách không bị răng cưa chéo
-			if absf(verts[a].y - verts[e].y) <= absf(verts[b].y - verts[c].y):
+			if absf(ya - ye) <= absf(yb - yc):
 				idx[n] = a; idx[n + 1] = b; idx[n + 2] = e
 				idx[n + 3] = a; idx[n + 4] = e; idx[n + 5] = c
 			else:
@@ -227,13 +419,12 @@ func _chunk(i0: int, j0: int, nw: int, nd: int, top: PackedByteArray, cliff: Pac
 	if n < nw * nd * 6:
 		# Chỉ giữ đỉnh có dùng (đỉnh NAN còn làm hỏng khung bao của mesh)
 		var remap := PackedInt32Array()
-		remap.resize(verts.size())
+		remap.resize(nv)
 		remap.fill(-1)
 		var used := 0
 		for q in n:
-			if remap[idx[q]] < 0:
-				remap[idx[q]] = 0
-		for v in verts.size():
+			remap[idx[q]] = 0
+		for v in nv:
 			if remap[v] < 0:
 				continue
 			remap[v] = used
@@ -262,24 +453,69 @@ func _chunk(i0: int, j0: int, nw: int, nd: int, top: PackedByteArray, cliff: Pac
 	return mi
 
 
+## Đo: false = lưới va chạm chữ nhật như trước (PerfBench `rectcol=1`)
+static var square_collision := true
+
+
 func _build_collision() -> void:
 	var body := StaticBody3D.new()
 	body.name = "TerrainBody"
 	body.set_meta("terrain_generated", true)
 	add_child(body)
+	# Jolt chỉ dựng heightmap thật (HeightFieldShape) khi lưới VUÔNG – lưới chữ nhật bị đổi thành lưới tam giác, dựng chậm
+	# 20–25 lần (web điện thoại: 2,5–3,9 s lúc vào màn) và dò va chạm cũng chậm hơn. Đệm thêm hàng / cột NaN (lỗ – không
+	# có va chạm) cho vuông; vùng thật giữ nguyên.
+	var w := data.width
+	var d := data.depth
+	if not square_collision and w != d:
+		var rs := HeightMapShape3D.new()
+		rs.map_width = w
+		rs.map_depth = d
+		var rh := data.heights.duplicate()
+		var rinv := 1.0 / data.spacing
+		for k in rh.size():
+			rh[k] *= rinv
+		rs.map_data = rh
+		var rcs := CollisionShape3D.new()
+		rcs.shape = rs
+		rcs.scale = Vector3.ONE * data.spacing
+		rcs.position = Vector3(data.origin.x + (w - 1) * data.spacing * 0.5, 0.0, data.origin.y + (d - 1) * data.spacing * 0.5)
+		body.add_child(rcs)
+		_body_rids.append(body.get_rid())
+		return
+	var n := maxi(w, d)
+	var hs: PackedFloat32Array
+	if data.collision_size == n and data.collision_heights.size() == n * n:
+		hs = data.collision_heights
+	else:
+		hs = PackedFloat32Array()
+		if w == d:
+			hs = data.heights.duplicate()
+		else:
+			var pad_row := PackedFloat32Array()
+			pad_row.resize(n - w)
+			pad_row.fill(NAN)
+			for j in d:
+				hs.append_array(data.heights.slice(j * w, j * w + w))
+				if n > w:
+					hs.append_array(pad_row)
+			if n > d:
+				var tail := PackedFloat32Array()
+				tail.resize((n - d) * n)
+				tail.fill(NAN)
+				hs.append_array(tail)
+		var inv := 1.0 / data.spacing
+		for k in hs.size():
+			hs[k] *= inv
 	var shape := HeightMapShape3D.new()
-	shape.map_width = data.width
-	shape.map_depth = data.depth
-	var hs := data.heights.duplicate()
-	var inv := 1.0 / data.spacing
-	for k in hs.size():
-		hs[k] *= inv
+	shape.map_width = n
+	shape.map_depth = n
 	shape.map_data = hs
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	cs.scale = Vector3.ONE * data.spacing
-	cs.position = Vector3(data.origin.x + (data.width - 1) * data.spacing * 0.5, 0.0,
-		data.origin.y + (data.depth - 1) * data.spacing * 0.5)
+	cs.position = Vector3(data.origin.x + (n - 1) * data.spacing * 0.5, 0.0,
+		data.origin.y + (n - 1) * data.spacing * 0.5)
 	body.add_child(cs)
 	_body_rids.append(body.get_rid())
 

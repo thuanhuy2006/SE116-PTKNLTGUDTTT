@@ -15,11 +15,17 @@ var current_passive: int = 0
 var max_passive: int = 20
 var _pulse_time: float = 0.0
 var _label: Label = null
+var _bg_box: StyleBoxFlat = null
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg_box = StyleBoxFlat.new()
+	_bg_box.bg_color = Color(0.06, 0.08, 0.13, 0.74)
+	_bg_box.set_border_width_all(1)
+	_bg_box.set_corner_radius_all(16)
 	_build_layout()
+	set_process(current_passive > CIRCLE_COUNT)
 	queue_redraw()
 
 
@@ -53,6 +59,7 @@ func set_passive(value: int, max_val: int = 20) -> void:
 	max_passive = maxi(1, max_val)
 	current_passive = clampi(value, 0, max_passive)
 	_update_label()
+	set_process(current_passive > CIRCLE_COUNT)
 	queue_redraw()
 
 
@@ -88,12 +95,13 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var panel_rect := Rect2(Vector2.ZERO, size)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.06, 0.08, 0.13, 0.74)
-	bg.border_color = Color(0.45, 0.92, 1.0, 0.55) if current_passive > CIRCLE_COUNT else Color(1.0, 0.85, 0.45, 0.35)
-	bg.set_border_width_all(1)
-	bg.set_corner_radius_all(16)
-	draw_style_box(bg, panel_rect)
+	if _bg_box == null:
+		_bg_box = StyleBoxFlat.new()
+		_bg_box.bg_color = Color(0.06, 0.08, 0.13, 0.74)
+		_bg_box.set_border_width_all(1)
+		_bg_box.set_corner_radius_all(16)
+	_bg_box.border_color = Color(0.45, 0.92, 1.0, 0.55) if current_passive > CIRCLE_COUNT else Color(1.0, 0.85, 0.45, 0.35)
+	draw_style_box(_bg_box, panel_rect)
 
 	var pulse := 0.5 + 0.5 * sin(_pulse_time)
 	var step := CIRCLE_RADIUS * 2.0 + CIRCLE_GAP

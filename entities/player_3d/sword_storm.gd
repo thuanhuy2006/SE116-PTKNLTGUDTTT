@@ -86,6 +86,9 @@ var _sword_impaled: Array[bool] = []
 var _plunge_hit_enemies: Dictionary = {}
 var _explosion_hit_enemies: Dictionary = {}
 
+static var _cached_sword_ready := false
+static var _cached_sword_transform: Transform3D = Transform3D.IDENTITY
+
 var _shared_sword_mesh: Mesh = null
 var _shared_sword_transform: Transform3D = Transform3D.IDENTITY
 var _sword_parts: Array = []   # [MultiMesh, lệch so với node kiếm]
@@ -119,15 +122,20 @@ func get_total_sword_count() -> int:
 
 
 func _extract_sword_mesh() -> void:
+	_shared_sword_mesh = STORM_SWORD_MESH
+	if _cached_sword_ready:
+		_shared_sword_transform = _cached_sword_transform
+		return
 	if SWORD_SCENE != null:
 		var inst := SWORD_SCENE.instantiate()
 		var children := inst.find_children("*", "MeshInstance3D", true, false)
 		if not children.is_empty():
 			var mi := children[0] as MeshInstance3D
 			if mi != null and mi.mesh != null:
-				_shared_sword_mesh = STORM_SWORD_MESH
-				_shared_sword_transform = mi.transform
+				_cached_sword_transform = mi.transform
 		inst.free()
+	_cached_sword_ready = true
+	_shared_sword_transform = _cached_sword_transform
 
 
 func _build_ground_circle() -> void:
@@ -152,6 +160,8 @@ func _build_ground_circle() -> void:
 	_ground_circle_mesh.scale = Vector3.ONE * 0.25
 	add_child(_ground_circle_mesh)
 
+	if FxBatch.lights_off(self):
+		return
 	_storm_light = OmniLight3D.new()
 	_storm_light.name = "SwordStormLight"
 	_storm_light.light_color = Color(0.28, 0.92, 1.0)

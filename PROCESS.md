@@ -51,24 +51,29 @@ nhanh hơn 3–4 lần) – cần máy thử cao cấp để xác nhận. Đề 
 - [ ] **P0. Chốt mục tiêu + máy chuẩn**: 60 FPS cho web máy tính + điện thoại cao cấp; 30 FPS đều (không tụt) cho máy
   tầm trung như máy thử. Cần ≥ 1 điện thoại cao cấp (hoặc dịch vụ máy thật từ xa) để đo.
 - [~] **P1. HUD (~8 → ≤ 2 ms)**: đã sửa `HudFeedback` dựng lại bố cục mỗi khung, nút cảm ứng vẽ bằng 1 shader, avatar
-  cắt tròn bằng shader (2026-12-10); ẩn HUD (có nút cảm ứng) còn nhanh hơn ~3 ms. Còn: tìm phần tử vẽ lại /
-  chạy shader mỗi khung (thanh máu, vạch Nộ nhịp sáng, thanh thể lực, lớp hiệu ứng màn hình), ẩn hẳn CanvasLayer kho
-  đồ + hiệu ứng khi không dùng, bớt viền / bóng chữ; đo thêm nút cảm ứng (lúc đo bị ẩn – chơi thật còn tốn thêm).
+  cắt tròn bằng shader (2026-12-10); ẩn HUD (có nút cảm ứng) còn nhanh hơn ~3 ms. Đợt 2 (2026-12-13): ẩn `CanvasLayer`
+  hiệu ứng màn hình (`CombatFeelVfx`) khi rỗi; tắt `_process` + ẩn `CanvasLayer` thanh thể lực (`StaminaBarHUD`) khi đầy
+  và giảm 48 → 24 đoạn cung; giữ sẵn `StyleBoxFlat` + tắt `_process` `PassiveStackHUD`; pool tối đa 24 Label + dừng
+  `_process`/ẩn lớp `DamageNumbers` khi trống; cache `RegEx` trong `HudHost`. Cần đo lại tổng chi phí HUD trên máy thật.
 - [x] **P2. Vật lý** – lúc ĐỨNG / CHẠY thì chia đều, không có gì nổi bật; lúc ĐÁNH thì có và đã sửa 2026-12-11: bỏ vùng
-  18 m quanh Foxy, tìm quái 1.378 → 137 µs / lần, tách quái 132 → 9 µs, đạn Súng gộp truy vấn (xem Nhật ký). Ghi chú cũ:  tìm vùng Area3D / thân va chạm tốn nhất (WaterKill, checkpoint, đồ nhặt, vùng
-  gai…), làm nhẹ đường nóng `ForestEnemy._physics_process` (tách nhau, dò tường / đất mỗi bước); giữ vật lý 30 Hz + bật
-  **nội suy vật lý** để hình chạy 60 (B5).
+  18 m quanh Foxy, tìm quái 1.378 → 137 µs / lần, tách quái 132 → 9 µs, đạn Súng gộp truy vấn (xem Nhật ký). Đợt 2
+  (2026-12-13): bật **Physics Interpolation 3D** trên điện thoại (vật lý giữ 30 Hz + dựng hình tới 45 FPS ở mức Thấp &
+  Vừa), dọn nốt các lời gọi `_separation()` cũ sang `_sep_list`, cache `_nearest_ally()` không tạo closure, tái sử dụng +
+  giãn 0,1 s tia `_ground_ahead()`, và dùng chung mesh tĩnh cho thanh HP/khiên/giáp của `ForestEnemy` (không dựng lại GPU
+  mesh mỗi khung).
 - [ ] **P3. Xử lý nội bộ (~3 ms)**: hạt CPUParticles3D (lá rơi, bụi phấn, đom đóm, checkpoint) → GPUParticles3D hoặc bớt;
   dừng AnimationPlayer quái / NPC ngoài khung hình.
-- [~] **P4. Vẽ 3D (~15 ms)**: XONG nước bản nhẹ (−12 ms ở chỗ có nước), tán 1/3 cho mức Vừa (PC). Còn: cỏ / dương xỉ trang trí (ẩn: −6 ms) – giảm mật độ + bỏ gió trên điện thoại; lá cây còn
-  ~3 ms; shader lá (hàm `light()` riêng), địa hình (đá chiếu 3 mặt); điện thoại không bật bóng mặt trời ở mọi mức (Cao =
-  24 ms vẽ); bớt đèn điểm.
-- [ ] **P5. Từng map**: Đầm lầy (364 lần vẽ ở chỗ xuất phát, 76 node vật lý), Sa mạc (101 node xử lý mỗi khung – 35 đuốc
-  kim tự tháp), Núi – đo + tách nhóm như map Rừng.
+- [~] **P4. Vẽ 3D (~15 ms)**: XONG nước bản nhẹ (−12 ms ở chỗ có nước), tán 1/3 cho mức Vừa (PC); shader địa hình Rừng/Đầm lầy/Núi
+  và **Sa mạc (`desert_terrain_lite`)** bản nhẹ (2026-12-13). Còn: cỏ / dương xỉ trang trí (ẩn: −6 ms) – giảm mật độ + bỏ gió trên điện thoại; lá cây còn
+  ~3 ms; lá (hàm `light()` riêng); điện thoại không bật bóng mặt trời ở mọi mức; bớt đèn điểm.
+- [~] **P5. Từng map**: Đầm lầy (`MangroveAtmosphere` chỉ ghi `WorldEnvironment` khi `_inside` đổi + chỉ gửi `player_pos` khi gần đảo;
+  `SwampDrift` gộp bank bằng `MeshMerge`, dùng chung mesh/vật liệu gỗ nổi, ẩn khi bè cập bến và Foxy đi xa > 75 m), Sa mạc
+  (thêm `desert_terrain_lite` / `desert_terrain_fade_lite`; `PyramidTorch` kiểm tầm 40 m 0,3 s/lần, bỏ cập nhật năng lượng đèn khi
+  tắt đèn điểm), Chế độ Vô tận (`EndlessArena` nạp `ShaderWarmup` + `AudioManager.prepare_sfx` lúc vào sân, bỏ tween
+  `ProceduralSkyMaterial` trên điện thoại). Cần đo lại trên máy thử thật.
 - [~] **P6. Lúc đánh nhau** – XONG 2026-12-11, đã đo trên điện thoại: 9–21 → 23–30 FPS, lần khựng lâu nhất ~1,8 s → 0,1–0,4 s. Ghi chú cũ:  bài đo có quái + chiêu; gom / dùng lại đạn, số sát thương, mảnh vụn (B6).
 - [ ] **P7. Nhịp khung đều**: khóa 30 trên máy yếu (đã có), tự mở 60 khi máy giữ được (đo vài giây đầu – C3).
-- [~] **P8. Vào màn** – 2026-12-11: ~150 s → ~40 s trên máy thử (chỉ biên dịch shader thật sự dùng – `gl_lazy.js`). Còn: ~19 s
-  vẽ trước + ~21 s tải engine / nạp màn (đo từ lúc mở trang, máy chủ ngay trên máy tính qua USB – mạng thật còn cộng thời gian tải gói).
+- [~] **P8. Vào màn** – 2026-12-13: mục tiêu < 15 s. Đã tách `ShaderWarmup` nền, stream chunk mặt đất, bỏ node cây `ForestTree._strip_visuals`, nạp lười `Quiz1`/`Quiz2` + `InventoryLayer`, dựng sẵn va chạm vuông `ForestTerrainData` + `9_mm_merged.res`, bỏ `BoneAttachment3D` mắt quái trên mobile, sửa khựng sau khi vào màn (`p90` 230–454 → 45–158 ms, `max` 432–737 → 169–298 ms trên PC `mobile=1`). Cần đo xác nhận lại trên máy thử thật.
 
 ## Trạng thái nhanh
 
@@ -76,16 +81,10 @@ nhanh hơn 3–4 lần) – cần máy thử cao cấp để xác nhận. Đề 
 |---|---|
 | 0 – Làm trước khi lập kế hoạch này | xong (3 việc) |
 | A – Mở được và chơi được trên điện thoại | 1 / 5 (A1 xong; A3, A4, A5 đang dở; A2 xong phần web máy tính) |
-| B – Mượt hơn (cả web máy tính) | 1 / 6 (B1 xong) |
+| B – Mượt hơn (cả web máy tính) | 2 / 6 (B1 xong; B2 xong phần va chạm + stream địa hình) |
 | C – Việc lớn, làm sau | 0 / 3 |
 
-**Thứ tự làm hiện tại (từ 2026-12-09, web máy tính trước):** A2 (cắt gói – có lợi cho cả 2 bản) → B1 → B2 → B4 → B3
-→ B6 → rồi mới tới phần chỉ dành cho điện thoại: A1 → A3 → A4 → A5 → B5. Giai đoạn C sau cùng.
-
-Việc kế tiếp: A3 phần còn lại – số lần vẽ ở map Rừng đã về ~130 nhưng máy thật vẫn ~22–24 FPS (trần 30): nghi phạm
-còn lại là xử lý đỉnh (cỏ / dương xỉ của `Decor` – ẩn đi −58k tam giác, nhanh hơn ~6 ms) và CPU (script + vật lý ~10 ms)
-– xem Nhật ký 2026-12-10 (đêm). Rồi rút thời gian vào màn trên điện thoại (~3 phút) – B2 + vẽ trước gọn hơn. (2026-12-10: người dùng đổi ưu tiên sang
-điện thoại – điều khiển cảm ứng + bản thử máy thật làm trước B2. B1, A1, A4 chưa commit.)
+**Thứ tự làm hiện tại (2026-12-13):** Đã xong Đợt 1 (vào màn < 15 s & hết khựng sau load) và Đợt 2 (45 FPS mức Đồ họa Vừa & giảm khựng trên web điện thoại) trên mã nguồn, đã qua toàn bộ 18 autotest + kiểm xuất; chờ đo xác nhận lại trên máy điện thoại REDMI thật.
 
 ## Quyết định đã chốt
 
@@ -231,8 +230,8 @@ Hiện trạng liên quan điện thoại:
   nền nên % là thật – trừ bản web hiện tại: không bật luồng phụ nên nạp liền, thanh nhảy cóc 0 → 30%). Số đo + giới hạn: xem Nhật ký 2026-12-10 (B1). Còn lại (làm sau nếu
   thấy khựng): vật liệu tạo bằng code lúc chạy, đấu trường Vô tận (không phải `Level`), thời gian chờ ở map Núi dài
   hơn khựng cũ (xem nhật ký).
-- [ ] **B2. Lưu sẵn mesh + va chạm địa hình**: `ForestTerrain` (`components/terrain/forest_terrain.gd`) đang dựng mesh +
-  `HeightMapShape3D` lúc `_ready` → lưu sẵn khi chạy builder, hoặc dựng dần theo khung hình.
+- [~] **B2. Lưu sẵn mesh + va chạm địa hình**: đã lưu sẵn dữ liệu va chạm vuông `ForestTerrainData.collision_heights`
+  (`tools/build_terrain_collision.gd`) cho 6 địa hình + dựng dần chunk hình (`ForestTerrain._stream_step`) trên điện thoại. Còn: lưu sẵn mesh chunk nếu cần rút thêm trên máy tính.
 - [ ] **B3. Bớt lá cây map Rừng** (468k tam giác): lá cắt viền trong suốt rất nặng trên GPU iPhone. Cây xa lối đi dùng
   tán ảnh phẳng / bản `_lite` ít lá hơn; xem `TREE_KEEP_V2` trong `tools/forest_v2_builder.gd`.
 - [ ] **B4. Tìm nguyên nhân Đầm lầy chậm** (19,3 ms TB, có khung 569 ms): đo bằng Profiler / Visual Profiler của
@@ -807,6 +806,101 @@ Hiện trạng liên quan điện thoại:
     (`at=Arena_Crystal_Main`) – đứng cạnh cổng hang thì vòng chạy đi vào cổng, đổi scene, đo đứng.
   - Test: `forest_boss` 45, `forest_boss_rematch` 2, `mountain_boss_gate` 15, `shader_warmup` 16 đạt.
 
+- **2026-12-12 (đêm) – thời gian vào map trên điện thoại** (chưa commit)
+  - Đo REDMI mức Thấp, từ lúc bấm vào map tới lúc màn tải đóng (`bench=<map>&q=0&dist=1`; trình duyệt đã có sẵn các bản biên dịch
+    lần trước – không phải lần đầu mở trang). Mốc từng bước: `LoadingScreen.trace` (máy đo in "các bước vào màn").
+
+    | Map | Trước | Sau | Nạp scene | `_ready` các node | `Level._ready` | Vật che | Âm thanh | Vẽ trước shader |
+    |---|---|---|---|---|---|---|---|---|
+    | Rừng | 56–58 s | 46,9 s | 5,6 | 12,5 | 1,3 | 3,7 (trước 10,3) | 1,4 | 20,0 (biên dịch ~11,7) |
+    | Sa mạc | 58–60 s | 45,3 s | 7,6 | 11,9 | 3,9 (trước 6,2) | 5,4 (trước 13,5) | 0,7 | 13,9 (biên dịch ~10,8) |
+    | Đầm lầy / Núi | 52,1 / 41,5 s | (chưa đo lại) | | | | | | |
+
+  - Sửa:
+    - Bản mờ vật che (`CameraOcclusionController._add_fade_warmup`): `_feature_key` (đọc danh sách thuộc tính) chạy cho từng mesh trong
+      ~14 nghìn mesh → mỗi vật liệu gốc xét 1 lần. Máy tính 4,1 → 0,2 s.
+    - `MeshMerge.merge(..., cache = true)`: các bản sao cùng model (lều, khối đá Sa mạc – `Level.MERGE_MODELS`) dùng lại mesh đã gộp,
+      khỏi đọc ngược mesh từ GPU lần nữa.
+    - `ForestTerrain._build_meshes` / `_chunk` viết lại (không tạo mảng / Vector2i trong vòng lặp, độ cao đọc từ mảng số): kết quả giống
+      từng byte (so MD5 mesh 4 map), máy tính nhanh 1,3–2 lần.
+  - Giới hạn hiện tại (`nowarm=1` – bỏ hẳn vẽ trước): vẫn 30–32 s, trong đó màn tải đứng thêm 5–8 s ở khung đầu để biên dịch shader.
+    Trên điện thoại: tạo `MeshInstance3D` ~0,65–1 ms / node (Rừng 13,4 nghìn node – chủ yếu cây: 8,7 s; Sa mạc 4,9 nghìn: 5 s), Jolt dựng
+    va chạm địa hình 2,5–3,9 s, `BoneAttachment3D` quầng mắt quái 1,8 s (Sa mạc), nạp scene 6–7,5 s (Sa mạc: 2 phòng câu đố `quiz_1/2`
+    nạp sẵn ~1/3). Biên dịch shader ~11–12 s / map (136–195 chương trình × 54–72 ms) – điện thoại này KHÔNG có `KHR_parallel_shader_compile`.
+  - Máy đo thêm: `nowarm=1`, `loadprof=1` (_ready theo script + vật che theo mesh). Test: `mountain_region` 200, `desert_progression` 43,
+    `shader_warmup` 16, `loading_screen` 24, `forest_v2` 15 / 1 (mục `wolves` khi chạy cả bộ – trượt y hệt trên commit trước).
+
+- **2026-12-13 – Hoàn tất Đợt 1 vào màn nhanh (< 15 s) & giảm khựng sau khi vào màn** (chưa commit, nối tiếp phần hôm qua chưa commit)
+  - Phần hôm qua (chưa commit, cập nhật bổ sung): `ShaderWarmup(..., split)` tách phần vẽ trước sang nền (`_background`),
+    `CameraOcclusionController.prepare(defer)` dựng dần lưới tam giác (`_build_tris_later`) & bản mờ (`_fade_warmup_later`),
+    `AudioManager.prepare_sfx(spread)` / `prepare_bgm(..., defer_extra)`, `ForestTree._strip_visuals` bỏ node hình cây lúc vào cây
+    (giải phóng dần qua `graveyard`), `ForestTerrain` đệm vuông `HeightMapShape3D` + stream chunk hình trong `STREAM_RADIUS` 80 m,
+    bake sẵn `tools/build_enemy_bodies.gd`, `tools/build_mobile_canopies.gd`, `tools/build_merged_models.gd`, nạp sẵn `GameManager.COMMON_RESOURCES`.
+  - Bổ sung hôm nay để giải quyết nghẽn tranh chấp lúc màn tải + khựng 440–737 ms ngay sau khi vào màn:
+    - **Chặn chạy nền khi màn tải còn mở**: `AudioManager.prepare_sfx(spread)`, `CameraOcclusionController._build_tris_later()` và
+      `ForestTerrain._stream_step()` chờ `LoadingScreen.is_open()` tắt mới chạy; `_stream_step` bỏ qua khi camera/Foxy dời ≤ 3 m (< 0,2 s).
+    - **`ShaderWarmup` (`components/perf/shader_warmup.gd`)**: `SPLIT_MAX_FRAMES` 24 → 10; `_collect` bỏ quét `OmniLight3D` khi
+      `SettingsManager.point_lights_off()`; `_background()` bắt đầu `batch = 1`, trần `BG_MAX_COMPILE = 4` (tăng tuyến tính +1 khi nhanh),
+      hạ về 1 + nghỉ 5 khung (`BG_COOL_MOBILE`) khi biên dịch hoặc > 40 ms (`BG_SLOW_MS`).
+    - **`Level._ready()`**: đưa `TreeBatcher.batch_level` lên TRƯỚC `DistanceCuller` (tránh quét 2.610 cây sắp ẩn).
+    - **`SettingsManager`**: gộp 3 lần `find_children` trong `apply_graphics_to()` thành 1 lần duyệt; `DIR_SHADOW_ATLAS[LOW]` 2048 → 256.
+    - **Tạo lười `InventoryLayer`** (`GameManager`): chỉ instantiate `inventory_ui.tscn` khi mở túi lần đầu (`toggle_inventory`), ẩn `CanvasLayer` khi đóng xong.
+    - **Bỏ `BoneAttachment3D` quầng mắt quái trên điện thoại** (`ForestEnemy._add_eye_glare`): bỏ qua trên mobile (máy tính dùng chung `QuadMesh` + cache material theo màu).
+    - **Bake sẵn va chạm vuông `ForestTerrainData.collision_heights`** (`tools/build_terrain_collision.gd`, nén `FLAG_COMPRESS`): 6 file terrain `.res`
+      (Sa mạc 2.262 → 1.242 KB), `_build_collision()` gán thẳng không copy/lặp GDScript.
+    - **Cache tài nguyên tĩnh & giảm tải `_ready`**: preload `VineWall` curtain scenes; cache scene + tắt `_physics_process` khi rương đã mở khóa
+      (`TreasureChest`); cache `StylizedFire` ember mesh/ramp + giãn `_place_lite_glow` tối đa 6 cây/bước vật lý; cache radial texture ở `DesertAmbience` /
+      `DesertZoneFX`, chỉ cập nhật `DesertAmbience` khi `_oasis_blend` đổi và tắt `_process` `DesertZoneFX` khi tắt đèn điểm.
+    - **Bake súng phân thân `9_mm_merged.res`** (`tools/build_merged_models.gd`, `Ultimate._clone_gun_mesh`).
+    - **Nạp lười `Quiz1` / `Quiz2` ở Sa mạc** (`components/puzzle/lazy_quiz_slot.gd` + `desert.tscn` + `tools/desert_v3_gameplay.gd`):
+      chỉ nạp scene câu đố khi Foxy tới gần `55 m` hoặc `PyramidGateController` / `PyramidQuizGuide` cần truy vấn (Sa mạc bớt ~1.507 `MeshInstance3D` lúc vào màn).
+  - Đo lại `PerfBench` (`mobile=1 q=0 dist=1 loadprof=1`, PC Intel UHD, `APPDATA` sạch – trước bản sửa hôm nay → sau bản sửa hôm nay):
+    - Rừng (Map 0): vào màn 13,6 → 14,3 s · sau load (`BENCH đang chạy`): **7,4 → 18,0 FPS**, p90 **454 → 158 ms**, max **671 → 298 ms** (`later` 594 → 510).
+    - Sa mạc (Map 1): vào màn 11,4 → 13,9 s (`MeshInstance3D` 4.847 → 3.340, `BoneAttachment3D` 71 → 0) · sau load: **6,4 → 17,9 FPS**, p90 **325 → 102 ms**, max **737 → 282 ms** (`later` 1.084 → 833).
+    - Đầm lầy (Map 2): vào màn 9,8 → **9,2 s** · sau load: **11,1 → 23,0 FPS**, p90 **230 → 45 ms**, max **432 → 169 ms** (`later` 642 → 524).
+    - Núi (Map 3): vào màn 6,5 → 8,8 s · sau load: **11,6 → 20,9 FPS**, p90 **233 → 51 ms**, max **440 → 237 ms** (`later` 609 → 464).
+    - (Cần đo xác nhận lại trên máy điện thoại REDMI thật để ghi mốc < 15 s trên Web Mobile.)
+  - Test & kiểm xuất: `shader_warmup` (0 fail), `loading_screen` (0 fail), `tree_batcher` (0 fail), `terrain_stream` (0 fail), `fire_glow_lite` (7/7),
+    `desert_progression` (0 fail), `test_rail_quiz_scenes` (113/0), `test_desert_area3_puzzles` (0 fail), `mountain_region` (200/0), `ingame_options` (0 fail),
+    `touch_controls` (0 fail), `smith` (0 fail); `inventory_ui` 1 FAIL có sẵn (`[ESC]`); `check_export.py` OK cả `Web` và `Web Mobile`.
+
+- **2026-12-13 (Đợt 2) – Tối ưu 45 FPS mức Đồ họa Vừa & chống khựng trên Web Mobile** (chưa commit)
+  - **Physics Interpolation & 45 FPS toàn game (`autoload/settings_manager.gd`)**:
+    - Bật `get_tree().physics_interpolation = true` trên mobile (`_apply_mobile_runtime`), giữ `physics_ticks_per_second = 30` và nâng `MOBILE_FAST_MAX_QUALITY = Quality.MEDIUM` → mọi màn ở mức Thấp và Vừa dựng hình tối đa **45 FPS** mà chi phí vật lý không tăng 1,5×. Mức Cao giữ 30 FPS.
+    - Thêm `reset_physics_interpolation()` khi đặt lại vị trí tức thời (vào màn, resume, hồi sinh, rơi vực, đổi vùng, `Ultimate` Súng/Kiếm, xong boss Endless) ở `scripts/level.gd`, `components/region_travel.gd`, `entities/player_3d/states/ultimate.gd`, `levels/endless/endless_arena.gd`.
+  - **Gộp ghi file lưu (`autoload/save_manager.gd`)**:
+    - Chuyển `set_value` / `clear_section` sang `_mark_dirty()` + `_flush_deferred.call_deferred()`, tự `flush()` khi tạm dừng/thoát app (`_notification`, `_exit_tree`); chế độ autotest (`get_tree().get_script() != null`) vẫn ghi đồng bộ ngay để các bài test đọc `user://save.cfg` trực tiếp không bị lệch.
+  - **AI & thanh máu quái (`entities/enemies/forest/forest_enemy.gd`)**:
+    - Tách `_ensure_sep_list()` dùng chung cho cả `_apply_separation()` và `_separation()` cũ (hết duyệt `forest_enemy` & `sqrt` lặp trong các kit).
+    - Đổi `_nearest_ally()` sang chế độ số nguyên (`ALLY_BACKLINE`, `ALLY_NON_SUPPORT`, không tạo closure mỗi bước), duyệt `_sep_list` với `distance_squared_to`, cache kết quả 0,35 s.
+    - Tái sử dụng 1 `PhysicsRayQueryParameters3D` và cache `_ground_ahead()` 0,10 s khi hướng/vị trí gần như giữ nguyên.
+    - Dùng chung `TorusMesh` / `QuadMesh` tĩnh cho vòng cảnh báo + thanh HP/khiên/giáp, co giãn bằng `scale.x` thay vì sửa `QuadMesh.size.x` gây dựng lại mesh GPU; cache chữ ký trạng thái ở `_bar_layers_update()`.
+  - **HUD 2D, `DamageNumbers`, VFX & `TreeBatcher`**:
+    - `CombatFeelVfx`: tắt `_canvas_layer.visible` khi không có hiệu ứng màn hình đang chạy.
+    - `StaminaBarHUD`: thêm `_set_active(on)` tắt cả `visible`, `CanvasLayer.visible` và `_process` khi đầy/ẩn; giảm số đoạn cung `draw_arc` 48 → 24.
+    - `PassiveStackHUD`: giữ sẵn `StyleBoxFlat` thay vì tạo mới trong `_draw()`, chỉ bật `_process` khi `current_passive > 10`.
+    - `DamageNumbers` (`ui/hud/damage_numbers.gd`): pool tối đa 24 `Label`, chỉ tính `get_minimum_size()` khi tạo/đổi chữ, ẩn `CanvasLayer` + tắt `_process` khi trống, duyệt ngược không `duplicate()`.
+    - `HudHost._rule_hit()`: cache `RegEx` đã biên dịch theo mẫu.
+    - `SwordStorm`: cache `_cached_sword_transform` tĩnh (không instantiate/free `legendsword.tscn` mỗi lần E) và bỏ `_storm_light` khi `FxBatch.lights_off(self)`.
+    - `GunBullet`: dùng chung mesh + vật liệu tĩnh cho đạn đại bác parabol, bỏ `c_light` khi `FxBatch.lights_off(self)`.
+    - `Ultimate`: dùng chung 2 vật liệu phân thân R Súng (xanh/cam) giữa các lần tung chiêu, giảm vòng cầu lửa nổ cuối R Kiếm 16 → 8 trên mobile, bỏ `burst_light` / `_aoe_light` khi `FxBatch.lights_off(foxy)`.
+    - `TreeBatcher`: giới hạn `MOBILE_MAX_REACH = 85.0` m trên mobile (PC giữ 110 m).
+  - **Shader địa hình Sa mạc nhẹ & từng map / Chế độ Vô tận**:
+    - Tạo bộ `assets/shaders/desert_terrain_lite.gdshaderinc`, `desert_terrain_lite.gdshader`, `desert_terrain_fade_lite.gdshader`: tính loang vùng/nhiễu mép ở đỉnh, bỏ `SPECULAR`, chỉ đọc `dirt_tex`/`paving_tex` theo nhánh `splat > 0.02`, vách dùng 1 trục chiếu chính thay cho 3 trục. Đăng ký vào `ForestTerrain.LITE_SHADERS`, `CameraOcclusionController` và `ShaderWarmup`.
+    - `PyramidTorch` (`entities/objects/desert/pyramid_torch.gd`): cache danh sách node `unlock_sources`, bỏ kiểm khoảng cách cho đuốc tắt không nguồn mở khóa, giãn kiểm tra tầm 40 m (0,3 s/lần) và bỏ gán `light_energy` khi tắt đèn điểm.
+    - `MangroveAtmosphere`: chỉ ghi `WorldEnvironment.fog_*` khi `_inside` đổi (tránh 4 đảo ghi đè nhau mỗi khung), chỉ đẩy `player_pos` khi Foxy ở trong hoặc gần vùng đảo (≤ 65 m).
+    - `SwampDrift`: gộp `Bank` bằng `MeshMerge.merge()`, dùng chung mesh + vật liệu gỗ nổi, ẩn và ngừng cập nhật nước khi dừng trôi và Foxy cách > 75 m.
+    - `EndlessArena` (`levels/endless/endless_arena.gd`): bỏ tween `ProceduralSkyMaterial` trên mobile (tránh vẽ lại cubemap bầu trời 6 mặt mỗi khung trong 1,2 s) và gọi `_warmup()` (`AudioManager.prepare_sfx` + `ShaderWarmup`) dưới `LoadingScreen` khi vào sân.
+  - **Kiểm tra & Benchmark** (PC Intel UHD Graphics, `APPDATA` tạm sạch, `q=1 mobile=1`):
+    - **Autotest (18/18 PASS, 0 fail)**: `shader_warmup`, `loading_screen`, `tree_batcher`, `terrain_stream`, `fire_glow_lite`, `enemy_lab`, `weapon_react`, `enemy_solid`, `movesets`, `mountain_enemies`, `combat_vfx`, `forest_boss`, `desert_progression`, `mountain_region`, `endless_core_logic`, `endless_combat_modifier`, `hud_feedback` (`--fixed-fps 60`), `touch_controls` (`--fixed-fps 60`). (Chạy thêm `endless_phase1_e2e_autotest`: 95 PASS / 1 FAIL có sẵn từ trước ở mục lưu `progress/current_weapon` của `Foxy3D`.)
+    - **Kiểm xuất**: `check_export.py` OK cả `Web` và `Web Mobile` (exit 0).
+    - **`PerfBench` (`mobile=1 q=1`, 1284×720 3D + soft shadow + glow, 0 lỗi shader/script)**:
+      - Map 0 (Rừng, `dist=6`): đứng yên 19,9 FPS (p90 93 ms, 179–180 dc); `fight=5`: vật lý chỉ **1,9–2,5 ms** (1,18–1,24 bước/khung), script 0,6–3,0 ms, 196–249 dc, vòng 2 các vũ khí đạt 20,0–23,6 FPS (trần do GPU tích hợp Intel UHD ở 720p + bóng mềm: ~31 ms/khung).
+      - Map 1 (Sa mạc, `dist=6`, `desert_terrain_lite` chạy sạch không lỗi): vào màn **13,4 s**, đứng 17,2 FPS / chạy 19,2 FPS (p90 99–105 ms, 297–340 dc).
+      - Map 2 (Đầm lầy, `dist=6`): vào màn **7,3 s**, đứng 23,8 FPS (p90 45 ms, vật lý 1,7 ms) / chạy 21,5 FPS (p90 44 ms, vật lý 1,3 ms).
+      - Map 3 (Núi, `dist=6`): vào màn **7,8 s**, đứng 23,3 FPS (p90 44 ms, vật lý 0,9 ms) / chạy 19,0 FPS (p90 44 ms, vật lý 1,0 ms).
+    - Cần đo lại trên điện thoại REDMI thật với trình duyệt Chrome để ghi nhận mức FPS/stutter thực tế.
+
 ## Nguồn tham khảo
 
 - Godot – Exporting for the Web (4.7): https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html
@@ -816,3 +910,77 @@ Hiện trạng liên quan điện thoại:
 - Diễn đàn Godot – crash trên iOS: https://forum.godotengine.org/t/game-crashes-randomly-on-ios-devices-html-export/114043
 - Android Developers – Netmarble giảm nhiệt bằng độ phân giải động: https://developer.android.com/stories/games/netmarble-got-adpf
 - Unity – tối ưu đồ họa game di động: https://unity.com/blog/games/optimize-your-mobile-game-performance-expert-tips-on-graphics-and-assets
+
+- **2026-12-13 (Đợt 3) – Sửa giật vật thể + FPS không đều trên điện thoại** (chưa commit)
+  - Đo bản có "Đợt 2" trên REDMI (map Rừng mức Vừa): 18–20 FPS, dao động 11–29 mỗi nửa giây, khựng 150–850 ms liên tục cả
+    20 s sau khi vào màn. Mọi khung khựng trùng lô `ShaderWarmup._background` (vẽ dần phần shader còn lại): máy thử KHÔNG có
+    `KHR_parallel_shader_compile`, mỗi lần biên dịch chặn ~140 ms, ~190 chương trình. Bật / tắt nội suy vật lý không khác.
+  - Sửa: `ShaderWarmup.opt_background` = false (shader biên dịch khi vật hiện ra; PerfBench `bg=1` để bật lại thử);
+    `SettingsManager` bỏ nội suy vật lý, trả về khóa theo màn – map 30 / màn nhẹ 45 (boss Rừng, boss Núi, hang Núi, mức
+    Thấp), số bước vật lý = khóa FPS. Khóa 45 cho mọi map mức Vừa không giữ nổi (Rừng 19–44 FPS).
+  - Sau sửa (REDMI, 42,7 °C): Rừng mức Vừa đứng 28,6 / chạy 29,6 FPS (p99 45 / 52 ms, gần như luôn 30); Sa mạc mức Vừa
+    26–30 FPS; boss Rừng mức Thấp 45,0 FPS đều (p99 29 ms). Đánh quái: vòng 1 còn khựng lần đầu mỗi chiêu (biên dịch), vòng 2
+    25–26 FPS (Búa 19,5). Số lần biên dịch lúc đứng + chạy: 88 → 8.
+  - Thời gian vào màn đo lúc máy nóng: Rừng 15,9–19,6 s, Sa mạc 19,0 s, boss Rừng 7,2 s – dao động mạnh theo nhiệt độ máy.
+  - Công cụ: PerfBench `pre=<s>` (chờ trước khi đo), `interp=0|1`, `bg=0|1`, `portal=<tên>` (đi vào cổng, đo chuyến đi),
+    `linger=<s>`; vòng chạy thử tắt mọi `RegionPortal` (Hang Núi từng lọt cổng → PerfBench điều khiển Foxy cũ → bản web sập);
+    `dist` in số lần biên dịch lúc đứng / chạy.
+  - Test: `shader_warmup` (thêm `split_background_off_by_default`, `split_no_background_node`), `loading_screen`,
+    `ingame_options`, `touch_controls` – 0 fail.
+
+
+- **2026-12-14 (Đợt 4) – Việc làm dần sau khi vào màn, vật nổi Đầm lầy, cắt cảnh chiêu R** (chưa commit, CHƯA đo lại trên
+  điện thoại sau phần vật nổi + cắt cảnh – máy chưa cắm)
+  - Đo REDMI (pre=45, chờ lâu): Rừng vật lý 3,7–4,7 ms / 30 FPS, Sa mạc 7,5–9 ms – nghĩa là ~20 s đầu sau khi vào màn mất FPS
+    vì các việc làm dần (lưới tam giác vật che, bản mờ vật che, giải phóng cây đã gỡ, dựng mảng địa hình). Sửa:
+    `CameraOcclusionController._build_tris_later` chỉ dựng lưới vật che trong `TRI_NEAR_RADIUS` 36 m quanh Foxy (quét lại
+    khi Foxy sang ô khác), ≤ `TRI_BUDGET_MS` 1,5 ms / khung; bản mờ vật che chỉ vẽ trước khi bật `bg=1`;
+    `TreeBatcher.GRAVE_PER_FRAME` 120 → 30; `ForestTerrain` xét mảng địa hình cần dựng mỗi `STREAM_EVERY` 3 khung.
+    Sau sửa (pre=3): Rừng đứng / chạy 29,5 / 29,7 FPS (vật lý 5–6 ms), Sa mạc 30,0 / 29,1.
+  - Máng nước Sa mạc (`AqueductFlowController`) và vật nổi Đầm lầy (`FloatingProp`, 19 cái): Foxy + chỗ camera nhìn cách
+    > 45 m → cập nhật mỗi 6 bước vật lý, cộng dồn thời gian (`components/perf/far_check.gd` – `FarCheck.is_far`, tính cả
+    điểm camera nhìn để cảnh lia camera vẫn mượt). Đầm lầy có 20 thân di động (Rừng 1, Sa mạc 3) nhấp nhô mỗi bước – máy
+    tính chế độ điện thoại: phần vật nổi trong bước vật lý 0,4 → 0,2 ms.
+  - Lưu ý đo Đầm lầy: `bench=2` đứng trên bè, trận bè tự gọi đỉa / ếch sau ~6 s (`noenemy` chỉ tắt quái có sẵn) → số
+    "đứng yên" 19 FPS / vật lý 21 ms lẫn cả trận đánh. Đo phần map thì dùng `at=Tram_BaiBun` (hoặc checkpoint khác).
+  - Cắt cảnh chiêu R: điện thoại lượt Búa 2 s đầu 8–10 FPS, mỗi khung ~80 ms (game dừng nên máy đo gộp vào cột "vật lý") =
+    giải mã Theora 960×540 + đẩy khung lên GPU trên luồng chính (web không có luồng phụ) + vẽ cảnh 3D phía sau màn đen. Sửa:
+    `Ultimate._video_for_device` – điện thoại dùng `assets/cuscene/<tên>_mobile.ogv` 640×360 (44% điểm ảnh; quay lại bằng
+    Movie Maker của Godot 4.7, `video_quality` 0,45 – 4 bản 5,8 MB, bản gốc 14,8 MB); trong lúc video phủ màn hình
+    `Viewport.disable_3d` (bật lại 0,5 s trước khi hết video để vật sinh trong lúc chiếu kịp biên dịch shader; Foxy rời
+    cây giữa chừng thì trả lại). Máy tính chế độ điện thoại: lượt R không còn khung > 60 ms (Quạt trước 208 ms).
+  - PerfBench: `dist` in "vật lý / khung = node _physics_process + còn lại (Jolt, tín hiệu, việc đầu khung)"; dòng "thân va
+    chạm" (tĩnh / di động / nhân vật / vùng + số hình); bước `dừng vật nổi`, `dừng script trừ vật nổi`.
+  - **Đo trên Samsung A17** (SM-A175F, MT6789, Mali-G57 MC2 – máy thử thứ 2, người dùng cắm 14/12; số không so trực tiếp với
+    REDMI), mức Vừa, khóa 30, pre=3: Rừng đứng 28,7 / chạy 29,4 FPS (vật lý 4–5 ms); Sa mạc 30,0 / 27,6; Núi 30,0 / 26,8;
+    Đầm lầy trên bè 28,9 / 28,0, Bãi Bùn (`at=Tram_BaiBun`) 27,4 / 27,3. Khung chậm lúc chạy chủ yếu là biên dịch shader
+    lần đầu khi vào vùng mới (5–13 lần mỗi lượt chạy).
+  - **Mặt nước không trong suốt** trên điện thoại: Bãi Bùn GPU là nút thắt (bỏ khóa 32 FPS, ẩn hết cảnh 60). Ẩn nước +5,
+    nước màu phẳng trong suốt +4, nước màu phẳng KHÔNG trong suốt +8,6 (che luôn đáy hồ / cỏ dưới nước); nước không nhận bóng
+    đổ chỉ +0,6, bỏ thêm độ bóng +1. Sửa: `flow_water_opaque_lite.gdshader` (`#define WATER_OPAQUE`, sát bờ pha về
+    `lite_bed_color`) cho mọi mặt hồ Đầm lầy + dòng không có mờ đầu / cuối. Sau sửa: Bãi Bùn bỏ khóa 34,7 FPS; khóa 30 → đứng
+    30,0 / chạy 29,4 (trước 27,4 / 27,3).
+  - Trận đánh Rừng trên A17 (`fight=6 fcost=1`, khóa 30), vòng 1 / vòng 2: Kiếm 27,5 / 29,9 · Quạt 28,8 / 29,4 ·
+    Súng 30,0 / 30,2 · Búa 27,6 / 30,0. Vòng 1 thấp hơn vì biên dịch shader lần đầu dùng chiêu. (Số đo trước đó "Súng 20,5,
+    Búa 14,8" và "chiêu R Súng kẹt" là LỖI MÁY ĐO: `fcost=1` tắt `_physics_process` của Foxy + quái để tự bấm giờ mà không
+    bật lại giữa 2 vòng → lúc chờ Foxy đứng hình, chiêu R không bao giờ hết, vòng sau bắt đầu giữa chiêu R của vũ khí trước.
+    Đã sửa: `_fight_cost_restore()`; máy đo in thêm "chờ hết chiêu X s" + pha chiêu R nếu chờ > 0,3 s.)
+  - Từng hành động (`acts=1 nocap=1`, A17): mọi chiêu ≥ 30 FPS khi bỏ khóa (đứng không ~35–37); đoạn video R ~50–60.
+    Khựng 150–420 ms lần đầu dùng mỗi chiêu (Búa đập đất, E Búa, R Quạt / Súng, đổi sang Súng…) = trình điều khiển điện
+    thoại biên dịch shader lúc vẽ THẬT lần đầu (55–130 ms / vật liệu, súng trên tay ~660 ms; gl_lazy chỉ đo được phần
+    link 10–40 ms nên khung chậm hiện ở "còn lại"). Đã loại trừ: không phải vật liệu bị giải phóng rồi dựng lại (giữ sống 1
+    bản vật liệu không đổi gì, số chương trình Godot xin = 326 cả 4 lượt), lượt đập sau trong cùng lượt thử không khựng.
+  - **Sửa: hiệu ứng chiêu của Foxy vẽ ở màn tải** (`ShaderWarmup.opt_player_now`, mặc định bật – người dùng chọn giữ 14/12):
+    mục đọc từ hằng số script trong `entities/player_3d/` (~92 vật liệu) không vào phần chờ của split. Bộ chiêu đủ 4 vũ khí
+    (`acts=1 nocap=1`): khựng ≥ 150 ms A17 15 lần / 3,8 s → 1 lần / 0,16 s; REDMI 5 lần / 1,0 s → 1 lần / 0,22 s.
+    Vào màn chậm hơn – đo liền nhau trên REDMI (`pnow=0|1`): Núi 7,9 → 10,0 s và 9,7 → 13,2 s, Rừng 14,5 → 17,0 s
+    (máy nóng dần giữa các lượt làm số dao động mạnh: cùng bản Rừng từng đo 13,4 và 19,4 s). A17 Rừng 17,6 → 19,1 s.
+    Không lọc theo vũ khí đã có: cốt truyện cho đổi cả 4 vũ khí bất cứ lúc nào (chỉ Vô tận khóa `allowed_weapons`).
+  - Lọc shader vùng khác của vẽ trước theo TỪNG FILE: trước đây màn dùng 1 shader `<vùng khác>_…` là bỏ lọc cả vùng (map Rừng
+    dùng `desert_foliage` của rương / cầu treo → vẽ trước cả `desert_terrain_fade_lite`). Giờ chỉ giữ file đang dùng + bản mờ
+    `_fade` / `_fade_lite` của nó (`_region_used`).
+  - Quạt (chưa sửa): nhát quét trúng quái tới 15 ms / bước trên điện thoại (trung bình 1,1 ms), sóng gió ~7 ms / lần.
+  - PerfBench: bước `ẩn nút <đường dẫn>` (ẩn node con bất kỳ, vd `Decor/Ground`); `phone2.sh` nhận `ANDROID_SERIAL`.
+  - Test: `swamp_map` 176/176 (1 lần trong 3 lần chạy hỏng 2 mục đỉa cắn – test chập chờn, không do thay đổi),
+    `desert_progression` 43/43, `shader_warmup` 26/26, `water_edge` 9/9; `foxy_3d` 343 đạt / 4 hỏng có từ trước (4 mục về Súng,
+    hỏng cả khi gỡ thay đổi của đợt này – chưa xem nguyên nhân).

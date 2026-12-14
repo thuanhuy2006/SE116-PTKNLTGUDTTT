@@ -108,6 +108,7 @@ func _setup_screen_overlay() -> void:
 	_canvas_layer.name = "ScreenVfxLayer"
 	# Layer 0: vẽ đè lên thế giới 3D nhưng nằm dưới GameHud (layer 1) và StaminaHUD (layer 10)
 	_canvas_layer.layer = 0
+	_canvas_layer.visible = false
 	add_child(_canvas_layer)
 
 	var settings := get_node_or_null("/root/SettingsManager")
@@ -432,6 +433,8 @@ func _update_screen_effects(unscaled_dt: float) -> void:
 		or _heal_flash > 0.002
 	)
 	_overlay_rect.visible = any_active
+	if _canvas_layer != null:
+		_canvas_layer.visible = any_active
 	if not any_active:
 		return
 

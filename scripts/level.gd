@@ -72,14 +72,16 @@ const MERGE_MODELS := [
 func _merge_static_models(root: Node) -> void:
 	for n in root.find_children("*", "Node3D", true, false):
 		if n.scene_file_path in MERGE_MODELS:
-			MESH_MERGE.merge(n as Node3D)
+			MESH_MERGE.merge(n as Node3D, 2, "Merged", true)
 
 
 func _ready() -> void:
+	LoadingScreen.mark("_ready các node con")
 	respawn_position = spawn_point.global_position if spawn_point else Vector3.ZERO
 	if player:
 		player.add_to_group("player")
 		player.global_position = respawn_position
+		_reset_interp(player)
 		var health := player.get_node_or_null("Health")
 		if health:
 			health.died.connect(func(): _on_player_died(player))
@@ -95,17 +97,20 @@ func _ready() -> void:
 		for st in stairs.get_children():
 			if st is Node3D:
 				MESH_MERGE.merge(st)
+	LoadingScreen.mark("gộp bậc thang")
 	if not Engine.is_editor_hint():
 		_merge_static_models(self)
+	LoadingScreen.mark("gộp model")
+	# Điện thoại: gộp hình cây thành MultiMesh theo khung hình (components/perf/tree_batcher.gd) – trước DistanceCuller
+	# (cây đã gộp tự cull theo ô, đỡ quét thừa 2.610 cây) và trước khi vẽ trước shader
+	if not Engine.is_editor_hint():
+		load("res://components/perf/tree_batcher.gd").call("batch_level", self)
+	LoadingScreen.mark("gộp cây")
 	# Ẩn vật / tắt đèn / dừng hạt ở xa (chỉ lúc chơi – xem components/distance_culler.gd)
 	if distance_culling and not Engine.is_editor_hint():
 		var dc: Node = preload("res://components/distance_culler.gd").new()
 		dc.name = "DistanceCuller"
 		add_child(dc)
-	# Điện thoại: gộp hình cây thành MultiMesh theo khung hình (components/perf/tree_batcher.gd) – trước khi vẽ trước
-	# shader để bản instancing của vật liệu cây cũng được vẽ trước
-	if not Engine.is_editor_hint():
-		load("res://components/perf/tree_batcher.gd").call("batch_level", self)
 	# Mức đồ họa người chơi chọn (bóng mặt trời / glow) – autoload SettingsManager
 	var settings := get_tree().root.get_node_or_null("SettingsManager")
 	if settings and not Engine.is_editor_hint():
@@ -114,6 +119,7 @@ func _ready() -> void:
 	if notes:
 		notes.visible = show_notes_in_game
 	_apply_resume.call_deferred()
+	LoadingScreen.mark("Level._ready")
 	if warmup_shaders and not Engine.is_editor_hint():
 		_warmup.call_deferred()
 
@@ -126,6 +132,8 @@ func _warmup() -> void:
 	var tree := get_tree()
 	if tree.get_script() != null and not tree.has_meta("warmup_test"):
 		return
+	if tree.has_meta(&"no_warmup"):   # công cụ đo (`PerfBench` `nowarm=1`): bỏ vẽ trước – đo phần còn lại của thời gian vào màn
+		return
 	# vào từ menu / qua cổng thì màn tải đang mở sẵn – giữ tiếp; chết chơi lại / F6 thì hiện ngay (chưa thấy màn chơi)
 	var ls := LoadingScreen.open(self, 0.0)
 	var base := ls.progress()
@@ -137,16 +145,24 @@ func _warmup() -> void:
 		var i: int = gm.call("_index_of_scene", scene_file_path)
 		if i >= 0:
 			group = "map%d" % i
-	get_tree().call_group(&"camera_occlusion_controller", &"prepare")
+	LoadingScreen.mark("bắt đầu vẽ trước")
+	# điện thoại: màn tải chỉ chờ phần cần ngay; lưới vật che, SFX, shader ngoài khung hình làm dần trong lúc chơi
+	var settings := tree.root.get_node_or_null("SettingsManager")
+	var split: bool = settings != null and bool(settings.call("is_mobile")) and not tree.has_meta(&"warmup_full")
+	get_tree().call_group(&"camera_occlusion_controller", &"prepare", split)
+	LoadingScreen.mark("lưới vật che")
 	var am := tree.root.get_node_or_null("AudioManager")
 	if am and am.has_method("prepare_sfx"):
-		am.call("prepare_sfx")
-		am.call("prepare_bgm", scene_file_path)
+		am.call("prepare_sfx", split)
+		am.call("prepare_bgm", scene_file_path, split)
+	LoadingScreen.mark("âm thanh")
 	var dm := tree.root.get_node_or_null("DialogueManager")
 	if dm:
 		dm.call("prepare_begin", self)
+	LoadingScreen.mark("lời thoại")
 	await ShaderWarmup.warm(self, func(t: float) -> void:
-		ls.report(base + (1.0 - base) * t), group)
+		ls.report(base + (1.0 - base) * t), group, split)
+	LoadingScreen.mark("shader")
 	if is_instance_valid(dm):
 		dm.call("prepare_end")
 	tree.paused = was_paused
@@ -183,6 +199,7 @@ func _apply_resume() -> void:
 	if player:
 		player.global_position = respawn_position
 		player.velocity = Vector3.ZERO
+		_reset_interp(player)
 
 ## Chơi lại map từ đầu: xóa điểm lưu checkpoint của map + trạng thái vật / câu đố của map (SaveManager "progress_world",
 ## khóa "đường dẫn map::đường dẫn node")
@@ -295,6 +312,7 @@ func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 		if body is CharacterBody3D:
 			body.velocity = Vector3.ZERO
 		body.global_position = respawn_position
+		_reset_interp(body)
 		if "_air_top_y" in body:
 			body.set("_air_top_y", body.global_position.y)
 		is_respawning = false
@@ -325,6 +343,7 @@ func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 		load("res://components/region_travel.gd").call("restart", self, restart_scene)
 		return
 	body.global_position = respawn_position
+	_reset_interp(body)
 	var health := body.get_node_or_null("Health")
 	if health and died:
 		health.heal_full()
@@ -373,6 +392,7 @@ func _fall_with_fade(body: Node3D) -> void:
 	if body is CharacterBody3D:
 		(body as CharacterBody3D).velocity = Vector3.ZERO
 	body.global_position = respawn_position
+	_reset_interp(body)
 	if "_air_top_y" in body:
 		body.set("_air_top_y", body.global_position.y)
 	get_tree().call_group("arena", "on_player_respawned")
@@ -380,6 +400,15 @@ func _fall_with_fade(body: Node3D) -> void:
 	body.set_physics_process(true)
 	is_respawning = false
 	await ScreenFade.fade_in(self, fall_fade_in)
+
+
+static func _reset_interp(body: Node3D) -> void:
+	if body == null:
+		return
+	body.reset_physics_interpolation()
+	var piv := body.get("camera_pivot") as Node3D
+	if piv != null:
+		piv.reset_physics_interpolation()
 
 
 func _on_goal_reached() -> void:

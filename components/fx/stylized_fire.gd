@@ -139,27 +139,38 @@ func _make_embers() -> CPUParticles3D:
 	return p
 
 
+static var _ember_mesh: QuadMesh
+static var _ember_ramp: Gradient
+static var _lite_glow_frame := -1
+static var _lite_glow_count := 0
+const LITE_GLOW_PER_FRAME := 6
+
+
 ## Hình tàn lửa dùng chung (chấm sáng nhỏ quay về camera, vàng → đỏ rồi tắt) – lửa phụt cũng dùng.
 static func setup_ember_look(p: CPUParticles3D, size_min: float, size_max: float) -> void:
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.billboard_keep_scale = true
-	m.vertex_color_use_as_albedo = true
-	var gt := _radial(32, PackedFloat32Array([0.0, 0.45, 1.0]), PackedFloat32Array([1.0, 0.85, 0.0]))
-	m.albedo_texture = gt
-	q.material = m
-	p.mesh = q
+	if _ember_mesh == null:
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		m.vertex_color_use_as_albedo = true
+		var gt := _radial(32, PackedFloat32Array([0.0, 0.45, 1.0]), PackedFloat32Array([1.0, 0.85, 0.0]))
+		m.albedo_texture = gt
+		q.material = m
+		_ember_mesh = q
+	if _ember_ramp == null:
+		var ramp := Gradient.new()
+		ramp.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		ramp.colors = PackedColorArray([Color(1.0, 0.9, 0.5), Color(1.0, 0.5, 0.12, 0.95), Color(0.8, 0.12, 0.02, 0.0)])
+		_ember_ramp = ramp
+	p.mesh = _ember_mesh
 	p.scale_amount_min = size_min
 	p.scale_amount_max = size_max
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	ramp.colors = PackedColorArray([Color(1.0, 0.9, 0.5), Color(1.0, 0.5, 0.12, 0.95), Color(0.8, 0.12, 0.02, 0.0)])
-	p.color_ramp = ramp
+	p.color_ramp = _ember_ramp
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -209,6 +220,17 @@ func _place_lite_glow(mi: MeshInstance3D) -> void:
 	await get_tree().physics_frame
 	if not is_instance_valid(mi) or not is_inside_tree():
 		return
+	while true:
+		var fr := Engine.get_physics_frames()
+		if fr != _lite_glow_frame:
+			_lite_glow_frame = fr
+			_lite_glow_count = 0
+		if _lite_glow_count < LITE_GLOW_PER_FRAME:
+			_lite_glow_count += 1
+			break
+		await get_tree().physics_frame
+		if not is_instance_valid(mi) or not is_inside_tree():
+			return
 	var center := global_transform * (glow_offset + Vector3(0.0, height * 0.35, 0.0))
 	var exclude: Array[RID] = []
 	var n: Node = self
