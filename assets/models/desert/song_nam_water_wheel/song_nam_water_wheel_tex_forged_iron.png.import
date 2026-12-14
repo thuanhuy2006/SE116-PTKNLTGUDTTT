@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bu3x723a01n65"
 path.s3tc="res://.godot/imported/song_nam_water_wheel_tex_forged_iron.png-8bb616a7fd630faed85b2ff6984f6827.s3tc.ctex"
+path.etc2="res://.godot/imported/song_nam_water_wheel_tex_forged_iron.png-8bb616a7fd630faed85b2ff6984f6827.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/song_nam_water_wheel/song_nam_water_wheel_tex_forged_iron.png"
-dest_files=["res://.godot/imported/song_nam_water_wheel_tex_forged_iron.png-8bb616a7fd630faed85b2ff6984f6827.s3tc.ctex"]
+dest_files=["res://.godot/imported/song_nam_water_wheel_tex_forged_iron.png-8bb616a7fd630faed85b2ff6984f6827.s3tc.ctex", "res://.godot/imported/song_nam_water_wheel_tex_forged_iron.png-8bb616a7fd630faed85b2ff6984f6827.etc2.ctex"]
 
 [params]
 

@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_shore_rocks/tex_oasis_wet_sandstone.png" id="1_jmctx"]
+
+[resource]
+resource_name = "mat_oasis_wet_sandstone"
+cull_mode = 2
+albedo_texture = ExtResource("1_jmctx")
+roughness = 0.86
+metadata/_gltf_primary_texture_coord = 0

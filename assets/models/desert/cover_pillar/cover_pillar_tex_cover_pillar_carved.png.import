@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd7g3jhcy0o7x"
 path.s3tc="res://.godot/imported/cover_pillar_tex_cover_pillar_carved.png-64ca3b2cd34f14a88cab9f79d7e12f98.s3tc.ctex"
+path.etc2="res://.godot/imported/cover_pillar_tex_cover_pillar_carved.png-64ca3b2cd34f14a88cab9f79d7e12f98.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/cover_pillar/cover_pillar_tex_cover_pillar_carved.png"
-dest_files=["res://.godot/imported/cover_pillar_tex_cover_pillar_carved.png-64ca3b2cd34f14a88cab9f79d7e12f98.s3tc.ctex"]
+dest_files=["res://.godot/imported/cover_pillar_tex_cover_pillar_carved.png-64ca3b2cd34f14a88cab9f79d7e12f98.s3tc.ctex", "res://.godot/imported/cover_pillar_tex_cover_pillar_carved.png-64ca3b2cd34f14a88cab9f79d7e12f98.etc2.ctex"]
 
 [params]
 

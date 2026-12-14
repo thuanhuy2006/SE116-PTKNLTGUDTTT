@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqrs1m5dwd04n"
 path.s3tc="res://.godot/imported/desert_socket_plate_2cell_tex_cyan_rune.png-4e1613b7023a567b3dd25d6d2d6abc51.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_socket_plate_2cell_tex_cyan_rune.png-4e1613b7023a567b3dd25d6d2d6abc51.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/desert_socket_plate_2cell_tex_cyan_rune.png"
-dest_files=["res://.godot/imported/desert_socket_plate_2cell_tex_cyan_rune.png-4e1613b7023a567b3dd25d6d2d6abc51.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_socket_plate_2cell_tex_cyan_rune.png-4e1613b7023a567b3dd25d6d2d6abc51.s3tc.ctex", "res://.godot/imported/desert_socket_plate_2cell_tex_cyan_rune.png-4e1613b7023a567b3dd25d6d2d6abc51.etc2.ctex"]
 
 [params]
 

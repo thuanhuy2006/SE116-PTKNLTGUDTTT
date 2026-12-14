@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bv6nr2mn6ex2d"
 path.s3tc="res://.godot/imported/basalt_column_cluster_cooled_basalt_albedo.png-96601a2f591a810bf17390e26ec13bcb.s3tc.ctex"
+path.etc2="res://.godot/imported/basalt_column_cluster_cooled_basalt_albedo.png-96601a2f591a810bf17390e26ec13bcb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mountain/basalt_column_cluster/basalt_column_cluster_cooled_basalt_albedo.png"
-dest_files=["res://.godot/imported/basalt_column_cluster_cooled_basalt_albedo.png-96601a2f591a810bf17390e26ec13bcb.s3tc.ctex"]
+dest_files=["res://.godot/imported/basalt_column_cluster_cooled_basalt_albedo.png-96601a2f591a810bf17390e26ec13bcb.s3tc.ctex", "res://.godot/imported/basalt_column_cluster_cooled_basalt_albedo.png-96601a2f591a810bf17390e26ec13bcb.etc2.ctex"]
 
 [params]
 

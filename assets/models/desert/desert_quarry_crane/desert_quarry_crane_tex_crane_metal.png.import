@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpga7dkugmrsg"
 path.s3tc="res://.godot/imported/desert_quarry_crane_tex_crane_metal.png-adb6c08d85e148abceb1ac9e39727582.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_quarry_crane_tex_crane_metal.png-adb6c08d85e148abceb1ac9e39727582.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_quarry_crane/desert_quarry_crane_tex_crane_metal.png"
-dest_files=["res://.godot/imported/desert_quarry_crane_tex_crane_metal.png-adb6c08d85e148abceb1ac9e39727582.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_quarry_crane_tex_crane_metal.png-adb6c08d85e148abceb1ac9e39727582.s3tc.ctex", "res://.godot/imported/desert_quarry_crane_tex_crane_metal.png-adb6c08d85e148abceb1ac9e39727582.etc2.ctex"]
 
 [params]
 

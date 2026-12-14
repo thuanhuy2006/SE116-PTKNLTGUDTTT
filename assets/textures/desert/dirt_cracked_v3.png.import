@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmv34wffl166a"
 path.s3tc="res://.godot/imported/dirt_cracked_v3.png-52cf70477598c5e0bef8ae79a363e215.s3tc.ctex"
+path.etc2="res://.godot/imported/dirt_cracked_v3.png-52cf70477598c5e0bef8ae79a363e215.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/desert/dirt_cracked_v3.png"
-dest_files=["res://.godot/imported/dirt_cracked_v3.png-52cf70477598c5e0bef8ae79a363e215.s3tc.ctex"]
+dest_files=["res://.godot/imported/dirt_cracked_v3.png-52cf70477598c5e0bef8ae79a363e215.s3tc.ctex", "res://.godot/imported/dirt_cracked_v3.png-52cf70477598c5e0bef8ae79a363e215.etc2.ctex"]
 
 [params]
 

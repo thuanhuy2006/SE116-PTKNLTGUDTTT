@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1tieaqeffd2y"
 path.s3tc="res://.godot/imported/tex_crypt_sandstone.png-207213a692ab59862e51ffa6374d0a1e.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_crypt_sandstone.png-207213a692ab59862e51ffa6374d0a1e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_crypt_plinth/tex_crypt_sandstone.png"
-dest_files=["res://.godot/imported/tex_crypt_sandstone.png-207213a692ab59862e51ffa6374d0a1e.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_crypt_sandstone.png-207213a692ab59862e51ffa6374d0a1e.s3tc.ctex", "res://.godot/imported/tex_crypt_sandstone.png-207213a692ab59862e51ffa6374d0a1e.etc2.ctex"]
 
 [params]
 
@@ -38,4 +39,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

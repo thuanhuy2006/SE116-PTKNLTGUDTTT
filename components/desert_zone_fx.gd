@@ -37,15 +37,25 @@ const OASIS_LAKE_SPOTS := [
 var _campfire_lights: Array[OmniLight3D] = []
 var _time_accum: float = 0.0
 var _tex_soft_circle: ImageTexture
+var _lights_off := false
+static var _cached_soft_circle: ImageTexture
 
 
 func _ready() -> void:
-	_tex_soft_circle = _make_radial_tex(32)
+	if _cached_soft_circle == null:
+		_cached_soft_circle = _make_radial_tex(32)
+	_tex_soft_circle = _cached_soft_circle
+	var sm := get_tree().root.get_node_or_null(^"SettingsManager")
+	_lights_off = sm != null and sm.has_method(&"point_lights_off") and bool(sm.call(&"point_lights_off"))
+	if _lights_off:
+		set_process(false)
 	if get_child_count() == 0:
 		_build_all_zone_fx()
 
 
 func _process(delta: float) -> void:
+	if _lights_off:
+		return
 	_time_accum += delta
 	for i in range(_campfire_lights.size()):
 		var lt := _campfire_lights[i]

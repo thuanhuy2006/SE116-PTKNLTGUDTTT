@@ -38,11 +38,16 @@ void fragment() {
 """
 
 
+static var _death_seq := 0
+
+
 # ------------------------------------------------------------------ chết
 
 static func death_begin(level: Node, body: Node3D) -> void:
 	if level == null or not level.is_inside_tree():
 		return
+	_death_seq += 1
+	var seq := _death_seq
 	var tree := level.get_tree()
 	var layer := _overlay(level)
 	var rect := layer.get_node("Rect") as ColorRect
@@ -64,7 +69,9 @@ static func death_begin(level: Node, body: Node3D) -> void:
 	if body != null and body.has_method("trigger_screen_shake"):
 		body.call("trigger_screen_shake", 0.22, 0.4)
 	# giữ time_scale theo từng khung (hitstop của đòn đánh tự trả về 1.0 sẽ bị ghi đè lại)
-	await _hold_time_scale(tree, DEATH_FREEZE_SCALE, DEATH_FREEZE_REAL_SEC)
+	await _hold_time_scale(tree, DEATH_FREEZE_SCALE, DEATH_FREEZE_REAL_SEC, seq)
+	if _death_seq != seq or not is_instance_valid(level) or not level.is_inside_tree():
+		return
 	# 2) chậm 0,4× – mất màu + viền đỏ, camera tiến gần + xoay nhẹ, nhạc nền nhỏ dần
 	Engine.time_scale = DEATH_SLOW_SCALE
 	var tw := layer.create_tween()
@@ -82,18 +89,21 @@ static func death_begin(level: Node, body: Node3D) -> void:
 	var am := tree.root.get_node_or_null("AudioManager")
 	if am != null and am.has_method("stop_bgm"):
 		am.call("stop_bgm", 2.6)
-	await _hold_time_scale(tree, DEATH_SLOW_SCALE, DEATH_SLOW_REAL_SEC)
+	await _hold_time_scale(tree, DEATH_SLOW_SCALE, DEATH_SLOW_REAL_SEC, seq)
+	if _death_seq != seq:
+		return
 	Engine.time_scale = 1.0
 
 
-static func _hold_time_scale(tree: SceneTree, scale: float, real_sec: float) -> void:
+static func _hold_time_scale(tree: SceneTree, scale: float, real_sec: float, seq: int) -> void:
 	var end := Time.get_ticks_msec() + int(real_sec * 1000.0)
-	while Time.get_ticks_msec() < end:
+	while _death_seq == seq and Time.get_ticks_msec() < end:
 		Engine.time_scale = scale
 		await tree.process_frame
 
 
 static func death_end(level: Node) -> void:
+	_death_seq += 1
 	if Engine.time_scale == DEATH_SLOW_SCALE or Engine.time_scale == DEATH_FREEZE_SCALE:
 		Engine.time_scale = 1.0
 	_remove_overlay(level)

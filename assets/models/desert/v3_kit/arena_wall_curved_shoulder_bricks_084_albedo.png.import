@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://buuhkmpileady"
 path.s3tc="res://.godot/imported/arena_wall_curved_shoulder_bricks_084_albedo.png-8249f2f9541bd1e8adc35a8c8a37a181.s3tc.ctex"
+path.etc2="res://.godot/imported/arena_wall_curved_shoulder_bricks_084_albedo.png-8249f2f9541bd1e8adc35a8c8a37a181.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/v3_kit/arena_wall_curved_shoulder_bricks_084_albedo.png"
-dest_files=["res://.godot/imported/arena_wall_curved_shoulder_bricks_084_albedo.png-8249f2f9541bd1e8adc35a8c8a37a181.s3tc.ctex"]
+dest_files=["res://.godot/imported/arena_wall_curved_shoulder_bricks_084_albedo.png-8249f2f9541bd1e8adc35a8c8a37a181.s3tc.ctex", "res://.godot/imported/arena_wall_curved_shoulder_bricks_084_albedo.png-8249f2f9541bd1e8adc35a8c8a37a181.etc2.ctex"]
 
 [params]
 

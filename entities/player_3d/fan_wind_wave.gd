@@ -36,6 +36,7 @@ var _shader_mats: Array[ShaderMaterial] = []
 var _mat_weights: Array[float] = []
 var _stream_nodes: Array[Node3D] = []
 var _flecks: Array[Dictionary] = []
+var _fleck_mat: StandardMaterial3D = null
 var _damaged_enemies: Dictionary = {}
 
 
@@ -45,6 +46,15 @@ func _ready() -> void:
 	current_alpha = base_alpha
 	_build_visuals()
 	_update_visual_transform(0.0)
+
+
+## Dựng sẵn mesh lúc vào màn (Foxy3D gọi) – khỏi khựng ở lần tung đầu tiên
+static func prewarm() -> void:
+	for heavy: bool in [false, true]:
+		var w: Node3D = new()
+		w.is_heavy_gust = heavy
+		w._build_visuals()
+		w.free()
 
 
 func _build_visuals() -> void:
@@ -106,23 +116,9 @@ func _build_visuals() -> void:
 			"time_offset": float(i) * 0.47,
 		}, 0.75)
 
-		var pts := PackedVector3Array()
-		var widths := PackedFloat32Array()
-		var segs := 14
-		var base_x := u * (1.28 if is_heavy_gust else 0.98)
-		var base_y := 0.38 + float(i % 3) * 0.26
-		var phase := float(i) * 1.15
-		for s in range(segs):
-			var k := float(s) / float(segs - 1) # 0 mép trước -> 1 đuôi sau
-			var pz := lerpf(0.18 - absf(u) * 0.38, -2.05 - absf(u) * 0.45, k)
-			var px := base_x * (1.0 + k * 0.28) + sin(k * TAU * 0.9 + phase) * 0.22
-			var py := base_y + cos(k * PI * 1.35 + phase) * 0.14 + k * 0.12
-			pts.append(Vector3(px, py, pz))
-			widths.append(lerpf(0.11, 0.20, sin(k * PI)) * (1.15 if is_heavy_gust else 0.9))
-
 		var stream := MeshInstance3D.new()
 		stream.name = "WindStream_%d" % i
-		stream.mesh = WIND_VFX.build_ribbon_mesh(pts, widths, PackedVector3Array(), true)
+		stream.mesh = _stream_mesh(i, u)
 		stream.material_override = s_mat
 		stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_visual_root.add_child(stream)
@@ -153,15 +149,16 @@ func _build_visuals() -> void:
 	# 4. Các hạt gió mảnh nhẹ bay xoắn theo đuôi gió
 	var fleck_mesh := WIND_VFX.build_diamond_fleck_mesh(0.045, 0.24)
 	var fleck_count := 8 if is_heavy_gust else 4
+	var f_mat := StandardMaterial3D.new()
+	f_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	f_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	f_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	f_mat.albedo_color = Color(0.88, 0.99, 1.0, 0.75)
+	f_mat.emission_enabled = true
+	f_mat.emission = Color(0.72, 0.96, 1.0)
+	f_mat.emission_energy_multiplier = 1.45
+	_fleck_mat = f_mat
 	for i in range(fleck_count):
-		var f_mat := StandardMaterial3D.new()
-		f_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		f_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		f_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		f_mat.albedo_color = Color(0.88, 0.99, 1.0, 0.75)
-		f_mat.emission_enabled = true
-		f_mat.emission = Color(0.72, 0.96, 1.0)
-		f_mat.emission_energy_multiplier = 1.45
 		var mi := MeshInstance3D.new()
 		mi.mesh = fleck_mesh
 		mi.material_override = f_mat
@@ -175,11 +172,32 @@ func _build_visuals() -> void:
 		mi.position = base_pos
 		_flecks.append({
 			"node": mi,
-			"mat": f_mat,
 			"base": base_pos,
 			"phase": float(i) * 1.37,
 			"speed": 9.0 + float(i % 3) * 3.0,
 		})
+
+
+## Dải lụa gió thứ `i` (giống nhau mọi lần tung → dựng 1 lần)
+func _stream_mesh(i: int, u: float) -> ArrayMesh:
+	var key := "fan_stream|%s|%d" % [is_heavy_gust, i]
+	var kept := WIND_VFX.cached(key)
+	if kept != null:
+		return kept
+	var pts := PackedVector3Array()
+	var widths := PackedFloat32Array()
+	var segs := 14
+	var base_x := u * (1.28 if is_heavy_gust else 0.98)
+	var base_y := 0.38 + float(i % 3) * 0.26
+	var phase := float(i) * 1.15
+	for s in range(segs):
+		var k := float(s) / float(segs - 1) # 0 mép trước -> 1 đuôi sau
+		var pz := lerpf(0.18 - absf(u) * 0.38, -2.05 - absf(u) * 0.45, k)
+		var px := base_x * (1.0 + k * 0.28) + sin(k * TAU * 0.9 + phase) * 0.22
+		var py := base_y + cos(k * PI * 1.35 + phase) * 0.14 + k * 0.12
+		pts.append(Vector3(px, py, pz))
+		widths.append(lerpf(0.11, 0.20, sin(k * PI)) * (1.15 if is_heavy_gust else 0.9))
+	return WIND_VFX.keep(key, WIND_VFX.build_ribbon_mesh(pts, widths, PackedVector3Array(), true))
 
 
 func _register_wind_mat(params: Dictionary, weight: float) -> ShaderMaterial:
@@ -254,10 +272,8 @@ func _update_visual_transform(progress: float) -> void:
 			var base_a := clampf(base_alpha * 1.65, 0.35, 1.35)
 			mat.set_shader_parameter("alpha_strength", alpha_env * base_a * _mat_weights[i])
 
-	for f in _flecks:
-		var fm: StandardMaterial3D = f.mat
-		if fm != null:
-			fm.albedo_color.a = 0.78 * alpha_env
+	if _fleck_mat != null:
+		_fleck_mat.albedo_color.a = 0.78 * alpha_env
 
 
 func _sweep_enemies_along_path(fwd: Vector3, progress: float) -> void:

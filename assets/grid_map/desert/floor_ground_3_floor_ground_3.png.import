@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d20f5lhppgrcd"
 path.s3tc="res://.godot/imported/floor_ground_3_floor_ground_3.png-eaac3bc00dd993a190473271e0038533.s3tc.ctex"
+path.etc2="res://.godot/imported/floor_ground_3_floor_ground_3.png-eaac3bc00dd993a190473271e0038533.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/grid_map/desert/floor_ground_3_floor_ground_3.png"
-dest_files=["res://.godot/imported/floor_ground_3_floor_ground_3.png-eaac3bc00dd993a190473271e0038533.s3tc.ctex"]
+dest_files=["res://.godot/imported/floor_ground_3_floor_ground_3.png-eaac3bc00dd993a190473271e0038533.s3tc.ctex", "res://.godot/imported/floor_ground_3_floor_ground_3.png-eaac3bc00dd993a190473271e0038533.etc2.ctex"]
 
 [params]
 

@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_push_boulder/tex_wboulder_crest.png" id="1_8syqh"]
+
+[resource]
+resource_name = "mat_wboulder_crest"
+cull_mode = 2
+albedo_texture = ExtResource("1_8syqh")
+metallic = 0.2
+roughness = 0.35
+emission_enabled = true
+emission = Color(1, 1, 1, 1)
+emission_energy_multiplier = 1.15
+emission_operator = 1
+emission_texture = ExtResource("1_8syqh")
+metadata/_gltf_primary_texture_coord = 0

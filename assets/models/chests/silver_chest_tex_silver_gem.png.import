@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ck8rrvmslbky0"
 path.s3tc="res://.godot/imported/silver_chest_tex_silver_gem.png-952e87cc45acdf090b1be5211747f03e.s3tc.ctex"
+path.etc2="res://.godot/imported/silver_chest_tex_silver_gem.png-952e87cc45acdf090b1be5211747f03e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/chests/silver_chest_tex_silver_gem.png"
-dest_files=["res://.godot/imported/silver_chest_tex_silver_gem.png-952e87cc45acdf090b1be5211747f03e.s3tc.ctex"]
+dest_files=["res://.godot/imported/silver_chest_tex_silver_gem.png-952e87cc45acdf090b1be5211747f03e.s3tc.ctex", "res://.godot/imported/silver_chest_tex_silver_gem.png-952e87cc45acdf090b1be5211747f03e.etc2.ctex"]
 
 [params]
 

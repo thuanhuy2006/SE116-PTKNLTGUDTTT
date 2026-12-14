@@ -2,6 +2,12 @@
 class_name FlowWater
 extends Node3D
 
+## Bản nhẹ của shader nước cho điện thoại (không đọc bộ đệm độ sâu / màn hình – xem flow_water_lite.gdshader)
+const FULL_SHADER := preload("res://assets/shaders/flow_water.gdshader")
+const LITE_SHADER := preload("res://assets/shaders/flow_water_lite.gdshader")
+## Bản nhẹ không trong suốt (vẽ ở lượt đặc, che đáy hồ) – dòng / hồ không dùng mờ đầu – cuối
+const OPAQUE_LITE_SHADER := preload("res://assets/shaders/flow_water_opaque_lite.gdshader")
+
 ## Dòng nước chảy theo đường cong (sông, suối) – shader flow_water.gdshader (màu theo độ sâu, bọt bờ,
 ## vệt sáng trôi xuôi dòng). Không có va chạm.
 ## `points`: các điểm tim dòng (cục bộ, theo thứ tự xuôi dòng, đã đủ mịn – mỗi đoạn ≤ ~2 m cho cong mượt);
@@ -89,10 +95,13 @@ func _rebuild() -> void:
 	if points.size() < 2:
 		_mi.mesh = null
 		return
-	var res := _ribbon()
+	var m: ShaderMaterial = material.duplicate() if material else null
+	lite_swap(m, start_fade <= 0.0 and end_fade <= 0.0)
+	var lite := m != null and (m.shader == LITE_SHADER or m.shader == OPAQUE_LITE_SHADER)
+	var res := _ribbon(lite)
 	_mi.mesh = res[0]
-	if material:
-		var m: ShaderMaterial = material.duplicate()
+	if m:
+		m.set_shader_parameter(&"lite_vertex_depth", bool(res[2]))
 		m.set_shader_parameter(&"width", width)
 		m.set_shader_parameter(&"length_m", res[1])
 		m.set_shader_parameter(&"flow_speed", flow_speed)
@@ -110,11 +119,17 @@ func _rebuild() -> void:
 
 
 ## Dải lưới dọc points: 7 đỉnh ngang dòng; UV = (mét ngang dòng, mét xuôi dòng)
-func _ribbon() -> Array:
+## `depth_colors`: ghi độ sâu nước tại từng đỉnh (mặt nước − mặt địa hình, m) vào màu đỉnh – shader nước bản nhẹ
+## (điện thoại) không đọc được bộ đệm độ sâu nên lấy độ sâu nội suy từ đây (đường bờ, bọt bờ đúng chỗ). Trả về
+## [mesh, chiều dài, đã ghi độ sâu chưa].
+func _ribbon(depth_colors := false) -> Array:
 	var across := 7
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var norms := PackedVector3Array()
+	var cols := PackedColorArray()
+	var gxf := global_transform if is_inside_tree() else transform
+	var has_depth := depth_colors
 	var n := points.size()
 	var total := 0.0
 	for i in range(1, n):
@@ -138,9 +153,15 @@ func _ribbon() -> Array:
 		for k in across:
 			var u := float(k) / (across - 1)
 			var o := half * (1.0 - 2.0 * u)
-			verts.append(Vector3(points[i].x + o.x, points[i].y, points[i].z + o.y))
+			var v := Vector3(points[i].x + o.x, points[i].y, points[i].z + o.y)
+			verts.append(v)
 			uvs.append(Vector2(u * width, dist))   # UV.x theo bề rộng gốc để vệt sáng không bị co
 			norms.append(Vector3.UP)
+			if has_depth:
+				var wv: Vector3 = gxf * v
+				var ground := ForestTerrain.height_any(wv.x, wv.z)
+				var dep := 3.0 if is_nan(ground) else wv.y - ground   # không có địa hình → coi như sâu
+				cols.append(Color(clampf((dep + 2.0) / 8.0, 0.0, 1.0), 0.0, 0.0, 1.0))
 	var idx := PackedInt32Array()
 	for i in n - 1:
 		for k in across - 1:
@@ -152,7 +173,21 @@ func _ribbon() -> Array:
 	arr[Mesh.ARRAY_VERTEX] = verts
 	arr[Mesh.ARRAY_NORMAL] = norms
 	arr[Mesh.ARRAY_TEX_UV] = uvs
+	if has_depth:
+		arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return [mesh, dist]
+	return [mesh, dist, has_depth]
+
+
+## Điện thoại: đổi vật liệu nước dùng shader đầy đủ sang bản nhẹ (cùng tên tham số nên giữ nguyên mọi thông số).
+## Trong editor / máy tính giữ nguyên.
+## `opaque`: dùng bản không trong suốt (`OPAQUE_LITE_SHADER`) – chỉ khi không cần mờ đầu / cuối dòng
+static func lite_swap(m: ShaderMaterial, opaque := false) -> void:
+	if m == null or m.shader != FULL_SHADER or Engine.is_editor_hint():
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	var sm := tree.root.get_node_or_null("SettingsManager") if tree != null else null
+	if sm != null and bool(sm.call("is_mobile")):
+		m.shader = OPAQUE_LITE_SHADER if opaque else LITE_SHADER

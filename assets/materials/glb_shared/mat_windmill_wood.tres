@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_windmill/tex_windmill_wood.png" id="1_sokkt"]
+
+[resource]
+resource_name = "mat_windmill_wood"
+cull_mode = 2
+albedo_texture = ExtResource("1_sokkt")
+roughness = 0.88
+metadata/_gltf_primary_texture_coord = 0

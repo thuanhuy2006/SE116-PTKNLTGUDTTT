@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://2uvejwceaerj"
 path.s3tc="res://.godot/imported/forest_main_splat.png-35a00a1e2900ad061ef7ad160ae51008.s3tc.ctex"
+path.etc2="res://.godot/imported/forest_main_splat.png-35a00a1e2900ad061ef7ad160ae51008.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/forest_main_splat.png"
-dest_files=["res://.godot/imported/forest_main_splat.png-35a00a1e2900ad061ef7ad160ae51008.s3tc.ctex"]
+dest_files=["res://.godot/imported/forest_main_splat.png-35a00a1e2900ad061ef7ad160ae51008.s3tc.ctex", "res://.godot/imported/forest_main_splat.png-35a00a1e2900ad061ef7ad160ae51008.etc2.ctex"]
 
 [params]
 

@@ -24,6 +24,16 @@ func wait_frames(n: int) -> void:
 		await process_frame
 
 
+## Vào màn qua menu có màn tải (LoadingScreen mờ dần 0,3 s rồi mới nạp) – chờ tới khi màn tải đóng, GameManager đã nối màn
+func wait_level_loaded() -> void:
+	await wait_frames(2)
+	var n := 0
+	while LoadingScreen.is_open() and n < 1800:
+		await process_frame
+		n += 1
+	await wait_frames(5)
+
+
 func wait_seconds(s: float) -> void:
 	await create_timer(s, true).timeout
 
@@ -232,7 +242,7 @@ func _run() -> void:
 
 	print("== Vào màn 1")
 	sel.tiles[0].pressed.emit()
-	await wait_frames(20)
+	await wait_level_loaded()
 	var level := current_scene
 	check(gm.has_progress(), "vào màn 1 → đã có tiến trình để Tiếp tục")
 	check(level is Level and level.scene_file_path == gm.LEVELS[0]["scene"], "bấm màn 1 → màn Rừng rậm")
@@ -250,7 +260,7 @@ func _run() -> void:
 
 	print("== Về bản đồ / Tiếp tục")
 	current_scene.tiles[0].pressed.emit()
-	await wait_frames(20)
+	await wait_level_loaded()
 	gm.go_to_level_select()
 	await wait_frames(5)
 	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE, "từ màn chơi về Bản đồ thế giới")

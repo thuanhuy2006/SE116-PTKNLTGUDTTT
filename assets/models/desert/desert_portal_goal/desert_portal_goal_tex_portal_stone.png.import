@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ejqk4tg5e7xy"
 path.s3tc="res://.godot/imported/desert_portal_goal_tex_portal_stone.png-c79089c2200a4c6eb9e7fac5043efa8d.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_portal_goal_tex_portal_stone.png-c79089c2200a4c6eb9e7fac5043efa8d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_portal_goal/desert_portal_goal_tex_portal_stone.png"
-dest_files=["res://.godot/imported/desert_portal_goal_tex_portal_stone.png-c79089c2200a4c6eb9e7fac5043efa8d.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_portal_goal_tex_portal_stone.png-c79089c2200a4c6eb9e7fac5043efa8d.s3tc.ctex", "res://.godot/imported/desert_portal_goal_tex_portal_stone.png-c79089c2200a4c6eb9e7fac5043efa8d.etc2.ctex"]
 
 [params]
 

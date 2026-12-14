@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://xpdwl4jps5pg"
 path.s3tc="res://.godot/imported/desert_campfire_tex_desert_wood.png-00305cb4cd609e1b2cff9a30d8932c1a.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_campfire_tex_desert_wood.png-00305cb4cd609e1b2cff9a30d8932c1a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/camp/desert_campfire_tex_desert_wood.png"
-dest_files=["res://.godot/imported/desert_campfire_tex_desert_wood.png-00305cb4cd609e1b2cff9a30d8932c1a.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_campfire_tex_desert_wood.png-00305cb4cd609e1b2cff9a30d8932c1a.s3tc.ctex", "res://.godot/imported/desert_campfire_tex_desert_wood.png-00305cb4cd609e1b2cff9a30d8932c1a.etc2.ctex"]
 
 [params]
 

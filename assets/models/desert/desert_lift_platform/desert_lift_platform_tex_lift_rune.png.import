@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8txnbfwj8svq"
 path.s3tc="res://.godot/imported/desert_lift_platform_tex_lift_rune.png-34173b81f8f5e9f479db6169f3ab65fc.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_lift_platform_tex_lift_rune.png-34173b81f8f5e9f479db6169f3ab65fc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_lift_platform/desert_lift_platform_tex_lift_rune.png"
-dest_files=["res://.godot/imported/desert_lift_platform_tex_lift_rune.png-34173b81f8f5e9f479db6169f3ab65fc.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_lift_platform_tex_lift_rune.png-34173b81f8f5e9f479db6169f3ab65fc.s3tc.ctex", "res://.godot/imported/desert_lift_platform_tex_lift_rune.png-34173b81f8f5e9f479db6169f3ab65fc.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce0b64wdw0d74"
 path.s3tc="res://.godot/imported/wind_flame_brazier_tex_brazier_sandstone.png-5778fbda11b2ca3dec0940f4b500fde4.s3tc.ctex"
+path.etc2="res://.godot/imported/wind_flame_brazier_tex_brazier_sandstone.png-5778fbda11b2ca3dec0940f4b500fde4.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/wind_flame_brazier/wind_flame_brazier_tex_brazier_sandstone.png"
-dest_files=["res://.godot/imported/wind_flame_brazier_tex_brazier_sandstone.png-5778fbda11b2ca3dec0940f4b500fde4.s3tc.ctex"]
+dest_files=["res://.godot/imported/wind_flame_brazier_tex_brazier_sandstone.png-5778fbda11b2ca3dec0940f4b500fde4.s3tc.ctex", "res://.godot/imported/wind_flame_brazier_tex_brazier_sandstone.png-5778fbda11b2ca3dec0940f4b500fde4.etc2.ctex"]
 
 [params]
 

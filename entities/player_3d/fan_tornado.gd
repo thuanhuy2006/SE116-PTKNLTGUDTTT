@@ -57,6 +57,13 @@ func _ready() -> void:
 	_build_visuals()
 
 
+## Dựng sẵn mesh lúc vào màn (Foxy3D gọi)
+static func prewarm() -> void:
+	var t: Node3D = new()
+	t._build_visuals()
+	t.free()
+
+
 func _build_area() -> void:
 	_pull_area = Area3D.new()
 	_pull_area.name = "PullArea"
@@ -195,26 +202,9 @@ func _build_visuals() -> void:
 			"time_offset": float(i) * 0.58,
 		}, 0.95)
 
-		var pts := PackedVector3Array()
-		var widths := PackedFloat32Array()
-		var sides := PackedVector3Array()
-		var steps := 30
-		var r_bias := 0.14 + float(i % 3) * 0.20
-		var turns := 1.45 + float(i % 2) * 0.35
-		var top_h := 3.9 + float(i % 3) * 0.28
-		for s in range(steps):
-			var k := float(s) / float(steps - 1)
-			var y := lerpf(0.08, top_h, k)
-			var r := lerpf(0.32, 1.88, pow(k, 1.42)) + r_bias
-			var ang := phase + k * TAU * turns
-			var radial := Vector3(cos(ang), 0.0, sin(ang))
-			pts.append(Vector3(radial.x * r, y, radial.z * r))
-			sides.append(Vector3.UP * 0.88 + radial * 0.47)
-			widths.append(lerpf(0.12, 0.26, sin(k * PI)))
-
 		var ribbon := MeshInstance3D.new()
 		ribbon.name = "VortexRibbon_%d" % i
-		ribbon.mesh = WIND_VFX.build_ribbon_mesh(pts, widths, sides, true)
+		ribbon.mesh = _ribbon_mesh(i, phase)
 		ribbon.material_override = r_mat
 		ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_ribbon_group.add_child(ribbon)
@@ -243,6 +233,31 @@ func _build_visuals() -> void:
 			"angle": float(i) * 1.9,
 			"r_offset": 0.10 + float(i % 3) * 0.24,
 		})
+
+
+## Dải gió xoắn thứ `i` của lốc (dựng 1 lần, dùng chung)
+func _ribbon_mesh(i: int, phase: float) -> ArrayMesh:
+	var key := "tornado_ribbon|%d" % i
+	var kept := WIND_VFX.cached(key)
+	if kept != null:
+		return kept
+	var pts := PackedVector3Array()
+	var widths := PackedFloat32Array()
+	var sides := PackedVector3Array()
+	var steps := 30
+	var r_bias := 0.14 + float(i % 3) * 0.20
+	var turns := 1.45 + float(i % 2) * 0.35
+	var top_h := 3.9 + float(i % 3) * 0.28
+	for s in range(steps):
+		var k := float(s) / float(steps - 1)
+		var y := lerpf(0.08, top_h, k)
+		var r := lerpf(0.32, 1.88, pow(k, 1.42)) + r_bias
+		var ang := phase + k * TAU * turns
+		var radial := Vector3(cos(ang), 0.0, sin(ang))
+		pts.append(Vector3(radial.x * r, y, radial.z * r))
+		sides.append(Vector3.UP * 0.88 + radial * 0.47)
+		widths.append(lerpf(0.12, 0.26, sin(k * PI)))
+	return WIND_VFX.keep(key, WIND_VFX.build_ribbon_mesh(pts, widths, sides, true))
 
 
 func _add_flow_mat(params: Dictionary, base_alpha_val: float) -> ShaderMaterial:

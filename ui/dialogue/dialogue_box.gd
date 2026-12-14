@@ -11,6 +11,7 @@ extends CanvasLayer
 
 signal finished
 
+const LEAVES_TEX := preload("res://assets/ui/baked/dialogue_leaves.webp")
 const LAYER := 60
 const CHARS_PER_SEC := 42.0
 const TOAST_CHARS_PER_SEC := 70.0
@@ -18,6 +19,7 @@ const SKIP_HOLD := 0.5
 const BOX_W := 740.0
 const BOX_H := 150.0
 const BUBBLE_MAX_W := 340.0
+const TEXT_TOP := 30.0
 
 const PAPER := Color(0.953, 0.906, 0.788)
 const PAPER_EDGE := Color(0.91, 0.85, 0.70)
@@ -121,7 +123,7 @@ func _build() -> void:
 	_text.scroll_active = false
 	_text.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_text.offset_left = 82
-	_text.offset_top = 30
+	_text.offset_top = TEXT_TOP
 	_text.offset_right = -30
 	_text.offset_bottom = -20
 	_text.add_theme_font_size_override("normal_font_size", 21)
@@ -214,6 +216,39 @@ static func _make_blip() -> AudioStreamWAV:
 	w.stereo = false
 	w.data = data
 	return w
+
+
+# ---------------------------------------------------------------- vẽ sẵn lúc màn tải
+
+const WARM_CHARS := "aàáảãạăằắẳẵặâầấẩẫậbcdđeèéẻẽẹêềếểễệfghiìíỉĩịjklmnoòóỏõọôồốổỗộơờớởỡợpqrstuùúủũụưừứửữựvwxyỳýỷỹỵz" \
+	+ "AÀÁẢÃẠĂÂẤBCDĐEÊẾFGHIÍJKLMNOÔỒỐƠỚPQRSTUÚƯỨVWXYÝZ0123456789 .,:;!?…–-\"'()[]/%"
+
+## Hiện khung + bong bóng với đủ bộ chữ dưới màn tải (LoadingScreen lớp 110 che kín) – chữ vẽ lần đầu phải dựng hình và
+## chép lại cả ảnh chữ lên GPU, làm trước để câu thoại đầu không khựng. Không tính là đang mở (`is_open` vẫn false).
+func warm_begin() -> void:
+	_frame.visible = true
+	_frame.modulate.a = 1.0
+	_text.offset_top = -260.0   # đủ cao cho mọi dòng (dòng tràn khỏi khung thì không được vẽ)
+	_text.text = WARM_CHARS + "[b]" + WARM_CHARS + "[/b]"
+	_text.visible_characters = -1
+	_portrait.setup({})
+	_ribbon.setup(WARM_CHARS, Color.WHITE)
+	_bubble_name.text = WARM_CHARS
+	_bubble_text.text = WARM_CHARS + "[b]" + WARM_CHARS + "[/b]"
+	_bubble_text.visible_characters = -1
+	_bubble_text.custom_minimum_size.x = BUBBLE_MAX_W
+	_bubble.visible = true
+	_bubble.modulate.a = 1.0
+	_toast_left = 900.0
+
+
+func warm_end() -> void:
+	_text.offset_top = TEXT_TOP
+	if _open or _toast_left < 100.0:   # đã có câu thoại thật
+		return
+	_frame.visible = false
+	_bubble.visible = false
+	_toast_left = 0.0
 
 
 # ---------------------------------------------------------------- khung chính
@@ -552,10 +587,27 @@ class LeafCorners extends Control:
 		_leaf(at + Vector2(68, 6).rotated(rot), rot + 0.55, 48.0, 27.0)
 		_leaf(at + Vector2(100, 3).rotated(rot), rot - 1.4, 38.0, 22.0, true)
 
+	## Ô trong ảnh vẽ sẵn (đơn vị khung thoại): cụm nằm ngang, gốc ở CELL_A_ORG; cụm xoay 90° kế bên, gốc ở CELL_B_ORG
+	const CELL_A := Rect2(0, 0, 240, 180)
+	const CELL_A_ORG := Vector2(70, 90)
+	const CELL_B := Rect2(240, 0, 180, 240)
+	const CELL_B_ORG := Vector2(90, 70)
+	const BAKE_SCALE := 2.0
+	## true: vẽ trực tiếp 2 cụm lá vào 2 ô (chỉ `tools/build_ui_bakes.gd` – sửa hình lá thì chạy lại công cụ đó)
+	var live := false
+
 	func _draw() -> void:
-		_cluster(Vector2(size.x - 132.0, -8.0), 0.0)                  # góc trên phải
-		_cluster(Vector2(size.x + 8.0, size.y - 112.0), PI * 0.5)     # mép phải xuống góc dưới
-		_cluster(Vector2(66.0, size.y + 6.0), 0.0)                   # chân trái, sau chân dung
+		if live:
+			_cluster(CELL_A.position + CELL_A_ORG, 0.0)
+			_cluster(CELL_B.position + CELL_B_ORG, PI * 0.5)
+			return
+		# vẽ trực tiếp 3 cụm = ~100 lần vẽ mỗi khung → dán ảnh vẽ sẵn (3 ô cùng ảnh = 1 lần vẽ)
+		_stamp(CELL_A, CELL_A_ORG, Vector2(size.x - 132.0, -8.0))              # góc trên phải
+		_stamp(CELL_B, CELL_B_ORG, Vector2(size.x + 8.0, size.y - 112.0))      # mép phải xuống góc dưới
+		_stamp(CELL_A, CELL_A_ORG, Vector2(66.0, size.y + 6.0))                # chân trái, sau chân dung
+
+	func _stamp(cell: Rect2, org: Vector2, at: Vector2) -> void:
+		draw_texture_rect_region(LEAVES_TEX, Rect2(at - org, cell.size), Rect2(cell.position * BAKE_SCALE, cell.size * BAKE_SCALE))
 
 
 ## Đuôi bong bóng (tam giác chĩa xuống)

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpb4novsunk41"
 path.s3tc="res://.godot/imported/desert_tent_small_tex_nomad_canvas_plain.png-33bea627d090a30575fe10e67d32f585.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_tent_small_tex_nomad_canvas_plain.png-33bea627d090a30575fe10e67d32f585.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/camp/desert_tent_small_tex_nomad_canvas_plain.png"
-dest_files=["res://.godot/imported/desert_tent_small_tex_nomad_canvas_plain.png-33bea627d090a30575fe10e67d32f585.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_tent_small_tex_nomad_canvas_plain.png-33bea627d090a30575fe10e67d32f585.s3tc.ctex", "res://.godot/imported/desert_tent_small_tex_nomad_canvas_plain.png-33bea627d090a30575fe10e67d32f585.etc2.ctex"]
 
 [params]
 

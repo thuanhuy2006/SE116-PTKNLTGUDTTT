@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bs0n6rgum81t0"
 path.s3tc="res://.godot/imported/oasis_reed_clump_tex_cattail_head.png-3e5e11ee01f7c9cf913f2b34a78021a9.s3tc.ctex"
+path.etc2="res://.godot/imported/oasis_reed_clump_tex_cattail_head.png-3e5e11ee01f7c9cf913f2b34a78021a9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/oasis_reed_clump/oasis_reed_clump_tex_cattail_head.png"
-dest_files=["res://.godot/imported/oasis_reed_clump_tex_cattail_head.png-3e5e11ee01f7c9cf913f2b34a78021a9.s3tc.ctex"]
+dest_files=["res://.godot/imported/oasis_reed_clump_tex_cattail_head.png-3e5e11ee01f7c9cf913f2b34a78021a9.s3tc.ctex", "res://.godot/imported/oasis_reed_clump_tex_cattail_head.png-3e5e11ee01f7c9cf913f2b34a78021a9.etc2.ctex"]
 
 [params]
 

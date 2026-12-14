@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4t7atsv35cw2"
 path.s3tc="res://.godot/imported/tex_cover_pillar_sandstone.png-424fee7e7f4e17536b58686d8c09a827.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_cover_pillar_sandstone.png-424fee7e7f4e17536b58686d8c09a827.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/cover_pillar/tex_cover_pillar_sandstone.png"
-dest_files=["res://.godot/imported/tex_cover_pillar_sandstone.png-424fee7e7f4e17536b58686d8c09a827.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_cover_pillar_sandstone.png-424fee7e7f4e17536b58686d8c09a827.s3tc.ctex", "res://.godot/imported/tex_cover_pillar_sandstone.png-424fee7e7f4e17536b58686d8c09a827.etc2.ctex"]
 
 [params]
 

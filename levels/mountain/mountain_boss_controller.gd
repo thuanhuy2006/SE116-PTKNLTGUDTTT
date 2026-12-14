@@ -78,6 +78,8 @@ extends Node3D
 @export var foxy_screen_max := 0.84
 ## vị trí tâm ngắm khi rồng bay (tỉ lệ từ mép trên màn hình: 0,25 = cao 3/4 tính từ dưới)
 @export var air_cursor_y := 0.25
+## Độ nhạy vuốt xoay camera trên màn hình cảm ứng (so với rê chuột)
+@export var touch_look_scale := 1.6
 @export var air_pitch_down := 12.0
 @export var manual_hold := 2.0
 
@@ -110,15 +112,21 @@ var _cross_root: Control
 ## vật có thể chắn camera (núi, cột đá viền sân / cầu thang, đá chắn lối): bị ẩn khi nằm giữa camera và Foxy / rồng
 var _occluders: Array[Dictionary] = []
 var _occ_t := 0.0
+var _batches: Array = []        # ProxyBatch của đá viền sân + bậc thang + đá chắn
+var _gate_batches: Array = []   # riêng đá chắn (đang mọc lên thì chép vị trí mỗi khung)
+var _gate_sync_t := 0.0
 ## con trỏ ảo (pixel, theo chiều dọc màn hình): dưới đất rê lên / xuống di chuyển con trỏ (ngang luôn ở giữa);
 ## rồng bay thì về giữa màn hình, rê dọc là ngóc camera
 var _cursor_y := -1.0
 
 const GATE_ROCK_SCENE := "res://entities/objects/mountain/basalt_column_cluster.tscn"
+## Đá cùng mẫu vẽ chung 1 MultiMesh (đá viền sân / bậc thang / đá chắn: ~200 lần vẽ → vài lần) – node đá vẫn là chỗ đứng
+const ProxyBatch := preload("res://components/perf/proxy_batch.gd")
 
 
 func _ready() -> void:
 	add_to_group(&"rock_wall_handler")   # màn Rồng tự dựng đá (Foxy3D không dựng tường đá chung)
+	add_to_group(&"touch_look")          # bản điện thoại: vuốt nửa phải màn hình xoay camera (TouchHost)
 	boss = get_node_or_null(boss_path) as RedDragonBoss
 	hud = get_node_or_null(hud_path)
 	_rocks_parent = get_node_or_null(rocks_parent_path)
@@ -297,6 +305,13 @@ func _raise_gate() -> void:
 		var delay := absf(wrapf(a - PI * 0.5, -PI, PI)) / PI * 0.9
 		tw.tween_property(rock, "global_position", to, gate_rise_time).set_delay(delay) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var rock_meshes: Array = []
+	for r in _gate.get_children():
+		if String(r.name).begins_with("GateRock"):
+			rock_meshes.append(r.get_node_or_null("Mesh"))
+	_gate_batches = ProxyBatch.build(rock_meshes, _gate, "GateRockBatch")
+	_batches.append_array(_gate_batches)
+	_gate_sync_t = 0.9 + gate_rise_time + 0.1
 	if player and player.has_method("trigger_screen_shake"):
 		player.call("trigger_screen_shake", 0.35, 1.2)
 
@@ -308,14 +323,23 @@ func _input(event: InputEvent) -> void:
 	if not _fighting or _lost:
 		return
 	if event is InputEventMouseMotion and not get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var rel := (event as InputEventMouseMotion).relative
-		_mouse_dx += rel.x
-		# dưới đất: rê dọc di chuyển con trỏ; trên không: ngóc camera (phần còn lại – theo _air_k)
-		var h := get_viewport().get_visible_rect().size.y
-		if _cursor_y < 0.0:
-			_cursor_y = h * 0.5
-		_cursor_y = clampf(_cursor_y + rel.y * (1.0 - _air_k), h * 0.06, h * 0.94)
-		_mouse_dy += rel.y * _air_k
+		_apply_look((event as InputEventMouseMotion).relative)
+
+
+## Vuốt trên màn hình cảm ứng (TouchHost gọi qua group "touch_look") – như rê chuột lúc khóa con trỏ
+func touch_look(rel: Vector2) -> void:
+	if _fighting and not _lost and not get_tree().paused:
+		_apply_look(rel * touch_look_scale)
+
+
+func _apply_look(rel: Vector2) -> void:
+	_mouse_dx += rel.x
+	# dưới đất: rê dọc di chuyển con trỏ; trên không: ngóc camera (phần còn lại – theo _air_k)
+	var h := get_viewport().get_visible_rect().size.y
+	if _cursor_y < 0.0:
+		_cursor_y = h * 0.5
+	_cursor_y = clampf(_cursor_y + rel.y * (1.0 - _air_k), h * 0.06, h * 0.94)
+	_mouse_dy += rel.y * _air_k
 
 
 ## Khóa chuột giữa màn hình khi đang đánh; thả ra khi tạm dừng / thua / thắng / rời màn
@@ -323,11 +347,17 @@ func _update_mouse_lock() -> void:
 	# giữ Alt: thả chuột tạm thời (bấm menu test pha ở góc phải)
 	var want := _fighting and not _lost and not get_tree().paused and boss != null and not boss.is_dead() \
 		and not Input.is_physical_key_pressed(KEY_ALT)
-	if want and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	# điều khiển cảm ứng: điện thoại không khóa được chuột – vuốt thay rê chuột, tâm ngắm vẫn hiện, Súng ngắm theo tâm
+	var touch: bool = player != null and is_instance_valid(player) and player.get("touch_mode") == true
+	if touch:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		player.set("gun_mouse_aim_enabled", want)
+	elif want and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif not want and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var locked := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var locked := want if touch else Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var vs := get_viewport().get_visible_rect().size
 	if _cursor_y < 0.0:
 		_cursor_y = vs.y * 0.5
@@ -435,6 +465,10 @@ func _process(delta: float) -> void:
 	_update_mouse_lock()
 	if get_tree().paused:
 		return
+	if _gate_sync_t > 0.0:   # đá chắn đang mọc lên (cả lúc cắt cảnh mở màn)
+		_gate_sync_t -= delta
+		for b in _gate_batches:
+			b.call("sync")
 	if _cutscene or player == null or not is_instance_valid(player):
 		return
 	if not (_fighting or _lost) and not cam.current:
@@ -508,6 +542,7 @@ func _process(delta: float) -> void:
 
 func _collect_occluders() -> void:
 	var root := get_parent() if get_parent() else self
+	var rocks: Array = []
 	for n in root.find_children("*", "Node3D", true, false):
 		var nm := String(n.name)
 		if nm.begins_with("NearPeak") or nm.begins_with("Peak"):
@@ -517,6 +552,8 @@ func _collect_occluders() -> void:
 				_occluders.append({"node": mi, "cone": true, "rb": cm.bottom_radius, "rt": cm.top_radius, "h": cm.height})
 		elif nm.begins_with("RimBasalt") or nm.begins_with("StairRock") or nm.begins_with("StairBoulder"):
 			_occluders.append({"node": n, "cone": false})
+			rocks.append(n.get_node_or_null("Mesh"))
+	_batches.append_array(ProxyBatch.build(rocks, self, "RockBatch"))
 
 
 func _update_occluders(delta: float) -> void:
@@ -524,6 +561,7 @@ func _update_occluders(delta: float) -> void:
 	if _occ_t > 0.0 or _occluders.is_empty() or cam == null or not cam.current or player == null:
 		return
 	_occ_t = 0.08
+	var changed := false
 	var from := cam.global_position
 	var targets: Array[Vector3] = [player.global_position + Vector3.UP * 1.0]
 	if boss and boss.visible and boss.is_airborne():
@@ -540,7 +578,12 @@ func _update_occluders(delta: float) -> void:
 				block = _aabb_blocks(n, from, to)
 			if block:
 				break
-		n.visible = not block
+		if n.visible == block:
+			n.visible = not block
+			changed = true
+	if changed:
+		for b in _batches:
+			b.call("sync")
 
 
 ## Núi hình nón (CylinderMesh): lấy mẫu dọc đoạn camera → mục tiêu, có điểm nào nằm trong nón thì chắn
@@ -561,7 +604,9 @@ func _cone_blocks(n: Node3D, rb: float, rt: float, h: float, from: Vector3, to: 
 func _aabb_blocks(n: Node3D, from: Vector3, to: Vector3) -> bool:
 	var box := AABB()
 	var first := true
-	for m in n.find_children("*", "MeshInstance3D", true, false):
+	if not n.has_meta(&"occ_meshes"):   # tìm 1 lần (trước đây ~170 lần find_children mỗi 0,08 s)
+		n.set_meta(&"occ_meshes", n.find_children("*", "MeshInstance3D", true, false))
+	for m in n.get_meta(&"occ_meshes"):
 		var mb := (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
 		box = mb if first else box.merge(mb)
 		first = false

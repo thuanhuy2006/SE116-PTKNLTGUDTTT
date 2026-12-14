@@ -54,6 +54,7 @@ func bind() -> void:
 		return
 	_bound = true
 	_ensure_feedback()
+	_ensure_touch()
 
 	# Tổng hổ phách hiện hành (static, số nguyên) — đẩy trước các nguồn signal để màn hình
 	# không trống ở khung đầu; `set_amber_total` tự hiện nhãn.
@@ -128,6 +129,7 @@ const NOTICE_RULES := "res://data/ui/notice_rules.json"
 static var _rules: Dictionary = {}
 static var _rules_loaded := false
 var _fx: HudFeedback
+var _touch: TouchHost
 
 
 static func notice_rules() -> Dictionary:
@@ -142,9 +144,14 @@ static func notice_rules() -> Dictionary:
 	return _rules
 
 
+static var _regex_cache := {}
+
 static func _rule_hit(pattern: String, text: String) -> bool:
 	if pattern.begins_with("re:"):
-		var re := RegEx.create_from_string(pattern.substr(3))
+		var re: RegEx = _regex_cache.get(pattern)
+		if re == null and not _regex_cache.has(pattern):
+			re = RegEx.create_from_string(pattern.substr(3))
+			_regex_cache[pattern] = re
 		return re != null and re.is_valid() and re.search(text) != null
 	return text.contains(pattern)
 
@@ -199,6 +206,18 @@ func _route_notice(text: String, seconds: float) -> void:
 			_fx.track(text)
 		_:
 			_queue_notice(c[1], seconds)
+
+
+## Bản điện thoại: điều khiển cảm ứng (ui/touch/) – joystick + nút, đổi bố cục HUD theo. Máy tính không tạo.
+func _ensure_touch() -> void:
+	if _touch != null or not TouchHost.wanted():
+		return
+	_touch = TouchHost.new()
+	_touch.name = "TouchHost"
+	_touch.player = player
+	_touch.hud = hud
+	_touch.feedback = _fx
+	add_child.call_deferred(_touch)
 
 
 func _ensure_feedback() -> void:

@@ -140,6 +140,10 @@ func _show_pit(i: int) -> void:
 	var q := _quiz(i) as Node3D
 	if q == null:
 		return
+	if q.has_method(&"ensure_loaded"):
+		var loaded: Variant = q.call(&"ensure_loaded")
+		if loaded is Node3D:
+			q = loaded
 	var goal := q.get_node_or_null("GoalPad") as Node3D
 	if goal == null:
 		goal = q.get_node_or_null("GoalPlatform") as Node3D

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b361pvowwmj7f"
 path.s3tc="res://.godot/imported/pad_goal_red_tex_ancient_bronze.png-189a302339df298281541bdc6bf07b8d.s3tc.ctex"
+path.etc2="res://.godot/imported/pad_goal_red_tex_ancient_bronze.png-189a302339df298281541bdc6bf07b8d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/pad_goal_red_tex_ancient_bronze.png"
-dest_files=["res://.godot/imported/pad_goal_red_tex_ancient_bronze.png-189a302339df298281541bdc6bf07b8d.s3tc.ctex"]
+dest_files=["res://.godot/imported/pad_goal_red_tex_ancient_bronze.png-189a302339df298281541bdc6bf07b8d.s3tc.ctex", "res://.godot/imported/pad_goal_red_tex_ancient_bronze.png-189a302339df298281541bdc6bf07b8d.etc2.ctex"]
 
 [params]
 

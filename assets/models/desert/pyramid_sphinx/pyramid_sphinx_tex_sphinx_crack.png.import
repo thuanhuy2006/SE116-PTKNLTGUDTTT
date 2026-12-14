@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://8oei26gwtalo"
 path.s3tc="res://.godot/imported/pyramid_sphinx_tex_sphinx_crack.png-5e1948cd7e70092e3b3cea61e27aa57f.s3tc.ctex"
+path.etc2="res://.godot/imported/pyramid_sphinx_tex_sphinx_crack.png-5e1948cd7e70092e3b3cea61e27aa57f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/pyramid_sphinx/pyramid_sphinx_tex_sphinx_crack.png"
-dest_files=["res://.godot/imported/pyramid_sphinx_tex_sphinx_crack.png-5e1948cd7e70092e3b3cea61e27aa57f.s3tc.ctex"]
+dest_files=["res://.godot/imported/pyramid_sphinx_tex_sphinx_crack.png-5e1948cd7e70092e3b3cea61e27aa57f.s3tc.ctex", "res://.godot/imported/pyramid_sphinx_tex_sphinx_crack.png-5e1948cd7e70092e3b3cea61e27aa57f.etc2.ctex"]
 
 [params]
 

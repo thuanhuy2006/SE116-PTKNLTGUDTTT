@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5h5bneg485od"
 path.s3tc="res://.godot/imported/desert_root_gate_tex_bronze_band.png-bc943ddd1363246bf9c68a5a6b87720a.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_root_gate_tex_bronze_band.png-bc943ddd1363246bf9c68a5a6b87720a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_root_gate/desert_root_gate_tex_bronze_band.png"
-dest_files=["res://.godot/imported/desert_root_gate_tex_bronze_band.png-bc943ddd1363246bf9c68a5a6b87720a.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_root_gate_tex_bronze_band.png-bc943ddd1363246bf9c68a5a6b87720a.s3tc.ctex", "res://.godot/imported/desert_root_gate_tex_bronze_band.png-bc943ddd1363246bf9c68a5a6b87720a.etc2.ctex"]
 
 [params]
 

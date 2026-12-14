@@ -20,7 +20,6 @@ const BGM_BY_SCENE: Dictionary = {
 	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.ogg",
 	"res://ui/options/options_screen.tscn": "WAV_Project Time_Loop.ogg",
 	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.ogg",
-	"res://levels/forest/forest_main.tscn": "WAV_A Moments Rest_Loop.ogg",
 	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).ogg",
 	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",
 	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness.ogg",
@@ -134,6 +133,8 @@ func _process(_delta: float) -> void:
 	var scene := get_tree().current_scene
 	var path := scene.scene_file_path if scene != null else ""
 	if path != _last_scene_path:
+		if LoadingScreen.is_open() and _on_mobile():
+			return   # điện thoại: nhạc màn mới giải nén + phát khi màn tải đã đóng (không kéo dài màn tải)
 		_last_scene_path = path
 		_sync_scene_bgm()
 
@@ -324,7 +325,7 @@ func _sync_scene_bgm() -> void:
 	if not BGM_BY_SCENE.has(_last_scene_path):
 		return
 	var filename := String(BGM_BY_SCENE[_last_scene_path])
-	if _last_scene_path in ["res://levels/forest/forest.tscn", "res://levels/forest/forest_main.tscn"]:
+	if _last_scene_path == "res://levels/forest/forest.tscn":
 		var dn := get_tree().root.get_node_or_null("DayNight")
 		if dn != null and bool(dn.get("is_night")):
 			filename = BGM_FOREST_NIGHT
@@ -359,6 +360,87 @@ func _init_pools() -> void:
 
 func _effective_sfx_db(id: StringName, volume_db: float) -> float:
 	return volume_db + SFX_MASTER_TRIM_DB + float(SFX_GAIN_DB.get(id, 0.0))
+
+
+## Nạp sẵn mọi SFX lúc màn tải còn hiện (Level._warmup, 1 lần / lượt chạy). Không thì lần phát đầu tiên của mỗi tiếng phải đọc
+## file – và trên web còn chép cả đoạn âm sang trình duyệt – ngay giữa trận đánh.
+## `spread` (điện thoại): nạp dần mỗi khung một ít sau khi vào màn (0,7–1,4 s nếu nạp hết lúc màn tải); SFX phát trước khi
+## tới lượt thì nạp ngay lúc phát như cũ.
+func prepare_sfx(spread := false) -> void:
+	if _sfx_ready:
+		return
+	_sfx_ready = true
+	var t := Time.get_ticks_msec()
+	var files: Array[String] = []
+	for f: String in ResourceLoader.list_directory(SFX_DIR):
+		if f.begins_with("sfx_") and f.get_extension() == "wav":
+			files.append(f)
+	if spread:
+		while LoadingScreen.is_open():
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+	for k in files.size():
+		if spread and k > 0:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+		var s := _load_sfx(StringName(files[k].get_basename().trim_prefix("sfx_")))
+		if s != null and OS.has_feature("web") and s.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(s):
+			AudioServer.register_stream_as_sample(s)
+	print("AudioManager: nạp sẵn %d SFX, %d ms" % [_sfx_cache.size(), Time.get_ticks_msec() - t])
+
+
+## Nạp sẵn nhạc của màn (map Rừng: cả nhạc đêm). Web phát nhạc bằng mẫu âm: lần phát đầu giải nén CẢ BÀI – làm lúc màn tải,
+## không thì đổi ngày đêm lần đầu bị đứng hình.
+## `defer_extra` (điện thoại): không giải nén trong màn tải – nhạc chính phát (và giải nén) khi màn tải vừa đóng, nhạc phụ
+## (đêm Rừng) ~3 s sau đó. Web giải nén cả bài lúc đăng ký (~0,7 s mỗi bài trên điện thoại thử).
+func prepare_bgm(scene_path: String, defer_extra := false) -> void:
+	if not BGM_BY_SCENE.has(scene_path):
+		return
+	var files: Array[String] = [String(BGM_BY_SCENE[scene_path])]
+	var extra: Array[String] = []
+	if scene_path == "res://levels/forest/forest.tscn":
+		extra.append(BGM_FOREST_NIGHT)
+	if defer_extra:
+		# nhạc chính cũng không giải nén trong màn tải: _process chờ màn tải đóng mới phát (khựng ~0,7 s lúc đó)
+		files.clear()
+	else:
+		files.append_array(extra)
+		extra.clear()
+	var t := Time.get_ticks_msec()
+	for f in files:
+		_register_bgm(f)
+	print("AudioManager: nạp sẵn nhạc màn, %d ms" % [Time.get_ticks_msec() - t])
+	if not extra.is_empty():
+		_register_later(extra)
+
+
+func _register_bgm(f: String) -> void:
+	var s := _load_bgm(f)
+	if s != null and OS.has_feature("web") and s.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(s):
+		AudioServer.register_stream_as_sample(s)
+
+
+func _register_later(files: Array[String]) -> void:
+	var tree := get_tree()
+	while LoadingScreen.is_open():
+		await tree.process_frame
+	await tree.create_timer(3.0, true, false, true).timeout
+	for f in files:
+		_register_bgm(f)
+		await tree.process_frame
+
+
+var _sfx_ready := false
+var _mobile := -1
+
+
+func _on_mobile() -> bool:
+	if _mobile < 0:
+		var sm := get_tree().root.get_node_or_null(^"SettingsManager")
+		_mobile = 1 if sm != null and bool(sm.call(&"is_mobile")) else 0
+	return _mobile == 1
 
 
 func _load_sfx(id: StringName) -> AudioStream:

@@ -48,6 +48,7 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/title/endless_entry_overlay.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/options/options_panel.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/options/keybind_overlay.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/options/touch_layout_overlay.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/level_select/level_tile.gd", "connects": 0, "tool": false},
 ]
 
@@ -695,6 +696,7 @@ func _check_composite_export_forwarding() -> void:
 		"res://ui/options/options_screen.tscn",
 		"res://ui/title/confirm_overlay.tscn",
 		"res://ui/options/keybind_overlay.tscn",
+		"res://ui/options/touch_layout_overlay.tscn",
 	]:
 		var packed_host := load(host_scene_path) as PackedScene
 		var inst := packed_host.instantiate() if packed_host != null else null

@@ -118,7 +118,53 @@ func is_active() -> bool:
 ## Autotest (chạy bằng --script: SceneTree có script riêng) không bị lời thoại dừng game – trừ test lời thoại
 ## tự bật bằng `set_meta("dialogue_test", true)` trên SceneTree.
 func _allowed_here() -> bool:
+	if get_tree().has_meta("no_dialogue"):   # chế độ đo hiệu năng (PerfBench) – không dừng game giữa lúc đo
+		return false
 	return get_tree().get_script() == null or get_tree().has_meta("dialogue_test")
+
+
+# ---------------------------------------------------------------- dựng sẵn lúc màn tải
+
+var _prep: Array[Node] = []
+
+## `Level._warmup` gọi trước khi vẽ trước shader: dựng khung thoại + vẽ sẵn bộ chữ dưới màn tải, thêm tinh linh của map này (ẩn)
+## vào màn để vật liệu của nó được vẽ trước. Không thì câu thoại đầu tiên khựng ~0,3 s trên điện thoại.
+func prepare_begin(level: Node) -> void:
+	if level != get_tree().current_scene:
+		return
+	if _scene != level:
+		_on_scene_changed()
+	if map_key == "" or lines.is_empty():
+		return
+	var box := _ensure_box()
+	if not box.is_open() and not box.is_toast_visible():
+		box.warm_begin()
+	var ids := {}
+	for id: String in lines:
+		for pg: Variant in (lines[id] as Dictionary).get("pages", []):
+			if pg is Array and bool(speaker(str(pg[0])).get("spirit", false)):
+				ids[str(pg[0])] = true
+	for sid: String in ids:
+		var sp := speaker(sid)
+		for k: float in [0.5, 1.0]:   # đang yếu (trong suốt) và đã hồi phục (đặc) là 2 bộ shader khác nhau
+			var s := SpiritPresence.new()
+			s.color = sp.get("color", Color.WHITE)
+			s.strength = k
+			s.model_script = str(sp.get("model", ""))
+			s.visible = false
+			level.add_child(s)
+			s.set_process(false)
+			s.warm(k)
+			_prep.append(s)
+
+
+func prepare_end() -> void:
+	for n in _prep:
+		if is_instance_valid(n):
+			n.queue_free()
+	_prep.clear()
+	if is_instance_valid(_box):
+		_box.warm_end()
 
 
 # ---------------------------------------------------------------- phát

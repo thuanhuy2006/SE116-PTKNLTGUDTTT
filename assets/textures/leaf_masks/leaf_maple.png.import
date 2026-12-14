@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c186i80fawll7"
 path.s3tc="res://.godot/imported/leaf_maple.png-ff3ef29fedea3592d84039c46155274f.s3tc.ctex"
+path.etc2="res://.godot/imported/leaf_maple.png-ff3ef29fedea3592d84039c46155274f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/leaf_masks/leaf_maple.png"
-dest_files=["res://.godot/imported/leaf_maple.png-ff3ef29fedea3592d84039c46155274f.s3tc.ctex"]
+dest_files=["res://.godot/imported/leaf_maple.png-ff3ef29fedea3592d84039c46155274f.s3tc.ctex", "res://.godot/imported/leaf_maple.png-ff3ef29fedea3592d84039c46155274f.etc2.ctex"]
 
 [params]
 

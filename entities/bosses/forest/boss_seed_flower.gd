@@ -21,9 +21,9 @@ var dead := false
 var closed := false
 var _hp := 3
 var _head: Node3D
-var _petals: Array[Node3D] = []
+var _crown: MeshInstance3D
+var _poses: Array = []
 var _bud_mat: StandardMaterial3D
-var _tendrils: Array[Node3D] = []
 var _mouth: Node3D
 var _close_t := 0.0
 var _flash := 0.0
@@ -51,8 +51,8 @@ func _ready() -> void:
 	var m: Dictionary = SeedFlowerModel.build(height)
 	add_child(m.root)
 	_head = m.head
-	_petals = m.petals
-	_tendrils = m.tendrils
+	_crown = m.crown
+	_poses = m.poses
 	_bud_mat = m.mouth_mat
 	_mouth = m.mouth
 	var light := OmniLight3D.new()
@@ -73,11 +73,12 @@ func _ready() -> void:
 
 
 ## 1 = xòe hẳn, 0 = khép kín che miệng (cánh dựng lên, xúc tu quặp vào)
+## (đầu hoa dựng sẵn vài tư thế – chọn tư thế gần nhất; đổi mesh thì đặt lại vật liệu miệng của bông này)
 func _set_open(k: float) -> void:
-	for h in _petals:
-		h.rotation.x = lerpf(float(h.get_meta("closed")), float(h.get_meta("open")), k)
-	for t in _tendrils:
-		t.rotation.x = lerpf(float(t.get_meta("closed")), float(t.get_meta("open")), k)
+	var m: Mesh = _poses[clampi(roundi(k * float(_poses.size() - 1)), 0, _poses.size() - 1)]
+	if _crown.mesh != m:
+		_crown.mesh = m
+		_crown.set_surface_override_material(2, _bud_mat)
 
 
 func _process(delta: float) -> void:
@@ -199,16 +200,25 @@ func _spark(color: Color, n: int) -> void:
 	p.gravity = Vector3(0, -9, 0)
 	var m := BoxMesh.new()
 	m.size = Vector3.ONE * 0.1
+	m.material = _spark_mat(color)
+	p.mesh = m
+	p.position = Vector3(0, height * 0.88, 0)
+	add_child(p)
+	p.emitting = true
+
+
+static func _spark_mat(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.emission_enabled = true
 	mat.emission = color
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.material = mat
-	p.mesh = m
-	p.position = Vector3(0, height * 0.88, 0)
-	add_child(p)
-	p.emitting = true
+	return mat
+
+
+## Vật liệu tia lửa (CPUParticles3D – biến thể instancing) để ShaderWarmup vẽ trước
+static func warm_instanced_materials() -> Array[Material]:
+	return [_spark_mat(Color.WHITE)]
 
 
 # ---- Thanh máu nổi trên đầu hoa (billboard luôn quay về camera; phần đầy co theo máu, xám lại lúc hoa khép)

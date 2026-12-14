@@ -48,8 +48,9 @@ static func target_for(tree: SceneTree, shooter: Node, at: Vector3) -> Vector3:
 static func mark(node: Node3D) -> void:
 	if node == null or not node.is_inside_tree():
 		return
+	var parts := node.find_children("*", "MeshInstance3D", true, false)   # lấy trước khi gắn quầng – quầng giữ vật liệu riêng
 	node.add_child(SUPPORT_FX.glow_orb(COLOR, 0.2, true))
-	for c in node.find_children("*", "MeshInstance3D", true, false):
+	for c in parts:
 		var mi := c as MeshInstance3D
 		if mi.material_override is StandardMaterial3D:
 			var m := (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D

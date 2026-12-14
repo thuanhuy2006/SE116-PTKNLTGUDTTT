@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqee50bbhfd5h"
 path.s3tc="res://.godot/imported/desert_blowable_sand_pile_tex_sand_dune.png-dc5968b712a1fc6f2102b3f562c356ee.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_blowable_sand_pile_tex_sand_dune.png-dc5968b712a1fc6f2102b3f562c356ee.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_blowable_sand_pile/desert_blowable_sand_pile_tex_sand_dune.png"
-dest_files=["res://.godot/imported/desert_blowable_sand_pile_tex_sand_dune.png-dc5968b712a1fc6f2102b3f562c356ee.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_blowable_sand_pile_tex_sand_dune.png-dc5968b712a1fc6f2102b3f562c356ee.s3tc.ctex", "res://.godot/imported/desert_blowable_sand_pile_tex_sand_dune.png-dc5968b712a1fc6f2102b3f562c356ee.etc2.ctex"]
 
 [params]
 

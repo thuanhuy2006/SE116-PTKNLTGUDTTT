@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://rywjw2ba4qjf"
 path.s3tc="res://.godot/imported/wood_chest_tex_wood_wood.png-226c85be1f73df0c3c40c519b0dc8a58.s3tc.ctex"
+path.etc2="res://.godot/imported/wood_chest_tex_wood_wood.png-226c85be1f73df0c3c40c519b0dc8a58.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/chests/wood_chest_tex_wood_wood.png"
-dest_files=["res://.godot/imported/wood_chest_tex_wood_wood.png-226c85be1f73df0c3c40c519b0dc8a58.s3tc.ctex"]
+dest_files=["res://.godot/imported/wood_chest_tex_wood_wood.png-226c85be1f73df0c3c40c519b0dc8a58.s3tc.ctex", "res://.godot/imported/wood_chest_tex_wood_wood.png-226c85be1f73df0c3c40c519b0dc8a58.etc2.ctex"]
 
 [params]
 

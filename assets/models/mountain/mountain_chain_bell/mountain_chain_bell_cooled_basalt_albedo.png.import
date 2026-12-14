@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7a1wxke66k12"
 path.s3tc="res://.godot/imported/mountain_chain_bell_cooled_basalt_albedo.png-149d61490fa0a65eaa44b5462f72ebe2.s3tc.ctex"
+path.etc2="res://.godot/imported/mountain_chain_bell_cooled_basalt_albedo.png-149d61490fa0a65eaa44b5462f72ebe2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mountain/mountain_chain_bell/mountain_chain_bell_cooled_basalt_albedo.png"
-dest_files=["res://.godot/imported/mountain_chain_bell_cooled_basalt_albedo.png-149d61490fa0a65eaa44b5462f72ebe2.s3tc.ctex"]
+dest_files=["res://.godot/imported/mountain_chain_bell_cooled_basalt_albedo.png-149d61490fa0a65eaa44b5462f72ebe2.s3tc.ctex", "res://.godot/imported/mountain_chain_bell_cooled_basalt_albedo.png-149d61490fa0a65eaa44b5462f72ebe2.etc2.ctex"]
 
 [params]
 

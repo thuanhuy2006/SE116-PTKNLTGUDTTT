@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_floating_crates/oasis_floating_crates_tex_crate_wood.png" id="1_fnnr1"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_floating_crates/oasis_floating_crates_tex_crate_trim_rope.png" id="2_b5asq"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_floating_crates/tex_crate_wood.png" id="1_fnnr1"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_floating_crates/tex_crate_trim_rope.png" id="2_b5asq"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sj847"]
 resource_name = "mat_crate_wood"

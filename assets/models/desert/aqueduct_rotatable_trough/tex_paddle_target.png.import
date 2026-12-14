@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bopcwvouba1cn"
 path.s3tc="res://.godot/imported/tex_paddle_target.png-72039d7a135357bd930311bd54b4c723.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_paddle_target.png-72039d7a135357bd930311bd54b4c723.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/aqueduct_rotatable_trough/tex_paddle_target.png"
-dest_files=["res://.godot/imported/tex_paddle_target.png-72039d7a135357bd930311bd54b4c723.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_paddle_target.png-72039d7a135357bd930311bd54b4c723.s3tc.ctex", "res://.godot/imported/tex_paddle_target.png-72039d7a135357bd930311bd54b4c723.etc2.ctex"]
 
 [params]
 

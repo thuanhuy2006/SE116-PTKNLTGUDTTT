@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8gp3whxqsngv"
 path.s3tc="res://.godot/imported/mountain_forge_hut_stone_floor_albedo.png-4728ce93d9080c84da47b3c3ac576a8e.s3tc.ctex"
+path.etc2="res://.godot/imported/mountain_forge_hut_stone_floor_albedo.png-4728ce93d9080c84da47b3c3ac576a8e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mountain/mountain_forge_hut/mountain_forge_hut_stone_floor_albedo.png"
-dest_files=["res://.godot/imported/mountain_forge_hut_stone_floor_albedo.png-4728ce93d9080c84da47b3c3ac576a8e.s3tc.ctex"]
+dest_files=["res://.godot/imported/mountain_forge_hut_stone_floor_albedo.png-4728ce93d9080c84da47b3c3ac576a8e.s3tc.ctex", "res://.godot/imported/mountain_forge_hut_stone_floor_albedo.png-4728ce93d9080c84da47b3c3ac576a8e.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://blk68f3a3y4qj"
 path.s3tc="res://.godot/imported/tex_cyan_rune.png-d71c4bbcad9c845460de5050c29f496b.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_cyan_rune.png-d71c4bbcad9c845460de5050c29f496b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/puzzles/desert/textures/tex_cyan_rune.png"
-dest_files=["res://.godot/imported/tex_cyan_rune.png-d71c4bbcad9c845460de5050c29f496b.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_cyan_rune.png-d71c4bbcad9c845460de5050c29f496b.s3tc.ctex", "res://.godot/imported/tex_cyan_rune.png-d71c4bbcad9c845460de5050c29f496b.etc2.ctex"]
 
 [params]
 
@@ -38,4 +39,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

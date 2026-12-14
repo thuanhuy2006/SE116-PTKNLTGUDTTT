@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfqpk7cvt1are"
 path.s3tc="res://.godot/imported/aqueduct_pillar_straight_tex_aqueduct_sandstone.png-71a108f1e86b02cb81fed04b32524ca1.s3tc.ctex"
+path.etc2="res://.godot/imported/aqueduct_pillar_straight_tex_aqueduct_sandstone.png-71a108f1e86b02cb81fed04b32524ca1.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/aqueduct_pillar_straight/aqueduct_pillar_straight_tex_aqueduct_sandstone.png"
-dest_files=["res://.godot/imported/aqueduct_pillar_straight_tex_aqueduct_sandstone.png-71a108f1e86b02cb81fed04b32524ca1.s3tc.ctex"]
+dest_files=["res://.godot/imported/aqueduct_pillar_straight_tex_aqueduct_sandstone.png-71a108f1e86b02cb81fed04b32524ca1.s3tc.ctex", "res://.godot/imported/aqueduct_pillar_straight_tex_aqueduct_sandstone.png-71a108f1e86b02cb81fed04b32524ca1.etc2.ctex"]
 
 [params]
 

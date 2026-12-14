@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkvlptiwmpn8b"
 path.s3tc="res://.godot/imported/planks_wood_tile.png-f4f4ddaaeb28c712ac302b517b5791d0.s3tc.ctex"
+path.etc2="res://.godot/imported/planks_wood_tile.png-f4f4ddaaeb28c712ac302b517b5791d0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/swamp/planks/planks_wood_tile.png"
-dest_files=["res://.godot/imported/planks_wood_tile.png-f4f4ddaaeb28c712ac302b517b5791d0.s3tc.ctex"]
+dest_files=["res://.godot/imported/planks_wood_tile.png-f4f4ddaaeb28c712ac302b517b5791d0.s3tc.ctex", "res://.godot/imported/planks_wood_tile.png-f4f4ddaaeb28c712ac302b517b5791d0.etc2.ctex"]
 
 [params]
 

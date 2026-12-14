@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp3cd02uk31tk"
 path.s3tc="res://.godot/imported/tent_small_eye_level.png-717d4c7926319f23613f7fe0acbc895f.s3tc.ctex"
+path.etc2="res://.godot/imported/tent_small_eye_level.png-717d4c7926319f23613f7fe0acbc895f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/camp/renders/tent_small_eye_level.png"
-dest_files=["res://.godot/imported/tent_small_eye_level.png-717d4c7926319f23613f7fe0acbc895f.s3tc.ctex"]
+dest_files=["res://.godot/imported/tent_small_eye_level.png-717d4c7926319f23613f7fe0acbc895f.s3tc.ctex", "res://.godot/imported/tent_small_eye_level.png-717d4c7926319f23613f7fe0acbc895f.etc2.ctex"]
 
 [params]
 

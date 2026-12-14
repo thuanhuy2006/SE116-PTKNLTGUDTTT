@@ -3,13 +3,20 @@ extends Node
 ## Luồng game (GDD 8.1, 9.6 – GameManager):
 ##   Menu chính → Bản đồ thế giới (chọn màn) → Gameplay; hoàn thành màn → Bản đồ thế giới.
 ## - Danh sách 10 màn (GDD 6.2), tiến trình mở khóa / đã hoàn thành (lưu qua SaveManager).
-## - HUD và menu tạm dừng KHÔNG nằm ở đây (HUD trong game dùng bản ui/hud/ của nhánh dev).
+## - HUD KHÔNG nằm ở đây (HUD trong game dùng bản ui/hud/ của nhánh dev).
+## - Cài đặt trong lúc chơi: Esc trong màn chơi (Level) mở đúng lớp phủ Cài đặt của menu chính
+##   (ui/options/options_screen.tscn) và dừng game tới khi đóng (xem `_open_ingame_options`); cả Đấu trường Vô tận.
 
 signal progress_changed
 
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const LEVEL_SELECT_SCENE := "res://ui/level_select/level_select.tscn"
 const INVENTORY_SCENE := "res://ui/inventory/inventory_ui.tscn"
+const OPTIONS_SCENE := "res://ui/options/options_screen.tscn"
+## Lớp vẽ của Cài đặt trong lúc chơi: trên HUD / túi đồ (20) / bảng kỹ năng (70), dưới màn tối ScreenFade (90).
+const OPTIONS_LAYER := 80
+## Đấu trường Vô tận không phải Level nhưng cũng mở được Cài đặt bằng Esc (= EndlessRunManager.ARENA_SCENE).
+const ENDLESS_ARENA_SCENE := "res://levels/endless/endless_arena.tscn"
 
 ## Thời gian chờ sau khi về đích rồi mới quay lại Bản đồ thế giới (đọc thông báo hoàn thành).
 const RETURN_DELAY := 3.0
@@ -39,11 +46,49 @@ var direct_launch := false
 
 var _last_scene: Node
 var _returning := false
+## Chế độ chuột trước khi mở Cài đặt trong lúc chơi (trận Rồng khóa chuột giữa màn hình) – trả lại khi đóng.
+var _options_mouse_mode := Input.MOUSE_MODE_VISIBLE
+
+
+## Tài nguyên mọi map đều dùng – nạp 1 lần lúc khởi động và giữ suốt lượt chơi, mỗi lần vào map khỏi nạp lại. Đo 12/2026:
+## riêng `foxy_3d.tscn` (script Foxy + các script hiệu ứng nó nạp theo) ~40% thời gian nạp scene của mọi map (máy tính
+## 1,4–1,9 s, điện thoại nhiều lần hơn). Bản web không có luồng phụ nên nạp lúc khởi động (màn khởi động của engine).
+const COMMON_RESOURCES := [
+	"res://entities/player_3d/foxy_3d.tscn",
+	"res://entities/enemies/forest/forest_enemy.gd",
+	"res://ui/hud/hud_host.gd",
+	"res://ui/hud/game_hud.tscn",
+	"res://ui/touch/touch_controls.tscn",
+]
+var _common: Array[Resource] = []
+## Thời gian nạp sẵn lúc khởi động (ms) – công cụ đo
+var common_load_ms := 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_progress()
+	if get_tree().get_script() == null:   # không nạp trong autotest (--script)
+		var t0 := Time.get_ticks_msec()
+		for path: String in COMMON_RESOURCES:
+			var r := load(path)
+			if r != null:
+				_common.append(r)
+		common_load_ms = Time.get_ticks_msec() - t0
+	# ?fps=1 (web) / -- fps: ô FPS để đo trên máy thật
+	var fps_overlay: Script = load("res://components/perf/fps_overlay.gd")
+	if fps_overlay.call("wanted"):
+		get_tree().root.add_child.call_deferred(fps_overlay.new())
+	var touch_trace: Script = load("res://components/perf/touch_trace.gd")
+	if touch_trace.call("wanted"):
+		get_tree().root.add_child.call_deferred(touch_trace.new())
+	# ?bench=<số map>: đo hiệu năng tự động trên máy thật (components/perf/perf_bench.gd)
+	var bench_script: Script = load("res://components/perf/perf_bench.gd")
+	var bench_map: int = bench_script.call("requested_map")
+	if bench_map >= 0:
+		var bench: Node = bench_script.new()
+		bench.set("map_index", bench_map)
+		get_tree().root.add_child.call_deferred(bench)
 
 
 func _process(_delta: float) -> void:
@@ -173,6 +218,8 @@ func quit_game() -> void:
 func start_level(index: int) -> bool:
 	if not is_level_unlocked(index) or not has_scene(index):
 		return false
+	if LoadingScreen.is_open():   # đang tải màn khác (bấm 2 lần)
+		return false
 	SaveManager.set_value("progress", "started", true)
 	current_level = index
 	direct_launch = false
@@ -182,8 +229,31 @@ func start_level(index: int) -> bool:
 	if r is Array and (r as Array).size() >= 2 and (LEVELS[index].get("parts", []) as Array).has(str(r[0])) \
 			and ResourceLoader.exists(str(r[0])):
 		path = str(r[0])
-	_change_scene(path)
+	_change_scene(path, true)
 	return true
+
+
+## Thoát màn chơi hiện tại về Menu chính, đảm bảo lưu tiến trình (Cốt truyện & Chế độ Vô Tận).
+func exit_to_title() -> void:
+	var scene := get_tree().current_scene
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	if erm != null and bool(erm.get("is_active")):
+		var st := int(erm.get("state"))
+		# Chỉ ghi đè save ở pha an toàn; giữa đợt quái / boss giữ bản auto-save trước trận.
+		if st == EndlessRunManager.RunState.SELECT_WEAPON or st == EndlessRunManager.RunState.SELECT_AUGMENT or st == EndlessRunManager.RunState.SHOP:
+			erm.call("save_run")
+		SaveManager.flush()
+		erm.call("leave_run")
+	elif scene is Level:
+		SaveManager.set_value("progress", "started", true)
+		var player := get_tree().get_first_node_in_group("player")
+		if player != null and "current_weapon" in player:
+			SaveManager.set_value("progress", "current_weapon", String(player.get("current_weapon")))
+		SaveManager.flush()
+	else:
+		SaveManager.flush()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	go_to_title()
 
 
 func go_to_title() -> void:
@@ -197,11 +267,15 @@ func go_to_level_select() -> void:
 	_change_scene(LEVEL_SELECT_SCENE)
 
 
-func _change_scene(path: String) -> void:
+## `loading`: hiện màn tải (LoadingScreen) và nạp màn chạy nền – dùng khi vào màn chơi; menu thì đổi thẳng.
+func _change_scene(path: String, loading := false) -> void:
 	get_tree().paused = false
 	_returning = false
 	RegionTravel.clear_kept()   # bỏ các màn đang giữ để đi qua lại bằng Cổng Rễ (map rừng / màn boss)
-	get_tree().change_scene_to_file(path)
+	if loading:
+		LoadingScreen.change_scene(get_tree(), path)
+	else:
+		get_tree().change_scene_to_file(path)
 
 
 # --- Khi đổi scene ----------------------------------------------------------
@@ -216,39 +290,157 @@ func _on_scene_changed(scene: Node) -> void:
 	# màn boss / map rừng đi qua lại bằng Cổng Rễ (RegionTravel) → cùng một màn có thể thành current_scene nhiều lần
 	if not scene.level_completed.is_connected(_on_level_completed):
 		scene.level_completed.connect(_on_level_completed)
-	_ensure_inventory_layer(scene)
 
 
-func _ensure_inventory_layer(scene: Node) -> void:
-	if scene.get_node_or_null("InventoryLayer") != null:
-		return
+func _ensure_inventory_layer(scene: Node) -> Control:
+	var existing := scene.get_node_or_null("InventoryLayer/InventoryUI") as Control
+	if existing != null:
+		return existing
 	if not ResourceLoader.exists(INVENTORY_SCENE):
-		return
+		return null
 	var packed := load(INVENTORY_SCENE) as PackedScene
 	if packed == null:
-		return
+		return null
 	var layer := CanvasLayer.new()
 	layer.name = "InventoryLayer"
 	layer.layer = 20
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.visible = false
 	var inv := packed.instantiate() as Control
 	inv.name = "InventoryUI"
 	inv.visible = false
 	layer.add_child(inv)
 	scene.add_child(layer)
+	if inv.has_signal("closed"):
+		inv.connect("closed", func() -> void:
+			if is_instance_valid(layer):
+				layer.visible = false
+		)
+	return inv
+
+
+# --- Cài đặt trong lúc chơi (Esc) ---------------------------------------------
+
+## Lớp phủ Cài đặt của màn chơi (tạo lần đầu cần dùng). Cùng scene với Cài đặt ở menu chính.
+func _ingame_options(scene: Node) -> OptionsScreen:
+	var existing := scene.get_node_or_null("OptionsLayer/OptionsScreen") as OptionsScreen
+	if existing != null:
+		return existing
+	var packed := load(OPTIONS_SCENE) as PackedScene
+	if packed == null:
+		return null
+	var layer := CanvasLayer.new()
+	layer.name = "OptionsLayer"
+	layer.layer = OPTIONS_LAYER
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	var options := packed.instantiate() as OptionsScreen
+	options.name = "OptionsScreen"
+	options.visible = false
+	layer.add_child(options)
+	scene.add_child(layer)
+	options.closed.connect(_on_ingame_options_closed)
+	return options
+
+
+## Cài đặt trong lúc chơi đang mở?
+func is_ingame_options_open() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return false
+	var options := scene.get_node_or_null("OptionsLayer/OptionsScreen") as Control
+	return options != null and options.visible
+
+
+## Esc trong màn chơi → mở Cài đặt, dừng game. Không mở khi game đang dừng vì thứ khác (khung thoại, cắt cảnh,
+## chiêu cuối, túi đồ…), đang chuyển màn hoặc Foxy đã gục (màn đang tối dần về Menu) – trả về false để Esc giữ
+## nguyên tác dụng cũ (vd giữ Esc bỏ qua lời thoại).
+func _open_ingame_options(scene: Node) -> bool:
+	if get_tree().paused or RegionTravel.busy or is_ingame_options_open() or _player_down():
+		return false
+	var options := _ingame_options(scene)
+	if options == null:
+		return false
+	_options_mouse_mode = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = true
+	options.open(true)
+	return true
+
+
+func _player_down() -> bool:
+	var player := get_tree().get_first_node_in_group("player")
+	var health := player.get_node_or_null("Health") if player else null
+	return health != null and int(health.get("hp")) <= 0
+
+
+func _on_ingame_options_closed() -> void:
+	get_tree().paused = false
+	Input.mouse_mode = _options_mouse_mode
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var scene := get_tree().current_scene
-	if not (scene is Level):
+	if scene == null:
+		return
+	var is_level := scene is Level
+	if not is_level and scene.scene_file_path != ENDLESS_ARENA_SCENE:
+		return
+	# Esc khi Cài đặt đang mở do lớp phủ tự xử lý (đóng) – tới đây chỉ còn Esc lúc đang chơi
+	if event.is_action_pressed("ui_cancel") and not event.is_echo():
+		if _open_ingame_options(scene):
+			get_viewport().set_input_as_handled()
+		return
+	if not is_level or is_ingame_options_open():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
-		if code == KEY_TAB or code == KEY_B:
-			var inv := scene.get_node_or_null("InventoryLayer/InventoryUI")
-			if inv != null and inv.has_method("toggle"):
-				get_viewport().set_input_as_handled()
-				inv.call("toggle", AmberPickup.total)
+		if (code == KEY_TAB or code == KEY_B) and toggle_inventory():
+			get_viewport().set_input_as_handled()
+
+
+## Mở Cài đặt giữa trận như bấm Esc (nút bánh răng của điều khiển cảm ứng). false nếu không mở được lúc này.
+func open_pause_menu() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null or (not scene is Level and scene.scene_file_path != ENDLESS_ARENA_SCENE):
+		return false
+	return _open_ingame_options(scene)
+
+
+## Mở / đóng túi đồ như phím Tab / B (nút túi của điều khiển cảm ứng). false nếu màn không có túi đồ.
+func toggle_inventory() -> bool:
+	var scene := get_tree().current_scene
+	if not scene is Level or is_ingame_options_open():
+		return false
+	var inv := _ensure_inventory_layer(scene)
+	if inv == null or not inv.has_method("toggle"):
+		return false
+	var layer := inv.get_parent() as CanvasLayer
+	if layer != null:
+		layer.visible = true
+	inv.call("toggle", AmberPickup.total)
+	if layer != null and not inv.visible:
+		layer.visible = false
+	return true
+
+
+## Mở / đóng Cây kỹ năng (tab "skills" trong InventoryUI – phím K hoặc nút HUD). Tránh vỡ khi InventoryLayer nạp lười.
+func toggle_skill_tree() -> bool:
+	var scene := get_tree().current_scene
+	if not scene is Level or is_ingame_options_open():
+		return false
+	var inv := _ensure_inventory_layer(scene)
+	if inv == null:
+		return false
+	var layer := inv.get_parent() as CanvasLayer
+	if inv.visible and str(inv.get("tab")) == "skills":
+		inv.call("close")
+		return true
+	if layer != null:
+		layer.visible = true
+	inv.call("open_skills")
+	if layer != null and not inv.visible:
+		layer.visible = false
+	return true
 
 
 func _on_level_completed() -> void:

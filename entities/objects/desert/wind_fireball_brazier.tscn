@@ -1,9 +1,9 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://components/puzzle/wind_flame_brazier.gd" id="1_6r5v8"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/wind_flame_brazier/wind_flame_brazier_tex_brazier_sandstone.png" id="2_kyln3"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/wind_flame_brazier/wind_flame_brazier_tex_brazier_bronze.png" id="3_4uu2f"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/wind_flame_brazier/wind_flame_brazier_tex_brazier_ember_flame.png" id="4_nns01"]
+[ext_resource type="Texture2D" uid="uid://byhl2likf8kp0" path="res://assets/models/desert/wind_flame_brazier/tex_brazier_sandstone.png" id="2_kyln3"]
+[ext_resource type="Texture2D" uid="uid://ct574t33h1dv7" path="res://assets/models/desert/wind_flame_brazier/tex_brazier_bronze.png" id="3_4uu2f"]
+[ext_resource type="Texture2D" uid="uid://c37rfrotjeun" path="res://assets/models/desert/wind_flame_brazier/tex_brazier_ember_flame.png" id="4_nns01"]
 [ext_resource type="Script" path="res://components/fx/stylized_fire.gd" id="5_klqoh"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n4a77"]

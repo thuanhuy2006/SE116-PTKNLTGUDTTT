@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://w23gx0vo0781"
 path.s3tc="res://.godot/imported/oasis_water_lily_patch_tex_lily_flower_oasis.png-47037d98458df50f2d3b9973866c6ad8.s3tc.ctex"
+path.etc2="res://.godot/imported/oasis_water_lily_patch_tex_lily_flower_oasis.png-47037d98458df50f2d3b9973866c6ad8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/oasis_water_lily_patch/oasis_water_lily_patch_tex_lily_flower_oasis.png"
-dest_files=["res://.godot/imported/oasis_water_lily_patch_tex_lily_flower_oasis.png-47037d98458df50f2d3b9973866c6ad8.s3tc.ctex"]
+dest_files=["res://.godot/imported/oasis_water_lily_patch_tex_lily_flower_oasis.png-47037d98458df50f2d3b9973866c6ad8.s3tc.ctex", "res://.godot/imported/oasis_water_lily_patch_tex_lily_flower_oasis.png-47037d98458df50f2d3b9973866c6ad8.etc2.ctex"]
 
 [params]
 

@@ -16,9 +16,9 @@
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
 content_margin_left = 48.0
-content_margin_top = 36.0
+content_margin_top = 26.0
 content_margin_right = 48.0
-content_margin_bottom = 36.0
+content_margin_bottom = 26.0
 texture = ExtResource("7_panel")
 texture_margin_left = 48.0
 texture_margin_top = 48.0
@@ -34,7 +34,7 @@ script = ExtResource("1_panel")
 
 [node name="Content" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Content"]
 layout_mode = 2
@@ -89,7 +89,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="KeysButton" parent="Content" instance=ExtResource("4_secondary")]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -110,8 +110,31 @@ texture_hover = ExtResource("10_btn_hover")
 texture_pressed = ExtResource("11_btn_pressed")
 texture_disabled = ExtResource("12_btn_disabled")
 
+[node name="MenuButton" parent="Content" instance=ExtResource("4_secondary")]
+visible = false
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("6_font")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "Về Menu"
+clip_text = false
+texture_normal = ExtResource("9_btn_normal")
+texture_hover = ExtResource("10_btn_hover")
+texture_pressed = ExtResource("11_btn_pressed")
+texture_disabled = ExtResource("12_btn_disabled")
+
 [node name="DoneButton" parent="Content" instance=ExtResource("5_primary")]
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(1, 1, 1, 1)

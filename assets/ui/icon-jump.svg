@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Nhảy: hai mũi tên lên chồng nhau -->
+  <g fill="none" stroke="#E8EDF3" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="30,62 64,30 98,62" />
+    <polyline points="30,98 64,66 98,98" />
+  </g>
+</svg>

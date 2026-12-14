@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpwrf24wx0dun"
 path.s3tc="res://.godot/imported/desert_hint_stone_tex_hint_sandstone.png-9650d0b47ab2643654006ab08389c51f.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_hint_stone_tex_hint_sandstone.png-9650d0b47ab2643654006ab08389c51f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_hint_stone/desert_hint_stone_tex_hint_sandstone.png"
-dest_files=["res://.godot/imported/desert_hint_stone_tex_hint_sandstone.png-9650d0b47ab2643654006ab08389c51f.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_hint_stone_tex_hint_sandstone.png-9650d0b47ab2643654006ab08389c51f.s3tc.ctex", "res://.godot/imported/desert_hint_stone_tex_hint_sandstone.png-9650d0b47ab2643654006ab08389c51f.etc2.ctex"]
 
 [params]
 

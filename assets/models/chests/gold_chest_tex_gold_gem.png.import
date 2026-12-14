@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bupbdlh6odpve"
 path.s3tc="res://.godot/imported/gold_chest_tex_gold_gem.png-d9171cb507e5f9a743988c38cf11f0fc.s3tc.ctex"
+path.etc2="res://.godot/imported/gold_chest_tex_gold_gem.png-d9171cb507e5f9a743988c38cf11f0fc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/chests/gold_chest_tex_gold_gem.png"
-dest_files=["res://.godot/imported/gold_chest_tex_gold_gem.png-d9171cb507e5f9a743988c38cf11f0fc.s3tc.ctex"]
+dest_files=["res://.godot/imported/gold_chest_tex_gold_gem.png-d9171cb507e5f9a743988c38cf11f0fc.s3tc.ctex", "res://.godot/imported/gold_chest_tex_gold_gem.png-d9171cb507e5f9a743988c38cf11f0fc.etc2.ctex"]
 
 [params]
 

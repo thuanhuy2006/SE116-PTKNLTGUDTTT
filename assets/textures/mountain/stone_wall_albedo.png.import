@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce4q8tptu6dxv"
 path.s3tc="res://.godot/imported/stone_wall_albedo.png-4e6f8af91aa99acce5cd313feb5a81cc.s3tc.ctex"
+path.etc2="res://.godot/imported/stone_wall_albedo.png-4e6f8af91aa99acce5cd313feb5a81cc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/mountain/stone_wall_albedo.png"
-dest_files=["res://.godot/imported/stone_wall_albedo.png-4e6f8af91aa99acce5cd313feb5a81cc.s3tc.ctex"]
+dest_files=["res://.godot/imported/stone_wall_albedo.png-4e6f8af91aa99acce5cd313feb5a81cc.s3tc.ctex", "res://.godot/imported/stone_wall_albedo.png-4e6f8af91aa99acce5cd313feb5a81cc.etc2.ctex"]
 
 [params]
 

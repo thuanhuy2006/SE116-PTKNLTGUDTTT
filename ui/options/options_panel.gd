@@ -51,6 +51,7 @@ extends PanelContainer
 @onready var fullscreen: ToggleRow = $Content/Fullscreen
 @onready var graphics: ChoiceRow = $Content/Graphics
 @onready var keys_button: TexturedActionButton = $Content/KeysButton
+@onready var menu_button: TexturedActionButton = $Content/MenuButton
 @onready var done_button: TexturedActionButton = $Content/DoneButton
 
 

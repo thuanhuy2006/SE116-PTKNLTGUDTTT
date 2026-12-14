@@ -28,6 +28,11 @@ func _ready() -> void:
 	# Khóa nút cho tới khi chuyển xong
 	DayNight.cooldown = cycle_duration * 0.5
 	DayNight.time_changing.connect(_on_time_changing)
+	# Điện thoại: trời không nhận đèn này – không thì mỗi khung lúc chuyển giờ phải vẽ lại + lọc 6 mặt ảnh phản chiếu của trời
+	# (~180 lần vẽ thêm). Chỉ mất đĩa mặt trời trên nền trời (camera nhìn xuống không thấy).
+	var settings := get_node_or_null("/root/SettingsManager")
+	if sun and settings and settings.has_method("is_mobile") and settings.call("is_mobile"):
+		sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	_apply()
 
 
@@ -63,7 +68,9 @@ func _apply() -> void:
 	sun.rotation = Vector3(deg_to_rad(-elevation), deg_to_rad(yaw), 0.0)
 	sun.light_color = _sun_color.sample(current_time)
 	sun.light_energy = _sun_energy.sample(current_time) * max_sun_energy
-	sun.visible = sun.light_energy > 0.01
+	# KHÔNG ẩn đèn lúc qua đường chân trời (năng lượng về 0 là đủ tối): không còn đèn mặt trời nào thì mọi vật trong khung
+	# hình phải đổi sang biến thể shader khác – web điện thoại biên dịch ~30 cái cùng lúc, đứng hình mấy giây
+	sun.visible = true
 
 
 func sun_angle() -> float:

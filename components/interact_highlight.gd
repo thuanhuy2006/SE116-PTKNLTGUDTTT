@@ -20,6 +20,8 @@ extends Node
 ## Không có `can_highlight()` thì tự đoán theo biến thường gặp: `_done`, `is_cut`, `is_open` = true → bỏ qua.
 ## Bỏ qua quái, sóc. Đốm sáng / huy hiệu vẽ đè (không bị cây che).
 
+## Vật dài có `highlight_point` (mành dây leo, thước nước) có thể vươn xa gốc node từng này mét
+const FAR_MARGIN := 16.0
 const ICONS := {
 	&"Sword": "res://assets/ui/icon-sword.svg",
 	&"Fan": "res://assets/ui/icon-fan.svg",
@@ -154,7 +156,12 @@ func _scan() -> void:
 		_items[n].amb = false
 	var amb_list: Array = []
 	var all: Array = get_tree().get_nodes_in_group("tail_hittable") + get_tree().get_nodes_in_group("highlightable")
+	var far := maxf(maxf(ambient_radius, radius), ranged_radius) + FAR_MARGIN
+	var far2 := far * far
 	for n in all:
+		# vật ở xa hẳn: loại ngay bằng 1 phép đo (map có ~70 vật, đa số ở xa – 12/2026: lượt quét 1,2 ms trên điện thoại)
+		if is_instance_valid(n) and n is Node3D and (n as Node3D).global_position.distance_squared_to(from) > far2:
+			continue
 		var w := interact_weapon_of(n)
 		# vật to (tảng đá, cột…): tính tầm từ MÉP khối hình chứ không phải tâm
 		var extra: float = float(_items[n].g.r) * 0.6 if _items.has(n) else 0.0
@@ -518,6 +525,10 @@ func _free_marker(it: Dictionary) -> void:
 	if it.has("m") and it.m != null and is_instance_valid(it.m):
 		(it.m as Node).queue_free()
 	it.m = null
+
+
+static func warm_materials() -> Array[Material]:
+	return [_glow_mat(DEFAULT_COLOR)]
 
 
 static func _glow_mat(c: Color) -> ShaderMaterial:

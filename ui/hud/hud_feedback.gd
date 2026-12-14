@@ -41,6 +41,10 @@ var _title_total := 0.0
 var _warn: Label
 var _warn_left := 0.0
 var _h := 648.0
+## Bố cục cảm ứng (TouchHost bật): ẩn sổ + nút Cây kỹ năng góc phải-dưới (chỗ đó là cụm nút chiến đấu), dòng nhặt đồ
+## lên phải-trên cạnh cột nút vũ khí, icon nhặt bay về nút túi đồ của điều khiển cảm ứng (`touch_bag_target`).
+var touch_layout := false
+var touch_bag_target := Vector2.INF
 
 
 func _ready() -> void:
@@ -156,6 +160,7 @@ func warn(text: String, seconds := 2.4) -> void:
 func refresh_skill() -> void:
 	var sm := get_node_or_null("/root/SaveManager")
 	var has: bool = sm != null and sm.call("get_value", "progress", "skill_book", false) == true
+	has = has and not touch_layout
 	if has and not skill_btn.visible:
 		skill_btn.visible = true
 		skill_btn.bounce()
@@ -173,17 +178,35 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 
 ## Cây kỹ năng (phím K / nút trên HUD) = tab "Kỹ năng" của túi đồ (InventoryUI.open_skills); đang mở thì đóng.
 func toggle_skill_panel() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method("toggle_skill_tree") and bool(gm.call("toggle_skill_tree")):
+		var box := get_node_or_null("/root/DialogueBox")
+		if box and box.has_method("hide_toast"):
+			box.call("hide_toast")
+		return
 	var scene := get_tree().current_scene
 	var inv := scene.get_node_or_null("InventoryLayer/InventoryUI") if scene else null
 	if inv == null:
 		return
-	if inv.visible and inv.get("tab") == "skills":
+	var layer := inv.get_parent() as CanvasLayer
+	if inv.visible and str(inv.get("tab")) == "skills":
 		inv.call("close")
+		if layer != null and not inv.visible:
+			layer.visible = false
 	else:
+		if layer != null:
+			layer.visible = true
 		inv.call("open_skills")
 	var box := get_node_or_null("/root/DialogueBox")
 	if box and box.has_method("hide_toast"):
 		box.call("hide_toast")
+
+
+func set_touch_layout(on: bool) -> void:
+	touch_layout = on
+	if is_node_ready():
+		_layout()
+		refresh_skill()
 
 
 func is_busy() -> bool:
@@ -196,7 +219,11 @@ func _process(delta: float) -> void:
 	var box := get_node_or_null("/root/DialogueBox")
 	var box_open := box != null and box.has_method("is_open") and bool(box.call("is_open"))
 	visible = not box_open
-	if size.y != _h:
+	# so cùng chiều cao `_layout` dùng: node này nằm thẳng dưới CanvasLayer nên `size` có thể là 0 → trước 12/2026 so
+	# `size.y != _h` luôn đúng, dựng lại bố cục + đặt lại cỡ chữ cả cụm mỗi khung (~0,9 ms script trên điện thoại,
+	# chưa kể vẽ lại chữ)
+	var h := size.y if size.y > 0.0 else get_viewport_rect().size.y
+	if h != _h:
 		_layout()
 	for k in _feed.keys():
 		var e: Dictionary = _feed[k]
@@ -270,6 +297,13 @@ func _layout() -> void:
 	_warn.add_theme_font_size_override("font_size", roundi(h * 0.04))
 	_warn.reset_size()
 	_warn.position = Vector2((vp.x - _warn.size.x) * 0.5, h * 0.25)
+	bag.visible = not touch_layout
+	if touch_layout:
+		skill_btn.visible = false
+		_feed_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+		_feed_box.position = Vector2(vp.x - h * 0.25 - _feed_box.size.x, h * 0.12)
+	else:
+		_feed_box.alignment = BoxContainer.ALIGNMENT_END
 
 
 func _make_row(kind: String) -> Dictionary:
@@ -328,6 +362,8 @@ func _drop_oldest() -> void:
 func _fly_to_bag(kind: String, world_pos: Vector3) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var target := bag.position + bag.size * 0.5
+	if touch_layout and touch_bag_target != Vector2.INF:
+		target = touch_bag_target
 	if world_pos == Vector3.INF or cam == null or cam.is_position_behind(world_pos):
 		bag.bounce()
 		return

@@ -1,9 +1,9 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://components/puzzle/water_wheel.gd" id="1_tdctb"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/song_nam_water_wheel/song_nam_water_wheel_tex_river_stone.png" id="2_jwe1f"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/song_nam_water_wheel/song_nam_water_wheel_tex_desert_wood.png" id="3_2uiko"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/song_nam_water_wheel/song_nam_water_wheel_tex_forged_iron.png" id="4_txnwo"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/song_nam_water_wheel/tex_river_stone.png" id="2_jwe1f"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/song_nam_water_wheel/tex_desert_wood.png" id="3_2uiko"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/song_nam_water_wheel/tex_forged_iron.png" id="4_txnwo"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f1kl2"]
 resource_name = "mat_river_stone"

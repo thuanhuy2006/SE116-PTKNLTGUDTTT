@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbq42hftbr5r3"
 path.s3tc="res://.godot/imported/desert_weapon_stake_tex_stake_wood.png-fc44c3a9bc212db9d3a1ab0b831ff6c5.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_weapon_stake_tex_stake_wood.png-fc44c3a9bc212db9d3a1ab0b831ff6c5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_weapon_stake/desert_weapon_stake_tex_stake_wood.png"
-dest_files=["res://.godot/imported/desert_weapon_stake_tex_stake_wood.png-fc44c3a9bc212db9d3a1ab0b831ff6c5.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_weapon_stake_tex_stake_wood.png-fc44c3a9bc212db9d3a1ab0b831ff6c5.s3tc.ctex", "res://.godot/imported/desert_weapon_stake_tex_stake_wood.png-fc44c3a9bc212db9d3a1ab0b831ff6c5.etc2.ctex"]
 
 [params]
 

@@ -78,8 +78,17 @@ func _process(delta: float) -> void:
 		return
 	var p := get_tree().get_first_node_in_group(&"player") as Node3D
 	var inside := p != null and _flat_dist(p.global_position) <= radius and absf(p.global_position.y - global_position.y) < 6.0
+	if not watch.is_empty():
+		var wn := _watch_node()
+		if wn == null and inside and not puzzle.is_empty():
+			var puz := get_node_or_null(puzzle)
+			if puz != null and puz.has_method(&"ensure_loaded"):
+				puz.call(&"ensure_loaded")
+				wn = _watch_node()
+		if wn == null:
+			return
 	var v: Variant = _watch_value()
-	var progressed: bool = v != _last_val
+	var progressed: bool = _last_val != null and v != _last_val
 	_last_val = v
 	if progressed:
 		stuck_time = 0.0
@@ -120,10 +129,25 @@ func _solved() -> bool:
 	return n != null and bool(n.get(&"is_on"))
 
 
-func _watch_value() -> Variant:
+func _watch_node() -> Node:
 	if watch.is_empty():
 		return null
 	var n := get_node_or_null(watch)
+	if n != null or puzzle.is_empty():
+		return n
+	var puz := get_node_or_null(puzzle)
+	if puz != null and puz.has_method(&"get_inner_node"):
+		var marker := "/" + String(puz.name) + "/"
+		var w_str := String(watch)
+		var pos := w_str.find(marker)
+		var rel := w_str.substr(pos + marker.length()) if pos >= 0 else w_str.get_file()
+		if rel != "":
+			return puz.call(&"get_inner_node", NodePath(rel)) as Node
+	return null
+
+
+func _watch_value() -> Variant:
+	var n := _watch_node()
 	return n.get(watch_prop) if n != null else null
 
 

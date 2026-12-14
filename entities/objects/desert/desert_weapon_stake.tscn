@@ -1,8 +1,8 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://components/puzzle/weapon_switch.gd" id="1_4pb6v"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_stake/desert_weapon_stake_tex_stake_wood.png" id="2_ue8b5"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_stake/desert_weapon_stake_tex_stake_bronze.png" id="3_5sbpa"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_stake/tex_stake_wood.png" id="2_ue8b5"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_stake/tex_stake_bronze.png" id="3_5sbpa"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ryqv0"]
 resource_name = "mat_stake_wood"

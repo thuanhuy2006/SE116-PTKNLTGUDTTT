@@ -252,11 +252,11 @@ func t_ui() -> void:
 		right_edge = maxf(right_edge, nb[id].position.x + nb[id].size.x)
 	check(right_edge < 706.0, "cây nằm gọn trang trái (mép phải %d)" % int(right_edge))
 	var mats: Array = inv.get("_page_rects")
-	var col: Color = (mats[0].material as ShaderMaterial).get_shader_parameter("base_color")
+	var col: Color = (mats[0].material as ShaderMaterial).get_shader_parameter("base_color") if mats[0].material is ShaderMaterial else (mats[0] as CanvasItem).modulate
 	check(col.r < 0.85, "tab Kỹ năng: giấy sậm hơn túi đồ")
 	inv.call("set_tab", "items")
 	check(not page.visible, "về tab Túi đồ")
-	col = (mats[0].material as ShaderMaterial).get_shader_parameter("base_color")
+	col = (mats[0].material as ShaderMaterial).get_shader_parameter("base_color") if mats[0].material is ShaderMaterial else (mats[0] as CanvasItem).modulate
 	check(col.r > 0.86, "tab Túi đồ: giấy về màu cũ")
 	inv.call("close")
 	await frames(2)

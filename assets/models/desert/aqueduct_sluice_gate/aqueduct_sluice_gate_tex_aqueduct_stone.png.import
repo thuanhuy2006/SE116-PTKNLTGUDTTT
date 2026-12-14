@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdvxn4o76e1f0"
 path.s3tc="res://.godot/imported/aqueduct_sluice_gate_tex_aqueduct_stone.png-b2325ab5a97dc7c5a71df7c5aea94caa.s3tc.ctex"
+path.etc2="res://.godot/imported/aqueduct_sluice_gate_tex_aqueduct_stone.png-b2325ab5a97dc7c5a71df7c5aea94caa.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/aqueduct_sluice_gate/aqueduct_sluice_gate_tex_aqueduct_stone.png"
-dest_files=["res://.godot/imported/aqueduct_sluice_gate_tex_aqueduct_stone.png-b2325ab5a97dc7c5a71df7c5aea94caa.s3tc.ctex"]
+dest_files=["res://.godot/imported/aqueduct_sluice_gate_tex_aqueduct_stone.png-b2325ab5a97dc7c5a71df7c5aea94caa.s3tc.ctex", "res://.godot/imported/aqueduct_sluice_gate_tex_aqueduct_stone.png-b2325ab5a97dc7c5a71df7c5aea94caa.etc2.ctex"]
 
 [params]
 

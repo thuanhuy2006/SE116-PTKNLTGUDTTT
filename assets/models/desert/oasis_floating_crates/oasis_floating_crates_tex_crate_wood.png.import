@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdfwt3psjo8o"
 path.s3tc="res://.godot/imported/oasis_floating_crates_tex_crate_wood.png-a46bafd492ff42e7658cabd84540ae4d.s3tc.ctex"
+path.etc2="res://.godot/imported/oasis_floating_crates_tex_crate_wood.png-a46bafd492ff42e7658cabd84540ae4d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/oasis_floating_crates/oasis_floating_crates_tex_crate_wood.png"
-dest_files=["res://.godot/imported/oasis_floating_crates_tex_crate_wood.png-a46bafd492ff42e7658cabd84540ae4d.s3tc.ctex"]
+dest_files=["res://.godot/imported/oasis_floating_crates_tex_crate_wood.png-a46bafd492ff42e7658cabd84540ae4d.s3tc.ctex", "res://.godot/imported/oasis_floating_crates_tex_crate_wood.png-a46bafd492ff42e7658cabd84540ae4d.etc2.ctex"]
 
 [params]
 

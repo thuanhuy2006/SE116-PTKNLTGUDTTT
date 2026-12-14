@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkkspx71tud1l"
 path.s3tc="res://.godot/imported/rail_fixed_half_tex_sandstone_main.png-8a895c91de5f6b86a032511cce76f95d.s3tc.ctex"
+path.etc2="res://.godot/imported/rail_fixed_half_tex_sandstone_main.png-8a895c91de5f6b86a032511cce76f95d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/rail_fixed_half_tex_sandstone_main.png"
-dest_files=["res://.godot/imported/rail_fixed_half_tex_sandstone_main.png-8a895c91de5f6b86a032511cce76f95d.s3tc.ctex"]
+dest_files=["res://.godot/imported/rail_fixed_half_tex_sandstone_main.png-8a895c91de5f6b86a032511cce76f95d.s3tc.ctex", "res://.godot/imported/rail_fixed_half_tex_sandstone_main.png-8a895c91de5f6b86a032511cce76f95d.etc2.ctex"]
 
 [params]
 

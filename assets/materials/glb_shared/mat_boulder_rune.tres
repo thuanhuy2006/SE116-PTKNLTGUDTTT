@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_push_boulder/tex_boulder_rune.png" id="1_be4oj"]
+
+[resource]
+resource_name = "mat_boulder_rune"
+cull_mode = 2
+albedo_texture = ExtResource("1_be4oj")
+metallic = 0.1
+roughness = 0.35
+emission_enabled = true
+emission = Color(1, 1, 1, 1)
+emission_energy_multiplier = 1.1
+emission_operator = 1
+emission_texture = ExtResource("1_be4oj")
+metadata/_gltf_primary_texture_coord = 0

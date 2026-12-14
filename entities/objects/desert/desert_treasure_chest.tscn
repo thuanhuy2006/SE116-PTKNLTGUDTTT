@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://components/pickups/treasure_chest.gd" id="1_a1ekq"]
 [ext_resource type="PackedScene" path="res://assets/models/desert/desert_treasure_chest/desert_treasure_chest_visual.tscn" id="2_06bsl"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_treasure_chest/desert_treasure_chest_tex_chest_wood.png" id="3_iwewk"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_treasure_chest/desert_treasure_chest_tex_chest_gold.png" id="4_uasvg"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_treasure_chest/desert_treasure_chest_tex_chest_gem.png" id="5_mxrx2"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_treasure_chest/desert_treasure_chest_tex_chest_coins.png" id="6_ty0u5"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_treasure_chest/tex_chest_wood.png" id="3_iwewk"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_treasure_chest/tex_chest_gold.png" id="4_uasvg"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_treasure_chest/tex_chest_gem.png" id="5_mxrx2"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_treasure_chest/tex_chest_coins.png" id="6_ty0u5"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q8m60"]
 resource_name = "mat_chest_wood"
