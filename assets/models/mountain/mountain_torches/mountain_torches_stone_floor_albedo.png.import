@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq2ehbqxkk5yo"
 path.s3tc="res://.godot/imported/mountain_torches_stone_floor_albedo.png-8512b3aaff2db331c8892fac2e744a6e.s3tc.ctex"
+path.etc2="res://.godot/imported/mountain_torches_stone_floor_albedo.png-8512b3aaff2db331c8892fac2e744a6e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mountain/mountain_torches/mountain_torches_stone_floor_albedo.png"
-dest_files=["res://.godot/imported/mountain_torches_stone_floor_albedo.png-8512b3aaff2db331c8892fac2e744a6e.s3tc.ctex"]
+dest_files=["res://.godot/imported/mountain_torches_stone_floor_albedo.png-8512b3aaff2db331c8892fac2e744a6e.s3tc.ctex", "res://.godot/imported/mountain_torches_stone_floor_albedo.png-8512b3aaff2db331c8892fac2e744a6e.etc2.ctex"]
 
 [params]
 
