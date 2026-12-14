@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_fbemv"]
 [ext_resource type="Script" uid="uid://dvfilvtkh4x3t" path="res://scripts/day_night_cylce.gd" id="2_jx3k4"]
-[ext_resource type="Script" uid="uid://4cbmexxopqko" path="res://components/forest_ambience.gd" id="3_reh5f"]
-[ext_resource type="Script" uid="uid://dhho1m8qh3ybb" path="res://components/forest_mood.gd" id="4_hsxsx"]
-[ext_resource type="Script" uid="uid://cq3s2th1m0of6" path="res://components/light_shafts.gd" id="5_q4a6j"]
+[ext_resource type="Script" uid="uid://cr4rcdbraraeg" path="res://components/forest_ambience.gd" id="3_reh5f"]
+[ext_resource type="Script" uid="uid://m3a53h0g2kpg" path="res://components/forest_mood.gd" id="4_hsxsx"]
+[ext_resource type="Script" uid="uid://cd5108cuqr5gs" path="res://components/light_shafts.gd" id="5_q4a6j"]
 [ext_resource type="Script" uid="uid://bvnwjgqhjlry0" path="res://components/terrain/forest_terrain.gd" id="6_nhgm2"]
 [ext_resource type="Resource" path="res://levels/forest/forest_v2_terrain.res" id="7_vnxbf"]
 [ext_resource type="Material" uid="uid://dgcnvwrh5aya" path="res://assets/materials/forest_terrain_mesh_material.tres" id="8_m7tmt"]
@@ -12,7 +12,6 @@
 [ext_resource type="PackedScene" path="res://entities/objects/trees/forest_tree.tscn" id="10_qv4ve"]
 [ext_resource type="PackedScene" path="res://entities/objects/trees/ancient_tree.tscn" id="19_p62u8"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_water.tscn" id="20_5edq2"]
-[ext_resource type="PackedScene" path="res://entities/objects/desert/desert_log_bridge.tscn" id="20_wy0ob"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_waterfall.tscn" id="21_nkjx5"]
 [ext_resource type="Script" uid="uid://fqk5lyuuh1we" path="res://components/fx/infection_tint.gd" id="22_bxc51"]
 [ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="23_5biwj"]
@@ -41,16 +40,16 @@
 [ext_resource type="Script" uid="uid://bgibcgtdefw0b" path="res://components/day_night_zone.gd" id="47_fckkw"]
 [ext_resource type="Script" uid="uid://bu636crdtu4i2" path="res://entities/enemies/forest/spider.gd" id="48_qpfno"]
 [ext_resource type="Script" uid="uid://b4p0mpblqxsdm" path="res://entities/enemies/forest/thorn_seer.gd" id="49_l01r1"]
-[ext_resource type="Script" uid="uid://hk0p23ixe1gw" path="res://components/puzzle/sun_moon_shrine.gd" id="50_ffcvc"]
+[ext_resource type="Script" uid="uid://bl7mty4l65p5b" path="res://components/puzzle/sun_moon_shrine.gd" id="50_ffcvc"]
 [ext_resource type="Script" uid="uid://cypmenoyf33hb" path="res://components/puzzle/thorn_hedge.gd" id="51_vo0yw"]
-[ext_resource type="Script" uid="uid://4emxcmmtr4hc" path="res://components/puzzle/night_fog.gd" id="52_rx7aw"]
+[ext_resource type="Script" uid="uid://dt62nvve4xcys" path="res://components/puzzle/night_fog.gd" id="52_rx7aw"]
 [ext_resource type="Script" uid="uid://b1pvoboq8aetb" path="res://components/puzzle/firefly_lantern.gd" id="53_eix8n"]
 [ext_resource type="Script" uid="uid://dxxnp4stlos5e" path="res://components/night_spawner.gd" id="54_1tbpb"]
 [ext_resource type="Script" uid="uid://del0qk3pbw6hi" path="res://entities/enemies/forest/night_wolf.gd" id="55_6dwn3"]
 [ext_resource type="Script" uid="uid://dsmtndcrdvyc2" path="res://components/puzzle/enemy_clear_source.gd" id="56_sr4eg"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/ancient_rope_bridge.tscn" id="57_tybi1"]
 [ext_resource type="Script" uid="uid://cfa6xqewyovbf" path="res://components/hazards/rolling_log_spawner.gd" id="58_efy7g"]
-[ext_resource type="Script" uid="uid://q62fdxboqmfv" path="res://components/puzzle/hedge_gate.gd" id="59_oljvk"]
+[ext_resource type="Script" uid="uid://nlx5041gwl7h" path="res://components/puzzle/hedge_gate.gd" id="59_oljvk"]
 [ext_resource type="Script" uid="uid://duix6qyhexako" path="res://components/arena_encounter.gd" id="60_nmssn"]
 [ext_resource type="Script" uid="uid://dvjnbf3ito3qd" path="res://entities/enemies/forest/bee.gd" id="61_6vqa3"]
 [ext_resource type="Script" uid="uid://bxx2wcvxikmf8" path="res://entities/enemies/forest/bramble_warden.gd" id="62_ecwku"]
@@ -59,12 +58,12 @@
 [ext_resource type="PackedScene" path="res://assets/models/jungle/leaf_pile/leaf_pile.tscn" id="65_vyxle"]
 [ext_resource type="Script" uid="uid://dvnjcaljtk3ol" path="res://components/puzzle/weapon_hint.gd" id="66_soxuh"]
 [ext_resource type="PackedScene" path="res://assets/models/weapon/fan/fan.tscn" id="67_5qedj"]
-[ext_resource type="Script" uid="uid://dwls12nj12far" path="res://components/puzzle/ambush_pile.gd" id="68_rjmuj"]
+[ext_resource type="Script" uid="uid://s01txmecjiyj" path="res://components/puzzle/ambush_pile.gd" id="68_rjmuj"]
 [ext_resource type="Script" uid="uid://dqpnom6ok7bxf" path="res://components/puzzle/draw_bridge.gd" id="69_ujei2"]
 [ext_resource type="PackedScene" path="res://assets/models/weapon/gun/gun.tscn" id="70_pf6nk"]
-[ext_resource type="Script" uid="uid://b8nl1jwkdsywh" path="res://components/puzzle/watchtower.gd" id="71_fnduc"]
-[ext_resource type="Script" uid="uid://c18m6khmq2tjl" path="res://components/puzzle/portcullis.gd" id="72_kk2ct"]
-[ext_resource type="Script" uid="uid://cq1a7onvdb2ar" path="res://components/puzzle/shooting_gallery.gd" id="73_333b2"]
+[ext_resource type="Script" uid="uid://datt10a1ndk6s" path="res://components/puzzle/watchtower.gd" id="71_fnduc"]
+[ext_resource type="Script" uid="uid://44mwf0m4ljac" path="res://components/puzzle/portcullis.gd" id="72_kk2ct"]
+[ext_resource type="Script" uid="uid://cg6b0b3y4ugeu" path="res://components/puzzle/shooting_gallery.gd" id="73_333b2"]
 [ext_resource type="PackedScene" path="res://levels/forest/forest_v2_decor.scn" id="74_shewo"]
 [ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="75_r7o10"]
 [ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="76_7lsho"]
@@ -11306,11 +11305,6 @@ collider_only = true
 
 [node name="Tree_39_48" parent="Forest" unique_id=1590029934 instance=ExtResource("10_qv4ve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 9, 45)
-size = 1
-collider_only = true
-
-[node name="Tree_42_48" parent="Forest" unique_id=1176653617 instance=ExtResource("10_qv4ve")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 9, 45)
 size = 1
 collider_only = true
 
