@@ -15,6 +15,9 @@ extends Area3D
 @export var max_checkpoint_dist: float = 80.0
 ## Chỉ xét checkpoint người chơi đã chạm (không đưa vượt lên checkpoint phía trước); chưa chạm cái nào thì xét hết
 @export var reached_checkpoints_only: bool = false
+## Hoạt ảnh rơi (dùng chung với KillZone 3 map kia – Level.fall_to / FallDeathFx): "auto" = dung nham nếu
+## `damage_amount` > 0, khe / sương / vực theo tên (gorge, mist, khe, vuc), còn lại là nước
+@export_enum("auto", "water", "void", "lava") var fall_kind := "auto"
 
 var _cd: float = 0.0
 var _last_safe_pos: Vector3 = Vector3.ZERO
@@ -64,7 +67,9 @@ func trigger_burn(body: Node3D) -> void:
 	var health := body.get_node_or_null("Health")
 	if damage_amount > 0 and health != null and health.has_method("damage"):
 		health.call("damage", damage_amount, global_position)
-	get_tree().call_group("hud", "flash_message", hazard_message, 1.5)
+	# Hết máu vì dung nham → Level chạy hoạt ảnh gục ngã tại chỗ, không dịch chuyển xác đi
+	if health != null and int(health.get("hp")) <= 0:
+		return
 	var dest := Vector3.ZERO
 	var from_checkpoint := false
 	if return_to_nearest_checkpoint:
@@ -74,12 +79,41 @@ func trigger_burn(body: Node3D) -> void:
 			from_checkpoint = true
 	if dest == Vector3.ZERO:
 		dest = _last_safe_pos if (prefer_last_safe_pos and _has_safe_pos) else (safe_return_pos if safe_return_pos != Vector3.ZERO else _last_safe_pos)
+	var final_dest: Variant = null
+	if dest != Vector3.ZERO:
+		final_dest = dest if from_checkpoint else (dest + Vector3(0.0, 0.35, 0.0))
+	# Đang chơi thật: hoạt ảnh rơi như KillZone (nước bắn / chìm, màn tối có chữ, vòng sáng chỗ quay về)
+	var level := _level_of(body)
+	if level != null and bool(level.call("fall_to", body, _kind(), final_dest)):
+		return
+	get_tree().call_group("hud", "flash_message", hazard_message, 1.5)
 	if dest != Vector3.ZERO and body is CharacterBody3D:
 		(body as CharacterBody3D).velocity = Vector3.ZERO
 		body.global_position = dest if from_checkpoint else (dest + Vector3(0.0, 0.35, 0.0))
 		# Đo lại độ cao rơi từ chỗ mới – không thì đáp xuống checkpoint thấp hơn bị trừ máu rơi cao
 		if "_air_top_y" in body:
 			body.set("_air_top_y", body.global_position.y)
+
+
+func _kind() -> String:
+	if fall_kind != "auto":
+		return fall_kind
+	if damage_amount > 0:
+		return "lava"
+	var n := String(name).to_lower()
+	for w in ["gorge", "mist", "khe", "vuc", "chasm"]:
+		if n.contains(w):
+			return "void"
+	return "water"
+
+
+func _level_of(body: Node) -> Node:
+	var n := body.get_parent()
+	while n != null:
+		if n.has_method("fall_to"):
+			return n
+		n = n.get_parent()
+	return null
 
 
 func _find_nearest_checkpoint_pos(from_pos: Vector3) -> Variant:

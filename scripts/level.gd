@@ -459,8 +459,22 @@ func _death_to_menu(body: Node3D) -> void:
 		get_tree().change_scene_to_file("res://ui/title/title_screen.tscn")
 
 
+## Vùng nguy hiểm không phải KillZone (LavaHazardZone của map Núi + hang: nước, khe sương, dung nham) gọi vào đây để
+## dùng chung hoạt ảnh rơi với 3 map kia. `kind`: "water" | "void" | "lava"; `dest` (Vector3) = chỗ quay về riêng của
+## vùng đó (null → checkpoint gần nhất như KillZone). Trả về false nếu không xử lý được (màn không phải current_scene,
+## đang hồi sinh / gục ngã) – bên gọi tự dịch chuyển như cũ.
+func fall_to(body: Node3D, kind: String, dest: Variant = null) -> bool:
+	if is_respawning:
+		return true
+	if not is_inside_tree() or get_tree().current_scene != self:
+		return false
+	body.set_meta(&"fall_kind", kind)
+	_fall_with_fade(body, dest)
+	return true
+
+
 ## Rơi vực / nước (12/2026): màn tối dần → đưa về checkpoint gần nhất (giữ máu) → sáng dần
-func _fall_with_fade(body: Node3D) -> void:
+func _fall_with_fade(body: Node3D, dest: Variant = null) -> void:
 	is_respawning = true
 	# 12/2026: cho người chơi THẤY mình rơi – nước bắn tung + Foxy chìm / camera đứng lại nhìn Foxy rơi khuất,
 	# rồi mờ dần kèm dòng chữ, quay lại chỗ an toàn có vòng sáng (FallDeathFx). Không trừ máu.
@@ -469,7 +483,7 @@ func _fall_with_fade(body: Node3D) -> void:
 		body.remove_meta(&"fall_kind")
 	if "cinematic_lock" in body:
 		body.set("cinematic_lock", true)
-	if kind == "water":
+	if kind == "water" or kind == "lava":
 		body.set_physics_process(false)
 		if body is CharacterBody3D:
 			(body as CharacterBody3D).velocity = Vector3.ZERO
@@ -484,7 +498,7 @@ func _fall_with_fade(body: Node3D) -> void:
 	if body is CharacterBody3D:
 		(body as CharacterBody3D).velocity = Vector3.ZERO
 	FallDeathFx.fall_reset(body)
-	body.global_position = respawn_position
+	body.global_position = dest if dest is Vector3 else respawn_position
 	_reset_interp(body)
 	if "_air_top_y" in body:
 		body.set("_air_top_y", body.global_position.y)
