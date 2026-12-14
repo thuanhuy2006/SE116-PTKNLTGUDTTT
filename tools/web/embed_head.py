@@ -13,10 +13,13 @@ CFG = ROOT / "export_presets.cfg"
 BEGIN, END = "/*gl_lazy*/", "/*gl_lazy:end*/"
 
 
+def _strip_js(path: pathlib.Path) -> str:
+    lines = [l.strip() for l in path.read_text(encoding="utf-8").splitlines()]
+    return "\n".join(l for l in lines if l and not l.startswith("//"))
+
+
 def main() -> int:
-    js = (ROOT / "tools/web/gl_lazy.js").read_text(encoding="utf-8")
-    lines = [l.strip() for l in js.splitlines()]
-    body = "\n".join(l for l in lines if l and not l.startswith("//"))
+    body = _strip_js(ROOT / "tools/web/gl_lazy.js") + "\n" + _strip_js(ROOT / "tools/web/web_media.js")
     block = (BEGIN + "\n" + body + "\n" + END).replace("\\", "\\\\").replace('"', '\\"')
     cfg = CFG.read_bytes().decode("utf-8")
     new, n = re.subn(re.escape(BEGIN) + r".*?" + re.escape(END), lambda _m: block, cfg, flags=re.S)

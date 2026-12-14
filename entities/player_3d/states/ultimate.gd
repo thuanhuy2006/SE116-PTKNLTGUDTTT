@@ -131,6 +131,8 @@ var _video_player: VideoStreamPlayer = null
 var _cutscene_finished_flag: bool = false
 var _cutscene_max_time: float = 9.5
 var _paused_tree: bool = false
+var _web_video_active: bool = false
+var _web_video_cb: Variant = null
 ## Cutscene chiếu trước chiêu Súng / Búa: 0 = không, 1 = Súng, 2 = Búa
 enum PreCutscene { NONE, GUN, HAMMER, FAN }
 var _pre_kind: PreCutscene = PreCutscene.NONE
@@ -358,22 +360,45 @@ func _update(delta: float) -> void:
 
 # --- Pha 0: Cutscene & Nhảy lên cao trên tâm đòn đánh ---
 
-## Bản video cho điện thoại: `<tên>_mobile.ogv` 640×360 cạnh bản gốc 960×540 (quay lại bằng Movie Maker của Godot).
-## Bản web không có luồng phụ → giải mã Theora + đẩy khung lên GPU chạy trên luồng chính, bản gốc tốn ~80 ms / khung
-## trên máy thử (cắt cảnh chỉ ~10 FPS); số điểm ảnh còn 44%.
-func _video_for_device(stream: VideoStream) -> VideoStream:
-	if stream == null or not _is_mobile_node(foxy):
-		return stream
-	var p := stream.resource_path.get_basename() + "_mobile.ogv"
-	if ResourceLoader.exists(p):
-		var m := load(p) as VideoStream
-		if m != null:
-			return m
-	return stream
+func _web_mp4_path(stream: VideoStream) -> String:
+	if stream == null or stream.resource_path == "":
+		return ""
+	return stream.resource_path.get_basename() + "_web.mp4"
 
 
-## Video phủ kín màn hình → khỏi vẽ cảnh 3D phía sau (vẽ lại 3D trước khi hết video `CUTSCENE_3D_LEAD` s để vật mới
-## sinh trong lúc chiếu – tàu ma của Kiếm… – kịp biên dịch shader sau màn đen)
+func _cutscene_volume() -> float:
+	if foxy == null or not foxy.is_inside_tree():
+		return 0.8
+	var am := foxy.get_tree().root.get_node_or_null(^"AudioManager")
+	return clampf(float(am.get("sfx_volume")), 0.0, 1.0) if am != null else 0.8
+
+
+func _set_bgm_ducked(ducked: bool) -> void:
+	if foxy == null or not foxy.is_inside_tree():
+		return
+	var am := foxy.get_tree().root.get_node_or_null(^"AudioManager")
+	if am != null and am.has_method(&"set_bgm_ducked"):
+		am.call(&"set_bgm_ducked", ducked)
+
+
+func _web_cutscene_max_time() -> float:
+	match _pre_kind:
+		PreCutscene.FAN:
+			return 7.0
+		PreCutscene.GUN:
+			return 3.5
+		PreCutscene.HAMMER:
+			return 6.0
+		_:
+			return 10.0
+
+
+func _on_web_video_finished(_args: Array) -> void:
+	_cutscene_finished_flag = true
+
+
+## Video phủ kín màn hình → khỏi vẽ cảnh 3D phía sau (bản Web dùng thẻ <video> riêng nên có thể bật lại 3D trước
+## `CUTSCENE_3D_LEAD` s để tàu ma kịp biên dịch shader mà không làm giật video)
 const CUTSCENE_3D_LEAD := 0.5
 var _hid_vp: Viewport = null
 
@@ -397,7 +422,8 @@ func _set_scene_3d(on: bool) -> void:
 func _start_cutscene(stream: VideoStream) -> void:
 	_cutscene_finished_flag = false
 	_cutscene_max_time = 9.5
-	stream = _video_for_device(stream)
+	_web_video_active = false
+	_set_bgm_ducked(true)
 
 	# Đóng băng toàn map trong lúc phát cutscene (chỉ Foxy và CanvasLayer cutscene chạy)
 	foxy.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -415,20 +441,47 @@ func _start_cutscene(stream: VideoStream) -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cutscene_layer.add_child(bg)
 
-	_video_player = VideoStreamPlayer.new()
-	_video_player.name = "VideoStreamPlayer"
-	_video_player.process_mode = Node.PROCESS_MODE_ALWAYS
-	_video_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_video_player.expand = true
-	_video_player.buffering_msec = 500
-	_video_player.stream = stream
-	_video_player.finished.connect(_on_video_finished)
-	_cutscene_layer.add_child(_video_player)
-
 	if foxy.get_tree() != null and foxy.get_tree().root != null:
 		foxy.get_tree().root.add_child(_cutscene_layer)
 	else:
 		foxy.add_child(_cutscene_layer)
+
+	if OS.has_feature("web") and DisplayServer.get_name() != "headless":
+		var mp4_path := _web_mp4_path(stream)
+		if mp4_path != "" and FileAccess.file_exists(mp4_path):
+			var player_js := JavaScriptBridge.get_interface("__foxyVideo")
+			if player_js != null:
+				_cutscene_max_time = _web_cutscene_max_time()
+				if _cutscene_max_time > CUTSCENE_3D_LEAD + 0.5:
+					_set_scene_3d(false)
+					var layer := _cutscene_layer
+					foxy.get_tree().create_timer(maxf(_cutscene_max_time - 0.5 - CUTSCENE_3D_LEAD, 0.0), true).timeout.connect(
+						func() -> void:
+							if layer == _cutscene_layer:
+								_set_scene_3d(true))
+				var b64 := ""
+				if not bool(player_js.has(mp4_path)):
+					b64 = Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(mp4_path))
+				_web_video_cb = JavaScriptBridge.create_callback(_on_web_video_finished)
+				player_js.play(mp4_path, b64, _cutscene_volume(), _web_video_cb)
+				_web_video_active = true
+				return
+
+	var aspect := AspectRatioContainer.new()
+	aspect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	aspect.ratio = 16.0 / 9.0
+	aspect.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	_cutscene_layer.add_child(aspect)
+
+	_video_player = VideoStreamPlayer.new()
+	_video_player.name = "VideoStreamPlayer"
+	_video_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	_video_player.bus = &"SFX"
+	_video_player.expand = true
+	_video_player.buffering_msec = 500
+	_video_player.stream = stream
+	_video_player.finished.connect(_on_video_finished)
+	aspect.add_child(_video_player)
 
 	if stream != null:
 		_video_player.play()
@@ -438,13 +491,8 @@ func _start_cutscene(stream: VideoStream) -> void:
 		if DisplayServer.get_name() == "headless" and cutscene_duration_override < 0.0:
 			# Trong chế độ headless không có audio output nên VideoStreamTheora có thể không tự phát hết 9s
 			_cutscene_max_time = minf(_cutscene_max_time, 0.4)
-		if _cutscene_max_time > CUTSCENE_3D_LEAD + 0.5:
+		if _cutscene_max_time > 1.0:
 			_set_scene_3d(false)
-			var layer := _cutscene_layer
-			foxy.get_tree().create_timer(maxf(_cutscene_max_time - 0.5 - CUTSCENE_3D_LEAD, 0.0), true).timeout.connect(
-				func() -> void:
-					if layer == _cutscene_layer:
-						_set_scene_3d(true))
 	else:
 		_cutscene_finished_flag = true
 
@@ -454,6 +502,13 @@ func _on_video_finished() -> void:
 
 
 func _cleanup_cutscene() -> void:
+	if _web_video_active:
+		var player_js := JavaScriptBridge.get_interface("__foxyVideo")
+		if player_js != null:
+			player_js.stop()
+		_web_video_active = false
+	_web_video_cb = null
+	_set_bgm_ducked(false)
 	_set_scene_3d(true)
 	if _cutscene_layer != null and is_instance_valid(_cutscene_layer):
 		_cutscene_layer.queue_free()
@@ -472,7 +527,7 @@ func _update_cutscene_phase(_delta: float) -> void:
 	var eased := 1.0 - pow(1.0 - jump_t, 3.0)
 	foxy.global_position = _start_pos.lerp(_sky_pos, eased)
 
-	if _ready_ships.size() < 2 and _phase_elapsed > 0.8 * float(_ready_ships.size() + 1):
+	if _web_video_active and _ready_ships.size() < 2 and _phase_elapsed > 0.8 * float(_ready_ships.size() + 1):
 		_ready_ships.append(_create_pirate_ship_node(true, ghost_ship_alpha, true))
 
 	var max_wait := cutscene_duration_override if cutscene_duration_override > 0.0 and not cutscene_skipped else _cutscene_max_time
