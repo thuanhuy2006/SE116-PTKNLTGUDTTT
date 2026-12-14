@@ -26,6 +26,11 @@ const WEAPONS := [&"Sword", &"Fan", &"Gun", &"Hammer"]
 ## Cờ đã nhận vũ khí trong save (Kiếm có sẵn)
 const WEAPON_FLAG := {&"Sword": "", &"Fan": "weapon_fan", &"Gun": "weapon_gun", &"Hammer": "weapon_hammer"}
 const WEAPON_NAME := {&"Sword": "Kiếm", &"Fan": "Quạt", &"Gun": "Súng", &"Hammer": "Búa"}
+## Nhận vũ khí ở đâu (hiện khi vũ khí còn khóa – HUD, cây kỹ năng)
+const WEAPON_SOURCE := {&"Fan": "hạ boss Rừng rậm", &"Gun": "hạ boss Sa mạc", &"Hammer": "hoàn thành Đầm lầy"}
+## Bản debug, mở thẳng một màn (F6 – không qua Bản đồ thế giới): vũ khí có theo map (Rừng: Kiếm · Sa mạc: + Quạt ·
+## Đầm lầy: + Súng · Núi: + Búa) để thử màn mà không cần save
+const MAP_WEAPONS := {"forest": 1, "desert": 2, "swamp": 3, "mountain": 4}
 
 ## Mỗi ô: id, tên, mô tả ngắn (dưới ô vuông), mô tả, giá {loại: số}, ô cần mở trước, vị trí trên lưới (cột, hàng – UI vẽ theo).
 ## Bố cục (12/2026 bản 2 – chỉ khóa 4 kỹ năng, không còn ô chỉ số): basic → E và Hold (CÙNG CỘT 1, E trên – Hold dưới);
@@ -143,7 +148,34 @@ static func has_weapon(weapon: StringName) -> bool:
 	if flag == "":
 		return true
 	var sm := _save_manager()
-	return sm != null and bool(sm.call("get_value", "progress", flag, false))
+	if sm != null and bool(sm.call("get_value", "progress", flag, false)):
+		return true
+	return _debug_map_owns(weapon)
+
+
+## Câu báo khi vũ khí còn khóa: "Chưa có Búa – hoàn thành Đầm lầy để nhận"
+static func locked_text(weapon: StringName) -> String:
+	var src: String = WEAPON_SOURCE.get(weapon, "")
+	var nm: String = WEAPON_NAME.get(weapon, String(weapon))
+	return "Chưa có %s" % nm if src == "" else "Chưa có %s – %s để nhận" % [nm, src]
+
+
+static func _debug_map_owns(weapon: StringName) -> bool:
+	if not OS.is_debug_build():
+		return false
+	var t := _tree()
+	if t == null:
+		return false
+	var gm := t.root.get_node_or_null("GameManager")
+	if gm == null or not bool(gm.get("direct_launch")):
+		return false
+	var cs := t.current_scene
+	if cs == null:
+		return false
+	for key in MAP_WEAPONS:
+		if cs.scene_file_path.contains("/levels/%s/" % key):
+			return WEAPONS.find(weapon) < int(MAP_WEAPONS[key])
+	return false
 
 
 # ---------- trạng thái ----------
@@ -212,7 +244,7 @@ static func check(weapon: StringName, id: String) -> Array:
 	if not tree_available():
 		return [false, "Cần Bí kíp Hộ Vệ"]
 	if not has_weapon(weapon):
-		return [false, "Chưa có %s" % WEAPON_NAME.get(weapon, "")]
+		return [false, locked_text(weapon)]
 	if owned(weapon, id):
 		return [false, "Đã mở"]
 	if not reqs_met(weapon, id):

@@ -202,6 +202,11 @@ func set_weapon_resource(current: float, max_val: float) -> void:
 ## Sáng ô tương ứng và đổi màu fill gauge vũ khí theo weapon_colors; -1/out-of-range chỉ
 ## tắt sáng ô, KHÔNG đổi màu fill. Nhớ chỉ số đang hoạt động để
 ## setter weapon_colors phát lại màu khi sửa bảng màu trong inspector.
+## Ô vũ khí chưa nhận hiện khóa (mảng bool theo WEAPON_ORDER)
+func set_weapon_locks(locks: Array) -> void:
+	_weapon_bar.set_locked_weapons(locks)
+
+
 func set_active_weapon(weapon_index: int) -> void:
 	_active_weapon_index = weapon_index
 	_weapon_bar.set_active_weapon(weapon_index)

@@ -1666,6 +1666,8 @@ width = 1.92
 [node name="RedDragon" type="CharacterBody3D" parent="Gameplay" unique_id=375007742]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -12)
 script = ExtResource("10_bb8ev")
+phase1_hp = 1000.0
+phase2_hp = 1500.0
 arena_radius = 35.0
 slam_hit_ratios = PackedFloat32Array(0.245, 0.47)
 

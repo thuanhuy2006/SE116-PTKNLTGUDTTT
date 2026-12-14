@@ -1,8 +1,6 @@
 {
 	"lines": {
 		"desert.arrive": {"mode": "play", "restore": 0.1, "pages": [
-			["bazu", "Một con cáo đến từ rừng xanh? Hiếm đấy. Nắng ở đây tắt từ hôm [b]Kim Tự Tháp[/b] phát sáng tím…"],
-			["bazu", "Nếu cậu tìm bà ấy – [b]tinh linh ánh sáng[/b] – thì đi qua Ngã Tư, lên [b]đền Tháp Canh[/b]. Đừng để nắng lừa cậu đấy."],
 			["destina", "…Người bảo vệ nhỏ. Ta là [b]Destina[/b]. Ta chỉ còn hiện được trong ánh nắng phản chiếu thế này thôi."],
 			["destina", "Lửa và nắng là một. Mỗi đài lửa ngươi thắp lại, ta sẽ sáng thêm một chút."]
 		]},
@@ -55,11 +53,6 @@
 		"desert.fire_ritual": {"mode": "play", "pages": [
 			["destina", "Những đài lửa này từng sáng suốt đêm. Truyền lửa từ đài này sang đài kia bằng gió…"],
 			["destina", "…nhưng mỗi ngọn lửa sẽ gọi bọn chúng tới đấy. Thắp đủ bốn đài, rương của người canh lửa sẽ mở."]
-		]},
-		"desert.temple_mira": {"mode": "play", "pages": [
-			["mira", "Ủa, bạn cũng tới đây à? Mình là [b]Mira[/b], khảo cổ. Bậc xuống Tiền đền bị phong bằng lửa rồi."],
-			["mira", "Mình đoán ra rồi: đài cháy ở cuối thềm phía Tây, phải chuyền lửa qua mấy đài mới tới đài cổng. Chỉ là mình không có gió để quạt…"],
-			["destina", "Lần này đường lửa vòng hơn, người bảo vệ nhỏ. Nhìn kỹ đài nào gần đài nào."]
 		]},
 		"desert.temple_open": {"mode": "toast", "seconds": 3.5, "restore": 0.6, "pages": [
 			["destina", "Lửa đã thắp – lối xuống Tiền đền đã mở."]

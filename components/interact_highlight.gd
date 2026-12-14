@@ -330,16 +330,10 @@ func has_weapon(w: StringName) -> bool:
 		var allowed: Variant = _player.get("allowed_weapons")
 		if allowed is Array and not (allowed as Array).is_empty():
 			return (allowed as Array).has(w)
-	var sm := get_node_or_null(^"/root/SaveManager")
-	if sm != null and bool(sm.call("get_value", "progress", "weapon_" + String(w).to_lower(), false)):
+	# 12/2026: theo cờ đã nhận vũ khí (cùng luật đổi vũ khí của Foxy – WeaponSkills)
+	if not WeaponSkills.enforced():
 		return true
-	var cs := get_tree().current_scene if is_inside_tree() else null
-	if cs != null:
-		var path := cs.scene_file_path
-		for key in MAP_ORDER:
-			if path.contains("/levels/%s/" % key):
-				return int(MAP_ORDER[key]) >= int(WEAPON_MAP_ORDER.get(w, 99))
-	return false
+	return WeaponSkills.has_weapon(w)
 
 
 # ------------------------------------------------------------------ đốm sáng + huy hiệu

@@ -920,7 +920,7 @@ start_open = true
 [node name="Elderroot" type="CharacterBody3D" parent="Gameplay" unique_id=269681730]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
 script = ExtResource("15_lrrht")
-thresholds = PackedFloat32Array(0.666667, 0)
+thresholds = PackedFloat32Array(0.5, 0)
 arena_center = Vector3(0, 0, 0)
 arena_center_from_boss = false
 arena_radius = 13.5
@@ -930,6 +930,7 @@ root_length = 45.0
 root_speed = 70.0
 combo_chance = PackedFloat32Array(0.35, 0.45)
 flower_points = PackedVector3Array(-9.5, 0, -5, 9.5, 0, -5, 0, 0, 8.5)
+wall_point = Vector3(0, 0, -10.5)
 flower_hits = PackedInt32Array(6, 6)
 seed_interval = PackedFloat32Array(2.6, 2)
 seed_count = PackedInt32Array(3, 4)

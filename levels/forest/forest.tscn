@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/jungle/tree_variants/acacia.tscn" id="18_2mqfo"]
 [ext_resource type="PackedScene" path="res://entities/objects/trees/ancient_tree.tscn" id="19_p62u8"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_water.tscn" id="20_5edq2"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/desert_log_bridge.tscn" id="20_wy0ob"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_waterfall.tscn" id="21_nkjx5"]
 [ext_resource type="Script" uid="uid://fqk5lyuuh1we" path="res://components/fx/infection_tint.gd" id="22_bxc51"]
 [ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="23_5biwj"]
@@ -3352,21 +3353,6 @@ size = Vector3(1.5220914, 8, 0.6)
 [sub_resource type="BoxShape3D" id="BoxShape3D_5n3wg"]
 size = Vector3(1.8104687, 8, 0.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_4b35n"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n3qos"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_kx81i"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_n8qvy"]
 height = 4.0
 radius = 0.4
@@ -3396,56 +3382,11 @@ rings = 4
 [sub_resource type="BoxShape3D" id="BoxShape3D_s3dko"]
 size = Vector3(0.6, 6, 10)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_q5pm7"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l0sn1"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_is0w1"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_jel6q"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_smtx2"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_qcnvg"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_nt1kl"]
 size = Vector3(0.6, 6, 6.000002)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_66jng"]
 size = Vector3(68, 24, 72)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_lm27l"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jkloq"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_mcwpm"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_q1afu"]
 top_radius = 0.05
@@ -5706,21 +5647,6 @@ bottom_radius = 0.85
 height = 1.6
 radial_segments = 8
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_aj568"]
-size = Vector3(5, 4, 5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xxhj1"]
-albedo_color = Color(0.5, 0.9, 0.7, 1)
-emission_enabled = true
-emission = Color(0.4, 0.9, 0.7, 1)
-emission_energy_multiplier = 0.6
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_8kq51"]
-top_radius = 0.25
-bottom_radius = 0.45
-height = 1.2
-radial_segments = 8
-
 [sub_resource type="SphereMesh" id="SphereMesh_sxj4j"]
 radius = 0.22
 height = 0.44
@@ -6389,7 +6315,7 @@ cast_shadows = false
 
 [node name="Tree_81_9" parent="Forest" unique_id=1869413020 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 129, 9, -33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 129.73474, 9, -34.738464)
 size = 4
 cast_shadows = false
 
@@ -6574,7 +6500,7 @@ cast_shadows = false
 
 [node name="Tree_81_13" parent="Forest" unique_id=2051791478 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 129, 9, -25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 127.85101, 9, -24.12732)
 size = 4
 cast_shadows = false
 
@@ -8465,12 +8391,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 9, 9)
 size = 4
 cast_shadows = false
 
-[node name="Tree_26_30" parent="Forest" unique_id=1939040985 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.990395, 9, 10.253517)
-size = 4
-cast_shadows = false
-
 [node name="Tree_29_30" parent="Forest" unique_id=1915501434 instance=ExtResource("10_qv4ve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 9, 9)
 size = 2
@@ -8719,7 +8639,7 @@ variant = ExtResource("16_kagh0")
 
 [node name="Tree_47_31" parent="Forest" unique_id=2040127880 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 9, 11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.325745, 9, 11)
 size = 1
 variant = ExtResource("14_bxkt3")
 
@@ -8861,7 +8781,7 @@ cast_shadows = false
 
 [node name="Tree_46_32" parent="Forest" unique_id=859164125 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 9, 13)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.80829, 9, 13)
 size = 2
 variant = ExtResource("11_a6i5b")
 cast_shadows = false
@@ -8996,7 +8916,7 @@ cast_shadows = false
 
 [node name="Tree_50_33" parent="Forest" unique_id=2109262241 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67, 9, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.18152, 9, 13.250183)
 size = 4
 cast_shadows = false
 
@@ -9165,11 +9085,6 @@ cast_shadows = false
 process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.155796, 9, 19)
 
-[node name="Tree_25_35" parent="Forest" unique_id=950402756 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.565231, 9, 19)
-size = 4
-
 [node name="Tree_26_35" parent="Forest" unique_id=1861614548 instance=ExtResource("10_qv4ve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 9, 19)
 variant = ExtResource("12_irl5i")
@@ -9246,9 +9161,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 9, 21)
 size = 4
 variant = ExtResource("11_a6i5b")
 cast_shadows = false
-
-[node name="Tree_24_36" parent="Forest" unique_id=1329921890 instance=ExtResource("10_qv4ve")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 9, 21)
 
 [node name="Tree_25_36" parent="Forest" unique_id=834836072 instance=ExtResource("10_qv4ve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 9, 21)
@@ -9335,13 +9247,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5875034, 9, 24.528978)
 size = 4
 cast_shadows = false
 
-[node name="Tree_23_37" parent="Forest" unique_id=901818645 instance=ExtResource("10_qv4ve")]
-process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9, 23)
-size = 4
-
 [node name="Tree_24_37" parent="Forest" unique_id=113347358 instance=ExtResource("10_qv4ve")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 9, 23)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 9, 20.1138)
 
 [node name="Tree_33_37" parent="Forest" unique_id=1898424075 instance=ExtResource("10_qv4ve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 9, 23)
@@ -11608,7 +11515,7 @@ cast_shadows = false
 
 [node name="Tree_30_55" parent="Forest" unique_id=2036653846 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 9, 59)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.169373, 9, 60.38571)
 size = 4
 cast_shadows = false
 
@@ -11679,7 +11586,7 @@ cast_shadows = false
 
 [node name="Tree_31_56" parent="Forest" unique_id=1774681190 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 9, 61)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.097961, 9, 59.912476)
 size = 4
 cast_shadows = false
 
@@ -12171,7 +12078,7 @@ cast_shadows = false
 
 [node name="Tree_25_61" parent="Forest" unique_id=1601545559 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 3, 71)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.74231, 3, 71)
 size = 4
 variant = ExtResource("13_xh5cq")
 cast_shadows = false
@@ -12666,7 +12573,7 @@ size = 4
 
 [node name="Tree_24_65" parent="Forest" unique_id=1781830799 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 3, 79)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.721558, 3, 79)
 size = 4
 variant = ExtResource("16_kagh0")
 
@@ -14219,7 +14126,7 @@ process_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1, 109)
 
 [node name="Tree_23_80" parent="Forest" unique_id=413665110 instance=ExtResource("10_qv4ve")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 1, 109)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.827026, 1, 110.24289)
 size = 4
 
 [node name="Tree_24_80" parent="Forest" unique_id=990122351 instance=ExtResource("10_qv4ve")]
@@ -14527,7 +14434,7 @@ cast_shadows = false
 
 [node name="Tree_18_84" parent="Forest" unique_id=639068695 instance=ExtResource("10_qv4ve")]
 process_mode = 4
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1, 117)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1113281, 1, 115.47708)
 size = 4
 cast_shadows = false
 
@@ -15355,6 +15262,9 @@ transform = Transform3D(0.9800666, 0, 0.19866933, 0, 1, 0, -0.19866933, 0, 0.980
 
 [node name="Ancient_144_-42" parent="Landmarks" unique_id=591843131 instance=ExtResource("19_p62u8")]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 144, 9, -42)
+
+[node name="DesertLogBridge" parent="Landmarks" unique_id=1988692993 instance=ExtResource("20_wy0ob")]
+transform = Transform3D(1.1399542, 0, -0.25076675, 0, 0.7245061, 0, 0.40989527, 0, 0.69740415, 12.069809, 0.9144287, 125.12048)
 
 [node name="Water" type="Node3D" parent="." unique_id=1032774164]
 
@@ -19157,19 +19067,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.89474, 1, 91.030396)
 
 [node name="Z1_BiaRung" type="Node3D" parent="Gameplay" unique_id=1614947788]
 
-[node name="Hint_20_130" type="Area3D" parent="Gameplay/Z1_BiaRung" unique_id=271141886]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.4, 3, 119.5)
-script = ExtResource("25_nnt1b")
-text = "Thỏ lao tới thì chém liền 3 nhát (chuột trái ×3) – nhát thứ ba đẩy lùi nó."
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Z1_BiaRung/Hint_20_130" unique_id=599624284]
-shape = SubResource("BoxShape3D_4b35n")
-
-[node name="Stone" type="MeshInstance3D" parent="Gameplay/Z1_BiaRung/Hint_20_130" unique_id=289005820]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.4, 0)
-material_override = SubResource("StandardMaterial3D_n3qos")
-mesh = SubResource("CylinderMesh_kx81i")
-
 [node name="Rabbit1" type="CharacterBody3D" parent="Gameplay/Z1_BiaRung" unique_id=886809037]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.6, 1.05, 115)
 script = ExtResource("26_uba8f")
@@ -19364,19 +19261,6 @@ requires = NodePath("../Squirrel_S1")
 
 [node name="Z3_ThungLung" type="Node3D" parent="Gameplay" unique_id=911979021]
 
-[node name="Hint_125_98" type="Area3D" parent="Gameplay/Z3_ThungLung" unique_id=1982563465]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.42, 3, 86.2)
-script = ExtResource("25_nnt1b")
-text = "Lợn gồng lên là sắp húc – mình né sang bên cho nó đâm sầm vào cây!"
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Z3_ThungLung/Hint_125_98" unique_id=1035522887]
-shape = SubResource("BoxShape3D_q5pm7")
-
-[node name="Stone" type="MeshInstance3D" parent="Gameplay/Z3_ThungLung/Hint_125_98" unique_id=1104889678]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.4, 0)
-material_override = SubResource("StandardMaterial3D_l0sn1")
-mesh = SubResource("CylinderMesh_is0w1")
-
 [node name="Boar1" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=466120097]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 86.6, 1.05, 96)
 script = ExtResource("39_h47au")
@@ -19431,19 +19315,6 @@ windup_time = 0.9
 recover_time = 1.0
 patrol_radius = 2.5
 model_path = "res://assets/models/enemies/forest/sickle_mantis/sickle_mantis.glb"
-
-[node name="Hint_157_102" type="Area3D" parent="Gameplay/Z3_ThungLung" unique_id=1183741004]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105.1, 3, 89)
-script = ExtResource("25_nnt1b")
-text = "Mai bọ cứng quá… để nó húc hụt rồi vòng ra sau lưng chém!"
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Z3_ThungLung/Hint_157_102" unique_id=655540253]
-shape = SubResource("BoxShape3D_jel6q")
-
-[node name="Stone" type="MeshInstance3D" parent="Gameplay/Z3_ThungLung/Hint_157_102" unique_id=2126245858]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.4, 0)
-material_override = SubResource("StandardMaterial3D_smtx2")
-mesh = SubResource("CylinderMesh_qcnvg")
 
 [node name="ArmoredBeetle6" type="CharacterBody3D" parent="Gameplay/Z3_ThungLung" unique_id=1259265312]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 109.54, 1.05, 93.55)
@@ -19569,19 +19440,6 @@ lock_rects = Array[Vector4]([Vector4(20, 28, 60, 54)])
 
 [node name="Shape" type="CollisionShape3D" parent="Gameplay/Z4_RungTrang/DayNightZone" unique_id=452468538]
 shape = SubResource("BoxShape3D_66jng")
-
-[node name="Hint_74_41" type="Area3D" parent="Gameplay/Z4_RungTrang" unique_id=1804176654]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 11, 41)
-script = ExtResource("25_nnt1b")
-text = "Nhện rung người là sắp phun tơ – lướt né sang ngang rồi áp sát chém!"
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Z4_RungTrang/Hint_74_41" unique_id=1675411095]
-shape = SubResource("BoxShape3D_lm27l")
-
-[node name="Stone" type="MeshInstance3D" parent="Gameplay/Z4_RungTrang/Hint_74_41" unique_id=757353713]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.4, 0)
-material_override = SubResource("StandardMaterial3D_jkloq")
-mesh = SubResource("CylinderMesh_mcwpm")
 
 [node name="Spider2" type="CharacterBody3D" parent="Gameplay/Z4_RungTrang" unique_id=1022536576]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 64, 9.05, 40)
@@ -21959,19 +21817,6 @@ shape = SubResource("CylinderShape3D_47yio")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 material_override = SubResource("StandardMaterial3D_ty8vt")
 mesh = SubResource("CylinderMesh_dpuki")
-
-[node name="Hint_131_2" type="Area3D" parent="Gameplay/Z5_DauTruong" unique_id=2033805184]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 119, 11, 2)
-script = ExtResource("25_nnt1b")
-text = "Bước vào là cổng sau lưng khép lại… phải hạ hết 3 đợt quái mới đi tiếp được!"
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Z5_DauTruong/Hint_131_2" unique_id=1659890913]
-shape = SubResource("BoxShape3D_aj568")
-
-[node name="Stone" type="MeshInstance3D" parent="Gameplay/Z5_DauTruong/Hint_131_2" unique_id=217365601]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.4, 0)
-material_override = SubResource("StandardMaterial3D_xxhj1")
-mesh = SubResource("CylinderMesh_8kq51")
 
 [node name="Chest_160_26" type="StaticBody3D" parent="Gameplay/Z5_DauTruong" unique_id=1158194009]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 148, 9, 26)

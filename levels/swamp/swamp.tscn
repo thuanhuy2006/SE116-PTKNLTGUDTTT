@@ -104,6 +104,7 @@
 [ext_resource type="Script" uid="uid://d4nfj0u253rkm" path="res://entities/enemies/swamp/swamp_mirage_wisp.gd" id="inv_swamp_mirage_wisp"]
 [ext_resource type="Script" uid="uid://ciusp5eqthwae" path="res://entities/enemies/swamp/swamp_mire_blob.gd" id="inv_swamp_mire_blob"]
 [ext_resource type="Script" uid="uid://dlq1kooocncmt" path="res://entities/enemies/swamp/swamp_moss_phantom.gd" id="inv_swamp_moss_phantom"]
+[ext_resource type="Script" path="res://components/level_goal.gd" id="lg_goal"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ksd7i"]
 sky_top_color = Color(0.36, 0.42, 0.38, 1)
@@ -1364,12 +1365,15 @@ shader_parameter/water_color = Color(0.16, 0.2, 0.17, 0.85)
 shader_parameter/sky_color = Color(0.55, 0.62, 0.58, 1)
 shader_parameter/rim_color = Color(0.12, 0.11, 0.08, 0.55)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_goal_tunnel"]
+size = Vector3(2.2, 2.2, 1.4)
+
 [node name="Swamp" type="Node3D" unique_id=844224069 node_paths=PackedStringArray("player", "spawn_point")]
 script = ExtResource("1_vlubg")
 player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
 restart_on_death = true
-complete_message = "Hoàn thành khu Đầm lầy! Hệ sinh thái đã hồi sinh."
+complete_message = "Hoàn thành Đầm lầy! Gnome trao cho Foxy chiếc Búa – vùng Núi đã mở."
 
 [node name="Environment" type="Node3D" parent="." unique_id=2104783035]
 
@@ -3524,6 +3528,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 201, 0.45, 126.4)
 script = ExtResource("42_y48rb")
 seals = Array[NodePath]([NodePath("../../Props/Seal_1"), NodePath("../../Props/Seal_2"), NodePath("../../Props/Seal_3")])
 mouth_source = NodePath("../TideTree")
+
+[node name="Goal_BossTunnel" type="Area3D" parent="Gameplay/Puzzles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 201, 0.45, 126.4)
+script = ExtResource("lg_goal")
+start_active = false
+activate_source = NodePath("../SealFace")
+activate_signal = &"mouth_opened"
+activate_property = &"mouth_open"
+activate_message = "Miệng tượng đã mở – bước vào lối hầm để hoàn thành Đầm lầy!"
+
+[node name="Shape" type="CollisionShape3D" parent="Gameplay/Puzzles/Goal_BossTunnel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.6)
+shape = SubResource("BoxShape3D_goal_tunnel")
 
 [node name="TideTree" type="Node3D" parent="Gameplay/Puzzles" unique_id=2090244866]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 201, 4.45, 120.5)

@@ -206,6 +206,7 @@ var _skill_hint_ms := 0
 ## Vũ khí được phép đổi sang. Rỗng = mọi vũ khí như Cốt truyện; Endless chỉ cho vũ khí đã mở khóa.
 @export var allowed_weapons: Array[StringName] = []
 @export_group("")
+var _weapon_locked_msg_ms := -10000
 ## EndlessCombatModifier (entities/player_3d/endless_combat_modifier.gd) khi đang chạy run Endless;
 ## null ở Cốt truyện → mọi hook Endless trong file này là no-op.
 var combat_modifier: Node = null
@@ -1747,6 +1748,15 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	if health_node != null and is_dead():
 		return false
 	if not allowed_weapons.is_empty() and not allowed_weapons.has(weapon_name):
+		return false
+	# Cốt truyện: chỉ đổi sang vũ khí đã nhận (Quạt – boss Rừng, Súng – boss Sa mạc, Búa – xong Đầm lầy)
+	if allowed_weapons.is_empty() and combat_modifier == null and WeaponSkills.enforced() and not WeaponSkills.has_weapon(weapon_name):
+		if is_inside_tree() and current_weapon != weapon_name:
+			var now := Time.get_ticks_msec()
+			if now - _weapon_locked_msg_ms > 1500:
+				_weapon_locked_msg_ms = now
+				get_tree().call_group("hud", "flash_message", WeaponSkills.locked_text(weapon_name), 2.0)
+				Sfx.play(&"stamina_empty", -6.0, 0.03)
 		return false
 	if weapon_holder.switch_to(weapon_name) == null:
 		return false
