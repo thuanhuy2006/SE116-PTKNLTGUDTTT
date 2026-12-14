@@ -1,19 +1,18 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://cxymxv56dlyyl"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_nafmb"]
-[ext_resource type="Script" path="res://scripts/day_night_cylce.gd" id="2_yp60e"]
-[ext_resource type="Script" path="res://components/desert_ambience.gd" id="3_ycrm4"]
-[ext_resource type="Script" path="res://components/desert_zone_fx.gd" id="4_cq360"]
-[ext_resource type="Script" path="res://components/terrain/forest_terrain.gd" id="5_pc60j"]
+[ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_nafmb"]
+[ext_resource type="Script" uid="uid://dvfilvtkh4x3t" path="res://scripts/day_night_cylce.gd" id="2_yp60e"]
+[ext_resource type="Script" uid="uid://croal3v41x8s4" path="res://components/desert_ambience.gd" id="3_ycrm4"]
+[ext_resource type="Script" uid="uid://cfy1e5pgmag4w" path="res://components/desert_zone_fx.gd" id="4_cq360"]
+[ext_resource type="Script" uid="uid://bvnwjgqhjlry0" path="res://components/terrain/forest_terrain.gd" id="5_pc60j"]
 [ext_resource type="Resource" path="res://levels/desert/desert_terrain.res" id="6_506bv"]
-[ext_resource type="Material" path="res://assets/materials/desert_v3_terrain_material.tres" id="7_tcxqr"]
+[ext_resource type="Material" uid="uid://dmom7x2vrqrac" path="res://assets/materials/desert_v3_terrain_material.tres" id="7_tcxqr"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_stair.tscn" id="8_3a0jc"]
-[ext_resource type="Script" path="res://entities/objects/desert/desert_stair.gd" id="9_j3njd"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_water.tscn" id="10_x8bc7"]
 [ext_resource type="PackedScene" path="res://entities/objects/water/flow_waterfall.tscn" id="11_o65d6"]
-[ext_resource type="Script" path="res://components/kill_zone.gd" id="12_e584t"]
+[ext_resource type="Script" uid="uid://crvkrt3kfpmwi" path="res://components/kill_zone.gd" id="12_e584t"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_log_bridge.tscn" id="13_t40pj"]
-[ext_resource type="Script" path="res://components/puzzle/source_driven_bridge.gd" id="14_2fw8w"]
+[ext_resource type="Script" uid="uid://bml6q1d7pe1qb" path="res://components/puzzle/source_driven_bridge.gd" id="14_2fw8w"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_house_1f.tscn" id="15_ipkde"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_house_2f.tscn" id="16_wkwd6"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_bazaar_shop.tscn" id="17_lynxp"]
@@ -27,69 +26,69 @@
 [ext_resource type="PackedScene" path="res://levels/desert/desert_decor.scn" id="25_0tc50"]
 [ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_1.tscn" id="26_r8xtq"]
 [ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_2.tscn" id="27_fxkls"]
-[ext_resource type="Script" path="res://components/puzzle/mechanic_lesson.gd" id="28_ffmg7"]
+[ext_resource type="Script" uid="uid://ydkvx1q1acmf" path="res://components/puzzle/mechanic_lesson.gd" id="28_ffmg7"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_sealed_door.tscn" id="29_5skg1"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_torch.tscn" id="30_yl3rm"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_sphinx.tscn" id="31_ujhg8"]
-[ext_resource type="Script" path="res://levels/desert/desert_v3_pyramid_gate_controller.gd" id="32_3seyx"]
-[ext_resource type="Script" path="res://components/puzzle/pyramid_quiz_guide.gd" id="33_ojbn3"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_scarab.gd" id="34_lwnvt"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_sun_jelly.gd" id="35_yve2p"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_vulture.gd" id="36_phgae"]
-[ext_resource type="Script" path="res://components/pickups/amber_pickup.gd" id="37_e3k87"]
+[ext_resource type="Script" uid="uid://b3iabg8uiycrn" path="res://levels/desert/desert_v3_pyramid_gate_controller.gd" id="32_3seyx"]
+[ext_resource type="Script" uid="uid://x8n6eb0rcrjw" path="res://components/puzzle/pyramid_quiz_guide.gd" id="33_ojbn3"]
+[ext_resource type="Script" uid="uid://c878ua1feqb5" path="res://entities/enemies/desert/desert_scarab.gd" id="34_lwnvt"]
+[ext_resource type="Script" uid="uid://dwmtjdddnvmmm" path="res://entities/enemies/desert/desert_sun_jelly.gd" id="35_yve2p"]
+[ext_resource type="Script" uid="uid://enehytes6mrh" path="res://entities/enemies/desert/desert_vulture.gd" id="36_phgae"]
+[ext_resource type="Script" uid="uid://drax65m45ngu8" path="res://components/pickups/amber_pickup.gd" id="37_e3k87"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/wood_chest.tscn" id="38_40qke"]
-[ext_resource type="Script" path="res://components/arena_encounter.gd" id="39_mtthe"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_scorpion.gd" id="40_x6j8y"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_ash_adder.gd" id="41_tuqlo"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_sand_lizard.gd" id="42_fiv8b"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_twin_linker.gd" id="43_nv7ar"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_sandstone_golem.gd" id="44_acb2r"]
+[ext_resource type="Script" uid="uid://duix6qyhexako" path="res://components/arena_encounter.gd" id="39_mtthe"]
+[ext_resource type="Script" uid="uid://bj0mjyaqtdnj8" path="res://entities/enemies/desert/desert_scorpion.gd" id="40_x6j8y"]
+[ext_resource type="Script" uid="uid://ohhuy250iirb" path="res://entities/enemies/desert/desert_ash_adder.gd" id="41_tuqlo"]
+[ext_resource type="Script" uid="uid://crdmn610dsrkj" path="res://entities/enemies/desert/desert_sand_lizard.gd" id="42_fiv8b"]
+[ext_resource type="Script" uid="uid://dfxtjwt77y64b" path="res://entities/enemies/desert/desert_twin_linker.gd" id="43_nv7ar"]
+[ext_resource type="Script" uid="uid://nhk0eh2mk4db" path="res://entities/enemies/desert/desert_sandstone_golem.gd" id="44_acb2r"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/wind_fireball_brazier.tscn" id="45_bd3af"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_shot_blocker.tscn" id="46_6h2p3"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_vault_plinth.tscn" id="47_r26fk"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest_locked.tscn" id="48_l0cml"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/silver_chest_locked.tscn" id="49_067j0"]
-[ext_resource type="Script" path="res://components/collectible_seed.gd" id="50_ehmr2"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_glass_hopper.gd" id="51_1qyov"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_beacon_eye.gd" id="52_kmf6e"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_mirror_mite.gd" id="53_4tsfu"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_sandstorm_wraith.gd" id="54_1rda6"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_sand_viper.gd" id="55_55ikm"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_dune_maw.gd" id="56_4ccyv"]
-[ext_resource type="Script" path="res://components/pyramid_boss_portal.gd" id="57_hlh5d"]
-[ext_resource type="Script" path="res://entities/enemies/desert/desert_dune_cobra.gd" id="58_usm50"]
+[ext_resource type="Script" uid="uid://cvkempcfo4u7w" path="res://components/collectible_seed.gd" id="50_ehmr2"]
+[ext_resource type="Script" uid="uid://bs7b6shnt4j5i" path="res://entities/enemies/desert/desert_glass_hopper.gd" id="51_1qyov"]
+[ext_resource type="Script" uid="uid://b5b0qh283oot3" path="res://entities/enemies/desert/desert_beacon_eye.gd" id="52_kmf6e"]
+[ext_resource type="Script" uid="uid://duwcu0243ucdc" path="res://entities/enemies/desert/desert_mirror_mite.gd" id="53_4tsfu"]
+[ext_resource type="Script" uid="uid://blpx03js3jxi8" path="res://entities/enemies/desert/desert_sandstorm_wraith.gd" id="54_1rda6"]
+[ext_resource type="Script" uid="uid://cyl6vi6uu6lk5" path="res://entities/enemies/desert/desert_sand_viper.gd" id="55_55ikm"]
+[ext_resource type="Script" uid="uid://bwaodvcpimt7o" path="res://entities/enemies/desert/desert_dune_maw.gd" id="56_4ccyv"]
+[ext_resource type="Script" uid="uid://bkogoar6h23ru" path="res://components/pyramid_boss_portal.gd" id="57_hlh5d"]
+[ext_resource type="Script" uid="uid://bx50ajh41v0w3" path="res://entities/enemies/desert/desert_dune_cobra.gd" id="58_usm50"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_sword_seal.tscn" id="59_fp2a8"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/broken_wooden_pier.tscn" id="60_68ktq"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/oasis_floating_plank.tscn" id="61_g7y1d"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/oasis_floating_crates.tscn" id="62_lbn1q"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest.tscn" id="63_4ijsg"]
-[ext_resource type="Script" path="res://levels/desert/rail_puzzle/rail_puzzle_demo.gd" id="64_0ni2p"]
+[ext_resource type="Script" uid="uid://b4jahiwc17xj" path="res://levels/desert/rail_puzzle/rail_puzzle_demo.gd" id="64_0ni2p"]
 [ext_resource type="Resource" path="res://data/puzzles/rail/con_cat.tres" id="65_ofrfb"]
-[ext_resource type="Script" path="res://levels/desert/rail_puzzle/puzzle_rail_manager.gd" id="66_qu7ou"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_fixed_straight.glb" id="67_8g8a8"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_fixed_half.glb" id="68_j8wyp"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_fixed_corner.glb" id="69_pcskq"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/pad_start_blue.glb" id="70_ut7cr"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/pad_goal_red.glb" id="71_ewq53"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/pad_station_grey.glb" id="72_ywogy"]
-[ext_resource type="Script" path="res://levels/desert/rail_puzzle/reset_pedestal.gd" id="73_o6ypl"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/desert_reset_pedestal.glb" id="74_ing6a"]
-[ext_resource type="Script" path="res://levels/desert/rail_puzzle/puzzle_ball.gd" id="75_uyjpm"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/puzzle_ball_orb.glb" id="76_71ah0"]
+[ext_resource type="Script" uid="uid://d0s3ptlnhf8qe" path="res://levels/desert/rail_puzzle/puzzle_rail_manager.gd" id="66_qu7ou"]
+[ext_resource type="PackedScene" uid="uid://2hjjr6yub0ow" path="res://assets/models/puzzles/desert/rail_kit/rail_fixed_straight.glb" id="67_8g8a8"]
+[ext_resource type="PackedScene" uid="uid://dpyhwe763bn0i" path="res://assets/models/puzzles/desert/rail_kit/rail_fixed_half.glb" id="68_j8wyp"]
+[ext_resource type="PackedScene" uid="uid://jh7xqsothqbm" path="res://assets/models/puzzles/desert/rail_kit/rail_fixed_corner.glb" id="69_pcskq"]
+[ext_resource type="PackedScene" uid="uid://op6lbely04iw" path="res://assets/models/puzzles/desert/rail_kit/pad_start_blue.glb" id="70_ut7cr"]
+[ext_resource type="PackedScene" uid="uid://bsxoswt6y636i" path="res://assets/models/puzzles/desert/rail_kit/pad_goal_red.glb" id="71_ewq53"]
+[ext_resource type="PackedScene" uid="uid://bxck3fnmsj4ip" path="res://assets/models/puzzles/desert/rail_kit/pad_station_grey.glb" id="72_ywogy"]
+[ext_resource type="Script" uid="uid://v61lj2yke0rk" path="res://levels/desert/rail_puzzle/reset_pedestal.gd" id="73_o6ypl"]
+[ext_resource type="PackedScene" uid="uid://lgc8hhgkmemr" path="res://assets/models/puzzles/desert/desert_reset_pedestal.glb" id="74_ing6a"]
+[ext_resource type="Script" uid="uid://bq2s8trq7y301" path="res://levels/desert/rail_puzzle/puzzle_ball.gd" id="75_uyjpm"]
+[ext_resource type="PackedScene" uid="uid://7ujc0do4wi0a" path="res://assets/models/puzzles/desert/rail_kit/puzzle_ball_orb.glb" id="76_71ah0"]
 [ext_resource type="PackedScene" path="res://entities/objects/chests/silver_chest.tscn" id="77_te6wp"]
 [ext_resource type="Resource" path="res://data/puzzles/rail/basin.tres" id="78_n281p"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_day_corner.glb" id="79_skm2t"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_day_straight.glb" id="80_rqusu"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_night_straight.glb" id="81_cs7fk"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_night_corner.glb" id="82_8ljba"]
-[ext_resource type="Script" path="res://levels/desert/rail_puzzle/rail_switch_totem.gd" id="83_5d3dg"]
-[ext_resource type="PackedScene" path="res://assets/models/puzzles/desert/rail_kit/rail_day_night_totem.glb" id="84_6usdp"]
+[ext_resource type="PackedScene" uid="uid://cc7e70sjm3k4e" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_day_corner.glb" id="79_skm2t"]
+[ext_resource type="PackedScene" uid="uid://bgy5jfndbunw5" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_day_straight.glb" id="80_rqusu"]
+[ext_resource type="PackedScene" uid="uid://bsylxmbi0dx0p" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_night_straight.glb" id="81_cs7fk"]
+[ext_resource type="PackedScene" uid="uid://dsdevintwvc1y" path="res://assets/models/puzzles/desert/rail_kit/rail_switch_night_corner.glb" id="82_8ljba"]
+[ext_resource type="Script" uid="uid://dv11p5x53baru" path="res://levels/desert/rail_puzzle/rail_switch_totem.gd" id="83_5d3dg"]
+[ext_resource type="PackedScene" uid="uid://puahjr3qw2yu" path="res://assets/models/puzzles/desert/rail_kit/rail_day_night_totem.glb" id="84_6usdp"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sandstone_pillar.tscn" id="85_knvih"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_root_gate.tscn" id="86_jxxej"]
-[ext_resource type="Texture2D" path="res://assets/textures/cliff_rock.png" id="87_wkpse"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/aqueduct_pillar_straight/aqueduct_pillar_straight_tex_aqueduct_sandstone.png" id="88_ce5y2"]
-[ext_resource type="Texture2D" path="res://assets/textures/desert/sandstone_paving_v3.png" id="89_qmamo"]
-[ext_resource type="Script" path="res://components/puzzle/cave_roof_fader.gd" id="90_m2i8y"]
+[ext_resource type="Texture2D" uid="uid://cf1hnmykf4xyk" path="res://assets/textures/cliff_rock.png" id="87_wkpse"]
+[ext_resource type="Texture2D" uid="uid://bfqpk7cvt1are" path="res://assets/models/desert/aqueduct_pillar_straight/aqueduct_pillar_straight_tex_aqueduct_sandstone.png" id="88_ce5y2"]
+[ext_resource type="Texture2D" uid="uid://bh6y5uoh4le10" path="res://assets/textures/desert/sandstone_paving_v3.png" id="89_qmamo"]
+[ext_resource type="Script" uid="uid://chcmd1rsjdhi4" path="res://components/puzzle/cave_roof_fader.gd" id="90_m2i8y"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_quarry_crane.tscn" id="91_dff3y"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_cart_supplies.tscn" id="92_7lchx"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_cart_barrel.tscn" id="93_pmqy2"]
@@ -123,11 +122,11 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sandstone_boulder.tscn" id="121_ucyts"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_anubis_statue.tscn" id="122_tq3yg"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/wind_flame_brazier.tscn" id="123_vecb1"]
-[ext_resource type="PackedScene" path="res://assets/models/checkpoint/checkpoint.tscn" id="124_n2bj6"]
+[ext_resource type="PackedScene" uid="uid://ir8fhgaqxea7" path="res://assets/models/checkpoint/checkpoint.tscn" id="124_n2bj6"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_hint_stone.tscn" id="125_nmraq"]
-[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="126_ga313"]
-[ext_resource type="Script" path="res://ui/hud/hud_host.gd" id="127_q77og"]
-[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="128_18hve"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="126_ga313"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="127_q77og"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="128_18hve"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_fnvqo"]
 sky_top_color = Color(0.28, 0.58, 0.9, 1)
@@ -2055,104 +2054,89 @@ material = ExtResource("7_tcxqr")
 
 [node name="Stairs" type="Node3D" parent="." unique_id=2141308003]
 
-[node name="Stair_0" type="Node3D" parent="Stairs" unique_id=1242915091 instance=ExtResource("8_3a0jc")]
+[node name="Stair_0" parent="Stairs" unique_id=1242915091 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -42, 3, 70)
-script = ExtResource("9_j3njd")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_1" type="Node3D" parent="Stairs" unique_id=28941509 instance=ExtResource("8_3a0jc")]
+[node name="Stair_1" parent="Stairs" unique_id=28941509 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 3, 35)
-script = ExtResource("9_j3njd")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_2" type="Node3D" parent="Stairs" unique_id=648799243 instance=ExtResource("8_3a0jc")]
+[node name="Stair_2" parent="Stairs" unique_id=648799243 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 5, 15.25)
-script = ExtResource("9_j3njd")
 stair_length = 11.5
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_3" type="Node3D" parent="Stairs" unique_id=2030593632 instance=ExtResource("8_3a0jc")]
+[node name="Stair_3" parent="Stairs" unique_id=2030593632 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -22, 5, -9.3)
-script = ExtResource("9_j3njd")
 stair_width = 4.600000000000001
 stair_length = 7.799999999999999
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_4" type="Node3D" parent="Stairs" unique_id=1118582002 instance=ExtResource("8_3a0jc")]
+[node name="Stair_4" parent="Stairs" unique_id=1118582002 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -28.35, 1, -17.5)
-script = ExtResource("9_j3njd")
 stair_length = 8.3
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_5" type="Node3D" parent="Stairs" unique_id=364911930 instance=ExtResource("8_3a0jc")]
+[node name="Stair_5" parent="Stairs" unique_id=364911930 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -36.75, 1, -45)
-script = ExtResource("9_j3njd")
 stair_length = 12.5
 stair_height = 6.0
 step_count = 19
 
-[node name="Stair_6" type="Node3D" parent="Stairs" unique_id=1500074456 instance=ExtResource("8_3a0jc")]
+[node name="Stair_6" parent="Stairs" unique_id=1500074456 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 21, 5, -3.5)
-script = ExtResource("9_j3njd")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_7" type="Node3D" parent="Stairs" unique_id=856619492 instance=ExtResource("8_3a0jc")]
+[node name="Stair_7" parent="Stairs" unique_id=856619492 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.5, 3, 15.5)
-script = ExtResource("9_j3njd")
 stair_length = 11.0
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_8" type="Node3D" parent="Stairs" unique_id=393969499 instance=ExtResource("8_3a0jc")]
+[node name="Stair_8" parent="Stairs" unique_id=393969499 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 5, -30.5)
-script = ExtResource("9_j3njd")
 stair_length = 10.0
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_9" type="Node3D" parent="Stairs" unique_id=650834626 instance=ExtResource("8_3a0jc")]
+[node name="Stair_9" parent="Stairs" unique_id=650834626 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9, -41.75)
-script = ExtResource("9_j3njd")
 stair_length = 4.5
 step_count = 6
 
-[node name="Stair_10" type="Node3D" parent="Stairs" unique_id=906256321 instance=ExtResource("8_3a0jc")]
+[node name="Stair_10" parent="Stairs" unique_id=906256321 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2.25, 7, -51.5)
-script = ExtResource("9_j3njd")
 stair_width = 5.0
 stair_length = 9.5
 stair_height = 4.0
 step_count = 13
 
-[node name="Stair_11" type="Node3D" parent="Stairs" unique_id=721266601 instance=ExtResource("8_3a0jc")]
+[node name="Stair_11" parent="Stairs" unique_id=721266601 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 11, -57.5)
-script = ExtResource("9_j3njd")
 stair_length = 4.0
 step_count = 6
 
-[node name="Stair_12" type="Node3D" parent="Stairs" unique_id=1143350242 instance=ExtResource("8_3a0jc")]
+[node name="Stair_12" parent="Stairs" unique_id=1143350242 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 81, 3, 46)
-script = ExtResource("9_j3njd")
 stair_length = 6.0
 step_count = 6
 
-[node name="Stair_13" type="Node3D" parent="Stairs" unique_id=214601071 instance=ExtResource("8_3a0jc")]
+[node name="Stair_13" parent="Stairs" unique_id=214601071 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 74, 5.8, -13)
-script = ExtResource("9_j3njd")
 stair_width = 8.0
 stair_length = 4.0
 stair_height = 1.2000000000000002
 step_count = 6
 
-[node name="Stair_14" type="Node3D" parent="Stairs" unique_id=1450161840 instance=ExtResource("8_3a0jc")]
+[node name="Stair_14" parent="Stairs" unique_id=1450161840 instance=ExtResource("8_3a0jc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 5.8, 5)
-script = ExtResource("9_j3njd")
 stair_width = 8.0
 stair_length = 4.0
 stair_height = 1.2000000000000002
@@ -6155,43 +6139,43 @@ is_orange_mode = true
 
 [node name="FixedRails" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager" unique_id=885550846]
 
-[node name="rail_fixed_straight" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=3749684 instance=ExtResource("67_8g8a8")]
+[node name="rail_fixed_straight" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=3749684 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 2)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(4, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="rail_fixed_half" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=796297674 instance=ExtResource("68_j8wyp")]
+[node name="rail_fixed_half" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=796297674 instance=ExtResource("68_j8wyp")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 2)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(5, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@46" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=88646166 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@46" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=88646166 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6, 0, 2)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(3, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@47" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=2128949102 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@47" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=2128949102 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 4, 0, 2)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(2, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="rail_fixed_corner" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=814889799 instance=ExtResource("69_pcskq")]
+[node name="rail_fixed_corner" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=814889799 instance=ExtResource("69_pcskq")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 2, 0, 2)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(1, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@48" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=1283412202 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@48" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=1283412202 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 4)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(1, 2)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@49" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=1315722388 instance=ExtResource("68_j8wyp")]
+[node name="@Node3D@49" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/RailManager/FixedRails" unique_id=1315722388 instance=ExtResource("68_j8wyp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 6)
 metadata/piece_type = "half"
 metadata/cell = Vector2i(1, 3)
@@ -6205,7 +6189,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.085, 0)
 [node name="StartPad" type="StaticBody3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail" unique_id=1480173068]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 2)
 
-[node name="Model" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/StartPad" unique_id=457753489 instance=ExtResource("70_ut7cr")]
+[node name="Model" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/StartPad" unique_id=457753489 instance=ExtResource("70_ut7cr")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/StartPad" unique_id=1498174324]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
@@ -6214,7 +6198,7 @@ shape = SubResource("BoxShape3D_j5uj3")
 [node name="GoalPad" type="StaticBody3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail" unique_id=2097116077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 6)
 
-[node name="Model" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/GoalPad" unique_id=1425514008 instance=ExtResource("71_ewq53")]
+[node name="Model" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/GoalPad" unique_id=1425514008 instance=ExtResource("71_ewq53")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/GoalPad" unique_id=1888391952]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
@@ -6231,7 +6215,7 @@ omni_range = 3.5
 [node name="Station_1_1" type="StaticBody3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/GrayStations" unique_id=1379181374]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
 
-[node name="Model" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/GrayStations/Station_1_1" unique_id=2052549498 instance=ExtResource("72_ywogy")]
+[node name="Model" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/GrayStations/Station_1_1" unique_id=2052549498 instance=ExtResource("72_ywogy")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/GrayStations/Station_1_1" unique_id=1542539150]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
@@ -6241,7 +6225,7 @@ shape = SubResource("BoxShape3D_mt1ox")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 0)
 script = ExtResource("73_o6ypl")
 
-[node name="PedestalModel" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/ResetPedestal" unique_id=721828970 instance=ExtResource("74_ing6a")]
+[node name="PedestalModel" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/ResetPedestal" unique_id=721828970 instance=ExtResource("74_ing6a")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/ResetPedestal" unique_id=643697382]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
@@ -6253,7 +6237,7 @@ script = ExtResource("75_uyjpm")
 
 [node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/PuzzleBall" unique_id=229836401]
 
-[node name="OrbModel" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/PuzzleBall/Visual" unique_id=1201833860 instance=ExtResource("76_71ah0")]
+[node name="OrbModel" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/PuzzleBall/Visual" unique_id=1201833860 instance=ExtResource("76_71ah0")]
 
 [node name="HintArrow" type="Node3D" parent="Gameplay/MainPuzzles/Cluster2_ConCat/ConCatTerracePuzzle/ConCatRail/PuzzleBall" unique_id=733561097]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -6348,241 +6332,241 @@ is_orange_mode = true
 
 [node name="FixedRails" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager" unique_id=33957877]
 
-[node name="rail_fixed_corner" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=634001127 instance=ExtResource("69_pcskq")]
+[node name="rail_fixed_corner" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=634001127 instance=ExtResource("69_pcskq")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 6, 0, 0)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(3, 0)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="rail_fixed_straight" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1975314405 instance=ExtResource("67_8g8a8")]
+[node name="rail_fixed_straight" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1975314405 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 2)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(3, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@51" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=337238012 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@51" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=337238012 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 0)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(4, 0)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@52" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1858200699 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@52" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1858200699 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 0)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(5, 0)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@53" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1631078066 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@53" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1631078066 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12, 0, 0)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(6, 0)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@54" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1317390876 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@54" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1317390876 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14, 0, 0)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(7, 0)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@55" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=353506108 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@55" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=353506108 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16, 0, 0)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(8, 0)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@56" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1277148424 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@56" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1277148424 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18, 0, 0)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(9, 0)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@57" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=684759219 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@57" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=684759219 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 20, 0, 0)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(10, 0)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@58" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1947193102 instance=ExtResource("69_pcskq")]
+[node name="@Node3D@58" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1947193102 instance=ExtResource("69_pcskq")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 22, 0, 0)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(11, 0)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@59" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=85123010 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@59" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=85123010 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 2)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(11, 1)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@60" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=426403354 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@60" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=426403354 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 4)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(11, 2)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@61" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=779872521 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@61" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=779872521 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 6)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(11, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@62" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1505863447 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@62" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1505863447 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 8)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(11, 4)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@63" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=195763020 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@63" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=195763020 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 10)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(11, 5)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@64" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=277993422 instance=ExtResource("69_pcskq")]
+[node name="@Node3D@64" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=277993422 instance=ExtResource("69_pcskq")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 22, 0, 12)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(11, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@65" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=7821620 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@65" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=7821620 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 20, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(10, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@66" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=681600685 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@66" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=681600685 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(9, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@67" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1193152527 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@67" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1193152527 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(8, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@68" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1497376900 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@68" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1497376900 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(7, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@69" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1596203681 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@69" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1596203681 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, 4)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(1, 2)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@70" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1697087483 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@70" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1697087483 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 4, 0, 4)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(2, 2)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@71" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1884286933 instance=ExtResource("69_pcskq")]
+[node name="@Node3D@71" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1884286933 instance=ExtResource("69_pcskq")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 0, 0, 4)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(0, 2)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@72" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=731615258 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@72" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=731615258 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(0, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@73" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=848336192 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@73" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=848336192 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(0, 4)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@74" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=862807582 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@74" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=862807582 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(0, 5)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@75" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=993496195 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@75" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=993496195 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(0, 6)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@76" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1340297506 instance=ExtResource("69_pcskq")]
+[node name="@Node3D@76" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1340297506 instance=ExtResource("69_pcskq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(0, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@77" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=484028755 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@77" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=484028755 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, 14)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(1, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@78" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=732769291 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@78" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=732769291 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 4, 0, 14)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(2, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@79" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1859136206 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@79" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1859136206 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6, 0, 14)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(3, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@80" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=975008594 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@80" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=975008594 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 14)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(4, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@81" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=300313668 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@81" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=300313668 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 14)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(5, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@82" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1589669690 instance=ExtResource("69_pcskq")]
+[node name="@Node3D@82" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1589669690 instance=ExtResource("69_pcskq")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12, 0, 14)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(6, 7)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@83" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1623845890 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@83" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1623845890 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 6)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(3, 3)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@84" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1635281922 instance=ExtResource("69_pcskq")]
+[node name="@Node3D@84" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1635281922 instance=ExtResource("69_pcskq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 8)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(3, 4)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@85" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1718302043 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@85" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=1718302043 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8, 0, 8)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(4, 4)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@86" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=608824573 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@86" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=608824573 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10, 0, 8)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(5, 4)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@87" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=227800195 instance=ExtResource("69_pcskq")]
+[node name="@Node3D@87" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=227800195 instance=ExtResource("69_pcskq")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 12, 0, 8)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(6, 4)
 metadata/kit_prefix = "rail_fixed_"
 
-[node name="@Node3D@88" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=248733970 instance=ExtResource("67_8g8a8")]
+[node name="@Node3D@88" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/FixedRails" unique_id=248733970 instance=ExtResource("67_8g8a8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 10)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(6, 5)
@@ -6590,14 +6574,14 @@ metadata/kit_prefix = "rail_fixed_"
 
 [node name="OrangeSwitchRails" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager" unique_id=60052914]
 
-[node name="rail_switch_day_corner" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/OrangeSwitchRails" unique_id=1133135663 instance=ExtResource("79_skm2t")]
+[node name="rail_switch_day_corner" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/OrangeSwitchRails" unique_id=1133135663 instance=ExtResource("79_skm2t")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6, 0, 4)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(3, 2)
 metadata/kit_prefix = "rail_switch_day_"
 metadata/base_rot_y = 180.0
 
-[node name="rail_switch_day_straight" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/OrangeSwitchRails" unique_id=1994801430 instance=ExtResource("80_rqusu")]
+[node name="rail_switch_day_straight" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/OrangeSwitchRails" unique_id=1994801430 instance=ExtResource("80_rqusu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 12)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(6, 6)
@@ -6607,14 +6591,14 @@ metadata/base_rot_y = 0.0
 [node name="InactiveSwitchRails" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager" unique_id=1328219569]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.085, 0)
 
-[node name="rail_switch_night_straight" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/InactiveSwitchRails" unique_id=314887097 instance=ExtResource("81_cs7fk")]
+[node name="rail_switch_night_straight" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/InactiveSwitchRails" unique_id=314887097 instance=ExtResource("81_cs7fk")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 4)
 metadata/piece_type = "straight"
 metadata/cell = Vector2i(3, 2)
 metadata/kit_prefix = "rail_switch_night_"
 metadata/base_rot_y = 0.0
 
-[node name="rail_switch_night_corner" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/InactiveSwitchRails" unique_id=1401636083 instance=ExtResource("82_8ljba")]
+[node name="rail_switch_night_corner" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailManager/InactiveSwitchRails" unique_id=1401636083 instance=ExtResource("82_8ljba")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 12)
 metadata/piece_type = "corner"
 metadata/cell = Vector2i(6, 6)
@@ -6624,7 +6608,7 @@ metadata/base_rot_y = 0.0
 [node name="StartPad" type="StaticBody3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail" unique_id=1650613921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 0)
 
-[node name="Model" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/StartPad" unique_id=750357961 instance=ExtResource("70_ut7cr")]
+[node name="Model" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/StartPad" unique_id=750357961 instance=ExtResource("70_ut7cr")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/StartPad" unique_id=1139560487]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
@@ -6633,7 +6617,7 @@ shape = SubResource("BoxShape3D_gopvy")
 [node name="GoalPad" type="StaticBody3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail" unique_id=48715197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14)
 
-[node name="Model" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GoalPad" unique_id=1737535133 instance=ExtResource("71_ewq53")]
+[node name="Model" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GoalPad" unique_id=1737535133 instance=ExtResource("71_ewq53")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GoalPad" unique_id=613317143]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
@@ -6650,7 +6634,7 @@ omni_range = 3.5
 [node name="Station_11_0" type="StaticBody3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GrayStations" unique_id=239942862]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 0)
 
-[node name="Model" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GrayStations/Station_11_0" unique_id=1347251345 instance=ExtResource("72_ywogy")]
+[node name="Model" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GrayStations/Station_11_0" unique_id=1347251345 instance=ExtResource("72_ywogy")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GrayStations/Station_11_0" unique_id=84577928]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
@@ -6659,7 +6643,7 @@ shape = SubResource("BoxShape3D_svuu2")
 [node name="Station_6_4" type="StaticBody3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GrayStations" unique_id=120887886]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 8)
 
-[node name="Model" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GrayStations/Station_6_4" unique_id=1518792837 instance=ExtResource("72_ywogy")]
+[node name="Model" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GrayStations/Station_6_4" unique_id=1518792837 instance=ExtResource("72_ywogy")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/GrayStations/Station_6_4" unique_id=571989600]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
@@ -6671,7 +6655,7 @@ script = ExtResource("83_5d3dg")
 
 [node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailSwitch" unique_id=984813457]
 
-[node name="TotemModel" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailSwitch/Visual" unique_id=2745769 instance=ExtResource("84_6usdp")]
+[node name="TotemModel" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailSwitch/Visual" unique_id=2745769 instance=ExtResource("84_6usdp")]
 
 [node name="OmniLight3D" type="OmniLight3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/RailSwitch" unique_id=713144752]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
@@ -6686,7 +6670,7 @@ shape = SubResource("CylinderShape3D_7qgph")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 2)
 script = ExtResource("73_o6ypl")
 
-[node name="PedestalModel" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/ResetPedestal" unique_id=1930719148 instance=ExtResource("74_ing6a")]
+[node name="PedestalModel" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/ResetPedestal" unique_id=1930719148 instance=ExtResource("74_ing6a")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/ResetPedestal" unique_id=360723266]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
@@ -6698,7 +6682,7 @@ script = ExtResource("75_uyjpm")
 
 [node name="Visual" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/PuzzleBall" unique_id=652695790]
 
-[node name="OrbModel" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/PuzzleBall/Visual" unique_id=1062863194 instance=ExtResource("76_71ah0")]
+[node name="OrbModel" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/PuzzleBall/Visual" unique_id=1062863194 instance=ExtResource("76_71ah0")]
 
 [node name="HintArrow" type="Node3D" parent="Gameplay/MainPuzzles/Cluster4_NorthDamAndFalls/BasinRail/PuzzleBall" unique_id=1997710009]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
