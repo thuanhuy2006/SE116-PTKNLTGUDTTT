@@ -323,7 +323,7 @@ func refresh() -> void:
 		t.locked = not WeaponSkills.has_weapon(w)
 		t.active = w == weapon
 		t.disabled = t.locked
-		t.tooltip_text = "Chưa có %s" % WeaponSkills.WEAPON_NAME[w] if t.locked else ""
+		t.tooltip_text = WeaponSkills.locked_text(w) if t.locked else ""
 		t.queue_redraw()
 	var avail := WeaponSkills.tree_available()
 	_lock_note.visible = not avail

@@ -18,9 +18,12 @@ const RETURN_DELAY := 3.0
 ## đánh boss xong mới tính hoàn thành map, mở map kế. `scene` rỗng = map chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
 ## `parts`: scene khác cũng thuộc map (hang Núi – đi qua cửa hang bằng RegionTravel).
 const LEVELS: Array[Dictionary] = [
-	{"code": "1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn", "boss": "res://levels/forest/forest_boss.tscn"},
-	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn"},
-	{"code": "3", "name": "Đầm lầy", "scene": "res://levels/swamp/swamp.tscn", "boss": ""},
+	{"code": "1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn", "boss": "res://levels/forest/forest_boss.tscn",
+		"grants": "weapon_fan"},
+	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn",
+		"grants": "weapon_gun"},
+	# Đầm lầy chưa có boss: về đích ở miệng mặt tượng (lối hầm boss) là xong map → nhận Búa, mở Núi
+	{"code": "3", "name": "Đầm lầy", "scene": "res://levels/swamp/swamp.tscn", "boss": "", "grants": "weapon_hammer"},
 	{"code": "4", "name": "Núi", "scene": "res://levels/mountain/mountain_region.tscn", "boss": "res://levels/mountain/mountain_boss.tscn",
 		"parts": ["res://levels/mountain/mountain_caves.tscn"]},
 ]
@@ -31,6 +34,8 @@ var unlocked_count := 1
 var completed: Array = []
 ## Chỉ số màn đang chơi (-1 = không ở trong màn nào của danh sách).
 var current_level := -1
+## Màn được mở thẳng (F6 / test – không qua Bản đồ thế giới). Bản debug: vũ khí có theo map (WeaponSkills)
+var direct_launch := false
 
 var _last_scene: Node
 var _returning := false
@@ -53,11 +58,8 @@ func _process(_delta: float) -> void:
 func is_level_unlocked(index: int) -> bool:
 	if index < 0 or index >= LEVELS.size():
 		return false
-	if index < unlocked_count:
-		return true
-	# Map trước chưa có màn boss (chưa hoàn thành được – Đầm lầy) thì không chặn map này: mở cùng lúc với map trước.
-	# Map trước có boss rồi thì tự về thứ tự thường (xong map trước mới mở).
-	return index > 0 and str(LEVELS[index - 1].get("boss", "")) == "" and is_level_unlocked(index - 1)
+	# 12/2026: Đầm lầy hoàn thành được (đích ở lối hầm boss) → mọi map mở theo thứ tự (xong map trước mới mở)
+	return index < unlocked_count
 
 
 func is_level_completed(index: int) -> bool:
@@ -88,6 +90,11 @@ func complete_level(index: int) -> void:
 	if not completed.has(index):
 		completed.append(index)
 	SaveManager.set_value("progress", "started", true)
+	# vũ khí thưởng của map (lưới an toàn – Quạt / Súng thường đã nhận lúc hạ boss; Búa nhận ở đây)
+	if index < LEVELS.size():
+		var g := str(LEVELS[index].get("grants", ""))
+		if g != "" and not bool(SaveManager.get_value("progress", g, false)):
+			SaveManager.set_value("progress", g, true)
 	unlock_up_to(index + 1)
 	_save_progress()
 
@@ -103,6 +110,7 @@ func reset_progress() -> void:
 	SaveManager.set_value("progress", "started", false)
 	SaveManager.set_value("progress", "weapon_fan", null)
 	SaveManager.set_value("progress", "weapon_gun", null)
+	SaveManager.set_value("progress", "weapon_hammer", null)
 	# Bí kíp Hộ Vệ (Bác Thợ Rèn trao sau khi cứu sóc) – chơi mới thì nhận lại theo cốt truyện
 	SaveManager.set_value("progress", "skill_book", null)
 	# lời thoại đã xem + mức hồi phục tinh linh (DialogueManager) – chơi lại từ đầu cốt truyện
@@ -124,6 +132,12 @@ func reset_progress() -> void:
 func _load_progress() -> void:
 	unlocked_count = clampi(SaveManager.get_value("progress", "unlocked", 1), 1, LEVELS.size())
 	completed = SaveManager.get_value("progress", "completed", []).duplicate()
+	# save cũ: map đã hoàn thành mà chưa có cờ vũ khí thưởng của map đó → bù cờ
+	for i in completed:
+		if int(i) >= 0 and int(i) < LEVELS.size():
+			var g := str(LEVELS[int(i)].get("grants", ""))
+			if g != "" and not bool(SaveManager.get_value("progress", g, false)):
+				SaveManager.set_value("progress", g, true)
 	AmberPickup.total = int(SaveManager.get_value("progress", "amber", 0))
 	GameMaterials.load_saved(SaveManager)
 	WeaponSkills.load_saved()
@@ -161,6 +175,7 @@ func start_level(index: int) -> bool:
 		return false
 	SaveManager.set_value("progress", "started", true)
 	current_level = index
+	direct_launch = false
 	var path: String = LEVELS[index]["scene"]
 	# checkpoint đã lưu nằm trong scene phụ của map (hang Núi) → vào thẳng scene đó (Level đặt Foxy tại checkpoint)
 	var r: Variant = SaveManager.get_value("resume", "checkpoint", null)
@@ -197,6 +212,7 @@ func _on_scene_changed(scene: Node) -> void:
 	# Mở màn bằng F6 (không qua menu) thì vẫn nhận ra màn nào trong danh sách
 	if current_level == -1:
 		current_level = _index_of_scene(scene.scene_file_path)
+		direct_launch = true
 	# màn boss / map rừng đi qua lại bằng Cổng Rễ (RegionTravel) → cùng một màn có thể thành current_scene nhiều lần
 	if not scene.level_completed.is_connected(_on_level_completed):
 		scene.level_completed.connect(_on_level_completed)
