@@ -13,7 +13,7 @@ const SFX_IDS: Array[StringName] = [
 	&"gun_kameha_charge", &"gun_kameha_beam",
 	&"hammer_swing", &"hammer_slam", &"hammer_charge_tier", &"hammer_knockup_slam", &"hammer_shockwave",
 	&"ult_cannon_fire", &"ult_big_explosion",
-	&"armor_break", &"stone_break", &"wood_break", &"enemy_alert", &"enemy_purify", &"enemy_spit", &"boss_roar",
+	&"armor_break", &"stone_break", &"wood_break", &"enemy_spit", &"boss_roar",
 	&"object_cut", &"water_splash", &"plank_creak_break", &"lever_gate",
 	&"day_night_switch", &"checkpoint", &"chest_open",
 	&"pickup_material", &"pickup_heal", &"weapon_unlock",

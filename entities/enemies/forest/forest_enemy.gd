@@ -792,11 +792,8 @@ func show_alert(elapsed: float, remaining: float) -> void:
 	_ensure_alert()
 	if _alert_sign == null:
 		return
-	var newly_shown := not _alert_shown
 	_alert_sign.visible = true
 	_alert_shown = true
-	if newly_shown:
-		Sfx.play_3d(&"enemy_alert", global_position, -2.5, 0.06)
 	var base := _alert_base_scale()
 	var pop := clampf(elapsed / 0.12, 0.0, 1.0)
 	var s := base * pop * 1.25
@@ -1884,7 +1881,6 @@ func _die(hit_dir: Vector3) -> void:
 	died.emit(self)
 	_burst(Color(0.75, 0.3, 1.0), 14)
 	shake_camera(0.18)
-	Sfx.play_3d(&"enemy_purify", global_position, -1.0, 0.06)
 	if _rng.randf() < heal_drop_chance:
 		_drop_heal()
 	_drop_material()
