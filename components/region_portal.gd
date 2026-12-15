@@ -21,6 +21,12 @@ extends Area3D
 @export var tunnel_size := Vector2(3.4, 6.0)
 ## > 0: lần đầu Foxy tới gần trong bán kính này thì camera lia tới cổng một lần (báo đường đi tiếp)
 @export var announce_distance := 0.0
+## Bật cổng khi nút nguồn phát tín hiệu `activate_signal` / có thuộc tính `activate_property` đúng (ví dụ miệng tượng
+## đá Đầm lầy mở → lối hầm sang màn boss). `activate_message`: thông báo HUD lúc cổng bật.
+@export var activate_source: NodePath
+@export var activate_signal: StringName = &""
+@export var activate_property: StringName = &""
+@export var activate_message := ""
 
 var _cool := 0.0
 var _swirl: MeshInstance3D
@@ -96,6 +102,23 @@ func _ready() -> void:
 	_build_visual()
 	body_entered.connect(_on_body_entered)
 	set_enabled(enabled)
+	if not activate_source.is_empty():
+		_hook_source.call_deferred()
+
+
+func _hook_source() -> void:
+	var src := get_node_or_null(activate_source)
+	if src == null:
+		return
+	if activate_signal != &"" and src.has_signal(activate_signal):
+		src.connect(activate_signal, func(_a = null, _b = null) -> void:
+			if enabled:
+				return
+			set_enabled(true)
+			if activate_message != "":
+				get_tree().call_group("hud", "flash_message", activate_message, 3.5))
+	if activate_property != &"" and bool(src.get(activate_property)):
+		set_enabled(true)
 
 
 func _process(delta: float) -> void:

@@ -163,7 +163,7 @@ func _on_defeated() -> void:
 ## Tái đấu: nguyên liệu văng ra + Cổng Rễ (vòng xoáy lá dưới đất + cột sáng) ở chỗ boss chìm = đích
 func _finish_rematch(bpos: Vector3) -> void:
 	if rematch_amber > 0:
-		AmberPickup.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), rematch_amber)
+		GameMaterials.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), GameMaterials.kind_for_node(self), rematch_amber)
 	_spawn_exit(bpos)
 	var g2 := get_node_or_null(goal)
 	if g2:
@@ -220,7 +220,7 @@ func _spawn_exit(pos: Vector3) -> void:
 func _finish_reward(bpos: Vector3) -> void:
 	_spawn_core(bpos)
 	if reward_amber > 0:
-		AmberPickup.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), reward_amber)
+		GameMaterials.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), GameMaterials.kind_for_node(self), reward_amber)
 	var g2 := get_node_or_null(goal)
 	if g2:
 		(g2 as Node3D).global_position = bpos + Vector3.UP * 1.0

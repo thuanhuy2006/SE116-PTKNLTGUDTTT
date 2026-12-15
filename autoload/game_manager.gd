@@ -30,7 +30,7 @@ const LEVELS: Array[Dictionary] = [
 	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn",
 		"grants": "weapon_gun"},
 	# Đầm lầy chưa có boss: về đích ở miệng mặt tượng (lối hầm boss) là xong map → nhận Búa, mở Núi
-	{"code": "3", "name": "Đầm lầy", "scene": "res://levels/swamp/swamp.tscn", "boss": "", "grants": "weapon_hammer"},
+	{"code": "3", "name": "Đầm lầy", "scene": "res://levels/swamp/swamp.tscn", "boss": "res://levels/swamp/swamp_boss.tscn", "grants": "weapon_hammer"},
 	{"code": "4", "name": "Núi", "scene": "res://levels/mountain/mountain_region.tscn", "boss": "res://levels/mountain/mountain_boss.tscn",
 		"parts": ["res://levels/mountain/mountain_caves.tscn"]},
 ]

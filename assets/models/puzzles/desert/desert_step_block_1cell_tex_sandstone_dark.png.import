@@ -2,25 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sk5qmuc6v1oj"
-path.s3tc="res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.s3tc.ctex"
-path.etc2="res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.etc2.ctex"
+uid="uid://be682eq6h7m0i"
+path="res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
-}
-generator_parameters={
-"md5": "e1f89c6298f8c1f5ec75d59f28198471"
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/models/puzzles/desert/desert_step_block_1cell_tex_sandstone_dark.png"
-dest_files=["res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.s3tc.ctex", "res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.etc2.ctex"]
+dest_files=["res://.godot/imported/desert_step_block_1cell_tex_sandstone_dark.png-a746582c4f2b7a63d6d1b0c6983cbafd.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -28,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -42,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

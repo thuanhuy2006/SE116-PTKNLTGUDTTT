@@ -25,9 +25,11 @@ extends Foxy3DState
 ## Mốc tỉ lệ clip `Knockup_gun` khi súng giật lên bắn luồng đạn Kameha xuyên thấu (F02-F03 ≈ 0.08)
 @export_range(0.02, 0.6, 0.01) var gun_kameha_fire_ratio: float = 0.08
 ## Chiều dài luồng đạn Kameha xuyên thấu (m)
-@export var gun_kameha_length: float = 24.0
+@export var gun_kameha_length: float = 13.0
 ## Bán kính luồng đạn Kameha xuyên thấu (m)
-@export var gun_kameha_radius: float = 1.25
+@export var gun_kameha_radius: float = 0.9
+## Kameha (Hold Súng) trúng tối đa chừng này quái (gần nhất trước) – 0 = xuyên hết
+@export var gun_kameha_max_targets: int = 4
 
 @export_group("Knockup Búa 3 Mốc (Hammer 3-Tier Slam)")
 ## Tỉ lệ clip `Knockup_hammer` khi búa đập mạnh xuống đất
@@ -277,6 +279,8 @@ func _update(delta: float) -> void:
 				foxy.face_direction(m_dir, true)
 			foxy.trigger_screen_shake(default_knockup_shake_intensity * 1.6, default_knockup_shake_duration * 1.4, screen_shake_frequency)
 			last_kameha_beam = foxy.spawn_gun_kameha_beam(foxy.forward(), gun_kameha_length, gun_kameha_radius)
+			if last_kameha_beam != null:
+				last_kameha_beam.set("max_targets", gun_kameha_max_targets)
 	elif foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
 		if not _struck and t >= hammer_slam_ratio:
 			_struck = true

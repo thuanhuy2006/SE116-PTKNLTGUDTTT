@@ -19,6 +19,8 @@ var is_enhanced: bool = false
 var enhanced_push_speed: float = 20.0
 var base_push_speed: float = 6.0
 var piercing: bool = true
+## Trúng tối đa chừng này mục tiêu (dọc tia, gần trước) – 0 = không giới hạn (chiêu cuối R)
+var max_targets: int = 0
 ## Tia 3D tới điểm con trỏ trên thân Rồng Đỏ (Foxy3D.spawn_gun_kameha_beam): giữ thành phần y của `direction`
 var aim_3d: bool = false
 
@@ -278,6 +280,8 @@ func _sweep_beam_targets(beam_len: float) -> int:
 				var iid := enemy.get_instance_id()
 				if _hit_ids.has(iid):
 					continue
+				if max_targets > 0 and _hit_ids.size() >= max_targets:
+					return hits
 				_hit_ids[iid] = true
 				_apply_beam_hit(enemy, sample_pos)
 				hits += 1

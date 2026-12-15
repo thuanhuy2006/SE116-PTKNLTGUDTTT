@@ -41,7 +41,13 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	_lv = get_parent().get_parent() if get_parent() else null
-	if OS.is_debug_build() and (start_at > 0 or _run_directly()):
+	# vừa thua trận boss của map này → luôn tiếp tục ở checkpoint đã lưu (kể cả chạy F6), dùng một lần
+	var after_boss := false
+	var smb := get_tree().root.get_node_or_null("SaveManager")
+	if smb and _lv and str(smb.call("get_value", "resume", "after_boss_death", "")) == _lv.scene_file_path:
+		after_boss = true
+		smb.call("set_value", "resume", "after_boss_death", null)
+	if OS.is_debug_build() and (start_at > 0 or _run_directly()) and not (after_boss and start_at == 0):
 		# chạy thẳng scene (F6) / chọn điểm bắt đầu: bỏ điểm lưu của lần chơi trước – "Không" = đầu map (trên bè)
 		_clear_resume()
 		if start_at > 0:

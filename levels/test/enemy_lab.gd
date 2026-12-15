@@ -87,6 +87,8 @@ var _status: Label
 
 
 func _ready() -> void:
+	# phòng thử: mở sẵn mọi vũ khí + mọi kỹ năng (Cây kỹ năng) – không cần tiến trình cốt truyện
+	get_tree().set_meta(WeaponSkills.SANDBOX_META, true)
 	_gameplay = Node3D.new()
 	_gameplay.name = "Gameplay"
 	add_child(_gameplay)
@@ -429,3 +431,8 @@ func _clear() -> void:
 	for n in get_tree().get_nodes_in_group("enemy"):
 		if n is Node3D and _gameplay.is_ancestor_of(n):
 			n.queue_free()
+
+
+func _exit_tree() -> void:
+	if get_tree() and get_tree().has_meta(WeaponSkills.SANDBOX_META):
+		get_tree().remove_meta(WeaponSkills.SANDBOX_META)

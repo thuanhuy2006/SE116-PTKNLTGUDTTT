@@ -361,16 +361,19 @@ func _check_point_hit(sample_pos: Vector3) -> bool:
 			if not is_instance_valid(enemy_variant):
 				continue
 			var enemy := enemy_variant as Node3D
-			if enemy.global_position.distance_to(search_pos) > search_r or (enemy.has_method("is_dead") and enemy.is_dead()):
+			# quái to (boss – body_radius > 1.5): trúng theo thân, không chỉ quanh tâm chân (đạn chạm thân trước khi tới tâm)
+			var br := float(enemy.call("body_radius")) if enemy.has_method("body_radius") else 0.0
+			var big := br > 1.5
+			if enemy.global_position.distance_to(search_pos) > search_r + (br + 2.5 if big else 0.0) or (enemy.has_method("is_dead") and enemy.is_dead()):
 				continue
 			if enemy.is_in_group("no_gun_auto_aim") or enemy.has_method("try_reflect_bullet"):
 				continue
 			# Kiểm tra khoảng cách ngang thực tế tới tâm viên đạn
 			var horiz_dist := Vector2(enemy.global_position.x - sample_pos.x, enemy.global_position.z - sample_pos.z).length()
-			if horiz_dist > hit_radius + 0.55:
+			if horiz_dist > hit_radius + 0.55 + (br - 0.6 if big else 0.0):
 				continue
 			var dy := enemy.global_position.y - (sample_pos.y - 0.75 if aim_3d else caster.global_position.y)
-			if dy < -HIT_COLUMN_DOWN or dy > HIT_COLUMN_UP:
+			if dy < -(HIT_COLUMN_DOWN + (2.5 if big else 0.0)) or dy > HIT_COLUMN_UP:
 				continue
 			var iid := enemy.get_instance_id()
 			if _hit_ids.has(iid):

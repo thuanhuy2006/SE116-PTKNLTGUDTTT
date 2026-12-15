@@ -15138,7 +15138,7 @@ transform = Transform3D(0.7361216, 0, 0.425, 0, 0.85, 0, -0.425, 0, 0.7361216, -
 
 [node name="Chest_Mine1Corner" parent="Gameplay/Cave1_Mine1" unique_id=1095122296 instance=ExtResource("14_glq8p")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -165, 3, -35.5)
-amber = 20
+amber = 3
 label_text = "Rương Góc Hầm Mỏ Cổ"
 
 [node name="CP_Cave1_Hub" parent="Gameplay/Cave1_Mine1" unique_id=717517474 instance=ExtResource("15_37jek")]
@@ -15302,7 +15302,7 @@ model_path = "res://assets/models/enemies/mountain/crystal_beast/crystal_beast.g
 
 [node name="Chest_Mine1MainSilver" parent="Gameplay/Cave1_Mine1" unique_id=434046071 instance=ExtResource("24_2kqum")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -117.5, 3, -54)
-amber = 30
+amber = 5
 heal = true
 label_text = "Rương Bãi Khai Mỏ"
 
@@ -15317,38 +15317,6 @@ hint_text = "Tảng đá nứt chặn đường ray! Dùng Búa đập vỡ trư
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -118, 3, -76.5)
 travel_distance = 11.0
 blocker_nodes = Array[NodePath]([NodePath("../Mine1_TrackBoulder")])
-
-[node name="Amber_Mine1_Cart1" type="Area3D" parent="Gameplay/Cave1_Mine1" unique_id=1607542095]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -124, 3, -83)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave1_Mine1/Amber_Mine1_Cart1" unique_id=600355689]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_550sp")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave1_Mine1/Amber_Mine1_Cart1" unique_id=792232512]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave1_Mine1/Amber_Mine1_Cart1/Visual" unique_id=2040478410]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_butfc")
-surface_material_override/0 = SubResource("StandardMaterial3D_m2mn2")
-
-[node name="Amber_Mine1_Cart2" type="Area3D" parent="Gameplay/Cave1_Mine1" unique_id=1266459964]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -127, 3, -83)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave1_Mine1/Amber_Mine1_Cart2" unique_id=417169457]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_21q43")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave1_Mine1/Amber_Mine1_Cart2" unique_id=1434061390]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave1_Mine1/Amber_Mine1_Cart2/Visual" unique_id=162118004]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_fjctm")
-surface_material_override/0 = SubResource("StandardMaterial3D_0p3d1")
 
 [node name="Mine1_ForgeLift" parent="Gameplay/Cave1_Mine1" unique_id=1259745795 instance=ExtResource("28_74ldf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 2.7, -66.5)
@@ -15474,6 +15442,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -209, 3, -49.5)
 
 [node name="Chest_Mine1EliteGold" parent="Gameplay/Cave1_Mine1" unique_id=667903441 instance=ExtResource("35_sjk8a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -210.5, 3.1, -54)
+amber = 8
 label_text = "Kho Báu Tinh Anh Mỏ Đá"
 locked_hint = "Hạ Quái Tinh Anh để mở kho báu!"
 
@@ -15533,42 +15502,11 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 3
 
 [node name="Chest_CrystalCorner" parent="Gameplay/Cave2_CrystalCore" unique_id=2123603411 instance=ExtResource("38_gtq2h")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 3, -48)
+amber = 3
 label_text = "Rương Góc Hang Pha Lê"
 
 [node name="CP_Cave2_Hub" parent="Gameplay/Cave2_CrystalCore" unique_id=583654921 instance=ExtResource("15_37jek")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 3, -36.8)
-
-[node name="Amber_CrystalCave_1" type="Area3D" parent="Gameplay/Cave2_CrystalCore" unique_id=1574169829]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 3, -65.5)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave2_CrystalCore/Amber_CrystalCave_1" unique_id=1544291956]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_1oakb")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave2_CrystalCore/Amber_CrystalCave_1" unique_id=1478798170]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave2_CrystalCore/Amber_CrystalCave_1/Visual" unique_id=1624361840]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_u3586")
-surface_material_override/0 = SubResource("StandardMaterial3D_u2h57")
-
-[node name="Amber_CrystalCave_2" type="Area3D" parent="Gameplay/Cave2_CrystalCore" unique_id=524963219]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 3, -63)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave2_CrystalCore/Amber_CrystalCave_2" unique_id=1173125048]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_ug268")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave2_CrystalCore/Amber_CrystalCave_2" unique_id=1033224443]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave2_CrystalCore/Amber_CrystalCave_2/Visual" unique_id=2114982769]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_gjdy2")
-surface_material_override/0 = SubResource("StandardMaterial3D_i8i8g")
 
 [node name="Hint_CrystalCave" parent="Gameplay/Cave2_CrystalCore" unique_id=773169808 instance=ExtResource("16_1luar")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 3, -46.5)
@@ -15722,7 +15660,7 @@ model_path = "res://assets/models/enemies/mountain/mole/mole.glb"
 
 [node name="Chest_CrystalMainSilver" parent="Gameplay/Cave2_CrystalCore" unique_id=1105095693 instance=ExtResource("24_2kqum")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43, 3, -43.5)
-amber = 30
+amber = 5
 heal = true
 label_text = "Rương Sảnh Tây Pha Lê"
 
@@ -15837,6 +15775,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -69.5, 3, -56.5)
 
 [node name="Chest_CrystalCaveGold" parent="Gameplay/Cave2_CrystalCore" unique_id=410436372 instance=ExtResource("35_sjk8a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -71, 3.1, -61)
+amber = 8
 label_text = "Kho Báu Tinh Anh Pha Lê"
 
 [node name="Secret03_CrackedBoulder" parent="Gameplay/Cave2_CrystalCore" unique_id=2063089087 instance=ExtResource("25_rhdd1")]
@@ -15863,31 +15802,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 3, -86.5)
 
 [node name="Chest_Secret03" parent="Gameplay/Cave2_CrystalCore" unique_id=135308267 instance=ExtResource("24_2kqum")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 3, -84)
-amber = 35
+amber = 5
 heal = true
 label_text = "Kho Báu Hốc Pha Lê"
 unlock_sources = Array[NodePath]([NodePath("../Secret03_SwordSeal")])
 locked_hint = "Dùng Kiếm chém đứt trụ bùa để mở khóa!"
-
-[node name="Seed_Secret03" type="Area3D" parent="Gameplay/Cave2_CrystalCore" unique_id=2125287795]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65, 3, -84)
-script = ExtResource("44_yful3")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave2_CrystalCore/Seed_Secret03" unique_id=1064497865]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Seed" type="MeshInstance3D" parent="Gameplay/Cave2_CrystalCore/Seed_Secret03/Visual" unique_id=640787029]
-mesh = SubResource("SphereMesh_o3uu7")
-surface_material_override/0 = SubResource("StandardMaterial3D_kprdf")
-
-[node name="Leaf" type="MeshInstance3D" parent="Gameplay/Cave2_CrystalCore/Seed_Secret03/Visual" unique_id=34499485]
-transform = Transform3D(0.87758255, -0.47942555, 0, 0.47942555, 0.87758255, 0, 0, 0, 1, 0.15, 0.25, 0)
-mesh = SubResource("BoxMesh_np1ij")
-surface_material_override/0 = SubResource("StandardMaterial3D_en8n1")
-
-[node name="Shape1" type="CollisionShape3D" parent="Gameplay/Cave2_CrystalCore/Seed_Secret03" unique_id=39089657]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("SphereShape3D_i4v5h")
 
 [node name="Crystal_ForgeLift" parent="Gameplay/Cave2_CrystalCore" unique_id=700943232 instance=ExtResource("28_74ldf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 2.7, -66.5)
@@ -15979,7 +15898,7 @@ sources = Array[NodePath]([NodePath("../CoreBeamReceiver")])
 
 [node name="Chest_ResonanceCore" parent="Gameplay/Cave2_CrystalCore" unique_id=161760549 instance=ExtResource("35_sjk8a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 11.1, -78)
-amber = 40
+amber = 6
 label_text = "Kho Báu Lõi Núi"
 unlock_sources = Array[NodePath]([NodePath("../CoreBeamReceiver")])
 locked_hint = "Xoay 2 trụ pha lê bằng Quạt dẫn tia sáng vào Bệ Thu!"
@@ -16029,43 +15948,11 @@ transform = Transform3D(0.9659258, 0, -0.25881904, 0, 1, 0, 0.25881904, 0, 0.965
 
 [node name="Chest_MagmaCorner" parent="Gameplay/Cave3_MagmaMine" unique_id=1272058686 instance=ExtResource("14_glq8p")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 162.5, 3, -71.5)
-amber = 25
+amber = 3
 label_text = "Rương Góc Mỏ Dung Nham"
 
 [node name="CP_Cave3_Hub" parent="Gameplay/Cave3_MagmaMine" unique_id=2091168423 instance=ExtResource("15_37jek")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 149.5, 3, -66.5)
-
-[node name="Amber_MagmaCave_1" type="Area3D" parent="Gameplay/Cave3_MagmaMine" unique_id=202604053]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 161.5, 3, -60.5)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave3_MagmaMine/Amber_MagmaCave_1" unique_id=1133081723]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_idyem")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave3_MagmaMine/Amber_MagmaCave_1" unique_id=1920013211]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave3_MagmaMine/Amber_MagmaCave_1/Visual" unique_id=1265818673]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_056gg")
-surface_material_override/0 = SubResource("StandardMaterial3D_pv4pg")
-
-[node name="Amber_MagmaCave_2" type="Area3D" parent="Gameplay/Cave3_MagmaMine" unique_id=1331734315]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 159, 3, -72)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave3_MagmaMine/Amber_MagmaCave_2" unique_id=1893225187]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_k4kbt")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave3_MagmaMine/Amber_MagmaCave_2" unique_id=2114628711]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave3_MagmaMine/Amber_MagmaCave_2/Visual" unique_id=1983105380]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_prtmi")
-surface_material_override/0 = SubResource("StandardMaterial3D_2esjb")
 
 [node name="Hint_MagmaHub" parent="Gameplay/Cave3_MagmaMine" unique_id=340449916 instance=ExtResource("16_1luar")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 159.5, 3, -63)
@@ -16198,7 +16085,7 @@ model_path = "res://assets/models/enemies/mountain/lodestone_mite/lodestone_mite
 
 [node name="Chest_MagmaMainSilver" parent="Gameplay/Cave3_MagmaMine" unique_id=262653783 instance=ExtResource("24_2kqum")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 198, 3, -66)
-amber = 35
+amber = 5
 heal = true
 label_text = "Rương Lò Nham Thạch"
 
@@ -16343,6 +16230,7 @@ model_path = "res://assets/models/enemies/mountain/spike_roller/spike_roller.glb
 
 [node name="Chest_MagmaEliteGold" parent="Gameplay/Cave3_MagmaMine" unique_id=1683840320 instance=ExtResource("35_sjk8a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112, 3.1, -66)
+amber = 8
 label_text = "Kho Báu Tinh Anh Dung Nham"
 
 [node name="Magma_ForgeLift" parent="Gameplay/Cave3_MagmaMine" unique_id=944290092 instance=ExtResource("28_74ldf")]
@@ -16429,7 +16317,7 @@ sources = Array[NodePath]([NodePath("../CoreFlame_ForgeA"), NodePath("../CoreFla
 
 [node name="Chest_MagmaCore" parent="Gameplay/Cave3_MagmaMine" unique_id=81272692 instance=ExtResource("35_sjk8a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 161, 9, -101)
-amber = 40
+amber = 6
 label_text = "Kho Báu Lõi Dung Nham"
 unlock_sources = Array[NodePath]([NodePath("../CoreFlame_ForgeA"), NodePath("../CoreFlame_ForgeB")])
 locked_hint = "Phụt lửa Quạt thắp cả 2 lò rèn!"
@@ -16621,29 +16509,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160.5, 3, 25.5)
 
 [node name="Chest_Secret01" parent="Gameplay/Cave4_Secret01" unique_id=1815178854 instance=ExtResource("35_sjk8a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -165, 3.1, 25.5)
+amber = 5
 label_text = "Kho Báu Hầm Thợ Rèn"
 unlock_sources = Array[NodePath]([NodePath("../Secret01_Stake_A"), NodePath("../Secret01_Stake_B"), NodePath("../Secret01_Stake_C")])
 locked_hint = "Làm cả 3 Cọc Cộng Hưởng cùng sáng để mở rương!"
-
-[node name="Seed_Secret01" type="Area3D" parent="Gameplay/Cave4_Secret01" unique_id=2068688460]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -162.5, 3.1, 25.5)
-script = ExtResource("44_yful3")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave4_Secret01/Seed_Secret01" unique_id=1443916552]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Seed" type="MeshInstance3D" parent="Gameplay/Cave4_Secret01/Seed_Secret01/Visual" unique_id=1890245677]
-mesh = SubResource("SphereMesh_1cijw")
-surface_material_override/0 = SubResource("StandardMaterial3D_kprdf")
-
-[node name="Leaf" type="MeshInstance3D" parent="Gameplay/Cave4_Secret01/Seed_Secret01/Visual" unique_id=1907741115]
-transform = Transform3D(0.87758255, -0.47942555, 0, 0.47942555, 0.87758255, 0, 0, 0, 1, 0.15, 0.25, 0)
-mesh = SubResource("BoxMesh_j6k0g")
-surface_material_override/0 = SubResource("StandardMaterial3D_en8n1")
-
-[node name="Shape1" type="CollisionShape3D" parent="Gameplay/Cave4_Secret01/Seed_Secret01" unique_id=288324798]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("SphereShape3D_6aefp")
 
 [node name="Cave5_PocketWaterfall" type="Node3D" parent="Gameplay" unique_id=1095488577]
 
@@ -16770,41 +16639,9 @@ model_path = "res://assets/models/enemies/mountain/crystal_beast/crystal_beast.g
 
 [node name="Chest_PocketWaterfall" parent="Gameplay/Cave5_PocketWaterfall" unique_id=1404965316 instance=ExtResource("24_2kqum")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.5, 4.2, 62.5)
-amber = 35
+amber = 5
 heal = true
 label_text = "Rương Hang Thác Nước"
-
-[node name="Amber_PocketWF_1" type="Area3D" parent="Gameplay/Cave5_PocketWaterfall" unique_id=1334345009]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57, 3, 72)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave5_PocketWaterfall/Amber_PocketWF_1" unique_id=525813574]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_ifsoo")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave5_PocketWaterfall/Amber_PocketWF_1" unique_id=641808636]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave5_PocketWaterfall/Amber_PocketWF_1/Visual" unique_id=727802059]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_5tqx1")
-surface_material_override/0 = SubResource("StandardMaterial3D_jmgil")
-
-[node name="Amber_PocketWF_2" type="Area3D" parent="Gameplay/Cave5_PocketWaterfall" unique_id=1858975006]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 3, 72)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave5_PocketWaterfall/Amber_PocketWF_2" unique_id=270626185]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_y5htu")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave5_PocketWaterfall/Amber_PocketWF_2" unique_id=922320791]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave5_PocketWaterfall/Amber_PocketWF_2/Visual" unique_id=1293350449]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_asuno")
-surface_material_override/0 = SubResource("StandardMaterial3D_xbvx3")
 
 [node name="Cave6_PocketMidCliff" type="Node3D" parent="Gameplay" unique_id=1475208249]
 
@@ -16916,41 +16753,9 @@ model_path = "res://assets/models/enemies/mountain/mole/mole.glb"
 
 [node name="Chest_PocketMidCliff" parent="Gameplay/Cave6_PocketMidCliff" unique_id=1007814143 instance=ExtResource("24_2kqum")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 4.2, 62.5)
-amber = 35
+amber = 5
 heal = true
 label_text = "Rương Hang Vách Giữa"
-
-[node name="Amber_PocketMC_1" type="Area3D" parent="Gameplay/Cave6_PocketMidCliff" unique_id=1091414313]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 3, 72)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave6_PocketMidCliff/Amber_PocketMC_1" unique_id=104495831]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_ytc40")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave6_PocketMidCliff/Amber_PocketMC_1" unique_id=380225536]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave6_PocketMidCliff/Amber_PocketMC_1/Visual" unique_id=473148767]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_dsjfi")
-surface_material_override/0 = SubResource("StandardMaterial3D_toxpy")
-
-[node name="Amber_PocketMC_2" type="Area3D" parent="Gameplay/Cave6_PocketMidCliff" unique_id=1625825258]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.5, 3, 72)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave6_PocketMidCliff/Amber_PocketMC_2" unique_id=1459898441]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_l6x0y")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave6_PocketMidCliff/Amber_PocketMC_2" unique_id=379771887]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave6_PocketMidCliff/Amber_PocketMC_2/Visual" unique_id=1745058992]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_1d5hp")
-surface_material_override/0 = SubResource("StandardMaterial3D_w1w45")
 
 [node name="Cave7_PocketVolcano" type="Node3D" parent="Gameplay" unique_id=933395948]
 
@@ -17073,40 +16878,8 @@ model_path = "res://assets/models/enemies/mountain/pangolin/pangolin.glb"
 
 [node name="Chest_PocketVolcano" parent="Gameplay/Cave7_PocketVolcano" unique_id=1413204054 instance=ExtResource("35_sjk8a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 165, 4.2, 62.5)
-amber = 40
+amber = 5
 label_text = "Rương Hang Núi Lửa"
-
-[node name="Amber_PocketVL_1" type="Area3D" parent="Gameplay/Cave7_PocketVolcano" unique_id=1623568168]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 159.5, 3, 72)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave7_PocketVolcano/Amber_PocketVL_1" unique_id=1258315507]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_65qql")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave7_PocketVolcano/Amber_PocketVL_1" unique_id=1652162571]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave7_PocketVolcano/Amber_PocketVL_1/Visual" unique_id=602658791]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_gvynn")
-surface_material_override/0 = SubResource("StandardMaterial3D_bty0c")
-
-[node name="Amber_PocketVL_2" type="Area3D" parent="Gameplay/Cave7_PocketVolcano" unique_id=1182672169]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170.5, 3, 72)
-script = ExtResource("27_awqua")
-amount = 10
-
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Cave7_PocketVolcano/Amber_PocketVL_2" unique_id=348647304]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("SphereShape3D_faqyc")
-
-[node name="Visual" type="Node3D" parent="Gameplay/Cave7_PocketVolcano/Amber_PocketVL_2" unique_id=1296445333]
-
-[node name="Gem" type="MeshInstance3D" parent="Gameplay/Cave7_PocketVolcano/Amber_PocketVL_2/Visual" unique_id=439547315]
-transform = Transform3D(0.82357556, -0.28451455, 0, 0.20090094, 1.064483, -0.25119218, 0.062145945, 0.32928318, 0.81203604, 0, 0, 0)
-mesh = SubResource("SphereMesh_dhqig")
-surface_material_override/0 = SubResource("StandardMaterial3D_856dd")
 
 [node name="CaveDecor" type="Node3D" parent="." unique_id=634938975]
 

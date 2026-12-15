@@ -33,7 +33,7 @@ enum Phase {
 var caster: Node3D = null
 var base_sword_damage: float = 10.0
 ## Hệ số sát thương mỗi cây kiếm bay vòng của Skill E (giảm 1 nửa = 0.5x)
-var orbit_sword_damage_multiplier: float = 0.5
+var orbit_sword_damage_multiplier: float = 0.25   # 12/2026 bản 5: E Kiếm giảm (110 → ~75 lên 1 mục tiêu)
 
 ## Cấu hình số tầng và số kiếm mỗi tầng (3 tầng × 10 kiếm = 30 kiếm phủ kín)
 var layer_count: int = 3
