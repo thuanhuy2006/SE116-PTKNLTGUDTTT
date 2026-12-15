@@ -943,10 +943,11 @@ func _alert_base_scale() -> float:
 	return 1.0
 
 
-## Vệt đỏ đường thẳng báo đòn (lao / húc / mổ / bắn thẳng) – 12/2026: BỎ ở quái NHỎ và TINH ANH (đòn cơ bản, báo bằng
-## động tác lấy đà `_pose_update`); quái vừa / lớn vẫn có. Mọi kiểu báo khác (vòng đỏ, nháy đỏ, dấu "!") giữ nguyên.
+## Vệt đỏ đường thẳng báo đòn (lao / húc / lăn / bắn thẳng) – 12/2026: BỎ ở MỌI quái thường (báo bằng động tác lấy đà
+## `_pose_update` + dấu "!" + nháy đỏ), chỉ boss (group "boss") còn vệt. Mọi kiểu báo khác (vòng đỏ chỗ rơi / quanh thân,
+## nháy đỏ, dấu "!") giữ nguyên.
 func shows_warn_lane() -> bool:
-	return size_class != SizeClass.SMALL and size_class != SizeClass.ELITE
+	return is_in_group("boss")
 
 
 ## Tư thế lấy đà lúc gồng (WINDUP) và bung người lúc ra đòn – độ mạnh chung (0 = tắt)

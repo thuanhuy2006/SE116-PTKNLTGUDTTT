@@ -111,7 +111,7 @@ func _can_start_attack() -> bool:
 func _windup_start() -> void:
 	super()
 	_ring.visible = false
-	_line.visible = true
+	_line.visible = shows_warn_lane()   # 12/2026: quái thường không vẽ vệt lao – báo bằng động tác lấy đà
 
 
 func _windup_update(delta: float) -> void:
