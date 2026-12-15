@@ -104,7 +104,7 @@
 [ext_resource type="Script" uid="uid://d4nfj0u253rkm" path="res://entities/enemies/swamp/swamp_mirage_wisp.gd" id="inv_swamp_mirage_wisp"]
 [ext_resource type="Script" uid="uid://ciusp5eqthwae" path="res://entities/enemies/swamp/swamp_mire_blob.gd" id="inv_swamp_mire_blob"]
 [ext_resource type="Script" uid="uid://dlq1kooocncmt" path="res://entities/enemies/swamp/swamp_moss_phantom.gd" id="inv_swamp_moss_phantom"]
-[ext_resource type="Script" path="res://components/level_goal.gd" id="lg_goal"]
+[ext_resource type="Script" path="res://components/region_portal.gd" id="rp_boss"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ksd7i"]
 sky_top_color = Color(0.36, 0.42, 0.38, 1)
@@ -3186,6 +3186,7 @@ reveal_on = NodePath("../../Waves/Wave_DaoTo_5/Wraith_1")
 [node name="Chest_Vinh" type="StaticBody3D" parent="Gameplay/Props" unique_id=1442640527]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 120, 0.4608769, 365)
 script = ExtResource("22_f02dl")
+material_kind = "sand_gem"
 chest_tier = "silver"
 amber = 15
 
@@ -3196,6 +3197,7 @@ script = ExtResource("22_f02dl")
 [node name="Chest_BoCao" type="StaticBody3D" parent="Gameplay/Props" unique_id=1737683025]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 206, 4.45, 184)
 script = ExtResource("22_f02dl")
+material_kind = "sand_gem"
 chest_tier = "silver"
 amber = 20
 
@@ -3529,16 +3531,21 @@ script = ExtResource("42_y48rb")
 seals = Array[NodePath]([NodePath("../../Props/Seal_1"), NodePath("../../Props/Seal_2"), NodePath("../../Props/Seal_3")])
 mouth_source = NodePath("../TideTree")
 
-[node name="Goal_BossTunnel" type="Area3D" parent="Gameplay/Puzzles"]
+[node name="Portal_BossTunnel" type="Area3D" parent="Gameplay/Puzzles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 201, 0.45, 126.4)
-script = ExtResource("lg_goal")
-start_active = false
+script = ExtResource("rp_boss")
+target_scene = "res://levels/swamp/swamp_boss.tscn"
+target_portal = "SpawnPoint"
+enabled = false
+one_way = true
+show_visual = false
+tunnel_size = Vector2(2.2, 2.6)
 activate_source = NodePath("../SealFace")
 activate_signal = &"mouth_opened"
 activate_property = &"mouth_open"
-activate_message = "Miệng tượng đã mở – bước vào lối hầm để hoàn thành Đầm lầy!"
+activate_message = "Miệng tượng đã mở – bước vào lối hầm, Vua Đầm Lầy đang chờ!"
 
-[node name="Shape" type="CollisionShape3D" parent="Gameplay/Puzzles/Goal_BossTunnel"]
+[node name="Shape" type="CollisionShape3D" parent="Gameplay/Puzzles/Portal_BossTunnel"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.6)
 shape = SubResource("BoxShape3D_goal_tunnel")
 

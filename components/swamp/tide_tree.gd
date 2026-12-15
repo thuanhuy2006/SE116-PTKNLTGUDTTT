@@ -94,6 +94,19 @@ func _ground(x: float, z: float) -> float:
 	return float(t.call("height_at", x, z)) if t and t.has_method("height_at") else 0.0
 
 
+## Vào lại map khi miệng tượng đã mở (SealFace._restore): bãi đấu đã xong, nước đã rút, không ra quái
+func restore_done() -> void:
+	phase = "done"
+	drained = true
+	arena_done = true
+	tide_y = drain_y
+	var c := _c()
+	if c:
+		c.set("flooding", false)
+		c.set("flood_paused", false)
+		c.call("set_level_now", 0)
+
+
 ## Nhảy thẳng tới pha (test / debug)
 func force_phase(p: String) -> void:
 	phase = p

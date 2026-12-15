@@ -1,9 +1,11 @@
-[gd_resource type="QuadMesh" load_steps=3 format=3]
+[gd_resource type="QuadMesh" format=3 uid="uid://bel1h4wjb7h10"]
 
-[ext_resource type="Shader" path="res://assets/shaders/storm_grain.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://qoxdf5ntwgt8" path="res://assets/shaders/storm_grain.gdshader" id="1"]
 
 [sub_resource type="ShaderMaterial" id="m"]
+render_priority = 0
 shader = ExtResource("1")
+shader_parameter/color = Color(0.86, 0.72, 0.48, 0.85)
 
 [resource]
 material = SubResource("m")

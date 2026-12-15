@@ -396,9 +396,17 @@ func _fire_gun_bullet(is_moving: bool, play_anim: bool = true) -> void:
 	total_gun_shots_in_combo += 1
 	gun_shot_ratios_fired.append(_elapsed)
 	var shot_id := foxy.begin_normal_attack_swing(false)
+	# đạn đại bác tốn Nội tại mỗi viên (không đủ → tự tắt, bắn đạn thường); trúng không cộng Nội tại
+	if foxy.is_gun_enhanced and not foxy.spend_passive(foxy.gun_enhanced_shot_cost):
+		foxy.set_gun_enhanced(false)
+		Sfx.play(&"gun_enhance_toggle", -1.5, 0.04, 0.88)
 	if foxy.is_gun_enhanced:
 		var land_pos := _resolve_cannonball_landing_pos()
-		last_gun_bullet = foxy.spawn_gun_cannonball(land_pos, 2.5, shot_id, foxy.get_active_normal_passive_gain())
+		last_gun_bullet = foxy.spawn_gun_cannonball(land_pos, 2.5, shot_id, 0)
+		if foxy.get_passive() < foxy.gun_enhanced_shot_cost and not foxy.is_thunder_awakened():
+			foxy.set_gun_enhanced(false)
+			Sfx.play(&"gun_enhance_toggle", -1.5, 0.04, 0.88)
+			foxy.get_tree().call_group("hud", "flash_message", "Hết Nội tại – trở về đạn thường", 1.2)
 	else:
 		# hệ số 1,0 (trước 0,5 → đạn thường chỉ 2 ST/viên, yếu hơn đại bác 12,5 + nổ lan quá nhiều)
 		last_gun_bullet = foxy.spawn_gun_bullet(_locked_dir, -1.0, 1.0, 0.60, shot_id, foxy.get_active_normal_passive_gain())

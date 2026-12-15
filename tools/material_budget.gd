@@ -9,7 +9,7 @@ extends SceneTree
 const MAPS := [
 	["Rừng rậm", ["res://levels/forest/forest.tscn", "res://levels/forest/forest_boss.tscn"]],
 	["Sa mạc", ["res://levels/desert/desert.tscn", "res://levels/desert/pyramid_boss_room.tscn"]],
-	["Đầm lầy", ["res://levels/swamp/swamp.tscn"]],
+	["Đầm lầy", ["res://levels/swamp/swamp.tscn", "res://levels/swamp/swamp_boss.tscn"]],
 	["Núi đá", ["res://levels/mountain/mountain_region.tscn", "res://levels/mountain/mountain_caves.tscn", "res://levels/mountain/mountain_boss.tscn"]],
 ]
 const HIDDEN_MARKS := ["HiddenAreas", "Hidden", "KhuAn", "Secret"]
@@ -17,6 +17,8 @@ const HIDDEN_MARKS := ["HiddenAreas", "Hidden", "KhuAn", "Secret"]
 const EXTRA := [
 	["Đầm lầy", "swamp_scale", 22, "trận bè: hạ 20 quái (~16 Đỉa ×1 + ~4 Ếch ×2)"],
 ]
+## Giá cả cây kỹ năng của vũ khí mỗi map (WeaponSkills) – để in % so với giá
+const TREE := {"amber": "Sword", "sand_gem": "Fan", "swamp_scale": "Gun", "fire_stone": "Hammer"}
 
 var detail := false
 
@@ -42,6 +44,17 @@ func _initialize() -> void:
 			for k in d:
 				parts.append("%s %d" % [k, d[k]])
 			print("   %s: %s" % ["Khu chính" if zone == "main" else "Khu ẩn", ", ".join(parts) if not parts.is_empty() else "0"])
+		var all := {}
+		for zone in tot:
+			for k in tot[zone]:
+				all[k] = int(all.get(k, 0)) + int(tot[zone][k])
+		var pc: Array = []
+		for k in all:
+			var cost := 0
+			for nd in WeaponSkills.TREES.get(StringName(TREE[k]), []):
+				cost += int((nd.get("cost", {}) as Dictionary).get(k, 0))
+			pc.append("%s %d = %d%% cây %s (%d)" % [k, all[k], roundi(100.0 * all[k] / maxf(cost, 1)), TREE[k], cost])
+		print("   Tổng: " + " · ".join(pc))
 	quit()
 
 
@@ -83,5 +96,9 @@ func _walk(n: Node, root: Node, tot: Dictionary, hidden: bool) -> void:
 			_add(tot, zone, _map_kind(root), int(n.get("material_amount")), "hạt " + path)
 		elif sp.ends_with("boss_arena.gd"):
 			_add(tot, zone, _map_kind(root), int(n.get("reward_amber")), "thưởng boss " + path)
+		elif sp.ends_with("boss_vault_chest_reward.gd"):
+			_add(tot, zone, _map_kind(root), int(n.get("material_amount")), "rương kho báu boss " + path)
+		elif sp.ends_with("mountain_boss_controller.gd"):
+			_add(tot, zone, "fire_stone", int(n.get("reward_material")), "thưởng boss " + path)
 	for c in n.get_children():
 		_walk(c, root, tot, hidden)

@@ -42,7 +42,7 @@ const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_ci
 ## Bán kính vòng tròn khi kiếm cắm xuống đất (m)
 @export var storm_ring_radius: float = 2.85
 ## Hệ số sát thương khi vòng kiếm đồng loạt phát nổ (x3 sát thương cơ bản của kiếm)
-@export var storm_explosion_multiplier: float = 3.0
+@export var storm_explosion_multiplier: float = 2.5
 ## Mốc tỉ lệ clip `Skill_e_sword2` khi Foxy đưa kiếm lên trời (kiếm xung quanh bắt đầu bay lên)
 @export_range(0.1, 0.95, 0.05) var sword_raise_ratio: float = 0.55
 ## Thời gian tối thiểu ở giai đoạn 1 trước khi cho phép nối sang giai đoạn 2 (để kiếm kịp xuất hiện khi bấm nhả nhanh)

@@ -23,7 +23,7 @@ const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 ## Tốc độ lốc xoáy trôi chậm về phía trước sau khi đã tới vị trí mục tiêu (m/s)
 @export var slow_drift_speed: float = 1.25
 @export var tick_interval: float = 0.6
-@export var tick_damage: float = 9.0
+@export var tick_damage: float = 12.0
 
 var caster: Foxy3D = null
 var cast_origin: Vector3 = Vector3.ZERO

@@ -75,7 +75,12 @@ const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 ## bị đẩy đập vào vách / quái khác thì choáng. Tắt cho boss / quái có cơ chế riêng (Ếch trên chỗ nấp) → giữ đẩy lùi cũ.
 @export var weapon_reactions := true
 ## Bị đẩy đập vào vách / cây / quái khác: mất chừng này máu + choáng `wall_slam_stun` s
-@export var wall_slam_damage := 30.0
+@export var wall_slam_damage := 15.0
+## Mỗi quái chỉ mất máu vì đập vách / va quái khác tối đa 1 lần mỗi chừng này giây (không ghim vào vách đánh dồn)
+@export var wall_slam_cooldown := 1.0
+## Hệ số tốc độ bị Quạt đẩy (nhát quạt, gió Hold, gió xoay) – 12/2026 bản 5: 0,7 → quãng văng còn ~½
+## (quái nhỏ ~7 m → ~3,5 m, quái vừa ~4 m → ~2 m); gió Hold cuốn quái theo chậm hơn nên cũng ngắn lại
+@export var fan_push_scale := 0.7
 @export var wall_slam_stun := 1.2
 ## Rơi xuống đất sau khi bị hất tung / thả khỏi lốc: choáng chừng này giây (quái vừa +0,2 s)
 @export var land_stun := 1.0
@@ -203,6 +208,7 @@ var _lift_t := 0.0           # đang bị lốc Quạt nhấc bổng (giây còn
 var _lift_ground := 0.0
 var _knock_decay := 30.0
 var _slam_t := 0.0           # cửa sổ kiểm tra đập vách sau cú đẩy
+var _wall_dmg_ms := -100000   # lần cuối mất máu vì đập vách
 var _react_guard := {}       # loại phản ứng → thời điểm (ms) – mỗi cú chỉ tính phá thế 1 lần
 var _land_mult := 1.0
 var _reveal_t := 0.0          # vừa bị lôi ra khỏi chỗ nấp: còn giây nhận thưởng sát thương
@@ -1810,6 +1816,8 @@ func weapon_react(kind: StringName, vel: Vector3, stun_hint := 0.0) -> bool:
 			_react_stun(0.5, false)
 		return true
 	var push := _push_factor()
+	if kind == &"fan_push":
+		vh *= fan_push_scale
 	match kind:
 		&"fan_push":
 			if not uses_gravity() and not knockback_immune:
@@ -2061,17 +2069,27 @@ func _wall_slam(normal: Vector3, other: ForestEnemy) -> void:
 	_burst(Color(0.8, 0.7, 0.55), 12)
 	shake_camera(0.14)
 	Sfx.play_3d(&"hammer_slam", global_position, -1.0, 0.05, 1.25)
-	take_hit(wall_slam_damage, hit_dir)
+	if _wall_dmg_ready():
+		take_hit(wall_slam_damage, hit_dir)
 	_knock = normal * 2.0   # nảy ngược khỏi vách (take_hit vừa đặt đẩy lùi vào vách)
 	_knock_decay = 30.0
 	if state != State.DEAD:
 		_react_stun(wall_slam_stun)
 	if other != null and other.weapon_reactions and other.state != State.DEAD:
-		other.take_hit(wall_slam_damage * 0.6, hit_dir)
+		if other._wall_dmg_ready():
+			other.take_hit(wall_slam_damage * 0.4, hit_dir)
 		if other.state != State.DEAD:
 			if other.size_class != SizeClass.ELITE:
 				other._knock_push(hit_dir * 6.0 * other._push_factor(), 18.0)
 				other._react_stun(wall_slam_stun * 0.8)
+
+
+func _wall_dmg_ready() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _wall_dmg_ms < int(wall_slam_cooldown * 1000.0):
+		return false
+	_wall_dmg_ms = now
+	return true
 
 
 func _hit_weapon() -> StringName:

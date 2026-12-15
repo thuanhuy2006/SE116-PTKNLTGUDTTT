@@ -82,7 +82,7 @@ const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
 ## chiêu E / chiêu cuối của Súng vẫn tính theo gun_damage; Búa 55 (đánh thường ×0,6 =
 ## 33 – chậm nên mỗi nhát nặng, ~1,5× Kiếm). Đánh boss nhân thêm `boss_weapon_mult` (giữ nhịp trận boss như trước).
 @export var sword_damage: int = 13
-@export var fan_damage: int = 5
+@export var fan_damage: int = 7
 @export var gun_damage: int = 10
 @export var gun_bullet_scale: float = 0.4
 @export var gun_cannonball_scale: float = 0.5
@@ -90,7 +90,7 @@ const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
 ## Chiêu kỹ năng theo vũ khí (cân bằng 12/2026 bản 4 – đo bằng tests/skill_damage_audit.gd): gió Hold Quạt = fan_damage ×
 ## `fan_hold_damage_mult`; sóng chém Hold Kiếm = sword_damage × `sword_hold_wave_mult`; mỗi nổ E Búa = hammer_damage ×
 ## `hammer_e_mult`
-@export var fan_hold_damage_mult: float = 6.0
+@export var fan_hold_damage_mult: float = 8.7   # 12/2026 bản 5: Hold Quạt cố định ~68 (gió 61 + nhát quạt)
 @export var sword_hold_wave_mult: float = 3.2
 @export var hammer_e_mult: float = 1.1
 ## Hệ số sát thương lên boss (node trong group "boss") theo vũ khí đang cầm – HurtArea3D áp
@@ -126,11 +126,17 @@ var _skill_hint_ms := 0
 ## Tốc độ đẩy lùi của đạn Súng khi bật trạng thái cường hóa (Skill E) (m/s)
 @export var gun_enhanced_push_speed: float = 16.0
 ## Bán kính tự động tìm và nhắm mục tiêu gần nhất khi bắn Súng (m)
-@export var gun_auto_aim_radius: float = 26.0
+@export var gun_auto_aim_radius: float = 10.0
 ## Súng: mắt công tắc câu đố trong ±góc này trước mặt Foxy được nhắm trước cả quái
 @export var gun_switch_cone_deg: float = 30.0
 ## Số viên đạn tối đa mỗi băng của Súng (hết sẽ tự động reload)
-@export var gun_max_ammo: int = 20
+## Tầm bay của đạn thường (m) – 12/2026 bản 6: 30 → 12 để không bắn quái ngoài màn hình / thả diều từ quá xa
+@export var gun_bullet_range: float = 12.0
+## Đạn đại bác (E Súng bật): mỗi viên tốn chừng này Nội tại; hết Nội tại tự tắt chế độ đại bác. Trúng không cộng Nội tại.
+@export var gun_enhanced_shot_cost: int = 1
+## Hệ số tầm Súng (đạn, tự ngắm, đạn đại bác, Kameha) – màn đặc biệt đặt tạm (pha 2 boss Đầm lầy: boss bơi xa bè)
+var gun_range_mult := 1.0
+@export var gun_max_ammo: int = 15
 ## Khoảng thời gian giữa hai phát bắn khi giữ chuột trái bắn liên thanh (giây)
 @export var gun_fire_interval: float = 0.13
 ## Thời gian giữa 2 phát đạn đại bác parabol khi bật Skill E Súng (1–2 giây/viên)
@@ -2314,6 +2320,10 @@ func get_gun_muzzle_position() -> Vector3:
 
 ## Bật / tắt trạng thái cường hóa của Súng (nhấn E lần 1 bật phát sáng quanh súng + đẩy lùi, nhấn E lần 2 tắt)
 func toggle_gun_enhancement() -> bool:
+	if not is_gun_enhanced and get_passive() < gun_enhanced_shot_cost and not is_thunder_awakened():
+		get_tree().call_group("hud", "flash_message", "Không đủ Nội tại cho đạn đại bác", 1.2)
+		Sfx.play(&"stamina_empty", -4.0, 0.03)
+		return false
 	if not is_gun_enhanced and not skill_ok("e", WEAPON_GUN):
 		return false
 	set_gun_enhanced(not is_gun_enhanced)
@@ -2625,7 +2635,7 @@ func _aim_candidates(radius: float) -> Array[Node3D]:
 
 ## Tự động tìm mục tiêu gần nhất trong phạm vi và xoay mặt Foxy về hướng mục tiêu đó ngay lập tức
 func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
-	var search_rad := gun_auto_aim_radius if max_range <= 0.0 else max_range
+	var search_rad := gun_auto_aim_radius * gun_range_mult if max_range <= 0.0 else max_range
 	var candidates := _aim_candidates(search_rad)
 	# Ưu tiên công tắc giải đố đang đứng sát bên (<= 8.5m, có LOS) nếu không có quái sống ở gần (<= 12m),
 	# tránh quái ở Arena xa (> 12m) cướp góc xoay của Foxy khi đang bắn máng nước.
@@ -2787,6 +2797,7 @@ func spawn_gun_bullet(
 	bullet.direction = shoot_dir
 	bullet.speed = gun_bullet_speed if spd <= 0.0 else spd
 	bullet.damage = float(gun_damage) * gun_bullet_scale * damage_mult
+	bullet.max_distance = gun_bullet_range * gun_range_mult
 	bullet.is_enhanced = is_gun_enhanced
 	if is_gun_enhanced and _endless_param(&"gun_enhanced_pierce", 0.0) > 0.0:
 		bullet.piercing = true
@@ -2832,7 +2843,7 @@ func spawn_gun_cannonball(
 	# đích trên thân mục tiêu cao (con trỏ chỉ vào thân Rồng Đỏ – get_mouse_body_aim): rơi đúng điểm đó trong không gian
 	# chỉ khi con trỏ thật sự đang chỉ vào thân mục tiêu cao (màn boss Núi) – màn khác giữ nguyên đường đạn cũ
 	var air_shot := landing_pos.y > global_position.y + 1.2 and bool(get_mouse_body_aim()["valid"])
-	var horiz_dist := clampf(flat.length(), 1.5, 30.0 if air_shot else 22.0)
+	var horiz_dist := clampf(flat.length(), 1.5, 30.0 if air_shot else gun_bullet_range * gun_range_mult)
 	var shoot_dir := flat.normalized() if flat.length_squared() > 0.001 else forward()
 	var end_pos := project_to_ground(global_position + shoot_dir * horiz_dist) + Vector3(0.0, 0.25, 0.0)
 	if air_shot:
@@ -2891,7 +2902,7 @@ func spawn_gun_kameha_beam(
 
 	beam.caster = self
 	beam.direction = shoot_dir
-	beam.max_length = max_len
+	beam.max_length = max_len * gun_range_mult
 	# con trỏ trên thân Rồng Đỏ → tia ngóc lên / chúc xuống bắn thẳng tới điểm đó
 	var body := get_mouse_body_aim()
 	var beam_from := global_position + Vector3(shoot_dir.x * 0.65, 0.85, shoot_dir.z * 0.65)
@@ -2906,7 +2917,7 @@ func spawn_gun_kameha_beam(
 	if damage_override >= 0.0:
 		beam.damage = damage_override
 	else:
-		beam.damage = float(gun_damage) * (31.5 if is_gun_enhanced else 12.0)
+		beam.damage = float(gun_damage) * (20.0 if is_gun_enhanced else 9.0)   # 12/2026 bản 6: 120 / 315 → 90 / 200
 	if beam_duration > 0.0:
 		beam.duration = beam_duration
 	beam.is_enhanced = is_gun_enhanced
@@ -3335,7 +3346,13 @@ func set_camera_zoom(factor: float, time := 0.6) -> void:
 	if _cam_zoom_tw != null:
 		_cam_zoom_tw.kill()
 	_cam_zoom_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_cam_zoom_tw.tween_property(cam, "position", _cam_base * factor, time)
+	# giữ độ chúc camera đang đặt (set_camera_tilt) – không thì zoom kéo camera về góc mặc định, nhân vật lệch khung
+	var target := _cam_base * factor
+	if not is_zero_approx(_cam_tilt):
+		var dist := Vector2(_cam_base.y, _cam_base.z).length()
+		var a := atan2(_cam_base.y, _cam_base.z) + deg_to_rad(_cam_tilt)
+		target = Vector3(_cam_base.x, sin(a) * dist, cos(a) * dist) * factor
+	_cam_zoom_tw.tween_property(cam, "position", target, time)
 
 
 func get_camera_zoom() -> float:

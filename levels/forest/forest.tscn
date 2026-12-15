@@ -19420,6 +19420,7 @@ shape = SubResource("BoxShape3D_nt1kl")
 [node name="Chest_180_98" type="StaticBody3D" parent="Gameplay/Z3_ThungLung" unique_id=1528369859]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 111, 1, 81.5)
 script = ExtResource("45_r5v5d")
+amber = 22
 label_text = "Rương hang đông"
 
 [node name="WindVent_ToNgaBa" type="Area3D" parent="Gameplay/Z3_ThungLung" unique_id=1393129177]
@@ -21134,6 +21135,7 @@ shape = SubResource("BoxShape3D_dbwcd")
 [node name="Chest_58_4" type="StaticBody3D" parent="Gameplay/Z4_RungTrang" unique_id=1624956914]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 9, 4)
 script = ExtResource("45_r5v5d")
+amber = 22
 label_text = "Rương bãi sói"
 
 [node name="Checkpoint04" parent="Gameplay" unique_id=1556576542 instance=ExtResource("24_bs71b")]
@@ -21821,7 +21823,7 @@ mesh = SubResource("CylinderMesh_dpuki")
 [node name="Chest_160_26" type="StaticBody3D" parent="Gameplay/Z5_DauTruong" unique_id=1158194009]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 148, 9, 26)
 script = ExtResource("45_r5v5d")
-amber = 15
+amber = 28
 label_text = "Rương đấu trường"
 
 [node name="Smith_Boss" type="Node3D" parent="Gameplay" unique_id=1554778938]
@@ -22123,7 +22125,7 @@ pile_scale = 0.28
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -6, 3, 84)
 script = ExtResource("45_r5v5d")
 chest_tier = "silver"
-amber = 20
+amber = 5
 label_text = "Rương khu ẩn H1 (Quạt)"
 unlock_sources = Array[NodePath]([NodePath("../Arena_H1")])
 locked_hint = "Rương bị phong ấn – hạ hết bầy quái phục kích!"
@@ -22172,7 +22174,7 @@ reward_gates = Array[NodePath]([NodePath("../Portcullis_Tower")])
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185.6, 16.2, -6.6)
 script = ExtResource("45_r5v5d")
 chest_tier = "gold"
-amber = 30
+amber = 8
 heal = true
 label_text = "Rương khu ẩn H2 (Súng)"
 

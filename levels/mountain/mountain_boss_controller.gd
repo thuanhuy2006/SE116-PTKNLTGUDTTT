@@ -45,6 +45,8 @@ extends Node3D
 @export var cloud_outer := 175.0
 ## Sân (builder ghi): bán kính sàn + bề rộng cầu thang phía nam – dùng cho vòng đá mọc lên chặn lối ra
 @export var floor_radius := 45.0
+## Đá hỏa tinh thưởng khi hạ Hỏa Long (mọi boss 40)
+@export var reward_material := 40
 @export var stair_width := 6.0
 ## Vòng đá chặn: số cụm đá quanh nửa nam (nửa bắc đã có cột bazan), độ cao tối đa (hệ số scale y)
 @export var gate_rock_count := 72
@@ -723,6 +725,9 @@ func _on_defeated() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_fighting = false
 	get_tree().call_group("hud", "flash_message", "Hỏa Long đã bị đánh bại!", 4.0)
+	# thưởng boss: 40 Đá hỏa tinh như mọi boss (rơi giữa sàn, tự bay về Foxy)
+	if reward_material > 0:
+		GameMaterials.spawn(get_parent(), global_position + Vector3(0, 1.0, 6.0), GameMaterials.FIRE_STONE, reward_material, true)
 	for r in get_tree().get_nodes_in_group("dragon_rock"):
 		r.call("shatter")
 

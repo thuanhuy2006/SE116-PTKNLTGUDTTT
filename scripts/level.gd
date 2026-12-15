@@ -447,6 +447,12 @@ func _death_to_menu(body: Node3D) -> void:
 			var a0: Variant = sm.call("get_value", "run", _amber_key(scene_file_path), null)
 			if a0 is Dictionary:
 				GameMaterials.restore(a0)
+	elif restart_on_death and restart_scene != "":
+		# thua trận boss: lần vào map kế tiếp phải tiếp tục ở checkpoint đã lưu – kể cả chạy thẳng scene map bằng F6
+		# (SwampDebugStart mặc định bỏ điểm lưu khi chạy F6)
+		var sm2 := _save_manager()
+		if sm2:
+			sm2.call("set_value", "resume", "after_boss_death", restart_scene)
 	await ScreenFade.fade_out(self, 1.0, "Foxy đã gục ngã...")
 	FallDeathFx.death_end(self)
 	await get_tree().create_timer(0.9).timeout

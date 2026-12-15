@@ -30,7 +30,7 @@ const INFO := {
 ## Vùng gốc của quái (thư mục script) → nguyên liệu
 const REGION_KIND := {"forest": AMBER, "desert": SAND_GEM, "swamp": SWAMP_SCALE, "mountain": FIRE_STONE}
 
-## Số nguyên liệu mỗi loại quái rơi (tên file script). Quái thường 1–2, quái khỏe 2–5, tinh anh 6–8, boss 40;
+## Số nguyên liệu mỗi loại quái rơi (tên file script). Quái thường 1–2, quái khỏe 2–5, tinh anh 6–8; boss: mỗi boss 40 (thưởng sau trận);
 ## quái do quái khác gọi ra (ấu trùng, hồn bão, lính lăng mộ) 0 – không farm vô hạn được. Không có trong bảng → 1.
 const DROPS := {
 	# Rừng rậm – Hổ phách rừng
@@ -41,16 +41,16 @@ const DROPS := {
 	"desert_scorpion": 1, "desert_sandstone_golem": 2, "desert_sandstorm_wraith": 3, "desert_dune_cobra": 3,
 	"desert_glass_hopper": 1, "desert_sun_jelly": 1, "desert_mirror_mite": 1, "desert_dune_maw": 1,
 	"desert_beacon_eye": 1, "desert_twin_linker": 1,
-	"desert_storm_wisp": 0, "tomb_minion": 0, "sandstone_golem_boss": 25, "pharaoh_mummy_boss": 15,
+	"desert_storm_wisp": 0, "tomb_minion": 0, "sandstone_golem_boss": 25, "pharaoh_mummy_boss": 0,
 	# Đầm lầy – Vảy đầm
 	"swamp_leech": 1, "swamp_poison_frog": 2, "swamp_mud_croc": 5, "swamp_mire_blob": 3, "swamp_lantern_keeper": 3,
 	"swamp_bloat_drifter": 1, "swamp_moss_phantom": 2, "swamp_brood_mother": 3, "swamp_mirage_wisp": 2,
 	"swamp_brood_egg": 0,
-	# Núi đá – Hổ phách rừng (chưa có nguyên liệu riêng)
-	"mountain_prism_tortoise": 4, "mountain_spike_roller": 3, "mountain_lodestone_mite": 3,
-	"mountain_menhir_caller": 4, "mountain_ember_salamander": 3,
-	"mountain_bat": 1, "mountain_mole": 1, "mountain_pangolin": 2, "mountain_crystal_beast": 2,
-	"mountain_crystal_golem": 4, "mountain_lava_golem": 8,
+	# Núi đá – Đá hỏa tinh (12/2026: giảm – cả map Núi ≈ 264 = 120% cây Búa)
+	"mountain_prism_tortoise": 2, "mountain_spike_roller": 1, "mountain_lodestone_mite": 1,
+	"mountain_menhir_caller": 2, "mountain_ember_salamander": 1,
+	"mountain_bat": 1, "mountain_mole": 1, "mountain_pangolin": 1, "mountain_crystal_beast": 1,
+	"mountain_crystal_golem": 2, "mountain_lava_golem": 4,
 }
 
 ## Số lượng các loại khác Hổ phách (Hổ phách nằm ở AmberPickup.total)

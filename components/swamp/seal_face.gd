@@ -80,6 +80,24 @@ func _ready() -> void:
 		var s := get_node_or_null(seals[i])
 		if s and s.has_signal("picked"):
 			s.connect("picked", _on_picked.bind(i))
+	_restore.call_deferred()
+
+
+## Đã mở miệng tượng ở lượt chơi map này (lưu theo node – xóa khi hoàn thành map): vào lại map (chết ở màn boss / thoát
+## giữa chừng) thì mặt tượng đủ 3 Ấn + miệng mở sẵn, Ấn không rơi lại, bãi triều đã rút → đi thẳng vào hầm boss
+func _restore() -> void:
+	var st: Variant = SaveManager.get_node_state(self)
+	if not (st is Dictionary and bool((st as Dictionary).get("mouth", false))):
+		return
+	for np in seals:
+		var sn := get_node_or_null(np)
+		if sn:
+			sn.queue_free()
+	var src := get_node_or_null(mouth_source)
+	if src and src.has_method("restore_done"):
+		src.call("restore_done")
+	set_state(true, true)
+	mouth_opened.emit()
 
 
 func _box(size: Vector3, pos: Vector3) -> CollisionShape3D:
@@ -284,6 +302,7 @@ func open_mouth(with_focus := true) -> void:
 	if mouth_open:
 		return
 	mouth_open = true
+	SaveManager.set_node_state(self, {"mouth": true})
 	if _mouth_block:
 		_mouth_block.set_deferred("disabled", true)
 	if with_focus:
