@@ -21,6 +21,7 @@ const SCENE_PATHS: Array[String] = [
 	"res://ui/options/options_panel.tscn",
 	"res://ui/options/keybind_overlay.tscn",
 	"res://ui/options/keybind_row.tscn",
+	"res://ui/options/touch_layout_overlay.tscn",
 	"res://ui/level_select/level_select.tscn",
 	"res://ui/level_select/level_tile.tscn",
 	"res://ui/components/labeled_slider.tscn",
@@ -38,10 +39,14 @@ const REQUIRED_NODES: Dictionary = {
 	"res://ui/title/confirm_overlay.tscn": [
 		"Dim", "Center/Panel", "%ConfirmButton", "%CancelButton",
 	],
-	"res://ui/options/options_screen.tscn": ["Dim", "Center/OptionsPanel", "%KeybindOverlay"],
+	"res://ui/options/options_screen.tscn": ["Dim", "Center/OptionsPanel", "%KeybindOverlay", "%TouchLayoutOverlay"],
 	"res://ui/options/options_panel.tscn": [
 		"Content/Title", "Content/Music", "Content/Sfx", "Content/Shake",
-		"Content/Fullscreen", "Content/Graphics", "Content/KeysButton", "Content/DoneButton",
+		"Content/Fullscreen", "Content/Graphics", "Content/KeysButton", "Content/MenuButton", "Content/DoneButton",
+	],
+	"res://ui/options/touch_layout_overlay.tscn": [
+		"Dim", "%PreviewControls", "%SelectionFrame", "%Canvas",
+		"%SelectedLabel", "%SizeSlider", "%SizeValue", "%ResetButton", "%CancelButton", "%ApplyButton",
 	],
 	"res://ui/options/keybind_overlay.tscn": [
 		"Center/Panel/Content/Scroll/Pad/Rows",
@@ -187,10 +192,13 @@ func _check_options_screen() -> void:
 	var keybinds := scene.get_node_or_null("%KeybindOverlay")
 	check(keybinds != null and not keybinds.visible,
 		"%KeybindOverlay ẩn khi là instance của options_screen")
+	var touch_layout := scene.get_node_or_null("%TouchLayoutOverlay")
+	check(touch_layout != null and not touch_layout.visible,
+		"%TouchLayoutOverlay ẩn khi là instance của options_screen")
 	scene.free()
 
 
-## options_panel: đủ tiêu đề, ba hàng trượt, hàng toggle và hai nút.
+## options_panel: đủ tiêu đề, ba hàng trượt, hàng toggle và ba nút.
 func _check_options_panel() -> void:
 	var scene := _instantiate("res://ui/options/options_panel.tscn")
 	if scene == null:
@@ -201,6 +209,8 @@ func _check_options_panel() -> void:
 	check(scene.get_node_or_null("Content/Shake") is LabeledSlider, "Shake là LabeledSlider")
 	check(scene.get_node_or_null("Content/Fullscreen") is ToggleRow, "Fullscreen là ToggleRow")
 	check(scene.get_node_or_null("Content/KeysButton") is Button, "KeysButton là Button")
+	var menu_btn := scene.get_node_or_null("Content/MenuButton") as Button
+	check(menu_btn != null and not menu_btn.visible, "MenuButton là Button và ẩn mặc định ở menu chính")
 	check(scene.get_node_or_null("Content/DoneButton") is Button, "DoneButton là Button")
 	scene.free()
 
@@ -401,6 +411,7 @@ func _check_composite_export_forwarding() -> void:
 		"res://ui/options/options_screen.tscn",
 		"res://ui/title/confirm_overlay.tscn",
 		"res://ui/options/keybind_overlay.tscn",
+		"res://ui/options/touch_layout_overlay.tscn",
 	]:
 		var host_scene := _instantiate(host_path)
 		if host_scene == null:

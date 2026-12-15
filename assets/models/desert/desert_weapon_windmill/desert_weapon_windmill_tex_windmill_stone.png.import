@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgrdh7r5b81t3"
 path.s3tc="res://.godot/imported/desert_weapon_windmill_tex_windmill_stone.png-1aded4b3a31eb46fe09b912facc9efdc.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_weapon_windmill_tex_windmill_stone.png-1aded4b3a31eb46fe09b912facc9efdc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_weapon_windmill/desert_weapon_windmill_tex_windmill_stone.png"
-dest_files=["res://.godot/imported/desert_weapon_windmill_tex_windmill_stone.png-1aded4b3a31eb46fe09b912facc9efdc.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_weapon_windmill_tex_windmill_stone.png-1aded4b3a31eb46fe09b912facc9efdc.s3tc.ctex", "res://.godot/imported/desert_weapon_windmill_tex_windmill_stone.png-1aded4b3a31eb46fe09b912facc9efdc.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bccw32cuvbm3y"
 path.s3tc="res://.godot/imported/tex_chest_gold.png-03c0775c534921555cc04fd448ce28ce.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_chest_gold.png-03c0775c534921555cc04fd448ce28ce.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_treasure_chest/tex_chest_gold.png"
-dest_files=["res://.godot/imported/tex_chest_gold.png-03c0775c534921555cc04fd448ce28ce.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_chest_gold.png-03c0775c534921555cc04fd448ce28ce.s3tc.ctex", "res://.godot/imported/tex_chest_gold.png-03c0775c534921555cc04fd448ce28ce.etc2.ctex"]
 
 [params]
 

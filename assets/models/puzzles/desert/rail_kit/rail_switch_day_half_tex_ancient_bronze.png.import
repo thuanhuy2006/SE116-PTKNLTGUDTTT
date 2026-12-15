@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddqd08clpbgro"
 path.s3tc="res://.godot/imported/rail_switch_day_half_tex_ancient_bronze.png-02451c9a31666eceefc0a51fb69186fb.s3tc.ctex"
+path.etc2="res://.godot/imported/rail_switch_day_half_tex_ancient_bronze.png-02451c9a31666eceefc0a51fb69186fb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/rail_switch_day_half_tex_ancient_bronze.png"
-dest_files=["res://.godot/imported/rail_switch_day_half_tex_ancient_bronze.png-02451c9a31666eceefc0a51fb69186fb.s3tc.ctex"]
+dest_files=["res://.godot/imported/rail_switch_day_half_tex_ancient_bronze.png-02451c9a31666eceefc0a51fb69186fb.s3tc.ctex", "res://.godot/imported/rail_switch_day_half_tex_ancient_bronze.png-02451c9a31666eceefc0a51fb69186fb.etc2.ctex"]
 
 [params]
 

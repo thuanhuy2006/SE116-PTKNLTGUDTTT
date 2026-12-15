@@ -1,9 +1,9 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://components/puzzle/blowable_sand_pile.gd" id="1_s5l3h"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_blowable_sand_pile/desert_blowable_sand_pile_tex_desert_rock.png" id="2_r25ok"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_blowable_sand_pile/desert_blowable_sand_pile_tex_sand_dune.png" id="3_27t1r"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_blowable_sand_pile/desert_blowable_sand_pile_tex_sand_stream.png" id="4_hps4m"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_blowable_sand_pile/tex_desert_rock.png" id="2_r25ok"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_blowable_sand_pile/tex_sand_dune.png" id="3_27t1r"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_blowable_sand_pile/tex_sand_stream.png" id="4_hps4m"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_j2mut"]
 size = Vector3(1.8, 1.8, 1.8)

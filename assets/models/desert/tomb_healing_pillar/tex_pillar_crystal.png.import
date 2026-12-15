@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3g70krvr4ejo"
 path.s3tc="res://.godot/imported/tex_pillar_crystal.png-d7bc2c4432edd3f92216a684c60dd30e.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_pillar_crystal.png-d7bc2c4432edd3f92216a684c60dd30e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/tomb_healing_pillar/tex_pillar_crystal.png"
-dest_files=["res://.godot/imported/tex_pillar_crystal.png-d7bc2c4432edd3f92216a684c60dd30e.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_pillar_crystal.png-d7bc2c4432edd3f92216a684c60dd30e.s3tc.ctex", "res://.godot/imported/tex_pillar_crystal.png-d7bc2c4432edd3f92216a684c60dd30e.etc2.ctex"]
 
 [params]
 
@@ -38,4 +39,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

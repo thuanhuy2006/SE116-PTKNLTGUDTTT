@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bs1tct1iwd62"
 path.s3tc="res://.godot/imported/tex_sword_seal_metal.png-ad123d0cde9fe631aff94c752c137355.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_sword_seal_metal.png-ad123d0cde9fe631aff94c752c137355.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_sword_seal/tex_sword_seal_metal.png"
-dest_files=["res://.godot/imported/tex_sword_seal_metal.png-ad123d0cde9fe631aff94c752c137355.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_sword_seal_metal.png-ad123d0cde9fe631aff94c752c137355.s3tc.ctex", "res://.godot/imported/tex_sword_seal_metal.png-ad123d0cde9fe631aff94c752c137355.etc2.ctex"]
 
 [params]
 

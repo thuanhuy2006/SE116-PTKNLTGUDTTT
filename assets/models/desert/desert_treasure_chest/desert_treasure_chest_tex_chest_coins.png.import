@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://j1yogx4ncqce"
 path.s3tc="res://.godot/imported/desert_treasure_chest_tex_chest_coins.png-368f34715ed56019e97196f19bc8d4ca.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_treasure_chest_tex_chest_coins.png-368f34715ed56019e97196f19bc8d4ca.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_treasure_chest/desert_treasure_chest_tex_chest_coins.png"
-dest_files=["res://.godot/imported/desert_treasure_chest_tex_chest_coins.png-368f34715ed56019e97196f19bc8d4ca.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_treasure_chest_tex_chest_coins.png-368f34715ed56019e97196f19bc8d4ca.s3tc.ctex", "res://.godot/imported/desert_treasure_chest_tex_chest_coins.png-368f34715ed56019e97196f19bc8d4ca.etc2.ctex"]
 
 [params]
 

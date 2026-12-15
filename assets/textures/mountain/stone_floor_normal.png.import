@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkev74k58fabb"
 path.s3tc="res://.godot/imported/stone_floor_normal.png-e067e175a840707654094c7f46fc7f55.s3tc.ctex"
+path.etc2="res://.godot/imported/stone_floor_normal.png-e067e175a840707654094c7f46fc7f55.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/mountain/stone_floor_normal.png"
-dest_files=["res://.godot/imported/stone_floor_normal.png-e067e175a840707654094c7f46fc7f55.s3tc.ctex"]
+dest_files=["res://.godot/imported/stone_floor_normal.png-e067e175a840707654094c7f46fc7f55.s3tc.ctex", "res://.godot/imported/stone_floor_normal.png-e067e175a840707654094c7f46fc7f55.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://27bl1vxnll6j"
 path.s3tc="res://.godot/imported/puzzle_ball_orb_tex_cyan_rune.png-13434e8bdaf70630835921a8034b4c11.s3tc.ctex"
+path.etc2="res://.godot/imported/puzzle_ball_orb_tex_cyan_rune.png-13434e8bdaf70630835921a8034b4c11.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/puzzle_ball_orb_tex_cyan_rune.png"
-dest_files=["res://.godot/imported/puzzle_ball_orb_tex_cyan_rune.png-13434e8bdaf70630835921a8034b4c11.s3tc.ctex"]
+dest_files=["res://.godot/imported/puzzle_ball_orb_tex_cyan_rune.png-13434e8bdaf70630835921a8034b4c11.s3tc.ctex", "res://.godot/imported/puzzle_ball_orb_tex_cyan_rune.png-13434e8bdaf70630835921a8034b4c11.etc2.ctex"]
 
 [params]
 

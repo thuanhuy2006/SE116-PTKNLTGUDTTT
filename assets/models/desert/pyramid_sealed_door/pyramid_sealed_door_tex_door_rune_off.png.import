@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://51uh8dstssu6"
 path.s3tc="res://.godot/imported/pyramid_sealed_door_tex_door_rune_off.png-fb7cc4698f417ae12a64471eb8035a73.s3tc.ctex"
+path.etc2="res://.godot/imported/pyramid_sealed_door_tex_door_rune_off.png-fb7cc4698f417ae12a64471eb8035a73.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/pyramid_sealed_door/pyramid_sealed_door_tex_door_rune_off.png"
-dest_files=["res://.godot/imported/pyramid_sealed_door_tex_door_rune_off.png-fb7cc4698f417ae12a64471eb8035a73.s3tc.ctex"]
+dest_files=["res://.godot/imported/pyramid_sealed_door_tex_door_rune_off.png-fb7cc4698f417ae12a64471eb8035a73.s3tc.ctex", "res://.godot/imported/pyramid_sealed_door_tex_door_rune_off.png-fb7cc4698f417ae12a64471eb8035a73.etc2.ctex"]
 
 [params]
 

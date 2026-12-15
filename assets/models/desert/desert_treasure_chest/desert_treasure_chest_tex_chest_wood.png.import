@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://qfhvjw335d5b"
 path.s3tc="res://.godot/imported/desert_treasure_chest_tex_chest_wood.png-f78fa7ae328b25b3e69393c85fac0da6.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_treasure_chest_tex_chest_wood.png-f78fa7ae328b25b3e69393c85fac0da6.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_treasure_chest/desert_treasure_chest_tex_chest_wood.png"
-dest_files=["res://.godot/imported/desert_treasure_chest_tex_chest_wood.png-f78fa7ae328b25b3e69393c85fac0da6.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_treasure_chest_tex_chest_wood.png-f78fa7ae328b25b3e69393c85fac0da6.s3tc.ctex", "res://.godot/imported/desert_treasure_chest_tex_chest_wood.png-f78fa7ae328b25b3e69393c85fac0da6.etc2.ctex"]
 
 [params]
 

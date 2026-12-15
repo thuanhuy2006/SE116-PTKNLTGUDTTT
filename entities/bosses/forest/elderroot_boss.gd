@@ -51,6 +51,9 @@ const BARK_TEX := "res://assets/textures/tree_bark_painted.png"
 ## Phóng to model (model gốc cao ~5,3 m → ~8,5 m)
 const MODEL_SCALE := 1.6
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
+## preload để ShaderWarmup quét được (hoa / hạt chỉ được gọi qua class_name)
+const _FLOWER_SCRIPT := preload("res://entities/bosses/forest/boss_seed_flower.gd")
+const _FLOWER_MODEL_SCRIPT := preload("res://entities/bosses/forest/seed_flower_model.gd")
 
 enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, STOMP, DRAIN, EXPOSED, VOLLEY, WALL, FINISH, TRANSITION, PLANT, SUMMON, ERUPT }
 
@@ -365,6 +368,63 @@ func _ready() -> void:
 	if arena_center_from_boss:
 		arena_center = global_position
 	_home = global_position
+	_prewarm_flowers()
+
+
+## Hoa hạt / hạt rơi chỉ sinh ra giữa trận (mốc 70% / 30%): dựng sẵn hình (giữ tĩnh trong SeedFlowerModel) + 1 bông mẫu
+## ẩn dưới boss để ShaderWarmup vẽ trước vật liệu và CameraOcclusionController dựng sẵn bản mờ (group `fade_warm`).
+## Trước 12/2026 trên điện thoại: 3 hoa mọc khựng ~210 ms, loạt hạt đầu ~300 ms, hoa che Foxy lần đầu ~150 ms.
+func _prewarm_flowers() -> void:
+	var probe := BossSeedFlower.new()
+	var h: float = probe.height
+	probe.free()
+	var holder := Node3D.new()
+	holder.name = "FlowerWarm"
+	holder.visible = false
+	add_child(holder)
+	var m: Dictionary = SeedFlowerModel.build(h)
+	holder.add_child(m.root)
+	holder.add_child(SeedFlowerModel.seed_node(1.0))
+	holder.add_child(SeedFlowerModel.seed_node(1.3))
+	for mi: Node in holder.find_children("*", "MeshInstance3D", true, false):
+		mi.add_to_group(&"fade_warm")
+
+
+## Vật liệu tia bụi / mảnh vụn (CPUParticles3D – vẽ theo instancing, biến thể shader riêng) để ShaderWarmup vẽ trước
+static func warm_instanced_materials() -> Array[Material]:
+	return [_chip_mat(), _dust_mat(), _spark_mat(Color.WHITE), _leaf_mat(), SeedStrike._mat(Color.WHITE)]
+
+
+static func _chip_mat() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.42, 0.28, 0.17)
+	return mat
+
+
+static func _dust_mat() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.55, 0.47, 0.36, 0.7)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return mat
+
+
+static func _spark_mat(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 2.0
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return mat
+
+
+static func _leaf_mat() -> StandardMaterial3D:
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color(0.55, 0.95, 0.6)
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	return lm
 
 
 # ------------------------------------------------------------------ API cho BossArena / test
@@ -1525,9 +1585,7 @@ func _wood_chips(hit_dir: Vector3, n: int) -> void:
 	p.scale_amount_max = 1.4
 	var m := BoxMesh.new()
 	m.size = Vector3(0.34, 0.08, 0.18)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.42, 0.28, 0.17)
-	m.material = mat
+	m.material = _chip_mat()
 	p.mesh = m
 	_fx.add_child(p)
 	p.global_position = global_position + Vector3.UP * 3.4 - (d.normalized() if d.length_squared() > 0.001 else -global_basis.z) * 1.8
@@ -1563,11 +1621,7 @@ func _dust_puff(at: Vector3, n: int) -> void:
 	m.height = 0.5
 	m.radial_segments = 6
 	m.rings = 3
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.47, 0.36, 0.7)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.material = mat
+	m.material = _dust_mat()
 	p.mesh = m
 	_fx.add_child(p)
 	p.global_position = at + Vector3.UP * 0.2
@@ -2413,11 +2467,7 @@ func _wind_on() -> void:
 	p.position.y = 1.0
 	var qm := QuadMesh.new()
 	qm.size = Vector2(0.2, 0.12)
-	var lm := StandardMaterial3D.new()
-	lm.albedo_color = Color(0.55, 0.95, 0.6)
-	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	qm.material = lm
+	qm.material = _leaf_mat()
 	p.mesh = qm
 	_wind.add_child(p)
 	_wind.scale = Vector3.ONE * 0.2
@@ -2557,13 +2607,7 @@ func _spark_at(at: Vector3, color: Color, n: int) -> void:
 	p.gravity = Vector3(0, -9, 0)
 	var m := BoxMesh.new()
 	m.size = Vector3.ONE * 0.12
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 2.0
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.material = mat
+	m.material = _spark_mat(color)
 	p.mesh = m
 	_fx.add_child(p)
 	p.global_position = at
@@ -2682,7 +2726,7 @@ class SeedStrike extends Node3D:
 			_offsets.append(off)
 			_delays.append(0.0 if i == 0 else randf_range(0.0, 0.12))
 
-	func _mat(c: Color) -> StandardMaterial3D:
+	static func _mat(c: Color) -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = c
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

@@ -29,6 +29,7 @@ var respawn_position := Vector3.ZERO
 @export_file("*.tscn") var restart_scene := ""
 ## Thông báo khi về đích (hoàn thành map)
 @export var complete_message := "Hoàn thành khu Rừng! Hệ sinh thái đã hồi sinh."
+const MESH_MERGE := preload("res://components/perf/mesh_merge.gd")
 ## Checkpoint group cũ (checkpoint trước boss) – giờ mọi checkpoint đều lưu; giữ hằng số cho code cũ tham chiếu
 const RESUME_GROUP := "resume_checkpoint"
 var is_respawning := false
@@ -51,15 +52,43 @@ var _bounds_t := 0.0
 @export var fall_watch_time := 0.6
 ## Giữ màn tối có dòng chữ bao lâu (giây) trước khi sáng lại ở chỗ an toàn
 @export var fall_text_hold := 0.7
+## Vào màn (chơi thật): màn tải (LoadingScreen – "ĐANG TẢI... %") trong lúc vẽ trước shader của màn (ShaderWarmup –
+## WebGL không lưu shader đã biên dịch nên bản web lần nào cũng phải biên dịch; không vẽ trước thì khung đầu đứng
+## 5–23 s và khựng khi quái / hiệu ứng hiện ra lần đầu). Game tạm dừng tới khi xong. Autotest (--script) bỏ qua, trừ
+## khi SceneTree có meta "warmup_test".
+@export var warmup_shaders := true
+
+## Mô hình .glb tĩnh gồm nhiều mảnh (mỗi mảnh 1 lần vẽ): gộp mỗi vật thành 1 mesh / vật liệu lúc vào màn. Đo ở Ngã Tư map
+## Sa mạc: 2 khối đá đẩy + bệ reset + 2 ổ khối = ~450 lần vẽ (cả khung hình nên ~150). Chỉ thêm model mà KHÔNG có code
+## nào tìm / đổi từng mảnh của nó sau lúc vào màn (đổi vật liệu thì phải xong trong `_ready` – vật liệu được giữ nguyên).
+const MERGE_MODELS := [
+	"res://assets/models/puzzles/desert/desert_step_block_1cell.glb",
+	"res://assets/models/puzzles/desert/desert_step_block_2cell.glb",
+	"res://assets/models/puzzles/desert/desert_socket_plate_1cell.glb",
+	"res://assets/models/puzzles/desert/desert_socket_plate_2cell.glb",
+	"res://assets/models/puzzles/desert/desert_reset_pedestal.glb",
+	"res://assets/models/desert/desert_tent_small.glb",
+	"res://assets/models/desert/desert_tent_large.glb",
+	"res://assets/models/desert/desert_campfire.glb",
+]
+
+
+func _merge_static_models(root: Node) -> void:
+	for n in root.find_children("*", "Node3D", true, false):
+		if n.scene_file_path in MERGE_MODELS:
+			MESH_MERGE.merge(n as Node3D, 2, "Merged", true)
+
 
 func _ready() -> void:
 	# Vật khôi phục trạng thái đã giải (cổng / cầu / bụi gai) không được lia camera lúc vừa vào màn
 	if not Engine.is_editor_hint():
 		CameraFocus.block()
+	LoadingScreen.mark("_ready các node con")
 	respawn_position = spawn_point.global_position if spawn_point else Vector3.ZERO
 	if player:
 		player.add_to_group("player")
 		player.global_position = respawn_position
+		_reset_interp(player)
 		var health := player.get_node_or_null("Health")
 		if health:
 			health.died.connect(func(): _on_player_died(player))
@@ -69,6 +98,21 @@ func _ready() -> void:
 		kz.player_fell.connect(_on_player_fell.bind(bool(kz.get("instant_respawn"))))
 	for goal in get_tree().get_nodes_in_group("level_goal"):
 		goal.reached.connect(_on_goal_reached)
+	# Bậc thang (mỗi bậc 2 khối): mỗi cầu thang gộp còn 2 lần vẽ
+	var stairs := get_node_or_null("Stairs")
+	if stairs != null and not Engine.is_editor_hint():
+		for st in stairs.get_children():
+			if st is Node3D:
+				MESH_MERGE.merge(st)
+	LoadingScreen.mark("gộp bậc thang")
+	if not Engine.is_editor_hint():
+		_merge_static_models(self)
+	LoadingScreen.mark("gộp model")
+	# Điện thoại: gộp hình cây thành MultiMesh theo khung hình (components/perf/tree_batcher.gd) – trước DistanceCuller
+	# (cây đã gộp tự cull theo ô, đỡ quét thừa 2.610 cây) và trước khi vẽ trước shader
+	if not Engine.is_editor_hint():
+		load("res://components/perf/tree_batcher.gd").call("batch_level", self)
+	LoadingScreen.mark("gộp cây")
 	# Ẩn vật / tắt đèn / dừng hạt ở xa (chỉ lúc chơi – xem components/distance_culler.gd)
 	if distance_culling and not Engine.is_editor_hint():
 		var dc: Node = preload("res://components/distance_culler.gd").new()
@@ -83,12 +127,59 @@ func _ready() -> void:
 		notes.visible = show_notes_in_game
 	if not Engine.is_editor_hint():
 		_persist_enemies()
-	# 12/2026: vào lại từ checkpoint đã lưu → đặt Foxy + camera ngay tại checkpoint trong _ready (không chờ khung sau –
-	# trước đây có lúc thấy đầu map vài khung rồi mới dịch chuyển). Màn che đen tới khi khung đầu tiên vẽ xong.
+	# 12/2026: vào lại từ checkpoint đã lưu → đặt Foxy + camera ngay tại checkpoint trong _ready (không chờ khung sau).
 	if not Engine.is_editor_hint() and is_inside_tree() and get_tree().current_scene == self:
 		_apply_resume()
 	else:
 		_apply_resume.call_deferred()
+	LoadingScreen.mark("Level._ready")
+	if warmup_shaders and not Engine.is_editor_hint():
+		_warmup.call_deferred()
+
+
+## Vẽ trước shader khi màn vừa thành current_scene (vào từ menu, chết chơi lại, Cổng Rễ nạp màn mới). Màn giữ trong
+## bộ nhớ rồi gắn lại (RegionTravel) không chạy lại _ready nên không vẽ lại.
+func _warmup() -> void:
+	if not is_inside_tree() or get_tree().current_scene != self:
+		return
+	var tree := get_tree()
+	if tree.get_script() != null and not tree.has_meta("warmup_test"):
+		return
+	if tree.has_meta(&"no_warmup"):   # công cụ đo (`PerfBench` `nowarm=1`): bỏ vẽ trước – đo phần còn lại của thời gian vào màn
+		return
+	# vào từ menu / qua cổng thì màn tải đang mở sẵn – giữ tiếp; chết chơi lại / F6 thì hiện ngay (chưa thấy màn chơi)
+	var ls := LoadingScreen.open(self, 0.0)
+	var base := ls.progress()
+	var was_paused := tree.paused
+	tree.paused = true
+	var group := scene_file_path
+	var gm := tree.root.get_node_or_null("GameManager")
+	if gm and gm.has_method("_index_of_scene"):
+		var i: int = gm.call("_index_of_scene", scene_file_path)
+		if i >= 0:
+			group = "map%d" % i
+	LoadingScreen.mark("bắt đầu vẽ trước")
+	# điện thoại: màn tải chỉ chờ phần cần ngay; lưới vật che, SFX, shader ngoài khung hình làm dần trong lúc chơi
+	var settings := tree.root.get_node_or_null("SettingsManager")
+	var split: bool = settings != null and bool(settings.call("is_mobile")) and not tree.has_meta(&"warmup_full")
+	get_tree().call_group(&"camera_occlusion_controller", &"prepare", split)
+	LoadingScreen.mark("lưới vật che")
+	var am := tree.root.get_node_or_null("AudioManager")
+	if am and am.has_method("prepare_sfx"):
+		am.call("prepare_sfx", split)
+		am.call("prepare_bgm", scene_file_path, split)
+	LoadingScreen.mark("âm thanh")
+	var dm := tree.root.get_node_or_null("DialogueManager")
+	if dm:
+		dm.call("prepare_begin", self)
+	LoadingScreen.mark("lời thoại")
+	await ShaderWarmup.warm(self, func(t: float) -> void:
+		ls.report(base + (1.0 - base) * t), group, split)
+	LoadingScreen.mark("shader")
+	if is_instance_valid(dm):
+		dm.call("prepare_end")
+	tree.paused = was_paused
+	ls.release()
 
 
 static func _save_manager() -> Node:
@@ -111,7 +202,10 @@ func _apply_resume() -> void:
 	if not resuming:
 		return
 	CameraFocus.block()
-	_cover_until_drawn()
+	var tree := get_tree()
+	var will_warm := warmup_shaders and tree.get_script() == null and not tree.has_meta(&"no_warmup")
+	if not LoadingScreen.is_open() and not will_warm:
+		_cover_until_drawn()
 	var cp := find_child(str(r[1]), true, false) as Node3D
 	if cp == null:
 		return
@@ -123,8 +217,7 @@ func _apply_resume() -> void:
 	if player:
 		player.global_position = respawn_position
 		player.velocity = Vector3.ZERO
-		if player.has_method("reset_physics_interpolation"):
-			player.reset_physics_interpolation()
+		_reset_interp(player)
 
 
 ## 12/2026: quái ĐẶT SẴN trong màn bị hạ thì nhớ lại (SaveManager "progress_world", như cổng / câu đố đã giải) → thoát
@@ -294,6 +387,7 @@ func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 		if body is CharacterBody3D:
 			body.velocity = Vector3.ZERO
 		body.global_position = respawn_position
+		_reset_interp(body)
 		if "_air_top_y" in body:
 			body.set("_air_top_y", body.global_position.y)
 		is_respawning = false
@@ -324,6 +418,7 @@ func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 		load("res://components/region_travel.gd").call("restart", self, restart_scene)
 		return
 	body.global_position = respawn_position
+	_reset_interp(body)
 	var health := body.get_node_or_null("Health")
 	if health and died:
 		health.heal_full()
@@ -364,8 +459,22 @@ func _death_to_menu(body: Node3D) -> void:
 		get_tree().change_scene_to_file("res://ui/title/title_screen.tscn")
 
 
+## Vùng nguy hiểm không phải KillZone (LavaHazardZone của map Núi + hang: nước, khe sương, dung nham) gọi vào đây để
+## dùng chung hoạt ảnh rơi với 3 map kia. `kind`: "water" | "void" | "lava"; `dest` (Vector3) = chỗ quay về riêng của
+## vùng đó (null → checkpoint gần nhất như KillZone). Trả về false nếu không xử lý được (màn không phải current_scene,
+## đang hồi sinh / gục ngã) – bên gọi tự dịch chuyển như cũ.
+func fall_to(body: Node3D, kind: String, dest: Variant = null) -> bool:
+	if is_respawning:
+		return true
+	if not is_inside_tree() or get_tree().current_scene != self:
+		return false
+	body.set_meta(&"fall_kind", kind)
+	_fall_with_fade(body, dest)
+	return true
+
+
 ## Rơi vực / nước (12/2026): màn tối dần → đưa về checkpoint gần nhất (giữ máu) → sáng dần
-func _fall_with_fade(body: Node3D) -> void:
+func _fall_with_fade(body: Node3D, dest: Variant = null) -> void:
 	is_respawning = true
 	# 12/2026: cho người chơi THẤY mình rơi – nước bắn tung + Foxy chìm / camera đứng lại nhìn Foxy rơi khuất,
 	# rồi mờ dần kèm dòng chữ, quay lại chỗ an toàn có vòng sáng (FallDeathFx). Không trừ máu.
@@ -374,7 +483,7 @@ func _fall_with_fade(body: Node3D) -> void:
 		body.remove_meta(&"fall_kind")
 	if "cinematic_lock" in body:
 		body.set("cinematic_lock", true)
-	if kind == "water":
+	if kind == "water" or kind == "lava":
 		body.set_physics_process(false)
 		if body is CharacterBody3D:
 			(body as CharacterBody3D).velocity = Vector3.ZERO
@@ -389,7 +498,8 @@ func _fall_with_fade(body: Node3D) -> void:
 	if body is CharacterBody3D:
 		(body as CharacterBody3D).velocity = Vector3.ZERO
 	FallDeathFx.fall_reset(body)
-	body.global_position = respawn_position
+	body.global_position = dest if dest is Vector3 else respawn_position
+	_reset_interp(body)
 	if "_air_top_y" in body:
 		body.set("_air_top_y", body.global_position.y)
 	get_tree().call_group("arena", "on_player_respawned")
@@ -400,6 +510,15 @@ func _fall_with_fade(body: Node3D) -> void:
 	is_respawning = false
 	FallDeathFx.respawn_flash(body)
 	await ScreenFade.fade_in(self, fall_fade_in)
+
+
+static func _reset_interp(body: Node3D) -> void:
+	if body == null:
+		return
+	body.reset_physics_interpolation()
+	var piv := body.get("camera_pivot") as Node3D
+	if piv != null:
+		piv.reset_physics_interpolation()
 
 
 func _on_goal_reached() -> void:

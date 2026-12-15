@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/puzzles/desert/textures/tex_ancient_bronze.png" id="1_gkkli"]
+
+[resource]
+resource_name = "Mat_Ancient_Bronze"
+cull_mode = 2
+albedo_texture = ExtResource("1_gkkli")
+metallic = 0.85
+roughness = 0.42

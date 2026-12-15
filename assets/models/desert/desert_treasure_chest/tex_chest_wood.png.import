@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://url3qnrgkoci"
 path.s3tc="res://.godot/imported/tex_chest_wood.png-8d0730f608792765f9e211f1b2e2369e.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_chest_wood.png-8d0730f608792765f9e211f1b2e2369e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_treasure_chest/tex_chest_wood.png"
-dest_files=["res://.godot/imported/tex_chest_wood.png-8d0730f608792765f9e211f1b2e2369e.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_chest_wood.png-8d0730f608792765f9e211f1b2e2369e.s3tc.ctex", "res://.godot/imported/tex_chest_wood.png-8d0730f608792765f9e211f1b2e2369e.etc2.ctex"]
 
 [params]
 

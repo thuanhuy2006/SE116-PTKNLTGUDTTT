@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bt58j480ytbo7"
 path.s3tc="res://.godot/imported/Player_Bullet.png-dff62e54e82aef2a5a9e20aa3c713d03.s3tc.ctex"
+path.etc2="res://.godot/imported/Player_Bullet.png-dff62e54e82aef2a5a9e20aa3c713d03.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/foxy/fox_hat/Player_Bullet.png"
-dest_files=["res://.godot/imported/Player_Bullet.png-dff62e54e82aef2a5a9e20aa3c713d03.s3tc.ctex"]
+dest_files=["res://.godot/imported/Player_Bullet.png-dff62e54e82aef2a5a9e20aa3c713d03.s3tc.ctex", "res://.godot/imported/Player_Bullet.png-dff62e54e82aef2a5a9e20aa3c713d03.etc2.ctex"]
 
 [params]
 

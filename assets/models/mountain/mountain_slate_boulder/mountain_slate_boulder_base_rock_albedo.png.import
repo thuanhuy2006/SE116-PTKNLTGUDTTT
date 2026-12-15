@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://csf4hbg5rwrhe"
 path.s3tc="res://.godot/imported/mountain_slate_boulder_base_rock_albedo.png-ef2c9664929c5f68f7c5058df3fdca42.s3tc.ctex"
+path.etc2="res://.godot/imported/mountain_slate_boulder_base_rock_albedo.png-ef2c9664929c5f68f7c5058df3fdca42.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mountain/mountain_slate_boulder/mountain_slate_boulder_base_rock_albedo.png"
-dest_files=["res://.godot/imported/mountain_slate_boulder_base_rock_albedo.png-ef2c9664929c5f68f7c5058df3fdca42.s3tc.ctex"]
+dest_files=["res://.godot/imported/mountain_slate_boulder_base_rock_albedo.png-ef2c9664929c5f68f7c5058df3fdca42.s3tc.ctex", "res://.godot/imported/mountain_slate_boulder_base_rock_albedo.png-ef2c9664929c5f68f7c5058df3fdca42.etc2.ctex"]
 
 [params]
 

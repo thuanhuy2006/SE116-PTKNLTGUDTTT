@@ -109,6 +109,12 @@ func _ready() -> void:
 	scale = Vector3.ONE * 0.01
 
 
+## Chỉ để vẽ trước shader (DialogueManager.prepare_begin): đặt model ở mức hồi phục `k`
+func warm(k: float) -> void:
+	if _model:
+		_model.set("strength", k)
+
+
 func _offset() -> Vector3:
 	# model đứng bay ngang tầm Foxy, lệch sang phải; quả cầu thì lơ lửng trên vai
 	return Vector3(1.6, 0.25, 0.5) if _model else Vector3(1.2, 1.9, 0.4)

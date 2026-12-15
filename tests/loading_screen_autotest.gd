@@ -1,0 +1,133 @@
+extends SceneTree
+
+## Màn tải (LoadingScreen, ui/loading/):
+## 1. Bản đồ thế giới → màn (GameManager.start_level): màn tải hiện ngay, nạp màn chạy nền (màn cũ chưa đổi), bấm vào
+##    màn lần 2 trong lúc tải bị bỏ qua, đổi màn → Level giữ màn tải trong lúc vẽ trước shader (game tạm dừng) → xong
+##    thì màn tải chạy tới 100%, mờ đi, tự xóa; game chạy tiếp.
+## 2. Cổng (RegionTravel) map → màn boss lần đầu: màn tải che suốt chuyến, màn boss vẽ trước shader rồi mới hiện.
+## 3. Quay lại map đang giữ trong bộ nhớ (không nạp, không vẽ trước): màn tải vẫn hiện rồi đóng; đúng màn cũ.
+## 4. Phím / chuột bị nuốt lúc màn tải đang hiện.
+## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/loading_screen_autotest.gd
+## Lưu ý: ghi SaveManager (progress/started, điểm lưu) – sao lưu user://save.cfg trước.
+
+const FOREST := "res://levels/forest/forest.tscn"
+const BOSS := "res://levels/forest/forest_boss.tscn"
+var _fails := 0
+
+
+func check(n: String, ok: bool, extra := "") -> void:
+	print("CHECK %s %s %s" % [n, "PASS" if ok else "FAIL", extra])
+	if not ok:
+		_fails += 1
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+## Chốt an toàn: lỗi script giữa chừng làm _run dừng mà không quit → thoát sau 6 phút thật
+func _process(_delta: float) -> bool:
+	if Time.get_ticks_msec() > 360000:
+		print("RESULT FAIL (quá giờ – test bị kẹt)")
+		quit(1)
+	return false
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+## Chờ tới khi cond() đúng, tối đa ms thật (để test không treo nếu điều kiện không bao giờ đúng)
+func until(cond: Callable, ms := 30000) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while not cond.call():
+		if Time.get_ticks_msec() - t0 > ms:
+			return false
+		await process_frame
+	return true
+
+
+func _run() -> void:
+	set_meta("warmup_test", true)
+	set_meta("loading_test", true)   # nạp màn chạy nền như khi chơi thật
+	var gm := root.get_node("GameManager")
+	var sm := root.get_node_or_null("SaveManager")
+	if sm:
+		sm.call("set_value", "resume", "checkpoint", null)
+	gm.call("go_to_level_select")
+	await frames(5)
+	var menu := current_scene
+	var menu_id := menu.get_instance_id()
+
+	# ---- 1. Bản đồ thế giới → map Rừng
+	var ok: bool = gm.call("start_level", 0)
+	check("start_level_ok", ok)
+	await frames(1)
+	var ls := LoadingScreen.current()
+	check("loading_opens_on_start", ls != null)
+	check("menu_still_current_while_loading", current_scene == menu)
+	check("second_start_ignored", not gm.call("start_level", 0))
+	# 4. phím bị nuốt
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_ESCAPE
+	ev.physical_keycode = KEY_ESCAPE
+	ev.pressed = true
+	await until(func() -> bool: return ls._root.modulate.a > 0.99, 3000)
+	root.push_input(ev)
+	check("input_swallowed", root.is_input_handled())
+	var saw_load_progress := [0.0]
+	var got := await until(func() -> bool:
+		if ls and is_instance_valid(ls):
+			saw_load_progress[0] = maxf(saw_load_progress[0], ls.progress())
+		return current_scene != null and current_scene.get_instance_id() != menu_id and current_scene is Level, 60000)
+	check("scene_changed_to_forest", got and current_scene.scene_file_path == FOREST)
+	check("load_progress_reported", saw_load_progress[0] >= LoadingScreen.LOAD_SHARE - 0.01, str(saw_load_progress[0]))
+	await frames(2)
+	check("warmup_holds_loading", ShaderWarmup.is_running() and LoadingScreen.is_open() and ls.hold_count() >= 1)
+	check("paused_during_warmup", paused)
+	got = await until(func() -> bool: return not LoadingScreen.is_open(), 60000)
+	check("loading_closed_after_warmup", got)
+	check("unpaused_after", not paused)
+	var forest := current_scene
+	var fp := forest.get("player") as Node3D
+	var cam := root.get_viewport().get_camera_3d()
+	check("foxy_camera_current", cam != null and fp != null and fp.is_ancestor_of(cam), str(cam))
+
+	# ---- 2. Cổng map → màn boss (đi 2 chiều để map được giữ lại)
+	RegionTravel.go(fp, BOSS, "SpawnPoint", false)
+	got = await until(func() -> bool: return LoadingScreen.is_open(), 3000)
+	check("loading_opens_on_travel", got)
+	var covered := [true]
+	got = await until(func() -> bool:
+		# màn boss đã là current_scene mà vẽ trước chưa xong thì màn tải phải còn che
+		var at_boss := current_scene != null and current_scene.scene_file_path == BOSS
+		if at_boss and ShaderWarmup.is_running() and not LoadingScreen.is_open():
+			covered[0] = false
+		return at_boss and not RegionTravel.busy and not ShaderWarmup.is_running(), 60000)
+	check("arrived_boss", got)
+	check("boss_covered_while_warming", covered[0])
+	got = await until(func() -> bool: return not LoadingScreen.is_open(), 10000)
+	check("loading_closed_at_boss", got)
+	var boss := current_scene
+	var bp := boss.get("player") as Node3D
+	var sp := boss.get("spawn_point") as Node3D
+	check("foxy_at_spawn", bp != null and sp != null and bp.global_position.distance_to(sp.global_position) < 1.0)
+	check("forest_kept", RegionTravel.kept_scene(FOREST) == forest)
+
+	# ---- 3. Quay về map đang giữ (không nạp lại, không vẽ trước)
+	RegionTravel.go(bp, FOREST, "Checkpoint07", false)
+	got = await until(func() -> bool: return LoadingScreen.is_open(), 3000)
+	check("loading_opens_on_return", got)
+	got = await until(func() -> bool: return current_scene == forest and not RegionTravel.busy, 10000)
+	check("back_to_same_forest", got)
+	check("no_warmup_on_kept", not ShaderWarmup.is_running())
+	got = await until(func() -> bool: return not LoadingScreen.is_open(), 10000)
+	check("loading_closed_on_return", got)
+	check("not_paused_after_return", not paused)
+
+	RegionTravel.clear_kept()
+	set_meta("warmup_test", null)
+	set_meta("loading_test", null)
+	print("RESULT %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])
+	quit(0 if _fails == 0 else 1)

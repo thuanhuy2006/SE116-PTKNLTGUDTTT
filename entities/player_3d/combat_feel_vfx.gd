@@ -9,7 +9,11 @@ extends Node
 ## 5. Tia lửa va chạm 3D theo màu vũ khí (Hit Sparks), hạt hồi máu 3D và bụi tiếp đất 3D.
 ## 6. Khi đánh trúng quái: quái nháy trắng, văng máu (giọt + vệt loang trên nền), vệt sáng lóe ra và vòng sáng lan.
 
+const FxBatch := preload("res://components/perf/fx_batch.gd")
 const OVERLAY_SHADER := preload("res://assets/shaders/screen_vfx_overlay.gdshader")
+## Điện thoại: bản không đọc lại ảnh màn hình, vẽ trên lưới thưa (OverlayGrid)
+const OVERLAY_SHADER_LITE := preload("res://assets/shaders/screen_vfx_overlay_lite.gdshader")
+const OverlayGrid := preload("res://components/perf/overlay_grid.gd")
 
 ## Ngưỡng tỉ lệ máu bắt đầu hiện viền đỏ cảnh báo (0.35 = còn <= 35% HP)
 @export_range(0.1, 0.6, 0.05) var low_hp_threshold: float = 0.35
@@ -27,7 +31,7 @@ const OVERLAY_SHADER := preload("res://assets/shaders/screen_vfx_overlay.gdshade
 var foxy: Foxy3D = null
 
 var _canvas_layer: CanvasLayer = null
-var _overlay_rect: ColorRect = null
+var _overlay_rect: Control = null
 var _overlay_mat: ShaderMaterial = null
 
 # Trạng thái hiệu ứng màn hình (0..1)
@@ -75,6 +79,10 @@ var landing_dust_count: int = 0
 func _ready() -> void:
 	foxy = get_parent() as Foxy3D
 	_setup_screen_overlay()
+	# bộ gộp mảnh hiệu ứng có sẵn trong màn từ đầu → ShaderWarmup vẽ trước được vật liệu của nó
+	var fx := FxBatch.new()
+	fx.name = "FxBatch"
+	add_child(fx)
 	if foxy != null:
 		_was_on_floor = foxy.is_on_floor()
 		if foxy.health_node != null:
@@ -100,17 +108,19 @@ func _setup_screen_overlay() -> void:
 	_canvas_layer.name = "ScreenVfxLayer"
 	# Layer 0: vẽ đè lên thế giới 3D nhưng nằm dưới GameHud (layer 1) và StaminaHUD (layer 10)
 	_canvas_layer.layer = 0
+	_canvas_layer.visible = false
 	add_child(_canvas_layer)
 
-	_overlay_rect = ColorRect.new()
+	var settings := get_node_or_null("/root/SettingsManager")
+	var lite := settings != null and bool(settings.call("is_mobile"))
+	_overlay_rect = (OverlayGrid.new() as Control) if lite else ColorRect.new()
 	_overlay_rect.name = "ScreenVfxOverlay"
 	_overlay_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_overlay_rect.color = Color(1.0, 1.0, 1.0, 1.0)
 	_overlay_rect.visible = false
 
 	_overlay_mat = ShaderMaterial.new()
-	_overlay_mat.shader = OVERLAY_SHADER
+	_overlay_mat.shader = OVERLAY_SHADER_LITE if lite else OVERLAY_SHADER
 	_overlay_rect.material = _overlay_mat
 	_canvas_layer.add_child(_overlay_rect)
 
@@ -423,6 +433,8 @@ func _update_screen_effects(unscaled_dt: float) -> void:
 		or _heal_flash > 0.002
 	)
 	_overlay_rect.visible = any_active
+	if _canvas_layer != null:
+		_canvas_layer.visible = any_active
 	if not any_active:
 		return
 
@@ -756,239 +768,166 @@ func _resolve_hit_position(entity: Node) -> Vector3:
 class _HitSparkBurst:
 	extends Node3D
 
+	const LIFE := 0.24
+
 	var spark_color: Color = Color(1.0, 0.9, 0.5)
 	var scale_mult: float = 1.0
 	var _age: float = 0.0
-	var _life: float = 0.24
-	var _core: MeshInstance3D = null
-	var _core_mat: StandardMaterial3D = null
-	var _slashes: Array[MeshInstance3D] = []
-	var _slash_mat: StandardMaterial3D = null
-	var _sparks: Array[Dictionary] = []
+	var _fx: Node3D = null
+	var _core := -1
+	var _slashes: Array = []   # [ô, hướng xoay]
+	var _sparks: Array = []    # [ô, hướng xoay, vị trí, vận tốc]
 
 	func _ready() -> void:
-		# 1. Tâm lóe sáng tròn trắng-vàng
-		_core_mat = StandardMaterial3D.new()
-		_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_core_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_core_mat.albedo_color = Color(1.0, 0.98, 0.92, 0.95)
-		_core_mat.emission_enabled = true
-		_core_mat.emission = spark_color.lightened(0.35)
-		_core_mat.emission_energy_multiplier = 2.6
-
-		var sm := SphereMesh.new()
-		sm.radius = 0.18 * scale_mult
-		sm.height = 0.36 * scale_mult
-		sm.radial_segments = 8
-		sm.rings = 4
-		_core = MeshInstance3D.new()
-		_core.mesh = sm
-		_core.material_override = _core_mat
-		_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_core)
-
-		# 2. Vệt chữ X cắt ngang (hit-flash kiểu anime)
-		_slash_mat = StandardMaterial3D.new()
-		_slash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_slash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_slash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_slash_mat.albedo_color = Color(spark_color.r, spark_color.g, spark_color.b, 0.92)
-		_slash_mat.emission_enabled = true
-		_slash_mat.emission = spark_color
-		_slash_mat.emission_energy_multiplier = 2.2
-
+		_fx = FxBatch.of(self)
+		_core = _fx.take(FxBatch.SPHERE_ADD)                  # 1. tâm lóe sáng tròn
 		var base_rot := randf() * TAU
-		for i in 2:
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.95 * scale_mult, 0.055 * scale_mult, 0.055 * scale_mult)
-			var mi := MeshInstance3D.new()
-			mi.mesh = bm
-			mi.material_override = _slash_mat
-			mi.rotation = Vector3(randf_range(-0.4, 0.4), base_rot + float(i) * (PI * 0.5), randf_range(-0.5, 0.5))
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mi)
-			_slashes.append(mi)
-
-		# 3. Các tia lửa nhỏ bắn tỏa xung quanh
-		var shard_mesh := BoxMesh.new()
-		shard_mesh.size = Vector3(0.045 * scale_mult, 0.045 * scale_mult, 0.24 * scale_mult)
-		for i in 6:
-			var mat := StandardMaterial3D.new()
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			mat.albedo_color = Color(spark_color.r, spark_color.g, spark_color.b, 0.95)
-			mat.emission_enabled = true
-			mat.emission = spark_color.lightened(0.2)
-			mat.emission_energy_multiplier = 2.0
-
-			var mi := MeshInstance3D.new()
-			mi.mesh = shard_mesh
-			mi.material_override = mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mi)
-
+		for i in 2:                                           # 2. vệt chữ X cắt ngang (hit-flash kiểu anime)
+			_slashes.append([_fx.take(FxBatch.BOX_ADD),
+				Basis.from_euler(Vector3(randf_range(-0.4, 0.4), base_rot + float(i) * (PI * 0.5), randf_range(-0.5, 0.5)))])
+		for i in 6:                                           # 3. tia lửa nhỏ bắn tỏa xung quanh
 			var yaw := (TAU / 6.0) * float(i) + randf_range(-0.35, 0.35)
 			var elev := randf_range(-0.25, 0.75)
 			var dir := Vector3(cos(yaw) * cos(elev), sin(elev), sin(yaw) * cos(elev)).normalized()
-			var spd := randf_range(4.2, 7.6) * scale_mult
-			if dir.length_squared() > 0.01:
-				mi.look_at_from_position(Vector3.ZERO, dir, Vector3.UP)
-			_sparks.append({
-				"node": mi,
-				"mat": mat,
-				"vel": dir * spd,
-			})
+			_sparks.append([_fx.take(FxBatch.BOX_ADD), Basis.looking_at(dir, Vector3.UP), Vector3.ZERO,
+				dir * randf_range(4.2, 7.6) * scale_mult])
+
+	func _exit_tree() -> void:
+		if _fx == null or not is_instance_valid(_fx):
+			return
+		_fx.drop(FxBatch.SPHERE_ADD, _core)
+		for e: Array in _slashes + _sparks:
+			_fx.drop(FxBatch.BOX_ADD, e[0])
+		_fx = null
 
 	func _process(delta: float) -> void:
+		if _fx == null:
+			return
 		var dt := clampf(delta / maxf(Engine.time_scale, 0.04), 0.0, 0.05)
 		_age += dt
-		var t := clampf(_age / _life, 0.0, 1.0)
-		var fade := 1.0 - t
-
-		if _core != null:
-			var core_s := lerpf(1.45, 0.12, pow(t, 0.65))
-			_core.scale = Vector3.ONE * core_s
-			_core_mat.albedo_color.a = fade * 0.95
-
-		if _slash_mat != null:
-			_slash_mat.albedo_color.a = fade * fade * 0.92
-		for mi in _slashes:
-			mi.scale = Vector3(lerpf(0.6, 1.65, t), lerpf(1.2, 0.15, t), lerpf(1.2, 0.15, t))
-
-		for item in _sparks:
-			var mi := item["node"] as MeshInstance3D
-			var mat := item["mat"] as StandardMaterial3D
-			var vel: Vector3 = item["vel"]
-			vel.y -= 11.0 * dt
-			item["vel"] = vel
-			mi.position += vel * dt
-			mi.scale = Vector3(fade, fade, maxf(fade * 1.15, 0.15))
-			mat.albedo_color.a = fade
-
-		if _age >= _life:
+		if _age >= LIFE:
 			queue_free()
+			return
+		var t := _age / LIFE
+		var fade := 1.0 - t
+		var o := global_position
+		_fx.put(FxBatch.SPHERE_ADD, _core, Transform3D(Basis.from_scale(Vector3.ONE * 0.18 * scale_mult * lerpf(1.45, 0.12, pow(t, 0.65))), o),
+			Color(1.0, 0.98, 0.92, fade * 0.95))
+		var sz := Vector3(0.95 * lerpf(0.6, 1.65, t), 0.055 * lerpf(1.2, 0.15, t), 0.055 * lerpf(1.2, 0.15, t)) * scale_mult
+		var sc := Color(spark_color, fade * fade * 0.6)
+		for e: Array in _slashes:
+			_fx.put(FxBatch.BOX_ADD, e[0], Transform3D((e[1] as Basis) * Basis.from_scale(sz), o), sc)
+		var ssz := Vector3(0.045 * fade, 0.045 * fade, 0.24 * maxf(fade * 1.15, 0.15)) * scale_mult
+		sc.a = fade * 0.6
+		for e: Array in _sparks:
+			var vel: Vector3 = e[3]
+			vel.y -= 11.0 * dt
+			e[3] = vel
+			e[2] = (e[2] as Vector3) + vel * dt
+			_fx.put(FxBatch.BOX_ADD, e[0], Transform3D((e[1] as Basis) * Basis.from_scale(ssz), o + (e[2] as Vector3)), sc)
+
 
 
 class _LandingDustBurst:
 	extends Node3D
 
+	const LIFE := 0.34
+
 	var strength: float = 1.0
 	var _age: float = 0.0
-	var _life: float = 0.34
-	var _puffs: Array[Dictionary] = []
+	var _fx: Node3D = null
+	var _puffs: Array = []   # [ô, vị trí, vận tốc]
 
 	func _ready() -> void:
-		var sm := SphereMesh.new()
-		sm.radius = 0.16 * strength
-		sm.height = 0.24 * strength
-		sm.radial_segments = 7
-		sm.rings = 4
+		_fx = FxBatch.of(self)
 		for i in 6:
-			var mat := StandardMaterial3D.new()
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			mat.albedo_color = Color(0.86, 0.82, 0.74, 0.52)
-
-			var mi := MeshInstance3D.new()
-			mi.mesh = sm
-			mi.material_override = mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var ang := (TAU / 6.0) * float(i) + randf_range(-0.22, 0.22)
 			var dir := Vector3(cos(ang), 0.0, sin(ang))
-			mi.position = dir * 0.26 + Vector3(0.0, 0.08, 0.0)
-			add_child(mi)
-			_puffs.append({
-				"node": mi,
-				"mat": mat,
-				"vel": dir * randf_range(1.6, 2.5) * strength + Vector3(0.0, randf_range(0.45, 0.9), 0.0),
-			})
+			_puffs.append([_fx.take(FxBatch.SPHERE_MIX), dir * 0.26 + Vector3(0.0, 0.08, 0.0),
+				dir * randf_range(1.6, 2.5) * strength + Vector3(0.0, randf_range(0.45, 0.9), 0.0)])
+
+	func _exit_tree() -> void:
+		if _fx == null or not is_instance_valid(_fx):
+			return
+		for e: Array in _puffs:
+			_fx.drop(FxBatch.SPHERE_MIX, e[0])
+		_fx = null
 
 	func _process(delta: float) -> void:
+		if _fx == null:
+			return
 		_age += delta
-		var t := clampf(_age / _life, 0.0, 1.0)
-		var fade := 1.0 - t
-		for item in _puffs:
-			var mi := item["node"] as MeshInstance3D
-			var mat := item["mat"] as StandardMaterial3D
-			var vel: Vector3 = item["vel"]
-			mi.position += vel * delta
-			item["vel"] = vel * maxf(1.0 - 4.2 * delta, 0.0)
-			mi.scale = Vector3.ONE * lerpf(0.75, 1.65, t)
-			mat.albedo_color.a = 0.52 * fade * fade
-		if _age >= _life:
+		if _age >= LIFE:
 			queue_free()
+			return
+		var t := _age / LIFE
+		var sz := Vector3(0.16, 0.12, 0.16) * strength * lerpf(0.75, 1.65, t)
+		var col := Color(0.86, 0.82, 0.74, 0.52 * (1.0 - t) * (1.0 - t))
+		for e: Array in _puffs:
+			var vel: Vector3 = e[2]
+			e[1] = (e[1] as Vector3) + vel * delta
+			e[2] = vel * maxf(1.0 - 4.2 * delta, 0.0)
+			_fx.put(FxBatch.SPHERE_MIX, e[0], Transform3D(Basis.from_scale(sz), global_position + (e[1] as Vector3)), col)
+
 
 
 class _HealSparkleBurst:
 	extends Node3D
 
+	const LIFE := 0.55
+
 	var _age: float = 0.0
-	var _life: float = 0.55
-	var _dots: Array[Dictionary] = []
+	var _fx: Node3D = null
+	var _dots: Array = []   # [ô, góc, độ cao, tốc độ lên]
 
 	func _ready() -> void:
-		var sm := SphereMesh.new()
-		sm.radius = 0.075
-		sm.height = 0.15
-		sm.radial_segments = 6
-		sm.rings = 3
+		_fx = FxBatch.of(self)
 		for i in 6:
-			var mat := StandardMaterial3D.new()
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			mat.albedo_color = Color(0.45, 1.0, 0.62, 0.92)
-			mat.emission_enabled = true
-			mat.emission = Color(0.55, 1.0, 0.68)
-			mat.emission_energy_multiplier = 2.0
+			_dots.append([_fx.take(FxBatch.SPHERE_ADD), (TAU / 6.0) * float(i), randf_range(-0.2, 0.25), randf_range(1.6, 2.5)])
 
-			var mi := MeshInstance3D.new()
-			mi.mesh = sm
-			mi.material_override = mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var ang := (TAU / 6.0) * float(i)
-			mi.position = Vector3(cos(ang) * 0.48, randf_range(-0.2, 0.25), sin(ang) * 0.48)
-			add_child(mi)
-			_dots.append({
-				"node": mi,
-				"mat": mat,
-				"ang": ang,
-				"speed_y": randf_range(1.6, 2.5),
-			})
+	func _exit_tree() -> void:
+		if _fx == null or not is_instance_valid(_fx):
+			return
+		for e: Array in _dots:
+			_fx.drop(FxBatch.SPHERE_ADD, e[0])
+		_fx = null
 
 	func _process(delta: float) -> void:
+		if _fx == null:
+			return
 		_age += delta
-		var t := clampf(_age / _life, 0.0, 1.0)
-		var fade := 1.0 - t
-		for item in _dots:
-			var mi := item["node"] as MeshInstance3D
-			var mat := item["mat"] as StandardMaterial3D
-			var ang: float = float(item["ang"]) + delta * 3.5
-			item["ang"] = ang
-			var r := lerpf(0.48, 0.28, t)
-			mi.position = Vector3(cos(ang) * r, mi.position.y + float(item["speed_y"]) * delta, sin(ang) * r)
-			mi.scale = Vector3.ONE * lerpf(1.1, 0.2, t)
-			mat.albedo_color.a = fade * 0.92
-		if _age >= _life:
+		if _age >= LIFE:
 			queue_free()
+			return
+		var t := _age / LIFE
+		var r := lerpf(0.48, 0.28, t)
+		var b := Basis.from_scale(Vector3.ONE * 0.075 * lerpf(1.1, 0.2, t))
+		var col := Color(0.45, 1.0, 0.62, (1.0 - t) * 0.92)
+		for e: Array in _dots:
+			e[1] = float(e[1]) + delta * 3.5
+			e[2] = float(e[2]) + float(e[3]) * delta
+			_fx.put(FxBatch.SPHERE_ADD, e[0], Transform3D(b, global_position + Vector3(cos(e[1]) * r, e[2], sin(e[1]) * r)), col)
+
 
 
 ## Nháy trắng quái: phủ material trắng lên mọi MeshInstance3D của quái, mờ dần rồi trả lại overlay cũ
 class _EnemyWhiteFlash:
 	extends Node
 
-	const SKIP_KEYWORDS := ["ring", "hpbar", "healthbar", "warn", "alert", "lane", "shadow", "indicator", "marker"]
+	const SKIP_KEYWORDS := ["ring", "hpbar", "healthbar", "warn", "alert", "lane", "shadow", "indicator", "marker", "glare"]
 
 	var _life: float = 0.12
 	var _age: float = 0.0
 	var _entries: Array[Dictionary] = []
 	var _mats: Array[StandardMaterial3D] = []
+	var _body: Node3D = null   # quái có thân gộp (ForestEnemy.set_hit_flash) – nháy qua shader, không phủ lớp
 
 	func setup(root: Node3D, duration: float) -> bool:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		_life = maxf(duration, 0.03)
+		if root.has_method(&"set_hit_flash") and root.call(&"set_hit_flash", 0.95):
+			_body = root
+			return true
 		var base := StandardMaterial3D.new()
 		base.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		base.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1039,6 +978,8 @@ class _EnemyWhiteFlash:
 		var a := 0.95 if t < 0.35 else 0.95 * pow(1.0 - (t - 0.35) / 0.65, 1.4)
 		for m in _mats:
 			m.albedo_color.a = a
+		if _body != null and is_instance_valid(_body):
+			_body.call(&"set_hit_flash", a)
 		if _age >= _life:
 			_restore()
 			queue_free()
@@ -1047,6 +988,8 @@ class _EnemyWhiteFlash:
 		_restore()
 
 	func _restore() -> void:
+		if _body != null and is_instance_valid(_body):
+			_body.call(&"set_hit_flash", 0.0)
 		for e in _entries:
 			var node = e["mi"]
 			if not is_instance_valid(node):
@@ -1068,41 +1011,28 @@ class _EnemyHitImpact:
 	var ground_y: float = 0.0
 
 	const BLOOD_COLOR := Color(0.50, 0.08, 0.78, 0.95)
+	const SPLAT_COLOR := Color(0.36, 0.05, 0.58, 0.85)
 	const LIFE := 2.2
 	const SPLAT_HOLD := 1.3
 	const MAX_SPLATS := 8
 
 	var _built: bool = false
+	var _light := false   # điện thoại mức Thấp: bớt nửa số tia / giọt (mỗi mảnh dời bằng script mỗi khung)
 	var _age: float = 0.0
-	var _rings: Array[Dictionary] = []
-	var _streaks: Array[Dictionary] = []
-	var _drops: Array[Dictionary] = []
-	var _splats: Array[Dictionary] = []
-	var _mist: MeshInstance3D = null
-	var _mist_mat: StandardMaterial3D = null
+	var _fx: Node3D = null
+	var _rings: Array = []     # [ô, màu, trễ, sống, cỡ cuối]
+	var _streaks: Array = []   # [ô, hệ trục, hướng, quãng đã bay, tốc độ, dài, dày, sống, màu] – ô −1 = đã tắt
+	var _drops: Array = []     # [ô, vị trí toàn cục, vận tốc, bán kính] – ô −1 = đã rơi
+	var _splats: Array = []    # [ô, vị trí, hệ trục xoay, bán kính, lúc rơi, méo]
+	var _mist := -1
+	var _ring_basis := Basis.IDENTITY
 	var _right: Vector3 = Vector3.RIGHT
 	var _up: Vector3 = Vector3.UP
 	var _view: Vector3 = Vector3.BACK
 
-	static func _make_mat(col: Color, additive: bool) -> StandardMaterial3D:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		if additive:
-			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.albedo_color = col
-		return m
-
-	func _add_mesh(mesh: Mesh, mat: Material) -> MeshInstance3D:
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		return mi
-
 	func build() -> void:
+		_fx = FxBatch.of(self)
+		_light = FxBatch.lights_off(self)
 		# Hệ trục hướng về camera để vòng sáng & vệt sáng luôn nằm trên mặt phẳng màn hình
 		var cam: Camera3D = null
 		if get_viewport() != null:
@@ -1118,37 +1048,30 @@ class _EnemyHitImpact:
 			_right = Vector3.RIGHT
 		_right = _right.normalized()
 		_up = _right.cross(_view).normalized()
+		_ring_basis = Basis(_right, _view, _up)
 
-		_build_rings()
+		_rings.append([_fx.take(FxBatch.RING_ADD), Color(1.0, 1.0, 1.0, 0.95), 0.0, 0.24, 3.0 * scale_mult])
+		_rings.append([_fx.take(FxBatch.RING_ADD), Color(tint, 0.85), 0.035, 0.32, 4.0 * scale_mult])
 		_build_streaks()
 		_build_blood()
 		_built = true
 
-	func _build_rings() -> void:
-		var ring_basis := Basis(_right, _view, _up)
-		var specs := [
-			{"col": Color(1.0, 1.0, 1.0, 0.95), "delay": 0.0, "life": 0.24, "end": 3.0},
-			{"col": Color(tint.r, tint.g, tint.b, 0.85), "delay": 0.035, "life": 0.32, "end": 4.0},
-		]
-		for spec in specs:
-			var tm := TorusMesh.new()
-			tm.inner_radius = 0.40
-			tm.outer_radius = 0.47
-			tm.rings = 32
-			tm.ring_segments = 4
-			var mat := _make_mat(spec["col"], true)
-			var mi := _add_mesh(tm, mat)
-			mi.basis = ring_basis
-			mi.scale = Vector3.ONE * 0.01
-			_rings.append({
-				"node": mi, "mat": mat, "a": float(spec["col"].a),
-				"delay": float(spec["delay"]), "life": float(spec["life"]), "end": float(spec["end"]) * scale_mult,
-			})
+	func _exit_tree() -> void:
+		if _fx == null or not is_instance_valid(_fx):
+			return
+		for e: Array in _rings:
+			_fx.drop(FxBatch.RING_ADD, e[0])
+		for e: Array in _streaks:
+			_fx.drop(FxBatch.BOX_ADD, e[0])
+		_fx.drop(FxBatch.SPHERE_MIX, _mist)
+		for e: Array in _drops:
+			_fx.drop(FxBatch.SPHERE_MIX, e[0])
+		for e: Array in _splats:
+			_fx.drop(FxBatch.DISC, e[0])
+		_fx = null
 
 	func _build_streaks() -> void:
-		var count := 12 if scale_mult >= 1.2 else 9
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.032, 0.032, 1.0)
+		var count := (12 if scale_mult >= 1.2 else 9) if not _light else 6
 		# Hướng tia ưu tiên lệch theo hướng đòn đánh (chiếu lên mặt phẳng màn hình)
 		var bias := Vector2(hit_dir.dot(_right), hit_dir.dot(_up))
 		var bias_ang := atan2(bias.y, bias.x) if bias.length_squared() > 0.0001 else 0.0
@@ -1162,45 +1085,19 @@ class _EnemyHitImpact:
 				x = d.cross(Vector3.UP)
 			x = x.normalized()
 			var y := d.cross(x).normalized()
-			var col := Color(1.0, 1.0, 1.0, 0.95) if i % 2 == 0 else Color(tint.r, tint.g, tint.b, 0.95)
-			var mat := _make_mat(col, true)
-			var mi := _add_mesh(mesh, mat)
-			mi.transform = Transform3D(Basis(x, y, d), d * 0.12 * scale_mult)
-			mi.scale = Vector3(1.0, 1.0, 0.01)
-			_streaks.append({
-				"node": mi, "mat": mat, "dir": d,
-				"speed": randf_range(15.0, 23.0) * scale_mult,
-				"len": randf_range(0.8, 1.5) * scale_mult,
-				"thick": randf_range(0.8, 1.5) * scale_mult,
-				"life": randf_range(0.28, 0.40),
-			})
+			_streaks.append([_fx.take(FxBatch.BOX_ADD), Basis(x, y, d), d, 0.12 * scale_mult,
+				randf_range(15.0, 23.0) * scale_mult, randf_range(0.8, 1.5) * scale_mult, randf_range(0.8, 1.5) * scale_mult * 0.032,
+				randf_range(0.28, 0.40), Color(1.0, 1.0, 1.0) if i % 2 == 0 else Color(tint, 1.0)])
 
 	func _build_blood() -> void:
-		# Sương máu bung nhanh tại điểm trúng
-		var ms := SphereMesh.new()
-		ms.radius = 0.2 * scale_mult
-		ms.height = 0.4 * scale_mult
-		ms.radial_segments = 10
-		ms.rings = 5
-		_mist_mat = _make_mat(Color(0.62, 0.18, 0.92, 0.55), false)
-		_mist = _add_mesh(ms, _mist_mat)
-		_mist.position = hit_dir * 0.12
-
-		var count := 14 if scale_mult >= 1.2 else 10
+		_mist = _fx.take(FxBatch.SPHERE_MIX)   # sương máu bung nhanh tại điểm trúng
+		var count := (14 if scale_mult >= 1.2 else 10) if not _light else 5
 		var side := hit_dir.cross(Vector3.UP).normalized()
 		for i in count:
-			var sm := SphereMesh.new()
-			var r := randf_range(0.03, 0.06) * scale_mult
-			sm.radius = r
-			sm.height = r * 2.0
-			sm.radial_segments = 6
-			sm.rings = 3
-			var mat := _make_mat(BLOOD_COLOR, false)
-			var mi := _add_mesh(sm, mat)
-			mi.position = hit_dir * 0.1 + Vector3(randf_range(-0.08, 0.08), randf_range(-0.08, 0.08), randf_range(-0.08, 0.08))
 			var vel := hit_dir * randf_range(5.5, 9.5) + side * randf_range(-2.8, 2.8) + Vector3(0.0, randf_range(1.8, 3.8), 0.0)
-			_drops.append({"node": mi, "mat": mat, "vel": vel * clampf(scale_mult, 0.7, 1.3), "r": r, "alive": true})
-
+			_drops.append([_fx.take(FxBatch.SPHERE_MIX),
+				global_position + hit_dir * 0.1 + Vector3(randf_range(-0.08, 0.08), randf_range(-0.08, 0.08), randf_range(-0.08, 0.08)),
+				vel * clampf(scale_mult, 0.7, 1.3), randf_range(0.03, 0.06) * scale_mult])
 		# Một vệt máu loang ngay dưới quái, hơi lệch theo hướng đòn
 		if has_ground:
 			_add_splat(global_position + hit_dir * randf_range(0.25, 0.5), randf_range(0.16, 0.24) * scale_mult)
@@ -1208,104 +1105,97 @@ class _EnemyHitImpact:
 	func _add_splat(world_pos: Vector3, radius: float) -> void:
 		if not has_ground or _splats.size() >= MAX_SPLATS:
 			return
-		var cm := CylinderMesh.new()
-		cm.top_radius = radius
-		cm.bottom_radius = radius
-		cm.height = 0.01
-		cm.radial_segments = 10
-		cm.rings = 1
-		var mat := _make_mat(Color(0.36, 0.05, 0.58, 0.85), false)
-		mat.render_priority = 1
-		var mi := _add_mesh(cm, mat)
-		mi.global_position = Vector3(world_pos.x, ground_y + 0.012, world_pos.z)
-		mi.rotation.y = randf() * TAU
-		var sx := randf_range(0.8, 1.35)
-		mi.scale = Vector3(sx * 0.4, 1.0, (2.0 - sx) * 0.4)
-		_splats.append({"node": mi, "mat": mat, "born": _age, "sx": sx})
+		_splats.append([_fx.take(FxBatch.DISC), Vector3(world_pos.x, ground_y + 0.016, world_pos.z),
+			Basis(Vector3.UP, randf() * TAU), radius * 2.0, _age, randf_range(0.8, 1.35)])
 
 	func _process(delta: float) -> void:
-		if not _built:
+		if not _built or _fx == null:
 			return
 		var udt := clampf(delta / maxf(Engine.time_scale, 0.04), 0.0, 0.05)
 		var sdt := minf(delta, 0.05)
 		_age += udt
-
-		# Vòng sáng lan rộng
-		for ring in _rings:
-			var rt := clampf((_age - float(ring["delay"])) / float(ring["life"]), 0.0, 1.0)
-			var rmi := ring["node"] as MeshInstance3D
-			var rmat := ring["mat"] as StandardMaterial3D
-			if _age < float(ring["delay"]):
-				rmi.visible = false
-				continue
-			rmi.visible = rt < 1.0
-			var grow := 1.0 - pow(1.0 - rt, 3.0)
-			rmi.scale = Vector3.ONE * lerpf(0.2, float(ring["end"]), grow)
-			rmat.albedo_color.a = float(ring["a"]) * (1.0 - rt) * (1.0 - rt)
-
-		# Vệt sáng lóe ra
-		for st in _streaks:
-			var smi := st["node"] as MeshInstance3D
-			if not smi.visible:
-				continue
-			var stt := clampf(_age / float(st["life"]), 0.0, 1.0)
-			var sd: Vector3 = st["dir"]
-			# Bay nhanh, giảm tốc nhẹ; giữ sáng phần lớn quãng đường rồi mới tắt
-			smi.position += sd * float(st["speed"]) * (1.0 - 0.7 * stt) * udt
-			var l := float(st["len"]) * clampf(stt / 0.15, 0.0, 1.0) * (1.0 - 0.6 * stt)
-			var th := float(st["thick"]) * (1.0 - pow(stt, 2.0))
-			smi.scale = Vector3(maxf(th, 0.01), maxf(th, 0.01), maxf(l, 0.01))
-			(st["mat"] as StandardMaterial3D).albedo_color.a = 0.95 * (1.0 - pow(stt, 3.0))
-			if stt >= 1.0:
-				smi.visible = false
-
-		# Sương máu
-		if _mist != null and _mist.visible:
-			var mt := clampf(_age / 0.16, 0.0, 1.0)
-			_mist.scale = Vector3.ONE * lerpf(0.5, 1.7, mt)
-			_mist_mat.albedo_color.a = 0.55 * (1.0 - mt)
-			if mt >= 1.0:
-				_mist.visible = false
-
-		# Giọt máu bay theo trọng lực (theo thời gian game → khựng cùng hitstop)
-		for dr in _drops:
-			if not bool(dr["alive"]):
-				continue
-			var dmi := dr["node"] as MeshInstance3D
-			var v: Vector3 = dr["vel"]
-			v.y -= 24.0 * sdt
-			dr["vel"] = v
-			dmi.position += v * sdt
-			# Kéo dài giọt máu theo hướng bay → nhìn như tia máu bắn dứt khoát
-			var spd := v.length()
-			if spd > 0.5:
-				var vn := v / spd
-				var up_hint := Vector3.RIGHT if absf(vn.y) > 0.98 else Vector3.UP
-				dmi.basis = Basis.looking_at(vn, up_hint)
-				dmi.scale = Vector3(1.0, 1.0, clampf(1.0 + spd * 0.3, 1.0, 3.5))
-			var gp := dmi.global_position
-			if has_ground and gp.y <= ground_y + 0.03 and v.y < 0.0:
-				_add_splat(gp, float(dr["r"]) * randf_range(1.8, 3.0))
-				dr["alive"] = false
-				dmi.visible = false
-			elif _age > 0.9:
-				dr["alive"] = false
-				dmi.visible = false
-			else:
-				(dr["mat"] as StandardMaterial3D).albedo_color.a = BLOOD_COLOR.a * clampf((0.9 - _age) / 0.3, 0.0, 1.0)
-
-		# Vệt máu loang: loang nhẹ ra rồi mờ dần
-		for sp in _splats:
-			var pmi := sp["node"] as MeshInstance3D
-			var sa := _age - float(sp["born"])
-			var spread := lerpf(0.4, 1.0, clampf(sa / 0.08, 0.0, 1.0))
-			var sx := float(sp["sx"])
-			pmi.scale = Vector3(sx * spread, 1.0, (2.0 - sx) * spread)
-			var fade := 1.0 - clampf((_age - SPLAT_HOLD) / (LIFE - SPLAT_HOLD), 0.0, 1.0)
-			(sp["mat"] as StandardMaterial3D).albedo_color.a = 0.85 * fade
-
 		if _age >= LIFE:
 			queue_free()
+			return
+
+		# Vòng sáng lan rộng
+		for e: Array in _rings:
+			if int(e[0]) < 0 or _age < float(e[2]):
+				continue
+			var rt := clampf((_age - float(e[2])) / float(e[3]), 0.0, 1.0)
+			if rt >= 1.0:
+				_fx.drop(FxBatch.RING_ADD, e[0])
+				e[0] = -1
+				continue
+			var col: Color = e[1]
+			col.a *= (1.0 - rt) * (1.0 - rt)
+			_fx.put(FxBatch.RING_ADD, e[0], Transform3D(_ring_basis.scaled(Vector3.ONE * lerpf(0.2, e[4], 1.0 - pow(1.0 - rt, 3.0))),
+				global_position), col)
+
+		# Vệt sáng lóe ra: bay nhanh, giảm tốc nhẹ; giữ sáng phần lớn quãng đường rồi mới tắt
+		for e: Array in _streaks:
+			if int(e[0]) < 0:
+				continue
+			var stt := _age / float(e[7])
+			if stt >= 1.0:
+				_fx.drop(FxBatch.BOX_ADD, e[0])
+				e[0] = -1
+				continue
+			e[3] = float(e[3]) + float(e[4]) * (1.0 - 0.7 * stt) * udt
+			var l := maxf(float(e[5]) * clampf(stt / 0.15, 0.0, 1.0) * (1.0 - 0.6 * stt), 0.01)
+			var th := maxf(float(e[6]) * (1.0 - stt * stt), 0.0003)
+			var sc: Color = e[8]
+			sc.a = 0.95 * (1.0 - pow(stt, 3.0))
+			_fx.put(FxBatch.BOX_ADD, e[0], Transform3D((e[1] as Basis) * Basis.from_scale(Vector3(th, th, l)),
+				global_position + (e[2] as Vector3) * float(e[3])), sc)
+
+		# Sương máu
+		if _mist >= 0:
+			var mt := _age / 0.16
+			if mt >= 1.0:
+				_fx.drop(FxBatch.SPHERE_MIX, _mist)
+				_mist = -1
+			else:
+				_fx.put(FxBatch.SPHERE_MIX, _mist, Transform3D(Basis.from_scale(Vector3.ONE * 0.2 * scale_mult * lerpf(0.5, 1.7, mt)),
+					global_position + hit_dir * 0.12), Color(0.62, 0.18, 0.92, 0.75 * (1.0 - mt)))
+
+		# Giọt máu bay theo trọng lực (theo thời gian game → khựng cùng hitstop)
+		var blood := BLOOD_COLOR
+		blood.a *= clampf((0.9 - _age) / 0.3, 0.0, 1.0)
+		for e: Array in _drops:
+			if int(e[0]) < 0:
+				continue
+			var v: Vector3 = e[2]
+			v.y -= 24.0 * sdt
+			e[2] = v
+			var gp: Vector3 = (e[1] as Vector3) + v * sdt
+			e[1] = gp
+			var landed := has_ground and gp.y <= ground_y + 0.03 and v.y < 0.0
+			if landed:
+				_add_splat(gp, float(e[3]) * randf_range(1.8, 3.0))
+			if landed or _age > 0.9:
+				_fx.drop(FxBatch.SPHERE_MIX, e[0])
+				e[0] = -1
+				continue
+			# Kéo dài giọt máu theo hướng bay → nhìn như tia máu bắn dứt khoát
+			var spd := v.length()
+			var b := Basis.IDENTITY
+			if spd > 0.5:
+				var vn := v / spd
+				b = Basis.looking_at(vn, Vector3.RIGHT if absf(vn.y) > 0.98 else Vector3.UP)
+			_fx.put(FxBatch.SPHERE_MIX, e[0], Transform3D(b * Basis.from_scale(Vector3(1.0, 1.0, clampf(1.0 + spd * 0.3, 1.0, 3.5)) * float(e[3])), gp), blood)
+
+		# Vệt máu loang: loang nhẹ ra rồi mờ dần (đã loang hết, chưa tới lúc mờ thì đứng yên – khỏi ghi lại)
+		var fade := 1.0 - clampf((_age - SPLAT_HOLD) / (LIFE - SPLAT_HOLD), 0.0, 1.0)
+		for e: Array in _splats:
+			var sa := _age - float(e[4])
+			if sa > 0.15 and _age < SPLAT_HOLD:
+				continue
+			var spread := lerpf(0.4, 1.0, clampf(sa / 0.08, 0.0, 1.0)) * float(e[3])
+			var sx := float(e[5])
+			_fx.put(FxBatch.DISC, e[0], Transform3D((e[2] as Basis) * Basis.from_scale(Vector3(sx * spread, 1.0, (2.0 - sx) * spread)), e[1]),
+				Color(SPLAT_COLOR, SPLAT_COLOR.a * fade))
+
 
 
 ## Đòn kết liễu: trượt quái lùi ra sau (cộng dồn vị trí nên không phá chuyển động chết của quái)
@@ -1333,96 +1223,48 @@ class _EnemyKillKnockback:
 	var _stopped: bool = false
 	var _built: bool = false
 	var _pool_added: bool = false
-	var _spike_mesh: ArrayMesh = null
-	var _dot_mesh: CylinderMesh = null
-	var _drag: Array[Dictionary] = []
-	var _splash: Array[Dictionary] = []
-	var _marks: Array[Dictionary] = []
+	var _fx: Node3D = null
+	# mỗi vệt: [loại, ô, vị trí cục bộ, góc, rộng, dài, màu]
+	var _marks: Array = []
+	var _drag: Array = []      # vệt kéo lê (phần tử của _marks)
+	var _splash: Array = []    # [vệt, dài cuối, trễ, là giọt, đã xong]
 
-	## Mesh "gai máu" phẳng nằm trên mặt XZ, dài 1 theo +Z, rộng 1: đầu tròn ở gốc, thon nhọn dần tới mũi.
-	## Co giãn bằng scale.x (độ rộng) và scale.z (độ dài).
-	static func _build_spike_mesh() -> ArrayMesh:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st.set_normal(Vector3.UP)
-		# Đầu tròn (nửa hình elip phía -Z, nối liền thân ở z = 0)
-		var head_seg := 8
-		for i in head_seg:
-			var a0 := PI + PI * float(i) / float(head_seg)
-			var a1 := PI + PI * float(i + 1) / float(head_seg)
-			st.add_vertex(Vector3.ZERO)
-			st.add_vertex(Vector3(cos(a1) * 0.5, 0.0, sin(a1) * 0.25))
-			st.add_vertex(Vector3(cos(a0) * 0.5, 0.0, sin(a0) * 0.25))
-		# Thân thon nhọn (cong lõm như vệt máu bắn)
-		var seg := 10
-		for i in seg:
-			var s0 := float(i) / float(seg)
-			var s1 := float(i + 1) / float(seg)
-			var w0 := 0.5 * pow(1.0 - s0, 1.7)
-			var w1 := 0.5 * pow(1.0 - s1, 1.7)
-			var l0 := Vector3(-w0, 0.0, s0)
-			var r0 := Vector3(w0, 0.0, s0)
-			var l1 := Vector3(-w1, 0.0, s1)
-			var r1 := Vector3(w1, 0.0, s1)
-			st.add_vertex(l0)
-			st.add_vertex(r0)
-			st.add_vertex(r1)
-			st.add_vertex(l0)
-			st.add_vertex(r1)
-			st.add_vertex(l1)
-		return st.commit()
-
-	static func _blood_mat(col: Color) -> StandardMaterial3D:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.albedo_color = col
-		m.render_priority = 1
+	func _add_mark(kind: int, col: Color, local_pos: Vector3, yaw: float, width: float, length: float, shown := true) -> Array:
+		var m := [kind, _fx.take(kind), local_pos, yaw, maxf(width, 0.001), maxf(length, 0.001), col]
+		_marks.append(m)
+		if shown:
+			_show_mark(m)
 		return m
 
-	func _add_mark(mesh: Mesh, col: Color, local_pos: Vector3, yaw: float, width: float, length: float) -> MeshInstance3D:
-		var mat := _blood_mat(col)
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		mi.position = local_pos
-		mi.rotation = Vector3(0.0, yaw, 0.0)
-		mi.scale = Vector3(maxf(width, 0.001), 1.0, maxf(length, 0.001))
-		_marks.append({"node": mi, "mat": mat, "a": col.a})
-		return mi
+	func _show_mark(m: Array) -> void:
+		_fx.put(m[0], m[1], global_transform * Transform3D(Basis(Vector3.UP, m[3]) * Basis.from_scale(Vector3(m[4], 1.0, m[5])), m[2]), m[6])
+
+	func _exit_tree() -> void:
+		if _fx == null or not is_instance_valid(_fx):
+			return
+		for m: Array in _marks:
+			_fx.drop(m[0], m[1])
+		_fx = null
 
 	func build() -> void:
 		top_level = true
+		_fx = FxBatch.of(self)
 		# Hệ trục vệt: +Z dọc theo hướng trượt, nằm phẳng trên mặt đất
 		var x := Vector3.UP.cross(dir).normalized()
 		basis = Basis(x, Vector3.UP, dir)
 		if has_ground:
-			_spike_mesh = _build_spike_mesh()
-			_dot_mesh = CylinderMesh.new()
-			_dot_mesh.top_radius = 0.5
-			_dot_mesh.bottom_radius = 0.5
-			_dot_mesh.height = 0.002
-			_dot_mesh.radial_segments = 12
-			_dot_mesh.rings = 1
-
 			# Vệt kéo lê chính theo đường trượt (2 lớp: nền đậm rộng + lõi sáng mảnh lệch nhẹ)
-			var drag_main := _add_mark(_spike_mesh, COL_DARK, Vector3(0.0, 0.012, 0.0), 0.0, 0.55, 0.01)
-			_drag.append({"node": drag_main, "w": 0.55})
-			var drag_core := _add_mark(_spike_mesh, COL_MID, Vector3(randf_range(-0.06, 0.06), 0.014, 0.0), randf_range(-0.03, 0.03), 0.26, 0.01)
-			_drag.append({"node": drag_core, "w": 0.26})
+			_drag.append(_add_mark(FxBatch.SPIKE, COL_DARK, Vector3(0.0, 0.012, 0.0), 0.0, 0.55, 0.01))
+			_drag.append(_add_mark(FxBatch.SPIKE, COL_MID, Vector3(randf_range(-0.06, 0.06), 0.014, 0.0), randf_range(-0.03, 0.03), 0.26, 0.01))
 
 			# Chùm tia nhọn bắn hình quạt về phía trước tại chỗ trúng đòn
 			var spikes := randi_range(7, 10)
 			for i in spikes:
 				var yaw := randf_range(-0.75, 0.75)
-				var w := randf_range(0.06, 0.2)
 				var l := randf_range(0.7, 2.1) * (1.0 - absf(yaw) * 0.45)
-				var col := COL_MID if i % 3 != 0 else COL_DARK
-				var mi := _add_mark(_spike_mesh, col, Vector3(randf_range(-0.12, 0.12), 0.016 + 0.0005 * float(i), randf_range(0.0, 0.2)), yaw, w, 0.01)
-				_splash.append({"node": mi, "len": l, "w": w, "delay": randf_range(0.0, 0.05)})
+				var m := _add_mark(FxBatch.SPIKE, COL_MID if i % 3 != 0 else COL_DARK,
+					Vector3(randf_range(-0.12, 0.12), 0.016 + 0.0005 * float(i), randf_range(0.0, 0.2)), yaw, randf_range(0.06, 0.2), 0.01)
+				_splash.append([m, l, randf_range(0.0, 0.05), false, false])
 
 			# Giọt máu văng rải rác dạng giọt nước, nhọn đuôi chĩa về hướng bay
 			var drops := randi_range(12, 18)
@@ -1431,20 +1273,20 @@ class _EnemyKillKnockback:
 				var dist := randf_range(0.5, 2.8)
 				var pos := Vector3(sin(yaw) * dist, 0.02, cos(yaw) * dist)
 				var size := randf_range(0.035, 0.11) * (1.0 - dist * 0.15)
-				var mi: MeshInstance3D
+				var m: Array
 				if randf() < 0.65:
-					mi = _add_mark(_spike_mesh, COL_LIGHT if i % 2 == 0 else COL_MID, pos, yaw + randf_range(-0.15, 0.15), size, size * randf_range(2.5, 5.0))
+					m = _add_mark(FxBatch.SPIKE, COL_LIGHT if i % 2 == 0 else COL_MID, pos, yaw + randf_range(-0.15, 0.15), size,
+						size * randf_range(2.5, 5.0), false)
 				else:
-					mi = _add_mark(_dot_mesh, COL_MID, pos, randf() * TAU, size, size * randf_range(0.8, 1.3))
-				mi.visible = false
-				_splash.append({"node": mi, "len": mi.scale.z, "w": mi.scale.x, "delay": 0.03 + dist * 0.03, "drop": true})
+					m = _add_mark(FxBatch.DISC, COL_MID, pos, randf() * TAU, size, size * randf_range(0.8, 1.3), false)
+				_splash.append([m, m[5], 0.03 + dist * 0.03, true, false])
 
 			# Vũng loang ngay chỗ quái gục
-			_add_mark(_dot_mesh, COL_DARK, Vector3(0.0, 0.013, 0.0), randf() * TAU, randf_range(0.5, 0.65), randf_range(0.4, 0.55))
+			_add_mark(FxBatch.DISC, COL_DARK, Vector3(0.0, 0.013, 0.0), randf() * TAU, randf_range(0.5, 0.65), randf_range(0.4, 0.55))
 		_built = true
 
 	func _process(delta: float) -> void:
-		if not _built:
+		if not _built or _fx == null:
 			return
 		# Thời gian game (đứng yên trong lúc hitstop rồi mới văng ra)
 		var dt := minf(delta, 0.05)
@@ -1472,7 +1314,7 @@ class _EnemyKillKnockback:
 					if has_ground and int(prev / 0.35) != int(_slid / 0.35):
 						var side := randf_range(-0.35, 0.35)
 						var sz := randf_range(0.04, 0.09)
-						_add_mark(_spike_mesh, COL_MID, Vector3(side, 0.018, _slid), side * 0.6, sz, sz * randf_range(2.0, 3.5))
+						_add_mark(FxBatch.SPIKE, COL_MID, Vector3(side, 0.018, _slid), side * 0.6, sz, sz * randf_range(2.0, 3.5))
 			elif step > 0.0:
 				_stopped = true
 			if t1 >= 1.0:
@@ -1480,27 +1322,32 @@ class _EnemyKillKnockback:
 
 		if has_ground:
 			# Vệt kéo lê dài theo quãng đã trượt
-			for d in _drag:
-				var dm := d["node"] as MeshInstance3D
-				dm.scale = Vector3(float(d["w"]), 1.0, maxf(_slid, 0.01))
+			for m: Array in _drag:
+				if not is_equal_approx(m[5], maxf(_slid, 0.01)):
+					m[5] = maxf(_slid, 0.01)
+					_show_mark(m)
 			# Vũng máu nhỏ chỗ quái dừng lại
 			if _stopped and not _pool_added and _slid > 0.2:
 				_pool_added = true
-				_add_mark(_dot_mesh, COL_DARK, Vector3(0.0, 0.015, _slid), randf() * TAU, randf_range(0.32, 0.45), randf_range(0.25, 0.35))
+				_add_mark(FxBatch.DISC, COL_DARK, Vector3(0.0, 0.015, _slid), randf() * TAU, randf_range(0.32, 0.45), randf_range(0.25, 0.35))
 			# Tia quạt bắn ra nhanh, giọt nước bật hiện theo khoảng cách
-			for sp in _splash:
-				var smi := sp["node"] as MeshInstance3D
-				var k := clampf((_age - float(sp["delay"])) / SPLASH_TIME, 0.0, 1.0)
-				if sp.has("drop"):
-					smi.visible = k > 0.0
+			for sp: Array in _splash:
+				if sp[4]:
 					continue
-				var grow := 1.0 - pow(1.0 - k, 3.0)
-				smi.scale = Vector3(float(sp["w"]), 1.0, maxf(float(sp["len"]) * grow, 0.001))
+				var k := clampf((_age - float(sp[2])) / SPLASH_TIME, 0.0, 1.0)
+				if k <= 0.0:
+					continue
+				var m: Array = sp[0]
+				if not sp[3]:
+					m[5] = maxf(float(sp[1]) * (1.0 - pow(1.0 - k, 3.0)), 0.001)
+				_show_mark(m)
+				sp[4] = sp[3] or k >= 1.0
 
 		if _age > HOLD:
 			var f := 1.0 - clampf((_age - HOLD) / FADE, 0.0, 1.0)
-			for m in _marks:
-				(m["mat"] as StandardMaterial3D).albedo_color.a = float(m["a"]) * f
+			for m: Array in _marks:
+				var c: Color = m[6]
+				_fx.tint(m[0], m[1], Color(c, c.a * f))
 			if f <= 0.0:
 				queue_free()
 		elif not has_ground and _stopped:

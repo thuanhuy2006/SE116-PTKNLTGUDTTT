@@ -252,12 +252,14 @@ func _run() -> void:
 	var guide := node("Gameplay/Quizzes/PyramidQuizGuide")
 	var t1 := node("Gameplay/Quizzes/QuizTorchTrail_1")
 	var t2 := node("Gameplay/Quizzes/QuizTorchTrail_2")
-	var q1 := node("Gameplay/Quizzes/Quiz1")
-	var q2 := node("Gameplay/Quizzes/Quiz2")
+	var q1_slot := node("Gameplay/Quizzes/Quiz1")
+	var q2_slot := node("Gameplay/Quizzes/Quiz2")
+	var q1: Node = q1_slot.call("ensure_loaded") if q1_slot != null and q1_slot.has_method("ensure_loaded") else q1_slot
+	var q2: Node = q2_slot.call("ensure_loaded") if q2_slot != null and q2_slot.has_method("ensure_loaded") else q2_slot
 	var ctrl := node("Gameplay/Quizzes/PyramidGateController")
 	var q2_fire := node("Gameplay/Quizzes/Quiz2_FireBrazier")
-	var ball1 := q1.get_node_or_null("PuzzleBall")
-	var ball2 := q2.get_node_or_null("PuzzleBall")
+	var ball1 := q1.get_node_or_null("PuzzleBall") if q1 != null else null
+	var ball2 := q2.get_node_or_null("PuzzleBall") if q2 != null else null
 	check("quiz_scenes_restored", q1 != null and q2 != null and int(q1.get("puzzle_level")) == 1 and int(q2.get("puzzle_level")) == 2 and bool(q1.get("embedded_mode")) and bool(q2.get("embedded_mode")) and q1.get_node_or_null("RailSwitch") != null and q2.get_node_or_null("RailSwitch") != null and q2_fire == null)
 	check("quiz_balls_not_cold", ball1 != null and not bool(ball1.get("cold")) and ball2 != null and not bool(ball2.get("cold")))
 	check("quiz_trails", guide != null and t1 != null and t1.get_child_count() >= 4 and not bool(t1.get_child(0).get("is_lit")) and t2 != null and t2.get_child_count() >= 4)

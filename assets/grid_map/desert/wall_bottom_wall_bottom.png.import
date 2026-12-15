@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b87al4xtxb0lo"
 path.s3tc="res://.godot/imported/wall_bottom_wall_bottom.png-4e4a5f366dfa9da130a450f6458242f8.s3tc.ctex"
+path.etc2="res://.godot/imported/wall_bottom_wall_bottom.png-4e4a5f366dfa9da130a450f6458242f8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/grid_map/desert/wall_bottom_wall_bottom.png"
-dest_files=["res://.godot/imported/wall_bottom_wall_bottom.png-4e4a5f366dfa9da130a450f6458242f8.s3tc.ctex"]
+dest_files=["res://.godot/imported/wall_bottom_wall_bottom.png-4e4a5f366dfa9da130a450f6458242f8.s3tc.ctex", "res://.godot/imported/wall_bottom_wall_bottom.png-4e4a5f366dfa9da130a450f6458242f8.etc2.ctex"]
 
 [params]
 

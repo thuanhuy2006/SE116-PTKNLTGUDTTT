@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://vyerpgbrns0m"
 path.s3tc="res://.godot/imported/aqueduct_rotatable_trough_tex_rot_bronze_gear.png-b1e6342923eba63a5df2c4eb4273cfaf.s3tc.ctex"
+path.etc2="res://.godot/imported/aqueduct_rotatable_trough_tex_rot_bronze_gear.png-b1e6342923eba63a5df2c4eb4273cfaf.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/aqueduct_rotatable_trough/aqueduct_rotatable_trough_tex_rot_bronze_gear.png"
-dest_files=["res://.godot/imported/aqueduct_rotatable_trough_tex_rot_bronze_gear.png-b1e6342923eba63a5df2c4eb4273cfaf.s3tc.ctex"]
+dest_files=["res://.godot/imported/aqueduct_rotatable_trough_tex_rot_bronze_gear.png-b1e6342923eba63a5df2c4eb4273cfaf.s3tc.ctex", "res://.godot/imported/aqueduct_rotatable_trough_tex_rot_bronze_gear.png-b1e6342923eba63a5df2c4eb4273cfaf.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2ir0imydp0bb"
 path.s3tc="res://.godot/imported/trail_ground_roughness.png-279f942beb6b460a12be36617f6bdcb0.s3tc.ctex"
+path.etc2="res://.godot/imported/trail_ground_roughness.png-279f942beb6b460a12be36617f6bdcb0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/mountain/trail_ground_roughness.png"
-dest_files=["res://.godot/imported/trail_ground_roughness.png-279f942beb6b460a12be36617f6bdcb0.s3tc.ctex"]
+dest_files=["res://.godot/imported/trail_ground_roughness.png-279f942beb6b460a12be36617f6bdcb0.s3tc.ctex", "res://.godot/imported/trail_ground_roughness.png-279f942beb6b460a12be36617f6bdcb0.etc2.ctex"]
 
 [params]
 

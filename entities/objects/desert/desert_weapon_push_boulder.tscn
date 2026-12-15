@@ -1,8 +1,8 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://components/puzzle/weapon_push_boulder.gd" id="1_052bt"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_push_boulder/desert_weapon_push_boulder_tex_wboulder_stone.png" id="2_3dht7"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_push_boulder/desert_weapon_push_boulder_tex_wboulder_crest.png" id="3_g0aef"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_push_boulder/tex_wboulder_stone.png" id="2_3dht7"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_push_boulder/tex_wboulder_crest.png" id="3_g0aef"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uj37b"]
 resource_name = "mat_wboulder_stone"

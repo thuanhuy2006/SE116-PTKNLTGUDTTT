@@ -7,6 +7,10 @@ extends Node3D
 
 const FIRE_SHADER := preload("res://assets/shaders/stylized_fire.gdshader")
 const GLOW_SHADER := preload("res://assets/shaders/fire_glow.gdshader")
+## Điện thoại: ánh lửa bản nhẹ (tấm sáng trên mặt đất, không đọc bộ đệm – xem fire_glow_lite.gdshader)
+const GLOW_LITE_SHADER := preload("res://assets/shaders/fire_glow_lite.gdshader")
+## Công cụ đo / test: 1 = luôn dùng ánh lửa bản nhẹ, 0 = luôn bản đầy đủ, −1 = theo thiết bị (điện thoại → bản nhẹ)
+static var glow_lite_force := -1
 
 ## Bán kính lòng chậu (m) – chân các lưỡi lửa nằm trong vòng này
 @export var radius := 0.42:
@@ -135,35 +139,119 @@ func _make_embers() -> CPUParticles3D:
 	return p
 
 
+static var _ember_mesh: QuadMesh
+static var _ember_ramp: Gradient
+static var _lite_glow_frame := -1
+static var _lite_glow_count := 0
+const LITE_GLOW_PER_FRAME := 6
+
+
 ## Hình tàn lửa dùng chung (chấm sáng nhỏ quay về camera, vàng → đỏ rồi tắt) – lửa phụt cũng dùng.
 static func setup_ember_look(p: CPUParticles3D, size_min: float, size_max: float) -> void:
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.billboard_keep_scale = true
-	m.vertex_color_use_as_albedo = true
-	var gt := _radial(32, PackedFloat32Array([0.0, 0.45, 1.0]), PackedFloat32Array([1.0, 0.85, 0.0]))
-	m.albedo_texture = gt
-	q.material = m
-	p.mesh = q
+	if _ember_mesh == null:
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		m.vertex_color_use_as_albedo = true
+		var gt := _radial(32, PackedFloat32Array([0.0, 0.45, 1.0]), PackedFloat32Array([1.0, 0.85, 0.0]))
+		m.albedo_texture = gt
+		q.material = m
+		_ember_mesh = q
+	if _ember_ramp == null:
+		var ramp := Gradient.new()
+		ramp.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		ramp.colors = PackedColorArray([Color(1.0, 0.9, 0.5), Color(1.0, 0.5, 0.12, 0.95), Color(0.8, 0.12, 0.02, 0.0)])
+		_ember_ramp = ramp
+	p.mesh = _ember_mesh
 	p.scale_amount_min = size_min
 	p.scale_amount_max = size_max
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	ramp.colors = PackedColorArray([Color(1.0, 0.9, 0.5), Color(1.0, 0.5, 0.12, 0.95), Color(0.8, 0.12, 0.02, 0.0)])
-	p.color_ramp = ramp
+	p.color_ramp = _ember_ramp
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Ánh lửa bản nhẹ? (điện thoại, lúc chạy – editor luôn bản đầy đủ)
+static func lite_glow() -> bool:
+	if Engine.is_editor_hint() or glow_lite_force == 0:
+		return false
+	if glow_lite_force == 1:
+		return true
+	var tree := Engine.get_main_loop() as SceneTree
+	var sm := tree.root.get_node_or_null("SettingsManager") if tree != null else null
+	return sm != null and bool(sm.call(&"is_mobile"))
+
+
 func _make_glow() -> MeshInstance3D:
+	if lite_glow():
+		return _make_lite_glow()
 	var mi := make_glow(glow_radius)
 	(mi.material_override as ShaderMaterial).set_shader_parameter("phase", _mat.get_shader_parameter("phase"))
 	mi.position = glow_offset + Vector3(0.0, height * 0.35, 0.0)
 	return mi
+
+
+## Bản nhẹ: tấm tròn nằm ngang, ẩn tới khi dò được mặt đất dưới tâm ánh lửa (bước vật lý đầu tiên) rồi nằm sát mặt đất đó.
+func _make_lite_glow() -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * glow_radius * 2.0
+	var m := ShaderMaterial.new()
+	m.shader = GLOW_LITE_SHADER
+	m.set_shader_parameter("radius", glow_radius)
+	m.set_shader_parameter("phase", _mat.get_shader_parameter("phase"))
+	m.render_priority = -1
+	var mi := MeshInstance3D.new()
+	mi.name = "Glow"
+	mi.mesh = plane
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.top_level = true
+	mi.visible = false
+	_place_lite_glow.call_deferred(mi)
+	return mi
+
+
+func _place_lite_glow(mi: MeshInstance3D) -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().physics_frame
+	if not is_instance_valid(mi) or not is_inside_tree():
+		return
+	while true:
+		var fr := Engine.get_physics_frames()
+		if fr != _lite_glow_frame:
+			_lite_glow_frame = fr
+			_lite_glow_count = 0
+		if _lite_glow_count < LITE_GLOW_PER_FRAME:
+			_lite_glow_count += 1
+			break
+		await get_tree().physics_frame
+		if not is_instance_valid(mi) or not is_inside_tree():
+			return
+	var center := global_transform * (glow_offset + Vector3(0.0, height * 0.35, 0.0))
+	var exclude: Array[RID] = []
+	var n: Node = self
+	while n != null:   # bỏ qua thân va chạm của chính chậu / đuốc chứa ngọn lửa
+		if n is CollisionObject3D:
+			exclude.append((n as CollisionObject3D).get_rid())
+		n = n.get_parent()
+	# 5 tia (tâm + 4 điểm cách 1,5 m), lấy độ cao ở giữa – một tia có thể trúng vật cạnh chậu (thùng, xe gỗ…)
+	var space := get_world_3d().direct_space_state
+	var ys: Array[float] = []
+	for off: Vector3 in [Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 0, 1.5), Vector3(0, 0, -1.5)]:
+		var q := PhysicsRayQueryParameters3D.create(center + off + Vector3.UP * 0.2, center + off + Vector3.DOWN * 9.0, 1)
+		q.exclude = exclude
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			ys.append((hit.position as Vector3).y)
+	if ys.size() < 3:
+		return
+	ys.sort()
+	mi.global_transform = Transform3D(Basis.IDENTITY, Vector3(center.x, ys[ys.size() / 2] + 0.06, center.z))
+	mi.visible = true
 
 
 ## Khối hắt ánh lửa lên bề mặt xung quanh (xem fire_glow.gdshader) – lửa phụt cũng dùng.

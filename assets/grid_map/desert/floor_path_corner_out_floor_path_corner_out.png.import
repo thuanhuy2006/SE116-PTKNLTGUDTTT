@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bn68h1ibvcxdn"
 path.s3tc="res://.godot/imported/floor_path_corner_out_floor_path_corner_out.png-82e61eca98ee88f3f89992d1bc4cfd0d.s3tc.ctex"
+path.etc2="res://.godot/imported/floor_path_corner_out_floor_path_corner_out.png-82e61eca98ee88f3f89992d1bc4cfd0d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/grid_map/desert/floor_path_corner_out_floor_path_corner_out.png"
-dest_files=["res://.godot/imported/floor_path_corner_out_floor_path_corner_out.png-82e61eca98ee88f3f89992d1bc4cfd0d.s3tc.ctex"]
+dest_files=["res://.godot/imported/floor_path_corner_out_floor_path_corner_out.png-82e61eca98ee88f3f89992d1bc4cfd0d.s3tc.ctex", "res://.godot/imported/floor_path_corner_out_floor_path_corner_out.png-82e61eca98ee88f3f89992d1bc4cfd0d.etc2.ctex"]
 
 [params]
 

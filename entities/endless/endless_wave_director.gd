@@ -124,7 +124,6 @@ func start_wave(p_stage: int, p_round: int) -> void:
 	running = true
 	if not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
-	Sfx.play(&"enemy_alert", -2.5, 0.05, 0.95)
 	wave_started.emit(stage, round_no, last_plan.size())
 
 

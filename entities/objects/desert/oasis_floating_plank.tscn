@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_floating_plank/oasis_floating_plank_tex_plank_wood.png" id="1_f3dfg"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_floating_plank/oasis_floating_plank_tex_plank_log_rope.png" id="2_clgwe"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_floating_plank/tex_plank_wood.png" id="1_f3dfg"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_floating_plank/tex_plank_log_rope.png" id="2_clgwe"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h5cte"]
 resource_name = "mat_plank_wood"

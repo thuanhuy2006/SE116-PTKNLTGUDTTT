@@ -210,7 +210,42 @@ func _other_arms(desc: Dictionary, in_arm: int) -> Array:
 	return out
 
 
+## Foxy ở xa cụm máng (ngoài tầm nhìn) → mô phỏng nước chạy thưa (mỗi `FAR_STEP` bước, cộng dồn thời gian) – kết quả như
+## cũ, chỉ thô hơn. Bước đầy đủ tốn ~1,2 ms trên điện thoại (12/2026), chạy suốt cả map Sa mạc.
+const FarCheck := preload("res://components/perf/far_check.gd")
+const FAR_MARGIN := 45.0
+const FAR_STEP := 6
+var _far_center := Vector3.INF
+var _far_radius := 0.0
+var _far_acc := 0.0
+var _far_n := 0
+
+
+func _is_far() -> bool:
+	if _far_center == Vector3.INF:
+		var sum := Vector3.ZERO
+		var pts: Array[Vector3] = []
+		for c in get_children():
+			if c is Node3D:
+				pts.append((c as Node3D).global_position)
+				sum += (c as Node3D).global_position
+		if pts.is_empty():
+			return false
+		_far_center = sum / pts.size()
+		for q in pts:
+			_far_radius = maxf(_far_radius, q.distance_to(_far_center))
+	return FarCheck.is_far(self, _far_center, _far_radius + FAR_MARGIN)
+
+
 func _physics_process(delta: float) -> void:
+	if not _dirty and _is_far():
+		_far_acc += delta
+		_far_n += 1
+		if _far_n < FAR_STEP:
+			return
+		delta = _far_acc
+	_far_acc = 0.0
+	_far_n = 0
 	if _dirty:
 		_rebuild_graph()
 

@@ -14,6 +14,7 @@ extends StaticBody3D
 signal opened
 signal unlocked
 
+const MOBILE_BREATH_RANGE := 18.0
 const SAVE_MANAGER_SCRIPT := preload("res://autoload/save_manager.gd")
 const CHEST_VISUAL_PATH := "res://assets/models/desert/desert_treasure_chest/desert_treasure_chest_visual.tscn"
 const TIER_VISUAL_PATHS := {
@@ -54,6 +55,7 @@ var _seal: Node3D
 var _seal_rings: Array[Node3D] = []
 var _seal_mats: Array[StandardMaterial3D] = []
 var _last_far_hint_ms := -10000
+static var _visual_cache := {}
 # Nắp "thở" (12/2026 – rương mở được: vài giây nắp hé lên rồi đóng, ánh vàng hắt ra từ khe; Foxy lại gần → rương nhún)
 const BREATH_ANGLE := 0.17
 const BREATH_TIME := 1.0
@@ -62,6 +64,8 @@ var _breath_t := 0.0
 var _breath_period := 3.4
 var _hop_cd := 0.0
 var _player_near := false
+var _is_mobile := false
+var _far_check_t := 0.0
 var _leak: MeshInstance3D
 var _leak_mat: StandardMaterial3D
 var _leak_halo: MeshInstance3D
@@ -96,6 +100,10 @@ func _ready() -> void:
 	_breath_rng.randomize()
 	_breath_t = _breath_rng.randf_range(0.0, 2.5)
 	_breath_period = _breath_rng.randf_range(3.0, 4.2)
+	var cfg := get_tree().root.get_node_or_null("SettingsManager")
+	_is_mobile = cfg != null and bool(cfg.call("is_mobile"))
+	set_physics_process(is_locked)
+	set_process(not is_open and not is_locked)
 
 
 func can_highlight() -> bool:
@@ -117,10 +125,22 @@ func _update_breath(delta: float) -> void:
 			_leak.visible = false
 			_leak_halo.visible = false
 		return
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	# Trên mobile: rương ngoài 18m chỉ kiểm tra thưa mỗi 0.25s và không tạo/vẽ leak FX ở xa
+	if _is_mobile:
+		_far_check_t -= delta
+		if _far_check_t > 0.0:
+			return
+		if p == null or p.global_position.distance_squared_to(global_position) > MOBILE_BREATH_RANGE * MOBILE_BREATH_RANGE:
+			_far_check_t = 0.25
+			if _leak != null and _leak.visible:
+				_leak.visible = false
+				_leak_halo.visible = false
+			return
+		_far_check_t = 0.0
 	_ensure_leak_fx()
 	_hop_cd = maxf(0.0, _hop_cd - delta)
 	# Foxy vừa lại gần → nhún một nhịp + hé nắp cao hơn
-	var p := get_tree().get_first_node_in_group("player") as Node3D
 	var near := false
 	if p != null:
 		var d := p.global_position - global_position
@@ -411,6 +431,8 @@ func unlock() -> void:
 	if not is_locked:
 		return
 	is_locked = false
+	set_physics_process(false)
+	set_process(not is_open)
 	unlocked.emit()
 	if _seal != null and is_instance_valid(_seal):
 		_seal.set_meta("dissolving", true)
@@ -466,7 +488,11 @@ func _build() -> void:
 	if v_path == CHEST_VISUAL_PATH and amber >= 25:
 		sc = 1.12
 	if ResourceLoader.exists(v_path):
-		var v_pck := load(v_path) as PackedScene
+		var v_pck: PackedScene = _visual_cache.get(v_path)
+		if v_pck == null:
+			v_pck = load(v_path) as PackedScene
+			if v_pck != null:
+				_visual_cache[v_path] = v_pck
 		if v_pck != null:
 			var inst := v_pck.instantiate() as Node3D
 			inst.name = "Visual"
@@ -529,6 +555,11 @@ func open() -> void:
 			get_tree().call_group("hud", "flash_message", locked_hint, 2.0)
 		return
 	is_open = true
+	set_process(false)
+	if _leak != null:
+		_leak.visible = false
+	if _leak_halo != null:
+		_leak_halo.visible = false
 	remove_from_group("tail_hittable")
 	var sm := get_tree().root.get_node_or_null("SaveManager")
 	if sm:

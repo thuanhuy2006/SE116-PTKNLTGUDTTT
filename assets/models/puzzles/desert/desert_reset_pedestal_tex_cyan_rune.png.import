@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cch60itsflt6s"
 path.s3tc="res://.godot/imported/desert_reset_pedestal_tex_cyan_rune.png-54f13aa57ef56f1f29af73a8f54eab2b.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_reset_pedestal_tex_cyan_rune.png-54f13aa57ef56f1f29af73a8f54eab2b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/desert_reset_pedestal_tex_cyan_rune.png"
-dest_files=["res://.godot/imported/desert_reset_pedestal_tex_cyan_rune.png-54f13aa57ef56f1f29af73a8f54eab2b.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_reset_pedestal_tex_cyan_rune.png-54f13aa57ef56f1f29af73a8f54eab2b.s3tc.ctex", "res://.godot/imported/desert_reset_pedestal_tex_cyan_rune.png-54f13aa57ef56f1f29af73a8f54eab2b.etc2.ctex"]
 
 [params]
 

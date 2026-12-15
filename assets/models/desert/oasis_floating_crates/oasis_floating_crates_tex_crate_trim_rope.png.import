@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpiw4mv1yij1m"
 path.s3tc="res://.godot/imported/oasis_floating_crates_tex_crate_trim_rope.png-6aab46187959ab64030c6904e21d8745.s3tc.ctex"
+path.etc2="res://.godot/imported/oasis_floating_crates_tex_crate_trim_rope.png-6aab46187959ab64030c6904e21d8745.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/oasis_floating_crates/oasis_floating_crates_tex_crate_trim_rope.png"
-dest_files=["res://.godot/imported/oasis_floating_crates_tex_crate_trim_rope.png-6aab46187959ab64030c6904e21d8745.s3tc.ctex"]
+dest_files=["res://.godot/imported/oasis_floating_crates_tex_crate_trim_rope.png-6aab46187959ab64030c6904e21d8745.s3tc.ctex", "res://.godot/imported/oasis_floating_crates_tex_crate_trim_rope.png-6aab46187959ab64030c6904e21d8745.etc2.ctex"]
 
 [params]
 

@@ -1,6 +1,8 @@
 class_name MangroveAtmosphere
 extends Node3D
 
+const MistLite := preload("res://components/fx/mist_lite.gd")
+
 ## Không khí đầm lầy cho MỘT đảo (mỗi đảo một node, hồ riêng `lake`) – chỉ hiệu ứng, không va chạm, không ảnh hưởng
 ## gameplay. Đảo ③ Rừng Đước bật thêm bào tử (`spores`) + sương nền dày (`world_env`); đảo khác chỉ sương + bọt khí:
 ##  - Sương là là: các tấm sương (shader `swamp_mist.gdshader`) nằm trên mặt nước / mặt đất ở `mist_spots`
@@ -40,6 +42,7 @@ var _player: Node3D
 var _env: Environment
 var _fog0 := []
 var _inside := 0.0
+var _last_inside := -1.0
 var _bubble_acc := 0.0
 var _rng := RandomNumberGenerator.new()
 var _tick := 0.0
@@ -48,7 +51,8 @@ var _tick := 0.0
 func _ready() -> void:
 	_rng.seed = 4242
 	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://assets/shaders/swamp_mist.gdshader")
+	_mat.shader = MistLite.shader()   # điện thoại: bản nhẹ không đọc bộ đệm độ sâu
+	MistLite.setup(_mat)
 	_mat.set_shader_parameter("density", mist_density)
 	_pit_mat = _mat.duplicate() as ShaderMaterial
 	_pit_mat.set_shader_parameter("density", 0.32)
@@ -100,15 +104,19 @@ func _ready() -> void:
 
 func _add_sheet(s: Vector3, lift: float, mat: ShaderMaterial, pit: bool) -> void:
 	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
 	var sz := _rng.randf_range(mist_size.x, mist_size.y) * (0.7 if pit else 1.0)
-	pm.size = Vector2(sz, sz * _rng.randf_range(0.6, 1.0))
-	mi.mesh = pm
+	var size := Vector2(sz, sz * _rng.randf_range(0.6, 1.0))
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.rotation.y = _rng.randf() * TAU
 	mi.position = Vector3(s.x, s.y + lift, s.z)
 	add_child(mi)
+	if MistLite.wanted():   # bản nhẹ: lưới đỉnh ghi độ cao mặt đất (mép chạm đất mờ mềm)
+		mi.mesh = MistLite.sheet_mesh(size, mi.global_transform)
+	else:
+		var pm := PlaneMesh.new()
+		pm.size = size
+		mi.mesh = pm
 	_mist.append([mi, s.y, lift, pit])
 
 
@@ -123,15 +131,19 @@ func _process(delta: float) -> void:
 		if _player == null:
 			return
 	var pp := _player.global_position
-	_mat.set_shader_parameter("player_pos", pp)
-	_pit_mat.set_shader_parameter("player_pos", pp)
-	var inside := area.has_point(Vector2(pp.x, pp.z))
+	var p2 := Vector2(pp.x, pp.z)
+	var inside := area.has_point(p2)
+	if inside or area.grow(65.0).has_point(p2):
+		_mat.set_shader_parameter("player_pos", pp)
+		_pit_mat.set_shader_parameter("player_pos", pp)
 	# bào tử bám Foxy
 	_spores.emitting = inside and spores
-	_spores.global_position = pp + Vector3(0, 1.4, -1.0)
-	# sương nền
+	if _spores.emitting:
+		_spores.global_position = pp + Vector3(0, 1.4, -1.0)
+	# sương nền – chỉ ghi WorldEnvironment khi giá trị hòa thực sự đổi (tránh 4 đảo ghi đè nhau mỗi khung)
 	_inside = move_toward(_inside, 1.0 if inside else 0.0, delta / maxf(fog_time, 0.01))
-	if _env and not _fog0.is_empty():
+	if _env and not _fog0.is_empty() and not is_equal_approx(_inside, _last_inside):
+		_last_inside = _inside
 		var t := smoothstep(0.0, 1.0, _inside)
 		_env.fog_light_color = (_fog0[0] as Color).lerp(fog_color, t)
 		_env.fog_depth_begin = lerpf(_fog0[1], fog_begin, t)

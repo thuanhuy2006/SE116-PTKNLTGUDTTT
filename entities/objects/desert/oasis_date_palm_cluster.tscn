@@ -1,8 +1,8 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_date_palm_cluster/oasis_date_palm_cluster_tex_date_fruit.png" id="1_bobbf"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_date_palm_cluster/oasis_date_palm_cluster_tex_date_palm_trunk.png" id="2_ebaiw"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_date_palm_cluster/oasis_date_palm_cluster_tex_date_palm_frond.png" id="3_xw0dr"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_date_palm_cluster/tex_date_fruit.png" id="1_bobbf"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_date_palm_cluster/tex_date_palm_trunk.png" id="2_ebaiw"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_date_palm_cluster/tex_date_palm_frond.png" id="3_xw0dr"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rvofr"]
 resource_name = "mat_date_fruit"

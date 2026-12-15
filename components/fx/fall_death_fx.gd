@@ -7,7 +7,8 @@ extends RefCounted
 ##     khựng hình 0,15 s + chớp trắng nhẹ + tiếng "thụp" trầm → game chậm 0,4× trong 2 s, màn mất màu + viền đỏ,
 ##     camera tiến gần và xoay nhẹ quanh Foxy, nhạc nền nhỏ dần → Level giữ thêm ~1 s rồi mới tối màn.
 ##     `death_end(level)` gỡ lớp phủ / trả tốc độ game trước khi đổi scene.
-##   - `fall_begin(level, body, kind)`: "water" → nước bắn tung, Foxy chìm xuống; "void" → camera đứng lại nhìn Foxy
+##   - `fall_begin(level, body, kind)`: "water" → nước bắn tung, Foxy chìm xuống; "lava" → như nước nhưng tóe lửa cam
+##     (map Núi); "void" → camera đứng lại nhìn Foxy
 ##     rơi khuất. Trả về câu chữ hiện lúc màn mờ (Level đưa vào ScreenFade).
 ##   - `respawn_flash(body)`: vòng sáng + Foxy bật nhẹ ở chỗ quay lại.
 ## Không đổi máu (rơi vực / nước giữ nguyên máu như cũ).
@@ -38,11 +39,16 @@ void fragment() {
 """
 
 
+static var _death_seq := 0
+
+
 # ------------------------------------------------------------------ chết
 
 static func death_begin(level: Node, body: Node3D) -> void:
 	if level == null or not level.is_inside_tree():
 		return
+	_death_seq += 1
+	var seq := _death_seq
 	var tree := level.get_tree()
 	var layer := _overlay(level)
 	var rect := layer.get_node("Rect") as ColorRect
@@ -64,7 +70,9 @@ static func death_begin(level: Node, body: Node3D) -> void:
 	if body != null and body.has_method("trigger_screen_shake"):
 		body.call("trigger_screen_shake", 0.22, 0.4)
 	# giữ time_scale theo từng khung (hitstop của đòn đánh tự trả về 1.0 sẽ bị ghi đè lại)
-	await _hold_time_scale(tree, DEATH_FREEZE_SCALE, DEATH_FREEZE_REAL_SEC)
+	await _hold_time_scale(tree, DEATH_FREEZE_SCALE, DEATH_FREEZE_REAL_SEC, seq)
+	if _death_seq != seq or not is_instance_valid(level) or not level.is_inside_tree():
+		return
 	# 2) chậm 0,4× – mất màu + viền đỏ, camera tiến gần + xoay nhẹ, nhạc nền nhỏ dần
 	Engine.time_scale = DEATH_SLOW_SCALE
 	var tw := layer.create_tween()
@@ -82,18 +90,21 @@ static func death_begin(level: Node, body: Node3D) -> void:
 	var am := tree.root.get_node_or_null("AudioManager")
 	if am != null and am.has_method("stop_bgm"):
 		am.call("stop_bgm", 2.6)
-	await _hold_time_scale(tree, DEATH_SLOW_SCALE, DEATH_SLOW_REAL_SEC)
+	await _hold_time_scale(tree, DEATH_SLOW_SCALE, DEATH_SLOW_REAL_SEC, seq)
+	if _death_seq != seq:
+		return
 	Engine.time_scale = 1.0
 
 
-static func _hold_time_scale(tree: SceneTree, scale: float, real_sec: float) -> void:
+static func _hold_time_scale(tree: SceneTree, scale: float, real_sec: float, seq: int) -> void:
 	var end := Time.get_ticks_msec() + int(real_sec * 1000.0)
-	while Time.get_ticks_msec() < end:
+	while _death_seq == seq and Time.get_ticks_msec() < end:
 		Engine.time_scale = scale
 		await tree.process_frame
 
 
 static func death_end(level: Node) -> void:
+	_death_seq += 1
 	if Engine.time_scale == DEATH_SLOW_SCALE or Engine.time_scale == DEATH_FREEZE_SCALE:
 		Engine.time_scale = 1.0
 	_remove_overlay(level)
@@ -101,7 +112,7 @@ static func death_end(level: Node) -> void:
 
 # ------------------------------------------------------------------ rơi
 
-## kind: "water" | "void". Trả về dòng chữ để hiện khi màn mờ.
+## kind: "water" | "lava" | "void". Trả về dòng chữ để hiện khi màn mờ.
 static func fall_begin(level: Node, body: Node3D, kind: String) -> String:
 	if body == null or not body.is_inside_tree():
 		return ""
@@ -109,13 +120,15 @@ static func fall_begin(level: Node, body: Node3D, kind: String) -> String:
 	if body.has_method("lock_camera_to"):
 		var cp := body.get_node_or_null("CameraPivot") as Node3D
 		body.call("lock_camera_to", cp.global_position if cp != null else body.global_position)
-	if kind == "water":
+	if kind == "water" or kind == "lava":
 		var surface := body.global_position
-		_splash(level, surface)
+		_splash(level, surface, kind == "lava")
 		var vis := body.get_node_or_null("VisualRoot") as Node3D
 		if vis != null:
 			var tw := body.create_tween()
 			tw.tween_property(vis, "position:y", vis.position.y - 1.4, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		if kind == "lava":
+			return "Rơi vào dung nham – quay lại chỗ an toàn"
 		return "Rơi xuống nước – quay lại chỗ an toàn"
 	return "Rơi xuống vực – quay lại chỗ an toàn"
 
@@ -239,7 +252,7 @@ static func _remove_overlay(level: Node) -> void:
 		layer.queue_free()
 
 
-static func _splash(level: Node, at: Vector3) -> void:
+static func _splash(level: Node, at: Vector3, lava: bool = false) -> void:
 	var host: Node = level
 	var root := Node3D.new()
 	root.name = "WaterSplash"
@@ -248,7 +261,7 @@ static func _splash(level: Node, at: Vector3) -> void:
 	var drop_mat := StandardMaterial3D.new()
 	drop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	drop_mat.albedo_color = Color(0.85, 0.95, 1.0, 0.9)
+	drop_mat.albedo_color = Color(1.0, 0.55, 0.15, 0.95) if lava else Color(0.85, 0.95, 1.0, 0.9)
 	var dm := SphereMesh.new()
 	dm.radius = 0.5
 	dm.height = 1.0
@@ -282,7 +295,7 @@ static func _splash(level: Node, at: Vector3) -> void:
 	var rm := StandardMaterial3D.new()
 	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rm.albedo_color = Color(0.9, 0.97, 1.0, 0.8)
+	rm.albedo_color = Color(1.0, 0.6, 0.2, 0.85) if lava else Color(0.9, 0.97, 1.0, 0.8)
 	ring.material_override = rm
 	ring.scale = Vector3(0.4, 0.3, 0.4)
 	root.add_child(ring)

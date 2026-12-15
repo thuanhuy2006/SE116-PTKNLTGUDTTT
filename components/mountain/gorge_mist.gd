@@ -2,6 +2,8 @@
 class_name GorgeMist
 extends Node3D
 
+const MistLite := preload("res://components/fx/mist_lite.gd")
+
 ## Biển sương lấp một hố / khe núi (map Núi): nhiều tấm sương ngang xếp chồng, dùng chung shader sương Đầm lầy
 ## (`swamp_mist.gdshader`). Lớp trên mỏng, thấy từng đám trôi; càng xuống càng đặc, lớp đáy kín hẳn → không thấy đáy hố.
 ## Gốc node ở MẶT TRÊN lớp sương; sương phủ đúng các ô `cells` (builder dò địa hình), chỗ chạm vách tự mờ mềm.
@@ -65,7 +67,8 @@ func _rebuild() -> void:
 	for i in layers:
 		var k := float(i) / float(layers - 1)
 		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/swamp_mist.gdshader")
+		m.shader = MistLite.shader()   # điện thoại: bản nhẹ không đọc bộ đệm độ sâu
+		MistLite.setup(m)
 		# lớp dưới hơi sẫm hơn → nhìn ra chiều sâu
 		m.set_shader_parameter("color", (color * _tint).darkened(0.55 * k))
 		m.set_shader_parameter("density", lerpf(top_density, 1.0, k))
@@ -89,8 +92,11 @@ func _build_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
+	var lite := MistLite.wanted() and is_inside_tree()
 	var h := cell_size * 0.5
 	for c in cells:
 		for o: Vector2 in [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, -h), Vector2(h, h), Vector2(-h, h)]:
+			if lite:   # bản nhẹ: độ cao mặt đất dưới đỉnh (UV2.x) thay cho đọc bộ đệm độ sâu
+				st.set_uv2(MistLite.ground_uv2(global_transform * Vector3(c.x + o.x, 0.0, c.y + o.y)))
 			st.add_vertex(Vector3(c.x + o.x, 0.0, c.y + o.y))
 	return st.commit()

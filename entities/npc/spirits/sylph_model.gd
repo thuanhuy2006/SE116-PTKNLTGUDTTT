@@ -47,7 +47,9 @@ func _build() -> void:
 	_body = Node3D.new()
 	_body.name = "Body"
 	add_child(_body)
-	var ps := load(MODEL) as PackedScene
+	if _scene_cache == null:
+		_scene_cache = load(MODEL) as PackedScene
+	var ps := _scene_cache
 	if ps == null:
 		push_warning("SylphModel: thiếu %s" % MODEL)
 		return
@@ -133,8 +135,16 @@ func _build() -> void:
 	_body.add_child(_halo)
 
 
-func _wing_shader() -> Shader:
+## Giữ lại giữa các lần hiện (mỗi câu thoại dựng một Sylph mới) – khỏi đọc lại model, khỏi dịch lại shader cánh
+static var _scene_cache: PackedScene
+static var _wing_cache: Shader
+
+
+static func _wing_shader() -> Shader:
+	if _wing_cache:
+		return _wing_cache
 	var s := Shader.new()
+	_wing_cache = s
 	s.code = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;

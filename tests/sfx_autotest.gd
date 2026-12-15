@@ -13,7 +13,7 @@ const SFX_IDS: Array[StringName] = [
 	&"gun_kameha_charge", &"gun_kameha_beam",
 	&"hammer_swing", &"hammer_slam", &"hammer_charge_tier", &"hammer_knockup_slam", &"hammer_shockwave",
 	&"ult_cannon_fire", &"ult_big_explosion",
-	&"armor_break", &"stone_break", &"wood_break", &"enemy_alert", &"enemy_purify", &"enemy_spit", &"boss_roar",
+	&"armor_break", &"stone_break", &"wood_break", &"enemy_spit", &"boss_roar",
 	&"object_cut", &"water_splash", &"plank_creak_break", &"lever_gate",
 	&"day_night_switch", &"checkpoint", &"chest_open",
 	&"pickup_material", &"pickup_heal", &"weapon_unlock",
@@ -91,9 +91,35 @@ func _run() -> void:
 		quit(1)
 		return
 
-	if AudioServer.get_bus_index(&"Music") == -1 or AudioServer.get_bus_index(&"SFX") == -1:
-		push_error("FAIL: Thiếu bus Music hoặc SFX")
+	if not ResourceLoader.exists("res://default_bus_layout.tres") or not (load("res://default_bus_layout.tres") is AudioBusLayout):
+		push_error("FAIL: Thiếu hoặc sai kiểu res://default_bus_layout.tres")
 		failed += 1
+
+	var master_idx := AudioServer.get_bus_index(&"Master")
+	var music_idx := AudioServer.get_bus_index(&"Music")
+	var sfx_idx := AudioServer.get_bus_index(&"SFX")
+	if master_idx != 0 or music_idx != 1 or sfx_idx != 2:
+		push_error("FAIL: Thứ tự bus sai (Master=%d, Music=%d, SFX=%d; cần 0, 1, 2)" % [master_idx, music_idx, sfx_idx])
+		failed += 1
+	else:
+		if AudioServer.get_bus_send(music_idx) != &"Master" or AudioServer.get_bus_send(sfx_idx) != &"Master":
+			push_error("FAIL: Bus Music hoặc SFX không gửi về Master")
+			failed += 1
+		if AudioServer.get_bus_effect_count(master_idx) < 1 or not (AudioServer.get_bus_effect(master_idx, 0) is AudioEffectLimiter):
+			push_error("FAIL: Bus Master thiếu AudioEffectLimiter ở slot 0")
+			failed += 1
+		if AudioServer.get_bus_effect_count(sfx_idx) < 1 or not (AudioServer.get_bus_effect(sfx_idx, 0) is AudioEffectLimiter):
+			push_error("FAIL: Bus SFX thiếu AudioEffectLimiter ở slot 0")
+			failed += 1
+		if AudioServer.is_bus_mute(master_idx):
+			push_error("FAIL: Bus Master đang bị tắt tiếng")
+			failed += 1
+		if float(am.get("music_volume")) > 0.001 and AudioServer.is_bus_mute(music_idx):
+			push_error("FAIL: Bus Music bị tắt tiếng dù music_volume > 0")
+			failed += 1
+		if float(am.get("sfx_volume")) > 0.001 and AudioServer.is_bus_mute(sfx_idx):
+			push_error("FAIL: Bus SFX bị tắt tiếng dù sfx_volume > 0")
+			failed += 1
 
 	for id in SFX_IDS:
 		var stream = am.call("_load_sfx", id)
@@ -120,9 +146,30 @@ func _run() -> void:
 	am.call("play_bgm", "WAV_Project Time_Loop.ogg", 0.0)
 	am.call("stop_bgm", 0.0)
 
-	# 3. Kiểm tra phát 2D / 3D / loop qua facade Sfx không lỗi runtime
+	# 3. Kiểm tra phát 2D / 3D / loop qua facade Sfx không lỗi runtime + không vượt ngưỡng rè
+	if float(am.call("_effective_sfx_db", &"hammer_shockwave", 3.5)) > -0.5:
+		push_error("FAIL: _effective_sfx_db không kẹp ngưỡng tránh clipping")
+		failed += 1
+
 	Sfx.play(&"sword_slash_1")
-	Sfx.play_3d(&"armor_break", Vector3(1, 0, 2))
+	Sfx.play_3d(&"hammer_shockwave", Vector3.ZERO, 3.5)
+	var pool3d: Array = am.get("_pool_3d")
+	var last_idx: int = (int(am.get("_next_3d")) - 1 + pool3d.size()) % pool3d.size()
+	var last_p3 := pool3d[last_idx] as AudioStreamPlayer3D
+	if last_p3 == null or last_p3.max_db > last_p3.volume_db + 0.001:
+		push_error("FAIL: AudioStreamPlayer3D max_db (%s) lớn hơn volume_db (%s)" % [str(last_p3.max_db if last_p3 else null), str(last_p3.volume_db if last_p3 else null)])
+		failed += 1
+
+	var prev_music_vol := float(am.get("music_volume"))
+	am.call("set_bgm_ducked", true)
+	if not AudioServer.is_bus_mute(music_idx) or absf(float(am.get("music_volume")) - prev_music_vol) > 0.001:
+		push_error("FAIL: set_bgm_ducked(true) không tắt bus Music hoặc làm đổi music_volume")
+		failed += 1
+	am.call("set_bgm_ducked", false)
+	if prev_music_vol > 0.001 and AudioServer.is_bus_mute(music_idx):
+		push_error("FAIL: set_bgm_ducked(false) không mở lại bus Music")
+		failed += 1
+
 	Sfx.start_loop(&"sword_storm_loop")
 	if not am.get("_loops").has(&"sword_storm_loop"):
 		push_error("FAIL: start_loop không đăng ký loop")
@@ -131,6 +178,17 @@ func _run() -> void:
 	if am.get("_loops").has(&"sword_storm_loop"):
 		push_error("FAIL: stop_loop không xóa loop")
 		failed += 1
+
+	# 3b. Kiểm tra đủ 4 file cutscene Web MP4
+	for mp4 in [
+		"res://assets/cuscene/Cuscene_Sword_web.mp4",
+		"res://assets/cuscene/Cut_Scene_Fan_web.mp4",
+		"res://assets/cuscene/Cut_Scene_Gun_web.mp4",
+		"res://assets/cuscene/Cut_Scene_Hammer_web.mp4",
+	]:
+		if not FileAccess.file_exists(mp4) or FileAccess.get_file_as_bytes(mp4).size() <= 0:
+			push_error("FAIL: Thiếu hoặc rỗng cutscene Web %s" % mp4)
+			failed += 1
 
 	# 4. Kiểm tra gắn nút UI tự động
 	var btn := Button.new()

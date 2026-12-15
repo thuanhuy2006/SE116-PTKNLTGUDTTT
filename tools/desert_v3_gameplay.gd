@@ -26,8 +26,9 @@ const RAIL_LAYOUT_DIR := "res://data/puzzles/rail/"
 ## Cứu kẹt: đứng trong câu đố chừng này giây không tiến triển → 1 câu nhắc
 const RESCUE_AFTER := 90.0
 
-const QUIZ1_SCENE := preload("res://levels/desert/rail_puzzle/quiz_1.tscn")
-const QUIZ2_SCENE := preload("res://levels/desert/rail_puzzle/quiz_2.tscn")
+const QUIZ1_SCENE_PATH := "res://levels/desert/rail_puzzle/quiz_1.tscn"
+const QUIZ2_SCENE_PATH := "res://levels/desert/rail_puzzle/quiz_2.tscn"
+const LAZY_QUIZ_SLOT_SCRIPT := preload("res://components/puzzle/lazy_quiz_slot.gd")
 const BOULDER_SCENE := preload("res://entities/objects/desert/sandstone_boulder.tscn")
 const PILLAR_SCENE := preload("res://entities/objects/desert/sandstone_pillar.tscn")
 const RUIN_PILLAR_SCENE := preload("res://entities/objects/desert/ruin_pillar.tscn")
@@ -200,25 +201,27 @@ func build(builder: Object, root: Node3D) -> void:
 # =====================================================================
 
 func _build_quizzes_and_grand_gate() -> void:
-	# 1. Hố Bắc (tâm (74, -28), sàn y 5,8): bàn Quiz 1 gốc (quiz_1.tscn, embedded_mode = true)
-	var quiz1: Node3D = QUIZ1_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	# 1. Hố Bắc (tâm (74, -28), sàn y 5,8): nạp lười bàn Quiz 1 gốc (quiz_1.tscn, embedded_mode = true)
+	var quiz1 := LAZY_QUIZ_SLOT_SCRIPT.new() as Node3D
 	quiz1.name = "Quiz1"
 	quiz1.position = Vector3(65.0, 5.81, -38.0)
+	quiz1.set("quiz_scene_path", QUIZ1_SCENE_PATH)
 	quiz1.set("embedded_mode", true)
 	_add(_quizzes, quiz1)
 
-	# 2. Hố Nam (tâm (74, 20), sàn y 5,8): bàn Quiz 2 gốc (quiz_2.tscn, embedded_mode = true)
-	var quiz2: Node3D = QUIZ2_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	# 2. Hố Nam (tâm (74, 20), sàn y 5,8): nạp lười bàn Quiz 2 gốc (quiz_2.tscn, embedded_mode = true)
+	var quiz2 := LAZY_QUIZ_SLOT_SCRIPT.new() as Node3D
 	quiz2.name = "Quiz2"
 	quiz2.position = Vector3(64.0, 5.81, 9.0)
+	quiz2.set("quiz_scene_path", QUIZ2_SCENE_PATH)
 	quiz2.set("embedded_mode", true)
 	_add(_quizzes, quiz2)
 
 	# Trụ xoay đã dạy ở bàn ray Lòng chảo (tuyến chính) – câu này chỉ là dự phòng
 	_lesson(_quizzes, "Lesson_Quiz1_Switch", Vector2(73.0, -28.0), Vector2(73.0, -30.0), &"rail_switch", quiz1,
-		quiz1.get_node("RailManager"), &"is_orange_mode", 5.0)
-	_rescue(_quizzes, "Rescue_Quiz1", quiz1, "desert.rescue_pyramid_north")
-	_rescue(_quizzes, "Rescue_Quiz2", quiz2, "desert.rescue_pyramid_north")
+		NodePath("../Quiz1/RailManager"), &"is_orange_mode", 5.0)
+	_rescue(_quizzes, "Rescue_Quiz1", quiz1, "desert.rescue_pyramid_north", Vector2(72.0, -31.0), NodePath("../Quiz1/PuzzleBall"), &"current_grid", 11.899495)
+	_rescue(_quizzes, "Rescue_Quiz2", quiz2, "desert.rescue_pyramid_north", Vector2(71.0, 16.0), NodePath("../Quiz2/PuzzleBall"), &"current_grid", 11.899495)
 
 	# 3. Cửa Đá Đôi Phong Ấn ngay lối vào Kim Tự Tháp (X=113.2, Z=-4.0, mặt chính quay Tây -X)
 	var sealed_door: Node3D = PYRAMID_SEALED_DOOR_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
@@ -1490,7 +1493,7 @@ const LESSON_TEXT := {
 }
 
 
-func _lesson(parent: Node, lname: String, at: Vector2, face: Vector2, key: StringName, puzzle: Node, watched: Node,
+func _lesson(parent: Node, lname: String, at: Vector2, face: Vector2, key: StringName, puzzle: Node, watched: Variant,
 		prop: StringName, radius := 9.0) -> Node3D:
 	var l: Node3D = S_LESSON.new()
 	l.name = lname
@@ -1503,14 +1506,14 @@ func _lesson(parent: Node, lname: String, at: Vector2, face: Vector2, key: Strin
 	l.set("lesson_text", LESSON_TEXT.get(key, ""))
 	_add(parent, l)
 	l.set("puzzle", l.get_path_to(puzzle))
-	l.set("watch", l.get_path_to(watched))
+	l.set("watch", l.get_path_to(watched) if watched is Node else (watched as NodePath))
 	l.set("watch_prop", prop)
 	return l
 
 
 ## Cứu kẹt cho 1 câu đố: Foxy đứng trong vùng câu đố RESCUE_AFTER giây không tiến triển → `line_id` một lần.
 ## Bàn ray: tâm bàn + bán kính phủ bàn, tiến triển = quả cầu đổi ô. Đài lửa: `center` + `watched` = đài cuối.
-func _rescue(parent: Node, rname: String, puzzle: Node, line_id: String, center := Vector2(INF, INF), watched: Node = null,
+func _rescue(parent: Node, rname: String, puzzle: Node, line_id: String, center := Vector2(INF, INF), watched: Variant = null,
 		prop: StringName = &"current_grid", radius := 0.0) -> Node3D:
 	var l: Node3D = S_LESSON.new()
 	l.name = rname
@@ -1531,7 +1534,7 @@ func _rescue(parent: Node, rname: String, puzzle: Node, line_id: String, center 
 	l.set("rescue_after", RESCUE_AFTER)
 	_add(parent, l)
 	l.set("puzzle", l.get_path_to(puzzle))
-	l.set("watch", l.get_path_to(watched))
+	l.set("watch", l.get_path_to(watched) if watched is Node else (watched as NodePath))
 	l.set("watch_prop", prop)
 	return l
 

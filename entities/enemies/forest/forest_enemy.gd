@@ -247,6 +247,40 @@ static var _pack_next := 0
 static var show_damage_numbers := true
 static var _icon_tex := {}
 
+const ALLY_BACKLINE := 0
+const ALLY_NON_SUPPORT := 1
+
+static var _shared_ring_mesh: TorusMesh
+static var _shared_bar_bg_mesh: QuadMesh
+static var _shared_unit_quad: QuadMesh
+static var _bar_quad_mats := {}
+
+var _ally_cache: ForestEnemy = null
+var _ally_cache_mode := -1
+var _ally_cache_t := 0.0
+var _ground_ray: PhysicsRayQueryParameters3D = null
+var _ground_ok := true
+var _ground_t := 0.0
+var _ground_dir := Vector3.ZERO
+var _ground_pos := Vector3.ZERO
+var _last_want_sq := 0.0
+var _respawn_cd := 0.0
+var _hazard_check_t := 0.0
+var _embed_t := 0.0
+var _fall_stuck_t := 0.0
+var _water_t := 0.0
+var _wall_stuck_t := 0.0
+var _wall_stuck_anchor := Vector3.ZERO
+var _embed_shape: SphereShape3D = null
+var _bar_sig: Array = []
+
+const HAZARD_CHECK_INTERVAL := 0.25
+const EMBED_STUCK_TIME := 0.75
+const WALL_STUCK_TIME := 3.0
+const AIR_STUCK_TIME := 2.5
+const WATER_SUBMERGE_DEPTH := 0.65
+const WATER_STUCK_TIME := 0.45
+
 var visual: Node3D          # gốc hình (xoay theo hướng nhìn)
 var body_pivot: Node3D      # phần thân (nhún, rung)
 var _materials: Array[StandardMaterial3D] = []
@@ -266,6 +300,9 @@ var anim: AnimationPlayer
 var _anim_lock := 0.0
 var _tint_mat: ShaderMaterial
 var _dark_mat: ShaderMaterial
+var _body_merged := false   # thân đã gộp bằng EnemyBody (nháy trắng đi qua shader, không cần lớp phủ)
+const FxBatch := preload("res://components/perf/fx_batch.gd")
+const EnemyBody := preload("res://entities/enemies/enemy_body.gd")
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
 const DARK_SHADER := preload("res://assets/shaders/enemy_infect_darken.gdshader")
 ## Dấu "!" sáng hẳn bấy nhiêu giây cuối trước khi ra đòn
@@ -315,6 +352,7 @@ func _ready() -> void:
 	attack_range += (total_scale() - 1.0) * body_radius()
 	hp = max_hp
 	home = global_position
+	_wall_stuck_anchor = home
 	_patrol_target = home
 	_facing = rotation.y
 	rotation.y = 0.0
@@ -491,9 +529,13 @@ func _build_model() -> bool:
 	if not Engine.is_editor_hint():
 		# Lớp phủ màu riêng từng con (material của .glb dùng chung giữa các con cùng loại)
 		_tint_mat = ShaderMaterial.new()
-		_tint_mat.shader = TINT_SHADER
+		_tint_mat.shader = EnemyBody.SHADER
 		_tint_mat.set_shader_parameter("infection", infection_look())
 		_tint_mat.set_shader_parameter("seed", randf() * 10.0)
+		if EnemyBody.apply(model, _tint_mat, model_path):   # gộp cả thân + lớp phủ thành 1 lần vẽ
+			_body_merged = true
+			return true
+		_tint_mat.shader = TINT_SHADER
 		var over: Material = _tint_mat
 		if infection_look() > 0.0:
 			# nhiễm: nhuộm tối ngả tím trước (nhân màu), rồi cộng gân / viền sáng (next_pass) – bớt vẻ dễ thương
@@ -596,11 +638,13 @@ func _add_model_crystals() -> void:
 	var cx := ab.get_center().x
 	var k := clampf(minf(ab.size.y, ab.size.z) * 0.3, 0.12, 0.36)
 	var col := Color(0.42, 0.08, 0.78)
-	add_part(cone(k * 0.32, k, 5), col, Vector3(cx, y, cz), Vector3.ONE, Vector3(-0.7, 0, 0), null, 1.6).add_to_group("infection")
-	add_part(cone(k * 0.26, k * 0.75, 5), col, Vector3(cx - k * 0.3, y - k * 0.12, cz + k * 0.25), Vector3.ONE,
-		Vector3(-0.55, 0, 0.5), null, 1.6).add_to_group("infection")
-	add_part(cone(k * 0.22, k * 0.6, 5), col, Vector3(cx + k * 0.3, y - k * 0.15, cz - k * 0.2), Vector3.ONE,
-		Vector3(-0.85, 0, -0.45), null, 1.6).add_to_group("infection")
+	# 3 tinh thể cùng màu gộp 1 mesh, gốc ở chỗ mọc để lúc thanh tẩy co lại tại chỗ
+	var st := SurfaceTool.new()
+	for c: Array in [[k * 0.32, k, Vector3.ZERO, Vector3(-0.7, 0, 0)],
+			[k * 0.26, k * 0.75, Vector3(-k * 0.3, -k * 0.12, k * 0.25), Vector3(-0.55, 0, 0.5)],
+			[k * 0.22, k * 0.6, Vector3(k * 0.3, -k * 0.15, -k * 0.2), Vector3(-0.85, 0, -0.45)]]:
+		st.append_from(cone(c[0], c[1], 5), 0, Transform3D(Basis.from_euler(c[3]), c[2]))
+	add_part(st.commit(), col, Vector3(cx, y, cz), Vector3.ONE, Vector3.ZERO, null, 1.6).add_to_group("infection")
 
 
 ## Biến đổi của `n` so với `root` (không cần ở trong cây – dựng lúc _ready trước khi tính global)
@@ -615,14 +659,26 @@ static func _rel_transform(n: Node3D, root: Node3D) -> Transform3D:
 
 
 ## Vật liệu mắt phát sáng trong model (tên vật liệu của script sinh model `chibi_monsters.py`)
-const EYE_GLARE_MATS := ["EyeGlow", "WolfEye", "LavaEye"]
+const EYE_GLARE_MATS := EnemyBody.EYE_MATS
 static var _glare_tex: Texture2D
+static var _glare_quad: QuadMesh
+static var _glare_mats := {}
+static var _mob_cache := -1
+
+
+func _on_mobile_env() -> bool:
+	if _mob_cache < 0:
+		var sm := get_tree().root.get_node_or_null(^"SettingsManager") if is_inside_tree() else null
+		_mob_cache = 1 if sm != null and bool(sm.call(&"is_mobile")) else 0
+	return _mob_cache == 1
 
 
 ## Quầng sáng mắt: mỗi cụm đỉnh của vật liệu mắt (tách trái / phải theo dấu x) → 1 tấm billboard mờ dần ra mép
 ## đặt trước mắt, gắn BoneAttachment3D của xương "Head" (theo đầu khi chạy clip). Thuộc group "infection"
 ## → co lại khi thanh tẩy như tinh thể.
 func _add_eye_glare() -> void:
+	if _on_mobile_env():
+		return
 	var sks := model.find_children("*", "Skeleton3D", true, false)
 	if sks.is_empty():
 		return
@@ -641,21 +697,15 @@ func _add_eye_glare() -> void:
 		var mi := m as MeshInstance3D
 		if mi.mesh == null or mi.skeleton.is_empty():
 			continue
-		for i in mi.mesh.get_surface_count():
-			var mat := mi.mesh.surface_get_material(i) as BaseMaterial3D
+		var src := EnemyBody.source_mesh(mi)
+		for i in src.get_surface_count():
+			var mat := src.surface_get_material(i) as BaseMaterial3D
 			if mat == null or not EYE_GLARE_MATS.has(mat.resource_name):
 				continue
-			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 			var to_sk := _rel_transform(mi, sk)
-			for side in [-1.0, 1.0]:
-				var lo := Vector3.INF
-				var hi := -Vector3.INF
-				for v in verts:
-					if (v.x >= 0.0) == (side > 0.0):
-						lo = lo.min(v)
-						hi = hi.max(v)
-				if lo.x == INF:
-					continue
+			for box: Array in EnemyBody.eye_boxes(src, i):
+				var lo: Vector3 = box[0]
+				var hi: Vector3 = box[1]
 				var r := maxf((hi - lo).x, (hi - lo).y) * 0.5
 				var pos := (lo + hi) * 0.5 + Vector3(0, 0, r * 0.8)   # model nhìn +Z: nhô ra trước mặt mắt
 				_make_glare(att, bone_rest.affine_inverse() * (to_sk * pos), r, mat.emission)
@@ -675,20 +725,27 @@ func _make_glare(parent: Node3D, pos: Vector3, r: float, col: Color) -> void:
 		gt.width = 64
 		gt.height = 64
 		_glare_tex = gt
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * r * 4.2 * eye_glare
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.billboard_keep_scale = true
-	m.albedo_texture = _glare_tex
-	m.albedo_color = Color(col.r, col.g, col.b, 0.9)   # trộn thường (không cộng): giữ đúng màu mắt trên nền sáng
-	m.disable_receive_shadows = true
-	m.disable_fog = true
+	if _glare_quad == null:
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE
+		_glare_quad = q
+	var ckey := col.to_html(false)
+	var m: StandardMaterial3D = _glare_mats.get(ckey)
+	if m == null:
+		m = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.billboard_keep_scale = true
+		m.albedo_texture = _glare_tex
+		m.albedo_color = Color(col.r, col.g, col.b, 0.9)   # trộn thường (không cộng): giữ đúng màu mắt trên nền sáng
+		m.disable_receive_shadows = true
+		m.disable_fog = true
+		_glare_mats[ckey] = m
 	var g := MeshInstance3D.new()
 	g.name = "Glare"
-	g.mesh = q
+	g.mesh = _glare_quad
+	g.scale = Vector3.ONE * r * 4.2 * eye_glare
 	g.material_override = m
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.position = pos
@@ -712,15 +769,37 @@ func _collect_materials(n: Node) -> void:
 		_collect_materials(c)
 
 
+static func _get_shared_ring_mesh() -> TorusMesh:
+	if _shared_ring_mesh == null:
+		var t := TorusMesh.new()
+		t.inner_radius = 0.85
+		t.outer_radius = 1.0
+		t.rings = 24
+		t.ring_segments = 4
+		_shared_ring_mesh = t
+	return _shared_ring_mesh
+
+
+static func _get_shared_bar_bg_mesh() -> QuadMesh:
+	if _shared_bar_bg_mesh == null:
+		var q := QuadMesh.new()
+		q.size = Vector2(1.0, 0.12)
+		_shared_bar_bg_mesh = q
+	return _shared_bar_bg_mesh
+
+
+static func _get_shared_unit_quad() -> QuadMesh:
+	if _shared_unit_quad == null:
+		var q := QuadMesh.new()
+		q.size = Vector2(1.0, 1.0)
+		_shared_unit_quad = q
+	return _shared_unit_quad
+
+
 func _build_ring() -> void:
 	_ring = MeshInstance3D.new()
 	_ring.name = "WarnRing"
-	var t := TorusMesh.new()
-	t.inner_radius = 0.85
-	t.outer_radius = 1.0
-	t.rings = 24
-	t.ring_segments = 4
-	_ring.mesh = t
+	_ring.mesh = _get_shared_ring_mesh()
 	_ring_mat = StandardMaterial3D.new()
 	_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -740,27 +819,27 @@ func _build_bar() -> void:
 	_bar.position.y = scaled_height() + hurt_offset_y() + 0.55
 	add_child(_bar)
 	var bg := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(1.0, 0.12)
-	bg.mesh = q
+	bg.name = "Bg"
+	bg.mesh = _get_shared_bar_bg_mesh()
 	var bm := StandardMaterial3D.new()
 	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bm.albedo_color = Color(0.08, 0.05, 0.1)
-	bm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	bm.no_depth_test = true
 	bm.render_priority = 30
 	bg.material_override = bm
 	_bar.add_child(bg)
 	_bar_fill = MeshInstance3D.new()
-	var q2 := QuadMesh.new()
-	q2.size = Vector2(0.94, 0.07)
-	_bar_fill.mesh = q2
+	_bar_fill.name = "Fill"
+	_bar_fill.mesh = _get_shared_unit_quad()
+	_bar_fill.scale = Vector3(0.94, 0.07, 1.0)
+	_bar_fill.position.z = 0.002
 	var fm := StandardMaterial3D.new()
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.albedo_color = _bar_color()
 	_bar_fill_mat = fm
 	_bar_bg_mat = bm
-	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	fm.no_depth_test = true
 	fm.render_priority = 31
 	_bar_fill.material_override = fm
@@ -769,13 +848,24 @@ func _build_bar() -> void:
 	_bar.visible = false
 
 
+func _align_bar_to_camera() -> void:
+	if _bar == null or not is_inside_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var s := 1.4 if size_class == SizeClass.ELITE else 1.0
+		_bar.global_basis = cam.global_basis.orthonormalized().scaled(Vector3.ONE * s)
+
+
 func _update_bar() -> void:
 	var k := clampf(hp / max_hp, 0.0, 1.0)
 	# Quái lớn / tinh anh luôn hiện thanh máu; quái nhỏ chỉ hiện khi đã bị thương
 	_bar.visible = state != State.DEAD and active and (size_class >= SizeClass.LARGE or k < 0.999 or shield_hp > 0.0 \
 			or _heal_icon_t > 0.0 or (_shows_armor() and state not in [State.IDLE, State.PATROL]))
-	(_bar_fill.mesh as QuadMesh).size.x = 0.94 * maxf(k, 0.001)
-	_bar_fill.position.x = -0.47 * (1.0 - k)
+	_bar_fill.scale = Vector3(0.94 * maxf(k, 0.001), 0.07, 1.0)
+	_bar_fill.position = Vector3(-0.47 * (1.0 - k), 0.0, 0.002)
+	if _bar.visible:
+		_align_bar_to_camera()
 
 
 ## Nhân windup / recover theo `windup_scale` / `recover_scale` (một lần, chỉ lúc chạy)
@@ -908,11 +998,8 @@ func show_alert(elapsed: float, remaining: float) -> void:
 	_ensure_alert()
 	if _alert_sign == null:
 		return
-	var newly_shown := not _alert_shown
 	_alert_sign.visible = true
 	_alert_shown = true
-	if newly_shown:
-		Sfx.play_3d(&"enemy_alert", global_position, -2.5, 0.06)
 	var base := _alert_base_scale()
 	var pop := clampf(elapsed / 0.12, 0.0, 1.0)
 	var s := base * pop * 1.25
@@ -1064,13 +1151,10 @@ func _physics_process(delta: float) -> void:
 		_attack_cd -= delta
 	if _thorn_cd > 0.0:
 		_thorn_cd -= delta
-	if global_position.y < home.y - 12.0:
-		# Rơi khỏi bản đồ (bị đẩy xuống vực): về chỗ cũ
-		global_position = home
-		velocity = Vector3.ZERO
-		_knock = Vector3.ZERO
-		_release_token()
-		_set_state(State.IDLE)
+	if _respawn_cd > 0.0:
+		_respawn_cd = maxf(_respawn_cd - delta, 0.0)
+	if global_position.y < home.y - 12.0 or global_position.y < -60.0:
+		respawn_to_home(&"deadzone")
 	_player = _find_player()
 	_flash_update(delta)
 	if _stagger > 0.0:
@@ -1110,7 +1194,9 @@ func _physics_process(delta: float) -> void:
 		State.RETURN:
 			want = _do_return(delta)
 
+	_last_want_sq = Vector2(want.x, want.z).length_squared()
 	_move(want, delta)
+	_check_stuck_and_hazards(delta)
 	_update_facing(delta)
 	if model:
 		_anim_update(delta, Vector2(velocity.x, velocity.z).length())
@@ -1181,7 +1267,11 @@ func _move(want: Vector3, delta: float) -> void:
 	if slowed:
 		velocity.x *= endless_slow_mult
 		velocity.z *= endless_slow_mult
-	move_and_slide()
+	if _can_rest():
+		_rest_skips += 1
+	else:
+		_rest_skips = 0
+		move_and_slide()
 	if slowed:
 		velocity.x /= endless_slow_mult
 		velocity.z /= endless_slow_mult
@@ -1191,6 +1281,19 @@ func _move(want: Vector3, delta: float) -> void:
 		_slam_t -= delta
 		if knock_speed > 3.5:
 			_check_wall_slam(knock_speed)
+
+
+## Số bước liền nhau được bỏ qua va chạm khi đứng yên (sau đó chạy 1 bước thật để còn rơi nếu sàn dưới chân mất)
+const REST_SKIP_MAX := 4
+var _rest_skips := 0
+
+
+## Đứng yên hẳn trên đất (gồng đòn, hồi chiêu, choáng, chờ lượt): move_and_slide không đổi gì nhưng là phần đắt nhất của
+## mỗi con quái (12/2026, đo trên điện thoại ~1 ms / con / bước).
+func _can_rest() -> bool:
+	return _rest_skips < REST_SKIP_MAX and state != State.ATTACK and not _airborne and _lift_t <= 0.0 and _slam_t <= 0.0 \
+		and uses_gravity() and is_on_floor() and velocity.length_squared() < 0.0004 \
+		and get_platform_velocity().length_squared() < 0.0001
 
 
 ## Bị vũ khí đẩy / hất văng vào bẫy môi trường (EnemyHazard, group "enemy_hazard") → bẫy tự trừ máu + choáng
@@ -1220,30 +1323,52 @@ func _endless_active() -> bool:
 
 
 static var _sep_frame := -1
-static var _sep_list: Array = []
+static var _sep_list: Array[ForestEnemy] = []
+static var _sep_r := PackedFloat32Array()   # bán kính thân của từng con trong `_sep_list`
+static var _sep_r_max := 0.0
+
+
+## Làm mới danh sách quái đang hoạt động + thức mỗi bước vật lý (dùng chung cho tách thân & tìm đồng đội).
+func _ensure_sep_list() -> void:
+	var fr := Engine.get_physics_frames()
+	if fr != _sep_frame:
+		# lập 1 lần mỗi bước, chỉ quái đang hoạt động và thức (map có ~40 con, đa số ngủ ở xa)
+		_sep_frame = fr
+		_sep_list.clear()
+		_sep_r.clear()
+		_sep_r_max = 0.0
+		for o: Node in get_tree().get_nodes_in_group("enemy"):
+			var f := o as ForestEnemy
+			if f == null or not f.active or f._asleep or f.state == State.DEAD:
+				continue
+			var fr_r := f.scaled_radius()
+			_sep_list.append(f)
+			_sep_r.append(fr_r)
+			_sep_r_max = maxf(_sep_r_max, fr_r)
 
 
 ## Tách khỏi quái khác đang đứng chồng lên nhau (quái không va chạm nhau – tránh kẹt đội hình nhưng không để dính
 ## làm một): bỏ phần vận tốc đi vào con kia + đẩy ra, mạnh dần khi càng chồng sâu; quái khác tầng (bay / dưới vực) bỏ qua.
 func _apply_separation() -> void:
-	var fr := Engine.get_physics_frames()
-	if fr != _sep_frame:
-		_sep_frame = fr
-		_sep_list = get_tree().get_nodes_in_group("enemy")
+	_ensure_sep_list()
 	var push := Vector3.ZERO
 	var v := Vector3(velocity.x, 0, velocity.z)
-	for o in _sep_list:
-		if o == self or not is_instance_valid(o) or not (o is ForestEnemy):
+	var pos := global_position
+	var my_r := scaled_radius() + 0.3
+	var far2 := (my_r + _sep_r_max) * (my_r + _sep_r_max)
+	for i in _sep_list.size():
+		var e: ForestEnemy = _sep_list[i] if is_instance_valid(_sep_list[i]) else null
+		if e == null or e == self:
 			continue
-		var e := o as ForestEnemy
-		if not e.active or e.state == State.DEAD:
-			continue
-		var dv := global_position - e.global_position
+		var dv := pos - e.global_position
 		if absf(dv.y) > 1.5:
 			continue
 		dv.y = 0.0
-		var r := scaled_radius() + e.scaled_radius() + 0.3
-		var l := dv.length()
+		var l2 := dv.length_squared()
+		if l2 >= far2 or not e.active or e.state == State.DEAD:
+			continue
+		var r := my_r + _sep_r[i]
+		var l := sqrt(l2)
 		if l >= r:
 			continue
 		if l < 0.01:
@@ -1336,9 +1461,20 @@ func attack_controls_velocity() -> bool:
 func _ground_ahead(dir: Vector3) -> bool:
 	if not uses_gravity():
 		return true
+	var now := Time.get_ticks_msec() * 0.001
+	if now < _ground_t and dir.dot(_ground_dir) > 0.92 and global_position.distance_squared_to(_ground_pos) < 0.1225:
+		return _ground_ok
 	var from := global_position + dir * (scaled_radius() + 0.5) + Vector3.UP * 0.5
-	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.6, 1)
-	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	if _ground_ray == null:
+		_ground_ray = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.6, 1)
+	else:
+		_ground_ray.from = from
+		_ground_ray.to = from + Vector3.DOWN * 2.6
+	_ground_ok = not get_world_3d().direct_space_state.intersect_ray(_ground_ray).is_empty()
+	_ground_dir = dir
+	_ground_pos = global_position
+	_ground_t = now + 0.10
+	return _ground_ok
 
 
 func face(dir: Vector3) -> void:
@@ -1440,14 +1576,17 @@ func _do_return(_delta: float) -> Vector3:
 
 
 func _separation() -> Vector3:
+	_ensure_sep_list()
 	var push := Vector3.ZERO
-	for e in get_tree().get_nodes_in_group("forest_enemy"):
-		if e == self or not (e as ForestEnemy).active:
+	var pos := global_position
+	for fe in _sep_list:
+		if not is_instance_valid(fe) or fe == self or not fe.active or fe.state == State.DEAD:
 			continue
-		var d: Vector3 = global_position - (e as Node3D).global_position
+		var d: Vector3 = pos - fe.global_position
 		d.y = 0.0
-		var l := d.length()
-		if l < 1.4 and l > 0.001:
+		var l2 := d.length_squared()
+		if l2 < 1.96 and l2 > 0.000001:
+			var l := sqrt(l2)
 			push += d / l * (1.4 - l)
 	return push
 
@@ -1759,12 +1898,13 @@ func _armored() -> bool:
 	return ("armor" in self) and float(get("armor")) > 0.0
 
 
-## Mỗi cú (cùng loại) chỉ tính một lần trong 0,25 s (15 khung vật lý) – Foxy gọi displacement 2 lần / cú, lốc gọi mỗi khung hình
+## Mỗi cú (cùng loại) chỉ tính một lần trong 0,25 s (15 khung vật lý ở 60 Hz – quy theo tần số vật lý đang dùng)
+## – Foxy gọi displacement 2 lần / cú, lốc gọi mỗi khung hình
 func _react_first(kind: StringName) -> bool:
 	var now := Engine.get_physics_frames()
 	var last := int(_react_guard.get(kind, -100000))
 	_react_guard[kind] = now
-	return now - last > 15
+	return now - last > roundi(Engine.physics_ticks_per_second * 0.25)
 
 
 func _knock_push(h: Vector3, decay: float) -> void:
@@ -2071,7 +2211,6 @@ func _die(hit_dir: Vector3) -> void:
 	died.emit(self)
 	_burst(Color(0.75, 0.3, 1.0), 14)
 	shake_camera(0.18)
-	Sfx.play_3d(&"enemy_purify", global_position, -1.0, 0.06)
 	if _rng.randf() < heal_drop_chance:
 		_drop_heal()
 	_drop_material()
@@ -2205,6 +2344,14 @@ func _flash_update(delta: float) -> void:
 			set_tint(Color.WHITE, 0.0)
 
 
+## Nháy trắng lúc trúng đòn (CombatFeelVfx): true = thân tự nháy qua shader, không cần phủ thêm lớp trắng
+func set_hit_flash(amount: float) -> bool:
+	if not _body_merged:
+		return false
+	_tint_mat.set_shader_parameter("flash", amount)
+	return true
+
+
 func set_tint(color: Color, amount: float) -> void:
 	if _tint_mat:
 		_tint_mat.set_shader_parameter("tint", Color(color.r, color.g, color.b, clampf(amount * 0.75, 0.0, 1.0)))
@@ -2242,26 +2389,8 @@ func shake_camera(strength: float) -> void:
 
 ## Vài mảnh nhỏ bắn ra (không dùng GPUParticles cho nhẹ và chạy được headless)
 func _burst(color: Color, count: int) -> void:
-	if not is_inside_tree():
-		return
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = color
-	var mesh := box(Vector3.ONE * 0.12)
-	var parent: Node = get_tree().current_scene if get_tree().current_scene else get_parent()
-	var origin := global_position + Vector3.UP * (scaled_height() * 0.6 + hurt_offset_y())
-	for i in count:
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(mi)
-		mi.global_position = origin
-		var dir := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(0.3, 1.2), _rng.randf_range(-1, 1)).normalized()
-		var t := mi.create_tween().set_parallel()
-		t.tween_property(mi, "global_position", origin + dir * _rng.randf_range(0.6, 1.2), 0.3).set_ease(Tween.EASE_OUT)
-		t.tween_property(mi, "scale", Vector3.ZERO, 0.3).set_delay(0.05)
-		t.chain().tween_callback(mi.queue_free)
+	if is_inside_tree():   # mảnh vụn gộp chung mọi quái (1 lần vẽ)
+		FxBatch.of(self).burst(global_position + Vector3.UP * (scaled_height() * 0.6 + hurt_offset_y()), color, count)
 
 
 ## Hoạt ảnh thủ tục: nhún khi đi (lớp con ghi đè để thêm)
@@ -2604,25 +2733,166 @@ func _status_update(delta: float) -> void:
 		break_shield()
 	if _bar == null or not _bar.visible:
 		return
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam:
-		var s := 1.4 if size_class == SizeClass.ELITE else 1.0
-		_bar.global_basis = cam.global_basis.orthonormalized().scaled(Vector3.ONE * s)
+	_align_bar_to_camera()
 	if _bar_flash > 0.0:
 		_bar_flash -= delta
 		_bar_bg_mat.albedo_color = Color(0.08, 0.05, 0.1).lerp(_bar_flash_col, clampf(_bar_flash / 0.25, 0.0, 1.0) * 0.8)
 	_bar_layers_update()
 
 
+## Quái có được tự hồi sinh về `home` khi rơi nước / dung nham / deadzone / kẹt tường không.
+## Boss và quái đang ẩn nấp phục kích (đỉa đang trồi, bọ cạp/chuột chũi độn thổ, ếch lặn) trả false.
+func can_hazard_respawn() -> bool:
+	return active and state != State.DEAD and not is_in_group("boss") and not is_ambush_hidden()
+
+
+func _safe_home_pos() -> Vector3:
+	if is_inside_tree() and uses_gravity():
+		var space := get_world_3d().direct_space_state
+		if space != null:
+			var q := PhysicsRayQueryParameters3D.create(home + Vector3.UP * 2.5, home - Vector3.UP * 4.0, 1)
+			q.collide_with_areas = false
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty():
+				return (hit["position"] as Vector3) + Vector3.UP * 0.08
+	return home + Vector3.UP * 0.12
+
+
+## Đưa quái hồi sinh lại về điểm xuất phát `home` khi rơi nước / dung nham / deadzone / kẹt tường hoặc đất.
+func respawn_to_home(reason: StringName = &"hazard") -> void:
+	if not can_hazard_respawn() or _respawn_cd > 0.0:
+		return
+	_respawn_cd = 0.6
+	var burst_col := Color(0.6, 0.55, 0.45)
+	if reason == &"water":
+		burst_col = Color(0.45, 0.72, 0.95)
+	elif reason == &"lava":
+		burst_col = Color(1.0, 0.42, 0.12)
+	_burst(burst_col, 8)
+	var dest := _safe_home_pos()
+	global_position = dest
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
+	_knock = Vector3.ZERO
+	_airborne = false
+	_lift_t = 0.0
+	_slam_t = 0.0
+	_embed_t = 0.0
+	_fall_stuck_t = 0.0
+	_water_t = 0.0
+	_wall_stuck_t = 0.0
+	_wall_stuck_anchor = dest
+	if body_pivot:
+		body_pivot.rotation.x = 0.0
+	_release_token()
+	_set_state(State.IDLE)
+	_burst(Color(0.85, 0.92, 1.0), 8)
+
+
+func _check_stuck_and_hazards(delta: float) -> void:
+	if not can_hazard_respawn() or _respawn_cd > 0.0:
+		_hazard_check_t = 0.0
+		_embed_t = 0.0
+		_fall_stuck_t = 0.0
+		_water_t = 0.0
+		_wall_stuck_t = 0.0
+		return
+	_hazard_check_t += delta
+	if _hazard_check_t < HAZARD_CHECK_INTERVAL:
+		return
+	var dt := _hazard_check_t
+	_hazard_check_t = 0.0
+
+	# 1. Chìm dưới mực nước Đầm lầy
+	if uses_gravity() and is_inside_tree():
+		var lm := SwampLakeMap.find(get_tree())
+		if lm:
+			var c := lm.ctrl_at(global_position)
+			if c:
+				var wy := float(c.call("water_y"))
+				if global_position.y < wy - WATER_SUBMERGE_DEPTH and home.y > wy - WATER_SUBMERGE_DEPTH:
+					_water_t += dt
+					if _water_t >= WATER_STUCK_TIME:
+						respawn_to_home(&"water")
+						return
+				else:
+					_water_t = 0.0
+			else:
+				_water_t = 0.0
+
+	# 2. Kẹt lọt vào trong tường / mặt đất (thăm dò khối cầu thu nhỏ ở giữa thân)
+	if uses_gravity() and is_inside_tree():
+		var space := get_world_3d().direct_space_state
+		if space != null:
+			var center_y := maxf(scaled_height() * 0.45, 0.25)
+			var r := clampf(minf(scaled_radius() * 0.4, center_y - 0.08), 0.08, 0.6)
+			if _embed_shape == null:
+				_embed_shape = SphereShape3D.new()
+			_embed_shape.radius = r
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = _embed_shape
+			q.collision_mask = 1
+			q.collide_with_bodies = true
+			q.collide_with_areas = false
+			q.exclude = [get_rid()]
+			q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * center_y)
+			if not space.intersect_shape(q, 1).is_empty():
+				_embed_t += dt
+				if _embed_t >= EMBED_STUCK_TIME:
+					respawn_to_home(&"stuck_wall")
+					return
+			else:
+				_embed_t = 0.0
+
+	# 3. Rơi hoặc lơ lửng kẹt ngoài sàn quá lâu
+	if uses_gravity() and not is_on_floor() and not _airborne and _lift_t <= 0.0:
+		_fall_stuck_t += dt
+		if _fall_stuck_t >= AIR_STUCK_TIME or (velocity.y < -14.0 and _fall_stuck_t >= 1.2):
+			respawn_to_home(&"deadzone")
+			return
+	else:
+		_fall_stuck_t = 0.0
+
+	# 4. Đang cố di chuyển nhưng bị kẹt cứng vào tường
+	if state in [State.CHASE, State.RETURN] and _last_want_sq > 0.25 and is_on_wall() and not touching_player() and not _airborne and _lift_t <= 0.0:
+		if _wall_stuck_t <= 0.0:
+			_wall_stuck_anchor = global_position
+		if Vector2(global_position.x - _wall_stuck_anchor.x, global_position.z - _wall_stuck_anchor.z).length_squared() < 0.35 * 0.35:
+			_wall_stuck_t += dt
+			if _wall_stuck_t >= WALL_STUCK_TIME:
+				respawn_to_home(&"stuck_wall")
+				return
+		else:
+			_wall_stuck_t = 0.0
+			_wall_stuck_anchor = global_position
+	else:
+		_wall_stuck_t = 0.0
+
+
 func _bar_layers_update() -> void:
+	var heal_on := _heal_icon_t > 0.0 or _regen_t > 0.0
+	var speed_on := _buff_t > 0.0
+	var armor_on := has_directional_armor()
+	var enrage_on := status_enraged()
+	var sig := [
+		roundi(shield_hp * 20.0),
+		roundi(armor_value() * 20.0),
+		armor_on,
+		heal_on,
+		speed_on,
+		enrage_on,
+	]
+	if sig == _bar_sig:
+		return
+	_bar_sig = sig
 	# khiên: lớp vàng trắng phủ trên thanh máu (độ dài theo khiên / máu tối đa)
 	if shield_hp > 0.0:
 		if _bar_shield == null:
 			_bar_shield = _bar_quad(Color(1.0, 0.93, 0.6, 0.9), Vector2(0.94, 0.05), 32)
 			_bar_shield.position.y = 0.0
 		var ks := clampf(shield_hp / maxf(max_hp, 1.0), 0.04, 1.0)
-		(_bar_shield.mesh as QuadMesh).size.x = 0.94 * ks
-		_bar_shield.position.x = -0.47 * (1.0 - ks)
+		_bar_shield.scale = Vector3(0.94 * ks, 0.05, 1.0)
+		_bar_shield.position = Vector3(-0.47 * (1.0 - ks), 0.0, 0.004)
 		_bar_shield.visible = true
 	elif _bar_shield:
 		_bar_shield.visible = false
@@ -2638,13 +2908,13 @@ func _bar_layers_update() -> void:
 		for i in 6:
 			var f := clampf(a - i, 0.0, 1.0)
 			_armor_segs[i].visible = f > 0.01
-			_armor_segs[i].scale = Vector3(maxf(f, 0.01), 1.0, 1.0)
+			_armor_segs[i].scale = Vector3(0.145 * maxf(f, 0.01), 0.05, 1.0)
 	# biểu tượng
-	_set_icon(&"armor", has_directional_armor(), Vector3(-0.62, 0.0, 0.0))
+	_set_icon(&"armor", armor_on, Vector3(-0.62, 0.0, 0.0))
 	var right := 0.62
 	for key in [&"heal", &"speed", &"enrage"]:
-		var on: bool = (key == &"heal" and (_heal_icon_t > 0.0 or _regen_t > 0.0)) or (key == &"speed" and _buff_t > 0.0) \
-				or (key == &"enrage" and status_enraged())
+		var on: bool = (key == &"heal" and heal_on) or (key == &"speed" and speed_on) \
+				or (key == &"enrage" and enrage_on)
 		_set_icon(key, on, Vector3(right, 0.0, 0.0))
 		if on:
 			right += 0.17
@@ -2652,15 +2922,18 @@ func _bar_layers_update() -> void:
 
 func _bar_quad(col: Color, size: Vector2, prio: int) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = size
-	mi.mesh = q
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = col
-	m.no_depth_test = true
-	m.render_priority = prio
+	mi.mesh = _get_shared_unit_quad()
+	mi.scale = Vector3(size.x, size.y, 1.0)
+	var mkey := "%s|%d" % [col, prio]
+	var m: StandardMaterial3D = _bar_quad_mats.get(mkey)
+	if m == null:
+		m = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = col
+		m.no_depth_test = true
+		m.render_priority = prio
+		_bar_quad_mats[mkey] = m
 	mi.material_override = m
 	_bar.add_child(mi)
 	return mi
@@ -2832,17 +3105,32 @@ func is_backline() -> bool:
 	return role == Role.RANGED or role == Role.SUPPORT or "keep_distance" in self
 
 
-func _nearest_ally(pred: Callable, radius: float) -> ForestEnemy:
+func _nearest_ally(mode: int, radius: float) -> ForestEnemy:
+	var now := Time.get_ticks_msec() * 0.001
+	var r2 := radius * radius
+	if _ally_cache_mode == mode and now < _ally_cache_t:
+		if _ally_cache == null:
+			return null
+		if is_instance_valid(_ally_cache) and _ally_cache.active and _ally_cache.state != State.DEAD \
+				and _ally_cache.global_position.distance_squared_to(global_position) < r2:
+			return _ally_cache
+	_ensure_sep_list()
 	var best: ForestEnemy = null
-	var bd := radius
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var fe := e as ForestEnemy
-		if fe == null or fe == self or not fe.active or fe.state == State.DEAD or not pred.call(fe):
+	var bd2 := r2
+	var pos := global_position
+	for fe in _sep_list:
+		if not is_instance_valid(fe) or fe == self or not fe.active or fe.state == State.DEAD:
 			continue
-		var d := fe.global_position.distance_to(global_position)
-		if d < bd:
-			bd = d
+		var ok := fe.is_backline() if mode == ALLY_BACKLINE else (fe.role != Role.SUPPORT)
+		if not ok:
+			continue
+		var d2 := fe.global_position.distance_squared_to(pos)
+		if d2 < bd2:
+			bd2 = d2
 			best = fe
+	_ally_cache = best
+	_ally_cache_mode = mode
+	_ally_cache_t = now + 0.35
 	return best
 
 
@@ -2850,7 +3138,7 @@ func _nearest_ally(pred: Callable, radius: float) -> ForestEnemy:
 func _kit_guard(to: Vector3, dist: float) -> Vector3:
 	if _try_attack(dist):
 		return Vector3.ZERO
-	var ward := _nearest_ally(func(fe: ForestEnemy) -> bool: return fe.is_backline(), guard_radius)
+	var ward := _nearest_ally(ALLY_BACKLINE, guard_radius)
 	if ward == null:
 		return to.normalized() * move_speed if dist > attack_range * 0.9 else Vector3.ZERO
 	var w := ward.global_position
@@ -2866,7 +3154,7 @@ func _kit_guard(to: Vector3, dist: float) -> Vector3:
 
 ## HỖ TRỢ: đứng sau đồng đội gần nhất (phía khuất Foxy), Foxy áp sát thì chạy; lớp con quyết định lúc "đánh"
 func _kit_support(to: Vector3, dist: float) -> Vector3:
-	var ally := _nearest_ally(func(fe: ForestEnemy) -> bool: return fe.role != Role.SUPPORT, 12.0)
+	var ally := _nearest_ally(ALLY_NON_SUPPORT, 12.0)
 	if ally == null:
 		return _support_alone_chase(to, dist)
 	if dist < support_flee:

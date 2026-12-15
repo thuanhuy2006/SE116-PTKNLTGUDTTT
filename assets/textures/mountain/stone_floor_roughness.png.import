@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bin5bf5vocld"
 path.s3tc="res://.godot/imported/stone_floor_roughness.png-2c2fb9f3bf1cf0d7b0696b6416455b9c.s3tc.ctex"
+path.etc2="res://.godot/imported/stone_floor_roughness.png-2c2fb9f3bf1cf0d7b0696b6416455b9c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/mountain/stone_floor_roughness.png"
-dest_files=["res://.godot/imported/stone_floor_roughness.png-2c2fb9f3bf1cf0d7b0696b6416455b9c.s3tc.ctex"]
+dest_files=["res://.godot/imported/stone_floor_roughness.png-2c2fb9f3bf1cf0d7b0696b6416455b9c.s3tc.ctex", "res://.godot/imported/stone_floor_roughness.png-2c2fb9f3bf1cf0d7b0696b6416455b9c.etc2.ctex"]
 
 [params]
 

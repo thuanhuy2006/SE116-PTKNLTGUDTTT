@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_weapon_target/tex_target_stone.png" id="1_3l6xd"]
+
+[resource]
+resource_name = "mat_target_stone"
+cull_mode = 2
+albedo_texture = ExtResource("1_3l6xd")
+roughness = 0.88
+metadata/_gltf_primary_texture_coord = 0

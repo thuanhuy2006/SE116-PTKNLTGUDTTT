@@ -1,8 +1,8 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://components/puzzle/pressure_switch.gd" id="1_qvhie"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_pressure_switch/desert_pressure_switch_tex_switch_frame.png" id="2_b3v8a"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_pressure_switch/desert_pressure_switch_tex_switch_plate.png" id="3_jomlx"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_pressure_switch/tex_switch_frame.png" id="2_b3v8a"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_pressure_switch/tex_switch_plate.png" id="3_jomlx"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pr7lp"]
 resource_name = "mat_switch_frame"

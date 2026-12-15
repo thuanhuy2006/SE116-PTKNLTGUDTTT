@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgdxppse7kpip"
 path.s3tc="res://.godot/imported/desert_crypt_plinth_tex_crypt_sandstone.png-3f0d2a3b4ed0db7045a72c003c27c796.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_crypt_plinth_tex_crypt_sandstone.png-3f0d2a3b4ed0db7045a72c003c27c796.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_crypt_plinth/desert_crypt_plinth_tex_crypt_sandstone.png"
-dest_files=["res://.godot/imported/desert_crypt_plinth_tex_crypt_sandstone.png-3f0d2a3b4ed0db7045a72c003c27c796.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_crypt_plinth_tex_crypt_sandstone.png-3f0d2a3b4ed0db7045a72c003c27c796.s3tc.ctex", "res://.godot/imported/desert_crypt_plinth_tex_crypt_sandstone.png-3f0d2a3b4ed0db7045a72c003c27c796.etc2.ctex"]
 
 [params]
 

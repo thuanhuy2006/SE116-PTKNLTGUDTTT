@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://du5xqnnb3v0ec"
 path.s3tc="res://.godot/imported/desert_push_boulder_tex_boulder_rock.png-a6e73bccfda09053f976c70d24e97947.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_push_boulder_tex_boulder_rock.png-a6e73bccfda09053f976c70d24e97947.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_push_boulder/desert_push_boulder_tex_boulder_rock.png"
-dest_files=["res://.godot/imported/desert_push_boulder_tex_boulder_rock.png-a6e73bccfda09053f976c70d24e97947.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_push_boulder_tex_boulder_rock.png-a6e73bccfda09053f976c70d24e97947.s3tc.ctex", "res://.godot/imported/desert_push_boulder_tex_boulder_rock.png-a6e73bccfda09053f976c70d24e97947.etc2.ctex"]
 
 [params]
 

@@ -338,7 +338,6 @@ func _alive_larvae() -> int:
 
 
 func _spawn_larvae() -> void:
-	Sfx.play_3d(&"enemy_alert", global_position, 0.0, 0.05, 0.80)
 	get_tree().call_group("hud", "flash_message", "Bọ sừng thả bầy ấu trùng!", 1.4)
 	_burst(Color(1.0, 0.35, 0.6), 14)
 	var script: Script = load(LARVA_SCRIPT)

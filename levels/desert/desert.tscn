@@ -24,8 +24,7 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sandstone_temple.tscn" id="23_jsf5g"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_stepped_shell.tscn" id="24_u5a51"]
 [ext_resource type="PackedScene" path="res://levels/desert/desert_decor.scn" id="25_0tc50"]
-[ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_1.tscn" id="26_r8xtq"]
-[ext_resource type="PackedScene" path="res://levels/desert/rail_puzzle/quiz_2.tscn" id="27_fxkls"]
+[ext_resource type="Script" uid="uid://d15e1tpuiuesl" path="res://components/puzzle/lazy_quiz_slot.gd" id="26_lzyqz"]
 [ext_resource type="Script" uid="uid://ydkvx1q1acmf" path="res://components/puzzle/mechanic_lesson.gd" id="28_ffmg7"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_sealed_door.tscn" id="29_5skg1"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_torch.tscn" id="30_yl3rm"]
@@ -86,7 +85,7 @@
 [ext_resource type="PackedScene" path="res://entities/objects/desert/sandstone_pillar.tscn" id="85_knvih"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_root_gate.tscn" id="86_jxxej"]
 [ext_resource type="Texture2D" uid="uid://cf1hnmykf4xyk" path="res://assets/textures/cliff_rock.png" id="87_wkpse"]
-[ext_resource type="Texture2D" uid="uid://bfqpk7cvt1are" path="res://assets/models/desert/aqueduct_pillar_straight/aqueduct_pillar_straight_tex_aqueduct_sandstone.png" id="88_ce5y2"]
+[ext_resource type="Texture2D" uid="uid://dlywnf12tj61o" path="res://assets/models/desert/aqueduct_pillar_straight/tex_aqueduct_sandstone.png" id="88_ce5y2"]
 [ext_resource type="Texture2D" uid="uid://bh6y5uoh4le10" path="res://assets/textures/desert/sandstone_paving_v3.png" id="89_qmamo"]
 [ext_resource type="Script" uid="uid://chcmd1rsjdhi4" path="res://components/puzzle/cave_roof_fader.gd" id="90_m2i8y"]
 [ext_resource type="PackedScene" path="res://entities/objects/desert/desert_quarry_crane.tscn" id="91_dff3y"]
@@ -4144,13 +4143,15 @@ shape = SubResource("BoxShape3D_h0itb")
 
 [node name="Quizzes" type="Node3D" parent="Gameplay" unique_id=1633676933]
 
-[node name="Quiz1" parent="Gameplay/Quizzes" unique_id=64265632 instance=ExtResource("26_r8xtq")]
+[node name="Quiz1" type="Node3D" parent="Gameplay/Quizzes" unique_id=64265632]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 5.81, -38)
-embedded_mode = true
+script = ExtResource("26_lzyqz")
+quiz_scene_path = "res://levels/desert/rail_puzzle/quiz_1.tscn"
 
-[node name="Quiz2" parent="Gameplay/Quizzes" unique_id=7495777 instance=ExtResource("27_fxkls")]
+[node name="Quiz2" type="Node3D" parent="Gameplay/Quizzes" unique_id=7495777]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 5.81, 9)
-embedded_mode = true
+script = ExtResource("26_lzyqz")
+quiz_scene_path = "res://levels/desert/rail_puzzle/quiz_2.tscn"
 
 [node name="Lesson_Quiz1_Switch" type="Node3D" parent="Gameplay/Quizzes" unique_id=882337729]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 5.82, -28)

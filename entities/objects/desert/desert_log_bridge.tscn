@@ -1,8 +1,8 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_log_bridge/desert_log_bridge_tex_bridge_plank.png" id="1_mi7mc"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_log_bridge/desert_log_bridge_tex_bridge_log.png" id="2_sjke5"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_log_bridge/desert_log_bridge_tex_bridge_stone.png" id="3_l5q76"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_log_bridge/tex_bridge_plank.png" id="1_mi7mc"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_log_bridge/tex_bridge_log.png" id="2_sjke5"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_log_bridge/tex_bridge_stone.png" id="3_l5q76"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i7vco"]
 resource_name = "mat_bridge_plank"

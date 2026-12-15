@@ -26,6 +26,9 @@ var _grow_tween: Tween
 
 func _ready() -> void:
 	active_time = ActiveTime.DAY
+	# ~70 khối trụ thân + gai (mỗi khối 1 lần vẽ, ×2 khi có viền sáng tương tác) → 1 mesh, mỗi vật liệu 1 bề mặt.
+	# Phải gộp trước super(): DayNightObject nhân bản vật liệu của các mesh trong Visual để làm mờ.
+	var merged: Node = load("res://components/perf/mesh_merge.gd").call("merge", get_node_or_null("Visual"))
 	if not open_source.is_empty():
 		_source = get_node_or_null(open_source)
 		cuttable = false
@@ -36,6 +39,11 @@ func _ready() -> void:
 		_hurt.monitorable = false
 	add_to_group("tail_hittable")
 	super()
+	if merged != null:
+		# vật liệu DayNightObject luôn trong suốt (không ghi độ sâu) – gộp rồi thì các khối không còn được xếp xa → gần
+		# nữa, gai phía trước bị thân phía sau vẽ đè → ghi độ sâu để tự che đúng
+		for m in _materials:
+			m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
 
 
 func _process(delta: float) -> void:

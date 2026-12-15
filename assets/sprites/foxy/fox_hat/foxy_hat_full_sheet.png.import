@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cg7gd0p1bm8sp"
 path.s3tc="res://.godot/imported/foxy_hat_full_sheet.png-4fb2b285bdd98167ed5ea3ec5c0ea080.s3tc.ctex"
+path.etc2="res://.godot/imported/foxy_hat_full_sheet.png-4fb2b285bdd98167ed5ea3ec5c0ea080.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/foxy/fox_hat/foxy_hat_full_sheet.png"
-dest_files=["res://.godot/imported/foxy_hat_full_sheet.png-4fb2b285bdd98167ed5ea3ec5c0ea080.s3tc.ctex"]
+dest_files=["res://.godot/imported/foxy_hat_full_sheet.png-4fb2b285bdd98167ed5ea3ec5c0ea080.s3tc.ctex", "res://.godot/imported/foxy_hat_full_sheet.png-4fb2b285bdd98167ed5ea3ec5c0ea080.etc2.ctex"]
 
 [params]
 

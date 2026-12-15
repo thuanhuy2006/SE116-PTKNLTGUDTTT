@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkg4out24rr0x"
 path.s3tc="res://.godot/imported/tex_sluice_wood_bronze.png-7dfd21119e5905647f2baaf2c9266d37.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_sluice_wood_bronze.png-7dfd21119e5905647f2baaf2c9266d37.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/aqueduct_sluice_gate/tex_sluice_wood_bronze.png"
-dest_files=["res://.godot/imported/tex_sluice_wood_bronze.png-7dfd21119e5905647f2baaf2c9266d37.s3tc.ctex"]
+dest_files=["res://.godot/imported/tex_sluice_wood_bronze.png-7dfd21119e5905647f2baaf2c9266d37.s3tc.ctex", "res://.godot/imported/tex_sluice_wood_bronze.png-7dfd21119e5905647f2baaf2c9266d37.etc2.ctex"]
 
 [params]
 

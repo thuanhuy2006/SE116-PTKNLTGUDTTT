@@ -28,7 +28,9 @@ var _player: Node3D
 var _terrain: Node3D
 var _is_night: bool = false
 var _oasis_blend: float = 0.0
+var _last_oasis_blend: float = -1.0
 var _rng := RandomNumberGenerator.new()
+static var _radial_tex_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -75,7 +77,9 @@ func _process(delta: float) -> void:
 	var near_oasis := _is_near_oasis_or_lake(p)
 	var target_oasis := 1.0 if near_oasis else 0.0
 	_oasis_blend = move_toward(_oasis_blend, target_oasis, delta * 1.5)
-	_update_atmosphere_modulation()
+	if not is_equal_approx(_oasis_blend, _last_oasis_blend):
+		_last_oasis_blend = _oasis_blend
+		_update_atmosphere_modulation()
 	_update_tumbleweeds(delta, p)
 
 
@@ -119,6 +123,9 @@ func _update_atmosphere_modulation() -> void:
 
 
 func _make_soft_radial_texture(size_px: int, inner_alpha: float = 1.0, aspect_x: float = 1.0) -> ImageTexture:
+	var key := "%d|%.3f|%.3f" % [size_px, inner_alpha, aspect_x]
+	if _radial_tex_cache.has(key):
+		return _radial_tex_cache[key]
 	var img := Image.create(size_px, size_px, false, Image.FORMAT_RGBA8)
 	var half := float(size_px - 1) * 0.5
 	for y in range(size_px):
@@ -129,7 +136,9 @@ func _make_soft_radial_texture(size_px: int, inner_alpha: float = 1.0, aspect_x:
 			var a := clampf(1.0 - smoothstep(0.0, 1.0, r), 0.0, 1.0)
 			a = a * a * inner_alpha
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
-	return ImageTexture.create_from_image(img)
+	var tex := ImageTexture.create_from_image(img)
+	_radial_tex_cache[key] = tex
+	return tex
 
 
 func _make_low_wind_sand() -> CPUParticles3D:

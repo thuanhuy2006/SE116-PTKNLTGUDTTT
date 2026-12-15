@@ -10,26 +10,32 @@ extends CanvasLayer
 const MERGE_WINDOW := 0.45
 const LIFE := 0.95
 const NODE_NAME := "DamageNumbers"
+const MAX_POOL := 24
 
 var _entries: Array = []     # {label, world, value, prefix, suffix, key, age, size}
 var _by_key := {}
+var _pool: Array[Label] = []
+static var _cur: Node = null   # lớp đang dùng – vào cây ở cuối khung (call_deferred) nên nhiều đòn trong khung đầu không tạo thừa lớp
 
 
 ## Lấy (tạo nếu chưa có) lớp số dưới /root
 static func of(tree: SceneTree) -> Node:
 	if tree == null:
 		return null
-	var n := tree.root.get_node_or_null(NODE_NAME)
+	var n: Node = _cur if is_instance_valid(_cur) and not _cur.is_queued_for_deletion() else tree.root.get_node_or_null(NODE_NAME)
 	if n == null:
 		n = load("res://ui/hud/damage_numbers.gd").new()
 		n.name = NODE_NAME
 		tree.root.add_child.call_deferred(n)
+		_cur = n
 	return n
 
 
 func _init() -> void:
 	layer = 12
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	set_process(false)
 
 
 ## Số (sát thương / hồi máu). `prefix` ví dụ "+", `suffix` ví dụ " CHẶN". `key` 0 = không gộp.
@@ -40,52 +46,80 @@ func pop(world: Vector3, value: float, prefix: String, col: Color, size: int, ke
 			e.value = float(e.value) + value
 			e.world = world
 			e.age = 0.0
-			e.label.text = "%s%d%s" % [e.prefix, roundi(e.value), e.suffix]
-			e.label.scale = Vector2.ONE * 1.25
+			var lbl := e.label as Label
+			lbl.text = "%s%d%s" % [e.prefix, roundi(e.value), e.suffix]
+			lbl.size = lbl.get_minimum_size()
+			lbl.pivot_offset = lbl.size * 0.5
+			lbl.scale = Vector2.ONE * 1.25
 			return
-	var l := _make_label("%s%d%s" % [prefix, roundi(value), suffix], col, size)
+	var l := _acquire_label("%s%d%s" % [prefix, roundi(value), suffix], col, size)
 	var entry := {"label": l, "world": world, "value": value, "prefix": prefix, "suffix": suffix, "key": key,
 		"age": 0.0, "jx": randf_range(-18.0, 18.0)}
 	_entries.append(entry)
 	if key != 0:
 		_by_key[key] = entry
+	visible = true
+	set_process(true)
 
 
 ## Chữ nổi (LỘ DIỆN!, VỠ KHIÊN!, PHẢN!…)
 func text(world: Vector3, msg: String, col: Color, size := 20) -> void:
-	var l := _make_label(msg, col, size)
+	var l := _acquire_label(msg, col, size)
 	_entries.append({"label": l, "world": world, "value": 0.0, "prefix": "", "suffix": "", "key": 0, "age": 0.0, "jx": 0.0})
+	visible = true
+	set_process(true)
 
 
-func _make_label(t: String, col: Color, size: int) -> Label:
-	var l := Label.new()
+func _acquire_label(t: String, col: Color, size: int) -> Label:
+	var l: Label = null
+	while not _pool.is_empty():
+		var cand: Label = _pool.pop_back()
+		if is_instance_valid(cand):
+			l = cand
+			break
+	if l == null:
+		l = Label.new()
+		var ls := LabelSettings.new()
+		ls.outline_color = Color(0.06, 0.03, 0.02, 0.95)
+		ls.shadow_size = 2
+		ls.shadow_color = Color(0, 0, 0, 0.45)
+		ls.shadow_offset = Vector2(1, 2)
+		l.label_settings = ls
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(l)
+	var cfg := l.label_settings
+	cfg.font_size = size
+	cfg.font_color = col
+	cfg.outline_size = maxi(4, size / 4)
 	l.text = t
-	var ls := LabelSettings.new()
-	ls.font_size = size
-	ls.font_color = col
-	ls.outline_size = maxi(4, size / 4)
-	ls.outline_color = Color(0.06, 0.03, 0.02, 0.95)
-	ls.shadow_size = 2
-	ls.shadow_color = Color(0, 0, 0, 0.45)
-	ls.shadow_offset = Vector2(1, 2)
-	l.label_settings = ls
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size = l.get_minimum_size()
+	l.pivot_offset = l.size * 0.5
 	l.scale = Vector2.ONE * 1.3
+	l.modulate.a = 1.0
 	l.visible = false
-	add_child(l)
 	return l
+
+
+func _release_label(l: Label) -> void:
+	if not is_instance_valid(l):
+		return
+	l.visible = false
+	if _pool.size() < MAX_POOL:
+		_pool.append(l)
+	else:
+		l.queue_free()
 
 
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	for e in _entries.duplicate():
+	for i in range(_entries.size() - 1, -1, -1):
+		var e: Dictionary = _entries[i]
 		var l: Label = e.label
 		e.age = float(e.age) + delta
 		if not is_instance_valid(l) or float(e.age) >= LIFE:
-			if is_instance_valid(l):
-				l.queue_free()
-			_entries.erase(e)
+			_release_label(l)
+			_entries.remove_at(i)
 			if int(e.key) != 0 and is_same(_by_key.get(int(e.key)), e):
 				_by_key.erase(int(e.key))
 			continue
@@ -95,9 +129,10 @@ func _process(delta: float) -> void:
 		var t := float(e.age)
 		var sp := cam.unproject_position(e.world)
 		var rise := 48.0 * (1.0 - pow(1.0 - minf(t / LIFE, 1.0), 2.0))
-		l.size = l.get_minimum_size()
-		l.pivot_offset = l.size * 0.5
 		l.position = sp - l.size * 0.5 + Vector2(float(e.jx), -rise)
 		l.scale = l.scale.lerp(Vector2.ONE, minf(delta * 14.0, 1.0))
 		l.modulate.a = 1.0 if t < LIFE - 0.3 else clampf((LIFE - t) / 0.3, 0.0, 1.0)
 		l.visible = true
+	if _entries.is_empty():
+		visible = false
+		set_process(false)
