@@ -12,6 +12,9 @@ extends Control
 
 signal stick_changed(v: Vector2)
 signal button_changed(id: StringName, down: bool)
+## Kéo ngón đang giữ nút Đánh thường (ngắm Súng). `dir`: hướng trên màn hình tính từ chỗ đặt ngón (dài 1), ZERO = chưa kéo
+## ra khỏi vùng chết; `relative`: quãng ngón vừa dời (màn ngắm bằng tâm màn hình dùng để xoay camera)
+signal attack_dragged(dir: Vector2, relative: Vector2)
 ## Vuốt bắt đầu ở chỗ trống nửa phải màn hình (không trúng nút) – xoay camera (trận Rồng); sự kiện không bị nuốt
 signal look_dragged(relative: Vector2)
 
@@ -23,16 +26,29 @@ signal look_dragged(relative: Vector2)
 ## Đặt ngón cái trong vòng bán kính đế × hệ số này thì đế giữ nguyên chỗ; đặt xa hơn thì đế hiện tại chỗ ngón cái.
 ## Đã đặt rồi thì đế đứng yên tới khi nhấc ngón – kéo xa tới đâu cũng chỉ núm chạm mép.
 @export_range(0.0, 2.0) var stick_home_reach: float = 1.15
+## Kéo nút Đánh thường xa hơn bán kính nút × hệ số này mới tính là ngắm; kéo về gần hơn 60% quãng đó thì thôi ngắm
+@export_range(0.1, 1.0) var aim_dead_zone: float = 0.3
 ## Thử trên máy tính: chuột trái = ngón chạm số 0
 @export var mouse_as_touch: bool = false
 ## Chế độ chỉnh bố cục: không đọc chạm gameplay, hiện cả nút Ngày / Đêm
 @export var edit_mode: bool = false
+
+## Bước hướng dẫn đang mở: chỉ nhận nút có id này (cần xoay luôn nhận). "" = bình thường, "-" = chưa nhận nút nào
+var only: StringName = &"":
+	set(v):
+		if only != v:
+			only = v
+			if v != &"":
+				_release_buttons()
 
 @onready var stick: TouchStick = %Stick
 
 var _buttons: Array[TouchButton] = []
 var _touch := {}                # index chạm -> TouchButton hoặc stick
 var _stick_index := -1
+var _aim_index := -1            # ngón đang giữ nút Đánh thường
+var _aim_origin := Vector2.ZERO
+var _aim_dir := Vector2.ZERO
 var _look_index := -1
 var _mouse_down := false
 var _defaults := {}             # id -> {"offsets": Vector4, "size": Vector2}
@@ -83,6 +99,13 @@ func release_all() -> void:
 	_look_index = -1
 
 
+## Nhả các nút đang giữ, giữ nguyên cần xoay
+func _release_buttons() -> void:
+	for idx in _touch.keys():
+		if _touch[idx] is TouchButton:
+			_release(idx)
+
+
 func _input(event: InputEvent) -> void:
 	if edit_mode or not is_visible_in_tree():
 		return
@@ -106,6 +129,9 @@ func _input(event: InputEvent) -> void:
 			look_dragged.emit(d.relative)
 		elif d.index == _stick_index:
 			_move_stick(_to_local(d.position))
+			get_viewport().set_input_as_handled()
+		elif d.index == _aim_index:
+			_move_aim(_to_local(d.position), d.relative)
 			get_viewport().set_input_as_handled()
 		elif _touch.has(d.index):
 			get_viewport().set_input_as_handled()
@@ -138,9 +164,15 @@ func _press(index: int, pos: Vector2) -> bool:
 	if _touch.has(index):   # trình duyệt nuốt mất tín hiệu nhấc ngón → nhả nút cũ, không thì ngón này chết luôn
 		_release(index)
 	var b := _button_at(pos)
+	if b != null and only != &"" and b.id != only:
+		return true
 	if b != null:
 		_touch[index] = b
 		b.set_down(true)
+		if b.id == &"attack":
+			_aim_index = index
+			_aim_origin = _to_local(pos)
+			_aim_dir = Vector2.ZERO
 		button_changed.emit(b.id, true)
 		return true
 	var p := _to_local(pos)
@@ -185,7 +217,17 @@ func _move_stick(p: Vector2) -> void:
 	stick_changed.emit(v)
 
 
+func _move_aim(p: Vector2, relative: Vector2) -> void:
+	var b := button(&"attack")
+	var off := p - _aim_origin
+	var dead := b.radius() * aim_dead_zone * (0.6 if _aim_dir != Vector2.ZERO else 1.0)
+	_aim_dir = off.normalized() if off.length() > dead else Vector2.ZERO
+	attack_dragged.emit(_aim_dir, relative)
+
+
 func _release(index: int) -> void:
+	if index == _aim_index:
+		_aim_index = -1
 	var o: Variant = _touch.get(index)
 	_touch.erase(index)
 	if index == _stick_index:

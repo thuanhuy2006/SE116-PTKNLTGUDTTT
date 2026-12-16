@@ -57,6 +57,16 @@ func tap() -> void:
 
 
 func finish_dialogue() -> void:
+	await _finish_box()
+	# bước hướng dẫn nút bấm (tests/tutorial_autotest.gd kiểm riêng) – bỏ qua
+	for i in 30:
+		var g := root.get_node_or_null("TutorialOverlay")
+		if g != null and g.call("is_open"):
+			g.call("press")
+		await process_frame
+
+
+func _finish_box() -> void:
 	for i in 40:
 		if box() == null or not box().call("is_open"):
 			return

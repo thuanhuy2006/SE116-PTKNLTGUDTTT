@@ -136,6 +136,7 @@ func build(output := OUTPUT) -> Error:
 	# màn boss thuộc map Núi: thoát giữa trận thì vào lại ở checkpoint gần nhất của map
 	_root.set("restart_on_death", true)
 	_root.set("restart_scene", "res://levels/mountain/mountain_region.tscn")
+	_root.set("complete_message", "Hoàn thành khu Núi! Bốn vùng đất đã bình yên trở lại.")
 	_root.set("bounds_min_y", -60.0)
 	# Controller
 	var ctl := Node3D.new()

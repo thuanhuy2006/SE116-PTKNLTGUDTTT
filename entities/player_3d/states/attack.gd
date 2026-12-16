@@ -120,6 +120,7 @@ var _anim_pos_elapsed := 0.0
 var _gun_cooldown_timer := 0.0
 var _gun_reload_timer := 0.0
 var _gun_tap_timer := 0.0
+var _gun_touch_wait := 0.0
 var _run_gun_prev_u := 0.0
 var _run_gun_shots_in_cycle := 0
 const RUN_GUN_SHOT_RATIOS: Array[float] = [0.06, 0.19, 0.32, 0.45, 0.58, 0.71, 0.84, 0.96]
@@ -340,6 +341,11 @@ func _resolve_gun_aim_dir(move_dir: Vector3) -> Vector3:
 	if mouse_dir != Vector3.ZERO:
 		_target = null
 		return mouse_dir
+	# cảm ứng: kéo nút chém = chọn hướng bắn (thắng tự nhắm và hướng joystick)
+	var touch_dir := foxy.get_touch_aim_direction()
+	if touch_dir != Vector3.ZERO:
+		_target = foxy.find_gun_assist_target(touch_dir)
+		return _dir_to_target(_target) if _is_locked_target_alive() else touch_dir
 	_target = foxy.aim_at_nearest_enemy()
 	if _is_locked_target_alive():
 		return _dir_to_target(_target)
@@ -353,6 +359,15 @@ func _enter_gun_attack() -> void:
 	foxy.set_weapon_trail_active(false, true)
 	_run_gun_prev_u = 0.0
 	_run_gun_shots_in_cycle = 0
+	# cảm ứng: ngón vừa chạm chưa kịp kéo – chờ một nhịp, không thì viên đầu (đại bác tốn Nội tại) bay sai hướng
+	_gun_touch_wait = 0.0
+	if foxy.touch_mode and foxy.touch_attack_held and not foxy.gun_mouse_aim_enabled and foxy.touch_aim == Vector2.ZERO:
+		_gun_touch_wait = foxy.gun_touch_aim_wait
+	if _gun_touch_wait <= 0.0:
+		_first_gun_shot()
+
+
+func _first_gun_shot() -> void:
 	var move_dir := foxy.get_move_direction()
 	_locked_dir = _resolve_gun_aim_dir(move_dir)
 	foxy.face_direction(_locked_dir, true)
@@ -437,6 +452,14 @@ func _update_gun_attack(delta: float) -> void:
 		return
 	if _cancel_into_dash_or_jump(0.0):
 		return
+
+	if _gun_touch_wait > 0.0:
+		_gun_touch_wait -= delta
+		if _gun_touch_wait > 0.0 and foxy.touch_attack_held and foxy.touch_aim == Vector2.ZERO:
+			return
+		_gun_touch_wait = 0.0
+		_gun_tap_timer = 0.0
+		_first_gun_shot()
 
 	var move_dir := foxy.get_move_direction()
 	_locked_dir = _resolve_gun_aim_dir(move_dir)

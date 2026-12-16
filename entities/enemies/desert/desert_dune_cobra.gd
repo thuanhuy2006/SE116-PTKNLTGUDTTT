@@ -46,6 +46,8 @@ enum Move { SPIT, BURROW, SWEEP }
 @export var skin_life := 12.0
 ## Là bộ da lột (mồi nhử) – do con thật tạo ra, không đặt tay
 var is_skin := false
+## Bộ da vừa để lại (con thật bị hạ → da tan theo)
+var _skin: DesertDuneCobra
 @export var forced_stun := 2.0
 @export var wall_stun := 2.6
 
@@ -153,13 +155,27 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 
 ## Hết giờ: da khô vỡ vụn, không nổ độc
 func _crumble() -> void:
+	if state == State.DEAD:
+		return
+	_release_token()
 	_burst(Color(0.75, 0.65, 0.5), 12)
 	collision_layer = 0
 	_hurt_area.collision_layer = 0
 	remove_from_group("enemy")
 	_set_state(State.DEAD)
 	_bar.visible = false
+	# đợt quái / đấu trường đếm cả bộ da (con của node đợt) – không báo `died` thì hạ con thật trước khi da tan là đợt
+	# kẹt mãi ở "còn 1 quái", rương thưởng không mở khóa
+	died.emit(self)
 	DesertSandstoneGolem.dissolve(self, 0.8)
+
+
+## Hạ con thật → bộ da còn đứng đó tan theo
+func _die(hit_dir: Vector3) -> void:
+	if is_instance_valid(_skin):
+		_skin._crumble()
+	_skin = null
+	super(hit_dir)
 
 
 func body_radius() -> float:
@@ -511,6 +527,8 @@ func _molt() -> void:
 	var skin: DesertDuneCobra = (get_script() as Script).new()
 	skin.is_skin = true
 	skin.name = "CobraSkin"
+	skin.set_meta("no_reward", true)
+	_skin = skin
 	get_parent().add_child(skin)
 	skin.global_position = global_position
 	skin.home = global_position

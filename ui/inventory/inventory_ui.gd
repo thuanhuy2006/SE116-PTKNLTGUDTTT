@@ -391,7 +391,7 @@ func _build_ui() -> void:
 	# Dòng gợi ý phím tắt thao tác tinh tế ở sát đáy trang phải để cân đối thị giác với lưới 4×4 bên trái
 	var footer_hint := Label.new()
 	footer_hint.name = "FooterHintLabel"
-	footer_hint.text = "[Chuột trái] Chọn vật phẩm   •   [B] Đóng túi"
+	footer_hint.text = touch_words("[Chuột trái] Chọn vật phẩm   •   [B] Đóng túi")
 	footer_hint.position = Vector2(778, 720)
 	footer_hint.size = Vector2(600, 32)
 	footer_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -639,7 +639,7 @@ func select_slot(index: int) -> void:
 	_item_title.text = String(data.get("name", ""))
 	_drop_label.text = String(data.get("drop_location", ""))
 	_drop_badge.visible = _drop_label.text != ""
-	_effect_label.text = String(data.get("effect", ""))
+	_effect_label.text = touch_words(String(data.get("effect", "")))
 	slot_selected.emit(index, data)
 
 
@@ -1184,3 +1184,10 @@ class BookFlipOverlayCanvas extends Control:
 			var tip_top := poly[steps]
 			var tip_bot := poly[steps + 1]
 			draw_line(tip_top, tip_bot, edge_col, 2.0, true)
+
+
+## Bản điện thoại: tên phím trong chữ → tên nút cảm ứng (DialogueManager.TOUCH_WORDS)
+static func touch_words(text: String) -> String:
+	var t := Engine.get_main_loop() as SceneTree
+	var dm := t.root.get_node_or_null("DialogueManager") if t != null and not Engine.is_editor_hint() else null
+	return str(dm.call("touch_text", text)) if dm != null else text

@@ -1,9 +1,10 @@
 {
 	"foxy":    {"name": "Foxy",         "color": "#ff9a3c", "pitch": 1.25, "glyph": "F", "portrait": "res://assets/ui/portraits/foxy.png"},
 	"sylph":   {"name": "Sylph",        "color": "#8fe8a8", "pitch": 1.55, "glyph": "S", "portrait": "res://assets/ui/portraits/sylph.png", "spirit": true, "model": "res://entities/npc/spirits/sylph_model.gd"},
-	"destina": {"name": "Destina",      "color": "#ffd66e", "pitch": 1.05, "glyph": "D", "spirit": true, "model": "res://entities/npc/spirits/destina_model.gd"},
-	"gnome":   {"name": "Gnome",        "color": "#c99c66", "pitch": 0.72, "glyph": "G", "spirit": true},
-	"kiko":    {"name": "Kiko",         "color": "#ff9a52", "pitch": 1.30, "glyph": "K"},
+	"destina": {"name": "Destina",      "color": "#ffd66e", "pitch": 1.05, "glyph": "D", "portrait": "res://assets/ui/portraits/destina.png", "spirit": true, "model": "res://entities/npc/spirits/destina_model.gd"},
+	"gnome":   {"name": "Gnome",        "color": "#c99c66", "pitch": 0.72, "glyph": "G", "portrait": "res://assets/ui/portraits/gnome.png", "spirit": true, "model": "res://entities/npc/spirits/gnome_model.gd"},
+	"kiko":    {"name": "Kiko",         "color": "#ff9a52", "pitch": 1.30, "glyph": "K", "spirit": true},
+	"ignis":   {"name": "Ignis",        "color": "#ff7a3c", "pitch": 1.70, "glyph": "I", "portrait": "res://assets/ui/portraits/ignis.png", "spirit": true, "model": "res://entities/npc/spirits/ignis_model.gd"},
 	"vorath":  {"name": "Vorath",       "color": "#b77bff", "pitch": 0.55, "glyph": "V"},
 	"squirrel":{"name": "Sóc",          "color": "#e0aa6a", "pitch": 1.85, "glyph": "Sóc", "portrait": "res://assets/ui/portraits/squirrel.png"},
 	"smith":   {"name": "Thợ rèn Smith",  "color": "#a9b6c6", "pitch": 0.85, "glyph": "R", "portrait": "res://assets/ui/portraits/smith.png"},

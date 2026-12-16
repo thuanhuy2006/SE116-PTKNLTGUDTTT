@@ -349,6 +349,7 @@ func _ready() -> void:
 			_build_visual()
 		return
 	add_to_group("enemy")
+	add_to_group("level_enemy")   # không bao giờ rời (Ếch lặn, Rắn cát ngụy trang rời "enemy") – Level nhớ quái đã hạ
 	add_to_group("forest_enemy")
 	collision_layer = 4       # layer 3: Enemy
 	collision_mask = 1        # va chạm với World
@@ -2205,6 +2206,11 @@ func ambush_hit(_kind: StringName, _from: Vector3) -> bool:
 	return false
 
 
+## Tự rời chỗ nấp ra đánh – `ArenaEncounter` gọi khi cả đợt chỉ còn quái đang ẩn (người chơi tưởng đã hạ hết).
+func wake_ambush() -> void:
+	pass
+
+
 ## Bị lôi ra khỏi chỗ nấp: choáng `t` s, trong lúc đó nhận ×1,5 (Kiếm ×2) – kể cả quái tắt `weapon_reactions`
 func reveal_stun(t: float) -> void:
 	if state == State.DEAD:
@@ -2441,6 +2447,11 @@ func anim_for_state(speed: float) -> StringName:
 
 
 ## Thời gian (giây) muốn clip Attack kéo dài (lớp con ghi đè theo đòn của nó)
+## Đang báo đòn (bước hướng dẫn "lướt né" ở bìa rừng chờ lúc này)
+func is_winding_up() -> bool:
+	return state == State.WINDUP
+
+
 func attack_anim_time() -> float:
 	return 0.5
 

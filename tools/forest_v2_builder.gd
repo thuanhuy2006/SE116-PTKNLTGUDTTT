@@ -98,7 +98,7 @@ func build(output := V2_OUTPUT) -> Error:
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
-	# hết máu trong map = chơi lại map từ đầu (Level.restart_on_death, restart_scene trống)
+	# hết máu → Menu; chơi tiếp thì về checkpoint gần nhất, giữ tiến trình (xem Level)
 	_root.set("restart_on_death", true)
 	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
 	host.set("player", player)

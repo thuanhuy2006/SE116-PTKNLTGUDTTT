@@ -14,7 +14,7 @@ var running := false
 func _ready() -> void:
 	add_to_group("challenge")
 	for d in _drains():
-		d.cleared.connect(_on_cleared)
+		d.cleared.connect(_on_cleared.bind(d))
 
 
 func _drains() -> Array:
@@ -39,12 +39,15 @@ func _physics_process(_delta: float) -> void:
 	running = not is_on and p != null and Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length() < radius
 
 
-func _on_cleared() -> void:
+func _on_cleared(d: DrainDebris) -> void:
 	var n := count_open()
 	var total := _drains().size()
 	if n >= total:
 		is_on = true
 		running = false
+	if d.restored:
+		return
+	if is_on:
 		get_tree().call_group("hud", "flash_message", "Thông đủ %d cửa xả – gạt cần ở trạm để xả cạn chảo bùn!" % total, 3.0)
 	else:
 		get_tree().call_group("hud", "flash_message", "Cửa xả thông %d / %d" % [n, total], 1.8)

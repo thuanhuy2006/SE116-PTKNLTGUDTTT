@@ -17,12 +17,11 @@ var respawn_position := Vector3.ZERO
 ## - Chạm checkpoint nào cũng lưu (SaveManager "resume" = [map, tên checkpoint]) – thoát game giữa chừng, vào lại map
 ##   từ Bản đồ thế giới thì bắt đầu ở checkpoint đó (`_apply_resume`).
 ## - Rơi vực / rơi nước / chết đuối (KillZone `player_fell`): về checkpoint gần nhất, KHÔNG trừ máu (giữ nguyên máu).
-## - Hết máu (`Health.died`) với `restart_on_death`:
-##   · map (`restart_scene` trống): thua – chơi lại map từ ĐẦU (xóa điểm lưu + trạng thái vật đã phá / câu đố đã giải /
-##     rương đã mở của map và màn boss của nó; Hổ phách về đúng số lúc bắt đầu lượt chơi map này).
-##   · màn boss (`restart_scene` = map chứa nó): thua trận boss – nạp lại map đó ở CHECKPOINT GẦN NHẤT đã lưu (thoát game
-##     giữa trận boss cũng vậy: màn boss không có checkpoint, điểm lưu vẫn là checkpoint của map).
-## - Đang chơi dở map (chưa về đích): thoát ra vào lại vẫn giữ tiến trình (checkpoint + vật đã phá / câu đố đã giải).
+##   Mỗi map nhớ checkpoint riêng (`SaveManager.save_checkpoint` / `checkpoint_of`) – sang map khác không mất.
+## - Hết máu (`Health.died`): gục ngã → Menu chính; chơi tiếp map đó → đứng ở CHECKPOINT GẦN NHẤT, tiến trình giữ
+##   nguyên (quái đã hạ, vật đã phá, câu đố, rương, nguyên liệu). `restart_scene` (màn boss) = map chứa nó: thua / thoát
+##   giữa trận boss thì vào lại map ở checkpoint của map (màn boss không có checkpoint).
+## - Đang chơi dở map (chưa về đích): thoát ra vào lại cũng như trên.
 ## - Về đích (hoàn thành map): xóa sạch trạng thái của map + màn boss → khiêu chiến lại map cũ là chơi lại TỪ ĐẦU
 ##   (câu đố, đấu trường, quái canh, Hổ phách rơi sẵn, rương đều mới). Giữ: map đã mở / đã xong, vũ khí, tổng Hổ phách.
 @export var restart_on_death := false
@@ -43,7 +42,7 @@ var is_respawning := false
 var _bounds_t := 0.0
 @export var death_anim_time := FallDeathFx.DEATH_TOTAL_REAL_SEC
 ## Chế độ Vô Tận: EndlessBossBridge đặt true và tự xử lý Foxy hết máu (Hồi sinh bằng Vàng / Tổng kết Run) –
-## Level không chạy luồng chết của Cốt truyện (về Menu / chơi lại map). Mặc định false (Cốt truyện giữ nguyên).
+## Level không chạy luồng chết của Cốt truyện (về Menu). Mặc định false (Cốt truyện giữ nguyên).
 @export var death_handled_externally := false
 ## Rơi vực / nước: màn tối dần (giây) → đưa về checkpoint → sáng dần
 @export var fall_fade_out := 0.6
@@ -187,19 +186,15 @@ static func _save_manager() -> Node:
 	return ml.root.get_node_or_null("SaveManager") if ml else null
 
 
-## Vào màn từ menu mà còn điểm lưu checkpoint trước boss của màn này → bắt đầu ở đó
+## Vào màn từ menu mà map này còn checkpoint đã lưu → bắt đầu ở đó
 func _apply_resume() -> void:
 	if not is_inside_tree() or get_tree().current_scene != self or scene_file_path == "":
 		return
 	var sm := _save_manager()
 	if sm == null:
 		return
-	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
-	var resuming: bool = r is Array and (r as Array).size() >= 2 and r[0] == scene_file_path
-	# bắt đầu lượt chơi map mới (không tiếp tục từ checkpoint) → nhớ tổng Hổ phách lúc này
-	if map_path() == scene_file_path and (not resuming or sm.call("get_value", "run", _amber_key(scene_file_path), null) == null):
-		sm.call("set_value", "run", _amber_key(scene_file_path), GameMaterials.snapshot())
-	if not resuming:
+	var r: Array = sm.call("checkpoint_of", scene_file_path)
+	if r.size() < 2 or str(r[0]) != scene_file_path:
 		return
 	CameraFocus.block()
 	var tree := get_tree()
@@ -221,20 +216,21 @@ func _apply_resume() -> void:
 
 
 ## 12/2026: quái ĐẶT SẴN trong màn bị hạ thì nhớ lại (SaveManager "progress_world", như cổng / câu đố đã giải) → thoát
-## game / thua trận boss rồi vào lại từ checkpoint, quái đã hạ không xuất hiện lại. Xóa theo luật cũ của tiến trình map
-## (`reset_map_progress`): chết trong map (chơi lại từ đầu) hoặc hoàn thành map rồi chơi lại.
+## game / hết máu / thua trận boss rồi vào lại từ checkpoint, quái đã hạ không xuất hiện lại – kể cả quái của đấu trường /
+## đợt quái đang đánh dở (trận tiếp tục với số quái còn lại). Xóa khi hoàn thành map (`reset_map_progress`).
 ## KHÔNG nhớ: quái sinh ra lúc chơi (thỏ sói tru gọi, ấu trùng, lính boss, quái phục kích – không có `owner`), quái trong
-## trận đấu trường / đợt quái (tự quản lý đợt), boss.
+## trận boss / trận đếm số (bè Đầm lầy), boss.
 func _persist_enemies() -> void:
 	var sm := _save_manager()
 	if sm == null or scene_file_path == "":
 		return
-	for e in get_tree().get_nodes_in_group("enemy"):
+	for e in get_tree().get_nodes_in_group("level_enemy"):
 		var n := e as Node
 		if n == null or n.owner == null or n.is_in_group("boss") or not is_ancestor_of(n) or _in_encounter(n):
 			continue
 		if bool(sm.call("is_cleared", n)):
 			n.remove_from_group("enemy")
+			n.remove_from_group("level_enemy")
 			n.process_mode = Node.PROCESS_MODE_DISABLED
 			n.queue_free()
 			continue
@@ -253,7 +249,7 @@ func _persist_enemies() -> void:
 func _in_encounter(n: Node) -> bool:
 	var p := n.get_parent()
 	while p != null and p != self:
-		if p is ArenaEncounter or p is EnemyWave or p is KillCountEncounter or p is BossArena:
+		if p is KillCountEncounter or p is BossArena:
 			return true
 		p = p.get_parent()
 	return false
@@ -284,9 +280,7 @@ static func reset_map_progress(sm: Node, map_path: String) -> void:
 	if boss != "":
 		paths.append(boss)
 	paths.append_array(map_part_scenes(map_path))
-	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
-	if r is Array and (r as Array).size() >= 1 and paths.has(str(r[0])):
-		sm.call("set_value", "resume", "checkpoint", null)
+	sm.call("clear_checkpoint", map_path)
 	for sec_key in [["progress_world", "cleared_nodes"], ["progress_chests", "opened"]]:
 		var list: Variant = sm.call("get_value", sec_key[0], sec_key[1], [])
 		if not (list is Array):
@@ -345,18 +339,12 @@ func map_path() -> String:
 	return restart_scene if restart_on_death and restart_scene != "" else scene_file_path
 
 
-## Số nguyên liệu (mọi loại – `GameMaterials.snapshot()`) lúc bắt đầu lượt chơi map (SaveManager "run") – chết chơi
-## lại từ đầu map thì trả về số này
-static func _amber_key(map: String) -> String:
-	return "amber_start::" + map
-
-
 func _on_checkpoint_reached(checkpoint: Node3D) -> void:
 	# checkpoint trong màn boss chỉ dùng tại chỗ – điểm lưu vẫn là checkpoint của map chứa nó
 	if get_tree().current_scene == self and scene_file_path != "" and map_path() == scene_file_path:
 		var sm := _save_manager()
 		if sm:
-			sm.call("set_value", "resume", "checkpoint", [scene_file_path, String(checkpoint.name)])
+			sm.call("save_checkpoint", scene_file_path, String(checkpoint.name))
 	respawn_position = Vector3(checkpoint.global_position.x, checkpoint.global_position.y + 0.5, checkpoint.global_position.z)
 	if checkpoint.has_method("get_respawn_position"):
 		respawn_position = checkpoint.get_respawn_position()
@@ -366,7 +354,7 @@ func _on_player_fell(body: Node3D, instant: bool = false) -> void:
 	_respawn(body, instant, false)
 
 
-## Hết máu: map → chơi lại từ đầu map; màn boss → về checkpoint gần nhất của map (xem đầu file)
+## Hết máu → Menu chính; chơi tiếp thì về checkpoint gần nhất của map, giữ tiến trình (xem đầu file)
 func _on_player_died(body: Node3D) -> void:
 	if death_handled_externally:
 		return
@@ -404,19 +392,6 @@ func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 	if not is_inside_tree():
 		return
 		
-	if died and restart_on_death and get_tree().current_scene == self:
-		var sm := _save_manager()
-		if restart_scene == "":
-			get_tree().call_group("hud", "flash_message", "Thất bại – chơi lại từ đầu map", 1.6)
-			if sm:
-				reset_map_progress(sm, scene_file_path)
-				var a0: Variant = sm.call("get_value", "run", _amber_key(scene_file_path), null)
-				if a0 is Dictionary:
-					GameMaterials.restore(a0)
-		else:
-			get_tree().call_group("hud", "flash_message", "Thất bại – quay lại checkpoint gần nhất", 1.6)
-		load("res://components/region_travel.gd").call("restart", self, restart_scene)
-		return
 	body.global_position = respawn_position
 	_reset_interp(body)
 	var health := body.get_node_or_null("Health")
@@ -429,7 +404,7 @@ func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 	get_tree().call_group("arena", "on_player_respawned")
 
 ## Hết máu (12/2026): Foxy gục ngã tại chỗ (state Dead) → đợi hết hoạt ảnh → màn tối + "Foxy đã gục ngã..." → Menu chính.
-## Tiến trình: map chơi lại từ đầu như trước (`restart_on_death` + map); màn boss giữ checkpoint gần nhất của map.
+## Tiến trình của map giữ nguyên – chơi tiếp thì về checkpoint gần nhất.
 func _death_to_menu(body: Node3D) -> void:
 	is_respawning = true
 	if body is CharacterBody3D:
@@ -440,19 +415,12 @@ func _death_to_menu(body: Node3D) -> void:
 	await get_tree().create_timer(death_anim_time, true, false, true).timeout
 	if not is_inside_tree():
 		return
-	if restart_on_death and restart_scene == "":
-		var sm := _save_manager()
-		if sm:
-			reset_map_progress(sm, scene_file_path)
-			var a0: Variant = sm.call("get_value", "run", _amber_key(scene_file_path), null)
-			if a0 is Dictionary:
-				GameMaterials.restore(a0)
-	elif restart_on_death and restart_scene != "":
+	if restart_on_death and restart_scene != "":
 		# thua trận boss: lần vào map kế tiếp phải tiếp tục ở checkpoint đã lưu – kể cả chạy thẳng scene map bằng F6
 		# (SwampDebugStart mặc định bỏ điểm lưu khi chạy F6)
-		var sm2 := _save_manager()
-		if sm2:
-			sm2.call("set_value", "resume", "after_boss_death", restart_scene)
+		var sm := _save_manager()
+		if sm:
+			sm.call("set_value", "resume", "after_boss_death", restart_scene)
 	await ScreenFade.fade_out(self, 1.0, "Foxy đã gục ngã...")
 	FallDeathFx.death_end(self)
 	await get_tree().create_timer(0.9).timeout
@@ -527,15 +495,18 @@ static func _reset_interp(body: Node3D) -> void:
 		piv.reset_physics_interpolation()
 
 
+## Xong map mà không có LevelGoal trong màn (trận Rồng: hết lời thoại kết thì gọi)
+func finish() -> void:
+	_on_goal_reached()
+
+
 func _on_goal_reached() -> void:
 	print("Hoàn thành màn: ", name)
 	var sm := _save_manager()
 	if sm:
-		sm.call("set_value", "resume", "checkpoint", null)
 		# xong map: khiêu chiến lại sau này là chơi lại từ đầu
 		if map_path() != "":
 			reset_map_progress(sm, map_path())
-			sm.call("set_value", "run", _amber_key(map_path()), null)
 	get_tree().call_group("hud", "flash_message", complete_message, 6.0)
 	level_completed.emit()
 

@@ -140,7 +140,7 @@ func build(output := OUTPUT) -> Error:
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
-	# hết máu trong map = chơi lại map từ đầu (Level.restart_on_death, restart_scene trống)
+	# hết máu → Menu; chơi tiếp thì về checkpoint gần nhất, giữ tiến trình (xem Level)
 	_root.set("restart_on_death", true)
 	_root.set("complete_message", "Hoàn thành khu Đầm lầy! Hệ sinh thái đã hồi sinh.")
 	host.set("player", player)
@@ -1053,6 +1053,8 @@ func _build_pickups() -> void:
 		gear.set_script(load("res://components/swamp/gauge_gear.gd"))
 		gear.set("message", pk[6])
 		gear.set("look", pk[5])
+		if pk[0] == "Seal_2":
+			gear.set("persist", false)   # nhặt Ấn 2 = khởi động chạy lũ (xem GaugeGear.persist)
 		if float(pk[1]) < 0.0:
 			gear.position = Vector3(0, 0.0, -0.8)
 			_add(_boat, gear)

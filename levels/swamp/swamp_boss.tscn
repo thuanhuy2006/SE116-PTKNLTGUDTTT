@@ -107,10 +107,15 @@ goal = NodePath("../Goal_LifeCore")
 hud = NodePath("../../HUD/GameHud")
 camera_zoom = 1.6
 reward_weapon = &"Hammer"
-reward_weapon_name = "Búa"
+reward_weapon_name = "Búa Đại Địa"
+reward_weapon_hint = "Phím 4 – đập vỡ đá nứt, đập đất tạo sóng chấn."
 reward_weapon_model = "res://assets/models/weapon/hammer/Hammer.glb"
 reward_save_key = "weapon_hammer"
-gift_by_sylph = false
+gift_line = "swamp.gnome_gift"
+gift_speaker = "gnome"
+gift_core = Color(1, 0.95, 0.78, 1)
+gift_edge = Color(0.86, 0.62, 0.26, 1)
+gift_sfx = &"hammer_shockwave"
 defeat_text = "Vua Đầm Lầy đã bị đánh bại! Dòng sông ngầm lặng xuống."
 rematch_text = "Đã đánh bại Vua Đầm Lầy!"
 

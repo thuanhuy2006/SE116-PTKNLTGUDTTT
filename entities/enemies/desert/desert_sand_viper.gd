@@ -254,6 +254,16 @@ func ambush_hit(kind: StringName, _from: Vector3) -> bool:
 	return false
 
 
+func wake_ambush() -> void:
+	if not is_ambush_hidden():
+		return
+	_set_camo(Camo.OFF)
+	_burst(Color(0.9, 0.78, 0.5), 10)
+	float_text("LỘ DIỆN!", Color(1.0, 0.85, 0.35), global_position + Vector3.UP * 1.3)
+	_set_state(State.CHASE)
+	_on_detect()
+
+
 func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if _camo != Camo.OFF and state != State.DEAD:
 		_set_camo(Camo.OFF)

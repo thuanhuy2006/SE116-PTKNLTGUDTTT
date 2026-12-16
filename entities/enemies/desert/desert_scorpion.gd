@@ -231,6 +231,11 @@ func ambush_hit(kind: StringName, _from: Vector3) -> bool:
 	return false
 
 
+func wake_ambush() -> void:
+	if is_ambush_hidden():
+		_emerge()
+
+
 ## Bị lôi lên khỏi cát ngay lập tức (không qua clip Emerge)
 func _force_out() -> void:
 	_burrowed = false

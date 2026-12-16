@@ -72,6 +72,21 @@ func _add_box_col(parent: Node, col_name: String, center: Vector3, size: Vector3
 	cs.owner = owner_root
 
 
+## Khối nêm (mặt dốc trơn) thay cho bậc hộp: chân dốc ở `z_low` / `y_low`, đỉnh ở `z_high` / `y_high`. Va chạm bậc hộp
+## vuông góc ≥ ~0,2 m chặn Foxy lại (phải nhảy từng bậc) – mọi cầu thang khác trong map (`DesertStair`) cũng là dốc trơn.
+func _add_ramp_col(parent: Node, col_name: String, half_w: float, z_low: float, z_high: float, y_low: float, y_high: float, owner_root: Node) -> void:
+	var cs := CollisionShape3D.new()
+	cs.name = col_name
+	var pts := PackedVector3Array()
+	for x: float in [-half_w, half_w]:
+		pts.append_array([Vector3(x, y_low, z_low), Vector3(x, y_low, z_high), Vector3(x, y_high, z_high)])
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = pts
+	cs.shape = shape
+	parent.add_child(cs)
+	cs.owner = owner_root
+
+
 func _collect_meshes(root_node: Node) -> Dictionary:
 	var out: Dictionary = {}
 	var queue: Array[Node] = [root_node]
@@ -137,15 +152,15 @@ func _bake_temple() -> bool:
 	vis.owner = root_body
 
 	# Colliders rỗng bên trong cho phép Foxy bước lên bậc thang (+Z), đi qua cổng giữa vào sảnh và bước lên bệ thờ (-Z)
-	_add_box_col(root_body, "BaseCol", Vector3(0.0, 0.225, -0.05), Vector3(18.40, 0.45, 13.10), root_body)
+	_add_box_col(root_body, "BaseCol", Vector3(0.0, 0.225, -0.875), Vector3(18.40, 0.45, 11.45), root_body)
+	# mép trước của đế chừa khoảng giữa cho mặt dốc cầu thang (không thì mép đế nhô lên khỏi dốc, chặn chân)
+	_add_box_col(root_body, "BaseFrontCol_W", Vector3(-6.1, 0.225, 5.675), Vector3(6.20, 0.45, 1.65), root_body)
+	_add_box_col(root_body, "BaseFrontCol_E", Vector3(6.1, 0.225, 5.675), Vector3(6.20, 0.45, 1.65), root_body)
 	_add_box_col(root_body, "UpperFloorCol", Vector3(0.0, 0.675, -0.65), Vector3(17.20, 0.45, 11.00), root_body)
-	# 4 bậc thang chính phía Nam (+Z)
-	_add_box_col(root_body, "StepCol_1", Vector3(0.0, 0.12, 6.84), Vector3(6.00, 0.24, 0.62), root_body)
-	_add_box_col(root_body, "StepCol_2", Vector3(0.0, 0.24, 6.24), Vector3(6.00, 0.48, 0.62), root_body)
-	_add_box_col(root_body, "StepCol_3", Vector3(0.0, 0.35, 5.64), Vector3(6.00, 0.70, 0.62), root_body)
-	_add_box_col(root_body, "StepCol_4", Vector3(0.0, 0.445, 5.04), Vector3(6.00, 0.89, 0.62), root_body)
+	# 4 bậc thang chính phía Nam (+Z) – mặt dốc trơn
+	_add_ramp_col(root_body, "StairRampCol", 3.0, 7.4, 4.84, 0.0, 0.9, root_body)
 	# Bệ thờ nội điện (+1.40m) ở phía Bắc (-Z)
-	_add_box_col(root_body, "AltarStepCol", Vector3(0.0, 1.05, -2.55), Vector3(3.00, 0.30, 0.65), root_body)
+	_add_ramp_col(root_body, "AltarRampCol", 1.5, -1.9, -2.71, 0.9, 1.4, root_body)
 	_add_box_col(root_body, "AltarCol", Vector3(0.0, 1.15, -3.90), Vector3(3.80, 0.50, 2.40), root_body)
 	# 2 Tháp Pylon & Xà cổng (chừa cửa thông thủy rộng 4.7m, cao 6.3m)
 	_add_box_col(root_body, "PylonCol_W", Vector3(-5.55, 5.80, 3.10), Vector3(5.60, 10.20, 3.10), root_body)
