@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="4_hud"]
 [ext_resource type="Script" path="res://ui/hud/hud_host.gd" id="5_hudhost"]
 [ext_resource type="Script" path="res://entities/endless/endless_arena_bounds.gd" id="6_bounds"]
+[ext_resource type="PackedScene" path="res://levels/endless/guardian_arena.tscn" id="7_view"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.36, 0.55, 0.72, 1)
@@ -25,15 +26,7 @@ ambient_light_energy = 0.55
 tonemap_mode = 2
 fog_enabled = true
 fog_light_color = Color(0.6, 0.68, 0.6, 1)
-fog_density = 0.004
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
-albedo_color = Color(0.36, 0.52, 0.3, 1)
-roughness = 0.95
-
-[sub_resource type="BoxMesh" id="BoxMesh_ground"]
-material = SubResource("StandardMaterial3D_ground")
-size = Vector3(60, 1, 60)
+fog_density = 0.002
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
 size = Vector3(60, 1, 60)
@@ -54,14 +47,13 @@ directional_shadow_max_distance = 50.0
 [node name="Ground" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ground"]
-mesh = SubResource("BoxMesh_ground")
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
 shape = SubResource("BoxShape3D_ground")
 
 [node name="Bounds" type="Node3D" parent="."]
 script = ExtResource("6_bounds")
+
+[node name="GuardianArena" parent="." instance=ExtResource("7_view")]
 
 [node name="SpawnPoint" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 6)

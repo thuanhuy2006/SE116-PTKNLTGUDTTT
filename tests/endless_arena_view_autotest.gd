@@ -37,6 +37,7 @@ func _run() -> void:
 		await process_frame
 		for n in ["Floor", "Seal", "Ground", "Fence", "PropsNorth", "PropsEast", "PropsSouth", "PropsWest", "Soft", "Glow", "Fires"]:
 			check(a.has_node(n), "có phần %s" % n)
+		t_floor(a)
 		t_empty(a)
 		t_view(a)
 		await t_state(a)
@@ -52,6 +53,21 @@ func meshes(a: Node) -> Array[MeshInstance3D]:
 	for n in a.find_children("*", "MeshInstance3D", true, false):
 		out.append(n)
 	return out
+
+
+## Sàn + Ấn phải quay mặt lên (Godot: mặt trước = chiều kim đồng hồ) và phủ kín sân – sai chiều thì người chơi thấy trời.
+func t_floor(a: Node3D) -> void:
+	var up := 0.0
+	var down := 0.0
+	for n in ["Floor", "Seal"]:
+		var f := (a.get_node(n) as MeshInstance3D).mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var y := (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).y * 0.5
+			if y < 0.0:
+				up -= y
+			else:
+				down += y
+	check(down < 0.01 and up > PI * RADIUS * RADIUS, "sàn quay mặt lên, phủ kín sân (lên %.0f m², xuống %.0f m²)" % [up, down])
 
 
 func t_empty(a: Node3D) -> void:

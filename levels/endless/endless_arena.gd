@@ -2,8 +2,9 @@ extends Node3D
 
 ## Đấu trường Chế độ Vô Tận (TICKET-03) – sân tròn phẳng bán kính 18 m, tường vô hình + giữ biên cho cả
 ## Foxy lẫn quái (`Bounds` – EndlessArenaBounds). HUD = HUD/GameHud + HudHost (ADR 0005), Foxy `show_passive_hud = false`.
-## - Tông sân đổi theo chu kỳ Giai đoạn `(Stage - 1) % 4`: Rừng rậm → Sa mạc nắng → Đêm trăng → Cổ tự.
-## - 2 chế độ: WAVE_MODE (trận X-1..X-4, EndlessWaveDirector) và BOSS_MODE (sân Sa mạc hoàng hôn cho
+## - Sân chung Đấu trường Hộ Vệ (`GuardianArena`): phần Ấn sáng theo vùng quái `(Stage - 1) % 4` (Rừng → Sa mạc → Đầm
+##   lầy → Núi); từ Giai đoạn 4 ánh sáng ngả tím, vết nứt lan trên đất ngoài sân, Giai đoạn 7 là mức cao nhất.
+## - 2 chế độ: WAVE_MODE (trận X-1..X-4, EndlessWaveDirector) và BOSS_MODE (cùng sân, ánh hoàng hôn cho
 ##   SandstoneGolemBoss – EndlessBossBridge ở TICKET-04 gọi quái Boss ở `BossSpawnPoint`).
 ## - Dọn sạch quái → Cục Hồi Máu giữa sân (30% Max HP; Sinh Lực Dồi Dào ×2 và +5 Max HP) → nhặt (hoặc tự hút
 ##   sau 1,5 s) → EndlessRunManager.complete_round(): thưởng (5 + Stage) + Lợi tức + 2 EXP Shop → Auto-Save → Shop.
@@ -31,29 +32,18 @@ const HEAL_ORB_SCRIPT := preload("res://entities/endless/endless_heal_orb.gd")
 const UIFlow := preload("res://entities/endless/endless_ui_flow.gd")
 const BOSS_BRIDGE_SCRIPT := preload("res://entities/endless/endless_boss_bridge.gd")
 
-## 4 tông sân theo chu kỳ Giai đoạn + tông Sa mạc hoàng hôn cho phòng Boss Golem.
-const THEMES: Array[Dictionary] = [
-	{"name": "Rừng rậm", "sun_color": Color(1.0, 0.95, 0.82), "sun_energy": 1.0, "sun_rot": Vector3(-50, 35, 0),
-		"ambient": Color(0.6, 0.72, 0.58), "ambient_energy": 0.55, "sky_top": Color(0.36, 0.55, 0.72),
-		"sky_horizon": Color(0.72, 0.78, 0.7), "fog": Color(0.6, 0.68, 0.6), "ground": Color(0.36, 0.52, 0.3),
-		"rim": Color(0.45, 0.47, 0.4)},
-	{"name": "Sa mạc nắng", "sun_color": Color(1.0, 0.9, 0.7), "sun_energy": 1.35, "sun_rot": Vector3(-62, 20, 0),
-		"ambient": Color(0.85, 0.75, 0.6), "ambient_energy": 0.65, "sky_top": Color(0.42, 0.62, 0.86),
-		"sky_horizon": Color(0.95, 0.86, 0.68), "fog": Color(0.92, 0.82, 0.62), "ground": Color(0.86, 0.72, 0.48),
-		"rim": Color(0.7, 0.56, 0.38)},
-	{"name": "Đêm trăng", "sun_color": Color(0.62, 0.7, 1.0), "sun_energy": 0.45, "sun_rot": Vector3(-55, -30, 0),
-		"ambient": Color(0.38, 0.4, 0.66), "ambient_energy": 0.7, "sky_top": Color(0.06, 0.07, 0.18),
-		"sky_horizon": Color(0.2, 0.2, 0.38), "fog": Color(0.22, 0.22, 0.4), "ground": Color(0.24, 0.3, 0.36),
-		"rim": Color(0.3, 0.32, 0.42)},
-	{"name": "Cổ tự", "sun_color": Color(1.0, 0.82, 0.5), "sun_energy": 1.1, "sun_rot": Vector3(-40, 60, 0),
-		"ambient": Color(0.78, 0.66, 0.5), "ambient_energy": 0.6, "sky_top": Color(0.5, 0.45, 0.6),
-		"sky_horizon": Color(0.95, 0.75, 0.5), "fog": Color(0.8, 0.66, 0.5), "ground": Color(0.55, 0.52, 0.46),
-		"rim": Color(0.62, 0.52, 0.36)},
-]
-const BOSS_DESERT_THEME: Dictionary = {"name": "Sa mạc hoàng hôn", "sun_color": Color(1.0, 0.62, 0.38),
-	"sun_energy": 1.05, "sun_rot": Vector3(-22, 70, 0), "ambient": Color(0.82, 0.55, 0.45), "ambient_energy": 0.6,
-	"sky_top": Color(0.4, 0.3, 0.5), "sky_horizon": Color(1.0, 0.6, 0.35), "fog": Color(0.9, 0.58, 0.42),
-	"ground": Color(0.8, 0.58, 0.4), "rim": Color(0.62, 0.42, 0.3)}
+## Số vùng quái / số phần của Ấn (Rừng, Sa mạc, Đầm lầy, Núi).
+const REGION_COUNT := 4
+## Ánh sáng lúc chưa bị tha hóa (Giai đoạn 1–3), lúc tha hóa hết mức (Giai đoạn 7+) – ở giữa thì trộn – và trận Golem.
+const THEME_CALM: Dictionary = {"name": "Đấu trường Hộ Vệ", "sun_color": Color(1.0, 0.94, 0.82), "sun_energy": 1.1,
+	"sun_rot": Vector3(-52, 35, 0), "ambient": Color(0.68, 0.72, 0.74), "ambient_energy": 0.55,
+	"sky_top": Color(0.36, 0.55, 0.72), "sky_horizon": Color(0.74, 0.78, 0.74), "fog": Color(0.64, 0.70, 0.68)}
+const THEME_CORRUPT: Dictionary = {"name": "Đấu trường Hộ Vệ", "sun_color": Color(0.92, 0.86, 1.0), "sun_energy": 1.0,
+	"sun_rot": Vector3(-52, 35, 0), "ambient": Color(0.63, 0.58, 0.78), "ambient_energy": 0.62,
+	"sky_top": Color(0.16, 0.11, 0.30), "sky_horizon": Color(0.46, 0.34, 0.62), "fog": Color(0.42, 0.34, 0.58)}
+const THEME_BOSS: Dictionary = {"name": "Hoàng hôn", "sun_color": Color(1.0, 0.84, 0.66), "sun_energy": 1.1,
+	"sun_rot": Vector3(-34, 55, 0), "ambient": Color(0.72, 0.65, 0.68), "ambient_energy": 0.6,
+	"sky_top": Color(0.4, 0.3, 0.5), "sky_horizon": Color(1.0, 0.6, 0.35), "fog": Color(0.86, 0.58, 0.44)}
 
 @export var mode: Mode = Mode.WAVE_MODE
 @export var theme_tween_time: float = 1.2
@@ -65,20 +55,19 @@ const BOSS_DESERT_THEME: Dictionary = {"name": "Sa mạc hoàng hôn", "sun_colo
 @onready var sun: DirectionalLight3D = $Sun
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var spawn_point: Marker3D = $SpawnPoint
+@onready var view: GuardianArena = $GuardianArena
 @onready var boss_spawn_point: Marker3D = $BossSpawnPoint
 
 var theme_index: int = -1
 var current_theme: Dictionary = {}
 var heal_orb: Node3D = null
 var last_result: Dictionary = {}
-var _ground_mat: StandardMaterial3D
 var _theme_tw: Tween
 ## EndlessBossBridge của trận Golem trên sân này (null ngoài trận Boss).
 var boss_bridge: Node = null
 
 
 func _ready() -> void:
-	_ground_mat = _unique_material($Ground/Mesh as MeshInstance3D)
 	world_env.environment = world_env.environment.duplicate(true)
 	director.wave_cleared.connect(_on_wave_cleared)
 	var health = player.get("health_node")
@@ -126,23 +115,33 @@ func _warmup() -> void:
 	ls.release()
 
 
-func _unique_material(mi: MeshInstance3D) -> StandardMaterial3D:
-	var src := mi.mesh.surface_get_material(0) if mi.mesh != null else null
-	var mat: StandardMaterial3D = (src.duplicate() if src is StandardMaterial3D else StandardMaterial3D.new())
-	mi.material_override = mat
-	return mat
-
-
 # --- Tông sân --------------------------------------------------------------------------------
 
 static func theme_for_stage(stage: int) -> int:
-	return (maxi(stage, 1) - 1) % THEMES.size()
+	return (maxi(stage, 1) - 1) % REGION_COUNT
 
 
-## Đổi tông theo Giai đoạn (chu kỳ 4). `animate` = tween dần `theme_tween_time` giây.
+## Mức tha hóa của Vorath: 0 tới hết Giai đoạn 3, tăng đều, 1 từ Giai đoạn 7.
+static func corruption_for_stage(stage: int) -> float:
+	return clampf((stage - 3) / 4.0, 0.0, 1.0)
+
+
+## Ánh sáng trộn giữa THEME_CALM và THEME_CORRUPT theo mức tha hóa.
+static func _mixed_theme(amount: float) -> Dictionary:
+	var out := THEME_CALM.duplicate()
+	for k: String in out:
+		if k != "name":
+			out[k] = lerp(THEME_CALM[k], THEME_CORRUPT[k], amount)
+	return out
+
+
+## Đổi sân theo Giai đoạn: phần Ấn của vùng quái, vết nứt, ánh sáng. `animate` = chuyển dần `theme_tween_time` giây.
 func apply_theme(stage: int, animate: bool = true) -> void:
 	theme_index = theme_for_stage(stage)
-	_apply_theme_dict(THEMES[theme_index], animate)
+	var corr := corruption_for_stage(stage)
+	view.set_region(theme_index, animate)
+	view.set_corruption(corr, animate)
+	_apply_theme_dict(_mixed_theme(corr), animate)
 
 
 func _apply_theme_dict(t: Dictionary, animate: bool) -> void:
@@ -162,7 +161,6 @@ func _apply_theme_dict(t: Dictionary, animate: bool) -> void:
 			sky_mat.sky_top_color = t.sky_top
 			sky_mat.sky_horizon_color = t.sky_horizon
 			sky_mat.ground_horizon_color = t.sky_horizon
-		_ground_mat.albedo_color = t.ground
 		return
 	var d := theme_tween_time
 	var settings := get_tree().root.get_node_or_null("SettingsManager")
@@ -184,15 +182,14 @@ func _apply_theme_dict(t: Dictionary, animate: bool) -> void:
 			_theme_tw.tween_property(sky_mat, "sky_top_color", t.sky_top, d)
 			_theme_tw.tween_property(sky_mat, "sky_horizon_color", t.sky_horizon, d)
 			_theme_tw.tween_property(sky_mat, "ground_horizon_color", t.sky_horizon, d)
-	_theme_tw.tween_property(_ground_mat, "albedo_color", t.ground, d)
 
 
-## Chế độ phòng Boss trên sân này (SandstoneGolemBoss): tông Sa mạc hoàng hôn, không gọi đợt quái.
+## Chế độ phòng Boss trên sân này (SandstoneGolemBoss): cùng sân, ánh hoàng hôn, không gọi đợt quái.
 func set_mode(new_mode: Mode, animate: bool = true) -> void:
 	mode = new_mode
 	if mode == Mode.BOSS_MODE:
 		director.clear_wave()
-		_apply_theme_dict(BOSS_DESERT_THEME, animate)
+		_apply_theme_dict(THEME_BOSS, animate)
 	else:
 		var erm := _erm()
 		apply_theme(int(erm.get("stage")) if erm != null else 1, animate)

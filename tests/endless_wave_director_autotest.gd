@@ -4,7 +4,7 @@ extends SceneTree
 ## - Bể quái: đủ 16 loại, nạp script / tạo node không null, đúng 4 Tinh Anh.
 ## - Công thức scale máu / sát thương / tốc độ ở GĐ 1 và GĐ 5 (+ trần tốc độ), bảng Vàng rơi.
 ## - Kế hoạch đợt: 6–14 quái, X-1..X-3 không Tinh Anh, X-3 nhiều tiểu đợt, X-4 luôn có Tinh Anh.
-## - Đấu trường: HUD theo ADR 0005, tông sân đổi theo chu kỳ Giai đoạn, chế độ Boss.
+## - Đấu trường: HUD theo ADR 0005, Ấn sáng theo vùng quái, ánh sáng tím dần, chế độ Boss.
 ## - Trận thật: quái scale đúng GĐ 5, tối đa 7 quái sống cùng lúc, Vàng rơi + chữ nổi "+XG", dọn sạch →
 ##   Cục Hồi Máu (tự hút sau 1,5 s, hồi 30%) → thưởng (5 + Stage) + Lợi tức + 2 EXP → Auto-Save → Shop.
 ## - Không chạm save Cốt truyện (quái Endless không rơi nguyên liệu).
@@ -241,21 +241,33 @@ func t_arena_setup() -> void:
 	check(not bool(foxy.get("show_passive_hud")) and foxy.get_node_or_null("PassiveHUD") == null, "Foxy show_passive_hud = false")
 	check(foxy.get("combat_modifier") != null, "Foxy gắn EndlessCombatModifier khi vào đấu trường")
 	check(arena.get_node("Bounds").radius == 18.0, "sân tròn bán kính 18 m (chi tiết: endless_bounds_autotest)")
+	var view: Node3D = arena.get_node("GuardianArena")
 	var idx: Array[int] = []
-	var colors := {}
+	var lit_ok := true
 	for s in range(1, 6):
 		arena.apply_theme(s, false)
 		idx.append(int(arena.theme_index))
-		colors[String(arena.current_theme.name)] = (arena.get_node("Sun") as DirectionalLight3D).light_color
+		lit_ok = lit_ok and is_equal_approx((view.call("region_glow") as Vector4)[(s - 1) % 4], 1.0)
 	var want_idx: Array[int] = [0, 1, 2, 3, 0]
-	check(idx == want_idx, "tông sân theo (Stage - 1) %% 4: %s" % [idx])
-	check(colors.size() == 4 and colors.has("Rừng rậm") and colors.has("Sa mạc nắng") and colors.has("Đêm trăng")
-		and colors.has("Cổ tự"), "4 tông: Rừng rậm → Sa mạc nắng → Đêm trăng → Cổ tự")
+	check(idx == want_idx and lit_ok, "phần Ấn sáng theo vùng quái của Giai đoạn: %s" % [idx])
+	var corr: Array[float] = []
+	for s: int in [1, 3, 4, 7, 12]:
+		corr.append(arena.corruption_for_stage(s))
+	var want_corr: Array[float] = [0.0, 0.0, 0.25, 1.0, 1.0]
+	check(corr == want_corr, "mức tha hóa ở GĐ 1, 3, 4, 7, 12: %s" % [corr])
+	arena.apply_theme(7, false)
+	var sun := arena.get_node("Sun") as DirectionalLight3D
+	check(is_equal_approx(view.call("corruption"), 1.0) and sun.light_color.is_equal_approx(arena.THEME_CORRUPT.sun_color),
+		"vào thẳng GĐ 7: vết nứt + ánh sáng tím đúng ngay, không chờ chuyển màu")
+	arena.apply_theme(1, false)
+	check(is_equal_approx(view.call("corruption"), 0.0) and String(arena.current_theme.name) == "Đấu trường Hộ Vệ"
+		and sun.light_color.is_equal_approx(arena.THEME_CALM.sun_color), "GĐ 1: nắng ấm, không vết nứt")
 	arena.set_mode(arena.Mode.BOSS_MODE, false)
-	check(int(arena.mode) == int(arena.Mode.BOSS_MODE) and String(arena.current_theme.name) == "Sa mạc hoàng hôn",
-		"BOSS_MODE: sân Sa mạc hoàng hôn cho Golem")
+	check(int(arena.mode) == int(arena.Mode.BOSS_MODE) and String(arena.current_theme.name) == "Hoàng hôn"
+		and arena.get_node_or_null("GuardianArena") == view, "BOSS_MODE: cùng sân, ánh hoàng hôn cho Golem")
 	arena.set_mode(arena.Mode.WAVE_MODE, false)
-	check(int(arena.mode) == int(arena.Mode.WAVE_MODE) and int(arena.theme_index) == 0, "về WAVE_MODE, tông GĐ 1")
+	check(int(arena.mode) == int(arena.Mode.WAVE_MODE) and int(arena.theme_index) == 0
+		and String(arena.current_theme.name) == "Đấu trường Hộ Vệ", "về WAVE_MODE, ánh sáng GĐ 1")
 	director.telegraph_time = 0.1
 	foxy.health_node._invuln = 9999.0  # quái không hạ được Foxy trong lúc test đợt
 

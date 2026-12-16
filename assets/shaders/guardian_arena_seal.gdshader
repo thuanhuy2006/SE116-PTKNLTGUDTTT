@@ -5,14 +5,14 @@ render_mode cull_back, specular_disabled;
 
 uniform sampler2D stone_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D mask_tex : filter_linear_mipmap, repeat_disable;
-uniform vec3 tint : source_color = vec3(0.80, 0.79, 0.78);
+uniform vec3 tint : source_color = vec3(0.59, 0.565, 0.53);
 uniform float stone_scale = 0.28;
 uniform vec4 region_glow = vec4(0.0);
 uniform vec3 forest_color : source_color = vec3(0.52, 0.80, 0.36);
 uniform vec3 desert_color : source_color = vec3(0.94, 0.78, 0.36);
 uniform vec3 swamp_color : source_color = vec3(0.28, 0.74, 0.64);
 uniform vec3 mountain_color : source_color = vec3(0.50, 0.72, 0.95);
-uniform vec3 bronze_color : source_color = vec3(0.60, 0.45, 0.22);
+uniform vec3 bronze_color : source_color = vec3(0.55, 0.38, 0.16);
 // bán kính trong / ngoài của 4 phần, tính theo UV từ tâm ảnh
 uniform float ring_in = 0.134;
 uniform float ring_out = 0.42;
@@ -40,4 +40,5 @@ void fragment() {
 	ALBEDO = col;
 	EMISSION = rc * lit * (0.04 + 0.34 * m.g * (1.0 - m.r));
 	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 }

@@ -56,8 +56,9 @@ func _build() -> void:
 
 	var solid := _std_material("guardian_solid")
 	solid.albedo_texture = load(TEX + "guardian_stone.png")
-	solid.roughness = 0.95
-	solid.metallic_specular = 0.15
+	solid.albedo_color = Color(0.80, 0.79, 0.78)
+	solid.roughness = 1.0
+	solid.metallic_specular = 0.0
 	_save_mat(solid, "guardian_solid")
 	var soft := _std_material("guardian_soft")
 	soft.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -215,21 +216,24 @@ func _floor_mesh() -> ArrayMesh:
 			_arc(st, TAU * (k + off) / cnt, TAU * (k + 1 + off) / cnt, RINGS[i], RINGS[i + 1], 3, Color(v + w, v, v - w))
 	for k in 72:      # viền tối sát bờ đá
 		_arc(st, TAU * k / 72, TAU * (k + 1) / 72, RINGS[-1], FLOOR_EDGE, 1, Color(0.55, 0.55, 0.56))
+	# lớp lót tối ngay dưới sàn: các vòng có số viên khác nhau nên mép không chung đỉnh, hở li ti lộ trời
+	for k in 72:
+		_arc(st, TAU * k / 72, TAU * (k + 1) / 72, SEAL_R - 0.1, FLOOR_EDGE, 1, Color(0.35, 0.35, 0.35), -0.015)
 	return st.commit()
 
 
-func _arc(st: SurfaceTool, a0: float, a1: float, r0: float, r1: float, parts: int, col: Color) -> void:
+func _arc(st: SurfaceTool, a0: float, a1: float, r0: float, r1: float, parts: int, col: Color, y: float = 0.0) -> void:
 	for p in parts:
 		var u0 := float(p) / parts
 		var u1 := float(p + 1) / parts
 		var d0 := Vector3(cos(lerpf(a0, a1, u0)), 0, sin(lerpf(a0, a1, u0)))
 		var d1 := Vector3(cos(lerpf(a0, a1, u1)), 0, sin(lerpf(a0, a1, u1)))
 		var q := [[d0 * r0, Vector2(u0, 0)], [d0 * r1, Vector2(u0, 1)], [d1 * r1, Vector2(u1, 1)], [d1 * r0, Vector2(u1, 0)]]
-		for k: int in [0, 2, 1, 0, 3, 2]:
+		for k: int in [0, 1, 2, 0, 2, 3]:
 			st.set_color(col)
 			st.set_normal(Vector3.UP)
 			st.set_uv(q[k][1])
-			st.add_vertex(q[k][0])
+			st.add_vertex(q[k][0] + Vector3.UP * y)
 
 
 func _seal_mesh() -> ArrayMesh:

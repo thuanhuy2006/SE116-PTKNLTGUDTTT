@@ -31,14 +31,14 @@ Camera Foxy3D: cách 12,9 m về phía nam, cao 16,2 m, chúc 50°, FOV 40.
 Đo trên sân cũ (45 loại quái, mỗi loại 4 con, 12 s, Foxy đứng sát mép, có đẩy lùi ra ngoài): **Ong và Kền kền bay xuyên tường rồi rơi tới y −12 m, Ảo Ảnh Sương hiện ra ngoài tường, Sói đêm lấn rìa**. Quái rơi vẫn tính là còn sống nên đợt không bao giờ xong. Tường vật lý không đủ, vì một số đòn đặt thẳng vị trí. Vì vậy có 3 lớp:
 
 1. **Sàn va chạm**: một mặt phẳng y = 0 duy nhất, rộng hơn hẳn vành sân. Vật trang trí không có va chạm.
-2. **Tường vô hình** vòng tròn bán kính 15 m, cao 10 m, dày 2 m, chặn Foxy và quái đi / bị đẩy; quái vẫn đập vách bình thường.
+2. **Tường vô hình** vòng tròn bán kính 18 m, cao 10 m, dày 2 m, chặn Foxy và quái đi / bị đẩy; quái vẫn đập vách bình thường.
 3. **Bộ giữ biên** chạy sau mọi quái ở mỗi bước vật lý: Foxy, quái, quái gọi thêm hay boss mà tâm vượt biên hoặc lọt xuống dưới sàn thì được đưa ngay về mép trong.
 
-Tiêu chí đạt: lặp lại phép đo trên, mọi loại có tâm luôn trong bán kính 15 m và không thấp hơn −0,5 m.
+Tiêu chí đạt: lặp lại phép đo trên, mọi loại có tâm luôn trong bán kính 18 m và không thấp hơn −0,5 m.
 
 ## Bố cục
 
-- **Vùng đánh**: hình tròn bán kính 15 m, phẳng, tâm ở gốc tọa độ. Vòng quái xuất hiện 10–12 m giữ nguyên.
+- **Vùng đánh**: hình tròn bán kính 18 m, phẳng, tâm ở gốc tọa độ. Vòng quái xuất hiện 12–14,4 m.
 - **Vành đá**: vòng kín ngay ngoài tường vô hình, không viên nào mất, cao 1,2 m ở bắc / đông / tây, 0,75 m ở nam. Chỉ là hình.
 - **Rào giáo sắt** kín vòng trên vành đá, có trụ đá mũ đồng cách đều: tổng cao 2,65 m ở bắc / đông / tây, ~1,5 m ở nam.
 - **3 cổng quái** ở bắc, đông, tây: 2 trụ và song sắt hạ kín cao 2,45 m, không có gì nối hai đầu trụ, không có lối lát dẫn ra ngoài. Cổng là trang trí, quái vẫn trồi từ vòng báo trên sàn. Phía nam **không có cổng**.
@@ -80,3 +80,7 @@ Tiêu chí đạt: lặp lại phép đo trên, mọi loại có tâm luôn tron
 - Có lúc nào vật trang trí che Foxy, quái hoặc vòng báo đòn.
 - Hoa văn sàn làm khó nhìn vòng đỏ báo đòn.
 - Nặng hơn rõ rệt trên điện thoại.
+
+## Cập nhật: nới sân và bỏ phần khuất
+
+Người dùng yêu cầu sân rộng hơn 20% (bán kính 15 → 18 m, vòng quái xuất hiện 12–14,4 m) và bỏ đất viền mà camera không bao giờ thấy. Script Blender thử từng mặt với mọi chỗ camera có thể đứng (khắp sân, nhảy cao, màn 21:9, chiêu R Quạt kéo xa gấp 2): mặt ngoài khung hình hoặc luôn quay lưng lại thì bỏ. Đất ngoài sân còn 11.545 / 24.807 m², cả mô hình 23.257 / 41.294 tam giác. Đổi camera Foxy hoặc thêm chiêu zoom xa hơn thì sửa `camera_spots()` rồi dựng lại.

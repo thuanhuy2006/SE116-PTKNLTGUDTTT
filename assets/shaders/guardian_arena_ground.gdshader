@@ -7,8 +7,8 @@ uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D stone_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear, repeat_enable;
-uniform vec3 grass_tint : source_color = vec3(0.62, 0.64, 0.52);
-uniform vec3 dirt_tint : source_color = vec3(0.60, 0.56, 0.52);
+uniform vec3 grass_tint : source_color = vec3(0.54, 0.47, 0.42);
+uniform vec3 dirt_tint : source_color = vec3(0.52, 0.48, 0.44);
 uniform vec3 rock_tint : source_color = vec3(0.50, 0.49, 0.50);
 uniform vec3 crack_color : source_color = vec3(0.62, 0.22, 1.0);
 uniform float depth_dark = 4.2;
@@ -31,14 +31,16 @@ void fragment() {
 	float depth = clamp(-wpos.y / depth_dark, 0.0, 1.0);
 	col *= 1.0 - 0.93 * smoothstep(0.0, 1.0, depth);
 	// vết nứt: đường đồng mức của nhiễu, rộng dần theo corruption, mạnh nhất quanh sân
-	float line = abs(n.g - 0.5);
+	vec2 j = texture(noise_tex, wpos.xz * 0.075).rg;      // răng cưa + chỗ rộng chỗ hẹp / đứt đoạn
+	float line = abs(n.g - 0.5 + (j.r - 0.5) * 0.10);
 	float near_k = clamp(1.6 - length(wpos.xz) / 30.0, 0.0, 1.0);
-	float w = corruption * near_k;
-	float crack = (1.0 - smoothstep(0.010 * w, 0.030 * w + 0.0001, line)) * step(0.001, w);
+	float w = corruption * near_k * flat_k * smoothstep(0.28, 0.50, j.g);
+	float crack = (1.0 - smoothstep(0.012 * w, 0.026 * w + 0.0001, line)) * step(0.001, w);
 	float halo = (1.0 - smoothstep(0.0, 0.16, line)) * w;
 	col = mix(col, vec3(0.03, 0.01, 0.05), crack * 0.6);
 	col = mix(col, col * vec3(0.62, 0.50, 0.78), 0.55 * w + 0.45 * halo);
 	ALBEDO = col;
 	EMISSION = crack_color * (crack * 0.9 + halo * 0.10);
 	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 }

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Bán kính vùng đánh 15 m, tâm gốc tọa độ, sàn y = 0; quái xuất hiện ở 10–12 m như cũ.
+- Bán kính vùng đánh 18 m, tâm gốc tọa độ, sàn y = 0; quái xuất hiện ở 12–14,4 m.
 - Không vòm / mái / xà / dây chăng ngang ở bất cứ đâu; trong vành chỉ có mặt sàn.
 - Vật ngoài vành nằm trong |x| < 15 và phía nam mép sân: khối đặc cao ≤ 1 m (vành nam 0,75 m), rào giáo thanh mảnh ≤ 1,5 m.
 - Sàn không dùng đỏ / cam.
@@ -46,7 +46,7 @@
 
 **Interfaces – Produces:** glb có các node gộp theo vật liệu: `Rim`, `Fence`, `Ground` (đất ngoài + hào, phủ shader riêng), `Stands`, `Statues`, `Pillars`, `Gates`, `Braziers`, `Banners`, `Debris`; gốc = tâm sân, đơn vị mét, bắc = −Z Godot. Vị trí chậu lửa = bảng `BRAZIERS` trong script.
 
-- [ ] **Step 1:** Viết script dựng; cuối script tự kiểm: không đỉnh nào có r < 15,0; đỉnh có |x| < 15, phía nam mép sân cao ≤ 1,0 m; in số tam giác (≤ 32.000).
+- [ ] **Step 1:** Viết script dựng; cuối script tự kiểm: không đỉnh nào có r < 18,0; đỉnh có |x| < 18, phía nam mép sân cao ≤ 1,0 m; in số tam giác (≤ 25.000 sau khi bỏ mặt camera không bao giờ thấy).
 - [ ] **Step 2:** Render ảnh góc camera game (giữa sân, sát nam, sát bắc) và toàn cảnh; gửi người dùng.
 - [ ] **Step 3:** Người dùng duyệt hình → commit.
 
