@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/guardian_arena_floor.gdshader" id="1_dof1y"]
+[ext_resource type="Texture2D" path="res://assets/textures/endless/guardian_slab.png" id="2_hx6tp"]
+[ext_resource type="Texture2D" path="res://assets/textures/endless/guardian_stone.png" id="3_flie2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_dof1y")
+shader_parameter/stone_tex = ExtResource("3_flie2")
+shader_parameter/slab_tex = ExtResource("2_hx6tp")
+shader_parameter/tint = null
+shader_parameter/stone_scale = null
