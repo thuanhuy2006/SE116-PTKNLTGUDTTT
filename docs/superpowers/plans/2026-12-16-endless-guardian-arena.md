@@ -14,7 +14,7 @@
 
 - Bán kính vùng đánh 15 m, tâm gốc tọa độ, sàn y = 0; quái xuất hiện ở 10–12 m như cũ.
 - Không vòm / mái / xà / dây chăng ngang ở bất cứ đâu; trong vành chỉ có mặt sàn.
-- Vật ngoài vành nằm trong |x| < 16 và phía nam mép sân: cao ≤ 1 m; vành nam 0,45 m.
+- Vật ngoài vành nằm trong |x| < 15 và phía nam mép sân: khối đặc cao ≤ 1 m (vành nam 0,75 m), rào giáo thanh mảnh ≤ 1,5 m.
 - Sàn không dùng đỏ / cam.
 - Thêm ≤ 40 lần vẽ, không đèn điểm mới, shader không đọc depth / screen texture.
 - Comment, câu chữ tiếng Việt; tên biến / hàm / node tiếng Anh; thụt lề tab.
@@ -44,9 +44,9 @@
 
 **Files:** Create `assets/models/endless/guardian_arena/build_guardian_arena.py`, `guardian_arena.glb`
 
-**Interfaces – Produces:** glb có các node gộp theo vật liệu: `Rim`, `Stands`, `Statues`, `Pillars`, `Gates`, `Braziers`, `Banners`, `Debris`; gốc = tâm sân, đơn vị mét, bắc = −Z Godot. Vị trí chậu lửa = bảng `BRAZIERS` trong script.
+**Interfaces – Produces:** glb có các node gộp theo vật liệu: `Rim`, `Fence`, `Ground` (đất ngoài + hào, phủ shader riêng), `Stands`, `Statues`, `Pillars`, `Gates`, `Braziers`, `Banners`, `Debris`; gốc = tâm sân, đơn vị mét, bắc = −Z Godot. Vị trí chậu lửa = bảng `BRAZIERS` trong script.
 
-- [ ] **Step 1:** Viết script dựng; cuối script tự kiểm: không đỉnh nào có r < 15,0; đỉnh có |x| < 16, z nam > 0 cao ≤ 1,0 m; in số tam giác (≤ 25.000).
+- [ ] **Step 1:** Viết script dựng; cuối script tự kiểm: không đỉnh nào có r < 15,0; đỉnh có |x| < 15, phía nam mép sân cao ≤ 1,0 m; in số tam giác (≤ 32.000).
 - [ ] **Step 2:** Render ảnh góc camera game (giữa sân, sát nam, sát bắc) và toàn cảnh; gửi người dùng.
 - [ ] **Step 3:** Người dùng duyệt hình → commit.
 
@@ -56,7 +56,7 @@
 
 **Interfaces – Consumes:** glb Task 2. **Produces:** `class_name GuardianArena extends Node3D`; `func set_region(index: int, animate: bool)` (0 Rừng, 1 Sa mạc, 2 Đầm lầy, 3 Núi, −1 tắt hết); `func set_corruption(amount: float, animate: bool)` 0..1.
 
-- [ ] **Step 1:** Viết test tầm nhìn: lưới vị trí Foxy 2 m trong r ≤ 14,5; tia từ camera (Foxy + (0; 16,2; 12,9)) tới điểm sàn trong khung nhìn không cắt tam giác nào của cảnh hình; không CollisionObject3D nào trong cảnh hình.
+- [ ] **Step 1:** Viết test tầm nhìn: lưới vị trí Foxy 2 m trong r ≤ 14,5; tia từ camera (Foxy + (0; 16,2; 12,9)) tới điểm sàn trong khung nhìn không cắt tam giác nào của cảnh hình trừ `Fence` (rào nhìn xuyên được) và 0,65 m sàn sát bờ nam; không CollisionObject3D nào trong cảnh hình.
 - [ ] **Step 2:** Viết shader (tham số `region_glow: vec4`, `corruption: float`) và cảnh; lửa dùng `StylizedFire`.
 - [ ] **Step 3:** Chạy test → PASS; chụp ảnh thật trong game. Commit.
 

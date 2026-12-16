@@ -14,6 +14,7 @@ Sân hiện tại là một mặt phẳng vuông 28 × 28 m đổi 4 bộ màu t
 2. Phong cách Đấu trường Hộ Vệ (phương án 1).
 3. **Không có mái vòm hay bất cứ thứ gì chắn tầm nhìn.** Trong vùng đánh không đặt vật trang trí; vật trang trí chỉ ở ngoài vùng.
 4. **Vùng đánh phẳng hoàn toàn, có tường vô hình bao quanh, chặn cả quái** – quái không được ra ngoài map.
+5. **Viền sân phải đọc ngay là không ra được** (góp ý sau khi xem ảnh: bờ đá thấp + bãi cỏ khiến tưởng nhảy qua được).
 
 ## Quy tắc tầm nhìn (bắt buộc)
 
@@ -22,7 +23,7 @@ Camera Foxy3D: cách 12,9 m về phía nam, cao 16,2 m, chúc 50°, FOV 40.
 - Trong vành sân: chỉ có mặt sàn. Hình trang trí là hình vẽ phẳng, không nhô lên, không va chạm.
 - Không có vòm, mái, xà ngang, cờ hay dây chăng ngang ở bất cứ đâu, kể cả trên cổng.
 - Ngoài vành, nửa bắc và hai bên: được đặt vật cao.
-- Ngoài vành, nửa nam: chỉ vật thấp, tối đa 1 m.
+- Ngoài vành, nửa nam: khối đặc tối đa 1 m; riêng rào giáo thanh mảnh, nhìn xuyên được, tối đa 1,5 m.
 - Kiểm bằng test: với mọi chỗ Foxy đứng được, tia từ camera tới mọi điểm sàn trong khung hình không cắt vật nào.
 
 ## Giữ mọi thứ trong sân (bắt buộc)
@@ -38,12 +39,14 @@ Tiêu chí đạt: lặp lại phép đo trên, mọi loại có tâm luôn tron
 ## Bố cục
 
 - **Vùng đánh**: hình tròn bán kính 15 m, phẳng, tâm ở gốc tọa độ. Vòng quái xuất hiện 10–12 m giữ nguyên.
-- **Vành đá**: vòng kín ngay ngoài tường vô hình, cao 1,2 m ở bắc / đông / tây, hạ dần còn 0,45 m ở nam (cao hơn là che chân Foxy khi đứng sát mép). Chỉ là hình.
-- **4 cổng quái** ở bắc, đông, nam, tây: chỉ là khoảng trống trên vành với 2 trụ và song sắt thấp, không có gì nối hai đầu trụ. Trụ nam ≤ 1 m. Cổng là trang trí, quái vẫn trồi từ vòng báo trên sàn.
+- **Vành đá**: vòng kín ngay ngoài tường vô hình, không viên nào mất, cao 1,2 m ở bắc / đông / tây, 0,75 m ở nam. Chỉ là hình.
+- **Rào giáo sắt** kín vòng trên vành đá, có trụ đá mũ đồng cách đều: tổng cao 2,65 m ở bắc / đông / tây, ~1,5 m ở nam.
+- **3 cổng quái** ở bắc, đông, tây: 2 trụ và song sắt hạ kín cao 2,45 m, không có gì nối hai đầu trụ, không có lối lát dẫn ra ngoài. Cổng là trang trí, quái vẫn trồi từ vòng báo trên sàn. Phía nam **không có cổng**.
+- **Hào sâu phía nam** (5 m, có gai đá, lòng tối) ôm gần nửa vòng sân, lộ móng đá của võ đài. Chỉ là hình – sàn va chạm vẫn phẳng và tường vô hình vẫn chặn trước đó.
 - **Sàn**: đá xám ấm lát thành vòng đồng tâm, tương phản thấp, độ sáng trung bình để quái, vòng đỏ báo đòn và số sát thương nổi rõ.
 - **Ấn Hộ Vệ** giữa sân, bán kính 5 m, khắc phẳng: 4 phần là 4 vùng – Rừng (lá, xanh lá), Sa mạc (mặt trời, vàng), Đầm lầy (giọt nước, xanh ngọc), Núi (tinh thể, xanh lam nhạt). Không dùng đỏ / cam (trùng màu báo đòn). Phần của vùng đang đánh sáng dịu, 3 phần kia là rãnh khắc tối.
 - **Ngoài vành phía bắc**: 3 bậc khán đài đổ nát và 4 tượng vũ khí (Kiếm, Quạt, Súng, Búa). Hai bên đông, tây: trụ gãy, cờ treo trên cọc đứng, chậu lửa.
-- **Ngoài vành phía nam**: gạch vỡ, cỏ thấp.
+- **Ngoài vành phía nam**: bên kia hào là gạch vỡ, cỏ thấp.
 
 ## Diễn biến theo giai đoạn
 
