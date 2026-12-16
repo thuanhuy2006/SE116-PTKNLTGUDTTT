@@ -6,6 +6,11 @@
 // 2. Biên dịch khi cần: Godot dựng 5 chương trình cho MỖI shader (thường, instancing, 2 bản chỉ độ sâu, 1 bản theo
 //    tính năng của màn) dù khung hình chỉ dùng 1–2 → ở đây chỉ ghi nhớ mã nguồn + các lệnh cài đặt, tới lần vẽ đầu
 //    tiên mới biên dịch thật. Hai chương trình mã giống hệt nhau (vật liệu chỉ khác kiểu trộn màu) dùng chung 1 bản.
+// 3. Bỏ phóng to lớp ĐỘ SÂU: tỉ lệ render 3D < 1 (mức Thấp / Vừa) thì Godot chép ảnh 3D sang khung màn hình bằng 1 lượt
+//    vẽ, rồi `blitFramebuffer` thêm độ sâu + stencil có đổi cỡ. Chrome / Edge trên Windows (ANGLE → Direct3D 11) không
+//    phóng được stencil trên GPU nên đọc ngược về CPU: ~8 ms GPU + chờ đồng bộ mỗi khung (đo Intel UHD, map Rừng mức
+//    Thấp 42 → 73 FPS khi bỏ). Sau bước đó chỉ còn vẽ 2D (không thử độ sâu) → bỏ hẳn. Cùng cỡ thì giữ nguyên.
+//    Giữ lại để so sánh: `?depthblit=1`.
 // Tắt để so sánh: `?nolazy=1`. Số liệu: `window.__glz`.
 (function () {
 	var W = window.WebGL2RenderingContext;
@@ -16,6 +21,15 @@
 		if (typeof d.value === 'function') O[n] = d.value;
 	});
 	P.getParameter = function (p) { return p === 3089 ? this.isEnabled(3089) : O.getParameter.call(this, p); };
+	if (!new URLSearchParams(location.search).get('depthblit')) {
+		P.blitFramebuffer = function (a, b, c, d, e, f, g, h, mask, filter) {
+			if ((mask & 0x500) && (Math.abs(c - a) !== Math.abs(g - e) || Math.abs(d - b) !== Math.abs(h - f))) {
+				mask &= ~0x500;	// DEPTH_BUFFER_BIT | STENCIL_BUFFER_BIT
+				if (!mask) return;
+			}
+			O.blitFramebuffer.call(this, a, b, c, d, e, f, g, h, mask, filter);
+		};
+	}
 	if (new URLSearchParams(location.search).get('nolazy')) return;
 
 	var S = window.__glz = { asked: 0, linked: 0, shared: 0, ms: 0, log: [] };

@@ -901,6 +901,17 @@ Hiện trạng liên quan điện thoại:
       - Map 3 (Núi, `dist=6`): vào màn **7,8 s**, đứng 23,3 FPS (p90 44 ms, vật lý 0,9 ms) / chạy 19,0 FPS (p90 44 ms, vật lý 1,0 ms).
     - Cần đo lại trên điện thoại REDMI thật với trình duyệt Chrome để ghi nhận mức FPS/stutter thực tế.
 
+- **2026-12-16 – Web máy tính: bỏ lượt phóng to độ sâu** (nhánh `fix/pc-web-fps`)
+  - Người dùng báo web PC lag ở mức Thấp và Vừa. Tái hiện bằng Chrome thật trên i3-1115G4 + Intel UHD, cửa sổ 1350×729, vsync: map Rừng đứng yên
+    Thấp 38 / Vừa 31 FPS; ẩn hết cảnh hoặc hạ 3D ×0,25 không nhanh hơn → có khoản cố định mỗi khung.
+  - CPU profiler: `checkFramebufferStatus` 16,5 ms / khung – chỉ là chỗ chờ GPU (nhớ đệm lại thì FPS không đổi, KHÔNG sửa). Đo GPU từng lượt bằng
+    `EXT_disjoint_timer_query_webgl2`: cảnh 3D 8,5 ms, riêng `blitFramebuffer` độ sâu + stencil 810×437 → 1350×729 8,3 ms. Bỏ riêng lệnh đó: 42 → 73 FPS (tắt vsync).
+  - Sửa trong `tools/web/gl_lazy.js` (cả 2 preset web). Cùng một bản, cũ (`?depthblit=1`) → mới, đứng yên, có vsync, mức Thấp | Vừa:
+    Rừng 38 → 57 | 31 → 43 · Sa mạc 43 → 60 | 37 → 56 · Bãi Bùn 37 → 54 | 31 → 42 · Núi 39 → 59 | 29 → 44. Đánh 4 quái ở Rừng (Kiếm): 31 → 48 | 29 → 39.
+    Ảnh chụp trước / sau giống nhau. Chưa đo trên điện thoại thật.
+  - Mức Vừa còn lại chủ yếu do bóng mặt trời (tắt: 421 → 274 lần vẽ) và số điểm ảnh; shader mặt đất bản nhẹ trên PC chỉ +0–4 FPS → không đổi.
+  - Bỏ bảng "TEST pha" + phím F5 / F6 / F7 + giữ Alt ở màn boss Núi (`MountainBossController`, `RedDragonBoss.debug_set_phase`).
+
 ## Nguồn tham khảo
 
 - Godot – Exporting for the Web (4.7): https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html
