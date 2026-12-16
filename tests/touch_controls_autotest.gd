@@ -255,7 +255,17 @@ func _run() -> void:
 	check("weapon_hammer", p.get("current_weapon") == &"Hammer", str(p.get("current_weapon")))
 	await frames(2)
 	check("hammer_button_active", (ctl.call("button", &"weapon_hammer") as Object).get("_active") == true)
-	check("attack_icon_follows_weapon", (atk as Object).get("icon") == load("res://assets/ui/icon-hammer.svg"))
+	var sk := ctl.call("button", &"skill_e") as Object
+	var ult_b := ctl.call("button", &"ultimate") as Object
+	check("attack_icon_follows_weapon", (atk as Object).get("icon") == load("res://assets/ui/baked/skills/hammer_basic.webp"))
+	check("skill_icons_follow_weapon", sk.get("icon") == load("res://assets/ui/baked/skills/hammer_e.webp")
+		and ult_b.get("icon") == load("res://assets/ui/baked/skills/hammer_ult.webp"))
+	p.call("set_passive", 0)
+	await frames(2)
+	check("skill_dimmed_without_passive", sk.get("_dimmed") == true and sk.get("_locked") == false)
+	p.call("set_passive", 20)
+	await frames(2)
+	check("skill_lit_with_passive", sk.get("_dimmed") == false)
 	await tap(ctl.call("button", &"weapon_sword") as Control)
 	check("weapon_sword_back", p.get("current_weapon") == &"Sword")
 
@@ -266,12 +276,15 @@ func _run() -> void:
 	var ws := ctl.call("button", &"weapon_sword") as Control
 	set_meta("skill_tree_test", true)
 	await frames(2)
+	check("unlearned_skills_locked", sk.get("_locked") == true and sk.get("_dimmed") == true and ult_b.get("_locked") == true)
 	check("locked_weapons_hidden_story", ws.visible and not wf.visible and not wg.visible and not wh.visible)
 	if sm != null:
 		sm.call("set_value", "progress", "weapon_fan", true)
 	await frames(2)
 	check("unlocked_fan_shown_story", ws.visible and wf.visible and not wg.visible and not wh.visible)
 	remove_meta("skill_tree_test")
+	await frames(2)
+	check("learned_skills_unlocked", sk.get("_locked") == false and ult_b.get("_locked") == false)
 	if sm != null:
 		sm.call("set_value", "progress", "weapon_fan", false)
 	var typed_allowed: Array[StringName] = [&"Sword", &"Gun"]

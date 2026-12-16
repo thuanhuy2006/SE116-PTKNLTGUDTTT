@@ -12,10 +12,30 @@ uniform float press_k = 1.0;            // thu nhỏ khi đang nhấn (0,92)
 uniform float glow = 0.0;               // 1 = nhịp sáng (Nộ đầy)
 uniform float progress = -1.0;          // < 0: không vẽ vòng tiến độ
 uniform vec4 progress_color : source_color = vec4(1.0, 0.86, 0.42, 1.0);
+// 0 = nút thường · 1 = Đánh thường kiểu MOBA (vành ngoài mảnh có khía + vành kim loại + lòng phát sáng màu vũ khí)
+// 2 = ô chiêu E / R (nền sẫm + quầng màu vũ khí sau biểu tượng + viền vát)
+uniform int style = 0;
+uniform vec4 core : source_color = vec4(0.95, 0.66, 0.23, 1.0);   // màu vũ khí (style 1, 2)
+uniform float ripple = -1.0;            // 0..1: vòng sóng loang ra lúc nhấn; < 0: không vẽ
 
 // phủ `src` (màu thẳng, alpha = độ phủ) lên `dst` (màu đã nhân alpha)
 vec4 over(vec4 dst, vec3 rgb, float a) {
 	return vec4(rgb * a + dst.rgb * (1.0 - a), a + dst.a * (1.0 - a));
+}
+
+// độ phủ dải tròn tâm `r`, nửa bề dày `w`
+float ring(float d, float r, float w, float aa) {
+	return 1.0 - smoothstep(w - aa, w + aa, abs(d - r));
+}
+
+// lòng nút: sẫm ở mép, sáng dần màu vũ khí vào giữa, vệt bóng mờ phía trên
+vec4 core_fill(vec4 col, vec2 p, float d, float r, float k, float a, float aa) {
+	float inside = 1.0 - smoothstep(r - aa, r + aa, d);
+	float t = clamp(d / r, 0.0, 1.0);
+	vec3 c = mix(core.rgb * k, core.rgb * 0.10 + vec3(0.02, 0.018, 0.02), smoothstep(0.0, 0.95, t));
+	col = over(col, c, 0.86 * a * inside);
+	float gloss = (1.0 - smoothstep(0.55, 0.95, length((p - vec2(0.0, -0.62 * r)) / vec2(1.0, 0.62) / r))) * 0.13;
+	return over(col, vec3(1.0), gloss * a * inside);
 }
 
 void fragment() {
@@ -33,6 +53,31 @@ void fragment() {
 	// bóng đổ (lệch xuống 5% bán kính)
 	float ds = length(p - vec2(0.0, 0.05));
 	col = over(col, vec3(0.0), 0.28 * a * (1.0 - smoothstep(rr - aa, rr + aa, ds)));
+	float bevel = clamp(0.5 - p.y * 0.55, 0.0, 1.0);   // 1 ở đỉnh, 0 ở đáy – vành kim loại sáng trên, tối dưới
+	float down = press_k < 0.99 ? 1.0 : 0.0;
+	if (style == 1) {
+		if (ripple >= 0.0) {
+			col = over(col, core.rgb, 0.75 * (1.0 - ripple) * ring(d, mix(0.95, 1.2, ripple), 0.03, aa));
+		}
+		// vành ngoài: nền tối trong mờ + đường mảnh đứt ở 4 góc chéo, thay bằng 4 khía sáng
+		float ang4 = abs(fract(atan(p.y, p.x) / 1.5707963) - 0.5) * 1.5707963;   // 0 ở góc chéo
+		float notch = 1.0 - smoothstep(0.10, 0.13, ang4);
+		col = over(col, vec3(0.02), 0.42 * a * (1.0 - smoothstep(1.0 - aa, 1.0 + aa, d)));
+		col = over(col, accent.rgb, 0.55 * a * (1.0 - notch) * ring(d, 0.97, 0.010, aa));
+		col = over(col, mix(accent.rgb, vec3(1.0), 0.35), a * notch * ring(d, 0.955, 0.026, aa));
+		// vành kim loại
+		float rm = 0.83 * rr;
+		col = over(col, vec3(0.03, 0.02, 0.015), a * ring(d, rm, 0.075, aa));
+		col = over(col, mix(accent.rgb * 0.42, mix(accent.rgb, vec3(1.0), 0.45), bevel), a * ring(d, rm, 0.052, aa));
+		// lòng nút + viền sáng trong cùng
+		float ri = rm - 0.07;
+		col = core_fill(col, p, d, ri, 0.78 + 0.35 * down, a, aa);
+		col = over(col, core.rgb, (0.55 + 0.45 * down) * a * ring(d, ri - 0.02, 0.014, aa));
+	} else if (style == 2) {
+		col = core_fill(col, p, d, rr, 0.62 + 0.35 * down + 0.25 * glow, a, aa);
+		col = over(col, vec3(0.03, 0.02, 0.015), a * ring(d, rr - rim * 0.75, rim * 0.95, aa));
+		col = over(col, mix(accent.rgb * 0.5, mix(accent.rgb, vec3(1.0), 0.35), bevel), a * ring(d, rr - rim * 0.75, rim * 0.6, aa));
+	} else {
 	// nền
 	col = over(col, bg_color.rgb, bg_color.a * a * (1.0 - smoothstep(rr - aa, rr + aa, d)));
 	// viền màu (tâm dải ở rr − rim / 2, dày rim) + viền tối mảnh bên trong
@@ -41,6 +86,7 @@ void fragment() {
 	float r2 = rr - rim * 1.6;
 	float w2 = max(rim * 0.5, aa * 1.5) * 0.5;
 	col = over(col, vec3(0.0), 0.25 * a * (1.0 - smoothstep(w2 - aa, w2 + aa, abs(d - r2))));
+	}
 	// vòng tiến độ: nền tối cả vòng + phần đã đầy từ đỉnh theo chiều kim đồng hồ
 	if (progress >= 0.0) {
 		float r3 = rr + rim * 0.9;

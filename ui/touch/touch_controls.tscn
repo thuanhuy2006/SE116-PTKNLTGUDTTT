@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://ui/touch/touch_controls.gd" id="1_ctl"]
 [ext_resource type="Script" path="res://ui/touch/touch_button.gd" id="2_btn"]
@@ -7,13 +7,14 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icon-fan.svg" id="5_fan"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-gun.svg" id="6_gun"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-hammer.svg" id="7_hammer"]
-[ext_resource type="Texture2D" path="res://assets/ui/icon-skill.svg" id="8_skill"]
-[ext_resource type="Texture2D" path="res://assets/ui/icon-ultimate.svg" id="9_ult"]
+[ext_resource type="Texture2D" path="res://assets/ui/baked/skills/sword_e.webp" id="8_skill"]
+[ext_resource type="Texture2D" path="res://assets/ui/baked/skills/sword_ult.webp" id="9_ult"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-jump.svg" id="10_jump"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-dash.svg" id="11_dash"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-day.svg" id="12_day"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-bag.svg" id="13_bag"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-gear.svg" id="14_gear"]
+[ext_resource type="Texture2D" path="res://assets/ui/baked/skills/sword_basic.webp" id="15_atk"]
 
 [node name="TouchControls" type="Control"]
 layout_mode = 3
@@ -52,43 +53,46 @@ mouse_filter = 2
 
 [node name="Attack" type="Control" parent="Combat"]
 layout_mode = 0
-offset_left = -237.0
-offset_top = -191.0
-offset_right = -119.0
-offset_bottom = -73.0
+offset_left = -252.0
+offset_top = -206.0
+offset_right = -116.0
+offset_bottom = -70.0
 mouse_filter = 2
 script = ExtResource("2_btn")
 id = &"attack"
-icon = ExtResource("4_sword")
-fill = Color(0.07, 0.06, 0.05, 0.55)
-icon_ratio = 0.56
-rim_ratio = 0.05
+icon = ExtResource("15_atk")
+style = 1
+accent = Color(0.96, 0.82, 0.5, 1)
+icon_ratio = 0.66
+hit_slop = 1.08
 
 [node name="Skill" type="Control" parent="Combat"]
 layout_mode = 0
-offset_left = -344.0
-offset_top = -131.0
-offset_right = -266.0
-offset_bottom = -53.0
+offset_left = -352.0
+offset_top = -129.0
+offset_right = -268.0
+offset_bottom = -45.0
 mouse_filter = 2
 script = ExtResource("2_btn")
 id = &"skill_e"
 icon = ExtResource("8_skill")
-icon_ratio = 0.52
+style = 2
+accent = Color(0.95, 0.66, 0.23, 1)
+icon_ratio = 0.8
 
 [node name="Ultimate" type="Control" parent="Combat"]
 layout_mode = 0
-offset_left = -453.0
-offset_top = -127.0
-offset_right = -367.0
-offset_bottom = -41.0
+offset_left = -466.0
+offset_top = -134.0
+offset_right = -370.0
+offset_bottom = -38.0
 mouse_filter = 2
 script = ExtResource("2_btn")
 id = &"ultimate"
 icon = ExtResource("9_ult")
+style = 2
 accent = Color(1, 0.84, 0.42, 1)
-fill = Color(0.42, 0.28, 0.08, 0.72)
-icon_ratio = 0.58
+icon_ratio = 0.8
 
 [node name="Jump" type="Control" parent="Combat"]
 layout_mode = 0

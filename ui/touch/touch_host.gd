@@ -21,11 +21,17 @@ extends Node
 const SCENE := preload("res://ui/touch/touch_controls.tscn")
 const ICON_DAY := preload("res://assets/ui/icon-day.svg")
 const ICON_NIGHT := preload("res://assets/ui/icon-night.svg")
-const WEAPON_ICONS := {
-	&"Sword": preload("res://assets/ui/icon-sword.svg"),
-	&"Fan": preload("res://assets/ui/icon-fan.svg"),
-	&"Gun": preload("res://assets/ui/icon-gun.svg"),
-	&"Hammer": preload("res://assets/ui/icon-hammer.svg"),
+const SKILL_ICONS := preload("res://ui/inventory/skill_icons.gd")
+## Biểu tượng cây kỹ năng vẽ sẵn (tools/build_ui_bakes.gd -- skills): vũ khí → [Đánh thường, E, R]
+const WEAPON_ART := {
+	&"Sword": [preload("res://assets/ui/baked/skills/sword_basic.webp"), preload("res://assets/ui/baked/skills/sword_e.webp"),
+		preload("res://assets/ui/baked/skills/sword_ult.webp")],
+	&"Fan": [preload("res://assets/ui/baked/skills/fan_basic.webp"), preload("res://assets/ui/baked/skills/fan_e.webp"),
+		preload("res://assets/ui/baked/skills/fan_ult.webp")],
+	&"Gun": [preload("res://assets/ui/baked/skills/gun_basic.webp"), preload("res://assets/ui/baked/skills/gun_e.webp"),
+		preload("res://assets/ui/baked/skills/gun_ult.webp")],
+	&"Hammer": [preload("res://assets/ui/baked/skills/hammer_basic.webp"), preload("res://assets/ui/baked/skills/hammer_e.webp"),
+		preload("res://assets/ui/baked/skills/hammer_ult.webp")],
 }
 const WEAPON_BUTTONS := {
 	&"weapon_sword": &"Sword", &"weapon_fan": &"Fan", &"weapon_gun": &"Gun", &"weapon_hammer": &"Hammer",
@@ -185,18 +191,8 @@ func _refresh_buttons() -> void:
 			var wn: StringName = WEAPON_BUTTONS[id]
 			b.visible = _weapon_unlocked(wn)
 			b.set_active(w == wn)
-	var atk := controls.button(&"attack")
-	if atk != null and WEAPON_ICONS.has(w):
-		atk.set_icon(WEAPON_ICONS[w])
-	var ult := controls.button(&"ultimate")
-	if ult != null:
-		var c: Variant = player.get("ultimate_charge")
-		var m: Variant = player.get("ultimate_charge_max")
-		if c != null and m != null and float(m) > 0.0:
-			var k := clampf(float(c) / float(m), 0.0, 1.0)
-			ult.set_progress(k)
-			ult.set_glow(k >= 1.0)
-			ult.set_dimmed(k < 1.0)
+	if WEAPON_ART.has(w):
+		_refresh_combat(w)
 	var bag := controls.button(&"bag")
 	if feedback != null and is_instance_valid(feedback) and bag != null:
 		feedback.set("touch_bag_target", bag.get_global_rect().get_center())
@@ -212,6 +208,55 @@ func _refresh_buttons() -> void:
 			var day_night := get_node_or_null("/root/DayNight")
 			var night: bool = day_night != null and day_night.get("is_night") == true
 			dn.set_icon(ICON_NIGHT if night else ICON_DAY)
+
+
+## Đánh thường / E / R theo vũ khí đang cầm: biểu tượng + màu của cây kỹ năng; chiêu chưa học → ổ khóa, chưa đủ nội tại /
+## Nộ → xám; Súng đang bật đạn đại bác → nút E sáng nhịp
+func _refresh_combat(w: StringName) -> void:
+	var art: Array = WEAPON_ART[w]
+	var glow := SKILL_ICONS.glow_color(w)
+	var atk := controls.button(&"attack")
+	if atk != null:
+		atk.set_icon(art[0])
+		atk.set_core(glow)
+	var sk := controls.button(&"skill_e")
+	if sk != null:
+		sk.set_icon(art[1])
+		sk.set_core(glow)
+		if sk.accent != glow:
+			sk.accent = glow
+		var known := _skill_known("e", w)
+		var enhanced: bool = w == &"Gun" and player.get("is_gun_enhanced") == true
+		sk.set_locked(not known)
+		sk.set_dimmed(not known or not (enhanced or _can_pay_e(w)))
+		sk.set_glow(known and enhanced)
+	var ult := controls.button(&"ultimate")
+	if ult != null:
+		ult.set_icon(art[2])
+		ult.set_core(glow)
+		var known := _skill_known("ult", w)
+		ult.set_locked(not known)
+		var c: Variant = player.get("ultimate_charge")
+		var m: Variant = player.get("ultimate_charge_max")
+		if c != null and m != null and float(m) > 0.0:
+			var k := clampf(float(c) / float(m), 0.0, 1.0)
+			ult.set_progress(k)
+			ult.set_glow(known and k >= 1.0)
+			ult.set_dimmed(not known or k < 1.0)
+
+
+func _skill_known(id: String, w: StringName) -> bool:
+	return not player.has_method("skill_ok") or bool(player.call("skill_ok", id, w, false))
+
+
+## Đủ nội tại cho chiêu E (Súng: bật đạn đại bác chỉ cần đủ 1 viên)
+func _can_pay_e(w: StringName) -> bool:
+	if not player.has_method("get_passive_e_cost"):
+		return true
+	var cost := int(player.call("get_passive_e_cost", w))
+	if w == &"Gun" and cost > 0:
+		cost = int(player.get("gun_enhanced_shot_cost"))
+	return int(player.call("get_passive")) >= cost
 
 
 func _on_stick(v: Vector2) -> void:
