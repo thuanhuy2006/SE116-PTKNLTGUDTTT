@@ -165,6 +165,12 @@ func _start() -> void:
 	tide_y = float(c.call("water_y"))
 	phase = "low"
 	_pt = 0.0
+	# chơi tiếp từ checkpoint: các đợt đã hạ từ lượt trước coi như đã ra, vào thẳng đợt kế
+	while released < waves.size():
+		var w := get_node_or_null(waves[released])
+		if w == null or not bool(w.get("is_on")):
+			break
+		released += 1
 	var cp := get_node_or_null(arena_checkpoint) as Node3D
 	var lv := _level()
 	if cp and lv:

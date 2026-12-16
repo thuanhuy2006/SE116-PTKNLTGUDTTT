@@ -80,8 +80,8 @@ func _resumed_here() -> bool:
 	var sm := get_tree().root.get_node_or_null("SaveManager")
 	if sm == null:
 		return false
-	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
-	return r is Array and (r as Array).size() >= 2 and str(r[0]) == sc.scene_file_path
+	var r: Array = sm.call("checkpoint_of", sc.scene_file_path)
+	return r.size() >= 2 and str(r[0]) == sc.scene_file_path
 
 
 func is_saved_done() -> bool:

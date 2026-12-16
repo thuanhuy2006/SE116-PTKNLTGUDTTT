@@ -349,6 +349,7 @@ func _ready() -> void:
 			_build_visual()
 		return
 	add_to_group("enemy")
+	add_to_group("level_enemy")   # không bao giờ rời (Ếch lặn, Rắn cát ngụy trang rời "enemy") – Level nhớ quái đã hạ
 	add_to_group("forest_enemy")
 	collision_layer = 4       # layer 3: Enemy
 	collision_mask = 1        # va chạm với World

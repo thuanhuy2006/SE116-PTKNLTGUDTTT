@@ -85,6 +85,9 @@ func _on_brazier_lit(_brazier_node: Node, i: int) -> void:
 			var fe := e as ForestEnemy
 			_ensure_enemy_died_connected(fe)
 			fe.spawn_in()
+	# chơi tiếp từ checkpoint: đợt này đã hạ hết từ lượt trước (quái không quay lại) → đài truyền lửa tiếp được ngay
+	if remaining() == 0:
+		_wave_cleared()
 
 
 func _on_enemy_died(_e: ForestEnemy) -> void:

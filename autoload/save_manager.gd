@@ -78,6 +78,48 @@ func clear() -> void:
 	_dirty = true
 	flush()
 
+# --- Checkpoint đang chơi dở của từng map ---------------------------------
+# "resume/checkpoint" = [scene, tên checkpoint] chạm gần nhất (map đang chơi); sang map khác chạm checkpoint thì cái cũ
+# được cất vào "resume/other_maps" {scene chính của map: [scene, tên]} → mỗi map nhớ checkpoint riêng của nó.
+
+## Scene chính của map chứa `scene` (màn boss / hang Núi → map của nó)
+func _map_of(scene: String) -> String:
+	var gm := get_node_or_null("/root/GameManager")
+	var i: int = gm.call("_index_of_scene", scene) if gm != null else -1
+	return str((gm.get("LEVELS") as Array)[i]["scene"]) if i >= 0 else scene
+
+
+func save_checkpoint(scene: String, checkpoint: String) -> void:
+	var map := _map_of(scene)
+	var others: Dictionary = (get_value("resume", "other_maps", {}) as Dictionary).duplicate()
+	var last: Variant = get_value("resume", "checkpoint", null)
+	if last is Array and (last as Array).size() >= 2 and _map_of(str(last[0])) != map:
+		others[_map_of(str(last[0]))] = last
+	others.erase(map)
+	set_value("resume", "other_maps", others if not others.is_empty() else null)
+	set_value("resume", "checkpoint", [scene, checkpoint])
+
+
+## [scene, tên checkpoint] gần nhất của map chứa `scene`; [] nếu map chưa có điểm lưu
+func checkpoint_of(scene: String) -> Array:
+	var map := _map_of(scene)
+	var last: Variant = get_value("resume", "checkpoint", null)
+	if last is Array and (last as Array).size() >= 2 and _map_of(str(last[0])) == map:
+		return last
+	var other: Variant = (get_value("resume", "other_maps", {}) as Dictionary).get(map)
+	return other if other is Array and (other as Array).size() >= 2 else []
+
+
+func clear_checkpoint(scene: String) -> void:
+	var map := _map_of(scene)
+	var last: Variant = get_value("resume", "checkpoint", null)
+	if last is Array and (last as Array).size() >= 1 and _map_of(str(last[0])) == map:
+		set_value("resume", "checkpoint", null)
+	var others: Dictionary = (get_value("resume", "other_maps", {}) as Dictionary).duplicate()
+	if others.erase(map):
+		set_value("resume", "other_maps", others if not others.is_empty() else null)
+
+
 ## Khóa lưu "<đường dẫn màn>::<đường dẫn node>". Màn = node tổ tiên nằm ngay dưới root
 ## (không dùng `current_scene`: RegionTravel thêm màn mới vào root TRƯỚC khi đổi
 ## current_scene, nên `_ready` của màn vừa nạp sẽ lấy nhầm đường dẫn màn cũ / "").
