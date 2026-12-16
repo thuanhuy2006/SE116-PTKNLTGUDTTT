@@ -8,7 +8,7 @@ extends Node
 ## Nối: joystick → action `left` / `right` / `up` / `down` theo độ mạnh (Foxy3D đọc `Input.get_vector`); nút → bắn
 ## InputEventAction thật qua `Input.parse_input_event` (`attack`, `jump`, `dash`, `skill_e`, `ultimate`, `time_switch`)
 ## nên cả code đọc Input lẫn handler theo sự kiện (DayNightZone) đều thấy như bấm phím; giữ nút chém = giữ chuột trái
-## (`Foxy3D.touch_attack_held` → đòn Hold); 4 nút vũ khí → `Foxy3D.switch_weapon`; túi đồ / cài đặt → GameManager.
+## (`Foxy3D.touch_attack_held` → đòn Hold); cầm Súng thì kéo nút chém = chọn hướng bắn (`Foxy3D.touch_aim`); 4 nút vũ khí → `Foxy3D.switch_weapon`; túi đồ / cài đặt → GameManager.
 ## Không có nút Tương tác (theo thiết kế bản điện thoại). Vuốt ở chỗ trống nửa phải màn hình → group "touch_look"
 ## (`touch_look(rel)` – camera trận Rồng).
 ##
@@ -85,6 +85,7 @@ func _ready() -> void:
 	controls.stick_changed.connect(_on_stick)
 	controls.button_changed.connect(_on_button)
 	controls.look_dragged.connect(_on_look)
+	controls.attack_dragged.connect(_on_attack_dragged)
 	# máy không có màn cảm ứng (ép bằng tham số `touch` để thử): chuột trái đóng vai ngón tay
 	_desktop_test = not DisplayServer.is_touchscreen_available()
 	controls.mouse_as_touch = _desktop_test
@@ -280,6 +281,18 @@ func _on_look(rel: Vector2) -> void:
 	get_tree().call_group(&"touch_look", &"touch_look", rel)
 
 
+## Kéo nút Đánh thường khi cầm Súng = bắn theo hướng kéo. Màn ngắm bằng tâm màn hình (trận Rồng) thì kéo nút = rê tâm
+## ngắm, vừa giữ bắn vừa ngắm được bằng một ngón.
+func _on_attack_dragged(dir: Vector2, rel: Vector2) -> void:
+	if player == null or not is_instance_valid(player) or player.get("current_weapon") != &"Gun":
+		return
+	if player.get("gun_mouse_aim_enabled") == true:
+		_on_look(rel)
+		return
+	player.set("touch_aim", dir)
+	controls.button(&"attack").set_aim(dir)
+
+
 func _on_button(id: StringName, down: bool) -> void:
 	if WEAPON_BUTTONS.has(id):
 		if down and player != null and player.has_method("switch_weapon"):
@@ -295,6 +308,10 @@ func _on_button(id: StringName, down: bool) -> void:
 		_:
 			if id == &"attack" and player != null:
 				player.set("touch_attack_held", down)
+				# nhấc ngón vẫn giữ hướng vừa kéo (vuốt nhanh rồi thả: viên đạn ra sau đó vẫn đúng hướng); lần nhấn sau mới bỏ
+				if down:
+					player.set("touch_aim", Vector2.ZERO)
+				controls.button(&"attack").set_aim(Vector2.ZERO)
 			if id in ACTION_BUTTONS:
 				_send(id, down)
 

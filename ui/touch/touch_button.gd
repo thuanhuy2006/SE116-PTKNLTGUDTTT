@@ -70,6 +70,7 @@ var _down := false
 var _active := false
 var _dimmed := false
 var _locked := false
+var _aim := Vector2.ZERO
 var _progress := -1.0
 var _glow := false
 var _disc: Control
@@ -186,6 +187,14 @@ func set_locked(v: bool) -> void:
 	if _locked != v:
 		_locked = v
 		queue_redraw()
+
+
+## Hướng đang kéo để ngắm (mũi tên ở vành ngoài); ZERO = không ngắm
+func set_aim(dir: Vector2) -> void:
+	if _aim != dir:
+		_aim = dir
+		if _disc_mat != null:
+			_disc_mat.set_shader_parameter(&"aim", dir)
 
 
 func set_core(c: Color) -> void:

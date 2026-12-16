@@ -147,6 +147,10 @@ var gun_range_mult := 1.0
 @export var gun_shoot_move_speed_mult: float = 0.55
 ## Cho phép nhắm bắn Súng theo hướng con trỏ chuột (trên mặt phẳng ngang, độ cao không đổi)
 @export var gun_mouse_aim_enabled: bool = true
+## Cảm ứng, kéo nút chém để ngắm: quái lệch hướng kéo không quá góc này (độ) thì đạn bẻ nhẹ vào nó (0 = tắt)
+@export_range(0.0, 30.0) var gun_touch_assist_deg: float = 7.0
+## Cảm ứng: vừa chạm nút thì chờ tối đa ngần này giây xem có kéo ngắm không rồi mới bắn viên đầu
+@export_range(0.0, 0.3) var gun_touch_aim_wait: float = 0.1
 ## Ngưỡng giữ phím E (giây) để phân biệt nhấp E (bật/tắt cường hóa) và giữ E (tụ Kamehameha)
 @export var gun_e_hold_threshold: float = 0.18
 ## Thời gian làm chậm quái sau khi trúng bất kỳ đòn tấn công nào của Búa (giây)
@@ -269,6 +273,9 @@ var camera_focus_enabled := true
 var touch_mode := false
 ## Đang giữ nút chém trên màn hình cảm ứng (TouchHost) – như giữ chuột trái: đòn Hold
 var touch_attack_held := false
+## Hướng kéo nút chém trên màn hình (TouchHost; dài 1, x phải – y xuống): Súng bắn theo hướng này. ZERO = không kéo →
+## Súng tự nhắm như thường. Giữ tới lần nhấn nút sau.
+var touch_aim := Vector2.ZERO
 var _focus_queue: Array = []
 ## Lia camera (CameraFocus): thời gian lướt đi / về và thời gian dừng tối thiểu (12/2026 – trước 1,1 s / không có tối thiểu)
 const FOCUS_TRAVEL := 1.4
@@ -1176,7 +1183,16 @@ func _update_gun_e_hold(delta: float) -> void:
 ## "up" = hướng camera nhìn tới, "right" = bên phải màn hình. Độ dài = độ lớn input (0..1).
 ## Không có camera thì dùng quy ước của project: up = -Z, right = +X.
 func get_move_direction() -> Vector3:
-	var input := get_movement_input()
+	return _screen_to_world_dir(get_movement_input())
+
+
+## Hướng ngắm Súng bằng cách kéo nút chém cảm ứng, trong thế giới (mặt phẳng XZ); ZERO = không ngắm
+func get_touch_aim_direction() -> Vector3:
+	return _screen_to_world_dir(touch_aim).normalized() if touch_mode else Vector3.ZERO
+
+
+## Vectơ trên màn hình (x phải, y xuống) → hướng trên mặt phẳng XZ theo camera đang dùng
+func _screen_to_world_dir(input: Vector2) -> Vector3:
 	if input.length_squared() < 0.01:
 		return Vector3.ZERO
 	var cam := get_viewport().get_camera_3d()
@@ -2701,6 +2717,30 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	var move_dir := get_move_direction()
 	if move_dir != Vector3.ZERO:
 		face_direction(move_dir, true)
+	return null
+
+
+## Quái / bia / mắt công tắc gần nhất nằm sát hướng ngắm `dir` (±`gun_touch_assist_deg`), không bị che – null nếu không có.
+## Vật khác (rương, dây leo…) không bẻ hướng: đạn bay thẳng theo hướng kéo tự trúng.
+func find_gun_assist_target(dir: Vector3) -> Node3D:
+	if gun_touch_assist_deg <= 0.0:
+		return null
+	var min_dot := cos(deg_to_rad(gun_touch_assist_deg))
+	for n in _aim_candidates(gun_auto_aim_radius * gun_range_mult):   # đã xếp gần → xa
+		if n == null or not is_instance_valid(n) or n.is_in_group("no_gun_auto_aim") or n.has_method("try_reflect_bullet"):
+			continue
+		if n.is_in_group("gun_target"):
+			if not (n.has_method("is_aimable") and bool(n.call("is_aimable"))):
+				continue
+		elif n.is_in_group("weapon_obstacle"):
+			if int(n.get("kind")) != 2 or bool(n.get("is_on")):
+				continue
+		elif not n.is_in_group("enemy") and n.get_node_or_null("HurtArea3D") == null:
+			continue
+		var to := n.global_position - global_position
+		to.y = 0.0
+		if to.length_squared() > 0.01 and dir.dot(to.normalized()) >= min_dot and _has_gun_line_of_sight(n):
+			return n
 	return null
 
 

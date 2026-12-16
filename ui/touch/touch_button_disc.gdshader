@@ -16,6 +16,7 @@ uniform vec4 progress_color : source_color = vec4(1.0, 0.86, 0.42, 1.0);
 // 2 = ô chiêu E / R (nền sẫm + quầng màu vũ khí sau biểu tượng + viền vát)
 uniform int style = 0;
 uniform vec4 core : source_color = vec4(0.95, 0.66, 0.23, 1.0);   // màu vũ khí (style 1, 2)
+uniform vec2 aim = vec2(0.0);           // hướng đang kéo để ngắm (dài 1; 0 = không ngắm) – style 1
 uniform float ripple = -1.0;            // 0..1: vòng sóng loang ra lúc nhấn; < 0: không vẽ
 
 // phủ `src` (màu thẳng, alpha = độ phủ) lên `dst` (màu đã nhân alpha)
@@ -65,6 +66,16 @@ void fragment() {
 		col = over(col, vec3(0.02), 0.42 * a * (1.0 - smoothstep(1.0 - aa, 1.0 + aa, d)));
 		col = over(col, accent.rgb, 0.55 * a * (1.0 - notch) * ring(d, 0.97, 0.010, aa));
 		col = over(col, mix(accent.rgb, vec3(1.0), 0.35), a * notch * ring(d, 0.955, 0.026, aa));
+		// hướng ngắm: cung sáng trên vành ngoài + mũi tên nhọn chĩa ra
+		if (dot(aim, aim) > 0.25) {
+			float along = dot(p, aim);
+			float side = abs(dot(p, vec2(-aim.y, aim.x)));
+			float arc = smoothstep(0.80, 0.86, along / max(d, 1e-4));
+			col = over(col, core.rgb, arc * ring(d, 0.955, 0.035, aa));
+			float tip = (1.23 - along) * 0.85 - side;            // tam giác: đỉnh ở 1,23, đáy ở 1,0
+			float arrow = smoothstep(-aa, aa, tip) * smoothstep(1.0 - aa, 1.0 + aa, along);
+			col = over(col, mix(core.rgb, vec3(1.0), 0.25), arrow);
+		}
 		// vành kim loại
 		float rm = 0.83 * rr;
 		col = over(col, vec3(0.03, 0.02, 0.015), a * ring(d, rm, 0.075, aa));

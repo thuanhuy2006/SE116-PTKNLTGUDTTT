@@ -83,6 +83,115 @@ func _press_attack(p: Node, b: Control, ms: int) -> Dictionary:
 	return seen
 
 
+## Viên đạn Súng bay ra trong `n` khung tới: danh sách hướng
+func _watch_bullets(p: Node, n: int) -> Array[Vector3]:
+	var dirs: Array[Vector3] = []
+	var seen := {}
+	for c in p.get_parent().get_children():
+		seen[c.get_instance_id()] = true
+	for i in n:
+		await physics_frame
+		for c in p.get_parent().get_children():
+			if not seen.has(c.get_instance_id()):
+				seen[c.get_instance_id()] = true
+				if String(c.name).begins_with("GunBullet") or String(c.name).contains("GunBullet"):
+					dirs.append(c.get("direction"))
+	return dirs
+
+
+func _all_toward(dirs: Array[Vector3], want: Vector3) -> bool:
+	for d in dirs:
+		if d.dot(want) < 0.97:
+			return false
+	return not dirs.is_empty()
+
+
+## Súng: kéo nút chém = bắn theo hướng kéo, kể cả khi joystick đẩy hướng khác; chạm không kéo = tự nhắm như cũ
+func _gun_aim_checks(p: Node, atk: Control, ctl: Control, stick_pos: Vector2) -> void:
+	p.call("switch_weapon", &"Gun")
+	await frames(20)
+	var c := center_of(atk)
+	# vừa chạy lên trên (dọc lối vào) vừa kéo nút chém sang trái
+	touch(0, stick_pos, true)
+	await frames(1)
+	drag(0, stick_pos + Vector2(0, -90))
+	await frames(10)
+	var z0: float = p.global_position.z
+	touch(4, c, true)
+	drag(4, c + Vector2(-70, 0))
+	var left := await _watch_bullets(p, 40)
+	check("gun_drag_left_while_running_up", _all_toward(left, Vector3.LEFT), str(left))
+	check("gun_still_moves_by_stick", p.global_position.z < z0 - 0.3, "dz=%.2f" % (p.global_position.z - z0))
+	# vẫn giữ, kéo chéo xuống phải → đổi hướng ngay
+	drag(4, c + Vector2(50, 50))
+	await frames(2)
+	var turned := await _watch_bullets(p, 40)
+	check("gun_drag_turns_aim", _all_toward(turned, Vector3(1, 0, 1).normalized()), str(turned))
+	# kéo về giữa → thôi ngắm (không có quái: theo joystick như cũ)
+	drag(4, c)
+	await frames(2)
+	check("gun_drag_back_cancels_aim", p.get("touch_aim") == Vector2.ZERO)
+	touch(4, c, false)
+	touch(0, stick_pos, false)
+	await frames(40)
+	# chạm không kéo: vẫn bắn (theo hướng đang nhìn)
+	p.call("face_direction", Vector3.RIGHT, true)
+	touch(4, c, true)
+	await frames(2)
+	touch(4, c, false)
+	var tapped := await _watch_bullets(p, 20)
+	check("gun_tap_still_fires", _all_toward(tapped, Vector3.RIGHT), str(tapped))
+	await frames(40)
+	# vuốt nhanh rồi thả trong vài khung → viên đầu đã theo hướng vuốt
+	touch(4, c, true)
+	await frames(1)
+	drag(4, c + Vector2(-60, 0))
+	touch(4, c + Vector2(-60, 0), false)
+	var flick := await _watch_bullets(p, 20)
+	check("gun_flick_fires_that_way", _all_toward(flick, Vector3.LEFT), str(flick))
+	await frames(40)
+	# quái lệch nhẹ khỏi hướng kéo thì bẻ vào; quái ở hướng khác thì không cướp hướng
+	var near := Node3D.new()
+	near.add_to_group("enemy")
+	p.get_parent().add_child(near)
+	near.global_position = p.global_position + Vector3.LEFT.rotated(Vector3.UP, deg_to_rad(5.0)) * 5.0
+	check("gun_assist_near_line", p.call("find_gun_assist_target", Vector3.LEFT) == near)
+	check("gun_assist_ignores_other_side", p.call("find_gun_assist_target", Vector3.RIGHT) == null)
+	near.free()
+	# vũ khí khác: kéo nút không ngắm
+	p.call("switch_weapon", &"Sword")
+	await frames(20)
+	touch(4, c, true)
+	drag(4, c + Vector2(-70, 0))
+	await frames(2)
+	check("sword_ignores_drag", p.get("touch_aim") == Vector2.ZERO)
+	touch(4, c, false)
+	await frames(60)
+	# ngắm bằng tâm màn hình (trận Rồng): kéo nút = rê tâm ngắm, không đặt hướng
+	p.call("switch_weapon", &"Gun")
+	p.set("gun_mouse_aim_enabled", true)
+	var spy := LookSpy.new()
+	spy.add_to_group("touch_look")
+	root.add_child(spy)
+	touch(4, c, true)
+	drag(4, c + Vector2(-70, 0))
+	await frames(1)
+	check("crosshair_mode_drag_looks", spy.n > 0 and p.get("touch_aim") == Vector2.ZERO)
+	touch(4, c, false)
+	spy.free()
+	p.set("gun_mouse_aim_enabled", false)
+	await frames(60)
+	p.call("switch_weapon", &"Sword")
+	await frames(20)
+	check("aim_arrow_cleared", atk.get("_aim") == Vector2.ZERO and int(ctl.call("active_touches")) == 0)
+
+
+class LookSpy extends Node:
+	var n := 0
+	func touch_look(_rel: Vector2) -> void:
+		n += 1
+
+
 func _canvas_drag(canvas: Control, from_pos: Vector2, to_pos: Vector2) -> void:
 	var mb := InputEventMouseButton.new()
 	mb.button_index = MOUSE_BUTTON_LEFT
@@ -216,6 +325,8 @@ func _run() -> void:
 	var long := await _press_attack(p, atk, 1800)
 	check("long_press_charges", long["hold"] and long["knockup"], str(long))
 	await frames(90)
+
+	await _gun_aim_checks(p, atk, ctl, start)
 
 	# ---- mất tín hiệu nhấc ngón (trình duyệt nuốt) → lần chạm sau cùng số ngón vẫn ăn
 	touch(2, center_of(atk), true)
