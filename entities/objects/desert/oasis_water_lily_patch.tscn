@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_water_lily_patch/oasis_water_lily_patch_tex_lily_flower_oasis.png" id="1_s1jmr"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_water_lily_patch/oasis_water_lily_patch_tex_lily_pad_oasis.png" id="2_iaa6t"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_water_lily_patch/tex_lily_flower_oasis.png" id="1_s1jmr"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_water_lily_patch/tex_lily_pad_oasis.png" id="2_iaa6t"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6lt1k"]
 resource_name = "mat_lily_flower_oasis"

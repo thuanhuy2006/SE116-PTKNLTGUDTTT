@@ -43,8 +43,9 @@ func is_current() -> bool:
 	return _current == self
 
 
+## InteractHighlight (12/2026): checkpoint đã có trụ đá + viên ngọc sáng riêng – không gắn thêm biểu tượng nổi
 func can_highlight() -> bool:
-	return not is_current()
+	return false
 
 
 func _on_body_entered(body: Node3D) -> void:

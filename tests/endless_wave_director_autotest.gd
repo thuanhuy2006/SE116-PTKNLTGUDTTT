@@ -107,15 +107,15 @@ func _restore_sections() -> void:
 # --- [1] Bể quái --------------------------------------------------------------------------
 
 func t_pool() -> void:
-	print("[1] Bể quái 16 loại")
+	print("[1] Bể quái (%d loại)" % (load(POOL_PATH).ids().size() if load(POOL_PATH) else 0))
 	var pool = load(POOL_PATH)
 	check(pool != null, "nạp được data/endless/enemy_pool.tres")
 	var ids: Array = pool.ids()
-	check(ids.size() == 16, "đủ 16 loại quái (thực tế %d)" % ids.size())
+	check(ids.size() >= 16, "ít nhất 16 loại quái (thực tế %d)" % ids.size())
 	var unique := {}
 	for id in ids:
 		unique[id] = true
-	check(unique.size() == 16, "không trùng loại")
+	check(unique.size() == ids.size(), "không trùng loại")
 	var forest := 0
 	var desert := 0
 	var load_ok := true
@@ -135,18 +135,21 @@ func t_pool() -> void:
 			n.free()
 		if String(e.region) == "forest":
 			forest += 1
-		else:
+		elif String(e.region) == "desert":
 			desert += 1
-	check(load_ok, "nạp được script của cả 16 loại")
+	check(load_ok, "nạp được script của mọi loại")
 	check(node_ok, "tạo node được, có signal died / take_hit / max_hp (không null)")
-	check(forest == 7 and desert == 9, "7 quái Rừng + 9 quái Sa mạc")
+	check(forest >= 7 and desert >= 9, "có đủ quái Rừng (%d ≥ 7) + Sa mạc (%d ≥ 9)" % [forest, desert])
 	var elites: Array = []
 	for e in pool.of_tier(2):
 		elites.append(String(e.id))
 	elites.sort()
 	var want := EXPECTED_ELITES.duplicate()
 	want.sort()
-	check(elites == want, "4 Tinh Anh: Sói đêm, Bọ sừng, Hổ mang cồn cát, Linh thể bão cát (%s)" % [elites])
+	var has_all := true
+	for w in want:
+		has_all = has_all and elites.has(w)
+	check(has_all, "có đủ 4 Tinh Anh gốc: Sói đêm, Bọ sừng, Hổ mang cồn cát, Linh thể bão cát (%s)" % [elites])
 	check(not pool.entry_for_script("res://entities/enemies/forest/beetle_larva.gd").is_empty(),
 		"quái gọi ra (ấu trùng / hồn bão) có trong bảng tính Vàng")
 
@@ -402,14 +405,23 @@ func t_swarm_round_3() -> void:
 	for e in director.last_plan:
 		subs[int(e.sub_wave)] = true
 	check(subs.size() >= 3, "kế hoạch chia %d tiểu đợt" % subs.size())
+	# chỉ đếm quái director tự gọi ra (quái gọi thêm giữa trận – ấu trùng, bạn Song Sinh, trứng, phân thân… – không tính)
+	var own: Array = []
+	var on_spawn := func(e: Node) -> void: own.append(e)
+	director.enemy_spawned.connect(on_spawn)
 	var peak := 0
 	for i in 1500:
 		await physics_frame
-		peak = maxi(peak, director.alive_count())
+		var n := 0
+		for e in own:
+			if is_instance_valid(e) and not (e.has_method("is_dead") and bool(e.call("is_dead"))):
+				n += 1
+		peak = maxi(peak, n)
 		if i % 30 == 15:
 			kill_all()
 		if not bool(director.running):
 			break
+	director.enemy_spawned.disconnect(on_spawn)
 	check(peak <= int(director.sub_wave_size), "mỗi tiểu đợt ra tối đa %d con (đỉnh %d)" % [director.sub_wave_size, peak])
 	check(not bool(director.running) and director.spawned_total == director.last_plan.size(), "hạ hết các tiểu đợt nối tiếp")
 	await _collect_orb()

@@ -567,7 +567,8 @@ func t_weapon_tags_and_new_items() -> void:
 	equip("gun_powder_pouch", 3, &"Gun")
 	check(foxy.gun_max_ammo == base_ammo + 12, "Bao Thuốc Súng 3★: +12 đạn (%d)" % foxy.gun_max_ammo)
 	foxy.gun_ammo = 0
-	check(near(hit(a, 10.0), 10.0 * 1.24 * 2.35), "Bao Thuốc Súng 3★: viên cuối +135%% ST")
+	var last_shot := hit(a, 10.0)
+	check(near(last_shot, 10.0 * 1.24 * 2.35), "Bao Thuốc Súng 3★: viên cuối +135%% ST (%.3f)" % last_shot)
 	foxy.gun_ammo = foxy.gun_max_ammo
 
 	# Ống Ngắm Nảy Đạn 1★/3★ trên Súng

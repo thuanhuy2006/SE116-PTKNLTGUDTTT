@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://o5n1m5no0fc4" path="res://assets/textures/mountain/cooled_basalt_albedo.png" id="6_bas"]
 [ext_resource type="Texture2D" uid="uid://cywebvk88c8w5" path="res://assets/textures/mountain/cliff_rock_albedo.png" id="7_cliff"]
 [ext_resource type="Texture2D" uid="uid://dsuvafwsscvmi" path="res://assets/textures/mountain/lava_rocks_albedo.png" id="8_lavarock"]
+[ext_resource type="Texture2D" uid="uid://cd8txdtm4ryws" path="res://assets/textures/mountain/trail_ground_albedo.png" id="9_gravel"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_mt01"]
 seed = 42
@@ -59,3 +60,5 @@ shader_parameter/basalt_strength = 1.0
 shader_parameter/edge_breakup = 0.85
 shader_parameter/edge_softness = 0.12
 shader_parameter/rock_lip = 0.12
+shader_parameter/natural_ground = true
+shader_parameter/gravel_tex = ExtResource("9_gravel")

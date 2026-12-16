@@ -1,0 +1,175 @@
+{
+	"lines": {
+		"mountain.arrive": {"mode": "play", "restore": 0.25, "pages": [
+			["kiko", "Đ-đừng đánh Kiko! …Ơ, cậu là cáo à? Cáo [b]Hộ Vệ[/b]?? Ignis nói rằng một ngày nào đó sẽ có một con cáo đến…"],
+			["kiko", "[b]Ignis[/b] đánh nhau với cái kẻ áo giáp đen đó ba ngày ba đêm. Rồi… Ignis đẩy Kiko xuống dốc, bảo Kiko chạy."],
+			["kiko", "Kiko chỉ nhặt được cái này thôi. Đốm [b]tàn lửa[/b] của Ignis… nó sắp tắt mất rồi."],
+			["kiko", "Trên núi có ba cái [b]Ấn Ký[/b] Ignis để lại. Thắp đủ cả ba thì tàn lửa cháy lại, cổng [b]Đại Lò Rèn[/b] cũng mở. Đ-đi cùng Kiko nha?"]
+		]},
+		"mountain.hub_hammer": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Cậu có Búa hả? {hammer}! Phải đập mạnh thì Ấn Ký mới sáng."]
+		]},
+		"mountain.smith_cave": {"mode": "toast", "seconds": 5.0, "pages": [
+			["kiko", "Hang này hồi trước thợ rèn tập búa đó! Đập tảng đá nứt ra đi!"]
+		]},
+		"mountain.smith_arena": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Mấy con này cứng lắm! Chỉ Búa mới đập nổi thôi."]
+		]},
+		"mountain.smith_stakes": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Đập cọc thì cọc sáng một lúc. Làm cả ba sáng cùng lúc nha!"]
+		]},
+
+		"mountain.mine_locked": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Cổng mỏ khóa rồi… Ấn Ký ở gốc cổ thụ phía Tây mở được nó đó!"]
+		]},
+		"mountain.seal_1_near": {"mode": "play", "pages": [
+			["kiko", "Ấn Ký đầu tiên nè! Có ba cái cọc đá, phải làm cả ba [b]sáng cùng lúc[/b]. Đập nhanh lên kẻo cọc trước tắt mất."],
+			["kiko", "Ơ, một cọc bị dây leo che kín rồi… {sword}, chém nó đi, cậu Foxy!"]
+		]},
+		"mountain.seal_1": {"mode": "play", "restore": 0.5, "pages": [
+			["kiko", "Lửa của Ignis… ấm lên rồi! Ignis ơi, cậu còn ở đây đúng không?"]
+		]},
+
+		"mountain.mine": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Phóng xe goòng ở nhánh Đông là bệ nâng chạy đó! Kiko từng thấy."]
+		]},
+		"mountain.plateau": {"mode": "play", "pages": [
+			["kiko", "Chỗ này hồi trước Ignis hay đậu ngắm mặt trời lặn. Kiko thì ngồi cạnh, ăn hạt thông…"],
+			["kiko", "…Giờ trời lúc nào cũng tối. Đi tiếp thôi, cậu Foxy."]
+		]},
+		"mountain.crystal": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Xoay mấy trụ pha lê cho tia sáng chạy tới bệ thu nha!"]
+		]},
+		"mountain.resonance": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Đập Búa là trụ xoay đó. Dẫn tia sáng vào bệ thu là cổng mở!"]
+		]},
+
+		"mountain.seal_2_near": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Cọc bị tro vùi mất rồi! {fan}, thổi tro bay đi!"]
+		]},
+		"mountain.seal_2": {"mode": "play", "restore": 0.75, "pages": [
+			["kiko", "Tàn lửa cháy to hơn rồi nè! Cậu nhìn đi, Kiko hết run tay rồi!"],
+			["kiko", "Trụ đá nổi lên khỏi sông dung nham rồi. Nhảy qua đó là tới chỗ thiên thạch rơi."]
+		]},
+		"mountain.parkour": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Xa quá thì {jump} rồi {dash} giữa không trung nha!"]
+		]},
+		"mountain.meteor": {"mode": "play", "pages": [
+			["kiko", "Đá từ trên trời rơi xuống đây đó. Tảng to nhất nứt ra, rồi… hắn bước ra ngoài. [b]Vorath[/b]."],
+			["kiko", "Sylph, Destina, ông Gnome… đều bị hắn hút sức. Chỉ có Ignis là không chịu thua."]
+		]},
+		"mountain.magma": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Sang nhánh Đông hạ cầu rồi phóng xe goòng, bệ nâng mới chạy!"]
+		]},
+		"mountain.core_flame": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Quạt vào lò đang cháy đi! Lửa phụt theo hướng cậu nhìn đó."]
+		]},
+
+		"mountain.ignis_fell": {"mode": "play", "pages": [
+			["kiko", "Đây là chỗ Ignis đứng chắn trước hắn… Kiko đã trốn sau tảng đá kia mà không làm gì được."],
+			["foxy", "…"],
+			["kiko", "Lần này Kiko không trốn nữa đâu. Còn một Ấn Ký thôi, đi nào!"]
+		]},
+		"mountain.seal_3_near": {"mode": "toast", "seconds": 4.5, "pages": [
+			["kiko", "Chuông sắt chụp mất cọc rồi! {gun}, bắn vỡ khóa xích đi!"]
+		]},
+		"mountain.seal_3": {"mode": "play", "restore": 1.0, "pages": [
+			["kiko", "Đủ ba Ấn Ký rồi! Tàn lửa sáng rực luôn kìa!"],
+			["kiko", "Cổng [b]Đại Lò Rèn[/b] mở rồi. Hắn ở trong đó… Kiko đi với cậu."]
+		]},
+
+		"mountain.boss_intro": {"mode": "play", "pages": [
+			["vorath", "Con thú cuối cùng. Con chim lửa kia cũng từng đứng đúng chỗ đó."],
+			["vorath", "Thiên nhiên chỉ là nhiên liệu. Và ngươi vừa trả lại cho ta ba bình đầy."],
+			["kiko", "H-hắn nhập vào [b]Hỏa Long[/b] rồi! Nó từng canh lửa cho Ignis mà…"],
+			["vorath", "Dòng tộc của ngươi kết thúc ở đây, con thú cuối cùng."]
+		]},
+		"mountain.boss_rock": {"mode": "toast", "seconds": 5.0, "pages": [
+			["kiko", "Đập Búa xuống đất là đá mọc lên! Nấp sau đá nha!"]
+		]},
+		"mountain.boss_phase2": {"mode": "play", "pages": [
+			["vorath", "Đủ rồi. Sức mạnh của ba cái Lõi kia, về lại với ta!"],
+			["sylph", "Foxy! Tụi tớ chắn hắn lại rồi!"],
+			["destina", "Người bảo vệ nhỏ, hãy đứng vững."],
+			["gnome", "Cháu! Cầm lấy sức của bọn ta mà đánh!"],
+			["kiko", "[b]Nộ[/b] của cậu đầy rồi kìa! {ult}, cậu Foxy!"]
+		]},
+		"mountain.boss_downed": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [
+			["kiko", "Nó rơi xuống rồi! Kết thúc đi, cậu Foxy!"]
+		]},
+		"mountain.ending": {"mode": "play", "once": false, "pages": [
+			["vorath", "Không thể nào… Chỉ là… một con thú…"],
+			["kiko", "Hắn tan biến rồi… Ơ? Tàn lửa nhảy khỏi túi Kiko rồi!"],
+			["ignis", "(Đốm tàn lửa đáp xuống đống tro. Một chồi lửa nhỏ bừng lên, rồi sải đôi cánh non.)"],
+			["kiko", "Ignis…! Lần này đến lượt Kiko bảo vệ cậu."],
+			["sylph", "Cậu làm được rồi, Foxy! Tớ biết ngay mà, hihi!"],
+			["gnome", "Dòng tộc Hộ Vệ chưa từng kết thúc, cháu ạ. Nó chỉ đang chờ người tiếp theo."],
+			["destina", "Nhưng ngươi có thấy vết nứt kia không? Con thuyền của hắn đã vỡ, mà cánh cửa của hắn vẫn còn mở…"]
+		]},
+
+		"mountain.tip_pangolin": {"mode": "toast", "seconds": 4.0, "pages": [
+			["kiko", "Tê tê cuộn lại là cứng đơ! Lấy Búa lật ngửa nó!"]
+		]},
+		"mountain.tip_crystal_golem": {"mode": "toast", "seconds": 4.0, "pages": [
+			["kiko", "Đừng bắn, đạn dội lại đó! Đập vỡ giáp nó bằng Búa!"]
+		]},
+		"mountain.tip_lodestone": {"mode": "toast", "seconds": 4.0, "pages": [
+			["kiko", "Con đó hút hết đạn của cậu rồi! Đổi sang Búa đi!"]
+		]},
+		"mountain.tip_tortoise": {"mode": "toast", "seconds": 4.0, "pages": [
+			["kiko", "Mai pha lê cứng lắm, nhưng Búa lật ngửa nó được!"]
+		]},
+		"mountain.tip_roller": {"mode": "toast", "seconds": 4.0, "pages": [
+			["kiko", "Nhím cuộn tròn lại thì đập Búa cho vỡ vảy!"]
+		]},
+		"mountain.tip_menhir": {"mode": "toast", "seconds": 4.0, "pages": [
+			["kiko", "Nó dựng lồng đá nhốt cậu đó! Chạy ra khe hở mau!"]
+		]},
+		"mountain.tip_salamander": {"mode": "toast", "seconds": 4.0, "pages": [
+			["kiko", "Nó chạy vòng tròn để lại lửa kìa! Nhảy qua nha!"]
+		]},
+		"mountain.tip_lava_golem": {"mode": "toast", "seconds": 4.0, "pages": [
+			["kiko", "Đừng để nó đứng yên hồi giáp! Đánh liên tục vào!"]
+		]},
+		"mountain.tip_mole": {"mode": "toast", "seconds": 4.0, "pages": [
+			["kiko", "Đất đùn lên là chuột chũi đó! Đập Búa xuống!"]
+		]},
+		"mountain.tip_bat": {"mode": "toast", "seconds": 3.5, "pages": [
+			["kiko", "D-dơi kìa! Chúng treo trên trần, coi chừng đầu!"]
+		]}
+	},
+	"triggers": [
+		{"id": "mountain.arrive", "on": "start", "scene": "mountain_region.tscn"},
+		{"id": "mountain.hub_hammer", "on": "hint", "match": "Chân Núi Thông Đá"},
+		{"id": "mountain.smith_cave", "on": "near", "node": "Gameplay/SecretAreas/Secret01_ExternalApproach/Secret01_CrackedBoulder", "r": 8, "scene": "mountain_region.tscn"},
+		{"id": "mountain.smith_arena", "on": "hint", "match": "Tê tê cuộn tròn và Golem pha lê bọc giáp"},
+		{"id": "mountain.smith_stakes", "on": "hint", "match": "Cọc Cộng Hưởng: đập Búa vào cọc"},
+		{"id": "mountain.mine_locked", "on": "hint", "match": "Cổng đá Mỏ 1 bị phong ấn"},
+		{"id": "mountain.seal_1_near", "on": "near", "node": "Gameplay/MainPuzzles/Seal1_Site", "r": 8, "scene": "mountain_region.tscn"},
+		{"id": "mountain.seal_1", "on": "flash", "match": "Ấn Ký 1 / 3 đã thắp sáng", "keep": true},
+		{"id": "mountain.mine", "on": "hint", "match": "Hầm Mỏ Đá Cổ: Tiến sang Đông"},
+		{"id": "mountain.plateau", "on": "near", "node": "Gameplay/Checkpoints/Checkpoint_MidMountain", "r": 7, "scene": "mountain_region.tscn"},
+		{"id": "mountain.crystal", "on": "hint", "match": "Hang Pha Lê: Xoay Trụ"},
+		{"id": "mountain.resonance", "on": "hint", "match": "Lõi Cộng Hưởng: Đập Búa xoay trụ"},
+		{"id": "mountain.seal_2_near", "on": "near", "node": "Gameplay/MainPuzzles/AshHeap", "r": 8, "scene": "mountain_region.tscn"},
+		{"id": "mountain.seal_2", "on": "flash", "match": "Ấn Ký 2 / 3 đã thắp sáng", "keep": true},
+		{"id": "mountain.parkour", "on": "hint", "match": "Sông Dung Nham Thượng: Nhảy"},
+		{"id": "mountain.meteor", "on": "near", "node": "Gameplay/Arenas/Arena05_MeteorRidge", "r": 13, "scene": "mountain_region.tscn"},
+		{"id": "mountain.magma", "on": "hint", "match": "Mỏ Dung Nham Lõi Đỉnh: Tiến sang Đông"},
+		{"id": "mountain.core_flame", "on": "hint", "match": "Lõi Nhiệt Đỉnh: Quạt vào lò"},
+		{"id": "mountain.ignis_fell", "on": "near", "node": "Gameplay/Checkpoints/Checkpoint_CalderaGate", "r": 6, "scene": "mountain_region.tscn"},
+		{"id": "mountain.seal_3_near", "on": "near", "node": "Gameplay/MainPuzzles/ChainBell", "r": 6, "scene": "mountain_region.tscn"},
+		{"id": "mountain.seal_3", "on": "flash", "match": "Ấn Ký 3 / 3 đã thắp sáng", "keep": true},
+		{"id": "mountain.boss_intro", "on": "start", "scene": "mountain_boss.tscn"},
+		{"id": "mountain.tip_pangolin", "on": "enemy", "class": "MountainPangolin", "r": 11},
+		{"id": "mountain.tip_crystal_golem", "on": "enemy", "class": "MountainCrystalGolem", "r": 12},
+		{"id": "mountain.tip_lodestone", "on": "enemy", "class": "MountainLodestoneMite", "r": 11},
+		{"id": "mountain.tip_tortoise", "on": "enemy", "class": "MountainPrismTortoise", "r": 12},
+		{"id": "mountain.tip_roller", "on": "enemy", "class": "MountainSpikeRoller", "r": 11},
+		{"id": "mountain.tip_menhir", "on": "enemy", "class": "MountainMenhirCaller", "r": 13},
+		{"id": "mountain.tip_salamander", "on": "enemy", "class": "MountainEmberSalamander", "r": 12},
+		{"id": "mountain.tip_lava_golem", "on": "enemy", "class": "MountainLavaGolem", "r": 13},
+		{"id": "mountain.tip_mole", "on": "enemy", "class": "MountainMole", "r": 9},
+		{"id": "mountain.tip_bat", "on": "enemy", "class": "MountainBat", "r": 10}
+	]
+}

@@ -13,9 +13,15 @@ extends Node3D
 ## 3. Khi tất cả kiếm đã cắm xuống tạo thành vòng tròn (`EXPLODED` → `FINISHED`):
 ##    - Tất cả kiếm đồng loạt phát nổ, gây thêm 1 lần sát thương bằng x3 sát thương cơ bản của kiếm.
 
+const FxBatch := preload("res://components/perf/fx_batch.gd")
+## Vẽ bằng MultiMesh lúc chạy → ShaderWarmup vẽ trước bản instancing
+const WARM_INSTANCED := [STORM_SWORD_MESH]
 const SWORD_SCENE := preload("res://assets/models/weapon/sword/legendsword.tscn")
+## Kiếm nhẹ (532 tam giác) cho 30 thanh bão kiếm – bản cầm tay nhân 30 làm GPU điện thoại tụt còn ~10 khung / giây
+const STORM_SWORD_MESH := preload("res://assets/models/weapon/sword/legendsword_storm.res")
 const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_circle.gdshader")
 const FIREBALL_SHADER: Shader = preload("res://assets/shaders/explosion_fireball.gdshader")
+const SLASH_SFX_IDS: Array[StringName] = [&"sword_slash_1", &"sword_slash_2", &"sword_slash_3"]
 
 enum Phase {
 	EXPAND_AND_ORBIT,
@@ -27,7 +33,7 @@ enum Phase {
 var caster: Node3D = null
 var base_sword_damage: float = 10.0
 ## Hệ số sát thương mỗi cây kiếm bay vòng của Skill E (giảm 1 nửa = 0.5x)
-var orbit_sword_damage_multiplier: float = 0.5
+var orbit_sword_damage_multiplier: float = 0.25   # 12/2026 bản 5: E Kiếm giảm (110 → ~75 lên 1 mục tiêu)
 
 ## Cấu hình số tầng và số kiếm mỗi tầng (3 tầng × 10 kiếm = 30 kiếm phủ kín)
 var layer_count: int = 3
@@ -62,6 +68,8 @@ var plunge_order_indices: Array[int] = []
 
 var _elapsed: float = 0.0
 var _orbit_angle: float = 0.0
+var _orbit_sfx_timer: float = 0.52
+var _orbit_sfx_idx: int = 1
 var _plunge_elapsed: float = 0.0
 var _all_impaled_time: float = -1.0
 var _explode_elapsed: float = 0.0
@@ -81,8 +89,12 @@ var _sword_impaled: Array[bool] = []
 var _plunge_hit_enemies: Dictionary = {}
 var _explosion_hit_enemies: Dictionary = {}
 
+static var _cached_sword_ready := false
+static var _cached_sword_transform: Transform3D = Transform3D.IDENTITY
+
 var _shared_sword_mesh: Mesh = null
 var _shared_sword_transform: Transform3D = Transform3D.IDENTITY
+var _sword_parts: Array = []   # [MultiMesh, lệch so với node kiếm]
 var _blade_glow_mat: StandardMaterial3D = null
 var _wing_trail_mat: StandardMaterial3D = null
 var _ground_circle_mesh: MeshInstance3D = null
@@ -104,6 +116,10 @@ func _ready() -> void:
 	_build_swords()
 
 
+func _exit_tree() -> void:
+	Sfx.stop_loop(&"sword_storm_loop")
+
+
 func is_finished() -> bool:
 	return phase == Phase.FINISHED
 
@@ -113,15 +129,20 @@ func get_total_sword_count() -> int:
 
 
 func _extract_sword_mesh() -> void:
+	_shared_sword_mesh = STORM_SWORD_MESH
+	if _cached_sword_ready:
+		_shared_sword_transform = _cached_sword_transform
+		return
 	if SWORD_SCENE != null:
 		var inst := SWORD_SCENE.instantiate()
 		var children := inst.find_children("*", "MeshInstance3D", true, false)
 		if not children.is_empty():
 			var mi := children[0] as MeshInstance3D
 			if mi != null and mi.mesh != null:
-				_shared_sword_mesh = mi.mesh
-				_shared_sword_transform = mi.transform
+				_cached_sword_transform = mi.transform
 		inst.free()
+	_cached_sword_ready = true
+	_shared_sword_transform = _cached_sword_transform
 
 
 func _build_ground_circle() -> void:
@@ -146,6 +167,8 @@ func _build_ground_circle() -> void:
 	_ground_circle_mesh.scale = Vector3.ONE * 0.25
 	add_child(_ground_circle_mesh)
 
+	if FxBatch.lights_off(self):
+		return
 	_storm_light = OmniLight3D.new()
 	_storm_light.name = "SwordStormLight"
 	_storm_light.light_color = Color(0.28, 0.92, 1.0)
@@ -157,25 +180,11 @@ func _build_ground_circle() -> void:
 
 
 func _build_swords() -> void:
-	_blade_glow_mat = StandardMaterial3D.new()
-	_blade_glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_blade_glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_blade_glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_blade_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# vật liệu cùng kiểu với FxBatch (đã vẽ trước), màu riêng
+	_blade_glow_mat = FxBatch._material(FxBatch.BOX_ADD)
 	_blade_glow_mat.albedo_color = Color(1.0, 0.82, 0.30, 0.68)
-	_blade_glow_mat.emission_enabled = true
-	_blade_glow_mat.emission = Color(1.0, 0.70, 0.18)
-	_blade_glow_mat.emission_energy_multiplier = 3.0
-
-	_wing_trail_mat = StandardMaterial3D.new()
-	_wing_trail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_wing_trail_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_wing_trail_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_wing_trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_wing_trail_mat = FxBatch._material(FxBatch.BOX_ADD)
 	_wing_trail_mat.albedo_color = Color(1.0, 0.88, 0.42, 0.52)
-	_wing_trail_mat.emission_enabled = true
-	_wing_trail_mat.emission = Color(1.0, 0.76, 0.24)
-	_wing_trail_mat.emission_energy_multiplier = 3.2
 
 	var glow_cyl := CylinderMesh.new()
 	glow_cyl.top_radius = 0.015
@@ -191,6 +200,15 @@ func _build_swords() -> void:
 	fallback_blade.size = Vector3(0.12, 1.75, 0.04)
 
 	var total := maxi(1, layer_count) * maxi(2, swords_per_layer)
+	# 3 phần của mọi thanh kiếm = 3 MultiMesh (30 kiếm trước đây tốn 90 lần vẽ); node StormSword_i chỉ giữ vị trí
+	if _shared_sword_mesh != null:
+		# Trong legendsword.tscn, lưỡi kiếm hướng theo trục +Y (từ 0 tới ~2.05m)
+		_add_sword_part(_shared_sword_mesh, null, total,
+			Transform3D(_shared_sword_transform.basis.scaled(Vector3(0.88, 0.88, 0.88)), Vector3(0.0, -0.75, 0.0)))
+	else:
+		_add_sword_part(fallback_blade, _blade_glow_mat, total, Transform3D.IDENTITY)
+	_add_sword_part(glow_cyl, _blade_glow_mat, total, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.15, 0.0)))
+	_add_sword_part(wake_mesh, _wing_trail_mat, total, Transform3D(Basis.IDENTITY, Vector3(0.0, -0.05, 0.0)))
 	for i in range(total):
 		var l_idx := i / maxi(2, swords_per_layer)
 		var idx_in_l := i % maxi(2, swords_per_layer)
@@ -201,31 +219,6 @@ func _build_swords() -> void:
 		var pivot := Node3D.new()
 		pivot.name = "StormSword_%d" % (i + 1)
 		add_child(pivot)
-
-		var mesh_inst := MeshInstance3D.new()
-		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if _shared_sword_mesh != null:
-			mesh_inst.mesh = _shared_sword_mesh
-			# Trong legendsword.tscn, lưỡi kiếm hướng theo trục +Y (từ 0 tới ~2.05m)
-			mesh_inst.transform = Transform3D(_shared_sword_transform.basis.scaled(Vector3(0.88, 0.88, 0.88)), Vector3(0.0, -0.75, 0.0))
-		else:
-			mesh_inst.mesh = fallback_blade
-			mesh_inst.material_override = _blade_glow_mat
-		pivot.add_child(mesh_inst)
-
-		var glow_inst := MeshInstance3D.new()
-		glow_inst.mesh = glow_cyl
-		glow_inst.material_override = _blade_glow_mat
-		glow_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		glow_inst.position = Vector3(0.0, 0.15, 0.0)
-		pivot.add_child(glow_inst)
-
-		var wake_inst := MeshInstance3D.new()
-		wake_inst.mesh = wake_mesh
-		wake_inst.material_override = _wing_trail_mat
-		wake_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		wake_inst.position = Vector3(0.0, -0.05, 0.0)
-		pivot.add_child(wake_inst)
 
 		# Đặt vị trí ban đầu sát quanh người chơi (tản ra khi bắt đầu)
 		var init_r := 0.30
@@ -242,6 +235,30 @@ func _build_swords() -> void:
 		_landing_pos.append(Vector3.ZERO)
 		_stagger_delay.append(0.0)
 		_sword_impaled.append(false)
+	_sync_sword_parts()
+
+
+func _add_sword_part(mesh: Mesh, mat: Material, total: int, offset: Transform3D) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = total
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "StormSwords"
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-8, -2, -8), Vector3(16, 14, 16))
+	add_child(mi)
+	_sword_parts.append([mm, offset])
+
+
+func _sync_sword_parts() -> void:
+	for part: Array in _sword_parts:
+		var mm: MultiMesh = part[0]
+		var offset: Transform3D = part[1]
+		for i in _swords.size():
+			mm.set_instance_transform(i, _swords[i].transform * offset)
 
 
 ## Xoay node kiếm sao cho trục +Y (mũi kiếm) hướng theo `tip_dir`
@@ -263,6 +280,8 @@ func trigger_ascend_and_plunge() -> void:
 	impaled_count = 0
 	plunge_order_indices.clear()
 	_plunge_hit_enemies.clear()
+	# Tiếng "vụt" một nhịp vút lên trời kiểu phim tu tiên khi toàn bộ kiếm bay lên
+	Sfx.play_3d(&"sword_ascend_whoosh", global_position, 1.0, 0.03, 1.0)
 
 	if caster != null and is_instance_valid(caster):
 		if caster.has_method("project_to_ground"):
@@ -302,6 +321,7 @@ func _physics_process(delta: float) -> void:
 			_update_explosion_fade(delta)
 		Phase.FINISHED:
 			queue_free()
+	_sync_sword_parts()
 
 
 func _update_expand_and_orbit(delta: float) -> void:
@@ -312,6 +332,13 @@ func _update_expand_and_orbit(delta: float) -> void:
 			global_position = caster.global_position
 
 	_orbit_angle += orbit_angular_speed * delta
+	# Khi giữ E lâu: phát từng nhịp lướt kiếm rời rạc (mỗi ~0.52s 1 tiếng, không xếp chồng)
+	_orbit_sfx_timer -= delta
+	if _orbit_sfx_timer <= 0.0:
+		_orbit_sfx_timer = 0.52
+		var slash_id: StringName = SLASH_SFX_IDS[_orbit_sfx_idx % SLASH_SFX_IDS.size()]
+		_orbit_sfx_idx += 1
+		Sfx.play_3d(slash_id, global_position, -2.5, 0.05, 0.96)
 	var expand_t := clampf(_elapsed / maxf(expand_duration, 0.01), 0.0, 1.0)
 	var expand_ease := 1.0 - pow(1.0 - expand_t, 3.0)
 	if _ground_circle_mesh != null:
@@ -437,47 +464,18 @@ func _on_single_sword_impaled(sword_idx: int) -> void:
 	# Hiệu ứng tia chớp và vòng xung kích tại điểm từng thanh kiếm cắm xuống đất
 	if sword_idx >= 0 and sword_idx < _landing_pos.size() and is_inside_tree():
 		var land_local := Vector3(_landing_pos[sword_idx].x, 0.05, _landing_pos[sword_idx].z)
-		var spark := Node3D.new()
-		spark.position = land_local
-		add_child(spark)
-
-		var smat := StandardMaterial3D.new()
-		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		smat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		smat.albedo_color = Color(1.0, 0.82, 0.30, 0.86)
-		smat.emission_enabled = true
-		smat.emission = Color(1.0, 0.72, 0.18)
-		smat.emission_energy_multiplier = 4.0
-
-		var ring := TorusMesh.new()
-		ring.inner_radius = 0.22
-		ring.outer_radius = 0.36
-		ring.rings = 14
-		ring.ring_segments = 6
-		var ring_mi := MeshInstance3D.new()
-		ring_mi.mesh = ring
-		ring_mi.material_override = smat
-		ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		spark.add_child(ring_mi)
-
-		var pillar := CylinderMesh.new()
-		pillar.top_radius = 0.02
-		pillar.bottom_radius = 0.16
-		pillar.height = 1.65
-		pillar.radial_segments = 8
-		var pillar_mi := MeshInstance3D.new()
-		pillar_mi.mesh = pillar
-		pillar_mi.material_override = smat
-		pillar_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pillar_mi.position = Vector3(0.0, 0.82, 0.0)
-		spark.add_child(pillar_mi)
-
-		var tw := spark.create_tween()
-		tw.tween_property(spark, "scale", Vector3(2.1, 1.35, 2.1), 0.18)
-		tw.parallel().tween_property(smat, "albedo_color:a", 0.0, 0.18)
-		tw.tween_callback(spark.queue_free)
+		if impaled_count == 1:
+			# Một tiếng lao xuống cắm đất gọn gàng (không xếp chồng)
+			Sfx.play_3d(&"sword_getsuga", global_position, -0.5, 0.04, 1.15)
+		# vòng xung kích + cột sáng nhọn, to dần ×(2,1; 1,35; 2,1) rồi tắt trong 0,18 s
+		var at := global_transform * Transform3D(Basis.IDENTITY, land_local)
+		var big := at.scaled_local(Vector3(2.1, 1.35, 2.1))
+		var col := Color(1.0, 0.82, 0.30, 0.86)
+		var fx := FxBatch.of(self)
+		var ring := Transform3D(Basis.from_scale(Vector3.ONE * 0.72), Vector3.ZERO)
+		fx.flash(FxBatch.RING_ADD, at * ring, big * ring, col, 0.18)
+		var pillar := Transform3D(Basis.from_scale(Vector3(0.16, 1.65, 0.16)), Vector3.ZERO)
+		fx.flash(FxBatch.CONE_ADD, at * pillar, big * pillar, col, 0.18)
 
 	# Khi kiếm đâm xuống đất: gây 1 lần sát thương cơ bản của kiếm cho quái trong vùng vòng tròn kiếm
 	_apply_plunge_ring_damage()
@@ -504,6 +502,7 @@ func _trigger_ring_explosion() -> void:
 	phase = Phase.EXPLODED
 	_explode_elapsed = 0.0
 	explosion_damage_dealt = true
+	Sfx.stop_loop(&"sword_storm_loop")
 	Sfx.play_3d(&"sword_storm_explode", global_position, 1.0, 0.04)
 	var explode_dmg := base_sword_damage * explosion_damage_multiplier
 	last_explosion_damage = explode_dmg
@@ -664,6 +663,8 @@ func _update_explosion_fade(delta: float) -> void:
 
 func _find_nearby_enemies(radius: float) -> Array[Node3D]:
 	if caster != null and is_instance_valid(caster) and caster.has_method("find_enemies_in_sphere"):
+		if caster.has_method("find_enemies_in_sphere_skill"):
+			return caster.call("find_enemies_in_sphere_skill", global_position + Vector3.UP * 0.8, radius, true)
 		return caster.call("find_enemies_in_sphere", global_position + Vector3.UP * 0.8, radius)
 	var result: Array[Node3D] = []
 	if get_tree() == null:

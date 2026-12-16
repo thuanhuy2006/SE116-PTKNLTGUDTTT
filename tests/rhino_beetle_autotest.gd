@@ -31,19 +31,24 @@ func _initialize() -> void:
 	check(not b.active, "chưa tới lượt thì ẩn")
 	check(b.model != null and b.anim != null and b.anim.has_animation(&"Summon"), "nạp model + clip Summon")
 	var mi := b.model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var mat := mi.mesh.surface_get_material(0) as BaseMaterial3D
-	check(mat.vertex_color_use_as_albedo, "material dùng màu đỉnh (bóng khe) làm albedo")
+	# thân gộp 1 lần vẽ (EnemyBody): màu đỉnh nướng vào mesh gộp, shader đọc COLOR; không gộp thì vật liệu gốc bật màu đỉnh
+	var body := preload("res://entities/enemies/enemy_body.gd")
+	var mat: Material = mi.material_override if mi.material_override else mi.get_active_material(0)
+	var merged := mat is ShaderMaterial and (mat as ShaderMaterial).shader == body.SHADER
+	check(merged or (mat is BaseMaterial3D and (mat as BaseMaterial3D).vertex_color_use_as_albedo), "thân dùng màu đỉnh (bóng khe) làm albedo")
 	# Cho đấu trường "chạy tới đợt 4": bật thẳng con bọ, đặt Foxy trước mặt nó
 	b.spawn_in()
 	b.sleep_distance = 0.0
 	await frames(30)
 	var hp: PlayerHealth = p.get_node("Health")
 	hp.heal_full()
-	p.global_position = b.global_position + Vector3(0, 0.3, 5.0)
+	p.global_position = b.global_position + Vector3(0, 0.3, 3.0)   # 12/2026: chỉ húc khi Foxy áp sát (< 4 m)
 	p.velocity = Vector3.ZERO
 	b._summon_cd = 99.0       # đòn đầu: húc
+	b._dive_cd = 99.0
 	var saw_alert := false
 	var saw_lane := false
+	var saw_pose := false
 	var hit := false
 	var hp0 := hp.hp
 	for i in 300:
@@ -51,11 +56,12 @@ func _initialize() -> void:
 		if b.state == ForestEnemy.State.WINDUP:
 			saw_alert = saw_alert or b.is_alert_visible()
 			saw_lane = saw_lane or (b._warn_lane != null and b._warn_lane.visible)
+			saw_pose = saw_pose or (b._pose != null and b._pose.rotation.x < -0.05)
 		if hp.hp < hp0:
 			hit = true
 			break
 		p.velocity = Vector3.ZERO
-	check(saw_alert and saw_lane, "báo đòn húc: dấu ! + vệt đỏ (%s, %s)" % [saw_alert, saw_lane])
+	check(saw_alert and saw_pose and not saw_lane, "báo đòn húc: dấu ! + ngả người lấy đà, không vệt đỏ (%s, %s, %s)" % [saw_alert, saw_pose, saw_lane])
 	check(hit, "húc sừng trúng Foxy đứng yên (máu %d → %d)" % [hp0, hp.hp])
 	# Kỹ năng: gọi ấu trùng
 	await frames(120)

@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_vault_plinth/desert_vault_plinth_tex_plinth_sandstone.png" id="1_u7m8x"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_vault_plinth/desert_vault_plinth_tex_plinth_brass.png" id="2_pjrpp"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_vault_plinth/tex_plinth_sandstone.png" id="1_u7m8x"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_vault_plinth/tex_plinth_brass.png" id="2_pjrpp"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5j58d"]
 resource_name = "mat_plinth_sandstone"

@@ -25,6 +25,8 @@ signal dived
 ## nổi lên lần đầu sau (s) – KillCountEncounter đặt khi cho ếch ngoi lên ở chỗ đứng
 @export var first_dive := 1.2
 
+@export var fan_reveal_stun := 1.3
+
 var under := true
 var _under_t := 0.0
 var _ready_t := 0.0
@@ -36,6 +38,7 @@ var _extra := 0
 
 func _init() -> void:
 	display_name = "Ếch phun độc"
+	weapon_reactions = false   # đứng trên chỗ nấp giữa nước – không bị đẩy / hất khỏi chỗ nấp
 	model_path = "res://assets/models/enemies/swamp/poison_frog/poison_frog.glb"
 	model_scale = 1.45
 	size_class = SizeClass.MEDIUM
@@ -66,6 +69,10 @@ func uses_gravity() -> bool:
 	return false
 
 
+func can_hazard_respawn() -> bool:
+	return false
+
+
 func attack_anim_time() -> float:
 	return 0.4
 
@@ -82,6 +89,7 @@ func _ready() -> void:
 	super()
 	if Engine.is_editor_hint():
 		return
+	add_to_group("ambush")
 	_go_under(true)
 	_under_t = first_dive
 
@@ -98,6 +106,27 @@ func set_active(on: bool) -> void:
 		_hurt_area.collision_layer = 0
 		collision_layer = 0
 		visual.visible = false
+
+
+# ---------- Phục kích (12/2026) ----------
+## Quạt thổi trúng mặt nước chỗ ếch đang lặn → ếch bị ép nổi lên, choáng `fan_reveal_stun` s (×1,5, Kiếm ×2) rồi lặn
+## luôn (lỡ lượt phun). Súng / Búa không lôi được ếch đang lặn.
+func is_ambush_hidden() -> bool:
+	return under and active and state != State.DEAD
+
+
+func ambush_marker_radius() -> float:
+	return 1.5
+
+
+func ambush_hit(kind: StringName, _from: Vector3) -> bool:
+	if kind != &"fan" or not under:
+		return false
+	_surface()
+	_ready_t = 0.0
+	_spat = true
+	reveal_stun(fan_reveal_stun)
+	return true
 
 
 func is_aimable() -> bool:
@@ -319,10 +348,13 @@ class FrogGlob:
 	var damage := 10
 	var _t := 0.0
 	var _mark: MeshInstance3D
+	var shooter: Node
+	var deflected := false
 
 	static func launch(owner_node: Node3D, a: Vector3, b: Vector3, flight: float, dmg: int) -> FrogGlob:
 		var g := FrogGlob.new()
 		g.name = "FrogGlob"
+		g.shooter = owner_node
 		g.from = a
 		g.to = b
 		g.secs = flight
@@ -366,13 +398,40 @@ class FrogGlob:
 		add_child(_mark)
 		_mark.global_position = to + Vector3.UP * 0.07
 
+	func _enter_tree() -> void:
+		add_to_group("enemy_projectile")
+
+	## Quạt phản: bay vòng cung ngược về ếch, rơi trúng thì gây sát thương quái
+	func fan_deflect(src: Vector3) -> void:
+		if deflected:
+			return
+		deflected = true
+		var PD = load("res://entities/enemies/projectile_deflect.gd")
+		var t: Vector3 = PD.target_for(get_tree(), shooter, global_position)
+		if t == Vector3.INF:
+			var away := global_position - src
+			away.y = 0.0
+			t = global_position + away.normalized() * 6.0
+		from = global_position
+		to = Vector3(t.x, t.y - 0.7, t.z)
+		secs = 0.55
+		_t = 0.0
+		if _mark:
+			_mark.visible = false
+		PD.mark(self)
+
 	func _physics_process(delta: float) -> void:
 		_t += delta
 		var k := clampf(_t / secs, 0.0, 1.0)
 		var p := from.lerp(to, k)
-		p.y += sin(k * PI) * 2.0
+		p.y += sin(k * PI) * (1.2 if deflected else 2.0)
 		global_position = p
 		_mark.scale = Vector3(1.6 - 0.6 * k, 1.0, 1.6 - 0.6 * k)
+		if k >= 1.0 and deflected:
+			# ếch đang lặn thì không trúng được (ForestEnemy.take_hit của ếch bỏ qua) – vẫn nổ tóe
+			load("res://entities/enemies/projectile_deflect.gd").hit_enemies(get_tree(), to + Vector3.UP * 0.5, 1.5, maxf(damage * 3.0, 15.0))
+			queue_free()
+			return
 		if k >= 1.0:
 			for pl in get_tree().get_nodes_in_group("player"):
 				var pn := pl as Node3D

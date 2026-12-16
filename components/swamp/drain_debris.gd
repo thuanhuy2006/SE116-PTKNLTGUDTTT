@@ -25,6 +25,8 @@ const FALL_COLORS := {"color_deep": Color(0.2, 0.25, 0.16), "color_mid": Color(0
 @export var outlet_floor := -2.0
 
 var is_on := false
+## Thông sẵn từ lượt chơi trước (chơi tiếp từ checkpoint) – DrainSet không báo HUD
+var restored := false
 var _debris: Node3D
 var _ropes: Array[Node3D] = []
 var _knot: MeshInstance3D
@@ -45,8 +47,8 @@ func _ready() -> void:
 		var c: Node3D = ps.instantiate()
 		c.scale = Vector3.ONE * s
 		add_child(c)
-	var mouth := SwampCulvertBuilder.R * s
-	var side := (SwampCulvertBuilder.R + SwampCulvertBuilder.RING) * s
+	var mouth := SwampShapes.CULVERT_R * s
+	var side := (SwampShapes.CULVERT_R + SwampShapes.CULVERT_RING) * s
 	var wood := _forest_wood()
 	var dark := _flat(Color(0.18, 0.17, 0.15))
 	# vòng sắt 2 bên miệng cống (buộc dây)
@@ -174,9 +176,9 @@ func _ready() -> void:
 	add_child(deck)
 	var dcs := CollisionShape3D.new()
 	var dbs := BoxShape3D.new()
-	var top := (SwampCulvertBuilder.WALL_TOP - 0.16) * s
-	var plen := SwampCulvertBuilder.PAVE_LEN * s
-	dbs.size = Vector3(SwampCulvertBuilder.PAVE_W * 2.0 * s, 1.2, plen + 0.3)
+	var top := (SwampShapes.CULVERT_WALL_TOP - 0.16) * s
+	var plen := SwampShapes.CULVERT_PAVE_LEN * s
+	dbs.size = Vector3(SwampShapes.CULVERT_PAVE_W * 2.0 * s, 1.2, plen + 0.3)
 	dcs.shape = dbs
 	dcs.position = Vector3(0, top - 0.6, plen * 0.5)
 	deck.add_child(dcs)
@@ -200,6 +202,9 @@ func _ready() -> void:
 	_set_fall(false)
 	if mouth <= 0.0:
 		push_warning("DrainDebris: cỡ cống không hợp lệ")
+	if _was_cleared(self):
+		restored = true
+		clear.call_deferred()
 
 
 ## cửa thoát nhỏ phía ngoài bờ cao (cống đá thu nhỏ, quay ra ngoài, không song) + thác đổ xuống
@@ -280,6 +285,7 @@ func clear() -> void:
 	if is_on:
 		return
 	is_on = true
+	_remember_cleared()
 	remove_from_group("gun_target")
 	remove_from_group("tail_hittable")
 	(get_node("DebrisShape") as CollisionShape3D).set_deferred("disabled", true)
@@ -316,3 +322,15 @@ func is_aimable() -> bool:
 
 func aim_cone() -> float:
 	return 25.0
+
+
+## SaveManager lúc chạy (không gọi thẳng tên autoload: test `--script` biên dịch trước khi autoload đăng ký)
+func _was_cleared(n: Node) -> bool:
+	var sm := get_node_or_null("/root/SaveManager")
+	return sm != null and bool(sm.call("is_cleared", n))
+
+
+func _remember_cleared() -> void:
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm != null:
+		sm.call("mark_cleared", self)

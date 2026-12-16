@@ -96,10 +96,43 @@ func _ready() -> void:
 	var erm := _erm()
 	var s := int(erm.get("stage")) if erm != null and bool(erm.get("is_active")) else 1
 	apply_theme(s, false)
+	# Mức đồ họa người chơi chọn (bóng mặt trời / glow) – autoload SettingsManager
+	var settings := get_tree().root.get_node_or_null("SettingsManager")
+	if settings != null:
+		settings.call("apply_graphics_to", self)
 	player.global_position = spawn_point.global_position
+	player.reset_physics_interpolation()
+	var piv := player.get("camera_pivot") as Node3D
+	if piv != null:
+		piv.reset_physics_interpolation()
 	HUD_OVERLAY.mount(self, director)
 	_announce_state.call_deferred()
 	open_state_ui.call_deferred()
+	_warmup.call_deferred()
+
+
+func _warmup() -> void:
+	if not is_inside_tree() or get_tree().current_scene != self:
+		return
+	var tree := get_tree()
+	if tree.get_script() != null and not tree.has_meta("warmup_test"):
+		return
+	if tree.has_meta(&"no_warmup"):
+		return
+	var ls := LoadingScreen.open(self, 0.0)
+	var base := ls.progress()
+	var was_paused := tree.paused
+	tree.paused = true
+	var settings := tree.root.get_node_or_null("SettingsManager")
+	var split: bool = settings != null and bool(settings.call("is_mobile")) and not tree.has_meta(&"warmup_full")
+	var am := tree.root.get_node_or_null("AudioManager")
+	if am and am.has_method("prepare_sfx"):
+		am.call("prepare_sfx", split)
+		am.call("prepare_bgm", scene_file_path, split)
+	await ShaderWarmup.warm(self, func(t: float) -> void:
+		ls.report(base + (1.0 - base) * t), "endless", split)
+	tree.paused = was_paused
+	ls.release()
 
 
 func _unique_material(mi: MeshInstance3D) -> StandardMaterial3D:
@@ -142,6 +175,8 @@ func _apply_theme_dict(t: Dictionary, animate: bool) -> void:
 		_rim_mat.albedo_color = t.rim
 		return
 	var d := theme_tween_time
+	var settings := get_tree().root.get_node_or_null("SettingsManager")
+	var is_mob := settings != null and bool(settings.call("is_mobile"))
 	_theme_tw = create_tween().set_parallel(true)
 	_theme_tw.tween_property(sun, "light_color", t.sun_color, d)
 	_theme_tw.tween_property(sun, "light_energy", t.sun_energy, d)
@@ -150,9 +185,15 @@ func _apply_theme_dict(t: Dictionary, animate: bool) -> void:
 	_theme_tw.tween_property(env, "ambient_light_energy", t.ambient_energy, d)
 	_theme_tw.tween_property(env, "fog_light_color", t.fog, d)
 	if sky_mat != null:
-		_theme_tw.tween_property(sky_mat, "sky_top_color", t.sky_top, d)
-		_theme_tw.tween_property(sky_mat, "sky_horizon_color", t.sky_horizon, d)
-		_theme_tw.tween_property(sky_mat, "ground_horizon_color", t.sky_horizon, d)
+		if is_mob:
+			# Điện thoại: tránh vẽ lại cubemap bầu trời 6 mặt mỗi khung trong suốt 1,2 s tween
+			sky_mat.sky_top_color = t.sky_top
+			sky_mat.sky_horizon_color = t.sky_horizon
+			sky_mat.ground_horizon_color = t.sky_horizon
+		else:
+			_theme_tw.tween_property(sky_mat, "sky_top_color", t.sky_top, d)
+			_theme_tw.tween_property(sky_mat, "sky_horizon_color", t.sky_horizon, d)
+			_theme_tw.tween_property(sky_mat, "ground_horizon_color", t.sky_horizon, d)
 	_theme_tw.tween_property(_ground_mat, "albedo_color", t.ground, d)
 	_theme_tw.tween_property(_rim_mat, "albedo_color", t.rim, d)
 
@@ -261,6 +302,10 @@ func on_boss_round_finished() -> void:
 	set_mode(Mode.WAVE_MODE)
 	HUD_OVERLAY.mount(self, director)
 	player.global_position = spawn_point.global_position
+	player.reset_physics_interpolation()
+	var piv := player.get("camera_pivot") as Node3D
+	if piv != null:
+		piv.reset_physics_interpolation()
 	open_state_ui.call_deferred()
 
 

@@ -1,0 +1,140 @@
+[gd_scene format=3 uid="uid://cn0d42h0h2e53"]
+
+[ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_lvl"]
+[ext_resource type="Script" uid="uid://bp87gbbptw4q2" path="res://components/swamp/swamp_boss_stage.gd" id="2_stage"]
+[ext_resource type="Script" uid="uid://byxb3qpmawjlx" path="res://components/swamp/stone_door_gate.gd" id="3_gate"]
+[ext_resource type="Script" uid="uid://basuywjktsj2b" path="res://entities/bosses/swamp/mire_sovereign_boss.gd" id="4_boss"]
+[ext_resource type="Script" uid="uid://bih0fxf0akw42" path="res://components/level_goal.gd" id="5_goal"]
+[ext_resource type="Script" uid="uid://dvvnfi63e0xtx" path="res://components/boss_arena.gd" id="6_arena"]
+[ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="7_hudhost"]
+[ext_resource type="PackedScene" uid="uid://bhud7game3hud" path="res://ui/hud/game_hud.tscn" id="8_hud"]
+[ext_resource type="PackedScene" uid="uid://bmx8hojxeb5y6" path="res://entities/player_3d/foxy_3d.tscn" id="9_foxy"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_cave"]
+sky_top_color = Color(0.03, 0.035, 0.045, 1)
+sky_horizon_color = Color(0.07, 0.075, 0.085, 1)
+ground_bottom_color = Color(0.01, 0.02, 0.015, 1)
+ground_horizon_color = Color(0.07, 0.075, 0.085, 1)
+
+[sub_resource type="Sky" id="Sky_cave"]
+sky_material = SubResource("SkyMat_cave")
+
+[sub_resource type="Environment" id="Env_cave"]
+background_mode = 2
+sky = SubResource("Sky_cave")
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.5, 0.52, 1)
+ambient_light_energy = 0.75
+tonemap_mode = 2
+tonemap_exposure = 0.95
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.7
+glow_blend_mode = 2
+glow_hdr_scale = 1.4
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.16, 0.17, 0.2, 1)
+fog_density = 0.45
+fog_sky_affect = 0.6
+fog_depth_begin = 34.0
+adjustment_enabled = true
+adjustment_contrast = 1.1
+adjustment_saturation = 0.9
+
+[sub_resource type="SphereShape3D" id="Sphere_goal"]
+radius = 1.6
+
+[sub_resource type="CylinderShape3D" id="Cyl_arena"]
+height = 8.0
+radius = 21.0
+
+[node name="SwampBoss" type="Node3D" unique_id=879872703 node_paths=PackedStringArray("player", "spawn_point")]
+script = ExtResource("1_lvl")
+player = NodePath("Player")
+spawn_point = NodePath("Gameplay/SpawnPoint")
+restart_on_death = true
+restart_scene = "res://levels/swamp/swamp.tscn"
+complete_message = "Hoàn thành Đầm lầy! Gnome trao cho Foxy chiếc Búa – vùng Núi đã mở."
+bounds_min_y = -70.0
+
+[node name="Environment" type="Node3D" parent="." unique_id=1929797138]
+
+[node name="Sun" type="DirectionalLight3D" parent="Environment" unique_id=684692248]
+transform = Transform3D(0.8191521, -0.4393851, 0.3686878, 0, 0.6427876, 0.7660444, -0.5735765, -0.6275069, 0.5265408, 0, 0, 0)
+light_color = Color(0.85, 0.85, 0.9, 1)
+light_energy = 0.7
+shadow_enabled = true
+shadow_opacity = 0.8
+directional_shadow_mode = 1
+directional_shadow_max_distance = 40.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Environment" unique_id=369837427]
+environment = SubResource("Env_cave")
+
+[node name="Stage" type="Node3D" parent="." unique_id=1779189777]
+script = ExtResource("2_stage")
+
+[node name="Gameplay" type="Node3D" parent="." unique_id=1188021438]
+
+[node name="Gate_Boss" type="StaticBody3D" parent="Gameplay" unique_id=1587172190]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 23.5)
+script = ExtResource("3_gate")
+width = 11.6
+start_open = true
+
+[node name="MireSovereign" type="CharacterBody3D" parent="Gameplay" unique_id=1972625385]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8)
+script = ExtResource("4_boss")
+max_hp = 1500.0
+model_scale = 1.9
+stage_path = NodePath("../../Stage")
+
+[node name="Goal_LifeCore" type="Area3D" parent="Gameplay" unique_id=2063131359]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -5)
+script = ExtResource("5_goal")
+start_active = false
+
+[node name="Shape" type="CollisionShape3D" parent="Gameplay/Goal_LifeCore" unique_id=625051088]
+shape = SubResource("Sphere_goal")
+
+[node name="BossArena" type="Area3D" parent="Gameplay" unique_id=2096765601]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+script = ExtResource("6_arena")
+boss = NodePath("../MireSovereign")
+gates = Array[NodePath]([NodePath("../Gate_Boss")])
+goal = NodePath("../Goal_LifeCore")
+hud = NodePath("../../HUD/GameHud")
+camera_zoom = 1.6
+reward_weapon = &"Hammer"
+reward_weapon_name = "Búa Đại Địa"
+reward_weapon_hint = "Phím 4 – đập vỡ đá nứt, đập đất tạo sóng chấn."
+reward_weapon_model = "res://assets/models/weapon/hammer/Hammer.glb"
+reward_save_key = "weapon_hammer"
+gift_line = "swamp.gnome_gift"
+gift_speaker = "gnome"
+gift_core = Color(1, 0.95, 0.78, 1)
+gift_edge = Color(0.86, 0.62, 0.26, 1)
+gift_sfx = &"hammer_shockwave"
+defeat_text = "Vua Đầm Lầy đã bị đánh bại! Dòng sông ngầm lặng xuống."
+rematch_text = "Đã đánh bại Vua Đầm Lầy!"
+
+[node name="Shape" type="CollisionShape3D" parent="Gameplay/BossArena" unique_id=1580884000]
+shape = SubResource("Cyl_arena")
+
+[node name="SpawnPoint" type="Marker3D" parent="Gameplay" unique_id=1269708651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 33)
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1687332910]
+
+[node name="GameHud" parent="HUD" unique_id=550095137 instance=ExtResource("8_hud")]
+
+[node name="HudHost" type="Node" parent="." unique_id=206815703 node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("7_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
+
+[node name="Player" parent="." unique_id=3912634 instance=ExtResource("9_foxy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 33)
+show_passive_hud = false
+max_health = 100

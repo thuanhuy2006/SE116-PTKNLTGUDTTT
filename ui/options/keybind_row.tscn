@@ -2,6 +2,58 @@
 
 [ext_resource type="Script" path="res://ui/options/keybind_row.gd" id="1_row"]
 [ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="2_button"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="3_body_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_semibold.ttf" id="4_key_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key_normal"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.11, 0.065, 0.085, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.75, 0.58, 0.32, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key_hover"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.22, 0.12, 0.12, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.894, 0.361, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key_pressed"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.16, 0.09, 0.1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.92, 0.74, 0.32, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
 [node name="KeybindRow" type="HBoxContainer"]
 script = ExtResource("1_row")
@@ -11,14 +63,24 @@ binding_text = "Phím"
 [node name="Title" type="Label" parent="."]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("3_body_font")
+theme_override_font_sizes/font_size = 18
 text = "Nhãn"
 
 [node name="KeyButton" parent="." instance=ExtResource("2_button")]
-custom_minimum_size = Vector2(250, 40)
+custom_minimum_size = Vector2(240, 38)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_focus_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_pressed_color = Color(0.98, 0.85, 0.45, 1)
+theme_override_fonts/font = ExtResource("4_key_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_key_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_pressed")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "Phím"

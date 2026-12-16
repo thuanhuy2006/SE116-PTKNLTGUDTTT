@@ -96,6 +96,26 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		weapon_height_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
+## Khung vàng thanh HP / Nội tại (frame_bar_gold.png): mép trên / dưới viền thẳng theo tỷ lệ chiều cao ảnh,
+## dùng tính khe giữa 2 khung cho viền không chồng lên thanh. frame_gap_extra = khe thêm (canvas @648p).
+@export var frame_rail_top_ratio: float = 24.0 / 124.0:
+	set(v):
+		frame_rail_top_ratio = v
+		_reapply_layout()
+@export var frame_rail_bottom_ratio: float = 98.0 / 124.0:
+	set(v):
+		frame_rail_bottom_ratio = v
+		_reapply_layout()
+## Ô trống khung bắt đầu cách tâm avatar bao nhiêu (theo đường kính avatar)
+@export var frame_start_ratio: float = 0.3:
+	set(v):
+		frame_start_ratio = v
+		_reapply_layout()
+@export var frame_gap_extra: float = 1.0:
+	set(v):
+		frame_gap_extra = v
+		_reapply_layout()
+		layout_changed.emit()
 ## Chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí cụm, setter không đụng cây
 ## cha. Chỉ phát khi giá trị thực sự đổi để inspector gán lại số cũ không gây churn.
 @export var margin_ratio: float = 0.038580:
@@ -211,6 +231,9 @@ var _viewport_height := 0.0
 @onready var _health_bar: GaugeWidget = _resolve_health_bar()
 @onready var _ultimate_meter: GaugeWidget = %UltimateMeter
 @onready var _weapon_gauge: GaugeWidget = %WeaponGauge
+## Khung vàng 3 lát quanh thanh HP (+ vạch Nộ dính dưới) và thanh Nội tại; thiếu node thì bỏ qua
+@onready var _health_frame: ThreeSliceFrame = get_node_or_null("HealthFrame") as ThreeSliceFrame
+@onready var _weapon_frame: ThreeSliceFrame = get_node_or_null("WeaponFrame") as ThreeSliceFrame
 
 ## Ba gauge lộ ra cho GameHud đẩy giá trị (set_value đi qua đây, không đụng node nội bộ).
 var health_bar: GaugeWidget:
@@ -254,6 +277,14 @@ func apply_viewport_height(h: float) -> void:
 	var ww := roundf(weapon_width_ratio * h)
 	var wh := roundf(weapon_height_ratio * h)
 	var col_w := maxf(hw, maxf(uw, ww))
+	# Có khung vàng: khe giữa (HP + Nộ) và thanh Nội tại phải đủ chỗ cho viền dưới khung trên + viền trên khung dưới
+	if _health_frame != null and _weapon_frame != null and _health_frame.texture != null and _weapon_frame.texture != null:
+		var ts1 := _health_frame.tex_size()
+		var s1 := (hh + uh) / maxf(_health_frame.aperture.size.y, 1.0)
+		var s2 := wh / maxf(_weapon_frame.aperture.size.y, 1.0)
+		var rail_below := (ts1.y * frame_rail_bottom_ratio - _health_frame.aperture.end.y) * s1
+		var rail_above := (_weapon_frame.aperture.position.y - ts1.y * frame_rail_top_ratio) * s2
+		spacing = maxi(spacing, ceili(rail_below + rail_above + frame_gap_extra * h / 648.0))
 	# Vạch Nộ dính liền dưới thanh HP (không khoảng cách); khoảng cách thường chỉ còn giữa Nộ và thanh vũ khí
 	var col_h := hh + uh + wh + float(spacing)
 	_avatar.diameter = d
@@ -269,7 +300,19 @@ func apply_viewport_height(h: float) -> void:
 	_apply_gauge_layout(_health_bar, Vector2(hw, hh), tuck, corner_r)
 	_apply_gauge_layout(_ultimate_meter, Vector2(uw, uh), tuck, corner_r)
 	_apply_gauge_layout(_weapon_gauge, Vector2(ww, wh), tuck, corner_r)
-	size = Vector2(tuck + col_w, maxf(d, col_top + col_h))
+	var bottom := col_top + col_h
+	var right := tuck + col_w
+	# khung ôm phần thanh lộ ra: bắt đầu ngay sát vòng avatar (mũi nhọn trái nằm dưới vòng)
+	var fx := frame_start_ratio * d
+	if _health_frame != null and _health_frame.texture != null:
+		_health_frame.fit_aperture(Rect2(tuck + fx, col_top, hw - fx, hh + uh))
+		right = maxf(right, _health_frame.position.x + _health_frame.size.x)
+	if _weapon_frame != null and _weapon_frame.texture != null:
+		var wy := col_top + hh + uh + float(spacing)
+		var s2 := _weapon_frame.fit_aperture(Rect2(tuck + fx, wy, ww - fx, wh))
+		bottom = maxf(bottom, wy + wh + _weapon_frame.overhang_bottom(s2))
+		right = maxf(right, _weapon_frame.position.x + _weapon_frame.size.x)
+	size = Vector2(right, maxf(d, bottom))
 
 
 ## Đặt cỡ, độ giấu đầu và góc bo phải cho từng thanh; giữ SIZE_SHRINK_BEGIN để VBox không kéo bằng nhau.
@@ -303,6 +346,12 @@ func _reapply_layout() -> void:
 
 
 ## Đẩy ảnh, màu nền và caption xuống CircularFrameWidget Avatar.
+## Bố cục cảm ứng (điện thoại): avatar cắt tròn bằng shader thay cho clip_children (đắt trên GPU điện thoại)
+func set_touch_layout(on: bool) -> void:
+	if _avatar != null:
+		_avatar.shader_mask = on
+
+
 func _apply_avatar() -> void:
 	if not is_node_ready() or _avatar == null:
 		return

@@ -57,8 +57,9 @@ func _run() -> void:
 		"res://entities/enemies/forest/night_wolf.gd": ["amber", 6],
 		"res://entities/enemies/forest/beetle_larva.gd": ["amber", 0],
 		"res://entities/enemies/desert/desert_scarab.gd": ["sand_gem", 1],
-		"res://entities/enemies/desert/desert_sandstone_golem.gd": ["sand_gem", 4],
-		"res://entities/enemies/desert/pharaoh_mummy_boss.gd": ["sand_gem", 40],
+		"res://entities/enemies/desert/desert_sandstone_golem.gd": ["sand_gem", 2],
+		"res://entities/enemies/desert/pharaoh_mummy_boss.gd": ["sand_gem", 15],
+		"res://entities/enemies/mountain/mountain_pangolin.gd": ["fire_stone", 2],
 		"res://entities/enemies/swamp/swamp_leech.gd": ["swamp_scale", 1],
 		"res://entities/enemies/swamp/swamp_mud_croc.gd": ["swamp_scale", 5],
 	}
@@ -74,7 +75,7 @@ func _run() -> void:
 	check("drop_table", tbl_ok)
 	# mọi script quái (ForestEnemy) thuộc đúng 1 vùng
 	var all_ok := true
-	for region in ["forest", "desert", "swamp"]:
+	for region in ["forest", "desert", "swamp", "mountain"]:
 		for f in DirAccess.get_files_at("res://entities/enemies/%s" % region):
 			if not f.ends_with(".gd"):
 				continue

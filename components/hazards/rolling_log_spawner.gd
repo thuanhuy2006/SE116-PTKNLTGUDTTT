@@ -54,6 +54,7 @@ func _spawn() -> void:
 	holder.add_child(mi)
 	l.add_child(holder)
 	_logs.append(l)
+	Sfx.play_3d(&"plank_creak_break", global_position, -2.5, 0.08, 0.85)
 
 
 func _collide(l: Node3D) -> bool:
@@ -63,6 +64,7 @@ func _collide(l: Node3D) -> bool:
 	for e in get_tree().get_nodes_in_group("echo"):
 		var d: Vector3 = e.global_position + Vector3(0, 1, 0) - c
 		if absf(d.dot(dir)) < 1.0 and absf(d.dot(side)) < width / 2.0 and absf(d.y) < 1.6:
+			Sfx.play_3d(&"object_cut", c, -0.5, 0.06, 0.85)
 			e.hit()
 			return true
 	for p in get_tree().get_nodes_in_group("player"):

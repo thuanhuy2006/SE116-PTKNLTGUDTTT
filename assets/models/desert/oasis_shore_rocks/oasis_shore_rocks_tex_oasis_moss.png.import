@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://7aa3b2y6xrnx"
 path.s3tc="res://.godot/imported/oasis_shore_rocks_tex_oasis_moss.png-cd86bb4bf87a32b0add85944cffbc858.s3tc.ctex"
+path.etc2="res://.godot/imported/oasis_shore_rocks_tex_oasis_moss.png-cd86bb4bf87a32b0add85944cffbc858.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/oasis_shore_rocks/oasis_shore_rocks_tex_oasis_moss.png"
-dest_files=["res://.godot/imported/oasis_shore_rocks_tex_oasis_moss.png-cd86bb4bf87a32b0add85944cffbc858.s3tc.ctex"]
+dest_files=["res://.godot/imported/oasis_shore_rocks_tex_oasis_moss.png-cd86bb4bf87a32b0add85944cffbc858.s3tc.ctex", "res://.godot/imported/oasis_shore_rocks_tex_oasis_moss.png-cd86bb4bf87a32b0add85944cffbc858.etc2.ctex"]
 
 [params]
 

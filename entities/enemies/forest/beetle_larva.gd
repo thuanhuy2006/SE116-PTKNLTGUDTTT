@@ -4,11 +4,16 @@ extends ForestEnemy
 
 ## Ấu trùng bọ sừng – do Bọ sừng huyết tinh thả ra. Bay là là (~0,5 m), lao thẳng về phía Foxy;
 ## tới gần thì gồng ngắn (dấu "!" + vệt đỏ) rồi lao cắn, cắn xong tự tan. 1 nhát là chết.
-## Tự tan sau `life_time` giây nếu chưa cắn được (không để bầy ấu trùng tích lại).
+## TỰ NỔ (12/2026): sống `life_time` giây mà chưa cắn được / chưa bị hạ → `fuse_time` giây cuối phồng lên, nháy đỏ,
+## vòng đỏ lớn dần dưới chân (báo nổ) rồi NỔ trong `blast_radius` m, `blast_damage` sát thương. Hạ trước khi nổ thì
+## không nổ – Kiếm chém / Quạt thổi bay ra xa là cách xử lý.
 
 @export var dash_speed := 9.0
 @export var dash_time := 0.25
-@export var life_time := 8.0
+@export var life_time := 5.0
+@export var fuse_time := 1.3
+@export var blast_radius := 1.9
+@export var blast_damage := 10
 @export var hover := 0.45
 
 var _hit := false
@@ -58,12 +63,56 @@ func _build_visual() -> void:
 func _physics_process(delta: float) -> void:
 	if active and not Engine.is_editor_hint() and state != State.DEAD:
 		_life += delta
+		if _life >= life_time - fuse_time:
+			_fuse_update()
 		if _life >= life_time:
-			_die(Vector3.ZERO)
+			_explode()
 			return
 		if state in [State.IDLE, State.PATROL]:
 			_set_state(State.CHASE)   # vừa được thả ra là lao vào Foxy
 	super(delta)
+
+
+var _fuse_ring: MeshInstance3D
+
+
+func is_fusing() -> bool:
+	return _life >= life_time - fuse_time and state != State.DEAD
+
+
+## Báo nổ: nháy đỏ nhanh dần, phồng lên, vòng đỏ = tầm nổ
+func _fuse_update() -> void:
+	var k := clampf((_life - (life_time - fuse_time)) / maxf(fuse_time, 0.01), 0.0, 1.0)
+	if _fuse_ring == null:
+		_fuse_ring = make_ground_ring(blast_radius)
+	_fuse_ring.visible = true
+	_fuse_ring.global_position = global_position + Vector3.UP * 0.05
+	var r := blast_radius * (0.4 + 0.6 * k)
+	_fuse_ring.scale = Vector3(r, 0.05, r)
+	set_tint(Color(1.0, 0.2, 0.1), 0.4 + 0.5 * absf(sin(_life * (10.0 + 20.0 * k))))
+	if visual:
+		visual.scale = Vector3.ONE * total_scale() * (1.0 + 0.35 * k)
+
+
+func _explode() -> void:
+	if _fuse_ring:
+		_fuse_ring.visible = false
+	var p := _player if _player else _find_player()
+	if p:
+		var d := p.global_position - global_position
+		if absf(d.y) < 1.8 and Vector2(d.x, d.z).length() <= blast_radius:
+			_player = p
+			hurt_player(blast_damage)
+	ForestEnemy.SUPPORT_FX.burst(get_parent(), global_position + Vector3.UP * 0.4, Color(1.0, 0.35, 0.6), 18, 4.5, 0.22)
+	shake_camera(0.15)
+	Sfx.play_3d(&"hammer_slam", global_position, -6.0, 0.08, 1.4)
+	_die(Vector3.ZERO)
+
+
+func _set_state(s: State) -> void:
+	if s == State.DEAD and _fuse_ring:
+		_fuse_ring.visible = false
+	super(s)
 
 
 func _windup_update(delta: float) -> void:

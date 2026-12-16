@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8f62ystlmqyc"
 path.s3tc="res://.godot/imported/desert_tent_small_tex_desert_wood.png-99a094d5493eab468263e7e1a1d615fa.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_tent_small_tex_desert_wood.png-99a094d5493eab468263e7e1a1d615fa.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_tent_small_tex_desert_wood.png"
-dest_files=["res://.godot/imported/desert_tent_small_tex_desert_wood.png-99a094d5493eab468263e7e1a1d615fa.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_tent_small_tex_desert_wood.png-99a094d5493eab468263e7e1a1d615fa.s3tc.ctex", "res://.godot/imported/desert_tent_small_tex_desert_wood.png-99a094d5493eab468263e7e1a1d615fa.etc2.ctex"]
 
 [params]
 

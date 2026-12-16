@@ -2,20 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://snttonayxpem"
+uid="uid://bxjmnscxxapon"
 path.s3tc="res://.godot/imported/desert_lotus_tex_lotus_petal.png-726478d725338fb25ced0020d636db6c.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_lotus_tex_lotus_petal.png-726478d725338fb25ced0020d636db6c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
-}
-generator_parameters={
-"md5": "a4021f6e197223c6062fecf44e374a26"
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_lotus/desert_lotus_tex_lotus_petal.png"
-dest_files=["res://.godot/imported/desert_lotus_tex_lotus_petal.png-726478d725338fb25ced0020d636db6c.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_lotus_tex_lotus_petal.png-726478d725338fb25ced0020d636db6c.s3tc.ctex", "res://.godot/imported/desert_lotus_tex_lotus_petal.png-726478d725338fb25ced0020d636db6c.etc2.ctex"]
 
 [params]
 

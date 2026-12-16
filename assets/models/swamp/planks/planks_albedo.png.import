@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://4w2kb0ke031d"
 path.s3tc="res://.godot/imported/planks_albedo.png-3e408900da21f5c260266ac4b131d49e.s3tc.ctex"
+path.etc2="res://.godot/imported/planks_albedo.png-3e408900da21f5c260266ac4b131d49e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/swamp/planks/planks_albedo.png"
-dest_files=["res://.godot/imported/planks_albedo.png-3e408900da21f5c260266ac4b131d49e.s3tc.ctex"]
+dest_files=["res://.godot/imported/planks_albedo.png-3e408900da21f5c260266ac4b131d49e.s3tc.ctex", "res://.godot/imported/planks_albedo.png-3e408900da21f5c260266ac4b131d49e.etc2.ctex"]
 
 [params]
 

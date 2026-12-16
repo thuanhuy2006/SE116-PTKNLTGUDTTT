@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cl0y1mefak0y2"
 path.s3tc="res://.godot/imported/desert_blast_rock_pile_tex_blast_crack.png-382883c1aab5601de1dd559ec56667e5.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_blast_rock_pile_tex_blast_crack.png-382883c1aab5601de1dd559ec56667e5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_blast_rock_pile/desert_blast_rock_pile_tex_blast_crack.png"
-dest_files=["res://.godot/imported/desert_blast_rock_pile_tex_blast_crack.png-382883c1aab5601de1dd559ec56667e5.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_blast_rock_pile_tex_blast_crack.png-382883c1aab5601de1dd559ec56667e5.s3tc.ctex", "res://.godot/imported/desert_blast_rock_pile_tex_blast_crack.png-382883c1aab5601de1dd559ec56667e5.etc2.ctex"]
 
 [params]
 

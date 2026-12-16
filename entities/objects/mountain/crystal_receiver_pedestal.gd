@@ -55,12 +55,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_visual() -> void:
-	var glow_col := Color(0.32, 0.92, 1.0)
+	var glow_col := Color(1.0, 0.82, 0.30) if is_on else Color(0.32, 0.42, 0.56)
 	if _mat != null:
-		_mat.albedo_color = glow_col if is_on else glow_col.darkened(0.55)
+		_mat.albedo_color = glow_col if is_on else glow_col.darkened(0.40)
 		_mat.emission_enabled = true
 		_mat.emission = glow_col
-		_mat.emission_energy_multiplier = 2.8 if is_on else 0.35
+		_mat.emission_energy_multiplier = 3.0 if is_on else 0.35
 	if _light != null:
 		_light.light_color = glow_col
-		_light.light_energy = 2.4 if is_on else 0.25
+		_light.light_energy = 2.6 if is_on else 0.25

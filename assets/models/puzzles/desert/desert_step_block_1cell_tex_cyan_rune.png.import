@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2gf63ykynh3y"
 path.s3tc="res://.godot/imported/desert_step_block_1cell_tex_cyan_rune.png-85b040b47d7513cca74d53b4afd470e8.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_step_block_1cell_tex_cyan_rune.png-85b040b47d7513cca74d53b4afd470e8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/desert_step_block_1cell_tex_cyan_rune.png"
-dest_files=["res://.godot/imported/desert_step_block_1cell_tex_cyan_rune.png-85b040b47d7513cca74d53b4afd470e8.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_step_block_1cell_tex_cyan_rune.png-85b040b47d7513cca74d53b4afd470e8.s3tc.ctex", "res://.godot/imported/desert_step_block_1cell_tex_cyan_rune.png-85b040b47d7513cca74d53b4afd470e8.etc2.ctex"]
 
 [params]
 

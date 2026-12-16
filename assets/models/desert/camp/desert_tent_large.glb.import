@@ -39,7 +39,30 @@ import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={}
+_subresources={
+"materials": {
+"Mat_Desert_Wood": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/glb_shared/mat_desert_wood.tres",
+"use_external/path": "res://assets/materials/glb_shared/mat_desert_wood.tres"
+},
+"Mat_Nomad_Canvas_Plain": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/glb_shared/mat_nomad_canvas_plain.tres",
+"use_external/path": "res://assets/materials/glb_shared/mat_nomad_canvas_plain.tres"
+},
+"Mat_Nomad_Canvas_Striped": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/glb_shared/mat_nomad_canvas_striped.tres",
+"use_external/path": "res://assets/materials/glb_shared/mat_nomad_canvas_striped.tres"
+},
+"Mat_Nomad_Straw_Mat": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/glb_shared/mat_nomad_straw_mat.tres",
+"use_external/path": "res://assets/materials/glb_shared/mat_nomad_straw_mat.tres"
+}
+}
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
 gltf/texture_map_mode=1

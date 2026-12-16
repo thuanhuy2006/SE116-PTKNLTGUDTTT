@@ -323,6 +323,7 @@ func t_elderroot() -> void:
 	var cost: int = erm.next_revive_cost()
 	var h = p.get("health_node")
 	h.set("_invuln", 0.0)
+	h.set("_quiet_immune", 0.0) # lia camera giới thiệu Boss còn bất tử thêm vài giây
 	h.damage(99999, p.global_position + Vector3.FORWARD)
 	await frames(3)
 	var rm := _modal(scene, "res://ui/endless/endless_revive_modal.tscn")
@@ -419,7 +420,7 @@ func t_pharaoh_and_summary() -> void:
 	var bridge := scene.get_node_or_null("EndlessBossBridge")
 	check(bridge != null and StringName(bridge.get("kind")) == &"pharaoh", "EndlessBossBridge gắn (Pharaoh)")
 	var boss: Node = scene.find_child("PharaohKhafraBoss", true, false)
-	check(is_equal_approx(float(boss.get("stage1_max_hp")), 1000.0 * 1.69), "GĐ 3: Pharaoh 1690 máu (1000 × 1,30²)")
+	check(is_equal_approx(float(boss.get("stage1_max_hp")), 500.0 * 1.69), "GĐ 3: Pharaoh 845 máu (500 × 1,30²)")
 	check(not bool(boss.get("s2_supernova_instant_kill")) and not bool(boss.get("drops_material")), "Supernova không chết ngay, không rơi nguyên liệu")
 	var p := _player()
 	var hooks: Script = load("res://data/endless/endless_hooks.gd")

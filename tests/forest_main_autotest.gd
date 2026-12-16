@@ -656,7 +656,12 @@ func t_wolf_dodge() -> bool:
 		w.global_position = ground(56, 16)
 		w.set("velocity", Vector3.ZERO)
 		w.set("hp", 20.0)
+		w.set("_howl_cd", 999.0)   # 12/2026: sói tru gọi thỏ định kỳ – tắt để chỉ thử né cú vồ
+		for c in node("Gameplay/Z4_RungTrang/CanopyWolves").get_children():
+			if not c in wolves:
+				c.queue_free()   # thỏ sói tru gọi ra từ trước (đêm ở test trước) – thỏ được thêm cạnh sói
 		w.call("_set_state", 2)   # CHASE
+		w.set("_stalk_t", 0.0)   # 12/2026: sói vờn 2–3,6 s rồi mới vồ – thử né ngay cú vồ đầu
 		var hp0: int = p.get_node("Health").hp
 		var locks := 0
 		var was_locked := false

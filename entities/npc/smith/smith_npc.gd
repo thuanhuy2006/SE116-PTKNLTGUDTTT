@@ -10,6 +10,7 @@ extends StaticBody3D
 ##   - Ngoài ra: đứng gần bấm T (interact) → câu nói ngắn (toast).
 ## Còn chuyện muốn nói → dấu "!" vàng trên đầu. DialogueManager không chạy (autotest) → trao Bí kíp ngay.
 
+const MeshMerge := preload("res://components/perf/mesh_merge.gd")
 const SQUIRREL := preload("res://entities/npc/squirrel/squirrel_thief.gd")
 
 @export var squirrel_found: NodePath
@@ -280,6 +281,8 @@ func _build_visual() -> void:
 	anvil.add_child(_sparks)
 	for c in _vis.find_children("*", "MeshInstance3D", true, false):
 		(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for part: Node3D in [body, head, _arm, anvil, forge]:   # 48 khối → mỗi bộ phận 1 lần vẽ
+		MeshMerge.merge_colors(part)
 	# dấu "!" khi còn chuyện muốn nói
 	_mark = Label3D.new()
 	_mark.name = "Mark"

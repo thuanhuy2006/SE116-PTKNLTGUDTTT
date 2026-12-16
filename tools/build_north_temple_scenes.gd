@@ -72,6 +72,21 @@ func _add_box_col(parent: Node, col_name: String, center: Vector3, size: Vector3
 	cs.owner = owner_root
 
 
+## Khối nêm (mặt dốc trơn) thay cho bậc hộp: chân dốc ở `z_low` / `y_low`, đỉnh ở `z_high` / `y_high`. Va chạm bậc hộp
+## vuông góc ≥ ~0,2 m chặn Foxy lại (phải nhảy từng bậc) – mọi cầu thang khác trong map (`DesertStair`) cũng là dốc trơn.
+func _add_ramp_col(parent: Node, col_name: String, half_w: float, z_low: float, z_high: float, y_low: float, y_high: float, owner_root: Node) -> void:
+	var cs := CollisionShape3D.new()
+	cs.name = col_name
+	var pts := PackedVector3Array()
+	for x: float in [-half_w, half_w]:
+		pts.append_array([Vector3(x, y_low, z_low), Vector3(x, y_low, z_high), Vector3(x, y_high, z_high)])
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = pts
+	cs.shape = shape
+	parent.add_child(cs)
+	cs.owner = owner_root
+
+
 func _collect_meshes(root_node: Node) -> Dictionary:
 	var out: Dictionary = {}
 	var queue: Array[Node] = [root_node]
@@ -137,15 +152,15 @@ func _bake_temple() -> bool:
 	vis.owner = root_body
 
 	# Colliders rỗng bên trong cho phép Foxy bước lên bậc thang (+Z), đi qua cổng giữa vào sảnh và bước lên bệ thờ (-Z)
-	_add_box_col(root_body, "BaseCol", Vector3(0.0, 0.225, -0.05), Vector3(18.40, 0.45, 13.10), root_body)
+	_add_box_col(root_body, "BaseCol", Vector3(0.0, 0.225, -0.875), Vector3(18.40, 0.45, 11.45), root_body)
+	# mép trước của đế chừa khoảng giữa cho mặt dốc cầu thang (không thì mép đế nhô lên khỏi dốc, chặn chân)
+	_add_box_col(root_body, "BaseFrontCol_W", Vector3(-6.1, 0.225, 5.675), Vector3(6.20, 0.45, 1.65), root_body)
+	_add_box_col(root_body, "BaseFrontCol_E", Vector3(6.1, 0.225, 5.675), Vector3(6.20, 0.45, 1.65), root_body)
 	_add_box_col(root_body, "UpperFloorCol", Vector3(0.0, 0.675, -0.65), Vector3(17.20, 0.45, 11.00), root_body)
-	# 4 bậc thang chính phía Nam (+Z)
-	_add_box_col(root_body, "StepCol_1", Vector3(0.0, 0.12, 6.84), Vector3(6.00, 0.24, 0.62), root_body)
-	_add_box_col(root_body, "StepCol_2", Vector3(0.0, 0.24, 6.24), Vector3(6.00, 0.48, 0.62), root_body)
-	_add_box_col(root_body, "StepCol_3", Vector3(0.0, 0.35, 5.64), Vector3(6.00, 0.70, 0.62), root_body)
-	_add_box_col(root_body, "StepCol_4", Vector3(0.0, 0.445, 5.04), Vector3(6.00, 0.89, 0.62), root_body)
+	# 4 bậc thang chính phía Nam (+Z) – mặt dốc trơn
+	_add_ramp_col(root_body, "StairRampCol", 3.0, 7.4, 4.84, 0.0, 0.9, root_body)
 	# Bệ thờ nội điện (+1.40m) ở phía Bắc (-Z)
-	_add_box_col(root_body, "AltarStepCol", Vector3(0.0, 1.05, -2.55), Vector3(3.00, 0.30, 0.65), root_body)
+	_add_ramp_col(root_body, "AltarRampCol", 1.5, -1.9, -2.71, 0.9, 1.4, root_body)
 	_add_box_col(root_body, "AltarCol", Vector3(0.0, 1.15, -3.90), Vector3(3.80, 0.50, 2.40), root_body)
 	# 2 Tháp Pylon & Xà cổng (chừa cửa thông thủy rộng 4.7m, cao 6.3m)
 	_add_box_col(root_body, "PylonCol_W", Vector3(-5.55, 5.80, 3.10), Vector3(5.60, 10.20, 3.10), root_body)
@@ -189,18 +204,34 @@ func _bake_sword_seal() -> bool:
 			push_error("GLB %s thiếu mesh %s (có: %s)" % [SEAL_GLB, req, str(meshes.keys())])
 			return false
 
-	var mat_stone := _make_tex_mat("mat_seal_stone", _load_tex(SEAL_TEX_STONE), Color(0.95, 0.90, 0.82), 0.88, 0.0)
-	var mat_dark := _make_tex_mat("mat_seal_stone_dark", _load_tex(SEAL_TEX_STONE), Color(0.72, 0.64, 0.54), 0.90, 0.0)
-	var mat_bronze := _make_tex_mat("mat_seal_bronze", _load_tex(SEAL_TEX_METAL), Color(0.95, 0.84, 0.52), 0.38, 0.72)
-	var mat_cloth := _make_tex_mat("mat_seal_cloth", _load_tex(SEAL_TEX_CLOTH), Color(0.96, 0.92, 0.88), 0.78, 0.0)
+	var mat_stone := _make_tex_mat("mat_seal_stone", _load_tex(SEAL_TEX_STONE), Color(0.96, 0.91, 0.83), 0.86, 0.0)
+	var mat_dark := _make_tex_mat("mat_seal_stone_dark", _load_tex(SEAL_TEX_STONE), Color(0.70, 0.60, 0.48), 0.90, 0.0)
+	var mat_bronze := _make_tex_mat("mat_seal_bronze", _load_tex(SEAL_TEX_METAL), Color(0.98, 0.86, 0.50), 0.34, 0.78)
+	var mat_cloth := _make_tex_mat("mat_seal_cloth", _load_tex(SEAL_TEX_CLOTH), Color(0.76, 0.62, 0.48), 0.92, 0.0)
 	var mat_core := StandardMaterial3D.new()
 	mat_core.resource_name = "mat_seal_core"
-	mat_core.albedo_color = Color(0.24, 0.92, 0.78)
-	mat_core.roughness = 0.18
+	mat_core.albedo_color = Color(0.24, 0.94, 0.80)
+	mat_core.roughness = 0.16
 	mat_core.metallic = 0.10
 	mat_core.emission_enabled = true
-	mat_core.emission = Color(0.18, 0.95, 0.80)
-	mat_core.emission_energy_multiplier = 1.4
+	mat_core.emission = Color(0.18, 0.96, 0.82)
+	mat_core.emission_energy_multiplier = 2.0
+
+	var mat_thorn := StandardMaterial3D.new()
+	mat_thorn.resource_name = "mat_seal_thorn"
+	mat_thorn.albedo_color = Color(0.78, 0.66, 0.46)
+	mat_thorn.roughness = 0.84
+	mat_thorn.metallic = 0.0
+	mat_thorn.metallic_specular = 0.20
+
+	var mat_rune := StandardMaterial3D.new()
+	mat_rune.resource_name = "mat_seal_rune"
+	mat_rune.albedo_color = Color(0.20, 0.88, 0.80)
+	mat_rune.roughness = 0.25
+	mat_rune.metallic = 0.05
+	mat_rune.emission_enabled = true
+	mat_rune.emission = Color(0.16, 0.92, 0.82)
+	mat_rune.emission_energy_multiplier = 1.2
 
 	var table := {
 		"mat_seal_stone": mat_stone,
@@ -208,6 +239,8 @@ func _bake_sword_seal() -> bool:
 		"mat_seal_bronze": mat_bronze,
 		"mat_seal_cloth": mat_cloth,
 		"mat_seal_core": mat_core,
+		"mat_seal_thorn": mat_thorn,
+		"mat_seal_rune": mat_rune,
 	}
 
 	var root_body := StaticBody3D.new()
@@ -228,9 +261,9 @@ func _bake_sword_seal() -> bool:
 	cs.name = "CollisionShape3D"
 	var cyl := CylinderShape3D.new()
 	cyl.radius = 0.72
-	cyl.height = 3.00
+	cyl.height = 3.30
 	cs.shape = cyl
-	cs.position = Vector3(0.0, 1.50, 0.0)
+	cs.position = Vector3(0.0, 1.65, 0.0)
 	root_body.add_child(cs)
 	cs.owner = root_body
 

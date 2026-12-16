@@ -15,6 +15,9 @@ var hp := 3
 var _invuln := 0.0
 ## Khiên gió của Sylph (giai đoạn cuối boss Rừng): bật thì mọi sát thương qua `damage()` đều bị chặn
 var immune := false
+## Bất tử KHÔNG nhấp nháy (12/2026): lia camera, cắt cảnh, hội thoại – khác `_invuln` (sau khi trúng đòn, nhấp nháy).
+## Trước đây lia camera mượn `_invuln` nên Foxy nhấp nháy dù không bị đánh. Gọi `grant_quiet_immunity(giây)`.
+var _quiet_immune := 0.0
 @onready var _body: CharacterBody3D = get_parent()
 
 
@@ -28,7 +31,18 @@ func _emit_changed() -> void:
 	changed.emit(hp, max_hp)
 
 
+## Bất tử `sec` giây mà không nhấp nháy (cộng dồn lấy mức lớn hơn)
+func grant_quiet_immunity(sec: float) -> void:
+	_quiet_immune = maxf(_quiet_immune, sec)
+
+
+func is_quiet_immune() -> bool:
+	return _quiet_immune > 0.0
+
+
 func _physics_process(delta: float) -> void:
+	if _quiet_immune > 0.0:
+		_quiet_immune -= delta
 	if _invuln > 0.0:
 		_invuln -= delta
 		# Foxy sprite nhấp nháy Sprite3D; Foxy3D (model 3D) nhấp nháy VisualRoot
@@ -40,7 +54,10 @@ func _physics_process(delta: float) -> void:
 
 
 func damage(amount: int, from_pos: Vector3) -> void:
-	if _invuln > 0.0 or hp <= 0 or immune:
+	if _invuln > 0.0 or _quiet_immune > 0.0 or hp <= 0 or immune:
+		return
+	# Thần Lôi (Ultimate Búa) của Foxy3D: bất tử hoàn toàn
+	if _body != null and _body.has_method("is_damage_immune") and bool(_body.call("is_damage_immune")):
 		return
 	# Endless: giảm sát thương + Giáp Ảo, rồi Tim Phượng Hoàng chặn đòn chí tử. Cốt truyện: không có modifier.
 	var mod := _combat_modifier()
@@ -65,7 +82,20 @@ func damage(amount: int, from_pos: Vector3) -> void:
 		_body.velocity = Vector3(away.x, 5.0, away.z)
 		_body.set("knockback_timer", 0.3)
 	if hp == 0:
+		# gục ngã: không nhấp nháy (hoạt ảnh gục + hiệu ứng FallDeathFx phải thấy rõ Foxy)
+		_invuln = 0.0
+		var vis := _body.get_node_or_null("VisualRoot") as Node3D if _body != null else null
+		if vis:
+			vis.visible = true
 		died.emit()
+
+
+## Hút máu từ từ (Đỉa bám người): trừ thẳng, không bất tử / không đẩy lùi, không bao giờ hút chết (còn 1 máu thì thôi).
+func drain(amount: int) -> void:
+	if hp <= 1 or immune or amount <= 0:
+		return
+	hp = maxi(hp - amount, 1)
+	changed.emit(hp, max_hp)
 
 
 ## EndlessCombatModifier của Foxy3D (null với Foxy sprite / Cốt truyện).

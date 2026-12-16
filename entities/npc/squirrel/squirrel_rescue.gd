@@ -68,6 +68,7 @@ func _process(delta: float) -> void:
 				_phase = 2
 				_state_t = 0.0
 				_body.rotation.z = 0.0
+				Sfx.play_3d(&"pickup_heal", global_position, -0.5, 0.04, 1.15)
 				_say_text("Cảm ơn! Theo tớ!")
 				get_tree().call_group("hud", "flash_message", freed_text, 2.5)
 		2:
@@ -95,6 +96,8 @@ func _process(delta: float) -> void:
 			if _state_t >= gnaw_time:
 				is_on = true
 				SaveManager.mark_cleared(self)
+				Sfx.play_3d(&"object_cut", global_position, -0.5, 0.06, 1.10)
+				Sfx.play_3d(&"checkpoint", global_position, -1.0, 0.03, 1.12)
 				get_tree().call_group("hud", "flash_message", open_text, 2.5)
 				_say_text("Xong rồi!")
 				_phase = 5

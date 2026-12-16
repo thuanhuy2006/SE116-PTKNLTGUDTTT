@@ -37,13 +37,35 @@ const RESUME_STAGE := {"Tram_BenCo_A": 8, "Tram_BenCo_B": 8, "Tram_BaiBun": 1, "
 var _resume_cp := ""
 
 
+## Chạy thẳng scene (F6) / chọn điểm bắt đầu: bỏ tiến trình của lần chơi trước (điểm lưu, đợt quái đã hạ, đồ đã nhặt) –
+## "Không" = đầu map (trên bè). Làm ở `_enter_tree`: trước `_ready` của mọi node đọc trạng thái đã lưu.
+var _fresh_start := false
+
+
+func _enter_tree() -> void:
+	if Engine.is_editor_hint() or not OS.is_debug_build() or not (start_at > 0 or _run_directly()):
+		return
+	_fresh_start = true
+	var lv := get_parent().get_parent() if get_parent() else null
+	var sm := get_tree().root.get_node_or_null("SaveManager")
+	if lv == null or sm == null or lv.scene_file_path == "":
+		return
+	if start_at == 0 and str(sm.call("get_value", "resume", "after_boss_death", "")) == lv.scene_file_path:
+		return   # vừa thua trận boss → tiếp tục ở checkpoint
+	Level.reset_map_progress(sm, lv.scene_file_path)
+
+
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	_lv = get_parent().get_parent() if get_parent() else null
-	if OS.is_debug_build() and (start_at > 0 or _run_directly()):
-		# chạy thẳng scene (F6) / chọn điểm bắt đầu: bỏ điểm lưu của lần chơi trước – "Không" = đầu map (trên bè)
-		_clear_resume()
+	# vừa thua trận boss của map này → luôn tiếp tục ở checkpoint đã lưu (kể cả chạy F6), dùng một lần
+	var after_boss := false
+	var smb := get_tree().root.get_node_or_null("SaveManager")
+	if smb and _lv and str(smb.call("get_value", "resume", "after_boss_death", "")) == _lv.scene_file_path:
+		after_boss = true
+		smb.call("set_value", "resume", "after_boss_death", null)
+	if _fresh_start and not (after_boss and start_at == 0):
 		if start_at > 0:
 			_apply.call_deferred()
 		return
@@ -64,21 +86,8 @@ func _saved_checkpoint() -> String:
 	var sm := get_tree().root.get_node_or_null("SaveManager")
 	if sm == null or _lv == null or _lv.scene_file_path == "":
 		return ""
-	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
-	if r is Array and (r as Array).size() >= 2 and str(r[0]) == _lv.scene_file_path:
-		return str(r[1])
-	return ""
-
-
-## Bỏ điểm lưu checkpoint của map này (lần chạy test trước để lại) – trước khi Level / trận bè đọc nó (cả hai đọc deferred)
-func _clear_resume() -> void:
-	var sm := get_tree().root.get_node_or_null("SaveManager")
-	var lv := get_parent().get_parent() if get_parent() else null
-	if sm == null or lv == null or lv.scene_file_path == "":
-		return
-	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
-	if r is Array and (r as Array).size() >= 2 and str(r[0]) == lv.scene_file_path:
-		sm.call("set_value", "resume", "checkpoint", null)
+	var r: Array = sm.call("checkpoint_of", _lv.scene_file_path)
+	return str(r[1]) if r.size() >= 2 and str(r[0]) == _lv.scene_file_path else ""
 
 
 func _n(path: String) -> Node:

@@ -53,6 +53,7 @@ func trigger() -> void:
 	if stay_on:
 		SaveManager.mark_cleared(self)
 	_update_visual()
+	Sfx.play_3d(&"bell_chime", global_position, 0.0, 0.05, 1.15)
 	rung.emit(self)
 	if changed and _chimes != null:
 		var tw := create_tween().set_trans(Tween.TRANS_SINE)

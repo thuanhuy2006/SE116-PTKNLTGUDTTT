@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcnln67qi67h0"
 path.s3tc="res://.godot/imported/mountain_cave_arch_stone_floor_albedo.png-65c1393e175829e1c14abff80e6060b9.s3tc.ctex"
+path.etc2="res://.godot/imported/mountain_cave_arch_stone_floor_albedo.png-65c1393e175829e1c14abff80e6060b9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mountain/mountain_cave_arch/mountain_cave_arch_stone_floor_albedo.png"
-dest_files=["res://.godot/imported/mountain_cave_arch_stone_floor_albedo.png-65c1393e175829e1c14abff80e6060b9.s3tc.ctex"]
+dest_files=["res://.godot/imported/mountain_cave_arch_stone_floor_albedo.png-65c1393e175829e1c14abff80e6060b9.s3tc.ctex", "res://.godot/imported/mountain_cave_arch_stone_floor_albedo.png-65c1393e175829e1c14abff80e6060b9.etc2.ctex"]
 
 [params]
 

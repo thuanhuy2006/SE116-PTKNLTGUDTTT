@@ -2,10 +2,10 @@
 class_name OptionsPanel
 extends PanelContainer
 
-## Bảng Cài đặt (GDD 8.3): âm lượng nhạc và SFX, độ rung màn hình, toàn màn hình, đổi phím.
+## Bảng Cài đặt (GDD 8.3): âm lượng nhạc và SFX, độ rung màn hình, toàn màn hình, chất lượng đồ họa, đổi phím.
 ## THỤ ĐỘNG: chỉ dựng bố cục và hiển thị giá trị host đẩy xuống; không đọc autoload,
 ## không nối signal, không xử lý input, không tạo control.
-## Scene là đặc tả: Title, ba LabeledSlider, một ToggleRow, nút Đổi phím và nút Xong.
+## Scene là đặc tả: Title, ba LabeledSlider, một ToggleRow, một ChoiceRow (đồ họa), nút Đổi phím và nút Xong.
 ## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục) + ADR 0006 (host nối signal control con)
 ## + ADR 0008 (chuyển tiếp export xem trước theo nhóm hàng).
 
@@ -36,13 +36,22 @@ extends PanelContainer
 	set(v):
 		fullscreen_on = v
 		_apply_fullscreen()
+
+@export_group("Graphics")
+## Mức đồ họa xem trước trong editor (0 Thấp, 1 Vừa, 2 Cao).
+@export_range(0, 2, 1) var graphics_index: int = 1:
+	set(v):
+		graphics_index = v
+		_apply_graphics()
 @export_group("")
 
 @onready var music: LabeledSlider = $Content/Music
 @onready var sfx: LabeledSlider = $Content/Sfx
 @onready var shake: LabeledSlider = $Content/Shake
 @onready var fullscreen: ToggleRow = $Content/Fullscreen
+@onready var graphics: ChoiceRow = $Content/Graphics
 @onready var keys_button: TexturedActionButton = $Content/KeysButton
+@onready var menu_button: TexturedActionButton = $Content/MenuButton
 @onready var done_button: TexturedActionButton = $Content/DoneButton
 
 
@@ -51,6 +60,7 @@ func _ready() -> void:
 	_apply_sfx()
 	_apply_shake()
 	_apply_fullscreen()
+	_apply_graphics()
 
 
 func _apply_music() -> void:
@@ -75,3 +85,9 @@ func _apply_fullscreen() -> void:
 	if not is_node_ready():
 		return
 	fullscreen.set_on(fullscreen_on)
+
+
+func _apply_graphics() -> void:
+	if not is_node_ready():
+		return
+	graphics.set_index(graphics_index)

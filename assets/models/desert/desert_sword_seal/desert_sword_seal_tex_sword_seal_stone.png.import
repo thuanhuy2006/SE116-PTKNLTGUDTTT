@@ -4,18 +4,19 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://gyoq2mv48hfn"
 path.s3tc="res://.godot/imported/desert_sword_seal_tex_sword_seal_stone.png-0f175afdfa472e37664abc6ad34fb0e0.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_sword_seal_tex_sword_seal_stone.png-0f175afdfa472e37664abc6ad34fb0e0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "cbd4ac1c20b9cc85356e4dd26421941b"
+"md5": "faa658bb023f81995ed377afd2fefb5d"
 }
 
 [deps]
 
 source_file="res://assets/models/desert/desert_sword_seal/desert_sword_seal_tex_sword_seal_stone.png"
-dest_files=["res://.godot/imported/desert_sword_seal_tex_sword_seal_stone.png-0f175afdfa472e37664abc6ad34fb0e0.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_sword_seal_tex_sword_seal_stone.png-0f175afdfa472e37664abc6ad34fb0e0.s3tc.ctex", "res://.godot/imported/desert_sword_seal_tex_sword_seal_stone.png-0f175afdfa472e37664abc6ad34fb0e0.etc2.ctex"]
 
 [params]
 

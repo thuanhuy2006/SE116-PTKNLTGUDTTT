@@ -56,6 +56,30 @@ func _ready() -> void:
 			e.connect("died", func(_x: Node) -> void: _check_done.call_deferred())
 	if _enemies().is_empty():
 		done = true
+	elif _was_cleared(self):
+		# đã hạ hết ở lượt chơi trước của map này (chơi tiếp từ checkpoint) – quái không ra lại
+		done = true
+		for e in _enemies():
+			e.queue_free()
+	child_entered_tree.connect(_on_child_added)
+
+
+## Quái sinh ra GIỮA trận làm con của đợt (Bọc Bùn tách đôi…) được nhận vào đợt: tính vào "còn N quái", chết thì
+## kiểm tra xong đợt, kẹt dưới nước thì được đưa về, Foxy hồi sinh thì về chỗ cũ như quái khác.
+func _on_child_added(c: Node) -> void:
+	if c.has_method("set_active") and not _homes.has(c):
+		_adopt.call_deferred(c)
+
+
+func _adopt(c: Node) -> void:
+	if not is_instance_valid(c) or _homes.has(c) or c.get_parent() != self:
+		return
+	var h: Variant = c.get("home")
+	_homes[c] = h if (h is Vector3 and (h as Vector3) != Vector3.ZERO) else (c as Node3D).global_position
+	if c.has_signal("died"):
+		c.connect("died", func(_x: Node) -> void: _check_done.call_deferred())
+	if running:
+		_released.append(c)
 
 
 func remaining() -> int:
@@ -176,6 +200,7 @@ func _check_done() -> void:
 			return
 	done = true
 	running = false
+	_remember_cleared()
 	cleared.emit()
 
 
@@ -191,3 +216,15 @@ func on_player_respawned() -> void:
 		e.call("set_active", false)
 		(e as Node3D).global_position = _homes[e]
 		e.set("hp", float(e.get("max_hp")))
+
+
+## SaveManager lúc chạy (không gọi thẳng tên autoload: test `--script` biên dịch trước khi autoload đăng ký)
+func _was_cleared(n: Node) -> bool:
+	var sm := get_node_or_null("/root/SaveManager")
+	return sm != null and bool(sm.call("is_cleared", n))
+
+
+func _remember_cleared() -> void:
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm != null:
+		sm.call("mark_cleared", self)

@@ -3,25 +3,27 @@
 [ext_resource type="Script" path="res://ui/title/confirm_overlay.gd" id="1_confirm"]
 [ext_resource type="PackedScene" path="res://ui/components/primary_action_button.tscn" id="2_primary"]
 [ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="3_secondary"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="4_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="11_body_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/ornate_panel.png" id="5_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/gold_divider.png" id="6_divider"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_normal.png" id="7_btn_normal"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/btn_hover_center.png" id="8_btn_hover"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/btn_pressed_center.png" id="9_btn_pressed"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_disabled.png" id="10_btn_disabled"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 28.0
-content_margin_top = 28.0
-content_margin_right = 28.0
-content_margin_bottom = 28.0
-bg_color = Color(0.12, 0.17, 0.14, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.91, 0.75, 0.48, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 4
-shadow_offset = Vector2(0, 3)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
+content_margin_left = 48.0
+content_margin_top = 36.0
+content_margin_right = 48.0
+content_margin_bottom = 36.0
+texture = ExtResource("5_panel")
+texture_margin_left = 48.0
+texture_margin_top = 48.0
+texture_margin_right = 48.0
+texture_margin_bottom = 48.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
 [node name="ConfirmOverlay" type="Control"]
 layout_mode = 3
@@ -40,7 +42,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
-color = Color(0, 0, 0, 0.55)
+color = Color(0.04, 0.02, 0.06, 0.68)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -51,38 +53,93 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(480, 0)
+custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme_override_styles/panel = SubResource("StyleBoxTexture_panel")
 
 [node name="Content" type="VBoxContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.85, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 30
+text = "XÁC NHẬN CHƠI MỚI"
+horizontal_alignment = 1
+
+[node name="Divider" type="TextureRect" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(360, 14)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("6_divider")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Message" type="Label" parent="Center/Panel/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("11_body_font")
+theme_override_font_sizes/font_size = 20
 text = "Chơi mới sẽ xóa tiến trình đã lưu.\nBạn có chắc không?"
 horizontal_alignment = 1
 
+[node name="ActionSpacer" type="Control" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Actions" type="HBoxContainer" parent="Center/Panel/Content"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 76
 alignment = 1
 
 [node name="ConfirmButton" parent="Center/Panel/Content/Actions" instance=ExtResource("2_primary")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 50)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "Chơi mới"
+clip_text = false
+texture_normal = ExtResource("7_btn_normal")
+texture_hover = ExtResource("8_btn_hover")
+texture_pressed = ExtResource("9_btn_pressed")
+texture_disabled = ExtResource("10_btn_disabled")
 
 [node name="CancelButton" parent="Center/Panel/Content/Actions" instance=ExtResource("3_secondary")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 50)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
+theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
+theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "Hủy"
+clip_text = false
+texture_normal = ExtResource("7_btn_normal")
+texture_hover = ExtResource("8_btn_hover")
+texture_pressed = ExtResource("9_btn_pressed")
+texture_disabled = ExtResource("10_btn_disabled")

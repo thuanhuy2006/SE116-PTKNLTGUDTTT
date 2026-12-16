@@ -24,6 +24,16 @@ func wait_frames(n: int) -> void:
 		await process_frame
 
 
+## Vào màn qua menu có màn tải (LoadingScreen mờ dần 0,3 s rồi mới nạp) – chờ tới khi màn tải đóng, GameManager đã nối màn
+func wait_level_loaded() -> void:
+	await wait_frames(2)
+	var n := 0
+	while LoadingScreen.is_open() and n < 1800:
+		await process_frame
+		n += 1
+	await wait_frames(5)
+
+
 func wait_seconds(s: float) -> void:
 	await create_timer(s, true).timeout
 
@@ -197,7 +207,7 @@ func _run() -> void:
 	await wait_frames(5)
 	var sel := current_scene
 	check(sel.scene_file_path == gm.LEVEL_SELECT_SCENE, "Chơi mới → Bản đồ thế giới")
-	check(gm.has_progress(), "đã có tiến trình để Tiếp tục")
+	check(not gm.has_progress(), "chưa chọn màn → chưa lưu tiến trình để Tiếp tục")
 	var grid: GridContainer = sel.tiles[0].get_parent()
 	var preview_left := false
 	for child in grid.get_children():
@@ -218,18 +228,23 @@ func _run() -> void:
 	check(current_scene == sel and sel.notice.text == "", "ô khóa không báo sắp ra mắt")
 	gm.unlock_up_to(1)
 	await wait_frames(1)
-	check(not sel.tiles[1].disabled and sel.tiles[2].disabled, "mở tới map 2 → ô Sa mạc mở, Đầm lầy còn khóa")
+	check(not sel.tiles[1].disabled and sel.tiles[2].disabled and sel.tiles[3].disabled,
+			"mở tới map 2 → ô Sa mạc mở, Đầm lầy + Núi còn khóa")
+	gm.unlock_up_to(2)
+	await wait_frames(1)
+	check(not sel.tiles[2].disabled and not sel.tiles[3].disabled,
+			"mở tới map 3 → Đầm lầy mở, Núi mở cùng (Đầm lầy chưa có boss nên không chặn Núi)")
 	var all_scenes := true
 	for i in gm.LEVELS.size():
 		all_scenes = all_scenes and gm.has_scene(i)
-	check(gm.LEVELS.size() == 3 and all_scenes, "3 map: Rừng rậm, Sa mạc v3, Đầm lầy – đều có scene")
+	check(gm.LEVELS.size() == 4 and all_scenes, "4 map: Rừng rậm, Sa mạc, Đầm lầy, Núi – đều có scene")
 	gm.reset_progress()
-	autoload("SaveManager").set_value("progress", "started", true)
 
 	print("== Vào màn 1")
 	sel.tiles[0].pressed.emit()
-	await wait_frames(20)
+	await wait_level_loaded()
 	var level := current_scene
+	check(gm.has_progress(), "vào màn 1 → đã có tiến trình để Tiếp tục")
 	check(level is Level and level.scene_file_path == gm.LEVELS[0]["scene"], "bấm màn 1 → màn Rừng rậm")
 	var player: Node = get_nodes_in_group("player")[0]
 	check(player != null, "màn có Foxy")
@@ -245,7 +260,7 @@ func _run() -> void:
 
 	print("== Về bản đồ / Tiếp tục")
 	current_scene.tiles[0].pressed.emit()
-	await wait_frames(20)
+	await wait_level_loaded()
 	gm.go_to_level_select()
 	await wait_frames(5)
 	check(current_scene.scene_file_path == gm.LEVEL_SELECT_SCENE, "từ màn chơi về Bản đồ thế giới")

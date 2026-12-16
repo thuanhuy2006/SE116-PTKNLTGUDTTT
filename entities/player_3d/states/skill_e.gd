@@ -21,6 +21,8 @@ const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_ci
 @export_group("Tốc độ Animation Skill E")
 ## Tốc độ phát clip `Skill_e_sword1` (khi nhấn giữ E)
 @export var sword_skill_1_speed: float = 2.5
+## Hệ số tốc độ giai đoạn giữ E Kiếm (đạt tư thế sẵn sàng ra đòn nhanh hơn x1.5)
+@export var sword_e_hold_charge_speed_mult: float = 1.5
 ## Tốc độ phát clip `Skill_e_sword2` (khi nhả E)
 @export var sword_skill_2_speed: float = 1.8
 ## Tốc độ phát clip `Skill_e_fan` (khi cầm Quạt)
@@ -40,7 +42,7 @@ const STORM_CIRCLE_SHADER: Shader = preload("res://assets/shaders/sword_storm_ci
 ## Bán kính vòng tròn khi kiếm cắm xuống đất (m)
 @export var storm_ring_radius: float = 2.85
 ## Hệ số sát thương khi vòng kiếm đồng loạt phát nổ (x3 sát thương cơ bản của kiếm)
-@export var storm_explosion_multiplier: float = 3.0
+@export var storm_explosion_multiplier: float = 2.5
 ## Mốc tỉ lệ clip `Skill_e_sword2` khi Foxy đưa kiếm lên trời (kiếm xung quanh bắt đầu bay lên)
 @export_range(0.1, 0.95, 0.05) var sword_raise_ratio: float = 0.55
 ## Thời gian tối thiểu ở giai đoạn 1 trước khi cho phép nối sang giai đoạn 2 (để kiếm kịp xuất hiện khi bấm nhả nhanh)
@@ -201,7 +203,8 @@ func _enter() -> void:
 
 	# Chế độ Kiếm: Bật Aura phát sáng trên người Foxy + triệu hồi Bão Kiếm 3 tầng + phát Skill_e_sword1
 	_setup_aura()
-	Sfx.start_loop(&"sword_storm_loop", -3.0)
+	# Tiếng "xoẹt" sắc gọn khi kiếm bắt đầu xuất hiện (không xếp chồng loop)
+	Sfx.play(&"sword_slash_1", 0.5, 0.03, 1.12)
 	last_sword_storm = foxy.spawn_sword_storm(
 		storm_layer_count,
 		storm_swords_per_layer,
@@ -211,7 +214,7 @@ func _enter() -> void:
 	)
 
 	_clip1_len = foxy.animator.get_length(&"skill_e_1", 1.5)
-	_clip1_duration = _clip1_len / maxf(sword_skill_1_speed, 0.05)
+	_clip1_duration = _clip1_len / maxf(sword_skill_1_speed * sword_e_hold_charge_speed_mult, 0.05)
 	_clip2_len = foxy.animator.get_length(&"skill_e_2", 0.833333)
 	_clip2_duration = _clip2_len / maxf(sword_skill_2_speed, 0.05)
 
@@ -300,7 +303,6 @@ func _update(delta: float) -> void:
 
 
 func _start_phase_2() -> void:
-	Sfx.stop_loop(&"sword_storm_loop")
 	_in_phase_2 = true
 	_phase2_elapsed = 0.0
 	is_holding_e1_last_frame = false

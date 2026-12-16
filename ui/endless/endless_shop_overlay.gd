@@ -1412,6 +1412,14 @@ func _on_buy(i: int) -> void:
 		refresh()
 
 
+func _sfx_equip() -> void:
+	Sfx.play(&"weapon_switch", -3.5, 0.06, 1.08)
+
+
+func _sfx_unequip() -> void:
+	Sfx.play(&"weapon_switch", -3.5, 0.06, 0.95)
+
+
 func _on_bench(i: int) -> void:
 	var run := erm()
 	if run == null or _is_read_only(run):
@@ -1423,6 +1431,7 @@ func _on_bench(i: int) -> void:
 			if bool(run.call("swap_or_move_item", selected_loc, {"zone": "bench", "index": i})):
 				selected_bench = -1
 				selected_loc.clear()
+				_sfx_unequip()
 				inventory_changed.emit()
 				refresh()
 				return
@@ -1446,12 +1455,14 @@ func _on_weapon_slot(w: StringName, i: int) -> void:
 			if bool(run.call("unequip_to_bench", w, i)):
 				selected_bench = -1
 				selected_loc.clear()
+				_sfx_unequip()
 				inventory_changed.emit()
 				refresh()
 				return
 		elif bool(run.call("swap_or_move_item", selected_loc, dst)):
 			selected_bench = -1
 			selected_loc.clear()
+			_sfx_equip()
 			inventory_changed.emit()
 			refresh()
 			return
@@ -1459,6 +1470,7 @@ func _on_weapon_slot(w: StringName, i: int) -> void:
 		if bool(run.call("unequip_to_bench", w, i)):
 			selected_bench = -1
 			selected_loc.clear()
+			_sfx_unequip()
 			inventory_changed.emit()
 		else:
 			selected_bench = -1
@@ -1476,12 +1488,14 @@ func _on_echo_item_slot() -> void:
 			if bool(run.call("unequip_echo")):
 				selected_bench = -1
 				selected_loc.clear()
+				_sfx_unequip()
 				inventory_changed.emit()
 				refresh()
 				return
 		elif bool(run.call("swap_or_move_item", selected_loc, {"zone": "echo", "index": 0})):
 			selected_bench = -1
 			selected_loc.clear()
+			_sfx_equip()
 			inventory_changed.emit()
 			refresh()
 			return
@@ -1489,6 +1503,7 @@ func _on_echo_item_slot() -> void:
 		if bool(run.call("unequip_echo")):
 			selected_bench = -1
 			selected_loc.clear()
+			_sfx_unequip()
 			inventory_changed.emit()
 		else:
 			selected_bench = -1
@@ -1522,6 +1537,7 @@ func _on_slot_drop(src_loc: Dictionary, dst_loc: Dictionary, is_sell: bool) -> v
 	if bool(run.call("swap_or_move_item", src_loc, dst_loc)):
 		selected_bench = -1
 		selected_loc.clear()
+		_sfx_equip()
 		inventory_changed.emit()
 		refresh()
 
@@ -1538,6 +1554,7 @@ func _sell_loc(run: Node, loc: Dictionary) -> void:
 	if sold_val > 0:
 		selected_bench = -1
 		selected_loc.clear()
+		Sfx.play(&"pickup_material", -2.0, 0.05, 0.85)
 		inventory_changed.emit()
 		refresh()
 

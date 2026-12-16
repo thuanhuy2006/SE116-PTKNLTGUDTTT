@@ -23,6 +23,8 @@ var _phase_aura: OmniLight3D
 
 func _init() -> void:
 	display_name = "Vệ Thần Sa Thạch"
+	weapon_reactions = false   # boss có cơ chế riêng
+	add_to_group("boss")
 	size_class = SizeClass.ELITE
 	model_path = "res://assets/models/enemies/desert/sandstone_golem/sandstone_golem.glb"
 	model_scale = 2.1
@@ -289,3 +291,8 @@ func _purify_model(_hit_dir: Vector3) -> void:
 		purified.emit(self)
 		queue_free()
 	)
+
+
+## Boss: giữ cỡ đã chỉnh tay, không nhận hệ số to thêm của quái tinh anh.
+func size_boost() -> float:
+	return 1.0

@@ -69,6 +69,8 @@ func _physics_process(delta: float) -> void:
 		_src = get_node_or_null(source)
 	if not _cut and _src != null and bool(_src.get("is_on")):
 		_cut = true
+		Sfx.play_3d(&"object_cut", global_position, 0.5, 0.05)
+		Sfx.play_3d(&"lever_gate", global_position, 0.0, 0.04, 0.80)
 		if _rope != null:
 			_rope.visible = false
 		if use_camera_focus:
@@ -89,6 +91,7 @@ func _physics_process(delta: float) -> void:
 	if _t >= 1.0:
 		is_down = true
 		is_raised = false
+		Sfx.play_3d(&"hammer_slam", global_position + Vector3(0, 0, -length * 0.5), 0.5, 0.04, 0.82)
 	_apply(k)
 
 

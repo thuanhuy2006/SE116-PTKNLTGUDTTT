@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfxve7cyx1c3w"
 path.s3tc="res://.godot/imported/desert_brazier_tex_brazier_flame_3.png-b6c29a8299a82c79c28798904c2f1dfc.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_brazier_tex_brazier_flame_3.png-b6c29a8299a82c79c28798904c2f1dfc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_brazier/desert_brazier_tex_brazier_flame_3.png"
-dest_files=["res://.godot/imported/desert_brazier_tex_brazier_flame_3.png-b6c29a8299a82c79c28798904c2f1dfc.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_brazier_tex_brazier_flame_3.png-b6c29a8299a82c79c28798904c2f1dfc.s3tc.ctex", "res://.godot/imported/desert_brazier_tex_brazier_flame_3.png-b6c29a8299a82c79c28798904c2f1dfc.etc2.ctex"]
 
 [params]
 

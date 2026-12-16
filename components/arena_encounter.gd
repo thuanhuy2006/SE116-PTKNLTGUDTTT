@@ -9,6 +9,9 @@ extends Area3D
 ## Foxy chết / rơi vực lúc đang đánh (Level gọi `on_player_respawned` qua group "arena"): trận TẠM DỪNG – mở
 ## `lock_gates`, quái còn sống của đợt hiện tại ẩn đi, về chỗ cũ, hồi đầy máu; Foxy bước vào lõi bãi lần nữa thì
 ## đóng cổng và đánh tiếp đúng đợt đó (quái đã hạ không sống lại).
+## Đợt chỉ còn quái đang ẨN NẤP (Rắn cát ngụy trang, Bọ cạp vùi cát, Dơi treo trần – không thấy / không đánh trúng):
+## sau `WAKE_HIDDEN_AFTER` s chúng tự chui ra đánh (`ForestEnemy.wake_ambush`) – không thì người chơi tưởng đã hạ hết mà
+## cổng / rương vẫn khóa.
 
 signal started
 signal wave_started(index: int)
@@ -20,6 +23,13 @@ signal cleared
 @export var title := "Đấu trường"
 ## Trễ trước khi khóa cổng + thả quái; hết trễ mà Foxy đã ra khỏi vùng thì hủy (chờ lần bước vào sau)
 @export var close_delay := 0.7
+## Bãi MỞ (không có `lock_gates`): Foxy cách tâm bãi quá số mét này (mặt phẳng XZ) là đã bỏ dở trận – xem `player_engaged()`
+@export var engage_range := 28.0
+
+## Đợt đã có quái bị hạ mà chỉ còn quái ẩn → chờ chừng này giây rồi gọi chúng ra
+const WAKE_HIDDEN_AFTER := 1.5
+## Đợt toàn quái phục kích chưa con nào bị hạ: cho người chơi thời gian tự sập bẫy
+const WAKE_HIDDEN_FRESH := 8.0
 
 var running := false
 var done := false
@@ -30,6 +40,8 @@ var is_on: bool:
 var wave := -1
 var suspended := false
 var _waves: Array[Node] = []
+var _hidden_t := 0.0
+var _kill_wave := -1
 
 
 func _ready() -> void:
@@ -39,11 +51,14 @@ func _ready() -> void:
 	monitorable = false
 	for c in get_children():
 		if c.name.begins_with("Wave"):
-			_waves.append(c)
-			c.child_entered_tree.connect(_on_wave_child_entered.bind(c))
+			var has_enemy := false
 			for e in c.get_children():
 				if e is ForestEnemy:
+					has_enemy = true
 					_apply_arena_radii(e as ForestEnemy)
+			if has_enemy:
+				_waves.append(c)
+				c.child_entered_tree.connect(_on_wave_child_entered.bind(c))
 	body_entered.connect(_on_enter)
 	if SaveManager.is_cleared(self):
 		done = true
@@ -93,18 +108,51 @@ func start() -> void:
 func _next_wave() -> void:
 	if suspended:
 		return
-	wave += 1
-	if wave >= _waves.size():
-		_finish()
-		return
-	wave_started.emit(wave)
-	if _waves.size() > 1:
-		get_tree().call_group("hud", "flash_message", "Đợt %d / %d" % [wave + 1, _waves.size()], 1.4)
-	for e in _waves[wave].get_children():
-		if e is ForestEnemy:
-			var fe := e as ForestEnemy
+	while true:
+		wave += 1
+		if wave >= _waves.size():
+			_finish()
+			return
+		var to_spawn: Array[ForestEnemy] = []
+		for e in _waves[wave].get_children():
+			if e is ForestEnemy and not (e as ForestEnemy).is_dead():
+				to_spawn.append(e as ForestEnemy)
+		if to_spawn.is_empty():
+			continue
+		wave_started.emit(wave)
+		if _waves.size() > 1:
+			get_tree().call_group("hud", "flash_message", "Đợt %d / %d" % [wave + 1, _waves.size()], 1.4)
+		for fe in to_spawn:
 			_ensure_enemy_died_connected(fe)
 			fe.spawn_in()
+		return
+
+
+func _physics_process(delta: float) -> void:
+	if not running or wave < 0 or wave >= _waves.size():
+		_hidden_t = 0.0
+		return
+	var hidden: Array[ForestEnemy] = []
+	for e in _waves[wave].get_children():
+		var fe := e as ForestEnemy
+		if fe == null or fe.is_dead() or fe.is_queued_for_deletion():
+			continue
+		if not fe.is_ambush_hidden():
+			_hidden_t = 0.0
+			return
+		hidden.append(fe)
+	if hidden.is_empty() or player_distance() > engage_range:
+		_hidden_t = 0.0
+		return
+	_hidden_t += delta
+	if _hidden_t >= (WAKE_HIDDEN_AFTER if _kill_wave == wave else WAKE_HIDDEN_FRESH):
+		_hidden_t = 0.0
+		for fe in hidden:
+			fe.wake_ambush()
+
+
+func _note_kill(_e: ForestEnemy) -> void:
+	_kill_wave = wave
 
 
 func _on_enemy_died(_e: ForestEnemy) -> void:
@@ -170,6 +218,8 @@ func _apply_arena_radii(fe: ForestEnemy) -> void:
 func _ensure_enemy_died_connected(fe: ForestEnemy) -> void:
 	if not fe.died.is_connected(_on_enemy_died):
 		fe.died.connect(_on_enemy_died, CONNECT_ONE_SHOT)
+	if not fe.died.is_connected(_note_kill):
+		fe.died.connect(_note_kill, CONNECT_ONE_SHOT)
 
 
 func _on_wave_child_entered(node: Node, wave_node: Node) -> void:
@@ -187,6 +237,21 @@ func _player_inside() -> bool:
 		if b.is_in_group("player"):
 			return true
 	return false
+
+
+## Khoảng cách XZ từ Foxy tới tâm bãi (không có Foxy → 0)
+func player_distance() -> float:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null:
+		return 0.0
+	return Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
+
+
+## Foxy có đang thật sự đánh trận này không. Bãi khóa cổng: cứ `running` là đang đánh. Bãi mở: Foxy đi bộ / qua cổng
+## hang ra ngoài được mà trận vẫn `running` (quái còn đó, quay lại đánh tiếp) → chỉ tính khi còn ở gần bãi.
+## HUD (bộ đếm quái) và DialogueManager (hoãn lời thoại) hỏi hàm này.
+func player_engaged() -> bool:
+	return running and (not lock_gates.is_empty() or player_distance() <= engage_range)
 
 
 ## Số quái còn sống trong đợt hiện tại

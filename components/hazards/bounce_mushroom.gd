@@ -55,6 +55,7 @@ func _on_body(b: Node3D) -> void:
 		return
 	if b is CharacterBody3D and b.velocity.y <= 0.5:
 		b.velocity.y = bounce_speed
+		Sfx.play_3d(&"jump", global_position, 0.5, 0.06, 1.25)
 		if b.has_method("jump"):
 			b.set("coyote_timer", 0.0)
 		var t := create_tween()

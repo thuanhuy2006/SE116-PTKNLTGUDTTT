@@ -38,6 +38,9 @@ func _ready() -> void:
 			add_child(_model)
 			var ms = _model.get("model_scale")
 			head_height = 1.32 * (float(ms) if ms != null else 1.0) + 0.15
+			var hh = _model.get("head_height")
+			if hh != null:
+				head_height = float(hh)
 			return
 	var a := 0.35 + 0.65 * clampf(strength, 0.0, 1.0)
 	var cm := StandardMaterial3D.new()
@@ -107,6 +110,12 @@ func _ready() -> void:
 	_motes.mesh = pm
 	add_child(_motes)
 	scale = Vector3.ONE * 0.01
+
+
+## Chỉ để vẽ trước shader (DialogueManager.prepare_begin): đặt model ở mức hồi phục `k`
+func warm(k: float) -> void:
+	if _model:
+		_model.set("strength", k)
 
 
 func _offset() -> Vector3:

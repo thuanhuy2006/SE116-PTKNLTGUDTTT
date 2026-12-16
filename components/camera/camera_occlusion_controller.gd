@@ -7,8 +7,11 @@ extends Node
 ## cave roofs, and cliff chunks) to translucent alpha, then restores exact original materials.
 
 const DESERT_TERRAIN_FADE_SHADER := preload("res://assets/shaders/desert_terrain_fade.gdshader")
+const DESERT_TERRAIN_FADE_LITE_SHADER := preload("res://assets/shaders/desert_terrain_fade_lite.gdshader")
 const FOREST_TERRAIN_FADE_SHADER := preload("res://assets/shaders/forest_terrain_fade.gdshader")
+const FOREST_TERRAIN_FADE_LITE_SHADER := preload("res://assets/shaders/forest_terrain_fade_lite.gdshader")
 const MOUNTAIN_TERRAIN_FADE_SHADER := preload("res://assets/shaders/mountain_terrain_fade.gdshader")
+const MOUNTAIN_TERRAIN_FADE_LITE_SHADER := preload("res://assets/shaders/mountain_terrain_fade_lite.gdshader")
 const DESERT_FOLIAGE_FADE_SHADER := preload("res://assets/shaders/desert_foliage_fade.gdshader")
 
 const CELL_SIZE := 16.0
@@ -23,6 +26,9 @@ const CELL_SIZE := 16.0
 ## Số điểm trên thân Foxy (trong 5) phải bị khuất mới bắt đầu làm mờ – vật chỉ che một góc nhỏ thì bỏ qua.
 ## Đang mờ thì chỉ cần còn che 1 điểm là giữ mờ (tránh nhấp nháy ở mép).
 @export var min_blocked_samples: int = 2
+## Dò lại vật che mỗi chừng này giây (không phải mỗi khung – rừng dày có hàng trăm mesh dọc tia nhìn, dò bằng
+## GDScript tốn ~0,8 ms / khung trên máy tính, ~5 ms trên điện thoại; 12/2026). Độ mờ vẫn chuyển mượt mỗi khung.
+@export var check_interval: float = 0.1
 
 var _player: Node3D
 var _mesh_grid: Dictionary = {}       # Vector2i -> Array (MeshInstance3D)
@@ -31,10 +37,16 @@ var _mesh_obj_ids: Dictionary = {}    # int (mi id) -> int (obj_root id)
 var _object_meshes: Dictionary = {}   # int (obj_root id) -> Array (MeshInstance3D)
 var _terrain_chunks: Array = []       # Array (MeshInstance3D)
 var _template_cache: Dictionary = {}  # Vector2i(orig_mat id, variant) -> Material
+## MeshInstance3D (thường ẩn) thuộc group này: vật liệu của nó được dựng sẵn bản mờ lúc màn tải dù chưa phải vật che –
+## cho vật che sinh ra lúc đang chơi (`prepare()` chỉ thấy vật đã có trong màn)
+const FADE_WARM_GROUP := &"fade_warm"
 var _tri_mesh_cache: Dictionary = {}  # int (mesh instance_id) -> Variant (TriangleMesh hoặc null)
 var _active_entries: Dictionary = {}  # int (mi id) -> Dictionary
 var _pending_nodes: Array = []
 var _needs_initial_scan: bool = true
+var _occ_cache: Dictionary = {}       # kết quả lần dò gần nhất (int mi id -> MeshInstance3D)
+var _mobile: bool = false
+var _occ_wait: float = 0.0            # giây còn lại tới lần dò kế tiếp
 
 
 func _ready() -> void:
@@ -44,6 +56,8 @@ func _ready() -> void:
 	if get_tree() != null and not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
 	_needs_initial_scan = true
+	var sm := get_tree().root.get_node_or_null(^"SettingsManager")
+	_mobile = sm != null and bool(sm.call(&"is_mobile"))
 
 
 func _exit_tree() -> void:
@@ -90,7 +104,203 @@ func _find_scan_root() -> Node:
 	return null
 
 
-func _scan_subtree(root_node: Node, scan_root: Node) -> void:
+## Gọi lúc màn tải còn hiện (Level._warmup): lập chỉ mục + dựng sẵn lưới tam giác của mọi vật có thể che Foxy.
+## `generate_triangle_mesh` đọc ngược mesh từ GPU – để tới lần đầu đi ngang sau cây cổ thụ mới dựng thì khựng.
+## `defer` (điện thoại): lưới tam giác dựng dần sau khi vào màn, vật gần Foxy trước (`_build_tris_later`) – mỗi lưới là một
+## lần đọc ngược GPU, cả màn tốn 1–5 s trên web điện thoại.
+func prepare(defer := false) -> void:
+	if _player == null or not _player.is_inside_tree():
+		return
+	rebuild_index()
+	LoadingScreen.mark("vật che: lập chỉ mục")
+	if defer:
+		_build_tris_later()
+		if ShaderWarmup.opt_background:   # bản mờ chỉ có ích khi còn được vẽ trước trong nền (mặc định tắt)
+			_fade_warmup_later()
+		return
+	var prof := get_tree().has_meta(&"occ_prof")
+	var cost := {}
+	for bucket: Array in _mesh_grid.values():
+		for mi: MeshInstance3D in bucket:
+			var t0 := Time.get_ticks_usec()
+			var fresh := mi.mesh != null and not _tri_mesh_cache.has(mi.mesh.get_instance_id())
+			_get_triangle_mesh(mi.mesh)
+			if prof and fresh:
+				var k := mi.mesh.resource_path.get_file() if mi.mesh.resource_path != "" else "%s<%s" % [mi.name, mi.get_parent().name]
+				var c: Array = cost.get(k, [0, 0, 0])
+				cost[k] = [c[0] + Time.get_ticks_usec() - t0, c[1] + 1, mi.mesh.get_faces().size() / 3 if c[1] == 0 else c[2]]
+	if prof:
+		get_tree().set_meta(&"occ_prof", cost)
+	LoadingScreen.mark("vật che: lưới tam giác")
+	_add_fade_warmup()
+
+
+## Dựng dần lưới tam giác (điện thoại): chỉ vật trong `TRI_NEAR_RADIUS` quanh Foxy (vật xa không che được camera lúc này),
+## quét lại mỗi `TRI_RESCAN` khung khi Foxy đi tới chỗ mới; mỗi khung tối đa `TRI_BUDGET_MS`. Trước 13/12 dựng cho MỌI vật
+## trong màn với 3 ms / khung – Sa mạc mất ~30–45 s sau khi vào màn, FPS hụt dưới 30 suốt lúc đó. Vật chưa có lưới mà che
+## Foxy thì dựng ngay khi cần như cũ.
+const TRI_BUDGET_MS := 1.5
+const TRI_NEAR_RADIUS := 36.0
+const TRI_RESCAN := 20
+
+
+func _build_tris_later() -> void:
+	while LoadingScreen.is_open():
+		await get_tree().process_frame
+		if not is_instance_valid(self) or not is_inside_tree():
+			return
+	var queue: Array = []
+	var queued := {}
+	var frame := 0
+	var last_cell := Vector2i(1 << 30, 0)
+	while is_instance_valid(self) and is_inside_tree():
+		await get_tree().process_frame
+		if not is_instance_valid(self) or not is_inside_tree() or _player == null or not is_instance_valid(_player):
+			return
+		frame += 1
+		if not _player.is_inside_tree():
+			continue
+		var pp := _player.global_position
+		var cell := Vector2i(floori(pp.x / CELL_SIZE), floori(pp.z / CELL_SIZE))
+		if queue.is_empty() and (cell == last_cell or frame % TRI_RESCAN != 0):
+			continue
+		if cell != last_cell and frame % TRI_RESCAN == 0:
+			last_cell = cell
+			var r := ceili(TRI_NEAR_RADIUS / CELL_SIZE)
+			var found: Array = []
+			for cx in range(cell.x - r, cell.x + r + 1):
+				for cz in range(cell.y - r, cell.y + r + 1):
+					var bucket: Variant = _mesh_grid.get(Vector2i(cx, cz))
+					if bucket == null:
+						continue
+					for mi_v: Variant in bucket:
+						if not is_instance_valid(mi_v):
+							continue
+						var mi := mi_v as MeshInstance3D
+						if mi.mesh == null:
+							continue
+						var mid := mi.mesh.get_instance_id()
+						if queued.has(mid) or _tri_mesh_cache.has(mid):
+							continue
+						var d2 := mi.global_position.distance_squared_to(pp)
+						if d2 > TRI_NEAR_RADIUS * TRI_NEAR_RADIUS:
+							continue
+						queued[mid] = true
+						found.append([d2, mi.mesh])
+			found.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+			queue.append_array(found)
+		var t0 := Time.get_ticks_usec()
+		while not queue.is_empty() and (Time.get_ticks_usec() - t0) < TRI_BUDGET_MS * 1000.0:
+			var m: Variant = queue.pop_front()[1]
+			if is_instance_valid(m):
+				_get_triangle_mesh(m as Mesh)
+
+
+## Bản mờ (trong suốt) của vật liệu vật che là biến thể shader KHÁC bản thường – trước 12/2026 chưa được vẽ trước nên
+## lần đầu một cột / tường che Foxy thì trình duyệt điện thoại biên dịch thêm ~100 ms mỗi vật liệu (màn boss Sa mạc:
+## khựng 333–410 ms khi chạy quanh sàn). Dựng sẵn bản mờ – mỗi tổ hợp tính năng một mẫu – vào các ô ẩn dưới node
+## `FadeWarmup` để ShaderWarmup (chạy ngay sau, cùng lúc màn tải) vẽ trước.
+## Ngân sách mỗi khung (ms) khi dựng bản mờ sau khi màn tải đóng
+const FADE_BUDGET_MS := 3.0
+
+
+## Điện thoại: bản mờ của vật che dựng dần SAU khi màn tải đóng (Sa mạc ~1,2 s trên máy thử), rồi đưa vào phần shader đang
+## vẽ dần (ShaderWarmup.enqueue). Vật che trước lúc đó vẫn mờ được – bản mờ dựng ngay khi cần như cũ.
+func _fade_warmup_later() -> void:
+	while LoadingScreen.is_open():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	await _add_fade_warmup(FADE_BUDGET_MS)
+	var holder := get_node_or_null("FadeWarmup")
+	if holder != null:
+		ShaderWarmup.enqueue(holder)
+
+
+## `budget_ms` > 0: dựng dần, mỗi khung tối đa chừng đó ms (gọi bằng await)
+func _add_fade_warmup(budget_ms := 0.0) -> void:
+	var old := get_node_or_null("FadeWarmup")
+	if old != null:
+		old.free()
+	var holder := Node3D.new()
+	holder.name = "FadeWarmup"
+	holder.visible = false
+	var seen := {}
+	var quad := QuadMesh.new()
+	var meshes: Array = _terrain_chunks.duplicate()
+	for bucket: Array in _mesh_grid.values():
+		meshes.append_array(bucket)
+	# vật che chỉ sinh ra giữa trận (hoa hạt của Elderroot…): mẫu ẩn thuộc group `fade_warm` để dựng sẵn bản mờ
+	for n: Node in get_tree().get_nodes_in_group(FADE_WARM_GROUP):
+		if n is MeshInstance3D:
+			meshes.append(n)
+	var done_mi := {}
+	var done_mat := {}   # vật liệu gốc đã xét (cùng vật liệu dùng chung cho hàng nghìn mesh – xét 1 lần)
+	var tf := Time.get_ticks_usec()
+	for mi_v: Variant in meshes:
+		if budget_ms > 0.0 and Time.get_ticks_usec() - tf > budget_ms * 1000.0:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				holder.free()
+				return
+			tf = Time.get_ticks_usec()
+		if not is_instance_valid(mi_v):
+			continue
+		var mi := mi_v as MeshInstance3D
+		if mi == null or not is_instance_valid(mi) or done_mi.has(mi.get_instance_id()):
+			continue
+		done_mi[mi.get_instance_id()] = true
+		var is_chunk := _is_terrain_chunk(mi)
+		var mats: Array[Material] = []
+		if mi.material_override != null:
+			mats.append(mi.material_override)
+		elif mi.mesh != null:
+			for si in mi.mesh.get_surface_count():
+				var m := mi.get_surface_override_material(si)
+				mats.append(m if m != null else mi.mesh.surface_get_material(si))
+		for m in mats:
+			if m == null:
+				continue
+			var mk := Vector2i(m.get_instance_id(), 1 if is_chunk else 0)
+			if done_mat.has(mk):
+				continue
+			done_mat[mk] = true
+			if not _can_convert_material(m, not is_chunk):
+				continue
+			var t := _get_or_build_template(m, is_chunk, not is_chunk)
+			if t == null:
+				continue
+			var key := _feature_key(t)
+			if seen.has(key):
+				continue
+			seen[key] = true
+			var w := MeshInstance3D.new()
+			w.mesh = quad
+			w.material_override = t
+			holder.add_child(w)
+	add_child(holder)
+
+
+## Tổ hợp tính năng của vật liệu (StandardMaterial3D cùng cờ / cùng chỗ có ảnh dùng chung một shader); ShaderMaterial
+## theo shader.
+static func _feature_key(m: Material) -> String:
+	if m is ShaderMaterial:
+		return "sh%d" % ((m as ShaderMaterial).shader.get_instance_id() if (m as ShaderMaterial).shader else 0)
+	var parts := PackedStringArray([m.get_class()])
+	for p: Dictionary in m.get_property_list():
+		if not (int(p["usage"]) & PROPERTY_USAGE_STORAGE):
+			continue
+		var t := int(p["type"])
+		if t == TYPE_BOOL or t == TYPE_INT:
+			parts.append("%s=%s" % [p["name"], m.get(p["name"])])
+		elif t == TYPE_OBJECT:
+			parts.append("%s:%d" % [p["name"], int(m.get(p["name"]) != null)])
+	return ",".join(parts)
+
+
+## `runtime`: node sinh ra lúc đang chơi – chỉ tính công trình có thân va chạm (tường đá, cột, cầu…). Hiệu ứng chiêu, đạn,
+## mảnh vụn không phải vật che; trước 12/2026 chúng cũng bị dựng lưới tam giác (Rồng Gió: khựng 1,2 s trên điện thoại).
+func _scan_subtree(root_node: Node, scan_root: Node, runtime := false) -> void:
 	var stack: Array = [root_node]
 	while not stack.is_empty():
 		var cur_v: Variant = stack.pop_back()
@@ -101,7 +311,9 @@ func _scan_subtree(root_node: Node, scan_root: Node) -> void:
 			continue
 		if cur is MeshInstance3D:
 			var mi := cur as MeshInstance3D
-			if not _indexed_ids.has(mi.get_instance_id()) and not _is_excluded_mesh(mi, scan_root):
+			if not _indexed_ids.has(mi.get_instance_id()) \
+					and not (runtime and not _has_structure_ancestor(mi, scan_root) and not _is_terrain_chunk(mi)) \
+					and not _is_excluded_mesh(mi, scan_root):
 				_register_mesh(mi, scan_root)
 		for child in cur.get_children():
 			stack.append(child)
@@ -196,11 +408,13 @@ func _is_dynamic_moving_ancestor(mi: MeshInstance3D) -> bool:
 	while cur != null:
 		var scr := cur.get_script() as Script
 		if (
-			cur is AqueductRotatableTrough
-			or cur is RootGate
+			cur is RootGate
 			or cur is AnimatableBody3D
 			or (scr != null and (
-				String(scr.resource_path).ends_with("lift_platform.gd")
+				# so tên file thay vì `is AqueductRotatableTrough`: script đó gọi autoload SaveManager trực tiếp →
+				# tham chiếu kiểu làm Foxy3D không biên dịch được trong autotest (--script)
+				String(scr.resource_path).ends_with("aqueduct_rotatable_trough.gd")
+				or String(scr.resource_path).ends_with("lift_platform.gd")
 				or String(scr.resource_path).ends_with("source_driven_bridge.gd")
 			))
 		):
@@ -263,7 +477,7 @@ func _process(delta: float) -> void:
 				continue
 			var n := n_v as Node
 			if n != null and n.is_inside_tree():
-				_scan_subtree(n, scan_root)
+				_scan_subtree(n, scan_root, true)
 
 	var cam := _get_active_camera()
 	if cam == null or not cam.is_inside_tree():
@@ -281,8 +495,17 @@ func _process(delta: float) -> void:
 
 	RenderingServer.global_shader_parameter_set(&"xray_player_pos", target_pos)
 
-	var occluding_ids: Dictionary = {}
-	if camera_tracking_player and L > 0.5:
+	var occluding_ids: Dictionary = _occ_cache
+	_occ_wait -= delta
+	if _occ_wait > 0.0:
+		pass   # dùng lại kết quả lần dò trước
+	elif not (camera_tracking_player and L > 0.5):
+		occluding_ids = {}
+		_occ_cache = occluding_ids
+	else:
+		occluding_ids = {}
+		_occ_cache = occluding_ids
+		_occ_wait = maxf(check_interval, 0.2) if _mobile else check_interval   # mỗi lượt dò ~1,7 ms trên điện thoại
 		var cam_dir := to_p / L
 		var cam_fwd_xz := Vector3(cam_dir.x, 0.0, cam_dir.z)
 		if cam_fwd_xz.length() > 0.001:
@@ -366,7 +589,8 @@ func _get_triangle_mesh(mesh: Mesh) -> TriangleMesh:
 	var mid := mesh.get_instance_id()
 	if _tri_mesh_cache.has(mid):
 		return _tri_mesh_cache[mid] as TriangleMesh
-	var tm: TriangleMesh = mesh.generate_triangle_mesh()
+	# mesh dựng bằng code có thể gắn sẵn lưới tam giác (meta `occ_tri`) – khỏi đọc ngược từ GPU
+	var tm: TriangleMesh = mesh.get_meta(&"occ_tri") if mesh.has_meta(&"occ_tri") else mesh.generate_triangle_mesh()
 	_tri_mesh_cache[mid] = tm
 	return tm
 
@@ -661,16 +885,24 @@ func _can_convert_material(mat: Material, allow_water: bool) -> bool:
 		if (
 			sp.ends_with("desert_terrain_mesh.gdshader")
 			or sp.ends_with("desert_terrain_fade.gdshader")
+			or sp.ends_with("desert_terrain_lite.gdshader")
+			or sp.ends_with("desert_terrain_fade_lite.gdshader")
 			or sp.ends_with("forest_terrain_mesh.gdshader")
 			or sp.ends_with("forest_terrain_fade.gdshader")
+			or sp.ends_with("forest_terrain_lite.gdshader")
+			or sp.ends_with("forest_terrain_fade_lite.gdshader")
 			or sp.ends_with("mountain_terrain_mesh.gdshader")
 			or sp.ends_with("mountain_terrain_fade.gdshader")
+			or sp.ends_with("mountain_terrain_lite.gdshader")
+			or sp.ends_with("mountain_terrain_fade_lite.gdshader")
 			or sp.ends_with("desert_foliage.gdshader")
 			or sp.ends_with("desert_foliage_fade.gdshader")
 		):
 			return true
 		if allow_water and (
 			sp.ends_with("flow_water.gdshader")
+			or sp.ends_with("flow_water_lite.gdshader")
+			or sp.ends_with("flow_water_opaque_lite.gdshader")
 			or sp.ends_with("flow_waterfall.gdshader")
 			or sp.ends_with("flow_waterfall_pool.gdshader")
 		):
@@ -703,15 +935,33 @@ func _get_or_build_template(orig_mat: Material, is_chunk: bool, allow_water: boo
 			d.set_shader_parameter(&"fade_alpha", 1.0)
 			d.set_shader_parameter(&"clip_above_player", is_chunk)
 			tmpl = d
+		elif sp.ends_with("desert_terrain_lite.gdshader") or sp.ends_with("desert_terrain_fade_lite.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = DESERT_TERRAIN_FADE_LITE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
 		elif sp.ends_with("forest_terrain_mesh.gdshader") or sp.ends_with("forest_terrain_fade.gdshader"):
 			var d := sm.duplicate(false) as ShaderMaterial
 			d.shader = FOREST_TERRAIN_FADE_SHADER
 			d.set_shader_parameter(&"fade_alpha", 1.0)
 			d.set_shader_parameter(&"clip_above_player", is_chunk)
 			tmpl = d
+		elif sp.ends_with("forest_terrain_lite.gdshader") or sp.ends_with("forest_terrain_fade_lite.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = FOREST_TERRAIN_FADE_LITE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
 		elif sp.ends_with("mountain_terrain_mesh.gdshader") or sp.ends_with("mountain_terrain_fade.gdshader"):
 			var d := sm.duplicate(false) as ShaderMaterial
 			d.shader = MOUNTAIN_TERRAIN_FADE_SHADER
+			d.set_shader_parameter(&"fade_alpha", 1.0)
+			d.set_shader_parameter(&"clip_above_player", is_chunk)
+			tmpl = d
+		elif sp.ends_with("mountain_terrain_lite.gdshader") or sp.ends_with("mountain_terrain_fade_lite.gdshader"):
+			var d := sm.duplicate(false) as ShaderMaterial
+			d.shader = MOUNTAIN_TERRAIN_FADE_LITE_SHADER
 			d.set_shader_parameter(&"fade_alpha", 1.0)
 			d.set_shader_parameter(&"clip_above_player", is_chunk)
 			tmpl = d
@@ -722,10 +972,14 @@ func _get_or_build_template(orig_mat: Material, is_chunk: bool, allow_water: boo
 			tmpl = d
 		elif allow_water and (
 			sp.ends_with("flow_water.gdshader")
+			or sp.ends_with("flow_water_lite.gdshader")
+			or sp.ends_with("flow_water_opaque_lite.gdshader")
 			or sp.ends_with("flow_waterfall.gdshader")
 			or sp.ends_with("flow_waterfall_pool.gdshader")
 		):
 			var d := sm.duplicate(false) as ShaderMaterial
+			if sp.ends_with("flow_water_opaque_lite.gdshader"):   # nước không trong suốt: bản mờ dùng bản nhẹ có ALPHA
+				d.shader = load("res://assets/shaders/flow_water_lite.gdshader")
 			d.set_shader_parameter(&"fade_alpha", 1.0)
 			tmpl = d
 
@@ -743,6 +997,8 @@ func _is_live_water_shader(mat: Material) -> bool:
 	var sp := sm.shader.resource_path
 	return (
 		sp.ends_with("flow_water.gdshader")
+		or sp.ends_with("flow_water_lite.gdshader")
+			or sp.ends_with("flow_water_opaque_lite.gdshader")
 		or sp.ends_with("flow_waterfall.gdshader")
 		or sp.ends_with("flow_waterfall_pool.gdshader")
 	)

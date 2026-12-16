@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnvkh47evxwa8"
 path.s3tc="res://.godot/imported/wood_chest_tex_wood_coins.png-06d166cd18cca1892093b6796529f7c8.s3tc.ctex"
+path.etc2="res://.godot/imported/wood_chest_tex_wood_coins.png-06d166cd18cca1892093b6796529f7c8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/chests/wood_chest_tex_wood_coins.png"
-dest_files=["res://.godot/imported/wood_chest_tex_wood_coins.png-06d166cd18cca1892093b6796529f7c8.s3tc.ctex"]
+dest_files=["res://.godot/imported/wood_chest_tex_wood_coins.png-06d166cd18cca1892093b6796529f7c8.s3tc.ctex", "res://.godot/imported/wood_chest_tex_wood_coins.png-06d166cd18cca1892093b6796529f7c8.etc2.ctex"]
 
 [params]
 

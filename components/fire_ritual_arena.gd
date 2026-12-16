@@ -12,6 +12,10 @@ extends ArenaEncounter
 
 @export var braziers: Array[NodePath] = []
 @export var lock_message := "Lửa chưa thể truyền tiếp – hãy hạ hết quái đang lao tới!"
+## Nguồn mở nghi thức (node có `is_on`, vd câu đố ray nâng Cầu Sông Bắc – 12/2026). Có giá trị: đài nguồn
+## [0] dựng tắt (start_lit = false, prerequisite = nguồn này) và tự bùng cháy khi nguồn bật – nghi thức phụ không
+## lẫn với việc chính trên đường đi.
+@export var source_unlock: NodePath
 
 var _lit_index := 0
 
@@ -26,6 +30,17 @@ func _ready() -> void:
 			b.connect(&"lit", _on_brazier_lit.bind(i))
 	if done:
 		_light_all.call_deferred()
+	set_process(not done and not source_unlock.is_empty())
+
+
+func _process(_delta: float) -> void:
+	var src := get_node_or_null(source_unlock)
+	if src == null or not bool(src.get(&"is_on")):
+		return
+	set_process(false)
+	var b0 := _brazier(0)
+	if b0 and not bool(b0.get(&"is_on")) and b0.has_method(&"ignite"):
+		b0.call(&"ignite")
 
 
 func _brazier(i: int) -> Node:
@@ -70,6 +85,9 @@ func _on_brazier_lit(_brazier_node: Node, i: int) -> void:
 			var fe := e as ForestEnemy
 			_ensure_enemy_died_connected(fe)
 			fe.spawn_in()
+	# chơi tiếp từ checkpoint: đợt này đã hạ hết từ lượt trước (quái không quay lại) → đài truyền lửa tiếp được ngay
+	if remaining() == 0:
+		_wave_cleared()
 
 
 func _on_enemy_died(_e: ForestEnemy) -> void:

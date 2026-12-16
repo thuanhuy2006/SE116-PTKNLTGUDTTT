@@ -32,6 +32,13 @@ signal boss_defeated
 @export var gift_by_sylph := true
 ## khung thoại trước khi trao (data/dialogue/<map>.json)
 @export var gift_line := "forest.sylph_gift"
+## Tinh linh trao vũ khí (id trong speakers.json) – boss Đầm lầy: "gnome", đất bụi tụ lại thay cho gió
+@export var gift_speaker := "sylph"
+@export var gift_core := Color(0.95, 1.0, 0.97)
+@export var gift_edge := Color(0.5, 1.0, 0.75)
+@export var gift_sfx: StringName = &"fan_tornado"
+## dòng nhỏ dưới "Nhận được …!"
+@export var reward_weapon_hint := "Phím 2 – thổi bay đống lá, đẩy lùi quái. Vũ khí của vùng Sa mạc."
 @export var defeat_text := "Elderroot đã bị đánh bại! Sinh khí của khu rừng đang trở về."
 ## Tái đấu (đã có vũ khí thưởng – cờ `reward_save_key` – từ lần hạ boss trước, vd chơi lại màn): không cốt truyện, không
 ## trao vũ khí, không Lõi Sự sống – chỉ tiêu đề `rematch_text`, rơi `rematch_amber` nguyên liệu và mở Cổng Rễ (đích)
@@ -73,7 +80,8 @@ func _on_enter(b: Node3D) -> void:
 			g.call("close")
 	if b.has_method("set_camera_zoom"):
 		b.call("set_camera_zoom", camera_zoom, 1.0)
-	CameraFocus.show(_boss, (_boss as Node3D).global_position + Vector3.UP * 2.5, 2.2)
+	if not _boss.has_method("handles_intro_camera"):
+		CameraFocus.show(_boss, (_boss as Node3D).global_position + Vector3.UP * 2.5, 2.2)
 	_boss.call("start_fight")
 	fight_started.emit()
 
@@ -148,6 +156,7 @@ func _on_defeated() -> void:
 		weapon_pickup.name = "WeaponReward"
 		weapon_pickup.weapon = reward_weapon
 		weapon_pickup.display_name = reward_weapon_name
+		weapon_pickup.hint = reward_weapon_hint
 		weapon_pickup.model_scene = reward_weapon_model
 		weapon_pickup.save_key = reward_save_key
 		get_parent().add_child(weapon_pickup)
@@ -162,7 +171,7 @@ func _on_defeated() -> void:
 ## Tái đấu: nguyên liệu văng ra + Cổng Rễ (vòng xoáy lá dưới đất + cột sáng) ở chỗ boss chìm = đích
 func _finish_rematch(bpos: Vector3) -> void:
 	if rematch_amber > 0:
-		AmberPickup.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), rematch_amber)
+		GameMaterials.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), GameMaterials.kind_for_node(self), rematch_amber)
 	_spawn_exit(bpos)
 	var g2 := get_node_or_null(goal)
 	if g2:
@@ -219,7 +228,7 @@ func _spawn_exit(pos: Vector3) -> void:
 func _finish_reward(bpos: Vector3) -> void:
 	_spawn_core(bpos)
 	if reward_amber > 0:
-		AmberPickup.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), reward_amber)
+		GameMaterials.spawn(get_parent(), bpos + Vector3(0, 0.5, 2.5), GameMaterials.kind_for_node(self), reward_amber)
 	var g2 := get_node_or_null(goal)
 	if g2:
 		(g2 as Node3D).global_position = bpos + Vector3.UP * 1.0
@@ -317,10 +326,10 @@ func _sylph_gift(pl: Node3D) -> void:
 	pl.set("cinematic_lock", true)
 	if pl is CharacterBody3D:
 		(pl as CharacterBody3D).velocity = Vector3.ZERO
-	# Sylph (đã hồi đủ sức) hiện cạnh Foxy
+	# tinh linh (đã hồi đủ sức) hiện cạnh Foxy
 	var sp: SpiritPresence = null
 	if live:
-		var spk: Dictionary = dm.call("speaker", "sylph")
+		var spk: Dictionary = dm.call("speaker", gift_speaker)
 		sp = SpiritPresence.new()
 		var c = spk.get("color", Color(0.56, 0.91, 0.66))
 		sp.color = c if c is Color else Color(str(c))
@@ -330,7 +339,7 @@ func _sylph_gift(pl: Node3D) -> void:
 		sp.follow(pl)
 	# gió của rừng tụ lại trước mặt Foxy (phía camera nhìn thấy)
 	var at := pl.global_position + Vector3(0, 0, -3.0)
-	Sfx.play(&"fan_tornado", 0.0, 0.03, 1.1)
+	Sfx.play(gift_sfx, 0.0, 0.03, 1.1)
 	Sfx.play(&"day_night_switch", -4.0, 0.02, 1.2)
 	if pl.has_method("set_camera_zoom"):
 		pl.call("set_camera_zoom", 0.75, 0.8)
@@ -339,6 +348,8 @@ func _sylph_gift(pl: Node3D) -> void:
 	weapon_pickup.name = "WeaponReward"
 	weapon_pickup.weapon = reward_weapon
 	weapon_pickup.display_name = reward_weapon_name
+	weapon_pickup.hint = reward_weapon_hint
+	weapon_pickup.glow = gift_edge
 	weapon_pickup.model_scene = reward_weapon_model
 	weapon_pickup.save_key = reward_save_key
 	weapon_pickup.show_pedestal = false
@@ -366,7 +377,7 @@ func _gift_wind(at: Vector3) -> void:
 	pm.size = Vector2(7, 7)
 	ring.mesh = pm
 	var rm := WIND_VFX.create_ground_ring_material({
-		"color_core": Color(0.95, 1.0, 0.97, 1.0), "color_edge": Color(0.5, 1.0, 0.75, 1.0),
+		"color_core": gift_core, "color_edge": gift_edge,
 		"alpha_strength": 0.0, "rot_speed": 4.0, "ring_radius": 0.85, "ring_width": 0.05,
 		"swirl_arms": 6.0, "swirl_twist": 6.0, "inward_scroll": 2.5, "inner_mist": 0.4})
 	ring.material_override = rm
@@ -390,7 +401,7 @@ func _gift_wind(at: Vector3) -> void:
 			sides.append(Vector3.UP * 0.8 + radial * 0.5)
 			widths.append(lerpf(0.08, 0.26, sin(u * PI)))
 		var fm := WIND_VFX.create_wind_flow_material({
-			"color_core": Color(0.98, 1.0, 1.0, 1.0), "color_edge": Color(0.55, 1.0, 0.75, 1.0),
+			"color_core": gift_core, "color_edge": gift_edge,
 			"alpha_strength": 0.0, "emission_boost": 1.6, "scroll_speed": Vector2(-3.2, 0.2),
 			"noise_scale": Vector2(2.2, 5.0), "threshold": 0.22, "feather": 0.42,
 			"edge_fade_u": Vector2(0.14, 0.18), "edge_fade_v": Vector2(0.3, 0.3), "time_offset": float(i) * 0.7})
@@ -408,9 +419,9 @@ func _gift_wind(at: Vector3) -> void:
 	# hạt sinh khí xanh từ khắp nơi bay về
 	var om := StandardMaterial3D.new()
 	om.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	om.albedo_color = Color(0.7, 1.0, 0.75)
+	om.albedo_color = gift_edge.lightened(0.3)
 	om.emission_enabled = true
-	om.emission = Color(0.5, 1.0, 0.6)
+	om.emission = gift_edge
 	om.emission_energy_multiplier = 3.0
 	var sm := SphereMesh.new()
 	sm.radius = 0.09
@@ -431,7 +442,7 @@ func _gift_wind(at: Vector3) -> void:
 		tw.tween_property(o, "global_position", at, randf_range(0.6, 0.9)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(o.queue_free)
 	var light := OmniLight3D.new()
-	light.light_color = Color(0.6, 1.0, 0.75)
+	light.light_color = gift_edge
 	light.light_energy = 0.0
 	light.omni_range = 6.0
 	light.position.y = 1.0
@@ -447,7 +458,7 @@ func _gift_wind(at: Vector3) -> void:
 	var bm := StandardMaterial3D.new()
 	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.albedo_color = Color(0.85, 1.0, 0.9, 0.9)
+	bm.albedo_color = Color(gift_core, 0.9)
 	burst.material_override = bm
 	root.add_child(burst)
 	burst.global_position = at

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpkyi46hcecjy"
 path.s3tc="res://.godot/imported/puzzle_ball_orb_tex_ancient_bronze.png-7683a2c2e184758816cf04a3fc1845c2.s3tc.ctex"
+path.etc2="res://.godot/imported/puzzle_ball_orb_tex_ancient_bronze.png-7683a2c2e184758816cf04a3fc1845c2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/puzzle_ball_orb_tex_ancient_bronze.png"
-dest_files=["res://.godot/imported/puzzle_ball_orb_tex_ancient_bronze.png-7683a2c2e184758816cf04a3fc1845c2.s3tc.ctex"]
+dest_files=["res://.godot/imported/puzzle_ball_orb_tex_ancient_bronze.png-7683a2c2e184758816cf04a3fc1845c2.s3tc.ctex", "res://.godot/imported/puzzle_ball_orb_tex_ancient_bronze.png-7683a2c2e184758816cf04a3fc1845c2.etc2.ctex"]
 
 [params]
 

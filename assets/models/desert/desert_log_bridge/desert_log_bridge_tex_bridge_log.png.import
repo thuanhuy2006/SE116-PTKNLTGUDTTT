@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://uctqkslr0ege"
 path.s3tc="res://.godot/imported/desert_log_bridge_tex_bridge_log.png-5cb8b534ec4df047b6c6dccd57b7e65a.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_log_bridge_tex_bridge_log.png-5cb8b534ec4df047b6c6dccd57b7e65a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/desert/desert_log_bridge/desert_log_bridge_tex_bridge_log.png"
-dest_files=["res://.godot/imported/desert_log_bridge_tex_bridge_log.png-5cb8b534ec4df047b6c6dccd57b7e65a.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_log_bridge_tex_bridge_log.png-5cb8b534ec4df047b6c6dccd57b7e65a.s3tc.ctex", "res://.godot/imported/desert_log_bridge_tex_bridge_log.png-5cb8b534ec4df047b6c6dccd57b7e65a.etc2.ctex"]
 
 [params]
 

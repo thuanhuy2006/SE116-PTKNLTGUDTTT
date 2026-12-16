@@ -11,6 +11,9 @@ const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 @export var impact_radius: float = 2.45
 @export var accent_color: Color = Color(1.0, 0.44, 0.06)
 
+## Vành khí theo bán kính – dựng 1 lần mỗi cỡ, dùng chung mọi nhát búa
+static var _crowns := {}
+
 var _elapsed: float = 0.0
 var _life_duration: float = 0.62
 var _crater_mat: ShaderMaterial = null
@@ -92,7 +95,9 @@ func _build_visuals() -> void:
 	})
 	_crown_mesh = MeshInstance3D.new()
 	_crown_mesh.name = "ImpactCrown"
-	_crown_mesh.mesh = _build_blast_crown_mesh(impact_radius * 0.42, impact_radius * 0.92, 0.68, 28)
+	if not _crowns.has(impact_radius):
+		_crowns[impact_radius] = _build_blast_crown_mesh(impact_radius * 0.42, impact_radius * 0.92, 0.68, 28)
+	_crown_mesh.mesh = _crowns[impact_radius]
 	_crown_mesh.material_override = _crown_mat
 	_crown_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_crown_mesh.position = Vector3(0.0, 0.02, 0.0)

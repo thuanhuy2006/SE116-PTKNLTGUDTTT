@@ -653,6 +653,7 @@ func _apply_wind_hit(hits: int) -> void:
 		can_be_attacked = false
 		collision_layer = 0
 		remove_from_group(&"tomb_healing_pillar")
+		Sfx.play_3d(&"stone_break", global_position, 1.0, 0.05, 0.88)
 		if _hp_bar != null:
 			_hp_bar.visible = false
 		if _heal_stream_root != null:
@@ -682,7 +683,6 @@ func _apply_wind_hit(hits: int) -> void:
 
 	if new_broken > prev_broken:
 		_apply_collapsed_height_state(new_broken, true)
-
 	_update_durability_bar()
 	if _hp_bar != null:
 		_hp_bar.visible = can_be_attacked and (_wind_hits_left < maxi(wind_hits_required, 1))

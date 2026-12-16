@@ -436,7 +436,7 @@ func t_layout() -> void:
 	check(eh.find_child("EconomyPanel", true, false) == null, "HUD Endless đã bỏ cụm Vàng góc trên phải")
 	check(dn_ctrl != null and not dn_ctrl.visible, "HUD Endless tắt biểu tượng Mặt Trời (1152×648)")
 	check(not ot_r.intersects(pc_r) and not eb_r.intersects(bb_r),
-		"EndlessHudOverlay không đè GameHud (Overtime/Echo vs Player/BossBar)")
+		"EndlessHudOverlay không đè GameHud (Overtime %s / Echo %s vs Player %s / BossBar %s)" % [ot_r, eb_r, pc_r, bb_r])
 	hud_vp.queue_free()
 	await frames(1)
 

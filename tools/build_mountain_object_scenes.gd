@@ -15,10 +15,15 @@ const S_CRYSTAL_REFLECTOR := preload("res://entities/objects/mountain/crystal_re
 const S_CRYSTAL_RECEIVER := preload("res://entities/objects/mountain/crystal_receiver_pedestal.gd")
 const S_RUNE_GATE := preload("res://entities/objects/mountain/mountain_rune_gate.gd")
 const S_RESONANCE_STAKE := preload("res://entities/objects/mountain/mountain_resonance_stake.gd")
+const S_HOLLOW_VINES := preload("res://entities/objects/mountain/mountain_hollow_vines.gd")
+const S_ASH_HEAP := preload("res://entities/objects/mountain/mountain_ash_heap.gd")
+const S_CHAIN_BELL := preload("res://entities/objects/mountain/mountain_chain_bell.gd")
 const S_MINECART_PUZZLE := preload("res://entities/objects/mountain/mountain_minecart_puzzle.gd")
 const S_FORGE_LIFT := preload("res://entities/objects/mountain/mountain_forge_lift.gd")
+const S_FORGE_GATE := preload("res://entities/objects/mountain/mountain_forge_gate.gd")
 
 var _mats: Dictionary = {}
+var _failed := false
 
 
 func _initialize() -> void:
@@ -57,7 +62,8 @@ func _solid_mat(mat_name: String, col: Color, rough: float = 0.7, metallic: floa
 
 func _init_materials() -> void:
 	var mat_base_rock := _tex_mat("BaseRock", "base_rock_albedo.png", Color(0.96, 0.95, 0.92), 0.88)
-	var mat_floor := _tex_mat("StoneFloor", "stone_floor_albedo.png", Color(0.99, 0.98, 0.95), 0.84)
+	# Ảnh đá lát ngả xanh dương: nhân màu ấm → đá xám ấm, khớp đá lát địa hình Núi (natural_ground)
+	var mat_floor := _tex_mat("StoneFloor", "stone_floor_albedo.png", Color(1.22, 1.12, 0.92), 0.84)
 	var mat_wall := _tex_mat("StoneWall", "stone_wall_albedo.png", Color(0.98, 0.96, 0.92), 0.86)
 	var mat_basalt := _tex_mat("CooledBasalt", "cooled_basalt_albedo.png", Color(0.92, 0.94, 1.0), 0.86)
 	var mat_cliff := _tex_mat("CliffRock", "cliff_rock_albedo.png", Color(0.95, 0.93, 0.89), 0.88)
@@ -70,6 +76,7 @@ func _init_materials() -> void:
 	var mat_seam := _solid_mat("CrackSeam", Color(0.14, 0.12, 0.13), 0.95)
 
 	var mat_ember := _solid_mat("EmberGlow", Color(1.0, 0.50, 0.12), 0.40, 0.0, Color(1.0, 0.45, 0.08), 1.8)
+	var mat_coal_glow := _solid_mat("BrazierCoalGlow", Color(0.85, 0.22, 0.04), 0.80, 0.0, Color(1.0, 0.24, 0.03), 0.9)
 	var mat_magma := _solid_mat("MagmaCore", Color(1.0, 0.62, 0.12), 0.25, 0.0, Color(1.0, 0.42, 0.06), 2.8)
 	var mat_heat_rim := _solid_mat("BasaltHeatRim", Color(0.90, 0.34, 0.08), 0.55, 0.0, Color(1.0, 0.32, 0.05), 1.1)
 	var mat_rune := _solid_mat("RuneCyan", Color(0.32, 0.86, 0.98), 0.35, 0.0, Color(0.24, 0.84, 1.0), 1.6)
@@ -146,10 +153,19 @@ func _init_materials() -> void:
 		"ArchIron": mat_iron,
 		"ArchBronze": mat_bronze,
 		"ArchTorchEmber": mat_ember,
+		"AshBasalt": mat_basalt,
+		"BellBasalt": mat_basalt,
+		"BellStone": mat_wall,
+		"BellIron": mat_iron,
+		"ForgeGateIron": mat_iron,
+		"BellBronze": mat_bronze,
+		"AshEmber": mat_ember,
+		"BrazierCoalGlow": mat_coal_glow,
 	}
 
 
-func _load_glb_meshes(obj_name: String) -> Dictionary:
+## Nạp glb → { tên object: { "mesh": Mesh, "xform": Transform3D } } (transform node trong scene glb, đã theo trục Godot).
+func _load_glb_parts(obj_name: String) -> Dictionary:
 	var path := "%s/%s/%s.glb" % [MODELS_DIR, obj_name, obj_name]
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
@@ -157,9 +173,11 @@ func _load_glb_meshes(obj_name: String) -> Dictionary:
 	var err := doc.append_from_file(abs_path, state)
 	if err != OK:
 		push_error("Lỗi nạp GLB %s: %s" % [path, error_string(err)])
+		_failed = true
 		return {}
 	var scene := doc.generate_scene(state)
 	if scene == null:
+		_failed = true
 		return {}
 	var result := {}
 	var q: Array[Node] = [scene]
@@ -169,12 +187,56 @@ func _load_glb_meshes(obj_name: String) -> Dictionary:
 			var mi := cur as MeshInstance3D
 			var dup_mesh := mi.mesh.duplicate(true) as Mesh
 			_apply_material_table(dup_mesh)
-			result[String(mi.name)] = dup_mesh
+			_check_embedded(dup_mesh, obj_name)
+			# Transform tích lũy từ gốc scene glb tới node (bỏ gốc)
+			var xf := Transform3D.IDENTITY
+			var n: Node = mi
+			while n != null and n != scene:
+				if n is Node3D:
+					xf = (n as Node3D).transform * xf
+				n = n.get_parent()
+			result[String(mi.name)] = {"mesh": dup_mesh, "xform": xf}
 		for c in cur.get_children():
 			q.append(c)
 	scene.free()
 	return result
 
+
+func _load_glb_meshes(obj_name: String) -> Dictionary:
+	var parts := _load_glb_parts(obj_name)
+	var result := {}
+	for k in parts.keys():
+		result[k] = parts[k]["mesh"]
+	return result
+
+
+## Vật liệu còn ảnh nhúng (resource_path rỗng) → báo lỗi, bake thất bại.
+func _check_embedded(mesh: Mesh, scene_name: String) -> void:
+	for s_idx in mesh.get_surface_count():
+		var sm := mesh.surface_get_material(s_idx) as BaseMaterial3D
+		if sm != null and sm.albedo_texture != null and sm.albedo_texture.resource_path == "":
+			push_error("Ảnh nhúng: %s/%s" % [scene_name, sm.resource_name])
+			_failed = true
+
+
+## Thêm node Model (quay PI quanh Y để mặt trước hướng +Z) làm con của root.
+func _add_model_root(root: Node3D) -> Node3D:
+	var model := Node3D.new()
+	model.name = "Model"
+	model.rotation.y = PI
+	root.add_child(model)
+	model.owner = root
+	return model
+
+
+func _add_part(model: Node3D, parts: Dictionary, part_name: String, owner_root: Node) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	mi.mesh = parts[part_name]["mesh"]
+	mi.transform = parts[part_name]["xform"]
+	model.add_child(mi)
+	mi.owner = owner_root
+	return mi
 
 func _apply_material_table(mesh: Mesh) -> void:
 	for s_idx in mesh.get_surface_count():
@@ -243,31 +305,52 @@ func _save_scene(root: Node, obj_name: String) -> void:
 
 func _run() -> void:
 	_init_materials()
-	_bake_cracked_boulder()
-	_bake_hinged_ramp()
-	_bake_topple_pillar()
-	_bake_crystal_reflector_pillar()
-	_bake_crystal_receiver_pedestal()
-	_bake_mountain_rune_gate()
-	_bake_basalt_stepping_stone()
-	_bake_basalt_column_cluster()
-	_bake_mountain_forge_hut()
-	_bake_caldera_forge_citadel()
-	_bake_mountain_crystal_cluster()
-	_bake_mountain_mining_scaffold()
-	_bake_mountain_slate_boulder()
-	_bake_mountain_resonance_stake()
-	_bake_mountain_cave_arch()
-	_bake_cave_mine_timber_frame()
-	_bake_cave_wooden_walkway()
-	_bake_cave_minecart_set()
-	_bake_cave_rune_brazier_pillar()
-	_bake_cave_stone_dais()
-	_bake_mountain_minecart_puzzle()
-	_bake_mountain_forge_lift()
-	print("=== BAKED ALL 22 MOUNTAIN OBJECT SCENES ===")
-	quit(0)
-
+	var only_target := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only_target = arg.trim_prefix("--only=").strip_edges()
+	var table := {
+		"mountain_cracked_boulder": _bake_cracked_boulder,
+		"mountain_hinged_ramp": _bake_hinged_ramp,
+		"mountain_topple_pillar": _bake_topple_pillar,
+		"crystal_reflector_pillar": _bake_crystal_reflector_pillar,
+		"crystal_receiver_pedestal": _bake_crystal_receiver_pedestal,
+		"mountain_rune_gate": _bake_mountain_rune_gate,
+		"basalt_stepping_stone": _bake_basalt_stepping_stone,
+		"basalt_column_cluster": _bake_basalt_column_cluster,
+		"mountain_forge_hut": _bake_mountain_forge_hut,
+		"caldera_forge_citadel": _bake_caldera_forge_citadel,
+		"mountain_crystal_cluster": _bake_mountain_crystal_cluster,
+		"mountain_mining_scaffold": _bake_mountain_mining_scaffold,
+		"mountain_slate_boulder": _bake_mountain_slate_boulder,
+		"mountain_resonance_stake": _bake_mountain_resonance_stake,
+		"mountain_hollow_vines": _bake_mountain_hollow_vines,
+		"mountain_ash_heap": _bake_mountain_ash_heap,
+		"mountain_chain_bell": _bake_mountain_chain_bell,
+		"mountain_cave_arch": _bake_mountain_cave_arch,
+		"cave_mine_timber_frame": _bake_cave_mine_timber_frame,
+		"cave_wooden_walkway": _bake_cave_wooden_walkway,
+		"cave_minecart_set": _bake_cave_minecart_set,
+		"cave_rune_brazier_pillar": _bake_cave_rune_brazier_pillar,
+		"mountain_fire_brazier": _bake_mountain_fire_brazier,
+		"mountain_torches": _bake_mountain_torches,
+		"cave_stone_dais": _bake_cave_stone_dais,
+		"mountain_minecart_puzzle": _bake_mountain_minecart_puzzle,
+		"mountain_forge_lift": _bake_mountain_forge_lift,
+	}
+	if only_target != "":
+		if not table.has(only_target):
+			push_error("--only không có hàm bake: %s" % only_target)
+			quit(1)
+			return
+		(table[only_target] as Callable).call()
+		print("=== BAKED %s ===" % only_target)
+		quit(1 if _failed else 0)
+		return
+	for bake in table.values():
+		(bake as Callable).call()
+	print("=== BAKED ALL %d MOUNTAIN OBJECT SCENES ===" % table.size())
+	quit(1 if _failed else 0)
 
 func _bake_cracked_boulder() -> void:
 	var m := _load_glb_meshes("mountain_cracked_boulder")
@@ -297,7 +380,7 @@ func _bake_hinged_ramp() -> void:
 	_add_box_col(base, "PierLCol", Vector3(-1.75, 0.52, 2.9), Vector3(0.65, 1.04, 1.1), root)
 	_add_box_col(base, "PierRCol", Vector3(1.75, 0.52, 2.9), Vector3(0.65, 1.04, 1.1), root)
 	_add_box_col(base, "BaseSillCol", Vector3(0.0, 0.26, 2.9), Vector3(2.9, 0.52, 1.1), root)
-	var entry_slope := _add_box_col(base, "EntrySlopeCol", Vector3(0.0, 0.48, 3.85), Vector3(2.9, 0.22, 1.8), root)
+	var entry_slope := _add_box_col(base, "EntrySlopeCol", Vector3(0.0, 0.465, 3.725), Vector3(2.9, 0.22, 2.2), root)
 	entry_slope.rotation_degrees.x = 32.0
 
 	var pivot := Node3D.new()
@@ -314,7 +397,7 @@ func _bake_hinged_ramp() -> void:
 	_add_box_col(deck, "DeckCol", Vector3(0.0, 0.14, -3.15), Vector3(3.45, 0.36, 6.2), root)
 	_add_box_col(deck, "CurbL", Vector3(-1.58, 0.34, -3.15), Vector3(0.32, 0.36, 6.1), root)
 	_add_box_col(deck, "CurbR", Vector3(1.58, 0.34, -3.15), Vector3(0.32, 0.36, 6.1), root)
-	var exit_slope := _add_box_col(deck, "ExitSlopeCol", Vector3(0.0, -0.34, -6.95), Vector3(2.9, 0.22, 1.8), root)
+	var exit_slope := _add_box_col(deck, "ExitSlopeCol", Vector3(0.0, -0.355, -7.125), Vector3(2.9, 0.22, 2.2), root)
 	exit_slope.rotation_degrees.x = -32.0
 
 	var wedge := StaticBody3D.new()
@@ -323,8 +406,9 @@ func _bake_hinged_ramp() -> void:
 	wedge.set("part_id", &"wedge")
 	root.add_child(wedge)
 	wedge.owner = root
-	_add_mesh(wedge, "Mesh", m["CrackedWedge"], root)
-	_add_box_col(wedge, "WedgeCol", Vector3(0.0, 0.45, -2.55), Vector3(2.2, 1.0, 1.5), root)
+	var wedge_mesh := _add_mesh(wedge, "Mesh", m["CrackedWedge"], root)
+	wedge_mesh.scale = Vector3(1.08, 1.26, 1.05)
+	_add_box_col(wedge, "WedgeCol", Vector3(0.0, 1.15, -2.50), Vector3(3.2, 2.3, 1.55), root)
 
 	_save_scene(root, "mountain_hinged_ramp")
 
@@ -416,8 +500,9 @@ func _bake_mountain_rune_gate() -> void:
 		root.add_child(door)
 		door.owner = root
 		_add_mesh(door, "Mesh", m[side_name], root)
-		var cx := -1.22 if side_name == "DoorLeft" else 1.22
-		_add_box_col(door, "Col", Vector3(cx, 2.30, 0.0), Vector3(2.40, 4.32, 0.86), root)
+		# Hộp cánh lấn qua tim cổng 1 cm (2 cánh chồng 2 cm): không còn khe giữa 2 cánh khi đóng.
+		var cx := -1.225 if side_name == "DoorLeft" else 1.225
+		_add_box_col(door, "Col", Vector3(cx, 2.30, 0.0), Vector3(2.47, 4.32, 0.86), root)
 
 	_save_scene(root, "mountain_rune_gate")
 
@@ -450,33 +535,109 @@ func _bake_mountain_forge_hut() -> void:
 	_save_scene(root, "mountain_forge_hut")
 
 
+## Đại Lò Rèn: MỘT model gồm cả toà lò, bậc thang, cổng (khung, 2 cánh, 3 hốc ấn, lửa cổng) và sảnh lò sau cửa.
+## Gốc scene = giữa nền toà lò, mặt trước -Z (như mọi công trình Map Núi – đặt với góc quay 180° thì quay mặt về Nam).
+## Trong hàm này `c` = (sang Đông, cao, ra trước) khi đứng ngoài sân nhìn vào lò; `at` đổi sang toạ độ scene.
 func _bake_caldera_forge_citadel() -> void:
-	var m := _load_glb_meshes("caldera_forge_citadel")
+	var parts := _load_glb_parts("caldera_forge_citadel")
 	var root := StaticBody3D.new()
 	root.name = "CalderaForgeCitadel"
-	_add_mesh(root, "Mesh", m.values()[0], root)
-	_add_box_col(root, "MainZigguratCol", Vector3(0.0, 22.0, 1.0), Vector3(33.0, 44.0, 19.0), root)
-	_add_box_col(root, "PlinthCol", Vector3(0.0, 1.2, -2.0), Vector3(34.0, 2.4, 21.0), root)
-	_add_box_col(root, "WestWingOuterPierCol", Vector3(30.2, 8.0, 0.0), Vector3(4.8, 36.0, 15.0), root)
-	_add_box_col(root, "WestWingBridgeCol", Vector3(23.0, 20.0, 0.0), Vector3(15.0, 12.0, 14.0), root)
-	_add_box_col(root, "EastWingCol", Vector3(-23.0, 10.0, -3.5), Vector3(15.0, 38.0, 23.0), root)
-	_add_cyl_col(root, "CauldronCol", Vector3(0.0, 3.2, -10.6), 2.7, 2.2, root)
-	var light := OmniLight3D.new()
-	light.name = "ForgeGlowLight"
-	light.position = Vector3(0.0, 9.5, -11.5)
-	light.omni_range = 34.0
-	light.light_color = Color(1.0, 0.50, 0.14)
-	light.light_energy = 3.0
-	root.add_child(light)
-	light.owner = root
-	var crown_light := OmniLight3D.new()
-	crown_light.name = "ForgeCrownLight"
-	crown_light.position = Vector3(0.0, 38.0, -8.5)
-	crown_light.omni_range = 36.0
-	crown_light.light_color = Color(1.0, 0.50, 0.14)
-	crown_light.light_energy = 2.6
-	root.add_child(crown_light)
-	crown_light.owner = root
+	root.set_script(S_FORGE_GATE)
+	# Foxy chỉ khuất sau mặt tiền khi đã bước vào cổng (đang chuyển màn) → không làm mờ cả toà lò
+	root.add_to_group("xray_ignore", true)
+	var at := func(c: Vector3) -> Vector3: return Vector3(-c.x, c.y, -c.z)
+	var model := Node3D.new()
+	model.name = "Model"
+	root.add_child(model)
+	model.owner = root
+	for part_name in ["CalderaForgeCitadel", "GateSocket_1", "GateSocket_2", "GateSocket_3", "LavaGlow"]:
+		_add_part(model, parts, part_name, root)
+	# Cánh cửa: gốc glb nằm ở bản lề → StaticBody3D bản lề đặt theo xform glb (xoay quanh Y), mesh + hộp va chạm bên trong.
+	# Cánh trái kéo từ bản lề vào giữa theo +x glb, cánh phải theo -x.
+	for door in ["DoorLeft", "DoorRight"]:
+		var hinge := StaticBody3D.new()
+		hinge.name = door
+		hinge.transform = parts[door]["xform"]
+		hinge.add_to_group("xray_ignore", true)
+		model.add_child(hinge)
+		hinge.owner = root
+		_add_mesh(hinge, "Mesh", parts[door]["mesh"], root)
+		var dx := 1.0 if door == "DoorLeft" else -1.0
+		# Hộp cánh lấn qua tim cổng 2 cm (2 cánh chồng 4 cm): không còn khe giữa 2 cánh khi đóng.
+		_add_box_col(hinge, "CollisionShape3D", Vector3(dx * 1.74, 2.95, 0.0), Vector3(3.52, 5.9, 0.4), root)
+
+	var box := func(n: String, c: Vector3, size: Vector3) -> void: _add_box_col(root, n, at.call(c), size, root)
+	# Thân lò chừa lòng cổng (x ±3,8, sâu 5 m) và sảnh lò (x ±6,6, z -8,8..1,9)
+	box.call("HullBackCol", Vector3(0.0, 22.0, -9.5), Vector3(33.0, 44.0, 1.4))
+	box.call("HullOverHallCol", Vector3(0.0, 28.5, -3.45), Vector3(13.2, 31.0, 10.7))
+	box.call("HullOverDoorCol", Vector3(0.0, 27.3, 5.2), Vector3(7.6, 33.4, 6.6))
+	box.call("PlinthLowCol", Vector3(0.0, 0.6, -0.8), Vector3(34.0, 1.2, 20.0))
+	box.call("PlinthHighCol", Vector3(0.0, 1.8, -1.4), Vector3(31.6, 1.2, 17.6))
+	box.call("LandingCol", Vector3(0.0, 1.2, 8.9), Vector3(10.4, 2.4, 4.2))
+	box.call("HallDaisCol", Vector3(0.0, 2.8, -7.0), Vector3(8.6, 0.8, 3.6))
+	box.call("HallAnvilCol", Vector3(0.0, 4.0, -6.7), Vector3(2.5, 1.7, 1.3))
+	# Bậc thang: dốc phẳng 31° qua mũi bậc, đi lên mượt
+	var ramp := CollisionShape3D.new()
+	ramp.name = "StairRampCol"
+	var wedge := ConvexPolygonShape3D.new()
+	var pts := PackedVector3Array()
+	for x in [-5.2, 5.2]:
+		for q: Vector2 in [Vector2(0.0, 15.5), Vector2(0.0, 11.0), Vector2(2.4, 11.5), Vector2(2.4, 11.0)]:
+			pts.append(at.call(Vector3(x, q.x, q.y)))
+	wedge.points = pts
+	ramp.shape = wedge
+	root.add_child(ramp)
+	ramp.owner = root
+	for sx in [-1.0, 1.0]:
+		var tag := "W" if sx < 0.0 else "E"
+		box.call("HullSideCol" + tag, Vector3(sx * 11.55, 22.0, -3.45), Vector3(9.9, 44.0, 10.7))
+		box.call("HullFrontCol" + tag, Vector3(sx * 10.15, 22.0, 5.2), Vector3(12.7, 44.0, 6.6))
+		box.call("HallPillarsCol" + tag, Vector3(sx * 5.4, 6.4, -3.6), Vector3(2.4, 8.0, 9.0))
+		box.call("ParapetHighCol" + tag, Vector3(sx * 5.8, 1.78, 9.9), Vector3(1.3, 3.55, 4.6))
+		box.call("ParapetLowCol" + tag, Vector3(sx * 5.8, 1.06, 13.7), Vector3(1.3, 2.12, 3.3))
+		_add_cyl_col(root, "BrazierCol" + tag, at.call(Vector3(sx * 5.8, 3.2, 14.5)), 0.6, 2.2, root)
+		_add_cyl_col(root, "CauldronCol" + tag, at.call(Vector3(sx * 10.4, 1.35, 11.9)), 2.3, 2.7, root)
+		box.call("GateJambCol" + tag, Vector3(sx * 4.15, 5.7, 7.1), Vector3(1.3, 6.6, 1.8))
+	box.call("GateArchCol", Vector3(0.0, 10.4, 6.8), Vector3(9.4, 3.6, 1.2))
+	box.call("WestWingOuterPierCol", Vector3(-30.2, 8.0, 0.0), Vector3(4.8, 36.0, 15.0))
+	box.call("WestWingBridgeCol", Vector3(-23.0, 20.0, 0.0), Vector3(15.0, 12.0, 14.0))
+	box.call("EastWingCol", Vector3(23.0, 10.0, 3.5), Vector3(15.0, 38.0, 23.0))
+
+	# [tên, vị trí, tầm, độ sáng]: lửa trước mặt tiền, lửa đỉnh lò, lửa trong sảnh sau cửa
+	for l: Array in [["ForgeGlowLight", Vector3(0.0, 9.5, 11.5), 34.0, 3.0], ["ForgeCrownLight", Vector3(0.0, 38.0, 8.5), 36.0, 2.6],
+			["HallLight", Vector3(0.0, 6.4, -4.0), 11.0, 2.4]]:
+		var light := OmniLight3D.new()
+		light.name = l[0]
+		light.position = at.call(l[1])
+		light.omni_range = l[2]
+		light.light_color = Color(1.0, 0.50, 0.14)
+		light.light_energy = l[3]
+		root.add_child(light)
+		light.owner = root
+
+	# Lối sang màn boss: vùng vô hình trong sảnh, cách mặt cửa ~4 m (cùng cơ chế cổng boss Sa mạc, một chiều)
+	var goal := Area3D.new()
+	goal.name = "Goal"
+	goal.set_script(load("res://components/pyramid_boss_portal.gd"))   # nạp lúc chạy: script này cần autoload
+	goal.set("start_active", false)
+	goal.set("target_scene_path", "res://levels/mountain/mountain_boss.tscn")
+	goal.set("target_portal", "SpawnPoint")
+	goal.set("transition_message", "Tiến vào Đại Lò Rèn...")
+	goal.set("one_way", true)
+	goal.collision_layer = 0
+	goal.collision_mask = 3
+	goal.transform = S_FORGE_GATE.GATE * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.0, -5.0))
+	root.add_child(goal)
+	goal.owner = root
+	_add_box_col(goal, "CollisionShape3D", Vector3.ZERO, Vector3(6.0, 6.0, 2.0), root)
+	var area := Area3D.new()
+	area.name = "LockedArea"
+	area.collision_layer = 0
+	area.collision_mask = 3
+	area.transform = S_FORGE_GATE.GATE * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 3.0))
+	root.add_child(area)
+	area.owner = root
+	_add_box_col(area, "CollisionShape3D", Vector3.ZERO, Vector3(9.0, 4.0, 4.0), root)
 	_save_scene(root, "caldera_forge_citadel")
 
 
@@ -516,23 +677,86 @@ func _bake_mountain_slate_boulder() -> void:
 
 
 func _bake_mountain_resonance_stake() -> void:
-	var m := _load_glb_meshes("mountain_resonance_stake")
+	var parts := _load_glb_parts("mountain_resonance_stake")
 	var root := StaticBody3D.new()
 	root.name = "MountainResonanceStake"
 	root.set_script(S_RESONANCE_STAKE)
-	_add_mesh(root, "BasePlinth", m["BasePlinth"], root)
-	_add_mesh(root, "StakeShaft", m["StakeShaft"], root)
-	_add_mesh(root, "RuneRing", m["RuneRing"], root)
-	_add_cyl_col(root, "Col", Vector3(0.0, 1.05, 0.0), 0.65, 2.10, root)
+	# Script tìm StakeShaft / RuneRing / OmniLight3D trực tiếp dưới root → không bọc Model;
+	# xoay PI quanh Y ngay trong transform từng phần để mặt rune hướng +Z (Nam)
+	var flip := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	for part_name in ["BasePlinth", "StakeShaft", "RuneRing"]:
+		var mi := _add_part(root, parts, part_name, root)
+		mi.transform = flip * mi.transform
+	_add_cyl_col(root, "Col", Vector3(0.0, 0.98, 0.0), 0.6, 1.95, root)
 	var light := OmniLight3D.new()
 	light.name = "OmniLight3D"
-	light.position = Vector3(0.0, 1.55, 0.0)
+	light.position = Vector3(0.0, 1.4, 0.0)
 	light.omni_range = 5.5
 	light.light_color = Color(1.0, 0.62, 0.16)
 	light.light_energy = 0.45
 	root.add_child(light)
 	light.owner = root
 	_save_scene(root, "mountain_resonance_stake")
+
+func _bake_mountain_hollow_vines() -> void:
+	var parts := _load_glb_parts("mountain_hollow_vines")
+	var root := StaticBody3D.new()
+	root.name = "MountainHollowVines"
+	root.set_script(S_HOLLOW_VINES)
+	var model := _add_model_root(root)
+	for part_name in ["Crown", "Curtain", "Blooms"]:
+		_add_part(model, parts, part_name, root)
+	_add_box_col(root, "Col", Vector3(0.0, 1.9, 0.15), Vector3(3.2, 3.8, 0.5), root)
+	_save_scene(root, "mountain_hollow_vines")
+
+
+func _bake_mountain_ash_heap() -> void:
+	var parts := _load_glb_parts("mountain_ash_heap")
+	var root := StaticBody3D.new()
+	root.name = "MountainAshHeap"
+	root.set_script(S_ASH_HEAP)
+	var model := _add_model_root(root)
+	for part_name in ["Mound", "Charcoal", "Embers", "Rocks"]:
+		_add_part(model, parts, part_name, root)
+	# Rocks là đá thấp, đi qua được → không có va chạm riêng
+	_add_cyl_col(root, "Col", Vector3(0.0, 1.3, 0.0), 1.9, 2.6, root)
+	_save_scene(root, "mountain_ash_heap")
+
+
+func _bake_mountain_chain_bell() -> void:
+	var parts := _load_glb_parts("mountain_chain_bell")
+	var root := StaticBody3D.new()
+	root.name = "MountainChainBell"
+	root.set_script(S_CHAIN_BELL)
+	var model := _add_model_root(root)
+	# Pulley / Pulley2 có gốc ngay tâm trục (quay quanh Z cục bộ) → thêm thẳng.
+	# Target có gốc ở (0,0,0) → bọc trong TargetPivot đặt ở chân bia để ngả quanh mép dưới.
+	for part_name in ["Gantry", "Pulley", "Pulley2", "Bell", "BellChain", "WeightChain", "Counterweight", "ChainLock"]:
+		_add_part(model, parts, part_name, root)
+	var pivot := Node3D.new()
+	pivot.name = "TargetPivot"
+	pivot.position = Vector3(2.0, 2.85, 0.0)
+	model.add_child(pivot)
+	pivot.owner = root
+	var target := MeshInstance3D.new()
+	target.name = "Target"
+	target.mesh = parts["Target"]["mesh"]
+	target.transform = Transform3D(parts["Target"]["xform"].basis, parts["Target"]["xform"].origin - pivot.position)
+	pivot.add_child(target)
+	target.owner = root
+	_add_box_col(root, "PostColL", Vector3(2.0, 2.5, 0.0), Vector3(0.95, 5.0, 0.95), root)
+	_add_box_col(root, "PostColR", Vector3(-2.0, 2.5, 0.0), Vector3(0.95, 5.0, 0.95), root)
+	_add_cyl_col(root, "BellCol", Vector3(0.0, 1.22, 0.0), 1.05, 2.45, root)
+	# Hộp trúng đạn đặt dưới bia theo phương đứng, ở mặt trước trụ mang bia (sau PI: x = -2.0)
+	var tb := StaticBody3D.new()
+	tb.name = "TargetBody"
+	tb.set_script(S_HIT_PART)
+	tb.set("part_id", &"target")
+	tb.position = Vector3(-2.0, 1.0, 0.55)
+	root.add_child(tb)
+	tb.owner = root
+	_add_box_col(tb, "Col", Vector3(0.0, 1.0, 0.0), Vector3(0.9, 4.2, 0.9), root)
+	_save_scene(root, "mountain_chain_bell")
 
 
 func _bake_mountain_cave_arch() -> void:
@@ -623,6 +847,55 @@ func _bake_cave_rune_brazier_pillar() -> void:
 	root.add_child(light)
 	light.owner = root
 	_save_scene(root, "cave_rune_brazier_pillar")
+
+
+## Ngọn lửa StylizedFire (gốc = mặt than). `glow`: bán kính ánh lửa hắt – thay đèn thật (giới hạn 8 đèn / mesh).
+func _add_fire(root: Node3D, node_name: String, pos: Vector3, radius: float, height: float, glow: float, tongues := 7, embers := 10) -> void:
+	var f := StylizedFire.new()
+	f.name = node_name
+	f.position = pos
+	f.radius = radius
+	f.height = height
+	f.glow_radius = glow
+	f.tongues = tongues
+	f.embers = embers
+	root.add_child(f)
+	f.owner = root
+
+
+## Chậu lửa trang trí của map Núi (thay desert_brazier – chậu đó đậy nắp, lửa tắt sẵn để bật theo câu đố).
+func _bake_mountain_fire_brazier() -> void:
+	var m := _load_glb_meshes("mountain_fire_brazier")
+	var root := StaticBody3D.new()
+	root.name = "MountainFireBrazier"
+	_add_mesh(root, "FireBrazier", m["FireBrazier"], root)
+	_add_fire(root, "Fire", Vector3(0.0, 1.5, 0.0), 0.5, 1.35, 4.6)
+	_add_cyl_col(root, "Col", Vector3(0.0, 0.8, 0.0), 0.78, 1.6, root)
+	_save_scene(root, "mountain_fire_brazier")
+
+
+## 4 mẫu đuốc map Núi (một .glb, mỗi mẫu một scene). Bảng: mesh, va chạm [bán kính, cao], các ngọn lửa [vị trí, bán kính, cao], ánh lửa.
+func _bake_mountain_torches() -> void:
+	var m := _load_glb_meshes("mountain_torches")
+	var specs := {
+		"post": ["TorchPost", [0.32, 2.3], [[Vector3(0.0, 2.24, 0.0), 0.22, 0.85]], 5.4],
+		"tripod": ["TorchTripod", [0.42, 1.7], [[Vector3(0.0, 1.68, 0.0), 0.30, 0.9]], 5.4],
+		"pillar": ["TorchPillar", [0.55, 2.7], [[Vector3(0.86, 2.26, 0.0), 0.17, 0.7], [Vector3(-0.86, 2.26, 0.0), 0.17, 0.7]], 6.0],
+		"stake": ["TorchStake", [0.18, 1.25], [[Vector3(0.12, 1.22, 0.0), 0.14, 0.6]], 4.4],
+	}
+	for key: String in specs:
+		var sp: Array = specs[key]
+		var root := StaticBody3D.new()
+		root.name = "Mountain" + String(sp[0])
+		_add_mesh(root, String(sp[0]), m[sp[0]], root)
+		var fires: Array = sp[2]
+		for i in fires.size():
+			# Nhiều ngọn lửa → chỉ ngọn đầu có ánh lửa, tâm dời về giữa
+			_add_fire(root, "Fire%d" % i, fires[i][0], fires[i][1], fires[i][2], float(sp[3]) if i == 0 else 0.0, 5, 5)
+			if i == 0 and fires.size() > 1:
+				(root.get_node("Fire0") as StylizedFire).glow_offset = Vector3(-(fires[0][0] as Vector3).x, 0.0, 0.5)
+		_add_cyl_col(root, "Col", Vector3(0.0, sp[1][1] * 0.5, 0.0), sp[1][0], sp[1][1], root)
+		_save_scene(root, "mountain_torch_" + key)
 
 
 func _bake_cave_stone_dais() -> void:

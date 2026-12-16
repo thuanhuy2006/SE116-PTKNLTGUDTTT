@@ -314,6 +314,25 @@ static func draw_material_artwork(canvas: CanvasItem, rect: Rect2, icon_type: St
 				canvas.draw_colored_polygon(fill, base_color if k != 1 else base_color.lightened(0.12))
 				canvas.draw_line(o + Vector2(0, -r * 0.4), o + Vector2(0, r * 0.45), accent_color, maxf(2.0, r * 0.06))
 
+		"fire_stone":
+			# Đá Hỏa Tinh – khối đá sẫm góc cạnh, khe nứt lộ lõi lửa
+			var rock := PackedVector2Array([
+				c + Vector2(-r * 0.2, -r * 0.98), c + Vector2(r * 0.62, -r * 0.62), c + Vector2(r * 0.92, r * 0.12),
+				c + Vector2(r * 0.5, r * 0.88), c + Vector2(-r * 0.42, r * 0.92), c + Vector2(-r * 0.9, r * 0.2),
+				c + Vector2(-r * 0.74, -r * 0.52),
+			])
+			canvas.draw_colored_polygon(rock, Color(0.09, 0.06, 0.05))
+			var rfill := PackedVector2Array()
+			for p in rock:
+				rfill.append(c + (p - c) * 0.9)
+			canvas.draw_colored_polygon(rfill, Color(0.24, 0.17, 0.15))
+			var crack := PackedVector2Array([
+				c + Vector2(-r * 0.12, -r * 0.62), c + Vector2(r * 0.3, -r * 0.1), c + Vector2(r * 0.08, r * 0.18),
+				c + Vector2(r * 0.34, r * 0.62), c + Vector2(-r * 0.18, r * 0.3), c + Vector2(r * 0.02, -r * 0.04),
+			])
+			canvas.draw_colored_polygon(crack, base_color)
+			canvas.draw_circle(c + Vector2(r * 0.1, r * 0.08), r * 0.18, accent_color)
+
 		"book":
 			# Bí Kíp Hộ Vệ – sổ bìa da, gáy đậm, huy hiệu lá vàng, mép giấy kem
 			var cover := Rect2(c - Vector2(r * 0.72, r * 0.95), Vector2(r * 1.44, r * 1.9))

@@ -23,7 +23,7 @@ const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 ## Tốc độ lốc xoáy trôi chậm về phía trước sau khi đã tới vị trí mục tiêu (m/s)
 @export var slow_drift_speed: float = 1.25
 @export var tick_interval: float = 0.6
-@export var tick_damage: float = 10.0
+@export var tick_damage: float = 12.0
 
 var caster: Foxy3D = null
 var cast_origin: Vector3 = Vector3.ZERO
@@ -55,6 +55,13 @@ func _ready() -> void:
 	scale = Vector3.ONE * current_scale_factor
 	_build_area()
 	_build_visuals()
+
+
+## Dựng sẵn mesh lúc vào màn (Foxy3D gọi)
+static func prewarm() -> void:
+	var t: Node3D = new()
+	t._build_visuals()
+	t.free()
 
 
 func _build_area() -> void:
@@ -195,26 +202,9 @@ func _build_visuals() -> void:
 			"time_offset": float(i) * 0.58,
 		}, 0.95)
 
-		var pts := PackedVector3Array()
-		var widths := PackedFloat32Array()
-		var sides := PackedVector3Array()
-		var steps := 30
-		var r_bias := 0.14 + float(i % 3) * 0.20
-		var turns := 1.45 + float(i % 2) * 0.35
-		var top_h := 3.9 + float(i % 3) * 0.28
-		for s in range(steps):
-			var k := float(s) / float(steps - 1)
-			var y := lerpf(0.08, top_h, k)
-			var r := lerpf(0.32, 1.88, pow(k, 1.42)) + r_bias
-			var ang := phase + k * TAU * turns
-			var radial := Vector3(cos(ang), 0.0, sin(ang))
-			pts.append(Vector3(radial.x * r, y, radial.z * r))
-			sides.append(Vector3.UP * 0.88 + radial * 0.47)
-			widths.append(lerpf(0.12, 0.26, sin(k * PI)))
-
 		var ribbon := MeshInstance3D.new()
 		ribbon.name = "VortexRibbon_%d" % i
-		ribbon.mesh = WIND_VFX.build_ribbon_mesh(pts, widths, sides, true)
+		ribbon.mesh = _ribbon_mesh(i, phase)
 		ribbon.material_override = r_mat
 		ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_ribbon_group.add_child(ribbon)
@@ -243,6 +233,31 @@ func _build_visuals() -> void:
 			"angle": float(i) * 1.9,
 			"r_offset": 0.10 + float(i % 3) * 0.24,
 		})
+
+
+## Dải gió xoắn thứ `i` của lốc (dựng 1 lần, dùng chung)
+func _ribbon_mesh(i: int, phase: float) -> ArrayMesh:
+	var key := "tornado_ribbon|%d" % i
+	var kept := WIND_VFX.cached(key)
+	if kept != null:
+		return kept
+	var pts := PackedVector3Array()
+	var widths := PackedFloat32Array()
+	var sides := PackedVector3Array()
+	var steps := 30
+	var r_bias := 0.14 + float(i % 3) * 0.20
+	var turns := 1.45 + float(i % 2) * 0.35
+	var top_h := 3.9 + float(i % 3) * 0.28
+	for s in range(steps):
+		var k := float(s) / float(steps - 1)
+		var y := lerpf(0.08, top_h, k)
+		var r := lerpf(0.32, 1.88, pow(k, 1.42)) + r_bias
+		var ang := phase + k * TAU * turns
+		var radial := Vector3(cos(ang), 0.0, sin(ang))
+		pts.append(Vector3(radial.x * r, y, radial.z * r))
+		sides.append(Vector3.UP * 0.88 + radial * 0.47)
+		widths.append(lerpf(0.12, 0.26, sin(k * PI)))
+	return WIND_VFX.keep(key, WIND_VFX.build_ribbon_mesh(pts, widths, sides, true))
 
 
 func _add_flow_mat(params: Dictionary, base_alpha_val: float) -> ShaderMaterial:
@@ -417,7 +432,7 @@ func _pull_enemies(_delta: float, deal_tick: bool) -> void:
 			vel = to_tornado * 5.0 + fwd * slow_drift_speed
 
 		pulled_enemies_count += 1
-		caster.apply_enemy_displacement(enemy, vel, 0.22)
+		caster.apply_enemy_displacement(enemy, vel, 0.22, &"fan_pull")
 
 		if deal_tick and tick_damage > 0.0:
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D

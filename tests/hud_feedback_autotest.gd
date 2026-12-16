@@ -43,6 +43,7 @@ func _run() -> void:
 		"Thêm ong kéo tới!": "hide",
 		"Lợn rừng đâm vào cây – choáng!": "hide",
 		"Đợt 2 / 3": "hide",
+		"Bãi Khai Mỏ Đông đã được thanh tẩy! Đường tắt và cổng mới đã mở.": "hide",
 		"Mở Rương Bạc: 12 Hổ phách rừng!": "hide",
 		"Nhận được Súng!  Bấm 3 để đổi": "title",
 		"Elderroot đã được thanh tẩy! Lõi Sự sống rừng hồi sinh.": "title",

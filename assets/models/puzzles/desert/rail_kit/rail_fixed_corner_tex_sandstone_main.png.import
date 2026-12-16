@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtjew51lscxe1"
 path.s3tc="res://.godot/imported/rail_fixed_corner_tex_sandstone_main.png-3892bd32c609f4937cedffe57a2975a1.s3tc.ctex"
+path.etc2="res://.godot/imported/rail_fixed_corner_tex_sandstone_main.png-3892bd32c609f4937cedffe57a2975a1.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/rail_kit/rail_fixed_corner_tex_sandstone_main.png"
-dest_files=["res://.godot/imported/rail_fixed_corner_tex_sandstone_main.png-3892bd32c609f4937cedffe57a2975a1.s3tc.ctex"]
+dest_files=["res://.godot/imported/rail_fixed_corner_tex_sandstone_main.png-3892bd32c609f4937cedffe57a2975a1.s3tc.ctex", "res://.godot/imported/rail_fixed_corner_tex_sandstone_main.png-3892bd32c609f4937cedffe57a2975a1.etc2.ctex"]
 
 [params]
 

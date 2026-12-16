@@ -200,6 +200,8 @@ func _process(delta: float) -> void:
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:
 	if state != State.HANGING:
 		return
+	if not WeaponGate.check(self, &"Sword", _from):
+		return
 	_wobble(0.2)
 	if not has_item:
 		_drop()
@@ -457,3 +459,8 @@ class ItemPickup:
 			trap.call("_on_picked")
 			trap = null
 			queue_free()
+
+
+## "Vũ khí là chìa khóa" (12/2026): chỉ Kiếm tác dụng – huy hiệu InteractHighlight hiện icon Kiếm, vũ khí khác nảy lại
+func interact_weapon() -> StringName:
+	return &"Sword"

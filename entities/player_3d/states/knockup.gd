@@ -25,9 +25,11 @@ extends Foxy3DState
 ## Mốc tỉ lệ clip `Knockup_gun` khi súng giật lên bắn luồng đạn Kameha xuyên thấu (F02-F03 ≈ 0.08)
 @export_range(0.02, 0.6, 0.01) var gun_kameha_fire_ratio: float = 0.08
 ## Chiều dài luồng đạn Kameha xuyên thấu (m)
-@export var gun_kameha_length: float = 24.0
+@export var gun_kameha_length: float = 13.0
 ## Bán kính luồng đạn Kameha xuyên thấu (m)
-@export var gun_kameha_radius: float = 1.25
+@export var gun_kameha_radius: float = 0.9
+## Kameha (Hold Súng) trúng tối đa chừng này quái (gần nhất trước) – 0 = xuyên hết
+@export var gun_kameha_max_targets: int = 4
 
 @export_group("Knockup Búa 3 Mốc (Hammer 3-Tier Slam)")
 ## Tỉ lệ clip `Knockup_hammer` khi búa đập mạnh xuống đất
@@ -131,6 +133,7 @@ var last_hammer_leap_peak_y: float = 0.0
 
 
 func _enter() -> void:
+	foxy.clear_fan_sweep_hits()
 	_elapsed = 0.0
 	_struck = false
 	_spin_wind_spawned = false
@@ -276,6 +279,8 @@ func _update(delta: float) -> void:
 				foxy.face_direction(m_dir, true)
 			foxy.trigger_screen_shake(default_knockup_shake_intensity * 1.6, default_knockup_shake_duration * 1.4, screen_shake_frequency)
 			last_kameha_beam = foxy.spawn_gun_kameha_beam(foxy.forward(), gun_kameha_length, gun_kameha_radius)
+			if last_kameha_beam != null:
+				last_kameha_beam.set("max_targets", gun_kameha_max_targets)
 	elif foxy.current_weapon == Foxy3D.WEAPON_HAMMER:
 		if not _struck and t >= hammer_slam_ratio:
 			_struck = true
@@ -305,7 +310,12 @@ func _update(delta: float) -> void:
 		if not _getsuga_spawned and t >= sword_getsuga_spawn_ratio:
 			_getsuga_spawned = true
 			var wave_dist := maxf(sword_detect_range, foxy.skill_e_detect_radius) + 1.0
-			foxy.spawn_sword_getsuga_wave(foxy.forward(), float(foxy.sword_damage) * 1.9, wave_dist)
+			# con trỏ trên thân Rồng Đỏ (màn boss Núi) → quay về phía đó, sóng kiếm bay tới đúng điểm con trỏ
+			if bool(foxy.get_mouse_body_aim()["valid"]):
+				var aim_dir := foxy.get_mouse_aim_direction()
+				if aim_dir != Vector3.ZERO:
+					foxy.face_direction(aim_dir, true)
+			foxy.spawn_sword_getsuga_wave(foxy.forward(), float(foxy.sword_damage) * foxy.sword_hold_wave_mult, wave_dist)
 
 	if _elapsed >= _duration:
 		change_state(next_grounded_state())

@@ -11,20 +11,20 @@ extends Node3D
 ## - Foxy chết / rơi xuống nước (Level gọi `on_player_respawned` qua group "arena"): chơi lại trận từ 0.
 ## - Mỗi lần vào / chơi lại màn đều phải đánh lại trận bè (cờ `save_key` chỉ ghi nhận đã qua). `skip_if_done` = true:
 ##   đã có cờ thì vào màn là bè đã cập bến, Foxy đứng ở bến (mặc định tắt).
-## HUD (group "challenge"): `running` + `status_text()` → "Hạ quái: x / 15".
+## HUD (group "challenge"): `running` + `status_text()` → "Hạ quái: x / 20".
 
 signal started
 signal kill_counted(kills: int)
 signal cleared
 
 @export var title := "Trận bè"
-@export var target := 25
+@export var target := 20
 @export var intro_delay := 6.0
 @export var water_points := PackedVector3Array()
 @export var land_points := PackedVector3Array()
 @export var frog_perches: Array[NodePath] = []
 @export var frog_respawn := 12.0
-@export var phases: Array = [[0, 3, 0, 1.2], [6, 4, 1, 1.1], [13, 4, 2, 0.9], [19, 5, 3, 0.75]]
+@export var phases: Array = [[0, 3, 0, 1.2], [5, 4, 1, 1.1], [10, 4, 2, 0.9], [15, 5, 3, 0.75]]
 @export var save_key := "swamp_raft_done"
 @export var skip_if_done := false
 ## Vào màn mà Level tiếp tục từ checkpoint đã lưu của màn này (SaveManager "resume") – Foxy đã qua trận bè từ trước →
@@ -38,7 +38,7 @@ signal cleared
 ## Tốc độ trôi lúc bè vào bến (m/s; lúc đánh 2,2)
 @export var dock_cruise := 3.4
 ## Từ số quái đã hạ này trở đi ếch phun 2 cục nọc mỗi lần
-@export var frog_volley_from := 13
+@export var frog_volley_from := 10
 ## Điểm camera lia tới lúc mở màn (hướng bè đang trôi tới)
 @export var intro_look := Vector3(0, 0, -30)
 
@@ -80,8 +80,8 @@ func _resumed_here() -> bool:
 	var sm := get_tree().root.get_node_or_null("SaveManager")
 	if sm == null:
 		return false
-	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
-	return r is Array and (r as Array).size() >= 2 and str(r[0]) == sc.scene_file_path
+	var r: Array = sm.call("checkpoint_of", sc.scene_file_path)
+	return r.size() >= 2 and str(r[0]) == sc.scene_file_path
 
 
 func is_saved_done() -> bool:
@@ -112,11 +112,11 @@ func _intro() -> void:
 	_round += 1
 	var r := _round
 	get_tree().call_group("hud", "flash_message", "Chiếc bè trôi vào Đầm lầy…", 2.5)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout   # đứng yên khi khung thoại mở màn đang dừng game
 	if r != _round:
 		return
 	CameraFocus.show(self, intro_look, 1.6)
-	await get_tree().create_timer(maxf(intro_delay - 1.2, 0.1)).timeout
+	await get_tree().create_timer(maxf(intro_delay - 1.2, 0.1), false).timeout
 	if r != _round or done:
 		return
 	start()

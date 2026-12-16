@@ -1,9 +1,9 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_brazier/desert_brazier_tex_brazier_stone.png" id="1_w10oy"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_brazier/desert_brazier_tex_brazier_metal.png" id="2_esgrm"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_brazier/desert_brazier_tex_brazier_flame.png" id="3_wueal"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_brazier/desert_brazier_tex_brazier_flame_3.png" id="4_3q8l7"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_brazier/tex_brazier_stone.png" id="1_w10oy"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_brazier/tex_brazier_metal.png" id="2_esgrm"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_brazier/tex_brazier_flame.png" id="3_wueal"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_brazier/tex_brazier_flame.png" id="4_3q8l7"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v77am"]
 resource_name = "mat_brazier_stone"

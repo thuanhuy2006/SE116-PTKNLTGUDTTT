@@ -25,6 +25,10 @@ const NIGHT := {
 
 var _day := {}
 var _player: Node3D
+## Giá trị đã áp lần trước – không đặt lại Environment / vật liệu khi không đổi (mỗi lần gán là một lệnh gửi
+## RenderingServer; trước 12/2026 gán ~10 thuộc tính mỗi khung dù ban ngày chẳng đổi gì)
+var _last_day := -1.0
+var _last_fog_y := INF
 
 
 func _ready() -> void:
@@ -42,11 +46,29 @@ func _process(_delta: float) -> void:
 	if sun and sun.get("current_time") != null:
 		var t: float = sun.get("current_time")
 		day = smoothstep(0.22, 0.32, t) * (1.0 - smoothstep(0.68, 0.78, t))
-	LightShafts.set_mood(shaft_color, shaft_strength * day)
+	var n := 1.0 - day
+	if absf(day - _last_day) > 0.0005:
+		_last_day = day
+		LightShafts.set_mood(shaft_color, shaft_strength * day)
+		if not _day.is_empty():
+			_apply_tone(n)
+		_push_tree_light()
 	if _day.is_empty():
 		return
 	var env := environment.environment
-	var n := 1.0 - day
+	if n > 0.0:
+		if _player == null or not is_instance_valid(_player):
+			_player = get_tree().get_first_node_in_group("player") as Node3D
+		if _player:
+			var p := _player.global_position
+			var fog_y := (terrain.height_at(p.x, p.z) if terrain else p.y) + haze_offset
+			if absf(fog_y - _last_fog_y) > 0.02:
+				_last_fog_y = fog_y
+				env.fog_height = fog_y
+
+
+func _apply_tone(n: float) -> void:
+	var env := environment.environment
 	env.fog_light_color = (_day["fog"] as Color).lerp(NIGHT["fog"], n)
 	env.fog_density = lerpf(_day["fog_density"], NIGHT["fog_density"], n)
 	env.fog_depth_end = lerpf(_day["fog_end"], NIGHT["fog_end"], n)
@@ -55,9 +77,15 @@ func _process(_delta: float) -> void:
 	env.ambient_light_energy = lerpf(_day["ambient_energy"], NIGHT["ambient_energy"], n)
 	env.adjustment_saturation = lerpf(_day["saturation"], NIGHT["saturation"], n)
 	env.adjustment_contrast = lerpf(_day["contrast"], NIGHT["contrast"], n)
-	if n > 0.0:
-		if _player == null or not is_instance_valid(_player):
-			_player = get_tree().get_first_node_in_group("player") as Node3D
-		if _player:
-			var p := _player.global_position
-			env.fog_height = (terrain.height_at(p.x, p.z) if terrain else p.y) + haze_offset
+
+
+## Tán lá bản điện thoại (tree_mobile.gdshader) không nhận đèn của renderer – đẩy nắng + sáng môi trường hiện tại vào
+func _push_tree_light() -> void:
+	if sun == null:
+		return
+	var col := sun.light_color * (sun.light_energy if sun.visible else 0.0)
+	var amb := Color.BLACK
+	if environment and environment.environment:
+		var env := environment.environment
+		amb = env.ambient_light_color * env.ambient_light_energy
+	ForestTree.update_mobile_light(sun.global_transform.basis.z, col, amb)

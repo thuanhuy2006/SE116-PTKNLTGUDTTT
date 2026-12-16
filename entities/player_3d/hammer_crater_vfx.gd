@@ -8,6 +8,7 @@ extends Node3D
 
 const GROUND_CRATER_SHADER := preload("res://assets/shaders/ground_crater.gdshader")
 const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
+const FxBatch := preload("res://components/perf/fx_batch.gd")
 
 @export var tier: int = 1
 @export var crater_radius: float = 4.2
@@ -24,10 +25,11 @@ var _shock_mat: ShaderMaterial = null
 var _crown_mesh: MeshInstance3D = null
 var _crown_mat: ShaderMaterial = null
 var _light: OmniLight3D = null
-var _slabs_pivot: Node3D = null
+var _slabs_pivot: MeshInstance3D = null   # cả vành mảng đất gộp 1 mesh
 var _slabs_mat: StandardMaterial3D = null
 var _chunks: Array[Dictionary] = []
 var _embers: Array[Dictionary] = []
+var _fx: Node3D = null   # đá vụn / tàn lửa: ô trong FxBatch chung của màn (không tạo node cho từng mảnh)
 
 
 func _ready() -> void:
@@ -75,8 +77,9 @@ func _build_visuals(t: int) -> void:
 	add_child(crater_mi)
 
 	# 2. Vành mảng đất bị đẩy nghiêng quanh hố để tạo khối 3D lún xuống rõ rệt từ góc nhìn trên cao
-	_slabs_pivot = Node3D.new()
+	_slabs_pivot = MeshInstance3D.new()
 	_slabs_pivot.name = "CraterRimSlabs"
+	_slabs_pivot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_slabs_pivot)
 
 	_slabs_mat = StandardMaterial3D.new()
@@ -87,25 +90,8 @@ func _build_visuals(t: int) -> void:
 	_slabs_mat.emission = accent_color
 	_slabs_mat.emission_energy_multiplier = 0.12 if t == 1 else (0.18 if t == 2 else 0.24)
 
-	var slab_mesh := _build_wedge_slab_mesh()
-	var rim_r := crater_radius * (0.44 if t == 1 else (0.52 if t == 2 else 0.58))
-	for i in range(slabs_count):
-		var ang := (TAU * float(i) / float(slabs_count)) + float(i % 3) * 0.09
-		var radial := Vector3(cos(ang), 0.0, sin(ang))
-		var slab := MeshInstance3D.new()
-		slab.mesh = slab_mesh
-		slab.material_override = _slabs_mat
-		slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var r_jitter := rim_r * (0.90 + float(i % 3) * 0.08)
-		slab.position = radial * r_jitter + Vector3(0.0, -0.02, 0.0)
-		slab.rotation.y = atan2(radial.x, radial.z)
-		# Nghiêng mảng đất hếch ra ngoài -> tâm hố nhìn thụt xuống
-		var tilt := deg_to_rad(18.0 + float(t) * 6.0 + float(i % 3) * 4.0)
-		slab.rotation.x = -tilt
-		var w_scale := (crater_radius / float(slabs_count)) * 3.1
-		var h_scale := 0.24 + float(t) * 0.14 + float(i % 2) * 0.08
-		slab.scale = Vector3(w_scale, h_scale, 0.52 + float(t) * 0.16)
-		_slabs_pivot.add_child(slab)
+	_slabs_pivot.mesh = _build_rim_mesh(t)
+	_slabs_pivot.material_override = _slabs_mat
 
 	# Bật nảy nhẹ vành đất khi mới đập xuống
 	_slabs_pivot.scale = Vector3(0.75, 0.2, 0.75)
@@ -169,68 +155,96 @@ func _build_visuals(t: int) -> void:
 
 	# 4. Đá vụn văng lên từ điểm va chạm rồi rơi xuống mặt đất
 	var rock_count := 6 if t == 1 else (11 if t == 2 else 18)
-	var rock_mesh := BoxMesh.new()
-	rock_mesh.size = Vector3(0.24, 0.16, 0.22)
+	_fx = FxBatch.of(self)
 	for i in range(rock_count):
-		var r_mat := StandardMaterial3D.new()
-		r_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		r_mat.albedo_color = Color(0.28, 0.23, 0.19, 1.0) if t < 3 else Color(0.22, 0.12, 0.09, 1.0)
-		if t >= 3 and i % 2 == 0:
-			r_mat.emission_enabled = true
-			r_mat.emission = Color(1.0, 0.32, 0.06)
-			r_mat.emission_energy_multiplier = 1.8
-		var chunk := MeshInstance3D.new()
-		chunk.mesh = rock_mesh
-		chunk.material_override = r_mat
-		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var glow := t >= 3 and i % 2 == 0
 		var a := TAU * float(i) / float(rock_count) + 0.2
 		var start_r := crater_radius * (0.14 + float(i % 4) * 0.10)
-		chunk.position = Vector3(cos(a) * start_r, 0.12, sin(a) * start_r)
-		chunk.scale = Vector3.ONE * (0.75 + float(i % 3) * 0.35) * (0.8 + float(t) * 0.22)
-		add_child(chunk)
 		var out_spd := (2.2 + float(i % 3) * 1.4) * (0.7 + float(t) * 0.35)
 		var up_spd := (3.8 + float(i % 4) * 1.5) * (0.75 + float(t) * 0.35)
 		_chunks.append({
-			"node": chunk,
-			"mat": r_mat,
+			"slot": _fx.take(FxBatch.BOX_MIX),
+			"pos": Vector3(cos(a) * start_r, 0.12, sin(a) * start_r),
+			"rot": Vector3.ZERO,
+			"size": Vector3(0.24, 0.16, 0.22) * (0.75 + float(i % 3) * 0.35) * (0.8 + float(t) * 0.22),
+			"color": Color(1.0, 0.57, 0.18) if glow else (Color(0.28, 0.23, 0.19) if t < 3 else Color(0.25, 0.15, 0.13)),
 			"vel": Vector3(cos(a) * out_spd, up_spd, sin(a) * out_spd),
 			"spin": Vector3(6.0 + float(i % 3) * 3.0, 4.5, 5.0),
 		})
 
 	# 5. Tia khí / tàn lửa mang màu của Mốc tụ lực bốc lên từ vết nứt (cả 3 mốc)
 	var ember_count := 6 if t == 1 else (12 if t == 2 else 22)
-	var ember_mesh := WIND_VFX.build_diamond_fleck_mesh(0.05, 0.16)
 	for i in range(ember_count):
-		var e_mat := StandardMaterial3D.new()
-		e_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		e_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		e_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		var col := Color(accent_color.r, accent_color.g, accent_color.b, 0.92)
-		e_mat.albedo_color = col
-		e_mat.emission_enabled = true
-		e_mat.emission = accent_color
-		e_mat.emission_energy_multiplier = 2.0 + float(t - 1) * 0.35
-		var em := MeshInstance3D.new()
-		em.mesh = ember_mesh
-		em.material_override = e_mat
-		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var ang := float(i) * 2.39996
 		var dist := crater_radius * (0.12 + 0.65 * sqrt(float(i + 1) / float(ember_count)))
-		em.position = Vector3(cos(ang) * dist, 0.08, sin(ang) * dist)
-		em.rotation.x = PI * 0.5
-		add_child(em)
 		_embers.append({
-			"node": em,
-			"mat": e_mat,
-			"base_x": em.position.x,
-			"base_z": em.position.z,
+			"slot": _fx.take(FxBatch.BOX_ADD),
+			"base_x": cos(ang) * dist,
+			"base_z": sin(ang) * dist,
 			"speed_y": 1.4 + float(i % 4) * 0.55,
 			"phase": float(i) * 0.9,
 			"life": 0.85 + float(i % 3) * 0.35,
 		})
 
 
+func _exit_tree() -> void:
+	if _fx == null or not is_instance_valid(_fx):
+		return
+	for ch in _chunks:
+		_fx.drop(FxBatch.BOX_MIX, ch.slot)
+		ch.slot = -1
+	for em in _embers:
+		_fx.drop(FxBatch.BOX_ADD, em.slot)
+		em.slot = -1
+
+
+## Vành mảng đất hếch quanh hố, gộp thành 1 mesh theo mốc + bán kính (dựng 1 lần)
+func _build_rim_mesh(t: int) -> ArrayMesh:
+	var key := "crater_rim|%d|%d|%.2f" % [t, slabs_count, crater_radius]
+	var kept := WIND_VFX.cached(key)
+	if kept != null:
+		return kept
+	var wedge := _build_wedge_slab_mesh().surface_get_arrays(0)
+	var wv: PackedVector3Array = wedge[Mesh.ARRAY_VERTEX]
+	var wn: PackedVector3Array = wedge[Mesh.ARRAY_NORMAL]
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var rim_r := crater_radius * (0.44 if t == 1 else (0.52 if t == 2 else 0.58))
+	for i in range(slabs_count):
+		var ang := (TAU * float(i) / float(slabs_count)) + float(i % 3) * 0.09
+		var radial := Vector3(cos(ang), 0.0, sin(ang))
+		# Nghiêng mảng đất hếch ra ngoài -> tâm hố nhìn thụt xuống
+		var tilt := deg_to_rad(18.0 + float(t) * 6.0 + float(i % 3) * 4.0)
+		var rot := Basis.from_euler(Vector3(-tilt, atan2(radial.x, radial.z), 0.0))
+		var size := Vector3((crater_radius / float(slabs_count)) * 3.1, 0.24 + float(t) * 0.14 + float(i % 2) * 0.08, 0.52 + float(t) * 0.16)
+		var at := radial * (rim_r * (0.90 + float(i % 3) * 0.08)) + Vector3(0.0, -0.02, 0.0)
+		for k in wv.size():
+			v.append(at + rot * (wv[k] * size))
+			n.append((rot * (wn[k] / size)).normalized())
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return WIND_VFX.keep(key, m)
+
+
+## Dựng sẵn mesh của một mốc lúc vào màn (Foxy3D gọi) – khỏi khựng ở cú đập đầu tiên
+static func prewarm(t: int, radius: float) -> void:
+	var c: Node3D = new()
+	c.crater_radius = radius
+	c.slabs_count = 8 if t == 1 else (12 if t == 2 else 16)
+	c._build_rim_mesh(t)
+	c._build_tier_crown_mesh(radius * 0.36, radius * 0.86, 0.65 + float(t - 1) * 0.22, 26)
+	c.free()
+
+
 func _build_tier_crown_mesh(r_bottom: float, r_top: float, height: float, radial_seg: int) -> ArrayMesh:
+	var key := "crater_crown|%.2f|%.2f|%.2f|%d" % [r_bottom, r_top, height, radial_seg]
+	var kept := WIND_VFX.cached(key)
+	if kept != null:
+		return kept
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(radial_seg):
@@ -250,7 +264,7 @@ func _build_tier_crown_mesh(r_bottom: float, r_top: float, height: float, radial
 		st.set_normal(n0); st.set_uv(Vector2(u0, 0.0)); st.add_vertex(p00)
 		st.set_normal(n1); st.set_uv(Vector2(u1, 1.0)); st.add_vertex(p11)
 		st.set_normal(n0); st.set_uv(Vector2(u0, 1.0)); st.add_vertex(p01)
-	return st.commit()
+	return WIND_VFX.keep(key, st.commit())
 
 
 func _build_wedge_slab_mesh() -> ArrayMesh:
@@ -313,36 +327,6 @@ func _process(delta: float) -> void:
 		var lt := clampf(1.0 - _elapsed / 0.28, 0.0, 1.0)
 		_light.light_energy = (2.2 + float(tier - 1) * 0.6) * lt * lt
 
-	# Đá vụn bay lên rồi rơi xuống đất
-	for ch in _chunks:
-		var n: MeshInstance3D = ch.node
-		var v: Vector3 = ch.vel
-		var sp: Vector3 = ch.spin
-		if n == null:
-			continue
-		v.y -= 22.0 * delta
-		n.position += v * delta
-		if n.position.y < 0.06:
-			n.position.y = 0.06
-			v.x *= 0.65
-			v.z *= 0.65
-			v.y = 0.0
-		else:
-			n.rotation += sp * delta
-		ch.vel = v
-
-	# Tàn lửa dung nham bốc lên nhẹ từ các đường nứt
-	for em in _embers:
-		var node: MeshInstance3D = em.node
-		var mat: StandardMaterial3D = em.mat
-		var eu := clampf(_elapsed / float(em.life), 0.0, 1.0)
-		if node != null:
-			node.position.x = float(em.base_x) + sin(_elapsed * 5.0 + float(em.phase)) * 0.16
-			node.position.z = float(em.base_z) + cos(_elapsed * 4.5 + float(em.phase)) * 0.16
-			node.position.y = 0.08 + _elapsed * float(em.speed_y)
-		if mat != null:
-			mat.albedo_color.a = (1.0 - eu) * 0.92
-
 	# Mờ dần vết nứt & mảnh đất trong 45% thời gian cuối
 	var fade := 1.0
 	if progress > 0.55:
@@ -355,10 +339,38 @@ func _process(delta: float) -> void:
 	if _slabs_pivot != null and progress > 0.72:
 		var sink_t := (progress - 0.72) / 0.28
 		_slabs_pivot.position.y = -sink_t * 0.18
+	# Đá vụn bay lên rồi rơi xuống đất
+	var here := global_position
 	for ch in _chunks:
-		var cm: StandardMaterial3D = ch.mat
-		if cm != null:
-			cm.albedo_color.a = fade
+		var v: Vector3 = ch.vel
+		var p: Vector3 = ch.pos
+		v.y -= 22.0 * delta
+		p += v * delta
+		if p.y < 0.06:
+			p.y = 0.06
+			v.x *= 0.65
+			v.z *= 0.65
+			v.y = 0.0
+		else:
+			ch.rot = (ch.rot as Vector3) + (ch.spin as Vector3) * delta
+		ch.vel = v
+		ch.pos = p
+		_fx.put(FxBatch.BOX_MIX, ch.slot, Transform3D(Basis.from_euler(ch.rot) * Basis.from_scale(ch.size), here + p), Color(ch.color, fade))
+
+	# Tàn lửa dung nham bốc lên nhẹ từ các đường nứt
+	var ember_basis := Basis.from_scale(Vector3(0.06, 0.20, 0.012))
+	for em in _embers:
+		if int(em.slot) < 0:
+			continue
+		var eu := clampf(_elapsed / float(em.life), 0.0, 1.0)
+		if eu >= 1.0:
+			_fx.drop(FxBatch.BOX_ADD, em.slot)
+			em.slot = -1
+			continue
+		_fx.put(FxBatch.BOX_ADD, em.slot, Transform3D(ember_basis, here + Vector3(
+				float(em.base_x) + sin(_elapsed * 5.0 + float(em.phase)) * 0.16,
+				0.08 + _elapsed * float(em.speed_y),
+				float(em.base_z) + cos(_elapsed * 4.5 + float(em.phase)) * 0.16)), Color(accent_color, (1.0 - eu) * 0.92))
 
 	if progress >= 1.0:
 		queue_free()

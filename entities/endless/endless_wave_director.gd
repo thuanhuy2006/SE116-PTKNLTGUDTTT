@@ -73,8 +73,9 @@ func _ready() -> void:
 func build_wave_plan(p_stage: int, p_round: int, p_rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var n := Rules.wave_size(p_stage, p_round)
 	var theme := (maxi(p_stage, 1) - 1) % 4
-	var region := "forest" if theme == 0 else ("desert" if theme == 1 else "")
-	var bias := 0.5 if region != "" else 0.0
+	# tông Giai đoạn xoay vòng 4 vùng (12/2026: thêm quái Đầm lầy / Núi đá – kẻ xâm lấn khắc chế vũ khí)
+	var region: String = ["forest", "desert", "swamp", "mountain"][theme]
+	var bias := 0.5
 	var small: Array[Dictionary] = pool.of_tier(0)
 	var medium: Array[Dictionary] = pool.of_tier(1)
 	var elite: Array[Dictionary] = pool.of_tier(2)
@@ -191,6 +192,7 @@ func _physics_process(delta: float) -> void:
 		running = false
 		if get_tree().node_added.is_connected(_on_node_added):
 			get_tree().node_added.disconnect(_on_node_added)
+		Sfx.play(&"checkpoint", -2.5, 0.04, 1.08)
 		wave_cleared.emit(stage, round_no)
 
 
@@ -242,6 +244,10 @@ func _spawn(entry: Dictionary, pos: Vector3) -> Node:
 	e.name = String(entry.get("id", "Enemy"))
 	e.set("drops_material", false)
 	e.set("start_active", true)
+	# thuộc tính riêng của loại trong bể (vd Cá sấu bùn `always_up` – kiểu luôn nổi như map Đầm lầy)
+	var props: Dictionary = entry.get("props", {})
+	for k in props:
+		e.set(StringName(k), props[k])
 	e.position = pos
 	_spawning = true
 	add_child(e)
@@ -351,6 +357,9 @@ func _adopt_summon(node: Node) -> void:
 
 func _on_enemy_died(enemy: Node) -> void:
 	_alive.erase(enemy)
+	# phân thân Ảo Ảnh Sương / trứng Mẹ Trứng: gọi ra không giới hạn → không tính Vàng, không tính số quái hạ
+	if enemy.has_meta("no_reward"):
+		return
 	killed_total += 1
 	var tier := int(enemy.get_meta("endless_tier", 0)) if enemy.has_meta("endless_tier") else 0
 	var gold := Rules.enemy_gold(tier, stage)

@@ -1,8 +1,8 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://components/level_goal.gd" id="1_2rr8j"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_portal_goal/desert_portal_goal_tex_portal_stone.png" id="2_waqah"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_portal_goal/desert_portal_goal_tex_portal_vortex.png" id="3_x1e56"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_portal_goal/tex_portal_stone.png" id="2_waqah"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_portal_goal/tex_portal_vortex.png" id="3_x1e56"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8hyu1"]
 resource_name = "mat_portal_stone"

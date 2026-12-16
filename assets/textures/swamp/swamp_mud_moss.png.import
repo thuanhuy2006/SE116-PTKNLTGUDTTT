@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjsw2ngn0tsoj"
 path.s3tc="res://.godot/imported/swamp_mud_moss.png-4d6cb536d1f95ddf9829bb8f78fecacf.s3tc.ctex"
+path.etc2="res://.godot/imported/swamp_mud_moss.png-4d6cb536d1f95ddf9829bb8f78fecacf.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/swamp/swamp_mud_moss.png"
-dest_files=["res://.godot/imported/swamp_mud_moss.png-4d6cb536d1f95ddf9829bb8f78fecacf.s3tc.ctex"]
+dest_files=["res://.godot/imported/swamp_mud_moss.png-4d6cb536d1f95ddf9829bb8f78fecacf.s3tc.ctex", "res://.godot/imported/swamp_mud_moss.png-4d6cb536d1f95ddf9829bb8f78fecacf.etc2.ctex"]
 
 [params]
 

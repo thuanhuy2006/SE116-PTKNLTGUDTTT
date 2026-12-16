@@ -133,8 +133,8 @@ func _build_widgets() -> void:
 	_echo_root.anchor_bottom = 1.0
 	_echo_root.offset_left = -282.0
 	_echo_root.offset_right = -18.0
-	_echo_root.offset_top = -188.0
-	_echo_root.offset_bottom = -100.0
+	_echo_root.offset_top = -204.0
+	_echo_root.offset_bottom = -116.0
 	_echo_root.alignment = BoxContainer.ALIGNMENT_END
 	_echo_root.add_theme_constant_override(&"separation", 8)
 	add_child(_echo_root)

@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_dfkvv")
 display_name = "Golem sa thạch"
-max_hp = 120.0
+max_hp = 320.0
 damage = 20
 move_speed = 1.7
 windup_time = 1.35
 recover_time = 2.1
 detect_radius = 8.0
+size_scale = 1.25

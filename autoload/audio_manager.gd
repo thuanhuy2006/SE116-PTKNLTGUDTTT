@@ -1,7 +1,7 @@
 extends Node
 
 ## Âm lượng nhạc nền và hiệu ứng âm thanh (GDD 8.3 – Cài đặt) + pool phát SFX 2D/3D.
-## Tự tạo 2 bus "Music" và "SFX" (gửi về Master) nếu project chưa có.
+## Dựng sẵn ở `default_bus_layout.tres`; `_ensure_bus` chỉ là dự phòng nếu thiếu bus.
 ## AudioStreamPlayer phát nhạc nền đặt bus = "Music", tiếng hiệu ứng đặt bus = "SFX".
 
 signal volume_changed(bus_name: StringName, value: float)
@@ -10,22 +10,47 @@ const MUSIC_BUS := &"Music"
 const SFX_BUS := &"SFX"
 const SFX_DIR := "res://assets/audio/SFX/"
 const BGM_DIR := "res://assets/audio/BGM/"
-const BGM_VOLUME_DB := -6.0
+const BGM_VOLUME_DB := -1.5
+## Giảm đều mặt bằng SFX để nhạc nền nghe rõ khi chiến đấu và giữ khoảng trống chống rè / clipping.
+const SFX_MASTER_TRIM_DB := -5.5
 const BGM_CROSSFADE_SEC := 1.2
-const BGM_FOREST_NIGHT := "WAV_Faint Moonlight Glow_Loop.wav"
+const BGM_FOREST_NIGHT := "WAV_Faint Moonlight Glow_Loop.ogg"
 const BGM_BY_SCENE: Dictionary = {
-	"res://ui/title/title_screen.tscn": "WAV_Project Time_Loop.wav",
-	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.wav",
-	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.wav",
-	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).wav",
-	"res://levels/desert/desert_region_v3.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.wav",
-	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness - 96kHz.wav",
-	"res://levels/swamp/swamp.tscn": "JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.wav",
-	"res://levels/swamp/swamp_boss.tscn": "Action 3 (Loop).wav",
+	"res://ui/title/title_screen.tscn": "WAV_Project Time_Loop.ogg",
+	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.ogg",
+	"res://ui/options/options_screen.tscn": "WAV_Project Time_Loop.ogg",
+	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.ogg",
+	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).ogg",
+	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",
+	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness.ogg",
+	"res://levels/swamp/swamp.tscn": "JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.ogg",
+	"res://levels/swamp/swamp_boss.tscn": "Action 3 (Loop).ogg",
+	# Núi chưa có nhạc riêng: map để ban đêm → nhạc đêm; hang dùng chung bài nên đi qua cửa hang nhạc không ngắt
+	"res://levels/mountain/mountain_region.tscn": "WAV_Faint Moonlight Glow_Loop.ogg",
+	"res://levels/mountain/mountain_caves.tscn": "WAV_Faint Moonlight Glow_Loop.ogg",
+	"res://levels/mountain/mountain_boss.tscn": "Action 3 (Loop).ogg",
+	"res://levels/endless/endless_arena.tscn": "Action 1 (Loop).ogg",
+}
+## Cân bằng âm lượng giữa 8 bài BGM (trước đây lệch tới ~17 dB giữa nhạc Menu/Rừng và Sa mạc/Đầm lầy).
+## Khóa theo tên file OGG (bản OGG chuyển từ đúng các file WAV gốc, giữ mức âm lượng).
+const BGM_GAIN_DB: Dictionary = {
+	"WAV_Project Time_Loop.ogg": 8.5,
+	"WAV_Faint Moonlight Glow_Loop.ogg": 6.5,
+	"WAV_A Moments Rest_Loop.ogg": 5.0,
+	"Action 3 (Loop).ogg": 3.5,
+	"Action 1 (Loop).ogg": 3.0,
+	"JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg": -5.5,
+	"Sultan Madness.ogg": -6.0,
+	"JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.ogg": -8.0,
 }
 const POOL_SIZE_2D := 14
 const POOL_SIZE_3D := 14
 const MIN_GAP_MS := 28
+## Khoảng giãn tối thiểu riêng cho âm nhặt đồ để tránh chồng nhiều tiếng cùng lúc khi nam châm hút cả cụm vật phẩm.
+const MIN_GAP_BY_SFX: Dictionary = {
+	&"pickup_material": 80,
+	&"pickup_heal": 80,
+}
 
 ## Bù âm lượng (dB) theo từng SFX để cân bằng các file WAV có mức RMS / độ to cảm nhận thấp hơn mặt bằng chung
 ## (đặc biệt là bộ WAV stereo mới thay cho Búa, Quạt, Kiếm, Súng, Checkpoint, Rương).
@@ -36,8 +61,8 @@ const SFX_GAIN_DB: Dictionary = {
 	&"hammer_charge_tier": 5.5,
 	&"hammer_knockup_slam": 5.5,
 	&"hammer_shockwave": 5.5,
-	# Quạt (WAV stereo đỉnh thấp -4.4..-6.4 dB, nghe khá nhỏ khi giao tranh)
-	&"fan_swing": 5.5,
+	# Quạt (WAV gió stereo tự nhiên, cân đều nhát phất và làn gió)
+	&"fan_swing": 1.5,
 	&"fan_wind_wave": 5.0,
 	&"fan_tornado": 5.0,
 	# Kiếm (WAV stereo RMS thấp -22..-25 dB)
@@ -46,17 +71,26 @@ const SFX_GAIN_DB: Dictionary = {
 	&"sword_slash_3": 5.5,
 	&"sword_charge_ready": 4.5,
 	&"sword_getsuga": 5.5,
+	&"sword_ascend_whoosh": 3.5,
 	&"sword_storm_loop": 6.0,
 	&"sword_storm_explode": 3.0,
 	# Súng (2 file WAV stereo mới thay nhỏ hơn gun_cannonball / gun_kameha_beam)
 	&"gun_shot": 4.0,
 	&"gun_reload": 5.5,
-	# Tương tác & phản hồi bị nhỏ so với mặt bằng chung
+	# Bộ Thần Lôi (Ultimate Búa)
+	&"thunder_strike": 4.0,
+	&"thunder_awaken": 3.0,
+	&"thunder_crackle": 1.5,
+	# Tương tác & phản hồi cân bằng với mặt bằng chung
 	&"checkpoint": 4.5,
 	&"chest_open": 4.5,
-	&"stamina_empty": 4.0,
+	&"stamina_empty": 5.0,
 	&"jump": 2.5,
 	&"land": 2.0,
+	&"ui_click": 2.5,
+	&"lever_gate": 2.5,
+	&"stone_break": 3.5,
+	&"wood_break": 2.5,
 }
 
 ## Âm lượng 0..1 (0 = tắt tiếng).
@@ -77,6 +111,7 @@ var _bgm_active := 0
 var _bgm_file := ""
 var _bgm_tween: Tween
 var _last_scene_path := ""
+var _bgm_ducked := false
 
 
 func _ready() -> void:
@@ -84,7 +119,8 @@ func _ready() -> void:
 	_rng.randomize()
 	_ensure_bus(MUSIC_BUS)
 	_ensure_bus(SFX_BUS)
-	_ensure_sfx_limiter()
+	_ensure_bus_limiter(&"Master")
+	_ensure_bus_limiter(SFX_BUS)
 	music_volume = SaveManager.get_value("settings", "music_volume", music_volume)
 	sfx_volume = SaveManager.get_value("settings", "sfx_volume", sfx_volume)
 	_apply(MUSIC_BUS, music_volume)
@@ -99,6 +135,8 @@ func _process(_delta: float) -> void:
 	var scene := get_tree().current_scene
 	var path := scene.scene_file_path if scene != null else ""
 	if path != _last_scene_path:
+		if LoadingScreen.is_open() and _on_mobile():
+			return   # điện thoại: nhạc màn mới giải nén + phát khi màn tải đã đóng (không kéo dài màn tải)
 		_last_scene_path = path
 		_sync_scene_bgm()
 
@@ -117,6 +155,14 @@ func set_sfx_volume(value: float) -> void:
 	volume_changed.emit(SFX_BUS, sfx_volume)
 
 
+## Tạm tắt nhạc nền khi phát cutscene có âm thanh riêng (giữ nguyên `music_volume` của người chơi).
+func set_bgm_ducked(ducked: bool) -> void:
+	if _bgm_ducked == ducked:
+		return
+	_bgm_ducked = ducked
+	_apply(MUSIC_BUS, music_volume)
+
+
 ## Phát SFX 2D (UI, hành động người chơi, fanfare) qua bus SFX.
 func play_sfx(id: StringName, volume_db: float = 0.0, pitch_jitter: float = 0.06, pitch_base: float = 1.0) -> void:
 	if not _can_play(id):
@@ -124,8 +170,7 @@ func play_sfx(id: StringName, volume_db: float = 0.0, pitch_jitter: float = 0.06
 	var stream := _load_sfx(id)
 	if stream == null or _pool_2d.is_empty():
 		return
-	var p := _pool_2d[_next_2d]
-	_next_2d = (_next_2d + 1) % _pool_2d.size()
+	var p := _acquire_2d()
 	p.stream = stream
 	p.volume_db = _effective_sfx_db(id, volume_db)
 	p.pitch_scale = _rand_pitch(pitch_base, pitch_jitter)
@@ -139,11 +184,13 @@ func play_sfx_3d(id: StringName, pos: Vector3, volume_db: float = 0.0, pitch_jit
 	var stream := _load_sfx(id)
 	if stream == null or _pool_3d.is_empty():
 		return
-	var p := _pool_3d[_next_3d]
-	_next_3d = (_next_3d + 1) % _pool_3d.size()
+	var p := _acquire_3d()
+	var eff_db := _effective_sfx_db(id, volume_db)
 	p.global_position = pos
 	p.stream = stream
-	p.volume_db = _effective_sfx_db(id, volume_db)
+	p.volume_db = eff_db
+	# Khóa trần max_db bằng đúng eff_db để suy hao khoảng cách 3D chỉ giảm âm khi ở xa, không bao giờ khuếch đại vượt ngưỡng gây rè.
+	p.max_db = eff_db
 	p.pitch_scale = _rand_pitch(pitch_base, pitch_jitter)
 	p.play()
 
@@ -201,15 +248,17 @@ func play_bgm(filename: String, fade_sec: float = BGM_CROSSFADE_SEC) -> void:
 	new_p.stream = stream
 	if _bgm_tween != null and _bgm_tween.is_valid():
 		_bgm_tween.kill()
-	if fade_sec <= 0.05:
+	var target_db := _effective_bgm_db(filename)
+	# Bản Web Sample mode chỉnh gain theo từng khung hình dễ tạo tiếng lạo xạo khi fade từ -40 dB lúc mới vào bài.
+	if fade_sec <= 0.05 or (not old_p.playing and OS.has_feature("web")):
 		old_p.stop()
-		new_p.volume_db = BGM_VOLUME_DB
+		new_p.volume_db = target_db
 		new_p.play()
 		return
 	new_p.volume_db = -40.0
 	new_p.play()
 	_bgm_tween = create_tween().set_parallel(true)
-	_bgm_tween.tween_property(new_p, "volume_db", BGM_VOLUME_DB, fade_sec)
+	_bgm_tween.tween_property(new_p, "volume_db", target_db, fade_sec)
 	if old_p.playing:
 		_bgm_tween.tween_property(old_p, "volume_db", -40.0, fade_sec)
 		_bgm_tween.chain().tween_callback(old_p.stop)
@@ -295,6 +344,10 @@ func _sync_scene_bgm() -> void:
 	play_bgm(filename)
 
 
+func _effective_bgm_db(filename: String) -> float:
+	return BGM_VOLUME_DB + float(BGM_GAIN_DB.get(filename, 0.0))
+
+
 func _init_pools() -> void:
 	for _i in POOL_SIZE_2D:
 		var p := AudioStreamPlayer.new()
@@ -311,14 +364,118 @@ func _init_pools() -> void:
 		p3.unit_size = 28.0
 		p3.max_distance = 70.0
 		p3.attenuation_filter_db = 0.0
-		# Mở trần max_db (mặc định Godot 3.0 dB) để các SFX 3D được bù gain không bị kẹp âm lượng
-		p3.max_db = 12.0
+		p3.max_db = 0.0
 		add_child(p3)
 		_pool_3d.append(p3)
 
 
+func _acquire_2d() -> AudioStreamPlayer:
+	var n := _pool_2d.size()
+	for offset in n:
+		var idx := (_next_2d + offset) % n
+		if not _pool_2d[idx].playing:
+			_next_2d = (idx + 1) % n
+			return _pool_2d[idx]
+	var fallback := _pool_2d[_next_2d]
+	_next_2d = (_next_2d + 1) % n
+	return fallback
+
+
+func _acquire_3d() -> AudioStreamPlayer3D:
+	var n := _pool_3d.size()
+	for offset in n:
+		var idx := (_next_3d + offset) % n
+		if not _pool_3d[idx].playing:
+			_next_3d = (idx + 1) % n
+			return _pool_3d[idx]
+	var fallback := _pool_3d[_next_3d]
+	_next_3d = (_next_3d + 1) % n
+	return fallback
+
+
 func _effective_sfx_db(id: StringName, volume_db: float) -> float:
-	return volume_db + float(SFX_GAIN_DB.get(id, 0.0))
+	return minf(volume_db + SFX_MASTER_TRIM_DB + float(SFX_GAIN_DB.get(id, 0.0)), -1.0)
+
+
+## Nạp sẵn mọi SFX lúc màn tải còn hiện (Level._warmup, 1 lần / lượt chạy). Không thì lần phát đầu tiên của mỗi tiếng phải đọc
+## file – và trên web còn chép cả đoạn âm sang trình duyệt – ngay giữa trận đánh.
+## `spread` (điện thoại): nạp dần mỗi khung một ít sau khi vào màn (0,7–1,4 s nếu nạp hết lúc màn tải); SFX phát trước khi
+## tới lượt thì nạp ngay lúc phát như cũ.
+func prepare_sfx(spread := false) -> void:
+	if _sfx_ready:
+		return
+	_sfx_ready = true
+	var t := Time.get_ticks_msec()
+	var files: Array[String] = []
+	for f: String in ResourceLoader.list_directory(SFX_DIR):
+		if f.begins_with("sfx_") and f.get_extension() == "wav":
+			files.append(f)
+	if spread:
+		while LoadingScreen.is_open():
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+	for k in files.size():
+		if spread and k > 0:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+		var s := _load_sfx(StringName(files[k].get_basename().trim_prefix("sfx_")))
+		if s != null and OS.has_feature("web") and s.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(s):
+			AudioServer.register_stream_as_sample(s)
+	print("AudioManager: nạp sẵn %d SFX, %d ms" % [_sfx_cache.size(), Time.get_ticks_msec() - t])
+
+
+## Nạp sẵn nhạc của màn (map Rừng: cả nhạc đêm). Web phát nhạc bằng mẫu âm: lần phát đầu giải nén CẢ BÀI – làm lúc màn tải,
+## không thì đổi ngày đêm lần đầu bị đứng hình.
+## `defer_extra` (điện thoại): không giải nén trong màn tải – nhạc chính phát (và giải nén) khi màn tải vừa đóng, nhạc phụ
+## (đêm Rừng) ~3 s sau đó. Web giải nén cả bài lúc đăng ký (~0,7 s mỗi bài trên điện thoại thử).
+func prepare_bgm(scene_path: String, defer_extra := false) -> void:
+	if not BGM_BY_SCENE.has(scene_path):
+		return
+	var files: Array[String] = [String(BGM_BY_SCENE[scene_path])]
+	var extra: Array[String] = []
+	if scene_path == "res://levels/forest/forest.tscn":
+		extra.append(BGM_FOREST_NIGHT)
+	if defer_extra:
+		# nhạc chính cũng không giải nén trong màn tải: _process chờ màn tải đóng mới phát (khựng ~0,7 s lúc đó)
+		files.clear()
+	else:
+		files.append_array(extra)
+		extra.clear()
+	var t := Time.get_ticks_msec()
+	for f in files:
+		_register_bgm(f)
+	print("AudioManager: nạp sẵn nhạc màn, %d ms" % [Time.get_ticks_msec() - t])
+	if not extra.is_empty():
+		_register_later(extra)
+
+
+func _register_bgm(f: String) -> void:
+	var s := _load_bgm(f)
+	if s != null and OS.has_feature("web") and s.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(s):
+		AudioServer.register_stream_as_sample(s)
+
+
+func _register_later(files: Array[String]) -> void:
+	var tree := get_tree()
+	while LoadingScreen.is_open():
+		await tree.process_frame
+	await tree.create_timer(3.0, true, false, true).timeout
+	for f in files:
+		_register_bgm(f)
+		await tree.process_frame
+
+
+var _sfx_ready := false
+var _mobile := -1
+
+
+func _on_mobile() -> bool:
+	if _mobile < 0:
+		var sm := get_tree().root.get_node_or_null(^"SettingsManager")
+		_mobile = 1 if sm != null and bool(sm.call(&"is_mobile")) else 0
+	return _mobile == 1
 
 
 func _load_sfx(id: StringName) -> AudioStream:
@@ -337,7 +494,8 @@ func _load_sfx(id: StringName) -> AudioStream:
 func _can_play(id: StringName) -> bool:
 	var now := Time.get_ticks_msec()
 	var prev := int(_last_play_ms.get(id, -1000))
-	if now - prev < MIN_GAP_MS:
+	var gap := int(MIN_GAP_BY_SFX.get(id, MIN_GAP_MS))
+	if now - prev < gap:
 		return false
 	_last_play_ms[id] = now
 	return true
@@ -381,15 +539,17 @@ func _bind_button_sfx(btn: BaseButton) -> void:
 func _ensure_bus(bus_name: StringName) -> void:
 	if AudioServer.get_bus_index(bus_name) != -1:
 		return
-	AudioServer.add_bus()
-	var idx := AudioServer.bus_count - 1
+	# Truyền chỉ số cuối tường minh thay vì mặc định -1: bản Web (Godot 4.3–4.7, Sample playback)
+	# có lỗi GodotAudio.Bus.addAt(-1) đẩy bus mới lên đầu mảng và ngắt bus Master khỏi loa.
+	var idx := AudioServer.bus_count
+	AudioServer.add_bus(idx)
 	AudioServer.set_bus_name(idx, bus_name)
 	AudioServer.set_bus_send(idx, &"Master")
 
 
-## Gắn limiter mềm cho bus SFX để các âm trầm được tăng gain (như Búa) hoặc SFX chồng nhau không bị rè / clipping.
-func _ensure_sfx_limiter() -> void:
-	var idx := AudioServer.get_bus_index(SFX_BUS)
+## Gắn limiter mềm cho bus (Master / SFX) để khi nhiều âm thanh cộng hưởng hoặc tăng gain không bị rè / clipping.
+func _ensure_bus_limiter(bus_name: StringName) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
 	if idx == -1:
 		return
 	for i in AudioServer.get_bus_effect_count(idx):
@@ -406,5 +566,5 @@ func _apply(bus_name: StringName, value: float) -> void:
 	var idx := AudioServer.get_bus_index(bus_name)
 	if idx == -1:
 		return
-	AudioServer.set_bus_mute(idx, value <= 0.001)
+	AudioServer.set_bus_mute(idx, (bus_name == MUSIC_BUS and _bgm_ducked) or value <= 0.001)
 	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(value, 0.001)))

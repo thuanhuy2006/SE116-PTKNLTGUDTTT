@@ -345,9 +345,31 @@ func apply_wind_impulse(vel: Vector3) -> void:
 		_probe_floor())
 
 
+const FarCheck := preload("res://components/perf/far_check.gd")
+## Xa Foxy và chỗ camera nhìn hơn `FAR_RADIUS` m → cập nhật mỗi `FAR_STEP` bước vật lý (cộng dồn thời gian, nhịp
+## trôi / nhấp nhô vẫn đúng). Mỗi lần dời là một lần Jolt cập nhật thân di động + đổi vị trí các mesh con – 19 vật
+## nổi của Đầm lầy nhấp nhô mỗi bước là phần lớn bước vật lý trên điện thoại.
+const FAR_RADIUS := 45.0
+const FAR_STEP := 6
+var _far_acc := 0.0
+var _far_n := 0
+
+
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if _vel.length_squared() < 0.0001 and FarCheck.is_far(self, global_position, FAR_RADIUS):
+		_far_acc += delta
+		_far_n += 1
+		if _far_n < FAR_STEP:
+			return
+		delta = _far_acc
+	_far_acc = 0.0
+	_far_n = 0
+	_step(delta)
+
+
+func _step(delta: float) -> void:
 	_t += delta
 	var c := _ctrl()
 	var wy: float = c.call("water_y") if c else 0.0
@@ -845,7 +867,7 @@ func _build_boat(cs: CollisionShape3D) -> void:
 	_vis.add_child(lamp)
 
 
-## Gỗ mục (texture ván – tools/swamp_plank_kit.gd); chưa bake thì vỏ cây sơn tay như cũ
+## Gỗ mục (texture ván – components/swamp/swamp_plank_kit.gd); chưa bake thì vỏ cây sơn tay như cũ
 func _bark(tint: Color) -> StandardMaterial3D:
 	if ResourceLoader.exists(SwampPlankKit.DIR + "planks_wood_tile.png"):
 		return SwampPlankKit.wood_material(tint, false).duplicate() as StandardMaterial3D

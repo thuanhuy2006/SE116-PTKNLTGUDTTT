@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Lướt: mũi tên lao sang phải + vệt gió -->
+  <g fill="#E8EDF3">
+    <path d="M 52,26 L 112,64 L 52,102 L 64,64 Z" />
+  </g>
+  <g fill="none" stroke="#E8EDF3" stroke-width="9" stroke-linecap="round">
+    <line x1="16" y1="44" x2="46" y2="44" />
+    <line x1="10" y1="64" x2="50" y2="64" />
+    <line x1="16" y1="84" x2="46" y2="84" />
+  </g>
+</svg>

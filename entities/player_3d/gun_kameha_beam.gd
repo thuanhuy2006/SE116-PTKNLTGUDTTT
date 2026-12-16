@@ -19,6 +19,10 @@ var is_enhanced: bool = false
 var enhanced_push_speed: float = 20.0
 var base_push_speed: float = 6.0
 var piercing: bool = true
+## Trúng tối đa chừng này mục tiêu (dọc tia, gần trước) – 0 = không giới hạn (chiêu cuối R)
+var max_targets: int = 0
+## Tia 3D tới điểm con trỏ trên thân Rồng Đỏ (Foxy3D.spawn_gun_kameha_beam): giữ thành phần y của `direction`
+var aim_3d: bool = false
 
 var _elapsed: float = 0.0
 var _current_length: float = 0.0
@@ -43,7 +47,8 @@ func _ready() -> void:
 	if not is_in_group("gun_kameha_beam"):
 		add_to_group("gun_kameha_beam")
 
-	direction.y = 0.0
+	if not aim_3d:
+		direction.y = 0.0
 	if direction.length_squared() < 0.0001:
 		direction = Vector3.BACK
 	else:
@@ -59,6 +64,8 @@ func _build_visuals() -> void:
 	_beam_pivot.name = "BeamPivot"
 	add_child(_beam_pivot)
 	_beam_pivot.rotation.y = atan2(direction.x, direction.z)
+	if aim_3d:
+		_beam_pivot.rotation.x = -asin(clampf(direction.y, -1.0, 1.0))
 
 	var core_col := Color(0.92, 0.99, 1.0, 0.98)
 	var outer_col := Color(1.0, 0.48, 0.20, 0.72) if is_enhanced else Color(0.16, 0.78, 1.0, 0.85)
@@ -253,15 +260,16 @@ func _sweep_beam_targets(beam_len: float) -> int:
 		var sample_pos := origin + direction * dist
 
 		if caster != null and is_instance_valid(caster) and caster.has_method("find_enemies_in_sphere"):
-			var search_center := Vector3(sample_pos.x, caster.global_position.y + 0.75, sample_pos.z)
-			var enemies: Array = caster.call("find_enemies_in_sphere", search_center, beam_radius + 0.45)
+			var search_center := sample_pos if aim_3d else Vector3(sample_pos.x, caster.global_position.y + 0.75, sample_pos.z)
+			var enemies: Array = caster.call("find_enemies_in_sphere_skill" if caster.has_method("find_enemies_in_sphere_skill") else "find_enemies_in_sphere", search_center, beam_radius + 0.45)
 			for enemy_variant in enemies:
 				var enemy := enemy_variant as Node3D
 				if enemy == null or not is_instance_valid(enemy):
 					continue
 				# Kiểm tra khoảng cách vuông góc tới trục tia Kameha và khoảng cách dọc tia
 				var to_enemy := enemy.global_position - origin
-				to_enemy.y = 0.0
+				if not aim_3d:
+					to_enemy.y = 0.0
 				var along := to_enemy.dot(direction)
 				if along < -0.6 or along > beam_len + 0.8:
 					continue
@@ -272,6 +280,8 @@ func _sweep_beam_targets(beam_len: float) -> int:
 				var iid := enemy.get_instance_id()
 				if _hit_ids.has(iid):
 					continue
+				if max_targets > 0 and _hit_ids.size() >= max_targets:
+					return hits
 				_hit_ids[iid] = true
 				_apply_beam_hit(enemy, sample_pos)
 				hits += 1

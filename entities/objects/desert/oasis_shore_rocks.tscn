@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_shore_rocks/oasis_shore_rocks_tex_oasis_wet_sandstone.png" id="1_0x0ih"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_shore_rocks/oasis_shore_rocks_tex_oasis_moss.png" id="2_l1bqy"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_shore_rocks/tex_oasis_wet_sandstone.png" id="1_0x0ih"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/oasis_shore_rocks/tex_oasis_moss.png" id="2_l1bqy"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ak7w8"]
 resource_name = "mat_oasis_wet_sandstone"

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://df4gr5ergrkhy"
 path.s3tc="res://.godot/imported/desert_socket_plate_1cell_tex_sandstone_main.png-c1286bc3f3e52f10e4ecf5f9b8420055.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_socket_plate_1cell_tex_sandstone_main.png-c1286bc3f3e52f10e4ecf5f9b8420055.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/puzzles/desert/desert_socket_plate_1cell_tex_sandstone_main.png"
-dest_files=["res://.godot/imported/desert_socket_plate_1cell_tex_sandstone_main.png-c1286bc3f3e52f10e4ecf5f9b8420055.s3tc.ctex"]
+dest_files=["res://.godot/imported/desert_socket_plate_1cell_tex_sandstone_main.png-c1286bc3f3e52f10e4ecf5f9b8420055.s3tc.ctex", "res://.godot/imported/desert_socket_plate_1cell_tex_sandstone_main.png-c1286bc3f3e52f10e4ecf5f9b8420055.etc2.ctex"]
 
 [params]
 

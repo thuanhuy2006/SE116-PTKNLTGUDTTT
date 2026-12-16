@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://nicin5tdu60v"
 path.s3tc="res://.godot/imported/ground_dirt.png-7af82b8de4cac884545603ea02baa1fd.s3tc.ctex"
+path.etc2="res://.godot/imported/ground_dirt.png-7af82b8de4cac884545603ea02baa1fd.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/ground_dirt.png"
-dest_files=["res://.godot/imported/ground_dirt.png-7af82b8de4cac884545603ea02baa1fd.s3tc.ctex"]
+dest_files=["res://.godot/imported/ground_dirt.png-7af82b8de4cac884545603ea02baa1fd.s3tc.ctex", "res://.godot/imported/ground_dirt.png-7af82b8de4cac884545603ea02baa1fd.etc2.ctex"]
 
 [params]
 

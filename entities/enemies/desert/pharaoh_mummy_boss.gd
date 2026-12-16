@@ -50,7 +50,7 @@ enum BossSkill {
 }
 
 @export_group("Stage 1 — Pharaoh Xác Ướp")
-@export var stage1_max_hp: float = 1000.0
+@export var stage1_max_hp: float = 500.0
 @export var s1_speed_p1: float = 3.6
 @export var s1_speed_p2: float = 4.4
 @export var s1_slam_damage: int = 10
@@ -59,13 +59,13 @@ enum BossSkill {
 @export var s1_lunge_damage: int = 15
 @export var s1_pillar_count: int = 3
 @export var s1_pillar_wind_hits: int = 5
-@export var s1_pillar_heal_per_sec: float = 12.0
+@export var s1_pillar_heal_per_sec: float = 4.0
 @export var s1_heal_cap_ratio: float = 1.0
 @export var s1_minion_reinforce_interval: float = 9.0
 @export var s1_max_active_minions: int = 5
 
 @export_group("Stage 2 — Thần Mặt Trời Bất Tử")
-@export var stage2_max_hp: float = 1500.0
+@export var stage2_max_hp: float = 750.0
 @export var s2_speed_p1: float = 5.0
 @export var s2_speed_p2: float = 6.0
 @export var s2_supernova_charge_time: float = 5.0
@@ -234,6 +234,8 @@ func _keep_player_outside_body() -> void:
 
 func _init() -> void:
 	display_name = "Pharaoh Khafra"
+	weapon_reactions = false   # boss có cơ chế riêng
+	add_to_group("boss")
 	size_class = SizeClass.ELITE
 	model_path = "res://assets/models/enemies/desert/pharaoh_khafra/pharaoh_khafra.glb"
 	model_scale = 1.3
@@ -251,6 +253,7 @@ func _init() -> void:
 	patrol_radius = 0.0
 	interruptible = false
 	knockback_immune = true
+	solid_to_player = false     # boss tự giữ Foxy ngoài thân (PlayerBodyBlocker)
 	start_active = false
 	sleep_distance = 0.0
 	heal_drop_chance = 0.0
@@ -2124,3 +2127,8 @@ func _purify_model(_hit_dir: Vector3) -> void:
 		purified.emit(self)
 		queue_free()
 	)
+
+
+## Boss: giữ cỡ đã chỉnh tay, không nhận hệ số to thêm của quái tinh anh.
+func size_boost() -> float:
+	return 1.0

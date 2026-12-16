@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://doiel2vux67hl"
 path.s3tc="res://.godot/imported/swamp_ground.jpg-a117a3221b8aecb729dc2189d00e32c8.s3tc.ctex"
+path.etc2="res://.godot/imported/swamp_ground.jpg-a117a3221b8aecb729dc2189d00e32c8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/swamp/swamp_ground.jpg"
-dest_files=["res://.godot/imported/swamp_ground.jpg-a117a3221b8aecb729dc2189d00e32c8.s3tc.ctex"]
+dest_files=["res://.godot/imported/swamp_ground.jpg-a117a3221b8aecb729dc2189d00e32c8.s3tc.ctex", "res://.godot/imported/swamp_ground.jpg-a117a3221b8aecb729dc2189d00e32c8.etc2.ctex"]
 
 [params]
 

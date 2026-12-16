@@ -172,6 +172,20 @@ class SandOrb:
 	var _dist := 0.0
 	var _spin: Node3D
 
+	func _enter_tree() -> void:
+		add_to_group("enemy_projectile")
+
+	## Quạt phản (entities/enemies/projectile_deflect.gd): bay ngược về con đã bắn
+	func fan_deflect(from: Vector3) -> void:
+		if deflected:
+			return
+		var PD = load("res://entities/enemies/projectile_deflect.gd")
+		var t: Vector3 = PD.target_for(get_tree(), owner_enemy, global_position)
+		var dir := (t - global_position) if t != Vector3.INF else (global_position - from)
+		dir.y = clampf(dir.y, -0.5, 0.5) if t == Vector3.INF else dir.y
+		deflect(dir)
+		PD.mark(self)
+
 	func _ready() -> void:
 		if ResourceLoader.exists(ORB_MODEL):
 			var ps := load(ORB_MODEL) as PackedScene
@@ -204,8 +218,10 @@ class SandOrb:
 		if deflected:
 			for e in get_tree().get_nodes_in_group("enemy"):
 				var en := e as ForestEnemy
-				if en and en != owner_enemy and en.active and Geometry3D.get_closest_point_to_segment(en.global_position + Vector3.UP * 0.5, from, to).distance_to(en.global_position + Vector3.UP * 0.5) < 0.8:
-					en.take_hit(2.0, velocity.normalized())
+				if en and en.active and not en.is_dead() and Geometry3D.get_closest_point_to_segment(en.global_position + Vector3.UP * 0.5, from, to).distance_to(en.global_position + Vector3.UP * 0.5) < 0.9:
+					en.take_hit(maxf(float(damage) * 3.0, 15.0), velocity.normalized())
+					if not en.is_dead():
+						en._react_stun(0.8)
 					_pop()
 					return
 		else:

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bh6y5uoh4le10"
 path.s3tc="res://.godot/imported/sandstone_paving_v3.png-9ed33e5561ea0c8772c2c8ded6a6c5e4.s3tc.ctex"
+path.etc2="res://.godot/imported/sandstone_paving_v3.png-9ed33e5561ea0c8772c2c8ded6a6c5e4.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/desert/sandstone_paving_v3.png"
-dest_files=["res://.godot/imported/sandstone_paving_v3.png-9ed33e5561ea0c8772c2c8ded6a6c5e4.s3tc.ctex"]
+dest_files=["res://.godot/imported/sandstone_paving_v3.png-9ed33e5561ea0c8772c2c8ded6a6c5e4.s3tc.ctex", "res://.godot/imported/sandstone_paving_v3.png-9ed33e5561ea0c8772c2c8ded6a6c5e4.etc2.ctex"]
 
 [params]
 

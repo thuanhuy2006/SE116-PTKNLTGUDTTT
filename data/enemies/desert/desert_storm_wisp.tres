@@ -5,8 +5,9 @@
 [resource]
 script = ExtResource("1_omkhw")
 display_name = "Hồn bão"
-max_hp = 10.0
+max_hp = 15.0
 move_speed = 4.8
 windup_time = 0.68
 recover_time = 1.35
 detect_radius = 14.0
+size_scale = 1.5

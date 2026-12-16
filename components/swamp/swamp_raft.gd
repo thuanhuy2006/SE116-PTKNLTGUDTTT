@@ -23,6 +23,8 @@ extends AnimatableBody3D
 		_rebuild()
 @export var bob := true
 @export var rim_height := 1.1
+## false: không đặt thùng gỗ vật cản trên sàn (bè đấu boss Đầm lầy – sàn trống để né đòn)
+@export var crates := true
 
 var _vis: Node3D
 var _t := 0.0
@@ -33,6 +35,8 @@ var _scroll := 0.0
 var _flow := 2.2
 ## Tốc độ bè đang chạy thật (RaftLanding đặt lúc cập bến)
 var travel_speed := 0.0
+## Độ nghiêng thêm (rad) cộng vào nhịp bập bềnh – vd boss bám mép bè trèo lên làm bè chúi xuống
+var extra_tilt := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -59,7 +63,7 @@ func _process(delta: float) -> void:
 	# bập bềnh: nhấp nhô + chòng chành 2 trục lệch pha, mạnh hơn khi đang trôi
 	var amp := 0.5 + 0.5 * k
 	_vis.position.y = (sin(_t * 1.1) * 0.05 + sin(_t * 2.3 + 0.7) * 0.015) * amp
-	_vis.rotation = Vector3(sin(_t * 0.8) * 0.014 * amp, sin(_t * 0.3) * 0.004, sin(_t * 0.95 + 1.0) * 0.018 * amp)
+	_vis.rotation = Vector3(sin(_t * 0.8) * 0.014 * amp, sin(_t * 0.3) * 0.004, sin(_t * 0.95 + 1.0) * 0.018 * amp) + extra_tilt
 	_scroll += _flow * delta
 	if _wake_mat:
 		_wake_mat.set_shader_parameter(&"scroll", _scroll)
@@ -159,7 +163,7 @@ func _rebuild() -> void:
 			_mesh_box(Vector3(0.22, h, 0.22), p + Vector3(0, h * 0.5, 0), dark)
 			_lantern(p + Vector3(0, h + 0.15, 0))
 	# vật cản thấp: thùng gỗ + bao tải
-	for c in [[-5.0, -2.5, 1.0], [-4.1, -1.6, 0.8], [5.2, 3.2, 0.9]]:
+	for c in ([[-5.0, -2.5, 1.0], [-4.1, -1.6, 0.8], [5.2, 3.2, 0.9]] if crates else []):
 		var s: float = c[2]
 		var cp := Vector3(c[0], deck_y + s * 0.4, c[1])
 		_mesh_box(Vector3(s, s * 0.8, s), cp, wood)

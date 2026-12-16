@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/foxy/Foxy_Ucupaint Cube Color.png" id="1_5r3tj"]
+
+[resource]
+resource_name = "Cube"
+cull_mode = 2
+albedo_texture = ExtResource("1_5r3tj")
+metallic = 1.0
+metadata/_gltf_primary_texture_coord = 0

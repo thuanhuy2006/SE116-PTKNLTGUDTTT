@@ -7,6 +7,9 @@ extends ForestEnemy
 ## Càng + mai phía trước chỉ nhận `front_armor` sát thương (như Bọ giáp) → vòng ra sau mà chém; búa luôn đủ ST.
 ## Ban đêm hung dữ hơn: báo đòn nhanh hơn, chích đau hơn, đuổi nhanh hơn.
 ## Mất dấu Foxy thì về chỗ cũ và vùi xuống cát lại.
+## Phục kích (12/2026): lúc vùi, gò cát TRƯỜN theo Foxy (`hunt_radius`, không rời chỗ cũ quá `hunt_leash` m).
+## - Búa đập đất / sóng chấn trúng gò → bật lên NGỬA BỤNG, choáng `flip_time` s (không còn càng chắn, nhận ×1,5 – Kiếm ×2).
+## - Súng bắn trúng gò → chui lên sớm nhưng NỔI GIẬN `enrage_time` s (đuổi nhanh, báo đòn nhanh). Quạt: vùi sâu, không ăn thua.
 
 @export var emerge_radius := 5.0
 @export var emerge_time := 0.7
@@ -16,6 +19,17 @@ extends ForestEnemy
 @export var night_damage_bonus := 5
 @export var night_speed_mult := 1.35
 @export var night_windup_mult := 0.7
+@export_group("Phục kích")
+@export var hunt_radius := 9.0
+@export var hunt_speed := 1.7
+@export var hunt_leash := 7.0
+@export var flip_time := 2.0
+@export var enrage_time := 6.0
+@export var enrage_speed_mult := 1.35
+@export var enrage_windup_mult := 0.7
+
+## Quạt thổi trúng gò → trồi lên choáng (s)
+@export var fan_stun := 1.2
 
 var _burrowed := true
 var _emerging := -1.0
@@ -25,6 +39,8 @@ var _mound: MeshInstance3D
 var _base_speed := 0.0
 var _base_windup := 0.0
 var _base_damage := 0
+var _flipped := false
+var _enrage_t := 0.0
 
 
 func _init() -> void:
@@ -91,10 +107,17 @@ func _ready() -> void:
 	_base_windup = windup_time
 	_base_damage = damage
 	_set_burrowed(true, true)
+	add_to_group("ambush")
 
 
 func _physics_process(delta: float) -> void:
 	_clang_cd = maxf(_clang_cd - delta, 0.0)
+	_enrage_t = maxf(_enrage_t - delta, 0.0)
+	if _flipped and state != State.STUN:
+		_flipped = false
+		var tw := create_tween().set_parallel()
+		tw.tween_property(body_pivot, "rotation:z", 0.0, 0.3)
+		tw.tween_property(body_pivot, "position:y", 0.0, 0.3)
 	_apply_night()
 	if _emerging >= 0.0 and active and state != State.DEAD and _freeze <= 0.0:
 		_emerging += delta
@@ -120,6 +143,9 @@ func _apply_night() -> void:
 	move_speed = _base_speed * (night_speed_mult if night else 1.0)
 	windup_time = maxf(_base_windup * (night_windup_mult if night else 1.0), min_windup)
 	damage = _base_damage + (night_damage_bonus if night else 0)
+	if _enrage_t > 0.0:
+		move_speed *= enrage_speed_mult
+		windup_time = maxf(windup_time * enrage_windup_mult, 0.3)
 
 
 func _set_burrowed(on: bool, instant := false) -> void:
@@ -151,13 +177,80 @@ func _do_patrol(_delta: float) -> Vector3:
 		return super(_delta)
 	if _player_in_range(emerge_radius) and _player_reachable():
 		_emerge()
-	return Vector3.ZERO
+		return Vector3.ZERO
+	return _hunt_velocity()
+
+
+## Gò cát trườn theo Foxy (trong `hunt_radius`, không xa chỗ cũ quá `hunt_leash`); mất dấu thì trườn về chỗ cũ
+func _hunt_velocity() -> Vector3:
+	if hunt_speed <= 0.0 or _emerging >= 0.0:
+		return Vector3.ZERO
+	var goal := home
+	if _player and _player_in_range(hunt_radius) and _player_reachable():
+		var pp := _player.global_position
+		var from_home := Vector3(pp.x - home.x, 0.0, pp.z - home.z)
+		goal = home + from_home.limit_length(hunt_leash)
+	var to := goal - global_position
+	to.y = 0.0
+	if to.length() < 0.5:
+		return Vector3.ZERO
+	if _mound:
+		_mound.rotation.y = atan2(to.x, to.z)
+	return to.normalized() * hunt_speed
+
+
+# ---------- Phục kích ----------
+func is_ambush_hidden() -> bool:
+	return _burrowed and _emerging < 0.0 and active and state != State.DEAD
+
+
+func ambush_marker_radius() -> float:
+	return 1.0
+
+
+func ambush_hit(kind: StringName, _from: Vector3) -> bool:
+	match kind:
+		&"hammer":
+			_force_out()
+			_flipped = true
+			body_pivot.rotation.z = PI
+			body_pivot.position.y = 0.45
+			reveal_stun(flip_time)
+			return true
+		&"gun":
+			_enrage_t = enrage_time
+			_emerge()
+			float_text("NỔI GIẬN!", Color(1.0, 0.3, 0.2), global_position + Vector3.UP * 1.6)
+			return true
+		&"fan":
+			# 12/2026: lần đầu ở Sa mạc chưa có Búa / Súng – Quạt thổi tung cát, lôi lên choáng ngắn
+			_force_out()
+			float_text("THỔI LỘ!", Color(0.6, 0.95, 1.0), global_position + Vector3.UP * 1.6)
+			reveal_stun(fan_stun)
+			return true
+	return false
+
+
+func wake_ambush() -> void:
+	if is_ambush_hidden():
+		_emerge()
+
+
+## Bị lôi lên khỏi cát ngay lập tức (không qua clip Emerge)
+func _force_out() -> void:
+	_burrowed = false
+	_emerging = -1.0
+	_hurt_area.collision_layer = 16
+	body_pivot.position.y = 0.0
+	_mound.visible = false
+	_player = _find_player()
 
 
 func _emerge() -> void:
 	_burrowed = false
 	_hurt_area.collision_layer = 16
 	_emerging = 0.0
+	Sfx.play_3d(&"hammer_shockwave", global_position, -2.0, 0.08, 1.15)
 	_burst(Color(0.9, 0.75, 0.5), 10)
 	shake_camera(0.08)
 	if anim and anim.has_animation(&"Emerge"):
@@ -182,8 +275,16 @@ func _anim_update(delta: float, speed: float) -> void:
 	super(delta, speed)
 
 
+func has_directional_armor() -> bool:
+	return not _flipped and super()
+
+
+func status_enraged() -> bool:
+	return _enrage_t > 0.0
+
+
 func damage_multiplier(hit_dir: Vector3) -> float:
-	if _player and _player.get("current_weapon") == &"Hammer":
+	if _flipped or (_player and _player.get("current_weapon") == &"Hammer"):
 		return 1.0
 	var d := -hit_dir
 	d.y = 0.0

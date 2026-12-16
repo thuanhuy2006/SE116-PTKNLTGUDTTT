@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://criqufrx5ulo7"
 path.s3tc="res://.godot/imported/base_rock_normal.png-34e647523d7a75d5ca060b1623ce8fe1.s3tc.ctex"
+path.etc2="res://.godot/imported/base_rock_normal.png-34e647523d7a75d5ca060b1623ce8fe1.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/mountain/base_rock_normal.png"
-dest_files=["res://.godot/imported/base_rock_normal.png-34e647523d7a75d5ca060b1623ce8fe1.s3tc.ctex"]
+dest_files=["res://.godot/imported/base_rock_normal.png-34e647523d7a75d5ca060b1623ce8fe1.s3tc.ctex", "res://.godot/imported/base_rock_normal.png-34e647523d7a75d5ca060b1623ce8fe1.etc2.ctex"]
 
 [params]
 

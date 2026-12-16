@@ -13,6 +13,10 @@ extends Node3D
 const KI_AURA_SHADER := preload("res://assets/shaders/ki_aura.gdshader")
 const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 
+## Hai mesh tính từng đỉnh bằng code – dựng 1 lần, dùng chung (mỗi lần tụ lực / Thần Lôi dựng lại làm khựng trên điện thoại)
+static var _envelope: ArrayMesh = null
+static var _blade: ArrayMesh = null
+
 var _time: float = 0.0
 var _current_tier: int = 0
 var _tier_pulse: float = 0.0
@@ -53,7 +57,10 @@ func _build_aura() -> void:
 
 	_shell_mesh = MeshInstance3D.new()
 	_shell_mesh.name = "KiInnerFlameShell"
-	_shell_mesh.mesh = _build_ki_envelope_mesh(24, 16, 2.05)
+	if _envelope == null:
+		_envelope = _build_ki_envelope_mesh(24, 16, 2.05)
+		_blade = _build_flame_blade_mesh(14, 2.15, 0.44)
+	_shell_mesh.mesh = _envelope
 	_shell_mesh.material_override = _shell_mat
 	_shell_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shell_mesh)
@@ -63,7 +70,7 @@ func _build_aura() -> void:
 	_wisps_pivot.name = "KiFlameWisps"
 	add_child(_wisps_pivot)
 
-	var wisp_mesh := _build_flame_blade_mesh(14, 2.15, 0.44)
+	var wisp_mesh := _blade
 	var wisp_count := 8
 	for i in range(wisp_count):
 		var ang := TAU * float(i) / float(wisp_count)

@@ -24,13 +24,23 @@ var _blocked_flash_timer: float = 0.0
 var _trail_ratio: float = 1.0
 
 
+func _set_active(on: bool) -> void:
+	visible = on
+	set_process(on)
+	var parent_layer := get_parent() as CanvasLayer
+	if parent_layer != null:
+		parent_layer.visible = on
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = HUD_SIZE
 	custom_minimum_size = HUD_SIZE
 	if auto_hide_when_full and current_stamina >= max_stamina - 0.05:
 		modulate.a = 0.0
-		visible = false
+		_set_active(false)
+	else:
+		_set_active(true)
 	_update_screen_position()
 	queue_redraw()
 
@@ -42,11 +52,13 @@ func set_stamina(value: float, max_val: float = 60.0) -> void:
 	var is_now_full := current_stamina >= max_stamina - 0.05
 	if not was_full and is_now_full:
 		_full_flash_timer = 0.42
-		visible = true
+		_set_active(true)
 	elif not is_now_full:
-		visible = true
+		_set_active(true)
 		if modulate.a < 0.15:
 			modulate.a = 0.15
+	elif not auto_hide_when_full:
+		_set_active(true)
 	var target_r := get_total_ratio()
 	if target_r > _trail_ratio:
 		_trail_ratio = target_r
@@ -55,7 +67,7 @@ func set_stamina(value: float, max_val: float = 60.0) -> void:
 
 func notify_insufficient_stamina() -> void:
 	_blocked_flash_timer = 0.35
-	visible = true
+	_set_active(true)
 	modulate.a = 1.0
 	queue_redraw()
 
@@ -118,9 +130,10 @@ func _process(delta: float) -> void:
 		modulate.a = move_toward(modulate.a, 0.0, delta * 3.5)
 		if modulate.a <= 0.005:
 			modulate.a = 0.0
-			visible = false
+			_set_active(false)
+			return
 	else:
-		visible = true
+		_set_active(true)
 		if is_full and _full_flash_timer <= 0.0 and _blocked_flash_timer <= 0.0:
 			modulate.a = move_toward(modulate.a, 0.86, delta * 4.0)
 		else:
@@ -168,8 +181,8 @@ func _draw() -> void:
 	var a_bot := deg_to_rad(ANGLE_BOTTOM_DEG)
 
 	# 1) Viền tối mảnh sắc nét + rãnh nền tối gọn kiểu Genshin Impact
-	draw_arc(ARC_CENTER, BAR_RADIUS, a_top, a_bot, 48, Color(0.03, 0.04, 0.07, 0.84), BAR_WIDTH + 2.8, true)
-	draw_arc(ARC_CENTER, BAR_RADIUS, a_top, a_bot, 48, Color(0.12, 0.14, 0.19, 0.68), BAR_WIDTH, true)
+	draw_arc(ARC_CENTER, BAR_RADIUS, a_top, a_bot, 24, Color(0.03, 0.04, 0.07, 0.84), BAR_WIDTH + 2.8, true)
+	draw_arc(ARC_CENTER, BAR_RADIUS, a_top, a_bot, 24, Color(0.12, 0.14, 0.19, 0.68), BAR_WIDTH, true)
 
 	# 2) Vệt trễ mượt khi vừa Dash tiêu hao nhanh
 	if _trail_ratio > ratio + 0.004:
@@ -180,13 +193,13 @@ func _draw() -> void:
 	# 3) Thanh thể lực chính mảnh, gọn, sáng rõ theo 3 ngưỡng màu (Xanh / Vàng / Đỏ)
 	if ratio > 0.002:
 		var a_fill_end := lerpf(a_bot, a_top, ratio)
-		draw_arc(ARC_CENTER, BAR_RADIUS, a_fill_end, a_bot, 48, Color(glow_col.r, glow_col.g, glow_col.b, 0.16), BAR_WIDTH + 3.2, true)
-		draw_arc(ARC_CENTER, BAR_RADIUS, a_fill_end, a_bot, 48, fill_col, BAR_WIDTH - 0.4, true)
-		draw_arc(ARC_CENTER, BAR_RADIUS - 1.1, a_fill_end, a_bot, 48, highlight_col, 1.3, true)
+		draw_arc(ARC_CENTER, BAR_RADIUS, a_fill_end, a_bot, 24, Color(glow_col.r, glow_col.g, glow_col.b, 0.16), BAR_WIDTH + 3.2, true)
+		draw_arc(ARC_CENTER, BAR_RADIUS, a_fill_end, a_bot, 24, fill_col, BAR_WIDTH - 0.4, true)
+		draw_arc(ARC_CENTER, BAR_RADIUS - 1.1, a_fill_end, a_bot, 24, highlight_col, 1.3, true)
 
 
 func _draw_arc_with_caps(radius: float, a_from: float, a_to: float, width: float, col: Color) -> void:
-	draw_arc(ARC_CENTER, radius, a_from, a_to, 44, col, width, true)
+	draw_arc(ARC_CENTER, radius, a_from, a_to, 24, col, width, true)
 	var cap_r := width * 0.5
 	_draw_cap(radius, a_from, cap_r, col)
 	_draw_cap(radius, a_to, cap_r, col)

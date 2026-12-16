@@ -39,7 +39,25 @@ import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={}
+_subresources={
+"materials": {
+"Mat_Ancient_Bronze": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/glb_shared/mat_ancient_bronze_4.tres",
+"use_external/path": "res://assets/materials/glb_shared/mat_ancient_bronze_4.tres"
+},
+"Mat_Sandstone_Dark": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/glb_shared/mat_sandstone_dark_3.tres",
+"use_external/path": "res://assets/materials/glb_shared/mat_sandstone_dark_3.tres"
+},
+"Mat_Switch_Day": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/materials/glb_shared/mat_switch_day.tres",
+"use_external/path": "res://assets/materials/glb_shared/mat_switch_day.tres"
+}
+}
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
 gltf/texture_map_mode=1

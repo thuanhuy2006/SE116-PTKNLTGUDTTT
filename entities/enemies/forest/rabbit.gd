@@ -13,6 +13,7 @@ var _bit := false
 
 
 func _init() -> void:
+	role = Role.SKIRMISH
 	# 12/2026 (góp ý playtest): to hơn + dấu hiệu bị nhiễm (gân / viền tím, tinh thể trên lưng)
 	visual_scale = 1.4
 	infection = 1.0

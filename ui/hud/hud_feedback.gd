@@ -28,7 +28,6 @@ var hud: Control                       # GameHud – để tìm thanh máu (%Pla
 var bag: BookIcon
 ## Nút Cây kỹ năng (phím K) – chỉ hiện khi đã có Bí kíp Hộ Vệ (SmithNPC trao)
 var skill_btn: SkillIcon
-var _skill_panel: Control
 var _feed_box: VBoxContainer
 var _feed: Dictionary = {}             # kind -> {row, label, amount, left}
 var _tracker: Label
@@ -42,6 +41,10 @@ var _title_total := 0.0
 var _warn: Label
 var _warn_left := 0.0
 var _h := 648.0
+## Bố cục cảm ứng (TouchHost bật): ẩn sổ + nút Cây kỹ năng góc phải-dưới (chỗ đó là cụm nút chiến đấu), dòng nhặt đồ
+## lên phải-trên cạnh cột nút vũ khí, icon nhặt bay về nút túi đồ của điều khiển cảm ứng (`touch_bag_target`).
+var touch_layout := false
+var touch_bag_target := Vector2.INF
 
 
 func _ready() -> void:
@@ -157,6 +160,7 @@ func warn(text: String, seconds := 2.4) -> void:
 func refresh_skill() -> void:
 	var sm := get_node_or_null("/root/SaveManager")
 	var has: bool = sm != null and sm.call("get_value", "progress", "skill_book", false) == true
+	has = has and not touch_layout
 	if has and not skill_btn.visible:
 		skill_btn.visible = true
 		skill_btn.bounce()
@@ -172,23 +176,37 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Bảng Cây kỹ năng – hiện tại chỉ báo "cập nhật sau" (nhóm tự thiết kế nâng cấp)
+## Cây kỹ năng (phím K / nút trên HUD) = tab "Kỹ năng" của túi đồ (InventoryUI.open_skills); đang mở thì đóng.
 func toggle_skill_panel() -> void:
-	if is_instance_valid(_skill_panel):
-		_skill_panel.call("close")
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method("toggle_skill_tree") and bool(gm.call("toggle_skill_tree")):
+		var box := get_node_or_null("/root/DialogueBox")
+		if box and box.has_method("hide_toast"):
+			box.call("hide_toast")
 		return
-	# lớp riêng trên cùng (trên khung thoại / bong bóng nhắc)
-	var layer := CanvasLayer.new()
-	layer.name = "SkillPanelLayer"
-	layer.layer = 70
-	layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().root.add_child(layer)
-	_skill_panel = SkillPanel.new()
-	_skill_panel.name = "SkillPanel"
-	layer.add_child(_skill_panel)
+	var scene := get_tree().current_scene
+	var inv := scene.get_node_or_null("InventoryLayer/InventoryUI") if scene else null
+	if inv == null:
+		return
+	var layer := inv.get_parent() as CanvasLayer
+	if inv.visible and str(inv.get("tab")) == "skills":
+		inv.call("close")
+		if layer != null and not inv.visible:
+			layer.visible = false
+	else:
+		if layer != null:
+			layer.visible = true
+		inv.call("open_skills")
 	var box := get_node_or_null("/root/DialogueBox")
 	if box and box.has_method("hide_toast"):
 		box.call("hide_toast")
+
+
+func set_touch_layout(on: bool) -> void:
+	touch_layout = on
+	if is_node_ready():
+		_layout()
+		refresh_skill()
 
 
 func is_busy() -> bool:
@@ -201,7 +219,11 @@ func _process(delta: float) -> void:
 	var box := get_node_or_null("/root/DialogueBox")
 	var box_open := box != null and box.has_method("is_open") and bool(box.call("is_open"))
 	visible = not box_open
-	if size.y != _h:
+	# so cùng chiều cao `_layout` dùng: node này nằm thẳng dưới CanvasLayer nên `size` có thể là 0 → trước 12/2026 so
+	# `size.y != _h` luôn đúng, dựng lại bố cục + đặt lại cỡ chữ cả cụm mỗi khung (~0,9 ms script trên điện thoại,
+	# chưa kể vẽ lại chữ)
+	var h := size.y if size.y > 0.0 else get_viewport_rect().size.y
+	if h != _h:
 		_layout()
 	for k in _feed.keys():
 		var e: Dictionary = _feed[k]
@@ -275,6 +297,13 @@ func _layout() -> void:
 	_warn.add_theme_font_size_override("font_size", roundi(h * 0.04))
 	_warn.reset_size()
 	_warn.position = Vector2((vp.x - _warn.size.x) * 0.5, h * 0.25)
+	bag.visible = not touch_layout
+	if touch_layout:
+		skill_btn.visible = false
+		_feed_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+		_feed_box.position = Vector2(vp.x - h * 0.25 - _feed_box.size.x, h * 0.12)
+	else:
+		_feed_box.alignment = BoxContainer.ALIGNMENT_END
 
 
 func _make_row(kind: String) -> Dictionary:
@@ -333,6 +362,8 @@ func _drop_oldest() -> void:
 func _fly_to_bag(kind: String, world_pos: Vector3) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var target := bag.position + bag.size * 0.5
+	if touch_layout and touch_bag_target != Vector2.INF:
+		target = touch_bag_target
 	if world_pos == Vector3.INF or cam == null or cam.is_position_behind(world_pos):
 		bag.bounce()
 		return
@@ -513,7 +544,6 @@ class BookIcon extends Control:
 			"B", HORIZONTAL_ALIGNMENT_LEFT, -1, key_font, Color(1, 0.95, 0.85))
 
 
-
 ## Nút Cây kỹ năng: huy hiệu tròn kem viền vàng, cây 3 nhánh có nút sáng (kiểu cây kỹ năng), phím "K" ở góc.
 class SkillIcon extends Control:
 	var key_font := 13
@@ -565,78 +595,3 @@ class SkillIcon extends Control:
 		draw_string(f, kr.position + Vector2((kr.size.x - ts.x) * 0.5, (kr.size.y + ts.y * 0.62) * 0.5),
 			"K", HORIZONTAL_ALIGNMENT_LEFT, -1, key_font, Color(1, 0.95, 0.85))
 
-
-## Bảng Cây kỹ năng tạm: tấm giấy da giữa màn hình "đang cập nhật". Dừng game khi mở; K / Esc / bấm chuột để đóng.
-class SkillPanel extends Control:
-	var _paused_by_us := false
-
-	func _ready() -> void:
-		process_mode = Node.PROCESS_MODE_ALWAYS
-		set_anchors_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		if not get_tree().paused:
-			get_tree().paused = true
-			_paused_by_us = true
-		size = get_viewport_rect().size
-		var dim := ColorRect.new()
-		dim.color = Color(0, 0, 0, 0.45)
-		dim.size = size
-		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(dim)
-		var h := get_viewport_rect().size.y
-		var card := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("#E5DAC3")
-		sb.border_color = Color("#6E5A44")
-		sb.set_border_width_all(4)
-		sb.set_corner_radius_all(18)
-		sb.shadow_color = Color(0, 0, 0, 0.4)
-		sb.shadow_size = 12
-		sb.content_margin_left = h * 0.06
-		sb.content_margin_right = h * 0.06
-		sb.content_margin_top = h * 0.04
-		sb.content_margin_bottom = h * 0.04
-		card.add_theme_stylebox_override("panel", sb)
-		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(card)
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", roundi(h * 0.018))
-		card.add_child(vb)
-		var t := _label("Cây Kỹ Năng", roundi(h * 0.05), Color("#3E2F20"))
-		var sub := _label("Bí kíp Hộ Vệ", roundi(h * 0.026), Color("#8A6A3E"))
-		var body := _label("Những trang bí kíp đang được chép lại…\nNâng cấp kỹ năng vũ khí sẽ có trong bản cập nhật sau.", roundi(h * 0.028), Color("#4A3F35"))
-		var hint := _label("K / Esc để đóng", roundi(h * 0.022), Color("#7A6752"))
-		for l in [t, sub, body, hint]:
-			vb.add_child(l)
-		card.reset_size()
-		await get_tree().process_frame
-		card.position = (get_viewport_rect().size - card.size) * 0.5
-		modulate.a = 0.0
-		create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
-
-	func _label(text: String, fs: int, col: Color) -> Label:
-		var l := Label.new()
-		l.text = text
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", fs)
-		l.add_theme_color_override("font_color", col)
-		return l
-
-	func _input(ev: InputEvent) -> void:
-		var k := ev as InputEventKey
-		if k and k.pressed and not k.echo and (k.physical_keycode == KEY_K or k.physical_keycode == KEY_ESCAPE):
-			close()
-			get_viewport().set_input_as_handled()
-		elif ev is InputEventMouseButton and ev.pressed:
-			close()
-			get_viewport().set_input_as_handled()
-
-	var _closed := false
-
-	func close() -> void:
-		if _closed:
-			return
-		_closed = true
-		if _paused_by_us:
-			get_tree().paused = false
-		get_parent().queue_free() if get_parent() is CanvasLayer else queue_free()

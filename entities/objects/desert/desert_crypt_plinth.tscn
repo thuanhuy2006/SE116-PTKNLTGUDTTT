@@ -1,8 +1,8 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_crypt_plinth/desert_crypt_plinth_tex_crypt_sandstone.png" id="1_s7s7k"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_crypt_plinth/desert_crypt_plinth_tex_crypt_sandstone_1.png" id="2_nrs3d"]
-[ext_resource type="Texture2D" path="res://assets/models/desert/desert_crypt_plinth/desert_crypt_plinth_tex_crypt_gold.png" id="3_ag0ub"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_crypt_plinth/tex_crypt_sandstone.png" id="1_s7s7k"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_crypt_plinth/tex_crypt_sandstone.png" id="2_nrs3d"]
+[ext_resource type="Texture2D" path="res://assets/models/desert/desert_crypt_plinth/tex_crypt_gold.png" id="3_ag0ub"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k1jy2"]
 resource_name = "mat_crypt_sandstone"

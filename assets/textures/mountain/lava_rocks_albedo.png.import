@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsuvafwsscvmi"
 path.s3tc="res://.godot/imported/lava_rocks_albedo.png-7a98d13564d375383e7d6ec4b569ff73.s3tc.ctex"
+path.etc2="res://.godot/imported/lava_rocks_albedo.png-7a98d13564d375383e7d6ec4b569ff73.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/mountain/lava_rocks_albedo.png"
-dest_files=["res://.godot/imported/lava_rocks_albedo.png-7a98d13564d375383e7d6ec4b569ff73.s3tc.ctex"]
+dest_files=["res://.godot/imported/lava_rocks_albedo.png-7a98d13564d375383e7d6ec4b569ff73.s3tc.ctex", "res://.godot/imported/lava_rocks_albedo.png-7a98d13564d375383e7d6ec4b569ff73.etc2.ctex"]
 
 [params]
 

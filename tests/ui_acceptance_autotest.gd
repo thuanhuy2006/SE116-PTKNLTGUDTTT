@@ -40,6 +40,7 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/components/textured_action_button.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/components/labeled_slider.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/components/toggle_row.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/components/choice_row.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/components/menu_notice.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/options/keybind_row.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/title/title_menu.gd", "connects": 0, "tool": true},
@@ -47,6 +48,7 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/title/endless_entry_overlay.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/options/options_panel.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/options/keybind_overlay.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/options/touch_layout_overlay.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/level_select/level_tile.gd", "connects": 0, "tool": false},
 ]
 
@@ -582,8 +584,9 @@ func _check_composite_export_forwarding() -> void:
 	check(p_groups.get("music_value", "") == "Music"
 		and p_groups.get("sfx_value", "") == "Sfx"
 		and p_groups.get("shake_value", "") == "Shake"
-		and p_groups.get("fullscreen_on", "") == "Fullscreen",
-		"OptionsPanel phân nhóm Music / Sfx / Shake / Fullscreen")
+		and p_groups.get("fullscreen_on", "") == "Fullscreen"
+		and p_groups.get("graphics_index", "") == "Graphics",
+		"OptionsPanel phân nhóm Music / Sfx / Shake / Fullscreen / Graphics")
 
 	var t_groups := _exported_groups(toggle_row)
 	check(t_groups.get("title", "") == "Title"
@@ -684,7 +687,7 @@ func _check_composite_export_forwarding() -> void:
 
 	# Ranh giới ADR 0008: các màn hình và overlay không chuyển tiếp export của component con.
 	var forbidden_menu_exports: Array[String] = [
-		"music_value", "sfx_value", "shake_value", "fullscreen_on",
+		"music_value", "sfx_value", "shake_value", "fullscreen_on", "graphics_index",
 		"on", "binding_text", "button_spacing", "button_size",
 	]
 	for host_scene_path: String in [
@@ -693,6 +696,7 @@ func _check_composite_export_forwarding() -> void:
 		"res://ui/options/options_screen.tscn",
 		"res://ui/title/confirm_overlay.tscn",
 		"res://ui/options/keybind_overlay.tscn",
+		"res://ui/options/touch_layout_overlay.tscn",
 	]:
 		var packed_host := load(host_scene_path) as PackedScene
 		var inst := packed_host.instantiate() if packed_host != null else null

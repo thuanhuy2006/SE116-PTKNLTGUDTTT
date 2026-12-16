@@ -23,6 +23,8 @@ const GROUND_FISSURE_LINE_SHADER := preload("res://assets/shaders/ground_fissure
 @export var visual_fade_duration: float = 0.44
 
 var caster: Foxy3D = null
+## Thần Lôi (Ultimate Búa): mỗi vụ nổ có 1 tia sét giáng xuống
+var thunder_strikes: bool = false
 var cast_origin: Vector3 = Vector3.ZERO
 var cast_forward: Vector3 = Vector3.BACK
 
@@ -145,6 +147,8 @@ func _spawn_next_explosion() -> void:
 
 	_create_explosion_visual(idx, world_pos, radius_k, scale_mult, eruption_h)
 	_apply_explosion_hit_and_pushback(world_pos, radius_k, eruption_h, fwd)
+	if thunder_strikes and caster != null and is_instance_valid(caster):
+		caster.thunder_e_strike(world_pos, radius_k)
 
 
 func _create_explosion_visual(idx: int, world_pos: Vector3, radius_k: float, scale_mult: float, eruption_h: float) -> void:
@@ -359,6 +363,8 @@ func _update_visuals(delta: float) -> void:
 
 
 func _apply_explosion_hit_and_pushback(center: Vector3, radius_k: float, eruption_h: float, fwd: Vector3) -> void:
+	if caster != null and is_instance_valid(caster) and caster.has_method("ambush_probe"):
+		caster.call("ambush_probe", &"hammer", center, radius_k + 0.3)
 	if caster == null or not is_instance_valid(caster):
 		return
 
@@ -393,16 +399,16 @@ func _apply_explosion_hit_and_pushback(center: Vector3, radius_k: float, eruptio
 		var up_boost := 10.5 if dy > 0.8 else 8.8
 		var vel := push_dir * pushback_speed + Vector3(0.0, up_boost, 0.0)
 
-		caster.apply_enemy_displacement(enemy, vel, 0.55)
+		caster.apply_enemy_displacement(enemy, vel, 0.55, &"hammer_launch")
 		total_pushback_hits += 1
 
 		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 		if hurt != null:
 			hurt.take_damage(push_dir, damage_per_explosion)
-			caster.apply_enemy_displacement(enemy, vel, 0.55)
+			caster.apply_enemy_displacement(enemy, vel, 0.55, &"hammer_launch")
 		elif enemy.has_method("take_damage"):
 			enemy.call("take_damage", damage_per_explosion)
-			caster.apply_enemy_displacement(enemy, vel, 0.55)
+			caster.apply_enemy_displacement(enemy, vel, 0.55, &"hammer_launch")
 		caster.apply_enemy_slow(enemy)
 		if "combat_vfx" in caster:
 			var cv = caster.get("combat_vfx")

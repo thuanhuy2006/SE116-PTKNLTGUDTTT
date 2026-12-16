@@ -11,6 +11,7 @@ extends StaticBody3D
 signal charged
 
 const STONE_TEX := "res://assets/textures/cliff_rock.png"
+const MeshMerge := preload("res://components/perf/mesh_merge.gd")
 const EMBLEM := preload("res://assets/shaders/sun_moon_emblem.gdshader")
 
 @export var radius := 1.8
@@ -33,6 +34,11 @@ func _ready() -> void:
 	_build()
 	if Engine.is_editor_hint():
 		return
+	for f in _flames:   # lửa co giãn riêng từng ngọn → không gộp chung với phần đá
+		f.visible = false
+	MeshMerge.merge(self, 2, "Stone")
+	for f in _flames:
+		f.visible = true
 	add_to_group("highlightable")
 
 
@@ -82,8 +88,6 @@ func _build() -> void:
 		fm.emission = fm.albedo_color
 		var flame := _mesh(_cone(0.2, 0.55), fm, pos + Vector3(0, ph + 0.5, 0))
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var core := _mesh(_cone(0.11, 0.32), fm, pos + Vector3(0, ph + 0.4, 0))
-		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_flames.append(flame)
 		_flame_mats.append(fm)
 	# Va chạm: bệ trụ + dốc bậc thang
