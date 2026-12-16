@@ -21,8 +21,8 @@ const Rules := preload("res://data/endless/endless_rules.gd")
 const POOL_PATH := "res://data/endless/enemy_pool.tres"
 
 @export var pool: Resource
-@export var spawn_radius_min: float = 10.0
-@export var spawn_radius_max: float = 12.0
+@export var spawn_radius_min: float = 12.0
+@export var spawn_radius_max: float = 14.4
 @export var spawn_point_count: int = 8
 ## Vòng sáng báo trước khi quái hiện hình (giây).
 @export var telegraph_time: float = 0.8

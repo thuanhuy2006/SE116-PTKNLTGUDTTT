@@ -6,7 +6,7 @@ extends Node3D
 ## - Bộ giữ biên: một số đòn đặt thẳng vị trí (Ong / Kền kền bay, Ảo Ảnh Sương hiện hình, Sói vồ) nên tường
 ##   không chặn được. Chạy SAU mọi quái ở mỗi bước vật lý, ai vượt biên / lọt dưới sàn thì đưa về mép trong.
 
-@export var radius: float = 15.0
+@export var radius: float = 18.0
 @export var wall_height: float = 10.0
 @export var wall_thickness: float = 2.0
 @export var segments: int = 32
@@ -47,8 +47,16 @@ func _build_walls() -> void:
 func _physics_process(_delta: float) -> void:
 	for group in GROUPS:
 		for n in get_tree().get_nodes_in_group(group):
-			if n is Node3D and n.is_inside_tree():
+			if n is Node3D and n.is_inside_tree() and not _in_ultimate(n):
 				clamp_body(n)
+
+
+## Foxy đang tung chiêu R: chiêu tự đặt vị trí (R Kiếm đứng trên tàu bay ngoài sân) và luôn trả Foxy về trong sân.
+func _in_ultimate(body: Node) -> bool:
+	if not body.is_in_group(&"player"):
+		return false
+	var fsm: Variant = body.get("fsm")
+	return fsm != null and fsm.current_state != null and fsm.current_state == fsm.states.get("ultimate")
 
 
 ## Đưa `body` về trong sân nếu đã vượt biên / lọt dưới sàn. Trả về true nếu phải dời.

@@ -240,7 +240,7 @@ func t_arena_setup() -> void:
 		"HudHost nối đủ hud + player")
 	check(not bool(foxy.get("show_passive_hud")) and foxy.get_node_or_null("PassiveHUD") == null, "Foxy show_passive_hud = false")
 	check(foxy.get("combat_modifier") != null, "Foxy gắn EndlessCombatModifier khi vào đấu trường")
-	check(arena.get_node("Bounds").radius == 15.0, "sân tròn bán kính 15 m (chi tiết: endless_bounds_autotest)")
+	check(arena.get_node("Bounds").radius == 18.0, "sân tròn bán kính 18 m (chi tiết: endless_bounds_autotest)")
 	var idx: Array[int] = []
 	var colors := {}
 	for s in range(1, 6):

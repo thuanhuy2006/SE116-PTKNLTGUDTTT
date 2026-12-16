@@ -1,6 +1,6 @@
 extends Node3D
 
-## Đấu trường Chế độ Vô Tận (TICKET-03) – sân tròn phẳng bán kính 15 m, tường vô hình + giữ biên cho cả
+## Đấu trường Chế độ Vô Tận (TICKET-03) – sân tròn phẳng bán kính 18 m, tường vô hình + giữ biên cho cả
 ## Foxy lẫn quái (`Bounds` – EndlessArenaBounds). HUD = HUD/GameHud + HudHost (ADR 0005), Foxy `show_passive_hud = false`.
 ## - Tông sân đổi theo chu kỳ Giai đoạn `(Stage - 1) % 4`: Rừng rậm → Sa mạc nắng → Đêm trăng → Cổ tự.
 ## - 2 chế độ: WAVE_MODE (trận X-1..X-4, EndlessWaveDirector) và BOSS_MODE (sân Sa mạc hoàng hôn cho
