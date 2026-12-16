@@ -103,6 +103,11 @@ func is_ambush_hidden() -> bool:
 	return _hanging and active and state != State.DEAD
 
 
+func wake_ambush() -> void:
+	if _hanging:
+		_drop_flock()
+
+
 func ambush_marker_pos() -> Vector3:
 	return Vector3(global_position.x, _ground_y(), global_position.z)
 
