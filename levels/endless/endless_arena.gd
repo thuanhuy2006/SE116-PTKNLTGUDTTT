@@ -1,8 +1,7 @@
 extends Node3D
 
-## Đấu trường Chế độ Vô Tận (TICKET-03) – sân phẳng 28 × 28 m (x, z ∈ [-14, 14]), viền đá + tường vô hình;
-## rìa Nam thấp 1 m (≤ 2 m, không che camera của Foxy3D). HUD = HUD/GameHud + HudHost (ADR 0005),
-## Foxy `show_passive_hud = false`.
+## Đấu trường Chế độ Vô Tận (TICKET-03) – sân tròn phẳng bán kính 15 m, tường vô hình + giữ biên cho cả
+## Foxy lẫn quái (`Bounds` – EndlessArenaBounds). HUD = HUD/GameHud + HudHost (ADR 0005), Foxy `show_passive_hud = false`.
 ## - Tông sân đổi theo chu kỳ Giai đoạn `(Stage - 1) % 4`: Rừng rậm → Sa mạc nắng → Đêm trăng → Cổ tự.
 ## - 2 chế độ: WAVE_MODE (trận X-1..X-4, EndlessWaveDirector) và BOSS_MODE (sân Sa mạc hoàng hôn cho
 ##   SandstoneGolemBoss – EndlessBossBridge ở TICKET-04 gọi quái Boss ở `BossSpawnPoint`).
@@ -31,7 +30,6 @@ const HUD_OVERLAY := preload("res://ui/endless/endless_hud_overlay.gd")
 const HEAL_ORB_SCRIPT := preload("res://entities/endless/endless_heal_orb.gd")
 const UIFlow := preload("res://entities/endless/endless_ui_flow.gd")
 const BOSS_BRIDGE_SCRIPT := preload("res://entities/endless/endless_boss_bridge.gd")
-const ARENA_HALF := 14.0
 
 ## 4 tông sân theo chu kỳ Giai đoạn + tông Sa mạc hoàng hôn cho phòng Boss Golem.
 const THEMES: Array[Dictionary] = [
@@ -74,7 +72,6 @@ var current_theme: Dictionary = {}
 var heal_orb: Node3D = null
 var last_result: Dictionary = {}
 var _ground_mat: StandardMaterial3D
-var _rim_mat: StandardMaterial3D
 var _theme_tw: Tween
 ## EndlessBossBridge của trận Golem trên sân này (null ngoài trận Boss).
 var boss_bridge: Node = null
@@ -82,12 +79,6 @@ var boss_bridge: Node = null
 
 func _ready() -> void:
 	_ground_mat = _unique_material($Ground/Mesh as MeshInstance3D)
-	_rim_mat = StandardMaterial3D.new()
-	_rim_mat.roughness = 1.0
-	for rim in $Rims.get_children():
-		var mi := rim.get_node_or_null("Mesh") as MeshInstance3D
-		if mi != null:
-			mi.material_override = _rim_mat
 	world_env.environment = world_env.environment.duplicate(true)
 	director.wave_cleared.connect(_on_wave_cleared)
 	var health = player.get("health_node")
@@ -172,7 +163,6 @@ func _apply_theme_dict(t: Dictionary, animate: bool) -> void:
 			sky_mat.sky_horizon_color = t.sky_horizon
 			sky_mat.ground_horizon_color = t.sky_horizon
 		_ground_mat.albedo_color = t.ground
-		_rim_mat.albedo_color = t.rim
 		return
 	var d := theme_tween_time
 	var settings := get_tree().root.get_node_or_null("SettingsManager")
@@ -195,7 +185,6 @@ func _apply_theme_dict(t: Dictionary, animate: bool) -> void:
 			_theme_tw.tween_property(sky_mat, "sky_horizon_color", t.sky_horizon, d)
 			_theme_tw.tween_property(sky_mat, "ground_horizon_color", t.sky_horizon, d)
 	_theme_tw.tween_property(_ground_mat, "albedo_color", t.ground, d)
-	_theme_tw.tween_property(_rim_mat, "albedo_color", t.rim, d)
 
 
 ## Chế độ phòng Boss trên sân này (SandstoneGolemBoss): tông Sa mạc hoàng hôn, không gọi đợt quái.

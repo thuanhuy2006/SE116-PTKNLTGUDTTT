@@ -1,10 +1,10 @@
 extends SceneTree
 
-## Kiểm tra tự động TICKET-03 – Đấu trường Endless 28 × 28 m, EndlessWaveDirector (16 quái), Cục Hồi Máu:
+## Kiểm tra tự động TICKET-03 – Đấu trường Endless, EndlessWaveDirector (16 quái), Cục Hồi Máu:
 ## - Bể quái: đủ 16 loại, nạp script / tạo node không null, đúng 4 Tinh Anh.
 ## - Công thức scale máu / sát thương / tốc độ ở GĐ 1 và GĐ 5 (+ trần tốc độ), bảng Vàng rơi.
 ## - Kế hoạch đợt: 6–14 quái, X-1..X-3 không Tinh Anh, X-3 nhiều tiểu đợt, X-4 luôn có Tinh Anh.
-## - Đấu trường: HUD theo ADR 0005, rìa Nam ≤ 2 m, tông sân đổi theo chu kỳ Giai đoạn, chế độ Boss.
+## - Đấu trường: HUD theo ADR 0005, tông sân đổi theo chu kỳ Giai đoạn, chế độ Boss.
 ## - Trận thật: quái scale đúng GĐ 5, tối đa 7 quái sống cùng lúc, Vàng rơi + chữ nổi "+XG", dọn sạch →
 ##   Cục Hồi Máu (tự hút sau 1,5 s, hồi 30%) → thưởng (5 + Stage) + Lợi tức + 2 EXP → Auto-Save → Shop.
 ## - Không chạm save Cốt truyện (quái Endless không rơi nguyên liệu).
@@ -240,15 +240,7 @@ func t_arena_setup() -> void:
 		"HudHost nối đủ hud + player")
 	check(not bool(foxy.get("show_passive_hud")) and foxy.get_node_or_null("PassiveHUD") == null, "Foxy show_passive_hud = false")
 	check(foxy.get("combat_modifier") != null, "Foxy gắn EndlessCombatModifier khi vào đấu trường")
-	var south: Node3D = arena.get_node("Rims/RimSouth")
-	var south_shape := (south.get_node("CollisionShape3D") as CollisionShape3D).shape as BoxShape3D
-	var south_top := south.global_position.y + south_shape.size.y * 0.5
-	check(south_top <= 2.0, "rìa Nam thấp ≤ 2 m (đỉnh %.2f m)" % south_top)
-	var ground_shape := (arena.get_node("Ground/CollisionShape3D") as CollisionShape3D).shape as BoxShape3D
-	var wall_n := arena.get_node("InvisibleWalls/WallNorth") as Node3D
-	var wall_e := arena.get_node("InvisibleWalls/WallEast") as Node3D
-	check(ground_shape.size.x >= 28.0 and ground_shape.size.z >= 28.0 and absf(wall_n.position.z) >= 14.0
-		and absf(wall_e.position.x) >= 14.0, "sân đi được 28 × 28 m, tường vô hình bao ngoài")
+	check(arena.get_node("Bounds").radius == 15.0, "sân tròn bán kính 15 m (chi tiết: endless_bounds_autotest)")
 	var idx: Array[int] = []
 	var colors := {}
 	for s in range(1, 6):
