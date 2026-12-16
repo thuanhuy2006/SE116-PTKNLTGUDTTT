@@ -145,8 +145,6 @@ func _ready() -> void:
 	# chạy cả khi tạm dừng (Esc / túi đồ) để thả chuột ra, rồi khóa lại khi chơi tiếp
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_crosshair()
-	if OS.is_debug_build():
-		_build_debug_menu()
 	cam = Camera3D.new()
 	cam.name = "BossCam"
 	cam.fov = cam_fov
@@ -352,9 +350,7 @@ func _apply_look(rel: Vector2) -> void:
 
 ## Khóa chuột giữa màn hình khi đang đánh; thả ra khi tạm dừng / thua / thắng / rời màn
 func _update_mouse_lock() -> void:
-	# giữ Alt: thả chuột tạm thời (bấm menu test pha ở góc phải)
-	var want := _fighting and not _lost and not get_tree().paused and boss != null and not boss.is_dead() \
-		and not Input.is_physical_key_pressed(KEY_ALT)
+	var want := _fighting and not _lost and not get_tree().paused and boss != null and not boss.is_dead()
 	# điều khiển cảm ứng: điện thoại không khóa được chuột – vuốt thay rê chuột, tâm ngắm vẫn hiện, Súng ngắm theo tâm
 	var touch: bool = player != null and is_instance_valid(player) and player.get("touch_mode") == true
 	if touch:
@@ -382,64 +378,6 @@ func _update_mouse_lock() -> void:
 			player.set("_has_mouse_aim", true)
 		else:
 			player.set("_test_mouse_pos_override", Vector2(-1.0, -1.0))
-
-
-# ================================================================== TEST: chọn pha (chỉ bản debug)
-
-## Góc trên bên phải: 3 nút Pha 1 / Pha 2 / Pha 10% (hoặc phím F5 / F6 / F7). Trong trận chuột bị khóa → giữ Alt
-## để hiện chuột rồi bấm. Bản xuất (release) không có menu này.
-func _build_debug_menu() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "DebugPhaseMenu"
-	layer.layer = 60
-	add_child(layer)
-	var box := VBoxContainer.new()
-	box.anchor_left = 1.0
-	box.anchor_right = 1.0
-	box.offset_left = -190.0
-	box.offset_right = -16.0
-	box.offset_top = 190.0
-	layer.add_child(box)
-	var title := Label.new()
-	title.text = "TEST pha (giữ Alt để bấm)"
-	title.add_theme_font_size_override("font_size", 13)
-	box.add_child(title)
-	for spec in [[1, "[F5] Pha 1"], [2, "[F6] Pha 2"], [3, "[F7] Pha 10%"]]:
-		var b := Button.new()
-		b.text = String(spec[1])
-		b.focus_mode = Control.FOCUS_NONE
-		var ph: int = spec[0]
-		b.pressed.connect(func() -> void: _debug_phase(ph))
-		box.add_child(b)
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not OS.is_debug_build() or not (event is InputEventKey) or not event.pressed or event.is_echo():
-		return
-	match (event as InputEventKey).physical_keycode:
-		KEY_F5: _debug_phase(1)
-		KEY_F6: _debug_phase(2)
-		KEY_F7: _debug_phase(3)
-		_: return
-	get_viewport().set_input_as_handled()
-
-
-func _debug_phase(phase: int) -> void:
-	if boss == null or boss.is_dead() or _lost or _cutscene:
-		return
-	if not _fighting:
-		# chưa vào trận: bỏ cắt cảnh, rồng đứng sẵn, dựng vòng đá rồi đánh luôn
-		_intro_seen = true
-		if not boss.visible:
-			boss.skip_intro(land_point)
-		# đưa Foxy vào trong sân trước khi vòng đá mọc (đang đứng ở cầu thang thì bị nhốt ngoài)
-		if player and _flat(player.global_position - boss.arena_center).length() > floor_radius - 4.0:
-			player.global_position = boss.arena_center + Vector3(0, 0.3, floor_radius - 10.0)
-			if player is CharacterBody3D:
-				(player as CharacterBody3D).velocity = Vector3.ZERO
-		_raise_gate()
-		_begin_fight(false)
-	boss.debug_set_phase(phase)
 
 
 func _build_crosshair() -> void:

@@ -221,8 +221,6 @@ var _bolt_n := 0
 var _downed_fire_t := 0.0
 var _downed_hit := false
 var _wind_after := Stage.DORMANT
-# test: cất cánh xong rơi luôn (debug_set_phase 3)
-var _debug_fall_after_takeoff := false
 var _intro_emerge := Vector3.ZERO
 var _intro_land := Vector3.ZERO
 
@@ -372,69 +370,6 @@ func rock_overlaps(pos: Vector3, half_w: float) -> bool:
 		if p2.distance_to(Vector2(part.global_position.x, part.global_position.z)) < part.radius + half_w * 0.6:
 			return true
 	return false
-
-
-## TEST (menu chọn pha của MountainBossController, chỉ bản debug): nhảy thẳng tới pha
-## 1 = pha 1 dưới đất đầy máu; 2 = pha 2 (cất cánh, bay đầy máu 5000); 3 = mốc 10% (cất cánh xong chao đảo rơi xuống luôn)
-func debug_set_phase(phase: int) -> void:
-	if stage == Stage.DEAD:
-		return
-	_cancel_attack_fx()
-	_strikes.clear()
-	_wing_storm_fx(0.0)
-	storm_changed.emit(false)
-	_final_r = -1.0
-	_pending_rage = false
-	_force_fire = false
-	_debug_fall_after_takeoff = false
-	_final_started = false
-	_downed_hit = false
-	for n in [_final_orb, _final_shell, _final_ring, _final_wall]:
-		if n and is_instance_valid(n):
-			(n as Node).queue_free()
-	_final_orb = null
-	_final_shell = null
-	_final_ring = null
-	_final_wall = null
-	if _anim:
-		_anim.speed_scale = 1.0
-	# đang dở clip nâng / hạ độ cao → chốt độ cao hiện tại
-	if _clip_motion:
-		_end_clip_motion(_alt)
-	var airborne := _alt > 3.0 * model_scale
-	match phase:
-		1:
-			_end_clip_motion(0.0)
-			_set_stage(Stage.P1)
-			hp_max = phase1_hp
-			hp = hp_max
-			_half_done = false
-			_fire_cd = 4.0
-			_start_idle(1.0)
-		2:
-			_set_stage(Stage.AIR_A)
-			hp_max = phase2_hp
-			hp = hp_max
-			if airborne:
-				_end_clip_motion(hover_height * model_scale)
-				_play("air_hover_loop", 0.2)
-				_set_act(Act.HOVER)
-				_air_cd = 1.5
-			else:
-				_end_clip_motion(0.0)
-				_start_takeoff()
-		_:
-			_set_stage(Stage.AIR_C)
-			hp_max = phase2_hp
-			hp = hp_max * 0.1
-			if airborne:
-				_end_clip_motion(hover_height * model_scale)
-				_begin_fall()
-			else:
-				_end_clip_motion(0.0)
-				_debug_fall_after_takeoff = true
-				_start_takeoff()
-	boss_health_changed.emit(hp, hp_max)
 
 
 ## Nhận đòn (từ DragonHitPart, hoặc đá trồi trúng thân – part = null)
@@ -1098,10 +1033,6 @@ func _start_takeoff() -> void:
 func _takeoff_update(_delta: float) -> void:
 	if _t >= _clip_len("ground_takeoff"):
 		_end_clip_motion(_alt_base + hover_height * model_scale)
-		if _debug_fall_after_takeoff:
-			_debug_fall_after_takeoff = false
-			_begin_fall()
-			return
 		_play("air_hover_loop", 0.0)
 		_set_act(Act.HOVER)
 		_air_cd = 1.5
