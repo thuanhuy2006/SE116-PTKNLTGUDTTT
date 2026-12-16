@@ -495,6 +495,11 @@ static func _reset_interp(body: Node3D) -> void:
 		piv.reset_physics_interpolation()
 
 
+## Xong map mà không có LevelGoal trong màn (trận Rồng: hết lời thoại kết thì gọi)
+func finish() -> void:
+	_on_goal_reached()
+
+
 func _on_goal_reached() -> void:
 	print("Hoàn thành màn: ", name)
 	var sm := _save_manager()

@@ -14,7 +14,9 @@ extends Node3D
 ## - Búa đập đòn 2 / chém lướt búa (`Foxy3D.hammer_ground_slam`) → dựng `DragonRockWall` phía trước Foxy.
 ## - Thua: hết máu, hoặc bị gió thổi văng khỏi sàn → "Foxy đã gục ngã..." → nạp lại màn này (Foxy ở checkpoint
 ##   cầu thang, đánh lại từ đầu). Level của màn đặt `death_handled_externally = true`.
-## - Hạ rồng: báo HUD, phần cốt truyện sau đó làm riêng.
+## - Hạ rồng: báo HUD → `ending_delay` s sau lời thoại kết (`mountain.ending`: Ignis tái sinh) → hoàn thành map Núi.
+## - Lời thoại giữa trận (data/dialogue/mountain.json): mẹo dựng đá lúc vào trận, sang pha 2 ba tinh linh tiếp sức
+##   (Nộ đầy), rồng ngã. Chỉ chạy khi chơi thật (DialogueManager).
 ## - Mây: vòng mây khối tròn (MultiMesh hình cầu) bao quanh đấu trường, dựng lúc chạy (`_build_clouds`).
 ## - Rồng gọi sét (`storm_changed`) → trời, mặt trời, ánh sáng nền tối sầm lại `storm_dim` cho tia sét vàng nổi bật.
 
@@ -48,6 +50,8 @@ extends Node3D
 ## Đá hỏa tinh thưởng khi hạ Hỏa Long (mọi boss 40)
 @export var reward_material := 40
 @export var stair_width := 6.0
+## chờ rồng gục hẳn rồi mới nói lời kết (s)
+@export var ending_delay := 5.0
 ## Vòng đá chặn: số cụm đá quanh nửa nam (nửa bắc đã có cột bazan), độ cao tối đa (hệ số scale y)
 @export var gate_rock_count := 72
 @export var gate_rock_height := 0.85
@@ -152,6 +156,7 @@ func _ready() -> void:
 		boss.player_blown_off.connect(_on_blown_off)
 		boss.defeated.connect(_on_defeated)
 		boss.intro_step.connect(_on_intro_step)
+		boss.stage_changed.connect(_on_stage)
 		if boss.has_signal("storm_changed"):
 			boss.storm_changed.connect(_on_storm)
 	var trig := get_node_or_null(arena_trigger_path) as Area3D
@@ -258,6 +263,7 @@ func _begin_fight(from_cutscene: bool) -> void:
 	if not from_cutscene:
 		Sfx.play_3d(&"boss_roar", boss.focus_point(), 3.0, 0.04, 0.9)
 	boss.start_fight()
+	_say("mountain.boss_rock")
 
 
 # ================================================================== vòng đá chặn lối ra
@@ -730,6 +736,46 @@ func _on_defeated() -> void:
 		GameMaterials.spawn(get_parent(), global_position + Vector3(0, 1.0, 6.0), GameMaterials.FIRE_STONE, reward_material, true)
 	for r in get_tree().get_nodes_in_group("dragon_rock"):
 		r.call("shatter")
+	_ending()
+
+
+# ================================================================== lời thoại
+
+func _dialogue() -> Node:
+	var dm := get_node_or_null("/root/DialogueManager")
+	return dm if dm != null and bool(dm.call("is_active")) else null
+
+
+func _say(id: String) -> bool:
+	var dm := _dialogue()
+	return dm != null and bool(dm.call("start", id))
+
+
+func _on_stage(stage: int) -> void:
+	match stage:
+		RedDragonBoss.Stage.P2_ROAR:
+			# Vorath hút sức ba Lõi, ba tinh linh chặn lại và tiếp sức → Nộ đầy (đánh lại cũng vậy, lời chỉ nói 1 lần)
+			if _dialogue() != null and player and player.has_method("add_ultimate_charge"):
+				player.call("add_ultimate_charge", 1000.0)
+			_say("mountain.boss_phase2")
+		RedDragonBoss.Stage.DOWNED:
+			_say("mountain.boss_downed")
+
+
+## Rồng gục xong → lời thoại kết, rồi hoàn thành map (về Bản đồ thế giới). Autotest (không có lời thoại) thì thôi.
+func _ending() -> void:
+	if _dialogue() == null:
+		return
+	await get_tree().create_timer(ending_delay, false).timeout
+	var dm := _dialogue()
+	if dm == null or _lost:
+		return
+	if bool(dm.call("start", "mountain.ending", true)):
+		while String(await dm.dialogue_finished) != "mountain.ending":
+			pass
+	var lvl := get_parent()
+	if lvl and lvl.has_method("finish"):
+		lvl.call("finish")
 
 
 # ================================================================== mây + bão sét

@@ -6,7 +6,7 @@
 		]},
 
 		"desert.lesson_fire": {"mode": "play", "pages": [
-			["destina", "Gió của Sylph đang ở trong tay ngươi. Đứng sau đài đang cháy, nhìn về đài tắt kia – rồi vung [b]Quạt (phím 2)[/b]."],
+			["destina", "Gió của Sylph đang ở trong tay ngươi. Đứng sau đài đang cháy, nhìn về đài tắt kia – rồi vung [b]Quạt[/b] ({fan})."],
 			["destina", "Ngọn lửa sẽ cưỡi gió mà sang. Đài nào cũng chỉ cần một ngọn lửa trước nó."]
 		]},
 		"desert.lesson_rail": {"mode": "play", "pages": [

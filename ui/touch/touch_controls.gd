@@ -33,6 +33,14 @@ signal look_dragged(relative: Vector2)
 ## Chế độ chỉnh bố cục: không đọc chạm gameplay, hiện cả nút Ngày / Đêm
 @export var edit_mode: bool = false
 
+## Bước hướng dẫn đang mở: chỉ nhận nút có id này (cần xoay luôn nhận). "" = bình thường, "-" = chưa nhận nút nào
+var only: StringName = &"":
+	set(v):
+		if only != v:
+			only = v
+			if v != &"":
+				_release_buttons()
+
 @onready var stick: TouchStick = %Stick
 
 var _buttons: Array[TouchButton] = []
@@ -89,6 +97,13 @@ func release_all() -> void:
 		_release(idx)
 	_mouse_down = false
 	_look_index = -1
+
+
+## Nhả các nút đang giữ, giữ nguyên cần xoay
+func _release_buttons() -> void:
+	for idx in _touch.keys():
+		if _touch[idx] is TouchButton:
+			_release(idx)
 
 
 func _input(event: InputEvent) -> void:
@@ -149,6 +164,8 @@ func _press(index: int, pos: Vector2) -> bool:
 	if _touch.has(index):   # trình duyệt nuốt mất tín hiệu nhấc ngón → nhả nút cũ, không thì ngón này chết luôn
 		_release(index)
 	var b := _button_at(pos)
+	if b != null and only != &"" and b.id != only:
+		return true
 	if b != null:
 		_touch[index] = b
 		b.set_down(true)

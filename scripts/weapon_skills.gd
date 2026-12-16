@@ -278,6 +278,9 @@ static func unlock(weapon: StringName, id: String) -> bool:
 	_unlocked[_key(weapon, id)] = true
 	_save()
 	_notify()
+	var t := _tree()
+	if t:   # DialogueManager: hướng dẫn bấm chiêu vừa học
+		t.call_group("weapon_skill_unlocked", "_on_weapon_skill_unlocked", weapon, id)
 	return true
 
 

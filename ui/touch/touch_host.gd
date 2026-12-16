@@ -51,6 +51,7 @@ var feedback: Control
 var controls: TouchControls
 
 var _shown := false
+var _stick_v := Vector2.ZERO
 var _held := {}                 # action đang giữ (InputEventAction pressed đã gửi)
 var _region_travel: Script
 var _desktop_test := false
@@ -79,9 +80,11 @@ static func _url_flag() -> String:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(&"touch_host")
 	_region_travel = load("res://components/region_travel.gd")
 	controls = SCENE.instantiate() as TouchControls
 	controls.visible = false
+	controls.process_mode = Node.PROCESS_MODE_ALWAYS   # bước hướng dẫn nhận chạm lúc game đang dừng
 	controls.stick_changed.connect(_on_stick)
 	controls.button_changed.connect(_on_button)
 	controls.look_dragged.connect(_on_look)
@@ -141,6 +144,22 @@ func _process(_delta: float) -> void:
 			_stop_mouse_emulation()
 	if play:
 		_refresh_buttons()
+		var g := _guide()
+		if g == null:
+			controls.only = &""
+		else:
+			controls.only = g.touch_id() if g.is_ready() else &"-"
+
+
+## Bước hướng dẫn nút bấm đang mở (TutorialOverlay – game dừng nhưng nút vẫn hiện để bấm), null nếu không có
+func _guide() -> TutorialOverlay:
+	var g := get_tree().get_first_node_in_group(&"tutorial_overlay") as TutorialOverlay
+	return g if g != null and g.is_open() else null
+
+
+## Nút / cần xoay trên màn hình của bước hướng dẫn (TutorialOverlay vẽ vòng sáng quanh nó)
+func guide_control(id: StringName) -> Control:
+	return controls.control_by_id(id) if controls != null and is_instance_valid(controls) else null
 
 
 ## Tắt giả lập chuột khi vào chơi. Ngón tay có thể CÒN trên màn hình (vừa chạm để qua lời thoại / màn tải): tắt ngay thì
@@ -164,7 +183,7 @@ func _can_play() -> bool:
 	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
 		return false
 	var tree := get_tree()
-	if tree.paused or tree.current_scene == null or not tree.current_scene.is_ancestor_of(player):
+	if (tree.paused and _guide() == null) or tree.current_scene == null or not tree.current_scene.is_ancestor_of(player):
 		return false
 	if player.get("cinematic_lock") == true:
 		return false
@@ -294,6 +313,9 @@ func _on_attack_dragged(dir: Vector2, rel: Vector2) -> void:
 
 
 func _on_button(id: StringName, down: bool) -> void:
+	var g := _guide()
+	if g != null and down and id == g.touch_id():
+		g.press()   # game chạy lại trước, nút có tác dụng ngay
 	if WEAPON_BUTTONS.has(id):
 		if down and player != null and player.has_method("switch_weapon"):
 			player.call("switch_weapon", WEAPON_BUTTONS[id])
