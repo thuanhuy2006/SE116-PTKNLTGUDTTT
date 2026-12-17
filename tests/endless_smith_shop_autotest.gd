@@ -49,6 +49,7 @@ func _run() -> void:
 	await t_echo_tab()
 	await t_detail_panel()
 	_close_shop()
+	await t_phone_same_as_pc()
 	await t_layouts()
 	erm.leave_run()
 	_restore_run()
@@ -135,10 +136,6 @@ func t_info() -> void:
 	erm.weapon_items[&"Sword"] = [Rules.make_item("whetstone", 1), Rules.make_item("whetstone", 1)]
 	check(int(info.stats_if(erm, {"kind": "offer", "index": 0}).get("atk_pct", 0)) == 118, "mua bản thứ ba: tính luôn gộp thành 2★ (120 → 118)")
 	erm.weapon_items[&"Sword"] = []
-	for f: Dictionary in [{}, {"kind": "offer", "index": 0}, {"kind": "offer", "index": 2}, {"kind": "offer", "index": 3},
-			{"kind": "talent", "weapon": "Sword"}, {"kind": "augment", "id": "berserker"}, {"kind": "echo", "id": "echo_sword"}]:
-		var q: String = info.quote(erm, f)
-		check(q != "" and q.length() <= 46, "bác thợ rèn có câu nói ngắn cho %s: %s" % [f, q])
 
 
 # --- Cửa hàng --------------------------------------------------------------------------------------
@@ -340,7 +337,7 @@ func t_layouts() -> void:
 		erm.bench_items.append(Rules.make_item(["eternal_crown", "lightning_gauntlet"][i % 2], 1 + i % 3))
 	erm.gold = 9999
 	erm.round_index = 5
-	for size: Vector2i in [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1440, 648), Vector2i(1920, 1080)]:
+	for size: Vector2i in [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1440, 648), Vector2i(1404, 648), Vector2i(1920, 1080)]:
 		await _open_shop(size)
 		for tab in ["weapons", "echo"]:
 			shop.call("set_center_tab", tab)
@@ -364,4 +361,47 @@ func t_layouts() -> void:
 							and not String(list[b].name).begins_with("Lock_"):
 						hits.append("%s/%s" % [list[a].name, list[b].name])
 			check(hits.is_empty(), "%s tab %s: không nút nào đè nhau %s" % [size, tab, hits.slice(0, 4)])
+		_close_shop()
+
+
+func _names() -> Array:
+	var out: Array = shop.find_children("*", "BaseButton", true, false).map(func(b: Node) -> String: return String(b.name))
+	out.sort()
+	return out
+
+
+## Điện thoại dùng đúng bố cục PC (mua + lắp đồ trên cùng màn hình), chỉ to hơn; không còn lời bác thợ rèn.
+func t_phone_same_as_pc() -> void:
+	print("[5a] Điện thoại giống PC, chữ và ô to hơn")
+	erm.gold = 100
+	erm.stage = 1
+	for o in erm.locked_shop_offers:
+		o.sold = false
+	erm.bench_items = [Rules.make_item("storm_eye", 2)]
+	var pc := {}
+	for size: Vector2i in [Vector2i(1152, 648), Vector2i(1440, 648)]:
+		await _open_shop(size)
+		_press("Offer_0")
+		await frames(1)
+		check(_btn("Offer_4") != null and _btn("Bench_9") != null and _btn("Slot_Sword_0") != null and _btn("BuyButton") != null,
+			"%s: hàng bán, túi đồ, ô trang bị, nút Mua cùng một màn hình" % size)
+		check(not _texts("DetailPanel").contains("“"), "%s: không còn lời bác thợ rèn" % size)
+		if size.x == 1152:
+			pc = {"names": _names(), "slot": _btn("Slot_Sword_0").size.x}
+		else:
+			check(_names() == pc.names, "điện thoại có đúng các nút như PC")
+			check(_btn("Slot_Sword_0").size.x >= 54.0 and _btn("Slot_Sword_0").size.x > float(pc.slot), "ô trang bị to hơn PC (%.0f)" % _btn("Slot_Sword_0").size.x)
+			for n in ["Bench_0", "BuyButton", "BuyExpButton", "RerollButton", "CloseButton", "TabEcho"]:
+				check(minf(_btn(n).size.x, _btn(n).size.y) >= 44.0, "%s đủ to để chạm (%s)" % [n, _btn(n).size])
+			var small: Array[String] = []
+			for w: String in ["Sword", "Fan", "Gun", "Hammer"]:
+				shop.call("look", {"kind": "talent", "weapon": w})
+				for l: Label in shop.find_child("DetailPanel", true, false).find_children("*", "Label", true, false):
+					if l.get_theme_font_size(&"font_size") < 13:
+						small.append("%s (%d)" % [l.text, l.get_theme_font_size(&"font_size")])
+			_press("Offer_0")
+			for l: Label in shop.find_children("*", "Label", true, false):
+				if l.is_visible_in_tree() and l.text != "" and l.text != "100%" and l.get_theme_font_size(&"font_size") < 14: # "100%" nhỏ = số cũ cạnh số mới
+					small.append("%s (%d)" % [l.text, l.get_theme_font_size(&"font_size")])
+			check(small.is_empty(), "chữ đủ to: thường ≥ 14, năm bậc thiên phú ≥ 13 %s" % [small])
 		_close_shop()

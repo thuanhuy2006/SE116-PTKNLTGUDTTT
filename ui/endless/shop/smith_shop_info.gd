@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Chữ và số liệu của Quầy Bác Thợ Rèn (không vẽ gì): chỉ số Foxy, số "sau khi mua", mô tả món, câu nói của bác.
+## Chữ và số liệu của Quầy Bác Thợ Rèn (không vẽ gì): chỉ số Foxy, số "sau khi mua", mô tả món.
 ## `focus` = thứ người chơi đang xem:
 ##   {"kind": "offer", "index"} · {"kind": "item", "loc": {zone, weapon, index}} · {"kind": "talent", "weapon"}
 ##   {"kind": "echo", "id"} · {"kind": "augment", "id"} · {} (không chọn gì)
@@ -69,22 +69,6 @@ const TALENT_CARDS := {
 	"Fan": [["Đòn thường +20%", "gió rộng hơn 25%"], ["Tốc chạy +15%", "+1 nội tại mỗi đòn"], ["Lốc xoáy +35%", "lâu hơn 2 giây"], ["Đòn giữ −2 nội tại", "làm quái yếu đi"], ["Chiêu R", "thêm 2 lốc nhỏ"]],
 	"Gun": [["Băng đạn +8 viên", "nạp nhanh +30%"], ["Bắn nhanh +18%", "đạn thường +15%"], ["Đạn cường hóa +25%", "xuyên thêm 1 quái"], ["Đòn giữ −2 nội tại", "tụ nhanh +25%"], ["Chiêu R +45%", "nạp đầy đạn"]],
 	"Hammer": [["Đòn thường +25%", "chậm lâu hơn"], ["Thu búa nhanh +25%", "+2 nội tại mỗi đòn"], ["Chấn động +30%", "thêm 2 nhịp nổ"], ["Đòn giữ rộng +35%", "choáng 1,2 giây"], ["Chiêu R", "để lại dung nham"]],
-}
-
-const QUOTES := {
-	"": ["Vào đi, lò đang đỏ lửa đây!", "Đánh hay lắm! Nâng đồ chứ?", "Có gì cần mài giũa không?"],
-	"sword": ["Món này hợp Kiếm của cậu lắm!", "Đeo vào Kiếm là thấy khác ngay."],
-	"fan": ["Quạt có món này thì gió phải nể.", "Cầm Quạt thì đừng bỏ qua món này."],
-	"gun": ["Súng mà có nó thì khỏi lại gần.", "Bắn sướng tay hơn hẳn, tin bác đi."],
-	"hammer": ["Búa nặng phải đi với đồ nặng.", "Nện một phát là quái nhớ đời."],
-	"universal": ["Vũ khí nào đeo cũng hợp.", "Đồ tốt, bác tự tay rèn đấy."],
-	"stat": ["Bồi bổ một chút, đánh bền hơn.", "Cái này dùng mãi, không mất đi đâu."],
-	"talent": ["Thêm một đuôi là thêm một ngón nghề!", "Đủ năm đuôi thì bác cũng phải gọi thầy."],
-	"echo": ["Cái bóng này chém còn bén hơn cậu!", "Bóng nào ra trận là do cậu chọn."],
-	"augment": ["Lõi này đi theo cậu tới cuối trận.", "Lõi quý đấy, bác không rèn nổi đâu."],
-	"own": ["Giữ cho kỹ. Đủ ba cái bác gộp cho.", "Đồ cũ bác vẫn mua lại nửa giá."],
-	"poor": ["Chưa đủ vàng rồi, đánh thêm trận nữa nhé."],
-	"full": ["Túi đầy rồi, bán bớt đi đã."],
 }
 
 
@@ -378,27 +362,6 @@ static func describe(run: Node, focus: Dictionary) -> Dictionary:
 			return describe_augment(String(focus.id))
 	return {}
 
-
-static func quote(run: Node, focus: Dictionary) -> String:
-	var key := String(focus.get("kind", ""))
-	var seed_text := str(focus) + str(run.get("stage")) + str(run.get("round_index"))
-	match key:
-		"offer":
-			var o := offer_at(run, int(focus.get("index", -1)))
-			if o.is_empty():
-				key = ""
-			elif int(run.get("gold")) < int(o.cost):
-				key = "poor"
-			elif String(o.kind) == "item":
-				key = "universal" if item_weapon(String(o.id)) == "" else item_weapon(String(o.id)).to_lower()
-				if not bool(run.call("_can_receive_item", String(o.id))):
-					key = "full"
-			else:
-				key = String(o.kind)
-		"item":
-			key = "own"
-	var list: Array = QUOTES.get(key, QUOTES[""])
-	return list[absi(seed_text.hash()) % list.size()]
 
 
 static func stat_lines(values: Dictionary, mult: float) -> Array:

@@ -40,3 +40,7 @@ Không thu nhỏ bản máy tính. Cùng hình ảnh nhưng thẻ và ô to hơn
 
 ## Để người làm quyết
 Câu nói của bác, hiệu ứng mở cổng, cách chia file.
+
+## Chỉnh theo góp ý (17/12)
+- Điện thoại dùng chung bố cục với PC, vẫn 2 tab Vũ khí / Echo; không có tab Mua riêng. Bề ngang dư của màn dài dùng để phóng to chữ, ô đồ, nút (`dien_thoai_vu_khi.jpg`, `dien_thoai_echo.jpg`).
+- Bỏ chân dung + lời nói của Bác Thợ Rèn ở góc phải trên; bảng chi tiết cao bằng cột Foxy.
