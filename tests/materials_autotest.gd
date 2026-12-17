@@ -51,24 +51,25 @@ func _run() -> void:
 	var sm := root.get_node_or_null("SaveManager")
 	for k in GameMaterials.KINDS:
 		GameMaterials.set_count(k, 0)
-	# --- bảng: mỗi loại quái 1 nguyên liệu theo vùng gốc
+	# --- bảng: mỗi loại quái 1 nguyên liệu theo vùng gốc; SỐ LƯỢNG đọc từ GameMaterials.DROPS (nhóm cân bằng ở đó)
 	var expect := {
-		"res://entities/enemies/forest/rabbit.gd": ["amber", 1],
-		"res://entities/enemies/forest/night_wolf.gd": ["amber", 6],
-		"res://entities/enemies/forest/beetle_larva.gd": ["amber", 0],
-		"res://entities/enemies/desert/desert_scarab.gd": ["sand_gem", 1],
-		"res://entities/enemies/desert/desert_sandstone_golem.gd": ["sand_gem", 2],
-		"res://entities/enemies/desert/pharaoh_mummy_boss.gd": ["sand_gem", 15],
-		"res://entities/enemies/mountain/mountain_pangolin.gd": ["fire_stone", 2],
-		"res://entities/enemies/swamp/swamp_leech.gd": ["swamp_scale", 1],
-		"res://entities/enemies/swamp/swamp_mud_croc.gd": ["swamp_scale", 5],
+		"res://entities/enemies/forest/rabbit.gd": "amber",
+		"res://entities/enemies/forest/night_wolf.gd": "amber",
+		"res://entities/enemies/forest/beetle_larva.gd": "amber",
+		"res://entities/enemies/desert/desert_scarab.gd": "sand_gem",
+		"res://entities/enemies/desert/desert_sandstone_golem.gd": "sand_gem",
+		"res://entities/enemies/desert/pharaoh_mummy_boss.gd": "sand_gem",
+		"res://entities/enemies/mountain/mountain_pangolin.gd": "fire_stone",
+		"res://entities/enemies/swamp/swamp_leech.gd": "swamp_scale",
+		"res://entities/enemies/swamp/swamp_mud_croc.gd": "swamp_scale",
 	}
 	var tbl_ok := true
 	for path in expect:
 		var e := CharacterBody3D.new()
 		e.set_script(load(path))
 		var d := GameMaterials.enemy_drop(e)
-		if d[0] != expect[path][0] or int(d[1]) != int(expect[path][1]):
+		var key: String = path.get_file().get_basename()
+		if d[0] != expect[path] or not GameMaterials.DROPS.has(key) or int(d[1]) != int(GameMaterials.DROPS[key]):
 			tbl_ok = false
 			print("  ", path, " → ", d)
 		e.free()
