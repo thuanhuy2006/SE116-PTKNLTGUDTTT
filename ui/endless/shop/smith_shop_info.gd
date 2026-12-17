@@ -16,29 +16,27 @@ const ECHO_DEFENSIVE_ITEMS: Array[String] = ["badge_endurance", "vampiric_blade"
 const STAT_ROWS := [
 	["max_hp", "Máu", "stat_max_hp", "", true],
 	["atk_pct", "Sát thương", "stat_atk", "%", true],
-	["atk_spd_pct", "Tốc đánh", "stat_atk_speed", "%", true],
 	["crit_pct", "Chí mạng", "stat_crit_rate", "%", true],
 	["crit_dmg_pct", "ST chí mạng", "stat_crit_dmg", "%", true],
-	["move_spd_pct", "Tốc chạy", "stat_move_stamina", "%", true],
-	["max_passive", "Nội tại", "stat_passive", "", true],
+	["lifesteal_pct", "Hút máu", "stat_lifesteal", "%", true],
+	["energy_pct", "Hồi năng lượng", "stat_passive", "%", true],
 	["dr_pct", "Giảm ST nhận", "badge_endurance", "%", false],
-	["lifesteal_pct", "Hút máu", "vampiric_blade", "%", false],
+	["energy_bonus", "Năng lượng thêm", "energy_core", "", false],
 	["stamina_bonus", "Thể lực thêm", "swift_feather", "", false],
-	["passive_gain_pct", "Hồi nội tại thêm", "energy_core", "%", false],
 ]
 
 ## chỉ số nền → [tên trong câu "+6% ...", là phần trăm]
 const STAT_WORDS := {
-	"max_hp": ["máu", false], "atk_pct": ["sát thương", true], "atk_speed_pct": ["tốc đánh", true],
-	"move_speed_pct": ["tốc chạy", true], "crit_rate": ["chí mạng", true], "crit_dmg": ["ST chí mạng", true],
-	"max_stamina": ["thể lực", false], "passive_gain_pct": ["hồi nội tại", true],
+	"max_hp": ["máu", false], "atk_pct": ["sát thương", true], "lifesteal_pct": ["hút máu", true],
+	"crit_rate": ["chí mạng", true], "crit_dmg": ["ST chí mạng", true],
+	"passive_gain_pct": ["hồi năng lượng", true],
 }
 
 ## Câu công dụng theo effect_id: {khóa} = số của đúng số sao đang có; {khóa%} = phần trăm.
 const EFFECTS := {
 	"armor_pen": "Bỏ qua {armor_pen%} giáp của quái, đánh tinh anh và trùm mạnh hơn {elite_boss_bonus%}.",
 	"damage_reduction": "Giảm {reduction%} sát thương nhận vào.",
-	"passive_cost_reduction": "Chiêu E và đòn giữ tốn ít hơn {reduction} nội tại.",
+	"passive_cost_reduction": "Chiêu E và đòn giữ tốn ít hơn {reduction} năng lượng.",
 	"missing_hp_damage": "Quái càng ít máu càng đau: thêm {ratio%} số máu nó đã mất.",
 	"fan_cyclone_regen": "Chiêu E và đòn giữ hút quái mạnh hơn {pull_bonus%}, hồi {heal_pct_per_sec%} máu mỗi giây.",
 	"fan_gale_slash": "Gió đẩy quái xa hơn {push_bonus%}, vệt gió cắt thêm {proc_atk%} sát thương.",
@@ -51,24 +49,24 @@ const EFFECTS := {
 	"chain_lightning": "Cứ 4 đòn phóng tia sét sang 2 quái gần, gây {proc_atk%} sát thương.",
 	"cheat_death": "Mỗi trận cứu Foxy một lần: hồi {heal_ratio%} máu và đẩy lùi quái.",
 	"crit_wind_burst": "Đòn chí mạng nổ gió quanh quái, gây {proc_atk%} sát thương.",
-	"dash_atk_speed": "Lướt xong đánh nhanh hơn {atk_speed_bonus%} trong 2,5 giây.",
+	"dash_atk": "Lướt xong đánh mạnh hơn {atk_bonus%} trong 2,5 giây.",
 	"sword_phantom_follow": "Chém lướt và chiêu E có {chance%} cơ hội ra thêm kiếm ảnh, gây {proc_atk%} sát thương.",
-	"sword_finisher": "Nhát cuối combo mạnh hơn {finisher_bonus%} và hồi {passive_gain} nội tại.",
-	"lifesteal": "Hồi máu bằng {ratio%} sát thương gây ra, nhiều nhất {cap_per_hit} mỗi đòn.",
+	"sword_finisher": "Nhát cuối combo mạnh hơn {finisher_bonus%} và hồi {passive_gain} năng lượng.",
+	"lifesteal": "Hồi máu bằng {ratio%} sát thương gây ra.",
 	"true_damage_basic": "Đòn thường gây thêm {true_damage} sát thương, giáp không cản được.",
 }
 ## Dòng thứ hai trên thẻ hàng cho món chỉ có một chỉ số nền.
 const CARD_EXTRA := {
-	"armor_pen": "Xuyên giáp {armor_pen%}", "damage_reduction": "−{reduction%} ST nhận", "passive_cost_reduction": "Chiêu −{reduction} nội tại",
+	"armor_pen": "Xuyên giáp {armor_pen%}", "damage_reduction": "−{reduction%} ST nhận", "passive_cost_reduction": "Chiêu −{reduction} năng lượng",
 	"burn": "Đốt cháy quái", "cheat_death": "Cứu mạng 1 lần", "lifesteal": "Hút máu {ratio%}", "true_damage_basic": "+{true_damage} ST chuẩn",
 }
 
 const TALENT_TITLES: Array[String] = ["Đòn thường", "Nhịp đánh", "Chiêu E", "Đòn giữ", "Chiêu R"]
 const TALENT_CARDS := {
-	"Sword": [["Đòn thường +20%", "thêm sóng kiếm"], ["Chém nhanh +12%", "+1 nội tại mỗi đòn"], ["Bão kiếm +25%", "rộng hơn 30%"], ["Đòn giữ −2 nội tại", "thêm 1 nhát nổ"], ["Chiêu R +45%", ""]],
-	"Fan": [["Đòn thường +20%", "gió rộng hơn 25%"], ["Tốc chạy +15%", "+1 nội tại mỗi đòn"], ["Lốc xoáy +35%", "lâu hơn 2 giây"], ["Đòn giữ −2 nội tại", "làm quái yếu đi"], ["Chiêu R", "thêm 2 lốc nhỏ"]],
-	"Gun": [["Băng đạn +8 viên", "nạp nhanh +30%"], ["Bắn nhanh +18%", "đạn thường +15%"], ["Đạn cường hóa +25%", "xuyên thêm 1 quái"], ["Đòn giữ −2 nội tại", "tụ nhanh +25%"], ["Chiêu R +45%", "nạp đầy đạn"]],
-	"Hammer": [["Đòn thường +25%", "chậm lâu hơn"], ["Thu búa nhanh +25%", "+2 nội tại mỗi đòn"], ["Chấn động +30%", "thêm 2 nhịp nổ"], ["Đòn giữ rộng +35%", "choáng 1,2 giây"], ["Chiêu R", "để lại dung nham"]],
+	"Sword": [["Đòn thường +20%", "thêm sóng kiếm"], ["Chém nhanh +12%", "+1 năng lượng mỗi đòn"], ["Bão kiếm +25%", "rộng hơn 30%"], ["Đòn giữ −2 năng lượng", "thêm 1 nhát nổ"], ["Chiêu R +45%", ""]],
+	"Fan": [["Đòn thường +20%", "gió rộng hơn 25%"], ["Tốc chạy +15%", "+1 năng lượng mỗi đòn"], ["Lốc xoáy +35%", "lâu hơn 2 giây"], ["Đòn giữ −2 năng lượng", "làm quái yếu đi"], ["Chiêu R", "thêm 2 lốc nhỏ"]],
+	"Gun": [["Băng đạn +8 viên", "nạp nhanh +30%"], ["Bắn nhanh +18%", "đạn thường +15%"], ["Đạn cường hóa +25%", "xuyên thêm 1 quái"], ["Đòn giữ −2 năng lượng", "tụ nhanh +25%"], ["Chiêu R +45%", "nạp đầy đạn"]],
+	"Hammer": [["Đòn thường +25%", "chậm lâu hơn"], ["Thu búa nhanh +25%", "+2 năng lượng mỗi đòn"], ["Chấn động +30%", "thêm 2 nhịp nổ"], ["Đòn giữ rộng +35%", "choáng 1,2 giây"], ["Chiêu R", "để lại dung nham"]],
 }
 
 
@@ -85,14 +83,13 @@ static func stats(run: Node) -> Dictionary:
 	if mod != null and is_instance_valid(mod):
 		out.max_hp = int(run.get("player_max_hp")) + int(mod.get("item_max_hp"))
 		out.atk_pct = roundi(float(mod.get("atk_mult")) * 100.0)
-		out.atk_spd_pct = roundi(float(mod.get("atk_speed_mult")) * 100.0)
-		out.move_spd_pct = roundi(float(mod.get("move_speed_mult")) * 100.0)
 		out.crit_pct = roundi(float(mod.get("crit_chance")) * 100.0)
 		out.crit_dmg_pct = roundi(float(mod.get("crit_dmg")) * 100.0)
 		out.stamina_bonus = roundi(float(mod.get("max_stamina_bonus")))
 		out.dr_pct = roundi(float(mod.get("damage_reduction")) * 100.0)
 		out.lifesteal_pct = roundi(float(mod.get("lifesteal_ratio")) * 100.0)
-		out.max_passive = int(mod.get("max_passive"))
+		out.energy_pct = roundi(float(mod.get("passive_gain_mult")) * 100.0)
+		out.energy_bonus = int(mod.get("max_passive")) - 20
 	return out
 
 
@@ -220,28 +217,19 @@ static func _compute(s: Dictionary) -> Dictionary:
 		if def != null and String(sid) != s.main:
 			_add_stats(sum, def.passive_stats, 1.0)
 			dr += float(def.passive_stats.get("damage_reduction", 0.0))
-	var spd := float(sum.get("atk_speed_pct", 0.0))
-	var run_spd := float(sum.get("move_speed_pct", 0.0))
-	if int(s.talents.get(s.weapon, 0)) >= 2:
-		match s.weapon:
-			&"Sword": spd += 0.12
-			&"Hammer": spd += 0.25
-			&"Fan": run_spd += 0.15
 	var crit := float(sum.get("crit_rate", 0.0))
 	if (s.augments as Array).has("root_aegis"):
 		dr += 0.10
 	return {
 		"max_hp": s.max_hp + roundi(float(sum.get("max_hp", 0.0))),
 		"atk_pct": roundi((1.0 + float(sum.get("atk_pct", 0.0))) * 100.0),
-		"atk_spd_pct": roundi(maxf(1.0 + spd, 0.2) * 100.0),
 		"crit_pct": roundi(clampf(crit, 0.0, 1.0) * 100.0),
 		"crit_dmg_pct": roundi((1.5 + float(sum.get("crit_dmg", 0.0)) + maxf(crit - 1.0, 0.0)) * 100.0),
-		"move_spd_pct": roundi((1.0 + run_spd) * 100.0),
-		"max_passive": 30 if (s.augments as Array).has("endless_passive") else 20,
+		"energy_pct": roundi((1.0 + float(sum.get("passive_gain_pct", 0.0))) * 100.0),
+		"energy_bonus": 10 if (s.augments as Array).has("endless_passive") else 0,
 		"dr_pct": roundi(clampf(dr, 0.0, 0.75) * 100.0),
-		"lifesteal_pct": roundi(steal * 100.0),
-		"stamina_bonus": roundi(float(sum.get("max_stamina", 0.0))) + (30 if (s.augments as Array).has("enduring_gladiator") else 0),
-		"passive_gain_pct": roundi(float(sum.get("passive_gain_pct", 0.0)) * 100.0),
+		"lifesteal_pct": roundi(clampf(steal + float(sum.get("lifesteal_pct", 0.0)), 0.0, 0.25) * 100.0),
+		"stamina_bonus": 30 if (s.augments as Array).has("enduring_gladiator") else 0,
 	}
 
 

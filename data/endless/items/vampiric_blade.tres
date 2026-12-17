@@ -11,5 +11,5 @@ cost = 5
 tags = PackedStringArray("universal")
 base_stats = {"atk_pct": 0.1}
 effect_id = "lifesteal"
-effect_params = {"ratio": [0.03, 0.054, 0.09], "cap_per_hit": [8.0, 14.4, 24.0]}
-description = "+10% ATK. Hồi 3% sát thương gây ra thành HP (3★: 9%), tối đa 8 HP mỗi đòn × hệ số sao."
+effect_params = {"ratio": [0.05, 0.09, 0.15]}
+description = "+10% ATK. Hồi 5% sát thương gây ra thành HP (3★: 15%)."

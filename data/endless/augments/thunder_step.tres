@@ -12,4 +12,4 @@ biome_frame = "lava"
 effect_id = "thunder_step"
 effect_params = {"proc_atk": 0.6, "passive_gain": 1}
 stackable = false
-description = "Khi lướt qua hoặc gần quái, để lại tia sét gây 60% sát thương và hồi 1 Nội tại."
+description = "Khi lướt qua hoặc gần quái, để lại tia sét gây 60% sát thương và hồi 1 Năng lượng."

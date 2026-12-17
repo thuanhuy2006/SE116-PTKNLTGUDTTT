@@ -8,5 +8,5 @@ weapon = "Fan"
 display_name = "Thiên Phú Quạt"
 tier_costs = PackedInt32Array(4, 6, 8, 10, 14)
 tier_rarities = PackedInt32Array(0, 1, 1, 2, 3)
-tier_names = PackedStringArray("Đòn thường", "Nhịp & Nội tại", "Skill E", "Hold", "Thức tỉnh Ultimate")
-tier_descriptions = PackedStringArray("Đòn thường mạnh hơn 20%, sóng gió rộng và xa hơn 25%.", "Chạy nhanh hơn 15% khi cầm Quạt, mỗi đòn hồi 1 nội tại.", "Lốc xoáy (E) hút mạnh hơn, lâu hơn 2 giây, mạnh hơn 35%.", "Đòn giữ bớt 2 nội tại, quái bị đẩy lùi nhận thêm 20% sát thương trong 4 giây.", "Chiêu R gọi thêm 2 lốc nhỏ tự đuổi quái gần nhất.")
+tier_names = PackedStringArray("Đòn thường", "Nhịp & Năng lượng", "Skill E", "Hold", "Thức tỉnh Ultimate")
+tier_descriptions = PackedStringArray("Đòn thường mạnh hơn 20%, sóng gió rộng và xa hơn 25%.", "Chạy nhanh hơn 15% khi cầm Quạt, mỗi đòn hồi 1 năng lượng.", "Lốc xoáy (E) hút mạnh hơn, lâu hơn 2 giây, mạnh hơn 35%.", "Đòn giữ bớt 2 năng lượng, quái bị đẩy lùi nhận thêm 20% sát thương trong 4 giây.", "Chiêu R gọi thêm 2 lốc nhỏ tự đuổi quái gần nhất.")

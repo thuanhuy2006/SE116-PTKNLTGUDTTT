@@ -2,7 +2,7 @@ extends Resource
 
 ## Định nghĩa 1 Trang bị hoàn chỉnh của Chế độ Vô Tận (GDD Endless Redesign mục 5).
 ## `tags`: ["universal"] hoặc ["sword" | "fan" | "gun" | "hammer"]. Lắp tự do vào bất kỳ vũ khí / Echo nào,
-## luôn nhận 100% base_stats; nội tại chuyên biệt theo vũ khí chỉ kích hoạt khi lắp đúng vũ khí trùng Tag.
+## luôn nhận 100% base_stats; công dụng riêng theo vũ khí chỉ kích hoạt khi lắp đúng vũ khí trùng Tag.
 
 enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 
@@ -14,7 +14,7 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 @export var cost: int = 3
 ## Tag vũ khí: "universal" (Đa dụng), "sword", "fan", "gun", "hammer".
 @export var tags: PackedStringArray = PackedStringArray(["universal"])
-## Chỉ số nền 1★: max_hp, atk_pct, atk_speed_pct, move_speed_pct, crit_rate, crit_dmg...
+## Chỉ số nền 1★: max_hp, atk_pct, crit_rate, crit_dmg, lifesteal_pct, passive_gain_pct.
 @export var base_stats: Dictionary = {}
 @export var effect_id: String = ""
 @export var effect_params: Dictionary = {}

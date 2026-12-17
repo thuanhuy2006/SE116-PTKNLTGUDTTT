@@ -358,13 +358,10 @@ class EndlessIconCanvas extends Control:
 			"stat_atk", "omni_weapon", "weapon_master":
 				_draw_sword(c + Vector2(-r * 0.1, 0), r * 0.82, col)
 				_draw_sword(c + Vector2(r * 0.15, 0), r * 0.82, hi)
-			"stat_atk_speed", "enduring_gladiator":
+			"enduring_gladiator":
 				_draw_lightning(c, r * 0.88, Color("#70E8DE"))
 			"stat_crit_rate", "stat_crit_dmg":
 				_draw_star(c, r * 0.9, Color("#FFCA58"))
-			"stat_move_stamina":
-				draw_arc(c, r * 0.78, -2.5, 1.2, 18, Color("#79F2A8"), 3.2, true)
-				draw_circle(c + Vector2(r * 0.35, -r * 0.3), r * 0.22, Color.WHITE)
 			"stat_passive":
 				draw_circle(c, r * 0.72, col.darkened(0.35))
 				draw_arc(c, r * 0.72, 0.0, TAU, 24, Color("#80E8FF"), 2.8, true)

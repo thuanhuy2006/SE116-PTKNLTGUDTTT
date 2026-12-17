@@ -15,6 +15,9 @@ const Catalog := preload("res://data/endless/endless_catalog.gd")
 const BASE_CRIT_DMG := 1.5
 ## Phần Tỉ lệ Chí mạng vượt 100% chuyển sang ST Chí mạng theo hệ số này ("dư chuyển nhẹ").
 const CRIT_OVERFLOW_TO_DMG := 0.5
+## Hút máu: tổng tối đa, và mỗi giây hồi không quá phần này của máu tối đa (chiêu quét cả bầy không hồi đầy ngay).
+const LIFESTEAL_MAX := 0.25
+const LIFESTEAL_HEAL_PER_SEC := 0.10
 const ULT_GAIN_BASIC := 4.0
 const ULT_GAIN_SKILL := 10.0
 const ULT_GAIN_HURT := 6.0
@@ -49,7 +52,11 @@ var passive_gain_mult: float = 1.0
 var passive_cost_reduction: int = 0
 var damage_reduction: float = 0.0
 var lifesteal_ratio: float = 0.0
-var lifesteal_cap: float = 0.0
+var _steal_spent := 0.0      # máu đã hút gần đây, vơi dần theo LIFESTEAL_HEAL_PER_SEC
+var _steal_carry := 0.0      # phần lẻ < 1 máu chờ đòn sau
+var _gain_frac := 0.0        # phần lẻ năng lượng của đòn vừa tính
+var _swing_frac := 0.0
+var _gain_carry := 0.0
 var armor_pen_ratio: float = 0.0
 var elite_boss_bonus: float = 0.0
 ## Giáp Ảo (Echo Hộ Vệ – Pha 2): trừ trước khi trừ máu.
@@ -120,6 +127,9 @@ func setup(p_foxy: Node, p_run: Node) -> void:
 		if not health.changed.is_connected(_on_health_changed):
 			health.changed.connect(_on_health_changed)
 		health.changed.emit(health.hp, health.max_hp)
+	# Cửa hàng mở thì game dừng, _physics_process không chạy → mua / lắp đồ xong phải tự tính lại
+	if run != null and run.has_signal(&"shop_changed") and not run.is_connected(&"shop_changed", refresh_stats):
+		run.connect(&"shop_changed", refresh_stats)
 	foxy.ultimate_requires_charge = true
 	foxy.set_ultimate_charge(float(_run_get("ultimate_charge", 0.0)))
 	refresh_stats()
@@ -143,6 +153,8 @@ func detach() -> void:
 	if not _attached:
 		return
 	_attached = false
+	if run != null and run.has_signal(&"shop_changed") and run.is_connected(&"shop_changed", refresh_stats):
+		run.disconnect(&"shop_changed", refresh_stats)
 	if echo_squad != null and is_instance_valid(echo_squad):
 		echo_squad.queue_free()
 	echo_squad = null
@@ -315,10 +327,11 @@ func refresh_stats() -> void:
 		missing_steps = floorf((1.0 - float(health.hp) / float(health.max_hp)) * 10.0 + 0.0001)
 	if has_augment("berserker"):
 		atk += missing_steps * augment_param("berserker", "atk_per_10pct_missing", 0.07)
-	atk += _buff_value("weapon_master")
+	atk += _buff_value("weapon_master") + _buff_value("dash_atk")
 	atk_mult = 1.0 + atk
 
-	var spd := float(s.get("atk_speed_pct", 0.0)) + _buff_value("dash_atk_speed") + _buff_value("sword_ult_speed")
+	# Tốc đánh / tốc chạy chỉ đến từ Thiên Phú (mức cố định) – đồ và thẻ không cộng, game không bị nhanh dần.
+	var spd := _buff_value("sword_ult_speed")
 	if cw == &"Sword" and talent(&"Sword") >= 2:
 		spd += 0.12
 	if cw == &"Hammer" and talent(&"Hammer") >= 2:
@@ -331,10 +344,10 @@ func refresh_stats() -> void:
 		crit_dmg += (crit - 1.0) * CRIT_OVERFLOW_TO_DMG
 	crit_chance = clampf(crit, 0.0, 1.0)
 
-	move_speed_mult = 1.0 + float(s.get("move_speed_pct", 0.0))
+	move_speed_mult = 1.0
 	if cw == &"Fan" and talent(&"Fan") >= 2:
 		move_speed_mult += 0.15
-	max_stamina_bonus = float(s.get("max_stamina", 0.0))
+	max_stamina_bonus = 0.0
 	stamina_regen_mult = 1.0
 	if has_augment("enduring_gladiator"):
 		max_stamina_bonus += augment_param("enduring_gladiator", "max_stamina", 30.0)
@@ -343,12 +356,10 @@ func refresh_stats() -> void:
 	passive_cost_reduction = int(item_effect("energy_core", "reduction"))
 	var root_dr := augment_param("root_aegis", "damage_reduction", 0.10) if has_augment("root_aegis") else 0.0
 	damage_reduction = clampf(item_effect("badge_endurance", "reduction") + float(s.get("damage_reduction", 0.0)) + root_dr, 0.0, 0.75)
-	lifesteal_ratio = item_effect("vampiric_blade", "ratio")
-	lifesteal_cap = item_effect("vampiric_blade", "cap_per_hit")
+	lifesteal_ratio = item_effect("vampiric_blade", "ratio") + float(s.get("lifesteal_pct", 0.0))
 	if has_augment("berserker"):
 		lifesteal_ratio += missing_steps * augment_param("berserker", "lifesteal_per_10pct_missing", 0.015)
-		if lifesteal_cap <= 0.0:
-			lifesteal_cap = INF
+	lifesteal_ratio = clampf(lifesteal_ratio, 0.0, LIFESTEAL_MAX)
 	armor_pen_ratio = clampf(item_effect("armor_breaker", "armor_pen") + float(s.get("armor_pen_pct", 0.0)), 0.0, 1.0)
 	if cw == &"Hammer" and talent(&"Hammer") >= 5:
 		armor_pen_ratio = clampf(armor_pen_ratio + 0.35, 0.0, 1.0)
@@ -449,11 +460,13 @@ func get_attack_speed_mult() -> float:
 	return atk_speed_mult
 
 
-## Nội tại nhận mỗi đòn: nhân hiệu suất (Thẻ Tích Nội tại) + Thiên Phú M2 (Kiếm / Quạt +1, Búa +2).
+## Năng lượng nhận mỗi đòn (phần lẻ cộng dồn – xem passive_gain_carry): nhân Hồi năng lượng + Thiên Phú M2 (Kiếm / Quạt +1, Búa +2).
 func modify_passive_gain(weapon: StringName, base_gain: int) -> int:
 	if base_gain <= 0:
 		return base_gain
-	var gain := roundi(float(base_gain) * passive_gain_mult)
+	var exact := float(base_gain) * passive_gain_mult
+	var gain := floori(exact + 0.0001)
+	_gain_frac = maxf(exact - float(gain), 0.0)
 	if talent(weapon) >= 2:
 		match weapon:
 			&"Sword", &"Fan":
@@ -463,7 +476,15 @@ func modify_passive_gain(weapon: StringName, base_gain: int) -> int:
 	return gain
 
 
-## Nội tại tiêu thụ của Hold: Lõi Nạp Năng Lượng + Thiên Phú M4 (Kiếm / Quạt / Súng −2), tối thiểu 1.
+## Đòn vừa trúng: điểm năng lượng thêm do phần lẻ cộng dồn (+15% của 3 điểm vẫn có ích).
+func passive_gain_carry() -> int:
+	_gain_carry += _swing_frac
+	var whole := floori(_gain_carry + 0.0001)
+	_gain_carry -= float(whole)
+	return whole
+
+
+## Năng lượng tiêu thụ của Hold: Lõi Nạp Năng Lượng + Thiên Phú M4 (Kiếm / Quạt / Súng −2), tối thiểu 1.
 func modify_hold_cost(weapon: StringName, base_cost: int) -> int:
 	if base_cost <= 0:
 		return base_cost
@@ -529,10 +550,10 @@ func on_weapon_switched(prev: StringName, new_weapon: StringName) -> void:
 	refresh_stats()
 
 
-## Foxy vừa lướt: Lông Vũ Nhanh Nhẹn (+Tốc đánh 2,5 s), Bước Nhảy Lôi Điện (sét quanh Foxy + 1 Nội tại).
+## Foxy vừa lướt: Lông Vũ Nhanh Nhẹn (+sát thương 2,5 s), Bước Nhảy Lôi Điện (sét quanh Foxy + 1 năng lượng).
 func on_dash_near_enemy() -> void:
 	if has_item("swift_feather"):
-		_buffs["dash_atk_speed"] = {"t": 2.5, "value": item_effect("swift_feather", "atk_speed_bonus")}
+		_buffs["dash_atk"] = {"t": 2.5, "value": item_effect("swift_feather", "atk_bonus")}
 		refresh_stats()
 	if has_augment("thunder_step"):
 		var hit := false
@@ -547,6 +568,7 @@ func on_dash_near_enemy() -> void:
 func notify_normal_swing(is_combo_finisher: bool) -> void:
 	_combo_finisher = is_combo_finisher
 	_combo_finisher_passive_given = false
+	_swing_frac = _gain_frac
 
 
 ## Nhát cuối combo đòn thường – Kiếm Mốc 1: phóng thêm sóng kiếm.
@@ -718,12 +740,26 @@ func modify_outgoing_damage(raw_dmg: float, weapon: StringName, target: Node, is
 	return {"damage": d, "is_crit": is_crit}
 
 
+## Hút máu: phần lẻ cộng dồn sang đòn sau; trần hồi LIFESTEAL_HEAL_PER_SEC máu tối đa mỗi giây.
+func _steal_life(damage_dealt: float) -> void:
+	var hn = foxy.health_node if foxy != null else null
+	if lifesteal_ratio <= 0.0 or damage_dealt <= 0.0 or hn == null:
+		return
+	if int(hn.hp) >= int(hn.max_hp):
+		_steal_carry = 0.0
+		return
+	var heal := minf(damage_dealt * lifesteal_ratio, maxf(float(hn.max_hp) * LIFESTEAL_HEAL_PER_SEC - _steal_spent, 0.0))
+	_steal_spent += heal
+	_steal_carry += heal
+	var whole := floori(_steal_carry + 0.0001)
+	if whole > 0:
+		_steal_carry -= float(whole)
+		hn.heal(whole)
+
+
 ## Hiệu ứng khi trúng: Hút máu, Găng Tay Sét, Nhẫn Lửa, Mảnh Băng, Mắt Bão, Bạo Kích Dây Chuyền.
 func on_hit_enemy(target: Node, damage_dealt: float, is_crit: bool, is_basic: bool) -> void:
-	if lifesteal_ratio > 0.0 and damage_dealt > 0.0:
-		var heal := minf(damage_dealt * lifesteal_ratio, lifesteal_cap)
-		if heal >= 0.5:
-			foxy.health_node.heal(roundi(heal))
+	_steal_life(damage_dealt)
 	if target == null or not is_instance_valid(target):
 		return
 	if is_basic and _combo_finisher and not _combo_finisher_passive_given and current_weapon() == &"Sword" and has_item("sword_tassel"):
@@ -883,6 +919,8 @@ func _physics_process(delta: float) -> void:
 			_buffs.erase(name)
 			changed = true
 	_weapon_master_cd = maxf(_weapon_master_cd - delta, 0.0)
+	if _steal_spent > 0.0 and foxy.health_node != null:
+		_steal_spent = maxf(_steal_spent - float(foxy.health_node.max_hp) * LIFESTEAL_HEAL_PER_SEC * delta, 0.0)
 	_tick_burns(delta)
 	for id in _weakened.keys():
 		_weakened[id] = float(_weakened[id]) - delta

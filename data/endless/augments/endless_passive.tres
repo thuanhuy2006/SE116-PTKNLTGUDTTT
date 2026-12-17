@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1_def")
 id = "endless_passive"
-display_name = "Bất Tận Nội Tại"
+display_name = "Năng Lượng Bất Tận"
 pool = 0
 category = "mutation"
 biome_frame = "forest_swamp"
 effect_id = "endless_passive"
 effect_params = {"max_passive": 30, "regen_interval": 1.5}
 stackable = false
-description = "Nội tại tối đa 20 → 30 và tự hồi 1 Nội tại mỗi 1,5 s trong trận."
+description = "Năng lượng tối đa 20 → 30 và tự hồi 1 Năng lượng mỗi 1,5 s trong trận."

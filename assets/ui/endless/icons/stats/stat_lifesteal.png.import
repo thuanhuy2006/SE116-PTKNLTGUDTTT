@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lcn4u0uvpink"
-path="res://.godot/imported/stat_move_stamina.png-43e1b9c9804f85c03568e85da47b3073.ctex"
+uid="uid://c0onmdbetkypt"
+path="res://.godot/imported/stat_lifesteal.png-4b5679dcf43b57c4e0fc5ba6010b3040.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/endless/icons/stats/stat_move_stamina.png"
-dest_files=["res://.godot/imported/stat_move_stamina.png-43e1b9c9804f85c03568e85da47b3073.ctex"]
+source_file="res://assets/ui/endless/icons/stats/stat_lifesteal.png"
+dest_files=["res://.godot/imported/stat_lifesteal.png-4b5679dcf43b57c4e0fc5ba6010b3040.ctex"]
 
 [params]
 

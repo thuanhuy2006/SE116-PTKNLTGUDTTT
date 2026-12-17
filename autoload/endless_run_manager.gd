@@ -1060,6 +1060,8 @@ func from_save_dict(d: Dictionary) -> bool:
 	for o in locked_shop_offers:
 		if o is Dictionary and not o.has("locked"):
 			o["locked"] = false
+		if o is Dictionary and String(o.get("id", "")) in ["stat_atk_speed", "stat_move_stamina"]:
+			o["id"] = "stat_lifesteal"
 	for w in d.get("unlocked_weapons", []):
 		var sw := StringName(String(w))
 		if Rules.WEAPONS.has(sw) and not unlocked_weapons.has(sw):
@@ -1097,7 +1099,7 @@ func from_save_dict(d: Dictionary) -> bool:
 	revives_used = maxi(int(d.get("revives_used", 0)), 0)
 	bosses_defeated = maxi(int(d.get("bosses_defeated", 0)), 0)
 	gold_spent_after_midas = maxi(int(d.get("gold_spent_after_midas", 0)), 0)
-	stat_bonuses = (d.get("stat_bonuses", {}) as Dictionary).duplicate(true)
+	stat_bonuses = _upgrade_stats(d.get("stat_bonuses", {}))
 	total_gold_earned = int(d.get("total_gold_earned", 0))
 	total_gold_spent = int(d.get("total_gold_spent", 0))
 	for w in d.get("weapon_choices", []):
@@ -1118,6 +1120,17 @@ func from_save_dict(d: Dictionary) -> bool:
 	state = RunState.INACTIVE
 	_set_state(state_idx)
 	return true
+
+
+## Bản lưu trước 12/2026 còn tốc đánh / tốc chạy / thể lực → quy sang Hút máu (thẻ 6% tốc đánh ≈ thẻ 2% hút máu).
+func _upgrade_stats(src: Dictionary) -> Dictionary:
+	var out := src.duplicate(true)
+	var speed := float(out.get("atk_speed_pct", 0.0)) + float(out.get("move_speed_pct", 0.0))
+	for k in ["atk_speed_pct", "move_speed_pct", "max_stamina"]:
+		out.erase(k)
+	if speed > 0.0:
+		out["lifesteal_pct"] = float(out.get("lifesteal_pct", 0.0)) + roundf(speed * 30.0) / 100.0
+	return out
 
 
 func _sanitize_items(src: Variant, limit: int) -> Array:

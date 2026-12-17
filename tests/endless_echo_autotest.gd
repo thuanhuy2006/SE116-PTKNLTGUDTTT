@@ -405,10 +405,10 @@ func t_reserve_passives_all_6() -> void:
 	foxy.allowed_weapons.assign([&"Sword", &"Fan", &"Gun", &"Hammer"])
 	var a := _dummy(foxy.global_position + Vector3(0, 0, 3))
 
-	# Kiếm Ảnh + Hộ Ảnh ở Dự Bị: +6% ATK Spd & +6% Giảm ST
+	# Kiếm Ảnh + Hộ Ảnh ở Dự Bị: +2% Hút máu & +6% Giảm ST
 	await set_formation("echo_striker", ["echo_sword", "echo_guardian"], null)
-	check(near(mod.atk_speed_mult, 1.06) and near(mod.damage_reduction, 0.06),
-		"Dự Bị Kiếm + Hộ Ảnh: +6%% Tốc đánh & +6%% Giảm ST")
+	check(near(mod.lifesteal_ratio, 0.02) and near(mod.damage_reduction, 0.06),
+		"Dự Bị Kiếm + Hộ Ảnh: +2%% Hút máu & +6%% Giảm ST")
 	foxy.switch_weapon(&"Sword")
 	a.reset_log()
 	foxy.attack_landed.emit(a)
@@ -435,10 +435,10 @@ func t_reserve_passives_all_6() -> void:
 	foxy.switch_weapon(&"Sword")
 
 
-# --- [8] Đồ tấn công trên Echo Chính kích hoạt qua [Q] + Tốc đánh giảm CD ---------------
+# --- [8] Đồ tấn công trên Echo Chính kích hoạt qua [Q] + Hồi năng lượng giảm CD ---------------
 
 func t_echo_item_q_and_cd() -> void:
-	print("[8] Đồ Echo Chính kích hoạt khi bấm [Q] & Tốc đánh giảm hồi chiêu Q")
+	print("[8] Đồ Echo Chính kích hoạt khi bấm [Q] & Hồi năng lượng giảm hồi chiêu Q")
 	_clear_dummies()
 	var d := _dummy(foxy.global_position + Vector3(0, 0, 3))
 	var d2 := _dummy(d.global_position + Vector3(3.5, 0, 0))
@@ -468,9 +468,10 @@ func t_echo_item_q_and_cd() -> void:
 	mod.trigger_main_echo_active()
 	check(d2.received.size() == 4 and near(d2.received[0], 4.5),
 		"Găng Tay Sét 1★ qua [Q] 4 nhát Kiếm Ảnh: sét lan mỗi nhát (4 lần)")
+	await set_formation("echo_sword", [], Rules.make_item("energy_core", 1))
 	var hud_spd: Dictionary = mod.get_echo_hud_state()
 	check(float(hud_spd.get("main_cd_total", 8.0)) < 8.0,
-		"Tốc đánh trên Echo Item giảm nhẹ hồi chiêu [Q] (8.0 -> %.2f s)" % float(hud_spd.get("main_cd_total", 8.0)))
+		"Lõi Nạp Năng Lượng trên Echo giảm nhẹ hồi chiêu [Q] (8.0 -> %.2f s)" % float(hud_spd.get("main_cd_total", 8.0)))
 
 	# Vương Miện Vĩnh Cửu trên Echo: tôn trọng trần boss_cap_proc_atk trước Tinh Anh / Boss
 	await set_formation("echo_hammer", [], Rules.make_item("eternal_crown", 1))

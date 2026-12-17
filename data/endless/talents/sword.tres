@@ -8,5 +8,5 @@ weapon = "Sword"
 display_name = "Thiên Phú Kiếm"
 tier_costs = PackedInt32Array(4, 6, 8, 10, 14)
 tier_rarities = PackedInt32Array(0, 1, 1, 2, 3)
-tier_names = PackedStringArray("Đòn thường", "Nhịp & Nội tại", "Skill E", "Hold", "Thức tỉnh Ultimate")
-tier_descriptions = PackedStringArray("Đòn thường mạnh hơn 20%, nhát cuối combo phóng thêm sóng kiếm.", "Chém nhanh hơn 12%, mỗi đòn trúng hồi 1 nội tại.", "Bão kiếm (E) rộng hơn 30%, lâu hơn 1,5 giây, mạnh hơn 25%.", "Đòn giữ bớt 2 nội tại, thêm 1 nhát chém nổ chéo.", "Chiêu R mạnh hơn 45%, sau đó đánh nhanh hơn 30% trong 6 giây.")
+tier_names = PackedStringArray("Đòn thường", "Nhịp & Năng lượng", "Skill E", "Hold", "Thức tỉnh Ultimate")
+tier_descriptions = PackedStringArray("Đòn thường mạnh hơn 20%, nhát cuối combo phóng thêm sóng kiếm.", "Chém nhanh hơn 12%, mỗi đòn trúng hồi 1 năng lượng.", "Bão kiếm (E) rộng hơn 30%, lâu hơn 1,5 giây, mạnh hơn 25%.", "Đòn giữ bớt 2 năng lượng, thêm 1 nhát chém nổ chéo.", "Chiêu R mạnh hơn 45%, sau đó đánh nhanh hơn 30% trong 6 giây.")

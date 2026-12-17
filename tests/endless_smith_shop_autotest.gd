@@ -178,6 +178,13 @@ func t_info() -> void:
 			for w in ["Proc", "ATK", "HP", "Skill", "Hold", "Max", "{", "%s", "%d"]:
 				if txt.contains(w):
 					bad.append("%s còn '%s'" % [id, w])
+	var old: Array[String] = []
+	for group: Dictionary in [Catalog.items(), Catalog.echoes(), Catalog.augments(), Catalog.talents(), Catalog.stat_cards()]:
+		for id in group:
+			for prop in ["display_name", "description", "active_description", "passive_description", "tier_names", "tier_descriptions"]:
+				if prop in group[id] and str(group[id].get(prop)).to_lower().contains("nội tại"):
+					old.append("%s.%s" % [id, prop])
+	check(old.is_empty(), "chế độ Vô Tận gọi chung là Năng lượng, không còn chữ Nội tại (%s)" % [old])
 	for w: StringName in Catalog.talents():
 		for lv in 5:
 			if info.talent_card_lines(w, lv).is_empty():
@@ -264,6 +271,9 @@ func t_look_then_buy() -> void:
 	check(_btn("BuyButton") == null, "chưa chọn gì: không có nút Mua")
 	check(_press("Offer_0") and erm.gold == 100 and erm.bench_items.is_empty(), "chạm thẻ: vàng không đổi")
 	check(_texts("DetailPanel").contains("Đá Mài Sắc Bén"), "bảng chi tiết hiện Đá Mài")
+	var rows := _texts("StatsPanel")
+	check(rows.contains("Hút máu") and rows.contains("Hồi năng lượng") and not rows.contains("Tốc") and not rows.contains("ội tại"),
+		"cột Foxy: có Hút máu, Hồi năng lượng; không còn Tốc đánh / Tốc chạy / Nội tại")
 	check(_texts("StatsPanel").contains("110%"), "cột Foxy hiện sát thương sau khi lắp: 110%")
 	await create_timer(0.45, true, false, true).timeout
 	check(_press("BuyButton") and erm.gold == 97 and erm.bench_items.size() == 1, "bấm Mua: trừ 3 vàng, đồ vào túi")

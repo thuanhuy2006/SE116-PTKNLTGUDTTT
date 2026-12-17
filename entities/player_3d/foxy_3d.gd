@@ -850,6 +850,8 @@ func award_normal_attack_passive(swing_id: int, amount: int) -> bool:
 		var keys := _awarded_passive_swings.keys()
 		for k in range(keys.size() - 64):
 			_awarded_passive_swings.erase(keys[k])
+	if combat_modifier != null and combat_modifier.has_method("passive_gain_carry"):
+		amount += int(combat_modifier.call("passive_gain_carry"))
 	add_passive(amount)
 	return true
 

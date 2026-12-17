@@ -51,6 +51,7 @@ func _run() -> void:
 	t_augment_draw()
 	t_run_flow()
 	t_shop_ops()
+	t_old_stats_save()
 	t_save_reload()
 	await t_title_entry()
 	t_story_isolation()
@@ -155,7 +156,15 @@ func t_data() -> void:
 			talents_ok = false
 	check(talents_ok, "4 vũ khí × 5 mốc Thiên Phú, giá 4 / 6 / 8 / 10 / 14 Vàng")
 	var cards := Catalog.stat_cards()
-	check(cards.size() == 7, "7 loại Thẻ Chỉ số")
+	check(cards.size() == 6 and cards.has("stat_lifesteal"), "6 loại Thẻ Chỉ số, có Hút máu")
+	var speedy: Array[String] = []
+	for group: Dictionary in [cards, Catalog.items(), Catalog.echoes()]:
+		for id: String in group:
+			var d: Resource = group[id]
+			var st: Dictionary = d.values if "values" in d else (d.base_stats if "base_stats" in d else d.passive_stats)
+			if st.has("atk_speed_pct") or st.has("move_speed_pct") or st.has("max_stamina"):
+				speedy.append(id)
+	check(speedy.is_empty(), "không thẻ / trang bị / Echo nào còn cộng tốc đánh, tốc chạy (%s)" % [speedy])
 	var atk_card: Resource = cards.get("stat_atk")
 	check(atk_card != null and is_equal_approx(float(atk_card.stats_for(3).atk_pct), 0.35)
 		and atk_card.cost_for(2) == 8, "Thẻ Tấn công Vàng +35%, giá Tím 8 Vàng")
@@ -523,6 +532,21 @@ func t_shop_ops() -> void:
 
 
 # --- [9] Save / Reload --------------------------------------------------------------
+
+## Bản lưu cũ còn thẻ / chỉ số tốc đánh, tốc chạy → đổi sang Hút máu, không mất trắng.
+func t_old_stats_save() -> void:
+	print("[5b] Bản lưu cũ có tốc đánh / tốc chạy")
+	var d: Dictionary = erm.to_save_dict()
+	var old: Node = ManagerScript.new()
+	d.stat_bonuses = {"atk_pct": 0.08, "atk_speed_pct": 0.18, "move_speed_pct": 0.06, "max_stamina": 8}
+	d.locked_shop_offers = [{"kind": "stat", "id": "stat_atk_speed", "rarity": 1, "cost": 5, "sold": false, "locked": true},
+		{"kind": "stat", "id": "stat_move_stamina", "rarity": 0, "cost": 3, "sold": false, "locked": false}]
+	check(old.from_save_dict(d), "nạp được bản lưu cũ")
+	check(old.stat_bonuses.keys().size() == 2 and is_equal_approx(float(old.stat_bonuses.lifesteal_pct), 0.07)
+		and is_equal_approx(float(old.stat_bonuses.atk_pct), 0.08), "24%% tốc độ cũ → 7%% hút máu: %s" % [old.stat_bonuses])
+	check(old.locked_shop_offers.all(func(o: Dictionary) -> bool: return String(o.id) == "stat_lifesteal"), "thẻ cũ ở quầy thành thẻ Hút máu")
+	old.free()
+
 
 func t_save_reload() -> void:
 	print("[9] Save / Reload SAVE_VERSION = 2 qua SaveManager")

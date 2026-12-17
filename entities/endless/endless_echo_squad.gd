@@ -80,7 +80,8 @@ func _physics_process(delta: float) -> void:
 			_trigger_sub_guardian()
 
 
-func _echo_item_atk_spd() -> float:
+## Hồi năng lượng trên món Echo Chính đeo → chiêu [Q] hồi nhanh hơn (một nửa phần trăm).
+func _echo_item_energy() -> float:
 	if mod == null:
 		return 0.0
 	var item = mod._run_get("echo_item", null)
@@ -89,13 +90,13 @@ func _echo_item_atk_spd() -> float:
 	var def: Resource = Catalog.item(String(item.get("id", "")))
 	if def == null or ECHO_SCRIPT.DEFENSIVE_ITEMS.has(String(item.get("id", ""))):
 		return 0.0
-	return float(def.base_stats.get("atk_speed_pct", 0.0)) * Rules.star_mult(int(item.get("star", 1)))
+	return float(def.base_stats.get("passive_gain_pct", 0.0)) * Rules.star_mult(int(item.get("star", 1)))
 
 
 func get_main_cd_total() -> float:
 	var def: Resource = Catalog.echo(main_echo)
 	var base := float(def.active_cooldown) if def != null else 8.0
-	return maxf(base / (1.0 + maxf(_echo_item_atk_spd(), 0.0) * 0.5), 1.5)
+	return maxf(base / (1.0 + maxf(_echo_item_energy(), 0.0) * 0.5), 1.5)
 
 
 func trigger_active_skill() -> bool:

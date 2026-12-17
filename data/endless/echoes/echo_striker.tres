@@ -14,4 +14,4 @@ active_description = "[Q] (Hồi 9s): Gọi sét xuống cụm quái đông nh�
 passive_cooldown = 5.5
 passive_stats = {}
 passive_params = {"proc_atk": 0.75, "passive_gain": 1}
-passive_description = "[Dự bị] (Hồi 5,5s): Chiêu E hoặc đòn giữ trúng quái gọi thêm tia sét 75% sát thương, hồi 1 nội tại."
+passive_description = "[Dự bị] (Hồi 5,5s): Chiêu E hoặc đòn giữ trúng quái gọi thêm tia sét 75% sát thương, hồi 1 năng lượng."

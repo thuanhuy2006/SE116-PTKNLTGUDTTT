@@ -65,10 +65,9 @@ const TALENT_PATHS: Dictionary = {
 const STAT_CARD_PATHS: Array[String] = [
 	"res://data/endless/stat_cards/stat_max_hp.tres",
 	"res://data/endless/stat_cards/stat_atk.tres",
-	"res://data/endless/stat_cards/stat_atk_speed.tres",
+	"res://data/endless/stat_cards/stat_lifesteal.tres",
 	"res://data/endless/stat_cards/stat_crit_rate.tres",
 	"res://data/endless/stat_cards/stat_crit_dmg.tres",
-	"res://data/endless/stat_cards/stat_move_stamina.tres",
 	"res://data/endless/stat_cards/stat_passive.tres",
 ]
 

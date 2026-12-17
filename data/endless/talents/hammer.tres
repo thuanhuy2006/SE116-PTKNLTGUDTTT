@@ -8,5 +8,5 @@ weapon = "Hammer"
 display_name = "Thiên Phú Búa"
 tier_costs = PackedInt32Array(4, 6, 8, 10, 14)
 tier_rarities = PackedInt32Array(0, 1, 1, 2, 3)
-tier_names = PackedStringArray("Đòn thường", "Nhịp & Nội tại", "Skill E", "Hold", "Thức tỉnh Ultimate")
-tier_descriptions = PackedStringArray("Đòn thường mạnh hơn 25%, làm chậm quái lâu hơn (1,8 giây).", "Thu búa nhanh hơn 25%, mỗi đòn hồi 2 nội tại.", "Chấn động (E) nổ thêm 2 nhịp, mạnh hơn 30%.", "Đòn giữ nổ rộng hơn 35% và làm choáng 1,2 giây.", "Chiêu R để lại dung nham đốt quái 5 giây, xuyên giáp mạnh hơn.")
+tier_names = PackedStringArray("Đòn thường", "Nhịp & Năng lượng", "Skill E", "Hold", "Thức tỉnh Ultimate")
+tier_descriptions = PackedStringArray("Đòn thường mạnh hơn 25%, làm chậm quái lâu hơn (1,8 giây).", "Thu búa nhanh hơn 25%, mỗi đòn hồi 2 năng lượng.", "Chấn động (E) nổ thêm 2 nhịp, mạnh hơn 30%.", "Đòn giữ nổ rộng hơn 35% và làm choáng 1,2 giây.", "Chiêu R để lại dung nham đốt quái 5 giây, xuyên giáp mạnh hơn.")

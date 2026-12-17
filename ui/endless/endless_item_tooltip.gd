@@ -2,7 +2,7 @@ extends PanelContainer
 
 ## Thẻ xem chi tiết Trang bị / Chỉ số / Thiên phú kiểu ĐTCL × Chiến Tranh Tiền Tệ × Liên Minh Huyền Thoại:
 ## - Đầu thẻ: Icon + Tên + Sao hiện tại + Phẩm chất + Tag + Giá (Mua / Bán).
-## - Chỉ số nền & Nội tại: Hiển thị dải 3 mốc (1★ / 2★ / 3★) và tô xanh ngọc (#4CE898) đúng mốc sao đang có.
+## - Chỉ số nền & công dụng: Hiển thị dải 3 mốc (1★ / 2★ / 3★) và tô xanh ngọc (#4CE898) đúng mốc sao đang có.
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
@@ -19,8 +19,8 @@ const HEX_CYAN := "#6BE5FF"
 const STAT_META := {
 	"max_hp": {"label": "Máu Tối Đa", "pct": false},
 	"atk_pct": {"label": "Tấn Công", "pct": true},
-	"atk_speed_pct": {"label": "Tốc Độ Đánh", "pct": true},
-	"move_speed_pct": {"label": "Tốc Độ Chạy", "pct": true},
+	"lifesteal_pct": {"label": "Hút Máu", "pct": true},
+	"passive_gain_pct": {"label": "Hồi Năng Lượng", "pct": true},
 	"crit_rate": {"label": "Tỉ Lệ Chí Mạng", "pct": true},
 	"crit_dmg": {"label": "Sát Thương Chí Mạng", "pct": true},
 }
@@ -181,7 +181,7 @@ func show_item(
 			stat_lines.append("[color=%s]• %s:[/color] %s" % [HEX_LABEL, String(meta.label), scaled])
 		_vbox.add_child(_make_bbcode_label("\n".join(stat_lines), 12))
 
-	# 3. Nội tại chi tiết theo dải sao kiểu LoL
+	# 3. Công dụng chi tiết theo dải sao kiểu LoL
 	if def != null:
 		var passive_hdr := "NỘI TẠI" if tag_str == "universal" else "NỘI TẠI [%s]" % String(tinfo.text).to_upper()
 		_vbox.add_child(_make_plain_label(passive_hdr, 10, tinfo.color, true))
@@ -191,7 +191,7 @@ func show_item(
 	# 4. Cảnh báo ngữ cảnh (Lệch Tag / Echo 50% / Echo [Q])
 	if tag_mismatch:
 		_vbox.add_child(_make_callout_box(
-			"⚠ LỆCH TAG: Chỉ nhận chỉ số nền, không kích hoạt nội tại [%s]!" % String(tinfo.text),
+			"⚠ LỆCH TAG: Chỉ nhận chỉ số nền, không kích hoạt công dụng [%s]!" % String(tinfo.text),
 			Color("#FF9D4D")
 		))
 	elif echo_mode == "defensive":
@@ -274,7 +274,7 @@ func show_stat_offer(def: Resource, rarity: int, cost: int, sold: bool) -> void:
 		for stat_key in def.values:
 			var arr: Array = def.values[stat_key]
 			var k_str := String(stat_key)
-			var meta: Dictionary = STAT_META.get(k_str, {"label": "Nội Tại nhận được" if k_str == "passive_gain_pct" else ("Thể Lực Tối Đa" if k_str == "max_stamina" else k_str), "pct": k_str != "max_hp" and k_str != "max_stamina"})
+			var meta: Dictionary = STAT_META.get(k_str, {"label": k_str, "pct": true})
 			lines.append("[color=%s]• %s:[/color] %s" % [HEX_LABEL, String(meta.label), fmt_tier_values(arr, clampi(rarity, 0, arr.size() - 1), bool(meta.pct), "+")])
 		_vbox.add_child(_make_bbcode_label("\n".join(lines), 12))
 
@@ -396,7 +396,7 @@ func _format_item_effect_bbcode(def: Resource, active_idx: int) -> String:
 		"damage_reduction":
 			body = "Giảm %s sát thương nhận vào." % _param_tiers(ep, "reduction", active_idx, true)
 		"passive_cost_reduction":
-			body = "Giảm %s điểm Nội tại tiêu thụ của Skill E & Hold (tối thiểu 1)." % _param_tiers(ep, "reduction", active_idx, false)
+			body = "Giảm %s điểm Năng lượng tiêu thụ của Skill E & Hold (tối thiểu 1)." % _param_tiers(ep, "reduction", active_idx, false)
 		"missing_hp_damage":
 			body = "Gây thêm %s máu đã mất của quái (trần %s Base Proc ATK với Boss)." % [
 				_param_tiers(ep, "ratio", active_idx, true),
@@ -439,23 +439,20 @@ func _format_item_effect_bbcode(def: Resource, active_idx: int) -> String:
 			body = "Chặn đòn chí tử 1 lần/trận, hồi %s Max HP & nổ đẩy lùi quái (4m)." % _param_tiers(ep, "heal_ratio", active_idx, true)
 		"crit_wind_burst":
 			body = "Đòn chí mạng tạo vụ nổ gió bán kính 2,5m gây %s Base Proc ATK." % _param_tiers(ep, "proc_atk", active_idx, true)
-		"dash_atk_speed":
-			body = "Sau khi lướt nhận +%s Tốc độ đánh trong 2,5 giây." % _param_tiers(ep, "atk_speed_bonus", active_idx, true)
+		"dash_atk":
+			body = "Sau khi lướt nhận +%s sát thương trong 2,5 giây." % _param_tiers(ep, "atk_bonus", active_idx, true)
 		"sword_phantom_follow":
 			body = "Dash Attack & Skill E có %s cơ hội tung thêm kiếm ảnh gây %s Proc ATK." % [
 				_param_tiers(ep, "chance", active_idx, true),
 				_param_tiers(ep, "proc_atk", active_idx, true)
 			]
 		"sword_finisher":
-			body = "Đòn kết thúc combo (nhát 3) gây thêm +%s ST & hồi +%s Nội tại." % [
+			body = "Đòn kết thúc combo (nhát 3) gây thêm +%s ST & hồi +%s Năng lượng." % [
 				_param_tiers(ep, "finisher_bonus", active_idx, true),
 				_param_tiers(ep, "passive_gain", active_idx, false)
 			]
 		"lifesteal":
-			body = "Hồi %s sát thương gây ra thành HP (tối đa %s HP/đòn)." % [
-				_param_tiers(ep, "ratio", active_idx, true),
-				_param_tiers(ep, "cap_per_hit", active_idx, false)
-			]
+			body = "Hồi %s sát thương gây ra thành máu." % _param_tiers(ep, "ratio", active_idx, true)
 		"true_damage_basic":
 			body = "Đòn đánh thường gây thêm %s sát thương chuẩn." % _param_tiers(ep, "true_damage", active_idx, false)
 		_:

@@ -168,6 +168,12 @@ func hit(d: Node3D, raw: float = 10.0, kind: String = "basic") -> float:
 	return float(d.received[before]) if d.received.size() > before else -1.0
 
 
+## Xóa phần hồi còn giữ lại từ đòn trước (trần mỗi giây, phần lẻ).
+func _fresh_steal() -> void:
+	mod._steal_spent = 0.0
+	mod._steal_carry = 0.0
+
+
 func equip(item_id: String, star: int, weapon: StringName = &"Sword") -> void:
 	erm.weapon_items[weapon] = [Rules.make_item(item_id, star)] if item_id != "" else []
 	mod.reset_fight()
@@ -331,31 +337,75 @@ func t_items() -> void:
 	equip("whetstone", 3)
 	check(near(hit(a, 10.0), 25.0), "Đá Mài 3★: 10 × 1.3 + 12 = 25")
 
-	# Lông Vũ: sau lướt +12% / +36% Tốc đánh
+	# Lông Vũ: hút máu 3%, sau lướt +12% / +36% sát thương, KHÔNG nhanh hơn
 	equip("swift_feather", 1)
-	var s0: float = mod.atk_speed_mult
+	check(near(mod.lifesteal_ratio, 0.03) and near(mod.atk_mult, 1.0), "Lông Vũ 1★: hút máu 3%")
 	mod.on_dash_near_enemy()
-	check(near(s0, 1.08) and near(mod.atk_speed_mult, 1.2) and near(foxy.get_attack_speed_mult(), 1.2),
-		"Lông Vũ 1★: Tốc đánh 1.08 → 1.20 sau lướt")
+	check(near(mod.atk_mult, 1.12) and near(mod.atk_speed_mult, 1.0) and near(mod.move_speed_mult, 1.0),
+		"Lông Vũ 1★: lướt xong +12% sát thương, tốc đánh / tốc chạy không đổi")
 	equip("swift_feather", 3)
 	mod.on_dash_near_enemy()
-	check(near(mod.atk_speed_mult, 1.0 + 0.24 + 0.36), "Lông Vũ 3★: 1.24 → 1.60 sau lướt")
+	check(near(mod.atk_mult, 1.36), "Lông Vũ 3★: lướt xong +36% sát thương")
 	mod._buffs.clear()
 
-	# Kiếm Hấp Huyết: hồi 3% / 9% ST, trần 8 / 24 mỗi đòn
+	# Kiếm Hấp Huyết: hút 5% / 15%
 	equip("vampiric_blade", 1)
 	h.hp = 50
+	_fresh_steal()
 	hit(a, 100.0)
-	check(h.hp == 53, "Hấp Huyết 1★: 110 ST → hồi 3 (còn %d)" % h.hp)
-	hit(a, 1000.0)
-	check(h.hp == 61, "Hấp Huyết 1★: trần 8 máu / đòn (còn %d)" % h.hp)
-	equip("vampiric_blade", 3)
+	check(h.hp == 55, "Hấp Huyết 1★: 110 ST → hồi 5 (còn %d)" % h.hp)
+	# đòn yếu: 11 ST × 5% = 0,55 máu – phần lẻ cộng dồn, không bị mất
 	h.hp = 50
-	hit(a, 100.0)
-	check(h.hp == 62, "Hấp Huyết 3★: 130 ST → hồi 12 (còn %d)" % h.hp)
+	_fresh_steal()
+	for i in 10:
+		hit(a, 3.0)
+	check(h.hp == 51, "đòn yếu 3,3 ST × 10: phần lẻ cộng dồn thành 1 máu (còn %d)" % h.hp)
+	# trần hồi: 10% máu tối đa mỗi giây
+	h.hp = 50
+	_fresh_steal()
+	for i in 5:
+		hit(a, 1000.0)
+	check(h.hp == 60, "quét cả bầy cùng lúc: hồi tối đa 10%% máu / giây (còn %d)" % h.hp)
+	mod._physics_process(0.5)
 	hit(a, 1000.0)
-	check(h.hp == 86, "Hấp Huyết 3★: trần 24 máu / đòn (còn %d)" % h.hp)
+	check(h.hp == 65, "nửa giây sau hồi được thêm 5 (còn %d)" % h.hp)
+	equip("vampiric_blade", 3)
+	check(near(mod.lifesteal_ratio, 0.15), "Hấp Huyết 3★: hút 15%")
+	erm.stat_bonuses["lifesteal_pct"] = 0.08
+	mod.refresh_stats()
+	check(near(mod.lifesteal_ratio, 0.23), "thẻ Hút máu cộng với trang bị")
+	erm.stat_bonuses["lifesteal_pct"] = 0.9
+	mod.refresh_stats()
+	check(near(mod.lifesteal_ratio, 0.25), "hút máu tối đa 25%")
+	erm.stat_bonuses.erase("lifesteal_pct")
+	mod.refresh_stats()
 	h.hp = 100
+	_fresh_steal()
+
+	# Cửa hàng mở thì game dừng (không có nhịp tự tính lại): lắp đồ xong chỉ số vẫn phải đổi ngay
+	equip("", 1)
+	mod.set_physics_process(false)
+	erm.bench_items = [Rules.make_item("vampiric_blade", 1)]
+	check(near(mod.atk_mult, 1.0), "trước khi lắp: sát thương 100%")
+	erm.weapon_items[&"Sword"] = [erm.bench_items.pop_back()]
+	erm._after_item_action()
+	check(near(mod.atk_mult, 1.1) and near(mod.lifesteal_ratio, 0.05), "game đang dừng: lắp đồ xong chỉ số đổi ngay")
+	mod.set_physics_process(true)
+
+	# Hồi năng lượng: thẻ +15% với Kiếm (3 mỗi đòn) – phần lẻ cộng dồn, 20 đòn = 69 thay vì 60
+	equip("", 1)
+	foxy.switch_weapon(&"Sword")
+	erm.stat_bonuses["passive_gain_pct"] = 0.15
+	mod.refresh_stats()
+	var got := 0
+	for i in 20:
+		foxy.set_passive(0)
+		foxy.begin_normal_attack_swing(false)
+		foxy.award_normal_attack_passive(foxy.get_active_normal_swing_id(), foxy.get_active_normal_passive_gain())
+		got += foxy.passive_stacks
+	check(got == 69 or got == 68, "Hồi năng lượng +15%%: 20 đòn Kiếm được %d (trước 60)" % got)
+	erm.stat_bonuses.erase("passive_gain_pct")
+	mod.refresh_stats()
 
 	# Găng Tay Sét: mỗi đòn thường thứ 4 → sét lan 2 quái 45% / 135% Base Proc ATK
 	equip("lightning_gauntlet", 1)
@@ -501,8 +551,8 @@ func t_weapon_tags_and_new_items() -> void:
 	# Tag lệch: Tua Kiếm Khí (tag "sword") lắp trên Quạt khi cầm Quạt → giữ base_stats, KHÔNG kích nội tại Kiếm
 	foxy.switch_weapon(&"Fan")
 	equip("sword_tassel", 1, &"Fan")
-	check(near(mod.atk_mult, 1.06) and near(mod.atk_speed_mult, 1.06),
-		"Tag lệch: Tua Kiếm trên Quạt vẫn +6%% ATK & +6%% Tốc đánh (base_stats)")
+	check(near(mod.atk_mult, 1.06) and near(mod.lifesteal_ratio, 0.02),
+		"Tag lệch: Tua Kiếm trên Quạt vẫn +6%% ATK & +2%% Hút máu (base_stats)")
 	foxy.set_passive(0)
 	foxy.begin_normal_attack_swing(true)
 	check(near(hit(a, 10.0), 10.6) and foxy.passive_stacks == 0,
