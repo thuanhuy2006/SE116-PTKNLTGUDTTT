@@ -25,6 +25,9 @@ const STAT_ROWS := [
 	["stamina_bonus", "Thể lực thêm", "swift_feather", "", false],
 ]
 
+## Hàng có mức tối đa → khóa trong Rules.STAT_CAPS
+const CAP_ROWS := {"crit_pct": "crit_rate", "lifesteal_pct": "lifesteal_pct", "energy_pct": "passive_gain_pct", "dr_pct": "damage_reduction"}
+
 ## chỉ số nền → [tên trong câu "+6% ...", là phần trăm]
 const STAT_WORDS := {
 	"max_hp": ["máu", false], "atk_pct": ["sát thương", true], "lifesteal_pct": ["hút máu", true],
@@ -91,6 +94,32 @@ static func stats(run: Node) -> Dictionary:
 		out.energy_pct = roundi(float(mod.get("passive_gain_mult")) * 100.0)
 		out.energy_bonus = int(mod.get("max_passive")) - 20
 	return out
+
+
+## Số cao nhất một hàng chỉ số lên được (−1 = không giới hạn).
+static func row_cap(row: String) -> int:
+	if not CAP_ROWS.has(row):
+		return -1
+	return roundi(Rules.STAT_CAPS[CAP_ROWS[row]] * 100.0) + (100 if row == "energy_pct" else 0)
+
+
+## Câu nói về mức tối đa trên thẻ chỉ số ("" = chỉ số không giới hạn).
+static func cap_note(run: Node, id: String) -> String:
+	var add: Dictionary = Catalog.stat_card(id).call("stats_for", 0)
+	var row := ""
+	for r: String in CAP_ROWS:
+		if add.has(CAP_ROWS[r]):
+			row = r
+	if row == "":
+		return ""
+	var cap := row_cap(row)
+	if bool(run.call("stat_card_full", id)):
+		return "Đã tối đa %d%%, không cần mua thêm." % cap
+	var more := " Phần dư đổi một nửa thành ST chí mạng." if row == "crit_pct" else ""
+	if int(stats(run)[row]) >= cap:
+		return "%s đang ở mức tối đa %d%%.%s" % [WEAPON_NAMES.get(String(run.get("current_weapon")), "Vũ khí này"), cap,
+			more if more != "" else " Thẻ này chỉ có ích cho vũ khí khác."]
+	return "Tối đa %d%%.%s" % [cap, more]
 
 
 ## Chỉ số sau khi mua / lắp món đang xem vào vũ khí đang cầm. Rỗng = không đổi gì.
@@ -220,15 +249,16 @@ static func _compute(s: Dictionary) -> Dictionary:
 	var crit := float(sum.get("crit_rate", 0.0))
 	if (s.augments as Array).has("root_aegis"):
 		dr += 0.10
+	var cap := Rules.STAT_CAPS
 	return {
 		"max_hp": s.max_hp + roundi(float(sum.get("max_hp", 0.0))),
 		"atk_pct": roundi((1.0 + float(sum.get("atk_pct", 0.0))) * 100.0),
-		"crit_pct": roundi(clampf(crit, 0.0, 1.0) * 100.0),
-		"crit_dmg_pct": roundi((1.5 + float(sum.get("crit_dmg", 0.0)) + maxf(crit - 1.0, 0.0)) * 100.0),
-		"energy_pct": roundi((1.0 + float(sum.get("passive_gain_pct", 0.0))) * 100.0),
+		"crit_pct": roundi(clampf(crit, 0.0, cap.crit_rate) * 100.0),
+		"crit_dmg_pct": roundi((1.5 + float(sum.get("crit_dmg", 0.0)) + maxf(crit - cap.crit_rate, 0.0) * Rules.CRIT_OVERFLOW_TO_DMG) * 100.0),
+		"energy_pct": roundi((1.0 + minf(float(sum.get("passive_gain_pct", 0.0)), cap.passive_gain_pct)) * 100.0),
 		"energy_bonus": 10 if (s.augments as Array).has("endless_passive") else 0,
-		"dr_pct": roundi(clampf(dr, 0.0, 0.75) * 100.0),
-		"lifesteal_pct": roundi(clampf(steal + float(sum.get("lifesteal_pct", 0.0)), 0.0, 0.25) * 100.0),
+		"dr_pct": roundi(clampf(dr, 0.0, cap.damage_reduction) * 100.0),
+		"lifesteal_pct": roundi(clampf(steal + float(sum.get("lifesteal_pct", 0.0)), 0.0, cap.lifesteal_pct) * 100.0),
 		"stamina_bonus": 30 if (s.augments as Array).has("enduring_gladiator") else 0,
 	}
 
@@ -301,7 +331,7 @@ static func describe_offer(run: Node, o: Dictionary) -> Dictionary:
 			var def: Resource = Catalog.stat_card(id)
 			var lines := stat_lines(def.call("stats_for", int(o.rarity)), 1.0)
 			out = {"name": String(def.display_name), "icon": id, "sub": "Cộng mãi cho Foxy", "weapon": "", "lines": lines,
-				"card_lines": lines.slice(0, 2), "effect": ""}
+				"card_lines": ["Đã tối đa"] if bool(run.call("stat_card_full", id)) else lines.slice(0, 2), "effect": cap_note(run, id)}
 		"talent":
 			var lv := int((run.get("weapon_talents") as Dictionary).get(StringName(id), 0))
 			out = describe_talent(StringName(id), lv)

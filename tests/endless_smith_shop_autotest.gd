@@ -46,6 +46,7 @@ func _run() -> void:
 	await _open_shop(Vector2i(1152, 648))
 	await t_look_then_buy()
 	await t_star_rings()
+	await t_stat_caps()
 	await t_owned_items()
 	await t_forge_corner()
 	await t_echo_tab()
@@ -308,6 +309,36 @@ func t_look_then_buy() -> void:
 	check(shop.get("focus").is_empty() and _btn("BuyButton") == null, "đổi hàng: bỏ món đang xem")
 	erm.locked_shop_offers = [_offer("item", "whetstone", 0, 3), _offer("item", "gun_powder_pouch", 0, 3), _offer("stat", "stat_max_hp", 1, 5),
 		_offer("talent", "Sword", 0, 4), _offer("item", "badge_endurance", 0, 3)]
+
+
+func t_stat_caps() -> void:
+	print("[2c] Chỉ số đã tối đa")
+	await _restock()
+	var keep: Array = erm.locked_shop_offers.duplicate(true)
+	var old: Dictionary = erm.stat_bonuses.duplicate()
+	erm.locked_shop_offers = [_offer("stat", "stat_crit_rate", 3, 12), _offer("stat", "stat_max_hp", 0, 3), _offer("item", "storm_eye", 2, 8)]
+	erm.stat_bonuses = {"crit_rate": 0.1}
+	shop.call("refresh")
+	check(not _texts("StatsPanel").contains("Tối đa"), "chưa đầy: cột Foxy không có chữ Tối đa")
+	_press("Offer_0")
+	check(_texts("DetailPanel").contains("Tối đa 100%"), "xem thẻ Chí mạng: nói rõ tối đa 100%")
+	_press("Offer_1")
+	check(not _texts("DetailPanel").contains("%"), "thẻ Máu: không có mức tối đa")
+	erm.stat_bonuses = {"crit_rate": 1.4}
+	shop.set("focus", {})
+	shop.call("refresh")
+	check(_texts("StatsPanel").contains("Tối đa") and _texts("StatsPanel").contains("100%") and not _texts("StatsPanel").contains("140%"),
+		"đầy: cột Foxy ghi 100% + Tối đa")
+	var info: GDScript = load("res://ui/endless/shop/smith_shop_info.gd")
+	check(int(info.call("_compute", info.call("_snapshot", erm)).crit_dmg_pct) == 170, "phần dư 40% đổi thành +20% ST chí mạng, đúng như lúc đánh")
+	_press("Offer_0")
+	check(_btn("BuyButton").disabled and _texts("DetailPanel").contains("Đã tối đa"), "đầy: nút Mua tắt, ghi Đã tối đa")
+	erm.stat_bonuses = {"passive_gain_pct": 9.0, "lifesteal_pct": 9.0}
+	var c: Dictionary = info.call("_compute", info.call("_snapshot", erm))
+	check(int(c.energy_pct) == 200 and int(c.lifesteal_pct) == 25, "Hồi năng lượng 200%, Hút máu 25%")
+	erm.stat_bonuses = old
+	erm.locked_shop_offers = keep
+	await _restock()
 
 
 func t_owned_items() -> void:

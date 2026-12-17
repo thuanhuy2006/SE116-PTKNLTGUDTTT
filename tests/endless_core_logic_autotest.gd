@@ -51,6 +51,7 @@ func _run() -> void:
 	t_augment_draw()
 	t_run_flow()
 	t_shop_ops()
+	t_stat_caps()
 	t_old_stats_save()
 	t_save_reload()
 	await t_title_entry()
@@ -534,6 +535,38 @@ func t_shop_ops() -> void:
 # --- [9] Save / Reload --------------------------------------------------------------
 
 ## Bản lưu cũ còn thẻ / chỉ số tốc đánh, tốc chạy → đổi sang Hút máu, không mất trắng.
+## Chỉ số có mức tối đa: thẻ của chỉ số đã đầy không ra nữa, thẻ còn trên quầy thì không mua được (không mất vàng).
+func t_stat_caps() -> void:
+	print("[6b] Mức tối đa của chỉ số")
+	check(Rules.STAT_CAPS.get("crit_rate") == 1.0 and not Rules.STAT_CAPS.has("atk_pct") and not Rules.STAT_CAPS.has("max_hp"),
+		"chí mạng tối đa 100%; máu và sát thương không giới hạn")
+	var m: Node = ManagerScript.new()
+	root.add_child(m)
+	m.start_new_run(5)
+	m.state = m.RunState.SHOP
+	var ids := {}
+	for i in 200:
+		for o in m.roll_shop_offers():
+			if o.kind == "stat":
+				ids[o.id] = true
+	check(ids.size() == 6, "chưa đầy: đủ 6 loại thẻ chỉ số (%d)" % ids.size())
+	for k in ["crit_rate", "lifesteal_pct", "passive_gain_pct"]:
+		m.stat_bonuses[k] = Rules.STAT_CAPS[k]
+	ids = {}
+	for i in 200:
+		for o in m.roll_shop_offers():
+			if o.kind == "stat":
+				ids[o.id] = true
+	check(ids.size() == 3 and not ids.has("stat_crit_rate") and not ids.has("stat_lifesteal") and not ids.has("stat_passive"),
+		"đã đầy: thẻ Chí mạng / Hút máu / Hồi năng lượng không ra nữa (%s)" % [ids.keys()])
+	m.gold = 50
+	m.locked_shop_offers = [{"kind": "stat", "id": "stat_crit_rate", "rarity": 0, "cost": 3, "sold": false, "locked": true}]
+	check(not m.buy_offer(0) and m.gold == 50, "thẻ Chí mạng giữ từ trước: đã đầy thì không mua được, không mất vàng")
+	m.stat_bonuses["crit_rate"] = 0.98
+	check(m.buy_offer(0) and m.gold == 47, "còn thiếu 2% thì vẫn mua được")
+	m.queue_free()
+
+
 func t_old_stats_save() -> void:
 	print("[5b] Bản lưu cũ có tốc đánh / tốc chạy")
 	var d: Dictionary = erm.to_save_dict()

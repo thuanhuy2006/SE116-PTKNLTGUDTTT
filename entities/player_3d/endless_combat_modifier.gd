@@ -13,10 +13,8 @@ const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
 
 const BASE_CRIT_DMG := 1.5
-## Phần Tỉ lệ Chí mạng vượt 100% chuyển sang ST Chí mạng theo hệ số này ("dư chuyển nhẹ").
-const CRIT_OVERFLOW_TO_DMG := 0.5
-## Hút máu: tổng tối đa, và mỗi giây hồi không quá phần này của máu tối đa (chiêu quét cả bầy không hồi đầy ngay).
-const LIFESTEAL_MAX := 0.25
+## Hút máu mỗi giây hồi không quá phần này của máu tối đa (chiêu quét cả bầy không hồi đầy ngay). Mức tối đa của
+## từng chỉ số: Rules.STAT_CAPS.
 const LIFESTEAL_HEAL_PER_SEC := 0.10
 const ULT_GAIN_BASIC := 4.0
 const ULT_GAIN_SKILL := 10.0
@@ -340,9 +338,9 @@ func refresh_stats() -> void:
 
 	var crit := float(s.get("crit_rate", 0.0))
 	crit_dmg = BASE_CRIT_DMG + float(s.get("crit_dmg", 0.0))
-	if crit > 1.0:
-		crit_dmg += (crit - 1.0) * CRIT_OVERFLOW_TO_DMG
-	crit_chance = clampf(crit, 0.0, 1.0)
+	var crit_cap: float = Rules.STAT_CAPS.crit_rate
+	crit_dmg += maxf(crit - crit_cap, 0.0) * Rules.CRIT_OVERFLOW_TO_DMG
+	crit_chance = clampf(crit, 0.0, crit_cap)
 
 	move_speed_mult = 1.0
 	if cw == &"Fan" and talent(&"Fan") >= 2:
@@ -352,14 +350,14 @@ func refresh_stats() -> void:
 	if has_augment("enduring_gladiator"):
 		max_stamina_bonus += augment_param("enduring_gladiator", "max_stamina", 30.0)
 		stamina_regen_mult += augment_param("enduring_gladiator", "stamina_regen_pct", 0.4)
-	passive_gain_mult = 1.0 + float(s.get("passive_gain_pct", 0.0))
+	passive_gain_mult = 1.0 + minf(float(s.get("passive_gain_pct", 0.0)), Rules.STAT_CAPS.passive_gain_pct)
 	passive_cost_reduction = int(item_effect("energy_core", "reduction"))
 	var root_dr := augment_param("root_aegis", "damage_reduction", 0.10) if has_augment("root_aegis") else 0.0
-	damage_reduction = clampf(item_effect("badge_endurance", "reduction") + float(s.get("damage_reduction", 0.0)) + root_dr, 0.0, 0.75)
+	damage_reduction = clampf(item_effect("badge_endurance", "reduction") + float(s.get("damage_reduction", 0.0)) + root_dr, 0.0, Rules.STAT_CAPS.damage_reduction)
 	lifesteal_ratio = item_effect("vampiric_blade", "ratio") + float(s.get("lifesteal_pct", 0.0))
 	if has_augment("berserker"):
 		lifesteal_ratio += missing_steps * augment_param("berserker", "lifesteal_per_10pct_missing", 0.015)
-	lifesteal_ratio = clampf(lifesteal_ratio, 0.0, LIFESTEAL_MAX)
+	lifesteal_ratio = clampf(lifesteal_ratio, 0.0, Rules.STAT_CAPS.lifesteal_pct)
 	armor_pen_ratio = clampf(item_effect("armor_breaker", "armor_pen") + float(s.get("armor_pen_pct", 0.0)), 0.0, 1.0)
 	if cw == &"Hammer" and talent(&"Hammer") >= 5:
 		armor_pen_ratio = clampf(armor_pen_ratio + 0.35, 0.0, 1.0)

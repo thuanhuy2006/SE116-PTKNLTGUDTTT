@@ -56,6 +56,11 @@ const TALENT_COSTS: Array[int] = [4, 6, 8, 10, 14]
 
 ## Nền sát thương cho proc Trang bị / Lõi / Echo, độc lập với vũ khí đang cầm.
 const BASE_PROC_ATK := 10.0
+## Mức tối đa của các chỉ số lên nữa thì vô lí (tổng mọi nguồn: thẻ + đồ + Echo + Lõi). Máu, sát thương, ST chí mạng
+## không giới hạn vì quái cũng mạnh lên mãi. `passive_gain_pct` là phần CỘNG THÊM: +100% → hồi năng lượng 200%.
+const STAT_CAPS := {"crit_rate": 1.0, "lifesteal_pct": 0.25, "passive_gain_pct": 1.0, "damage_reduction": 0.60}
+## Phần chí mạng vượt 100% đổi thành ST chí mạng theo hệ số này.
+const CRIT_OVERFLOW_TO_DMG := 0.5
 
 const AUGMENT_CHOICES := 3
 const AUGMENT_MAX_STAGE := 3

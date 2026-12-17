@@ -600,7 +600,7 @@ func _roll_offer() -> Dictionary:
 			"cost": Rules.talent_cost(lv), "sold": false, "locked": false}
 	var rarity := Rules.roll_rarity(shop_level, rng)
 	if r < talent_w + stat_w:
-		var ids: Array = Catalog.stat_cards().keys()
+		var ids: Array = Catalog.stat_cards().keys().filter(func(c: String) -> bool: return not stat_card_full(c))
 		var cid := String(ids[rng.randi_range(0, ids.size() - 1)])
 		return {"kind": "stat", "id": cid, "rarity": rarity,
 			"cost": Rules.RARITY_COSTS[rarity], "sold": false, "locked": false}
@@ -608,6 +608,17 @@ func _roll_offer() -> Dictionary:
 	var iid := String(pool[rng.randi_range(0, pool.size() - 1)])
 	return {"kind": "item", "id": iid, "rarity": rarity, "cost": Rules.RARITY_COSTS[rarity],
 		"sold": false, "locked": false}
+
+
+## Thẻ chỉ số đã cộng đủ mức tối đa (chỉ tính phần thẻ cộng mãi, không tính đồ – đồ tháo ra được).
+func stat_card_full(id: String) -> bool:
+	var card: Resource = Catalog.stat_card(id)
+	if card == null:
+		return false
+	for key in card.stats_for(0):
+		if not Rules.STAT_CAPS.has(String(key)) or get_stat_bonus(String(key)) < Rules.STAT_CAPS[String(key)] - 0.0001:
+			return false
+	return true
 
 
 func buy_offer(index: int) -> bool:
@@ -632,6 +643,8 @@ func buy_offer(index: int) -> bool:
 			spend_gold(cost)
 			weapon_talents[w] = int(weapon_talents.get(w, 0)) + 1
 		"stat":
+			if stat_card_full(String(offer.id)):
+				return false
 			spend_gold(cost)
 			var card: Resource = Catalog.stat_card(String(offer.id))
 			if card != null:

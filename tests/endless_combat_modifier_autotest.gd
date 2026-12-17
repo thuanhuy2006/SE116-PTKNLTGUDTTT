@@ -304,6 +304,15 @@ func t_crit() -> void:
 	set_stat("crit_rate", 1.4)
 	check(near(mod.crit_chance, 1.0) and near(mod.crit_dmg, 1.7), "140% Chí mạng → trần 100%, dư 40% × 0.5 → ST Chí mạng 170%")
 	set_stat("crit_rate", 0.0)
+	set_stat("passive_gain_pct", 5.0)
+	check(near(mod.passive_gain_mult, 2.0), "Hồi năng lượng tối đa 200%% (%.2f)" % mod.passive_gain_mult)
+	set_stat("passive_gain_pct", 0.0)
+	set_stat("damage_reduction", 5.0)
+	check(near(mod.damage_reduction, 0.6), "Giảm sát thương nhận tối đa 60%% (%.2f)" % mod.damage_reduction)
+	set_stat("damage_reduction", 0.0)
+	set_stat("lifesteal_pct", 5.0)
+	check(near(mod.lifesteal_ratio, 0.25), "Hút máu tối đa 25%")
+	set_stat("lifesteal_pct", 0.0)
 	check(not bool(mod.modify_outgoing_damage(10.0, &"Sword", d, true, false, false, false).is_crit),
 		"0% Chí mạng → không bao giờ chí mạng")
 

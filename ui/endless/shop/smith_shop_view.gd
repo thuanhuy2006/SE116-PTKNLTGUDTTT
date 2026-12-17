@@ -269,13 +269,17 @@ func _stats(focus: Dictionary) -> void:
 		if a != b:
 			_panel(p, &"row_hi" if b > a else &"row_hit", _v(14, 8), y + 1, w - _v(28, 16), step - 4, 9)
 		_icon(p, r[2], _v(18, 14) + (_v(34, 44) - ic) * 0.5, y + (step - ic) * 0.5 - 1, ic)
+		var ny := y
+		if b == Info.row_cap(r[0]):      # chữ nhỏ dưới con số, số nhích lên nhường chỗ
+			ny -= step * 0.17
+			_text(p, "Tối đa", num_x, y + step * 0.5, num, step * 0.42, _v(11.5, 17), Color("#b5531c"), FONT_S, RIGHT)
 		if a != b:
 			_text(p, r[1], name_x, y, num_x - old - name_x, step - 2, fs)
-			_text(p, "%d%s" % [b, r[3]], num_x, y, num, step - 2, fs + 2, GREEN if b > a else RED, FONT_S, RIGHT)
-			_text(p, "%d%s" % [a, r[3]], num_x - old, y, old, step - 2, _v(12.5, 20), Color(INK, 0.55), FONT_S, RIGHT)
+			_text(p, "%d%s" % [b, r[3]], num_x, ny, num, step - 2, fs + 2, GREEN if b > a else RED, FONT_S, RIGHT)
+			_text(p, "%d%s" % [a, r[3]], num_x - old, ny, old, step - 2, _v(12.5, 20), Color(INK, 0.55), FONT_S, RIGHT)
 		else:
 			_text(p, r[1], name_x, y, num_x - name_x, step - 2, fs)
-			_text(p, "%d%s" % [a, r[3]], num_x, y, num, step - 2, fs, INK, FONT_S, RIGHT)
+			_text(p, "%d%s" % [a, r[3]], num_x, ny, num, step - 2, fs, INK, FONT_S, RIGHT)
 		if i < rows.size() - 1:
 			_img(p, &"dash", 16, y + step - 2, w - 32, 2)
 	_text(p, "Lõi", 18, _v(385, 424), 54, 34, _v(17, 25), Color("#8a3a1c"), FONT_H)
@@ -542,6 +546,8 @@ func _offer_actions(p: Control, o: Dictionary, y: float, w: float) -> void:
 		if not bool(run.call("_can_receive_item", String(o.id))):
 			ok = false
 			_text(p, "Túi đầy", w - 138, y, 120, _v(24, 32), _v(16, 25), RED, FONT_S, RIGHT)
+	if String(o.kind) == "stat" and bool(run.call("stat_card_full", String(o.id))):
+		ok = false
 	var h := _v(54, 76)
 	var b := _button(p, "BuyButton", &"btn_gold", 20, _v(380, 388), w - 40, h, 14, shop.buy_focus, ok, &"btn_grey")
 	_text(b, "Mua", 40, 0, (w - 40) * 0.5 - 50, h - 4, _v(25, 38), BTN_TEXT, FONT_H, RIGHT)

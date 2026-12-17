@@ -8,4 +8,4 @@ id = "stat_passive"
 display_name = "Hồi năng lượng"
 values = {"passive_gain_pct": [0.15, 0.28, 0.45, 0.7]}
 costs = PackedInt32Array(3, 5, 8, 12)
-description = "Mỗi đòn trúng hồi nhiều năng lượng hơn để dùng chiêu."
+description = "Mỗi đòn trúng hồi nhiều năng lượng hơn để dùng chiêu. Tổng tối đa 200%."
