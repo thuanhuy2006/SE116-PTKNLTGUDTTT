@@ -45,6 +45,7 @@ func _run() -> void:
 	t_pictures()
 	await _open_shop(Vector2i(1152, 648))
 	await t_look_then_buy()
+	await t_star_rings()
 	await t_owned_items()
 	await t_forge_corner()
 	await t_echo_tab()
@@ -85,6 +86,39 @@ func t_pictures() -> void:
 		var ic: Control = theme.create_icon(id, Vector2(36, 36), Color.CYAN)
 		check(ic is TextureRect and (ic as TextureRect).texture == theme.item_icon_texture(id) and ic.modulate == Color.WHITE, "%s hiện đúng tranh, giữ nguyên màu" % id)
 		ic.free()
+
+
+## Vòng sáng quanh thẻ kiểu Đấu Trường Chân Lý: mua xong lên 2 sao / 3 sao; không còn chữ "×2".
+func t_star_rings() -> void:
+	print("[2b] Vòng báo lên sao")
+	var one := func(star: int) -> Dictionary: return Rules.make_item("whetstone", star)
+	var cases := [
+		[[], 0, "chưa có món nào: không vòng"],
+		[[one.call(1)], 0, "có 1 món: không vòng, không chữ ×2"],
+		[[one.call(1), one.call(1)], 2, "có 2 món 1 sao: vòng 2 sao"],
+		[[one.call(2), one.call(2), one.call(1)], 0, "có 2 món 2 sao nhưng thiếu món 1 sao: chưa có vòng"],
+		[[one.call(2), one.call(2), one.call(1), one.call(1)], 3, "mua xong ghép liền hai nấc: vòng 3 sao"],
+		[[one.call(3), one.call(3), one.call(1)], 0, "đã 3 sao: món 1 sao lẻ không tính nhầm"],
+	]
+	for c: Array in cases:
+		await _restock()
+		(erm.get("bench_items") as Array).assign(c[0])
+		shop.call("refresh")
+		await frames(2)
+		var card: Node = shop.find_child("OfferCard_0", true, false)
+		var r2 := card.find_child("StarRing2", true, false) != null
+		var r3 := card.find_child("StarRing3", true, false) != null
+		check(r2 == (c[1] == 2) and r3 == (c[1] == 3) and not _texts("OfferCard_0").contains("×"), c[2])
+	await _restock()
+	(erm.get("bench_items") as Array).assign([one.call(2), one.call(2), one.call(1), one.call(1)])
+	shop.call("refresh")
+	_press("Offer_0")
+	await frames(2)
+	check(shop.find_child("OfferCard_0", true, false).find_child("StarRing3", true, false) != null, "đang xem thẻ vẫn thấy vòng")
+	await create_timer(0.45, true, false, true).timeout
+	_press("BuyButton")
+	check(erm.bench_items.size() == 1 and int(erm.bench_items[0].star) == 3, "mua thẻ có vòng 3 sao: đúng là ra món 3 sao")
+	await _restock()
 
 
 func _backup_run() -> void:

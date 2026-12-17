@@ -68,7 +68,9 @@ for i, c in enumerate(RARITY):
     box(f"thumb{i}", 116, 104, f"border-radius:18px;background:radial-gradient({c},#1c2a28)")
     box(f"gem{i}", 18, 18, f"transform:rotate(45deg);border-radius:4px;background:{GEM[i]};border:2px solid #fff6;box-shadow:0 0 9px {GEM[i]}", 14)
 box("card_glow", 90, 90, "border-radius:26px 26px 14px 14px;box-shadow:0 0 0 4px #ffd45e,0 0 26px 2px #ffb93c", 34)
-box("card_merge", 90, 90, "border-radius:26px 26px 14px 14px;box-shadow:0 0 0 2px #fff2b0,0 0 16px 2px #ffe26a", 24)
+# vòng báo mua xong lên 2 sao (bạc xanh) / 3 sao (vàng cam)
+box("ring2", 90, 90, "border-radius:26px 26px 14px 14px;box-shadow:0 0 0 2px #2b5d8c,0 0 0 7px #e9f7ff,0 0 0 9px #58b4ff,0 0 24px 9px #4aa8ff", 36)
+box("ring3", 90, 90, "border-radius:26px 26px 14px 14px;box-shadow:0 0 0 2px #8a3a00,0 0 0 7px #fff0a0,0 0 0 10px #ffa800,0 0 28px 12px #ff8a00", 42)
 box("strap", 8, 42, "background:#c9a36a;border-radius:4px;box-shadow:0 1px 2px #000", 3)
 box("price", 48, 48, "background:#b5371f;border:3px solid #6d1d0e;border-radius:50%;box-shadow:0 3px 6px #0008", 10)
 box("price_off", 48, 48, "background:#77685a;border:3px solid #41352b;border-radius:50%;box-shadow:0 3px 6px #0008", 10)
@@ -112,7 +114,6 @@ svg("star", 16, 16, '<path d="M8 .8L10.2 5.4L15.2 6L11.5 9.5L12.5 14.6L8 12L3.5 
 svg("star_off", 16, 16, '<path d="M8 .8L10.2 5.4L15.2 6L11.5 9.5L12.5 14.6L8 12L3.5 14.6L4.5 9.5L.8 6L5.8 5.4Z" fill="#0002" stroke="#8a6a44" stroke-width="1.2" stroke-linejoin="round"/>', None, 1)
 svg("next", 16, 12, '<path d="M1 6H13M9 2L14 6L9 10" fill="none" stroke="#9fe07a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>', None, 1)
 svg("plus", 24, 24, '<path d="M12 4V20M4 12H20" stroke="#ffd45e" stroke-width="4" stroke-linecap="round"/>', None, 1)
-svg("merge", 28, 28, '<path d="M14 2L24 13H18V20H10V13H4Z" fill="#8ee05a" stroke="#234d10" stroke-width="2" stroke-linejoin="round"/><path d="M6 25H22" stroke="#8ee05a" stroke-width="3" stroke-linecap="round"/>', None, 1)
 for n, d, c in (("lock_on", "M8 13V8.5A6 6 0 0 1 20 8.5V13", "#ffd45e"), ("lock_off", "M8 13V8.5A6 6 0 0 1 19.4 6.2", "#c9a36a")):
     svg(n, 28, 28, f'<path d="{d}" fill="none" stroke="{c}" stroke-width="3.2" stroke-linecap="round"/><rect x="4.5" y="12.5" width="19" height="13" rx="3.5" fill="{c}" stroke="#4a260e" stroke-width="1.6"/><circle cx="14" cy="18.5" r="2" fill="#4a260e"/>', None, 1)
 svg("link", 150, 80, '<path d="M4 72Q64 -10 146 34" fill="none" stroke="#9fe8ff" stroke-width="3.4" stroke-dasharray="3 12" stroke-linecap="round" opacity=".85"/>', None, 2)

@@ -172,6 +172,13 @@ static func _equip(s: Dictionary, bench_index: int) -> bool:
 	return true
 
 
+## Mua thẻ `o` xong thì món đó ghép lên mấy sao (0 = chưa ghép được).
+static func star_after_buy(run: Node, o: Dictionary) -> int:
+	if String(o.get("kind", "")) != "item" or int(run.call("count_owned_copies", String(o.id), 1)) < 2:
+		return 0
+	return 3 if int(run.call("count_owned_copies", String(o.id), 2)) >= 2 else 2
+
+
 ## Gộp sao như EndlessRunManager.try_auto_merge_items, trên bản sao.
 static func _merge(run: Node, s: Dictionary) -> bool:
 	var order: Array = run.call("_weapon_priority")

@@ -719,11 +719,9 @@ func _card(row: Control, i: int, o: Dictionary) -> void:
 		h.modulate = Color(0.45, 0.42, 0.4, 0.55)
 		return
 	var d := Info.describe_offer(run, o)
-	var copies := int(run.call("count_owned_copies", String(o.id), 1)) if String(o.kind) == "item" else 0
 	if sel:
 		_panel(b, &"card_glow", 0, 0, w, ch, 28)
-	elif copies >= 2:
-		_panel(b, &"card_merge", 0, 0, w, ch, 28)
+	_star_ring(b, Info.star_after_buy(run, o), w, ch)
 	var tx := (w - 116.0) * 0.5
 	var ty := _v(30, 26)
 	_img(b, StringName("thumb%d" % r), tx, ty)
@@ -734,10 +732,6 @@ func _card(row: Control, i: int, o: Dictionary) -> void:
 	if String(d.weapon) != "":
 		_img(b, &"badge", tx + 88, ty + 76)
 		_icon(b, d.weapon, tx + 94, ty + 82, 22, CREAM)
-	if copies >= 2:
-		_img(b, &"merge", tx - 2, ty + 76)
-	elif copies == 1:
-		_text(b, "×2", tx + 7, ty + _v(82, 74), 44, _v(22, 30), _v(17, 25), Color("#ffd45e"), FONT_H, LEFT, true)
 	_text(b, d.name, 7, _v(139, 134), w - 14, _v(28, 36), _v(18.5, 28), INK, FONT_H, MID)
 	for n in d.card_lines.size():
 		_text(b, d.card_lines[n], 8, _v(168, 170) + n * _v(21, 29), w - 16, _v(22, 30), _v(15, 23.5), Color("#6a3d18"), FONT_S, MID)
@@ -749,6 +743,20 @@ func _card(row: Control, i: int, o: Dictionary) -> void:
 	var ls := _v(46, 64)
 	var l := _button(h, "Lock_%d" % i, &"", 2, ch - ls - 2, ls, ls, 0, shop._on_toggle_lock.bind(i), editable)
 	_img(l, &"lock_on" if locked else &"lock_off", 9, ls - 38).modulate.a = 1.0 if locked else 0.6
+
+
+## Vòng sáng quanh thẻ, nhấp nháy nhẹ: mua thẻ này là ghép lên `star` sao (kiểu Đấu Trường Chân Lý).
+func _star_ring(b: Control, star: int, w: float, ch: float) -> void:
+	if star < 2:
+		return
+	var ring := _panel(b, StringName("ring%d" % star), 0, 0, w, ch, 28)
+	ring.name = "StarRing%d" % star
+	var tw := ring.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(ring, "modulate:a", 0.72, 0.6)
+	tw.tween_property(ring, "modulate:a", 1.0, 0.6)
+	var ss := _v(26, 32)
+	for i in star:
+		_img(b, &"star", w * 0.5 + (i - star * 0.5) * (ss + 1.0), ch - ss * 0.62, ss, ss)
 
 
 func _start_button(lower: Control) -> void:
