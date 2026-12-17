@@ -49,6 +49,10 @@ func kill(map: Node3D, script_path: String, at: Vector3) -> void:
 
 func _run() -> void:
 	var sm := root.get_node_or_null("SaveManager")
+	# rương đã mở được nhớ trong bản lưu → cất đi, không thì chạy test lần 2 rương không rơi gì; trả lại ở cuối
+	var opened_before: Variant = sm.call("get_value", "progress_chests", "opened", null) if sm != null else null
+	if sm != null:
+		sm.call("set_value", "progress_chests", "opened", null)
 	for k in GameMaterials.KINDS:
 		GameMaterials.set_count(k, 0)
 	# --- bảng: mỗi loại quái 1 nguyên liệu theo vùng gốc; SỐ LƯỢNG đọc từ GameMaterials.DROPS (nhóm cân bằng ở đó)
@@ -175,6 +179,8 @@ func _run() -> void:
 			q.append(str((grid.get_child(i) as Node).call("get_quantity_text")))
 	check("inventory_counts", q == ["2", "6", "15"], str(q))
 	inv.call("close")
+	if sm != null:
+		sm.call("set_value", "progress_chests", "opened", opened_before)
 	print("DONE fails=%d" % _fails)
 	quit(1 if _fails > 0 else 0)
 
