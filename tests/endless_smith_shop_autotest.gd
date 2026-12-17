@@ -49,6 +49,7 @@ func _run() -> void:
 	await t_echo_tab()
 	await t_detail_panel()
 	_close_shop()
+	await t_real_clicks()
 	await t_phone_same_as_pc()
 	await t_layouts()
 	erm.leave_run()
@@ -404,4 +405,62 @@ func t_phone_same_as_pc() -> void:
 				if l.is_visible_in_tree() and l.text != "" and l.text != "100%" and l.get_theme_font_size(&"font_size") < 14: # "100%" nhỏ = số cũ cạnh số mới
 					small.append("%s (%d)" % [l.text, l.get_theme_font_size(&"font_size")])
 			check(small.is_empty(), "chữ đủ to: thường ≥ 14, năm bậc thiên phú ≥ 13 %s" % [small])
+		_close_shop()
+
+
+func _mouse(at: Vector2, press: bool) -> void:
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	host.push_input(mv, true)
+	if not press:
+		return
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = down
+		ev.position = at
+		ev.global_position = at
+		host.push_input(ev, true)
+		await frames(1)
+
+
+func _center(n: String) -> Vector2:
+	var c := shop.find_child(n, true, false) as Control
+	return c.get_global_rect().get_center() if c != null else Vector2(-1, -1)
+
+
+## Bấm chuột thật (không gọi nút bằng lệnh) vào cụm đuôi thiên phú và ô Lõi → bảng bên phải hiện thông tin như trang bị.
+func t_real_clicks() -> void:
+	print("[4c] Bấm thật vào thiên phú và Lõi")
+	erm.stage = 1
+	erm.unlocked_weapons.assign([&"Sword", &"Fan"])
+	erm.active_augments.assign(["berserker"])
+	erm.weapon_talents[&"Sword"] = 2
+	for size: Vector2i in [Vector2i(1152, 648), Vector2i(1440, 648)]:
+		await _open_shop(size)
+		for w: Array in [["Sword", "Thiên phú Kiếm"], ["Fan", "Thiên phú Quạt"], ["Gun", "Thiên phú Súng"], ["Hammer", "Thiên phú Búa"]]:
+			await _mouse(_center("Talent_" + w[0]), true)
+			await _mouse(Vector2(2, 300), false)
+			check(_texts("DetailPanel").contains(w[1]), "%s: bấm cụm đuôi → %s (%s)" % [size, w[1], "đã mở" if erm.has_weapon(StringName(w[0])) else "chưa mở"])
+			check(shop.find_child("Picked", true, false) != null, "cụm đuôi đang xem có viền sáng")
+		await _mouse(_center("Core_0"), true)
+		await _mouse(Vector2(2, 300), false)
+		check(_texts("DetailPanel").contains("Cuồng Chiến Sĩ") and shop.find_child("Picked", true, false) != null, "%s: bấm ô Lõi → thông tin Lõi" % size)
+		await _mouse(_center("Core_1"), true)
+		await _mouse(Vector2(2, 300), false)
+		check(_texts("DetailPanel").contains("Ô Lõi trống") and _texts("DetailPanel").contains("giai đoạn 2"), "bấm ô Lõi trống → nói khi nào có Lõi")
+		shop.call("look", {})
+		await _mouse(_center("Talent_Fan"), false)
+		await frames(1)
+		check(_texts("DetailPanel").contains("Thiên phú Quạt") and shop.get("focus").is_empty(), "rê chuột vào cụm đuôi: xem tạm")
+		await _mouse(_center("Core_0"), false)
+		await frames(3)
+		check(_texts("DetailPanel").contains("Cuồng Chiến Sĩ"), "rê chuột vào ô Lõi: xem tạm")
+		await _mouse(_center("Core_0"), true)
+		check(String(shop.get("focus").get("id", "")) == "berserker", "đang rê mà bấm thì vẫn ăn")
+		await _mouse(Vector2(2, 300), false)
+		shop.call("look", {})
+		await frames(2)
+		check(not _texts("DetailPanel").contains("Cuồng Chiến Sĩ"), "rời ra thì bảng về như cũ")
 		_close_shop()

@@ -338,7 +338,11 @@ static func describe_echo(id: String) -> Dictionary:
 		"effect": _after_colon(def.active_description), "passive": _after_colon(def.passive_description)}
 
 
-static func describe_augment(id: String) -> Dictionary:
+## `slot` = thứ tự ô; ô trống thì nói bao giờ có (mỗi giai đoạn 1 → AUGMENT_MAX_STAGE được chọn một Lõi).
+static func describe_augment(id: String, slot: int = 0) -> Dictionary:
+	if id == "":
+		return {"name": "Ô Lõi trống", "icon": "", "sub": "Lõi", "weapon": "", "rarity": 0, "lines": [],
+			"effect": "Được chọn một Lõi khi vào giai đoạn %d." % (slot + 1)}
 	var def: Resource = Catalog.augment(id)
 	return {"name": String(def.display_name), "icon": id, "sub": "Lõi", "weapon": "", "rarity": 3, "lines": [],
 		"effect": String(def.description)}
@@ -359,7 +363,7 @@ static func describe(run: Node, focus: Dictionary) -> Dictionary:
 		"echo":
 			return describe_echo(String(focus.id))
 		"augment":
-			return describe_augment(String(focus.id))
+			return describe_augment(String(focus.id), int(focus.get("index", 0)))
 	return {}
 
 

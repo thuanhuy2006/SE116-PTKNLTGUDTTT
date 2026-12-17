@@ -67,6 +67,7 @@ func build(host: Control, size: Vector2, p_run: Node, p_editable: bool) -> void:
 	var lower := _group(root, "Lower", ox, slack, w, 900)
 	_top_bar(_group(root, "TopBar", ox, 0, w, 100), w)
 	stats_box = _group(board, "StatsPanel", _v(24, 61), _v(122, 97), _v(268, 320), _v(448, 478))
+	_cores(_group(board, "Cores", _v(24, 61), _v(122, 97), _v(268, 320), _v(448, 478)))
 	detail_box = _group(board, "DetailPanel", _v(1236, 1572), _v(122, 97), _v(340, 367), _v(448, 478))
 	if String(shop.get("active_tab")) == "echo":
 		_echo_tab()
@@ -277,19 +278,30 @@ func _stats(focus: Dictionary) -> void:
 			_text(p, "%d%s" % [a, r[3]], num_x, y, num, step - 2, fs, INK, FONT_S, RIGHT)
 		if i < rows.size() - 1:
 			_img(p, &"dash", 16, y + step - 2, w - 32, 2)
+	_text(p, "Lõi", 18, _v(385, 424), 54, 34, _v(17, 25), Color("#8a3a1c"), FONT_H)
+
+
+## Hàng ô Lõi, nằm ngoài `stats_box`: rê chuột vẽ lại cột Foxy, nút mà nằm trong đó thì bị xóa ngay dưới con trỏ.
+func _cores(p: Control) -> void:
+	var w := _v(268, 320)
 	var augs: Array = run.get("active_augments")
 	var cy := _v(380, 414)
 	var cs := _v(44, 54)
-	_text(p, "Lõi", 18, cy + (cs - 34) * 0.5, 54, 34, _v(17, 25), Color("#8a3a1c"), FONT_H)
 	var n := maxi(augs.size(), 3)
 	var gap := minf(_v(62, 78), (w - 82.0) / n)
 	for i in n:
 		var x := _v(68, 76) + i * gap
 		var own := i < augs.size()
+		var look := {"kind": "augment", "id": String(augs[i]) if own else "", "index": i}
+		if shop.get("focus") == look:
+			var hi := _panel(p, &"slot_hi", x - 4, cy - 4, cs + 8, cs + 8, 12)
+			hi.name = "Picked"
+			hi.pivot_offset = hi.size * 0.5
+			hi.rotation_degrees = 45.0
 		_img(p, &"core" if own else &"core_off", x, cy, cs, cs)
 		if own:
 			_icon(p, String(augs[i]), x + cs * 0.14, cy + cs * 0.14, cs * 0.72, Color("#fff6dc"))
-			_button(p, "Core_%d" % i, &"", x - 6, cy - 6, minf(cs + 12, gap), cs + 12, 0, shop.look.bind({"kind": "augment", "id": String(augs[i])}))
+		_hover(_button(p, "Core_%d" % i, &"", x - 6, cy - 6, minf(cs + 12, gap), cs + 12, 0, shop.look.bind(look)), look)
 
 
 # --- Tab Vũ khí --------------------------------------------------------------------------------------------
@@ -329,7 +341,11 @@ func _weapons_tab() -> void:
 				open, shop._on_weapon_slot.bind(w, i), want)
 		var lv := int(talents.get(w, 0))
 		var tw := _v(152, 180)
-		var t := _button(f, "Talent_%s" % w, &"", (fw - tw) * 0.5, _v(234, 246), tw, _v(88, 92), 0, shop.look.bind({"kind": "talent", "weapon": String(w)}), open)
+		var look := {"kind": "talent", "weapon": String(w)}
+		var t := _button(f, "Talent_%s" % w, &"", (fw - tw) * 0.5, _v(234, 246), tw, _v(88, 92), 0, shop.look.bind(look))
+		_hover(t, look)
+		if shop.get("focus") == look:
+			_panel(t, &"slot_hi", 0, 0, tw, _v(88, 92), 12).name = "Picked"
 		t.set_meta("tier", lv)
 		var gw := _v(143, 152)
 		_img(t, StringName("tails%d" % clampi(lv, 0, 5)), (tw - gw) * 0.5, 2, gw, gw * 81.0 / 143.0)
@@ -481,6 +497,8 @@ func _detail(focus: Dictionary) -> void:
 		sub = "Đang ra trận" if String(run.get("main_echo")) == String(d.echo) else "Đứng sau"
 	elif d.has("tails"):
 		_img(p, StringName("tails%d" % int(d.tails)), 21, 40, 86, 49)
+	elif String(d.icon) == "":
+		_img(p, &"core_off", 41, 41, 46, 46)
 	else:
 		_icon(p, d.icon, 16, 16, 96, CREAM)
 	var tw := w - 136.0
