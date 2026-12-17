@@ -12,4 +12,4 @@ biome_frame = "forest_swamp"
 effect_id = "enduring_gladiator"
 effect_params = {"max_stamina": 30, "stamina_regen_pct": 0.4, "dash_attack_dmg": 0.35}
 stackable = false
-description = "Thể lực tối đa +30, tốc hồi Thể lực +40%, Dash Attack +35% sát thương."
+description = "Thể lực tối đa +30, tốc hồi Thể lực +40%, chém lướt mạnh hơn 35%."

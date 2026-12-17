@@ -11,31 +11,32 @@ const WEAPON_META := {
 		"frame": "forest_sword",
 		"role": "Cận Chiến Linh Hoạt",
 		"color": Color("#70E8DE"),
-		"desc": "• Combo 3 nhát nhanh\n• E: Bão Kiếm · Hold: Sóng kiếm",
+		"desc": "• Combo 3 nhát nhanh\n• E: Bão Kiếm\n• Giữ: Sóng kiếm",
 	},
 	&"Fan": {
 		"frame": "forest_swamp",
 		"role": "Cơ Động & Khống Chế",
 		"color": Color("#6EE7A0"),
-		"desc": "• Tốc chạy cao, lướt linh hoạt\n• E: Lốc Xoáy · Hold: Cuồng Phong",
+		"desc": "• Đẩy quái, phản đạn\n• E: Lốc Xoáy\n• Giữ: Cuồng Phong",
 	},
 	&"Gun": {
 		"frame": "desert",
 		"role": "Xạ Thủ Tầm Xa",
 		"color": Color("#6CB4FF"),
-		"desc": "• Bắn xa khóa mục tiêu (20 viên)\n• E: Đạn Nổ · Hold: Tia xuyên",
+		"desc": "• Bắn xa, tự ngắm\n• E: Đạn Nổ\n• Giữ: Tia xuyên",
 	},
 	&"Hammer": {
 		"frame": "lava",
 		"role": "Đập Nặng & Choáng",
 		"color": Color("#FF9D4D"),
-		"desc": "• Đòn nặng, làm chậm & hất văng\n• E: Chấn Động 7 nhịp · Hold: Tụ lực",
+		"desc": "• Đòn nặng, hất tung\n• E: Chấn Động 7 nhịp\n• Giữ: Đập tụ lực",
 	},
 }
 
 
 func _ready() -> void:
 	super._ready()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(func() -> void:
 		if is_open:
 			refresh())
@@ -108,8 +109,8 @@ func refresh() -> void:
 		var pad := MarginContainer.new()
 		pad.set_anchors_preset(Control.PRESET_FULL_RECT)
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pad.add_theme_constant_override(&"margin_left", roundi(card_w * 0.14))
-		pad.add_theme_constant_override(&"margin_right", roundi(card_w * 0.14))
+		pad.add_theme_constant_override(&"margin_left", roundi(card_w * 0.17))
+		pad.add_theme_constant_override(&"margin_right", roundi(card_w * 0.17))
 		pad.add_theme_constant_override(&"margin_top", roundi(card_h * 0.125))
 		pad.add_theme_constant_override(&"margin_bottom", roundi(card_h * 0.155))
 		pick.add_child(pad)
@@ -121,9 +122,9 @@ func refresh() -> void:
 
 		var icon_wrap := CenterContainer.new()
 		icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon_wrap.custom_minimum_size = Vector2(82, 82) * scale_k
-		icon_wrap.add_child(UIFx.make_core_aura(Vector2(82, 82) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.36, 0.85))
-		icon_wrap.add_child(UIFx.make_diamond_crest(roundf(58.0 * scale_k), accent, UITheme.create_icon(String(w), Vector2(32, 32) * scale_k, accent)))
+		icon_wrap.custom_minimum_size = Vector2(112, 112) * scale_k
+		icon_wrap.add_child(UIFx.make_core_aura(Vector2(112, 112) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.36, 0.85))
+		icon_wrap.add_child(UIFx.make_diamond_crest(roundf(88.0 * scale_k), accent, UITheme.create_icon(String(w), Vector2(58, 58) * scale_k, accent)))
 		inner.add_child(icon_wrap)
 
 		var lbl := make_label(weapon_name(w).to_upper(), roundi(19 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
@@ -146,7 +147,7 @@ func refresh() -> void:
 		pill_cc.add_child(pill)
 		inner.add_child(pill_cc)
 
-		var desc := make_label(String(meta.desc), roundi(11.5 * scale_k), UITheme.COLOR_TEXT, false)
+		var desc := make_label(String(meta.desc), roundi(12.0 * scale_k), UITheme.COLOR_TEXT, false)
 		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		inner.add_child(desc)
 

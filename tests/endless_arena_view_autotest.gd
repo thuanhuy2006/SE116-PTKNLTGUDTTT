@@ -35,7 +35,7 @@ func _run() -> void:
 		var a := packed.instantiate() as Node3D
 		root.add_child(a)
 		await process_frame
-		for n in ["Floor", "Seal", "Ground", "Fence", "PropsNorth", "PropsEast", "PropsSouth", "PropsWest", "Soft", "Glow", "Fires"]:
+		for n in ["Floor", "Seal", "Ground", "Fence", "GateNorth", "PropsNorth", "PropsEast", "PropsSouth", "PropsWest", "Soft", "Glow", "Fires"]:
 			check(a.has_node(n), "có phần %s" % n)
 		t_floor(a)
 		t_empty(a)

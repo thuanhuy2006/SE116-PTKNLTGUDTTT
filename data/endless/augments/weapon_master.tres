@@ -12,4 +12,4 @@ biome_frame = "lava"
 effect_id = "weapon_master"
 effect_params = {"atk_bonus": 0.3, "duration": 3.5, "cooldown": 6.0}
 stackable = false
-description = "Đổi vũ khí trong combat: xung năng lượng & +30% ATK trong 3,5 s (hồi chiêu 6 s)."
+description = "Đổi vũ khí trong trận: xung năng lượng & +30% sát thương trong 3,5 s (hồi chiêu 6 s)."

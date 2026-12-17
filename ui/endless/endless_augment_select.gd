@@ -8,6 +8,7 @@ signal augment_chosen(augment_id: String)
 signal echo_chosen(echo_id: String)
 
 const Catalog := preload("res://data/endless/endless_catalog.gd")
+const Info := preload("res://ui/endless/shop/smith_shop_info.gd")
 const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
 
 const CAT_LABELS := {
@@ -22,6 +23,7 @@ var _rerolled_slot: int = -1
 
 func _ready() -> void:
 	super._ready()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(func() -> void:
 		if is_open:
 			refresh())
@@ -118,8 +120,8 @@ func refresh() -> void:
 		var pad := MarginContainer.new()
 		pad.set_anchors_preset(Control.PRESET_FULL_RECT)
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pad.add_theme_constant_override(&"margin_left", roundi(card_w * 0.14))
-		pad.add_theme_constant_override(&"margin_right", roundi(card_w * 0.14))
+		pad.add_theme_constant_override(&"margin_left", roundi(card_w * 0.17))
+		pad.add_theme_constant_override(&"margin_right", roundi(card_w * 0.17))
 		pad.add_theme_constant_override(&"margin_top", roundi(card_h * (0.11 if _is_echo_mode else 0.125)))
 		pad.add_theme_constant_override(&"margin_bottom", roundi(card_h * (0.125 if _is_echo_mode else 0.145)))
 		pick.add_child(pad)
@@ -157,9 +159,9 @@ func _populate_augment_card(inner: VBoxContainer, id: String, def: Resource, sca
 
 	var icon_wrap := CenterContainer.new()
 	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_wrap.custom_minimum_size = Vector2(88, 88) * scale_k
-	icon_wrap.add_child(UIFx.make_core_aura(Vector2(88, 88) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.42, 0.88))
-	icon_wrap.add_child(UIFx.make_diamond_crest(roundf(62.0 * scale_k), accent, UITheme.create_icon(id, Vector2(34, 34) * scale_k, accent)))
+	icon_wrap.custom_minimum_size = Vector2(112, 112) * scale_k
+	icon_wrap.add_child(UIFx.make_core_aura(Vector2(112, 112) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.42, 0.88))
+	icon_wrap.add_child(UIFx.make_diamond_crest(roundf(90.0 * scale_k), accent, UITheme.create_icon(id, Vector2(58, 58) * scale_k, accent)))
 	inner.add_child(icon_wrap)
 
 	var title_lbl := make_label((String(def.display_name) if def != null else id).to_upper(), roundi(16 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
@@ -175,7 +177,7 @@ func _populate_augment_card(inner: VBoxContainer, id: String, def: Resource, sca
 	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(sep)
 
-	var desc := make_label(String(def.description) if def != null else "", roundi(12.5 * scale_k), UITheme.COLOR_TEXT, true)
+	var desc := make_label(String(Info.describe_augment(id).effect) if def != null else "", roundi(12.5 * scale_k), UITheme.COLOR_TEXT, true)
 	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inner.add_child(desc)
 
@@ -185,9 +187,9 @@ func _populate_echo_card(inner: VBoxContainer, id: String, def: Resource, scale_
 
 	var icon_wrap := CenterContainer.new()
 	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_wrap.custom_minimum_size = Vector2(68, 68) * scale_k
-	icon_wrap.add_child(UIFx.make_core_aura(Vector2(68, 68) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.48, 0.92))
-	icon_wrap.add_child(UIFx.make_diamond_crest(roundf(50.0 * scale_k), accent, UITheme.create_icon(id, Vector2(28, 28) * scale_k, accent)))
+	icon_wrap.custom_minimum_size = Vector2(84, 84) * scale_k
+	icon_wrap.add_child(UIFx.make_core_aura(Vector2(84, 84) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.48, 0.92))
+	icon_wrap.add_child(UIFx.make_diamond_crest(roundf(68.0 * scale_k), accent, UITheme.create_icon(id, Vector2(46, 46) * scale_k, accent)))
 	inner.add_child(icon_wrap)
 
 	var title_lbl := make_label((String(def.display_name) if def != null else id).to_upper(), roundi(15 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)

@@ -12,4 +12,4 @@ biome_frame = "lava"
 effect_id = "berserker"
 effect_params = {"atk_per_10pct_missing": 0.07, "lifesteal_per_10pct_missing": 0.015}
 stackable = false
-description = "Mỗi 10% HP đã mất: +7% ATK và +1,5% Hút máu."
+description = "Mỗi 10% máu đã mất: +7% sát thương và +1,5% Hút máu."

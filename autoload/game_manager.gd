@@ -411,7 +411,11 @@ func open_pause_menu() -> bool:
 ## Mở / đóng túi đồ như phím Tab / B (nút túi của điều khiển cảm ứng). false nếu màn không có túi đồ.
 func toggle_inventory() -> bool:
 	var scene := get_tree().current_scene
-	if not scene is Level or is_ingame_options_open():
+	if is_ingame_options_open():
+		return false
+	if scene != null and scene.has_method("request_shop"):      # Đấu trường Vô Tận: nút Túi = quầy thợ rèn
+		return bool(scene.call("request_shop"))
+	if not scene is Level:
 		return false
 	var inv := _ensure_inventory_layer(scene)
 	if inv == null or not inv.has_method("toggle"):

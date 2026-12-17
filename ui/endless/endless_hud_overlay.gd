@@ -300,7 +300,6 @@ func _process(_delta: float) -> void:
 	var full_modal := bool(vis_state.get("full_modal", false))
 	var shop_open := bool(vis_state.get("shop", false))
 
-	_overtime_panel.visible = not full_modal and not shop_open
 	_echo_root.visible = not full_modal and not shop_open
 
 	# Đồng hồ La Hoàn
@@ -311,6 +310,8 @@ func _process(_delta: float) -> void:
 	var elapsed := float(tinfo.get("elapsed", 0.0))
 	var par := float(tinfo.get("par_time", Rules.par_time_for(rnd)))
 	var active := bool(tinfo.get("active", false))
+	# ngoài trận thì bỏ hẳn: bảng nằm giữa-trên, che quầy Bác Thợ Rèn và mũi tên chỉ đường
+	_overtime_panel.visible = active and not full_modal and not shop_open
 
 	if active:
 		if ot_tier >= 1:
@@ -335,16 +336,6 @@ func _process(_delta: float) -> void:
 				_stage_lbl.add_theme_color_override(&"font_color", UITheme.COLOR_GOLD_BRIGHT)
 				_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_warn if mode == 2 else _sb_bar_ok)
 				_overtime_panel.add_theme_stylebox_override(&"panel", _sb_ot_normal)
-	else:
-		_stage_lbl.text = "GĐ %d-%d · Chuẩn Bị" % [stg, rnd]
-		_timer_lbl.text = "Mở Shop [B]"
-		_timer_bar.max_value = 1.0
-		_timer_bar.value = 0.0
-		if _last_ot_visual != 0:
-			_last_ot_visual = 0
-			_stage_lbl.add_theme_color_override(&"font_color", UITheme.COLOR_GOLD_BRIGHT)
-			_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_ok)
-			_overtime_panel.add_theme_stylebox_override(&"panel", _sb_ot_normal)
 
 	# Cụm Echo [Q] + Dự Bị
 	var mod = erm.get("combat_modifier")

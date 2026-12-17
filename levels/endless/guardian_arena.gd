@@ -8,6 +8,8 @@ extends Node3D
 ## assets/models/endless/guardian_arena/source/ rồi chạy lại công cụ.
 
 const FADE := 1.2
+## Song sắt cổng Bắc chìm xuống chừng này mét khi mở.
+const GATE_SINK := 2.9
 
 @onready var _seal: MeshInstance3D = $Seal
 @onready var _ground: MeshInstance3D = $Ground
@@ -18,6 +20,7 @@ var _glow := Vector4.ZERO
 var _corruption := 0.0
 var _region_tw: Tween
 var _corr_tw: Tween
+var _gate_tw: Tween
 
 
 func _ready() -> void:
@@ -56,6 +59,26 @@ func set_corruption(amount: float, animate: bool = true) -> void:
 		_corr_tw.tween_method(_apply_corruption, _corruption, to, FADE)
 	else:
 		_apply_corruption(to)
+
+
+## Cổng Bắc (quầy Bác Thợ Rèn): mở = song sắt chìm xuống đất.
+func set_north_gate(open: bool, animate: bool = true) -> void:
+	var gate := get_node_or_null("GateNorth") as Node3D
+	if gate == null:
+		return
+	var y := -GATE_SINK if open else 0.0
+	if _gate_tw != null:
+		_gate_tw.kill()
+	if not animate or not is_inside_tree():
+		gate.position.y = y
+		gate.visible = not open
+		return
+	gate.visible = true
+	Sfx.play(&"lever_gate", -4.0)
+	_gate_tw = create_tween()
+	_gate_tw.tween_property(gate, "position:y", y, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	if open:
+		_gate_tw.tween_callback(gate.hide)
 
 
 func region_glow() -> Vector4:

@@ -7,7 +7,9 @@ extends Node3D
 ## - 2 chế độ: WAVE_MODE (trận X-1..X-4, EndlessWaveDirector) và BOSS_MODE (cùng sân, ánh hoàng hôn cho
 ##   SandstoneGolemBoss – EndlessBossBridge ở TICKET-04 gọi quái Boss ở `BossSpawnPoint`).
 ## - Dọn sạch quái → Cục Hồi Máu giữa sân (30% Max HP; Sinh Lực Dồi Dào ×2 và +5 Max HP) → nhặt (hoặc tự hút
-##   sau 1,5 s) → EndlessRunManager.complete_round(): thưởng (5 + Stage) + Lợi tức + 2 EXP Shop → Auto-Save → Shop.
+##   sau 1,5 s) → EndlessRunManager.complete_round(): thưởng (5 + Stage) + Lợi tức + 2 EXP Shop → Auto-Save → quầy mở.
+## - Quầy Bác Thợ Rèn (`SmithStall`, ngoài cổng Bắc): chọn xong Vũ khí / Lõi hoặc xong trận → cổng Bắc hạ, Foxy bước
+##   vào vòng sáng thì Cửa hàng mở (B / Tab / nút Túi mở từ xa); "Ra sân!" → cổng đóng rồi quái ra.
 ## - TICKET-04: modal Chọn Vũ khí → Chọn Lõi → Cửa hàng / Kho đồ (phím B / Tab mở lại) → Chiến trận; trận X-5
 ##   gọi EndlessBossBridge (Golem ngay trên sân này, Elderroot / Pharaoh đổi sang scene Boss gốc); Foxy hết máu →
 ##   Hồi sinh bằng Vàng / Kết thúc Run → Tổng kết (EndlessUIFlow).
@@ -28,6 +30,7 @@ const RS_COMBAT_WAVE := RunManagerScript.RunState.COMBAT_WAVE
 const RS_BOSS_COMBAT := RunManagerScript.RunState.BOSS_COMBAT
 const RS_SHOP := RunManagerScript.RunState.SHOP
 const HUD_OVERLAY := preload("res://ui/endless/endless_hud_overlay.gd")
+const SMITH_STALL := preload("res://entities/endless/endless_smith_stall.gd")
 const HEAL_ORB_SCRIPT := preload("res://entities/endless/endless_heal_orb.gd")
 const UIFlow := preload("res://entities/endless/endless_ui_flow.gd")
 const BOSS_BRIDGE_SCRIPT := preload("res://entities/endless/endless_boss_bridge.gd")
@@ -65,6 +68,7 @@ var last_result: Dictionary = {}
 var _theme_tw: Tween
 ## EndlessBossBridge của trận Golem trên sân này (null ngoài trận Boss).
 var boss_bridge: Node = null
+var stall: SMITH_STALL
 
 
 func _ready() -> void:
@@ -73,6 +77,12 @@ func _ready() -> void:
 	var health = player.get("health_node")
 	if health != null:
 		health.died.connect(_on_player_died)
+	stall = SMITH_STALL.new()
+	stall.name = "SmithStall"
+	stall.view = view
+	stall.player = player
+	stall.visited.connect(open_shop)
+	add_child(stall)
 	var erm := _erm()
 	var s := int(erm.get("stage")) if erm != null and bool(erm.get("is_active")) else 1
 	apply_theme(s, false)
@@ -80,11 +90,7 @@ func _ready() -> void:
 	var settings := get_tree().root.get_node_or_null("SettingsManager")
 	if settings != null:
 		settings.call("apply_graphics_to", self)
-	player.global_position = spawn_point.global_position
-	player.reset_physics_interpolation()
-	var piv := player.get("camera_pivot") as Node3D
-	if piv != null:
-		piv.reset_physics_interpolation()
+	_player_to_spawn()
 	HUD_OVERLAY.mount(self, director)
 	_announce_state.call_deferred()
 	open_state_ui.call_deferred()
@@ -113,6 +119,14 @@ func _warmup() -> void:
 		ls.report(base + (1.0 - base) * t), "endless", split)
 	tree.paused = was_paused
 	ls.release()
+
+
+func _player_to_spawn() -> void:
+	player.global_position = spawn_point.global_position
+	player.reset_physics_interpolation()
+	var piv := player.get("camera_pivot") as Node3D
+	if piv != null:
+		piv.reset_physics_interpolation()
 
 
 # --- Tông sân --------------------------------------------------------------------------------
@@ -208,6 +222,7 @@ func start_round() -> bool:
 	if not can_start_round():
 		return false
 	close_ui()
+	stall.set_open(false)
 	var erm := _erm()
 	erm.call("start_combat")
 	var s := int(erm.get("stage"))
@@ -218,6 +233,7 @@ func start_round() -> bool:
 	if bool(erm.call("is_boss_round")):
 		boss_round_requested.emit(s)
 		if bool(erm.call("boss_in_arena")):
+			_player_to_spawn()      # Foxy đang đứng ở quầy, trùm hiện phía Bắc
 			set_mode(Mode.BOSS_MODE)
 			boss_bridge = BOSS_BRIDGE_SCRIPT.attach(self)
 			HUD_OVERLAY.mount(self, boss_bridge)
@@ -257,7 +273,7 @@ func spawn_heal_orb(base_ratio: float) -> Node3D:
 	return orb
 
 
-## Nhặt Cục Hồi Máu = kết thúc dọn sân: thưởng + Lợi tức + 2 EXP → Auto-Save → mở Cửa hàng.
+## Nhặt Cục Hồi Máu = kết thúc dọn sân: thưởng + Lợi tức + 2 EXP → Auto-Save → quầy thợ rèn mở.
 func _on_heal_orb_collected(_orb: Node3D, _healed: int) -> void:
 	heal_orb = null
 	var erm := _erm()
@@ -287,17 +303,13 @@ func on_boss_round_finished() -> void:
 	boss_bridge = null
 	set_mode(Mode.WAVE_MODE)
 	HUD_OVERLAY.mount(self, director)
-	player.global_position = spawn_point.global_position
-	player.reset_physics_interpolation()
-	var piv := player.get("camera_pivot") as Node3D
-	if piv != null:
-		piv.reset_physics_interpolation()
+	_player_to_spawn()
 	open_state_ui.call_deferred()
 
 
 # --- Giao diện (TICKET-04) ------------------------------------------------------------------------
 
-## Mở modal theo trạng thái run: Chọn Vũ khí → Chọn Lõi → Cửa hàng / chuẩn bị trận.
+## Mở bước kế theo trạng thái run: Chọn Vũ khí → Chọn Lõi → quầy Bác Thợ Rèn mở cổng (Foxy tự đi tới).
 func open_state_ui() -> Control:
 	var erm := _erm()
 	if erm == null or not bool(erm.get("is_active")) or not is_inside_tree():
@@ -320,7 +332,7 @@ func open_state_ui() -> Control:
 		RS_SHOP:
 			if heal_orb != null:
 				return null
-			return open_shop()
+			stall.set_open(true)
 	return null
 
 
@@ -371,18 +383,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.physical_keycode != KEY_B and key.physical_keycode != KEY_TAB:
-		return
+	if key.physical_keycode in [KEY_B, KEY_TAB] and request_shop():
+		get_viewport().set_input_as_handled()
+
+
+## Mở Cửa hàng từ xa: phím B / Tab, nút Túi trên điện thoại (GameManager.toggle_inventory). Đang đánh thì chỉ xem.
+func request_shop() -> bool:
 	var erm := _erm()
 	if erm == null or not bool(erm.get("is_active")):
-		return
+		return false
 	var st := int(erm.get("state"))
 	if st != RS_SHOP and st != RS_COMBAT_WAVE and st != RS_BOSS_COMBAT:
-		return
+		return false
 	if UIFlow.find_open_modal(self) != null:
-		return
-	get_viewport().set_input_as_handled()
+		return false
 	open_shop()
+	return true
 
 
 ## Đi tiếp bằng lựa chọn mặc định: chọn vũ khí / Lõi đầu tiên, hoặc vào trận kế khi đang chuẩn bị.

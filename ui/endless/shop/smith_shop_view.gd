@@ -432,9 +432,13 @@ func _detail(focus: Dictionary) -> void:
 			_img(p, &"star" if i < int(d.star) else &"star_off", 124 + i * 19, 190, 17, 17)
 	_text(p, sub, 190 if d.has("star") else 124, 186, 140, 24, 14.5, INK_SOFT)
 	var y := 244.0
-	if d.has("tiers"):
+	if d.has("tiers") and String(focus.kind) == "talent":
 		_tiers(p, d.tiers, y)
 		return
+	if d.has("tiers"):      # thẻ hàng: chỉ bậc sắp mua
+		var t: Array = d.tiers[int(d.tails) - 1]
+		_text(p, t[0], 124, 188, 206, 26, 16, INK_SOFT)
+		d["effect"] = t[1]
 	if not d.lines.is_empty():
 		y += _para(p, "   ".join(PackedStringArray(d.lines)), 20, y, 306, 17, GREEN, FONT_S) + 6.0
 	if String(d.effect) != "":

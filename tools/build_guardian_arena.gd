@@ -3,6 +3,7 @@ extends SceneTree
 ## Dựng cảnh hình Đấu trường Hộ Vệ từ glb của Blender – GHI ĐÈ levels/endless/guardian_arena.tscn, mesh .res và vật liệu.
 ## Chạy: godot --headless --path . --script res://tools/build_guardian_arena.gd
 ## - Mọi khối đặc gộp theo 4 hướng (mỗi hướng 1 lần vẽ): màu từng vật liệu nướng vào màu đỉnh, chung 1 ảnh vân đá.
+## - Song sắt cổng Bắc riêng 1 mesh (`GateNorth` – hạ xuống khi quầy Bác Thợ Rèn mở).
 ## - Rào giáo riêng 1 mesh, cỏ + cờ 1 mesh (2 mặt), than + ấn bệ phát sáng 1 mesh, đất ngoài 1 mesh, sàn 1, Ấn 1.
 
 const GLB := "res://assets/models/endless/guardian_arena/source/guardian_arena.glb"
@@ -182,6 +183,8 @@ func _collect(buckets: Dictionary, node: String, arr: Array, mat: Material) -> v
 			key = "Glow"
 		elif node == "Fence":
 			key = "Fence"
+		elif node == "Gates" and absf(c.x) < 2.25 and c.z < 0.0 and c.y > 0.29 and mat.resource_name in ["GuardianIron", "GuardianBronze"]:
+			key = "GateNorth"      # song sắt cổng Bắc rời ra để hạ xuống khi quầy thợ rèn mở
 		else:
 			key = "Props" + SECTORS[posmod(roundi(atan2(c.x, -c.z) / (PI / 2.0)), 4)]
 		if not buckets.has(key):

@@ -216,6 +216,12 @@ func t_look_then_buy() -> void:
 	_press("Offer_0")
 	_press("Offer_4")
 	check(erm.gold == 100 and int(shop.get("focus").get("index", -1)) == 4, "nháy hai thẻ khác nhau: chỉ xem, không mua nhầm")
+	_press("Offer_2")
+	check(_press("BuyButton") and not erm.stat_bonuses.is_empty(), "mua được thẻ chỉ số")
+	_press("Offer_3")
+	check(_press("BuyButton") and int(erm.weapon_talents[&"Sword"]) == 1, "mua được thẻ thiên phú")
+	await _restock()
+	_press("Offer_4")
 	erm.gold = 2
 	shop.call("refresh")
 	check(_btn("BuyButton") != null and _btn("BuyButton").disabled, "thiếu vàng: nút Mua tắt")

@@ -12,4 +12,4 @@ biome_frame = "forest_swamp"
 effect_id = "abundant_vitality"
 effect_params = {"heal_mult": 2.0, "max_hp_per_pickup": 5}
 stackable = false
-description = "Cục Hồi Máu sau mỗi trận hồi gấp đôi và tăng vĩnh viễn +5 Max HP mỗi lần nhặt."
+description = "Cục Hồi Máu sau mỗi trận hồi gấp đôi và tăng vĩnh viễn +5 máu tối đa mỗi lần nhặt."

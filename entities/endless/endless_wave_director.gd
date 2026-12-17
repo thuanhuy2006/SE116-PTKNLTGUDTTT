@@ -6,7 +6,8 @@ extends Node3D
 ## - Scale theo Giai đoạn S / trận R: máu × 1,28^(S-1) × (1 + 0,08(R-1)), sát thương × 1,16^(S-1),
 ##   tốc độ × min(1 + 0,03(S-1), 1,35) (EndlessRules).
 ## - Tối đa `max_alive` (7) quái sống cùng lúc; phần dư ra tiếp khi có quái bị hạ. Mỗi quái báo trước bằng
-##   vòng sáng `telegraph_time` (0,8 s) ở 1 trong 8 điểm vòng ngoài (bán kính 10–12 m), chọn điểm xa Foxy.
+##   vòng sáng `telegraph_time` (0,8 s) ở 1 trong 8 điểm vòng ngoài (bán kính 10–12 m), chọn điểm xa Foxy
+##   (≥ `min_player_distance`).
 ## - Hạ quái: cộng Vàng thẳng vào EndlessRunManager + chữ nổi 3D "+XG". Quái do quái khác gọi ra (ấu trùng,
 ##   hồn bão, thỏ của Sói…) cũng được theo dõi, tính Vàng và phải bị hạ thì trận mới xong.
 ## - Quái Endless không rơi nguyên liệu Cốt truyện (`drops_material = false`) → không chạm save "progress".
@@ -24,6 +25,8 @@ const POOL_PATH := "res://data/endless/enemy_pool.tres"
 @export var spawn_radius_min: float = 12.0
 @export var spawn_radius_max: float = 14.4
 @export var spawn_point_count: int = 8
+## Quái không hiện gần Foxy hơn chừng này (m) – Foxy hay đứng sát cổng Bắc lúc bấm "Ra sân!".
+@export var min_player_distance: float = 6.0
 ## Vòng sáng báo trước khi quái hiện hình (giây).
 @export var telegraph_time: float = 0.8
 @export var max_alive: int = Rules.MAX_ALIVE
@@ -221,7 +224,9 @@ func _pick_spawn_point() -> Vector3:
 	var player := _player()
 	var best := Vector3.ZERO
 	var best_d := -1.0
-	for i in 3:
+	for i in 24:
+		if i >= 3 and best_d >= min_player_distance:
+			break
 		var a := TAU * float(rng.randi_range(0, maxi(spawn_point_count, 1) - 1)) / float(maxi(spawn_point_count, 1))
 		a += rng.randf_range(-0.15, 0.15)
 		var r := rng.randf_range(spawn_radius_min, spawn_radius_max)

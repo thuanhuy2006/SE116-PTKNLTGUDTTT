@@ -137,6 +137,32 @@ func _button_text(modal: Node, button_name: String) -> String:
 	return b.text if b != null else ""
 
 
+## Đi tới quầy Bác Thợ Rèn (vòng sáng trước cổng Bắc) → Cửa hàng tự mở.
+func _visit_smith() -> Control:
+	var arena := _arena()
+	for i in 200:
+		if bool(arena.get("stall").get("is_open")):
+			break
+		await process_frame
+	await frames(70)
+	_player().global_position = arena.get("stall").call("ring_center") + Vector3(0, 0.1, 0)
+	_player().reset_physics_interpolation()
+	await frames(8)
+	var shop := _modal(arena, "res://ui/endless/endless_shop_overlay.tscn")
+	check(shop != null and bool(shop.get("is_open")) and paused, "tới quầy → Cửa hàng mở (trận %d-%d)" % [erm.stage, erm.round_index])
+	return shop
+
+
+## Chạm thẻ rồi bấm Mua.
+func _buy(shop: Control, i: int) -> bool:
+	return _press(shop, "Offer_%d" % i) and _press(shop, "BuyButton")
+
+
+func _label_text(modal: Node, label_name: String) -> String:
+	var l := modal.find_child(label_name, true, false) as Label if modal != null else null
+	return l.text if l != null else ""
+
+
 func _player() -> Node:
 	return current_scene.get_node_or_null("Player") if current_scene != null else null
 
@@ -214,9 +240,7 @@ func t_weapon_and_augment() -> void:
 	check(_press(am, "Pick_1"), "chọn Lõi ô 2")
 	await frames(3)
 	check(erm.has_augment("berserker") and erm.state == erm.RunState.SHOP, "chốt Lõi → bước chuẩn bị trận 1-1 (Auto-Save)")
-	var shop := _modal(arena, "res://ui/endless/endless_shop_overlay.tscn")
-	check(shop != null and bool(shop.get("is_open")) and _button_text(shop, "StartButton") == "Chiến trận 1-1",
-		"Cửa hàng / chuẩn bị mở với nút Chiến trận 1-1")
+	check(_button_text(await _visit_smith(), "StartButton") == "Ra sân!", "Cửa hàng mở với nút Ra sân!")
 
 
 # --- [3] 4 trận + Cửa hàng ---------------------------------------------------------------------
@@ -228,7 +252,7 @@ func t_rounds_and_shop() -> void:
 	var shop := _modal(arena, "res://ui/endless/endless_shop_overlay.tscn")
 	for r in range(1, 5):
 		shop = _modal(arena, "res://ui/endless/endless_shop_overlay.tscn")
-		check(_press(shop, "StartButton"), "bấm Chiến trận 1-%d" % r)
+		check(_press(shop, "StartButton"), "bấm Ra sân! (1-%d)" % r)
 		await frames(2)
 		check(not paused and erm.state == erm.RunState.COMBAT_WAVE and erm.round_index == r, "đang đánh trận 1-%d (không dừng game)" % r)
 		var g_before_wave: int = erm.gold
@@ -237,13 +261,13 @@ func t_rounds_and_shop() -> void:
 		check(erm.gold == g_before_wave, "hạ quái trong trận rơi 0 Vàng (%d = %d)" % [erm.gold, g_before_wave])
 		await _collect_orb(arena)
 		await frames(3)
-		check(erm.state == erm.RunState.SHOP and erm.round_index == r + 1 and bool(shop.get("is_open")),
-			"thắng 1-%d → Cửa hàng mở, sang trận %d" % [r, r + 1])
+		check(erm.state == erm.RunState.SHOP and erm.round_index == r + 1 and not bool(shop.get("is_open")),
+			"thắng 1-%d → quầy mở cổng, sang trận %d" % [r, r + 1])
+		await _visit_smith()
 		if r == 1:
 			check(erm.win_streak == 1, "thắng nhanh 1-1 tăng Chuỗi Thắng = 1")
 			await _shop_actions(shop)
-	check(_button_text(shop, "StartButton") == "Vào Phòng Boss: Elderroot", "sau 1-4: nút Vào Phòng Boss: Elderroot")
-	check(shop.find_child("StageLabel", true, false) == null, "Shop đã bỏ badge GĐ góc trên trái")
+	check(_button_text(shop, "StartButton") == "Gặp trùm!" and _label_text(shop, "BossLabel") == "Elderroot", "sau 1-4: nút Gặp trùm! ghi tên Elderroot")
 
 
 func _shop_actions(shop: Control) -> void:
@@ -258,7 +282,7 @@ func _shop_actions(shop: Control) -> void:
 	shop.call("refresh")
 	check(shop.find_child("Offers", true, false).get_child_count() == 5, "5 ô mặt hàng")
 	for i in 3:
-		_press(shop, "Offer_%d" % i)
+		_buy(shop, i)
 	await frames(1)
 	check(erm.bench_items.size() == 1 and int(erm.bench_items[0].star) == 2, "mua 3 Đá Mài 1★ → tự hợp nhất thành 2★")
 	check(String(shop.get("last_merge_text")).contains("Gộp"), "hiện thông báo gộp sao")
@@ -269,17 +293,16 @@ func _shop_actions(shop: Control) -> void:
 	await frames(1)
 	var mod = _player().get("combat_modifier")
 	check(mod != null and is_equal_approx(float(mod.get("atk_mult")), 1.18), "Foxy nhận +18%% ATK từ Đá Mài 2★")
-	check(_press(shop, "Offer_3") and erm.stat_bonuses.has("atk_pct"), "mua Thẻ Tấn công")
-	check(_press(shop, "Offer_4") and int(erm.weapon_talents[&"Sword"]) == 1, "mua Thiên Phú Kiếm → 1/5")
-	var tl := shop.find_child("Talent_Sword", true, false) as Label
-	check(tl != null and tl.text.contains("1/5"), "thanh Thiên Phú Kiếm 1/5")
+	check(_buy(shop, 3) and erm.stat_bonuses.has("atk_pct"), "mua Thẻ Tấn công")
+	check(_buy(shop, 4) and int(erm.weapon_talents[&"Sword"]) == 1, "mua Thiên Phú Kiếm → 1/5")
+	check(int(shop.find_child("Talent_Sword", true, false).get_meta("tier", -1)) == 1, "cụm đuôi Kiếm sáng 1 đuôi")
 	var exp0: int = erm.shop_level * 100 + erm.shop_exp
 	check(_press(shop, "BuyExpButton") and erm.shop_level * 100 + erm.shop_exp > exp0, "Mua EXP")
 	var g: int = erm.gold
 	check(_press(shop, "RerollButton") and erm.gold == g - 2, "Làm mới tốn 2 Vàng")
 	check(_press(shop, "Lock_0") and bool(erm.locked_shop_offers[0].get("locked", false)), "khóa riêng ô 0 Shop")
 	_press(shop, "Lock_0")
-	check(_press(shop, "Slot_Sword_0") and (erm.weapon_items[&"Sword"] as Array).is_empty() and erm.bench_items.size() == 1, "bấm ô đang lắp → tháo về Kho")
+	check(_press(shop, "Slot_Sword_0") and _press(shop, "Slot_Sword_0") and (erm.weapon_items[&"Sword"] as Array).is_empty() and erm.bench_items.size() == 1, "bấm ô đang lắp hai lần → tháo về Kho")
 	g = erm.gold
 	shop.call("_on_quick_sell", {"zone": "bench", "index": 0})
 	check(erm.gold == g + 5 and erm.bench_items.is_empty(), "bán nhanh Đá Mài 2★ ở Kho hoàn 5 Vàng (50%% × 9)")
@@ -376,9 +399,8 @@ func t_golem() -> void:
 	check(erm.has_weapon(&"Hammer") and erm.state == erm.RunState.SHOP, "mở Búa, chọn Lõi GĐ 2")
 	erm.round_index = 5  # tua nhanh tới trận Boss
 	var arena := _arena()
-	var shop := _modal(arena, "res://ui/endless/endless_shop_overlay.tscn")
-	shop.call("refresh")
-	check(_button_text(shop, "StartButton") == "Vào Phòng Boss: Vệ Thần Sa Thạch", "nút Vào Phòng Boss: Vệ Thần Sa Thạch")
+	var shop := await _visit_smith()
+	check(_label_text(shop, "BossLabel") == "Vệ Thần Sa Thạch", "nút Gặp trùm! ghi tên Vệ Thần Sa Thạch")
 	_press(shop, "StartButton")
 	await frames(5)
 	check(current_scene == arena and int(arena.get("mode")) == 1, "không đổi scene – Đấu trường chuyển BOSS_MODE")
@@ -408,9 +430,8 @@ func t_pharaoh_and_summary() -> void:
 	await _pick_weapon_and_augment("Gun")
 	check(not erm.has_weapon(&"Fan"), "run chưa mở Quạt")
 	erm.round_index = 5
-	var shop := _modal(_arena(), "res://ui/endless/endless_shop_overlay.tscn")
-	shop.call("refresh")
-	check(_button_text(shop, "StartButton") == "Vào Phòng Boss: Pharaoh Khafra", "nút Vào Phòng Boss: Pharaoh Khafra")
+	var shop := await _visit_smith()
+	check(_label_text(shop, "BossLabel") == "Pharaoh Khafra", "nút Gặp trùm! ghi tên Pharaoh Khafra")
 	_press(shop, "StartButton")
 	var scene := await _await_scene(PYRAMID, 900)
 	check(scene != null, "chuyển sang scene gốc pyramid_boss_room.tscn")

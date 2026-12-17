@@ -357,7 +357,7 @@ static func describe_echo(id: String) -> Dictionary:
 static func describe_augment(id: String) -> Dictionary:
 	var def: Resource = Catalog.augment(id)
 	return {"name": String(def.display_name), "icon": id, "sub": "Lõi", "weapon": "", "rarity": 3, "lines": [],
-		"effect": String(def.description).replace("Max HP", "máu tối đa").replace("ATK", "sát thương").replace("HP", "máu")}
+		"effect": String(def.description)}
 
 
 ## Mô tả thứ đang xem, rỗng nếu thứ đó không còn (đã bán, đã đổi hàng).
