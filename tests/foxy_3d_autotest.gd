@@ -598,7 +598,8 @@ func _run() -> void:
 	var orbit_stabs := int(storm.get("orbit_stab_count"))
 	var last_stab_dmg := float(storm.get("last_orbit_stab_damage"))
 	var hp_after_orbit := storm_mob.hp
-	check(orbit_stabs >= 2 and is_equal_approx(last_stab_dmg, float(foxy.sword_damage) * 0.5) and hp_after_orbit <= hp_initial - float(orbit_stabs) * (float(foxy.sword_damage) * 0.5) + 0.05, "kiếm bay vòng quanh đâm liên tục với sát thương mỗi cây giảm 1 nửa = %.2f (stabs=%d, hp %.1f -> %.1f)" % [last_stab_dmg, orbit_stabs, hp_initial, hp_after_orbit])
+	var want_stab := float(foxy.sword_damage) * float(storm.get("orbit_sword_damage_multiplier"))   # số cân bằng đọc từ game
+	check(orbit_stabs >= 2 and is_equal_approx(last_stab_dmg, want_stab) and hp_after_orbit <= hp_initial - float(orbit_stabs) * want_stab + 0.05, "kiếm bay vòng quanh đâm liên tục, mỗi cây yếu hơn nhát chém thường = %.2f (stabs=%d, hp %.1f -> %.1f)" % [last_stab_dmg, orbit_stabs, hp_initial, hp_after_orbit])
 
 	# Nhả phím E → nối sang Skill_e_sword2
 	Input.action_release("skill_e")
@@ -635,7 +636,7 @@ func _run() -> void:
 	var uneven_ok := plunge_order.size() >= 10 and int(plunge_order[0]) == 1 and int(plunge_order[1]) == 3 and int(plunge_order[2]) == 5
 	check(uneven_ok, "kiếm bay lên đâm xuống không đều kiểu 1, 3, 5, 7, 9... (thứ tự đầu: %s)" % [plunge_order.slice(0, 6)])
 	check(plunge_dealt and is_equal_approx(last_plunge_dmg, float(foxy.sword_damage)), "khi đâm xuống gây sát thương 1 lần (dmg=%.1f)" % last_plunge_dmg)
-	check(explode_dealt and is_equal_approx(last_explode_dmg, float(foxy.sword_damage) * 3.0), "tất cả kiếm cắm thành vòng tròn cùng phát nổ gây sát thương x3 kiếm (dmg=%.1f)" % last_explode_dmg)
+	check(explode_dealt and is_equal_approx(last_explode_dmg, float(foxy.sword_damage) * float(sk_sword_st.storm_explosion_multiplier)), "tất cả kiếm cắm thành vòng tròn cùng phát nổ (dmg=%.1f)" % last_explode_dmg)
 	check(state() == "idle", "sau khi kiếm nổ xong mới kết thúc Skill_e_sword2 về idle (state=%s)" % state())
 	storm_mob.queue_free()
 
@@ -1808,6 +1809,8 @@ func _test_passive_stack() -> void:
 	foxy.switch_weapon(Foxy3D.WEAPON_GUN)
 	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
 	p_mob.global_position = Vector3(0.0, 0.05, 9.5)
+	for rock in get_nodes_in_group("dragon_rock"):   # đá Búa trồi từ phần test Búa ở trên – chắn đạn
+		rock.free()
 	foxy.gun_ammo = foxy.gun_max_ammo
 	foxy.set_passive(0)
 	await tap("attack")
@@ -1851,17 +1854,22 @@ func _test_passive_stack() -> void:
 	await frames(10)
 	check(foxy.get_passive() == 2, "Buông Hold đủ lực thành Knockup tiêu thụ đúng 8 nội tại (10 -> %d)" % foxy.get_passive())
 
-	# Súng nhấp E cường hóa miễn phí (0 nội tại) và bật/tắt tự do
+	# Súng nhấp E: cần đủ năng lượng cho 1 viên đại bác mới bật được; bật / tắt không tốn (tốn theo từng viên bắn ra)
 	foxy.switch_weapon(Foxy3D.WEAPON_GUN)
 	await reset_at(Vector3(0.0, 0.0, 4.0), Vector3.BACK)
 	foxy.set_gun_enhanced(false)
 	foxy.set_passive(0)
 	await tap("skill_e")
 	await frames(2)
-	check(foxy.is_gun_enhanced and foxy.get_passive() == 0, "Súng bật cường hóa E không tốn nội tại khi có 0 nội tại (0 -> %d)" % foxy.get_passive())
+	check(not foxy.is_gun_enhanced, "Súng: 0 năng lượng thì không bật được đạn đại bác")
+	var one_shot := foxy.gun_enhanced_shot_cost
+	foxy.set_passive(one_shot)
 	await tap("skill_e")
 	await frames(2)
-	check(not foxy.is_gun_enhanced and foxy.get_passive() == 0, "Súng tắt cường hóa E tự do và vẫn miễn phí")
+	check(foxy.is_gun_enhanced and foxy.get_passive() == one_shot, "Súng: đủ 1 viên là bật được, bật không tốn năng lượng (%d -> %d)" % [one_shot, foxy.get_passive()])
+	await tap("skill_e")
+	await frames(2)
+	check(not foxy.is_gun_enhanced and foxy.get_passive() == one_shot, "Súng tắt cường hóa E tự do và vẫn miễn phí")
 
 	# Tùy chỉnh mức tiêu thụ riêng theo từng vũ khí
 	foxy.switch_weapon(Foxy3D.WEAPON_FAN)
@@ -1918,27 +1926,35 @@ func _test_gun() -> void:
 	await frames(2)
 	check(not foxy.is_gun_enhanced and not foxy.gun_enhance_aura_node.visible, "nhấp E lần 2 → tắt cường hóa và tắt phát sáng")
 
-	# --- Nhấn chuột trái: bắn 1 viên + tự ngắm tầm xa (> 20m) ---
+	# --- Nhấn chuột trái: bắn 1 viên + tự ngắm quái gần hết tầm ngắm; quái ngoài tầm thì không trúng ---
 	await reset_at(Vector3(-4.0, 0, 4.0), Vector3.BACK)
 	foxy.gun_ammo = foxy.gun_max_ammo
-	var far_mob := _make_mob(Vector3(17.0, 0.05, 4.0), 2000.0)   # đứng xa 21m bên phải (+X), nằm trong sàn [-20, 20]
+	var aim_d := foxy.gun_auto_aim_radius - 1.0
+	var far_mob := _make_mob(Vector3(-4.0 + aim_d, 0.05, 4.0), 2000.0)   # bên phải (+X), sát mép tầm tự ngắm
 	await frames(3)
 	var hp0 := far_mob.hp
 	var atk_st = foxy.fsm.states.attack
 	await tap("attack")
 	await frames(1)
 	check(state() == "attack" and ap.current_animation == "Idle_Gun_Atk", "nhấn chuột trái phát Idle_Gun_Atk (anim=%s)" % ap.current_animation)
-	check(foxy.forward().x > 0.95, "nhấn chuột trái tự quay nhắm mục tiêu ở xa 21m (forward=%s)" % foxy.forward())
-	check(atk_st.total_gun_shots_in_combo == 1 and foxy.gun_ammo == 19, "nhấn chuột trái bắn đúng 1 viên (shots=%d, ammo=%d)" % [atk_st.total_gun_shots_in_combo, foxy.gun_ammo])
+	check(foxy.forward().x > 0.95, "nhấn chuột trái tự quay nhắm mục tiêu ở xa %.0fm (forward=%s)" % [aim_d, foxy.forward()])
+	check(atk_st.total_gun_shots_in_combo == 1 and foxy.gun_ammo == foxy.gun_max_ammo - 1, "nhấn chuột trái bắn đúng 1 viên (shots=%d, ammo=%d)" % [atk_st.total_gun_shots_in_combo, foxy.gun_ammo])
 	check(is_instance_valid(atk_st.last_gun_bullet) and atk_st.last_gun_bullet.speed >= 35.0, "đạn là đạn tốc độ cao (không hitscan)")
 	await frames(42)
-	check(far_mob.hp < hp0, "đạn bắn tầm xa 21m bay trúng quái (hp %.1f → %.1f)" % [hp0, far_mob.hp])
+	check(far_mob.hp < hp0, "đạn bay xa %.0fm trúng quái (hp %.1f → %.1f)" % [aim_d, hp0, far_mob.hp])
+	await reset_at(Vector3(-4.0, 0, 4.0), Vector3.RIGHT)
+	far_mob.global_position = Vector3(-4.0 + foxy.gun_bullet_range + 5.0, 0.05, 4.0)
+	await frames(3)
+	hp0 = far_mob.hp
+	await tap("attack")
+	await frames(60)
+	check(is_equal_approx(far_mob.hp, hp0), "quái ngoài tầm đạn (%.0fm) không trúng" % (foxy.gun_bullet_range + 5.0))
 	far_mob.queue_free()
 
 	# --- Nhấn giữ chuột trái + di chuyển ngược hướng: bắn liên thanh, vừa đi chậm vừa xoay bắn mục tiêu ---
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
 	foxy.gun_ammo = foxy.gun_max_ammo
-	var aim_mob := _make_mob(Vector3(10.0, 0.05, 4.0), 5000.0)
+	var aim_mob := _make_mob(Vector3(foxy.gun_auto_aim_radius * 0.6, 0.05, 4.0), 5000.0)
 	await frames(3)
 	var hp_rapid0 := aim_mob.hp
 	Input.action_press("left")
@@ -1970,9 +1986,9 @@ func _test_gun() -> void:
 		check(absf(m_dir.y) < 0.001 and m_dir.z < -0.8, "Nhắm theo hướng di chuột giữ độ cao không đổi (dir=%s)" % str(m_dir))
 		foxy._has_mouse_aim = false
 
-	# --- Bắn hết 20 viên tự động Reload_gun và hồi lại 20 viên ---
+	# --- Bắn hết băng đạn tự động Reload_gun và hồi lại đầy băng ---
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
-	foxy.gun_ammo = 20
+	foxy.gun_ammo = foxy.gun_max_ammo
 	foxy.gun_reload_count = 0
 	await frames(2)
 	Input.action_press("attack")
@@ -1986,7 +2002,7 @@ func _test_gun() -> void:
 			reload_started = true
 			reload_anim_ok = (ap.current_animation == "Gun_Reload")
 			break
-	check(reload_started and foxy.gun_ammo == 0, "bắn hết 20 viên tự kích hoạt reload (ammo=%d)" % foxy.gun_ammo)
+	check(reload_started and foxy.gun_ammo == 0, "bắn hết băng đạn tự kích hoạt reload (ammo=%d)" % foxy.gun_ammo)
 	check(reload_anim_ok, "đang reload phát animation Gun_Reload (anim=%s)" % ap.current_animation)
 	var wait_reload := 0
 	while foxy.is_reloading_gun and wait_reload < 90:
@@ -1994,7 +2010,7 @@ func _test_gun() -> void:
 		wait_reload += 1
 	Input.action_release("attack")
 	await frames(6)
-	check(not foxy.is_reloading_gun and foxy.gun_ammo == 20 and foxy.gun_reload_count >= 1, "reload xong hồi lại đủ 20 viên (ammo=%d, count=%d)" % [foxy.gun_ammo, foxy.gun_reload_count])
+	check(not foxy.is_reloading_gun and foxy.gun_ammo == foxy.gun_max_ammo and foxy.gun_reload_count >= 1, "reload xong hồi lại đầy băng (ammo=%d, count=%d)" % [foxy.gun_ammo, foxy.gun_reload_count])
 
 	# --- Đạn cường hóa đẩy lùi ---
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
@@ -2051,7 +2067,7 @@ func _test_gun() -> void:
 	check(ku_st._kameha_spawned, "Knockup_gun bắn luồng Kameha")
 	check(all_hit, "Kameha xuyên thấu trúng cả 3 quái trên một đường thẳng")
 	var beam_dmg_normal: float = line_hp[0] - line_mobs[0].hp
-	check(is_equal_approx(beam_dmg_normal, 120.0), "Giữ E Súng thường gây dmg 0.8x = 12.0 (120 HP mob, actual=%.1f)" % beam_dmg_normal)
+	check(is_equal_approx(beam_dmg_normal, float(foxy.gun_damage) * 9.0), "Giữ E Súng thường: Kameha gây 9x đạn (actual=%.1f)" % beam_dmg_normal)
 	check(not foxy.is_gun_kameha_lighting_active and is_equal_approx(test_dl.light_energy, 1.6), "bắn xong khôi phục độ sáng môi trường ban đầu (%.2f)" % test_dl.light_energy)
 	test_dl.queue_free()
 	for m in line_mobs:
@@ -2079,7 +2095,7 @@ func _test_gun() -> void:
 	await frames(5)
 	var enh_dmg := enh_hp0 - enh_mob.hp
 	check(foxy.get_passive() == 0, "Hold E Súng cường hóa tiêu thụ toàn bộ 20 nội tại (20 -> %d)" % foxy.get_passive())
-	check(is_equal_approx(enh_dmg, 315.0), "Hold E Súng cường hóa gây dmg 0.7x = 31.5 (315 HP mob, actual=%.1f)" % enh_dmg)
+	check(is_equal_approx(enh_dmg, float(foxy.gun_damage) * 20.0), "Giữ E Súng cường hóa: Kameha gây 20x đạn (actual=%.1f)" % enh_dmg)
 	foxy.set_gun_enhanced(false)
 	enh_mob.queue_free()
 
@@ -2096,8 +2112,12 @@ func _test_gun() -> void:
 	var ult_high_near_pos0 := ult_high_near.global_position
 	foxy.call("set_ultimate_charge", foxy.ultimate_charge_max) # chiêu R cần Nộ đầy
 	await tap("ultimate")
-	await frames(4)
 	var ult_st = foxy.fsm.states.ultimate
+	n = 0
+	while n < 1200 and (n < 4 or paused or ult_st._gun_clones.is_empty()):   # chờ hết đoạn phim mở đầu chiêu R
+		await process_frame
+		n += 1
+	await frames(4)
 	var clone_ok: bool = ult_st._gun_clones.size() == 4 and (ult_st._gun_clones[0]["node"] as Node3D).scale.x < 0.65
 	check(state() == "ultimate" and ult_st._is_gun_ultimate and clone_ok, "Bấm R (Gun) tạo 4 phân thân nhỏ hơn xung quanh mục tiêu")
 	check(foxy.global_position.distance_to(ult_high_near.global_position) >= 17.0, "Foxy thật đứng tụ lực ở xa ngoài vùng camera (dist=%.1fm)" % foxy.global_position.distance_to(ult_high_near.global_position))
@@ -2129,9 +2149,9 @@ func _test_gun() -> void:
 	check(saw_charge_freeze and vantage_on_ground, "Lúc Foxy thật tụ thêm 1-2s trong phạm vi map thì quái đứng yên")
 	check(saw_slow_time and saw_shake, "Ult Súng có hiệu ứng làm chậm thời gian và giật rung màn hình (slow=%s, shake=%s)" % [str(saw_slow_time), str(saw_shake)])
 	check(ult_st.continuous_damage_ticks >= 14 and ult_total_dmg >= 486.0 and ult_pushed_dist > 1.0, "Ult Súng giật máu 2-3s tổng dmg >= 48.6 (0.6x) & đẩy lùi mạnh (ticks=%d, dmg=%.1f, push=%.2fm)" % [ult_st.continuous_damage_ticks, ult_total_dmg, ult_pushed_dist])
-	ult_low.queue_free()
-	ult_high_far.queue_free()
-	ult_high_near.queue_free()
+	for m in [ult_low, ult_high_far, ult_high_near]:   # con nào bị chiêu R hạ thì đã tự xóa
+		if is_instance_valid(m):
+			m.queue_free()
 
 	# --- Dash_gun → Gun_dash xoay tròn spam đạn ---
 	await reset_at(Vector3(0, 0, 4.0), Vector3.BACK)
