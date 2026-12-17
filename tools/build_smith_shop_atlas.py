@@ -19,8 +19,7 @@ PAPER = "background:radial-gradient(ellipse at 50% 40%,#fbeecb 40%,#edd39a 85%,#
 BTN = "border-radius:14px;border:3px solid #5a2c10;box-shadow:0 5px 0 #4a220b,0 9px 12px #0008,inset 0 2px 0 #ffffff55;"
 RARITY = ["#8CA89A", "#3d8fd8", "#9c4fc0", "#e69a10"]
 GEM = ["#b9cdc2", "#4aa8ff", "#c25fe0", "#ffc02e"]
-ECHO = {"echo_sword": "#40f2e6", "echo_fan": "#73ff73", "echo_guardian": "#ffd14d", "echo_gun": "#59b8ff",
-        "echo_hammer": "#ff9e3d", "echo_striker": "#c780ff"}
+ECHO = ("echo_sword", "echo_fan", "echo_guardian", "echo_gun", "echo_hammer", "echo_striker")
 
 S = []            # (tên, rộng, cao, tràn, html)
 
@@ -123,9 +122,8 @@ for lv in range(6):
 # --- chân dung
 for n, f, w, c in (("foxy", "foxy", 100, "#b5371f"), ("smith", "smith", 124, "#d89a45")):
     add(n, w, w, f'<img src="ui/portraits/{f}.png" style="display:block;box-sizing:border-box;width:{w}px;height:{w}px;border-radius:50%;border:{4 if w < 110 else 5}px solid {c};box-shadow:0 5px 9px #0008">', 14)
-for n, c in ECHO.items():
-    add(n, 124, 124, f'<div style="width:124px;height:124px;position:relative;filter:drop-shadow(0 0 12px {c})"><img src="ui/portraits/foxy.png" style="width:100%;border-radius:50%;filter:grayscale(1) brightness(1.15) contrast(1.1);display:block">'
-        f'<div style="position:absolute;inset:0;border-radius:50%;background:{c};mix-blend-mode:color"></div><div style="position:absolute;inset:0;box-sizing:border-box;border-radius:50%;background:radial-gradient(#0000 45%,{c}cc);border:3px solid {c}"></div></div>', 22)
+for n in ECHO:
+    add(n, 124, 124, f'<img src="ui/endless/icons/echoes/{n}.png" style="display:block;width:168px;height:168px;margin:-22px;filter:drop-shadow(0 3px 5px #0009)">', 22)
 box("echo_none", 88, 88, "border-radius:50%;border:3px dashed #b9d9e8", 1)
 box("echo_ring", 62, 62, "border-radius:50%;background:radial-gradient(#3aa8a4,#0e2c3a);border:3px solid #9ff5ec", 2)
 

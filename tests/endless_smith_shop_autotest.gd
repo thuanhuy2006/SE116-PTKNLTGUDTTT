@@ -42,6 +42,7 @@ func _run() -> void:
 	_backup_run()
 	_new_run()
 	t_info()
+	t_pictures()
 	await _open_shop(Vector2i(1152, 648))
 	await t_look_then_buy()
 	await t_owned_items()
@@ -58,6 +59,32 @@ func _run() -> void:
 	for f in failures:
 		print("   - ", f)
 	quit(0 if failures.is_empty() else 1)
+
+
+## Mọi trang bị và Echo có tranh riêng, không món nào trùng tranh món khác; Echo dùng cùng một tranh ở mọi màn.
+func t_pictures() -> void:
+	print("[1b] Tranh trang bị và Echo")
+	var theme: GDScript = load("res://ui/endless/endless_ui_theme.gd")
+	var seen := {}
+	var missing: Array[String] = []
+	var twins: Array[String] = []
+	var ids: Array[String] = []
+	ids.assign(Catalog.items().keys() + Catalog.echoes().keys())
+	for id in ids:
+		var tex: Texture2D = theme.item_icon_texture(id)
+		if tex == null or tex.get_width() != 256:
+			missing.append(id)
+			continue
+		var h := hash(tex.get_image().get_data())
+		if seen.has(h):
+			twins.append("%s = %s" % [id, seen[h]])
+		seen[h] = id
+	check(ids.size() == 26 and missing.is_empty(), "20 trang bị + 6 Echo đều có tranh 256 px (thiếu: %s)" % [missing])
+	check(twins.is_empty(), "không có hai món dùng chung một tranh (%s)" % [twins])
+	for id: String in Catalog.echoes():
+		var ic: Control = theme.create_icon(id, Vector2(36, 36), Color.CYAN)
+		check(ic is TextureRect and (ic as TextureRect).texture == theme.item_icon_texture(id) and ic.modulate == Color.WHITE, "%s hiện đúng tranh, giữ nguyên màu" % id)
+		ic.free()
 
 
 func _backup_run() -> void:

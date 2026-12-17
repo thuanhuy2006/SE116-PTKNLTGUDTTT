@@ -490,10 +490,11 @@ func _detail(focus: Dictionary) -> void:
 		_text(p, d.name, 106, 18, w - 118.0, 52, _v(26, 34), INK, FONT_H)
 		_tiers(p, d.tiers, 88, w)
 		return
-	_img(p, StringName("thumb%d" % int(d.rarity)), 18, 18, 92, 92)
 	var sub := String(d.sub)
+	if not d.has("echo"):
+		_img(p, StringName("thumb%d" % int(d.rarity)), 18, 18, 92, 92)
 	if d.has("echo"):
-		_img(p, StringName(d.echo), 24, 24, 80, 80)
+		_img(p, StringName(d.echo), 21, 21, 86, 86)
 		sub = "Đang ra trận" if String(run.get("main_echo")) == String(d.echo) else "Đứng sau"
 	elif d.has("tails"):
 		_img(p, StringName("tails%d" % int(d.tails)), 21, 40, 86, 49)

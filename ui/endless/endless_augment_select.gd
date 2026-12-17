@@ -189,7 +189,7 @@ func _populate_echo_card(inner: VBoxContainer, id: String, def: Resource, scale_
 	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon_wrap.custom_minimum_size = Vector2(84, 84) * scale_k
 	icon_wrap.add_child(UIFx.make_core_aura(Vector2(84, 84) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.48, 0.92))
-	icon_wrap.add_child(UIFx.make_diamond_crest(roundf(68.0 * scale_k), accent, UITheme.create_icon(id, Vector2(46, 46) * scale_k, accent)))
+	icon_wrap.add_child(UITheme.create_icon(id, Vector2(92, 92) * scale_k))
 	inner.add_child(icon_wrap)
 
 	var title_lbl := make_label((String(def.display_name) if def != null else id).to_upper(), roundi(15 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)

@@ -29,7 +29,7 @@ func refresh() -> void:
 	emblem_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	emblem_row.custom_minimum_size = Vector2(92, 92)
 	emblem_row.add_child(UIFx.make_core_aura(Vector2(92, 92), Color(0.98, 0.42, 0.26), UITheme.COLOR_GOLD_BRIGHT, 0.46, 0.92))
-	emblem_row.add_child(UIFx.make_diamond_crest(66.0, Color(0.98, 0.42, 0.26), UITheme.create_icon("phoenix_heart", Vector2(36, 36), UITheme.COLOR_GOLD_BRIGHT)))
+	emblem_row.add_child(UITheme.create_icon("phoenix_heart", Vector2(84, 84)))
 	content.add_child(emblem_row)
 
 	var sub_row := HBoxContainer.new()
