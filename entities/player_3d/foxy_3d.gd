@@ -2348,7 +2348,7 @@ func get_gun_muzzle_position() -> Vector3:
 ## Bật / tắt trạng thái cường hóa của Súng (nhấn E lần 1 bật phát sáng quanh súng + đẩy lùi, nhấn E lần 2 tắt)
 func toggle_gun_enhancement() -> bool:
 	if not is_gun_enhanced and get_passive() < gun_enhanced_shot_cost and not is_thunder_awakened():
-		get_tree().call_group("hud", "flash_message", "Không đủ Nội tại cho đạn đại bác", 1.2)
+		get_tree().call_group("hud", "flash_message", "Không đủ năng lượng cho đạn đại bác", 1.2)
 		Sfx.play(&"stamina_empty", -4.0, 0.03)
 		return false
 	if not is_gun_enhanced and not skill_ok("e", WEAPON_GUN):

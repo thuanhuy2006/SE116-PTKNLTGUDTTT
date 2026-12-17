@@ -183,7 +183,7 @@ func show_item(
 
 	# 3. Công dụng chi tiết theo dải sao kiểu LoL
 	if def != null:
-		var passive_hdr := "NỘI TẠI" if tag_str == "universal" else "NỘI TẠI [%s]" % String(tinfo.text).to_upper()
+		var passive_hdr := "CÔNG DỤNG" if tag_str == "universal" else "CÔNG DỤNG [%s]" % String(tinfo.text).to_upper()
 		_vbox.add_child(_make_plain_label(passive_hdr, 10, tinfo.color, true))
 		var eff_bb := _format_item_effect_bbcode(def, active_idx)
 		_vbox.add_child(_make_bbcode_label(eff_bb, 12))

@@ -180,7 +180,7 @@
 		{"id": "forest.squirrel_freed", "on": "flash", "match": "Sóc được cứu"},
 		{"id": "forest.squirrel_cave", "on": "flash", "match": "Sóc gặm đứt bụi gai cửa hang"},
 		{"id": "forest.moon", "on": "near", "node": "Gameplay/Z4_RungTrang/Shrine_MazeEntry", "r": 10, "scene": "forest.tscn"},
-		{"id": "forest.moon_charged", "on": "flash", "match": "Đền Nhật Nguyệt: đã nạp năng lượng"},
+		{"id": "forest.moon_charged", "on": "flash", "match": "Đền Nhật Nguyệt: đã nạp"},
 		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest.tscn"},
 		{"id": "forest.tip_boar", "on": "enemy", "class": "InfectedBoar", "r": 12},
 		{"id": "forest.tip_spider", "on": "enemy", "class": "ForestSpider", "r": 11},

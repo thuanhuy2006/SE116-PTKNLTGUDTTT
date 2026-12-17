@@ -31,6 +31,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_backup()
 	t_prices()
+	t_words()
 	t_enforce_switch()
 	await t_foxy_locked()
 	t_unlock_rules()
@@ -62,6 +63,17 @@ func give(kind: String, n: int) -> void:
 
 
 # ---------------------------------------------------------------------------
+
+## Thanh dưới máu gọi thống nhất là "năng lượng" ở mọi chữ người chơi đọc.
+func t_words() -> void:
+	var old: Array[String] = []
+	if str(WeaponSkills.TREES).to_lower().contains("nội tại"):
+		old.append("cây kỹ năng")
+	for f in DirAccess.get_files_at("res://data/dialogue"):
+		if f.ends_with(".json") and FileAccess.get_file_as_string("res://data/dialogue/" + f).to_lower().contains("nội tại"):
+			old.append(f)
+	check(old.is_empty() and str(WeaponSkills.TREES).contains("6 điểm năng lượng"), "không còn chữ Nội tại (%s)" % [old])
+
 
 func t_prices() -> void:
 	print("[1] Giá cây theo quy tắc 85% map của vũ khí + 15% map sau")
