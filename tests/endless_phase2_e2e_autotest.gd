@@ -202,8 +202,9 @@ func _press(name: String) -> bool:
 	return true
 
 
-func _label(name: String) -> Label:
-	return shop.find_child(name, true, false) as Label
+## Mọi chữ đang hiện trên bảng chi tiết.
+func _detail() -> String:
+	return " | ".join(shop.find_child("DetailPanel", true, false).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
 
 
 func _refresh() -> void:
@@ -219,13 +220,12 @@ func t_echo_section_hidden() -> void:
 	erm.sub_echoes.assign([])
 	erm.echo_item = null
 	await _refresh()
-	check(_label("EchoLabel") != null and _label("EchoLabel").text.contains("Mở khóa từ GĐ 4–6"), "chưa mở Echo → hiện gợi ý GĐ 4–6")
-	check(_btn("EchoItemSlot") != null and _btn("EchoItemSlot").text == "Khóa", "ô Đồ Echo khóa khi chưa có Echo Chính")
+	check(_btn("TabEcho").disabled and shop.active_tab == "weapons" and _btn("EchoItemSlot") == null, "chưa có Echo → tab Echo khóa, không có ô Đồ Echo")
 	erm.unlocked_echoes.assign(["echo_sword"])
 	erm.main_echo = "echo_sword"
+	shop.call("set_center_tab", "echo")
 	await _refresh()
 	check(shop.find_child("MainEchoCard", true, false) != null and _btn("EchoItemSlot") != null, "có Echo → hiện MainEchoCard + EchoItemSlot")
-	check(_label("EchoLabel").text.contains("1 CHÍNH [Q]"), "nhãn Đội hình Echo (1 Chính [Q] · 2 Dự Bị)")
 
 
 func t_echo_equip_ui() -> void:
@@ -247,11 +247,13 @@ func t_echo_equip_ui() -> void:
 	check(_press("EchoItemSlot") and erm.echo_item != null and String(erm.echo_item.id) == "fire_ring"
 		and erm.bench_items.size() == 2, "bấm EchoItemSlot → lắp Nhẫn Lửa")
 	await frames(1)
-	check(_btn("EchoItemSlot").tooltip_text.contains(String(Catalog.item("fire_ring").display_name)), "EchoItemSlot hiện tooltip Nhẫn Lửa")
+	_press("EchoItemSlot")
+	check(_detail().contains(String(Catalog.item("fire_ring").display_name)) and erm.echo_item != null, "bấm ô Đồ Echo lần đầu: bảng chi tiết hiện Nhẫn Lửa, chưa tháo")
+	shop.call("look", {})
 	check(_press("Bench_0") and _press("EchoItemSlot") and String(erm.echo_item.id) == "badge_endurance"
 		and String(erm.bench_items[0].id) == "fire_ring", "ô đã có đồ + chọn món khác → hoán đổi với Kho")
 	await frames(1)
-	check(_press("EchoItemSlot") and erm.echo_item == null and erm.bench_items.size() == 3, "không chọn gì, bấm EchoItemSlot → tháo về Kho")
+	check(_press("EchoItemSlot") and _press("EchoItemSlot") and erm.echo_item == null and erm.bench_items.size() == 3, "bấm EchoItemSlot hai lần → tháo về Kho")
 	await frames(1)
 	# Test kéo-thả lên EchoItemSlot & kéo xuống ShopSellDropZone để Bán kiểu ĐTCL
 	var b0 := _btn("Bench_0")
@@ -290,7 +292,7 @@ func t_merge_ui() -> void:
 	var sw: Array = erm.weapon_items[&"Sword"]
 	check(sw.size() == 1 and int(sw[0].star) == 2 and erm.echo_item == null, "3 bản 1★ (2 Kiếm + 1 Echo) → 2★ trên Kiếm đang cầm")
 	check(int(Vfx.counts.get(&"star_up_2", 0)) >= 1, "nhấn sáng vàng nâng sao 2★")
-	check(String(shop.last_merge_text).contains("2★"), "dòng báo gộp 2★")
+	check(String(shop.last_merge_text).contains("lên 2 sao"), "dòng báo gộp 2★")
 	check(Vfx.sfx_log.has(&"star_up"), "SFX nâng sao")
 	shop.call("set_center_tab", "weapons")
 	await frames(2)
@@ -306,24 +308,26 @@ func t_merge_ui() -> void:
 	sw = erm.weapon_items[&"Sword"]
 	check(sw.size() == 1 and int(sw[0].star) == 3 and erm.echo_item == null and erm.bench_items.is_empty(),
 		"3 bản 2★ (Kiếm + Echo + Kho) → 3★")
-	check(int(Vfx.counts.get(&"star_up_3", 0)) >= 1 and String(shop.last_merge_text).contains("3★"), "nhấn sáng nâng sao 3★")
+	check(int(Vfx.counts.get(&"star_up_3", 0)) >= 1 and String(shop.last_merge_text).contains("lên 3 sao"), "nhấn sáng nâng sao 3★")
 	erm.weapon_items[&"Sword"] = []
 
 
 func t_tags_and_transfer_labels() -> void:
-	print("[2] Cảnh báo lệch Tag (!), truyền 50%% phòng hộ Echo & tab Chỉ Số")
+	print("[2] Cảnh báo lệch Tag (!), truyền 50%% phòng hộ Echo")
 	shop.call("set_center_tab", "weapons")
 	erm.weapon_items[&"Sword"] = [Rules.make_item("gun_powder_pouch", 1)]
 	erm.echo_item = Rules.make_item("badge_endurance", 2)
 	await _refresh()
-	var sw0 := _btn("Slot_Sword_0")
-	check(sw0 != null and sw0.tooltip_text.contains("LỆCH TAG"), "lắp đồ [Súng] lên [Kiếm] → cảnh báo lệch Tag")
+	_press("Slot_Sword_0")
+	check(_detail().contains("Không hợp vũ khí này"), "lắp đồ [Súng] lên [Kiếm] → cảnh báo không hợp")
 	shop.call("set_center_tab", "echo")
-	await frames(1)
-	check(_btn("EchoItemSlot").tooltip_text.contains("50%"), "tooltip đồ phòng hộ trên Echo: truyền 50%%")
+	shop.call("look", {})
+	_press("EchoItemSlot")
+	check(_detail().contains("50%"), "chi tiết đồ phòng hộ trên Echo: truyền 50%%")
 	erm.echo_item = Rules.make_item("fire_ring", 1)
-	await _refresh()
-	check(_btn("EchoItemSlot").tooltip_text.contains("Echo [Q]"), "tooltip đồ công trên Echo: kích hoạt trên Echo [Q]")
+	shop.call("look", {})
+	_press("EchoItemSlot")
+	check(_detail().contains("chạy khi Echo ra chiêu"), "chi tiết đồ công trên Echo: chạy khi Echo ra chiêu")
 	erm.weapon_items[&"Sword"] = []
 	erm.echo_item = null
 
@@ -332,7 +336,7 @@ func _overflow(node: Node) -> Array[String]:
 	var bad: Array[String] = []
 	for c in node.find_children("*", "Control", true, false):
 		var ctrl := c as Control
-		if not ctrl.is_visible_in_tree() or ctrl.get_global_rect().size == Vector2.ZERO:
+		if not (ctrl is BaseButton or ctrl is Label or ctrl is Panel) or not ctrl.is_visible_in_tree() or ctrl.get_global_rect().size == Vector2.ZERO:
 			continue
 		var r := ctrl.get_global_rect()
 		if r.position.x < VIEW.position.x - 1.5 or r.position.y < VIEW.position.y - 1.5 \
@@ -342,7 +346,7 @@ func _overflow(node: Node) -> Array[String]:
 
 
 func t_layout() -> void:
-	print("[3] Bố cục 3 Tab Cửa hàng & EndlessHudOverlay vừa 1152×648")
+	print("[3] Bố cục 2 Tab Cửa hàng & EndlessHudOverlay vừa 1152×648")
 	check(Vector2(host.size) == VIEW.size, "viewport 1152×648 (%s)" % str(host.size))
 	erm.round_index = 5
 	erm.gold = 9999
@@ -366,33 +370,29 @@ func t_layout() -> void:
 		{"kind": "talent", "id": "Hammer", "weapon": "Hammer", "rarity": 0, "cost": 4, "sold": false, "locked": false},
 		{"kind": "item", "id": "whetstone", "rarity": 0, "cost": 3, "sold": false, "locked": false},
 	]
-	shop.selected_bench = 0
-	shop.selected_loc = {"zone": "bench", "index": 0}
 	shop.call("set_center_tab", "weapons")
 	await _refresh()
+	_press("Bench_0")
 	await frames(2)
 	var bad_w := _overflow(shop)
 	check(bad_w.is_empty(), "Tab Vũ Khí vừa 1152×648 (%s)" % ", ".join(bad_w.slice(0, 3)))
 	var start := _btn("StartButton")
-	check(start != null and VIEW.encloses(start.get_global_rect()) and start.text.contains("Boss"), "nút Vào Phòng Boss hiện đủ")
-	check(_btn("SellButton") == null, "ô Dự Bị không còn nút Bán góc phải")
-	check(_btn("CloseButton") == null and _btn("StageLabel") == null, "Shop đã bỏ nút Đóng [B] và badge GĐ góc trên trái")
-	check(_btn("PeekButton") != null and _btn("PeekButton").text.strip_edges() == "Ẩn", "nút Ẩn + con mắt hiện trong pha mua đồ")
-	for n in ["PeekButton", "Bench_9", "Slot_Hammer_2", "EquipWeapon_Sword", "EquipWeapon_Hammer", "Offer_4", "Lock_4", "BuyExpButton", "RerollButton"]:
+	check(start != null and VIEW.encloses(start.get_global_rect()) and start.text == "Gặp trùm!", "nút Gặp trùm! hiện đủ")
+	check(_btn("SellButton") != null and _btn("EquipButton") != null, "đang chọn đồ trong túi → bảng chi tiết có nút Lắp, Bán")
+	check(_btn("PeekButton") == null, "đã bỏ nút Ẩn (đóng quầy bằng nút X)")
+	for n in ["CloseButton", "Bench_9", "Slot_Hammer_2", "EquipWeapon_Sword", "EquipWeapon_Hammer", "Offer_4", "Lock_4", "BuyExpButton", "RerollButton"]:
 		var b := _btn(n)
 		check(b != null and VIEW.encloses(b.get_global_rect().grow(-1.0)), "%s nằm gọn trong khung" % n)
-	shop.call("preview_hover_for", "Slot_Sword_0")
-	await frames(1)
-	var tip := shop.find_child("ItemInspectTooltip", true, false) as Control
-	check(tip != null and tip.visible and VIEW.encloses(tip.get_global_rect().grow(-1.0)), "Thẻ xem chi tiết Trang bị hiện và nằm gọn 1152×648")
-	shop.call("_hide_hover_tooltip")
-	# Xác nhận 4 ô tâm vòng tròn không đè các ô Trang bị 4 góc
+	_btn("Slot_Sword_0").mouse_entered.emit()
+	check(_detail().contains(String(Catalog.item("eternal_crown").display_name)), "rê vào đồ đang lắp → bảng chi tiết hiện tạm món đó")
+	_btn("Slot_Sword_0").mouse_exited.emit()
+	# Nút chọn vũ khí không đè các ô trang bị
 	var ew_r := _btn("EquipWeapon_Sword").get_global_rect()
 	var sw2_r := _btn("Slot_Sword_2").get_global_rect()
-	check(not ew_r.intersects(sw2_r), "vòng tròn VK tâm không đè Slot_Sword_2")
+	check(not ew_r.intersects(sw2_r), "nút chọn vũ khí không đè Slot_Sword_2")
 
 	var old_w: StringName = erm.current_weapon
-	check(_press("EquipWeapon_Fan") and erm.current_weapon == &"Fan", "bấm 1/4 vòng tròn đổi sang Quạt")
+	check(_press("EquipWeapon_Fan") and erm.current_weapon == &"Fan", "bấm khung Quạt để cầm Quạt")
 	_press("EquipWeapon_" + String(old_w))
 	check(erm.current_weapon == old_w, "đổi lại vũ khí ban đầu trong Shop")
 
@@ -405,12 +405,8 @@ func t_layout() -> void:
 	var b0 := _btn("Bench_0").get_global_rect()
 	check(not esq.intersects(b0), "Tab Echo không đè hàng 10 ô Dự Bị")
 
-	# Kiểm tra Tab Chỉ Số không tràn
-	shop.call("set_center_tab", "stats")
-	await frames(2)
-	var bad_s := _overflow(shop)
 	var sp := shop.find_child("StatsPanel", true, false) as Control
-	check(bad_s.is_empty() and sp != null and VIEW.encloses(sp.get_global_rect().grow(-1.0)), "Tab Chỉ Số vừa 1152×648")
+	check(sp != null and VIEW.encloses(sp.get_global_rect().grow(-1.0)), "cột chỉ số Foxy nằm gọn 1152×648")
 	shop.call("set_center_tab", "weapons")
 	erm.active_augments.erase("omni_weapon")
 

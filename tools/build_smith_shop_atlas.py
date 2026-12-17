@@ -159,6 +159,7 @@ def main():
 ## Hình vẽ sẵn của Quầy Bác Thợ Rèn – SINH BỞI tools/build_smith_shop_atlas.py, đừng sửa tay.
 ## Mọi hình nằm chung một ảnh nên cả quầy gộp được lần vẽ. Kích thước tính theo hình phác 1600 x 900.
 
+const NineSlice := preload("res://ui/endless/shop/nine_slice_box.gd")
 const TEX := preload("res://assets/ui/endless/smith/smith_atlas.webp")
 const SCALE := {K}
 ## tên → [x, y, rộng, cao (điểm ảnh), phần tràn ra ngoài khung (đơn vị hình phác)]
@@ -189,14 +190,16 @@ static func tex(id: StringName) -> AtlasTexture:
 
 
 ## Khung co giãn 9 mảnh: `corner` = phần góc giữ nguyên (đơn vị hình phác), `k` = tỉ lệ hình phác → màn hình.
-static func box(id: StringName, corner: float, k: float, tint: Color = Color.WHITE) -> StyleBoxTexture:
+static func box(id: StringName, corner: float, k: float, tint: Color = Color.WHITE) -> StyleBox:
 	var c: Array = CELLS[id]
-	var s := StyleBoxTexture.new()
+	var s := NineSlice.new()
 	s.texture = TEX
-	s.region_rect = Rect2(c[0], c[1], c[2], c[3])
-	s.modulate_color = tint
-	s.set_texture_margin_all((corner + spill(id)) * SCALE)
-	s.set_expand_margin_all(spill(id) * k)
+	s.region = Rect2(c[0], c[1], c[2], c[3])
+	s.margin = (corner + spill(id)) * SCALE
+	s.spill = spill(id) * k
+	s.scale = k / SCALE
+	s.tint = tint
+	s.set_content_margin_all(0.0)
 	return s
 ''')
     print(f"{WIDTH} x {height}, {len(cells)} hinh, {os.path.getsize(OUT) // 1024} KB")

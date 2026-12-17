@@ -42,6 +42,14 @@ func _run() -> void:
 	_backup_run()
 	_new_run()
 	t_info()
+	await _open_shop(Vector2i(1152, 648))
+	await t_look_then_buy()
+	await t_owned_items()
+	await t_forge_corner()
+	await t_echo_tab()
+	await t_detail_panel()
+	_close_shop()
+	await t_layouts()
 	erm.leave_run()
 	_restore_run()
 	print("KẾT QUẢ: %d PASS, %d FAIL" % [passes, failures.size()])
@@ -131,3 +139,223 @@ func t_info() -> void:
 			{"kind": "talent", "weapon": "Sword"}, {"kind": "augment", "id": "berserker"}, {"kind": "echo", "id": "echo_sword"}]:
 		var q: String = info.quote(erm, f)
 		check(q != "" and q.length() <= 46, "bác thợ rèn có câu nói ngắn cho %s: %s" % [f, q])
+
+
+# --- Cửa hàng --------------------------------------------------------------------------------------
+
+func _open_shop(size: Vector2i) -> void:
+	host = SubViewport.new()
+	host.size = size
+	host.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(host)
+	shop = (load(SHOP_SCENE) as PackedScene).instantiate()
+	host.add_child(shop)
+	await frames(1)
+	shop.call("open")
+	await frames(2)
+
+
+func _close_shop() -> void:
+	shop.call("close")
+	host.free()
+	paused = false
+
+
+func _btn(n: String) -> Button:
+	return shop.find_child(n, true, false) as Button
+
+
+func _press(n: String) -> bool:
+	var b := _btn(n)
+	if b == null or b.disabled or not b.is_visible_in_tree():
+		return false
+	b.pressed.emit()
+	return true
+
+
+func _texts(n: String) -> String:
+	var node := shop.find_child(n, true, false)
+	if node == null:
+		return ""
+	var out := PackedStringArray()
+	for c in node.find_children("*", "", true, false) + [node]:
+		if c is Label or c is Button:
+			out.append(c.text)
+		elif c is RichTextLabel:
+			out.append(c.get_parsed_text())
+	return " | ".join(out)
+
+
+func _restock() -> void:
+	erm.gold = 100
+	erm.bench_items = []
+	erm.weapon_items[&"Sword"] = []
+	erm.weapon_talents[&"Sword"] = 0
+	for o in erm.locked_shop_offers:
+		o.sold = false
+		o.locked = false
+	shop.set("focus", {})
+	shop.call("refresh")
+	await frames(1)
+
+
+func t_look_then_buy() -> void:
+	print("[2] Chạm = xem, Mua mới mất vàng")
+	await _restock()
+	check(_btn("BuyButton") == null, "chưa chọn gì: không có nút Mua")
+	check(_press("Offer_0") and erm.gold == 100 and erm.bench_items.is_empty(), "chạm thẻ: vàng không đổi")
+	check(_texts("DetailPanel").contains("Đá Mài Sắc Bén"), "bảng chi tiết hiện Đá Mài")
+	check(_texts("StatsPanel").contains("110%"), "cột Foxy hiện sát thương sau khi lắp: 110%")
+	await create_timer(0.45, true, false, true).timeout
+	check(_press("BuyButton") and erm.gold == 97 and erm.bench_items.size() == 1, "bấm Mua: trừ 3 vàng, đồ vào túi")
+	check(_btn("BuyButton") == null and not bool(_btn("Offer_0") != null and not _btn("Offer_0").disabled), "mua xong bỏ chọn, thẻ đã bán khóa lại")
+	await _restock()
+	_press("Offer_0")
+	check(_press("Offer_0") and erm.gold == 97, "nháy đúp cùng một thẻ: mua nhanh")
+	await _restock()
+	_press("Offer_0")
+	_press("Offer_4")
+	check(erm.gold == 100 and int(shop.get("focus").get("index", -1)) == 4, "nháy hai thẻ khác nhau: chỉ xem, không mua nhầm")
+	erm.gold = 2
+	shop.call("refresh")
+	check(_btn("BuyButton") != null and _btn("BuyButton").disabled, "thiếu vàng: nút Mua tắt")
+	erm.gold = 100
+	var ids := ["fire_ring", "frost_shard", "storm_eye", "energy_core", "armor_breaker", "lightning_gauntlet", "swift_feather", "phoenix_heart", "eternal_crown", "vampiric_blade"]
+	erm.bench_items = ids.map(func(id: String) -> Dictionary: return Rules.make_item(id, 1))
+	shop.call("refresh")
+	check(_btn("BuyButton").disabled, "túi đầy: nút Mua tắt")
+	_press("Offer_4")
+	_press("Offer_4")
+	check(erm.gold == 100, "túi đầy: nháy đúp cũng không mất vàng")
+	await _restock()
+	_press("Offer_0")
+	_press("RerollButton")
+	check(shop.get("focus").is_empty() and _btn("BuyButton") == null, "đổi hàng: bỏ món đang xem")
+	erm.locked_shop_offers = [_offer("item", "whetstone", 0, 3), _offer("item", "gun_powder_pouch", 0, 3), _offer("stat", "stat_max_hp", 1, 5),
+		_offer("talent", "Sword", 0, 4), _offer("item", "badge_endurance", 0, 3)]
+
+
+func t_owned_items() -> void:
+	print("[2b] Đồ của mình: xem, lắp, tháo, bán")
+	await _restock()
+	erm.bench_items = [Rules.make_item("whetstone", 1), Rules.make_item("gun_powder_pouch", 1)]
+	shop.call("refresh")
+	check(_press("Bench_0") and _btn("SellButton") != null and _btn("EquipButton") != null, "chọn đồ trong túi: có nút Lắp và Bán")
+	check(_press("EquipButton") and erm.weapon_items[&"Sword"].size() == 1, "Lắp: vào vũ khí đang cầm")
+	check(_press("Slot_Sword_0") and erm.weapon_items[&"Sword"].size() == 1 and _texts("DetailPanel").contains("Đá Mài"), "bấm ô đang lắp lần 1: chỉ xem")
+	check(_press("Slot_Sword_0") and erm.weapon_items[&"Sword"].is_empty() and erm.bench_items.size() == 2, "bấm lần 2: tháo về túi")
+	var g: int = erm.gold
+	_press("Bench_0")
+	var id := String(erm.bench_items[0].id)
+	check(_press("SellButton") and erm.gold > g and erm.bench_items.size() == 1 and String(erm.bench_items[0].id) != id, "nút Bán: được vàng, món biến mất")
+	erm.weapon_items[&"Sword"] = [Rules.make_item("gun_powder_pouch", 1)]
+	shop.call("refresh")
+	_press("Slot_Sword_0")
+	check(_texts("DetailPanel").contains("Không hợp"), "đồ Súng trên Kiếm: bảng chi tiết báo không hợp")
+	_press("UnequipButton")
+	check(erm.weapon_items[&"Sword"].is_empty(), "nút Tháo")
+
+
+func t_forge_corner() -> void:
+	print("[3] Góc lò rèn")
+	await _restock()
+	erm.shop_level = 4
+	erm.shop_exp = 12
+	shop.call("refresh")
+	var t := _texts("ForgeCorner")
+	check(t.contains("Cấp 4") and t.contains("12/28"), "cấp và EXP bằng số: %s" % t)
+	for p in ["25%", "40%", "27%", "8%"]:
+		check(_texts("OddsRow").contains(p), "tỉ lệ cấp 4 có %s" % p)
+	check(not _texts("OddsRow").contains("18%"), "bình thường chưa hiện cấp kế")
+	_btn("BuyExpButton").mouse_entered.emit()
+	for p in ["15%", "30%", "37%", "18%"]:
+		check(_texts("OddsRow").contains(p), "rê vào Nâng lò: có %s của cấp 5" % p)
+	_btn("BuyExpButton").mouse_exited.emit()
+	check(not _texts("OddsRow").contains("18%"), "rời ra: về như cũ")
+	check(_press("OddsRow") and _texts("OddsRow").contains("18%"), "chạm bảng tỉ lệ cũng hiện cấp kế")
+	erm.shop_level = 6
+	shop.call("refresh")
+	check(_btn("BuyExpButton").disabled and _texts("ForgeCorner").contains("Tối đa"), "cấp 6: nâng lò tắt, ghi Tối đa")
+	erm.shop_level = 1
+	erm.shop_exp = 0
+	erm.reroll_free_tokens = 2
+	shop.call("refresh")
+	check(_texts("ForgeCorner").contains("Miễn phí"), "có lượt đổi miễn phí thì ghi Miễn phí")
+	erm.reroll_free_tokens = 0
+
+
+func t_echo_tab() -> void:
+	print("[4] Tab Echo")
+	shop.call("set_center_tab", "echo")
+	check(String(shop.get("active_tab")) == "weapons" and _btn("TabEcho").disabled, "chưa có Echo: tab khóa")
+	erm.stage = 5
+	erm.unlocked_echoes.assign(["echo_sword", "echo_striker"])
+	erm.main_echo = "echo_sword"
+	erm.sub_echoes.assign(["echo_striker"])
+	shop.call("refresh")
+	check(_press("TabEcho") and String(shop.get("active_tab")) == "echo", "có Echo: mở được tab")
+	check(_texts("EchoSquad").contains("Kiếm Ảnh") and _texts("EchoSquad").contains("Lôi Ảnh") and _texts("EchoSquad").contains("giai đoạn 6"), "Echo chính, Echo sau, chỗ trống ghi giai đoạn 6")
+	check(_press("SwapEcho_0") and erm.main_echo == "echo_striker", "nút đổi chỗ")
+	check(_press("MainEchoCard") and _texts("DetailPanel").contains("Lôi Ảnh") and _texts("DetailPanel").contains("210%"), "bấm Echo: xem chiêu")
+	shop.call("set_center_tab", "weapons")
+
+
+func t_detail_panel() -> void:
+	print("[4b] Bảng chi tiết")
+	erm.weapon_talents[&"Sword"] = 2
+	shop.call("refresh")
+	check(_press("Talent_Sword") and _texts("DetailPanel").count("giây") >= 2, "bấm cụm đuôi: hiện cả năm bậc")
+	check(int(_btn("Talent_Sword").get_meta("tier", -1)) == 2, "cụm đuôi có 2 đuôi sáng")
+	check(_press("Core_0") and _texts("DetailPanel").contains("Cuồng Chiến Sĩ"), "bấm ô Lõi: xem Lõi")
+	shop.set("focus", {})
+	shop.call("refresh")
+	check(_texts("DetailPanel").contains("Lương"), "không chọn gì: hiện vàng nhận sau trận")
+	var st: int = erm.state
+	erm.state = erm.RunState.COMBAT_WAVE
+	shop.call("refresh")
+	_press("Offer_0")
+	check(_btn("BuyButton").disabled and _btn("RerollButton").disabled and _btn("BuyExpButton").disabled and _btn("StartButton").disabled,
+		"mở lúc đang đánh: xem được, không mua / đổi / ra sân được")
+	erm.state = st
+	shop.call("refresh")
+	check(_btn("CloseButton") != null and _press("CloseButton") and not bool(shop.get("is_open")), "nút đóng quầy")
+	shop.call("open")
+
+
+func t_layouts() -> void:
+	print("[5] Bố cục ở nhiều tỉ lệ màn hình")
+	for w: StringName in [&"Sword", &"Fan", &"Gun", &"Hammer"]:
+		if not erm.unlocked_weapons.has(w):
+			erm.unlocked_weapons.append(w)
+		erm.weapon_items[w] = [Rules.make_item("eternal_crown", 3), Rules.make_item("lightning_gauntlet", 2), Rules.make_item("armor_breaker", 1)]
+		erm.weapon_talents[w] = 5
+	erm.bench_items = []
+	for i in Rules.BENCH_SIZE:
+		erm.bench_items.append(Rules.make_item(["eternal_crown", "lightning_gauntlet"][i % 2], 1 + i % 3))
+	erm.gold = 9999
+	erm.round_index = 5
+	for size: Vector2i in [Vector2i(1152, 648), Vector2i(1152, 864), Vector2i(1440, 648), Vector2i(1920, 1080)]:
+		await _open_shop(size)
+		for tab in ["weapons", "echo"]:
+			shop.call("set_center_tab", tab)
+			_press("Offer_3")
+			await frames(1)
+			var view := Rect2(Vector2.ZERO, size).grow(1.5)
+			var bad: Array[String] = []
+			for c: Control in shop.find_children("*", "Control", true, false):
+				if c.is_visible_in_tree() and (c is BaseButton or c is Label) and not view.encloses(c.get_global_rect()):
+					bad.append("%s '%s' %s" % [c.name, c.get("text"), c.get_global_rect()])
+				if c is Label and c.is_visible_in_tree() and c.autowrap_mode == TextServer.AUTOWRAP_OFF \
+						and c.get_minimum_size().x > c.size.x + 1.5:
+					bad.append("chữ tràn: " + c.text)
+			check(bad.is_empty(), "%s tab %s: mọi nút và chữ trong khung %s" % [size, tab, bad.slice(0, 4)])
+			var hits: Array[String] = []
+			var list: Array = shop.find_children("*", "BaseButton", true, false).filter(func(b: Control) -> bool: return b.is_visible_in_tree())
+			for a in list.size():
+				for b in range(a + 1, list.size()):
+					if not (list[a].is_ancestor_of(list[b]) or list[b].is_ancestor_of(list[a])) \
+							and list[a].get_global_rect().grow(-2.0).intersects(list[b].get_global_rect().grow(-2.0)) \
+							and not String(list[b].name).begins_with("Lock_"):
+						hits.append("%s/%s" % [list[a].name, list[b].name])
+			check(hits.is_empty(), "%s tab %s: không nút nào đè nhau %s" % [size, tab, hits.slice(0, 4)])
+		_close_shop()

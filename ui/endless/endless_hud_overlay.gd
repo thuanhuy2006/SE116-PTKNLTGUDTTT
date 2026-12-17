@@ -258,12 +258,12 @@ func _sync_endless_visibility(host: Node, dn: Control) -> Dictionary:
 		var game_hud := dn.get_parent() as Control
 		var hud_layer := game_hud.get_parent() as CanvasLayer if game_hud != null else null
 		if hud_layer != null and hud_layer.name != HUD_LAYER_NAME:
-			hud_layer.visible = not full_modal_open
+			hud_layer.visible = not full_modal_open and not shop_open
 			for sib in hud_layer.get_children():
 				if sib != game_hud and sib is CanvasItem:
 					(sib as CanvasItem).visible = not full_modal_open and not shop_open
 		elif game_hud != null:
-			game_hud.visible = not full_modal_open
+			game_hud.visible = not full_modal_open and not shop_open
 
 	return {"full_modal": full_modal_open, "shop": shop_open}
 
@@ -300,7 +300,7 @@ func _process(_delta: float) -> void:
 	var full_modal := bool(vis_state.get("full_modal", false))
 	var shop_open := bool(vis_state.get("shop", false))
 
-	_overtime_panel.visible = not full_modal
+	_overtime_panel.visible = not full_modal and not shop_open
 	_echo_root.visible = not full_modal and not shop_open
 
 	# Đồng hồ La Hoàn
@@ -336,12 +336,8 @@ func _process(_delta: float) -> void:
 				_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_warn if mode == 2 else _sb_bar_ok)
 				_overtime_panel.add_theme_stylebox_override(&"panel", _sb_ot_normal)
 	else:
-		var boss_next := bool(erm.call("is_boss_round"))
-		if shop_open and boss_next:
-			_stage_lbl.text = "GĐ %d-%d · BOSS: %s" % [stg, rnd, String(erm.call("boss_name", stg))]
-		else:
-			_stage_lbl.text = "GĐ %d-%d · Chuẩn Bị" % [stg, rnd]
-		_timer_lbl.text = "" if shop_open else "Mở Shop [B]"
+		_stage_lbl.text = "GĐ %d-%d · Chuẩn Bị" % [stg, rnd]
+		_timer_lbl.text = "Mở Shop [B]"
 		_timer_bar.max_value = 1.0
 		_timer_bar.value = 0.0
 		if _last_ot_visual != 0:
