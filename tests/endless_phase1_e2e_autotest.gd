@@ -293,6 +293,8 @@ func _shop_actions(shop: Control) -> void:
 	await frames(1)
 	var mod = _player().get("combat_modifier")
 	check(mod != null and is_equal_approx(float(mod.get("atk_mult")), 1.18), "Foxy nhận +18%% ATK từ Đá Mài 2★")
+	var shown: Array = shop.find_child("StatsPanel", true, false).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check(shown.has("118%"), "cột Foxy ở quầy hiện ngay 118%% sát thương")
 	check(_buy(shop, 3) and erm.stat_bonuses.has("atk_pct"), "mua Thẻ Tấn công")
 	check(_buy(shop, 4) and int(erm.weapon_talents[&"Sword"]) == 1, "mua Thiên Phú Kiếm → 1/5")
 	check(int(shop.find_child("Talent_Sword", true, false).get_meta("tier", -1)) == 1, "cụm đuôi Kiếm sáng 1 đuôi")
