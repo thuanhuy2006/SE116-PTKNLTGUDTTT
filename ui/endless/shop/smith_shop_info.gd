@@ -20,8 +20,8 @@ const STAT_ROWS := [
 	["crit_dmg_pct", "ST chí mạng", "stat_crit_dmg", "%", true],
 	["lifesteal_pct", "Hút máu", "stat_lifesteal", "%", true],
 	["energy_pct", "Hồi năng lượng", "stat_passive", "%", true],
-	["dr_pct", "Giảm ST nhận", "badge_endurance", "%", false],
-	["energy_bonus", "Năng lượng thêm", "energy_core", "", false],
+	["dr_pct", "Giảm ST nhận", "stat_damage_reduction", "%", false],
+	["energy_bonus", "Năng lượng thêm", "stat_energy_bonus", "", false],
 	["stamina_bonus", "Thể lực thêm", "swift_feather", "", false],
 ]
 
