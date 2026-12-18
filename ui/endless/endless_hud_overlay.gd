@@ -3,7 +3,7 @@ extends Control
 ## HUD bổ sung cho Chế độ Vô Tận (ADR 0005 – tách hoàn toàn khỏi GameHud cốt truyện):
 ## - Đỉnh giữa: Giai đoạn/Trận + Đồng hồ Cường Hóa La Hoàn (ẩn chữ thừa khi mở Shop; tự ẩn khi mở modal toàn màn).
 ## - Tắt DayNightIndicator (Mặt Trời) trong Endless, ẩn thông báo HudFeedback/HUD nền khi mở Chọn Lõi/Vũ khí.
-## - Phải dưới: Kỹ năng Echo Chính [Q] (hình, cooldown, Đồ Echo) + tối đa 2 Echo Dự Bị [Bị động].
+## - Phải dưới: Kỹ năng Echo Chính (tự tung) (hình, cooldown, Đồ Echo) + tối đa 2 Echo Dự Bị [Bị động].
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
@@ -123,7 +123,7 @@ func _build_widgets() -> void:
 	_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_ok)
 	ot_vb.add_child(_timer_bar)
 
-	# 2. Phải dưới: Cụm [Q] Echo Chính + tối đa 2 Echo Dự Bị
+	# 2. Phải dưới: Cụm Echo Chính + tối đa 2 Echo Dự Bị
 	_echo_root = HBoxContainer.new()
 	_echo_root.name = "EchoHudBox"
 	_echo_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -139,7 +139,7 @@ func _build_widgets() -> void:
 	_echo_root.add_theme_constant_override(&"separation", 8)
 	add_child(_echo_root)
 
-	# 2 ô Dự bị (bên trái của nút [Q] Chính)
+	# 2 ô Dự bị (bên trái ô Echo Chính)
 	_sub_cards.clear()
 	for i in 2:
 		var sp := PanelContainer.new()
@@ -162,7 +162,7 @@ func _build_widgets() -> void:
 		_echo_root.add_child(sp)
 		_sub_cards.append({"panel": sp, "icon_wrap": iw, "cd_lbl": cdl})
 
-	# Ô Echo Chính [Q]
+	# Ô Echo Chính (tự tung chiêu)
 	_main_panel = PanelContainer.new()
 	_main_panel.name = "MainEchoHud"
 	_main_panel.clip_contents = true
@@ -193,9 +193,6 @@ func _build_widgets() -> void:
 	_main_cd_veil.visible = false
 	m_top.add_child(_main_cd_veil)
 
-	var q_badge := _lbl("[Q]", 11, UITheme.COLOR_GOLD_BRIGHT, true)
-	q_badge.position = Vector2(2, 0)
-	m_top.add_child(q_badge)
 
 	_main_cd_lbl = _lbl("Sẵn sàng", 12, UITheme.COLOR_ECHO_CYAN, true)
 	_main_cd_lbl.set_anchors_preset(Control.PRESET_CENTER)
@@ -337,7 +334,7 @@ func _process(_delta: float) -> void:
 				_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_warn if mode == 2 else _sb_bar_ok)
 				_overtime_panel.add_theme_stylebox_override(&"panel", _sb_ot_normal)
 
-	# Cụm Echo [Q] + Dự Bị
+	# Cụm Echo Chính + Dự Bị
 	var mod = erm.get("combat_modifier")
 	var e_state: Dictionary = mod.call("get_echo_hud_state") if (mod != null and is_instance_valid(mod) and mod.has_method("get_echo_hud_state")) else {}
 	var main_id := String(e_state.get("main_echo", erm.get("main_echo")))

@@ -521,11 +521,10 @@ func t_vfx_sfx() -> void:
 	await frames(2)
 	check(not ring.visible, "Giáp Ảo hết → vòng ẩn")
 
-	# [Q] Echo Chính chủ động + Đồ trên Echo
-	check(mod.trigger_main_echo_active(), "kích hoạt Echo Chính [Q] (echo_sword)")
+	# Echo Chính tự tung chiêu khi có quái gần (không cần bấm phím) + Đồ trên Echo
 	var hstate: Dictionary = mod.get_echo_hud_state()
 	check(String(hstate.get("main_echo", "")) == "echo_sword" and float(hstate.get("main_cd_left", 0.0)) > 0.0,
-		"Echo [Q] đang đếm hồi chiêu")
+		"Echo Chính (echo_sword) tự tung chiêu khi có quái gần, đang đếm hồi chiêu")
 	var frost0 := int(Vfx.counts.get(&"proc_frost", 0))
 	mod.echo_squad.echoes[0].strike(d, 1.0)
 	check(int(Vfx.counts.get(&"proc_frost", 0)) > frost0, "Mảnh Băng trên Echo → tinh thể băng")

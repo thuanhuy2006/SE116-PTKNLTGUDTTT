@@ -2,7 +2,7 @@ extends Node
 
 ## Autoload EndlessRunManager – nguồn sự thật duy nhất của 1 lượt chơi Chế độ Vô Tận (Endless Redesign).
 ## Giữ máy trạng thái cấp Run, kinh tế Chiến Tranh Tiền Tệ (Vàng, Lợi tức, Chuỗi thắng nhanh, Cấp Shop,
-## Khóa từng ô hàng hóa), 4 Vũ khí (Thiên Phú + 3 ô Trang bị / vũ khí), Echo (1 Chính [Q] + 1 ô Trang bị +
+## Khóa từng ô hàng hóa), 4 Vũ khí (Thiên Phú + 3 ô Trang bị / vũ khí), Echo (1 Chính tự tung chiêu + 1 ô Trang bị +
 ## 2 Dự Bị [Bị động]), Kho Dự Bị 10 ô, tự hợp nhất 1★ → 2★ → 3★, Lõi Nâng Cấp GĐ 1–3, Echo GĐ 4–6,
 ## và Save / Resume qua SaveManager (CHỈ 2 section "endless_run" và "endless_record", SAVE_VERSION = 2).
 
@@ -66,7 +66,7 @@ var weapon_talents: Dictionary = {}
 var weapon_items: Dictionary = {}
 var bench_items: Array = []
 var active_augments: Array[String] = []
-## Hệ thống Echo (GĐ 4–6): tối đa 3 Echo (1 Chính [Q] + 2 Dự Bị [Bị động]), 1 ô Đồ trên Echo Chính.
+## Hệ thống Echo (GĐ 4–6): tối đa 3 Echo (1 Chính tự tung chiêu + 2 Dự Bị [Bị động]), 1 ô Đồ trên Echo Chính.
 var unlocked_echoes: Array[String] = []
 var main_echo: String = ""
 var sub_echoes: Array[String] = []

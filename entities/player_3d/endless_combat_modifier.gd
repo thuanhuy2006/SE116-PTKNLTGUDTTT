@@ -1098,8 +1098,7 @@ func _input(event: InputEvent) -> void:
 		or (event is InputEventKey and (event as InputEventKey).keycode == KEY_Q)
 	if not is_q:
 		return
-	if _in_combat():
-		trigger_main_echo_active()
+	# Echo tự tung chiêu (EchoSquad.auto_cast) – phím Q chỉ bị nuốt để không đổi ngày / đêm trong Vô Tận.
 	var vp := get_viewport()
 	if vp != null:
 		vp.set_input_as_handled()

@@ -1,6 +1,6 @@
 extends Node
 
-## Đội hình Echo của Foxy (1 Echo Chính [Q] + tối đa 2 Echo Dự Bị [Bị động]):
+## Đội hình Echo của Foxy (1 Echo Chính tự tung chiêu + tối đa 2 Echo Dự Bị [Bị động]):
 ## - Spawn tối đa 1 mô hình 3D (Echo Chính) đi theo Foxy giữa Đấu trường và các màn Boss.
 ## - Echo Dự Bị KHÔNG spawn thân 3D; chỉ cộng chỉ số nền & kích hoạt kỹ năng Bị Động riêng.
 
@@ -18,6 +18,8 @@ var sub_echoes: Array[String] = []
 var _main_cd_left: float = 0.0
 var _sub_cds: Dictionary = {}
 var _signature: String = ""
+## Echo Chính tự tung chiêu khi hết hồi và có quái trong tầm (tắt chỉ để test đo từng chiêu).
+var auto_cast := true
 
 
 func setup(p_mod: Node, p_foxy: Node) -> void:
@@ -72,6 +74,10 @@ func sync() -> void:
 func _physics_process(delta: float) -> void:
 	if _main_cd_left > 0.0:
 		_main_cd_left = maxf(_main_cd_left - delta, 0.0)
+	elif auto_cast and main_echo != "" and not echoes.is_empty() and mod != null and bool(mod.call("_in_combat")):
+		var eco := echoes[0]
+		if is_instance_valid(eco) and bool(eco.call("wants_cast")):
+			trigger_active_skill()
 	for sid in _sub_cds.keys():
 		if float(_sub_cds[sid]) > 0.0:
 			_sub_cds[sid] = maxf(float(_sub_cds[sid]) - delta, 0.0)
@@ -80,7 +86,7 @@ func _physics_process(delta: float) -> void:
 			_trigger_sub_guardian()
 
 
-## Hồi năng lượng trên món Echo Chính đeo → chiêu [Q] hồi nhanh hơn (một nửa phần trăm).
+## Hồi năng lượng trên món Echo Chính đeo → chiêu Echo hồi nhanh hơn (một nửa phần trăm).
 func _echo_item_energy() -> float:
 	if mod == null:
 		return 0.0

@@ -25,6 +25,8 @@ var foxy
 var mod
 var dummies: Array = []
 var _backup: Dictionary = {}
+## Echo tự tung chiêu: tắt ở các mục đo sát thương từng chiêu (gọi tay), bật ở mục tự tung.
+var auto_on := false
 
 
 func _initialize() -> void:
@@ -62,6 +64,7 @@ func _run() -> void:
 	await t_story_no_echo()
 	await t_start_stage4_echo()
 	await t_spawn_only_main_hologram()
+	await t_auto_cast()
 	await t_main_active_q_all_6()
 	await t_reserve_passives_all_6()
 	await t_echo_item_q_and_cd()
@@ -178,6 +181,8 @@ func set_formation(p_main: String, p_subs: Array[String], p_item: Variant = null
 	erm.sub_echoes = p_subs.duplicate()
 	erm.echo_item = p_item
 	mod.refresh_stats()
+	if _squad() != null:
+		_squad().auto_cast = auto_on
 	await frames(2)
 
 
@@ -298,12 +303,74 @@ func t_spawn_only_main_hologram() -> void:
 		if ec != null and ec.hologram_material() != null:
 			colors[str(ec.hologram_material().get_shader_parameter("echo_color"))] = true
 	check(colors.size() == 6, "6 Echo có 6 màu hologram phân biệt (%d)" % colors.size())
-	# Echo Chính KHÔNG tự đánh theo thời gian hay theo đòn thường
+	# Echo Chính không theo đòn thường của Foxy (chỉ tự tung chiêu – xem [5b])
 	await set_formation("echo_sword", [], null)
 	var d := _dummy(foxy.global_position + Vector3(0, 0, 3))
 	foxy.attack_landed.emit(d)
 	await frames(70)
-	check(d.received.is_empty(), "Echo Chính KHÔNG tự đánh và KHÔNG tự kích bị động khi chưa bấm Q")
+	check(d.received.is_empty(), "Echo Chính không đánh theo đòn thường của Foxy")
+	_clear_dummies()
+
+
+# --- [5b] Echo tự tung chiêu: hiện ra chỗ tung, đánh, rồi biến mất ---------------------------
+
+func t_auto_cast() -> void:
+	print("[5b] Echo tự tung chiêu khi có quái, hiện ra rồi biến mất, không đi theo Foxy")
+	_clear_dummies()
+	auto_on = true
+	await set_formation("echo_sword", [], null)
+	var sq := _squad()
+	var e = first_echo()
+	check(sq.auto_cast, "Echo tự tung chiêu là mặc định của trò chơi")
+	check(e != null and not e.is_shown(), "chưa có quái: Echo không hiện")
+	# Foxy đi xa: Echo không đi theo
+	var p0: Vector3 = e.global_position
+	foxy.global_position += Vector3(6, 0, 0)
+	await frames(30)
+	check(e.global_position.distance_to(p0) < 0.01 and not e.is_shown(), "Echo không bay theo Foxy")
+	foxy.global_position -= Vector3(6, 0, 0)
+	await frames(2)
+	# có quái trong tầm → tự tung, không cần bấm gì
+	sq._main_cd_left = 0.0
+	var a := _dummy(foxy.global_position + Vector3(0, 0, 4))
+	await frames(4)
+	check(a.received.size() > 0, "có quái trong tầm → Echo tự tung chiêu (%d đòn)" % a.received.size())
+	check(e.is_shown(), "lúc tung chiêu Echo hiện ra")
+	check(e.global_position.distance_to(a.global_position) < 2.5, "Echo hiện ngay chỗ quái")
+	check(float(sq.get_hud_state().get("main_cd_left", 0.0)) > 1.0, "tung xong vào thời gian hồi (HUD thấy được)")
+	await frames(int(Engine.physics_ticks_per_second * 1.6))
+	check(not e.is_shown(), "tung chiêu xong Echo tự biến mất")
+	# trong lúc hồi không tung lại
+	a.reset_log()
+	await frames(30)
+	check(a.received.is_empty(), "đang hồi chiêu thì không tung lại")
+	# quái ngoài tầm → không tung
+	sq._main_cd_left = 0.0
+	a.global_position = foxy.global_position + Vector3(0, 0, 40)
+	a.reset_log()
+	await frames(10)
+	check(a.received.is_empty() and not e.is_shown(), "quái ngoài tầm → Echo không tung chiêu")
+	# ngoài trận (Cửa hàng) → không tung
+	a.global_position = foxy.global_position + Vector3(0, 0, 4)
+	var st0 = erm.state
+	erm.state = erm.RunState.SHOP
+	await frames(10)
+	check(a.received.is_empty(), "ngoài trận (Cửa hàng) Echo không tung chiêu")
+	erm.state = st0
+	await frames(4)
+	check(a.received.size() > 0, "vào lại trận → tự tung tiếp")
+	# Hộ Ảnh: tung khi có quái gần Foxy
+	await set_formation("echo_guardian", [], null)
+	_squad()._main_cd_left = 0.0
+	mod.virtual_shield = 0.0
+	a.global_position = foxy.global_position + Vector3(0, 0, 3)
+	await frames(4)
+	check(mod.virtual_shield > 0.0, "Hộ Ảnh tự bọc giáp cho Foxy khi quái đến gần")
+	mod.virtual_shield = 0.0
+	_clear_dummies()
+	auto_on = false
+	await set_formation("echo_sword", [], null)
+	await frames(int(Engine.physics_ticks_per_second * 1.6))
 
 
 # --- [6] 6 Chiêu Chủ Động [Q] ---------------------------------------------------------------
@@ -387,11 +454,12 @@ func t_main_active_q_all_6() -> void:
 	var night0: bool = bool(dn.is_night) if dn != null else false
 	await set_formation("echo_sword", [], null)
 	a.reset_log()
+	_squad()._main_cd_left = 0.0
 	var ev := InputEventKey.new()
 	ev.keycode = KEY_Q
 	ev.pressed = true
 	mod._input(ev)
-	check(a.received.size() == 4, "InputEvent KEY_Q kích hoạt trực tiếp [Q] Echo Chính")
+	check(a.received.is_empty(), "bấm Q không tung chiêu Echo (Echo tự tung)")
 	if dn != null:
 		check(bool(dn.is_night) == night0, "bấm Q trong Endless không đảo DayNight")
 

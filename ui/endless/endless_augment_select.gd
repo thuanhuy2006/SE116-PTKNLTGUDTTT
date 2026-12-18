@@ -54,7 +54,7 @@ func refresh() -> void:
 	UIFx.ensure_modal_backdrop(self, backdrop_col, "moon_spirit" if _is_echo_mode else "arcane_gold")
 
 	var sub_text := (
-		"Giai đoạn %d · Echo đầu vào Ô Chính [Q]" % stage_no
+		"Giai đoạn %d · Echo đầu vào Ô Chính" % stage_no
 		if _is_echo_mode else
 		"Giai đoạn %d" % stage_no
 	)
@@ -200,8 +200,7 @@ func _populate_echo_card(inner: VBoxContainer, id: String, def: Resource, scale_
 	inner.add_child(_make_pill("Hệ " + hint_text, accent))
 
 	var q_body := String(def.active_description) if def != null else ""
-	q_body = q_body.trim_prefix("[Q] ")
-	var box_q := _make_skill_box("CHỦ ĐỘNG [Q]", q_body, Color(0.08, 0.16, 0.24, 0.85), UITheme.COLOR_ECHO_CYAN, roundi(10.0 * scale_k))
+	var box_q := _make_skill_box("TỰ TUNG CHIÊU", q_body, Color(0.08, 0.16, 0.24, 0.85), UITheme.COLOR_ECHO_CYAN, roundi(10.0 * scale_k))
 	inner.add_child(box_q)
 
 	var p_body := String(def.passive_description) if def != null else ""

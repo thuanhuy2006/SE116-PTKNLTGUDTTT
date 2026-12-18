@@ -188,7 +188,7 @@ func show_item(
 		var eff_bb := _format_item_effect_bbcode(def, active_idx)
 		_vbox.add_child(_make_bbcode_label(eff_bb, 12))
 
-	# 4. Cảnh báo ngữ cảnh (Lệch Tag / Echo 50% / Echo [Q])
+	# 4. Cảnh báo ngữ cảnh (Lệch Tag / Echo 50% / Echo ra đòn)
 	if tag_mismatch:
 		_vbox.add_child(_make_callout_box(
 			"⚠ LỆCH TAG: Chỉ nhận chỉ số nền, không kích hoạt công dụng [%s]!" % String(tinfo.text),
@@ -201,7 +201,7 @@ func show_item(
 		))
 	elif echo_mode == "offensive":
 		_vbox.add_child(_make_callout_box(
-			"❖ Lắp trên Echo: Kích hoạt hiệu ứng khi Echo [Q] ra đòn.",
+			"❖ Lắp trên Echo: Kích hoạt hiệu ứng khi Echo ra đòn.",
 			Color("#6BE5FF")
 		))
 

@@ -1,9 +1,9 @@
 extends Node3D
 
-## EndlessEcho – Linh Ảnh 3D của Ô Echo Chính (1 Chính [Q], Foxy.glb thu nhỏ 0,78×).
-## - CHỈ hiển thị 1 hologram duy nhất cho Echo Chính. Không tự đánh thường hay chạy bị động riêng;
-##   chỉ xuất chiêu Chủ Động [Q] khi người chơi kích hoạt (0 Nội tại, chiêu dùng từ EchoSquad).
-## - Ô Đồ Echo (`equipped_item`): đồ tấn công kích hoạt qua các đòn [Q] của Echo;
+## EndlessEcho – Linh Ảnh 3D của Ô Echo Chính (Foxy.glb thu nhỏ 0,78×).
+## - Bình thường KHÔNG hiện, không bay theo Foxy. EchoSquad tự tung chiêu khi hết hồi và có quái trong tầm
+##   (`wants_cast`): Echo hiện ra ngay chỗ tung chiêu, đánh, rồi mờ dần biến mất (`SHOW_TIME`). Không cần bấm phím.
+## - Ô Đồ Echo (`equipped_item`): đồ tấn công kích hoạt qua các đòn của Echo;
 ##   đồ phòng hộ / hồi máu (`badge_endurance`, `vampiric_blade`, `phoenix_heart`) truyền 50% sang Foxy.
 
 const Rules := preload("res://data/endless/endless_rules.gd")
@@ -15,8 +15,12 @@ const Vfx := preload("res://entities/endless/endless_vfx_helper.gd")
 const MODEL_SCALE := 0.78
 const HOVER := 0.35
 const SCAN_RADIUS := 14.0
-const FOLLOW_SHARPNESS := 8.0
 const ANCHOR_OFFSET := Vector2(1.25, 1.15)
+## Echo hiện bao lâu sau khi tung chiêu (giây), rồi mờ dần trong FADE_TIME.
+const SHOW_TIME := 0.75
+const FADE_TIME := 0.35
+## Echo Hộ Vệ tự tung khi quái tới gần Foxy hơn tầm đẩy lùi + chừng này mét.
+const GUARD_TRIGGER_EXTRA := 1.5
 const DEFENSIVE_ITEMS: Array[String] = ["badge_endurance", "vampiric_blade", "phoenix_heart"]
 
 var echo_id: String = "echo_sword"
@@ -31,6 +35,8 @@ var last_crit: bool = false
 var _gauntlet_count: int = 0
 var _model: Node3D
 var _material: ShaderMaterial
+var _show_tween: Tween
+var _glow := 0.0
 var rng := RandomNumberGenerator.new()
 
 
@@ -47,6 +53,7 @@ func _ready() -> void:
 	_build_model()
 	if foxy != null and is_instance_valid(foxy):
 		global_position = anchor_position()
+	_set_glow(0.0)
 
 
 func _build_model() -> void:
@@ -97,17 +104,51 @@ func anchor_position() -> Vector3:
 	return (foxy.global_position as Vector3) + right * ANCHOR_OFFSET.x - fwd * ANCHOR_OFFSET.y + Vector3.UP * HOVER
 
 
-func _physics_process(delta: float) -> void:
-	if foxy == null or not is_instance_valid(foxy):
-		return
-	var target := anchor_position()
-	global_position = global_position.lerp(target, 1.0 - exp(-FOLLOW_SHARPNESS * delta))
-	var fwd: Vector3 = foxy.forward() if foxy.has_method("forward") else Vector3.FORWARD
-	if Vector2(fwd.x, fwd.z).length_squared() > 0.0001:
-		rotation.y = lerp_angle(rotation.y, atan2(fwd.x, fwd.z), 1.0 - exp(-10.0 * delta))
+## Echo đang hiện (trong lúc tung chiêu).
+func is_shown() -> bool:
+	return visible and _glow > 0.01
 
 
-# --- Chiêu Chủ Động [Q] của 6 Echo ---------------------------------------------------------------
+## Có quái trong tầm chiêu của Echo này không (EchoSquad hỏi trước khi tự tung).
+func wants_cast() -> bool:
+	if foxy == null or not is_instance_valid(foxy) or mod == null:
+		return false
+	var def: Resource = Catalog.echo(echo_id)
+	var p: Dictionary = def.active_params if def != null else {}
+	match echo_id:
+		"echo_sword":
+			return nearest_enemy(float(p.get("range", 14.0))) != null
+		"echo_fan":
+			return nearest_enemy(float(p.get("length", 11.0))) != null
+		"echo_gun":
+			return not enemies_near(foxy.global_position, float(p.get("range", 18.0))).is_empty()
+		"echo_guardian":
+			return not enemies_near(foxy.global_position, float(p.get("radius", 4.5)) + GUARD_TRIGGER_EXTRA).is_empty()
+	return nearest_enemy(SCAN_RADIUS) != null
+
+
+func _set_glow(v: float) -> void:
+	_glow = v
+	visible = v > 0.001
+	if _material != null:
+		_material.set_shader_parameter("intensity", v)
+
+
+## Hiện ra ở chỗ đang đứng (quay mặt về `look_at_pos`), lóe sáng, giữ SHOW_TIME rồi mờ dần biến mất.
+func _appear(look_at_pos: Vector3) -> void:
+	var to := look_at_pos - global_position
+	if Vector2(to.x, to.z).length_squared() > 0.0001:
+		rotation.y = atan2(to.x, to.z)
+	if _show_tween != null and _show_tween.is_valid():
+		_show_tween.kill()
+	_set_glow(2.2)
+	_show_tween = create_tween()
+	_show_tween.tween_method(_set_glow, 2.2, 1.0, 0.25)
+	_show_tween.tween_interval(maxf(SHOW_TIME - 0.25, 0.0))
+	_show_tween.tween_method(_set_glow, 1.0, 0.0, FADE_TIME)
+
+
+# --- Chiêu Chủ Động của 6 Echo (tự tung) ---------------------------------------------------------
 
 func cast_active_skill() -> bool:
 	if foxy == null or not is_instance_valid(foxy) or mod == null:
@@ -146,7 +187,7 @@ func _cast_sword(p: Dictionary) -> bool:
 		for e in targets:
 			strike(e, per_slash)
 	Vfx.cross_slash(self, center, foxy.forward() if foxy.has_method("forward") else Vector3.FORWARD)
-	_flash()
+	_appear(center)
 	return true
 
 
@@ -182,7 +223,7 @@ func _cast_fan(p: Dictionary) -> bool:
 		strike(e, ratio)
 	for step_m in [2.5, 6.0, 9.5]:
 		Vfx.proc_fx(self, origin + dir * step_m, &"frost")
-	_flash()
+	_appear(origin + dir * 6.0)
 	return true
 
 
@@ -199,6 +240,16 @@ func _cast_gun(p: Dictionary) -> bool:
 		var da := (ea as Node3D).global_position.distance_squared_to(foxy.global_position)
 		var db := (eb as Node3D).global_position.distance_squared_to(foxy.global_position)
 		return da < db)
+	var first: Node3D = null
+	for c in list:
+		if is_instance_valid(c):
+			first = c
+			break
+	if first != null:
+		var aim: Vector3 = first.global_position - foxy.global_position
+		aim.y = 0.0
+		aim = aim.normalized() if aim.length_squared() > 0.01 else Vector3.FORWARD
+		global_position = (foxy.global_position as Vector3) + aim * 1.6 + Vector3(-aim.z, 0.0, aim.x) * 0.9 + Vector3.UP * HOVER
 	for i in shots:
 		var target: Node = null
 		for c in list:
@@ -208,7 +259,7 @@ func _cast_gun(p: Dictionary) -> bool:
 		if target != null:
 			strike(target, per_shot)
 			Vfx.proc_fx(self, (target as Node3D).global_position, &"lightning")
-	_flash()
+	_appear(first.global_position if first != null and is_instance_valid(first) else global_position + Vector3.FORWARD)
 	return true
 
 
@@ -226,7 +277,7 @@ func _cast_hammer(p: Dictionary) -> bool:
 		if foxy.has_method("apply_enemy_slow"):
 			foxy.apply_enemy_slow(e, stun_dur, 0.5)
 	Vfx.proc_fx(self, center, &"aftershock")
-	_flash()
+	_appear(center + (center - foxy.global_position))
 	return true
 
 
@@ -246,7 +297,8 @@ func _cast_guardian(p: Dictionary) -> bool:
 		if foxy.has_method("apply_enemy_displacement"):
 			foxy.apply_enemy_displacement(e, away * push + Vector3.UP * 2.0, 0.45)
 		strike(e, ratio)
-	_flash()
+	global_position = anchor_position()
+	_appear(center + (foxy.forward() if foxy.has_method("forward") else Vector3.FORWARD) * 3.0)
 	return true
 
 
@@ -271,7 +323,7 @@ func _cast_striker(p: Dictionary) -> bool:
 		strike(e, chain_ratio)
 		Vfx.proc_fx(self, (e as Node3D).global_position, &"lightning")
 		chained += 1
-	_flash()
+	_appear(center + (center - foxy.global_position))
 	return true
 
 
@@ -400,11 +452,3 @@ func _densest_cluster_center(radius: float) -> Vector3:
 			best_count = cnt
 			best_pos = pos
 	return best_pos
-
-
-func _flash() -> void:
-	if _material == null:
-		return
-	_material.set_shader_parameter("intensity", 2.2)
-	var tw := create_tween()
-	tw.tween_method(func(v: float) -> void: _material.set_shader_parameter("intensity", v), 2.2, 1.0, 0.25)

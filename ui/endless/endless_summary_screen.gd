@@ -1,7 +1,7 @@
 extends "res://ui/endless/endless_modal_base.gd"
 
 ## Màn Tổng kết Run Endless: trực quan 4 Vũ khí (3 ô Trang bị / Thiên Phú),
-## đội hình Echo (1 Chính [Q] + Đồ Echo + 2 Dự Bị), 3 Lõi Nâng Cấp, Chuỗi thắng & Kỷ lục mới.
+## đội hình Echo (1 Chính + Đồ Echo + 2 Dự Bị), 3 Lõi Nâng Cấp, Chuỗi thắng & Kỷ lục mới.
 
 signal replay_chosen
 signal menu_chosen
@@ -103,7 +103,7 @@ func refresh() -> void:
 		var mrow := HBoxContainer.new()
 		mrow.add_theme_constant_override(&"separation", 6)
 		mrow.add_child(UITheme.create_icon(main_id, Vector2(24, 24), UITheme.COLOR_ECHO_CYAN))
-		var mtxt := "Chính [Q]: " + (String(mdef.display_name) if mdef != null else main_id)
+		var mtxt := "Echo Chính: " + (String(mdef.display_name) if mdef != null else main_id)
 		var eitem = s.get("echo_item")
 		if eitem is Dictionary:
 			var edef: Resource = Catalog.item(String(eitem.get("id", "")))
@@ -113,7 +113,7 @@ func refresh() -> void:
 		mrow.add_child(m_lbl)
 		right_vb.add_child(mrow)
 	else:
-		var me_lbl := make_label("Echo Chính [Q]: Chưa mở", 13, UITheme.COLOR_TEXT_MUTED)
+		var me_lbl := make_label("Echo Chính: Chưa mở", 13, UITheme.COLOR_TEXT_MUTED)
 		me_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		right_vb.add_child(me_lbl)
 
