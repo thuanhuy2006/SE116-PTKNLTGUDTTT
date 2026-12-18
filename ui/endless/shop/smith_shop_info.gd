@@ -254,7 +254,7 @@ static func _compute(s: Dictionary) -> Dictionary:
 		"max_hp": s.max_hp + roundi(float(sum.get("max_hp", 0.0))),
 		"atk_pct": roundi((1.0 + float(sum.get("atk_pct", 0.0))) * 100.0),
 		"crit_pct": roundi(clampf(crit, 0.0, cap.crit_rate) * 100.0),
-		"crit_dmg_pct": roundi((1.5 + float(sum.get("crit_dmg", 0.0)) + maxf(crit - cap.crit_rate, 0.0) * Rules.CRIT_OVERFLOW_TO_DMG) * 100.0),
+		"crit_dmg_pct": roundi((Rules.BASE_CRIT_DMG + float(sum.get("crit_dmg", 0.0)) + maxf(crit - cap.crit_rate, 0.0) * Rules.CRIT_OVERFLOW_TO_DMG) * 100.0),
 		"energy_pct": roundi((1.0 + minf(float(sum.get("passive_gain_pct", 0.0)), cap.passive_gain_pct)) * 100.0),
 		"energy_bonus": 10 if (s.augments as Array).has("endless_passive") else 0,
 		"dr_pct": roundi(clampf(dr, 0.0, cap.damage_reduction) * 100.0),

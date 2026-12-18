@@ -11,61 +11,148 @@ const RARITY_COMMON := 0
 const RARITY_RARE := 1
 const RARITY_EPIC := 2
 const RARITY_LEGENDARY := 3
-const RARITY_COSTS: Array[int] = [3, 5, 8, 12]
 
-## Hệ số chỉ số & hiệu ứng theo sao: 1★ = 1.0x, 2★ = 1.8x, 3★ = 3.0x.
-const STAR_MULTS: Array[float] = [1.0, 1.8, 3.0]
+## Số ô cố định – giao diện vẽ theo các số này nên KHÔNG nằm trong file cân bằng.
 const MAX_STAR := 3
-
-const START_GOLD := 8
-const START_MAX_HP := 100
-const INTEREST_STEP := 10
-const INTEREST_CAP_DEFAULT := 50
-const INTEREST_CAP_KING := 100
-
 const SHOP_MAX_LEVEL := 6
-## EXP cần để lên cấp kế ở Lv 1..5 (Lv 6 là tối đa).
-const SHOP_EXP_TO_NEXT: Array[int] = [4, 8, 16, 28, 44]
-## Tỉ lệ phẩm chất [Thường, Hiếm, Sử Thi, Huyền Thoại] theo Cấp Shop Lv 1..6.
-const SHOP_ODDS: Array = [
-	[0.80, 0.20, 0.00, 0.00],
-	[0.60, 0.35, 0.05, 0.00],
-	[0.42, 0.40, 0.16, 0.02],
-	[0.25, 0.40, 0.27, 0.08],
-	[0.15, 0.30, 0.37, 0.18],
-	[0.08, 0.22, 0.40, 0.30],
-]
-const BUY_EXP_COST := 4
-const BUY_EXP_COST_SCHOLAR := 2
-const BUY_EXP_AMOUNT := 4
-const EXP_PER_ROUND := 2
-const EXP_PER_BOSS := 4
-const REROLL_COST := 2
-const SHOP_OFFER_COUNT := 5
-## Tỉ lệ loại mặt hàng mỗi ô Shop: 50% Trang bị / 30% Thẻ Chỉ số / 20% Thiên Phú.
-const OFFER_WEIGHT_ITEM := 0.50
-const OFFER_WEIGHT_STAT := 0.30
-const OFFER_WEIGHT_TALENT := 0.20
-
 const BENCH_SIZE := 10
 const WEAPON_SLOTS := 3
 const MAX_ECHOES := 3
 const MAX_SUB_ECHOES := 2
 const MAX_TALENT := 5
-const TALENT_COSTS: Array[int] = [4, 6, 8, 10, 14]
+const WAVE_ROUNDS := 4
 
-## Nền sát thương cho proc Trang bị / Lõi / Echo, độc lập với vũ khí đang cầm.
-const BASE_PROC_ATK := 10.0
-## Mức tối đa của các chỉ số lên nữa thì vô lí (tổng mọi nguồn: thẻ + đồ + Echo + Lõi). Máu, sát thương, ST chí mạng
-## không giới hạn vì quái cũng mạnh lên mãi. `passive_gain_pct` là phần CỘNG THÊM: +100% → hồi năng lượng 200%.
-const STAT_CAPS := {"crit_rate": 1.0, "lifesteal_pct": 0.25, "passive_gain_pct": 1.0, "damage_reduction": 0.60}
-## Phần chí mạng vượt 100% đổi thành ST chí mạng theo hệ số này.
-const CRIT_OVERFLOW_TO_DMG := 0.5
+# --- Số cân bằng: nạp từ file cân bằng (data/endless/endless_balance.tres) ---------------
+# Giữ tên viết hoa như hằng số cũ để code khác không phải sửa. ĐỪNG sửa số ở đây – sửa trong file .tres.
+const BALANCE_PATH := "res://data/endless/endless_balance.tres"
+const BALANCE_SETTING := "endless/balance_file"
 
-const AUGMENT_CHOICES := 3
-const AUGMENT_MAX_STAGE := 3
-const ECHO_MIN_STAGE := 4
-const ECHO_MAX_STAGE := 6
+static var balance: Resource
+static var RARITY_COSTS: Array[int] = []
+static var STAR_MULTS: Array[float] = []
+static var START_GOLD: int
+static var START_MAX_HP: int
+static var INTEREST_STEP: int
+static var INTEREST_CAP_DEFAULT: int
+static var INTEREST_CAP_KING: int
+static var SHOP_EXP_TO_NEXT: Array[int] = []
+## Tỉ lệ phẩm chất [Thường, Hiếm, Sử Thi, Huyền Thoại] theo Cấp Shop Lv 1..6.
+static var SHOP_ODDS: Array = []
+static var BUY_EXP_COST: int
+static var BUY_EXP_COST_SCHOLAR: int
+static var BUY_EXP_AMOUNT: int
+static var EXP_PER_ROUND: int
+static var EXP_PER_BOSS: int
+static var REROLL_COST: int
+static var SHOP_OFFER_COUNT: int
+static var OFFER_WEIGHT_ITEM: float
+static var OFFER_WEIGHT_STAT: float
+static var OFFER_WEIGHT_TALENT: float
+static var TALENT_COSTS: Array[int] = []
+static var BASE_PROC_ATK: float
+## Mức tối đa của các chỉ số lên nữa thì vô lí (tổng thẻ + đồ + Echo + Lõi). `passive_gain_pct` là phần CỘNG THÊM.
+static var STAT_CAPS: Dictionary = {}
+static var CRIT_OVERFLOW_TO_DMG: float
+static var BASE_CRIT_DMG: float
+static var LIFESTEAL_HEAL_PER_SEC: float
+static var BASE_MAX_PASSIVE: int
+static var ULT_GAIN_BASIC: float
+static var ULT_GAIN_SKILL: float
+static var ULT_GAIN_HURT: float
+static var ARMOR_BLOCK: float
+static var ECHO_TRANSFER_RATIO: float
+static var AUGMENT_CHOICES: int
+static var AUGMENT_MAX_STAGE: int
+static var ECHO_MIN_STAGE: int
+static var ECHO_MAX_STAGE: int
+static var MAX_ALIVE: int
+static var SUB_WAVE_SIZE: int
+static var SUB_WAVE_PAUSE: float
+static var TELEGRAPH_TIME: float
+static var HEAL_ORB_ROUND: float
+static var HEAL_ORB_BOSS: float
+static var HEAL_ORB_AUTO_ATTRACT: float
+static var OVERTIME_STEP_SEC: float
+static var OVERTIME_DMG_PER_TIER: float
+static var OVERTIME_SPD_PER_TIER: float
+static var OVERTIME_SPD_CAP: float
+
+
+static func _static_init() -> void:
+	use_balance(load(_balance_path()))
+
+
+## File cân bằng đang chọn: tham số dòng lệnh `-- balance=res://…` > Project Setting `endless/balance_file` > file chính.
+static func _balance_path() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("balance="):
+			var p := a.substr(8)
+			if ResourceLoader.exists(p):
+				return p
+			push_warning("Vô Tận: không thấy file cân bằng %s – dùng file chính" % p)
+	var setting := str(ProjectSettings.get_setting(BALANCE_SETTING, ""))
+	if setting != "" and ResourceLoader.exists(setting):
+		return setting
+	return BALANCE_PATH
+
+
+## Dùng file cân bằng `b` cho cả luật Vô Tận (test / bản thử). File hỏng thì cảnh báo, vẫn dùng.
+static func use_balance(b: Resource) -> void:
+	if b == null:
+		push_error("Vô Tận: không nạp được file cân bằng")
+		return
+	for problem in b.validate():
+		push_warning("File cân bằng Vô Tận: " + problem)
+	balance = b
+	RARITY_COSTS.assign(Array(b.rarity_costs))
+	STAR_MULTS.assign(Array(b.star_mults))
+	START_GOLD = b.start_gold
+	START_MAX_HP = b.start_max_hp
+	INTEREST_STEP = maxi(b.interest_step, 1)
+	INTEREST_CAP_DEFAULT = b.interest_cap
+	INTEREST_CAP_KING = b.interest_cap_king
+	SHOP_EXP_TO_NEXT.assign(Array(b.shop_exp_to_next))
+	SHOP_ODDS = []
+	for row in b.shop_odds:
+		SHOP_ODDS.append(Array(row))
+	BUY_EXP_COST = b.buy_exp_cost
+	BUY_EXP_COST_SCHOLAR = b.buy_exp_cost_scholar
+	BUY_EXP_AMOUNT = b.buy_exp_amount
+	EXP_PER_ROUND = b.exp_per_round
+	EXP_PER_BOSS = b.exp_per_boss
+	REROLL_COST = b.reroll_cost
+	SHOP_OFFER_COUNT = b.shop_offer_count
+	OFFER_WEIGHT_ITEM = b.offer_weight_item
+	OFFER_WEIGHT_STAT = b.offer_weight_stat
+	OFFER_WEIGHT_TALENT = b.offer_weight_talent
+	TALENT_COSTS.assign(Array(b.talent_costs))
+	BASE_PROC_ATK = b.base_proc_atk
+	STAT_CAPS = {"crit_rate": b.stat_cap_crit_rate, "lifesteal_pct": b.stat_cap_lifesteal,
+		"passive_gain_pct": b.stat_cap_passive_gain, "damage_reduction": b.stat_cap_damage_reduction}
+	CRIT_OVERFLOW_TO_DMG = b.crit_overflow_to_dmg
+	BASE_CRIT_DMG = b.base_crit_dmg
+	LIFESTEAL_HEAL_PER_SEC = b.lifesteal_heal_per_sec
+	BASE_MAX_PASSIVE = b.base_max_passive
+	ULT_GAIN_BASIC = b.ult_gain_basic
+	ULT_GAIN_SKILL = b.ult_gain_skill
+	ULT_GAIN_HURT = b.ult_gain_hurt
+	ARMOR_BLOCK = b.armor_block
+	ECHO_TRANSFER_RATIO = b.echo_transfer_ratio
+	AUGMENT_CHOICES = b.augment_choices
+	AUGMENT_MAX_STAGE = b.augment_max_stage
+	ECHO_MIN_STAGE = b.echo_min_stage
+	ECHO_MAX_STAGE = b.echo_max_stage
+	MAX_ALIVE = b.max_alive
+	SUB_WAVE_SIZE = b.sub_wave_size
+	SUB_WAVE_PAUSE = b.sub_wave_pause
+	TELEGRAPH_TIME = b.telegraph_time
+	HEAL_ORB_ROUND = b.heal_orb_round
+	HEAL_ORB_BOSS = b.heal_orb_boss
+	HEAL_ORB_AUTO_ATTRACT = b.heal_orb_auto_attract
+	OVERTIME_STEP_SEC = b.overtime_step_sec
+	OVERTIME_DMG_PER_TIER = b.overtime_dmg_per_tier
+	OVERTIME_SPD_PER_TIER = b.overtime_spd_per_tier
+	OVERTIME_SPD_CAP = b.overtime_spd_cap
 
 
 static func star_mult(star: int) -> float:
@@ -80,7 +167,9 @@ static func star_copies(star: int) -> int:
 # --- Kinh tế ----------------------------------------------------------------
 
 ## Lợi tức: mỗi 10 Vàng đang giữ → +1 Vàng, tính tới trần `cap_gold` (mặc định 50 → tối đa +5).
-static func compute_interest(gold: int, cap_gold: int = INTEREST_CAP_DEFAULT, locked: bool = false) -> int:
+static func compute_interest(gold: int, cap_gold: int = -1, locked: bool = false) -> int:
+	if cap_gold < 0:
+		cap_gold = INTEREST_CAP_DEFAULT
 	if locked or gold <= 0 or cap_gold <= 0:
 		return 0
 	return int(floor(float(mini(gold, cap_gold)) / float(INTEREST_STEP)))
@@ -94,48 +183,44 @@ static func interest_locked_for(augments: Array) -> bool:
 	return augments.has("hot_money")
 
 
-## Lương cơ bản qua trận thường X-1..X-4: 5 + floor((Stage - 1)/2), trần 9.
+## Lương cơ bản trận thường X-1..X-4: cột "Lương trận" của bảng Giai đoạn (sau bảng giữ như dòng cuối).
 static func round_reward(stage: int) -> int:
-	return mini(5 + int((maxi(stage, 1) - 1) / 2), 9)
+	return balance.stage_row(stage).round_reward
 
 
-## Lương cơ bản hạ Boss X-5: 10 + Stage × 2.
+## Lương cơ bản hạ Boss X-5: cột "Lương Boss" (sau bảng cộng thêm mỗi Giai đoạn).
 static func boss_reward(stage: int) -> int:
-	return 10 + maxi(stage, 1) * 2
+	return balance.stage_row(stage).boss_reward + balance.boss_reward_step * balance.stages_past_table(stage)
 
 
-## Thưởng Chuỗi Thắng Nhanh (tính sau khi cộng chuỗi): 0..1→0, 2..3→1, 4..5→2, 6+→3.
+## Thưởng Chuỗi Thắng Nhanh (tính sau khi cộng chuỗi): +1 Vàng mỗi mốc đã đạt trong "Mốc chuỗi thắng".
 static func streak_bonus(streak: int) -> int:
-	if streak >= 6:
-		return 3
-	if streak >= 4:
-		return 2
-	if streak >= 2:
-		return 1
-	return 0
+	var n := 0
+	for at in balance.streak_bonus_at:
+		if streak >= at:
+			n += 1
+	return n
 
 
-## Giá hồi sinh lần thứ n + 1 (n = số lần đã hồi sinh): 5 → 20 → 40 → 80 → 160...
-## Bảo Hiểm Sinh Mệnh: lần đầu miễn phí, các lần sau giảm 35% (làm tròn).
+## Giá hồi sinh lần thứ n + 1 (n = số lần đã hồi sinh): theo "Giá hồi sinh", sau phần tử cuối nhân "Giá hồi sinh tăng".
+## Bảo Hiểm Sinh Mệnh: lần đầu miễn phí, các lần sau giảm theo file (làm tròn).
 static func revive_cost(n: int, has_insurance: bool = false) -> int:
 	var count := maxi(n, 0)
-	var base := 5
-	if count == 1:
-		base = 20
-	elif count == 2:
-		base = 40
-	elif count >= 3:
-		base = 80 * int(pow(2, count - 3))
+	var costs: PackedInt32Array = balance.revive_costs
+	var last := costs.size() - 1
+	var base := costs[mini(count, last)]
+	if count > last:
+		base = int(base * pow(balance.revive_growth, count - last))
 	if not has_insurance:
 		return base
 	if count == 0:
 		return 0
-	return int(round(base * 0.65))
+	return int(round(base * (1.0 - balance.revive_insurance_discount)))
 
 
-## Giá bán: hoàn 50% tổng giá gốc các bản 1★ đã gộp (làm tròn lên).
+## Giá bán: hoàn "Hoàn tiền khi bán" tổng giá gốc các bản 1★ đã gộp (làm tròn lên).
 static func sell_price(cost: int, star: int) -> int:
-	return int(ceil(cost * star_copies(star) * 0.5))
+	return int(ceil(cost * star_copies(star) * balance.sell_refund))
 
 
 static func talent_cost(current_level: int) -> int:
@@ -316,28 +401,8 @@ static func _take_random(src: Array, out: Array[String], target: int, rng: Rando
 
 # --- Đấu trường, Đợt Quái & Đồng Hồ Cường Hóa La Hoàn ----------------------------
 
-const MAX_ALIVE := 7
-const WAVE_ROUNDS := 4
-## Cục Hồi Máu cuối trận: 10% trận thường, 25% Boss.
-const HEAL_ORB_ROUND := 0.10
-const HEAL_ORB_BOSS := 0.25
-const HEAL_ORB_AUTO_ATTRACT := 1.5
-
-const PAR_TIME_EARLY := 45.0
-const PAR_TIME_LATE := 55.0
-const PAR_TIME_BOSS := 90.0
-const OVERTIME_STEP_SEC := 15.0
-const OVERTIME_DMG_PER_TIER := 0.25
-const OVERTIME_SPD_PER_TIER := 0.12
-const OVERTIME_SPD_CAP := 1.60
-
-
 static func par_time_for(round_no: int) -> float:
-	if round_no >= 5:
-		return PAR_TIME_BOSS
-	if round_no >= 3:
-		return PAR_TIME_LATE
-	return PAR_TIME_EARLY
+	return balance.round_row(round_no).par_time
 
 
 static func compute_overtime_tier(elapsed: float, par_time: float) -> int:
@@ -355,15 +420,17 @@ static func overtime_speed_mult(tier: int) -> float:
 
 
 static func enemy_hp_mult(stage: int, round_no: int) -> float:
-	return pow(1.28, maxi(stage, 1) - 1) * (1.0 + 0.08 * (clampi(round_no, 1, 5) - 1))
+	var past: int = balance.stages_past_table(maxi(stage, 1))
+	return balance.stage_row(stage).enemy_hp * pow(balance.enemy_hp_growth, past) * balance.round_row(round_no).enemy_hp
 
 
 static func enemy_dmg_mult(stage: int) -> float:
-	return pow(1.16, maxi(stage, 1) - 1)
+	return balance.stage_row(stage).enemy_dmg * pow(balance.enemy_dmg_growth, balance.stages_past_table(maxi(stage, 1)))
 
 
 static func enemy_speed_mult(stage: int) -> float:
-	return minf(1.0 + 0.03 * (maxi(stage, 1) - 1), 1.35)
+	var v: float = balance.stage_row(stage).enemy_speed + balance.enemy_speed_step * balance.stages_past_table(maxi(stage, 1))
+	return minf(v, maxf(balance.enemy_speed_cap, balance.stage_row(stage).enemy_speed))
 
 
 ## Quái thường trong trận không rơi vàng lẻ (dồn thu nhập tập trung cuối trận kiểu Chiến Tranh Tiền Tệ).
@@ -372,5 +439,30 @@ static func enemy_gold(_tier: int, _stage: int) -> int:
 
 
 static func wave_size(stage: int, round_no: int) -> int:
-	var base: int = [6, 8, 11, 7][clampi(round_no, 1, WAVE_ROUNDS) - 1]
-	return clampi(int(base) + mini(maxi(stage, 1) - 1, 3), 6, 14)
+	var base: int = balance.round_row(clampi(round_no, 1, WAVE_ROUNDS)).wave_size
+	return clampi(base + balance.stage_row(stage).extra_enemies, balance.wave_size_min, balance.wave_size_max)
+
+
+## Số tinh anh của trận: cột "Tinh anh" của bảng trận + "Thêm tinh anh" của Giai đoạn (chỉ khi trận có tinh anh).
+static func wave_elites(stage: int, round_no: int) -> int:
+	var base: int = balance.round_row(round_no).elites
+	return base + balance.stage_row(stage).extra_elites if base > 0 else 0
+
+
+## Tỉ lệ quái nhỏ của trận (phần còn lại là quái vừa).
+static func wave_small_ratio(round_no: int) -> float:
+	return balance.round_row(round_no).small_ratio
+
+
+## Trận có chia đợt nhỏ không.
+static func wave_has_sub_waves(round_no: int) -> bool:
+	return balance.round_row(round_no).sub_waves
+
+
+## Hệ số máu / sát thương Boss theo Giai đoạn (bảng Giai đoạn, sau bảng nhân tiếp).
+static func boss_hp_mult(stage: int) -> float:
+	return balance.stage_row(stage).boss_hp * pow(balance.boss_hp_growth, balance.stages_past_table(maxi(stage, 1)))
+
+
+static func boss_dmg_mult(stage: int) -> float:
+	return balance.stage_row(stage).boss_dmg * pow(balance.boss_dmg_growth, balance.stages_past_table(maxi(stage, 1)))

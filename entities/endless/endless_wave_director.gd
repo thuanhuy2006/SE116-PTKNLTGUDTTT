@@ -28,11 +28,11 @@ const POOL_PATH := "res://data/endless/enemy_pool.tres"
 ## Quái không hiện gần Foxy hơn chừng này (m) – Foxy hay đứng sát cổng Bắc lúc bấm "Ra sân!".
 @export var min_player_distance: float = 6.0
 ## Vòng sáng báo trước khi quái hiện hình (giây).
-@export var telegraph_time: float = 0.8
+@export var telegraph_time: float = Rules.TELEGRAPH_TIME
 @export var max_alive: int = Rules.MAX_ALIVE
 ## X-3: số quái mỗi tiểu đợt và quãng nghỉ giữa hai tiểu đợt.
-@export var sub_wave_size: int = 4
-@export var sub_wave_pause: float = 1.5
+@export var sub_wave_size: int = Rules.SUB_WAVE_SIZE
+@export var sub_wave_pause: float = Rules.SUB_WAVE_PAUSE
 ## Quái luôn chủ động tìm Foxy trên sân (giống ArenaEncounter).
 @export var enemy_detect_radius: float = 45.0
 @export var enemy_leash_radius: float = 60.0
@@ -83,21 +83,14 @@ func build_wave_plan(p_stage: int, p_round: int, p_rng: RandomNumberGenerator) -
 	var medium: Array[Dictionary] = pool.of_tier(1)
 	var elite: Array[Dictionary] = pool.of_tier(2)
 	var out: Array[Dictionary] = []
-	var small_ratio := 0.7
-	match p_round:
-		2:
-			small_ratio = 0.4
-		3:
-			small_ratio = 0.8
-		4:
-			small_ratio = 0.3
-	if p_round >= 4:
-		var elites := 1 + (1 if p_stage >= 4 else 0)
+	var small_ratio := Rules.wave_small_ratio(p_round)
+	var elites := Rules.wave_elites(p_stage, p_round)
+	if elites > 0:
 		for i in elites:
 			out.append(_plan_entry(pool.pick_weighted(elite, p_rng, region, bias), 0))
 	while out.size() < n:
 		var list := small if p_rng.randf() < small_ratio else medium
-		var sub := (out.size() / maxi(sub_wave_size, 1)) if p_round == 3 else 0
+		var sub := (out.size() / maxi(sub_wave_size, 1)) if Rules.wave_has_sub_waves(p_round) else 0
 		out.append(_plan_entry(pool.pick_weighted(list, p_rng, region, bias), sub))
 	return out
 

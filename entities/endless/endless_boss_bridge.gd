@@ -41,11 +41,11 @@ var overtime_tier: int = 0
 
 
 static func boss_hp_mult(p_stage: int) -> float:
-	return pow(1.30, maxi(p_stage, 1) - 1)
+	return Rules.boss_hp_mult(p_stage)
 
 
 static func boss_dmg_mult(p_stage: int) -> float:
-	return pow(1.16, maxi(p_stage, 1) - 1)
+	return Rules.boss_dmg_mult(p_stage)
 
 
 ## Gắn bridge vào `scene` theo Boss của Giai đoạn hiện tại. Trả về bridge (đã setup).
