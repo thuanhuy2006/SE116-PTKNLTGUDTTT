@@ -285,7 +285,7 @@ func _cast_guardian(p: Dictionary) -> bool:
 	var health = foxy.get("health_node")
 	var shield_ratio := float(p.get("shield_ratio", 0.25))
 	var shield := float(health.max_hp) * shield_ratio if health != null else 0.0
-	mod.virtual_shield = maxf(float(mod.virtual_shield), shield)
+	mod.add_virtual_shield(shield, float(p.get("shield_duration", 6.0)))
 	var center: Vector3 = foxy.global_position
 	var radius := float(p.get("radius", 4.5))
 	var push := float(p.get("push", 11.0))
@@ -366,8 +366,8 @@ func strike(target: Node, ratio: float = 1.0) -> float:
 	if bool(mod.is_elite_or_boss(target)):
 		d *= 1.0 + item_param("armor_breaker", "elite_boss_bonus")
 	var crown := item_param("eternal_crown", "ratio")
-	if crown > 0.0 and "hp" in target and "max_hp" in target:
-		var bonus := maxf((float(target.max_hp) - float(target.hp)) * crown, 0.0)
+	if crown > 0.0:
+		var bonus := float(mod.missing_hp(target)) * crown
 		if bool(mod.is_elite_or_boss(target)):
 			bonus = minf(bonus, item_param("eternal_crown", "boss_cap_proc_atk") * float(mod.proc_atk()))
 		d += bonus
@@ -391,7 +391,7 @@ func _on_hit_effects(target: Node) -> void:
 			_gauntlet_count += 1
 			var n := 0
 			for e in enemies_near((target as Node3D).global_position, 6.0):
-				if e == target or n >= 2:
+				if mod.foe_of(e) == mod.foe_of(target) or n >= 2:
 					continue
 				mod.deal_proc(e, item_param("lightning_gauntlet", "proc_atk") * float(mod.proc_atk()))
 				Vfx.proc_fx(self, (e as Node3D).global_position, &"lightning")
@@ -406,7 +406,7 @@ func _on_hit_effects(target: Node) -> void:
 		"storm_eye":
 			if last_crit:
 				for e in enemies_near((target as Node3D).global_position, 2.5):
-					if e != target:
+					if mod.foe_of(e) != mod.foe_of(target):
 						mod.deal_proc(e, item_param("storm_eye", "proc_atk") * float(mod.proc_atk()))
 
 

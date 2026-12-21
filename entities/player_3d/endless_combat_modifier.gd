@@ -13,13 +13,16 @@ const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
 
 ## Quái Tinh Anh (tên file script) – nhận thêm ST từ Ấn Ký Phá Giáp.
-const ELITE_SCRIPTS: Array[String] = ["night_wolf", "rhino_beetle", "desert_dune_cobra", "desert_sandstorm_wraith"]
+const ELITE_SCRIPTS: Array[String] = ["night_wolf", "rhino_beetle", "desert_dune_cobra", "desert_sandstorm_wraith",
+	"mountain_lava_golem"]
 ## Quái có giáp / mai giảm sát thương – Ấn Ký Phá Giáp bỏ qua một phần kháng giáp.
-const ARMORED_SCRIPTS: Array[String] = ["armored_beetle", "desert_scorpion", "desert_sandstone_golem", "sandstone_golem_boss"]
+const ARMORED_SCRIPTS: Array[String] = ["armored_beetle", "desert_scorpion", "desert_sandstone_golem", "sandstone_golem_boss",
+	"mountain_pangolin", "mountain_crystal_golem", "mountain_lava_golem"]
 ## Trang bị phòng hộ / hồi máu lắp trên Echo truyền một phần hiệu quả sang Foxy (TICKET-05).
 const ECHO_DEFENSIVE_ITEMS: Array[String] = ["badge_endurance", "vampiric_blade", "phoenix_heart"]
 const ECHO_SQUAD_SCRIPT := preload("res://entities/endless/endless_echo_squad.gd")
 const Vfx := preload("res://entities/endless/endless_vfx_helper.gd")
+const DRAGON_PART := preload("res://entities/bosses/mountain/dragon_hit_part.gd")
 
 ## Foxy3D (untyped để không phụ thuộc global class cache khi chạy CLI).
 var foxy = null
@@ -48,14 +51,21 @@ var armor_pen_ratio: float = 0.0
 var elite_boss_bonus: float = 0.0
 ## Giáp Ảo (Echo Hộ Vệ – Pha 2): trừ trước khi trừ máu.
 var virtual_shield: float = 0.0
+var _shield_t: float = 0.0   # giây còn lại của Giáp Ảo (0 = không tính giờ)
 var max_passive: int = Rules.BASE_MAX_PASSIVE
 ## Max HP cộng từ Trang bị của vũ khí đang cầm (máu run = player_max_hp gốc + phần này).
 var item_max_hp: int = 0
+var _applied_item_hp: int = 0   # phần item_max_hp đang nằm trong health.max_hp
 var _syncing_hp: bool = false
 ## Cho phép add_ultimate_charge() của Foxy nhận điểm (chỉ khi chính modifier cộng).
 var allow_ult_charge: bool = false
 ## Ép loại đòn ("basic" / "dash" / "skill_e" / "hold" / "ult") thay vì đọc state FSM – chỉ dùng cho autotest.
 var force_attack_kind: String = ""
+## Đòn bay / tồn tại lâu hơn trạng thái ra chiêu (lốc, sóng gió, sóng kiếm, chuỗi nổ, đạn cường hóa) tự báo loại đòn +
+## vũ khí qua Foxy3D.begin_hit_source – không thì bị tính theo trạng thái Foxy lúc trúng (thành đòn thường).
+var _source_kind: String = ""
+var _source_weapon: StringName = &""
+var _air_regen_t: float = 0.0
 
 # --- Trạng thái chiến đấu ---------------------------------------------------------
 var phoenix_used: bool = false
@@ -108,6 +118,7 @@ func setup(p_foxy: Node, p_run: Node) -> void:
 	var health = foxy.health_node
 	if health != null:
 		health.max_hp = maxi(int(_run_get("player_max_hp", health.max_hp)), 1) + item_max_hp
+		_applied_item_hp = item_max_hp
 		health.hp = clampi(int(_run_get("player_hp", health.max_hp)), 1, health.max_hp)
 		foxy.health = health.hp
 		_last_hp = health.hp
@@ -430,7 +441,14 @@ func _apply_to_foxy() -> void:
 		var target := maxi(int(_run_get("player_max_hp", health.max_hp - item_max_hp)) + item_max_hp, 1)
 		if health.max_hp != target:
 			_syncing_hp = true
-			health.set_max_hp(target, true)
+			# Thẻ / Lõi (máu gốc) tăng thì hồi ngay phần tăng; máu của ĐỒ đổi (lắp, tháo, đổi vũ khí) thì giữ tỉ lệ máu –
+			# cộng / trừ thẳng thì đổi vũ khí qua lại là hồi máu miễn phí.
+			var with_old_items := maxi(target - item_max_hp + _applied_item_hp, 1)
+			if health.max_hp != with_old_items:
+				health.set_max_hp(with_old_items, true)
+			if health.max_hp != target:
+				health.set_max_hp(target, false)
+			_applied_item_hp = item_max_hp
 			_syncing_hp = false
 			_last_hp = health.hp
 
@@ -492,6 +510,8 @@ func adjust_param(key: StringName, base: float) -> float:
 	match key:
 		&"sword_storm_radius":
 			return base * (1.3 if talent(&"Sword") >= 3 else 1.0)
+		&"sword_storm_free_hold":
+			return 1.5 if talent(&"Sword") >= 3 else base
 		&"fan_wave_scale":
 			return base * (1.25 if talent(&"Fan") >= 1 else 1.0)
 		&"fan_tornado_duration":
@@ -623,6 +643,24 @@ func modify_incoming_damage(amount: int) -> int:
 	return maxi(roundi(dmg), 0)
 
 
+## Bọc Giáp Ảo `amount` trong `seconds` giây; đang có giáp dày hơn thì giữ giáp cũ.
+func add_virtual_shield(amount: float, seconds: float) -> void:
+	if amount < virtual_shield:
+		return
+	virtual_shield = amount
+	_shield_t = seconds
+
+
+func begin_hit_source(kind: String, weapon: StringName) -> void:
+	_source_kind = kind
+	_source_weapon = weapon
+
+
+func end_hit_source() -> void:
+	_source_kind = ""
+	_source_weapon = &""
+
+
 ## Bắt đầu trận mới (đấu trường / Boss gọi): Tim Phượng Hoàng dùng lại được.
 func reset_fight() -> void:
 	phoenix_used = false
@@ -645,8 +683,13 @@ func process_player_hit(area: Node, raw: float) -> float:
 		return raw  # đòn đánh vào chính Foxy
 	var target: Node = area.get_parent()
 	var kind := _attack_kind()
-	var res := modify_outgoing_damage(raw, current_weapon(), target,
-		kind == "basic" or kind == "dash", kind == "skill_e", kind == "hold", kind == "ult")
+	var weapon := _source_weapon if _source_weapon != &"" else current_weapon()
+	# đạn cường hóa (E của Súng): vẫn là đạn thường, thêm phần Thiên Phú của Skill E
+	var gun_e := kind == "gun_e"
+	if gun_e:
+		kind = "basic"
+	var res := modify_outgoing_damage(raw, weapon, target,
+		kind == "basic" or kind == "dash", kind == "skill_e" or gun_e, kind == "hold", kind == "ult")
 	var dmg: float = res.damage
 	if kind == "dash" and has_augment("enduring_gladiator"):
 		dmg *= 1.0 + augment_param("enduring_gladiator", "dash_attack_dmg", 0.35)
@@ -668,7 +711,7 @@ func after_player_hit(area: Node, dealt: float) -> void:
 		_cast_charged = _cast_seq
 		gain_ultimate(Rules.ULT_GAIN_SKILL)
 	if p.kind == "hold" and current_weapon() == &"Fan" and talent(&"Fan") >= 4 and p.target != null:
-		_weakened[p.target.get_instance_id()] = 4.0
+		_weakened[foe_of(p.target).get_instance_id()] = 4.0
 	if current_weapon() == &"Sword" and has_item("sword_echo_crest") and (p.kind == "dash" or (p.kind == "skill_e" and _cast_crest_seq != _cast_seq)):
 		if p.kind == "skill_e":
 			_cast_crest_seq = _cast_seq
@@ -705,7 +748,7 @@ func modify_outgoing_damage(raw_dmg: float, weapon: StringName, target: Node, is
 			if is_skill_e and t >= 3: d *= 1.3
 			if has_item("hammer_heavy_core") and is_crowd_controlled(target):
 				d *= 1.0 + item_effect("hammer_heavy_core", "cc_bonus_dmg")
-	if target != null and _weakened.has(target.get_instance_id()):
+	if target != null and _weakened.has(foe_of(target).get_instance_id()):
 		d *= 1.2
 	var elite := is_elite_or_boss(target)
 	if elite:
@@ -714,8 +757,8 @@ func modify_outgoing_damage(raw_dmg: float, weapon: StringName, target: Node, is
 		# Mai / giáp chặn ~70% ST: trả lại phần bị chặn theo tỉ lệ xuyên giáp
 		d *= 1.0 + armor_pen_ratio * Rules.ARMOR_BLOCK / (1.0 - Rules.ARMOR_BLOCK) * 0.5
 	var crown_ratio := item_effect("eternal_crown", "ratio")
-	if crown_ratio > 0.0 and target != null and "hp" in target and "max_hp" in target:
-		var bonus := (float(target.max_hp) - float(target.hp)) * crown_ratio
+	if crown_ratio > 0.0:
+		var bonus := missing_hp(target) * crown_ratio
 		if elite:
 			bonus = minf(bonus, item_effect("eternal_crown", "boss_cap_proc_atk") * proc_atk())
 		d += maxf(bonus, 0.0)
@@ -762,7 +805,7 @@ func on_hit_enemy(target: Node, damage_dealt: float, is_crit: bool, is_basic: bo
 		var rad := _static_param("gun_ricochet_scope", "radius", 6.0)
 		var b_count := 0
 		for e in _enemies_near((target as Node3D).global_position, rad):
-			if e == target or b_count >= bounces:
+			if foe_of(e) == foe_of(target) or b_count >= bounces:
 				continue
 			_deal_proc(e, damage_dealt * ratio)
 			Vfx.proc_fx(foxy, (e as Node3D).global_position, &"lightning")
@@ -772,13 +815,13 @@ func on_hit_enemy(target: Node, damage_dealt: float, is_crit: bool, is_basic: bo
 		if basic_hit_count % int(_static_param("lightning_gauntlet", "every_n_hits", 4.0)) == 0:
 			var n := 0
 			for e in _enemies_near(target.global_position, 6.0):
-				if e == target or n >= int(_static_param("lightning_gauntlet", "targets", 2.0)):
+				if foe_of(e) == foe_of(target) or n >= int(_static_param("lightning_gauntlet", "targets", 2.0)):
 					continue
 				_deal_proc(e, item_effect("lightning_gauntlet", "proc_atk") * proc_atk())
 				Vfx.proc_fx(foxy, e.global_position, &"lightning")
 				n += 1
 	if has_item("fire_ring"):
-		_burns[target.get_instance_id()] = {"node": target, "t": _static_param("fire_ring", "duration", 3.0),
+		_burns[foe_of(target).get_instance_id()] = {"node": target, "t": _static_param("fire_ring", "duration", 3.0),
 			"dps": item_effect("fire_ring", "proc_atk_per_sec") * proc_atk(), "acc": 0.0}
 		Vfx.proc_fx(foxy, target.global_position, &"fire")
 	if has_item("frost_shard") and target is Node3D:
@@ -788,7 +831,7 @@ func on_hit_enemy(target: Node, damage_dealt: float, is_crit: bool, is_basic: bo
 	if is_crit:
 		if has_item("storm_eye"):
 			for e in _enemies_near(target.global_position, 2.5):
-				if e != target:
+				if foe_of(e) != foe_of(target):
 					_deal_proc(e, item_effect("storm_eye", "proc_atk") * proc_atk())
 					Vfx.proc_fx(foxy, e.global_position, &"lightning")
 		if has_augment("chain_crit"):
@@ -834,7 +877,7 @@ func deal_proc(enemy: Node, amount: float) -> void:
 func apply_burn(target: Node, dps: float, duration: float) -> void:
 	if target == null or not is_instance_valid(target) or dps <= 0.0:
 		return
-	_burns[target.get_instance_id()] = {"node": target, "t": duration, "dps": dps, "acc": 0.0}
+	_burns[foe_of(target).get_instance_id()] = {"node": target, "t": duration, "dps": dps, "acc": 0.0}
 
 
 func enemies_near(center: Vector3, radius: float) -> Array:
@@ -845,9 +888,26 @@ func is_processing_proc() -> bool:
 	return _in_proc
 
 
+## Con quái / Boss thật của một mục tiêu: Hỏa Long có nhiều điểm trúng (DragonHitPart) → trả về con rồng.
+static func foe_of(target: Node) -> Node:
+	if is_instance_of(target, DRAGON_PART) and is_instance_valid(target.boss):
+		return target.boss
+	return target
+
+
+## Máu đã mất của mục tiêu (Vương Miện Vĩnh Cửu).
+func missing_hp(target: Node) -> float:
+	if target == null or not is_instance_valid(target):
+		return 0.0
+	var foe := foe_of(target)
+	var mx = foe.get("max_hp") if "max_hp" in foe else foe.get("hp_max")
+	return maxf(float(mx) - float(foe.get("hp")), 0.0) if mx != null and "hp" in foe else 0.0
+
+
 func is_elite_or_boss(target: Node) -> bool:
 	if target == null or not is_instance_valid(target):
 		return false
+	target = foe_of(target)
 	if target.is_in_group("boss"):
 		return true
 	var file := _script_file(target)
@@ -881,6 +941,7 @@ func _script_file(n: Node) -> String:
 
 func _enemies_near(center: Vector3, radius: float) -> Array:
 	var out: Array = []
+	var parts := {}   # Boss nhiều điểm trúng: chỉ lấy điểm gần tâm nhất
 	if foxy == null or not foxy.is_inside_tree():
 		return out
 	for e in foxy.get_tree().get_nodes_in_group("enemy"):
@@ -888,8 +949,16 @@ func _enemies_near(center: Vector3, radius: float) -> Array:
 			continue
 		if e.has_method("is_dead") and bool(e.call("is_dead")):
 			continue
-		if (e as Node3D).global_position.distance_to(center) <= radius:
+		var d := (e as Node3D).global_position.distance_to(center)
+		if d > radius:
+			continue
+		var foe := foe_of(e)
+		if foe == e:
 			out.append(e)
+		elif not parts.has(foe) or d < float(parts[foe][1]):
+			parts[foe] = [e, d]
+	for foe in parts:
+		out.append(parts[foe][0])
 	return out
 
 
@@ -908,6 +977,11 @@ func _physics_process(delta: float) -> void:
 	_weapon_master_cd = maxf(_weapon_master_cd - delta, 0.0)
 	if _steal_spent > 0.0 and foxy.health_node != null:
 		_steal_spent = maxf(_steal_spent - float(foxy.health_node.max_hp) * Rules.LIFESTEAL_HEAL_PER_SEC * delta, 0.0)
+	if _shield_t > 0.0:
+		_shield_t -= delta
+		if _shield_t <= 0.0:
+			virtual_shield = 0.0
+	_tick_air_regen(delta)
 	_tick_burns(delta)
 	for id in _weakened.keys():
 		_weakened[id] = float(_weakened[id]) - delta
@@ -927,6 +1001,18 @@ func _physics_process(delta: float) -> void:
 	if changed or _refresh_acc >= 0.25:
 		_refresh_acc = 0.0
 		refresh_stats()
+
+
+## Hỏa Long đang bay: vũ khí cận chiến khó trúng → năng lượng tự hồi chậm để luôn còn chiêu E (không thì kẹt trận).
+func _tick_air_regen(delta: float) -> void:
+	var dragon := get_tree().get_first_node_in_group("red_dragon")
+	if dragon == null or not _in_combat() or bool(dragon.call("is_dead")) or not bool(dragon.call("is_airborne")):
+		_air_regen_t = 0.0
+		return
+	_air_regen_t += delta
+	while _air_regen_t >= Rules.AIR_BOSS_ENERGY_INTERVAL:
+		_air_regen_t -= Rules.AIR_BOSS_ENERGY_INTERVAL
+		foxy.add_passive(1)
 
 
 func _tick_burns(delta: float) -> void:
@@ -1033,6 +1119,8 @@ func _state_name() -> String:
 func _attack_kind() -> String:
 	if force_attack_kind != "":
 		return force_attack_kind
+	if _source_kind != "":
+		return _source_kind
 	match _state_name():
 		"skill_e":
 			return "skill_e"

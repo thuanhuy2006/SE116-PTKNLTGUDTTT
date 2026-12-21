@@ -479,10 +479,14 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 	enemy.set_meta(&"gun_hit_pos", impact_pos)
 	enemy.set_meta(&"gun_hit_frame", Engine.get_physics_frames())
 	var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+	if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+		caster.call("begin_hit_source", "gun_e" if is_enhanced else "basic", &"Gun")
 	if hurt != null:
 		hurt.take_damage(kb_vec, damage)
 	elif enemy.has_method("take_damage"):
 		enemy.call("take_damage", damage)
+	if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+		caster.call("end_hit_source")
 
 	if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
 		var hit_from := caster.global_position if (enemy.is_in_group("chest") and caster != null and is_instance_valid(caster)) else impact_pos
@@ -523,10 +527,14 @@ func _explode_cannonball(pos: Vector3) -> void:
 			push_dir = push_dir.normalized() if push_dir.length_squared() > 0.001 else Vector3.BACK
 
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+			if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+				caster.call("begin_hit_source", "gun_e" if is_enhanced else "basic", &"Gun")
 			if hurt != null:
 				hurt.take_damage(push_dir * 0.45, damage)
 			elif enemy.has_method("take_damage"):
 				enemy.call("take_damage", damage)
+			if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+				caster.call("end_hit_source")
 
 			if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
 				enemy.call("on_tail_hit", center, true)

@@ -140,6 +140,8 @@ const ROUND_COUNT := 5
 ## Số quái kèm sống cùng lúc tối đa, và cứ bấy nhiêu giây thêm 1 con (khi chưa đủ).
 @export var boss_minion_cap: int = 3
 @export var boss_minion_interval: float = 6.0
+## Hỏa Long đang bay: cứ bấy nhiêu giây Foxy tự hồi 1 năng lượng (để vũ khí cận chiến luôn còn chiêu E).
+@export var air_boss_energy_interval: float = 1.5
 
 @export_group("Đồng hồ (quá giờ)")
 ## Quá thời gian chuẩn của trận: cứ mỗi bấy nhiêu giây quái lên 1 bậc.
@@ -191,6 +193,8 @@ func validate() -> PackedStringArray:
 	for k in [&"elderroot", &"pharaoh", &"mire", &"dragon"]:
 		if boss_hp_scale(k) <= 0.0:
 			out.append("Hệ số máu Boss %s phải lớn hơn 0" % k)
+	if air_boss_energy_interval <= 0.0:
+		out.append("Hồi năng lượng lúc Hỏa Long bay phải lớn hơn 0 giây")
 	if boss_minion_cap < 0 or boss_minion_interval <= 0.0:
 		out.append("Quái kèm Boss: số con ≥ 0, nhịp ra quái > 0 giây")
 	if shop_odds.size() != SHOP_LEVELS:

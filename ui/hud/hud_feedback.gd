@@ -156,11 +156,17 @@ func warn(text: String, seconds := 2.4) -> void:
 	_warn.create_tween().tween_property(_warn, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Đang đánh Boss trong chế độ Vô Tận: túi đồ / cây kỹ năng cốt truyện không mở được → ẩn nút.
+func _endless_boss() -> bool:
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	return erm != null and bool(erm.get("is_active")) and int(erm.get("state")) == int(erm.RunState.BOSS_COMBAT)
+
+
 ## Hiện / ẩn nút Cây kỹ năng theo SaveManager (HudHost.refresh_skill_button gọi khi vừa nhận Bí kíp)
 func refresh_skill() -> void:
 	var sm := get_node_or_null("/root/SaveManager")
 	var has: bool = sm != null and sm.call("get_value", "progress", "skill_book", false) == true
-	has = has and not touch_layout
+	has = has and not touch_layout and not _endless_boss()
 	if has and not skill_btn.visible:
 		skill_btn.visible = true
 		skill_btn.bounce()
@@ -297,7 +303,7 @@ func _layout() -> void:
 	_warn.add_theme_font_size_override("font_size", roundi(h * 0.04))
 	_warn.reset_size()
 	_warn.position = Vector2((vp.x - _warn.size.x) * 0.5, h * 0.25)
-	bag.visible = not touch_layout
+	bag.visible = not touch_layout and not _endless_boss()
 	if touch_layout:
 		skill_btn.visible = false
 		_feed_box.alignment = BoxContainer.ALIGNMENT_BEGIN

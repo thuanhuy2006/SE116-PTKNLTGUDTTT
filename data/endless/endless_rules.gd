@@ -74,6 +74,7 @@ static var HEAL_ORB_BOSS: float
 static var BOSS_MINIONS_FROM_STAGE: int
 static var BOSS_MINION_CAP: int
 static var BOSS_MINION_INTERVAL: float
+static var AIR_BOSS_ENERGY_INTERVAL: float
 static var HEAL_ORB_AUTO_ATTRACT: float
 static var OVERTIME_STEP_SEC: float
 static var OVERTIME_DMG_PER_TIER: float
@@ -154,6 +155,7 @@ static func use_balance(b: Resource) -> void:
 	BOSS_MINIONS_FROM_STAGE = b.boss_minions_from_stage
 	BOSS_MINION_CAP = b.boss_minion_cap
 	BOSS_MINION_INTERVAL = b.boss_minion_interval
+	AIR_BOSS_ENERGY_INTERVAL = b.air_boss_energy_interval
 	HEAL_ORB_AUTO_ATTRACT = b.heal_orb_auto_attract
 	OVERTIME_STEP_SEC = b.overtime_step_sec
 	OVERTIME_DMG_PER_TIER = b.overtime_dmg_per_tier

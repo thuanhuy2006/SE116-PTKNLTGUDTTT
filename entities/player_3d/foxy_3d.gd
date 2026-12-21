@@ -1042,6 +1042,22 @@ func get_attack_speed_mult() -> float:
 	return float(combat_modifier.call("get_attack_speed_mult")) if combat_modifier != null else 1.0
 
 
+## Loại đòn Foxy đang ra (Endless) – đòn bay ghi lại lúc sinh ra để báo đúng khi trúng. Cốt truyện: "".
+func current_hit_kind() -> String:
+	return String(combat_modifier.call("_attack_kind")) if combat_modifier != null else ""
+
+
+## Bọc quanh `take_damage` của đòn bay / lốc: sát thương tính theo `kind` + `weapon` của chiêu, không theo trạng thái Foxy.
+func begin_hit_source(kind: String, weapon: StringName) -> void:
+	if combat_modifier != null and kind != "":
+		combat_modifier.call("begin_hit_source", kind, weapon)
+
+
+func end_hit_source() -> void:
+	if combat_modifier != null:
+		combat_modifier.call("end_hit_source")
+
+
 ## Tham số chiêu theo Thiên Phú Endless (bán kính, thời lượng...); Cốt truyện trả nguyên `base`.
 func _endless_param(key: StringName, base: float) -> float:
 	return float(combat_modifier.call("adjust_param", key, base)) if combat_modifier != null else base
@@ -2068,6 +2084,7 @@ func spawn_fan_wind_wave(
 	wave.caster = self
 	wave.cast_forward = fwd
 	wave.is_heavy_gust = is_heavy_gust
+	wave.hit_kind = current_hit_kind()
 	# gió tụ lực (Hold) mạnh hơn hẳn gió nhát 3 (cân bằng 12/2026: fan_damage chỉ 5)
 	wave.damage = float(fan_damage) * (fan_hold_damage_mult if is_heavy_gust else 1.0)
 	wave.passive_swing_id = passive_swing_id
@@ -2129,6 +2146,7 @@ func spawn_sword_getsuga_wave(
 
 	var host := get_parent() if get_parent() != null else self
 	var dmg := wave_damage if wave_damage > 0.0 else float(sword_damage) * 1.9
+	wave.hit_kind = current_hit_kind()
 	var max_dist := wave_max_dist if wave_max_dist > 0.0 else maxf(skill_e_detect_radius + 1.5, 19.5)
 	var start_pos := project_to_ground(global_position + cast_dir * 0.9)
 	host.add_child(wave)

@@ -373,11 +373,17 @@ func rock_overlaps(pos: Vector3, half_w: float) -> bool:
 
 
 ## Nhận đòn (từ DragonHitPart, hoặc đá trồi trúng thân – part = null)
+func _is_endless_proc() -> bool:
+	var mod: Node = _player.get("combat_modifier") if _player != null else null
+	return mod != null and bool(mod.call("is_processing_proc"))
+
+
 func take_hit(amount: float, hit_dir: Vector3, part: Node = null) -> void:
 	if not _can_be_hit():
 		return
 	var frame := Engine.get_physics_frames()
-	if part != null:
+	# Vô Tận: đòn phụ của Echo / Trang bị đã lọc mỗi rồng 1 điểm trúng → nhát nào cũng tính, không ăn vào lượt của vũ khí
+	if part != null and not _is_endless_proc():
 		if frame == _last_hit_frame:
 			return   # 1 đòn quét trúng nhiều phần thân cùng lúc → chỉ tính 1
 		_last_hit_frame = frame

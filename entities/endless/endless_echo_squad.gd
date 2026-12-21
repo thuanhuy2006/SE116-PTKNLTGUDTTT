@@ -225,4 +225,4 @@ func _trigger_sub_guardian() -> void:
 		return
 	_sub_cds["echo_guardian"] = float(def.passive_cooldown)
 	var ratio := float(def.passive_params.get("shield_ratio", 0.08))
-	mod.virtual_shield = maxf(float(mod.virtual_shield), float(health.max_hp) * ratio)
+	mod.add_virtual_shield(float(health.max_hp) * ratio, float(def.passive_params.get("shield_duration", 4.0)))

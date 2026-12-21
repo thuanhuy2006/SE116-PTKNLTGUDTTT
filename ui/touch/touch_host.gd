@@ -216,6 +216,7 @@ func _refresh_buttons() -> void:
 	var bag := controls.button(&"bag")
 	if feedback != null and is_instance_valid(feedback) and bag != null:
 		feedback.set("touch_bag_target", bag.get_global_rect().get_center())
+		bag.visible = not bool(feedback.call("_endless_boss"))
 	var dn := controls.button(&"time_switch")
 	if dn != null:
 		var inside := false

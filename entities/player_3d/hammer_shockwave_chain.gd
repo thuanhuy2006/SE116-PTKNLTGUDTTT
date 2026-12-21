@@ -404,7 +404,9 @@ func _apply_explosion_hit_and_pushback(center: Vector3, radius_k: float, eruptio
 
 		var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 		if hurt != null:
+			caster.begin_hit_source("skill_e", &"Hammer")
 			hurt.take_damage(push_dir, damage_per_explosion)
+			caster.end_hit_source()
 			caster.apply_enemy_displacement(enemy, vel, 0.55, &"hammer_launch")
 		elif enemy.has_method("take_damage"):
 			enemy.call("take_damage", damage_per_explosion)
