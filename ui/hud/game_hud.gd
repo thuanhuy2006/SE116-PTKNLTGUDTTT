@@ -215,6 +215,10 @@ func set_touch_layout(on: bool) -> void:
 	refresh_layout()
 
 
+func is_touch_layout() -> bool:
+	return _touch_layout
+
+
 ## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).
 static func weapon_index(weapon: StringName) -> int:
 	return WEAPON_ORDER.find(weapon)

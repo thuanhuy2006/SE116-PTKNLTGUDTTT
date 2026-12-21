@@ -454,6 +454,52 @@ func t_layout() -> void:
 	hud_fhd.queue_free()
 	await frames(1)
 
+	# Bản điện thoại: thanh máu Boss lên giữa-trên → thanh tiến độ xuống dưới nó; ô Echo không che nút cảm ứng
+	for sz: Vector2i in [Vector2i(1440, 648), Vector2i(1152, 648)]:
+		var tvp := SubViewport.new()
+		tvp.size = sz
+		root.add_child(tvp)
+		var dt_t := DummyHudTimer.new()
+		tvp.add_child(dt_t)
+		var gh_t: Control = GameHudScene.instantiate()
+		gh_t.process_mode = Node.PROCESS_MODE_ALWAYS   # Cửa hàng đang mở (game dừng) – thẻ thông báo vẫn phải tự tắt
+		tvp.add_child(gh_t)
+		gh_t.call("set_touch_layout", true)
+		var tc: Control = (load("res://ui/touch/touch_controls.tscn") as PackedScene).instantiate()
+		tvp.add_child(tc)
+		var eh_t: Control = HudOverlay.mount(tvp, dt_t)
+		var bb_t := gh_t.find_child("BossBar", true, false) as Control
+		var ot := eh_t.find_child("OvertimePanel", true, false) as Control
+		var eb := eh_t.find_child("EchoHudBox", true, false) as Control
+		bb_t.visible = false
+		await frames(4)
+		var top_no_boss := ot.get_global_rect()
+		bb_t.visible = true
+		await frames(4)
+		var r_ot := ot.get_global_rect()
+		var r_pc := (gh_t.find_child("PlayerCluster", true, false) as Control).get_global_rect()
+		check(ot.visible and not r_ot.intersects(bb_t.get_global_rect()) and not r_ot.intersects(r_pc),
+			"điện thoại %s: thanh tiến độ %s không đè thanh máu Boss %s" % [sz, r_ot, bb_t.get_global_rect()])
+		check(r_ot.size.y <= 34.0 and top_no_boss.position.y < 20.0, "thanh tiến độ mảnh (%.0f px), không có Boss thì nằm sát mép trên" % r_ot.size.y)
+		var hit: Array[String] = []
+		for b in tc.find_children("*", "", true, false):
+			if b is TouchButton and (b as Control).is_visible_in_tree() and (b as Control).get_global_rect().intersects(eb.get_global_rect()):
+				hit.append(String(b.name))
+		check(eb.visible and hit.is_empty() and not eb.get_global_rect().intersects(r_ot) and not eb.get_global_rect().intersects(r_pc),
+			"điện thoại %s: ô Echo không che nút / thanh nào %s" % [sz, hit])
+		if sz.x == 1440:
+			check(ot.modulate.a > 0.9, "không có thông báo → thanh tiến độ hiện")
+			gh_t.call("set_message", "Giai đoạn 5 – Boss: Vua Đầm Lầy", 0.3)
+			await frames(6)
+			check(ot.modulate.a < 0.1, "thẻ thông báo hiện đúng chỗ → thanh tiến độ tạm ẩn")
+			for i in 120:
+				await process_frame
+				if ot.modulate.a > 0.9:
+					break
+			check(ot.modulate.a > 0.9, "thông báo tắt → thanh tiến độ hiện lại")
+		tvp.queue_free()
+		await frames(1)
+
 
 # --- VFX / SFX & Echo [Q] -----------------------------------------------------------------------
 
