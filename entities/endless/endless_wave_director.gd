@@ -63,6 +63,19 @@ var _hp_mult: float = 1.0
 var _dmg_mult: float = 1.0
 var _speed_mult: float = 1.0
 
+## Chế độ kèm Boss (GĐ ≥ Rules.BOSS_MINIONS_FROM_STAGE): giữ tối đa `minion_cap` quái thường quanh tâm sân Boss,
+## cứ `minion_interval` s thêm 1 con; không có tinh anh, không bao giờ "xong trận" (cầu nối Boss gọi clear_wave).
+var minion_mode: bool = false
+var minion_cap: int = 3
+var minion_interval: float = 6.0
+var _minion_t: float = 0.0
+const MINION_SMALL_RATIO := 0.7
+const MINION_FIRST_DELAY := 1.5
+## Quái kèm rơi khỏi sàn / lọt ra xa tâm sân hơn chừng này (m) thì kéo về – không thì nó chiếm chỗ mãi.
+const MINION_STRAY_DIST := 24.0
+const MINION_FALL_DEPTH := 6.0
+var _minions_frozen: bool = false
+
 
 func _ready() -> void:
 	rng.randomize()
@@ -127,6 +140,58 @@ func start_wave(p_stage: int, p_round: int) -> void:
 	wave_started.emit(stage, round_no, last_plan.size())
 
 
+## Bắt đầu gọi quái kèm Boss (đặt director ở tâm sân Boss trước khi gọi).
+func start_minions(p_stage: int, cap: int, interval: float) -> void:
+	clear_wave()
+	stage = maxi(p_stage, 1)
+	round_no = 1
+	_hp_mult = Rules.enemy_hp_mult(stage, round_no)
+	_dmg_mult = Rules.enemy_dmg_mult(stage)
+	_speed_mult = Rules.enemy_speed_mult(stage)
+	minion_mode = true
+	minion_cap = maxi(cap, 0)
+	minion_interval = maxf(interval, 0.1)
+	_minion_t = MINION_FIRST_DELAY
+	spawn_radius_min = 7.0
+	spawn_radius_max = 11.0
+	min_player_distance = 4.0
+	_minions_frozen = false
+	running = true
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+
+
+## Mỗi bước: đang cắt cảnh / Boss khóa Foxy (`cinematic_lock`) thì quái kèm đứng im – không cắn lúc Foxy không
+## điều khiển được; hết khóa thì đánh tiếp và gọi thêm cho đủ `minion_cap`.
+func _tick_minions(delta: float) -> void:
+	var p := _player()
+	var locked := p != null and "cinematic_lock" in p and bool(p.get("cinematic_lock"))
+	if locked != _minions_frozen:
+		_minions_frozen = locked
+		_prune()
+		for e in _alive:
+			e.process_mode = Node.PROCESS_MODE_DISABLED if locked else Node.PROCESS_MODE_INHERIT
+	if locked:
+		return
+	_tick_pending(delta)
+	for e in _alive:
+		var d: Vector3 = (e as Node3D).position
+		if d.y < -MINION_FALL_DEPTH or Vector2(d.x, d.z).length() > MINION_STRAY_DIST:
+			(e as Node3D).position = _pick_spawn_point()
+			e.set("velocity", Vector3.ZERO)
+	_minion_t -= delta
+	if _minion_t <= 0.0 and _alive.size() + _pending.size() < minion_cap:
+		_minion_t = minion_interval
+		var pos := _pick_spawn_point()
+		_pending.append({"entry": _minion_entry(), "pos": pos, "t": telegraph_time, "ring": _make_ring(pos)})
+
+
+func _minion_entry() -> Dictionary:
+	var region: String = ["forest", "desert", "swamp", "mountain"][(stage - 1) % 4]
+	var list: Array[Dictionary] = pool.of_tier(0) if rng.randf() < MINION_SMALL_RATIO else pool.of_tier(1)
+	return _plan_entry(pool.pick_weighted(list, rng, region, 0.5), 0)
+
+
 ## Dừng trận ngay: gỡ mọi quái còn sống / vòng báo (Foxy chết, rời đấu trường, test).
 func clear_wave() -> void:
 	running = false
@@ -161,6 +226,9 @@ func queued_count() -> int:
 func _physics_process(delta: float) -> void:
 	if not running:
 		return
+	if minion_mode:
+		_tick_minions(delta)
+		return
 	var tree := get_tree()
 	if tree == null or not tree.paused:
 		combat_elapsed += delta
@@ -169,6 +237,19 @@ func _physics_process(delta: float) -> void:
 		if next_tier != overtime_tier:
 			overtime_tier = next_tier
 			_refresh_overtime_on_alive()
+	_tick_pending(delta)
+	_fill_field(delta)
+	max_alive_seen = maxi(max_alive_seen, _alive.size())
+	if _queue.is_empty() and _pending.is_empty() and _alive.is_empty():
+		running = false
+		if get_tree().node_added.is_connected(_on_node_added):
+			get_tree().node_added.disconnect(_on_node_added)
+		Sfx.play(&"checkpoint", -2.5, 0.04, 1.08)
+		wave_cleared.emit(stage, round_no)
+
+
+## Đếm ngược vòng báo, tới lúc thì quái hiện hình.
+func _tick_pending(delta: float) -> void:
 	_prune()
 	for i in range(_pending.size() - 1, -1, -1):
 		var p: Dictionary = _pending[i]
@@ -182,14 +263,6 @@ func _physics_process(delta: float) -> void:
 			if ring != null and is_instance_valid(ring):
 				ring.queue_free()
 			_spawn(p.entry, p.pos)
-	_fill_field(delta)
-	max_alive_seen = maxi(max_alive_seen, _alive.size())
-	if _queue.is_empty() and _pending.is_empty() and _alive.is_empty():
-		running = false
-		if get_tree().node_added.is_connected(_on_node_added):
-			get_tree().node_added.disconnect(_on_node_added)
-		Sfx.play(&"checkpoint", -2.5, 0.04, 1.08)
-		wave_cleared.emit(stage, round_no)
 
 
 ## Gọi quái tiếp khi sân còn chỗ (sống + đang báo < max_alive); X-3 chờ tiểu đợt trước bị hạ hết + nghỉ.
@@ -226,7 +299,8 @@ func _pick_spawn_point() -> Vector3:
 		var p := Vector3(cos(a) * r, 0.3, sin(a) * r)
 		var d := 0.0
 		if player != null:
-			d = Vector2(p.x - player.global_position.x, p.z - player.global_position.z).length()
+			var g := to_global(p)   # tâm sân Boss không nằm ở gốc tọa độ
+			d = Vector2(g.x - player.global_position.x, g.z - player.global_position.z).length()
 		if d > best_d:
 			best_d = d
 			best = p
@@ -338,6 +412,9 @@ func _on_node_added(node: Node) -> void:
 	if _spawning or not running or not node.has_signal("died") or not node.has_method("take_hit"):
 		return
 	if _alive.has(node):
+		return
+	# kèm Boss: chỉ nhận quái do quái kèm gọi ra (con của director) – lính của Boss do Boss lo
+	if minion_mode and node.get_parent() != self:
 		return
 	node.set("drops_material", false)
 	_adopt_summon.call_deferred(node)

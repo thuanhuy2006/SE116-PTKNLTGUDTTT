@@ -3,14 +3,17 @@ extends SceneTree
 ## Kiểm tra trọn vẹn Pha 1 Chế độ Vô Tận (TICKET-04), đi qua giao diện thật:
 ## Menu chính → Chọn Vũ khí → Chọn Lõi (Reroll miễn phí) → thắng 1-1..1-4 → mua đồ & tự hợp nhất, lắp / tháo / bán
 ## trong Cửa hàng → Phòng Boss GĐ 1 Elderroot (scene gốc) → Hồi sinh bằng Vàng không reset máu Boss → hạ Boss về GĐ 2 →
-## Boss GĐ 2 Vệ Thần Sa Thạch (trên Đấu trường) → GĐ 3 Pharaoh (scene gốc) chưa mở Quạt: Trụ / Cầu Cát nhận mọi vũ khí,
+## GĐ 2 chọn Búa → Boss Hỏa Long (scene gốc) → GĐ 3 Pharaoh (đặt tay – Boss theo vũ khí thì phải chọn Quạt mới gặp)
+## chưa mở Quạt: Trụ / Cầu Cát nhận mọi vũ khí,
 ## lời nhắc không đòi Quạt, Supernova 85% Max HP một lần / đợt → hết máu, từ chối hồi sinh → Tổng kết + Kỷ lục → Menu.
 ## Không chạm save Cốt truyện ("progress": không nhận Quạt / Súng, không hoàn thành map).
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/endless_phase1_e2e_autotest.gd
 
+const Rules := preload("res://data/endless/endless_rules.gd")
 const ARENA := "res://levels/endless/endless_arena.tscn"
 const FOREST_BOSS := "res://levels/forest/forest_boss.tscn"
 const PYRAMID := "res://levels/desert/pyramid_boss_room.tscn"
+const MOUNTAIN_BOSS := "res://levels/mountain/mountain_boss.tscn"
 const TITLE := "res://ui/title/title_screen.tscn"
 
 var failures: Array[String] = []
@@ -52,7 +55,7 @@ func _run() -> void:
 		await t_rounds_and_shop()
 		await t_elderroot()
 	if _arena() != null:
-		await t_golem()
+		await t_dragon()
 	if _arena() != null:
 		await t_pharaoh_and_summary()
 	t_story_untouched()
@@ -222,6 +225,9 @@ func t_weapon_and_augment() -> void:
 	var wm := _modal(arena, "res://ui/endless/endless_weapon_select.tscn")
 	check(wm != null and bool(wm.get("is_open")) and paused, "modal Chọn Vũ khí mở, game tạm dừng")
 	check(wm.find_child("Choices", true, false).get_child_count() == 4, "GĐ 1: 4 vũ khí để chọn")
+	var boss_lbl := wm.find_child("Boss_Hammer", true, false) as Label
+	check(boss_lbl != null and boss_lbl.text.contains("Hỏa Long") and (wm.find_child("Boss_Sword", true, false) as Label).text.contains("Elderroot"),
+		"mỗi vũ khí ghi Boss sẽ gặp (Búa → Hỏa Long, Kiếm → Elderroot)")
 	check(_press(wm, "Pick_Sword"), "bấm chọn Kiếm")
 	await frames(3)
 	check(erm.has_weapon(&"Sword") and _player().current_weapon == &"Sword", "mở Kiếm, Foxy cầm Kiếm")
@@ -395,34 +401,31 @@ func _pick_weapon_and_augment(weapon: String) -> void:
 	await frames(3)
 
 
-func t_golem() -> void:
-	print("[5] GĐ 2: Boss Vệ Thần Sa Thạch ngay trên Đấu trường")
+func t_dragon() -> void:
+	print("[5] GĐ 2: chọn Búa → Boss Hỏa Long (scene gốc)")
 	await _pick_weapon_and_augment("Hammer")
 	check(erm.has_weapon(&"Hammer") and erm.state == erm.RunState.SHOP, "mở Búa, chọn Lõi GĐ 2")
 	erm.round_index = 5  # tua nhanh tới trận Boss
-	var arena := _arena()
 	var shop := await _visit_smith()
-	check(_label_text(shop, "BossLabel") == "Vệ Thần Sa Thạch", "nút Gặp trùm! ghi tên Vệ Thần Sa Thạch")
+	check(_label_text(shop, "BossLabel") == "Hỏa Long", "nút Gặp trùm! ghi tên Hỏa Long")
 	_press(shop, "StartButton")
-	await frames(5)
-	check(current_scene == arena and int(arena.get("mode")) == 1, "không đổi scene – Đấu trường chuyển BOSS_MODE")
-	var bridge = arena.get("boss_bridge")
-	var golem = bridge.get("boss") if bridge != null else null
-	check(golem != null and is_instance_valid(golem), "gọi ra SandstoneGolemBoss")
-	if golem == null:
+	var scene := await _await_scene(MOUNTAIN_BOSS, 900)
+	check(scene != null, "chuyển sang scene gốc mountain_boss.tscn")
+	if scene == null:
 		return
-	check(is_equal_approx(float(golem.get("max_hp")), 750.0 * 1.3) and int(golem.get("damage")) == roundi(15.0 * 1.16),
-		"GĐ 2: Golem 975 máu (750 × 1,30), ST 17 (3 × 5 × 1,16)")
-	check(is_equal_approx(float(golem.get("model_scale")), 2.4), "Golem to ×2,4")
+	await frames(4)
+	var bridge := scene.get_node_or_null("EndlessBossBridge")
+	check(bridge != null and StringName(bridge.get("kind")) == &"dragon", "EndlessBossBridge gắn (Hỏa Long)")
+	var boss: Node = scene.find_child("RedDragon", true, false)
+	var k := Rules.boss_hp_scale(&"dragon") * Rules.boss_hp_mult(2)
+	check(boss != null and is_equal_approx(float(boss.get("phase1_hp")), 1000.0 * k), "GĐ 2: máu pha 1 = 1000 × hệ số Boss × GĐ 2")
+	if boss == null:
+		return
 	_shield_player()
-	golem.set("hp", 0.0)
-	golem.call("_die", Vector3.FORWARD)
-	for i in 400:
-		await process_frame
-		if erm.stage == 3:
-			break
-	await frames(5)
-	check(erm.stage == 3 and erm.bosses_defeated == 2 and int(arena.get("mode")) == 0, "hạ Golem → GĐ 3, sân về WAVE_MODE")
+	boss.set("hp", 0.0)
+	boss.call("_die")
+	var back := await _await_scene(ARENA, 900)
+	check(back != null and erm.stage == 3 and erm.bosses_defeated == 2, "hạ Hỏa Long → về Đấu trường, GĐ 3")
 
 
 # --- [6] Pharaoh chưa có Quạt → Tổng kết ----------------------------------------------------------
@@ -430,6 +433,8 @@ func t_golem() -> void:
 func t_pharaoh_and_summary() -> void:
 	print("[6] GĐ 3: Pharaoh (scene gốc), chưa mở Quạt → chống soft-lock; Kết thúc Run → Tổng kết")
 	await _pick_weapon_and_augment("Gun")
+	check(erm.boss_kind() == &"mire", "chọn Súng → Boss Vua Đầm Lầy")
+	erm.stage_boss = &"pharaoh"   # thử Pharaoh khi chưa có Quạt (chống kẹt) – chơi thật chỉ gặp sau khi có Quạt
 	check(not erm.has_weapon(&"Fan"), "run chưa mở Quạt")
 	erm.round_index = 5
 	var shop := await _visit_smith()

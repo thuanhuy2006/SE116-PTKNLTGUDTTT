@@ -56,6 +56,7 @@ func _run() -> void:
 	t_save_reload()
 	await t_title_entry()
 	t_story_isolation()
+	t_boss_by_weapon()
 	_restore_sections()
 	_finish()
 
@@ -781,4 +782,71 @@ func t_title_entry() -> void:
 	title._unhandled_input(esc)
 	check(not overlay.visible and button.has_focus(), "Esc đóng bảng, focus về nút Chế độ Vô Tận")
 	title.free()
+	erm.leave_run()
+
+# --- Boss theo vũ khí (GĐ 1–4) + ngẫu nhiên (GĐ 5+) ----------------------------------------------
+
+func _boss_run_to_shop(w: StringName) -> void:
+	erm.choose_weapon(w)
+	if erm.state == erm.RunState.SELECT_AUGMENT:
+		erm.choose_augment(0)
+	elif erm.state == erm.RunState.SELECT_ECHO:
+		erm.choose_echo(0)
+
+
+func t_boss_by_weapon() -> void:
+	print("[Boss] chọn vũ khí nào ra Boss màn đó (GĐ 1–4), GĐ 5+ ngẫu nhiên")
+	_clear_endless_sections()
+	erm.start_new_run(77)
+	var expect := {&"Sword": &"elderroot", &"Fan": &"pharaoh", &"Gun": &"mire", &"Hammer": &"dragon"}
+	var order: Array[StringName] = [&"Hammer", &"Gun", &"Sword", &"Fan"]
+	var seen: Array[StringName] = []
+	for i in order.size():
+		var w := order[i]
+		check(erm.stage == i + 1 and erm.state == erm.RunState.SELECT_WEAPON, "GĐ %d: chọn vũ khí" % (i + 1))
+		check(String(erm.boss_name_for_weapon(w)) != "", "màn chọn vũ khí biết Boss của %s (%s)" % [w, erm.boss_name_for_weapon(w)])
+		_boss_run_to_shop(w)
+		check(erm.boss_kind() == expect[w], "GĐ %d chọn %s → Boss %s (%s)" % [i + 1, w, expect[w], erm.boss_kind()])
+		check(ResourceLoader.exists(erm.boss_scene()) and not erm.boss_in_arena(), "Boss %s có scene riêng" % erm.boss_kind())
+		seen.append(erm.boss_kind())
+		erm.round_index = 5
+		erm.state = erm.RunState.SHOP
+		erm.start_combat()
+		erm.complete_boss(0)
+	check(seen.size() == 4 and seen.has(&"elderroot") and seen.has(&"pharaoh") and seen.has(&"mire") and seen.has(&"dragon"),
+		"4 Giai đoạn đầu gặp đủ 4 Boss màn")
+	# GĐ 5+: ngẫu nhiên trong 4 Boss, không lặp Boss Giai đoạn trước, không có Vệ Thần
+	var counts := {}
+	var prev: StringName = erm.boss_kind(4)
+	var repeat := false
+	for i in 24:
+		if i == 0:
+			check(erm.stage == 5, "sang GĐ 5")
+		_boss_run_to_shop(&"")
+		var k: StringName = erm.boss_kind()
+		counts[k] = int(counts.get(k, 0)) + 1
+		repeat = repeat or k == prev
+		prev = k
+		erm.round_index = 5
+		erm.state = erm.RunState.SHOP
+		erm.start_combat()
+		erm.complete_boss(0)
+	check(counts.size() == 4 and not counts.has(&"golem"), "GĐ 5+: Boss ngẫu nhiên đủ 4 loại, không có Vệ Thần (%s)" % str(counts))
+	check(not repeat, "GĐ 5+: không gặp cùng Boss hai Giai đoạn liền")
+	# lưu / nạp lại giữ đúng Boss của Giai đoạn
+	var k0: StringName = erm.boss_kind()
+	erm.save_run()
+	erm.stage_boss = &""
+	check(erm.resume_run() and erm.boss_kind() == k0, "nạp lại lượt chơi giữ Boss Giai đoạn hiện tại (%s)" % erm.boss_kind())
+	# bản lưu trước khi có Boss theo vũ khí (không có "stage_boss") vẫn có Boss để đánh
+	var old: Dictionary = erm.to_save_dict()
+	old.erase("stage_boss")
+	old.erase("last_boss")
+	var m2: Node = ManagerScript.new()
+	check(m2.from_save_dict(old) and m2.RANDOM_BOSSES.has(m2.boss_kind()) and m2.boss_scene() != "",
+		"bản lưu cũ GĐ %d: vẫn có Boss (%s)" % [int(old.stage), m2.boss_kind()])
+	old.stage = 2
+	old.unlocked_weapons = ["Fan", "Hammer"]
+	check(m2.from_save_dict(old) and m2.boss_kind() == &"dragon", "bản lưu cũ GĐ 2 đã chọn Búa → Hỏa Long")
+	m2.free()
 	erm.leave_run()

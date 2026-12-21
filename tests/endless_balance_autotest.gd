@@ -43,6 +43,7 @@ func _run() -> void:
 	t_round_table()
 	t_beyond_table()
 	t_validate_catches()
+	t_boss_tuning()
 	Rules.use_balance(main_bal)
 	_finish()
 
@@ -163,6 +164,27 @@ func t_validate_catches() -> void:
 	b = main_bal.duplicate(true)
 	b.rounds.resize(3)
 	check(not b.validate().is_empty(), "bảng trận thiếu dòng → báo lỗi")
+
+
+func t_boss_tuning() -> void:
+	print("[Boss] hệ số máu từng Boss + quái kèm Boss đọc từ file")
+	for k in [&"elderroot", &"pharaoh", &"mire", &"dragon"]:
+		check(Rules.boss_hp_scale(k) == float(main_bal.boss_hp_scale(k)) and Rules.boss_hp_scale(k) > 0.0,
+			"Boss %s: máu × %.2f (file)" % [k, Rules.boss_hp_scale(k)])
+	check(Rules.boss_hp_scale(&"khong_co") == 1.0, "Boss không có trong file → × 1")
+	check(Rules.BOSS_MINIONS_FROM_STAGE == int(main_bal.boss_minions_from_stage)
+		and Rules.BOSS_MINION_CAP == int(main_bal.boss_minion_cap)
+		and is_equal_approx(Rules.BOSS_MINION_INTERVAL, float(main_bal.boss_minion_interval)),
+		"quái kèm Boss: từ GĐ %d, tối đa %d con, %.1f s / con" % [Rules.BOSS_MINIONS_FROM_STAGE, Rules.BOSS_MINION_CAP, Rules.BOSS_MINION_INTERVAL])
+	var b: Resource = main_bal.duplicate(true)
+	b.boss_hp_mire = 2.5
+	b.boss_minion_cap = 9
+	Rules.use_balance(b)
+	check(Rules.boss_hp_scale(&"mire") == 2.5 and Rules.BOSS_MINION_CAP == 9, "đổi file → luật đổi theo")
+	Rules.use_balance(main_bal)
+	b = main_bal.duplicate(true)
+	b.boss_hp_dragon = 0.0
+	check(not b.validate().is_empty(), "hệ số máu Boss = 0 → báo lỗi")
 
 
 func _finish() -> void:

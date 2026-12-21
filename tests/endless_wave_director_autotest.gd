@@ -67,6 +67,7 @@ func _run() -> void:
 	await t_vitality_orb()
 	await t_overtime_enrage()
 	await t_boss_overtime()
+	t_viper_scaling()
 	t_story_isolation()
 	if arena != null and is_instance_valid(arena):
 		arena.free()
@@ -368,26 +369,34 @@ func t_wave_round_1() -> void:
 func t_concurrency_round_2() -> void:
 	print("[6] Trận 5-2: tối đa 7 quái sống đồng thời")
 	_prepare_round(5, 2)
+	# chỉ đếm quái của đợt: vài loài tự gọi thêm con (Bọ Song Sinh, Bọc Bùn tách…) – con gọi thêm vượt 7 là đúng
+	var own: Array = []
+	var on_own := func(e: Node) -> void: own.append(e)
+	var own_alive := func() -> int: return director.alive_enemies().filter(func(e) -> bool: return own.has(e)).size()
+	director.enemy_spawned.connect(on_own)
 	arena.start_round()
 	var total: int = director.last_plan.size()
 	var peak := 0
+	var full := false
 	var queued_while_full := false
 	for i in 120:
 		await physics_frame
 		var alive: int = director.alive_count()
-		peak = maxi(peak, alive)
+		peak = maxi(peak, own_alive.call())
+		full = full or alive >= 7
 		if alive >= 7 and int(director.queued_count()) > 0:
 			queued_while_full = true
 	check(total > 7, "trận 5-2 có %d quái (> 7)" % total)
-	check(peak == 7 and queued_while_full, "sân đầy 7 con, phần dư chờ (đỉnh %d)" % peak)
+	check(full and peak <= 7 and queued_while_full, "sân đầy 7 con, phần dư chờ (đỉnh %d)" % peak)
 	for i in 900:
 		await physics_frame
-		peak = maxi(peak, director.alive_count())
+		peak = maxi(peak, own_alive.call())
 		if i % 20 == 0:
 			kill_all()
 		if not bool(director.running):
 			break
-	check(peak <= 7 and int(director.max_alive_seen) <= 7, "không lúc nào quá 7 quái sống (đỉnh %d)" % director.max_alive_seen)
+	director.enemy_spawned.disconnect(on_own)
+	check(peak <= 7, "không lúc nào quá 7 quái của đợt (đỉnh %d)" % peak)
 	check(not bool(director.running) and director.spawned_total == total, "phần dư ra dần khi quái bị hạ → đủ %d con" % total)
 	await _collect_orb()
 
@@ -453,6 +462,7 @@ func t_elite_round_4() -> void:
 	var asked := [0]
 	var on_boss := func(_s: int) -> void: asked[0] += 1
 	arena.boss_round_requested.connect(on_boss)
+	erm.stage_boss = &"golem"   # Boss ngay trên sân (Vệ Thần – đặt tay, không còn trong vòng Boss)
 	check(arena.start_round() and erm.state == erm.RunState.BOSS_COMBAT, "vào trận Boss")
 	check(asked[0] == 1 and int(arena.mode) == int(arena.Mode.BOSS_MODE) and not bool(director.running),
 		"BOSS_MODE: không gọi đợt quái, phát boss_round_requested cho EndlessBossBridge")
@@ -509,6 +519,8 @@ func t_overtime_enrage() -> void:
 	check(near(float(director.get_combat_timer_info().elapsed), el_before, 0.005),
 		"tạm dừng cây → đồng hồ La Hoàn dừng")
 	var alive: Array = director.alive_enemies()
+	# Rắn cát đang mổ phủ đầu đánh đau hơn trong chốc lát → lấy con khác làm mẫu
+	alive = alive.filter(func(e) -> bool: return not ("_ambush_strike" in e))
 	var sample = alive[0] if not alive.is_empty() else null
 	check(sample != null, "có quái đang sống trên sân")
 	if sample != null:
@@ -536,10 +548,27 @@ func t_overtime_enrage() -> void:
 	check(erm.win_streak == 0, "quá giờ (tier >= 1) → reset Chuỗi thắng về 0")
 
 
+## Rắn cát mổ phủ đầu xong phải về đúng sát thương đã tăng theo Giai đoạn (trước đây về số gốc).
+func t_viper_scaling() -> void:
+	print("[9b2] Rắn cát giữ sát thương theo Giai đoạn sau cú mổ phủ đầu")
+	director.start_minions(8, 0, 5.0)
+	var v: Node = director.call("_spawn", {"id": "viper", "script": "res://entities/enemies/desert/desert_sand_viper.gd", "tier": 0}, Vector3(5, 0.3, 5))
+	var base := int(v.get_meta("endless_base").damage)
+	var scaled := int(v.get("damage"))
+	check(scaled > base, "GĐ 8: sát thương %d → %d" % [base, scaled])
+	v.call("_ambush")
+	check(int(v.get("damage")) == roundi(scaled * float(v.get("ambush_damage_mult"))), "mổ phủ đầu nhân từ số đã tăng (%d)" % int(v.get("damage")))
+	v.call("_end_ambush_strike")
+	check(int(v.get("damage")) == scaled, "mổ xong về %d" % scaled)
+	director.clear_wave()
+	director.minion_mode = false
+
+
 func t_boss_overtime() -> void:
 	print("[9c] Đồng hồ Cường Hóa La Hoàn trên Boss (Golem & Pharaoh Supernova cố định 85%)")
 	var BridgeScript := load("res://entities/endless/endless_boss_bridge.gd")
 	_prepare_round(2, 5)
+	erm.stage_boss = &"golem"
 	erm.win_streak = 3
 	erm.state = erm.RunState.BOSS_COMBAT
 	arena.set_mode(arena.Mode.BOSS_MODE, false)

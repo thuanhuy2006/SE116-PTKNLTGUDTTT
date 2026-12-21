@@ -175,8 +175,8 @@ func _ready() -> void:
 	_capture_light_base()
 	_build_clouds()
 	_collect_occluders.call_deferred()
-	# đánh lại: rồng đứng sẵn giữa sân
-	if _intro_seen and boss:
+	# đánh lại / chế độ Vô Tận: rồng đứng sẵn giữa sân
+	if (_intro_seen or endless_mode()) and boss:
 		boss.skip_intro(land_point)
 
 
@@ -186,7 +186,7 @@ func _on_trigger(b: Node3D) -> void:
 	if _fighting or _cutscene or _lost or boss == null or not b.is_in_group("player"):
 		return
 	_raise_gate()
-	if _intro_seen:
+	if _intro_seen or endless_mode():
 		_begin_fight(false)
 	else:
 		_intro_seen = true
@@ -639,8 +639,15 @@ func _on_blown_off(dir: Vector3) -> void:
 	_blown = false
 
 
+## Đang trong lượt chơi Vô Tận (Boss Hỏa Long của Vô Tận): không cắt cảnh mở màn, không lời thoại, hết máu không
+## nạp lại màn (EndlessBossBridge mở hộp Hồi sinh), hạ rồng không thưởng Đá hỏa tinh / không lời thoại kết.
+func endless_mode() -> bool:
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	return erm != null and bool(erm.get("is_active"))
+
+
 func _on_player_died() -> void:
-	if _lost:
+	if _lost or endless_mode():
 		return
 	_lost = true
 	_lock_player(true)
@@ -668,6 +675,10 @@ func _exit_tree() -> void:
 func _on_defeated() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_fighting = false
+	if endless_mode():
+		for r in get_tree().get_nodes_in_group("dragon_rock"):
+			r.call("shatter")
+		return
 	get_tree().call_group("hud", "flash_message", "Hỏa Long đã bị đánh bại!", 4.0)
 	# thưởng boss: 40 Đá hỏa tinh như mọi boss (rơi giữa sàn, tự bay về Foxy)
 	if reward_material > 0:

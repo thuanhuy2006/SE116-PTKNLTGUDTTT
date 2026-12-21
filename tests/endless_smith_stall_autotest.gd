@@ -181,6 +181,7 @@ func t_round() -> void:
 func t_golem() -> void:
 	print("[5] Trận Vệ Thần trên sân này: Foxy về chỗ xuất phát")
 	erm.stage = 2
+	erm.stage_boss = &"golem"   # Vệ Thần không còn trong vòng Boss – đặt tay để thử trận Boss ngay trên sân
 	erm.round_index = 5
 	_put(stall.call("ring_center") + Vector3(0, 0.1, 0))
 	await frames(4)

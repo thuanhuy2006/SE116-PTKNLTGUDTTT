@@ -38,13 +38,26 @@ const SAVE_VERSION := 2
 const ROUNDS_PER_STAGE := 5
 const BOSS_ROUND := 5
 const ARENA_SCENE := "res://levels/endless/endless_arena.tscn"
+## Boss Vô Tận theo loại: tên + scene. Vệ Thần Sa Thạch (`golem`) đánh ngay trên sân, KHÔNG còn nằm trong vòng
+## (giữ để dùng sau / test đặt `stage_boss`).
+const BOSS_INFO := {
+	&"elderroot": {"name": "Elderroot", "scene": "res://levels/forest/forest_boss.tscn"},
+	&"pharaoh": {"name": "Pharaoh Khafra", "scene": "res://levels/desert/pyramid_boss_room.tscn"},
+	&"mire": {"name": "Vua Đầm Lầy", "scene": "res://levels/swamp/swamp_boss.tscn"},
+	&"dragon": {"name": "Hỏa Long", "scene": "res://levels/mountain/mountain_boss.tscn"},
+	&"golem": {"name": "Vệ Thần Sa Thạch", "scene": ARENA_SCENE},
+}
+## GĐ 1–4: vũ khí chọn đầu Giai đoạn → Boss cuối Giai đoạn = Boss của màn vũ khí đó thuộc về (GDD).
+const WEAPON_BOSS := {&"Sword": &"elderroot", &"Fan": &"pharaoh", &"Gun": &"mire", &"Hammer": &"dragon"}
+## GĐ 5+: rút ngẫu nhiên trong các Boss này (không trùng Boss Giai đoạn trước).
+const RANDOM_BOSSES: Array[StringName] = [&"elderroot", &"pharaoh", &"mire", &"dragon"]
+## Scene Boss riêng (EndlessBossBridge tự gắn khi đổi sang).
 const BOSS_SCENES: Array[String] = [
 	"res://levels/forest/forest_boss.tscn",
-	ARENA_SCENE,
 	"res://levels/desert/pyramid_boss_room.tscn",
+	"res://levels/swamp/swamp_boss.tscn",
+	"res://levels/mountain/mountain_boss.tscn",
 ]
-const BOSS_NAMES: Array[String] = ["Elderroot", "Vệ Thần Sa Thạch", "Pharaoh Khafra"]
-const BOSS_KINDS: Array[StringName] = [&"elderroot", &"golem", &"pharaoh"]
 const BOSS_BRIDGE_SCRIPT := "res://entities/endless/endless_boss_bridge.gd"
 
 # --- Trạng thái run ------------------------------------------------------------
@@ -61,6 +74,9 @@ var reroll_free_tokens: int = 0
 ## Các ô Shop hiện tại; mỗi ô có {kind, id, rarity, cost, weapon?, sold, locked}.
 var locked_shop_offers: Array = []
 var unlocked_weapons: Array[StringName] = []
+## Boss cuối Giai đoạn hiện tại (đặt lúc chọn vũ khí / đầu Giai đoạn ≥ 5) và Boss của Giai đoạn trước.
+var stage_boss: StringName = &""
+var last_boss: StringName = &""
 var current_weapon: StringName = &""
 var weapon_talents: Dictionary = {}
 var weapon_items: Dictionary = {}
@@ -148,6 +164,8 @@ func _reset_run_state() -> void:
 	reroll_free_tokens = 0
 	locked_shop_offers = []
 	unlocked_weapons = []
+	stage_boss = &""
+	last_boss = &""
 	current_weapon = &""
 	weapon_talents = {}
 	weapon_items = {}
@@ -179,7 +197,12 @@ func _reset_run_state() -> void:
 ## Pha đầu Giai đoạn: GĐ 1–4 chọn Vũ khí; sau đó GĐ 1–3 Chọn Lõi, GĐ 4–6 Chọn Echo, GĐ 7+ thẳng SHOP.
 func _begin_stage() -> void:
 	round_index = 1
+	if stage_boss != &"":
+		last_boss = stage_boss
+	stage_boss = &""
 	weapon_choices = get_remaining_weapons()
+	if stage > 4 or weapon_choices.is_empty():
+		stage_boss = _roll_random_boss()
 	if stage <= 4 and not weapon_choices.is_empty():
 		_set_state(RunState.SELECT_WEAPON)
 	else:
@@ -262,6 +285,7 @@ func choose_weapon(weapon: StringName) -> bool:
 	if state != RunState.SELECT_WEAPON or not weapon_choices.has(weapon):
 		return false
 	unlocked_weapons.append(weapon)
+	stage_boss = WEAPON_BOSS.get(weapon, _roll_random_boss())
 	weapon_talents[weapon] = 0
 	weapon_items[weapon] = []
 	if current_weapon == &"":
@@ -992,6 +1016,8 @@ func to_save_dict() -> Dictionary:
 		"state": STATE_NAMES[_resume_state_for(state)],
 		"stage": stage,
 		"round": round_index,
+		"stage_boss": String(stage_boss),
+		"last_boss": String(last_boss),
 		"gold": gold,
 		"win_streak": win_streak,
 		"best_win_streak": best_win_streak,
@@ -1063,6 +1089,8 @@ func from_save_dict(d: Dictionary) -> bool:
 	_reset_run_state()
 	stage = maxi(int(d.get("stage", 1)), 1)
 	round_index = clampi(int(d.get("round", 1)), 1, ROUNDS_PER_STAGE)
+	stage_boss = StringName(String(d.get("stage_boss", "")))
+	last_boss = StringName(String(d.get("last_boss", "")))
 	gold = maxi(int(d.get("gold", 0)), 0)
 	win_streak = maxi(int(d.get("win_streak", 0)), 0)
 	best_win_streak = maxi(int(d.get("best_win_streak", 0)), win_streak)
@@ -1129,6 +1157,11 @@ func from_save_dict(d: Dictionary) -> bool:
 		echo_rerolls_used.append(bool(eb))
 	while echo_rerolls_used.size() < echo_choices.size():
 		echo_rerolls_used.append(false)
+	# bản lưu trước khi có Boss theo vũ khí: GĐ 1–4 lấy theo vũ khí đã chọn, GĐ 5+ rút ngẫu nhiên
+	if stage_boss == &"" and STATE_NAMES[state_idx] != "SELECT_WEAPON":
+		stage_boss = boss_kind()
+		if stage_boss == &"":
+			stage_boss = _roll_random_boss()
 	is_active = true
 	state = RunState.INACTIVE
 	_set_state(state_idx)
@@ -1236,20 +1269,42 @@ func _save() -> Node:
 
 # --- Vòng xoay Boss -----------------------------------------------------------------
 
-static func boss_rotation_index(p_stage: int) -> int:
-	return (maxi(p_stage, 1) - 1) % BOSS_SCENES.size()
+func _roll_random_boss() -> StringName:
+	var pool: Array[StringName] = []
+	for k in RANDOM_BOSSES:
+		if k != last_boss:
+			pool.append(k)
+	return pool[rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else RANDOM_BOSSES[0]
+
+
+## Boss của Giai đoạn `p_stage` (−1 = hiện tại). GĐ ≤ 4 đã chọn vũ khí → theo vũ khí; GĐ hiện tại → `stage_boss`;
+## GĐ chưa biết → &"".
+func boss_kind(p_stage: int = -1) -> StringName:
+	var s := stage if p_stage < 0 else p_stage
+	if s == stage and stage_boss != &"":
+		return stage_boss
+	if s >= 1 and s <= 4 and unlocked_weapons.size() >= s:
+		return WEAPON_BOSS.get(unlocked_weapons[s - 1], &"")
+	if s == stage - 1 and last_boss != &"":
+		return last_boss
+	return &""
 
 
 func boss_name(p_stage: int = -1) -> String:
-	return BOSS_NAMES[boss_rotation_index(stage if p_stage < 0 else p_stage)]
+	return boss_name_of(boss_kind(p_stage))
 
 
-func boss_kind(p_stage: int = -1) -> StringName:
-	return BOSS_KINDS[boss_rotation_index(stage if p_stage < 0 else p_stage)]
+static func boss_name_of(kind: StringName) -> String:
+	return String((BOSS_INFO.get(kind, {}) as Dictionary).get("name", "?"))
+
+
+## Tên Boss người chơi sẽ gặp nếu chọn vũ khí `weapon` ở Giai đoạn 1–4 (màn chọn vũ khí).
+func boss_name_for_weapon(weapon: StringName) -> String:
+	return boss_name_of(WEAPON_BOSS.get(weapon, &""))
 
 
 func boss_scene(p_stage: int = -1) -> String:
-	return BOSS_SCENES[boss_rotation_index(stage if p_stage < 0 else p_stage)]
+	return String((BOSS_INFO.get(boss_kind(p_stage), {}) as Dictionary).get("scene", ""))
 
 
 func boss_in_arena(p_stage: int = -1) -> bool:

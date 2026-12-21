@@ -127,6 +127,20 @@ const ROUND_COUNT := 5
 ## Cục hồi máu tự bay về Foxy sau bấy nhiêu giây.
 @export var heal_orb_auto_attract: float = 1.5
 
+@export_group("Boss")
+## Máu Boss gốc trong Vô Tận = máu của Boss ở màn cốt truyện × hệ số này (rồi × hệ số Giai đoạn).
+## Mặc định cho 4 Boss xấp xỉ nhau ở cùng Giai đoạn: Elderroot 900, Pharaoh 500 + 750, Vua Đầm Lầy 1500 × 0,7,
+## Hỏa Long (1000 + 1500) × 0,45.
+@export_range(0.05, 5.0, 0.01) var boss_hp_elderroot: float = 1.0
+@export_range(0.05, 5.0, 0.01) var boss_hp_pharaoh: float = 1.0
+@export_range(0.05, 5.0, 0.01) var boss_hp_mire: float = 0.7
+@export_range(0.05, 5.0, 0.01) var boss_hp_dragon: float = 0.45
+## Từ Giai đoạn này, trận Boss có thêm quái thường đánh kèm (Giai đoạn 1–4 Boss đánh một mình).
+@export var boss_minions_from_stage: int = 5
+## Số quái kèm sống cùng lúc tối đa, và cứ bấy nhiêu giây thêm 1 con (khi chưa đủ).
+@export var boss_minion_cap: int = 3
+@export var boss_minion_interval: float = 6.0
+
 @export_group("Đồng hồ (quá giờ)")
 ## Quá thời gian chuẩn của trận: cứ mỗi bấy nhiêu giây quái lên 1 bậc.
 @export var overtime_step_sec: float = 15.0
@@ -158,8 +172,27 @@ const ROUND_COUNT := 5
 
 
 ## Kiểm tra file; trả về danh sách lỗi (rỗng = ổn). Luật in cảnh báo khi nạp, test kiểm file chính.
+## Hệ số máu Boss theo loại (Boss không có trong file → 1).
+func boss_hp_scale(kind: StringName) -> float:
+	match kind:
+		&"elderroot":
+			return boss_hp_elderroot
+		&"pharaoh":
+			return boss_hp_pharaoh
+		&"mire":
+			return boss_hp_mire
+		&"dragon":
+			return boss_hp_dragon
+	return 1.0
+
+
 func validate() -> PackedStringArray:
 	var out := PackedStringArray()
+	for k in [&"elderroot", &"pharaoh", &"mire", &"dragon"]:
+		if boss_hp_scale(k) <= 0.0:
+			out.append("Hệ số máu Boss %s phải lớn hơn 0" % k)
+	if boss_minion_cap < 0 or boss_minion_interval <= 0.0:
+		out.append("Quái kèm Boss: số con ≥ 0, nhịp ra quái > 0 giây")
 	if shop_odds.size() != SHOP_LEVELS:
 		out.append("Tỉ lệ ra đồ phải có %d dòng (cấp cửa hàng 1–%d), đang có %d" % [SHOP_LEVELS, SHOP_LEVELS, shop_odds.size()])
 	for i in shop_odds.size():

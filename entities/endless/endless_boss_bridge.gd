@@ -82,11 +82,16 @@ func setup() -> void:
 			health.died.connect(_on_player_died)
 	match kind:
 		&"elderroot":
-			_setup_elderroot()
+			_setup_arena_boss("Elderroot")
+		&"mire":
+			_setup_arena_boss("MireSovereign")
+		&"dragon":
+			_setup_dragon()
 		&"golem":
 			_setup_golem()
 		&"pharaoh":
 			_setup_pharaoh()
+	_setup_minions()
 	load("res://ui/endless/endless_hud_overlay.gd").mount(scene_root, self)
 	get_tree().call_group("hud", "flash_message", "Giai đoạn %d – Boss: %s" % [stage, _boss_title()], 3.0)
 
@@ -98,6 +103,8 @@ func _physics_process(delta: float) -> void:
 	if tree != null and tree.paused:
 		return
 	combat_elapsed += delta
+	if kind == &"mire" and minions != null and int(boss.get("phase")) >= 2 and bool(minions.get("running")):
+		_stop_minions()   # pha 2: hang sụp, đánh trên bè giữa sông – quái kèm không đứng được
 	var par := Rules.par_time_for(EndlessRunManager.BOSS_ROUND)
 	var next_tier := Rules.compute_overtime_tier(combat_elapsed, par)
 	if next_tier != overtime_tier:
@@ -142,10 +149,10 @@ func _find_player() -> Node3D:
 	return p
 
 
-# --- Elderroot (forest_boss.tscn) --------------------------------------------------------------
+# --- Boss có BossArena: Elderroot (forest_boss.tscn), Vua Đầm Lầy (swamp_boss.tscn) -------------
 
-func _setup_elderroot() -> void:
-	boss = scene_root.find_child("Elderroot", true, false)
+func _setup_arena_boss(boss_name: String) -> void:
+	boss = scene_root.find_child(boss_name, true, false)
 	boss_controller = scene_root.find_child("BossArena", true, false)
 	if boss_controller != null:
 		boss_controller.set("reward_weapon", &"")
@@ -156,12 +163,77 @@ func _setup_elderroot() -> void:
 		boss_controller.connect("boss_defeated", _on_boss_defeated)
 	_disable_goal(scene_root.find_child("Goal_LifeCore", true, false))
 	if boss != null:
-		var mhp := float(boss.get("max_hp")) * hp_mult
+		var mhp := float(boss.get("max_hp")) * hp_mult * Rules.boss_hp_scale(kind)
 		boss.set("max_hp", mhp)
 		boss.set("hp", mhp)
-		_capture_boss_base(boss, &"elderroot")
-		_apply_overtime(boss, &"elderroot", overtime_tier)
+		_capture_boss_base(boss, kind)
+		_apply_overtime(boss, kind, overtime_tier)
 		boss_spawned.emit(boss)
+
+
+# --- Hỏa Long (mountain_boss.tscn) ----------------------------------------------------------------
+
+## Bộ điều khiển trận (`MountainBossController`) tự nhận Vô Tận (`endless_mode()`): bỏ cắt cảnh, lời thoại,
+## nạp lại màn khi thua, thưởng Đá hỏa tinh. Cầu nối chỉnh máu 2 pha + sát thương và nghe `defeated`.
+func _setup_dragon() -> void:
+	boss = scene_root.find_child("RedDragon", true, false)
+	for n in scene_root.find_children("*", "Node3D", true, false):
+		if n.has_method("endless_mode"):
+			boss_controller = n
+			break
+	if boss == null:
+		return
+	var k := hp_mult * Rules.boss_hp_scale(&"dragon")
+	for key in ["phase1_hp", "phase2_hp"]:
+		boss.set(key, float(boss.get(key)) * k)
+	_capture_boss_base(boss, &"dragon")
+	_apply_overtime(boss, &"dragon", overtime_tier)
+	var hud := scene_root.get_node_or_null("HUD/GameHud")
+	if hud != null:
+		hud.call("set_boss_title", _boss_title())   # màn cốt truyện không ghi tên rồng trên thanh máu
+	boss.connect("defeated", _on_boss_defeated)
+	boss_spawned.emit(boss)
+
+
+# --- Quái kèm Boss (GĐ ≥ Rules.BOSS_MINIONS_FROM_STAGE) ---------------------------------------------
+
+## Bộ gọi quái kèm (EndlessWaveDirector chế độ kèm Boss); null nếu Giai đoạn này Boss đánh một mình.
+var minions: Node = null
+
+
+## Tạo bộ gọi quái kèm; bắt đầu gọi khi Boss vào trận (`boss_active_changed(true)`), Vua Đầm Lầy sang pha bè thì thôi.
+func _setup_minions() -> void:
+	if not Rules.boss_has_minions(stage) or boss == null:
+		return
+	var d: Node3D = load("res://entities/endless/endless_wave_director.gd").new()
+	d.name = "EndlessBossMinions"
+	(boss as Node).get_parent().add_child(d)
+	d.global_position = _minion_center()
+	minions = d
+	if boss.has_signal("boss_active_changed"):
+		boss.connect("boss_active_changed", func(active: bool) -> void:
+			if active and not won and is_instance_valid(d) and not bool(d.get("running")):
+				d.call("start_minions", stage, Rules.BOSS_MINION_CAP, Rules.BOSS_MINION_INTERVAL))
+	else:
+		d.call("start_minions", stage, Rules.BOSS_MINION_CAP, Rules.BOSS_MINION_INTERVAL)
+
+
+## Tâm sân Boss để gọi quái kèm: BossArena (Elderroot / Vua Đầm Lầy), tâm sàn (Hỏa Long) hoặc chỗ Boss.
+func _minion_center() -> Vector3:
+	var y := (boss as Node3D).global_position.y
+	if (kind == &"elderroot" or kind == &"mire") and boss_controller is Node3D:
+		var c := (boss_controller as Node3D).global_position
+		return Vector3(c.x, y, c.z)
+	if kind == &"pharaoh":
+		return boss.ARENA_CENTER   # lúc đầu Pharaoh nằm trong hầm mộ ở mép phòng, không lấy chỗ đứng của Boss
+	if "arena_center" in boss:
+		return boss.get("arena_center")
+	return (boss as Node3D).global_position
+
+
+func _stop_minions() -> void:
+	if minions != null and is_instance_valid(minions):
+		minions.call("clear_wave")
 
 
 func _disable_goal(goal: Node) -> void:
@@ -220,7 +292,7 @@ func _setup_pharaoh() -> void:
 	if boss != null:
 		boss.set("drops_material", false)
 		for key in ["stage1_max_hp", "stage2_max_hp"]:
-			boss.set(key, float(boss.get(key)) * hp_mult)
+			boss.set(key, float(boss.get(key)) * hp_mult * Rules.boss_hp_scale(&"pharaoh"))
 		boss.set("max_hp", float(boss.get("stage1_max_hp")))
 		boss.set("hp", float(boss.get("stage1_max_hp")))
 		var legacy := int(boss.get("s1_slam_damage")) < 5
@@ -254,6 +326,7 @@ func _on_boss_defeated() -> void:
 	if won:
 		return
 	won = true
+	_stop_minions()
 	var erm := UIFlow.manager()
 	var vitality := erm != null and bool(erm.call("has_augment", "abundant_vitality"))
 	heal_orb = HEAL_ORB_SCRIPT.new()
@@ -332,6 +405,15 @@ func _capture_boss_base(b_node: Node, b_kind: StringName) -> void:
 			dmg_keys = ["damage"]
 			spd_keys = ["move_speed", "charge_speed"]
 			rec_keys = ["recover_time"]
+		&"mire":
+			dmg_keys = ["lunge_damage", "grab_tick_damage", "grab_end_damage", "spit_damage", "arc_damage",
+				"tail_damage", "fall_damage"]
+			spd_keys = ["run_speed", "stalk_speed"]
+			rec_keys = ["pounce_cd", "roar_cd"]
+		&"dragon":
+			dmg_keys = ["claw_damage", "slam_damage", "fire_tick_damage", "dive_damage", "roar_strike_damage"]
+			spd_keys = ["move_speed", "air_speed"]
+			rec_keys = ["rage_cooldown", "fire_cooldown_high", "fire_cooldown_low", "wind_cooldown"]
 		&"pharaoh":
 			dmg_keys = ["damage", "s1_slam_damage", "s1_wave_damage", "s1_pillar_damage", "s1_lunge_damage",
 				"s2_nova_damage", "s2_pillar_damage", "s2_barrage_damage"]

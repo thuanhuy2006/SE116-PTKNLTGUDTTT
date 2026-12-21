@@ -148,8 +148,31 @@ func refresh() -> void:
 		inner.add_child(pill_cc)
 
 		var desc := make_label(String(meta.desc), roundi(12.0 * scale_k), UITheme.COLOR_TEXT, false)
-		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		inner.add_child(desc)
+
+		# GĐ 1–4: vũ khí chọn ở Giai đoạn này quyết định Boss cuối Giai đoạn (Boss của màn vũ khí đó thuộc về)
+		if stage_no <= 4 and run.has_method("boss_name_for_weapon"):
+			var boss_cc := CenterContainer.new()
+			boss_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var boss_pill := PanelContainer.new()
+			boss_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var bsb := UITheme.make_panel_style(Color(0.16, 0.04, 0.03, 0.92), Color(0.95, 0.42, 0.3, 0.75), 1, 9)
+			bsb.content_margin_left = 9
+			bsb.content_margin_right = 9
+			bsb.content_margin_top = 2
+			bsb.content_margin_bottom = 3
+			boss_pill.add_theme_stylebox_override(&"panel", bsb)
+			var boss_lbl := make_label("Boss: %s" % String(run.call("boss_name_for_weapon", w)), roundi(11.5 * scale_k),
+				Color(1.0, 0.7, 0.58), true, true)
+			boss_lbl.name = "Boss_%s" % String(w)
+			boss_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+			boss_pill.add_child(boss_lbl)
+			boss_cc.add_child(boss_pill)
+			inner.add_child(boss_cc)
+		var fill := Control.new()
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		inner.add_child(fill)
 
 		card.add_child(pick)
 		row.add_child(card)

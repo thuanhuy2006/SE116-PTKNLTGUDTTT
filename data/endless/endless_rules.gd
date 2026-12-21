@@ -71,6 +71,9 @@ static var SUB_WAVE_PAUSE: float
 static var TELEGRAPH_TIME: float
 static var HEAL_ORB_ROUND: float
 static var HEAL_ORB_BOSS: float
+static var BOSS_MINIONS_FROM_STAGE: int
+static var BOSS_MINION_CAP: int
+static var BOSS_MINION_INTERVAL: float
 static var HEAL_ORB_AUTO_ATTRACT: float
 static var OVERTIME_STEP_SEC: float
 static var OVERTIME_DMG_PER_TIER: float
@@ -148,6 +151,9 @@ static func use_balance(b: Resource) -> void:
 	TELEGRAPH_TIME = b.telegraph_time
 	HEAL_ORB_ROUND = b.heal_orb_round
 	HEAL_ORB_BOSS = b.heal_orb_boss
+	BOSS_MINIONS_FROM_STAGE = b.boss_minions_from_stage
+	BOSS_MINION_CAP = b.boss_minion_cap
+	BOSS_MINION_INTERVAL = b.boss_minion_interval
 	HEAL_ORB_AUTO_ATTRACT = b.heal_orb_auto_attract
 	OVERTIME_STEP_SEC = b.overtime_step_sec
 	OVERTIME_DMG_PER_TIER = b.overtime_dmg_per_tier
@@ -462,6 +468,16 @@ static func wave_has_sub_waves(round_no: int) -> bool:
 ## Hệ số máu / sát thương Boss theo Giai đoạn (bảng Giai đoạn, sau bảng nhân tiếp).
 static func boss_hp_mult(stage: int) -> float:
 	return balance.stage_row(stage).boss_hp * pow(balance.boss_hp_growth, balance.stages_past_table(maxi(stage, 1)))
+
+
+## Hệ số máu riêng từng Boss (file cân bằng, nhóm Boss).
+static func boss_hp_scale(kind: StringName) -> float:
+	return float(balance.boss_hp_scale(kind))
+
+
+## Giai đoạn này trận Boss có quái thường đánh kèm không.
+static func boss_has_minions(stage: int) -> bool:
+	return stage >= BOSS_MINIONS_FROM_STAGE and BOSS_MINION_CAP > 0
 
 
 static func boss_dmg_mult(stage: int) -> float:
