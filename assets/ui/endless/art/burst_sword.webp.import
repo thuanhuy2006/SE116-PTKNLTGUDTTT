@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cooc0kndnkjtl"
-path="res://.godot/imported/card_fan.webp-8765f780a0f08ea414d521c34bda809e.ctex"
+uid="uid://b5ghr7d2vjh32"
+path="res://.godot/imported/burst_sword.webp-22173547f135ba1f259bbbc6492586ee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/endless/art/card_fan.webp"
-dest_files=["res://.godot/imported/card_fan.webp-8765f780a0f08ea414d521c34bda809e.ctex"]
+source_file="res://assets/ui/endless/art/burst_sword.webp"
+dest_files=["res://.godot/imported/burst_sword.webp-22173547f135ba1f259bbbc6492586ee.ctex"]
 
 [params]
 

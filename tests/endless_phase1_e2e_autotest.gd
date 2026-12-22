@@ -225,9 +225,9 @@ func t_weapon_and_augment() -> void:
 	var wm := _modal(arena, "res://ui/endless/endless_weapon_select.tscn")
 	check(wm != null and bool(wm.get("is_open")) and paused, "modal Chọn Vũ khí mở, game tạm dừng")
 	check(wm.find_child("Choices", true, false).get_child_count() == 4, "GĐ 1: 4 vũ khí để chọn")
-	var boss_lbl := wm.find_child("Boss_Hammer", true, false) as Label
-	check(boss_lbl != null and boss_lbl.text.contains("Hỏa Long") and (wm.find_child("Boss_Sword", true, false) as Label).text.contains("Elderroot"),
-		"mỗi vũ khí ghi Boss sẽ gặp (Búa → Hỏa Long, Kiếm → Elderroot)")
+	var medal := func(n: String) -> String: return (wm.find_child("Boss_" + n, true, false) as TextureRect).texture.resource_path
+	check(medal.call("Hammer").contains("boss_dragon") and medal.call("Sword").contains("boss_elderroot") and medal.call("Fan").contains("boss_pharaoh")
+		and medal.call("Gun").contains("boss_mire"), "mỗi vũ khí có chân dung đúng Boss sẽ gặp")
 	check(_press(wm, "Pick_Sword"), "bấm chọn Kiếm")
 	await frames(3)
 	check(erm.has_weapon(&"Sword") and _player().current_weapon == &"Sword", "mở Kiếm, Foxy cầm Kiếm")
@@ -511,6 +511,10 @@ func t_pharaoh_and_summary() -> void:
 	var nums := sum.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	check(nums.find("Boss đã hạ") > 0 and nums[nums.find("Boss đã hạ") - 1] == "2", "Tổng kết: 2 Boss đã hạ")
 	check(sum.find_child("NewRecordLabel", true, false) != null, "báo Kỷ lục mới")
+	var log: Array = erm.last_summary.boss_log
+	check(log.size() == 2 and sum.find_child("Beaten_1", true, false) != null and sum.find_child("Beaten_2", true, false) == null
+		and (sum.find_child("Beaten_0", true, false) as TextureRect).texture.resource_path.contains("boss_" + String(log[0])),
+		"bản đồ Tổng kết: 2 Boss đã hạ đúng thứ tự %s" % [log])
 	var rec: Dictionary = erm.get_record()
 	check(int(rec.best_stage) == 3 and int(rec.best_round) == 5 and int(rec.total_bosses_defeated) == 2 and best_before >= 1,
 		"lưu Kỷ lục: GĐ 3-5, 2 Boss")

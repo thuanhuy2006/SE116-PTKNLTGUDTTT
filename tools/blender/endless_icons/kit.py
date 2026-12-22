@@ -116,23 +116,29 @@ def facet(p,r,m,h=1.5,seg=6,flat=.7,rot=0):     # ngọc hai chóp mặt cắt
     me=bpy.data.meshes.new('g'); me.from_pydata(vs,[],f); o=link(me,m,smooth=False); o.location=p; o.rotation_euler=(0,rot,0); return o
 def shot(path): bpy.context.scene.render.filepath=path; bpy.ops.render.render(write_still=True)
 import bmesh
+BRIGHT=None
+def bright(lo,hi):
+    """ánh sáng tươi, chất liệu sạch (trang bị, chỉ số – vật tách nền); lo, hi = độ loang bẩn tối / sáng nhất"""
+    global BRIGHT; BRIGHT=(lo,hi)
 def scene(rim,key='#ffe2b8',k=330,r=900,fill='#33406a',res=512):
     """tối, một đèn chính trên trái, đèn viền màu gắt phía sau phải"""
-    sc=reset(res,56)
+    sc=reset(384,20) if BRIGHT else reset(res,56)
     for o in [o for o in bpy.data.objects if o.type=='LIGHT']: bpy.data.objects.remove(o)
     bg=next(n for n in sc.world.node_tree.nodes if n.type=='BACKGROUND'); bg.inputs[1].default_value=.16
+    if BRIGHT:
+        bg.inputs[1].default_value=.75; light((-3,-3.5,3.6),620,'#fff2dc',1.6); light((3.4,2.6,1.0),700,rim,1.2); light((-2.6,2.8,-2.4),300,rim,1.4); light((1.5,-5,-2),190,'#8fa8e0',4); sc.camera.data.ortho_scale=2.0; return sc
     light((-3,-3.5,3.6),k,key,1.1); light((3.4,2.6,1.0),r,rim,1.0); light((-2.6,2.8,-2.4),r*.45,rim,1.2); light((1,-5,-3),40,fill,4)
     sc.camera.data.ortho_scale=2.0; return sc
 def view(yaw=0,pitch=0,at=(0,0,0),s=2.0):
     c=bpy.context.scene.camera; y,p=math.radians(yaw),math.radians(pitch); d=V((math.sin(y)*math.cos(p),-math.cos(y)*math.cos(p),math.sin(p)))
-    c.location=V(at)+d*8; c.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); c.data.ortho_scale=s
+    c.location=V(at)+d*8; c.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); c.data.ortho_scale=s*(1.3 if BRIGHT else 1)      # vật tách nền tự cắt sát hình, khung rộng để không mất mép
 def worn(base,edge,dark,metal=.9,rough=.42,em=None,es=0,crack=None,cw=.02,cs=3,vem=False,grime=3.0,bump=.2,vcol=False):
     """vật liệu cũ: cạnh mòn sáng, khe tối, loang bẩn, vết xước; crack = màu khe nứt phát sáng"""
     m=bpy.data.materials.new('w'); m.use_nodes=True; nt=m.node_tree; N=nt.nodes.new; L=nt.links.new; b=nt.nodes['Principled BSDF']
     g=N('ShaderNodeNewGeometry'); r=N('ShaderNodeValToRGB'); e=r.color_ramp.elements
     e[0].position=.44; e[0].color=lin(dark); e[1].position=.6; e[1].color=lin(edge); e.new(.495).color=lin(base); L(g.outputs['Pointiness'],r.inputs[0])
     tc=N('ShaderNodeTexCoord'); n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=grime; n.inputs['Detail'].default_value=8; L(tc.outputs['Object'],n.inputs[0])
-    mr=N('ShaderNodeMapRange'); mr.inputs[1].default_value=.35; mr.inputs[2].default_value=.65; mr.inputs[3].default_value=.35; mr.inputs[4].default_value=1.25; L(n.outputs[0],mr.inputs[0])
+    mr=N('ShaderNodeMapRange'); mr.inputs[1].default_value=.35; mr.inputs[2].default_value=.65; mr.inputs[3].default_value,mr.inputs[4].default_value=BRIGHT or (.35,1.25); bump*=.45 if BRIGHT else 1; L(n.outputs[0],mr.inputs[0])
     x=N('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; L(r.outputs[0],x.inputs[6]); L(mr.outputs[0],x.inputs[7]); col=x.outputs[2]
     if vcol:
         vc=N('ShaderNodeVertexColor'); vc.layer_name='Col'; y=N('ShaderNodeMix'); y.data_type='RGBA'; y.blend_type='MULTIPLY'; y.inputs[0].default_value=1; L(col,y.inputs[6]); L(vc.outputs[0],y.inputs[7]); col=y.outputs[2]

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2tbdg61yuylu"
-path="res://.godot/imported/hero_sword.webp-a0ae47bf94be3282c40baf45fa1fb07f.ctex"
+uid="uid://b11nf1in0bip1"
+path="res://.godot/imported/weapon_sword.webp-d0577bc03d10ddea3e8629851e0369c9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/endless/art/hero_sword.webp"
-dest_files=["res://.godot/imported/hero_sword.webp-a0ae47bf94be3282c40baf45fa1fb07f.ctex"]
+source_file="res://assets/ui/endless/art/weapon_sword.webp"
+dest_files=["res://.godot/imported/weapon_sword.webp-d0577bc03d10ddea3e8629851e0369c9.ctex"]
 
 [params]
 

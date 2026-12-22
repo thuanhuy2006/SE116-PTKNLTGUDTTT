@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dildmty346khx"
-path="res://.godot/imported/hero_fan.webp-5914cedf78ae60e9afda298e510ce04f.ctex"
+uid="uid://efdw0b43p3fv"
+path="res://.godot/imported/burst_fan.webp-796c433d2ce729e81626f33fdea81f9f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/endless/art/hero_fan.webp"
-dest_files=["res://.godot/imported/hero_fan.webp-5914cedf78ae60e9afda298e510ce04f.ctex"]
+source_file="res://assets/ui/endless/art/burst_fan.webp"
+dest_files=["res://.godot/imported/burst_fan.webp-796c433d2ce729e81626f33fdea81f9f.ctex"]
 
 [params]
 

@@ -345,17 +345,16 @@ func _detail(focus: Dictionary) -> void:
 		_tiers(p, d.tiers, 88, w)
 		return
 	var sub := String(d.sub)
-	if not d.has("echo"):
-		_img(p, StringName("thumb%d" % int(d.rarity)), 18, 18, 92, 92)
 	if d.has("echo"):
 		_img(p, StringName(d.echo), 21, 21, 86, 86)
 		sub = "Đang ra trận" if String(run.get("main_echo")) == String(d.echo) else "Đứng sau"
 	elif d.has("tails"):
+		_img(p, StringName("thumb%d" % int(d.rarity)), 18, 18, 92, 92)
 		_img(p, StringName("tails%d" % int(d.tails)), 21, 40, 86, 49)
 	elif String(d.icon) == "":
 		_img(p, &"core_off", 41, 41, 46, 46)
 	else:
-		_icon(p, d.icon, 16, 16, 96, CREAM)
+		_icon(p, d.icon, 10, 10, 108, CREAM)
 	var tw := w - 136.0
 	var ty := 18.0 + _para(p, d.name, 122, 18, tw, _v(26, 34), INK, FONT_H, 66) + 4.0
 	var ss := _v(17, 24)
@@ -580,11 +579,11 @@ func _card(row: Control, i: int, o: Dictionary) -> void:
 	_star_ring(b, Info.star_after_buy(run, o), w, ch)
 	var tx := (w - 116.0) * 0.5
 	var ty := _v(30, 26)
-	_img(b, StringName("thumb%d" % r), tx, ty)
 	if d.has("tails"):
+		_img(b, StringName("thumb%d" % r), tx, ty)
 		_img(b, StringName("tails%d" % int(d.tails)), tx + 6, ty + 22, 104, 59)
 	else:
-		_icon(b, d.icon, tx + 4, ty - 2, 108)
+		_icon(b, d.icon, tx - 3, ty - 10, 122)
 	if String(d.weapon) != "":
 		_img(b, &"badge", tx + 88, ty + 76)
 		_icon(b, d.weapon, tx + 94, ty + 82, 22, CREAM)

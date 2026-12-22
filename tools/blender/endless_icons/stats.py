@@ -3,6 +3,7 @@ trong assets/ui/endless/icons/stats/. Hình to, một khối rõ để vẫn đ�
 blender -b -P stats.py -- <thư mục ra> [tên…]  rồi  python paint.py <thư mục ra> assets/ui/endless/icons/stats [tên…]"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+bright(1.15,1.4)
 
 HEART=[(0,.42),(.2,.62),(.48,.6),(.66,.34),(.6,.0),(.36,-.32),(0,-.68),(-.36,-.32),(-.6,.0),(-.66,.34),(-.48,.6),(-.2,.62)]
 
@@ -49,17 +50,14 @@ def stat_crit_dmg():        # phiến đá vỡ toác, khe nứt rực cam, mả
     g=worn('#3a3438','#a8a098','#0c0a0c',metal=0,rough=.7,crack='#ff8a1a',cw=.05,cs=2,es=6)
     for i,(x,z,r) in enumerate(((.86,.62,.13),(-.9,.5,.1),(.95,-.5,.09),(-.78,-.7,.12),(.2,.95,.08),(-.3,-.98,.08))): rock((x,-.25,z),r,g,i)
 
-def stat_lifesteal():       # hàm trên cong + hai nanh dài nhỏ máu
-    scene('#ff2a3a',r=1000,k=420,key='#ffe6e0'); view(0,0,s=2.0)
-    gum=worn('#6a0a16','#d04a5a','#1a0206',metal=0,rough=.45)
-    forge(tube([(-.92,.06,.5),(-.6,.06,.72),(-.3,.06,.8),(0,.06,.82),(.3,.06,.8),(.6,.06,.72),(.92,.06,.5)],lambda t:.1+.05*math.sin(math.pi*t),gum),.016,.03,.2)
-    bone=worn('#e4dac4','#ffffff','#5a4a38',metal=0,rough=.3,bump=.05)
-    for s in (-1,1):
-        tube([(s*.36,0,.78),(s*.38,-.02,.3),(s*.3,-.04,-.2),(s*.14,-.05,-.72)],lambda t:.17*(1-t)**.9+.008,bone,flat=.8,n=40)
-        for x in (.62,.86): tube([(s*x,0,.66-.2*(x-.62)),(s*(x-.04),-.02,.46-.2*(x-.62))],lambda t:.07*(1-t)+.01,bone,n=12)
-    bl=mat('#d00818',0,.06,coat=1,es=.8,ao=False)
-    for x,z,r in ((-.13,-.86,.08),(.14,-.9,.075),(-.17,-.5,.045),(.16,-.54,.045),(0,-1.04,.06)):
-        ball((x,-.12,z),r,bl,(1,1,1.5),sub=3)
+def stat_lifesteal():       # giọt máu lớn, miệng ma cà rồng hai nanh
+    scene('#ff5a6a',r=700,k=420); view(0,0,s=2.0)
+    P=curve2([(0,.98),(.2,.56),(.5,.16),(.62,-.22),(.5,-.62),(.22,-.86),(0,-.9),(-.22,-.86),(-.5,-.62),(-.62,-.22),(-.5,.16),(-.2,.56)],8)
+    forge(plate(P,mat('#d8102a',0,.08,coat=1,es=.25,ao=False),.14,.16),.016,.01,.3,6)
+    forge(plate(curve2([(-.42,-.1),(0,-.2),(.42,-.1),(.3,-.42),(0,-.54),(-.3,-.42)],6),mat('#4a0410',0,.5,ao=False),.03,.02,y=-.32),.012,.004,.2,2)
+    w=worn('#fff4e0','#ffffff','#c0a888',metal=0,rough=.25,bump=.03)
+    for x in (-.2,.2): forge(plate([(x-.1,-.13),(x+.1,-.13),(x+.02,-.5),(x-.02,-.5)],w,.03,.025,y=-.38),.01,.004,.1,2)
+    ball((-.3,-.34,.1),.08,mat('#ffffff',0,.1,es=1.6,ao=False),(.8,.4,1.6))
 
 def stat_passive():         # tia sét xanh rực
     scene('#3a9aff',r=1000,k=380,key='#e0f0ff'); view(0,0,s=2.0)

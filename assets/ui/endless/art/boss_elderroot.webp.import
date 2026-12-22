@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqc8lx6cdewrj"
-path="res://.godot/imported/hero_gun.webp-3ca654d6875360f4634560380e1539dc.ctex"
+uid="uid://c0nvyh87sj4ca"
+path="res://.godot/imported/boss_elderroot.webp-1de20a630740b504db618e4659692e91.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/endless/art/hero_gun.webp"
-dest_files=["res://.godot/imported/hero_gun.webp-3ca654d6875360f4634560380e1539dc.ctex"]
+source_file="res://assets/ui/endless/art/boss_elderroot.webp"
+dest_files=["res://.godot/imported/boss_elderroot.webp-1de20a630740b504db618e4659692e91.ctex"]
 
 [params]
 

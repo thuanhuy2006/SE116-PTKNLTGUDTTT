@@ -1,50 +1,65 @@
-"""Tranh thẻ chọn Vũ khí và tranh Foxy (gục ngã / tổng kết) chế độ Vô Tận: ghép ảnh model thật (tools/build_endless_card_shots.gd)
-lên nền khói, thêm hiệu ứng, phủ nét cọ như tranh trang bị (paint.py). Mép tan dần vào lòng khung thẻ.
-python card_art.py <thư mục ảnh model> <thư mục ra>"""
+"""Tranh lớn của các màn Vô Tận: 4 vũ khí tung đòn (thẻ chọn vũ khí, tổng kết), chân dung Boss, Foxy tách nền (gục ngã / tổng kết),
+đèn lồng. Ghép ảnh model thật (tools/build_endless_card_shots.gd), nét cọ như paint.py.
+python card_art.py <thư mục ảnh model> <thư mục ra> [tên…]"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from paint import *
-Q=640
-def fit(a): return np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype('uint8')).resize((Q,Q),Image.BICUBIC))/255.
-def lay(src,n,cx,cy,s,flip=False,rot=0):
-    """ảnh model đặt tâm (cx,cy) phóng s (theo bề ngang tranh) → (màu, alpha)"""
-    im=Image.open(f'{src}/{n}.png').convert('RGBA'); im=im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im
-    im=im.rotate(rot,Image.BICUBIC,expand=False).resize((round(Q*s),)*2,Image.LANCZOS); o=Image.new('RGBA',(Q,Q),(0,0,0,0)); o.paste(im,(round(cx*Q-im.width/2),round(cy*Q-im.height/2))); a=np.asarray(o)/255.; return a[...,:3],a[...,3:]
-def grade(c,lo,hi,k):
-    """nhuộm vật ở xa về màu vùng đất"""
-    g=(c@np.array([.3,.59,.11]))[...,None]; t=hx(lo)*(1-g)+hx(hi)*g; return c*(1-k)+t*k
-def rimlight(al,dx,dy,w=5):
-    return np.clip(al-np.roll(ni.gaussian_filter(al,(w,w,0)),(dy,dx),(0,1)),0,1)*al
-# vũ khí → nền (góc tối, khói, quầng), Boss (ảnh, tâm, cỡ, lật), màu nhuộm Boss, Foxy (ảnh, tâm, cỡ, lật), hiệu ứng, màu viền
-CARD={
- 'Sword':(('#04100a','#14442a','#4ac070'),('Elder',.5,.29,1.16,False),('#04140c','#a8e088',.42),('Sword',.52,.76,.74,False),lambda:swoosh(((40,430,300,330,.35),(20,250,150,400,.25)),(200,255,190),5)+motes(34,3,(170,255,150),0,512,2.4),'#a0ffa0'),
- 'Fan':(('#120b04','#54381a','#f0b048'),('Pharaoh',.52,.36,1.12,False),('#1c1006','#ffd890',.34),('Fan',.5,.76,.72,True),lambda:swoosh(((10,470,260,360,.3),(270,470,505,330,.25),(60,300,200,220,-.3)),(255,240,190),5)+motes(40,5,(255,215,120),0,512,2.4),'#ffe090'),
- 'Gun':(('#030c10','#0e3c44','#30b0a0'),('Mire',.52,.35,1.1,False),('#031014','#90f0d8',.36),('Gun',.46,.77,.74,False),lambda:sparks(330,352,46,-10,60,90,8,((255,255,230),(255,220,120),(240,140,40)),10)+motes(30,7,(140,255,220),0,512,2.4),'#80ffe0'),
- 'Hammer':(('#100502','#6a2c08','#ffb040'),('Dragon',.56,.27,1.12,False),('#180403','#ffb070',0),('Hammer',.54,.78,.78,False),lambda:sparks(130,440,60,20,160,170,9)+motes(50,9,(255,170,70),0,512,2.8),'#ffb060')}
-SEED={'Sword':21,'Fan':33,'Gun':45,'Hammer':57}
-def smooth(m): return m*m*(3-2*m)
-def ink(im,k=.7):
-    bl=ni.gaussian_filter(im,(2.5,2.5,0)); im=np.clip(im+(im-bl)*k,0,1); return im*im*(3-2*im)*.4+im*.6
-def card(src,n):
-    """→ (lớp sau: Boss trên nền khói, mép tan dần · lớp trước: Foxy kèm bóng, chân tan dần)"""
-    b,bs,gr,fx_,fx,rm=CARD[n]; bk=fit(np.clip(bg(*b,.5,.4,SEED[n],1.2),0,1)); y,x=np.mgrid[0:Q,0:Q]/Q
-    c,a=lay(src,*bs[:4],flip=bs[4]); a=a*smooth(np.clip((.84-y)/.22,0,1))[...,None]
-    c=grade(c,*gr)*1.02; c=c*(1-.6*np.clip((y-.45)/.4,0,1))[...,None]            # chân Boss chìm vào tối để Foxy nổi lên
-    gl=ni.gaussian_filter(a,(26,26,0)); im=screen(bk,gl*hx(b[2])*.55); im=im*(1-a)+c*a; im=screen(im,rimlight(a,-7,8)*hx(rm)*.55)
-    im=ink(kuwa(np.clip(im,0,1),3)); m=smooth(np.clip((.5-np.abs(x-.5))/.13,0,1)*np.clip(y/.12,0,1)*np.clip((1-y)/.2,0,1))
-    back=Image.fromarray((np.dstack([im,m])*255).astype('uint8'))
-    f,fa=lay(src,*fx_[:4],flip=fx_[4]); f=ink(kuwa(np.clip(screen(f*1.05,rimlight(fa,8,9)*hx(rm)*.8),0,1),2)); sh=np.clip(ni.gaussian_filter(np.roll(fa,12,0),(16,16,0))*.75+ni.gaussian_filter(fa,(3,3,0))*.6,0,1)
-    A=fa+sh*(1-fa); rgb=f*fa/np.maximum(A,1e-4); e=fit(np.clip(bloom(fx(),.8),0,1)); g=e.max(-1,keepdims=True); A2=np.maximum(A,g); rgb=np.clip((screen(rgb*A,e))/np.maximum(A2,1e-4),0,1)
-    A2=A2*smooth(np.clip((.985-y)/.16,0,1)*np.clip((.5-np.abs(x-.5))/.03,0,1))[...,None]
-    return back,Image.fromarray((np.dstack([rgb,A2])*255).astype('uint8'))
-def cut(src,n,box=None,out=420):
-    """Foxy tách nền, viền trắng kiểu nhãn dán để nổi trên giấy"""
-    im=Image.open(f'{src}/{n}.png').convert('RGBA'); a=np.asarray(im)/255.; al=a[...,3:]; c=kuwa(a[...,:3],2); w=np.clip(ni.gaussian_filter(ni.grey_dilation(al,(13,13,1)),(1.2,1.2,0)),0,1); s=np.clip(ni.gaussian_filter(np.roll(w,8,0),(9,9,0)),0,1)*.45
-    rgb=np.array([1,.97,.88])*(1-al)+c*1.04*al; A=w+s*(1-w); rgb=(rgb*w+np.array([.2,.1,.04])*s*(1-w))/np.maximum(A,1e-4)
-    o=Image.fromarray((np.clip(np.dstack([rgb,A]),0,1)*255).astype('uint8')); o=o.crop(o.getbbox()); o.thumbnail((out,out),Image.LANCZOS); return o
+def png(a): return Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
+def fade(m0=.5,k=.1): y,x=np.mgrid[0:W,0:W]/W; return np.clip((m0-np.hypot(x-.5,y-.5))/k,0,1)[...,None]
+def leaves(n,seed,cols,r0=.2,r1=.48,z=(9,17)):
+    """lá / cánh hoa bay quanh tâm"""
+    R=random.Random(seed); S=3; im=Image.new('RGBA',(W*S,W*S),(0,0,0,0)); d=ImageDraw.Draw(im)
+    for _ in range(n):
+        t,r,s,a=R.uniform(0,6.3),R.uniform(r0,r1)*W,R.uniform(*z)*S,R.uniform(0,6.3); cx,cy=(W/2+r*math.cos(t))*S,(W/2+r*math.sin(t))*S; q=[(s*math.cos(u),s*.42*math.sin(u)*(1-.35*math.cos(u))) for u in (i*.35 for i in range(18))]
+        d.polygon([(cx+x*math.cos(a)-y*math.sin(a),cy+x*math.sin(a)+y*math.cos(a)) for x,y in q],fill=R.choice(cols)+(255,))
+    return np.asarray(im.resize((W,W),Image.LANCZOS))/255.
+def slash(cx,cy,r,a0,a1,th,c):
+    """vệt chém lưỡi liềm: dày giữa, nhọn hai đầu, mép ngoài sáng gắt"""
+    y,x=np.mgrid[0:W,0:W]+.5; q=np.hypot(x-cx,y-cy); t=(np.degrees(np.arctan2(cy-y,x-cx))-a0)%360/(a1-a0); w=th*np.sin(np.pi*np.clip(t,0,1))**.7*(t<=1); u=(r-q)/np.maximum(w,1e-3); m=((u>=0)&(u<=1)&(w>1)).astype(float); m=ni.gaussian_filter(m*(1-u.clip(0,1))**1.3,.8); return m[...,None]*hx(c)+ni.gaussian_filter((np.abs(u-.04)<.06)*(w>3)*1.,1)[...,None]
+def star(cx,cy,r,n,seed,k=.32):
+    R=random.Random(seed); S=3; im=Image.new('L',(W*S,W*S),0); P=[]
+    for i in range(n*2): t=math.pi*i/n; q=r*(R.uniform(.7,1.1) if i%2==0 else k); P.append(((cx+q*math.cos(t))*S,(cy+q*math.sin(t))*S))
+    ImageDraw.Draw(im).polygon(P,fill=255); return np.asarray(im.resize((W,W),Image.LANCZOS))/255.
+def cracks(cx,cy,seed,c):
+    """đất nứt tỏa ngang từ chỗ búa đập"""
+    R=random.Random(seed); s=[]
+    for i in range(11):
+        t=math.pi*2*i/11+R.uniform(-.2,.2); x,y=cx,cy; L=R.uniform(110,215); w=9
+        for k in range(6): nx,ny=x+math.cos(t+R.uniform(-.5,.5))*L/6,y+math.sin(t+R.uniform(-.5,.5))*L/6*.34; s.append(((x,y),(nx,ny),w,c)); x,y=nx,ny; w*=.72
+    return lines(s)
+def rocks(seed,cx,cy,n=11):
+    R=random.Random(seed); S=3; im=Image.new('RGBA',(W*S,W*S),(0,0,0,0)); d=ImageDraw.Draw(im)
+    for _ in range(n):
+        t=R.uniform(.25,2.9); r=R.uniform(70,205); x,y,s=(cx+r*math.cos(t))*S,(cy-r*math.sin(t)*.95)*S,R.uniform(8,21)*S; P=[(x+s*math.cos(u)*R.uniform(.7,1.1),y+s*math.sin(u)*R.uniform(.6,1)) for u in (i*1.05 for i in range(6))]
+        d.polygon(P,fill=(74,58,54,255),outline=(30,18,14,255)); d.polygon([(a*.55+x*.45-s*.12,b*.55+y*.45-s*.2) for a,b in P],fill=(132,108,96,255))
+    return np.asarray(im.resize((W,W),Image.LANCZOS))/255.
+# vũ khí → góc xoay, cỡ, dời (px), độ sáng, màu quầng (sáng, đậm), hiệu ứng cộng sáng, vật bay (lá, cánh hoa, đá)
+HERO={
+ 'Sword':(48,.98,(0,0),1.1,('#c8ff9a','#38c060'),lambda:slash(70,452,430,4,74,58,'#4cff7a')+slash(70,452,352,14,64,26,'#a0ffb0')*.7,lambda:leaves(16,3,[(120,200,70),(70,150,50),(190,220,90)])),
+ 'Fan':(162,.88,(0,0),1.06,('#fff0a0','#f0a830'),lambda:swoosh(((14,430,500,390,.35),(40,140,480,150,-.32),(6,300,130,50,-.3),(500,300,380,480,.3)),(255,246,205),11),lambda:leaves(22,5,[(255,150,160),(255,190,190),(240,110,130)],z=(7,13))),
+ 'Gun':(24,.74,(-22,18),1.5,('#fff2b0','#20b0a0'),lambda:star(424,140,88,9,4)[...,None]*hx('#ff9a20')+star(424,140,54,9,9)[...,None]*hx('#ffffff')+sparks(424,140,70,-20,100,110,8,((255,255,230),(255,220,120),(255,150,40)),24,3),None),
+ 'Hammer':(-52,.84,(-6,-34),1.12,('#ffe080','#f05a18'),lambda:cracks(318,424,6,(255,150,40))+cracks(318,424,16,(255,110,20))*.8+sparks(318,418,90,10,170,210,9,((255,250,210),(255,170,60),(230,80,20)),50,3),lambda:rocks(12,318,424,15))}
+def weapon(src,n):
+    """→ (vũ khí tách nền, viền tối mảnh + viền sáng màu vùng đất · lớp hiệu ứng phía sau)"""
+    rot,f,(ox,oy),g,(c2,c1),fx,fly=HERO[n]; im=Image.open(f'{src}/{n}.png').convert('RGBA').rotate(rot,Image.BICUBIC,expand=True); im=im.crop(im.getbbox()); k=W*f/max(im.size); im=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS); o=Image.new('RGBA',(W,W),(0,0,0,0)); o.paste(im,((W-im.width)//2+ox,(W-im.height)//2+oy))
+    a=np.asarray(o)/255.; al=a[...,3:]; c=kuwa(np.clip(a[...,:3]*g,0,1),2); rim=np.clip(al-np.roll(ni.gaussian_filter(al,(4,4,0)),(7,-6),(0,1)),0,1)*al; c=screen(c,rim*hx(c2)*.9); bl=ni.gaussian_filter(c,(2,2,0)); c=np.clip(c+(c-bl)*.6,0,1)
+    ln=dil(al[...,0],4); sh=np.clip(ni.gaussian_filter(np.roll(ln,12,0),(9,9,0)),0,1)*.55; A=ln+sh*(1-ln); C=(hx('#1a0a06')*(1-al)+c*al)*ln; front=png(np.dstack([C/np.maximum(A,1e-4),A]))
+    y,x=np.mgrid[0:W,0:W]/W; gl=np.clip(ni.gaussian_filter(al,(34,34,0))*.9+np.exp(-(np.hypot(x-.5,y-.5)/.26)**2)[...,None]*.7,0,1); e=np.clip(bloom(fx(),1),0,1); q=e.max(-1,keepdims=True); L=screen(hx(c1)*gl,e); A=np.maximum(gl*.9*fade(),q); y,x=np.mgrid[0:W,0:W]/W; b=np.clip(np.minimum(np.minimum(x,1-x),np.minimum(y,1-y))/.03,0,1)[...,None]; A=A*b; C=np.maximum(screen(hx(c1)*gl*fade(),e),0)*b
+    if fly: b=fly(); C=C*(1-b[...,3:])+b[...,:3]*b[...,3:]; A=A+(1-A)*b[...,3:]
+    return front,png(np.dstack([C/np.maximum(A,1e-3),A]))
+# Boss → tâm + cỡ khung cắt (theo ảnh model), nền tối / sáng
+BOSS={'elderroot':(.5,.62,.5,'#0c3a20','#5ae090'),'pharaoh':(.42,.42,.46,'#5a3208','#ffd060'),'mire':(.36,.42,.62,'#04343a','#40e0c0'),'dragon':(.42,.42,.6,'#5a1404','#ffa040')}
+def boss(src,n,out=256):
+    """chân dung tròn trong viền vàng vát"""
+    cx,cy,s,c0,c1=BOSS[n]; im=Image.open(f'{src}/{n}.png').convert('RGBA'); w=im.width; p=im.crop(tuple(round(v*w) for v in (cx-s/2,cy-s/2,cx+s/2,cy+s/2))).resize((W,W),Image.LANCZOS); y,x=(np.mgrid[0:W,0:W]-W/2+.5)/(W/2); r=np.hypot(x,y); a=np.asarray(p)/255.; g=np.clip(1-r,0,1)[...,None]
+    b=hx(c0)*(1-g)+hx(c1)*g; b=b*(1-a[...,3:])+kuwa(np.clip(a[...,:3]*1.15,0,1),3)*a[...,3:]; b=b*(1-.55*np.clip((r-.6)/.3,0,1))[...,None]; m=lambda q:np.clip((q-r)*W/2/1.4+.5,0,1)[...,None]; lt=np.clip(.55-(x+y*1.6)*.35,0,1)[...,None]
+    o=hx('#4a2606')*m(.985); o=o*(1-m(.96))+(hx('#d08a20')*(1-lt)+hx('#fff0b0')*lt)*m(.96); o=o*(1-m(.86))+hx('#3a1a06')*m(.86); o=o*(1-m(.83))+b*m(.83); return png(np.dstack([o/np.maximum(m(.985),1e-3),m(.985)])).resize((out,out),Image.LANCZOS)
+def cut(src,n,out=420):
+    im=sticker(Image.open(f'{src}/{n}.png'),.9,11,out=W); im=im.crop(im.getbbox()); im.thumbnail((out,out),Image.LANCZOS); return im
 if __name__=='__main__':
     s,o=sys.argv[1:3]; sv=lambda im,f:im.save(f'{o}/{f}.webp',quality=90,method=6)
-    for n in sys.argv[3:] or list(CARD)+['fallen','win','greedy_treasure','lantern']:
-        if n in CARD: b,f=card(s,n); sv(b,'card_'+n.lower()); sv(f,'hero_'+n.lower())
+    for n in sys.argv[3:] or list(HERO)+list(BOSS)+['fallen','win','lantern']:
+        if n in HERO: f,b=weapon(s,n); sv(f,'weapon_'+n.lower()); sv(b,'burst_'+n.lower())
+        elif n in BOSS: sv(boss(s,n),'boss_'+n)
         elif n=='lantern': im=Image.open(f'{s}/{n}.png').convert('RGBA'); im=im.crop(im.getbbox()); im.thumbnail((300,300),Image.LANCZOS); sv(im,n)
-        else: sv(cut(s,n),{'fallen':'foxy_fallen','win':'foxy_win'}.get(n,'chest'))
+        else: sv(cut(s,n),'foxy_'+n)
         print('OK',n,flush=True)

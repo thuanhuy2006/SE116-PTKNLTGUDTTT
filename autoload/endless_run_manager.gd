@@ -93,6 +93,8 @@ var player_max_hp: int = Rules.START_MAX_HP
 var ultimate_charge: float = 0.0
 var revives_used: int = 0
 var bosses_defeated: int = 0
+## Boss đã hạ theo thứ tự (khóa của BOSS_INFO) – vẽ đường đi trên bản đồ Tổng kết
+var boss_log: Array[String] = []
 var gold_spent_after_midas: int = 0
 var stat_bonuses: Dictionary = {}
 var total_gold_earned: int = 0
@@ -180,6 +182,7 @@ func _reset_run_state() -> void:
 	ultimate_charge = 0.0
 	revives_used = 0
 	bosses_defeated = 0
+	boss_log = []
 	gold_spent_after_midas = 0
 	stat_bonuses = {}
 	total_gold_earned = 0
@@ -248,7 +251,7 @@ func end_run() -> Dictionary:
 	var new_record := _is_better_than_record(stage, round_index)
 	_update_record_best()
 	last_summary = {
-		"stage": stage, "round": round_index, "bosses_defeated": bosses_defeated,
+		"stage": stage, "round": round_index, "bosses_defeated": bosses_defeated, "boss_log": boss_log.duplicate(),
 		"win_streak": win_streak, "best_win_streak": best_win_streak,
 		"gold": gold, "total_gold_earned": total_gold_earned, "total_gold_spent": total_gold_spent,
 		"unlocked_weapons": _names_to_strings(unlocked_weapons), "weapon_talents": _talents_to_save(),
@@ -446,6 +449,7 @@ func complete_boss(overtime_tier: int = 0) -> Dictionary:
 	add_gold(reward + interest + streak_gold)
 	add_shop_exp(Rules.EXP_PER_BOSS)
 	bosses_defeated += 1
+	boss_log.append(String(boss_kind()))
 	var rec := get_record()
 	_set_record_value("total_bosses_defeated", int(rec.total_bosses_defeated) + 1)
 	if has_augment("vip_customer"):
@@ -1058,6 +1062,7 @@ func to_save_dict() -> Dictionary:
 		"ultimate_charge": ultimate_charge,
 		"revives_used": revives_used,
 		"bosses_defeated": bosses_defeated,
+		"boss_log": boss_log.duplicate(),
 		"gold_spent_after_midas": gold_spent_after_midas,
 		"stat_bonuses": stat_bonuses.duplicate(true),
 		"total_gold_earned": total_gold_earned,
@@ -1158,6 +1163,13 @@ func from_save_dict(d: Dictionary) -> bool:
 	ultimate_charge = clampf(float(d.get("ultimate_charge", 0.0)), 0.0, 100.0)
 	revives_used = maxi(int(d.get("revives_used", 0)), 0)
 	bosses_defeated = maxi(int(d.get("bosses_defeated", 0)), 0)
+	boss_log = []
+	for k in d.get("boss_log", []):
+		boss_log.append(String(k))
+	# bản lưu cũ chưa ghi Boss đã hạ: 4 Giai đoạn đầu suy được từ thứ tự vũ khí
+	if boss_log.is_empty():
+		for i in mini(bosses_defeated, unlocked_weapons.size()):
+			boss_log.append(String(WEAPON_BOSS.get(unlocked_weapons[i], &"")))
 	gold_spent_after_midas = maxi(int(d.get("gold_spent_after_midas", 0)), 0)
 	stat_bonuses = _upgrade_stats(d.get("stat_bonuses", {}))
 	total_gold_earned = int(d.get("total_gold_earned", 0))
@@ -1320,6 +1332,10 @@ static func boss_name_of(kind: StringName) -> String:
 ## Tên Boss người chơi sẽ gặp nếu chọn vũ khí `weapon` ở Giai đoạn 1–4 (màn chọn vũ khí).
 func boss_name_for_weapon(weapon: StringName) -> String:
 	return boss_name_of(WEAPON_BOSS.get(weapon, &""))
+
+
+func boss_of_weapon(weapon: StringName) -> StringName:
+	return WEAPON_BOSS.get(weapon, &"")
 
 
 func boss_scene(p_stage: int = -1) -> String:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dodlbyqs8u3a8"
-path="res://.godot/imported/card_sword.webp-79b8eaa776611468531f8375c02776f7.ctex"
+uid="uid://cmrjs7w3hkbo"
+path="res://.godot/imported/boss_mire.webp-973692fb242b412d7191ecb1030232fa.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/endless/art/card_sword.webp"
-dest_files=["res://.godot/imported/card_sword.webp-79b8eaa776611468531f8375c02776f7.ctex"]
+source_file="res://assets/ui/endless/art/boss_mire.webp"
+dest_files=["res://.godot/imported/boss_mire.webp-973692fb242b412d7191ecb1030232fa.ctex"]
 
 [params]
 

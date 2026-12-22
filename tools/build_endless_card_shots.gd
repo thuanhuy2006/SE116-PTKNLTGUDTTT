@@ -1,15 +1,15 @@
 extends SceneTree
-## Chụp model thật trong game (Foxy + vũ khí, 4 Boss) thành PNG nền trong cho tools/blender/endless_icons/card_art.py.
+## Chụp model thật trong game (Foxy, 4 vũ khí, 4 Boss) thành PNG nền trong cho tools/blender/endless_icons/card_art.py.
 ## godot --path . -s res://tools/build_endless_card_shots.gd -- <thư mục ra>   (cần renderer)
 ## Mỗi ảnh: tên|nguồn|clip|tỉ lệ clip|vũ khí|yaw|pitch|fov|tâm y (theo chiều cao)|khung (theo chiều cao)|dời x|dời z|xương làm tâm
 
 const SHOTS := [
-	"Sword|foxy|Skill_e_sword1|.4|Sword|5|4|28|.52|1.35|-.25|0", "Fan|foxy|Attack_fan1|.45|Fan|10|4|28|.55|1.3|-.12|0",
-	"Gun|foxy|Idle_Gun_Atk|.5|Gun|-55|4|28|.52|1.3", "Hammer|foxy|Hold_hammer|.5|Hammer|-50|4|28|.5|1.5|-.25|-.25",
 	"fallen|foxy|Dead|1||-60|22|28|.25|1.5|.1|-.15", "win|foxy|Jump|.3|Sword|12|0|28|.52|1.45|-.2|0",
-	"Elder|elder|Idle|.2||10|-4|28|.78|.62", "Pharaoh|pharaoh|Attack_Cast|.5||15|0|28|.82|.55",
-	"Mire|mire|Idle|.2||20|0|28|.8|.75|0|2.2", "Dragon|dragon|ground_idle_loop|.3||220|0|28|.5|.8|0|0|head",
+	"elderroot|elder|Idle|.2||10|-4|28|.78|.62", "pharaoh|pharaoh|Attack_Cast|.5||15|0|28|.82|.55",
+	"mire|mire|Idle|.2||20|0|28|.8|.75|0|2.2", "dragon|dragon|ground_idle_loop|.3||220|0|28|.5|.8|0|0|head",
 ]
+## Vũ khí nằm ngang một mình: [tên, xoay ngang, chúc]
+const WEAPONS := [["Sword", 28.0, 14.0], ["Fan", 0.0, 0.0], ["Gun", 0.0, 0.0], ["Hammer", 28.0, 14.0]]
 var vp: SubViewport
 var cam: Camera3D
 func _initialize() -> void: _go.call_deferred()
@@ -85,4 +85,33 @@ func _go() -> void:
 		await RenderingServer.frame_post_draw
 		vp.get_texture().get_image().save_png(out + "/" + a[0] + ".png")
 		print("SHOT ", a[0], " ", b)
+	if jobs == SHOTS: await _weapons(cache["foxy"], out)
 	quit()
+
+
+func _weapons(f: Node3D, out: String) -> void:
+	for l in vp.find_children("*", "DirectionalLight3D", true, false): l.queue_free()
+	for l: Array in [[Vector3(-3, 4, 5), Color(1, 0.95, 0.85), 1.7], [Vector3(4, 1, -3), Color(0.6, 0.8, 1), 1.2], [Vector3(3, -2, 4), Color(1, 0.8, 0.6), 0.5]]:
+		light(-(l[0] as Vector3).normalized(), l[1], l[2])
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	for v: Array in WEAPONS:
+		var src: Node3D = f.get_node("VisualRoot/RightHandAttachment/WeaponHolder/" + v[0])
+		var h := Node3D.new(); vp.add_child(h)
+		var b := AABB()
+		for mi: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null or "Clip" in mi.name or "Plane" in mi.name or "Trail" in mi.name: continue
+			var m := MeshInstance3D.new(); m.mesh = mi.mesh; m.transform = src.global_transform.affine_inverse() * mi.global_transform; h.add_child(m)
+			for s in mi.mesh.get_surface_count(): m.set_surface_override_material(s, mi.get_active_material(s))
+			var q := m.transform * m.mesh.get_aabb(); b = q if b.size == Vector3.ZERO else b.merge(q)
+		for n in vp.get_children(): if n is Node3D and n != h and not n is Light3D and n != cam: n.visible = false
+		var ax := [0, 1, 2]; ax.sort_custom(func(i, j): return b.size[i] > b.size[j])      # trục dài nằm ngang, trục mỏng quay về camera
+		var c := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; c[ax[0]] = Vector3.RIGHT; c[ax[1]] = Vector3.UP; c[ax[2]] = Vector3.BACK
+		if Basis(c[0], c[1], c[2]).determinant() < 0: c[ax[2]] *= -1.0
+		h.basis = Basis(c[0], c[1], c[2]); h.position = -(h.basis * b.get_center())
+		cam.size = b.size[ax[0]] * 1.12
+		var y := deg_to_rad(v[1]); var p := deg_to_rad(v[2])
+		cam.look_at_from_position(Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * 20.0, Vector3.ZERO)
+		for i in 4: await process_frame
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png(out + "/" + v[0] + ".png")
+		h.queue_free()

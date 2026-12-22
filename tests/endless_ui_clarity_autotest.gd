@@ -343,5 +343,12 @@ func _run() -> void:
 	check(sum != null and bool(sum.get("is_open")), "hiện Tổng kết")
 	if sum != null:
 		check_text(sum, "Tổng kết")
+		# lượt dài: chỉ vẽ 3 Boss gần nhất, số còn lại gộp ở cờ xuất phát; bản lưu thiếu tên Boss vẫn mở được
+		erm.last_summary.merge({"bosses_defeated": 7, "boss_log": ["elderroot", "pharaoh", "mire", "dragon", "", "mire", "golem"]}, true)
+		sum.call("refresh")
+		await frames(1)
+		var older := sum.find_child("OlderBosses", true, false) as Label
+		check(older != null and older.text == "+4" and sum.find_child("Beaten_2", true, false) != null and sum.find_child("FoxyHere", true, false) != null,
+			"bản đồ lượt 7 Boss: 3 Boss gần nhất, cờ ghi +4, Foxy ở chặng kế")
 	print("KẾT QUẢ: %d FAIL" % fails)
 	quit(1 if fails > 0 else 0)

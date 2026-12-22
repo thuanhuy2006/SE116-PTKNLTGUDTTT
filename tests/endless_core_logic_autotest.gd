@@ -423,6 +423,7 @@ func t_run_flow() -> void:
 	var bosses_before := int(erm.get_record().total_bosses_defeated)
 	erm.complete_boss(0)
 	check(erm.stage == 2 and erm.round_index == 1 and erm.bosses_defeated == 1, "hạ Boss → GĐ 2-1")
+	check(erm.boss_log == [String(erm.WEAPON_BOSS[erm.unlocked_weapons[0]])], "nhớ tên Boss đã hạ %s" % [erm.boss_log])
 	check(int(erm.get_record().total_bosses_defeated) == bosses_before + 1, "Kỷ lục: Boss đã hạ +1")
 	check(erm.state == erm.RunState.SELECT_WEAPON and erm.weapon_choices.size() == 3, "GĐ 2: chọn 1/3 vũ khí còn lại")
 	check(erm.choose_weapon(&"Sword") and erm.current_weapon == &"Gun", "GĐ 2 giữ vũ khí đang cầm (Súng)")
@@ -613,6 +614,11 @@ func t_save_reload() -> void:
 	check(fresh.active_augments == erm.active_augments and is_equal_approx(fresh.ultimate_charge, 42.0)
 		and fresh.player_max_hp == erm.player_max_hp and fresh.revives_used == erm.revives_used,
 		"khôi phục Lõi, Nộ, Máu, số lần hồi sinh")
+	check(fresh.boss_log == erm.boss_log and not fresh.boss_log.is_empty(), "khôi phục Boss đã hạ %s" % [fresh.boss_log])
+	var old_save: Dictionary = erm.to_save_dict()      # bản lưu trước khi có boss_log
+	old_save.erase("boss_log")
+	check(fresh.from_save_dict(old_save) and String(fresh.boss_log[0]) == String(erm.WEAPON_BOSS[erm.unlocked_weapons[0]]) and fresh.boss_log.size() <= 4,
+		"bản lưu cũ thiếu boss_log: suy từ thứ tự vũ khí %s" % [fresh.boss_log])
 	fresh.free()
 	erm.start_combat()
 	var mid: Dictionary = erm.to_save_dict()

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1l3msply5op2"
-path="res://.godot/imported/hero_hammer.webp-7d52a1704505b9b3a0a457198c89c1d3.ctex"
+uid="uid://gbfgu8xo805a"
+path="res://.godot/imported/boss_dragon.webp-440d2b8ddc780cd6cca878159339dd85.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/endless/art/hero_hammer.webp"
-dest_files=["res://.godot/imported/hero_hammer.webp-7d52a1704505b9b3a0a457198c89c1d3.ctex"]
+source_file="res://assets/ui/endless/art/boss_dragon.webp"
+dest_files=["res://.godot/imported/boss_dragon.webp-440d2b8ddc780cd6cca878159339dd85.ctex"]
 
 [params]
 

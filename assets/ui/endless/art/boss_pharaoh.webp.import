@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://linaun38hpv8"
-path="res://.godot/imported/chest.webp-258f2bae314d4de2ecfab1a74d368b91.ctex"
+uid="uid://daybnxgno1glh"
+path="res://.godot/imported/boss_pharaoh.webp-d215ef60d8d2c1294062dead04f0e94e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/endless/art/chest.webp"
-dest_files=["res://.godot/imported/chest.webp-258f2bae314d4de2ecfab1a74d368b91.ctex"]
+source_file="res://assets/ui/endless/art/boss_pharaoh.webp"
+dest_files=["res://.godot/imported/boss_pharaoh.webp-d215ef60d8d2c1294062dead04f0e94e.ctex"]
 
 [params]
 

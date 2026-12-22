@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0irfka0vuy12"
-path="res://.godot/imported/card_hammer.webp-eeda535bb9f0452b5b7fadb32939b9bb.ctex"
+uid="uid://cosacaoyxkkgq"
+path="res://.godot/imported/burst_gun.webp-418a12e8b4443bb076b2ed62f20db8e0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/endless/art/card_hammer.webp"
-dest_files=["res://.godot/imported/card_hammer.webp-eeda535bb9f0452b5b7fadb32939b9bb.ctex"]
+source_file="res://assets/ui/endless/art/burst_gun.webp"
+dest_files=["res://.godot/imported/burst_gun.webp-418a12e8b4443bb076b2ed62f20db8e0.ctex"]
 
 [params]
 

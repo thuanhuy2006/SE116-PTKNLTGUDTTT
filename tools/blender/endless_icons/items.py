@@ -1,6 +1,7 @@
 """Hình của 20 trang bị chế độ Vô Tận, mỗi món một hàm trùng id trong data/endless/items/."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+bright(.95,1.75)
 
 def whetstone():        # bánh đá mài quay + lưỡi kiếm đang mài
     scene('#ff9a3c',r=650,k=470); view(-18,10,(0,0,-.02),2.15)
