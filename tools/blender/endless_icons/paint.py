@@ -1,4 +1,4 @@
-"""Biến ảnh dựng 3D thành tranh, nét cọ (lọc Kuwahara 8 múi). Trang bị (items.py): vật tách nền trên vệt sơn màu; chỉ số (stats.py): vật tách nền;
+"""Biến ảnh dựng 3D thành tranh, nét cọ (lọc Kuwahara 8 múi). Trang bị (items.py): vật tách nền trên vệt sơn màu;
 Lõi (cores.py): hình thoi viền vàng; Echo (echoes.py): tròn trong vòng ấn.
 python paint.py <thư mục ảnh dựng> <thư mục ra> tên…  (cần numpy, scipy, Pillow)"""
 import sys,math,random
@@ -147,5 +147,5 @@ def medal(src,n,out=256):
 if __name__=='__main__':
     for n in sys.argv[3:]:
         f=f'{sys.argv[1]}/{n}.png'
-        im=diamond(sys.argv[1],n) if n in CORE else medal(sys.argv[1],n) if n in ECHO else sticker(Image.open(f),.88,13,SPLASH[n],sum(map(ord,n))) if n in SPLASH else sticker(Image.open(f),.86,17)
+        im=diamond(sys.argv[1],n) if n in CORE else medal(sys.argv[1],n) if n in ECHO else sticker(Image.open(f),.88,13,SPLASH[n],sum(map(ord,n)))
         im.save(f'{sys.argv[2]}/{n}.png',optimize=True); print('OK',n,flush=True)

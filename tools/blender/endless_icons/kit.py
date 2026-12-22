@@ -118,7 +118,7 @@ def shot(path): bpy.context.scene.render.filepath=path; bpy.ops.render.render(wr
 import bmesh
 BRIGHT=None
 def bright(lo,hi):
-    """ánh sáng tươi, chất liệu sạch (trang bị, chỉ số – vật tách nền); lo, hi = độ loang bẩn tối / sáng nhất"""
+    """ánh sáng tươi, chất liệu sạch (trang bị – vật tách nền); lo, hi = độ loang bẩn tối / sáng nhất"""
     global BRIGHT; BRIGHT=(lo,hi)
 def scene(rim,key='#ffe2b8',k=330,r=900,fill='#33406a',res=512):
     """tối, một đèn chính trên trái, đèn viền màu gắt phía sau phải"""
