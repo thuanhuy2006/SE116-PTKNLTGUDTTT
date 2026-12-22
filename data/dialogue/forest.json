@@ -1,12 +1,26 @@
 {
 	"lines": {
 		"forest.arrive": {"mode": "play", "restore": 0.1, "pages": [
-			["sylph", "Foxy… Foxy ơi! Ở đây nè! Tớ là [b]Sylph[/b] – gió của khu rừng này."],
-			["sylph", "Bọn ngoài hành tinh hút gần hết sức của tớ rồi, nên giờ tớ chỉ còn… mờ mờ thế này thôi. Hihi, đừng nhìn tớ kiểu đó!"],
-			["sylph", "Lõi Sự sống nằm sâu trong kia, chỗ Cổ thụ Mẹ. Cậu giúp tớ lấy lại nó nha? Đi thôi!"]
+			["sylph", "Foxy… Foxy ơi! Tớ là [b]Sylph[/b] – gió của khu rừng này. Bọn ngoài hành tinh hút gần hết sức của tớ rồi, nên trông tớ hơi… mờ mờ."],
+			["sylph", "[b]Lõi Sự sống[/b] nằm sâu trong kia, chỗ Cổ thụ Mẹ. Cậu giúp tớ lấy lại nó nha?"]
 		]},
+		"forest.guide_move": {"mode": "guide", "press": "move",
+			"pages": [["sylph", "Đi theo tớ nè! Bấm {move} để chạy."]],
+			"touch": [["sylph", "Đi theo tớ nè! Kéo {move} để chạy."]]},
+		"forest.guide_jump": {"mode": "guide", "press": "jump",
+			"pages": [["sylph", "Suối kìa, rơi xuống là ướt hết đó! Bấm {jump} để nhảy."]],
+			"touch": [["sylph", "Suối kìa, rơi xuống là ướt hết đó! Chạm {jump} để nhảy."]]},
+		"forest.guide_attack": {"mode": "guide", "press": "attack",
+			"pages": [["sylph", "Thử kiếm xem! Bấm {attack}, bấm liền 3 cái là thành combo."]],
+			"touch": [["sylph", "Thử kiếm xem! Chạm {attack}, chạm liền 3 cái là thành combo."]]},
+		"forest.guide_dash": {"mode": "guide", "press": "dash",
+			"pages": [["sylph", "Nó sắp lao tới kìa! Bấm {dash} để lướt né!"]],
+			"touch": [["sylph", "Nó sắp lao tới kìa! Chạm {dash} để lướt né!"]]},
+		"forest.guide_book": {"mode": "guide", "press": "book",
+			"pages": [["sylph", "Có Bí kíp rồi! Bấm {book} mở ra xem – đủ Hổ phách là học được chiêu mới."]],
+			"touch": [["sylph", "Có Bí kíp rồi! Chạm {book}, chọn nhãn [b]Kỹ năng[/b] – đủ Hổ phách là học được chiêu mới."]]},
 		"forest.vines": {"mode": "play", "pages": [
-			["sylph", "Dây leo bị bọn chúng làm hư rồi, cứng như sắt luôn. Nhưng kiếm của cậu thì chém được – [b]chuột trái[/b], thử đi!"]
+			["sylph", "Dây leo bị bọn chúng làm hư rồi, cứng như sắt luôn. Nhưng kiếm của cậu thì chém được – {attack}, thử đi!"]
 		]},
 		"forest.vines_cut": {"mode": "toast", "seconds": 3.0, "pages": [
 			["sylph", "Đứt rồi! Thấy chưa, dễ ợt!"]
@@ -67,10 +81,10 @@
 		]},
 		"forest.moon": {"mode": "play", "restore": 0.5, "pages": [
 			["sylph", "Rừng trăng… chỗ này ban ngày có dây gai chặng đường."],
-			["sylph", "Hãy mượn sức mạnh của Đền Nhật Nguyệt. Bấm [b]Q[/b] để đổi ngày đêm."]
+			["sylph", "Hãy mượn sức mạnh của Đền Nhật Nguyệt. Bấm {time} để đổi ngày đêm."]
 		]},
 		"forest.moon_charged": {"mode": "toast", "pages": [
-			["sylph", "Đền nạp đầy rồi! Bấm [b]Q[/b] là trời tối!"]
+			["sylph", "Đền nạp đầy rồi! Bấm {time} là trời tối!"]
 		]},
 		"forest.arena": {"mode": "toast", "seconds": 4.0, "once": false, "pages": [
 			["sylph", "Bọn chúng kéo tới rồi! Hạ hết mới mở được đường!"]
@@ -102,7 +116,7 @@
 			["sylph", "Giờ tớ đủ sức rồi – để tớ gửi cậu một món quà nha. Gió ơi, tụ lại đây!"]
 		]},
 		"forest.fan_gift": {"mode": "play", "once": false, "pages": [
-			["sylph", "Đó là [b]Quạt Gió[/b] – mang sức mạnh của gió mùa từ phương xa! Phím [b]2[/b], thổi bay mọi thứ chắn đường"],
+			["sylph", "Đó là [b]Quạt Gió[/b] – mang sức mạnh của gió mùa từ phương xa! Bấm {fan}, thổi bay mọi thứ chắn đường"],
 			["sylph", "Nhưng mà… thảm họa này vẫn chưa kết thúc. Chị [b]Destina[/b] bảo hộ sa mạc phía nam đang bị tấn công. Tớ có thể cảm nhận được chị ấy nhưng rất yếu!"],
 			["sylph", "Xin hãy giúp chị ấy! Mong ngọn gió sẽ đưa cậu đến nơi cần đến!"]
 		]},
@@ -150,6 +164,12 @@
 		{"id": "forest.arrive", "on": "start", "scene": "forest_night.tscn"},
 		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest_night.tscn"},
 		{"id": "forest.arrive", "on": "start", "scene": "forest.tscn"},
+		{"id": "forest.guide_move", "on": "start", "scene": "forest.tscn"},
+		{"id": "forest.guide_jump", "on": "near", "node": "Landmarks/DesertLogBridge", "r": 6, "scene": "forest.tscn"},
+		{"id": "forest.guide_attack", "on": "near", "node": "Gameplay/Z1_BiaRung/Log4", "r": 4.5, "scene": "forest.tscn"},
+		{"id": "forest.guide_attack", "on": "enemy", "class": "InfectedRabbit", "r": 8, "scene": "forest.tscn"},
+		{"id": "forest.guide_dash", "on": "enemy", "class": "InfectedRabbit", "r": 8, "state": "windup", "needs": "forest.guide_attack", "scene": "forest.tscn"},
+		{"id": "forest.guide_book", "on": "after", "match": "forest.smith_reward"},
 		{"id": "forest.vines", "on": "near", "node": "Gameplay/Z1_BiaRung/VineWall_Z1", "r": 9, "scene": "forest.tscn"},
 		{"id": "forest.vines_cut", "on": "flash", "match": "Dây leo đứt – lối đi đã mở"},
 		{"id": "forest.lore_watchtower", "on": "hint", "match": "Tháp Canh Gió", "always_hide": true},

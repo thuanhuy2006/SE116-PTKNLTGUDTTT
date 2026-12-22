@@ -168,7 +168,8 @@ func reset_progress() -> void:
 		dm.call("reset")
 	SaveManager.set_value("progress", "current_weapon", null)
 	SaveManager.set_value("progress_chests", "opened", null)
-	SaveManager.set_value("resume", "checkpoint", null)
+	SaveManager.clear_section("resume")
+	SaveManager.clear_section("run")   # save cũ: mốc nguyên liệu đầu lượt chơi (không còn dùng)
 	SaveManager.set_value("progress_world", "cleared_nodes", null)
 	SaveManager.set_value("progress_world", "node_states", null)
 	_save_progress()
@@ -225,8 +226,8 @@ func start_level(index: int) -> bool:
 	direct_launch = false
 	var path: String = LEVELS[index]["scene"]
 	# checkpoint đã lưu nằm trong scene phụ của map (hang Núi) → vào thẳng scene đó (Level đặt Foxy tại checkpoint)
-	var r: Variant = SaveManager.get_value("resume", "checkpoint", null)
-	if r is Array and (r as Array).size() >= 2 and (LEVELS[index].get("parts", []) as Array).has(str(r[0])) \
+	var r: Array = SaveManager.checkpoint_of(path)
+	if r.size() >= 2 and (LEVELS[index].get("parts", []) as Array).has(str(r[0])) \
 			and ResourceLoader.exists(str(r[0])):
 		path = str(r[0])
 	_change_scene(path, true)

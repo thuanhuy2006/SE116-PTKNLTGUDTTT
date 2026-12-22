@@ -1,6 +1,6 @@
 """Kiểm tra bộ lọc xuất (export_presets.cfg) trước khi xuất bản Web / Windows.
 
-Chạy:  python tools/perf/check_export.py [--preset Web] [--unused N] [--try "mẫu1, mẫu2"]
+Chạy:  python tools/perf/check_export.py [--preset pc] [--unused N] [--try "mẫu1, mẫu2"]
 
 - Đọc `exclude_filter` của preset, tính file nào sẽ vào gói (Godot: mẫu khớp cả đường dẫn, `*` khớp cả dấu /,
   không phân biệt hoa thường; thư mục bắt đầu bằng "." hoặc có .gdignore không bao giờ được xuất).
@@ -21,7 +21,7 @@ import os, re, sys, collections, fnmatch
 
 ROOT = '.'
 args = sys.argv[1:]
-preset_name = 'Web'
+preset_name = 'pc'
 unused_n = 0
 extra = []
 godot = os.environ.get('GODOT', '')

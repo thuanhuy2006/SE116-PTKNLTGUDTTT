@@ -10,6 +10,8 @@ extends CanvasLayer
 ## Tiếng "bíp" theo chữ: 1 mẫu sóng sin dựng bằng code, mỗi nhân vật một cao độ (`pitch` trong speakers.json).
 
 signal finished
+## vừa sang một trang (người nói của trang đó) – DialogueManager đổi tinh linh hiện cạnh Foxy
+signal page_shown(speaker: Dictionary)
 
 const LEAVES_TEX := preload("res://assets/ui/baked/dialogue_leaves.webp")
 const LAYER := 60
@@ -282,6 +284,7 @@ func _show_page(i: int) -> void:
 	_text.visible_characters = 0
 	_typing = 0.0
 	_arrow.visible = false
+	page_shown.emit(sp)
 
 
 func _page_done() -> bool:

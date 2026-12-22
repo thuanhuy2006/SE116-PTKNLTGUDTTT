@@ -35,6 +35,8 @@ signal player_blown_off(dir: Vector3)
 signal intro_step(step: int)
 ## Rồng gọi sét (gầm chuyển pha 2 / sét đồng quy) – MountainBossController làm tối cả màn cho tia sét vàng nổi bật
 signal storm_changed(on: bool)
+## Pha phun lửa đầu tiên ở Phase 1 – MountainBossController chạy cutscene ngắn Foxy tự dựng tường đá chắn lửa
+signal first_fire_demo_started
 
 const MODEL := "res://assets/models/enemies/mountain/red_dragon/red_dragon.glb"
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
@@ -60,7 +62,7 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 @export var move_speed := 5.0
 @export var back_speed := 3.2
 @export var turn_speed := 1.8
-@export var attack_gap := 0.9
+@export var attack_gap := 1.35
 @export var back_chance := 0.3
 
 @export_group("Cào / đập")
@@ -77,9 +79,9 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 ## 2 lần tay chạm đất trong clip ground_attack_double_slam (~0,60 s và ~1,15 s / 2,46 s)
 @export var slam_hit_ratios := PackedFloat32Array([0.245, 0.47])
 ## tốc độ phát clip cào / đập (>1 = đánh nhanh hơn)
-@export var melee_anim_speed := 1.1
-## Báo trước thêm (giây) trước cú cào / cú đập đầu: clip vung tay chạy chậm lại cho khớp
-@export var melee_extra_warn := 0.25
+@export var melee_anim_speed := 0.95
+## Báo trước thêm (giây) trước cú cào / cú đập đầu: clip vung tay chạy chậm lại tạo 1 nhịp vung tay rõ để kịp né (cả khi cầm Búa)
+@export var melee_extra_warn := 0.65
 ## Quạo: mất ≥ tỉ lệ máu này trong `rage_window` s → lao nhanh tới sát Foxy (×`rush_speed_mult`) rồi ra đòn bất kỳ
 @export var rage_ratio := 0.07
 @export var rage_window := 2.0
@@ -162,6 +164,8 @@ var _parts_on := false
 var _proxy: DragonHitPart
 var _head: Node3D
 var _jaw: Node3D
+var _hand_l: Node3D
+var _hand_r: Node3D
 var _wing_l: Node3D
 var _wing_r: Node3D
 # các điểm dọc 2 cánh (gốc → khuỷu → đầu cánh) cho sét cánh, mỗi phần tử là 1 mảng Node3D
@@ -195,8 +199,14 @@ var _struck := false
 var _blocked_rocks: Array = []
 var _telegraph: MeshInstance3D
 var _fire_fx: CPUParticles3D
+var _mouth_charge: Node3D
+var _mouth_orb: MeshInstance3D
+var _mouth_embers: CPUParticles3D
+var _mouth_light: OmniLight3D
 var _fire_dir := Vector3.FORWARD
 var _fire_ct := 0.0
+var _fire_demo_done := false
+var _claw_cue_done := false
 # thời gian clip của đòn đang ra (giây clip) – đoạn lấy đà chạy chậm để báo trước lâu hơn (_begin_warned / _tick_ct)
 var _ct := 0.0
 var _ct_hit := 0.0
@@ -221,8 +231,6 @@ var _bolt_n := 0
 var _downed_fire_t := 0.0
 var _downed_hit := false
 var _wind_after := Stage.DORMANT
-# test: cất cánh xong rơi luôn (debug_set_phase 3)
-var _debug_fall_after_takeoff := false
 var _intro_emerge := Vector3.ZERO
 var _intro_land := Vector3.ZERO
 
@@ -372,69 +380,6 @@ func rock_overlaps(pos: Vector3, half_w: float) -> bool:
 		if p2.distance_to(Vector2(part.global_position.x, part.global_position.z)) < part.radius + half_w * 0.6:
 			return true
 	return false
-
-
-## TEST (menu chọn pha của MountainBossController, chỉ bản debug): nhảy thẳng tới pha
-## 1 = pha 1 dưới đất đầy máu; 2 = pha 2 (cất cánh, bay đầy máu 5000); 3 = mốc 10% (cất cánh xong chao đảo rơi xuống luôn)
-func debug_set_phase(phase: int) -> void:
-	if stage == Stage.DEAD:
-		return
-	_cancel_attack_fx()
-	_strikes.clear()
-	_wing_storm_fx(0.0)
-	storm_changed.emit(false)
-	_final_r = -1.0
-	_pending_rage = false
-	_force_fire = false
-	_debug_fall_after_takeoff = false
-	_final_started = false
-	_downed_hit = false
-	for n in [_final_orb, _final_shell, _final_ring, _final_wall]:
-		if n and is_instance_valid(n):
-			(n as Node).queue_free()
-	_final_orb = null
-	_final_shell = null
-	_final_ring = null
-	_final_wall = null
-	if _anim:
-		_anim.speed_scale = 1.0
-	# đang dở clip nâng / hạ độ cao → chốt độ cao hiện tại
-	if _clip_motion:
-		_end_clip_motion(_alt)
-	var airborne := _alt > 3.0 * model_scale
-	match phase:
-		1:
-			_end_clip_motion(0.0)
-			_set_stage(Stage.P1)
-			hp_max = phase1_hp
-			hp = hp_max
-			_half_done = false
-			_fire_cd = 4.0
-			_start_idle(1.0)
-		2:
-			_set_stage(Stage.AIR_A)
-			hp_max = phase2_hp
-			hp = hp_max
-			if airborne:
-				_end_clip_motion(hover_height * model_scale)
-				_play("air_hover_loop", 0.2)
-				_set_act(Act.HOVER)
-				_air_cd = 1.5
-			else:
-				_end_clip_motion(0.0)
-				_start_takeoff()
-		_:
-			_set_stage(Stage.AIR_C)
-			hp_max = phase2_hp
-			hp = hp_max * 0.1
-			if airborne:
-				_end_clip_motion(hover_height * model_scale)
-				_begin_fall()
-			else:
-				_end_clip_motion(0.0)
-				_debug_fall_after_takeoff = true
-				_start_takeoff()
-	boss_health_changed.emit(hp, hp_max)
 
 
 ## Nhận đòn (từ DragonHitPart, hoặc đá trồi trúng thân – part = null)
@@ -783,7 +728,7 @@ func _after_attack() -> void:
 		_wait = _rng.randf_range(1.0, 1.8)
 		_play("ground_walk_back_loop", 0.3)
 	else:
-		_start_idle(attack_gap * _rng.randf_range(0.7, 1.2))
+		_start_idle(attack_gap * _rng.randf_range(0.85, 1.25))
 
 
 func _chase_update(delta: float) -> void:
@@ -881,10 +826,9 @@ func _tick_ct(delta: float) -> float:
 func _start_claw() -> void:
 	_set_act(Act.CLAW)
 	_struck = false
+	_claw_cue_done = false
 	var Lc := _clip_len("ground_attack_claw_swipe_r")
 	_begin_warned("ground_attack_claw_swipe_r", melee_anim_speed, Lc * claw_hit_ratio, melee_extra_warn)
-	_telegraph = _sector_mesh(claw_range * model_scale, claw_half_angle, Color(1, 0.15, 0.1, 0.32))
-	_attach_telegraph()
 
 
 func _claw_update(delta: float) -> void:
@@ -892,9 +836,12 @@ func _claw_update(delta: float) -> void:
 	var ct := _tick_ct(delta)
 	if ct < Lc * claw_hit_ratio * 0.75 and _player:
 		_face(_player.global_position, delta * 0.6)
+	# 1 nhịp vung tay báo hiệu rõ (chớp nhẹ ở móng vuốt tay phải lúc giơ cao)
+	if not _claw_cue_done and ct >= Lc * 0.14:
+		_claw_cue_done = true
+		_claw_windup_cue(_hand_r)
 	if not _struck and ct >= Lc * claw_hit_ratio:
 		_struck = true
-		_clear_telegraph()
 		_shake(0.12)
 		Sfx.play_3d(&"hammer_swing", focus_point(), 1.5, 0.06, 0.72)
 		if _player and _in_sector(_player.global_position, claw_range * model_scale, claw_half_angle):
@@ -907,9 +854,9 @@ func _claw_update(delta: float) -> void:
 func _start_slam(_times: int = 1) -> void:
 	_set_act(Act.SLAM)
 	_sub = 0
+	_claw_cue_done = false
 	var Lc := _clip_len("ground_attack_double_slam")
 	_begin_warned("ground_attack_double_slam", melee_anim_speed, Lc * slam_hit_ratios[0], melee_extra_warn)
-	_show_slam_ring()
 
 
 func _slam_update(delta: float) -> void:
@@ -918,8 +865,10 @@ func _slam_update(delta: float) -> void:
 	var next_hit := slam_hit_ratios[_sub] * Lc if _sub < slam_hit_ratios.size() else INF
 	if ct < next_hit - 0.3 and _player:
 		_face(_player.global_position, delta * 0.8)
-	if _telegraph:
-		_move_telegraph_to(_slam_center())
+	if not _claw_cue_done and ct >= Lc * 0.08:
+		_claw_cue_done = true
+		_claw_windup_cue(_hand_l)
+		_claw_windup_cue(_hand_r)
 	if ct >= next_hit:
 		_sub += 1
 		var c := _slam_center()
@@ -928,8 +877,6 @@ func _slam_update(delta: float) -> void:
 		Sfx.play_3d(&"hammer_slam", c, 1.0, 0.05, 0.7)
 		if _player and _flat(_player.global_position - c).length() <= slam_radius * model_scale:
 			_hurt_player(slam_damage, _player.global_position - c)
-		if _sub >= slam_hit_ratios.size():
-			_clear_telegraph()
 	if ct >= Lc:
 		_sub = 0
 		_after_attack()
@@ -939,38 +886,34 @@ func _slam_center() -> Vector3:
 	return global_position + _fwd() * slam_reach * model_scale
 
 
-func _show_slam_ring() -> void:
-	_clear_telegraph()
-	_telegraph = _disc_mesh(slam_radius * model_scale, Color(1, 0.15, 0.1, 0.32))
-	_fx.add_child(_telegraph)
-	_telegraph.global_position = _slam_center() + Vector3.UP * 0.06
-
-
 func _start_fire() -> void:
 	_set_act(Act.FIRE)
 	_stuck_t = 0.0
 	var L := _clip_len("ground_attack_fire_breath")
 	var on_t := L * fire_on_ratio
-	# lấy hơi chậm lại để từ lúc vùng lửa hiện tới lúc phun dài thêm fire_extra_warn giây
+	# lấy hơi chậm lại và tụ lửa quanh miệng trong fire_extra_warn giây (không vẽ đường đỏ trên đất)
 	_play("ground_attack_fire_breath", 0.2, on_t / (on_t + fire_extra_warn))
 	_fire_ct = 0.0
 	var low := stage == Stage.P1 and hp_ratio() < 0.5 or stage == Stage.GROUND_B or stage == Stage.DOWNED
 	_fire_cd = fire_cooldown_low if low else fire_cooldown_high
-	# vùng lửa vẽ từ MIỆNG rồng (đúng gốc của vùng gây sát thương), gắn vào thân nên xoay theo khi rồng quét lửa
-	_telegraph = _sector_mesh(fire_range * model_scale, fire_half_angle, Color(1, 0.35, 0.05, 0.25))
-	_attach_telegraph()
-	var mouth_local := to_local(_mouth_pos())
-	_telegraph.position = Vector3(mouth_local.x, 0.06, mouth_local.z)
 	_fire_dir = _fwd()
+	_set_mouth_charge_fx(true, 0.0)
+	Sfx.play_3d(&"boss_roar", _mouth_pos(), -2.0, 0.05, 1.18)
+	if not _fire_demo_done and stage == Stage.P1:
+		_fire_demo_done = true
+		first_fire_demo_started.emit()
 
 
 func _fire_update(delta: float) -> void:
 	var L := _clip_len("ground_attack_fire_breath")
 	var on_t := L * fire_on_ratio
-	# thời gian clip (lấy hơi chạy chậm, phun chạy tốc độ thường)
+	# thời gian clip (lấy hơi chạy chậm + tụ lửa quanh miệng, phun chạy tốc độ thường)
 	var was_before := _fire_ct < on_t
 	_fire_ct += delta * (on_t / (on_t + fire_extra_warn) if was_before else 1.0)
+	if _fire_ct < on_t:
+		_set_mouth_charge_fx(true, clampf(_fire_ct / maxf(on_t, 0.01), 0.0, 1.0))
 	if was_before and _fire_ct >= on_t:
+		_set_mouth_charge_fx(false)
 		if _anim:
 			_anim.speed_scale = 1.0
 		Sfx.play_3d(&"fan_tornado", _mouth_pos(), 2.0, 0.04, 0.65)
@@ -979,10 +922,6 @@ func _fire_update(delta: float) -> void:
 	var on := _fire_ct >= on_t and _fire_ct <= L * fire_off_ratio
 	if on:
 		var origin := _mouth_pos()
-		if _telegraph:
-			var ml := to_local(origin)
-			_telegraph.position = Vector3(ml.x, 0.06, ml.z)
-			(_telegraph.material_override as StandardMaterial3D).albedo_color = Color(1, 0.45, 0.1, 0.38)
 		_fire_dir = _fwd()
 		_set_fire_fx(true, origin, _fire_dir + Vector3.DOWN * 0.12, fire_range * model_scale)
 		if _player and _in_sector(_player.global_position, fire_range * model_scale, fire_half_angle, origin):
@@ -995,8 +934,6 @@ func _fire_update(delta: float) -> void:
 				BurnStatus.ignite(_player, fire_tick_damage, 0.35, 2.0, 3)
 	else:
 		_set_fire_fx(false)
-		if _fire_ct > L * fire_off_ratio:
-			_clear_telegraph()
 	if _fire_ct >= L:
 		_after_attack()
 
@@ -1098,10 +1035,6 @@ func _start_takeoff() -> void:
 func _takeoff_update(_delta: float) -> void:
 	if _t >= _clip_len("ground_takeoff"):
 		_end_clip_motion(_alt_base + hover_height * model_scale)
-		if _debug_fall_after_takeoff:
-			_debug_fall_after_takeoff = false
-			_begin_fall()
-			return
 		_play("air_hover_loop", 0.0)
 		_set_act(Act.HOVER)
 		_air_cd = 1.5
@@ -1163,7 +1096,10 @@ func _air_fire_update(delta: float) -> void:
 	var start_len := _clip_len("air_fire_breath_start")
 	var sc := air_fire_scale_c if stage == Stage.AIR_C else 1.0
 	var dur := air_fire_time * (1.35 if stage == Stage.AIR_C else 1.0)
+	if _sub == 0:
+		_set_mouth_charge_fx(true, clampf(_t / maxf(start_len, 0.01), 0.0, 1.0))
 	if _sub == 0 and _t >= start_len:
+		_set_mouth_charge_fx(false)
 		_sub = 1
 		_t = 0.0
 		_play("air_fire_breath_loop", 0.0)
@@ -1205,9 +1141,6 @@ func _start_dive() -> void:
 	_play("air_dive_start", 0.2)
 	_dive_target = Vector3(_player.global_position.x, arena_center.y, _player.global_position.z)
 	_clear_telegraph()
-	_telegraph = _disc_mesh(bite_radius * model_scale, Color(1, 0.15, 0.1, 0.32))
-	_fx.add_child(_telegraph)
-	_telegraph.global_position = _dive_target + Vector3.UP * 0.06
 	Sfx.play_3d(&"boss_roar", focus_point(), 0.0, 0.05, 1.2)
 
 
@@ -1575,6 +1508,7 @@ func _kill_player() -> void:
 func _cancel_attack_fx() -> void:
 	_clear_telegraph()
 	_set_fire_fx(false)
+	_set_mouth_charge_fx(false)
 	if _patch and is_instance_valid(_patch):
 		_patch.queue_free()
 	_patch = null
@@ -1775,6 +1709,8 @@ func _build_parts() -> void:
 		_parts.append(part)
 		match String(d[0]):
 			"head": _head = part
+			"hand_l": _hand_l = part
+			"hand_r": _hand_r = part
 			"wing_l": _wing_l = part
 			"wing_r": _wing_r = part
 	# điểm dọc cánh + đèn chớp ở đầu cánh (sét cánh lúc gầm / sét lớn)
@@ -1891,6 +1827,97 @@ func _glow_mat(col: Color, energy := 3.0) -> StandardMaterial3D:
 	mat.emission = col
 	mat.emission_energy_multiplier = energy
 	return mat
+
+
+func _set_mouth_charge_fx(on: bool, progress := 0.0) -> void:
+	if not on:
+		if _mouth_charge and is_instance_valid(_mouth_charge):
+			_mouth_charge.visible = false
+		if _mouth_embers and is_instance_valid(_mouth_embers):
+			_mouth_embers.emitting = false
+		if _mouth_light and is_instance_valid(_mouth_light):
+			_mouth_light.light_energy = 0.0
+		return
+	if _mouth_charge == null or not is_instance_valid(_mouth_charge):
+		_mouth_charge = Node3D.new()
+		_mouth_charge.name = "MouthFireCharge"
+		_fx.add_child(_mouth_charge)
+		# Quả cầu lõi lửa tụ dần trong miệng rồng
+		_mouth_orb = MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.65
+		sm.height = 1.3
+		_mouth_orb.mesh = sm
+		var omat := _glow_mat(Color(1.0, 0.62, 0.14), 5.0)
+		omat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		omat.albedo_color = Color(1.0, 0.68, 0.18, 0.85)
+		_mouth_orb.material_override = omat
+		_mouth_orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mouth_charge.add_child(_mouth_orb)
+		# Tàn lửa hút xoáy vào miệng rồng
+		_mouth_embers = CPUParticles3D.new()
+		_mouth_embers.amount = 72
+		_mouth_embers.lifetime = 0.55
+		_mouth_embers.local_coords = true
+		_mouth_embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_mouth_embers.emission_sphere_radius = 2.8 * model_scale
+		_mouth_embers.direction = Vector3.ZERO
+		_mouth_embers.spread = 180.0
+		_mouth_embers.gravity = Vector3.ZERO
+		_mouth_embers.initial_velocity_min = 0.0
+		_mouth_embers.initial_velocity_max = 0.5
+		_mouth_embers.radial_accel_min = -18.0 * model_scale
+		_mouth_embers.radial_accel_max = -12.0 * model_scale
+		_mouth_embers.scale_amount_min = 0.5
+		_mouth_embers.scale_amount_max = 1.4
+		var em := SphereMesh.new()
+		em.radius = 0.16
+		em.height = 0.32
+		em.material = _glow_mat(Color(1.0, 0.52, 0.08), 4.5)
+		_mouth_embers.mesh = em
+		var egrad := Gradient.new()
+		egrad.set_color(0, Color(1.0, 0.35, 0.05, 0.0))
+		egrad.add_point(0.25, Color(1.0, 0.6, 0.12, 1.0))
+		egrad.set_color(1, Color(1.0, 0.96, 0.65, 1.0))
+		_mouth_embers.color_ramp = egrad
+		_mouth_charge.add_child(_mouth_embers)
+		# Ánh sáng cam rực hắt ra từ miệng khi tụ lửa
+		_mouth_light = OmniLight3D.new()
+		_mouth_light.light_color = Color(1.0, 0.52, 0.12)
+		_mouth_light.omni_range = 16.0 * model_scale
+		_mouth_charge.add_child(_mouth_light)
+	_mouth_charge.visible = true
+	_mouth_charge.global_position = _mouth_pos() + _fwd() * (0.45 * model_scale)
+	var k := clampf(progress, 0.0, 1.0)
+	var pulse := 1.0 + sin(_clock * 22.0) * 0.12
+	if _mouth_orb:
+		_mouth_orb.scale = Vector3.ONE * lerpf(0.25, 1.55, k) * model_scale * pulse
+	if _mouth_embers:
+		_mouth_embers.emitting = true
+	if _mouth_light:
+		_mouth_light.light_energy = lerpf(1.5, 10.5, k) * pulse
+
+
+## Nhịp chớp báo hiệu trên móng vuốt khi rồng giơ tay lấy đà cào / đập (thay cho vệt đỏ dưới đất)
+func _claw_windup_cue(hand: Node3D) -> void:
+	var at := hand.global_position if hand and is_instance_valid(hand) else focus_point() + _fwd() * (2.5 * model_scale)
+	_spark_at(at, Color(1.0, 0.82, 0.35), 10)
+	var glint := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.55 * model_scale
+	sm.height = 1.1 * model_scale
+	glint.mesh = sm
+	var gmat := _glow_mat(Color(1.0, 0.88, 0.45), 4.0)
+	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gmat.albedo_color = Color(1.0, 0.88, 0.45, 0.75)
+	glint.material_override = gmat
+	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(glint)
+	glint.global_position = at
+	var tw := glint.create_tween()
+	tw.tween_property(glint, "scale", Vector3.ONE * 1.9, 0.16).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(gmat, "albedo_color:a", 0.0, 0.24)
+	tw.tween_callback(glint.queue_free)
 
 
 func _set_fire_fx(on: bool, origin := Vector3.ZERO, dir := Vector3.FORWARD, length := 10.0) -> void:

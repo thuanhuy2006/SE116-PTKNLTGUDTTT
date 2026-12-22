@@ -56,6 +56,11 @@ func _ready() -> void:
 			e.connect("died", func(_x: Node) -> void: _check_done.call_deferred())
 	if _enemies().is_empty():
 		done = true
+	elif _was_cleared(self):
+		# đã hạ hết ở lượt chơi trước của map này (chơi tiếp từ checkpoint) – quái không ra lại
+		done = true
+		for e in _enemies():
+			e.queue_free()
 	child_entered_tree.connect(_on_child_added)
 
 
@@ -195,6 +200,7 @@ func _check_done() -> void:
 			return
 	done = true
 	running = false
+	_remember_cleared()
 	cleared.emit()
 
 
@@ -210,3 +216,15 @@ func on_player_respawned() -> void:
 		e.call("set_active", false)
 		(e as Node3D).global_position = _homes[e]
 		e.set("hp", float(e.get("max_hp")))
+
+
+## SaveManager lúc chạy (không gọi thẳng tên autoload: test `--script` biên dịch trước khi autoload đăng ký)
+func _was_cleared(n: Node) -> bool:
+	var sm := get_node_or_null("/root/SaveManager")
+	return sm != null and bool(sm.call("is_cleared", n))
+
+
+func _remember_cleared() -> void:
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm != null:
+		sm.call("mark_cleared", self)

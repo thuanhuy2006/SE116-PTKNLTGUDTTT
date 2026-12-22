@@ -2,8 +2,8 @@ extends SceneTree
 # Tiến trình 4 map (Rừng rậm → Sa mạc → Đầm lầy → Núi) + lưu / chết:
 # - Bản đồ thế giới có 4 map; màn boss (và hang Núi) thuộc map của nó; hoàn thành map mở map kế
 #   (Đầm lầy chưa có boss → Núi mở cùng lúc với Đầm lầy).
-# - Rơi nước / vực → về checkpoint gần nhất, giữ nguyên máu. Hết máu trong map → chơi lại map từ đầu (xóa điểm lưu +
-#   trạng thái vật của map). Hết máu trong màn boss → nạp lại map ở checkpoint gần nhất. Vào lại map còn điểm lưu →
+# - Rơi nước / vực → về checkpoint gần nhất, giữ nguyên máu. Hết máu trong map → Menu, giữ điểm lưu + trạng thái
+#   vật của map (chơi tiếp từ checkpoint). Hết máu trong màn boss → nạp lại map ở checkpoint gần nhất. Vào lại map còn điểm lưu →
 #   bắt đầu ở checkpoint (Đầm lầy: dựng lại tiến trình tới đảo đó). Hạ Pharaoh + qua cổng ra → hoàn thành Sa mạc.
 # Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/progression_autotest.gd
 
@@ -117,7 +117,7 @@ func t_swamp_fall_and_death() -> void:
 	# 12/2026: rơi → màn tối dần (chuyển cảnh) rồi mới về checkpoint, sáng lại
 	check("fall_back_to_checkpoint", dark and current_scene == lv and p.visible and p.global_position.distance_to(cp.global_position) < 4.0, "pos=%s" % p.global_position)
 	check("fall_keeps_hp", hp_of(lv) == hp0 and hp0 < 100, "hp %d → %d" % [hp0, hp_of(lv)])
-	# hết máu → chơi lại map từ đầu, xóa điểm lưu + trạng thái vật / rương của map, Hổ phách về số lúc vào map
+	# hết máu → giữ điểm lưu, trạng thái vật / rương của map và nguyên liệu đã nhặt (chơi tiếp từ checkpoint)
 	sm.call("set_value", "progress_world", "cleared_nodes", [SWAMP + "::/root/Swamp/X", FOREST + "::/root/ForestV2/Y"])
 	sm.call("set_value", "progress_chests", "opened", [SWAMP + "::/root/Swamp/Chest"])
 	var amber0 := AmberPickup.total
@@ -130,11 +130,12 @@ func t_swamp_fall_and_death() -> void:
 	check("death_plays_dead_anim", current_scene == lv and p.visible and str(p.get("fsm").get("current_state").name).to_lower() == "dead")
 	var lv2 := await wait_new_scene(lv, 15.0)
 	check("death_goes_to_menu", lv2 != null and lv2.scene_file_path == "res://ui/title/title_screen.tscn" and not is_instance_valid(lv))
-	check("death_clears_resume", sm.call("get_value", "resume", "checkpoint", null) == null)
+	check("death_keeps_resume", sm.call("get_value", "resume", "checkpoint", null) == [SWAMP, "Tram_BenCo_A"])
 	var cl: Array = sm.call("get_value", "progress_world", "cleared_nodes", [])
-	check("death_resets_map_state_only", cl.size() == 1 and str(cl[0]).begins_with(FOREST), str(cl))
-	check("death_resets_map_chests", (sm.call("get_value", "progress_chests", "opened", []) as Array).is_empty())
-	check("death_rolls_back_amber", AmberPickup.total == amber0 and GameMaterials.count(GameMaterials.SWAMP_SCALE) == scale0, "%d → %d" % [amber0, AmberPickup.total])
+	check("death_keeps_map_state", cl.has(SWAMP + "::/root/Swamp/X") and cl.has(FOREST + "::/root/ForestV2/Y"), str(cl))
+	check("death_keeps_map_chests", (sm.call("get_value", "progress_chests", "opened", []) as Array).size() == 1)
+	check("death_keeps_materials", AmberPickup.total == amber0 + 7 and GameMaterials.count(GameMaterials.SWAMP_SCALE) == scale0 + 4, "%d → %d" % [amber0, AmberPickup.total])
+	sm.call("set_value", "progress_chests", "opened", [])
 	sm.call("set_value", "progress_world", "cleared_nodes", [])
 
 

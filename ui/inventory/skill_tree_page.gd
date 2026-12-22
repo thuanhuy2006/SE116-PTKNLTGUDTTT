@@ -241,7 +241,7 @@ func _build() -> void:
 	_unlock_btn.pressed.connect(try_unlock)
 	add_child(_unlock_btn)
 
-	var hint := _label("[Chuột trái] Chọn kỹ năng   •   [K] Đóng", SLOT.make_book_font(false, true, 400), 17, C_INK_SOFT)
+	var hint := _label(InventoryUI.touch_words("[Chuột trái] Chọn kỹ năng   •   [K] Đóng"), SLOT.make_book_font(false, true, 400), 17, C_INK_SOFT)
 	hint.position = Vector2(INFO_X, 734)
 	hint.size = Vector2(INFO_W, 26)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

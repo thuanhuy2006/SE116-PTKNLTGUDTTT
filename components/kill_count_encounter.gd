@@ -80,8 +80,8 @@ func _resumed_here() -> bool:
 	var sm := get_tree().root.get_node_or_null("SaveManager")
 	if sm == null:
 		return false
-	var r: Variant = sm.call("get_value", "resume", "checkpoint", null)
-	return r is Array and (r as Array).size() >= 2 and str(r[0]) == sc.scene_file_path
+	var r: Array = sm.call("checkpoint_of", sc.scene_file_path)
+	return r.size() >= 2 and str(r[0]) == sc.scene_file_path
 
 
 func is_saved_done() -> bool:
@@ -112,11 +112,11 @@ func _intro() -> void:
 	_round += 1
 	var r := _round
 	get_tree().call_group("hud", "flash_message", "Chiếc bè trôi vào Đầm lầy…", 2.5)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout   # đứng yên khi khung thoại mở màn đang dừng game
 	if r != _round:
 		return
 	CameraFocus.show(self, intro_look, 1.6)
-	await get_tree().create_timer(maxf(intro_delay - 1.2, 0.1)).timeout
+	await get_tree().create_timer(maxf(intro_delay - 1.2, 0.1), false).timeout
 	if r != _round or done:
 		return
 	start()

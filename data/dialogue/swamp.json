@@ -1,0 +1,147 @@
+{
+	"lines": {
+		"swamp.arrive": {"mode": "play", "pages": [
+			["lom", "Ồm ộp! Khăn đỏ, đuôi cáo… đúng người cô [b]Destina[/b] nhờ đón rồi. Tôi là [b]Lom[/b], lái đò ở đầm này."],
+			["lom", "Lũ đỉa ngày xưa hiền lắm, giờ thì ngửi thấy hơi người là trồi lên cả bầy. Giữ chặt bè, cháu!"]
+		]},
+		"swamp.tip_leech": {"mode": "toast", "seconds": 4.0, "pages": [
+			["lom", "Đỉa bám vào người thì {dash} cho nó văng ra!"]
+		]},
+		"swamp.frog": {"mode": "toast", "seconds": 4.5, "pages": [
+			["lom", "Ồm ộp, ếch phun độc ngoài xa kìa! {gun} – bắn nó đi cháu!"]
+		]},
+		"swamp.raft_win": {"mode": "toast", "once": false, "seconds": 4.0, "pages": [
+			["lom", "Ồm ộp, sạch bóng! Bám cho chắc, bè cập bến đây!"]
+		]},
+
+		"swamp.gnome_meet": {"mode": "play", "restore": 0.1, "pages": [
+			["gnome", "Khụ khụ… Mùi cáo. Mùi [b]Hộ Vệ[/b]. Cháu là đứa cuối cùng của dòng tộc đấy à? Đôi mắt ấy… y như các Hộ Vệ ngày xưa."],
+			["gnome", "Lão là [b]Gnome[/b]. Bọn chúng chưa hút cạn được lão, vì lão tự chôn mình dưới bùn. Già rồi, lì lắm."],
+			["gnome", "Lõi Sự sống nằm trong hầm dưới gốc [b]cây Tổ[/b]. Cửa hầm bị khóa bằng ba cái [b]Ấn[/b]. Đi từng đảo mà gom, cháu nhé."]
+		]},
+		"swamp.pillar": {"mode": "play", "pages": [
+			["gnome", "Cái trụ này lão với các Hộ Vệ đời trước dựng đấy. Đánh vào cần [b]▼[/b] thì nước rút, cần [b]▲[/b] thì nước dâng."],
+			["gnome", "Nước rút thì đường lộ, nước dâng thì thuyền nổi. Đơn giản thôi, cháu."]
+		]},
+		"swamp.boat": {"mode": "toast", "seconds": 5.0, "pages": [
+			["gnome", "Cho nước dâng lên, thuyền ở cầu tàu sẽ nổi. Rồi cứ đứng lên thuyền."]
+		]},
+
+		"swamp.mud_basin": {"mode": "play", "restore": 0.3, "pages": [
+			["gnome", "Dưới đáy chảo bùn kia có một cái Ấn. Nhưng [b]ba miệng cống đá[/b] bị bọn chúng lấp mất rồi, nước không rút hết được."],
+			["gnome", "Hạ nước một nấc cho cống lộ ra, rồi phá đống rác trước miệng cống. Ngày xưa lão hò một tiếng là nước tự chảy… giờ thì nhờ chân cẳng cháu."]
+		]},
+		"swamp.drains_open": {"mode": "toast", "seconds": 4.5, "pages": [
+			["gnome", "Cống thông cả rồi! Quay lại trụ, hạ nước thêm nấc nữa đi cháu."]
+		]},
+		"swamp.seal_1": {"mode": "play", "restore": 0.4, "pages": [
+			["gnome", "Thấy không? Ấn tự bay về [b]mặt tượng đá[/b] dưới gốc cây Tổ. Đủ ba cái là tượng há miệng."],
+			["gnome", "Mặt tượng đó các Hộ Vệ khắc để giữ cửa. Hồi lão còn trẻ, trẻ con trong đầm sợ nó lắm… Thôi, lão già lại lan man rồi."]
+		]},
+		"swamp.pontoon": {"mode": "toast", "seconds": 4.5, "restore": 0.5, "pages": [
+			["gnome", "Thấy chưa, nước vẫn nhớ đường cũ. Lão thấy chân mình vững lại rồi."]
+		]},
+
+		"swamp.pit": {"mode": "play", "restore": 0.6, "pages": [
+			["gnome", "Dưới đáy hố có cái Ấn thứ hai, nó giữ con [b]đập rễ[/b] trên vách kia. Nhổ Ấn lên là nước đổ xuống đấy."],
+			["gnome", "Vừa đi xuống vừa nhìn sẵn đường leo lên nhé, cháu. Lão không vớt cháu nổi đâu."]
+		]},
+		"swamp.seal_2": {"mode": "toast", "seconds": 3.5, "pages": [
+			["gnome", "Nước tới kìa! Leo lên mau, cháu ơi!"]
+		]},
+		"swamp.flood_out": {"mode": "toast", "seconds": 4.5, "restore": 0.7, "pages": [
+			["gnome", "Phù… Chân cẳng Hộ Vệ có khác! Lão nín thở nãy giờ."]
+		]},
+		"swamp.lily": {"mode": "toast", "seconds": 4.5, "pages": [
+			["gnome", "Lá sen trôi qua trôi lại đấy. Đợi nó tới trước mặt hẵng nhảy."]
+		]},
+
+		"swamp.root_isle": {"mode": "play", "restore": 0.85, "pages": [
+			["gnome", "Cây Tổ đây rồi. Triều ở bãi này lên xuống theo nhịp cây thở."],
+			["gnome", "Nước rút thì đánh, nước lên thì tìm chỗ cao. Đầm lầy không vội, cháu cũng đừng vội."]
+		]},
+		"swamp.seal_3": {"mode": "toast", "seconds": 4.0, "pages": [
+			["gnome", "Nó giữ cái Ấn cuối cùng đấy! Nhặt lấy, cháu!"]
+		]},
+		"swamp.mouth_open": {"mode": "play", "restore": 0.9, "pages": [
+			["gnome", "Cửa hầm mở rồi… Dưới đó là [b]Vua Đầm Lầy[/b]. Hồi xưa nó chỉ là con cá sấu già, nằm ngủ canh gốc cây Tổ."],
+			["gnome", "Bọn chúng lấy mất giấc ngủ của nó, thay bằng cơn đói. Đánh thật mạnh vào, cháu. Đó là cách duy nhất giải thoát cho nó."]
+		]},
+
+		"swamp.boss_pounce": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [
+			["gnome", "Nó khựng lại là sắp vồ đấy! Tránh cái bóng dưới đất, cháu!"]
+		]},
+		"swamp.boss_floor": {"mode": "toast", "once": false, "seconds": 2.5, "pages": [
+			["gnome", "Nền hang sập rồi! Bên dưới là sông, đừng sợ!"]
+		]},
+		"swamp.boss_river": {"mode": "toast", "once": false, "seconds": 4.5, "pages": [
+			["gnome", "Núp sau khiên gỗ! Nó há miệng thì {gun}, bắn thẳng vào họng!"]
+		]},
+		"swamp.boss_down": {"mode": "play", "once": false, "restore": 1.0, "pages": [
+			["gnome", "Nó ngủ lại rồi… Lần này là ngủ yên thật."]
+		]},
+		"swamp.gnome_gift": {"mode": "play", "once": false, "pages": [
+			["gnome", "Lại đây, cháu. Nhờ cháu mà lão hết phải trốn dưới bùn rồi."],
+			["gnome", "Có thứ này lão rèn từ thời Hộ Vệ còn đông đủ, cất dưới bùn chờ đến hôm nay. Đất ơi, trả nó lại cho lão!"]
+		]},
+		"swamp.hammer_gift": {"mode": "play", "once": false, "pages": [
+			["gnome", "[b]Búa Đại Địa[/b], {hammer}. Đập vào đá nứt là đá vỡ, đập xuống đất là đất rung."],
+			["gnome", "Cháu phải biết điều này: [b]Ignis[/b] trên ngọn núi lửa đã không còn nữa. Trên đó không còn tinh linh nào đón cháu đâu."],
+			["gnome", "Nếu có ai còn sống… thì chỉ có con gấu trúc đỏ hay đi theo Ignis thôi. Tìm nó nhé, cháu."]
+		]},
+
+		"swamp.tip_croc": {"mode": "toast", "seconds": 4.0, "pages": [
+			["gnome", "Cá sấu đấy! Đợi nó lao hụt, nằm sõng ra thì hãy đánh."]
+		]},
+		"swamp.tip_bloat": {"mode": "toast", "seconds": 4.0, "pages": [
+			["gnome", "Cái túi phồng kia chạm vào là nổ. Bắn từ xa thôi, cháu."]
+		]},
+		"swamp.tip_moss": {"mode": "toast", "seconds": 4.0, "pages": [
+			["gnome", "Lại gần là nó hóa sương. Cứ đứng xa mà bắn."]
+		]},
+		"swamp.tip_brood": {"mode": "toast", "seconds": 4.0, "pages": [
+			["gnome", "Trứng của nó sắp nở đấy. Phá đi trước khi đỉa con chui ra."]
+		]},
+		"swamp.tip_lantern": {"mode": "toast", "seconds": 4.0, "pages": [
+			["gnome", "Con cầm đèn chữa lành cho cả bầy. Hạ nó trước, cháu."]
+		]},
+		"swamp.tip_mirage": {"mode": "toast", "seconds": 4.0, "pages": [
+			["gnome", "Ba cái bóng giống hệt nhau. Con nào chớp nhòe là giả đấy."]
+		]},
+		"swamp.tip_blob": {"mode": "toast", "seconds": 4.0, "pages": [
+			["gnome", "Chém nó là nó tách đôi. Bắn hạ thì không."]
+		]}
+	},
+	"triggers": [
+		{"id": "swamp.arrive", "on": "start", "scene": "swamp.tscn"},
+		{"id": "swamp.tip_leech", "on": "enemy", "class": "SwampLeech", "r": 9},
+		{"id": "swamp.frog", "on": "flash", "match": "Ếch phun độc nấp ngoài xa"},
+		{"id": "swamp.raft_win", "on": "flash", "match": "quái! Bè đang cập bến"},
+		{"id": "swamp.gnome_meet", "on": "flash", "match": "Đặt chân lên Bến Cổ"},
+		{"id": "swamp.pillar", "on": "near", "node": "Gameplay/Trams/Pillar_BenCo_A", "r": 6, "scene": "swamp.tscn"},
+		{"id": "swamp.boat", "on": "near", "node": "Gameplay/Checkpoints/Tram_BenCo_B", "r": 6, "scene": "swamp.tscn"},
+		{"id": "swamp.mud_basin", "on": "near", "node": "Gameplay/Checkpoints/Tram_BaiBun", "r": 7, "scene": "swamp.tscn"},
+		{"id": "swamp.drains_open", "on": "flash", "match": "cửa xả – gạt cần ở trạm"},
+		{"id": "swamp.seal_1", "on": "flash", "match": "Ấn đã vào mặt tượng đá (1 / 3)", "keep": true},
+		{"id": "swamp.pontoon", "on": "near", "node": "Gameplay/Floating/Pontoon_2", "r": 4, "scene": "swamp.tscn"},
+		{"id": "swamp.pit", "on": "near", "node": "Gameplay/Checkpoints/Tram_RungDuoc", "r": 7, "scene": "swamp.tscn"},
+		{"id": "swamp.seal_2", "on": "flash", "match": "Ấn đã vào mặt tượng đá (2 / 3)", "keep": true},
+		{"id": "swamp.flood_out", "on": "flash", "match": "Thoát lũ!", "keep": true},
+		{"id": "swamp.lily", "on": "near", "pos": [220, 4.45, 181], "r": 5, "scene": "swamp.tscn"},
+		{"id": "swamp.root_isle", "on": "near", "node": "Gameplay/Checkpoints/Tram_DaoTo", "r": 7, "scene": "swamp.tscn"},
+		{"id": "swamp.seal_3", "on": "flash", "match": "Kẻ canh Cây Tổ đã gục"},
+		{"id": "swamp.mouth_open", "on": "flash", "match": "Miệng tượng đã mở"},
+		{"id": "swamp.boss_pounce", "on": "flash", "match": "Coi chừng cú vồ"},
+		{"id": "swamp.boss_floor", "on": "flash", "match": "Nền hang nứt toác"},
+		{"id": "swamp.boss_river", "on": "flash", "match": "Pha 2 – Dòng Sông"},
+		{"id": "swamp.boss_down", "on": "flash", "match": "Vua Đầm Lầy đã bị đánh bại"},
+		{"id": "swamp.hammer_gift", "on": "flash", "match": "Nhận được Búa Đại Địa"},
+		{"id": "swamp.tip_croc", "on": "enemy", "class": "SwampMudCroc", "r": 13},
+		{"id": "swamp.tip_bloat", "on": "enemy", "class": "SwampBloatDrifter", "r": 11},
+		{"id": "swamp.tip_moss", "on": "enemy", "class": "SwampMossPhantom", "r": 12},
+		{"id": "swamp.tip_brood", "on": "enemy", "class": "SwampBroodMother", "r": 12},
+		{"id": "swamp.tip_lantern", "on": "enemy", "class": "SwampLanternKeeper", "r": 12},
+		{"id": "swamp.tip_mirage", "on": "enemy", "class": "SwampMirageWisp", "r": 12},
+		{"id": "swamp.tip_blob", "on": "enemy", "class": "SwampMireBlob", "r": 11}
+	]
+}

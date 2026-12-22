@@ -22,6 +22,9 @@ Mở `data/dialogue/forest.json`, tìm đoạn theo id (vd `"forest.vines"`), s�
 - `"người nói"` là id trong `speakers.json` (`sylph`, `squirrel`, `smith`, …).
 - In đậm: `[b]chữ[/b]` (khung thoại tự tô màu nhân vật cho chữ đậm).
 - Dấu `"` trong câu phải viết `\"`.
+- Muốn bản điện thoại nói khác máy tính: thêm `"touch": [["sylph", "…"]]` cạnh `"pages"`. Không có thì dùng chung.
+- Câu hướng dẫn nút bấm (màn tối, chờ bấm nút): `"mode": "guide"`, `"press"` là một trong `move`, `jump`, `attack`, `dash`, `skill`, `ult`, `book`. Sửa lời thoải mái, đừng đổi `press`. Câu cho E / R ở `data/dialogue/common.json`.
+- Tên nút: viết `{attack}`, `{hold}`, `{jump}`, `{dash}`, `{move}`, `{skill}`, `{ult}`, `{time}`, `{bag}`, `{sword}`, `{fan}`, `{gun}`, `{hammer}` – máy tính hiện "phím 4", điện thoại hiện "nút Búa". Đừng viết thẳng tên phím.
 
 ## 2. Các tùy chọn của một đoạn
 
@@ -46,6 +49,7 @@ Mỗi dòng trong `"triggers"` nối một đoạn với một sự kiện:
 | `hint` | như `flash` | Thay chữ của bia đá gợi ý (HintStone) |
 
 `"scene": "forest_boss.tscn"` (tùy chọn) – chỉ chạy trong đúng scene đó.
+`"keep": true` (với `flash` / `hint`) – phát lời thoại nhưng **vẫn giữ** thông báo cũ.
 `"always_hide": true` (với `flash`) – kể cả khi đoạn thoại đã xem rồi vẫn giấu thông báo cũ.
 
 **Đổi một thông báo cũ thành lời nhân vật:** chép đúng một đoạn chữ của thông báo (thấy trong game) vào `match`, thêm đoạn thoại mới trong `lines`. Thông báo không có trong `triggers` sẽ hiện ở **thẻ thông báo** (thẻ kem phía trên giữa màn hình).
@@ -88,4 +92,5 @@ Trong `speakers.json` thêm một dòng:
 - Đã xem rồi muốn xem lại: **Chơi mới** (xóa cờ đã xem), hoặc phím **H** nghe lại đoạn gần nhất.
 - JSON sai cú pháp → Output của Godot báo `DialogueManager: lỗi JSON … dòng N`. Kiểm tra dấu phẩy / ngoặc ở dòng đó.
 - `notice_rules.json` sai cú pháp → Output báo `HudHost: lỗi JSON …`.
+- Sửa JSON xong nên chạy `godot --headless --path . --script res://tests/dialogue_data_autotest.gd`: báo trigger trỏ sai node / thông báo, câu quá dài, mã nút sai.
 - Chạy test: `godot --headless --fixed-fps 60 --path . --script res://tests/dialogue_autotest.gd` (lời thoại) và `res://tests/hud_feedback_autotest.gd` (thông báo / túi đồ).

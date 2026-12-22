@@ -606,6 +606,7 @@ player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
 restart_on_death = true
 restart_scene = "res://levels/mountain/mountain_region.tscn"
+complete_message = "Hoàn thành khu Núi! Bốn vùng đất đã bình yên trở lại."
 bounds_min_y = -60.0
 death_handled_externally = true
 
@@ -750,14 +751,6 @@ material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_p6n31")
 
-[node name="LavaFallSource00" type="Area3D" parent="Arena" unique_id=1878218686]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(37.587704, 0, 13.680806, 40.142147, 0, 13.97204, 42.662045, 0, 15.527716)
-width = 2.4000000000000004
-
 [node name="LavaFallGlow00" type="OmniLight3D" parent="Arena" unique_id=1183710137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.232876, -8, 16.827393)
 light_color = Color(1, 0.4, 0.1, 1)
@@ -769,14 +762,6 @@ transform = Transform3D(0.81915206, -0.06351968, 0.5700484, 0, 0.99384904, 0.110
 material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_js7t6")
-
-[node name="LavaFallSource01" type="Area3D" parent="Arena" unique_id=1643857491]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(22.943058, 0, 32.766083, 24.86849, 0, 34.469814, 26.04037, 0, 37.189507)
-width = 1.7600000000000002
 
 [node name="LavaFallGlow01" type="OmniLight3D" parent="Arena" unique_id=1741913699]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.219961, -8, 40.30228)
@@ -790,14 +775,6 @@ material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_jevaa")
 
-[node name="LavaFallSource02" type="Area3D" parent="Arena" unique_id=1273192171]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(-25.711506, 0, 30.641777, -26.858847, 0, 32.942562, -29.18256, 0, 34.77842)
-width = 2.08
-
 [node name="LavaFallGlow02" type="OmniLight3D" parent="Arena" unique_id=1047004896]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.625153, -8, 37.68939)
 light_color = Color(1, 0.4, 0.1, 1)
@@ -809,14 +786,6 @@ transform = Transform3D(0.34202015, 0.10406455, -0.93391263, 0, 0.99384904, 0.11
 material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_53f3h")
-
-[node name="LavaFallSource03" type="Area3D" parent="Arena" unique_id=1496933264]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(-37.587704, 0, 13.680806, -39.731724, 0, 15.099672, -42.662045, 0, 15.527716)
-width = 1.6
 
 [node name="LavaFallGlow03" type="OmniLight3D" parent="Arena" unique_id=1639008626]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.232876, -8, 16.827393)
@@ -830,14 +799,6 @@ material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_egtve")
 
-[node name="LavaFallSource04" type="Area3D" parent="Arena" unique_id=1426019782]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(-37.587704, 0, -13.680806, -40.142147, 0, -13.97204, -42.662045, 0, -15.527716)
-width = 2.5600000000000005
-
 [node name="LavaFallGlow04" type="OmniLight3D" parent="Arena" unique_id=1203721628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.232876, -8, -16.827393)
 light_color = Color(1, 0.4, 0.1, 1)
@@ -849,14 +810,6 @@ transform = Transform3D(-0.81915206, 0.06351968, -0.5700484, 0, 0.99384904, 0.11
 material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_1dwak")
-
-[node name="LavaFallSource05" type="Area3D" parent="Arena" unique_id=262855650]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(-22.943058, 0, -32.766083, -24.86849, 0, -34.469814, -26.04037, 0, -37.189507)
-width = 1.92
 
 [node name="LavaFallGlow05" type="OmniLight3D" parent="Arena" unique_id=2059022085]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.219961, -8, -40.30228)
@@ -870,14 +823,6 @@ material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_in8yv")
 
-[node name="LavaFallSource06" type="Area3D" parent="Arena" unique_id=2021707720]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(-5.566924, 0, -39.61072, -6.509018, 0, -42.002888, -6.318459, 0, -44.95817)
-width = 2.8800000000000003
-
 [node name="LavaFallGlow06" type="OmniLight3D" parent="Arena" unique_id=476245771]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8473167, -8, -48.721188)
 light_color = Color(1, 0.4, 0.1, 1)
@@ -889,14 +834,6 @@ transform = Transform3D(-0.9396926, -0.0378764, 0.33991644, 0, 0.99384904, 0.110
 material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_j3kxx")
-
-[node name="LavaFallSource07" type="Area3D" parent="Arena" unique_id=1420007267]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(13.680806, 0, -37.587704, 13.97204, 0, -40.142147, 15.527716, 0, -42.662045)
-width = 2.08
 
 [node name="LavaFallGlow07" type="OmniLight3D" parent="Arena" unique_id=1360248038]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.827393, -8, -46.232876)
@@ -910,14 +847,6 @@ material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_vci6k")
 
-[node name="LavaFallSource08" type="Area3D" parent="Arena" unique_id=1944710386]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(30.641777, 0, -25.711506, 32.171215, 0, -27.778101, 34.77842, 0, -29.18256)
-width = 2.4000000000000004
-
 [node name="LavaFallGlow08" type="OmniLight3D" parent="Arena" unique_id=1736232953]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.68939, -8, -31.625153)
 light_color = Color(1, 0.4, 0.1, 1)
@@ -929,14 +858,6 @@ transform = Transform3D(-0.25881907, -0.1069697, 0.9599845, 0, 0.99384904, 0.110
 material_override = SubResource("ShaderMaterial_gboy3")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_klvly")
-
-[node name="LavaFallSource09" type="Area3D" parent="Arena" unique_id=1376816800]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(38.63703, 0, -10.352762, 40.896553, 0, -11.579365, 43.853035, 0, -11.750385)
-width = 1.7600000000000002
 
 [node name="LavaFallGlow09" type="OmniLight3D" parent="Arena" unique_id=1442324030]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.523552, -8, -12.733897)
@@ -1612,54 +1533,6 @@ omni_range = 120.0
 [node name="Gameplay" type="Node3D" parent="." unique_id=2127454982]
 
 [node name="Lava" type="Node3D" parent="Gameplay" unique_id=315148712]
-
-[node name="LavaFlow0" type="Area3D" parent="Gameplay/Lava" unique_id=1297707806]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(-37.5, 0, -9, -30, 0, -1.5, -27, 0, 7.5, -31.5, 0, 16.5)
-width = 2.64
-
-[node name="LavaFlow1" type="Area3D" parent="Gameplay/Lava" unique_id=1657487427]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(34.5, 0, -18, 28.5, 0, -9, 30, 0, 1.5, 24, 0, 10.5)
-width = 2.64
-
-[node name="LavaFlow2" type="Area3D" parent="Gameplay/Lava" unique_id=279392727]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(10.5, 0, -39, 16.5, 0, -31.5, 13.5, 0, -24)
-width = 2.16
-
-[node name="LavaFlow3" type="Area3D" parent="Gameplay/Lava" unique_id=393635572]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(-18, 0, 30, -12, 0, 34.5, -13.5, 0, 39)
-width = 1.92
-
-[node name="LavaFlow4" type="Area3D" parent="Gameplay/Lava" unique_id=1189355803]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(-6, 0, -40.5, -12, 0, -33, -9, 0, -25.5)
-width = 1.92
-
-[node name="LavaFlow5" type="Area3D" parent="Gameplay/Lava" unique_id=1056663835]
-collision_layer = 0
-collision_mask = 3
-monitorable = false
-script = ExtResource("9_mnn47")
-points = PackedVector3Array(24, 0, 27, 18, 0, 31.5, 21, 0, 37.5)
-width = 1.92
 
 [node name="Rocks" type="Node3D" parent="Gameplay" unique_id=1587455392]
 

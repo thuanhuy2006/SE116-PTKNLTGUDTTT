@@ -68,6 +68,29 @@ static func height_any(x: float, z: float) -> float:
 	return NAN
 
 
+## `height_any` cho nhiều điểm một lượt (cùng kết quả) – tra vị trí / khung địa hình một lần thay vì ở từng điểm
+static func heights_any(pts: PackedVector2Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(pts.size())
+	out.fill(NAN)
+	for t in _all:
+		if not is_instance_valid(t) or t.data == null:
+			continue
+		var d := t.data
+		var pos := t.global_position
+		var size := Vector2(d.width - 1, d.depth - 1) * d.spacing
+		for i in pts.size():
+			if not is_nan(out[i]):
+				continue
+			var x := pts[i].x - pos.x
+			var z := pts[i].y - pos.z
+			var lx := x - d.origin.x
+			var lz := z - d.origin.y
+			if lx >= 0.0 and lz >= 0.0 and lx <= size.x and lz <= size.y:
+				out[i] = d.height_at(x, z) + pos.y
+	return out
+
+
 func _exit_tree() -> void:
 	_all.erase(self)
 	for c in get_children():

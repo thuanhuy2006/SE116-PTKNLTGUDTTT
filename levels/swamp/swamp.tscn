@@ -3175,6 +3175,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 211, -9.5, 205)
 script = ExtResource("21_vmfwb")
 message = "Nhặt được Ấn thứ hai… rễ quanh bệ héo rũ"
 look = "seal"
+persist = false
 
 [node name="Seal_3" type="Area3D" parent="Gameplay/Props" unique_id=1028692052]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0.45, 146)

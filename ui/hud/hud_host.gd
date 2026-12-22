@@ -119,7 +119,7 @@ func flash_message(text: String, seconds := 2.5) -> void:
 		player.call("extend_focus_hold", clampf(0.8 + text.length() * 0.045, 2.5, 5.0))
 	if _dialogue_intercept("flash", text):
 		return
-	_route_notice(text, seconds)
+	_route_notice(_key_words(text), seconds)
 
 
 ## ── phân loại thông báo theo data/ui/notice_rules.json (12/2026) ──
@@ -327,6 +327,7 @@ func show_hint(text: String) -> void:
 		return
 	if _dialogue_intercept("hint", text):
 		return
+	text = _key_words(text)
 	# 12/2026: bia đá gợi ý → Foxy tự đọc thành bong bóng nhắc (không còn dòng chữ trắng dưới màn hình);
 	# cùng một bia trong 25 s thì không nhắc lại. Lời thoại không chạy (autotest) → dòng Hint cũ.
 	var dm := get_node_or_null("/root/DialogueManager")
@@ -342,6 +343,12 @@ func show_hint(text: String) -> void:
 var _hint_said := {}
 
 
+## Điện thoại: tên phím viết sẵn trong dòng chữ → tên nút trên màn hình
+func _key_words(text: String) -> String:
+	var dm := get_node_or_null("/root/DialogueManager")
+	return str(dm.call("touch_text", text)) if dm != null else text
+
+
 ## Dòng hướng dẫn cũ đã được chuyển thành lời nhân vật (data/dialogue/<map>.json) → DialogueManager phát thay
 func _dialogue_intercept(kind: String, text: String) -> bool:
 	var dm := get_node_or_null("/root/DialogueManager")
@@ -352,7 +359,7 @@ func _dialogue_intercept(kind: String, text: String) -> bool:
 func hide_hint(text: String) -> void:
 	if hud == null:
 		return
-	hud.hide_hint(text)
+	hud.hide_hint(_key_words(text))
 
 
 ## Counter (GLOSSARY — spec §Step 2): poll group "arena" mỗi khung, cùng nhịp HUD legacy:

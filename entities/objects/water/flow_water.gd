@@ -7,6 +7,8 @@ const FULL_SHADER := preload("res://assets/shaders/flow_water.gdshader")
 const LITE_SHADER := preload("res://assets/shaders/flow_water_lite.gdshader")
 ## Bản nhẹ không trong suốt (vẽ ở lượt đặc, che đáy hồ) – dòng / hồ không dùng mờ đầu – cuối
 const OPAQUE_LITE_SHADER := preload("res://assets/shaders/flow_water_opaque_lite.gdshader")
+## Cỡ ô lưới (m) khi ghi độ sâu vào màu đỉnh (bản nhẹ) – địa hình lưới 0,5 m
+const DEPTH_CELL := 0.75
 
 ## Dòng nước chảy theo đường cong (sông, suối) – shader flow_water.gdshader (màu theo độ sâu, bọt bờ,
 ## vệt sáng trôi xuôi dòng). Không có va chạm.
@@ -120,10 +122,10 @@ func _rebuild() -> void:
 
 ## Dải lưới dọc points: 7 đỉnh ngang dòng; UV = (mét ngang dòng, mét xuôi dòng)
 ## `depth_colors`: ghi độ sâu nước tại từng đỉnh (mặt nước − mặt địa hình, m) vào màu đỉnh – shader nước bản nhẹ
-## (điện thoại) không đọc được bộ đệm độ sâu nên lấy độ sâu nội suy từ đây (đường bờ, bọt bờ đúng chỗ). Trả về
-## [mesh, chiều dài, đã ghi độ sâu chưa].
+## (điện thoại) không đọc được bộ đệm độ sâu nên lấy độ sâu nội suy từ đây (đường bờ, bọt bờ đúng chỗ). Lúc đó lưới chia
+## nhỏ tới ô ≤ `DEPTH_CELL`: bờ là vách dựng đứng, ô to thì độ sâu nội suy từ đỉnh trên bờ ra tận giữa hồ → cả dải
+## nước sâu thành bọt trắng. Trả về [mesh, chiều dài, đã ghi độ sâu chưa].
 func _ribbon(depth_colors := false) -> Array:
-	var across := 7
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var norms := PackedVector3Array()
@@ -134,6 +136,10 @@ func _ribbon(depth_colors := false) -> Array:
 	var total := 0.0
 	for i in range(1, n):
 		total += Vector2(points[i].x, points[i].z).distance_to(Vector2(points[i - 1].x, points[i - 1].z))
+	# mặt cắt tại từng điểm tim dòng: nửa bề rộng (vectơ sang trái) + quãng xuôi dòng
+	var halves := PackedVector2Array()
+	var dists := PackedFloat32Array()
+	var widest := 0.0
 	var dist := 0.0
 	for i in n:
 		if i > 0:
@@ -150,20 +156,43 @@ func _ribbon(depth_colors := false) -> Array:
 		var half := left * w * 0.5
 		if left_spans.size() == n:
 			half = left_spans[i]
-		for k in across:
-			var u := float(k) / (across - 1)
-			var o := half * (1.0 - 2.0 * u)
-			var v := Vector3(points[i].x + o.x, points[i].y, points[i].z + o.y)
-			verts.append(v)
-			uvs.append(Vector2(u * width, dist))   # UV.x theo bề rộng gốc để vệt sáng không bị co
-			norms.append(Vector3.UP)
-			if has_depth:
-				var wv: Vector3 = gxf * v
-				var ground := ForestTerrain.height_any(wv.x, wv.z)
-				var dep := 3.0 if is_nan(ground) else wv.y - ground   # không có địa hình → coi như sâu
-				cols.append(Color(clampf((dep + 2.0) / 8.0, 0.0, 1.0), 0.0, 0.0, 1.0))
+		halves.append(half)
+		dists.append(dist)
+		widest = maxf(widest, half.length() * 2.0)
+	var across := 7
+	if has_depth:
+		across = maxi(across, ceili(widest / DEPTH_CELL) + 1)
+	var rows := 0
+	for i in n:
+		# bản ghi độ sâu: chia nhỏ cả quãng giữa hai điểm tim dòng
+		var steps := 1
+		if has_depth and i < n - 1:
+			steps = maxi(1, ceili((dists[i + 1] - dists[i]) / DEPTH_CELL))
+		for s in steps:
+			var f := float(s) / steps
+			var j := mini(i + 1, n - 1)
+			var c := points[i].lerp(points[j], f)
+			var half := halves[i].lerp(halves[j], f)
+			var along := lerpf(dists[i], dists[j], f)
+			rows += 1
+			for k in across:
+				var u := float(k) / (across - 1)
+				var o := half * (1.0 - 2.0 * u)
+				var v := Vector3(c.x + o.x, c.y, c.z + o.y)
+				verts.append(v)
+				uvs.append(Vector2(u * width, along))   # UV.x theo bề rộng gốc để vệt sáng không bị co
+				norms.append(Vector3.UP)
+	if has_depth:
+		var world := gxf * verts
+		var flat := PackedVector2Array()
+		for wv in world:
+			flat.append(Vector2(wv.x, wv.z))
+		var ground := ForestTerrain.heights_any(flat)
+		for i in world.size():
+			var dep := 3.0 if is_nan(ground[i]) else world[i].y - ground[i]   # không có địa hình → coi như sâu
+			cols.append(Color(clampf((dep + 2.0) / 8.0, 0.0, 1.0), 0.0, 0.0, 1.0))
 	var idx := PackedInt32Array()
-	for i in n - 1:
+	for i in rows - 1:
 		for k in across - 1:
 			var a := i * across + k
 			var c := a + across

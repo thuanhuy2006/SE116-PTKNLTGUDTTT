@@ -14,7 +14,9 @@ extends Node3D
 ## - Búa đập đòn 2 / chém lướt búa (`Foxy3D.hammer_ground_slam`) → dựng `DragonRockWall` phía trước Foxy.
 ## - Thua: hết máu, hoặc bị gió thổi văng khỏi sàn → "Foxy đã gục ngã..." → nạp lại màn này (Foxy ở checkpoint
 ##   cầu thang, đánh lại từ đầu). Level của màn đặt `death_handled_externally = true`.
-## - Hạ rồng: báo HUD, phần cốt truyện sau đó làm riêng.
+## - Hạ rồng: báo HUD → `ending_delay` s sau lời thoại kết (`mountain.ending`: Ignis tái sinh) → hoàn thành map Núi.
+## - Lời thoại giữa trận (data/dialogue/mountain.json): mẹo dựng đá lúc vào trận, sang pha 2 ba tinh linh tiếp sức
+##   (Nộ đầy), rồng ngã. Chỉ chạy khi chơi thật (DialogueManager).
 ## - Mây: vòng mây khối tròn (MultiMesh hình cầu) bao quanh đấu trường, dựng lúc chạy (`_build_clouds`).
 ## - Rồng gọi sét (`storm_changed`) → trời, mặt trời, ánh sáng nền tối sầm lại `storm_dim` cho tia sét vàng nổi bật.
 
@@ -48,6 +50,8 @@ extends Node3D
 ## Đá hỏa tinh thưởng khi hạ Hỏa Long (mọi boss 40)
 @export var reward_material := 40
 @export var stair_width := 6.0
+## chờ rồng gục hẳn rồi mới nói lời kết (s)
+@export var ending_delay := 5.0
 ## Vòng đá chặn: số cụm đá quanh nửa nam (nửa bắc đã có cột bazan), độ cao tối đa (hệ số scale y)
 @export var gate_rock_count := 72
 @export var gate_rock_height := 0.85
@@ -141,8 +145,6 @@ func _ready() -> void:
 	# chạy cả khi tạm dừng (Esc / túi đồ) để thả chuột ra, rồi khóa lại khi chơi tiếp
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_crosshair()
-	if OS.is_debug_build():
-		_build_debug_menu()
 	cam = Camera3D.new()
 	cam.name = "BossCam"
 	cam.fov = cam_fov
@@ -152,8 +154,11 @@ func _ready() -> void:
 		boss.player_blown_off.connect(_on_blown_off)
 		boss.defeated.connect(_on_defeated)
 		boss.intro_step.connect(_on_intro_step)
+		boss.stage_changed.connect(_on_stage)
 		if boss.has_signal("storm_changed"):
 			boss.storm_changed.connect(_on_storm)
+		if boss.has_signal("first_fire_demo_started"):
+			boss.first_fire_demo_started.connect(_on_first_fire_demo)
 	var trig := get_node_or_null(arena_trigger_path) as Area3D
 	if trig:
 		trig.body_entered.connect(_on_trigger)
@@ -258,6 +263,84 @@ func _begin_fight(from_cutscene: bool) -> void:
 	if not from_cutscene:
 		Sfx.play_3d(&"boss_roar", boss.focus_point(), 3.0, 0.04, 0.9)
 	boss.start_fight()
+	_say("mountain.boss_rock")
+
+
+## Cutscene ngắn ở pha phun lửa đầu tiên (Phase 1): Foxy tự cầm Búa đập đất dựng tường đá chắn lửa rồng,
+## rồi trả quyền điều khiển lại cho người chơi đánh tiếp.
+func _on_first_fire_demo() -> void:
+	if not _fighting or _cutscene or _lost or boss == null or player == null or not is_instance_valid(player):
+		return
+	_cutscene = true
+	_lock_player(true)
+	if player.has_method("change_state"):
+		player.call("change_state", "Idle")
+	var to_dragon := _flat(boss.global_position - player.global_position)
+	if to_dragon.length_squared() < 0.01:
+		to_dragon = Vector3.FORWARD
+	var dist_now := to_dragon.length()
+	var dir := to_dragon.normalized()
+	_face_player_to(boss.global_position)
+	# Nếu Foxy đứng quá sát rồng thì lùi nhẹ ra khoảng 10 m để tường đá mọc lên không đè trúng thân rồng
+	var stand_pos := player.global_position
+	if dist_now < 9.5:
+		var target_pos := boss.global_position - dir * 10.5
+		target_pos.y = player.global_position.y
+		var off := _flat(target_pos - boss.arena_center)
+		if off.length() > floor_radius - 5.0:
+			off = off.normalized() * (floor_radius - 5.0)
+			target_pos = Vector3(boss.arena_center.x + off.x, player.global_position.y, boss.arena_center.z + off.z)
+		stand_pos = target_pos
+		var ptw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		ptw.tween_property(player, "global_position", stand_pos, 0.35)
+	# Đưa camera sang góc nghiêng 3/4 nhìn rõ cả Foxy phía trước và rồng đang tụ lửa phía sau
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	var cam_dest := stand_pos - dir * 6.8 + side * 5.4 + Vector3.UP * 4.0
+	var cam_look := stand_pos.lerp(boss.head_position(), 0.42) + Vector3.UP * 0.6
+	_tween_cam(cam_dest, cam_look, 0.55)
+	get_tree().call_group("hud", "flash_message", "Rồng tụ lửa! Đập Búa xuống đất dựng tường đá chắn lửa!", 4.2)
+	await get_tree().create_timer(0.75, false).timeout
+	if not is_inside_tree() or _lost or boss == null or not is_instance_valid(boss) or not is_instance_valid(player):
+		_cutscene = false
+		return
+	_face_player_to(boss.global_position)
+	# Đổi sang Búa và chạy động tác đập đất dựng tường
+	if player.has_method("switch_weapon"):
+		player.call("switch_weapon", &"hammer")
+	var anim: Node = player.get("animator")
+	if anim and anim.has_method("play"):
+		anim.call("play", &"attack_2", 0.08, 2.0, false, true)
+	await get_tree().create_timer(0.42, false).timeout
+	if not is_inside_tree() or _lost or boss == null or not is_instance_valid(boss) or not is_instance_valid(player):
+		_cutscene = false
+		return
+	dir = _flat(boss.global_position - player.global_position).normalized()
+	if dir.length_squared() < 0.01:
+		dir = Vector3.FORWARD
+	var rock_pos := player.global_position + dir * rock_forward
+	rock_pos.y = boss.arena_center.y
+	DragonRockWall.spawn(_rocks_parent, rock_pos, dir, player)
+	if player.has_method("trigger_screen_shake"):
+		player.call("trigger_screen_shake", 0.22, 0.25)
+	await get_tree().create_timer(0.32, false).timeout
+	if is_instance_valid(player):
+		var anim2: Node = player.get("animator")
+		if anim2 and anim2.has_method("play"):
+			anim2.call("play", &"idle", 0.15)
+	# Giữ góc quay cho thấy tường đá chắn trọn luồng lửa của rồng (tối đa 6.5 s để không bao giờ kẹt)
+	var wait_t := 0.0
+	while is_inside_tree() and not _lost and boss != null and is_instance_valid(boss) and boss.act == RedDragonBoss.Act.FIRE and wait_t < 6.5:
+		await get_tree().process_frame
+		wait_t += get_process_delta_time()
+		if is_instance_valid(cam) and is_instance_valid(player) and is_instance_valid(boss):
+			var lk := player.global_position.lerp(boss.head_position(), 0.45) + Vector3.UP * 0.6
+			cam.look_at(lk, Vector3.UP)
+	if is_inside_tree() and not _lost:
+		await get_tree().create_timer(0.25, false).timeout
+	_cutscene = false
+	if is_inside_tree() and not _lost:
+		_lock_player(false)
+		_cam_ready = true
 
 
 # ================================================================== vòng đá chặn lối ra
@@ -346,9 +429,7 @@ func _apply_look(rel: Vector2) -> void:
 
 ## Khóa chuột giữa màn hình khi đang đánh; thả ra khi tạm dừng / thua / thắng / rời màn
 func _update_mouse_lock() -> void:
-	# giữ Alt: thả chuột tạm thời (bấm menu test pha ở góc phải)
-	var want := _fighting and not _lost and not get_tree().paused and boss != null and not boss.is_dead() \
-		and not Input.is_physical_key_pressed(KEY_ALT)
+	var want := _fighting and not _cutscene and not _lost and not get_tree().paused and boss != null and not boss.is_dead()
 	# điều khiển cảm ứng: điện thoại không khóa được chuột – vuốt thay rê chuột, tâm ngắm vẫn hiện, Súng ngắm theo tâm
 	var touch: bool = player != null and is_instance_valid(player) and player.get("touch_mode") == true
 	if touch:
@@ -376,64 +457,6 @@ func _update_mouse_lock() -> void:
 			player.set("_has_mouse_aim", true)
 		else:
 			player.set("_test_mouse_pos_override", Vector2(-1.0, -1.0))
-
-
-# ================================================================== TEST: chọn pha (chỉ bản debug)
-
-## Góc trên bên phải: 3 nút Pha 1 / Pha 2 / Pha 10% (hoặc phím F5 / F6 / F7). Trong trận chuột bị khóa → giữ Alt
-## để hiện chuột rồi bấm. Bản xuất (release) không có menu này.
-func _build_debug_menu() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "DebugPhaseMenu"
-	layer.layer = 60
-	add_child(layer)
-	var box := VBoxContainer.new()
-	box.anchor_left = 1.0
-	box.anchor_right = 1.0
-	box.offset_left = -190.0
-	box.offset_right = -16.0
-	box.offset_top = 190.0
-	layer.add_child(box)
-	var title := Label.new()
-	title.text = "TEST pha (giữ Alt để bấm)"
-	title.add_theme_font_size_override("font_size", 13)
-	box.add_child(title)
-	for spec in [[1, "[F5] Pha 1"], [2, "[F6] Pha 2"], [3, "[F7] Pha 10%"]]:
-		var b := Button.new()
-		b.text = String(spec[1])
-		b.focus_mode = Control.FOCUS_NONE
-		var ph: int = spec[0]
-		b.pressed.connect(func() -> void: _debug_phase(ph))
-		box.add_child(b)
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not OS.is_debug_build() or not (event is InputEventKey) or not event.pressed or event.is_echo():
-		return
-	match (event as InputEventKey).physical_keycode:
-		KEY_F5: _debug_phase(1)
-		KEY_F6: _debug_phase(2)
-		KEY_F7: _debug_phase(3)
-		_: return
-	get_viewport().set_input_as_handled()
-
-
-func _debug_phase(phase: int) -> void:
-	if boss == null or boss.is_dead() or _lost or _cutscene:
-		return
-	if not _fighting:
-		# chưa vào trận: bỏ cắt cảnh, rồng đứng sẵn, dựng vòng đá rồi đánh luôn
-		_intro_seen = true
-		if not boss.visible:
-			boss.skip_intro(land_point)
-		# đưa Foxy vào trong sân trước khi vòng đá mọc (đang đứng ở cầu thang thì bị nhốt ngoài)
-		if player and _flat(player.global_position - boss.arena_center).length() > floor_radius - 4.0:
-			player.global_position = boss.arena_center + Vector3(0, 0.3, floor_radius - 10.0)
-			if player is CharacterBody3D:
-				(player as CharacterBody3D).velocity = Vector3.ZERO
-		_raise_gate()
-		_begin_fight(false)
-	boss.debug_set_phase(phase)
 
 
 func _build_crosshair() -> void:
@@ -730,6 +753,46 @@ func _on_defeated() -> void:
 		GameMaterials.spawn(get_parent(), global_position + Vector3(0, 1.0, 6.0), GameMaterials.FIRE_STONE, reward_material, true)
 	for r in get_tree().get_nodes_in_group("dragon_rock"):
 		r.call("shatter")
+	_ending()
+
+
+# ================================================================== lời thoại
+
+func _dialogue() -> Node:
+	var dm := get_node_or_null("/root/DialogueManager")
+	return dm if dm != null and bool(dm.call("is_active")) else null
+
+
+func _say(id: String) -> bool:
+	var dm := _dialogue()
+	return dm != null and bool(dm.call("start", id))
+
+
+func _on_stage(stage: int) -> void:
+	match stage:
+		RedDragonBoss.Stage.P2_ROAR:
+			# Vorath hút sức ba Lõi, ba tinh linh chặn lại và tiếp sức → Nộ đầy (đánh lại cũng vậy, lời chỉ nói 1 lần)
+			if _dialogue() != null and player and player.has_method("add_ultimate_charge"):
+				player.call("add_ultimate_charge", 1000.0)
+			_say("mountain.boss_phase2")
+		RedDragonBoss.Stage.DOWNED:
+			_say("mountain.boss_downed")
+
+
+## Rồng gục xong → lời thoại kết, rồi hoàn thành map (về Bản đồ thế giới). Autotest (không có lời thoại) thì thôi.
+func _ending() -> void:
+	if _dialogue() == null:
+		return
+	await get_tree().create_timer(ending_delay, false).timeout
+	var dm := _dialogue()
+	if dm == null or _lost:
+		return
+	if bool(dm.call("start", "mountain.ending", true)):
+		while String(await dm.dialogue_finished) != "mountain.ending":
+			pass
+	var lvl := get_parent()
+	if lvl and lvl.has_method("finish"):
+		lvl.call("finish")
 
 
 # ================================================================== mây + bão sét

@@ -73,7 +73,7 @@ func _ready() -> void:
 
 	# Đã giải ở lượt trước (thoát game / chết ở màn boss rồi vào lại từ checkpoint): giữ nguyên trạng thái đã giải.
 	# PyramidGateController đứng SAU Quiz1/Quiz2 trong cây nên _ready của nó đọc được is_on = true → thắp 2 ổ khóa, mở cửa ngay.
-	# Chết trong map (chơi lại từ đầu) / hoàn thành map: Level.reset_map_progress xóa khóa này như mọi câu đố khác.
+	# Hoàn thành map: Level.reset_map_progress xóa khóa này như mọi câu đố khác.
 	if embedded_mode and not Engine.is_editor_hint():
 		var sm := get_node_or_null(^"/root/SaveManager")
 		if sm != null and bool(sm.call(&"is_cleared", self)):

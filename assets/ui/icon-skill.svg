@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <!-- Kỹ năng E: ngôi sao 4 cánh trong khung thoi -->
-  <g fill="none" stroke="#E8EDF3" stroke-width="7" stroke-linejoin="round">
-    <polygon points="64,8 120,64 64,120 8,64" />
-  </g>
-  <g fill="#E8EDF3">
-    <path d="M 64,26 C 68,52 76,60 102,64 C 76,68 68,76 64,102 C 60,76 52,68 26,64 C 52,60 60,52 64,26 Z" />
-  </g>
-</svg>

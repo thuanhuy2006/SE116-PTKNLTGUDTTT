@@ -13,6 +13,9 @@ signal picked
 ## Ẩn tới khi node này phát `died` (quái giữ ấn, ví dụ cá sấu chúa) – hiện ra chỗ quái chết
 @export var reveal_on: NodePath
 @export var reveal_offset := Vector3.ZERO
+## Nhặt rồi thì nhớ (chơi tiếp từ checkpoint không hiện lại). Tắt cho Ấn 2: nhặt nó là khởi động chạy lũ (`FloodRun`) –
+## chết / thoát trước khi thoát lũ thì phải nhặt lại để chạy lại; thoát lũ xong `SwampDebugStart` tự dựng lại.
+@export var persist := true
 
 ## Đã nhặt (cổng ấn `SealGate` đọc)
 var taken: bool:
@@ -151,7 +154,8 @@ func _ready() -> void:
 	body_entered.connect(_on_body)
 	if not reveal_on.is_empty():
 		var src := get_node_or_null(reveal_on)
-		if src and src.has_signal("died"):
+		# quái giữ đồ đã bị hạ từ lượt trước mà chưa nhặt → đồ hiện sẵn ở chỗ đặt
+		if src and src.has_signal("died") and not _was_cleared(src):
 			visible = false
 			monitoring = false
 			src.connect("died", func(e: Node) -> void:
@@ -159,6 +163,17 @@ func _ready() -> void:
 				global_position = Vector3(at.x, global_position.y, at.z) + reveal_offset
 				visible = true
 				set_deferred("monitoring", true))
+	if persist and _was_cleared(self):
+		_done = true
+		visible = false
+		monitoring = false
+		_unlock_gauge.call_deferred()
+
+
+func _unlock_gauge() -> void:
+	var g := get_node_or_null(gauge)
+	if g and g.has_method("unlock"):
+		g.call("unlock")
 
 
 func _process(delta: float) -> void:
@@ -172,9 +187,10 @@ func _on_body(b: Node3D) -> void:
 	if _done or not b.is_in_group("player"):
 		return
 	_done = true
+	if persist:
+		_remember_cleared()
+	_unlock_gauge()
 	var g := get_node_or_null(gauge)
-	if g and g.has_method("unlock"):
-		g.call("unlock")
 	get_tree().call_group("hud", "flash_message", message, 3.0)
 	if g:
 		CameraFocus.show(self, (g as Node3D).global_position + Vector3(0, 6, 0), 1.6)
@@ -182,3 +198,15 @@ func _on_body(b: Node3D) -> void:
 	var tw := create_tween()
 	tw.tween_property(_vis, "scale", Vector3.ZERO, 0.4)
 	tw.tween_callback(queue_free)
+
+
+## SaveManager lúc chạy (không gọi thẳng tên autoload: test `--script` biên dịch trước khi autoload đăng ký)
+func _was_cleared(n: Node) -> bool:
+	var sm := get_node_or_null("/root/SaveManager")
+	return sm != null and bool(sm.call("is_cleared", n))
+
+
+func _remember_cleared() -> void:
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm != null:
+		sm.call("mark_cleared", self)
