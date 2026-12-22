@@ -7,16 +7,24 @@ extends StaticBody3D
 ##     lời thoại `forest.smith_worried` (bác hỏi về nhóc sóc phụ việc, nhờ đi tìm ở Thung lũng phía đông).
 ##   - Đã cứu sóc: sóc về ngồi cạnh bác (`squirrel_spot`); Foxy lại gần → `forest.smith_reward` → nhận **Bí kíp Hộ Vệ**
 ##     (SaveManager progress/skill_book = true – Chơi mới không xóa): vào túi đồ + nút Cây kỹ năng trên HUD (phím K).
+##   - `call_line` (Trại Thợ rèn map Rừng đêm – không có sóc): Foxy vào trong `call_radius` (phủ cả trại) mà chưa có Bí kíp →
+##     camera lướt tới bác, lời thoại mở ngay ở đó rồi trao Bí kíp – không đi lướt qua được. `warm_forge`: lò lửa thật + ánh lửa.
 ##   - Ngoài ra: đứng gần bấm T (interact) → câu nói ngắn (toast).
 ## Còn chuyện muốn nói → dấu "!" vàng trên đầu. DialogueManager không chạy (autotest) → trao Bí kíp ngay.
 
 const MeshMerge := preload("res://components/perf/mesh_merge.gd")
+const FIRE := preload("res://components/fx/stylized_fire.gd")
 const SQUIRREL := preload("res://entities/npc/squirrel/squirrel_thief.gd")
 
 @export var squirrel_found: NodePath
 @export var squirrel_rescue: NodePath
 @export var squirrel_spot := Vector3.ZERO
 @export var talk_radius := 4.0
+## Đoạn lời thoại trao Bí kíp tự chạy khi Foxy vào `call_radius` ("" = tắt, theo cốt truyện sóc)
+@export var call_line := ""
+@export var call_radius := 15.0
+@export var warm_forge := false
+@export var visual_scale := 1.0
 @export_multiline var reward_text := "Nhận được Bí kíp Hộ Vệ!  Bấm K để mở Cây kỹ năng"
 
 var _vis: Node3D
@@ -41,6 +49,7 @@ func _ready() -> void:
 	cs.position.y = 0.85
 	add_child(cs)
 	_build_visual()
+	_vis.scale = Vector3.ONE * visual_scale
 	var dm := _dm()
 	if dm:
 		dm.connect("dialogue_finished", _on_dialogue_finished)
@@ -62,6 +71,8 @@ func _done(path: NodePath) -> bool:
 ## Lời thoại còn chờ: "" = không có
 func _pending() -> String:
 	var dm := _dm()
+	if call_line != "":
+		return "" if has_skill_book() else call_line
 	if _done(squirrel_rescue):
 		if not has_skill_book():
 			return "forest.smith_reward"
@@ -81,15 +92,19 @@ func _process(delta: float) -> void:
 		_spawn_companion()
 	var pend := _pending()
 	_mark.visible = pend != ""
-	_mark.position.y = 2.35 + sin(_t * 3.0) * 0.08
+	_mark.position.y = 2.35 * visual_scale + sin(_t * 3.0) * 0.08
 	if _player == null or _busy_id != "":
 		return
 	var d := _player.global_position - global_position
 	d.y = 0.0
+	if call_line != "" and pend == call_line and d.length() <= call_radius:
+		_call_over(d)
+		return
 	if d.length() > talk_radius:
 		return
 	# quay mặt về phía Foxy
-	_vis.rotation.y = lerp_angle(_vis.rotation.y, atan2(d.x, d.z) - rotation.y, 4.0 * delta)
+	var turn := _turn_node()
+	turn.rotation.y = lerp_angle(turn.rotation.y, atan2(d.x, d.z) - rotation.y, 4.0 * delta)
 	if pend != "":
 		_talk(pend)
 
@@ -105,9 +120,46 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if dm and bool(dm.call("is_active")):
 		var lines := ["Kiếm còn sắc chứ? Gặp quái cứ chém thẳng tay!", "Lò rèn của bác lúc nào cũng đỏ lửa, ghé chơi nhé!"]
 		if has_skill_book():
-			lines = ["Bí kíp đó quý lắm, giữ cẩn thận nhé cháu!", "Nhóc sóc cứ khoe mãi chuyện cháu cứu nó đấy, haha!"]
+			lines = ["Bí kíp đó quý lắm, giữ cẩn thận nhé cháu!", "Nhóc sóc cứ khoe mãi chuyện cháu cứu nó đấy, haha!" if call_line == "" else "Trong sương nhớ canh đom đóm, thấy đèn là thắp ngay nhé!"]
 		dm.call("say", "smith", lines[randi() % lines.size()], true)
 		get_viewport().set_input_as_handled()
+
+
+## Foxy vừa vào trại: camera lướt tới bác thợ rèn, tới nơi thì mở lời thoại (game dừng), nói xong camera về lại Foxy.
+## Chờ Foxy đứng trên đất và không bận cảnh khác; nói xong mới có Bí kíp nên lỡ dở thì lần sau vào lại vẫn gọi.
+func _call_over(d: Vector3) -> void:
+	if _player.get("cinematic_lock") == true or not (_player as CharacterBody3D).is_on_floor():
+		return
+	if _player.has_method("is_dead") and bool(_player.call("is_dead")):
+		return
+	var dm := _dm()
+	if dm and bool(dm.call("is_active")) and bool(dm.call("_busy")):
+		return
+	_busy_id = call_line
+	_turn_node().rotation.y = atan2(d.x, d.z) - rotation.y
+	if _player.has_method("face_direction"):
+		_player.call("face_direction", -d.normalized(), true)
+	if d.length() < 5.0 or not _player.has_method("focus_camera_on"):
+		_open_call()
+	else:
+		_player.call("focus_camera_on", global_position + d.normalized() * 1.2, 0.4, _open_call)
+
+
+## Quay mặt: trại đêm chỉ quay người (đe, lò lửa đứng yên – không thì lửa che mặt bác)
+func _turn_node() -> Node3D:
+	return _vis if call_line == "" else _vis.get_node("Body") as Node3D
+
+
+func _open_call() -> void:
+	var dm := _dm()
+	var id := _busy_id
+	if dm and bool(dm.call("is_active")):
+		if not bool(dm.call("start", id, true, true)):
+			_busy_id = ""
+			_after(id)
+	else:
+		_busy_id = ""
+		_after(id)
 
 
 func _talk(id: String) -> void:
@@ -129,7 +181,7 @@ func _on_dialogue_finished(id: String) -> void:
 
 
 func _after(id: String) -> void:
-	if id == "forest.smith_reward" and not has_skill_book():
+	if (id == "forest.smith_reward" or (call_line != "" and id == call_line)) and not has_skill_book():
 		SaveManager.set_value("progress", "skill_book", true)
 		get_tree().call_group("hud", "flash_message", reward_text, 4.0)
 		get_tree().call_group("hud", "refresh_skill_button")
@@ -256,6 +308,16 @@ func _build_visual() -> void:
 	var coal := Vis.mat(Color(1.0, 0.45, 0.12), true).duplicate() as StandardMaterial3D
 	coal.emission_energy_multiplier = 2.5
 	Vis.node(forge, "Coals", Vis.sphere(0.3), coal, Vector3(0, 0.1, 0)).scale = Vector3(1, 0.35, 1)
+	if warm_forge:   # trại đêm: lửa lò thật + ánh lửa ấm quanh bác, từ xa đã thấy
+		var fire: Node3D = FIRE.new()
+		fire.name = "Fire"
+		fire.set("radius", 0.26)
+		fire.set("height", 0.8)
+		fire.set("tongues", 5)
+		fire.set("glow_radius", 6.0)
+		fire.set("glow_offset", Vector3(0.95, 0.4, 0.3))
+		fire.position = Vector3(-0.95, 0.18, 0.55)
+		_vis.add_child(fire)
 	# tia lửa khi búa chạm đe
 	_sparks = CPUParticles3D.new()
 	_sparks.name = "Sparks"

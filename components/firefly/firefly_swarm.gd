@@ -3,12 +3,15 @@ extends Node3D
 
 ## Đàn đom đóm luôn bay quanh Foxy (map Rừng đêm) – MỘT chỉ số duy nhất: `count` (0..max_count) số con.
 ##   - Ánh sáng cá nhân: bán kính vùng sáng theo số con (1 con = `radius_min`, đầy đàn = `radius_full`); 0 con = tối.
-##   - Trong sương, ngoài vùng sáng của đèn / lồng: cứ `burn_interval` giây một con đom đóm tàn (bay lên, tắt) – nhìn số
-##     con quanh Foxy là biết còn bao lâu. Ngoài sương, trong ánh đèn / lồng, hoặc trong sương `harmless` (lối sương
-##     hướng dẫn đầu map) thì không tàn.
-##   - Thắp đèn lồng tốn `FireflyLamp.cost` con. Lồng đom đóm (FireflyCage) nạp đầy lại.
-##   - Sương không có ánh sáng (hết đom đóm / chưa có đàn) – "sương cắn": sau `dark_warn` giây màn tối viền + rung báo,
-##     sau `dark_hurt` giây móng vuốt bóng tối cào `dark_damage` máu mỗi `dark_tick` giây tới khi Foxy về chỗ sáng.
+##   - Ngoài vùng sáng của đèn / lồng, DÙ CÓ SƯƠNG HAY KHÔNG: cứ `burn_interval` giây một con đom đóm tàn (bay lên, tắt) –
+##     nhìn số con quanh Foxy là biết còn bao lâu. Chỉ không tàn trong ánh đèn / lồng và trong sương `harmless` (lối sương
+##     hướng dẫn đầu map).
+##   - Thắp đèn lồng tốn `FireflyLamp.cost` con (góp dần được). Lồng đom đóm (FireflyCage) nạp đầy ngay; đứng trong vùng
+##     sáng đèn ĐÃ THẮP thì đàn hồi dần, `refill_interval` giây một con – đèn là trạm nạp giữa sương.
+##   - Đàn cháy nhanh (đầy đàn ≈ 12 s) và soi hẹp: đủ thấy chân mình, muốn đi xa phải đi từ đèn này tới đèn kia.
+##   - Sương không có ánh sáng (hết đom đóm / chưa có đàn) – MẤT TỈNH TÁO (`mind`, shader sanity_dark): rìa màn hình tối
+##     dần ngay từ giây đầu; từ `dark_warn` giây tầm nhìn khép lại, cảnh chao đảo, nhòe đôi, nhạt màu, tim đập dồn;
+##     tới lúc đó mới mất máu: sau `dark_hurt` giây móng vuốt bóng tối cào `dark_damage` máu mỗi `dark_tick` giây tới khi Foxy về chỗ sáng.
 ##     Không dịch chuyển. Sương có `harmless` (lối sương hướng dẫn đầu map) không cắn.
 ##   - Đầu map Foxy CHƯA có đàn (`has_swarm` = false): mở lồng đom đóm đầu tiên mới có ánh sáng.
 ##   - Về checkpoint (rơi vực / nước, hồi sinh) là MẤT đàn – phải mở lồng đom đóm lần nữa.
@@ -16,15 +19,19 @@ extends Node3D
 
 signal changed(count: int)
 
+## Sương dày từ mức này mới tính là "trong sương" (mất tỉnh táo, bị cào khi hết ánh sáng)
+const FOG_BURNS := 0.75
 const SAVE_SECTION := "forest_night"
 const SAVE_KEY := "has_swarm"
 
 @export var max_count := 8
 @export var start_with_swarm := false
-## Trong sương không có đèn: bao nhiêu giây thì một con đom đóm tàn (đầy đàn 8 con ≈ 48 s)
-@export var burn_interval := 6.0
-@export var radius_full := 5.0
-@export var radius_min := 2.4
+## Ngoài ánh đèn / lồng: bao nhiêu giây thì một con đom đóm tàn (đầy đàn 8 con ≈ 12 s)
+@export var burn_interval := 1.5
+## Trong vùng sáng đèn đã thắp: bao nhiêu giây thì hồi một con (0 con → đầy đàn ≈ 3,6 s)
+@export var refill_interval := 0.45
+@export var radius_full := 3.4
+@export var radius_min := 2.0
 ## Sương cắn: báo sau `dark_warn` s, bắt đầu cào sau `dark_hurt` s, mỗi `dark_tick` s mất `dark_damage` máu
 @export var dark_warn := 3.0
 @export var dark_hurt := 6.0
@@ -48,12 +55,35 @@ var _light: OmniLight3D
 var _t := 0.0
 var _flash := 0.0
 var _burn_t := 0.0
+var _refill_t := 0.0
 var _dark_t := 0.0
 var _hurt_t := 0.0
 var _dot_mat: StandardMaterial3D
 var _dying: Array = []
-var _vignette: TextureRect
+var _homing: Array = []
+## Ong đang nối sợi hút vào đàn (chỉ một con một lúc)
+var drainer: Node = null
+var drain_rest := 0.0
+## Ong đang giữ con đầu đàn (ong → true): vùng sáng còn một nửa, đàn chập chờn tới khi lấy lại được hoặc ong nuốt xong
+var thieves := {}
+var weak := 0.0
+## Vừa bị ong hút một con: vùng sáng thụt lại rồi nở ra (1 → 0)
+var _dip := 0.0
+const MIND_SHADER := preload("res://assets/shaders/sanity_dark.gdshader")
+const MIND_LITE_SHADER := preload("res://assets/shaders/sanity_dark_lite.gdshader")
+## Ra khỏi bóng tối: từ kiệt quệ về tỉnh hẳn trong chừng này giây
+const MIND_RECOVER := 1.0
+## Mức mất tỉnh táo: 0 tỉnh · 1 lúc bắt đầu bị cào (`dark_hurt` s) · tối đa 1,5
+var mind := 0.0
+var _mind_rect: ColorRect
+var _mind_mat: ShaderMaterial
+var _beat_t := 0.0
+var _beat := 0.0
+var _claw_fx := 0.0
+var _dark_hinted := false
 var _harmless := false
+var _shock_t := 0.0
+var _burning := false
 
 
 func _ready() -> void:
@@ -103,17 +133,34 @@ func _ready() -> void:
 	_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pool.position.y = 0.06
 	add_child(_pool)
-	# viền tối báo "sương sắp cắn"
+	# mất tỉnh táo khi ở trong sương không có ánh sáng
 	var cl := CanvasLayer.new()
-	cl.layer = 4
+	cl.layer = 0   # trên cảnh 3D, dưới HUD – vẫn đọc được thanh máu
 	add_child(cl)
-	_vignette = TextureRect.new()
-	_vignette.texture = _vignette_tex()
-	_vignette.stretch_mode = TextureRect.STRETCH_SCALE
-	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vignette.modulate = Color(1, 1, 1, 0)
-	cl.add_child(_vignette)
+	_mind_mat = ShaderMaterial.new()
+	_mind_mat.shader = MIND_LITE_SHADER if StylizedFire.lite_glow() else MIND_SHADER
+	_mind_rect = ColorRect.new()
+	_mind_rect.name = "SanityDark"
+	_mind_rect.material = _mind_mat
+	_mind_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_mind_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mind_rect.visible = false
+	cl.add_child(_mind_rect)
+
+
+## Đứng trong ánh đèn đã thắp: từng con đom đóm bay từ đèn về đàn (đèn đang bị quái dập thì không)
+func _refill(light: Node3D, delta: float) -> void:
+	if not has_swarm or count >= max_count or not (light is FireflyLamp) or (light as FireflyLamp).threat > 0.0:
+		_refill_t = 0.0
+		return
+	_refill_t += delta
+	if _refill_t < refill_interval:
+		return
+	_refill_t = 0.0
+	_burn_t = 0.0
+	count += 1
+	_spawn_dying(light.global_position + Vector3(0, 1.2, 0), _player.global_position + Vector3(0, 1.3, 0))
+	changed.emit(count)
 
 
 ## Có ánh sáng không: phải có đàn và còn ít nhất 1 con
@@ -125,7 +172,7 @@ func is_lit() -> bool:
 func radius() -> float:
 	if not is_lit():
 		return 0.0
-	return lerpf(radius_min, radius_full, float(count - 1) / maxf(max_count - 1, 1))
+	return lerpf(radius_min, radius_full, float(count - 1) / maxf(max_count - 1, 1)) * (1.0 - 0.35 * _dip) * (1.0 - 0.5 * weak)
 
 
 func fog_clear_points() -> Array[Vector4]:
@@ -148,13 +195,17 @@ func spend(n: int) -> bool:
 
 
 ## Mất / được trả một số con (quái ăn ánh sáng cắn trúng / bị hạ) – `from` là chỗ đom đóm bay ra / bay về
-func take(n: int, to: Vector3) -> int:
+func take(n: int, to: Vector3, fx := true) -> int:
 	var k := mini(n, count)
 	if k <= 0:
 		return 0
 	count -= k
-	for i in k:
-		_spawn_dying(_player.global_position + Vector3(0, 1.3, 0), to)
+	if fx:
+		for i in k:
+			_spawn_dying(_player.global_position + Vector3(0, 1.3, 0), to)
+	else:
+		_dip = 1.0
+		_flash = 0.6
 	changed.emit(count)
 	return k
 
@@ -165,6 +216,43 @@ func give(n: int) -> void:
 	count = mini(max_count, count + n)
 	_flash = 0.0
 	changed.emit(count)
+
+
+## Ong hút sáng: mỗi lúc chỉ một con được nối sợi; vừa có con no bỏ chạy thì các con khác chờ `drain_rest` giây
+func can_drain(who: Node) -> bool:
+	return is_lit() and drain_rest <= 0.0 and (not is_instance_valid(drainer) or drainer == who)
+
+
+## Đom đóm bị cướp bay về: từng con đuổi theo Foxy, tới nơi mới nhập đàn
+func give_back(n: int, from: Vector3) -> void:
+	for i in n:
+		var mi := _dot_node()
+		mi.global_position = from
+		var a := TAU * i / maxi(n, 1)
+		_homing.append({"n": mi, "t": -0.25 * i, "from": from + Vector3(cos(a), 0.6, sin(a)) * 0.9})
+
+
+func _update_homing(delta: float) -> void:
+	for f in _homing.duplicate():
+		f.t += delta / 0.8
+		var mi: MeshInstance3D = f.n
+		var k := clampf(f.t, 0.0, 1.0)
+		var to := _player.global_position + Vector3(0, 1.3, 0)
+		mi.global_position = (f.from as Vector3).lerp(to, k * k) + Vector3.UP * 1.2 * sin(k * PI)
+		mi.scale = Vector3.ONE * (1.3 + 0.3 * sin(_t * 12.0))
+		if f.t >= 1.0:
+			mi.queue_free()
+			_homing.erase(f)
+			if has_swarm:
+				if count == 0:
+					_burn_t = 0.0
+				give(1)
+				Sfx.play(&"pickup_material", -4.0, 0.03, 1.3)
+
+
+## Trúng sóng sương lúc hết đom đóm: mất tỉnh táo ngay từ mức 2 (tầm nhìn khép lại)
+func dark_shock() -> void:
+	_shock_t = 1.2
 
 
 ## Mở lồng đom đóm đầu tiên: nhận đàn (lưu lại)
@@ -212,9 +300,13 @@ func _process(delta: float) -> void:
 		_dark_t = 0.0
 	_was_resp = resp
 	in_fog = _in_fog(p)
-	var sheltered := _near_lit_light(p) != null
-	# đom đóm tàn dần trong sương (không tàn trong ánh đèn / lồng, không tàn trong lối sương hướng dẫn)
-	if is_lit() and in_fog and not sheltered and not _harmless:
+	var near_light := _near_lit_light(p)
+	var sheltered := near_light != null
+	_refill(near_light, delta)
+	# đom đóm tàn dần Ở MỌI NƠI, cả ngoài sương (trừ trong ánh đèn / lồng và lối sương hướng dẫn) – ra khỏi ánh đèn là
+	# đồng hồ chạy, nên lồng ở cửa mỗi vùng sương mới có ý nghĩa. Ngoài sương hết đom đóm thì không bị phạt gì thêm
+	_burning = is_lit() and not sheltered and not _harmless
+	if _burning:
 		_burn_t += delta
 		if _burn_t >= burn_interval:
 			_burn_t = 0.0
@@ -224,6 +316,9 @@ func _process(delta: float) -> void:
 	# sương cắn khi không có ánh sáng
 	var dark := in_fog and not sheltered and not is_lit() and not _harmless and not resp
 	_dark_t = _dark_t + delta if dark else 0.0
+	if _shock_t > 0.0:
+		_shock_t = 0.0 if is_lit() or sheltered else _shock_t - delta
+		_dark_t = maxf(_dark_t, dark_warn + 0.6)
 	if _dark_t >= dark_hurt:
 		_hurt_t -= delta
 		if _hurt_t <= 0.0:
@@ -231,18 +326,54 @@ func _process(delta: float) -> void:
 			_claw()
 	else:
 		_hurt_t = 0.0
-	var warn := clampf((_dark_t - dark_warn * 0.5) / maxf(dark_hurt - dark_warn * 0.5, 0.1), 0.0, 1.0)
-	var pulse := 0.85 + 0.15 * sin(_t * 6.0) if _dark_t >= dark_warn else 1.0
-	_vignette.modulate.a = move_toward(_vignette.modulate.a, warn * pulse, delta * 2.0)
+	_update_mind(delta)
 	_animate(delta)
 	_update_dying(delta)
+	_update_homing(delta)
+	drain_rest = maxf(0.0, drain_rest - delta)
+	_dip = maxf(0.0, _dip - delta * 2.2)
+	for b in thieves.keys():
+		if not is_instance_valid(b):
+			thieves.erase(b)
+	weak = move_toward(weak, 0.0 if thieves.is_empty() else 1.0, delta * 3.5)
+
+
+## Mất tỉnh táo: tăng theo thời gian ở trong bóng tối, có ánh sáng lại thì tan trong `MIND_RECOVER` giây
+func _update_mind(delta: float) -> void:
+	var target := clampf(_dark_t / maxf(dark_hurt, 0.1), 0.0, 1.5)
+	mind = target if target > mind else move_toward(mind, target, delta * 1.5 / MIND_RECOVER)
+	_claw_fx = maxf(0.0, _claw_fx - delta * 1.6)
+	_beat = maxf(0.0, _beat - delta * 3.5)
+	_mind_rect.visible = mind > 0.001 or _claw_fx > 0.0
+	if not _mind_rect.visible:
+		_beat_t = 0.0
+		return
+	if _dark_t >= dark_warn * 0.5:
+		_beat_t -= delta
+		if _beat_t <= 0.0:
+			var k := clampf(mind, 0.0, 1.5) / 1.5
+			_beat_t = lerpf(1.15, 0.5, k)
+			_beat = 1.0
+			Sfx.play(&"heartbeat", lerpf(-6.0, 3.0, k), 0.02, lerpf(0.92, 1.12, k))
+	if _dark_t > 10.0 and not _dark_hinted:
+		_dark_hinted = true
+		get_tree().call_group("hud", "show_hint", "Không còn ánh sáng… phải quay lại đèn hoặc lồng đom đóm!")
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d()
+	var size := vp.get_visible_rect().size
+	if cam and _player and size.y > 0.0:
+		_mind_mat.set_shader_parameter("center", cam.unproject_position(_player.global_position + Vector3.UP) / size)
+		_mind_mat.set_shader_parameter("aspect", size.x / size.y)
+	_mind_mat.set_shader_parameter("mind", mind)
+	_mind_mat.set_shader_parameter("beat", _beat)
+	_mind_mat.set_shader_parameter("claw", _claw_fx)
 
 
 func _animate(_delta: float) -> void:
 	var r := radius()
 	var lit := is_lit()
 	# con sắp tàn (nửa sau của chu kỳ tàn) chập chờn – báo sắp mất một con
-	var fading := in_fog and _burn_t > burn_interval * 0.6
+	var fading := _burning and _burn_t > burn_interval * 0.6
 	for i in _dots.size():
 		var d := _dots[i]
 		d.visible = i < count and lit
@@ -255,9 +386,11 @@ func _animate(_delta: float) -> void:
 		var s := 0.75 + 0.35 * sin(_t * 6.0 + ph.z * 3.0)
 		if fading and i == count - 1:
 			s *= 0.3 + 0.7 * absf(sin(_t * 14.0))
+		if weak > 0.0:
+			s *= lerpf(1.0, 0.25 + 0.75 * absf(sin(_t * 17.0 + ph.x * 5.0)), weak)
 		d.scale = Vector3.ONE * s
 	_light.omni_range = r * 2.0
-	_light.light_energy = (1.2 + 1.8 * float(count) / max_count) if lit else 0.0
+	_light.light_energy = (1.2 + 1.8 * float(count) / max_count) * (1.0 - 0.45 * weak) if lit else 0.0
 	_light.light_color = Color(1.0, 0.84, 0.5).lerp(Color(1.0, 0.3, 0.25), _flash)
 	_pool.visible = lit
 	_pool.scale = Vector3(r, 1.0, r)
@@ -266,6 +399,12 @@ func _animate(_delta: float) -> void:
 
 ## Một con đom đóm rời đàn: bay từ `from` tới `to` rồi tắt
 func _spawn_dying(from: Vector3, to: Vector3) -> void:
+	var mi := _dot_node()
+	mi.global_position = from
+	_dying.append({"n": mi, "t": 0.0, "from": from, "to": to})
+
+
+func _dot_node() -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.36, 0.36)
@@ -274,8 +413,7 @@ func _spawn_dying(from: Vector3, to: Vector3) -> void:
 	mi.top_level = true
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	mi.global_position = from
-	_dying.append({"n": mi, "t": 0.0, "from": from, "to": to})
+	return mi
 
 
 func _update_dying(delta: float) -> void:
@@ -322,15 +460,15 @@ func _claw() -> void:
 	var tw := root.create_tween()
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
 	tw.tween_callback(root.queue_free)
-	_vignette.modulate.a = 1.0
+	_claw_fx = 1.0
 
 
 func _in_fog(p: Vector3) -> bool:
 	_harmless = false
 	var hit := false
 	for f in get_tree().get_nodes_in_group("night_fog"):
-		var rc: Vector4 = f.get("rect")
-		if p.x >= rc.x and p.x <= rc.z and p.z >= rc.y and p.z <= rc.w:
+		# theo sương NHÌN THẤY, không theo khung `rect` (mép khung trông như không có sương mà đom đóm vẫn tàn)
+		if (f as NightFog).thickness_at(p) >= FOG_BURNS:
 			hit = true
 			if f.get("harmless") == true:
 				_harmless = true
@@ -342,21 +480,6 @@ func _near_lit_light(p: Vector3) -> Node3D:
 		if n.has_method("lights_point") and n.lights_point(p):
 			return n
 	return null
-
-
-static func _vignette_tex() -> Texture2D:
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.55, 0.85, 1.0])
-	g.colors = PackedColorArray([Color(0.02, 0.0, 0.05, 0.0), Color(0.04, 0.0, 0.08, 0.0), Color(0.06, 0.0, 0.1, 0.55),
-		Color(0.08, 0.0, 0.12, 0.92)])
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.05, 0.5)
-	t.width = 256
-	t.height = 256
-	return t
 
 
 static func _pool_tex() -> Texture2D:

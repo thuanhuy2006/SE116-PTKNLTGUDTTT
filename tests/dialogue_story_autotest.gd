@@ -231,18 +231,9 @@ func _mountain_boss() -> void:
 	var boss: Node = current_scene.find_children("*", "RedDragonBoss", true, false)[0]
 	p.set("ultimate_charge", 0.0)
 	boss.call("_begin_phase2")
-	check("mountain_phase2", await wait_open("mountain.boss_phase2"))
-	check("mountain_phase2_rage_full", p.call("is_ultimate_ready"))
-	var seen := {}
-	for i in 5:
-		await frames(60)
-		seen[spirit_model()] = true
-		await shot("m4_phase2_%d" % i)
-		root.get_node("DialogueBox").call("_advance")
-		await frames(2)
-		root.get_node("DialogueBox").call("_advance")
-	check("spirit_changes_per_page", seen.has("sylph_model.gd") and seen.has("destina_model.gd") and seen.has("gnome_model.gd"), str(seen.keys()))
-	await skip_box()
+	# 12/2026: chuyển pha không có thoại, không tặng Nộ
+	await frames(60)
+	check("mountain_phase2_no_dialogue", open_id() == "" and not p.call("is_ultimate_ready"))
 	boss.call("_die")
 	check("mountain_ending", await wait_open("mountain.ending"))
 	for i in 7:

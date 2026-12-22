@@ -23,6 +23,15 @@ uniform float solid = 0.0;
 // Sương quanh nguồn sáng ánh lên màu này (a = độ mạnh, 0 = tắt – mặc định như cũ)
 uniform vec4 light_tint : source_color = vec4(1.0, 0.8, 0.45, 0.0);
 
+// Sóng sương (FogWave): sương dày sẵn, bị hút quang trong wave_suck giây trước mặt sóng (x = fronts[i], chạy về tây).
+// wave_on 0 = sương thường
+uniform float wave_on = 0.0;
+uniform float wave_base = 0.0;
+uniform float wave_speed = 10.0;
+uniform float wave_suck = 2.0;
+uniform float wave_edge = 0.5;
+uniform float fronts[4];
+
 varying vec3 wpos;
 
 void vertex() {
@@ -38,6 +47,15 @@ void fragment() {
 	float ex = min(p.x - rect.x, rect.z - p.x);
 	float ez = min(p.y - rect.y, rect.w - p.y);
 	a *= smoothstep(0.0, edge, min(ex, ez));
+	if (wave_on > 0.5) {
+		float clr = 0.0;
+		for (int i = 0; i < 4; i++) {
+			float tau = (fronts[i] - p.x + (n1 - 0.5) * 4.0) / wave_speed;
+			clr = max(clr, (1.0 - smoothstep(wave_suck, wave_suck + wave_edge, tau)) * smoothstep(-0.25, 0.0, tau));
+		}
+		float env = max(wave_base, 1.0 - clr);
+		a *= env;
+	}
 	float glow = 0.0;
 	for (int i = 0; i < 64; i++) {
 		if (i >= hole_count) {

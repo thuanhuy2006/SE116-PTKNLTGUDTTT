@@ -8,6 +8,7 @@ extends Node3D
 
 const SHADER := preload("res://assets/shaders/night_fog.gdshader")
 const MAX_HOLES := 64
+const EDGE := 3.0      # = `edge` trong shader
 
 @export var rect := Vector4(0, 0, 20, 20)
 @export var floor_y := 1.0
@@ -28,6 +29,7 @@ const MAX_HOLES := 64
 @export var camera_pitch_deg := 50.0
 
 var _mats: Array[ShaderMaterial] = []
+var _layers: Array = []        # [độ cao, độ đặc, lệch nhiễu]
 var _fade := 0.0
 var _player: Node3D
 
@@ -48,6 +50,7 @@ func _ready() -> void:
 	var layers := [[2.4, density, 0.0], [3.6, density * 0.6, 0.37]]
 	if tall:
 		layers = [[2.2, density, 0.0], [5.0, density, 0.37], [9.0, density, 0.71]]
+	_layers = layers
 	for i in layers.size():
 		var mi := MeshInstance3D.new()
 		mi.name = "FogLayer%d" % i
@@ -114,6 +117,18 @@ func _apply_fade() -> void:
 	for c in get_children():
 		if c is MeshInstance3D:
 			c.visible = _fade > 0.001
+
+
+## Sương NHÌN THẤY dày tới đâu ở điểm mặt đất p (0 = trong, 1 = kín; không tính lỗ sáng). Khác với "nằm trong `rect`":
+## mép vùng sương mỏng dần 3 m, và các lớp treo cao nhìn từ camera nghiêng bị lệch về phía bắc – dải sát mép nam trông như
+## không có sương. Luật chơi (đom đóm tàn, mất tỉnh táo) phải theo con số này chứ không theo `rect`.
+func thickness_at(p: Vector3) -> float:
+	var open := 1.0
+	for l: Array in _layers:
+		var z: float = p.z + (l[0] - 0.8) / tan(deg_to_rad(camera_pitch_deg))
+		var e := minf(minf(p.x - rect.x, rect.z - p.x), minf(z - rect.y, rect.w - z))
+		open *= 1.0 - l[1] * smoothstep(0.0, EDGE, e)
+	return (1.0 - open) * _fade
 
 
 ## Điểm (x, z) có đang bị sương che không (dùng cho test / AI)

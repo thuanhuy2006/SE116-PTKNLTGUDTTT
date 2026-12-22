@@ -137,3 +137,23 @@ func _physics_process(delta: float) -> void:
 		elif b.is_in_group("enemy") and b.has_method("respawn_to_home"):
 			if not b.has_method("can_hazard_respawn") or bool(b.call("can_hazard_respawn")):
 				b.call("respawn_to_home", &"lava")
+
+
+## Điểm `p` (thế giới) có nằm trên dòng dung nham không (tính theo mặt bằng, nới thêm `margin` m). Vùng này không có lớp va chạm nên
+## truy vấn vật lý không dò ra – chỗ nào cần tránh dung nham thì gọi hàm này.
+func covers(p: Vector3, margin := 0.0) -> bool:
+	var q := Vector2(p.x, p.z)
+	for i in range(points.size() - 1):
+		var a := global_transform * points[i]
+		var b := global_transform * points[i + 1]
+		var c := Geometry2D.get_closest_point_to_segment(q, Vector2(a.x, a.z), Vector2(b.x, b.z))
+		if c.distance_to(q) <= width * 0.5 + margin:
+			return true
+	return false
+
+
+static func any_covers(tree: SceneTree, p: Vector3, margin := 0.0) -> bool:
+	for n in tree.get_nodes_in_group("lava_hazard"):
+		if n is LavaFlow and (n as LavaFlow).covers(p, margin):
+			return true
+	return false

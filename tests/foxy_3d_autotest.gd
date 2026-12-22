@@ -1667,18 +1667,17 @@ func _test_cancel() -> void:
 	await tap("attack")
 	check(state() == "attack" and atk.combo_index == 0, "ngắt bằng lướt rồi chém lại → combo về đòn 1 (combo=%d)" % atk.combo_index)
 	await frames(60)
-	# Búa: chỉ ngắt được sau khi đập xong
+	# Búa: lướt ngắt được ngay (để né), nhảy phải đập xong
 	foxy.switch_weapon(Foxy3D.WEAPON_HAMMER)
 	await reset_at(Vector3(0, 0, 0.2), Vector3.FORWARD)
 	foxy._dash_cd = 0.0
 	await tap("attack")
 	await tap("dash")
-	var hammer_held: bool = state() == "attack" and atk._t() < atk._timing.z
 	n = 0
 	while state() == "attack" and n < 90:
 		await physics_frame
 		n += 1
-	check(hammer_held and state() == "dash", "búa: bấm lướt đầu đòn không ngắt, đập xong mới lướt (state=%s)" % state())
+	check(state() == "dash" and n <= 3, "búa: bấm lướt giữa đòn là lướt ngay (state=%s, %d khung)" % [state(), n])
 	await frames(40)
 	foxy.switch_weapon(Foxy3D.WEAPON_SWORD)
 	await frames(10)

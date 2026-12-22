@@ -15,7 +15,7 @@ const L := preload("res://tools/forest_night_layout.gd")
 ## Gốc lưới: ô (0, 0) bắt đầu ở mét (−V_OX, −V_OZ); lưới VW × VD ô
 const V_OX := 12
 const V_OZ := 10
-const VW := 108
+const VW := 122
 const VD := 94
 const K_WATER := 4
 ## Cây: trồng tới TREE_VIEW_V2 ô quanh chỗ đi được; xác suất giữ cây theo khoảng cách (dày hơn map cũ)
@@ -110,6 +110,7 @@ func build(output := V2_OUTPUT) -> Error:
 
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output.get_base_dir()))
 	var packed := PackedScene.new()
+	_apply_hand_edits()
 	var err := packed.pack(_root)
 	if err == OK:
 		err = ResourceSaver.save(packed, output)
@@ -1089,11 +1090,37 @@ func _build_environment() -> void:
 		_add(shafts, c)
 
 
+## Áp lại các chỉnh tay trong editor (ForestNightLayout.HAND_EDITS)
+func _apply_hand_edits() -> void:
+	for path: String in L.HAND_EDITS:
+		var n := _root.get_node_or_null(path) as Node3D
+		if n == null:
+			push_warning("HAND_EDITS: không còn node %s" % path)
+		elif L.HAND_EDITS[path] == null:
+			n.get_parent().remove_child(n)
+			n.free()
+		else:
+			n.position = L.HAND_EDITS[path]
+
+
+func _in_fog_rect(p: Vector3) -> bool:
+	for f: Array in ForestNightGameplay.FOGS:
+		if p.x >= f[1] and p.x <= f[3] and p.z >= f[2] and p.z <= f[4]:
+			return true
+	return false
+
+
 ## Đồ trang trí (tools/forest_v2_decor.gd) → scene riêng levels/forest/forest_night_decor.scn (nhị phân), instance "Decor":
 ## đồ không va chạm gộp MultiMesh theo ô 32 m, đồ có va chạm (đá, gốc cây, khúc gỗ) giữ scene.
 ## Cần renderer khi dựng (MultiMesh chạy headless không lưu được dữ liệu) – chạy trong editor là được.
 func _build_decor() -> void:
-	var items: Array = ForestV2Decor.new().scatter(self)
+	# trong sương bỏ gốc cây trang trí: dễ lẫn với vật có tác dụng (đèn, lồng)
+	var items: Array = ForestV2Decor.new().scatter(self).filter(func(it: Array) -> bool:
+		var at := (it[1] as Transform3D).origin
+		# quanh cây chặt P2 và chỗ ngọn cây đập xuống: trống cho dễ nhận ra
+		if absf(at.x - 31.3) < 3.6 and at.z > 90.5 and at.z < 107.0:
+			return false
+		return not (String(it[0]).contains("/stump/") and _in_fog_rect(at)))
 	var root := Node3D.new()
 	root.name = "Decor"
 	var solid_root := Node3D.new()
@@ -1338,7 +1365,7 @@ func _zone_notes() -> void:
 	_note(92, 146, "1 · BÌA RỪNG TRĂNG – không sương · nhận đàn đom đóm · 2 Thỏ")
 	_note(60, 126, "2 · LỐI SƯƠNG ĐẦU – P1: thắp 1 đèn mở cổng · 2 Ong")
 	_note(31, 112, "3 · SUỐI GÃY – P2: chặt cây khô (Kiếm) đổ làm cầu · rương túi tây nam")
-	_note(40, 60, "4 · THUNG LŨNG SƯƠNG – P3: đèn trạm A, đèn B ở hang sóc · tổ sau")
+	_note(40, 60, "4 · THUNG LŨNG SƯƠNG – P3: đèn trạm A, đèn B · tổ sau")
 	_note(89, 84, "5 · TRẠI THỢ RÈN – nghỉ · checkpoint · Bí kíp")
 	_note(142, 100, "6 · RỪNG NẤM PHÁT QUANG – P4 (khung chờ) · 2 đội hình")
 	_note(160, 52, "7 · RỪNG GIÀ – P5 sương theo gió (khung chờ) · đội hình 3 vai")

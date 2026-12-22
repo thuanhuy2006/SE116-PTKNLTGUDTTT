@@ -3,7 +3,7 @@ extends Node3D
 
 ## Đom đóm dẫn đường (thay popup / chữ): một nhóm 6 con tách ra từ chỗ Foxy, bay dọc đường chính (`route`, theo thứ tự
 ## đi) về phía trước `lead_distance` m rồi tan. Bay khi: vào map, xong một bước (thắp đèn, nạp ở tổ – gọi `on_step()`
-## qua group "firefly_guide"), hoặc người chơi không tiến thêm trên đường chính `idle_repeat` giây.
+## qua group "firefly_guide"; đang ở trong sương thì bỏ qua – ở đó đèn và nấm thức mới là dẫn đường), hoặc người chơi không tiến thêm trên đường chính `idle_repeat` giây.
 ## Đường bay khoét sương nhẹ (fog_clearer) nên nhìn thấy hướng đi trong sương.
 
 @export var route: PackedVector3Array = PackedVector3Array()
@@ -40,6 +40,9 @@ func _ready() -> void:
 
 
 func on_step() -> void:
+	var swarm := get_tree().get_first_node_in_group("firefly_swarm") as FireflySwarm
+	if swarm and swarm.in_fog:
+		return
 	_since = idle_repeat - 0.6
 
 

@@ -10,7 +10,8 @@ extends Node
 @export var fresh_start := true
 
 ## Lời thoại của map (data/dialogue/forest.json) phát lại mỗi lượt chơi mới
-const TUTORIAL_LINES := ["forest.arrive", "forest.mother_tree"]
+const TUTORIAL_LINES := ["forest.arrive", "forest.mother_tree",
+	"forest.guide_move", "forest.guide_jump_log", "forest.guide_attack", "forest.guide_dash"]
 
 
 func _enter_tree() -> void:
