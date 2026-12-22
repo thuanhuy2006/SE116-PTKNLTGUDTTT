@@ -133,7 +133,7 @@ func t_state(a: Node3D) -> void:
 		var ok := true
 		for k in 4:
 			ok = ok and is_equal_approx(g[k], 1.0 if k == i else 0.0)
-		check(ok, "vùng %d: chỉ phần ấn đó sáng %s" % [i, g])
+		check(ok, "vùng %d: Dấu Hộ Vệ nhận đúng màu vùng đó %s" % [i, g])
 	a.call("set_region", -1, false)
 	check(a.call("region_glow") == Vector4.ZERO, "vùng -1: tắt hết")
 	a.call("set_corruption", 0.5, false)

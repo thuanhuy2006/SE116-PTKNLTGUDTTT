@@ -2,7 +2,7 @@
 class_name GuardianArena
 extends Node3D
 
-## Phần HÌNH của Đấu trường Hộ Vệ (sân chung Chế độ Vô Tận): sàn lát vòng + Ấn 4 vùng, bờ đá, rào giáo, cổng, khán đài,
+## Phần HÌNH của Đấu trường Hộ Vệ (sân chung Chế độ Vô Tận): sàn lát vòng + Dấu Hộ Vệ (mặt nạ cáo, chín đuôi) giữa sân, bờ đá, rào giáo, cổng, khán đài,
 ## tượng vũ khí, đất ngoài + hào phía Nam. Không có va chạm (sàn phẳng + tường vô hình ở endless_arena.tscn).
 ## Dựng bằng tools/build_guardian_arena.gd – GHI ĐÈ guardian_arena.tscn; sửa hình thì sửa script Blender trong
 ## assets/models/endless/guardian_arena/source/ rồi chạy lại công cụ.
@@ -35,7 +35,7 @@ func _ready() -> void:
 	_apply_corruption(_corruption)
 
 
-## Phần Ấn sáng lên: 0 Rừng · 1 Sa mạc · 2 Đầm lầy · 3 Núi · -1 tắt hết.
+## Chín đuôi cáo giữa sân nhuộm màu vùng quái: 0 Rừng · 1 Sa mạc · 2 Đầm lầy · 3 Núi · -1 tắt hết.
 func set_region(index: int, animate: bool = true) -> void:
 	var to := Vector4.ZERO
 	if index >= 0 and index < 4:

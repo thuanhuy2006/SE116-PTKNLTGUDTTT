@@ -3,12 +3,16 @@
 Ra assets/textures/endless/:
   guardian_stone.png      đá xám ấm lặp liền 512² (mô hình + sàn dùng chung)
   guardian_slab.png       khe viền 1 viên đá lát 128²
-  guardian_seal_mask.png  ấn 4 vùng 1024², phủ ô vuông nửa cạnh SEAL_HALF m quanh tâm sân, Bắc ở phía TRÊN ảnh
-                          R = nét khắc · G = lòng biểu tượng vùng · B = viền đồng
+  guardian_seal_mask.png  Dấu Hộ Vệ (mặt nạ cáo + chín đuôi) 1024², phủ ô vuông nửa cạnh SEAL_HALF m quanh tâm sân, Bắc ở phía TRÊN ảnh
+                          R = nét khắc · G = thân đuôi (sáng theo màu vùng) · B = viền đồng
+Dấu Hộ Vệ vẽ bằng SVG nên cần Chrome (biến môi trường CHROME nếu cài chỗ khác).
 --preview: thêm ảnh sàn hoàn chỉnh (cùng công thức với guardian_arena_floor.gdshader) để render xem trước.
 """
+import math
 import os
+import subprocess
 import sys
+import tempfile
 
 import numpy as np
 from PIL import Image
@@ -16,8 +20,8 @@ from PIL import Image
 OUT = "assets/textures/endless"
 SEAL_HALF = 5.6
 SEAL_PX = 1024
-SEAL_SCALE = 1.2 # ấn phóng to khi đặt vào sân bán kính 18 m (SEAL_HALF × SEAL_SCALE = nửa cạnh thật)
-SYM = 1.22      # cỡ biểu tượng vùng
+SEAL_SCALE = 1.2 # dấu phóng to khi đặt vào sân bán kính 18 m (SEAL_HALF × SEAL_SCALE = nửa cạnh thật)
+CHROME = os.environ.get("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 
 
 def _noise(rng, n: int, lo: float, hi: float, power: float) -> np.ndarray:
@@ -44,79 +48,6 @@ def stone() -> np.ndarray:
     return np.asarray(im, np.float32) / 255.0
 
 
-def cover(d: np.ndarray, px: float) -> np.ndarray:
-    """SDF (m, âm = trong) → độ phủ có khử răng cưa."""
-    return np.clip(0.5 - d / px, 0, 1)
-
-
-def seg(x, y, ax, ay, bx, by):
-    vx, vy = bx - ax, by - ay
-    t = np.clip(((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy), 0, 1)
-    return np.hypot(x - ax - t * vx, y - ay - t * vy)
-
-
-def poly(x, y, pts):
-    """SDF đa giác (iq)."""
-    n = len(pts)
-    d = np.full_like(x, 1e9)
-    inside = np.zeros(x.shape, bool)
-    j = n - 1
-    for i in range(n):
-        (xi, yi), (xj, yj) = pts[i], pts[j]
-        d = np.minimum(d, seg(x, y, xi, yi, xj, yj))
-        c = ((yi > y) != (yj > y)) & (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi)
-        inside ^= c
-        j = i
-    return np.where(inside, -d, d)
-
-
-def leaf(x, y):
-    R, o = 1.5, 1.05
-    body = np.maximum(np.hypot(x - o, y) - R, np.hypot(x + o, y) - R) * 1.0
-    k = 1.0
-    body = np.maximum(np.hypot(x - 0.75, y) - 1.35, np.hypot(x + 0.75, y) - 1.35) * k
-    vein = seg(x, y, 0, -1.35, 0, 0.75) - 0.05
-    for yy in (-0.45, 0.0, 0.42):
-        for s in (-1, 1):
-            vein = np.minimum(vein, seg(x, y, 0, yy - 0.12, s * 0.36, yy + 0.2) - 0.035)
-    return np.maximum(body, -vein)
-
-
-def sun(x, y):
-    d = np.hypot(x, y) - 0.5
-    a = np.arctan2(y, x)
-    k = np.round(a / (np.pi / 4)) * (np.pi / 4)
-    u = x * np.cos(k) + y * np.sin(k)
-    v = -x * np.sin(k) + y * np.cos(k)
-    ray = poly(u, v, [(0.68, -0.17), (1.16, 0.0), (0.68, 0.17)])
-    return np.minimum(d, ray)
-
-
-def drop(x, y):
-    pts = [(0.0, 1.2)]
-    for t in np.linspace(np.radians(28), np.radians(-208), 22):
-        pts.append((0.74 * np.cos(t), -0.35 + 0.74 * np.sin(t)))
-    d = poly(x, y, pts)
-    wave = np.abs(y + 0.35 - 0.12 * np.sin(x * 5.0)) - 0.05
-    return np.maximum(d, -np.maximum(wave, np.abs(x) - 0.48))
-
-
-def crystal(x, y):
-    d = np.minimum(poly(x, y, [(-0.3, -0.95), (0.3, -0.95), (0.42, 0.55), (0, 1.2), (-0.42, 0.55)]),
-        np.minimum(poly(x, y, [(0.42, -0.95), (0.86, -0.95), (1.08, -0.05), (0.86, 0.4), (0.52, 0.05)]),
-            poly(x, y, [(-0.42, -0.95), (-0.86, -0.95), (-1.08, -0.25), (-0.86, 0.15), (-0.52, -0.15)])))
-    cut = np.minimum(seg(x, y, 0, 1.2, 0.08, 0.42), seg(x, y, 0.08, 0.42, 0.06, -0.95)) - 0.03
-    return np.maximum(d, -cut)
-
-
-def fox(x, y):
-    """Dấu Hộ Vệ: đầu cáo."""
-    ax = np.abs(x)
-    head = poly(ax, y, [(0, -0.82), (0.16, -0.7), (0.7, 0.02), (0.78, 0.82), (0.3, 0.42), (0, 0.42), (-0.2, 0.42), (-0.2, -0.82)])
-    eye = poly(ax, y, [(0.14, -0.08), (0.46, 0.14), (0.4, -0.06)])
-    return np.maximum(head, -eye)
-
-
 def slab() -> None:
     """1 viên đá lát (UV 0..1): viền khe tối, góc hơi tròn, mép sờn nhẹ."""
     n = 128
@@ -131,31 +62,72 @@ def slab() -> None:
 
 
 def seal() -> np.ndarray:
-    px = 2 * SEAL_HALF / SEAL_PX
-    c = (np.arange(SEAL_PX) + 0.5) * px - SEAL_HALF
-    x, y = np.meshgrid(c, -c)      # y lên = Bắc
-    r = np.hypot(x, y)
-    groove = np.full_like(r, 1e9)
-    for rr, w in ((1.32, 0.05), (4.72, 0.05)):
-        groove = np.minimum(groove, np.abs(r - rr) - w)
-    cross = np.minimum(np.abs(x), np.abs(y)) - 0.05
-    groove = np.minimum(groove, np.maximum(cross, np.maximum(1.5 - r, r - 4.72)))
-    # vạch khắc dọc vành ngoài
-    a = np.arctan2(y, x)
-    k = (a / (2 * np.pi) * 72) % 1.0
-    tick = np.maximum(np.abs(k - 0.5) * (2 * np.pi * 5.0 / 72) - 0.03, np.abs(r - 4.98) - 0.13)
-    groove = np.minimum(groove, tick)
-    sym = np.full_like(r, 1e9)
-    q = 3.12 / np.sqrt(2)
-    for fn, sx, sy in ((leaf, -1, 1), (sun, 1, 1), (drop, -1, -1), (crystal, 1, -1)):
-        sym = np.minimum(sym, fn((x - sx * q) / SYM, (y - sy * q) / SYM) * SYM)
-    f = fox(x / 1.12, y / 1.12) * 1.12
-    groove = np.minimum(groove, np.maximum(sym - 0.09, -sym))   # rãnh quanh biểu tượng
-    groove = np.minimum(groove, f)
-    bronze = np.minimum(np.abs(r - 5.32) - 0.1, np.abs(r - 1.5) - 0.045)
-    m = np.stack([cover(groove, px * 1.6), cover(sym, px * 1.6), cover(bronze, px * 1.6)], -1)
-    Image.fromarray((m * 255).astype(np.uint8)).save(f"{OUT}/guardian_seal_mask.png")
-    return m
+    """Dấu Hộ Vệ: mặt nạ cáo ở tâm, chín đuôi xoáy quanh. Vẽ SVG đơn vị mét (Bắc ở trên) bằng 3 màu thuần = 3 kênh mặt nạ."""
+    R, G, B = "#f00", "#0f0", "#00f"
+
+    def path(p, close=True):
+        return "M" + "L".join(f"{x:.3f} {y:.3f}" for x, y in p) + ("Z" if close else "")
+
+    def fill(p, c):
+        return f'<path d="{path(p)}" fill="{c}"/>'
+
+    def line(p, c, w, close=False):
+        return f'<path d="{path(p, close)}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"/>'
+
+    def ring(r, c, w):
+        return f'<circle r="{r}" fill="none" stroke="{c}" stroke-width="{w}"/>'
+
+    def tail(a0, half=0.68, tip=0.66, n=60):
+        """một đuôi: thân (G), chóp đồng (B) ngăn bằng vết lông răng cưa"""
+        mid = []
+        for i in range(n + 1):
+            t = i / n
+            q, a = 1.25 + 3.25 * t, a0 + 0.95 * t ** 1.35 - 0.2
+            mid.append((q * math.sin(a), -q * math.cos(a)))
+        left, right = [], []
+        for i, (x, y) in enumerate(mid):
+            a, b = mid[max(i - 1, 0)], mid[min(i + 1, n)]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            k = half * math.sin(math.pi * (i / n) ** 0.8) ** 0.85 / math.hypot(dx, dy) if 0 < i < n else 0.0
+            left.append((x - dy * k, y + dx * k))
+            right.append((x + dy * k, y - dx * k))
+        fur = []
+        for q, e in ((0, 0), (0.18, 0.13), (0.34, -0.02), (0.5, 0.17), (0.66, -0.02), (0.82, 0.13), (1, 0)):
+            u, v = left[round((tip - e) * n)], right[round((tip - e) * n)]
+            fur.append((u[0] + (v[0] - u[0]) * q, u[1] + (v[1] - u[1]) * q))
+        m = round(tip * n)
+        body = left + right[::-1]
+        return line(body, R, 0.18, True) + fill(body, G) + fill(fur + right[m + 1:] + left[:m:-1], B) + line(fur, R, 0.09) + line(mid[4:25], R, 0.05)
+
+    def head(k):
+        def at(p, sx=1):
+            return [(x * k * sx, y * k + 0.02) for x, y in p]
+        half = [(0, 1.2), (0.2, 1.08), (0.52, 0.72), (1.12, 0.34), (1.02, 0.02), (1.2, -0.3), (1.12, -1.28), (0.5, -0.68), (0, -0.52)]
+        o = at(half + [(-x, y) for x, y in half[::-1]])
+        r = line(o, R, 0.3 * k, True) + fill(o, B)
+        for sx in (1, -1):
+            r += fill(at([(1.0, -1.0), (1.02, -0.42), (0.68, -0.6)], sx), R)                                      # tai
+            r += fill(at([(0.2, 0.2), (0.44, -0.02), (0.74, -0.06), (0.6, 0.16), (0.4, 0.27)], sx), R)            # mắt
+            r += fill(at([(0, 1.2), (0.2, 1.08), (0.52, 0.72), (1.12, 0.34), (0.6, 0.46), (0.26, 0.6), (0.13, 0.94), (0, 0.98)], sx), G)
+            r += line(at([(0.16, 0.56), (0.6, 0.46), (1.05, 0.36)], sx), R, 0.045 * k)
+        return r + fill(at([(0, 1.12), (0.15, 0.95), (0, 0.88), (-0.15, 0.95)]), R) + fill(at([(0, -0.42), (0.13, -0.16), (0, 0.12), (-0.13, -0.16)]), R)
+
+    b = ring(5.3, B, 0.2) + ring(5.05, R, 0.06)
+    for i in range(36):
+        a = math.tau * i / 36
+        b += fill([(q * math.sin(a + d), -q * math.cos(a + d)) for q, d in ((4.96, -0.07), (4.7, 0), (4.96, 0.07))], R if i % 4 else B)
+    b += "".join(tail(math.tau * i / 9) for i in range(9))
+    b += '<circle r="1.72" fill="#000"/>' + ring(1.72, R, 0.12) + head(1.12)
+    w, h = SEAL_PX * 2, SEAL_HALF
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
+        with open(f"{t}/s.html", "w") as fh:
+            fh.write(f'<body style="margin:0;background:#000"><svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{w}" viewBox="{-h} {-h} {2 * h} {2 * h}">{b}</svg>')
+        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={t}/c", f"--window-size={w},{w}",
+            f"--screenshot={t}/s.png", "file:///" + t.replace("\\", "/") + "/s.html"], check=True, capture_output=True, timeout=60)
+        with Image.open(f"{t}/s.png") as im:
+            im = im.convert("RGB").resize((SEAL_PX, SEAL_PX), Image.LANCZOS)
+    im.save(f"{OUT}/guardian_seal_mask.png")
+    return np.asarray(im, np.float32) / 255.0
 
 
 def preview(path: str, st: np.ndarray, mask: np.ndarray, region: int, n: int = 4096, half: float = 19.4) -> None:
@@ -189,13 +161,9 @@ def preview(path: str, st: np.ndarray, mask: np.ndarray, region: int, n: int = 4
     m = mask[v, u] * inseal[..., None]
     col = np.where(inseal[..., None], tex(0.28) * 0.74, col)
     cols = np.array([[0.56, 0.80, 0.42], [0.94, 0.80, 0.42], [0.34, 0.74, 0.66], [0.56, 0.74, 0.94]], np.float32)
-    quad = np.where(y > 0, np.where(x < 0, 0, 1), np.where(x < 0, 2, 3))
-    on = (quad == region) & (r > 1.5 * SEAL_SCALE) & (r < 4.7 * SEAL_SCALE)
-    qc = cols[quad]
-    col = np.where(on[..., None], col * (1 - 0.18) + qc * 0.18 * 0.8, col)
+    rc = cols[region]
     col = col * (1 - 0.55 * m[..., 0:1])
-    sym_off = col * 0.62
-    col = col * (1 - m[..., 1:2]) + np.where(on[..., None], qc * 0.92, sym_off) * m[..., 1:2]
+    col = col * (1 - m[..., 1:2]) + (col * 0.45 + rc * 0.42) * m[..., 1:2]
     col = col * (1 - m[..., 2:3]) + np.array([0.60, 0.46, 0.24]) * m[..., 2:3]
     Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(path)
 

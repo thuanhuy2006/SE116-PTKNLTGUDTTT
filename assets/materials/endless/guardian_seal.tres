@@ -17,5 +17,3 @@ shader_parameter/desert_color = null
 shader_parameter/swamp_color = null
 shader_parameter/mountain_color = null
 shader_parameter/bronze_color = null
-shader_parameter/ring_in = null
-shader_parameter/ring_out = null
