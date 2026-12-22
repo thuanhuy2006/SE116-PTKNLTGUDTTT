@@ -30,7 +30,8 @@ func refresh() -> void:
 	var p := kit._group(b, "Paper", x, 222, w, 440)
 	kit._panel(p, &"paper", 0, 0, w, 440, 14)
 	kit._sign(p, "Kết thúc lượt này?" if _confirming else "Foxy gục ngã!", w * 0.5, -44, 500)
-	kit._img(p, &"foxy", w * 0.5 - 65, 66, 130, 130)
+	kit._art(p, "foxy_fallen", w * 0.5 - 104, 72, 208)
+	_dizzy(p, w * 0.5 - 50, 78)
 	if _confirming:
 		kit._text(p, "Đã tới %d – %d" % [int(run.get("stage")), int(run.get("round_index"))], 30, 222, w - 60, 50, 34, Kit.INK, Kit.FONT_H, Kit.MID)
 		_main_button(p, "KeepButton", "Chơi tiếp", -1, func() -> void: _ask(false), true)
@@ -46,6 +47,18 @@ func refresh() -> void:
 			_ask(true)
 		else:
 			end_chosen.emit())
+
+
+## Ba ngôi sao quay vòng trên đầu Foxy
+func _dizzy(p: Control, cx: float, cy: float) -> void:
+	for i in 3:
+		var s := kit._img(p, &"star", 0, 0, 30, 30)
+		var orbit := func(a: float) -> void:
+			var t := a + TAU * i / 3.0
+			s.position = Vector2(cx + cos(t) * 78.0, cy + sin(t) * 20.0) * kit.k - s.size * 0.5
+			s.modulate.a = 0.75 + 0.25 * sin(t)
+		orbit.call(0.0)
+		s.create_tween().set_loops().tween_method(orbit, 0.0, TAU, 2.4)
 
 
 ## Nút cam lớn; `price` ≥ 0 thì kèm huy hiệu giá (0 = miễn phí).

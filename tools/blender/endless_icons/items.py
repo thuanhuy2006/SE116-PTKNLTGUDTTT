@@ -216,10 +216,6 @@ def lightning_gauntlet():
     facet((-.75,-.21,.56),.05,g,h=1.9)
     facet((0,-.4,-.14),.12,mat('#ffd020',0,.05,coat=1,es=1.4,ao=False),h=1.4)
     grp(R0,(0,math.radians(16),0),(-.02,0,-.1),.86)
-def grp(before,rot,loc,s):
-    e=bpy.data.objects.new('g',None); bpy.context.scene.collection.objects.link(e); bpy.context.view_layer.update()
-    for o in [o for o in bpy.data.objects if o not in before and o is not e and o.parent is None]: o.parent=e
-    e.rotation_euler=rot; e.location=loc; e.scale=(s,)*3
 def feather(P,w,m,cols,n=90,seed=0,dens=1.0,rach=.03):
     """lông vũ: trục + các sợi tơ hai bên, vài chỗ tước ra"""
     R=random.Random(seed); C=spline(P,12); N=len(C); st=[(t,lin(c)) for t,c in cols]; hexa=lambda c:'#'+''.join('%02x'%round(255*(1.055*x**(1/2.4)-.055 if x>.0031308 else 12.92*x)) for x in c[:3])

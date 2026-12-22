@@ -124,6 +124,12 @@ func t_every_card(em: Control) -> void:
 					var r := pick.get_global_rect()
 					if not root.get_visible_rect().encloses(r) or not root.get_visible_rect().encloses(again.get_global_rect()):
 						bad.append(where + ": tràn màn")
+					# mỗi Lõi / Echo một tranh riêng, không dùng hình nét dự phòng; tranh không đè lên chữ
+					var art := pick.find_child("Emblem", true, false) as Control
+					if not art is TextureRect:
+						bad.append(where + ": chưa có tranh")
+					elif pick.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.position.y < art.position.y + art.size.y * 0.9):
+						bad.append(where + ": tranh đè lên chữ")
 					# đo trong hệ của thẻ: lúc hiện ra thẻ còn đang phóng từ 95%
 					var safe: float = pick.size.y * em.SAFE_BOTTOM / 640.0
 					for l: Label in pick.find_children("*", "Label", true, false):

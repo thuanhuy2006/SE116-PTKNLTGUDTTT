@@ -202,3 +202,7 @@ def iris():
     for p,c in ((.35,'#7ff6ff'),(.6,'#1a8cf0'),(.8,'#3a1a90')): e.new(p).color=lin(c)
     L(rp.outputs[0],b.inputs['Base Color']); L(rp.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=.55; b.inputs['Roughness'].default_value=.06; b.inputs['Coat Weight'].default_value=1
     return m
+def grp(before,rot,loc,s):
+    e=bpy.data.objects.new('g',None); bpy.context.scene.collection.objects.link(e); bpy.context.view_layer.update()
+    for o in [o for o in bpy.data.objects if o not in before and o is not e and o.parent is None]: o.parent=e
+    e.rotation_euler=rot; e.location=loc; e.scale=(s,)*3

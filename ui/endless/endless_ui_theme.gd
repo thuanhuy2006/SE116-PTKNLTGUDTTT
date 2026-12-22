@@ -16,6 +16,7 @@ const FRAME_PATHS := {
 const ITEM_ICON_DIR := "res://assets/ui/endless/icons/items/"
 const ECHO_ICON_DIR := "res://assets/ui/endless/icons/echoes/"
 const STAT_ICON_DIR := "res://assets/ui/endless/icons/stats/"
+const AUGMENT_ICON_DIR := "res://assets/ui/endless/icons/augments/"
 const WEAPON_SVG_PATHS := {
 	"sword": "res://assets/ui/icon-sword.svg",
 	"fan": "res://assets/ui/icon-fan.svg",
@@ -116,7 +117,7 @@ static func item_icon_texture(icon_id: String) -> Texture2D:
 	var key := icon_id.to_lower()
 	if _tex_cache.has(key):
 		return _tex_cache[key] as Texture2D
-	for base_dir in [ITEM_ICON_DIR, ECHO_ICON_DIR, STAT_ICON_DIR]:
+	for base_dir in [ITEM_ICON_DIR, ECHO_ICON_DIR, STAT_ICON_DIR, AUGMENT_ICON_DIR]:
 		var png_path: String = base_dir + key + ".png"
 		if ResourceLoader.exists(png_path):
 			var tex := load(png_path) as Texture2D

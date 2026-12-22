@@ -48,6 +48,10 @@ func refresh() -> void:
 		_weapon_card(build, String(weapons[i]), items.get(weapons[i], []), int(talents.get(weapons[i], 0)), i * (cw + 20.0), cw)
 	_extras(p, s, w)
 
+	var foxy := kit._art(b, "foxy_win", x - 40.0, 560, 330)
+	idle(foxy, "position:y", foxy.position.y + 3.0 * kit.k, foxy.position.y - 4.0 * kit.k, 1.4)
+	kit._art(b, "chest", x + w - 250.0, 600, 270)
+
 	var again := board_button(b, "ReplayButton", &"btn_start", Rect2(wide.x * 0.5 - 320, 752, 380, 108), 30.0, func() -> void: replay_chosen.emit())
 	kit._text(again, "Chơi lại", 0, 0, 380, 100, 50, Kit.BTN_TEXT, Kit.FONT_H, Kit.MID, true)
 	var menu := board_button(b, "MenuButton", &"btn_grey", Rect2(wide.x * 0.5 + 86, 764, 234, 84), 14.0, func() -> void: menu_chosen.emit())
@@ -100,6 +104,5 @@ func _extras(p: Control, s: Dictionary, w: float) -> void:
 			"echo": kit._img(row, StringName(d[1]), x, -c * 0.5, c, c)
 			"item": _item(row, d[1], x, -c * 0.5, c)
 			"core":
-				kit._img(row, &"core", x, -c * 0.5, c, c)
-				kit._icon(row, d[1], x + c * 0.22, -c * 0.28, c * 0.56, Kit.CREAM)
+				kit._core(row, d[1], x, -c * 0.5, c)
 		x += c + gap

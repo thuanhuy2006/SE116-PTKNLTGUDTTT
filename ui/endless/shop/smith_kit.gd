@@ -192,3 +192,17 @@ func _pic(parent: Control, tex: Texture2D, x: float, y: float, s: float, tint: C
 	t.modulate = tint
 	_place(parent, t, x, y, s, s)
 	return t
+
+
+## Tranh trong assets/ui/endless/art (tools/blender/endless_icons/card_art.py), rộng `w`, cao theo tỉ lệ ảnh.
+func _art(parent: Control, id: String, x: float, y: float, w: float) -> TextureRect:
+	var t := _pic(parent, load("res://assets/ui/endless/art/%s.webp" % id), x, y, w)
+	t.name = "Art_" + id
+	t.size.y = t.size.x * t.texture.get_height() / t.texture.get_width()
+	t.pivot_offset = t.size * 0.5
+	return t
+
+
+## Tranh hình thoi của một Lõi, vừa khít ô `core` cỡ `s` đặt tại (x, y).
+func _core(parent: Control, id: String, x: float, y: float, s: float) -> Control:
+	return _icon(parent, id, x - s * 0.252, y - s * 0.252, s * 1.504)

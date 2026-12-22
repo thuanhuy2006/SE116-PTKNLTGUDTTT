@@ -41,14 +41,14 @@ func refresh() -> void:
 	if run == null:
 		return
 	_is_echo_mode = _detect_echo_mode(run)
-	kit._sign(b, "Chọn Echo" if _is_echo_mode else "Chọn Lõi", wide.x * 0.5, 26, 470)
 	var choices: Array = run.get("echo_choices") if _is_echo_mode else run.get("augment_choices")
 	var rerolled: Array = run.get("echo_rerolls_used") if _is_echo_mode else run.get("augment_rerolls_used")
 	var n := choices.size()
 	var w := kit._v(440, 470)
 	var h := 640.0
 	var gap := kit._v(36, 74)
-	var row := kit._group(b, "Choices", (wide.x - n * w - (n - 1) * gap) * 0.5, 132, 0, 0)
+	dress_board(b, "Chọn Echo" if _is_echo_mode else "Chọn Lõi", 34, (n * w + (n - 1) * gap) * 0.5)
+	var row := kit._group(b, "Choices", (wide.x - n * w - (n - 1) * gap) * 0.5, 148, 0, 0)
 	for i in n:
 		var id := String(choices[i])
 		var def: Resource = Catalog.echo(id) if _is_echo_mode else Catalog.augment(id)
@@ -60,7 +60,7 @@ func refresh() -> void:
 			_echo_card(pick, id, def, w)
 		else:
 			_augment_card(pick, id, def, accent, w)
-		_reroll_button(col, i, i < rerolled.size() and bool(rerolled[i]), w * 0.5, h + 22)
+		_reroll_button(col, i, i < rerolled.size() and bool(rerolled[i]), w * 0.5, h + 14)
 		if _rerolled_slot == i:
 			UIFx.animate_reroll_flip([pick])
 		elif _rerolled_slot < 0:
@@ -70,8 +70,7 @@ func refresh() -> void:
 
 ## Lõi: loại Lõi báo bằng màu tên
 func _augment_card(p: Control, id: String, def: Resource, accent: Color, w: float) -> void:
-	kit._img(p, &"core", w * 0.5 - 62, 92, 124, 124)
-	kit._icon(p, id, w * 0.5 - 35, 119, 70, Kit.CREAM)
+	_emblem(p, id, w * 0.5, 112, 250, accent)
 	var pad := w * 0.15
 	var tw := w - pad * 2.0
 	var y := 240.0
@@ -79,9 +78,26 @@ func _augment_card(p: Control, id: String, def: Resource, accent: Color, w: floa
 	kit._para_mid(p, String(Info.describe_augment(id).effect) if def != null else "", pad, y, tw, 29, Kit.CREAM, SAFE_BOTTOM - y, true)
 
 
+## Tranh lớn nhô lên khỏi mép trên của khung, sau lưng có vầng hào quang xoay chậm
+func _emblem(p: Button, id: String, cx: float, cy: float, s: float, color: Color) -> void:
+	var a := s * 1.7
+	var aura := UIFx.make_core_aura(Vector2(a, a) * kit.k, color, Color("#fff0c0"), 0.5, 0.95)
+	kit._place(p, aura, cx - a * 0.5, cy - a * 0.5, a, a)
+	var art := kit._icon(p, id, cx - s * 0.5, cy - s * 0.5, s)
+	art.name = "Emblem"
+	art.pivot_offset = art.size * 0.5
+	idle(art, "position:y", art.position.y + 3.0 * kit.k, art.position.y - 4.0 * kit.k, 1.5 + p.get_index() * 0.1)
+	p.mouse_entered.connect(_lean.bind(art, 1.09))
+	p.mouse_exited.connect(_lean.bind(art, 1.0))
+
+
+func _lean(art: Control, s: float) -> void:
+	art.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).tween_property(art, "scale", Vector2(s, s), 0.18)
+
+
 ## Echo đầu vào Ô Chính (tự tung chiêu), các Echo sau vào ô Dự Bị: tác dụng ở ô nó sẽ vào ghi trước, chữ to hơn
 func _echo_card(p: Control, id: String, def: Resource, w: float) -> void:
-	kit._img(p, StringName(id), w * 0.5 - 56, 74, 112, 112)
+	_emblem(p, id, w * 0.5, 92, 226, def.color if def != null else UITheme.COLOR_ECHO_CYAN)
 	var pad := w * 0.145
 	var tw := w - pad * 2.0
 	kit._text(p, String(def.display_name) if def != null else id, pad, 198, tw, 48, 38, Kit.CREAM, Kit.FONT_H, Kit.MID, true)

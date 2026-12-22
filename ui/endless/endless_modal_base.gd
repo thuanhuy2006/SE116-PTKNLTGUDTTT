@@ -9,6 +9,8 @@ signal closed
 
 const UITheme := preload("res://ui/endless/endless_ui_theme.gd")
 const Kit := preload("res://ui/endless/shop/smith_kit.gd")
+## Quầng sáng tròn dùng chung (đèn lồng, sau tranh Lõi / Echo)
+static var UI_GLOW := _make_glow()
 const RARITY_COLORS := UITheme.RARITY_COLORS
 const RARITY_NAMES := UITheme.RARITY_NAMES
 const WEAPON_NAMES := {&"Sword": "Kiếm", &"Fan": "Quạt", &"Gun": "Súng", &"Hammer": "Búa"}
@@ -28,6 +30,20 @@ var _peek_btn: Button = null
 var kit := Kit.new()
 ## Cỡ màn theo đơn vị hình phác (cao 900), có sau `begin_board()`
 var wide := Vector2(1600, 900)
+
+
+static func _make_glow() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(1.0, 0.78, 0.4, 0.62), Color(1.0, 0.55, 0.18, 0.2), Color(1.0, 0.4, 0.1, 0.0)])
+	g.offsets = PackedFloat32Array([0.0, 0.42, 1.0])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 128
+	t.height = 128
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	return t
 
 
 func _ready() -> void:
@@ -148,6 +164,58 @@ func begin_board() -> Control:
 	content.add_child(b)
 	# màn cao hơn 16:9 (máy tính bảng): cả bảng nằm giữa theo chiều dọc
 	return kit._group(b, "Mid", 0, (wide.y - 900.0) * 0.5, wide.x, 900)
+
+
+## Cảnh nền của các màn chọn thẻ: vùng tối quanh mép, mái bạt trên cùng, đèn lồng đung đưa, rồi bảng tên treo dây.
+## `edge` = mép ngoài hàng thẻ tính từ giữa màn: còn chỗ (điện thoại) thì treo đèn lớn hai bên, không thì đèn nhỏ cạnh bảng.
+func dress_board(b: Control, title: String, sign_y: float, edge: float) -> void:
+	var top := -b.position.y / kit.k
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(1.0, 0.72, 0.36, 0.16), Color(0.1, 0.05, 0.02, 0.0), Color(0.05, 0.02, 0.01, 0.78)])
+	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = 128
+	tex.height = 128
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.46)
+	tex.fill_to = Vector2(1.08, 1.0)
+	var glow := kit._pic(b, tex, 0, top, 10)
+	glow.size = Vector2(wide.x, wide.y) * kit.k
+	var cx := wide.x * 0.5
+	var big := cx - edge > 150.0
+	for side: float in [-1.0, 1.0]:
+		var lw := 118.0 if big else 66.0
+		var x := cx + side * (edge + 82.0 if big else 330.0)
+		_lantern(b, x, top, 190.0 if big else 44.0, lw, side)
+	var n := ceili(wide.x / 160.0)
+	for i in n:
+		kit._img(b, &"awning", i * 160.0, top - 44.0, 160.5, 104)
+	for sx: float in [-160.0, 160.0]:
+		kit._panel(b, &"strap", cx + sx - 5.0, top - 10.0, 10, sign_y - top + 24.0, 4)
+	kit._sign(b, title, cx, sign_y, 470)
+
+
+func _lantern(b: Control, x: float, top: float, drop: float, w: float, side: float) -> void:
+	var pivot := kit._group(b, "Lantern", x, top, 0, 0)
+	kit._panel(pivot, &"strap", -3, 0, 6, drop + 6.0, 3)
+	var h := kit._pic(pivot, UI_GLOW, -w * 1.7, drop + w * 0.72 - w * 1.7, w * 3.4)
+	kit._art(pivot, "lantern", -w * 0.5, drop, w)
+	pivot.rotation_degrees = 2.4 * side
+	var tw := pivot.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(pivot, "rotation_degrees", -2.4 * side, 2.3)
+	tw.tween_property(pivot, "rotation_degrees", 2.4 * side, 2.3)
+	var fl := h.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	fl.tween_property(h, "modulate:a", 0.68, 0.9)
+	fl.tween_property(h, "modulate:a", 1.0, 0.7)
+
+
+## Nhấp nhô / phập phồng mãi (tranh trên thẻ); chạy cả khi game dừng vì modal luôn xử lý.
+static func idle(node: Control, prop: String, a: Variant, b: Variant, secs: float) -> void:
+	node.set_indexed(prop, a)
+	var tw := node.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(node, prop, b, secs)
+	tw.tween_property(node, prop, a, secs)
 
 
 ## Nút phủ hình `id` của kit, bấm được bằng cả chuột lẫn phím.

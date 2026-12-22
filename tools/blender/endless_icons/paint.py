@@ -107,6 +107,37 @@ SET={
  'stat_passive':(('#030814','#102c5c','#3a8ae8',.5,.45,127,1.4),lambda:zap([((130,120),(40,40)),((380,390),(480,470))],51,(200,230,255),2.4),1.2),
  'stat_damage_reduction':(('#06080c','#222a36','#8aa4c0',.5,.45,131),lambda:motes(24,53,(200,225,255),0,512,1.8),1.25),
  'stat_energy_bonus':(('#0a0414','#34164c','#b03ae0',.5,.45,137,1.4),lambda:motes(40,55,(240,160,255),0,512,2.2),1.2)}
+# 16 Lõi (cores.py): tranh cắt hình thoi, viền theo loại Lõi (đánh = cam, tiền = vàng, đột biến = tím)
+CORE={
+ 'abundant_vitality':(('#0c0306','#40101a','#e03048',.5,.5,211),lambda:motes(34,61,(255,120,120),0,512,2.2),1.2,'c'),
+ 'berserker':(('#0c0304','#40100e','#e02818',.5,.5,213,0,-30),lambda:motes(40,62,(255,80,40),0,512,2.2),1.25,'c'),
+ 'chain_crit':(('#0a0604','#3e2410','#f09020',.5,.5,217),lambda:sparks(256,256,110,0,360,200,63,g=20),1.25,'c'),
+ 'enduring_gladiator':(('#080604','#33241a','#d07a3a',.5,.45,219),lambda:motes(26,64,(255,210,140),0,512,2.0),1.2,'c'),
+ 'root_aegis':(('#030a04','#143a1c','#48c050',.5,.5,221),lambda:motes(34,65,(170,255,140),0,512,2.2),1.25,'c'),
+ 'thunder_step':(('#070412','#281a5c','#7a5af0',.5,.5,223,0,8),lambda:zap([((150,230),(60,150)),((140,300),(50,330)),((390,360),(470,300))],66,(255,245,170),2.6),1.25,'c'),
+ 'weapon_master':(('#0c0503','#40200e','#f07020',.5,.5,227,2.2),lambda:sparks(256,256,60,0,360,220,67,g=0),1.2,'c'),
+ 'greedy_treasure':(('#0a0703','#3c2c0e','#e8a828',.5,.45,229),lambda:motes(40,68,(255,225,130),0,400,2.4),1.3,'e'),
+ 'hot_money':(('#0c0402','#46180a','#f07018',.5,.45,231),lambda:motes(50,69,(255,170,70),0,512,2.4),1.15,'e'),
+ 'interest_king':(('#080803','#2e3412','#b8c030',.5,.45,233),lambda:motes(30,70,(255,235,140),0,512,2.0),1.3,'e'),
+ 'life_insurance':(('#030a0a','#10403a','#40c8a0',.5,.45,237),lambda:motes(30,71,(170,255,225),0,512,2.0),1.2,'e'),
+ 'scholar':(('#05060e','#1c2850','#5a80e0',.5,.4,239),lambda:motes(44,72,(255,235,170),0,380,2.2),1.15,'e'),
+ 'vip_customer':(('#0c0410','#401640','#d850b0',.5,.5,241),lambda:motes(34,73,(255,200,240),0,512,2.2),1.25,'e'),
+ 'endless_passive':(('#030614','#102860','#3a80f0',.5,.5,243,1.6),lambda:zap([((120,170),(60,90)),((390,340),(460,430))],74,(200,230,255),2.6),1.15,'m'),
+ 'midas_ascension':(('#0a0604','#40280c','#f0b030',.5,.45,247),lambda:motes(46,75,(255,230,130),0,512,2.4),1.2,'m'),
+ 'omni_weapon':(('#080410','#301a54','#9a5af0',.5,.5,251,1.2),lambda:motes(36,76,(220,190,255),0,512,2.2),1.2,'m')}
+RIM={'c':('#7a2a10','#ff9a50','#ffe0b0'),'e':('#7a5208','#ffd040','#fff6c8'),'m':('#46187a','#b878ff','#f0e0ff')}
+def diamond(src,n,out=256):
+    """tranh hình thoi bo góc, viền vát hai lớp + ngọc ở bốn đỉnh"""
+    b,fx,g,k=CORE[n]; o=Image.open(f'{src}/{n}.png').convert('RGBA').resize((W,W)); v=Image.new('RGBA',(W,W),(0,0,0,0)); q=round(W*.74); v.paste(o.resize((q,q),Image.LANCZOS),((W-q)//2,)*2)
+    im=np.asarray(paint(v,bg(*b),fx=fx(),gain=g,out=W,rad=4).convert('RGB'))/255.; y,x=np.mgrid[0:W,0:W]-W/2+.5; r=26.; h=W*.47-r*1.42
+    d=(np.maximum(np.abs(x)+np.abs(y)-h*1.0,0)/math.sqrt(2)); u=np.abs(x)+np.abs(y); e=np.where(u<h,(u-h)/math.sqrt(2),np.hypot(np.maximum(np.abs((x+y))-h,0),np.maximum(np.abs(x-y)-h,0))/math.sqrt(2))-r
+    a=lambda t:np.clip(.5-(e+t)/1.4,0,1)[...,None]; c0,c1,c2=(hx(c) for c in RIM[k]); lt=np.clip(.55-(x+y*1.6)/W*1.1,0,1)[...,None]
+    c=c0*a(0); c=c*(1-a(4))+(c1*(1-lt)*.75+c2*lt)*a(4); c=c*(1-a(17))+c0*.55*a(17); c=c*(1-a(22))+im*a(22); sh=np.exp(-np.maximum(-e-22,0)/16)[...,None]*a(22); c=c*(1-.55*sh)
+    out_=np.dstack([np.clip(c/np.maximum(a(0),1e-3),0,1),a(0)]); I=Image.fromarray((out_*255).astype('uint8')); D=ImageDraw.Draw(I)
+    for dx,dy in ((0,-1),(1,0),(0,1),(-1,0)):
+        cx,cy=W/2+dx*(W*.47-24),W/2+dy*(W*.47-24)
+        for s,cc in ((15,RIM[k][0]),(11,RIM[k][2])): D.polygon([(cx,cy-s),(cx+s,cy),(cx,cy+s),(cx-s,cy)],fill=cc)
+    return I.resize((out,out),Image.LANCZOS)
 def make(src,n,out=256):
     b,fx,g=SET[n]; return paint(Image.open(f'{src}/{n}.png'),bg(*b),fx=fx(),gain=g,out=out)
 def rounded(im,r=.12,pad=.06):
@@ -134,5 +165,5 @@ def medal(src,n,out=256):
     col=np.array(C)/255.; rgb=screen(rgb,g[...,None]*col*.9); rgb=rgb*(1-k[...,None])+(col*.55+.45)*k[...,None]; al=np.maximum(np.maximum(a,k),g*.85)
     return Image.fromarray((np.dstack([np.clip(np.where(al[...,None]>0,rgb/np.maximum(np.maximum(a,k)[...,None],np.maximum(g[...,None]*.85,1e-3)),0),0,1),al])*255).astype('uint8')).resize((out,out),Image.LANCZOS)
 if __name__=='__main__':
-    for n in sys.argv[3:] or list(SET)+list(ECHO):
-        (medal(sys.argv[1],n) if n in ECHO else rounded(make(sys.argv[1],n))).save(f'{sys.argv[2]}/{n}.png',optimize=True); print('OK',n,flush=True)
+    for n in sys.argv[3:] or list(SET)+list(ECHO)+list(CORE):
+        (diamond(sys.argv[1],n) if n in CORE else medal(sys.argv[1],n) if n in ECHO else rounded(make(sys.argv[1],n))).save(f'{sys.argv[2]}/{n}.png',optimize=True); print('OK',n,flush=True)

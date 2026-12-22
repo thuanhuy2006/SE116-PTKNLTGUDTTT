@@ -160,9 +160,10 @@ func _cores(p: Control) -> void:
 			hi.name = "Picked"
 			hi.pivot_offset = hi.size * 0.5
 			hi.rotation_degrees = 45.0
-		_img(p, &"core" if own else &"core_off", x, cy, cs, cs)
 		if own:
-			_icon(p, String(augs[i]), x + cs * 0.14, cy + cs * 0.14, cs * 0.72, Color("#fff6dc"))
+			_core(p, String(augs[i]), x, cy, cs)
+		else:
+			_img(p, &"core_off", x, cy, cs, cs)
 		_hover(_button(p, "Core_%d" % i, &"", x - 6, cy - 6, minf(cs + 12, gap), cs + 12, 0, shop.look.bind(look)), look)
 
 
