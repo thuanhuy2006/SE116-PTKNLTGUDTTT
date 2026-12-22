@@ -203,6 +203,8 @@ func _setup_dragon() -> void:
 	boss.set("air_rest_time", Rules.balance.dragon_air_rest)
 	boss.set("air_fire_chance", Rules.balance.dragon_air_fire_chance)
 	boss.set("wind_natural_rocks", Rules.balance.dragon_wind_rocks)
+	boss.set("final_near_ratio", Rules.balance.dragon_blast_near)
+	boss.set("final_far_ratio", Rules.balance.dragon_blast_far)
 	_capture_boss_base(boss, &"dragon")
 	_apply_overtime(boss, &"dragon", overtime_tier)
 	var hud := scene_root.get_node_or_null("HUD/GameHud")

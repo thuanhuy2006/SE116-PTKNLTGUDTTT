@@ -155,6 +155,10 @@ const ROUND_COUNT := 5
 @export_range(0.0, 1.0, 0.05) var dragon_air_fire_chance: float = 0.35
 ## Hỏa Long sắp thổi gió thì đá tự trồi lên cho nấp (cốt truyện: chỉ Búa dựng được đá).
 @export var dragon_wind_rocks: bool = true
+## Hỏa Long tự nổ ở 10% máu: phần máu tối đa mất khi đứng trong vòng 7 m / đã chạy ra ngoài. Nấp sau đá thì không mất
+## (cốt truyện: trong vòng chết ngay, ngoài vòng còn 1 máu).
+@export_range(0.0, 1.0, 0.05) var dragon_blast_near: float = 0.6
+@export_range(0.0, 1.0, 0.05) var dragon_blast_far: float = 0.25
 
 @export_group("Đồng hồ (quá giờ)")
 ## Quá thời gian chuẩn của trận: cứ mỗi bấy nhiêu giây quái lên 1 bậc.
@@ -210,6 +214,8 @@ func validate() -> PackedStringArray:
 		out.append("Hồi năng lượng lúc Hỏa Long bay phải lớn hơn 0 giây")
 	if mire_swim_dist < 10.0 or mire_swim_time <= 0.0 or mire_swim_mult <= 0.0:
 		out.append("Vua Đầm Lầy: bơi cách giữa bè ≥ 10 m (gần hơn là lấn vào bè), thời gian bơi và hệ số sát thương > 0")
+	if dragon_blast_far < 0.0 or dragon_blast_near < dragon_blast_far or dragon_blast_near > 1.0:
+		out.append("Hỏa Long tự nổ: 0 ≤ chạy kịp ≤ đứng gần ≤ 1")
 	if dragon_air_rest < 0.0:
 		out.append("Hỏa Long: thời gian là đà phải ≥ 0")
 	if boss_minion_cap < 0 or boss_minion_interval <= 0.0:

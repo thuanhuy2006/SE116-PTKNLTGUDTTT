@@ -6,7 +6,7 @@ extends SceneTree
 ## - Vua Đầm Lầy: họng há ra là điểm yếu với mọi vũ khí, bơi sát bè (cận chiến với tới), bớt kháng khi ở dưới nước.
 ## - Hỏa Long: táp xong đuối sức nằm thấp cho cận chiến đánh; thổi gió thì có đá trồi lên để nấp (không cần Búa).
 ## - Cốt truyện (không trong lượt Vô Tận): giữ nguyên.
-## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/endless_boss_any_weapon_autotest.gd [-- small|pharaoh|mire|dragon]
+## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/endless_boss_any_weapon_autotest.gd [-- small|pharaoh|mire|dragon|final]
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const WEAPONS: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
@@ -63,6 +63,8 @@ func _run() -> void:
 		await t_mire()
 	if only.is_empty() or only.has("dragon"):
 		await t_dragon()
+	if only.is_empty() or only.has("final"):
+		await t_dragon_final()
 	_release()
 	Engine.time_scale = 1.0
 	paused = false
@@ -467,3 +469,66 @@ func t_dragon() -> void:
 			"đang ở dưới đất mà tụt xuống %d%% máu → ở yên trên sàn (độ cao %.1f … %.1f)" % [10 if low else 75, lo, hi])
 		for r in get_nodes_in_group("dragon_rock"):
 			r.shatter()
+
+
+## Hỏa Long tự nổ ở 10% máu: đứng sát mất 60% máu tối đa, chạy kịp mất 25%, nấp sau đá không mất. Cốt truyện: sát thì chết,
+## chạy kịp còn 1 máu.
+func t_dragon_final() -> void:
+	print("\n[Hỏa Long – tự nổ]")
+	if not await _enter(&"dragon", MOUNTAIN):
+		return
+	foxy.global_position = bridge._minion_center() + Vector3(0, 0.6, 14)
+	bridge.boss_controller.call("_on_trigger", foxy)
+	await steps(90)
+	_calm()
+	var h = foxy.health_node
+	var c: Vector3 = boss.arena_center
+	# [chỗ rồng đứng, chỗ Foxy so với rồng, cách né, phần máu còn lại]
+	for sc in [[Vector3.ZERO, Vector3(0, 0, 4), "near", 0.4], [Vector3.ZERO, Vector3(0, 0, 4), "far", 0.75],
+			[Vector3.ZERO, Vector3(0, 0, 4), "rock", 1.0], [Vector3(33, 0, 0), Vector3(4, 0, 2), "rock", 1.0],
+			[Vector3(0, 0, -33), Vector3(-3, 0, -3), "rock", 1.0], [Vector3.ZERO, Vector3(0, 0, 4), "story_far", 0.0]]:
+		for r in get_nodes_in_group("dragon_rock"):
+			r.shatter()
+		await steps(20)
+		var how: String = sc[2]
+		if how == "story_far":
+			boss.final_near_ratio = -1.0
+			boss.final_far_ratio = -1.0
+		boss.global_position = c + sc[0]
+		foxy.global_position = boss.global_position + sc[1] + Vector3.UP * 0.1
+		boss._set_stage(boss.Stage.DOWNED)
+		await steps(2)
+		h.immune = false
+		h._invuln = 0.0
+		h.hp = h.max_hp
+		boss._start_final()
+		await steps(3)
+		if how == "rock":
+			var rocks := get_nodes_in_group("dragon_rock").filter(func(r) -> bool: return not r._broken)
+			check(rocks.size() == 1, "sắp nổ → đá trồi lên (rồng ở %s)" % sc[0])
+			if rocks.is_empty():
+				continue
+			var away: Vector3 = rocks[0].global_position - boss.global_position
+			away.y = 0.0
+			var spot: Vector3 = rocks[0].global_position + away.normalized() * 1.7
+			check(foxy.global_position.distance_to(spot) < 22.0 and Vector2(spot.x - c.x, spot.z - c.z).length() < 43.0,
+				"chạy tới chỗ nấp kịp và nằm trong sân (%.1f m)" % foxy.global_position.distance_to(spot))
+			foxy.global_position = spot + Vector3.UP * 0.1
+		elif how != "near":
+			foxy.global_position = boss.global_position + Vector3(0, 0.1, 20)
+			for r in get_nodes_in_group("dragon_rock"):
+				r.shatter()
+		boss._final_resolved = false
+		for i in 400:
+			await physics_frame
+			foxy.velocity = Vector3.ZERO
+			if boss._final_resolved:
+				break
+		var left := float(h.hp) / float(h.max_hp)
+		if how == "story_far":
+			check(int(h.hp) == 1, "cách tính cốt truyện: chạy kịp còn 1 máu")
+		else:
+			check(absf(left - float(sc[3])) < 0.02, "%s → còn %d%% máu" % [{"near": "đứng sát", "far": "chạy kịp", "rock": "nấp sau đá"}[how], roundi(left * 100.0)])
+		for n in [boss._final_shell, boss._final_ring, boss._final_wall]:
+			if is_instance_valid(n):
+				n.queue_free()

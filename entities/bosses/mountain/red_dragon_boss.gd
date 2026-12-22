@@ -148,6 +148,10 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 @export var final_kill_radius := 7.0
 ## Sống sót vụ tự bạo (đứng ngoài final_kill_radius) thì máu về 1
 @export var final_survive_hp_to_one := true
+## Vô Tận: vụ tự nổ trừ theo tỉ lệ máu tối đa – đứng trong / ngoài final_kill_radius; nấp sau đá thì không mất.
+## < 0 = như cốt truyện (trong vòng chết ngay, ngoài vòng còn 1 máu, đá không đỡ)
+@export var final_near_ratio := -1.0
+@export var final_far_ratio := -1.0
 @export var final_spread_speed := 22.0
 
 var stage: Stage = Stage.DORMANT
@@ -975,25 +979,36 @@ func _start_wind() -> void:
 	_telegraph = _sector_mesh(wind_length * model_scale, wind_cone_half, Color(0.75, 0.9, 1.0, 0.22))
 	_attach_telegraph()
 	if wind_natural_rocks:
-		_raise_shelter()
+		_raise_shelter("Rồng sắp thổi gió – nấp sau tảng đá!", 4.0 * model_scale)
 
 
-## Đá trồi lên cho Foxy nấp gió: giữa Foxy và rồng, lệch sang bên để phải chạy vào; đang sát rồng thì trồi phía sau.
-func _raise_shelter() -> void:
+## Đá trồi lên cho Foxy nấp (gió / vụ tự nổ): giữa Foxy và rồng, lệch sang bên để phải chạy vào; đang sát rồng thì trồi
+## phía sau Foxy. Chỗ đó ngoài sân / đè lên thân rồng thì vòng sang hướng khác. Đã có đá cách rồng > `min_dist` thì thôi.
+func _raise_shelter(text: String, min_dist: float) -> void:
 	if _player == null or get_parent() == null:
 		return
 	for r in get_tree().get_nodes_in_group("dragon_rock"):
-		if is_instance_valid(r) and not bool(r.get("_broken")):
+		if is_instance_valid(r) and not bool(r.get("_broken")) and _flat_dist((r as Node3D).global_position) > min_dist:
 			return
-	var to_boss := _flat(global_position - _player.global_position)
-	var d := to_boss.length()
-	var dir := to_boss / d if d > 0.5 else -_fwd()
-	var side := dir.cross(Vector3.UP) * (2.5 if _rng.randf() < 0.5 else -2.5)
-	var ahead := 2.5 if d > 13.0 * model_scale else d - 13.0 * model_scale
-	var pos := _clamp_arena(_player.global_position + dir * ahead + side, arena_radius - 3.0)
+	var away := _flat(_player.global_position - global_position)
+	var d := away.length()
+	away = away / d if d > 0.5 else _fwd()
+	var near := 13.0 * model_scale
+	var side := 1.0 if _rng.randf() < 0.5 else -1.0
+	var pos := _clamp_arena(global_position + away * near, arena_radius - 3.0)
+	var found := false
+	for dist: float in [maxf(d - 2.5, near), near]:
+		for off: float in [2.5 / dist, -2.5 / dist, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI]:
+			var p := global_position + away.rotated(Vector3.UP, off * side) * dist
+			if _flat(p - arena_center).length() <= arena_radius + 4.0 and not rock_overlaps(p, 2.0):
+				pos = p
+				found = true
+				break
+		if found:
+			break
 	pos.y = arena_center.y
 	DragonRockWall.spawn(get_parent(), pos, _flat(global_position - pos), _player)
-	get_tree().call_group("hud", "flash_message", "Rồng sắp thổi gió – nấp sau tảng đá!", 2.0)
+	get_tree().call_group("hud", "flash_message", text, 2.0)
 
 
 func _wind_update(delta: float) -> void:
@@ -1364,6 +1379,8 @@ func _start_final() -> void:
 	_fx.add_child(_telegraph)
 	_telegraph.global_position = global_position + Vector3.UP * 0.07
 	get_tree().call_group("hud", "flash_message", "Rồng TỰ BẠO! Chạy xa và NẤP SAU ĐÁ!", 2.0)
+	if wind_natural_rocks and final_far_ratio >= 0.0:
+		_raise_shelter("Rồng TỰ BẠO! Chạy xa và NẤP SAU ĐÁ!", final_kill_radius + 1.0)
 	storm_changed.emit(true)
 
 
@@ -1507,6 +1524,9 @@ func _resolve_final() -> void:
 	if h == null:
 		return
 	_bolt(_player.global_position + Vector3(0, 26, 0), _player.global_position + Vector3.UP * 0.5, 0.45, Color(1, 1, 0.85), 0.2)
+	if final_near_ratio >= 0.0 and final_far_ratio >= 0.0:
+		_resolve_final_ratio(d, h)
+		return
 	# 12/2026 (Trang): chỉ cần chạy đủ xa (ngoài final_kill_radius) là sống – không cần đá chắn
 	if d > final_kill_radius:
 		var rock := _shelter(global_position, _player.global_position)
@@ -1520,6 +1540,21 @@ func _resolve_final() -> void:
 			_player.call("trigger_screen_shake", 0.3, 0.4)
 	else:
 		_kill_player()
+
+
+## Vụ nổ trừ theo tỉ lệ máu tối đa, qua đường nhận đòn thường (giáp, giảm sát thương, bất tử của chiêu R vẫn có tác dụng)
+func _resolve_final_ratio(d: float, h: Node) -> void:
+	var rock := _shelter(global_position, _player.global_position) if d > final_kill_radius else null
+	if rock:
+		rock.call("mark_blocked")
+		_blocked_rocks.append(rock)
+	else:
+		# bất tử ngắn sau một đòn vừa trúng (cháy…) không giúp thoát vụ nổ; bất tử dài hơn (vừa hồi sinh) thì có
+		if float(h.get("_invuln")) <= float(h.get("invulnerable_time")):
+			h.set("_invuln", 0.0)
+		h.call("damage", ceili(float(h.get("max_hp")) * (final_near_ratio if d <= final_kill_radius else final_far_ratio)), global_position)
+	if _player.has_method("trigger_screen_shake"):
+		_player.call("trigger_screen_shake", 0.3, 0.4)
 
 
 # ================================================================== tiện ích chiến đấu
