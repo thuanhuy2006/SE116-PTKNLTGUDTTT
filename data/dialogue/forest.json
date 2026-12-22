@@ -147,6 +147,8 @@
 		]}
 	},
 	"triggers": [
+		{"id": "forest.arrive", "on": "start", "scene": "forest_night.tscn"},
+		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest_night.tscn"},
 		{"id": "forest.arrive", "on": "start", "scene": "forest.tscn"},
 		{"id": "forest.vines", "on": "near", "node": "Gameplay/Z1_BiaRung/VineWall_Z1", "r": 9, "scene": "forest.tscn"},
 		{"id": "forest.vines_cut", "on": "flash", "match": "Dây leo đứt – lối đi đã mở"},

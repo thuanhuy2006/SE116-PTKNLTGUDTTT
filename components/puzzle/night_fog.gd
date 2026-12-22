@@ -7,11 +7,20 @@ extends Node3D
 ## Hai lớp mặt phẳng (thấp dày, cao mỏng) để nhìn từ camera nghiêng vẫn có chiều sâu.
 
 const SHADER := preload("res://assets/shaders/night_fog.gdshader")
-const MAX_HOLES := 24
+const MAX_HOLES := 64
 
 @export var rect := Vector4(0, 0, 20, 20)
 @export var floor_y := 1.0
 @export var density := 0.92
+## Màu sương (mặc định như shader – map Rừng đêm dùng xanh lam tối)
+@export var fog_color := Color(0.5, 0.56, 0.7)
+## Sương đặc như bóng tối (0..1) + thêm lớp cao che cả tán cây – map Rừng đêm: không có ánh sáng thì không thấy đường
+@export_range(0.0, 1.0) var solid := 0.0
+@export var tall := false
+## Vùng sương hướng dẫn (map Rừng đêm): không "cắn" khi Foxy đi trong đó không có ánh sáng
+@export var harmless := false
+## Sương quanh nguồn sáng (đom đóm, đèn) ánh màu ấm – a = độ mạnh (0 = tắt)
+@export var light_tint := Color(1.0, 0.8, 0.45, 0.0)
 ## Lỗ quanh Foxy (0 = sương phủ kín cả Foxy – chỉ có đom đóm / vật phát sáng soi đường)
 @export var player_radius := 3.2
 @export var fade_speed := 1.2
@@ -37,6 +46,8 @@ func _ready() -> void:
 	var center := Vector3((rect.x + rect.z) / 2.0, 0, (rect.y + rect.w) / 2.0)
 	# Lớp thấp ở 2,4 m: cao hơn vách bụi mê cung và cả đầu Foxy (che kín khi không có đom đóm)
 	var layers := [[2.4, density, 0.0], [3.6, density * 0.6, 0.37]]
+	if tall:
+		layers = [[2.2, density, 0.0], [5.0, density, 0.37], [9.0, density, 0.71]]
 	for i in layers.size():
 		var mi := MeshInstance3D.new()
 		mi.name = "FogLayer%d" % i
@@ -51,6 +62,9 @@ func _ready() -> void:
 		m.set_shader_parameter("noise_tex", tex)
 		m.set_shader_parameter("rect", rect)
 		m.set_shader_parameter("density", layers[i][1])
+		m.set_shader_parameter("fog_color", fog_color)
+		m.set_shader_parameter("solid", solid)
+		m.set_shader_parameter("light_tint", light_tint)
 		m.set_shader_parameter("noise_offset", layers[i][2])
 		m.set_shader_parameter("hole_shift_z", (layers[i][0] - 0.8) / tan(deg_to_rad(camera_pitch_deg)))
 		m.render_priority = 10 + i
@@ -81,6 +95,9 @@ func _process(delta: float) -> void:
 			for h: Vector4 in n.fog_clear_points():
 				if holes.size() >= MAX_HOLES:
 					break
+				# chỉ lấy lỗ chạm vùng sương này (map nhiều vùng sương, nhiều đèn – không để tràn MAX_HOLES)
+				if h.x + h.z < rect.x or h.x - h.z > rect.z or h.y + h.z < rect.y or h.y - h.z > rect.w:
+					continue
 				holes.append(h)
 	var arr := PackedVector4Array()
 	arr.resize(MAX_HOLES)

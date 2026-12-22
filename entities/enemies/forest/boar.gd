@@ -111,7 +111,8 @@ func _can_start_attack() -> bool:
 func _windup_start() -> void:
 	super()
 	_ring.visible = false
-	_line.visible = true
+	# 12/2026: vệt đỏ đòn húc chỉ còn ở quái lớn (shows_warn_lane) – Lợn rừng báo bằng động tác gồng + cào chân
+	_line.visible = shows_warn_lane()
 
 
 func _windup_update(delta: float) -> void:

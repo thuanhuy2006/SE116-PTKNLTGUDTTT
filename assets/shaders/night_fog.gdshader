@@ -15,9 +15,13 @@ uniform sampler2D noise_tex : repeat_enable, filter_linear;
 uniform float noise_offset = 0.0;
 // Lỗ sương: (x, z, bán kính, độ trong 0..1)
 uniform int hole_count = 0;
-uniform vec4 holes[24];
+uniform vec4 holes[64];
 // Camera nghiêng nhìn từ phía nam: lỗ trên lớp sương cao h mét phải dời về phía camera (+Z) h·cot(góc chúc)
 uniform float hole_shift_z = 0.0;
+// 0 = sương mỏng có nhiễu (mặc định), 1 = đặc như bóng tối (map Rừng đêm) – lỗ sáng viền gọn hơn
+uniform float solid = 0.0;
+// Sương quanh nguồn sáng ánh lên màu này (a = độ mạnh, 0 = tắt – mặc định như cũ)
+uniform vec4 light_tint : source_color = vec4(1.0, 0.8, 0.45, 0.0);
 
 varying vec3 wpos;
 
@@ -30,18 +34,21 @@ void fragment() {
 	float n1 = texture(noise_tex, p * 0.035 + vec2(TIME * 0.012 + noise_offset, TIME * 0.007)).r;
 	float n2 = texture(noise_tex, p * 0.09 - vec2(TIME * 0.018, noise_offset)).r;
 	float a = density * (0.72 + 0.28 * n1) * (0.85 + 0.15 * n2);
+	a = mix(a, density * (0.94 + 0.06 * n1), solid);
 	float ex = min(p.x - rect.x, rect.z - p.x);
 	float ez = min(p.y - rect.y, rect.w - p.y);
 	a *= smoothstep(0.0, edge, min(ex, ez));
-	for (int i = 0; i < 24; i++) {
+	float glow = 0.0;
+	for (int i = 0; i < 64; i++) {
 		if (i >= hole_count) {
 			break;
 		}
 		vec4 h = holes[i];
 		float d = length(p - (h.xy + vec2(0.0, hole_shift_z)));
-		float clear = 1.0 - smoothstep(h.z * 0.45, h.z, d);
+		float clear = 1.0 - smoothstep(h.z * mix(0.45, 0.72, solid), h.z, d);
 		a *= 1.0 - clear * h.w;
+		glow = max(glow, (1.0 - smoothstep(h.z * 0.85, h.z * 1.35, d)) * h.w);
 	}
-	ALBEDO = fog_color.rgb;
+	ALBEDO = mix(fog_color.rgb, light_tint.rgb, glow * light_tint.a);
 	ALPHA = clamp(a * fade, 0.0, 1.0);
 }
