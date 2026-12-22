@@ -83,6 +83,18 @@ func t_pictures() -> void:
 		seen[h] = id
 	check(ids.size() == 26 and missing.is_empty(), "20 trang bị + 6 Echo đều có tranh 256 px (thiếu: %s)" % [missing])
 	check(twins.is_empty(), "không có hai món dùng chung một tranh (%s)" % [twins])
+	# tranh trang bị phủ kín ô, khung vẽ sẵn theo bậc: đổi bậc trong .tres mà quên dựng lại tranh thì báo ở đây
+	var wrong: Array[String] = []
+	for id: String in Catalog.items():
+		var img: Image = theme.item_icon_texture(id).get_image()
+		if img.is_compressed():
+			img.decompress()
+		var c := img.get_pixel(128, 7)
+		var low := img.get_pixel(128, 249)
+		var tier := 0 if c.s < 0.2 else (1 if low.h > 0.5 and low.h < 0.68 else (2 if low.h >= 0.68 else 3))
+		if tier != int(Catalog.item(id).rarity) or img.get_pixel(40, 40).a < 1.0 or img.get_pixel(128, 2).a < 0.9:
+			wrong.append("%s (tranh bậc %d, dữ liệu bậc %d)" % [id, tier, int(Catalog.item(id).rarity)])
+	check(wrong.is_empty(), "20 trang bị phủ kín ô, khung đúng bậc xám / lam / tím / vàng (sai: %s)" % [wrong])
 	for id: String in Catalog.echoes():
 		var ic: Control = theme.create_icon(id, Vector2(36, 36), Color.CYAN)
 		check(ic is TextureRect and (ic as TextureRect).texture == theme.item_icon_texture(id) and ic.modulate == Color.WHITE, "%s hiện đúng tranh, giữ nguyên màu" % id)

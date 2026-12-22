@@ -26,9 +26,9 @@ const WEAPON_SVG_PATHS := {
 
 const RARITY_NAMES: Array[String] = ["Thường", "Hiếm", "Sử Thi", "Huyền Thoại"]
 const RARITY_COLORS: Array[Color] = [
-	Color("#8CA89A"), # Thường - Xám lục dịu
+	Color("#A2ABB3"), # Thường - Xám
 	Color("#42A5F5"), # Hiếm - Lam ngọc
-	Color("#AB47BC"), # Sử Thi - Tím linh thạch
+	Color("#A95CF0"), # Sử Thi - Tím linh thạch
 	Color("#FFB300"), # Huyền Thoại - Vàng rực
 ]
 const RARITY_BG_TINTS: Array[Color] = [

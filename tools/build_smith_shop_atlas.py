@@ -17,8 +17,8 @@ WIDTH = 2048
 WOOD = "background:linear-gradient(#0000,#0005),url(models/swamp/planks/planks_wood_tile.png) 0 0/420px;"
 PAPER = "background:radial-gradient(ellipse at 50% 40%,#fbeecb 40%,#edd39a 85%,#d2a866);"
 BTN = "border-radius:14px;border:3px solid #5a2c10;box-shadow:0 5px 0 #4a220b,0 9px 12px #0008,inset 0 2px 0 #ffffff55;"
-RARITY = ["#8CA89A", "#3d8fd8", "#9c4fc0", "#e69a10"]
-GEM = ["#b9cdc2", "#4aa8ff", "#c25fe0", "#ffc02e"]
+RARITY = ["#9aa3ab", "#3d94ec", "#9f52e0", "#f0a814"]      # bậc: xám, lam, tím, vàng (cùng tông khung tranh trang bị – TIER trong paint.py)
+GEM = ["#c3cbd2", "#4aa8ff", "#b866f5", "#ffc02e"]
 ECHO = ("echo_sword", "echo_fan", "echo_guardian", "echo_gun", "echo_hammer", "echo_striker")
 
 S = []            # (tên, rộng, cao, tràn, html)
@@ -85,11 +85,11 @@ box("btn_round", 54, 54, "border-radius:50%;background:radial-gradient(#e9a13b,#
 box("btn_close", 46, 46, "border-radius:50%;background:radial-gradient(#8a5228,#4a260e);border:3px solid #d89a45;box-shadow:0 3px 6px #0008", 8)
 
 # --- ô đồ, bảng nhỏ
-box("slot", 50, 50, "border-radius:12px;background:#0b1512cc;border:2px solid #cfa45a", 1)
-box("slot_bag", 50, 50, "border-radius:12px;background:#2a1509;border:2px solid #cfa45a88", 1)
-box("slot_empty", 50, 50, "border-radius:12px;background:#0b151299;border:2px dashed #ffffff4d", 1)
-box("slot_hi", 50, 50, "border-radius:12px;background:#ffd45e22;border:2px solid #ffd45e;box-shadow:0 0 12px #ffd45e", 14)
-box("slot_warn", 50, 50, "border-radius:12px;border:3px solid #ff7a2e", 1)
+box("slot", 50, 50, "border-radius:5px;background:#0b1512cc;border:2px solid #cfa45a", 1)
+box("slot_bag", 50, 50, "border-radius:5px;background:#2a1509;border:2px solid #cfa45a88", 1)
+box("slot_empty", 50, 50, "border-radius:5px;background:#0b151299;border:2px dashed #ffffff4d", 1)
+box("slot_hi", 50, 50, "border-radius:5px;background:#ffd45e22;border:2px solid #ffd45e;box-shadow:0 0 12px #ffd45e", 14)
+box("slot_warn", 50, 50, "border-radius:5px;border:3px solid #ff7a2e", 1)
 box("odds", 120, 72, "border-radius:13px;background:#1d0f07e6;border:2px solid #a8702f", 1)
 box("bar", 60, 13, "border-radius:8px;background:#1b0c05;border:2px solid #a8702f")
 box("bar_fill", 60, 9, "border-radius:5px;background:linear-gradient(90deg,#d8441b,#ffc44d)")

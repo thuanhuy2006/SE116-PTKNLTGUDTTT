@@ -108,10 +108,10 @@ func _weapon_card(parent: Control, id: String, list: Array, talent: int, x: floa
 
 func _item(parent: Control, it: Variant, x: float, y: float, s: float) -> void:
 	var def: Resource = Catalog.item(String(it.get("id", ""))) if it is Dictionary else null
-	kit._img(parent, &"slot_bag" if def != null else &"slot_empty", x, y, s, s)
 	if def == null:
+		kit._img(parent, &"slot_empty", x, y, s, s)
 		return
-	kit._icon(parent, String(it.id), x + 2, y + 1, s - 4)
+	kit._icon(parent, String(it.id), x, y, s)
 	kit._stars(parent, x + s * 0.5, y + s - s * 0.24, int(it.get("star", 1)), s * 0.29)
 
 

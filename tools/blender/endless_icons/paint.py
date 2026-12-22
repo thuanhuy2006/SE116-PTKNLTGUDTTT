@@ -1,7 +1,7 @@
-"""Biến ảnh dựng 3D thành tranh, nét cọ (lọc Kuwahara 8 múi). Trang bị (items.py): vật tách nền trên vệt sơn màu;
+"""Biến ảnh dựng 3D thành tranh, nét cọ (lọc Kuwahara 8 múi). Trang bị (items.py): ô vuông kín, nền sơn + khung theo bậc;
 Lõi (cores.py): hình thoi viền vàng; Echo (echoes.py): tròn trong vòng ấn.
 python paint.py <thư mục ảnh dựng> <thư mục ra> tên…  (cần numpy, scipy, Pillow)"""
-import sys,math,random
+import sys,math,random,os,re
 import numpy as np
 from scipy import ndimage as ni
 from PIL import Image,ImageDraw
@@ -78,20 +78,75 @@ def swoosh(arcs,c,w=3):
         s+=[(P[i],P[i+1],w*math.sin(math.pi*(i+.5)/40)+.3,c) for i in range(40)]
     return lines(s)
 # trang bị: màu vệt sơn sau lưng vật (tối, sáng)
-SPLASH={'whetstone':('#b87a18','#ffd060'),'sword_tassel':('#0c8a90','#6af0e0'),'vampiric_blade':('#a01024','#ff6a6a'),'storm_eye':('#2a3ac0','#8aa0ff'),'hammer_seismic_anvil':('#c04a10','#ffa850'),
- 'eternal_crown':('#6a28c0','#d08aff'),'armor_breaker':('#6a9010','#d0f050'),'badge_endurance':('#128048','#70f0a0'),'energy_core':('#8a20c0','#f08aff'),'fan_cyclone_jade':('#0c9060','#7affc0'),
- 'fan_gale_charm':('#2070b0','#90d8ff'),'fire_ring':('#c03408','#ff9a40'),'frost_shard':('#1a60c8','#90dcff'),'gun_powder_pouch':('#b85a10','#ffb850'),'gun_ricochet_scope':('#0c7888','#60e8f0'),
- 'hammer_heavy_core':('#8a6a1c','#f0d070'),'lightning_gauntlet':('#5a2cc0','#c09aff'),'swift_feather':('#108878','#70f0d8'),'sword_echo_crest':('#3c34c8','#a8a0ff'),'phoenix_heart':('#c84408','#ffc050')}
+# Bậc trang bị: màu nền (góc tối, khói, quầng sáng), màu khung (sáng, giữa, tối). Bậc đọc từ data/endless/items/<id>.tres
+TIER=[(('#1d2126','#5b636b','#b4bec7'),('#ffffff','#b4bcc4','#6e777f')),(('#071a3a','#1c5cae','#62b6ff'),('#dcf2ff','#4aa6ff','#1c62c0')),
+ (('#1b0836','#6a2ab4','#c583ff'),('#f8e0ff','#b45cf6','#7428c4')),(('#2c0f02','#9a4a08','#ffb93c'),('#fffbd8','#ffc72e','#c47a10'))]
+def rarity(n):
+    t=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../data/endless/items',n+'.tres'),encoding='utf8').read(); m=re.search(r'^rarity = (\d)',t,re.M); return int(m[1]) if m else 0
+FIRE=((255,246,200),(255,170,50),(230,80,20)); GOLD=((255,255,235),(255,225,130),(230,160,40))
+# món → cạnh dài so với ô (> 1 = lấn mép), xoay, dời x, dời y (px/512), sáng, màu hắt, nền xoáy / vệt gió, hiệu ứng phía trước
+TILE={'whetstone':(1.13,0,6,6,1.12,'#ffd9a0',0,None,lambda:sparks(330,120,46,120,215,300,3,GOLD)),
+ 'sword_tassel':(1.3,0,-6,-26,1.1,'#ffffff',0,-50,lambda:swoosh(((40,470,470,330,.25),(20,360,300,500,-.2)),(170,190,196),15)),
+ 'swift_feather':(1.3,0,0,0,1.02,'#e8ffff',0,-52,lambda:swoosh(((20,420,330,500,.25),(200,30,500,200,.25),(10,250,150,60,.3)),(170,190,196),15)),
+ 'badge_endurance':(1.09,-8,0,0,1.18,'#b8ffd8',0,None,None),
+ 'gun_powder_pouch':(1.08,0,0,0,1.2,'#ffc98a',0,None,lambda:sparks(400,440,50,30,165,190,5,FIRE)),
+ 'vampiric_blade':(1.3,0,0,0,1.15,'#ff7a86',0,38,lambda:motes(34,4,(255,60,70),180,W,4)*.9),
+ 'fire_ring':(1.12,0,0,8,1.12,'#ffb060',0,None,lambda:sparks(256,200,130,0,360,330,8,FIRE,g=-40,w=4)),
+ 'frost_shard':(1.24,0,0,10,1.02,'#e0fbff',0,None,lambda:motes(60,6,(235,250,255),0,W,3)),
+ 'lightning_gauntlet':(1.16,8,0,22,1.22,'#d8c8ff',0,None,lambda:zap([((30,60),(240,150)),((490,90),(300,170)),((470,430),(330,300)),((40,400),(190,330))],5)),
+ 'hammer_heavy_core':(1.12,0,0,6,1.25,'#ffe08a',0,None,None),
+ 'fan_gale_charm':(1.2,-13,0,0,1.02,'#ffffff',0,-20,lambda:swoosh(((10,330,500,400,-.25),(20,150,480,60,.25),(30,470,480,480,-.15)),(150,205,250),15)),
+ 'fan_cyclone_jade':(1.42,0,0,38,1.12,'#a0ffd8',2.2,None,lambda:swoosh(((30,120,200,30,.3),(480,390,300,490,.3)),(150,235,200),14)),
+ 'energy_core':(1.24,0,0,0,1.15,'#ffb0ff',1.4,None,lambda:motes(50,3,(255,190,255),0,W,3)),
+ 'armor_breaker':(1.2,0,6,-8,1.14,'#fff08a',0,None,lambda:sparks(300,230,60,0,360,280,6,GOLD,g=30)),
+ 'storm_eye':(1.3,0,0,0,1.3,'#7ab0ff',2.6,None,None),
+ 'gun_ricochet_scope':(1.16,0,0,0,1.18,'#8ff4ff',0,-38,lambda:zap([((110,390),(20,500)),((20,500),(300,470)),((300,470),(500,350))],2,(150,245,255),4)),
+ 'sword_echo_crest':(1.18,0,0,6,1.12,'#d6d0ff',0,None,lambda:motes(36,9,(225,215,255),0,W,3)),
+ 'hammer_seismic_anvil':(1.16,0,0,10,1.2,'#ffb050',0,None,lambda:sparks(256,420,110,5,175,380,7,FIRE,w=4)),
+ 'phoenix_heart':(1.14,0,0,6,1.08,'#ffb040',0,None,lambda:sparks(256,280,150,0,360,360,4,FIRE,g=-40,w=4)),
+ 'eternal_crown':(1.06,-6,0,8,1.22,'#fff0a0',0,None,lambda:motes(46,2,(255,245,190),0,W,3.4))}
+FRONT=('whetstone','armor_breaker','gun_powder_pouch','lightning_gauntlet','frost_shard','energy_core','eternal_crown','sword_echo_crest')
 def dil(a,r): y,x=np.mgrid[-r:r+1,-r:r+1]; return np.clip(ni.gaussian_filter(ni.grey_dilation(a,footprint=np.hypot(x,y)<=r),1.2),0,1)[...,None]
-def sticker(im,fill=.8,edge=13,splash=None,seed=0,out=256):
-    """vật tách nền: nét viền nâu, viền kem dày; `splash` = vệt sơn loang sau lưng (trang bị)"""
+def rays(n,seed,cx=.5,cy=.5):
+    y,x=np.mgrid[0:W,0:W]/W; a=(np.arctan2(y-cy,x-cx)/math.tau+.5)*n+seed*.37; return (np.clip(np.sin(a*math.tau)*1.6,0,1)*np.clip(np.hypot(x-cx,y-cy)*2.2,0,1))[...,None]
+def frame(t,b=27,rd=30):
+    """khung kim loại theo bậc, vát sáng trên-trái; bậc vàng thêm ngọc ở bốn góc → (màu, độ phủ khung, mặt nạ ô)"""
+    hi,mid,lo=map(hx,TIER[t][1]); y,x=np.mgrid[0:W,0:W]+.5; h=W/2
+    def sd(r,ins): q=np.maximum(np.abs(np.stack([x-h,y-h]))-(h-ins-r),0); return np.hypot(*q)-r+np.minimum(np.maximum(np.abs(x-h),np.abs(y-h))-(h-ins-r),0)
+    cov=lambda d:np.clip(.5-d,0,1)[...,None]
+    o=cov(sd(rd,1)); m=cov(sd(rd-6,6)); inn=cov(sd(rd-16,b)); k=cov(sd(rd-19,b+5))
+    l=np.clip((1.3-(x+y)/W),0,1)[...,None]; gr=lo+(mid-lo)*np.clip(l*2,0,1)+(hi-mid)*np.clip(l*2-1,0,1)
+    e=cov(sd(rd-10,13)); bev=np.where(e>.5,gr*.82,gr*1.12)
+    c=hx('#140a06')*(1-m)+bev*m; a=o-inn; dark=(inn-k)*.75
+    if t==3:
+        for u,v in ((30,30),(W-30,30),(30,W-30),(W-30,W-30)):
+            q=np.abs(x-u)+np.abs(y-v)
+            for r,f in ((33,'#1c0c02'),(27,'#ffe98a'),(17,'#e0331c'),(7,'#ffd0b0')): g=np.clip((r-q)*.7+.5,0,1)[...,None]; c=c*(1-g)+hx(f)*g; a=np.maximum(a,g)
+        o=np.maximum(o,a)
+    return c,a,dark,o
+def tile(im,n,out=256):
+    """ô vuông kín: nền sơn + khung theo bậc, vật phóng to lấn mép"""
+    t=rarity(n); k,rot,dx,dy,gain,lit,swirl,streak,fx=TILE[n]; seed=sum(map(ord,n)); c0,c1,c2=TIER[t][0]
+    im=im.rotate(rot,Image.BICUBIC,expand=True); im=im.crop(im.getbbox()); q=W*k/max(im.size)*(.93 if min(im.size)/max(im.size)>.9 else 1); im=im.resize((round(im.width*q),round(im.height*q)),Image.LANCZOS)
+    o=Image.new('RGBA',(W,W)); o.paste(im,((W-im.width)//2+dx,(W-im.height)//2+dy)); a=np.asarray(o)/255.; al=a[...,3]
+    b=bg(c0,c1,c2,.5,.46,seed,swirl,streak); y,x=np.mgrid[0:W,0:W]/W; halo=ni.gaussian_filter(al,46)[...,None]
+    b=b+rays(9+t*3,seed)*hx(c2)*(.05+.05*t); b=screen(b,hx(lit)*halo*np.clip(1.1-np.hypot(x-.5,y-.5)*1.3,0,1)[...,None]*.34)
+    if fx and n not in FRONT: b=screen(b,bloom(fx(),1.1))
+    sh=np.roll(ni.gaussian_filter(al,13),(16,10),(0,1))[...,None]; b=b*(1-sh*.62)
+    ink=dil(al,5); b=b*(1-ink)+hx('#170b08')*ink
+    c=np.clip(a[...,:3]*gain,0,1); m=c.mean(-1,keepdims=True); c=np.clip(m+(c-m)*1.16,0,1)
+    ed=np.clip(al-np.roll(ni.gaussian_filter(al,4),(7,7),(0,1)),0,1)[...,None]; c=screen(c,hx(lit)*ed*.75)      # viền sáng phía trên-trái
+    c=c*(1-.22*np.clip(y*1.5-.7,0,1)[...,None]); p=b*(1-al[...,None])+c*al[...,None]
+    p=kuwa(np.clip(p,0,1),4)*.8+np.clip(p,0,1)*.2
+    if fx and n in FRONT: p=screen(p,bloom(fx(),.6))
+    v=np.clip((np.hypot((x-.5)*1.05,y-.5)-.44)*1.5,0,.55)[...,None]; p=p*(1-v)
+    f,fa,dk,o=frame(t); p=p*(1-dk); p=p*(1-fa)+f*fa
+    r=Image.fromarray((np.clip(np.concatenate([p,np.clip(o,0,1)],-1),0,1)*255+.5).astype('uint8'),'RGBA').convert('RGBa').resize((out,out),Image.LANCZOS).convert('RGBA'); return r
+def sticker(im,fill=.8,edge=13,out=256):
+    """vật tách nền: nét viền nâu, viền kem dày (Foxy ở màn gục ngã / tổng kết)"""
     im=im.convert('RGBA'); im=im.crop(im.getbbox()); k=W*fill/max(im.size); im=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS); o=Image.new('RGBA',(W,W),(0,0,0,0)); o.paste(im,((W-im.width)//2,(W-im.height)//2))
     a=np.asarray(o)/255.; al=a[...,3:]; c=kuwa(a[...,:3],3); g=c.mean(-1,keepdims=True); c=np.clip((g+(c-g)*1.18)*1.08,0,1); w=dil(al[...,0],edge); ln=dil(al[...,0],5)
     rgb=np.array([1,.965,.87])*(1-ln)+np.array([.23,.1,.05])*ln; rgb=rgb*(1-al)+c*al; sh=np.clip(ni.gaussian_filter(np.roll(w,9,0),(8,8,0)),0,1)*.5; A=w+sh*(1-w); C=(rgb*w+np.array([.12,.05,.02])*sh*(1-w))
-    if splash:
-        y,x=(np.mgrid[0:W,0:W]-W/2)/(W/2); r=np.hypot(x,y); th=np.arctan2(y,x); R=random.Random(seed); e=.89+sum(R.uniform(.02,.05)*np.sin(q*th+R.uniform(0,6.3)) for q in (2,3,5,8,13)); m=np.clip((e-r)*60,0,1)
-        for _ in range(9): t,q,z=R.uniform(0,6.3),R.uniform(.9,.96),R.uniform(.015,.045); m=np.maximum(m,np.clip((z-np.hypot(x-q*math.cos(t),y-q*math.sin(t)))*60,0,1))       # giọt sơn văng
-        n=noise(seed+7,5,1.1); u=np.clip(n*.75+(1-r)*.45-.1,0,1)[...,None]; s=hx(splash[0])*(1-u)+hx(splash[1])*u; s=s*(1-.35*np.clip((r-e+.09)/.09,0,1)[...,None]); m=m[...,None]*.96; C=C+s*m*(1-A); A=A+m*(1-A)
     return Image.fromarray((np.clip(np.dstack([C/np.maximum(A,1e-4),A]),0,1)*255).astype('uint8')).resize((out,out),Image.LANCZOS)
 # 16 Lõi (cores.py): tranh cắt hình thoi, viền theo loại Lõi (đánh = cam, tiền = vàng, đột biến = tím)
 CORE={
@@ -147,5 +202,5 @@ def medal(src,n,out=256):
 if __name__=='__main__':
     for n in sys.argv[3:]:
         f=f'{sys.argv[1]}/{n}.png'
-        im=diamond(sys.argv[1],n) if n in CORE else medal(sys.argv[1],n) if n in ECHO else sticker(Image.open(f),.88,13,SPLASH[n],sum(map(ord,n)))
+        im=diamond(sys.argv[1],n) if n in CORE else medal(sys.argv[1],n) if n in ECHO else tile(Image.open(f),n)
         im.save(f'{sys.argv[2]}/{n}.png',optimize=True); print('OK',n,flush=True)

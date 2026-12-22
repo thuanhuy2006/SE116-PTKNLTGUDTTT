@@ -245,12 +245,12 @@ func _slot(parent: Control, n: String, item: Variant, loc: Dictionary, x: float,
 	if not has:
 		return b
 	var id := String(item.id)
-	_icon(b, id, -s * 0.04, -s * 0.06, s * 1.08)
+	_icon(b, id, 0, 0, s)      # tranh phủ kín ô, khung bậc nằm trong tranh
 	_stars(b, s * 0.5, s - s * 0.18, int(item.star), s * 0.29)
 	if String(loc.zone) == "weapon" and not Info.fits(id, StringName(String(loc.weapon))):
 		_panel(b, &"slot_warn", 0, 0, s, s, 12)
 	if shop.get("selected_loc") == loc:
-		_panel(b, &"slot_hi", 0, 0, s, s, 12)
+		_panel(b, &"slot_hi", -4, -4, s + 8, s + 8, 12)      # viền chọn ôm ngoài khung bậc
 	b.set_meta("item_id", id)
 	_hover(b, {"kind": "item", "loc": loc})
 	return b
@@ -354,7 +354,7 @@ func _detail(focus: Dictionary) -> void:
 	elif String(d.icon) == "":
 		_img(p, &"core_off", 41, 41, 46, 46)
 	else:
-		_icon(p, d.icon, 10, 10, 108, CREAM)
+		_icon(p, d.icon, 16, 16, 98, CREAM)
 	var tw := w - 136.0
 	var ty := 18.0 + _para(p, d.name, 122, 18, tw, _v(26, 34), INK, FONT_H, 66) + 4.0
 	var ss := _v(17, 24)
@@ -583,7 +583,8 @@ func _card(row: Control, i: int, o: Dictionary) -> void:
 		_img(b, StringName("thumb%d" % r), tx, ty)
 		_img(b, StringName("tails%d" % int(d.tails)), tx + 6, ty + 22, 104, 59)
 	else:
-		_icon(b, d.icon, tx - 3, ty - 10, 122)
+		var tile: bool = String(o.kind) == "item"      # tranh trang bị là ô vuông có khung
+		_icon(b, d.icon, tx + (3.0 if tile else -3.0), ty - (4.0 if tile else 10.0), 110 if tile else 122)
 	if String(d.weapon) != "":
 		_img(b, &"badge", tx + 88, ty + 76)
 		_icon(b, d.weapon, tx + 94, ty + 82, 22, CREAM)
