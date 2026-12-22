@@ -622,6 +622,7 @@ func t_weapon_tags_and_new_items() -> void:
 	equip("gun_powder_pouch", 1, &"Gun")
 	check(foxy.gun_max_ammo == base_ammo + 4, "Bao Thuốc Súng 1★: +4 đạn (%d)" % foxy.gun_max_ammo)
 	foxy.gun_ammo = 0
+	mod.crit_chance = 0.0 # món này cộng chí mạng – bỏ may rủi khỏi phép đo
 	check(near(hit(a, 10.0), 10.0 * 1.08 * 1.45), "Bao Thuốc Súng 1★: viên cuối +45%% ST")
 	equip("gun_powder_pouch", 3, &"Gun")
 	check(foxy.gun_max_ammo == base_ammo + 12, "Bao Thuốc Súng 3★: +12 đạn (%d)" % foxy.gun_max_ammo)

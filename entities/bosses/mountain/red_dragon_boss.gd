@@ -198,6 +198,7 @@ var _stuck_t := 0.0
 var _wind_cd := 0.0
 var _air_cd := 2.0
 var _next_air_dive := true
+var _fall_low := false
 var _struck := false
 var _blocked_rocks: Array = []
 var _telegraph: MeshInstance3D
@@ -509,18 +510,34 @@ func _begin_phase2() -> void:
 		_strikes.append({"pos": p, "at": at, "aim": i % 4 == 3, "ring": null, "done": false})
 
 
+## Vô Tận: đang đáp dưới đất thở (`air_rest_time`) – qua mốc máu lúc này thì khỏi diễn cảnh đáp / rơi từ trên cao
+func _resting_on_ground() -> bool:
+	return act == Act.DIVE and _sub == 4 and _alt < 3.0 * model_scale
+
+
 func _begin_land() -> void:
+	var grounded := _resting_on_ground()
 	_cancel_attack_fx()
 	_set_stage(Stage.GROUND_B)
+	if grounded:
+		_settle_ground()
+		_start_wind()
+		return
 	_set_act(Act.LAND)
 	_sub = 0
 	_wind_after = Stage.GROUND_B
 
 
 func _begin_fall() -> void:
+	var grounded := _resting_on_ground()
 	_cancel_attack_fx()
 	_set_stage(Stage.DOWNED)
+	if grounded:
+		Sfx.play_3d(&"boss_roar", focus_point(), 2.0, 0.0, 0.7)
+		_collapse()
+		return
 	_set_act(Act.FALL)
+	_fall_low = _alt < hover_height * model_scale * 0.8
 	_begin_clip_motion(_alt)
 	_play("air_hurt_fall", 0.15)
 	Sfx.play_3d(&"boss_roar", focus_point(), 2.0, 0.0, 0.7)
@@ -1272,16 +1289,22 @@ func _land_update(delta: float) -> void:
 
 
 func _fall_update(_delta: float) -> void:
-	if _t >= _clip_len("air_hurt_fall"):
-		_settle_ground()
-		_shake(0.35)
-		Sfx.play_3d(&"hammer_knockup_slam", global_position, 1.5, 0.05, 0.70)
-		_dust_ring(global_position, 9.0 * model_scale)
-		_set_act(Act.DOWN_WAIT)
-		_downed_fire_t = 2.5
-		_downed_hit = false
-		# nằm thêm chút rồi gượng dậy (idle chậm – hết sức)
-		_wait = 1.5
+	# clip luôn hạ đủ 20 m: ngã lúc đang bay thấp (giữa cú táp) thì chạm sàn là dừng, không rơi xuyên xuống dưới
+	if _t >= _clip_len("air_hurt_fall") or (_fall_low and _alt <= 0.0):
+		_collapse()
+
+
+## Quỵ xuống sàn → DOWN_WAIT
+func _collapse() -> void:
+	_settle_ground()
+	_shake(0.35)
+	Sfx.play_3d(&"hammer_knockup_slam", global_position, 1.5, 0.05, 0.70)
+	_dust_ring(global_position, 9.0 * model_scale)
+	_set_act(Act.DOWN_WAIT)
+	_downed_fire_t = 2.5
+	_downed_hit = false
+	# nằm thêm chút rồi gượng dậy (idle chậm – hết sức)
+	_wait = 1.5
 
 
 func _down_wait_update(delta: float) -> void:

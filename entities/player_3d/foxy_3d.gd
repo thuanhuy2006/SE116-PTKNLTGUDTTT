@@ -2696,7 +2696,7 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 		if c == null or not is_instance_valid(c):
 			continue
 		# bia / ếch đứng xa (gun_target) chỉ được tự nhắm trong nón trước mặt (_facing_gun_switch)
-		if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet") or c.is_in_group("gun_target"):
+		if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet") or c.is_in_group("gun_target") or _aim_skips_shielded(c):
 			continue
 		var d_xz := my_xz.distance_to(Vector2(c.global_position.x, c.global_position.z))
 		if c.is_in_group("enemy") or c.get_node_or_null("HurtArea3D") != null:
@@ -2723,6 +2723,8 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 
 	# mắt công tắc / bia / ếch nằm trong nón trước mặt Foxy → ưu tiên hơn quái
 	var best_target: Node3D = _facing_gun_switch(candidates)
+	if best_target == null and best_enemy_any == null and combat_modifier != null:
+		best_target = _nearest_boss_object(candidates)
 	if best_target == null and best_obj != null and best_obj.is_in_group("weapon_switch") and obj_dist <= 8.5:
 		if best_enemy_los == null or (enemy_los_dist > 12.0 and obj_dist * 2.0 < enemy_los_dist):
 			best_target = best_obj
@@ -2747,6 +2749,22 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	if move_dir != Vector3.ZERO:
 		face_direction(move_dir, true)
 	return null
+
+
+## Vô Tận: không còn quái nào để bắn (Boss đang có khiên) → Trụ / hoa / Cầu Cát gần nhất ở mọi hướng, không cần quay mặt
+func _nearest_boss_object(candidates: Array) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for c in candidates:
+		var n := c as Node3D
+		if n == null or not is_instance_valid(n) or not n.is_in_group("gun_target") \
+				or not (n.has_method("is_aimable") and bool(n.call("is_aimable"))):
+			continue
+		var d := Vector2(n.global_position.x - global_position.x, n.global_position.z - global_position.z).length()
+		if d < best_d and _has_gun_line_of_sight(n):
+			best = n
+			best_d = d
+	return best
 
 
 ## Quái / bia / mắt công tắc gần nhất nằm sát hướng ngắm `dir` (±`gun_touch_assist_deg`), không bị che – null nếu không có.
@@ -3279,9 +3297,9 @@ func _try_collect_enemy(node: Node, center: Vector3, radius: float, out_map: Dic
 	var enemy := _resolve_enemy_node(node)
 	if enemy == null or out_map.has(enemy.get_instance_id()):
 		return
-	# Vô Tận: Boss và Trụ / hoa của Boss to nên đo tới MÉP thân – đo tới tâm thì Búa đứng sát vẫn hụt
+	# Vô Tận: Boss (cả từng phần thân rồng) và Trụ / hoa của Boss to nên đo tới MÉP thân – đo tới tâm thì Búa đứng sát vẫn hụt
 	var reach := radius
-	if combat_modifier != null and (enemy.is_in_group("boss") or enemy.is_in_group("gun_target")) and enemy.has_method("body_radius"):
+	if combat_modifier != null and (enemy.is_in_group("boss") or enemy.is_in_group("gun_target") or enemy.is_in_group("gun_air_target")) and enemy.has_method("body_radius"):
 		reach += float(enemy.call("body_radius"))
 	if enemy.global_position.distance_to(center) <= reach:
 		out_map[enemy.get_instance_id()] = enemy
@@ -3615,6 +3633,12 @@ func melee_stop_distance(n: Node3D) -> float:
 	return r + melee_pull_gap
 
 
+## Vô Tận: Boss đang có khiên / miễn sát thương thì tự ngắm (chém lẫn bắn) bỏ qua – để đánh Trụ, hoa, Cầu Cát cạnh nó
+func _aim_skips_shielded(e: Node3D) -> bool:
+	return combat_modifier != null and ((e.has_method("is_shield_active") and bool(e.call("is_shield_active"))) \
+			or (e.has_method("is_invulnerable") and bool(e.call("is_invulnerable"))))
+
+
 func _melee_valid(e: Node3D, radius: float, pref_dir: Vector3) -> bool:
 	if not is_instance_valid(e) or not e.is_inside_tree() or not e.is_visible_in_tree():
 		return false
@@ -3622,9 +3646,7 @@ func _melee_valid(e: Node3D, radius: float, pref_dir: Vector3) -> bool:
 		return false
 	if e.is_in_group("squirrel") and e.has_method("is_hittable") and not bool(e.call("is_hittable")):
 		return false
-	# Vô Tận: Boss đang có khiên / miễn sát thương thì không hút hướng chém – để đánh Trụ, hoa, Cầu Cát ngay cạnh nó
-	if combat_modifier != null and ((e.has_method("is_shield_active") and bool(e.call("is_shield_active"))) \
-			or (e.has_method("is_invulnerable") and bool(e.call("is_invulnerable")))):
+	if _aim_skips_shielded(e):
 		return false
 	var to := melee_target_point(e) - global_position
 	if absf(to.y) > 2.5:

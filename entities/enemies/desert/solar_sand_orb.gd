@@ -186,6 +186,11 @@ func on_tail_hit(_from_pos: Vector3, _is_heavy: bool = false) -> void:
 	reflect_toward_boss()
 
 
+## Vô Tận: đòn quét vòng của Búa đo tới mép này – quả cầu bay tới nhanh mà Búa vung chậm
+func body_radius() -> float:
+	return 0.6
+
+
 func is_aimable() -> bool:
 	return not reflected and not _done
 

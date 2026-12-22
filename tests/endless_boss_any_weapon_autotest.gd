@@ -317,6 +317,22 @@ func t_pharaoh() -> void:
 		await steps(10)
 
 
+	# Súng: Boss có khiên đứng gần hơn Trụ, Foxy nhìn hướng khác → vẫn phải ngắm Trụ
+	foxy.switch_weapon(&"Gun")
+	var far: Node3D = load("res://entities/objects/desert/tomb_healing_pillar.tscn").instantiate()
+	current_scene.add_child(far)
+	far.set_attackable(true)
+	foxy.global_position = Vector3(boss.global_position.x + 4.0, 0.2, boss.global_position.z)
+	far.global_position = Vector3(boss.global_position.x + 4.0, 0.0, boss.global_position.z + 6.0)
+	await steps(5)
+	foxy.face_direction(Vector3.LEFT, true)
+	check(foxy.aim_at_nearest_enemy() == far, "Súng: tự ngắm Trụ, bỏ qua Pharaoh đang có khiên (%s)" % foxy.last_gun_target)
+	boss._shield_active = false
+	foxy.face_direction(Vector3.LEFT, true)
+	check(foxy.aim_at_nearest_enemy() == boss, "hết khiên → ngắm lại Pharaoh")
+	far.queue_free()
+
+
 func t_mire() -> void:
 	print("\n[Vua Đầm Lầy]")
 	if not await _enter(&"mire", SWAMP):
@@ -409,3 +425,45 @@ func t_dragon() -> void:
 		var hits := await _plain_hits(14.0, keep, func() -> Array: return boss._parts.filter(func(q) -> bool: return q.active))
 		check(hits >= (4 if w == &"Hammer" or w == &"Gun" else 8), "%s: đánh thường trúng rồng đang bay (%d lần / 14 s)" % [w, hits])
 	boss.hp = keep
+	# tụt xuống 10% giữa cú táp (đang bay thấp): ngã tới sàn là dừng, không lún xuống dưới
+	boss._set_stage(boss.Stage.AIR_C)
+	boss._next_air_dive = true
+	boss._air_cd = 0.0
+	boss._set_act(boss.Act.HOVER)
+	for i in 900:
+		await physics_frame
+		_calm()
+		if boss.act == boss.Act.DIVE and boss._sub == 2:
+			break
+	boss.hp = boss.hp_max * 0.12
+	boss.take_hit(boss.hp_max * 0.05, Vector3.BACK)
+	var bite_lo := 0.0
+	for i in 300:
+		await physics_frame
+		_calm()
+		bite_lo = minf(bite_lo, boss._alt)
+	check(boss.act == boss.Act.DOWN_WAIT and bite_lo > -1.5, "ngã giữa cú táp → nằm trên sàn (thấp nhất %.1f)" % bite_lo)
+	# qua mốc máu đúng lúc rồng đang đáp dưới đất thở: không bay vọt lên rồi đáp lại, không rơi xuyên sàn
+	for low in [false, true]:
+		boss._set_stage(boss.Stage.AIR_C if low else boss.Stage.AIR_A)
+		boss._next_air_dive = true
+		boss._air_cd = 0.0
+		boss._set_act(boss.Act.HOVER)
+		for i in 900:
+			await physics_frame
+			_calm()
+			if boss.act == boss.Act.DIVE and boss._sub == 4 and boss._alt < 0.1:
+				break
+		boss.hp = boss.hp_max * (0.12 if low else 0.77)
+		boss.take_hit(boss.hp_max * 0.05, Vector3.BACK)
+		var lo := 0.0
+		var hi := 0.0
+		for i in 240:
+			await physics_frame
+			_calm()
+			lo = minf(lo, boss._alt)
+			hi = maxf(hi, boss._alt)
+		check(boss.stage == (boss.Stage.DOWNED if low else boss.Stage.GROUND_B) and lo > -1.0 and hi < 3.0,
+			"đang ở dưới đất mà tụt xuống %d%% máu → ở yên trên sàn (độ cao %.1f … %.1f)" % [10 if low else 75, lo, hi])
+		for r in get_nodes_in_group("dragon_rock"):
+			r.shatter()
