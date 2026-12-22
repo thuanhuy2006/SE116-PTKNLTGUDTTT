@@ -24,6 +24,8 @@ var hit_radius: float = 0.58
 const HIT_COLUMN_DOWN := 2.0
 const HIT_COLUMN_UP := 1.6
 var is_enhanced: bool = false
+## Loại đòn (Vô Tận) ghi lúc bắn: "ult" = phân thân của chiêu R, "dash" = chém lướt; trống = đạn thường / cường hóa.
+var hit_kind: String = ""
 var enhanced_push_speed: float = 16.0
 var piercing: bool = false
 var passive_swing_id: int = 0
@@ -480,7 +482,7 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 	enemy.set_meta(&"gun_hit_frame", Engine.get_physics_frames())
 	var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 	if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
-		caster.call("begin_hit_source", "gun_e" if is_enhanced else "basic", &"Gun")
+		caster.call("begin_hit_source", _hit_source_kind(), &"Gun")
 	if hurt != null:
 		hurt.take_damage(kb_vec, damage)
 	elif enemy.has_method("take_damage"):
@@ -502,6 +504,12 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 		caster.call("award_normal_attack_passive", passive_swing_id, passive_gain_amount)
 	if caster != null and is_instance_valid(caster) and caster.has_signal("attack_landed"):
 		caster.emit_signal("attack_landed", enemy)
+
+
+func _hit_source_kind() -> String:
+	if hit_kind != "":
+		return hit_kind
+	return "gun_e" if is_enhanced else "basic"
 
 
 func _explode_cannonball(pos: Vector3) -> void:
@@ -528,7 +536,7 @@ func _explode_cannonball(pos: Vector3) -> void:
 
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 			if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
-				caster.call("begin_hit_source", "gun_e" if is_enhanced else "basic", &"Gun")
+				caster.call("begin_hit_source", _hit_source_kind(), &"Gun")
 			if hurt != null:
 				hurt.take_damage(push_dir * 0.45, damage)
 			elif enemy.has_method("take_damage"):

@@ -617,11 +617,10 @@ func _roll_offer() -> Dictionary:
 	r *= total
 	if r < talent_w:
 		var w: StringName = talent_targets[rng.randi_range(0, talent_targets.size() - 1)]
-		var lv := int(weapon_talents.get(w, 0))
-		var tdef: Resource = Catalog.talent(w)
-		var rarity := int(tdef.tier_rarities[lv]) if tdef != null else 0
-		return {"kind": "talent", "id": String(w), "weapon": String(w), "rarity": rarity,
-			"cost": Rules.talent_cost(lv), "sold": false, "locked": false}
+		var offer := {"kind": "talent", "id": String(w), "weapon": String(w), "rarity": 0,
+			"cost": 0, "sold": false, "locked": false}
+		_price_talent_offer(offer)
+		return offer
 	var rarity := Rules.roll_rarity(shop_level, rng)
 	if r < talent_w + stat_w:
 		var ids: Array = Catalog.stat_cards().keys().filter(func(c: String) -> bool: return not stat_card_full(c))
@@ -632,6 +631,24 @@ func _roll_offer() -> Dictionary:
 	var iid := String(pool[rng.randi_range(0, pool.size() - 1)])
 	return {"kind": "item", "id": iid, "rarity": rarity, "cost": Rules.RARITY_COSTS[rarity],
 		"sold": false, "locked": false}
+
+
+## Giá + độ hiếm của thẻ Thiên Phú theo mốc SẮP mua của vũ khí đó (đã đủ mốc thì để nguyên – thẻ không mua được nữa).
+func _price_talent_offer(offer: Dictionary) -> void:
+	var w := StringName(String(offer.get("weapon", "")))
+	var lv := int(weapon_talents.get(w, 0))
+	if lv >= Rules.MAX_TALENT:
+		return
+	var tdef: Resource = Catalog.talent(w)
+	offer["rarity"] = int(tdef.tier_rarities[lv]) if tdef != null else 0
+	offer["cost"] = Rules.talent_cost(lv)
+
+
+## Mốc Thiên Phú vừa đổi (mua / nạp bản lưu): mọi thẻ Thiên Phú còn trong quầy, kể cả ô đang khóa, tính lại giá.
+func _reprice_talent_offers() -> void:
+	for o in locked_shop_offers:
+		if o is Dictionary and String(o.get("kind", "")) == "talent" and not bool(o.get("sold", false)):
+			_price_talent_offer(o)
 
 
 ## Thẻ chỉ số đã cộng đủ mức tối đa (chỉ tính phần thẻ cộng mãi, không tính đồ – đồ tháo ra được).
@@ -679,6 +696,7 @@ func buy_offer(index: int) -> bool:
 			return false
 	offer["sold"] = true
 	offer["locked"] = false
+	_reprice_talent_offers()
 	_after_shop_action()
 	return true
 
@@ -1115,6 +1133,7 @@ func from_save_dict(d: Dictionary) -> bool:
 	for w in unlocked_weapons:
 		weapon_talents[w] = clampi(int(talents.get(String(w), 0)), 0, Rules.MAX_TALENT)
 		weapon_items[w] = _sanitize_items(items.get(String(w), []), Rules.WEAPON_SLOTS)
+	_reprice_talent_offers()
 	bench_items = _sanitize_items(d.get("bench_items", []), Rules.BENCH_SIZE)
 	for a in d.get("active_augments", []):
 		active_augments.append(String(a))

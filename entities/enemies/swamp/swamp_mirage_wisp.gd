@@ -118,7 +118,8 @@ func _summon_missing() -> void:
 		c.master = self
 		c.use_type_stats = false
 		c.max_hp = 1.0
-		c.damage = damage
+		# Vô Tận nhân sát thương theo Giai đoạn cho mọi quái gọi thêm → đưa số GỐC, không thì phân thân bị nhân 2 lần
+		c.damage = int((get_meta("endless_base", {}) as Dictionary).get("damage", damage))
 		c.move_speed = move_speed
 		c.windup_time = windup_time
 		c.recover_time = recover_time * 1.3

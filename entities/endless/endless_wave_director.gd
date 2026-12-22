@@ -30,6 +30,10 @@ const POOL_PATH := "res://data/endless/enemy_pool.tres"
 ## Vòng sáng báo trước khi quái hiện hình (giây).
 @export var telegraph_time: float = Rules.TELEGRAPH_TIME
 @export var max_alive: int = Rules.MAX_ALIVE
+## Trên sân chỉ còn quái ẨN NẤP (Rắn cát ngụy trang, Bọ cạp vùi cát, Dơi treo trần) quá chừng này giây thì chúng tự
+## chui ra (như ArenaEncounter); vừa ra chưa hạ con nào thì chờ lâu hơn cho kịp phục kích.
+const WAKE_HIDDEN_AFTER := 1.5
+const WAKE_HIDDEN_FRESH := 8.0
 ## X-3: số quái mỗi tiểu đợt và quãng nghỉ giữa hai tiểu đợt.
 @export var sub_wave_size: int = Rules.SUB_WAVE_SIZE
 @export var sub_wave_pause: float = Rules.SUB_WAVE_PAUSE
@@ -59,6 +63,8 @@ var _alive: Array[Node] = []
 var _current_sub: int = 0
 var _sub_pause: float = 0.0
 var _spawning: bool = false
+var _hidden_t: float = 0.0
+var _kills_since_spawn: int = 0
 var _hp_mult: float = 1.0
 var _dmg_mult: float = 1.0
 var _speed_mult: float = 1.0
@@ -92,9 +98,9 @@ func build_wave_plan(p_stage: int, p_round: int, p_rng: RandomNumberGenerator) -
 	# tông Giai đoạn xoay vòng 4 vùng (12/2026: thêm quái Đầm lầy / Núi đá – kẻ xâm lấn khắc chế vũ khí)
 	var region: String = ["forest", "desert", "swamp", "mountain"][theme]
 	var bias := 0.5
-	var small: Array[Dictionary] = pool.of_tier(0)
-	var medium: Array[Dictionary] = pool.of_tier(1)
-	var elite: Array[Dictionary] = pool.of_tier(2)
+	var small := _beatable(pool.of_tier(0))
+	var medium := _beatable(pool.of_tier(1))
+	var elite := _beatable(pool.of_tier(2))
 	var out: Array[Dictionary] = []
 	var small_ratio := Rules.wave_small_ratio(p_round)
 	var elites := Rules.wave_elites(p_stage, p_round)
@@ -106,6 +112,16 @@ func build_wave_plan(p_stage: int, p_round: int, p_rng: RandomNumberGenerator) -
 		var sub := (out.size() / maxi(sub_wave_size, 1)) if Rules.wave_has_sub_waves(p_round) else 0
 		out.append(_plan_entry(pool.pick_weighted(list, p_rng, region, bias), sub))
 	return out
+
+
+## Bỏ quái miễn nhiễm với vũ khí DUY NHẤT người chơi đang có ("immune_to" trong bể – Mạt Từ Thạch hút mọi đạn Súng):
+## không có cách nào hạ thì trận không bao giờ xong. Có từ 2 vũ khí trở lên thì đổi vũ khí là đánh được.
+func _beatable(list: Array[Dictionary]) -> Array[Dictionary]:
+	var erm := _erm()
+	var owned: Array = erm.get("unlocked_weapons") if erm != null and bool(erm.get("is_active")) else []
+	if owned.size() != 1:
+		return list
+	return list.filter(func(e: Dictionary) -> bool: return String(e.get("immune_to", "")) != String(owned[0]))
 
 
 func _plan_entry(e: Dictionary, sub: int) -> Dictionary:
@@ -134,6 +150,8 @@ func start_wave(p_stage: int, p_round: int) -> void:
 	max_alive_seen = 0
 	combat_elapsed = 0.0
 	overtime_tier = 0
+	_hidden_t = 0.0
+	_kills_since_spawn = 0
 	running = true
 	if not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
@@ -188,7 +206,7 @@ func _tick_minions(delta: float) -> void:
 
 func _minion_entry() -> Dictionary:
 	var region: String = ["forest", "desert", "swamp", "mountain"][(stage - 1) % 4]
-	var list: Array[Dictionary] = pool.of_tier(0) if rng.randf() < MINION_SMALL_RATIO else pool.of_tier(1)
+	var list := _beatable(pool.of_tier(0) if rng.randf() < MINION_SMALL_RATIO else pool.of_tier(1))
 	return _plan_entry(pool.pick_weighted(list, rng, region, 0.5), 0)
 
 
@@ -239,6 +257,7 @@ func _physics_process(delta: float) -> void:
 			_refresh_overtime_on_alive()
 	_tick_pending(delta)
 	_fill_field(delta)
+	_tick_hidden(delta)
 	max_alive_seen = maxi(max_alive_seen, _alive.size())
 	if _queue.is_empty() and _pending.is_empty() and _alive.is_empty():
 		running = false
@@ -263,6 +282,21 @@ func _tick_pending(delta: float) -> void:
 			if ring != null and is_instance_valid(ring):
 				ring.queue_free()
 			_spawn(p.entry, p.pos)
+
+
+func _tick_hidden(delta: float) -> void:
+	if _alive.is_empty() or not _pending.is_empty() or not _alive.all(_is_hidden):
+		_hidden_t = 0.0
+		return
+	_hidden_t += delta
+	if _hidden_t >= (WAKE_HIDDEN_AFTER if _kills_since_spawn > 0 else WAKE_HIDDEN_FRESH):
+		_hidden_t = 0.0
+		for e in _alive.duplicate():
+			e.call("wake_ambush")
+
+
+func _is_hidden(e: Node) -> bool:
+	return is_instance_valid(e) and e.has_method("is_ambush_hidden") and bool(e.call("is_ambush_hidden"))
 
 
 ## Gọi quái tiếp khi sân còn chỗ (sống + đang báo < max_alive); X-3 chờ tiểu đợt trước bị hạ hết + nghỉ.
@@ -327,6 +361,7 @@ func _spawn(entry: Dictionary, pos: Vector3) -> Node:
 	_apply_scaling(e, int(entry.get("tier", 0)))
 	_track(e)
 	spawned_total += 1
+	_kills_since_spawn = 0
 	enemy_spawned.emit(e)
 	return e
 
@@ -432,6 +467,7 @@ func _adopt_summon(node: Node) -> void:
 
 func _on_enemy_died(enemy: Node) -> void:
 	_alive.erase(enemy)
+	_kills_since_spawn += 1
 	# phân thân Ảo Ảnh Sương / trứng Mẹ Trứng: gọi ra không giới hạn → không tính Vàng, không tính số quái hạ
 	if enemy.has_meta("no_reward"):
 		return

@@ -53,6 +53,7 @@ var _heal_flash: float = 0.0
 var _hitstop_timer: float = 0.0
 var _hitstop_duration: float = 0.0
 var _hitstop_owns_timescale: bool = false
+var _hitstop_scale: float = 1.0   # time_scale do khựng đòn này đặt
 var _outgoing_hitstop_cd: float = 0.0
 var _shudder_node: Node3D = null
 var _shudder_base_pos: Vector3 = Vector3.ZERO
@@ -181,7 +182,8 @@ func trigger_hitstop(
 	_hitstop_duration = maxf(_hitstop_timer, duration)
 	_hitstop_timer = _hitstop_duration
 	_hitstop_owns_timescale = true
-	Engine.time_scale = clampf(time_scale_value, 0.04, 0.35)
+	_hitstop_scale = clampf(time_scale_value, 0.04, 0.35)
+	Engine.time_scale = _hitstop_scale
 
 	if not is_player_hurt:
 		_outgoing_hitstop_cd = outgoing_hitstop_cooldown
@@ -224,7 +226,9 @@ func _end_hitstop(restore_timescale: bool) -> void:
 	_restore_shudder_node()
 	if _hitstop_owns_timescale:
 		_hitstop_owns_timescale = false
-		if restore_timescale and not _is_foxy_in_ultimate():
+		# Vào chiêu R giữa lúc khựng: chiêu chưa tự đặt làm chậm riêng (Súng) thì vẫn phải trả về 1 – không thì cả game
+		# kẹt ở ~0,08 (Kiếm / Quạt / Búa không đụng tới time_scale, khựng đòn sau cũng bị chặn).
+		if (restore_timescale and not _is_foxy_in_ultimate()) or is_equal_approx(Engine.time_scale, _hitstop_scale):
 			Engine.time_scale = 1.0
 
 

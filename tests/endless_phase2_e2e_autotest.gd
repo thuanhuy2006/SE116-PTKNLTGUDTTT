@@ -695,6 +695,7 @@ func t_save_resume() -> void:
 	erm.unlocked_weapons.assign(ALL_WEAPONS)
 	erm.current_weapon = &"Gun"
 	erm.weapon_talents = {&"Sword": 5, &"Fan": 2, &"Gun": 3, &"Hammer": 1}
+	erm._reprice_talent_offers()   # quầy còn hàng từ phần trước, giá thẻ Thiên Phú phải theo mốc vừa đặt
 	erm.weapon_items = {
 		&"Sword": [Rules.make_item("eternal_crown", 3), Rules.make_item("whetstone", 1)],
 		&"Fan": [Rules.make_item("storm_eye", 2)],
@@ -716,7 +717,9 @@ func t_save_resume() -> void:
 	check(erm.unlocked_echoes.is_empty() and erm.weapon_items.is_empty(), "xóa trạng thái run trong bộ nhớ")
 	check(erm.has_saved_run() and erm.resume_run(), "Resume run GĐ 7")
 	var after: Dictionary = erm.to_save_dict()
-	check(str(after) == str(before) and int(after.get("version", 0)) == 2, "toàn bộ dữ liệu run v2 khớp 100%% sau Resume")
+	var changed := before.keys().filter(func(k) -> bool: return str(after.get(k)) != str(before[k]))
+	check(str(after) == str(before) and int(after.get("version", 0)) == 2,
+		"toàn bộ dữ liệu run v2 khớp 100%% sau Resume %s" % ["" if changed.is_empty() else str(changed)])
 	for key in ["stage", "round", "gold", "win_streak", "best_win_streak", "unlocked_weapons", "current_weapon",
 			"weapon_talents", "weapon_items", "bench_items", "active_augments", "unlocked_echoes",
 			"main_echo", "sub_echoes", "echo_item", "stat_bonuses", "gold_spent_after_midas"]:

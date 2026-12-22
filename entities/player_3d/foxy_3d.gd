@@ -2868,6 +2868,9 @@ func spawn_gun_bullet(
 	bullet.damage = float(gun_damage) * gun_bullet_scale * damage_mult
 	bullet.max_distance = gun_bullet_range * gun_range_mult
 	bullet.is_enhanced = is_gun_enhanced
+	var shot_kind := current_hit_kind()
+	if shot_kind == "ult" or shot_kind == "dash":
+		bullet.hit_kind = shot_kind
 	if is_gun_enhanced and _endless_param(&"gun_enhanced_pierce", 0.0) > 0.0:
 		bullet.piercing = true
 	bullet.enhanced_push_speed = gun_enhanced_push_speed
