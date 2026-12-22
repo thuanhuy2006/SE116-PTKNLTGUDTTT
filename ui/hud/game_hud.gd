@@ -35,7 +35,7 @@ const TEXT_MARGIN_RATIO := 0.0185
 	set(v):
 		counter_font_ratio = v
 		refresh_layout()
-@export var message_font_ratio: float = 0.0222:
+@export var message_font_ratio: float = 0.0293:
 	set(v):
 		message_font_ratio = v
 		refresh_layout()

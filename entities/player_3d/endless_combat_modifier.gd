@@ -9,6 +9,7 @@ extends Node
 ## Mọi hiệu ứng "% ATK" của Trang bị / Lõi tính trên Base Proc ATK = 10 × atk_mult (độc lập vũ khí).
 ## Không khai báo class_name: Foxy3D nạp bằng preload (CLI --headless --script ổn định).
 
+const DamageNumbers := preload("res://ui/hud/damage_numbers.gd")
 const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
 
@@ -694,11 +695,13 @@ func process_player_hit(area: Node, raw: float) -> float:
 	if kind == "dash" and has_augment("enduring_gladiator"):
 		dmg *= 1.0 + augment_param("enduring_gladiator", "dash_attack_dmg", 0.35)
 	_pending = {"target": target, "is_crit": res.is_crit, "kind": kind}
+	DamageNumbers.crit = res.is_crit
 	return dmg
 
 
 ## Gọi từ HurtArea3D.take_damage sau khi quái đã nhận sát thương.
 func after_player_hit(area: Node, dealt: float) -> void:
+	DamageNumbers.crit = false
 	if _pending.is_empty():
 		return
 	var p := _pending

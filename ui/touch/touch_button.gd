@@ -48,6 +48,8 @@ enum Style { PLAIN, ATTACK, SKILL }
 	set(v):
 		active_fill = v
 		_sync()
+## Biểu tượng là tranh màu: đang chọn thì giữ màu, chưa chọn thì tối đi (biểu tượng nét trắng: đang chọn tô sẫm trên nền vàng)
+@export var colored_icon: bool = false
 @export_range(0.2, 0.9) var icon_ratio: float = 0.5:
 	set(v):
 		icon_ratio = v
@@ -231,7 +233,9 @@ func _draw() -> void:
 	var rr := r * press_k
 	if icon != null:
 		var s := rr * 2.0 * icon_ratio
-		var tint := Color(0.13, 0.1, 0.07, a) if _active else Color(1, 1, 1, a)
+		var tint := Color(0.13, 0.1, 0.07, a) if _active and not colored_icon else Color(1, 1, 1, a)
+		if colored_icon and not _active:
+			tint = Color(0.52, 0.5, 0.5, a)
 		if _dimmed and style != Style.PLAIN:
 			tint = Color(0.5, 0.5, 0.54, a * (0.55 if _locked else 0.9))
 		draw_texture_rect(icon, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, tint)

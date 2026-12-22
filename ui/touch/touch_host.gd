@@ -23,6 +23,10 @@ const ICON_DAY := preload("res://assets/ui/icon-day.svg")
 const ICON_NIGHT := preload("res://assets/ui/icon-night.svg")
 const SKILL_ICONS := preload("res://ui/inventory/skill_icons.gd")
 ## Biểu tượng cây kỹ năng vẽ sẵn (tools/build_ui_bakes.gd -- skills): vũ khí → [Đánh thường, E, R]
+const WEAPON_TILE := {
+	&"Sword": preload("res://assets/ui/hud/weapon_sword.webp"), &"Fan": preload("res://assets/ui/hud/weapon_fan.webp"),
+	&"Gun": preload("res://assets/ui/hud/weapon_gun.webp"), &"Hammer": preload("res://assets/ui/hud/weapon_hammer.webp"),
+}
 const WEAPON_ART := {
 	&"Sword": [preload("res://assets/ui/baked/skills/sword_basic.webp"), preload("res://assets/ui/baked/skills/sword_e.webp"),
 		preload("res://assets/ui/baked/skills/sword_ult.webp")],
@@ -211,6 +215,10 @@ func _refresh_buttons() -> void:
 			var wn: StringName = WEAPON_BUTTONS[id]
 			b.visible = _weapon_unlocked(wn)
 			b.set_active(w == wn)
+			b.set_progress(1.0 if w == wn else -1.0)   # vòng vàng quanh vũ khí đang cầm
+			b.colored_icon = true
+			b.icon_ratio = 0.86
+			b.set_icon(WEAPON_TILE[wn])   # tranh vũ khí thật → khỏi cần nhãn chữ
 	if WEAPON_ART.has(w):
 		_refresh_combat(w)
 	var bag := controls.button(&"bag")
@@ -252,15 +260,15 @@ static func paint_skills(p: Node, w: StringName, sk: TouchButton, ult: TouchButt
 		sk.set_core(glow)
 		if sk.accent != glow:
 			sk.accent = glow
-		var known := _skill_known(p, "e", w)
+		var known := skill_known(p, "e", w)
 		var enhanced: bool = w == &"Gun" and p.get("is_gun_enhanced") == true
 		sk.set_locked(not known)
-		sk.set_dimmed(not known or not (enhanced or _can_pay_e(p, w)))
+		sk.set_dimmed(not known or not (enhanced or can_pay_e(p, w)))
 		sk.set_glow(known and enhanced)
 	if ult != null:
 		ult.set_icon(art[2])
 		ult.set_core(glow)
-		var known := _skill_known(p, "ult", w)
+		var known := skill_known(p, "ult", w)
 		ult.set_locked(not known)
 		var c: Variant = p.get("ultimate_charge")
 		var m: Variant = p.get("ultimate_charge_max")
@@ -271,12 +279,12 @@ static func paint_skills(p: Node, w: StringName, sk: TouchButton, ult: TouchButt
 			ult.set_dimmed(not known or k < 1.0)
 
 
-static func _skill_known(p: Node, id: String, w: StringName) -> bool:
+static func skill_known(p: Node, id: String, w: StringName) -> bool:
 	return not p.has_method("skill_ok") or bool(p.call("skill_ok", id, w, false))
 
 
 ## Đủ nội tại cho chiêu E (Súng: bật đạn đại bác chỉ cần đủ 1 viên)
-static func _can_pay_e(p: Node, w: StringName) -> bool:
+static func can_pay_e(p: Node, w: StringName) -> bool:
 	if not p.has_method("get_passive_e_cost"):
 		return true
 	var cost := int(p.call("get_passive_e_cost", w))

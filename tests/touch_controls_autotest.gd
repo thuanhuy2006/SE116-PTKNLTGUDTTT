@@ -364,6 +364,7 @@ func _run() -> void:
 	# ---- đổi vũ khí
 	await tap(ctl.call("button", &"weapon_hammer") as Control)
 	check("weapon_hammer", p.get("current_weapon") == &"Hammer", str(p.get("current_weapon")))
+	check("held_weapon_ringed", float((ctl.call("button", &"weapon_hammer") as Object).get("_progress")) >= 1.0 and float((ctl.call("button", &"weapon_sword") as Object).get("_progress")) < 0.0)
 	await frames(2)
 	check("hammer_button_active", (ctl.call("button", &"weapon_hammer") as Object).get("_active") == true)
 	var sk := ctl.call("button", &"skill_e") as Object

@@ -10,25 +10,19 @@
 [ext_resource type="Texture2D" uid="uid://y5r88okjhopu" path="res://assets/ui/icon-day.svg" id="8_icon_day"]
 [ext_resource type="Texture2D" uid="uid://b3pytb4fyatpk" path="res://assets/ui/icon-night.svg" id="9_icon_night"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/hud/band_gold.png" id="banner_band"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="banner_font"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
-content_margin_left = 18.0
-content_margin_top = 6.0
-content_margin_right = 18.0
-content_margin_bottom = 7.0
-bg_color = Color(1, 0.98, 0.925, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.43, 0.29, 0.165, 0.85)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-shadow_color = Color(0, 0, 0, 0.3)
-shadow_size = 5
-shadow_offset = Vector2(0, 3)
+[sub_resource type="FontVariation" id="FontVariation_heavy"]
+base_font = ExtResource("banner_font")
+variation_embolden = 0.55
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_banner"]
+content_margin_left = 64.0
+content_margin_top = 7.0
+content_margin_right = 64.0
+content_margin_bottom = 8.0
+texture = ExtResource("banner_band")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_counter"]
 content_margin_left = 14.0
@@ -159,10 +153,11 @@ grow_horizontal = 2
 grow_vertical = 1
 mouse_filter = 2
 script = ExtResource("6_banner")
-theme_override_colors/font_color = Color(0.17, 0.15, 0.12, 1)
+theme_override_colors/font_color = Color(1, 0.95, 0.82, 1)
 theme_override_constants/outline_size = 0
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_banner")
+theme_override_fonts/font = SubResource("FontVariation_heavy")
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxTexture_banner")
 horizontal_alignment = 1
 vertical_alignment = 1
 

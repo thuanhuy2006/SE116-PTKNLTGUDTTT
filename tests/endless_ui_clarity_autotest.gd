@@ -212,6 +212,57 @@ func t_boss_bar_phone(hud: Control) -> void:
 	check(bool(bar.get("show_value")), "máy tính: vẫn có số máu Boss")
 
 
+## Giao diện lúc đánh: khung Foxy, chữ nổi, chí mạng, sổ tay
+func t_combat_look(a: Node, hud: Control) -> void:
+	var fx := root.find_children("HudFeedback", "", true, false)[0] as Control
+	check(not (fx.get("bag") as Control).visible, "đang đánh: ẩn cuốn sổ (Cửa hàng không mở được lúc này)")
+	var st := hud.get_node_or_null("StatusPanel") as Control
+	check(st != null and st.is_visible_in_tree(), "có khung máu của Vô Tận")
+	if st != null:
+		check_text(st, "khung máu")
+		var cl := root.find_children("*", "PlayerStatusCluster", true, false)[0] as Control
+		check(cl.modulate.a < 0.01, "khung máu cũ không vẽ chồng")
+		var hp: Node = a.player.health_node
+		hp.hp = int(hp.max_hp * 0.2)
+		hp.changed.emit(hp.hp, hp.max_hp)
+		await frames(3)
+		check((st.get_node("Hp/Value") as Label).text.begins_with(str(int(hp.hp))) and bool(st.get_node("Hp").get("danger")), "máu 20% → số đúng, thanh nhấp nháy")
+		hp.hp = hp.max_hp
+		hp.changed.emit(hp.hp, hp.max_hp)
+	var dn: Node = load("res://ui/hud/damage_numbers.gd").of(self)
+	await frames(2)
+	for e: Dictionary in dn._entries:
+		e.age = 99.0
+	await frames(2)
+	var at: Vector3 = a.player.global_position
+	dn.pop(at, 13.0, "", Color.WHITE, 20)
+	dn.pop(at, 48.0, "", Color.ORANGE, 26, 0, "!")
+	var normal: Label = dn._entries[-2].label
+	var big: Label = dn._entries[-1].label
+	check(big.label_settings.font_size >= normal.label_settings.font_size * 1.3, "đòn mạnh: số to hơn hẳn")
+	check(big.get_node_or_null("Burst") != null and (big.get_node("Burst") as CanvasItem).visible and not (normal.get_node("Burst") as CanvasItem).visible, "đòn mạnh có tia sau số, đòn thường không")
+	# chí mạng đi trọn đường: HurtArea3D → modifier → quái → số nổi
+	var e: Node3D = null
+	for n: Node3D in get_nodes_in_group("enemy"):
+		if n.has_method("take_hit") and not bool(n.call("is_dead")) and n.is_visible_in_tree() and not n.find_children("*", "Area3D", true, false).filter(func(x: Node) -> bool: return x.has_method("take_damage")).is_empty():
+			e = n
+			break
+	var mod: Object = erm.combat_modifier
+	var area := e.find_children("*", "Area3D", true, false).filter(func(x: Node) -> bool: return x.has_method("take_damage"))[0] as Node if e != null else null
+	check(area != null, "có quái để đánh")
+	if area != null:
+		e.set("hp", 9999.0)
+		e.set("max_hp", 9999.0)
+		for k: float in [1.0, 0.0]:
+			for x: Dictionary in dn._entries:
+				x.age = 99.0
+			await frames(2)
+			mod.crit_chance = k
+			area.call("take_damage", Vector3.FORWARD, 10.0)
+			var bursts: Array = dn._entries.filter(func(x: Dictionary) -> bool: return (x.label.get_node("Burst") as CanvasItem).visible)
+			check((not bursts.is_empty()) == (k > 0.5), "chí mạng %d%% → %s" % [k * 100, "số nổi bật" if k > 0.5 else "số thường"])
+
+
 func t_shop_side(a: Node) -> void:
 	var shop: Control = a.open_shop()
 	await frames(2)
@@ -296,22 +347,23 @@ func _run() -> void:
 	var skills := hud.get_node_or_null("SkillSlots") as Control
 	check(skills != null and skills.is_visible_in_tree() and skills.get_child_count() == 2, "máy tính: hiện hai ô chiêu E, R")
 	if skills != null:
-		var e := skills.get_node("SkillE") as TouchButton
-		var r := skills.get_node("SkillR") as TouchButton
+		var e := skills.get_node("SkillE") as Control
+		var r := skills.get_node("SkillR") as Control
 		check((e.get_node("Key") as Label).text == "E" and (r.get_node("Key") as Label).text == "R", "ô chiêu ghi đúng phím")
 		a.player.set_passive(0)
 		a.player.ultimate_charge = 10.0
 		await frames(2)
-		check(bool(e.get("_dimmed")) and bool(r.get("_dimmed")), "chưa đủ năng lượng / Nộ → hai ô tối")
+		check(bool(e.get("dimmed")) and bool(r.get("dimmed")), "chưa đủ năng lượng / Nộ → hai ô tối")
 		a.player.set_passive(20)
 		a.player.ultimate_charge = a.player.ultimate_charge_max
 		await frames(2)
-		check(not bool(e.get("_dimmed")) and not bool(r.get("_dimmed")) and bool(r.get("_glow")), "đủ → hai ô sáng")
+		check(not bool(e.get("dimmed")) and not bool(r.get("dimmed")) and bool(r.get("glow")), "đủ → hai ô sáng")
 		var bar := root.find_children("*", "WeaponBar", true, false)[0] as WeaponBar
 		var slots := bar.find_children("*", "WeaponSlot", true, false).filter(func(s: Control) -> bool: return s.visible)
 		check(slots.size() == 2, "chỉ hiện vũ khí đã có (%d)" % slots.size())
 		check(slots.all(func(s: Control) -> bool: return not s.get_global_rect().intersects(skills.get_global_rect())), "ô chiêu không đè ô vũ khí")
 
+	await t_combat_look(a, hud)
 	await t_pointers(a, hud)
 	await t_boss_bar_phone(hud)
 	await t_shop_side(a)
