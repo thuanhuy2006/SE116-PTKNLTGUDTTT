@@ -8,6 +8,7 @@ extends Area3D
 signal hit_boss(orb: SolarSandOrb)
 signal exploded(orb: SolarSandOrb)
 
+const ENDLESS_HOOKS := preload("res://data/endless/endless_hooks.gd")
 const BOSS_VFX := preload("res://entities/enemies/desert/pharaoh_boss_vfx.gd")
 const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 
@@ -36,7 +37,8 @@ var _light: OmniLight3D
 func _ready() -> void:
 	add_to_group(&"wind_pushable")
 	add_to_group(&"tail_hittable")
-	add_to_group(&"no_gun_auto_aim")
+	# "no_gun_auto_aim" = đạn và đòn không phải gió bỏ qua. Vô Tận: vũ khí nào cũng đánh trúng, Súng tự nhắm
+	add_to_group(&"gun_target" if ENDLESS_HOOKS.any_weapon() else &"no_gun_auto_aim")
 	add_to_group(&"solar_sand_orb")
 
 	collision_layer = 1 | 16
@@ -163,9 +165,6 @@ func _physics_process(delta: float) -> void:
 func _has_fan_wind_source() -> bool:
 	if not is_inside_tree() or get_tree() == null:
 		return false
-	# Endless chưa mở Quạt: mọi vũ khí (cận chiến + đạn Súng) đều phá / đánh bật được (chống soft-lock)
-	if load("res://data/endless/endless_hooks.gd").no_fan_fallback():
-		return true
 	if not get_tree().get_nodes_in_group(&"fan_wind_wave").is_empty():
 		return true
 	if not get_tree().get_nodes_in_group(&"fan_tornado").is_empty():
@@ -181,9 +180,14 @@ func apply_wind_impulse(_vel: Vector3 = Vector3.ZERO) -> void:
 
 
 func on_tail_hit(_from_pos: Vector3, _is_heavy: bool = false) -> void:
-	if not _has_fan_wind_source():
+	# Vô Tận: vũ khí nào đánh trúng cũng bật lại được
+	if not ENDLESS_HOOKS.any_weapon() and not _has_fan_wind_source():
 		return
 	reflect_toward_boss()
+
+
+func is_aimable() -> bool:
+	return not reflected and not _done
 
 
 func reflect_toward_boss() -> void:

@@ -83,6 +83,8 @@ enum State { DORMANT, INTRO, CHASE, LUNGE, POUNCE, GRAB, STUCK, ROAR, TRANSITION
 @export var p2_camera_tilt := -22.0
 ## Pha 2: tầm Súng ×chừng này (đạn 12 → 24 m, tự ngắm 10 → 20 m, Kameha 13 → 26 m) – boss bơi xa bè
 @export var p2_gun_range_mult := 2.0
+## Vô Tận bật: họng đang há là điểm yếu với MỌI vũ khí (cốt truyện: chỉ đạn Súng)
+@export var gland_any_weapon := false
 
 var hp := 1100.0
 var state := State.DORMANT
@@ -257,7 +259,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 			_spark(global_position + Vector3.UP * 3.0, Color(0.8, 0.9, 1.0), 6)
 		return
 	var mult := 1.0
-	var gun := _player != null and StringName(_player.get("current_weapon")) == &"Gun"
+	var gun := gland_any_weapon or (_player != null and StringName(_player.get("current_weapon")) == &"Gun")
 	var mouth := state in [State.ROAR, State.SPIT, State.BARRAGE] and _t > 0.25
 	if state == State.STUCK:
 		mult = stuck_mult

@@ -365,7 +365,8 @@ func _check_point_hit(sample_pos: Vector3) -> bool:
 			var enemy := enemy_variant as Node3D
 			# quái to (boss – body_radius > 1.5): trúng theo thân, không chỉ quanh tâm chân (đạn chạm thân trước khi tới tâm)
 			var br := float(enemy.call("body_radius")) if enemy.has_method("body_radius") else 0.0
-			var big := br > 1.5
+			# Vô Tận: Trụ Hồi Máu / hoa hạt (gun_target) cũng tính theo mép thân
+			var big := br > 1.5 or (br > 0.6 and enemy.is_in_group("gun_target") and caster.get("combat_modifier") != null)
 			if enemy.global_position.distance_to(search_pos) > search_r + (br + 2.5 if big else 0.0) or (enemy.has_method("is_dead") and enemy.is_dead()):
 				continue
 			if enemy.is_in_group("no_gun_auto_aim") or enemy.has_method("try_reflect_bullet"):

@@ -117,12 +117,19 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 ## TÁP ở frame ~8 của air_dive_bite (≈ 0,29 s)
 @export var bite_time := 0.29
 @export var climb_speed := 9.0
+## Táp xong đáp xuống đất thở dốc bấy nhiêu giây rồi mới bay lên (0 = bay lên ngay như cốt truyện). Vô Tận bật để
+## vũ khí cận chiến đánh được rồng ở pha bay.
+@export var air_rest_time := 0.0
+## Tỉ lệ phun lửa sau một cú táp (phun xong luôn táp); < 0 = xen kẽ ngẫu nhiên như cốt truyện
+@export var air_fire_chance := -1.0
 
 @export_group("Gió")
 @export var wind_cone_half := 38.0
 @export var wind_length := 55.0
 @export var wind_blast_ratio := 0.5
 @export var wind_cooldown := 14.0
+## Vô Tận bật: chưa có tảng đá nào thì lúc lấy hơi đá tự trồi lên gần Foxy cho nấp (cốt truyện: chỉ Búa dựng đá)
+@export var wind_natural_rocks := false
 ## Báo trước thêm (giây) trước khi thổi: lấy hơi lâu hơn
 @export var wind_extra_warn := 1.5
 
@@ -950,6 +957,26 @@ func _start_wind() -> void:
 	_begin_warned("ground_attack_wind_blast", 1.0, Lc * wind_blast_ratio, wind_extra_warn)
 	_telegraph = _sector_mesh(wind_length * model_scale, wind_cone_half, Color(0.75, 0.9, 1.0, 0.22))
 	_attach_telegraph()
+	if wind_natural_rocks:
+		_raise_shelter()
+
+
+## Đá trồi lên cho Foxy nấp gió: giữa Foxy và rồng, lệch sang bên để phải chạy vào; đang sát rồng thì trồi phía sau.
+func _raise_shelter() -> void:
+	if _player == null or get_parent() == null:
+		return
+	for r in get_tree().get_nodes_in_group("dragon_rock"):
+		if is_instance_valid(r) and not bool(r.get("_broken")):
+			return
+	var to_boss := _flat(global_position - _player.global_position)
+	var d := to_boss.length()
+	var dir := to_boss / d if d > 0.5 else -_fwd()
+	var side := dir.cross(Vector3.UP) * (2.5 if _rng.randf() < 0.5 else -2.5)
+	var ahead := 2.5 if d > 13.0 * model_scale else d - 13.0 * model_scale
+	var pos := _clamp_arena(_player.global_position + dir * ahead + side, arena_radius - 3.0)
+	pos.y = arena_center.y
+	DragonRockWall.spawn(get_parent(), pos, _flat(global_position - pos), _player)
+	get_tree().call_group("hud", "flash_message", "Rồng sắp thổi gió – nấp sau tảng đá!", 2.0)
 
 
 func _wind_update(delta: float) -> void:
@@ -1055,7 +1082,10 @@ func _hover_update(delta: float) -> void:
 		else:
 			_start_air_fire()
 		# xen kẽ, thỉnh thoảng lặp 1 đòn
-		_next_air_dive = not _next_air_dive if _rng.randf() < 0.75 else _next_air_dive
+		if air_fire_chance >= 0.0:
+			_next_air_dive = not _next_air_dive or _rng.randf() >= air_fire_chance
+		else:
+			_next_air_dive = not _next_air_dive if _rng.randf() < 0.75 else _next_air_dive
 
 
 func _hover_move(delta: float) -> void:
@@ -1185,9 +1215,12 @@ func _dive_update(delta: float) -> void:
 						and absf(_player.global_position.y - global_position.y) < 4.0:
 					_hurt_player(dive_damage, _fwd())
 			if _t >= _clip_len("air_dive_bite"):
-				_sub = 3
+				_sub = 4 if air_rest_time > 0.0 else 3
 				_t = 0.0
-				_play("air_climb_loop", 0.2)
+				if _sub == 4:
+					_play("ground_idle_loop", 0.35, 0.7)
+				else:
+					_play("air_climb_loop", 0.2)
 		3:   # bay lên lại hover_height
 			_alt = move_toward(_alt, hover_height * model_scale, climb_speed * model_scale * delta)
 			global_position += -_fwd() * air_speed * 0.4 * model_scale * delta
@@ -1196,6 +1229,12 @@ func _dive_update(delta: float) -> void:
 				_play("air_hover_loop", 0.25)
 				_set_act(Act.HOVER)
 				_air_cd = _air_gap()
+		4:   # đuối sức: đáp xuống đứng thở cho cận chiến đánh
+			_alt = move_toward(_alt, 0.0, climb_speed * delta)
+			if _t >= air_rest_time:
+				_sub = 3
+				_t = 0.0
+				_play("air_climb_loop", 0.2)
 
 
 func _land_update(delta: float) -> void:

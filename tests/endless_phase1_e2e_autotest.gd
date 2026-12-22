@@ -452,7 +452,7 @@ func t_pharaoh_and_summary() -> void:
 	check(not bool(boss.get("s2_supernova_instant_kill")) and not bool(boss.get("drops_material")), "Supernova không chết ngay, không rơi nguyên liệu")
 	var p := _player()
 	var hooks: Script = load("res://data/endless/endless_hooks.gd")
-	check(bool(hooks.call("no_fan_fallback")), "chế độ chống soft-lock bật (chưa có Quạt)")
+	check(bool(hooks.call("any_weapon")), "cơ chế Boss nhận mọi vũ khí")
 	var pillar: Node3D = load("res://entities/enemies/desert/tomb_healing_pillar.gd").new()
 	scene.add_child(pillar)
 	pillar.global_position = p.global_position + Vector3(2, 0, 0)

@@ -31,12 +31,15 @@ var _bar_fill: MeshInstance3D
 var _bar_fill_mat: StandardMaterial3D
 var _bar_open := true
 const BAR_W := 1.7
+const ENDLESS_HOOKS := preload("res://data/endless/endless_hooks.gd")
 const BAR_H := 0.2
 
 
 func _ready() -> void:
 	add_to_group("tail_hittable")
 	add_to_group("boss_flower")
+	if ENDLESS_HOOKS.any_weapon():
+		add_to_group("gun_target")   # Vô Tận: Súng tự nhắm được hoa đang nở (trong nón trước mặt)
 	collision_layer = 1
 	collision_mask = 0
 	_hp = hits
@@ -149,6 +152,14 @@ func _spit_seed() -> void:
 
 func can_highlight() -> bool:
 	return not dead
+
+
+func body_radius() -> float:
+	return 0.9
+
+
+func is_aimable() -> bool:
+	return not dead and not closed
 
 
 func on_tail_hit(_from: Vector3, _from_echo: bool) -> void:

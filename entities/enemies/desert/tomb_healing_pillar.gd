@@ -7,6 +7,8 @@ extends StaticBody3D
 
 signal dispersed(pillar: TombHealingPillar)
 
+const BODY_RADIUS := 0.85
+const ENDLESS_HOOKS := preload("res://data/endless/endless_hooks.gd")
 const BOSS_VFX := preload("res://entities/enemies/desert/pharaoh_boss_vfx.gd")
 const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 const PILLAR_MODEL_SCENE := preload("res://assets/models/desert/tomb_healing_pillar/tomb_healing_pillar.glb")
@@ -67,7 +69,8 @@ var _stream_dst_glow: MeshInstance3D = null
 func _ready() -> void:
 	add_to_group(&"wind_pushable")
 	add_to_group(&"tail_hittable")
-	add_to_group(&"no_gun_auto_aim")
+	# "no_gun_auto_aim" = đạn và đòn không phải gió bỏ qua. Vô Tận: vũ khí nào cũng đánh trúng, Súng tự nhắm
+	add_to_group(&"gun_target" if ENDLESS_HOOKS.any_weapon() else &"no_gun_auto_aim")
 	add_to_group(&"tomb_healing_pillar")
 
 	collision_layer = 1 | 16
@@ -572,9 +575,6 @@ func _update_heal_beam() -> void:
 func _has_fan_wind_source() -> bool:
 	if not is_inside_tree() or get_tree() == null:
 		return false
-	# Endless chưa mở Quạt: mọi vũ khí (cận chiến + đạn Súng) đều phá / đánh bật được (chống soft-lock)
-	if load("res://data/endless/endless_hooks.gd").no_fan_fallback():
-		return true
 	if not get_tree().get_nodes_in_group(&"fan_wind_wave").is_empty():
 		return true
 	if not get_tree().get_nodes_in_group(&"fan_tornado").is_empty():
@@ -615,16 +615,25 @@ func apply_wind_impulse(vel: Vector3 = Vector3.ZERO) -> void:
 func on_tail_hit(from_pos: Vector3, is_heavy: bool = false) -> void:
 	if not can_be_attacked or is_dispersed or _hit_cd > 0.0:
 		return
-	if not _has_fan_wind_source():
+	var by_fan := _has_fan_wind_source()
+	if not by_fan and not ENDLESS_HOOKS.any_weapon():
 		return
 	var diff := Vector3(global_position.x - from_pos.x, 0.0, global_position.z - from_pos.z)
 	if diff.length_squared() > 0.001:
 		_last_wind_dir = diff.normalized()
 	else:
 		_infer_wind_dir_from_player()
-	# Endless chưa mở Quạt: 1 hit mỗi đòn (có Quạt vẫn nhanh gấp đôi như gốc)
-	var fallback: bool = load("res://data/endless/endless_hooks.gd").no_fan_fallback()
-	_apply_wind_hit(1 if fallback else (2 if is_heavy else 1))
+	# Quạt: đòn nặng tính 2 như gốc. Vô Tận, vũ khí khác: 1 nấc mỗi nhát
+	_apply_wind_hit(2 if by_fan and is_heavy else 1)
+
+
+## Bán kính thân Trụ (Foxy hút lại gần / đạn, Búa đo tới mép này)
+func body_radius() -> float:
+	return BODY_RADIUS
+
+
+func is_aimable() -> bool:
+	return can_be_attacked and not is_dispersed
 
 
 func _infer_wind_dir_from_player() -> void:

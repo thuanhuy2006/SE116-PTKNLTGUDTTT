@@ -143,6 +143,19 @@ const ROUND_COUNT := 5
 ## Hỏa Long đang bay: cứ bấy nhiêu giây Foxy tự hồi 1 năng lượng (để vũ khí cận chiến luôn còn chiêu E).
 @export var air_boss_energy_interval: float = 1.5
 
+@export_group("Boss – vũ khí nào cũng đánh được")
+## Vua Đầm Lầy bơi quanh bè: khoảng cách tới giữa bè (mép bè 9 m; cốt truyện 21), lượn sang hai bên bấy nhiêu mét
+## (cốt truyện 9), bơi bấy nhiêu giây rồi trèo lên (cốt truyện 15), hệ số sát thương nhận khi thân dưới nước (cốt truyện 0,5).
+@export var mire_swim_dist: float = 11.2
+@export var mire_swim_side: float = 5.0
+@export var mire_swim_time: float = 9.0
+@export_range(0.1, 1.0, 0.05) var mire_swim_mult: float = 0.8
+## Hỏa Long pha bay: táp xong là đà sát đất bấy nhiêu giây (cốt truyện 0); tỉ lệ phun lửa sau một cú táp.
+@export var dragon_air_rest: float = 4.0
+@export_range(0.0, 1.0, 0.05) var dragon_air_fire_chance: float = 0.35
+## Hỏa Long sắp thổi gió thì đá tự trồi lên cho nấp (cốt truyện: chỉ Búa dựng được đá).
+@export var dragon_wind_rocks: bool = true
+
 @export_group("Đồng hồ (quá giờ)")
 ## Quá thời gian chuẩn của trận: cứ mỗi bấy nhiêu giây quái lên 1 bậc.
 @export var overtime_step_sec: float = 15.0
@@ -195,6 +208,10 @@ func validate() -> PackedStringArray:
 			out.append("Hệ số máu Boss %s phải lớn hơn 0" % k)
 	if air_boss_energy_interval <= 0.0:
 		out.append("Hồi năng lượng lúc Hỏa Long bay phải lớn hơn 0 giây")
+	if mire_swim_dist < 10.0 or mire_swim_time <= 0.0 or mire_swim_mult <= 0.0:
+		out.append("Vua Đầm Lầy: bơi cách giữa bè ≥ 10 m (gần hơn là lấn vào bè), thời gian bơi và hệ số sát thương > 0")
+	if dragon_air_rest < 0.0:
+		out.append("Hỏa Long: thời gian là đà phải ≥ 0")
 	if boss_minion_cap < 0 or boss_minion_interval <= 0.0:
 		out.append("Quái kèm Boss: số con ≥ 0, nhịp ra quái > 0 giây")
 	if shop_odds.size() != SHOP_LEVELS:

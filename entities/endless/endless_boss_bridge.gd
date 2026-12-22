@@ -85,6 +85,7 @@ func setup() -> void:
 			_setup_arena_boss("Elderroot")
 		&"mire":
 			_setup_arena_boss("MireSovereign")
+			_open_mire_to_all_weapons()
 		&"dragon":
 			_setup_dragon()
 		&"golem":
@@ -171,6 +172,18 @@ func _setup_arena_boss(boss_name: String) -> void:
 		boss_spawned.emit(boss)
 
 
+## Pha 2 ở cốt truyện dành cho Súng (bơi xa bè 21 m, nửa sát thương, chỉ đạn trúng họng mới đau). Vô Tận: bơi sát mép
+## bè, bớt kháng, họng há là điểm yếu với mọi vũ khí, trèo lên bè sớm hơn. Số ở file cân bằng.
+func _open_mire_to_all_weapons() -> void:
+	if boss == null:
+		return
+	boss.set("gland_any_weapon", true)
+	boss.set("swim_dist", Rules.balance.mire_swim_dist)
+	boss.set("swim_side", Rules.balance.mire_swim_side)
+	boss.set("chase_time", Rules.balance.mire_swim_time)
+	boss.set("swim_mult", Rules.balance.mire_swim_mult)
+
+
 # --- Hỏa Long (mountain_boss.tscn) ----------------------------------------------------------------
 
 ## Bộ điều khiển trận (`MountainBossController`) tự nhận Vô Tận (`endless_mode()`): bỏ cắt cảnh, lời thoại,
@@ -186,6 +199,10 @@ func _setup_dragon() -> void:
 	var k := hp_mult * Rules.boss_hp_scale(&"dragon")
 	for key in ["phase1_hp", "phase2_hp"]:
 		boss.set(key, float(boss.get(key)) * k)
+	# pha bay + thổi gió: không cần Súng / Búa mới đánh được
+	boss.set("air_rest_time", Rules.balance.dragon_air_rest)
+	boss.set("air_fire_chance", Rules.balance.dragon_air_fire_chance)
+	boss.set("wind_natural_rocks", Rules.balance.dragon_wind_rocks)
 	_capture_boss_base(boss, &"dragon")
 	_apply_overtime(boss, &"dragon", overtime_tier)
 	var hud := scene_root.get_node_or_null("HUD/GameHud")

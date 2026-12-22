@@ -3279,7 +3279,11 @@ func _try_collect_enemy(node: Node, center: Vector3, radius: float, out_map: Dic
 	var enemy := _resolve_enemy_node(node)
 	if enemy == null or out_map.has(enemy.get_instance_id()):
 		return
-	if enemy.global_position.distance_to(center) <= radius:
+	# Vô Tận: Boss và Trụ / hoa của Boss to nên đo tới MÉP thân – đo tới tâm thì Búa đứng sát vẫn hụt
+	var reach := radius
+	if combat_modifier != null and (enemy.is_in_group("boss") or enemy.is_in_group("gun_target")) and enemy.has_method("body_radius"):
+		reach += float(enemy.call("body_radius"))
+	if enemy.global_position.distance_to(center) <= reach:
 		out_map[enemy.get_instance_id()] = enemy
 
 
@@ -3617,6 +3621,10 @@ func _melee_valid(e: Node3D, radius: float, pref_dir: Vector3) -> bool:
 	if e.has_method("is_dead") and bool(e.call("is_dead")):
 		return false
 	if e.is_in_group("squirrel") and e.has_method("is_hittable") and not bool(e.call("is_hittable")):
+		return false
+	# Vô Tận: Boss đang có khiên / miễn sát thương thì không hút hướng chém – để đánh Trụ, hoa, Cầu Cát ngay cạnh nó
+	if combat_modifier != null and ((e.has_method("is_shield_active") and bool(e.call("is_shield_active"))) \
+			or (e.has_method("is_invulnerable") and bool(e.call("is_invulnerable")))):
 		return false
 	var to := melee_target_point(e) - global_position
 	if absf(to.y) > 2.5:
