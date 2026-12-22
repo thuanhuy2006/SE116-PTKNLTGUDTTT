@@ -518,11 +518,11 @@ func _make_ring(pos: Vector3) -> Node3D:
 	return mi
 
 
-## Chữ nổi 3D "+XG" bay lên rồi mờ dần (0,9 s).
+## Chữ nổi 3D "+X Vàng" bay lên rồi mờ dần (0,9 s).
 func _gold_popup(pos: Vector3, gold: int) -> void:
 	var l := Label3D.new()
 	l.name = "GoldPopup"
-	l.text = "+%dG" % gold
+	l.text = "+%d Vàng" % gold
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.fixed_size = false

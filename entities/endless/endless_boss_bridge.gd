@@ -374,8 +374,8 @@ func finish_boss() -> Dictionary:
 	var res: Dictionary = erm.call("complete_boss", overtime_tier)
 	boss_won.emit(stage)
 	load("res://entities/endless/endless_vfx_helper.gd").sfx(&"boss_win")
-	get_tree().call_group("hud", "flash_message", "+%d Vàng thưởng Boss · +%d lãi · +%d EXP" % [
-		int(res.get("reward", 0)), int(res.get("interest", 0)), Rules.EXP_PER_BOSS], 2.5)
+	get_tree().call_group("hud", "flash_message", "+%d Vàng" % (
+		int(res.get("reward", 0)) + int(res.get("interest", 0))), 2.5)
 	if auto_return:
 		if kind == &"golem" and scene_root.has_method("on_boss_round_finished"):
 			scene_root.call("on_boss_round_finished")

@@ -18,7 +18,12 @@ const HUD_LAYER_NAME := "EndlessHUD"
 const HUD_SCENE_PATH := "res://ui/endless/endless_hud_overlay.tscn"
 
 ## Thanh tiến độ (canvas 1152 × 648): bề ngang, lề trên, khe dưới thanh máu Boss.
-const BAR_WIDTH := 200.0
+const BAR_WIDTH := 236.0
+## Điện thoại, trận Boss: thanh thu gọn nằm bên phải thanh máu Boss
+const BAR_WIDTH_BOSS := 132.0
+const SKULL := preload("res://assets/ui/icon-skull.svg")
+const POINTERS := preload("res://ui/endless/endless_enemy_pointers.gd")
+const BOSS_TITLE_FONT := 17
 const BAR_TOP := 10.0
 const BAR_BOSS_GAP := 4.0
 const ECHO_MAIN := 62.0
@@ -31,6 +36,10 @@ var _stage_lbl: Label
 var _timer_lbl: Label
 var _timer_bar: ProgressBar
 var _overtime_panel: PanelContainer
+var _skull: TextureRect
+var _pointers: POINTERS
+var _bar_rect := Rect2()
+var _timer_hint_checked := false
 var _echo_root: HBoxContainer
 ## Ô Echo: [0] = Echo Chính, còn lại = Dự Bị. {panel, icon_wrap, veil, cd_lbl}
 var _echo_cards: Array[Dictionary] = []
@@ -82,15 +91,15 @@ func _build_widgets() -> void:
 	for c in get_children():
 		c.queue_free()
 
-	# 1. Đỉnh giữa: thanh tiến độ mảnh (1 dòng chữ + vạch 4 px, nền mờ không viền)
+	_pointers = POINTERS.new()
+	_pointers.name = "EnemyPointers"
+	add_child(_pointers)
+
+	# 1. Đỉnh giữa: thanh tiến độ mảnh, nền mờ không viền
 	_overtime_panel = PanelContainer.new()
 	_overtime_panel.name = "OvertimePanel"
 	_overtime_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_overtime_panel.anchor_left = 0.5
-	_overtime_panel.anchor_right = 0.5
-	_overtime_panel.offset_left = -BAR_WIDTH * 0.5
-	_overtime_panel.offset_right = BAR_WIDTH * 0.5
-	_overtime_panel.offset_top = BAR_TOP
+	_bar_rect = Rect2()
 	_sb_ot_normal = _bar_panel_style(Color(0.03, 0.06, 0.09, 0.6))
 	_sb_ot_danger = _bar_panel_style(Color(0.22, 0.04, 0.05, 0.72))
 	_sb_bar_ok = UITheme.make_panel_style(Color("#38D6B4"), Color(0, 0, 0, 0), 0, 2)
@@ -100,30 +109,35 @@ func _build_widgets() -> void:
 	_overtime_panel.add_theme_stylebox_override(&"panel", _sb_ot_normal)
 	add_child(_overtime_panel)
 
-	var ot_vb := VBoxContainer.new()
-	ot_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ot_vb.add_theme_constant_override(&"separation", 1)
-	_overtime_panel.add_child(ot_vb)
-
-	var ot_top := HBoxContainer.new()
-	ot_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage_lbl = _lbl("1-1", 13, UITheme.COLOR_GOLD_BRIGHT, true)
-	_stage_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_timer_lbl = _lbl("0:45", 13, UITheme.COLOR_TEXT, true)
-	ot_top.add_child(_stage_lbl)
-	ot_top.add_child(_timer_lbl)
-	ot_vb.add_child(ot_top)
-
+	# một hàng: [5-2] ▬▬▬▬ (đầu lâu) 0:42 – vạch chạy tới đầu lâu = lúc quái mạnh lên (không phải hết giờ là thua)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", 6)
+	_overtime_panel.add_child(row)
+	_stage_lbl = _lbl("1-1", 17, UITheme.COLOR_GOLD_BRIGHT, true)
+	row.add_child(_stage_lbl)
 	_timer_bar = ProgressBar.new()
 	_timer_bar.name = "OvertimeBar"
-	_timer_bar.custom_minimum_size = Vector2(0, 4)
+	_timer_bar.custom_minimum_size = Vector2(0, 6)
+	_timer_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_timer_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_timer_bar.show_percentage = false
 	_timer_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_timer_bar.max_value = 45.0
 	_timer_bar.value = 0.0
 	_timer_bar.add_theme_stylebox_override(&"background", UITheme.make_panel_style(Color(0, 0, 0, 0.55), Color(0, 0, 0, 0), 0, 2))
 	_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_ok)
-	ot_vb.add_child(_timer_bar)
+	row.add_child(_timer_bar)
+	_skull = TextureRect.new()
+	_skull.name = "Skull"
+	_skull.texture = SKULL
+	_skull.custom_minimum_size = Vector2(18, 18)
+	_skull.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_skull.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_skull)
+	_timer_lbl = _lbl("0:45", 17, UITheme.COLOR_TEXT, true)
+	row.add_child(_timer_lbl)
 
 	# 2. Phải dưới: Cụm Echo Chính + tối đa 2 Echo Dự Bị
 	_echo_root = HBoxContainer.new()
@@ -233,27 +247,36 @@ func _bar_panel_style(bg: Color) -> StyleBoxFlat:
 	sb.content_margin_left = 9
 	sb.content_margin_right = 9
 	sb.content_margin_top = 1
-	sb.content_margin_bottom = 5
+	sb.content_margin_bottom = 2
 	return sb
 
 
-## Xếp theo HUD nền: thanh máu Boss nằm trên cùng (điện thoại) → thanh tiến độ xuống dưới nó; bố cục cảm ứng → ô Echo
-## lên dưới cụm máu. Chỉ gán khi đổi.
+## Xếp theo HUD nền: thanh máu Boss nằm trên cùng (điện thoại) → thanh tiến độ sang bên phải nó (không che người Boss),
+## hết chỗ mới xuống dưới; bố cục cảm ứng → ô Echo lên dưới cụm máu. Chỉ gán khi đổi.
 func _arrange(game_hud: Control) -> void:
-	var top := BAR_TOP
+	var bar_h := _overtime_panel.get_combined_minimum_size().y
+	var want := Rect2(roundf((size.x - BAR_WIDTH) * 0.5), BAR_TOP, BAR_WIDTH, bar_h)
 	var touch := false
 	if game_hud != null and is_instance_valid(game_hud):
 		touch = game_hud.has_method("is_touch_layout") and bool(game_hud.call("is_touch_layout"))
 		var boss_bar := game_hud.get_node_or_null("BossBar") as Control
+		if boss_bar is BossStatusBar:
+			# khung thu nhỏ: tên to lên cho đọc được, bỏ con số bé xíu trên vạch máu
+			(boss_bar as BossStatusBar).min_title_font = BOSS_TITLE_FONT if touch else 0
+			if (boss_bar as BossStatusBar).show_value == touch:
+				(boss_bar as BossStatusBar).show_value = not touch
 		if boss_bar != null and boss_bar.is_visible_in_tree():
-			var mine := Rect2(size.x * 0.5 - BAR_WIDTH * 0.5, BAR_TOP, BAR_WIDTH, _overtime_panel.size.y)
 			var r := boss_bar.get_global_rect()
-			if r.intersects(mine):
-				top = roundf(r.end.y + BAR_BOSS_GAP)
-	if absf(_overtime_panel.offset_top - top) > 1.0:
-		var h := _overtime_panel.size.y
-		_overtime_panel.offset_top = top
-		_overtime_panel.offset_bottom = top + h
+			if r.intersects(want):
+				var side := Rect2(roundf(r.end.x + 10.0), roundf(r.get_center().y - bar_h * 0.5), BAR_WIDTH_BOSS, bar_h)
+				if side.end.x <= size.x - _top_right_width(touch):
+					want = side
+				else:
+					want.position.y = roundf(r.end.y + BAR_BOSS_GAP)
+	if not want.is_equal_approx(_bar_rect):
+		_bar_rect = want
+		_overtime_panel.position = want.position
+		_overtime_panel.size = want.size
 	# thẻ thông báo giữa-trên hiện vài giây đúng chỗ này → thanh tiến độ tạm ẩn
 	var hidden_by_banner := false
 	if game_hud != null and is_instance_valid(game_hud):
@@ -284,6 +307,39 @@ func _arrange(game_hud: Control) -> void:
 				_echo_root.offset_right = roundf(c.position.x) + ECHO_MAIN + 2.0 * (ECHO_SUB + 8.0)
 				_echo_root.offset_top = y
 				_echo_root.offset_bottom = y + ECHO_MAIN
+
+
+## Bề ngang nút Túi / Cài đặt góc phải-trên (điện thoại) – thanh tiến độ không được lấn vào
+func _top_right_width(touch: bool) -> float:
+	var out := 12.0
+	if touch:
+		for th in get_tree().get_nodes_in_group(&"touch_host"):
+			var tc := th.get("controls") as TouchControls
+			for id: StringName in [&"bag", &"settings"]:
+				var b := tc.button(id) if tc != null else null
+				if b != null and b.is_visible_in_tree():
+					out = maxf(out, size.x - b.get_global_rect().position.x + 8.0)
+	return out
+
+
+## Quái đang sống của trận này (trận Boss: quái kèm)
+func _enemies() -> Array:
+	var d: Variant = timer_source
+	if d != null and is_instance_valid(d) and not (d as Object).has_method("alive_enemies"):
+		d = (d as Object).get("minions")
+	return d.call("alive_enemies") if d != null and is_instance_valid(d) else []
+
+
+## Lần đầu vạch chuyển cam: nói một lần cho biết hết giờ thì sao.
+func _hint_timer() -> void:
+	if _timer_hint_checked:
+		return
+	_timer_hint_checked = true
+	var sm := get_tree().root.get_node_or_null("SaveManager")
+	if sm == null or bool(sm.call("get_value", "lessons", "endless_timer", false)):
+		return
+	sm.call("set_value", "lessons", "endless_timer", true)
+	get_tree().call_group("hud", "flash_message", "Hết giờ quái sẽ mạnh lên!", 3.0)
 
 
 func _host_node() -> Node:
@@ -384,19 +440,23 @@ func _process(_delta: float) -> void:
 	var elapsed := float(tinfo.get("elapsed", 0.0))
 	var par := float(tinfo.get("par_time", Rules.par_time_for(rnd)))
 	var active := bool(tinfo.get("active", false))
+	_stage_lbl.visible = _bar_rect.size.x >= BAR_WIDTH or ot_tier >= 1   # thu gọn cạnh thanh máu Boss: chỉ còn vạch + giờ
+	_timer_lbl.visible = ot_tier == 0
 	# ngoài trận thì bỏ hẳn: bảng nằm giữa-trên, che quầy Bác Thợ Rèn và mũi tên chỉ đường
 	_overtime_panel.visible = active and not full_modal and not shop_open
+	_pointers.enemies = _enemies() if _overtime_panel.visible else []
 
 	if active:
 		if ot_tier >= 1:
 			var pct := roundi((Rules.overtime_dmg_mult(ot_tier) - 1.0) * 100.0)
-			_stage_lbl.text = "Quái mạnh +%d%%" % pct
+			_stage_lbl.text = ("+%d%%" if _bar_rect.size.x < BAR_WIDTH else "Quái mạnh +%d%%") % pct
 			_timer_lbl.text = ""
 			_timer_bar.max_value = Rules.OVERTIME_STEP_SEC
 			_timer_bar.value = Rules.OVERTIME_STEP_SEC - float(tinfo.get("next_step_in", 0.0))
 			if _last_ot_visual != 3:
 				_last_ot_visual = 3
 				_stage_lbl.add_theme_color_override(&"font_color", Color(1.0, 0.72, 0.66))
+				_skull.modulate = Color("#FF5A4A")
 				_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_danger)
 				_overtime_panel.add_theme_stylebox_override(&"panel", _sb_ot_danger)
 		else:
@@ -407,6 +467,9 @@ func _process(_delta: float) -> void:
 			var mode := 2 if elapsed > par * 0.72 else 1
 			if _last_ot_visual != mode:
 				_last_ot_visual = mode
+				_skull.modulate = Color("#FFAC47") if mode == 2 else Color(1, 1, 1, 0.75)
+				if mode == 2:
+					_hint_timer()
 				_stage_lbl.add_theme_color_override(&"font_color", UITheme.COLOR_GOLD_BRIGHT)
 				_timer_bar.add_theme_stylebox_override(&"fill", _sb_bar_warn if mode == 2 else _sb_bar_ok)
 				_overtime_panel.add_theme_stylebox_override(&"panel", _sb_ot_normal)

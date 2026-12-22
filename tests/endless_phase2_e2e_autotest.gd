@@ -491,7 +491,9 @@ func t_layout() -> void:
 			check(ot.modulate.a > 0.9, "không có thông báo → thanh tiến độ hiện")
 			gh_t.call("set_message", "Giai đoạn 5 – Boss: Vua Đầm Lầy", 0.3)
 			await frames(6)
-			check(ot.modulate.a < 0.1, "thẻ thông báo hiện đúng chỗ → thanh tiến độ tạm ẩn")
+			var banner := gh_t.get_node("%MessageBanner") as Control
+			check(banner.is_visible_in_tree() and (ot.modulate.a < 0.1 or not banner.get_global_rect().intersects(ot.get_global_rect())),
+				"thẻ thông báo và thanh tiến độ không đè nhau")
 			for i in 120:
 				await process_frame
 				if ot.modulate.a > 0.9:

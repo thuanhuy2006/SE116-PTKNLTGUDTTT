@@ -747,7 +747,7 @@ func t_title_entry() -> void:
 	_close_arena()
 	title.close_endless()
 	title.open_endless()
-	check(overlay.continue_button.visible and overlay.continue_button.text == "Tiếp tục run (GĐ 1-1)",
+	check(overlay.continue_button.visible and overlay.continue_button.text == "Chơi tiếp · 1-1",
 		"quay lại Menu: nút Tiếp tục run (GĐ 1-1) hiện ra")
 	overlay.new_run_button.pressed.emit()
 	await process_frame
@@ -771,7 +771,7 @@ func t_title_entry() -> void:
 	erm.leave_run()
 	title.close_endless()
 	title.open_endless()
-	check(overlay.continue_button.text == "Tiếp tục run (GĐ 1-2)", "nhãn Tiếp tục theo run đang lưu (GĐ 1-2)")
+	check(overlay.continue_button.text == "Chơi tiếp · 1-2", "nhãn Tiếp tục theo run đang lưu (GĐ 1-2)")
 	overlay.continue_button.pressed.emit()
 	await _await_arena()
 	check(erm.has_saved_run() and erm.round_index == 2 and erm.has_weapon(&"Fan") and _arena_opened,

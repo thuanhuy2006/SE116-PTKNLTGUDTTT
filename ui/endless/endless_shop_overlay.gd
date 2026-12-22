@@ -142,6 +142,13 @@ func set_center_tab(tab_id: String) -> void:
 	if tab_id == active_tab or not tab_id in ["weapons", "echo"] or (tab_id == "echo" and not _echo_open()):
 		return
 	active_tab = tab_id
+	# bảng bên phải đi theo tab: món thuộc tab kia thì thôi xem; tab Echo mặc định xem Echo đang ra trận
+	var kind := String(focus.get("kind", ""))
+	var zone := String((focus.get("loc", {}) as Dictionary).get("zone", ""))
+	if kind in ["talent", "echo"] or zone == ("weapon" if tab_id == "echo" else "echo"):
+		_clear_focus()
+	if tab_id == "echo" and focus.is_empty():
+		focus = {"kind": "echo", "id": String(erm().get("main_echo"))}
 	refresh()
 
 

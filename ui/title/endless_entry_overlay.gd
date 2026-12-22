@@ -31,7 +31,7 @@ func set_record(stage_text: String, bosses_text: String, runs_text: String, stre
 		_record_streak.text = streak_text
 
 
-## Nhãn nút Tiếp tục run (ví dụ "Tiếp tục run (GĐ 2-3)").
+## Nhãn nút Chơi tiếp (ví dụ "Chơi tiếp · 2-3").
 func set_continue_text(text: String) -> void:
 	continue_button.text = text
 

@@ -1,7 +1,8 @@
 extends SceneTree
 
 ## Giao diện Vô Tận "ít chữ, đủ thông tin": cỡ chữ tối thiểu trên màn 20:9, khung thẻ vũ khí đúng vùng của Boss, mũi tên
-## thợ rèn có chân dung, máy tính hiện chiêu E / R (điện thoại thì không – đã có nút), bỏ cuộc phải xác nhận.
+## thợ rèn có chân dung, máy tính hiện chiêu E / R (điện thoại thì không – đã có nút), bỏ cuộc phải xác nhận; thanh Boss
+## trên điện thoại đọc được, đồng hồ không che Boss, mũi tên chỉ quái ngoài khung hình, từ ngữ thống nhất, bảng Cửa hàng theo tab.
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/endless_ui_clarity_autotest.gd
 
 const F := preload("res://entities/endless/endless_ui_flow.gd")
@@ -57,6 +58,118 @@ func close_all() -> void:
 			m.close()
 
 
+## Không còn từ lẫn tiếng Anh / viết tắt trong mọi chữ người chơi thấy
+func t_words() -> void:
+	var bad := RegEx.create_from_string("(?i)\\b(run|max|hp|atk|exp|proc|shop|skill|hold|dash)\\b|GĐ|\\bTP\\b|\\d+G\\b")
+	var info: GDScript = load("res://ui/endless/shop/smith_shop_info.gd")
+	var cat: GDScript = load("res://data/endless/endless_catalog.gd")
+	var seen: Array[String] = []
+	var texts: Array[String] = []
+	for r in range(0, 6):
+		for id: String in cat.item_ids_for_weapons(r, WEAPONS):
+			for star in [1, 3]:
+				texts.append(str(info.describe_item(id, star)))
+	for w in WEAPONS:
+		texts.append(str(info.describe_talent(w, 1)))
+	for dir: String in ["augments", "echoes", "stat_cards"]:
+		for f in DirAccess.get_files_at("res://data/endless/" + dir):
+			var res: Resource = load("res://data/endless/%s/%s" % [dir, f.trim_suffix(".remap")])
+			for k: String in ["description", "active_description", "passive_description"]:
+				if k in res:
+					texts.append(String(res.get(k)))
+	for t in texts:
+		var m := bad.search(t.replace("max_", "").replace("proc_", ""))
+		if m != null:
+			seen.append(m.get_string() + " ← " + t.substr(maxi(m.get_start() - 30, 0), 70))
+	check(texts.size() > 60 and seen.is_empty(), "mô tả đồ / Lõi / Echo / thẻ không lẫn từ viết tắt (%d mục) %s" % [texts.size(), seen.slice(0, 4)])
+	var panel: Control = load("res://ui/title/endless_entry_overlay.tscn").instantiate()
+	var hit: Array[String] = []
+	for c: Control in panel.find_children("*", "Control", true, false):
+		var t: Variant = c.get("text")
+		if t is String and bad.search(t) != null:
+			hit.append(t)
+	panel.free()
+	check(hit.is_empty(), "bảng vào Vô Tận: từ ngữ thống nhất %s" % [hit])
+
+
+func t_pointers(a: Node, hud: Control) -> void:
+	var ptr := hud.get_node_or_null("EnemyPointers")
+	check(ptr != null, "có lớp mũi tên chỉ quái")
+	if ptr == null:
+		return
+	var dir: Node = a.get_node("WaveDirector")
+	for i in 240:
+		if dir.alive_count() >= 1:
+			break
+		await process_frame
+	ptr.set_process(false)
+	var e := dir.alive_enemies()[0] as Node3D
+	var one := [e]
+	var cam := root.get_camera_3d()
+	e.visible = true
+	e.global_position = a.player.global_position + Vector3(1, 0, 0)
+	ptr.enemies = one
+	check((ptr._collect() as Array).is_empty(), "quái trong khung hình → không có mũi tên")
+	var base: Vector3 = a.player.global_position
+	for d: Array in [[Vector3(60, 0, 0), 0.0, "phải"], [Vector3(-60, 0, 0), PI, "trái"], [Vector3(0, 0, -90), -PI / 2, "trên"], [Vector3(0, 0, 40), PI / 2, "dưới"]]:
+		e.global_position = base + d[0]
+		var m: Array = ptr._collect()
+		check(m.size() == 1 and absf(angle_difference(m[0][0], d[1])) < 0.6, "quái ngoài màn bên %s → mũi tên đúng hướng %s" % [d[2], m])
+	e.visible = false
+	check((ptr._collect() as Array).is_empty(), "quái không hiện → không lộ")
+	e.visible = true
+	e.global_position = base + Vector3(3, 0, 0)
+	ptr.set_process(true)
+	check(cam != null, "có camera")
+
+
+func t_boss_bar_phone(hud: Control) -> void:
+	var gh := root.find_children("*", "GameHud", true, false)[0] as GameHud
+	var panel := hud.get_node("OvertimePanel") as Control
+	var phone_text := smallest_text(panel)
+	check(phone_text[0] >= MIN_FONT - 0.6, "đồng hồ trận: chữ nhỏ nhất %.1f" % phone_text[0])
+	check(panel.find_child("Skull", true, false) != null, "vạch thời gian có đầu lâu ở cuối")
+	gh.set_touch_layout(true)
+	gh.set_boss_title("Vua Đầm Lầy")
+	gh.set_boss_health(700.0, 1000.0)
+	gh.set_boss_active(true)
+	await frames(4)
+	var bar := gh.get_node("BossBar") as Control
+	var title := bar.get_node("%Title") as Label
+	check(title.get_theme_font_size(&"font_size") >= MIN_FONT, "điện thoại: tên Boss cỡ %d" % title.get_theme_font_size(&"font_size"))
+	check(title.get_global_rect().position.y >= 0.0, "tên Boss không bị cắt mép trên (%.1f)" % title.get_global_rect().position.y)
+	gh.set_boss_title("Vệ Thần Sa Thạch")   # tên dài nhất
+	await frames(2)
+	check(title.get_minimum_size().x <= title.size.x + 0.5 and title.get_theme_font(&"font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size(&"font_size")).x <= title.size.x,
+		"tên Boss dài không bị cắt chữ")
+	check(title.get_global_rect().end.x <= (bar.get_node("%StagePips") as Control).get_child(0).get_global_rect().position.x or not (bar.get_node("%StagePips") as Control).visible, "tên Boss không đè dấu giai đoạn")
+	check(not bool(bar.get("show_value")), "điện thoại: bỏ con số bé trên vạch máu Boss")
+	var r := panel.get_global_rect()
+	var b := bar.get_global_rect()
+	check(r.position.x >= b.end.x and r.position.y < b.end.y, "đồng hồ nằm cạnh thanh máu Boss, không ở dưới che Boss (%s / %s)" % [r, b])
+	gh.set_boss_active(false)
+	gh.set_touch_layout(false)
+	await frames(3)
+	check(bool(bar.get("show_value")), "máy tính: vẫn có số máu Boss")
+
+
+func t_shop_side(a: Node) -> void:
+	var shop: Control = a.open_shop()
+	await frames(2)
+	shop.call("look", {"kind": "talent", "weapon": "Sword"})
+	shop.call("set_center_tab", "echo")
+	check(String(shop.focus.get("kind", "")) == "echo", "đang xem Thiên phú, sang tab Echo → bảng phải hiện Echo %s" % shop.focus)
+	shop.call("set_center_tab", "weapons")
+	check(shop.focus.is_empty(), "về tab Vũ khí → bảng phải trở lại tiền thưởng")
+	shop.call("look", {"kind": "offer", "index": 0})
+	shop.call("set_center_tab", "echo")
+	check(String(shop.focus.get("kind", "")) == "offer", "đang xem món bán → giữ nguyên khi đổi tab")
+	shop.call("set_center_tab", "weapons")
+	close_all()
+	paused = false
+	await frames(2)
+
+
 func _run() -> void:
 	root.size = Vector2i(1600, 720)
 	erm = root.get_node("EndlessRunManager")
@@ -65,6 +178,7 @@ func _run() -> void:
 	for pair: Array in [[&"Sword", "forest_sword"], [&"Fan", "desert"], [&"Gun", "forest_swamp"], [&"Hammer", "lava"]]:
 		check(w_script.WEAPON_META[pair[0]].frame == pair[1] and shop.FRAMES[pair[0]] == pair[1], "khung %s = vùng của Boss (%s)" % pair)
 
+	t_words()
 	erm.start_new_run(3)
 	change_scene_to_file("res://levels/endless/endless_arena.tscn")
 	await frames(60)
@@ -137,6 +251,10 @@ func _run() -> void:
 		var slots := bar.find_children("*", "WeaponSlot", true, false).filter(func(s: Control) -> bool: return s.visible)
 		check(slots.size() == 2, "chỉ hiện vũ khí đã có (%d)" % slots.size())
 		check(slots.all(func(s: Control) -> bool: return not s.get_global_rect().intersects(skills.get_global_rect())), "ô chiêu không đè ô vũ khí")
+
+	await t_pointers(a, hud)
+	await t_boss_bar_phone(hud)
+	await t_shop_side(a)
 
 	# --- gục ngã
 	erm.gold = 64
