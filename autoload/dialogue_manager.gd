@@ -149,7 +149,8 @@ func _on_scene_changed(_s: Variant = null) -> void:
 		if p.begins_with("res://levels/"):
 			key = p.trim_prefix("res://levels/").get_slice("/", 0)
 	_load_map(key)
-	_veteran = seen("forest.vines") and not seen("forest.guide_move")
+	# map đêm (NightLock) mỗi lần mở là chơi lại từ đầu, hướng dẫn phát lại – không tính là người chơi cũ
+	_veteran = seen("forest.vines") and not seen("forest.guide_move") and (_scene == null or not _scene.has_node("NightLock"))
 	if key != "":
 		_start_t = START_DELAY
 
@@ -235,7 +236,8 @@ func _mark_seen(id: String) -> void:
 
 
 ## Phát đoạn `id` (theo "mode" trong JSON). `force` = phát cả khi đã xem (nghe lại).
-func start(id: String, force := false) -> bool:
+## `over_focus`: phát ngay cả khi camera đang lia / Foxy bị khóa điều khiển (người gọi tự lo cảnh – bác thợ rèn gọi Foxy)
+func start(id: String, force := false, over_focus := false) -> bool:
 	if not lines.has(id):
 		return false
 	var e: Dictionary = lines[id]
@@ -247,7 +249,7 @@ func start(id: String, force := false) -> bool:
 	if mode == "toast":
 		_show_toast(id, e)
 		return true
-	if _busy():
+	if _busy(over_focus):
 		if not _queue.has(id):
 			_queue.append(id)
 		return true
@@ -566,7 +568,7 @@ func _paused_by_other() -> bool:
 	return get_tree().paused and not _paused_by_us
 
 
-func _busy() -> bool:
+func _busy(ignore_lock := false) -> bool:
 	if (is_instance_valid(_box) and _box.is_open()) or is_guiding():
 		return true
 	if _paused_by_other():
@@ -580,7 +582,7 @@ func _busy() -> bool:
 		elif a.get("running") == true or a.get("fighting") == true:
 			return true
 	var p := get_tree().get_first_node_in_group(&"player")
-	return p != null and p.get("cinematic_lock") == true
+	return not ignore_lock and p != null and p.get("cinematic_lock") == true
 
 
 func _process(delta: float) -> void:

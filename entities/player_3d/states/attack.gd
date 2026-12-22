@@ -7,7 +7,8 @@ extends Foxy3DState
 ## - Bấm "attack" LÚC NÀO trong đòn cũng được ghi nhận (đệm phím), tới mốc nối thì sang đòn kế ngay.
 ## - Lướt tới đầu đòn giữ đà đang chạy rồi giảm dần; trong lúc chém vẫn đi / đổi hướng được `move_control` tốc độ.
 ## - Ngắt chiêu: LƯỚT ngắt được mọi lúc; NHẢY ngắt được mọi lúc trừ lúc vũ khí đang quét (bấm lúc đó thì nhảy ngay
-##   khi quét xong). Búa nặng: chỉ ngắt (lướt / nhảy) được sau khi đập xong. Ngắt xong chém lại thì combo về đòn 1.
+##   khi quét xong; Búa thì đập xong mới nhảy). Búa trước 23/12/2026 phải đập xong mới lướt được: bấm chém dồn thì chờ tới
+##   1,2 s, không né nổi đòn rồng báo 0,9 s – nay lướt ngay, đổi lại nhát chưa chạm thì mất. Ngắt xong chém lại → combo về đòn 1.
 ## - Sau vùng sát thương: đi tiếp khi không bấm chém thì hủy đoạn thu vũ khí.
 
 ## Tên logic các đòn trong Foxy3DAnimator, theo thứ tự combo
@@ -676,7 +677,7 @@ func _update(delta: float) -> void:
 		return
 
 	# Nối đòn kế
-	if _queued and t >= _timing.w and obj.is_on_floor():
+	if _queued and not _jump_queued and t >= _timing.w and obj.is_on_floor():
 		combo_index += 1
 		_held_from_start = false
 		_start_swing(false)
@@ -695,8 +696,8 @@ func _update(delta: float) -> void:
 		change_state(next_grounded_state())
 
 
-## Lướt: mọi lúc (kiếm / quạt / súng). Nhảy: mọi lúc trừ trong vùng sát thương – bấm lúc đang quét thì giữ lệnh,
-## quét xong nhảy ngay. Búa: cả lướt lẫn nhảy chỉ sau khi đập xong (hết vùng sát thương của đòn).
+## Lướt: mọi lúc, mọi vũ khí. Nhảy: mọi lúc trừ trong vùng sát thương – bấm lúc đang quét thì giữ lệnh, quét xong nhảy ngay.
+## Búa: nhảy chỉ sau khi đập xong (hết vùng sát thương của đòn).
 func _cancel_into_dash_or_jump(t: float) -> bool:
 	var heavy := foxy.current_weapon == Foxy3D.WEAPON_HAMMER
 	var swinging := t >= _timing.y and t < _timing.z
@@ -704,14 +705,13 @@ func _cancel_into_dash_or_jump(t: float) -> bool:
 		_jump_queued = true
 	if is_action_pressed("dash"):
 		_dash_queued = true
-	var allowed := (t >= _timing.z) if heavy else true
-	if _dash_queued and allowed and fsm.states.has("dash"):
+	if _dash_queued and fsm.states.has("dash"):
 		if foxy.can_dash():
 			_dash_queued = false
 			change_state(fsm.states.dash)
 			return true
 		foxy.notify_dash_blocked_if_low_stamina()
-	if _jump_queued and allowed and not swinging and obj.is_on_floor():
+	if _jump_queued and (not heavy or t >= _timing.z) and not swinging and obj.is_on_floor():
 		_jump_queued = false
 		obj.jump()
 		change_state(fsm.states.jump)
