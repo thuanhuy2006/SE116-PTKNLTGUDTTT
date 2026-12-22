@@ -92,18 +92,71 @@ func t_words() -> void:
 	check(hit.is_empty(), "bảng vào Vô Tận: từ ngữ thống nhất %s" % [hit])
 
 
+## Mọi Echo (cả hai thứ tự) và mọi Lõi, ở 3 cỡ màn: chữ nằm trong vùng trống của khung, đủ to, thẻ + nút không ra ngoài màn
+func t_every_card(em: Control) -> void:
+	var state: int = erm.state
+	var ids := {}
+	for dir: String in ["augments", "echoes"]:
+		ids[dir] = []
+		for f in DirAccess.get_files_at("res://data/endless/" + dir):
+			ids[dir].append(String(load("res://data/endless/%s/%s" % [dir, f.trim_suffix(".remap")]).id))
+	var bad: Array[String] = []
+	var seen := 0
+	for sz: Vector2i in [Vector2i(1600, 720), Vector2i(1600, 900), Vector2i(1024, 768)]:
+		root.size = sz
+		await frames(2)
+		for mode: Array in [["echoes", ""], ["echoes", "echo_gun"], ["augments", ""]]:
+			var echo: bool = mode[0] == "echoes"
+			erm.state = erm.RunState.SELECT_ECHO if echo else erm.RunState.SELECT_AUGMENT
+			erm.main_echo = mode[1]
+			var list: Array = ids[mode[0]]
+			for i in range(0, list.size(), 3):
+				var trio := [list[i], list[(i + 1) % list.size()], list[(i + 2) % list.size()]]
+				erm.get("echo_choices" if echo else "augment_choices").assign(trio)
+				erm.get("echo_rerolls_used" if echo else "augment_rerolls_used").assign([true, false, false])
+				em.call("refresh")
+				await frames(1)
+				for k in 3:
+					seen += 1
+					var pick := em.find_child("Pick_%d" % k, true, false) as Control
+					var again := em.find_child("Reroll_%d" % k, true, false) as Control
+					var where := "%s %s" % [list[(i + k) % list.size()], sz]
+					var r := pick.get_global_rect()
+					if not root.get_visible_rect().encloses(r) or not root.get_visible_rect().encloses(again.get_global_rect()):
+						bad.append(where + ": tràn màn")
+					# đo trong hệ của thẻ: lúc hiện ra thẻ còn đang phóng từ 95%
+					var safe: float = pick.size.y * em.SAFE_BOTTOM / 640.0
+					for l: Label in pick.find_children("*", "Label", true, false):
+						if l.position.y + l.get_minimum_size().y > safe + 1.0:
+							bad.append(where + ": chữ quá chân khung %.0f px (%.0f / %.0f)" % [l.position.y + l.get_minimum_size().y - safe, l.get_minimum_size().y, l.size.y])
+	erm.main_echo = ""
+	erm.state = state
+	erm.echo_choices.assign(["echo_fan", "echo_striker", "echo_guardian"])
+	root.size = Vector2i(1600, 720)
+	await frames(2)
+	em.call("refresh")
+	check(seen >= 80 and bad.is_empty(), "mọi thẻ Lõi / Echo ở 3 cỡ màn gọn trong khung (%d thẻ) %s" % [seen, bad])
+
+
 func t_pointers(a: Node, hud: Control) -> void:
 	var ptr := hud.get_node_or_null("EnemyPointers")
 	check(ptr != null, "có lớp mũi tên chỉ quái")
 	if ptr == null:
 		return
 	var dir: Node = a.get_node("WaveDirector")
-	for i in 240:
-		if dir.alive_count() >= 1:
+	# đợt quái ngẫu nhiên: chọn con không thuộc loại ẩn nấp (loại đó cố ý không có mũi tên)
+	var e: Node3D = null
+	for i in 900:
+		for c in dir.alive_enemies():
+			if not (c.has_method("is_ambush_hidden") and c.is_ambush_hidden()):
+				e = c
+		if e != null:
 			break
 		await process_frame
+	if e == null:
+		check(false, "có quái không ẩn nấp để thử")
+		return
 	ptr.set_process(false)
-	var e := dir.alive_enemies()[0] as Node3D
 	var one := [e]
 	var cam := root.get_camera_3d()
 	e.visible = true
@@ -216,6 +269,7 @@ func _run() -> void:
 		for l: Label in card.find_children("*", "Label", true, false):
 			low = maxf(low, l.get_global_rect().end.y)
 		check(low <= card.get_global_rect().end.y, "thẻ Echo %d: chữ không tràn khỏi thẻ" % i)
+	await t_every_card(em)
 	close_all()
 
 	# --- lúc đánh (máy tính)

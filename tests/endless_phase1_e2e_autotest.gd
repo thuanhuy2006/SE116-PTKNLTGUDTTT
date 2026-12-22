@@ -360,7 +360,7 @@ func t_elderroot() -> void:
 	var rm := _modal(scene, "res://ui/endless/endless_revive_modal.tscn")
 	check(rm != null and bool(rm.get("is_open")) and paused and erm.state == erm.RunState.REVIVE_PROMPT,
 		"hết máu → hộp Hồi sinh, game tạm dừng")
-	check(String(_button_text(rm, "ReviveButton")).contains(str(cost)) or cost == 0, "hiện giá hồi sinh %d Vàng" % cost)
+	check(cost == 0 or rm.find_child("ReviveButton", true, false).find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == str(cost)), "hiện giá hồi sinh %d Vàng" % cost)
 	check(_press(rm, "ReviveButton"), "bấm Hồi sinh")
 	await frames(3)
 	check(erm.gold == gold0 - cost and erm.revives_used == 1, "trừ %d Vàng" % cost)
@@ -507,7 +507,7 @@ func t_pharaoh_and_summary() -> void:
 	var sum := _modal(scene, "res://ui/endless/endless_summary_screen.tscn")
 	check(sum != null and bool(sum.get("is_open")) and erm.state == erm.RunState.RUN_SUMMARY and not erm.is_active,
 		"màn Tổng kết Run")
-	check((sum.get("title_label") as Label).text == "GIAI ĐOẠN 3 – TRẬN 5", "Tổng kết: đạt GĐ 3 – Trận 5")
+	check((sum.find_child("ReachLabel", true, false) as Label).text == "Giai đoạn 3 – Trận 5", "Tổng kết: đạt GĐ 3 – Trận 5")
 	var nums := sum.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	check(nums.find("Boss đã hạ") > 0 and nums[nums.find("Boss đã hạ") - 1] == "2", "Tổng kết: 2 Boss đã hạ")
 	check(sum.find_child("NewRecordLabel", true, false) != null, "báo Kỷ lục mới")

@@ -10,6 +10,8 @@ const Catalog := preload("res://data/endless/endless_catalog.gd")
 const Info := preload("res://ui/endless/shop/smith_shop_info.gd")
 const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
 
+## Đáy vùng chữ của thẻ (đơn vị hình phác): dưới mức này là hoa văn chân khung, chữ đè lên khó đọc
+const SAFE_BOTTOM := 498.0
 const CAT_COLORS := {"combat": Color("#FF9D6C"), "economy": Color("#FFE066"), "mutation": Color("#D28EFF")}
 
 var _is_echo_mode: bool = false
@@ -34,162 +36,69 @@ func _detect_echo_mode(run: Node) -> bool:
 
 
 func refresh() -> void:
-	clear_children(content)
+	var b := begin_board()
 	var run := erm()
 	if run == null:
 		return
 	_is_echo_mode = _detect_echo_mode(run)
-	if _is_echo_mode:
-		title_label.text = "CHỌN ECHO"
-	else:
-		title_label.text = "CHỌN LÕI"
-
-	var backdrop_col := Color(0.24, 0.72, 0.96) if _is_echo_mode else Color(0.18, 0.78, 0.62)
-	UIFx.ensure_modal_backdrop(self, backdrop_col, "moon_spirit" if _is_echo_mode else "arcane_gold")
-
-	var vp := get_viewport_rect().size
-	if vp.x <= 10.0:
-		vp = Vector2(1152, 648)
-	var scale_k := clampf(minf(vp.x / 1152.0, vp.y / 648.0), 0.92, 1.24)
-	var card_w := roundf(334.0 * scale_k)
-	var card_h := roundf(436.0 * scale_k)
-	var gap := roundi(22.0 * scale_k)
-
-	var row := make_row(gap)
-	row.name = "Choices"
-	content.add_child(row)
-
+	kit._sign(b, "Chọn Echo" if _is_echo_mode else "Chọn Lõi", wide.x * 0.5, 26, 470)
 	var choices: Array = run.get("echo_choices") if _is_echo_mode else run.get("augment_choices")
 	var rerolled: Array = run.get("echo_rerolls_used") if _is_echo_mode else run.get("augment_rerolls_used")
-
-	for i in choices.size():
+	var n := choices.size()
+	var w := kit._v(440, 470)
+	var h := 640.0
+	var gap := kit._v(36, 74)
+	var row := kit._group(b, "Choices", (wide.x - n * w - (n - 1) * gap) * 0.5, 132, 0, 0)
+	for i in n:
 		var id := String(choices[i])
-		var col := VBoxContainer.new()
-		col.name = "Card_%d" % i
-		col.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_theme_constant_override(&"separation", 8)
-
-		var pick := Button.new()
-		pick.name = "Pick_%d" % i
-		pick.custom_minimum_size = Vector2(card_w, card_h)
-		pick.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var empty_sb := StyleBoxEmpty.new()
-		for st_name in ["normal", "hover", "pressed", "disabled", "focus"]:
-			pick.add_theme_stylebox_override(st_name, empty_sb)
-		pick.pressed.connect(_on_pick.bind(i))
-		pick.mouse_entered.connect(func() -> void: pick.modulate = Color(1.08, 1.07, 1.02))
-		pick.mouse_exited.connect(func() -> void: pick.modulate = Color.WHITE)
-
 		var def: Resource = Catalog.echo(id) if _is_echo_mode else Catalog.augment(id)
 		var frame_key := "moon_spirit" if _is_echo_mode else (String(def.biome_frame) if def != null and "biome_frame" in def else "forest_swamp")
 		var accent: Color = (def.color if def != null else UITheme.COLOR_ECHO_CYAN) if _is_echo_mode else _cat_color(def)
-
-		var frame_tex := TextureRect.new()
-		frame_tex.name = "FrameTexture"
-		frame_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
-		frame_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		frame_tex.stretch_mode = TextureRect.STRETCH_SCALE
-		frame_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		frame_tex.texture = UITheme.frame_texture(frame_key)
-		pick.add_child(frame_tex)
-
-		var sheen_mat := UIFx.add_framed_card_fx(pick, frame_key, accent, card_w, card_h, float(i) * 0.28)
-		UIFx.attach_card_hover(pick, sheen_mat, 0.32, 0.74)
-
-		var pad := MarginContainer.new()
-		pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pad.add_theme_constant_override(&"margin_left", roundi(card_w * 0.135))
-		pad.add_theme_constant_override(&"margin_right", roundi(card_w * 0.135))
-		pad.add_theme_constant_override(&"margin_top", roundi(card_h * (0.11 if _is_echo_mode else 0.125)))
-		pad.add_theme_constant_override(&"margin_bottom", roundi(card_h * (0.125 if _is_echo_mode else 0.145)))
-		pick.add_child(pad)
-
-		var inner := VBoxContainer.new()
-		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inner.alignment = BoxContainer.ALIGNMENT_BEGIN
-		inner.add_theme_constant_override(&"separation", 8)
-		pad.add_child(inner)
-
+		var col := kit._group(row, "Card_%d" % i, i * (w + gap), 0, w, h + 90)
+		var pick := frame_card(col, "Pick_%d" % i, frame_key, accent, Rect2(0, 0, w, h), _on_pick.bind(i), i * 0.28)
 		if _is_echo_mode:
-			_populate_echo_card(inner, id, def, scale_k)
+			_echo_card(pick, id, def, w)
 		else:
-			_populate_augment_card(inner, id, def, scale_k)
-
-		col.add_child(pick)
-
-		var used := i < rerolled.size() and bool(rerolled[i])
-		var reroll := _make_reroll_button(used, scale_k)
-		reroll.name = "Reroll_%d" % i
-		reroll.pressed.connect(_on_reroll.bind(i))
-		col.add_child(reroll)
-		row.add_child(col)
+			_augment_card(pick, id, def, accent, w)
+		_reroll_button(col, i, i < rerolled.size() and bool(rerolled[i]), w * 0.5, h + 22)
 		if _rerolled_slot == i:
 			UIFx.animate_reroll_flip([pick])
 		elif _rerolled_slot < 0:
-			UIFx.animate_card_reveal(col, 0.045 * float(i))
+			UIFx.animate_card_reveal(col, 0.045 * i)
 	_rerolled_slot = -1
 
 
-func _populate_augment_card(inner: VBoxContainer, id: String, def: Resource, scale_k: float) -> void:
-	var accent := _cat_color(def)
-
-	var icon_wrap := CenterContainer.new()
-	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_wrap.custom_minimum_size = Vector2(112, 112) * scale_k
-	icon_wrap.add_child(UIFx.make_core_aura(Vector2(112, 112) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.42, 0.88))
-	icon_wrap.add_child(UIFx.make_diamond_crest(roundf(90.0 * scale_k), accent, UITheme.create_icon(id, Vector2(58, 58) * scale_k, accent)))
-	inner.add_child(icon_wrap)
-
-	var title_lbl := make_label(String(def.display_name) if def != null else id, roundi(22 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
-	inner.add_child(title_lbl)
-
-	var desc := make_label(String(Info.describe_augment(id).effect) if def != null else "", roundi(20 * scale_k), UITheme.COLOR_TEXT, true)
-	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	inner.add_child(desc)
+## Lõi: loại Lõi báo bằng màu tên
+func _augment_card(p: Control, id: String, def: Resource, accent: Color, w: float) -> void:
+	kit._img(p, &"core", w * 0.5 - 62, 92, 124, 124)
+	kit._icon(p, id, w * 0.5 - 35, 119, 70, Kit.CREAM)
+	var pad := w * 0.15
+	var tw := w - pad * 2.0
+	var y := 240.0
+	y += kit._para_mid(p, String(def.display_name) if def != null else id, pad, y, tw, 40, accent, 100, true, Kit.FONT_H) + 10.0
+	kit._para_mid(p, String(Info.describe_augment(id).effect) if def != null else "", pad, y, tw, 29, Kit.CREAM, SAFE_BOTTOM - y, true)
 
 
-func _populate_echo_card(inner: VBoxContainer, id: String, def: Resource, scale_k: float) -> void:
-	var accent: Color = def.color if def != null else UITheme.COLOR_ECHO_CYAN
-
-	var icon_wrap := CenterContainer.new()
-	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_wrap.custom_minimum_size = Vector2(84, 84) * scale_k
-	icon_wrap.add_child(UIFx.make_core_aura(Vector2(84, 84) * scale_k, accent, UITheme.COLOR_GOLD_BRIGHT, 0.48, 0.92))
-	icon_wrap.add_child(UITheme.create_icon(id, Vector2(92, 92) * scale_k))
-	inner.add_child(icon_wrap)
-
-	var title_lbl := make_label(String(def.display_name) if def != null else id, roundi(22 * scale_k), UITheme.COLOR_GOLD_BRIGHT, true, true)
-	title_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
-	inner.add_child(title_lbl)
-
-	# Echo đầu vào Ô Chính (tự tung chiêu), các Echo sau vào ô Dự Bị: nói to tác dụng ở ô nó sẽ vào, ô kia nói nhỏ bên dưới
-	var info := Info.describe_echo(id)
-	var active := make_label(String(def.active_description).replace("Tự tung mỗi", "Mỗi") if def != null else "", 0, UITheme.COLOR_TEXT, true)
-	var passive := make_label("Dự bị: " + String(info.passive), 0, UITheme.COLOR_TEXT, true)
+## Echo đầu vào Ô Chính (tự tung chiêu), các Echo sau vào ô Dự Bị: tác dụng ở ô nó sẽ vào ghi trước, chữ to hơn
+func _echo_card(p: Control, id: String, def: Resource, w: float) -> void:
+	kit._img(p, StringName(id), w * 0.5 - 56, 74, 112, 112)
+	var pad := w * 0.145
+	var tw := w - pad * 2.0
+	kit._text(p, String(def.display_name) if def != null else id, pad, 198, tw, 48, 38, Kit.CREAM, Kit.FONT_H, Kit.MID, true)
+	var active := String(def.active_description).replace("Tự tung mỗi", "Mỗi") if def != null else ""
+	var passive := "Dự bị: " + String(Info.describe_echo(id).passive)
 	var to_main := String(erm().get("main_echo")) == ""
-	for l: Label in ([active, passive] if to_main else [passive, active]):
-		var lead := l == (active if to_main else passive)
-		l.add_theme_font_size_override(&"font_size", roundi((19 if lead else 17) * scale_k))
-		if not lead:
-			l.add_theme_color_override(&"font_color", UITheme.COLOR_GOLD)
-			l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		inner.add_child(l)
+	var y := 252.0
+	y += kit._para_mid(p, active if to_main else passive, pad, y, tw, 27, Kit.CREAM, 146, true) + 8.0
+	kit._img(p, &"dash", pad + 20, y, tw - 40, 2)
+	y += 8.0
+	kit._para_mid(p, passive if to_main else active, pad, y, tw, 23.5, Color("#a9d4f2"), SAFE_BOTTOM - y, true)
 
 
-func _make_reroll_button(used: bool, scale_k: float) -> Button:
-	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(roundf(170.0 * scale_k), roundf(48.0 * scale_k))
-	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	btn.disabled = used
-	btn.text = "     Đã đổi" if used else "     Đổi lại"
-	btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if used else Control.CURSOR_POINTING_HAND
-	UITheme.apply_button_styles(btn, Color(0.26, 0.19, 0.08, 0.96), UITheme.COLOR_GOLD, 6)
-	btn.add_theme_font_size_override(&"font_size", roundi(18 * scale_k))
-	var dice := UITheme.create_icon("dice", Vector2(24, 24), Color(0.6, 0.6, 0.6, 0.6) if used else UITheme.COLOR_GOLD_BRIGHT)
-	dice.position = Vector2(18, roundf(12.0 * scale_k))
-	btn.add_child(dice)
-	return btn
+func _reroll_button(col: Control, i: int, used: bool, cx: float, y: float) -> void:
+	var b := board_button(col, "Reroll_%d" % i, &"btn_teal", Rect2(cx - 104, y, 208, 66), 14.0, _on_reroll.bind(i), not used, &"btn_grey")
+	kit._img(b, &"refresh", 24, 15, 34, 34).modulate.a = 0.5 if used else 1.0
+	kit._text(b, "Đã đổi" if used else "Đổi lại", 68, 0, 128, 61, 28, Color(Kit.BTN_TEXT, 0.6) if used else Kit.BTN_TEXT, Kit.FONT_H)
 
 
 static func _cat_color(def: Resource) -> Color:
@@ -204,7 +113,7 @@ func _on_reroll(i: int) -> void:
 	if ok:
 		_rerolled_slot = i
 		refresh()
-		var card := content.get_node_or_null("Choices/Card_%d/Pick_%d" % [i, i]) as Control
+		var card := content.find_child("Pick_%d" % i, true, false) as Control
 		if card != null:
 			UIFx.spawn_spark_burst(self, card.get_global_rect().get_center(), UITheme.COLOR_GOLD_BRIGHT, 14)
 

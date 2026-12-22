@@ -8,10 +8,7 @@ extends Control
 signal closed
 
 const UITheme := preload("res://ui/endless/endless_ui_theme.gd")
-const PRIMARY_BUTTON := preload("res://ui/components/primary_action_button.tscn")
-const SECONDARY_BUTTON := preload("res://ui/components/secondary_action_button.tscn")
-const TEXT_COLOR := UITheme.COLOR_TEXT
-const ACCENT_COLOR := UITheme.COLOR_GOLD
+const Kit := preload("res://ui/endless/shop/smith_kit.gd")
 const RARITY_COLORS := UITheme.RARITY_COLORS
 const RARITY_NAMES := UITheme.RARITY_NAMES
 const WEAPON_NAMES := {&"Sword": "Kiếm", &"Fan": "Quạt", &"Gun": "Súng", &"Hammer": "Búa"}
@@ -27,6 +24,10 @@ var is_peeking: bool = false
 var _prev_paused: bool = false
 var _prev_mouse: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _peek_btn: Button = null
+## Bộ dựng hình gỗ – giấy (màn chọn thẻ, gục ngã, tổng kết); đơn vị hình phác, xem smith_kit.gd
+var kit := Kit.new()
+## Cỡ màn theo đơn vị hình phác (cao 900), có sau `begin_board()`
+var wide := Vector2(1600, 900)
 
 
 func _ready() -> void:
@@ -55,8 +56,9 @@ func _ensure_peek_button() -> void:
 	btn.offset_bottom = 66.0
 	btn.z_index = 20
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	UITheme.apply_button_styles(btn, Color(0.043, 0.102, 0.149, 0.94), UITheme.COLOR_GOLD_DIM, 26)
-	var eye := UITheme.create_icon("eye", Vector2(30, 30), UITheme.COLOR_GOLD_BRIGHT)
+	for st: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
+		btn.add_theme_stylebox_override(st, Kit.Atlas.box(&"chip", 20, 0.72, Color(1.15, 1.12, 1.05) if st == &"hover" else Color.WHITE))
+	var eye := UITheme.create_icon("eye", Vector2(30, 30), Kit.CREAM)
 	eye.position = Vector2(17, 11)
 	btn.add_child(eye)
 	btn.pressed.connect(toggle_peek)
@@ -131,46 +133,49 @@ func _focus_first() -> void:
 			return
 
 
+## Xóa nội dung cũ, trả về bảng phủ kín màn để đặt hình bằng `kit` (tọa độ hình phác, x 0..wide.x, y 0..900).
+func begin_board() -> Control:
+	clear_children(content)
+	title_label.hide()
+	var vp := get_viewport_rect().size
+	if vp.x <= 10.0:
+		vp = Vector2(1152, 648)
+	wide = kit.fit(vp)
+	var b := Control.new()
+	b.name = "Board"
+	b.custom_minimum_size = vp
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(b)
+	# màn cao hơn 16:9 (máy tính bảng): cả bảng nằm giữa theo chiều dọc
+	return kit._group(b, "Mid", 0, (wide.y - 900.0) * 0.5, wide.x, 900)
+
+
+## Nút phủ hình `id` của kit, bấm được bằng cả chuột lẫn phím.
+func board_button(parent: Control, n: String, id: StringName, rect: Rect2, corner: float, cb: Callable, enabled: bool = true,
+		off_id: StringName = &"") -> Button:
+	var b: Button = kit._button(parent, n, id, rect.position.x, rect.position.y, rect.size.x, rect.size.y, corner, cb, enabled, off_id)
+	b.focus_mode = Control.FOCUS_ALL
+	return b
+
+
+## Thẻ khung vùng đất (tranh trong assets/ui/endless/frames), có vệt sáng + hạt bay như cũ.
+func frame_card(parent: Control, n: String, biome: String, accent: Color, rect: Rect2, cb: Callable, phase: float) -> Button:
+	var b := board_button(parent, n, &"", rect, 0.0, cb)
+	kit._frame(b, biome, 0, 0, rect.size.x, rect.size.y)
+	var fx: GDScript = load("res://ui/endless/endless_ui_fx.gd")
+	var sheen: ShaderMaterial = fx.add_framed_card_fx(b, biome, accent, b.size.x, b.size.y, phase)
+	fx.attach_card_hover(b, sheen, 0.30, 0.72)
+	b.mouse_entered.connect(func() -> void: b.modulate = Color(1.08, 1.07, 1.02))
+	b.mouse_exited.connect(func() -> void: b.modulate = Color.WHITE)
+	return b
+
+
 # --- Tiện ích dựng nội dung ---------------------------------------------------------
 
 func clear_children(node: Node) -> void:
 	for c in node.get_children():
 		node.remove_child(c)
 		c.queue_free()
-
-
-func make_button(text: String, primary: bool = false, min_size: Vector2 = Vector2(220, 46), font_size: int = 18) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = min_size
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.add_theme_font_size_override(&"font_size", font_size)
-	if primary:
-		UITheme.apply_button_styles(b, Color(0.24, 0.18, 0.08, 0.96), UITheme.COLOR_GOLD, 8)
-	else:
-		UITheme.apply_button_styles(b, Color(0.09, 0.13, 0.12, 0.96), UITheme.COLOR_GOLD_DIM, 8)
-	return b
-
-
-func make_label(text: String, font_size: int = 16, color: Color = TEXT_COLOR, center: bool = false, bold: bool = false) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override(&"font", UITheme.bold_font() if bold else UITheme.body_font())
-	l.add_theme_font_size_override(&"font_size", font_size)
-	l.add_theme_color_override(&"font_color", color)
-	l.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.78))
-	l.add_theme_constant_override(&"outline_size", 3)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if center:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
-
-
-func make_row(separation: int = 12) -> HBoxContainer:
-	var r := HBoxContainer.new()
-	r.add_theme_constant_override(&"separation", separation)
-	r.alignment = BoxContainer.ALIGNMENT_CENTER
-	return r
 
 
 static func weapon_name(w: Variant) -> String:

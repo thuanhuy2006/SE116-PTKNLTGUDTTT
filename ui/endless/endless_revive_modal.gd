@@ -6,9 +6,6 @@ extends "res://ui/endless/endless_modal_base.gd"
 signal revive_chosen
 signal end_chosen
 
-const Rules := preload("res://data/endless/endless_rules.gd")
-const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
-
 var cost: int = 0
 var _confirming := false
 
@@ -19,62 +16,55 @@ func open() -> void:
 
 
 func refresh() -> void:
-	clear_children(content)
+	var b := begin_board()
 	var run := erm()
 	if run == null:
 		return
 	cost = int(run.call("next_revive_cost"))
 	var gold_now := int(run.get("gold"))
-	var next_cost := Rules.revive_cost(int(run.get("revives_used")) + 1, bool(run.call("has_augment", "life_insurance")))
-
-	title_label.text = "KẾT THÚC LƯỢT NÀY?" if _confirming else "FOXY ĐÃ GỤC NGÃ!"
-	UIFx.ensure_modal_backdrop(self, Color(0.95, 0.34, 0.24), "lava")
-
-	var emblem_row := CenterContainer.new()
-	emblem_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	emblem_row.custom_minimum_size = Vector2(112, 112)
-	emblem_row.add_child(UIFx.make_core_aura(Vector2(112, 112), Color(0.98, 0.42, 0.26), UITheme.COLOR_GOLD_BRIGHT, 0.46, 0.92))
-	emblem_row.add_child(UITheme.create_icon("phoenix_heart", Vector2(100, 100)))
-	content.add_child(emblem_row)
-
+	var can := gold_now >= cost
+	var w := 720.0
+	var x := (wide.x - w) * 0.5
+	for sx: float in [150.0, w - 150.0]:
+		kit._panel(b, &"strap", x + sx - 6.0, -300, 12, 536, 4)
+	var p := kit._group(b, "Paper", x, 222, w, 440)
+	kit._panel(p, &"paper", 0, 0, w, 440, 14)
+	kit._sign(p, "Kết thúc lượt này?" if _confirming else "Foxy gục ngã!", w * 0.5, -44, 500)
+	kit._img(p, &"foxy", w * 0.5 - 65, 66, 130, 130)
 	if _confirming:
-		_button_row("Chơi tiếp", "KeepButton", func() -> void: _ask(false), "Kết thúc", "ConfirmEndButton", func() -> void: end_chosen.emit())
+		kit._text(p, "Đã tới %d – %d" % [int(run.get("stage")), int(run.get("round_index"))], 30, 222, w - 60, 50, 34, Kit.INK, Kit.FONT_H, Kit.MID)
+		_main_button(p, "KeepButton", "Chơi tiếp", -1, func() -> void: _ask(false), true)
+		_side_button(p, "ConfirmEndButton", func() -> void: end_chosen.emit())
 		return
-
-	var purse := make_row(8)
-	purse.add_child(UITheme.create_icon("coin", Vector2(30, 30), UITheme.COLOR_GOLD_BRIGHT))
-	var gl := make_label(str(gold_now), 26, UITheme.COLOR_GOLD_BRIGHT if gold_now >= cost else UITheme.COLOR_DANGER, true, true)
-	gl.name = "GoldLabel"
-	gl.autowrap_mode = TextServer.AUTOWRAP_OFF
-	purse.add_child(gl)
-	content.add_child(purse)
-
-	var info := make_label("Không đủ Vàng" if gold_now < cost else "Hồi 50%% máu · Lần sau %d Vàng" % next_cost, 18,
-		UITheme.COLOR_DANGER if gold_now < cost else UITheme.COLOR_TEXT, true)
-	content.add_child(info)
-
-	var row := _button_row("Hồi sinh · Miễn phí" if cost == 0 else "Hồi sinh · %d Vàng" % cost, "ReviveButton",
-		func() -> void: revive_chosen.emit(),
-		"Kết thúc", "EndRunButton", func() -> void:
-			if gold_now >= cost:
-				_ask(true)
-			else:
-				end_chosen.emit())
-	(row.get_node("ReviveButton") as Button).disabled = gold_now < cost
+	kit._panel(p, &"chip", w - 178, 62, 148, 62, 20)
+	kit._img(p, &"coin", w - 160, 76, 34, 34)
+	kit._text(p, str(gold_now), w - 116, 62, 78, 60, 36, Color("#ffe08a") if can else Color("#ff9a80"), Kit.FONT_H).name = "GoldLabel"
+	kit._text(p, "Hồi 50% máu" if can else "Không đủ Vàng", 30, 222, w - 60, 50, 34, Kit.INK if can else Kit.RED, Kit.FONT_H, Kit.MID)
+	_main_button(p, "ReviveButton", "Hồi sinh", cost, func() -> void: revive_chosen.emit(), can)
+	_side_button(p, "EndRunButton", func() -> void:
+		if can:
+			_ask(true)
+		else:
+			end_chosen.emit())
 
 
-func _button_row(main_text: String, main_name: String, on_main: Callable, side_text: String, side_name: String, on_side: Callable) -> HBoxContainer:
-	var row := make_row(18)
-	var a := make_button(main_text, true, Vector2(280, 64), 22)
-	a.name = main_name
-	a.pressed.connect(on_main)
-	row.add_child(a)
-	var b := make_button(side_text, false, Vector2(170, 64), 20)
-	b.name = side_name
-	b.pressed.connect(on_side)
-	row.add_child(b)
-	content.add_child(row)
-	return row
+## Nút cam lớn; `price` ≥ 0 thì kèm huy hiệu giá (0 = miễn phí).
+func _main_button(p: Control, n: String, text: String, price: int, cb: Callable, enabled: bool) -> void:
+	var b := board_button(p, n, &"btn_start", Rect2(40, 296, 400, 106), 30.0, cb, enabled, &"btn_start_off")
+	if price < 0:
+		kit._text(b, text, 0, 0, 400, 98, 46, Kit.BTN_TEXT, Kit.FONT_H, Kit.MID, true)
+		return
+	kit._text(b, text, 24, 0, 220, 98, 46, Kit.BTN_TEXT, Kit.FONT_H, Kit.MID, true)
+	if price == 0:
+		kit._text(b, "miễn phí", 246, 0, 134, 98, 28, Kit.CREAM, Kit.FONT_H, Kit.MID, true)
+	else:
+		kit._panel(b, &"chip", 258, 18, 118, 60, 20)
+		kit._price(b, str(price), 317, 48, 34)
+
+
+func _side_button(p: Control, n: String, cb: Callable) -> void:
+	var b := board_button(p, n, &"btn_grey", Rect2(466, 306, 214, 86), 14.0, cb)
+	kit._text(b, "Kết thúc", 0, 0, 214, 80, 34, Kit.BTN_TEXT, Kit.FONT_H, Kit.MID)
 
 
 func _ask(on: bool) -> void:
