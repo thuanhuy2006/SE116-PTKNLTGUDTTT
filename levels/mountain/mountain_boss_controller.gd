@@ -157,6 +157,8 @@ func _ready() -> void:
 		boss.stage_changed.connect(_on_stage)
 		if boss.has_signal("storm_changed"):
 			boss.storm_changed.connect(_on_storm)
+		if boss.has_signal("first_fire_demo_started"):
+			boss.first_fire_demo_started.connect(_on_first_fire_demo)
 	var trig := get_node_or_null(arena_trigger_path) as Area3D
 	if trig:
 		trig.body_entered.connect(_on_trigger)
@@ -264,6 +266,83 @@ func _begin_fight(from_cutscene: bool) -> void:
 	_say("mountain.boss_rock")
 
 
+## Cutscene ngắn ở pha phun lửa đầu tiên (Phase 1): Foxy tự cầm Búa đập đất dựng tường đá chắn lửa rồng,
+## rồi trả quyền điều khiển lại cho người chơi đánh tiếp.
+func _on_first_fire_demo() -> void:
+	if not _fighting or _cutscene or _lost or boss == null or player == null or not is_instance_valid(player):
+		return
+	_cutscene = true
+	_lock_player(true)
+	if player.has_method("change_state"):
+		player.call("change_state", "Idle")
+	var to_dragon := _flat(boss.global_position - player.global_position)
+	if to_dragon.length_squared() < 0.01:
+		to_dragon = Vector3.FORWARD
+	var dist_now := to_dragon.length()
+	var dir := to_dragon.normalized()
+	_face_player_to(boss.global_position)
+	# Nếu Foxy đứng quá sát rồng thì lùi nhẹ ra khoảng 10 m để tường đá mọc lên không đè trúng thân rồng
+	var stand_pos := player.global_position
+	if dist_now < 9.5:
+		var target_pos := boss.global_position - dir * 10.5
+		target_pos.y = player.global_position.y
+		var off := _flat(target_pos - boss.arena_center)
+		if off.length() > floor_radius - 5.0:
+			off = off.normalized() * (floor_radius - 5.0)
+			target_pos = Vector3(boss.arena_center.x + off.x, player.global_position.y, boss.arena_center.z + off.z)
+		stand_pos = target_pos
+		var ptw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		ptw.tween_property(player, "global_position", stand_pos, 0.35)
+	# Đưa camera sang góc nghiêng 3/4 nhìn rõ cả Foxy phía trước và rồng đang tụ lửa phía sau
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	var cam_dest := stand_pos - dir * 6.8 + side * 5.4 + Vector3.UP * 4.0
+	var cam_look := stand_pos.lerp(boss.head_position(), 0.42) + Vector3.UP * 0.6
+	_tween_cam(cam_dest, cam_look, 0.55)
+	get_tree().call_group("hud", "flash_message", "Rồng tụ lửa! Đập Búa xuống đất dựng tường đá chắn lửa!", 4.2)
+	await get_tree().create_timer(0.75, false).timeout
+	if not is_inside_tree() or _lost or boss == null or not is_instance_valid(boss) or not is_instance_valid(player):
+		_cutscene = false
+		return
+	_face_player_to(boss.global_position)
+	# Đổi sang Búa và chạy động tác đập đất dựng tường
+	if player.has_method("switch_weapon"):
+		player.call("switch_weapon", &"hammer")
+	var anim: Node = player.get("animator")
+	if anim and anim.has_method("play"):
+		anim.call("play", &"attack_2", 0.08, 2.0, false, true)
+	await get_tree().create_timer(0.42, false).timeout
+	if not is_inside_tree() or _lost or boss == null or not is_instance_valid(boss) or not is_instance_valid(player):
+		_cutscene = false
+		return
+	dir = _flat(boss.global_position - player.global_position).normalized()
+	if dir.length_squared() < 0.01:
+		dir = Vector3.FORWARD
+	var rock_pos := player.global_position + dir * rock_forward
+	rock_pos.y = boss.arena_center.y
+	DragonRockWall.spawn(_rocks_parent, rock_pos, dir, player)
+	if player.has_method("trigger_screen_shake"):
+		player.call("trigger_screen_shake", 0.22, 0.25)
+	await get_tree().create_timer(0.32, false).timeout
+	if is_instance_valid(player):
+		var anim2: Node = player.get("animator")
+		if anim2 and anim2.has_method("play"):
+			anim2.call("play", &"idle", 0.15)
+	# Giữ góc quay cho thấy tường đá chắn trọn luồng lửa của rồng (tối đa 6.5 s để không bao giờ kẹt)
+	var wait_t := 0.0
+	while is_inside_tree() and not _lost and boss != null and is_instance_valid(boss) and boss.act == RedDragonBoss.Act.FIRE and wait_t < 6.5:
+		await get_tree().process_frame
+		wait_t += get_process_delta_time()
+		if is_instance_valid(cam) and is_instance_valid(player) and is_instance_valid(boss):
+			var lk := player.global_position.lerp(boss.head_position(), 0.45) + Vector3.UP * 0.6
+			cam.look_at(lk, Vector3.UP)
+	if is_inside_tree() and not _lost:
+		await get_tree().create_timer(0.25, false).timeout
+	_cutscene = false
+	if is_inside_tree() and not _lost:
+		_lock_player(false)
+		_cam_ready = true
+
+
 # ================================================================== vòng đá chặn lối ra
 
 ## Vào sân: đá thấp mọc lên quanh nửa nam sân (cả miệng cầu thang) + tường va chạm chắn cầu thang.
@@ -350,7 +429,7 @@ func _apply_look(rel: Vector2) -> void:
 
 ## Khóa chuột giữa màn hình khi đang đánh; thả ra khi tạm dừng / thua / thắng / rời màn
 func _update_mouse_lock() -> void:
-	var want := _fighting and not _lost and not get_tree().paused and boss != null and not boss.is_dead()
+	var want := _fighting and not _cutscene and not _lost and not get_tree().paused and boss != null and not boss.is_dead()
 	# điều khiển cảm ứng: điện thoại không khóa được chuột – vuốt thay rê chuột, tâm ngắm vẫn hiện, Súng ngắm theo tâm
 	var touch: bool = player != null and is_instance_valid(player) and player.get("touch_mode") == true
 	if touch:

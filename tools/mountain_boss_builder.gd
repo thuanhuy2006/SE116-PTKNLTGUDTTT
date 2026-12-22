@@ -27,16 +27,9 @@ const STEP_DEPTH := 1.6
 const STAIR_W := 6.0
 const LAND_POINT := Vector3(0, 0, -12)
 const EMERGE_POINT := Vector3(0, 0, -54)
-## Dòng dung nham: [điểm…], rộng (toạ độ theo sân cũ bán kính 30 – nhân LAVA_SCALE theo sân hiện tại)
+## Dòng dung nham trên sàn đã bỏ (12/2026) để người chơi không bị dính cháy quanh sân boss
 const LAVA_SCALE := 1.5
-const LAVA := [
-	[[Vector3(-25, 0, -6), Vector3(-20, 0, -1), Vector3(-18, 0, 5), Vector3(-21, 0, 11)], 2.2],
-	[[Vector3(23, 0, -12), Vector3(19, 0, -6), Vector3(20, 0, 1), Vector3(16, 0, 7)], 2.2],
-	[[Vector3(7, 0, -26), Vector3(11, 0, -21), Vector3(9, 0, -16)], 1.8],
-	[[Vector3(-12, 0, 20), Vector3(-8, 0, 23), Vector3(-9, 0, 26)], 1.6],
-	[[Vector3(-4, 0, -27), Vector3(-8, 0, -22), Vector3(-6, 0, -17)], 1.6],
-	[[Vector3(16, 0, 18), Vector3(12, 0, 21), Vector3(14, 0, 25)], 1.6],
-]
+const LAVA := []
 ## Thác dung nham chảy từ mép sàn xuống thân tháp: góc (độ, 90 = nam – tránh cầu thang), rộng
 const LAVA_FALLS := [[20.0, 3.0], [55.0, 2.2], [130.0, 2.6], [160.0, 2.0], [200.0, 3.2], [235.0, 2.4],
 	[262.0, 3.6], [290.0, 2.6], [320.0, 3.0], [345.0, 2.2]]
@@ -287,12 +280,6 @@ void fragment() {
 		var z_axis := x_axis.cross(y_axis).normalized()
 		mi.transform = Transform3D(Basis(x_axis, y_axis, z_axis), center)
 		_add(g, mi)
-		# vũng sáng ở mép sàn (nguồn thác) – dải LavaFlow ngắn chạy ra mép
-		var src := LavaFlow.new()
-		src.name = "LavaFallSource%02d" % i
-		src.points = PackedVector3Array([dir * (FLOOR_R - 5.0), dir * (FLOOR_R - 2.5) + x_axis * 0.6, dir * (FLOOR_R + 0.4)])
-		src.width = w * 0.8
-		_add(g, src)
 		var l := OmniLight3D.new()
 		l.name = "LavaFallGlow%02d" % i
 		l.light_color = Color(1.0, 0.4, 0.1)
