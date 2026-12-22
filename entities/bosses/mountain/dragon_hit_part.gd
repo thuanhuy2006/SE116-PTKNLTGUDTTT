@@ -15,6 +15,9 @@ var radius := 1.6
 var active := false
 ## Điểm trúng ảo cho chiêu kỹ năng vươn lên cao (RedDragonBoss.skill_proxy): không va chạm, không vào group nhắm
 var is_proxy := false
+## Gắn cứng vào xương: chiêu của Foxy (cuốn, ghim, đẩy, rung) không được dời điểm này – dời đi là lệch mãi, đòn sau không
+## trúng rồng nữa
+var knockback_immune := true
 
 var _hurt: HurtArea3D
 

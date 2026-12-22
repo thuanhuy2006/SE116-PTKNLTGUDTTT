@@ -1706,8 +1706,8 @@ func _apply_gun_ult_blast_tick() -> void:
 		# Đẩy lùi mọi quái trên đường bắn khá nhiều + giật liên tục lúc trúng
 		if is_instance_valid(enemy):
 			foxy.apply_enemy_displacement(enemy, _gun_ult_aim_dir * gun_ult_push_speed, 0.24)
-			var j_off := Vector3(_rng_gun_jitter(), 0.0, _rng_gun_jitter())
-			enemy.global_position += j_off
+			if not foxy.is_enemy_knockback_immune(enemy):
+				enemy.global_position += Vector3(_rng_gun_jitter(), 0.0, _rng_gun_jitter())
 			if enemy.has_method("flash"):
 				enemy.call("flash", Color(0.55, 0.95, 1.0), 0.10)
 		foxy.attack_landed.emit(enemy)

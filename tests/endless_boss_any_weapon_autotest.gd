@@ -6,7 +6,7 @@ extends SceneTree
 ## - Vua Đầm Lầy: họng há ra là điểm yếu với mọi vũ khí, bơi sát bè (cận chiến với tới), bớt kháng khi ở dưới nước.
 ## - Hỏa Long: táp xong đuối sức nằm thấp cho cận chiến đánh; thổi gió thì có đá trồi lên để nấp (không cần Búa).
 ## - Cốt truyện (không trong lượt Vô Tận): giữ nguyên.
-## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/endless_boss_any_weapon_autotest.gd [-- small|pharaoh|mire|dragon|final]
+## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/endless_boss_any_weapon_autotest.gd [-- small|pharaoh|mire|dragon|final|ult]
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const WEAPONS: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
@@ -65,6 +65,8 @@ func _run() -> void:
 		await t_dragon()
 	if only.is_empty() or only.has("final"):
 		await t_dragon_final()
+	if only.is_empty() or only.has("ult"):
+		await t_dragon_ult()
 	_release()
 	Engine.time_scale = 1.0
 	paused = false
@@ -427,6 +429,8 @@ func t_dragon() -> void:
 		var hits := await _plain_hits(14.0, keep, func() -> Array: return boss._parts.filter(func(q) -> bool: return q.active))
 		check(hits >= (4 if w == &"Hammer" or w == &"Gun" else 8), "%s: đánh thường trúng rồng đang bay (%d lần / 14 s)" % [w, hits])
 	boss.hp = keep
+	var off: float = boss._parts.map(func(q) -> float: return q.position.length()).max()
+	check(off < 0.1, "đánh thường xong: điểm trúng đòn còn trên xương rồng (lệch nhất %.1f m)" % off)
 	# tụt xuống 10% giữa cú táp (đang bay thấp): ngã tới sàn là dừng, không lún xuống dưới
 	boss._set_stage(boss.Stage.AIR_C)
 	boss._next_air_dive = true
@@ -532,3 +536,35 @@ func t_dragon_final() -> void:
 		for n in [boss._final_shell, boss._final_ring, boss._final_wall]:
 			if is_instance_valid(n):
 				n.queue_free()
+
+
+## Tung R của từng vũ khí vào Hỏa Long: điểm trúng đòn phải còn nằm trên xương (R Quạt từng cuốn chúng đi như quái thường,
+## từ đó không đòn nào trúng rồng nữa).
+func t_dragon_ult() -> void:
+	print("\n[Hỏa Long – chiêu R]")
+	if not await _enter(&"dragon", MOUNTAIN):
+		return
+	foxy.global_position = bridge._minion_center() + Vector3(0, 0.6, 14)
+	bridge.boss_controller.call("_on_trigger", foxy)
+	await steps(90)
+	_calm()
+	var keep: float = boss.hp_max * 0.95
+	for w in WEAPONS:
+		foxy.switch_weapon(w)
+		foxy.global_position = boss.global_position + Vector3(0, 0.1, 5)
+		boss.hp = keep
+		await steps(5)
+		foxy.ultimate_charge = foxy.ultimate_charge_max
+		foxy.fsm.change_state(foxy.fsm.states.ultimate)
+		var lost := 0.0
+		var off := 0.0
+		for i in 60 * 11:
+			await physics_frame
+			lost += maxf(keep - boss.hp, 0.0)
+			boss.hp = keep
+			for q in boss._parts:
+				off = maxf(off, q.position.length())
+		check(off < 0.1, "R %s: điểm trúng đòn còn trên xương rồng (lệch nhất %.1f m)" % [w, off])
+		if w != &"Hammer": # R Búa chỉ cường hóa đòn đánh, tự nó không gây sát thương
+			check(lost > 0.0, "R %s: rồng có mất máu (%d)" % [w, lost])
+		_calm()
