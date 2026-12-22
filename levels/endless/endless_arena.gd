@@ -332,6 +332,7 @@ func open_state_ui() -> Control:
 		RS_SHOP:
 			if heal_orb != null:
 				return null
+			stall.first_time = int(erm.get("stage")) == 1 and int(erm.get("round_index")) == 1
 			stall.set_open(true)
 	return null
 

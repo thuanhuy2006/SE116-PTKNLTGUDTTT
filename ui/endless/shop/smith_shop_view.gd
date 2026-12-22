@@ -16,8 +16,8 @@ const FONT_B := preload("res://assets/fonts/be_vietnam_pro_medium.ttf")
 const FONT_S := preload("res://assets/fonts/be_vietnam_pro_semibold.ttf")
 
 const WEAPONS: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
-const FRAMES := {&"Sword": "forest_sword", &"Fan": "forest_swamp", &"Gun": "desert", &"Hammer": "lava"}
-const GLOWS := {&"Sword": Color("#8ff0d8"), &"Fan": Color("#8df0a8"), &"Gun": Color("#ffd98a"), &"Hammer": Color("#ff9d5c")}
+const FRAMES := {&"Sword": "forest_sword", &"Fan": "desert", &"Gun": "forest_swamp", &"Hammer": "lava"}
+const GLOWS := {&"Sword": Color("#b4f08d"), &"Fan": Color("#ffd98a"), &"Gun": Color("#8ff0d8"), &"Hammer": Color("#ff9d5c")}
 const INK := Color("#4a2c17")
 const INK_SOFT := Color("#8a5a2c")
 const CREAM := Color("#ffe9b8")

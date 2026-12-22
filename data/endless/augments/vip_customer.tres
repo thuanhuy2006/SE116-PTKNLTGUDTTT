@@ -12,4 +12,4 @@ biome_frame = "desert"
 effect_id = "vip_customer"
 effect_params = {"free_rerolls_per_shop": 2}
 stackable = false
-description = "Mỗi lần mở Shop sau trận nhận 2 lượt Làm mới miễn phí (cộng dồn nếu không dùng)."
+description = "Sau mỗi trận có 2 lượt đổi hàng miễn phí, cộng dồn."

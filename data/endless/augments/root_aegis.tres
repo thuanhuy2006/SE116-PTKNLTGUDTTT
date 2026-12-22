@@ -12,4 +12,4 @@ biome_frame = "forest_swamp"
 effect_id = "root_aegis"
 effect_params = {"max_hp": 45, "damage_reduction": 0.10, "slow_ratio": 0.30, "slow_duration": 2.0, "radius": 3.5}
 stackable = false
-description = "Nhận +45 máu tối đa và giảm 10% sát thương nhận vào. Khi bị đánh mất máu, tỏa vòng gai làm chậm quái 30% trong 2s quanh 3,5m."
+description = "+45 máu, −10% sát thương nhận. Bị đánh thì tỏa gai làm chậm quái."

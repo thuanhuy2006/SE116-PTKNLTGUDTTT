@@ -494,15 +494,22 @@ func t_pharaoh_and_summary() -> void:
 	await frames(3)
 	var rm := _modal(scene, "res://ui/endless/endless_revive_modal.tscn")
 	check(rm != null and bool(rm.get("is_open")), "hết máu → hộp Hồi sinh")
-	check(_press(rm, "EndRunButton"), "từ chối hồi sinh – Kết thúc Run")
+	erm.gold = maxi(erm.gold, int(rm.get("cost")))
+	rm.call("refresh")
+	check(_press(rm, "EndRunButton") and bool(rm.get("is_open")) and erm.state == erm.RunState.REVIVE_PROMPT, "bấm Kết thúc → hỏi lại, chưa kết thúc")
+	await frames(1)
+	check(_press(rm, "KeepButton") and rm.find_child("ReviveButton", true, false) != null, "Chơi tiếp → quay lại hộp Hồi sinh")
+	await frames(1)
+	_press(rm, "EndRunButton")
+	await frames(1)
+	check(_press(rm, "ConfirmEndButton"), "xác nhận kết thúc lượt")
 	await frames(3)
 	var sum := _modal(scene, "res://ui/endless/endless_summary_screen.tscn")
 	check(sum != null and bool(sum.get("is_open")) and erm.state == erm.RunState.RUN_SUMMARY and not erm.is_active,
 		"màn Tổng kết Run")
-	var reach := sum.find_child("ReachLabel", true, false) as Label
-	var bosses := sum.find_child("BossesLabel", true, false) as Label
-	check(reach != null and reach.text == "Đạt Giai đoạn 3 – Trận 5", "Tổng kết: đạt GĐ 3 – Trận 5")
-	check(bosses != null and bosses.text.begins_with("Boss đã hạ: 2"), "Tổng kết: 2 Boss đã hạ")
+	check((sum.get("title_label") as Label).text == "GIAI ĐOẠN 3 – TRẬN 5", "Tổng kết: đạt GĐ 3 – Trận 5")
+	var nums := sum.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check(nums.find("Boss đã hạ") > 0 and nums[nums.find("Boss đã hạ") - 1] == "2", "Tổng kết: 2 Boss đã hạ")
 	check(sum.find_child("NewRecordLabel", true, false) != null, "báo Kỷ lục mới")
 	var rec: Dictionary = erm.get_record()
 	check(int(rec.best_stage) == 3 and int(rec.best_round) == 5 and int(rec.total_bosses_defeated) == 2 and best_before >= 1,

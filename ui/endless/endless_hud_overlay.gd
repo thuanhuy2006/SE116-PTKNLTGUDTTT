@@ -4,13 +4,15 @@ extends Control
 ## - Đỉnh giữa: thanh tiến độ mảnh – Giai đoạn-Trận + thời gian còn lại trước khi quái mạnh lên; quá giờ thì đỏ, ghi
 ##   quái mạnh thêm bao nhiêu, vạch chạy tới bậc kế. Thanh máu Boss ở trên cùng (điện thoại) → tự xuống ngay dưới nó.
 ## - Tắt DayNightIndicator (Mặt Trời) trong Endless, ẩn thông báo HudFeedback/HUD nền khi mở Chọn Lõi/Vũ khí.
-## - Phải dưới: Kỹ năng Echo Chính (tự tung) (hình, cooldown, Đồ Echo) + tối đa 2 Echo Dự Bị [Bị động];
-##   điện thoại: dời lên dưới cụm máu trái-trên (góc phải dưới là nút Nhảy / Lướt).
+## - Phải dưới: hình Echo Chính + tối đa 2 Echo Dự Bị, đang hồi thì tối đi kèm số giây; điện thoại: dời lên dưới cụm
+##   máu trái-trên (góc phải dưới là nút Nhảy / Lướt).
+## - Máy tính: hai ô chiêu E / R dưới cột vũ khí (đủ năng lượng / Nộ thì sáng); ô vũ khí nền đậm, vũ khí chưa có thì ẩn.
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
 const UITheme := preload("res://ui/endless/endless_ui_theme.gd")
 const UIFx := preload("res://ui/endless/endless_ui_fx.gd")
+const Touch := preload("res://ui/touch/touch_host.gd")
 
 const HUD_LAYER_NAME := "EndlessHUD"
 const HUD_SCENE_PATH := "res://ui/endless/endless_hud_overlay.tscn"
@@ -19,6 +21,9 @@ const HUD_SCENE_PATH := "res://ui/endless/endless_hud_overlay.tscn"
 const BAR_WIDTH := 200.0
 const BAR_TOP := 10.0
 const BAR_BOSS_GAP := 4.0
+const ECHO_MAIN := 62.0
+const ECHO_SUB := 46.0
+const SKILL_SIZE := 54.0
 
 var timer_source: Node = null
 
@@ -27,14 +32,12 @@ var _timer_lbl: Label
 var _timer_bar: ProgressBar
 var _overtime_panel: PanelContainer
 var _echo_root: HBoxContainer
-var _main_panel: PanelContainer
-var _main_icon_wrap: CenterContainer
-var _main_cd_veil: ColorRect
-var _main_cd_lbl: Label
-var _main_name_lbl: Label
-var _main_item_lbl: Label
+## Ô Echo: [0] = Echo Chính, còn lại = Dự Bị. {panel, icon_wrap, veil, cd_lbl}
+var _echo_cards: Array[Dictionary] = []
 var _main_ready_shimmer: ColorRect
-var _sub_cards: Array[Dictionary] = []
+var _skills: VBoxContainer
+var _skill_e: TouchButton
+var _skill_r: TouchButton
 var _last_echo_sig: String = ""
 var _sb_ot_normal: StyleBoxFlat
 var _sb_ot_danger: StyleBoxFlat
@@ -132,83 +135,96 @@ func _build_widgets() -> void:
 	_echo_root.anchor_bottom = 1.0
 	_echo_root.offset_left = -282.0
 	_echo_root.offset_right = -18.0
-	_echo_root.offset_top = -204.0
-	_echo_root.offset_bottom = -116.0
+	_echo_root.offset_top = -190.0
+	_echo_root.offset_bottom = -190.0 + ECHO_MAIN
 	_echo_root.alignment = BoxContainer.ALIGNMENT_END
 	_echo_root.add_theme_constant_override(&"separation", 8)
 	add_child(_echo_root)
-
-	# 2 ô Dự bị (bên trái ô Echo Chính)
-	_sub_cards.clear()
+	_echo_cards = [_make_echo_card("MainEchoHud", ECHO_MAIN, UITheme.COLOR_ECHO_CYAN, 2, 22)]
 	for i in 2:
-		var sp := PanelContainer.new()
-		sp.name = "SubEchoHud_%d" % i
-		sp.custom_minimum_size = Vector2(56, 68)
-		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sp.add_theme_stylebox_override(&"panel", UITheme.make_panel_style(Color(0.035, 0.082, 0.122, 0.90), UITheme.COLOR_GOLD_DIM, 1, 8))
-		var sv := VBoxContainer.new()
-		sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sv.alignment = BoxContainer.ALIGNMENT_CENTER
-		sv.add_theme_constant_override(&"separation", 2)
-		var iw := CenterContainer.new()
-		iw.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sv.add_child(iw)
-		var cdl := _lbl("Bị động", 10, UITheme.COLOR_TEXT_MUTED, false)
-		cdl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sv.add_child(cdl)
-		sp.add_child(sv)
-		sp.visible = false
-		_echo_root.add_child(sp)
-		_sub_cards.append({"panel": sp, "icon_wrap": iw, "cd_lbl": cdl})
-
-	# Ô Echo Chính (tự tung chiêu)
-	_main_panel = PanelContainer.new()
-	_main_panel.name = "MainEchoHud"
-	_main_panel.clip_contents = true
-	_main_panel.custom_minimum_size = Vector2(114, 82)
-	_main_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main_panel.add_theme_stylebox_override(&"panel", UITheme.make_panel_style(Color(0.043, 0.102, 0.149, 0.94), UITheme.COLOR_ECHO_CYAN, 2, 10))
+		_echo_cards.append(_make_echo_card("SubEchoHud_%d" % i, ECHO_SUB, UITheme.COLOR_GOLD_DIM, 1, 17))
+	for i: int in [1, 2, 0]:
+		_echo_root.add_child(_echo_cards[i].panel)
 	_main_ready_shimmer = UIFx.make_merge_shimmer_overlay(UITheme.COLOR_ECHO_CYAN, 0.56)
-	_main_ready_shimmer.visible = false
-	_main_panel.add_child(_main_ready_shimmer)
-	var m_vb := VBoxContainer.new()
-	m_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	m_vb.add_theme_constant_override(&"separation", 1)
-	_main_panel.add_child(m_vb)
+	(_echo_cards[0].panel as Control).add_child(_main_ready_shimmer)
 
-	var m_top := Control.new()
-	m_top.custom_minimum_size = Vector2(76, 40)
-	m_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main_icon_wrap = CenterContainer.new()
-	_main_icon_wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_main_icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m_top.add_child(_main_icon_wrap)
-
-	_main_cd_veil = ColorRect.new()
-	_main_cd_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_main_cd_veil.color = Color(0.02, 0.03, 0.05, 0.72)
-	_main_cd_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main_cd_veil.visible = false
-	m_top.add_child(_main_cd_veil)
+	# 3. Máy tính: ô chiêu E / R
+	_skills = VBoxContainer.new()
+	_skills.name = "SkillSlots"
+	_skills.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skills.add_theme_constant_override(&"separation", 8)
+	_skills.visible = false
+	add_child(_skills)
+	_skill_e = _make_skill("SkillE", "skill")
+	_skill_r = _make_skill("SkillR", "ult")
 
 
-	_main_cd_lbl = _lbl("Sẵn sàng", 12, UITheme.COLOR_ECHO_CYAN, true)
-	_main_cd_lbl.set_anchors_preset(Control.PRESET_CENTER)
-	_main_cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	m_top.add_child(_main_cd_lbl)
-	m_vb.add_child(m_top)
+func _make_echo_card(n: String, px: float, border: Color, border_w: int, font: int) -> Dictionary:
+	var p := Panel.new()
+	p.name = n
+	p.clip_contents = true
+	p.custom_minimum_size = Vector2(px, px)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override(&"panel", UITheme.make_panel_style(Color(0.043, 0.102, 0.149, 0.8), border, border_w, 10))
+	p.visible = false
+	var iw := CenterContainer.new()
+	iw.set_anchors_preset(Control.PRESET_FULL_RECT)
+	iw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(iw)
+	var veil := ColorRect.new()
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.color = Color(0.02, 0.03, 0.05, 0.62)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(veil)
+	var cd := _lbl("", font, UITheme.COLOR_TEXT, true)
+	cd.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	p.add_child(cd)
+	return {"panel": p, "icon_wrap": iw, "veil": veil, "cd_lbl": cd, "px": px}
 
-	_main_name_lbl = _lbl("Echo", 11, UITheme.COLOR_TEXT, true)
-	_main_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	m_vb.add_child(_main_name_lbl)
 
-	_main_item_lbl = _lbl("", 9, UITheme.COLOR_GOLD, false)
-	_main_item_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	m_vb.add_child(_main_item_lbl)
+func _make_skill(n: String, step: String) -> TouchButton:
+	var b := TouchButton.new()
+	b.name = n
+	b.style = TouchButton.Style.SKILL
+	b.icon_ratio = 0.62
+	b.custom_minimum_size = Vector2(SKILL_SIZE, SKILL_SIZE)
+	_skills.add_child(b)
+	var caps: Array = TutorialOverlay.key_caps(step)
+	var key := _lbl(String(caps[0]) if not caps.is_empty() else "", 16, UITheme.COLOR_TEXT, true)
+	key.name = "Key"
+	key.position = Vector2(2, -4)
+	key.add_theme_constant_override(&"outline_size", 6)
+	b.add_child(key)
+	return b
 
-	_main_panel.visible = false
-	_echo_root.add_child(_main_panel)
+
+## Máy tính: ô vũ khí đậm nền cho rõ trên sân sáng, vũ khí chưa có thì ẩn; hai ô chiêu nằm ngay dưới ô cuối.
+func _sync_combat_slots(game_hud: Control, shown: bool) -> void:
+	var bar := game_hud.get_node_or_null("%WeaponBar") as WeaponBar if game_hud != null and is_instance_valid(game_hud) else null
+	var foxy := get_tree().get_first_node_in_group("player")
+	var w := StringName(String(foxy.get("current_weapon"))) if foxy != null else &""
+	_skills.visible = shown and bar != null and bar.is_visible_in_tree() and Touch.WEAPON_ART.has(w)
+	if bar == null:
+		return
+	if not bar.has_meta("endless_style"):
+		bar.set_meta("endless_style", true)
+		for key: String in ["slot_normal_style", "slot_active_style"]:
+			var sb := (bar.get(key) as StyleBoxFlat).duplicate() as StyleBoxFlat
+			sb.bg_color.a = 0.72
+			bar.set(key, sb)
+	var bottom := 0.0
+	for slot: WeaponSlot in bar.find_children("*", "WeaponSlot", true, false):
+		slot.inactive_alpha = 0.8
+		slot.visible = not slot.locked
+		if slot.visible:
+			bottom = maxf(bottom, slot.get_global_rect().end.y)
+	if _skills.visible:
+		var r := bar.get_global_rect()
+		_skills.position = Vector2(roundf(r.get_center().x - SKILL_SIZE * 0.5), roundf(bottom + 16.0))
+		Touch.paint_skills(foxy, w, _skill_e, _skill_r)
 
 
 func _bar_panel_style(bg: Color) -> StyleBoxFlat:
@@ -252,12 +268,12 @@ func _arrange(game_hud: Control) -> void:
 		_echo_root.anchor_top = 0.0 if touch else 1.0
 		_echo_root.anchor_bottom = _echo_root.anchor_top
 		_echo_root.alignment = BoxContainer.ALIGNMENT_BEGIN if touch else BoxContainer.ALIGNMENT_END
-		_echo_root.move_child(_main_panel, 0 if touch else -1)
+		_echo_root.move_child(_echo_cards[0].panel, 0 if touch else -1)
 		if not touch:
 			_echo_root.offset_left = -282.0
 			_echo_root.offset_right = -18.0
-			_echo_root.offset_top = -204.0
-			_echo_root.offset_bottom = -116.0
+			_echo_root.offset_top = -190.0
+			_echo_root.offset_bottom = -190.0 + ECHO_MAIN
 	if touch:
 		var cluster := game_hud.get_node_or_null("PlayerCluster") as Control
 		if cluster != null:
@@ -265,9 +281,9 @@ func _arrange(game_hud: Control) -> void:
 			var y := roundf(c.end.y + 8.0)
 			if absf(_echo_root.offset_top - y) > 1.0:
 				_echo_root.offset_left = roundf(c.position.x)
-				_echo_root.offset_right = roundf(c.position.x) + 242.0
+				_echo_root.offset_right = roundf(c.position.x) + ECHO_MAIN + 2.0 * (ECHO_SUB + 8.0)
 				_echo_root.offset_top = y
-				_echo_root.offset_bottom = y + 82.0
+				_echo_root.offset_bottom = y + ECHO_MAIN
 
 
 func _host_node() -> Node:
@@ -356,7 +372,9 @@ func _process(_delta: float) -> void:
 	var shop_open := bool(vis_state.get("shop", false))
 
 	_echo_root.visible = not full_modal and not shop_open
-	_arrange(dn.get_parent() as Control if dn != null else null)
+	var game_hud := dn.get_parent() as Control if dn != null else null
+	_arrange(game_hud)
+	_sync_combat_slots(game_hud, not full_modal and not shop_open)
 
 	# Đồng hồ La Hoàn
 	var tinfo: Dictionary = {}
@@ -401,55 +419,31 @@ func _process(_delta: float) -> void:
 	if subs.is_empty():
 		for sid in erm.get("sub_echoes"):
 			subs.append({"id": String(sid), "cd_left": 0.0, "cd_total": 1.0})
-	var echo_item = erm.get("echo_item")
-
-	_main_panel.visible = main_id != ""
-	var sub_ids: Array[String] = []
+	# [id, giây còn hồi] theo thứ tự ô
+	var shown: Array = [[main_id, float(e_state.get("main_cd_left", 0.0))]]
 	for s_entry in subs:
-		sub_ids.append(String(s_entry.get("id", "")))
-	var sig := "%s|%s|%s" % [main_id, ",".join(sub_ids), var_to_str(echo_item)]
+		shown.append([String(s_entry.get("id", "")), float(s_entry.get("cd_left", 0.0))])
+	var sig := ",".join(shown.map(func(e: Array) -> String: return e[0]))
 	if sig != _last_echo_sig:
 		_last_echo_sig = sig
-		_rebuild_echo_icons(main_id, subs, echo_item)
-
-	if main_id != "":
-		var cd_left := float(e_state.get("main_cd_left", 0.0))
-		_main_cd_veil.visible = cd_left > 0.05
-		if _main_ready_shimmer != null:
-			_main_ready_shimmer.visible = cd_left <= 0.05
-		if cd_left > 0.05:
-			_main_cd_lbl.text = "%.1fs" % cd_left
-			_main_cd_lbl.add_theme_color_override(&"font_color", UITheme.COLOR_GOLD_BRIGHT)
-		else:
-			_main_cd_lbl.text = ""
-	for i in _sub_cards.size():
-		var card: Dictionary = _sub_cards[i]
-		var panel := card.panel as PanelContainer
-		panel.visible = i < subs.size()
-		if i < subs.size():
-			var cdl := float(subs[i].get("cd_left", 0.0))
-			(card.cd_lbl as Label).text = "%.1fs" % cdl if cdl > 0.05 else "Bị động"
+		_rebuild_echo_icons(shown)
+	for i in _echo_cards.size():
+		var card: Dictionary = _echo_cards[i]
+		var on: bool = i < shown.size() and shown[i][0] != ""
+		(card.panel as Control).visible = on
+		if on:
+			var left: float = shown[i][1]
+			(card.veil as Control).visible = left > 0.05
+			(card.cd_lbl as Label).text = str(ceili(left)) if left > 0.05 else ""
+			if i == 0:
+				_main_ready_shimmer.visible = left <= 0.05
 
 
-func _rebuild_echo_icons(main_id: String, subs: Array, echo_item: Variant) -> void:
-	for c in _main_icon_wrap.get_children():
-		c.queue_free()
-	if main_id != "":
-		var def: Resource = Catalog.echo(main_id)
-		var col: Color = def.color if def != null else UITheme.COLOR_ECHO_CYAN
-		_main_icon_wrap.add_child(UITheme.create_icon(main_id, Vector2(34, 34), col))
-		_main_name_lbl.text = String(def.display_name) if def != null else main_id
-		if echo_item is Dictionary:
-			var idf: Resource = Catalog.item(String(echo_item.get("id", "")))
-			_main_item_lbl.text = "%s %s" % [String(idf.display_name) if idf != null else "Đồ", "★".repeat(int(echo_item.get("star", 1)))]
-		else:
-			_main_item_lbl.text = "(Chưa lắp đồ)"
-	for i in _sub_cards.size():
-		var iw := _sub_cards[i].icon_wrap as CenterContainer
+func _rebuild_echo_icons(shown: Array) -> void:
+	for i in _echo_cards.size():
+		var iw := _echo_cards[i].icon_wrap as CenterContainer
 		for c in iw.get_children():
 			c.queue_free()
-		if i < subs.size():
-			var sid := String(subs[i].get("id", ""))
-			var sdef: Resource = Catalog.echo(sid)
-			var scol: Color = sdef.color if sdef != null else UITheme.COLOR_GOLD
-			iw.add_child(UITheme.create_icon(sid, Vector2(28, 28), scol))
+		if i < shown.size() and shown[i][0] != "":
+			var px: float = float(_echo_cards[i].px) - 8.0
+			iw.add_child(UITheme.create_icon(shown[i][0], Vector2(px, px)))

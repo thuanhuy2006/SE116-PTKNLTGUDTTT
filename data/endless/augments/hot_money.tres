@@ -12,4 +12,4 @@ biome_frame = "desert"
 effect_id = "hot_money"
 effect_params = {"instant_gold": 26, "interest_locked": true}
 stackable = false
-description = "Nhận ngay 26 Vàng, nhưng lợi tức mỗi trận bị khóa ở 0 trong phần còn lại của run."
+description = "+26 Vàng ngay, nhưng không còn tiền lãi."

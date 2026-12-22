@@ -12,4 +12,4 @@ biome_frame = "forest_swamp"
 effect_id = "endless_passive"
 effect_params = {"max_passive": 30, "regen_interval": 1.5}
 stackable = false
-description = "Năng lượng tối đa 20 → 30 và tự hồi 1 Năng lượng mỗi 1,5 s trong trận."
+description = "Năng lượng tối đa 20 → 30, tự hồi 1 mỗi 1,5 giây."

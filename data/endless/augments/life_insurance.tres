@@ -12,4 +12,4 @@ biome_frame = "forest_swamp"
 effect_id = "life_insurance"
 effect_params = {"first_free": true, "discount": 0.35}
 stackable = false
-description = "Lần Hồi sinh bằng Vàng đầu tiên miễn phí; các lần sau giảm 35% giá."
+description = "Hồi sinh lần đầu miễn phí, các lần sau rẻ hơn 35%."

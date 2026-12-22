@@ -240,25 +240,30 @@ func _refresh_combat(w: StringName) -> void:
 	if atk != null:
 		atk.set_icon(art[0])
 		atk.set_core(glow)
-	var sk := controls.button(&"skill_e")
+	paint_skills(player, w, controls.button(&"skill_e"), controls.button(&"ultimate"))
+
+
+## Vẽ trạng thái chiêu E / R lên hai nút tròn (nút cảm ứng, hoặc hai ô chiêu của HUD Vô Tận trên máy tính)
+static func paint_skills(p: Node, w: StringName, sk: TouchButton, ult: TouchButton) -> void:
+	var art: Array = WEAPON_ART[w]
+	var glow := SKILL_ICONS.glow_color(w)
 	if sk != null:
 		sk.set_icon(art[1])
 		sk.set_core(glow)
 		if sk.accent != glow:
 			sk.accent = glow
-		var known := _skill_known("e", w)
-		var enhanced: bool = w == &"Gun" and player.get("is_gun_enhanced") == true
+		var known := _skill_known(p, "e", w)
+		var enhanced: bool = w == &"Gun" and p.get("is_gun_enhanced") == true
 		sk.set_locked(not known)
-		sk.set_dimmed(not known or not (enhanced or _can_pay_e(w)))
+		sk.set_dimmed(not known or not (enhanced or _can_pay_e(p, w)))
 		sk.set_glow(known and enhanced)
-	var ult := controls.button(&"ultimate")
 	if ult != null:
 		ult.set_icon(art[2])
 		ult.set_core(glow)
-		var known := _skill_known("ult", w)
+		var known := _skill_known(p, "ult", w)
 		ult.set_locked(not known)
-		var c: Variant = player.get("ultimate_charge")
-		var m: Variant = player.get("ultimate_charge_max")
+		var c: Variant = p.get("ultimate_charge")
+		var m: Variant = p.get("ultimate_charge_max")
 		if c != null and m != null and float(m) > 0.0:
 			var k := clampf(float(c) / float(m), 0.0, 1.0)
 			ult.set_progress(k)
@@ -266,18 +271,18 @@ func _refresh_combat(w: StringName) -> void:
 			ult.set_dimmed(not known or k < 1.0)
 
 
-func _skill_known(id: String, w: StringName) -> bool:
-	return not player.has_method("skill_ok") or bool(player.call("skill_ok", id, w, false))
+static func _skill_known(p: Node, id: String, w: StringName) -> bool:
+	return not p.has_method("skill_ok") or bool(p.call("skill_ok", id, w, false))
 
 
 ## Đủ nội tại cho chiêu E (Súng: bật đạn đại bác chỉ cần đủ 1 viên)
-func _can_pay_e(w: StringName) -> bool:
-	if not player.has_method("get_passive_e_cost"):
+static func _can_pay_e(p: Node, w: StringName) -> bool:
+	if not p.has_method("get_passive_e_cost"):
 		return true
-	var cost := int(player.call("get_passive_e_cost", w))
+	var cost := int(p.call("get_passive_e_cost", w))
 	if w == &"Gun" and cost > 0:
-		cost = int(player.get("gun_enhanced_shot_cost"))
-	return int(player.call("get_passive")) >= cost
+		cost = int(p.get("gun_enhanced_shot_cost"))
+	return int(p.call("get_passive")) >= cost
 
 
 func _on_stick(v: Vector2) -> void:

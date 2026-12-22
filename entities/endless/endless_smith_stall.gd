@@ -1,7 +1,7 @@
 extends Node3D
 
 ## Quầy Bác Thợ Rèn ngoài cổng Bắc của Đấu trường Vô Tận (sau tường vô hình – vùng đánh vẫn phẳng, trống).
-## `set_open(true)`: song sắt cổng Bắc hạ xuống, tiếng búa gõ đe, vòng sáng vàng trước cổng, mũi tên chỉ đường khi quầy
+## `set_open(true)`: song sắt cổng Bắc hạ xuống, tiếng búa gõ đe, vòng sáng vàng trước cổng, mũi tên kèm chân dung bác khi quầy
 ## ngoài khung hình. Foxy bước vào vòng → `visited` (sân mở Cửa hàng); đóng Cửa hàng rồi phải ra khỏi vòng mới phát lại.
 ## Hình dựng bằng code, gộp thành ít lần vẽ; không đèn.
 
@@ -9,6 +9,7 @@ signal visited
 
 const MeshMerge := preload("res://components/perf/mesh_merge.gd")
 const SMITH := "res://entities/npc/smith/smith_npc.gd"
+const PORTRAIT := preload("res://assets/ui/portraits/smith.png")
 const COUNTER_Z := -20.6
 const RING_Z := -15.9
 const RING_RADIUS := 1.9
@@ -16,6 +17,8 @@ const RING_RADIUS := 1.9
 const REARM := 0.7
 
 var is_open := false
+## Trận đầu của lượt chơi: mũi tên kèm chữ; các trận sau chỉ còn hình bác
+var first_time := false
 var view: GuardianArena
 var player: Node3D
 
@@ -66,6 +69,8 @@ func set_open(open: bool) -> void:
 	_ring.scale = Vector3(0.01, 1.0, 0.01)
 	_arrow = GuideArrow.new()
 	_arrow.target = global_position + Vector3(0, 1.0, COUNTER_Z)
+	_arrow.badge = PORTRAIT
+	_arrow.caption = "Gặp thợ rèn" if first_time else ""
 	add_child(_arrow)
 	_tw = create_tween()
 	_tw.tween_property(_ring, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
