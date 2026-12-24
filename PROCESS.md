@@ -955,6 +955,12 @@ Chrome, Intel UHD, mức Vừa (trước = bản `ddc22389`):
 - REDMI Note 15 Pro, mức Thấp: Pharaoh 29–30 FPS cả hai giai đoạn; Hỏa Long 45 / 42 FPS (lúc đổi giai đoạn khựng một lần 0,26 s).
 - Còn lại: Pharaoh lúc có khiên bị giới hạn bởi card đồ họa (3 phễu cát + dải hồi máu phủ rộng).
 
+### 2026-12-24 (2) – Bộ nhớ tăng dần khi chơi lâu trên web
+
+- Đo 9 phút Vô Tận trên REDMI Note 15 Pro: FPS giữ nguyên (30 / 45), node – mesh – ảnh không tăng, nhưng thẻ Chrome từ 0,9 GB lên 2,3 GB. Nguyên nhân: Godot chép cả bài nhạc mỗi lần phát, bản cũ chờ trình duyệt dọn.
+- Sửa ở `tools/web/web_media.js` (dùng chung bộ đệm). REDMI, 5,5 phút: 1,57 → 1,07 GB, 2 phút cuối không tăng. Chrome máy tính sau 5 vòng sân + Boss: bộ nhớ JS 443 → 271 MB. So trên Web Audio thật (phát, phát lại, lặp, chồng nhau): lệch 0 ở mọi mẫu âm.
+- Thời gian vào map cốt truyện lần đầu (Chrome, Intel UHD, Vừa): Sa mạc 47 s, Rừng 35 s, Đầm lầy 33 s, Núi 32 s – chưa xử lý.
+
 ## Nguồn tham khảo
 
 - Godot – Exporting for the Web (4.7): https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html
