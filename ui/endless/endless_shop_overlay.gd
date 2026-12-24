@@ -99,6 +99,8 @@ class ShopSellDropZone extends Control:
 				if sell_label != null:
 					sell_label.text = "Bán được %d vàng" % sv
 		sell_veil.visible = show_veil
+		if show_veil:      # đang ở trên quầy: sáng lên, buông tay là bán
+			sell_veil.self_modulate = Color(1.35, 1.25, 1.1) if sell_veil.get_global_rect().has_point(get_global_mouse_position()) else Color.WHITE
 
 	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		if not allow_edit or not (data is Dictionary):

@@ -566,6 +566,7 @@ func _offers(lower: Control) -> void:
 	var veil := _panel(zone, &"btn_red", 0, 8, all - 4, _v(270, 292), 14)
 	veil.name = "SellDropOverlay"
 	veil.modulate.a = 0.94
+	veil.mouse_filter = Control.MOUSE_FILTER_PASS      # nằm trên các thẻ: thả lên thẻ cũng tính là thả vào quầy
 	zone.set("sell_veil", veil)
 	zone.set("sell_label", _text(veil, "Bán", 0, 0, all, 264, _v(44, 56), CREAM, FONT_H, MID))
 	veil.visible = false

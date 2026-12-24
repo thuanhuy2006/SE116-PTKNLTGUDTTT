@@ -426,7 +426,7 @@ func t_run_flow() -> void:
 	check(erm.boss_log == [String(erm.WEAPON_BOSS[erm.unlocked_weapons[0]])], "nhớ tên Boss đã hạ %s" % [erm.boss_log])
 	check(int(erm.get_record().total_bosses_defeated) == bosses_before + 1, "Kỷ lục: Boss đã hạ +1")
 	check(erm.state == erm.RunState.SELECT_WEAPON and erm.weapon_choices.size() == 3, "GĐ 2: chọn 1/3 vũ khí còn lại")
-	check(erm.choose_weapon(&"Sword") and erm.current_weapon == &"Gun", "GĐ 2 giữ vũ khí đang cầm (Súng)")
+	check(erm.choose_weapon(&"Sword") and erm.current_weapon == &"Sword", "GĐ 2 chọn Kiếm: cầm Kiếm luôn")
 	check(erm.state == erm.RunState.SELECT_AUGMENT, "GĐ 2 → SELECT_AUGMENT (Lõi #2)")
 	# Qua GĐ 3 (Lõi #3) → GĐ 4 (vũ khí thứ 4 + Echo #1) → GĐ 5 (Echo #2) → GĐ 6 (Echo #3) → GĐ 7+ (thẳng SHOP)
 	erm.choose_augment(0)

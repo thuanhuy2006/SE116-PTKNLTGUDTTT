@@ -53,6 +53,7 @@ func _run() -> void:
 	await t_detail_panel()
 	_close_shop()
 	await t_real_clicks()
+	await t_drag_to_sell()
 	await t_phone_same_as_pc()
 	await t_layouts()
 	erm.leave_run()
@@ -548,6 +549,59 @@ func _center(n: String) -> Vector2:
 
 
 ## Bấm chuột thật (không gọi nút bằng lệnh) vào cụm đuôi thiên phú và ô Lõi → bảng bên phải hiện thông tin như trang bị.
+## Kéo thả bằng chuột thật (không gọi thẳng hàm): thả ở bất kỳ chỗ nào trên vùng cam đều bán được.
+func t_drag_to_sell() -> void:
+	print("[4d] Kéo đồ xuống quầy để bán")
+	for size: Vector2i in [Vector2i(1152, 648), Vector2i(1440, 648)]:
+		erm.state = erm.RunState.SHOP
+		await _open_shop(size)
+		for c: Array in [["Bench_0", 0.5, "trong túi, thả giữa thẻ hàng"], ["Slot_Sword_0", 0.3, "trên Kiếm, thả lên thẻ hàng"], ["Bench_0", 0.402, "trong túi, thả vào khe giữa hai thẻ"],
+				["Bench_0", 0.97, "trong túi, thả sát mép vùng cam"]]:
+			await _restock()
+			erm.bench_items = [Rules.make_item("fire_ring", 1)]
+			erm.weapon_items[&"Sword"] = [Rules.make_item("storm_eye", 1)]
+			erm.locked_shop_offers[1].sold = true
+			shop.call("refresh")
+			await frames(2)
+			var gold: int = erm.gold
+			var n: int = erm.bench_items.size() + erm.weapon_items[&"Sword"].size()
+			await _mouse(_center(c[0]), false)
+			await _hold(_center(c[0]), true)
+			await _drag(_center(c[0]) + Vector2(0, 24))
+			var veil := shop.find_child("SellDropOverlay", true, false) as Control
+			await _drag(_center("Bench_0") + Vector2(0, 60))
+			await frames(2)
+			check(host.gui_is_dragging() and veil.visible, "%s: đang kéo món %s → vùng cam hiện" % [size, c[2]])
+			var r := veil.get_global_rect()
+			var at := r.position + r.size * Vector2(c[1], 0.5)
+			await _drag(at)
+			await _hold(at, false)
+			await frames(2)
+			check(erm.gold > gold and erm.bench_items.size() + erm.weapon_items[&"Sword"].size() == n - 1, "%s: kéo món %s → bán được (+%d)" % [size, c[2], erm.gold - gold])
+		_close_shop()
+
+
+func _hold(at: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	e.position = at
+	e.global_position = at
+	host.push_input(e, true)
+	await frames(1)
+
+
+func _drag(to: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT
+	e.position = to
+	e.global_position = to
+	e.relative = Vector2(0, 24)
+	host.push_input(e, true)
+	await frames(1)
+
+
 func t_real_clicks() -> void:
 	print("[4c] Bấm thật vào thiên phú và Lõi")
 	erm.stage = 1

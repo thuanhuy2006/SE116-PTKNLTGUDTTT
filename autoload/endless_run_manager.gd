@@ -296,12 +296,22 @@ func choose_weapon(weapon: StringName) -> bool:
 	stage_boss = WEAPON_BOSS.get(weapon, _roll_random_boss())
 	weapon_talents[weapon] = 0
 	weapon_items[weapon] = []
-	if current_weapon == &"":
-		current_weapon = weapon
+	current_weapon = weapon      # chọn là cầm luôn
+	_equip_from_bag(weapon)
 	weapon_choices = []
 	_enter_post_weapon_select()
 	save_run()
 	return true
+
+
+## Vũ khí vừa nhận: đồ hợp với nó đang nằm không trong túi tự lắp vào, món nhiều sao / đắt trước.
+func _equip_from_bag(weapon: StringName) -> void:
+	var worth := func(it: Dictionary) -> int: return int(it.star) * 1000 + int(Catalog.item(String(it.id)).cost)
+	var picks: Array = bench_items.filter(func(it: Dictionary) -> bool:
+		return Rules.item_effect_active_for_weapon(Catalog.item(String(it.id)).tags, weapon))
+	picks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return worth.call(a) > worth.call(b))
+	for it: Dictionary in picks.slice(0, Rules.WEAPON_SLOTS - (weapon_items[weapon] as Array).size()):
+		_bench_to_slot(_find_item(bench_items, it), {"zone": "weapon", "weapon": weapon})
 
 
 func set_current_weapon(weapon: StringName) -> bool:
