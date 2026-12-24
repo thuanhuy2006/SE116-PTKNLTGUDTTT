@@ -591,14 +591,29 @@ func _card(row: Control, i: int, o: Dictionary) -> void:
 	_text(b, d.name, 7, _v(139, 134), w - 14, _v(28, 36), _v(18.5, 28), INK, FONT_H, MID)
 	for n in d.card_lines.size():
 		_text(b, d.card_lines[n], 8, _v(168, 170) + n * _v(21, 29), w - 16, _v(22, 30), _v(15, 23.5), Color("#6a3d18"), FONT_S, MID)
-	var ps := _v(48, 60)
-	_img(b, &"price_off" if int(run.get("gold")) < int(o.cost) else &"price", w - ps + 8, -8, ps, ps)
-	_text(b, str(int(o.cost)), w - ps + 8, -10, ps, ps, _v(24, 33), Color("#fff2cf"), FONT_H, MID)
+	_price_tag(b, i, int(o.cost), w)
 	_hover(b, {"kind": "offer", "index": i})
 	var locked := bool(o.get("locked", false))
 	var ls := _v(46, 64)
 	var l := _button(h, "Lock_%d" % i, &"", 2, ch - ls - 2, ls, ls, 0, shop._on_toggle_lock.bind(i), editable)
 	_img(l, &"lock_on" if locked else &"lock_off", 9, ls - 38).modulate.a = 1.0 if locked else 0.6
+
+
+## Nhãn giá ở góc thẻ: đồng vàng + số, cùng kiểu ô Vàng góc trên màn hình. Thiếu vàng thì số đỏ, đồng vàng xỉn.
+func _price_tag(card: Control, i: int, cost: int, w: float) -> void:
+	var poor := int(run.get("gold")) < cost
+	var fs := _v(25, 35)
+	var h := _v(38, 50)
+	var tw := FONT_H.get_string_size(str(cost), LEFT, -1, 100).x / 100.0 * fs
+	var cs := _v(27, 37)
+	var pw := cs + tw + _v(24, 31)
+	var tag := _group(card, "PriceTag_%d" % i, w - pw + 9.0, -13, pw, h)
+	_panel(tag, &"chip", 0, 0, pw, h, 20)
+	var coin := _img(tag, &"coin", _v(7, 8), (h - cs) * 0.5, cs, cs)
+	coin.name = "Coin"
+	if poor:
+		coin.modulate = Color(0.62, 0.58, 0.55)
+	_text(tag, str(cost), cs + _v(12, 14), 0, tw + 6.0, h - 2.0, fs, Color("#ff8a6b") if poor else Color("#ffe08a"), FONT_H).name = "Cost"
 
 
 ## Vòng sáng quanh thẻ, nhấp nháy nhẹ: mua thẻ này là ghép lên `star` sao (kiểu Đấu Trường Chân Lý).
