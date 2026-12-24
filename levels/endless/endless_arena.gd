@@ -39,14 +39,15 @@ const BOSS_BRIDGE_SCRIPT := preload("res://entities/endless/endless_boss_bridge.
 ## Số vùng quái / số phần của Ấn (Rừng, Sa mạc, Đầm lầy, Núi).
 const REGION_COUNT := 4
 ## Ánh sáng lúc chưa bị tha hóa (Giai đoạn 1–3), lúc tha hóa hết mức (Giai đoạn 7+) – ở giữa thì trộn – và trận Golem.
-const THEME_CALM: Dictionary = {"name": "Đấu trường Hộ Vệ", "sun_color": Color(1.0, 0.94, 0.82), "sun_energy": 1.1,
-	"sun_rot": Vector3(-52, 35, 0), "ambient": Color(0.68, 0.72, 0.74), "ambient_energy": 0.55,
-	"sky_top": Color(0.36, 0.55, 0.72), "sky_horizon": Color(0.74, 0.78, 0.74), "fog": Color(0.64, 0.70, 0.68)}
-const THEME_CORRUPT: Dictionary = {"name": "Đấu trường Hộ Vệ", "sun_color": Color(0.92, 0.86, 1.0), "sun_energy": 1.0,
-	"sun_rot": Vector3(-52, 35, 0), "ambient": Color(0.63, 0.58, 0.78), "ambient_energy": 0.62,
+## Sàn sáng quá thì lóa, át quái và vòng đỏ báo đòn – đổi độ sáng thì giữ các tông (cả `look()` của cảnh Boss) ngang nhau.
+const THEME_CALM: Dictionary = {"name": "Đấu trường Hộ Vệ", "sun_color": Color(1.0, 0.93, 0.80), "sun_energy": 0.78,
+	"sun_rot": Vector3(-52, 35, 0), "ambient": Color(0.68, 0.72, 0.74), "ambient_energy": 0.42,
+	"sky_top": Color(0.30, 0.45, 0.59), "sky_horizon": Color(0.61, 0.64, 0.61), "fog": Color(0.52, 0.57, 0.56)}
+const THEME_CORRUPT: Dictionary = {"name": "Đấu trường Hộ Vệ", "sun_color": Color(0.92, 0.86, 1.0), "sun_energy": 0.76,
+	"sun_rot": Vector3(-52, 35, 0), "ambient": Color(0.63, 0.58, 0.78), "ambient_energy": 0.47,
 	"sky_top": Color(0.16, 0.11, 0.30), "sky_horizon": Color(0.46, 0.34, 0.62), "fog": Color(0.42, 0.34, 0.58)}
-const THEME_BOSS: Dictionary = {"name": "Hoàng hôn", "sun_color": Color(1.0, 0.84, 0.66), "sun_energy": 1.1,
-	"sun_rot": Vector3(-34, 55, 0), "ambient": Color(0.72, 0.65, 0.68), "ambient_energy": 0.6,
+const THEME_BOSS: Dictionary = {"name": "Hoàng hôn", "sun_color": Color(1.0, 0.84, 0.66), "sun_energy": 0.82,
+	"sun_rot": Vector3(-34, 55, 0), "ambient": Color(0.72, 0.65, 0.68), "ambient_energy": 0.46,
 	"sky_top": Color(0.4, 0.3, 0.5), "sky_horizon": Color(1.0, 0.6, 0.35), "fog": Color(0.86, 0.58, 0.44)}
 
 @export var mode: Mode = Mode.WAVE_MODE

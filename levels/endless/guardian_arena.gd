@@ -11,7 +11,7 @@ const FADE := 1.2
 ## Song sắt cổng Bắc chìm xuống chừng này mét khi mở.
 const GATE_SINK := 2.9
 ## Sắc sàn thường ngày (uniform tint của guardian_arena_floor.gdshader)
-const FLOOR_TINT := Color(0.63, 0.60, 0.56)
+const FLOOR_TINT := Color(0.52, 0.495, 0.462)
 
 @onready var _seal: MeshInstance3D = $Seal
 @onready var _ground: MeshInstance3D = $Ground
