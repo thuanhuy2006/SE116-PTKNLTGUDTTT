@@ -43,8 +43,7 @@ const BAR_BOSS_GAP := 4.0
 const ECHO_MAIN := 72.0
 const ECHO_SUB := 54.0
 const SKILL_SIZE := 60.0
-## Cụm Echo (máy tính): lề dưới lúc đánh thường · khi thanh Boss / cuốn sổ chiếm góc dưới
-const ECHO_LOW := 20.0
+## Cụm Echo (máy tính): lề dưới – nằm trên cuốn sổ / thanh Boss
 const ECHO_HIGH := 128.0
 
 var timer_source: Node = null
@@ -72,8 +71,6 @@ var _sb_bar_warn: StyleBoxFlat
 var _sb_bar_danger: StyleBoxFlat
 var _last_ot_visual: int = -1
 var _echo_touch := false
-## Góc phải-dưới trống (đang đánh trận thường: cuốn sổ ẩn)
-var _corner_free := false
 
 
 static func mount(host: Node, p_timer_source: Node = null) -> Control:
@@ -327,8 +324,7 @@ func _arrange(game_hud: Control) -> void:
 			_echo_root.offset_left = -282.0
 			_echo_root.offset_right = -18.0
 	if not touch:
-		var low := _corner_free and not (boss_bar != null and boss_bar.is_visible_in_tree())
-		_echo_root.offset_bottom = -ECHO_LOW if low else -ECHO_HIGH
+		_echo_root.offset_bottom = -ECHO_HIGH
 		_echo_root.offset_top = _echo_root.offset_bottom - ECHO_MAIN
 	if touch:
 		var cluster := game_hud.get_node_or_null("PlayerCluster") as Control
@@ -462,7 +458,6 @@ func _process(delta: float) -> void:
 
 	_echo_root.visible = not full_modal and not shop_open
 	var game_hud := dn.get_parent() as Control if dn != null else null
-	_corner_free = int(erm.get("state")) == int(erm.RunState.COMBAT_WAVE)
 	_arrange(game_hud)
 	var cluster := game_hud.get_node_or_null("%PlayerCluster") as PlayerStatusCluster if game_hud != null else null
 	_status.visible = cluster != null and not full_modal and not shop_open

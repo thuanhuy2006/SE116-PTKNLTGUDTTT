@@ -166,14 +166,20 @@ func _warmup() -> void:
 	var am := tree.root.get_node_or_null("AudioManager")
 	if am and am.has_method("prepare_sfx"):
 		am.call("prepare_sfx", split)
-		am.call("prepare_bgm", scene_file_path, split)
+		# màn boss tải nhanh mà vào trận ngay → giải nén nhạc luôn trong màn tải (để sau thì khựng ~1 s giữa cảnh mở màn)
+		am.call("prepare_bgm", scene_file_path, split and restart_scene == "")
 	LoadingScreen.mark("âm thanh")
 	var dm := tree.root.get_node_or_null("DialogueManager")
 	if dm:
 		dm.call("prepare_begin", self)
 	LoadingScreen.mark("lời thoại")
+	# Màn boss (nhỏ, có cảnh lia camera ngay đầu trận): điện thoại cũng vẽ trước mọi vật trong phòng – ngôi mộ Pharaoh,
+	# Rồng từng khựng ~1 s lúc vừa vào khung hình
+	var whole: Array[Node] = []
+	if restart_scene != "":
+		whole.append(self)
 	await ShaderWarmup.warm(self, func(t: float) -> void:
-		ls.report(base + (1.0 - base) * t), group, split)
+		ls.report(base + (1.0 - base) * t), group, split, whole)
 	LoadingScreen.mark("shader")
 	if is_instance_valid(dm):
 		dm.call("prepare_end")

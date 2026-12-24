@@ -25,8 +25,12 @@ ambient_light_color = Color(0.6, 0.7, 0.6, 1)
 ambient_light_energy = 0.55
 tonemap_mode = 2
 fog_enabled = true
+fog_mode = 1
 fog_light_color = Color(0.6, 0.68, 0.6, 1)
-fog_density = 0.002
+fog_density = 0.34
+fog_depth_curve = 0.5
+fog_depth_begin = 0.0
+fog_depth_end = 290.0
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
 size = Vector3(60, 1, 60)

@@ -911,6 +911,19 @@ Hiện trạng liên quan điện thoại:
     Ảnh chụp trước / sau giống nhau. Chưa đo trên điện thoại thật.
   - Mức Vừa còn lại chủ yếu do bóng mặt trời (tắt: 421 → 274 lần vẽ) và số điểm ảnh; shader mặt đất bản nhẹ trên PC chỉ +0–4 FPS → không đổi.
   - Bỏ bảng "TEST pha" + phím F5 / F6 / F7 + giữ Alt ở màn boss Núi (`MountainBossController`, `RedDragonBoss.debug_set_phase`).
+- **2026-12-24** – Vô Tận (nhánh `redesign_endless_mode`): đo thật trên REDMI Note 15 Pro (Chrome, mức Thấp, khóa 30 / 45) và
+  Chrome máy tính (Intel UHD, mức Vừa). Trước → sau:
+  - Điện thoại: Vua Đầm Lầy 24,2 → 30,0 FPS (lượt vẽ 367 → 148, khựng > 50 ms 35 → 6 lần) · Pharaoh 26,3 → 29,3 (khựng nặng
+    nhất 1,20 → 0,22 s) · Hỏa Long 40,1 → 43,0 (0,63 → 0,13 s) · Elderroot 43 (chưa đo bản trước) · trận thường
+    27–30 → 29–30 (0,53 → 0,2–0,3 s) · con quái đầu tiên 0,40–0,45 → 0,12 s. Vào sân 7–12,5 → 9–15 s (dao động theo nhiệt),
+    vào Boss 7–10 → 4–8 s. Bộ nhớ Chrome (PSS) ~239 MB.
+  - Máy tính: Vua Đầm Lầy 37 → 56 FPS (490 → 230 lượt vẽ), vào 36 → 13 s; Elderroot vào 29 → 10 s; trận thường 81–90 FPS;
+    E Kiếm lần đầu 1,7–3,0 → 0,28 s; CÒN TỒN: đòn Búa lần đầu (tảng đá trồi) vẫn khựng 0,6–0,85 s dù đã thêm vật liệu đá (`ROCK_WALL_SCRIPT`) – chưa rõ vật liệu nào. Vào sân lần đầu vẫn ~20 s
+    (166 chương trình shader, ~110 ms mỗi cái).
+  - Gói điện thoại `.pck` 166,8 → 142,1 MB (bỏ .ogv, ảnh Vua Đầm Lầy + Destina ≤ 1024). Vẫn trên mốc 100 MB.
+  - Đã thử và BỎ: biên dịch đồng loạt bằng `KHR_parallel_shader_compile` (16,5 so với 18 s – không đáng), bật glow ở sân.
+  - Bẫy khi đo: Chrome điện thoại giữ gói cũ trong bộ nhớ đệm khi xuất đè cùng tên → máy chủ gửi `Cache-Control: no-store` và
+    đổi tên `.pck` mỗi bản. Máy tính nóng lên thì thời gian dịch shader dài gấp đôi → so bằng SỐ chương trình (`__glz.linked`).
 
 ## Nguồn tham khảo
 

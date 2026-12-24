@@ -215,7 +215,7 @@ func t_boss_bar_phone(hud: Control) -> void:
 ## Giao diện lúc đánh: khung Foxy, chữ nổi, chí mạng, sổ tay
 func t_combat_look(a: Node, hud: Control) -> void:
 	var fx := root.find_children("HudFeedback", "", true, false)[0] as Control
-	check(not (fx.get("bag") as Control).visible, "đang đánh: ẩn cuốn sổ (Cửa hàng không mở được lúc này)")
+	check((fx.get("bag") as Control).visible, "đang đánh: còn cuốn sổ (B mở Cửa hàng để xem)")
 	var st := hud.get_node_or_null("StatusPanel") as Control
 	check(st != null and st.is_visible_in_tree(), "có khung máu của Vô Tận")
 	if st != null:

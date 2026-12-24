@@ -855,10 +855,13 @@ func _static_param(item_id: String, key: String, default: float) -> float:
 func _deal_proc(enemy: Node, amount: float) -> void:
 	if enemy == null or not is_instance_valid(enemy) or amount <= 0.0:
 		return
+	# `attack_landed` của đòn chém mang vùng nhận đòn chứ không phải con quái
+	var hurt: Node = enemy if enemy is HurtArea3D else enemy.get_node_or_null("HurtArea3D")
+	if enemy is HurtArea3D and enemy.get_parent() != null:
+		enemy = enemy.get_parent()
 	if enemy.has_method("is_dead") and bool(enemy.call("is_dead")):
 		return
 	_in_proc = true
-	var hurt := enemy.get_node_or_null("HurtArea3D")
 	var dir := Vector3.ZERO
 	if enemy is Node3D and foxy != null:
 		dir = (enemy as Node3D).global_position - foxy.global_position

@@ -69,6 +69,11 @@ var _theme_tw: Tween
 ## EndlessBossBridge của trận Golem trên sân này (null ngoài trận Boss).
 var boss_bridge: Node = null
 var stall: SMITH_STALL
+## Script + model quái của Giai đoạn, giữ để lúc quái ra không phải nạp lại từ đĩa
+var _ready_res: Array[Resource] = []
+## Loại quái chưa nạp (điện thoại – `_load_rest`)
+var _load_left: Array = []
+const LOAD_REST_EVERY := 0.35
 
 
 func _ready() -> void:
@@ -115,10 +120,68 @@ func _warmup() -> void:
 	if am and am.has_method("prepare_sfx"):
 		am.call("prepare_sfx", split)
 		am.call("prepare_bgm", scene_file_path, split)
+	var erm := _erm()
+	var samples: Array[Node] = []
+	if erm != null and bool(erm.get("is_active")):
+		var kinds: Array = director.prepare_stage(int(erm.get("stage")), int(erm.get("round_index")))
+		if split:
+			var first: Array = director.kinds_of_round(int(erm.get("round_index")))
+			_load_left = kinds.filter(func(k: Dictionary) -> bool: return not first.has(k))
+			kinds = first
+		samples = _make_ready(kinds)
+	LoadingScreen.mark("nạp quái của Giai đoạn")
 	await ShaderWarmup.warm(self, func(t: float) -> void:
-		ls.report(base + (1.0 - base) * t), "endless", split)
+		ls.report(base + (1.0 - base) * t), "endless", split, samples, [[Vector3(0.0, 2.0, 0.0), 40.0]])
+	for n in samples:
+		n.queue_free()
 	tree.paused = was_paused
 	ls.release()
+	_load_rest()
+
+
+## Điện thoại: quái các trận sau (~0,15 s mỗi loại) nạp dần, chỉ lúc đang mở bảng chọn / Cửa hàng – không khựng khi chạy
+func _load_rest() -> void:
+	while not _load_left.is_empty() and is_inside_tree():
+		await get_tree().create_timer(LOAD_REST_EVERY, true, false, true).timeout
+		if is_inside_tree() and not _load_left.is_empty() and UIFlow.find_open_modal(self) != null:
+			_load_kind(_load_left.pop_front())
+
+
+## Nạp script + model của một loại quái (giữ trong `_ready_res`)
+func _load_kind(k: Dictionary) -> Script:
+	var script := load(String(k.script)) as Script
+	if script == null:
+		return null
+	_ready_res.append(script)
+	var e: Node3D = script.new()
+	var mp := String(e.get("model_path"))
+	if mp != "" and ResourceLoader.exists(mp):
+		_ready_res.append(load(mp))
+	e.free()
+	return script
+
+
+## Nạp trước script + model của các loại quái, trả về mỗi loại một con mẫu (đứng yên, ẩn) để vẽ trước vật liệu;
+## vẽ xong thì bỏ con mẫu, script và model vẫn giữ trong `_ready_res` tới khi rời sân.
+func _make_ready(kinds: Array) -> Array[Node]:
+	var out: Array[Node] = []
+	var store := Node3D.new()
+	store.name = "EnemySamples"
+	store.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(store)
+	out.append(store)
+	for k: Dictionary in kinds:
+		var script := _load_kind(k)
+		if script == null:
+			continue
+		var e: Node3D = script.new()
+		for p in k.get("props", {}):
+			e.set(StringName(p), k.props[p])
+		e.set("start_active", false)
+		e.set("drops_material", false)
+		store.add_child(e)
+		e.remove_from_group("enemy")
+	return out
 
 
 func _player_to_spawn() -> void:

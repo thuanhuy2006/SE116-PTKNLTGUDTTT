@@ -156,29 +156,39 @@ func _rebuild() -> void:
 		for sx in [-1, 1]:
 			_mesh_box(Vector3(0.16, 0.36, 0.16), Vector3(sx * (size.x * 0.5 + 0.45), deck_y - step, z), rope)
 	# cọc góc + đèn lồng
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1.0, 0.75, 0.4)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.65, 0.3)
+	glow.emission_energy_multiplier = 1.6
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
 			var h := 2.2 if sz < 0 else 0.9
 			var p := Vector3(sx * (size.x * 0.5 - 0.3), deck_y, sz * (size.y * 0.5 - 0.3))
 			_mesh_box(Vector3(0.22, h, 0.22), p + Vector3(0, h * 0.5, 0), dark)
-			_lantern(p + Vector3(0, h + 0.15, 0))
+			_lantern(p + Vector3(0, h + 0.15, 0), glow)
 	# vật cản thấp: thùng gỗ + bao tải
 	for c in ([[-5.0, -2.5, 1.0], [-4.1, -1.6, 0.8], [5.2, 3.2, 0.9]] if crates else []):
 		var s: float = c[2]
 		var cp := Vector3(c[0], deck_y + s * 0.4, c[1])
 		_mesh_box(Vector3(s, s * 0.8, s), cp, wood)
 		_box_col(Vector3(s, s * 0.8, s), cp)
+	var sackm := StandardMaterial3D.new()
+	sackm.albedo_color = Color(0.62, 0.55, 0.4)
 	for c in [[4.3, 4.0], [-6.2, 4.6], [6.4, -4.8]]:
 		var sack := MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = 0.42
 		sm.height = 0.6
+		sm.radial_segments = 20
+		sm.rings = 10
 		sack.mesh = sm
-		var sackm := StandardMaterial3D.new()
-		sackm.albedo_color = Color(0.62, 0.55, 0.4)
 		sack.material_override = sackm
 		sack.position = Vector3(c[0], deck_y + 0.25, c[1])
 		_vis.add_child(sack)
+	# ~300 khúc gỗ, mặt cắt, nút dây = 300 lượt vẽ → 1 mesh, mỗi vật liệu một lượt
+	if not Engine.is_editor_hint():
+		MeshMerge.merge(_vis)
 
 
 func _disc(at: Vector3, r: float, mat: Material) -> void:
@@ -197,12 +207,7 @@ func _disc(at: Vector3, r: float, mat: Material) -> void:
 	_vis.add_child(mi)
 
 
-func _lantern(at: Vector3) -> void:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.75, 0.4)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.65, 0.3)
-	m.emission_energy_multiplier = 1.6
+func _lantern(at: Vector3, m: Material) -> void:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.3, 0.38, 0.3)

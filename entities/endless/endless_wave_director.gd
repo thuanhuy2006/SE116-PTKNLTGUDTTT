@@ -54,6 +54,10 @@ var gold_awarded: int = 0
 var max_alive_seen: int = 0
 var popups_spawned: int = 0
 var last_plan: Array[Dictionary] = []
+## Loại quái đã nạp sẵn ở màn tải + kế hoạch từng trận của Giai đoạn `_plans_stage` (`prepare_stage`)
+var prepared_kinds: Array[Dictionary] = []
+var _plans: Dictionary = {}
+var _plans_stage: int = 0
 var combat_elapsed: float = 0.0
 var overtime_tier: int = 0
 
@@ -114,6 +118,51 @@ func build_wave_plan(p_stage: int, p_round: int, p_rng: RandomNumberGenerator) -
 	return out
 
 
+## Lập sẵn kế hoạch các trận còn lại của Giai đoạn (gọi ở màn tải) → danh sách loại quái sẽ gặp, để nạp trước model /
+## vật liệu. `start_wave` dùng đúng kế hoạch này.
+func prepare_stage(p_stage: int, from_round: int) -> Array[Dictionary]:
+	_plans.clear()
+	_plans_stage = maxi(p_stage, 1)
+	prepared_kinds.clear()
+	for r in range(clampi(from_round, 1, Rules.WAVE_ROUNDS), Rules.WAVE_ROUNDS + 1):
+		_plans[r] = build_wave_plan(_plans_stage, r, rng)
+		for e: Dictionary in _plans[r]:
+			_add_kind(e)
+	# dự phòng cho quái phải thay (lúc lập chưa biết người chơi chọn vũ khí nào) và quái kèm Boss
+	for tier in 3:
+		if not prepared_kinds.any(func(k: Dictionary) -> bool: return int(k.tier) == tier and String(k.get("immune_to", "")) == ""):
+			_add_kind(_plan_entry(pool.of_tier(tier).filter(func(k: Dictionary) -> bool: return String(k.get("immune_to", "")) == "")[0], 0))
+	return prepared_kinds.duplicate()
+
+
+## Loại quái của riêng trận `r` trong kế hoạch lập sẵn (mỗi loại một phần tử)
+func kinds_of_round(r: int) -> Array[Dictionary]:
+	var ids := {}
+	for e: Dictionary in _plans.get(r, []):
+		ids[e.id] = true
+	return prepared_kinds.filter(func(k: Dictionary) -> bool: return ids.has(k.id))
+
+
+func _add_kind(e: Dictionary) -> void:
+	if not prepared_kinds.any(func(k: Dictionary) -> bool: return k.id == e.id):
+		prepared_kinds.append(e)
+
+
+## Kế hoạch lập sẵn của trận này (chỉ dùng một lần); quái không còn đánh được bằng vũ khí đang có → thay bằng loại cùng
+## bậc đã nạp. Không có thì lập mới.
+func _take_plan() -> Array[Dictionary]:
+	if _plans_stage != stage or not _plans.has(round_no):
+		return build_wave_plan(stage, round_no, rng)
+	var plan: Array[Dictionary] = _plans[round_no]
+	_plans.erase(round_no)
+	var ok := _beatable(prepared_kinds)
+	for i in plan.size():
+		if not ok.any(func(k: Dictionary) -> bool: return k.id == plan[i].id):
+			var same := ok.filter(func(k: Dictionary) -> bool: return int(k.tier) == int(plan[i].tier))
+			plan[i] = _plan_entry(pool.pick_weighted(same, rng), int(plan[i].sub_wave))
+	return plan
+
+
 ## Bỏ quái miễn nhiễm với vũ khí DUY NHẤT người chơi đang có ("immune_to" trong bể – Mạt Từ Thạch hút mọi đạn Súng):
 ## không có cách nào hạ thì trận không bao giờ xong. Có từ 2 vũ khí trở lên thì đổi vũ khí là đánh được.
 func _beatable(list: Array[Dictionary]) -> Array[Dictionary]:
@@ -140,7 +189,7 @@ func start_wave(p_stage: int, p_round: int) -> void:
 	_hp_mult = Rules.enemy_hp_mult(stage, round_no)
 	_dmg_mult = Rules.enemy_dmg_mult(stage)
 	_speed_mult = Rules.enemy_speed_mult(stage)
-	last_plan = build_wave_plan(stage, round_no, rng)
+	last_plan = _take_plan()
 	_queue = last_plan.duplicate()
 	_current_sub = 0
 	_sub_pause = 0.0

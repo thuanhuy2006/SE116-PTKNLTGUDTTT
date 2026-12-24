@@ -166,6 +166,11 @@ def refs(p):
         return _ref_cache[p]
     out = []
     t = None
+    # video chiêu R: .tres chỉ giữ đường dẫn .ogv, bản web phát `<tên>_web.mp4` nên cố ý không gói .ogv
+    if p.startswith('assets/cuscene/') and p.endswith('.tres') and os.path.exists(p[:-5] + '_web.mp4') \
+            and preset_name in ('pc', 'mobile'):
+        _ref_cache[p] = []
+        return []
     if p.endswith(TEXT_EXT) and not p.endswith('.import'):
         t = open(files[p], encoding='utf-8', errors='ignore').read()
     elif p in bin_deps:

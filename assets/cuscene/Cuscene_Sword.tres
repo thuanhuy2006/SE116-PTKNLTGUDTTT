@@ -1,0 +1,4 @@
+[gd_resource type="VideoStreamTheora" format=3]
+
+[resource]
+file = "res://assets/cuscene/Cuscene_Sword.ogv"

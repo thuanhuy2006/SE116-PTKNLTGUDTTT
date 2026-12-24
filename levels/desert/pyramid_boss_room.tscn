@@ -28,9 +28,23 @@
 [ext_resource type="Script" uid="uid://ry73a5r2m0qg" path="res://levels/desert/pyramid_boss_room_controller.gd" id="26_unr53"]
 [ext_resource type="Script" uid="uid://bp41swu373x3o" path="res://ui/hud/hud_host.gd" id="27_hudhost"]
 
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_black"]
+sky_top_color = Color(0, 0, 0, 1)
+sky_horizon_color = Color(0, 0, 0, 1)
+ground_bottom_color = Color(0, 0, 0, 1)
+ground_horizon_color = Color(0, 0, 0, 1)
+sun_angle_max = 0.0
+energy_multiplier = 0.0
+
+[sub_resource type="Sky" id="Sky_black"]
+sky_material = SubResource("SkyMat_black")
+radiance_size = 0
+
 [sub_resource type="Environment" id="Environment_qqbh5"]
 background_mode = 1
 background_color = Color(0.03, 0.02, 0.015, 1)
+sky = SubResource("Sky_black")
+reflected_light_source = 2
 ambient_light_source = 2
 ambient_light_color = Color(0.38, 0.28, 0.18, 1)
 ambient_light_energy = 0.52
@@ -38,8 +52,12 @@ glow_enabled = true
 glow_intensity = 0.65
 glow_bloom = 0.18
 fog_enabled = true
+fog_mode = 1
 fog_light_color = Color(0.11, 0.07, 0.04, 1)
-fog_density = 0.0085
+fog_density = 0.56
+fog_depth_curve = 0.5
+fog_depth_begin = 0.0
+fog_depth_end = 120.0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_feohk"]
 albedo_color = Color(0.78, 0.64, 0.45, 1)

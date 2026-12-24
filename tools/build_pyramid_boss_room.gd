@@ -292,7 +292,21 @@ func _run() -> void:
 	env.ambient_light_energy = 0.52
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.11, 0.07, 0.04)
-	env.fog_density = 0.0085
+	# sương theo độ sâu + trời đen: cùng kiểu với các màn khác → vật liệu đã dịch ở màn trước dùng lại được
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_density = 0.56
+	env.fog_depth_curve = 0.5
+	env.fog_depth_begin = 0.0
+	env.fog_depth_end = 120.0
+	var black := ProceduralSkyMaterial.new()
+	for k in ["sky_top_color", "sky_horizon_color", "ground_bottom_color", "ground_horizon_color"]:
+		black.set(k, Color.BLACK)
+	black.sun_angle_max = 0.0
+	black.energy_multiplier = 0.0
+	env.sky = Sky.new()
+	env.sky.sky_material = black
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.glow_enabled = true
 	env.glow_intensity = 0.65
 	env.glow_bloom = 0.18

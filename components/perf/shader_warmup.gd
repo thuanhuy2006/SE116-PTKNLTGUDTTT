@@ -122,6 +122,8 @@ var _cur_d := -1.0               # khoảng cách tới Foxy của vật đang d
 var _player_pos := Vector3.ZERO
 var _has_player := false
 var _other_regions: Array = []   # tên vùng khác (lọc hằng số script)
+var _now_roots: Array[Node] = []
+var _future_lights: Array = []
 var _region_used := {}           # tên file shader / vật liệu vùng khác mà màn đang dùng (không lọc)
 const REGIONS := ["forest", "desert", "swamp", "mountain", "endless"]
 
@@ -132,8 +134,13 @@ static func is_running() -> bool:
 
 ## Vẽ trước shader của `level` (đã ở trong cây). `progress.call(t)` với t 0..1 sau mỗi lô. `keep_key` = nhóm giữ
 ## shader (vd map + màn boss + hang của nó); rỗng = không giữ. Trả về số mục đã vẽ.
-static func warm(level: Node, progress := Callable(), keep_key := "", split := false) -> int:
+## `now_roots`: vật dưới các node này vẽ ngay cả khi `split` (quái sắp ra trận). `future_lights`: [[vị trí, tầm]…] đèn điểm
+## sẽ bật lúc chơi (chớp của chiêu) – màn chưa có đèn nào thì mặt sàn, cảnh vật cũng phải vẽ trước biến thể có đèn.
+static func warm(level: Node, progress := Callable(), keep_key := "", split := false, now_roots: Array[Node] = [],
+		future_lights: Array = []) -> int:
 	var w := ShaderWarmup.new()
+	w._now_roots = now_roots
+	w._future_lights = future_lights
 	w.name = "ShaderWarmup"
 	w.process_mode = Node.PROCESS_MODE_ALWAYS
 	w.add_to_group(&"no_distance_cull")   # DistanceCuller không đặt tầm ẩn cho ô vẽ dần (nhỏ, ở xa)
@@ -452,6 +459,7 @@ func _collect(root: Node) -> void:
 			var o := l as OmniLight3D
 			if not o.shadow_enabled and o.light_energy > 0.0:
 				_lights.append([o.global_position, o.omni_range])
+		_lights.append_array(_future_lights)
 	var scripts: Array[Script] = []
 	var script_ids := {}
 	var stack: Array[Node] = [root]
@@ -463,7 +471,9 @@ func _collect(root: Node) -> void:
 		if n is GeometryInstance3D:
 			_omni_all = _needs_omni(n as GeometryInstance3D) or n is CPUParticles3D or n is GPUParticles3D   # hạt bay vào tầm đèn bất kỳ lúc nào
 			_cur_d = (n as Node3D).global_position.distance_to(_player_pos) if _has_player and (n as Node3D).is_inside_tree() else 0.0
+			_player_scan = _now_roots.any(func(r: Node) -> bool: return r.is_ancestor_of(n))
 			_from_geometry(n as GeometryInstance3D)
+			_player_scan = false
 			_omni_all = false
 		elif n is CanvasItem:
 			_add_canvas((n as CanvasItem).material)
@@ -537,6 +547,12 @@ func _add_mesh(mesh: Mesh, inst: bool, shadow: bool) -> void:
 		_add_mat(mesh.surface_get_material(i), inst, shadow)
 
 
+static func _is_lit(m: Material) -> bool:
+	if m is BaseMaterial3D:
+		return (m as BaseMaterial3D).shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m is ShaderMaterial and (m as ShaderMaterial).shader != null and not (m as ShaderMaterial).shader.code.contains("unshaded")
+
+
 static func _is_player_script(s: Script) -> bool:
 	return s != null and s.resource_path.begins_with("res://entities/player_3d/")
 
@@ -568,7 +584,8 @@ func _add_mat(m: Material, inst: bool, shadow: bool) -> void:
 		return
 	else:
 		return
-	var omni := _omni_all and not _from_script
+	# hiệu ứng chiêu của Foxy có tính đèn: chớp sáng của chính chiêu đó luôn chiếu lên nó
+	var omni := (_omni_all and not _from_script) or (_player_scan and _from_script and _is_lit(m))
 	if _item_of.has(key):
 		var it: Dictionary = _items[_item_of[key]]
 		if shadow:
@@ -646,11 +663,11 @@ func _scan_script(s: Script, depth: int) -> void:
 	# `const WARM_INSTANCED := [scene / mesh]`: vật script vẽ bằng MultiMesh lúc chạy → vẽ trước cả bản instancing
 	for v: Variant in s.get_script_constant_map().get("WARM_INSTANCED", []):
 		if v is Mesh:
-			_add_mesh(v, true, false)
+			_add_mesh(v, true, true)
 		elif v is PackedScene:
 			var inst := (v as PackedScene).instantiate()
 			for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
-				_add_mesh(mi.mesh, true, false)
+				_add_mesh(mi.mesh, true, true)
 			inst.free()
 	# `static func warm_materials() -> Array[Material]`: vật liệu danh mục không suy ra được (tạo qua hàm rồi sửa tiếp);
 	# `static func warm_instanced_materials()`: như trên nhưng vẽ theo instancing (vật liệu mesh của CPUParticles3D / MultiMesh)

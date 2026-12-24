@@ -34,10 +34,10 @@ const CANNON_NODE_NAMES: Array[String] = [
 ]
 
 @export_group("Assets")
-@export var cutscene_stream: VideoStream = preload("res://assets/cuscene/Cuscene_Sword.ogv")
-@export var fan_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Fan.ogv")
-@export var gun_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Gun.ogv")
-@export var hammer_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Hammer.ogv")
+@export var cutscene_stream: VideoStream = preload("res://assets/cuscene/Cuscene_Sword.tres")
+@export var fan_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Fan.tres")
+@export var gun_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Gun.tres")
+@export var hammer_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Hammer.tres")
 const PIRATE_SHIP := preload("res://assets/models/private_ship/tz_pirate_ship.glb")
 @export var pirate_ship_scene: PackedScene = PIRATE_SHIP
 
@@ -483,7 +483,7 @@ func _start_cutscene(stream: VideoStream) -> void:
 	_video_player.finished.connect(_on_video_finished)
 	aspect.add_child(_video_player)
 
-	if stream != null:
+	if stream != null and FileAccess.file_exists(stream.file):   # bản web không gói .ogv (dùng _web.mp4)
 		_video_player.play()
 		var stream_len := _video_player.get_stream_length()
 		if stream_len > 0.1:

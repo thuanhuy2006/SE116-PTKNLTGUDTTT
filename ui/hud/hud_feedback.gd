@@ -160,10 +160,11 @@ func warn(text: String, seconds := 2.4) -> void:
 	_warn.create_tween().tween_property(_warn, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Vô Tận, ngoài lúc mua đồ: sổ mở Cửa hàng không dùng được → ẩn cho thoáng
+## Vô Tận, lúc không mở được Cửa hàng (trận Boss, đang chọn thẻ…) → ẩn sổ. Đang đánh trên sân thì vẫn mở xem được (B).
 func _endless_fight() -> bool:
 	var erm := get_node_or_null("/root/EndlessRunManager")
-	return erm != null and bool(erm.get("is_active")) and int(erm.get("state")) != int(erm.RunState.SHOP)
+	return erm != null and bool(erm.get("is_active")) \
+			and not int(erm.get("state")) in [int(erm.RunState.SHOP), int(erm.RunState.COMBAT_WAVE)]
 
 
 ## Đang đánh Boss trong chế độ Vô Tận: túi đồ / cây kỹ năng cốt truyện không mở được → ẩn nút.

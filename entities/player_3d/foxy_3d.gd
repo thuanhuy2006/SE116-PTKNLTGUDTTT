@@ -54,6 +54,8 @@ const COMBAT_FEEL_VFX_SCRIPT := preload("res://entities/player_3d/combat_feel_vf
 const ENDLESS_COMBAT_MODIFIER_SCRIPT := preload("res://entities/player_3d/endless_combat_modifier.gd")
 const HAMMER_THUNDER_AWAKEN_SCRIPT := preload("res://entities/player_3d/hammer_thunder_awaken.gd")
 const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
+## Tảng đá trồi của Búa: giữ ở đây để ShaderWarmup thấy vật liệu đá (gọi qua class_name thì không thấy → đòn 3 khựng)
+const ROCK_WALL_SCRIPT := preload("res://entities/bosses/mountain/dragon_rock_wall.gd")
 
 @export_group("Movement 3D")
 ## Gia tốc khi có input (m/s²)
