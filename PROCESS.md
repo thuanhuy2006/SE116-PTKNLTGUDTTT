@@ -918,12 +918,24 @@ Hiện trạng liên quan điện thoại:
     27–30 → 29–30 (0,53 → 0,2–0,3 s) · con quái đầu tiên 0,40–0,45 → 0,12 s. Vào sân 7–12,5 → 9–15 s (dao động theo nhiệt),
     vào Boss 7–10 → 4–8 s. Bộ nhớ Chrome (PSS) ~239 MB.
   - Máy tính: Vua Đầm Lầy 37 → 56 FPS (490 → 230 lượt vẽ), vào 36 → 13 s; Elderroot vào 29 → 10 s; trận thường 81–90 FPS;
-    E Kiếm lần đầu 1,7–3,0 → 0,28 s; CÒN TỒN: đòn Búa lần đầu (tảng đá trồi) vẫn khựng 0,6–0,85 s dù đã thêm vật liệu đá (`ROCK_WALL_SCRIPT`) – chưa rõ vật liệu nào. Vào sân lần đầu vẫn ~20 s
+    E Kiếm lần đầu 1,7–3,0 → 0,28 s; đòn Búa lần đầu (tảng đá trồi) khựng 0,6–0,85 s – đã sửa ở đợt 2. Vào sân lần đầu vẫn ~20 s
     (166 chương trình shader, ~110 ms mỗi cái).
   - Gói điện thoại `.pck` 166,8 → 142,1 MB (bỏ .ogv, ảnh Vua Đầm Lầy + Destina ≤ 1024). Vẫn trên mốc 100 MB.
   - Đã thử và BỎ: biên dịch đồng loạt bằng `KHR_parallel_shader_compile` (16,5 so với 18 s – không đáng), bật glow ở sân.
   - Bẫy khi đo: Chrome điện thoại giữ gói cũ trong bộ nhớ đệm khi xuất đè cùng tên → máy chủ gửi `Cache-Control: no-store` và
     đổi tên `.pck` mỗi bản. Máy tính nóng lên thì thời gian dịch shader dài gấp đôi → so bằng SỐ chương trình (`__glz.linked`).
+- **2026-12-24 (đợt 2)** – Vô Tận, đo Chrome máy tính (Intel UHD, mức Vừa) trước → sau:
+  - Vào sân lần đầu 18–21 → 13–14 s (166 → 141 chương trình shader). Đòn Búa lần đầu 0,83 → 0,03 s; con quái đầu tiên 0,26 → 0,02 s;
+    Quạt, Súng: 0 shader phải dịch lúc đánh.
+  - Elderroot: khựng nặng nhất 0,81–0,98 → 0,07 s, 59 FPS, vào 15 → 6,8 s. Pharaoh: vào 26 → 17 s, 54 FPS, khựng nặng nhất 0,24 s.
+  - Điện thoại (REDMI Note 15 Pro, Thấp): trận thường 30, Pharaoh 29,8, Elderroot 44,6 FPS (chạm mức khóa); vào sân 7–9,5 s, vào Boss ~5 s.
+  - Nguyên nhân tìm ra: (1) đèn chớp của chiêu tạo biến thể shader cho mọi vật trong tầm, kể cả unshaded → `FlashLight`; (2) tảng đá Búa mọc
+    giữa trận → `CameraOcclusionController` đọc ngược mesh từ GPU → `SPAWNED_OCCLUDERS`; (3) phòng Pharaoh có 2 đèn trời; (4) khung đầu của
+    `ShaderWarmup` không vẽ lượt màu → mục đầu tiên bị sót.
+  - Gói tải: itch.io tự nén `.pck` → người chơi tải ~105 MB (file 142 MB). Thử nén lại video chiêu R Quạt: chỉ bớt 1,7 MB mà kém nét 2 dB → BỎ.
+  - Còn lại: Pharaoh máy tính vẫn 4–5 cú khựng 0,15–0,24 s (dịch shader lúc đánh) và vào phòng 17 s (14 đèn điểm đặt sẵn).
+  - Cách đo: chèn vào `index.html` bản thử đoạn ghi `#define` của từng chương trình (`__glz.src`) + bọc hàm WebGL theo khung → biết cú khựng là
+    dịch shader hay đọc ngược GPU.
 
 ## Nguồn tham khảo
 

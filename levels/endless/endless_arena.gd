@@ -33,6 +33,7 @@ const HUD_OVERLAY := preload("res://ui/endless/endless_hud_overlay.gd")
 const SMITH_STALL := preload("res://entities/endless/endless_smith_stall.gd")
 const HEAL_ORB_SCRIPT := preload("res://entities/endless/endless_heal_orb.gd")
 const UIFlow := preload("res://entities/endless/endless_ui_flow.gd")
+const FlashLight := preload("res://components/perf/flash_light.gd")
 const BOSS_BRIDGE_SCRIPT := preload("res://entities/endless/endless_boss_bridge.gd")
 
 ## Số vùng quái / số phần của Ấn (Rừng, Sa mạc, Đầm lầy, Núi).
@@ -76,7 +77,17 @@ var _load_left: Array = []
 const LOAD_REST_EVERY := 0.35
 
 
+func _enter_tree() -> void:
+	FlashLight.join(self)   # trước khi node con (và đèn của nó) vào cây
+
+
+func _exit_tree() -> void:
+	FlashLight.leave(self)
+
+
 func _ready() -> void:
+	FlashLight.mark_under(view)
+	FlashLight.mark_under(player, true)
 	world_env.environment = world_env.environment.duplicate(true)
 	director.wave_cleared.connect(_on_wave_cleared)
 	var health = player.get("health_node")
@@ -116,6 +127,8 @@ func _warmup() -> void:
 	tree.paused = true
 	var settings := tree.root.get_node_or_null("SettingsManager")
 	var split: bool = settings != null and bool(settings.call("is_mobile")) and not tree.has_meta(&"warmup_full")
+	tree.call_group(&"camera_occlusion_controller", &"prepare", split)
+	LoadingScreen.mark("lưới vật che")
 	var am := tree.root.get_node_or_null("AudioManager")
 	if am and am.has_method("prepare_sfx"):
 		am.call("prepare_sfx", split)

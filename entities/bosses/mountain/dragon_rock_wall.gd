@@ -166,6 +166,22 @@ func shatter() -> void:
 		queue_free()
 
 
+## Mảnh vụn bay lên (dùng chung mọi tảng đá)
+static func dust_mesh() -> BoxMesh:
+	if _dust_mesh == null:
+		_dust_mesh = BoxMesh.new()
+		_dust_mesh.size = Vector3.ONE * 0.25
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.22, 0.2, 0.2)
+		_dust_mesh.material = mat
+	return _dust_mesh
+
+
+## ShaderWarmup vẽ trước bản instancing (CPUParticles3D) – thiếu thì đòn Búa đầu tiên khựng ~0,4 s trên Chrome
+static func warm_instanced_materials() -> Array[Material]:
+	return [dust_mesh().material]
+
+
 func _dust(n: int) -> void:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
@@ -177,13 +193,7 @@ func _dust(n: int) -> void:
 	p.initial_velocity_min = 2.0
 	p.initial_velocity_max = 6.0
 	p.gravity = Vector3(0, -12, 0)
-	if _dust_mesh == null:
-		_dust_mesh = BoxMesh.new()
-		_dust_mesh.size = Vector3.ONE * 0.25
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.22, 0.2, 0.2)
-		_dust_mesh.material = mat
-	p.mesh = _dust_mesh
+	p.mesh = dust_mesh()
 	var host: Node = get_parent() if get_parent() != null else self
 	host.add_child(p)
 	p.global_position = global_position + Vector3.UP * 0.5

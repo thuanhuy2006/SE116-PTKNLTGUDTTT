@@ -276,20 +276,15 @@ func _run() -> void:
 	sun.directional_shadow_max_distance = 60.0
 	env_grp.add_child(sun)
 
-	var fill := DirectionalLight3D.new()
-	fill.name = "TombFillLight"
-	fill.rotation_degrees = Vector3(-35.0, 145.0, 0.0)
-	fill.light_color = Color(0.66, 0.48, 0.32)
-	fill.light_energy = 0.24
-	fill.shadow_enabled = false
-	env_grp.add_child(fill)
+	# KHÔNG thêm đèn trời thứ hai: vật liệu nào cũng phải dịch lại shader (web máy tính vào phòng chậm thêm ~13 s) – ánh sáng
+	# phụ nằm trong ambient_light_energy
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.03, 0.02, 0.015)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.38, 0.28, 0.18)
-	env.ambient_light_energy = 0.52
+	env.ambient_light_energy = 0.95
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.11, 0.07, 0.04)
 	# sương theo độ sâu + trời đen: cùng kiểu với các màn khác → vật liệu đã dịch ở màn trước dùng lại được

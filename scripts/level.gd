@@ -30,6 +30,7 @@ var respawn_position := Vector3.ZERO
 @export var complete_message := "Hoàn thành khu Rừng! Hệ sinh thái đã hồi sinh."
 const MESH_MERGE := preload("res://components/perf/mesh_merge.gd")
 ## Checkpoint group cũ (checkpoint trước boss) – giờ mọi checkpoint đều lưu; giữ hằng số cho code cũ tham chiếu
+const FlashLight := preload("res://components/perf/flash_light.gd")
 const RESUME_GROUP := "resume_checkpoint"
 var is_respawning := false
 ## Chết (hết máu) khi đang chơi thật: chờ hoạt ảnh gục ngã bấy nhiêu giây → màn tối + chữ → về Menu chính
@@ -56,6 +57,9 @@ var _bounds_t := 0.0
 ## 5–23 s và khựng khi quái / hiệu ứng hiện ra lần đầu). Game tạm dừng tới khi xong. Autotest (--script) bỏ qua, trừ
 ## khi SceneTree có meta "warmup_test".
 @export var warmup_shaders := true
+## Đèn chớp lúc đánh chỉ chiếu mặt đất, Foxy và Boss / quái (`FlashLight`) – bớt biến thể shader phải dịch. Chỉ bật cho màn
+## KHÔNG đặt sẵn đèn điểm (phòng Elderroot).
+@export var flash_lights_marked := false
 
 ## Mô hình .glb tĩnh gồm nhiều mảnh (mỗi mảnh 1 lần vẽ): gộp mỗi vật thành 1 mesh / vật liệu lúc vào màn. Đo ở Ngã Tư map
 ## Sa mạc: 2 khối đá đẩy + bệ reset + 2 ổ khối = ~450 lần vẽ (cả khung hình nên ~150). Chỉ thêm model mà KHÔNG có code
@@ -78,7 +82,27 @@ func _merge_static_models(root: Node) -> void:
 			MESH_MERGE.merge(n as Node3D, 2, "Merged", true)
 
 
+func _enter_tree() -> void:
+	if flash_lights_marked and not Engine.is_editor_hint():
+		FlashLight.join(self)
+
+
+func _exit_tree() -> void:
+	if flash_lights_marked and not Engine.is_editor_hint():
+		FlashLight.leave(self)
+
+
+func _mark_flash_receivers() -> void:
+	for n: Node in find_children("*", "", true, false):
+		if n is ForestTerrain:
+			FlashLight.mark_under(n)
+		elif n is CharacterBody3D:
+			FlashLight.mark_under(n, true)
+
+
 func _ready() -> void:
+	if flash_lights_marked and not Engine.is_editor_hint():
+		_mark_flash_receivers()
 	# Vật khôi phục trạng thái đã giải (cổng / cầu / bụi gai) không được lia camera lúc vừa vào màn
 	if not Engine.is_editor_hint():
 		CameraFocus.block()

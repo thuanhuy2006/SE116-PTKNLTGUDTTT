@@ -38,6 +38,7 @@ extends Node3D
 ## khung. Đo trên điện thoại (Mali-G57): mỗi chương trình shader ~55–70 ms, mỗi map 136–195 chương trình → vẽ trước
 ## hết thì màn tải thêm 10–15 s; phần nhìn thấy lúc vào màn chỉ ~50 chương trình.
 
+const FlashLight := preload("res://components/perf/flash_light.gd")
 ## Ô vuông mỗi lô: tối đa COLS × COLS
 const COLS := 8
 const SPACING := 0.55
@@ -124,6 +125,8 @@ var _has_player := false
 var _other_regions: Array = []   # tên vùng khác (lọc hằng số script)
 var _now_roots: Array[Node] = []
 var _future_lights: Array = []
+## Màn dùng `FlashLight` (sân Vô Tận): đèn chỉ chiếu vật đã đánh dấu → chỉ vật đó cần biến thể có đèn
+var _marked_only := false
 var _region_used := {}           # tên file shader / vật liệu vùng khác mà màn đang dùng (không lọc)
 const REGIONS := ["forest", "desert", "swamp", "mountain", "endless"]
 
@@ -200,11 +203,13 @@ func _run(level: Node, progress: Callable, keep_key: String, split := false) -> 
 	cam.global_transform = Transform3D(Basis.IDENTITY, origin + Vector3.UP * HEIGHT)
 	cam.make_current()
 	var lamp := OmniLight3D.new()
+	lamp.name = "WarmLamp"
 	lamp.omni_range = DISTANCE
 	lamp.light_energy = 0.6
 	lamp.shadow_enabled = false
 	lamp.visible = false
 	cam.add_child(lamp)
+	lamp.light_cull_mask = 0xFFFFF   # FlashLight vừa giới hạn đèn mới – ô mẫu nằm ở lớp 1
 	lamp.position = Vector3(0, 0, -DISTANCE + 1.5)
 	# 2D: vẽ một lần ở lớp dưới màn tối, giữ tới cuối
 	var layer := CanvasLayer.new()
@@ -231,9 +236,9 @@ func _run(level: Node, progress: Callable, keep_key: String, split := false) -> 
 	_prof_linked = _glz_linked()
 	if opt_profile:
 		batch = 1
-	if total == 0:
-		await _next_frame()
-		frames += 1
+	# khung đầu sau khi đổi camera chỉ vẽ lượt bóng, chưa vẽ lượt màu → bỏ một khung, không thì mục đầu tiên bị sót
+	await _next_frame()
+	frames += 1
 	while done < total:
 		var group := Node3D.new()
 		cam.add_child(group)
@@ -452,6 +457,7 @@ func _next_frame() -> void:
 
 func _collect(root: Node) -> void:
 	_lights.clear()
+	_marked_only = root.is_in_group(FlashLight.GROUP)
 	var settings := get_node_or_null("/root/SettingsManager")
 	var lights_off := settings != null and settings.has_method("point_lights_off") and bool(settings.call("point_lights_off"))
 	if not lights_off:
@@ -469,7 +475,7 @@ func _collect(root: Node) -> void:
 			continue
 		stack.append_array(n.get_children())
 		if n is GeometryInstance3D:
-			_omni_all = _needs_omni(n as GeometryInstance3D) or n is CPUParticles3D or n is GPUParticles3D   # hạt bay vào tầm đèn bất kỳ lúc nào
+			_omni_all = _needs_omni(n as GeometryInstance3D) or (not _marked_only and (n is CPUParticles3D or n is GPUParticles3D))   # hạt bay vào tầm đèn bất kỳ lúc nào
 			_cur_d = (n as Node3D).global_position.distance_to(_player_pos) if _has_player and (n as Node3D).is_inside_tree() else 0.0
 			_player_scan = _now_roots.any(func(r: Node) -> bool: return r.is_ancestor_of(n))
 			_from_geometry(n as GeometryInstance3D)
@@ -585,7 +591,7 @@ func _add_mat(m: Material, inst: bool, shadow: bool) -> void:
 	else:
 		return
 	# hiệu ứng chiêu của Foxy có tính đèn: chớp sáng của chính chiêu đó luôn chiếu lên nó
-	var omni := (_omni_all and not _from_script) or (_player_scan and _from_script and _is_lit(m))
+	var omni := (_omni_all and not _from_script) or (_player_scan and _from_script and not _marked_only and _is_lit(m))
 	if _item_of.has(key):
 		var it: Dictionary = _items[_item_of[key]]
 		if shadow:
@@ -675,7 +681,8 @@ func _scan_script(s: Script, depth: int) -> void:
 		var mname := str(m["name"])
 		if mname == "warm_materials" or mname == "warm_instanced_materials":
 			for v: Variant in s.call(mname):
-				_add_mat(v as Material, mname == "warm_instanced_materials", false)
+				var solid := v is BaseMaterial3D and _is_lit(v) and (v as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+				_add_mat(v as Material, mname == "warm_instanced_materials", solid)   # khối đặc có tính sáng thì đổ bóng
 	_scan_script(s.get_base_script(), depth + 1)
 
 
@@ -705,7 +712,7 @@ func _add_runtime_materials(path: String) -> void:
 		var is_inst := k < inst.size() and inst[k] == 1
 		_add_mat(m, is_inst, lit and solid)
 		var key := "m%d_%d" % [m.get_instance_id(), int(is_inst)]
-		if _item_of.has(key):
+		if _item_of.has(key) and not _marked_only:
 			_items[_item_of[key]]["omni"] = true
 		runtime_added += 1
 
@@ -797,6 +804,8 @@ func _scan_scene(ps: PackedScene, depth: int) -> void:
 
 ## Foxy, quái, mặt đất và vật trong tầm đèn điểm có sẵn → cần biến thể có đèn điểm
 func _needs_omni(g: GeometryInstance3D) -> bool:
+	if _marked_only:
+		return FlashLight.is_marked(g)
 	var a: Node = g
 	while a != null:
 		if a.is_in_group("player") or a.is_in_group("enemy") or a is CharacterBody3D:
