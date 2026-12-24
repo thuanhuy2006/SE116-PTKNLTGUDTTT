@@ -53,11 +53,14 @@ func _physics_process(delta: float) -> void:
 			spr.visible = _invuln <= 0.0 or int(_invuln * 12.0) % 2 == 0
 
 
-func damage(amount: int, from_pos: Vector3) -> void:
-	if _invuln > 0.0 or _quiet_immune > 0.0 or hp <= 0 or immune:
-		return
+func is_immune() -> bool:
 	# Thần Lôi (Ultimate Búa) của Foxy3D: bất tử hoàn toàn
-	if _body != null and _body.has_method("is_damage_immune") and bool(_body.call("is_damage_immune")):
+	return _invuln > 0.0 or _quiet_immune > 0.0 or immune \
+			or (_body != null and _body.has_method("is_damage_immune") and bool(_body.call("is_damage_immune")))
+
+
+func damage(amount: int, from_pos: Vector3) -> void:
+	if hp <= 0 or is_immune():
 		return
 	# Endless: giảm sát thương + Giáp Ảo, rồi Tim Phượng Hoàng chặn đòn chí tử. Cốt truyện: không có modifier.
 	var mod := _combat_modifier()

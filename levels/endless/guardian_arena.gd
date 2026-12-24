@@ -10,12 +10,18 @@ extends Node3D
 const FADE := 1.2
 ## Song sắt cổng Bắc chìm xuống chừng này mét khi mở.
 const GATE_SINK := 2.9
+## Sắc sàn thường ngày (uniform tint của guardian_arena_floor.gdshader)
+const FLOOR_TINT := Color(0.63, 0.60, 0.56)
 
 @onready var _seal: MeshInstance3D = $Seal
 @onready var _ground: MeshInstance3D = $Ground
+@onready var _floor: MeshInstance3D = $Floor
 
 var _seal_mat: ShaderMaterial
 var _ground_mat: ShaderMaterial
+var _floor_mat: ShaderMaterial
+var _floor_tint := FLOOR_TINT
+var _floor_tw: Tween
 var _glow := Vector4.ZERO
 var _corruption := 0.0
 var _region_tw: Tween
@@ -31,6 +37,8 @@ func _ready() -> void:
 	_seal.material_override = _seal_mat
 	_ground_mat = _ground.get_active_material(0).duplicate() as ShaderMaterial
 	_ground.material_override = _ground_mat
+	_floor_mat = _floor.get_active_material(0).duplicate() as ShaderMaterial
+	_floor.material_override = _floor_mat
 	_apply_glow(_glow)
 	_apply_corruption(_corruption)
 
@@ -59,6 +67,23 @@ func set_corruption(amount: float, animate: bool = true) -> void:
 		_corr_tw.tween_method(_apply_corruption, _corruption, to, FADE)
 	else:
 		_apply_corruption(to)
+
+
+## Nhuộm sàn theo trận Boss (cát, rêu…); không truyền màu = về sắc thường.
+func set_floor_tint(to: Color = FLOOR_TINT, animate: bool = true) -> void:
+	if _floor_tw != null:
+		_floor_tw.kill()
+	if animate and is_inside_tree():
+		_floor_tw = create_tween()
+		_floor_tw.tween_method(_apply_floor_tint, _floor_tint, to, FADE)
+	else:
+		_apply_floor_tint(to)
+
+
+func _apply_floor_tint(c: Color) -> void:
+	_floor_tint = c
+	if _floor_mat != null:
+		_floor_mat.set_shader_parameter(&"tint", c)
 
 
 ## Cổng Bắc (quầy Bác Thợ Rèn): mở = song sắt chìm xuống đất.

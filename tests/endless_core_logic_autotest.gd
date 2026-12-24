@@ -815,7 +815,8 @@ func t_boss_by_weapon() -> void:
 		check(String(erm.boss_name_for_weapon(w)) != "", "màn chọn vũ khí biết Boss của %s (%s)" % [w, erm.boss_name_for_weapon(w)])
 		_boss_run_to_shop(w)
 		check(erm.boss_kind() == expect[w], "GĐ %d chọn %s → Boss %s (%s)" % [i + 1, w, expect[w], erm.boss_kind()])
-		check(ResourceLoader.exists(erm.boss_scene()) and not erm.boss_in_arena(), "Boss %s có scene riêng" % erm.boss_kind())
+		check(ResourceLoader.exists(erm.boss_scene()) and (not erm.boss_in_arena() or ResourceLoader.exists("res://levels/endless/bosses/%s_set.tscn" % erm.boss_kind())),
+			"Boss %s có scene riêng hoặc cảnh trong sân" % erm.boss_kind())
 		seen.append(erm.boss_kind())
 		erm.round_index = 5
 		erm.state = erm.RunState.SHOP

@@ -34,11 +34,15 @@ signal boss_defeated
 @export var return_portal_path: NodePath
 @export var hud: NodePath
 @export var cinematic_time_scale: float = 1.0
+## Trận diễn ra trong Đấu trường Vô Tận: không có cửa, vạch phong ấn hay lời dẫn của phòng lăng mộ.
+@export var in_arena: bool = false
 
 @export_group("Cầu Hồi Máu Đấu Trường")
 @export var heal_spawn_interval: float = 15.0
 @export var heal_spawn_amount: int = 5
 @export var max_active_heals: int = 3
+## Cầu hồi máu rơi trong khoảng này quanh gốc (nửa cạnh, m)
+@export var heal_half_size: float = 13.0
 
 const DOOR_LEFT_OPEN_Z := -4.35
 const DOOR_LEFT_CLOSED_Z := -1.40
@@ -143,6 +147,8 @@ func _ready() -> void:
 	_bind_hud()
 
 	var player := _find_player()
+	if in_arena:
+		return
 	if player != null and player.has_method("face_direction"):
 		player.call_deferred("face_direction", Vector3.RIGHT, true)
 	get_tree().call_group("hud", "flash_message", "Tiến lại gần Ngôi Mộ Pharaoh ở phía Đông...", 3.5)
@@ -165,7 +171,7 @@ func _spawn_arena_heal_orb() -> Node3D:
 	var host: Node = get_parent() if get_parent() != null else self
 	var chosen := Vector3.ZERO
 	for _attempt in range(18):
-		var cand := Vector3(_rng.randf_range(-13.0, 13.0), 0.35, _rng.randf_range(-13.0, 13.0))
+		var cand := Vector3(_rng.randf_range(-heal_half_size, heal_half_size), 0.35, _rng.randf_range(-heal_half_size, heal_half_size))
 		var ok := true
 		for cp in get_tree().get_nodes_in_group(&"solar_cover_pillar"):
 			if cp is Node3D and Vector2((cp as Node3D).global_position.x - cand.x, (cp as Node3D).global_position.z - cand.z).length() < 3.2:
@@ -226,18 +232,20 @@ func _run_awakening_sequence() -> void:
 		if player is CharacterBody3D:
 			(player as CharacterBody3D).velocity = Vector3.ZERO
 		if player.has_method("face_direction"):
-			player.call("face_direction", Vector3.RIGHT, false)
+			var to_tomb := (_base.global_position if _base != null else Vector3(24.8, 0.0, 0.0)) - player.global_position
+			player.call("face_direction", Vector3(to_tomb.x, 0.0, to_tomb.z).normalized() if in_arena else Vector3.RIGHT, false)
 		if "camera_focus_enabled" in player:
 			prev_cam_enabled = bool(player.get("camera_focus_enabled"))
 			if ts < 0.4:
 				player.set("camera_focus_enabled", false)
-		var focus_target := (_base.global_position if _base != null else Vector3(24.8, 1.0, 0.0)) + Vector3(-1.5, 1.8, 0.0)
+		var focus_target := (_base.global_position if _base != null else Vector3(24.8, 1.0, 0.0)) + (Vector3(0.0, 1.8, -2.6) if in_arena else Vector3(-1.5, 1.8, 0.0))
 		if ts >= 0.4 and player.has_method("focus_camera_on") and bool(player.get("camera_focus_enabled")):
 			player.call("focus_camera_on", focus_target, 1.5 * ts)
 
 	# Đóng 2 cánh cửa bên trái & khóa vùng chuyển cảnh để giữ đấu trường
 	_set_doors_closed(true, true, ts)
-	get_tree().call_group("hud", "flash_message", "Cửa lăng mộ đã đóng! Ngôi mộ Pharaoh đang rung chuyển dữ dội!", 2.5)
+	if not in_arena:
+		get_tree().call_group("hud", "flash_message", "Cửa lăng mộ đã đóng! Ngôi mộ Pharaoh đang rung chuyển dữ dội!", 2.5)
 
 	# Pha 1: Quan tài rung lắc & ánh sáng cổ ngữ bùng lên
 	var base_origin := _base.position if _base != null else Vector3.ZERO
@@ -295,7 +303,8 @@ func _run_awakening_sequence() -> void:
 		return
 
 	# Pha 3: Pharaoh Khafra trỗi dậy từ trong quan tài bước xuống sân đấu
-	get_tree().call_group("hud", "flash_message", "PHARAOH KHAFRA — VUA XÁC ƯỚP THỨC TỈNH!", 2.8)
+	if not in_arena:
+		get_tree().call_group("hud", "flash_message", "PHARAOH KHAFRA — VUA XÁC ƯỚP THỨC TỈNH!", 2.8)
 	if _boss != null:
 		var emerge_origin := _base.global_position if _base != null else Vector3(24.8, 0.55, 0.0)
 		await _boss.awaken_visual_step(emerge_origin + Vector3(0.0, -0.35, 0.0), boss_emerge_target, ts)
@@ -306,7 +315,7 @@ func _run_awakening_sequence() -> void:
 		return
 
 	# Đẩy nhẹ Player ra ngoài vạch phong ấn (tránh kẹt trong khu mộ) và bật bức tường vô hình TombSealWall
-	if player != null and player.global_position.x > TOMB_SEAL_PUSH_THRESHOLD_X and absf(player.global_position.z) <= 9.2:
+	if not in_arena and player != null and player.global_position.x > TOMB_SEAL_PUSH_THRESHOLD_X and absf(player.global_position.z) <= 9.2:
 		player.global_position = Vector3(TOMB_SEAL_SAFE_PLAYER_X, 0.05, clampf(player.global_position.z, -8.5, 8.5))
 	_set_tomb_seal_active(true, false, ts)
 
@@ -419,7 +428,7 @@ func _update_hud_stage_phase(stage: int, phase: int) -> void:
 
 
 func _apply_room_lighting(stage2_solar: bool) -> void:
-	if not is_inside_tree():
+	if in_arena or not is_inside_tree():
 		return
 	var host := get_parent()
 	if host == null:

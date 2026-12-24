@@ -243,8 +243,6 @@ func _minion_center() -> Vector3:
 	if (kind == &"elderroot" or kind == &"mire") and boss_controller is Node3D:
 		var c := (boss_controller as Node3D).global_position
 		return Vector3(c.x, y, c.z)
-	if kind == &"pharaoh":
-		return boss.ARENA_CENTER   # lúc đầu Pharaoh nằm trong hầm mộ ở mép phòng, không lấy chỗ đứng của Boss
 	if "arena_center" in boss:
 		return boss.get("arena_center")
 	return (boss as Node3D).global_position
@@ -346,6 +344,8 @@ func _on_boss_defeated() -> void:
 		return
 	won = true
 	_stop_minions()
+	if scene_root.has_method("on_boss_down"):
+		scene_root.call("on_boss_down")
 	var erm := UIFlow.manager()
 	var vitality := erm != null and bool(erm.call("has_augment", "abundant_vitality"))
 	heal_orb = HEAL_ORB_SCRIPT.new()
@@ -377,7 +377,7 @@ func finish_boss() -> Dictionary:
 	get_tree().call_group("hud", "flash_message", "+%d Vàng" % (
 		int(res.get("reward", 0)) + int(res.get("interest", 0))), 2.5)
 	if auto_return:
-		if kind == &"golem" and scene_root.has_method("on_boss_round_finished"):
+		if scene_root.has_method("on_boss_round_finished"):
 			scene_root.call("on_boss_round_finished")
 		else:
 			erm.call("return_to_arena")

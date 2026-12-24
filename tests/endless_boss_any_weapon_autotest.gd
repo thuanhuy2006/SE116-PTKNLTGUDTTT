@@ -11,7 +11,7 @@ extends SceneTree
 const Rules := preload("res://data/endless/endless_rules.gd")
 const WEAPONS: Array[StringName] = [&"Sword", &"Fan", &"Gun", &"Hammer"]
 const SWAMP := "res://levels/swamp/swamp_boss.tscn"
-const PYRAMID := "res://levels/desert/pyramid_boss_room.tscn"
+const ARENA := "res://levels/endless/endless_arena.tscn"
 const MOUNTAIN := "res://levels/mountain/mountain_boss.tscn"
 
 var passes := 0
@@ -174,12 +174,17 @@ func _enter(kind: StringName, path: String) -> bool:
 	if current_scene != null:
 		current_scene.free()
 	_new_run(kind)
+	if path == ARENA:
+		erm.state = erm.RunState.SHOP
 	change_scene_to_file(path)
 	for i in 900:
 		await process_frame
 		if current_scene != null and current_scene.scene_file_path == path and current_scene.is_node_ready():
 			break
 	await steps(8)
+	if path == ARENA:
+		current_scene.start_round()
+		await steps(400)      # cảnh Boss trồi lên + Boss vào trận
 	bridge = current_scene.get_node_or_null("EndlessBossBridge")
 	if bridge == null:
 		bridge = load("res://entities/endless/endless_boss_bridge.gd").attach(current_scene)
@@ -261,18 +266,19 @@ func _plain_hits(secs: float, keep: float, targets: Callable, each: Callable = C
 ## Đánh thật (đòn thường) vào Trụ Hồi Máu và Cầu Cát trong phòng Pharaoh
 func t_pharaoh() -> void:
 	print("\n[Pharaoh – đánh thật]")
-	if not await _enter(&"pharaoh", PYRAMID):
+	if not await _enter(&"pharaoh", ARENA):
 		return
 	boss.set_physics_process(false)
 	# đúng lúc cần phá Trụ: Boss đứng ngay cạnh và đang có khiên → tự ngắm phải bỏ qua Boss
 	boss._shield_active = true
+	boss.global_position = Vector3(10.0, 0.1, 0.0)      # đứng tránh ra khỏi đường đi tới Trụ / Cầu Cát
 	for w in WEAPONS:
 		foxy.switch_weapon(w)
-		foxy.global_position = Vector3(boss.ARENA_CENTER.x, 0.2, 6.0)
+		foxy.global_position = Vector3(boss.arena_center.x, 0.2, 6.0)
 		var pillar: Node3D = load("res://entities/objects/desert/tomb_healing_pillar.tscn").instantiate()
 		pillar.wind_hits_required = boss.s1_pillar_wind_hits
 		current_scene.add_child(pillar)
-		pillar.global_position = Vector3(boss.ARENA_CENTER.x, 0.0, 0.0)
+		pillar.global_position = Vector3(boss.arena_center.x, 0.0, 0.0)
 		pillar.set_attackable(true)
 		var t := 0
 		while t < 900 and is_instance_valid(pillar) and not pillar.is_dispersed:
@@ -285,11 +291,11 @@ func t_pharaoh() -> void:
 			pillar.queue_free()
 		await steps(40)
 		# hoa hạt của Elderroot, dựng ở chỗ trống này cho gọn
-		foxy.global_position = Vector3(boss.ARENA_CENTER.x, 0.2, 6.0)
+		foxy.global_position = Vector3(boss.arena_center.x, 0.2, 6.0)
 		var flower := BossSeedFlower.new()
 		flower.hits = 6
 		current_scene.add_child(flower)
-		flower.global_position = Vector3(boss.ARENA_CENTER.x, 0.0, 0.0)
+		flower.global_position = Vector3(boss.arena_center.x, 0.0, 0.0)
 		t = 0
 		while t < 720 and is_instance_valid(flower) and not flower.dead:
 			await physics_frame

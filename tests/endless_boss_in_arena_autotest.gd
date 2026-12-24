@@ -1,0 +1,305 @@
+extends SceneTree
+
+## Boss Vô Tận hiện thẳng trong Đấu trường Hộ Vệ (không đổi scene): cảnh riêng của Boss trồi lên, mọi thứ nằm trong sân,
+## hạ xong thì cảnh rút xuống, sân về như cũ và chơi tiếp ngay.
+## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/endless_boss_in_arena_autotest.gd [-- pharaoh]
+
+const Rules := preload("res://data/endless/endless_rules.gd")
+const ARENA := "res://levels/endless/endless_arena.tscn"
+const STORY_ROOM := {"pharaoh": "res://levels/desert/pyramid_boss_room.tscn"}
+## Số chỉnh riêng cho sân tròn – được phép khác màn cốt truyện
+const PLACE_KEYS := ["arena_center", "arena_min", "arena_max", "front_dir", "wave_ring_max_radius"]
+
+var passes := 0
+var failures: Array[String] = []
+var sm: Node
+var erm: Node
+var arena: Node
+var foxy: Node
+var bridge: Node
+var boss: Node
+var _backup := {}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, label: String) -> void:
+	print("  %s  %s" % ["PASS" if ok else "FAIL", label])
+	if ok:
+		passes += 1
+	else:
+		failures.append(label)
+
+
+func steps(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func until(cond: Callable, seconds: float) -> bool:
+	for i in int(seconds * 60.0):
+		if cond.call():
+			return true
+		await physics_frame
+	return cond.call()
+
+
+func _run() -> void:
+	sm = root.get_node("SaveManager")
+	erm = root.get_node("EndlessRunManager")
+	var cfg: ConfigFile = sm.get("_cfg")
+	for sec in ["endless_run", "endless_record"]:
+		_backup[sec] = {}
+		if cfg.has_section(sec):
+			for k in cfg.get_section_keys(sec):
+				_backup[sec][k] = cfg.get_value(sec, k)
+				sm.set_value(sec, k, null)
+	var only := OS.get_cmdline_user_args()
+	if only.is_empty() or only.has("pharaoh"):
+		await t_pharaoh()
+	if current_scene != null:
+		current_scene.free()
+	paused = false
+	erm.leave_run()
+	for sec in _backup:
+		if cfg.has_section(sec):
+			for k in cfg.get_section_keys(sec):
+				sm.set_value(sec, k, null)
+		for k in _backup[sec]:
+			sm.set_value(sec, k, _backup[sec][k])
+	print("KẾT QUẢ: %d PASS, %d FAIL" % [passes, failures.size()])
+	for f in failures:
+		print("  - ", f)
+	quit(0 if failures.is_empty() else 1)
+
+
+## Vào trận Boss `kind` của Giai đoạn `st` từ quầy, đúng đường người chơi đi ("Ra sân!").
+func _enter(kind: StringName, st: int) -> bool:
+	erm.start_new_run(11)
+	erm.unlocked_weapons.assign([&"Sword", &"Fan", &"Gun", &"Hammer"])
+	erm.current_weapon = &"Sword"
+	erm.stage = st
+	erm.stage_boss = kind
+	erm.round_index = 5
+	erm.gold = 60
+	erm.state = erm.RunState.SHOP
+	change_scene_to_file(ARENA)
+	for i in 300:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == ARENA and current_scene.is_node_ready():
+			break
+	arena = current_scene
+	foxy = arena.get_node("Player")
+	foxy.camera_focus_enabled = false
+	await steps(5)
+	check(erm.boss_in_arena(), "%s đánh ngay trong sân" % erm.boss_name())
+	check(arena.start_round(), "bấm Ra sân! → vào trận Boss")
+	await steps(3)
+	bridge = arena.get_node_or_null("EndlessBossBridge")
+	boss = bridge.get("boss") if bridge != null else null
+	check(current_scene == arena and boss != null and StringName(bridge.get("kind")) == kind, "không đổi scene, cầu nối nhận đúng Boss")
+	return boss != null
+
+
+func _set_node() -> Node3D:
+	return arena.get_node_or_null("BossSet") as Node3D
+
+
+func _flat(p: Vector3) -> float:
+	return Vector2(p.x, p.z).length()
+
+
+## Mọi số của Boss trong sân phải bằng màn cốt truyện (trừ chỗ đặt) – nhóm đổi số ở màn thì ở đây đổi theo.
+func _same_as_story(kind: String, node_name: String) -> void:
+	var room: Node = (load(STORY_ROOM[kind]) as PackedScene).instantiate()
+	var set_node: Node = (load("res://levels/endless/bosses/%s_set.tscn" % kind) as PackedScene).instantiate()
+	var a: Node = room.find_child(node_name, true, false)
+	var b: Node = set_node.find_child(node_name, true, false)
+	var diff := []
+	for p in a.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_STORAGE and not PLACE_KEYS.has(p.name):
+			if a.get(p.name) != b.get(p.name) and not a.get(p.name) is Object:
+				diff.append(p.name)
+	check(diff.is_empty(), "số của %s trong sân giống màn cốt truyện %s" % [node_name, diff])
+	room.free()
+	set_node.free()
+
+
+# --- Pharaoh ------------------------------------------------------------------------------------
+
+func t_pharaoh() -> void:
+	print("\n[Pharaoh trong sân]")
+	_same_as_story("pharaoh", "PharaohKhafraBoss")
+	if not await _enter(&"pharaoh", 2):
+		return
+	var k := Rules.boss_hp_scale(&"pharaoh") * Rules.boss_hp_mult(2)
+	check(is_equal_approx(float(boss.stage1_max_hp), 500.0 * k) and is_equal_approx(float(boss.stage2_max_hp), 750.0 * k), "máu 2 giai đoạn theo hệ số Vô Tận")
+	var pillars := get_nodes_in_group("solar_cover_pillar")
+	check(pillars.size() == 4, "4 cột che")
+	var ctrl: Node = _set_node().find_child("PyramidBossRoomController", true, false)
+	check(await until(func() -> bool: return ctrl.fight_active, 7.0), "Pharaoh trồi lên và vào trận trong 7 giây")
+	check(not foxy.cinematic_lock, "vào trận thì Foxy điều khiển được")
+	check(pillars.all(func(p: Node3D) -> bool: return absf(p.global_position.y) < 0.05 and _flat(p.global_position) + 1.9 < 18.0 - 1.4),
+		"4 cột đã trồi hết, còn chỗ đứng giữa cột và rìa sân")
+	check(_flat(boss.global_position) < 15.0 and boss.visible and absf(boss.global_position.y) < 0.6, "Pharaoh đứng trong sân")
+	check(await until(func() -> bool: return not _set_node().find_child("BossSarcophagus", true, false).visible, 4.0), "quan tài chìm xuống, trả lại mặt sân phẳng")
+	var hud := arena.get_node("HUD/GameHud")
+	var bar: Array = hud.find_children("*", "", true, false).filter(func(n: Node) -> bool: return "boss_title" in n)
+	check(bar.size() == 1 and String(bar[0].boss_title).contains("KHAFRA") and bar[0].is_visible_in_tree(), "thanh máu Boss hiện tên Pharaoh")
+
+	# Quang Pháo 360°: đứng trống thì trúng, nấp sau cột thì không
+	var h: Node = foxy.health_node
+	boss.stage2_max_hp = 750.0
+	boss.boss_stage = 2
+	for cover: bool in [false, true]:
+		h.heal_full()
+		h.set("_invuln", 0.0)
+		h.set("_quiet_immune", 0.0)
+		boss._supernova_cd_timer = 0.0
+		boss.trigger_solar_supernova()
+		boss._supernova_timer = 0.4
+		await steps(3)
+		var bars: Control = arena.find_child("OvertimePanel", true, false)
+		var count: Control = hud.get_node("%Counter")
+		check(count.is_visible_in_tree() and (bars.modulate.a < 0.01 or not bars.get_global_rect().intersects(count.get_global_rect())), "đếm ngược Quang Pháo không bị thanh thời gian đè")
+		var at: Vector3 = pillars[0].global_position
+		at += at.normalized() * 2.4 if cover else Vector3(9.0, 0, 0)
+		var before: int = h.hp
+		await until(func() -> bool:
+			foxy.global_position = Vector3(at.x, 0.1, at.z)
+			foxy.velocity = Vector3.ZERO
+			return not boss.is_supernova_active(), 5.0)
+		check((h.hp == before) if cover else (h.hp < before), "Quang Pháo: %s (%d → %d)" % ["nấp sau cột thì không sao" if cover else "đứng trống thì trúng", before, h.hp])
+		check(_flat(foxy.global_position) < 17.8, "chỗ đứng đó nằm trong sân")
+	await _only_pillars_are_safe(pillars, h)
+	boss.boss_stage = 1
+
+	var texts := []
+	for t: String in ["Pharaoh Khafra bật Khiên Cát & triệu hồi lính hộ vệ! Phá 3 Trụ Hồi Máu!", "Thần Mặt Trời bật Khiên Nắng Chói! Đánh bật Cầu Cát vào Boss!"]:
+		texts.append(String(load("res://ui/hud/hud_host.gd").classify_notice(t)[1]))
+	check(texts.all(func(t: String) -> bool: return t != "" and not t.contains("QUẠT")), "thông báo khiên không đòi Quạt %s" % [texts])
+
+	# Trụ Hồi Máu + cầu hồi máu + đòn nổ: đều trong sân
+	h.set("_invuln", 99999.0)
+	boss._spawn_healing_pillars()
+	var heal := boss._active_pillars as Array
+	check(heal.size() == 3 and heal.all(func(p: Node3D) -> bool: return _flat(p.global_position) < 16.6), "3 Trụ Hồi Máu nằm trong sân")
+	check(heal.all(func(p: Node3D) -> bool: return pillars.all(func(q: Node3D) -> bool: return p.global_position.distance_to(q.global_position) > 3.0)), "Trụ Hồi Máu không dính vào cột che")
+	var far := 0.0
+	for i in 40:
+		var o: Node3D = ctrl._spawn_arena_heal_orb()
+		far = maxf(far, _flat(o.global_position))
+		ctrl._clear_active_heals()
+	check(far < 16.5, "cầu hồi máu rơi trong sân (xa nhất %.1f m)" % far)
+	boss.global_position = Vector3(40, 0.1, 0)
+	await steps(3)
+	check(_flat(boss.global_position) < 18.0, "Pharaoh không ra khỏi sân")
+
+	# Hết máu giữa trận: hộp Hồi sinh, đánh tiếp với đúng Boss đó
+	h.set("_invuln", 0.0)
+	h.set("_quiet_immune", 0.0)
+	h.damage(99999, foxy.global_position + Vector3.FORWARD)
+	await steps(4)
+	check(erm.state == erm.RunState.REVIVE_PROMPT and current_scene == arena, "hết máu → hộp Hồi sinh ngay trong sân")
+	check(erm.revive() and erm.state == erm.RunState.BOSS_COMBAT and is_instance_valid(boss), "hồi sinh, đánh tiếp")
+	paused = false
+	h.heal_full()
+	await steps(2)
+	h.set("_invuln", 99999.0)
+	await _finish_and_go_on(&"pharaoh", 2)
+	await t_preload()
+
+
+## Chọn vũ khí xong là cảnh Boss được nạp sẵn → bấm "Ra sân!" không phải chờ đọc đĩa.
+func t_preload() -> void:
+	print("\n[Nạp trước cảnh Boss]")
+	var Set: GDScript = load("res://entities/endless/endless_boss_set.gd")
+	check(Set.preload_set(&"golem") == null, "Boss không có cảnh riêng: bỏ qua")
+	erm.start_new_run(4)
+	arena = null
+	change_scene_to_file(ARENA)
+	await steps(30)
+	erm.weapon_choices.assign([&"Fan"])
+	var m: Control = current_scene.open_state_ui()
+	await steps(5)
+	var path := "res://levels/endless/bosses/pharaoh_set.tscn"
+	erm.choose_weapon(&"Fan")
+	m.emit_signal("weapon_chosen", &"Fan")
+	await steps(5)
+	check(erm.boss_kind() == &"pharaoh" and (current_scene._boss_scene != null or ResourceLoader.has_cached(path)), "chọn Quạt → cảnh Pharaoh nạp sẵn")
+
+
+## Quang Pháo: CHỈ sau 4 cột mới an toàn. Tảng đá của Búa, Trụ Hồi Máu, Cầu Cát đứng giữa đường không được tạo chỗ nấp
+## (cả phần nhìn thấy lẫn sát thương), cũng không được làm hỏng chỗ nấp sau cột.
+func _only_pillars_are_safe(pillars: Array, h: Node) -> void:
+	var junk: Array[Node3D] = []
+	var rock: Node3D = load("res://entities/bosses/mountain/dragon_rock_wall.gd").new()
+	var orb: Node3D = load("res://entities/enemies/desert/solar_sand_orb.gd").new()
+	var heal: Node3D = load("res://entities/objects/desert/tomb_healing_pillar.tscn").instantiate()
+	var before_pillar: Node3D = load("res://entities/bosses/mountain/dragon_rock_wall.gd").new()
+	for x: Array in [[rock, Vector3(6, 0, 0)], [orb, Vector3(0, 1.35, 6)], [heal, Vector3(-6, 0, 0)], [before_pillar, Vector3(4.5, 0, 4.5)]]:
+		arena.add_child(x[0])
+		x[0].global_position = x[1]
+		junk.append(x[0])
+	await steps(30)
+	boss._supernova_cd_timer = 0.0
+	boss.trigger_solar_supernova()
+	boss._supernova_timer = 60.0
+	await steps(2)
+	var vis: Dictionary = boss._supernova_vis
+	var fake := []
+	var wrong := []
+	for i in 180:
+		var ang := TAU * i / 180.0
+		var dir := Vector3(sin(ang), 0, cos(ang))
+		var k := int(round(float(vis.ray_count) * i / 180.0)) % int(vis.ray_count)
+		var looks_safe: bool = float(vis.dists[k]) < 16.0
+		var behind: bool = pillars.any(func(p: Node3D) -> bool:
+			return dir.angle_to(Vector3(p.global_position.x, 0, p.global_position.z).normalized()) < 0.09)
+		if looks_safe and not pillars.any(func(p: Node3D) -> bool: return dir.angle_to(Vector3(p.global_position.x, 0, p.global_position.z).normalized()) < 0.2):
+			fake.append(i * 2)
+		foxy.global_position = dir * 16.6 + Vector3(0, 0.1, 0)
+		if boss._is_player_covered_by_pillar() != looks_safe or (behind and not looks_safe):
+			wrong.append(i * 2)
+	check(fake.is_empty(), "không có vệt an toàn nào ngoài 4 cột (góc %s)" % [fake])
+	check(wrong.is_empty(), "chỗ trông an toàn = chỗ thật sự an toàn, mọi góc (sai ở %s)" % [wrong])
+	for n in junk:
+		if is_instance_valid(n):
+			n.free()
+	# đang bất tử thoáng qua (vừa lướt / vừa trúng đòn) lúc bắt đầu nổ: hết bất tử mà vẫn đứng trống thì vẫn trúng
+	h.heal_full()
+	h.set("_invuln", 0.5)
+	h.set("_quiet_immune", 0.0)
+	var hp0: int = h.hp
+	boss._supernova_timer = 0.02
+	await until(func() -> bool:
+		foxy.global_position = Vector3(9.0, 0.1, 0.0)
+		return not boss.is_supernova_active(), 5.0)
+	check(h.hp < hp0, "bất tử nửa giây lúc nổ không miễn được cả đợt (%d → %d)" % [hp0, h.hp])
+	h.heal_full()
+
+
+## Hạ Boss → sang Giai đoạn sau ngay tại sân này: cảnh Boss biến mất, sân về như thường, đánh trận mới được.
+func _finish_and_go_on(_kind: StringName, st: int) -> void:
+	boss.set("hp", 0.0)
+	if boss is ForestEnemy:
+		boss.call("_die", Vector3.BACK)
+	else:
+		boss.call("_die")
+	check(await until(func() -> bool: return get_nodes_in_group("solar_cover_pillar").all(func(p: Node3D) -> bool: return not p.visible), 2.3), "cột rút hết xuống sàn trước khi chốt trận")
+	check(await until(func() -> bool: return erm.stage == st + 1, 12.0), "hạ Boss → Giai đoạn %d" % (st + 1))
+	check(await until(func() -> bool: return _set_node() == null and arena.get_node_or_null("EndlessBossBridge") == null, 6.0), "cảnh Boss và cầu nối đã gỡ")
+	check(current_scene == arena, "vẫn là sân cũ, không đổi scene")
+	check(get_nodes_in_group("solar_cover_pillar").is_empty() and get_nodes_in_group("boss").is_empty(), "không còn cột, Boss sót lại")
+	check(arena.mode == arena.Mode.WAVE_MODE and not foxy.cinematic_lock, "sân về chế độ thường")
+	# đi tiếp: chọn vũ khí / Lõi / Echo mặc định rồi vào trận đầu Giai đoạn sau
+	for i in 6:
+		if erm.state == erm.RunState.COMBAT_WAVE:
+			break
+		arena.close_ui()
+		arena.advance_with_defaults()
+		await steps(10)
+	check(erm.state == erm.RunState.COMBAT_WAVE and erm.round_index == 1, "vào được trận %d-1 ngay" % (st + 1))
+	check(await until(func() -> bool: return int(arena.director.alive_count()) > 0, 8.0), "quái trận mới ra")

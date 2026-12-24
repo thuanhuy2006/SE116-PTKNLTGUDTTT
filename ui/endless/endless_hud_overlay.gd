@@ -308,9 +308,10 @@ func _arrange(game_hud: Control) -> void:
 	# thẻ thông báo giữa-trên hiện vài giây đúng chỗ này → thanh tiến độ tạm ẩn
 	var hidden_by_banner := false
 	if game_hud != null and is_instance_valid(game_hud):
-		var banner := game_hud.get_node_or_null("%MessageBanner") as Control
-		hidden_by_banner = banner != null and banner.is_visible_in_tree() and banner.modulate.a > 0.01 \
-				and banner.get_global_rect().intersects(_overtime_panel.get_global_rect())
+		for n: String in ["%MessageBanner", "%Counter"]:      # %Counter: đếm ngược Quang Pháo của Pharaoh
+			var c := game_hud.get_node_or_null(n) as Control
+			if c != null and c.is_visible_in_tree() and c.modulate.a > 0.01 and c.get_global_rect().intersects(_overtime_panel.get_global_rect()):
+				hidden_by_banner = true
 	_overtime_panel.modulate.a = 0.0 if hidden_by_banner else 1.0
 	if touch != _echo_touch:
 		_echo_touch = touch

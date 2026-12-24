@@ -300,11 +300,13 @@ func t_pharaoh_minions() -> void:
 	erm.state = erm.RunState.SHOP
 	erm.round_index = 5
 	erm.start_combat()
-	erm.go_to_boss_scene()
-	var scene := await _await_scene("res://levels/desert/pyramid_boss_room.tscn")
-	check(scene != null, "vào phòng Pharaoh")
+	erm.state = erm.RunState.SHOP
+	change_scene_to_file(ARENA)
+	var scene := await _await_scene(ARENA)
+	check(scene != null and bool(scene.call("start_round")), "vào trận Pharaoh trong sân")
 	if scene == null:
 		return
+	await frames(3)
 	var bridge := scene.get_node("EndlessBossBridge")
 	var d: Node3D = bridge.get("minions")
 	var boss = bridge.get("boss")

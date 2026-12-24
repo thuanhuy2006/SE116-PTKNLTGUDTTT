@@ -67,13 +67,16 @@ var current_theme: Dictionary = {}
 var heal_orb: Node3D = null
 var last_result: Dictionary = {}
 var _theme_tw: Tween
-## EndlessBossBridge của trận Golem trên sân này (null ngoài trận Boss).
+## EndlessBossBridge của trận Boss trên sân này (null ngoài trận Boss).
 var boss_bridge: Node = null
+## Cảnh riêng của Boss đang đánh (cột che, quan tài…) – null khi Boss không có cảnh
+var boss_set: EndlessBossSet = null
 var stall: SMITH_STALL
 ## Script + model quái của Giai đoạn, giữ để lúc quái ra không phải nạp lại từ đĩa
 var _ready_res: Array[Resource] = []
 ## Loại quái chưa nạp (điện thoại – `_load_rest`)
 var _load_left: Array = []
+var _boss_scene: PackedScene = null
 const LOAD_REST_EVERY := 0.35
 
 
@@ -150,6 +153,14 @@ func _warmup() -> void:
 	tree.paused = was_paused
 	ls.release()
 	_load_rest()
+	_load_boss_set()
+
+
+## Biết Boss của Giai đoạn rồi (đã chọn vũ khí / Giai đoạn 5+) → nạp trước cảnh của nó.
+func _load_boss_set() -> void:
+	var erm := _erm()
+	if erm != null and bool(erm.get("is_active")):
+		_boss_scene = EndlessBossSet.preload_set(StringName(erm.call("boss_kind")))
 
 
 ## Điện thoại: quái các trận sau (~0,15 s mỗi loại) nạp dần, chỉ lúc đang mở bảng chọn / Cửa hàng – không khựng khi chạy
@@ -231,6 +242,7 @@ func apply_theme(stage: int, animate: bool = true) -> void:
 	var corr := corruption_for_stage(stage)
 	view.set_region(theme_index, animate)
 	view.set_corruption(corr, animate)
+	view.set_floor_tint(GuardianArena.FLOOR_TINT, animate)
 	_apply_theme_dict(_mixed_theme(corr), animate)
 
 
@@ -279,10 +291,16 @@ func set_mode(new_mode: Mode, animate: bool = true) -> void:
 	mode = new_mode
 	if mode == Mode.BOSS_MODE:
 		director.clear_wave()
-		_apply_theme_dict(THEME_BOSS, animate)
+		apply_boss_look(boss_set.look() if boss_set != null else THEME_BOSS, animate)
 	else:
 		var erm := _erm()
 		apply_theme(int(erm.get("stage")) if erm != null else 1, animate)
+
+
+## Ánh sáng + sắc sàn của trận Boss; Boss sang giai đoạn mới thì cảnh của nó gọi lại với tông khác.
+func apply_boss_look(t: Dictionary, animate: bool = true) -> void:
+	_apply_theme_dict(t, animate)
+	view.set_floor_tint(t.get("floor", GuardianArena.FLOOR_TINT), animate)
 
 
 # --- Luồng trận ------------------------------------------------------------------------------
@@ -310,9 +328,14 @@ func start_round() -> bool:
 		boss_round_requested.emit(s)
 		if bool(erm.call("boss_in_arena")):
 			_player_to_spawn()      # Foxy đang đứng ở quầy, trùm hiện phía Bắc
+			boss_set = EndlessBossSet.make(StringName(erm.call("boss_kind")))
 			set_mode(Mode.BOSS_MODE)
+			if boss_set != null:
+				add_child(boss_set)
 			boss_bridge = BOSS_BRIDGE_SCRIPT.attach(self)
 			HUD_OVERLAY.mount(self, boss_bridge)
+			if boss_set != null:
+				boss_set.rise()
 		else:
 			erm.call("go_to_boss_scene")
 		_flash("Giai đoạn %d – Phòng Boss: %s" % [s, String(erm.call("boss_name", s))], 2.5)
@@ -368,12 +391,22 @@ func _on_player_died() -> void:
 	if erm == null or not bool(erm.get("is_active")):
 		return
 	if boss_bridge != null and is_instance_valid(boss_bridge):
-		return  # trận Golem: EndlessBossBridge lo hộp Hồi sinh
+		return  # trận Boss: EndlessBossBridge lo hộp Hồi sinh
 	UIFlow.handle_player_death(self, player)
 
 
-## Trận Golem xong (EndlessBossBridge gọi sau complete_boss): gỡ bridge, về sân thường, mở bước chuẩn bị GĐ mới.
+## Boss vừa gục (EndlessBossBridge gọi, 2,5 s trước khi chốt trận): cột, quan tài… rút xuống sàn ngay trước mắt.
+func on_boss_down() -> void:
+	if boss_set != null and is_instance_valid(boss_set):
+		boss_set.sink()
+
+
+## Trận Boss xong (EndlessBossBridge gọi sau complete_boss): bỏ cảnh Boss, gỡ bridge, về sân thường, mở bước
+## chuẩn bị Giai đoạn mới.
 func on_boss_round_finished() -> void:
+	if boss_set != null and is_instance_valid(boss_set):
+		boss_set.queue_free()
+	boss_set = null
 	if boss_bridge != null and is_instance_valid(boss_bridge):
 		boss_bridge.queue_free()
 	boss_bridge = null
@@ -381,6 +414,15 @@ func on_boss_round_finished() -> void:
 	HUD_OVERLAY.mount(self, director)
 	_player_to_spawn()
 	open_state_ui.call_deferred()
+	# sân không nạp lại nên tự chuẩn bị quái (và Boss) của Giai đoạn mới, làm dần lúc các bảng chọn đang mở
+	var erm := _erm()
+	_ready_res.clear()
+	_boss_scene = null
+	var busy := not _load_left.is_empty()
+	_load_left = director.prepare_stage(int(erm.get("stage")), int(erm.get("round_index")))
+	if not busy:
+		_load_rest()
+	_load_boss_set()
 
 
 # --- Giao diện (TICKET-04) ------------------------------------------------------------------------
@@ -435,6 +477,7 @@ func close_ui() -> void:
 
 func _on_weapon_chosen(_w: StringName) -> void:
 	_sync_player_weapons()
+	_load_boss_set.call_deferred()
 	open_state_ui.call_deferred()
 
 

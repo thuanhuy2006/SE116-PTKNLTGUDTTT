@@ -46,7 +46,7 @@ func _run() -> void:
 
 	# đèn trời thứ hai (không đổ bóng) hoặc kiểu sương khác = biến thể khác cho MỌI vật liệu → vào phòng Boss phải dịch lại hết
 	var erm := root.get_node("EndlessRunManager")
-	for path: String in ["res://levels/endless/endless_arena.tscn"] + Array(erm.BOSS_SCENES):
+	for path: String in ["res://levels/endless/endless_arena.tscn"] + Array(erm.BOSS_SCENES) + ["res://levels/desert/pyramid_boss_room.tscn"]:
 		var src := FileAccess.get_file_as_string(path)
 		check(src.count('type="DirectionalLight3D"') == 1 and src.contains("\nfog_mode = 1\n"), "%s: 1 đèn trời, sương theo độ sâu" % path.get_file())
 	erm.start_new_run(3)

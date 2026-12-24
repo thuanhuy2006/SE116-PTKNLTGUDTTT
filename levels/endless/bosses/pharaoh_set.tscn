@@ -1,0 +1,231 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/endless/bosses/pharaoh_set.gd" id="1_q1cgo"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/sandstone_paving_v3.png" id="2_pi1by"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_albedo.png" id="3_u6kn7"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_normal.png" id="4_n66sr"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_roughness.png" id="5_h2joe"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_cover_pillar.tscn" id="6_3kpdg"]
+[ext_resource type="Script" path="res://entities/enemies/desert/pharaoh_mummy_boss.gd" id="7_hbxma"]
+[ext_resource type="Script" path="res://levels/desert/pyramid_boss_room_controller.gd" id="8_b1ge7"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f04vn"]
+albedo_color = Color(0.68, 0.52, 0.3, 1)
+albedo_texture = ExtResource("2_pi1by")
+roughness = 0.8
+uv1_scale = Vector3(0.35, 0.35, 0.35)
+uv1_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_sig03"]
+size = Vector3(3.8, 1.16, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gkmli"]
+size = Vector3(3.8, 1.16, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_h1ato"]
+size = Vector3(0.32, 1.16, 2.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2pl17"]
+size = Vector3(0.32, 1.16, 2.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nmslx"]
+albedo_color = Color(0.84, 0.65, 0.22, 1)
+metallic = 0.72
+roughness = 0.42
+emission_enabled = true
+emission = Color(0.92, 0.66, 0.18, 1)
+emission_energy_multiplier = 0.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_e52jy"]
+size = Vector3(4.05, 0.16, 2.35)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lw7uh"]
+albedo_color = Color(1, 0.62, 0.16, 1)
+emission_enabled = true
+emission = Color(1, 0.62, 0.16, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_a8hpb"]
+size = Vector3(3.15, 0.12, 1.48)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mhw6w"]
+size = Vector3(3.85, 1.25, 2.15)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aflyb"]
+albedo_color = Color(0.82, 0.68, 0.48, 1)
+albedo_texture = ExtResource("3_u6kn7")
+roughness = 0.88
+roughness_texture = ExtResource("5_h2joe")
+normal_enabled = true
+normal_scale = 0.9
+normal_texture = ExtResource("4_n66sr")
+uv1_scale = Vector3(0.24, 0.24, 0.24)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_0bcpy"]
+size = Vector3(3.96, 0.36, 2.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6py8l"]
+size = Vector3(3.4, 0.16, 0.85)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gro33"]
+size = Vector3(0.95, 0.08, 0.95)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5tgik"]
+size = Vector3(3.75, 0.08, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7po2b"]
+size = Vector3(3.75, 0.08, 0.14)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hyknk"]
+transparency = 1
+albedo_color = Color(1, 0.68, 0.18, 0.9)
+emission_enabled = true
+emission = Color(1, 0.68, 0.18, 0.9)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="TorusMesh" id="TorusMesh_88twu"]
+inner_radius = 0.75
+rings = 28
+ring_segments = 4
+
+[node name="BossSet" type="Node3D" unique_id=337578650]
+script = ExtResource("1_q1cgo")
+
+[node name="BossSarcophagus" type="Node3D" parent="." unique_id=731865145]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -7.5)
+
+[node name="SarcophagusBase" type="StaticBody3D" parent="BossSarcophagus" unique_id=1443235374]
+
+[node name="WallN" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=134313029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, -0.92)
+material_override = SubResource("StandardMaterial3D_f04vn")
+mesh = SubResource("BoxMesh_sig03")
+
+[node name="WallS" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=2133062550]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0.92)
+material_override = SubResource("StandardMaterial3D_f04vn")
+mesh = SubResource("BoxMesh_gkmli")
+
+[node name="WallE" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=1928029440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.74, 0.58, 0)
+material_override = SubResource("StandardMaterial3D_f04vn")
+mesh = SubResource("BoxMesh_h1ato")
+
+[node name="WallW" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=50332747]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.74, 0.58, 0)
+material_override = SubResource("StandardMaterial3D_f04vn")
+mesh = SubResource("BoxMesh_2pl17")
+
+[node name="BaseRimGold" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=1973097245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+material_override = SubResource("StandardMaterial3D_nmslx")
+mesh = SubResource("BoxMesh_e52jy")
+
+[node name="InnerGlowCore" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=1478660514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+material_override = SubResource("StandardMaterial3D_lw7uh")
+mesh = SubResource("BoxMesh_a8hpb")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BossSarcophagus/SarcophagusBase" unique_id=642242688]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+shape = SubResource("BoxShape3D_mhw6w")
+
+[node name="SarcophagusLid" type="Node3D" parent="BossSarcophagus" unique_id=2111791839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.16, 0)
+
+[node name="LidSlab" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=904201294]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+material_override = SubResource("StandardMaterial3D_aflyb")
+mesh = SubResource("BoxMesh_0bcpy")
+
+[node name="LidCrownSpine" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=1257834405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+material_override = SubResource("StandardMaterial3D_nmslx")
+mesh = SubResource("BoxMesh_6py8l")
+
+[node name="LidRuneSeal" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=483822588]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0.52, 0)
+material_override = SubResource("StandardMaterial3D_lw7uh")
+mesh = SubResource("BoxMesh_gro33")
+
+[node name="LidTrim_-0_72" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=534363090]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, -0.72)
+material_override = SubResource("StandardMaterial3D_nmslx")
+mesh = SubResource("BoxMesh_5tgik")
+
+[node name="LidTrim_0_72" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=1540228701]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0.72)
+material_override = SubResource("StandardMaterial3D_nmslx")
+mesh = SubResource("BoxMesh_7po2b")
+
+[node name="TombGlowLight" type="OmniLight3D" parent="BossSarcophagus" unique_id=591580418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.45, 0)
+light_color = Color(1, 0.74, 0.28, 1)
+light_energy = 0.0
+omni_range = 11.0
+
+[node name="TombShockwaveRing" type="MeshInstance3D" parent="BossSarcophagus" unique_id=1257138267]
+transform = Transform3D(0.5, 0, 0, 0, 0.2, 0, 0, 0, 0.5, 0, 0.12, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_hyknk")
+mesh = SubResource("TorusMesh_88twu")
+
+[node name="CoverPillars" type="Node3D" parent="." unique_id=1639701456]
+
+[node name="CoverPillar_NW" type="StaticBody3D" parent="CoverPillars" unique_id=1028860371 groups=["solar_cover_pillar"] instance=ExtResource("6_3kpdg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8, 0, -9.8)
+
+[node name="CoverPillar_NE" type="StaticBody3D" parent="CoverPillars" unique_id=860718718 groups=["solar_cover_pillar"] instance=ExtResource("6_3kpdg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0, -9.8)
+
+[node name="CoverPillar_SW" type="StaticBody3D" parent="CoverPillars" unique_id=1718211880 groups=["solar_cover_pillar"] instance=ExtResource("6_3kpdg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8, 0, 9.8)
+
+[node name="CoverPillar_SE" type="StaticBody3D" parent="CoverPillars" unique_id=1800501824 groups=["solar_cover_pillar"] instance=ExtResource("6_3kpdg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0, 9.8)
+
+[node name="PharaohKhafraBoss" type="CharacterBody3D" parent="." unique_id=1346156562]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -7.5)
+script = ExtResource("7_hbxma")
+arena_center = Vector3(0, 0, 0)
+arena_min = Vector2(-12.5, -12.5)
+arena_max = Vector2(12.5, 12.5)
+front_dir = Vector3(0, 0, 1)
+wave_ring_max_radius = 26.0
+display_name = "Pharaoh Khafra"
+size_class = 3
+max_hp = 1000.0
+damage = 2
+move_speed = 3.6
+turn_speed = 8.0
+detect_radius = 65.0
+leash_radius = 70.0
+leash_time = 15.0
+attack_range = 16.0
+windup_time = 1.25
+recover_time = 1.5
+patrol_radius = 0.0
+interruptible = false
+knockback_immune = true
+solid_to_player = false
+start_active = false
+sleep_distance = 0.0
+weapon_reactions = false
+model_path = "res://assets/models/enemies/desert/pharaoh_khafra/pharaoh_khafra.glb"
+model_scale = 1.3
+heal_drop_chance = 0.0
+
+[node name="PyramidBossRoomController" type="Node3D" parent="." unique_id=1994041483]
+script = ExtResource("8_b1ge7")
+sarcophagus_base_path = NodePath("../BossSarcophagus/SarcophagusBase")
+sarcophagus_lid_path = NodePath("../BossSarcophagus/SarcophagusLid")
+tomb_glow_light_path = NodePath("../BossSarcophagus/TombGlowLight")
+tomb_shockwave_path = NodePath("../BossSarcophagus/TombShockwaveRing")
+boss_path = NodePath("../PharaohKhafraBoss")
+boss_emerge_target = Vector3(0, 0, -3.5)
+hud = NodePath("../../HUD/GameHud")
+cinematic_time_scale = 0.8
+in_arena = true
+heal_half_size = 11.0

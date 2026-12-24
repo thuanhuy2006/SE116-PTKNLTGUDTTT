@@ -12,7 +12,6 @@ extends SceneTree
 const Rules := preload("res://data/endless/endless_rules.gd")
 const ARENA := "res://levels/endless/endless_arena.tscn"
 const FOREST_BOSS := "res://levels/forest/forest_boss.tscn"
-const PYRAMID := "res://levels/desert/pyramid_boss_room.tscn"
 const MOUNTAIN_BOSS := "res://levels/mountain/mountain_boss.tscn"
 const TITLE := "res://ui/title/title_screen.tscn"
 
@@ -433,7 +432,7 @@ func t_dragon() -> void:
 # --- [6] Pharaoh chưa có Quạt → Tổng kết ----------------------------------------------------------
 
 func t_pharaoh_and_summary() -> void:
-	print("[6] GĐ 3: Pharaoh (scene gốc), chưa mở Quạt → chống soft-lock; Kết thúc Run → Tổng kết")
+	print("[6] GĐ 3: Pharaoh (trong sân), chưa mở Quạt → chống soft-lock; Kết thúc Run → Tổng kết")
 	await _pick_weapon_and_augment("Gun")
 	check(erm.boss_kind() == &"mire", "chọn Súng → Boss Vua Đầm Lầy")
 	erm.stage_boss = &"pharaoh"   # thử Pharaoh khi chưa có Quạt (chống kẹt) – chơi thật chỉ gặp sau khi có Quạt
@@ -442,11 +441,15 @@ func t_pharaoh_and_summary() -> void:
 	var shop := await _visit_smith()
 	check(_label_text(shop, "BossLabel") == "Pharaoh Khafra", "nút Gặp trùm! ghi tên Pharaoh Khafra")
 	_press(shop, "StartButton")
-	var scene := await _await_scene(PYRAMID, 900)
-	check(scene != null, "chuyển sang scene gốc pyramid_boss_room.tscn")
+	await frames(4)
+	var scene := current_scene
+	check(scene != null and scene.scene_file_path == ARENA and scene.get_node_or_null("BossSet") != null, "Pharaoh hiện ngay trong sân, không đổi scene")
 	if scene == null:
 		return
-	await frames(4)
+	for i in 420:
+		if scene.get_node("BossSet/PyramidBossRoomController").fight_active:
+			break
+		await process_frame
 	var bridge := scene.get_node_or_null("EndlessBossBridge")
 	check(bridge != null and StringName(bridge.get("kind")) == &"pharaoh", "EndlessBossBridge gắn (Pharaoh)")
 	var boss: Node = scene.find_child("PharaohKhafraBoss", true, false)
@@ -481,17 +484,17 @@ func t_pharaoh_and_summary() -> void:
 		and not prompts[0].contains("QUẠT") and not prompts[1].contains("QUẠT"), "lời nhắc không đòi Quạt: %s" % [prompts])
 	var h = p.get("health_node")
 	h.call("heal_full")
-	h.set("_invuln", 0.0)
+	h.set("_invuln", 0.0); h.set("_quiet_immune", 0.0)
 	boss.set("_player", p)
 	boss.set("_supernova_endless_hit", false)
 	boss.call("_deal_supernova_lethal_damage")
 	var after_first := int(h.hp)
-	h.set("_invuln", 0.0)
+	h.set("_invuln", 0.0); h.set("_quiet_immune", 0.0)
 	boss.call("_deal_supernova_lethal_damage")
 	check(after_first == h.max_hp - ceili(float(h.max_hp) * 0.85) and int(h.hp) == after_first and int(h.hp) > 0,
 		"Supernova: 85%% Max HP đúng 1 lần mỗi đợt nổ (còn %d / %d)" % [h.hp, h.max_hp])
 	var best_before := int(erm.get_record().best_stage)
-	h.set("_invuln", 0.0)
+	h.set("_invuln", 0.0); h.set("_quiet_immune", 0.0)
 	h.damage(99999, p.global_position + Vector3.FORWARD)
 	await frames(3)
 	var rm := _modal(scene, "res://ui/endless/endless_revive_modal.tscn")

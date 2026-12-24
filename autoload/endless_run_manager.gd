@@ -40,11 +40,12 @@ const SAVE_VERSION := 2
 const ROUNDS_PER_STAGE := 5
 const BOSS_ROUND := 5
 const ARENA_SCENE := "res://levels/endless/endless_arena.tscn"
-## Boss Vô Tận theo loại: tên + scene. Vệ Thần Sa Thạch (`golem`) đánh ngay trên sân, KHÔNG còn nằm trong vòng
+## Boss Vô Tận theo loại: tên + scene. Boss có scene = ARENA_SCENE đánh ngay trên sân: cảnh riêng của nó
+## (levels/endless/bosses/<loại>_set.tscn – EndlessBossSet) trồi lên rồi rút xuống. Vệ Thần Sa Thạch (`golem`) đánh ngay trên sân, KHÔNG còn nằm trong vòng
 ## (giữ để dùng sau / test đặt `stage_boss`).
 const BOSS_INFO := {
 	&"elderroot": {"name": "Elderroot", "scene": "res://levels/forest/forest_boss.tscn"},
-	&"pharaoh": {"name": "Pharaoh Khafra", "scene": "res://levels/desert/pyramid_boss_room.tscn"},
+	&"pharaoh": {"name": "Pharaoh Khafra", "scene": ARENA_SCENE},
 	&"mire": {"name": "Vua Đầm Lầy", "scene": "res://levels/swamp/swamp_boss.tscn"},
 	&"dragon": {"name": "Hỏa Long", "scene": "res://levels/mountain/mountain_boss.tscn"},
 	&"golem": {"name": "Vệ Thần Sa Thạch", "scene": ARENA_SCENE},
@@ -56,7 +57,6 @@ const RANDOM_BOSSES: Array[StringName] = [&"elderroot", &"pharaoh", &"mire", &"d
 ## Scene Boss riêng (EndlessBossBridge tự gắn khi đổi sang).
 const BOSS_SCENES: Array[String] = [
 	"res://levels/forest/forest_boss.tscn",
-	"res://levels/desert/pyramid_boss_room.tscn",
 	"res://levels/swamp/swamp_boss.tscn",
 	"res://levels/mountain/mountain_boss.tscn",
 ]
