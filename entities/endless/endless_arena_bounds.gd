@@ -17,6 +17,9 @@ extends Node3D
 
 const GROUPS: Array[StringName] = [&"player", &"level_enemy", &"boss"]
 
+## Riêng Foxy bị giữ gần hơn (Vua Đầm Lầy pha 2: đảo giữa sân, ngoài là nước). INF = như mọi con khác.
+var player_radius: float = INF
+
 ## Số lần phải đưa về (autotest / dò lỗi).
 var corrections: int = 0
 
@@ -66,7 +69,8 @@ func clamp_body(body: Node3D) -> bool:
 	var inset := 0.3
 	if body.has_method("scaled_radius"):
 		inset = clampf(float(body.call("scaled_radius")), 0.3, max_body_inset)
-	var limit := radius - inset
+	var is_player := body.is_in_group(&"player")
+	var limit := (minf(radius, player_radius) if is_player else radius) - inset
 	var p := body.global_position - global_position
 	var flat := Vector2(p.x, p.z)
 	var moved := false
@@ -76,7 +80,7 @@ func clamp_body(body: Node3D) -> bool:
 		p.z = out.y * limit
 		_drop_velocity(body, Vector3(out.x, 0.0, out.y))
 		moved = true
-	if p.y < floor_min_y:
+	if p.y < floor_min_y and not bool(body.get_meta(&"below_floor", false)):      # Boss đang bơi / lặn
 		p.y = 0.1
 		_drop_velocity(body, Vector3.DOWN)
 		moved = true

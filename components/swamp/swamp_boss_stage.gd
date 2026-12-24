@@ -441,7 +441,7 @@ func _build_river() -> void:
 	_raft.set("crates", false)
 	rv.add_child(_raft)
 	for p in [Vector3(-6.5, 0.5, -6.2), Vector3(0, 0.5, -7.0), Vector3(6.5, 0.5, -6.2), Vector3(0, 0.5, 2.4)]:
-		_shield(rv, p)
+		make_shield(rv, p)
 	# vách hang hai bờ + đước – trôi về +Z
 	for i in 28:
 		for sx in [-1.0, 1.0]:
@@ -594,7 +594,7 @@ func _bank_mat() -> StandardMaterial3D:
 	return _bank
 
 
-func _shield(parent: Node3D, at: Vector3) -> void:
+static func make_shield(parent: Node3D, at: Vector3) -> void:
 	var b := StaticBody3D.new()
 	b.name = "Shield"
 	b.collision_layer = 1 | SHIELD_LAYER
@@ -727,7 +727,7 @@ static func _to_ancestor(n: Node3D, top: Node3D) -> Transform3D:
 
 # ------------------------------------------------------------------ tiện ích
 
-func _box(body: Node, sz: Vector3, pos: Vector3) -> void:
+static func _box(body: Node, sz: Vector3, pos: Vector3) -> void:
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = sz

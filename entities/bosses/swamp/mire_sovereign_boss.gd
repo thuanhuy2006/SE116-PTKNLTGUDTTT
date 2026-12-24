@@ -85,6 +85,13 @@ enum State { DORMANT, INTRO, CHASE, LUNGE, POUNCE, GRAB, STUCK, ROAR, TRANSITION
 @export var p2_gun_range_mult := 2.0
 ## Vô Tận bật: họng đang há là điểm yếu với MỌI vũ khí (cốt truyện: chỉ đạn Súng)
 @export var gland_any_weapon := false
+@export_group("Đấu trường Vô Tận")
+## Cảnh xuất hiện ngắn tại sân, chuyển pha không cắt cảnh (`stage_path` = cảnh Boss của sân, có `flood()`)
+@export var in_arena := false
+## > 0: chỗ đánh pha 2 là đảo tròn bán kính này (0 = bè chữ nhật `raft_half`)
+@export var deck_radius := 0.0
+## Mặt nước cao hơn `raft_center()` chừng này
+@export var water_lift := 0.0
 
 var hp := 1100.0
 var state := State.DORMANT
@@ -229,7 +236,9 @@ func start_fight() -> void:
 	boss_health_changed.emit(hp, max_hp)
 	get_tree().call_group("hud", "set_boss_title", display_name)
 	get_tree().call_group("hud", "set_boss_stages", phase, 2)
-	if not _intro_done:
+	if in_arena:
+		_arena_intro()
+	elif not _intro_done:
 		_intro_done = true
 		_play_intro()
 	else:
@@ -675,6 +684,9 @@ func _enter_phase2() -> void:
 	phase = 2
 	velocity = Vector3.ZERO
 	get_tree().call_group("hud", "set_boss_stages", 2, 2)
+	if in_arena:
+		_arena_phase2(my)
+		return
 	_cine_begin()
 	if _player:
 		_player.set("no_fall_damage", int(_player.get("no_fall_damage")) + 1)
@@ -815,6 +827,47 @@ func _enter_phase2() -> void:
 	_set_state(State.SWIM)
 
 
+## Chuyển pha trong Đấu trường (~2,5 s): gầm, nhảy ra rìa Bắc, nước dâng quanh đảo – Foxy và camera không bị giữ
+func _arena_phase2(my: int) -> void:
+	_play("Roar", 1.3)
+	_set_gland(1.0)
+	Sfx.play_3d(&"boss_roar", global_position, 1.5, 0.04, 0.75)
+	_shake(0.35)
+	if not await _pwait(0.7, my):
+		return
+	_set_gland(0.0)
+	_stage.call("flood")
+	get_tree().call_group("hud", "flash_message", "Nước dâng – núp sau khiên, đánh vào họng khi nó há miệng!", 3.0)
+	var from := global_position
+	var water := _swim_point(0.0)
+	set_meta(&"below_floor", true)
+	_face(water - from, 1.0, 99.0)
+	_play("Pounce", 1.0)
+	var leap := create_tween()
+	leap.tween_method(func(k: float) -> void:
+		var p := from.lerp(water, k)
+		p.y = lerpf(from.y, water.y - 2.0, k) + sin(PI * k) * 5.0
+		global_position = p, 0.0, 1.0, 0.95)
+	await leap.finished
+	if my != _phase_id:
+		return
+	_splash(Vector3(water.x, _water_y(), water.z), 34)
+	_shake(0.45)
+	Sfx.play_3d(&"hammer_knockup_slam", water, 0.0, 0.05, 0.7)
+	rotation.y = 0.0
+	_play("Swim")
+	if _player:
+		_player.set("gun_range_mult", p2_gun_range_mult)
+	for sh in get_tree().get_nodes_in_group("raft_shield"):
+		if sh is PhysicsBody3D:
+			add_collision_exception_with(sh)
+	if not await _pwait(0.7, my):
+		return
+	_chase_t = 0.0
+	_p2_attack_cd = 1.2
+	_set_state(State.SWIM)
+
+
 func _pwait(sec: float, my: int) -> bool:
 	await get_tree().create_timer(sec).timeout
 	return my == _phase_id and is_inside_tree()
@@ -834,7 +887,22 @@ func _deck_center() -> Vector3:
 
 func _swim_point(side: float) -> Vector3:
 	var c := _raft_center()
+	if deck_radius > 0.0:      # đảo tròn: bơi theo vòng, lúc nào cũng cách mép như nhau
+		var a := asin(clampf(side * swim_side / swim_dist, -1.0, 1.0))
+		return Vector3(c.x + sin(a) * swim_dist, _water_y() - 1.5, c.z - cos(a) * swim_dist)
 	return Vector3(c.x + side * swim_side, c.y - 1.5, c.z - swim_dist)
+
+
+func _water_y() -> float:
+	return _raft_center().y + water_lift
+
+
+## Mép bắc của chỗ đánh pha 2 tại hoành độ `x`
+func _north_edge(x: float) -> float:
+	var c := _raft_center()
+	if deck_radius > 0.0:
+		return c.z - sqrt(maxf(deck_radius * deck_radius - (x - c.x) * (x - c.x), 0.0))
+	return c.z - raft_half.y
 
 
 func _swim_update(delta: float) -> void:
@@ -865,7 +933,7 @@ func _spit_update(delta: float) -> void:
 	_face(_to_player(), delta, 3.0)
 	_set_gland(clampf(_t / 0.5, 0.0, 1.0))
 	# ngóc đầu khỏi mặt nước khi phun
-	global_position.y = lerpf(global_position.y, _raft_center().y - 0.7, clampf(delta * 3.0, 0.0, 1.0))
+	global_position.y = lerpf(global_position.y, _water_y() - 0.7, clampf(delta * 3.0, 0.0, 1.0))
 	if not has_meta("fired") and _t >= 0.8:
 		set_meta("fired", true)
 		var aim := _player.global_position if _player else _raft_center()
@@ -885,7 +953,7 @@ func _barrage_update(delta: float) -> void:
 	_chase_t += delta
 	_face(_to_player(), delta, 3.0)
 	_set_gland(clampf(_t / 0.5, 0.0, 1.0))
-	global_position.y = lerpf(global_position.y, _raft_center().y - 0.7, clampf(delta * 3.0, 0.0, 1.0))
+	global_position.y = lerpf(global_position.y, _water_y() - 0.7, clampf(delta * 3.0, 0.0, 1.0))
 	if not has_meta("fired") and _t >= 0.9:
 		set_meta("fired", true)
 		for i in arc_count:
@@ -909,7 +977,7 @@ func _start_climb() -> void:
 	var c := _deck_center()
 	# trèo lên ở khe giữa các khiên (không kẹt vào khiên)
 	var ex := c.x + (3.25 if global_position.x >= c.x else -3.25)
-	var edge_z := c.z - raft_half.y
+	var edge_z := _north_edge(ex)
 	# 1) lặn sát mặt nước lao tới mép bè – chỉ thấy hàng gai lưng rẽ nước + vệt sóng
 	var under := Vector3(ex, c.y - 4.2, edge_z - 3.5)
 	var from := global_position
@@ -925,7 +993,7 @@ func _start_climb() -> void:
 	rotation.y = 0.0
 	global_position = Vector3(ex, c.y, edge_z + 1.9)
 	_play("Climb", 1.0)
-	get_tree().call_group("hud", "flash_message", "Nó trèo lên bè – cận chiến!", 1.6)
+	get_tree().call_group("hud", "flash_message", "Nó trèo lên %s – cận chiến!" % ("đảo" if in_arena else "bè"), 1.6)
 	var t0 := _t
 	var events := [[6.0, "burst"], [13.0, "slam"], [25.0, "haul"], [32.0, "knee"], [40.0, "step"], [50.0, "shake"]]
 	var drip := _drip_on()
@@ -939,7 +1007,7 @@ func _start_climb() -> void:
 			return
 		match String(ev[1]):
 			"burst":
-				_splash(Vector3(ex, c.y - 0.4, edge_z - 1.2), 34)
+				_splash(Vector3(ex, _water_y() + 0.1, edge_z - 1.2), 34)
 				Sfx.play_3d(&"water_splash", global_position, 3.0, 0.05, 0.7)
 				Sfx.play_3d(&"boss_roar", global_position, -4.0, 0.05, 1.1)
 			"slam":
@@ -1044,6 +1112,9 @@ func _deck_can_step(dir: Vector3) -> bool:
 	var c := _deck_center()
 	var now := global_position - c
 	var nxt := now + dir * 0.6
+	if deck_radius > 0.0:
+		var r := Vector2(nxt.x, nxt.z).length()
+		return r < deck_radius - 1.0 or r < Vector2(now.x, now.z).length()
 	if absf(nxt.x) < raft_half.x - 1.0 and absf(nxt.z) < raft_half.y - 1.0:
 		return true
 	return Vector2(nxt.x, nxt.z).length() < Vector2(now.x, now.z).length()
@@ -1081,7 +1152,8 @@ func _start_dive() -> void:
 	velocity = Vector3.ZERO
 	# quay lưng về phía bắc (ra sông), bước tới mép rồi phóng chúi đầu xuống nước – clip Dive mang thân đi tới ~6 m
 	_play("Walk", 1.4)
-	var edge := Vector3(clampf(global_position.x, c.x - 6.0, c.x + 6.0), c.y, c.z - raft_half.y + 2.4)
+	var ex := clampf(global_position.x, c.x - 6.0, c.x + 6.0)
+	var edge := Vector3(ex, c.y, _north_edge(ex) + 2.4)
 	var turn := create_tween().set_parallel(true)
 	turn.tween_property(self, "rotation:y", PI, 0.45).set_trans(Tween.TRANS_SINE)
 	turn.tween_property(self, "global_position", edge, 0.7)
@@ -1093,7 +1165,7 @@ func _start_dive() -> void:
 	if not await _pwait(_clip_len("Dive") * 0.62, my):
 		return
 	var hit := global_position + global_basis.z * 4.5
-	_splash(Vector3(hit.x, c.y - 0.5, hit.z), 30)
+	_splash(Vector3(hit.x, _water_y(), hit.z), 30)
 	Sfx.play_3d(&"water_splash", hit, 3.0, 0.05, 0.6)
 	if not await _pwait(_clip_len("Dive") * 0.38, my):
 		return
@@ -1135,7 +1207,7 @@ func _spawn_spit(from: Vector3, to: Vector3, delay: float) -> void:
 	m.albedo_color = Color(0.55, 0.62, 0.15)
 	m.emission_enabled = true
 	m.emission = Color(0.85, 1.0, 0.2)
-	m.emission_energy_multiplier = 5.0
+	m.emission_energy_multiplier = 0.22 if in_arena else 5.0      # sân sáng hơn hang – để cao thì cháy thành trắng
 	_trail(n)
 	n.material_override = m
 	_fx.add_child(n)
@@ -1158,7 +1230,7 @@ func _spawn_mortar(from: Vector3, to: Vector3, flight: float) -> void:
 	m.albedo_color = Color(0.45, 0.5, 0.12)
 	m.emission_enabled = true
 	m.emission = Color(0.8, 1.0, 0.2)
-	m.emission_energy_multiplier = 4.0
+	m.emission_energy_multiplier = 0.22 if in_arena else 4.0
 	n.material_override = m
 	_trail(n)
 	_fx.add_child(n)
@@ -1387,10 +1459,10 @@ func _sink(on_deck: bool) -> void:
 		await tw.finished
 		if _stage and _stage.has_method("tilt_raft"):
 			_stage.call("tilt_raft", Vector3.ZERO, 1.0)
-		_splash(Vector3(off.x, _raft_center().y, off.z), 36)
+		_splash(Vector3(off.x, _water_y(), off.z), 36)
 		Sfx.play_3d(&"water_splash", off, 4.0, 0.05, 0.5)
 		_shake(0.35)
-	var water_y := _raft_center().y
+	var water_y := _water_y()
 	var at := Vector3(global_position.x, water_y, global_position.z)
 	# chìm: bọt nước sủi quanh chỗ chìm, thân tụt hẳn xuống dưới mặt nước
 	for i in 6:
@@ -1461,6 +1533,44 @@ func _play_intro() -> void:
 	if not await _iwait(0.8, my):
 		return
 	_intro_end()
+
+
+## Cảnh xuất hiện trong Đấu trường (~3 s): camera chơi lia tới, trồi lên khỏi bùn, gầm, camera về rồi đánh
+func _arena_intro() -> void:
+	_intro_done = true
+	_intro_id += 1
+	var my := _intro_id
+	_set_state(State.INTRO)
+	if _player:
+		_player.set("cinematic_lock", true)
+		_player.set("velocity", Vector3.ZERO)
+		if _player.has_method("focus_camera_on"):
+			_player.call("focus_camera_on", global_position + Vector3(0, 2.0, 1.5), 0.7)
+	var bp := global_position
+	_model.visible = false
+	for i in 3:
+		get_tree().create_timer(0.1 + i * 0.2).timeout.connect(func() -> void:
+			_splash(bp + Vector3(_rng.randf_range(-2, 2), 0, _rng.randf_range(-2, 2)), 8))
+	if not await _iwait(0.7, my):
+		return
+	_model.visible = true
+	_model.position.y = -5.0
+	create_tween().tween_property(_model, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_splash(bp, 30)
+	_play("Roar", 1.2)
+	_set_gland(1.0)
+	Sfx.play_3d(&"boss_roar", bp, 1.5, 0.04, 0.8)
+	_shake(0.4)
+	if not await _iwait(1.5, my):
+		return
+	for _i in 20:      # camera về tới Foxy rồi mới đánh
+		if _player == null or not bool(_player.get("_focusing")):
+			break
+		if not await _iwait(0.1, my):
+			return
+	_intro_end()
+	if _player:
+		_player.set("cinematic_lock", false)
 
 
 func _iwait(sec: float, my: int) -> bool:
@@ -1759,7 +1869,7 @@ func _wake_trail(from: Vector3, to: Vector3, time: float) -> void:
 	for i in 6:
 		var k := float(i) / 5.0
 		var p := from.lerp(to, k)
-		get_tree().create_timer(time * k).timeout.connect(func() -> void: _splash(Vector3(p.x, _raft_center().y, p.z), 6))
+		get_tree().create_timer(time * k).timeout.connect(func() -> void: _splash(Vector3(p.x, _water_y(), p.z), 6))
 
 
 func _exit_tree() -> void:

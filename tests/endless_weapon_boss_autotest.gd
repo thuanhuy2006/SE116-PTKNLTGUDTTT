@@ -10,7 +10,6 @@ extends SceneTree
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const ARENA := "res://levels/endless/endless_arena.tscn"
-const SWAMP_BOSS := "res://levels/swamp/swamp_boss.tscn"
 const MOUNTAIN_BOSS := "res://levels/mountain/mountain_boss.tscn"
 
 var failures: Array[String] = []
@@ -124,17 +123,31 @@ func _to_boss(weapon: StringName, stage_no: int, path: String) -> Node:
 	return await _await_scene(path)
 
 
+## Boss đánh ngay trong Đấu trường: mở sân ở Cửa hàng trận 5 rồi bấm "Ra sân!".
+func _arena_boss(kind: StringName) -> Node:
+	erm.state = erm.RunState.SHOP
+	erm.round_index = 5
+	check(erm.boss_kind() == kind, "Boss là %s" % erm.boss_name())
+	change_scene_to_file(ARENA)
+	var scene := await _await_scene(ARENA)
+	check(scene != null and scene.call("start_round") and erm.state == erm.RunState.BOSS_COMBAT, "bấm Ra sân! → vào trận Boss")
+	await frames(3)
+	check(current_scene == scene and scene.get_node_or_null("BossSet") != null, "Boss ra ngay trong sân, không đổi scene")
+	return scene
+
+
 # --- Vua Đầm Lầy --------------------------------------------------------------------------------
 
 func t_mire() -> void:
 	print("[1] Súng → Vua Đầm Lầy")
-	var scene := await _to_boss(&"Gun", 1, SWAMP_BOSS)
-	check(scene != null, "vào swamp_boss.tscn")
+	erm.start_new_run(11)
+	erm.stage = 1
+	erm.choose_weapon(&"Gun")
+	var scene := await _arena_boss(&"mire")
 	if scene == null:
 		return
 	var bridge := scene.get_node_or_null("EndlessBossBridge")
 	check(bridge != null and StringName(bridge.get("kind")) == &"mire", "cầu nối Boss gắn (mire)")
-	check(bool(scene.get("death_handled_externally")), "màn không tự xử lý chết (Vô Tận lo)")
 	var boss: Node = scene.find_child("MireSovereign", true, false)
 	check(boss != null and bridge != null and bridge.get("boss") == boss, "cầu nối nhận đúng Vua Đầm Lầy")
 	if boss == null:
@@ -150,8 +163,11 @@ func t_mire() -> void:
 	_shield_player()
 	boss.set("hp", 0.0)
 	boss.call("_die")
-	var back := await _await_scene(ARENA, 1200)
-	check(back != null and erm.stage == 2 and erm.bosses_defeated == 1, "hạ Vua Đầm Lầy → về Đấu trường, GĐ 2")
+	for i in 1200:
+		await process_frame
+		if erm.stage == 2:
+			break
+	check(current_scene == scene and erm.stage == 2 and erm.bosses_defeated == 1, "hạ Vua Đầm Lầy → vẫn ở sân, GĐ 2")
 
 
 # --- Hỏa Long -----------------------------------------------------------------------------------
@@ -223,12 +239,7 @@ func t_minions() -> void:
 			erm.choose_augment(0)
 		elif erm.state == erm.RunState.SELECT_ECHO:
 			erm.choose_echo(0)
-	erm.state = erm.RunState.SHOP
-	erm.round_index = 5
-	erm.start_combat()
-	erm.go_to_boss_scene()
-	var scene := await _await_scene(SWAMP_BOSS)
-	check(scene != null, "vào scene Boss")
+	var scene := await _arena_boss(&"mire")
 	if scene == null:
 		return
 	var bridge := scene.get_node_or_null("EndlessBossBridge")
@@ -236,10 +247,8 @@ func t_minions() -> void:
 	check(minions != null, "có bộ gọi quái kèm")
 	if minions == null:
 		return
-	check(not bool(minions.get("running")), "chưa vào trận thì chưa gọi quái kèm")
 	_shield_player()
 	var p := _player()
-	scene.find_child("BossArena", true, false).call("_on_enter", p)
 	for i in 600:
 		await process_frame
 		if bool(minions.get("running")):

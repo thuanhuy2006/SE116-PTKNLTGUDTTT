@@ -13,6 +13,7 @@ var _room: Node
 func _initialize() -> void:
 	_pharaoh()
 	_elderroot()
+	_mire()
 	quit()
 
 
@@ -99,13 +100,7 @@ func _elderroot() -> void:
 	boss.set("wall_point", Vector3(0, 0, -10.5))
 	boss.set("in_arena", true)
 	boss.set("dark_strength", 0.6)
-	var fight := _take("Gameplay/BossArena", Vector3(0, 0, 0)) as Area3D
-	fight.set("boss", NodePath("../Elderroot"))
-	fight.set("gates", [] as Array[NodePath])
-	fight.set("defeat_text", "")      # Vô Tận đã có dòng "Đã hạ Elderroot!"
-	fight.set("goal", NodePath(""))
-	fight.set("hud", NodePath("../../HUD/GameHud"))
-	fight.monitoring = false      # vào trận do cảnh gọi (elderroot_set.gd), không chờ bước vào vùng
+	_take_fight("Elderroot")
 	var roots := Node3D.new()
 	roots.name = "Roots"
 	_set.add_child(roots)
@@ -123,6 +118,17 @@ func _elderroot() -> void:
 	_save("elderroot")
 
 
+func _take_fight(boss: String) -> Area3D:
+	var fight := _take("Gameplay/BossArena", Vector3(0, 0, 0)) as Area3D
+	fight.set("boss", NodePath("../" + boss))
+	fight.set("gates", [] as Array[NodePath])
+	fight.set("defeat_text", "")      # Vô Tận đã có dòng "Đã hạ …!"
+	fight.set("goal", NodePath(""))
+	fight.set("hud", NodePath("../../HUD/GameHud"))
+	fight.monitoring = false      # vào trận do cảnh gọi (<loại>_set.gd), không chờ bước vào vùng
+	return fight
+
+
 func _root(parent: Node3D, kind: String, at: Vector3, yaw: float, k: float) -> void:
 	var n := (load("res://assets/models/swamp/mangrove/%s.tscn" % kind) as PackedScene).instantiate() as Node3D
 	n.name = "Root_%d" % parent.get_child_count()
@@ -130,3 +136,95 @@ func _root(parent: Node3D, kind: String, at: Vector3, yaw: float, k: float) -> v
 	n.position = at
 	n.rotation.y = yaw
 	n.scale = Vector3(1.05, k, 1.0)
+
+
+func _mire() -> void:
+	_open("mire", "res://levels/swamp/swamp_boss.tscn")
+	var boss := _take("Gameplay/MireSovereign", Vector3(0, 0, -6))
+	var isle := 10.8      # = ISLAND trong mire_set.gd
+	boss.set("in_arena", true)
+	boss.set("den_radius", 16.5)
+	boss.set("deck_radius", isle)
+	boss.set("raft_half", Vector2(isle, isle))
+	boss.set("water_lift", 0.8)
+	boss.set("p2_camera_tilt", 0.0)
+	boss.set("stage_path", NodePath(".."))
+	_take_fight("MireSovereign").set("camera_zoom", 1.45)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	# rìa: đước + đá rêu, chừa phía Nam; phía Nam chỉ đá thấp
+	var marsh := Node3D.new()
+	marsh.name = "Marsh"
+	_set.add_child(marsh)
+	for i in 13:
+		var a := deg_to_rad(-102.0 + 17.0 * i + rng.randf_range(-3.0, 3.0))
+		var n := (load("res://assets/models/swamp/mangrove/mangrove_%s.tscn" % ["s", "m", "s"][i % 3]) as PackedScene).instantiate() as Node3D
+		n.name = "Mangrove_%d" % i
+		marsh.add_child(n)
+		n.position = Vector3(sin(a), 0, -cos(a)) * rng.randf_range(19.6, 20.6)
+		n.rotation.y = rng.randf() * TAU
+		n.scale = Vector3.ONE * rng.randf_range(0.8, 1.0)
+	for i in 16:
+		var a := deg_to_rad(22.5 * i + rng.randf_range(-7.0, 7.0))
+		var south := cos(a) < -0.35
+		_rock(marsh, "Rock_%d" % i, Vector3(sin(a), -0.15, -cos(a)) * Vector3(18.9, 1, 18.9), rng, rng.randf_range(0.5, 0.7) if south else rng.randf_range(0.8, 1.25))
+	# pha 2: nước vành khuyên + kè đá quanh đảo
+	var water := MeshInstance3D.new()
+	water.name = "Water"
+	water.mesh = _ring(isle + 0.25, 18.7, 64)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/arena_moat.gdshader")
+	m.set_shader_parameter("foam_tex", load("res://assets/textures/swamp/water_foam.png"))
+	water.material_override = m
+	_set.add_child(water)
+	var rim := Node3D.new()
+	rim.name = "Rim"
+	_set.add_child(rim)
+	for i in 44:
+		var a := TAU * i / 44.0 + rng.randf_range(-0.04, 0.04)
+		_rock(rim, "Kerb_%d" % i, Vector3(sin(a) * (isle + 0.45), 0.0, cos(a) * (isle + 0.45)), rng, rng.randf_range(0.75, 0.95), 1.55)
+	_save("mire")
+
+
+## Đá rêu cao chừng `h` m
+func _rock(parent: Node3D, node_name: String, at: Vector3, rng: RandomNumberGenerator, h: float, wide := 1.15) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = load("res://assets/models/jungle/rock/rock_%s_mesh.tres" % ["a", "b", "c"][rng.randi() % 3])
+	var box := mi.mesh.get_aabb()
+	var k := h / box.size.y
+	mi.scale = Vector3(k * wide, k, k * wide)
+	mi.rotation.y = rng.randf() * TAU
+	mi.position = at - Vector3(0, box.position.y * k + 0.08, 0)
+	if mi.mesh.surface_get_material(0) == null:
+		mi.material_override = load("res://assets/models/jungle/rock/rock_moss_material.tres")
+	parent.add_child(mi)
+
+
+## Vành khuyên phẳng: UV.x = mét dọc vòng (số nguyên lần lặp ảnh), UV.y = 0 trong → 1 ngoài
+func _ring(r0: float, r1: float, seg: int) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for i in seg + 1:
+		var a := TAU * i / float(seg)
+		for j in 3:
+			var r := lerpf(r0, r1, j * 0.5)
+			v.append(Vector3(sin(a) * r, 0, cos(a) * r))
+			n.append(Vector3.UP)
+			uv.append(Vector2(200.0 * i / float(seg), j * 0.5))
+	for i in seg:
+		for j in 2:
+			var b := i * 3 + j
+			idx.append_array(PackedInt32Array([b, b + 4, b + 1, b, b + 3, b + 4]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m

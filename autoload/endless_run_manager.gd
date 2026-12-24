@@ -46,7 +46,7 @@ const ARENA_SCENE := "res://levels/endless/endless_arena.tscn"
 const BOSS_INFO := {
 	&"elderroot": {"name": "Elderroot", "scene": ARENA_SCENE},
 	&"pharaoh": {"name": "Pharaoh Khafra", "scene": ARENA_SCENE},
-	&"mire": {"name": "Vua Đầm Lầy", "scene": "res://levels/swamp/swamp_boss.tscn"},
+	&"mire": {"name": "Vua Đầm Lầy", "scene": ARENA_SCENE},
 	&"dragon": {"name": "Hỏa Long", "scene": "res://levels/mountain/mountain_boss.tscn"},
 	&"golem": {"name": "Vệ Thần Sa Thạch", "scene": ARENA_SCENE},
 }
@@ -56,7 +56,6 @@ const WEAPON_BOSS := {&"Sword": &"elderroot", &"Fan": &"pharaoh", &"Gun": &"mire
 const RANDOM_BOSSES: Array[StringName] = [&"elderroot", &"pharaoh", &"mire", &"dragon"]
 ## Scene Boss riêng (EndlessBossBridge tự gắn khi đổi sang).
 const BOSS_SCENES: Array[String] = [
-	"res://levels/swamp/swamp_boss.tscn",
 	"res://levels/mountain/mountain_boss.tscn",
 ]
 const BOSS_BRIDGE_SCRIPT := "res://entities/endless/endless_boss_bridge.gd"

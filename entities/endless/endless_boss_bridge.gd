@@ -178,7 +178,9 @@ func _open_mire_to_all_weapons() -> void:
 	if boss == null:
 		return
 	boss.set("gland_any_weapon", true)
-	boss.set("swim_dist", Rules.balance.mire_swim_dist)
+	# số trong file tính cho bè (mép bắc cách tâm 9 m); đảo tròn trong sân thì giữ nguyên khoảng cách tới mép
+	var deck := float(boss.get("deck_radius"))
+	boss.set("swim_dist", Rules.balance.mire_swim_dist + (deck - 9.0 if deck > 0.0 else 0.0))
 	boss.set("swim_side", Rules.balance.mire_swim_side)
 	boss.set("chase_time", Rules.balance.mire_swim_time)
 	boss.set("swim_mult", Rules.balance.mire_swim_mult)

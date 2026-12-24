@@ -6,10 +6,12 @@ extends SceneTree
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const ARENA := "res://levels/endless/endless_arena.tscn"
-const STORY_ROOM := {"pharaoh": "res://levels/desert/pyramid_boss_room.tscn", "elderroot": "res://levels/forest/forest_boss.tscn"}
+const STORY_ROOM := {"pharaoh": "res://levels/desert/pyramid_boss_room.tscn", "elderroot": "res://levels/forest/forest_boss.tscn",
+	"mire": "res://levels/swamp/swamp_boss.tscn"}
 ## Số chỉnh riêng cho sân tròn – được phép khác màn cốt truyện
 const PLACE_KEYS := ["arena_center", "arena_min", "arena_max", "front_dir", "wave_ring_max_radius",
-		"arena_radius", "move_radius", "flower_points", "wall_point", "in_arena", "dark_strength"]
+		"arena_radius", "move_radius", "flower_points", "wall_point", "in_arena", "dark_strength",
+		"den_radius", "raft_half", "deck_radius", "water_lift", "p2_camera_tilt", "stage_path"]
 
 var passes := 0
 var failures: Array[String] = []
@@ -63,6 +65,8 @@ func _run() -> void:
 		await t_pharaoh()
 	if only.is_empty() or only.has("elderroot"):
 		await t_elderroot()
+	if only.is_empty() or only.has("mire"):
+		await t_mire()
 	if current_scene != null:
 		current_scene.free()
 	paused = false
@@ -346,6 +350,66 @@ func t_elderroot() -> void:
 	check(String(foxy.current_weapon) == "Gun", "vẫn cầm vũ khí đang chơi (%s)" % foxy.current_weapon)
 	check(arena.find_children("FinisherCamera", "", true, false).is_empty() and arena.find_children("BossCineCamera", "", true, false).is_empty(), "không sót camera cảnh")
 	await _after_boss(3)
+
+
+# --- Vua Đầm Lầy --------------------------------------------------------------------------------
+
+func t_mire() -> void:
+	print("\n[Vua Đầm Lầy trong sân]")
+	_same_as_story("mire", "MireSovereign")
+	if not await _enter(&"mire", 2):
+		return
+	check(is_equal_approx(float(boss.max_hp), 1500.0 * Rules.boss_hp_scale(&"mire") * Rules.boss_hp_mult(2)), "máu theo hệ số Vô Tận")
+	check(await until(func() -> bool: return boss.state == boss.State.CHASE, 4.5), "Vua Đầm Lầy trồi lên và vào trận trong 4,5 giây")
+	check(not foxy.cinematic_lock and foxy.camera_pivot.get_node("Camera3D").current, "Foxy điều khiển được, camera chơi như thường")
+	check(arena.find_children("Shield*", "StaticBody3D", true, false).all(func(b: Node3D) -> bool: return b.get_child(0).disabled), "pha 1 giữa sân trống, chưa có khiên")
+	var h: Node = foxy.health_node
+	h.set("_invuln", 99999.0)
+	# nửa máu lúc Foxy đứng ngoài rìa: nước dâng, Foxy được đưa vào đảo, không khóa, không cắt camera
+	foxy.global_position = Vector3(16, 0.1, 5)
+	boss.take_hit(boss.hp * 0.6, Vector3.FORWARD)
+	var cut := [false]
+	check(await until(func() -> bool:
+		cut[0] = cut[0] or foxy.cinematic_lock or not foxy.camera_pivot.get_node("Camera3D").current
+		return boss.state == boss.State.SWIM, 4.0), "nửa máu → pha 2 trong 4 giây")
+	check(not cut[0], "chuyển pha không khóa Foxy, không cắt camera")
+	await steps(30)
+	var R: float = boss.deck_radius
+	check(_flat(foxy.global_position) < R and foxy.global_position.y > -0.3, "Foxy ở trên đảo (cách tâm %.1f / %.1f m)" % [_flat(foxy.global_position), R])
+	check(_flat(boss.global_position) > R + 1.0 and _flat(boss.global_position) < 17.0 and boss.global_position.y < -0.5, "Boss bơi ngoài đảo, trong sân")
+	foxy.global_position = Vector3(0, 0.1, 15)
+	await steps(3)
+	check(_flat(foxy.global_position) < R, "không lội ra nước được")
+	check(is_equal_approx(boss.swim_dist, R + Rules.balance.mire_swim_dist - 9.0), "khoảng bơi sát mép theo file cân bằng")
+	# trèo lên đảo đánh rồi lặn lại
+	foxy.global_position = Vector3(0, 0.1, 3)
+	boss._chase_t = 999.0
+	check(await until(func() -> bool: return boss.state == boss.State.DECK, 6.0), "trèo lên đảo")
+	check(_flat(boss.global_position) < R and absf(boss.global_position.y) < 0.4, "đứng trên đảo, không lún (y %.2f)" % boss.global_position.y)
+	var far := [0.0]
+	boss._deck_t = -3.0
+	await until(func() -> bool:
+		if boss.state in [boss.State.DECK, boss.State.LUNGE]:
+			far[0] = maxf(far[0], _flat(boss.global_position))
+		return boss.state == boss.State.SWIM, 22.0)
+	check(boss.state == boss.State.SWIM and far[0] < R + 0.3, "đánh trên đảo rồi lặn lại, không bước ra nước (xa nhất %.1f m, state %d)" % [far[0], boss.state])
+	h.set("_invuln", 0.0)
+	h.set("_quiet_immune", 0.0)
+	h.damage(99999, foxy.global_position + Vector3.FORWARD)
+	await steps(4)
+	check(erm.state == erm.RunState.REVIVE_PROMPT and erm.revive() and is_instance_valid(boss), "hết máu giữa pha 2 → hồi sinh, đánh tiếp")
+	paused = false
+	h.heal_full()
+	await steps(2)
+	h.set("_invuln", 99999.0)
+	boss.take_hit(99999.0, Vector3.FORWARD)
+	check(boss.is_dead() and await until(func() -> bool: return erm.stage == 3, 4.0), "đòn cuối hạ luôn → Giai đoạn 3 trong 4 giây")
+	await steps(5)
+	check(not foxy.cinematic_lock and is_equal_approx(foxy.gun_range_mult, 1.0) and is_equal_approx(foxy.get_camera_tilt(), 0.0), "trả lại điều khiển, tầm Súng, góc camera")
+	await _after_boss(3)
+	foxy.global_position = Vector3(16, 0.1, 0)
+	await steps(5)
+	check(_flat(foxy.global_position) > 14.0, "nước rút, đi lại khắp sân được")
 
 
 ## Hạ Boss → sang Giai đoạn sau ngay tại sân này: cảnh Boss biến mất, sân về như thường, đánh trận mới được.

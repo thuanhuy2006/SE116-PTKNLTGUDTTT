@@ -1,0 +1,364 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://levels/endless/bosses/mire_set.gd" id="1_ie4w7"]
+[ext_resource type="Script" path="res://entities/bosses/swamp/mire_sovereign_boss.gd" id="2_efia0"]
+[ext_resource type="Script" path="res://components/boss_arena.gd" id="3_nbmx8"]
+[ext_resource type="PackedScene" path="res://assets/models/swamp/mangrove/mangrove_s.tscn" id="4_h3vv6"]
+[ext_resource type="PackedScene" path="res://assets/models/swamp/mangrove/mangrove_m.tscn" id="5_jc1cx"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/rock/rock_a_mesh.tres" id="6_ugft1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/rock/rock_c_mesh.tres" id="7_p5nll"]
+[ext_resource type="ArrayMesh" path="res://assets/models/jungle/rock/rock_b_mesh.tres" id="8_43vwv"]
+[ext_resource type="Shader" path="res://assets/shaders/arena_moat.gdshader" id="9_2slpw"]
+[ext_resource type="Texture2D" path="res://assets/textures/swamp/water_foam.png" id="10_ndda7"]
+
+[sub_resource type="CylinderShape3D" id="Cyl_arena"]
+height = 8.0
+radius = 21.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_inx8a"]
+render_priority = 0
+shader = ExtResource("9_2slpw")
+shader_parameter/foam_tex = ExtResource("10_ndda7")
+shader_parameter/deep = null
+shader_parameter/shallow = null
+shader_parameter/foam = null
+shader_parameter/flow = null
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_ioir5"]
+_surfaces = [{
+"aabb": AABB(-18.7, 0, -18.7, 37.4, 1e-05, 37.4),
+"attribute_data": PackedByteArray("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"),
+"format": 34359742487,
+"index_count": 768,
+"index_data": PackedByteArray("AAAEAAEAAAADAAQAAQAFAAIAAQAEAAUAAwAHAAQAAwAGAAcABAAIAAUABAAHAAgABgAKAAcABgAJAAoABwALAAgABwAKAAsACQANAAoACQAMAA0ACgAOAAsACgANAA4ADAAQAA0ADAAPABAADQARAA4ADQAQABEADwATABAADwASABMAEAAUABEAEAATABQAEgAWABMAEgAVABYAEwAXABQAEwAWABcAFQAZABYAFQAYABkAFgAaABcAFgAZABoAGAAcABkAGAAbABwAGQAdABoAGQAcAB0AGwAfABwAGwAeAB8AHAAgAB0AHAAfACAAHgAiAB8AHgAhACIAHwAjACAAHwAiACMAIQAlACIAIQAkACUAIgAmACMAIgAlACYAJAAoACUAJAAnACgAJQApACYAJQAoACkAJwArACgAJwAqACsAKAAsACkAKAArACwAKgAuACsAKgAtAC4AKwAvACwAKwAuAC8ALQAxAC4ALQAwADEALgAyAC8ALgAxADIAMAA0ADEAMAAzADQAMQA1ADIAMQA0ADUAMwA3ADQAMwA2ADcANAA4ADUANAA3ADgANgA6ADcANgA5ADoANwA7ADgANwA6ADsAOQA9ADoAOQA8AD0AOgA+ADsAOgA9AD4APABAAD0APAA/AEAAPQBBAD4APQBAAEEAPwBDAEAAPwBCAEMAQABEAEEAQABDAEQAQgBGAEMAQgBFAEYAQwBHAEQAQwBGAEcARQBJAEYARQBIAEkARgBKAEcARgBJAEoASABMAEkASABLAEwASQBNAEoASQBMAE0ASwBPAEwASwBOAE8ATABQAE0ATABPAFAATgBSAE8ATgBRAFIATwBTAFAATwBSAFMAUQBVAFIAUQBUAFUAUgBWAFMAUgBVAFYAVABYAFUAVABXAFgAVQBZAFYAVQBYAFkAVwBbAFgAVwBaAFsAWABcAFkAWABbAFwAWgBeAFsAWgBdAF4AWwBfAFwAWwBeAF8AXQBhAF4AXQBgAGEAXgBiAF8AXgBhAGIAYABkAGEAYABjAGQAYQBlAGIAYQBkAGUAYwBnAGQAYwBmAGcAZABoAGUAZABnAGgAZgBqAGcAZgBpAGoAZwBrAGgAZwBqAGsAaQBtAGoAaQBsAG0AagBuAGsAagBtAG4AbABwAG0AbABvAHAAbQBxAG4AbQBwAHEAbwBzAHAAbwByAHMAcAB0AHEAcABzAHQAcgB2AHMAcgB1AHYAcwB3AHQAcwB2AHcAdQB5AHYAdQB4AHkAdgB6AHcAdgB5AHoAeAB8AHkAeAB7AHwAeQB9AHoAeQB8AH0AewB/AHwAewB+AH8AfACAAH0AfAB/AIAAfgCCAH8AfgCBAIIAfwCDAIAAfwCCAIMAgQCFAIIAgQCEAIUAggCGAIMAggCFAIYAhACIAIUAhACHAIgAhQCJAIYAhQCIAIkAhwCLAIgAhwCKAIsAiACMAIkAiACLAIwAigCOAIsAigCNAI4AiwCPAIwAiwCOAI8AjQCRAI4AjQCQAJEAjgCSAI8AjgCRAJIAkACUAJEAkACTAJQAkQCVAJIAkQCUAJUAkwCXAJQAkwCWAJcAlACYAJUAlACXAJgAlgCaAJcAlgCZAJoAlwCbAJgAlwCaAJsAmQCdAJoAmQCcAJ0AmgCeAJsAmgCdAJ4AnACgAJ0AnACfAKAAnQChAJ4AnQCgAKEAnwCjAKAAnwCiAKMAoACkAKEAoACjAKQAogCmAKMAogClAKYAowCnAKQAowCmAKcApQCpAKYApQCoAKkApgCqAKcApgCpAKoAqACsAKkAqACrAKwAqQCtAKoAqQCsAK0AqwCvAKwAqwCuAK8ArACwAK0ArACvALAArgCyAK8ArgCxALIArwCzALAArwCyALMAsQC1ALIAsQC0ALUAsgC2ALMAsgC1ALYAtAC4ALUAtAC3ALgAtQC5ALYAtQC4ALkAtwC7ALgAtwC6ALsAuAC8ALkAuAC7ALwAugC+ALsAugC9AL4AuwC/ALwAuwC+AL8AvQDBAL4AvQDAAMEAvgDCAL8AvgDBAMIA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 195,
+"vertex_data": PackedByteArray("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IGctwQAAAADH9wlASW1pwQAAAADauTlAubmSwQAAAADue2lA4y8pwQAAAAARSk1AdsBjwQAAAADuLIpAhSiPwQAAAADTtK1Ah1cjwQAAAAAeUYdAIuJbwQAAAABGKLZAXjaKwQAAAABu/+RAduwbwQAAAACWr6ZAs+VRwQAAAACFYuBAeO+DwQAAAAC6Cg1B+wATwQAAAAAbc8RAyONFwQAAAADIOQRBlcZ4wQAAAAADOiZBEqsIwQAAAABMUuBA+/k3wQAAAABQ/BZB5EhnwQAAAAB7zz1BcAj6wAAAAABwCPpAmkoowQAAAACaSihB/JBTwQAAAAD8kFNBTFLgwAAAAAASqwhBUPwWwQAAAAD7+TdBe889wQAAAADkSGdBG3PEwAAAAAD7ABNByDkEwQAAAADI40VBAzomwQAAAACVxnhBlq+mwAAAAAB27BtBhWLgwAAAAACz5VFBugoNwQAAAAB474NBHlGHwAAAAACHVyNBRii2wAAAAAAi4ltBbv/kwAAAAABeNopBEUpNwAAAAADjLylB7iyKwAAAAAB2wGNB07StwAAAAACFKI9Bx/cJwAAAAAAgZy1B2rk5wAAAAABJbWlB7ntpwAAAAAC5uZJBrKKKvwAAAADb8i9B6J+6vwAAAACd2mxBJJ3qvwAAAAAw4ZRB5gNDpwAAAADNzDBBoEKDpwAAAAAAAG5BTQOlpwAAAACamZVB/3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+/")
+}]
+
+[node name="BossSet" type="Node3D" unique_id=752259275]
+script = ExtResource("1_ie4w7")
+
+[node name="MireSovereign" type="CharacterBody3D" parent="." unique_id=1972625385]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+script = ExtResource("2_efia0")
+max_hp = 1500.0
+model_scale = 1.9
+stage_path = NodePath("..")
+den_radius = 16.5
+raft_half = Vector2(10.8, 10.8)
+p2_camera_tilt = 0.0
+in_arena = true
+deck_radius = 10.8
+water_lift = 0.8
+
+[node name="BossArena" type="Area3D" parent="." unique_id=2096765601]
+monitoring = false
+script = ExtResource("3_nbmx8")
+boss = NodePath("../MireSovereign")
+hud = NodePath("../../HUD/GameHud")
+camera_zoom = 1.45
+reward_weapon = &"Hammer"
+reward_weapon_name = "Búa Đại Địa"
+reward_weapon_model = "res://assets/models/weapon/hammer/Hammer.glb"
+reward_save_key = "weapon_hammer"
+gift_line = "swamp.gnome_gift"
+gift_speaker = "gnome"
+gift_core = Color(1, 0.95, 0.78, 1)
+gift_edge = Color(0.86, 0.62, 0.26, 1)
+gift_sfx = &"hammer_shockwave"
+reward_weapon_hint = "Phím 4 – đập vỡ đá nứt, đập đất tạo sóng chấn."
+defeat_text = ""
+rematch_text = "Đã đánh bại Vua Đầm Lầy!"
+
+[node name="Shape" type="CollisionShape3D" parent="BossArena" unique_id=1580884000]
+shape = SubResource("Cyl_arena")
+
+[node name="Marsh" type="Node3D" parent="." unique_id=1589031980]
+
+[node name="Mangrove_0" type="Node3D" parent="Marsh" unique_id=1461652382 instance=ExtResource("4_h3vv6")]
+transform = Transform3D(-0.22499694, 0, 0.7720091, 0, 0.8041279, 0, -0.7720091, 0, -0.22499694, -19.703213, 0, 3.4884923)
+
+[node name="Mangrove_1" type="Node3D" parent="Marsh" unique_id=1995962217 instance=ExtResource("5_jc1cx")]
+transform = Transform3D(0.45786273, 0, -0.8115173, 0, 0.93177176, 0, 0.8115173, 0, 0.45786273, -20.057352, 0, -0.89868444)
+
+[node name="Mangrove_2" type="Node3D" parent="Marsh" unique_id=358977168 instance=ExtResource("4_h3vv6")]
+transform = Transform3D(-0.31016052, 0, 0.8019712, 0, 0.8598589, 0, -0.8019712, 0, -0.31016052, -18.44765, 0, -8.095587)
+
+[node name="Mangrove_3" type="Node3D" parent="Marsh" unique_id=2032388026 instance=ExtResource("4_h3vv6")]
+transform = Transform3D(0.067846805, 0, -0.8328388, 0, 0.83559775, 0, 0.8328388, 0, 0.067846805, -15.31083, 0, -13.4095745)
+
+[node name="Mangrove_4" type="Node3D" parent="Marsh" unique_id=749292630 instance=ExtResource("5_jc1cx")]
+transform = Transform3D(0.66308147, 0, 0.7353181, 0, 0.99013627, 0, -0.7353181, 0, 0.66308147, -10.997444, 0, -16.401775)
+
+[node name="Mangrove_5" type="Node3D" parent="Marsh" unique_id=1101893598 instance=ExtResource("4_h3vv6")]
+transform = Transform3D(-0.20652023, 0, -0.9718303, 0, 0.99353147, 0, 0.9718303, 0, -0.20652023, -4.9653, 0, -19.200203)
+
+[node name="Mangrove_6" type="Node3D" parent="Marsh" unique_id=262210442 instance=ExtResource("4_h3vv6")]
+transform = Transform3D(0.8107718, 0, 0.31531006, 0, 0.8699261, 0, -0.31531006, 0, 0.8107718, -0.39229956, 0, -20.328312)
+
+[node name="Mangrove_7" type="Node3D" parent="Marsh" unique_id=1823725853 instance=ExtResource("5_jc1cx")]
+transform = Transform3D(0.046928354, 0, -0.83962685, 0, 0.84093726, 0, 0.83962685, 0, 0.046928354, 5.1232276, 0, -19.099033)
+
+[node name="Mangrove_8" type="Node3D" parent="Marsh" unique_id=1258189956 instance=ExtResource("4_h3vv6")]
+transform = Transform3D(-0.19218557, 0, 0.83435804, 0, 0.85620594, 0, -0.83435804, 0, -0.19218557, 11.215713, 0, -16.55126)
+
+[node name="Mangrove_9" type="Node3D" parent="Marsh" unique_id=252866309 instance=ExtResource("4_h3vv6")]
+transform = Transform3D(-0.7096015, 0, 0.4022442, 0, 0.81568056, 0, -0.4022442, 0, -0.7096015, 15.453529, 0, -13.176073)
+
+[node name="Mangrove_10" type="Node3D" parent="Marsh" unique_id=961765442 instance=ExtResource("5_jc1cx")]
+transform = Transform3D(-0.79677397, 0, 0.4562749, 0, 0.9181697, 0, -0.4562749, 0, -0.79677397, 18.495659, 0, -8.010649)
+
+[node name="Mangrove_11" type="Node3D" parent="Marsh" unique_id=526311853 instance=ExtResource("4_h3vv6")]
+transform = Transform3D(0.5816618, 0, 0.5813369, 0, 0.82236433, 0, -0.5813369, 0, 0.5816618, 19.828577, 0, -1.7401272)
+
+[node name="Mangrove_12" type="Node3D" parent="Marsh" unique_id=586995127 instance=ExtResource("4_h3vv6")]
+transform = Transform3D(0.4453043, 0, 0.86829257, 0, 0.9758216, 0, -0.86829257, 0, 0.4453043, 20.02703, 0, 4.5148344)
+
+[node name="Rock_0" type="MeshInstance3D" parent="Marsh" unique_id=1802905630]
+transform = Transform3D(-1.5042818, 0, 1.3450683, 0, 1.7547284, 0, -1.3450683, 0, -1.5042818, -0.8258777, -0.19975442, -18.881947)
+mesh = ExtResource("6_ugft1")
+
+[node name="Rock_1" type="MeshInstance3D" parent="Marsh" unique_id=417180429]
+transform = Transform3D(2.4225557, 0, -0.38328043, 0, 2.1327724, 0, 0.38328043, 0, 2.4225557, 7.314324, -0.19323823, -17.427296)
+mesh = ExtResource("6_ugft1")
+
+[node name="Rock_2" type="MeshInstance3D" parent="Marsh" unique_id=646180103]
+transform = Transform3D(0.7974222, 0, 1.5378504, 0, 1.5063485, 0, -1.5378504, 0, 0.7974222, 11.93369, -0.17577146, -14.655955)
+mesh = ExtResource("7_p5nll")
+
+[node name="Rock_3" type="MeshInstance3D" parent="Marsh" unique_id=456434897]
+transform = Transform3D(-0.9007073, 0, -1.4690368, 0, 1.4984157, 0, 1.4690368, 0, -0.9007073, 16.909044, -0.17605704, -8.44359)
+mesh = ExtResource("7_p5nll")
+
+[node name="Rock_4" type="MeshInstance3D" parent="Marsh" unique_id=287533279]
+transform = Transform3D(-2.2125556, 0, -0.05719654, 0, 1.924604, 0, 0.05719654, 0, -2.2125556, 18.899961, -0.16648807, 0.038199037)
+mesh = ExtResource("8_43vwv")
+
+[node name="Rock_5" type="MeshInstance3D" parent="Marsh" unique_id=95496806]
+transform = Transform3D(-0.5727343, 0, 1.8382163, 0, 1.674238, 0, -1.8382163, 0, -0.5727343, 18.205257, -0.17475015, 5.0772624)
+mesh = ExtResource("8_43vwv")
+
+[node name="Rock_6" type="MeshInstance3D" parent="Marsh" unique_id=1290922440]
+transform = Transform3D(0.9338169, 0, 0.9305709, 0, 1.146368, 0, -0.9305709, 0, 0.9338169, 13.100831, -0.2102405, 13.62271)
+mesh = ExtResource("6_ugft1")
+
+[node name="Rock_7" type="MeshInstance3D" parent="Marsh" unique_id=1192864266]
+transform = Transform3D(0.98398733, 0, 0.33655936, 0, 0.9043073, 0, -0.33655936, 0, 0.98398733, 6.304423, -0.19744495, 17.817526)
+mesh = ExtResource("7_p5nll")
+
+[node name="Rock_8" type="MeshInstance3D" parent="Marsh" unique_id=236769813]
+transform = Transform3D(1.2899749, 0, -0.288253, 0, 1.1493813, 0, 0.288253, 0, 1.2899749, 1.4294628, -0.18862228, 18.845865)
+mesh = ExtResource("7_p5nll")
+
+[node name="Rock_9" type="MeshInstance3D" parent="Marsh" unique_id=1882351847]
+transform = Transform3D(0.66486406, 0, -1.0814867, 0, 1.1039224, 0, 1.0814867, 0, 0.66486406, -8.381513, -0.1902588, 16.939901)
+mesh = ExtResource("7_p5nll")
+
+[node name="Rock_10" type="MeshInstance3D" parent="Marsh" unique_id=1359798807]
+transform = Transform3D(-0.12223059, 0, -1.0189811, 0, 0.8924225, 0, 1.0189811, 0, -0.12223059, -13.749185, -0.19787279, 12.968034)
+mesh = ExtResource("7_p5nll")
+
+[node name="Rock_11" type="MeshInstance3D" parent="Marsh" unique_id=95236210]
+transform = Transform3D(-0.18920156, 0, -2.0969594, 0, 1.83085, 0, 2.0969594, 0, -0.18920156, -17.919847, -0.1640894, 6.0074134)
+mesh = ExtResource("7_p5nll")
+
+[node name="Rock_12" type="MeshInstance3D" parent="Marsh" unique_id=1809140547]
+transform = Transform3D(1.4568622, 0, -2.487633, 0, 2.5068173, 0, 2.487633, 0, 1.4568622, -18.894644, -0.18679094, -0.4499185)
+mesh = ExtResource("6_ugft1")
+
+[node name="Rock_13" type="MeshInstance3D" parent="Marsh" unique_id=47470999]
+transform = Transform3D(0.21117371, 0, 1.9127854, 0, 1.6733975, 0, -1.9127854, 0, 0.21117371, -17.053766, -0.1697577, -8.147331)
+mesh = ExtResource("7_p5nll")
+
+[node name="Rock_14" type="MeshInstance3D" parent="Marsh" unique_id=744999862]
+transform = Transform3D(-2.0273223, 0, 1.2931639, 0, 2.0909941, 0, -1.2931639, 0, -2.0273223, -12.832108, -0.19395834, -13.876131)
+mesh = ExtResource("6_ugft1")
+
+[node name="Rock_15" type="MeshInstance3D" parent="Marsh" unique_id=2048459219]
+transform = Transform3D(-2.512971, 0, -0.5199149, 0, 2.2314699, 0, 0.5199149, 0, -2.512971, -9.084362, -0.19153701, -16.573605)
+mesh = ExtResource("6_ugft1")
+
+[node name="Water" type="MeshInstance3D" parent="." unique_id=1479811734]
+material_override = SubResource("ShaderMaterial_inx8a")
+cast_shadow = 0
+mesh = SubResource("ArrayMesh_ioir5")
+
+[node name="Rim" type="Node3D" parent="." unique_id=1966668686]
+
+[node name="Kerb_0" type="MeshInstance3D" parent="Rim" unique_id=393887247]
+transform = Transform3D(1.0691774, 0, 2.6538482, 0, 1.8458886, 0, -2.6538482, 0, 1.0691774, 0.29333806, -0.04818312, 11.246175)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_1" type="MeshInstance3D" parent="Rim" unique_id=1971013689]
+transform = Transform3D(0.2944817, 0, 2.4374738, 0, 1.5839989, 0, -2.4374738, 0, 0.2944817, 1.2920454, -0.027728038, 11.175559)
+mesh = ExtResource("8_43vwv")
+
+[node name="Kerb_2" type="MeshInstance3D" parent="Rim" unique_id=1051911506]
+transform = Transform3D(-0.9971555, 0, 1.8795062, 0, 1.3726727, 0, -1.8795062, 0, -0.9971555, 3.1826968, -0.03058378, 10.79041)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_3" type="MeshInstance3D" parent="Rim" unique_id=814225331]
+transform = Transform3D(-2.1294723, 0, 0.9007873, 0, 1.4917141, 0, -0.9007873, 0, -2.1294723, 4.3481092, -0.030773435, 10.375762)
+mesh = ExtResource("8_43vwv")
+
+[node name="Kerb_4" type="MeshInstance3D" parent="Rim" unique_id=454206849]
+transform = Transform3D(0.21013916, 0, 2.757152, 0, 1.7839667, 0, -2.757152, 0, 0.21013916, 6.0643826, -0.049250446, 9.475535)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_5" type="MeshInstance3D" parent="Rim" unique_id=844365762]
+transform = Transform3D(-1.9785807, 0, -1.0446416, 0, 1.443498, 0, 1.0446416, 0, -1.9785807, 7.222298, -0.028034067, 8.625596)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_6" type="MeshInstance3D" parent="Rim" unique_id=628726009]
+transform = Transform3D(3.002228, 0, -0.37934628, 0, 1.952322, 0, 0.37934628, 0, 3.002228, 8.718207, -0.04634857, 7.1102295)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_7" type="MeshInstance3D" parent="Rim" unique_id=1305966862]
+transform = Transform3D(1.1308626, 0, -1.7700727, 0, 1.355147, 0, 1.7700727, 0, 1.1308626, 9.407883, -0.031214705, 6.168812)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_8" type="MeshInstance3D" parent="Rim" unique_id=1687083476]
+transform = Transform3D(2.1413658, 0, 0.8744534, 0, 1.4922787, 0, -0.8744534, 0, 2.1413658, 10.130387, -0.030754803, 4.892622)
+mesh = ExtResource("8_43vwv")
+
+[node name="Kerb_9" type="MeshInstance3D" parent="Rim" unique_id=1490124846]
+transform = Transform3D(1.5750799, 0, -1.8481635, 0, 1.5666378, 0, 1.8481635, 0, 1.5750799, 10.740896, -0.023601038, 3.3459914)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_10" type="MeshInstance3D" parent="Rim" unique_id=1158442120]
+transform = Transform3D(-1.5849192, 0, -1.8793104, 0, 1.5860705, 0, 1.8793104, 0, -1.5849192, 11.079949, -0.05266151, 1.9486434)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_11" type="MeshInstance3D" parent="Rim" unique_id=1975300065]
+transform = Transform3D(1.9885194, 0, -0.99016696, 0, 1.4331645, 0, 0.99016696, 0, 1.9885194, 11.249904, -0.03270557, 0.046613265)
+mesh = ExtResource("8_43vwv")
+
+[node name="Kerb_12" type="MeshInstance3D" parent="Rim" unique_id=546013460]
+transform = Transform3D(2.334059, 0, -1.6105064, 0, 1.8295257, 0, 1.6105064, 0, 2.334059, 11.0694, -0.048465163, -2.007709)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_13" type="MeshInstance3D" parent="Rim" unique_id=653137150]
+transform = Transform3D(2.5326526, 0, -1.7531936, 0, 1.9872663, 0, 1.7531936, 0, 2.5326526, 10.852686, -0.04574625, -2.9633944)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_14" type="MeshInstance3D" parent="Rim" unique_id=1863338198]
+transform = Transform3D(2.1419718, 0, 0.57847476, 0, 1.4314262, 0, -0.57847476, 0, 2.1419718, 10.093274, -0.028468654, -4.9687347)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_15" type="MeshInstance3D" parent="Rim" unique_id=1316938339]
+transform = Transform3D(2.1954353, 0, -1.2895682, 0, 1.6426827, 0, 1.2895682, 0, 2.1954353, 9.6731825, -0.051685706, -5.7438693)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_16" type="MeshInstance3D" parent="Rim" unique_id=320112020]
+transform = Transform3D(-0.65125847, 0, -2.0717566, 0, 1.4011015, 0, 2.0717566, 0, -0.65125847, 8.366842, -0.029560342, -7.5205355)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_17" type="MeshInstance3D" parent="Rim" unique_id=1017280236]
+transform = Transform3D(1.9673922, 0, -2.3838968, 0, 1.9941221, 0, 2.3838968, 0, 1.9673922, 7.4737325, -0.04562808, -8.408675)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_18" type="MeshInstance3D" parent="Rim" unique_id=1289059820]
+transform = Transform3D(-2.6439495, 0, -1.1506248, 0, 1.8603041, 0, 1.1506248, 0, -2.6439495, 6.145399, -0.047934648, -9.423193)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_19" type="MeshInstance3D" parent="Rim" unique_id=1940351446]
+transform = Transform3D(-1.7089117, 0, -1.7809913, 0, 1.5924261, 0, 1.7809913, 0, -1.7089117, 4.3368735, -0.027449941, -10.380464)
+mesh = ExtResource("8_43vwv")
+
+[node name="Kerb_20" type="MeshInstance3D" parent="Rim" unique_id=712074760]
+transform = Transform3D(-2.2900193, 0, -0.5897219, 0, 1.5256339, 0, 0.5897219, 0, -2.2900193, 3.2967906, -0.025077175, -10.7561)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_21" type="MeshInstance3D" parent="Rim" unique_id=1402221817]
+transform = Transform3D(-1.186171, 0, 1.7814497, 0, 1.3807906, 0, -1.7814497, 0, -1.186171, 1.301169, -0.034433912, -11.1745)
+mesh = ExtResource("8_43vwv")
+
+[node name="Kerb_22" type="MeshInstance3D" parent="Rim" unique_id=625373442]
+transform = Transform3D(-2.083388, 0, 1.3907427, 0, 1.6160835, 0, -1.3907427, 0, -2.083388, -0.38148943, -0.026669247, -11.24353)
+mesh = ExtResource("8_43vwv")
+
+[node name="Kerb_23" type="MeshInstance3D" parent="Rim" unique_id=1131239868]
+transform = Transform3D(-1.6459888, 0, -1.5412368, 0, 1.4547908, 0, 1.5412368, 0, -1.6459888, -1.9429085, -0.027627526, -11.080956)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_24" type="MeshInstance3D" parent="Rim" unique_id=1437750065]
+transform = Transform3D(-1.9128739, 0, 0.71322435, 0, 1.3171052, 0, -0.71322435, 0, -1.9128739, -3.4085052, -0.032584213, -10.721222)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_25" type="MeshInstance3D" parent="Rim" unique_id=1614544847]
+transform = Transform3D(-2.0589437, 0, -0.091490634, 0, 1.3296616, 0, 0.091490634, 0, -2.0589437, -4.3276224, -0.03213218, -10.384324)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_26" type="MeshInstance3D" parent="Rim" unique_id=531279789]
+transform = Transform3D(2.6754189, 0, -0.7809621, 0, 1.7981106, 0, 0.7809621, 0, 2.6754189, -6.2483673, -0.049006656, -9.355234)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_27" type="MeshInstance3D" parent="Rim" unique_id=1457971231]
+transform = Transform3D(-2.5972016, 0, -0.5566473, 0, 1.7136669, 0, 0.5566473, 0, -2.5972016, -7.6805806, -0.05046218, -8.220169)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_28" type="MeshInstance3D" parent="Rim" unique_id=1535008815]
+transform = Transform3D(2.080629, 0, 0.23701389, 0, 1.3510228, 0, -0.23701389, 0, 2.080629, -8.247843, -0.031363178, -7.6508555)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_29" type="MeshInstance3D" parent="Rim" unique_id=450027355]
+transform = Transform3D(2.1868699, 0, 1.0678812, 0, 1.5701122, 0, -1.0678812, 0, 2.1868699, -9.49555, -0.023475954, -6.0329947)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_30" type="MeshInstance3D" parent="Rim" unique_id=1053820709]
+transform = Transform3D(-2.0051305, 0, 1.2974304, 0, 1.5408249, 0, -1.2974304, 0, -2.0051305, -10.334432, -0.02915278, -4.445449)
+mesh = ExtResource("8_43vwv")
+
+[node name="Kerb_31" type="MeshInstance3D" parent="Rim" unique_id=902149607]
+transform = Transform3D(-0.019988058, 0, 2.3999774, 0, 1.5484263, 0, -2.3999774, 0, -0.019988058, -10.836926, -0.028901935, -3.0205166)
+mesh = ExtResource("8_43vwv")
+
+[node name="Kerb_32" type="MeshInstance3D" parent="Rim" unique_id=690486596]
+transform = Transform3D(-0.4858098, 0, 2.4907339, 0, 1.6372062, 0, -2.4907339, 0, -0.4858098, -11.077158, -0.0517801, -1.9644494)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_33" type="MeshInstance3D" parent="Rim" unique_id=846046899]
+transform = Transform3D(0.20309062, 0, 2.887137, 0, 1.8672718, 0, -2.887137, 0, 0.20309062, -11.247303, -0.047814548, 0.24634397)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_34" type="MeshInstance3D" parent="Rim" unique_id=446356563]
+transform = Transform3D(2.304131, 0, -0.19430657, 0, 1.4918125, 0, 0.19430657, 0, 2.304131, -11.090701, -0.026294746, 1.8864937)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_35" type="MeshInstance3D" parent="Rim" unique_id=583829014]
+transform = Transform3D(-2.9308715, 0, -0.12131798, 0, 1.892504, 0, 0.12131798, 0, -2.9308715, -10.849158, -0.04737963, 2.9762828)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_36" type="MeshInstance3D" parent="Rim" unique_id=225466594]
+transform = Transform3D(-2.9118867, 0, 0.27880168, 0, 1.8872279, 0, -0.27880168, 0, -2.9118867, -10.362092, -0.047470573, 4.3805876)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_37" type="MeshInstance3D" parent="Rim" unique_id=1486262520]
+transform = Transform3D(-0.24310333, 0, 2.1875656, 0, 1.4200208, 0, -2.1875656, 0, -0.24310333, -9.528272, -0.02887925, 5.9811816)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_38" type="MeshInstance3D" parent="Rim" unique_id=2007151288]
+transform = Transform3D(-0.39510643, 0, 2.8051074, 0, 1.8276107, 0, -2.8051074, 0, -0.39510643, -8.378957, -0.048498172, 7.5070357)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_39" type="MeshInstance3D" parent="Rim" unique_id=971034278]
+transform = Transform3D(-2.1817007, 0, -1.5986371, 0, 1.7449745, 0, 1.5986371, 0, -2.1817007, -7.458844, -0.04992254, 8.421885)
+mesh = ExtResource("6_ugft1")
+
+[node name="Kerb_40" type="MeshInstance3D" parent="Rim" unique_id=1532689595]
+transform = Transform3D(-1.5965933, 0, 1.5950432, 0, 1.4560181, 0, -1.5950432, 0, -1.5965933, -6.40074, -0.027583346, 9.25165)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_41" type="MeshInstance3D" parent="Rim" unique_id=450029635]
+transform = Transform3D(1.9736891, 0, -0.45217597, 0, 1.3063381, 0, 0.45217597, 0, 1.9736891, -4.305603, -0.03297183, 10.393473)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_42" type="MeshInstance3D" parent="Rim" unique_id=2106070747]
+transform = Transform3D(-1.3686333, 0, -1.7244003, 0, 1.4203389, 0, 1.7244003, 0, -1.3686333, -3.194227, -0.0288678, 10.787003)
+mesh = ExtResource("7_p5nll")
+
+[node name="Kerb_43" type="MeshInstance3D" parent="Rim" unique_id=1640443049]
+transform = Transform3D(2.9205308, 0, -0.9838527, 0, 1.9882554, 0, 0.9838527, 0, 2.9205308, -1.6349789, -0.0457292, 11.130559)
+mesh = ExtResource("6_ugft1")
