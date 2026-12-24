@@ -88,6 +88,15 @@ func _pharaoh() -> void:
 	ctrl.set("boss_emerge_target", Vector3(0, 0, -3.5))
 	ctrl.set("heal_half_size", 11.0)
 	ctrl.set("cinematic_time_scale", 0.8)
+	# điểm nhấn: hai tượng Anubis canh sân, cát tràn vào mép sàn
+	_begin(41)
+	for a: float in [-61.0, 61.0]:
+		_put(DESERT + "desert_anubis_statue.tscn", a, 21.4, 5.4, true)
+	for a: float in [-35.0, 35.0, -118.0, 118.0]:
+		_put(DESERT + "palm_tree_3d.tscn", a, 21.3, 4.6, false)
+	_overgrowth({"tex": load("res://assets/textures/desert/sand_v3.png"), "tex_scale": 0.09, "tint": Color(0.84, 0.78, 0.70), "tint2": Color(0.72, 0.64, 0.54),
+		"edge_r": 16.0, "wobble": 6.0, "soft": 1.8, "rim": Color(0.80, 0.62, 0.36, 0.3), "rim_width": 0.8})
+	_finish({"color": Color(0.95, 0.80, 0.50, 0.6), "color2": Color(0.90, 0.72, 0.42, 0.5), "add": false, "dir": Vector3(1.5, 0.1, 0.3), "size": 0.13})
 	_save("pharaoh")
 
 
@@ -102,20 +111,16 @@ func _elderroot() -> void:
 	boss.set("in_arena", true)
 	boss.set("dark_strength", 0.6)
 	_take_fight("Elderroot")
-	var roots := Node3D.new()
-	roots.name = "Roots"
-	_set.add_child(roots)
-	var kinds := ["root_wall", "root_wall_tall", "root_wall_sparse"]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	# góc 0 = Bắc; chừa phía Nam (camera nhìn từ đó)
+	# điểm nhấn: rễ đan kín sau hàng rào, vài rễ lớn vắt qua tường bò lên sàn, rêu ở mép
+	_begin(7)
 	for i in 19:
-		var a := deg_to_rad(-108.0 + 12.0 * i)
-		var r := 19.0 + rng.randf_range(-0.25, 0.35)
-		_root(roots, kinds[[0, 2, 1, 0, 2][i % 5]], Vector3(sin(a) * r, -0.15, -cos(a) * r), -a + rng.randf_range(-0.12, 0.12), rng.randf_range(0.95, 1.3))
-	for a_deg: float in [-150.0, -124.0, 124.0, 150.0, 180.0]:
-		var a := deg_to_rad(a_deg)
-		_root(roots, "root_sprawl", Vector3(sin(a) * 18.7, -0.05, -cos(a) * 18.7), rng.randf() * TAU, 1.0)
+		var a := -108.0 + 12.0 * i
+		if absf(a) > 13.0 and absf(absf(a) - 90.0) > 7.0:
+			_put(MANGROVE + ["root_wall", "root_wall_sparse", "root_wall"][i % 3] + ".tscn", a, 19.75, 0.0, true, _rng.randf_range(0.92, 1.12))
+	_overgrowth({"tex": load("res://assets/textures/swamp/swamp_mud_moss.png"), "tex_scale": 0.15, "tint": Color(0.95, 0.9, 0.8), "tint2": Color(1.2, 1.15, 0.85),
+		"edge_r": 16.0, "wobble": 6.0, "soft": 0.8, "rim": Color(0.10, 0.12, 0.05, 0.5), "rim_width": 0.5})
+	_creepers()
+	_finish({"color": Color(0.62, 0.78, 0.30, 0.9), "color2": Color(0.80, 0.70, 0.28, 0.9), "add": false, "dir": Vector3(0.7, -0.55, 0.2), "size": 0.16})
 	_save("elderroot")
 
 
@@ -130,13 +135,171 @@ func _take_fight(boss: String) -> Area3D:
 	return fight
 
 
-func _root(parent: Node3D, kind: String, at: Vector3, yaw: float, k: float) -> void:
-	var n := (load("res://assets/models/swamp/mangrove/%s.tscn" % kind) as PackedScene).instantiate() as Node3D
-	n.name = "Root_%d" % parent.get_child_count()
-	parent.add_child(n)
-	n.position = at
-	n.rotation.y = yaw
-	n.scale = Vector3(1.05, k, 1.0)
+# ---------------------------------------------------------------- Boss làm biến đổi sân
+# Mỗi sân MỘT điểm nhấn, ít vật: (1) lớp phủ mỏng ở mép sàn `_overgrowth`, (2) vài vật lớn sau hàng rào, (3) màu con sông phía Nam (RIVER trong <loại>_set.gd).
+# Mắt người chơi phải ở giữa sân. Chỗ đặt vật (để không xuyên địa hình): r 19,4–23 m; tránh tượng vũ khí (±24°, ±46°), chậu lửa
+# (±13°, ±76°, ±104°), cổng (0°, ±90°), khán đài từ r 23,6; phía Nam (quá ±125°) để trống cho dải bờ sông.
+const DESERT := "res://entities/objects/desert/"
+const MOUNTAIN := "res://entities/objects/mountain/"
+const MANGROVE := "res://assets/models/swamp/mangrove/"
+const NOISE := "res://assets/textures/wind_noise_16_6.png"
+
+var _rng := RandomNumberGenerator.new()
+var _at := {}
+var _leaf := {}
+
+
+func _begin(sd: int) -> void:
+	_rng.seed = sd
+	_at = {}
+	_leaf = {}
+
+
+func _finish(motes: Dictionary) -> void:
+	var list: Array[Dictionary] = []
+	for path: String in _at:
+		var d := {"scene": load(path), "at": _at[path]}
+		if _leaf.has(path):
+			d["leaf"] = _leaf[path]
+		list.append(d)
+	_set.set("decor", list)
+	_set.set("motes", motes)
+
+
+func _mesh_node(nm: String, m: Mesh, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = nm
+	mi.mesh = m
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_set.add_child(mi)
+	return mi
+
+
+func _ground_mat(shader: String, params: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/%s.gdshader" % shader)
+	m.set_shader_parameter("noise_tex", load(NOISE))
+	for k: String in params:
+		m.set_shader_parameter(k, params[k])
+	return m
+
+
+## Lớp phủ mép sàn, lan dần từ tường vào lúc Boss xuất hiện (EndlessBossSet.rise).
+func _overgrowth(params: Dictionary) -> void:
+	var m := _ground_mat("arena_overgrowth", params)
+	m.render_priority = -20      # dưới mọi vòng báo đòn
+	_mesh_node("Overgrowth", _ring(9.0, 18.95, 48), m).position.y = 0.012
+
+
+## Vài rễ lớn của Elderroot vắt qua hàng rào (cao hơn ngọn giáo) rồi bò ngoằn ngoèo trên sàn (dẹt dần, không va chạm).
+func _creepers() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var at := [-66.0, -35.0, 34.0, 61.0, -108.0, 107.0]
+	for i in at.size():
+		var a: float = at[i]
+		var pts := PackedVector3Array()
+		var rad := PackedFloat32Array()
+		var r0 := _rng.randf_range(0.25, 0.31)
+		var top := 3.1
+		var reach := _rng.randf_range(12.6, 14.6)
+		var bend := _rng.randf_range(-1.0, 1.0)
+		for p: Array in [[20.6, -0.4], [20.3, top * 0.55], [19.6, top * 0.93], [18.75, top], [18.05, top * 0.80], [17.7, top * 0.42], [17.5, 0.42], [17.0, 0.12]]:
+			pts.append(_polar(a + bend * (20.6 - p[0]) * 0.9, p[0], p[1]))
+			rad.append(r0)
+		var n := 13
+		var last := a + bend * 3.24
+		for k in range(1, n + 1):
+			var t := k / float(n)
+			var r := lerpf(17.0, reach, t)
+			pts.append(_polar(last + bend * 13.0 * t + 4.5 * sin(t * 9.0 + i), r, 0.06 * (1.0 - t) + 0.01))
+			rad.append(lerpf(r0 * 0.72, 0.045, t))
+		MangroveBuilder._tube(st, pts, rad, 8, -1.0)
+		for v in 2:      # hai dây nhỏ quấn quanh rễ chính, chạm sàn thì tẽ ra
+			var vp := PackedVector3Array()
+			var vr := PackedFloat32Array()
+			for k in range(0, 33):
+				var t := k / 32.0 * 9.5
+				var q := pts[int(t)].lerp(pts[int(t) + 1], t - int(t))
+				var ph := t * 2.3 + PI * v
+				var out := Vector3(q.x, 0, q.z).normalized()
+				var off := out.cross(Vector3.UP) * cos(ph) + (out * 0.6 + Vector3.UP * 0.8) * sin(ph)
+				var pos := q + off * (r0 + 0.05) + out.cross(Vector3.UP) * maxf(t - 7.0, 0.0) * 0.45 * (1.0 if v == 0 else -1.0)
+				pos.y = maxf(pos.y, 0.03)
+				vp.append(pos)
+				vr.append(lerpf(0.12, 0.03, k / 32.0))
+			MangroveBuilder._tube(st, vp, vr, 6, -1.0)
+		for f in 2:      # nhánh con tẽ ra trên sàn
+			var from := 8 + f * 4
+			var bp := PackedVector3Array()
+			var br := PackedFloat32Array()
+			var sgn := 1.0 if (i + f) % 2 == 0 else -1.0
+			for k in 8:
+				var t := k / 7.0
+				var o := pts[from]
+				var deg := rad_to_deg(atan2(o.x, -o.z))
+				bp.append(_polar(deg + sgn * (15.0 * t + 2.0 * sin(t * 8.0)), Vector2(o.x, o.z).length() - 1.6 * t, 0.03))
+				br.append(lerpf(rad[from] * 0.7, 0.03, t))
+			MangroveBuilder._tube(st, bp, br, 5, -1.0)
+	st.generate_normals()
+	st.index()
+	var path := DIR + "creepers.res"
+	ResourceSaver.save(st.commit(), path, ResourceSaver.FLAG_COMPRESS)
+	_mesh_node("Creepers", load(path), MangroveBuilder._bark_material()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func _polar(deg: float, r: float, y: float) -> Vector3:
+	var a := deg_to_rad(deg)
+	return Vector3(sin(a) * r, y, -cos(a) * r)
+
+
+func _moat(params: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/arena_moat.gdshader")
+	m.set_shader_parameter("foam_tex", load("res://assets/textures/swamp/water_foam.png"))
+	for k: String in params:
+		m.set_shader_parameter(k, params[k])
+	return m
+
+
+## Góc 0 = Bắc, chiều kim đồng hồ. Phóng mẫu cho cao đúng `h` m (0 = dùng cỡ `k`); `face` = quay mặt vào sân.
+func _put(path: String, deg: float, r: float, h: float, face: bool, k := 1.0, y := -1.0) -> Transform3D:
+	var box := _bounds(path)
+	if h > 0.0:
+		k = h / box.size.y
+	var a := deg_to_rad(deg)
+	var b := Basis(Vector3.UP, -a if face else _rng.randf() * TAU).scaled(Vector3.ONE * k)
+	var sunk := -maxf(box.position.y, -0.4 * box.size.y) * k * 0.6 - 0.05
+	var t := Transform3D(b, Vector3(sin(a) * r, y if y >= 0.0 else sunk, -cos(a) * r))
+	if not _at.has(path):
+		_at[path] = [] as Array[Transform3D]
+	(_at[path] as Array).append(t)
+	return t
+
+
+var _boxes := {}
+
+
+func _bounds(path: String) -> AABB:
+	if not _boxes.has(path):
+		var n := (load(path) as PackedScene).instantiate() as Node3D
+		var box := AABB()
+		var first := true
+		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var b := m.get_aabb()
+			var p: Node = m
+			while p != n and p is Node3D:
+				b = (p as Node3D).transform * b
+				p = p.get_parent()
+			box = b if first else box.merge(b)
+			first = false
+		_boxes[path] = box
+		n.free()
+	return _boxes[path]
+
+
+const SWAMP_WATER := {"deep": Color(0.055, 0.085, 0.06), "shallow": Color(0.17, 0.215, 0.115), "foam": Color(0.62, 0.68, 0.5)}
 
 
 func _mire() -> void:
@@ -153,31 +316,22 @@ func _mire() -> void:
 	_take_fight("MireSovereign").set("camera_zoom", 1.45)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	# rìa: đước + đá rêu, chừa phía Nam; phía Nam chỉ đá thấp
-	var marsh := Node3D.new()
-	marsh.name = "Marsh"
-	_set.add_child(marsh)
-	for i in 13:
-		var a := deg_to_rad(-102.0 + 17.0 * i + rng.randf_range(-3.0, 3.0))
-		var n := (load("res://assets/models/swamp/mangrove/mangrove_%s.tscn" % ["s", "m", "s"][i % 3]) as PackedScene).instantiate() as Node3D
-		n.name = "Mangrove_%d" % i
-		marsh.add_child(n)
-		n.position = Vector3(sin(a), 0, -cos(a)) * rng.randf_range(19.6, 20.6)
-		n.rotation.y = rng.randf() * TAU
-		n.scale = Vector3.ONE * rng.randf_range(0.8, 1.0)
-	for i in 16:
-		var a := deg_to_rad(22.5 * i + rng.randf_range(-7.0, 7.0))
-		var south := cos(a) < -0.35
-		_rock(marsh, "Rock_%d" % i, Vector3(sin(a), -0.15, -cos(a)) * Vector3(18.9, 1, 18.9), rng, rng.randf_range(0.5, 0.7) if south else rng.randf_range(0.8, 1.25))
+	# điểm nhấn: nước đầm ngập mép sàn có lá súng, vài cây đước (pha 2 nước dâng thật)
+	_begin(23)
+	for a: float in [-35.0, 35.0, -61.0, 61.0, -117.0, 117.0]:
+		_put(MANGROVE + "mangrove_s.tscn", a, 21.5, 0.0, false, _rng.randf_range(0.85, 0.98))
+	for i in 9:      # lá súng nằm trên lớp nước nông
+		_put("res://assets/models/jungle/flora/lily.tscn", 20.0 + 40.0 * i + _rng.randf_range(-9, 9), _rng.randf_range(16.7, 17.5), 0.0, false, _rng.randf_range(1.0, 1.6), 0.04)
+	_leaf["res://assets/models/jungle/flora/lily.tscn"] = [Color(0.20, 0.36, 0.15), Color(0.09, 0.20, 0.09)]
+	_overgrowth({"tex": load("res://assets/textures/swamp/water_foam.png"), "water": 1.0, "tint": Color(0.045, 0.085, 0.06), "tint2": Color(0.15, 0.20, 0.11),
+		"edge_r": 15.2, "wobble": 5.0, "soft": 0.35, "opacity": 0.93, "rim": Color(0.60, 0.68, 0.50, 0.6), "rim_width": 0.2})
+	_finish({"color": Color(0.75, 1.0, 0.35, 0.9), "color2": Color(0.45, 0.95, 0.60, 0.8), "add": true, "dir": Vector3(0.25, 0.35, 0.1), "size": 0.20})
 	# pha 2: nước vành khuyên + kè đá quanh đảo
 	var water := MeshInstance3D.new()
 	water.name = "Water"
 	water.mesh = _ring(isle + 0.25, 18.7, 64)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/arena_moat.gdshader")
-	m.set_shader_parameter("foam_tex", load("res://assets/textures/swamp/water_foam.png"))
-	water.material_override = m
+	water.material_override = _moat(SWAMP_WATER)
 	_set.add_child(water)
 	var rim := Node3D.new()
 	rim.name = "Rim"
@@ -255,34 +409,11 @@ func _dragon() -> void:
 	ctrl.set("land_point", Vector3(0, 0, -6))
 	ctrl.set("floor_radius", 18.0)
 	ctrl.set("gun_aim_radius", 22.0)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 23
-	var basalt := Node3D.new()
-	basalt.name = "Basalt"
-	_set.add_child(basalt)
-	for i in 26:
-		var a := TAU * i / 26.0 + rng.randf_range(-0.05, 0.05)
-		var south := cos(a) < -0.3
-		var n := (load("res://entities/objects/mountain/basalt_column_cluster.tscn") as PackedScene).instantiate() as Node3D
-		n.name = "Basalt_%d" % i
-		basalt.add_child(n)
-		n.position = Vector3(sin(a), 0, -cos(a)) * rng.randf_range(20.2, 21.2) + Vector3.DOWN * 0.3
-		n.rotation.y = rng.randf() * TAU
-		var k := rng.randf_range(0.8, 1.1)
-		n.scale = Vector3(k, k * (0.35 if south else rng.randf_range(0.6, 1.0)), k)
-	var lava := MeshInstance3D.new()
-	lava.name = "Lava"
-	lava.mesh = _ring(18.75, 21.5, 64)
-	lava.position.y = 0.05
-	lava.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/arena_moat.gdshader")
-	m.set_shader_parameter("foam_tex", load("res://assets/textures/swamp/water_foam.png"))
-	m.set_shader_parameter("deep", Color(0.55, 0.10, 0.02))
-	m.set_shader_parameter("shallow", Color(1.0, 0.38, 0.06))
-	m.set_shader_parameter("foam", Color(1.0, 0.75, 0.25))
-	m.set_shader_parameter("flow", 0.5)
-	m.set_shader_parameter("glow", 0.55)
-	lava.material_override = m
-	_set.add_child(lava)
+	# điểm nhấn: mép sàn cháy nứt, vài cụm bazan đâm lên
+	_begin(31)
+	for q: Array in [[-35.0, 4.8], [35.0, 4.2], [-58.0, 3.2], [-64.0, 4.6], [60.0, 5.0], [-117.0, 3.4], [116.0, 3.8]]:
+		_put(MOUNTAIN + "basalt_column_cluster.tscn", q[0], 21.4, q[1], false)
+	_overgrowth({"tex": load("res://assets/textures/mountain/lava_rocks_albedo.png"), "tex_scale": 0.13, "tint": Color(0.52, 0.42, 0.42), "tint2": Color(0.38, 0.32, 0.34),
+		"glow_color": Color(0.85, 0.16, 0.02), "glow": 0.4, "edge_r": 16.0, "wobble": 5.5, "soft": 0.5, "rim": Color(0.05, 0.035, 0.035, 0.85), "rim_width": 0.9})
+	_finish({"color": Color(1.0, 0.62, 0.20, 0.95), "color2": Color(0.90, 0.22, 0.05, 0.8), "add": true, "dir": Vector3(0.3, 0.9, 0.1), "size": 0.15})
 	_save("dragon")

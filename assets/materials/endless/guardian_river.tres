@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/arena_moat.gdshader" id="1_desil"]
+[ext_resource type="Texture2D" path="res://assets/textures/swamp/water_foam.png" id="2_1wps2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_desil")
+shader_parameter/foam_tex = ExtResource("2_1wps2")
+shader_parameter/deep = null
+shader_parameter/shallow = null
+shader_parameter/foam = null
+shader_parameter/flow = null
+shader_parameter/glow = null

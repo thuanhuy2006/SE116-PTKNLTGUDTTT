@@ -244,6 +244,7 @@ func apply_theme(stage: int, animate: bool = true) -> void:
 	view.set_region(theme_index, animate)
 	view.set_corruption(corr, animate)
 	view.set_floor_tint(GuardianArena.FLOOR_TINT, animate)
+	view.set_river(GuardianArena.RIVER, animate)
 	_apply_theme_dict(_mixed_theme(corr), animate)
 
 
@@ -302,6 +303,7 @@ func set_mode(new_mode: Mode, animate: bool = true) -> void:
 func apply_boss_look(t: Dictionary, animate: bool = true) -> void:
 	_apply_theme_dict(t, animate)
 	view.set_floor_tint(t.get("floor", GuardianArena.FLOOR_TINT), animate)
+	view.set_river(t.get("river", GuardianArena.RIVER), animate)
 
 
 # --- Luồng trận ------------------------------------------------------------------------------

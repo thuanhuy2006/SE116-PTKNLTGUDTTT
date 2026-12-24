@@ -62,6 +62,8 @@ func _run() -> void:
 				_backup[sec][k] = cfg.get_value(sec, k)
 				sm.set_value(sec, k, null)
 	var only := OS.get_cmdline_user_args()
+	if only.is_empty() or only.has("decor"):
+		t_same_decor()
 	if only.is_empty() or only.has("pharaoh"):
 		await t_pharaoh()
 	if only.is_empty() or only.has("elderroot"):
@@ -225,6 +227,35 @@ func t_pharaoh() -> void:
 
 
 ## Chọn vũ khí xong là cảnh Boss được nạp sẵn → bấm "Ra sân!" không phải chờ đọc đĩa.
+## Mỗi Boss làm biến đổi sân theo cách riêng, ít vật thôi; vùng đánh chỉ có thứ dẹt sát sàn.
+func t_same_decor() -> void:
+	print("\n[Điểm nhấn từng sân Boss]")
+	var tex := {}
+	for kind in ["pharaoh", "elderroot", "mire", "dragon"]:
+		var s: Node3D = (load("res://levels/endless/bosses/%s_set.tscn" % kind) as PackedScene).instantiate()
+		var n := 0
+		var blocking := 0
+		for d: Dictionary in s.decor:
+			var tpl := (d["scene"] as PackedScene).instantiate()
+			var h := 0.0
+			for m: MeshInstance3D in tpl.find_children("*", "MeshInstance3D", true, false):
+				h = maxf(h, m.get_aabb().size.y)
+			tpl.free()
+			for t: Transform3D in d["at"]:
+				n += 1
+				if Vector2(t.origin.x, t.origin.z).length() < 18.0 and h * t.basis.get_scale().y > 0.2:
+					blocking += 1
+		check(blocking == 0, "%s: không vật trang trí nào đứng trong vùng đánh (%d)" % [kind, blocking])
+		check(n >= 4 and n <= 24, "%s: chỉ vài điểm nhấn (%d vật)" % [kind, n])
+		var over := s.get_node_or_null("Overgrowth") as MeshInstance3D
+		check(over != null and s.look().has("river") and not s.motes.is_empty(),
+			"%s: có lớp phủ mép sàn, màu sông riêng, hạt bay" % kind)
+		tex[(over.material_override as ShaderMaterial).get_shader_parameter("tex")] = true
+		check(over.position.y < 0.03 and over.material_override.render_priority < 0, "%s: lớp phủ nằm dưới vòng báo đòn" % kind)
+		s.free()
+	check(tex.size() == 4, "bốn sân bốn chất liệu khác nhau")
+
+
 func t_preload() -> void:
 	print("\n[Nạp trước cảnh Boss]")
 	var Set: GDScript = load("res://entities/endless/endless_boss_set.gd")
@@ -306,8 +337,8 @@ func t_elderroot() -> void:
 	var hud := arena.get_node("HUD/GameHud")
 	var bar: Array = hud.find_children("*", "", true, false).filter(func(n: Node) -> bool: return "boss_title" in n)
 	check(bar.size() == 1 and String(bar[0].boss_title).contains("Elderroot") and bar[0].is_visible_in_tree(), "thanh máu Boss hiện tên Elderroot")
-	var roots: Node = _set_node().get_node("Roots")
-	check(roots.get_children().all(func(r: Node3D) -> bool: return r.visible and _flat(r.global_position) > 18.0 and absf(r.global_position.y) < 0.3), "rễ mọc hết quanh rìa, không cái nào trong vùng đánh")
+	var rim := _set_node().find_children("*", "MultiMeshInstance3D", false, false)
+	check(rim.size() >= 2 and rim.all(func(r: Node3D) -> bool: return r.visible and absf(r.position.y) < 0.01), "trang trí quanh rìa đã trồi lên đúng chỗ (%d nhóm)" % rim.size())
 	var h: Node = foxy.health_node
 	h.set("_invuln", 99999.0)
 	# rễ trồi chạy tới sát rìa sân, không tràn lên khán đài

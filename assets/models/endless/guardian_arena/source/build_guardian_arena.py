@@ -8,7 +8,7 @@ Quy tắc tầm nhìn (tự kiểm ở cuối, sai thì dừng): không vật n�
 phía camera (|x| < R_FIGHT, nam mép sân – camera lệch thẳng về nam nên chỉ dải này che được sàn) khối đặc ≤ 1 m; riêng
 hàng rào giáo (thanh mảnh, nhìn xuyên được) ≤ 1,5 m.
 Viền phải đọc ngay là KHÔNG RA ĐƯỢC: bờ đá kín + rào giáo khắp vòng, 3 cổng (Bắc / Đông / Tây) hạ song kín, phía Nam không
-có cổng và là hào sâu.
+có cổng; cách bờ đá ~3 m đất cỏ là con sông chảy ngang (Boss Hỏa Long: thành sông dung nham).
 """
 import math
 import os
@@ -28,9 +28,9 @@ import mountain_kit_utils as kit  # noqa: E402
 TEX = os.path.join(HERE, "..", "..", "..", "..", "textures", "endless", "guardian_stone.png")
 R_FIGHT = 18.0
 FENCE_SOUTH_MAX = 1.5
-MOAT_AZ = (201.0, 339.0)  # cung hào sâu phía Nam
-MOAT_R = (19.9, 24.4)
-MOAT_DEPTH = 5.0
+RIVER_Y = -24.7          # tim sông (chảy Đông – Tây, phía Nam sân) – khớp RIVER_* trong tools/build_guardian_arena.gd
+RIVER_HALF = 2.5
+RIVER_DEPTH = 1.6
 GATE_HALF = 2.2          # nửa bề rộng khoảng trống cổng
 BRAZIERS = [             # (x, y, cao miệng chậu) – game đặt StylizedFire ở đây
     (4.9, 20.6, 2.0), (-4.9, 20.6, 2.0),
@@ -139,19 +139,17 @@ class Group:
         return kit.new_mesh_object(self.name, self.bm, self.mats, 0.3)
 
 
-def moat_k(az, r):
-    """0 = ngoài hào, 1 = lòng hào (hai đầu hào thu hẹp dần)."""
-    az %= 360.0
-    end = smooth(min(az - MOAT_AZ[0], MOAT_AZ[1] - az) / 16.0)
-    if end <= 0.0:
-        return 0.0
-    wob = 0.35 * math.sin(math.radians(az) * 11.0) + 0.25 * math.sin(math.radians(az) * 23.0 + 1.0)
-    out = MOAT_R[0] + (MOAT_R[1] + wob - MOAT_R[0]) * (0.25 + 0.75 * end)
-    return end * smooth((r - 19.35) / 0.45) * smooth((out + 0.7 - r) / 0.9)
+def river_mid(x):
+    return RIVER_Y + 0.0045 * x * x + 0.3 * math.sin(x * 0.27 + 0.8)      # uốn nhẹ ôm theo sân
 
 
-def ground_z(az, r):
-    return -MOAT_DEPTH * moat_k(az, r)
+def river_half(x):
+    return RIVER_HALF + 0.3 * math.sin(x * 0.23 + 1.0)
+
+
+def river_k(x, y):
+    """0 = trên bờ, 1 = lòng sông."""
+    return smooth((river_half(x) + 0.55 - abs(y - river_mid(x))) / 1.1)
 
 
 def smooth(t):
@@ -185,15 +183,6 @@ def build_rim(M):
         j = rng.uniform(-0.03, 0.03)
         g.arc(a0 + 0.1, a1 - 0.1, 18.12, 19.15, 0.0, h * 0.62, "dark", 0.0)
         g.arc(a0 + 0.15, a1 - 0.15, 18.06, 19.28, h * 0.62 - 0.01, h + j, "stone", 0.07)
-    # móng đá xếp lộ ra ở vách hào phía Nam
-    step = 5.0
-    for c in range(3):
-        az = MOAT_AZ[0] + 1.0 + (c % 2) * step * 0.5
-        while az < MOAT_AZ[1] - 1.0:
-            out = 19.55 + c * 0.1 + rng.uniform(-0.04, 0.06)
-            z1 = 0.02 - c * 1.6
-            g.arc(az + 0.12, az + step - 0.12, 18.9, out, z1 - 1.55, z1, "stone" if c == 0 else "dark", 0.0)
-            az += step
     return g.done()
 
 
@@ -272,31 +261,39 @@ def build_gates(M):
 
 
 def build_ground(M):
-    """Đất ngoài sân (1 mặt liền) + hào sâu phía Nam. Trong game phủ shader riêng."""
+    """Đất ngoài sân (1 mặt liền) + lòng sông phía Nam. Trong game phủ shader riêng; mặt nước dựng ở công cụ Godot."""
     g = Group("Ground", M, ["ground"])
-    rs = [18.9, 19.35, 19.55, 19.8, 20.6, 22.0, 23.2, 23.9, 24.4, 24.9, 25.6] + [27.5 + 2.5 * i for i in range(26)]
+    rs = [18.9, 19.6, 20.6] + [21.3 + 0.7 * i for i in range(28)] + [42.5 + 3.0 * i for i in range(17)]
+    far = lambda p: abs(p.y - river_mid(p.x)) - river_half(p.x)
     n = 128
     grid = []
     for k in range(n):
-        az = 360.0 * k / n
         row = []
         for r in rs:
-            jit = rng.uniform(-0.12, 0.12) if 19.9 < r < 25 else 0.0
-            z = ground_z(az, r + jit)
-            if z < -1.0:
-                z += rng.uniform(-0.35, 0.35)
-            row.append(g.bm.verts.new(pol(az, r + jit, z - 0.02)))
+            p = pol(360.0 * k / n, r)
+            row.append(g.bm.verts.new((p.x, p.y, -0.02)))
         grid.append(row)
     for k in range(n):
         for i in range(len(rs) - 1):
             a, b = grid[k], grid[(k + 1) % n]
-            g.bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
-    # gai đá dưới lòng hào
-    for q in range(26):
-        az = rng.uniform(MOAT_AZ[0] + 14, MOAT_AZ[1] - 14)
-        p = pol(az, rng.uniform(20.6, 23.4))
-        g.prism(5, rng.uniform(0.3, 0.55), 0.04, rng.uniform(1.2, 2.6), (p.x, p.y, -MOAT_DEPTH - 0.2),
-                (rng.uniform(-12, 12), rng.uniform(-12, 12), rng.uniform(0, 90)), "ground")
+            q = (a[i], a[i + 1], b[i + 1], b[i])
+            if any(v.co.y > -8.0 or far(v.co) > 1.2 for v in q) or max(abs(v.co.x) for v in q) > 52.0:
+                g.bm.faces.new(q)
+    # dải bờ + lòng sông chạy dọc dòng (bờ mịn), mép gối lên mặt đất phẳng 1 cm
+    offs = [(-3.6, 0.0), (-0.6, 0.0), (-0.3, 0.1), (0.0, 0.42), (0.35, 0.85), (0.8, 1.0)]
+    rows = []
+    m = 104
+    for k in range(m + 1):
+        x = -52.0 + 104.0 * k / m
+        h, c = river_half(x), river_mid(x)
+        jit = 0.10 * math.sin(k * 2.1) + 0.06 * math.sin(k * 4.7)
+        line = [c + h - o - jit * (0.0 if o < -1.0 else 1.0) for o, _ in offs]
+        line += [c - h + o + jit * (0.0 if o < -1.0 else 1.0) for o, _ in reversed(offs)]
+        deps = [d for _, d in offs] + [d for _, d in reversed(offs)]
+        rows.append([g.bm.verts.new((x, y, -0.01 - RIVER_DEPTH * d)) for y, d in zip(line, deps)])
+    for k in range(m):
+        for i in range(len(rows[0]) - 1):
+            g.bm.faces.new((rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i]))
     return g.done()
 
 
@@ -453,17 +450,23 @@ def build_banners(M):
 
 
 def build_debris(M):
-    """Gạch vỡ, đá, cỏ – phía Nam chỉ có những thứ này."""
+    """Gạch vỡ, đá, cỏ – phía Nam chỉ có những thứ này; đá cuội dọc hai bờ sông."""
     g = Group("Debris", M, ["stone", "dark", "grass"])
+    for k in range(26):
+        x = -24.0 + 48.0 * k / 25 + rng.uniform(-0.8, 0.8)
+        side = 1 if k % 2 else -1
+        y = river_mid(x) + side * (river_half(x) + rng.uniform(0.0, 0.35))
+        q = rng.uniform(0.28, 0.6)
+        g.rock((q * 1.2, q, q * 0.7), (x, y, -0.22), rng.randrange(9999), rng.choice(["stone", "dark"]))
     n = 0
     while n < 95:
         az = rng.uniform(0, 360)
         r = rng.uniform(19.8, 29.5)
         if in_gate(az, r, 0.3):
             continue
-        if any(moat_k(az, r + d) > 0.0 for d in (-0.6, 0.0, 0.6)):
-            continue
         p = pol(az, r)
+        if any(river_k(p.x, p.y + d) > 0.0 for d in (-0.6, 0.0, 0.6)):
+            continue
         if any((p - Vector((x, y, 0))).length < 1.4 for x, y, _ in BRAZIERS):
             continue
         s = rng.uniform(0.18, 0.5)
@@ -475,9 +478,9 @@ def build_debris(M):
     n = 0
     while n < 170:
         az, r = rng.uniform(0, 360), 19.5 + 9.5 * rng.random() ** 1.5
-        if in_gate(az, r, 0.1) or moat_k(az, r) > 0.0:
-            continue
         p = pol(az, r)
+        if in_gate(az, r, 0.1) or river_k(p.x, p.y) > 0.0:
+            continue
         for _ in range(5):
             a = rng.uniform(0, math.tau)
             h = rng.uniform(0.28, 0.62)

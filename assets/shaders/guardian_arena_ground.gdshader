@@ -1,5 +1,5 @@
 shader_type spatial;
-// Đất ngoài Đấu trường Hộ Vệ + hào sâu phía Nam: cỏ / đất loang ở mặt bằng, đá ở vách, càng sâu càng tối.
+// Đất ngoài Đấu trường Hộ Vệ + lòng sông phía Nam: cỏ / đất loang ở mặt bằng, đá ở vách, càng sâu càng tối.
 // corruption 0..1: vết nứt tím của Vorath lan dần trên mặt đất. Phần loang tính ở ảnh nhiễu nhỏ, không đọc bộ đệm màn hình.
 render_mode cull_back, specular_disabled;
 

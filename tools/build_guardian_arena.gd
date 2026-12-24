@@ -100,6 +100,11 @@ func _build() -> void:
 			shadow = false
 		_scene.add_child(_mesh_node(key, st.commit(), mat, shadow))
 
+	var river := _shader_mat("guardian_river", "arena_moat", {"foam_tex": "swamp/water_foam.png"})
+	var ri := _mesh_node("River", _river_mesh(), river, false)
+	ri.position.y = -0.42
+	_scene.add_child(ri)
+
 	var fires := Node3D.new()
 	fires.name = "Fires"
 	_scene.add_child(fires)
@@ -123,6 +128,31 @@ func _build() -> void:
 	src.free()
 	_scene.free()
 	quit(0 if err == OK else 1)
+
+
+## Mặt nước con sông phía Nam: dải uốn theo tim sông (cùng công thức river_mid / river_half trong script Blender; z Godot = -y).
+const RIVER_Z := 24.7
+const RIVER_HALF := 2.5
+
+
+func _river_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var n := 72
+	for i in n + 1:
+		var x := -54.0 + 108.0 * i / n
+		var mid := RIVER_Z - 0.0045 * x * x - 0.3 * sin(x * 0.27 + 0.8)
+		var half := RIVER_HALF + 0.3 * sin(x * 0.23 + 1.0) + 0.25
+		for k in 3:
+			st.set_uv(Vector2(x, k * 0.5))
+			st.add_vertex(Vector3(x, 0, mid + half * (k - 1.0)))
+	for i in n:
+		for k in 2:
+			var b := i * 3 + k
+			for q: int in [b, b + 3, b + 1, b + 1, b + 3, b + 4]:
+				st.add_index(q)
+	return st.commit()
 
 
 func _own(n: Node) -> void:

@@ -3,17 +3,19 @@ extends EndlessBossSet
 ## Vua Đầm Lầy trong Đấu trường: đước, đá rêu quanh rìa. Nửa máu: nước dâng quanh rìa sân, Foxy ở lại đảo tròn giữa sân
 ## (`ISLAND` m) có 4 khiên gỗ, Boss bơi vòng ngoài rồi trèo lên. Thay `SwampBossStage` của màn cốt truyện (hang sập + bè).
 
+## Con sông phía Nam trong trận này (GuardianArena.set_river)
+const RIVER := {"deep": Color(0.05, 0.075, 0.045), "shallow": Color(0.17, 0.20, 0.09), "foam": Color(0.52, 0.58, 0.36), "flow": 0.4}
 const SHIELDS := [Vector3(-5.8, 0, -6.0), Vector3(0, 0, -7.2), Vector3(5.8, 0, -6.0), Vector3(0, 0, 2.6)]
 const ISLAND := 10.8
 const FLOOD_TIME := 1.3
 const WATER_Y := 0.3
 const MARSH := {"name": "Đầm lầy", "sun_color": Color(1.0, 0.95, 0.80), "sun_energy": 0.74, "sun_rot": Vector3(-52, 35, 0),
-	"ambient": Color(0.58, 0.61, 0.57), "ambient_energy": 0.43, "sky_top": Color(0.15, 0.24, 0.23),
-	"sky_horizon": Color(0.42, 0.50, 0.36), "fog": Color(0.33, 0.41, 0.31), "floor": Color(0.48, 0.455, 0.385), "dust": Color(0.34, 0.31, 0.20)}
+	"ambient": Color(0.52, 0.60, 0.60), "ambient_energy": 0.43, "sky_top": Color(0.15, 0.24, 0.23),
+	"sky_horizon": Color(0.35, 0.47, 0.42), "fog": Color(0.27, 0.38, 0.34), "floor": Color(0.44, 0.45, 0.42), "river": RIVER, "dust": Color(0.34, 0.31, 0.20)}
 ## Pha 2: nước dâng, trời sẫm hơn
 const FLOOD := {"name": "Nước dâng", "sun_color": Color(0.90, 0.94, 0.90), "sun_energy": 0.66, "sun_rot": Vector3(-52, 35, 0),
 	"ambient": Color(0.52, 0.59, 0.61), "ambient_energy": 0.42, "sky_top": Color(0.09, 0.17, 0.19),
-	"sky_horizon": Color(0.28, 0.40, 0.34), "fog": Color(0.22, 0.33, 0.29), "floor": Color(0.50, 0.47, 0.40), "dust": Color(0.34, 0.31, 0.20)}
+	"sky_horizon": Color(0.28, 0.40, 0.34), "fog": Color(0.22, 0.33, 0.29), "floor": Color(0.50, 0.47, 0.40), "river": RIVER, "dust": Color(0.34, 0.31, 0.20)}
 
 @onready var _boss: CharacterBody3D = $MireSovereign
 @onready var _fight: Area3D = $BossArena
@@ -29,8 +31,6 @@ func look() -> Dictionary:
 
 
 func _ready() -> void:
-	for r: Node3D in $Marsh.get_children():
-		add_riser(r, 7.0)
 	_water.hide()
 	_rim.hide()
 	for at: Vector3 in SHIELDS:

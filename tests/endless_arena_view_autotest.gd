@@ -35,7 +35,7 @@ func _run() -> void:
 		var a := packed.instantiate() as Node3D
 		root.add_child(a)
 		await process_frame
-		for n in ["Floor", "Seal", "Ground", "Fence", "GateNorth", "PropsNorth", "PropsEast", "PropsSouth", "PropsWest", "Soft", "Glow", "Fires"]:
+		for n in ["Floor", "Seal", "Ground", "Fence", "GateNorth", "PropsNorth", "PropsEast", "PropsSouth", "PropsWest", "Soft", "Glow", "River", "Fires"]:
 			check(a.has_node(n), "có phần %s" % n)
 		t_floor(a)
 		t_empty(a)
@@ -127,6 +127,16 @@ func t_view(a: Node3D) -> void:
 
 
 func t_state(a: Node3D) -> void:
+	# con sông: cách bờ đá ít nhất 2 m, đổi màu theo Boss rồi về màu thường
+	var near := INF
+	var ri := a.get_node("River") as MeshInstance3D
+	for v in ri.mesh.get_faces():
+		near = minf(near, Vector2(v.x, v.z).length())
+	check(near > 21.3, "sông cách bờ đá ≥ 2 m (gần nhất %.1f m từ tâm)" % near)
+	a.set_river({"deep": Color(0.3, 0.05, 0.01), "glow": 0.25}, false)
+	check(is_equal_approx(ri.material_override.get_shader_parameter("glow"), 0.25), "trận Hỏa Long: sông thành dung nham phát sáng")
+	a.set_river(a.RIVER, false)
+	check(is_zero_approx(ri.material_override.get_shader_parameter("glow")), "hết trận: sông về nước thường")
 	for i in 4:
 		a.call("set_region", i, false)
 		var g: Vector4 = a.call("region_glow")

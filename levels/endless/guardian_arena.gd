@@ -3,7 +3,7 @@ class_name GuardianArena
 extends Node3D
 
 ## Phần HÌNH của Đấu trường Hộ Vệ (sân chung Chế độ Vô Tận): sàn lát vòng + Dấu Hộ Vệ (mặt nạ cáo, chín đuôi) giữa sân, bờ đá, rào giáo, cổng, khán đài,
-## tượng vũ khí, đất ngoài + hào phía Nam. Không có va chạm (sàn phẳng + tường vô hình ở endless_arena.tscn).
+## tượng vũ khí, đất ngoài + con sông phía Nam. Không có va chạm (sàn phẳng + tường vô hình ở endless_arena.tscn).
 ## Dựng bằng tools/build_guardian_arena.gd – GHI ĐÈ guardian_arena.tscn; sửa hình thì sửa script Blender trong
 ## assets/models/endless/guardian_arena/source/ rồi chạy lại công cụ.
 
@@ -13,10 +13,16 @@ const GATE_SINK := 2.9
 ## Sắc sàn thường ngày (uniform tint của guardian_arena_floor.gdshader)
 const FLOOR_TINT := Color(0.52, 0.495, 0.462)
 
+## Màu con sông phía Nam lúc thường (uniform của arena_moat.gdshader); Boss đổi bằng mục "river" trong look() của cảnh nó
+const RIVER := {"deep": Color(0.045, 0.13, 0.15), "shallow": Color(0.15, 0.28, 0.27), "foam": Color(0.46, 0.58, 0.57), "glow": 0.0, "flow": 0.8}
+
 @onready var _seal: MeshInstance3D = $Seal
 @onready var _ground: MeshInstance3D = $Ground
 @onready var _floor: MeshInstance3D = $Floor
 
+var _river_mat: ShaderMaterial
+var _river := RIVER.duplicate()
+var _river_tw: Tween
 var _seal_mat: ShaderMaterial
 var _ground_mat: ShaderMaterial
 var _floor_mat: ShaderMaterial
@@ -39,8 +45,30 @@ func _ready() -> void:
 	_ground.material_override = _ground_mat
 	_floor_mat = _floor.get_active_material(0).duplicate() as ShaderMaterial
 	_floor.material_override = _floor_mat
+	_river_mat = ($River as MeshInstance3D).get_active_material(0).duplicate() as ShaderMaterial
+	($River as MeshInstance3D).material_override = _river_mat
+	_apply_river(1.0, RIVER, RIVER)
 	_apply_glow(_glow)
 	_apply_corruption(_corruption)
+
+
+## Con sông phía Nam theo trận Boss (nước đầm, dung nham…); không truyền gì = nước thường.
+func set_river(to: Dictionary = RIVER, animate: bool = true) -> void:
+	if _river_tw != null:
+		_river_tw.kill()
+	to = RIVER.merged(to, true)
+	_river_mat.set_shader_parameter("flow", to["flow"])
+	if animate and is_inside_tree():
+		_river_tw = create_tween()
+		_river_tw.tween_method(_apply_river.bind(_river.duplicate(), to), 0.0, 1.0, FADE)
+	else:
+		_apply_river(1.0, to, to)
+
+
+func _apply_river(k: float, from: Dictionary, to: Dictionary) -> void:
+	for key: String in ["deep", "shallow", "foam", "glow"]:
+		_river[key] = lerp(from[key], to[key], k)
+		_river_mat.set_shader_parameter(key, _river[key])
 
 
 ## Chín đuôi cáo giữa sân nhuộm màu vùng quái: 0 Rừng · 1 Sa mạc · 2 Đầm lầy · 3 Núi · -1 tắt hết.

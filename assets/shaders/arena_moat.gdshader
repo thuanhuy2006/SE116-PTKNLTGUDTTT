@@ -1,6 +1,6 @@
 shader_type spatial;
 // Nước đầm vòng quanh đảo giữa sân (Vua Đầm Lầy pha 2 ở Vô Tận). Lưới vành khuyên: UV.x = mét dọc vòng, UV.y = 0 ở đảo..1 ở rìa.
-// `glow` > 0: tự sáng (dung nham quanh rìa sân lúc đánh Hỏa Long).
+// Cũng là con sông phía Nam của Đấu trường Hộ Vệ (GuardianArena.set_river); `glow` > 0: tự sáng (sông dung nham lúc đánh Hỏa Long).
 // Không trong suốt, không đọc bộ đệm màn hình (điện thoại).
 render_mode depth_draw_opaque, diffuse_lambert, specular_schlick_ggx;
 uniform sampler2D foam_tex : filter_linear_mipmap, repeat_enable;
