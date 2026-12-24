@@ -78,6 +78,7 @@ var _ready_res: Array[Resource] = []
 ## Loại quái chưa nạp (điện thoại – `_load_rest`)
 var _load_left: Array = []
 var _boss_scene: PackedScene = null
+var _warmed_boss := &""
 const LOAD_REST_EVERY := 0.35
 
 
@@ -161,7 +162,28 @@ func _warmup() -> void:
 func _load_boss_set() -> void:
 	var erm := _erm()
 	if erm != null and bool(erm.get("is_active")):
-		_boss_scene = EndlessBossSet.preload_set(StringName(erm.call("boss_kind")))
+		var kind := StringName(erm.call("boss_kind"))
+		_boss_scene = EndlessBossSet.preload_set(kind)
+		_warm_boss_set(kind)
+
+
+## Dịch dần vật liệu của Boss lúc bảng chọn / Cửa hàng đang mở (web: để tới lúc Boss hiện ra thì khựng 2–2,6 s).
+func _warm_boss_set(kind: StringName) -> void:
+	var tree := get_tree()
+	if _warmed_boss == kind or tree.current_scene != self or tree.has_meta(&"no_warmup") \
+			or (tree.get_script() != null and not tree.has_meta(&"warmup_test")):
+		return
+	_warmed_boss = kind
+	while is_inside_tree() and UIFlow.find_open_modal(self) == null:      # đợi bảng kế tiếp mở ra
+		await get_tree().create_timer(0.25, true, false, true).timeout
+	if not is_inside_tree() or boss_set != null or _warmed_boss != kind:
+		return
+	var s := EndlessBossSet.make(kind)
+	if s == null:
+		return
+	s._build_decor()
+	FlashLight.mark_under(s)
+	ShaderWarmup.trickle(self, s, func() -> bool: return boss_set == null and UIFlow.find_open_modal(self) != null)
 
 
 ## Điện thoại: quái các trận sau (~0,15 s mỗi loại) nạp dần, chỉ lúc đang mở bảng chọn / Cửa hàng – không khựng khi chạy

@@ -355,6 +355,28 @@ static func _feature_key(m: Material) -> String:
 	return ",".join(parts)
 
 
+## Vẽ dần vật liệu của một cảnh SẼ xuất hiện sau (Boss Vô Tận) ngay trong lúc chơi, từng cái một, chỉ khi `may_run` trả về
+## true (bảng chọn / Cửa hàng đang mở – một nhịp dịch shader không ai thấy). `root` ngoài cây cũng được (đèn trong đó bị bỏ);
+## xong thì `root` được giải phóng. Trả về bộ đang chạy.
+static func trickle(level: Node, root: Node, may_run: Callable) -> ShaderWarmup:
+	var w := ShaderWarmup.new()
+	w.name = "ShaderTrickle"
+	w.process_mode = Node.PROCESS_MODE_ALWAYS
+	w.add_to_group(&"no_distance_cull")
+	w.add_to_group(&"xray_ignore")
+	w._may_run = may_run
+	level.add_child(w)
+	w._skip_scenes = _level_scene_paths()
+	for l: Node in root.find_children("*", "Light3D", true, false):
+		l.free()
+	root.add_to_group(FlashLight.GROUP)      # vật nhận đèn chớp = vật đã đánh dấu (như cả sân)
+	w._collect(root)
+	root.queue_free()
+	w._later = w._items.duplicate()
+	w._background()
+	return w
+
+
 ## Thêm vật dưới `root` vào phần đang vẽ dần (split) – vd. bản mờ của vật che dựng sau khi màn tải đóng. Trả về false nếu
 ## không còn phần vẽ dần nào đang chạy.
 static func enqueue(root: Node) -> bool:
@@ -370,6 +392,7 @@ static func enqueue(root: Node) -> bool:
 
 
 static var _bg_inst: ShaderWarmup = null
+var _may_run := Callable()
 
 
 ## Số chương trình shader đã biên dịch (lớp đệm WebGL `tools/web/gl_lazy.js`), −1 nếu không có
@@ -414,7 +437,7 @@ func _background() -> void:
 				await RenderingServer.frame_post_draw
 			continue
 		var cam := get_viewport().get_camera_3d()
-		if cam == null or not cam.is_inside_tree():
+		if cam == null or not cam.is_inside_tree() or (_may_run.is_valid() and not _may_run.call()):
 			await _next_frame()
 			continue
 		var group := Node3D.new()
@@ -428,13 +451,24 @@ func _background() -> void:
 		group.global_transform = Transform3D(cam.global_basis.orthonormalized().scaled(Vector3.ONE * BG_SCALE),
 				cam.global_position + fwd * (d + BG_BURY))
 		var end := mini(i + batch, _later.size())
+		var lit := false
 		for k in range(i, end):
 			_place(group, _later[k], k - i)
+			lit = lit or bool(_later[k].get("omni", false))
 		var prev_linked := _glz_linked()
 		var f0 := Time.get_ticks_usec()
 		await _next_frame()
 		if not is_instance_valid(self):
 			return
+		if lit and _may_run.is_valid() and not _lights_off():      # bản có đèn chớp chiếu vào
+			var lamp := OmniLight3D.new()
+			group.add_child(lamp)
+			lamp.light_cull_mask = 0xFFFFF
+			lamp.position = Vector3(0, 0, -DISTANCE + 1.5)
+			lamp.omni_range = DISTANCE * BG_SCALE
+			await _next_frame()
+			if not is_instance_valid(self):
+				return
 		var dt := (Time.get_ticks_usec() - f0) / 1000.0
 		var now_linked := _glz_linked()
 		group.free()
@@ -453,6 +487,12 @@ func _background() -> void:
 	bg_stats["ms"] = Time.get_ticks_msec() - t0
 	bg_stats["slow"] = slow
 	queue_free()
+
+
+## Điện thoại mức Thấp + Vừa: đèn điểm không chiếu lên vật nào.
+func _lights_off() -> bool:
+	var settings := get_node_or_null("/root/SettingsManager")
+	return settings != null and settings.has_method("point_lights_off") and bool(settings.call("point_lights_off"))
 
 
 ## Chờ tới khi khung vừa đặt vật đã được vẽ xong. Bản headless (server / autotest) không vẽ khung nào nên

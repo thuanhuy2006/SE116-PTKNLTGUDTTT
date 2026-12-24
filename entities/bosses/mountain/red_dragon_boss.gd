@@ -1963,7 +1963,7 @@ func _plain_mat(col: Color) -> StandardMaterial3D:
 	return mat
 
 
-func _glow_mat(col: Color, energy := 3.0) -> StandardMaterial3D:
+static func _glow_mat(col: Color, energy := 3.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = col
@@ -2046,7 +2046,7 @@ static func _soft_fire_material() -> StandardMaterial3D:
 
 
 static func warm_instanced_materials() -> Array[Material]:
-	return [_soft_fire_material()]
+	return [_soft_fire_material(), _glow_mat(Color(1.0, 0.95, 0.7), 6.0)]
 
 
 func _soften_fire(fx: CPUParticles3D) -> void:
@@ -2107,6 +2107,10 @@ func _make_fire_patch(r: float) -> Node3D:
 	return root
 
 
+static var _bolt_box: BoxMesh
+var _bolt_mats := {}
+
+
 ## Tia sét răng cưa từ `a` tới `b` (các đoạn hộp mảnh phát sáng) + chớp sáng
 func _bolt(a: Vector3, b: Vector3, width: float, col: Color, life: float, with_light := true) -> void:
 	if not is_inside_tree():
@@ -2115,7 +2119,21 @@ func _bolt(a: Vector3, b: Vector3, width: float, col: Color, life: float, with_l
 	_fx.add_child(root)
 	var segs := 9
 	var prev := a
-	var mat := _glow_mat(col, 6.0)
+	if not _bolt_mats.has(col):
+		_bolt_mats[col] = _glow_mat(col, 6.0)
+	if _bolt_box == null:
+		_bolt_box = BoxMesh.new()
+	# cả tia = 1 MultiMesh dùng chung khối hộp đơn vị (trước đây mỗi khúc một mesh mới: gầm gọi sét ~70 mesh / nhịp, web khựng 0,1–0,25 s)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _bolt_box
+	mm.instance_count = segs
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _bolt_mats[col]
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mmi)
+	mmi.global_transform = Transform3D.IDENTITY
 	var side := (b - a).cross(Vector3.RIGHT if absf((b - a).normalized().x) < 0.9 else Vector3.FORWARD).normalized()
 	var side2 := (b - a).cross(side).normalized()
 	for i in range(1, segs + 1):
@@ -2125,17 +2143,10 @@ func _bolt(a: Vector3, b: Vector3, width: float, col: Color, life: float, with_l
 			var j := (b - a).length() * 0.06
 			p += side * _rng.randf_range(-j, j) + side2 * _rng.randf_range(-j, j)
 		var seg := p - prev
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(width, width, seg.length())
-		bm.material = mat
-		mi.mesh = bm
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mi)
-		var mid := (prev + p) * 0.5
-		mi.global_position = mid
+		var bas := Basis.IDENTITY
 		if seg.length_squared() > 0.0001:
-			mi.look_at(p, Vector3.UP if absf(seg.normalized().y) < 0.95 else Vector3.RIGHT)
+			bas = Basis.looking_at(seg, Vector3.UP if absf(seg.normalized().y) < 0.95 else Vector3.RIGHT)
+		mm.set_instance_transform(i - 1, Transform3D(bas * Basis.from_scale(Vector3(width, width, seg.length())), (prev + p) * 0.5))
 		prev = p
 	var tw := root.create_tween()
 	if with_light:
