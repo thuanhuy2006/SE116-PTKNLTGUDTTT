@@ -3,7 +3,8 @@ extends "res://ui/endless/endless_modal_base.gd"
 ## Cửa hàng Vô Tận "Quầy Bác Thợ Rèn" – điều khiển: chọn để xem, mua, khóa, lắp / tháo, kéo thả, bán, đổi hàng, nâng lò.
 ## Hình và bố cục: ui/endless/shop/smith_shop_view.gd; chữ và số liệu: smith_shop_info.gd.
 ## - Chạm = xem (`focus`): bảng chi tiết bên phải, cột Foxy hiện chỉ số trước → sau. Bấm Mua mới mất vàng; nháy đúp
-##   cùng một thẻ = mua nhanh. Rê chuột chỉ xem tạm (`peek_at`).
+##   cùng một thẻ = mua nhanh. Rê chuột chỉ xem tạm (`peek_at`). Mua trang bị = lắp luôn vào ô (EndlessRunManager
+##   chọn chỗ), tranh món bay từ thẻ tới ô đó; hết ô thì bay vào túi.
 ## - Hai tab: Vũ khí · Echo (khóa tới khi có Echo). Kéo đồ thả xuống quầy hàng hoặc chuột phải = bán.
 ## - Phím: 1 / 2 đổi tab, F nâng lò, D đổi hàng, B / Tab / Esc đóng.
 
@@ -27,6 +28,9 @@ var active_tab: String = "weapons" # "weapons" | "echo"
 var last_merge_text: String = ""
 var view: View
 var _pending_flash: Array = []
+## Món vừa mua đang chờ bay tới ô: {id, loc, from: [Rect2 tranh trên thẻ, rồi các bản ghép vào nó]}
+var _placed: Dictionary = {}
+const FLY_TIME := 0.32
 var _last_tap := -1
 var _last_tap_ms := 0
 var _odds_next := false
@@ -121,6 +125,7 @@ func open() -> void:
 	var run := erm()
 	if run != null and not run.is_connected("items_merged", _on_items_merged):
 		run.connect("items_merged", _on_items_merged)
+		run.connect("item_placed", _on_item_placed)
 	super.open()
 
 
@@ -128,6 +133,7 @@ func close() -> void:
 	var run := erm()
 	if run != null and run.is_connected("items_merged", _on_items_merged):
 		run.disconnect("items_merged", _on_items_merged)
+		run.disconnect("item_placed", _on_item_placed)
 	_clear_focus()
 	last_merge_text = ""
 	super.close()
@@ -198,7 +204,7 @@ func refresh() -> void:
 	var vp := get_viewport_rect().size
 	view.build(host, vp if vp.x > 10.0 else Vector2(1152, 648), run, not _is_read_only(run))
 	view.fill_side(focus)
-	_flash_merged_slots.call_deferred()
+	(_fly_to_slot if _placed.has("loc") else _flash_merged_slots).call_deferred()
 
 
 # --- Chọn để xem -----------------------------------------------------------------------------------------
@@ -256,10 +262,18 @@ func buy_focus() -> bool:
 	if run == null or String(focus.get("kind", "")) != "offer":
 		return false
 	last_merge_text = ""
+	var card := find_child("Offer_%d" % int(focus.index), true, false) as Control
+	var r := card.get_global_rect() if card != null else Rect2()
+	_placed = {"from": [Rect2(r.position + r.size * Vector2(0.19, 0.12), Vector2.ONE * r.size.x * 0.62)]}
 	if not bool(run.call("buy_offer", int(focus.index))):
+		_placed = {}
 		return false
 	Vfx.sfx(&"buy")
 	_clear_focus()
+	if bool((_placed.get("loc", {}) as Dictionary).get("choose", false)):
+		selected_loc = {"zone": "bench", "index": int(_placed.loc.index)}
+		selected_bench = int(_placed.loc.index)
+		focus = {"kind": "item", "loc": selected_loc}
 	inventory_changed.emit()
 	refresh()
 	return true
@@ -469,45 +483,97 @@ func _on_start() -> void:
 	start_requested.emit()
 
 
-func _on_items_merged(events: Array) -> void:
-	if events.is_empty():
+## Món vừa mua (hoặc món nó ghép thành) nằm ở `loc`. Chờ người chơi chọn vũ khí thì chọn sẵn món đó trong túi:
+## mọi ô lắp được sáng dấu +, bấm một cái là lắp.
+func _on_item_placed(id: String, loc: Dictionary) -> void:
+	_placed["id"] = id
+	_placed["loc"] = loc
+	if String(loc.zone) == "weapon" or bool(loc.get("choose", false)):
+		active_tab = "weapons"
+
+
+func _slot_at(loc: Dictionary) -> Control:
+	var n := "Bench_%d" % int(loc.index)
+	if String(loc.zone) == "weapon":
+		n = "Slot_%s_%d" % [loc.weapon, int(loc.index)]
+	elif String(loc.zone) == "echo":
+		n = "EchoItemSlot" if active_tab == "echo" else "TabEcho"
+	return find_child(n, true, false) as Control
+
+
+## Tranh món vừa mua – và các bản góp vào nó – bay tới ô của nó rồi ô lóe sáng: nhìn là biết món đang ở đâu, từ đâu ra.
+func _fly_to_slot() -> void:
+	if not _placed.has("loc") or not is_inside_tree():
 		return
+	var p := _placed
+	_placed = {}
+	for old in find_children("FlyingItem*", "TextureRect", false, false):      # mua liền tay: món trước đã nằm trên ô rồi
+		old.queue_free()
+	var slot := _slot_at(p.loc)
+	var from: Array = p.get("from", [])
+	if slot == null or from.is_empty():
+		_flash_merged_slots()
+		return
+	var tab := slot.name == &"TabEcho"
+	var to := slot.get_global_rect()
+	if tab:
+		to = Rect2(to.get_center() - Vector2.ONE * 20.0, Vector2.ONE * 40.0)
+	else:
+		slot.modulate.a = 0.0
+	for i in from.size():
+		var pic := TextureRect.new()
+		pic.name = "FlyingItem%d" % i
+		pic.texture = UITheme.item_icon_texture(String(p.id))
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.z_index = 50
+		add_child(pic)
+		pic.global_position = (from[i] as Rect2).position
+		pic.size = (from[i] as Rect2).size
+		var tw := pic.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(pic, "global_position", to.position, FLY_TIME)
+		tw.tween_property(pic, "size", to.size, FLY_TIME)
+		tw.chain().tween_callback(func() -> void:
+			pic.queue_free()
+			if i == 0 and is_instance_valid(slot):
+				slot.modulate.a = 1.0
+				_land(slot))
+
+
+func _land(slot: Control) -> void:
+	_sfx_equip()
+	if _pending_flash.is_empty():
+		Vfx.star_flash(slot, 2)
+		UIFx.spawn_spark_burst(self, slot.get_global_rect().get_center(), UITheme.COLOR_GOLD_BRIGHT, 14)
+	else:
+		_flash_merged_slots()
+
+
+func _on_items_merged(events: Array) -> void:
 	var parts: Array[String] = []
-	for ev in events:
-		if not (ev is Dictionary):
-			continue
-		var z := String(ev.get("zone", ""))
-		if z == "weapon":
+	for ev: Dictionary in events:
+		var zone := String(ev.loc.zone)
+		if zone == "weapon":
 			active_tab = "weapons"
-		elif z == "echo" and active_tab != "weapons":
+		elif zone == "echo" and active_tab != "weapons":
 			active_tab = "echo"
-		var def: Resource = Catalog.item(String(ev.get("id", "")))
-		parts.append("Gộp %s lên %d sao!" % [String(def.display_name) if def != null else String(ev.get("id", "")), int(ev.get("star", 2))])
+		for s: Dictionary in ev.from:      # chỗ các bản đang nằm trên màn hình, trước khi vẽ lại
+			var b := _slot_at(s)
+			if b != null and b.has_meta("item_id") and _placed.has("from"):
+				(_placed.from as Array).append(b.get_global_rect())
+		var def: Resource = Catalog.item(String(ev.id))
+		parts.append("Gộp %s lên %d sao!" % [String(def.display_name) if def != null else String(ev.id), int(ev.star)])
 		_pending_flash.append(ev)
 	last_merge_text = " ".join(parts)
 
 
 func _flash_merged_slots() -> void:
-	if _pending_flash.is_empty():
+	if _pending_flash.is_empty() or not is_inside_tree():
 		return
-	var max_star := 2
-	for ev in _pending_flash:
-		max_star = maxi(max_star, int(ev.get("star", 2)))
-		var slot_btn: Button = null
-		match String(ev.get("zone", "")):
-			"weapon":
-				var arr := find_children("Slot_%s_*" % String(ev.get("key", "")), "Button", true, false)
-				for b in arr:
-					if String(b.get_meta("item_id", "")) == String(ev.get("id", "")):
-						slot_btn = b as Button
-						break
-			"echo":
-				slot_btn = find_child("EchoItemSlot", true, false) as Button
-			"bench":
-				slot_btn = find_child("Bench_%d" % int(ev.get("key", 0)), true, false) as Button
-		if slot_btn != null:
-			Vfx.star_flash(slot_btn, int(ev.get("star", 2)))
-			if is_inside_tree():
-				UIFx.spawn_spark_burst(self, slot_btn.get_global_rect().get_center(), UITheme.COLOR_GOLD_BRIGHT, 16)
-	Vfx.sfx(&"star_up", 1.15 if max_star >= 3 else 1.0)
+	var ev: Dictionary = _pending_flash[-1]      # ghép liền hai nấc: chỉ món cuối còn trên màn hình
 	_pending_flash.clear()
+	var slot := _slot_at(ev.loc)
+	if slot != null:
+		Vfx.star_flash(slot, int(ev.star))
+		UIFx.spawn_spark_burst(self, slot.get_global_rect().get_center(), UITheme.COLOR_GOLD_BRIGHT, 16)
+	Vfx.sfx(&"star_up", 1.15 if int(ev.star) >= 3 else 1.0)

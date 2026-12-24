@@ -266,6 +266,10 @@ func update_health(hp: int, max_hp: int) -> void:
 
 func on_player_damaged(hp: int, max_hp: int) -> void:
 	update_health(hp, max_hp)
+	# game đang dừng (Cửa hàng Vô Tận tháo món cộng máu → máu tụt theo máu tối đa): không phải trúng đòn. Khựng lúc này
+	# sẽ kẹt time_scale vì node này đứng yên theo game.
+	if get_tree().paused:
+		return
 	var lethal := hp <= 0
 	_damage_flash = 1.0 if lethal else 0.88
 

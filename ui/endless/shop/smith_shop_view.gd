@@ -199,7 +199,7 @@ func _weapons_tab() -> void:
 		var st := _v(55, 82)
 		for i in Rules.WEAPON_SLOTS:
 			var it = own[i] if i < own.size() else null
-			var want := open and i == own.size() and picked != "" and Info.fits(picked, w)
+			var want := open and i == own.size() and _wants(picked, "weapon", w)
 			_slot(f, "Slot_%s_%d" % [w, i], it, {"zone": "weapon", "weapon": w, "index": i}, (fw - st * 2.0 - ss) * 0.5 + i * st, _v(172, 156), ss,
 				open, shop._on_weapon_slot.bind(w, i), want)
 		var lv := int(talents.get(w, 0))
@@ -233,6 +233,17 @@ func _picked_item_id() -> String:
 	return ""
 
 
+## Dấu + ở ô trống: hàng trên quầy → đúng một ô nó sẽ tự lắp vào; đồ trong túi → mọi ô lắp được.
+func _wants(id: String, zone: String, w: StringName = &"") -> bool:
+	if id == "":
+		return false
+	if String((shop.get("focus") as Dictionary).get("kind", "")) == "offer":
+		var to: Dictionary = run.call("auto_slot_for", id)
+		return String(to.get("zone", "")) == zone and StringName(to.get("weapon", &"")) == w \
+				and int(run.call("count_owned_copies", id, 1)) < 2      # đủ ba bản thì gộp vào món đang có
+	return zone == "echo" or Info.fits(id, w)
+
+
 func _slot(parent: Control, n: String, item: Variant, loc: Dictionary, x: float, y: float, s: float, open: bool, cb: Callable,
 		want: bool = false) -> Button:
 	var b: Button = shop.make_slot(loc, item, open and editable)
@@ -241,7 +252,7 @@ func _slot(parent: Control, n: String, item: Variant, loc: Dictionary, x: float,
 	_button(parent, n, (&"slot_bag" if bag else &"slot") if has else &"slot_empty", x, y, s, s, 12, cb, has or (open and editable), &"", b)
 	if want:
 		_panel(b, &"slot_hi", 0, 0, s, s, 12)
-		_img(b, &"plus", s * 0.26, s * 0.26, s * 0.48, s * 0.48)
+		_img(b, &"plus", s * 0.26, s * 0.26, s * 0.48, s * 0.48).name = "WantMark"
 	if not has:
 		return b
 	var id := String(item.id)
@@ -309,7 +320,7 @@ func _echo_tab() -> void:
 	_panel(card, &"tag_blue", rx + rs - _v(23, 36), ry + rs - _v(14, 20), _v(42, 58), _v(26, 36), 8)
 	_text(card, "%ds" % roundi(float(mdef.active_cooldown)), rx + rs - _v(23, 36), ry + rs - _v(14, 20), _v(42, 58), _v(24, 34), _v(16, 25), Color.WHITE, FONT_H, MID)
 	var item = run.get("echo_item")
-	_slot(card, "EchoItemSlot", item, {"zone": "echo", "index": 0}, mw * 0.5 + _v(12, 26), ry, rs, true, shop._on_echo_item_slot, item == null and _picked_item_id() != "")
+	_slot(card, "EchoItemSlot", item, {"zone": "echo", "index": 0}, mw * 0.5 + _v(12, 26), ry, rs, true, shop._on_echo_item_slot, item == null and _wants(_picked_item_id(), "echo"))
 	_hover(card, {"kind": "echo", "id": main})
 
 

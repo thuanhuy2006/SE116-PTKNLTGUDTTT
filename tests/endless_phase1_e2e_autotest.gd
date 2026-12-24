@@ -290,8 +290,10 @@ func _shop_actions(shop: Control) -> void:
 	for i in 3:
 		_buy(shop, i)
 	await frames(1)
-	check(erm.bench_items.size() == 1 and int(erm.bench_items[0].star) == 2, "mua 3 Đá Mài 1★ → tự hợp nhất thành 2★")
+	check(erm.bench_items.is_empty() and erm.weapon_items[&"Sword"].size() == 1 and int(erm.weapon_items[&"Sword"][0].star) == 2,
+		"mua 3 Đá Mài 1★ → tự hợp nhất thành 2★, nằm sẵn trên Kiếm")
 	check(String(shop.get("last_merge_text")).contains("Gộp"), "hiện thông báo gộp sao")
+	check(_press(shop, "Slot_Sword_0") and _press(shop, "Slot_Sword_0") and erm.bench_items.size() == 1, "bấm hai lần: tháo Đá Mài 2★ về Kho")
 	check(_press(shop, "Bench_0") and int(shop.get("selected_bench")) == 0, "chọn Đá Mài 2★ trong Kho")
 	check(_press(shop, "Slot_Sword_0") and erm.weapon_items[&"Sword"][0] is Dictionary \
 			and String(erm.weapon_items[&"Sword"][0].id) == "whetstone" and erm.bench_items.is_empty(),

@@ -10,6 +10,8 @@ signal state_changed(new_state: int, old_state: int)
 signal gold_changed(gold: int)
 signal shop_changed
 signal items_merged(events: Array)
+## Món vừa mua đã nằm ở `loc` (ô vũ khí / ô Echo / túi) – Cửa hàng cho tranh món đó bay tới đó.
+signal item_placed(id: String, loc: Dictionary)
 signal run_started
 signal run_ended(summary: Dictionary)
 
@@ -81,6 +83,8 @@ var current_weapon: StringName = &""
 var weapon_talents: Dictionary = {}
 var weapon_items: Dictionary = {}
 var bench_items: Array = []
+## Món vừa ghép từ hai vũ khí, đang ở túi chờ người chơi chọn chỗ (xem _settle_merged)
+var _waiting_items: Array = []
 var active_augments: Array[String] = []
 ## Hệ thống Echo (GĐ 4–6): tối đa 3 Echo (1 Chính tự tung chiêu + 2 Dự Bị [Bị động]), 1 ô Đồ trên Echo Chính.
 var unlocked_echoes: Array[String] = []
@@ -172,6 +176,7 @@ func _reset_run_state() -> void:
 	weapon_talents = {}
 	weapon_items = {}
 	bench_items = []
+	_waiting_items = []
 	active_augments = []
 	unlocked_echoes = []
 	main_echo = ""
@@ -415,6 +420,7 @@ func _apply_augment(id: String) -> void:
 func start_combat() -> bool:
 	if not is_active or state != RunState.SHOP:
 		return false
+	_equip_waiting_items()
 	_set_state(RunState.BOSS_COMBAT if round_index >= BOSS_ROUND else RunState.COMBAT_WAVE)
 	return true
 
@@ -680,7 +686,7 @@ func buy_offer(index: int) -> bool:
 			if not _can_receive_item(String(offer.id)):
 				return false
 			spend_gold(cost)
-			add_item_to_bench(String(offer.id))
+			_receive_bought_item(String(offer.id))
 		"talent":
 			var w := StringName(String(offer.weapon))
 			if not unlocked_weapons.has(w) or int(weapon_talents.get(w, 0)) >= Rules.MAX_TALENT:
@@ -716,10 +722,76 @@ func _after_shop_action() -> void:
 
 # --- Trang bị & Kho đồ ---------------------------------------------------------
 
+## Mua món này có chỗ để không: ô đồ còn trống, hoặc túi nhận được.
 func _can_receive_item(id: String) -> bool:
+	return not auto_slot_for(id).is_empty() or _bag_can_take(id)
+
+
+## Túi còn ô, hoặc món này là bản thứ ba nên gộp ngay.
+func _bag_can_take(id: String) -> bool:
 	if bench_items.size() < Rules.BENCH_SIZE:
 		return true
 	return Rules.count_copies(_containers(_weapon_priority()), id, 1) >= 2
+
+
+## Ô trống mà món `id` tự lắp vào khi mua: vũ khí hợp với nó (đang cầm trước), rồi ô Echo Chính (món chung).
+## {"zone", "weapon", "index"}; rỗng = hết chỗ, để trong túi.
+func auto_slot_for(id: String) -> Dictionary:
+	return auto_slot(id, _weapon_priority(), weapon_items, main_echo != "" and echo_item == null)
+
+
+static func auto_slot(id: String, order: Array, items: Dictionary, echo_free: bool) -> Dictionary:
+	var def: Resource = Catalog.item(id)
+	if def == null:
+		return {}
+	for w in order:
+		var n: int = (items.get(w, []) as Array).size()
+		if n < Rules.WEAPON_SLOTS and Rules.item_effect_active_for_weapon(def.tags, w):
+			return {"zone": "weapon", "weapon": w, "index": n}
+	return {"zone": "echo", "index": 0} if echo_free and Rules.item_is_universal(def.tags) else {}
+
+
+## Mua xong: gộp sao nếu đủ ba bản, rồi lắp luôn vào ô trống hợp nhất; hết ô thì nằm trong túi. Món ghép từ hai vũ khí
+## khác nhau thì để trong túi cho người chơi chọn (loc.choose) – quên lắp thì `start_combat` tự lắp.
+func _receive_bought_item(id: String) -> void:
+	bench_items.append(Rules.make_item(id, 1))
+	var events := try_auto_merge_items()
+	var loc := {"zone": "bench", "index": bench_items.size() - 1}
+	if not events.is_empty():
+		loc = (events[-1].loc as Dictionary).duplicate()
+	if String(loc.zone) != "bench" or bool(loc.get("choose", false)):
+		item_placed.emit(id, loc)
+		return
+	var to := auto_slot_for(id)
+	if not to.is_empty():
+		_bench_to_slot(int(loc.index), to)
+		loc = to
+	item_placed.emit(id, loc)
+
+
+func _bench_to_slot(index: int, to: Dictionary) -> void:
+	var it: Dictionary = bench_items.pop_at(index)
+	if String(to.zone) == "echo":
+		echo_item = it
+		return
+	var slots: Array = weapon_items.get(to.weapon, [])
+	slots.append(it)
+	weapon_items[to.weapon] = slots
+
+
+## Món ghép còn chờ trong túi mà đã ra sân: lắp vào ô hợp nhất như món mới mua.
+func _equip_waiting_items() -> void:
+	for w: Dictionary in _waiting_items:
+		var at := _find_item(bench_items, w)
+		var to := auto_slot_for(String(w.id)) if at >= 0 else {}
+		if not to.is_empty():
+			_bench_to_slot(at, to)
+	_waiting_items = []
+
+
+static func _find_item(arr: Array, it: Dictionary) -> int:
+	return arr.rfind_custom(func(x: Variant) -> bool:
+		return x is Dictionary and String(x.id) == String(it.id) and int(x.star) == int(it.star))
 
 
 ## Đếm số bản đang sở hữu của `item_id` (trên Vũ khí, Echo Chính và Kho); star = -1 đếm mọi sao.
@@ -736,25 +808,79 @@ func count_owned_copies(item_id: String, star: int = -1) -> int:
 func add_item_to_bench(id: String, star: int = 1) -> bool:
 	if Catalog.item(id) == null:
 		return false
-	if bench_items.size() >= Rules.BENCH_SIZE and not (star == 1 and _can_receive_item(id)):
+	if bench_items.size() >= Rules.BENCH_SIZE and not (star == 1 and _bag_can_take(id)):
 		return false
 	bench_items.append(Rules.make_item(id, star))
 	try_auto_merge_items()
 	return true
 
 
+## Gộp ba bản giống nhau. Sự kiện: {id, star, loc (chỗ món gộp nằm), from (các ô vũ khí / Echo / túi góp bản)}.
 func try_auto_merge_items() -> Array:
 	var order := _weapon_priority()
 	var containers := _containers(order)
+	var before := containers.map(func(c: Array) -> Array: return c.duplicate(true))
 	var events := Rules.merge_items(containers)
 	if events.is_empty():
 		return events
-	_write_back_containers(order, containers)
-	var located: Array = []
 	for e in events:
-		located.append(_describe_container(order, int(e.container)).merged(e, true))
-	items_merged.emit(located)
-	return located
+		e["from"] = _merge_sources(order, before, e)
+		_settle_merged(order, containers, before, e)
+	_write_back_containers(order, containers)
+	for e in events:
+		var ci := int(e.container)
+		var loc := _describe_container(order, ci)
+		var arr: Array = bench_items if String(loc.zone) == "bench" else ([echo_item] if String(loc.zone) == "echo" else weapon_items[order[ci]])
+		loc["index"] = maxi(_find_item(arr, e), 0)
+		if bool(e.get("choose", false)):
+			loc["choose"] = true
+			_waiting_items.append({"id": e.id, "star": e.star})
+		e["loc"] = loc
+	items_merged.emit(events)
+	return events
+
+
+## Ô đang giữ các bản góp vào món gộp `e` (bản thấp sao hơn), trước khi gộp.
+func _merge_sources(order: Array[StringName], before: Array, e: Dictionary) -> Array:
+	var out: Array = []
+	for ci in before.size():
+		for i in before[ci].size():
+			var it: Dictionary = before[ci][i]
+			if String(it.id) == String(e.id) and int(it.star) < int(e.star):
+				out.append(_describe_container(order, ci).merged({"index": i, "container": ci}))
+	return out
+
+
+## Món gộp nằm đâu: vũ khí (hợp với nó) giữ nhiều bản nhất; hai chỗ giữ bằng nhau → vào túi cho người chơi chọn,
+## túi đầy thì lên vũ khí đang cầm (hoặc vũ khí đầu tiên có bản đó).
+func _settle_merged(order: Array[StringName], containers: Array, before: Array, e: Dictionary) -> void:
+	var tags: PackedStringArray = Catalog.item(String(e.id)).tags
+	var homes: Array[int] = []      # các chỗ cùng giữ nhiều bản nhất
+	var count := {}
+	for s: Dictionary in e.from:
+		var ci := int(s.container)
+		var ok := Rules.item_effect_active_for_weapon(tags, order[ci]) if ci < order.size() else ci == order.size()
+		if ok:
+			count[ci] = int(count.get(ci, 0)) + 1
+	for ci: int in count:
+		if count[ci] == count.values().max():
+			homes.append(ci)
+	var bag := containers.size() - 1
+	var to := int(e.container)
+	if homes.size() == 1:
+		to = homes[0]
+	elif homes.size() > 1:
+		to = bag if Rules.compact(containers[bag]).size() < Rules.BENCH_SIZE else homes[0]
+		e["choose"] = to == bag
+	if to == int(e.container):
+		return
+	var from: Array = containers[int(e.container)]
+	var at := _find_item(from, e)
+	if at < 0:
+		return      # đã gộp tiếp lên nấc trên
+	(containers[to] as Array).append(from[at])
+	from[at] = null
+	e["container"] = to
 
 
 func _weapon_priority() -> Array[StringName]:
@@ -789,10 +915,8 @@ func _write_back_containers(order: Array[StringName], containers: Array) -> void
 
 func _describe_container(order: Array[StringName], ci: int) -> Dictionary:
 	if ci < order.size():
-		return {"zone": "weapon", "key": String(order[ci])}
-	if ci == order.size():
-		return {"zone": "echo", "key": 0}
-	return {"zone": "bench", "key": ""}
+		return {"zone": "weapon", "weapon": order[ci]}
+	return {"zone": "echo" if ci == order.size() else "bench"}
 
 
 func equip_from_bench(bench_index: int, weapon: StringName) -> bool:

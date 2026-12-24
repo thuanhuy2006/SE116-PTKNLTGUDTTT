@@ -304,9 +304,9 @@ func t_merge() -> void:
 	m.weapon_items = {&"Sword": [Rules.make_item("energy_core")], &"Gun": [Rules.make_item("energy_core")]}
 	m.bench_items = []
 	m.add_item_to_bench("energy_core")
-	check((m.weapon_items[&"Gun"] as Array).size() == 1 and int(m.weapon_items[&"Gun"][0].star) == 2
-		and (m.weapon_items[&"Sword"] as Array).is_empty() and m.bench_items.is_empty(),
-		"Manager: mua bản thứ 3 → 2★ nằm ở Súng (đang cầm), Kiếm & Kho trống")
+	check((m.weapon_items[&"Gun"] as Array).is_empty() and (m.weapon_items[&"Sword"] as Array).is_empty()
+		and m.bench_items.size() == 1 and int(m.bench_items[0].star) == 2,
+		"Manager: hai bản ở hai vũ khí khác nhau, thêm bản thứ 3 → 2★ nằm trong Kho để người chơi chọn")
 	# Hợp nhất cùng echo_item trên Ô Echo Chính
 	m.unlocked_echoes.assign(["echo_sword"])
 	m.main_echo = "echo_sword"
@@ -504,9 +504,11 @@ func t_shop_ops() -> void:
 	check(erm.locked_shop_offers[0] == offer0 and erm.locked_shop_offers[3] == offer3,
 		"qua trận mới giữ nguyên ô đã khóa")
 	g = erm.gold
-	check(erm.buy_offer(0) and erm.gold == g - 3 and erm.bench_items.size() == 1
+	var held: StringName = erm.current_weapon
+	check(erm.buy_offer(0) and erm.gold == g - 3 and erm.bench_items.is_empty() and (erm.weapon_items[held] as Array).size() == 1
 		and bool(erm.locked_shop_offers[0].sold) and not bool(erm.locked_shop_offers[0].locked),
-		"mua ô đang khóa → vào Kho, sold=true và tự mở khóa ô")
+		"mua ô đang khóa → lắp luôn vào vũ khí đang cầm, sold=true và tự mở khóa ô")
+	check(erm.unequip_to_bench(held, 0) and erm.bench_items.size() == 1, "tháo món vừa mua về Kho")
 	check(not erm.buy_offer(0) and not erm.toggle_offer_lock(0), "ô đã bán không mua lại / không khóa được")
 	erm.locked_shop_offers[1] = {"kind": "talent", "id": "Gun", "weapon": "Gun", "rarity": 0, "cost": 4, "sold": false, "locked": false}
 	erm.locked_shop_offers[2] = {"kind": "stat", "id": "stat_max_hp", "rarity": 3, "cost": 12, "sold": false, "locked": false}

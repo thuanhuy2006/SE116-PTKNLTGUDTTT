@@ -130,7 +130,7 @@ func t_star_rings() -> void:
 	check(shop.find_child("OfferCard_0", true, false).find_child("StarRing3", true, false) != null, "đang xem thẻ vẫn thấy vòng")
 	await create_timer(0.45, true, false, true).timeout
 	_press("BuyButton")
-	check(erm.bench_items.size() == 1 and int(erm.bench_items[0].star) == 3, "mua thẻ có vòng 3 sao: đúng là ra món 3 sao")
+	check(erm.bench_items.is_empty() and int(erm.weapon_items[&"Sword"][0].star) == 3, "mua thẻ có vòng 3 sao: đúng là ra món 3 sao")
 	await _restock()
 
 
@@ -289,7 +289,7 @@ func t_look_then_buy() -> void:
 		"cột Foxy: có Hút máu, Hồi năng lượng; không còn Tốc đánh / Tốc chạy / Nội tại")
 	check(_texts("StatsPanel").contains("110%"), "cột Foxy hiện sát thương sau khi lắp: 110%")
 	await create_timer(0.45, true, false, true).timeout
-	check(_press("BuyButton") and erm.gold == 97 and erm.bench_items.size() == 1, "bấm Mua: trừ 3 vàng, đồ vào túi")
+	check(_press("BuyButton") and erm.gold == 97 and erm.bench_items.is_empty() and erm.weapon_items[&"Sword"].size() == 1, "bấm Mua: trừ 3 vàng, đồ lắp luôn vào Kiếm")
 	check(_btn("BuyButton") == null and not bool(_btn("Offer_0") != null and not _btn("Offer_0").disabled), "mua xong bỏ chọn, thẻ đã bán khóa lại")
 	await _restock()
 	_press("Offer_0")
@@ -311,10 +311,13 @@ func t_look_then_buy() -> void:
 	var ids := ["fire_ring", "frost_shard", "storm_eye", "energy_core", "armor_breaker", "lightning_gauntlet", "swift_feather", "phoenix_heart", "eternal_crown", "vampiric_blade"]
 	erm.bench_items = ids.map(func(id: String) -> Dictionary: return Rules.make_item(id, 1))
 	shop.call("refresh")
-	check(_btn("BuyButton").disabled, "túi đầy: nút Mua tắt")
+	check(not _btn("BuyButton").disabled, "túi đầy nhưng Kiếm còn ô trống: vẫn mua được")
+	erm.weapon_items[&"Sword"] = ["fire_ring", "frost_shard", "storm_eye"].map(func(id: String) -> Dictionary: return Rules.make_item(id, 3))
+	shop.call("refresh")
+	check(_btn("BuyButton").disabled, "túi và ô đồ đều đầy: nút Mua tắt")
 	_press("Offer_4")
 	_press("Offer_4")
-	check(erm.gold == 100, "túi đầy: nháy đúp cũng không mất vàng")
+	check(erm.gold == 100, "túi và ô đồ đều đầy: nháy đúp cũng không mất vàng")
 	await _restock()
 	_press("Offer_0")
 	_press("RerollButton")

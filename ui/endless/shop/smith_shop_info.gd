@@ -7,6 +7,7 @@ extends RefCounted
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const Catalog := preload("res://data/endless/endless_catalog.gd")
+const RunManager := preload("res://autoload/endless_run_manager.gd")
 
 const WEAPON_NAMES := {"Sword": "Kiếm", "Fan": "Quạt", "Gun": "Súng", "Hammer": "Búa"}
 ## Món phòng thủ: đeo cho Echo thì truyền 50% sang Foxy (khớp EndlessCombatModifier).
@@ -176,14 +177,30 @@ static func _apply_focus(run: Node, s: Dictionary, focus: Dictionary) -> bool:
 					return true
 				"item":
 					s.bench.append(Rules.make_item(id, 1))
-					if _merge(run, s):
-						return true
-					return _equip(s, s.bench.size() - 1)
+					var merged := _merge(run, s)
+					return _auto_place(run, s, id) or merged
 		"item":
 			var loc: Dictionary = focus.get("loc", {})
 			if String(loc.get("zone", "")) == "bench":
 				return _equip(s, int(loc.get("index", -1)))
 	return false
+
+
+## Món vừa mua (nằm cuối túi, hoặc bản vừa gộp) tự lắp vào ô như EndlessRunManager._receive_bought_item, trên bản sao.
+static func _auto_place(run: Node, s: Dictionary, id: String) -> bool:
+	var at: int = s.bench.rfind_custom(func(it: Variant) -> bool: return it is Dictionary and String(it.id) == id)
+	if at < 0:
+		return false
+	var loc: Dictionary = RunManager.auto_slot(id, run.call("_weapon_priority"), s.items, s.main != "" and s.echo_item == null)
+	if loc.is_empty():
+		return false
+	if String(loc.zone) == "echo":
+		s.echo_item = s.bench.pop_at(at)
+		return true
+	var slots: Array = s.items.get(loc.weapon, [])
+	slots.append(s.bench.pop_at(at))
+	s.items[loc.weapon] = slots
+	return true
 
 
 static func _equip(s: Dictionary, bench_index: int) -> bool:
@@ -217,6 +234,7 @@ static func _merge(run: Node, s: Dictionary) -> bool:
 		s.items[order[i]] = Rules.compact(boxes[i])
 	var e := Rules.compact(boxes[order.size()])
 	s.echo_item = e[0] if not e.is_empty() else null
+	s.bench = Rules.compact(boxes[order.size() + 1])
 	return true
 
 
