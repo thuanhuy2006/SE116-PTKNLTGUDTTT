@@ -273,6 +273,8 @@ func _burst(at: Vector3) -> void:
 	p.initial_velocity_max = 5.0
 	p.gravity = Vector3(0, -3, 0)
 	var m := SphereMesh.new()
+	m.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	m.rings = 3
 	m.radius = 0.07
 	m.height = 0.14
 	var mat := StandardMaterial3D.new()

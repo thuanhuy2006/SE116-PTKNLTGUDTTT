@@ -58,8 +58,10 @@ void vertex() {
 
 void fragment() {
 	float h_norm = clamp((v_local_pos.y - y_min) / max(y_max - y_min, 0.001), 0.0, 1.0);
-	float n_coarse = vnoise(v_local_pos.xz * 7.5 + vec2(v_local_pos.y * 5.2, v_local_pos.z * 3.1));
-	float n_fine = vnoise(v_local_pos.xy * 21.0 + v_local_pos.zy * 17.0);
+	// chưa tan rã thì không điểm ảnh nào dùng tới nhiễu → khỏi tính (8 lần băm / điểm ảnh, 3 trụ cao gần kín màn hình)
+	bool dissolving = dissolve_progress > 0.001;
+	float n_coarse = !dissolving ? 0.0 : vnoise(v_local_pos.xz * 7.5 + vec2(v_local_pos.y * 5.2, v_local_pos.z * 3.1));
+	float n_fine = !dissolving ? 0.0 : vnoise(v_local_pos.xy * 21.0 + v_local_pos.zy * 17.0);
 	float grain = mix(n_coarse, n_fine, 0.42);
 	float height_val = h_norm + (grain - 0.5) * 0.24;
 	float cutoff = mix(-0.22, 1.24, dissolve_progress);

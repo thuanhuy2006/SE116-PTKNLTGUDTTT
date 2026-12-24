@@ -224,10 +224,11 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		"Có đủ 4 Cột Đền Cổ Đại tự nhiên Blender ở 4 góc NW / SW / NE / SE được xếp vuông góc (rot.y=0)"
 	)
 
-	var chasm_floor := room.get_node_or_null("Architecture/SunkenChasm/ChasmFloor") as MeshInstance3D
-	var chasm_floor_top := chasm_floor.global_position.y + (chasm_floor.mesh as BoxMesh).size.y * 0.5 if chasm_floor != null and chasm_floor.mesh is BoxMesh else 0.0
-	_assert(chasm_floor != null and chasm_floor_top <= -7.5,
-		"Ngoài tường Nam có SunkenChasm chìm sâu (%.2fm <= -7.5m)" % chasm_floor_top)
+	# các khối của vực gộp thành một mesh lúc vào màn (Level.merge_all)
+	var chasm := room.get_node_or_null("Architecture/SunkenChasm/Merged") as MeshInstance3D
+	var chasm_bottom := (chasm.global_transform * chasm.get_aabb()).position.y if chasm != null else 0.0
+	_assert(chasm != null and chasm_bottom <= -7.5,
+		"Ngoài tường Nam có SunkenChasm chìm sâu (%.2fm <= -7.5m)" % chasm_bottom)
 
 	var north_top := wall_north_upper.global_position.y + (wall_north_upper.shape as BoxShape3D).size.y * 0.5 if wall_north_upper else 0.0
 	var east_top := wall_east_upper.global_position.y + (wall_east_upper.shape as BoxShape3D).size.y * 0.5 if wall_east_upper else 0.0
@@ -330,7 +331,7 @@ func _test_boss_room_layout_occlusion_and_combat() -> void:
 		player.global_position = Vector3(29.3, 0.0, 2.0)
 		await create_timer(0.40).timeout
 		var east_wall_m := room.get_node_or_null("Architecture/WallEast/Mesh") as MeshInstance3D
-		var east_tomb_col_m := room.get_node_or_null("Architecture/WallColumns/WallCol_EastTomb_S/Shaft") as MeshInstance3D
+		var east_tomb_col_m := room.get_node_or_null("Architecture/WallColumns/WallCol_EastTomb_S/Merged") as MeshInstance3D
 		_assert(
 			east_wall_m != null and float(occ.call("get_mesh_fade", east_wall_m)) == 0.0
 			and east_tomb_col_m != null and float(occ.call("get_mesh_fade", east_tomb_col_m)) > 0.5,

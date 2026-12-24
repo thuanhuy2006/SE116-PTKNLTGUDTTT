@@ -12,6 +12,8 @@ const ENDLESS_HOOKS := preload("res://data/endless/endless_hooks.gd")
 const BOSS_VFX := preload("res://entities/enemies/desert/pharaoh_boss_vfx.gd")
 const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 const PILLAR_MODEL_SCENE := preload("res://assets/models/desert/tomb_healing_pillar/tomb_healing_pillar.glb")
+const FlashLight := preload("res://components/perf/flash_light.gd")
+const WARM_LIT := [DISSOLVE_SHADER]   # ShaderWarmup vẽ trước cả bản có đèn điểm (trụ mọc giữa phòng đầy đuốc)
 const DISSOLVE_SHADER := preload("res://assets/shaders/sand_pillar_dissolve.gdshader")
 
 @export var wind_hits_required: int = 5
@@ -92,6 +94,7 @@ func _ready() -> void:
 		_col_shape.shape = _col_shape.shape.duplicate()
 
 	_build_visual()
+	FlashLight.mark_under(self)   # phòng Pharaoh: đèn chỉ chiếu vật đã đánh dấu
 	var broken := _compute_broken_tier_count()
 	if broken > 0:
 		_apply_collapsed_height_state(broken, false)

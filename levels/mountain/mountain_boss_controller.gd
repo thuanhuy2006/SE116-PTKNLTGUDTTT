@@ -737,8 +737,8 @@ func _build_clouds() -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = 1.0
 	mesh.height = 2.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
+	mesh.radial_segments = 12
+	mesh.rings = 6
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = cloud_color
 	mat.roughness = 1.0

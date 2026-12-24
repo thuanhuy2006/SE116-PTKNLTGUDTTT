@@ -987,6 +987,8 @@ func _drip_on() -> CPUParticles3D:
 	p.initial_velocity_max = 1.5
 	p.gravity = Vector3(0, -14, 0)
 	var sm := SphereMesh.new()
+	sm.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	sm.rings = 3
 	sm.radius = 0.05
 	sm.height = 0.14
 	var m := StandardMaterial3D.new()
@@ -1243,6 +1245,8 @@ func _trail(n: Node3D) -> void:
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.0
 	var sm := SphereMesh.new()
+	sm.radial_segments = 12   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	sm.rings = 6
 	sm.radius = 0.18
 	sm.height = 0.36
 	var m := StandardMaterial3D.new()

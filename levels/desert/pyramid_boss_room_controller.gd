@@ -434,7 +434,7 @@ func _apply_room_lighting(stage2_solar: bool) -> void:
 		tw.tween_property(sun, "light_energy", 0.85 if stage2_solar else 0.50, 0.8 * ts)
 		tw.tween_property(sun, "light_color", Color(1.0, 0.84, 0.46) if stage2_solar else Color(0.84, 0.65, 0.44), 0.8 * ts)
 	if we != null and we.environment != null:
-		tw.tween_property(we.environment, "ambient_light_energy", 0.72 if stage2_solar else 0.52, 0.8 * ts)
+		tw.tween_property(we.environment, "ambient_light_energy", 0.91 if stage2_solar else 0.95, 0.8 * ts)
 		tw.tween_property(we.environment, "ambient_light_color", Color(0.56, 0.44, 0.22) if stage2_solar else Color(0.38, 0.28, 0.18), 0.8 * ts)
 	if center_light != null:
 		tw.tween_property(center_light, "light_energy", 6.0 if stage2_solar else 3.8, 0.8 * ts)

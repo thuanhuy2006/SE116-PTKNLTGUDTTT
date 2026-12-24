@@ -917,6 +917,15 @@ func _run() -> void:
 	# thua trận boss = nạp lại map Sa mạc ở checkpoint gần nhất; hạ boss + qua cổng ra = hoàn thành map Sa mạc
 	root.set("restart_on_death", true)
 	root.set("restart_scene", "res://levels/desert/desert.tscn")
+	# đèn chỉ chiếu đồ đạc / Foxy / Boss, cột và chi tiết trang trí gộp lúc vào màn (Level, FlashLight – 12/2026)
+	root.set("flash_lights_marked", true)
+	root.set("room_lit", true)
+	root.set("steady_lights", [NodePath("Decor/Light_Center")] as Array[NodePath])
+	root.set("merge_each", [NodePath("Architecture/WallColumns"), NodePath("Architecture/NorthVaultColumns"),
+		NodePath("Architecture/EntranceDoubleDoors"), NodePath("Architecture/NorthVaultDoubleDoors")] as Array[NodePath])
+	root.set("merge_all", [NodePath("Architecture/Weathering"), NodePath("Architecture/SunkenChasm")] as Array[NodePath])
+	root.set("shadow_static", [NodePath("Architecture"), NodePath("Decor")] as Array[NodePath])
+	root.set("shadow_own", [NodePath("Architecture/WallSouth_0"), NodePath("Architecture/WallSouth_1"), NodePath("Architecture/WallSouth_2"), NodePath("Architecture/WallSouth_3"), NodePath("Architecture/WallSouth_4"), NodePath("Architecture/WallColumns"), NodePath("Architecture/NorthVaultColumns"), NodePath("Architecture/CoverPillars"), NodePath("Architecture/EntranceDoubleDoors"), NodePath("Architecture/WallWestChasmSkirt"), NodePath("Architecture/WallWestLintel"), NodePath("Architecture/WallWestLintelUpper"), NodePath("Architecture/WallWestNorth"), NodePath("Architecture/WallWestNorthUpper"), NodePath("Architecture/WallWestSouth"), NodePath("Architecture/WallWestSouthUpper"), NodePath("Architecture/EntranceArch"), NodePath("Architecture/NorthVaultDoubleDoors")] as Array[NodePath])
 	root.set("complete_message", "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh.")
 	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
 	host.set("player", player)

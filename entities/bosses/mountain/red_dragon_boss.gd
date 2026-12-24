@@ -1949,6 +1949,8 @@ func _set_fire_fx(on: bool, origin := Vector3.ZERO, dir := Vector3.FORWARD, leng
 		_fire_fx.scale_amount_min = 1.0
 		_fire_fx.scale_amount_max = 6.0
 		var m := SphereMesh.new()
+		m.radial_segments = 12   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+		m.rings = 6
 		m.radius = 0.4
 		m.height = 0.8
 		m.material = _glow_mat(Color(1.0, 0.45, 0.08), 3.5)
@@ -1984,6 +1986,8 @@ func _make_fire_patch(r: float) -> Node3D:
 	p.scale_amount_min = 1.0
 	p.scale_amount_max = 2.5
 	var m := SphereMesh.new()
+	m.radial_segments = 12   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	m.rings = 6
 	m.radius = 0.3
 	m.height = 0.6
 	m.material = _glow_mat(Color(1.0, 0.5, 0.1), 3.0)

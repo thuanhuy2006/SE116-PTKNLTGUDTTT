@@ -1261,6 +1261,13 @@ script = ExtResource("1_80si5")
 player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
 restart_on_death = true
+flash_lights_marked = true
+room_lit = true
+steady_lights = Array[NodePath]([NodePath("Decor/Light_Center")])
+merge_each = Array[NodePath]([NodePath("Architecture/WallColumns"), NodePath("Architecture/NorthVaultColumns"), NodePath("Architecture/EntranceDoubleDoors"), NodePath("Architecture/NorthVaultDoubleDoors")])
+merge_all = Array[NodePath]([NodePath("Architecture/Weathering"), NodePath("Architecture/SunkenChasm")])
+shadow_static = Array[NodePath]([NodePath("Architecture"), NodePath("Decor")])
+shadow_own = Array[NodePath]([NodePath("Architecture/WallSouth_0"), NodePath("Architecture/WallSouth_1"), NodePath("Architecture/WallSouth_2"), NodePath("Architecture/WallSouth_3"), NodePath("Architecture/WallSouth_4"), NodePath("Architecture/WallColumns"), NodePath("Architecture/NorthVaultColumns"), NodePath("Architecture/CoverPillars"), NodePath("Architecture/EntranceDoubleDoors"), NodePath("Architecture/WallWestChasmSkirt"), NodePath("Architecture/WallWestLintel"), NodePath("Architecture/WallWestLintelUpper"), NodePath("Architecture/WallWestNorth"), NodePath("Architecture/WallWestNorthUpper"), NodePath("Architecture/WallWestSouth"), NodePath("Architecture/WallWestSouthUpper"), NodePath("Architecture/EntranceArch"), NodePath("Architecture/NorthVaultDoubleDoors")])
 restart_scene = "res://levels/desert/desert.tscn"
 complete_message = "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh."
 

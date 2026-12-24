@@ -40,14 +40,15 @@ void fragment() {
 	float angle = atan(p.y, p.x);
 
 	// Viền vòng ngoài thanh mảnh với nhiễu đứt đoạn nhẹ tự nhiên
-	float ring_noise = vnoise(vec2(angle * 3.0 + TIME * rot_speed, r * 6.0));
+	// (nhiễu chỉ tính ở chỗ có dùng: ngoài vòng / góc tấm phẳng alpha luôn = 0 – hình không đổi)
 	float ring_dist = abs(r - ring_radius);
+	float ring_noise = (r < 1.0 && (pulse_repeat > 0.05 || ring_dist < ring_width)) ? vnoise(vec2(angle * 3.0 + TIME * rot_speed, r * 6.0)) : 0.0;
 	float ring_mask = smoothstep(ring_width, ring_width * 0.12, ring_dist) * mix(0.65, 1.15, ring_noise);
 
 	// Các nhánh khí xoáy logarit hút vào tâm (hoặc bung ra ngoài nếu inward_scroll < 0)
 	float spiral_phase = angle * swirl_arms + r * swirl_twist - TIME * rot_speed * 2.2;
 	float spiral_wave = pow(0.5 + 0.5 * sin(spiral_phase), 2.4);
-	float streak_noise = vnoise(vec2(angle * 2.5 - TIME * 1.8, r * 7.5 + TIME * inward_scroll));
+	float streak_noise = (r < 1.0 && r < max(ring_radius + 0.04, ring_radius * 0.52 + ring_width * 1.4)) ? vnoise(vec2(angle * 2.5 - TIME * 1.8, r * 7.5 + TIME * inward_scroll)) : 0.0;
 	float interior_fade = smoothstep(0.04, 0.22, r) * smoothstep(ring_radius + 0.04, ring_radius * 0.45, r);
 	float swirl_mask = spiral_wave * smoothstep(0.28, 0.85, streak_noise) * interior_fade * inner_mist * 2.2;
 

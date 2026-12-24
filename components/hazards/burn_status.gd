@@ -64,6 +64,8 @@ func _ready() -> void:
 	_fx.scale_amount_min = 0.6
 	_fx.scale_amount_max = 1.2
 	var m := SphereMesh.new()
+	m.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	m.rings = 3
 	m.radius = 0.12
 	m.height = 0.24
 	var mat := StandardMaterial3D.new()

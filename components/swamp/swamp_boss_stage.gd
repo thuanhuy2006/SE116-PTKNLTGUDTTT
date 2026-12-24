@@ -396,6 +396,8 @@ func _dust_puff(at: Vector3, n: int) -> void:
 	p.scale_amount_min = 1.0
 	p.scale_amount_max = 2.5
 	var sm := SphereMesh.new()
+	sm.radial_segments = 12   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	sm.rings = 6
 	sm.radius = 0.35
 	sm.height = 0.7
 	var m := StandardMaterial3D.new()
@@ -810,6 +812,8 @@ func _fireflies(parent: Node3D, at: Vector3, ext: Vector3) -> void:
 	p.initial_velocity_min = 0.1
 	p.initial_velocity_max = 0.4
 	var sm := SphereMesh.new()
+	sm.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	sm.rings = 3
 	sm.radius = 0.06
 	sm.height = 0.12
 	var m := StandardMaterial3D.new()

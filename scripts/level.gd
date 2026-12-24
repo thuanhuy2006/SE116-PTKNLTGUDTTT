@@ -29,6 +29,7 @@ var respawn_position := Vector3.ZERO
 ## Thông báo khi về đích (hoàn thành map)
 @export var complete_message := "Hoàn thành khu Rừng! Hệ sinh thái đã hồi sinh."
 const MESH_MERGE := preload("res://components/perf/mesh_merge.gd")
+const SHADOW_PROXY := preload("res://components/perf/shadow_proxy.gd")
 ## Checkpoint group cũ (checkpoint trước boss) – giờ mọi checkpoint đều lưu; giữ hằng số cho code cũ tham chiếu
 const FlashLight := preload("res://components/perf/flash_light.gd")
 const RESUME_GROUP := "resume_checkpoint"
@@ -57,9 +58,23 @@ var _bounds_t := 0.0
 ## 5–23 s và khựng khi quái / hiệu ứng hiện ra lần đầu). Game tạm dừng tới khi xong. Autotest (--script) bỏ qua, trừ
 ## khi SceneTree có meta "warmup_test".
 @export var warmup_shaders := true
-## Đèn chớp lúc đánh chỉ chiếu mặt đất, Foxy và Boss / quái (`FlashLight`) – bớt biến thể shader phải dịch. Chỉ bật cho màn
-## KHÔNG đặt sẵn đèn điểm (phòng Elderroot).
+## Đèn điểm chỉ chiếu mặt đất, Foxy và Boss / quái (`FlashLight`), không chiếu lên hiệu ứng – bớt biến thể shader phải dịch.
+## Phòng có đèn đặt sẵn (đuốc, dung nham) thì bật thêm `room_lit`.
 @export var flash_lights_marked := false
+## Cùng `flash_lights_marked`: mọi đồ đạc có sẵn trong phòng cũng nhận đèn như thường (Pharaoh, Hỏa Long)
+@export var room_lit := false
+## Cùng `room_lit`: vật chỉ nhận đèn chớp, bỏ qua đèn đặt sẵn (sàn nằm trên các đèn dung nham)
+@export var flash_only: Array[NodePath] = []
+## Cùng `room_lit`: đèn phủ cả sân đánh, lúc nào cũng bật (xem `FlashLight.STEADY_GROUP`)
+@export var steady_lights: Array[NodePath] = []
+## Gộp mesh mỗi NODE CON của các node này thành một (cột dựng từ nhiều khối – vẫn mờ riêng từng cột khi che camera)
+@export var merge_each: Array[NodePath] = []
+## Gộp mọi mesh dưới node này thành một (chi tiết trang trí không bao giờ che Foxy)
+@export var merge_all: Array[NodePath] = []
+## Bóng mặt trời của mọi vật đứng yên dưới các node này vẽ bằng một khối (`ShadowProxy`), trừ các nhánh `shadow_own`
+@export var shadow_static: Array[NodePath] = []
+## Nhánh vẫn tự đổ bóng: vật di chuyển, vật mờ đi khi che Foxy
+@export var shadow_own: Array[NodePath] = []
 
 ## Mô hình .glb tĩnh gồm nhiều mảnh (mỗi mảnh 1 lần vẽ): gộp mỗi vật thành 1 mesh / vật liệu lúc vào màn. Đo ở Ngã Tư map
 ## Sa mạc: 2 khối đá đẩy + bệ reset + 2 ổ khối = ~450 lần vẽ (cả khung hình nên ~150). Chỉ thêm model mà KHÔNG có code
@@ -92,7 +107,35 @@ func _exit_tree() -> void:
 		FlashLight.leave(self)
 
 
+func _merge_room() -> void:
+	for path in merge_each:
+		var n := get_node_or_null(path)
+		if n != null:
+			for c in n.get_children():
+				if c is Node3D:
+					MESH_MERGE.merge(c)
+	for path in merge_all:
+		var n := get_node_or_null(path) as Node3D
+		if n != null:
+			MESH_MERGE.merge(n)
+
+
 func _mark_flash_receivers() -> void:
+	if room_lit:
+		for c in get_children():
+			if c != player:
+				FlashLight.mark_under(c)
+		if player:
+			FlashLight.mark_under(player, true)
+		for path in flash_only:
+			var n := get_node_or_null(path)
+			if n != null:
+				FlashLight.mark_under(n, false, FlashLight.LAYER)
+		for path in steady_lights:
+			var n := get_node_or_null(path)
+			if n != null:
+				n.add_to_group(FlashLight.STEADY_GROUP)
+		return
 	for n: Node in find_children("*", "", true, false):
 		if n is ForestTerrain:
 			FlashLight.mark_under(n)
@@ -101,6 +144,8 @@ func _mark_flash_receivers() -> void:
 
 
 func _ready() -> void:
+	if not Engine.is_editor_hint():
+		_merge_room()
 	if flash_lights_marked and not Engine.is_editor_hint():
 		_mark_flash_receivers()
 	# Vật khôi phục trạng thái đã giải (cổng / cầu / bụi gai) không được lia camera lúc vừa vào màn
@@ -145,6 +190,8 @@ func _ready() -> void:
 	var settings := get_tree().root.get_node_or_null("SettingsManager")
 	if settings and not Engine.is_editor_hint():
 		settings.call("apply_graphics_to", self)
+	if not Engine.is_editor_hint() and not shadow_static.is_empty():
+		SHADOW_PROXY.build(self, shadow_static, shadow_own)   # sau khi mức đồ họa quyết định có bóng mặt trời hay không
 	var notes := get_node_or_null("EditorNotes")
 	if notes:
 		notes.visible = show_notes_in_game

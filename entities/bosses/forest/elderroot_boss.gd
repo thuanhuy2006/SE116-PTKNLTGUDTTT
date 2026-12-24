@@ -2796,6 +2796,8 @@ class SeedStrike extends Node3D:
 		p.initial_velocity_min = 2.0
 		p.initial_velocity_max = 5.0
 		var m := SphereMesh.new()
+		m.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+		m.rings = 3
 		m.radius = 0.08
 		m.height = 0.16
 		m.material = _mat(Color(1.0, 0.7, 0.3, 1.0))
@@ -4526,6 +4528,8 @@ func _dark_env(on: bool, time: float) -> void:
 		_spores.initial_velocity_min = 0.1
 		_spores.initial_velocity_max = 0.4
 		var sm := SphereMesh.new()
+		sm.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+		sm.rings = 3
 		sm.radius = 0.06
 		sm.height = 0.12
 		var m := StandardMaterial3D.new()

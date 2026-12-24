@@ -937,6 +937,24 @@ Hiện trạng liên quan điện thoại:
   - Cách đo: chèn vào `index.html` bản thử đoạn ghi `#define` của từng chương trình (`__glz.src`) + bọc hàm WebGL theo khung → biết cú khựng là
     dịch shader hay đọc ngược GPU.
 
+### 2026-12-24 – Vô Tận: phòng Pharaoh và Hỏa Long trên máy tính
+
+Chrome, Intel UHD, mức Vừa (trước = bản `ddc22389`):
+
+| | Trước | Sau |
+|---|---|---|
+| Vào Pharaoh | 17 s | 8,5–9 s |
+| Pharaoh, nửa đầu | 54 FPS, khựng 0,21–0,24 s | 57–58 FPS, khựng 0,09 s |
+| Pharaoh, có khiên + 3 trụ | 33 FPS | 41 FPS |
+| Vào Hỏa Long | 14 s | 5 s |
+| Hỏa Long, nửa đầu | 46 FPS (lúc máy nóng), khựng 0,17 s | 56–57 FPS, khựng 0,11–0,14 s |
+| Hỏa Long, giai đoạn 2 | chưa đo | 52 FPS, khựng 0,06 s |
+
+- Nguyên nhân: hạt dùng `SphereMesh` mặc định (tàn lửa 507k + mây 374k + lửa rồng 1,3 triệu tam giác); đèn phòng × hiệu ứng = nhiều biến thể shader; bóng mặt trời ~200 lượt vẽ ở phòng kín; nhiễu tính cả ở chỗ trong suốt (`sand_pillar_dissolve`, `wind_ground_ring` – đã so từng điểm ảnh, không đổi).
+- Sửa lỗi của đợt trước: bỏ `TombFillLight` nhưng controller vẫn kéo sáng nền về 0,52 / 0,72 → phòng tối đi giữa trận.
+- REDMI Note 15 Pro, mức Thấp: Pharaoh 29–30 FPS cả hai giai đoạn; Hỏa Long 45 / 42 FPS (lúc đổi giai đoạn khựng một lần 0,26 s).
+- Còn lại: Pharaoh lúc có khiên bị giới hạn bởi card đồ họa (3 phễu cát + dải hồi máu phủ rộng).
+
 ## Nguồn tham khảo
 
 - Godot – Exporting for the Web (4.7): https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html
