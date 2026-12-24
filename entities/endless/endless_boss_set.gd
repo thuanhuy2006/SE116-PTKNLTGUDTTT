@@ -59,7 +59,7 @@ func add_riser(n: Node3D, depth: float) -> void:
 	n.visible = false
 
 
-## Mở màn: mọi vật trồi lên khỏi sàn trong bụi, xong thì `_risen()`. Foxy đứng im lúc đó.
+## Mở màn: mọi vật trồi lên khỏi sàn trong bụi, xong thì `_risen()`. Foxy đứng im lúc đó (không kẹt trong cột).
 func rise() -> void:
 	if player != null:
 		player.set("cinematic_lock", true)
@@ -68,9 +68,10 @@ func rise() -> void:
 	var i := 0
 	for n: Node3D in _risers:
 		n.visible = true
-		var late := 0.08 * float(i)
+		var late := minf(0.08, 0.6 / _risers.size()) * float(i)
 		tw.tween_property(n, "position:y", n.position.y + float(_risers[n]), RISE_TIME).set_delay(late).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		_dust(n.global_position * Vector3(1, 0, 1), RISE_TIME + late)
+		if i % _dust_every() == 0:
+			_dust(n.global_position * Vector3(1, 0, 1), RISE_TIME + late)
 		i += 1
 	tw.chain().tween_callback(_risen)
 
@@ -87,11 +88,31 @@ func sink() -> void:
 	Sfx.play(&"lever_gate", -4.0)
 	var tw := create_tween().set_parallel()
 	tw.tween_interval(0.05)
+	var i := 0
 	for n: Node3D in _risers:
 		if is_instance_valid(n) and n.visible:
 			tw.tween_property(n, "position:y", n.position.y - float(_risers[n]), SINK_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			_dust(n.global_position * Vector3(1, 0, 1), SINK_TIME)
+			if i % _dust_every() == 0:
+				_dust(n.global_position * Vector3(1, 0, 1), SINK_TIME)
+			i += 1
 			tw.tween_callback(n.hide).set_delay(SINK_TIME)
+
+
+## Trận đã chốt (EndlessArena.on_boss_round_finished): trả lại mọi thứ của sân (camera, trời, vũ khí…) rồi biến mất.
+func close() -> void:
+	reset_player()
+	queue_free()
+
+
+func reset_player() -> void:
+	Engine.time_scale = 1.0
+	if player != null and player.has_method("set_camera_zoom"):
+		player.call("set_camera_zoom", 1.0, 0.6)
+
+
+## Nhiều vật trồi cùng lúc thì chỉ bụi ở vài chỗ.
+func _dust_every() -> int:
+	return maxi(1, ceili(_risers.size() / 8.0))
 
 
 func _dust(at: Vector3, seconds: float) -> void:

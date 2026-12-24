@@ -6,9 +6,10 @@ extends SceneTree
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const ARENA := "res://levels/endless/endless_arena.tscn"
-const STORY_ROOM := {"pharaoh": "res://levels/desert/pyramid_boss_room.tscn"}
+const STORY_ROOM := {"pharaoh": "res://levels/desert/pyramid_boss_room.tscn", "elderroot": "res://levels/forest/forest_boss.tscn"}
 ## Số chỉnh riêng cho sân tròn – được phép khác màn cốt truyện
-const PLACE_KEYS := ["arena_center", "arena_min", "arena_max", "front_dir", "wave_ring_max_radius"]
+const PLACE_KEYS := ["arena_center", "arena_min", "arena_max", "front_dir", "wave_ring_max_radius",
+		"arena_radius", "move_radius", "flower_points", "wall_point", "in_arena", "dark_strength"]
 
 var passes := 0
 var failures: Array[String] = []
@@ -19,6 +20,7 @@ var foxy: Node
 var bridge: Node
 var boss: Node
 var _backup := {}
+var _fog0 := 0.0
 
 
 func _initialize() -> void:
@@ -59,6 +61,8 @@ func _run() -> void:
 	var only := OS.get_cmdline_user_args()
 	if only.is_empty() or only.has("pharaoh"):
 		await t_pharaoh()
+	if only.is_empty() or only.has("elderroot"):
+		await t_elderroot()
 	if current_scene != null:
 		current_scene.free()
 	paused = false
@@ -94,6 +98,7 @@ func _enter(kind: StringName, st: int) -> bool:
 	foxy = arena.get_node("Player")
 	foxy.camera_focus_enabled = false
 	await steps(5)
+	_fog0 = arena.world_env.environment.fog_density
 	check(erm.boss_in_arena(), "%s đánh ngay trong sân" % erm.boss_name())
 	check(arena.start_round(), "bấm Ra sân! → vào trận Boss")
 	await steps(3)
@@ -281,6 +286,68 @@ func _only_pillars_are_safe(pillars: Array, h: Node) -> void:
 	h.heal_full()
 
 
+# --- Elderroot ----------------------------------------------------------------------------------
+
+func t_elderroot() -> void:
+	print("\n[Elderroot trong sân]")
+	_same_as_story("elderroot", "Elderroot")
+	if not await _enter(&"elderroot", 2):
+		return
+	check(is_equal_approx(float(boss.max_hp), 900.0 * Rules.boss_hp_scale(&"elderroot") * Rules.boss_hp_mult(2)), "máu theo hệ số Vô Tận")
+	check(await until(func() -> bool: return boss.state == boss.State.CHASE, 4.5), "Elderroot trồi lên và vào trận trong 4,5 giây")
+	check(not foxy.cinematic_lock and foxy.camera_pivot.get_node("Camera3D").current, "Foxy điều khiển được, camera chơi như thường")
+	var hud := arena.get_node("HUD/GameHud")
+	var bar: Array = hud.find_children("*", "", true, false).filter(func(n: Node) -> bool: return "boss_title" in n)
+	check(bar.size() == 1 and String(bar[0].boss_title).contains("Elderroot") and bar[0].is_visible_in_tree(), "thanh máu Boss hiện tên Elderroot")
+	var roots: Node = _set_node().get_node("Roots")
+	check(roots.get_children().all(func(r: Node3D) -> bool: return r.visible and _flat(r.global_position) > 18.0 and absf(r.global_position.y) < 0.3), "rễ mọc hết quanh rìa, không cái nào trong vùng đánh")
+	var h: Node = foxy.health_node
+	h.set("_invuln", 99999.0)
+	# rễ trồi chạy tới sát rìa sân, không tràn lên khán đài
+	foxy.global_position = Vector3(12, 0.1, 9)
+	boss.global_position = Vector3(0, 0, -5)
+	boss.set_physics_process(false)
+	boss.cast_roots(3)
+	boss._add_bulge_lane(Vector3(0, 0, -10), Vector3(1, 0, 0), minf(boss.erupt_length, boss._to_rim(Vector3(0, 0, -10), Vector3(1, 0, 0))))
+	var ends: Array = boss._lanes.map(func(L: Dictionary) -> float: return _flat(L.origin + L.dir * L.len))
+	check(ends.size() == 4 and ends.all(func(r: float) -> bool: return r > 16.5 and r < 17.6), "rễ trồi dừng ở mép sân %s" % [ends])
+	boss._clear_lanes()
+	boss.set_physics_process(true)
+	# hết nửa máu → pha 2 ở mép Bắc, vẫn trong sân
+	boss.take_hit(boss.hp * 0.6, Vector3.FORWARD)
+	var cut := [false]
+	check(await until(func() -> bool:
+		cut[0] = cut[0] or foxy.cinematic_lock or not foxy.camera_pivot.get_node("Camera3D").current
+		return boss.state == boss.State.PLANT, 2.5), "nửa máu → pha 2 cắm rễ ở mép Bắc trong 2,5 giây")
+	check(not cut[0], "chuyển pha không khóa Foxy, không cắt camera")
+	check(_flat(boss.global_position) < 15.0 and not foxy.cinematic_lock, "Boss đứng trong sân, Foxy điều khiển được")
+	h.set("_invuln", 0.0)
+	h.set("_quiet_immune", 0.0)
+	h.damage(99999, foxy.global_position + Vector3.FORWARD)
+	await steps(4)
+	check(erm.state == erm.RunState.REVIVE_PROMPT and erm.revive() and is_instance_valid(boss), "hết máu giữa pha 2 → hồi sinh, đánh tiếp")
+	paused = false
+	h.heal_full()
+	await steps(2)
+	h.set("_invuln", 99999.0)
+	# đòn cuối: chết ngay, không cảnh kết liễu
+	foxy.switch_weapon(&"Gun")
+	await steps(2)
+	boss.take_hit(99999.0, Vector3.FORWARD)
+	check(boss.is_dead(), "đòn cuối hạ luôn, không cảnh kết liễu")
+	cut[0] = false
+	check(await until(func() -> bool:
+		if erm.stage == 2:
+			cut[0] = cut[0] or foxy.cinematic_lock or not foxy.camera_pivot.get_node("Camera3D").current
+		return erm.stage == 3, 4.0), "→ Giai đoạn 3 trong 4 giây")
+	check(not cut[0], "lúc Boss gục không khóa Foxy, không cắt camera")
+	await steps(5)
+	check(foxy.camera_pivot.get_node("Camera3D").current and not foxy.cinematic_lock and is_equal_approx(Engine.time_scale, 1.0), "trả lại camera, điều khiển, tốc độ game")
+	check(String(foxy.current_weapon) == "Gun", "vẫn cầm vũ khí đang chơi (%s)" % foxy.current_weapon)
+	check(arena.find_children("FinisherCamera", "", true, false).is_empty() and arena.find_children("BossCineCamera", "", true, false).is_empty(), "không sót camera cảnh")
+	await _after_boss(3)
+
+
 ## Hạ Boss → sang Giai đoạn sau ngay tại sân này: cảnh Boss biến mất, sân về như thường, đánh trận mới được.
 func _finish_and_go_on(_kind: StringName, st: int) -> void:
 	boss.set("hp", 0.0)
@@ -290,6 +357,11 @@ func _finish_and_go_on(_kind: StringName, st: int) -> void:
 		boss.call("_die")
 	check(await until(func() -> bool: return get_nodes_in_group("solar_cover_pillar").all(func(p: Node3D) -> bool: return not p.visible), 2.3), "cột rút hết xuống sàn trước khi chốt trận")
 	check(await until(func() -> bool: return erm.stage == st + 1, 12.0), "hạ Boss → Giai đoạn %d" % (st + 1))
+	await _after_boss(st + 1)
+
+
+## Sân sau trận Boss: sạch cảnh Boss, về tông thường, vào được trận đầu Giai đoạn `st`.
+func _after_boss(st: int) -> void:
 	check(await until(func() -> bool: return _set_node() == null and arena.get_node_or_null("EndlessBossBridge") == null, 6.0), "cảnh Boss và cầu nối đã gỡ")
 	check(current_scene == arena, "vẫn là sân cũ, không đổi scene")
 	check(get_nodes_in_group("solar_cover_pillar").is_empty() and get_nodes_in_group("boss").is_empty(), "không còn cột, Boss sót lại")
@@ -301,5 +373,9 @@ func _finish_and_go_on(_kind: StringName, st: int) -> void:
 		arena.close_ui()
 		arena.advance_with_defaults()
 		await steps(10)
-	check(erm.state == erm.RunState.COMBAT_WAVE and erm.round_index == 1, "vào được trận %d-1 ngay" % (st + 1))
+	check(erm.state == erm.RunState.COMBAT_WAVE and erm.round_index == 1, "vào được trận %d-1 ngay" % st)
+	var env: Environment = arena.world_env.environment
+	await steps(90)
+	check(env.ambient_light_color.is_equal_approx(arena.current_theme.ambient) and is_equal_approx(env.fog_density, _fog0) and is_equal_approx(arena.sun.light_energy, arena.current_theme.sun_energy)
+		and is_equal_approx(foxy.get_camera_zoom(), 1.0), "ánh sáng, sương, camera về như thường")
 	check(await until(func() -> bool: return int(arena.director.alive_count()) > 0, 8.0), "quái trận mới ra")

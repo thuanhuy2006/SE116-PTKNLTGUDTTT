@@ -44,7 +44,7 @@ const ARENA_SCENE := "res://levels/endless/endless_arena.tscn"
 ## (levels/endless/bosses/<loại>_set.tscn – EndlessBossSet) trồi lên rồi rút xuống. Vệ Thần Sa Thạch (`golem`) đánh ngay trên sân, KHÔNG còn nằm trong vòng
 ## (giữ để dùng sau / test đặt `stage_boss`).
 const BOSS_INFO := {
-	&"elderroot": {"name": "Elderroot", "scene": "res://levels/forest/forest_boss.tscn"},
+	&"elderroot": {"name": "Elderroot", "scene": ARENA_SCENE},
 	&"pharaoh": {"name": "Pharaoh Khafra", "scene": ARENA_SCENE},
 	&"mire": {"name": "Vua Đầm Lầy", "scene": "res://levels/swamp/swamp_boss.tscn"},
 	&"dragon": {"name": "Hỏa Long", "scene": "res://levels/mountain/mountain_boss.tscn"},
@@ -56,7 +56,6 @@ const WEAPON_BOSS := {&"Sword": &"elderroot", &"Fan": &"pharaoh", &"Gun": &"mire
 const RANDOM_BOSSES: Array[StringName] = [&"elderroot", &"pharaoh", &"mire", &"dragon"]
 ## Scene Boss riêng (EndlessBossBridge tự gắn khi đổi sang).
 const BOSS_SCENES: Array[String] = [
-	"res://levels/forest/forest_boss.tscn",
 	"res://levels/swamp/swamp_boss.tscn",
 	"res://levels/mountain/mountain_boss.tscn",
 ]

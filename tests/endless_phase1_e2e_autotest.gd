@@ -11,7 +11,6 @@ extends SceneTree
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const ARENA := "res://levels/endless/endless_arena.tscn"
-const FOREST_BOSS := "res://levels/forest/forest_boss.tscn"
 const MOUNTAIN_BOSS := "res://levels/mountain/mountain_boss.tscn"
 const TITLE := "res://ui/title/title_screen.tscn"
 
@@ -321,18 +320,18 @@ func _shop_actions(shop: Control) -> void:
 # --- [4] Elderroot + Hồi sinh ------------------------------------------------------------------------
 
 func t_elderroot() -> void:
-	print("[4] Phòng Boss GĐ 1: Elderroot (scene gốc), Hồi sinh bằng Vàng")
+	print("[4] Boss GĐ 1: Elderroot trong sân, Hồi sinh bằng Vàng")
 	var shop := _modal(_arena(), "res://ui/endless/endless_shop_overlay.tscn")
 	check(_press(shop, "StartButton"), "bấm Vào Phòng Boss")
-	var scene := await _await_scene(FOREST_BOSS, 900)
-	check(scene != null, "chuyển sang scene gốc forest_boss.tscn")
+	await frames(4)
+	var scene := _arena()
+	check(scene != null and scene.get_node_or_null("BossSet/Elderroot") != null, "Elderroot vào thẳng sân, không chuyển scene")
 	if scene == null:
 		return
 	await frames(4)
 	var bridge := scene.get_node_or_null("EndlessBossBridge")
 	check(bridge != null and StringName(bridge.get("kind")) == &"elderroot", "EndlessBossBridge tự gắn (Elderroot)")
 	check(scene.get_node_or_null("EndlessHUD") != null, "scene Boss gắn EndlessHUD")
-	check(bool(scene.get("death_handled_externally")), "Level.death_handled_externally = true")
 	var arena_node: Node = scene.find_child("BossArena", true, false)
 	check(StringName(arena_node.get("reward_weapon")) == &"" and int(arena_node.get("reward_amber")) == 0
 		and arena_node.get("goal") == NodePath(""), "tắt phần thưởng Quạt / Hổ phách / LevelGoal Cốt truyện")
@@ -340,7 +339,6 @@ func t_elderroot() -> void:
 	check(is_equal_approx(float(boss.get("max_hp")), 900.0), "GĐ 1: Elderroot 900 máu (×1,30^0)")
 	var p := _player()
 	check(p.get("combat_modifier") != null and p.health_node.max_hp == erm.player_max_hp, "Foxy mang build run sang scene Boss")
-	arena_node.call("_on_enter", p)
 	_shield_player()
 	# Chờ hết đoạn Spawn_Intro (Boss không nhận đòn lúc gầm mở màn) rồi đánh 1 đòn
 	for i in 900:
@@ -375,8 +373,11 @@ func t_elderroot() -> void:
 	var gold1: int = erm.gold
 	boss.set("hp", 0.0)
 	boss.call("_die")
-	var back := await _await_scene(ARENA, 900)
-	check(back != null, "hạ Boss → 2,5 s sau về Đấu trường")
+	for i in 900:
+		await process_frame
+		if erm.stage == 2:
+			break
+	check(_arena() == scene, "hạ Boss → vẫn ở nguyên sân")
 	check(erm.stage == 2 and erm.bosses_defeated == 1 and int(erm.get_record().total_bosses_defeated) == 1,
 		"sang GĐ 2, Kỷ lục Boss đã hạ +1")
 	check(erm.gold >= gold1 + 12, "thưởng Boss 10 + 1 × 2 = 12 Vàng + lãi / chuỗi (%d → %d)" % [gold1, erm.gold])

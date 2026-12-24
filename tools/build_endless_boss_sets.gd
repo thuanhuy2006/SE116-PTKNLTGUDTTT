@@ -12,6 +12,7 @@ var _room: Node
 
 func _initialize() -> void:
 	_pharaoh()
+	_elderroot()
 	quit()
 
 
@@ -86,3 +87,46 @@ func _pharaoh() -> void:
 	ctrl.set("heal_half_size", 11.0)
 	ctrl.set("cinematic_time_scale", 0.8)
 	_save("pharaoh")
+
+
+func _elderroot() -> void:
+	_open("elderroot", "res://levels/forest/forest_boss.tscn")
+	var boss := _take("Gameplay/Elderroot", Vector3(0, 0, -5))
+	# sân rộng hơn trảng rừng (18 so với 15 m): rễ, hoa, chỗ đứng pha 2 giãn theo
+	boss.set("arena_radius", 17.2)
+	boss.set("move_radius", 13.0)
+	boss.set("flower_points", PackedVector3Array([Vector3(-11, 0, -5), Vector3(11, 0, -5), Vector3(0, 0, 10)]))
+	boss.set("wall_point", Vector3(0, 0, -10.5))
+	boss.set("in_arena", true)
+	boss.set("dark_strength", 0.6)
+	var fight := _take("Gameplay/BossArena", Vector3(0, 0, 0)) as Area3D
+	fight.set("boss", NodePath("../Elderroot"))
+	fight.set("gates", [] as Array[NodePath])
+	fight.set("defeat_text", "")      # Vô Tận đã có dòng "Đã hạ Elderroot!"
+	fight.set("goal", NodePath(""))
+	fight.set("hud", NodePath("../../HUD/GameHud"))
+	fight.monitoring = false      # vào trận do cảnh gọi (elderroot_set.gd), không chờ bước vào vùng
+	var roots := Node3D.new()
+	roots.name = "Roots"
+	_set.add_child(roots)
+	var kinds := ["root_wall", "root_wall_tall", "root_wall_sparse"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	# góc 0 = Bắc; chừa phía Nam (camera nhìn từ đó)
+	for i in 19:
+		var a := deg_to_rad(-108.0 + 12.0 * i)
+		var r := 19.0 + rng.randf_range(-0.25, 0.35)
+		_root(roots, kinds[[0, 2, 1, 0, 2][i % 5]], Vector3(sin(a) * r, -0.15, -cos(a) * r), -a + rng.randf_range(-0.12, 0.12), rng.randf_range(0.95, 1.3))
+	for a_deg: float in [-150.0, -124.0, 124.0, 150.0, 180.0]:
+		var a := deg_to_rad(a_deg)
+		_root(roots, "root_sprawl", Vector3(sin(a) * 18.7, -0.05, -cos(a) * 18.7), rng.randf() * TAU, 1.0)
+	_save("elderroot")
+
+
+func _root(parent: Node3D, kind: String, at: Vector3, yaw: float, k: float) -> void:
+	var n := (load("res://assets/models/swamp/mangrove/%s.tscn" % kind) as PackedScene).instantiate() as Node3D
+	n.name = "Root_%d" % parent.get_child_count()
+	parent.add_child(n)
+	n.position = at
+	n.rotation.y = yaw
+	n.scale = Vector3(1.05, k, 1.0)

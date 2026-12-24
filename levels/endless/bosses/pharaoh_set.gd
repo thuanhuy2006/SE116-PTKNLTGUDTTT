@@ -41,6 +41,7 @@ func _risen() -> void:
 
 ## Pharaoh đã ra: quan tài chìm lại, giữa sân trống để đánh.
 func _hide_tomb() -> void:
+	_boss.set("cinematic_time_scale", 0.7)      # đổi giai đoạn, gục: nhanh vừa đủ thấy
 	for c: CollisionShape3D in _tomb.find_children("*", "CollisionShape3D", true, false):
 		c.set_deferred("disabled", true)
 	_dust(_tomb.global_position * Vector3(1, 0, 1), SINK_TIME)

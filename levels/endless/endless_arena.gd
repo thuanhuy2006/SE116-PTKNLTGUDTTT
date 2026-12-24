@@ -338,7 +338,6 @@ func start_round() -> bool:
 				boss_set.rise()
 		else:
 			erm.call("go_to_boss_scene")
-		_flash("Giai đoạn %d – Phòng Boss: %s" % [s, String(erm.call("boss_name", s))], 2.5)
 		return true
 	if mode != Mode.WAVE_MODE:
 		set_mode(Mode.WAVE_MODE)
@@ -405,7 +404,7 @@ func on_boss_down() -> void:
 ## chuẩn bị Giai đoạn mới.
 func on_boss_round_finished() -> void:
 	if boss_set != null and is_instance_valid(boss_set):
-		boss_set.queue_free()
+		boss_set.close()
 	boss_set = null
 	if boss_bridge != null and is_instance_valid(boss_bridge):
 		boss_bridge.queue_free()
