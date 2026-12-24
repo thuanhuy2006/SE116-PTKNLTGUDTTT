@@ -25,6 +25,10 @@ extends Node3D
 @export var arena_trigger_path: NodePath
 @export var rocks_parent_path: NodePath
 ## Chỗ rồng trồi lên (mép bắc sân, dưới vực) và chỗ rồng đáp
+## Trận trong Đấu trường Vô Tận (levels/endless/bosses/dragon_set.tscn): camera + ngắm như lúc đánh quái thường, không mây, không
+## đá chắn cầu thang, không khóa chuột; cảnh Boss gọi `begin_in_arena`
+@export var in_arena := false
+@export var arena_zoom := 1.6
 @export var emerge_point := Vector3(0, 0, -34)
 @export var land_point := Vector3(0, 0, -8)
 ## Khoảng cách đá dựng trước mặt Foxy (m)
@@ -132,7 +136,8 @@ const ProxyBatch := preload("res://components/perf/proxy_batch.gd")
 
 func _ready() -> void:
 	add_to_group(&"rock_wall_handler")   # màn Rồng tự dựng đá (Foxy3D không dựng tường đá chung)
-	add_to_group(&"touch_look")          # bản điện thoại: vuốt nửa phải màn hình xoay camera (TouchHost)
+	if not in_arena:
+		add_to_group(&"touch_look")          # bản điện thoại: vuốt nửa phải màn hình xoay camera (TouchHost)
 	boss = get_node_or_null(boss_path) as RedDragonBoss
 	hud = get_node_or_null(hud_path)
 	_rocks_parent = get_node_or_null(rocks_parent_path)
@@ -143,6 +148,9 @@ func _ready() -> void:
 	if player == null:
 		player = get_tree().get_first_node_in_group("player") as Node3D
 	# chạy cả khi tạm dừng (Esc / túi đồ) để thả chuột ra, rồi khóa lại khi chơi tiếp
+	if in_arena:
+		_connect_boss()
+		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_crosshair()
 	cam = Camera3D.new()
@@ -150,21 +158,12 @@ func _ready() -> void:
 	cam.fov = cam_fov
 	cam.far = 400.0
 	add_child(cam)
-	if boss:
-		boss.player_blown_off.connect(_on_blown_off)
-		boss.defeated.connect(_on_defeated)
-		boss.intro_step.connect(_on_intro_step)
-		boss.stage_changed.connect(_on_stage)
-		if boss.has_signal("storm_changed"):
-			boss.storm_changed.connect(_on_storm)
+	_connect_boss()
 	var trig := get_node_or_null(arena_trigger_path) as Area3D
 	if trig:
 		trig.body_entered.connect(_on_trigger)
 	if player:
-		if player.has_signal("hammer_ground_slam"):
-			player.connect("hammer_ground_slam", _on_hammer_slam)
-		if "gun_auto_aim_radius" in player:
-			player.set("gun_auto_aim_radius", gun_aim_radius)
+		_connect_player()
 		var h := player.get_node_or_null("Health")
 		if h:
 			h.died.connect(_on_player_died)
@@ -178,6 +177,49 @@ func _ready() -> void:
 	# đánh lại / chế độ Vô Tận: rồng đứng sẵn giữa sân
 	if (_intro_seen or endless_mode()) and boss:
 		boss.skip_intro(land_point)
+
+
+func _connect_boss() -> void:
+	if boss == null:
+		return
+	boss.player_blown_off.connect(_on_blown_off)
+	boss.defeated.connect(_on_defeated)
+	if in_arena:
+		return
+	boss.intro_step.connect(_on_intro_step)
+	boss.stage_changed.connect(_on_stage)
+	boss.storm_changed.connect(_on_storm)
+
+
+func _connect_player() -> void:
+	if player.has_signal("hammer_ground_slam"):
+		player.connect("hammer_ground_slam", _on_hammer_slam)
+	if "gun_auto_aim_radius" in player:
+		player.set("gun_auto_aim_radius", gun_aim_radius)
+
+
+## Đấu trường Vô Tận: rồng bay vào từ `from`, đáp xuống, gầm rồi đánh luôn (~4 s, camera chơi lia tới rồi về)
+func begin_in_arena(p: Node3D, game_hud: Node, from: Vector3) -> void:
+	player = p
+	hud = game_hud
+	_connect_player()
+	HudContract.bind(hud, boss)
+	_lock_player(true)
+	player.call("set_camera_zoom", arena_zoom, 0.8)
+	player.call("focus_camera_on", land_point + Vector3(0, 1.0, 2.0), 1.3)
+	boss.fly_in(from, land_point)
+	while is_instance_valid(boss) and boss.act == RedDragonBoss.Act.INTRO:
+		if int(await boss.intro_step) == 3:
+			break
+	for _i in 20:      # camera về tới Foxy rồi mới đánh
+		if not is_inside_tree() or not bool(player.get("_focusing")):
+			break
+		await get_tree().create_timer(0.1).timeout
+	if not is_inside_tree():
+		return
+	_fighting = true
+	_lock_player(false)
+	boss.start_fight()
 
 
 # ================================================================== vào trận / cắt cảnh
@@ -408,6 +450,8 @@ func _build_crosshair() -> void:
 
 
 func _process(delta: float) -> void:
+	if in_arena:
+		return
 	_update_mouse_lock()
 	if get_tree().paused:
 		return
@@ -673,7 +717,8 @@ func _exit_tree() -> void:
 
 
 func _on_defeated() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not in_arena:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_fighting = false
 	if endless_mode():
 		for r in get_tree().get_nodes_in_group("dragon_rock"):

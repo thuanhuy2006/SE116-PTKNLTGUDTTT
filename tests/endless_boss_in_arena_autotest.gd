@@ -7,11 +7,12 @@ extends SceneTree
 const Rules := preload("res://data/endless/endless_rules.gd")
 const ARENA := "res://levels/endless/endless_arena.tscn"
 const STORY_ROOM := {"pharaoh": "res://levels/desert/pyramid_boss_room.tscn", "elderroot": "res://levels/forest/forest_boss.tscn",
-	"mire": "res://levels/swamp/swamp_boss.tscn"}
+	"mire": "res://levels/swamp/swamp_boss.tscn", "dragon": "res://levels/mountain/mountain_boss.tscn"}
 ## Số chỉnh riêng cho sân tròn – được phép khác màn cốt truyện
 const PLACE_KEYS := ["arena_center", "arena_min", "arena_max", "front_dir", "wave_ring_max_radius",
 		"arena_radius", "move_radius", "flower_points", "wall_point", "in_arena", "dark_strength",
-		"den_radius", "raft_half", "deck_radius", "water_lift", "p2_camera_tilt", "stage_path"]
+		"den_radius", "raft_half", "deck_radius", "water_lift", "p2_camera_tilt", "stage_path",
+		"model_scale", "hover_height", "hover_distance", "fire_range", "wind_length", "roar_strike_radius", "air_fire_patch_radius", "air_side", "warn_clip_radius", "soft_fire"]
 
 var passes := 0
 var failures: Array[String] = []
@@ -67,6 +68,8 @@ func _run() -> void:
 		await t_elderroot()
 	if only.is_empty() or only.has("mire"):
 		await t_mire()
+	if only.is_empty() or only.has("dragon"):
+		await t_dragon()
 	if current_scene != null:
 		current_scene.free()
 	paused = false
@@ -410,6 +413,68 @@ func t_mire() -> void:
 	foxy.global_position = Vector3(16, 0.1, 0)
 	await steps(5)
 	check(_flat(foxy.global_position) > 14.0, "nước rút, đi lại khắp sân được")
+
+
+# --- Hỏa Long ------------------------------------------------------------------------------------
+
+func t_dragon() -> void:
+	print("\n[Hỏa Long trong sân]")
+	_same_as_story("dragon", "RedDragon")
+	var aim0 := 0.0
+	if not await _enter(&"dragon", 2):
+		return
+	aim0 = _set_node()._aim_radius
+	check(is_equal_approx(float(boss.phase1_hp), 1000.0 * Rules.boss_hp_scale(&"dragon") * Rules.boss_hp_mult(2)), "máu theo hệ số Vô Tận")
+	check(await until(func() -> bool: return boss.stage == boss.Stage.P1, 5.5), "Hỏa Long bay vào, đáp xuống, vào trận trong 5,5 giây")
+	check(not foxy.cinematic_lock and foxy.camera_pivot.get_node("Camera3D").current, "Foxy điều khiển được, camera chơi như thường")
+	check(arena.find_children("BossCam", "", true, false).is_empty() and arena.find_children("Crosshair", "", true, false).is_empty() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED, "không camera riêng, không tâm ngắm, không khóa chuột")
+	check(absf(boss.altitude()) < 0.1 and _flat(boss.global_position) < 13.0, "rồng đứng trên sàn, trong sân")
+	var h: Node = foxy.health_node
+	h.set("_invuln", 99999.0)
+	# gió hất tới mép sân rồi trả điều khiển
+	foxy.global_position = Vector3(0, 0.1, 3)
+	boss.player_blown_off.emit(Vector3(0, 0, 1))
+	check(await until(func() -> bool: return not _set_node()._ctrl._blown, 3.0) and not foxy.cinematic_lock and _flat(foxy.global_position) < 18.0, "gió hất Foxy tới mép sân, không văng ra ngoài")
+	h.set("immune", false)
+	h.set("_invuln", 99999.0)
+	# hết pha 1 → gầm + sét → bay
+	foxy.global_position = Vector3(0, 0.1, 6)
+	boss._apply_damage(99999.0)
+	var far := [0.0]
+	var south := [0.0]
+	check(await until(func() -> bool: return boss.act == boss.Act.HOVER, 9.0), "pha 2: gầm, gọi sét, cất cánh")
+	check(arena.view.visible and boss.altitude() > 3.0, "đang bay (cao %.1f m)" % boss.altitude())
+	boss._next_air_dive = true
+	await until(func() -> bool:
+		far[0] = maxf(far[0], _flat(boss.global_position))
+		if boss.act == boss.Act.HOVER:
+			south[0] = maxf(south[0], boss.global_position.z - foxy.global_position.z)
+		return boss.act == boss.Act.DIVE and boss._sub == 4 and boss.altitude() < 0.3, 14.0)
+	check(boss.act == boss.Act.DIVE and boss.altitude() < 0.3, "táp xong đáp xuống thở cho đánh gần")
+	check(far[0] < 17.8 and south[0] <= 0.0, "bay trong sân (xa nhất %.1f m), luôn ở phía Bắc Foxy" % far[0])
+	# các mốc máu: 75% đáp + thổi gió (có đá nấp), 50% bay, 10% quỵ, đánh → tự nổ
+	boss._apply_damage(boss.hp_max * 0.3)
+	check(await until(func() -> bool: return boss.act == boss.Act.WIND, 8.0), "75% máu → xuống đất thổi gió")
+	check(await until(func() -> bool: return get_nodes_in_group("dragon_rock").size() > 0, 3.0) and get_nodes_in_group("dragon_rock").all(func(q: Node3D) -> bool: return _flat(q.global_position) < 17.5), "đá trồi trong sân cho nấp")
+	boss._apply_damage(boss.hp_max * 0.3)
+	check(await until(func() -> bool: return boss.stage == boss.Stage.AIR_C and boss.act == boss.Act.HOVER, 6.0), "50% → bay lại")
+	h.set("_invuln", 0.0)
+	h.set("_quiet_immune", 0.0)
+	h.damage(99999, foxy.global_position + Vector3.FORWARD)
+	await steps(4)
+	check(erm.state == erm.RunState.REVIVE_PROMPT and erm.revive() and is_instance_valid(boss), "hết máu lúc rồng bay → hồi sinh, đánh tiếp")
+	paused = false
+	h.heal_full()
+	await steps(2)
+	h.set("_invuln", 99999.0)
+	boss._apply_damage(boss.hp_max * 0.5)
+	check(await until(func() -> bool: return boss.stage == boss.Stage.DOWNED and boss.act == boss.Act.DOWN_WAIT, 6.0) and absf(boss.altitude()) < 0.1, "10% → quỵ xuống sàn")
+	boss._apply_damage(99999.0)
+	check(await until(func() -> bool: return boss.is_dead(), 6.0), "tự nổ rồi gục")
+	check(await until(func() -> bool: return erm.stage == 3, 4.0), "→ Giai đoạn 3 trong 4 giây")
+	await steps(5)
+	check(not foxy.cinematic_lock and is_equal_approx(foxy.gun_auto_aim_radius, aim0) and get_nodes_in_group("dragon_rock").filter(func(q: Node) -> bool: return not q._broken).is_empty(), "trả lại điều khiển, tầm ngắm; đá đã vỡ")
+	await _after_boss(3)
 
 
 ## Hạ Boss → sang Giai đoạn sau ngay tại sân này: cảnh Boss biến mất, sân về như thường, đánh trận mới được.

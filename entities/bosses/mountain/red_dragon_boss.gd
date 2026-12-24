@@ -55,6 +55,15 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 ## Chống "dắt rồng ra rìa": Foxy đứng ngoài tầm với (ngoài sân của rồng) hoặc rồng bị kẹt ở mép đuổi không tới
 ## quá `edge_fire_delay` s → phun lửa ngay, bỏ qua hồi chiêu (lặp liên tục chừng nào Foxy còn đứng đó)
 @export var edge_fire_delay := 0.8
+@export_group("Đấu trường Vô Tận")
+## ≠ 0: rồng bay luôn lượn về phía này của Foxy (Bắc – phía xa camera, không che Foxy)
+@export var air_side := Vector3.ZERO
+## > 0: vùng đỏ báo đòn chỉ vẽ trong vòng tròn này quanh gốc tọa độ (không tràn lên khán đài)
+@export var warn_clip_radius := 0.0
+## Cảnh bay vào (`fly_in`) nhanh gấp chừng này
+@export var fly_in_speed := 1.6
+## Lửa mềm (hạt tròn mờ cộng sáng, vàng → đỏ) thay khối cầu cam: camera sân gần hơn, khối cầu thành mảng phẳng che kín
+@export var soft_fire := false
 
 @export_group("Di chuyển")
 @export var move_speed := 5.0
@@ -235,6 +244,7 @@ var _downed_hit := false
 var _wind_after := Stage.DORMANT
 var _intro_emerge := Vector3.ZERO
 var _intro_land := Vector3.ZERO
+var _intro_k := 1.0
 
 
 func _ready() -> void:
@@ -318,6 +328,22 @@ func play_intro(emerge: Vector3, land: Vector3) -> void:
 	_play("air_climb_loop", 0.0)
 	Sfx.play_3d(&"boss_roar", global_position, 2.0, 0.04, 0.8)
 	intro_step.emit(0)
+
+
+## Cảnh xuất hiện trong Đấu trường: đang bay sẵn ở `from`, lao vào rồi đáp xuống `land` (phát `intro_step` 2, 3)
+func fly_in(from: Vector3, land: Vector3) -> void:
+	_player = get_tree().get_first_node_in_group("player") as Node3D
+	_intro_land = land
+	_intro_k = fly_in_speed
+	set_meta(&"ignore_bounds", true)
+	global_position = Vector3(from.x, arena_center.y, from.z)
+	_alt = hover_height * model_scale
+	visible = true
+	_face_instant(land)
+	_set_act(Act.INTRO)
+	_sub = 1
+	_play("air_hover_loop", 0.0)
+	Sfx.play_3d(&"boss_roar", land, 2.0, 0.04, 0.8)
 
 
 ## Bỏ qua cắt cảnh (đánh lại sau khi thua): đứng sẵn ở `land`
@@ -618,7 +644,8 @@ func _physics_process(delta: float) -> void:
 func _apply_root_motion() -> void:
 	if not _clip_motion or not _rm_ok or _skel == null:
 		return
-	_alt = _alt_base + (_skel.get_bone_pose_position(_origin_idx).y - _origin_rest_y) * model_scale
+	# clip nâng / hạ đúng 20 m (đơn vị model); bay thấp hơn (`hover_height` < 20) thì rút theo tỉ lệ
+	_alt = _alt_base + _origin_off() * hover_height / 20.0
 
 
 ## Độ lệch độ cao hiện tại của xương Origin (đã nhân model_scale)
@@ -656,28 +683,30 @@ func _intro_update(delta: float) -> void:
 			_face(_player.global_position if _player else _intro_land, delta)
 			var to := _intro_land - global_position
 			to.y = 0.0
-			var step := air_speed * 1.2 * delta
+			var step := air_speed * 1.2 * _intro_k * _intro_k * delta
 			if to.length() <= step:
 				global_position = Vector3(_intro_land.x, global_position.y, _intro_land.z)
-				if _t > 1.0:
+				remove_meta(&"ignore_bounds")
+				if _t > 1.0 / _intro_k:
 					_sub = 2
 					_t = 0.0
 					_begin_clip_motion(_alt - hover_height * model_scale)
 					_play_back("ground_takeoff")
+					_anim.speed_scale = _intro_k
 					intro_step.emit(2)
 			else:
 				global_position += to.normalized() * step
 		2:   # đáp xuống (ground_takeoff phát ngược – root motion hạ độ cao)
 			if _player:
 				_face(_player.global_position, delta)
-			if _t >= _clip_len("ground_takeoff"):
+			if _t >= _clip_len("ground_takeoff") / _intro_k:
 				_settle_ground()
 				_play("ground_idle_loop", 0.25)
 				Sfx.play_3d(&"boss_roar", focus_point(), 3.0, 0.0, 0.9)
 				_sub = 3
 				_t = 0.0
 		3:
-			if _t > 0.8:
+			if _t > 0.8 / _intro_k:
 				_sub = 4
 				intro_step.emit(3)
 
@@ -951,7 +980,7 @@ func _fire_update(delta: float) -> void:
 		if _telegraph:
 			var ml := to_local(origin)
 			_telegraph.position = Vector3(ml.x, 0.06, ml.z)
-			(_telegraph.material_override as StandardMaterial3D).albedo_color = Color(1, 0.45, 0.1, 0.38)
+			_telegraph.material_override.set("shader_parameter/albedo_color" if _telegraph.material_override is ShaderMaterial else "albedo_color", Color(1, 0.45, 0.1, 0.38))
 		_fire_dir = _fwd()
 		_set_fire_fx(true, origin, _fire_dir + Vector3.DOWN * 0.12, fire_range * model_scale)
 		if _player and _in_sector(_player.global_position, fire_range * model_scale, fire_half_angle, origin):
@@ -1128,6 +1157,8 @@ func _hover_move(delta: float) -> void:
 	var away := _flat(global_position - _player.global_position)
 	if away.length() < 0.5:
 		away = -_fwd()
+	if air_side != Vector3.ZERO:
+		away = air_side
 	var goal := _player.global_position + away.normalized() * hover_distance * model_scale
 	goal = _clamp_arena(goal, arena_radius + 4.0)
 	var to := _flat(goal - global_position)
@@ -1279,6 +1310,8 @@ func _land_update(delta: float) -> void:
 				var away := _flat(global_position - _player.global_position)
 				if away.length() < 0.5:
 					away = -_fwd()
+				if air_side != Vector3.ZERO:
+					away = air_side
 				goal = _player.global_position + away.normalized() * 13.0 * model_scale
 			goal = _clamp_arena(goal, arena_radius)
 			var to := _flat(goal - global_position)
@@ -1907,7 +1940,20 @@ func _disc_mesh(r: float, col: Color) -> MeshInstance3D:
 	return mi
 
 
-func _flat_mat(col: Color) -> StandardMaterial3D:
+const CLIP_SHADER := preload("res://assets/shaders/flat_warn_clip.gdshader")
+
+
+func _flat_mat(col: Color) -> Material:
+	if warn_clip_radius > 0.0:
+		var sm := ShaderMaterial.new()
+		sm.shader = CLIP_SHADER
+		sm.set_shader_parameter("albedo_color", col)
+		sm.set_shader_parameter("clip_radius", warn_clip_radius)
+		return sm
+	return _plain_mat(col)
+
+
+func _plain_mat(col: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1959,6 +2005,8 @@ func _set_fire_fx(on: bool, origin := Vector3.ZERO, dir := Vector3.FORWARD, leng
 		grad.set_color(0, Color(1, 0.95, 0.5, 1))
 		grad.set_color(1, Color(0.6, 0.08, 0.0, 0))
 		_fire_fx.color_ramp = grad
+		if soft_fire:
+			_soften_fire(_fire_fx)
 		_fx.add_child(_fire_fx)
 	_fire_fx.global_position = origin
 	if dir.length_squared() > 0.0001:
@@ -1967,6 +2015,57 @@ func _set_fire_fx(on: bool, origin := Vector3.ZERO, dir := Vector3.FORWARD, leng
 	_fire_fx.initial_velocity_min = v * 0.85
 	_fire_fx.initial_velocity_max = v * 1.05
 	_fire_fx.emitting = true
+
+
+static var _soft_fire_mat: StandardMaterial3D
+
+
+static func _soft_fire_material() -> StandardMaterial3D:
+	if _soft_fire_mat == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.45, Color(1, 1, 1, 0.55))
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(0.5, 0.0)
+		tex.width = 64
+		tex.height = 64
+		_soft_fire_mat = StandardMaterial3D.new()
+		_soft_fire_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_soft_fire_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_soft_fire_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_soft_fire_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_soft_fire_mat.billboard_keep_scale = true
+		_soft_fire_mat.vertex_color_use_as_albedo = true
+		_soft_fire_mat.albedo_texture = tex
+		_soft_fire_mat.disable_receive_shadows = true
+	return _soft_fire_mat
+
+
+static func warm_instanced_materials() -> Array[Material]:
+	return [_soft_fire_material()]
+
+
+func _soften_fire(fx: CPUParticles3D) -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 1.5
+	q.material = _soft_fire_material()
+	fx.mesh = q
+	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx.amount = 200
+	fx.spread = 13.0
+	fx.scale_amount_min = 0.6
+	fx.scale_amount_max = 1.5
+	fx.angle_max = 360.0
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.85, 0.45, 0.75))
+	g.set_color(1, Color(0.35, 0.03, 0.0, 0.0))
+	g.add_point(0.35, Color(1.0, 0.42, 0.08, 0.55))
+	g.add_point(0.75, Color(0.75, 0.12, 0.02, 0.35))
+	fx.color_ramp = g
 
 
 func _make_fire_patch(r: float) -> Node3D:
@@ -1992,6 +2091,12 @@ func _make_fire_patch(r: float) -> Node3D:
 	m.height = 0.6
 	m.material = _glow_mat(Color(1.0, 0.5, 0.1), 3.0)
 	p.mesh = m
+	if soft_fire:
+		_soften_fire(p)
+		p.amount = 70
+		p.spread = 20.0
+		p.scale_amount_min = 0.7
+		p.scale_amount_max = 1.4
 	root.add_child(p)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.5, 0.15)
@@ -2104,6 +2209,7 @@ func _wind_burst_fx() -> void:
 
 func _dust_ring(at: Vector3, r: float) -> void:
 	var ring := _disc_mesh(1.0, Color(0.55, 0.5, 0.45, 0.5))
+	ring.material_override = _plain_mat(Color(0.55, 0.5, 0.45, 0.5))      # vòng bụi mờ dần (tween alpha)
 	_fx.add_child(ring)
 	ring.global_position = Vector3(at.x, arena_center.y + 0.08, at.z)
 	var tw := ring.create_tween()

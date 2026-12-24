@@ -513,7 +513,7 @@ func request_shop() -> bool:
 	if erm == null or not bool(erm.get("is_active")):
 		return false
 	var st := int(erm.get("state"))
-	if st != RS_SHOP and st != RS_COMBAT_WAVE and st != RS_BOSS_COMBAT:
+	if st != RS_SHOP and st != RS_COMBAT_WAVE:      # đang đánh Boss thì không mở
 		return false
 	if UIFlow.find_open_modal(self) != null:
 		return false

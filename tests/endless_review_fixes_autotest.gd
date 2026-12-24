@@ -231,12 +231,14 @@ func t_dragon() -> void:
 	_new_run(1, &"dragon")
 	erm.round_index = 5
 	erm.state = erm.RunState.SHOP
-	erm.start_combat()
-	erm.go_to_boss_scene()
+	change_scene_to_file("res://levels/endless/endless_arena.tscn")
 	for i in 600:
 		await process_frame
-		if current_scene != null and current_scene.get_node_or_null("EndlessBossBridge") != null:
+		if current_scene != null and current_scene.is_node_ready():
 			break
+	await steps(5)
+	check(current_scene.start_round(), "vào trận Hỏa Long trong sân")
+	await steps(3)
 	var dragon = current_scene.get_node("EndlessBossBridge").boss
 	foxy = current_scene.get_node("Player")
 	mod = foxy.combat_modifier

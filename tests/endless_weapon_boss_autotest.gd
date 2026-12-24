@@ -10,7 +10,6 @@ extends SceneTree
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const ARENA := "res://levels/endless/endless_arena.tscn"
-const MOUNTAIN_BOSS := "res://levels/mountain/mountain_boss.tscn"
 
 var failures: Array[String] = []
 var passes: int = 0
@@ -107,22 +106,6 @@ func _shield_player() -> void:
 		p.get("health_node").set("_invuln", 99999.0)
 
 
-## Lượt chơi mới, chọn `weapon` ở Giai đoạn `stage_no` rồi vào trận Boss → đổi sang scene Boss.
-func _to_boss(weapon: StringName, stage_no: int, path: String) -> Node:
-	if current_scene != null:
-		current_scene.free()
-	paused = false
-	erm.start_new_run(11)
-	erm.stage = stage_no
-	erm.choose_weapon(weapon)
-	erm.state = erm.RunState.SHOP
-	erm.round_index = 5
-	check(erm.start_combat() and erm.state == erm.RunState.BOSS_COMBAT, "GĐ %d chọn %s → vào trận Boss" % [stage_no, weapon])
-	check(erm.boss_scene() == path, "Boss là %s (%s)" % [erm.boss_name(), path.get_file()])
-	check(erm.go_to_boss_scene(), "đổi sang scene Boss")
-	return await _await_scene(path)
-
-
 ## Boss đánh ngay trong Đấu trường: mở sân ở Cửa hàng trận 5 rồi bấm "Ra sân!".
 func _arena_boss(kind: StringName) -> Node:
 	erm.state = erm.RunState.SHOP
@@ -174,8 +157,10 @@ func t_mire() -> void:
 
 func t_dragon() -> void:
 	print("[2] Búa → Hỏa Long")
-	var scene := await _to_boss(&"Hammer", 2, MOUNTAIN_BOSS)
-	check(scene != null, "vào mountain_boss.tscn")
+	erm.start_new_run(11)
+	erm.stage = 2
+	erm.choose_weapon(&"Hammer")
+	var scene := await _arena_boss(&"dragon")
 	if scene == null:
 		return
 	var bridge := scene.get_node_or_null("EndlessBossBridge")
@@ -194,9 +179,11 @@ func t_dragon() -> void:
 				ctrl = n
 	check(ctrl != null and bool(ctrl.call("endless_mode")), "bộ điều khiển trận biết đang ở Vô Tận")
 	var p := _player()
-	ctrl.call("_on_trigger", p)
-	await frames(3)
-	check(not bool(ctrl.get("_cutscene")) and bool(ctrl.get("_fighting")), "vào sân là đánh ngay, không cắt cảnh mở màn")
+	for i in 900:
+		if bool(ctrl.get("_fighting")):
+			break
+		await process_frame
+	check(not bool(ctrl.get("_cutscene")) and bool(ctrl.get("_fighting")), "rồng bay vào xong là đánh, không cắt cảnh mở màn")
 	check(int(boss.get("stage")) != 0, "Hỏa Long đã vào trận")
 	var bar := scene.get_node("HUD/GameHud").find_children("*", "", true, false).filter(func(n: Node) -> bool: return "boss_title" in n)
 	check(bar.size() == 1 and String(bar[0].get("boss_title")) == "Hỏa Long", "thanh máu ghi tên Hỏa Long")
@@ -215,8 +202,11 @@ func t_dragon() -> void:
 	_shield_player()
 	boss.set("hp", 0.0)
 	boss.call("_die")
-	var back := await _await_scene(ARENA, 1200)
-	check(back != null and erm.stage == 3, "hạ Hỏa Long → về Đấu trường, GĐ 3")
+	for i in 1200:
+		await process_frame
+		if erm.stage == 3:
+			break
+	check(current_scene == scene and erm.stage == 3, "hạ Hỏa Long → vẫn ở sân, GĐ 3")
 
 
 # --- Quái kèm Boss (GĐ ≥ 5) ---------------------------------------------------------------------

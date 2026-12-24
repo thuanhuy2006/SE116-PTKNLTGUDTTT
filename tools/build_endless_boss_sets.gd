@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_pharaoh()
 	_elderroot()
 	_mire()
+	_dragon()
 	quit()
 
 
@@ -228,3 +229,60 @@ func _ring(r0: float, r1: float, seg: int) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
+
+
+func _dragon() -> void:
+	_open("dragon", "res://levels/mountain/mountain_boss.tscn")
+	var boss := _take("Gameplay/RedDragon", Vector3(0, 0, -6))
+	# sân 18 m thay cho sàn 45 m: rồng nhỏ lại (tầm đánh nhân theo), tầm lửa / gió / sét vẫn phủ khắp sân
+	boss.set("model_scale", 0.68)
+	boss.set("arena_radius", 12.0)
+	boss.set("hover_height", 10.5)
+	boss.set("hover_distance", 9.5)
+	boss.set("fire_range", 50.0)
+	boss.set("soft_fire", true)
+	boss.set("wind_length", 50.0)
+	boss.set("roar_strike_radius", 23.5)
+	boss.set("air_fire_patch_radius", 3.2)
+	boss.set("air_side", Vector3(0, 0, -1))
+	boss.set("warn_clip_radius", 18.2)
+	var ctrl := _take("BossController")
+	ctrl.set("in_arena", true)
+	ctrl.set("boss_path", NodePath("../RedDragon"))
+	ctrl.set("hud_path", NodePath(""))
+	ctrl.set("arena_trigger_path", NodePath(""))
+	ctrl.set("rocks_parent_path", NodePath(".."))
+	ctrl.set("land_point", Vector3(0, 0, -6))
+	ctrl.set("floor_radius", 18.0)
+	ctrl.set("gun_aim_radius", 22.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var basalt := Node3D.new()
+	basalt.name = "Basalt"
+	_set.add_child(basalt)
+	for i in 26:
+		var a := TAU * i / 26.0 + rng.randf_range(-0.05, 0.05)
+		var south := cos(a) < -0.3
+		var n := (load("res://entities/objects/mountain/basalt_column_cluster.tscn") as PackedScene).instantiate() as Node3D
+		n.name = "Basalt_%d" % i
+		basalt.add_child(n)
+		n.position = Vector3(sin(a), 0, -cos(a)) * rng.randf_range(20.2, 21.2) + Vector3.DOWN * 0.3
+		n.rotation.y = rng.randf() * TAU
+		var k := rng.randf_range(0.8, 1.1)
+		n.scale = Vector3(k, k * (0.35 if south else rng.randf_range(0.6, 1.0)), k)
+	var lava := MeshInstance3D.new()
+	lava.name = "Lava"
+	lava.mesh = _ring(18.75, 21.5, 64)
+	lava.position.y = 0.05
+	lava.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/arena_moat.gdshader")
+	m.set_shader_parameter("foam_tex", load("res://assets/textures/swamp/water_foam.png"))
+	m.set_shader_parameter("deep", Color(0.55, 0.10, 0.02))
+	m.set_shader_parameter("shallow", Color(1.0, 0.38, 0.06))
+	m.set_shader_parameter("foam", Color(1.0, 0.75, 0.25))
+	m.set_shader_parameter("flow", 0.5)
+	m.set_shader_parameter("glow", 0.55)
+	lava.material_override = m
+	_set.add_child(lava)
+	_save("dragon")

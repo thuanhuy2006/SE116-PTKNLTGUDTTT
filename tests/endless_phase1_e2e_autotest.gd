@@ -3,7 +3,7 @@ extends SceneTree
 ## Kiểm tra trọn vẹn Pha 1 Chế độ Vô Tận (TICKET-04), đi qua giao diện thật:
 ## Menu chính → Chọn Vũ khí → Chọn Lõi (Reroll miễn phí) → thắng 1-1..1-4 → mua đồ & tự hợp nhất, lắp / tháo / bán
 ## trong Cửa hàng → Phòng Boss GĐ 1 Elderroot (scene gốc) → Hồi sinh bằng Vàng không reset máu Boss → hạ Boss về GĐ 2 →
-## GĐ 2 chọn Búa → Boss Hỏa Long (scene gốc) → GĐ 3 Pharaoh (đặt tay – Boss theo vũ khí thì phải chọn Quạt mới gặp)
+## GĐ 2 chọn Búa → Boss Hỏa Long (trong sân) → GĐ 3 Pharaoh (đặt tay – Boss theo vũ khí thì phải chọn Quạt mới gặp)
 ## chưa mở Quạt: Trụ / Cầu Cát nhận mọi vũ khí,
 ## lời nhắc không đòi Quạt, Supernova 85% Max HP một lần / đợt → hết máu, từ chối hồi sinh → Tổng kết + Kỷ lục → Menu.
 ## Không chạm save Cốt truyện ("progress": không nhận Quạt / Súng, không hoàn thành map).
@@ -11,7 +11,6 @@ extends SceneTree
 
 const Rules := preload("res://data/endless/endless_rules.gd")
 const ARENA := "res://levels/endless/endless_arena.tscn"
-const MOUNTAIN_BOSS := "res://levels/mountain/mountain_boss.tscn"
 const TITLE := "res://ui/title/title_screen.tscn"
 
 var failures: Array[String] = []
@@ -404,18 +403,18 @@ func _pick_weapon_and_augment(weapon: String) -> void:
 
 
 func t_dragon() -> void:
-	print("[5] GĐ 2: chọn Búa → Boss Hỏa Long (scene gốc)")
+	print("[5] GĐ 2: chọn Búa → Boss Hỏa Long (trong sân)")
 	await _pick_weapon_and_augment("Hammer")
 	check(erm.has_weapon(&"Hammer") and erm.state == erm.RunState.SHOP, "mở Búa, chọn Lõi GĐ 2")
 	erm.round_index = 5  # tua nhanh tới trận Boss
 	var shop := await _visit_smith()
 	check(_label_text(shop, "BossLabel") == "Hỏa Long", "nút Gặp trùm! ghi tên Hỏa Long")
 	_press(shop, "StartButton")
-	var scene := await _await_scene(MOUNTAIN_BOSS, 900)
-	check(scene != null, "chuyển sang scene gốc mountain_boss.tscn")
+	await frames(4)
+	var scene := _arena()
+	check(scene != null and scene.get_node_or_null("BossSet/RedDragon") != null, "Hỏa Long vào thẳng sân, không chuyển scene")
 	if scene == null:
 		return
-	await frames(4)
 	var bridge := scene.get_node_or_null("EndlessBossBridge")
 	check(bridge != null and StringName(bridge.get("kind")) == &"dragon", "EndlessBossBridge gắn (Hỏa Long)")
 	var boss: Node = scene.find_child("RedDragon", true, false)
@@ -426,8 +425,11 @@ func t_dragon() -> void:
 	_shield_player()
 	boss.set("hp", 0.0)
 	boss.call("_die")
-	var back := await _await_scene(ARENA, 900)
-	check(back != null and erm.stage == 3 and erm.bosses_defeated == 2, "hạ Hỏa Long → về Đấu trường, GĐ 3")
+	for i in 900:
+		await process_frame
+		if erm.stage == 3:
+			break
+	check(_arena() == scene and erm.stage == 3 and erm.bosses_defeated == 2, "hạ Hỏa Long → vẫn ở nguyên sân, GĐ 3")
 
 
 # --- [6] Pharaoh chưa có Quạt → Tổng kết ----------------------------------------------------------

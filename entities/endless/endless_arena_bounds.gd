@@ -66,6 +66,8 @@ func _in_ultimate(body: Node) -> bool:
 func clamp_body(body: Node3D) -> bool:
 	if body.has_method("is_dead") and bool(body.call("is_dead")):
 		return false   # quái đã hạ chạy đi rồi biến mất – để yên
+	if bool(body.get_meta(&"ignore_bounds", false)):
+		return false   # Boss đang bay từ ngoài vào (cảnh xuất hiện)
 	var inset := 0.3
 	if body.has_method("scaled_radius"):
 		inset = clampf(float(body.call("scaled_radius")), 0.3, max_body_inset)
