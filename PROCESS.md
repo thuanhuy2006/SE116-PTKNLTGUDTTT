@@ -961,6 +961,22 @@ Chrome, Intel UHD, mức Vừa (trước = bản `ddc22389`):
 - Sửa ở `tools/web/web_media.js` (dùng chung bộ đệm). REDMI, 5,5 phút: 1,57 → 1,07 GB, 2 phút cuối không tăng. Chrome máy tính sau 5 vòng sân + Boss: bộ nhớ JS 443 → 271 MB. So trên Web Audio thật (phát, phát lại, lặp, chồng nhau): lệch 0 ở mọi mẫu âm.
 - Thời gian vào map cốt truyện lần đầu (Chrome, Intel UHD, Vừa): Sa mạc 47 s, Rừng 35 s, Đầm lầy 33 s, Núi 32 s – chưa xử lý.
 
+### 2026-12-24 (3) – Vô Tận: Boss ra ngay trong sân, đo Chrome máy tính (Intel UHD, mức Vừa)
+- Bỏ đổi scene: phần nạp cảnh Boss 3–411 ms lúc Cửa hàng đang mở (trước: màn tải 5–17 s tùy phòng).
+- **Khựng lúc Boss hiện ra**: Pharaoh 2,6 s · Elderroot 2,4 s (+ 1,6 s lúc đánh) · Vua Đầm Lầy 1,95 s · Hỏa Long 0,42 s = dịch shader
+  lần đầu (11–12 chương trình). Sửa: `EndlessArena._warm_boss_set` → `ShaderWarmup.trickle` vẽ dần vật liệu của Boss (chôn dưới
+  sàn, từng cái một, cả bản có đèn chớp) CHỈ khi bảng chọn / Cửa hàng đang mở. Khung nặng nhất lúc Boss hiện ra còn 55 / 197 /
+  183 / 97 ms; shader mới lúc đánh 0–3. Đổi lại lúc mở bảng đầu Giai đoạn có vài nhịp khựng (nặng nhất 0,3–1,0 s, xong trong
+  2–7 s) – bảng đứng yên nên ít thấy.
+- **Hỏa Long gầm gọi sét**: mỗi khúc tia là một mesh mới (~70 mesh / nhịp). Giờ mỗi tia là 1 MultiMesh dùng chung khối hộp; script +
+  vật lý lúc gầm 37 → 22 ms / khung (bản máy tính). Web, đo xen kẽ mới / cũ / mới: khung > 50 ms ở pha sau 0 / 21 / 3, lượt vẽ
+  nhiều nhất 376 → ~205.
+- FPS trung bình (hiện ra / đánh / pha sau): Pharaoh 73 / 54 / 31 · Elderroot 55 / 55 / 52 · Vua Đầm Lầy 61 / 47 / 44 ·
+  Hỏa Long 75 / 64 / 63–68. Cùng một bản, máy bận thì số dao động tới ±40% → so hai bản phải đo xen kẽ.
+- **Còn**: Pharaoh lúc có khiên ~31–38 FPS (quái kèm + Trụ Hồi Máu, ~340 lượt vẽ). Vào sân 21–26 s trên máy đo này.
+- **CHƯA đo điện thoại** cho phần Boss trong sân (gói đã xuất được, máy chưa cắm).
+- Test: `endless_boss_in_arena` (decor / pharaoh / elderroot / mire / dragon), `endless_boss_warm`.
+
 ## Nguồn tham khảo
 
 - Godot – Exporting for the Web (4.7): https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html

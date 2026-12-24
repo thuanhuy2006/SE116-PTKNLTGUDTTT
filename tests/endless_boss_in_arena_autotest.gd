@@ -425,7 +425,7 @@ func t_mire() -> void:
 	await until(func() -> bool:
 		if boss.state in [boss.State.DECK, boss.State.LUNGE]:
 			far[0] = maxf(far[0], _flat(boss.global_position))
-		return boss.state == boss.State.SWIM, 22.0)
+		return boss.state == boss.State.SWIM, 40.0)      # 9 giây trên đảo không tính lúc lao cắn → thường 17–22 giây
 	check(boss.state == boss.State.SWIM and far[0] < R + 0.3, "đánh trên đảo rồi lặn lại, không bước ra nước (xa nhất %.1f m, state %d)" % [far[0], boss.state])
 	h.set("_invuln", 0.0)
 	h.set("_quiet_immune", 0.0)
