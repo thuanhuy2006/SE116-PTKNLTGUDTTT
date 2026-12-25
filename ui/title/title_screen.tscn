@@ -31,16 +31,15 @@ offsets = PackedFloat32Array(0, 0.22, 0.72, 1)
 colors = PackedColorArray(1, 0.92, 0.64, 0, 1, 0.94, 0.72, 0.82, 1, 0.78, 0.42, 0.62, 1, 0.68, 0.3, 0)
 
 [sub_resource type="Gradient" id="Gradient_right_scrim"]
-offsets = PackedFloat32Array(0, 0.45, 0.82, 1)
-colors = PackedColorArray(0.055, 0.039, 0.086, 0.78, 0.055, 0.039, 0.086, 0.42, 0.055, 0.039, 0.086, 0.08, 0.055, 0.039, 0.086, 0)
+offsets = PackedFloat32Array(0, 0.48, 1)
+colors = PackedColorArray(0.071, 0.043, 0.063, 0, 0.071, 0.043, 0.063, 0.52, 0.071, 0.043, 0.063, 0.78)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_right_scrim"]
 gradient = SubResource("Gradient_right_scrim")
 width = 256
-height = 256
-fill = 1
-fill_from = Vector2(0.88, 0.72)
-fill_to = Vector2(0.52, 0.32)
+height = 32
+fill_from = Vector2(0.54, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="TitleScreen" type="Control" unique_id=2110587013]
 layout_mode = 3

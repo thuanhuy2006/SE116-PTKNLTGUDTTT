@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="panel-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#261C22" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#191217" stop-opacity="0.98" />
+    </linearGradient>
+    <linearGradient id="panel-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF1C4" />
+      <stop offset="40%" stop-color="#E0B454" />
+      <stop offset="100%" stop-color="#8A6126" />
+    </linearGradient>
+  </defs>
+
+  <!-- Chamfered outer dark rim and gold bevel (corners kept strictly inside 24px 9-slice margin) -->
+  <polygon points="14,1 114,1 127,14 127,114 114,127 14,127 1,114 1,14" fill="#120C10" />
+  <polygon points="15,3 113,3 125,15 125,113 113,125 15,125 3,113 3,15" fill="url(#panel-bg)" stroke="url(#panel-gold)" stroke-width="2.6" />
+  <!-- Inner hairline accent -->
+  <polygon points="18,8 110,8 120,18 120,110 110,120 18,120 8,110 8,18" fill="none" stroke="#9A7638" stroke-width="1.2" opacity="0.82" />
+
+  <!-- Corner gold diamond studs (inside 24x24 corners so scaling never distorts them) -->
+  <polygon points="16,12 20,16 16,20 12,16" fill="#E0B454" stroke="#1E130B" stroke-width="0.9" />
+  <polygon points="112,12 116,16 112,20 108,16" fill="#E0B454" stroke="#1E130B" stroke-width="0.9" />
+  <polygon points="16,108 20,112 16,116 12,112" fill="#E0B454" stroke="#1E130B" stroke-width="0.9" />
+  <polygon points="112,108 116,112 112,116 108,112" fill="#E0B454" stroke="#1E130B" stroke-width="0.9" />
+</svg>

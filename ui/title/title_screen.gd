@@ -22,6 +22,7 @@ const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dự
 @onready var endless_overlay: EndlessEntryOverlay = %EndlessEntryOverlay
 
 var _hovered_button: TexturedActionButton = null
+var _focused_button: TexturedActionButton = null
 
 
 func _ready() -> void:
@@ -44,39 +45,64 @@ func _ready() -> void:
 	var first := continue_button if not continue_button.disabled else menu.get_button(&"NewGameButton")
 	first.grab_focus.call_deferred()
 
+	hover_pointer.hide()
 	for btn_name: StringName in [&"NewGameButton", &"ContinueButton", &"EndlessModeButton", &"SettingsButton", &"ExitButton"]:
 		var btn := menu.get_button(btn_name)
 		if btn != null:
 			btn.mouse_entered.connect(_on_menu_button_hovered.bind(btn))
 			btn.mouse_exited.connect(_on_menu_button_unhovered.bind(btn))
+			btn.focus_entered.connect(_on_menu_button_focused.bind(btn))
+			btn.focus_exited.connect(_on_menu_button_unfocused.bind(btn))
+
+
+func _has_open_overlay() -> bool:
+	return confirm_overlay.visible or endless_overlay.visible or options_screen.visible
+
+
+func _refresh_menu_indicator() -> void:
+	if _has_open_overlay():
+		menu.clear_active_button()
+		return
+	var active := _hovered_button if _hovered_button != null else _focused_button
+	menu.set_active_button(active)
+
+
+func _clear_menu_active_state() -> void:
+	_hovered_button = null
+	_focused_button = null
+	hover_pointer.hide()
+	menu.clear_active_button()
 
 
 func _on_menu_button_hovered(btn: TexturedActionButton) -> void:
-	if btn == null or btn.disabled:
+	if btn == null or btn.disabled or _has_open_overlay():
 		return
 	_hovered_button = btn
-	_position_hover_pointer(btn)
-	hover_pointer.show()
+	_refresh_menu_indicator()
 
 
 func _on_menu_button_unhovered(btn: TexturedActionButton) -> void:
 	if _hovered_button == btn:
 		_hovered_button = null
-		hover_pointer.hide()
+		_refresh_menu_indicator()
 
 
-func _position_hover_pointer(btn: TexturedActionButton) -> void:
-	var btn_rect := btn.get_global_rect()
-	var ptr_size := hover_pointer.size
-	hover_pointer.global_position = Vector2(
-		btn_rect.position.x - ptr_size.x - 10.0,
-		btn_rect.position.y + (btn_rect.size.y - ptr_size.y) * 0.5 - 1.0
-	)
+func _on_menu_button_focused(btn: TexturedActionButton) -> void:
+	if btn == null or btn.disabled or _has_open_overlay():
+		return
+	_focused_button = btn
+	_refresh_menu_indicator()
+
+
+func _on_menu_button_unfocused(btn: TexturedActionButton) -> void:
+	if _focused_button == btn:
+		_focused_button = null
+		_refresh_menu_indicator()
 
 
 ## Chơi mới: hỏi xác nhận khi đã có tiến trình, ngược lại bắt đầu ngay.
 func _on_new_game() -> void:
-	hover_pointer.hide()
+	_clear_menu_active_state()
 	if GameManager.has_progress():
 		confirm_overlay.show()
 		confirm_overlay.cancel_button.grab_focus()
@@ -85,7 +111,7 @@ func _on_new_game() -> void:
 
 
 func _on_open_options() -> void:
-	hover_pointer.hide()
+	_clear_menu_active_state()
 	options_screen.open()
 
 
@@ -104,7 +130,7 @@ func _focus_settings() -> void:
 
 ## Mở bảng Chế độ Vô Tận với Kỷ lục cá nhân và trạng thái run đang lưu.
 func open_endless() -> void:
-	hover_pointer.hide()
+	_clear_menu_active_state()
 	_refresh_endless()
 	endless_overlay.confirm_box.hide()
 	endless_overlay.show()

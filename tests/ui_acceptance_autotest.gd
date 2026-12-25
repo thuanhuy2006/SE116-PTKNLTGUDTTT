@@ -275,12 +275,16 @@ func _run() -> void:
 	root.add_child(primary_probe)
 	root.add_child(secondary_probe)
 	await frames(1)
-	var primary_style := primary_probe.get_theme_stylebox(&"normal") as StyleBoxFlat
-	var secondary_style := secondary_probe.get_theme_stylebox(&"normal") as StyleBoxFlat
-	check(primary_style != null and primary_style.bg_color.is_equal_approx(Color(0.95, 0.65, 0.26)),
-		"biến thể primary có normal flat cam (0.95, 0.65, 0.26)")
-	check(secondary_style != null and secondary_style.bg_color.is_equal_approx(Color(0.2, 0.27, 0.23)),
-		"biến thể secondary có normal flat xanh thẫm (0.2, 0.27, 0.23)")
+	var primary_style := primary_probe.get_theme_stylebox(&"normal") as StyleBoxTexture
+	var secondary_style := secondary_probe.get_theme_stylebox(&"normal") as StyleBoxTexture
+	check(primary_style != null and primary_style.texture != null
+		and primary_style.texture.resource_path == "res://assets/ui/common/btn_primary_9slice.svg"
+		and is_equal_approx(primary_style.texture_margin_left, 18.0),
+		"biến thể primary dùng bản 9-slice btn_primary_9slice.svg (margin 18, 12, 18, 12)")
+	check(secondary_style != null and secondary_style.texture != null
+		and secondary_style.texture.resource_path == "res://assets/ui/common/btn_secondary_9slice.svg"
+		and is_equal_approx(secondary_style.texture_margin_left, 18.0),
+		"biến thể secondary dùng bản 9-slice btn_secondary_9slice.svg (margin 18, 12, 18, 12)")
 	base_button = (load("res://ui/components/textured_action_button.tscn") as PackedScene).instantiate() as TexturedActionButton
 	root.add_child(base_button)
 	await frames(1)
@@ -333,11 +337,13 @@ func _run() -> void:
 		"hai trục AXIS_STRETCH_MODE_STRETCH (đổ đầy, không tile)")
 	check(s_normal.region_rect == Rect2(), "region_rect = 0 (dùng nguyên texture)")
 	var s_hover := base_button.get_theme_stylebox(&"hover") as StyleBoxTexture
-	check(s_hover != null and s_hover.texture == tex169 and s_hover.modulate_color == Color.WHITE,
-		"hover dùng lại texture_normal, tint trắng")
+	check(s_hover != null and s_hover.texture == tex169
+		and s_hover.modulate_color.is_equal_approx(base_button.hover_modulate),
+		"hover dùng lại texture_normal, tint = hover_modulate")
 	var s_disabled := base_button.get_theme_stylebox(&"disabled") as StyleBoxTexture
-	check(s_disabled != null and s_disabled.texture == tex169 and s_disabled.modulate_color == Color.WHITE,
-		"disabled dùng lại texture_normal, tint trắng")
+	check(s_disabled != null and s_disabled.texture == tex169
+		and s_disabled.modulate_color.is_equal_approx(base_button.disabled_modulate),
+		"disabled dùng lại texture_normal, tint = disabled_modulate")
 	var tex_odd := make_texture(200, 50)
 	base_button.texture_normal = tex_odd
 	s_normal = base_button.get_theme_stylebox(&"normal") as StyleBoxTexture
@@ -362,10 +368,16 @@ func _run() -> void:
 	probe.free()
 
 	print("[Check 7] Feedback nhấn: fallback tối đi, texture thường tối qua pressed_modulate (giữ/thả chuột thật để kiểm tra tay)")
+	var s_cb_pressed_tex := secondary_probe.get_theme_stylebox(&"pressed") as StyleBoxTexture
+	var s_cb_normal_tex := secondary_probe.get_theme_stylebox(&"normal") as StyleBoxTexture
+	check(s_cb_pressed_tex != null and s_cb_normal_tex != null
+		and s_cb_pressed_tex.modulate_color.is_equal_approx(secondary_probe.pressed_modulate),
+		"secondary 9-slice: pressed tối qua pressed_modulate")
+	secondary_probe.texture_normal = null
 	var s_cb_pressed := secondary_probe.get_theme_stylebox(&"pressed") as StyleBoxFlat
 	var s_cb_normal := secondary_probe.get_theme_stylebox(&"normal") as StyleBoxFlat
 	check(s_cb_pressed != null and s_cb_pressed.bg_color.is_equal_approx(Color(0.16, 0.216, 0.184)),
-		"secondary: pressed flat = Color(0.16, 0.216, 0.184)")
+		"secondary khi bỏ texture: pressed flat = Color(0.16, 0.216, 0.184)")
 	check(s_cb_pressed != null and s_cb_normal != null and s_cb_pressed.bg_color.r < s_cb_normal.bg_color.r,
 		"pressed tối hơn normal — Godot tự chọn style pressed khi giữ, thả ra về normal/hover")
 	var base_pressed := flat_pressed as StyleBoxFlat
@@ -517,8 +529,8 @@ func _run() -> void:
 	base_button.texture_pressed = null
 	base_button.texture_hover = null
 	s15_hover = base_button.get_theme_stylebox(&"hover") as StyleBoxTexture
-	check(s15_hover.texture == tex169 and s15_hover.modulate_color == Color.WHITE,
-		"bỏ texture_hover → hover dùng lại texture_normal trắng (không đổi màu)")
+	check(s15_hover.texture == tex169 and s15_hover.modulate_color.is_equal_approx(base_button.hover_modulate),
+		"bỏ texture_hover → hover dùng lại texture_normal + hover_modulate")
 	s15_pressed = base_button.get_theme_stylebox(&"pressed") as StyleBoxTexture
 	check(s15_pressed.texture == tex169 and s15_pressed.modulate_color.is_equal_approx(Color(0.8, 0.8, 0.8)),
 		"bỏ texture_pressed → pressed tối qua pressed_modulate")
@@ -702,6 +714,7 @@ func _check_composite_export_forwarding() -> void:
 		"res://ui/level_select/level_select.tscn",
 		"res://ui/options/options_screen.tscn",
 		"res://ui/title/confirm_overlay.tscn",
+		"res://ui/title/endless_entry_overlay.tscn",
 		"res://ui/options/keybind_overlay.tscn",
 		"res://ui/options/touch_layout_overlay.tscn",
 	]:

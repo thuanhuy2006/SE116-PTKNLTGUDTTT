@@ -17,6 +17,7 @@ const SCENE_PATHS: Array[String] = [
 	"res://ui/title/title_screen.tscn",
 	"res://ui/title/title_menu.tscn",
 	"res://ui/title/confirm_overlay.tscn",
+	"res://ui/title/endless_entry_overlay.tscn",
 	"res://ui/options/options_screen.tscn",
 	"res://ui/options/options_panel.tscn",
 	"res://ui/options/keybind_overlay.tscn",
@@ -38,6 +39,10 @@ const REQUIRED_NODES: Dictionary = {
 	"res://ui/title/title_menu.tscn": ["ButtonColumn"],
 	"res://ui/title/confirm_overlay.tscn": [
 		"Dim", "Center/Panel", "%ConfirmButton", "%CancelButton",
+	],
+	"res://ui/title/endless_entry_overlay.tscn": [
+		"Dim", "Center/Panel", "%ContinueRunButton", "%NewRunButton", "%CloseButton",
+		"%ConfirmBox", "%ConfirmNewRunButton", "%CancelNewRunButton", "%Notice",
 	],
 	"res://ui/options/options_screen.tscn": ["Dim", "Center/OptionsPanel", "%KeybindOverlay", "%TouchLayoutOverlay"],
 	"res://ui/options/options_panel.tscn": [
@@ -164,6 +169,12 @@ func _check_title_menu() -> void:
 	check(typed_ok, "năm con của cột là instance TexturedActionButton")
 	check(size_ok, "năm nút tác giả custom_minimum_size = (0, 50)")
 	check(font_ok, "năm nút tác giả font size 30")
+	check(scene.get_node_or_null("%ActiveIndicator") is Control,
+		"title_menu có %ActiveIndicator (đường gạch chân + kim cương thụ động)")
+	var menu_tscn := FileAccess.get_file_as_string("res://ui/title/title_menu.tscn")
+	for legacy_png: String in ["btn_normal.png", "btn_disabled.png", "btn_hover.png",
+			"btn_pressed.png", "btn_hover_center.png", "btn_pressed_center.png"]:
+		check(not menu_tscn.contains(legacy_png), "title_menu.tscn không còn tham chiếu %s" % legacy_png)
 	scene.free()
 
 
@@ -174,11 +185,27 @@ func _check_confirm_overlay() -> void:
 		return
 	check(scene.visible, "confirm_overlay.tscn mở hiện để editor preview")
 	check(scene.get_node_or_null("Dim") is ColorRect, "Dim là ColorRect")
-	var panel := scene.get_node_or_null("Center/Panel")
-	check(panel is PanelContainer, "Center/Panel là PanelContainer")
+	var panel := scene.get_node_or_null("Center/Panel") as PanelContainer
+	check(panel != null, "Center/Panel là PanelContainer")
+	if panel != null:
+		var p_style := panel.get_theme_stylebox(&"panel") as StyleBoxTexture
+		check(p_style != null and p_style.texture != null
+			and p_style.texture.resource_path == "res://assets/ui/common/panel_frame_9slice.svg"
+			and is_equal_approx(p_style.texture_margin_left, 24.0),
+			"ConfirmOverlay Panel dùng panel_frame_9slice.svg (margin 24)")
 	check(scene.get_node_or_null("%ConfirmButton") is Button, "%ConfirmButton là Button")
 	check(scene.get_node_or_null("%CancelButton") is Button, "%CancelButton là Button")
 	scene.free()
+
+	var endless := _instantiate("res://ui/title/endless_entry_overlay.tscn")
+	if endless != null:
+		var e_panel := endless.get_node_or_null("Center/Panel") as PanelContainer
+		var e_style := e_panel.get_theme_stylebox(&"panel") as StyleBoxTexture if e_panel != null else null
+		check(e_style != null and e_style.texture != null
+			and e_style.texture.resource_path == "res://assets/ui/common/panel_frame_9slice.svg"
+			and is_equal_approx(e_style.texture_margin_left, 24.0),
+			"EndlessEntryOverlay Panel dùng panel_frame_9slice.svg (margin 24)")
+		endless.free()
 
 
 ## options_screen: host tác giả Dim, panel cài đặt và keybind overlay ẩn.
@@ -411,6 +438,7 @@ func _check_composite_export_forwarding() -> void:
 		"res://ui/level_select/level_select.tscn",
 		"res://ui/options/options_screen.tscn",
 		"res://ui/title/confirm_overlay.tscn",
+		"res://ui/title/endless_entry_overlay.tscn",
 		"res://ui/options/keybind_overlay.tscn",
 		"res://ui/options/touch_layout_overlay.tscn",
 	]:
