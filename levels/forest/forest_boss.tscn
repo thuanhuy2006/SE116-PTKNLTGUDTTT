@@ -272,6 +272,7 @@ size = Vector3(7.6, 8, 0.6)
 script = ExtResource("1_q3ulf")
 player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
+flash_lights_marked = true
 restart_on_death = true
 restart_scene = "res://levels/forest/forest.tscn"
 

@@ -1,10 +1,10 @@
 extends SceneTree
 
-## Kiểm tra tự động TICKET-03 – Đấu trường Endless 28 × 28 m, EndlessWaveDirector (16 quái), Cục Hồi Máu:
+## Kiểm tra tự động TICKET-03 – Đấu trường Endless, EndlessWaveDirector (16 quái), Cục Hồi Máu:
 ## - Bể quái: đủ 16 loại, nạp script / tạo node không null, đúng 4 Tinh Anh.
 ## - Công thức scale máu / sát thương / tốc độ ở GĐ 1 và GĐ 5 (+ trần tốc độ), bảng Vàng rơi.
 ## - Kế hoạch đợt: 6–14 quái, X-1..X-3 không Tinh Anh, X-3 nhiều tiểu đợt, X-4 luôn có Tinh Anh.
-## - Đấu trường: HUD theo ADR 0005, rìa Nam ≤ 2 m, tông sân đổi theo chu kỳ Giai đoạn, chế độ Boss.
+## - Đấu trường: HUD theo ADR 0005, Ấn sáng theo vùng quái, ánh sáng tím dần, chế độ Boss.
 ## - Trận thật: quái scale đúng GĐ 5, tối đa 7 quái sống cùng lúc, Vàng rơi + chữ nổi "+XG", dọn sạch →
 ##   Cục Hồi Máu (tự hút sau 1,5 s, hồi 30%) → thưởng (5 + Stage) + Lợi tức + 2 EXP → Auto-Save → Shop.
 ## - Không chạm save Cốt truyện (quái Endless không rơi nguyên liệu).
@@ -65,6 +65,9 @@ func _run() -> void:
 	await t_swarm_round_3()
 	await t_elite_round_4()
 	await t_vitality_orb()
+	await t_overtime_enrage()
+	await t_boss_overtime()
+	t_viper_scaling()
 	t_story_isolation()
 	if arena != null and is_instance_valid(arena):
 		arena.free()
@@ -165,8 +168,13 @@ func t_scaling() -> void:
 	check(near(Rules.enemy_dmg_mult(5), pow(1.16, 4)) and near(Rules.enemy_dmg_mult(5), 1.81064, 0.0001), "GĐ 5: ST ×1,16^4 = 1,811")
 	check(near(Rules.enemy_speed_mult(5), 1.12), "GĐ 5: tốc độ ×1,12")
 	check(near(Rules.enemy_speed_mult(13), 1.35) and near(Rules.enemy_speed_mult(40), 1.35), "tốc độ chạm trần ×1,35")
-	check(Rules.enemy_gold(0, 1) == 1 and Rules.enemy_gold(0, 2) == 1 and Rules.enemy_gold(0, 3) == 2
-		and Rules.enemy_gold(1, 1) == 3 and Rules.enemy_gold(2, 1) == 7, "Vàng: nhỏ 1 (GĐ 3+: 2), trung 3, Tinh Anh 7")
+	check(Rules.enemy_gold(0, 1) == 0 and Rules.enemy_gold(1, 5) == 0 and Rules.enemy_gold(2, 9) == 0,
+		"Vàng hạ quái = 0 ở mọi tầng (kinh tế tập trung sau trận)")
+	check(near(Rules.par_time_for(1), 45.0) and near(Rules.par_time_for(3), 55.0) and near(Rules.par_time_for(5), 90.0),
+		"Mốc thời gian chuẩn La Hoàn: 45s / 55s / 90s")
+	check(Rules.compute_overtime_tier(45.0, 45.0) == 0 and Rules.compute_overtime_tier(45.1, 45.0) == 1
+		and Rules.compute_overtime_tier(76.0, 45.0) == 3,
+		"bậc Cường hóa tăng mỗi 15 s quá giờ")
 
 
 # --- [3] Kế hoạch đợt ---------------------------------------------------------------------------
@@ -233,30 +241,34 @@ func t_arena_setup() -> void:
 		"HudHost nối đủ hud + player")
 	check(not bool(foxy.get("show_passive_hud")) and foxy.get_node_or_null("PassiveHUD") == null, "Foxy show_passive_hud = false")
 	check(foxy.get("combat_modifier") != null, "Foxy gắn EndlessCombatModifier khi vào đấu trường")
-	var south: Node3D = arena.get_node("Rims/RimSouth")
-	var south_shape := (south.get_node("CollisionShape3D") as CollisionShape3D).shape as BoxShape3D
-	var south_top := south.global_position.y + south_shape.size.y * 0.5
-	check(south_top <= 2.0, "rìa Nam thấp ≤ 2 m (đỉnh %.2f m)" % south_top)
-	var ground_shape := (arena.get_node("Ground/CollisionShape3D") as CollisionShape3D).shape as BoxShape3D
-	var wall_n := arena.get_node("InvisibleWalls/WallNorth") as Node3D
-	var wall_e := arena.get_node("InvisibleWalls/WallEast") as Node3D
-	check(ground_shape.size.x >= 28.0 and ground_shape.size.z >= 28.0 and absf(wall_n.position.z) >= 14.0
-		and absf(wall_e.position.x) >= 14.0, "sân đi được 28 × 28 m, tường vô hình bao ngoài")
+	check(arena.get_node("Bounds").radius == 18.0, "sân tròn bán kính 18 m (chi tiết: endless_bounds_autotest)")
+	var view: Node3D = arena.get_node("GuardianArena")
 	var idx: Array[int] = []
-	var colors := {}
+	var lit_ok := true
 	for s in range(1, 6):
 		arena.apply_theme(s, false)
 		idx.append(int(arena.theme_index))
-		colors[String(arena.current_theme.name)] = (arena.get_node("Sun") as DirectionalLight3D).light_color
+		lit_ok = lit_ok and is_equal_approx((view.call("region_glow") as Vector4)[(s - 1) % 4], 1.0)
 	var want_idx: Array[int] = [0, 1, 2, 3, 0]
-	check(idx == want_idx, "tông sân theo (Stage - 1) %% 4: %s" % [idx])
-	check(colors.size() == 4 and colors.has("Rừng rậm") and colors.has("Sa mạc nắng") and colors.has("Đêm trăng")
-		and colors.has("Cổ tự"), "4 tông: Rừng rậm → Sa mạc nắng → Đêm trăng → Cổ tự")
+	check(idx == want_idx and lit_ok, "phần Ấn sáng theo vùng quái của Giai đoạn: %s" % [idx])
+	var corr: Array[float] = []
+	for s: int in [1, 3, 4, 7, 12]:
+		corr.append(arena.corruption_for_stage(s))
+	var want_corr: Array[float] = [0.0, 0.0, 0.25, 1.0, 1.0]
+	check(corr == want_corr, "mức tha hóa ở GĐ 1, 3, 4, 7, 12: %s" % [corr])
+	arena.apply_theme(7, false)
+	var sun := arena.get_node("Sun") as DirectionalLight3D
+	check(is_equal_approx(view.call("corruption"), 1.0) and sun.light_color.is_equal_approx(arena.THEME_CORRUPT.sun_color),
+		"vào thẳng GĐ 7: vết nứt + ánh sáng tím đúng ngay, không chờ chuyển màu")
+	arena.apply_theme(1, false)
+	check(is_equal_approx(view.call("corruption"), 0.0) and String(arena.current_theme.name) == "Đấu trường Hộ Vệ"
+		and sun.light_color.is_equal_approx(arena.THEME_CALM.sun_color), "GĐ 1: nắng ấm, không vết nứt")
 	arena.set_mode(arena.Mode.BOSS_MODE, false)
-	check(int(arena.mode) == int(arena.Mode.BOSS_MODE) and String(arena.current_theme.name) == "Sa mạc hoàng hôn",
-		"BOSS_MODE: sân Sa mạc hoàng hôn cho Golem")
+	check(int(arena.mode) == int(arena.Mode.BOSS_MODE) and String(arena.current_theme.name) == "Hoàng hôn"
+		and arena.get_node_or_null("GuardianArena") == view, "BOSS_MODE: cùng sân, ánh hoàng hôn cho Golem")
 	arena.set_mode(arena.Mode.WAVE_MODE, false)
-	check(int(arena.mode) == int(arena.Mode.WAVE_MODE) and int(arena.theme_index) == 0, "về WAVE_MODE, tông GĐ 1")
+	check(int(arena.mode) == int(arena.Mode.WAVE_MODE) and int(arena.theme_index) == 0
+		and String(arena.current_theme.name) == "Đấu trường Hộ Vệ", "về WAVE_MODE, ánh sáng GĐ 1")
 	director.telegraph_time = 0.1
 	foxy.health_node._invuln = 9999.0  # quái không hạ được Foxy trong lúc test đợt
 
@@ -323,9 +335,9 @@ func t_wave_round_1() -> void:
 		"dọn sạch %d / %d quái theo kế hoạch" % [director.spawned_total, plan_size])
 	check(scale_ok and checked.size() == plan_size, "mọi quái scale đúng GĐ 5: máu ×2,684, ST ×1,811, tốc ×1,12, phát hiện 45 m")
 	check(drops_ok, "quái Endless không rơi nguyên liệu Cốt truyện")
-	check(erm.gold - gold0 == gold_events[0] and director.gold_awarded == gold_events[0] and gold_events[0] > 0,
-		"Vàng rơi cộng thẳng vào run (+%d)" % gold_events[0])
-	check(int(director.popups_spawned) == int(director.killed_total), "mỗi quái hạ có chữ nổi +XG (%d)" % director.popups_spawned)
+	check(erm.gold == gold0 and director.gold_awarded == 0 and gold_events[0] == 0,
+		"hạ quái không rơi Vàng (cộng +0G)")
+	check(int(director.popups_spawned) == 0, "không tạo chữ nổi +XG khi hạ quái")
 	var orb = arena.heal_orb
 	check(orb != null and is_instance_valid(orb) and Vector2(orb.global_position.x, orb.global_position.z).length() < 0.5,
 		"dọn sạch → Cục Hồi Máu rơi giữa sân")
@@ -341,9 +353,10 @@ func t_wave_round_1() -> void:
 		if not is_instance_valid(orb) or bool(orb.is_collected):
 			break
 	check(not is_instance_valid(orb) or bool(orb.is_collected), "sau 1,5 s Cục Hồi Máu tự hút về Foxy")
-	check(h.hp == 40 + 30, "hồi 30%% Max HP (40 → %d)" % h.hp)
-	var expect_gold := gold_at_clear + (5 + 5) + Rules.compute_interest(gold_at_clear)
-	check(erm.gold == expect_gold, "thưởng 5 + Stage = 10 + lãi %d → %d Vàng (thực tế %d)" % [Rules.compute_interest(gold_at_clear), expect_gold, erm.gold])
+	check(h.hp == 40 + 10, "hồi 10%% Max HP (40 → %d)" % h.hp)
+	var expect_gold := gold_at_clear + Rules.round_reward(5) + Rules.compute_interest(gold_at_clear)
+	check(erm.gold == expect_gold and erm.win_streak >= 1,
+		"thưởng %d + lãi %d → %d Vàng, Chuỗi thắng %d" % [Rules.round_reward(5), Rules.compute_interest(gold_at_clear), erm.gold, erm.win_streak])
 	var applied := Rules.apply_shop_exp(lv_before, exp_before, 2)
 	check(erm.shop_level == applied.x and erm.shop_exp == applied.y, "+2 EXP Shop")
 	check(erm.state == erm.RunState.SHOP and erm.round_index == 2, "mở Cửa hàng, sang trận 5-2")
@@ -356,26 +369,34 @@ func t_wave_round_1() -> void:
 func t_concurrency_round_2() -> void:
 	print("[6] Trận 5-2: tối đa 7 quái sống đồng thời")
 	_prepare_round(5, 2)
+	# chỉ đếm quái của đợt: vài loài tự gọi thêm con (Bọ Song Sinh, Bọc Bùn tách…) – con gọi thêm vượt 7 là đúng
+	var own: Array = []
+	var on_own := func(e: Node) -> void: own.append(e)
+	var own_alive := func() -> int: return director.alive_enemies().filter(func(e) -> bool: return own.has(e)).size()
+	director.enemy_spawned.connect(on_own)
 	arena.start_round()
 	var total: int = director.last_plan.size()
 	var peak := 0
+	var full := false
 	var queued_while_full := false
 	for i in 120:
 		await physics_frame
 		var alive: int = director.alive_count()
-		peak = maxi(peak, alive)
+		peak = maxi(peak, own_alive.call())
+		full = full or alive >= 7
 		if alive >= 7 and int(director.queued_count()) > 0:
 			queued_while_full = true
 	check(total > 7, "trận 5-2 có %d quái (> 7)" % total)
-	check(peak == 7 and queued_while_full, "sân đầy 7 con, phần dư chờ (đỉnh %d)" % peak)
+	check(full and peak <= 7 and queued_while_full, "sân đầy 7 con, phần dư chờ (đỉnh %d)" % peak)
 	for i in 900:
 		await physics_frame
-		peak = maxi(peak, director.alive_count())
+		peak = maxi(peak, own_alive.call())
 		if i % 20 == 0:
 			kill_all()
 		if not bool(director.running):
 			break
-	check(peak <= 7 and int(director.max_alive_seen) <= 7, "không lúc nào quá 7 quái sống (đỉnh %d)" % director.max_alive_seen)
+	director.enemy_spawned.disconnect(on_own)
+	check(peak <= 7, "không lúc nào quá 7 quái của đợt (đỉnh %d)" % peak)
 	check(not bool(director.running) and director.spawned_total == total, "phần dư ra dần khi quái bị hạ → đủ %d con" % total)
 	await _collect_orb()
 
@@ -441,6 +462,7 @@ func t_elite_round_4() -> void:
 	var asked := [0]
 	var on_boss := func(_s: int) -> void: asked[0] += 1
 	arena.boss_round_requested.connect(on_boss)
+	erm.stage_boss = &"golem"   # Boss ngay trên sân (Vệ Thần – đặt tay, không còn trong vòng Boss)
 	check(arena.start_round() and erm.state == erm.RunState.BOSS_COMBAT, "vào trận Boss")
 	check(asked[0] == 1 and int(arena.mode) == int(arena.Mode.BOSS_MODE) and not bool(director.running),
 		"BOSS_MODE: không gọi đợt quái, phát boss_round_requested cho EndlessBossBridge")
@@ -459,17 +481,147 @@ func t_vitality_orb() -> void:
 	h.hp = 20
 	h.changed.emit(h.hp, h.max_hp)
 	var orb = arena.spawn_heal_orb(Rules.HEAL_ORB_ROUND)
-	check(near(float(orb.heal_ratio), 0.6) and int(orb.max_hp_bonus) == 5, "hồi ×2 (60%%) và +5 Max HP")
+	check(near(float(orb.heal_ratio), 0.2) and int(orb.max_hp_bonus) == 5, "hồi ×2 (10%% -> 20%%) và +5 Max HP")
 	var old = orb
 	var orb2 = arena.spawn_heal_orb(Rules.HEAL_ORB_BOSS)
 	await frames(1)
-	check(not is_instance_valid(old) and near(float(orb2.heal_ratio), 1.0), "cục mới xóa cục cũ chưa nhặt; sau Boss 50%% × 2")
-	orb2.heal_ratio = 0.6
+	check(not is_instance_valid(old) and near(float(orb2.heal_ratio), 0.5), "cục mới xóa cục cũ; sau Boss 25%% × 2 = 50%%")
+	orb2.heal_ratio = 0.2
 	orb2.collect(foxy)
 	await frames(2)
 	check(h.max_hp == max0 + 5 and erm.player_max_hp == max0 + 5, "+5 Max HP vĩnh viễn (%d → %d)" % [max0, h.max_hp])
-	check(h.hp == mini(20 + 5 + ceili(float(h.max_hp) * 0.6), h.max_hp), "hồi 60%% Max HP (còn %d)" % h.hp)
+	check(h.hp == mini(20 + 5 + ceili(float(h.max_hp) * 0.2), h.max_hp), "hồi 20%% Max HP (còn %d)" % h.hp)
 	erm.active_augments.erase("abundant_vitality")
+	h.max_hp = max0
+	erm.player_max_hp = max0
+	h.hp = max0
+
+
+func t_overtime_enrage() -> void:
+	print("[9b] Đồng hồ Cường Hóa La Hoàn (đợt quái) & reset Chuỗi thắng")
+	_prepare_round(2, 1)
+	erm.win_streak = 4
+	arena.start_round()
+	for i in 90:
+		await physics_frame
+		if director.alive_count() >= 2:
+			break
+	var info0: Dictionary = director.get_combat_timer_info()
+	check(bool(info0.get("active")) and near(float(info0.get("par_time", 0.0)), 45.0)
+		and int(info0.get("overtime_tier", -1)) == 0,
+		"khởi đầu 2-1: par_time = 45s, overtime_tier = 0")
+	# Dừng cây scene -> elapsed không tăng
+	paused = true
+	var el_before: float = float(director.get_combat_timer_info().elapsed)
+	for i in 12:
+		await create_timer(0.016, true).timeout
+	paused = false
+	check(near(float(director.get_combat_timer_info().elapsed), el_before, 0.005),
+		"tạm dừng cây → đồng hồ La Hoàn dừng")
+	var alive: Array = director.alive_enemies()
+	# Rắn cát đang mổ phủ đầu đánh đau hơn trong chốc lát → lấy con khác làm mẫu
+	alive = alive.filter(func(e) -> bool: return not ("_ambush_strike" in e))
+	var sample = alive[0] if not alive.is_empty() else null
+	check(sample != null, "có quái đang sống trên sân")
+	if sample != null:
+		var base: Dictionary = sample.get_meta("endless_base", {})
+		var base_windup := float(base.get("windup_time", sample.get("windup_time")))
+		var base_rec := float(base.get("recover_time", sample.get("recover_time")))
+		# Bật Overtime Cấp 2 (45s + 20s = 65s)
+		director.set_combat_elapsed_for_test(65.0)
+		await frames(2)
+		var tier_now := int(director.get_combat_timer_info().overtime_tier)
+		var want_dmg := maxi(roundi(float(base.damage) * Rules.enemy_dmg_mult(2) * Rules.overtime_dmg_mult(2)), 1)
+		var want_spd := float(base.move_speed) * Rules.enemy_speed_mult(2) * Rules.overtime_speed_mult(2)
+		var want_rec := base_rec / Rules.overtime_speed_mult(2)
+		check(tier_now == 2 and int(sample.damage) == want_dmg and near(float(sample.move_speed), want_spd, 0.01)
+			and near(float(sample.recover_time), want_rec, 0.01),
+			"Overtime cấp 2: ST=%d, tốc=%.2f, hồi=%.2f" % [int(sample.damage), float(sample.move_speed), float(sample.recover_time)])
+		check(near(float(sample.windup_time), base_windup, 0.001),
+			"KHÔNG rút ngắn windup telegraph (%.2f)" % float(sample.windup_time))
+	for i in 900:
+		await physics_frame
+		kill_all()
+		if not bool(director.running):
+			break
+	await _collect_orb()
+	check(erm.win_streak == 0, "quá giờ (tier >= 1) → reset Chuỗi thắng về 0")
+
+
+## Rắn cát mổ phủ đầu xong phải về đúng sát thương đã tăng theo Giai đoạn (trước đây về số gốc).
+func t_viper_scaling() -> void:
+	print("[9b2] Rắn cát giữ sát thương theo Giai đoạn sau cú mổ phủ đầu")
+	director.start_minions(8, 0, 5.0)
+	var v: Node = director.call("_spawn", {"id": "viper", "script": "res://entities/enemies/desert/desert_sand_viper.gd", "tier": 0}, Vector3(5, 0.3, 5))
+	var base := int(v.get_meta("endless_base").damage)
+	var scaled := int(v.get("damage"))
+	check(scaled > base, "GĐ 8: sát thương %d → %d" % [base, scaled])
+	v.call("_ambush")
+	check(int(v.get("damage")) == roundi(scaled * float(v.get("ambush_damage_mult"))), "mổ phủ đầu nhân từ số đã tăng (%d)" % int(v.get("damage")))
+	v.call("_end_ambush_strike")
+	check(int(v.get("damage")) == scaled, "mổ xong về %d" % scaled)
+	director.clear_wave()
+	director.minion_mode = false
+
+
+func t_boss_overtime() -> void:
+	print("[9c] Đồng hồ Cường Hóa La Hoàn trên Boss (Golem & Pharaoh Supernova cố định 85%)")
+	var BridgeScript := load("res://entities/endless/endless_boss_bridge.gd")
+	_prepare_round(2, 5)
+	erm.stage_boss = &"golem"
+	erm.win_streak = 3
+	erm.state = erm.RunState.BOSS_COMBAT
+	arena.set_mode(arena.Mode.BOSS_MODE, false)
+	var b: Node = BridgeScript.attach(arena)
+	b.auto_return = false
+	var golem = b.boss
+	var info0: Dictionary = b.get_combat_timer_info()
+	check(near(float(info0.get("par_time", 0.0)), 90.0) and int(info0.get("overtime_tier", -1)) == 0,
+		"Boss par_time = 90s, tier = 0")
+	var w0 := float(golem.windup_time)
+	var r0 := float(golem.recover_time)
+	var s0 := float(golem.move_speed)
+	var d0 := int(golem.damage)
+	b.set_combat_elapsed_for_test(110.0) # > 90s + 15s = tier 2
+	await frames(2)
+	check(int(b.get_combat_timer_info().overtime_tier) == 2, "110s -> Boss Overtime cấp 2")
+	check(int(golem.damage) == maxi(roundi(float(d0) * Rules.overtime_dmg_mult(2)), 1)
+		and near(float(golem.move_speed), s0 * Rules.overtime_speed_mult(2), 0.02)
+		and near(float(golem.recover_time), r0 / Rules.overtime_speed_mult(2), 0.01),
+		"Golem cấp 2: ST=%d, tốc=%.2f, hồi=%.2f" % [int(golem.damage), float(golem.move_speed), float(golem.recover_time)])
+	check(near(float(golem.windup_time), w0, 0.001), "Golem giữ nguyên windup_time (%.2f)" % float(golem.windup_time))
+	# Chuyển sang Pha 2 của Golem không làm mất Overtime speed / recover
+	golem.hp = golem.max_hp * 0.4
+	golem.take_hit(10.0, Vector3.FORWARD)
+	await frames(2)
+	check(int(golem.boss_phase) == 2 and near(float(golem.move_speed), 5.4 * Rules.overtime_speed_mult(2), 0.02)
+		and near(float(golem.recover_time), 0.62 / Rules.overtime_speed_mult(2), 0.01),
+		"Golem sang Pha 2 giữ nguyên Overtime tốc %.2f, hồi %.2f" % [float(golem.move_speed), float(golem.recover_time)])
+	var res: Dictionary = b.finish_boss()
+	check(erm.win_streak == 0 and int(res.get("streak", -1)) == 0,
+		"hạ Boss quá giờ → reset Chuỗi thắng về 0")
+	# Pharaoh Supernova 85% cố định dù Overtime cấp 2, cộng move_speed & cooldown
+	var pharaoh = load("res://entities/enemies/desert/pharaoh_mummy_boss.gd").new()
+	check(near(float(pharaoh.ENDLESS_SUPERNOVA_RATIO), 0.85), "Pharaoh ENDLESS_SUPERNOVA_RATIO = 85%% cố định")
+	var p_spd0 := float(pharaoh.s1_speed_p1)
+	var p_cd0 := float(pharaoh.s2_supernova_cooldown)
+	b.apply_boss_overtime_for_test(pharaoh, &"pharaoh", 2)
+	check(near(float(pharaoh.ENDLESS_SUPERNOVA_RATIO), 0.85), "Sau Overtime cấp 2 vẫn giữ Supernova 85%%")
+	check(near(float(pharaoh.move_speed), p_spd0 * Rules.overtime_speed_mult(2), 0.02)
+		and near(float(pharaoh.s2_supernova_cooldown), p_cd0 / Rules.overtime_speed_mult(2), 0.02),
+		"Pharaoh Overtime cấp 2 tăng move_speed và rút cooldown")
+	pharaoh.free()
+	var elder = load("res://entities/bosses/forest/elderroot_boss.gd").new()
+	var e_gap0 := float(elder.attack_gap)
+	var e_iv0 := float(elder.seed_interval[0])
+	b.apply_boss_overtime_for_test(elder, &"elderroot", 2)
+	check(near(float(elder.attack_gap), e_gap0 / Rules.overtime_speed_mult(2), 0.01)
+		and near(float(elder.seed_interval[0]), e_iv0 / Rules.overtime_speed_mult(2), 0.01),
+		"Elderroot Overtime cấp 2 rút attack_gap và seed_interval")
+	elder.free()
+	b.queue_free()
+	arena.boss_bridge = null
+	arena.set_mode(arena.Mode.WAVE_MODE, false)
 
 
 # --- [10] Cốt truyện ----------------------------------------------------------------------------

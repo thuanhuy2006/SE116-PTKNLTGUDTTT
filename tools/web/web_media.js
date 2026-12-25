@@ -28,6 +28,39 @@
 		return orig.apply(this, arguments);
 	};
 })();
+// Dùng chung bộ đệm âm thanh: Godot (4.7.2, `Sample._duplicateAudioBuffer`) CHÉP cả bài mỗi lần phát – nhạc 100 s ≈ 37 MB,
+// vào sân / gặp Boss là thêm một bản chờ dọn. Web Audio cho nhiều nguồn phát chung một AudioBuffer nên trả luôn bản gốc:
+// hàm chép gọi `getChannelData` trên bản gốc (chỗ duy nhất) rồi `createBuffer` cùng cỡ. Chỉ áp cho bộ đệm do `createBuffer`
+// tạo và đã đổ đủ tiếng. Nâng phiên bản Godot: chạy lại tests/web_audio_share_test.js. So sánh: `?audiocopy=1`.
+(function () {
+	var C = window.BaseAudioContext || window.AudioContext, A = window.AudioBuffer;
+	if (!C || !A || new URLSearchParams((window.location || {}).search || '').get('audiocopy')) return;
+	var create = C.prototype.createBuffer, get = A.prototype.getChannelData, put = A.prototype.copyToChannel;
+	var filled = new WeakMap();	// bộ đệm → các kênh đã đổ tiếng (mỗi kênh 1 bit)
+	var src = null;	// bản gốc đang được chép
+	var none = new Float32Array(0);
+	C.prototype.createBuffer = function (channels, length, rate) {
+		var from = src;
+		src = null;
+		if (from && from.numberOfChannels === channels && from.length === length && from.sampleRate === rate) return from;
+		var b = create.apply(this, arguments);
+		filled.set(b, 0);
+		if (from) {
+			for (var i = 0; i < Math.min(channels, from.numberOfChannels); i++) put.call(b, get.call(from, i), i, 0);
+		}
+		return b;
+	};
+	A.prototype.copyToChannel = function (data, channel) {
+		if (!data.length) return;
+		put.apply(this, arguments);
+		if (filled.has(this)) filled.set(this, filled.get(this) | (1 << channel));
+	};
+	A.prototype.getChannelData = function (channel) {
+		if (filled.get(this) !== (1 << this.numberOfChannels) - 1) return get.call(this, channel);
+		src = this;
+		return none;
+	};
+})();
 (function () {
 	var cache = new Map();
 	var video = null;

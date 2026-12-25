@@ -276,23 +276,32 @@ func _run() -> void:
 	sun.directional_shadow_max_distance = 60.0
 	env_grp.add_child(sun)
 
-	var fill := DirectionalLight3D.new()
-	fill.name = "TombFillLight"
-	fill.rotation_degrees = Vector3(-35.0, 145.0, 0.0)
-	fill.light_color = Color(0.66, 0.48, 0.32)
-	fill.light_energy = 0.24
-	fill.shadow_enabled = false
-	env_grp.add_child(fill)
+	# KHÔNG thêm đèn trời thứ hai: vật liệu nào cũng phải dịch lại shader (web máy tính vào phòng chậm thêm ~13 s) – ánh sáng
+	# phụ nằm trong ambient_light_energy
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.03, 0.02, 0.015)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.38, 0.28, 0.18)
-	env.ambient_light_energy = 0.52
+	env.ambient_light_energy = 0.95
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.11, 0.07, 0.04)
-	env.fog_density = 0.0085
+	# sương theo độ sâu + trời đen: cùng kiểu với các màn khác → vật liệu đã dịch ở màn trước dùng lại được
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_density = 0.56
+	env.fog_depth_curve = 0.5
+	env.fog_depth_begin = 0.0
+	env.fog_depth_end = 120.0
+	var black := ProceduralSkyMaterial.new()
+	for k in ["sky_top_color", "sky_horizon_color", "ground_bottom_color", "ground_horizon_color"]:
+		black.set(k, Color.BLACK)
+	black.sun_angle_max = 0.0
+	black.energy_multiplier = 0.0
+	env.sky = Sky.new()
+	env.sky.sky_material = black
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.glow_enabled = true
 	env.glow_intensity = 0.65
 	env.glow_bloom = 0.18
@@ -908,6 +917,15 @@ func _run() -> void:
 	# thua trận boss = nạp lại map Sa mạc ở checkpoint gần nhất; hạ boss + qua cổng ra = hoàn thành map Sa mạc
 	root.set("restart_on_death", true)
 	root.set("restart_scene", "res://levels/desert/desert.tscn")
+	# đèn chỉ chiếu đồ đạc / Foxy / Boss, cột và chi tiết trang trí gộp lúc vào màn (Level, FlashLight – 12/2026)
+	root.set("flash_lights_marked", true)
+	root.set("room_lit", true)
+	root.set("steady_lights", [NodePath("Decor/Light_Center")] as Array[NodePath])
+	root.set("merge_each", [NodePath("Architecture/WallColumns"), NodePath("Architecture/NorthVaultColumns"),
+		NodePath("Architecture/EntranceDoubleDoors"), NodePath("Architecture/NorthVaultDoubleDoors")] as Array[NodePath])
+	root.set("merge_all", [NodePath("Architecture/Weathering"), NodePath("Architecture/SunkenChasm")] as Array[NodePath])
+	root.set("shadow_static", [NodePath("Architecture"), NodePath("Decor")] as Array[NodePath])
+	root.set("shadow_own", [NodePath("Architecture/WallSouth_0"), NodePath("Architecture/WallSouth_1"), NodePath("Architecture/WallSouth_2"), NodePath("Architecture/WallSouth_3"), NodePath("Architecture/WallSouth_4"), NodePath("Architecture/WallColumns"), NodePath("Architecture/NorthVaultColumns"), NodePath("Architecture/CoverPillars"), NodePath("Architecture/EntranceDoubleDoors"), NodePath("Architecture/WallWestChasmSkirt"), NodePath("Architecture/WallWestLintel"), NodePath("Architecture/WallWestLintelUpper"), NodePath("Architecture/WallWestNorth"), NodePath("Architecture/WallWestNorthUpper"), NodePath("Architecture/WallWestSouth"), NodePath("Architecture/WallWestSouthUpper"), NodePath("Architecture/EntranceArch"), NodePath("Architecture/NorthVaultDoubleDoors")] as Array[NodePath])
 	root.set("complete_message", "Hoàn thành khu Sa mạc! Hệ sinh thái đã hồi sinh.")
 	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
 	host.set("player", player)

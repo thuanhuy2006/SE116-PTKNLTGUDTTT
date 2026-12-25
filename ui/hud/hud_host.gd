@@ -126,6 +126,7 @@ func flash_message(text: String, seconds := 2.5) -> void:
 ## hide → bỏ · title → tiêu đề lớn · warn → cảnh báo ngắn · track → thẻ tiến độ · replace → rút gọn chữ;
 ## còn lại → thẻ thông báo kem (hàng đợi bên dưới). Chưa có HudFeedback (test dựng tay) → mọi dòng vào thẻ kem.
 const NOTICE_RULES := "res://data/ui/notice_rules.json"
+const EndlessHooks := preload("res://data/endless/endless_hooks.gd")      # Vô Tận: lời nhắc không đòi riêng Quạt
 static var _rules: Dictionary = {}
 static var _rules_loaded := false
 var _fx: HudFeedback
@@ -168,14 +169,14 @@ static func classify_notice(text: String) -> Array:
 	var w: Dictionary = r.get("warn", {})
 	for p in w:
 		if _rule_hit(str(p), text):
-			return ["warn", str(w[p])]
+			return ["warn", EndlessHooks.boss_prompt(str(w[p]))]
 	for p in r.get("track", []):
 		if _rule_hit(str(p), text):
 			return ["track", text]
 	var rp: Dictionary = r.get("replace", {})
 	for p in rp:
 		if _rule_hit(str(p), text):
-			return ["notice", str(rp[p])]
+			return ["notice", EndlessHooks.boss_prompt(str(rp[p]))]
 	return ["notice", text]
 
 

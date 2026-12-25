@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_echo_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "echo_hammer"
+display_name = "Nham Ảnh"
+weapon_hint = "Búa"
+color = Color(1.0, 0.62, 0.24, 1)
+active_cooldown = 11.0
+active_params = {"proc_atk": 2.5, "radius": 4.0, "stun_duration": 1.2}
+active_description = "Tự tung mỗi 11 giây: Nện cụm quái gần nhất, 250% sát thương, choáng 1,2 giây."
+passive_cooldown = 6.0
+passive_stats = {"armor_pen_pct": 0.10}
+passive_params = {"weapon": "Hammer", "proc_atk": 0.75, "stun_duration": 0.15}
+passive_description = "[Dự bị] (Hồi 6s): Xuyên giáp +10%. Đòn Búa tạo dư chấn 75% sát thương."

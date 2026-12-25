@@ -16,7 +16,7 @@ const EMBLEM := preload("res://assets/shaders/sun_moon_emblem.gdshader")
 
 @export var radius := 1.8
 @export var height := 0.6
-@export_multiline var charged_text := "Đền Nhật Nguyệt: đã nạp năng lượng – bấm Q để đổi ngày / đêm (1 lần)."
+@export_multiline var charged_text := "Đền Nhật Nguyệt: đã nạp – bấm Q để đổi ngày / đêm (1 lần)."
 
 var _emblem: ShaderMaterial
 var _flames: Array[MeshInstance3D] = []

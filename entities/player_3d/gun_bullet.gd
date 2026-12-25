@@ -24,6 +24,8 @@ var hit_radius: float = 0.58
 const HIT_COLUMN_DOWN := 2.0
 const HIT_COLUMN_UP := 1.6
 var is_enhanced: bool = false
+## Loại đòn (Vô Tận) ghi lúc bắn: "ult" = phân thân của chiêu R, "dash" = chém lướt; trống = đạn thường / cường hóa.
+var hit_kind: String = ""
 var enhanced_push_speed: float = 16.0
 var piercing: bool = false
 var passive_swing_id: int = 0
@@ -363,7 +365,8 @@ func _check_point_hit(sample_pos: Vector3) -> bool:
 			var enemy := enemy_variant as Node3D
 			# quái to (boss – body_radius > 1.5): trúng theo thân, không chỉ quanh tâm chân (đạn chạm thân trước khi tới tâm)
 			var br := float(enemy.call("body_radius")) if enemy.has_method("body_radius") else 0.0
-			var big := br > 1.5
+			# Vô Tận: Trụ Hồi Máu / hoa hạt (gun_target) cũng tính theo mép thân
+			var big := br > 1.5 or (br > 0.6 and enemy.is_in_group("gun_target") and caster.get("combat_modifier") != null)
 			if enemy.global_position.distance_to(search_pos) > search_r + (br + 2.5 if big else 0.0) or (enemy.has_method("is_dead") and enemy.is_dead()):
 				continue
 			if enemy.is_in_group("no_gun_auto_aim") or enemy.has_method("try_reflect_bullet"):
@@ -479,10 +482,14 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 	enemy.set_meta(&"gun_hit_pos", impact_pos)
 	enemy.set_meta(&"gun_hit_frame", Engine.get_physics_frames())
 	var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+	if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+		caster.call("begin_hit_source", _hit_source_kind(), &"Gun")
 	if hurt != null:
 		hurt.take_damage(kb_vec, damage)
 	elif enemy.has_method("take_damage"):
 		enemy.call("take_damage", damage)
+	if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+		caster.call("end_hit_source")
 
 	if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
 		var hit_from := caster.global_position if (enemy.is_in_group("chest") and caster != null and is_instance_valid(caster)) else impact_pos
@@ -498,6 +505,12 @@ func _apply_hit_to_target(enemy: Node3D, impact_pos: Vector3) -> void:
 		caster.call("award_normal_attack_passive", passive_swing_id, passive_gain_amount)
 	if caster != null and is_instance_valid(caster) and caster.has_signal("attack_landed"):
 		caster.emit_signal("attack_landed", enemy)
+
+
+func _hit_source_kind() -> String:
+	if hit_kind != "":
+		return hit_kind
+	return "gun_e" if is_enhanced else "basic"
 
 
 func _explode_cannonball(pos: Vector3) -> void:
@@ -523,10 +536,14 @@ func _explode_cannonball(pos: Vector3) -> void:
 			push_dir = push_dir.normalized() if push_dir.length_squared() > 0.001 else Vector3.BACK
 
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+			if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+				caster.call("begin_hit_source", _hit_source_kind(), &"Gun")
 			if hurt != null:
 				hurt.take_damage(push_dir * 0.45, damage)
 			elif enemy.has_method("take_damage"):
 				enemy.call("take_damage", damage)
+			if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+				caster.call("end_hit_source")
 
 			if not enemy.is_in_group("enemy") and enemy.has_method("on_tail_hit"):
 				enemy.call("on_tail_hit", center, true)

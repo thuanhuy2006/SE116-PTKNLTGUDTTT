@@ -54,6 +54,8 @@ const COMBAT_FEEL_VFX_SCRIPT := preload("res://entities/player_3d/combat_feel_vf
 const ENDLESS_COMBAT_MODIFIER_SCRIPT := preload("res://entities/player_3d/endless_combat_modifier.gd")
 const HAMMER_THUNDER_AWAKEN_SCRIPT := preload("res://entities/player_3d/hammer_thunder_awaken.gd")
 const THUNDER_VFX := preload("res://entities/player_3d/thunder_vfx.gd")
+## Tảng đá trồi của Búa: giữ ở đây để ShaderWarmup thấy vật liệu đá (gọi qua class_name thì không thấy → đòn 3 khựng)
+const ROCK_WALL_SCRIPT := preload("res://entities/bosses/mountain/dragon_rock_wall.gd")
 
 @export_group("Movement 3D")
 ## Gia tốc khi có input (m/s²)
@@ -824,8 +826,11 @@ func begin_normal_attack_swing(is_combo_finisher: bool = false) -> int:
 	_passive_swing_seq += 1
 	_active_normal_swing_id = _passive_swing_seq
 	_active_normal_passive_gain = get_passive_gain_for_hit(current_weapon, is_combo_finisher)
-	if is_combo_finisher and combat_modifier != null:
-		combat_modifier.call("on_combo_finisher")
+	if combat_modifier != null:
+		if combat_modifier.has_method("notify_normal_swing"):
+			combat_modifier.call("notify_normal_swing", is_combo_finisher)
+		if is_combo_finisher:
+			combat_modifier.call("on_combo_finisher")
 	return _active_normal_swing_id
 
 
@@ -847,6 +852,8 @@ func award_normal_attack_passive(swing_id: int, amount: int) -> bool:
 		var keys := _awarded_passive_swings.keys()
 		for k in range(keys.size() - 64):
 			_awarded_passive_swings.erase(keys[k])
+	if combat_modifier != null and combat_modifier.has_method("passive_gain_carry"):
+		amount += int(combat_modifier.call("passive_gain_carry"))
 	add_passive(amount)
 	return true
 
@@ -1035,6 +1042,22 @@ func get_weapon_movement_speed() -> float:
 ## Hệ số tốc độ đánh (Endless: Thẻ Chỉ số / Trang bị / Thiên Phú); Cốt truyện luôn 1.0.
 func get_attack_speed_mult() -> float:
 	return float(combat_modifier.call("get_attack_speed_mult")) if combat_modifier != null else 1.0
+
+
+## Loại đòn Foxy đang ra (Endless) – đòn bay ghi lại lúc sinh ra để báo đúng khi trúng. Cốt truyện: "".
+func current_hit_kind() -> String:
+	return String(combat_modifier.call("_attack_kind")) if combat_modifier != null else ""
+
+
+## Bọc quanh `take_damage` của đòn bay / lốc: sát thương tính theo `kind` + `weapon` của chiêu, không theo trạng thái Foxy.
+func begin_hit_source(kind: String, weapon: StringName) -> void:
+	if combat_modifier != null and kind != "":
+		combat_modifier.call("begin_hit_source", kind, weapon)
+
+
+func end_hit_source() -> void:
+	if combat_modifier != null:
+		combat_modifier.call("end_hit_source")
 
 
 ## Tham số chiêu theo Thiên Phú Endless (bán kính, thời lượng...); Cốt truyện trả nguyên `base`.
@@ -1814,9 +1837,11 @@ func switch_weapon(weapon_name: StringName) -> bool:
 	if prev_weapon != weapon_name:
 		Sfx.play(&"weapon_switch", -2.0, 0.05)
 	if is_inside_tree() and combat_modifier == null:
-		var sm := get_tree().root.get_node_or_null("SaveManager")
-		if sm:
-			sm.call("set_value", "progress", "current_weapon", String(weapon_name))
+		var erm := get_tree().root.get_node_or_null("EndlessRunManager")
+		if erm == null or not bool(erm.get("is_active")):
+			var sm := get_tree().root.get_node_or_null("SaveManager")
+			if sm:
+				sm.call("set_value", "progress", "current_weapon", String(weapon_name))
 	_gun_e_tracking = false
 	_gun_e_elapsed = 0.0
 	is_reloading_gun = false
@@ -2018,6 +2043,7 @@ func spawn_fan_tornado(
 ) -> Node3D:
 	duration = _endless_param(&"fan_tornado_duration", duration)
 	pull_speed = _endless_param(&"fan_tornado_pull", pull_speed)
+	push_from_player_speed = _endless_param(&"fan_tornado_push", push_from_player_speed)
 	var tornado: Node3D = FAN_TORNADO_SCRIPT.new()
 	tornado.name = "FanTornado"
 	var fwd := forward()
@@ -2060,6 +2086,7 @@ func spawn_fan_wind_wave(
 	wave.caster = self
 	wave.cast_forward = fwd
 	wave.is_heavy_gust = is_heavy_gust
+	wave.hit_kind = current_hit_kind()
 	# gió tụ lực (Hold) mạnh hơn hẳn gió nhát 3 (cân bằng 12/2026: fan_damage chỉ 5)
 	wave.damage = float(fan_damage) * (fan_hold_damage_mult if is_heavy_gust else 1.0)
 	wave.passive_swing_id = passive_swing_id
@@ -2086,6 +2113,7 @@ func spawn_fan_wind_wave(
 	var wave_scale := _endless_param(&"fan_wave_scale", 1.0)
 	wave.max_distance *= wave_scale
 	wave.base_half_width *= wave_scale
+	wave.carry_speed *= _endless_param(&"fan_wave_push", 1.0)
 	var host := get_parent() if get_parent() != null else self
 	host.add_child(wave)
 	var start_pos := project_to_ground(global_position + fwd * 0.75)
@@ -2120,6 +2148,7 @@ func spawn_sword_getsuga_wave(
 
 	var host := get_parent() if get_parent() != null else self
 	var dmg := wave_damage if wave_damage > 0.0 else float(sword_damage) * 1.9
+	wave.hit_kind = current_hit_kind()
 	var max_dist := wave_max_dist if wave_max_dist > 0.0 else maxf(skill_e_detect_radius + 1.5, 19.5)
 	var start_pos := project_to_ground(global_position + cast_dir * 0.9)
 	host.add_child(wave)
@@ -2215,6 +2244,8 @@ func hammer_knockup_slam(
 	var fwd := forward()
 	var slam_center := project_to_ground(global_position + fwd * 1.1)
 	ambush_probe(&"hammer", slam_center, radius + 0.6)
+	if combat_modifier != null and combat_modifier.has_method("on_hammer_slam"):
+		combat_modifier.call("on_hammer_slam", slam_center)
 
 	# Hiệu ứng hố nứt lún mặt đất + mảnh đất văng lên + ánh dung nham (tùy Mốc 1 / 2 / 3)
 	var host := get_parent() if get_parent() != null else self
@@ -2337,7 +2368,7 @@ func get_gun_muzzle_position() -> Vector3:
 ## Bật / tắt trạng thái cường hóa của Súng (nhấn E lần 1 bật phát sáng quanh súng + đẩy lùi, nhấn E lần 2 tắt)
 func toggle_gun_enhancement() -> bool:
 	if not is_gun_enhanced and get_passive() < gun_enhanced_shot_cost and not is_thunder_awakened():
-		get_tree().call_group("hud", "flash_message", "Không đủ Nội tại cho đạn đại bác", 1.2)
+		get_tree().call_group("hud", "flash_message", "Không đủ năng lượng cho đạn đại bác", 1.2)
 		Sfx.play(&"stamina_empty", -4.0, 0.03)
 		return false
 	if not is_gun_enhanced and not skill_ok("e", WEAPON_GUN):
@@ -2667,7 +2698,7 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 		if c == null or not is_instance_valid(c):
 			continue
 		# bia / ếch đứng xa (gun_target) chỉ được tự nhắm trong nón trước mặt (_facing_gun_switch)
-		if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet") or c.is_in_group("gun_target"):
+		if c.is_in_group("no_gun_auto_aim") or c.has_method("try_reflect_bullet") or c.is_in_group("gun_target") or _aim_skips_shielded(c):
 			continue
 		var d_xz := my_xz.distance_to(Vector2(c.global_position.x, c.global_position.z))
 		if c.is_in_group("enemy") or c.get_node_or_null("HurtArea3D") != null:
@@ -2694,6 +2725,8 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 
 	# mắt công tắc / bia / ếch nằm trong nón trước mặt Foxy → ưu tiên hơn quái
 	var best_target: Node3D = _facing_gun_switch(candidates)
+	if best_target == null and best_enemy_any == null and combat_modifier != null:
+		best_target = _nearest_boss_object(candidates)
 	if best_target == null and best_obj != null and best_obj.is_in_group("weapon_switch") and obj_dist <= 8.5:
 		if best_enemy_los == null or (enemy_los_dist > 12.0 and obj_dist * 2.0 < enemy_los_dist):
 			best_target = best_obj
@@ -2718,6 +2751,22 @@ func aim_at_nearest_enemy(max_range: float = -1.0) -> Node3D:
 	if move_dir != Vector3.ZERO:
 		face_direction(move_dir, true)
 	return null
+
+
+## Vô Tận: không còn quái nào để bắn (Boss đang có khiên) → Trụ / hoa / Cầu Cát gần nhất ở mọi hướng, không cần quay mặt
+func _nearest_boss_object(candidates: Array) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for c in candidates:
+		var n := c as Node3D
+		if n == null or not is_instance_valid(n) or not n.is_in_group("gun_target") \
+				or not (n.has_method("is_aimable") and bool(n.call("is_aimable"))):
+			continue
+		var d := Vector2(n.global_position.x - global_position.x, n.global_position.z - global_position.z).length()
+		if d < best_d and _has_gun_line_of_sight(n):
+			best = n
+			best_d = d
+	return best
 
 
 ## Quái / bia / mắt công tắc gần nhất nằm sát hướng ngắm `dir` (±`gun_touch_assist_deg`), không bị che – null nếu không có.
@@ -2839,6 +2888,9 @@ func spawn_gun_bullet(
 	bullet.damage = float(gun_damage) * gun_bullet_scale * damage_mult
 	bullet.max_distance = gun_bullet_range * gun_range_mult
 	bullet.is_enhanced = is_gun_enhanced
+	var shot_kind := current_hit_kind()
+	if shot_kind == "ult" or shot_kind == "dash":
+		bullet.hit_kind = shot_kind
 	if is_gun_enhanced and _endless_param(&"gun_enhanced_pierce", 0.0) > 0.0:
 		bullet.piercing = true
 	bullet.enhanced_push_speed = gun_enhanced_push_speed
@@ -3247,7 +3299,11 @@ func _try_collect_enemy(node: Node, center: Vector3, radius: float, out_map: Dic
 	var enemy := _resolve_enemy_node(node)
 	if enemy == null or out_map.has(enemy.get_instance_id()):
 		return
-	if enemy.global_position.distance_to(center) <= radius:
+	# Vô Tận: Boss (cả từng phần thân rồng) và Trụ / hoa của Boss to nên đo tới MÉP thân – đo tới tâm thì Búa đứng sát vẫn hụt
+	var reach := radius
+	if combat_modifier != null and (enemy.is_in_group("boss") or enemy.is_in_group("gun_target") or enemy.is_in_group("gun_air_target")) and enemy.has_method("body_radius"):
+		reach += float(enemy.call("body_radius"))
+	if enemy.global_position.distance_to(center) <= reach:
 		out_map[enemy.get_instance_id()] = enemy
 
 
@@ -3579,12 +3635,20 @@ func melee_stop_distance(n: Node3D) -> float:
 	return r + melee_pull_gap
 
 
+## Vô Tận: Boss đang có khiên / miễn sát thương thì tự ngắm (chém lẫn bắn) bỏ qua – để đánh Trụ, hoa, Cầu Cát cạnh nó
+func _aim_skips_shielded(e: Node3D) -> bool:
+	return combat_modifier != null and ((e.has_method("is_shield_active") and bool(e.call("is_shield_active"))) \
+			or (e.has_method("is_invulnerable") and bool(e.call("is_invulnerable"))))
+
+
 func _melee_valid(e: Node3D, radius: float, pref_dir: Vector3) -> bool:
 	if not is_instance_valid(e) or not e.is_inside_tree() or not e.is_visible_in_tree():
 		return false
 	if e.has_method("is_dead") and bool(e.call("is_dead")):
 		return false
 	if e.is_in_group("squirrel") and e.has_method("is_hittable") and not bool(e.call("is_hittable")):
+		return false
+	if _aim_skips_shielded(e):
 		return false
 	var to := melee_target_point(e) - global_position
 	if absf(to.y) > 2.5:

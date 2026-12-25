@@ -6,7 +6,7 @@ extends Node3D
 ## - Sàn phẳng 70 × 70 m, tường đá (thử đập vách), 3 bẫy môi trường EnemyHazard (gai Rừng / xương rồng / cọc Đầm lầy),
 ##   hồ nước phía Đông (Đỉa trồi từ hồ, Ếch phun độc ngồi trên khúc gỗ giữa hồ).
 ## - Bảng bên trái (Tab ẩn / hiện): bấm tên quái → gọi ra trước mặt Foxy (số lượng 1 / 3 / 5). Mỗi lần gọi hiện ghi chú
-##   cách thử (vai trò, lời giải vũ khí). Nút: xóa quái, Foxy bất tử, đầy Nộ + Nội tại, quái đứng yên, ngày / đêm.
+##   cách thử (vai trò, lời giải vũ khí). Nút: xóa quái, Foxy bất tử, đầy Nộ + Năng lượng, quái đứng yên, ngày / đêm.
 ## Phím vũ khí như trong game: 1 Kiếm · 2 Quạt · 3 Súng · 4 Búa.
 
 const HAZARD := preload("res://components/enemy/enemy_hazard.gd")
@@ -255,7 +255,7 @@ func _build_ui() -> void:
 		var h := _player.get_node_or_null("Health") if _player else null
 		if h:
 			h.set("immune", on))
-	_button(box, "Đầy Nộ + Nội tại", func() -> void:
+	_button(box, "Đầy Nộ + Năng lượng", func() -> void:
 		if _player:
 			_player.call("set_ultimate_charge", float(_player.get("ultimate_charge_max")))
 			_player.call("set_passive", int(_player.get("max_passive"))))

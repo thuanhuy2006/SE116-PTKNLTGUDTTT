@@ -256,6 +256,8 @@ func _burst(at: Vector3) -> void:
 	ps.scale_amount_min = 0.5
 	ps.scale_amount_max = 1.0
 	var m := SphereMesh.new()
+	m.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	m.rings = 3
 	m.radius = 0.05
 	m.height = 0.1
 	var mat := StandardMaterial3D.new()

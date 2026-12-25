@@ -801,14 +801,14 @@ func _verify_non_overlap_and_preserved_elements(hud: Control, canvas: Vector2i) 
 		and counter.get_theme_constant("outline_size") == 0
 		and counter.get_theme_stylebox("normal") is StyleBoxFlat,
 		"canvas %s: Counter giữ neo 0.5, lề trên 0.0185×h, thẻ tối bo tròn chữ kem (12/2026)" % canvas)
-	# 12/2026: thông báo thành thẻ kem bo tròn chữ sẫm, phía trên giữa (neo 0.165, dưới cụm HUD)
+	# 12/2026: thông báo là dải tối viền vàng mờ hai đầu, chữ kem, phía trên giữa (neo 0.165, dưới cụm HUD)
 	check(absf(banner.anchor_top - 0.165) <= 0.001 and absf(banner.anchor_bottom - 0.165) <= 0.001
 		and absf(banner.anchor_left - 0.5) <= 0.001 and absf(banner.anchor_right - 0.5) <= 0.001
-		and banner.get_theme_font_size("font_size") == maxi(1, roundi(0.0222 * h))
-		and banner.get_theme_color("font_color").is_equal_approx(Color(0.17, 0.15, 0.12, 1))
+		and banner.get_theme_font_size("font_size") == maxi(1, roundi(0.0293 * h))
+		and banner.get_theme_color("font_color").is_equal_approx(Color(1, 0.95, 0.82, 1))
 		and banner.get_theme_constant("outline_size") == 0
-		and banner.get_theme_stylebox("normal") is StyleBoxFlat,
-		"canvas %s: MessageBanner neo 0.165 giữa trên + thẻ kem chữ sẫm" % canvas)
+		and banner.get_theme_stylebox("normal") is StyleBoxTexture,
+		"canvas %s: MessageBanner neo 0.165 giữa trên + dải tối chữ kem" % canvas)
 	check(absf(hint.anchor_top - 0.82) <= 0.001 and absf(hint.anchor_bottom - 0.82) <= 0.001
 		and hint.get_theme_font_size("font_size") == maxi(1, roundi(0.0185 * h))
 		and hint.get_theme_color("font_color").is_equal_approx(Color(0.85, 1, 0.8, 1))

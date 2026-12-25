@@ -18,17 +18,20 @@ extends Control
 @onready var _record_stage: Label = %RecordStage
 @onready var _record_bosses: Label = %RecordBosses
 @onready var _record_runs: Label = %RecordRuns
+@onready var _record_streak: Label = %RecordStreak
 @onready var _confirm_message: Label = %ConfirmMessage
 
 
-## Ba dòng Kỷ lục cá nhân (host định dạng sẵn chữ).
-func set_record(stage_text: String, bosses_text: String, runs_text: String) -> void:
+## Bốn dòng Kỷ lục cá nhân (host định dạng sẵn chữ).
+func set_record(stage_text: String, bosses_text: String, runs_text: String, streak_text: String = "") -> void:
 	_record_stage.text = stage_text
 	_record_bosses.text = bosses_text
 	_record_runs.text = runs_text
+	if _record_streak != null:
+		_record_streak.text = streak_text
 
 
-## Nhãn nút Tiếp tục run (ví dụ "Tiếp tục run (GĐ 2-3)").
+## Nhãn nút Chơi tiếp (ví dụ "Chơi tiếp · 2-3").
 func set_continue_text(text: String) -> void:
 	continue_button.text = text
 

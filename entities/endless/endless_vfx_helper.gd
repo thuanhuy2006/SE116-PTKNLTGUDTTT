@@ -144,6 +144,12 @@ static func proc_fx(parent: Node, pos: Vector3, kind: StringName) -> void:
 			p.size = Vector3(0.5, 0.9, 0.5)
 			_pop(_spawn(parent, &"proc_frost", p, Color(0.55, 0.9, 1.0), pos + Vector3.UP * 0.7, 0.8),
 				Vector3.ONE * 0.6, Vector3.ONE * 1.4, 0.4)
+		&"root":
+			var ring := _spawn(parent, &"proc_root", _ring_mesh(1.0, 0.14), Color(0.32, 0.88, 0.42), pos + Vector3.UP * 0.15, 0.85)
+			_pop(ring, Vector3.ONE * 0.5, Vector3(3.5, 1.0, 3.5), 0.45)
+		&"aftershock":
+			var shock := _spawn(parent, &"proc_aftershock", _ring_mesh(1.0, 0.18), Color(1.0, 0.55, 0.18), pos + Vector3.UP * 0.15, 0.9)
+			_pop(shock, Vector3.ONE * 0.4, Vector3(4.2, 1.0, 4.2), 0.4)
 
 
 ## Kiếm Mốc 4: nhát chém nổ chéo – 2 vệt sáng bắt chéo trước mặt Foxy.

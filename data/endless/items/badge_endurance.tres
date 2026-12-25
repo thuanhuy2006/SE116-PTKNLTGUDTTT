@@ -8,6 +8,7 @@ id = "badge_endurance"
 display_name = "Huy Hiệu Bền Bỉ"
 rarity = 0
 cost = 3
+tags = PackedStringArray("universal")
 base_stats = {"max_hp": 20}
 effect_id = "damage_reduction"
 effect_params = {"reduction": [0.06, 0.108, 0.18]}

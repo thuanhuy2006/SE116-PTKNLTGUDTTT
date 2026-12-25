@@ -23,15 +23,11 @@ const TOMB_PILLAR_SCENE := preload("res://entities/objects/desert/tomb_healing_p
 const TOMB_MINION_SCRIPT := preload("res://entities/enemies/desert/tomb_minion.gd")
 const SOLAR_ORB_SCRIPT := preload("res://entities/enemies/desert/solar_sand_orb.gd")
 
-const ARENA_CENTER := Vector3(3.0, 0.0, 0.0)
-const ARENA_MIN := Vector2(-16.0, -16.0)
-const ARENA_MAX := Vector2(15.0, 16.0)
 
 const WAVE_FAN_SPEED := 6.5
 const WAVE_FAN_HIT_RADIUS := 1.50
 const WAVE_RING_SPEED := 6.0
 const WAVE_RING_START_RADIUS := 1.6
-const WAVE_RING_MAX_RADIUS := 42.0
 const WAVE_RING_HALF_WIDTH := 0.80
 const WAVE_INTERVAL_1_TO_2 := 1.25
 const WAVE_INTERVAL_2_TO_3 := 1.45
@@ -49,6 +45,14 @@ enum BossSkill {
 	S2_GOLDEN_BARRAGE,
 }
 
+@export_group("Sân đấu")
+## Tâm và khung của sân. Mặc định = phòng lăng mộ; Đấu trường Vô Tận đặt lại (levels/endless/bosses/pharaoh_set.tscn).
+@export var arena_center: Vector3 = Vector3(3.0, 0.0, 0.0)
+@export var arena_min: Vector2 = Vector2(-16.0, -16.0)
+@export var arena_max: Vector2 = Vector2(15.0, 16.0)
+## Hướng nhìn lúc trồi khỏi quan tài và lúc tụ Quang Pháo.
+@export var front_dir: Vector3 = Vector3.LEFT
+@export var wave_ring_max_radius: float = 42.0
 @export_group("Stage 1 — Pharaoh Xác Ướp")
 @export var stage1_max_hp: float = 500.0
 @export var s1_speed_p1: float = 3.6
@@ -540,8 +544,8 @@ func set_dormant_in_tomb(tomb_pos: Vector3) -> void:
 	damage = s1_slam_damage
 
 	global_position = tomb_pos
-	home = ARENA_CENTER
-	face(Vector3.LEFT)
+	home = arena_center
+	face(front_dir)
 	_facing = _target_facing
 	if visual != null:
 		visual.rotation.y = _facing
@@ -567,7 +571,7 @@ func awaken_visual_step(emerge_pos: Vector3, step_out_pos: Vector3, time_scale: 
 	_apply_stage_visuals(1)
 	global_position = emerge_pos
 	home = step_out_pos
-	face(Vector3.LEFT)
+	face(front_dir)
 	_facing = _target_facing
 	if visual != null:
 		visual.rotation.y = _facing
@@ -598,7 +602,7 @@ func awaken_visual_step(emerge_pos: Vector3, step_out_pos: Vector3, time_scale: 
 
 
 func begin_combat() -> void:
-	home = ARENA_CENTER
+	home = arena_center
 	set_active(true)
 	_ensure_player_collision_exception()
 	if _bar != null:
@@ -666,14 +670,14 @@ func _physics_process(delta: float) -> void:
 
 func _clamp_arena(pos: Vector3) -> Vector3:
 	return Vector3(
-		clampf(pos.x, ARENA_MIN.x, ARENA_MAX.x),
+		clampf(pos.x, arena_min.x, arena_max.x),
 		pos.y,
-		clampf(pos.z, ARENA_MIN.y, ARENA_MAX.y)
+		clampf(pos.z, arena_min.y, arena_max.y)
 	)
 
 
 func _clamp_self_in_arena() -> void:
-	if global_position.x < ARENA_MIN.x or global_position.x > ARENA_MAX.x or global_position.z < ARENA_MIN.y or global_position.z > ARENA_MAX.y:
+	if global_position.x < arena_min.x or global_position.x > arena_max.x or global_position.z < arena_min.y or global_position.z > arena_max.y:
 		global_position = _clamp_arena(global_position)
 
 
@@ -682,7 +686,7 @@ func _process_shield(delta: float) -> void:
 	_flash_update(delta)
 	_prune_arrays()
 
-	var to_center := Vector3(ARENA_CENTER.x - global_position.x, 0.0, ARENA_CENTER.z - global_position.z)
+	var to_center := Vector3(arena_center.x - global_position.x, 0.0, arena_center.z - global_position.z)
 	if to_center.length() > 0.55:
 		var spd := 6.5 if boss_stage == 2 else 5.0
 		var v := to_center.normalized() * spd
@@ -772,11 +776,11 @@ func trigger_solar_supernova() -> void:
 	velocity = Vector3.ZERO
 
 	var host: Node = get_parent() if get_parent() != null else self
-	if global_position.distance_to(ARENA_CENTER) > 1.2:
+	if global_position.distance_to(arena_center) > 1.2:
 		BOSS_VFX.spawn_blink_vortex(host, global_position, true)
-	global_position = ARENA_CENTER
-	BOSS_VFX.spawn_blink_vortex(host, ARENA_CENTER, true)
-	face(Vector3.LEFT)
+	global_position = arena_center
+	BOSS_VFX.spawn_blink_vortex(host, arena_center, true)
+	face(front_dir)
 	_facing = _target_facing
 	if visual != null:
 		visual.rotation.y = _facing
@@ -792,7 +796,7 @@ func _build_supernova_charge_fx() -> void:
 	_supernova_root = Node3D.new()
 	_supernova_root.name = "SolarSupernovaVFX"
 	host.add_child(_supernova_root)
-	_supernova_root.global_position = ARENA_CENTER
+	_supernova_root.global_position = arena_center
 
 	# 1. Quả cầu Mặt Trời khổng lồ tụ lực trên cao (explosion_fireball.gdshader)
 	_supernova_core = MeshInstance3D.new()
@@ -853,7 +857,7 @@ func _build_supernova_charge_fx() -> void:
 		var seal := parent_scene.get_parent().get_node_or_null("Architecture/TombSealWall") as CollisionObject3D
 		if seal != null:
 			excl.append(seal.get_rid())
-	_supernova_vis = BOSS_VFX.sample_supernova_visibility(space, ARENA_CENTER, 35.0, 480, excl)
+	_supernova_vis = BOSS_VFX.sample_supernova_visibility(space, arena_center, 35.0, 480, excl)
 
 	_supernova_warning_mi = BOSS_VFX.build_supernova_warning_mesh(_supernova_vis)
 	_supernova_warning_mi.position = Vector3.ZERO
@@ -940,7 +944,7 @@ func _spawn_supernova_blast_vfx() -> void:
 	# 2. Khối / Khung Ánh Sáng 360° đặc liền mạch cao 4.6m (không có kẽ hở giữa các tia!)
 	if _supernova_vis.is_empty():
 		var space := get_world_3d().direct_space_state if is_inside_tree() else null
-		_supernova_vis = BOSS_VFX.sample_supernova_visibility(space, ARENA_CENTER, 35.0, 480, [get_rid()])
+		_supernova_vis = BOSS_VFX.sample_supernova_visibility(space, arena_center, 35.0, 480, [get_rid()])
 
 	_supernova_volume_mi = BOSS_VFX.build_supernova_light_volume(_supernova_vis, 4.6)
 	_supernova_volume_mat = _supernova_volume_mi.material_override as ShaderMaterial
@@ -982,21 +986,12 @@ func _is_player_covered_by_pillar() -> bool:
 	var space := get_world_3d().direct_space_state
 	if space == null:
 		return false
-	var from := ARENA_CENTER + Vector3(0.0, 1.35, 0.0)
+	var from := arena_center + Vector3(0.0, 1.35, 0.0)
 	var to := _player.global_position + Vector3(0.0, 1.0, 0.0)
-	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
 	var ex: Array[RID] = [get_rid()]
 	if _player is CollisionObject3D:
 		ex.append((_player as CollisionObject3D).get_rid())
-	q.exclude = ex
-	var res := space.intersect_ray(q)
-	if not res.is_empty():
-		var col := res.get("collider") as Node
-		while col != null:
-			if col.is_in_group(&"solar_cover_pillar") or col.is_in_group(&"solar_cover_blocker"):
-				return true
-			col = col.get_parent()
-	return false
+	return BOSS_VFX.supernova_ray(space, from, to, ex).cover
 
 
 func _deal_supernova_lethal_damage() -> void:
@@ -1005,10 +1000,11 @@ func _deal_supernova_lethal_damage() -> void:
 	var h := _player.get_node_or_null("Health")
 	if ENDLESS_HOOKS.is_active():
 		# Endless: 85% Max HP, một lần duy nhất mỗi đợt nổ (không bào chết liên tiếp mỗi 0,18 s)
-		if _supernova_endless_hit or h == null or int(h.get("hp")) <= 0:
+		# đang bất tử thoáng qua thì chưa tính: hết bất tử mà vẫn đứng trống là trúng
+		if _supernova_endless_hit or h == null or int(h.get("hp")) <= 0 or bool(h.call("is_immune")):
 			return
 		_supernova_endless_hit = true
-		h.damage(ceili(float(h.get("max_hp")) * ENDLESS_SUPERNOVA_RATIO), ARENA_CENTER)
+		h.damage(ceili(float(h.get("max_hp")) * ENDLESS_SUPERNOVA_RATIO), arena_center)
 		return
 	if not s2_supernova_instant_kill:
 		hurt_player(s2_supernova_damage)
@@ -1019,7 +1015,7 @@ func _deal_supernova_lethal_damage() -> void:
 		# Gây chết ngay lập tức, bỏ qua khoảng miễn nhiễm i-frame thông thường
 		if h.has_method("damage"):
 			h.set("invulnerable", false)
-			h.damage(maxi(s2_supernova_damage, 999), ARENA_CENTER)
+			h.damage(maxi(s2_supernova_damage, 999), arena_center)
 		if int(h.get("hp")) > 0:
 			h.set("hp", 0)
 			h.changed.emit(0, int(h.get("max_hp")))
@@ -1250,9 +1246,9 @@ func _instantiate_healing_pillar(spot_index: int, pos: Vector3, hits_left: int, 
 
 func _spawn_healing_pillars() -> void:
 	var spots := [
-		Vector3(-4.5, 0.0, -13.0),
-		Vector3(-4.5, 0.0, 13.0),
-		Vector3(15.0, 0.0, 0.0),
+		arena_center + Vector3(-7.5, 0.0, -13.0),
+		arena_center + Vector3(-7.5, 0.0, 13.0),
+		arena_center + Vector3(12.0, 0.0, 0.0),
 	]
 	var guard_kinds := [
 		TOMB_MINION_SCRIPT.MinionKind.SCARAB,
@@ -1282,7 +1278,7 @@ func _spawn_shield_minion(pillar_pos: Vector3, kind: int) -> Node3D:
 	m.name = "TombMinion_%s_%d" % ["Scorpion" if kind == TOMB_MINION_SCRIPT.MinionKind.SCORPION else "Scarab", _rng.randi_range(100, 9999)]
 	m.call("configure_kind", kind)
 	parent.add_child(m)
-	var inward := Vector3(ARENA_CENTER.x - pillar_pos.x, 0.0, ARENA_CENTER.z - pillar_pos.z)
+	var inward := Vector3(arena_center.x - pillar_pos.x, 0.0, arena_center.z - pillar_pos.z)
 	inward = inward.normalized() if inward.length_squared() > 0.001 else Vector3.LEFT
 	var tangent := Vector3(-inward.z, 0.0, inward.x) * _rng.randf_range(-1.1, 1.1)
 	var clamped := _clamp_arena(Vector3(pillar_pos.x, 0.0, pillar_pos.z) + inward * 2.2 + tangent)
@@ -1775,7 +1771,7 @@ func _attack_update(delta: float) -> Vector3:
 					_seq_ring_telegraph_shown = false
 					if _windup_shader_ring != null:
 						_windup_shader_ring.visible = false
-					_spawn_circular_ground_wave(_seq_ring_speed, WAVE_RING_MAX_RADIUS, _seq_wave_dmg, _seq_wave_is_solar)
+					_spawn_circular_ground_wave(_seq_ring_speed, wave_ring_max_radius, _seq_wave_dmg, _seq_wave_is_solar)
 					shake_camera(0.20)
 			if _seq_waves_left <= 0 and _state_time >= _skill_done_time:
 				_finish_skill()
@@ -1994,8 +1990,8 @@ func _cast_arena_explosions(count: int, radius: float, delay: float, dmg_v: int,
 	var attempts := 0
 	while spots.size() < count and attempts < count * 18:
 		attempts += 1
-		var rx := _rng.randf_range(ARENA_MIN.x + 2.5, ARENA_MAX.x - 2.5)
-		var rz := _rng.randf_range(ARENA_MIN.y + 2.5, ARENA_MAX.y - 2.5)
+		var rx := _rng.randf_range(arena_min.x + 2.5, arena_max.x - 2.5)
+		var rz := _rng.randf_range(arena_min.y + 2.5, arena_max.y - 2.5)
 		var cand := _clamp_arena(Vector3(rx, 0.0, rz))
 		var too_close := false
 		for s in spots:

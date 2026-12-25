@@ -8,6 +8,7 @@ id = "fire_ring"
 display_name = "Nhẫn Lửa Cháy"
 rarity = 1
 cost = 5
+tags = PackedStringArray("universal")
 base_stats = {"atk_pct": 0.12}
 effect_id = "burn"
 effect_params = {"proc_atk_per_sec": [0.2, 0.36, 0.6], "duration": 3.0}

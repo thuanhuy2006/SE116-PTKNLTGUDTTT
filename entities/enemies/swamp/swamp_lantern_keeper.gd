@@ -92,8 +92,11 @@ func _update_tethers(delta: float) -> void:
 	var lamp := global_position + Vector3.UP * (scaled_height() * 1.05)
 	# bỏ dây hỏng / quá xa / đèn tắt
 	for e in _tethers.duplicate():
+		if not is_instance_valid(e):   # đã bị giải phóng: ép kiểu là lỗi
+			_cut(e, false)
+			continue
 		var fe := e as ForestEnemy
-		if not is_instance_valid(fe) or fe.is_dead() or not fe.active \
+		if fe.is_dead() or not fe.active \
 				or fe.global_position.distance_to(global_position) > tether_break or state == State.STUN:
 			_cut(fe, false)
 			continue

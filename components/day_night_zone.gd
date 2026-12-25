@@ -20,7 +20,7 @@ signal zone_time_changed(night: bool)
 ## Đổi giờ tốn năng lượng (nạp ở Đền Nhật Nguyệt)
 @export var use_charges := false
 @export var max_charges := 1
-@export_multiline var empty_text := "Hết năng lượng đổi ngày đêm – đứng lên Đền Nhật Nguyệt để nạp."
+@export_multiline var empty_text := "Hết lượt đổi ngày / đêm – đứng lên Đền Nhật Nguyệt để nạp."
 ## Vùng không đổi giờ được: (x0, z0, x1, z1) mét thế giới
 @export var lock_rects: Array[Vector4] = []
 @export_multiline var lock_text := "Sương quá dày – không thấy trời để đổi ngày đêm."
@@ -104,7 +104,7 @@ func _on_enter(b: Node3D) -> void:
 	if zone_night != dn_night:
 		_set_when_ready(zone_night)
 	if use_charges:
-		get_tree().call_group("hud", "flash_message", "%s – đứng lên Đền Nhật Nguyệt để nạp năng lượng, rồi bấm Q đổi ngày / đêm" % zone_name, 2.6)
+		get_tree().call_group("hud", "flash_message", "%s – đứng lên Đền Nhật Nguyệt, rồi bấm Q đổi ngày / đêm" % zone_name, 2.6)
 	else:
 		get_tree().call_group("hud", "flash_message", "%s – bấm Q để đổi ngày / đêm" % zone_name, 2.2)
 

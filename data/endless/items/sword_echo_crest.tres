@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "sword_echo_crest"
+display_name = "Kiếm Ấn Liên Hoàn"
+rarity = 2
+cost = 8
+tags = PackedStringArray("sword")
+base_stats = {"atk_pct": 0.14, "lifesteal_pct": 0.03}
+effect_id = "sword_phantom_follow"
+effect_params = {"chance": [0.35, 0.63, 1.0], "proc_atk": [0.50, 0.70, 0.90]}
+description = "+14% ATK, +3% Hút máu. [Kiếm]: Dash Attack & Skill E có 35% cơ hội tung thêm 1 kiếm ảnh gây 50% Proc ATK (3★: 100% / 90%)."

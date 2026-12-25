@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/endless/guardian_arena.gd" id="1_qo3qc"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/floor.res" id="2_jhm8h"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/seal.res" id="3_5qsi8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/props_north.res" id="4_b2oqd"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/props_east.res" id="5_d8jn3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/props_west.res" id="6_edo72"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/soft.res" id="7_7chq5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/glow.res" id="8_666ne"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/props_south.res" id="9_18jwt"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/fence.res" id="10_kkh54"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/gate_north.res" id="11_ah7hb"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/ground.res" id="12_rl5si"]
+[ext_resource type="ArrayMesh" path="res://assets/models/endless/guardian_arena/river.res" id="13_kodgr"]
+[ext_resource type="Script" path="res://components/fx/stylized_fire.gd" id="14_48cum"]
+
+[node name="GuardianArena" type="Node3D" unique_id=243236668]
+script = ExtResource("1_qo3qc")
+
+[node name="Floor" type="MeshInstance3D" parent="." unique_id=244472818]
+cast_shadow = 0
+mesh = ExtResource("2_jhm8h")
+
+[node name="Seal" type="MeshInstance3D" parent="." unique_id=742141822]
+cast_shadow = 0
+mesh = ExtResource("3_5qsi8")
+
+[node name="PropsNorth" type="MeshInstance3D" parent="." unique_id=233670052]
+mesh = ExtResource("4_b2oqd")
+
+[node name="PropsEast" type="MeshInstance3D" parent="." unique_id=673959592]
+mesh = ExtResource("5_d8jn3")
+
+[node name="PropsWest" type="MeshInstance3D" parent="." unique_id=1281826357]
+mesh = ExtResource("6_edo72")
+
+[node name="Soft" type="MeshInstance3D" parent="." unique_id=1343410261]
+mesh = ExtResource("7_7chq5")
+
+[node name="Glow" type="MeshInstance3D" parent="." unique_id=2029921546]
+cast_shadow = 0
+mesh = ExtResource("8_666ne")
+
+[node name="PropsSouth" type="MeshInstance3D" parent="." unique_id=844312582]
+mesh = ExtResource("9_18jwt")
+
+[node name="Fence" type="MeshInstance3D" parent="." unique_id=1039788871]
+mesh = ExtResource("10_kkh54")
+
+[node name="GateNorth" type="MeshInstance3D" parent="." unique_id=2118523098]
+mesh = ExtResource("11_ah7hb")
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=82983469]
+cast_shadow = 0
+mesh = ExtResource("12_rl5si")
+
+[node name="River" type="MeshInstance3D" parent="." unique_id=1390844698]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+cast_shadow = 0
+mesh = ExtResource("13_kodgr")
+
+[node name="Fires" type="Node3D" parent="." unique_id=1567775501]
+
+[node name="Fire1" type="Node3D" parent="Fires" unique_id=1652849528]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9, 2, -20.6)
+script = ExtResource("14_48cum")
+radius = 0.5
+height = 1.15
+tongues = 6
+embers = 6
+
+[node name="Fire2" type="Node3D" parent="Fires" unique_id=841155072]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.9, 2, -20.6)
+script = ExtResource("14_48cum")
+radius = 0.5
+height = 1.15
+tongues = 6
+embers = 6
+
+[node name="Fire3" type="Node3D" parent="Fires" unique_id=830788302]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.9, 1.8, -5)
+script = ExtResource("14_48cum")
+radius = 0.5
+height = 1.15
+tongues = 6
+embers = 6
+
+[node name="Fire4" type="Node3D" parent="Fires" unique_id=1146010315]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.9, 1.8, -5)
+script = ExtResource("14_48cum")
+radius = 0.5
+height = 1.15
+tongues = 6
+embers = 6
+
+[node name="Fire5" type="Node3D" parent="Fires" unique_id=926752509]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.9, 1.8, 5)
+script = ExtResource("14_48cum")
+radius = 0.5
+height = 1.15
+tongues = 6
+embers = 6
+
+[node name="Fire6" type="Node3D" parent="Fires" unique_id=1059672332]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.9, 1.8, 5)
+script = ExtResource("14_48cum")
+radius = 0.5
+height = 1.15
+tongues = 6
+embers = 6

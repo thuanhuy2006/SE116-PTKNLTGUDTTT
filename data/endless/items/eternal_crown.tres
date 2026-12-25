@@ -8,6 +8,7 @@ id = "eternal_crown"
 display_name = "Vương Miện Vĩnh Cửu"
 rarity = 3
 cost = 12
+tags = PackedStringArray("universal")
 base_stats = {"atk_pct": 0.25, "max_hp": 40}
 effect_id = "missing_hp_damage"
 effect_params = {"ratio": [0.1, 0.15, 0.2], "boss_cap_proc_atk": [3.0, 5.4, 9.0]}

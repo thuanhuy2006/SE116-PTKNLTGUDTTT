@@ -209,6 +209,8 @@ func _do_patrol(delta: float) -> Vector3:
 func _ambush() -> void:
 	_set_camo(Camo.OFF)
 	_burst(Color(0.9, 0.78, 0.5), 10)
+	if not _ambush_strike:
+		_base_damage_v = damage   # lấy lúc mổ, không lấy lúc sinh ra – Vô Tận tăng sát thương theo Giai đoạn sau _ready
 	_ambush_strike = true
 	windup_time = ambush_windup
 	damage = int(round(_base_damage_v * ambush_damage_mult))
