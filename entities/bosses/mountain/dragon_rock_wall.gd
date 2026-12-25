@@ -5,7 +5,7 @@ extends StaticBody3D
 ## màn boss Rồng (levels/mountain/mountain_boss.tscn) – MountainBossController nhận signal `hammer_ground_slam`;
 ## mọi màn khác (12/2026) – Foxy3D tự dựng khi đang giao chiến (`_on_hammer_ground_slam_rock`). Chặn đạn quái (va chạm
 ## layer 1), quái lao húc (Lợn, Bọ sừng…) đâm vào thì choáng.
-## - Chắn lửa (phun dưới đất / trên không), gió thổi, sét lớn ở 10% – khi nằm giữa rồng và Foxy (`shelters`).
+## - Chắn lửa (phun dưới đất / trên không) – khi nằm giữa rồng và Foxy (`shelters`).
 ## - Chịu được đúng 1 đòn của rồng: đòn nào được nó chắn thì hết đòn đó đá vỡ vụn (`mark_blocked` → boss gọi `shatter`).
 ## - Không chắn gì thì tự tan sau `lifetime` (10 s). Tối đa `MAX_ROCKS` (2) tảng – tảng thứ 3 thay tảng cũ nhất.
 ## - Trồi lên trúng thân rồng → vỡ ngay + gây thêm `bonk_damage` cho rồng. Quái nhỏ đứng chỗ đá trồi bị hất lên.
@@ -70,6 +70,8 @@ func _ready() -> void:
 		if _visual is CollisionObject3D:
 			(_visual as CollisionObject3D).collision_layer = 0
 			(_visual as CollisionObject3D).collision_mask = 0
+			for sh in _visual.find_children("*", "CollisionShape3D", true, false):   # chỉ lấy hình (Jolt báo lỗi khi phóng lệch)
+				sh.free()
 		# boulder gốc ~2,4 × 1,7 × 2 m → kéo rộng, cao thành bức chắn
 		_visual.scale = Vector3(half_width * 2.0 / 2.4, height / 1.7, 0.75)
 		_visual.position.y = -0.3

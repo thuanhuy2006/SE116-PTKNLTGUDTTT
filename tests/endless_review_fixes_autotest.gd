@@ -248,7 +248,7 @@ func t_dragon() -> void:
 	foxy.global_position = Vector3(0, 0.6, 12)
 	for i in 900:
 		await physics_frame
-		if dragon._parts_on and not foxy.cinematic_lock and dragon._can_be_hit() and dragon.act != dragon.Act.ROAR:
+		if dragon._parts_on and not foxy.cinematic_lock and dragon._can_be_hit():
 			break
 	var part: Node3D = null
 	for q in dragon._parts:

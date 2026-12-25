@@ -146,6 +146,9 @@ func open(step_id: String, speaker: Dictionary, text: String) -> void:
 	_portrait.setup(speaker)
 	_name.text = str(speaker.get("name", ""))
 	_name.add_theme_color_override("font_color", col.darkened(0.4))
+	# map đêm vốn đã tối: phủ nhẹ hơn, không thì mất hẳn Foxy và khung cảnh
+	var dn := get_node_or_null("/root/DayNight")
+	_mat.set_shader_parameter("dim", 0.42 if dn != null and dn.get("is_night") == true else 0.74)
 	_text.text = text.replace("[b]", "[b][color=#%s]" % col.darkened(0.5).to_html(false)).replace("[/b]", "[/color][/b]")
 	var touch := _host() != null
 	_fill_keys([] if touch else key_caps(step))

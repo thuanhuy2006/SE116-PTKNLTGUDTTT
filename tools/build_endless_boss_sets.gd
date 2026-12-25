@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Dựng cảnh Boss trong Đấu trường Vô Tận (levels/endless/bosses/<loại>_set.tscn) từ màn Boss cốt truyện: chép đúng Boss
 ## (mọi số), vật dụng cần cho trận, đặt lại chỗ cho sân tròn. GHI ĐÈ các file đó. Đổi số Boss ở màn → chạy lại.
-##   godot --headless --path . --script res://tools/build_endless_boss_sets.gd
+##   godot --headless --path . --script res://tools/build_endless_boss_sets.gd [-- pharaoh elderroot mire dragon]
 
 const DIR := "res://levels/endless/bosses/"
 
@@ -11,10 +11,10 @@ var _room: Node
 
 
 func _initialize() -> void:
-	_pharaoh()
-	_elderroot()
-	_mire()
-	_dragon()
+	var only := OS.get_cmdline_user_args()
+	for kind: String in ["pharaoh", "elderroot", "mire", "dragon"]:
+		if only.is_empty() or only.has(kind):
+			call("_" + kind)
 	quit()
 
 
@@ -388,15 +388,16 @@ func _ring(r0: float, r1: float, seg: int) -> ArrayMesh:
 func _dragon() -> void:
 	_open("dragon", "res://levels/mountain/mountain_boss.tscn")
 	var boss := _take("Gameplay/RedDragon", Vector3(0, 0, -6))
-	# sân 18 m thay cho sàn 45 m: rồng nhỏ lại (tầm đánh nhân theo), tầm lửa / gió / sét vẫn phủ khắp sân
+	# sân 18 m thay cho sàn 45 m: rồng nhỏ lại (tầm đánh nhân theo), lửa / mưa thiên thạch vẫn phủ khắp sân
 	boss.set("model_scale", 0.68)
 	boss.set("arena_radius", 12.0)
 	boss.set("hover_height", 10.5)
 	boss.set("hover_distance", 9.5)
 	boss.set("fire_range", 50.0)
-	boss.set("soft_fire", true)
-	boss.set("wind_length", 50.0)
-	boss.set("roar_strike_radius", 23.5)
+	boss.set("fire_fx_scale", 0.55)
+	boss.set("melee_overreach", 3.0)
+	boss.set("meteor_floor_radius", 17.0)
+	boss.set("meteor_radius", 3.4)
 	boss.set("air_fire_patch_radius", 3.2)
 	boss.set("air_side", Vector3(0, 0, -1))
 	boss.set("warn_clip_radius", 18.2)

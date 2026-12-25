@@ -17,6 +17,8 @@ extends Node
 @export var haze_offset := 0.6
 @export var shaft_color := Color(1.0, 0.93, 0.75)
 @export var shaft_strength := 1.0
+## Ghi đè tông đêm cho map này (khóa giống NIGHT; để trống = dùng NIGHT) – map Rừng đêm tối và xanh lam hơn
+@export var night_tone: Dictionary = {}
 
 const NIGHT := {
 	"fog": Color(0.42, 0.36, 0.62), "fog_density": 0.75, "fog_end": 68.0, "height_density": 0.4,
@@ -69,14 +71,15 @@ func _process(_delta: float) -> void:
 
 func _apply_tone(n: float) -> void:
 	var env := environment.environment
-	env.fog_light_color = (_day["fog"] as Color).lerp(NIGHT["fog"], n)
-	env.fog_density = lerpf(_day["fog_density"], NIGHT["fog_density"], n)
-	env.fog_depth_end = lerpf(_day["fog_end"], NIGHT["fog_end"], n)
-	env.fog_height_density = lerpf(_day["height_density"], NIGHT["height_density"], n)
-	env.ambient_light_color = (_day["ambient"] as Color).lerp(NIGHT["ambient"], n)
-	env.ambient_light_energy = lerpf(_day["ambient_energy"], NIGHT["ambient_energy"], n)
-	env.adjustment_saturation = lerpf(_day["saturation"], NIGHT["saturation"], n)
-	env.adjustment_contrast = lerpf(_day["contrast"], NIGHT["contrast"], n)
+	var nt := ForestMood.NIGHT.merged(night_tone, true)
+	env.fog_light_color = (_day["fog"] as Color).lerp(nt["fog"], n)
+	env.fog_density = lerpf(_day["fog_density"], nt["fog_density"], n)
+	env.fog_depth_end = lerpf(_day["fog_end"], nt["fog_end"], n)
+	env.fog_height_density = lerpf(_day["height_density"], nt["height_density"], n)
+	env.ambient_light_color = (_day["ambient"] as Color).lerp(nt["ambient"], n)
+	env.ambient_light_energy = lerpf(_day["ambient_energy"], nt["ambient_energy"], n)
+	env.adjustment_saturation = lerpf(_day["saturation"], nt["saturation"], n)
+	env.adjustment_contrast = lerpf(_day["contrast"], nt["contrast"], n)
 
 
 ## Tán lá bản điện thoại (tree_mobile.gdshader) không nhận đèn của renderer – đẩy nắng + sáng môi trường hiện tại vào

@@ -130,6 +130,10 @@ static func fall_begin(level: Node, body: Node3D, kind: String) -> String:
 		if kind == "lava":
 			return "Rơi vào dung nham – quay lại chỗ an toàn"
 		return "Rơi xuống nước – quay lại chỗ an toàn"
+	if kind == "dark":
+		return "Đom đóm tắt hết – quay về chỗ có ánh sáng"
+	if kind == "nolight":
+		return "Quá tối – cần đom đóm mới đi được trong sương"
 	return "Rơi xuống vực – quay lại chỗ an toàn"
 
 

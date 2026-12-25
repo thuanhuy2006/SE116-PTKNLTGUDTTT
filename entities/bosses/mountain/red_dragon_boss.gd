@@ -8,18 +8,18 @@ extends CharacterBody3D
 ## Origin nên tách Origin ra sẽ kéo giãn cánh. Thay vào đó để clip tự nâng cả bộ xương, Rig giữ ở `_alt_base`, còn
 ## `_alt` (độ cao gameplay) = `_alt_base` + độ cao xương Origin; hết clip thì chuyển độ cao sang Rig (`_end_clip_motion`).
 ##
-## GIAI ĐOẠN (máu: pha 1 `phase1_hp` 1500 – thanh riêng; pha 2 `phase2_hp` 2500 với các mốc 75 / 50 / 10 %):
-## - P1 (dưới đất): tiến / lùi, cào tay phải, đập 2 tay, phun lửa. Mất quá `rage_ratio` máu trong `rage_window` s →
-##   QUẠO: đập mạnh 2 tay 2 lần. Tụt xuống 50% → phun lửa NGAY; dưới 50% phun lửa dày hơn.
-## - Hết máu pha 1 → P2_ROAR: gầm (`ground_phase2_transition`), sét từ cánh (hiệu ứng) + nhiều sét con giật quanh
-##   rồng phạm vi `roar_strike_radius` (vòng đỏ báo trước – phải chạy) → cất cánh.
-## - AIR_A (100 → 75%): bay lơ lửng ở `hover_height`, xen kẽ LAO TÁP và PHUN LỬA TRÊN KHÔNG (cách `air_gap_a` s).
-## - 75%: đáp xuống, quay về Foxy THỔI GIÓ (thổi văng khỏi sàn = thua, trừ khi nấp sau đá chắn).
-## - GROUND_B (75 → 50%): đánh dưới đất như P1 + thổi gió (hồi `wind_cooldown`).
-## - 50%: bay lên – AIR_C: như AIR_A nhưng lửa to hơn (`air_fire_scale_c`).
-## - 10%: `air_hurt_fall` quỵ ngã xuống đất – DOWNED: hết sức đánh, đứng chờ; Foxy giữ khoảng cách (> `downed_near`)
-##   thì phun lửa mỗi `downed_fire_interval` s; Foxy lại gần và đánh nó → SÉT LỚN (đồng quy): lan từ rồng ra toàn
-##   sân – đứng ngoài `final_kill_radius` thì sống (máu về 1), còn lại chết. Đá trong `final_kill_radius` nổ vỡ.
+## GIAI ĐOẠN (máu `phase1_hp` / `phase2_hp` đặt trong scene, mỗi pha 1 thanh riêng):
+## - P1 (dưới đất): VÒNG LẶP CỐ ĐỊNH, không ngẫu nhiên (12/2026). Mở màn: phun lửa → thở dốc. Trên 50% máu: `LOOP_HIGH` = chồm cào →
+##   đập 2 tay → QUẬT ĐUÔI xoay vòng (né bằng NHẢY) → nhảy lùi + phun lửa → thở dốc. Đúng 50%: nhảy lùi PHUN LỬA QUÉT RỘNG → thở dốc, rồi `LOOP_LOW`.
+##   Chồm cào: từ xa ≤ `lunge_trigger` m phóng tới `lunge_dist` m trong `lunge_dash` s, hướng khóa lúc bật – chạy thẳng không thoát,
+##   phải lướt ngang. Nhảy lùi = sắp phun lửa, áp sát = sắp cào.
+## - Hết máu pha 1 → P2_ROAR: khựng `stagger_time` s, rơi bình máu, rồi cất cánh ngay; thanh máu đầy lại lúc bay lên.
+## - Pha 2 xen kẽ THEO NHỊP CỐ ĐỊNH, không theo máu: AIR = `AIR_LOOP` (lao táp → phun lửa trên không → lao táp) → đáp xuống →
+##   GROUND = `LOOP_GROUND` (mưa thiên thạch `DragonMeteorRain` → chồm cào → đập → phun lửa → thở dốc) → bay lên lại, lặp tới khi hết máu.
+##   Máu ≤ 50% (`_rage`): lửa trên không to hơn (`air_fire_scale_c`), nghỉ giữa đòn ngắn hơn. Thổi gió đã bỏ.
+## - Hết máu pha 2 → DYING: cắt cảnh rồng tự chết (đang bay thì rơi xuống → gượng dậy ngửa cổ gầm → đổ gục, tàn lửa bay lên), không gây
+##   sát thương; `dying_started` / `dying_step` cho MountainBossController quay camera; xong mới phát `defeated`. Đã bỏ quỵ ngã 10% + tự bạo (12/2026).
+## - SÚNG: chỉ lúc rồng bay (`gun_air_open`) mới ngắm xa theo con trỏ; rồng dưới đất thì Súng như mọi màn khác (tầm 12 m, đạn bay ngang).
 ## - Hết máu → `ground_death`, phát `defeated`.
 ## Đá chắn: group "dragon_rock" (DragonRockWall) – mỗi đòn được đá chắn thì hết đòn đá vỡ.
 ## Trúng đòn: các DragonHitPart gắn vào xương (đầu, cổ, ngực, bụng, hông, đuôi, tay, chân, cánh).
@@ -29,18 +29,30 @@ signal boss_health_changed(current: float, max_value: float)
 signal boss_active_changed(active: bool)
 signal defeated
 signal stage_changed(stage: int)
-## Foxy trúng gió không nấp – MountainBossController xử lý văng khỏi sàn (thua)
-signal player_blown_off(dir: Vector3)
 ## Cắt cảnh mở màn: 0 trồi lên, 1 bay qua sân, 2 đáp xuống, 3 xong
 signal intro_step(step: int)
-## Rồng gọi sét (gầm chuyển pha 2 / sét đồng quy) – MountainBossController làm tối cả màn cho tia sét vàng nổi bật
-signal storm_changed(on: bool)
+## Hết máu: bắt đầu cảnh chết (`from_air` = đang ở trên trời, sẽ rơi xuống `land`)
+signal dying_started(from_air: bool, land: Vector3)
+## 1 = đang gượng dậy gầm, 2 = đổ gục
+signal dying_step(step: int)
+## Pha phun lửa đầu tiên ở Phase 1 – MountainBossController chạy cutscene ngắn Foxy tự dựng tường đá chắn lửa
+signal first_fire_demo_started
+## Rồng bắt đầu hít hơi phun lửa ở pha 1 (lần thứ `count` trong trận, từ 1) – controller nhắc người chơi dựng đá
+signal fire_charging(count: int)
 
 const MODEL := "res://assets/models/enemies/mountain/red_dragon/red_dragon.glb"
+const FLAME_SHADER := preload("res://assets/shaders/dragon_flame.gdshader")
+const FLAME_NOISE := preload("res://assets/textures/wind_noise_16_6.png")
+const TAIL_BEND := preload("res://entities/bosses/mountain/dragon_tail_bend.gd")
+const METEOR_RAIN := preload("res://entities/bosses/mountain/dragon_meteor_rain.gd")
+const LOOP_HIGH: Array[StringName] = [&"lunge", &"slam", &"tail", &"fire", &"pant"]
+const LOOP_LOW: Array[StringName] = [&"lunge", &"lunge", &"tail", &"slam", &"fire", &"pant"]
+const LOOP_GROUND: Array[StringName] = [&"meteor", &"lunge", &"slam", &"fire", &"pant", &"takeoff"]
+const AIR_LOOP: Array[StringName] = [&"dive", &"air_fire", &"dive"]
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
 
-enum Stage { DORMANT, P1, P2_ROAR, AIR_A, GROUND_B, AIR_C, DOWNED, DEAD }
-enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, TAKEOFF, HOVER, AIR_FIRE, DIVE, LAND, FALL, DOWN_WAIT, FINAL, DEATH }
+enum Stage { DORMANT, P1, P2_ROAR, AIR, GROUND, DYING, DEAD }
+enum Act { NONE, INTRO, IDLE, CHASE, HOP, PANT, CLAW, SLAM, TAIL, FIRE, METEOR, STAGGER, TAKEOFF, HOVER, AIR_FIRE, DIVE, LAND, DYING, DEATH }
 
 @export var display_name := "Hỏa Long – Chúa Tể Đỉnh Núi"
 @export var phase1_hp := 1500.0
@@ -52,25 +64,35 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 @export var arena_center := Vector3.ZERO
 ## Rồng (tâm thân) không đi ra xa tâm sàn quá bán kính này
 @export var arena_radius := 22.0
-## Chống "dắt rồng ra rìa": Foxy đứng ngoài tầm với (ngoài sân của rồng) hoặc rồng bị kẹt ở mép đuổi không tới
-## quá `edge_fire_delay` s → phun lửa ngay, bỏ qua hồi chiêu (lặp liên tục chừng nào Foxy còn đứng đó)
-@export var edge_fire_delay := 0.8
+## Lúc chồm / cào được với ra xa hơn `arena_radius` chừng này (m) – Foxy đứng lì sát rìa vẫn bị với tới
+@export var melee_overreach := 4.0
+
 @export_group("Đấu trường Vô Tận")
 ## ≠ 0: rồng bay luôn lượn về phía này của Foxy (Bắc – phía xa camera, không che Foxy)
 @export var air_side := Vector3.ZERO
-## > 0: vùng đỏ báo đòn chỉ vẽ trong vòng tròn này quanh gốc tọa độ (không tràn lên khán đài)
+## > 0: vệt lửa trên đất chỉ vẽ trong vòng tròn này quanh gốc tọa độ (không tràn lên khán đài)
 @export var warn_clip_radius := 0.0
 ## Cảnh bay vào (`fly_in`) nhanh gấp chừng này
 @export var fly_in_speed := 1.6
-## Lửa mềm (hạt tròn mờ cộng sáng, vàng → đỏ) thay khối cầu cam: camera sân gần hơn, khối cầu thành mảng phẳng che kín
-@export var soft_fire := false
+## Cỡ khối lửa: camera sân gần hơn, lửa cỡ cốt truyện che kín màn hình
+@export var fire_fx_scale := 1.0
+## Táp xong đáp xuống đất thở dốc bấy nhiêu giây (0 = bay lên ngay như cốt truyện) để vũ khí cận chiến đánh được
+@export var air_rest_time := 0.0
+## Rồng tụ lửa mà chưa có tảng đá nào thì đá tự trồi lên gần Foxy cho nấp (cốt truyện: chỉ Búa dựng đá)
+@export var fire_natural_rocks := false
+## Hết máu là gục luôn (~1,5 s), không có cảnh gượng dậy gầm
+@export var quick_death := false
 
 @export_group("Di chuyển")
-@export var move_speed := 5.0
-@export var back_speed := 3.2
+@export var move_speed := 6.5
 @export var turn_speed := 1.8
-@export var attack_gap := 0.9
-@export var back_chance := 0.3
+## xoay người khi đánh dưới đất (rad/s)
+@export var ground_turn_speed := 2.6
+## nghỉ ngắn giữa 2 đòn trong vòng lặp (s) – chỗ để đánh là lúc thở dốc
+@export var step_gap := 0.2
+@export var pant_time_high := 2.5
+@export var pant_time_low := 2.0
+@export var stagger_time := 0.5
 
 @export_group("Cào / đập")
 @export var claw_damage := 10
@@ -86,39 +108,75 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 ## 2 lần tay chạm đất trong clip ground_attack_double_slam (~0,60 s và ~1,15 s / 2,46 s)
 @export var slam_hit_ratios := PackedFloat32Array([0.245, 0.47])
 ## tốc độ phát clip cào / đập (>1 = đánh nhanh hơn)
-@export var melee_anim_speed := 1.1
-## Báo trước thêm (giây) trước cú cào / cú đập đầu: clip vung tay chạy chậm lại cho khớp
-@export var melee_extra_warn := 0.25
-## Quạo: mất ≥ tỉ lệ máu này trong `rage_window` s → lao nhanh tới sát Foxy (×`rush_speed_mult`) rồi ra đòn bất kỳ
-@export var rage_ratio := 0.07
-@export var rage_window := 2.0
-@export var rage_cooldown := 8.0
-@export var rush_speed_mult := 3.2
-@export var rush_max_time := 2.5
+## Từ lúc vung tay tới lúc móng quét / tay chạm đất (s)
+@export var claw_windup := 0.9
+@export var slam_windup := 1.1
+@export var lunge_windup := 1.0
+@export var lunge_trigger := 16.0
+@export var lunge_dist := 16.0
+@export var lunge_dash := 0.5
+@export var lunge_damage := 12
+## quạt trúng của cú chồm hẹp hơn cào thường – lướt sang ngang là thoát
+@export var lunge_half_angle := 45.0
+## cào / đập thường cũng bước tới chừng này (m) – chỉ lùi thôi không thoát
+@export var melee_step := 5.0
+## đuổi quá lâu mà chưa đủ gần thì chồm luôn (s)
+@export var chase_max := 2.2
+
+@export_group("Quật đuôi")
+@export var tail_damage := 14
+## vểnh đuôi + vặn người lấy đà (s) rồi xoay đủ 1 vòng trong `tail_spin` s
+@export var tail_windup := 1.05
+@export var tail_spin := 0.85
+@export var tail_recover := 0.45
+## đuôi quét tới xa chừng này (m, tính từ tâm rồng)
+@export var tail_range := 18.0
+## Foxy còn xa hơn mức này thì đi tới đã
+@export var tail_trigger := 13.0
+## chân Foxy cao hơn mặt sàn chừng này là đuôi lướt qua bên dưới
+@export var tail_clear := 0.9
+
+@export_group("Nhảy lùi / thiên thạch")
+@export var hop_dist := 12.0
+@export var hop_time := 0.75
+@export var hop_height := 2.4
+## Foxy đã xa hơn mức này thì phun lửa luôn, khỏi nhảy lùi
+@export var hop_if_closer := 15.0
+@export var meteor_cast := 1.5
+@export var meteor_waves := 3
+@export var meteor_damage := 12
+@export var meteor_floor_radius := 45.0
+@export var meteor_radius := 5.0
 
 @export_group("Lửa")
 @export var fire_tick_damage := 4
 @export var fire_range := 85.0
 ## Báo trước thêm từng này giây (vùng lửa hiện trên đất → mới phun): clip lấy hơi chạy chậm lại cho khớp
-@export var fire_extra_warn := 2.5
+@export var fire_extra_warn := 1.9
+## như trên, từ 50% máu pha 1 trở đi (clip lấy hơi ~1,1 s → tổng ~3 s / ~2,5 s: đủ đổi sang Búa dựng đá)
+@export var fire_extra_warn_low := 1.4
+## lần phun lửa có cắt cảnh dạy dựng đá: báo lâu hơn
+@export var fire_demo_warn := 1.9
 @export var fire_half_angle := 24.0
 @export var fire_on_ratio := 0.28
 @export var fire_off_ratio := 0.86
 ## tốc độ xoay theo Foxy trong lúc phun (rad/s) – quét lửa
 @export var fire_track_speed := 0.5
-@export var fire_cooldown_high := 10.0
-@export var fire_cooldown_low := 5.0
+## dưới 50% máu pha 1 trở đi: quét nhanh hơn
+@export var fire_track_speed_low := 0.85
+## và quét RỘNG: luồng lửa vung từ lệch bên này sang lệch bên kia Foxy chừng này độ
+@export var fire_sweep_deg := 30.0
 @export var air_fire_time := 3.0
 @export var air_fire_patch_radius := 4.0
 @export var air_fire_patch_speed := 6.0
-## AIR_C (sau 50%): lửa trên không to hơn
+## pha 2, máu ≤ 50%: lửa trên không to hơn
 @export var air_fire_scale_c := 1.5
 
 @export_group("Trên không")
 @export var air_speed := 8.0
 @export var hover_distance := 15.0
-@export var air_gap_a := 3.2
-@export var air_gap_c := 2.6
+@export var air_gap_a := 1.2
+@export var air_gap_c := 1.0
 @export var dive_speed := 26.0
 @export var dive_damage := 12
 @export var dive_low := 3.0
@@ -126,42 +184,14 @@ enum Act { NONE, INTRO, IDLE, CHASE, BACK, RUSH, CLAW, SLAM, FIRE, WIND, ROAR, T
 ## TÁP ở frame ~8 của air_dive_bite (≈ 0,29 s)
 @export var bite_time := 0.29
 @export var climb_speed := 9.0
-## Táp xong đáp xuống đất thở dốc bấy nhiêu giây rồi mới bay lên (0 = bay lên ngay như cốt truyện). Vô Tận bật để
-## vũ khí cận chiến đánh được rồng ở pha bay.
-@export var air_rest_time := 0.0
-## Tỉ lệ phun lửa sau một cú táp (phun xong luôn táp); < 0 = xen kẽ ngẫu nhiên như cốt truyện
-@export var air_fire_chance := -1.0
 
-@export_group("Gió")
-@export var wind_cone_half := 38.0
-@export var wind_length := 55.0
-@export var wind_blast_ratio := 0.5
-@export var wind_cooldown := 14.0
-## Vô Tận bật: chưa có tảng đá nào thì lúc lấy hơi đá tự trồi lên gần Foxy cho nấp (cốt truyện: chỉ Búa dựng đá)
-@export var wind_natural_rocks := false
-## Báo trước thêm (giây) trước khi thổi: lấy hơi lâu hơn
-@export var wind_extra_warn := 1.5
+@export_group("Bình máu hết pha 1")
+@export var heal_orb_amount := 30
 
-@export_group("Sét")
-@export var roar_time := 3.4
-@export var roar_strike_radius := 18.0
-@export var roar_strike_count := 26
-@export var roar_strike_damage := 8
-@export var strike_radius := 2.2
-@export var strike_warn := 0.8
-
-@export_group("Quỵ ngã (10%)")
-@export var downed_near := 9.0
-@export var downed_fire_interval := 4.0
-@export var final_charge := 2.0
-@export var final_kill_radius := 7.0
-## Sống sót vụ tự bạo (đứng ngoài final_kill_radius) thì máu về 1
-@export var final_survive_hp_to_one := true
-## Vô Tận: vụ tự nổ trừ theo tỉ lệ máu tối đa – đứng trong / ngoài final_kill_radius; nấp sau đá thì không mất.
-## < 0 = như cốt truyện (trong vòng chết ngay, ngoài vòng còn 1 máu, đá không đỡ)
-@export var final_near_ratio := -1.0
-@export var final_far_ratio := -1.0
-@export var final_spread_speed := 22.0
+@export_group("Cảnh chết")
+@export var dying_lie := 0.6       # rơi xuống nằm im (s)
+@export var dying_rear := 1.9      # gượng dậy, ngửa cổ gầm
+@export var dying_end := 2.0       # đổ gục rồi nằm im tới khi hết cảnh
 
 var stage: Stage = Stage.DORMANT
 var act: Act = Act.NONE
@@ -179,14 +209,14 @@ var _flash := 0.0
 var _fx: Node3D
 var _parts: Array[DragonHitPart] = []
 var _parts_on := false
+var _gun_air := false
 var _proxy: DragonHitPart
 var _head: Node3D
 var _jaw: Node3D
+var _hand_l: Node3D
+var _hand_r: Node3D
 var _wing_l: Node3D
 var _wing_r: Node3D
-# các điểm dọc 2 cánh (gốc → khuỷu → đầu cánh) cho sét cánh, mỗi phần tử là 1 mảng Node3D
-var _wing_chain: Array = []
-var _wing_lights: Array[OmniLight3D] = []
 var _body_shapes: Array[CollisionShape3D] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -201,23 +231,47 @@ var _sub := 0
 var _wait := 0.0
 var _clock := 0.0
 var _last_hit_frame := -1
-var _dmg_log: Array[Vector2] = []     # (thời điểm, sát thương)
-var _rage_cd := 0.0
-var _pending_rage := false
-var _force_fire := false
 var _half_done := false
-var _fire_cd := 4.0
-var _stuck_t := 0.0
-var _wind_cd := 0.0
+var _steps: Array[StringName] = []    # các đòn còn lại của vòng lặp hiện tại
+var _want: StringName = &""           # đòn đang đuổi tới để ra
+var _windup := 1.0
+var _reach := 0.0                     # quãng phóng tối đa của đòn đang ra
+var _dash_len := 1.0
+var _dash_from := Vector3.INF
+var _dash_to := Vector3.ZERO
+var _lunging := false
+var _hop_meteor := false
+var _tail: SkeletonModifier3D
+var _tail_side := 1.0
+var _tail_yaw := 0.0
+var _tail_prev := INF
+var _tail_seen := 0
+var _meteor_seen := 0
+var _tail_dust: CPUParticles3D
+var _hop_from := Vector3.ZERO
+var _hop_to := Vector3.ZERO
+var _rain: DragonMeteorRain
+var _fire_count := 0
+var _fire_warn := 1.3
+var _refill_t := -1.0                 # đang bơm đầy thanh máu pha 2 (s đã qua), −1 = không
+var _split_fx: CPUParticles3D
+var _pitch_tw: Tween
 var _air_cd := 2.0
-var _next_air_dive := true
-var _fall_low := false
+var _air_steps: Array[StringName] = []   # các đòn còn lại của lượt bay này; hết thì đáp xuống
+var _rage := false                       # pha 2, máu ≤ 50%
+var _sweep := 0.0                        # góc lệch hiện tại của cú phun lửa quét rộng (rad)
+var _sweep_side := 1.0
 var _struck := false
 var _blocked_rocks: Array = []
-var _telegraph: MeshInstance3D
 var _fire_fx: CPUParticles3D
+var _mouth_charge: Node3D
+var _mouth_orb: MeshInstance3D
+var _mouth_embers: CPUParticles3D
+var _mouth_light: OmniLight3D
 var _fire_dir := Vector3.FORWARD
 var _fire_ct := 0.0
+var _fire_demo_done := false
+var _claw_cue_done := false
 # thời gian clip của đòn đang ra (giây clip) – đoạn lấy đà chạy chậm để báo trước lâu hơn (_begin_warned / _tick_ct)
 var _ct := 0.0
 var _ct_hit := 0.0
@@ -227,21 +281,9 @@ var _patch: Node3D
 var _patch_pos := Vector3.ZERO
 var _dive_target := Vector3.ZERO
 var _dive_from := Vector3.ZERO
-var _strikes: Array[Dictionary] = []
-var _bolt_t := 0.0
-var _final_r := -1.0
-var _final_resolved := false
-# tự bạo chỉ 1 lần; xong là rồng chết
-var _final_started := false
-var _final_orb: MeshInstance3D
-var _final_shell: MeshInstance3D
-var _final_ring: MeshInstance3D
-# bức tường sáng vàng (ống trụ hở) lan theo vụ nổ – đứng xa / đứng thấp vẫn thấy rõ
-var _final_wall: MeshInstance3D
-var _bolt_n := 0
-var _downed_fire_t := 0.0
-var _downed_hit := false
-var _wind_after := Stage.DORMANT
+var _die_v := 0.0
+var _die_hp0 := 0.0
+var _die_embers: CPUParticles3D
 var _intro_emerge := Vector3.ZERO
 var _intro_land := Vector3.ZERO
 var _intro_k := 1.0
@@ -279,6 +321,14 @@ func _ready() -> void:
 		for m in _model.find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).material_overlay = _tint
 	_setup_anim()
+	if _skel:
+		_skel.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
+		_tail = TAIL_BEND.new()
+		_tail.name = "TailBend"
+		_tail.active = false
+		_skel.add_child(_tail)
+		_tail.call("setup", _skel)
+		_warm_particles.call_deferred()
 	_build_parts()
 	hp_max = phase1_hp
 	hp = hp_max
@@ -365,8 +415,8 @@ func start_fight() -> void:
 	hp = hp_max
 	boss_active_changed.emit(true)
 	boss_health_changed.emit(hp, hp_max)
-	_fire_cd = 6.0
-	_start_idle(1.0)
+	_steps = [&"fire", &"pant"]   # mở màn luôn là phun lửa (cắt cảnh dạy dựng đá)
+	_start_idle(0.8)
 
 
 ## Foxy3D.find_enemies_in_sphere_skill: vùng chiêu (tâm `center`, bán kính `radius`) có nằm dưới / trên phần thân nào
@@ -410,12 +460,17 @@ func rock_overlaps(pos: Vector3, half_w: float) -> bool:
 	return false
 
 
-## Nhận đòn (từ DragonHitPart, hoặc đá trồi trúng thân – part = null)
+## Rồng đang ở trên trời → mở ngắm Súng (và sóng kiếm…) theo con trỏ vào thân rồng, tầm xa. Dưới đất thì tắt: Súng như mọi màn khác.
+func gun_air_open() -> bool:
+	return act in [Act.TAKEOFF, Act.HOVER, Act.AIR_FIRE, Act.DIVE, Act.LAND]
+
+
 func _is_endless_proc() -> bool:
 	var mod: Node = _player.get("combat_modifier") if _player != null else null
 	return mod != null and bool(mod.call("is_processing_proc"))
 
 
+## Nhận đòn (từ DragonHitPart, hoặc đá trồi trúng thân – part = null)
 func take_hit(amount: float, hit_dir: Vector3, part: Node = null) -> void:
 	if not _can_be_hit():
 		return
@@ -425,7 +480,7 @@ func take_hit(amount: float, hit_dir: Vector3, part: Node = null) -> void:
 		if frame == _last_hit_frame:
 			return   # 1 đòn quét trúng nhiều phần thân cùng lúc → chỉ tính 1
 		_last_hit_frame = frame
-	if act == Act.ROAR or (act == Act.FINAL and _final_r >= 0.0):
+	if act == Act.STAGGER or _refill_t >= 0.0:
 		_spark_at(focus_point(), Color(1.0, 0.9, 0.5), 6)
 		return
 	_flash = 0.1
@@ -433,162 +488,261 @@ func take_hit(amount: float, hit_dir: Vector3, part: Node = null) -> void:
 		_tint.set_shader_parameter("tint", Color(1, 1, 1, 0.55))
 	var at: Vector3 = (part as Node3D).global_position if part is Node3D else focus_point()
 	_spark_at(at, Color(1.0, 0.55, 0.2), 6 if amount < 60.0 else 14)
-	_dmg_log.append(Vector2(_clock, amount))
-	if stage == Stage.DOWNED and not _final_started and _player and _flat_dist(_player.global_position) <= downed_near:
-		_downed_hit = true
 	_apply_damage(amount)
 
 
 # ================================================================== máu / mốc
 
 func _can_be_hit() -> bool:
-	return stage != Stage.DORMANT and stage != Stage.DEAD and not (act in [Act.NONE, Act.INTRO, Act.DEATH, Act.FALL])
+	return stage != Stage.DORMANT and stage != Stage.DYING and stage != Stage.DEAD and not (act in [Act.NONE, Act.INTRO, Act.DYING, Act.DEATH])
 
 
 func _apply_damage(amount: float) -> void:
 	var nhp := hp - amount
-	# đang cất cánh / đáp (clip nâng hạ độ cao): vẫn trúng đòn nhưng chưa qua mốc chuyển pha – giữ máu ngay trên mốc
-	if act == Act.TAKEOFF or act == Act.LAND:
-		var thr := -1.0
-		match stage:
-			Stage.AIR_A: thr = hp_max * 0.75
-			Stage.GROUND_B: thr = hp_max * 0.5
-			Stage.AIR_C: thr = hp_max * 0.1
-		if thr > 0.0 and nhp <= thr:
-			hp = minf(hp, thr + 1.0)
-			boss_health_changed.emit(hp, hp_max)
-			return
 	match stage:
 		Stage.P1:
 			if not _half_done and nhp <= hp_max * 0.5:
 				_half_done = true
-				_force_fire = true
+				_steps = [&"fire", &"pant"]
+				# một đòn qua cả mốc 50% lẫn hết máu: lệnh hoãn này sẽ đè lên cú khuỵu chuyển pha, rồng kẹt bất tử
+				if nhp > 0.0 and act in [Act.IDLE, Act.CHASE, Act.PANT]:
+					_start_idle.call_deferred(0.1)
 			if nhp <= 0.0:
 				hp = 0.0
 				boss_health_changed.emit(hp, hp_max)
 				_begin_phase2()
 				return
-		Stage.AIR_A:
-			if nhp <= hp_max * 0.75:
-				hp = hp_max * 0.75
-				boss_health_changed.emit(hp, hp_max)
-				_begin_land()
-				return
-		Stage.GROUND_B:
-			if nhp <= hp_max * 0.5:
-				hp = hp_max * 0.5
-				boss_health_changed.emit(hp, hp_max)
-				_set_stage(Stage.AIR_C)
-				_start_takeoff()
-				return
-		Stage.AIR_C:
-			if nhp <= hp_max * 0.1:
-				hp = hp_max * 0.1
-				boss_health_changed.emit(hp, hp_max)
-				_begin_fall()
-				return
-		Stage.P2_ROAR:
-			return
-		Stage.DOWNED:
-			# hết máu ở mốc 10%: KHÔNG chết ngay – tự bạo trước (xong vụ nổ mới chết)
+		Stage.AIR, Stage.GROUND:
+			_rage = _rage or nhp <= hp_max * 0.5
 			if nhp <= 0.0:
 				hp = 0.0
 				boss_health_changed.emit(hp, hp_max)
-				if not _final_started:
-					_start_final()
+				_begin_dying()
 				return
+		Stage.P2_ROAR:
+			return
 	hp = maxf(nhp, 0.0)
 	boss_health_changed.emit(hp, hp_max)
-	if hp <= 0.0:
-		_die()
-		return
-	_check_rage()
-
-
-func _check_rage() -> void:
-	if stage != Stage.P1 and stage != Stage.GROUND_B:
-		return
-	if _rage_cd > 0.0 or _pending_rage:
-		return
-	var sum := 0.0
-	for e in _dmg_log:
-		if _clock - e.x <= rage_window:
-			sum += e.y
-	if sum >= hp_max * rage_ratio:
-		_pending_rage = true
-		_rage_cd = rage_cooldown
-		Sfx.play_3d(&"boss_roar", focus_point(), 0.0, 0.05, 1.1)
-		# đang đi / đứng thì quạo ngay
-		if act in [Act.IDLE, Act.CHASE, Act.BACK]:
-			_ground_decide()
 
 
 func _begin_phase2() -> void:
 	_cancel_attack_fx()
+	_shatter_blocked()
+	_steps.clear()
+	_end_clip_motion(0.0)
 	_set_stage(Stage.P2_ROAR)
-	_set_act(Act.ROAR)
-	_play("ground_phase2_transition", 0.2, _clip_len("ground_phase2_transition") / roar_time)
-	Sfx.play_3d(&"boss_roar", focus_point(), 4.0, 0.0, 0.85)
-	storm_changed.emit(true)
-	_strikes.clear()
-	for i in roar_strike_count:
-		var ang := _rng.randf() * TAU
-		var r := sqrt(_rng.randf()) * roar_strike_radius * model_scale
-		var p := global_position + Vector3(cos(ang) * r, 0.0, sin(ang) * r)
-		var at := 0.35 + float(i) / float(roar_strike_count) * (roar_time - 0.7)
-		# 1/4 số sét nhắm đúng chỗ Foxy lúc đó (bắt chạy)
-		_strikes.append({"pos": p, "at": at, "aim": i % 4 == 3, "ring": null, "done": false})
+	_set_act(Act.STAGGER)
+	_play("ground_death", 0.15, 1.3)   # khuỵu xuống một nhịp rồi bật lên trời
+	Sfx.play_3d(&"armor_break", focus_point(), 1.0, 0.0, 0.7)
+	_shake(0.25)
+	_drop_heal_orb()
 
 
-## Vô Tận: đang đáp dưới đất thở (`air_rest_time`) – qua mốc máu lúc này thì khỏi diễn cảnh đáp / rơi từ trên cao
-func _resting_on_ground() -> bool:
-	return act == Act.DIVE and _sub == 4 and _alt < 3.0 * model_scale
+## Bình máu thưởng khi xong pha 1: nằm lại tới khi nhặt, giữa rồng và Foxy, tránh dòng dung nham
+func _drop_heal_orb() -> void:
+	if heal_orb_amount <= 0 or _player == null or get_parent() == null:
+		return
+	var to := _flat(_player.global_position - global_position)
+	var dir := to.normalized() if to.length() > 0.5 else _fwd()
+	var pos := Vector3.ZERO
+	# thử lần lượt các chỗ quanh đường nối rồng – Foxy, lấy chỗ đầu tiên không có dung nham
+	for i in 35:
+		var a: float = [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0][i % 7]
+		var d: float = maxf(to.length() * 0.6, 9.0) + [0.0, -4.0, 4.0, -7.0, 8.0][floori(i / 7.0)]
+		pos = _clamp_arena(global_position + dir.rotated(Vector3.UP, deg_to_rad(a)) * maxf(d, 6.0), arena_radius)
+		pos.y = arena_center.y + 0.2
+		if not LavaFlow.any_covers(get_tree(), pos, 1.5):
+			break
+	var hpk := HealthPickup.new()
+	hpk.name = "BossHealOrb"
+	hpk.add_to_group(&"boss_heal_orb")
+	hpk.flat_heal_amount = heal_orb_amount
+	hpk.lifetime = 0.0
+	hpk.scale = Vector3.ONE * 2.2
+	get_parent().add_child(hpk)
+	hpk.global_position = pos
 
 
 func _begin_land() -> void:
-	var grounded := _resting_on_ground()
 	_cancel_attack_fx()
-	_set_stage(Stage.GROUND_B)
-	if grounded:
-		_settle_ground()
-		_start_wind()
-		return
+	_steps.clear()
+	_set_stage(Stage.GROUND)
 	_set_act(Act.LAND)
 	_sub = 0
-	_wind_after = Stage.GROUND_B
 
 
-func _begin_fall() -> void:
-	var grounded := _resting_on_ground()
+## Hết máu pha 2 → cảnh chết. Foxy đang dở chiêu cuối (R) thì chờ xong chiêu rồi mới bắt đầu (chiêu có camera / cắt cảnh riêng).
+func _begin_dying() -> void:
 	_cancel_attack_fx()
-	_set_stage(Stage.DOWNED)
-	if grounded:
-		Sfx.play_3d(&"boss_roar", focus_point(), 2.0, 0.0, 0.7)
-		_collapse()
-		return
-	_set_act(Act.FALL)
-	_fall_low = _alt < hover_height * model_scale * 0.8
-	_begin_clip_motion(_alt)
-	_play("air_hurt_fall", 0.15)
-	Sfx.play_3d(&"boss_roar", focus_point(), 2.0, 0.0, 0.7)
+	_shatter_blocked()
+	_steps.clear()
+	_air_steps.clear()
+	_end_clip_motion(maxf(_alt, 0.0))
+	_set_stage(Stage.DYING)
+	_set_act(Act.DYING)
+	_sub = -1
+	_set_parts(false)
+	if _alt > 1.0:
+		_play("air_hurt_fall", 0.12, 0.6)
+	else:
+		_play("ground_death", 0.15, 1.2)
+	_shake(0.3)
+	Sfx.play_3d(&"armor_break", focus_point(), 1.0, 0.0, 0.7)
 
 
+func _player_in_ultimate() -> bool:
+	var fsm: Variant = _player.get("fsm") if _player else null
+	return fsm != null and fsm.current_state is Node and String((fsm.current_state as Node).name).to_lower() == "ultimate"
+
+
+func _dying_update(delta: float) -> void:
+	match _sub:
+		-1:
+			if _anim and _t > 0.7:
+				_anim.speed_scale = 0.0
+			if _t < 0.25 or (not quick_death and _player_in_ultimate() and _t < 12.0):
+				return
+			_t = 0.0
+			_die_v = 0.0
+			_dash_from = global_position
+			_dash_to = _clamp_arena(global_position, arena_radius + 6.0)
+			_dash_to.y = arena_center.y
+			var air := _alt > 1.0
+			dying_started.emit(air, _dash_to)
+			if air:
+				_sub = 0
+				_play("air_hurt_fall", 0.15)
+				_anim.seek(1.5, true)
+				Sfx.play_3d(&"boss_roar", focus_point(), 2.0, 0.0, 0.7)
+			elif quick_death:
+				_sub = 3
+				_struck = false
+				_play("air_hurt_fall", 0.3)
+				_anim.seek(3.0, false)
+			else:
+				_dying_rear()
+		0:   # quẫy 0,5 s rồi rơi thẳng xuống (tự tính độ cao – rồng có thể đang bay thấp lúc lao táp)
+			if _t > 0.5:
+				_die_v += 45.0 * delta
+				_alt = maxf(_alt - _die_v * delta, 0.0)
+				global_position = global_position.lerp(_dash_to, 1.0 - exp(-4.0 * delta))
+				if _anim.current_animation_position < 2.3:
+					_anim.seek(2.3, true)
+				elif _anim.current_animation_position > 2.95:
+					_anim.speed_scale = 0.0
+			if _alt <= 0.0:
+				global_position = _dash_to
+				_sub = 1
+				_t = 0.0
+				_anim.speed_scale = 1.0
+				_anim.seek(3.0, true)
+				_dying_impact(1.0)
+		1:   # nằm bẹp
+			if quick_death:
+				_die()
+			elif _t >= dying_lie:
+				_dying_rear()
+		2:   # gượng dậy, ngửa cổ gầm, lửa tắt dần trong họng
+			_set_mouth_charge_fx(true, clampf(sin(clampf(_t / dying_rear, 0.0, 1.0) * PI), 0.0, 1.0) * 0.7)
+			if fmod(_t, 0.4) < delta:
+				_smoke_puff()
+			if _t >= dying_rear:
+				_set_mouth_charge_fx(false)
+				_sub = 3
+				_t = 0.0
+				_struck = false
+				_play("air_hurt_fall", 0.3)      # tư thế nằm bẹp ở cuối clip (Rig tự bù độ cao xương Origin)
+				_anim.seek(3.0, false)
+				dying_step.emit(2)
+		3:   # đổ gục
+			if not _struck and _t >= 0.28:
+				_struck = true
+				_dying_impact(0.8)
+				_smoke_puff()
+			if _tint:   # tàn lửa trong người lóe lần cuối rồi tắt
+				_tint.set_shader_parameter("tint", Color(1.0, 0.35, 0.08, 0.35 * maxf(0.0, 1.0 - _t / 1.2)))
+			if _t >= (0.6 if quick_death else dying_end):
+				_die()
+
+
+func _dying_rear() -> void:
+	_sub = 2
+	_t = 0.0
+	_play("ground_death", 0.45, 0.85)
+	_anim.seek(0.75, false)
+	Sfx.play_3d(&"boss_roar", focus_point(), 3.0, 0.0, 0.6)
+	if _die_embers == null:
+		_die_embers = _death_embers()
+	_die_embers.global_position = global_position + Vector3.UP * 1.5
+	_die_embers.rotation.y = rotation.y
+	_die_embers.emitting = true
+	dying_step.emit(1)
+
+
+func _dying_impact(k: float) -> void:
+	_shake(0.35 * k)
+	Sfx.play_3d(&"hammer_knockup_slam", global_position, 1.5, 0.05, 0.7)
+	_dust_ring(global_position, 11.0 * k * model_scale)
+	_dust_ring(global_position + _fwd() * 4.0, 7.0 * k * model_scale)
+
+
+## Tàn lửa rời khỏi thân rồng bay lên
+func _death_embers() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.emitting = false
+	p.amount = 130
+	p.lifetime = 2.2
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(2.4, 1.2, 6.5)
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 3.5
+	p.gravity = Vector3(0, 1.2, 0)
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.1
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.42
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = preload("res://entities/enemies/support_fx.gd").texture(&"dot")
+	q.material = m
+	p.mesh = q
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.75, 0.3, 1.0))
+	g.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
+	p.color_ramp = g
+	p.add_to_group("xray_ignore")
+	_fx.add_child(p)
+	return p
+
+
+## Chết hẳn: cảnh chết xong gọi vào đây (hoặc gọi thẳng – test) → nằm bẹp, báo `defeated`
 func _die() -> void:
+	if stage == Stage.DEAD:
+		return
 	_cancel_attack_fx()
-	for n in [_final_orb, _final_shell, _final_ring, _final_wall]:
-		if n and is_instance_valid(n):
-			(n as Node).queue_free()
-	_wing_storm_fx(0.0)
-	storm_changed.emit(false)
+	if act != Act.DYING:
+		_end_clip_motion(0.0)
+		_play("air_hurt_fall", 0.2)
+		if _anim:
+			_anim.seek(3.0, false)
 	_set_act(Act.DEATH)
-	_play("ground_death", 0.2)
+	if _die_embers:
+		_die_embers.emitting = false
+	if _tint:
+		_tint.set_shader_parameter("tint", Color(0, 0, 0, 0))
 	_set_parts(false)
 	for s in _body_shapes:
 		s.disabled = true
 	boss_active_changed.emit(false)
 	stage = Stage.DEAD
 	stage_changed.emit(stage)
-	Sfx.play_3d(&"boss_roar", focus_point(), 3.0, 0.0, 0.6)
 	defeated.emit()
 
 
@@ -597,11 +751,6 @@ func _die() -> void:
 func _physics_process(delta: float) -> void:
 	_clock += delta
 	_t += delta
-	_rage_cd = maxf(_rage_cd - delta, 0.0)
-	_fire_cd = maxf(_fire_cd - delta, 0.0)
-	_wind_cd = maxf(_wind_cd - delta, 0.0)
-	while _dmg_log.size() > 0 and _clock - _dmg_log[0].x > rage_window:
-		_dmg_log.pop_front()
 	_apply_root_motion()
 	if _flash > 0.0:
 		_flash -= delta
@@ -610,31 +759,36 @@ func _physics_process(delta: float) -> void:
 	var want_parts := _can_be_hit() and visible
 	if want_parts != _parts_on:
 		_set_parts(want_parts)
+	if gun_air_open() != _gun_air:
+		_gun_air = not _gun_air
+		for part in _parts:
+			if _gun_air:
+				part.add_to_group("gun_air_target")
+			else:
+				part.remove_from_group("gun_air_target")
 	var low := _alt < 3.0 * model_scale and stage != Stage.DEAD
 	for s in _body_shapes:
 		s.disabled = not low or not visible
-	_update_strikes(delta)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 	match act:
 		Act.INTRO: _intro_update(delta)
 		Act.IDLE: _idle_update(delta)
 		Act.CHASE: _chase_update(delta)
-		Act.BACK: _back_update(delta)
-		Act.RUSH: _rush_update(delta)
+		Act.HOP: _hop_update(delta)
+		Act.PANT: _pant_update(delta)
 		Act.CLAW: _claw_update(delta)
 		Act.SLAM: _slam_update(delta)
+		Act.TAIL: _tail_update(delta)
 		Act.FIRE: _fire_update(delta)
-		Act.WIND: _wind_update(delta)
-		Act.ROAR: _roar_update(delta)
+		Act.METEOR: _meteor_update(delta)
+		Act.STAGGER: _stagger_update(delta)
 		Act.TAKEOFF: _takeoff_update(delta)
 		Act.HOVER: _hover_update(delta)
 		Act.AIR_FIRE: _air_fire_update(delta)
 		Act.DIVE: _dive_update(delta)
 		Act.LAND: _land_update(delta)
-		Act.FALL: _fall_update(delta)
-		Act.DOWN_WAIT: _down_wait_update(delta)
-		Act.FINAL: _final_update(delta)
+		Act.DYING: _dying_update(delta)
 	# Rig bù độ lệch xương Origin của clip đang phát (kể cả lúc trộn sang clip khác sau khi cất cánh / đáp / ngã)
 	# → thân rồng luôn ở đúng độ cao gameplay `_alt`, không tụt xuống đất / chui lên khi đổi clip
 	_rig.position.y = _alt - _origin_off()
@@ -721,7 +875,7 @@ func _start_idle(wait: float) -> void:
 
 func _idle_update(delta: float) -> void:
 	if _player:
-		_face(_player.global_position, delta)
+		_gface(_player.global_position, delta)
 	if _t >= _wait:
 		_ground_decide()
 
@@ -730,133 +884,252 @@ func _ground_decide() -> void:
 	if _player == null:
 		_start_idle(0.5)
 		return
-	if stage == Stage.DOWNED:
-		_set_act(Act.DOWN_WAIT)
-		_play("ground_idle_loop", 0.4, 0.6)
-		return
-	if _pending_rage:
-		_pending_rage = false
-		_start_rush()
-		return
-	if _force_fire:
-		_force_fire = false
-		_start_fire()
-		return
+	if _steps.is_empty():
+		_steps.assign(LOOP_GROUND if stage == Stage.GROUND else (LOOP_LOW if _half_done else LOOP_HIGH))
+	var step: StringName = _steps.pop_front()
+	match step:
+		&"lunge", &"claw", &"slam", &"tail":
+			_want = step
+			if _in_reach(step):
+				_start_melee(step)
+			else:
+				_set_act(Act.CHASE)
+				_play("ground_walk_loop", 0.2, 1.3)
+		&"fire":
+			if _flat_dist(_player.global_position) < hop_if_closer * model_scale and _fire_count > 0:
+				_start_hop()
+			else:
+				_start_fire()
+		&"takeoff":
+			_set_stage(Stage.AIR)
+			_start_takeoff()
+		&"meteor":   # nhảy lùi trước: rồng đứng đè lên Foxy thì không thấy vòng báo mà né
+			if _flat_dist(_player.global_position) < hop_if_closer * model_scale:
+				_start_hop(true)
+			else:
+				_start_meteor()
+		_:
+			_start_pant()
+
+
+## Xoay người theo tốc độ đánh dưới đất
+func _gface(p: Vector3, delta: float, k := 1.0) -> void:
+	_face(p, delta * k * ground_turn_speed / maxf(turn_speed, 0.01))
+
+
+## Đã đủ gần để ra đòn `step` chưa (tính cả quãng phóng / bước tới của đòn đó)
+func _in_reach(step: StringName) -> bool:
 	var d := _flat_dist(_player.global_position)
-	if stage == Stage.GROUND_B and _wind_cd <= 0.0 and d < wind_length * 0.55:
-		_start_wind()
-		return
-	if d > claw_range * model_scale and _player_unreachable():
-		_start_fire()
-		return
-	var low_hp := stage == Stage.P1 and hp_ratio() < 0.5 or stage == Stage.GROUND_B
-	var fire_chance := 0.45 if low_hp else 0.2
-	if d > claw_range * model_scale:
-		if _fire_cd <= 0.0 and _rng.randf() < fire_chance:
-			_start_fire()
-		else:
-			_set_act(Act.CHASE)
-			_play("ground_walk_loop", 0.25)
-		return
-	var r := _rng.randf()
-	if r < 0.58:
-		_start_claw()
-	elif r < 0.82:
-		_start_slam(1)
-	elif _fire_cd <= 0.0:
-		_start_fire()
-	else:
-		_start_claw()
+	if step == &"tail":
+		return d <= tail_trigger * model_scale
+	var r := lunge_trigger if step == &"lunge" else claw_range * 0.7 + melee_step
+	return d <= r * model_scale and _facing_error(_player.global_position) < deg_to_rad(35.0)
+
+
+func _start_melee(step: StringName) -> void:
+	match step:
+		&"slam":
+			_start_slam()
+		&"tail":
+			_start_tail()
+		&"claw":
+			_start_claw(false)
+		_:
+			_start_claw(true)
 
 
 func _after_attack() -> void:
 	_cancel_attack_fx()
 	_shatter_blocked()
-	if stage == Stage.DOWNED:
-		_set_act(Act.DOWN_WAIT)
-		_play("ground_idle_loop", 0.4, 0.6)
-		return
-	if _rng.randf() < back_chance:
-		_set_act(Act.BACK)
-		_wait = _rng.randf_range(1.0, 1.8)
-		_play("ground_walk_back_loop", 0.3)
-	else:
-		_start_idle(attack_gap * _rng.randf_range(0.7, 1.2))
+	_start_idle(step_gap)
 
 
 func _chase_update(delta: float) -> void:
 	if _player == null:
 		return
-	_face(_player.global_position, delta)
-	var d := _flat_dist(_player.global_position)
-	if d <= claw_range * model_scale * 0.9 or _pending_rage:
-		_ground_decide()
+	_gface(_player.global_position, delta)
+	if _in_reach(_want):
+		_start_melee(_want)
 		return
-	if _t > 5.0 and _fire_cd <= 0.0:
-		_start_fire()
+	# đuổi mãi không tới (Foxy chạy vòng / đứng sát rìa) → chồm luôn từ xa
+	if _t >= chase_max and _facing_error(_player.global_position) < deg_to_rad(35.0):
+		_start_claw(true)
 		return
-	# kẹt ở mép sân (bị _clamp_arena giữ lại) mà vẫn chưa tới gần → phun lửa, không chờ hồi chiêu
-	var at_edge := _flat(global_position - arena_center).length() >= arena_radius - 0.3
-	if _player_unreachable() or at_edge:
-		_stuck_t += delta
-		if _stuck_t >= edge_fire_delay:
-			_stuck_t = 0.0
-			_start_fire()
-			return
-	else:
-		_stuck_t = 0.0
-	if _facing_error(_player.global_position) < deg_to_rad(40.0):
+	if _facing_error(_player.global_position) < deg_to_rad(50.0):
 		_move_flat(_fwd() * move_speed * model_scale * delta)
 
 
-## Foxy đứng xa tâm sân hơn mức rồng (bị giữ trong arena_radius) với tay tới được
-func _player_unreachable() -> bool:
-	if _player == null:
-		return false
-	return _flat(_player.global_position - arena_center).length() > arena_radius + claw_range * model_scale * 0.7
-
-
-func _start_rush() -> void:
-	_set_act(Act.RUSH)
-	_play("ground_walk_loop", 0.15, rush_speed_mult * 0.8)
-	Sfx.play_3d(&"boss_roar", focus_point(), 1.0, 0.05, 1.15)
-
-
-func _rush_update(delta: float) -> void:
-	if _player == null:
-		_start_idle(0.3)
+## Phóng / bước tới trong `_dash_len` giây cuối trước khi ra đòn: hướng và đích khóa lúc bật
+func _dash_update() -> void:
+	var t0 := _windup - _dash_len
+	if _t < t0 or _player == null:
 		return
-	_face(_player.global_position, delta * 2.5)
-	var d := _flat_dist(_player.global_position)
-	if d <= claw_range * model_scale * 0.75 or _t >= rush_max_time:
-		_anim.speed_scale = 1.0
-		_melee_pick()
-		return
-	if _facing_error(_player.global_position) < deg_to_rad(60.0):
-		_move_flat(_fwd() * move_speed * rush_speed_mult * model_scale * delta)
-	if fmod(_t, 0.2) < delta:
-		_dust_ring(global_position, 3.0 * model_scale)
+	if _dash_from == Vector3.INF:
+		_dash_from = global_position
+		var d := _flat_dist(_player.global_position)
+		var n := clampf(d - 4.0 * model_scale + (2.5 if _lunging else 0.8), 0.0, _reach * model_scale)
+		_dash_to = _clamp_arena(global_position + _fwd() * n, arena_radius + melee_overreach)
+		if _lunging:
+			_pitch_to(-0.05, 0.12)
+			Sfx.play_3d(&"dash", global_position, 3.0, 0.04, 0.55)
+			_dust_ring(global_position, 4.0 * model_scale)
+	var k := clampf((_t - t0) / _dash_len, 0.0, 1.0)
+	global_position = _dash_from.lerp(_dash_to, 1.0 - pow(1.0 - k, 2.0))
+	if _lunging and fmod(_t, 0.1) < get_physics_process_delta_time():
+		_dust_ring(global_position, 2.6 * model_scale)
 
 
-## Đòn cận chiến ngẫu nhiên (sau cú lao khi quạo)
-func _melee_pick() -> void:
-	var r := _rng.randf()
-	if r < 0.45:
-		_start_claw()
-	elif r < 0.8:
-		_start_slam(1)
-	elif _fire_cd <= 0.0:
-		_start_fire()
-	else:
-		_start_claw()
+# ------------------------------------------------------------------ nhảy lùi / thở dốc / thiên thạch
+
+## Nhảy lùi (vỗ cánh) ra xa Foxy – báo hiệu sắp ra chiêu tầm xa (phun lửa / mưa thiên thạch). Sau lưng hết sân thì lách chéo sang chỗ còn trống.
+func _start_hop(then_meteor := false) -> void:
+	_set_act(Act.HOP)
+	_hop_meteor = then_meteor
+	_hop_from = global_position
+	var away := _flat(global_position - _player.global_position)
+	away = away.normalized() if away.length() > 0.5 else -_fwd()
+	var best := -1.0
+	for a: float in [0.0, 50.0, -50.0, 95.0, -95.0]:
+		var p := _clamp_arena(global_position + away.rotated(Vector3.UP, deg_to_rad(a)) * hop_dist * model_scale, arena_radius - 3.0)
+		var sc := _flat(p - _player.global_position).length() - absf(a) * 0.02
+		if sc > best:
+			best = sc
+			_hop_to = p
+	_play("air_hover_loop", 0.12, 1.8)
+	Sfx.play_3d(&"fan_wind_wave", focus_point(), 0.0, 0.05, 0.7)
+	_dust_ring(global_position, 5.0 * model_scale)
 
 
-func _back_update(delta: float) -> void:
-	if _player:
-		_face(_player.global_position, delta)
-	_move_flat(-_fwd() * back_speed * model_scale * delta)
+func _hop_update(delta: float) -> void:
+	var k := clampf(_t / hop_time, 0.0, 1.0)
+	global_position = _hop_from.lerp(_hop_to, smoothstep(0.0, 1.0, k))
+	_alt = sin(k * PI) * hop_height * model_scale
+	_gface(_player.global_position, delta, 1.5)
+	if k >= 1.0:
+		_alt = 0.0
+		_dust_ring(global_position, 5.0 * model_scale)
+		_shake(0.12)
+		Sfx.play_3d(&"hammer_slam", global_position, -4.0, 0.05, 0.75)
+		if _hop_meteor:
+			_start_meteor()
+		else:
+			_start_fire()
+
+
+## Thở dốc: cúi đầu, hông xẹp, khói phả ra miệng – khoảng để người chơi phản công
+func _start_pant() -> void:
+	_set_act(Act.PANT)
+	_wait = pant_time_low if _half_done else pant_time_high
+	_play("ground_death", 0.35, 1.4)
+
+
+func _pant_update(delta: float) -> void:
+	# giữ tư thế cúi đầu của clip ngã (0,55–0,85 s), phập phồng theo nhịp thở
+	if _t > 0.5 and _anim:
+		_anim.speed_scale = 0.0
+		_anim.seek(0.7 + 0.13 * sin(_t * 5.0), true)
+	if fmod(_t, 0.55) < delta:
+		_smoke_puff()
 	if _t >= _wait:
-		_start_idle(0.4)
+		_start_idle(step_gap)
+
+
+func _smoke_puff() -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0      # hạt chưa tới lượt bị vẽ thành chấm đen → bung cả 6 hạt một lúc
+	p.amount = 6
+	p.lifetime = 1.0
+	p.direction = (_fwd() + Vector3.UP * 0.5).normalized()
+	p.spread = 18.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 3.5
+	p.gravity = Vector3(0, 1.5, 0)
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 1.8
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.9
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = preload("res://entities/enemies/support_fx.gd").texture(&"dot")
+	q.material = m
+	p.mesh = q
+	var g := Gradient.new()
+	g.set_color(0, Color(0.75, 0.68, 0.64, 0.55))
+	g.set_color(1, Color(0.4, 0.36, 0.35, 0.0))
+	p.color_ramp = g
+	_fx.add_child(p)
+	p.global_position = _mouth_pos() + _fwd() * 0.8
+	p.emitting = true
+	get_tree().create_timer(1.8).timeout.connect(p.queue_free)
+
+
+## Mưa thiên thạch: ngửa đầu phun lửa lên trời `meteor_cast` s rồi đứng yên chờ hết mưa
+func _start_meteor() -> void:
+	_set_act(Act.METEOR)
+	_sub = 0
+	_play("ground_attack_wind_blast", 0.2, 0.9)
+	Sfx.play_3d(&"boss_roar", _mouth_pos(), 2.0, 0.03, 0.85)
+	_meteor_seen += 1
+	if not quick_death:
+		get_tree().call_group("hud", "flash_message", "Mưa thiên thạch! Đá không đỡ được – chạy khỏi vòng đỏ!", 3.0)
+	elif _meteor_seen == 1:   # Vô Tận: nhắc ngắn, một lần
+		get_tree().call_group("hud", "flash_message", "Mưa thiên thạch – chạy khỏi vòng đỏ!", 2.0)
+
+
+func _meteor_update(delta: float) -> void:
+	if _sub == 0:
+		if _t >= 0.65:
+			if _anim:
+				_anim.speed_scale = 0.02      # giữ đầu ngửa
+			var up := (Vector3.UP + _fwd() * 0.28).normalized()
+			_set_fire_fx(true, _mouth_pos(), up, 46.0 * model_scale)
+		if _t >= meteor_cast:
+			_sub = 1
+			_set_fire_fx(false)
+			_play("ground_idle_loop", 0.4)
+			_rain = METEOR_RAIN.new()
+			_rain.boss = self
+			_rain.player = _player
+			_rain.center = arena_center
+			_rain.floor_r = meteor_floor_radius
+			_rain.radius = meteor_radius
+			_rain.waves = meteor_waves
+			_rain.damage = meteor_damage
+			_fx.add_child(_rain)
+		return
+	_gface(_player.global_position, delta, 0.5)
+	if _rain == null or not is_instance_valid(_rain) or _rain.is_done():
+		_stop_rain()
+		_start_idle(0.05)
+
+
+func _stop_rain() -> void:
+	if _rain and is_instance_valid(_rain):
+		_rain.queue_free()
+	_rain = null
+
+
+## Hết máu pha 1: khuỵu một nhịp rồi bay thẳng lên trời
+func _stagger_update(_delta: float) -> void:
+	if _t < stagger_time:
+		return
+	_set_stage(Stage.AIR)
+	hp_max = phase2_hp
+	hp = hp_max
+	_refill_t = 0.0
+	_start_takeoff()
+
+
+## Ngả cả thân (rad): + ngửa ra sau, − chồm tới
+func _pitch_to(a: float, sec: float) -> void:
+	if _pitch_tw:
+		_pitch_tw.kill()
+	_pitch_tw = create_tween()
+	_pitch_tw.tween_property(_rig, "rotation:x", a, sec)
 
 
 ## Bắt đầu clip đòn đánh: tới mốc ra đòn `hit_ct` (giây clip) chậm thêm `extra` giây so với tốc độ `speed`
@@ -876,48 +1149,70 @@ func _tick_ct(delta: float) -> float:
 	return _ct
 
 
-func _start_claw() -> void:
+func _start_claw(lunge := false) -> void:
 	_set_act(Act.CLAW)
 	_struck = false
-	var Lc := _clip_len("ground_attack_claw_swipe_r")
-	_begin_warned("ground_attack_claw_swipe_r", melee_anim_speed, Lc * claw_hit_ratio, melee_extra_warn)
-	_telegraph = _sector_mesh(claw_range * model_scale, claw_half_angle, Color(1, 0.15, 0.1, 0.32))
-	_attach_telegraph()
+	_claw_cue_done = false
+	_lunging = lunge
+	_dash_from = Vector3.INF
+	_reach = lunge_dist if lunge else melee_step
+	_dash_len = lunge_dash if lunge else 0.35
+	_windup = lunge_windup if lunge else claw_windup
+	var hit := _clip_len("ground_attack_claw_swipe_r") * claw_hit_ratio
+	_begin_warned("ground_attack_claw_swipe_r", 1.0, hit, _windup - hit)
+	if lunge:   # rướn người lấy đà
+		_pitch_to(0.07, _windup - _dash_len - 0.05)
+		Sfx.play_3d(&"boss_roar", focus_point(), -3.0, 0.05, 1.25)
 
 
 func _claw_update(delta: float) -> void:
 	var Lc := _clip_len("ground_attack_claw_swipe_r")
 	var ct := _tick_ct(delta)
-	if ct < Lc * claw_hit_ratio * 0.75 and _player:
-		_face(_player.global_position, delta * 0.6)
+	if _dash_from == Vector3.INF and not _struck and _player:
+		_gface(_player.global_position, delta)
+	# 1 nhịp vung tay báo hiệu rõ (chớp nhẹ ở móng vuốt tay phải lúc giơ cao)
+	if not _claw_cue_done and ct >= Lc * 0.14:
+		_claw_cue_done = true
+		_claw_windup_cue(_hand_r)
+	if not _struck:
+		_dash_update()
 	if not _struck and ct >= Lc * claw_hit_ratio:
 		_struck = true
-		_clear_telegraph()
-		_shake(0.12)
+		_pitch_to(0.0, 0.3)
+		_shake(0.2 if _lunging else 0.12)
 		Sfx.play_3d(&"hammer_swing", focus_point(), 1.5, 0.06, 0.72)
-		if _player and _in_sector(_player.global_position, claw_range * model_scale, claw_half_angle):
-			_hurt_player(claw_damage, _fwd())
-	if ct >= Lc:
+		if _player and _in_sector(_player.global_position, claw_range * model_scale, lunge_half_angle if _lunging else claw_half_angle):
+			_hurt_player(lunge_damage if _lunging else claw_damage, _fwd())
+	if ct >= Lc * 0.78:
 		_after_attack()
 
 
 ## Đập mạnh 2 tay: 1 clip có 2 lần tay chạm đất (`slam_hit_ratios`) – mỗi lần đều gây sát thương
-func _start_slam(_times: int = 1) -> void:
+func _start_slam() -> void:
 	_set_act(Act.SLAM)
 	_sub = 0
-	var Lc := _clip_len("ground_attack_double_slam")
-	_begin_warned("ground_attack_double_slam", melee_anim_speed, Lc * slam_hit_ratios[0], melee_extra_warn)
-	_show_slam_ring()
+	_claw_cue_done = false
+	_lunging = false
+	_dash_from = Vector3.INF
+	_reach = melee_step
+	_dash_len = 0.35
+	_windup = slam_windup
+	var hit := _clip_len("ground_attack_double_slam") * slam_hit_ratios[0]
+	_begin_warned("ground_attack_double_slam", 1.0, hit, _windup - hit)
 
 
 func _slam_update(delta: float) -> void:
 	var Lc := _clip_len("ground_attack_double_slam")
 	var ct := _tick_ct(delta)
 	var next_hit := slam_hit_ratios[_sub] * Lc if _sub < slam_hit_ratios.size() else INF
-	if ct < next_hit - 0.3 and _player:
-		_face(_player.global_position, delta * 0.8)
-	if _telegraph:
-		_move_telegraph_to(_slam_center())
+	if (_dash_from == Vector3.INF or _sub == 1) and ct < next_hit - 0.15 and _player:
+		_gface(_player.global_position, delta, 0.8)
+	if _sub == 0:
+		_dash_update()
+	if not _claw_cue_done and ct >= Lc * 0.08:
+		_claw_cue_done = true
+		_claw_windup_cue(_hand_l)
+		_claw_windup_cue(_hand_r)
 	if ct >= next_hit:
 		_sub += 1
 		var c := _slam_center()
@@ -926,9 +1221,7 @@ func _slam_update(delta: float) -> void:
 		Sfx.play_3d(&"hammer_slam", c, 1.0, 0.05, 0.7)
 		if _player and _flat(_player.global_position - c).length() <= slam_radius * model_scale:
 			_hurt_player(slam_damage, _player.global_position - c)
-		if _sub >= slam_hit_ratios.size():
-			_clear_telegraph()
-	if ct >= Lc:
+	if ct >= Lc * 0.8:
 		_sub = 0
 		_after_attack()
 
@@ -937,87 +1230,200 @@ func _slam_center() -> Vector3:
 	return global_position + _fwd() * slam_reach * model_scale
 
 
-func _show_slam_ring() -> void:
-	_clear_telegraph()
-	_telegraph = _disc_mesh(slam_radius * model_scale, Color(1, 0.15, 0.1, 0.32))
-	_fx.add_child(_telegraph)
-	_telegraph.global_position = _slam_center() + Vector3.UP * 0.06
+## QUẬT ĐUÔI: vểnh đuôi, vặn người sang một bên → xoay trọn 1 vòng, đuôi quét sát đất quanh rồng tới `tail_range` m.
+## Né bằng NHẢY (đuôi lướt qua dưới chân) hoặc chạy ra ngoài tầm. Đá Búa bị quét trúng thì vỡ – không chắn được đòn này.
+func _start_tail() -> void:
+	_set_act(Act.TAIL)
+	_sub = 0
+	_struck = false
+	_tail_side = 1.0 if _rng.randf() < 0.5 else -1.0
+	_tail_prev = INF
+	if _tail:
+		_tail.set("yaw", 0.0)
+		_tail.set("drop", 0.0)
+		_tail.set("lift", 0.0)
+		_tail.active = true
+	_play("ground_idle_loop", 0.2)
+	_pitch_to(-0.07, tail_windup * 0.6)      # chúi người trước, hông + đuôi nhấc lên
+	Sfx.play_3d(&"boss_roar", focus_point(), -1.0, 0.04, 1.35)
+	_tail_seen += 1
+	if _tail_seen <= 2:
+		get_tree().call_group("hud", "flash_message", "Rồng quật đuôi – NHẢY lên để né!", 1.8)
+
+
+func _tail_update(delta: float) -> void:
+	var s := _tail_side
+	match _sub:
+		0:   # lấy đà
+			var k := clampf(_t / tail_windup, 0.0, 1.0)
+			if k < 0.55 and _player:
+				_gface(_player.global_position, delta)
+				_tail_yaw = rotation.y
+			else:
+				rotation.y = _tail_yaw - s * 0.55 * smoothstep(0.55, 1.0, k)
+			_tail_pose(-s * 0.9 * smoothstep(0.1, 0.9, k), 0.0, 0.75 * smoothstep(0.0, 0.6, k) * (1.0 - smoothstep(0.85, 1.0, k)))
+			if k >= 1.0:
+				_sub = 1
+				_t = 0.0
+				_pitch_to(0.0, 0.2)
+				_play("ground_walk_loop", 0.1, 2.6)
+				Sfx.play_3d(&"dash", focus_point(), 4.0, 0.04, 0.5)
+				Sfx.play_3d(&"hammer_swing", focus_point(), 3.0, 0.04, 0.55)
+				_set_tail_dust(true)
+		1:   # xoay 1 vòng
+			var k := clampf(_t / tail_spin, 0.0, 1.0)
+			var e := lerpf(k, smoothstep(0.0, 1.0, k), 0.6)
+			rotation.y = _tail_yaw + s * lerpf(-0.55, TAU, e)
+			_tail_pose(-s * lerpf(0.9, 1.25, sin(k * PI)), smoothstep(0.0, 0.12, k), 0.0)
+			_tail_sweep(s)
+			if k >= 1.0:
+				_sub = 2
+				_t = 0.0
+				rotation.y = wrapf(_tail_yaw, -PI, PI)
+				_set_tail_dust(false)
+				_play("ground_idle_loop", 0.25)
+		2:   # đuôi văng theo đà rồi về chỗ
+			var k := clampf(_t / tail_recover, 0.0, 1.0)
+			_tail_pose(s * lerpf(-0.9, 0.0, k) + s * 0.45 * sin(k * PI), 1.0 - smoothstep(0.3, 1.0, k), 0.0)
+			if k >= 1.0:
+				_after_attack()
+
+
+func _tail_pose(yaw: float, drop: float, lift: float) -> void:
+	if _tail:
+		_tail.set("yaw", yaw)
+		_tail.set("drop", drop)
+		_tail.set("lift", lift)
+
+
+## Hướng (rad) của đoạn đuôi ở cách tâm rồng `d` m; INF nếu đuôi không tới đó
+func _tail_angle_at(d: float) -> float:
+	var pts: PackedVector3Array = _tail.get("points") if _tail else PackedVector3Array()
+	for i in range(1, pts.size()):
+		var a := _flat(pts[i - 1] - global_position)
+		var b := _flat(pts[i] - global_position)
+		if (i == 1 and d <= a.length()) or (a.length() <= d and d <= b.length()):
+			var p := a if i == 1 and d <= a.length() else a.lerp(b, inverse_lerp(a.length(), b.length(), d))
+			return atan2(p.x, p.z)
+	return INF
+
+
+## Đuôi quét nhanh (cả chục độ mỗi bước) → xét cung vừa quét qua từ bước trước, không xét khoảng cách tức thời
+func _tail_sweep(s: float) -> void:
+	var pts: PackedVector3Array = _tail.get("points") if _tail else PackedVector3Array()
+	if pts.size() > 10 and _tail_dust:
+		_tail_dust.global_position = pts[10] * Vector3(1, 0, 1) + Vector3.UP * (arena_center.y + 0.4)
+	for rock in get_tree().get_nodes_in_group("dragon_rock"):
+		var rd := _flat((rock as Node3D).global_position - global_position)
+		if rd.length() > tail_range * model_scale:
+			continue
+		var ra := _tail_angle_at(rd.length())
+		if ra != INF and absf(wrapf(atan2(rd.x, rd.z) - ra, -PI, PI)) < 0.35 and rock.has_method("shatter"):
+			rock.call("shatter")
+	if _player == null:
+		return
+	var to := _flat(_player.global_position - global_position)
+	var now := _tail_angle_at(to.length())
+	var prev := _tail_prev
+	_tail_prev = now
+	if _struck or now == INF or prev == INF or to.length() > tail_range * model_scale:
+		return
+	var pa := atan2(to.x, to.z)
+	var arc := wrapf((now - prev) * s, -PI, PI)                      # cung vừa quét (theo chiều xoay)
+	var at := wrapf((pa - prev) * s, -PI, PI)                        # Foxy nằm đâu trên cung đó
+	var pad := 0.6 / maxf(to.length(), 1.0)
+	if at < -pad or at > arc + pad or arc <= 0.0:
+		return
+	if _player.global_position.y - arena_center.y > tail_clear:
+		return
+	_struck = true
+	_shake(0.3)
+	Sfx.play_3d(&"hammer_slam", _player.global_position, 0.0, 0.05, 1.1)
+	_hurt_player(tail_damage, to.normalized() + Vector3.UP.cross(to.normalized()) * s)
+
+
+func _set_tail_dust(on: bool) -> void:
+	if _tail_dust == null:
+		if not on:
+			return
+		var p := CPUParticles3D.new()
+		p.emitting = false
+		p.amount = 170
+		p.lifetime = 0.7
+		p.local_coords = false
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 2.8
+		p.direction = Vector3.UP
+		p.spread = 60.0
+		p.initial_velocity_min = 1.0
+		p.initial_velocity_max = 3.5
+		p.gravity = Vector3(0, 0.5, 0)
+		p.scale_amount_min = 1.2
+		p.scale_amount_max = 2.4
+		var q := QuadMesh.new()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		m.albedo_texture = preload("res://entities/enemies/support_fx.gd").texture(&"dot")
+		q.material = m
+		p.mesh = q
+		var g := Gradient.new()
+		g.set_color(0, Color(0.72, 0.62, 0.55, 0.6))
+		g.set_color(1, Color(0.5, 0.43, 0.4, 0.0))
+		p.color_ramp = g
+		_fx.add_child(p)
+		_tail_dust = p
+	_tail_dust.emitting = on
+
+
+## Chạy bụi một lượt dưới sàn lúc vào màn: hạt kích hoạt lần đầu bị vẽ thành chấm đen đặc, chạy trước thì lúc đánh không còn
+func _warm_particles() -> void:
+	_die_embers = _death_embers()
+	_die_embers.global_position = arena_center + Vector3.DOWN * 25.0
+	_die_embers.emitting = true
+	_set_tail_dust(true)
+	_tail_dust.global_position = arena_center + Vector3.DOWN * 25.0
+	await get_tree().create_timer(1.0).timeout
+	if act != Act.TAIL:
+		_set_tail_dust(false)
+	await get_tree().create_timer(1.6).timeout
+	if act != Act.DYING:
+		_die_embers.emitting = false
 
 
 func _start_fire() -> void:
 	_set_act(Act.FIRE)
-	_stuck_t = 0.0
+	_fire_count += 1
+	var demo := not _fire_demo_done and stage == Stage.P1
+	_fire_warn = fire_demo_warn if demo else (fire_extra_warn_low if _half_done else fire_extra_warn)
 	var L := _clip_len("ground_attack_fire_breath")
 	var on_t := L * fire_on_ratio
-	# lấy hơi chậm lại để từ lúc vùng lửa hiện tới lúc phun dài thêm fire_extra_warn giây
-	_play("ground_attack_fire_breath", 0.2, on_t / (on_t + fire_extra_warn))
+	# lấy hơi chậm lại và tụ lửa quanh miệng trong _fire_warn giây (không vẽ đường đỏ trên đất)
+	_play("ground_attack_fire_breath", 0.2, on_t / (on_t + _fire_warn))
 	_fire_ct = 0.0
-	var low := stage == Stage.P1 and hp_ratio() < 0.5 or stage == Stage.GROUND_B or stage == Stage.DOWNED
-	_fire_cd = fire_cooldown_low if low else fire_cooldown_high
-	# vùng lửa vẽ từ MIỆNG rồng (đúng gốc của vùng gây sát thương), gắn vào thân nên xoay theo khi rồng quét lửa
-	_telegraph = _sector_mesh(fire_range * model_scale, fire_half_angle, Color(1, 0.35, 0.05, 0.25))
-	_attach_telegraph()
-	var mouth_local := to_local(_mouth_pos())
-	_telegraph.position = Vector3(mouth_local.x, 0.06, mouth_local.z)
 	_fire_dir = _fwd()
+	_sweep = 0.0
+	_sweep_side = 1.0 if _rng.randf() < 0.5 else -1.0
+	_set_mouth_charge_fx(true, 0.0)
+	Sfx.play_3d(&"boss_roar", _mouth_pos(), -2.0, 0.05, 1.18)
+	if demo:
+		_fire_demo_done = true
+		first_fire_demo_started.emit()
+	elif stage == Stage.P1:
+		fire_charging.emit(_fire_count)
+	if fire_natural_rocks:
+		_raise_shelter()
 
 
-func _fire_update(delta: float) -> void:
-	var L := _clip_len("ground_attack_fire_breath")
-	var on_t := L * fire_on_ratio
-	# thời gian clip (lấy hơi chạy chậm, phun chạy tốc độ thường)
-	var was_before := _fire_ct < on_t
-	_fire_ct += delta * (on_t / (on_t + fire_extra_warn) if was_before else 1.0)
-	if was_before and _fire_ct >= on_t:
-		if _anim:
-			_anim.speed_scale = 1.0
-		Sfx.play_3d(&"fan_tornado", _mouth_pos(), 2.0, 0.04, 0.65)
-	if _player:
-		_face(_player.global_position, delta * (fire_track_speed / maxf(turn_speed, 0.01)) if _fire_ct > on_t else delta)
-	var on := _fire_ct >= on_t and _fire_ct <= L * fire_off_ratio
-	if on:
-		var origin := _mouth_pos()
-		if _telegraph:
-			var ml := to_local(origin)
-			_telegraph.position = Vector3(ml.x, 0.06, ml.z)
-			_telegraph.material_override.set("shader_parameter/albedo_color" if _telegraph.material_override is ShaderMaterial else "albedo_color", Color(1, 0.45, 0.1, 0.38))
-		_fire_dir = _fwd()
-		_set_fire_fx(true, origin, _fire_dir + Vector3.DOWN * 0.12, fire_range * model_scale)
-		if _player and _in_sector(_player.global_position, fire_range * model_scale, fire_half_angle, origin):
-			var rock := _shelter(origin, _player.global_position)
-			if rock:
-				rock.call("mark_blocked")
-				if not _blocked_rocks.has(rock):
-					_blocked_rocks.append(rock)
-			else:
-				BurnStatus.ignite(_player, fire_tick_damage, 0.35, 2.0, 3)
-	else:
-		_set_fire_fx(false)
-		if _fire_ct > L * fire_off_ratio:
-			_clear_telegraph()
-	if _fire_ct >= L:
-		_after_attack()
-
-
-func _start_wind() -> void:
-	_set_act(Act.WIND)
-	_struck = false
-	_wind_cd = wind_cooldown
-	var Lc := _clip_len("ground_attack_wind_blast")
-	_begin_warned("ground_attack_wind_blast", 1.0, Lc * wind_blast_ratio, wind_extra_warn)
-	_telegraph = _sector_mesh(wind_length * model_scale, wind_cone_half, Color(0.75, 0.9, 1.0, 0.22))
-	_attach_telegraph()
-	if wind_natural_rocks:
-		_raise_shelter("Rồng sắp thổi gió – nấp sau tảng đá!", 4.0 * model_scale)
-
-
-## Đá trồi lên cho Foxy nấp (gió / vụ tự nổ): giữa Foxy và rồng, lệch sang bên để phải chạy vào; đang sát rồng thì trồi
-## phía sau Foxy. Chỗ đó ngoài sân / đè lên thân rồng thì vòng sang hướng khác. Đã có đá cách rồng > `min_dist` thì thôi.
-func _raise_shelter(text: String, min_dist: float) -> void:
+## Đá trồi lên cho Foxy nấp lửa: giữa Foxy và rồng, lệch sang bên để phải chạy vào; đang sát rồng thì trồi phía sau Foxy.
+## Chỗ đó ngoài sân / đè lên thân rồng thì vòng sang hướng khác. Đã có đá cách rồng đủ xa thì thôi.
+func _raise_shelter() -> void:
 	if _player == null or get_parent() == null:
 		return
 	for r in get_tree().get_nodes_in_group("dragon_rock"):
-		if is_instance_valid(r) and not bool(r.get("_broken")) and _flat_dist((r as Node3D).global_position) > min_dist:
+		if is_instance_valid(r) and not bool(r.get("_broken")) and _flat_dist((r as Node3D).global_position) > 4.0 * model_scale:
 			return
 	var away := _flat(_player.global_position - global_position)
 	var d := away.length()
@@ -1037,82 +1443,54 @@ func _raise_shelter(text: String, min_dist: float) -> void:
 			break
 	pos.y = arena_center.y
 	DragonRockWall.spawn(get_parent(), pos, _flat(global_position - pos), _player)
-	get_tree().call_group("hud", "flash_message", text, 2.0)
+	if _fire_count <= 2:
+		get_tree().call_group("hud", "flash_message", "Rồng tụ lửa – nấp sau tảng đá!", 2.0)
 
 
-func _wind_update(delta: float) -> void:
-	var L := _clip_len("ground_attack_wind_blast")
-	var ct := _tick_ct(delta)
-	if ct < L * wind_blast_ratio * 0.8 and _player:
-		_face(_player.global_position, delta * 1.3)
-		# lấy hơi: bụi bị hút về miệng
-		if fmod(_t, 0.15) < delta:
-			_spark_at(_mouth_pos() + _fwd() * _rng.randf_range(4.0, 9.0) + Vector3(_rng.randf_range(-3, 3), 0.4, _rng.randf_range(-3, 3)), Color(0.85, 0.85, 0.8), 3)
-	if not _struck and ct >= L * wind_blast_ratio:
-		_struck = true
-		_clear_telegraph()
-		_shake(0.25)
-		Sfx.play_3d(&"fan_tornado", focus_point(), 4.0, 0.0, 0.7)
-		_wind_burst_fx()
-		if _player and _in_sector(_player.global_position, wind_length * model_scale, wind_cone_half):
-			var origin := _mouth_pos()
-			var rock := _shelter(origin, _player.global_position)
+func _fire_update(delta: float) -> void:
+	var L := _clip_len("ground_attack_fire_breath")
+	var on_t := L * fire_on_ratio
+	# thời gian clip (lấy hơi chạy chậm + tụ lửa quanh miệng, phun chạy tốc độ thường)
+	var was_before := _fire_ct < on_t
+	_fire_ct += delta * (on_t / (on_t + _fire_warn) if was_before else 1.0)
+	if _fire_ct < on_t:
+		_set_mouth_charge_fx(true, clampf(_fire_ct / maxf(on_t, 0.01), 0.0, 1.0))
+	if was_before and _fire_ct >= on_t:
+		_set_mouth_charge_fx(false)
+		if _anim:
+			_anim.speed_scale = 1.0
+		Sfx.play_3d(&"fan_tornado", _mouth_pos(), 2.0, 0.04, 0.65)
+	if _player:
+		var wide := _half_done
+		var track := fire_track_speed_low if wide else fire_track_speed
+		rotation.y -= _sweep
+		_face(_player.global_position, delta * ((track if _fire_ct > on_t else ground_turn_speed) / maxf(turn_speed, 0.01)))
+		if wide:   # quét rộng: nghiêng sang một bên lúc sắp phun rồi vung qua Foxy sang bên kia
+			var a := deg_to_rad(fire_sweep_deg) * _sweep_side
+			_sweep = a * smoothstep(0.6, 1.0, _fire_ct / on_t) if _fire_ct < on_t \
+				else lerpf(a, -a, clampf((_fire_ct - on_t) / (L * fire_off_ratio - on_t), 0.0, 1.0))
+			rotation.y += _sweep
+	var on := _fire_ct >= on_t and _fire_ct <= L * fire_off_ratio
+	if on:
+		var origin := _mouth_pos()
+		_fire_dir = _fwd()
+		var rock: Node3D = null
+		if _player and _in_sector(_player.global_position, fire_range * model_scale, fire_half_angle, origin):
+			rock = _shelter(origin, _player.global_position) as Node3D
 			if rock:
 				rock.call("mark_blocked")
-				_blocked_rocks.append(rock)
+				if not _blocked_rocks.has(rock):
+					_blocked_rocks.append(rock)
 			else:
-				var dir := _flat(_player.global_position - global_position).normalized()
-				player_blown_off.emit(dir)
-	if ct >= L:
+				BurnStatus.scorch(_player, fire_tick_damage, 0.35)
+		# đá chắn: luồng lửa dừng ở mặt đá rồi tách sang hai bên
+		var length := _flat(rock.global_position - origin).length() + 0.5 if rock else fire_range * model_scale
+		_set_split_fx(rock, origin)
+		_set_fire_fx(true, origin, _fire_dir + Vector3.DOWN * (0.12 if rock == null else 1.0 / maxf(length, 6.0)), length)
+	else:
+		_set_fire_fx(false)
+	if _fire_ct >= L:
 		_after_attack()
-
-
-# ------------------------------------------------------------------ chuyển pha 2: gầm + sét
-
-func _roar_update(delta: float) -> void:
-	if _player:
-		_face(_player.global_position, delta * 0.4)
-	_bolt_t -= delta
-	if _bolt_t <= 0.0:
-		_bolt_t = 0.08
-		_wing_storm_fx(1.0)
-	if _t >= roar_time:
-		_wing_storm_fx(0.0)
-		_strikes.clear()
-		storm_changed.emit(false)
-		_set_stage(Stage.AIR_A)
-		hp_max = phase2_hp
-		hp = hp_max
-		boss_health_changed.emit(hp, hp_max)
-		_start_takeoff()
-
-
-func _update_strikes(delta: float) -> void:
-	if _strikes.is_empty():
-		return
-	for s in _strikes:
-		if bool(s["done"]):
-			continue
-		var at: float = s["at"]
-		if s["ring"] == null and _t >= at - strike_warn:
-			var p: Vector3 = s["pos"]
-			if bool(s["aim"]) and _player:
-				p = Vector3(_player.global_position.x, global_position.y, _player.global_position.z)
-				s["pos"] = p
-			var ring := _disc_mesh(strike_radius, Color(1.0, 0.85, 0.2, 0.35))
-			_fx.add_child(ring)
-			ring.global_position = p + Vector3.UP * 0.07
-			s["ring"] = ring
-		if _t >= at:
-			s["done"] = true
-			var p2: Vector3 = s["pos"]
-			if s["ring"] != null and is_instance_valid(s["ring"]):
-				(s["ring"] as Node).queue_free()
-			_bolt(p2 + Vector3(_rng.randf_range(-3, 3), 28.0, _rng.randf_range(-3, 3)), p2, 0.35, Color(1.0, 0.95, 0.7), 0.18)
-			_spark_at(p2, Color(1.0, 0.9, 0.4), 8)
-			Sfx.play_3d(&"thunder_strike", p2, 0.5, 0.1, 0.95)
-			if _player and _flat(_player.global_position - p2).length() <= strike_radius:
-				_hurt_player(roar_strike_damage, _player.global_position - p2)
 
 
 # ------------------------------------------------------------------ cất cánh / đáp / trên không
@@ -1124,12 +1502,19 @@ func _start_takeoff() -> void:
 	Sfx.play_3d(&"fan_wind_wave", focus_point(), 2.0, 0.0, 0.6)
 
 
-func _takeoff_update(_delta: float) -> void:
+func _takeoff_update(delta: float) -> void:
+	if _refill_t >= 0.0:   # thanh máu pha 2 đầy dần trong lúc bay lên (miễn sát thương)
+		_refill_t += delta
+		var k := clampf(_refill_t / (_clip_len("ground_takeoff") * 0.9), 0.0, 1.0)
+		boss_health_changed.emit(hp_max * k, hp_max)
+		if k >= 1.0:
+			_refill_t = -1.0
 	if _t >= _clip_len("ground_takeoff"):
 		_end_clip_motion(_alt_base + hover_height * model_scale)
 		_play("air_hover_loop", 0.0)
 		_set_act(Act.HOVER)
-		_air_cd = 1.5
+		_air_cd = 0.8
+		_air_steps.assign(AIR_LOOP)
 
 
 func _hover_update(delta: float) -> void:
@@ -1138,15 +1523,12 @@ func _hover_update(delta: float) -> void:
 		_face(_player.global_position, delta)
 	_air_cd -= delta
 	if _air_cd <= 0.0:
-		if _next_air_dive:
+		if _air_steps.is_empty():
+			_begin_land()
+		elif _air_steps.pop_front() == &"dive":
 			_start_dive()
 		else:
 			_start_air_fire()
-		# xen kẽ, thỉnh thoảng lặp 1 đòn
-		if air_fire_chance >= 0.0:
-			_next_air_dive = not _next_air_dive or _rng.randf() >= air_fire_chance
-		else:
-			_next_air_dive = not _next_air_dive if _rng.randf() < 0.75 else _next_air_dive
 
 
 func _hover_move(delta: float) -> void:
@@ -1170,7 +1552,9 @@ func _hover_move(delta: float) -> void:
 
 
 func _air_gap() -> float:
-	return (air_gap_c if stage == Stage.AIR_C else air_gap_a) * _rng.randf_range(0.85, 1.25)
+	if _air_steps.is_empty():   # xong lượt bay → đáp ngay
+		return 0.6
+	return air_gap_c if _rage else air_gap_a
 
 
 func _start_air_fire() -> void:
@@ -1179,7 +1563,7 @@ func _start_air_fire() -> void:
 	_play("air_fire_breath_start", 0.2)
 	var fwd := _fwd()
 	_patch_pos = Vector3(global_position.x, arena_center.y, global_position.z) + fwd * 6.0 * model_scale
-	var sc := air_fire_scale_c if stage == Stage.AIR_C else 1.0
+	var sc := air_fire_scale_c if _rage else 1.0
 	_patch = _make_fire_patch(air_fire_patch_radius * sc)
 	_fx.add_child(_patch)
 	_patch.global_position = _patch_pos
@@ -1191,9 +1575,12 @@ func _air_fire_update(delta: float) -> void:
 	if _player:
 		_face(_player.global_position, delta * 0.8)
 	var start_len := _clip_len("air_fire_breath_start")
-	var sc := air_fire_scale_c if stage == Stage.AIR_C else 1.0
-	var dur := air_fire_time * (1.35 if stage == Stage.AIR_C else 1.0)
+	var sc := air_fire_scale_c if _rage else 1.0
+	var dur := air_fire_time * (1.35 if _rage else 1.0)
+	if _sub == 0:
+		_set_mouth_charge_fx(true, clampf(_t / maxf(start_len, 0.01), 0.0, 1.0))
 	if _sub == 0 and _t >= start_len:
+		_set_mouth_charge_fx(false)
 		_sub = 1
 		_t = 0.0
 		_play("air_fire_breath_loop", 0.0)
@@ -1217,7 +1604,7 @@ func _air_fire_update(delta: float) -> void:
 				if not _blocked_rocks.has(rock):
 					_blocked_rocks.append(rock)
 			else:
-				BurnStatus.ignite(_player, int(fire_tick_damage * (1.25 if stage == Stage.AIR_C else 1.0)), 0.35, 2.0, 3)
+				BurnStatus.scorch(_player, int(fire_tick_damage * (1.25 if _rage else 1.0)), 0.35)
 		if _t >= dur:
 			_cancel_attack_fx()
 			_shatter_blocked()
@@ -1234,10 +1621,6 @@ func _start_dive() -> void:
 	_sub = 0
 	_play("air_dive_start", 0.2)
 	_dive_target = Vector3(_player.global_position.x, arena_center.y, _player.global_position.z)
-	_clear_telegraph()
-	_telegraph = _disc_mesh(bite_radius * model_scale, Color(1, 0.15, 0.1, 0.32))
-	_fx.add_child(_telegraph)
-	_telegraph.global_position = _dive_target + Vector3.UP * 0.06
 	Sfx.play_3d(&"boss_roar", focus_point(), 0.0, 0.05, 1.2)
 
 
@@ -1271,7 +1654,6 @@ func _dive_update(delta: float) -> void:
 		2:   # TÁP
 			if not _struck and _t >= bite_time:
 				_struck = true
-				_clear_telegraph()
 				_shake(0.2)
 				Sfx.play_3d(&"hammer_slam", head_position(), 1.0, 0.05, 1.3)
 				if _player and _flat(_player.global_position - head_position()).length() <= bite_radius * model_scale \
@@ -1292,16 +1674,28 @@ func _dive_update(delta: float) -> void:
 				_play("air_hover_loop", 0.25)
 				_set_act(Act.HOVER)
 				_air_cd = _air_gap()
-		4:   # đuối sức: đáp xuống đứng thở cho cận chiến đánh
+		4:   # đuối sức: đáp xuống đứng thở cho cận chiến đánh; hết lượt bay thì ở lại dưới đất luôn
 			_alt = move_toward(_alt, 0.0, climb_speed * delta)
 			if _t >= air_rest_time:
-				_sub = 3
-				_t = 0.0
-				_play("air_climb_loop", 0.2)
+				if _air_steps.is_empty():
+					_alt = 0.0
+					_set_stage(Stage.GROUND)
+					_begin_ground_loop()
+				else:
+					_sub = 3
+					_t = 0.0
+					_play("air_climb_loop", 0.2)
+
+
+## Vừa xuống đất ở pha 2 → mưa thiên thạch mở đầu lượt đánh dưới đất
+func _begin_ground_loop() -> void:
+	_steps.assign(LOOP_GROUND)
+	_steps.pop_front()
+	_start_meteor()
 
 
 func _land_update(delta: float) -> void:
-	# 75%: bay về chỗ đáp (trong sân, giữa rồng và Foxy) rồi đáp xuống (ground_takeoff phát ngược)
+	# hết lượt bay: bay về chỗ đáp (trong sân, giữa rồng và Foxy) rồi đáp xuống (ground_takeoff phát ngược)
 	match _sub:
 		0:
 			_alt = move_toward(_alt, hover_height * model_scale, climb_speed * delta)
@@ -1312,7 +1706,7 @@ func _land_update(delta: float) -> void:
 					away = -_fwd()
 				if air_side != Vector3.ZERO:
 					away = air_side
-				goal = _player.global_position + away.normalized() * 13.0 * model_scale
+				goal = _player.global_position + away.normalized() * 17.0 * model_scale
 			goal = _clamp_arena(goal, arena_radius)
 			var to := _flat(goal - global_position)
 			var step := air_speed * 1.3 * model_scale * delta
@@ -1333,261 +1727,7 @@ func _land_update(delta: float) -> void:
 				_settle_ground()
 				_shake(0.25)
 				Sfx.play_3d(&"hammer_slam", global_position, 1.0, 0.05, 0.72)
-				_start_wind()
-
-
-func _fall_update(_delta: float) -> void:
-	# clip luôn hạ đủ 20 m: ngã lúc đang bay thấp (giữa cú táp) thì chạm sàn là dừng, không rơi xuyên xuống dưới
-	if _t >= _clip_len("air_hurt_fall") or (_fall_low and _alt <= 0.0):
-		_collapse()
-
-
-## Quỵ xuống sàn → DOWN_WAIT
-func _collapse() -> void:
-	_settle_ground()
-	_shake(0.35)
-	Sfx.play_3d(&"hammer_knockup_slam", global_position, 1.5, 0.05, 0.70)
-	_dust_ring(global_position, 9.0 * model_scale)
-	_set_act(Act.DOWN_WAIT)
-	_downed_fire_t = 2.5
-	_downed_hit = false
-	# nằm thêm chút rồi gượng dậy (idle chậm – hết sức)
-	_wait = 1.5
-
-
-func _down_wait_update(delta: float) -> void:
-	if _wait > 0.0:
-		_wait -= delta
-		if _wait <= 0.0:
-			_play("ground_idle_loop", 0.6, 0.6)
-		return
-	if _player == null:
-		return
-	_face(_player.global_position, delta * 0.5)
-	if _downed_hit:
-		_downed_hit = false
-		if not _final_started:
-			_start_final()
-		return
-	if _flat_dist(_player.global_position) > downed_near:
-		_downed_fire_t -= delta
-		if _downed_fire_t <= 0.0:
-			_downed_fire_t = downed_fire_interval
-			_start_fire()
-
-
-## TỰ BẠO (mốc 10%): Foxy đánh trúng khi đứng gần (≤ downed_near), hoặc máu về 0. Trong `final_charge` s rồng gầm,
-## quanh mình bọc 1 khối cầu sáng vàng + sấm chớp; hết giờ khối cầu co lại rồi nổ lan ra khắp màn, sét đánh khắp nơi.
-## Sống sót: chỉ cần đứng ngoài `final_kill_radius` (máu về 1). Xong vụ nổ rồng chết.
-func _start_final() -> void:
-	_final_started = true
-	_cancel_attack_fx()
-	_set_act(Act.FINAL)
-	_final_r = -1.0
-	_final_resolved = false
-	_final_orb = MeshInstance3D.new()
-	var om := SphereMesh.new()
-	om.radius = 1.0
-	om.height = 2.0
-	_final_orb.mesh = om
-	var omat := _glow_mat(Color(1.0, 0.85, 0.3), 4.0)
-	omat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	omat.albedo_color = Color(1.0, 0.85, 0.3, 0.55)
-	omat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_final_orb.material_override = omat
-	_final_orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fx.add_child(_final_orb)
-	_final_orb.global_position = focus_point()
-	_final_orb.scale = Vector3.ONE * 2.0
-	var ol := OmniLight3D.new()
-	ol.light_color = Color(1.0, 0.85, 0.35)
-	ol.light_energy = 8.0
-	ol.omni_range = 30.0 * model_scale
-	_final_orb.add_child(ol)
-	create_tween().tween_property(_final_orb, "scale", Vector3.ONE * 15.0 * model_scale, final_charge * 0.8) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_play("ground_phase2_transition", 0.2, _clip_len("ground_phase2_transition") / (final_charge + 0.6))
-	Sfx.play_3d(&"boss_roar", focus_point(), 5.0, 0.0, 0.75)
-	_telegraph = _disc_mesh(final_kill_radius, Color(1.0, 0.95, 0.3, 0.35))
-	_fx.add_child(_telegraph)
-	_telegraph.global_position = global_position + Vector3.UP * 0.07
-	get_tree().call_group("hud", "flash_message", "Rồng TỰ BẠO! Chạy xa và NẤP SAU ĐÁ!", 2.0)
-	if wind_natural_rocks and final_far_ratio >= 0.0:
-		_raise_shelter("Rồng TỰ BẠO! Chạy xa và NẤP SAU ĐÁ!", final_kill_radius + 1.0)
-	storm_changed.emit(true)
-
-
-func _final_update(delta: float) -> void:
-	_bolt_t -= delta
-	if _t < final_charge:
-		if _bolt_t <= 0.0:
-			_bolt_t = 0.08
-			_wing_storm_fx(1.3)
-			# sấm chớp quanh khối cầu
-			if _final_orb:
-				var c0 := _final_orb.global_position
-				var rr := _final_orb.scale.x
-				var d0 := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.6, 1), _rng.randf_range(-1, 1)).normalized()
-				_bolt(c0 + d0 * rr * 0.3, c0 + d0 * rr * 1.1, 0.35 * model_scale, Color(1.0, 0.95, 0.6), 0.1)
-		return
-	if _wing_lights.size() > 0 and _wing_lights[0].light_energy > 0.0:
-		_wing_storm_fx(0.0)
-	if _final_r < 0.0 and _final_orb and is_instance_valid(_final_orb) and _t < final_charge + 0.25:
-		# khối cầu co lại trước khi nổ
-		_final_orb.scale = _final_orb.scale.lerp(Vector3.ONE * 0.6, 1.0 - exp(-14.0 * delta))
-		return
-	if _final_r < 0.0:
-		# nổ: đá sát rồng vỡ banh
-		_final_r = 0.0
-		if _final_orb and is_instance_valid(_final_orb):
-			_final_orb.queue_free()
-		_final_orb = null
-		# vỏ cầu sáng nở ra theo vòng nổ
-		_final_shell = MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 1.0
-		sm.height = 2.0
-		_final_shell.mesh = sm
-		var smat := _glow_mat(Color(1.0, 0.9, 0.45), 2.5)
-		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		smat.albedo_color = Color(1.0, 0.9, 0.45, 0.32)
-		smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_final_shell.material_override = smat
-		_final_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_fx.add_child(_final_shell)
-		_final_shell.global_position = global_position
-		# vòng vàng rực ở mép vụ nổ (lan ra khắp màn)
-		_final_ring = MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 0.9
-		tm.outer_radius = 1.0
-		tm.rings = 64
-		tm.ring_segments = 8
-		_final_ring.mesh = tm
-		_final_ring.material_override = _glow_mat(Color(1.0, 0.82, 0.25), 7.0)
-		_final_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_fx.add_child(_final_ring)
-		_final_ring.global_position = global_position + Vector3.UP * 1.0
-		_final_wall = MeshInstance3D.new()
-		var wm := CylinderMesh.new()
-		wm.top_radius = 1.0
-		wm.bottom_radius = 1.0
-		wm.height = 1.0
-		wm.radial_segments = 64
-		wm.cap_top = false
-		wm.cap_bottom = false
-		_final_wall.mesh = wm
-		var wmat := _glow_mat(Color(1.0, 0.85, 0.3), 3.5)
-		wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		wmat.albedo_color = Color(1.0, 0.85, 0.3, 0.5)
-		wmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_final_wall.material_override = wmat
-		_final_wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_fx.add_child(_final_wall)
-		_final_wall.global_position = global_position + Vector3.UP * 6.0
-		# chớp sáng lúc nổ
-		var flash := OmniLight3D.new()
-		flash.light_color = Color(1.0, 0.9, 0.55)
-		flash.light_energy = 30.0
-		flash.omni_range = 120.0
-		_fx.add_child(flash)
-		flash.global_position = global_position + Vector3.UP * 8.0
-		var ftw := flash.create_tween()
-		ftw.tween_property(flash, "light_energy", 0.0, 0.9)
-		ftw.tween_callback(flash.queue_free)
-		_clear_telegraph()
-		_shake(0.6)
-		Sfx.play_3d(&"armor_break", focus_point(), 6.0, 0.0, 0.6)
-		for r in get_tree().get_nodes_in_group("dragon_rock"):
-			if _flat_dist((r as Node3D).global_position) <= final_kill_radius + 1.0:
-				r.call("shatter")
-		_telegraph = _disc_mesh(1.0, Color(1.0, 1.0, 0.85, 0.4))
-		_fx.add_child(_telegraph)
-		_telegraph.global_position = global_position + Vector3.UP * 0.08
-	_final_r += final_spread_speed * delta
-	if _telegraph:
-		_telegraph.scale = Vector3(_final_r, 1.0, _final_r)
-	if _final_shell:
-		_final_shell.scale = Vector3(_final_r, _final_r * 0.55, _final_r)
-	if _final_wall:
-		_final_wall.scale = Vector3(maxf(_final_r, 0.5), 12.0, maxf(_final_r, 0.5))
-	if _final_ring:
-		# vòng dày dần theo bán kính (mép vụ nổ luôn rõ): tiết diện ~2,5 m
-		var th := clampf(4.0 / maxf(_final_r, 1.0), 0.03, 0.6)
-		(_final_ring.mesh as TorusMesh).inner_radius = 1.0 - th
-		_final_ring.scale = Vector3.ONE * maxf(_final_r, 0.5)
-	if _bolt_t <= 0.0:
-		_bolt_t = 0.035
-		# sét DÀY ĐẶC: dọc vòng nổ + rải khắp màn (chỉ vài tia có đèn – đỡ nặng máy)
-		for _i in 2:
-			var a := _rng.randf() * TAU
-			var p := global_position + Vector3(cos(a), 0, sin(a)) * _final_r
-			_bolt_n += 1
-			_bolt(p + Vector3(0, 26, 0), p, 0.45, Color(1.0, 0.97, 0.75), 0.14, _bolt_n % 6 == 0)
-		for _j in 6:
-			var a2 := _rng.randf() * TAU
-			var r2 := sqrt(_rng.randf()) * (arena_radius + 30.0)
-			var p2 := arena_center + Vector3(cos(a2) * r2, 0.0, sin(a2) * r2)
-			_bolt_n += 1
-			_bolt(p2 + Vector3(_rng.randf_range(-5, 5), _rng.randf_range(28, 40), _rng.randf_range(-5, 5)), p2, 0.4, Color(1.0, 0.95, 0.7), 0.16, _bolt_n % 6 == 0)
-			if _j < 2:
-				_spark_at(p2, Color(1.0, 0.9, 0.4), 3)
-	if not _final_resolved and _player and _final_r >= _flat_dist(_player.global_position):
-		_final_resolved = true
-		_resolve_final()
-	if _final_r > arena_radius * 2.0 + 20.0:
-		_clear_telegraph()
-		for n in [_final_shell, _final_ring, _final_wall]:
-			if n and is_instance_valid(n):
-				(n as Node).queue_free()
-		_final_shell = null
-		_final_ring = null
-		_final_wall = null
-		_final_r = -1.0
-		_shatter_blocked()
-		# tự bạo xong → rồng chết (Foxy chết cùng lúc = đồng quy)
-		hp = 0.0
-		boss_health_changed.emit(hp, hp_max)
-		_die()
-
-
-func _resolve_final() -> void:
-	var d := _flat_dist(_player.global_position)
-	var h := _player.get_node_or_null("Health")
-	if h == null:
-		return
-	_bolt(_player.global_position + Vector3(0, 26, 0), _player.global_position + Vector3.UP * 0.5, 0.45, Color(1, 1, 0.85), 0.2)
-	if final_near_ratio >= 0.0 and final_far_ratio >= 0.0:
-		_resolve_final_ratio(d, h)
-		return
-	# 12/2026 (Trang): chỉ cần chạy đủ xa (ngoài final_kill_radius) là sống – không cần đá chắn
-	if d > final_kill_radius:
-		var rock := _shelter(global_position, _player.global_position)
-		if rock:
-			rock.call("mark_blocked")
-			_blocked_rocks.append(rock)
-		if final_survive_hp_to_one and int(h.get("hp")) > 1:
-			h.set("hp", 1)
-			h.emit_signal("changed", 1, int(h.get("max_hp")))
-		if _player.has_method("trigger_screen_shake"):
-			_player.call("trigger_screen_shake", 0.3, 0.4)
-	else:
-		_kill_player()
-
-
-## Vụ nổ trừ theo tỉ lệ máu tối đa, qua đường nhận đòn thường (giáp, giảm sát thương, bất tử của chiêu R vẫn có tác dụng)
-func _resolve_final_ratio(d: float, h: Node) -> void:
-	var rock := _shelter(global_position, _player.global_position) if d > final_kill_radius else null
-	if rock:
-		rock.call("mark_blocked")
-		_blocked_rocks.append(rock)
-	else:
-		# bất tử ngắn sau một đòn vừa trúng (cháy…) không giúp thoát vụ nổ; bất tử dài hơn (vừa hồi sinh) thì có
-		if float(h.get("_invuln")) <= float(h.get("invulnerable_time")):
-			h.set("_invuln", 0.0)
-		h.call("damage", ceili(float(h.get("max_hp")) * (final_near_ratio if d <= final_kill_radius else final_far_ratio)), global_position)
-	if _player.has_method("trigger_screen_shake"):
-		_player.call("trigger_screen_shake", 0.3, 0.4)
+				_begin_ground_loop()
 
 
 # ================================================================== tiện ích chiến đấu
@@ -1630,18 +1770,16 @@ func _hurt_player(amount: int, push := Vector3.ZERO) -> void:
 			h.call("damage", amount, global_position)
 
 
-func _kill_player() -> void:
-	var h: Node = _player.get_node_or_null("Health") if _player else null
-	if h == null:
-		return
-	h.set("immune", false)
-	h.set("_invuln", 0.0)
-	h.call("damage", 99999, global_position)
-
-
 func _cancel_attack_fx() -> void:
-	_clear_telegraph()
 	_set_fire_fx(false)
+	_set_mouth_charge_fx(false)
+	_stop_rain()
+	if _tail:
+		_tail.active = false
+	if _tail_dust:
+		_tail_dust.emitting = false
+	if absf(_rig.rotation.x) > 0.001:
+		_pitch_to(0.0, 0.2)
 	if _patch and is_instance_valid(_patch):
 		_patch.queue_free()
 	_patch = null
@@ -1685,7 +1823,8 @@ func _face_instant(p: Vector3) -> void:
 
 
 func _move_flat(v: Vector3) -> void:
-	global_position = _clamp_arena(global_position + _flat(v), arena_radius)
+	# đang ở ngoài arena_radius (vừa chồm ra rìa) thì không kéo giật về, chỉ không cho đi ra xa thêm
+	global_position = _clamp_arena(global_position + _flat(v), maxf(arena_radius, _flat(global_position - arena_center).length()))
 
 
 func _clamp_arena(p: Vector3, r: float) -> Vector3:
@@ -1842,28 +1981,10 @@ func _build_parts() -> void:
 		_parts.append(part)
 		match String(d[0]):
 			"head": _head = part
+			"hand_l": _hand_l = part
+			"hand_r": _hand_r = part
 			"wing_l": _wing_l = part
 			"wing_r": _wing_r = part
-	# điểm dọc cánh + đèn chớp ở đầu cánh (sét cánh lúc gầm / sét lớn)
-	for side in ["L", "R"]:
-		var chain: Array = []
-		for bn in ["upperWing." + side, "lowerWing." + side, "wingHand." + side, "wingMiddle4." + side,
-				"wingMiddle7." + side + "_end"]:
-			if _skel.find_bone(bn) < 0:
-				continue
-			var wa := BoneAttachment3D.new()
-			wa.name = "Att_" + bn.replace(".", "_")
-			wa.bone_name = bn
-			_skel.add_child(wa)
-			chain.append(wa)
-		if chain.size() > 0:
-			_wing_chain.append(chain)
-			var wl := OmniLight3D.new()
-			wl.light_color = Color(1.0, 0.88, 0.4)
-			wl.light_energy = 0.0
-			wl.omni_range = 18.0 * model_scale
-			(chain[chain.size() - 1] as Node3D).add_child(wl)
-			_wing_lights.append(wl)
 	_proxy = DragonHitPart.new()
 	_proxy.name = "SkillProxy"
 	_proxy.is_proxy = true
@@ -1889,43 +2010,6 @@ func _set_parts(on: bool) -> void:
 
 
 # ================================================================== hiệu ứng
-
-func _attach_telegraph() -> void:
-	if _telegraph == null:
-		return
-	add_child(_telegraph)
-	# sector mesh mở theo +Z → xoay 180° cho khớp hướng mặt rồng (−Z)
-	_telegraph.rotation.y = PI
-	_telegraph.position = Vector3(0, 0.06, 0)
-
-
-func _move_telegraph_to(p: Vector3) -> void:
-	if _telegraph and _telegraph.top_level == false and _telegraph.get_parent() == _fx:
-		_telegraph.global_position = p + Vector3.UP * 0.06
-
-
-func _clear_telegraph() -> void:
-	if _telegraph and is_instance_valid(_telegraph):
-		_telegraph.queue_free()
-	_telegraph = null
-
-
-func _sector_mesh(r: float, half_deg: float, col: Color) -> MeshInstance3D:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 20
-	for i in n:
-		var a0 := deg_to_rad(-half_deg + 2.0 * half_deg * float(i) / n)
-		var a1 := deg_to_rad(-half_deg + 2.0 * half_deg * float(i + 1) / n)
-		st.add_vertex(Vector3.ZERO)
-		st.add_vertex(Vector3(sin(a1), 0, cos(a1)) * r)
-		st.add_vertex(Vector3(sin(a0), 0, cos(a0)) * r)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = _flat_mat(col)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
-
 
 func _disc_mesh(r: float, col: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -1973,99 +2057,191 @@ static func _glow_mat(col: Color, energy := 3.0) -> StandardMaterial3D:
 	return mat
 
 
+func _set_mouth_charge_fx(on: bool, progress := 0.0) -> void:
+	if not on:
+		if _mouth_charge and is_instance_valid(_mouth_charge):
+			_mouth_charge.visible = false
+		if _mouth_embers and is_instance_valid(_mouth_embers):
+			_mouth_embers.emitting = false
+		if _mouth_light and is_instance_valid(_mouth_light):
+			_mouth_light.light_energy = 0.0
+		return
+	if _mouth_charge == null or not is_instance_valid(_mouth_charge):
+		_mouth_charge = Node3D.new()
+		_mouth_charge.name = "MouthFireCharge"
+		_fx.add_child(_mouth_charge)
+		# Quả cầu lõi lửa tụ dần trong miệng rồng
+		_mouth_orb = MeshInstance3D.new()
+		var om := QuadMesh.new()   # quầng lửa mềm quay về camera
+		om.size = Vector2.ONE * 3.0
+		_mouth_orb.mesh = om
+		var omat := StandardMaterial3D.new()
+		omat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		omat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		omat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		omat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		omat.billboard_keep_scale = true
+		omat.albedo_texture = preload("res://entities/enemies/support_fx.gd").texture(&"dot")
+		omat.albedo_color = Color(1.0, 0.62, 0.2)
+		_mouth_orb.material_override = omat
+		_mouth_orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mouth_charge.add_child(_mouth_orb)
+		# Tàn lửa hút xoáy vào miệng rồng
+		_mouth_embers = CPUParticles3D.new()
+		_mouth_embers.amount = 72
+		_mouth_embers.lifetime = 0.55
+		_mouth_embers.local_coords = true
+		_mouth_embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_mouth_embers.emission_sphere_radius = 2.8 * model_scale
+		_mouth_embers.direction = Vector3.ZERO
+		_mouth_embers.spread = 180.0
+		_mouth_embers.gravity = Vector3.ZERO
+		_mouth_embers.initial_velocity_min = 0.0
+		_mouth_embers.initial_velocity_max = 0.5
+		_mouth_embers.radial_accel_min = -18.0 * model_scale
+		_mouth_embers.radial_accel_max = -12.0 * model_scale
+		_mouth_embers.scale_amount_min = 0.5
+		_mouth_embers.scale_amount_max = 1.4
+		var em := QuadMesh.new()
+		em.size = Vector2.ONE * 0.34
+		var emat := StandardMaterial3D.new()
+		emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		emat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		emat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		emat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		emat.vertex_color_use_as_albedo = true
+		emat.albedo_texture = preload("res://entities/enemies/support_fx.gd").texture(&"dot")
+		em.material = emat
+		_mouth_embers.mesh = em
+		var egrad := Gradient.new()
+		egrad.set_color(0, Color(1.0, 0.35, 0.05, 0.0))
+		egrad.add_point(0.25, Color(1.0, 0.6, 0.12, 1.0))
+		egrad.set_color(1, Color(1.0, 0.96, 0.65, 1.0))
+		_mouth_embers.color_ramp = egrad
+		_mouth_charge.add_child(_mouth_embers)
+		# Ánh sáng cam rực hắt ra từ miệng khi tụ lửa
+		_mouth_light = OmniLight3D.new()
+		_mouth_light.light_color = Color(1.0, 0.52, 0.12)
+		_mouth_light.omni_range = 16.0 * model_scale
+		_mouth_charge.add_child(_mouth_light)
+	_mouth_charge.visible = true
+	_mouth_charge.global_position = _mouth_pos() + _fwd() * (0.45 * model_scale)
+	var k := clampf(progress, 0.0, 1.0)
+	var pulse := 1.0 + sin(_clock * 22.0) * 0.12
+	if _mouth_orb:
+		_mouth_orb.scale = Vector3.ONE * lerpf(0.25, 1.55, k) * model_scale * pulse
+	if _mouth_embers:
+		_mouth_embers.emitting = true
+	if _mouth_light:
+		_mouth_light.light_energy = lerpf(1.5, 10.5, k) * pulse
+
+
+## Nhịp chớp báo hiệu trên móng vuốt khi rồng giơ tay lấy đà cào / đập (thay cho vệt đỏ dưới đất)
+func _claw_windup_cue(hand: Node3D) -> void:
+	var at := hand.global_position if hand and is_instance_valid(hand) else focus_point() + _fwd() * (2.5 * model_scale)
+	_spark_at(at, Color(1.0, 0.82, 0.35), 10)
+	var glint := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.55 * model_scale
+	sm.height = 1.1 * model_scale
+	glint.mesh = sm
+	var gmat := _glow_mat(Color(1.0, 0.88, 0.45), 4.0)
+	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gmat.albedo_color = Color(1.0, 0.88, 0.45, 0.75)
+	glint.material_override = gmat
+	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(glint)
+	glint.global_position = at
+	var tw := glint.create_tween()
+	tw.tween_property(glint, "scale", Vector3.ONE * 1.9, 0.16).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(gmat, "albedo_color:a", 0.0, 0.24)
+	tw.tween_callback(glint.queue_free)
+
+
+static func _flame_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = FLAME_SHADER
+	m.set_shader_parameter("noise", FLAME_NOISE)
+	return m
+
+
+## ShaderWarmup: bản vẽ nhiều thể hiện (hạt) của lửa phun và vệt lửa trên đất
+static func warm_instanced_materials() -> Array[Material]:
+	return [_flame_material(), _glow_mat(Color(1.0, 0.5, 0.1), 3.0)]
+
+
+func _flame_particles(n: int, life: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.emitting = false
+	p.amount = n
+	p.lifetime = life
+	p.local_coords = false
+	p.direction = Vector3(0, 0, -1)
+	p.gravity = Vector3(0, 3.0, 0)
+	p.angular_velocity_min = -120.0
+	p.angular_velocity_max = 120.0
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	q.material = _flame_material()
+	p.mesh = q
+	p.add_to_group("xray_ignore")
+	_fx.add_child(p)
+	return p
+
+
 func _set_fire_fx(on: bool, origin := Vector3.ZERO, dir := Vector3.FORWARD, length := 10.0) -> void:
 	if not on:
 		if _fire_fx:
 			_fire_fx.emitting = false
+		_set_split_fx(null, Vector3.ZERO)
 		return
 	if _fire_fx == null:
-		_fire_fx = CPUParticles3D.new()
-		_fire_fx.amount = 320
-		_fire_fx.lifetime = 0.9
-		_fire_fx.local_coords = false
-		_fire_fx.direction = Vector3(0, 0, -1)
-		_fire_fx.spread = 20.0
-		# lửa phình to dần theo quãng bay (đầu luồng nhỏ, cuối luồng – xa hàng chục mét – thành khối lớn)
-		var sc_curve := Curve.new()
-		sc_curve.max_value = 3.0
-		sc_curve.add_point(Vector2(0.0, 0.35))
-		sc_curve.add_point(Vector2(1.0, 3.0))
-		_fire_fx.scale_amount_curve = sc_curve
-		_fire_fx.gravity = Vector3.ZERO
-		_fire_fx.scale_amount_min = 1.0
-		_fire_fx.scale_amount_max = 6.0
-		var m := SphereMesh.new()
-		m.radial_segments = 12   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
-		m.rings = 6
-		m.radius = 0.4
-		m.height = 0.8
-		m.material = _glow_mat(Color(1.0, 0.45, 0.08), 3.5)
-		_fire_fx.mesh = m
-		var grad := Gradient.new()
-		grad.set_color(0, Color(1, 0.95, 0.5, 1))
-		grad.set_color(1, Color(0.6, 0.08, 0.0, 0))
-		_fire_fx.color_ramp = grad
-		if soft_fire:
-			_soften_fire(_fire_fx)
-		_fx.add_child(_fire_fx)
+		_fire_fx = _flame_particles(260, 0.9)
+		_fire_fx.spread = 15.0
+		# lửa phình to dần theo quãng bay (đầu luồng nhỏ, cuối luồng thành khối lớn)
+		var sc := Curve.new()
+		sc.max_value = 3.0
+		sc.add_point(Vector2(0.0, 0.3))
+		sc.add_point(Vector2(1.0, 3.0))
+		_fire_fx.scale_amount_curve = sc
+		_fire_fx.scale_amount_min = 2.2 * fire_fx_scale
+		_fire_fx.scale_amount_max = 3.8 * fire_fx_scale
 	_fire_fx.global_position = origin
+	_fire_fx.spread = 7.0 if length < 25.0 and _split_fx and _split_fx.emitting else 15.0
 	if dir.length_squared() > 0.0001:
 		_fire_fx.look_at(origin + dir.normalized(), Vector3.UP if absf(dir.normalized().y) < 0.95 else Vector3.FORWARD)
-	var v := length / maxf(_fire_fx.lifetime, 0.1)
+	# tốc độ lửa cố định – đường ngắn (đập vào đá, phun xuống đất) thì hạt sống ngắn lại
+	var v := maxf(length / 0.9, 42.0)
+	_fire_fx.lifetime = clampf(length / v, 0.2, 0.9)
 	_fire_fx.initial_velocity_min = v * 0.85
 	_fire_fx.initial_velocity_max = v * 1.05
 	_fire_fx.emitting = true
 
 
-static var _soft_fire_mat: StandardMaterial3D
-
-
-static func _soft_fire_material() -> StandardMaterial3D:
-	if _soft_fire_mat == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		g.add_point(0.45, Color(1, 1, 1, 0.55))
-		var tex := GradientTexture2D.new()
-		tex.gradient = g
-		tex.fill = GradientTexture2D.FILL_RADIAL
-		tex.fill_from = Vector2(0.5, 0.5)
-		tex.fill_to = Vector2(0.5, 0.0)
-		tex.width = 64
-		tex.height = 64
-		_soft_fire_mat = StandardMaterial3D.new()
-		_soft_fire_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_soft_fire_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_soft_fire_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_soft_fire_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		_soft_fire_mat.billboard_keep_scale = true
-		_soft_fire_mat.vertex_color_use_as_albedo = true
-		_soft_fire_mat.albedo_texture = tex
-		_soft_fire_mat.disable_receive_shadows = true
-	return _soft_fire_mat
-
-
-static func warm_instanced_materials() -> Array[Material]:
-	return [_soft_fire_material(), _glow_mat(Color(1.0, 0.95, 0.7), 6.0)]
-
-
-func _soften_fire(fx: CPUParticles3D) -> void:
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * 1.5
-	q.material = _soft_fire_material()
-	fx.mesh = q
-	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fx.amount = 200
-	fx.spread = 13.0
-	fx.scale_amount_min = 0.6
-	fx.scale_amount_max = 1.5
-	fx.angle_max = 360.0
-	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 0.85, 0.45, 0.75))
-	g.set_color(1, Color(0.35, 0.03, 0.0, 0.0))
-	g.add_point(0.35, Color(1.0, 0.42, 0.08, 0.55))
-	g.add_point(0.75, Color(0.75, 0.12, 0.02, 0.35))
-	fx.color_ramp = g
+## Lửa đập vào mặt đá `rock` rồi tóe sang hai bên + lên trên (null = tắt)
+func _set_split_fx(rock: Node3D, origin: Vector3) -> void:
+	if rock == null:
+		if _split_fx:
+			_split_fx.emitting = false
+		return
+	if _split_fx == null:
+		_split_fx = _flame_particles(110, 0.55)
+		_split_fx.spread = 78.0
+		_split_fx.flatness = 0.35
+		var sc := Curve.new()
+		sc.add_point(Vector2(0.0, 0.5))
+		sc.add_point(Vector2(1.0, 1.0))
+		_split_fx.scale_amount_curve = sc
+		_split_fx.scale_amount_min = 1.4 * fire_fx_scale
+		_split_fx.scale_amount_max = 2.8 * fire_fx_scale
+		_split_fx.initial_velocity_min = 9.0
+		_split_fx.initial_velocity_max = 20.0
+		_split_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_split_fx.emission_box_extents = Vector3(1.8, 1.4, 0.2)
+	var back := _flat(origin - rock.global_position).normalized()
+	_split_fx.global_position = rock.global_position + back * 1.4 + Vector3.UP * 2.2
+	_split_fx.look_at(_split_fx.global_position + back, Vector3.UP)
+	_split_fx.emitting = true
 
 
 func _make_fire_patch(r: float) -> Node3D:
@@ -2091,12 +2267,16 @@ func _make_fire_patch(r: float) -> Node3D:
 	m.height = 0.6
 	m.material = _glow_mat(Color(1.0, 0.5, 0.1), 3.0)
 	p.mesh = m
-	if soft_fire:
-		_soften_fire(p)
-		p.amount = 70
-		p.spread = 20.0
-		p.scale_amount_min = 0.7
-		p.scale_amount_max = 1.4
+	if fire_fx_scale < 1.0:   # camera sân gần: khối cầu thành chấm tròn phẳng → dùng cùng ngọn lửa với luồng phun
+		var q := QuadMesh.new()
+		q.material = _flame_material()
+		p.mesh = q
+		p.amount = 20
+		p.initial_velocity_min = 1.0
+		p.initial_velocity_max = 2.5
+		p.scale_amount_min = 2.0 * fire_fx_scale
+		p.scale_amount_max = 3.4 * fire_fx_scale
+		p.angular_velocity_max = 120.0
 	root.add_child(p)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.5, 0.15)
@@ -2105,117 +2285,6 @@ func _make_fire_patch(r: float) -> Node3D:
 	l.position.y = 1.0
 	root.add_child(l)
 	return root
-
-
-static var _bolt_box: BoxMesh
-var _bolt_mats := {}
-
-
-## Tia sét răng cưa từ `a` tới `b` (các đoạn hộp mảnh phát sáng) + chớp sáng
-func _bolt(a: Vector3, b: Vector3, width: float, col: Color, life: float, with_light := true) -> void:
-	if not is_inside_tree():
-		return
-	var root := Node3D.new()
-	_fx.add_child(root)
-	var segs := 9
-	var prev := a
-	if not _bolt_mats.has(col):
-		_bolt_mats[col] = _glow_mat(col, 6.0)
-	if _bolt_box == null:
-		_bolt_box = BoxMesh.new()
-	# cả tia = 1 MultiMesh dùng chung khối hộp đơn vị (trước đây mỗi khúc một mesh mới: gầm gọi sét ~70 mesh / nhịp, web khựng 0,1–0,25 s)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _bolt_box
-	mm.instance_count = segs
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = _bolt_mats[col]
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mmi)
-	mmi.global_transform = Transform3D.IDENTITY
-	var side := (b - a).cross(Vector3.RIGHT if absf((b - a).normalized().x) < 0.9 else Vector3.FORWARD).normalized()
-	var side2 := (b - a).cross(side).normalized()
-	for i in range(1, segs + 1):
-		var k := float(i) / segs
-		var p := a.lerp(b, k)
-		if i < segs:
-			var j := (b - a).length() * 0.06
-			p += side * _rng.randf_range(-j, j) + side2 * _rng.randf_range(-j, j)
-		var seg := p - prev
-		var bas := Basis.IDENTITY
-		if seg.length_squared() > 0.0001:
-			bas = Basis.looking_at(seg, Vector3.UP if absf(seg.normalized().y) < 0.95 else Vector3.RIGHT)
-		mm.set_instance_transform(i - 1, Transform3D(bas * Basis.from_scale(Vector3(width, width, seg.length())), (prev + p) * 0.5))
-		prev = p
-	var tw := root.create_tween()
-	if with_light:
-		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.85, 0.35)
-		l.light_energy = 9.0
-		l.omni_range = 22.0
-		root.add_child(l)
-		l.global_position = b + Vector3.UP
-		tw.tween_property(l, "light_energy", 0.0, life)
-	else:
-		tw.tween_interval(life)
-	tw.tween_callback(root.queue_free)
-
-
-## Sét tỏa ra từ 2 cánh (kiểu rồng gọi bão): chạy dọc xương cánh, bắn tỏa ra ngoài / lên trời, thỉnh thoảng giật
-## xuống đất cạnh rồng; đầu cánh chớp sáng. strength 0 = tắt đèn cánh.
-func _wing_storm_fx(strength: float) -> void:
-	for wl in _wing_lights:
-		wl.light_energy = _rng.randf_range(4.0, 11.0) * strength
-	if strength <= 0.0:
-		return
-	var col := Color(1.0, 0.92, 0.5)
-	var w := 0.4 * model_scale * strength
-	var center := global_position + Vector3.UP * (_alt + 4.0 * model_scale)
-	for chain in _wing_chain:
-		var pts: Array = chain
-		# chạy dọc cánh (gốc → đầu cánh)
-		for i in range(pts.size() - 1):
-			if _rng.randf() < 0.7:
-				_bolt((pts[i] as Node3D).global_position, (pts[i + 1] as Node3D).global_position, w * 0.8, col, 0.12)
-		# tỏa ra ngoài + lên trời từ 1 điểm ngẫu nhiên trên cánh
-		var from: Vector3 = (pts[_rng.randi_range(0, pts.size() - 1)] as Node3D).global_position
-		var out := _flat(from - center)
-		out = out.normalized() if out.length() > 0.1 else _fwd()
-		var reach := _rng.randf_range(8.0, 15.0) * model_scale * strength
-		var to := from + out * reach + Vector3.UP * _rng.randf_range(5.0, 14.0) * model_scale
-		to += Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3))
-		_bolt(from, to, w, col, 0.2)
-		# giật xuống đất quanh rồng
-		if _rng.randf() < 0.3:
-			var tip: Vector3 = (pts[pts.size() - 1] as Node3D).global_position
-			var g := tip + out * _rng.randf_range(3.0, 8.0) * model_scale
-			g.y = arena_center.y
-			_bolt(tip, g, w, col, 0.18)
-			_spark_at(g, col, 4)
-
-
-func _wind_burst_fx() -> void:
-	var p := CPUParticles3D.new()
-	p.one_shot = true
-	p.explosiveness = 0.6
-	p.amount = 90
-	p.lifetime = 1.0
-	p.local_coords = false
-	p.direction = Vector3(0, 0, -1)
-	p.spread = wind_cone_half
-	p.initial_velocity_min = 25.0
-	p.initial_velocity_max = 40.0
-	p.gravity = Vector3.ZERO
-	var m := BoxMesh.new()
-	m.size = Vector3(0.08, 0.08, 1.6)
-	m.material = _glow_mat(Color(0.85, 0.95, 1.0), 1.5)
-	p.mesh = m
-	_fx.add_child(p)
-	p.global_position = _mouth_pos()
-	p.look_at(p.global_position + _fwd(), Vector3.UP)
-	p.emitting = true
-	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
 
 func _dust_ring(at: Vector3, r: float) -> void:

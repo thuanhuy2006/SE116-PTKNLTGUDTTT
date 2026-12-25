@@ -84,18 +84,8 @@
 			["kiko", "H-hắn nhập vào [b]Hỏa Long[/b] rồi! Nó từng canh lửa cho Ignis mà…"],
 			["vorath", "Dòng tộc của ngươi kết thúc ở đây, con thú cuối cùng."]
 		]},
-		"mountain.boss_rock": {"mode": "toast", "seconds": 5.0, "pages": [
-			["kiko", "Đập Búa xuống đất là đá mọc lên! Nấp sau đá nha!"]
-		]},
-		"mountain.boss_phase2": {"mode": "play", "pages": [
-			["vorath", "Đủ rồi. Sức mạnh của ba cái Lõi kia, về lại với ta!"],
-			["sylph", "Foxy! Tụi tớ chắn hắn lại rồi!"],
-			["destina", "Người bảo vệ nhỏ, hãy đứng vững."],
-			["gnome", "Cháu! Cầm lấy sức của bọn ta mà đánh!"],
-			["kiko", "[b]Nộ[/b] của cậu đầy rồi kìa! {ult}, cậu Foxy!"]
-		]},
-		"mountain.boss_downed": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [
-			["kiko", "Nó rơi xuống rồi! Kết thúc đi, cậu Foxy!"]
+		"mountain.boss_rock": {"mode": "toast", "seconds": 3.5, "pages": [
+			["kiko", "Nó lại hít hơi kìa! Tới lượt cậu – {hammer}, đập xuống đất rồi nấp sau đá!"]
 		]},
 		"mountain.ending": {"mode": "play", "once": false, "pages": [
 			["vorath", "Không thể nào… Chỉ là… một con thú…"],

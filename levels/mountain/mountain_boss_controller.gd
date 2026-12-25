@@ -12,40 +12,32 @@ extends Node3D
 ##   `manual_hold` s), hạ thấp + FOV rộng, ngước lên thấy cả thân rồng, Foxy ở dưới khung (điểm nhìn ≤ `air_look_max_h`).
 ##   Dưới đất: cao, xa, FOV rộng – thấy toàn cảnh sân.
 ## - Búa đập đòn 2 / chém lướt búa (`Foxy3D.hammer_ground_slam`) → dựng `DragonRockWall` phía trước Foxy.
-## - Thua: hết máu, hoặc bị gió thổi văng khỏi sàn → "Foxy đã gục ngã..." → nạp lại màn này (Foxy ở checkpoint
+## - Thua: hết máu → "Foxy đã gục ngã..." → nạp lại màn này (Foxy ở checkpoint
 ##   cầu thang, đánh lại từ đầu). Level của màn đặt `death_handled_externally = true`.
 ## - Hạ rồng: báo HUD → `ending_delay` s sau lời thoại kết (`mountain.ending`: Ignis tái sinh) → hoàn thành map Núi.
-## - Lời thoại giữa trận (data/dialogue/mountain.json): mẹo dựng đá lúc vào trận, sang pha 2 ba tinh linh tiếp sức
-##   (Nộ đầy), rồng ngã. Chỉ chạy khi chơi thật (DialogueManager).
+## - Lần phun lửa đầu tiên (mở màn trận, chỉ lần đánh đầu – `_rock_demo_seen`): cắt cảnh 4 góc máy Foxy tự dựng đá chắn lửa.
+##   Lần phun thứ hai nhắc "tới lượt cậu"; đánh lại sau khi thua thì chỉ hiện dòng nhắc, không cắt cảnh.
+## - Sang pha 2 KHÔNG có thoại / gầm / sét / tặng Nộ: rồng khựng một nhịp rồi bay lên, người chơi không bị khóa điều khiển.
 ## - Mây: vòng mây khối tròn (MultiMesh hình cầu) bao quanh đấu trường, dựng lúc chạy (`_build_clouds`).
-## - Rồng gọi sét (`storm_changed`) → trời, mặt trời, ánh sáng nền tối sầm lại `storm_dim` cho tia sét vàng nổi bật.
+## - Rồng hết máu: cắt cảnh rồng tự chết (`_on_dying`), Foxy bất tử, không mất gì.
 
 @export var boss_path: NodePath
 @export var hud_path: NodePath
 @export var arena_trigger_path: NodePath
 @export var rocks_parent_path: NodePath
-## Chỗ rồng trồi lên (mép bắc sân, dưới vực) và chỗ rồng đáp
 ## Trận trong Đấu trường Vô Tận (levels/endless/bosses/dragon_set.tscn): camera + ngắm như lúc đánh quái thường, không mây, không
-## đá chắn cầu thang, không khóa chuột; cảnh Boss gọi `begin_in_arena`
+## đá chắn cầu thang, không khóa chuột, không cắt cảnh dạy dựng đá / cảnh chết; cảnh Boss gọi `begin_in_arena`
 @export var in_arena := false
 @export var arena_zoom := 1.6
+## Chỗ rồng trồi lên (mép bắc sân, dưới vực) và chỗ rồng đáp
 @export var emerge_point := Vector3(0, 0, -34)
 @export var land_point := Vector3(0, 0, -8)
 ## Khoảng cách đá dựng trước mặt Foxy (m)
 @export var rock_forward := 2.6
-@export_group("Gió hất vào vách")
-## Gió của rồng hất Foxy bay tới vách đấu trường: mất bấy nhiêu máu khi đập vào vách
-@export var wind_wall_damage := 5
-## Vách = floor_radius − margin
-@export var wind_wall_margin := 1.5
-@export var wind_fly_speed := 32.0
-@export var wind_fly_arc := 2.5
-@export var wind_wall_stun := 0.4
-@export_group("")
-## Tầm tự nhắm súng trong màn này (rồng bay cao 20 m – mặc định 26 m không với tới)
+## Tầm tự nhắm súng khi rồng BAY (cao 20 m); rồng dưới đất thì trả về tầm thường của Foxy
 @export var gun_aim_radius := 42.0
 
-@export_group("Mây / bão")
+@export_group("Mây")
 @export var cloud_count := 1300
 @export var cloud_inner := 50.0
 @export var cloud_outer := 175.0
@@ -55,15 +47,12 @@ extends Node3D
 @export var reward_material := 40
 @export var stair_width := 6.0
 ## chờ rồng gục hẳn rồi mới nói lời kết (s)
-@export var ending_delay := 5.0
+@export var ending_delay := 1.8
 ## Vòng đá chặn: số cụm đá quanh nửa nam (nửa bắc đã có cột bazan), độ cao tối đa (hệ số scale y)
 @export var gate_rock_count := 72
 @export var gate_rock_height := 0.85
 @export var gate_rise_time := 0.9
 @export var cloud_color := Color(0.36, 0.27, 0.27)
-## mức sáng còn lại khi rồng gọi sét (0 = tối hẳn)
-@export var storm_dim := 0.18
-@export var storm_fade := 0.6
 
 @export_group("Camera trận")
 @export var cam_fov := 62.0
@@ -94,6 +83,8 @@ extends Node3D
 @export var manual_hold := 2.0
 
 static var _intro_seen := false
+## Cắt cảnh dạy dựng đá đã chiếu (trong lượt chạy game này)
+static var _rock_demo_seen := false
 
 var boss: RedDragonBoss
 var player: Node3D
@@ -103,15 +94,13 @@ var _rocks_parent: Node
 var _fighting := false
 var _cutscene := false
 var _lost := false
-var _blown := false
+var _gun_radius := -1.0   # tầm tự nhắm gốc của Foxy
 var _yaw := 0.0
 var _air_k := 0.0
 var _cam_ready := false
 var _manual_t := 0.0
 var _env: Environment
 var _sun: DirectionalLight3D
-var _light_base := {}
-var _storm_tw: Tween
 var _clouds: MultiMeshInstance3D
 var _mouse_dx := 0.0
 var _gate: Node3D
@@ -119,6 +108,8 @@ var _mouse_dy := 0.0
 var _aim_pitch := 0.0
 var _crosshair: CanvasLayer
 var _cross_root: Control
+var _bars: CanvasLayer
+var _dying_step := 0
 ## vật có thể chắn camera (núi, cột đá viền sân / cầu thang, đá chắn lối): bị ẩn khi nằm giữa camera và Foxy / rồng
 var _occluders: Array[Dictionary] = []
 var _occ_t := 0.0
@@ -147,10 +138,12 @@ func _ready() -> void:
 	player = lvl.get("player") as Node3D if lvl and "player" in lvl else null
 	if player == null:
 		player = get_tree().get_first_node_in_group("player") as Node3D
-	# chạy cả khi tạm dừng (Esc / túi đồ) để thả chuột ra, rồi khóa lại khi chơi tiếp
 	if in_arena:
-		_connect_boss()
+		if boss:
+			boss.defeated.connect(_on_defeated)
+			boss.set("_fire_demo_done", true)
 		return
+	# chạy cả khi tạm dừng (Esc / túi đồ) để thả chuột ra, rồi khóa lại khi chơi tiếp
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_crosshair()
 	cam = Camera3D.new()
@@ -158,7 +151,15 @@ func _ready() -> void:
 	cam.fov = cam_fov
 	cam.far = 400.0
 	add_child(cam)
-	_connect_boss()
+	if boss:
+		boss.defeated.connect(_on_defeated)
+		boss.intro_step.connect(_on_intro_step)
+		boss.dying_started.connect(_on_dying)
+		boss.dying_step.connect(func(st: int) -> void: _dying_step = st)
+		if boss.has_signal("first_fire_demo_started"):
+			boss.first_fire_demo_started.connect(_on_first_fire_demo)
+			boss.fire_charging.connect(_on_fire_charging)
+			boss.set("_fire_demo_done", _rock_demo_seen or endless_mode())
 	var trig := get_node_or_null(arena_trigger_path) as Area3D
 	if trig:
 		trig.body_entered.connect(_on_trigger)
@@ -171,7 +172,6 @@ func _ready() -> void:
 	var we := root.find_child("WorldEnvironment", true, false) as WorldEnvironment
 	_env = we.environment if we else null
 	_sun = root.find_child("Sun", true, false) as DirectionalLight3D
-	_capture_light_base()
 	_build_clouds()
 	_collect_occluders.call_deferred()
 	# đánh lại / chế độ Vô Tận: rồng đứng sẵn giữa sân
@@ -179,23 +179,11 @@ func _ready() -> void:
 		boss.skip_intro(land_point)
 
 
-func _connect_boss() -> void:
-	if boss == null:
-		return
-	boss.player_blown_off.connect(_on_blown_off)
-	boss.defeated.connect(_on_defeated)
-	if in_arena:
-		return
-	boss.intro_step.connect(_on_intro_step)
-	boss.stage_changed.connect(_on_stage)
-	boss.storm_changed.connect(_on_storm)
-
-
 func _connect_player() -> void:
 	if player.has_signal("hammer_ground_slam"):
 		player.connect("hammer_ground_slam", _on_hammer_slam)
 	if "gun_auto_aim_radius" in player:
-		player.set("gun_auto_aim_radius", gun_aim_radius)
+		_gun_radius = player.get("gun_auto_aim_radius")
 
 
 ## Đấu trường Vô Tận: rồng bay vào từ `from`, đáp xuống, gầm rồi đánh luôn (~4 s, camera chơi lia tới rồi về)
@@ -220,6 +208,13 @@ func begin_in_arena(p: Node3D, game_hud: Node, from: Vector3) -> void:
 	_fighting = true
 	_lock_player(false)
 	boss.start_fight()
+
+
+## Đang trong lượt chơi Vô Tận: không cắt cảnh, không lời thoại, hết máu không nạp lại màn (EndlessBossBridge mở hộp
+## Hồi sinh), hạ rồng không thưởng Đá hỏa tinh / không lời thoại kết.
+func endless_mode() -> bool:
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	return erm != null and bool(erm.get("is_active"))
 
 
 # ================================================================== vào trận / cắt cảnh
@@ -303,7 +298,157 @@ func _begin_fight(from_cutscene: bool) -> void:
 	if not from_cutscene:
 		Sfx.play_3d(&"boss_roar", boss.focus_point(), 3.0, 0.04, 0.9)
 	boss.start_fight()
-	_say("mountain.boss_rock")
+
+
+## Rồng hít hơi phun lửa: lần 2 của trận đầu → Kiko nhắc tới lượt người chơi; đánh lại sau khi thua → dòng nhắc ở lần 1
+func _on_fire_charging(count: int) -> void:
+	if _lost:
+		return
+	if count == 2 and _say("mountain.boss_rock"):
+		return
+	if count <= 2:
+		get_tree().call_group("hud", "flash_message", "Rồng tụ lửa! Đập Búa dựng đá rồi nấp phía sau!", 2.6)
+
+
+## Cắt cảnh dạy dựng đá (~6 s), khớp với cú phun lửa mở màn của rồng (báo trước `fire_demo_warn`):
+##   1. cận miệng rồng tụ lửa – lúc này Foxy được dời ngầm về chỗ chuẩn giữa sân (đứng sát rìa cũng không bị đá che)
+##   2. trước mặt Foxy, góc thấp: rút Búa, nhảy lên nện xuống (chậm lại đúng lúc sắp chạm đất)
+##   3. ngang hông: đá trồi lên, luồng lửa đập vào đá tách hai bên, camera trôi nhẹ
+##   4. lướt về sau lưng Foxy, trả điều khiển
+func _on_first_fire_demo() -> void:
+	if not _fighting or _cutscene or _lost or boss == null or player == null or not is_instance_valid(player):
+		return
+	_rock_demo_seen = true
+	_cutscene = true
+	_lock_player(true)
+	_set_bars(true)
+	var fsm: Variant = player.get("fsm")
+	if fsm != null:
+		fsm.change_state(fsm.states.idle)
+	var dir := _flat(player.global_position - boss.global_position)
+	dir = dir.normalized() if dir.length() > 0.5 else boss.call("_fwd")
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	var toward := -dir
+	var ground := boss.arena_center.y
+	# --- 1. miệng rồng
+	var t0 := Time.get_ticks_msec()
+	var cam_t := 0.0
+	var moved := false
+	while cam_t < 1.35:
+		var head := boss.head_position()
+		var k := smoothstep(0.0, 1.35, cam_t)
+		cam.fov = lerpf(50.0, 38.0, k)
+		cam.global_position = head + dir * 7.0 + side * lerpf(4.6, 2.6, k) + Vector3.UP * lerpf(0.4, -0.5, k)
+		cam.look_at(head + dir * 0.6, Vector3.UP)
+		if not moved and cam_t > 0.15:
+			moved = true
+			_stage_foxy(boss.global_position + dir * 15.0, toward, ground)
+		if not await _demo_frame():
+			return
+		cam_t += get_process_delta_time()
+	# --- 2. Foxy rút Búa, nện xuống
+	if player.has_method("switch_weapon"):
+		player.call("switch_weapon", Foxy3D.WEAPON_HAMMER)
+	get_tree().call_group("hud", "flash_message", "Đập Búa xuống đất – đá mọc lên chắn lửa!", 3.6)
+	var spot := player.global_position
+	var anim: Node = player.get("animator")
+	var len := float(anim.call("get_length", &"attack_2", 1.0)) if anim else 1.0
+	var hit := len * 0.9
+	# rút búa đứng thế 0,3 s → vung nhanh tới 65% clip → chậm lại → chạm đất
+	var a_draw := 0.3
+	var a_fast := 0.55
+	var a_slow := 0.4
+	cam_t = 0.0
+	var phase := 0
+	while cam_t < a_draw + a_fast + a_slow:
+		if anim:
+			if phase == 0 and cam_t >= a_draw:
+				phase = 1
+				anim.call("play", &"attack_2", 0.08, hit * 0.8 / a_fast, true, true)
+			elif phase == 1 and cam_t >= a_draw + a_fast:
+				phase = 2
+				anim.call("play", &"attack_2", 0.0, hit * 0.2 / a_slow, false, true)
+		var k2 := smoothstep(0.0, a_draw + a_fast + a_slow, cam_t)
+		cam.fov = lerpf(48.0, 42.0, k2)
+		cam.global_position = spot + toward * lerpf(5.4, 4.4, k2) + side * lerpf(2.6, 1.6, k2) + Vector3.UP * lerpf(0.7, 0.9, k2)
+		cam.look_at(spot + Vector3.UP * lerpf(1.2, 1.5, k2), Vector3.UP)
+		if not await _demo_frame():
+			return
+		cam_t += get_process_delta_time()
+	# --- 3. đá trồi, lửa tách hai bên
+	var rock_pos := spot + toward * rock_forward
+	rock_pos.y = ground
+	DragonRockWall.spawn(_rocks_parent, rock_pos, toward, player)
+	if player.has_method("trigger_screen_shake"):
+		player.call("trigger_screen_shake", 0.25, 0.3)
+	cam_t = 0.0
+	var idle_back := false
+	while boss.act == RedDragonBoss.Act.FIRE and cam_t < 4.5:
+		if not idle_back and cam_t > 0.45 and anim:
+			idle_back = true
+			anim.call("play", &"idle", 0.2)
+		var k3 := clampf(cam_t / 3.2, 0.0, 1.0)
+		var bump := Vector3.UP * sin(cam_t * 60.0) * 0.16 * maxf(0.0, 1.0 - cam_t * 3.0)
+		cam.fov = 52.0
+		cam.global_position = spot - toward * lerpf(0.8, 3.4, k3) + side * lerpf(8.6, 7.0, k3) + Vector3.UP * lerpf(1.7, 2.9, k3) + bump
+		cam.look_at(spot + toward * lerpf(1.8, 2.4, k3) + Vector3.UP * 1.9, Vector3.UP)
+		if not await _demo_frame():
+			return
+		cam_t += get_process_delta_time()
+	# --- 4. trả điều khiển (camera trận tự lướt từ chỗ này về sau lưng Foxy)
+	if anim and not idle_back:
+		anim.call("play", &"idle", 0.15)
+	_set_bars(false)
+	_cutscene = false
+	_yaw = atan2(dir.x, dir.z)
+	_cam_ready = true
+	_lock_player(false)
+	if OS.is_stdout_verbose():
+		print("rock demo ", Time.get_ticks_msec() - t0, " ms")
+
+
+## Chờ 1 khung trong cắt cảnh; false = phải bỏ dở (thua / rời màn)
+func _demo_frame() -> bool:
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return false
+	while get_tree().paused:
+		await get_tree().process_frame
+	if _lost or boss == null or not is_instance_valid(boss) or not is_instance_valid(player):
+		_set_bars(false)
+		_cutscene = false
+		return false
+	return true
+
+
+## Đặt Foxy ở `p` (giữ trong 26 m quanh tâm sân), quay mặt về `face`
+func _stage_foxy(p: Vector3, face: Vector3, ground: float) -> void:
+	var off := (_flat(p) - _flat(boss.arena_center)).limit_length(26.0)
+	player.global_position = Vector3(boss.arena_center.x + off.x, ground + 0.05, boss.arena_center.z + off.z)
+	player.reset_physics_interpolation()
+	if player is CharacterBody3D:
+		(player as CharacterBody3D).velocity = Vector3.ZERO
+	player.call("face_direction", face, true)
+
+
+## Hai dải đen trên / dưới lúc cắt cảnh
+func _set_bars(on: bool) -> void:
+	if _bars == null:
+		_bars = CanvasLayer.new()
+		_bars.layer = 0   # dưới HUD
+		add_child(_bars)
+		for top: bool in [true, false]:
+			var r := ColorRect.new()
+			r.color = Color.BLACK
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			r.anchor_right = 1.0
+			r.anchor_top = 0.0 if top else 1.0
+			r.anchor_bottom = r.anchor_top
+			_bars.add_child(r)
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	var h := get_viewport().get_visible_rect().size.y * 0.085 if on else 0.0
+	tw.tween_property(_bars.get_child(0), "offset_bottom", h, 0.3)
+	tw.tween_property(_bars.get_child(1), "offset_top", -h, 0.3)
 
 
 # ================================================================== vòng đá chặn lối ra
@@ -392,7 +537,7 @@ func _apply_look(rel: Vector2) -> void:
 
 ## Khóa chuột giữa màn hình khi đang đánh; thả ra khi tạm dừng / thua / thắng / rời màn
 func _update_mouse_lock() -> void:
-	var want := _fighting and not _lost and not get_tree().paused and boss != null and not boss.is_dead()
+	var want := _fighting and not _cutscene and not _lost and not get_tree().paused and boss != null and not boss.is_dead()
 	# điều khiển cảm ứng: điện thoại không khóa được chuột – vuốt thay rê chuột, tâm ngắm vẫn hiện, Súng ngắm theo tâm
 	var touch: bool = player != null and is_instance_valid(player) and player.get("touch_mode") == true
 	if touch:
@@ -451,6 +596,8 @@ func _build_crosshair() -> void:
 
 func _process(delta: float) -> void:
 	if in_arena:
+		if _fighting and _gun_radius > 0.0 and is_instance_valid(player) and is_instance_valid(boss):
+			player.set("gun_auto_aim_radius", gun_aim_radius if boss.gun_air_open() else _gun_radius)
 		return
 	_update_mouse_lock()
 	if get_tree().paused:
@@ -459,12 +606,16 @@ func _process(delta: float) -> void:
 		_gate_sync_t -= delta
 		for b in _gate_batches:
 			b.call("sync")
+	if _cutscene and player != null and is_instance_valid(player) and cam.current:
+		_update_occluders(delta)   # cắt cảnh cũng ẩn đá / núi chắn camera
 	if _cutscene or player == null or not is_instance_valid(player):
 		return
 	if not (_fighting or _lost) and not cam.current:
 		return
 	var air := boss != null and boss.is_airborne() and _fighting
 	# chuyển nhanh để lúc rồng đang cất cánh / đáp đã ngóc lên ngắm được
+	if _gun_radius > 0.0:
+		player.set("gun_auto_aim_radius", gun_aim_radius if boss != null and boss.gun_air_open() else _gun_radius)
 	_air_k = move_toward(_air_k, 1.0 if air else 0.0, delta * 1.6)
 	# xoay tay quanh Foxy (chỉ ngang)
 	var turn := 0.0
@@ -636,60 +787,6 @@ func _on_hammer_slam(_center: Vector3, facing: Vector3, _from_dash: bool) -> voi
 
 # ================================================================== thua / thắng
 
-func _on_blown_off(dir: Vector3) -> void:
-	# 12/2026 (Trang): gió KHÔNG thổi rơi khỏi đỉnh núi nữa – hất Foxy bay theo hướng gió tới khi đập vào
-	# vách đấu trường (bán kính floor_radius − wind_wall_margin), mất `wind_wall_damage` máu, choáng ngắn.
-	if _lost or _blown or player == null:
-		return
-	_blown = true
-	BurnStatus.extinguish(player)
-	if "cinematic_lock" in player:
-		player.set("cinematic_lock", true)
-	if player is CharacterBody3D:
-		(player as CharacterBody3D).velocity = Vector3.ZERO
-	player.set_physics_process(false)
-	var c := boss.arena_center if boss else Vector3.ZERO
-	var start := player.global_position
-	var d := _flat(dir).normalized()
-	if d.length_squared() < 0.01:
-		d = _flat(start - c).normalized()
-	if d.length_squared() < 0.01:
-		d = Vector3.FORWARD
-	var p := Vector2(start.x - c.x, start.z - c.z)
-	var v := Vector2(d.x, d.z)
-	var R := maxf(floor_radius - wind_wall_margin, 2.0)
-	var pd := p.dot(v)
-	var disc := pd * pd - (p.length_squared() - R * R)
-	var dist := maxf(-pd + sqrt(maxf(disc, 0.0)), 0.0)
-	var dur := maxf(dist / maxf(wind_fly_speed, 1.0), 0.15)
-	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
-		if is_instance_valid(player):
-			player.global_position = start + d * dist * k + Vector3.UP * (wind_fly_arc * sin(k * PI))
-			player.rotation.y += 0.25, 0.0, 1.0, dur)
-	await tw.finished
-	if not is_instance_valid(player):
-		return
-	player.set_physics_process(true)
-	if player.has_method("trigger_screen_shake"):
-		player.call("trigger_screen_shake", 0.3, 0.3)
-	var h := player.get_node_or_null("Health")
-	if h and not _lost:
-		h.set("immune", false)
-		h.call("damage", wind_wall_damage, player.global_position + d)
-	await get_tree().create_timer(wind_wall_stun).timeout
-	if is_instance_valid(player) and not _lost and not _cutscene and "cinematic_lock" in player:
-		player.set("cinematic_lock", false)
-	_blown = false
-
-
-## Đang trong lượt chơi Vô Tận (Boss Hỏa Long của Vô Tận): không cắt cảnh mở màn, không lời thoại, hết máu không
-## nạp lại màn (EndlessBossBridge mở hộp Hồi sinh), hạ rồng không thưởng Đá hỏa tinh / không lời thoại kết.
-func endless_mode() -> bool:
-	var erm := get_node_or_null("/root/EndlessRunManager")
-	return erm != null and bool(erm.get("is_active"))
-
-
 func _on_player_died() -> void:
 	if _lost or endless_mode():
 		return
@@ -714,6 +811,84 @@ func _lose() -> void:
 func _exit_tree() -> void:
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Cảnh chết của rồng, 3 góc máy: (đang bay) sau lưng Foxy ngước nhìn rồng rơi → cận đầu rồng gượng dậy gầm → toàn thân đổ gục.
+## Foxy được dời ngầm ra chỗ thoáng cách rồng 15 m, bất tử suốt cảnh.
+func _on_dying(from_air: bool, land: Vector3) -> void:
+	if endless_mode() or _lost or player == null or not is_instance_valid(player):
+		return
+	_cutscene = true
+	_lock_player(true)
+	BurnStatus.extinguish(player)
+	_set_bars(true)
+	for r in get_tree().get_nodes_in_group("dragon_rock"):
+		r.call("shatter")
+	for o in get_tree().get_nodes_in_group("boss_heal_orb"):   # trận xong, bình chưa nhặt chỉ vướng khung hình
+		o.queue_free()
+	var fsm: Variant = player.get("fsm")
+	if fsm != null:
+		fsm.change_state(fsm.states.idle)
+	cam.make_current()
+	var c := boss.arena_center
+	# Foxy đứng về phía tâm sân nếu rồng ở gần rìa, không thì giữ hướng đang đứng
+	var dir := _flat(c - land) if _flat(land - c).length() > 11.0 else _flat(player.global_position - land)
+	dir = dir.normalized() if dir.length() > 0.5 else Vector3.BACK
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	# xoay quanh rồng tìm chỗ không có dung nham (hết cảnh Foxy đứng ngay đó)
+	for a: float in [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0]:
+		var d2 := dir.rotated(Vector3.UP, deg_to_rad(a))
+		if not LavaFlow.any_covers(get_tree(), land + d2 * 15.0, 1.6):
+			dir = d2
+			break
+	side = Vector3(-dir.z, 0.0, dir.x)
+	_stage_foxy(land + dir * 15.0, -dir, c.y)
+	boss.rotation.y = atan2(-dir.x, -dir.z)
+	var spot := player.global_position
+	_dying_step = 0 if from_air else 1
+	var t := 0.0
+	# --- 1. rơi từ trên trời
+	while _dying_step < 1 and t < 6.0:
+		cam.fov = 62.0
+		cam.global_position = spot + dir * 6.5 + side * 2.2 + Vector3.UP * 1.9
+		var f := boss.focus_point()
+		cam.look_at(Vector3(land.x, maxf(f.y, 2.5), land.z), Vector3.UP)
+		if not await _dying_frame():
+			return
+		t += get_process_delta_time()
+	# --- 2. cận cảnh: gượng dậy, ngửa cổ gầm
+	t = 0.0
+	while _dying_step < 2 and t < 5.0:
+		var k := smoothstep(0.0, 2.0, t)
+		cam.fov = lerpf(54.0, 46.0, k)
+		cam.global_position = land + dir * lerpf(14.5, 12.5, k) + side * lerpf(5.5, 4.0, k) + Vector3.UP * lerpf(1.3, 1.7, k)
+		cam.look_at(boss.head_position().lerp(land + dir * 5.0 + Vector3.UP * 4.0, 0.5), Vector3.UP)
+		if not await _dying_frame():
+			return
+		t += get_process_delta_time()
+	# --- 3. toàn cảnh: đổ gục, tàn lửa bay lên
+	t = 0.0
+	while not boss.is_dead() and t < 6.0:
+		var k3 := smoothstep(0.0, 3.0, t)
+		cam.fov = 56.0
+		cam.global_position = land + dir * lerpf(15.0, 23.0, k3) + side * lerpf(7.0, 4.0, k3) + Vector3.UP * lerpf(3.2, 5.0, k3) \
+			+ Vector3.UP * sin(t * 55.0) * 0.18 * maxf(0.0, 1.0 - absf(t - 0.4) * 3.0)
+		cam.look_at(land + dir * 3.0 + Vector3.UP * 1.8, Vector3.UP)
+		if not await _dying_frame():
+			return
+		t += get_process_delta_time()
+	_set_bars(false)
+	_cutscene = false
+	_yaw = atan2(dir.x, dir.z)
+	_cam_ready = true
+	_lock_player(false)
+
+
+func _dying_frame() -> bool:
+	await get_tree().process_frame
+	while is_inside_tree() and get_tree().paused:
+		await get_tree().process_frame
+	return is_inside_tree() and not _lost and is_instance_valid(boss) and is_instance_valid(player)
 
 
 func _on_defeated() -> void:
@@ -743,17 +918,6 @@ func _dialogue() -> Node:
 func _say(id: String) -> bool:
 	var dm := _dialogue()
 	return dm != null and bool(dm.call("start", id))
-
-
-func _on_stage(stage: int) -> void:
-	match stage:
-		RedDragonBoss.Stage.P2_ROAR:
-			# Vorath hút sức ba Lõi, ba tinh linh chặn lại và tiếp sức → Nộ đầy (đánh lại cũng vậy, lời chỉ nói 1 lần)
-			if _dialogue() != null and player and player.has_method("add_ultimate_charge"):
-				player.call("add_ultimate_charge", 1000.0)
-			_say("mountain.boss_phase2")
-		RedDragonBoss.Stage.DOWNED:
-			_say("mountain.boss_downed")
 
 
 ## Rồng gục xong → lời thoại kết, rồi hoàn thành map (về Bản đồ thế giới). Autotest (không có lời thoại) thì thôi.
@@ -833,35 +997,6 @@ func _build_clouds() -> void:
 	_clouds.top_level = true
 	add_child(_clouds)
 	_clouds.global_transform = Transform3D.IDENTITY
-
-
-func _capture_light_base() -> void:
-	if _env:
-		_light_base["ambient"] = _env.ambient_light_energy
-		_light_base["exposure"] = _env.tonemap_exposure
-		_light_base["bg"] = _env.background_energy_multiplier
-	if _sun:
-		_light_base["sun"] = _sun.light_energy
-
-
-## Rồng gọi sét: tối sầm (on) / sáng lại (off)
-func _on_storm(on: bool) -> void:
-	if _light_base.is_empty():
-		return
-	if _storm_tw:
-		_storm_tw.kill()
-	_storm_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
-	var k := storm_dim if on else 1.0
-	var t := storm_fade if on else storm_fade * 2.0
-	if _env:
-		_storm_tw.tween_property(_env, "ambient_light_energy", float(_light_base["ambient"]) * k, t)
-		_storm_tw.tween_property(_env, "background_energy_multiplier", float(_light_base["bg"]) * maxf(k, 0.1), t)
-		_storm_tw.tween_property(_env, "tonemap_exposure", float(_light_base["exposure"]) * (0.7 if on else 1.0), t)
-	if _sun:
-		_storm_tw.tween_property(_sun, "light_energy", float(_light_base["sun"]) * k * 0.5 if on else float(_light_base["sun"]), t)
-	if _clouds:
-		var m := (_clouds.multimesh.mesh as SphereMesh).material as StandardMaterial3D
-		_storm_tw.tween_property(m, "albedo_color", cloud_color.darkened(0.65) if on else cloud_color, t)
 
 
 # ================================================================== tiện ích

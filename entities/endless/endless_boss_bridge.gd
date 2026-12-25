@@ -201,12 +201,10 @@ func _setup_dragon() -> void:
 	var k := hp_mult * Rules.boss_hp_scale(&"dragon")
 	for key in ["phase1_hp", "phase2_hp"]:
 		boss.set(key, float(boss.get(key)) * k)
-	# pha bay + thổi gió: không cần Súng / Búa mới đánh được
+	# pha bay + phun lửa: không cần Súng / Búa mới đánh được
 	boss.set("air_rest_time", Rules.balance.dragon_air_rest)
-	boss.set("air_fire_chance", Rules.balance.dragon_air_fire_chance)
-	boss.set("wind_natural_rocks", Rules.balance.dragon_wind_rocks)
-	boss.set("final_near_ratio", Rules.balance.dragon_blast_near)
-	boss.set("final_far_ratio", Rules.balance.dragon_blast_far)
+	boss.set("fire_natural_rocks", Rules.balance.dragon_fire_rocks)
+	boss.set("quick_death", true)
 	_capture_boss_base(boss, &"dragon")
 	_apply_overtime(boss, &"dragon", overtime_tier)
 	var hud := scene_root.get_node_or_null("HUD/GameHud")

@@ -7,6 +7,8 @@ extends Node
 ## Sát thương cháy trừ thẳng vào `Health.hp` (không đẩy lùi, không bị khoảng bất tử chặn); nhịp cuối làm hết máu thì
 ## đi qua `Health.damage` để Foxy chết như bình thường. Chỉ nhịp ĐẦU của mỗi lần bắt lửa làm Foxy khựng (state Hurt) –
 ## các nhịp sau đặt `Foxy3D.suppress_hurt_state` để không bị khựng liên tục.
+## `scorch()` (lửa Rồng Đỏ): chỉ mất máu khi ĐANG đứng trong lửa, ra ngoài là hết (không cháy âm ỉ), không bao giờ làm khựng –
+## đang vung Búa dựng đá thì vẫn dựng xong.
 
 var tick_damage := 6
 var tick_time := 0.5
@@ -36,6 +38,23 @@ static func ignite(body: Node, dmg: int, every: float, after: float, after_dmg: 
 		Sfx.play(&"fan_wind_wave", -3.0, 0.08, 0.85)
 	b._in_fire = 0.12
 	b._after = maxf(b._after, after)
+
+
+## Đứng trong luồng lửa: `dmg` mỗi `every` s, không cháy tiếp khi rời, không ngắt chiêu. Gọi mỗi khung khi còn trong lửa.
+static func scorch(body: Node, dmg: int, every: float) -> void:
+	if body == null or not is_instance_valid(body):
+		return
+	var b := body.get_node_or_null("BurnStatus") as BurnStatus
+	if b == null:
+		b = BurnStatus.new()
+		b.name = "BurnStatus"
+		body.add_child(b)
+	if not b.is_burning():
+		Sfx.play(&"fan_wind_wave", -3.0, 0.08, 0.85)
+		b._first = false
+	b.tick_damage = dmg
+	b.tick_time = every
+	b._in_fire = maxf(b._in_fire, 0.06)
 
 
 static func extinguish(body: Node) -> void:
@@ -96,6 +115,7 @@ func _physics_process(delta: float) -> void:
 	if body == null:
 		return
 	if not is_burning():
+		_tick = maxf(_tick - delta, 0.0)   # ra vào liên tục ở mép lửa cũng không bị trừ dồn
 		_set_fx(false)
 		return
 	_set_fx(true)

@@ -5,7 +5,7 @@ extends Node3D
 ## hoạt ảnh. Rồng dài ~32 m nên không thể dùng 1 tâm duy nhất: kiếm / búa / đạn của Foxy đo khoảng cách tới
 ## `global_position` của mục tiêu → mỗi phần là một mục tiêu riêng (có HurtArea3D con), đòn trúng chuyển về boss.
 ## Boss bật / tắt `active` (chưa vào trận, đang cắt cảnh, đã chết → không nhắm, không trúng).
-## Group "gun_air_target": đạn súng bay 3D tới đúng điểm này (đầu cao 3–4 m, rồng bay cao 20 m) – xem gun_bullet.gd.
+## Group "gun_air_target" (RedDragonBoss thêm / bớt – CHỈ lúc rồng bay): đạn súng bay 3D tới đúng điểm này (đầu cao 3–4 m, rồng bay cao 20 m) – xem gun_bullet.gd.
 
 var boss: Node = null
 var part_name: StringName = &"body"
@@ -35,8 +35,6 @@ func _ready() -> void:
 	_hurt.add_child(cs)
 	add_child(_hurt)
 	_hurt.hurt.connect(_on_hurt)
-	if not is_proxy:
-		add_to_group("gun_air_target")
 	set_active(active)
 
 

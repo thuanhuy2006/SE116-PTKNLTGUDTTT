@@ -397,151 +397,108 @@ func t_dragon() -> void:
 	ctrl.call("_on_trigger", foxy)
 	await steps(90)
 	_calm()
-	# thổi gió: đá trồi lên cho nấp
-	boss._start_wind()
+	# phun lửa: đá trồi lên cho nấp
+	var h: Node = foxy.health_node
+	foxy.global_position = boss.global_position + Vector3(0, 0.1, 16)
+	boss._start_fire()
 	await steps(3)
-	var rocks := get_nodes_in_group("dragon_rock")
-	check(rocks.size() >= 1, "thổi gió → %d tảng đá trồi lên" % rocks.size())
+	var rocks := get_nodes_in_group("dragon_rock").filter(func(q) -> bool: return not q._broken)
+	check(rocks.size() == 1, "tụ lửa → %d tảng đá trồi lên" % rocks.size())
 	if not rocks.is_empty():
 		var r: Node3D = rocks[0]
 		var away: Vector3 = r.global_position - boss.global_position
 		away.y = 0.0
 		var need: float = foxy.global_position.distance_to(r.global_position + away.normalized() * 1.6)
-		check(need < 8.0, "chỗ nấp gần Foxy (%.1f m)" % need)
-		foxy.global_position = r.global_position + away.normalized() * 1.6
-		var blown := [false]
-		boss.player_blown_off.connect(func(_d) -> void: blown[0] = true)
-		for i in 600:
+		check(need < 6.5 * boss._fire_warn, "chạy tới chỗ nấp kịp trước khi lửa phun (%.1f m)" % need)
+		foxy.global_position = r.global_position + away.normalized() * 1.6 + Vector3.UP * 0.1
+		h.immune = false
+		h._invuln = 0.0
+		h.hp = h.max_hp
+		for i in 700:
 			await physics_frame
-			_calm()
-			if boss._struck:
+			foxy.velocity = Vector3.ZERO
+			if boss.act != boss.Act.FIRE:
 				break
-		check(boss._struck and not blown[0], "nấp sau đá → không bị thổi bay")
+		check(boss.act != boss.Act.FIRE and int(h.hp) == int(h.max_hp), "nấp sau đá → không cháy (còn %d / %d máu)" % [h.hp, h.max_hp])
+		_calm()
 	for r in get_nodes_in_group("dragon_rock"):
 		r.shatter()
 	# bay: chỉ đánh thường vẫn trúng
-	boss._begin_phase2()
+	boss._apply_damage(99999.0)
 	for i in 1500:
 		await physics_frame
 		_calm()
 		if boss.act == boss.Act.HOVER:
 			break
+	check(boss.act == boss.Act.HOVER and boss._refill_t < 0.0, "hết pha 1 → bay lên, thanh máu pha 2 đã đầy")
 	var keep: float = boss.hp_max * 0.95
 	for w in WEAPONS:
 		foxy.switch_weapon(w)
-		boss._next_air_dive = true
-		boss._air_cd = 0.0
-		boss._set_act(boss.Act.HOVER)
+		_air([&"dive", &"dive"])
 		var hits := await _plain_hits(14.0, keep, func() -> Array: return boss._parts.filter(func(q) -> bool: return q.active))
 		check(hits >= (4 if w == &"Hammer" or w == &"Gun" else 8), "%s: đánh thường trúng rồng đang bay (%d lần / 14 s)" % [w, hits])
 	boss.hp = keep
 	var off: float = boss._parts.map(func(q) -> float: return q.position.length()).max()
 	check(off < 0.1, "đánh thường xong: điểm trúng đòn còn trên xương rồng (lệch nhất %.1f m)" % off)
-	# tụt xuống 10% giữa cú táp (đang bay thấp): ngã tới sàn là dừng, không lún xuống dưới
-	boss._set_stage(boss.Stage.AIR_C)
-	boss._next_air_dive = true
+	# cú táp cuối lượt bay: thở xong ở lại dưới đất luôn, không bay lên rồi đáp lại
+	_air([&"dive"])
+	var hi := 0.0
+	var rested := false
+	for i in 1200:
+		await physics_frame
+		_calm()
+		boss.hp = keep
+		if boss.act == boss.Act.DIVE and boss._sub == 4 and boss._alt < 0.1:
+			rested = true
+		if rested:
+			hi = maxf(hi, boss._alt)
+		if boss.stage == boss.Stage.GROUND:
+			break
+	check(rested and hi < 0.2 and boss.act == boss.Act.METEOR, "táp cuối → thở dưới đất rồi gọi mưa thiên thạch (cao nhất %.1f m)" % hi)
+
+
+## Rồng đang lượn, sắp ra lần lượt các đòn `steps` của lượt bay
+func _air(todo: Array) -> void:
+	boss._cancel_attack_fx()
+	boss._set_stage(boss.Stage.AIR)
+	boss._air_steps.assign(todo)
 	boss._air_cd = 0.0
 	boss._set_act(boss.Act.HOVER)
-	for i in 900:
-		await physics_frame
-		_calm()
-		if boss.act == boss.Act.DIVE and boss._sub == 2:
-			break
-	boss.hp = boss.hp_max * 0.12
-	boss.take_hit(boss.hp_max * 0.05, Vector3.BACK)
-	var bite_lo := 0.0
-	for i in 300:
-		await physics_frame
-		_calm()
-		bite_lo = minf(bite_lo, boss._alt)
-	check(boss.act == boss.Act.DOWN_WAIT and bite_lo > -1.5, "ngã giữa cú táp → nằm trên sàn (thấp nhất %.1f)" % bite_lo)
-	# qua mốc máu đúng lúc rồng đang đáp dưới đất thở: không bay vọt lên rồi đáp lại, không rơi xuyên sàn
-	for low in [false, true]:
-		boss._set_stage(boss.Stage.AIR_C if low else boss.Stage.AIR_A)
-		boss._next_air_dive = true
-		boss._air_cd = 0.0
-		boss._set_act(boss.Act.HOVER)
-		for i in 900:
-			await physics_frame
-			_calm()
-			if boss.act == boss.Act.DIVE and boss._sub == 4 and boss._alt < 0.1:
-				break
-		boss.hp = boss.hp_max * (0.12 if low else 0.77)
-		boss.take_hit(boss.hp_max * 0.05, Vector3.BACK)
-		var lo := 0.0
-		var hi := 0.0
-		for i in 240:
-			await physics_frame
-			_calm()
-			lo = minf(lo, boss._alt)
-			hi = maxf(hi, boss._alt)
-		check(boss.stage == (boss.Stage.DOWNED if low else boss.Stage.GROUND_B) and lo > -1.0 and hi < 3.0,
-			"đang ở dưới đất mà tụt xuống %d%% máu → ở yên trên sàn (độ cao %.1f … %.1f)" % [10 if low else 75, lo, hi])
-		for r in get_nodes_in_group("dragon_rock"):
-			r.shatter()
 
 
-## Hỏa Long tự nổ ở 10% máu: đứng sát mất 60% máu tối đa, chạy kịp mất 25%, nấp sau đá không mất. Cốt truyện: sát thì chết,
-## chạy kịp còn 1 máu.
+## Hết máu trong Vô Tận: gục nhanh ở mọi tư thế, không cảnh gượng dậy, nằm trên sàn. Cốt truyện vẫn đủ cảnh.
 func t_dragon_final() -> void:
-	print("\n[Hỏa Long – tự nổ]")
-	if not await _enter(&"dragon", MOUNTAIN):
-		return
-	foxy.global_position = bridge._minion_center() + Vector3(0, 0.6, 14)
-	bridge.boss_controller.call("_on_trigger", foxy)
-	await steps(90)
-	_calm()
-	var h = foxy.health_node
-	var c: Vector3 = boss.arena_center
-	# [chỗ rồng đứng, chỗ Foxy so với rồng, cách né, phần máu còn lại]
-	for sc in [[Vector3.ZERO, Vector3(0, 0, 4), "near", 0.4], [Vector3.ZERO, Vector3(0, 0, 4), "far", 0.75],
-			[Vector3.ZERO, Vector3(0, 0, 4), "rock", 1.0], [Vector3(33, 0, 0), Vector3(4, 0, 2), "rock", 1.0],
-			[Vector3(0, 0, -33), Vector3(-3, 0, -3), "rock", 1.0], [Vector3.ZERO, Vector3(0, 0, 4), "story_far", 0.0]]:
-		for r in get_nodes_in_group("dragon_rock"):
-			r.shatter()
-		await steps(20)
-		var how: String = sc[2]
-		if how == "story_far":
-			boss.final_near_ratio = -1.0
-			boss.final_far_ratio = -1.0
-		boss.global_position = c + sc[0]
-		foxy.global_position = boss.global_position + sc[1] + Vector3.UP * 0.1
-		boss._set_stage(boss.Stage.DOWNED)
-		await steps(2)
-		h.immune = false
-		h._invuln = 0.0
-		h.hp = h.max_hp
-		boss._start_final()
-		await steps(3)
-		if how == "rock":
-			var rocks := get_nodes_in_group("dragon_rock").filter(func(r) -> bool: return not r._broken)
-			check(rocks.size() == 1, "sắp nổ → đá trồi lên (rồng ở %s)" % sc[0])
-			if rocks.is_empty():
-				continue
-			var away: Vector3 = rocks[0].global_position - boss.global_position
-			away.y = 0.0
-			var spot: Vector3 = rocks[0].global_position + away.normalized() * 1.7
-			check(foxy.global_position.distance_to(spot) < 22.0 and Vector2(spot.x - c.x, spot.z - c.z).length() < 43.0,
-				"chạy tới chỗ nấp kịp và nằm trong sân (%.1f m)" % foxy.global_position.distance_to(spot))
-			foxy.global_position = spot + Vector3.UP * 0.1
-		elif how != "near":
-			foxy.global_position = boss.global_position + Vector3(0, 0.1, 20)
-			for r in get_nodes_in_group("dragon_rock"):
-				r.shatter()
-		boss._final_resolved = false
-		for i in 400:
+	print("\n[Hỏa Long – gục]")
+	for how in ["ground", "hover", "bite"]:
+		if not await _enter(&"dragon", MOUNTAIN):
+			return
+		foxy.global_position = bridge._minion_center() + Vector3(0, 0.6, 14)
+		bridge.boss_controller.call("_on_trigger", foxy)
+		await steps(90)
+		_calm()
+		boss._apply_damage(99999.0)
+		for i in 1500:
 			await physics_frame
-			foxy.velocity = Vector3.ZERO
-			if boss._final_resolved:
+			_calm()
+			if boss.act == boss.Act.HOVER:
 				break
-		var left := float(h.hp) / float(h.max_hp)
-		if how == "story_far":
-			check(int(h.hp) == 1, "cách tính cốt truyện: chạy kịp còn 1 máu")
-		else:
-			check(absf(left - float(sc[3])) < 0.02, "%s → còn %d%% máu" % [{"near": "đứng sát", "far": "chạy kịp", "rock": "nấp sau đá"}[how], roundi(left * 100.0)])
-		for n in [boss._final_shell, boss._final_ring, boss._final_wall]:
-			if is_instance_valid(n):
-				n.queue_free()
+		if how != "hover":
+			_air([&"dive"])
+			for i in 900:
+				await physics_frame
+				_calm()
+				if boss.act == boss.Act.DIVE and boss._sub == (4 if how == "ground" else 2) and (how == "bite" or boss._alt < 0.1):
+					break
+		boss._apply_damage(99999.0)
+		var t := 0
+		var lo := 0.0
+		while not boss.is_dead() and t < 600:
+			await physics_frame
+			_calm()
+			t += 1
+			lo = minf(lo, boss._alt)
+		check(boss.is_dead() and t < 60 * 2.6 and lo > -0.1 and boss._alt < 0.1,
+			"%s: gục trong %.1f s, nằm trên sàn (thấp nhất %.1f)" % [{"ground": "đang thở dưới đất", "hover": "đang bay", "bite": "giữa cú táp"}[how], t / 60.0, lo])
 
 
 ## Tung R của từng vũ khí vào Hỏa Long: điểm trúng đòn phải còn nằm trên xương (R Quạt từng cuốn chúng đi như quái thường,
