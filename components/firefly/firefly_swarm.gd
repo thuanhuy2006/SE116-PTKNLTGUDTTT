@@ -1,20 +1,17 @@
 class_name FireflySwarm
 extends Node3D
 
-## Đàn đom đóm luôn bay quanh Foxy (map Rừng đêm) – MỘT chỉ số duy nhất: `count` (0..max_count) số con.
-##   - Ánh sáng cá nhân: bán kính vùng sáng theo số con (1 con = `radius_min`, đầy đàn = `radius_full`); 0 con = tối.
-##   - Ngoài vùng sáng của đèn / lồng, DÙ CÓ SƯƠNG HAY KHÔNG: cứ `burn_interval` giây một con đom đóm tàn (bay lên, tắt) –
-##     nhìn số con quanh Foxy là biết còn bao lâu. Chỉ không tàn trong ánh đèn / lồng và trong sương `harmless` (lối sương
-##     hướng dẫn đầu map).
-##   - Thắp đèn lồng tốn `FireflyLamp.cost` con (góp dần được). Lồng đom đóm (FireflyCage) nạp đầy ngay; đứng trong vùng
-##     sáng đèn ĐÃ THẮP thì đàn hồi dần, `refill_interval` giây một con – đèn là trạm nạp giữa sương.
-##   - Đàn cháy nhanh (đầy đàn ≈ 12 s) và soi hẹp: đủ thấy chân mình, muốn đi xa phải đi từ đèn này tới đèn kia.
-##   - Sương không có ánh sáng (hết đom đóm / chưa có đàn) – MẤT TỈNH TÁO (`mind`, shader sanity_dark): rìa màn hình tối
-##     dần ngay từ giây đầu; từ `dark_warn` giây tầm nhìn khép lại, cảnh chao đảo, nhòe đôi, nhạt màu, tim đập dồn;
-##     tới lúc đó mới mất máu: sau `dark_hurt` giây móng vuốt bóng tối cào `dark_damage` máu mỗi `dark_tick` giây tới khi Foxy về chỗ sáng.
-##     Không dịch chuyển. Sương có `harmless` (lối sương hướng dẫn đầu map) không cắn.
+## ÁNH SÁNG CỦA FOXY (map Rừng đêm) – người chơi chỉ cần nhìn VÙNG SÁNG quanh mình (24/12/2026, trước đây phải đếm số con đom đóm).
+##   - `count` (0..max_count) là lượng sáng nội bộ; vùng sáng co lại LIÊN TỤC theo thời gian (`level()`), đầy → tắt = `max_count` ×
+##     `burn_interval` = 10 giây; `low_time` giây cuối chập chờn + tiếng báo.
+##   - Tàn ở MỌI NƠI ngoài vùng sáng đèn / lồng, kể cả chỗ không sương và cả lúc đang thắp đèn. Chỉ lối sương tập (`harmless`) là không.
+##   - Còn sáng (`is_lit`) là thắp được đèn, thắp KHÔNG tốn ánh sáng (FireflyLamp). Đứng trong đèn đã thắp / lồng đã mở thì hồi dần.
+##   - Bị cướp / trúng đòn: `dim(phần)` – sóng sương mất một nửa, phấn bướm mất một phần tư; ong cướp HẾT (`steal_all`).
+##   - Trong sương mà hết sáng – MẤT TỈNH TÁO (`mind`, shader sanity_dark): tầm nhìn vẫn ~80% nhưng đầu óc quay cuồng – màu nhạt dần, tim đập,
+##     từ ~3 s cảnh chao đảo + nhòe đôi (điện thoại: camera nghiêng qua lại); từ `dark_hurt` 6 giây máu tụt đều (êm, không khựng / chớp đỏ),
+##     có thể gục.
 ##   - Đầu map Foxy CHƯA có đàn (`has_swarm` = false): mở lồng đom đóm đầu tiên mới có ánh sáng.
-##   - Về checkpoint (rơi vực / nước, hồi sinh) là MẤT đàn – phải mở lồng đom đóm lần nữa.
+##   - Về checkpoint (rơi vực / nước, hồi sinh) là MẤT đàn – lại gần lồng đã mở là có lại.
 ## Group "fog_clearer": NightFog đọc `fog_clear_points()` để khoét sương quanh Foxy.
 
 signal changed(count: int)
@@ -23,20 +20,27 @@ signal changed(count: int)
 const FOG_BURNS := 0.75
 const SAVE_SECTION := "forest_night"
 const SAVE_KEY := "has_swarm"
+const POOL_COLOR := Color(1.0, 0.78, 0.4, 0.3)
+const CHILL := Color(0.66, 0.86, 1.0)
+const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 
 @export var max_count := 8
 @export var start_with_swarm := false
-## Ngoài ánh đèn / lồng: bao nhiêu giây thì một con đom đóm tàn (đầy đàn 8 con ≈ 12 s)
-@export var burn_interval := 1.5
+## Ngoài ánh đèn / lồng: bao nhiêu giây thì một con đom đóm tàn (đầy đàn 8 con = 10 s)
+@export var burn_interval := 1.25
 ## Trong vùng sáng đèn đã thắp: bao nhiêu giây thì hồi một con (0 con → đầy đàn ≈ 3,6 s)
 @export var refill_interval := 0.45
-@export var radius_full := 3.4
-@export var radius_min := 2.0
-## Sương cắn: báo sau `dark_warn` s, bắt đầu cào sau `dark_hurt` s, mỗi `dark_tick` s mất `dark_damage` máu
+@export var radius_full := 3.8
+@export var radius_min := 1.7
+## Còn chừng này giây thì vùng sáng chập chờn báo sắp tắt
+@export var low_time := 3.0
+## Cạnh lồng đã mở: hồi nhanh hơn đèn
+@export var cage_interval := 0.2
+## Hết sáng trong sương: choáng sau `dark_warn` s, sau `dark_hurt` s máu tụt đều – mỗi `dark_tick` s mất `dark_damage` (2,5 máu / s)
 @export var dark_warn := 3.0
 @export var dark_hurt := 6.0
-@export var dark_tick := 2.0
-@export var dark_damage := 5
+@export var dark_tick := 0.4
+@export var dark_damage := 1
 
 var has_swarm := false
 var count := 0
@@ -64,22 +68,29 @@ var _homing: Array = []
 ## Ong đang nối sợi hút vào đàn (chỉ một con một lúc)
 var drainer: Node = null
 var drain_rest := 0.0
-## Ong đang giữ con đầu đàn (ong → true): vùng sáng còn một nửa, đàn chập chờn tới khi lấy lại được hoặc ong nuốt xong
-var thieves := {}
 var weak := 0.0
+var _low_told := false
+var _mist: CPUParticles3D
+## Phấn bóng bướm bịt mắt: còn bấy nhiêu giây vùng sáng chỉ còn một nửa
+var smother := 0.0
+## Đang xem cảnh (chuyển pha trận Bướm đêm): ánh sáng không tàn, bóng tối không cắn
+var frozen := false
 ## Vừa bị ong hút một con: vùng sáng thụt lại rồi nở ra (1 → 0)
 var _dip := 0.0
 const MIND_SHADER := preload("res://assets/shaders/sanity_dark.gdshader")
 const MIND_LITE_SHADER := preload("res://assets/shaders/sanity_dark_lite.gdshader")
 ## Ra khỏi bóng tối: từ kiệt quệ về tỉnh hẳn trong chừng này giây
 const MIND_RECOVER := 1.0
-## Mức mất tỉnh táo: 0 tỉnh · 1 lúc bắt đầu bị cào (`dark_hurt` s) · tối đa 1,5
+## Mức mất tỉnh táo: 0 tỉnh · 1 lúc bắt đầu mất máu (`dark_hurt` s) · tối đa 1,5
 var mind := 0.0
 var _mind_rect: ColorRect
 var _mind_mat: ShaderMaterial
 var _beat_t := 0.0
 var _beat := 0.0
-var _claw_fx := 0.0
+var _seep_sum := 0
+var _seep_show := 0.0
+var _lite := false
+var _swayed: Camera3D
 var _dark_hinted := false
 var _harmless := false
 var _shock_t := 0.0
@@ -124,8 +135,8 @@ func _ready() -> void:
 	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	pmat.albedo_color = Color(1.0, 0.78, 0.4, 0.32)
-	pmat.albedo_texture = _pool_tex()
+	pmat.albedo_color = POOL_COLOR
+	pmat.albedo_texture = _soft_tex()
 	pmat.render_priority = 5
 	_pool = MeshInstance3D.new()
 	_pool.mesh = pm
@@ -138,7 +149,8 @@ func _ready() -> void:
 	cl.layer = 0   # trên cảnh 3D, dưới HUD – vẫn đọc được thanh máu
 	add_child(cl)
 	_mind_mat = ShaderMaterial.new()
-	_mind_mat.shader = MIND_LITE_SHADER if StylizedFire.lite_glow() else MIND_SHADER
+	_lite = StylizedFire.lite_glow()
+	_mind_mat.shader = MIND_LITE_SHADER if _lite else MIND_SHADER
 	_mind_rect = ColorRect.new()
 	_mind_rect.name = "SanityDark"
 	_mind_rect.material = _mind_mat
@@ -146,20 +158,28 @@ func _ready() -> void:
 	_mind_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mind_rect.visible = false
 	cl.add_child(_mind_rect)
+	_build_mist()
 
 
-## Đứng trong ánh đèn đã thắp: từng con đom đóm bay từ đèn về đàn (đèn đang bị quái dập thì không)
+## Đứng trong ánh đèn đã thắp / cạnh lồng đã mở: đom đóm bay về đàn, vùng sáng nở dần ra (đèn đang bị quái dập thì không)
 func _refill(light: Node3D, delta: float) -> void:
-	if not has_swarm or count >= max_count or not (light is FireflyLamp) or (light as FireflyLamp).threat > 0.0:
+	var cage := light is FireflyCage
+	if light == null or (not cage and not has_swarm) or (not cage and (light as FireflyLamp).threat > 0.0):
 		_refill_t = 0.0
 		return
+	_burn_t = maxf(0.0, _burn_t - delta * 4.0)
+	if has_swarm and count >= max_count:
+		_refill_t = 0.0
+		return
+	if not has_swarm:   # vừa hồi sinh: lại gần lồng đã mở là có đàn
+		has_swarm = true
+		SaveManager.set_value(SAVE_SECTION, SAVE_KEY, true)
 	_refill_t += delta
-	if _refill_t < refill_interval:
+	if _refill_t < (cage_interval if cage else refill_interval):
 		return
 	_refill_t = 0.0
-	_burn_t = 0.0
 	count += 1
-	_spawn_dying(light.global_position + Vector3(0, 1.2, 0), _player.global_position + Vector3(0, 1.3, 0))
+	_spawn_dying(light.global_position + Vector3(0, 1.4, 0), _player.global_position + Vector3(0, 1.3, 0))
 	changed.emit(count)
 
 
@@ -168,46 +188,61 @@ func is_lit() -> bool:
 	return has_swarm and count > 0
 
 
-## Bán kính vùng sáng theo số con: 1 con = `radius_min`, đầy đàn = `radius_full`
+## Lượng sáng còn lại 0..1, tụt mượt theo thời gian
+func level() -> float:
+	if not is_lit():
+		return 0.0
+	return clampf((float(count) - _burn_t / maxf(burn_interval, 0.01)) / float(max_count), 0.0, 1.0)
+
+
+## Còn bao nhiêu giây ánh sáng (nếu đứng ngoài đèn)
+func seconds_left() -> float:
+	return level() * max_count * burn_interval
+
+
+## Bán kính vùng sáng (m) – co lại liên tục, mấy giây cuối chập chờn
 func radius() -> float:
 	if not is_lit():
 		return 0.0
-	return lerpf(radius_min, radius_full, float(count - 1) / maxf(max_count - 1, 1)) * (1.0 - 0.35 * _dip) * (1.0 - 0.5 * weak)
+	var r := lerpf(radius_min, radius_full, level()) * (1.0 - 0.35 * _dip) * (1.0 - 0.5 * weak)
+	var left := seconds_left()
+	if _burning and left < low_time:
+		r *= 1.0 - (0.06 + 0.16 * (1.0 - left / low_time)) * absf(sin(_t * 9.0))
+	return r
 
 
 func fog_clear_points() -> Array[Vector4]:
 	if _player == null:
 		return []
 	if not is_lit():
-		# không có ánh sáng: chỉ một khe mờ quanh Foxy để còn thấy mình (không thấy đường)
-		return [Vector4(_player.global_position.x, _player.global_position.z, 1.4, 0.6)]
+		# không có ánh sáng: chỉ một khe mờ quanh Foxy để còn thấy mình (không thấy đường); dời về bắc vì camera nhìn chéo – không thì
+		# sương che mất đầu Foxy
+		return [Vector4(_player.global_position.x, _player.global_position.z - 0.9, 2.0, 0.92)]
 	return [Vector4(_player.global_position.x, _player.global_position.z, radius(), 0.95)]
 
 
-## Thắp đèn: tốn `n` con. Không đủ thì đàn nháy đỏ, trả false.
-func spend(n: int) -> bool:
-	if count < n:
-		_flash = 1.0
+## Mất một phần ánh sáng (sóng sương 0,5 · phấn / bóng bướm 0,25 của lượng ĐẦY): vùng sáng thụt lại thấy rõ, đom đóm văng về `to`
+func dim(part: float, to: Vector3) -> bool:
+	if not is_lit():
 		return false
-	count -= n
+	var k := mini(count, maxi(1, roundi(part * max_count)))
+	count -= k
+	for i in k:
+		_spawn_dying(_player.global_position + Vector3(0, 1.3, 0), to)
+	_dip = 1.0
+	_flash = 0.7
 	changed.emit(count)
 	return true
 
 
-## Mất / được trả một số con (quái ăn ánh sáng cắn trúng / bị hạ) – `from` là chỗ đom đóm bay ra / bay về
-func take(n: int, to: Vector3, fx := true) -> int:
-	var k := mini(n, count)
-	if k <= 0:
-		return 0
-	count -= k
-	if fx:
-		for i in k:
-			_spawn_dying(_player.global_position + Vector3(0, 1.3, 0), to)
-	else:
-		_dip = 1.0
-		_flash = 0.6
+## Ong cướp sạch: tắt phụt. Trả false nếu vốn không có gì để cướp
+func steal_all() -> bool:
+	if not is_lit():
+		return false
+	count = 0
+	_burn_t = 0.0
 	changed.emit(count)
-	return k
+	return true
 
 
 func give(n: int) -> void:
@@ -229,7 +264,7 @@ func give_back(n: int, from: Vector3) -> void:
 		var mi := _dot_node()
 		mi.global_position = from
 		var a := TAU * i / maxi(n, 1)
-		_homing.append({"n": mi, "t": -0.25 * i, "from": from + Vector3(cos(a), 0.6, sin(a)) * 0.9})
+		_homing.append({"n": mi, "t": -0.09 * i, "from": from + Vector3(cos(a), 0.6, sin(a)) * 0.9})
 
 
 func _update_homing(delta: float) -> void:
@@ -305,7 +340,7 @@ func _process(delta: float) -> void:
 	_refill(near_light, delta)
 	# đom đóm tàn dần Ở MỌI NƠI, cả ngoài sương (trừ trong ánh đèn / lồng và lối sương hướng dẫn) – ra khỏi ánh đèn là
 	# đồng hồ chạy, nên lồng ở cửa mỗi vùng sương mới có ý nghĩa. Ngoài sương hết đom đóm thì không bị phạt gì thêm
-	_burning = is_lit() and not sheltered and not _harmless
+	_burning = is_lit() and not sheltered and not _harmless and not frozen
 	if _burning:
 		_burn_t += delta
 		if _burn_t >= burn_interval:
@@ -313,9 +348,20 @@ func _process(delta: float) -> void:
 			count -= 1
 			_spawn_dying(p + Vector3(0, 1.4, 0), p + Vector3(randf_range(-0.6, 0.6), 3.2, randf_range(-0.6, 0.6)))
 			changed.emit(count)
+	if _burning and in_fog and seconds_left() < low_time:
+		if not _low_told:
+			_low_told = true
+			Sfx.play(&"stamina_empty", -9.0, 0.02, 1.35)
+	elif level() > 0.5:
+		_low_told = false
 	# sương cắn khi không có ánh sáng
-	var dark := in_fog and not sheltered and not is_lit() and not _harmless and not resp
-	_dark_t = _dark_t + delta if dark else 0.0
+	var dark := in_fog and not sheltered and not is_lit() and not _harmless and not resp and not frozen
+	if dark:
+		_dark_t += delta
+	elif is_lit() or sheltered or resp:
+		_dark_t = 0.0
+	else:     # sương chỉ hé ra một lúc (gió hút trước sóng sương) hoặc vừa ra khỏi sương: hồi dần chứ không xóa sạch
+		_dark_t = maxf(0.0, minf(_dark_t, dark_hurt) - delta * 1.5)
 	if _shock_t > 0.0:
 		_shock_t = 0.0 if is_lit() or sheltered else _shock_t - delta
 		_dark_t = maxf(_dark_t, dark_warn + 0.6)
@@ -323,7 +369,7 @@ func _process(delta: float) -> void:
 		_hurt_t -= delta
 		if _hurt_t <= 0.0:
 			_hurt_t = dark_tick
-			_claw()
+			_seep()
 	else:
 		_hurt_t = 0.0
 	_update_mind(delta)
@@ -332,19 +378,18 @@ func _process(delta: float) -> void:
 	_update_homing(delta)
 	drain_rest = maxf(0.0, drain_rest - delta)
 	_dip = maxf(0.0, _dip - delta * 2.2)
-	for b in thieves.keys():
-		if not is_instance_valid(b):
-			thieves.erase(b)
-	weak = move_toward(weak, 0.0 if thieves.is_empty() else 1.0, delta * 3.5)
+	smother = maxf(0.0, smother - delta)
+	weak = move_toward(weak, 0.0 if smother <= 0.0 else 1.0, delta * 3.5)
 
 
 ## Mất tỉnh táo: tăng theo thời gian ở trong bóng tối, có ánh sáng lại thì tan trong `MIND_RECOVER` giây
 func _update_mind(delta: float) -> void:
 	var target := clampf(_dark_t / maxf(dark_hurt, 0.1), 0.0, 1.5)
 	mind = target if target > mind else move_toward(mind, target, delta * 1.5 / MIND_RECOVER)
-	_claw_fx = maxf(0.0, _claw_fx - delta * 1.6)
+	_mist.emitting = _dark_t >= dark_warn
 	_beat = maxf(0.0, _beat - delta * 3.5)
-	_mind_rect.visible = mind > 0.001 or _claw_fx > 0.0
+	_mind_rect.visible = mind > 0.001
+	_sway_camera()
 	if not _mind_rect.visible:
 		_beat_t = 0.0
 		return
@@ -366,14 +411,13 @@ func _update_mind(delta: float) -> void:
 		_mind_mat.set_shader_parameter("aspect", size.x / size.y)
 	_mind_mat.set_shader_parameter("mind", mind)
 	_mind_mat.set_shader_parameter("beat", _beat)
-	_mind_mat.set_shader_parameter("claw", _claw_fx)
 
 
 func _animate(_delta: float) -> void:
 	var r := radius()
 	var lit := is_lit()
 	# con sắp tàn (nửa sau của chu kỳ tàn) chập chờn – báo sắp mất một con
-	var fading := _burning and _burn_t > burn_interval * 0.6
+	var fading := seconds_left() < low_time
 	for i in _dots.size():
 		var d := _dots[i]
 		d.visible = i < count and lit
@@ -384,17 +428,17 @@ func _animate(_delta: float) -> void:
 		var rr := lerpf(0.7, 1.4, 0.5 + 0.5 * sin(_t * 0.7 + ph.z))
 		d.position = Vector3(cos(a) * rr, 1.3 + 0.45 * sin(_t * 1.7 + ph.z), sin(a) * rr)
 		var s := 0.75 + 0.35 * sin(_t * 6.0 + ph.z * 3.0)
-		if fading and i == count - 1:
+		if fading:
 			s *= 0.3 + 0.7 * absf(sin(_t * 14.0))
 		if weak > 0.0:
 			s *= lerpf(1.0, 0.25 + 0.75 * absf(sin(_t * 17.0 + ph.x * 5.0)), weak)
 		d.scale = Vector3.ONE * s
-	_light.omni_range = r * 2.0
-	_light.light_energy = (1.2 + 1.8 * float(count) / max_count) * (1.0 - 0.45 * weak) if lit else 0.0
+	_light.omni_range = r * 2.2
+	_light.light_energy = (1.0 + 2.0 * level()) * (1.0 - 0.45 * weak) if lit else 0.0
 	_light.light_color = Color(1.0, 0.84, 0.5).lerp(Color(1.0, 0.3, 0.25), _flash)
 	_pool.visible = lit
-	_pool.scale = Vector3(r, 1.0, r)
-	(_pool.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.78, 0.4, 0.32).lerp(Color(1.0, 0.3, 0.25, 0.4), _flash)
+	_pool.scale = Vector3(r, 1.0, r) * 1.45
+	(_pool.material_override as StandardMaterial3D).albedo_color = POOL_COLOR.lerp(Color(1.0, 0.3, 0.25, 0.4), _flash)
 
 
 ## Một con đom đóm rời đàn: bay từ `from` tới `to` rồi tắt
@@ -428,39 +472,100 @@ func _update_dying(delta: float) -> void:
 			_dying.erase(f)
 
 
-## Móng vuốt bóng tối cào Foxy (sương cắn)
-func _claw() -> void:
-	var ha := _player.get_node_or_null("HurtArea3D")
-	var dir := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
-	if ha and ha.has_method("take_damage"):
-		ha.take_damage(dir * 0.2, float(dark_damage))
-	else:
-		var h := _player.get_node_or_null("Health")
-		if h and h.has_method("damage"):
-			h.damage(dark_damage, _player.global_position - dir)
-	# vệt cào tím đen quanh Foxy
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.3, 0.08, 0.4, 0.9)
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	var root := Node3D.new()
-	root.top_level = true
-	add_child(root)
-	root.global_position = _player.global_position + Vector3(0, 1.0, 0)
-	for i in 3:
-		var bm := QuadMesh.new()
-		bm.size = Vector2(0.09, 1.3)
-		var mi := MeshInstance3D.new()
-		mi.mesh = bm
-		mi.material_override = mat
-		mi.position = Vector3((i - 1) * 0.28, 0, 0.3)
-		mi.rotation.z = 0.5
-		root.add_child(mi)
-	var tw := root.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
-	tw.tween_callback(root.queue_free)
-	_claw_fx = 1.0
+## Sương lạnh ngấm vào người: máu tụt đều, có thể gục. Êm hoàn toàn (PlayerHealth.seep) – mỗi nhịp 0,4 s mà khựng / chớp đỏ / đứng hình thì
+## cả màn hình giật liên tục. Số máu mất gộp lại, ~1,2 s hiện một lần.
+func _seep() -> void:
+	var h := _player.get_node_or_null("Health")
+	if h == null or not h.has_method("seep") or not h.call("seep", dark_damage):
+		return
+	_seep_sum += dark_damage
+	_seep_show += dark_tick
+	if _seep_show < 1.2:
+		return
+	var dn := DAMAGE_NUMBERS.of(get_tree())
+	if dn:
+		dn.call("pop", _player.global_position + Vector3.UP * 2.2, float(_seep_sum), "-", CHILL, 17, 77001)
+	_seep_sum = 0
+	_seep_show = 0.0
+
+
+## Bản điện thoại không nhòe đôi được: camera nghiêng qua lại theo nhịp choáng
+func _sway_camera() -> void:
+	var k := smoothstep(0.35, 1.0, mind) if _lite else 0.0
+	var cam := get_viewport().get_camera_3d()
+	if k > 0.0 and cam != null and _player != null and _player.is_ancestor_of(cam):
+		if _swayed != cam and is_instance_valid(_swayed):
+			_swayed.rotation.z = 0.0
+		_swayed = cam
+		cam.rotation.z = deg_to_rad(2.4) * k * sin(_t * 1.5) + deg_to_rad(0.7) * k * sin(_t * 3.7)
+	elif is_instance_valid(_swayed):
+		_swayed.rotation.z = 0.0
+		_swayed = null
+
+
+## Hơi sương lạnh cuộn VÀO Foxy lúc đứng trong tối – lý do máu tụt phải nhìn thấy được
+func _build_mist() -> void:
+	_mist = CPUParticles3D.new()
+	_mist.name = "ColdMist"
+	_mist.emitting = false
+	_mist.amount = 14
+	_mist.lifetime = 1.5
+	_mist.local_coords = true
+	_mist.position.y = 0.9
+	_mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	_mist.emission_ring_axis = Vector3.UP
+	_mist.emission_ring_radius = 2.4
+	_mist.emission_ring_inner_radius = 1.9
+	_mist.emission_ring_height = 0.6
+	_mist.gravity = Vector3.ZERO
+	_mist.radial_accel_min = -2.4
+	_mist.radial_accel_max = -1.8
+	_mist.tangential_accel_min = 0.5
+	_mist.tangential_accel_max = 0.9
+	_mist.scale_amount_min = 0.8
+	_mist.scale_amount_max = 1.3
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.35, 0.8, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.26), Color(1, 1, 1, 0)])
+	_mist.color_ramp = g
+	var q := QuadMesh.new()
+	q.size = Vector2(1.3, 1.3)
+	_mist.mesh = q
+	_mist.material_override = mist_material()
+	_mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mist)
+
+
+static func mist_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = CHILL
+	m.albedo_texture = _soft_tex()
+	m.render_priority = 24
+	return m
+
+
+## Vật liệu hạt (instancing) – ShaderWarmup vẽ trước
+static func warm_instanced_materials() -> Array[Material]:
+	return [mist_material()]
+
+
+## Vệt sáng tròn mềm đều, không viền (quầng dưới chân Foxy, hơi sương)
+static func _soft_tex() -> Texture2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.3, 0.65, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.72), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 64
+	t.height = 64
+	return t
 
 
 func _in_fog(p: Vector3) -> bool:

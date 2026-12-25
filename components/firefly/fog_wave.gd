@@ -5,7 +5,7 @@ extends NightFog
 ## tường sương cao ~6 m lăn từ ĐÔNG sang TÂY (`speed` m/s) qua cả vùng `rect`. Trước mặt sóng, gió HÚT sương đi: `warn_time` giây
 ## cuối trước khi sóng chạm, chỗ đó quang hẳn (kèm đất rung, lá bay về phía sóng, rìa phải màn hình sáng lạnh) – lúc nhìn rõ nhất
 ## cũng là lúc nguy hiểm nhất. Sóng qua là sương phủ kín lại ngay.
-## Trúng sóng ngoài chỗ trú: mất `hit_loss` đom đóm + bị đẩy về tây; hết đom đóm thì mất `hit_damage` máu và mất tỉnh táo ngay.
+## Trúng sóng ngoài chỗ trú: mất `hit_part` nửa vùng sáng + bị đẩy về tây; hết đom đóm thì mất `hit_damage` máu và mất tỉnh táo ngay.
 ## Chỗ trú: trong hốc cây chữ C (WaveShelter, group "wave_shelter") hoặc vùng sáng đèn đã thắp / lồng. Sóng không tác động lên quái.
 ## `segments` = [z_đầu, z_cuối, chu kỳ (s)]: chu kỳ theo hàng Foxy đang đứng.
 
@@ -21,7 +21,8 @@ const COLD := Color(0.62, 0.85, 1.0)
 @export var warn_time := 2.0
 @export var wall_depth := 8.0
 @export var wall_height := 6.0
-@export var hit_loss := 2
+## Trúng sóng mất chừng này phần ánh sáng (của lượng đầy)
+@export var hit_part := 0.5
 @export var hit_damage := 5
 @export var segments: Array = []
 ## Đứng quanh vùng (trạm nghỉ phía nam) vẫn thấy sóng chạy – cách mép vùng tối đa chừng này
@@ -265,11 +266,10 @@ func _hit(p: Vector3) -> void:
 	Sfx.play(&"fan_tornado", -3.0, 0.03, 0.8)
 	_shake(0.2, 6)
 	var swarm := get_tree().get_first_node_in_group("firefly_swarm") as FireflySwarm
-	var lost := swarm.take(hit_loss, p + Vector3(-5, 2.2, 0)) if swarm else 0
-	if lost > 0:
+	if swarm and swarm.dim(hit_part, p + Vector3(-5, 2.2, 0)):
 		var dn := DAMAGE_NUMBERS.of(get_tree())
 		if dn:
-			dn.call("text", p + Vector3.UP * 2.6, "−%d đom đóm" % lost, COLD, 20)
+			dn.call("text", p + Vector3.UP * 2.6, "Mất nửa ánh sáng!", COLD, 20)
 	else:
 		if h:
 			h.call("damage", hit_damage, p + Vector3(2, 0, 0))

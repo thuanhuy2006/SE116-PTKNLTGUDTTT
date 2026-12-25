@@ -184,15 +184,9 @@ class BloatBlast:
 			var d := pn.global_position - c
 			if absf(d.y) > 2.2 or Vector2(d.x, d.z).length() > radius:
 				continue
-			var dir := Vector3(d.x, 0, d.z)
-			dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
-			var ha := pn.get_node_or_null("HurtArea3D")
-			if ha and ha.has_method("take_damage"):
-				ha.take_damage(dir, float(damage))
-			else:
-				var h := pn.get_node_or_null("Health")
-				if h:
-					h.damage(damage, c)
+			var h := pn.get_node_or_null("Health")
+			if h:
+				h.damage_light(damage, c)
 		for e in get_tree().get_nodes_in_group("enemy"):
 			var en := e as ForestEnemy
 			if en == null or en == owner_enemy or not en.active or en.is_dead():

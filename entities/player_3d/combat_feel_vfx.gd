@@ -260,10 +260,11 @@ func update_health(hp: int, max_hp: int) -> void:
 		_low_hp_pulse_speed = 4.2
 
 
-func on_player_damaged(hp: int, max_hp: int) -> void:
+## `light`: đòn nhẹ của quái thường – chớp đỏ + tia, rung rất nhẹ, KHÔNG đứng hình
+func on_player_damaged(hp: int, max_hp: int, light := false) -> void:
 	update_health(hp, max_hp)
 	var lethal := hp <= 0
-	_damage_flash = 1.0 if lethal else 0.88
+	_damage_flash = 1.0 if lethal else (0.6 if light else 0.88)
 
 	# Rung nhẹ model Foxy trong lúc khựng (bỏ qua nếu đang Hold vì Hold tự quản lý rung)
 	var shudder_target: Node3D = null
@@ -272,8 +273,9 @@ func on_player_damaged(hp: int, max_hp: int) -> void:
 		if cur_state != "hold":
 			shudder_target = foxy.get_node_or_null("VisualRoot/Model") as Node3D
 
-	trigger_hitstop(0.082 if lethal else 0.065, 0.06 if lethal else 0.075, shudder_target, true)
-	_trigger_gentle_shake(0.22 if lethal else 0.16, 0.22 if lethal else 0.18, 48.0)
+	if not light:
+		trigger_hitstop(0.082 if lethal else 0.065, 0.06 if lethal else 0.075, shudder_target, true)
+	_trigger_gentle_shake(0.22 if lethal else (0.06 if light else 0.16), 0.22 if lethal else 0.18, 48.0)
 
 	if foxy != null and is_instance_valid(foxy):
 		spawn_hit_spark(

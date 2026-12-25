@@ -145,7 +145,7 @@ func web_hit(player: Node3D) -> void:
 	else:
 		var h := player.get_node_or_null("Health")
 		if h:
-			h.damage(damage, player.global_position)
+			h.damage_light(damage, player.global_position)
 	WebSnare.attach(player, slow_time)
 
 

@@ -1,12 +1,10 @@
 extends SceneTree
 ## Map Rừng đêm: luật "vùng sáng phủ kín gai thì cổng mở" + nấm dẫn đường.
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/forest_night_light_autotest.gd
-## Kiểm: gai không còn chấm / danh sách đèn · thắp đúng đèn cạnh gai → mở · cổng boss cần đủ 3 đèn, đèn bị dập → đoạn gai
-## mọc lại · mê cung P4 không đi tắt được · đèn khác không mở nhầm gai · gai chắn hết bề ngang lối · nấm viền đường chính sáng cả trong sương.
+## Kiểm: gai không còn chấm / danh sách đèn · thắp đúng đèn cạnh gai → mở · mê cung P4 không đi tắt được · đèn khác không mở nhầm gai · gai chắn hết bề ngang lối · nấm viền đường chính sáng cả trong sương.
 
 const GATES := {
 	"Bramble_P1": ["Lamp_P1"], "Bramble_P3": ["Lamp_P3_B"], "Bramble_P4": ["Lamp_P4_Cong"], "Bramble_P5": ["Lamp_P5_Cong"],
-	"Bramble_Boss": ["Lamp_P6_1", "Lamp_P6_2", "Lamp_P6_3"],
 }
 var fails := 0
 var lvl: Node3D
@@ -39,6 +37,7 @@ func _run() -> void:
 		e.process_mode = Node.PROCESS_MODE_DISABLED
 	await frames(20)
 	await _chop_first()
+	await _no_jump()
 	for g: String in GATES:
 		await _gate(g, GATES[g])
 	_width()
@@ -46,6 +45,46 @@ func _run() -> void:
 	sm.call("set_value", "progress_world", "cleared_nodes", saved)
 	print("DONE fails=%d" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+## Không nhảy / lướt / bám qua được gai: chạy + nhảy + lướt trên không bằng phím thật, mọi vũ khí nhảy xa nhất (Quạt)
+func _no_jump() -> void:
+	var p: CharacterBody3D = lvl.get_node("Player")
+	p.get_node("Health").set("immune", true)
+	var sw := get_first_node_in_group("firefly_swarm")
+	for g: String in GATES:
+		var br: Node3D = lvl.find_child(g, true, false)
+		var l: Node3D = lvl.find_child(GATES[g][-1], true, false)
+		var side := signf(br.to_local(l.global_position).z)
+		var over := 0
+		var top := 0.0
+		for x: float in [-0.35, 0.0, 0.35]:
+			for lead: int in [6, 16]:
+				p.global_position = br.to_global(Vector3(x * float(br.get("width")), 0.2, 4.2 * side))
+				p.velocity = Vector3.ZERO
+				sw.set("count", 0)      # còn ánh sáng thì đứng cạnh đèn là đèn tự thắp, cổng mở
+				var d := -br.global_basis.z * side
+				p.call("face_direction", d, true)
+				await frames(12)
+				for a: Array in [["right", d.x], ["left", -d.x], ["down", d.z], ["up", -d.z]]:
+					if a[1] > 0.05:
+						Input.action_press(a[0], a[1])
+				await frames(lead)
+				Input.action_press("jump")
+				await frames(16)
+				Input.action_press("dash")
+				await frames(3)
+				Input.action_release("dash")
+				for i in 60:
+					await physics_frame
+					top = maxf(top, p.global_position.y - br.global_position.y)
+					if br.to_local(p.global_position).z * side < -0.9 and absf(br.to_local(p.global_position).x) < float(br.get("width")) * 0.5 + 1.0:
+						over += 1
+						break
+				for a: String in ["right", "left", "up", "down", "jump"]:
+					Input.action_release(a)
+				await frames(10)
+		check(not br.get("is_open") and over == 0, "%s: chạy + nhảy + lướt không qua được (cao nhất %.1f m)" % [g, top])
 
 
 ## P1: chém vào gai (cả bề ngang) không lỡ tay thắp đèn, và gai báo "phải dùng ánh sáng"
@@ -66,7 +105,7 @@ func _chop_first() -> void:
 		p.call("strike_objects")
 		rung += int(float(br.get("_hit")) > 0.0)
 		await frames(2)
-	check(l.get("_filled") == 0 and not l.get("_lighting") and sw.get("count") > 0, "chém gai P1 khắp bề ngang: không lỡ thắp đèn")
+	check(float(l.get("progress")) == 0.0 and not l.get("is_on") and sw.get("count") > 0, "chém gai P1 khắp bề ngang: không lỡ thắp đèn")
 	check(rung == 7 and not br.get("is_open"), "gai dội lại mỗi nhát (%d / 7), không mở" % rung)
 	check(l.global_position.distance_to(br.global_position) > 5.5, "đèn P1 cách gai %.1f m" % l.global_position.distance_to(br.global_position))
 
@@ -116,7 +155,8 @@ func _width() -> void:
 	var w: int = b._fw
 	var d: int = b._fd
 	var blocked := {}
-	for g: String in GATES:
+	var all := GATES.keys() + ["Gate_Ancient"]   # Cổng gai cổ P6: chỉ kiểm lối vòng ở đây, cách mở xem forest_night_gate_autotest
+	for g: String in all:
 		var br: Node3D = lvl.find_child(g, true, false)
 		var hw: float = br.get("width") * 0.5
 		for j in d:
@@ -125,9 +165,9 @@ func _width() -> void:
 				if absf(lp.x) <= hw + 0.3 and absf(lp.z) <= 1.1:
 					blocked[j * w + i] = g
 	# loang từ điểm xuất phát; lần lượt gỡ từng gai theo thứ tự đi – suối coi như qua được (cầu cây đổ)
-	var goal := {"Bramble_P1": [38, 112], "Bramble_P3": [70, 74], "Bramble_P4": [158, 79], "Bramble_P5": [118, 22], "Bramble_Boss": [18, 26]}
+	var goal := {"Bramble_P1": [38, 112], "Bramble_P3": [70, 74], "Bramble_P4": [158, 79], "Bramble_P5": [100, 22], "Gate_Ancient": [70, 21]}
 	var opened := []
-	for g: String in GATES:
+	for g: String in all:
 		var gi := int((goal[g][0] + b.V_OX) / b.FS)
 		var gj := int((goal[g][1] + b.V_OZ) / b.FS)
 		check(not _reach(b, blocked, opened, gj * w + gi), "%s: chưa mở thì không có lối vòng" % g)
@@ -184,6 +224,11 @@ func _shrooms() -> void:
 	var clumps: PackedVector3Array = g.get("clumps")
 	check(g.has_node("Glow_Cast") and g.has_node("Glow_Halo"), "nấm có lớp hắt sáng + quầng xuyên sương")
 	var L = load("res://tools/forest_night_layout.gd")
+	var p3: Vector4 = lvl.find_child("Fog_Z4", true, false).get("rect")
+	var in_p3 := 0
+	for i in int(g.get("first_lamp")):
+		in_p3 += int(clumps[i].x > p3.x and clumps[i].x < p3.z and clumps[i].z > p3.y and clumps[i].z < p3.w)
+	check(in_p3 == 0, "P3: không có nấm dọc đường, chỉ có cây cạnh đèn (%d)" % in_p3)
 	var worst := 0.0
 	var at := Vector2.ZERO
 	for i in L.MAIN_ROUTE.size() - 1:
@@ -193,7 +238,11 @@ func _shrooms() -> void:
 			var p := a.lerp(c, s / 5.0)
 			var foggy := false
 			for f in get_nodes_in_group("night_fog"):
+				if f.get("dynamic") == true:
+					continue   # sương trận Bướm đêm – chỉ có lúc đánh
 				var r: Vector4 = f.get("rect")
+				if f.name == &"Fog_Z4":
+					continue   # P3: chỉ có nấm cạnh đèn
 				foggy = foggy or (p.x > r.x and p.x < r.z and p.y > r.y and p.y < r.w)
 			if not foggy:
 				continue
@@ -203,7 +252,7 @@ func _shrooms() -> void:
 			if best > worst:
 				worst = best
 				at = p
-	check(worst < 8.0, "đường chính trong sương: chỗ xa nấm nhất %.1f m (tại %.0f, %.0f) – %d cụm" % [worst, at.x, at.y, clumps.size()])
+	check(worst < 17.0, "đường chính trong sương (trừ P3): nấm thưa, chỗ xa nấm nhất %.1f m (tại %.0f, %.0f) – %d cụm" % [worst, at.x, at.y, clumps.size()])
 
 
 func L_ROUTE() -> Array:

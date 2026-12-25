@@ -1,19 +1,22 @@
 class_name TutorialOverlay
 extends CanvasLayer
 
-## Một bước hướng dẫn nút bấm: game dừng, cả màn tối đi, chỉ còn bong bóng thoại nhỏ sáng – điện thoại thì sáng thêm
-## đúng nút cần bấm – chờ người chơi bấm đúng nút rồi trở lại bình thường. DialogueManager mở bằng đoạn thoại
-## `"mode": "guide", "press": "<bước>"` (data/dialogue/*.json), tự dừng / chạy lại game.
+## Một bước hướng dẫn nút bấm = LỜI NHẮC CỦA SYLPH (24/12/2026): Sylph hiện thân cạnh Foxy, bong bóng nói bật lên ngay trên đầu Sylph (đuôi chỉ vào
+## Sylph, cùng kiểu bong bóng nhắc của DialogueBox) – không đặt thẻ giữa màn hình, dễ lẫn với thông báo thường. Game dừng, xung quanh hơi tối, chừa sáng chỗ
+## Foxy + Sylph; điện thoại thì sáng thêm đúng nút cần bấm – chờ người chơi bấm đúng nút rồi trở lại bình thường. DialogueManager mở bằng đoạn
+## thoại `"mode": "guide", "press": "<bước>"` (data/dialogue/forest.json), gọi Sylph ra, tự dừng / chạy lại game.
 ##
 ## Máy tính: nuốt mọi phím khác; phím đúng thì phát `completed` TRƯỚC rồi để sự kiện đi tiếp → Foxy làm luôn động tác đó.
 ## Điện thoại: TouchHost (group "touch_host") giữ nút hiện, chỉ nhận nút của bước này rồi gọi `press()`.
-## Esc / chữ "Bỏ qua" = bỏ bước đang hiện (không để ai kẹt).
+## Esc / chữ "Bỏ qua" = bỏ bước đang hiện (không để ai kẹt). Chỉ có ở map Rừng (mọi bước nằm trong data/dialogue/forest.json).
 
 signal completed
 
 const LAYER := 55          # trên HUD / nút cảm ứng / túi đồ, dưới khung thoại (60)
 const MIN_TIME := 0.45     # bỏ qua phím bấm sẵn trước khi người chơi kịp thấy (đang chém liên tục thì không lướt mất bước)
-const BUBBLE_W := 330.0
+const MAX_W := 340.0       # câu dài hơn thì xuống dòng (= DialogueBox.BUBBLE_MAX_W)
+const FONT_SIZE := 18
+const LEAF := Color(0.35, 0.68, 0.36)
 const DIM_SHADER := preload("res://ui/tutorial/spotlight_dim.gdshader")
 const AXES: Array[StringName] = [&"left", &"right", &"up", &"down"]
 
@@ -35,11 +38,12 @@ var _root: Control
 var _dim: ColorRect
 var _mat: ShaderMaterial
 var _bubble: PanelContainer
-var _tail: Polygon2D
-var _portrait: DialogueBox.Portrait
 var _name: Label
+var _tail: Control
 var _text: RichTextLabel
-var _keys: HBoxContainer
+## Sylph – bong bóng nổi trên đầu; null thì nổi giữa màn hình
+var _anchor: Node3D
+var _tip := Vector2.ZERO
 var _skip: Label
 var _tw: Tween
 
@@ -79,31 +83,25 @@ func _build() -> void:
 	_mat.shader = DIM_SHADER
 	_dim.material = _mat
 	_root.add_child(_dim)
-	_tail = Polygon2D.new()
-	_tail.color = Color(1.0, 0.98, 0.925)
-	_root.add_child(_tail)
 	_bubble = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(1.0, 0.98, 0.925)
-	sb.set_corner_radius_all(16)
-	sb.content_margin_left = 12
+	sb.set_corner_radius_all(14)
+	sb.border_color = LEAF
+	sb.set_border_width_all(2)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 6
+	sb.shadow_offset = Vector2(0, 3)
+	sb.content_margin_left = 16
 	sb.content_margin_right = 16
-	sb.content_margin_top = 10
+	sb.content_margin_top = 8
 	sb.content_margin_bottom = 10
 	_bubble.add_theme_stylebox_override("panel", sb)
 	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_bubble)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	_bubble.add_child(row)
-	_portrait = DialogueBox.Portrait.new()
-	_portrait.custom_minimum_size = Vector2(68, 68)
-	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_portrait)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(col)
+	col.add_theme_constant_override("separation", 1)
+	_bubble.add_child(col)
 	_name = Label.new()
 	_name.add_theme_font_size_override("font_size", 14)
 	col.add_child(_name)
@@ -112,15 +110,13 @@ func _build() -> void:
 	_text.fit_content = true
 	_text.scroll_active = false
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size.x = BUBBLE_W
-	_text.add_theme_font_size_override("normal_font_size", 18)
-	_text.add_theme_font_size_override("bold_font_size", 18)
-	_text.add_theme_color_override("default_color", Color(0.17, 0.165, 0.15))
+	_text.add_theme_font_size_override("normal_font_size", FONT_SIZE)
+	_text.add_theme_font_size_override("bold_font_size", FONT_SIZE)
+	_text.add_theme_color_override("default_color", Color(0.17, 0.15, 0.12))
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_text)
-	_keys = HBoxContainer.new()
-	_keys.add_theme_constant_override("separation", 6)
-	col.add_child(_keys)
+	_tail = Tail.new()
+	_root.add_child(_tail)
 	_skip = Label.new()
 	_skip.add_theme_font_size_override("font_size", 15)
 	_skip.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
@@ -138,20 +134,24 @@ func warm(on: bool) -> void:
 		_text.text = DialogueBox.WARM_CHARS + "[b]" + DialogueBox.WARM_CHARS + "[/b]"
 
 
-func open(step_id: String, speaker: Dictionary, text: String) -> void:
+## `anchor` = tinh linh đang hiện cạnh Foxy
+func open(step_id: String, speaker: Dictionary, text: String, anchor: Node3D = null) -> void:
 	step = step_id
 	_t = 0.0
 	_open = true
+	_anchor = anchor
 	var col: Color = speaker.get("color", Color.WHITE)
-	_portrait.setup(speaker)
 	_name.text = str(speaker.get("name", ""))
 	_name.add_theme_color_override("font_color", col.darkened(0.4))
-	# map đêm vốn đã tối: phủ nhẹ hơn, không thì mất hẳn Foxy và khung cảnh
+	# map đêm vốn đã tối: phủ nhẹ hơn
 	var dn := get_node_or_null("/root/DayNight")
-	_mat.set_shader_parameter("dim", 0.42 if dn != null and dn.get("is_night") == true else 0.74)
+	_mat.set_shader_parameter("dim", 0.32 if dn != null and dn.get("is_night") == true else 0.5)
 	_text.text = text.replace("[b]", "[b][color=#%s]" % col.darkened(0.5).to_html(false)).replace("[/b]", "[/color][/b]")
+	# bong bóng ôm vừa câu chữ
+	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(text, "", true)
+	var w := _text.get_theme_font("bold_font").get_string_size(plain, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	_text.custom_minimum_size.x = minf(ceilf(w) + 14.0, MAX_W)
 	var touch := _host() != null
-	_fill_keys([] if touch else key_caps(step))
 	_skip.text = "Bỏ qua ›" if touch else "Esc – bỏ qua"
 	_bubble.reset_size()
 	_root.visible = true
@@ -160,6 +160,7 @@ func open(step_id: String, speaker: Dictionary, text: String) -> void:
 	_root.modulate.a = 0.0
 	_tw = create_tween()
 	_tw.tween_property(_root, "modulate:a", 1.0, 0.22)
+	_tip = Vector2.INF
 	_layout()
 
 
@@ -204,23 +205,28 @@ func _layout() -> void:
 	_mat.set_shader_parameter(&"rect_size", vs)
 	_mat.set_shader_parameter(&"hole", Vector3(c.x, c.y, rad))
 	_mat.set_shader_parameter(&"clock", _t)
+	# bong bóng trên đầu Sylph, đuôi chỉ xuống
+	var tip := Vector2(vs.x * 0.5, vs.y * 0.38)
+	var cam := get_viewport().get_camera_3d()
+	var focus := Vector3.ZERO
+	if is_instance_valid(_anchor) and _anchor.is_inside_tree() and cam and not cam.is_position_behind(_anchor.global_position):
+		var lift: float = _anchor.get("head_height") if _anchor.get("head_height") != null else 1.8
+		tip = cam.unproject_position(_anchor.global_position + Vector3.UP * lift)
+		var feet := cam.unproject_position(_anchor.global_position)
+		focus = Vector3(feet.x - 40.0, (tip.y + feet.y) * 0.5, vs.y * 0.2)
+	_mat.set_shader_parameter(&"focus", focus)
+	_tip = tip if _tip == Vector2.INF else _tip.lerp(tip, 0.25)
+	tip = _tip.round()
 	var b := _bubble.get_combined_minimum_size()
 	_bubble.size = b
-	_tail.visible = rad > 0.0
-	if rad > 0.0:
-		# ngay trên vòng sáng (hết chỗ thì xuống dưới), lệch về phía giữa màn hình; đuôi chỉ vào nút
-		var above := c.y - rad - 26.0 - b.y >= 12.0
-		var x := clampf(c.x - b.x * (0.78 if c.x > vs.x * 0.5 else 0.22), 12.0, vs.x - b.x - 12.0)
-		var y := c.y - rad - 26.0 - b.y if above else c.y + rad + 26.0
-		_bubble.position = Vector2(x, y).round()
-		var tx := clampf(c.x, x + 28.0, x + b.x - 28.0)
-		var edge := y + b.y - 1.0 if above else y + 1.0
-		_tail.polygon = PackedVector2Array([Vector2(tx - 11, edge), Vector2(tx + 11, edge), Vector2(lerpf(tx, c.x, 0.4), edge + (17.0 if above else -17.0))])
-	else:
-		_bubble.position = Vector2((vs.x - b.x) * 0.5, vs.y * 0.66 - b.y * 0.5).round()
+	var pop := 1.0 - pow(1.0 - clampf(_t / 0.22, 0.0, 1.0), 3.0)
+	# mở sang phía Sylph, không chờm lên Foxy (đứng bên trái)
+	var x := roundf(clampf(tip.x - 32.0, 12.0, vs.x - b.x - 12.0))
+	var y := roundf(clampf(tip.y - b.y - 17.0 + 10.0 * (1.0 - pop), 12.0, vs.y - b.y - 60.0))
+	_bubble.position = Vector2(x, y)
+	_tail.position = Vector2(roundf(clampf(tip.x - x - 8.0, 14.0, b.x - 32.0)) + x, y + b.y - 2.0)
 	var ss := _skip.get_combined_minimum_size()
-	# chỗ trống giữa-trên: không đè nút nào của bản điện thoại
-	_skip.position = Vector2((vs.x - ss.x) * 0.5, 18.0).round()
+	_skip.position = Vector2(x + b.x - ss.x - 4.0, y + b.y + 5.0).round()
 
 
 func _skip_rect() -> Rect2:
@@ -284,7 +290,7 @@ func _matches(event: InputEvent) -> bool:
 	return action != &"" and InputMap.has_action(action) and event.is_action_pressed(action)
 
 
-# ---------------------------------------------------------------- hình phím (máy tính)
+# ---------------------------------------------------------------- tên phím (máy tính)
 
 ## Phím của bước theo Input Map hiện tại (người chơi có thể đã đổi phím): chữ trên phím, hoặc "mouse1" / "mouse2"
 static func key_caps(step_id: String) -> Array[String]:
@@ -317,63 +323,14 @@ static func event_cap(ev: InputEvent) -> String:
 	return ""
 
 
-func _fill_keys(caps: Array) -> void:
-	for c in _keys.get_children():
-		_keys.remove_child(c)
-		c.queue_free()
-	_keys.visible = not caps.is_empty()
-	for i in caps.size():
-		if i > 0 and step != "move":
-			var lb := Label.new()
-			lb.text = "hoặc"
-			lb.add_theme_font_size_override("font_size", 15)
-			lb.add_theme_color_override("font_color", Color(0.42, 0.38, 0.32))
-			_keys.add_child(lb)
-		var cap := KeyCap.new()
-		cap.label = str(caps[i])
-		_keys.add_child(cap)
+# ---------------------------------------------------------------- đuôi bong bóng
 
-
-## Một phím bàn phím, hoặc con chuột tô sáng nút trái ("mouse1") / phải ("mouse2")
-class KeyCap extends Control:
-	var label := ""
-
-	func _ready() -> void:
+## Đuôi bong bóng chỉ xuống Sylph (viền xanh lá như bong bóng)
+class Tail extends Control:
+	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var w := 34.0
-		if label.begins_with("mouse"):
-			w = 28.0
-		elif label.length() > 1:
-			w = get_theme_default_font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 26.0
-			if label == "Space":
-				w = 110.0
-		custom_minimum_size = Vector2(w, 38)
+		size = Vector2(20, 15)
 
 	func _draw() -> void:
-		var ink := Color(0.24, 0.2, 0.16)
-		if label.begins_with("mouse"):
-			var body := StyleBoxFlat.new()
-			body.bg_color = Color.WHITE
-			body.border_color = ink
-			body.set_border_width_all(2)
-			body.set_corner_radius_all(13)
-			draw_style_box(body, Rect2(1, 1, 26, 36))
-			var hot := StyleBoxFlat.new()
-			hot.bg_color = Color(0.95, 0.55, 0.15)
-			var left := label == "mouse1"
-			hot.corner_radius_top_left = 10 if left else 1
-			hot.corner_radius_top_right = 1 if left else 10
-			draw_style_box(hot, Rect2(4 if left else 15, 4, 9, 13))
-			draw_line(Vector2(14, 3), Vector2(14, 18), ink, 2.0)
-			draw_line(Vector2(3, 18), Vector2(25, 18), ink, 2.0)
-			return
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color.WHITE
-		sb.border_color = ink
-		sb.set_border_width_all(2)
-		sb.border_width_bottom = 5
-		sb.set_corner_radius_all(7)
-		draw_style_box(sb, Rect2(Vector2.ZERO, size))
-		var f := get_theme_default_font()
-		var tw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		draw_string(f, Vector2((size.x - tw) * 0.5, 23), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(18, 0), Vector2(7, 14)]), Color(1.0, 0.98, 0.925))
+		draw_polyline(PackedVector2Array([Vector2(0, 1), Vector2(7, 14), Vector2(18, 1)]), Color(0.35, 0.68, 0.36), 2.0, true)

@@ -546,6 +546,12 @@ func _build_fine() -> void:
 	_tdata.width = _fw
 	_tdata.depth = _fd
 	_tdata.heights = _fy
+	for dc: Array in L.DIRT_CLEAR:
+		for j in _fd:
+			for i in _fw:
+				var dst := Vector2(_fx(i), _fz(j)).distance_to(Vector2(dc[0], dc[1]))
+				if dst < dc[3]:
+					_fdirt[j * _fw + i] *= smoothstep(float(dc[2]), float(dc[3]), dst)
 	_tdata.splat = _splat()
 
 
@@ -1093,12 +1099,24 @@ func _build_environment() -> void:
 ## Áp lại các chỉnh tay trong editor (ForestNightLayout.HAND_EDITS)
 func _apply_hand_edits() -> void:
 	for path: String in L.HAND_EDITS:
-		var n := _root.get_node_or_null(path) as Node3D
+		var n: Node3D
+		if path.contains("@"):     # con không tên của nhóm: tìm theo vị trí x,z
+			var at := path.get_slice("@", 1).split_floats(",")
+			for c: Node3D in _root.get_node(path.get_slice("@", 0)).get_children():
+				if absf(c.position.x - at[0]) < 0.1 and absf(c.position.z - at[1]) < 0.1:
+					n = c
+		else:
+			n = _root.get_node_or_null(path) as Node3D
 		if n == null:
 			push_warning("HAND_EDITS: không còn node %s" % path)
 		elif L.HAND_EDITS[path] == null:
 			n.get_parent().remove_child(n)
 			n.free()
+		elif L.HAND_EDITS[path] is String:
+			(n as ForestTree).variant = null
+			(n as ForestTree).size = ForestTree.Size.BUSH
+		elif L.HAND_EDITS[path] is int:
+			(n as ForestTree).size = L.HAND_EDITS[path]
 		else:
 			n.position = L.HAND_EDITS[path]
 
@@ -1118,7 +1136,7 @@ func _build_decor() -> void:
 	var items: Array = ForestV2Decor.new().scatter(self).filter(func(it: Array) -> bool:
 		var at := (it[1] as Transform3D).origin
 		# quanh cây chặt P2 và chỗ ngọn cây đập xuống: trống cho dễ nhận ra
-		if absf(at.x - 31.3) < 3.6 and at.z > 90.5 and at.z < 107.0:
+		if absf(at.x - 31.3) < 3.6 and at.z > 86.5 and at.z < 112.0:
 			return false
 		return not (String(it[0]).contains("/stump/") and _in_fog_rect(at)))
 	var root := Node3D.new()
@@ -1369,7 +1387,7 @@ func _zone_notes() -> void:
 	_note(89, 84, "5 · TRẠI THỢ RÈN – nghỉ · checkpoint · Bí kíp")
 	_note(142, 100, "6 · RỪNG NẤM PHÁT QUANG – P4 (khung chờ) · 2 đội hình")
 	_note(160, 52, "7 · RỪNG GIÀ – P5 sương theo gió (khung chờ) · đội hình 3 vai")
-	_note(118, 14, "8 · HỒ TRĂNG – miniboss Bướm đêm (khung chờ)")
+	_note(100, 14, "8 · HỒ TRĂNG – miniboss Bướm đêm (khung chờ)")
 	_note(88, 40, "9 · KHOẢNG NGHỈ – không sương · checkpoint")
 	_note(50, 14, "10 · MÊ LỘ SƯƠNG CỔ – P6 (khung chờ) · thắp 3 đèn mở cổng boss")
 	_note(12, 30, "11 · CỔ THỤ MẸ – hốc cây = đường hầm sang màn boss")

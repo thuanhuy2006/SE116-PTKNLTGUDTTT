@@ -32,7 +32,7 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			shots = a.trim_prefix("--shots=")
-		elif a.begins_with("--only="):     # tree | smith
+		elif a.begins_with("--only="):     # leap | tree | smith
 			only = a.trim_prefix("--only=")
 	_run.call_deferred()
 
@@ -73,9 +73,11 @@ func _run() -> void:
 		e.process_mode = Node.PROCESS_MODE_DISABLED
 		(e as Node3D).visible = false
 	await frames(20)
-	if only != "smith":
+	if only in ["", "leap"]:
+		await _leap()
+	if only in ["", "tree"]:
 		await _tree()
-	if only != "tree":
+	if only in ["", "smith"]:
 		await _smith()
 	sm.call("set_value", "progress_world", "cleared_nodes", saved)
 	sm.call("set_value", "progress", "skill_book", book)
@@ -83,12 +85,66 @@ func _run() -> void:
 	quit(1 if fails > 0 else 0)
 
 
+## Chưa chặt cây thì KHÔNG vượt được suối: 4 vũ khí, chạy + nhảy giữ nút + lướt ở nhiều nhịp, từ nhiều chỗ trên bờ nam
+func _leap() -> void:
+	var terrain: Node = lvl.find_child("Terrain", true, false)
+	var best := {}
+	var crossed := []
+	p.set("no_fall_damage", 1)
+	var worst := 999.0
+	for x: float in [24.0, 28.0, 30.0, 33.5, 36.0, 40.0]:
+		var z := 112.0
+		while float(terrain.call("height_at", x, z)) > -0.3:
+			z -= 0.1
+		var south := z
+		while float(terrain.call("height_at", x, z)) < -0.3:
+			z -= 0.1
+		worst = minf(worst, south - z)
+		print("  x %.1f: bờ nam z=%.1f, bờ bắc z=%.1f, rộng %.1f m" % [x, south, z, south - z])
+		if x != 30.0 and x != 33.5:
+			continue
+		for w: StringName in [&"Sword", &"Fan", &"Gun", &"Hammer"]:
+			for d: int in range(10, 56, 5):
+				p.set("cinematic_lock", false)
+				put(x, south + 7.0)
+				p.call("switch_weapon", w)
+				await frames(12)
+				p.call("face_direction", Vector3(0, 0, -1), true)
+				press("up", true)
+				var t := 0
+				while p.global_position.z > south + 0.35 and t < 200:
+					await physics_frame
+					t += 1
+				press("jump", true)
+				var reach := south
+				for i in 110:
+					if i == d:
+						press("dash", true)
+					elif i == d + 3:
+						press("dash", false)
+					await physics_frame
+					if p.global_position.y < 0.0 or (i > 8 and p.is_on_floor()):
+						break
+					reach = p.global_position.z
+				for a: String in ["up", "jump", "dash"]:
+					press(a, false)
+				best[w] = maxf(best.get(w, 0.0), south - reach)
+				if p.is_on_floor() and p.global_position.z < z + 0.5:
+					crossed.append("%s@%d" % [w, d])
+				await frames(4)
+	p.call("switch_weapon", &"Sword")     # vũ khí đang cầm được lưu – trả lại Kiếm
+	print("  tầm bay xa nhất: ", best)
+	check(crossed.is_empty(), "không nhảy + lướt qua suối được khi chưa chặt cây %s" % [crossed])
+	check(worst >= 16.0, "chỗ hẹp nhất của suối %.1f m (cần ≥ 16)" % worst)
+
+
 func _tree() -> void:
 	var t: Node3D = lvl.find_child("FellTree_P2", true, false)
-	put(t.global_position.x + 3, 108)
+	p.call("switch_weapon", &"Sword")
+	put(t.global_position.x + 3, 114.3)
 	await frames(40)
 	await shot("a1")
-	put(t.global_position.x + 0.3, 105.6)
+	put(t.global_position.x + 0.3, 112)
 	p.call("face_direction", Vector3(0, 0, -1), true)
 	press("up", true)
 	await frames(40)
@@ -107,35 +163,37 @@ func _tree() -> void:
 	check(t.get("_done") == true, "chém tại chỗ 3 nhát thì cây đổ")
 	await frames(14)
 	await shot("a4")
-	await frames(90)
+	await frames(75)
+	await shot("a4b")
+	await frames(165)
 	await shot("a5")
-	put(t.global_position.x, 107)
+	put(t.global_position.x, 113.3)
 	await frames(10)
 	p.call("face_direction", Vector3(0, 0, -1), true)
 	press("up", true)
 	var minz := 999.0
 	var top := 0.0
-	for i in 260:
+	for i in 420:
 		await physics_frame
 		minz = minf(minz, p.global_position.z)
 		top = maxf(top, p.global_position.y)
 		if i == 75:
 			await shot("a6")
-		if p.global_position.z < 90.0:
+		if p.global_position.z < 87.0:
 			break
 	press("up", false)
-	check(minz < 91.5 and top < 2.6, "đi bộ thẳng qua cầu, không nhảy (tới z=%.1f, cao nhất y=%.2f)" % [minz, top])
-	put(t.global_position.x, 91.5)
+	check(minz < 88.5 and top < 2.6, "đi bộ thẳng qua cầu, không nhảy (tới z=%.1f, cao nhất y=%.2f)" % [minz, top])
+	put(t.global_position.x, 87.5)
 	await frames(10)
 	press("down", true)
 	var maxz := 0.0
-	for i in 260:
+	for i in 420:
 		await physics_frame
 		maxz = maxf(maxz, p.global_position.z)
-		if maxz > 106.0:
+		if maxz > 112.3:
 			break
 	press("down", false)
-	check(maxz > 105.5, "đi ngược về được (z=%.1f)" % maxz)
+	check(maxz > 111.8, "đi ngược về được (z=%.1f)" % maxz)
 
 
 func _smith() -> void:

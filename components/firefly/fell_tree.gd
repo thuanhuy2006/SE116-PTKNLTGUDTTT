@@ -10,6 +10,7 @@ extends StaticBody3D
 signal felled
 
 const SUPPORT_FX := preload("res://entities/enemies/support_fx.gd")
+const CAMERA_FOCUS := preload("res://components/camera_focus.gd")
 const DIR := "res://assets/models/jungle/fell_tree/"
 const STUMP := preload(DIR + "stump.res")
 const TRUNKS := [preload(DIR + "trunk_0.res"), preload(DIR + "trunk_1.res"), preload(DIR + "trunk_2.res")]
@@ -20,8 +21,8 @@ const SHAFT := preload("res://assets/shaders/light_shaft.gdshader")
 
 const CUT_H := 0.66          ## độ cao mặt cắt = mặt gốc còn lại (m)
 const R_BASE := 0.95
-const R_TOP := 0.62
-const LENGTH := 8.6
+const R_TOP := 0.66
+const LENGTH := 18.4         ## suối rộng 16,5 m
 const NOTCH_SLOPE := 0.95    ## độ há của vết đẽo
 const HINGES := [-0.12, 0.22, 0.58]   ## vị trí bản lề vết đẽo theo z sau 0 / 1 / 2 nhát (gốc bán kính 0,95)
 const LEANS := [0.17, 0.21, 0.27]    ## góc nghiêng (rad) tương ứng
@@ -193,11 +194,13 @@ func _rest_pos() -> Vector3:
 
 
 func _fall() -> void:
+	# cây dài hơn khung hình: lia theo ngọn cây sang bờ bên kia để thấy cầu đã nối tới đâu
+	CAMERA_FOCUS.show(self, to_global(Vector3(0, 0, LENGTH - 3.0)), 1.0)
 	_shape.set_deferred("disabled", true)
 	Sfx.play_3d(&"plank_creak_break", global_position, 1.0, 0.0, 0.6)
 	_tw = create_tween()
 	_tw.tween_property(_pivot, "rotation:x", 0.42, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_tw.tween_property(_pivot, "rotation:x", _rest_angle(), 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tw.tween_property(_pivot, "rotation:x", _rest_angle(), 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tw.parallel().tween_property(_pivot, "position", _rest_pos(), 0.3).set_delay(0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tw.tween_callback(_land)
 	_tw.tween_property(_pivot, "position:y", _rest_pos().y + 0.09, 0.08)
@@ -211,12 +214,12 @@ func _land() -> void:
 	_make_bridge()
 	Sfx.play_3d(&"wood_break", to_global(Vector3(0, 0.5, LENGTH * 0.5)), 3.0, 0.0, 0.7)
 	Sfx.play_3d(&"water_splash", to_global(Vector3(0, 0, LENGTH * 0.5)), 3.0, 0.0, 0.8)
-	for z: float in [3.0, 4.6, 6.2]:
+	for z: float in [3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 16.8]:
 		for s: float in [-0.9, 0.9]:
 			SUPPORT_FX.burst(get_parent(), to_global(Vector3(s, 0.0, z)), C_WATER, 14, 5.0, 0.22)
 	SUPPORT_FX.burst(get_parent(), to_global(Vector3(0, 0.4, LENGTH + 0.4)), C_DUST, 22, 4.0, 0.4)
 	SUPPORT_FX.burst(get_parent(), to_global(Vector3(0, CUT_H, 0.6)), C_CHIP, 14, 3.5, 0.14)
-	get_tree().call_group("player", "trigger_screen_shake", 0.22, 0.4)
+	get_tree().call_group("player", "trigger_screen_shake", 0.28, 0.45)
 	get_tree().call_group("firefly_guide", "on_step")
 	felled.emit()
 	# đổ đè quái
